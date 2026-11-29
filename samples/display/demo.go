@@ -289,6 +289,20 @@ func Demo() samples.WidgetDemo {
 				View:        Desc3Demo,
 				Page:        "Descriptions",
 			},
+			{
+				Title:       "四列描述",
+				Description: "DescriptionsColumns(4) 四列字段。",
+				Code:        samples.Extract(demoSrc, "desc4"),
+				View:        Desc4Demo,
+				Page:        "Descriptions",
+			},
+			{
+				Title:       "默认空状态",
+				Description: "Empty 不传任何选项的默认形态。",
+				Code:        samples.Extract(demoSrc, "emptydefault"),
+				View:        EmptyDefaultDemo,
+				Page:        "Empty",
+			},
 		},
 	}
 }
@@ -888,6 +902,31 @@ func Desc3Demo(c *ui.Context) {
 			{Label: "区域", Value: "华东"},
 			{Label: "状态", Value: "运行中"},
 		}, widgets.DescriptionsColumns(3))
+	})
+}
+
+// /sample
+
+// sample:desc4
+func Desc4Demo(c *ui.Context) {
+	col := ui.Column(c).FillWidth()
+	col.Children(func() {
+		widgets.Descriptions(c, []widgets.DescriptionItem{
+			{Label: "型号", Value: "M2"},
+			{Label: "内存", Value: "16 GB"},
+			{Label: "硬盘", Value: "512 GB"},
+			{Label: "系统", Value: "macOS"},
+		}, widgets.DescriptionsColumns(4))
+	})
+}
+
+// /sample
+
+// sample:emptydefault
+func EmptyDefaultDemo(c *ui.Context) {
+	col := ui.Column(c).FillWidth().AlignItems(ui.Center)
+	col.Children(func() {
+		widgets.Empty(c)
 	})
 }
 

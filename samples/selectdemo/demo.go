@@ -187,6 +187,20 @@ func Demo() samples.WidgetDemo {
 				View:        Segmented4Demo,
 				Page:        "Segmented",
 			},
+			{
+				Title:       "半选复选框",
+				Description: "CheckboxState 展示半选（indeterminate）形态。",
+				Code:        samples.Extract(demoSrc, "checkboxmixed"),
+				View:        CheckboxMixedDemo,
+				Page:        "Checkbox",
+			},
+			{
+				Title:       "自定义候选",
+				Description: "Combobox 候选来自业务数据。",
+				Code:        samples.Extract(demoSrc, "comboboxcustom"),
+				View:        ComboboxCustomDemo,
+				Page:        "Select",
+			},
 		},
 	}
 }
@@ -514,6 +528,28 @@ func Segmented4Demo(c *ui.Context) {
 	v := ui.Local(col, "ant.sample.select.seg4", func() int { return 2 })
 	col.Children(func() {
 		widgets.Segmented(c, v, []string{"日", "周", "月", "年"})
+	})
+}
+
+// /sample
+
+// sample:checkboxmixed
+func CheckboxMixedDemo(c *ui.Context) {
+	col := ui.Column(c).Gap(6)
+	st := ui.Local(col, "ant.sample.select.mixed", func() ui.CheckState { return ui.CheckMixed })
+	col.Children(func() {
+		widgets.CheckboxState(c, st, "半选（部分子项已选）")
+	})
+}
+
+// /sample
+
+// sample:comboboxcustom
+func ComboboxCustomDemo(c *ui.Context) {
+	col := ui.Column(c).FillWidth()
+	v := ui.Local(col, "ant.sample.select.cbcustom", func() string { return "" })
+	col.Children(func() {
+		widgets.Combobox(c, v, []string{"产品-研发", "产品-设计", "产品-运营"}, widgets.ControlPlaceholder("选择业务线"))
 	})
 }
 

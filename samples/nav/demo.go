@@ -142,6 +142,34 @@ func Demo() samples.WidgetDemo {
 				View:        SidebarNarrowDemo,
 				Page:        "Sidebar",
 			},
+			{
+				Title:       "两步步骤",
+				Description: "Steps 仅两步的简洁流程。",
+				Code:        samples.Extract(demoSrc, "steps2"),
+				View:        Steps2Demo,
+				Page:        "Steps",
+			},
+			{
+				Title:       "大总数分页",
+				Description: "Pagination 500 条数据的分页。",
+				Code:        samples.Extract(demoSrc, "page500"),
+				View:        Page500Demo,
+				Page:        "Pagination",
+			},
+			{
+				Title:       "一级面包屑",
+				Description: "Breadcrumb 只有一个层级的场景。",
+				Code:        samples.Extract(demoSrc, "breadcrumb1"),
+				View:        Breadcrumb1Demo,
+				Page:        "Breadcrumb",
+			},
+			{
+				Title:       "双分组侧栏",
+				Description: "Sidebar 两个分组并列。",
+				Code:        samples.Extract(demoSrc, "sidebartwo"),
+				View:        SidebarTwoDemo,
+				Page:        "Sidebar",
+			},
 		},
 	}
 }
@@ -416,6 +444,60 @@ func SidebarNarrowDemo(c *ui.Context) {
 				widgets.SidebarItem(c, "b", "明细")
 			})
 		}, widgets.SidebarWidth(32))
+	})
+}
+
+// /sample
+
+// sample:steps2
+func Steps2Demo(c *ui.Context) {
+	col := ui.Column(c).FillWidth()
+	cur := ui.Local(col, "ant.sample.nav.steps2", func() int { return 1 })
+	col.Children(func() {
+		widgets.Steps(c, cur, []string{"支付", "完成"})
+	})
+}
+
+// /sample
+
+// sample:page500
+func Page500Demo(c *ui.Context) {
+	col := ui.Column(c).FillWidth()
+	page := ui.Local(col, "ant.sample.nav.page500", func() int { return 3 })
+	col.Children(func() {
+		widgets.Pagination(c, page, 500, widgets.PaginationShowTotal())
+	})
+}
+
+// /sample
+
+// sample:breadcrumb1
+func Breadcrumb1Demo(c *ui.Context) {
+	col := ui.Column(c).FillWidth()
+	chosen := ui.Local(col, "ant.sample.nav.bc1", func() int { return 0 })
+	col.Children(func() {
+		widgets.Breadcrumb(c, []string{"工作台"}, chosen)
+	})
+}
+
+// /sample
+
+// sample:sidebartwo
+func SidebarTwoDemo(c *ui.Context) {
+	row := ui.Row(c).FillWidth().Height(c.Theme().Space(52))
+	sel := ui.Local(row, "ant.sample.nav.sbtwo", func() string { return "p1" })
+	openA := ui.Local(row, "ant.sample.nav.sbta", func() bool { return true })
+	openB := ui.Local(row, "ant.sample.nav.sbtb", func() bool { return true })
+	row.Children(func() {
+		widgets.Sidebar(c, sel, func() {
+			widgets.SidebarSection(c, "我的项目", openA, func() {
+				widgets.SidebarItem(c, "p1", "项目甲")
+				widgets.SidebarItem(c, "p2", "项目乙")
+			})
+			widgets.SidebarSection(c, "归档", openB, func() {
+				widgets.SidebarItem(c, "a1", "2025 年")
+			})
+		})
 	})
 }
 

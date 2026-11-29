@@ -161,6 +161,20 @@ func Demo() samples.WidgetDemo {
 				View:        DashedVertDemo,
 				Page:        "Divider",
 			},
+			{
+				Title:       "四列栅格",
+				Description: "Grid 四列紧凑排布。",
+				Code:        samples.Extract(demoSrc, "grid4"),
+				View:        Grid4Demo,
+				Page:        "Grid",
+			},
+			{
+				Title:       "居中排布",
+				Description: "FlexJustify(Center) 主轴居中。",
+				Code:        samples.Extract(demoSrc, "flexcenter"),
+				View:        FlexCenterDemo,
+				Page:        "Flex",
+			},
 		},
 	}
 }
@@ -523,6 +537,35 @@ func DashedVertDemo(c *ui.Context) {
 			ui.Text(c, "左区").TextColor(c.Theme().Text)
 			widgets.DashedVerticalDivider(c)
 			ui.Text(c, "右区").TextColor(c.Theme().TextMuted)
+		})
+	})
+}
+
+// /sample
+
+// sample:grid4
+func Grid4Demo(c *ui.Context) {
+	col := ui.Column(c).FillWidth()
+	col.Children(func() {
+		g := widgets.Grid(c, 4)
+		g.Children(func() {
+			for _, s := range []string{"CPU", "内存", "磁盘", "网络"} {
+				widgets.Card(c, s, func() { widgets.Paragraph(c, "指标", widgets.Secondary()) })
+			}
+		})
+	})
+}
+
+// /sample
+
+// sample:flexcenter
+func FlexCenterDemo(c *ui.Context) {
+	col := ui.Column(c).FillWidth()
+	col.Children(func() {
+		f := widgets.Flex(c, widgets.FlexJustify(ui.Center), widgets.FlexAlign(ui.Center), widgets.FlexFill(), widgets.FlexGap(2))
+		f.Children(func() {
+			widgets.Button(c, "居中一", widgets.Size(widgets.Small))
+			widgets.Button(c, "居中二", widgets.Size(widgets.Small), widgets.Primary())
 		})
 	})
 }

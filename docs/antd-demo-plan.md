@@ -108,7 +108,7 @@
 | P2-3 | Upload picture-card/drag/fileList | ⏳ 需扩控件 |
 | P2-4 | DatePicker range-picker/size/status | ⏳ 需扩控件 |
 
-已补示例：128 个（示例总数 130 → 258），覆盖 60+ 页面；缺口 1085 → 957。
+已补示例：135 个（示例总数 130 → 265），覆盖 65+ 页面；缺口 1085 → 950。
 
 | 批次 | 内容 | 状态 |
 |---|---|---|
@@ -125,7 +125,8 @@
 | P2-2 | Table 尺寸与边框（含列竖线）、ControlSize 尺寸档（Select/多选/分段） | ✅ |
 | P2-3 | Steps 竖向与 error 态、Card 无边框与 hoverable、Tabs 居中与尺寸 | ✅ |
 | P2-4 | Alert 图标开关（showIcon）+ 2 个示例 | ✅ |
-| P2-5 | 待续：Tree 展开控制、Transfer 已选列表、Upload 文件列表、Collapse ghost、Select status（错误态描边） | ⏳ |
+| P2-5 | Tree 默认展开 / Upload 多文件·提示 / Transfer 可搜索·标题 / Collapse ghost / Select 错误态描边 | ✅ |
+| P2-6 | 待续：Upload 拖拽区与文件列表、Table 固定表头、Select 多选上限、Steps 点状 | ⏳ |
 
 ## 验收（每个批次）
 

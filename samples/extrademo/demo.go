@@ -193,6 +193,41 @@ func Demo() samples.WidgetDemo {
 				View:        TableBorderedDemo,
 				Page:        "Table",
 			},
+			{
+				Title:       "默认展开树",
+				Description: "TreeDefaultExpand 初始展开全部层级。",
+				Code:        samples.Extract(demoSrc, "treedefault"),
+				View:        TreeDefaultDemo,
+				Page:        "Tree",
+			},
+			{
+				Title:       "多文件上传",
+				Description: "UploadMultiple + UploadMaxCount 限制数量与类型。",
+				Code:        samples.Extract(demoSrc, "uploadmulti"),
+				View:        UploadMultiDemo,
+				Page:        "Upload",
+			},
+			{
+				Title:       "上传提示",
+				Description: "UploadHint 自定义提示文案与允许扩展名。",
+				Code:        samples.Extract(demoSrc, "uploadhint"),
+				View:        UploadHintDemo,
+				Page:        "Upload",
+			},
+			{
+				Title:       "可搜索穿梭框",
+				Description: "TransferSearchable 支持关键字过滤。",
+				Code:        samples.Extract(demoSrc, "transfersearch"),
+				View:        TransferSearchDemo,
+				Page:        "Transfer",
+			},
+			{
+				Title:       "穿梭框标题",
+				Description: "TransferTitles 自定义左右列表标题。",
+				Code:        samples.Extract(demoSrc, "transfertitles"),
+				View:        TransferTitlesDemo,
+				Page:        "Transfer",
+			},
 		},
 	}
 }
@@ -575,6 +610,82 @@ func TableBorderedDemo(c *ui.Context) {
 			[]widgets.TableColumn{{Title: "主机"}, {Title: "状态"}, {Title: "区域", Width: 96}},
 			[][]string{{"web-01", "运行中", "华东"}, {"db-02", "已停止", "华北"}},
 			widgets.TableBordered(true))
+	})
+}
+
+// /sample
+
+// sample:treedefault
+func TreeDefaultDemo(c *ui.Context) {
+	col := ui.Column(c).FillWidth()
+	col.Children(func() {
+		extra.Tree(c, []extra.TreeNode{
+			{Label: "研发中心", Key: "rd", Children: []extra.TreeNode{
+				{Label: "前端组", Key: "fe"},
+				{Label: "后端组", Key: "be"},
+			}},
+			{Label: "产品部", Key: "pm"},
+		}, extra.TreeDefaultExpand())
+	})
+}
+
+// /sample
+
+// sample:uploadmulti
+func UploadMultiDemo(c *ui.Context) {
+	col := ui.Column(c).FillWidth()
+	col.Children(func() {
+		extra.Upload(c,
+			extra.UploadMultiple(true),
+			extra.UploadMaxCount(3),
+			extra.UploadAccept("仅图片"),
+			extra.UploadExtensions(".png", ".jpg"),
+			extra.UploadHint("最多 3 张，PNG / JPG"),
+		)
+	})
+}
+
+// /sample
+
+// sample:uploadhint
+func UploadHintDemo(c *ui.Context) {
+	col := ui.Column(c).FillWidth()
+	col.Children(func() {
+		extra.Upload(c,
+			extra.UploadAccept("仅 PDF"),
+			extra.UploadExtensions(".pdf"),
+			extra.UploadHint("单个文件不超过 10 MB"),
+		)
+	})
+}
+
+// /sample
+
+// sample:transfersearch
+func TransferSearchDemo(c *ui.Context) {
+	col := ui.Column(c).FillWidth()
+	right := ui.Local(col, "ant.sample.extra.trsearch", func() []string { return []string{"b"} })
+	col.Children(func() {
+		extra.Transfer(c, []extra.TransferItem{
+			{Key: "a", Label: "权限 A"},
+			{Key: "b", Label: "权限 B"},
+			{Key: "c", Label: "权限 C"},
+			{Key: "d", Label: "权限 D"},
+		}, right, extra.TransferSearchable(true))
+	})
+}
+
+// /sample
+
+// sample:transfertitles
+func TransferTitlesDemo(c *ui.Context) {
+	col := ui.Column(c).FillWidth()
+	right := ui.Local(col, "ant.sample.extra.trtitles", func() []string { return nil })
+	col.Children(func() {
+		extra.Transfer(c, []extra.TransferItem{
+			{Key: "a", Label: "候选人 A"},
+			{Key: "b", Label: "候选人 B"},
+		}, right, extra.TransferTitles("待入职", "已入职"))
 	})
 }
 

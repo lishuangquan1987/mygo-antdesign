@@ -6,6 +6,7 @@ import (
 
 	"github.com/egoist/mygo/ui"
 
+	"github.com/lishuangquan1987/mygo-antdesign/internal"
 	samples "github.com/lishuangquan1987/mygo-antdesign/samples"
 	widgets "github.com/lishuangquan1987/mygo-antdesign/widgets"
 )
@@ -221,6 +222,13 @@ func Demo() samples.WidgetDemo {
 				Code:        samples.Extract(demoSrc, "segsize"),
 				View:        SegSizeDemo,
 				Page:        "Segmented",
+			},
+			{
+				Title:       "校验失败",
+				Description: "ControlInvalid 让下拉描边变红，配合错误提示。",
+				Code:        samples.Extract(demoSrc, "selectinvalid"),
+				View:        SelectInvalidDemo,
+				Page:        "Select",
 			},
 		},
 	}
@@ -611,6 +619,18 @@ func SegSizeDemo(c *ui.Context) {
 	col.Children(func() {
 		widgets.Segmented(c, a, []string{"全部", "进行中"}, widgets.ControlSize(widgets.Small))
 		widgets.Segmented(c, b, []string{"全部", "进行中"}, widgets.ControlSize(widgets.Large))
+	})
+}
+
+// /sample
+
+// sample:selectinvalid
+func SelectInvalidDemo(c *ui.Context) {
+	col := ui.Column(c).FillWidth().Gap(c.Theme().Space(1))
+	v := ui.Local(col, "ant.sample.select.invalid", func() string { return "" })
+	col.Children(func() {
+		widgets.Select(c, v, []string{"北京", "上海"}, widgets.ControlInvalid(true), widgets.ControlPlaceholder("请选择城市"))
+		ui.Text(c, "请选择一个城市").TextColor(c.Theme().Danger).FontSize(internal.Rem(c.Theme(), 0.86))
 	})
 }
 

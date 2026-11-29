@@ -29,7 +29,11 @@ type CollapseOption func(*collapseConfig)
 type collapseConfig struct {
 	accordion   bool
 	defaultOpen map[string]bool
+	ghost       bool
 }
+
+// CollapseGhost 透明背景无边框（antd ghost），适合嵌在容器内。
+func CollapseGhost() CollapseOption { return func(c *collapseConfig) { c.ghost = true } }
 
 // CollapseAccordion 手风琴模式：同一时间只展开一项（antd accordion）。
 func CollapseAccordion(b bool) CollapseOption {
@@ -64,6 +68,9 @@ func Collapse(c *ui.Context, items []CollapseItem, opts ...CollapseOption) ui.El
 
 	host := ui.Column(c).FillWidth().
 		Border(1, t.Border).Radius(t.Radius).Background(t.Surface)
+	if cfg.ghost {
+		host.Border(1, ui.Transparent).Background(ui.Transparent)
+	}
 	open := ui.Local(host, "ant.collapse.open", func() map[string]bool {
 		m := make(map[string]bool, len(items))
 		for _, it := range items {

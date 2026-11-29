@@ -317,6 +317,13 @@ func Demo() samples.WidgetDemo {
 				View:        CardHoverDemo,
 				Page:        "Card",
 			},
+			{
+				Title:       "透明折叠",
+				Description: "CollapseGhost 去背景与边框，嵌在卡片内更轻。",
+				Code:        samples.Extract(demoSrc, "collapseghost"),
+				View:        CollapseGhostDemo,
+				Page:        "Collapse",
+			},
 		},
 	}
 }
@@ -965,6 +972,19 @@ func CardHoverDemo(c *ui.Context) {
 		widgets.Card(c, "悬停查看", func() {
 			widgets.Paragraph(c, "鼠标移入时阴影加深。", widgets.Secondary())
 		}, widgets.CardHoverable())
+	})
+}
+
+// /sample
+
+// sample:collapseghost
+func CollapseGhostDemo(c *ui.Context) {
+	col := ui.Column(c).FillWidth()
+	col.Children(func() {
+		widgets.Collapse(c, []widgets.CollapseItem{
+			{Key: "g1", Header: "为什么没有描边？", Content: func() { widgets.Paragraph(c, "ghost 模式下背景与边框透明。") }},
+			{Key: "g2", Header: "适合什么场景？", Content: func() { widgets.Paragraph(c, "嵌在卡片或设置面板里时更轻。") }},
+		}, widgets.CollapseGhost())
 	})
 }
 

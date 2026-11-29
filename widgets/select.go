@@ -19,6 +19,18 @@ type controlConfig struct {
 	onChg    func()
 	ph       string
 	size     internal.SizeKind
+	invalid  bool
+}
+
+// ControlInvalid 校验失败态（antd status="error"）：触发器描边转错误色。
+func ControlInvalid(b bool) ControlOption { return func(c *controlConfig) { c.invalid = b } }
+
+// controlBorder 触发器描边色：错误态用语义红，否则常规描边。
+func controlBorder(t *ui.Theme, cfg *controlConfig) ui.Color {
+	if cfg.invalid {
+		return t.Danger
+	}
+	return t.Border
 }
 
 // ControlSize 尺寸档（antd size）：小 / 中 / 大，作用于选择类控件的
@@ -294,7 +306,7 @@ func Select(c *ui.Context, selected *string, options []string, opts ...ControlOp
 		Height(internal.ControlHeight(t, internal.SizeOf(cfg.size))).
 		Padding(0, t.Space(3)).
 		Radius(t.Radius).
-		Border(1, t.Border).
+		Border(1, controlBorder(t, cfg)).
 		Background(t.Surface).
 		AlignItems(ui.Center).
 		Justify(ui.SpaceBetween).
@@ -365,7 +377,7 @@ func Combobox(c *ui.Context, selected *string, options []string, opts ...Control
 		Height(internal.ControlHeight(t, internal.SizeOf(cfg.size))).
 		Padding(0, internal.ControlPaddingX(t, internal.SizeOf(cfg.size))).
 		Radius(t.Radius).
-		Border(1, t.Border).
+		Border(1, controlBorder(t, cfg)).
 		Background(t.Surface).
 		Placeholder(cfg.placeholder()).
 		FontSize(internal.ControlFont(t, internal.SizeOf(cfg.size)))
@@ -430,7 +442,7 @@ func SelectMulti(c *ui.Context, selected *[]string, options []string, opts ...Co
 		MinHeight(internal.ControlHeight(t, internal.SizeOf(cfg.size))).
 		Padding(t.Space(1), t.Space(2)).
 		Radius(t.Radius).
-		Border(1, t.Border).
+		Border(1, controlBorder(t, cfg)).
 		Background(t.Surface).
 		AlignItems(ui.Center).
 		Gap(t.Space(1))
@@ -551,7 +563,7 @@ func SelectSearch(c *ui.Context, selected *string, options []string, opts ...Con
 		Height(internal.ControlHeight(t, internal.SizeOf(cfg.size))).
 		Padding(0, internal.ControlPaddingX(t, internal.SizeOf(cfg.size))).
 		Radius(t.Radius).
-		Border(1, t.Border).
+		Border(1, controlBorder(t, cfg)).
 		Background(t.Surface).
 		FontSize(internal.ControlFont(t, internal.SizeOf(cfg.size)))
 	if cfg.disabled {

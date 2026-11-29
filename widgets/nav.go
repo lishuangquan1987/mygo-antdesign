@@ -62,10 +62,13 @@ func Tabs(c *ui.Context, selected *int, labels []string, opts ...TabsOption) ui.
 				tab = ui.ButtonBase(c).
 					Height(t.Space(8)).
 					Padding(0, t.Space(4))
-				tab.Border(1, t.Border)
+				// antd card 型页签：卡片顶角圆、只画上/左/右三边，
+				// 底边由容器横线衔接；激活页签压住横线形成「连通」。
+				tab.Border(1, t.Border).
+					BorderWidth(1, 1, 0, 1).
+					Radius(t.Radius, t.Radius, 0, 0)
 				if active {
 					tab.Background(t.Surface)
-					tab.BorderWidth(0, 0, 0, 0)
 					tab.Margin(0, 0, t.Space(-0.5), 0)
 				} else {
 					tab.Background(t.Background.Mix(t.Surface, 0.5))

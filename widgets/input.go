@@ -198,20 +198,39 @@ func TextArea(c *ui.Context, value *string, opts ...InputOption) ui.Element {
 	return el
 }
 
-// SearchInput 搜索框（antd Input.Search）：Enter 提交触发 OnSubmit，
-// 默认带搜索图标后缀。
+// SearchInput 搜索框（antd Input.Search）：输入框 + 右侧附着的主色
+// 搜索按钮（antd 的 .ant-input-search-button），Enter 提交触发 OnSubmit。
 //
 //	var q string
 //	ant.SearchInput(c, &q, ant.PlaceholderText("搜索…"), ant.OnSubmit(app.search))
 func SearchInput(c *ui.Context, query *string, opts ...InputOption) ui.Element {
-	return Input(c, query, append(opts, InputOption(func(cfg *inputConfig) {
-		if cfg.suffix == nil {
-			cfg.suffix = func(c *ui.Context) {
-				icon.Icon(c, icon.Search, internal.Rem(c.Theme(), 0.9),
-					icon.WithColor(c.Theme().TextMuted))
-			}
-		}
-	}))...)
+	cfg := &inputConfig{size: internal.SizeMiddle}
+	for _, o := range opts {
+		o(cfg)
+	}
+	t := c.Theme()
+
+	row := ui.Row(c).FillWidth().AlignItems(ui.Center)
+	row.Children(func() {
+		inp := Input(c, query, opts...)
+		inp.Grow(1)
+		// 与右侧按钮拼成一体：去掉右边框与右圆角。
+		inp.BorderWidth(1, 0, 1, 1)
+		inp.Radius(t.Radius, 0, 0, t.Radius)
+
+		h := internal.ControlHeight(t, cfg.size)
+		btn := ui.ButtonBase(c).
+			Height(h).
+			Width(h+t.Space(2)).
+			Background(t.Accent).
+			Border(1, t.Accent).
+			Radius(0, t.Radius, t.Radius, 0).
+			Center()
+		btn.Children(func() {
+			icon.Icon(c, icon.Search, internal.Rem(t, 1.0), icon.WithColor(t.AccentText))
+		})
+	})
+	return row
 }
 
 // NumberInputV 数字输入（antd InputNumber）。注意 v0.10.0 的 NumberInput

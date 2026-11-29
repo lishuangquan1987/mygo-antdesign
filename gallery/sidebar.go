@@ -63,10 +63,11 @@ func (g *Gallery) sidebar(c *ui.Context) {
 			widgets.InputLabel("搜索控件"),
 		).Width(t.Space(56)).Margin(0, t.Space(4))
 
-		// 目录。
+		// 目录。底部留白（Padding 第四参即下边距）：滚到底时最后一项
+		// 与统计区分隔线之间留出呼吸空间，避免条目文字压在分隔线上。
 		ui.Scroll(c).Fill().Grow(1).Children(func() {
 			nav := ui.Column(c).FillWidth().
-				Padding(0, t.Space(1)).
+				Padding(0, t.Space(1), t.Space(3), t.Space(1)).
 				Gap(t.Space(0.5))
 			nav.Children(func() {
 				filtered := g.filtered()

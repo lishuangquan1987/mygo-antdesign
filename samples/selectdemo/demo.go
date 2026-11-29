@@ -152,6 +152,41 @@ func Demo() samples.WidgetDemo {
 				View:        AutoSuggestDemo,
 				Page:        "Autocomplete",
 			},
+			{
+				Title:       "搜索过滤",
+				Description: "SelectSearch 键入关键字过滤候选。",
+				Code:        samples.Extract(demoSrc, "selectsearch2"),
+				View:        SelectSearchDemo2,
+				Page:        "Select",
+			},
+			{
+				Title:       "开关带文字",
+				Description: "SwitchWithLabel 带文案开关，禁用保持状态。",
+				Code:        samples.Extract(demoSrc, "switchlabel"),
+				View:        SwitchLabelDemo,
+				Page:        "Switch",
+			},
+			{
+				Title:       "范围滑动",
+				Description: "RangeSlider 双端滑动选择区间。",
+				Code:        samples.Extract(demoSrc, "rangeslider"),
+				View:        RangeSliderDemo2,
+				Page:        "RangeSlider",
+			},
+			{
+				Title:       "六星评分",
+				Description: "Rate 最大分值可配置。",
+				Code:        samples.Extract(demoSrc, "ratesix"),
+				View:        RateSixDemo,
+				Page:        "Rating",
+			},
+			{
+				Title:       "四段控制",
+				Description: "Segmented 四段选项切换。",
+				Code:        samples.Extract(demoSrc, "segmented4"),
+				View:        Segmented4Demo,
+				Page:        "Segmented",
+			},
 		},
 	}
 }
@@ -421,6 +456,64 @@ func AutoSuggestDemo(c *ui.Context) {
 	v := ui.Local(col, "ant.sample.select.autosug", func() string { return "" })
 	col.Children(func() {
 		widgets.AutoComplete(c, v, []string{"北京", "上海", "广州", "深圳"}, widgets.ControlPlaceholder("输入城市名"))
+	})
+}
+
+// /sample
+
+// sample:selectsearch2
+func SelectSearchDemo2(c *ui.Context) {
+	col := ui.Column(c).FillWidth()
+	v := ui.Local(col, "ant.sample.select.ss2", func() string { return "" })
+	col.Children(func() {
+		widgets.SelectSearch(c, v, []string{"北京", "上海", "广州", "深圳", "杭州", "成都"}, widgets.ControlPlaceholder("输入关键字"))
+	})
+}
+
+// /sample
+
+// sample:switchlabel
+func SwitchLabelDemo(c *ui.Context) {
+	row := ui.Row(c).Gap(c.Theme().Space(4)).AlignItems(ui.Center)
+	on := ui.Local(row, "ant.sample.select.swl1", func() bool { return true })
+	off := ui.Local(row, "ant.sample.select.swl2", func() bool { return false })
+	row.Children(func() {
+		widgets.SwitchWithLabel(c, on, "已启用（禁用）", widgets.ControlDisabled(true))
+		widgets.SwitchWithLabel(c, off, "已停用（禁用）", widgets.ControlDisabled(true))
+	})
+}
+
+// /sample
+
+// sample:rangeslider
+func RangeSliderDemo2(c *ui.Context) {
+	col := ui.Column(c).FillWidth()
+	lo := ui.Local(col, "ant.sample.select.rslo", func() float64 { return 20 })
+	hi := ui.Local(col, "ant.sample.select.rshi", func() float64 { return 60 })
+	col.Children(func() {
+		widgets.RangeSlider(c, lo, hi, 0, 100, 1).FillWidth()
+	})
+}
+
+// /sample
+
+// sample:ratesix
+func RateSixDemo(c *ui.Context) {
+	col := ui.Column(c)
+	v := ui.Local(col, "ant.sample.select.rate6", func() int { return 4 })
+	col.Children(func() {
+		widgets.Rate(c, v, 6)
+	})
+}
+
+// /sample
+
+// sample:segmented4
+func Segmented4Demo(c *ui.Context) {
+	col := ui.Column(c)
+	v := ui.Local(col, "ant.sample.select.seg4", func() int { return 2 })
+	col.Children(func() {
+		widgets.Segmented(c, v, []string{"日", "周", "月", "年"})
 	})
 }
 

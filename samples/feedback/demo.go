@@ -180,6 +180,20 @@ func Demo() samples.WidgetDemo {
 				View:        SpinCenterDemo,
 				Page:        "Spin",
 			},
+			{
+				Title:       "确认回调",
+				Description: "OnOk / OnCancel 分别处理确认与取消。",
+				Code:        samples.Extract(demoSrc, "modalcallbacks"),
+				View:        ModalCallbacksDemo,
+				Page:        "Modal",
+			},
+			{
+				Title:       "隐藏百分比",
+				Description: "ProgressHideText 只显示进度条不显示数字。",
+				Code:        samples.Extract(demoSrc, "progresshidetext"),
+				View:        ProgressHideTextDemo,
+				Page:        "Progress",
+			},
 		},
 	}
 }
@@ -628,6 +642,35 @@ func SpinCenterDemo(c *ui.Context) {
 	col := ui.Column(c).FillWidth().Height(c.Theme().Space(30))
 	col.Children(func() {
 		widgets.Spin(c, widgets.SpinCenter(), widgets.SpinTip("加载中…"))
+	})
+}
+
+// /sample
+
+// sample:modalcallbacks
+func ModalCallbacksDemo(c *ui.Context) {
+	col := ui.Column(c).FillWidth().Gap(c.Theme().Space(1))
+	open := ui.Local(col, "ant.sample.feedback.mcb", func() bool { return false })
+	last := ui.Local(col, "ant.sample.feedback.mcb.last", func() string { return "尚未操作" })
+	col.Children(func() {
+		widgets.Button(c, "打开", widgets.Primary(), widgets.OnClick(func() { *open = true }))
+		ui.Text(c, *last).TextColor(c.Theme().TextMuted)
+		widgets.Modal(c, open, "确认操作", func() {
+			ui.Text(c, "点击后观察下方状态。").TextColor(c.Theme().Text)
+		},
+			widgets.OnOk(func() { *last = "已确认" }),
+			widgets.OnCancel(func() { *last = "已取消" }),
+		)
+	})
+}
+
+// /sample
+
+// sample:progresshidetext
+func ProgressHideTextDemo(c *ui.Context) {
+	col := ui.Column(c).FillWidth().Gap(c.Theme().Space(2))
+	col.Children(func() {
+		widgets.ProgressLine(c, 62, widgets.ProgressHideText()).FillWidth()
 	})
 }
 

@@ -216,6 +216,41 @@ func Demo() samples.WidgetDemo {
 				View:        SearchSizeDemo,
 				Page:        "SearchInput",
 			},
+			{
+				Title:       "内联标签",
+				Description: "InputLabel 在输入框左侧显示标签。",
+				Code:        samples.Extract(demoSrc, "inputlabel"),
+				View:        InputLabelDemo,
+				Page:        "Input",
+			},
+			{
+				Title:       "变更回调",
+				Description: "OnChanged 在内容变化时触发回调。",
+				Code:        samples.Extract(demoSrc, "onchanged"),
+				View:        OnChangedDemo,
+				Page:        "Input",
+			},
+			{
+				Title:       "标签输入",
+				Description: "TokenField 输入后回车成标签，带候选。",
+				Code:        samples.Extract(demoSrc, "tokenfield"),
+				View:        TokenFieldDemo,
+				Page:        "TokenField",
+			},
+			{
+				Title:       "就地编辑",
+				Description: "EditableText 点击就地编辑，失焦保存。",
+				Code:        samples.Extract(demoSrc, "editable"),
+				View:        EditableDemo,
+				Page:        "EditableText",
+			},
+			{
+				Title:       "小数步长",
+				Description: "DecimalInput 以 0.5 为步长递增。",
+				Code:        samples.Extract(demoSrc, "decimalstep"),
+				View:        DecimalStepDemo,
+				Page:        "DecimalInput",
+			},
 		},
 	}
 }
@@ -642,6 +677,63 @@ func SearchSizeDemo(c *ui.Context) {
 	col.Children(func() {
 		widgets.SearchInput(c, a, widgets.InputSize(widgets.Small), widgets.PlaceholderText("小搜索框"))
 		widgets.SearchInput(c, b, widgets.InputSize(widgets.Large), widgets.PlaceholderText("大搜索框"))
+	})
+}
+
+// /sample
+
+// sample:inputlabel
+func InputLabelDemo(c *ui.Context) {
+	col := ui.Column(c).FillWidth()
+	v := ui.Local(col, "ant.sample.input.inlabel", func() string { return "" })
+	col.Children(func() {
+		widgets.Input(c, v, widgets.InputLabel("用户名"), widgets.PlaceholderText("请输入"))
+	})
+}
+
+// /sample
+
+// sample:onchanged
+func OnChangedDemo(c *ui.Context) {
+	col := ui.Column(c).FillWidth().Gap(c.Theme().Space(1))
+	v := ui.Local(col, "ant.sample.input.onchanged", func() string { return "" })
+	hits := ui.Local(col, "ant.sample.input.onchanged.n", func() int { return 0 })
+	col.Children(func() {
+		widgets.Input(c, v, widgets.PlaceholderText("输入试试"), widgets.OnChanged(func() { *hits++ }))
+		ui.Textf(c, "变更 %d 次", *hits).TextColor(c.Theme().TextMuted)
+	})
+}
+
+// /sample
+
+// sample:tokenfield
+func TokenFieldDemo(c *ui.Context) {
+	col := ui.Column(c).FillWidth()
+	tokens := ui.Local(col, "ant.sample.input.tokens", func() []string { return []string{"mygo"} })
+	col.Children(func() {
+		widgets.TokenField(c, tokens, []string{"mygo", "antd", "golang"})
+	})
+}
+
+// /sample
+
+// sample:editable
+func EditableDemo(c *ui.Context) {
+	col := ui.Column(c).FillWidth()
+	v := ui.Local(col, "ant.sample.input.editable", func() string { return "点击编辑这段文字" })
+	col.Children(func() {
+		widgets.EditableText(c, v)
+	})
+}
+
+// /sample
+
+// sample:decimalstep
+func DecimalStepDemo(c *ui.Context) {
+	col := ui.Column(c).FillWidth()
+	v := ui.Local(col, "ant.sample.input.decstep", func() string { return "1.00" })
+	col.Children(func() {
+		widgets.DecimalInput(c, v, "0.0", "9.5", "0.5")
 	})
 }
 

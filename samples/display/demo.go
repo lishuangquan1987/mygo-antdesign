@@ -233,6 +233,34 @@ func Demo() samples.WidgetDemo {
 				View:        CollapseDefaultDemo,
 				Page:        "Collapse",
 			},
+			{
+				Title:       "关闭彩色标签",
+				Description: "TagClosable 配合语义色的可关闭标签。",
+				Code:        samples.Extract(demoSrc, "tagclosemagenta"),
+				View:        TagCloseMagentaDemo,
+				Page:        "Tag",
+			},
+			{
+				Title:       "两位精度",
+				Description: "StatisticPrecision 控制小数位。",
+				Code:        samples.Extract(demoSrc, "statprec"),
+				View:        StatPrecisionDemo,
+				Page:        "Statistic",
+			},
+			{
+				Title:       "带标题描述",
+				Description: "DescriptionsTitle 加列表标题。",
+				Code:        samples.Extract(demoSrc, "desctitle"),
+				View:        DescTitleDemo,
+				Page:        "Descriptions",
+			},
+			{
+				Title:       "骨架屏行数",
+				Description: "SkeletonRows 控制段落行数。",
+				Code:        samples.Extract(demoSrc, "skeletonrows"),
+				View:        SkeletonRowsDemo,
+				Page:        "Skeleton",
+			},
 		},
 	}
 }
@@ -727,6 +755,64 @@ func CollapseDefaultDemo(c *ui.Context) {
 			{Key: "a", Header: "默认展开项", Content: func() { widgets.Paragraph(c, "这一项默认展开。") }},
 			{Key: "b", Header: "默认收起项", Content: func() { widgets.Paragraph(c, "这一项默认收起。") }},
 		}, widgets.CollapseDefaultOpen("a"))
+	})
+}
+
+// /sample
+
+// sample:tagclosemagenta
+func TagCloseMagentaDemo(c *ui.Context) {
+	col := ui.Column(c)
+	items := ui.Local(col, "ant.sample.display.tagm", func() []string { return []string{"紧急", "待评审", "已上线"} })
+	col.Children(func() {
+		row := ui.Row(c).Gap(c.Theme().Space(2)).Wrap()
+		row.Children(func() {
+			for i := len(*items) - 1; i >= 0; i-- {
+				idx := i
+				label := (*items)[idx]
+				opt := widgets.TagMagenta()
+				if idx == len(*items)-1 {
+					opt = widgets.TagSuccess()
+				}
+				widgets.Tag(c, label, opt, widgets.TagClosable(func() {
+					*items = append((*items)[:idx], (*items)[idx+1:]...)
+				}))
+			}
+		})
+	})
+}
+
+// /sample
+
+// sample:statprec
+func StatPrecisionDemo(c *ui.Context) {
+	row := ui.Row(c).Gap(c.Theme().Space(10)).Wrap()
+	row.Children(func() {
+		widgets.Statistic(c, "转化率", 12.3456, widgets.StatisticSuffix("%"), widgets.StatisticPrecision(2))
+		widgets.Statistic(c, "客单价", 128.5, widgets.StatisticPrefix("¥"), widgets.StatisticPrecision(2))
+	})
+}
+
+// /sample
+
+// sample:desctitle
+func DescTitleDemo(c *ui.Context) {
+	col := ui.Column(c).FillWidth()
+	col.Children(func() {
+		widgets.Descriptions(c, []widgets.DescriptionItem{
+			{Label: "订单号", Value: "SO-20261129-001"},
+			{Label: "金额", Value: "¥ 1,280.00"},
+		}, widgets.DescriptionsTitle("订单信息"))
+	})
+}
+
+// /sample
+
+// sample:skeletonrows
+func SkeletonRowsDemo(c *ui.Context) {
+	col := ui.Column(c).FillWidth().Gap(c.Theme().Space(4))
+	col.Children(func() {
+		widgets.Skeleton(c, widgets.SkeletonRows(3))
 	})
 }
 

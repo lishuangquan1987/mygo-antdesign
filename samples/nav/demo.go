@@ -114,6 +114,20 @@ func Demo() samples.WidgetDemo {
 				View:        DropdownDisabledItemDemo,
 				Page:        "Dropdown",
 			},
+			{
+				Title:       "全部完成",
+				Description: "Steps 当前步骤等于末位时全部高亮完成。",
+				Code:        samples.Extract(demoSrc, "stepsdone"),
+				View:        StepsDoneDemo,
+				Page:        "Steps",
+			},
+			{
+				Title:       "两级面包屑",
+				Description: "Breadcrumb 两级路径切换。",
+				Code:        samples.Extract(demoSrc, "breadcrumb2"),
+				View:        Breadcrumb2Demo,
+				Page:        "Breadcrumb",
+			},
 		},
 	}
 }
@@ -338,6 +352,28 @@ func DropdownDisabledItemDemo(c *ui.Context) {
 			{Label: "归档", Disabled: true},
 			{Label: "删除", Danger: true},
 		})
+	})
+}
+
+// /sample
+
+// sample:stepsdone
+func StepsDoneDemo(c *ui.Context) {
+	col := ui.Column(c).FillWidth()
+	cur := ui.Local(col, "ant.sample.nav.stepsdone", func() int { return 2 })
+	col.Children(func() {
+		widgets.Steps(c, cur, []string{"填写信息", "上传材料", "提交审核"})
+	})
+}
+
+// /sample
+
+// sample:breadcrumb2
+func Breadcrumb2Demo(c *ui.Context) {
+	col := ui.Column(c).FillWidth()
+	chosen := ui.Local(col, "ant.sample.nav.bc2", func() int { return 0 })
+	col.Children(func() {
+		widgets.Breadcrumb(c, []string{"工作台", "设置"}, chosen)
 	})
 }
 

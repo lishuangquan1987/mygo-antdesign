@@ -18,8 +18,39 @@ import (
 //	    ant.FormItem(c, "邮箱", func() { ant.Input(c, &app.email) },
 //	        ant.FormItemHelp("用于接收通知"))
 //	})
-func Form(c *ui.Context, fn func()) ui.Element {
+func Form(c *ui.Context, fn func(), opts ...FormOption) ui.Element {
+	cfg := &formConfig{labelWidth: 24}
+	for _, o := range opts {
+		o(cfg)
+	}
+	formLayouts = append(formLayouts, cfg)
+	defer func() { formLayouts = formLayouts[:len(formLayouts)-1] }()
 	return ui.Form(c, fn).FillWidth()
+}
+
+// FormOption 定制表单布局。
+type FormOption func(*formConfig)
+
+type formConfig struct {
+	horizontal bool
+	labelWidth float32 // 标签列宽（主题单位），水平布局时生效
+}
+
+// FormLayoutHorizontal 水平表单（antd layout="horizontal"）：标签右对齐
+// 占固定宽度，控件占剩余宽度。纵向（默认）时标签在上、控件在下。
+func FormLayoutHorizontal(labelWidth float32) FormOption {
+	return func(c *formConfig) { c.horizontal, c.labelWidth = true, labelWidth }
+}
+
+// formLayouts 表单布局栈：FormItem 在构建期间读取栈顶配置。
+var formLayouts []*formConfig
+
+// currentForm 取当前表单配置（未在 Form 内调用时返回纵向默认）。
+func currentForm() *formConfig {
+	if len(formLayouts) == 0 {
+		return &formConfig{}
+	}
+	return formLayouts[len(formLayouts)-1]
 }
 
 // FormItemOption 定制 FormItem。
@@ -175,13 +206,19 @@ func FormItem(c *ui.Context, label string, fn func(), opts ...FormItemOption) ui
 		}
 	}
 
+	fc := currentForm()
+
 	item := ui.Column(c).FillWidth().
 		Gap(t.Space(1)).
 		Margin(0, 0, t.Space(6), 0)
-	item.Children(func() {
-		// antd 标签高度 32px、右对齐（水平表单）或居左（纵向表单）。
-		labelRow := ui.Row(c).AlignItems(ui.Center).Gap(t.Space(1))
-		labelRow.Children(func() {
+
+	// 标签行：水平表单右对齐并定宽；纵向表单靠左、占满一行。
+	labelRow := func(c *ui.Context) ui.Element {
+		row := ui.Row(c).AlignItems(ui.Center).Gap(t.Space(1))
+		if fc.horizontal {
+			row.Width(t.Space(fc.labelWidth)).Justify(ui.End)
+		}
+		row.Children(func() {
 			// antd 必填星号在标签文字之前（label 的 ::before），星号后留
 			// 4px 间距；顺序反了会渲染成「用户名 *」。
 			if cfg.required {
@@ -189,13 +226,39 @@ func FormItem(c *ui.Context, label string, fn func(), opts ...FormItemOption) ui
 			}
 			ui.Text(c, label).TextColor(t.Text).FontSize(t.FontSize).SingleLine()
 		})
-		fn()
+		return row
+	}
+
+	messages := func(c *ui.Context) {
 		if cfg.help != "" && errText == "" {
 			ui.Text(c, cfg.help).TextColor(t.TextMuted).FontSize(internal.Rem(t, 0.86))
 		}
 		if errText != "" {
 			ui.Text(c, errText).TextColor(t.Danger).FontSize(internal.Rem(t, 0.86))
 		}
+	}
+
+	if fc.horizontal {
+		// 水平：左标签 + 右侧控件列（标签与控件顶部对齐）。
+		item.Gap(t.Space(0))
+		item.Children(func() {
+			row := ui.Row(c).FillWidth().AlignItems(ui.Start).Gap(t.Space(2))
+			row.Children(func() {
+				labelRow(c)
+				right := ui.Column(c).Grow(1).Gap(t.Space(1))
+				right.Children(func() {
+					fn()
+					messages(c)
+				})
+			})
+		})
+		return item
+	}
+
+	item.Children(func() {
+		labelRow(c)
+		fn()
+		messages(c)
 	})
 	return item
 }

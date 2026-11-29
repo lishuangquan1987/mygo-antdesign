@@ -258,6 +258,13 @@ func Demo() samples.WidgetDemo {
 				View:        CalendarDisabledDemo,
 				Page:        "Calendar",
 			},
+			{
+				Title:       "水平表单",
+				Description: "FormLayoutHorizontal 标签右对齐定宽，控件占剩余宽度（antd 默认形态）。",
+				Code:        samples.Extract(demoSrc, "formhorizontal"),
+				View:        FormHorizontalDemo,
+				Page:        "Form",
+			},
 		},
 	}
 }
@@ -754,6 +761,29 @@ func CalendarDisabledDemo(c *ui.Context) {
 	})
 	col.Children(func() {
 		widgets.Calendar(c, date, widgets.ControlDisabled(true))
+	})
+}
+
+// /sample
+
+// sample:formhorizontal
+func FormHorizontalDemo(c *ui.Context) {
+	host := ui.Column(c).FillWidth()
+	name := ui.Local(host, "ant.sample.input.fh2.name", func() string { return "" })
+	mail := ui.Local(host, "ant.sample.input.fh2.mail", func() string { return "" })
+	dept := ui.Local(host, "ant.sample.input.fh2.dept", func() string { return "研发" })
+	host.Children(func() {
+		widgets.Form(c, func() {
+			widgets.FormItem(c, "用户名", func() {
+				widgets.Input(c, name, widgets.PlaceholderText("请输入用户名"))
+			}, widgets.FormItemRequired(true))
+			widgets.FormItem(c, "邮箱", func() {
+				widgets.Input(c, mail, widgets.PlaceholderText("name@example.com"))
+			}, widgets.FormItemHelp("用于接收通知"))
+			widgets.FormItem(c, "部门", func() {
+				widgets.Select(c, dept, []string{"研发", "设计", "运营"})
+			})
+		}, widgets.FormLayoutHorizontal(22))
 	})
 }
 

@@ -198,7 +198,9 @@ func Transfer(c *ui.Context, items []TransferItem, right *[]string, opts ...Tran
 
 	host.Children(func() {
 		panel(cfg.leftTitle, leftItems, queryLeft)
-		mid := ui.Column(c).Gap(t.Space(2)).AlignItems(ui.Center)
+		// 中间操作列：AlignSelf(Center) 让两个按钮在两列之间垂直居中
+		// （宿主 Row 是 Start 对齐，不设的话按钮会贴在顶部）。
+		mid := ui.Column(c).Gap(t.Space(2)).AlignItems(ui.Center).AlignSelf(ui.Center)
 		mid.Children(func() {
 			// antd Transfer 中间操作：32×32 描边按钮 + 箭头。
 			arrow := func(svg string, toRight bool) {

@@ -488,9 +488,13 @@ func FlexGrowDemo(c *ui.Context) {
 		f := widgets.Flex(c, widgets.FlexGap(2), widgets.FlexAlign(ui.Center))
 		f.Children(func() {
 			widgets.Button(c, "固定", widgets.Size(widgets.Small))
-			a := ui.Column(c).FillWidth().Grow(1).Height(c.Theme().Space(6)).Background(c.Theme().SurfaceHover)
+			// Basis(0) + Grow 才能按 1:2 分配剩余宽度（FillWidth 会
+			// 让两者都取满宽，比例失效）。
+			a := ui.Column(c).Basis(0).Grow(1).Height(c.Theme().Space(6)).
+				Padding(0, c.Theme().Space(2)).Background(c.Theme().SurfaceHover)
 			a.Children(func() { ui.Text(c, "占比 1") })
-			b := ui.Column(c).FillWidth().Grow(2).Height(c.Theme().Space(6)).Background(c.Theme().SurfaceHover)
+			b := ui.Column(c).Basis(0).Grow(2).Height(c.Theme().Space(6)).
+				Padding(0, c.Theme().Space(2)).Background(c.Theme().SurfaceHover)
 			b.Children(func() { ui.Text(c, "占比 2") })
 		})
 	})

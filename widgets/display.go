@@ -243,7 +243,8 @@ func AvatarEl(c *ui.Context, name string, image ...*ui.Bitmap) ui.Element {
 //	    ant.Paragraph(c, "卡片内容")
 //	})
 func Card(c *ui.Context, title string, body func(), opts ...CardOption) ui.Element {
-	cfg := &cardConfig{}
+	// antd 默认带边框（bordered=true），零值需显式归一。
+	cfg := &cardConfig{bordered: true}
 	for _, o := range opts {
 		o(cfg)
 	}
@@ -252,8 +253,13 @@ func Card(c *ui.Context, title string, body func(), opts ...CardOption) ui.Eleme
 	el := ui.Column(c).FillWidth().
 		Radius(t.Radius+t.Space(0.5)).
 		Background(t.Surface).
-		Border(1, t.Border).
 		Shadow(0, 1, 2, 0, t.Text.Alpha(0.04))
+	if cfg.bordered {
+		el.Border(1, t.Border)
+	}
+	if cfg.hoverable && el.Hovered() {
+		el.Shadow(0, 6, 16, 0, t.Text.Alpha(0.12))
+	}
 	el.Children(func() {
 		if title != "" || cfg.extra != nil {
 			head := ui.Row(c).FillWidth().
@@ -290,9 +296,17 @@ func Card(c *ui.Context, title string, body func(), opts ...CardOption) ui.Eleme
 type CardOption func(*cardConfig)
 
 type cardConfig struct {
-	extra   func(*ui.Context)
-	actions func(*ui.Context)
+	extra     func(*ui.Context)
+	actions   func(*ui.Context)
+	bordered  bool
+	hoverable bool
 }
+
+// CardBordered 是否显示边框（antd bordered，默认 true）。
+func CardBordered(b bool) CardOption { return func(c *cardConfig) { c.bordered = b } }
+
+// CardHoverable 悬停时抬升阴影（antd hoverable）。
+func CardHoverable() CardOption { return func(c *cardConfig) { c.hoverable = true } }
 
 // CardExtra 头部右侧附加内容。
 func CardExtra(fn func(*ui.Context)) CardOption { return func(c *cardConfig) { c.extra = fn } }

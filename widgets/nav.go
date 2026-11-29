@@ -23,6 +23,8 @@ type TabsOption func(*tabsConfig)
 type tabsConfig struct {
 	onChange func(index int)
 	card     bool
+	centered bool
+	size     internal.SizeKind
 }
 
 // TabsOnChange 页签切换回调（antd Tabs onChange）。
@@ -33,6 +35,12 @@ func TabsOnChange(fn func(index int)) TabsOption {
 // TabsCard 卡片式页签（antd Tabs type="card"）：页签带描边与浅底，
 // 选中项白底并盖住下边线。
 func TabsCard() TabsOption { return func(c *tabsConfig) { c.card = true } }
+
+// TabsCentered 页签居中排列（antd centered）。
+func TabsCentered() TabsOption { return func(c *tabsConfig) { c.centered = true } }
+
+// TabsSize 页签尺寸档（antd size）：小档矮一点、字号小一档。
+func TabsSize(s SizeKind) TabsOption { return func(c *tabsConfig) { c.size = s } }
 
 // Tabs 页签（antd Tabs）。selected 为选中下标，Changed 报告切换：
 //
@@ -53,14 +61,21 @@ func Tabs(c *ui.Context, selected *int, labels []string, opts ...TabsOption) ui.
 	if cfg.card {
 		row.Gap(0).AlignItems(ui.End)
 	}
+	if cfg.centered {
+		row.Justify(ui.Center)
+	}
 	row.Children(func() {
 		for i, label := range labels {
 			i := i
 			active := i == *selected
 			var tab ui.Element
 			if cfg.card {
+				h := t.Space(8)
+				if internal.SizeOf(cfg.size) == internal.SizeSmall {
+					h = t.Space(6)
+				}
 				tab = ui.ButtonBase(c).
-					Height(t.Space(8)).
+					Height(h).
 					Padding(0, t.Space(4))
 				// antd card 型页签：卡片顶角圆、只画上/左/右三边，
 				// 底边由容器横线衔接；激活页签压住横线形成「连通」。
@@ -376,8 +391,15 @@ func pageWindow(cur, total int) []int {
 // 步骤显示完成态：
 //
 //	ant.Steps(c, &step, []string{"填写信息", "确认订单", "支付"})
-func Steps(c *ui.Context, current *int, labels []string) ui.Element {
+func Steps(c *ui.Context, current *int, labels []string, opts ...StepsOption) ui.Element {
+	cfg := &stepsConfig{error: -1}
+	for _, o := range opts {
+		o(cfg)
+	}
 	t := c.Theme()
+	if cfg.vertical {
+		return stepsVertical(c, t, current, labels, cfg)
+	}
 
 	// AlignItems(Start) + 连接线 MarginTop：让线落在圆心高度
 	//（圆 Size(Space(8))，圆心距顶 Space(4)，线高 Space(0.5)）。
@@ -398,11 +420,19 @@ func Steps(c *ui.Context, current *int, labels []string) ui.Element {
 			}
 			done := i < *current
 			now := i == *current
+			failed := i == cfg.error
 
 			item := ui.Column(c).Gap(t.Space(1)).AlignItems(ui.Center)
 			item.Children(func() {
 				circle := ui.Box(c).Size(t.Space(8), t.Space(8)).Radius(t.Space(4)).Center()
 				switch {
+				case failed:
+					// antd status="error"：红圈白叉。
+					circle.Background(t.Danger)
+					circle.Label("出错")
+					circle.Children(func() {
+						icon.Icon(c, icon.Close, t.Space(3.5), icon.WithColor(t.AccentText))
+					})
 				case done:
 					circle.Background(t.Accent)
 					circle.Label("已完成")
@@ -425,11 +455,90 @@ func Steps(c *ui.Context, current *int, labels []string) ui.Element {
 				if now || done {
 					color = t.Text
 				}
+				if failed {
+					color = t.Danger
+				}
 				ui.Text(c, label).TextColor(color).FontSize(t.FontSize).SingleLine()
 			})
 		}
 	})
 	return row
+}
+
+// stepsConfig 定制 Steps。
+type stepsConfig struct {
+	vertical bool
+	error    int // 出错的步骤下标，-1 表示无
+}
+
+// StepsOption 定制 Steps。
+type StepsOption func(*stepsConfig)
+
+// StepsVertical 竖向步骤条（antd direction="vertical"）。
+func StepsVertical() StepsOption { return func(c *stepsConfig) { c.vertical = true } }
+
+// StepsError 指定出错步骤（antd status="error"）。
+func StepsError(i int) StepsOption { return func(c *stepsConfig) { c.error = i } }
+
+// stepsVertical 竖向排布：左列圆点与竖线，右列标题。
+func stepsVertical(c *ui.Context, t *ui.Theme, current *int, labels []string, cfg *stepsConfig) ui.Element {
+	col := ui.Column(c).FillWidth().Padding(t.Space(2), 0)
+	col.Children(func() {
+		for i, label := range labels {
+			i := i
+			done := i < *current
+			now := i == *current
+			failed := i == cfg.error
+
+			line := ui.Column(c).FillWidth()
+			line.Children(func() {
+				row := ui.Row(c).FillWidth().AlignItems(ui.Start).Gap(t.Space(2))
+				row.Children(func() {
+					circle := ui.Box(c).Size(t.Space(8), t.Space(8)).Radius(t.Space(4)).Center()
+					switch {
+					case failed:
+						circle.Background(t.Danger)
+						circle.Children(func() {
+							icon.Icon(c, icon.Close, t.Space(3.5), icon.WithColor(t.AccentText))
+						})
+					case done:
+						circle.Background(t.Accent)
+						circle.Children(func() {
+							icon.Icon(c, icon.Check, t.Space(3.5), icon.WithColor(t.AccentText))
+						})
+					case now:
+						circle.Background(t.Accent.Mix(t.Background, 0.85))
+						circle.Border(1, t.Accent)
+						circle.Children(func() {
+							ui.Textf(c, "%d", i+1).TextColor(t.Accent).FontSize(internal.Rem(t, 1.14))
+						})
+					default:
+						circle.Background(t.Background.Mix(t.Text, 0.05))
+						circle.Children(func() {
+							ui.Textf(c, "%d", i+1).TextColor(t.TextMuted).FontSize(internal.Rem(t, 1.14))
+						})
+					}
+					body := ui.Column(c).Grow(1).Gap(t.Space(0.5))
+					body.Children(func() {
+						color := t.TextMuted
+						if now || done {
+							color = t.Text
+						}
+						if failed {
+							color = t.Danger
+						}
+						ui.Text(c, label).TextColor(color).FontSize(t.FontSize).SingleLine()
+						if i < len(labels)-1 {
+							// 竖线：连到下一步圆点。
+							ui.Box(c).Width(t.Space(0.5)).Height(t.Space(6)).Margin(t.Space(0.5), 0, 0, 0).
+								Background(t.Border)
+						}
+					})
+				})
+			})
+		}
+	})
+	return col
 }
 
 // SidebarOption 定制 Sidebar。

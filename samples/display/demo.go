@@ -303,6 +303,20 @@ func Demo() samples.WidgetDemo {
 				View:        EmptyDefaultDemo,
 				Page:        "Empty",
 			},
+			{
+				Title:       "无边框卡片",
+				Description: "CardBordered(false) 去边框，用阴影分层。",
+				Code:        samples.Extract(demoSrc, "cardnoborder"),
+				View:        CardNoBorderDemo,
+				Page:        "Card",
+			},
+			{
+				Title:       "悬浮抬升",
+				Description: "CardHoverable 悬停加深阴影。",
+				Code:        samples.Extract(demoSrc, "cardhover"),
+				View:        CardHoverDemo,
+				Page:        "Card",
+			},
 		},
 	}
 }
@@ -927,6 +941,30 @@ func EmptyDefaultDemo(c *ui.Context) {
 	col := ui.Column(c).FillWidth().AlignItems(ui.Center)
 	col.Children(func() {
 		widgets.Empty(c)
+	})
+}
+
+// /sample
+
+// sample:cardnoborder
+func CardNoBorderDemo(c *ui.Context) {
+	col := ui.Column(c).FillWidth()
+	col.Children(func() {
+		widgets.Card(c, "无边框卡片", func() {
+			widgets.Paragraph(c, "去掉描边，仅靠阴影与底色分层。", widgets.Secondary())
+		}, widgets.CardBordered(false))
+	})
+}
+
+// /sample
+
+// sample:cardhover
+func CardHoverDemo(c *ui.Context) {
+	col := ui.Column(c).FillWidth()
+	col.Children(func() {
+		widgets.Card(c, "悬停查看", func() {
+			widgets.Paragraph(c, "鼠标移入时阴影加深。", widgets.Secondary())
+		}, widgets.CardHoverable())
 	})
 }
 

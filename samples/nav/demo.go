@@ -170,6 +170,34 @@ func Demo() samples.WidgetDemo {
 				View:        SidebarTwoDemo,
 				Page:        "Sidebar",
 			},
+			{
+				Title:       "竖向步骤",
+				Description: "StepsVertical 纵向排布，适合长流程。",
+				Code:        samples.Extract(demoSrc, "stepsvertical"),
+				View:        StepsVerticalDemo,
+				Page:        "Steps",
+			},
+			{
+				Title:       "错误步骤",
+				Description: "StepsError 把指定步骤标红为失败。",
+				Code:        samples.Extract(demoSrc, "stepserror"),
+				View:        StepsErrorDemo,
+				Page:        "Steps",
+			},
+			{
+				Title:       "居中页签",
+				Description: "TabsCentered 页签居中排列。",
+				Code:        samples.Extract(demoSrc, "tabscenter"),
+				View:        TabsCenterDemo,
+				Page:        "Tabs",
+			},
+			{
+				Title:       "小尺寸页签",
+				Description: "TabsSize(Small) 收紧页签高度。",
+				Code:        samples.Extract(demoSrc, "tabssmall"),
+				View:        TabsSmallDemo,
+				Page:        "Tabs",
+			},
 		},
 	}
 }
@@ -498,6 +526,50 @@ func SidebarTwoDemo(c *ui.Context) {
 				widgets.SidebarItem(c, "a1", "2025 年")
 			})
 		})
+	})
+}
+
+// /sample
+
+// sample:stepsvertical
+func StepsVerticalDemo(c *ui.Context) {
+	col := ui.Column(c).FillWidth()
+	cur := ui.Local(col, "ant.sample.nav.stepsvert", func() int { return 1 })
+	col.Children(func() {
+		widgets.Steps(c, cur, []string{"发起申请", "部门审批", "财务复核", "完成"}, widgets.StepsVertical())
+	})
+}
+
+// /sample
+
+// sample:stepserror
+func StepsErrorDemo(c *ui.Context) {
+	col := ui.Column(c).FillWidth()
+	cur := ui.Local(col, "ant.sample.nav.stepserr", func() int { return 1 })
+	col.Children(func() {
+		widgets.Steps(c, cur, []string{"填写", "校验", "提交"}, widgets.StepsError(1))
+	})
+}
+
+// /sample
+
+// sample:tabscenter
+func TabsCenterDemo(c *ui.Context) {
+	col := ui.Column(c).FillWidth()
+	tab := ui.Local(col, "ant.sample.nav.tabscenter", func() int { return 1 })
+	col.Children(func() {
+		widgets.Tabs(c, tab, []string{"概览", "明细", "设置"}, widgets.TabsCentered())
+	})
+}
+
+// /sample
+
+// sample:tabssmall
+func TabsSmallDemo(c *ui.Context) {
+	col := ui.Column(c).FillWidth()
+	tab := ui.Local(col, "ant.sample.nav.tabssmall", func() int { return 0 })
+	col.Children(func() {
+		widgets.Tabs(c, tab, []string{"日", "周", "月"}, widgets.TabsCard(), widgets.TabsSize(widgets.Small))
 	})
 }
 

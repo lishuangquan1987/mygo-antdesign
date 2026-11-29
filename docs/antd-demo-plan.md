@@ -108,7 +108,7 @@
 | P2-3 | Upload picture-card/drag/fileList | ⏳ 需扩控件 |
 | P2-4 | DatePicker range-picker/size/status | ⏳ 需扩控件 |
 
-已补示例：126 个（示例总数 130 → 256），覆盖 60+ 页面；缺口 1085 → 959。
+已补示例：128 个（示例总数 130 → 258），覆盖 60+ 页面；缺口 1085 → 957。
 
 | 批次 | 内容 | 状态 |
 |---|---|---|
@@ -124,7 +124,8 @@
 | P1-13 | 占比分配 / 两列·四列栅格 / 金青标签 / 仅标题骨架 / 外链 / 两页轮播 / 空初始穿梭 / 日历禁用 / 多页签卡片 / 窄侧栏 / 彩色提示 / 环形隐藏文本 / 三列·四列描述 / 多段代码 / 大间距 / 垂直虚线 / 半选复选框 / 自定义候选 / 两步步骤 / 大总数分页 / 一级面包屑 / 双分组侧栏 / 居中排布 / 默认空状态 | ✅ |
 | P2-2 | Table 尺寸与边框（含列竖线）、ControlSize 尺寸档（Select/多选/分段） | ✅ |
 | P2-3 | Steps 竖向与 error 态、Card 无边框与 hoverable、Tabs 居中与尺寸 | ✅ |
-| P2-4 | 待续：Tree 展开控制、Transfer 已选列表、Upload 文件列表、Alert 无图标、Collapse ghost、Select status（错误态描边） | ⏳ |
+| P2-4 | Alert 图标开关（showIcon）+ 2 个示例 | ✅ |
+| P2-5 | 待续：Tree 展开控制、Transfer 已选列表、Upload 文件列表、Collapse ghost、Select status（错误态描边） | ⏳ |
 
 ## 验收（每个批次）
 

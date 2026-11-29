@@ -69,7 +69,11 @@ type alertConfig struct {
 	description string
 	closable    bool
 	onClose     func()
+	showIcon    bool
 }
+
+// AlertShowIcon 是否显示语义图标（antd showIcon）。默认显示。
+func AlertShowIcon(b bool) AlertOption { return func(c *alertConfig) { c.showIcon = b } }
 
 // AlertTypeOpt 设置级别。
 func AlertTypeOpt(typ AlertType) AlertOption { return func(c *alertConfig) { c.typ = typ } }
@@ -86,7 +90,7 @@ func AlertClosable(fn func()) AlertOption {
 //
 //	ant.Alert(c, "保存成功", ant.AlertTypeOpt(ant.AlertSuccess), ant.AlertDescription("配置已写入 server.json"))
 func Alert(c *ui.Context, title string, opts ...AlertOption) ui.Element {
-	cfg := &alertConfig{typ: AlertInfo}
+	cfg := &alertConfig{typ: AlertInfo, showIcon: true}
 	for _, o := range opts {
 		o(cfg)
 	}
@@ -114,11 +118,13 @@ func Alert(c *ui.Context, title string, opts ...AlertOption) ui.Element {
 		el.Children(func() {
 			// antd v5：实心圆形语义图标。图标库的 Check/Close 为 SVG，
 			// 警告/信息用 Painter 画矢量字形（不依赖系统字体字形）。
-			badge := ui.Box(c).Size(t.Space(4), t.Space(4)).
-				Radius(t.Space(2)).Background(color).Center()
-			badge.Children(func() {
-				alertGlyph(c, cfg.typ, t.AccentText)
-			})
+			if cfg.showIcon {
+				badge := ui.Box(c).Size(t.Space(4), t.Space(4)).
+					Radius(t.Space(2)).Background(color).Center()
+				badge.Children(func() {
+					alertGlyph(c, cfg.typ, t.AccentText)
+				})
+			}
 			body := ui.Column(c).Grow(1).Gap(t.Space(1))
 			body.Children(func() {
 				ui.Text(c, title).TextColor(t.Text).FontSize(t.FontSize).FontWeight(500)

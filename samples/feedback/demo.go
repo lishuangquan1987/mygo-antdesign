@@ -208,6 +208,20 @@ func Demo() samples.WidgetDemo {
 				View:        CircleHideTextDemo,
 				Page:        "Progress",
 			},
+			{
+				Title:       "无图标提示",
+				Description: "AlertShowIcon(false) 仅文字，适合密集列表。",
+				Code:        samples.Extract(demoSrc, "alertnoicon"),
+				View:        AlertNoIconDemo,
+				Page:        "Alert",
+			},
+			{
+				Title:       "可关闭无图标",
+				Description: "无图标 + 关闭按钮的组合形态。",
+				Code:        samples.Extract(demoSrc, "alertnoiconclose"),
+				View:        AlertNoIconCloseDemo,
+				Page:        "Alert",
+			},
 		},
 	}
 }
@@ -708,6 +722,36 @@ func CircleHideTextDemo(c *ui.Context) {
 	row.Children(func() {
 		widgets.ProgressCircle(c, 72, widgets.ProgressHideText())
 		widgets.ProgressCircle(c, 72, widgets.ProgressShowText())
+	})
+}
+
+// /sample
+
+// sample:alertnoicon
+func AlertNoIconDemo(c *ui.Context) {
+	col := ui.Column(c).FillWidth().Gap(c.Theme().Space(2))
+	col.Children(func() {
+		widgets.Alert(c, "本周五 18:00 系统维护", widgets.AlertShowIcon(false))
+		widgets.Alert(c, "密码将在 7 天后过期", widgets.AlertTypeOpt(widgets.AlertWarning), widgets.AlertShowIcon(false))
+	})
+}
+
+// /sample
+
+// sample:alertnoiconclose
+func AlertNoIconCloseDemo(c *ui.Context) {
+	col := ui.Column(c).FillWidth()
+	hidden := ui.Local(col, "ant.sample.feedback.anic", func() bool { return false })
+	col.Children(func() {
+		if *hidden {
+			ui.Text(c, "提示已关闭").TextColor(c.Theme().TextMuted)
+			return
+		}
+		widgets.Alert(c, "新版本可用",
+			widgets.AlertShowIcon(false),
+			widgets.AlertDescription("点击右侧关闭后不再提示。"),
+			widgets.AlertClosable(func() { *hidden = true }),
+		)
 	})
 }
 

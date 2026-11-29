@@ -177,6 +177,27 @@ func Demo() samples.WidgetDemo {
 				View:        FloatOffsetDemo,
 				Page:        "FloatButton",
 			},
+			{
+				Title:       "手风琴折叠",
+				Description: "CollapseAccordion 同时只展开一项。",
+				Code:        samples.Extract(demoSrc, "collapseaccordion"),
+				View:        CollapseAccordionDemo,
+				Page:        "Collapse",
+			},
+			{
+				Title:       "图片预览开关",
+				Description: "ImagePreview 关闭点击放大，ImageMaxWidth 限制最大宽度。",
+				Code:        samples.Extract(demoSrc, "imagepreview"),
+				View:        ImagePreviewDemo,
+				Page:        "Image",
+			},
+			{
+				Title:       "纯展示列表",
+				Description: "List 不带选中态，仅按行渲染内容。",
+				Code:        samples.Extract(demoSrc, "listplain"),
+				View:        ListPlainDemo,
+				Page:        "List",
+			},
 		},
 	}
 }
@@ -560,6 +581,49 @@ func FloatOffsetDemo(c *ui.Context) {
 	col := ui.Column(c).FillWidth().Height(c.Theme().Space(40))
 	col.Children(func() {
 		widgets.FloatButton(c, "帮助", func() {}, widgets.FloatButtonOffset(6, 6))
+	})
+}
+
+// /sample
+
+// sample:collapseaccordion
+func CollapseAccordionDemo(c *ui.Context) {
+	col := ui.Column(c).FillWidth()
+	col.Children(func() {
+		widgets.Collapse(c, []widgets.CollapseItem{
+			{Header: "账号设置", Content: func() { widgets.Paragraph(c, "修改邮箱与密码。") }},
+			{Header: "通知设置", Content: func() { widgets.Paragraph(c, "选择接收哪些通知。") }},
+			{Header: "隐私设置", Content: func() { widgets.Paragraph(c, "管理数据与授权。") }},
+		}, widgets.CollapseAccordion(true))
+	})
+}
+
+// /sample
+
+// sample:imagepreview
+func ImagePreviewDemo(c *ui.Context) {
+	svg, err := ui.ParseSVG([]byte(pictureSVG))
+	if err != nil {
+		return
+	}
+	row := ui.Row(c).Gap(c.Theme().Space(4)).AlignItems(ui.Center)
+	row.Children(func() {
+		widgets.ImageEl(c, svg, widgets.ImageWidth(16), widgets.ImageMaxWidth(16))
+		widgets.ImageEl(c, svg, widgets.ImageWidth(16), widgets.ImagePreview(false))
+	})
+}
+
+// /sample
+
+// sample:listplain
+func ListPlainDemo(c *ui.Context) {
+	items := []string{"设计评审", "接口联调", "回归测试"}
+	host := ui.Column(c).FillWidth()
+	state := ui.Local(host, "ant.sample.display.listplain", func() ui.ListState { return ui.ListState{} })
+	host.Children(func() {
+		widgets.List(c, state, len(items), func(i int) {
+			widgets.Paragraph(c, items[i])
+		})
 	})
 }
 

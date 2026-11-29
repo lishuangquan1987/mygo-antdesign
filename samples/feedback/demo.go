@@ -145,6 +145,13 @@ func Demo() samples.WidgetDemo {
 				Code:        samples.Extract(demoSrc, "confirm"),
 				View:        ConfirmDemo,
 			},
+{
+				Title:       "单按钮对话框",
+				Description: "HideCancel 隐藏取消按钮，只保留确认。",
+				Code:        samples.Extract(demoSrc, "modalonlyok"),
+				View:        ModalOnlyOkDemo,
+				Page:        "Modal",
+			},
 		},
 	}
 }
@@ -515,6 +522,20 @@ func PopconfirmTextsDemo(c *ui.Context) {
 			widgets.PopconfirmOkText("删除"),
 			widgets.PopconfirmCancelText("取消"),
 		)
+	})
+}
+
+// /sample
+
+// sample:modalonlyok
+func ModalOnlyOkDemo(c *ui.Context) {
+	col := ui.Column(c).FillWidth()
+	open := ui.Local(col, "ant.sample.feedback.onlyok", func() bool { return false })
+	col.Children(func() {
+		widgets.Button(c, "打开提示框", widgets.Primary(), widgets.OnClick(func() { *open = true }))
+		widgets.Modal(c, open, "提示", func() {
+			ui.Text(c, "只有一个确认按钮。").TextColor(c.Theme().Text)
+		}, widgets.HideCancel(), widgets.OkText("知道了"))
 	})
 }
 

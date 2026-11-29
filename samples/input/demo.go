@@ -174,6 +174,20 @@ func Demo() samples.WidgetDemo {
 				View:        MaxLengthDemo,
 				Page:        "TextArea",
 			},
+{
+				Title:       "必填与帮助",
+				Description: "FormItemRequired 星号 + FormItemHelp 帮助文字 + FormItemError 错误。",
+				Code:        samples.Extract(demoSrc, "formhelp"),
+				View:        FormHelpDemo,
+				Page:        "Form",
+			},
+			{
+				Title:       "数字输入尺寸",
+				Description: "NumberInput 支持三档尺寸与禁用。",
+				Code:        samples.Extract(demoSrc, "numsize"),
+				View:        NumSizeDemo,
+				Page:        "NumberInput",
+			},
 		},
 	}
 }
@@ -516,6 +530,38 @@ func RowsDemo(c *ui.Context) {
 	col.Children(func() {
 		widgets.TextArea(c, a, widgets.Rows(2), widgets.PlaceholderText("两行"))
 		widgets.TextArea(c, b, widgets.Rows(6), widgets.PlaceholderText("六行"))
+	})
+}
+
+// /sample
+
+// sample:formhelp
+func FormHelpDemo(c *ui.Context) {
+	host := ui.Column(c).FillWidth()
+	name := ui.Local(host, "ant.sample.input.fh.name", func() string { return "" })
+	mail := ui.Local(host, "ant.sample.input.fh.mail", func() string { return "" })
+	host.Children(func() {
+		widgets.Form(c, func() {
+			widgets.FormItem(c, "用户名", func() {
+				widgets.Input(c, name, widgets.PlaceholderText("必填项"))
+			}, widgets.FormItemRequired(true), widgets.FormItemHelp("4-16 个字符"))
+			widgets.FormItem(c, "邮箱", func() {
+				widgets.Input(c, mail, widgets.PlaceholderText("name@example.com"))
+			}, widgets.FormItemRequired(true), widgets.FormItemError("邮箱格式不正确"))
+		})
+	})
+}
+
+// /sample
+
+// sample:numsize
+func NumSizeDemo(c *ui.Context) {
+	col := ui.Column(c).FillWidth().Gap(c.Theme().Space(2))
+	a := ui.Local(col, "ant.sample.input.ns1", func() float64 { return 12 })
+	b := ui.Local(col, "ant.sample.input.ns2", func() float64 { return 24 })
+	col.Children(func() {
+		widgets.NumberInput(c, a, 0, 100, 1, widgets.InputSize(widgets.Small))
+		widgets.NumberInput(c, b, 0, 100, 1, widgets.InputSize(widgets.Large), widgets.InputDisabled(true))
 	})
 }
 

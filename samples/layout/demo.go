@@ -105,6 +105,20 @@ func Demo() samples.WidgetDemo {
 				View:        GridColsDemo,
 				Page:        "Grid",
 			},
+			{
+				Title:       "虚线分割",
+				Description: "DashedDivider 虚线样式，用于弱分隔。",
+				Code:        samples.Extract(demoSrc, "dasheddivider"),
+				View:        DashedDividerDemo,
+				Page:        "Divider",
+			},
+			{
+				Title:       "撑满间距",
+				Description: "SpaceFillWidth 让间距容器占满可用宽度。",
+				Code:        samples.Extract(demoSrc, "spacefill"),
+				View:        SpaceFillDemo,
+				Page:        "Space",
+			},
 		},
 	}
 }
@@ -339,6 +353,32 @@ func GridColsDemo(c *ui.Context) {
 					widgets.Paragraph(c, "栅格卡片内容", widgets.Secondary())
 				})
 			}
+		})
+	})
+}
+
+// /sample
+
+// sample:dasheddivider
+func DashedDividerDemo(c *ui.Context) {
+	col := ui.Column(c).FillWidth().Gap(c.Theme().Space(3))
+	col.Children(func() {
+		ui.Text(c, "上半区").TextColor(c.Theme().Text)
+		widgets.Divider(c, widgets.DashedDivider())
+		ui.Text(c, "下半区").TextColor(c.Theme().TextMuted)
+	})
+}
+
+// /sample
+
+// sample:spacefill
+func SpaceFillDemo(c *ui.Context) {
+	col := ui.Column(c).FillWidth()
+	col.Children(func() {
+		sp := widgets.Space(c, widgets.GapUnits(2), widgets.SpaceFillWidth(), widgets.SpaceAlign(ui.Center))
+		sp.Children(func() {
+			ui.Text(c, "占满宽度的行").TextColor(c.Theme().Text)
+			widgets.Button(c, "操作", widgets.Size(widgets.Small), widgets.Primary())
 		})
 	})
 }

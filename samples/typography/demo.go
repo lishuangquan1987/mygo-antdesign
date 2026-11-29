@@ -42,6 +42,20 @@ func Demo() samples.WidgetDemo {
 				Code:        samples.Extract(demoSrc, "code"),
 				View:        Code,
 			},
+{
+				Title:       "文字状态",
+				Description: "Secondary / Delete / Marked / Italic / Underline / Strong 组合。",
+				Code:        samples.Extract(demoSrc, "textstates"),
+				View:        TextStatesDemo,
+				Page:        "Paragraph",
+			},
+			{
+				Title:       "标题级别",
+				Description: "Title 五级标题，字号与字重递减。",
+				Code:        samples.Extract(demoSrc, "titlelevels"),
+				View:        TitleLevelsDemo,
+				Page:        "Title",
+			},
 		},
 	}
 }
@@ -81,6 +95,35 @@ func Code(c *ui.Context) {
 		widgets.Paragraph(c, "运行")
 		widgets.Code(c, "go run ./cmd/server")
 		widgets.Paragraph(c, "启动服务。")
+	})
+}
+
+// /sample
+
+// sample:textstates
+func TextStatesDemo(c *ui.Context) {
+	col := ui.Column(c).Gap(c.Theme().Space(1))
+	col.Children(func() {
+		widgets.Paragraph(c, "次要文本", widgets.Secondary())
+		widgets.Paragraph(c, "标记文本", widgets.Marked())
+		widgets.Paragraph(c, "删除文本", widgets.Delete())
+		widgets.Paragraph(c, "斜体文本", widgets.Italic())
+		widgets.Paragraph(c, "下划线文本", widgets.Underline())
+		widgets.Paragraph(c, "加粗文本", widgets.Strong())
+	})
+}
+
+// /sample
+
+// sample:titlelevels
+func TitleLevelsDemo(c *ui.Context) {
+	col := ui.Column(c).Gap(c.Theme().Space(1))
+	col.Children(func() {
+		widgets.Title(c, "一级标题", widgets.H1)
+		widgets.Title(c, "二级标题", widgets.H2)
+		widgets.Title(c, "三级标题", widgets.H3)
+		widgets.Title(c, "四级标题", widgets.H4)
+		widgets.Title(c, "五级标题", widgets.H5)
 	})
 }
 

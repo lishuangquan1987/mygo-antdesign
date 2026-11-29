@@ -198,6 +198,27 @@ func Demo() samples.WidgetDemo {
 				View:        ListPlainDemo,
 				Page:        "List",
 			},
+{
+				Title:       "数值格式化",
+				Description: "StatisticFormatter 自定义数字格式（如千分位）。",
+				Code:        samples.Extract(demoSrc, "statfmt"),
+				View:        StatFormatterDemo,
+				Page:        "Statistic",
+			},
+			{
+				Title:       "可关闭标签",
+				Description: "TagClosable 点击 × 移除标签。",
+				Code:        samples.Extract(demoSrc, "tagclosable"),
+				View:        TagClosableDemo,
+				Page:        "Tag",
+			},
+			{
+				Title:       "超长计数",
+				Description: "Badge 超过上限显示 99+。",
+				Code:        samples.Extract(demoSrc, "badgeoverflow"),
+				View:        BadgeOverflowDemo,
+				Page:        "Badge",
+			},
 		},
 	}
 }
@@ -624,6 +645,47 @@ func ListPlainDemo(c *ui.Context) {
 		widgets.List(c, state, len(items), func(i int) {
 			widgets.Paragraph(c, items[i])
 		})
+	})
+}
+
+// /sample
+
+// sample:statfmt
+func StatFormatterDemo(c *ui.Context) {
+	row := ui.Row(c).Gap(c.Theme().Space(10)).Wrap()
+	row.Children(func() {
+		formatter := func(v float64) string { return fmt.Sprintf("%.0f 万", v/10000) }
+		widgets.Statistic(c, "访问量", 1265600, widgets.StatisticFormatter(formatter))
+	})
+}
+
+// /sample
+
+// sample:tagclosable
+func TagClosableDemo(c *ui.Context) {
+	col := ui.Column(c)
+	tags := ui.Local(col, "ant.sample.display.tagclose", func() []string { return []string{"北京", "上海", "广州"} })
+	col.Children(func() {
+		row := ui.Row(c).Gap(c.Theme().Space(2)).Wrap()
+		row.Children(func() {
+			for i := len(*tags) - 1; i >= 0; i-- {
+				idx := i
+				widgets.Tag(c, (*tags)[idx], widgets.TagPrimary(), widgets.TagClosable(func() {
+					*tags = append((*tags)[:idx], (*tags)[idx+1:]...)
+				}))
+			}
+		})
+	})
+}
+
+// /sample
+
+// sample:badgeoverflow
+func BadgeOverflowDemo(c *ui.Context) {
+	row := ui.Row(c).Gap(c.Theme().Space(6)).AlignItems(ui.Center)
+	row.Children(func() {
+		widgets.Badge(c, 128, func() { widgets.Button(c, "评论") })
+		widgets.Badge(c, 9, func() { widgets.Button(c, "更新") })
 	})
 }
 

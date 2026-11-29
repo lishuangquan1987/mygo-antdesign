@@ -152,6 +152,34 @@ func Demo() samples.WidgetDemo {
 				View:        ModalOnlyOkDemo,
 				Page:        "Modal",
 			},
+{
+				Title:       "轻提示类型",
+				Description: "MessageType 切换成功/警告/错误样式。",
+				Code:        samples.Extract(demoSrc, "msgtypes"),
+				View:        MsgTypesDemo,
+				Page:        "Message",
+			},
+			{
+				Title:       "通知时长",
+				Description: "NotifyDuration 控制通知停留时间。",
+				Code:        samples.Extract(demoSrc, "notifydur"),
+				View:        NotifyDurDemo,
+				Page:        "Notification",
+			},
+{
+				Title:       "长文提示",
+				Description: "TooltipMaxWidth 限制气泡宽度并自动换行。",
+				Code:        samples.Extract(demoSrc, "tooltiplong"),
+				View:        TooltipLongDemo,
+				Page:        "Tooltip",
+			},
+			{
+				Title:       "居中加载",
+				Description: "SpinCenter + SpinTip 在容器内居中显示加载态。",
+				Code:        samples.Extract(demoSrc, "spincenter"),
+				View:        SpinCenterDemo,
+				Page:        "Spin",
+			},
 		},
 	}
 }
@@ -536,6 +564,69 @@ func ModalOnlyOkDemo(c *ui.Context) {
 		widgets.Modal(c, open, "提示", func() {
 			ui.Text(c, "只有一个确认按钮。").TextColor(c.Theme().Text)
 		}, widgets.HideCancel(), widgets.OkText("知道了"))
+	})
+}
+
+// /sample
+
+// sample:msgtypes
+func MsgTypesDemo(c *ui.Context) {
+	col := ui.Column(c).FillWidth()
+	kind := ui.Local(col, "ant.sample.feedback.msgkind", func() string { return "" })
+	show := ui.Local(col, "ant.sample.feedback.msgshow", func() bool { return false })
+	col.Children(func() {
+		row := ui.Row(c).Gap(c.Theme().Space(2))
+		row.Children(func() {
+			for _, k := range []string{"success", "warning", "error"} {
+				kk := k
+				if widgets.Button(c, kk, widgets.Size(widgets.Small)).Clicked() {
+					*kind, *show = kk, true
+				}
+			}
+		})
+		if *show {
+			widgets.Message(c, "这是一条 "+*kind+" 提示", widgets.MessageType(*kind))
+			*show = false
+		}
+	})
+}
+
+// /sample
+
+// sample:notifydur
+func NotifyDurDemo(c *ui.Context) {
+	col := ui.Column(c).FillWidth()
+	show := ui.Local(col, "ant.sample.feedback.notifydur", func() bool { return false })
+	col.Children(func() {
+		if widgets.Button(c, "短时通知", widgets.Size(widgets.Small)).Clicked() {
+			*show = true
+		}
+		if *show {
+			widgets.Notify(c, "已保存", "两秒后自动消失。", "", nil, widgets.NotifyDuration(2*time.Second))
+			*show = false
+		}
+	})
+}
+
+// /sample
+
+// sample:tooltiplong
+func TooltipLongDemo(c *ui.Context) {
+	row := ui.Row(c).Gap(c.Theme().Space(3)).AlignItems(ui.Center)
+	row.Children(func() {
+		widgets.Tooltip(c, "这是一段较长的提示文案，超过最大宽度后会自动换行显示，避免气泡变得过宽遮挡内容。",
+			func(c *ui.Context) { widgets.Button(c, "悬停查看", widgets.Size(widgets.Small)) },
+			widgets.TooltipMaxWidth(48))
+	})
+}
+
+// /sample
+
+// sample:spincenter
+func SpinCenterDemo(c *ui.Context) {
+	col := ui.Column(c).FillWidth().Height(c.Theme().Space(30))
+	col.Children(func() {
+		widgets.Spin(c, widgets.SpinCenter(), widgets.SpinTip("加载中…"))
 	})
 }
 

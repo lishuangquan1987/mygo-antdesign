@@ -107,6 +107,13 @@ func Demo() samples.WidgetDemo {
 				View:        PaginationTotalDemo,
 				Page:        "Pagination",
 			},
+{
+				Title:       "禁用菜单项",
+				Description: "MenuItemData.Disabled 置灰单项，仍显示但不可选。",
+				Code:        samples.Extract(demoSrc, "dropdowndisableditem"),
+				View:        DropdownDisabledItemDemo,
+				Page:        "Dropdown",
+			},
 		},
 	}
 }
@@ -317,6 +324,20 @@ func PaginationDisabledDemo(c *ui.Context) {
 	page := ui.Local(col, "ant.sample.nav.pgdis", func() int { return 2 })
 	col.Children(func() {
 		widgets.Pagination(c, page, 100, widgets.PaginationDisabled(true))
+	})
+}
+
+// /sample
+
+// sample:dropdowndisableditem
+func DropdownDisabledItemDemo(c *ui.Context) {
+	row := ui.Row(c).Gap(c.Theme().Space(2))
+	row.Children(func() {
+		widgets.Dropdown(c, "更多操作", []widgets.MenuItemData{
+			{Label: "编辑"},
+			{Label: "归档", Disabled: true},
+			{Label: "删除", Danger: true},
+		})
 	})
 }
 

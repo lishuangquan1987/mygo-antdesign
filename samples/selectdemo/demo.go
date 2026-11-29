@@ -84,6 +84,13 @@ func Demo() samples.WidgetDemo {
 				View:        ToggleGroupDemo,
 			},
 			{
+				Title:       "按钮式单选",
+				Description: "ToggleGroup 等价 antd Radio.Button 组：连体按钮，选中项主色描边与文字。",
+				Code:        samples.Extract(demoSrc, "radiobutton"),
+				View:        RadioButtonDemo,
+				Page:        "Radio",
+			},
+			{
 				Title:       "禁用状态",
 				Description: "单选组、开关、滑动条、评分与分段控制器的禁用形态。",
 				Code:        samples.Extract(demoSrc, "disabled"),
@@ -103,6 +110,20 @@ func Demo() samples.WidgetDemo {
 				Code:        samples.Extract(demoSrc, "switchdisabled"),
 				View:        SwitchDisabledDemo,
 				Page:        "Switch",
+			},
+			{
+				Title:       "开关加载中",
+				Description: "ControlLoading 在切换请求期间显示加载指示，期间不可切换。",
+				Code:        samples.Extract(demoSrc, "switchloading"),
+				View:        SwitchLoadingDemo,
+				Page:        "Switch",
+			},
+			{
+				Title:       "滑块刻度",
+				Description: "SliderMarks 在滑轨下方标出分档刻度。",
+				Code:        samples.Extract(demoSrc, "slidermarks"),
+				View:        SliderMarksDemo,
+				Page:        "Slider",
 			},
 			{
 				Title:       "滑轨禁用",
@@ -266,7 +287,6 @@ func Demo() samples.WidgetDemo {
 func CheckboxDemo(c *ui.Context) {
 	col := ui.Column(c).Gap(6)
 	// 初始即展示三种状态：选中（协议）、禁用选中（隐私政策）、半选（全选）。
-	// 初始即展示三种状态：选中（协议）、禁用选中（隐私政策）、半选（全选）。
 	agree := ui.Local(col, "ant.sample.select.agree", func() bool { return true })
 	all := ui.Local(col, "ant.sample.select.all", func() ui.CheckState { return ui.CheckMixed })
 	col.Children(func() {
@@ -403,6 +423,17 @@ func ToggleGroupDemo(c *ui.Context) {
 
 // /sample
 
+// sample:radiobutton
+func RadioButtonDemo(c *ui.Context) {
+	col := ui.Column(c).Gap(c.Theme().Space(3))
+	pick := ui.Local(col, "ant.sample.select.rdbtn", func() int { return 1 })
+	col.Children(func() {
+		widgets.ToggleGroup(c, pick, []string{"日", "周", "月"})
+	})
+}
+
+// /sample
+
 // sample:disabled
 func DisabledDemo(c *ui.Context) {
 	col := ui.Column(c).Gap(8)
@@ -429,6 +460,30 @@ func SwitchDisabledDemo(c *ui.Context) {
 		widgets.Switch(c, on, widgets.ControlDisabled(true))
 		widgets.Switch(c, off, widgets.ControlDisabled(true))
 		widgets.SwitchWithLabel(c, on, "自动保存", widgets.ControlDisabled(true))
+	})
+}
+
+// /sample
+
+// sample:switchloading
+func SwitchLoadingDemo(c *ui.Context) {
+	row := ui.Row(c).Gap(c.Theme().Space(4)).AlignItems(ui.Center)
+	busy := ui.Local(row, "ant.sample.select.swload", func() bool { return true })
+	row.Children(func() {
+		widgets.SwitchWithLabel(c, busy, "同步中…", widgets.ControlLoading(true))
+	})
+}
+
+// /sample
+
+// sample:slidermarks
+func SliderMarksDemo(c *ui.Context) {
+	col := ui.Column(c).FillWidth().Gap(c.Theme().Space(3))
+	level := ui.Local(col, "ant.sample.select.marks", func() float64 { return 2 })
+	col.Children(func() {
+		widgets.Slider(c, level, 0, 3, widgets.SliderMarks(map[float64]string{
+			0: "低", 1: "中", 2: "高", 3: "极高",
+		})).FillWidth()
 	})
 }
 

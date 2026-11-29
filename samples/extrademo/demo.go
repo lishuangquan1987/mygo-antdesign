@@ -203,6 +203,13 @@ func Demo() samples.WidgetDemo {
 				Page:        "Tree",
 			},
 			{
+				Title:       "受控展开树",
+				Description: "TreeAllExpanded 由外部按钮统一控制全部分支展开与折叠。",
+				Code:        samples.Extract(demoSrc, "treecontrolled"),
+				View:        TreeControlledDemo,
+				Page:        "Tree",
+			},
+			{
 				Title:       "多文件上传",
 				Description: "UploadMultiple + UploadMaxCount 限制数量与类型。",
 				Code:        samples.Extract(demoSrc, "uploadmulti"),
@@ -691,6 +698,32 @@ func TreeDefaultDemo(c *ui.Context) {
 			}},
 			{Label: "产品部", Key: "pm"},
 		}, extra.TreeDefaultExpand())
+	})
+}
+
+// /sample
+
+// sample:treecontrolled
+func TreeControlledDemo(c *ui.Context) {
+	col := ui.Column(c).FillWidth().Gap(c.Theme().Space(3))
+	allOpen := ui.Local(col, "ant.sample.extra.treeopen", func() bool { return false })
+	col.Children(func() {
+		row := ui.Row(c).Gap(c.Theme().Space(2)).AlignItems(ui.Center)
+		row.Children(func() {
+			widgets.Button(c, "展开全部", widgets.OnClick(func() { *allOpen = true }))
+			widgets.Button(c, "折叠全部", widgets.OnClick(func() { *allOpen = false }))
+		})
+		extra.Tree(c, []extra.TreeNode{
+			{Label: "后端服务", Key: "svc", Children: []extra.TreeNode{
+				{Label: "网关", Key: "gw", Children: []extra.TreeNode{
+					{Label: "鉴权", Key: "auth"},
+				}},
+				{Label: "缓存", Key: "cache"},
+			}},
+			{Label: "前端应用", Key: "app", Children: []extra.TreeNode{
+				{Label: "Web", Key: "web"},
+			}},
+		}, extra.TreeAllExpanded(allOpen))
 	})
 }
 

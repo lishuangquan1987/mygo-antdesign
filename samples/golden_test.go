@@ -50,6 +50,7 @@ var animated = map[string]bool{
 	"反馈/加载中":                true,
 	"原生补全/RemoteImage 网络图片": true,
 	"反馈/居中加载":               true, // Spin 旋转逐帧不同
+	"选择控件/开关加载中":            true, // 加载态内含旋转指示
 }
 
 // TestControlScreenshots 生成/比对「逐示例」截图基线（docs/07 §5.2 / F6）：

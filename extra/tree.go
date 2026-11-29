@@ -25,6 +25,9 @@ type TreeOption func(*treeConfig)
 type treeConfig struct {
 	onSelect      func(key string)
 	defaultExpand bool
+	// controlled 非 nil 时由调用方统一控制全部分支的展开状态
+	// （antd Tree 的 expandedKeys 受控模式）。
+	controlled *bool
 }
 
 // OnTreeNodeSelect 节点选中回调（叶子或分支被点击时触发）。
@@ -36,6 +39,13 @@ func OnTreeNodeSelect(fn func(key string)) TreeOption {
 // 首帧即展示层级关系；用户折叠后仍以用户操作为准。
 func TreeDefaultExpand() TreeOption {
 	return func(c *treeConfig) { c.defaultExpand = true }
+}
+
+// TreeAllExpanded 受控展开：由调用方持有布尔值统一控制全部分支的
+// 展开/折叠状态（antd Tree 的 expandedKeys 受控模式），用户点击分支
+// 不再单独切换，适合「展开全部 / 折叠全部」工具按钮场景。
+func TreeAllExpanded(open *bool) TreeOption {
+	return func(c *treeConfig) { c.controlled = open }
 }
 
 // Tree 树形控件（antd Tree）。基于 MyGo Tree 原语：分支自带展开/折叠
@@ -77,8 +87,9 @@ func buildNodes(c *ui.Context, nodes []TreeNode, cfg *treeConfig, opens map[stri
 			}
 			continue
 		}
-		// 分支：展开状态跨帧持有（初始值由 defaultExpand 决定）。
-		item := ui.TreeItem(c, n.Label, branchOpen(opens, key, cfg.defaultExpand), func() {
+		// 分支：展开状态跨帧持有（初始值由 defaultExpand 决定；
+		// 受控模式由调用方统一控制）。
+		item := ui.TreeItem(c, n.Label, branchOpen(opens, key, cfg.defaultExpand, cfg.controlled), func() {
 			buildNodes(c, n.Children, cfg, opens)
 		})
 		if item.Clicked() && cfg.onSelect != nil {
@@ -87,8 +98,12 @@ func buildNodes(c *ui.Context, nodes []TreeNode, cfg *treeConfig, opens map[stri
 	}
 }
 
-// branchOpen 取分支的跨帧展开状态指针。
-func branchOpen(opens map[string]*bool, key string, dft bool) *bool {
+// branchOpen 取分支的跨帧展开状态指针。受控模式下所有分支共用调用方
+// 持有的同一个布尔值（点击分支不改变该值）。
+func branchOpen(opens map[string]*bool, key string, dft bool, controlled *bool) *bool {
+	if controlled != nil {
+		return controlled
+	}
 	b, ok := opens[key]
 	if !ok {
 		b = new(bool)

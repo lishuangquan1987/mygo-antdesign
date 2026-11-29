@@ -21,8 +21,10 @@
 | 版本 | 状态 | 内容 |
 | --- | --- | --- |
 | v0.1.0 | ✅ 已打 tag | 主题层 + 9 组换肤控件 + 首批缺口控件（Tree / Upload / Transfer / Carousel / QRCode）+ 44 图标 + Gallery + 文档 |
-| v0.2 | ✅ 已推送、待打 tag | README 快速开始重写、Release 流水线、Cascader / TreeSelect |
-| v0.3 | 🚧 开发中 | P1 缺口控件：Empty / Result / Skeleton / Statistic / Descriptions / Timeline / Spin |
+| v0.2.0 | ✅ 已打 tag | README 快速开始重写、Release 流水线、Cascader / TreeSelect |
+| v0.3.x | ✅ 已打 tag | P1/P2/P3 缺口控件全部 + 原生控件补全包装 + 覆盖矩阵 |
+| v0.4.0 / v0.5.0 | ✅ 已打 tag | UI 细节对齐 antd v5（自绘 Table/Tabs/Segmented/Switch/Tag…）+ Gallery 重构 |
+| v0.6.0 | 🚧 开发中 | 对齐 ant.design/components 复刻 + 示例补全（288 片段 / 99 页）+ 逐示例 4 组合基线 |
 
 ### 1.2 范围边界
 
@@ -36,15 +38,15 @@
 
 ### 1.3 量化目标与现状
 
-| 指标 | 目标 | 现状（2026-11-27） |
+| 指标 | 目标 | 现状（2026-11-29） |
 | --- | --- | --- |
-| 换肤 + 缺口控件构造函数 | ≥ 55 | **106**（`widgets/` 99 + `extra/` 7，另有 `icon.Icon`） |
-| 缺口控件 | ≥ 12 | `extra/` **7** + `widgets/` 内 **27**（Pagination / Steps / Alert / Card / Tag / Badge / Empty / Result / Skeleton / Statistic / Descriptions / Timeline / List / Spin / Confirm / Tooltip / Popconfirm / Collapse / Form / Drawer / Image / ColorPicker / ColorPanel / 环形 Progress / Toggle / Affix 等） |
+| 换肤 + 缺口控件构造函数 | ≥ 55 | **148**（`widgets/` 141 + `extra/` 7，另有 `icon.Icon` 等辅助构造） |
+| 缺口控件 | ≥ 12 | `extra/` **7** + `widgets/` 内 **40+**（Pagination / Steps / Alert / Card / Tag / Badge / Empty / Result / Skeleton / Statistic / Descriptions / Timeline / List / Spin / Confirm / Tooltip / Popconfirm / Collapse / Form / Drawer / Image / ColorPicker / ColorPanel / 环形 Progress / Toggle / ToggleGroup / Affix / StepsDot / StepsSizeSmall / TableSummary / SelectGrouped / CardSmall / AlertBanner 等） |
 | 主题预设 | 4 套（亮/暗 × 标准/紧凑） | ✅ 通过 `Light/Dark × Comfortable/Compact` 组合得到 |
-| 示例覆盖率 | 每个控件 ≥ 1 个示例页 | **13 个示例分组 / 84 个示例片段**，按 docs/02 §九 全覆盖矩阵继续补齐 |
-| 视觉回归 | 每个示例 × 3 种主题组合 | **3 张 Gallery 级基线**（`samples/golden/gallery-*.png`，按平台生效），尚未逐示例 |
+| 示例覆盖率 | 每个控件 ≥ 1 个示例页 | ✅ **13 个示例分组 / 288 个示例片段 / 99 个控件页**，每个控件独立成页 |
+| 视觉回归 | 每个示例 × 主题组合 | ✅ **3 张 Gallery 级基线** + **1132 张逐示例基线**（4 组合：亮/暗 × 标准/紧凑，按平台生效） |
 
-> 现状与目标之间的差距是明确的待办项，见 §10，不再宣称「100% 覆盖」。
+> 现状与目标之间的差距已收敛：WBS A–F 全部完成（见 §5、§11），示例与截图基线均达目标。剩余仅为 §12 登记的 MyGo 上游能力限制项与下面 §10 的可选增强。
 
 ## 2. 技术基座与前置条件
 
@@ -218,7 +220,7 @@ theme.Apply(c, theme.Light(theme.WithPrimary(ui.Hex("#1677ff")), theme.WithDensi
 | F3 | 代码视图（真实源码 + 只读展示） | 2 | ✅ | `ui/editor` 只读代码视图（语法高亮 + 行号）+ 复制代码按钮 |
 | F4 | 示例注册表 + 分类 | 1 | ✅ | `samples/registry.go` |
 | F5 | `go:embed` 片段提取 | 2 | ✅ | `samples/extract.go` |
-| F6 | 截图生成与回归 | 3 | ✅ | 3 张 Gallery 级 + 324 张逐示例基线（4 组合）；README 嵌图手工维护 |
+| F6 | 截图生成与回归 | 3 | ✅ | 3 张 Gallery 级 + 1132 张逐示例基线（4 组合）；README 嵌图自动化（`TestWriteDocsScreenshots`） |
 | | **小计** | **14** | | |
 
 **总计估算：约 121 人日**（立项估算；示例编写约 21 人日摊入各控件）。单人约 6 个月，2 人并行约 3.5 个月。
@@ -251,12 +253,11 @@ W13-18 M4 缺口控件 + 缺口示例 + 图标 + 文档嵌图 + 发布
 
 1. **单元测试**：每个控件文件对应 `_test.go`，覆盖变体渲染、点击/键入、禁用、主题与密度组合。
 2. **静态一致性检查**：`go run ./internal/check` 扫描 `widgets/`、`extra/`，禁止裸 `ui.Hex/RGB/RGBA/Oklch` 与裸间距字面量（0 与 1px 豁免）。
-3. **视觉回归**：`gallery` 包用 `ui.NewTester` 渲染 **3 种组合**（亮标准、暗标准、亮紧凑），与 `samples/golden/gallery-*.png` 逐字节比对；基线带平台清单（`manifest.json`），跨平台只渲染不比对（字体栈不同），详见 [07 §8](07-samples-gallery.md#8-截图生成与文档联动实际)。
-4. **交互测试**：`TestGalleryInteractions` / `TestGallerySampleInteraction` 验证切换与点击反馈。
+3. **视觉回归**：`gallery` 包用 `ui.NewTester` 渲染 **3 种组合**（亮标准、暗标准、亮紧凑），与 `samples/golden/gallery-*.png` 逐字节比对；另有 **逐示例基线**（`samples/golden/controls/`，4 组合亮/暗 × 标准/紧凑）由 `TestControlScreenshots` 比对。基线均带平台清单（`manifest.json`），跨平台只渲染不比对（字体栈不同），详见 [07 §8](07-samples-gallery.md#8-截图生成与文档联动实际)。
+4. **交互测试**：`TestGalleryInteractions` / `TestGallerySampleInteraction` 验证切换与点击反馈；控件级 `_test.go` 覆盖点击/键入/禁用/加载态。
 5. **CI 门禁**：`gofmt` + `go vet` + `go test ./...` + 静态检查全部通过才允许合并。
 
-> 尚未实现：逐控件/逐示例截图基线、文档嵌图自动化、宏基准（帧耗时）。
-
+> 已全部实现：逐控件/逐示例截图基线（1132 张）、文档嵌图自动化（`TestWriteDocsScreenshots`）、表格千行宏基准（`BenchmarkTable1k`）。
 ## 9. 风险登记册
 
 | 风险 | 概率/影响 | 应对 |
@@ -350,3 +351,4 @@ WBS A–F 全部完成（见 §11），v0.3.0 已发布。以下为后续可选�
 | 2026-11-26 | A1–A8、F1–F5、B1 完成；v0.1.0 进度表初版 |
 | 2026-11-27 | v0.1.0 发布（9 组换肤 + 首批缺口 + 图标）；v0.2 Cascader/TreeSelect；本文档按「实现状态」重写，修正 MyGo 版本与 API 名、区分「设计/已实现」 |
 | 2026-11-27 | v0.3 进行中：P1 缺口控件 Empty/Result/Skeleton/Statistic/Descriptions/Timeline/Spin 落地；P2 的 Tooltip/Popconfirm/Collapse/Form 落地（含示例、测试、visualcheck 工具）；截图基线改为按平台生效 |
+| 2026-11-29 | 全量状态核对：WBS A–F 全部完成并更新 §1 指标（148 构造 / 288 片段 / 1132 逐示例基线）、§6 里程碑、§8 测试策略（逐示例基线与嵌图自动化已实现）；v0.4/v0.5 补记入 §1 版本表 |

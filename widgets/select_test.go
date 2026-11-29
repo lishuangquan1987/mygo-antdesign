@@ -133,6 +133,42 @@ func TestSliderSetValue(t *testing.T) {
 	}
 }
 
+// TestSwitchLoading 加载中的开关不响应点击（antd loading 语义）。
+func TestSwitchLoading(t *testing.T) {
+	on, fired := false, 0
+	view := func(c *ui.Context) {
+		theme.Apply(c, theme.Light())
+		ui.Column(c).Padding(40).Children(func() {
+			widgets.Switch(c, &on, widgets.ControlLoading(true), widgets.OnChange(func() { fired++ }))
+		})
+	}
+	tt := ui.NewTester(view, 200, 140)
+	tt.Frame()
+	tt.ClickAt(62, 51)
+	tt.Frame()
+	if on || fired != 0 {
+		t.Error("加载中的开关不应改变状态或触发回调")
+	}
+}
+
+// TestSliderMarksRenders 刻度标注文本出现在渲染帧中。
+func TestSliderMarksRenders(t *testing.T) {
+	v := 1.0
+	view := func(c *ui.Context) {
+		theme.Apply(c, theme.Light())
+		widgets.Slider(c, &v, 0, 3, widgets.SliderMarks(map[float64]string{
+			0: "低", 1: "中", 2: "高", 3: "极高",
+		})).FillWidth()
+	}
+	tt := ui.NewTester(view, 360, 120)
+	tt.Frame()
+	for _, lb := range []string{"低", "中", "高", "极高"} {
+		if !tt.HasText(lb) {
+			t.Errorf("刻度标注 %q 未渲染", lb)
+		}
+	}
+}
+
 func TestSelectFollowsThemeAndDensity(t *testing.T) {
 	for _, tk := range []*theme.AntToken{
 		theme.Light(),

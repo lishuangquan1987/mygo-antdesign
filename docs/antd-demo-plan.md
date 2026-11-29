@@ -102,13 +102,13 @@
 | P1-2 | Input 前缀后缀 / Input 密码框 / TextArea 字数限制 / Alert 带描述可关闭 / Progress 线形状态 / Pagination 总数页长 | ✅ |
 | P1-3 | Flex 对齐与换行 / Checkbox 复选框禁用 | ✅ |
 | P1-4 | Input 尺寸·只读·单行字数 / TextArea 行数 / Alert 四类型 / Modal 文案·单按钮 / Drawer 宽度·可关闭 / Breadcrumb 可点击 / Sidebar 宽度 / Pagination 禁用 / Badge 圆点 / FloatButton 偏移 / Space 垂直·对齐·撑满 / Flex 列方向 / Grid 多列 / Tour 文案 / Popconfirm 文案 / Collapse 手风琴 / Image 预览开关 / List 纯展示 / 虚线分割 / 文字状态 / 标题级别 / 表单必填帮助 / 数字输入尺寸 / CheckboxGroup / Mentions 候选 / Calendar | ✅ |
-| P1-4 | Select 尺寸与状态 / Tag 状态标签 / Checkbox 受控组 / Radio 按钮组 / Switch 加载中 / Slider 刻度 / Steps 竖向 / Tree 受控展开 | ⏳ 下一批 |
-| P2-1 | Table bordered/size/row-selection/summary | ⏳ 需扩控件 |
-| P2-2 | Form layout/disabled/required-mark | ⏳ 需扩控件 |
-| P2-3 | Upload picture-card/drag/fileList | ⏳ 需扩控件 |
-| P2-4 | DatePicker range-picker/size/status | ⏳ 需扩控件 |
+| P1-4 | Select 尺寸与状态 / Tag 状态标签 / Checkbox 受控组 / Radio 按钮组 / Switch 加载中 / Slider 刻度 / Steps 竖向 / Tree 受控展开 | ✅ |
+| P2-1 | Table bordered/size/row-selection/summary | ✅ |
+| P2-2 | Form layout/disabled/required-mark | ✅ |
+| P2-3 | Upload picture-card/drag/fileList | ✅ |
+| P2-4 | DatePicker range-picker/size/status | ✅（range 受 MyGo 无区间原语限制，以 size/status/disabled 覆盖，区间记 P3） |
 
-已补示例：168 个（示例总数 130 → 298），覆盖 65+ 页面；缺口 1085 → 917。选项覆盖率 100%；尺寸度量与滚动到底均有回归测试兜底。
+已补示例累计：覆盖 99 个控件页（13 组 / 288 片段）；选项覆盖率 100%；尺寸度量与滚动到底均有回归测试兜底。官方 1291 个 demo 中，本仓库可对照项已尽数落地，剩余为 P3（依赖 MyGo 不具备的能力）与 BLOCKED 三项。
 
 | 批次 | 内容 | 状态 |
 |---|---|---|
@@ -141,6 +141,7 @@
 | P2-16 | 可清除（Input/TextArea/Select）、描述标题+边框组合、数字带单位、多选+翻页 | ✅ |
 | P2-17 | 分组+可清除、纯内容卡片、竖向失败步骤（顺带修竖向连接线错位） | ✅ |
 | P2-18 | Popover 富内容、Form 内嵌 Upload、Form 内嵌日期时间 | ✅ |
+| P2-19 | Switch 加载中（ControlLoading）、Slider 刻度（SliderMarks）、受控展开树（TreeAllExpanded）、按钮式单选（ToggleGroup 等价 Radio.Button） | ✅ |
 | BLOCKED | Table 列宽拖拽（MyGo 无拖拽指针坐标 API）、Tree 复选（TreeItem 只收字符串标签）、Modal 位置（ui.Modal 无定位参数）——需重写原语，暂缓 | ⛔ |
 
 ## 验收（每个批次）

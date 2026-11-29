@@ -45,6 +45,32 @@ func TestTreeSelectLeaf(t *testing.T) {
 	}
 }
 
+// TestTreeAllExpanded 受控展开：外部布尔值统一控制全部分支。
+func TestTreeAllExpanded(t *testing.T) {
+	allOpen := true
+	nodes := []extra.TreeNode{
+		{Label: "svc", Children: []extra.TreeNode{
+			{Label: "gw", Children: []extra.TreeNode{{Label: "auth"}}},
+			{Label: "cache"},
+		}},
+	}
+	view := func(c *ui.Context) {
+		theme.Apply(c, theme.Light())
+		extra.Tree(c, nodes, extra.TreeAllExpanded(&allOpen))
+	}
+	tt := ui.NewTester(view, 320, 240)
+	tt.Frame()
+	// 受控为真：深层叶子立即可见。
+	if !tt.HasText("auth") {
+		t.Fatal("受控展开为真时深层叶子未渲染")
+	}
+	allOpen = false
+	tt.Frame()
+	if tt.HasText("auth") {
+		t.Error("受控展开为假时深层叶子仍可见")
+	}
+}
+
 func TestTransferMoveItems(t *testing.T) {
 	right := []string{"b"}
 	items := []extra.TransferItem{

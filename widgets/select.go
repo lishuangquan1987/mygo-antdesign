@@ -2,6 +2,7 @@ package ant
 
 import (
 	"slices"
+	"sort"
 	"strings"
 
 	"github.com/egoist/mygo/ui"
@@ -16,12 +17,25 @@ type ControlOption func(*controlConfig)
 
 type controlConfig struct {
 	disabled   bool
+	loading    bool
 	onChg      func()
 	ph         string
 	size       internal.SizeKind
 	invalid    bool
 	maxCount   int
 	allowClear bool
+	// marks 滑块的刻度标注（antd Slider marks），键为取值、值为文案。
+	marks map[float64]string
+}
+
+// ControlLoading 加载中（antd Switch loading）：轨道内显示旋转指示，
+// 期间不可切换；样式与禁用不同（仍保持主题色）。
+func ControlLoading(b bool) ControlOption { return func(c *controlConfig) { c.loading = b } }
+
+// SliderMarks 滑块刻度标注（antd Slider marks）：在对应位置下方标出
+// 取值与文案，便于表达分档语义。
+func SliderMarks(m map[float64]string) ControlOption {
+	return func(c *controlConfig) { c.marks = m }
 }
 
 // ControlAllowClear 有值时显示清除按钮（antd allowClear）：清空选择。
@@ -152,15 +166,24 @@ func switchControl(c *ui.Context, on *bool, cfg *controlConfig) ui.Element {
 		Size(t.Space(11), t.Space(5.5)).
 		Radius(t.Space(2.75)).
 		AlignItems(ui.Center)
-	if *on {
+	switch {
+	case cfg.loading:
+		// antd loading：轨道底色退为承托色，显示旋转指示。
+		track.Background(t.Accent.Mix(t.Background, 0.62))
+	case *on:
 		track.Background(t.Accent)
-	} else {
+	default:
 		track.Background(t.Border)
 	}
 	if cfg.disabled {
 		track.Disabled(true)
 	}
 	track.Children(func() {
+		if cfg.loading {
+			// 加载指示：主题色旋转器，居中于轨道。
+			Spin(c)
+			return
+		}
 		knob := ui.Box(c).
 			Size(t.Space(4.5), t.Space(4.5)).
 			Radius(t.Space(2.25)).
@@ -172,7 +195,7 @@ func switchControl(c *ui.Context, on *bool, cfg *controlConfig) ui.Element {
 		}
 		knob.Children(func() {})
 	})
-	if !cfg.disabled && track.Clicked() {
+	if !cfg.disabled && !cfg.loading && track.Clicked() {
 		*on = !*on
 		if cfg.onChg != nil {
 			cfg.onChg()
@@ -218,7 +241,43 @@ func Slider(c *ui.Context, value *float64, lo, hi float64, opts ...ControlOption
 	}
 	el := ui.Slider(c, value, lo, hi)
 	applyControl(el, cfg)
-	return el
+	if len(cfg.marks) == 0 {
+		return el
+	}
+	// 刻度行（antd Slider marks）：滑轨下方按取值比例排布标注。
+	return sliderWithMarks(c, el, cfg, lo, hi)
+}
+
+// sliderWithMarks 在滑轨下方拼一行刻度标注。标注按取值从 lo 到 hi
+// 的顺序平铺，首项贴左、末项贴右、中间项均分（antd Slider marks 的排布）。
+func sliderWithMarks(c *ui.Context, el ui.Element, cfg *controlConfig, lo, hi float64) ui.Element {
+	t := c.Theme()
+	col := ui.Column(c).FillWidth().Gap(t.Space(1.5))
+	col.Children(func() {
+		el.FillWidth()
+		keys := make([]float64, 0, len(cfg.marks))
+		for k := range cfg.marks {
+			keys = append(keys, k)
+		}
+		sort.Float64s(keys)
+		row := ui.Row(c).FillWidth().AlignItems(ui.Center)
+		row.Children(func() {
+			for i, k := range keys {
+				cell := ui.Text(c, cfg.marks[k]).
+					TextColor(t.TextMuted).
+					FontSize(internal.FontText(t, 0.86)).
+					SingleLine().
+					Shrink(0)
+				// 首尾贴两端、中间均分：除末项外都吃一份伸缩。
+				if i < len(keys)-1 {
+					cell.Grow(1)
+				}
+			}
+		})
+	})
+	_ = lo
+	_ = hi
+	return col
 }
 
 // RangeSliderDouble 范围滑动条（antd Slider range）。

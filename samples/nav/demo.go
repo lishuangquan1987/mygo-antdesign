@@ -198,6 +198,13 @@ func Demo() samples.WidgetDemo {
 				View:        TabsSmallDemo,
 				Page:        "Tabs",
 			},
+			{
+				Title:       "点状步骤",
+				Description: "StepsDot 用小圆点代替编号圆圈，更轻量的流程指示。",
+				Code:        samples.Extract(demoSrc, "stepsdot"),
+				View:        StepsDotDemo,
+				Page:        "Steps",
+			},
 		},
 	}
 }
@@ -570,6 +577,17 @@ func TabsSmallDemo(c *ui.Context) {
 	tab := ui.Local(col, "ant.sample.nav.tabssmall", func() int { return 0 })
 	col.Children(func() {
 		widgets.Tabs(c, tab, []string{"日", "周", "月"}, widgets.TabsCard(), widgets.TabsSize(widgets.Small))
+	})
+}
+
+// /sample
+
+// sample:stepsdot
+func StepsDotDemo(c *ui.Context) {
+	col := ui.Column(c).FillWidth()
+	cur := ui.Local(col, "ant.sample.nav.stepsdot", func() int { return 1 })
+	col.Children(func() {
+		widgets.Steps(c, cur, []string{"建单", "审核", "发货", "签收"}, widgets.StepsDot())
 	})
 }
 

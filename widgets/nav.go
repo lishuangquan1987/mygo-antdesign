@@ -404,6 +404,10 @@ func Steps(c *ui.Context, current *int, labels []string, opts ...StepsOption) ui
 	// AlignItems(Start) + 连接线 MarginTop：让线落在圆心高度
 	//（圆 Size(Space(8))，圆心距顶 Space(4)，线高 Space(0.5)）。
 	row := ui.Row(c).FillWidth().Padding(0, t.Space(4)).AlignItems(ui.Start)
+	if cfg.dot {
+		// 点状模式没有圆圈高度撑起垂直空间，补一点上内边距避免圆点被裁。
+		row.Padding(t.Space(1), t.Space(4))
+	}
 	row.Children(func() {
 		for i, label := range labels {
 			if i > 0 {
@@ -424,6 +428,28 @@ func Steps(c *ui.Context, current *int, labels []string, opts ...StepsOption) ui
 
 			item := ui.Column(c).Gap(t.Space(1)).AlignItems(ui.Center)
 			item.Children(func() {
+				if cfg.dot {
+					// antd progressDot：已完成/当前为实心点，未开始为浅色点。
+					d := t.Space(2)
+					dotColor := t.Background.Mix(t.Text, 0.15)
+					switch {
+					case failed:
+						dotColor = t.Danger
+					case done, now:
+						dotColor = t.Accent
+					}
+					dot := ui.Box(c).Size(d, d).Radius(t.Space(1)).Background(dotColor)
+					dot.Children(func() {})
+					color := t.TextMuted
+					if now || done {
+						color = t.Text
+					}
+					if failed {
+						color = t.Danger
+					}
+					ui.Text(c, label).TextColor(color).FontSize(t.FontSize).SingleLine()
+					return
+				}
 				circle := ui.Box(c).Size(t.Space(8), t.Space(8)).Radius(t.Space(4)).Center()
 				switch {
 				case failed:
@@ -469,7 +495,11 @@ func Steps(c *ui.Context, current *int, labels []string, opts ...StepsOption) ui
 type stepsConfig struct {
 	vertical bool
 	error    int // 出错的步骤下标，-1 表示无
+	dot      bool
 }
+
+// StepsDot 点状步骤条（antd progressDot）：用小圆点代替编号圆圈。
+func StepsDot() StepsOption { return func(c *stepsConfig) { c.dot = true } }
 
 // StepsOption 定制 Steps。
 type StepsOption func(*stepsConfig)

@@ -108,7 +108,7 @@
 | P2-3 | Upload picture-card/drag/fileList | ⏳ 需扩控件 |
 | P2-4 | DatePicker range-picker/size/status | ⏳ 需扩控件 |
 
-已补示例：139 个（示例总数 130 → 269），覆盖 65+ 页面；缺口 1085 → 946。覆盖率：控件选项 139 个中已无未使用项。
+已补示例：140 个（示例总数 130 → 270），覆盖 65+ 页面；缺口 1085 → 945。选项覆盖率 100%；尺寸度量有回归测试兜底。
 
 | 批次 | 内容 | 状态 |
 |---|---|---|
@@ -127,7 +127,9 @@
 | P2-4 | Alert 图标开关（showIcon）+ 2 个示例 | ✅ |
 | P2-5 | Tree 默认展开 / Upload 多文件·提示 / Transfer 可搜索·标题 / Collapse ghost / Select 错误态描边 | ✅ |
 | P2-6 | ControlMaxCount 多选上限、AnchorWidth / ListSelection / NotifyType 三个未用选项的示例 | ✅ |
-| P2-7 | 待续：Table 固定表头、Steps 点状、Upload 文件列表样式、Select 分组选项 | ⏳ |
+| P2-7 | Steps 点状样式（StepsDot）+ 示例 | ✅ |
+| QA-1 | internal 包新增尺寸回归测试：SizeOf 零值归一、ControlHeight 40/32/24 对齐 antd | ✅ |
+| P2-8 | 待续：Table 固定表头、Upload 文件列表样式、Select 分组选项（optgroup） | ⏳ |
 
 ## 验收（每个批次）
 

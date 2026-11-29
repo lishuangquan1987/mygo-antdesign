@@ -205,6 +205,13 @@ func Demo() samples.WidgetDemo {
 				View:        StepsDotDemo,
 				Page:        "Steps",
 			},
+			{
+				Title:       "小号步骤",
+				Description: "StepsSizeSmall 圆圈与间距收紧一档。",
+				Code:        samples.Extract(demoSrc, "stepssmall"),
+				View:        StepsSmallDemo,
+				Page:        "Steps",
+			},
 		},
 	}
 }
@@ -588,6 +595,17 @@ func StepsDotDemo(c *ui.Context) {
 	cur := ui.Local(col, "ant.sample.nav.stepsdot", func() int { return 1 })
 	col.Children(func() {
 		widgets.Steps(c, cur, []string{"建单", "审核", "发货", "签收"}, widgets.StepsDot())
+	})
+}
+
+// /sample
+
+// sample:stepssmall
+func StepsSmallDemo(c *ui.Context) {
+	col := ui.Column(c).FillWidth()
+	cur := ui.Local(col, "ant.sample.nav.stepssmall", func() int { return 1 })
+	col.Children(func() {
+		widgets.Steps(c, cur, []string{"下单", "支付", "发货"}, widgets.StepsSizeSmall())
 	})
 }
 

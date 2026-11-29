@@ -38,6 +38,14 @@ type tableConfig struct {
 	virtualH     float32
 	size         internal.SizeKind
 	bordered     bool
+	emptyText    string
+	emptySet     bool
+}
+
+// TableEmpty 无数据时的占位文案（antd locale.emptyText / custom-empty）；
+// 传空串表示用默认「暂无数据」。
+func TableEmpty(text string) TableOption {
+	return func(c *tableConfig) { c.emptyText, c.emptySet = text, true }
 }
 
 // TableSize 表格尺寸档（antd size）：小档收紧单元格内边距，大档放宽。
@@ -323,7 +331,11 @@ func Table(c *ui.Context, columns []TableColumn, rows [][]string, opts ...TableO
 				}
 			}
 			if len(rows) == 0 {
-				ui.Text(c, "暂无数据").
+				empty := cfg.emptyText
+				if empty == "" {
+					empty = "暂无数据"
+				}
+				ui.Text(c, empty).
 					TextColor(t.TextMuted).
 					FontSize(t.FontSize).
 					Padding(t.Space(6)).

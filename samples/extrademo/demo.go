@@ -250,6 +250,13 @@ func Demo() samples.WidgetDemo {
 				View:        UploadPictureDemo,
 				Page:        "Upload",
 			},
+			{
+				Title:       "空数据表格",
+				Description: "TableEmpty 自定义无数据文案，替代默认「暂无数据」。",
+				Code:        samples.Extract(demoSrc, "tableempty"),
+				View:        TableEmptyDemo,
+				Page:        "Table",
+			},
 		},
 	}
 }
@@ -756,6 +763,19 @@ func UploadPictureDemo(c *ui.Context) {
 			extra.UploadExtensions(".png", ".jpg"),
 			extra.UploadInitial("封面.png", "详情.jpg"),
 		)
+	})
+}
+
+// /sample
+
+// sample:tableempty
+func TableEmptyDemo(c *ui.Context) {
+	col := ui.Column(c).FillWidth()
+	col.Children(func() {
+		widgets.Table(c,
+			[]widgets.TableColumn{{Title: "主机"}, {Title: "状态"}, {Title: "区域", Width: 96}},
+			nil,
+			widgets.TableEmpty("没有符合条件的记录，试试清除筛选"))
 	})
 }
 

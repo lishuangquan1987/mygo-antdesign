@@ -450,7 +450,11 @@ func Steps(c *ui.Context, current *int, labels []string, opts ...StepsOption) ui
 					ui.Text(c, label).TextColor(color).FontSize(t.FontSize).SingleLine()
 					return
 				}
-				circle := ui.Box(c).Size(t.Space(8), t.Space(8)).Radius(t.Space(4)).Center()
+				d := t.Space(8)
+				if cfg.small {
+					d = t.Space(6)
+				}
+				circle := ui.Box(c).Size(d, d).Radius(d / 2).Center()
 				switch {
 				case failed:
 					// antd status="error"：红圈白叉。
@@ -496,7 +500,11 @@ type stepsConfig struct {
 	vertical bool
 	error    int // 出错的步骤下标，-1 表示无
 	dot      bool
+	small    bool
 }
+
+// StepsSize 小号步骤条（antd size="small"）：圆圈与字号整体收一档。
+func StepsSizeSmall() StepsOption { return func(c *stepsConfig) { c.small = true } }
 
 // StepsDot 点状步骤条（antd progressDot）：用小圆点代替编号圆圈。
 func StepsDot() StepsOption { return func(c *stepsConfig) { c.dot = true } }

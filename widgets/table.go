@@ -36,6 +36,27 @@ type tableConfig struct {
 	current      *int
 	onPageChange func(page int)
 	virtualH     float32
+	size         internal.SizeKind
+	bordered     bool
+}
+
+// TableSize 表格尺寸档（antd size）：小档收紧单元格内边距，大档放宽。
+func TableSize(s SizeKind) TableOption { return func(c *tableConfig) { c.size = s } }
+
+// TableBordered 带边框表格（antd bordered）：外框 + 单元格间竖线。
+func TableBordered(b bool) TableOption { return func(c *tableConfig) { c.bordered = b } }
+
+// cellPad 按尺寸档返回单元格纵向/横向内边距（antd middle 12/16、
+// small 8/8、large 16/24）。
+func cellPad(t *ui.Theme, s internal.SizeKind) (float32, float32) {
+	switch internal.SizeOf(s) {
+	case internal.SizeLarge:
+		return t.Space(4), t.Space(6)
+	case internal.SizeSmall:
+		return t.Space(2), t.Space(2)
+	default: // 默认档与 antd 无 size 时一致：16px 内边距
+		return t.Space(4), t.Space(4)
+	}
 }
 
 // TableRender 自定义单元格内容（antd column.render）：传入原始行下标与
@@ -121,6 +142,9 @@ func Table(c *ui.Context, columns []TableColumn, rows [][]string, opts ...TableO
 				Background(t.Background.Mix(t.Surface, 0.5)).
 				Border(1, t.Border).
 				BorderWidth(0, 0, 1, 0)
+			if cfg.bordered {
+				header.Radius(t.Radius, t.Radius, 0, 0).BorderWidth(1, 1, 1, 1)
+			}
 			header.Children(func() {
 				for _, col := range columns {
 					col := col
@@ -209,7 +233,7 @@ func Table(c *ui.Context, columns []TableColumn, rows [][]string, opts ...TableO
 						col := col
 						if cfg.render != nil {
 							cell := ui.Row(c).
-								Padding(t.Space(4), t.Space(4)).
+								Padding(cellPad(t, cfg.size)).
 								AlignItems(ui.Center)
 							if columns[col].Width > 0 {
 								cell.Width(columns[col].Width)
@@ -225,8 +249,11 @@ func Table(c *ui.Context, columns []TableColumn, rows [][]string, opts ...TableO
 							value = rows[idx][col]
 						}
 						cell := ui.Row(c).
-							Padding(t.Space(4), t.Space(4)).
+							Padding(cellPad(t, cfg.size)).
 							AlignItems(ui.Center)
+						if cfg.bordered && col > 0 {
+							cell.Border(1, t.Border).BorderWidth(0, 0, 0, 1)
+						}
 						if col < len(columns) && columns[col].Width > 0 {
 							cell.Width(columns[col].Width)
 						} else {

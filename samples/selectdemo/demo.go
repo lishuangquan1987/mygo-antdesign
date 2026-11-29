@@ -201,6 +201,27 @@ func Demo() samples.WidgetDemo {
 				View:        ComboboxCustomDemo,
 				Page:        "Select",
 			},
+			{
+				Title:       "下拉尺寸",
+				Description: "ControlSize 三档：小 / 中 / 大。",
+				Code:        samples.Extract(demoSrc, "selectsize"),
+				View:        SelectSizeDemo,
+				Page:        "Select",
+			},
+			{
+				Title:       "多选尺寸",
+				Description: "多选下拉同样支持尺寸档。",
+				Code:        samples.Extract(demoSrc, "multisize"),
+				View:        MultiSizeDemo,
+				Page:        "Select",
+			},
+			{
+				Title:       "分段尺寸",
+				Description: "Segmented 按尺寸档缩放高度与字号。",
+				Code:        samples.Extract(demoSrc, "segsize"),
+				View:        SegSizeDemo,
+				Page:        "Segmented",
+			},
 		},
 	}
 }
@@ -550,6 +571,46 @@ func ComboboxCustomDemo(c *ui.Context) {
 	v := ui.Local(col, "ant.sample.select.cbcustom", func() string { return "" })
 	col.Children(func() {
 		widgets.Combobox(c, v, []string{"产品-研发", "产品-设计", "产品-运营"}, widgets.ControlPlaceholder("选择业务线"))
+	})
+}
+
+// /sample
+
+// sample:selectsize
+func SelectSizeDemo(c *ui.Context) {
+	col := ui.Column(c).FillWidth().Gap(c.Theme().Space(2))
+	a := ui.Local(col, "ant.sample.select.sz1", func() string { return "北京" })
+	b := ui.Local(col, "ant.sample.select.sz2", func() string { return "北京" })
+	d := ui.Local(col, "ant.sample.select.sz3", func() string { return "北京" })
+	opts := []string{"北京", "上海", "广州"}
+	col.Children(func() {
+		widgets.Select(c, a, opts, widgets.ControlSize(widgets.Small))
+		widgets.Select(c, b, opts, widgets.ControlSize(widgets.Middle))
+		widgets.Select(c, d, opts, widgets.ControlSize(widgets.Large))
+	})
+}
+
+// /sample
+
+// sample:multisize
+func MultiSizeDemo(c *ui.Context) {
+	col := ui.Column(c).FillWidth().Gap(c.Theme().Space(2))
+	tags := ui.Local(col, "ant.sample.select.msz", func() []string { return []string{"北京", "上海"} })
+	col.Children(func() {
+		widgets.SelectMulti(c, tags, []string{"北京", "上海", "广州"}, widgets.ControlSize(widgets.Small))
+	})
+}
+
+// /sample
+
+// sample:segsize
+func SegSizeDemo(c *ui.Context) {
+	col := ui.Column(c).Gap(c.Theme().Space(2))
+	a := ui.Local(col, "ant.sample.select.segsz1", func() int { return 0 })
+	b := ui.Local(col, "ant.sample.select.segsz2", func() int { return 0 })
+	col.Children(func() {
+		widgets.Segmented(c, a, []string{"全部", "进行中"}, widgets.ControlSize(widgets.Small))
+		widgets.Segmented(c, b, []string{"全部", "进行中"}, widgets.ControlSize(widgets.Large))
 	})
 }
 

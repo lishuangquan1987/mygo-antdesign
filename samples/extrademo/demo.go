@@ -179,6 +179,20 @@ func Demo() samples.WidgetDemo {
 				View:        Transfer2Demo,
 				Page:        "Transfer",
 			},
+			{
+				Title:       "表格尺寸",
+				Description: "TableSize 三档：紧凑 / 默认 / 宽松。",
+				Code:        samples.Extract(demoSrc, "tablesize"),
+				View:        TableSizeDemo,
+				Page:        "Table",
+			},
+			{
+				Title:       "带边框表格",
+				Description: "TableBordered 外框与表头分隔线。",
+				Code:        samples.Extract(demoSrc, "tablebordered"),
+				View:        TableBorderedDemo,
+				Page:        "Table",
+			},
 		},
 	}
 }
@@ -535,6 +549,32 @@ func Transfer2Demo(c *ui.Context) {
 			{Key: "y", Label: "候选项 Y"},
 			{Key: "z", Label: "候选项 Z"},
 		}, right)
+	})
+}
+
+// /sample
+
+// sample:tablesize
+func TableSizeDemo(c *ui.Context) {
+	cols := []widgets.TableColumn{{Title: "部门"}, {Title: "人数", Width: 88}}
+	rows := [][]string{{"平台研发", "32"}, {"产品设计", "12"}}
+	col := ui.Column(c).FillWidth().Gap(c.Theme().Space(3))
+	col.Children(func() {
+		widgets.Table(c, cols, rows, widgets.TableSize(widgets.Small))
+		widgets.Table(c, cols, rows, widgets.TableSize(widgets.Large))
+	})
+}
+
+// /sample
+
+// sample:tablebordered
+func TableBorderedDemo(c *ui.Context) {
+	col := ui.Column(c).FillWidth()
+	col.Children(func() {
+		widgets.Table(c,
+			[]widgets.TableColumn{{Title: "主机"}, {Title: "状态"}, {Title: "区域", Width: 96}},
+			[][]string{{"web-01", "运行中", "华东"}, {"db-02", "已停止", "华北"}},
+			widgets.TableBordered(true))
 	})
 }
 

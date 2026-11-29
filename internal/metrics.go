@@ -17,6 +17,15 @@ const (
 	SizeLarge
 )
 
+// SizeOf 归一尺寸档：控件配置的零值表示「未指定」，按中档处理
+// （SizeKind 的零值是 SizeSmall，直接用零值会误成小号）。
+func SizeOf(s SizeKind) SizeKind {
+	if s == SizeSmall {
+		return SizeMiddle
+	}
+	return s
+}
+
 // ControlHeight 控件标准高度：large 40 / middle 32 / small 24（antd
 // controlHeightLG/HS）。数值以主题 Spacing 为单位表达（4×10 / 4×8 / 4×6），
 // 紧凑密度（Spacing=3）下自动缩为 30 / 24 / 18。

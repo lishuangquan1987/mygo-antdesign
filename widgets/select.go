@@ -18,7 +18,12 @@ type controlConfig struct {
 	disabled bool
 	onChg    func()
 	ph       string
+	size     internal.SizeKind
 }
+
+// ControlSize 尺寸档（antd size）：小 / 中 / 大，作用于选择类控件的
+// 触发器高度、内边距与字号。默认中档。
+func ControlSize(s SizeKind) ControlOption { return func(c *controlConfig) { c.size = s } }
 
 // ControlDisabled 禁用（antd disabled）。
 func ControlDisabled(b bool) ControlOption { return func(c *controlConfig) { c.disabled = b } }
@@ -286,7 +291,7 @@ func Select(c *ui.Context, selected *string, options []string, opts ...ControlOp
 
 	// 触发器：与 Input 同高的 antd Select 外框。
 	sel.Trigger.
-		Height(internal.ControlHeight(t, internal.SizeMiddle)).
+		Height(internal.ControlHeight(t, internal.SizeOf(cfg.size))).
 		Padding(0, t.Space(3)).
 		Radius(t.Radius).
 		Border(1, t.Border).
@@ -306,7 +311,7 @@ func Select(c *ui.Context, selected *string, options []string, opts ...ControlOp
 		// 文字占满剩余宽度，箭头才能稳定贴在右端（否则 SingleLine 文本
 		// 会把箭头挤出触发器可视区）。
 		ui.Text(c, label).TextColor(color).
-			FontSize(internal.ControlFont(t, internal.SizeMiddle)).SingleLine().Grow(1)
+			FontSize(internal.ControlFont(t, internal.SizeOf(cfg.size))).SingleLine().Grow(1)
 		icon.Icon(c, icon.Down, t.Space(3), icon.WithColor(t.TextMuted))
 	})
 
@@ -331,7 +336,7 @@ func Select(c *ui.Context, selected *string, options []string, opts ...ControlOp
 			}
 			item.Children(func() {
 				ui.Text(c, opt).TextColor(t.Text).
-					FontSize(internal.ControlFont(t, internal.SizeMiddle)).SingleLine()
+					FontSize(internal.ControlFont(t, internal.SizeOf(cfg.size))).SingleLine()
 			})
 		}
 	})
@@ -357,13 +362,13 @@ func Combobox(c *ui.Context, selected *string, options []string, opts ...Control
 	cb := ui.ComboboxBase(c, selected)
 	// 输入框对齐 antd：32px 高、11px 水平内边距、6px 圆角、1px 描边。
 	cb.Input.
-		Height(internal.ControlHeight(t, internal.SizeMiddle)).
-		Padding(0, internal.ControlPaddingX(t, internal.SizeMiddle)).
+		Height(internal.ControlHeight(t, internal.SizeOf(cfg.size))).
+		Padding(0, internal.ControlPaddingX(t, internal.SizeOf(cfg.size))).
 		Radius(t.Radius).
 		Border(1, t.Border).
 		Background(t.Surface).
 		Placeholder(cfg.placeholder()).
-		FontSize(internal.ControlFont(t, internal.SizeMiddle))
+		FontSize(internal.ControlFont(t, internal.SizeOf(cfg.size)))
 	if cfg.disabled {
 		cb.Input.Disabled(true)
 	}
@@ -389,7 +394,7 @@ func Combobox(c *ui.Context, selected *string, options []string, opts ...Control
 			}
 			item.Children(func() {
 				ui.Text(c, opt).TextColor(t.Text).
-					FontSize(internal.ControlFont(t, internal.SizeMiddle)).SingleLine()
+					FontSize(internal.ControlFont(t, internal.SizeOf(cfg.size))).SingleLine()
 			})
 		}
 	})
@@ -422,7 +427,7 @@ func SelectMulti(c *ui.Context, selected *[]string, options []string, opts ...Co
 	has := func(v string) bool { return slices.Contains(*selected, v) }
 
 	trigger := ui.ButtonBase(c).
-		MinHeight(internal.ControlHeight(t, internal.SizeMiddle)).
+		MinHeight(internal.ControlHeight(t, internal.SizeOf(cfg.size))).
 		Padding(t.Space(1), t.Space(2)).
 		Radius(t.Radius).
 		Border(1, t.Border).
@@ -441,7 +446,7 @@ func SelectMulti(c *ui.Context, selected *[]string, options []string, opts ...Co
 		chips.Children(func() {
 			if len(*selected) == 0 {
 				ui.Text(c, cfg.placeholder()).TextColor(t.TextMuted).
-					FontSize(internal.ControlFont(t, internal.SizeMiddle))
+					FontSize(internal.ControlFont(t, internal.SizeOf(cfg.size)))
 				return
 			}
 			for _, v := range *selected {
@@ -504,7 +509,7 @@ func SelectMulti(c *ui.Context, selected *[]string, options []string, opts ...Co
 						box.Children(func() {})
 					}
 					ui.Text(c, opt).TextColor(t.Text).
-						FontSize(internal.ControlFont(t, internal.SizeMiddle)).SingleLine()
+						FontSize(internal.ControlFont(t, internal.SizeOf(cfg.size))).SingleLine()
 				})
 				if item.Clicked() {
 					if has(opt) {
@@ -543,12 +548,12 @@ func SelectSearch(c *ui.Context, selected *string, options []string, opts ...Con
 	cb.Input.
 		Placeholder(cfg.placeholder()).
 		Label("城市选择").
-		Height(internal.ControlHeight(t, internal.SizeMiddle)).
-		Padding(0, internal.ControlPaddingX(t, internal.SizeMiddle)).
+		Height(internal.ControlHeight(t, internal.SizeOf(cfg.size))).
+		Padding(0, internal.ControlPaddingX(t, internal.SizeOf(cfg.size))).
 		Radius(t.Radius).
 		Border(1, t.Border).
 		Background(t.Surface).
-		FontSize(internal.ControlFont(t, internal.SizeMiddle))
+		FontSize(internal.ControlFont(t, internal.SizeOf(cfg.size)))
 	if cfg.disabled {
 		cb.Input.Disabled(true)
 	}
@@ -581,7 +586,7 @@ func SelectSearch(c *ui.Context, selected *string, options []string, opts ...Con
 			}
 			item.Children(func() {
 				ui.Text(c, opt).TextColor(t.Text).
-					FontSize(internal.ControlFont(t, internal.SizeMiddle)).SingleLine()
+					FontSize(internal.ControlFont(t, internal.SizeOf(cfg.size))).SingleLine()
 			})
 		}
 		if len(matched) == 0 {
@@ -643,7 +648,7 @@ func Toggle(c *ui.Context, on *bool, label string, opts ...ControlOption) ui.Ele
 	var el ui.Element
 	host := ui.Row(c).AlignItems(ui.Center)
 	host.Children(func() {
-		el = ui.ToggleBase(c, on).Height(internal.ControlHeight(t, internal.SizeMiddle)).
+		el = ui.ToggleBase(c, on).Height(internal.ControlHeight(t, internal.SizeOf(cfg.size))).
 			Padding(0, t.Space(3)).
 			Radius(t.Radius).
 			Center()
@@ -680,7 +685,7 @@ func ToggleGroup(c *ui.Context, selected *int, labels []string, opts ...ControlO
 		for i, lb := range labels {
 			i, lb := i, lb
 			it := ui.ToggleBase(c, new(bool)).
-				Height(internal.ControlHeight(t, internal.SizeMiddle)).
+				Height(internal.ControlHeight(t, internal.SizeOf(cfg.size))).
 				Padding(0, t.Space(4)).
 				Radius(t.Radius).
 				Center()

@@ -3,6 +3,7 @@ package input
 
 import (
 	_ "embed"
+	"fmt"
 	"regexp"
 	"time"
 
@@ -277,6 +278,20 @@ func Demo() samples.WidgetDemo {
 				Description: "FormItemRules 组合必填、长度与正则规则，实时给出错误。",
 				Code:        samples.Extract(demoSrc, "formrules2"),
 				View:        FormRulesDemo2,
+				Page:        "Form",
+			},
+			{
+				Title:       "字段分组",
+				Description: "FormGroup 用 Fieldset 把表单字段分成两组。",
+				Code:        samples.Extract(demoSrc, "formgroups"),
+				View:        FormGroupsDemo,
+				Page:        "Form",
+			},
+			{
+				Title:       "动态增删",
+				Description: "表单字段可动态添加与删除，值保存在切片里。",
+				Code:        samples.Extract(demoSrc, "formdynamic"),
+				View:        FormDynamicDemo,
 				Page:        "Form",
 			},
 		},
@@ -843,6 +858,65 @@ func FormRulesDemo2(c *ui.Context) {
 			}, widgets.FormItemValue(func() string { return *pwd }),
 				widgets.FormItemRules(widgets.FormRule{MinLen: 8, MaxLen: 20, Message: "密码需 8-20 位"}))
 		}, widgets.FormLayoutHorizontal(22))
+	})
+}
+
+// /sample
+
+// sample:formgroups
+func FormGroupsDemo(c *ui.Context) {
+	host := ui.Column(c).FillWidth()
+	name := ui.Local(host, "ant.sample.input.fg.name", func() string { return "" })
+	city := ui.Local(host, "ant.sample.input.fg.city", func() string { return "上海" })
+	host.Children(func() {
+		widgets.Form(c, func() {
+			widgets.FormGroup(c, "基本信息", func() {
+				widgets.FormItem(c, "姓名", func() {
+					widgets.Input(c, name, widgets.PlaceholderText("请输入"))
+				}, widgets.FormItemRequired(true))
+				widgets.FormItem(c, "城市", func() {
+					widgets.Select(c, city, []string{"北京", "上海", "广州"})
+				})
+			})
+			widgets.FormGroup(c, "偏好设置", func() {
+				widgets.FormItem(c, "备注", func() {
+					widgets.Input(c, name, widgets.PlaceholderText("可选"))
+				}, widgets.FormItemHelp("最多 200 字"))
+			})
+		}, widgets.FormLayoutHorizontal(20))
+	})
+}
+
+// /sample
+
+// sample:formdynamic
+func FormDynamicDemo(c *ui.Context) {
+	host := ui.Column(c).FillWidth()
+	names := ui.Local(host, "ant.sample.input.dyn.names", func() []string { return []string{"张三", "李四"} })
+	pendingDel := ui.Local(host, "ant.sample.input.dyn.del", func() int { return -1 })
+	host.Children(func() {
+		widgets.Form(c, func() {
+			for i := range *names {
+				idx := i
+				widgets.FormItem(c, fmt.Sprintf("成员 %d", i+1), func() {
+					widgets.Input(c, &(*names)[idx], widgets.PlaceholderText("姓名"))
+				})
+			}
+			row := ui.Row(c).Gap(c.Theme().Space(2))
+			row.Children(func() {
+				if widgets.Button(c, "添加成员", widgets.Dashed()).Clicked() {
+					*names = append(*names, "")
+				}
+				if len(*names) > 1 && widgets.Button(c, "删除末项", widgets.Danger(), widgets.Text()).Clicked() {
+					*pendingDel = len(*names) - 1
+				}
+			})
+			if *pendingDel >= 0 {
+				i := *pendingDel
+				*names = append((*names)[:i], (*names)[i+1:]...)
+				*pendingDel = -1
+			}
+		}, widgets.FormLayoutHorizontal(18))
 	})
 }
 

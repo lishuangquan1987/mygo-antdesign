@@ -257,6 +257,13 @@ func Demo() samples.WidgetDemo {
 				View:        TableEmptyDemo,
 				Page:        "Table",
 			},
+			{
+				Title:       "表格分页",
+				Description: "TablePagination 每页 3 行，页码切换。",
+				Code:        samples.Extract(demoSrc, "tablepage"),
+				View:        TablePageDemo,
+				Page:        "Table",
+			},
 		},
 	}
 }
@@ -776,6 +783,26 @@ func TableEmptyDemo(c *ui.Context) {
 			[]widgets.TableColumn{{Title: "主机"}, {Title: "状态"}, {Title: "区域", Width: 96}},
 			nil,
 			widgets.TableEmpty("没有符合条件的记录，试试清除筛选"))
+	})
+}
+
+// /sample
+
+// sample:tablepage
+func TablePageDemo(c *ui.Context) {
+	cols := []widgets.TableColumn{{Title: "工单", Width: 110}, {Title: "标题"}, {Title: "状态", Width: 84}}
+	rows := make([][]string, 0, 8)
+	for i := 0; i < 8; i++ {
+		rows = append(rows, []string{
+			fmt.Sprintf("SO-%03d", i+1),
+			fmt.Sprintf("第 %d 条工单", i+1),
+			"处理中",
+		})
+	}
+	col := ui.Column(c).FillWidth()
+	page := ui.Local(col, "ant.sample.extra.tablepage", func() int { return 1 })
+	col.Children(func() {
+		widgets.Table(c, cols, rows, widgets.TablePagination(3, page, nil))
 	})
 }
 

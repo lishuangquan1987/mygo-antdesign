@@ -345,6 +345,13 @@ func Demo() samples.WidgetDemo {
 				View:        CardSmallDemo,
 				Page:        "Card",
 			},
+			{
+				Title:       "彩色时间轴",
+				Description: "TimelineItem.Color 用语义色标记节点状态。",
+				Code:        samples.Extract(demoSrc, "timelinecolors"),
+				View:        TimelineColorsDemo,
+				Page:        "Timeline",
+			},
 		},
 	}
 }
@@ -1056,6 +1063,20 @@ func CardSmallDemo(c *ui.Context) {
 		}, widgets.CardSmall())
 		widgets.Card(c, "默认卡片", func() {
 			widgets.Paragraph(c, "对比默认留白。", widgets.Secondary())
+		})
+	})
+}
+
+// /sample
+
+// sample:timelinecolors
+func TimelineColorsDemo(c *ui.Context) {
+	col := ui.Column(c).FillWidth()
+	col.Children(func() {
+		widgets.Timeline(c, []widgets.TimelineItem{
+			{Title: "构建通过", Description: "2026-11-29 10:02", Color: widgets.TimelineGreen},
+			{Title: "灰度发布", Description: "2026-11-29 10:20", Color: widgets.TimelineBlue},
+			{Title: "监控告警", Description: "2026-11-29 10:41", Color: widgets.TimelineRed},
 		})
 	})
 }

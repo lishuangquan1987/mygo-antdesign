@@ -11,18 +11,19 @@ import (
 type InputOption func(*inputConfig)
 
 type inputConfig struct {
-	size     internal.SizeKind
-	ph       string
-	label    string
-	password bool
-	disabled bool
-	readonly bool
-	maxLen   int
-	rows     int
-	prefix   func(*ui.Context)
-	suffix   func(*ui.Context)
-	onChg    func()
-	onSub    func()
+	size       internal.SizeKind
+	ph         string
+	label      string
+	password   bool
+	disabled   bool
+	readonly   bool
+	maxLen     int
+	rows       int
+	allowClear bool
+	prefix     func(*ui.Context)
+	suffix     func(*ui.Context)
+	onChg      func()
+	onSub      func()
 }
 
 // InputSize 尺寸档（antd size）。
@@ -53,6 +54,9 @@ func Rows(n int) InputOption { return func(c *inputConfig) { c.rows = n } }
 func InputPrefix(fn func(*ui.Context)) InputOption { return func(c *inputConfig) { c.prefix = fn } }
 
 // InputSuffix 后缀（antd suffix）。
+// InputAllowClear 内容非空时在右端显示清除按钮（antd allowClear）。
+func InputAllowClear() InputOption { return func(c *inputConfig) { c.allowClear = true } }
+
 func InputSuffix(fn func(*ui.Context)) InputOption { return func(c *inputConfig) { c.suffix = fn } }
 
 // OnChanged 值变化回调（每帧 el.Changed() 边沿触发）。
@@ -127,6 +131,22 @@ func Input(c *ui.Context, value *string, opts ...InputOption) ui.Element {
 		}
 		if cfg.suffix != nil {
 			cfg.suffix(c)
+		}
+		if cfg.allowClear && !cfg.disabled && !cfg.readonly && *value != "" {
+			x := ui.ButtonBase(c).Size(t.Space(4), t.Space(4)).Radius(t.Space(2)).
+				Center().Label("清除内容")
+			x.Children(func() {
+				icon.Icon(c, icon.Close, t.Space(2.5), icon.WithColor(t.TextMuted))
+			})
+			if x.Hovered() {
+				x.Background(t.SurfaceHover)
+			}
+			if x.Clicked() {
+				*value = ""
+				if cfg.onChg != nil {
+					cfg.onChg()
+				}
+			}
 		}
 	})
 	el.Disabled(cfg.disabled)

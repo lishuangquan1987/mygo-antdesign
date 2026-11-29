@@ -17,6 +17,25 @@ const (
 	SizeLarge
 )
 
+// PanelShadow 浮层阴影参数（y 偏移 6 / 模糊 16 / 不透明度 8%）。
+// 暗色主题返回全透明：MyGo 的阴影按矩形绘制、不跟随圆角，暗色下会在
+// 圆角面板外侧留下方角黑块；antd 暗色的浮层本身也几乎无阴影。
+func PanelShadow(t *ui.Theme) ui.Color {
+	if IsDark(t) {
+		return t.Text.Alpha(0)
+	}
+	return t.Text.Alpha(0.08)
+}
+
+// IsDark 判断当前主题是否为暗色（按背景色相对亮度，阈值取 antd 暗色
+// colorBgBase 与亮色 colorBgLayout 之间的中点）。
+func IsDark(t *ui.Theme) bool {
+	bg := t.Background
+	// R/G/B 为 0-255 的字节，按 Rec.709 权重换算成 0-1 亮度。
+	lum := (0.2126*float64(bg.R) + 0.7152*float64(bg.G) + 0.0722*float64(bg.B)) / 255
+	return lum < 0.4
+}
+
 // SizeOf 归一尺寸档：控件配置的零值表示「未指定」，按中档处理
 // （SizeKind 的零值是 SizeSmall，直接用零值会误成小号）。
 func SizeOf(s SizeKind) SizeKind {

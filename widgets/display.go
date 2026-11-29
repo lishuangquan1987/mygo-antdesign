@@ -258,7 +258,7 @@ func Card(c *ui.Context, title string, body func(), opts ...CardOption) ui.Eleme
 		el.Border(1, t.Border)
 	}
 	if cfg.hoverable && el.Hovered() {
-		el.Shadow(0, 6, 16, 0, t.Text.Alpha(0.12))
+		el.Shadow(0, 6, 16, 0, internal.PanelShadow(t))
 	}
 	el.Children(func() {
 		if title != "" || cfg.extra != nil {

@@ -294,6 +294,20 @@ func Demo() samples.WidgetDemo {
 				View:        FormDynamicDemo,
 				Page:        "Form",
 			},
+			{
+				Title:       "可清除输入",
+				Description: "InputAllowClear 有内容时显示清除按钮。",
+				Code:        samples.Extract(demoSrc, "inputclear"),
+				View:        InputClearDemo,
+				Page:        "Input",
+			},
+			{
+				Title:       "可清除文本域",
+				Description: "TextArea 同样支持清除。",
+				Code:        samples.Extract(demoSrc, "textareaclear"),
+				View:        TextAreaClearDemo,
+				Page:        "TextArea",
+			},
 		},
 	}
 }
@@ -917,6 +931,30 @@ func FormDynamicDemo(c *ui.Context) {
 				*pendingDel = -1
 			}
 		}, widgets.FormLayoutHorizontal(18))
+	})
+}
+
+// /sample
+
+// sample:inputclear
+func InputClearDemo(c *ui.Context) {
+	col := ui.Column(c).FillWidth().Gap(c.Theme().Space(2))
+	a := ui.Local(col, "ant.sample.input.clear1", func() string { return "带内容的输入框" })
+	b := ui.Local(col, "ant.sample.input.clear2", func() string { return "" })
+	col.Children(func() {
+		widgets.Input(c, a, widgets.InputAllowClear(), widgets.PlaceholderText("输入后右侧出现清除按钮"))
+		widgets.Input(c, b, widgets.InputAllowClear(), widgets.PlaceholderText("空值时不显示"))
+	})
+}
+
+// /sample
+
+// sample:textareaclear
+func TextAreaClearDemo(c *ui.Context) {
+	col := ui.Column(c).FillWidth()
+	v := ui.Local(col, "ant.sample.input.taclear", func() string { return "多行文本也可以清除" })
+	col.Children(func() {
+		widgets.TextArea(c, v, widgets.Rows(3), widgets.InputAllowClear())
 	})
 }
 

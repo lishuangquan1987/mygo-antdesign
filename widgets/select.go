@@ -15,13 +15,17 @@ import (
 type ControlOption func(*controlConfig)
 
 type controlConfig struct {
-	disabled bool
-	onChg    func()
-	ph       string
-	size     internal.SizeKind
-	invalid  bool
-	maxCount int
+	disabled   bool
+	onChg      func()
+	ph         string
+	size       internal.SizeKind
+	invalid    bool
+	maxCount   int
+	allowClear bool
 }
+
+// ControlAllowClear 有值时显示清除按钮（antd allowClear）：清空选择。
+func ControlAllowClear() ControlOption { return func(c *controlConfig) { c.allowClear = true } }
 
 // ControlMaxCount 多选上限（antd maxCount）：达到上限后不再接受新增。
 func ControlMaxCount(n int) ControlOption { return func(c *controlConfig) { c.maxCount = n } }
@@ -344,6 +348,22 @@ func selectCore(c *ui.Context, selected *string, groups []SelectGroup, opts ...C
 		// 会把箭头挤出触发器可视区）。
 		ui.Text(c, label).TextColor(color).
 			FontSize(internal.ControlFont(t, internal.SizeOf(cfg.size))).SingleLine().Grow(1)
+		if cfg.allowClear && *selected != "" && !cfg.disabled {
+			x := ui.ButtonBase(c).Size(t.Space(4), t.Space(4)).Radius(t.Space(2)).
+				Center().Label("清空选择")
+			x.Children(func() {
+				icon.Icon(c, icon.Close, t.Space(2.5), icon.WithColor(t.TextMuted))
+			})
+			if x.Hovered() {
+				x.Background(t.SurfaceHover)
+			}
+			if x.Clicked() {
+				*selected = ""
+				if cfg.onChg != nil {
+					cfg.onChg()
+				}
+			}
+		}
 		icon.Icon(c, icon.Down, t.Space(3), icon.WithColor(t.TextMuted))
 	})
 
@@ -353,7 +373,7 @@ func selectCore(c *ui.Context, selected *string, groups []SelectGroup, opts ...C
 			Radius(t.Radius+t.Space(0.5)).
 			Background(t.Surface).
 			Border(1, t.Border).
-			Shadow(0, 6, 16, 0, t.Text.Alpha(0.08))
+			Shadow(0, 6, 16, 0, internal.PanelShadow(t))
 		for _, grp := range groups {
 			if grp.Label != "" {
 				head := ui.Row(c).FillWidth().Padding(t.Space(1), t.Space(2))
@@ -420,7 +440,7 @@ func Combobox(c *ui.Context, selected *string, options []string, opts ...Control
 			Radius(t.Radius+t.Space(0.5)).
 			Background(t.Surface).
 			Border(1, t.Border).
-			Shadow(0, 6, 16, 0, t.Text.Alpha(0.08))
+			Shadow(0, 6, 16, 0, internal.PanelShadow(t))
 		for _, opt := range options {
 			opt := opt
 			item := cb.Item(opt).
@@ -525,7 +545,7 @@ func SelectMulti(c *ui.Context, selected *[]string, options []string, opts ...Co
 			Radius(t.Radius+t.Space(0.5)).
 			Background(t.Surface).
 			Border(1, t.Border).
-			Shadow(0, 6, 16, 0, t.Text.Alpha(0.08))
+			Shadow(0, 6, 16, 0, internal.PanelShadow(t))
 		panel.Children(func() {
 			for _, opt := range options {
 				opt := opt
@@ -615,7 +635,7 @@ func SelectSearch(c *ui.Context, selected *string, options []string, opts ...Con
 			Radius(t.Radius+t.Space(0.5)).
 			Background(t.Surface).
 			Border(1, t.Border).
-			Shadow(0, 6, 16, 0, t.Text.Alpha(0.08))
+			Shadow(0, 6, 16, 0, internal.PanelShadow(t))
 		for _, opt := range matched {
 			opt := opt
 			item := cb.Item(opt).

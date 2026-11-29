@@ -209,9 +209,13 @@ func Modal(c *ui.Context, open *bool, title string, body func(), opts ...ModalOp
 			panel := ui.Column(c).
 				Width(t.Space(130)).
 				MaxWidth(t.Space(160)).
-				Radius(t.Radius+t.Space(0.5)). // antd modal 圆角 8
-				Background(t.Surface).
-				Shadow(0, 6, 16, 0, t.Text.Alpha(0.08))
+				Radius(t.Radius + t.Space(0.5)). // antd modal 圆角 8
+				Background(t.Surface)
+			// 阴影按矩形绘制、不跟随圆角：暗色下会形成一圈方角黑块，
+			// 而 antd 暗色对话框本身几乎无阴影，故暗色不画。
+			if !internal.IsDark(t) {
+				panel.Shadow(0, 6, 16, 0, internal.PanelShadow(t))
+			}
 			if !*opened {
 				panel.Jump("ant.modal.scale", 0.92)
 				panel.Jump("ant.modal.opacity", 0)

@@ -244,6 +244,13 @@ func Demo() samples.WidgetDemo {
 				View:        SelectGroupDemo,
 				Page:        "Select",
 			},
+			{
+				Title:       "可清除下拉",
+				Description: "ControlAllowClear 一键清空已选值。",
+				Code:        samples.Extract(demoSrc, "selectclear"),
+				View:        SelectClearDemo,
+				Page:        "Select",
+			},
 		},
 	}
 }
@@ -672,6 +679,18 @@ func SelectGroupDemo(c *ui.Context) {
 			{Label: "其他城市", Options: []string{"杭州", "成都", "西安"}},
 		}, widgets.ControlPlaceholder("选择城市"))
 		ui.Text(c, "展开后可见「热门城市 / 其他城市」两个分组标题").TextColor(c.Theme().TextMuted)
+	})
+}
+
+// /sample
+
+// sample:selectclear
+func SelectClearDemo(c *ui.Context) {
+	col := ui.Column(c).FillWidth().Gap(c.Theme().Space(1))
+	v := ui.Local(col, "ant.sample.select.clear", func() string { return "上海" })
+	col.Children(func() {
+		widgets.Select(c, v, []string{"北京", "上海", "广州"}, widgets.ControlAllowClear())
+		ui.Text(c, "点击右侧 × 清空选择，箭头仍在右侧").TextColor(c.Theme().TextMuted)
 	})
 }
 

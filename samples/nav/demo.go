@@ -36,6 +36,13 @@ func Demo() samples.WidgetDemo {
 				Page:        "Tabs",
 			},
 			{
+				Title:       "下拉禁用",
+				Description: "禁用的下拉触发器，菜单不可唤出。",
+				Code:        samples.Extract(demoSrc, "dropdowndisabled"),
+				View:        DropdownDisabledDemo,
+				Page:        "Dropdown",
+			},
+			{
 				Title:       "下拉菜单",
 				Description: "Dropdown 菜单项、分隔线与危险项。",
 				Code:        samples.Extract(demoSrc, "dropdown"),
@@ -217,6 +224,19 @@ func SidebarIconsDemo(c *ui.Context) {
 				widgets.SidebarItemWithIcon(c, "settings", "设置", setting)
 			})
 		})
+	})
+}
+
+// /sample
+
+// sample:dropdowndisabled
+func DropdownDisabledDemo(c *ui.Context) {
+	row := ui.Row(c).Gap(8)
+	row.Children(func() {
+		widgets.Dropdown(c, "更多操作", []widgets.MenuItemData{
+			{Label: "编辑"},
+			{Label: "复制"},
+		}, widgets.DropdownDisabled(true))
 	})
 }
 

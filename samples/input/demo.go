@@ -90,6 +90,41 @@ func Demo() samples.WidgetDemo {
 				Code:        samples.Extract(demoSrc, "mentions"),
 				View:        MentionsDemo,
 			},
+			{
+				Title:       "多行禁用",
+				Description: "禁用的多行文本，保持内容不可编辑。",
+				Code:        samples.Extract(demoSrc, "textareadisabled"),
+				View:        TextAreaDisabledDemo,
+				Page:        "TextArea",
+			},
+			{
+				Title:       "数字禁用",
+				Description: "禁用的数字输入框，当前值保持可见。",
+				Code:        samples.Extract(demoSrc, "numberdisabled"),
+				View:        NumberDisabledDemo,
+				Page:        "NumberInput",
+			},
+			{
+				Title:       "日期禁用",
+				Description: "禁用的日期选择器，选中日期保持可见。",
+				Code:        samples.Extract(demoSrc, "datedisabled"),
+				View:        DateDisabledDemo,
+				Page:        "DateInput",
+			},
+			{
+				Title:       "时间禁用",
+				Description: "禁用的时间选择器，选中时间保持可见。",
+				Code:        samples.Extract(demoSrc, "timedisabled"),
+				View:        TimeDisabledDemo,
+				Page:        "TimeInput",
+			},
+			{
+				Title:       "自动补全禁用",
+				Description: "禁用的自动补全输入框。",
+				Code:        samples.Extract(demoSrc, "autocompletedisabled"),
+				View:        AutoCompleteDisabledDemo,
+				Page:        "Autocomplete",
+			},
 		},
 	}
 }
@@ -274,6 +309,65 @@ func MentionsDemo(c *ui.Context) {
 	host.Children(func() {
 		widgets.Mentions(c, reply, []string{"张三", "李四", "王五"})
 		widgets.Paragraph(c, "输入 @ 触发候选；当前值："+*reply, widgets.Secondary())
+	})
+}
+
+// /sample
+
+// sample:textareadisabled
+func TextAreaDisabledDemo(c *ui.Context) {
+	col := ui.Column(c).FillWidth()
+	bio := ui.Local(col, "ant.sample.input.dis.bio", func() string { return "这是一段禁用的自我介绍。" })
+	col.Children(func() {
+		widgets.TextArea(c, bio, widgets.Rows(3), widgets.InputDisabled(true))
+	})
+}
+
+// /sample
+
+// sample:numberdisabled
+func NumberDisabledDemo(c *ui.Context) {
+	col := ui.Column(c).FillWidth()
+	v := ui.Local(col, "ant.sample.input.dis.num", func() float64 { return 42 })
+	col.Children(func() {
+		widgets.NumberInput(c, v, 0, 100, 1, widgets.InputDisabled(true))
+	})
+}
+
+// /sample
+
+// sample:datedisabled
+func DateDisabledDemo(c *ui.Context) {
+	col := ui.Column(c).FillWidth()
+	date := ui.Local(col, "ant.sample.input.dis.date", func() time.Time {
+		return time.Date(2026, 11, 27, 0, 0, 0, 0, time.Local)
+	})
+	col.Children(func() {
+		widgets.DatePicker(c, date, widgets.InputDisabled(true))
+	})
+}
+
+// /sample
+
+// sample:timedisabled
+func TimeDisabledDemo(c *ui.Context) {
+	col := ui.Column(c).FillWidth()
+	tm := ui.Local(col, "ant.sample.input.dis.time", func() time.Time {
+		return time.Date(2026, 11, 27, 14, 30, 0, 0, time.Local)
+	})
+	col.Children(func() {
+		widgets.TimePicker(c, tm, widgets.InputDisabled(true))
+	})
+}
+
+// /sample
+
+// sample:autocompletedisabled
+func AutoCompleteDisabledDemo(c *ui.Context) {
+	col := ui.Column(c).FillWidth()
+	v := ui.Local(col, "ant.sample.input.dis.ac", func() string { return "上海" })
+	col.Children(func() {
+		widgets.Autocomplete(c, v, []string{"北京", "上海", "广州"}, widgets.ControlDisabled(true))
 	})
 }
 

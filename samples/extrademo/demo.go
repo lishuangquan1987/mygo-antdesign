@@ -37,6 +37,20 @@ func Demo() samples.WidgetDemo {
 				View:        CascaderDemo,
 			},
 			{
+				Title:       "级联禁用",
+				Description: "禁用的级联选择，已选路径保持可见。",
+				Code:        samples.Extract(demoSrc, "cascaderdisabled"),
+				View:        CascaderDisabledDemo,
+				Page:        "Cascader",
+			},
+			{
+				Title:       "树选择禁用",
+				Description: "禁用的树形下拉，选中部门保持可见。",
+				Code:        samples.Extract(demoSrc, "treeselectdisabled"),
+				View:        TreeSelectDisabledDemo,
+				Page:        "TreeSelect",
+			},
+			{
 				Title:       "树形下拉选择",
 				Description: "TreeSelect 触发器展开树形浮层，选中节点后收起。",
 				Code:        samples.Extract(demoSrc, "treeselect"),
@@ -190,6 +204,42 @@ func CarouselDemo(c *ui.Context) {
 				widgets.Paragraph(c, "github.com/lishuangquan1987/mygo-antdesign", widgets.Secondary())
 			})
 		})
+	})
+}
+
+// /sample
+
+// sample:cascaderdisabled
+func CascaderDisabledDemo(c *ui.Context) {
+	col := ui.Column(c).FillWidth()
+	region := ui.Local(col, "ant.sample.extra.dis.cascader", func() []string {
+		return []string{"浙江", "杭州"}
+	})
+	col.Children(func() {
+		extra.Cascader(c, region, []extra.CascaderNode{
+			{Label: "浙江", Children: []extra.CascaderNode{
+				{Label: "杭州"},
+				{Label: "宁波"},
+			}},
+			{Label: "广东", Children: []extra.CascaderNode{{Label: "广州"}}},
+		}, extra.CascaderDisabled(true))
+	})
+}
+
+// /sample
+
+// sample:treeselectdisabled
+func TreeSelectDisabledDemo(c *ui.Context) {
+	col := ui.Column(c).FillWidth()
+	org := ui.Local(col, "ant.sample.extra.dis.treeselect", func() string { return "fe" })
+	col.Children(func() {
+		extra.TreeSelect(c, org, []extra.TreeNode{
+			{Label: "研发部", Key: "rd", Children: []extra.TreeNode{
+				{Label: "前端组", Key: "fe"},
+				{Label: "后端组", Key: "be"},
+			}},
+			{Label: "产品部", Key: "pm"},
+		}, extra.TreeSelectDisabled(true))
 	})
 }
 

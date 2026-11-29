@@ -82,6 +82,41 @@ func Demo() samples.WidgetDemo {
 				Code:        samples.Extract(demoSrc, "togglegroup"),
 				View:        ToggleGroupDemo,
 			},
+			{
+				Title:       "禁用状态",
+				Description: "单选组、开关、滑动条、评分与分段控制器的禁用形态。",
+				Code:        samples.Extract(demoSrc, "disabled"),
+				View:        DisabledDemo,
+				Page:        "Radio",
+			},
+			{
+				Title:       "开关禁用",
+				Description: "开启与关闭两态的禁用开关。",
+				Code:        samples.Extract(demoSrc, "switchdisabled"),
+				View:        SwitchDisabledDemo,
+				Page:        "Switch",
+			},
+			{
+				Title:       "滑轨禁用",
+				Description: "禁用的滑动条与星级评分，保持当前值不可调。",
+				Code:        samples.Extract(demoSrc, "sliderdisabled"),
+				View:        SliderDisabledDemo,
+				Page:        "Slider",
+			},
+			{
+				Title:       "分段禁用",
+				Description: "整组禁用的分段控制器，选中项保持可见。",
+				Code:        samples.Extract(demoSrc, "segmenteddisabled"),
+				View:        SegmentedDisabledDemo,
+				Page:        "Segmented",
+			},
+			{
+				Title:       "下拉禁用",
+				Description: "禁用的下拉选择与可输入筛选框。",
+				Code:        samples.Extract(demoSrc, "selectdisabled"),
+				View:        SelectDisabledDemo,
+				Page:        "Select",
+			},
 		},
 	}
 }
@@ -222,6 +257,74 @@ func ToggleGroupDemo(c *ui.Context) {
 	host.Children(func() {
 		widgets.ToggleGroup(c, align, []string{"左", "中", "右"})
 		widgets.Paragraph(c, "ToggleGroup 将多个 Toggle 组合成单选按钮组。", widgets.Secondary())
+	})
+}
+
+// /sample
+
+// sample:disabled
+func DisabledDemo(c *ui.Context) {
+	col := ui.Column(c).Gap(8)
+	pick := ui.Local(col, "ant.sample.select.dis.pick", func() string { return "A" })
+	col.Children(func() {
+		widgets.RadioGroup(c, func() {
+			widgets.Radio(c, pick, "A", "正常选项")
+		})
+		widgets.RadioGroup(c, func() {
+			widgets.Radio(c, pick, "C", "禁用选中", widgets.ControlDisabled(true))
+			widgets.Radio(c, pick, "D", "禁用未选", widgets.ControlDisabled(true))
+		})
+	})
+}
+
+// /sample
+
+// sample:switchdisabled
+func SwitchDisabledDemo(c *ui.Context) {
+	row := ui.Row(c).Gap(16).AlignItems(ui.Center)
+	on := ui.Local(row, "ant.sample.select.dis.on", func() bool { return true })
+	off := ui.Local(row, "ant.sample.select.dis.off", func() bool { return false })
+	row.Children(func() {
+		widgets.Switch(c, on, widgets.ControlDisabled(true))
+		widgets.Switch(c, off, widgets.ControlDisabled(true))
+		widgets.SwitchWithLabel(c, on, "自动保存", widgets.ControlDisabled(true))
+	})
+}
+
+// /sample
+
+// sample:sliderdisabled
+func SliderDisabledDemo(c *ui.Context) {
+	col := ui.Column(c).FillWidth().Gap(12)
+	vol := ui.Local(col, "ant.sample.select.dis.vol", func() float64 { return 30 })
+	score := ui.Local(col, "ant.sample.select.dis.score", func() int { return 3 })
+	col.Children(func() {
+		widgets.Slider(c, vol, 0, 100, widgets.ControlDisabled(true)).FillWidth()
+		widgets.Rate(c, score, 5, widgets.ControlDisabled(true))
+	})
+}
+
+// /sample
+
+// sample:segmenteddisabled
+func SegmentedDisabledDemo(c *ui.Context) {
+	row := ui.Row(c)
+	tab := ui.Local(row, "ant.sample.select.dis.tab", func() int { return 1 })
+	row.Children(func() {
+		widgets.Segmented(c, tab, []string{"全部", "进行中", "已完成"}, widgets.ControlDisabled(true))
+	})
+}
+
+// /sample
+
+// sample:selectdisabled
+func SelectDisabledDemo(c *ui.Context) {
+	col := ui.Column(c).FillWidth().Gap(8)
+	city := ui.Local(col, "ant.sample.select.dis.city", func() string { return "上海" })
+	cmd := ui.Local(col, "ant.sample.select.dis.cmd", func() string { return "" })
+	col.Children(func() {
+		widgets.Select(c, city, []string{"北京", "上海", "广州", "深圳"}, widgets.ControlDisabled(true))
+		widgets.Combobox(c, cmd, []string{"重启服务", "重启网关"}, widgets.ControlDisabled(true))
 	})
 }
 

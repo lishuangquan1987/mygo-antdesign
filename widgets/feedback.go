@@ -70,7 +70,11 @@ type alertConfig struct {
 	closable    bool
 	onClose     func()
 	showIcon    bool
+	banner      bool
 }
+
+// AlertBanner 横幅样式（antd banner）：去圆角、上下内边距收紧，适合贴容器顶边。
+func AlertBanner() AlertOption { return func(c *alertConfig) { c.banner = true } }
 
 // AlertShowIcon 是否显示语义图标（antd showIcon）。默认显示。
 func AlertShowIcon(b bool) AlertOption { return func(c *alertConfig) { c.showIcon = b } }
@@ -108,10 +112,16 @@ func Alert(c *ui.Context, title string, opts ...AlertOption) ui.Element {
 	}
 
 	host.Children(func() {
+		padV := t.Space(2)
+		radius := t.Radius + t.Space(0.5)
+		if cfg.banner {
+			padV = t.Space(1)
+			radius = 0
+		}
 		el := ui.Row(c).FillWidth().
-			Padding(t.Space(2), t.Space(3)).
+			Padding(padV, t.Space(3)).
 			Gap(t.Space(2)).
-			Radius(t.Radius+t.Space(0.5)).
+			Radius(radius).
 			Background(color.Mix(t.Background, 0.92)).
 			Border(1, color.Mix(t.Background, 0.6)).
 			AlignItems(ui.Center)

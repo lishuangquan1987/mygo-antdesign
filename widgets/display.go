@@ -262,8 +262,12 @@ func Card(c *ui.Context, title string, body func(), opts ...CardOption) ui.Eleme
 	}
 	el.Children(func() {
 		if title != "" || cfg.extra != nil {
+			headPadV, headPadH := t.Space(4), t.Space(6)
+			if cfg.small {
+				headPadV, headPadH = t.Space(2), t.Space(4)
+			}
 			head := ui.Row(c).FillWidth().
-				Padding(t.Space(4), t.Space(6)).
+				Padding(headPadV, headPadH).
 				Justify(ui.SpaceBetween).
 				AlignItems(ui.Center)
 			head.Children(func() {
@@ -279,7 +283,11 @@ func Card(c *ui.Context, title string, body func(), opts ...CardOption) ui.Eleme
 			line.BorderWidth(0, 0, 1, 0)
 			line.Children(func() {})
 		}
-		content := ui.Column(c).FillWidth().Padding(t.Space(6)).Gap(t.Space(2))
+		contentPad := t.Space(6)
+		if cfg.small {
+			contentPad = t.Space(4)
+		}
+		content := ui.Column(c).FillWidth().Padding(contentPad).Gap(t.Space(2))
 		content.Children(body)
 		if cfg.actions != nil {
 			line := ui.Box(c).FillWidth().Height(t.Space(1)).Border(1, t.Border)
@@ -300,6 +308,7 @@ type cardConfig struct {
 	actions   func(*ui.Context)
 	bordered  bool
 	hoverable bool
+	small     bool
 }
 
 // CardBordered 是否显示边框（antd bordered，默认 true）。
@@ -307,6 +316,9 @@ func CardBordered(b bool) CardOption { return func(c *cardConfig) { c.bordered =
 
 // CardHoverable 悬停时抬升阴影（antd hoverable）。
 func CardHoverable() CardOption { return func(c *cardConfig) { c.hoverable = true } }
+
+// CardSmall 紧凑内边距（antd size="small"）：头尾与内容区都收紧。
+func CardSmall() CardOption { return func(c *cardConfig) { c.small = true } }
 
 // CardExtra 头部右侧附加内容。
 func CardExtra(fn func(*ui.Context)) CardOption { return func(c *cardConfig) { c.extra = fn } }

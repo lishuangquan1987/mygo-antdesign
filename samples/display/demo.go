@@ -338,6 +338,13 @@ func Demo() samples.WidgetDemo {
 				View:        AnchorWidthDemo,
 				Page:        "Anchor",
 			},
+			{
+				Title:       "紧凑卡片",
+				Description: "CardSmall 收紧头尾与内容区留白，适合列表里的信息卡。",
+				Code:        samples.Extract(demoSrc, "cardsmall"),
+				View:        CardSmallDemo,
+				Page:        "Card",
+			},
 		},
 	}
 }
@@ -1034,6 +1041,21 @@ func AnchorWidthDemo(c *ui.Context) {
 		box.Children(func() {
 			ui.Text(c, "右侧内容区").TextColor(c.Theme().Text)
 			widgets.Paragraph(c, "锚点宽度由 AnchorWidth 控制。", widgets.Secondary())
+		})
+	})
+}
+
+// /sample
+
+// sample:cardsmall
+func CardSmallDemo(c *ui.Context) {
+	col := ui.Column(c).FillWidth().Gap(c.Theme().Space(2))
+	col.Children(func() {
+		widgets.Card(c, "紧凑卡片", func() {
+			widgets.Paragraph(c, "内边距收紧后，一屏能放下更多信息。", widgets.Secondary())
+		}, widgets.CardSmall())
+		widgets.Card(c, "默认卡片", func() {
+			widgets.Paragraph(c, "对比默认留白。", widgets.Secondary())
 		})
 	})
 }

@@ -229,6 +229,13 @@ func Demo() samples.WidgetDemo {
 				View:        NotifyTypesDemo,
 				Page:        "Notification",
 			},
+			{
+				Title:       "横幅提示",
+				Description: "AlertBanner 去圆角贴顶，常用作页面级公告。",
+				Code:        samples.Extract(demoSrc, "alertbanner"),
+				View:        AlertBannerDemo,
+				Page:        "Alert",
+			},
 		},
 	}
 }
@@ -783,6 +790,17 @@ func NotifyTypesDemo(c *ui.Context) {
 			widgets.Notify(c, "任务状态", "当前类型："+*kind, "", nil, widgets.NotifyType(*kind))
 			*show = false
 		}
+	})
+}
+
+// /sample
+
+// sample:alertbanner
+func AlertBannerDemo(c *ui.Context) {
+	col := ui.Column(c).FillWidth().Gap(c.Theme().Space(2))
+	col.Children(func() {
+		widgets.Alert(c, "系统将于 22:00 进行维护，预计 30 分钟", widgets.AlertBanner())
+		widgets.Alert(c, "你的账号存在异地登录", widgets.AlertTypeOpt(widgets.AlertWarning), widgets.AlertBanner())
 	})
 }
 

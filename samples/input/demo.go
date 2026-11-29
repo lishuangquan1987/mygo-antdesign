@@ -9,6 +9,7 @@ import (
 
 	"github.com/egoist/mygo/ui"
 
+	"github.com/lishuangquan1987/mygo-antdesign/extra"
 	samples "github.com/lishuangquan1987/mygo-antdesign/samples"
 	widgets "github.com/lishuangquan1987/mygo-antdesign/widgets"
 )
@@ -314,6 +315,20 @@ func Demo() samples.WidgetDemo {
 				Code:        samples.Extract(demoSrc, "numunit"),
 				View:        NumUnitDemo,
 				Page:        "NumberInput",
+			},
+			{
+				Title:       "表单内上传",
+				Description: "FormItem 内嵌图片卡片上传，作为附件字段。",
+				Code:        samples.Extract(demoSrc, "formupload"),
+				View:        FormUploadDemo,
+				Page:        "Form",
+			},
+			{
+				Title:       "表单内日期",
+				Description: "FormItem 内嵌日期与时间选择，水平布局。",
+				Code:        samples.Extract(demoSrc, "formdate"),
+				View:        FormDateDemo,
+				Page:        "Form",
 			},
 		},
 	}
@@ -979,6 +994,47 @@ func NumUnitDemo(c *ui.Context) {
 		widgets.NumberInput(c, b, 0, 9999, 10, widgets.InputSuffix(func(c *ui.Context) {
 			ui.Text(c, "ms").TextColor(c.Theme().TextMuted)
 		}))
+	})
+}
+
+// /sample
+
+// sample:formupload
+func FormUploadDemo(c *ui.Context) {
+	host := ui.Column(c).FillWidth()
+	host.Children(func() {
+		widgets.Form(c, func() {
+			widgets.FormItem(c, "附件", func() {
+				extra.Upload(c,
+					extra.UploadPictureCard(),
+					extra.UploadAccept("图片"),
+					extra.UploadHint("支持 PNG / JPG"),
+				)
+			}, widgets.FormItemHelp("最多 3 张，单张不超过 5 MB"))
+		})
+	})
+}
+
+// /sample
+
+// sample:formdate
+func FormDateDemo(c *ui.Context) {
+	host := ui.Column(c).FillWidth()
+	day := ui.Local(host, "ant.sample.input.fd.day", func() time.Time {
+		return time.Date(2026, 12, 1, 0, 0, 0, 0, time.Local)
+	})
+	at := ui.Local(host, "ant.sample.input.fd.at", func() time.Time {
+		return time.Date(2026, 12, 1, 9, 30, 0, 0, time.Local)
+	})
+	host.Children(func() {
+		widgets.Form(c, func() {
+			widgets.FormItem(c, "开始日期", func() {
+				widgets.DatePicker(c, day)
+			}, widgets.FormItemRequired(true))
+			widgets.FormItem(c, "开始时间", func() {
+				widgets.TimePicker(c, at)
+			})
+		}, widgets.FormLayoutHorizontal(20))
 	})
 }
 

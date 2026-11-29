@@ -236,6 +236,13 @@ func Demo() samples.WidgetDemo {
 				View:        AlertBannerDemo,
 				Page:        "Alert",
 			},
+			{
+				Title:       "富内容气泡",
+				Description: "Popover 内可放标题、说明与操作按钮，做成信息卡。",
+				Code:        samples.Extract(demoSrc, "popoverrich"),
+				View:        PopoverRichDemo,
+				Page:        "Popover",
+			},
 		},
 	}
 }
@@ -801,6 +808,36 @@ func AlertBannerDemo(c *ui.Context) {
 	col.Children(func() {
 		widgets.Alert(c, "系统将于 22:00 进行维护，预计 30 分钟", widgets.AlertBanner())
 		widgets.Alert(c, "你的账号存在异地登录", widgets.AlertTypeOpt(widgets.AlertWarning), widgets.AlertBanner())
+	})
+}
+
+// /sample
+
+// sample:popoverrich
+func PopoverRichDemo(c *ui.Context) {
+	host := ui.Column(c).FillWidth()
+	open := ui.Local(host, "ant.sample.feedback.poprich", func() bool { return false })
+	host.Children(func() {
+		widgets.Popover(c, func(c *ui.Context) {
+			if widgets.Button(c, "查看负责人", widgets.Primary()).Clicked() {
+				*open = true
+			}
+		}, open, func() {
+			body := ui.Column(c).Gap(c.Theme().Space(2))
+			body.Children(func() {
+				row := ui.Row(c).Gap(c.Theme().Space(2)).AlignItems(ui.Center)
+				row.Children(func() {
+					widgets.Avatar(c, "李双全")
+					col := ui.Column(c)
+					col.Children(func() {
+						ui.Text(c, "李双全").TextColor(c.Theme().Text).FontWeight(600)
+						ui.Text(c, "平台研发 · 负责人").TextColor(c.Theme().TextMuted)
+					})
+				})
+				widgets.Paragraph(c, "负责本项目的前端与控件库维护。", widgets.Secondary())
+				widgets.Button(c, "发消息", widgets.Size(widgets.Small), widgets.Primary())
+			})
+		})
 	})
 }
 

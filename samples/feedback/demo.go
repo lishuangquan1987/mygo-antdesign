@@ -145,14 +145,14 @@ func Demo() samples.WidgetDemo {
 				Code:        samples.Extract(demoSrc, "confirm"),
 				View:        ConfirmDemo,
 			},
-{
+			{
 				Title:       "单按钮对话框",
 				Description: "HideCancel 隐藏取消按钮，只保留确认。",
 				Code:        samples.Extract(demoSrc, "modalonlyok"),
 				View:        ModalOnlyOkDemo,
 				Page:        "Modal",
 			},
-{
+			{
 				Title:       "轻提示类型",
 				Description: "MessageType 切换成功/警告/错误样式。",
 				Code:        samples.Extract(demoSrc, "msgtypes"),
@@ -166,7 +166,7 @@ func Demo() samples.WidgetDemo {
 				View:        NotifyDurDemo,
 				Page:        "Notification",
 			},
-{
+			{
 				Title:       "长文提示",
 				Description: "TooltipMaxWidth 限制气泡宽度并自动换行。",
 				Code:        samples.Extract(demoSrc, "tooltiplong"),

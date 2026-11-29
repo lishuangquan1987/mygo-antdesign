@@ -74,7 +74,7 @@ func Demo() samples.WidgetDemo {
 				Code:        samples.Extract(demoSrc, "carousel"),
 				View:        CarouselDemo,
 			},
-{
+			{
 				Title:       "状态标签",
 				Description: "Tag 的语义色标签：成功 / 警告 / 错误 / 主色。",
 				Code:        samples.Extract(demoSrc, "tagstatus"),

@@ -198,7 +198,7 @@ func Demo() samples.WidgetDemo {
 				View:        ListPlainDemo,
 				Page:        "List",
 			},
-{
+			{
 				Title:       "数值格式化",
 				Description: "StatisticFormatter 自定义数字格式（如千分位）。",
 				Code:        samples.Extract(demoSrc, "statfmt"),

@@ -107,7 +107,7 @@ func Demo() samples.WidgetDemo {
 				View:        PaginationTotalDemo,
 				Page:        "Pagination",
 			},
-{
+			{
 				Title:       "禁用菜单项",
 				Description: "MenuItemData.Disabled 置灰单项，仍显示但不可选。",
 				Code:        samples.Extract(demoSrc, "dropdowndisableditem"),

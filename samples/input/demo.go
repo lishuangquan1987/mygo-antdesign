@@ -174,7 +174,7 @@ func Demo() samples.WidgetDemo {
 				View:        MaxLengthDemo,
 				Page:        "TextArea",
 			},
-{
+			{
 				Title:       "必填与帮助",
 				Description: "FormItemRequired 星号 + FormItemHelp 帮助文字 + FormItemError 错误。",
 				Code:        samples.Extract(demoSrc, "formhelp"),
@@ -188,14 +188,14 @@ func Demo() samples.WidgetDemo {
 				View:        NumSizeDemo,
 				Page:        "NumberInput",
 			},
-{
+			{
 				Title:       "日历只读",
 				Description: "Calendar 展示当前选择日期，可配合禁用选项只读浏览。",
 				Code:        samples.Extract(demoSrc, "calendarreadonly"),
 				View:        CalendarReadonlyDemo,
 				Page:        "Calendar",
 			},
-{
+			{
 				Title:       "日期尺寸",
 				Description: "DatePicker 三档尺寸。",
 				Code:        samples.Extract(demoSrc, "datesize"),

@@ -42,7 +42,7 @@ func Demo() samples.WidgetDemo {
 				Code:        samples.Extract(demoSrc, "code"),
 				View:        Code,
 			},
-{
+			{
 				Title:       "文字状态",
 				Description: "Secondary / Delete / Marked / Italic / Underline / Strong 组合。",
 				Code:        samples.Extract(demoSrc, "textstates"),

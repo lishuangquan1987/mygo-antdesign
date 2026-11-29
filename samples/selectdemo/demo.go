@@ -124,7 +124,7 @@ func Demo() samples.WidgetDemo {
 				View:        SelectDisabledDemo,
 				Page:        "Select",
 			},
-{
+			{
 				Title:       "复选框分组",
 				Description: "CheckboxGroup 给一组复选框加分组标题。",
 				Code:        samples.Extract(demoSrc, "checkboxgroup"),
@@ -138,7 +138,7 @@ func Demo() samples.WidgetDemo {
 				View:        MentionsOptsDemo,
 				Page:        "Mentions",
 			},
-{
+			{
 				Title:       "多选禁用",
 				Description: "SelectMulti 禁用后保留已选标签但不可改。",
 				Code:        samples.Extract(demoSrc, "multidisabled"),

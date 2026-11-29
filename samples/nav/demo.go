@@ -79,6 +79,13 @@ func Demo() samples.WidgetDemo {
 				Code:        samples.Extract(demoSrc, "sidebaricons"),
 				View:        SidebarIconsDemo,
 			},
+			{
+				Title:       "总数与页长",
+				Description: "PaginationShowTotal 展示总数，PaginationPageSize 控制每页条数。",
+				Code:        samples.Extract(demoSrc, "paginationtotal"),
+				View:        PaginationTotalDemo,
+				Page:        "Pagination",
+			},
 		},
 	}
 }
@@ -237,6 +244,18 @@ func DropdownDisabledDemo(c *ui.Context) {
 			{Label: "编辑"},
 			{Label: "复制"},
 		}, widgets.DropdownDisabled(true))
+	})
+}
+
+// /sample
+
+// sample:paginationtotal
+func PaginationTotalDemo(c *ui.Context) {
+	col := ui.Column(c).FillWidth()
+	page := ui.Local(col, "ant.sample.nav.pagetotal", func() int { return 1 })
+	size := ui.Local(col, "ant.sample.nav.pagesize", func() int { return 20 })
+	col.Children(func() {
+		widgets.Pagination(c, page, 240, widgets.PaginationShowTotal(), widgets.PaginationPageSize(size))
 	})
 }
 

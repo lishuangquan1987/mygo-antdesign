@@ -125,6 +125,27 @@ func Demo() samples.WidgetDemo {
 				View:        AutoCompleteDisabledDemo,
 				Page:        "Autocomplete",
 			},
+			{
+				Title:       "前缀与后缀",
+				Description: "InputPrefix / InputSuffix 在输入框两端放图标或文字。",
+				Code:        samples.Extract(demoSrc, "presuffix"),
+				View:        PreSuffixDemo,
+				Page:        "Input",
+			},
+			{
+				Title:       "密码框",
+				Description: "PasswordInput 掩码显示，聚焦可编辑。",
+				Code:        samples.Extract(demoSrc, "password"),
+				View:        PasswordDemo,
+				Page:        "Input",
+			},
+			{
+				Title:       "字数限制",
+				Description: "MaxLengthText 限定字数，多行文本同样适用。",
+				Code:        samples.Extract(demoSrc, "maxlength"),
+				View:        MaxLengthDemo,
+				Page:        "TextArea",
+			},
 		},
 	}
 }
@@ -368,6 +389,55 @@ func AutoCompleteDisabledDemo(c *ui.Context) {
 	v := ui.Local(col, "ant.sample.input.dis.ac", func() string { return "上海" })
 	col.Children(func() {
 		widgets.Autocomplete(c, v, []string{"北京", "上海", "广州"}, widgets.ControlDisabled(true))
+	})
+}
+
+// /sample
+
+// sample:presuffix
+func PreSuffixDemo(c *ui.Context) {
+	col := ui.Column(c).FillWidth().Gap(c.Theme().Space(2))
+	site := ui.Local(col, "ant.sample.input.site", func() string { return "mygo.dev" })
+	price := ui.Local(col, "ant.sample.input.price", func() string { return "128" })
+	col.Children(func() {
+		widgets.Input(c, site,
+			widgets.InputPrefix(func(c *ui.Context) {
+				ui.Text(c, "https://").TextColor(c.Theme().TextMuted)
+			}),
+			widgets.InputSuffix(func(c *ui.Context) {
+				ui.Text(c, "元").TextColor(c.Theme().TextMuted)
+			}),
+		)
+		widgets.Input(c, price,
+			widgets.InputPrefix(func(c *ui.Context) {
+				ui.Text(c, "¥").TextColor(c.Theme().TextMuted)
+			}),
+			widgets.InputSuffix(func(c *ui.Context) {
+				ui.Text(c, "RMB").TextColor(c.Theme().TextMuted)
+			}),
+		)
+	})
+}
+
+// /sample
+
+// sample:password
+func PasswordDemo(c *ui.Context) {
+	col := ui.Column(c).FillWidth()
+	pwd := ui.Local(col, "ant.sample.input.pwd", func() string { return "mygo-2026" })
+	col.Children(func() {
+		widgets.Input(c, pwd, widgets.PasswordInput(), widgets.PlaceholderText("请输入密码"))
+	})
+}
+
+// /sample
+
+// sample:maxlength
+func MaxLengthDemo(c *ui.Context) {
+	col := ui.Column(c).FillWidth().Gap(c.Theme().Space(2))
+	bio := ui.Local(col, "ant.sample.input.maxbio", func() string { return "" })
+	col.Children(func() {
+		widgets.TextArea(c, bio, widgets.Rows(3), widgets.MaxLengthText(120), widgets.PlaceholderText("最多 120 字"))
 	})
 }
 

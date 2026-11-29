@@ -47,6 +47,20 @@ func Demo() samples.WidgetDemo {
 				View:        ProgressDemo,
 			},
 			{
+				Title:       "线形状态",
+				Description: "ProgressLine 配合 ProgressStatusOpt 展示成功与异常。",
+				Code:        samples.Extract(demoSrc, "progressstatus"),
+				View:        ProgressStatusDemo,
+				Page:        "Progress",
+			},
+			{
+				Title:       "带描述与可关闭",
+				Description: "AlertDescription 补充说明，AlertClosable 提供关闭按钮。",
+				Code:        samples.Extract(demoSrc, "alertdesc"),
+				View:        AlertDescDemo,
+				Page:        "Alert",
+			},
+			{
 				Title:       "加载中",
 				Description: "Spin 旋转指示器 + 提示文字，可选容器内居中。",
 				Code:        samples.Extract(demoSrc, "spin"),
@@ -337,6 +351,36 @@ func ConfirmDemo(c *ui.Context) {
 		if *result != "" {
 			widgets.Alert(c, *result, widgets.AlertTypeOpt(widgets.AlertSuccess))
 		}
+	})
+}
+
+// /sample
+
+// sample:progressstatus
+func ProgressStatusDemo(c *ui.Context) {
+	col := ui.Column(c).FillWidth().Gap(c.Theme().Space(3))
+	col.Children(func() {
+		widgets.ProgressLine(c, 100, widgets.ProgressShowText(), widgets.ProgressStatusOpt(widgets.ProgressSuccess)).FillWidth()
+		widgets.ProgressLine(c, 68, widgets.ProgressShowText(), widgets.ProgressStatusOpt(widgets.ProgressError)).FillWidth()
+	})
+}
+
+// /sample
+
+// sample:alertdesc
+func AlertDescDemo(c *ui.Context) {
+	col := ui.Column(c).FillWidth().Gap(c.Theme().Space(3))
+	hidden := ui.Local(col, "ant.sample.feedback.alerthidden", func() bool { return false })
+	col.Children(func() {
+		if *hidden {
+			ui.Text(c, "提示已关闭").TextColor(c.Theme().TextMuted)
+			return
+		}
+		widgets.Alert(c, "部署已完成",
+			widgets.AlertTypeOpt(widgets.AlertSuccess),
+			widgets.AlertDescription("v0.3.0 已上线到生产环境，回滚请使用上一版本号。"),
+			widgets.AlertClosable(func() { *hidden = true }),
+		)
 	})
 }
 

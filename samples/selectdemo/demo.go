@@ -90,6 +90,13 @@ func Demo() samples.WidgetDemo {
 				Page:        "Radio",
 			},
 			{
+				Title:       "复选框禁用",
+				Description: "勾选与未勾选两种禁用形态并存。",
+				Code:        samples.Extract(demoSrc, "checkboxdisabled"),
+				View:        CheckboxDisabledDemo,
+				Page:        "Checkbox",
+			},
+			{
 				Title:       "开关禁用",
 				Description: "开启与关闭两态的禁用开关。",
 				Code:        samples.Extract(demoSrc, "switchdisabled"),
@@ -325,6 +332,19 @@ func SelectDisabledDemo(c *ui.Context) {
 	col.Children(func() {
 		widgets.Select(c, city, []string{"北京", "上海", "广州", "深圳"}, widgets.ControlDisabled(true))
 		widgets.Combobox(c, cmd, []string{"重启服务", "重启网关"}, widgets.ControlDisabled(true))
+	})
+}
+
+// /sample
+
+// sample:checkboxdisabled
+func CheckboxDisabledDemo(c *ui.Context) {
+	col := ui.Column(c).Gap(6)
+	on := ui.Local(col, "ant.sample.select.dis.cb1", func() bool { return true })
+	off := ui.Local(col, "ant.sample.select.dis.cb2", func() bool { return false })
+	col.Children(func() {
+		widgets.Checkbox(c, on, "已勾选（禁用）", widgets.ControlDisabled(true))
+		widgets.Checkbox(c, off, "未勾选（禁用）", widgets.ControlDisabled(true))
 	})
 }
 

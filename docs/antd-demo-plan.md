@@ -91,11 +91,23 @@
 | 74 | Flex | 6 | 1 | P1 | align, basic, combination, gap, wrap |
 | 75 | Affix | 4 | 1 | P1 | basic, on-change, target |
 
-## 已完成
+## 进度
 
-- Button：基础/类型/尺寸/状态/色彩与变体（5）
-- 一批禁用态：Radio/Switch/Slider/Segmented/Select/TextArea/NumberInput/DateInput/TimeInput/Autocomplete/Dropdown/Cascader/TreeSelect
-- SearchInput 改为 antd Input.Search 附着按钮；Tabs 卡片式补圆角与三边框
+| 批次 | 内容 | 状态 |
+|---|---|---|
+| 基线 | Button 基础/类型/尺寸/状态/色彩与变体（5） | ✅ |
+| 基线 | 禁用态：Radio/Switch/Slider/Segmented/Select/TextArea/NumberInput/DateInput/TimeInput/Autocomplete/Dropdown/Cascader/TreeSelect | ✅ |
+| 基线 | SearchInput 改 antd Input.Search 附着按钮；Tabs 卡片式补圆角与三边框 | ✅ |
+| P1-1 | Card 额外操作与操作栏 / Statistic 前缀后缀趋势 / Descriptions 带边框列数 / Timeline 进行中节点 / Empty 自定义 / Result 三状态 / Skeleton 组合 | ✅ |
+| P1-2 | Input 前缀后缀 / Input 密码框 / TextArea 字数限制 / Alert 带描述可关闭 / Progress 线形状态 / Pagination 总数页长 | ✅ |
+| P1-3 | Flex 对齐与换行 / Checkbox 复选框禁用 | ✅ |
+| P1-4 | Select 尺寸与状态 / Tag 状态标签 / Checkbox 受控组 / Radio 按钮组 / Switch 加载中 / Slider 刻度 / Steps 竖向 / Tree 受控展开 | ⏳ 下一批 |
+| P2-1 | Table bordered/size/row-selection/summary | ⏳ 需扩控件 |
+| P2-2 | Form layout/disabled/required-mark | ⏳ 需扩控件 |
+| P2-3 | Upload picture-card/drag/fileList | ⏳ 需扩控件 |
+| P2-4 | DatePicker range-picker/size/status | ⏳ 需扩控件 |
+
+已补示例：15 个（示例总数 130 → 145），覆盖 13 个页面。
 
 ## 验收（每个批次）
 

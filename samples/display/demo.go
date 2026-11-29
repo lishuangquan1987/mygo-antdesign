@@ -74,7 +74,7 @@ func Demo() samples.WidgetDemo {
 				Title:       "时间轴待办节点",
 				Description: "末尾追加空心灰点，表示尚未发生的步骤。",
 				Code:        samples.Extract(demoSrc, "timelinepending"),
-				View:        TimelinePendingDemo,
+				View:        TimelinePendingNodeDemo,
 				Page:        "Timeline",
 			},
 			{
@@ -113,6 +113,55 @@ func Demo() samples.WidgetDemo {
 				Description: "Anchor 目录高亮、Masonry 多列瀑布流、BorderBeam 渐变流光边框。",
 				Code:        samples.Extract(demoSrc, "masonry"),
 				View:        MasonryDemo,
+			},
+			{
+				Title:       "额外操作与操作栏",
+				Description: "CardExtra 放右上角操作，CardActions 放底部按钮栏。",
+				Code:        samples.Extract(demoSrc, "cardextra"),
+				View:        CardExtraDemo,
+				Page:        "Card",
+			},
+			{
+				Title:       "前缀后缀与趋势",
+				Description: "Statistic 支持前缀后缀、精度与升降趋势。",
+				Code:        samples.Extract(demoSrc, "statisticrich"),
+				View:        StatisticRichDemo,
+				Page:        "Statistic",
+			},
+			{
+				Title:       "带边框描述列表",
+				Description: "DescriptionsBordered 加边框，Columns 控制每行列数。",
+				Code:        samples.Extract(demoSrc, "descbordered"),
+				View:        DescBorderedDemo,
+				Page:        "Descriptions",
+			},
+			{
+				Title:       "进行中节点",
+				Description: "TimelinePending 追加进行中节点。",
+				Code:        samples.Extract(demoSrc, "timelinepending"),
+				View:        TimelinePendingNodeDemo,
+				Page:        "Timeline",
+			},
+			{
+				Title:       "自定义空状态",
+				Description: "EmptyDescription 与 EmptyFooter 自定义文案与操作。",
+				Code:        samples.Extract(demoSrc, "emptycustom"),
+				View:        EmptyCustomDemo,
+				Page:        "Empty",
+			},
+			{
+				Title:       "四种结果页",
+				Description: "Result 的成功 / 警告 / 失败等状态。",
+				Code:        samples.Extract(demoSrc, "resulttypes"),
+				View:        ResultTypesDemo,
+				Page:        "Result",
+			},
+			{
+				Title:       "骨架屏组合",
+				Description: "骨架屏可组合头像、标题与多行段落。",
+				Code:        samples.Extract(demoSrc, "skeletoncombo"),
+				View:        SkeletonComboDemo,
+				Page:        "Skeleton",
 			},
 		},
 	}
@@ -378,6 +427,104 @@ func MasonryDemo(c *ui.Context) {
 				})
 			}).Grow(1)
 		})
+	})
+}
+
+// /sample
+
+// sample:cardextra
+func CardExtraDemo(c *ui.Context) {
+	host := ui.Column(c).FillWidth()
+	host.Children(func() {
+		widgets.Card(c, "项目概况", func() {
+			widgets.Paragraph(c, "本周提交 42 次，合并 7 个 PR。")
+		}, widgets.CardExtra(func(c *ui.Context) {
+			widgets.Button(c, "更多", widgets.Size(widgets.Small), widgets.Text())
+		}), widgets.CardActions(func(c *ui.Context) {
+			row := ui.Row(c).Gap(c.Theme().Space(4))
+			row.Children(func() {
+				widgets.Button(c, "编辑", widgets.Size(widgets.Small), widgets.Text())
+				widgets.Button(c, "分享", widgets.Size(widgets.Small), widgets.Text())
+			})
+		}))
+	})
+}
+
+// /sample
+
+// sample:statisticrich
+func StatisticRichDemo(c *ui.Context) {
+	row := ui.Row(c).Gap(c.Theme().Space(10)).Wrap()
+	row.Children(func() {
+		widgets.Statistic(c, "销售额", 126560, widgets.StatisticPrefix("¥"), widgets.StatisticPrecision(0))
+		widgets.Statistic(c, "环比", 12.3, widgets.StatisticSuffix("%"), widgets.StatisticTrendUp())
+		widgets.Statistic(c, "同比", 3.2, widgets.StatisticSuffix("%"), widgets.StatisticTrendDown())
+	})
+}
+
+// /sample
+
+// sample:descbordered
+func DescBorderedDemo(c *ui.Context) {
+	col := ui.Column(c).FillWidth()
+	col.Children(func() {
+		widgets.Descriptions(c, []widgets.DescriptionItem{
+			{Label: "用户名", Value: "李双全"},
+			{Label: "手机号", Value: "138 0000 0000"},
+			{Label: "部门", Value: "平台研发"},
+			{Label: "状态", Value: "在职"},
+		}, widgets.DescriptionsBordered(true), widgets.DescriptionsColumns(2))
+	})
+}
+
+// /sample
+
+// sample:timelinepending
+func TimelinePendingNodeDemo(c *ui.Context) {
+	col := ui.Column(c).FillWidth()
+	col.Children(func() {
+		widgets.Timeline(c, []widgets.TimelineItem{
+			{Title: "创建订单", Description: "2026-11-27 09:00"},
+			{Title: "支付完成", Description: "2026-11-27 09:05"},
+		}, widgets.TimelinePending("等待发货"))
+	})
+}
+
+// /sample
+
+// sample:emptycustom
+func EmptyCustomDemo(c *ui.Context) {
+	col := ui.Column(c).FillWidth().AlignItems(ui.Center)
+	col.Children(func() {
+		widgets.Empty(c,
+			widgets.EmptyDescription("还没有任何项目，先创建第一个吧"),
+			widgets.EmptyFooter(func(c *ui.Context) {
+				widgets.Button(c, "新建项目", widgets.Primary())
+			}),
+		)
+	})
+}
+
+// /sample
+
+// sample:resulttypes
+func ResultTypesDemo(c *ui.Context) {
+	col := ui.Column(c).FillWidth().Gap(c.Theme().Space(4))
+	col.Children(func() {
+		widgets.Result(c, widgets.ResultSuccess, "提交成功", widgets.ResultSubTitle("审批已通过"))
+		widgets.Result(c, widgets.ResultWarning, "存在风险", widgets.ResultSubTitle("请复核后再提交"))
+		widgets.Result(c, widgets.ResultError, "提交失败", widgets.ResultSubTitle("网络异常，请重试"))
+	})
+}
+
+// /sample
+
+// sample:skeletoncombo
+func SkeletonComboDemo(c *ui.Context) {
+	col := ui.Column(c).FillWidth().Gap(c.Theme().Space(6))
+	col.Children(func() {
+		widgets.Skeleton(c, widgets.SkeletonAvatar(true), widgets.SkeletonTitle(true), widgets.SkeletonRows(2))
+		widgets.Skeleton(c, widgets.SkeletonRows(4))
 	})
 }
 

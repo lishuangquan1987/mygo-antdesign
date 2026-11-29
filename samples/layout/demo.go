@@ -70,6 +70,13 @@ func Demo() samples.WidgetDemo {
 				Code:        samples.Extract(demoSrc, "verticalsplit"),
 				View:        VerticalSplitDemo,
 			},
+			{
+				Title:       "对齐与换行",
+				Description: "FlexJustify / FlexAlign 控制主轴与交叉轴，FlexWrap 自动换行。",
+				Code:        samples.Extract(demoSrc, "flexalign"),
+				View:        FlexAlignDemo,
+				Page:        "Flex",
+			},
 		},
 	}
 }
@@ -223,6 +230,26 @@ func VerticalSplitDemo(c *ui.Context) {
 		}, func() {
 			widgets.Paragraph(c, "下栏")
 		}).Fill()
+	})
+}
+
+// /sample
+
+// sample:flexalign
+func FlexAlignDemo(c *ui.Context) {
+	col := ui.Column(c).FillWidth().Gap(c.Theme().Space(4))
+	col.Children(func() {
+		row := widgets.Flex(c, widgets.FlexWrap(), widgets.FlexGap(2), widgets.FlexAlign(ui.Center))
+		row.Children(func() {
+			for _, s := range []string{"标签一", "标签二", "标签三", "标签四", "标签五"} {
+				widgets.Button(c, s, widgets.Size(widgets.Small))
+			}
+		})
+		between := widgets.Flex(c, widgets.FlexJustify(ui.SpaceBetween), widgets.FlexAlign(ui.Center), widgets.FlexFill())
+		between.Children(func() {
+			ui.Text(c, "两端对齐").TextColor(c.Theme().TextMuted)
+			widgets.Button(c, "操作", widgets.Size(widgets.Small), widgets.Primary())
+		})
 	})
 }
 

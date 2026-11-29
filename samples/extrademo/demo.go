@@ -10,6 +10,7 @@ import (
 	"github.com/egoist/mygo/ui"
 
 	"github.com/lishuangquan1987/mygo-antdesign/extra"
+	"github.com/lishuangquan1987/mygo-antdesign/icon"
 	samples "github.com/lishuangquan1987/mygo-antdesign/samples"
 	widgets "github.com/lishuangquan1987/mygo-antdesign/widgets"
 )
@@ -262,6 +263,27 @@ func Demo() samples.WidgetDemo {
 				Description: "TablePagination 每页 3 行，页码切换。",
 				Code:        samples.Extract(demoSrc, "tablepage"),
 				View:        TablePageDemo,
+				Page:        "Table",
+			},
+			{
+				Title:       "树形数据",
+				Description: "TableRender 给首列加缩进与展开箭头，模拟树形表格。",
+				Code:        samples.Extract(demoSrc, "tabletree"),
+				View:        TableTreeDemo,
+				Page:        "Table",
+			},
+			{
+				Title:       "列右对齐",
+				Description: "TableColumn.Align 让数字列右对齐，便于比大小。",
+				Code:        samples.Extract(demoSrc, "tablealign"),
+				View:        TableAlignDemo,
+				Page:        "Table",
+			},
+			{
+				Title:       "汇总行",
+				Description: "TableSummary 在数据行后追加合计行。",
+				Code:        samples.Extract(demoSrc, "tablesummary"),
+				View:        TableSummaryDemo,
 				Page:        "Table",
 			},
 		},
@@ -803,6 +825,87 @@ func TablePageDemo(c *ui.Context) {
 	page := ui.Local(col, "ant.sample.extra.tablepage", func() int { return 1 })
 	col.Children(func() {
 		widgets.Table(c, cols, rows, widgets.TablePagination(3, page, nil))
+	})
+}
+
+// /sample
+
+// sample:tabletree
+func TableTreeDemo(c *ui.Context) {
+	cols := []widgets.TableColumn{{Title: "名称"}, {Title: "大小", Width: 90, Align: ui.End}}
+	rows := [][]string{
+		{"src", ""},
+		{"  main.go", "4.2 KB"},
+		{"  theme.go", "1.8 KB"},
+		{"docs", ""},
+		{"  README.md", "2.1 KB"},
+	}
+	col := ui.Column(c).FillWidth()
+	col.Children(func() {
+		widgets.Table(c, cols, rows, widgets.TableRender(func(c *ui.Context, row, col int) ui.Element {
+			if col != 0 {
+				return ui.Text(c, rows[row][col]).TextColor(c.Theme().Text).FontSize(c.Theme().FontSize)
+			}
+			isBranch := rows[row][1] == ""
+			name := strings.TrimLeft(rows[row][0], " ")
+			indent := len(rows[row][0]) - len(name)
+			box := ui.Row(c).AlignItems(ui.Center).Gap(c.Theme().Space(1))
+			// 子项按层级缩进（每级 24px），父项留出箭头位让名称左边缘对齐。
+			if indent > 0 {
+				box.Padding(0, 0, 0, c.Theme().Space(6))
+			} else {
+				box.Padding(0, 0, 0, c.Theme().Space(0.5))
+			}
+			box.Children(func() {
+				if isBranch {
+					icon.Icon(c, icon.Down, c.Theme().Space(3), icon.WithColor(c.Theme().TextMuted))
+				}
+				ui.Text(c, name).TextColor(c.Theme().Text).FontSize(c.Theme().FontSize)
+			})
+			return box
+		}))
+	})
+}
+
+// /sample
+
+// sample:tablealign
+func TableAlignDemo(c *ui.Context) {
+	cols := []widgets.TableColumn{
+		{Title: "部门"},
+		{Title: "人数", Width: 80, Align: ui.End},
+		{Title: "预算(万)", Width: 100, Align: ui.End},
+	}
+	rows := [][]string{
+		{"平台研发", "32", "128.5"},
+		{"产品设计", "12", "46.0"},
+		{"质量保障", "8", "31.2"},
+	}
+	col := ui.Column(c).FillWidth()
+	col.Children(func() {
+		widgets.Table(c, cols, rows)
+	})
+}
+
+// /sample
+
+// sample:tablesummary
+func TableSummaryDemo(c *ui.Context) {
+	cols := []widgets.TableColumn{{Title: "项目"}, {Title: "金额", Width: 96, Align: ui.End}}
+	rows := [][]string{
+		{"服务器", "12,800"},
+		{"带宽", "3,600"},
+		{"存储", "1,200"},
+	}
+	col := ui.Column(c).FillWidth()
+	col.Children(func() {
+		widgets.Table(c, cols, rows, widgets.TableSummary(func(c *ui.Context) {
+			row := ui.Row(c).FillWidth().Justify(ui.SpaceBetween)
+			row.Children(func() {
+				ui.Text(c, "合计").TextColor(c.Theme().Text).FontWeight(600).FontSize(c.Theme().FontSize)
+				ui.Text(c, "17,600").TextColor(c.Theme().Text).FontWeight(600).FontSize(c.Theme().FontSize)
+			})
+		}))
 	})
 }
 

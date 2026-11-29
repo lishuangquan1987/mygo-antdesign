@@ -7,6 +7,7 @@ import (
 	"github.com/egoist/mygo/ui"
 
 	"github.com/lishuangquan1987/mygo-antdesign/icon"
+	"github.com/lishuangquan1987/mygo-antdesign/internal"
 )
 
 // Breadcrumb 面包屑（antd Breadcrumb）。chosen 为当前层级下标：
@@ -409,12 +410,12 @@ func Steps(c *ui.Context, current *int, labels []string) ui.Element {
 					circle.Background(t.Accent.Mix(t.Background, 0.85))
 					circle.Border(1, t.Accent)
 					circle.Children(func() {
-						ui.Textf(c, "%d", i+1).TextColor(t.Accent).FontSize(t.Rem(1.14))
+						ui.Textf(c, "%d", i+1).TextColor(t.Accent).FontSize(internal.Rem(t, 1.14))
 					})
 				default:
 					circle.Background(t.Background.Mix(t.Text, 0.05))
 					circle.Children(func() {
-						ui.Textf(c, "%d", i+1).TextColor(t.TextMuted).FontSize(t.Rem(1.14))
+						ui.Textf(c, "%d", i+1).TextColor(t.TextMuted).FontSize(internal.Rem(t, 1.14))
 					})
 				}
 				color := t.TextMuted

@@ -6,6 +6,7 @@ import (
 	"github.com/egoist/mygo/ui"
 
 	"github.com/lishuangquan1987/mygo-antdesign/icon"
+	"github.com/lishuangquan1987/mygo-antdesign/internal"
 )
 
 // ---------- Empty ----------
@@ -126,7 +127,7 @@ func Result(c *ui.Context, status ResultStatus, title string, opts ...ResultOpti
 		holder.Children(func() {
 			icon.Icon(c, tip, t.Space(9), icon.WithColor(color))
 		})
-		ui.Text(c, title).FontSize(t.Rem(1.71)).FontWeight(600).TextColor(t.Text).SingleLine()
+		ui.Text(c, title).FontSize(internal.Rem(t, 1.71)).FontWeight(600).TextColor(t.Text).SingleLine()
 		if cfg.subTitle != "" {
 			ui.Text(c, cfg.subTitle).TextColor(t.TextMuted).FontSize(t.FontSize).SingleLine()
 		}
@@ -272,11 +273,11 @@ func Statistic(c *ui.Context, title string, value float64, opts ...StatisticOpti
 
 	el := ui.Column(c).Gap(t.Space(1))
 	el.Children(func() {
-		ui.Text(c, title).TextColor(t.TextMuted).FontSize(t.Rem(0.9))
+		ui.Text(c, title).TextColor(t.TextMuted).FontSize(internal.Rem(t, 0.9))
 		row := ui.Row(c).AlignItems(ui.Center).Gap(t.Space(1))
 		row.Children(func() {
 			if cfg.prefix != "" {
-				ui.Text(c, cfg.prefix).TextColor(t.Text).FontSize(t.Rem(1.14))
+				ui.Text(c, cfg.prefix).TextColor(t.Text).FontSize(internal.Rem(t, 1.14))
 			}
 			text := ""
 			if cfg.formatter != nil {
@@ -285,15 +286,15 @@ func Statistic(c *ui.Context, title string, value float64, opts ...StatisticOpti
 				text = formatNumber(value, cfg.precision)
 			}
 			ui.Text(c, text).
-				TextColor(t.Text).FontSize(t.Rem(1.86)).FontWeight(600)
+				TextColor(t.Text).FontSize(internal.Rem(t, 1.86)).FontWeight(600)
 			if cfg.suffix != "" {
-				ui.Text(c, cfg.suffix).TextColor(t.TextMuted).FontSize(t.Rem(0.9))
+				ui.Text(c, cfg.suffix).TextColor(t.TextMuted).FontSize(internal.Rem(t, 0.9))
 			}
 			switch cfg.trend {
 			case 1:
-				icon.Icon(c, icon.Up, t.Rem(0.8), icon.WithColor(t.Danger))
+				icon.Icon(c, icon.Up, internal.Rem(t, 0.8), icon.WithColor(t.Danger))
 			case -1:
-				icon.Icon(c, icon.Down, t.Rem(0.8), icon.WithColor(t.Success))
+				icon.Icon(c, icon.Down, internal.Rem(t, 0.8), icon.WithColor(t.Success))
 			}
 		})
 	})
@@ -351,7 +352,7 @@ func Descriptions(c *ui.Context, items []DescriptionItem, opts ...DescriptionsOp
 	el := ui.Column(c).FillWidth().Gap(t.Space(2))
 	el.Children(func() {
 		if cfg.title != "" {
-			ui.Text(c, cfg.title).FontSize(t.Rem(1.14)).FontWeight(600).TextColor(t.Text)
+			ui.Text(c, cfg.title).FontSize(internal.Rem(t, 1.14)).FontWeight(600).TextColor(t.Text)
 		}
 		grid := ui.Grid(c).Columns(cfg.columns).Gap(t.Space(2)).FillWidth()
 		if cfg.bordered {

@@ -9,6 +9,7 @@ import (
 	"github.com/egoist/mygo/ui"
 
 	"github.com/lishuangquan1987/mygo-antdesign/icon"
+	"github.com/lishuangquan1987/mygo-antdesign/internal"
 )
 
 // UploadFile 已加入上传列表的一个文件。
@@ -77,7 +78,7 @@ func Upload(c *ui.Context, opts ...UploadOption) ui.Element {
 			body := ui.Column(c).Gap(t.Space(2)).AlignItems(ui.Center)
 			body.Children(func() {
 				icon.Icon(c, icon.Upload, t.Space(10), icon.WithColor(t.Accent))
-				ui.Text(c, cfg.hint).TextColor(t.Text).FontSize(t.Rem(1.14))
+				ui.Text(c, cfg.hint).TextColor(t.Text).FontSize(internal.Rem(t, 1.14))
 				if cfg.accept != "" {
 					ui.Text(c, "支持 "+cfg.accept).TextColor(t.TextMuted).FontSize(t.FontSize)
 				}

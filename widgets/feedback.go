@@ -6,6 +6,7 @@ import (
 	"github.com/egoist/mygo/ui"
 
 	"github.com/lishuangquan1987/mygo-antdesign/icon"
+	"github.com/lishuangquan1987/mygo-antdesign/internal"
 )
 
 // AlertType 提示条级别（antd Alert 的 type）。
@@ -122,7 +123,7 @@ func Alert(c *ui.Context, title string, opts ...AlertOption) ui.Element {
 			body.Children(func() {
 				ui.Text(c, title).TextColor(t.Text).FontSize(t.FontSize).FontWeight(500)
 				if cfg.description != "" {
-					ui.Text(c, cfg.description).TextColor(t.TextMuted).FontSize(t.Rem(0.86))
+					ui.Text(c, cfg.description).TextColor(t.TextMuted).FontSize(internal.Rem(t, 0.86))
 				}
 			})
 			if cfg.closable {
@@ -209,7 +210,7 @@ func Modal(c *ui.Context, open *bool, title string, body func(), opts ...ModalOp
 				head := ui.Row(c).FillWidth().Padding(t.Space(5), t.Space(6), t.Space(2), t.Space(6)).
 					Justify(ui.SpaceBetween).AlignItems(ui.Center)
 				head.Children(func() {
-					ui.Text(c, title).FontSize(t.Rem(1.14)).FontWeight(600).TextColor(t.Text)
+					ui.Text(c, title).FontSize(internal.Rem(t, 1.14)).FontWeight(600).TextColor(t.Text)
 					x := ui.ButtonBase(c).Size(t.Space(5), t.Space(5)).Center().Label("关闭")
 					x.Children(func() {
 						icon.Icon(c, icon.Close, t.Space(2.5), icon.WithColor(t.TextMuted))
@@ -409,7 +410,7 @@ func Spin(c *ui.Context, opts ...SpinOption) ui.Element {
 	row.Children(func() {
 		ui.Spinner(c).TextColor(t.Accent)
 		if cfg.tip != "" {
-			ui.Text(c, cfg.tip).TextColor(t.TextMuted).FontSize(t.Rem(0.9))
+			ui.Text(c, cfg.tip).TextColor(t.TextMuted).FontSize(internal.Rem(t, 0.9))
 		}
 	})
 	return row
@@ -471,7 +472,7 @@ func ProgressCircle(c *ui.Context, value float64, opts ...ProgressOption) ui.Ele
 	box.Children(func() {
 		if cfg.showText {
 			ui.Textf(c, "%d%%", int(value+0.5)).
-				TextColor(t.Text).FontSize(t.Rem(1.0)).FontWeight(600)
+				TextColor(t.Text).FontSize(internal.Rem(t, 1.0)).FontWeight(600)
 		}
 	})
 	return box

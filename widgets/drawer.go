@@ -1,6 +1,7 @@
 package ant
 
 import (
+	"github.com/lishuangquan1987/mygo-antdesign/internal"
 	"time"
 
 	"github.com/egoist/mygo/ui"
@@ -76,7 +77,7 @@ func Drawer(c *ui.Context, open *bool, title string, body func(), opts ...Drawer
 					Border(1, t.Border)
 				head.BorderWidth(0, 0, 1, 0)
 				head.Children(func() {
-					ui.Text(c, title).TextColor(t.Text).FontSize(t.Rem(1.14)).FontWeight(600)
+					ui.Text(c, title).TextColor(t.Text).FontSize(internal.Rem(t, 1.14)).FontWeight(600)
 					if cfg.closable {
 						closeBtn := ui.ButtonBase(c).Size(t.Space(6), t.Space(6)).Radius(t.Radius).Center().Label("关闭")
 						closeBtn.Children(func() {

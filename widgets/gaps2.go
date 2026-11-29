@@ -6,6 +6,7 @@ import (
 	"github.com/egoist/mygo/ui"
 
 	"github.com/lishuangquan1987/mygo-antdesign/icon"
+	"github.com/lishuangquan1987/mygo-antdesign/internal"
 )
 
 // ---------- Watermark ----------
@@ -31,7 +32,7 @@ func Watermark(c *ui.Context, text string, content func()) ui.Element {
 			if r.W <= 0 || r.H <= 0 {
 				return
 			}
-			size := t.Rem(0.9)
+			size := internal.Rem(t, 0.9)
 			col := t.Text.Alpha(0.08)
 			stepX := t.Space(30)
 			stepY := t.Space(18)
@@ -95,7 +96,7 @@ func Mentions(c *ui.Context, value *string, options []string, opts ...ControlOpt
 					Padding(0, t.Space(2)).
 					Radius(t.Radius * 0.67)
 				item.Children(func() {
-					ui.Text(c, m).TextColor(t.Text).FontSize(t.Rem(0.9))
+					ui.Text(c, m).TextColor(t.Text).FontSize(internal.Rem(t, 0.9))
 				})
 				if item.Clicked() {
 					*value = (*value)[:at] + "@" + m + " "
@@ -174,12 +175,12 @@ func Tour(c *ui.Context, open *bool, steps []TourStep, current *int, opts ...Tou
 			Background(t.Surface).
 			Border(1, t.Border)
 		card.Children(func() {
-			ui.Text(c, step.Title).TextColor(t.Text).FontSize(t.Rem(1.05)).FontWeight(600)
-			ui.Text(c, step.Description).TextColor(t.TextMuted).FontSize(t.Rem(0.9))
+			ui.Text(c, step.Title).TextColor(t.Text).FontSize(internal.Rem(t, 1.05)).FontWeight(600)
+			ui.Text(c, step.Description).TextColor(t.TextMuted).FontSize(internal.Rem(t, 0.9))
 			row := ui.Row(c).Gap(t.Space(2)).Justify(ui.End)
 			row.Children(func() {
 				ui.Textf(c, "%d / %d", *current+1, len(steps)).
-					TextColor(t.TextMuted).FontSize(t.Rem(0.8))
+					TextColor(t.TextMuted).FontSize(internal.Rem(t, 0.8))
 				if Button(c, cfg.skipText, Size(Small)).Clicked() {
 					*open = false
 				}
@@ -250,8 +251,8 @@ func Notification(c *ui.Context, open *bool, title, description string, opts ...
 				}
 				body := ui.Column(c).Grow(1).Gap(t.Space(1))
 				body.Children(func() {
-					ui.Text(c, title).TextColor(t.Text).FontSize(t.Rem(0.95)).FontWeight(600)
-					ui.Text(c, description).TextColor(t.TextMuted).FontSize(t.Rem(0.86))
+					ui.Text(c, title).TextColor(t.Text).FontSize(internal.Rem(t, 0.95)).FontWeight(600)
+					ui.Text(c, description).TextColor(t.TextMuted).FontSize(internal.Rem(t, 0.86))
 				})
 				closeBtn := ui.ButtonBase(c).Size(t.Space(5), t.Space(5)).Center().Label("关闭")
 				closeBtn.Children(func() { icon.Icon(c, icon.Close, t.Space(2.5), icon.WithColor(t.TextMuted)) })
@@ -296,7 +297,7 @@ func FloatButton(c *ui.Context, label string, onClick func(), opts ...FloatButto
 			Radius(t.Space(6)).
 			Background(t.Accent)
 		btn.Children(func() {
-			ui.Text(c, label).TextColor(t.AccentText).FontSize(t.Rem(1.14))
+			ui.Text(c, label).TextColor(t.AccentText).FontSize(internal.Rem(t, 1.14))
 		})
 		if btn.Clicked() && onClick != nil {
 			onClick()
@@ -347,7 +348,7 @@ func Anchor(c *ui.Context, items []AnchorItem, active *int, onSelect func(id str
 				if i == *active {
 					fg = t.Accent
 				}
-				ui.Text(c, it.Label).TextColor(fg).FontSize(t.Rem(0.9)).SingleLine()
+				ui.Text(c, it.Label).TextColor(fg).FontSize(internal.Rem(t, 0.9)).SingleLine()
 			})
 			if item.Clicked() {
 				*active = i

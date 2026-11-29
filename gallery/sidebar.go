@@ -3,6 +3,7 @@ package main
 import (
 	"github.com/egoist/mygo/ui"
 	"github.com/lishuangquan1987/mygo-antdesign/icon"
+	"github.com/lishuangquan1987/mygo-antdesign/internal"
 	samples "github.com/lishuangquan1987/mygo-antdesign/samples"
 	widgets "github.com/lishuangquan1987/mygo-antdesign/widgets"
 )
@@ -29,10 +30,10 @@ func (g *Gallery) sidebar(c *ui.Context) {
 				logo.Children(func() {
 					icon.Icon(c, icon.Appstore, t.Space(4), icon.WithColor(ui.Hex("#fff")))
 				})
-				ui.Text(c, "mygo").FontWeight(700).FontSize(t.Rem(1.21)).TextColor(t.Text)
-				ui.Text(c, "antdesign").FontWeight(700).FontSize(t.Rem(1.21)).TextColor(t.Accent)
+				ui.Text(c, "mygo").FontWeight(700).FontSize(internal.Rem(t, 1.21)).TextColor(t.Text)
+				ui.Text(c, "antdesign").FontWeight(700).FontSize(internal.Rem(t, 1.21)).TextColor(t.Accent)
 			})
-			ui.Text(c, "Ant Design · MyGo 原生 UI").TextColor(t.TextMuted).FontSize(t.Rem(0.72))
+			ui.Text(c, "Ant Design · MyGo 原生 UI").TextColor(t.TextMuted).FontSize(internal.Rem(t, 0.72))
 		})
 
 		// 搜索框：复用库自身的 Input（antd Input 规范：容器底描边、
@@ -76,8 +77,8 @@ func (g *Gallery) sidebar(c *ui.Context) {
 				if len(filtered) == 0 {
 					empty := ui.Column(c).FillWidth().Padding(t.Space(4), t.Space(2)).Gap(t.Space(1))
 					empty.Children(func() {
-						ui.Text(c, "未找到匹配的控件").TextColor(t.TextMuted).FontSize(t.Rem(0.86))
-						ui.Text(c, "试试「Button」「表格」「反馈」").TextColor(t.TextMuted).FontSize(t.Rem(0.72))
+						ui.Text(c, "未找到匹配的控件").TextColor(t.TextMuted).FontSize(internal.Rem(t, 0.86))
+						ui.Text(c, "试试「Button」「表格」「反馈」").TextColor(t.TextMuted).FontSize(internal.Rem(t, 0.72))
 					})
 					return
 				}
@@ -109,8 +110,8 @@ func (g *Gallery) sidebar(c *ui.Context) {
 			Border(1, t.Border).BorderWidth(1, 0, 0, 0)
 		footer.Children(func() {
 			ui.Textf(c, "%d 个控件 · %d 个示例", len(samples.Pages()), samples.FragmentCount()).
-				TextColor(t.TextMuted).FontSize(t.Rem(0.7))
-			ui.Text(c, "MIT License · "+version).TextColor(t.TextMuted).FontSize(t.Rem(0.7))
+				TextColor(t.TextMuted).FontSize(internal.Rem(t, 0.7))
+			ui.Text(c, "MIT License · "+version).TextColor(t.TextMuted).FontSize(internal.Rem(t, 0.7))
 		})
 	})
 }
@@ -135,7 +136,7 @@ func (g *Gallery) categoryHead(c *ui.Context, cat samples.Category, n int) {
 		}
 		icon.Icon(c, arrow, t.Space(3), icon.WithColor(t.TextMuted))
 		ui.Textf(c, "%s %d", string(cat), n).
-			TextColor(t.TextMuted).FontSize(t.Rem(0.75)).FontWeight(600).
+			TextColor(t.TextMuted).FontSize(internal.Rem(t, 0.75)).FontWeight(600).
 			SingleLine().Grow(1)
 	})
 	if head.Clicked() {
@@ -164,12 +165,12 @@ func (g *Gallery) navItem(c *ui.Context, name string, selected bool) {
 	item.Children(func() {
 		ui.Text(c, samples.PageZh(name)).
 			TextColor(map[bool]ui.Color{true: t.Accent, false: t.Text}[selected]).
-			FontSize(t.Rem(0.9)).
+			FontSize(internal.Rem(t, 0.9)).
 			SingleLine()
 		if name != homeName {
 			ui.Text(c, name).
 				TextColor(map[bool]ui.Color{true: t.Accent, false: t.TextMuted}[selected]).
-				FontSize(t.Rem(0.72)).
+				FontSize(internal.Rem(t, 0.72)).
 				SingleLine().Grow(1)
 		}
 	})

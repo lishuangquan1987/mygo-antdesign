@@ -3,6 +3,7 @@ package main
 import (
 	"github.com/egoist/mygo/ui"
 	"github.com/lishuangquan1987/mygo-antdesign/icon"
+	"github.com/lishuangquan1987/mygo-antdesign/internal"
 	samples "github.com/lishuangquan1987/mygo-antdesign/samples"
 	widgets "github.com/lishuangquan1987/mygo-antdesign/widgets"
 )
@@ -73,9 +74,9 @@ func (g *Gallery) homePage(c *ui.Context) {
 		col.Children(func() {
 			head := ui.Column(c).FillWidth().Gap(t.Space(2))
 			head.Children(func() {
-				ui.Text(c, "组件总览").FontSize(t.Rem(1.71)).FontWeight(600).TextColor(t.Text)
+				ui.Text(c, "组件总览").FontSize(internal.Rem(t, 1.71)).FontWeight(600).TextColor(t.Text)
 				ui.Text(c, "mygo-antdesign 为 MyGo 原生 UI 提供 Ant Design 风格控件：换肤 MyGo 原生控件、补齐 antd 有而 MyGo 无的控件；全部控件亮暗双主题、标准/紧凑双密度，配真实代码示例。").
-					TextColor(t.TextMuted).FontSize(t.Rem(0.9))
+					TextColor(t.TextMuted).FontSize(internal.Rem(t, 0.9))
 			})
 		})
 
@@ -95,8 +96,8 @@ func (g *Gallery) homePage(c *ui.Context) {
 			col.Children(func() {
 				secHead := ui.Row(c).AlignItems(ui.Center).Gap(t.Space(2))
 				secHead.Children(func() {
-					ui.Text(c, string(cat)).FontSize(t.Rem(1.29)).FontWeight(600).TextColor(t.Text)
-					ui.Textf(c, "%d", len(group)).TextColor(t.TextMuted).FontSize(t.Rem(0.78))
+					ui.Text(c, string(cat)).FontSize(internal.Rem(t, 1.29)).FontWeight(600).TextColor(t.Text)
+					ui.Textf(c, "%d", len(group)).TextColor(t.TextMuted).FontSize(internal.Rem(t, 0.78))
 				})
 
 				row := ui.Row(c).FillWidth().Gap(t.Space(3)).Wrap()
@@ -141,12 +142,12 @@ func (g *Gallery) overviewCard(c *ui.Context, p samples.ControlPage, cat samples
 			title := ui.Row(c).AlignItems(ui.Center).Gap(t.Space(1))
 			title.Children(func() {
 				ui.Text(c, samples.PageZh(p.Name)).
-					FontSize(t.Rem(0.9)).FontWeight(600).TextColor(t.Text).SingleLine()
+					FontSize(internal.Rem(t, 0.9)).FontWeight(600).TextColor(t.Text).SingleLine()
 				if samples.IsMyGoOnly(p.Name) {
 					widgets.Tag(c, "MyGo", widgets.TagPrimary())
 				}
 			})
-			ui.Text(c, p.Name).TextColor(t.TextMuted).FontSize(t.Rem(0.72)).SingleLine()
+			ui.Text(c, p.Name).TextColor(t.TextMuted).FontSize(internal.Rem(t, 0.72)).SingleLine()
 		})
 	})
 	if card.Clicked() {

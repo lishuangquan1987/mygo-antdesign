@@ -2,7 +2,11 @@
 // 样式铁律要求所有控件的颜色/间距经由此处或 theme 包取值（AGENTS.md 2.1）。
 package internal
 
-import "github.com/egoist/mygo/ui"
+import (
+	"math"
+
+	"github.com/egoist/mygo/ui"
+)
 
 // SizeKind 控件尺寸档（对齐 antd size: large / middle / small）。
 type SizeKind int
@@ -43,7 +47,17 @@ func ControlPaddingX(t *ui.Theme, s SizeKind) float32 {
 // middle / small 用基准字号。
 func ControlFont(t *ui.Theme, s SizeKind) float32 {
 	if s == SizeLarge {
-		return t.Rem(1.15)
+		return Rem(t, 1.15)
 	}
 	return t.FontSize
+}
+
+// Rem 取整的 rem 字号：等于 n × 基准字号并舍入整数像素。
+//
+// MyGo 的 DirectWrite 以 fontEmSize = 字号 × 缩放 栅格化字形，非整数字号
+// 无法贴合像素网格，笔画边缘会出现灰色雾感、显得模糊；而 antd 网页版用
+// 的都是 14 / 12 这类整数 px 字号。所有需要非整数倍的场景（如 antd 的
+// 0.86rem、0.9rem）都应改用本函数，既保留 antd 比例又保证字形锐利。
+func Rem(t *ui.Theme, n float32) float32 {
+	return float32(math.Round(float64(n * t.FontSize)))
 }

@@ -2,6 +2,7 @@ package ant
 
 import (
 	"github.com/egoist/mygo/ui"
+	"github.com/lishuangquan1987/mygo-antdesign/internal"
 )
 
 // TitleLevel 标题级别，对齐 antd Typography.Title 的 level 1–5。
@@ -36,7 +37,7 @@ func titleSize(level TitleLevel) float32 {
 //	ant.Title(c, "表单配置", ant.H3)
 func Title(c *ui.Context, s string, level TitleLevel) ui.Element {
 	t := c.Theme()
-	return ui.Text(c, s).FontSize(t.Rem(titleSize(level))).FontWeight(600).TextColor(t.Text)
+	return ui.Text(c, s).FontSize(internal.Rem(t, titleSize(level))).FontWeight(600).TextColor(t.Text)
 }
 
 // TextOption 定制 Paragraph 的文本样式。
@@ -117,7 +118,7 @@ func Paragraph(c *ui.Context, s string, opts ...TextOption) ui.Element {
 func Code(c *ui.Context, s string) ui.Element {
 	t := c.Theme()
 	return ui.Text(c, s).
-		FontSize(t.Rem(0.86)).
+		FontSize(internal.Rem(t, 0.86)).
 		TextColor(t.Text).
 		Background(t.Background.Mix(t.Text, 0.06)).
 		Border(1, t.Border).

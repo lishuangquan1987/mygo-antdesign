@@ -6,6 +6,7 @@ import (
 	"github.com/egoist/mygo/ui"
 
 	"github.com/lishuangquan1987/mygo-antdesign/icon"
+	"github.com/lishuangquan1987/mygo-antdesign/internal"
 )
 
 // TagColor 标签预设色系（antd Tag 的 color 属性常用子集）。
@@ -73,7 +74,7 @@ func Tag(c *ui.Context, text string, opts ...TagOption) ui.Element {
 		Background(pal.Bg).
 		Border(1, pal.Border)
 	el.Children(func() {
-		ui.Text(c, text).TextColor(pal.Fg).FontSize(t.Rem(0.86)).SingleLine()
+		ui.Text(c, text).TextColor(pal.Fg).FontSize(internal.Rem(t, 0.86)).SingleLine()
 		if cfg.closable {
 			x := ui.ButtonBase(c).Size(t.Space(4), t.Space(4)).
 				Radius(t.Space(2)).Center().MarginStart(t.Space(1)).Label("关闭")
@@ -153,7 +154,7 @@ func Badge(c *ui.Context, count int, fn func()) ui.Element {
 				Background(t.Danger).
 				AlignItems(ui.Center)
 			badge.Children(func() {
-				ui.Text(c, text).TextColor(t.Background).FontSize(t.Rem(0.86)).SingleLine()
+				ui.Text(c, text).TextColor(t.Background).FontSize(internal.Rem(t, 0.86)).SingleLine()
 			})
 			// 徽标中心骑在内容右上角上。
 			badge.AttachTo(anchor, ui.AnchorTopRight, ui.AnchorCenter)
@@ -261,7 +262,7 @@ func Card(c *ui.Context, title string, body func(), opts ...CardOption) ui.Eleme
 				AlignItems(ui.Center)
 			head.Children(func() {
 				if title != "" {
-					ui.Text(c, title).FontSize(t.Rem(1.14)).FontWeight(600).TextColor(t.Text)
+					ui.Text(c, title).FontSize(internal.Rem(t, 1.14)).FontWeight(600).TextColor(t.Text)
 				}
 				if cfg.extra != nil {
 					cfg.extra(c)

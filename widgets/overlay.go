@@ -2,6 +2,7 @@ package ant
 
 import (
 	"github.com/egoist/mygo/ui"
+	"github.com/lishuangquan1987/mygo-antdesign/internal"
 )
 
 // ---------- Tooltip ----------
@@ -138,9 +139,9 @@ func Popconfirm(c *ui.Context, trigger func(*ui.Context) ui.Element,
 			Border(1, t.Border)
 		panel.Children(func() {
 			if cfg.title != "" {
-				ui.Text(c, cfg.title).TextColor(t.Text).FontSize(t.Rem(0.95)).FontWeight(600)
+				ui.Text(c, cfg.title).TextColor(t.Text).FontSize(internal.Rem(t, 0.95)).FontWeight(600)
 			}
-			ui.Text(c, message).TextColor(t.TextMuted).FontSize(t.Rem(0.9))
+			ui.Text(c, message).TextColor(t.TextMuted).FontSize(internal.Rem(t, 0.9))
 			row := ui.Row(c).Gap(t.Space(2)).Justify(ui.End)
 			row.Children(func() {
 				Button(c, cfg.canText, Size(Small), OnClick(func() { cancel = true }))
@@ -229,7 +230,7 @@ func ContextMenu(c *ui.Context, target func(*ui.Context),
 			}
 			item := m.Item().Padding(t.Space(1), t.Space(2)).Radius(t.Radius * 0.67)
 			item.Children(func() {
-				ui.Text(c, it.Label).TextColor(fg).FontSize(t.Rem(0.9)).SingleLine()
+				ui.Text(c, it.Label).TextColor(fg).FontSize(internal.Rem(t, 0.9)).SingleLine()
 			})
 			if item.Clicked() {
 				*open = false

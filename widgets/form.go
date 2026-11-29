@@ -6,6 +6,7 @@ import (
 	"unicode/utf8"
 
 	"github.com/egoist/mygo/ui"
+	"github.com/lishuangquan1987/mygo-antdesign/internal"
 )
 
 // Form 表单（antd Form）：标签在上、控件在下的纵向表单容器，内部用
@@ -190,10 +191,10 @@ func FormItem(c *ui.Context, label string, fn func(), opts ...FormItemOption) ui
 		})
 		fn()
 		if cfg.help != "" && errText == "" {
-			ui.Text(c, cfg.help).TextColor(t.TextMuted).FontSize(t.Rem(0.86))
+			ui.Text(c, cfg.help).TextColor(t.TextMuted).FontSize(internal.Rem(t, 0.86))
 		}
 		if errText != "" {
-			ui.Text(c, errText).TextColor(t.Danger).FontSize(t.Rem(0.86))
+			ui.Text(c, errText).TextColor(t.Danger).FontSize(internal.Rem(t, 0.86))
 		}
 	})
 	return item

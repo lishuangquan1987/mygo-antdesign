@@ -159,7 +159,7 @@ func TextArea(c *ui.Context, value *string, opts ...InputOption) ui.Element {
 		rows = 2
 	}
 	el := ui.Row(c).
-		MinHeight(t.Space(2)+t.Rem(1.7)*float32(rows)).
+		MinHeight(t.Space(2)+internal.Rem(t, 1.7)*float32(rows)).
 		Padding(t.Space(1), internal.ControlPaddingX(t, cfg.size)).
 		Radius(t.Radius).
 		Background(t.Surface).
@@ -207,7 +207,7 @@ func SearchInput(c *ui.Context, query *string, opts ...InputOption) ui.Element {
 	return Input(c, query, append(opts, InputOption(func(cfg *inputConfig) {
 		if cfg.suffix == nil {
 			cfg.suffix = func(c *ui.Context) {
-				icon.Icon(c, icon.Search, c.Theme().Rem(0.9),
+				icon.Icon(c, icon.Search, internal.Rem(c.Theme(), 0.9),
 					icon.WithColor(c.Theme().TextMuted))
 			}
 		}

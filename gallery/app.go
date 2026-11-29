@@ -12,6 +12,7 @@ import (
 	"github.com/egoist/mygo/ui"
 	"github.com/egoist/mygo/ui/editor"
 	"github.com/lishuangquan1987/mygo-antdesign/icon"
+	"github.com/lishuangquan1987/mygo-antdesign/internal"
 	samples "github.com/lishuangquan1987/mygo-antdesign/samples"
 	"github.com/lishuangquan1987/mygo-antdesign/theme"
 	widgets "github.com/lishuangquan1987/mygo-antdesign/widgets"
@@ -184,9 +185,9 @@ func segmented(c *ui.Context, items ...segItem) ui.Element {
 				btn.Background(t.Surface)
 				btn.Border(1, t.Border)
 				btn.Shadow(0, 1, 2, 0, t.Text.Alpha(0.08))
-				btn.Children(func() { ui.Text(c, it.label).TextColor(t.Text).FontSize(t.Rem(0.86)).FontWeight(500) })
+				btn.Children(func() { ui.Text(c, it.label).TextColor(t.Text).FontSize(internal.Rem(t, 0.86)).FontWeight(500) })
 			} else {
-				btn.Children(func() { ui.Text(c, it.label).TextColor(t.TextMuted).FontSize(t.Rem(0.86)) })
+				btn.Children(func() { ui.Text(c, it.label).TextColor(t.TextMuted).FontSize(internal.Rem(t, 0.86)) })
 			}
 			if btn.Clicked() && it.onClick != nil {
 				it.onClick()
@@ -201,7 +202,7 @@ func toolGroup(c *ui.Context, label string, body func()) ui.Element {
 	t := c.Theme()
 	group := ui.Row(c).AlignItems(ui.Center).Gap(t.Space(1))
 	group.Children(func() {
-		ui.Text(c, label).TextColor(t.TextMuted).FontSize(t.Rem(0.75)).SingleLine()
+		ui.Text(c, label).TextColor(t.TextMuted).FontSize(internal.Rem(t, 0.75)).SingleLine()
 		body()
 	})
 	return group
@@ -222,15 +223,15 @@ func (g *Gallery) header(c *ui.Context) {
 		Border(1, t.Border).BorderWidth(0, 0, 1, 0)
 	head.Children(func() {
 		ui.Textf(c, "%s / %s / %s", homeName, d.Category, d.Name).
-			TextColor(t.TextMuted).FontSize(t.Rem(0.72))
+			TextColor(t.TextMuted).FontSize(internal.Rem(t, 0.72))
 
 		title := ui.Row(c).AlignItems(ui.Center).Gap(t.Space(2))
 		title.Children(func() {
-			ui.Text(c, d.Name).FontSize(t.Rem(1.71)).FontWeight(600).TextColor(t.Text)
-			ui.Text(c, samples.PageZh(d.Name)).FontSize(t.Rem(1.14)).TextColor(t.TextMuted)
+			ui.Text(c, d.Name).FontSize(internal.Rem(t, 1.71)).FontWeight(600).TextColor(t.Text)
+			ui.Text(c, samples.PageZh(d.Name)).FontSize(internal.Rem(t, 1.14)).TextColor(t.TextMuted)
 		})
 
-		ui.Text(c, d.Summary).TextColor(t.TextMuted).FontSize(t.Rem(0.9))
+		ui.Text(c, d.Summary).TextColor(t.TextMuted).FontSize(internal.Rem(t, 0.9))
 
 		// 工具条独占一行，避免与标题争宽后折行。
 		g.tools(c)
@@ -413,9 +414,9 @@ func (g *Gallery) demoCard(c *ui.Context, page string, index int, s samples.Samp
 			Gap(t.Space(1))
 		head.Children(func() {
 			ui.Textf(c, "%02d. %s", index+1, s.Title).
-				FontSize(t.Rem(1.0)).FontWeight(600).TextColor(t.Text)
+				FontSize(internal.Rem(t, 1.0)).FontWeight(600).TextColor(t.Text)
 			if s.Description != "" {
-				ui.Text(c, s.Description).TextColor(t.TextMuted).FontSize(t.Rem(0.82))
+				ui.Text(c, s.Description).TextColor(t.TextMuted).FontSize(internal.Rem(t, 0.82))
 			}
 		})
 

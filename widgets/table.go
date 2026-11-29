@@ -9,6 +9,7 @@ import (
 	"github.com/egoist/mygo/ui"
 
 	"github.com/lishuangquan1987/mygo-antdesign/icon"
+	"github.com/lishuangquan1987/mygo-antdesign/internal"
 )
 
 // TableColumn 表格列定义（antd Table 的 columns）。
@@ -151,7 +152,7 @@ func Table(c *ui.Context, columns []TableColumn, rows [][]string, opts ...TableO
 								}
 								color = t.Accent
 							}
-							icon.Icon(c, caret, t.Rem(0.6), icon.WithColor(color))
+							icon.Icon(c, caret, internal.Rem(t, 0.6), icon.WithColor(color))
 						}
 					})
 					if col.Sortable && cell.Clicked() {

@@ -68,14 +68,14 @@ func Stepper(c *ui.Context, value *float64, lo, hi, step float64, opts ...Contro
 		arrows.Children(func() {
 			up := ui.ButtonBase(c).Size(t.Space(4), t.Space(3)).Center().Label("增加")
 			up.Children(func() {
-				icon.Icon(c, icon.Up, t.Rem(0.6), icon.WithColor(t.TextMuted))
+				icon.Icon(c, icon.Up, internal.Rem(t, 0.6), icon.WithColor(t.TextMuted))
 			})
 			if up.Clicked() {
 				*value = clamp(*value + step)
 			}
 			down := ui.ButtonBase(c).Size(t.Space(4), t.Space(3)).Center().Label("减少")
 			down.Children(func() {
-				icon.Icon(c, icon.Down, t.Rem(0.6), icon.WithColor(t.TextMuted))
+				icon.Icon(c, icon.Down, internal.Rem(t, 0.6), icon.WithColor(t.TextMuted))
 			})
 			if down.Clicked() {
 				*value = clamp(*value - step)

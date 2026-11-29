@@ -230,6 +230,13 @@ func Demo() samples.WidgetDemo {
 				View:        SelectInvalidDemo,
 				Page:        "Select",
 			},
+			{
+				Title:       "多选上限",
+				Description: "ControlMaxCount 限定最多选两项，超出不再接受。",
+				Code:        samples.Extract(demoSrc, "maxcount"),
+				View:        MaxCountDemo,
+				Page:        "Select",
+			},
 		},
 	}
 }
@@ -631,6 +638,18 @@ func SelectInvalidDemo(c *ui.Context) {
 	col.Children(func() {
 		widgets.Select(c, v, []string{"北京", "上海"}, widgets.ControlInvalid(true), widgets.ControlPlaceholder("请选择城市"))
 		ui.Text(c, "请选择一个城市").TextColor(c.Theme().Danger).FontSize(internal.Rem(c.Theme(), 0.86))
+	})
+}
+
+// /sample
+
+// sample:maxcount
+func MaxCountDemo(c *ui.Context) {
+	col := ui.Column(c).FillWidth().Gap(c.Theme().Space(1))
+	tags := ui.Local(col, "ant.sample.select.maxcount", func() []string { return []string{"北京"} })
+	col.Children(func() {
+		widgets.SelectMulti(c, tags, []string{"北京", "上海", "广州", "深圳"}, widgets.ControlMaxCount(2))
+		ui.Textf(c, "已选 %d / 2", len(*tags)).TextColor(c.Theme().TextMuted)
 	})
 }
 

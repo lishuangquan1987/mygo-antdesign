@@ -20,7 +20,11 @@ type controlConfig struct {
 	ph       string
 	size     internal.SizeKind
 	invalid  bool
+	maxCount int
 }
+
+// ControlMaxCount 多选上限（antd maxCount）：达到上限后不再接受新增。
+func ControlMaxCount(n int) ControlOption { return func(c *controlConfig) { c.maxCount = n } }
 
 // ControlInvalid 校验失败态（antd status="error"）：触发器描边转错误色。
 func ControlInvalid(b bool) ControlOption { return func(c *controlConfig) { c.invalid = b } }
@@ -527,6 +531,9 @@ func SelectMulti(c *ui.Context, selected *[]string, options []string, opts ...Co
 					if has(opt) {
 						*selected = slices.DeleteFunc(*selected, func(s string) bool { return s == opt })
 					} else {
+						if cfg.maxCount > 0 && len(*selected) >= cfg.maxCount {
+							continue
+						}
 						*selected = append(*selected, opt)
 					}
 				}

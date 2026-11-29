@@ -94,7 +94,7 @@ func TestPagesSampleCounts(t *testing.T) {
 		t.Errorf("Table 片段数 = %d, want 6", counts["Table"])
 	}
 	// 单片段控件页。
-	for _, name := range []string{"Meter", "Anchor"} {
+	for _, name := range []string{"Meter"} {
 		if counts[name] != 1 {
 			t.Errorf("%s 片段数 = %d, want 1", name, counts[name])
 		}

@@ -222,6 +222,13 @@ func Demo() samples.WidgetDemo {
 				View:        AlertNoIconCloseDemo,
 				Page:        "Alert",
 			},
+			{
+				Title:       "通知类型",
+				Description: "NotifyType 切换成功/警告/错误样式。",
+				Code:        samples.Extract(demoSrc, "notifytypes"),
+				View:        NotifyTypesDemo,
+				Page:        "Notification",
+			},
 		},
 	}
 }
@@ -752,6 +759,30 @@ func AlertNoIconCloseDemo(c *ui.Context) {
 			widgets.AlertDescription("点击右侧关闭后不再提示。"),
 			widgets.AlertClosable(func() { *hidden = true }),
 		)
+	})
+}
+
+// /sample
+
+// sample:notifytypes
+func NotifyTypesDemo(c *ui.Context) {
+	col := ui.Column(c).FillWidth()
+	kind := ui.Local(col, "ant.sample.feedback.ntype", func() string { return "" })
+	show := ui.Local(col, "ant.sample.feedback.nshow", func() bool { return false })
+	col.Children(func() {
+		row := ui.Row(c).Gap(c.Theme().Space(2))
+		row.Children(func() {
+			for _, k := range []string{"success", "warning", "error"} {
+				kk := k
+				if widgets.Button(c, kk, widgets.Size(widgets.Small)).Clicked() {
+					*kind, *show = kk, true
+				}
+			}
+		})
+		if *show {
+			widgets.Notify(c, "任务状态", "当前类型："+*kind, "", nil, widgets.NotifyType(*kind))
+			*show = false
+		}
 	})
 }
 

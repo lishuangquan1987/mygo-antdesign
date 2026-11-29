@@ -324,6 +324,20 @@ func Demo() samples.WidgetDemo {
 				View:        CollapseGhostDemo,
 				Page:        "Collapse",
 			},
+			{
+				Title:       "列表多选",
+				Description: "ListSelection 记录多选集合，配合计数展示。",
+				Code:        samples.Extract(demoSrc, "listmulti"),
+				View:        ListMultiDemo,
+				Page:        "List",
+			},
+			{
+				Title:       "锚点宽度",
+				Description: "AnchorWidth 收窄目录宽度，适合窄侧栏。",
+				Code:        samples.Extract(demoSrc, "anchorwidth"),
+				View:        AnchorWidthDemo,
+				Page:        "Anchor",
+			},
 		},
 	}
 }
@@ -985,6 +999,42 @@ func CollapseGhostDemo(c *ui.Context) {
 			{Key: "g1", Header: "为什么没有描边？", Content: func() { widgets.Paragraph(c, "ghost 模式下背景与边框透明。") }},
 			{Key: "g2", Header: "适合什么场景？", Content: func() { widgets.Paragraph(c, "嵌在卡片或设置面板里时更轻。") }},
 		}, widgets.CollapseGhost())
+	})
+}
+
+// /sample
+
+// sample:listmulti
+func ListMultiDemo(c *ui.Context) {
+	items := []string{"设计稿评审", "接口联调", "回归测试", "发布上线"}
+	host := ui.Column(c).FillWidth().Gap(c.Theme().Space(1))
+	state := ui.Local(host, "ant.sample.display.listmulti.state", func() ui.ListState { return ui.ListState{} })
+	sel := ui.Local(host, "ant.sample.display.listmulti.sel", func() ui.Selection[int] { return ui.Selection[int]{} })
+	host.Children(func() {
+		widgets.List(c, state, len(items), func(i int) {
+			widgets.Paragraph(c, items[i])
+		}, widgets.ListSelection(sel))
+		ui.Textf(c, "已选 %d 项", sel.Len()).TextColor(c.Theme().TextMuted)
+	})
+}
+
+// /sample
+
+// sample:anchorwidth
+func AnchorWidthDemo(c *ui.Context) {
+	row := ui.Row(c).FillWidth().Gap(c.Theme().Space(4)).AlignItems(ui.Start)
+	active := ui.Local(row, "ant.sample.display.anchorw", func() int { return 0 })
+	row.Children(func() {
+		widgets.Anchor(c, []widgets.AnchorItem{
+			{ID: "a1", Label: "概览"},
+			{ID: "a2", Label: "明细"},
+			{ID: "a3", Label: "设置"},
+		}, active, nil, widgets.AnchorWidth(20))
+		box := ui.Column(c).Grow(1).Gap(c.Theme().Space(2))
+		box.Children(func() {
+			ui.Text(c, "右侧内容区").TextColor(c.Theme().Text)
+			widgets.Paragraph(c, "锚点宽度由 AnchorWidth 控制。", widgets.Secondary())
+		})
 	})
 }
 

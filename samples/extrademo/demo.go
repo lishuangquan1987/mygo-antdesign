@@ -144,6 +144,13 @@ func Demo() samples.WidgetDemo {
 				View:        TableSortDemo,
 				Page:        "Table",
 			},
+			{
+				Title:       "长文本二维码",
+				Description: "QRCode 内容越长码点越密，仍可扫描。",
+				Code:        samples.Extract(demoSrc, "qrlong"),
+				View:        QRCodeLongDemo,
+				Page:        "QRCode",
+			},
 		},
 	}
 }
@@ -435,6 +442,17 @@ func TableSortDemo(c *ui.Context) {
 				{"产品设计", "12"},
 				{"质量保障", "8"},
 			})
+	})
+}
+
+// /sample
+
+// sample:qrlong
+func QRCodeLongDemo(c *ui.Context) {
+	row := ui.Row(c).Gap(c.Theme().Space(6)).Wrap().AlignItems(ui.Center)
+	row.Children(func() {
+		extra.QRCode(c, "https://ant.design/components/qr-code-cn")
+		extra.QRCode(c, "MYGO-ANTDESIGN-2026-QR-CODE-LONG-CONTENT-TEST")
 	})
 }
 

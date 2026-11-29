@@ -119,6 +119,20 @@ func Demo() samples.WidgetDemo {
 				View:        SpaceFillDemo,
 				Page:        "Space",
 			},
+			{
+				Title:       "固钉偏移",
+				Description: "Affix 按 top 偏移把内容钉在滚动容器顶部。",
+				Code:        samples.Extract(demoSrc, "affixoffset"),
+				View:        AffixOffsetDemo,
+				Page:        "Affix",
+			},
+			{
+				Title:       "三栏分割",
+				Description: "SplitterPercent 按百分比划分左右两栏。",
+				Code:        samples.Extract(demoSrc, "splitter3"),
+				View:        Splitter3Demo,
+				Page:        "Splitter",
+			},
 		},
 	}
 }
@@ -379,6 +393,46 @@ func SpaceFillDemo(c *ui.Context) {
 		sp.Children(func() {
 			ui.Text(c, "占满宽度的行").TextColor(c.Theme().Text)
 			widgets.Button(c, "操作", widgets.Size(widgets.Small), widgets.Primary())
+		})
+	})
+}
+
+// /sample
+
+// sample:affixoffset
+func AffixOffsetDemo(c *ui.Context) {
+	col := ui.Column(c).FillWidth()
+	col.Children(func() {
+		scroll := ui.Local(col, "ant.sample.layout.affixscroll", func() ui.ScrollState { return ui.ScrollState{} })
+		box := ui.Scroll(c).FillWidth().Height(c.Theme().Space(40)).TrackScroll(scroll)
+		box.Children(func() {
+			inner := ui.Column(c).FillWidth().Gap(c.Theme().Space(2))
+			inner.Children(func() {
+				widgets.Affix(c, 2, func() {
+					widgets.Button(c, "已固钉的标题", widgets.Size(widgets.Small), widgets.Primary())
+				})
+				for _, s := range []string{"内容一", "内容二", "内容三", "内容四", "内容五", "内容六"} {
+					ui.Text(c, s).TextColor(c.Theme().TextMuted)
+				}
+			})
+		})
+	})
+}
+
+// /sample
+
+// sample:splitter3
+func Splitter3Demo(c *ui.Context) {
+	col := ui.Column(c).FillWidth()
+	p := ui.Local(col, "ant.sample.layout.split3", func() float32 { return 0.45 })
+	col.Children(func() {
+		box := ui.Column(c).FillWidth().Height(c.Theme().Space(24)).Border(1, c.Theme().Border)
+		box.Children(func() {
+			widgets.SplitterPercent(c, p, func() {
+				ui.Text(c, "左栏").TextColor(c.Theme().Text)
+			}, func() {
+				ui.Text(c, "右栏").TextColor(c.Theme().TextMuted)
+			})
 		})
 	})
 }

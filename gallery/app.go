@@ -340,7 +340,9 @@ func (g *Gallery) content(c *ui.Context) {
 	root.Children(func() {
 		pane := ui.Scroll(c).Fill().Grow(1).TrackScroll(scroll)
 		pane.Children(func() {
-			col := ui.Column(c).FillWidth().Padding(t.Space(4)).Gap(t.Space(4))
+			// Shrink(0)：内容高于视口时不要把整列压扁（否则卡片被挤矮、
+			// 内容溢出卡片绘制，滚动到底也看不到卡片底部）。
+			col := ui.Column(c).FillWidth().Shrink(0).Padding(t.Space(4)).Gap(t.Space(4))
 			col.Children(func() {
 				// 对比模式：一次只展示当前示例（亮暗/密度上下分栏），
 				// 示例用页签切换。
@@ -371,7 +373,7 @@ func (g *Gallery) content(c *ui.Context) {
 func (g *Gallery) demoCard(c *ui.Context, page string, index int, s samples.Sample) {
 	t := c.Theme()
 	key := page + "|" + s.Title
-	panel := ui.Column(c).FillWidth().
+	panel := ui.Column(c).FillWidth().Shrink(0).
 		Background(t.Surface).
 		Radius(t.Radius+t.Space(0.5)).
 		Border(1, t.Border).

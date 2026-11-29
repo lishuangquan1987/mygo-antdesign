@@ -1,0 +1,105 @@
+# antd demo 缺口开发计划
+
+> 依据：`docs/antd-demo-gap.md`（ant-design/ant-design master 分支 `components/*/demo/*` 全量 2255 条，映射到本仓库 99 个控件页）。
+> 官方 1291 个可对照 demo，本仓库现有 106 个示例，缺口 1085。本文件把缺口排成可执行的批次。
+
+## 分批原则
+
+| 批次 | 判定 | 工作量 | 说明 |
+|---|---|---|---|
+| P1 纯示例 | 控件 API 已支持（属性/状态/尺寸/颜色） | 每页 30–60 行示例代码 | 直接加 `samples.Sample`，无控件改动 |
+| P2 需扩控件 | 需要新选项/新子组件 | 每项 1–3 个控件改动 + 示例 + 基线 | 先扩 API 再补示例 |
+| P3 暂缓 | 依赖 MyGo 不具备的能力（虚拟列表、拖拽排序、CDP 调试）或 antd 内部调试页 | 不做 | 记录原因，避免反复评估 |
+
+## 执行顺序（按页，缺口降序）
+
+| # | 页 | 官方 | 我方 | 估批次 | 本轮目标示例（优先高价值） |
+|---:|---|---:|---:|---|---|
+| 1 | Table | 55 | 2 | P2 | auto-height, basic, bordered, colspan-rowspan, column-defaults, custom-empty, custom-filter-panel, drag-column-sorting… |
+| 2 | Form | 45 | 2 | P2 | advanced-search, basic, complex-form-control, control-hooks, custom-feedback-icons, customized-form-controls, disabled, dynamic-form-item… |
+| 3 | Select | 36 | 3 | P2 | automatic-tokenization, basic, custom-dropdown-menu, custom-label-render, custom-tag-render, custom-tokenization, hide-selected, label-in-value… |
+| 4 | DateInput | 33 | 2 | P2 | allow-empty, basic, buddhist-era, cell-render, components, date-range, disabled, disabled-date… |
+| 5 | SearchInput | 31 | 1 | P1+P2 | addon, advance-count, align, allowClear, autosize-textarea, basic, compact-style, focus… |
+| 6 | TextArea | 31 | 2 | P1+P2 | addon, advance-count, align, allowClear, autosize-textarea, basic, compact-style, focus… |
+| 7 | Input | 31 | 2 | P1+P2 | addon, advance-count, align, allowClear, autosize-textarea, basic, compact-style, focus… |
+| 8 | Upload | 25 | 1 | P1+P2 | avatar, basic, crop-image, customize-progress-bar, debug-disabled, defaultFileList, directory, drag… |
+| 9 | Modal | 24 | 1 | P1+P2 | async, basic, button-props, confirm, confirm-router, custom-mouse-position, footer, footer-render… |
+| 10 | Confirm | 24 | 1 | P1+P2 | async, basic, button-props, confirm, confirm-router, custom-mouse-position, footer, footer-render… |
+| 11 | NumberInput | 24 | 2 | P1+P2 | addon, allow-clear, basic, borderless-height-debug, change-on-wheel, controls, debug-token, digit… |
+| 12 | Cascader | 24 | 2 | P1+P2 | basic, change-on-select, custom-dropdown, custom-render, custom-trigger, default-value, disabled-option, ellipsis-debug… |
+| 13 | Steps | 22 | 1 | P1+P2 | clickable, customized-progress-dot, error, icon, inline, inline-variant, max-count, nav… |
+| 14 | Dropdown | 22 | 2 | P1+P2 | arrow, basic, context-menu, custom-dropdown, dropdown-button, event, extra, icon-debug… |
+| 15 | Tree | 20 | 1 | P1+P2 | basic, basic-controlled, block-node, customized-icon, directory, directory-debug, drag-debug, draggable… |
+| 16 | Tabs | 21 | 2 | P1+P2 | animated, basic, card, card-top, centered, custom-add-trigger, custom-indicator, custom-tab-bar… |
+| 17 | Drawer | 19 | 1 | P1+P2 | basic-right, closable-placement, config-provider, extra, form-in-drawer, loading, multi-level-drawer, no-mask… |
+| 18 | Button | 23 | 5 | P1+P2 | basic, block, chinese-chars-loading, chinese-space, color-variant, custom-disabled-bg, danger, debug-block… |
+| 19 | Sidebar | 19 | 2 | P1+P2 | collapsed-icon-debug, custom-popup-render, extra-collapsed-debug, extra-style, horizontal, horizontal-dark, inline, inline-collapsed… |
+| 20 | Progress | 18 | 1 | P1+P2 | circle, circle-micro, circle-mini, circle-steps, dashboard, dynamic, format, gradient-line… |
+| 21 | Image | 18 | 1 | P1+P2 | basic, controlled-preview, coverPlacement, fallback, imageRender, nested, placeholder, preview-group… |
+| 22 | FloatButton | 18 | 1 | P1+P2 | _semantic_group, back-top, badge, badge-debug, basic, content, controlled, draggable… |
+| 23 | Badge | 19 | 2 | P1+P2 | _semantic_ribbon, basic, change, colorful, colorful-with-count-debug, dot, link, mix… |
+| 24 | Tooltip | 17 | 1 | P1+P2 | arrow, arrow-point-at-center, auto-adjust-overflow, basic, colorful, destroy-on-close, disabled, disabled-children… |
+| 25 | TimeInput | 18 | 2 | P1+P2 | 12hours, addon, basic, change-on-scroll, colored-popup, disabled, hide-column, interval-options… |
+| 26 | Radio | 18 | 2 | P1+P2 | _semantic_group, badge, basic, debug-group-width, debug-upload, disabled, radiobutton, radiobutton-solid… |
+| 27 | Mentions | 17 | 1 | P1+P2 | allowClear, async, autoSize, autosize-textarea-debug, basic, form, placement, popupRender… |
+| 28 | List | 17 | 1 | P1+P2 | basic, drag-sorting, drag-sorting-handler, grid, grid-drag-sorting, grid-drag-sorting-handler, grid-test, infinite-load… |
+| 29 | ColorPicker | 17 | 1 | P1+P2 | allowClear, base, controlled, disabled, disabled-alpha, format, line-gradient, panel-render… |
+| 30 | Autocomplete | 18 | 2 | P1+P2 | AutoComplete-and-Select, allowClear, basic, certain-category, custom, customize-clear-debug, disabled-custom-debug, disabled-in-form-debug… |
+| 31 | Title | 16 | 1 | P1 | basic, componentToken-debug, copyable, editable, ellipsis, ellipsis-controlled, ellipsis-debug, ellipsis-middle… |
+| 32 | Space | 16 | 1 | P1 | align, base, compact, compact-button-vertical, compact-buttons, compact-debug, compact-nested, gap-in-line… |
+| 33 | Segmented | 17 | 2 | P1 | basic, block, componentToken, controlled, controlled-two, custom, disabled, dynamic… |
+| 34 | RangeSlider | 16 | 1 | P1 | basic, disabled-handle, draggableTrack, editable, event, icon-slider, input-number, mark… |
+| 35 | Paragraph | 16 | 1 | P1 | basic, componentToken-debug, copyable, editable, ellipsis, ellipsis-controlled, ellipsis-debug, ellipsis-middle… |
+| 36 | Pagination | 17 | 2 | P1 | align, all, basic, changer, components, controlled, itemRender, jump… |
+| 37 | Hyperlink | 16 | 1 | P1 | basic, componentToken-debug, copyable, editable, ellipsis, ellipsis-controlled, ellipsis-debug, ellipsis-middle… |
+| 38 | Code | 16 | 1 | P1 | basic, componentToken-debug, copyable, editable, ellipsis, ellipsis-controlled, ellipsis-debug, ellipsis-middle… |
+| 39 | Card | 16 | 1 | P1 | _semantic_meta, basic, border-less, button-alignment-debug, flexible-content, grid-card, in-column, inner… |
+| 40 | Alert | 16 | 1 | P1 | action, banner, basic, closable, custom-icon, custom-title-alignment, description, error-boundary… |
+| 41 | TreeSelect | 16 | 2 | P1 | async, basic, checkable, maxCount, maxCountNoEffect, multiple, placement, status… |
+| 42 | Timeline | 16 | 2 | P1 | alternate, basic, custom, end, horizontal, horizontal-debug, pending, pending-legacy… |
+| 43 | SplitterVerticalPercent | 15 | 1 | P1 | collapsible, collapsibleIcon, control, customize, group, lazy, multiple, nested-in-tabs… |
+| 44 | SplitterVertical | 15 | 1 | P1 | collapsible, collapsibleIcon, control, customize, group, lazy, multiple, nested-in-tabs… |
+| 45 | SplitterPercent | 15 | 1 | P1 | collapsible, collapsibleIcon, control, customize, group, lazy, multiple, nested-in-tabs… |
+| 46 | Splitter | 15 | 1 | P1 | collapsible, collapsibleIcon, control, customize, group, lazy, multiple, nested-in-tabs… |
+| 47 | Slider | 16 | 2 | P1 | basic, disabled-handle, draggableTrack, editable, event, icon-slider, input-number, mark… |
+| 48 | Transfer | 14 | 1 | P1 | actions, advanced, basic, custom-item, custom-select-all-labels, large-data, oneWay, search… |
+| 49 | Tag | 14 | 1 | P1 | _semantic_group, animation, basic, checkable, colorful, control, customize, disabled… |
+| 50 | Notification | 15 | 2 | P1 | basic, custom-icon, duration, placement, progress-color, show-with-progress, stack, update… |
+| 51 | Descriptions | 14 | 1 | P1 | basic, block, border, padding, size, style, text, vertical… |
+| 52 | Collapse | 14 | 1 | P1 | accordion, basic, borderless, collapsible, custom, extra, ghost, icon… |
+| 53 | Popover | 13 | 1 | P1 | arrow, arrow-point-at-center, basic, control, hover-with-click, placement, shift, triggerType |
+| 54 | Grid | 13 | 1 | P1 | basic, flex, flex-align, flex-order, flex-stretch, gutter, offset, playground… |
+| 55 | Checkbox | 13 | 1 | P1 | _semantic_group, basic, check-all, controller, custom-line-width, debug-disable-popover, debug-group-width, debug-line… |
+| 56 | Anchor | 13 | 1 | P1 | basic, customizeHighlight, horizontal, legacy-anchor, onChange, onClick, replace, static… |
+| 57 | QRCode | 12 | 1 | P1 | Popover, base, customColor, customSize, customStatusRender, download, errorlevel, icon… |
+| 58 | Popconfirm | 12 | 1 | P1 | async, basic, dynamic-trigger, icon, placement, promise, shift |
+| 59 | Message | 12 | 1 | P1 | duration, info, loading, other, stack, thenable, update |
+| 60 | Spin | 11 | 1 | P1 | basic, custom-indicator, delayAndDebounce, fullscreen, list-debug, nested, percent, size… |
+| 61 | Result | 11 | 1 | P1 | 403, 404, 500, customIcon, error, info, success, warning |
+| 62 | Calendar | 11 | 1 | P1 | basic, card, customize-header, event-range, lunar, notice-calendar, select, week |
+| 63 | Tour | 10 | 1 | P1 | actions-render, basic, gap, indicator, non-modal, placement |
+| 64 | Skeleton | 10 | 1 | P1 | _semantic_element, active, basic, children, complex, componentToken, element, list |
+| 65 | Breadcrumb | 10 | 1 | P1 | basic, debug-routes, overlay, separator, separator-component, withIcon, withParams |
+| 66 | Avatar | 10 | 1 | P1 | badge, basic, dynamic, fallback, group, max-count, toggle-debug, type |
+| 67 | Rating | 9 | 1 | P1 | basic, character, character-function, clear, disabled, half, size, text |
+| 68 | Switch | 8 | 2 | P1 | basic, disabled, loading, size, text |
+| 69 | Statistic | 8 | 2 | P1 | animated, basic, card, timer, unit |
+| 70 | Empty | 7 | 1 | P1 | basic, config-provider, customize, description, simple |
+| 71 | Divider | 10 | 4 | P1 | customize-style, horizontal, plain, size, variant, vertical, with-text |
+| 72 | Carousel | 7 | 1 | P1 | arrows, autoplay, basic, dot-duration, fade, placement |
+| 73 | Watermark | 6 | 1 | P1 | basic, custom, image, multi-line, portal |
+| 74 | Flex | 6 | 1 | P1 | align, basic, combination, gap, wrap |
+| 75 | Affix | 4 | 1 | P1 | basic, on-change, target |
+
+## 已完成
+
+- Button：基础/类型/尺寸/状态/色彩与变体（5）
+- 一批禁用态：Radio/Switch/Slider/Segmented/Select/TextArea/NumberInput/DateInput/TimeInput/Autocomplete/Dropdown/Cascader/TreeSelect
+- SearchInput 改为 antd Input.Search 附着按钮；Tabs 卡片式补圆角与三边框
+
+## 验收（每个批次）
+
+```bash
+gofmt -l . && go vet ./... && go run ./internal/check && go test ./...
+# 新增示例会生成新基线；插入到列表中间会让索引位移，需清理孤儿基线
+```

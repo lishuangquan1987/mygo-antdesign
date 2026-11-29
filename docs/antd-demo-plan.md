@@ -108,7 +108,7 @@
 | P2-3 | Upload picture-card/drag/fileList | ⏳ 需扩控件 |
 | P2-4 | DatePicker range-picker/size/status | ⏳ 需扩控件 |
 
-已补示例：162 个（示例总数 130 → 292），覆盖 65+ 页面；缺口 1085 → 923。选项覆盖率 100%；尺寸度量与滚动到底均有回归测试兜底。
+已补示例：165 个（示例总数 130 → 295），覆盖 65+ 页面；缺口 1085 → 920。选项覆盖率 100%；尺寸度量与滚动到底均有回归测试兜底。
 
 | 批次 | 内容 | 状态 |
 |---|---|---|
@@ -139,6 +139,7 @@
 | P2-14 | Table 分页（TablePagination）、Form 字段分组（FormGroup）、Form 动态增删、Timeline 彩色节点 | ✅ |
 | P2-15 | Table 树形数据（TableRender 缩进+箭头）、列右对齐、汇总行（新增 TableSummary） | ✅ |
 | P2-16 | 可清除（Input/TextArea/Select）、描述标题+边框组合、数字带单位、多选+翻页 | ✅ |
+| P2-17 | 分组+可清除、纯内容卡片、竖向失败步骤（顺带修竖向连接线错位） | ✅ |
 | BLOCKED | Table 列宽拖拽（MyGo 无拖拽指针坐标 API）、Tree 复选（TreeItem 只收字符串标签）、Modal 位置（ui.Modal 无定位参数）——需重写原语，暂缓 | ⛔ |
 
 ## 验收（每个批次）

@@ -528,10 +528,12 @@ func stepsVertical(c *ui.Context, t *ui.Theme, current *int, labels []string, cf
 			now := i == *current
 			failed := i == cfg.error
 
-			line := ui.Column(c).FillWidth()
-			line.Children(func() {
-				row := ui.Row(c).FillWidth().AlignItems(ui.Start).Gap(t.Space(2))
-				row.Children(func() {
+			row := ui.Row(c).FillWidth().AlignItems(ui.Start).Gap(t.Space(2))
+			row.Children(func() {
+				// 左侧：圆点 + 向下的竖线（竖线在圆点正下方居中，
+				// 之前画在文字列里导致连接线错位）。
+				left := ui.Column(c).AlignItems(ui.Center).Gap(t.Space(1))
+				left.Children(func() {
 					circle := ui.Box(c).Size(t.Space(8), t.Space(8)).Radius(t.Space(4)).Center()
 					switch {
 					case failed:
@@ -556,22 +558,20 @@ func stepsVertical(c *ui.Context, t *ui.Theme, current *int, labels []string, cf
 							ui.Textf(c, "%d", i+1).TextColor(t.TextMuted).FontSize(internal.Rem(t, 1.14))
 						})
 					}
-					body := ui.Column(c).Grow(1).Gap(t.Space(0.5))
-					body.Children(func() {
-						color := t.TextMuted
-						if now || done {
-							color = t.Text
-						}
-						if failed {
-							color = t.Danger
-						}
-						ui.Text(c, label).TextColor(color).FontSize(t.FontSize).SingleLine()
-						if i < len(labels)-1 {
-							// 竖线：连到下一步圆点。
-							ui.Box(c).Width(t.Space(0.5)).Height(t.Space(6)).Margin(t.Space(0.5), 0, 0, 0).
-								Background(t.Border)
-						}
-					})
+					if i < len(labels)-1 {
+						ui.Box(c).Width(t.Space(0.5)).Height(t.Space(3)).Background(t.Border)
+					}
+				})
+				body := ui.Column(c).Grow(1).Gap(t.Space(0.5)).Padding(t.Space(1), 0, 0, 0)
+				body.Children(func() {
+					color := t.TextMuted
+					if now || done {
+						color = t.Text
+					}
+					if failed {
+						color = t.Danger
+					}
+					ui.Text(c, label).TextColor(color).FontSize(t.FontSize).SingleLine()
 				})
 			})
 		}

@@ -359,6 +359,13 @@ func Demo() samples.WidgetDemo {
 				View:        DescComboDemo,
 				Page:        "Descriptions",
 			},
+			{
+				Title:       "纯内容卡片",
+				Description: "Card 不传标题时只渲染内容区，适合嵌套在栅格里。",
+				Code:        samples.Extract(demoSrc, "cardbodyonly"),
+				View:        CardBodyOnlyDemo,
+				Page:        "Card",
+			},
 		},
 	}
 }
@@ -1100,6 +1107,20 @@ func DescComboDemo(c *ui.Context) {
 			{Label: "状态", Value: "已支付"},
 			{Label: "下单人", Value: "李双全"},
 		}, widgets.DescriptionsTitle("订单详情"), widgets.DescriptionsBordered(true), widgets.DescriptionsColumns(2))
+	})
+}
+
+// /sample
+
+// sample:cardbodyonly
+func CardBodyOnlyDemo(c *ui.Context) {
+	col := ui.Column(c).FillWidth().Gap(c.Theme().Space(2))
+	col.Children(func() {
+		g := widgets.Grid(c, 2)
+		g.Children(func() {
+			widgets.Card(c, "", func() { widgets.Paragraph(c, "无标题卡片一") })
+			widgets.Card(c, "", func() { widgets.Paragraph(c, "无标题卡片二") })
+		})
 	})
 }
 

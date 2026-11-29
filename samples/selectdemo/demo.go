@@ -251,6 +251,13 @@ func Demo() samples.WidgetDemo {
 				View:        SelectClearDemo,
 				Page:        "Select",
 			},
+			{
+				Title:       "分组加可清除",
+				Description: "SelectGrouped 配 ControlAllowClear：分组候选 + 一键清空。",
+				Code:        samples.Extract(demoSrc, "selectgroupclear"),
+				View:        SelectGroupClearDemo,
+				Page:        "Select",
+			},
 		},
 	}
 }
@@ -691,6 +698,21 @@ func SelectClearDemo(c *ui.Context) {
 	col.Children(func() {
 		widgets.Select(c, v, []string{"北京", "上海", "广州"}, widgets.ControlAllowClear())
 		ui.Text(c, "点击右侧 × 清空选择，箭头仍在右侧").TextColor(c.Theme().TextMuted)
+	})
+}
+
+// /sample
+
+// sample:selectgroupclear
+func SelectGroupClearDemo(c *ui.Context) {
+	col := ui.Column(c).FillWidth().Gap(c.Theme().Space(1))
+	v := ui.Local(col, "ant.sample.select.gclear", func() string { return "成都" })
+	col.Children(func() {
+		widgets.SelectGrouped(c, v, []widgets.SelectGroup{
+			{Label: "热门", Options: []string{"北京", "上海", "广州"}},
+			{Label: "其他", Options: []string{"成都", "西安"}},
+		}, widgets.ControlAllowClear())
+		ui.Text(c, "分组候选 + 右侧 × 可清空").TextColor(c.Theme().TextMuted)
 	})
 }
 

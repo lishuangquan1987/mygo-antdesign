@@ -212,6 +212,13 @@ func Demo() samples.WidgetDemo {
 				View:        StepsSmallDemo,
 				Page:        "Steps",
 			},
+			{
+				Title:       "竖向失败",
+				Description: "StepsVertical 与 StepsError 组合：纵向流程中某步失败。",
+				Code:        samples.Extract(demoSrc, "stepsverror"),
+				View:        StepsVErrorDemo,
+				Page:        "Steps",
+			},
 		},
 	}
 }
@@ -606,6 +613,18 @@ func StepsSmallDemo(c *ui.Context) {
 	cur := ui.Local(col, "ant.sample.nav.stepssmall", func() int { return 1 })
 	col.Children(func() {
 		widgets.Steps(c, cur, []string{"下单", "支付", "发货"}, widgets.StepsSizeSmall())
+	})
+}
+
+// /sample
+
+// sample:stepsverror
+func StepsVErrorDemo(c *ui.Context) {
+	col := ui.Column(c).FillWidth()
+	cur := ui.Local(col, "ant.sample.nav.stepsverr", func() int { return 1 })
+	col.Children(func() {
+		widgets.Steps(c, cur, []string{"提交", "风控校验", "放款"},
+			widgets.StepsVertical(), widgets.StepsError(1))
 	})
 }
 

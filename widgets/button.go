@@ -33,11 +33,37 @@ const (
 	Large  = internal.SizeLarge
 )
 
+// ButtonColor 对齐 antd 5.27 Button 的 color（antd color 属性）。
+type ButtonColor string
+
+const (
+	ColorDefault  ButtonColor = "default"
+	ColorPrimary  ButtonColor = "primary"
+	ColorDanger   ButtonColor = "danger"
+	ColorPurple   ButtonColor = "purple"
+	ColorGeekblue ButtonColor = "geekblue"
+	ColorCyan     ButtonColor = "cyan"
+)
+
+// ButtonVariant 对齐 antd 5.27 Button 的 variant。
+type ButtonVariant string
+
+const (
+	VariantSolid    ButtonVariant = "solid"
+	VariantOutlined ButtonVariant = "outlined"
+	VariantDashed   ButtonVariant = "dashed"
+	VariantFilled   ButtonVariant = "filled"
+	VariantText     ButtonVariant = "text"
+	VariantLink     ButtonVariant = "link"
+)
+
 // ButtonOption 定制 Button。
 type ButtonOption func(*buttonConfig)
 
 type buttonConfig struct {
 	typ      ButtonType
+	variant  ButtonVariant
+	color    ButtonColor
 	danger   bool
 	loading  bool
 	disabled bool
@@ -46,17 +72,33 @@ type buttonConfig struct {
 	onClick  func()
 }
 
-// Primary 主按钮（antd type="primary"）。
-func Primary() ButtonOption { return func(c *buttonConfig) { c.typ = PrimaryType } }
+// Primary 主按钮（antd type="primary"，等价 VariantSolid + ColorPrimary）。
+func Primary() ButtonOption {
+	return func(c *buttonConfig) { c.typ = PrimaryType; c.variant = VariantSolid; c.color = ColorPrimary }
+}
 
-// Dashed 虚线按钮（antd type="dashed"）。
-func Dashed() ButtonOption { return func(c *buttonConfig) { c.typ = DashedType } }
+// Dashed 虚线按钮（antd type="dashed"，等价 VariantDashed）。
+func Dashed() ButtonOption {
+	return func(c *buttonConfig) { c.typ = DashedType; c.variant = VariantDashed }
+}
 
-// Text 文字按钮（antd type="text"）。
-func Text() ButtonOption { return func(c *buttonConfig) { c.typ = TextType } }
+// Text 文字按钮（antd type="text"，等价 VariantText）。
+func Text() ButtonOption {
+	return func(c *buttonConfig) { c.typ = TextType; c.variant = VariantText }
+}
 
-// Link 链接按钮（antd type="link"）。
-func Link() ButtonOption { return func(c *buttonConfig) { c.typ = LinkType } }
+// Link 链接按钮（antd type="link"，等价 VariantLink + ColorPrimary）。
+func Link() ButtonOption {
+	return func(c *buttonConfig) { c.typ = LinkType; c.variant = VariantLink; c.color = ColorPrimary }
+}
+
+// Color 设置按钮色彩（antd 5.27 color 属性）。与 Variant 组合可派生
+// 更多变体；默认 ColorDefault（灰系）。
+func Color(v ButtonColor) ButtonOption { return func(c *buttonConfig) { c.color = v } }
+
+// Variant 设置按钮变体（antd 5.27 variant 属性）。默认
+// VariantOutlined。
+func Variant(v ButtonVariant) ButtonOption { return func(c *buttonConfig) { c.variant = v } }
 
 // Danger 危险变体（antd danger）。
 func Danger() ButtonOption { return func(c *buttonConfig) { c.danger = true } }
@@ -84,13 +126,18 @@ func OnClick(fn func()) ButtonOption { return func(c *buttonConfig) { c.onClick 
 //	ant.Button(c, "保存", ant.Primary())
 //	ant.Button(c, "删除", ant.Danger(), ant.OnClick(app.remove))
 func Button(c *ui.Context, label string, opts ...ButtonOption) ui.Element {
-	cfg := &buttonConfig{typ: DefaultButton, size: internal.SizeMiddle}
+	cfg := &buttonConfig{typ: DefaultButton, variant: VariantOutlined, color: ColorDefault, size: internal.SizeMiddle}
 	for _, o := range opts {
 		o(cfg)
 	}
 
 	t := c.Theme()
-	pal := internal.ButtonColors(t, string(cfg.typ), cfg.danger)
+	// danger 优先于 color（antd：danger 标志使按钮呈红色语义）。
+	if cfg.danger {
+		cfg.color = ColorDanger
+	}
+	// variant/color 为 5.27 的新 API；仅设置旧 typ 的调用按 type 映射。
+	pal := internal.ButtonPalette2(t, string(cfg.variant), string(cfg.color))
 	// loading 态对齐 antd：按钮颜色（文字/背景）保持正常态，仅不可点；
 	// 置灰只用于真正的 disabled。
 	disabled := cfg.disabled

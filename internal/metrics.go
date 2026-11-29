@@ -61,3 +61,18 @@ func ControlFont(t *ui.Theme, s SizeKind) float32 {
 func Rem(t *ui.Theme, n float32) float32 {
 	return float32(math.Round(float64(n * t.FontSize)))
 }
+
+// MinFont 文本最小字号。antd 的最小字号是 12（fontSizeSM），更小的
+// 文字 DirectWrite 难以栅格化清晰——10px 上下的小字笔画发虚、灰软
+// （真机 1:1 截图放大对比：13px 中文锐利、10px 英文明显发虚）。
+// 对齐 antd：文本一律不低于 12px。
+const MinFont = 12
+
+// FontText 文本字号：Rem 取整后不低于 MinFont。只用于 ui.Text 的
+// FontSize；图标等非文字尺寸继续用 Rem（小图标不需要下限）。
+func FontText(t *ui.Theme, ratio float32) float32 {
+	if px := Rem(t, ratio); px > MinFont {
+		return px
+	}
+	return MinFont
+}

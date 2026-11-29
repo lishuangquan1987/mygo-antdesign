@@ -97,7 +97,7 @@ func (g *Gallery) homePage(c *ui.Context) {
 				secHead := ui.Row(c).AlignItems(ui.Center).Gap(t.Space(2))
 				secHead.Children(func() {
 					ui.Text(c, string(cat)).FontSize(internal.Rem(t, 1.29)).FontWeight(600).TextColor(t.Text)
-					ui.Textf(c, "%d", len(group)).TextColor(t.TextMuted).FontSize(internal.Rem(t, 0.78))
+					ui.Textf(c, "%d", len(group)).TextColor(t.TextMuted).FontSize(internal.FontText(t, 0.78))
 				})
 
 				row := ui.Row(c).FillWidth().Gap(t.Space(3)).Wrap()
@@ -147,7 +147,7 @@ func (g *Gallery) overviewCard(c *ui.Context, p samples.ControlPage, cat samples
 					widgets.Tag(c, "MyGo", widgets.TagPrimary())
 				}
 			})
-			ui.Text(c, p.Name).TextColor(t.TextMuted).FontSize(internal.Rem(t, 0.72)).SingleLine()
+			ui.Text(c, p.Name).TextColor(t.TextMuted).FontSize(internal.FontText(t, 0.72)).SingleLine()
 		})
 	})
 	if card.Clicked() {

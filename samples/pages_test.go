@@ -81,9 +81,9 @@ func TestPagesSampleCounts(t *testing.T) {
 	for _, p := range sample.Pages() {
 		counts[p.Name] = len(p.Samples)
 	}
-	// Button：基础用法/按钮类型/尺寸/状态 4 个片段。
-	if counts["Button"] != 4 {
-		t.Errorf("Button 片段数 = %d, want 4", counts["Button"])
+	// Button：基础用法/按钮类型/尺寸/状态/色彩与变体 5 个片段。
+	if counts["Button"] != 5 {
+		t.Errorf("Button 片段数 = %d, want 5", counts["Button"])
 	}
 	// Input：基础输入框 + 尺寸与状态 2 个片段。
 	if counts["Input"] != 2 {

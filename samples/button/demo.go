@@ -49,6 +49,12 @@ func Demo() samples.WidgetDemo {
 				Code:        samples.Extract(demoSrc, "states"),
 				View:        States,
 			},
+			{
+				Title:       "色彩与变体",
+				Description: "color 与 variant 属性组合，可派生更多变体按钮。",
+				Code:        samples.Extract(demoSrc, "colorVariant"),
+				View:        ColorVariant,
+			},
 		},
 	}
 }
@@ -98,6 +104,56 @@ func States(c *ui.Context) {
 		widgets.Button(c, "禁用", widgets.Disabled(true))
 		widgets.Button(c, "加载中", widgets.Loading(true))
 		widgets.Button(c, "删除", widgets.Text(), widgets.Danger())
+	})
+}
+
+// /sample
+
+// sample:colorVariant
+// ColorVariant 对齐 antd 5.27 Button 文档的 Color & Variant 矩阵：
+// 六种变体（实心/描边/虚线/填充/文字/链接）× 六种色彩
+// （默认/主要/危险/紫/幽蓝/青），color 与 variant 组合派生全部变体。
+func ColorVariant(c *ui.Context) {
+	variants := []struct {
+		label string
+		opt   widgets.ButtonOption
+	}{
+		{"实心 Solid", widgets.Variant(widgets.VariantSolid)},
+		{"描边 Outlined", nil},
+		{"虚线 Dashed", widgets.Variant(widgets.VariantDashed)},
+		{"填充 Filled", widgets.Variant(widgets.VariantFilled)},
+		{"文字 Text", widgets.Variant(widgets.VariantText)},
+		{"链接 Link", widgets.Variant(widgets.VariantLink)},
+	}
+	colors := []struct {
+		label string
+		color widgets.ButtonColor
+	}{
+		{"默认", widgets.ColorDefault},
+		{"主要", widgets.ColorPrimary},
+		{"危险", widgets.ColorDanger},
+		{"紫", widgets.ColorPurple},
+		{"幽蓝", widgets.ColorGeekblue},
+		{"青", widgets.ColorCyan},
+	}
+
+	col := ui.Column(c).Gap(12)
+	col.Children(func() {
+		for _, v := range variants {
+			row := ui.Row(c).Gap(8).AlignItems(ui.Center)
+			row.Children(func() {
+				ui.Text(c, v.label).
+					TextColor(c.Theme().TextMuted).
+					SingleLine()
+				for _, cl := range colors {
+					opts := []widgets.ButtonOption{widgets.Color(cl.color)}
+					if v.opt != nil {
+						opts = append(opts, v.opt)
+					}
+					widgets.Button(c, cl.label, opts...)
+				}
+			})
+		}
 	})
 }
 

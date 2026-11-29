@@ -180,7 +180,7 @@ func Tour(c *ui.Context, open *bool, steps []TourStep, current *int, opts ...Tou
 			row := ui.Row(c).Gap(t.Space(2)).Justify(ui.End)
 			row.Children(func() {
 				ui.Textf(c, "%d / %d", *current+1, len(steps)).
-					TextColor(t.TextMuted).FontSize(internal.Rem(t, 0.8))
+					TextColor(t.TextMuted).FontSize(internal.FontText(t, 0.8))
 				if Button(c, cfg.skipText, Size(Small)).Clicked() {
 					*open = false
 				}

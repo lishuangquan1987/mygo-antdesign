@@ -202,7 +202,7 @@ func toolGroup(c *ui.Context, label string, body func()) ui.Element {
 	t := c.Theme()
 	group := ui.Row(c).AlignItems(ui.Center).Gap(t.Space(1))
 	group.Children(func() {
-		ui.Text(c, label).TextColor(t.TextMuted).FontSize(internal.Rem(t, 0.75)).SingleLine()
+		ui.Text(c, label).TextColor(t.TextMuted).FontSize(internal.FontText(t, 0.75)).SingleLine()
 		body()
 	})
 	return group
@@ -223,7 +223,7 @@ func (g *Gallery) header(c *ui.Context) {
 		Border(1, t.Border).BorderWidth(0, 0, 1, 0)
 	head.Children(func() {
 		ui.Textf(c, "%s / %s / %s", homeName, d.Category, d.Name).
-			TextColor(t.TextMuted).FontSize(internal.Rem(t, 0.72))
+			TextColor(t.TextMuted).FontSize(internal.FontText(t, 0.72))
 
 		title := ui.Row(c).AlignItems(ui.Center).Gap(t.Space(2))
 		title.Children(func() {
@@ -416,7 +416,7 @@ func (g *Gallery) demoCard(c *ui.Context, page string, index int, s samples.Samp
 			ui.Textf(c, "%02d. %s", index+1, s.Title).
 				FontSize(internal.Rem(t, 1.0)).FontWeight(600).TextColor(t.Text)
 			if s.Description != "" {
-				ui.Text(c, s.Description).TextColor(t.TextMuted).FontSize(internal.Rem(t, 0.82))
+				ui.Text(c, s.Description).TextColor(t.TextMuted).FontSize(internal.FontText(t, 0.82))
 			}
 		})
 

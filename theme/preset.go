@@ -4,14 +4,23 @@ import "github.com/egoist/mygo/ui"
 
 // antd 6.7.2 默认色板（v6 与 v5 视觉默认 Token 一致；docs/04-theme-system.md 的映射表）。
 var (
-	antdBlue       = ui.Hex("#1677ff") // colorPrimary（亮）
-	antdBlueDark   = ui.Hex("#1668dc") // colorPrimary（暗）
-	antdGreen      = ui.Hex("#52c41a") // colorSuccess（亮）
-	antdGreenDark  = ui.Hex("#49aa19") // colorSuccess（暗）
-	antdGold       = ui.Hex("#faad14") // colorWarning（亮）
-	antdGoldDark   = ui.Hex("#d89614") // colorWarning（暗）
-	antdRed        = ui.Hex("#ff4d4f") // colorError（亮）
-	antdRedDark    = ui.Hex("#dc4446") // colorError（暗）
+	antdBlue      = ui.Hex("#1677ff") // colorPrimary（亮）
+	antdBlueDark  = ui.Hex("#1668dc") // colorPrimary（暗）
+	antdGreen     = ui.Hex("#52c41a") // colorSuccess（亮）
+	antdGreenDark = ui.Hex("#49aa19") // colorSuccess（暗）
+	antdGold      = ui.Hex("#faad14") // colorWarning（亮）
+	antdGoldDark  = ui.Hex("#d89614") // colorWarning（暗）
+	antdRed       = ui.Hex("#ff4d4f") // colorError（亮）
+	antdRedDark   = ui.Hex("#dc4446") // colorError（暗）
+	antdPurple    = ui.Hex("#722ed1") // colorPurple（亮暗同值）
+	antdGeekblue  = ui.Hex("#2f54eb") // colorGeekblue（亮暗同值）
+	antdCyan      = ui.Hex("#13c2c2") // colorCyan（亮暗同值）
+
+	// 扩展色板导出：ui.Theme 无对应槽位，internal 的按钮色板直接
+	// 引用这些变量（单一来源仍是这里的 antd 官方色值）。
+	PurpleColor    = antdPurple
+	GeekblueColor  = antdGeekblue
+	CyanColor      = antdCyan
 	antdGrayBorder = ui.Hex("#d9d9d9") // colorBorder（亮）
 	antdLayout     = ui.Hex("#f5f5f5") // colorBgLayout（亮）
 	antdDarkBg     = ui.Hex("#000000") // colorBgLayout（暗）
@@ -28,6 +37,9 @@ func Light(opts ...Option) *AntToken {
 		Warning:       antdGold,
 		Error:         antdRed,
 		Info:          antdBlue,
+		Purple:        antdPurple,
+		Geekblue:      antdGeekblue,
+		Cyan:          antdCyan,
 		Text:          black.Alpha(0.88), // antd colorText
 		TextSecondary: black.Alpha(0.65), // antd colorTextSecondary
 		BgContainer:   white,             // antd colorBgContainer
@@ -50,6 +62,9 @@ func Dark(opts ...Option) *AntToken {
 		Warning:       antdGoldDark,
 		Error:         antdRedDark,
 		Info:          antdBlueDark,
+		Purple:        antdPurple,
+		Geekblue:      antdGeekblue,
+		Cyan:          antdCyan,
 		Text:          white.Alpha(0.85), // antd colorText（dark）
 		TextSecondary: white.Alpha(0.65), // antd colorTextSecondary（dark）
 		BgContainer:   antdDarkPanel,

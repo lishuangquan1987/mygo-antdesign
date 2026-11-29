@@ -138,6 +138,20 @@ func Demo() samples.WidgetDemo {
 				View:        MentionsOptsDemo,
 				Page:        "Mentions",
 			},
+{
+				Title:       "多选禁用",
+				Description: "SelectMulti 禁用后保留已选标签但不可改。",
+				Code:        samples.Extract(demoSrc, "multidisabled"),
+				View:        MultiDisabledDemo,
+				Page:        "Select",
+			},
+			{
+				Title:       "自动补全建议",
+				Description: "AutoComplete 保留输入并给出候选。",
+				Code:        samples.Extract(demoSrc, "autosuggest"),
+				View:        AutoSuggestDemo,
+				Page:        "Autocomplete",
+			},
 		},
 	}
 }
@@ -385,6 +399,28 @@ func MentionsOptsDemo(c *ui.Context) {
 	v := ui.Local(col, "ant.sample.select.mentions2", func() string { return "" })
 	col.Children(func() {
 		widgets.Mentions(c, v, []string{"张三", "李四", "王五"}, widgets.ControlPlaceholder("输入 @ 召唤成员"))
+	})
+}
+
+// /sample
+
+// sample:multidisabled
+func MultiDisabledDemo(c *ui.Context) {
+	col := ui.Column(c).FillWidth()
+	tags := ui.Local(col, "ant.sample.select.mdis", func() []string { return []string{"北京", "上海"} })
+	col.Children(func() {
+		widgets.SelectMulti(c, tags, []string{"北京", "上海", "广州", "深圳"}, widgets.ControlDisabled(true))
+	})
+}
+
+// /sample
+
+// sample:autosuggest
+func AutoSuggestDemo(c *ui.Context) {
+	col := ui.Column(c).FillWidth()
+	v := ui.Local(col, "ant.sample.select.autosug", func() string { return "" })
+	col.Children(func() {
+		widgets.AutoComplete(c, v, []string{"北京", "上海", "广州", "深圳"}, widgets.ControlPlaceholder("输入城市名"))
 	})
 }
 

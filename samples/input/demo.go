@@ -195,6 +195,27 @@ func Demo() samples.WidgetDemo {
 				View:        CalendarReadonlyDemo,
 				Page:        "Calendar",
 			},
+{
+				Title:       "日期尺寸",
+				Description: "DatePicker 三档尺寸。",
+				Code:        samples.Extract(demoSrc, "datesize"),
+				View:        DateSizeDemo,
+				Page:        "DateInput",
+			},
+			{
+				Title:       "时间尺寸",
+				Description: "TimePicker 三档尺寸。",
+				Code:        samples.Extract(demoSrc, "timesize"),
+				View:        TimeSizeDemo,
+				Page:        "TimeInput",
+			},
+			{
+				Title:       "搜索框尺寸",
+				Description: "SearchInput 同样支持尺寸档。",
+				Code:        samples.Extract(demoSrc, "searchsize"),
+				View:        SearchSizeDemo,
+				Page:        "SearchInput",
+			},
 		},
 	}
 }
@@ -582,6 +603,45 @@ func CalendarReadonlyDemo(c *ui.Context) {
 	})
 	col.Children(func() {
 		widgets.Calendar(c, date)
+	})
+}
+
+// /sample
+
+// sample:datesize
+func DateSizeDemo(c *ui.Context) {
+	col := ui.Column(c).FillWidth().Gap(c.Theme().Space(2))
+	a := ui.Local(col, "ant.sample.input.ds1", func() time.Time { return time.Date(2026, 11, 27, 0, 0, 0, 0, time.Local) })
+	b := ui.Local(col, "ant.sample.input.ds2", func() time.Time { return time.Date(2026, 11, 28, 0, 0, 0, 0, time.Local) })
+	col.Children(func() {
+		widgets.DatePicker(c, a, widgets.InputSize(widgets.Small))
+		widgets.DatePicker(c, b, widgets.InputSize(widgets.Large))
+	})
+}
+
+// /sample
+
+// sample:timesize
+func TimeSizeDemo(c *ui.Context) {
+	col := ui.Column(c).FillWidth().Gap(c.Theme().Space(2))
+	a := ui.Local(col, "ant.sample.input.ts1", func() time.Time { return time.Date(2026, 11, 27, 9, 0, 0, 0, time.Local) })
+	b := ui.Local(col, "ant.sample.input.ts2", func() time.Time { return time.Date(2026, 11, 27, 18, 30, 0, 0, time.Local) })
+	col.Children(func() {
+		widgets.TimePicker(c, a, widgets.InputSize(widgets.Small))
+		widgets.TimePicker(c, b, widgets.InputSize(widgets.Large))
+	})
+}
+
+// /sample
+
+// sample:searchsize
+func SearchSizeDemo(c *ui.Context) {
+	col := ui.Column(c).FillWidth().Gap(c.Theme().Space(2))
+	a := ui.Local(col, "ant.sample.input.ss1", func() string { return "" })
+	b := ui.Local(col, "ant.sample.input.ss2", func() string { return "" })
+	col.Children(func() {
+		widgets.SearchInput(c, a, widgets.InputSize(widgets.Small), widgets.PlaceholderText("小搜索框"))
+		widgets.SearchInput(c, b, widgets.InputSize(widgets.Large), widgets.PlaceholderText("大搜索框"))
 	})
 }
 

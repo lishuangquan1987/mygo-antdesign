@@ -74,6 +74,76 @@ func Demo() samples.WidgetDemo {
 				Code:        samples.Extract(demoSrc, "carousel"),
 				View:        CarouselDemo,
 			},
+{
+				Title:       "状态标签",
+				Description: "Tag 的语义色标签：成功 / 警告 / 错误 / 主色。",
+				Code:        samples.Extract(demoSrc, "tagstatus"),
+				View:        TagStatusDemo,
+				Page:        "Tag",
+			},
+			{
+				Title:       "只读评分",
+				Description: "Rate 禁用后展示评分但不响应点击。",
+				Code:        samples.Extract(demoSrc, "ratereadonly"),
+				View:        RateReadonlyDemo,
+				Page:        "Rating",
+			},
+			{
+				Title:       "固定步长",
+				Description: "StepSlider 按 step 吸附刻度。",
+				Code:        samples.Extract(demoSrc, "sliderstep"),
+				View:        SliderStepDemo,
+				Page:        "Slider",
+			},
+			{
+				Title:       "分组禁用",
+				Description: "ToggleGroup 整组禁用。",
+				Code:        samples.Extract(demoSrc, "togglegroupdisabled"),
+				View:        ToggleGroupDisabledDemo,
+				Page:        "ToggleGroup",
+			},
+			{
+				Title:       "开关按钮禁用",
+				Description: "Toggle 禁用态，保持按下外观但不可点。",
+				Code:        samples.Extract(demoSrc, "toggledisabled"),
+				View:        ToggleDisabledDemo,
+				Page:        "Toggle",
+			},
+			{
+				Title:       "取色块",
+				Description: "ColorWell 小色块，点击展开取色。",
+				Code:        samples.Extract(demoSrc, "colorwell"),
+				View:        ColorWellDemo,
+				Page:        "ColorWell",
+			},
+			{
+				Title:       "常驻色板",
+				Description: "ColorPanel 直接铺开色板，适合设置面板。",
+				Code:        samples.Extract(demoSrc, "colorpanel"),
+				View:        ColorPanelDemo,
+				Page:        "ColorPicker",
+			},
+			{
+				Title:       "步进范围",
+				Description: "Stepper 限定上下限与步长。",
+				Code:        samples.Extract(demoSrc, "stepperrange"),
+				View:        StepperDemo2,
+				Page:        "Stepper",
+			},
+			{
+				Title:       "小数范围",
+				Description: "DecimalInput 用字符串上下限约束精度。",
+				Code:        samples.Extract(demoSrc, "decimalrange"),
+				View:        DecimalDemo,
+				Page:        "DecimalInput",
+			},
+			{
+				Title:       "可排序表格",
+				Description: "TableColumn.Sortable 点击表头排序。",
+				Code:        samples.Extract(demoSrc, "tablesort"),
+				View:        TableSortDemo,
+				Page:        "Table",
+			},
 		},
 	}
 }
@@ -240,6 +310,131 @@ func TreeSelectDisabledDemo(c *ui.Context) {
 			}},
 			{Label: "产品部", Key: "pm"},
 		}, extra.TreeSelectDisabled(true))
+	})
+}
+
+// /sample
+
+// sample:tagstatus
+func TagStatusDemo(c *ui.Context) {
+	row := ui.Row(c).Gap(c.Theme().Space(2)).Wrap()
+	row.Children(func() {
+		widgets.Tag(c, "成功", widgets.TagSuccess())
+		widgets.Tag(c, "警告", widgets.TagWarning())
+		widgets.Tag(c, "错误", widgets.TagError())
+		widgets.Tag(c, "主色", widgets.TagPrimary())
+	})
+}
+
+// /sample
+
+// sample:ratereadonly
+func RateReadonlyDemo(c *ui.Context) {
+	col := ui.Column(c)
+	score := ui.Local(col, "ant.sample.extra.ratereadonly", func() int { return 3 })
+	col.Children(func() {
+		widgets.Rate(c, score, 5, widgets.ControlDisabled(true))
+	})
+}
+
+// /sample
+
+// sample:sliderstep
+func SliderStepDemo(c *ui.Context) {
+	col := ui.Column(c).FillWidth()
+	v := ui.Local(col, "ant.sample.extra.sliderstep", func() float64 { return 30 })
+	col.Children(func() {
+		widgets.StepSlider(c, v, 0, 100, 10).FillWidth()
+	})
+}
+
+// /sample
+
+// sample:togglegroupdisabled
+func ToggleGroupDisabledDemo(c *ui.Context) {
+	col := ui.Column(c)
+	sel := ui.Local(col, "ant.sample.extra.tgdis", func() int { return 1 })
+	col.Children(func() {
+		widgets.ToggleGroup(c, sel, []string{"左", "中", "右"}, widgets.ControlDisabled(true))
+	})
+}
+
+// /sample
+
+// sample:toggledisabled
+func ToggleDisabledDemo(c *ui.Context) {
+	col := ui.Column(c)
+	on := ui.Local(col, "ant.sample.extra.tgdon", func() bool { return true })
+	off := ui.Local(col, "ant.sample.extra.tgdoff", func() bool { return false })
+	col.Children(func() {
+		row := ui.Row(c).Gap(c.Theme().Space(2))
+		row.Children(func() {
+			widgets.Toggle(c, on, "B", widgets.ControlDisabled(true))
+			widgets.Toggle(c, off, "I", widgets.ControlDisabled(true))
+		})
+	})
+}
+
+// /sample
+
+// sample:colorwell
+func ColorWellDemo(c *ui.Context) {
+	col := ui.Column(c)
+	colr := ui.Local(col, "ant.sample.extra.colorwell", func() ui.Color { return ui.Hex("#1677ff") })
+	col.Children(func() {
+		widgets.ColorWell(c, colr)
+	})
+}
+
+// /sample
+
+// sample:colorpanel
+func ColorPanelDemo(c *ui.Context) {
+	col := ui.Column(c).FillWidth()
+	colr := ui.Local(col, "ant.sample.extra.colorpanel", func() ui.Color { return ui.Hex("#722ed1") })
+	col.Children(func() {
+		widgets.ColorPanel(c, colr)
+	})
+}
+
+// /sample
+
+// sample:stepperrange
+func StepperDemo2(c *ui.Context) {
+	col := ui.Column(c)
+	v := ui.Local(col, "ant.sample.extra.stepper2", func() float64 { return 5 })
+	col.Children(func() {
+		widgets.Stepper(c, v, 0, 10, 1)
+	})
+}
+
+// /sample
+
+// sample:decimalrange
+func DecimalDemo(c *ui.Context) {
+	col := ui.Column(c).FillWidth()
+	v := ui.Local(col, "ant.sample.extra.decimal", func() string { return "1.50" })
+	col.Children(func() {
+		widgets.DecimalInput(c, v, "0", "9.99", "0.01")
+	})
+}
+
+// /sample
+
+// sample:tablesort
+func TableSortDemo(c *ui.Context) {
+	col := ui.Column(c).FillWidth()
+	col.Children(func() {
+		widgets.Table(c,
+			[]widgets.TableColumn{
+				{Title: "部门", Sortable: true},
+				{Title: "人数", Width: 100},
+			},
+			[][]string{
+				{"平台研发", "32"},
+				{"产品设计", "12"},
+				{"质量保障", "8"},
+			})
 	})
 }
 

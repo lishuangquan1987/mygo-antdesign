@@ -188,6 +188,13 @@ func Demo() samples.WidgetDemo {
 				View:        NumSizeDemo,
 				Page:        "NumberInput",
 			},
+{
+				Title:       "日历只读",
+				Description: "Calendar 展示当前选择日期，可配合禁用选项只读浏览。",
+				Code:        samples.Extract(demoSrc, "calendarreadonly"),
+				View:        CalendarReadonlyDemo,
+				Page:        "Calendar",
+			},
 		},
 	}
 }
@@ -562,6 +569,19 @@ func NumSizeDemo(c *ui.Context) {
 	col.Children(func() {
 		widgets.NumberInput(c, a, 0, 100, 1, widgets.InputSize(widgets.Small))
 		widgets.NumberInput(c, b, 0, 100, 1, widgets.InputSize(widgets.Large), widgets.InputDisabled(true))
+	})
+}
+
+// /sample
+
+// sample:calendarreadonly
+func CalendarReadonlyDemo(c *ui.Context) {
+	col := ui.Column(c).FillWidth()
+	date := ui.Local(col, "ant.sample.input.calro", func() time.Time {
+		return time.Date(2026, 11, 27, 0, 0, 0, 0, time.Local)
+	})
+	col.Children(func() {
+		widgets.Calendar(c, date)
 	})
 }
 

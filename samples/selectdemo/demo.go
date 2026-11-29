@@ -124,6 +124,20 @@ func Demo() samples.WidgetDemo {
 				View:        SelectDisabledDemo,
 				Page:        "Select",
 			},
+{
+				Title:       "复选框分组",
+				Description: "CheckboxGroup 给一组复选框加分组标题。",
+				Code:        samples.Extract(demoSrc, "checkboxgroup"),
+				View:        CheckboxGroupDemo,
+				Page:        "Checkbox",
+			},
+			{
+				Title:       "提及候选",
+				Description: "Mentions 输入 @ 弹出候选，ControlPlaceholder 定制占位文字。",
+				Code:        samples.Extract(demoSrc, "mentionsopts"),
+				View:        MentionsOptsDemo,
+				Page:        "Mentions",
+			},
 		},
 	}
 }
@@ -345,6 +359,32 @@ func CheckboxDisabledDemo(c *ui.Context) {
 	col.Children(func() {
 		widgets.Checkbox(c, on, "已勾选（禁用）", widgets.ControlDisabled(true))
 		widgets.Checkbox(c, off, "未勾选（禁用）", widgets.ControlDisabled(true))
+	})
+}
+
+// /sample
+
+// sample:checkboxgroup
+func CheckboxGroupDemo(c *ui.Context) {
+	col := ui.Column(c).Gap(6)
+	a := ui.Local(col, "ant.sample.select.cg1", func() bool { return true })
+	b := ui.Local(col, "ant.sample.select.cg2", func() bool { return false })
+	col.Children(func() {
+		widgets.CheckboxGroup(c, "通知方式", func() {
+			widgets.Checkbox(c, a, "邮件")
+			widgets.Checkbox(c, b, "短信")
+		})
+	})
+}
+
+// /sample
+
+// sample:mentionsopts
+func MentionsOptsDemo(c *ui.Context) {
+	col := ui.Column(c).FillWidth()
+	v := ui.Local(col, "ant.sample.select.mentions2", func() string { return "" })
+	col.Children(func() {
+		widgets.Mentions(c, v, []string{"张三", "李四", "王五"}, widgets.ControlPlaceholder("输入 @ 召唤成员"))
 	})
 }
 

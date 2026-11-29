@@ -101,13 +101,14 @@
 | P1-1 | Card 额外操作与操作栏 / Statistic 前缀后缀趋势 / Descriptions 带边框列数 / Timeline 进行中节点 / Empty 自定义 / Result 三状态 / Skeleton 组合 | ✅ |
 | P1-2 | Input 前缀后缀 / Input 密码框 / TextArea 字数限制 / Alert 带描述可关闭 / Progress 线形状态 / Pagination 总数页长 | ✅ |
 | P1-3 | Flex 对齐与换行 / Checkbox 复选框禁用 | ✅ |
+| P1-4 | Input 尺寸·只读·单行字数 / TextArea 行数 / Alert 四类型 / Modal 文案·单按钮 / Drawer 宽度·可关闭 / Breadcrumb 可点击 / Sidebar 宽度 / Pagination 禁用 / Badge 圆点 / FloatButton 偏移 / Space 垂直·对齐·撑满 / Flex 列方向 / Grid 多列 / Tour 文案 / Popconfirm 文案 / Collapse 手风琴 / Image 预览开关 / List 纯展示 / 虚线分割 / 文字状态 / 标题级别 / 表单必填帮助 / 数字输入尺寸 / CheckboxGroup / Mentions 候选 / Calendar | ✅ |
 | P1-4 | Select 尺寸与状态 / Tag 状态标签 / Checkbox 受控组 / Radio 按钮组 / Switch 加载中 / Slider 刻度 / Steps 竖向 / Tree 受控展开 | ⏳ 下一批 |
 | P2-1 | Table bordered/size/row-selection/summary | ⏳ 需扩控件 |
 | P2-2 | Form layout/disabled/required-mark | ⏳ 需扩控件 |
 | P2-3 | Upload picture-card/drag/fileList | ⏳ 需扩控件 |
 | P2-4 | DatePicker range-picker/size/status | ⏳ 需扩控件 |
 
-已补示例：15 个（示例总数 130 → 145），覆盖 13 个页面。
+已补示例：47 个（示例总数 130 → 177），覆盖 30+ 页面；缺口 1085 → 1038。
 
 ## 验收（每个批次）
 

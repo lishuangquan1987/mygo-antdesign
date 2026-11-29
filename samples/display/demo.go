@@ -352,6 +352,13 @@ func Demo() samples.WidgetDemo {
 				View:        TimelineColorsDemo,
 				Page:        "Timeline",
 			},
+			{
+				Title:       "标题带边框",
+				Description: "DescriptionsTitle 与 Bordered 组合的完整信息卡。",
+				Code:        samples.Extract(demoSrc, "desccombo"),
+				View:        DescComboDemo,
+				Page:        "Descriptions",
+			},
 		},
 	}
 }
@@ -1078,6 +1085,21 @@ func TimelineColorsDemo(c *ui.Context) {
 			{Title: "灰度发布", Description: "2026-11-29 10:20", Color: widgets.TimelineBlue},
 			{Title: "监控告警", Description: "2026-11-29 10:41", Color: widgets.TimelineRed},
 		})
+	})
+}
+
+// /sample
+
+// sample:desccombo
+func DescComboDemo(c *ui.Context) {
+	col := ui.Column(c).FillWidth()
+	col.Children(func() {
+		widgets.Descriptions(c, []widgets.DescriptionItem{
+			{Label: "订单号", Value: "SO-20261129-001"},
+			{Label: "金额", Value: "¥ 1,280.00"},
+			{Label: "状态", Value: "已支付"},
+			{Label: "下单人", Value: "李双全"},
+		}, widgets.DescriptionsTitle("订单详情"), widgets.DescriptionsBordered(true), widgets.DescriptionsColumns(2))
 	})
 }
 

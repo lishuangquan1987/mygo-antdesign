@@ -308,6 +308,13 @@ func Demo() samples.WidgetDemo {
 				View:        TextAreaClearDemo,
 				Page:        "TextArea",
 			},
+			{
+				Title:       "数字带单位",
+				Description: "NumberInput 用 InputSuffix 显示单位。",
+				Code:        samples.Extract(demoSrc, "numunit"),
+				View:        NumUnitDemo,
+				Page:        "NumberInput",
+			},
 		},
 	}
 }
@@ -955,6 +962,23 @@ func TextAreaClearDemo(c *ui.Context) {
 	v := ui.Local(col, "ant.sample.input.taclear", func() string { return "多行文本也可以清除" })
 	col.Children(func() {
 		widgets.TextArea(c, v, widgets.Rows(3), widgets.InputAllowClear())
+	})
+}
+
+// /sample
+
+// sample:numunit
+func NumUnitDemo(c *ui.Context) {
+	col := ui.Column(c).FillWidth().Gap(c.Theme().Space(2))
+	a := ui.Local(col, "ant.sample.input.numunit1", func() float64 { return 80 })
+	b := ui.Local(col, "ant.sample.input.numunit2", func() float64 { return 500 })
+	col.Children(func() {
+		widgets.NumberInput(c, a, 0, 100, 1, widgets.InputSuffix(func(c *ui.Context) {
+			ui.Text(c, "%").TextColor(c.Theme().TextMuted)
+		}))
+		widgets.NumberInput(c, b, 0, 9999, 10, widgets.InputSuffix(func(c *ui.Context) {
+			ui.Text(c, "ms").TextColor(c.Theme().TextMuted)
+		}))
 	})
 }
 

@@ -286,6 +286,13 @@ func Demo() samples.WidgetDemo {
 				View:        TableSummaryDemo,
 				Page:        "Table",
 			},
+			{
+				Title:       "多选加翻页",
+				Description: "TableSelection 与 TablePagination 组合。",
+				Code:        samples.Extract(demoSrc, "tableselp"),
+				View:        TableSelPageDemo,
+				Page:        "Table",
+			},
 		},
 	}
 }
@@ -906,6 +913,30 @@ func TableSummaryDemo(c *ui.Context) {
 				ui.Text(c, "17,600").TextColor(c.Theme().Text).FontWeight(600).FontSize(c.Theme().FontSize)
 			})
 		}))
+	})
+}
+
+// /sample
+
+// sample:tableselp
+func TableSelPageDemo(c *ui.Context) {
+	cols := []widgets.TableColumn{{Title: "成员"}, {Title: "角色", Width: 96}, {Title: "状态", Width: 84}}
+	rows := make([][]string, 0, 7)
+	for i := 0; i < 7; i++ {
+		rows = append(rows, []string{
+			fmt.Sprintf("成员 %d", i+1),
+			"开发者",
+			"在职",
+		})
+	}
+	col := ui.Column(c).FillWidth().Gap(c.Theme().Space(1))
+	sel := ui.Local(col, "ant.sample.extra.tableselp.sel", func() ui.Selection[int] { return ui.Selection[int]{} })
+	page := ui.Local(col, "ant.sample.extra.tableselp.page", func() int { return 1 })
+	col.Children(func() {
+		widgets.Table(c, cols, rows,
+			widgets.TableSelection(sel),
+			widgets.TablePagination(3, page, nil))
+		ui.Textf(c, "已选 %d 人", sel.Len()).TextColor(c.Theme().TextMuted)
 	})
 }
 

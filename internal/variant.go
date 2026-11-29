@@ -109,10 +109,47 @@ func ButtonPalette2(t *ui.Theme, variant, color string) ButtonPalette {
 // lighten/danger 系的 hover 与 pressed 派生：hover 提亮、pressed 加深
 // （暗色主题的实底按钮 hover 同样更亮，与 antd dark 行为一致）。
 func lighten(t *ui.Theme, c ui.Color) ui.Color {
+	if v, ok := paletteHover(t, c); ok {
+		return v
+	}
 	return c.Mix(ui.RGB(255, 255, 255), 0.12)
 }
 
+// paletteHover 语义色命中 antd 官方色板时返回 5 号色（hover），
+// 非语义色（品牌自定义色等）返回 ok=false 交给混合兜底。
+func paletteHover(t *ui.Theme, c ui.Color) (ui.Color, bool) {
+	switch c {
+	case t.Accent:
+		return theme.BlueHover, true
+	case t.Danger:
+		return theme.RedHover, true
+	case t.Success:
+		return theme.GreenHover, true
+	case t.Warning:
+		return theme.GoldHover, true
+	}
+	return ui.Color{}, false
+}
+
+// paletteActive 同 paletteHover，取 7 号色（active/pressed）。
+func paletteActive(t *ui.Theme, c ui.Color) (ui.Color, bool) {
+	switch c {
+	case t.Accent:
+		return theme.BlueActive, true
+	case t.Danger:
+		return theme.RedActive, true
+	case t.Success:
+		return theme.GreenActive, true
+	case t.Warning:
+		return theme.GoldActive, true
+	}
+	return ui.Color{}, false
+}
+
 func darken(t *ui.Theme, c ui.Color) ui.Color {
+	if v, ok := paletteActive(t, c); ok {
+		return v
+	}
 	if t.Dark {
 		return c.Mix(ui.RGB(255, 255, 255), 0.06)
 	}

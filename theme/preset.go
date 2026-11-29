@@ -18,6 +18,17 @@ var (
 
 	// 扩展色板导出：ui.Theme 无对应槽位，internal 的按钮色板直接
 	// 引用这些变量（单一来源仍是这里的 antd 官方色值）。
+	// antd 官方色板 5 号（hover）/ 7 号（active）——交互态不靠混合估算，
+	// 直接用色板值，与 antd 官网按钮三态完全一致。
+	BlueHover   = ui.Hex("#4096ff") // blue-5
+	BlueActive  = ui.Hex("#0958d9") // blue-7
+	RedHover    = ui.Hex("#ff7875") // red-5
+	RedActive   = ui.Hex("#d9363e") // red-7
+	GreenHover  = ui.Hex("#73d13d") // green-5
+	GreenActive = ui.Hex("#389e0d") // green-7
+	GoldHover   = ui.Hex("#ffc53d") // gold-5
+	GoldActive  = ui.Hex("#d48806") // gold-7
+
 	PurpleColor    = antdPurple
 	GeekblueColor  = antdGeekblue
 	CyanColor      = antdCyan

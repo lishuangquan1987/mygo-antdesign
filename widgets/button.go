@@ -167,6 +167,9 @@ func Button(c *ui.Context, label string, opts ...ButtonOption) ui.Element {
 		}
 	}
 
+	// 注意：禁用态描边由 ui.ButtonBase.Disabled(true) 自行绘制（#EAEAEA），
+	// 与 antd 的 colorBorder #d9d9d9 差一档；此处设置会被原语覆盖，
+	// 若要精确对齐需改为「不禁用原语 + 自行拦截点击」，记入待优化。
 	el.Background(bg)
 	if pal.BorderWidth > 0 {
 		el.Border(pal.BorderWidth, border)

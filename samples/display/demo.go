@@ -199,7 +199,7 @@ func Demo() samples.WidgetDemo {
 				Page:        "List",
 			},
 			{
-				Title:       "数值格式化",
+				Title:       "千分位格式",
 				Description: "StatisticFormatter 自定义数字格式（如千分位）。",
 				Code:        samples.Extract(demoSrc, "statfmt"),
 				View:        StatFormatterDemo,

@@ -358,9 +358,25 @@ func ProgressLine(c *ui.Context, value float64, opts ...ProgressOption) ui.Eleme
 	if frac > 1 {
 		frac = 1
 	}
+	// 状态色（antd status）：成功绿 / 异常红 / 默认主色。轨道用浅填充色。
+	barColor := t.Accent
+	switch cfg.status {
+	case ProgressSuccess:
+		barColor = t.Success
+	case ProgressError:
+		barColor = t.Danger
+	}
+
+	// antd 线形进度条默认高 8px（= Space(2)）。
+	h := t.Space(2)
 	row := ui.Row(c).Gap(t.Space(2)).AlignItems(ui.Center)
 	row.Children(func() {
-		ui.Progress(c, frac).Grow(1).Height(t.Space(2))
+		track := ui.Row(c).Grow(1).Height(h).Radius(h).Background(t.SurfacePressed)
+		track.Children(func() {
+			if frac > 0 {
+				ui.Box(c).Height(h).Radius(h).BasisPercent(float32(frac * 100)).Background(barColor)
+			}
+		})
 		if cfg.showText {
 			pct := int(value + 0.5)
 			ui.Textf(c, "%d%%", pct).TextColor(t.Text).FontSize(t.FontSize).SingleLine()

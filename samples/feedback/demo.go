@@ -48,7 +48,7 @@ func Demo() samples.WidgetDemo {
 			},
 			{
 				Title:       "线形与环形",
-				Description: "线形进度条带百分比文本；环形进度条支持默认/成功/异常三态。",
+				Description: "线形与环形均支持默认 / 成功 / 异常三态与百分比文本。",
 				Code:        samples.Extract(demoSrc, "progressstatus"),
 				View:        ProgressStatusDemo,
 				Page:        "Progress",
@@ -437,8 +437,9 @@ func ConfirmDemo(c *ui.Context) {
 func ProgressStatusDemo(c *ui.Context) {
 	col := ui.Column(c).FillWidth().Gap(c.Theme().Space(3))
 	col.Children(func() {
-		widgets.ProgressLine(c, 100, widgets.ProgressShowText()).FillWidth()
-		widgets.ProgressLine(c, 68, widgets.ProgressShowText()).FillWidth()
+		widgets.ProgressLine(c, 45, widgets.ProgressShowText()).FillWidth()
+		widgets.ProgressLine(c, 100, widgets.ProgressShowText(), widgets.ProgressStatusOpt(widgets.ProgressSuccess)).FillWidth()
+		widgets.ProgressLine(c, 68, widgets.ProgressShowText(), widgets.ProgressStatusOpt(widgets.ProgressError)).FillWidth()
 		row := ui.Row(c).Gap(c.Theme().Space(4)).AlignItems(ui.Center)
 		row.Children(func() {
 			widgets.ProgressCircle(c, 68, widgets.ProgressShowText())

@@ -251,6 +251,13 @@ func Demo() samples.WidgetDemo {
 				View:        DecimalStepDemo,
 				Page:        "DecimalInput",
 			},
+			{
+				Title:       "日历禁用",
+				Description: "Calendar 禁用后仅浏览不可改。",
+				Code:        samples.Extract(demoSrc, "caldisabled"),
+				View:        CalendarDisabledDemo,
+				Page:        "Calendar",
+			},
 		},
 	}
 }
@@ -734,6 +741,19 @@ func DecimalStepDemo(c *ui.Context) {
 	v := ui.Local(col, "ant.sample.input.decstep", func() string { return "1.00" })
 	col.Children(func() {
 		widgets.DecimalInput(c, v, "0.0", "9.5", "0.5")
+	})
+}
+
+// /sample
+
+// sample:caldisabled
+func CalendarDisabledDemo(c *ui.Context) {
+	col := ui.Column(c).FillWidth()
+	date := ui.Local(col, "ant.sample.input.caldis", func() time.Time {
+		return time.Date(2026, 11, 20, 0, 0, 0, 0, time.Local)
+	})
+	col.Children(func() {
+		widgets.Calendar(c, date, widgets.ControlDisabled(true))
 	})
 }
 

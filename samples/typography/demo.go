@@ -56,6 +56,13 @@ func Demo() samples.WidgetDemo {
 				View:        TitleLevelsDemo,
 				Page:        "Title",
 			},
+			{
+				Title:       "多段代码",
+				Description: "Code 行内代码与独立代码块混排。",
+				Code:        samples.Extract(demoSrc, "codeblocks"),
+				View:        CodeBlocksDemo,
+				Page:        "Code",
+			},
 		},
 	}
 }
@@ -124,6 +131,21 @@ func TitleLevelsDemo(c *ui.Context) {
 		widgets.Title(c, "三级标题", widgets.H3)
 		widgets.Title(c, "四级标题", widgets.H4)
 		widgets.Title(c, "五级标题", widgets.H5)
+	})
+}
+
+// /sample
+
+// sample:codeblocks
+func CodeBlocksDemo(c *ui.Context) {
+	col := ui.Column(c).Gap(c.Theme().Space(2))
+	col.Children(func() {
+		row := ui.Row(c).Gap(c.Theme().Space(2)).AlignItems(ui.Center)
+		row.Children(func() {
+			widgets.Paragraph(c, "安装命令：")
+			widgets.Code(c, "go get github.com/lishuangquan1987/mygo-antdesign")
+		})
+		widgets.Code(c, "theme.Apply(c, theme.Light())")
 	})
 }
 

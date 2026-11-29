@@ -133,6 +133,34 @@ func Demo() samples.WidgetDemo {
 				View:        Splitter3Demo,
 				Page:        "Splitter",
 			},
+			{
+				Title:       "占比分配",
+				Description: "FlexGrow 让子项按比例瓜分剩余宽度。",
+				Code:        samples.Extract(demoSrc, "flexgrow"),
+				View:        FlexGrowDemo,
+				Page:        "Flex",
+			},
+			{
+				Title:       "两列栅格",
+				Description: "Grid 固定两列排布卡片。",
+				Code:        samples.Extract(demoSrc, "grid2"),
+				View:        Grid2Demo,
+				Page:        "Grid",
+			},
+			{
+				Title:       "大间距",
+				Description: "GapUnits(4) 拉开元素间距。",
+				Code:        samples.Extract(demoSrc, "spacegap4"),
+				View:        SpaceGap4Demo,
+				Page:        "Space",
+			},
+			{
+				Title:       "垂直虚线",
+				Description: "DashedVerticalDivider 竖向虚线分隔。",
+				Code:        samples.Extract(demoSrc, "dashedvert"),
+				View:        DashedVertDemo,
+				Page:        "Divider",
+			},
 		},
 	}
 }
@@ -433,6 +461,68 @@ func Splitter3Demo(c *ui.Context) {
 			}, func() {
 				ui.Text(c, "右栏").TextColor(c.Theme().TextMuted)
 			})
+		})
+	})
+}
+
+// /sample
+
+// sample:flexgrow
+func FlexGrowDemo(c *ui.Context) {
+	col := ui.Column(c).FillWidth()
+	col.Children(func() {
+		f := widgets.Flex(c, widgets.FlexGap(2), widgets.FlexAlign(ui.Center))
+		f.Children(func() {
+			widgets.Button(c, "固定", widgets.Size(widgets.Small))
+			a := ui.Column(c).FillWidth().Grow(1).Height(c.Theme().Space(6)).Background(c.Theme().SurfaceHover)
+			a.Children(func() { ui.Text(c, "占比 1") })
+			b := ui.Column(c).FillWidth().Grow(2).Height(c.Theme().Space(6)).Background(c.Theme().SurfaceHover)
+			b.Children(func() { ui.Text(c, "占比 2") })
+		})
+	})
+}
+
+// /sample
+
+// sample:grid2
+func Grid2Demo(c *ui.Context) {
+	col := ui.Column(c).FillWidth()
+	col.Children(func() {
+		g := widgets.Grid(c, 2)
+		g.Children(func() {
+			for _, s := range []string{"统计", "报表", "日志", "配置"} {
+				widgets.Card(c, s, func() { widgets.Paragraph(c, "两列栅格内容", widgets.Secondary()) })
+			}
+		})
+	})
+}
+
+// /sample
+
+// sample:spacegap4
+func SpaceGap4Demo(c *ui.Context) {
+	col := ui.Column(c).FillWidth()
+	col.Children(func() {
+		sp := widgets.Space(c, widgets.GapUnits(4), widgets.SpaceAlign(ui.Center))
+		sp.Children(func() {
+			widgets.Button(c, "一")
+			widgets.Button(c, "二")
+			widgets.Button(c, "三")
+		})
+	})
+}
+
+// /sample
+
+// sample:dashedvert
+func DashedVertDemo(c *ui.Context) {
+	col := ui.Column(c).FillWidth()
+	col.Children(func() {
+		row := ui.Row(c).Gap(c.Theme().Space(4)).AlignItems(ui.Center)
+		row.Children(func() {
+			ui.Text(c, "左区").TextColor(c.Theme().Text)
+			widgets.DashedVerticalDivider(c)
+			ui.Text(c, "右区").TextColor(c.Theme().TextMuted)
 		})
 	})
 }

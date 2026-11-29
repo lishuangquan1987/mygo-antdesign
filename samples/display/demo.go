@@ -261,6 +261,34 @@ func Demo() samples.WidgetDemo {
 				View:        SkeletonRowsDemo,
 				Page:        "Skeleton",
 			},
+			{
+				Title:       "金色与青色标签",
+				Description: "TagGold / TagCyan 扩展色系。",
+				Code:        samples.Extract(demoSrc, "taggold"),
+				View:        TagGoldDemo,
+				Page:        "Tag",
+			},
+			{
+				Title:       "仅标题骨架",
+				Description: "SkeletonTitle 只占一行标题占位。",
+				Code:        samples.Extract(demoSrc, "skeltitle"),
+				View:        SkelTitleDemo,
+				Page:        "Skeleton",
+			},
+			{
+				Title:       "外链文本",
+				Description: "Hyperlink 渲染可点击外链样式。",
+				Code:        samples.Extract(demoSrc, "hyperlink"),
+				View:        HyperlinkDemo,
+				Page:        "Hyperlink",
+			},
+			{
+				Title:       "三列描述",
+				Description: "DescriptionsColumns(3) 三列排布。",
+				Code:        samples.Extract(demoSrc, "desc3"),
+				View:        Desc3Demo,
+				Page:        "Descriptions",
+			},
 		},
 	}
 }
@@ -813,6 +841,53 @@ func SkeletonRowsDemo(c *ui.Context) {
 	col := ui.Column(c).FillWidth().Gap(c.Theme().Space(4))
 	col.Children(func() {
 		widgets.Skeleton(c, widgets.SkeletonRows(3))
+	})
+}
+
+// /sample
+
+// sample:taggold
+func TagGoldDemo(c *ui.Context) {
+	row := ui.Row(c).Gap(c.Theme().Space(2)).Wrap()
+	row.Children(func() {
+		widgets.Tag(c, "待审核", widgets.TagGold())
+		widgets.Tag(c, "进行中", widgets.TagCyan())
+		widgets.Tag(c, "已归档", widgets.TagMagenta())
+	})
+}
+
+// /sample
+
+// sample:skeltitle
+func SkelTitleDemo(c *ui.Context) {
+	col := ui.Column(c).FillWidth()
+	col.Children(func() {
+		widgets.Skeleton(c, widgets.SkeletonTitle(true))
+	})
+}
+
+// /sample
+
+// sample:hyperlink
+func HyperlinkDemo(c *ui.Context) {
+	col := ui.Column(c).Gap(c.Theme().Space(1))
+	col.Children(func() {
+		widgets.Hyperlink(c, "Ant Design 官网", "https://ant.design")
+		widgets.TextMuted(c, "外链点击后由系统浏览器打开")
+	})
+}
+
+// /sample
+
+// sample:desc3
+func Desc3Demo(c *ui.Context) {
+	col := ui.Column(c).FillWidth()
+	col.Children(func() {
+		widgets.Descriptions(c, []widgets.DescriptionItem{
+			{Label: "主机", Value: "web-01"},
+			{Label: "区域", Value: "华东"},
+			{Label: "状态", Value: "运行中"},
+		}, widgets.DescriptionsColumns(3))
 	})
 }
 

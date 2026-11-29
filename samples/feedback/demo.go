@@ -194,6 +194,20 @@ func Demo() samples.WidgetDemo {
 				View:        ProgressHideTextDemo,
 				Page:        "Progress",
 			},
+			{
+				Title:       "彩色提示",
+				Description: "TooltipColor 自定义气泡底色。",
+				Code:        samples.Extract(demoSrc, "tooltipcolor"),
+				View:        TooltipColorDemo,
+				Page:        "Tooltip",
+			},
+			{
+				Title:       "环形隐藏文本",
+				Description: "ProgressCircle 可隐藏中心百分比。",
+				Code:        samples.Extract(demoSrc, "circlehidetext"),
+				View:        CircleHideTextDemo,
+				Page:        "Progress",
+			},
 		},
 	}
 }
@@ -671,6 +685,29 @@ func ProgressHideTextDemo(c *ui.Context) {
 	col := ui.Column(c).FillWidth().Gap(c.Theme().Space(2))
 	col.Children(func() {
 		widgets.ProgressLine(c, 62, widgets.ProgressHideText()).FillWidth()
+	})
+}
+
+// /sample
+
+// sample:tooltipcolor
+func TooltipColorDemo(c *ui.Context) {
+	row := ui.Row(c).Gap(c.Theme().Space(3)).AlignItems(ui.Center)
+	row.Children(func() {
+		widgets.Tooltip(c, "自定义配色的提示", func(c *ui.Context) {
+			widgets.Button(c, "彩色气泡", widgets.Size(widgets.Small))
+		}, widgets.TooltipColor(c.Theme().Accent))
+	})
+}
+
+// /sample
+
+// sample:circlehidetext
+func CircleHideTextDemo(c *ui.Context) {
+	row := ui.Row(c).Gap(c.Theme().Space(4)).AlignItems(ui.Center)
+	row.Children(func() {
+		widgets.ProgressCircle(c, 72, widgets.ProgressHideText())
+		widgets.ProgressCircle(c, 72, widgets.ProgressShowText())
 	})
 }
 

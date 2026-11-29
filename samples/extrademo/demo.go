@@ -165,6 +165,20 @@ func Demo() samples.WidgetDemo {
 				View:        BadgeNumDemo,
 				Page:        "Badge",
 			},
+			{
+				Title:       "两页轮播",
+				Description: "Carousel 两页内容切换。",
+				Code:        samples.Extract(demoSrc, "carousel2"),
+				View:        Carousel2Demo,
+				Page:        "Carousel",
+			},
+			{
+				Title:       "空初始穿梭",
+				Description: "Transfer 初始右侧为空，全部待选。",
+				Code:        samples.Extract(demoSrc, "transfer2"),
+				View:        Transfer2Demo,
+				Page:        "Transfer",
+			},
 		},
 	}
 }
@@ -493,6 +507,34 @@ func BadgeNumDemo(c *ui.Context) {
 	row.Children(func() {
 		widgets.Badge(c, 5, func() { widgets.Button(c, "收件箱") })
 		widgets.Badge(c, 0, func() { widgets.Button(c, "已完成") })
+	})
+}
+
+// /sample
+
+// sample:carousel2
+func Carousel2Demo(c *ui.Context) {
+	col := ui.Column(c).FillWidth()
+	col.Children(func() {
+		extra.Carousel(c, []func(*ui.Context){
+			func(c *ui.Context) { widgets.Title(c, "第一页", widgets.H4) },
+			func(c *ui.Context) { widgets.Title(c, "第二页", widgets.H4) },
+		})
+	})
+}
+
+// /sample
+
+// sample:transfer2
+func Transfer2Demo(c *ui.Context) {
+	col := ui.Column(c).FillWidth()
+	right := ui.Local(col, "ant.sample.extra.transfer2", func() []string { return nil })
+	col.Children(func() {
+		extra.Transfer(c, []extra.TransferItem{
+			{Key: "x", Label: "候选项 X"},
+			{Key: "y", Label: "候选项 Y"},
+			{Key: "z", Label: "候选项 Z"},
+		}, right)
 	})
 }
 

@@ -128,6 +128,20 @@ func Demo() samples.WidgetDemo {
 				View:        Breadcrumb2Demo,
 				Page:        "Breadcrumb",
 			},
+			{
+				Title:       "多页签卡片",
+				Description: "TabsCard 承载四个页签，激活页与内容连通。",
+				Code:        samples.Extract(demoSrc, "tabscard4"),
+				View:        TabsCard4Demo,
+				Page:        "Tabs",
+			},
+			{
+				Title:       "窄侧栏",
+				Description: "SidebarWidth 收窄后的侧栏形态。",
+				Code:        samples.Extract(demoSrc, "sidebarnarrow"),
+				View:        SidebarNarrowDemo,
+				Page:        "Sidebar",
+			},
 		},
 	}
 }
@@ -374,6 +388,34 @@ func Breadcrumb2Demo(c *ui.Context) {
 	chosen := ui.Local(col, "ant.sample.nav.bc2", func() int { return 0 })
 	col.Children(func() {
 		widgets.Breadcrumb(c, []string{"工作台", "设置"}, chosen)
+	})
+}
+
+// /sample
+
+// sample:tabscard4
+func TabsCard4Demo(c *ui.Context) {
+	col := ui.Column(c).FillWidth()
+	tab := ui.Local(col, "ant.sample.nav.tabs4", func() int { return 0 })
+	col.Children(func() {
+		widgets.Tabs(c, tab, []string{"常规", "外观", "高级", "权限"}, widgets.TabsCard())
+	})
+}
+
+// /sample
+
+// sample:sidebarnarrow
+func SidebarNarrowDemo(c *ui.Context) {
+	row := ui.Row(c).FillWidth().Height(c.Theme().Space(48))
+	sel := ui.Local(row, "ant.sample.nav.sbnarrow", func() string { return "a" })
+	open := ui.Local(row, "ant.sample.nav.sbnopen", func() bool { return true })
+	row.Children(func() {
+		widgets.Sidebar(c, sel, func() {
+			widgets.SidebarSection(c, "导航", open, func() {
+				widgets.SidebarItem(c, "a", "概览")
+				widgets.SidebarItem(c, "b", "明细")
+			})
+		}, widgets.SidebarWidth(32))
 	})
 }
 

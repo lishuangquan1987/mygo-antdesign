@@ -3,6 +3,7 @@ package extrademo
 
 import (
 	_ "embed"
+	"fmt"
 	"strings"
 	"time"
 
@@ -227,6 +228,20 @@ func Demo() samples.WidgetDemo {
 				Code:        samples.Extract(demoSrc, "transfertitles"),
 				View:        TransferTitlesDemo,
 				Page:        "Transfer",
+			},
+			{
+				Title:       "已有文件列表",
+				Description: "UploadInitial 预置文件列表，展示回填形态。",
+				Code:        samples.Extract(demoSrc, "uploadinitial"),
+				View:        UploadInitialDemo,
+				Page:        "Upload",
+			},
+			{
+				Title:       "固定表头",
+				Description: "TableVirtual 固定表头，表体独立滚动。",
+				Code:        samples.Extract(demoSrc, "tablefixed"),
+				View:        TableFixedDemo,
+				Page:        "Table",
 			},
 		},
 	}
@@ -686,6 +701,38 @@ func TransferTitlesDemo(c *ui.Context) {
 			{Key: "a", Label: "候选人 A"},
 			{Key: "b", Label: "候选人 B"},
 		}, right, extra.TransferTitles("待入职", "已入职"))
+	})
+}
+
+// /sample
+
+// sample:uploadinitial
+func UploadInitialDemo(c *ui.Context) {
+	col := ui.Column(c).FillWidth()
+	col.Children(func() {
+		extra.Upload(c,
+			extra.UploadHint("拖拽或点击继续添加"),
+			extra.UploadInitial("设计规范.pdf", "封面图.png"),
+		)
+	})
+}
+
+// /sample
+
+// sample:tablefixed
+func TableFixedDemo(c *ui.Context) {
+	cols := []widgets.TableColumn{{Title: "工单号", Width: 120}, {Title: "标题"}, {Title: "状态", Width: 88}}
+	rows := make([][]string, 0, 20)
+	for i := 0; i < 20; i++ {
+		rows = append(rows, []string{
+			fmt.Sprintf("SO-%03d", i+1),
+			fmt.Sprintf("第 %d 条工单内容", i+1),
+			"处理中",
+		})
+	}
+	col := ui.Column(c).FillWidth()
+	col.Children(func() {
+		widgets.Table(c, cols, rows, widgets.TableVirtual(40))
 	})
 }
 

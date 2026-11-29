@@ -28,7 +28,12 @@ type uploadConfig struct {
 	hint     string
 	exts     []string // 允许的扩展名（含点，如 ".png"）；空表示不限
 	maxCount int      // 最多文件数；0 表示不限
+	initial  []string // 初始文件列表（仅文件名），用于演示与回填
 }
+
+// UploadInitial 预置文件列表（antd defaultFileList）：传入文件名，
+// 只影响列表展示，对应的磁盘路径留空。
+func UploadInitial(names ...string) UploadOption { return func(c *uploadConfig) { c.initial = names } }
 
 // UploadMultiple 允许一次选择多个文件。
 func UploadMultiple(b bool) UploadOption { return func(c *uploadConfig) { c.multiple = b } }
@@ -65,7 +70,13 @@ func Upload(c *ui.Context, opts ...UploadOption) ui.Element {
 	t := c.Theme()
 
 	host := ui.Column(c).FillWidth().Gap(t.Space(2))
-	files := ui.Local(host, "ant.extra.upload.files", func() []UploadFile { return nil })
+	files := ui.Local(host, "ant.extra.upload.files", func() []UploadFile {
+		out := make([]UploadFile, 0, len(cfg.initial))
+		for _, n := range cfg.initial {
+			out = append(out, UploadFile{Name: n})
+		}
+		return out
+	})
 
 	host.Children(func() {
 		// 拖放区：ButtonBase 提供点击，同时是原生拖放目的地。

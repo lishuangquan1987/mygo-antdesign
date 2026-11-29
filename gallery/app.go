@@ -362,6 +362,9 @@ func (g *Gallery) content(c *ui.Context) {
 				for i := range d.Samples {
 					g.demoCard(c, d.Name, i, d.Samples[i])
 				}
+				// 末尾余量：保证最后一张卡片的底边总能滚入视野
+				//（内容高度测量若有偏差，也留出可滚动的冗余空间）。
+				ui.Column(c).FillWidth().Height(t.Space(16)).Children(func() {})
 			})
 		})
 	})
@@ -423,7 +426,7 @@ func (g *Gallery) demoCard(c *ui.Context, page string, index int, s samples.Samp
 					// 不能用 Column.Center()/MinHeight 固定高度——内容更高时
 					// justify 给负偏移，内容溢出卡片而卡片高度不增长，
 					// 表现为滚动到极限仍有半张卡片看不见。
-					host := ui.Column(c).FillWidth().AlignItems(ui.Center)
+					host := ui.Column(c).FillWidth().Shrink(0).AlignItems(ui.Center)
 					host.Children(func() {
 						s.View(c)
 					})

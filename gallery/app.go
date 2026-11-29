@@ -45,11 +45,12 @@ type Gallery struct {
 	compare   int     // compareNone / compareTheme / compareDensity
 	fontSize  float32 // 0 表示跟随密度（标准 14 / 紧凑 13）
 	size      gallerySize
-	selected  string                    // 当前展示的控件名
-	codeTab   int                       // 对比模式下当前展示的示例下标
-	query     string                    // 侧栏搜索词
-	collapsed map[samples.Category]bool // 侧栏分类折叠状态（nil 表示全部展开）
-	expanded  map[string]bool           // demo 代码展开状态（key = 页名|示例标题）
+	selected  string                     // 当前展示的控件名
+	codeTab   int                        // 对比模式下当前展示的示例下标
+	query     string                     // 侧栏搜索词
+	collapsed map[samples.Category]bool  // 侧栏分类折叠状态（nil 表示全部展开）
+	expanded  map[string]bool            // demo 代码展开状态（key = 页名|示例标题）
+	scrolls   map[string]*ui.ScrollState // 各控件页预览滚动位置（测试可断言 MaxY）
 }
 
 // gallerySize Gallery 的全局尺寸档（docs/06 §10：控件尺寸统一注入）。
@@ -66,6 +67,19 @@ func NewGallery() *Gallery {
 	// brand 为空表示跟随 antd 预设主色（亮 #1677ff / 暗 #1668dc），
 	// 不固定为拂晓蓝，否则暗色下主色无法切换到规范值。
 	return &Gallery{density: theme.Comfortable, selected: homeName}
+}
+
+// scrollFor 返回某页的滚动状态（不存在时创建）。
+func (g *Gallery) scrollFor(page string) *ui.ScrollState {
+	if g.scrolls == nil {
+		g.scrolls = map[string]*ui.ScrollState{}
+	}
+	if st, ok := g.scrolls[page]; ok {
+		return st
+	}
+	st := &ui.ScrollState{}
+	g.scrolls[page] = st
+	return st
 }
 
 // homeName 总览页在侧栏中的名字（g.selected == homeName 时展示总览）。
@@ -332,11 +346,13 @@ func (g *Gallery) content(c *ui.Context) {
 	}
 
 	t := c.Theme()
-	root := ui.Column(c).Fill()
-	// 预览页的滚动位置按控件页保存，切页时互不干扰。
-	scroll := ui.Local(root, "gallery.preview.scroll."+d.Name, func() ui.ScrollState {
-		return ui.ScrollState{}
-	})
+	// 注意：不能 Fill()——Fill 取父容器「全高」，而父列上方还有 header，
+	// 会让滚动视口向下超出窗口约 header 的高度，导致滚动条到极限时
+	// 最后一张卡片仍被窗口底边裁掉。用 FillWidth + Grow 取「剩余高度」。
+	root := ui.Column(c).FillWidth().Grow(1).Shrink(1)
+	// 预览页的滚动位置按控件页保存，切页时互不干扰（存在 Gallery 上，
+	// 而不是 ui.Local：测试可直接读取 MaxY 断言可滚动范围）。
+	scroll := g.scrollFor(d.Name)
 	root.Children(func() {
 		pane := ui.Scroll(c).Fill().Grow(1).TrackScroll(scroll)
 		pane.Children(func() {
@@ -362,9 +378,7 @@ func (g *Gallery) content(c *ui.Context) {
 				for i := range d.Samples {
 					g.demoCard(c, d.Name, i, d.Samples[i])
 				}
-				// 末尾余量：保证最后一张卡片的底边总能滚入视野
-				//（内容高度测量若有偏差，也留出可滚动的冗余空间）。
-				ui.Column(c).FillWidth().Height(t.Space(16)).Children(func() {})
+
 			})
 		})
 	})

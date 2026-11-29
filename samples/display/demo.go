@@ -219,6 +219,20 @@ func Demo() samples.WidgetDemo {
 				View:        BadgeOverflowDemo,
 				Page:        "Badge",
 			},
+			{
+				Title:       "单列描述",
+				Description: "DescriptionsColumns(1) 纵向排列字段。",
+				Code:        samples.Extract(demoSrc, "desc1"),
+				View:        DescSingleDemo,
+				Page:        "Descriptions",
+			},
+			{
+				Title:       "默认展开折叠",
+				Description: "CollapseDefaultOpen 指定默认展开的面板。",
+				Code:        samples.Extract(demoSrc, "collapsedefault"),
+				View:        CollapseDefaultDemo,
+				Page:        "Collapse",
+			},
 		},
 	}
 }
@@ -686,6 +700,33 @@ func BadgeOverflowDemo(c *ui.Context) {
 	row.Children(func() {
 		widgets.Badge(c, 128, func() { widgets.Button(c, "评论") })
 		widgets.Badge(c, 9, func() { widgets.Button(c, "更新") })
+	})
+}
+
+// /sample
+
+// sample:desc1
+func DescSingleDemo(c *ui.Context) {
+	col := ui.Column(c).FillWidth()
+	col.Children(func() {
+		widgets.Descriptions(c, []widgets.DescriptionItem{
+			{Label: "项目名", Value: "mygo-antdesign"},
+			{Label: "维护者", Value: "李双全"},
+			{Label: "许可", Value: "MIT"},
+		}, widgets.DescriptionsColumns(1))
+	})
+}
+
+// /sample
+
+// sample:collapsedefault
+func CollapseDefaultDemo(c *ui.Context) {
+	col := ui.Column(c).FillWidth()
+	col.Children(func() {
+		widgets.Collapse(c, []widgets.CollapseItem{
+			{Key: "a", Header: "默认展开项", Content: func() { widgets.Paragraph(c, "这一项默认展开。") }},
+			{Key: "b", Header: "默认收起项", Content: func() { widgets.Paragraph(c, "这一项默认收起。") }},
+		}, widgets.CollapseDefaultOpen("a"))
 	})
 }
 

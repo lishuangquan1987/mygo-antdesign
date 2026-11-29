@@ -108,7 +108,7 @@
 | P2-3 | Upload picture-card/drag/fileList | ⏳ 需扩控件 |
 | P2-4 | DatePicker range-picker/size/status | ⏳ 需扩控件 |
 
-已补示例：70 个（示例总数 130 → 199），覆盖 40+ 页面；缺口 1085 → 1015。
+已补示例：75 个（示例总数 130 → 205），覆盖 45+ 页面；缺口 1085 → 1010。
 
 | 批次 | 内容 | 状态 |
 |---|---|---|
@@ -118,7 +118,9 @@
 | P1-8 | 日期·时间·搜索尺寸 / 多选禁用 / 自动补全建议 | ✅ |
 | P1-9 | 数值格式化 / 可关闭标签 / 超长计数 / 轻提示类型 / 通知时长 | ✅ |
 | P1-10 | 禁用菜单项 / 长文提示 / 居中加载 | ✅ |
-| P1-11 | 待续：Table 行选择、Tree 展开控制、Transfer 已选、Upload 列表、Steps 竖向（均需扩控件） | ⏳ |
+| P1-11 | Affix 偏移 / Splitter 三栏 / QRCode 长文本 / Table 行选择 / Badge 数量 / Descriptions 单列 / Collapse 默认展开 | ✅ |
+| P2-1 | ProgressLine 支持 status 三态配色（自绘轨道 + 8px 填充，antd 对齐） | ✅ |
+| P2-2 | 待续：Table 尺寸与边框、Tree 展开控制、Transfer 已选列表、Upload 文件列表、Steps 竖向、Tabs 尺寸与居中、Select 尺寸与状态 | ⏳ |
 
 ## 验收（每个批次）
 

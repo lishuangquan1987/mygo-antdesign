@@ -243,6 +243,13 @@ func Demo() samples.WidgetDemo {
 				View:        TableFixedDemo,
 				Page:        "Table",
 			},
+			{
+				Title:       "图片卡片上传",
+				Description: "UploadPictureCard 缩略格平铺，末尾「+ 上传」，点击格子移除。",
+				Code:        samples.Extract(demoSrc, "uploadpicture"),
+				View:        UploadPictureDemo,
+				Page:        "Upload",
+			},
 		},
 	}
 }
@@ -733,6 +740,22 @@ func TableFixedDemo(c *ui.Context) {
 	col := ui.Column(c).FillWidth()
 	col.Children(func() {
 		widgets.Table(c, cols, rows, widgets.TableVirtual(40))
+	})
+}
+
+// /sample
+
+// sample:uploadpicture
+func UploadPictureDemo(c *ui.Context) {
+	col := ui.Column(c).FillWidth()
+	col.Children(func() {
+		extra.Upload(c,
+			extra.UploadPictureCard(),
+			extra.UploadMultiple(true),
+			extra.UploadAccept("图片"),
+			extra.UploadExtensions(".png", ".jpg"),
+			extra.UploadInitial("封面.png", "详情.jpg"),
+		)
 	})
 }
 

@@ -29,7 +29,12 @@ type uploadConfig struct {
 	exts     []string // 允许的扩展名（含点，如 ".png"）；空表示不限
 	maxCount int      // 最多文件数；0 表示不限
 	initial  []string // 初始文件列表（仅文件名），用于演示与回填
+	picture  bool     // 图片卡片样式（antd picture-card）
 }
+
+// UploadPictureCard 图片卡片样式（antd listType="picture-card"）：
+// 已选文件以方形缩略格平铺，末尾是「+ 上传」格。
+func UploadPictureCard() UploadOption { return func(c *uploadConfig) { c.picture = true } }
 
 // UploadInitial 预置文件列表（antd defaultFileList）：传入文件名，
 // 只影响列表展示，对应的磁盘路径留空。
@@ -79,6 +84,54 @@ func Upload(c *ui.Context, opts ...UploadOption) ui.Element {
 	})
 
 	host.Children(func() {
+		if cfg.picture {
+			// 图片卡片：方形格子 + 末尾「+」格。
+			grid := ui.Row(c).FillWidth().Gap(t.Space(2)).Wrap()
+			grid.Children(func() {
+				for i, f := range *files {
+					i := i
+					cell := ui.ButtonBase(c).Size(t.Space(20), t.Space(20)).
+						Radius(t.Radius).Border(1, t.Border).
+						Background(t.Surface).Center().Label("移除 " + f.Name)
+					cell.Children(func() {
+						body := ui.Column(c).AlignItems(ui.Center).Gap(t.Space(1)).Padding(t.Space(1))
+						body.Children(func() {
+							icon.Icon(c, icon.File, t.Space(6), icon.WithColor(t.TextMuted))
+							ui.Text(c, trimName(f.Name, 7)).TextColor(t.TextMuted).
+								FontSize(internal.Rem(t, 0.86)).SingleLine()
+							if cell.Hovered() {
+								ui.Text(c, "点击移除").TextColor(t.Danger).
+									FontSize(internal.Rem(t, 0.78)).SingleLine()
+							}
+						})
+					})
+					if cell.Hovered() {
+						cell.Border(1, t.Accent)
+					}
+					if cell.Clicked() {
+						removeFile(files, i)
+						fireUpload(cfg, files)
+					}
+				}
+				add := ui.ButtonBase(c).Size(t.Space(20), t.Space(20)).
+					Radius(t.Radius).Border(1, t.Border).Center().Label("上传图片")
+				add.Children(func() {
+					body := ui.Column(c).AlignItems(ui.Center).Gap(t.Space(1))
+					body.Children(func() {
+						icon.Icon(c, icon.Upload, t.Space(6), icon.WithColor(t.TextMuted))
+						ui.Text(c, "上传").TextColor(t.TextMuted).FontSize(internal.Rem(t, 0.86))
+					})
+				})
+				if add.Hovered() {
+					add.Border(1, t.Accent)
+				}
+				if add.Clicked() {
+					openDialog(cfg, files)
+				}
+			})
+			return
+		}
+
 		// 拖放区：ButtonBase 提供点击，同时是原生拖放目的地。
 		zone := ui.ButtonBase(c).FillWidth().
 			MinHeight(t.Space(24)).
@@ -143,6 +196,15 @@ func Upload(c *ui.Context, opts ...UploadOption) ui.Element {
 		}
 	})
 	return host
+}
+
+// trimName 截断过长的文件名，保留末 3 个字符的扩展名提示。
+func trimName(name string, max int) string {
+	r := []rune(name)
+	if len(r) <= max {
+		return name
+	}
+	return string(r[:max-1]) + "…"
 }
 
 // openDialog 打开系统文件选择对话框并合并结果。

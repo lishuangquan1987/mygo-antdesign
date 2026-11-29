@@ -16,45 +16,6 @@ type ButtonPalette struct {
 	Dashed                             bool
 }
 
-// ButtonColors 返回 antd Button 的色板。typ 为 antd 的 type
-// （default/primary/dashed/text/link），danger 为危险变体。
-// 状态取值规则对齐 antd v5：
-//
-//   - primary：实底主色，hover/pressed 用 WithAccent 派生的色阶；
-//     danger 实底由 Danger 派生（无独立 hover 槽位，用 Mix）。
-//   - default / dashed：白底描边，hover 时文字与描边变主色（antd 行为）。
-//   - text：透明底，hover 出浅填充（SurfaceHover）；danger 变红字。
-//   - link：透明底主色文字，hover 用主色 hover 阶。
-func ButtonColors(t *ui.Theme, typ string, danger bool) ButtonPalette {
-	switch typ {
-	case "primary":
-		if danger {
-			return ButtonPalette2(t, "solid", "danger")
-		}
-		return ButtonPalette2(t, "solid", "primary")
-	case "text":
-		if danger {
-			return ButtonPalette2(t, "text", "danger")
-		}
-		return ButtonPalette2(t, "text", "default")
-	case "link":
-		if danger {
-			return ButtonPalette2(t, "link", "danger")
-		}
-		return ButtonPalette2(t, "link", "primary")
-	case "dashed":
-		if danger {
-			return ButtonPalette2(t, "dashed", "danger")
-		}
-		return ButtonPalette2(t, "dashed", "default")
-	default:
-		if danger {
-			return ButtonPalette2(t, "outlined", "danger")
-		}
-		return ButtonPalette2(t, "outlined", "default")
-	}
-}
-
 // ButtonPalette2 返回 antd 5.27 Button 的 color × variant 组合色板：
 // variant 为 solid/outlined/dashed/filled/text/link，color 为
 // default/primary/danger/purple/geekblue/cyan。状态取值对齐 antd：

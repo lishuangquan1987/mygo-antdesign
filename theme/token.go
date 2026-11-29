@@ -30,11 +30,6 @@ type AntToken struct {
 	Warning ui.Color
 	Error   ui.Color
 	Info    ui.Color
-	// Purple / Geekblue / Cyan 扩展色板（antd colorPurple /
-	// colorGeekblue / colorCyan，5.27 Button 的 color 属性用到）。
-	Purple   ui.Color
-	Geekblue ui.Color
-	Cyan     ui.Color
 
 	// Text 主文本（antd colorText）；TextSecondary 次要文本。
 	Text          ui.Color

@@ -37,9 +37,6 @@ func Light(opts ...Option) *AntToken {
 		Warning:       antdGold,
 		Error:         antdRed,
 		Info:          antdBlue,
-		Purple:        antdPurple,
-		Geekblue:      antdGeekblue,
-		Cyan:          antdCyan,
 		Text:          black.Alpha(0.88), // antd colorText
 		TextSecondary: black.Alpha(0.65), // antd colorTextSecondary
 		BgContainer:   white,             // antd colorBgContainer
@@ -62,9 +59,6 @@ func Dark(opts ...Option) *AntToken {
 		Warning:       antdGoldDark,
 		Error:         antdRedDark,
 		Info:          antdBlueDark,
-		Purple:        antdPurple,
-		Geekblue:      antdGeekblue,
-		Cyan:          antdCyan,
 		Text:          white.Alpha(0.85), // antd colorText（dark）
 		TextSecondary: white.Alpha(0.65), // antd colorTextSecondary（dark）
 		BgContainer:   antdDarkPanel,

@@ -151,6 +151,20 @@ func Demo() samples.WidgetDemo {
 				View:        QRCodeLongDemo,
 				Page:        "QRCode",
 			},
+			{
+				Title:       "行选择",
+				Description: "TableSelection 勾选行，配合 Selection 记录已选键。",
+				Code:        samples.Extract(demoSrc, "tableselect"),
+				View:        TableSelectDemo,
+				Page:        "Table",
+			},
+			{
+				Title:       "数量徽标",
+				Description: "Badge 包裹图标按钮展示未读数。",
+				Code:        samples.Extract(demoSrc, "badgenum"),
+				View:        BadgeNumDemo,
+				Page:        "Badge",
+			},
 		},
 	}
 }
@@ -453,6 +467,32 @@ func QRCodeLongDemo(c *ui.Context) {
 	row.Children(func() {
 		extra.QRCode(c, "https://ant.design/components/qr-code-cn")
 		extra.QRCode(c, "MYGO-ANTDESIGN-2026-QR-CODE-LONG-CONTENT-TEST")
+	})
+}
+
+// /sample
+
+// sample:tableselect
+func TableSelectDemo(c *ui.Context) {
+	col := ui.Column(c).FillWidth()
+	sel := ui.Local(col, "ant.sample.extra.tablesel", func() ui.Selection[int] { return ui.Selection[int]{} })
+	col.Children(func() {
+		widgets.Table(c,
+			[]widgets.TableColumn{{Title: "部门"}, {Title: "人数", Width: 96}},
+			[][]string{{"平台研发", "32"}, {"产品设计", "12"}, {"质量保障", "8"}},
+			widgets.TableSelection(sel))
+		ui.Textf(c, "已选 %d 行", sel.Len()).TextColor(c.Theme().TextMuted)
+	})
+}
+
+// /sample
+
+// sample:badgenum
+func BadgeNumDemo(c *ui.Context) {
+	row := ui.Row(c).Gap(c.Theme().Space(6)).AlignItems(ui.Center)
+	row.Children(func() {
+		widgets.Badge(c, 5, func() { widgets.Button(c, "收件箱") })
+		widgets.Badge(c, 0, func() { widgets.Button(c, "已完成") })
 	})
 }
 

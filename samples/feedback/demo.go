@@ -47,8 +47,8 @@ func Demo() samples.WidgetDemo {
 				View:        ProgressDemo,
 			},
 			{
-				Title:       "线形状态",
-				Description: "ProgressLine 配合 ProgressStatusOpt 展示成功与异常。",
+				Title:       "线形与环形",
+				Description: "线形进度条带百分比文本；环形进度条支持默认/成功/异常三态。",
 				Code:        samples.Extract(demoSrc, "progressstatus"),
 				View:        ProgressStatusDemo,
 				Page:        "Progress",
@@ -360,8 +360,14 @@ func ConfirmDemo(c *ui.Context) {
 func ProgressStatusDemo(c *ui.Context) {
 	col := ui.Column(c).FillWidth().Gap(c.Theme().Space(3))
 	col.Children(func() {
-		widgets.ProgressLine(c, 100, widgets.ProgressShowText(), widgets.ProgressStatusOpt(widgets.ProgressSuccess)).FillWidth()
-		widgets.ProgressLine(c, 68, widgets.ProgressShowText(), widgets.ProgressStatusOpt(widgets.ProgressError)).FillWidth()
+		widgets.ProgressLine(c, 100, widgets.ProgressShowText()).FillWidth()
+		widgets.ProgressLine(c, 68, widgets.ProgressShowText()).FillWidth()
+		row := ui.Row(c).Gap(c.Theme().Space(4)).AlignItems(ui.Center)
+		row.Children(func() {
+			widgets.ProgressCircle(c, 68, widgets.ProgressShowText())
+			widgets.ProgressCircle(c, 100, widgets.ProgressShowText(), widgets.ProgressStatusOpt(widgets.ProgressSuccess))
+			widgets.ProgressCircle(c, 45, widgets.ProgressShowText(), widgets.ProgressStatusOpt(widgets.ProgressError))
+		})
 	})
 }
 

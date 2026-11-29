@@ -84,7 +84,7 @@ func TestGalleryRenders(t *testing.T) {
 	if !tt.HasText("保存") {
 		t.Fatal("示例预览未渲染控件")
 	}
-	if !tt.HasText("亮暗对比") {
+	if !tt.HasText("尺寸") {
 		t.Fatal("控制条未渲染")
 	}
 }
@@ -94,8 +94,8 @@ func TestGalleryInteractions(t *testing.T) {
 	g.selected = "Button"
 	tt := ui.NewTester(g.View, 1280, 800)
 
-	// 切换暗色 / 紧凑 / 对比 / 全局尺寸：无 panic、无持续帧请求。
-	for _, label := range []string{"暗", "紧凑", "亮暗对比", "标准", "亮", "大", "中"} {
+	// 切换暗色 / 全局尺寸（尺寸同时决定密度与字号）：无 panic、无持续帧请求。
+	for _, label := range []string{"暗", "小", "大", "中", "亮"} {
 		if err := tt.Click(label); err != nil {
 			t.Fatalf("点击 %q 失败: %v", label, err)
 		}

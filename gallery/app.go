@@ -74,10 +74,11 @@ const homeName = "组件总览"
 // fontScale 把尺寸、字号与品牌色并入主题选项（0 表示跟随密度）。
 func (g *Gallery) fontScale(d theme.Density) []theme.Option {
 	opts := []theme.Option{theme.WithDensity(d)}
-	// 全局尺寸：在小/大档用主题度量整体缩放，弥补各控件尺寸选项无统一注入点。
+	// 全局尺寸：只用一档尺寸同时决定密度（间距/半径）与字号，避免
+	// 「大尺寸 + 12 号字」这类自相矛盾的组合。
 	switch g.size {
 	case sizeSmall:
-		opts = append(opts, theme.WithSpacing(3), theme.WithRadius(4), theme.WithFontSize(12))
+		opts = append(opts, theme.WithDensity(theme.Compact), theme.WithSpacing(3), theme.WithRadius(4), theme.WithFontSize(12))
 	case sizeLarge:
 		opts = append(opts, theme.WithSpacing(5), theme.WithRadius(8), theme.WithFontSize(16))
 	}
@@ -267,26 +268,14 @@ func (g *Gallery) tools(c *ui.Context) {
 				)
 			})
 			widgets.VerticalDivider(c)
-			toolGroup(c, "密度", func() {
-				segmented(c,
-					segItem{label: "标准", on: g.density == theme.Comfortable, onClick: func() { g.density = theme.Comfortable }},
-					segItem{label: "紧凑", on: g.density == theme.Compact, onClick: func() { g.density = theme.Compact }},
-				)
-			})
-			widgets.VerticalDivider(c)
+			// 尺寸一档同时决定密度与字号（小=紧凑+12 / 中=标准+14 /
+			// 大=宽松+16），不再单独暴露密度与字号开关：参数越少越不容易
+			// 调出「字号与密度打架」的组合。
 			toolGroup(c, "尺寸", func() {
 				segmented(c,
 					segItem{label: "小", on: g.size == sizeSmall, onClick: func() { g.size = sizeSmall }},
 					segItem{label: "中", on: g.size == sizeMedium, onClick: func() { g.size = sizeMedium }},
 					segItem{label: "大", on: g.size == sizeLarge, onClick: func() { g.size = sizeLarge }},
-				)
-			})
-			widgets.VerticalDivider(c)
-			toolGroup(c, "字号", func() {
-				segmented(c,
-					segItem{label: "12", on: g.fontSize == 12, onClick: func() { g.fontSize = 12 }},
-					segItem{label: "14", on: g.fontSize == 0, onClick: func() { g.fontSize = 0 }},
-					segItem{label: "16", on: g.fontSize == 16, onClick: func() { g.fontSize = 16 }},
 				)
 			})
 		})
@@ -324,26 +313,6 @@ func (g *Gallery) tools(c *ui.Context) {
 						}
 					}
 				})
-			})
-			widgets.VerticalDivider(c)
-			toolGroup(c, "对比", func() {
-				segmented(c,
-					segItem{label: "无", on: g.compare == compareNone, onClick: func() { g.compare = compareNone }},
-					segItem{label: "亮暗对比", on: g.compare == compareTheme, onClick: func() {
-						if g.compare == compareTheme {
-							g.compare = compareNone
-						} else {
-							g.compare = compareTheme
-						}
-					}},
-					segItem{label: "密度对比", on: g.compare == compareDensity, onClick: func() {
-						if g.compare == compareDensity {
-							g.compare = compareNone
-						} else {
-							g.compare = compareDensity
-						}
-					}},
-				)
 			})
 		})
 	})
@@ -420,10 +389,10 @@ func (g *Gallery) demoCard(c *ui.Context, page string, index int, s samples.Samp
 			}
 		})
 
-		// 实时预览：居中（Fill 示例撑满），MinHeight 保证体量。
+		// 实时预览：内边距 + 内容自身高度（antd demo 预览区同为内容自适应，
+		// 不设固定高度，否则高内容会溢出卡片、滚动到底也看不到卡片底部）。
 		body := ui.Column(c).FillWidth().
-			Padding(t.Space(6), t.Space(8)).
-			MinHeight(t.Space(34))
+			Padding(t.Space(6), t.Space(8))
 		body.Children(func() {
 			switch g.compare {
 			case compareTheme:
@@ -447,7 +416,12 @@ func (g *Gallery) demoCard(c *ui.Context, page string, index int, s samples.Samp
 						s.View(c)
 					})
 				} else {
-					host := ui.Column(c).FillWidth().MinHeight(t.Space(30)).Center()
+					// 预览宿主只做水平居中、高度完全由内容决定（对齐 antd
+					// demo 预览区：24px 内边距 + 内容自身高度）。
+					// 不能用 Column.Center()/MinHeight 固定高度——内容更高时
+					// justify 给负偏移，内容溢出卡片而卡片高度不增长，
+					// 表现为滚动到极限仍有半张卡片看不见。
+					host := ui.Column(c).FillWidth().AlignItems(ui.Center)
 					host.Children(func() {
 						s.View(c)
 					})

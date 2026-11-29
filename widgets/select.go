@@ -295,7 +295,23 @@ func Segmented(c *ui.Context, selected *int, labels []string, opts ...ControlOpt
 //
 //	var city string
 //	ant.Select(c, &city, []string{"北京", "上海", "广州"}, ant.OnChange(app.reload))
+//
+// SelectGroup 下拉分组（antd OptGroup）：组标题 + 一组选项。
+type SelectGroup struct {
+	Label   string
+	Options []string
+}
+
 func Select(c *ui.Context, selected *string, options []string, opts ...ControlOption) ui.Element {
+	return selectCore(c, selected, []SelectGroup{{Options: options}}, opts...)
+}
+
+// SelectGrouped 带分组标题的下拉（antd 分组选择）。
+func SelectGrouped(c *ui.Context, selected *string, groups []SelectGroup, opts ...ControlOption) ui.Element {
+	return selectCore(c, selected, groups, opts...)
+}
+
+func selectCore(c *ui.Context, selected *string, groups []SelectGroup, opts ...ControlOption) ui.Element {
 	cfg := &controlConfig{}
 	for _, o := range opts {
 		o(cfg)
@@ -338,22 +354,31 @@ func Select(c *ui.Context, selected *string, options []string, opts ...ControlOp
 			Background(t.Surface).
 			Border(1, t.Border).
 			Shadow(0, 6, 16, 0, t.Text.Alpha(0.08))
-		for _, opt := range options {
-			opt := opt
-			item := sel.Item(opt).
-				Height(internal.ControlHeight(t, internal.SizeSmall)).
-				Padding(0, t.Space(2)).
-				Radius(t.Radius * 0.67).
-				AlignItems(ui.Center)
-			if opt == *selected {
-				item.Background(t.Selection)
-			} else if item.Highlighted() {
-				item.Background(t.SurfaceHover)
+		for _, grp := range groups {
+			if grp.Label != "" {
+				head := ui.Row(c).FillWidth().Padding(t.Space(1), t.Space(2))
+				head.Children(func() {
+					ui.Text(c, grp.Label).TextColor(t.TextMuted).
+						FontSize(internal.Rem(t, 0.86))
+				})
 			}
-			item.Children(func() {
-				ui.Text(c, opt).TextColor(t.Text).
-					FontSize(internal.ControlFont(t, internal.SizeOf(cfg.size))).SingleLine()
-			})
+			for _, opt := range grp.Options {
+				opt := opt
+				item := sel.Item(opt).
+					Height(internal.ControlHeight(t, internal.SizeSmall)).
+					Padding(0, t.Space(2)).
+					Radius(t.Radius * 0.67).
+					AlignItems(ui.Center)
+				if opt == *selected {
+					item.Background(t.Selection)
+				} else if item.Highlighted() {
+					item.Background(t.SurfaceHover)
+				}
+				item.Children(func() {
+					ui.Text(c, opt).TextColor(t.Text).
+						FontSize(internal.ControlFont(t, internal.SizeOf(cfg.size))).SingleLine()
+				})
+			}
 		}
 	})
 

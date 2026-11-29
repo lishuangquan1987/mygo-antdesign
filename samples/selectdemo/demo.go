@@ -237,6 +237,13 @@ func Demo() samples.WidgetDemo {
 				View:        MaxCountDemo,
 				Page:        "Select",
 			},
+			{
+				Title:       "分组选项",
+				Description: "SelectGrouped 按「常用 / 其他」分组展示候选。",
+				Code:        samples.Extract(demoSrc, "selectgroup"),
+				View:        SelectGroupDemo,
+				Page:        "Select",
+			},
 		},
 	}
 }
@@ -650,6 +657,21 @@ func MaxCountDemo(c *ui.Context) {
 	col.Children(func() {
 		widgets.SelectMulti(c, tags, []string{"北京", "上海", "广州", "深圳"}, widgets.ControlMaxCount(2))
 		ui.Textf(c, "已选 %d / 2", len(*tags)).TextColor(c.Theme().TextMuted)
+	})
+}
+
+// /sample
+
+// sample:selectgroup
+func SelectGroupDemo(c *ui.Context) {
+	col := ui.Column(c).FillWidth().Gap(c.Theme().Space(1))
+	v := ui.Local(col, "ant.sample.select.group", func() string { return "上海" })
+	col.Children(func() {
+		widgets.SelectGrouped(c, v, []widgets.SelectGroup{
+			{Label: "热门城市", Options: []string{"北京", "上海", "广州"}},
+			{Label: "其他城市", Options: []string{"杭州", "成都", "西安"}},
+		}, widgets.ControlPlaceholder("选择城市"))
+		ui.Text(c, "展开后可见「热门城市 / 其他城市」两个分组标题").TextColor(c.Theme().TextMuted)
 	})
 }
 

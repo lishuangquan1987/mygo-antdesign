@@ -81,10 +81,18 @@ func Demo() samples.WidgetDemo {
 				View:        ColorDemo,
 			},
 			{
-				Title:       "更多录入控件",
-				Description: "Hyperlink / DecimalInput / SearchField / Stepper / TokenField / EditableText / Calendar。",
-				Code:        samples.Extract(demoSrc, "moreinput"),
-				View:        MoreInputDemo,
+				Title:       "搜索字段",
+				Description: "SearchField 原生搜索框：放大镜、清除与 Esc。",
+				Code:        samples.Extract(demoSrc, "searchfield"),
+				View:        SearchFieldDemo,
+				Page:        "SearchField",
+			},
+			{
+				Title:       "步进器",
+				Description: "Stepper 上下箭头调整数值，限定在 0–10。",
+				Code:        samples.Extract(demoSrc, "stepper"),
+				View:        StepperDemo,
+				Page:        "Stepper",
 			},
 			{
 				Title:       "提及",
@@ -191,10 +199,10 @@ func Demo() samples.WidgetDemo {
 				Page:        "NumberInput",
 			},
 			{
-				Title:       "日历只读",
-				Description: "Calendar 展示当前选择日期，可配合禁用选项只读浏览。",
-				Code:        samples.Extract(demoSrc, "calendarreadonly"),
-				View:        CalendarReadonlyDemo,
+				Title:       "基础日历",
+				Description: "Calendar 月历浏览与选择，受控 *time.Time。",
+				Code:        samples.Extract(demoSrc, "calendarbasic"),
+				View:        CalendarBasicDemo,
 				Page:        "Calendar",
 			},
 			{
@@ -483,30 +491,6 @@ func ColorDemo(c *ui.Context) {
 
 // /sample
 
-// sample:moreinput
-func MoreInputDemo(c *ui.Context) {
-	host := ui.Column(c).FillWidth().Gap(c.Theme().Space(2))
-	amount := ui.Local(host, "ant.sample.input.amount", func() string { return "12.30" })
-	query := ui.Local(host, "ant.sample.input.searchfield", func() string { return "" })
-	count := ui.Local(host, "ant.sample.input.count", func() float64 { return 3 })
-	name := ui.Local(host, "ant.sample.input.editable", func() string { return "重命名我" })
-	tags := ui.Local(host, "ant.sample.input.tags", func() []string { return []string{"Go"} })
-	date := ui.Local(host, "ant.sample.input.calendar", func() time.Time {
-		return time.Date(2026, 11, 27, 0, 0, 0, 0, time.Local)
-	})
-	host.Children(func() {
-		widgets.Hyperlink(c, "查看文档", "https://example.com")
-		widgets.DecimalInput(c, amount, "0", "1000000", "0.01")
-		widgets.SearchField(c, query)
-		widgets.Stepper(c, count, 0, 100, 1)
-		widgets.TokenField(c, tags, []string{"Go", "GUI", "Ant Design"})
-		widgets.EditableText(c, name)
-		widgets.Calendar(c, date)
-	})
-}
-
-// /sample
-
 // sample:mentions
 func MentionsDemo(c *ui.Context) {
 	host := ui.Column(c).FillWidth().Gap(c.Theme().Space(2))
@@ -709,8 +693,8 @@ func NumSizeDemo(c *ui.Context) {
 
 // /sample
 
-// sample:calendarreadonly
-func CalendarReadonlyDemo(c *ui.Context) {
+// sample:calendarbasic
+func CalendarBasicDemo(c *ui.Context) {
 	col := ui.Column(c).FillWidth()
 	date := ui.Local(col, "ant.sample.input.calro", func() time.Time {
 		return time.Date(2026, 11, 27, 0, 0, 0, 0, time.Local)
@@ -780,6 +764,38 @@ func OnChangedDemo(c *ui.Context) {
 	col.Children(func() {
 		widgets.Input(c, v, widgets.PlaceholderText("输入试试"), widgets.OnChanged(func() { *hits++ }))
 		ui.Textf(c, "变更 %d 次", *hits).TextColor(c.Theme().TextMuted)
+	})
+}
+
+// /sample
+
+// sample:searchfield
+func SearchFieldDemo(c *ui.Context) {
+	col := ui.Column(c).FillWidth()
+	q := ui.Local(col, "ant.sample.input.searchfield.q", func() string { return "" })
+	col.Children(func() {
+		widgets.SearchField(c, q)
+	})
+}
+
+// /sample
+
+// sample:stepper
+func StepperDemo(c *ui.Context) {
+	col := ui.Column(c).FillWidth()
+	n := ui.Local(col, "ant.sample.input.stepper.n", func() float64 { return 3 })
+	col.Children(func() {
+		widgets.Stepper(c, n, 0, 10, 1)
+	})
+}
+
+// /sample
+
+// sample:hyperlink
+func HyperlinkDemo2(c *ui.Context) {
+	col := ui.Column(c).FillWidth()
+	col.Children(func() {
+		widgets.Hyperlink(c, "查看文档", "https://ant.design")
 	})
 }
 

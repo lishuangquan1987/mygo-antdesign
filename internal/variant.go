@@ -76,27 +76,32 @@ func ButtonPalette2(t *ui.Theme, variant, color string) ButtonPalette {
 		if !hasBase {
 			p.Fg, p.FgHover, p.FgPressed = t.Text, t.Text, t.Text
 		} else {
-			p.Fg, p.FgHover, p.FgPressed = base, darken(t, base), darken(t, base)
+			// antd：text 变体 hover 提亮一档、active 加深一档（与实底同规则）。
+			p.Fg, p.FgHover, p.FgPressed = base, lighten(t, base), darken(t, base)
 		}
 		p.BorderWidth = 0
 
 	case "link":
 		p.Bg, p.BgHover, p.BgPressed = ui.Transparent, ui.Transparent, ui.Transparent
 		if !hasBase {
-			p.Fg, p.FgHover, p.FgPressed = t.Accent, t.AccentHover, t.AccentPressed
+			// antd 链接按钮 hover 提亮、active 加深主色阶（与描边同规则）。
+			p.Fg, p.FgHover, p.FgPressed = t.Accent, lighten(t, t.Accent), darken(t, t.Accent)
 		} else {
-			p.Fg, p.FgHover, p.FgPressed = base, darken(t, base), darken(t, base)
+			p.Fg, p.FgHover, p.FgPressed = base, lighten(t, base), darken(t, base)
 		}
 		p.BorderWidth = 0
 
 	default: // outlined / dashed
 		p.Bg, p.BgHover, p.BgPressed = t.Surface, t.Surface, t.Surface
 		if !hasBase {
-			// antd：default 描边 hover 文字与描边变主色，底色不变。
-			p.Fg, p.FgHover, p.FgPressed = t.Text, t.Accent, t.AccentPressed
-			p.Border, p.BorderHover, p.BorderPressed = t.Border, t.Accent, t.AccentPressed
+			// antd：default 描边 hover 文字与描边变主色 hover 阶（提亮），
+			// active 加深一档；底色不变。
+			p.Fg, p.FgHover, p.FgPressed = t.Text, lighten(t, t.Accent), darken(t, t.Accent)
+			p.Border, p.BorderHover, p.BorderPressed = t.Border, p.FgHover, p.FgPressed
 		} else {
-			p.Fg, p.FgHover, p.FgPressed = base, darken(t, base), darken(t, base)
+			// antd：危险/彩色描边 hover 提亮一档（colorErrorHover 等），
+			// active 加深一档；hover 底色出浅色调。
+			p.Fg, p.FgHover, p.FgPressed = base, lighten(t, base), darken(t, base)
 			p.Border, p.BorderHover, p.BorderPressed = base, p.FgHover, p.FgPressed
 			p.BgHover = base.Mix(t.Surface, 0.94)
 		}

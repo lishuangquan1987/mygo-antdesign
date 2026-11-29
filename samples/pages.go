@@ -215,7 +215,6 @@ var pageOverrides = map[string][]string{
 	"输入框|表单":       {"Form"},
 	"输入框|自动补全":     {"Autocomplete"},
 	"输入框|颜色选择":     {"ColorPicker"},
-	"输入框|更多录入控件":   {"Hyperlink", "DecimalInput", "SearchField", "Stepper", "TokenField", "EditableText", "Calendar"},
 	"输入框|提及":       {"Mentions"},
 	// 选择控件
 	"选择控件|复选框":    {"Checkbox"},

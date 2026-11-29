@@ -60,7 +60,7 @@ func (app *App) view(c *ui.Context) {
 | `ui.Slider` / `ui.RangeSlider` | `ant.Slider(c, *float64, lo, hi, opts...)` / `ant.RangeSliderDouble(c, low, high *float64, lo, hi, step, opts...)` | — |
 | `ui.Rating` | `ant.Rate(c, *int, max int, opts...)` | — |
 | `ui.Segmented` | `ant.Segmented(c, *int, labels []string, opts ...ant.ControlOption)` | 支持 `ControlDisabled` / `OnChange` |
-| `ui.Toggle` / `ui.ToggleGroup` | `ant.Toggle(c, *bool, label, opts...)` / `ant.ToggleGroup(c, fn)` | 保持按下的按钮，共用 `ControlOption` |
+| `ui.Toggle` / `ui.ToggleGroup` | `ant.Toggle(c, *bool, label, opts...)` / `ant.ToggleGroup(c, *int, labels, opts...)` | 保持按下的按钮 / 连体状态按钮组，共用 `ControlOption` |
 | `ui.ColorWell` / `ui.ColorPicker` | `ant.ColorPicker(c, *ui.Color, opts...)` / `ant.ColorPanel(c, *ui.Color, opts...)` | 色块展开面板 / 常驻面板 |
 | `ui.Calendar` / `ui.Form` / `ui.TokenField` | — | 未包装，直接用原生 |
 

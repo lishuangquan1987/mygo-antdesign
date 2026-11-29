@@ -181,11 +181,12 @@ func FormItem(c *ui.Context, label string, fn func(), opts ...FormItemOption) ui
 		// antd 标签高度 32px、右对齐（水平表单）或居左（纵向表单）。
 		labelRow := ui.Row(c).AlignItems(ui.Center).Gap(t.Space(1))
 		labelRow.Children(func() {
-			ui.Text(c, label).TextColor(t.Text).FontSize(t.FontSize).SingleLine()
+			// antd 必填星号在标签文字之前（label 的 ::before），星号后留
+			// 4px 间距；顺序反了会渲染成「用户名 *」。
 			if cfg.required {
-				// antd 必填星号：colorError + 前置 4px，与标签同基线。
 				ui.Text(c, "*").TextColor(t.Danger).FontSize(t.FontSize).SingleLine()
 			}
+			ui.Text(c, label).TextColor(t.Text).FontSize(t.FontSize).SingleLine()
 		})
 		fn()
 		if cfg.help != "" && errText == "" {

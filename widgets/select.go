@@ -628,7 +628,8 @@ func AutoComplete(c *ui.Context, value *string, suggestions []string, opts ...Co
 	return el
 }
 
-// Toggle 保持按下的按钮（antd 的 Toggle/Radio.Button 场景，例如加粗、斜体）：
+// Toggle 保持按下的按钮（antd 编辑器工具条场景，例如加粗、斜体）：按下时
+// 主色浅底 + 主色文字，未按下为常规描边按钮：
 //
 //	ant.Toggle(c, &app.bold, "B", ant.OnChange(app.save))
 func Toggle(c *ui.Context, on *bool, label string, opts ...ControlOption) ui.Element {
@@ -636,20 +637,80 @@ func Toggle(c *ui.Context, on *bool, label string, opts ...ControlOption) ui.Ele
 	for _, o := range opts {
 		o(cfg)
 	}
+	t := c.Theme()
+	// 自绘 antd 外观（MyGo 原生 Toggle 按下为 SurfacePressed 灰底，
+	// 与 antd 的主色高亮不一致），用 ToggleBase 保留点击/键盘语义。
+	var el ui.Element
 	host := ui.Row(c).AlignItems(ui.Center)
 	host.Children(func() {
-		el := ui.Toggle(c, on, label)
+		el = ui.ToggleBase(c, on).Height(internal.ControlHeight(t, internal.SizeMiddle)).
+			Padding(0, t.Space(3)).
+			Radius(t.Radius).
+			Center()
+		if *on {
+			el.Background(t.Accent.Alpha(0.12)).Border(1, t.Accent)
+			el.Children(func() {
+				ui.Text(c, label).TextColor(t.Accent).FontSize(t.FontSize).SingleLine()
+			})
+		} else {
+			el.Background(t.Surface).Border(1, t.Border)
+			el.Children(func() {
+				ui.Text(c, label).TextColor(t.Text).FontSize(t.FontSize).SingleLine()
+			})
+		}
 		applyControl(el, cfg)
 	})
 	return host
 }
 
-// ToggleGroup 连体开关组（antd Radio.Button 组）：内部用 ui.ToggleGroup 组合：
+// ToggleGroup 连体状态按钮组（antd Radio.Button 组）：外侧圆角、内侧 1px
+// 分隔，选中项主色描边 + 主色文字。*selected 为选中下标：
 //
-//	ant.ToggleGroup(c, func() {
-//	    ant.Toggle(c, &app.align, "左")
-//	    ant.Toggle(c, &app.align, "中")
-//	})
-func ToggleGroup(c *ui.Context, fn func()) ui.Element {
-	return ui.ToggleGroup(c, fn)
+//	ant.ToggleGroup(c, &app.align, []string{"左", "中", "右"}, ant.OnChange(app.save))
+func ToggleGroup(c *ui.Context, selected *int, labels []string, opts ...ControlOption) ui.Element {
+	cfg := &controlConfig{}
+	for _, o := range opts {
+		o(cfg)
+	}
+	t := c.Theme()
+	// 自绘 antd Radio.Button：MyGo 原生 ToggleGroup 的槽为浅灰承托容器、
+	// 按下为灰底且随父容器撑满宽度，与 antd 的连体按钮组不一致。
+	group := ui.Row(c).Shrink(0).Radius(t.Radius).AlignItems(ui.Center)
+	group.Children(func() {
+		for i, lb := range labels {
+			i, lb := i, lb
+			it := ui.ToggleBase(c, new(bool)).
+				Height(internal.ControlHeight(t, internal.SizeMiddle)).
+				Padding(0, t.Space(4)).
+				Radius(t.Radius).
+				Center()
+			picked := *selected == i
+			if picked {
+				it.Background(t.Surface).Border(1, t.Accent)
+				it.Children(func() {
+					ui.Text(c, lb).TextColor(t.Accent).FontSize(t.FontSize).SingleLine()
+				})
+			} else {
+				it.Background(t.Surface).Border(1, t.Border)
+				it.Children(func() {
+					ui.Text(c, lb).TextColor(t.Text).FontSize(t.FontSize).SingleLine()
+				})
+			}
+			// 非首项左移 1px 压掉相邻描边的双线；选中项的接缝用主色
+			// 阴影覆盖，对齐 antd checked 的 box-shadow 处理。
+			if i > 0 {
+				it.MarginStart(-1)
+			}
+			if picked && i > 0 {
+				it.Shadow(-1, 0, 0, 0, t.Accent)
+			}
+			if it.Clicked() {
+				*selected = i
+				if cfg.onChg != nil {
+					cfg.onChg()
+				}
+			}
+		}
+	})
+	return group
 }

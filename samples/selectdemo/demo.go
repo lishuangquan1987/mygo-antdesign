@@ -120,10 +120,13 @@ func RadioDemo(c *ui.Context) {
 // sample:switch
 func SwitchDemo(c *ui.Context) {
 	row := ui.Row(c).Gap(16).AlignItems(ui.Center)
-	on := ui.Local(row, "ant.sample.switch.on", func() bool { return false })
+	// 两个开关各自独立状态：第一个初始开启，演示页一眼能同时看到
+	// 开启（主色轨道）与关闭（灰轨道）两态。
+	on := ui.Local(row, "ant.sample.switch.on", func() bool { return true })
+	save := ui.Local(row, "ant.sample.switch.save", func() bool { return false })
 	row.Children(func() {
 		widgets.Switch(c, on)
-		widgets.SwitchWithLabel(c, on, "自动保存")
+		widgets.SwitchWithLabel(c, save, "自动保存")
 	})
 }
 
@@ -184,7 +187,8 @@ func SelectAdvancedDemo(c *ui.Context) {
 // sample:toggle
 func ToggleDemo(c *ui.Context) {
 	host := ui.Column(c).FillWidth().Gap(c.Theme().Space(2))
-	bold := ui.Local(host, "ant.sample.select.bold", func() bool { return false })
+	// 加粗初始按下：演示「保持按下」的选中态（antd Toggle 默认按下为浅灰底）。
+	bold := ui.Local(host, "ant.sample.select.bold", func() bool { return true })
 	italic := ui.Local(host, "ant.sample.select.italic", func() bool { return false })
 	host.Children(func() {
 		row := ui.Row(c).Gap(c.Theme().Space(2)).AlignItems(ui.Center)
@@ -216,14 +220,7 @@ func ToggleGroupDemo(c *ui.Context) {
 	host := ui.Column(c).FillWidth().Gap(c.Theme().Space(2))
 	align := ui.Local(host, "ant.sample.select.togglegroup", func() int { return 0 })
 	host.Children(func() {
-		widgets.ToggleGroup(c, func() {
-			for i, label := range []string{"左", "中", "右"} {
-				on := *align == i
-				if widgets.Toggle(c, &on, label).Clicked() {
-					*align = i
-				}
-			}
-		})
+		widgets.ToggleGroup(c, align, []string{"左", "中", "右"})
 		widgets.Paragraph(c, "ToggleGroup 将多个 Toggle 组合成单选按钮组。", widgets.Secondary())
 	})
 }

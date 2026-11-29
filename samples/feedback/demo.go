@@ -42,7 +42,7 @@ func Demo() samples.WidgetDemo {
 			},
 			{
 				Title:       "进度条",
-				Description: "线形进度条，百分比文本，颜色随品牌色。",
+				Description: "线形与环形进度条，百分比文本；环形演示默认 / 成功 / 异常三态。",
 				Code:        samples.Extract(demoSrc, "progress"),
 				View:        ProgressDemo,
 			},

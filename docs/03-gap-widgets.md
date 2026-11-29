@@ -57,7 +57,7 @@
 | Image | `ant.ImageEl` | widgets | `ui.Image` + `ButtonBase` + `ui.Modal` | 中 | 可指定宽度，点击放大预览 |
 | ColorPicker | `ant.ColorPicker` / `ColorPanel` | widgets | `ui.ColorWell` / `ui.ColorPicker` | 低 | 色块 + 展开面板 / 常驻面板 |
 | Progress（环形） | `ant.ProgressCircle` | widgets | `ui.Box.Draw` + `ui.Path` 圆弧 | 中 | 中心百分比，成功/错误状态色 |
-| Toggle | `ant.Toggle` / `ToggleGroup` | widgets | `ui.Toggle` / `ui.ToggleGroup` | 低 | 保持按下的按钮 |
+| Toggle | `ant.Toggle` / `ToggleGroup` | widgets | `ui.ToggleBase` | 低 | 保持按下的按钮 / 连体状态按钮组 |
 | Affix | `ant.Affix` | widgets | `el.Sticky().Top(...)` | 低 | 吸顶，无需额外状态 |
 | Watermark | `ant.Watermark` | widgets | `ui.Overlay` + `Painter.Text` 平铺 | 中 | 半透明平铺、不拦截输入 |
 | Mentions | `ant.Mentions` | widgets | `ant.Input` + `ui.Popover` 候选 | 高 | 输入 @ 触发候选并插入 |

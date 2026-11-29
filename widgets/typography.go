@@ -97,7 +97,9 @@ func Paragraph(c *ui.Context, s string, opts ...TextOption) ui.Element {
 			el.Strikethrough()
 		}
 		if cfg.marked {
-			el.Background(t.Background.Mix(t.Text, 0.12)).Padding(0, t.Space(1))
+			// antd <mark> 高亮是金黄色底（亮色近 #ffe58f，暗色为低透明度
+			// 暗金）：用主题 Warning 色叠透明度，两个主题下都有足够对比度。
+			el.Background(t.Warning.Alpha(0.24)).Padding(0, t.Space(1))
 		}
 		return el
 	}

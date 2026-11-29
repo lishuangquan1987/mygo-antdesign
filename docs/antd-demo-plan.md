@@ -108,7 +108,7 @@
 | P2-3 | Upload picture-card/drag/fileList | ⏳ 需扩控件 |
 | P2-4 | DatePicker range-picker/size/status | ⏳ 需扩控件 |
 
-已补示例：147 个（示例总数 130 → 277），覆盖 65+ 页面；缺口 1085 → 938。选项覆盖率 100%；尺寸度量与滚动到底均有回归测试兜底。
+已补示例：149 个（示例总数 130 → 279），覆盖 65+ 页面；缺口 1085 → 936。选项覆盖率 100%；尺寸度量与滚动到底均有回归测试兜底。
 
 | 批次 | 内容 | 状态 |
 |---|---|---|
@@ -134,7 +134,8 @@
 | P2-9 | Card 紧凑尺寸（CardSmall，头尾+内容区同步收紧）、Alert 横幅（AlertBanner，去圆角贴边） | ✅ |
 | P2-10 | Upload 图片卡片样式（UploadPictureCard：缩略格平铺 + 「+ 上传」格 + 点击移除） | ✅ |
 | P2-11 | Form 水平布局（FormLayoutHorizontal：标签右对齐定宽 + 控件占满剩余），解锁 Form 一批示例 | ✅ |
-| P2-12 | 待续：Table 列宽拖拽、Tree 复选（需自绘节点）、Modal 位置（受 MyGo 原语限制）、Form inline 布局 | ⏳ |
+| P2-12 | Form 行内布局（FormLayoutInline）+ 校验规则示例（必填/正则/长度，实时报错） | ✅ |
+| P2-13 | 待续：Table 列宽拖拽、Tree 复选（需自绘节点）、Modal 位置（受 MyGo 原语限制） | ⏳ |
 
 ## 验收（每个批次）
 

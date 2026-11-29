@@ -19,12 +19,18 @@ import (
 //	        ant.FormItemHelp("用于接收通知"))
 //	})
 func Form(c *ui.Context, fn func(), opts ...FormOption) ui.Element {
+	t := c.Theme()
 	cfg := &formConfig{labelWidth: 24}
 	for _, o := range opts {
 		o(cfg)
 	}
 	formLayouts = append(formLayouts, cfg)
 	defer func() { formLayouts = formLayouts[:len(formLayouts)-1] }()
+	if cfg.inline {
+		row := ui.Row(c).FillWidth().Wrap().Gap(t.Space(3)).AlignItems(ui.End)
+		row.Children(fn)
+		return row
+	}
 	return ui.Form(c, fn).FillWidth()
 }
 
@@ -34,7 +40,12 @@ type FormOption func(*formConfig)
 type formConfig struct {
 	horizontal bool
 	labelWidth float32 // 标签列宽（主题单位），水平布局时生效
+	inline     bool    // 行内表单：字段横向排列、自动换行
 }
+
+// FormLayoutInline 行内表单（antd layout="inline"）：字段横向排列并自动
+// 换行，适合工具条式的筛选条件。
+func FormLayoutInline() FormOption { return func(c *formConfig) { c.inline = true } }
 
 // FormLayoutHorizontal 水平表单（antd layout="horizontal"）：标签右对齐
 // 占固定宽度，控件占剩余宽度。纵向（默认）时标签在上、控件在下。
@@ -236,6 +247,20 @@ func FormItem(c *ui.Context, label string, fn func(), opts ...FormItemOption) ui
 		if errText != "" {
 			ui.Text(c, errText).TextColor(t.Danger).FontSize(internal.Rem(t, 0.86))
 		}
+	}
+
+	if fc.inline {
+		// 行内：每个字段是一个自适应宽度的小行，外层 Form 用 Wrap 排列。
+		field := ui.Row(c).AlignItems(ui.Center).Gap(t.Space(2))
+		field.Children(func() {
+			labelRow(c)
+			ctrl := ui.Column(c).Width(t.Space(40)).Gap(t.Space(1))
+			ctrl.Children(func() {
+				fn()
+				messages(c)
+			})
+		})
+		return field
 	}
 
 	if fc.horizontal {

@@ -265,6 +265,20 @@ func Demo() samples.WidgetDemo {
 				View:        FormHorizontalDemo,
 				Page:        "Form",
 			},
+			{
+				Title:       "行内表单",
+				Description: "FormLayoutInline 字段横向排列、自动换行，适合筛选条。",
+				Code:        samples.Extract(demoSrc, "forminline"),
+				View:        FormInlineDemo,
+				Page:        "Form",
+			},
+			{
+				Title:       "校验规则",
+				Description: "FormItemRules 组合必填、长度与正则规则，实时给出错误。",
+				Code:        samples.Extract(demoSrc, "formrules2"),
+				View:        FormRulesDemo2,
+				Page:        "Form",
+			},
 		},
 	}
 }
@@ -783,6 +797,51 @@ func FormHorizontalDemo(c *ui.Context) {
 			widgets.FormItem(c, "部门", func() {
 				widgets.Select(c, dept, []string{"研发", "设计", "运营"})
 			})
+		}, widgets.FormLayoutHorizontal(22))
+	})
+}
+
+// /sample
+
+// sample:forminline
+func FormInlineDemo(c *ui.Context) {
+	host := ui.Column(c).FillWidth()
+	kw := ui.Local(host, "ant.sample.input.inline.kw", func() string { return "" })
+	st := ui.Local(host, "ant.sample.input.inline.st", func() string { return "全部" })
+	host.Children(func() {
+		widgets.Form(c, func() {
+			widgets.FormItem(c, "关键字", func() {
+				widgets.Input(c, kw, widgets.PlaceholderText("用户名 / 手机号"))
+			})
+			widgets.FormItem(c, "状态", func() {
+				widgets.Select(c, st, []string{"全部", "启用", "停用"})
+			})
+			widgets.Button(c, "查询", widgets.Primary())
+		}, widgets.FormLayoutInline())
+	})
+}
+
+// /sample
+
+// sample:formrules2
+func FormRulesDemo2(c *ui.Context) {
+	host := ui.Column(c).FillWidth()
+	mail := ui.Local(host, "ant.sample.input.rules2.mail", func() string { return "" })
+	pwd := ui.Local(host, "ant.sample.input.rules2.pwd", func() string { return "" })
+	host.Children(func() {
+		widgets.Form(c, func() {
+			widgets.FormItem(c, "邮箱", func() {
+				widgets.Input(c, mail, widgets.PlaceholderText("name@example.com"))
+			}, widgets.FormItemValue(func() string { return *mail }),
+				widgets.FormItemRules(widgets.FormRule{
+					Required: true,
+					Pattern:  regexp.MustCompile(`^[^@\s]+@[^@\s]+\.[A-Za-z]{2,}$`),
+					Message:  "请输入有效的邮箱地址",
+				}))
+			widgets.FormItem(c, "密码", func() {
+				widgets.Input(c, pwd, widgets.PasswordInput(), widgets.PlaceholderText("8-20 位"))
+			}, widgets.FormItemValue(func() string { return *pwd }),
+				widgets.FormItemRules(widgets.FormRule{MinLen: 8, MaxLen: 20, Message: "密码需 8-20 位"}))
 		}, widgets.FormLayoutHorizontal(22))
 	})
 }

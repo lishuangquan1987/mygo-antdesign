@@ -61,6 +61,48 @@ func Demo() samples.WidgetDemo {
 				Page:        "Alert",
 			},
 			{
+				Title:       "四种类型",
+				Description: "AlertTypeOpt 切换成功 / 警告 / 错误提示。",
+				Code:        samples.Extract(demoSrc, "alerttypes"),
+				View:        AlertTypesDemo,
+				Page:        "Alert",
+			},
+			{
+				Title:       "按钮文案",
+				Description: "Modal 可自定义确认/取消文案，或隐藏取消按钮。",
+				Code:        samples.Extract(demoSrc, "modaltexts"),
+				View:        ModalTextsDemo,
+				Page:        "Modal",
+			},
+			{
+				Title:       "抽屉宽度",
+				Description: "DrawerWidth 按间距单位控制抽屉宽度。",
+				Code:        samples.Extract(demoSrc, "drawerwidth"),
+				View:        DrawerWidthDemo,
+				Page:        "Drawer",
+			},
+			{
+				Title:       "可关闭抽屉",
+				Description: "DrawerClosable 显示关闭按钮。",
+				Code:        samples.Extract(demoSrc, "drawerclose"),
+				View:        DrawerCloseDemo,
+				Page:        "Drawer",
+			},
+			{
+				Title:       "引导文案",
+				Description: "TourOkText / TourSkipText 自定义引导按钮文案。",
+				Code:        samples.Extract(demoSrc, "tourtexts"),
+				View:        TourTextsDemo,
+				Page:        "Tour",
+			},
+			{
+				Title:       "确认文案",
+				Description: "PopconfirmTitle / OkText / CancelText 自定义气泡确认。",
+				Code:        samples.Extract(demoSrc, "popconfirmtexts"),
+				View:        PopconfirmTextsDemo,
+				Page:        "Popconfirm",
+			},
+			{
 				Title:       "加载中",
 				Description: "Spin 旋转指示器 + 提示文字，可选容器内居中。",
 				Code:        samples.Extract(demoSrc, "spin"),
@@ -386,6 +428,92 @@ func AlertDescDemo(c *ui.Context) {
 			widgets.AlertTypeOpt(widgets.AlertSuccess),
 			widgets.AlertDescription("v0.3.0 已上线到生产环境，回滚请使用上一版本号。"),
 			widgets.AlertClosable(func() { *hidden = true }),
+		)
+	})
+}
+
+// /sample
+
+// sample:alerttypes
+func AlertTypesDemo(c *ui.Context) {
+	col := ui.Column(c).FillWidth().Gap(c.Theme().Space(2))
+	col.Children(func() {
+		widgets.Alert(c, "操作成功", widgets.AlertTypeOpt(widgets.AlertSuccess))
+		widgets.Alert(c, "注意网络抖动", widgets.AlertTypeOpt(widgets.AlertWarning))
+		widgets.Alert(c, "提交失败，请重试", widgets.AlertTypeOpt(widgets.AlertError))
+	})
+}
+
+// /sample
+
+// sample:modaltexts
+func ModalTextsDemo(c *ui.Context) {
+	col := ui.Column(c).FillWidth().Gap(c.Theme().Space(2))
+	open := ui.Local(col, "ant.sample.feedback.modaltexts", func() bool { return false })
+	col.Children(func() {
+		widgets.Button(c, "打开对话框", widgets.Primary(), widgets.OnClick(func() { *open = true }))
+		widgets.Modal(c, open, "删除确认", func() {
+			ui.Text(c, "删除后不可恢复，确定继续吗？").TextColor(c.Theme().Text)
+		}, widgets.OkText("确定删除"), widgets.CancelText("再想想"))
+	})
+}
+
+// /sample
+
+// sample:drawerwidth
+func DrawerWidthDemo(c *ui.Context) {
+	col := ui.Column(c).FillWidth()
+	open := ui.Local(col, "ant.sample.feedback.drawerwidth", func() bool { return false })
+	col.Children(func() {
+		widgets.Button(c, "打开抽屉", widgets.Primary(), widgets.OnClick(func() { *open = true }))
+		widgets.Drawer(c, open, "详情", func() {
+			ui.Text(c, "宽抽屉内容区").TextColor(c.Theme().Text)
+		}, widgets.DrawerWidth(80))
+	})
+}
+
+// /sample
+
+// sample:drawerclose
+func DrawerCloseDemo(c *ui.Context) {
+	col := ui.Column(c).FillWidth()
+	open := ui.Local(col, "ant.sample.feedback.drawerclose", func() bool { return false })
+	col.Children(func() {
+		widgets.Button(c, "打开可关闭抽屉", widgets.Primary(), widgets.OnClick(func() { *open = true }))
+		widgets.Drawer(c, open, "设置", func() {
+			ui.Text(c, "右上角带关闭按钮").TextColor(c.Theme().Text)
+		}, widgets.DrawerClosable(true))
+	})
+}
+
+// /sample
+
+// sample:tourtexts
+func TourTextsDemo(c *ui.Context) {
+	col := ui.Column(c).FillWidth()
+	open := ui.Local(col, "ant.sample.feedback.tourtexts", func() bool { return false })
+	step := ui.Local(col, "ant.sample.feedback.tourstep", func() int { return 0 })
+	col.Children(func() {
+		widgets.Button(c, "开始引导", widgets.Primary(), widgets.OnClick(func() { *open = true }))
+		widgets.Tour(c, open, []widgets.TourStep{
+			{Title: "第一步", Description: "这是引导的第一步。"},
+			{Title: "第二步", Description: "点「我知道了」结束。"},
+		}, step, widgets.TourOkText("我知道了"), widgets.TourSkipText("跳过"))
+	})
+}
+
+// /sample
+
+// sample:popconfirmtexts
+func PopconfirmTextsDemo(c *ui.Context) {
+	col := ui.Column(c).FillWidth()
+	col.Children(func() {
+		widgets.Popconfirm(c, func(c *ui.Context) ui.Element {
+			return widgets.Button(c, "删除记录")
+		}, "删除后不可恢复", func() {},
+			widgets.PopconfirmTitle("确认删除？"),
+			widgets.PopconfirmOkText("删除"),
+			widgets.PopconfirmCancelText("取消"),
 		)
 	})
 }

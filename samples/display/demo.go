@@ -163,6 +163,20 @@ func Demo() samples.WidgetDemo {
 				View:        SkeletonComboDemo,
 				Page:        "Skeleton",
 			},
+			{
+				Title:       "圆点徽标",
+				Description: "BadgeDot 只显示小红点，适合有新内容提示。",
+				Code:        samples.Extract(demoSrc, "badgedot"),
+				View:        BadgeDotDemo,
+				Page:        "Badge",
+			},
+			{
+				Title:       "浮动按钮偏移",
+				Description: "FloatButtonOffset 控制右下角偏移量。",
+				Code:        samples.Extract(demoSrc, "floatoffset"),
+				View:        FloatOffsetDemo,
+				Page:        "FloatButton",
+			},
 		},
 	}
 }
@@ -525,6 +539,27 @@ func SkeletonComboDemo(c *ui.Context) {
 	col.Children(func() {
 		widgets.Skeleton(c, widgets.SkeletonAvatar(true), widgets.SkeletonTitle(true), widgets.SkeletonRows(2))
 		widgets.Skeleton(c, widgets.SkeletonRows(4))
+	})
+}
+
+// /sample
+
+// sample:badgedot
+func BadgeDotDemo(c *ui.Context) {
+	row := ui.Row(c).Gap(c.Theme().Space(6)).AlignItems(ui.Center)
+	row.Children(func() {
+		widgets.BadgeDot(c, func() { widgets.Button(c, "消息") })
+		widgets.BadgeDot(c, func() { widgets.Tag(c, "新版本") })
+	})
+}
+
+// /sample
+
+// sample:floatoffset
+func FloatOffsetDemo(c *ui.Context) {
+	col := ui.Column(c).FillWidth().Height(c.Theme().Space(40))
+	col.Children(func() {
+		widgets.FloatButton(c, "帮助", func() {}, widgets.FloatButtonOffset(6, 6))
 	})
 }
 

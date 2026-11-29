@@ -77,6 +77,34 @@ func Demo() samples.WidgetDemo {
 				View:        FlexAlignDemo,
 				Page:        "Flex",
 			},
+			{
+				Title:       "垂直间距",
+				Description: "SpaceVertical 按纵向排列子元素。",
+				Code:        samples.Extract(demoSrc, "spacevertical"),
+				View:        SpaceVerticalDemo,
+				Page:        "Space",
+			},
+			{
+				Title:       "间距对齐",
+				Description: "SpaceAlign 控制交叉轴对齐方式。",
+				Code:        samples.Extract(demoSrc, "spacealign"),
+				View:        SpaceAlignDemo,
+				Page:        "Space",
+			},
+			{
+				Title:       "弹性列方向",
+				Description: "FlexColumn 切换主轴为纵向，FlexGrow 控制占比。",
+				Code:        samples.Extract(demoSrc, "flexcolumn"),
+				View:        FlexColumnDemo,
+				Page:        "Flex",
+			},
+			{
+				Title:       "多列栅格",
+				Description: "Grid 固定列数，卡片自动换行排布。",
+				Code:        samples.Extract(demoSrc, "gridcols"),
+				View:        GridColsDemo,
+				Page:        "Grid",
+			},
 		},
 	}
 }
@@ -249,6 +277,68 @@ func FlexAlignDemo(c *ui.Context) {
 		between.Children(func() {
 			ui.Text(c, "两端对齐").TextColor(c.Theme().TextMuted)
 			widgets.Button(c, "操作", widgets.Size(widgets.Small), widgets.Primary())
+		})
+	})
+}
+
+// /sample
+
+// sample:spacevertical
+func SpaceVerticalDemo(c *ui.Context) {
+	col := ui.Column(c).FillWidth()
+	col.Children(func() {
+		sp := widgets.Space(c, widgets.SpaceVertical(), widgets.GapUnits(2))
+		sp.Children(func() {
+			ui.Text(c, "第一行").TextColor(c.Theme().Text)
+			ui.Text(c, "第二行").TextColor(c.Theme().TextMuted)
+			ui.Text(c, "第三行").TextColor(c.Theme().TextMuted)
+		})
+	})
+}
+
+// /sample
+
+// sample:spacealign
+func SpaceAlignDemo(c *ui.Context) {
+	col := ui.Column(c).FillWidth().Gap(c.Theme().Space(2))
+	col.Children(func() {
+		sp := widgets.Space(c, widgets.GapUnits(2), widgets.SpaceAlign(ui.Center))
+		sp.Children(func() {
+			widgets.Button(c, "按钮", widgets.Size(widgets.Small))
+			ui.Text(c, "居中标签").TextColor(c.Theme().Text)
+			widgets.Tag(c, "标签")
+		})
+	})
+}
+
+// /sample
+
+// sample:flexcolumn
+func FlexColumnDemo(c *ui.Context) {
+	col := ui.Column(c).FillWidth()
+	col.Children(func() {
+		f := widgets.Flex(c, widgets.FlexColumn(), widgets.FlexGap(2), widgets.FlexAlign(ui.Start))
+		f.Children(func() {
+			widgets.Button(c, "顶部", widgets.Size(widgets.Small))
+			widgets.Button(c, "中间", widgets.Size(widgets.Small), widgets.Primary())
+			widgets.Button(c, "底部", widgets.Size(widgets.Small))
+		})
+	})
+}
+
+// /sample
+
+// sample:gridcols
+func GridColsDemo(c *ui.Context) {
+	col := ui.Column(c).FillWidth()
+	col.Children(func() {
+		g := widgets.Grid(c, 3)
+		g.Children(func() {
+			for _, s := range []string{"卡片一", "卡片二", "卡片三", "卡片四", "卡片五"} {
+				widgets.Card(c, s, func() {
+					widgets.Paragraph(c, "栅格卡片内容", widgets.Secondary())
+				})
+			}
 		})
 	})
 }

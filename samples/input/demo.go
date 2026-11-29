@@ -98,6 +98,34 @@ func Demo() samples.WidgetDemo {
 				Page:        "TextArea",
 			},
 			{
+				Title:       "输入尺寸",
+				Description: "InputSize 三档尺寸：小 / 中 / 大。",
+				Code:        samples.Extract(demoSrc, "inputsize"),
+				View:        InputSizeDemo,
+				Page:        "Input",
+			},
+			{
+				Title:       "只读输入",
+				Description: "InputReadOnly 只读态，内容可选中不可编辑。",
+				Code:        samples.Extract(demoSrc, "readonly"),
+				View:        ReadOnlyDemo,
+				Page:        "Input",
+			},
+			{
+				Title:       "单行字数上限",
+				Description: "MaxLengthText 限定单行输入长度。",
+				Code:        samples.Extract(demoSrc, "maxlen1"),
+				View:        MaxLenInputDemo,
+				Page:        "Input",
+			},
+			{
+				Title:       "多行行数",
+				Description: "Rows 控制 TextArea 初始高度。",
+				Code:        samples.Extract(demoSrc, "rows"),
+				View:        RowsDemo,
+				Page:        "TextArea",
+			},
+			{
 				Title:       "数字禁用",
 				Description: "禁用的数字输入框，当前值保持可见。",
 				Code:        samples.Extract(demoSrc, "numberdisabled"),
@@ -438,6 +466,56 @@ func MaxLengthDemo(c *ui.Context) {
 	bio := ui.Local(col, "ant.sample.input.maxbio", func() string { return "" })
 	col.Children(func() {
 		widgets.TextArea(c, bio, widgets.Rows(3), widgets.MaxLengthText(120), widgets.PlaceholderText("最多 120 字"))
+	})
+}
+
+// /sample
+
+// sample:inputsize
+func InputSizeDemo(c *ui.Context) {
+	col := ui.Column(c).FillWidth().Gap(c.Theme().Space(2))
+	a := ui.Local(col, "ant.sample.input.size1", func() string { return "小" })
+	b := ui.Local(col, "ant.sample.input.size2", func() string { return "中" })
+	d := ui.Local(col, "ant.sample.input.size3", func() string { return "大" })
+	col.Children(func() {
+		widgets.Input(c, a, widgets.InputSize(widgets.Small))
+		widgets.Input(c, b, widgets.InputSize(widgets.Middle))
+		widgets.Input(c, d, widgets.InputSize(widgets.Large))
+	})
+}
+
+// /sample
+
+// sample:readonly
+func ReadOnlyDemo(c *ui.Context) {
+	col := ui.Column(c).FillWidth()
+	v := ui.Local(col, "ant.sample.input.ro", func() string { return "只读内容，可选中复制" })
+	col.Children(func() {
+		widgets.Input(c, v, widgets.InputReadOnly(true), widgets.InputLabel("只读"))
+	})
+}
+
+// /sample
+
+// sample:maxlen1
+func MaxLenInputDemo(c *ui.Context) {
+	col := ui.Column(c).FillWidth()
+	v := ui.Local(col, "ant.sample.input.ml1", func() string { return "" })
+	col.Children(func() {
+		widgets.Input(c, v, widgets.MaxLengthText(12), widgets.PlaceholderText("最多 12 个字符"))
+	})
+}
+
+// /sample
+
+// sample:rows
+func RowsDemo(c *ui.Context) {
+	col := ui.Column(c).FillWidth().Gap(c.Theme().Space(2))
+	a := ui.Local(col, "ant.sample.input.rows2", func() string { return "" })
+	b := ui.Local(col, "ant.sample.input.rows6", func() string { return "" })
+	col.Children(func() {
+		widgets.TextArea(c, a, widgets.Rows(2), widgets.PlaceholderText("两行"))
+		widgets.TextArea(c, b, widgets.Rows(6), widgets.PlaceholderText("六行"))
 	})
 }
 

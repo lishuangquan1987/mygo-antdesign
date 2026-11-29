@@ -62,6 +62,27 @@ func Demo() samples.WidgetDemo {
 				Page:        "Pagination",
 			},
 			{
+				Title:       "可点击面包屑",
+				Description: "Breadcrumb 支持点击层级跳转，选中项高亮。",
+				Code:        samples.Extract(demoSrc, "breadcrumbnav"),
+				View:        BreadcrumbNavDemo,
+				Page:        "Breadcrumb",
+			},
+			{
+				Title:       "侧栏宽度",
+				Description: "SidebarWidth 调整侧栏宽度。",
+				Code:        samples.Extract(demoSrc, "sidebarwidth"),
+				View:        SidebarWidthDemo,
+				Page:        "Sidebar",
+			},
+			{
+				Title:       "分页禁用",
+				Description: "PaginationDisabled 整体置灰不可点。",
+				Code:        samples.Extract(demoSrc, "paginationdisabled"),
+				View:        PaginationDisabledDemo,
+				Page:        "Pagination",
+			},
+			{
 				Title:       "步骤条",
 				Description: "已完成（✓）/ 进行中 / 等待三种状态。",
 				Code:        samples.Extract(demoSrc, "steps"),
@@ -256,6 +277,46 @@ func PaginationTotalDemo(c *ui.Context) {
 	size := ui.Local(col, "ant.sample.nav.pagesize", func() int { return 20 })
 	col.Children(func() {
 		widgets.Pagination(c, page, 240, widgets.PaginationShowTotal(), widgets.PaginationPageSize(size))
+	})
+}
+
+// /sample
+
+// sample:breadcrumbnav
+func BreadcrumbNavDemo(c *ui.Context) {
+	col := ui.Column(c).FillWidth()
+	chosen := ui.Local(col, "ant.sample.nav.bcnav", func() int { return 1 })
+	col.Children(func() {
+		widgets.Breadcrumb(c, []string{"首页", "列表", "详情"}, chosen)
+		ui.Textf(c, "当前层级：%d", *chosen).TextColor(c.Theme().TextMuted)
+	})
+}
+
+// /sample
+
+// sample:sidebarwidth
+func SidebarWidthDemo(c *ui.Context) {
+	row := ui.Row(c).FillWidth().Height(c.Theme().Space(60))
+	sel := ui.Local(row, "ant.sample.nav.sbw", func() string { return "inbox" })
+	row.Children(func() {
+		open := ui.Local(row, "ant.sample.nav.sbwopen", func() bool { return true })
+		widgets.Sidebar(c, sel, func() {
+			widgets.SidebarSection(c, "收件箱", open, func() {
+				widgets.SidebarItem(c, "inbox", "未读")
+				widgets.SidebarItem(c, "done", "已处理")
+			})
+		}, widgets.SidebarWidth(42))
+	})
+}
+
+// /sample
+
+// sample:paginationdisabled
+func PaginationDisabledDemo(c *ui.Context) {
+	col := ui.Column(c).FillWidth()
+	page := ui.Local(col, "ant.sample.nav.pgdis", func() int { return 2 })
+	col.Children(func() {
+		widgets.Pagination(c, page, 100, widgets.PaginationDisabled(true))
 	})
 }
 

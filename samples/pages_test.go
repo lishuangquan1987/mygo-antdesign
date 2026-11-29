@@ -86,8 +86,8 @@ func TestPagesSampleCounts(t *testing.T) {
 		t.Errorf("Button 片段数 = %d, want 5", counts["Button"])
 	}
 	// Input：基础输入框 + 尺寸与状态 2 个片段。
-	if counts["Input"] != 4 {
-		t.Errorf("Input 片段数 = %d, want 4", counts["Input"])
+	if counts["Input"] != 7 {
+		t.Errorf("Input 片段数 = %d, want 7", counts["Input"])
 	}
 	// Table：基础表格 + 自定义单元格与分页 2 个片段。
 	if counts["Table"] != 2 {

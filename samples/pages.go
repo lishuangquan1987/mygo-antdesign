@@ -137,6 +137,7 @@ var pageZh = map[string]string{
 	"Watermark":               "水印",
 	"Affix":                   "固钉",
 	"BorderBeam":              "边框流光",
+	"Masonry":                 "瀑布流",
 	"Meter":                   "电平条",
 	"Hyperlink":               "超链接",
 	"DecimalInput":            "小数输入框",

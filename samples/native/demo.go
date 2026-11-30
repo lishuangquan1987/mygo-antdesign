@@ -136,7 +136,9 @@ func GridViewDemo(c *ui.Context) {
 				Radius(t.Radius).
 				Center()
 			box.Children(func() {
-				ui.Textf(c, "文件 %d", i+1).TextColor(t.TextMuted)
+				// 两位编号宽度稳定，不会因 10/11/12 多一位数字而折行，
+				// 避免瓦片高度参差。
+				ui.Textf(c, "%02d", i+1).TextColor(t.TextMuted).SingleLine()
 			})
 		}).Height(t.Space(40))
 	})

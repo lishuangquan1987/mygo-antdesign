@@ -492,7 +492,9 @@ func ColorDemo(c *ui.Context) {
 	host.Children(func() {
 		widgets.ColorPicker(c, col)
 		widgets.Paragraph(c, "色块可展开取色面板；也可直接使用常驻面板：", widgets.Secondary())
-		widgets.ColorPanel(c, col)
+		// 面板宽度固定，居中放置避免偏左、右侧留白失衡。
+		panel := ui.Row(c).FillWidth().Justify(ui.Center)
+		panel.Children(func() { widgets.ColorPanel(c, col) })
 	})
 }
 
@@ -813,7 +815,8 @@ func SearchFieldDemo(c *ui.Context) {
 
 // sample:stepper
 func StepperDemo(c *ui.Context) {
-	col := ui.Column(c).FillWidth()
+	// 不 FillWidth：步进器保持自然宽度，与其他 Stepper 示例观感一致。
+	col := ui.Column(c)
 	n := ui.Local(col, "ant.sample.input.stepper.n", func() float64 { return 3 })
 	col.Children(func() {
 		widgets.Stepper(c, n, 0, 10, 1)

@@ -128,7 +128,7 @@ func Demo() samples.WidgetDemo {
 			},
 			{
 				Title:       "三栏分割",
-				Description: "SplitterPercent 按百分比划分左右两栏。",
+				Description: "SplitterPercent 嵌套组合，划分左、中、右三栏。",
 				Code:        samples.Extract(demoSrc, "splitter3"),
 				View:        Splitter3Demo,
 				Page:        "Splitter",
@@ -466,14 +466,20 @@ func AffixOffsetDemo(c *ui.Context) {
 // sample:splitter3
 func Splitter3Demo(c *ui.Context) {
 	col := ui.Column(c).FillWidth()
-	p := ui.Local(col, "ant.sample.layout.split3", func() float32 { return 0.45 })
+	p := ui.Local(col, "ant.sample.layout.split3", func() float32 { return 30 })
+	p2 := ui.Local(col, "ant.sample.layout.split3b", func() float32 { return 50 })
 	col.Children(func() {
 		box := ui.Column(c).FillWidth().Height(c.Theme().Space(24)).Border(1, c.Theme().Border)
 		box.Children(func() {
+			// 外层划出左栏，内层在剩余空间再分中/右栏，组成三栏。
 			widgets.SplitterPercent(c, p, func() {
 				ui.Text(c, "左栏").TextColor(c.Theme().Text)
 			}, func() {
-				ui.Text(c, "右栏").TextColor(c.Theme().TextMuted)
+				widgets.SplitterPercent(c, p2, func() {
+					ui.Text(c, "中栏").TextColor(c.Theme().Text)
+				}, func() {
+					ui.Text(c, "右栏").TextColor(c.Theme().TextMuted)
+				}).Fill()
 			})
 		})
 	})

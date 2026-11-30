@@ -624,7 +624,8 @@ func RangeSliderDemo2(c *ui.Context) {
 
 // sample:ratesix
 func RateSixDemo(c *ui.Context) {
-	col := ui.Column(c)
+	// FillWidth 与评分页首个示例对齐（星级左对齐，不居中）。
+	col := ui.Column(c).FillWidth()
 	v := ui.Local(col, "ant.sample.select.rate6", func() int { return 4 })
 	col.Children(func() {
 		widgets.Rate(c, v, 6)

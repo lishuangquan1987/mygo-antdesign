@@ -486,7 +486,8 @@ func TagStatusDemo(c *ui.Context) {
 
 // sample:ratereadonly
 func RateReadonlyDemo(c *ui.Context) {
-	col := ui.Column(c)
+	// FillWidth 与评分页首个示例对齐（星级左对齐，不居中）。
+	col := ui.Column(c).FillWidth()
 	score := ui.Local(col, "ant.sample.extra.ratereadonly", func() int { return 3 })
 	col.Children(func() {
 		widgets.Rate(c, score, 5, widgets.ControlDisabled(true))

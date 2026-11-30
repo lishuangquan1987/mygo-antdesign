@@ -563,11 +563,15 @@ func ModalTextsDemo(c *ui.Context) {
 
 // sample:drawerwidth
 func DrawerWidthDemo(c *ui.Context) {
-	// 不 FillWidth：Column 会把直接子级的按钮横向拉满整卡。
-	col := ui.Column(c)
+	// FillWidth + Row 包裹：与首个抽屉示例一致（按钮左对齐、自然宽度），
+	// 否则 Column 直接子级按钮会被拉满整卡或整块居中。
+	col := ui.Column(c).FillWidth()
 	open := ui.Local(col, "ant.sample.feedback.drawerwidth", func() bool { return false })
 	col.Children(func() {
-		widgets.Button(c, "打开抽屉", widgets.Primary(), widgets.OnClick(func() { *open = true }))
+		row := ui.Row(c)
+		row.Children(func() {
+			widgets.Button(c, "打开抽屉", widgets.Primary(), widgets.OnClick(func() { *open = true }))
+		})
 		widgets.Drawer(c, open, "详情", func() {
 			ui.Text(c, "宽抽屉内容区").TextColor(c.Theme().Text)
 		}, widgets.DrawerWidth(80))
@@ -578,11 +582,14 @@ func DrawerWidthDemo(c *ui.Context) {
 
 // sample:drawerclose
 func DrawerCloseDemo(c *ui.Context) {
-	// 不 FillWidth：Column 会把直接子级的按钮横向拉满整卡。
-	col := ui.Column(c)
+	// FillWidth + Row 包裹：与首个抽屉示例一致（按钮左对齐、自然宽度）。
+	col := ui.Column(c).FillWidth()
 	open := ui.Local(col, "ant.sample.feedback.drawerclose", func() bool { return false })
 	col.Children(func() {
-		widgets.Button(c, "打开可关闭抽屉", widgets.Primary(), widgets.OnClick(func() { *open = true }))
+		row := ui.Row(c)
+		row.Children(func() {
+			widgets.Button(c, "打开可关闭抽屉", widgets.Primary(), widgets.OnClick(func() { *open = true }))
+		})
 		widgets.Drawer(c, open, "设置", func() {
 			ui.Text(c, "右上角带关闭按钮").TextColor(c.Theme().Text)
 		}, widgets.DrawerClosable(true))
@@ -593,7 +600,8 @@ func DrawerCloseDemo(c *ui.Context) {
 
 // sample:tourtexts
 func TourTextsDemo(c *ui.Context) {
-	col := ui.Column(c).FillWidth()
+	// 不 FillWidth：按钮保持自然宽度，避免被拉成整卡宽的块状按钮。
+	col := ui.Column(c)
 	open := ui.Local(col, "ant.sample.feedback.tourtexts", func() bool { return false })
 	step := ui.Local(col, "ant.sample.feedback.tourstep", func() int { return 0 })
 	col.Children(func() {
@@ -609,7 +617,8 @@ func TourTextsDemo(c *ui.Context) {
 
 // sample:popconfirmtexts
 func PopconfirmTextsDemo(c *ui.Context) {
-	col := ui.Column(c).FillWidth()
+	// 不 FillWidth：触发按钮保持自然宽度，与其他 Popconfirm 示例一致。
+	col := ui.Column(c)
 	col.Children(func() {
 		widgets.Popconfirm(c, func(c *ui.Context) ui.Element {
 			return widgets.Button(c, "删除记录")

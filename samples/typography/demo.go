@@ -110,7 +110,7 @@ func Code(c *ui.Context) {
 
 // sample:textstates
 func TextStatesDemo(c *ui.Context) {
-	col := ui.Column(c).Gap(c.Theme().Space(1))
+	col := ui.Column(c).FillWidth().Gap(c.Theme().Space(1))
 	col.Children(func() {
 		widgets.Paragraph(c, "次要文本", widgets.Secondary())
 		widgets.Paragraph(c, "标记文本", widgets.Marked())
@@ -125,7 +125,7 @@ func TextStatesDemo(c *ui.Context) {
 
 // sample:titlelevels
 func TitleLevelsDemo(c *ui.Context) {
-	col := ui.Column(c).Gap(c.Theme().Space(1))
+	col := ui.Column(c).FillWidth().Gap(c.Theme().Space(1))
 	col.Children(func() {
 		widgets.Title(c, "一级标题", widgets.H1)
 		widgets.Title(c, "二级标题", widgets.H2)
@@ -139,7 +139,7 @@ func TitleLevelsDemo(c *ui.Context) {
 
 // sample:codeblocks
 func CodeBlocksDemo(c *ui.Context) {
-	col := ui.Column(c).Gap(c.Theme().Space(2))
+	col := ui.Column(c).FillWidth().Gap(c.Theme().Space(2))
 	col.Children(func() {
 		row := ui.Row(c).Gap(c.Theme().Space(2)).AlignItems(ui.Center)
 		row.Children(func() {

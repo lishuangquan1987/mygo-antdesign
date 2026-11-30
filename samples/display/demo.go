@@ -389,7 +389,9 @@ func Tags(c *ui.Context) {
 
 // sample:badge
 func BadgeDemo(c *ui.Context) {
-	row := ui.Row(c).Gap(24).AlignItems(ui.Center)
+	// 顶部留出徽标一半高度的空隙：徽标是 Overlay 骑角绘制，
+	// 不留空隙会溢出卡片、叠到页头文字上。
+	row := ui.Row(c).Gap(24).AlignItems(ui.Center).PaddingY(c.Theme().Space(3))
 	row.Children(func() {
 		widgets.Badge(c, 5, func() { widgets.Button(c, "消息") })
 		widgets.Badge(c, 120, func() { widgets.Button(c, "通知") })
@@ -604,7 +606,11 @@ func AccordionDemo(c *ui.Context) {
 				widgets.Paragraph(c, "隐私设置内容")
 			})
 		})
-		widgets.Meter(c, 72, 0, 100, &ui.MeterLevels{Warning: 60, Critical: 85})
+		// 电平条加与折叠面板一致的水平内边距，避免比上方面板更宽。
+		meterRow := ui.Column(c).FillWidth().PaddingX(c.Theme().Space(2))
+		meterRow.Children(func() {
+			widgets.Meter(c, 72, 0, 100, &ui.MeterLevels{Warning: 60, Critical: 85})
+		})
 	})
 }
 
@@ -735,7 +741,8 @@ func SkeletonComboDemo(c *ui.Context) {
 
 // sample:badgedot
 func BadgeDotDemo(c *ui.Context) {
-	row := ui.Row(c).Gap(c.Theme().Space(6)).AlignItems(ui.Center)
+	// 红点同为 Overlay 骑角绘制，顶部留出空隙避免溢出卡片。
+	row := ui.Row(c).Gap(c.Theme().Space(6)).AlignItems(ui.Center).PaddingY(c.Theme().Space(3))
 	row.Children(func() {
 		widgets.BadgeDot(c, func() { widgets.Button(c, "消息") })
 		widgets.BadgeDot(c, func() { widgets.Tag(c, "新版本") })
@@ -832,7 +839,8 @@ func TagClosableDemo(c *ui.Context) {
 
 // sample:badgeoverflow
 func BadgeOverflowDemo(c *ui.Context) {
-	row := ui.Row(c).Gap(c.Theme().Space(6)).AlignItems(ui.Center)
+	// 顶部留出徽标一半高度的空隙，避免 99+ 徽标溢出卡片。
+	row := ui.Row(c).Gap(c.Theme().Space(6)).AlignItems(ui.Center).PaddingY(c.Theme().Space(3))
 	row.Children(func() {
 		widgets.Badge(c, 128, func() { widgets.Button(c, "评论") })
 		widgets.Badge(c, 9, func() { widgets.Button(c, "更新") })

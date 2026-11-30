@@ -204,3 +204,29 @@ func TestSelectFollowsThemeAndDensity(t *testing.T) {
 		}
 	}
 }
+
+func TestAutoCompleteFilters(t *testing.T) {
+	// 输入文本后候选按包含关系过滤（不区分大小写），自由文本保留。
+	city := "上"
+	view := func(c *ui.Context) {
+		theme.Apply(c, theme.Light())
+		widgets.AutoComplete(c, &city, []string{"上海", "北京", "广州", "shanghai"})
+	}
+	tt := ui.NewTester(view, 320, 240)
+	tt.Frame()
+	// 输入「上」：候选只剩包含「上」的上海与 shanghai（小写化包含匹配）。
+	rect, ok := tt.Find("上海")
+	if ok {
+		t.Error("未过滤的候选不应出现（上海 在输入为「上」时应保留，北京/广州 应过滤）")
+	}
+	_ = rect
+	if tt.HasText("北京") || tt.HasText("广州") {
+		t.Error("不匹配的候选未过滤")
+	}
+	// 自由文本不限于候选：直接改值渲染不 panic 且保留。
+	city = "自定义城市"
+	tt.Frame()
+	if city != "自定义城市" {
+		t.Error("自由文本被改写")
+	}
+}

@@ -353,7 +353,7 @@ func Table(c *ui.Context, columns []TableColumn, rows [][]string, opts ...TableO
 			if len(rows) == 0 {
 				empty := cfg.emptyText
 				if empty == "" {
-					empty = "暂无数据"
+					empty = internal.Loc().Empty
 				}
 				ui.Text(c, empty).
 					TextColor(t.TextMuted).

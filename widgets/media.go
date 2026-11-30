@@ -2,6 +2,9 @@ package ant
 
 import (
 	"github.com/egoist/mygo/ui"
+
+	"github.com/lishuangquan1987/mygo-antdesign/icon"
+	"github.com/lishuangquan1987/mygo-antdesign/internal"
 )
 
 // ImageOption 定制 ImageEl。
@@ -58,7 +61,53 @@ func ImageEl(c *ui.Context, src ui.ImageSource, opts ...ImageOption) ui.Element 
 			img.Radius(t.Radius)
 		}
 		ui.Modal(c, open, func() {
-			ui.Image(c, src).MaxWidth(t.Space(cfg.maxWidth))
+			// 预览工具条（antd Image preview 的 toolbar）：缩放 / 旋转 /
+			// 重置。状态由 ui.Local 持有，关闭预览不重置（对齐 antd）。
+			zoom := ui.Local(host, "ant.image.zoom", func() float32 { return 1 })
+			rotate := ui.Local(host, "ant.image.rotate", func() float32 { return 0 })
+			panel := ui.Column(c).Gap(t.Space(3)).AlignItems(ui.Center)
+			panel.Children(func() {
+				ui.Image(c, src).MaxWidth(t.Space(cfg.maxWidth)).
+					Scale(*zoom, *zoom).Rotate(*rotate)
+				tools := ui.Row(c).Gap(t.Space(2)).AlignItems(ui.Center)
+				tools.Children(func() {
+					tool := func(svg string, label string, fn func()) {
+						btn := ui.ButtonBase(c).Size(t.Space(7), t.Space(7)).Radius(t.Space(3.5)).
+							Center().Label(label)
+						btn.Children(func() {
+							icon.Icon(c, svg, t.Space(3), icon.WithColor(t.Text))
+						})
+						if btn.Hovered() {
+							btn.Background(t.SurfaceHover)
+						}
+						if btn.Clicked() {
+							fn()
+						}
+					}
+					tool(icon.Minus, "缩小", func() {
+						if z := *zoom - 0.25; z >= 0.25 {
+							*zoom = z
+						}
+					})
+					tool(icon.Plus, "放大", func() {
+						if z := *zoom + 0.25; z <= 4 {
+							*zoom = z
+						}
+					})
+					tool(icon.Reload, "旋转", func() { *rotate += 90 })
+					reset := ui.ButtonBase(c).Height(t.Space(7)).Padding(0, t.Space(3)).
+						Radius(t.Space(3.5)).Center().Label("重置")
+					reset.Children(func() {
+						ui.Text(c, "1:1").TextColor(t.Text).FontSize(internal.ControlFont(t, internal.SizeSmall))
+					})
+					if reset.Hovered() {
+						reset.Background(t.SurfaceHover)
+					}
+					if reset.Clicked() {
+						*zoom, *rotate = 1, 0
+					}
+				})
+			})
 		})
 	})
 	return host

@@ -324,10 +324,10 @@ func Pagination(c *ui.Context, current *int, total int, opts ...PaginationOption
 	row.Children(func() {
 		if cfg.showTotal {
 			if itemTotal > 0 {
-				ui.Textf(c, "共 %d 条", itemTotal).TextColor(t.TextMuted).
+				ui.Textf(c, internal.Sprintf(internal.Loc().PaginationTotalItemsFormat, itemTotal), itemTotal).TextColor(t.TextMuted).
 					FontSize(t.FontSize).SingleLine()
 			} else {
-				ui.Textf(c, "共 %d 页", pageCount).TextColor(t.TextMuted).
+				ui.Textf(c, internal.Sprintf(internal.Loc().PaginationTotalPagesFormat, pageCount), pageCount).TextColor(t.TextMuted).
 					FontSize(t.FontSize).SingleLine()
 			}
 		}
@@ -358,9 +358,9 @@ func Pagination(c *ui.Context, current *int, total int, opts ...PaginationOption
 		})
 		// 每页条数选择（antd showSizeChanger）。
 		if cfg.pageSize != nil && *cfg.pageSize > 0 {
-			cur := fmt.Sprintf("%d 条/页", *cfg.pageSize)
+			cur := internal.Sprintf(internal.Loc().PaginationPerPageFormat, *cfg.pageSize)
 			sel := Select(c, &cur, []string{"10 条/页", "20 条/页", "50 条/页", "100 条/页"})
-			if cur != fmt.Sprintf("%d 条/页", *cfg.pageSize) {
+			if cur != internal.Sprintf(internal.Loc().PaginationPerPageFormat, *cfg.pageSize) {
 				var n int
 				if _, err := fmt.Sscanf(cur, "%d", &n); err == nil && n > 0 {
 					*cfg.pageSize = n
@@ -375,7 +375,7 @@ func Pagination(c *ui.Context, current *int, total int, opts ...PaginationOption
 		// Submitted() 不逐层传播（见 docs/06 §11.4 排坑）。
 		if cfg.quickJump && pageCount > 1 {
 			jump := ui.Local(row, "ant.pagination.jump", func() string { return "" })
-			Input(c, jump, InputSize(Small), InputLabel("跳转到页"), OnSubmit(func() {
+			Input(c, jump, InputSize(Small), InputLabel(internal.Loc().PaginationJumpLabel), OnSubmit(func() {
 				if n, err := strconv.Atoi(strings.TrimSpace(*jump)); err == nil {
 					if n < 1 {
 						n = 1

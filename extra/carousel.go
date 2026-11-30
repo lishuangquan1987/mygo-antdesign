@@ -6,6 +6,7 @@ import (
 	"github.com/egoist/mygo/ui"
 
 	"github.com/lishuangquan1987/mygo-antdesign/icon"
+	"github.com/lishuangquan1987/mygo-antdesign/internal"
 )
 
 // CarouselOption 定制 Carousel。
@@ -82,10 +83,36 @@ func Carousel(c *ui.Context, pages []func(*ui.Context), opts ...CarouselOption) 
 			page.MinHeight(t.Space(20))
 		}
 		page.Radius(t.Radius).Background(t.SurfaceHover)
+
+		// 切页动效（antd Carousel 的滑入）：页码变化后新页内容从方向侧
+		// 滑入 250ms；减少动态效果时直接就位。动效只作用于内容层，
+		// 锚定在 page 上的左右箭头不跟随平移。
+		prev := ui.Local(host, "ant.extra.carousel.prev", func() int { return -1 })
 		page.Children(func() {
-			if *index >= 0 && *index < len(pages) {
-				pages[*index](c)
+			content := ui.Box(c).FillWidth().Center().Grow(1)
+			if *index != *prev {
+				if *prev < 0 {
+					// 首帧：直接就位，不平移。
+					content.Jump("ant.extra.carousel.slide", 0)
+				} else {
+					dir := float32(1)
+					if *index < *prev {
+						dir = -1
+					}
+					content.Jump("ant.extra.carousel.slide", dir*100)
+				}
+				*prev = *index
 			}
+			if !c.Preferences().ReduceMotion {
+				slide := content.AnimateTo("ant.extra.carousel.slide", 0,
+					ui.Animation{Duration: 250 * time.Millisecond, Ease: ui.EaseOut})
+				content.TranslatePercent(slide, 0)
+			}
+			content.Children(func() {
+				if *index >= 0 && *index < len(pages) {
+					pages[*index](c)
+				}
+			})
 			// 左右切换箭头（antd arrows）：圆形半透明按钮，锚在页面两侧。
 			if cfg.arrows && len(pages) > 1 {
 				arrow := func(svg string, label string, delta int) {
@@ -115,7 +142,7 @@ func Carousel(c *ui.Context, pages []func(*ui.Context), opts ...CarouselOption) 
 			dots.Children(func() {
 				for i := range pages {
 					i := i
-					dot := ui.ButtonBase(c).Size(t.Space(3), t.Space(3)).Center().Label("第 " + itoa(i+1) + " 页")
+					dot := ui.ButtonBase(c).Size(t.Space(3), t.Space(3)).Center().Label(internal.Sprintf(internal.Loc().CarouselPageFormat, i+1))
 					dot.Children(func() {
 						inner := ui.Box(c).Size(t.Space(2), t.Space(2)).Radius(t.Space(1))
 						inner.Children(func() {})

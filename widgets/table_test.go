@@ -175,7 +175,7 @@ func TestTableComparatorSort(t *testing.T) {
 	// 自定义比较器按前缀数值排，应得到 1 3 20。
 	rows := [][]string{{"20 km"}, {"3 km"}, {"1 km"}}
 	cols := []widgets.TableColumn{{
-		Title:    "里程", Sortable: true,
+		Title: "里程", Sortable: true,
 		Comparator: func(a, b string) int {
 			pa := a
 			pb := b

@@ -106,3 +106,30 @@ func TestIconImageSourcePreview(t *testing.T) {
 		t.Error("SVG 图片持续请求帧")
 	}
 }
+
+func TestImagePreviewToolbar(t *testing.T) {
+	// 打开预览后应出现工具条（缩小/放大/旋转/重置），点击工具不 panic。
+	src := ui.NewBitmap(image.NewRGBA(image.Rect(0, 0, 64, 64)))
+	view := func(c *ui.Context) {
+		theme.Apply(c, theme.Light())
+		widgets.ImageEl(c, src, widgets.ImagePreview(true))
+	}
+	tt := ui.NewTester(view, 480, 360)
+	tt.Frame()
+	// 若预览未打开则点击图片打开（预览默认关闭）。
+	if !tt.HasText("重置") {
+		tt.ClickAt(32, 32)
+		tt.Frame()
+	}
+	for _, want := range []string{"缩小", "放大", "旋转", "重置"} {
+		if !tt.HasText(want) {
+			t.Errorf("预览工具条按钮 %q 未渲染", want)
+		}
+	}
+	for _, btn := range []string{"放大", "旋转", "重置", "缩小"} {
+		if err := tt.Click(btn); err != nil {
+			t.Fatalf("点击 %q 失败: %v", btn, err)
+		}
+		tt.Frame()
+	}
+}

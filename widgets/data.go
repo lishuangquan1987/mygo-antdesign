@@ -2,6 +2,7 @@ package ant
 
 import (
 	"strconv"
+	"time"
 
 	"github.com/egoist/mygo/ui"
 
@@ -34,7 +35,7 @@ func EmptyFooter(fn func(*ui.Context)) EmptyOption { return func(c *emptyConfig)
 //	ant.Empty(c, ant.EmptyDescription("暂无数据"))
 //	ant.Empty(c, ant.EmptyFooter(func() { ant.Button(c, "新建", ant.Primary()) }))
 func Empty(c *ui.Context, opts ...EmptyOption) ui.Element {
-	cfg := &emptyConfig{description: "暂无数据"}
+	cfg := &emptyConfig{description: internal.Loc().Empty}
 	for _, o := range opts {
 		o(cfg)
 	}
@@ -148,6 +149,7 @@ type skeletonConfig struct {
 	rows   int
 	avatar bool
 	title  bool
+	active bool
 }
 
 // SkeletonRows 段落行数（默认 3）。
@@ -159,9 +161,15 @@ func SkeletonAvatar(b bool) SkeletonOption { return func(c *skeletonConfig) { c.
 // SkeletonTitle 顶部显示标题条（antd title，默认 true）。
 func SkeletonTitle(b bool) SkeletonOption { return func(c *skeletonConfig) { c.title = b } }
 
-// Skeleton 骨架屏（antd Skeleton）。当前为静态骨架，不含呼吸动画。
+// SkeletonActive 呼吸动画（antd active）。默认关闭（静态骨架，保证截图
+// 基线稳定）；开启后骨架条透明度在 0.4–1 之间往复渐变，系统开启
+// 「减少动态效果」时自动保持静态。
+func SkeletonActive(b bool) SkeletonOption { return func(c *skeletonConfig) { c.active = b } }
+
+// Skeleton 骨架屏（antd Skeleton）。默认静态骨架，SkeletonActive(true)
+// 开启呼吸动画：
 //
-//	ant.Skeleton(c, ant.SkeletonAvatar(true), ant.SkeletonRows(4))
+//	ant.Skeleton(c, ant.SkeletonAvatar(true), ant.SkeletonRows(4), ant.SkeletonActive(true))
 func Skeleton(c *ui.Context, opts ...SkeletonOption) ui.Element {
 	cfg := &skeletonConfig{rows: 3, title: true}
 	for _, o := range opts {
@@ -177,6 +185,24 @@ func Skeleton(c *ui.Context, opts ...SkeletonOption) ui.Element {
 	}
 
 	el := ui.Row(c).FillWidth().Gap(t.Space(3)).AlignItems(ui.Start)
+
+	// 呼吸动画：透明度在 0.4–1 之间往复（到达端点后翻转目标）。
+	animate := cfg.active && !c.Preferences().ReduceMotion
+	if animate {
+		target := ui.Local(el, "ant.skeleton.pulse.target", func() float32 { return 0.4 })
+		key := "ant.skeleton.pulse"
+		if el.Arrived(key) {
+			// 到达当前端点后翻转：0.4 ↔ 1.0。
+			if *target < 0.7 {
+				*target = 1
+			} else {
+				*target = 0.4
+			}
+		}
+		op := el.AnimateTo(key, *target, ui.Animation{Duration: 1200 * time.Millisecond, Ease: ui.EaseInOut, NonMotion: true})
+		el.Opacity(op)
+	}
+
 	el.Children(func() {
 		if cfg.avatar {
 			av := ui.Box(c).Size(t.Space(8), t.Space(8)).
@@ -328,7 +354,8 @@ func DescriptionsTitle(s string) DescriptionsOption {
 	return func(c *descriptionsConfig) { c.title = s }
 }
 
-// DescriptionsBordered 带外框（antd bordered；简化为外框 + 内边距，无内部网格线）。
+// DescriptionsBordered 带边框（antd bordered）：外框 + 单元格网格线 +
+// 浅灰标签列。
 func DescriptionsBordered(b bool) DescriptionsOption {
 	return func(c *descriptionsConfig) { c.bordered = b }
 }
@@ -356,15 +383,34 @@ func Descriptions(c *ui.Context, items []DescriptionItem, opts ...DescriptionsOp
 		}
 		grid := ui.Grid(c).Columns(cfg.columns).Gap(t.Space(2)).FillWidth()
 		if cfg.bordered {
-			// antd 带边框描述列表：8px 圆角、16px 内边距、浅色标签。
-			grid = ui.Grid(c).Columns(cfg.columns).Gap(t.Space(4)).FillWidth().
-				Padding(t.Space(4)).
+			// antd 带边框描述列表：外框 + 内部网格线（单元格右/下边线，
+			// 首行与最左列的线由外框补齐），标签列浅灰底。
+			grid = ui.Grid(c).Columns(cfg.columns).Gap(0).FillWidth().
 				Radius(t.Radius+t.Space(0.5)).
 				Border(1, t.Border).
 				Background(t.Surface)
 		}
 		grid.Children(func() {
 			for _, it := range items {
+				if cfg.bordered {
+					cell := ui.Row(c).FillWidth().AlignItems(ui.Stretch)
+					cell.Children(func() {
+						label := ui.Box(c).Width(t.Space(14)).
+							Padding(t.Space(2), t.Space(3)).
+							Background(t.Background.Mix(t.Surface, 0.5)).
+							Border(1, t.Border).BorderWidth(0, 1, 1, 0)
+						label.Children(func() {
+							ui.Text(c, it.Label).TextColor(t.TextMuted).FontSize(t.FontSize)
+						})
+						val := ui.Box(c).Grow(1).
+							Padding(t.Space(2), t.Space(3)).
+							Border(1, t.Border).BorderWidth(0, 1, 1, 0)
+						val.Children(func() {
+							ui.Text(c, it.Value).TextColor(t.Text).FontSize(t.FontSize).FontWeight(500)
+						})
+					})
+					continue
+				}
 				cell := ui.Column(c).Gap(t.Space(1))
 				cell.Children(func() {
 					ui.Text(c, it.Label).TextColor(t.TextMuted).FontSize(t.FontSize)

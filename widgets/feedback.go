@@ -192,7 +192,7 @@ func HideCancel() ModalOption { return func(c *modalConfig) { c.hideCancel = tru
 //	    ant.Paragraph(c, "删除后不可恢复。")
 //	}, ant.OnOk(app.doRemove), ant.OkText("删除"))
 func Modal(c *ui.Context, open *bool, title string, body func(), opts ...ModalOption) ui.Element {
-	cfg := &modalConfig{okText: "确定", cancelText: "取消"}
+	cfg := &modalConfig{okText: internal.Loc().Ok, cancelText: internal.Loc().Cancel}
 	for _, o := range opts {
 		o(cfg)
 	}

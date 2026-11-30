@@ -189,7 +189,7 @@ func Transfer(c *ui.Context, items []TransferItem, right *[]string, opts ...Tran
 			if len(shown) == 0 {
 				empty := ui.Row(c).FillWidth().Height(t.Space(12)).Center()
 				empty.Children(func() {
-					ui.Text(c, "暂无数据").TextColor(t.TextMuted).FontSize(internal.Rem(t, 0.86))
+					ui.Text(c, internal.Loc().Empty).TextColor(t.TextMuted).FontSize(internal.Rem(t, 0.86))
 				})
 			}
 		})
@@ -208,9 +208,9 @@ func Transfer(c *ui.Context, items []TransferItem, right *[]string, opts ...Tran
 					Radius(t.Radius).Border(1, t.Border).
 					Background(t.Surface).Center()
 				if toRight {
-					btn.Label("移到右侧")
+					btn.Label(internal.Loc().TransferMoveRight)
 				} else {
-					btn.Label("移回左侧")
+					btn.Label(internal.Loc().TransferMoveLeft)
 				}
 				if btn.Hovered() {
 					btn.Border(1, t.Accent)

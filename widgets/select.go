@@ -472,6 +472,12 @@ func selectCore(c *ui.Context, selected *string, groups []SelectGroup, opts ...C
 //	var q string
 //	ant.Combobox(c, &q, []string{"重启服务", "重启网关"}, ant.OnChange(app.suggest))
 func Combobox(c *ui.Context, selected *string, options []string, opts ...ControlOption) ui.Element {
+	return comboboxCore(c, selected, options, opts)
+}
+
+// comboboxCore Combobox 的自绘实现：ui.ComboboxBase 触发器输入框 +
+// 候选面板（Select 同款观感），键入文本保留在 *selected。
+func comboboxCore(c *ui.Context, selected *string, options []string, opts []ControlOption) ui.Element {
 	cfg := &controlConfig{}
 	for _, o := range opts {
 		o(cfg)
@@ -746,14 +752,24 @@ func CheckboxAll(c *ui.Context, state *ui.CheckState, label string, opts ...Cont
 // 候选建议；与 ant.Combobox 的差别是值不限于候选之一：
 //
 //	ant.AutoComplete(c, &app.city, []string{"北京", "上海", "广州"})
+//
+//	ant.AutoComplete(c, &app.city, []string{"北京", "上海", "广州"})
+//
+// 基于自绘的 Combobox 触发器与候选面板（与 Select 同款观感），并按输入
+// 过滤候选（antd 默认 filterOption：包含即命中，不区分大小写）；键入的
+// 自由文本保留在 *value，不限于候选之一。
 func AutoComplete(c *ui.Context, value *string, suggestions []string, opts ...ControlOption) ui.Element {
-	cfg := &controlConfig{}
-	for _, o := range opts {
-		o(cfg)
+	q := strings.ToLower(strings.TrimSpace(*value))
+	filtered := suggestions
+	if q != "" {
+		filtered = make([]string, 0, len(suggestions))
+		for _, s := range suggestions {
+			if strings.Contains(strings.ToLower(s), q) {
+				filtered = append(filtered, s)
+			}
+		}
 	}
-	el := ui.Autocomplete(c, value, suggestions)
-	applyControl(el, cfg)
-	return el
+	return comboboxCore(c, value, filtered, opts)
 }
 
 // Toggle 保持按下的按钮（antd 编辑器工具条场景，例如加粗、斜体）：按下时

@@ -26,10 +26,11 @@ type uploadConfig struct {
 	multiple bool
 	onChange func(files []UploadFile)
 	hint     string
-	exts     []string // 允许的扩展名（含点，如 ".png"）；空表示不限
-	maxCount int      // 最多文件数；0 表示不限
-	initial  []string // 初始文件列表（仅文件名），用于演示与回填
-	picture  bool     // 图片卡片样式（antd picture-card）
+	exts     []string        // 允许的扩展名（含点，如 ".png"）；空表示不限
+	maxCount int             // 最多文件数；0 表示不限
+	initial  []string        // 初始文件列表（仅文件名），用于演示与回填
+	picture  bool            // 图片卡片样式（antd picture-card）
+	picker   func() []string // 自定义文件选择（注入）；nil 时用系统对话框
 }
 
 // UploadPictureCard 图片卡片样式（antd listType="picture-card"）：
@@ -57,6 +58,13 @@ func UploadMaxCount(n int) UploadOption { return func(c *uploadConfig) { c.maxCo
 
 // UploadHint 拖放区的提示文字（默认「点击选择或拖拽文件到此处」）。
 func UploadHint(s string) UploadOption { return func(c *uploadConfig) { c.hint = s } }
+
+// UploadPicker 自定义文件选择器（注入）：设置后点击拖放区不再打开
+// 系统文件对话框（其调用是同步阻塞的，无窗口的 Tester 环境无法触发），
+// 改为调用 fn 并把返回的路径加入列表——测试与自动化场景可注入假路径：
+//
+//	ant.Upload(c, ant.UploadPicker(func() []string { return []string{"/tmp/a.png"} }))
+func UploadPicker(fn func() []string) UploadOption { return func(c *uploadConfig) { c.picker = fn } }
 
 // UploadOnChange 文件列表变化回调。
 func UploadOnChange(fn func(files []UploadFile)) UploadOption {
@@ -92,7 +100,7 @@ func Upload(c *ui.Context, opts ...UploadOption) ui.Element {
 					i := i
 					cell := ui.ButtonBase(c).Size(t.Space(20), t.Space(20)).
 						Radius(t.Radius).Border(1, t.Border).
-						Background(t.Surface).Center().Label("移除 " + f.Name)
+						Background(t.Surface).Center().Label(internal.Sprintf(internal.Loc().UploadRemoveFormat, f.Name))
 					cell.Children(func() {
 						body := ui.Column(c).AlignItems(ui.Center).Gap(t.Space(1)).Padding(t.Space(1))
 						body.Children(func() {
@@ -114,7 +122,7 @@ func Upload(c *ui.Context, opts ...UploadOption) ui.Element {
 					}
 				}
 				add := ui.ButtonBase(c).Size(t.Space(20), t.Space(20)).
-					Radius(t.Radius).Border(1, t.Border).Center().Label("上传图片")
+					Radius(t.Radius).Border(1, t.Border).Center().Label(internal.Loc().UploadClick)
 				add.Children(func() {
 					body := ui.Column(c).AlignItems(ui.Center).Gap(t.Space(1))
 					body.Children(func() {
@@ -181,7 +189,7 @@ func Upload(c *ui.Context, opts ...UploadOption) ui.Element {
 			row.Children(func() {
 				icon.Icon(c, icon.File, t.Space(4), icon.WithColor(t.TextMuted))
 				ui.Text(c, f.Name).TextColor(t.Text).FontSize(t.FontSize)
-				x := ui.ButtonBase(c).Size(t.Space(5), t.Space(5)).Radius(t.Radius * 0.67).Center().Label("移除文件")
+				x := ui.ButtonBase(c).Size(t.Space(5), t.Space(5)).Radius(t.Radius * 0.67).Center().Label(internal.Sprintf(internal.Loc().UploadRemoveFormat, ""))
 				if x.Hovered() {
 					x.Background(t.Danger.Mix(t.Surface, 0.86))
 				}
@@ -209,11 +217,20 @@ func trimName(name string, max int) string {
 
 // openDialog 打开系统文件选择对话框并合并结果。
 func openDialog(cfg *uploadConfig, files *[]UploadFile) {
-	paths, err := mygo.Dialog.Open(mygo.OpenDialogOptions{
-		Title:    "选择文件",
-		Multiple: cfg.multiple,
-	})
-	if err != nil || len(paths) == 0 {
+	var paths []string
+	if cfg.picker != nil {
+		paths = cfg.picker()
+	} else {
+		var err error
+		paths, err = mygo.Dialog.Open(mygo.OpenDialogOptions{
+			Title:    "选择文件",
+			Multiple: cfg.multiple,
+		})
+		if err != nil {
+			return
+		}
+	}
+	if len(paths) == 0 {
 		return
 	}
 	addPaths(cfg, files, paths)

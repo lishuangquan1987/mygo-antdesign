@@ -113,7 +113,7 @@ func PopconfirmCancelText(s string) PopconfirmOption {
 //	}, "确定删除这一项？", app.remove, ant.PopconfirmTitle("删除确认"))
 func Popconfirm(c *ui.Context, trigger func(*ui.Context) ui.Element,
 	message string, onConfirm func(), opts ...PopconfirmOption) ui.Element {
-	cfg := &popconfirmConfig{okText: "确定", canText: "取消"}
+	cfg := &popconfirmConfig{okText: internal.Loc().Ok, canText: internal.Loc().Cancel}
 	for _, o := range opts {
 		o(cfg)
 	}

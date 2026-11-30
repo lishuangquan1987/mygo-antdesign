@@ -150,7 +150,7 @@ func TourSkipText(s string) TourOption { return func(c *tourConfig) { c.skipText
 //	var step int
 //	ant.Tour(c, &open, []ant.TourStep{{Title: "欢迎", Description: "..."}}, &step)
 func Tour(c *ui.Context, open *bool, steps []TourStep, current *int, opts ...TourOption) ui.Element {
-	cfg := &tourConfig{okText: "完成", skipText: "跳过"}
+	cfg := &tourConfig{okText: internal.Loc().TourDone, skipText: internal.Loc().TourSkip}
 	for _, o := range opts {
 		o(cfg)
 	}

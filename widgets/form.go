@@ -73,6 +73,10 @@ type formItemConfig struct {
 	err      string
 	value    func() string
 	rules    []FormRule
+	// depends 跨字段依赖（antd dependencies + validator 的轻量等价物）：
+	// deps 为字段名 → 取值函数，dependFn 在当前值与依赖值下返回错误文案。
+	depends  map[string]func() string
+	dependFn func(cur string, deps map[string]string) string
 }
 
 // FormRule 一条校验规则（antd Form rules 的轻量模型）：各字段可组合，
@@ -97,7 +101,7 @@ func (r FormRule) validate(v string) string {
 	s := strings.TrimSpace(v)
 	if r.Required && s == "" {
 		if msg == "" {
-			msg = "此项为必填项"
+			msg = internal.Loc().FormRequired
 		}
 		return msg
 	}
@@ -106,13 +110,13 @@ func (r FormRule) validate(v string) string {
 	}
 	if r.MinLen > 0 && utf8.RuneCountInString(s) < r.MinLen {
 		if msg == "" {
-			msg = "至少 " + itoa(r.MinLen) + " 个字符"
+			msg = internal.Sprintf(internal.Loc().FormMinLenFormat, r.MinLen)
 		}
 		return msg
 	}
 	if r.MaxLen > 0 && utf8.RuneCountInString(s) > r.MaxLen {
 		if msg == "" {
-			msg = "最多 " + itoa(r.MaxLen) + " 个字符"
+			msg = internal.Sprintf(internal.Loc().FormMaxLenFormat, r.MaxLen)
 		}
 		return msg
 	}
@@ -121,13 +125,13 @@ func (r FormRule) validate(v string) string {
 			msg = r.PatternHint
 		}
 		if msg == "" {
-			msg = "格式不正确"
+			msg = internal.Loc().FormPattern
 		}
 		return msg
 	}
 	if r.Check != nil && !r.Check(s) {
 		if msg == "" {
-			msg = "校验未通过"
+			msg = internal.Loc().FormCheck
 		}
 		return msg
 	}
@@ -187,6 +191,25 @@ func FormItemRules(rules ...FormRule) FormItemOption {
 	return func(c *formItemConfig) { c.rules = append(c.rules, rules...) }
 }
 
+// FormItemDepends 跨字段校验（antd dependencies + validator）：deps 为
+// 「字段名 → 取值函数」，fn 在当前值与依赖值下返回错误文案（空串通过）。
+// 在必填与 Rules 之后执行，适合「结束日期 ≥ 开始日期」「两次密码一致」
+// 这类联动判定：
+//
+//	ant.FormItem(c, "结束日期", func() { … },
+//	    ant.FormItemValue(func() string { return app.end }),
+//	    ant.FormItemDepends(
+//	        map[string]func() string{"start": func() string { return app.start }},
+//	        func(cur string, deps map[string]string) string {
+//	            if deps["start"] > cur {
+//	                return "结束日期不能早于开始日期"
+//	            }
+//	            return ""
+//	        }))
+func FormItemDepends(deps map[string]func() string, fn func(cur string, deps map[string]string) string) FormItemOption {
+	return func(c *formItemConfig) { c.depends, c.dependFn = deps, fn }
+}
+
 // FormItem 表单项（antd Form.Item，纵向布局）：标签（+ 红色必填星号）+
 // 控件（+ 帮助/错误文字），项间距 24px，支持三档尺寸下的字号与间距：
 //
@@ -204,16 +227,22 @@ func FormItem(c *ui.Context, label string, fn func(), opts ...FormItemOption) ui
 	errText := cfg.err
 	if cfg.value != nil {
 		v := cfg.value()
-		switch {
-		case cfg.required && strings.TrimSpace(v) == "":
-			errText = "此项为必填项"
-		case len(cfg.rules) > 0:
+		if cfg.required && strings.TrimSpace(v) == "" {
+			errText = internal.Loc().FormRequired
+		} else if errText == "" {
 			for _, r := range cfg.rules {
 				if msg := r.validate(v); msg != "" {
 					errText = msg
 					break
 				}
 			}
+		}
+		if errText == "" && len(cfg.depends) > 0 && cfg.dependFn != nil {
+			deps := make(map[string]string, len(cfg.depends))
+			for k, get := range cfg.depends {
+				deps[k] = get()
+			}
+			errText = cfg.dependFn(v, deps)
 		}
 	}
 

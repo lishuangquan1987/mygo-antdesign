@@ -131,3 +131,18 @@ func TestDataGapsFollowThemeAndDensity(t *testing.T) {
 		}
 	}
 }
+
+func TestSkeletonActiveRenders(t *testing.T) {
+	// 呼吸动画骨架可渲染不 panic；静态骨架仍是默认行为。
+	view := func(c *ui.Context) {
+		theme.Apply(c, theme.Light())
+		widgets.Skeleton(c, widgets.SkeletonAvatar(true), widgets.SkeletonActive(true))
+	}
+	tt := ui.NewTester(view, 320, 120)
+	tt.Frame()
+	tt.Advance(600 * 1e6)
+	tt.Frame()
+	if tt.FramePending() {
+		t.Error("呼吸动画骨架持续请求帧（应随动画推进收敛）")
+	}
+}

@@ -89,3 +89,30 @@ func TestUploadExtensions(t *testing.T) {
 		t.Errorf("重复路径不应新增，现有 %d", len(files))
 	}
 }
+
+// TestUploadPicker 注入文件选择器：不打开系统对话框（阻塞且 Tester
+// 不可触发），改为调用注入的 fn 取路径。
+func TestUploadPicker(t *testing.T) {
+	picked := 0
+	var got []UploadFile
+	view := func(c *ui.Context) {
+		theme.Apply(c, theme.Light())
+		Upload(c,
+			UploadPicker(func() []string { picked++; return []string{"/tmp/a.png"} }),
+			UploadOnChange(func(files []UploadFile) { got = files }))
+	}
+	tt := ui.NewTester(view, 480, 200)
+	tt.Frame()
+	rect, ok := tt.Find("点击选择或拖拽文件到此处")
+	if !ok {
+		t.Fatal("未找到拖放区")
+	}
+	tt.ClickAt(rect.X+rect.W/2, rect.Y+rect.H/2)
+	tt.Frame()
+	if picked != 1 {
+		t.Fatalf("注入选择器被调用 %d 次, want 1", picked)
+	}
+	if len(got) != 1 || got[0].Name != "a.png" {
+		t.Errorf("文件列表 = %v, want [a.png]", got)
+	}
+}

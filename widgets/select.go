@@ -139,14 +139,65 @@ func RadioGroup(c *ui.Context, fn func()) ui.Element {
 	return ui.RadioGroup(c, fn)
 }
 
-// Radio 单选项（antd Radio）。
+// Radio 单选项（antd Radio）。自绘圆环与内点：MyGo 原语的「禁用自动
+// 变淡」会把选中内点一起洗掉，「禁用选中」与「禁用未选」看起来完全相同；
+// 这里在禁用态关闭自动变淡，显式给出 antd 的禁用色（灰环 + 灰点 +
+// 次要色文字），可交互性仍由 Disabled 保证。
 func Radio[T comparable](c *ui.Context, selected *T, value T, label string, opts ...ControlOption) ui.Element {
 	cfg := &controlConfig{}
 	for _, o := range opts {
 		o(cfg)
 	}
-	el := ui.Radio(c, selected, value, label)
-	applyControl(el, cfg)
+	t := c.Theme()
+
+	build := func() ui.Element {
+		on := *selected == value
+		row := ui.RadioBase(c, selected, value).Gap(t.Space(2)).AlignItems(ui.Center)
+		row.Children(func() {
+			dot := ui.Box(c).Size(t.Space(4), t.Space(4)).Radius(t.Space(2)).Shrink(0)
+			inner := t.AccentText
+			switch {
+			case cfg.disabled && on:
+				dot.Background(t.Surface.Mix(t.Text, 0.04)).Border(1, t.Border)
+				inner = t.Text.Alpha(0.30)
+			case cfg.disabled:
+				dot.Background(t.Background).Border(1, t.Border)
+			case on:
+				dot.Background(t.Accent)
+			default:
+				dot.Background(t.Background).Border(1, t.Border.Mix(t.Text, 0.25))
+				if row.Hovered() {
+					dot.Border(1, t.Accent)
+				}
+			}
+			dot.DrawOver(func(p *ui.Painter, r ui.Rect) {
+				if on {
+					d := t.Space(1.5)
+					p.Fill(ui.Rect{X: r.X + (r.W-d)/2, Y: r.Y + (r.H-d)/2, W: d, H: d}, inner, d/2)
+				}
+			})
+			lbl := t.Text
+			if cfg.disabled {
+				lbl = t.TextMuted
+			}
+			ui.Text(c, label).TextColor(lbl).FontSize(t.FontSize)
+		})
+		if cfg.disabled {
+			row.Disabled(true)
+		}
+		if cfg.onChg != nil && row.Changed() {
+			cfg.onChg()
+		}
+		return row
+	}
+	if !cfg.disabled {
+		return build()
+	}
+	// 禁用态局部关闭自动变淡（只影响这一个单选项）。
+	local := *t
+	local.DisableAutoDimming = true
+	var el ui.Element
+	ui.Themed(c, &local).Children(func() { el = build() })
 	return el
 }
 
@@ -466,7 +517,7 @@ func selectCore(c *ui.Context, selected *string, groups []SelectGroup, opts ...C
 					Radius(t.Radius * 0.67).
 					AlignItems(ui.Center)
 				if opt == *selected {
-					item.Background(t.Selection)
+					item.Background(internal.SelectionBg(t))
 				} else if item.Highlighted() {
 					item.Background(t.SurfaceHover)
 				}
@@ -531,7 +582,7 @@ func comboboxCore(c *ui.Context, selected *string, options []string, opts []Cont
 				Radius(t.Radius * 0.67).
 				AlignItems(ui.Center)
 			if opt == *selected {
-				item.Background(t.Selection)
+				item.Background(internal.SelectionBg(t))
 			} else if item.Highlighted() {
 				item.Background(t.SurfaceHover)
 			}
@@ -726,7 +777,7 @@ func SelectSearch(c *ui.Context, selected *string, options []string, opts ...Con
 				Radius(t.Radius * 0.67).
 				AlignItems(ui.Center)
 			if opt == *selected {
-				item.Background(t.Selection)
+				item.Background(internal.SelectionBg(t))
 			} else if item.Highlighted() {
 				item.Background(t.SurfaceHover)
 			}

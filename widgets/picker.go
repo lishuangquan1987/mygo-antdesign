@@ -62,7 +62,10 @@ func wrapPicker(c *ui.Context, build func() ui.Element, opts []InputOption) ui.E
 		o(cfg)
 	}
 	t := c.Theme()
+	// 日期/时间选择器给一个 antd 常用的自然宽度（224px），不再被父容器
+	// 拉满整卡；需要满宽时调用方再 .FillWidth() 覆盖。
 	el := build().
+		Width(t.Space(56)).
 		Height(internal.ControlHeight(t, cfg.size)).
 		FontSize(internal.ControlFont(t, cfg.size)).
 		Radius(t.Radius)

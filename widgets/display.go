@@ -53,7 +53,7 @@ func tagPal(t *ui.Theme, col TagColor) tagPalette {
 		m := t.Warning
 		return tagPalette{m.Mix(t.Surface, 0.88), m.Mix(t.Text, 0.15), m.Mix(t.Surface, 0.65)}
 	default:
-		return tagPalette{t.Surface.Mix(t.Text, 0.04), t.TextMuted, t.Border}
+		return tagPalette{t.Surface.Mix(t.Text, 0.04), t.Text, t.Border}
 	}
 }
 

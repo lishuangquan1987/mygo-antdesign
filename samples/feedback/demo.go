@@ -537,6 +537,7 @@ func AlertDescDemo(c *ui.Context) {
 func AlertTypesDemo(c *ui.Context) {
 	col := ui.Column(c).FillWidth().Gap(c.Theme().Space(2))
 	col.Children(func() {
+		widgets.Alert(c, "这是一条信息提示", widgets.AlertTypeOpt(widgets.AlertInfo))
 		widgets.Alert(c, "操作成功", widgets.AlertTypeOpt(widgets.AlertSuccess))
 		widgets.Alert(c, "注意网络抖动", widgets.AlertTypeOpt(widgets.AlertWarning))
 		widgets.Alert(c, "提交失败，请重试", widgets.AlertTypeOpt(widgets.AlertError))
@@ -693,7 +694,8 @@ func TooltipLongDemo(c *ui.Context) {
 
 // sample:spincenter
 func SpinCenterDemo(c *ui.Context) {
-	col := ui.Column(c).FillWidth().Height(c.Theme().Space(30))
+	col := ui.Column(c).FillWidth().Height(c.Theme().Space(30)).
+		AlignItems(ui.Center).Justify(ui.Center)
 	col.Children(func() {
 		widgets.Spin(c, widgets.SpinCenter(), widgets.SpinTip("加载中…"))
 	})

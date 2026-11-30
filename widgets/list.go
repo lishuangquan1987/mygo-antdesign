@@ -45,7 +45,7 @@ func List(c *ui.Context, state *ui.ListState, n int, row func(int), opts ...List
 		el.BorderWidth(0, 0, 1, 0) // 行分隔线
 		// antd List.Item：选中/悬停时给整行浅底。
 		if cfg.selection != nil && cfg.selection.Has(i) {
-			el.Background(t.Selection)
+			el.Background(internal.SelectionBg(t))
 		} else if el.Hovered() {
 			el.Background(t.Background.Mix(t.Surface, 0.5))
 		}

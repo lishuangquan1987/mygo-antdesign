@@ -228,7 +228,7 @@ func Demo() samples.WidgetDemo {
 			},
 			{
 				Title:       "内联标签",
-				Description: "InputLabel 在输入框左侧显示标签。",
+				Description: "InputLabel 提供无障碍名称，可见标签用 Text 内联显示。",
 				Code:        samples.Extract(demoSrc, "inputlabel"),
 				View:        InputLabelDemo,
 				Page:        "Input",
@@ -772,10 +772,16 @@ func SearchSizeDemo(c *ui.Context) {
 
 // sample:inputlabel
 func InputLabelDemo(c *ui.Context) {
+	t := c.Theme()
 	col := ui.Column(c).FillWidth()
 	v := ui.Local(col, "ant.sample.input.inlabel", func() string { return "" })
 	col.Children(func() {
-		widgets.Input(c, v, widgets.InputLabel("用户名"), widgets.PlaceholderText("请输入"))
+		row := ui.Row(c).FillWidth().AlignItems(ui.Center).Gap(t.Space(2))
+		row.Children(func() {
+			// InputLabel 只提供给屏幕阅读器；可见标签用 Text 显式绘制。
+			ui.Text(c, "用户名").TextColor(t.Text).FontSize(t.FontSize).Shrink(0)
+			widgets.Input(c, v, widgets.InputLabel("用户名"), widgets.PlaceholderText("请输入")).Grow(1)
+		})
 	})
 }
 

@@ -341,7 +341,7 @@ func Anchor(c *ui.Context, items []AnchorItem, active *int, onSelect func(id str
 				Padding(0, t.Space(2)).
 				Radius(t.Radius * 0.67)
 			if i == *active {
-				item.Background(t.Selection)
+				item.Background(internal.SelectionBg(t))
 			}
 			item.Children(func() {
 				fg := t.TextMuted

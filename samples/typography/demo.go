@@ -75,6 +75,7 @@ func Titles(c *ui.Context) {
 		widgets.Title(c, "二级标题", widgets.H2)
 		widgets.Title(c, "三级标题", widgets.H3)
 		widgets.Title(c, "四级标题", widgets.H4)
+		widgets.Title(c, "五级标题", widgets.H5)
 	})
 }
 

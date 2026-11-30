@@ -47,15 +47,9 @@ func Empty(c *ui.Context, opts ...EmptyOption) ui.Element {
 		if cfg.image != nil {
 			cfg.image(c)
 		} else {
-			// 默认插画：虚线框 + 文件图标，全部取主题色（antd 空状态 64px 图）。
-			frame := ui.Box(c).Size(t.Space(16), t.Space(11)).
-				Radius(t.Radius*1.34).
-				Border(1, t.Border).BorderStyle(ui.BorderDashed).
-				Background(t.SurfaceHover).
-				Center()
-			frame.Children(func() {
-				icon.Icon(c, icon.File, t.Space(5))
-			})
+			// 默认插画：40px 的浅灰线性图标。此前是虚线框 + 小文件图标，
+			// 观感像「图片加载失败」的占位图，不像 antd 的空状态插画。
+			icon.Icon(c, icon.Folder, t.Space(10), icon.WithColor(t.TextMuted.Alpha(0.35)))
 		}
 		ui.Text(c, cfg.description).TextColor(t.TextMuted).FontSize(t.FontSize)
 		if cfg.footer != nil {

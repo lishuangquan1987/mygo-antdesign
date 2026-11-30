@@ -318,7 +318,7 @@ func Table(c *ui.Context, columns []TableColumn, rows [][]string, opts ...TableO
 					selected := cfg.selection != nil && cfg.selection.Has(idx)
 					switch {
 					case selected:
-						rowEl.Background(t.Selection)
+						rowEl.Background(internal.SelectionBg(t))
 					case cfg.selection != nil && rowEl.Hovered():
 						rowEl.Background(t.Background.Mix(t.Surface, 0.5))
 					}

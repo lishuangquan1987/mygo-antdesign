@@ -174,7 +174,7 @@ func Transfer(c *ui.Context, items []TransferItem, right *[]string, opts ...Tran
 					ui.Text(c, label).TextColor(t.Text).FontSize(t.FontSize)
 				})
 				if (*picked)[key] {
-					row.Background(t.Selection)
+					row.Background(internal.SelectionBg(t))
 				} else if row.Hovered() {
 					row.Background(t.SurfaceHover)
 				}

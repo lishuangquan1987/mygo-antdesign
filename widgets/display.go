@@ -30,28 +30,30 @@ type tagPalette struct {
 }
 
 func tagPal(t *ui.Theme, col TagColor) tagPalette {
+	// 淡底以容器色（Surface）为混合基准，而不是页面底色：暗色下页面底色
+	// 是纯黑，混出来的标签底比卡片还深，标签形状会消失。
 	switch col {
 	case TagColorSuccess:
-		return tagPalette{t.Success.Mix(t.Background, 0.85), t.Success, t.Success.Mix(t.Background, 0.6)}
+		return tagPalette{t.Success.Mix(t.Surface, 0.85), t.Success, t.Success.Mix(t.Surface, 0.6)}
 	case TagColorWarning:
-		return tagPalette{t.Warning.Mix(t.Background, 0.85), t.Warning, t.Warning.Mix(t.Background, 0.6)}
+		return tagPalette{t.Warning.Mix(t.Surface, 0.85), t.Warning, t.Warning.Mix(t.Surface, 0.6)}
 	case TagColorError:
-		return tagPalette{t.Danger.Mix(t.Background, 0.85), t.Danger, t.Danger.Mix(t.Background, 0.6)}
+		return tagPalette{t.Danger.Mix(t.Surface, 0.85), t.Danger, t.Danger.Mix(t.Surface, 0.6)}
 	case TagColorPrimary:
-		return tagPalette{t.Accent.Mix(t.Background, 0.85), t.Accent, t.Accent.Mix(t.Background, 0.6)}
+		return tagPalette{t.Accent.Mix(t.Surface, 0.85), t.Accent, t.Accent.Mix(t.Surface, 0.6)}
 	case TagColorMagenta:
 		// antd magenta-6 / -1；从 Danger 与 Warning 混出洋红调。
 		m := t.Danger.Mix(t.Warning, 0.4)
-		return tagPalette{m.Mix(t.Background, 0.85), m, m.Mix(t.Background, 0.6)}
+		return tagPalette{m.Mix(t.Surface, 0.85), m, m.Mix(t.Surface, 0.6)}
 	case TagColorCyan:
 		// antd cyan-6 / -1；从 Success 与 Accent 混出青色调。
 		m := t.Success.Mix(t.Accent, 0.5)
-		return tagPalette{m.Mix(t.Background, 0.85), m, m.Mix(t.Background, 0.6)}
+		return tagPalette{m.Mix(t.Surface, 0.85), m, m.Mix(t.Surface, 0.6)}
 	case TagColorGold:
 		m := t.Warning
-		return tagPalette{m.Mix(t.Background, 0.88), m.Mix(t.Text, 0.15), m.Mix(t.Background, 0.65)}
+		return tagPalette{m.Mix(t.Surface, 0.88), m.Mix(t.Text, 0.15), m.Mix(t.Surface, 0.65)}
 	default:
-		return tagPalette{t.Background.Mix(t.Text, 0.05), t.TextMuted, t.Border}
+		return tagPalette{t.Surface.Mix(t.Text, 0.04), t.TextMuted, t.Border}
 	}
 }
 

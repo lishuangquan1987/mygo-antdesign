@@ -56,7 +56,7 @@ func Layout(c *ui.Context) {
 						Background(t.Surface).Border(1, t.Border)
 					left.BorderWidth(0, 1, 0, 0)
 					left.Children(func() {
-						ui.Text(c, "资源管理器").TextColor(t.TextMuted).FontSize(t.Rem(0.75)).
+						ui.Text(c, "资源管理器").TextColor(t.TextMuted).FontSize(t.Rem(0.92)).
 							Padding(t.Space(1), t.Space(1))
 						for _, f := range []struct {
 							name string
@@ -66,7 +66,7 @@ func Layout(c *ui.Context) {
 							{"theme.go", icon.File},
 							{"widgets.go", icon.File},
 						} {
-							row := ui.ButtonBase(c).FillWidth().Height(t.Space(6)).
+							row := ui.ButtonBase(c).FillWidth().Height(t.Space(7)).
 								Padding(0, t.Space(1)).Radius(t.Radius * 0.5).
 								Gap(t.Space(1.5)).AlignItems(ui.Center)
 							if f.name == "theme.go" {
@@ -74,7 +74,7 @@ func Layout(c *ui.Context) {
 							}
 							row.Children(func() {
 								icon.Icon(c, f.icon, t.Space(3), icon.WithColor(t.TextMuted))
-								ui.Text(c, f.name).TextColor(t.Text).FontSize(t.Rem(0.8))
+								ui.Text(c, f.name).TextColor(t.Text).FontSize(t.Rem(0.92))
 							})
 						}
 					})
@@ -101,8 +101,8 @@ func Layout(c *ui.Context) {
 							} {
 								row := ui.Row(c).Gap(t.Space(2))
 								row.Children(func() {
-									ui.Textf(c, "%d", i+1).TextColor(t.TextMuted).FontSize(t.Rem(0.7))
-									ui.Text(c, line).TextColor(t.Text).FontSize(t.Rem(0.78))
+									ui.Textf(c, "%d", i+1).TextColor(t.TextMuted).FontSize(t.Rem(0.92))
+									ui.Text(c, line).TextColor(t.Text).FontSize(t.Rem(0.92))
 								})
 							}
 						})
@@ -114,21 +114,21 @@ func Layout(c *ui.Context) {
 						Background(t.Surface).Border(1, t.Border)
 					right.BorderWidth(0, 0, 0, 1)
 					right.Children(func() {
-						ui.Text(c, "大纲").TextColor(t.TextMuted).FontSize(t.Rem(0.75))
+						ui.Text(c, "大纲").TextColor(t.TextMuted).FontSize(t.Rem(0.92))
 						for _, s := range []string{"main()", "Layout()", "render()"} {
-							ui.Text(c, s).TextColor(t.Text).FontSize(t.Rem(0.8))
+							ui.Text(c, s).TextColor(t.Text).FontSize(t.Rem(0.92))
 						}
 					})
 				})
 
 				// 底部状态栏。
-				status := ui.Row(c).FillWidth().Height(t.Space(6)).
+				status := ui.Row(c).FillWidth().Height(t.Space(7)).
 					Padding(0, t.Space(2)).
 					Justify(ui.SpaceBetween).AlignItems(ui.Center).
 					Background(t.Accent)
 				status.Children(func() {
-					ui.Text(c, "Go 1.27.4").TextColor(t.AccentText).FontSize(t.Rem(0.75))
-					ui.Text(c, "紧凑密度 · Compact").TextColor(t.AccentText).FontSize(t.Rem(0.75))
+					ui.Text(c, "Go 1.27.4").TextColor(t.AccentText).FontSize(t.Rem(0.92))
+					ui.Text(c, "紧凑密度 · Compact").TextColor(t.AccentText).FontSize(t.Rem(0.92))
 				})
 			})
 		})

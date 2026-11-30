@@ -189,21 +189,28 @@ func switchControl(c *ui.Context, on *bool, cfg *controlConfig) ui.Element {
 		track.Disabled(true)
 	}
 	track.Children(func() {
-		if cfg.loading {
-			// 加载指示：主题色旋转器，居中于轨道。
-			Spin(c)
-			return
-		}
+		// 滑块始终存在：加载中也在轨道上，旋转指示放进滑块里。
+		// （此前 loading 分支直接丢弃滑块、把 Spinner 画在轨道中央，
+		// 开关看起来像一个加载中的药丸，不是 antd 的 Switch。）
 		knob := ui.Box(c).
 			Size(t.Space(4.5), t.Space(4.5)).
 			Radius(t.Space(2.25)).
+			Center().
 			Background(t.Surface)
+		if cfg.loading {
+			// 滑块里的旋转指示：Spinner 的布局尺寸是字号的 1.25 倍，
+			// 用 Scale 缩到滑块内部，布局仍占一个滑块宽。
+			knob.Children(func() {
+				ui.Spinner(c).TextColor(t.Accent).Scale(0.62, 0.62)
+			})
+		} else {
+			knob.Children(func() {})
+		}
 		if *on {
 			knob.MarginStart(t.Space(6))
 		} else {
 			knob.MarginStart(t.Space(0.5))
 		}
-		knob.Children(func() {})
 	})
 	if !cfg.disabled && !cfg.loading && track.Clicked() {
 		*on = !*on

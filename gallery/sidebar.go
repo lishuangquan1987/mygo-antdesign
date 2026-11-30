@@ -158,9 +158,14 @@ func (g *Gallery) navItem(c *ui.Context, name string, selected bool) {
 		Padding(0, t.Space(3)).
 		Radius(t.Radius + t.Space(0.5)).
 		AlignItems(ui.Center).
+		// ButtonBase 默认居中：条目必须左对齐，「组件总览」这类无英文名
+		// 的单行条目才不会被居中成标题。
+		Justify(ui.Start).
 		Gap(t.Space(1))
 	if selected {
-		item.Background(t.Selection)
+		// antd Menu 选中底 colorPrimaryBg（主色约 10% 叠在容器色上），
+		// 比 MyGo 默认 Selection（25% 主色）更浅，主色文字对比度更高。
+		item.Background(t.Surface.Mix(t.Accent, 0.10))
 	} else if item.Hovered() {
 		item.Background(t.SurfaceHover)
 	}

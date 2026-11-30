@@ -82,6 +82,7 @@ func (g *Gallery) homePage(c *ui.Context) {
 
 		// 按类别分区：类别名 + 数量 + 卡片栅格（antd 组件总览形制）。
 		pages := g.filtered()
+		cardW := overviewCardWidth(c, t)
 		for _, cat := range samples.CategoryOrder {
 			var group []samples.ControlPage
 			for _, p := range pages {
@@ -103,7 +104,7 @@ func (g *Gallery) homePage(c *ui.Context) {
 				row := ui.Row(c).FillWidth().Gap(t.Space(3)).Wrap()
 				row.Children(func() {
 					for _, p := range group {
-						g.overviewCard(c, p, cat)
+						g.overviewCard(c, p, cat, cardW)
 					}
 				})
 			})
@@ -111,11 +112,26 @@ func (g *Gallery) homePage(c *ui.Context) {
 	})
 }
 
+// overviewCardWidth 计算总览卡片宽度：按窗口可用宽度选列数（每列不小于
+// 210px），让卡片正好铺满一行，右侧不留大片空白。
+func overviewCardWidth(c *ui.Context, t *ui.Theme) float32 {
+	w, _ := c.Size()
+	avail := w - t.Space(64) - 2*t.Space(10)
+	gap := t.Space(3)
+	for cols := 5; cols >= 2; cols-- {
+		cw := (avail - float32(cols-1)*gap) / float32(cols)
+		if cw >= 210 {
+			return cw
+		}
+	}
+	return avail
+}
+
 // overviewCard 组件总览的一张卡片：图标 + 中文名 + 英文名（+ MyGo 角标）。
 // hover 浮起（主色描边 + 阴影），点击进入控件页。
-func (g *Gallery) overviewCard(c *ui.Context, p samples.ControlPage, cat samples.Category) {
+func (g *Gallery) overviewCard(c *ui.Context, p samples.ControlPage, cat samples.Category, width float32) {
 	t := c.Theme()
-	card := ui.ButtonBase(c).Width(t.Space(58)).
+	card := ui.ButtonBase(c).Width(width).
 		Height(t.Space(30)).
 		Padding(t.Space(4)).
 		Radius(t.Radius+t.Space(0.5)).

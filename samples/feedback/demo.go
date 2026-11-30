@@ -547,7 +547,8 @@ func AlertTypesDemo(c *ui.Context) {
 
 // sample:modaltexts
 func ModalTextsDemo(c *ui.Context) {
-	col := ui.Column(c).FillWidth().Gap(c.Theme().Space(2))
+	// 不 FillWidth：Column 会把直接子级的按钮横向拉满整卡。
+	col := ui.Column(c).Gap(c.Theme().Space(2))
 	open := ui.Local(col, "ant.sample.feedback.modaltexts", func() bool { return false })
 	col.Children(func() {
 		widgets.Button(c, "打开对话框", widgets.Primary(), widgets.OnClick(func() { *open = true }))
@@ -561,7 +562,8 @@ func ModalTextsDemo(c *ui.Context) {
 
 // sample:drawerwidth
 func DrawerWidthDemo(c *ui.Context) {
-	col := ui.Column(c).FillWidth()
+	// 不 FillWidth：Column 会把直接子级的按钮横向拉满整卡。
+	col := ui.Column(c)
 	open := ui.Local(col, "ant.sample.feedback.drawerwidth", func() bool { return false })
 	col.Children(func() {
 		widgets.Button(c, "打开抽屉", widgets.Primary(), widgets.OnClick(func() { *open = true }))
@@ -575,7 +577,8 @@ func DrawerWidthDemo(c *ui.Context) {
 
 // sample:drawerclose
 func DrawerCloseDemo(c *ui.Context) {
-	col := ui.Column(c).FillWidth()
+	// 不 FillWidth：Column 会把直接子级的按钮横向拉满整卡。
+	col := ui.Column(c)
 	open := ui.Local(col, "ant.sample.feedback.drawerclose", func() bool { return false })
 	col.Children(func() {
 		widgets.Button(c, "打开可关闭抽屉", widgets.Primary(), widgets.OnClick(func() { *open = true }))
@@ -621,7 +624,8 @@ func PopconfirmTextsDemo(c *ui.Context) {
 
 // sample:modalonlyok
 func ModalOnlyOkDemo(c *ui.Context) {
-	col := ui.Column(c).FillWidth()
+	// 不 FillWidth：Column 会把直接子级的按钮横向拉满整卡。
+	col := ui.Column(c)
 	open := ui.Local(col, "ant.sample.feedback.onlyok", func() bool { return false })
 	col.Children(func() {
 		widgets.Button(c, "打开提示框", widgets.Primary(), widgets.OnClick(func() { *open = true }))
@@ -659,7 +663,8 @@ func MsgTypesDemo(c *ui.Context) {
 
 // sample:notifydur
 func NotifyDurDemo(c *ui.Context) {
-	col := ui.Column(c).FillWidth()
+	// 不 FillWidth：Column 会把直接子级的按钮横向拉满整卡。
+	col := ui.Column(c)
 	show := ui.Local(col, "ant.sample.feedback.notifydur", func() bool { return false })
 	col.Children(func() {
 		if widgets.Button(c, "短时通知", widgets.Size(widgets.Small)).Clicked() {
@@ -698,7 +703,8 @@ func SpinCenterDemo(c *ui.Context) {
 
 // sample:modalcallbacks
 func ModalCallbacksDemo(c *ui.Context) {
-	col := ui.Column(c).FillWidth().Gap(c.Theme().Space(1))
+	// 不 FillWidth：Column 会把直接子级的按钮横向拉满整卡。
+	col := ui.Column(c).Gap(c.Theme().Space(1))
 	open := ui.Local(col, "ant.sample.feedback.mcb", func() bool { return false })
 	last := ui.Local(col, "ant.sample.feedback.mcb.last", func() string { return "尚未操作" })
 	col.Children(func() {

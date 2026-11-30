@@ -1,6 +1,10 @@
 package theme
 
-import "github.com/egoist/mygo/ui"
+import (
+	"runtime"
+
+	"github.com/egoist/mygo/ui"
+)
 
 // toTheme 把 AntToken 映射为 ui.Theme（docs/04-theme-system.md 的映射表）。
 // Accent 相关色阶（hover、pressed、选中、焦点环、文字）由 MyGo 的
@@ -37,6 +41,13 @@ func (t *AntToken) toTheme() *ui.Theme {
 	th.Radius = t.Radius
 	th.FontSize = t.FontSize
 	th.Spacing = t.Spacing
+	// 字族：Windows 默认字族缺中文字形时 DirectWrite 会回退到宋体，
+	// 中文变成衬线体，与 antd 的无衬线基调不符（标题里中英文两种字形
+	// 并排尤其明显）。显式指定中文无衬线字族；macOS/Linux 的系统默认
+	// 字体本身就是无衬线，保持空串。
+	if runtime.GOOS == "windows" {
+		th.Font = "Microsoft YaHei"
+	}
 
 	// 静态渲染场景禁用焦点环（见 WithoutFocusRing）。
 	if t.noFocusRing {

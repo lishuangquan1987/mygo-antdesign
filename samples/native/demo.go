@@ -209,12 +209,23 @@ func ChartPlotDemo(c *ui.Context) {
 		},
 	}
 	widgets.ChartPlot(c, axes, func(area ui.Element) {
-		area.Children(func() {
-			area.Draw(func(p *ui.Painter, r ui.Rect) {
-				p.Line(chart.X(r, 0.1), chart.Y(r, 0.15), chart.X(r, 0.9), chart.Y(r, 0.85), 2, t.Accent)
-			})
+		area.Draw(func(p *ui.Painter, r ui.Rect) {
+			// 网格线（Painter.Line 只画水平/垂直线）。
+			for _, at := range []float32{0, 0.5, 1} {
+				p.Line(r.X, chart.Y(r, at), r.X+r.W, chart.Y(r, at), 1, t.Border)
+			}
+			// 折线用 StrokePolyline：Painter.Line 不支持斜线，直接连点会被
+			// 画成外接矩形的一条边。
+			p.StrokePolyline([][2]float32{
+				{chart.X(r, 0.0), chart.Y(r, 0.2)},
+				{chart.X(r, 0.2), chart.Y(r, 0.6)},
+				{chart.X(r, 0.4), chart.Y(r, 0.4)},
+				{chart.X(r, 0.6), chart.Y(r, 0.75)},
+				{chart.X(r, 0.8), chart.Y(r, 0.55)},
+				{chart.X(r, 1.0), chart.Y(r, 0.9)},
+			}, 2, t.Accent)
 		})
-	}).Height(t.Space(40)).Width(t.Space(80))
+	}).Height(t.Space(45)).Width(t.Space(90)).Gap(t.Space(3))
 }
 
 // /sample

@@ -1,6 +1,10 @@
 package ant
 
 import (
+	"math"
+	"strconv"
+	"strings"
+
 	"github.com/egoist/mygo/ui"
 
 	"github.com/lishuangquan1987/mygo-antdesign/icon"
@@ -258,21 +262,51 @@ func SearchInput(c *ui.Context, query *string, opts ...InputOption) ui.Element {
 //
 //	var port float64 = 8080
 //	ant.NumberInputV(c, &port, 1, 65535, 1, ant.OnChanged(app.restart))
+//
+// 自绘 antd 形态：一个输入框 + 右侧上下两个步进按钮共用外框。MyGo 原语
+// 的 NumberInput 是「文本输入框 + 两个独立描边按钮」的组合，套进带边框的
+// inputFrame 后会盖住外框上下边、行尾只剩一段圆角残片，所以这里改为
+// 用 TextInput 与步进按钮自行拼装。
 func NumberInputV(c *ui.Context, value *float64, lo, hi, step float64, opts ...InputOption) ui.Element {
 	cfg := &inputConfig{size: internal.SizeMiddle}
 	for _, o := range opts {
 		o(cfg)
 	}
 	t := c.Theme()
+	h := internal.ControlHeight(t, cfg.size)
+	// 步进按钮列宽（antd 约 22px）。
+	handlerW := t.Space(5.5)
+	// 输入框与按钮列之间留 4px，避免数字贴住按钮。
+	frame := ui.Row(c).FillWidth().Height(h).
+		Padding(0, t.Space(1), 0, internal.ControlPaddingX(t, cfg.size)).
+		Radius(t.Radius).Background(t.Surface).
+		AlignItems(ui.Center).Gap(t.Space(1))
+	if cfg.disabled {
+		frame.Background(t.Background).Border(1, t.Border)
+	} else {
+		frame.Border(1, t.Border)
+	}
 
-	el := inputFrame(c, t, cfg)
+	decimals := stepDecimals(step)
+	clamp := func(v float64) float64 {
+		v = math.Max(lo, math.Min(hi, v))
+		if decimals > 0 {
+			p := math.Pow(10, float64(decimals))
+			v = math.Round(v*p) / p
+		}
+		return v
+	}
+	format := func(v float64) string { return strconv.FormatFloat(v, 'f', decimals, 64) }
+
 	var inp ui.Element
-	el.Children(func() {
+	frame.Children(func() {
 		if cfg.prefix != nil {
 			cfg.prefix(c)
 		}
-		// 外层 inputFrame 负责边框与内边距。
-		inp = ui.NumberInput(c, value, lo, hi, step).Grow(1).
+		// 编辑缓冲：用户键入的原文保留到失焦，不做逐帧格式化（否则输入
+		// “1.” 会被改写成 “1”）。
+		text := ui.Local(frame, "ant.number.text", func() string { return format(*value) })
+		inp = ui.TextInput(c, text).Grow(1).
 			Border(0, ui.Transparent).Padding(0).Radius(0).
 			Background(t.Surface).FontSize(internal.ControlFont(t, cfg.size))
 		if cfg.label != "" {
@@ -281,11 +315,84 @@ func NumberInputV(c *ui.Context, value *float64, lo, hi, step float64, opts ...I
 		if cfg.ph != "" {
 			inp.Placeholder(cfg.ph).PlaceholderColor(t.TextMuted)
 		}
+		if cfg.readonly {
+			inp.ReadOnly(true)
+		}
+		stepBy := func(delta float64) {
+			v := clamp(*value + delta)
+			if v != *value {
+				*value = v
+				if cfg.onChg != nil {
+					cfg.onChg()
+				}
+			}
+			*text = format(*value)
+		}
+		if inp.Changed() {
+			if v, err := strconv.ParseFloat(strings.TrimSpace(*text), 64); err == nil && v >= lo && v <= hi {
+				v = clamp(v)
+				if v != *value {
+					*value = v
+					if cfg.onChg != nil {
+						cfg.onChg()
+					}
+				}
+			}
+		}
+		if inp.Shortcut(0, ui.KeyUp) {
+			stepBy(step)
+		}
+		if inp.Shortcut(0, ui.KeyDown) {
+			stepBy(-step)
+		}
+		if !inp.Focused() {
+			*text = format(*value)
+		}
+
+		handlers := ui.Column(c).Height(h - t.Space(0.5)).Width(handlerW)
+		handlers.Children(func() {
+			half := (h - t.Space(0.5)) / 2
+			for _, ar := range []struct {
+				icon string
+				dir  float64
+			}{
+				{icon.Up, step},
+				{icon.Down, -step},
+			} {
+				ar := ar
+				exhausted := ar.dir > 0 && *value >= hi || ar.dir < 0 && *value <= lo
+				btn := ui.ButtonBase(c).FillWidth().Height(half).Center().
+					Radius(t.Radius * 0.5)
+				col := t.TextMuted
+				if !exhausted && btn.Hovered() {
+					btn.Background(t.SurfaceHover)
+					col = t.Text
+				}
+				btn.Children(func() {
+					icon.Icon(c, ar.icon, internal.Rem(t, 0.55), icon.WithColor(col))
+				})
+				if !cfg.disabled && !exhausted && btn.Clicked() {
+					stepBy(ar.dir)
+				}
+			}
+		})
 	})
-	el.Disabled(cfg.disabled)
+	frame.Disabled(cfg.disabled)
 	if cfg.readonly {
-		el.ReadOnly(true)
+		frame.ReadOnly(true)
 	}
-	fireInputEvents(inp, cfg)
-	return el
+	// 聚焦描边与 Input 一致：1px 主色 + 2px 半透明焦点环（不改布局）。
+	if !cfg.disabled && inp.Focused() {
+		frame.Border(1, t.Accent).Shadow(0, 0, 0, 2, t.Accent.Alpha(0.12))
+	}
+	return frame
+}
+
+// stepDecimals 返回步长的小数位数（0.01 → 2）。
+func stepDecimals(step float64) int {
+	s := strconv.FormatFloat(step, 'f', -1, 64)
+	if i := strings.IndexByte(s, '.'); i >= 0 {
+		return len(s) - i - 1
+	}
+	return 0
 }

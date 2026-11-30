@@ -748,7 +748,10 @@ func BadgeDotDemo(c *ui.Context) {
 func FloatOffsetDemo(c *ui.Context) {
 	col := ui.Column(c).FillWidth().Height(c.Theme().Space(40))
 	col.Children(func() {
-		widgets.FloatButton(c, "帮助", func() {}, widgets.FloatButtonOffset(6, 6))
+		// 按钮固定在窗口右下角，卡片里只放说明：两个示例的偏移不同，
+		// 才不会在同一角落互相遮挡（默认 6，本示例上移到 20）。
+		widgets.Paragraph(c, "按钮固定在窗口右下角；本示例距底边上移到 80px。", widgets.Secondary())
+		widgets.FloatButton(c, "帮助", func() {}, widgets.FloatButtonOffset(6, 20))
 	})
 }
 

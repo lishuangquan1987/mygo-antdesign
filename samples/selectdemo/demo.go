@@ -382,7 +382,8 @@ func SelectAdvancedDemo(c *ui.Context) {
 
 // sample:toggle
 func ToggleDemo(c *ui.Context) {
-	host := ui.Column(c).FillWidth().Gap(c.Theme().Space(2))
+	// 不 FillWidth：预览宿主会把内容宽度居中，与同页其它示例一致。
+	host := ui.Column(c).Gap(c.Theme().Space(2))
 	// 加粗初始按下：演示「保持按下」的选中态（antd Toggle 默认按下为浅灰底）。
 	bold := ui.Local(host, "ant.sample.select.bold", func() bool { return true })
 	italic := ui.Local(host, "ant.sample.select.italic", func() bool { return false })
@@ -391,7 +392,6 @@ func ToggleDemo(c *ui.Context) {
 		row.Children(func() {
 			widgets.Toggle(c, bold, "B")
 			widgets.Toggle(c, italic, "I")
-			widgets.Paragraph(c, "Toggle 保持按下的按钮，适合编辑器工具条。", widgets.Secondary())
 		})
 	})
 }
@@ -413,11 +413,10 @@ func RangeDoubleDemo(c *ui.Context) {
 
 // sample:togglegroup
 func ToggleGroupDemo(c *ui.Context) {
-	host := ui.Column(c).FillWidth().Gap(c.Theme().Space(2))
+	host := ui.Column(c).Gap(c.Theme().Space(2))
 	align := ui.Local(host, "ant.sample.select.togglegroup", func() int { return 0 })
 	host.Children(func() {
 		widgets.ToggleGroup(c, align, []string{"左", "中", "右"})
-		widgets.Paragraph(c, "ToggleGroup 将多个 Toggle 组合成单选按钮组。", widgets.Secondary())
 	})
 }
 

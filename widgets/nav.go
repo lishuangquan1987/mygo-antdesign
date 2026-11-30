@@ -324,10 +324,10 @@ func Pagination(c *ui.Context, current *int, total int, opts ...PaginationOption
 	row.Children(func() {
 		if cfg.showTotal {
 			if itemTotal > 0 {
-				ui.Textf(c, internal.Sprintf(internal.Loc().PaginationTotalItemsFormat, itemTotal), itemTotal).TextColor(t.TextMuted).
+				ui.Text(c, internal.Sprintf(internal.Loc().PaginationTotalItemsFormat, itemTotal)).TextColor(t.TextMuted).
 					FontSize(t.FontSize).SingleLine()
 			} else {
-				ui.Textf(c, internal.Sprintf(internal.Loc().PaginationTotalPagesFormat, pageCount), pageCount).TextColor(t.TextMuted).
+				ui.Text(c, internal.Sprintf(internal.Loc().PaginationTotalPagesFormat, pageCount)).TextColor(t.TextMuted).
 					FontSize(t.FontSize).SingleLine()
 			}
 		}

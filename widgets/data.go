@@ -395,7 +395,10 @@ func Descriptions(c *ui.Context, items []DescriptionItem, opts ...DescriptionsOp
 				if cfg.bordered {
 					cell := ui.Row(c).FillWidth().AlignItems(ui.Stretch)
 					cell.Children(func() {
-						label := ui.Box(c).Width(t.Space(14)).
+						// 标签列宽 72px（Space(18)）：左右各 12px 内边距后仍有
+						// 48px，三个汉字（14px≈42px）单行放得下——此前 56px
+						// 只余 32px，「用户名」「手机号」会被折成两行。
+						label := ui.Box(c).Width(t.Space(18)).
 							Padding(t.Space(2), t.Space(3)).
 							Background(t.Background.Mix(t.Surface, 0.5)).
 							Border(1, t.Border).BorderWidth(0, 1, 1, 0)

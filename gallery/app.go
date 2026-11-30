@@ -236,8 +236,10 @@ func (g *Gallery) header(c *ui.Context) {
 	}
 	t := c.Theme()
 
+	// 左右内边距与内容区一致（Space(4)）：页头文字与卡片外框左对齐，
+	// 不再相对卡片标题内缩 9px、相对卡片外框外凸 8px。
 	head := ui.Column(c).FillWidth().
-		Padding(t.Space(4), t.Space(6)).
+		Padding(t.Space(4), t.Space(4)).
 		Gap(t.Space(2)).
 		Background(t.Surface).
 		Border(1, t.Border).BorderWidth(0, 0, 1, 0)
@@ -435,7 +437,10 @@ func (g *Gallery) demoCard(c *ui.Context, page string, index int, s samples.Samp
 				})
 			default:
 				if s.Fill {
-					host := ui.Column(c).FillWidth().Grow(1)
+					// Fill 示例需要一块有确定高度的画布：预览区高度由内容
+					// 决定时，子级的 .Fill() 只能拿到内容高度，IDE 这类
+					// 布局示例会被压成一条（代码区被裁掉、状态栏不可见）。
+					host := ui.Column(c).FillWidth().Height(t.Space(100)).Shrink(0)
 					host.Children(func() {
 						s.View(c)
 					})

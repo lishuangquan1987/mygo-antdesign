@@ -25,6 +25,35 @@ func TimePicker(c *ui.Context, tm *time.Time, opts ...InputOption) ui.Element {
 	return wrapPicker(c, func() ui.Element { return ui.TimeInput(c, tm) }, opts)
 }
 
+// DateRangePicker 日期范围选择（antd RangePicker 的轻量实现）：两个日期
+// 输入框并排、中缝箭头分隔，start > end 时自动交换起止：
+//
+//	var from, to time.Time
+//	ant.DateRangePicker(c, &from, &to, ant.OnChanged(app.query))
+//
+// 任一端为零值表示尚未选完，调用方用 time.Time.IsZero() 判断；两端都
+// 非零时 OnChanged 回调里即可拿到完整范围。
+func DateRangePicker(c *ui.Context, start, end *time.Time, opts ...InputOption) ui.Element {
+	cfg := &inputConfig{size: internal.SizeMiddle}
+	for _, o := range opts {
+		o(cfg)
+	}
+	t := c.Theme()
+	row := ui.Row(c).AlignItems(ui.Center).Gap(t.Space(1)).
+		Height(internal.ControlHeight(t, cfg.size))
+	row.Children(func() {
+		wrapPicker(c, func() ui.Element { return ui.DateInput(c, start) }, opts)
+		ui.Text(c, "→").TextColor(t.TextMuted).FontSize(internal.ControlFont(t, cfg.size))
+		wrapPicker(c, func() ui.Element { return ui.DateInput(c, end) }, opts)
+	})
+	// 自动交换：任一帧发现起止倒挂就对调并请求重绘。
+	if !start.IsZero() && !end.IsZero() && start.After(*end) {
+		*start, *end = *end, *start
+		c.Invalidate()
+	}
+	return row
+}
+
 // wrapPicker 统一的日期/时间包装：原语自带边框与弹出交互，这里对齐
 // antd 的控件高度、字号与圆角，并接上通用选项。
 func wrapPicker(c *ui.Context, build func() ui.Element, opts []InputOption) ui.Element {

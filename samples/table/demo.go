@@ -3,6 +3,8 @@ package table
 
 import (
 	_ "embed"
+	"strconv"
+	"strings"
 
 	"github.com/egoist/mygo/ui"
 
@@ -35,6 +37,13 @@ func Demo() samples.WidgetDemo {
 				View:        Render,
 				Page:        "Table",
 			},
+			{
+				Title:       "自定义排序",
+				Description: "TableColumn.Comparator 自定义比较器（antd sorter 的 compare），升序/降序自动取反。",
+				Code:        samples.Extract(demoSrc, "comparator"),
+				View:        ComparatorDemo,
+				Page:        "Table",
+			},
 		},
 	}
 }
@@ -54,6 +63,32 @@ func Basic(c *ui.Context) {
 			{Title: "部门", Sortable: true},
 			{Title: "年龄", Sortable: true},
 		}, rows, widgets.TableVirtual(c.Theme().Space(30)))
+	})
+}
+
+// /sample
+
+// sample:comparator
+func ComparatorDemo(c *ui.Context) {
+	col := ui.Column(c).FillWidth()
+	col.Children(func() {
+		rows := [][]string{
+			{"20 km", "远"},
+			{"3 km", "近"},
+			{"1 km", "最近"},
+		}
+		widgets.Table(c, []widgets.TableColumn{
+			{
+				Title: "里程", Sortable: true,
+				// 「3 km」不是纯数字，自定义比较器按前缀数值排序。
+				Comparator: func(a, b string) int {
+					na, _ := strconv.Atoi(strings.Fields(a)[0])
+					nb, _ := strconv.Atoi(strings.Fields(b)[0])
+					return na - nb
+				},
+			},
+			{Title: "备注"},
+		}, rows)
 	})
 }
 

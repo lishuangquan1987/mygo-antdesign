@@ -89,9 +89,9 @@ func TestPagesSampleCounts(t *testing.T) {
 	if counts["Input"] != 10 {
 		t.Errorf("Input 片段数 = %d, want 10", counts["Input"])
 	}
-	// Table：基础表格 + 自定义单元格与分页 2 个片段。
-	if counts["Table"] != 13 {
-		t.Errorf("Table 片段数 = %d, want 13", counts["Table"])
+	// Table：基础表格 + 自定义排序（比较器）等 14 个片段。
+	if counts["Table"] != 14 {
+		t.Errorf("Table 片段数 = %d, want 14", counts["Table"])
 	}
 	// 单片段控件页。
 	for _, name := range []string{"Meter"} {

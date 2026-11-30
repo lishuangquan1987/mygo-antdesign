@@ -219,6 +219,13 @@ func Demo() samples.WidgetDemo {
 				View:        StepsVErrorDemo,
 				Page:        "Steps",
 			},
+			{
+				Title:       "页码快跳",
+				Description: "PaginationQuickJumper 在行尾显示页码输入框，按 Enter 跳转。",
+				Code:        samples.Extract(demoSrc, "paginationjump"),
+				View:        PaginationJumpDemo,
+				Page:        "Pagination",
+			},
 		},
 	}
 }
@@ -377,6 +384,19 @@ func DropdownDisabledDemo(c *ui.Context) {
 			{Label: "编辑"},
 			{Label: "复制"},
 		}, widgets.DropdownDisabled(true))
+	})
+}
+
+// /sample
+
+// sample:paginationjump
+func PaginationJumpDemo(c *ui.Context) {
+	col := ui.Column(c).FillWidth()
+	page := ui.Local(col, "ant.sample.nav.pagejump", func() int { return 1 })
+	col.Children(func() {
+		widgets.Pagination(c, page, 42, widgets.PaginationQuickJumper(true))
+		ui.Textf(c, "当前页：%d（在右侧输入页码按 Enter 跳转）", *page).
+			TextColor(c.Theme().TextMuted)
 	})
 }
 

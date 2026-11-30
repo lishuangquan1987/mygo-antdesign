@@ -21,6 +21,10 @@ type TableColumn struct {
 	Width float32
 	// Sortable 允许点击表头排序（antd sorter）。
 	Sortable bool
+	// Comparator 自定义比较器（antd sorter 的 compare）：返回负数/零/正数
+	// 表示 a 排在 b 前/相同/后；设置后优先于默认的「数字优先、其余字符串
+	// 比较」规则。升序按返回值，降序自动取反。
+	Comparator func(a, b string) int
 	// Align 单元格内容对齐。
 	Align ui.Align
 }
@@ -114,10 +118,11 @@ func TableSelection(sel *ui.Selection[int]) TableOption {
 // TableOnSort 排序变化回调（点击表头触发）。
 func TableOnSort(fn func()) TableOption { return func(c *tableConfig) { c.onSort = fn } }
 
-// Table 数据表格（antd Table）。rows 为字符串单元格（行为主序），
-// 排序按字符串比较（数字列请先格式化为定宽文本，或后续版本扩展
-// 自定义比较器）。排序状态由库内持久化，点击 Sortable 列表头升序/
-// 降序切换，数据顺序自动重排。
+// Table 数据表格（antd Table）。rows 为字符串单元格（行为主序）。
+// 排序默认「数字列按数值比较（「9」排在「10」前），其余按字符串比较」；
+// 需要自定义顺序时给 TableColumn.Comparator 传比较器（antd sorter 的
+// compare）。排序状态由库内持久化，点击 Sortable 列表头升序/降序切换，
+// 数据顺序自动重排。
 //
 // 样式对齐 antd v5 的默认表格：8px 圆角外框、#fafafa 表头（深色
 // 主题自动派生）、16px 单元格内边距、1px 行分隔线；启用 TableSelection
@@ -406,10 +411,18 @@ func sortIndexes(columns []TableColumn, rows [][]string, sortOrder *ui.SortOrder
 	if col < 0 {
 		return order
 	}
+	cmp := columns[col].Comparator
 	sort.SliceStable(order, func(a, b int) bool {
 		ra, rb := order[a], order[b]
 		cellA := cellAt(rows, ra, col)
 		cellB := cellAt(rows, rb, col)
+		if cmp != nil {
+			r := cmp(cellA, cellB)
+			if sortOrder.Descending {
+				return r > 0
+			}
+			return r < 0
+		}
 		// 数字列按数值比较（「9」排在「10」前），其余按字符串比较。
 		if na, okA := parseSortNumber(cellA); okA {
 			if nb, okB := parseSortNumber(cellB); okB {

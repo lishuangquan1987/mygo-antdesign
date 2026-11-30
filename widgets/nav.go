@@ -2,6 +2,8 @@ package ant
 
 import (
 	"fmt"
+	"strconv"
+	"strings"
 	"sync"
 
 	"github.com/egoist/mygo/ui"
@@ -194,6 +196,7 @@ type paginationConfig struct {
 	disabled  bool
 	showTotal bool
 	pageSize  *int
+	quickJump bool
 }
 
 // OnPageChange 页码变化回调。
@@ -215,6 +218,12 @@ func PaginationShowTotal() PaginationOption {
 // 条目总数（而非页数），页数按 *pageSize 折算，并提供 10/20/50/100 的选择。
 func PaginationPageSize(size *int) PaginationOption {
 	return func(c *paginationConfig) { c.pageSize = size }
+}
+
+// PaginationQuickJumper 显示页码快跳输入框（antd showQuickJumper）：
+// 输入页码后按 Enter 跳转；超出范围时收敛到边界页。
+func PaginationQuickJumper(b bool) PaginationOption {
+	return func(c *paginationConfig) { c.quickJump = b }
 }
 
 // Pagination 分页器（antd Pagination）。current 由调用方持有（1 起）：
@@ -360,6 +369,27 @@ func Pagination(c *ui.Context, current *int, total int, opts ...PaginationOption
 				}
 			}
 			_ = sel
+		}
+		// 页码快跳（antd showQuickJumper）：输入页码按 Enter 跳转。
+		// 用 OnSubmit 回调而非 Submitted() 查询：嵌套在行容器内时
+		// Submitted() 不逐层传播（见 docs/06 §11.4 排坑）。
+		if cfg.quickJump && pageCount > 1 {
+			jump := ui.Local(row, "ant.pagination.jump", func() string { return "" })
+			Input(c, jump, InputSize(Small), InputLabel("跳转到页"), OnSubmit(func() {
+				if n, err := strconv.Atoi(strings.TrimSpace(*jump)); err == nil {
+					if n < 1 {
+						n = 1
+					}
+					if n > pageCount {
+						n = pageCount
+					}
+					if n != *current {
+						*current = n
+						fire()
+					}
+				}
+				*jump = ""
+			}))
 		}
 	})
 	return row

@@ -132,3 +132,22 @@ func TestPickersFollowThemeAndDensity(t *testing.T) {
 		}
 	}
 }
+
+func TestDateRangePickerAutoSwap(t *testing.T) {
+	start := time.Date(2026, 12, 1, 0, 0, 0, 0, time.Local)
+	end := time.Date(2026, 11, 1, 0, 0, 0, 0, time.Local)
+	changed := 0
+	view := func(c *ui.Context) {
+		theme.Apply(c, theme.Light())
+		widgets.DateRangePicker(c, &start, &end, widgets.OnChanged(func() { changed++ }))
+	}
+	tt := ui.NewTester(view, 560, 120)
+	tt.Frame()
+	if start.After(end) {
+		t.Errorf("起止倒挂未自动交换: start=%v end=%v", start, end)
+	}
+	// 渲染应包含中缝箭头。
+	if !tt.HasText("→") {
+		t.Error("范围选择器中缝箭头未渲染")
+	}
+}

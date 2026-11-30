@@ -1,6 +1,8 @@
 package ant_test
 
 import (
+	"strconv"
+	"strings"
 	"testing"
 
 	"github.com/egoist/mygo/ui"
@@ -165,5 +167,49 @@ func TestTableFollowsThemeAndDensity(t *testing.T) {
 		if !tt.HasText("张三") {
 			t.Errorf("密度 %v 下表格未渲染完整", token.Density)
 		}
+	}
+}
+
+func TestTableComparatorSort(t *testing.T) {
+	// 「3 km」不是纯数字，默认字符串比较会得到 1 20 3；
+	// 自定义比较器按前缀数值排，应得到 1 3 20。
+	rows := [][]string{{"20 km"}, {"3 km"}, {"1 km"}}
+	cols := []widgets.TableColumn{{
+		Title:    "里程", Sortable: true,
+		Comparator: func(a, b string) int {
+			pa := a
+			pb := b
+			if i := strings.IndexByte(pa, ' '); i >= 0 {
+				pa = pa[:i]
+			}
+			if i := strings.IndexByte(pb, ' '); i >= 0 {
+				pb = pb[:i]
+			}
+			na, _ := strconv.Atoi(pa)
+			nb, _ := strconv.Atoi(pb)
+			return na - nb
+		},
+	}}
+	view := func(c *ui.Context) {
+		theme.Apply(c, theme.Light())
+		widgets.Table(c, cols, rows)
+	}
+	tt := ui.NewTester(view, 320, 220)
+	tt.Frame()
+	if err := tt.Click("里程"); err != nil {
+		t.Fatalf("点击表头失败: %v", err)
+	}
+	tt.Frame()
+	texts := tt.Texts()
+	pos := func(s string) int {
+		for i, x := range texts {
+			if x == s {
+				return i
+			}
+		}
+		return -1
+	}
+	if pos("1 km") > pos("3 km") || pos("3 km") > pos("20 km") {
+		t.Errorf("自定义比较器升序错误，texts=%v", texts)
 	}
 }

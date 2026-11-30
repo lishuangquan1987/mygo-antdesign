@@ -137,3 +137,31 @@ func TestNavFollowsThemeAndDensity(t *testing.T) {
 		}
 	}
 }
+
+func TestPaginationQuickJumper(t *testing.T) {
+	page, changed := 1, 0
+	view := func(c *ui.Context) {
+		theme.Apply(c, theme.Light())
+		widgets.Pagination(c, &page, 42,
+			widgets.OnPageChange(func(p int) { changed++; _ = p }),
+			widgets.PaginationQuickJumper(true))
+	}
+	tt := ui.NewTester(view, 640, 120)
+	tt.Frame()
+	// 点击快跳输入框（分页器行尾的窄输入框），键入页码并回车。
+	rect, ok := tt.Find("跳转到页")
+	if !ok {
+		t.Fatal("未找到快跳输入框")
+	}
+	tt.ClickAt(rect.X+rect.W/2, rect.Y+rect.H/2)
+	tt.Type("3")
+	tt.Frame()
+	tt.Key(0, ui.KeyEnter)
+	tt.Frame()
+	if page != 3 {
+		t.Errorf("页码 = %d, want 3", page)
+	}
+	if changed != 1 {
+		t.Errorf("OnPageChange 触发 %d 次, want 1", changed)
+	}
+}

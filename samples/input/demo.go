@@ -338,6 +338,13 @@ func Demo() samples.WidgetDemo {
 				View:        FormDateDemo,
 				Page:        "Form",
 			},
+			{
+				Title:       "日期范围",
+				Description: "DateRangePicker 两个日期框并排，起止倒挂时自动交换。",
+				Code:        samples.Extract(demoSrc, "daterange"),
+				View:        DateRangeDemo,
+				Page:        "DateInput",
+			},
 		},
 	}
 }
@@ -520,6 +527,24 @@ func NumberDisabledDemo(c *ui.Context) {
 	v := ui.Local(col, "ant.sample.input.dis.num", func() float64 { return 42 })
 	col.Children(func() {
 		widgets.NumberInput(c, v, 0, 100, 1, widgets.InputDisabled(true))
+	})
+}
+
+// /sample
+
+// sample:daterange
+func DateRangeDemo(c *ui.Context) {
+	col := ui.Column(c).FillWidth().Gap(8)
+	from := ui.Local(col, "ant.sample.input.daterange.from", func() time.Time {
+		return time.Date(2026, 11, 1, 0, 0, 0, 0, time.Local)
+	})
+	to := ui.Local(col, "ant.sample.input.daterange.to", func() time.Time {
+		return time.Date(2026, 11, 30, 0, 0, 0, 0, time.Local)
+	})
+	col.Children(func() {
+		widgets.DateRangePicker(c, from, to, widgets.InputLabel("日期范围"))
+		ui.Textf(c, "查询区间：%s ~ %s", from.Format("2006-01-02"), to.Format("2006-01-02")).
+			TextColor(c.Theme().TextMuted)
 	})
 }
 

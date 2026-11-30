@@ -1,90 +1,90 @@
 # Gallery 示例 vs antd 官网 demo：逐组件对照表
 
 > 数据来源：`ant-design/ant-design` 仓库 `master` 分支 `components/<组件>/demo/*.tsx`（2026-11-29 拉取，共 2255 个 demo 条目）；
-> 我方数据：`samples.Pages()` 的 99 个控件页、130 个示例片段。
+> 我方数据：`samples.Pages()` 的 99 个控件页、291 个示例片段（跨页复用后按页聚合为 308 处；2026-11-30 重算）。
 > 对照方式：按组件目录逐页映射，`_semantic`/`*-debug`/`style-class` 等非演示性文件已剔除。
 
 ## 汇总（缺口降序）
 
 | 我方页 | antd 组件 | 官方 demo | 我方示例 | 缺口 |
 |---|---|---:|---:|---:|
-| Table | `table` | 55 | 2 | 53 |
-| Form | `form` | 45 | 2 | 43 |
-| Select | `select` | 36 | 3 | 33 |
-| DateInput | `date-picker` | 33 | 2 | 31 |
-| SearchInput | `input` | 31 | 1 | 30 |
-| TextArea | `input` | 31 | 2 | 29 |
-| Input | `input` | 31 | 2 | 29 |
-| Upload | `upload` | 25 | 1 | 24 |
-| Modal | `modal` | 24 | 1 | 23 |
+| Table | `table` | 55 | 14 | 41 |
+| Form | `form` | 45 | 10 | 35 |
+| DateInput | `date-picker` | 33 | 4 | 29 |
+| SearchInput | `input` | 31 | 2 | 29 |
+| TextArea | `input` | 31 | 5 | 26 |
 | Confirm | `modal` | 24 | 1 | 23 |
-| NumberInput | `input-number` | 24 | 2 | 22 |
+| Select | `select` | 36 | 13 | 23 |
 | Cascader | `cascader` | 24 | 2 | 22 |
-| Steps | `steps` | 22 | 1 | 21 |
-| Dropdown | `dropdown` | 22 | 2 | 20 |
-| Tree | `tree` | 20 | 1 | 19 |
-| Tabs | `tabs` | 21 | 2 | 19 |
-| Drawer | `drawer` | 19 | 1 | 18 |
+| Input | `input` | 31 | 10 | 21 |
+| Modal | `modal` | 24 | 4 | 20 |
+| NumberInput | `input-number` | 24 | 4 | 20 |
+| Upload | `upload` | 25 | 5 | 20 |
+| Dropdown | `dropdown` | 22 | 3 | 19 |
 | Button | `button` | 23 | 5 | 18 |
-| Sidebar | `menu` | 19 | 2 | 17 |
-| Progress | `progress` | 18 | 1 | 17 |
-| Image | `image` | 18 | 1 | 17 |
-| FloatButton | `float-button` | 18 | 1 | 17 |
-| Badge | `badge` | 19 | 2 | 17 |
-| Tooltip | `tooltip` | 17 | 1 | 16 |
-| TimeInput | `time-picker` | 18 | 2 | 16 |
-| Radio | `radio` | 18 | 2 | 16 |
-| Mentions | `mentions` | 17 | 1 | 16 |
-| List | `list` | 17 | 1 | 16 |
-| ColorPicker | `color-picker` | 17 | 1 | 16 |
-| Autocomplete | `auto-complete` | 18 | 2 | 16 |
-| Title | `typography` | 16 | 1 | 15 |
-| Space | `space` | 16 | 1 | 15 |
-| Segmented | `segmented` | 17 | 2 | 15 |
-| RangeSlider | `slider` | 16 | 1 | 15 |
-| Paragraph | `typography` | 16 | 1 | 15 |
-| Pagination | `pagination` | 17 | 2 | 15 |
+| Tree | `tree` | 20 | 3 | 17 |
+| Drawer | `drawer` | 19 | 3 | 16 |
+| FloatButton | `float-button` | 18 | 2 | 16 |
+| Image | `image` | 18 | 2 | 16 |
+| Tabs | `tabs` | 21 | 5 | 16 |
+| Autocomplete | `auto-complete` | 18 | 3 | 15 |
+| ColorPicker | `color-picker` | 17 | 2 | 15 |
 | Hyperlink | `typography` | 16 | 1 | 15 |
-| Code | `typography` | 16 | 1 | 15 |
-| Card | `card` | 16 | 1 | 15 |
-| Alert | `alert` | 16 | 1 | 15 |
-| TreeSelect | `tree-select` | 16 | 2 | 14 |
-| Timeline | `timeline` | 16 | 2 | 14 |
-| SplitterVerticalPercent | `splitter` | 15 | 1 | 14 |
-| SplitterVertical | `splitter` | 15 | 1 | 14 |
+| Mentions | `mentions` | 17 | 2 | 15 |
+| Radio | `radio` | 18 | 3 | 15 |
+| TimeInput | `time-picker` | 18 | 3 | 15 |
+| Badge | `badge` | 19 | 5 | 14 |
+| Code | `typography` | 16 | 2 | 14 |
+| List | `list` | 17 | 3 | 14 |
+| Paragraph | `typography` | 16 | 2 | 14 |
+| Progress | `progress` | 18 | 4 | 14 |
+| RangeSlider | `slider` | 16 | 2 | 14 |
+| Sidebar | `menu` | 19 | 5 | 14 |
 | SplitterPercent | `splitter` | 15 | 1 | 14 |
-| Splitter | `splitter` | 15 | 1 | 14 |
-| Slider | `slider` | 16 | 2 | 14 |
-| Transfer | `transfer` | 14 | 1 | 13 |
-| Tag | `tag` | 14 | 1 | 13 |
-| Notification | `notification` | 15 | 2 | 13 |
-| Descriptions | `descriptions` | 14 | 1 | 13 |
-| Collapse | `collapse` | 14 | 1 | 13 |
-| Popover | `popover` | 13 | 1 | 12 |
-| Grid | `grid` | 13 | 1 | 12 |
-| Checkbox | `checkbox` | 13 | 1 | 12 |
-| Anchor | `anchor` | 13 | 1 | 12 |
-| QRCode | `qr-code` | 12 | 1 | 11 |
-| Popconfirm | `popconfirm` | 12 | 1 | 11 |
-| Message | `message` | 12 | 1 | 11 |
-| Spin | `spin` | 11 | 1 | 10 |
-| Result | `result` | 11 | 1 | 10 |
-| Calendar | `calendar` | 11 | 1 | 10 |
-| Tour | `tour` | 10 | 1 | 9 |
-| Skeleton | `skeleton` | 10 | 1 | 9 |
-| Breadcrumb | `breadcrumb` | 10 | 1 | 9 |
+| SplitterVertical | `splitter` | 15 | 1 | 14 |
+| SplitterVerticalPercent | `splitter` | 15 | 1 | 14 |
+| Steps | `steps` | 22 | 8 | 14 |
+| Title | `typography` | 16 | 2 | 14 |
+| Tooltip | `tooltip` | 17 | 3 | 14 |
+| TreeSelect | `tree-select` | 16 | 2 | 14 |
+| Segmented | `segmented` | 17 | 4 | 13 |
+| Splitter | `splitter` | 15 | 2 | 13 |
+| Slider | `slider` | 16 | 4 | 12 |
+| Timeline | `timeline` | 16 | 4 | 12 |
+| Anchor | `anchor` | 13 | 2 | 11 |
+| Notification | `notification` | 15 | 4 | 11 |
+| Pagination | `pagination` | 17 | 6 | 11 |
+| Popover | `popover` | 13 | 2 | 11 |
+| Space | `space` | 16 | 5 | 11 |
+| Alert | `alert` | 16 | 6 | 10 |
+| Card | `card` | 16 | 6 | 10 |
+| Collapse | `collapse` | 14 | 4 | 10 |
+| Message | `message` | 12 | 2 | 10 |
+| Popconfirm | `popconfirm` | 12 | 2 | 10 |
+| QRCode | `qr-code` | 12 | 2 | 10 |
+| Transfer | `transfer` | 14 | 4 | 10 |
 | Avatar | `avatar` | 10 | 1 | 9 |
-| Rating | `rate` | 9 | 1 | 8 |
-| Switch | `switch` | 8 | 2 | 6 |
-| Statistic | `statistic` | 8 | 2 | 6 |
-| Empty | `empty` | 7 | 1 | 6 |
-| Divider | `divider` | 10 | 4 | 6 |
-| Carousel | `carousel` | 7 | 1 | 6 |
+| Calendar | `calendar` | 11 | 2 | 9 |
+| Checkbox | `checkbox` | 13 | 4 | 9 |
+| Grid | `grid` | 13 | 4 | 9 |
+| Result | `result` | 11 | 2 | 9 |
+| Spin | `spin` | 11 | 2 | 9 |
+| Tag | `tag` | 14 | 5 | 9 |
+| Tour | `tour` | 10 | 2 | 8 |
+| Descriptions | `descriptions` | 14 | 7 | 7 |
+| Breadcrumb | `breadcrumb` | 10 | 4 | 6 |
+| Rating | `rate` | 9 | 3 | 6 |
+| Skeleton | `skeleton` | 10 | 4 | 6 |
+| Carousel | `carousel` | 7 | 2 | 5 |
 | Watermark | `watermark` | 6 | 1 | 5 |
-| Flex | `flex` | 6 | 1 | 5 |
-| Affix | `affix` | 4 | 1 | 3 |
+| Divider | `divider` | 10 | 6 | 4 |
+| Empty | `empty` | 7 | 3 | 4 |
+| Switch | `switch` | 8 | 4 | 4 |
+| Statistic | `statistic` | 8 | 5 | 3 |
+| Affix | `affix` | 4 | 2 | 2 |
+| Flex | `flex` | 6 | 5 | 1 |
 
-合计：官方 1291 个 demo，我方 106 个示例。
+合计：官方 1291 我方 279（官方 demo 数沿用 2026-11-29 拉取快照）。
 
 ## 逐页明细（官方 demo 名单 vs 我方示例）
 

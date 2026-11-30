@@ -13,7 +13,7 @@
 1. 一套 Ant Design 风格的 MyGo 原生 UI 控件库（换肤 + 缺口补齐）。
 2. 全部控件共用主题，支持运行时切换亮/暗、品牌色、密度。
 3. 提供标准与紧凑两套密度，覆盖上位机 / IDE 场景。
-4. 每个控件配可运行示例（当前按分类成组，逐控件示例是后续目标）。
+4. 每个控件配可运行示例（✅ 已达成：99 个控件页 / 291 个片段，每控件一页）。
 5. 具备 Gallery 展示应用、截图回归、静态一致性检查。
 
 **版本状态**：
@@ -24,7 +24,7 @@
 | v0.2.0 | ✅ 已打 tag | README 快速开始重写、Release 流水线、Cascader / TreeSelect |
 | v0.3.x | ✅ 已打 tag | P1/P2/P3 缺口控件全部 + 原生控件补全包装 + 覆盖矩阵 |
 | v0.4.0 / v0.5.0 | ✅ 已打 tag | UI 细节对齐 antd v5（自绘 Table/Tabs/Segmented/Switch/Tag…）+ Gallery 重构 |
-| v0.6.0 | 🚧 开发中 | 对齐 ant.design/components 复刻 + 示例补全（288 片段 / 99 页）+ 逐示例 4 组合基线 |
+| v0.6.0 | ✅ 内容已完成（待打 tag） | 对齐 ant.design/components 复刻 + 示例补全（291 片段 / 99 页）+ 逐示例 4 组合基线 |
 
 ### 1.2 范围边界
 
@@ -34,7 +34,7 @@
 | antd 有而 mygo 无的控件补齐 | Web 框架层概念（App/ConfigProvider/Util 同名控件） |
 | 主题 Token 与运行时切换 | 独立设计一套全新视觉语言 |
 | 图标数据、Gallery、文档 | 商业组件 / Pro 组件 |
-| 紧凑密度与 IDE 示例（待做） | 移动端适配（MyGo 已原生支持，后续版本） |
+| 紧凑密度与 IDE 示例（✅ 已完成） | 移动端适配（MyGo 已原生支持，后续版本） |
 
 ### 1.3 量化目标与现状
 
@@ -43,7 +43,7 @@
 | 换肤 + 缺口控件构造函数 | ≥ 55 | **148**（`widgets/` 141 + `extra/` 7，另有 `icon.Icon` 等辅助构造） |
 | 缺口控件 | ≥ 12 | `extra/` **7** + `widgets/` 内 **40+**（Pagination / Steps / Alert / Card / Tag / Badge / Empty / Result / Skeleton / Statistic / Descriptions / Timeline / List / Spin / Confirm / Tooltip / Popconfirm / Collapse / Form / Drawer / Image / ColorPicker / ColorPanel / 环形 Progress / Toggle / ToggleGroup / Affix / StepsDot / StepsSizeSmall / TableSummary / SelectGrouped / CardSmall / AlertBanner 等） |
 | 主题预设 | 4 套（亮/暗 × 标准/紧凑） | ✅ 通过 `Light/Dark × Comfortable/Compact` 组合得到 |
-| 示例覆盖率 | 每个控件 ≥ 1 个示例页 | ✅ **13 个示例分组 / 288 个示例片段 / 99 个控件页**，每个控件独立成页 |
+| 示例覆盖率 | 每个控件 ≥ 1 个示例页 | ✅ **13 个示例分组 / 291 个示例片段 / 99 个控件页**，每个控件独立成页 |
 | 视觉回归 | 每个示例 × 主题组合 | ✅ **3 张 Gallery 级基线** + **1132 张逐示例基线**（4 组合：亮/暗 × 标准/紧凑，按平台生效） |
 
 > 现状与目标之间的差距已收敛：WBS A–F 全部完成（见 §5、§11），示例与截图基线均达目标。剩余仅为 §12 登记的 MyGo 上游能力限制项与下面 §10 的可选增强。
@@ -141,7 +141,7 @@ theme.Apply(c, theme.Light(theme.WithPrimary(ui.Hex("#1677ff")), theme.WithDensi
 - [ ] 键盘可达、有 Role/Label（Base 实现天然满足，纯组合需补）
 - [ ] **示例已编写并注册**（`samples/<分组>/demo.go`，覆盖基础 + 主要变体 + 禁用 + 三档尺寸）
 - [ ] Gallery 侧栏可见该控件
-- [ ] 截图基线通过（当前是 Gallery 级 3 张；逐控件基线为后续目标）
+- [ ] 截图基线通过（✅ 已达成：Gallery 级 3 张 + 逐示例 4 组合基线）
 - [ ] 文档/注释齐全
 
 ## 5. WBS 详细任务分解与状态
@@ -351,4 +351,4 @@ WBS A–F 全部完成（见 §11），v0.3.0 已发布。以下为后续可选�
 | 2026-11-26 | A1–A8、F1–F5、B1 完成；v0.1.0 进度表初版 |
 | 2026-11-27 | v0.1.0 发布（9 组换肤 + 首批缺口 + 图标）；v0.2 Cascader/TreeSelect；本文档按「实现状态」重写，修正 MyGo 版本与 API 名、区分「设计/已实现」 |
 | 2026-11-27 | v0.3 进行中：P1 缺口控件 Empty/Result/Skeleton/Statistic/Descriptions/Timeline/Spin 落地；P2 的 Tooltip/Popconfirm/Collapse/Form 落地（含示例、测试、visualcheck 工具）；截图基线改为按平台生效 |
-| 2026-11-29 | 全量状态核对：WBS A–F 全部完成并更新 §1 指标（148 构造 / 288 片段 / 1132 逐示例基线）、§6 里程碑、§8 测试策略（逐示例基线与嵌图自动化已实现）；v0.4/v0.5 补记入 §1 版本表 |
+| 2026-11-29 | 全量状态核对：WBS A–F 全部完成并更新 §1 指标（148 构造 / 291 片段 / 1132 逐示例基线）、§6 里程碑、§8 测试策略（逐示例基线与嵌图自动化已实现）；v0.4/v0.5 补记入 §1 版本表 |

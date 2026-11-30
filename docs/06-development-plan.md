@@ -54,7 +54,7 @@
 | --- | --- | --- |
 | Go | **1.27.4**（`go.mod` 与 CI 一致） | MyGo native UI 的硬性要求 |
 | MyGo | **v0.10.0**（`go.mod` 锁定） | 升级需跑全量回归；早期文档写的 `v0.7.x` 已过时 |
-| 依赖 | 仅纯 Go 库、无 cgo | 当前额外依赖 `skip2/go-qrcode`（二维码） |
+| 依赖 | 仅纯 Go 库、无 cgo | ✅ 零第三方依赖：二维码已内化到 `internal/qrcode`（skip2/go-qrcode，MIT，见该目录 LICENSE） |
 | 工具 | `go run ./gallery`、`go build ./...`、`scripts/visualcheck`、`scripts/package` | Gallery 用 `ui.NewTester` 无窗口渲染 PNG；发布打包为纯 Go 实现 |
 | CI | GitHub Actions | `gofmt` + `go vet` + `go test` + `internal/check` |
 
@@ -335,12 +335,10 @@ WBS A–F 全部完成（见 §11），v0.3.0 已发布。以下为后续可选�
 
 ## 12. 已知限制
 
-- `extra.Upload` 的文件对话框阻塞调用，Tester 无窗口环境不可点击触发。
+- `extra.Upload` 的系统文件对话框阻塞调用（Tester 不可触发）；测试与自动化用 `UploadPicker` 注入文件选择器绕开。
 - `ant.Message` / `Notify` 复用 MyGo 底部 toast viewport，无法做到 antd 的顶部居中 / 右上角独立浮层。
 - 含加载动画或网络依赖的示例（Button 状态、反馈 加载中、RemoteImage 网络图片）不纳入逐字节比对；其余示例覆盖亮/暗 × 标准/紧凑 4 组合。
-- `ant.Skeleton` 为静态骨架，暂未做呼吸动画；`ant.Descriptions` 的 `bordered` 是「外框 + 内边距」简化版，无内部网格线。
-- `ant.Collapse` 用自建头部（无展开/收起动画）。
-- `ant.ImageEl` 预览为模态大图，无缩放/旋转工具条。
+- `ant.Collapse` 用自建头部（无展开/收起动画）；`Skeleton` 呼吸与 `Carousel` 切页动效已实现（SkeletonActive / 内置，ReduceMotion 自动停用）。
 - `ant.Drawer` / `ant.Modal` 已实现打开动效；关闭仍为即时（MyGo `DialogBase` 关闭即卸载面板）。
 - Tooltip 箭头与 Dropdown 触发按钮样式受原生能力限制（见 docs/09 §4）。
 

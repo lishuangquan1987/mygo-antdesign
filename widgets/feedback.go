@@ -102,8 +102,7 @@ func Alert(c *ui.Context, title string, opts ...AlertOption) ui.Element {
 	color := alertColor(t, cfg.typ)
 
 	// 即时模式关闭状态：关闭后本帧起不再渲染。
-	var host ui.Element
-	host = ui.Column(c).FillWidth()
+	host := ui.Column(c).FillWidth()
 	closed := ui.Local(host, "ant.alert.closed", func() bool { return false })
 
 	if *closed {
@@ -351,7 +350,6 @@ type ProgressOption func(*progressConfig)
 
 type progressConfig struct {
 	showText bool
-	height   float32
 	status   ProgressStatus
 }
 

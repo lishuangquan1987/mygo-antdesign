@@ -46,11 +46,12 @@ MyGo 是纯 Go、无 cgo 的桌面 UI 框架（即时模式，`view = f(state)`�
 - **MyGo 全量覆盖**：`package ui` 111 个构造函数逐项审计，同类型控件按 MyGo 命名；覆盖矩阵见 [docs/02 §九](docs/02-widget-mapping.md)。
 - **双密度**：标准（antd 默认）与紧凑（`Spacing` 4→3、`Radius` 6→4、`FontSize` 14→13），一套代码运行时切换。
 - **运行时换肤**：`theme.Apply` 全局、`theme.Sub` 局部；亮/暗、品牌色、密度可任意组合，弹层/菜单/Tooltip 自动跟随。
+- **国际化**：`ant.SetLocale` 统一替换全部默认文案（确定 / 取消 / 暂无数据…），默认简体中文。
 - **可选跟随系统**：`theme.WithFollowSystem()` 叠加系统强调色、高对比与文字缩放（默认关闭，保证品牌色忠实）。
 - **示例即交付物**：**99 个控件示例页**（13 个源分组 / 291 个片段聚合，每控件一页，对照 [docs/10 checklist](docs/10-checklist.md) 全覆盖），全部是可编译的真实代码；`go:embed` 提取后与 Gallery 预览一一对应。
 - **视觉回归**：3 张 Gallery 级 + 1132 张逐示例截图基线（亮/暗 × 标准/紧凑），CI 逐字节比对。
 - **细节对齐 antd v5**：表格、页签、输入焦点环、进度、卡片、弹窗等按 antd Token 校准（见 [docs/09](docs/09-antd-parity.md)）。
-- **纯 Go**：无 cgo，可交叉编译到 Windows / macOS / Linux（amd64、arm64）。
+- **纯 Go、零第三方依赖**：无 cgo，可交叉编译到 Windows / macOS / Linux（amd64、arm64）；二维码生成已内化到 `internal/qrcode`（MIT）。
 
 ## 在线预览
 

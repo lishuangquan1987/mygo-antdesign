@@ -1,0 +1,19 @@
+version: "2"
+
+run:
+  timeout: 5m
+
+linters:
+  # 默认集合：errcheck / govet / ineffassign / staticcheck / unused。
+  default: standard
+  exclusions:
+    # 内化到 internal/qrcode 的第三方代码（skip2/go-qrcode，MIT）保持
+    # 上游原样，不重写；整体排除。
+    paths:
+      - internal/qrcode
+
+formatters:
+  enable:
+    - gofmt
+
+

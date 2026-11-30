@@ -66,7 +66,12 @@ const (
 func NewGallery() *Gallery {
 	// brand 为空表示跟随 antd 预设主色（亮 #1677ff / 暗 #1668dc），
 	// 不固定为拂晓蓝，否则暗色下主色无法切换到规范值。
-	return &Gallery{density: theme.Comfortable, selected: homeName}
+	g := &Gallery{density: theme.Comfortable, selected: homeName}
+	// wasm 在线预览：从 URL hash 恢复控件页（深链直达）。
+	if page := readHashPage(); page != "" && page != homeName {
+		g.selected = page
+	}
+	return g
 }
 
 // scrollFor 返回某页的滚动状态（不存在时创建）。

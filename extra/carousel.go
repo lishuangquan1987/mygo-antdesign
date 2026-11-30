@@ -161,18 +161,3 @@ func Carousel(c *ui.Context, pages []func(*ui.Context), opts ...CarouselOption) 
 	})
 	return host
 }
-
-// itoa 小整数转字符串（用于可访问标签）。
-func itoa(n int) string {
-	if n == 0 {
-		return "0"
-	}
-	var buf [8]byte
-	i := len(buf)
-	for n > 0 {
-		i--
-		buf[i] = byte('0' + n%10)
-		n /= 10
-	}
-	return string(buf[i:])
-}

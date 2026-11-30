@@ -22,11 +22,6 @@ var tableRows = [][]string{
 	{"王五", "42"},
 }
 
-func firstRowTexts(tt *ui.Tester) []string {
-	// Texts 顺序即渲染顺序；截取单元格文本（表头之后）。
-	return tt.Texts()
-}
-
 func TestTableRendersHeadersAndCells(t *testing.T) {
 	view := func(c *ui.Context) {
 		theme.Apply(c, theme.Light())

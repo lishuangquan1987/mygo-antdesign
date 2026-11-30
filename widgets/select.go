@@ -20,6 +20,7 @@ type controlConfig struct {
 	loading    bool
 	onChg      func()
 	ph         string
+	label      string
 	size       internal.SizeKind
 	invalid    bool
 	maxCount   int
@@ -68,6 +69,9 @@ func OnChange(fn func()) ControlOption { return func(c *controlConfig) { c.onChg
 // ControlPlaceholder 空值时的占位文字（antd placeholder）：选择类控件的
 // 触发器与输入框共用；留空时按控件默认（「请选择」）。
 func ControlPlaceholder(s string) ControlOption { return func(c *controlConfig) { c.ph = s } }
+
+// ControlLabel 无障碍标签（Switch 等无文字控件的朗读名）。
+func ControlLabel(s string) ControlOption { return func(c *controlConfig) { c.label = s } }
 
 // placeholder 返回占位文字，缺省「请选择」。
 func (c *controlConfig) placeholder() string {
@@ -165,7 +169,13 @@ func switchControl(c *ui.Context, on *bool, cfg *controlConfig) ui.Element {
 	track := ui.ButtonBase(c).
 		Size(t.Space(11), t.Space(5.5)).
 		Radius(t.Space(2.75)).
-		AlignItems(ui.Center)
+		AlignItems(ui.Center).
+		Role(ui.RoleSwitch)
+	if cfg.label != "" {
+		track.Label(cfg.label)
+	} else {
+		track.Label("开关")
+	}
 	switch {
 	case cfg.loading:
 		// antd loading：轨道底色退为承托色，显示旋转指示。

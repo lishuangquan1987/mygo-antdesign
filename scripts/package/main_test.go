@@ -37,7 +37,7 @@ func TestWriteZip(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	defer r.Close()
+	defer func() { _ = r.Close() }()
 	want := map[string]bool{
 		"mygo-ant-design-gallery-0.3.0-linux-amd64/mygo-ant-design-gallery": false,
 		"mygo-ant-design-gallery-0.3.0-linux-amd64/RUN.txt":                 false,
@@ -64,12 +64,12 @@ func TestWriteTarGz(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	defer f.Close()
+	defer func() { _ = f.Close() }()
 	gz, err := gzip.NewReader(f)
 	if err != nil {
 		t.Fatal(err)
 	}
-	defer gz.Close()
+	defer func() { _ = gz.Close() }()
 	tr := tar.NewReader(gz)
 	names := map[string]bool{}
 	for {

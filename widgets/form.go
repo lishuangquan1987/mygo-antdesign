@@ -138,29 +138,6 @@ func (r FormRule) validate(v string) string {
 	return ""
 }
 
-// itoa 小整数转字符串（避免为一条提示引入 strconv）。
-func itoa(n int) string {
-	if n == 0 {
-		return "0"
-	}
-	var buf [20]byte
-	i := len(buf)
-	neg := n < 0
-	if neg {
-		n = -n
-	}
-	for n > 0 {
-		i--
-		buf[i] = byte('0' + n%10)
-		n /= 10
-	}
-	if neg {
-		i--
-		buf[i] = '-'
-	}
-	return string(buf[i:])
-}
-
 // FormItemRequired 显示必填标记「*」（antd required，红色）。
 func FormItemRequired(b bool) FormItemOption {
 	return func(c *formItemConfig) { c.required = b }

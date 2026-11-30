@@ -42,7 +42,7 @@ func ImageEl(c *ui.Context, src ui.ImageSource, opts ...ImageOption) ui.Element 
 	open := ui.Local(host, "ant.image.open", func() bool { return false })
 	host.Children(func() {
 		if cfg.preview {
-			box := ui.ButtonBase(c).Padding(0).Radius(t.Radius)
+			box := ui.ButtonBase(c).Padding(0).Radius(t.Radius).Label("放大预览")
 			box.Children(func() {
 				img := ui.Image(c, src)
 				if cfg.width > 0 {

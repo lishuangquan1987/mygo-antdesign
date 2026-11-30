@@ -179,5 +179,6 @@ func (g *Gallery) navItem(c *ui.Context, name string, selected bool) {
 	if item.Clicked() {
 		g.selected = name
 		g.codeTab = 0
+		writeHashPage(name) // wasm 在线预览：深链同步（桌面为 no-op）
 	}
 }

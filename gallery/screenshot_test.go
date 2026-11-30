@@ -63,7 +63,7 @@ func savePNG(t *testing.T, path string, view func(*ui.Context), w, h int) {
 		t.Fatal(err)
 	}
 	if err := png.Encode(f, img); err != nil {
-		f.Close()
+		_ = f.Close()
 		t.Fatal(err)
 	}
 	if err := f.Close(); err != nil {

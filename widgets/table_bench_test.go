@@ -58,3 +58,15 @@ func BenchmarkTable1kVirtual(b *testing.B) {
 		tt.Frame()
 	}
 }
+
+func BenchmarkSkeleton(b *testing.B) {
+	view := func(c *ui.Context) {
+		theme.Apply(c, theme.Light())
+		widgets.Skeleton(c, widgets.SkeletonAvatar(true))
+	}
+	b.ReportAllocs()
+	for i := 0; i < b.N; i++ {
+		tt := ui.NewTester(view, 320, 120)
+		tt.Frame()
+	}
+}

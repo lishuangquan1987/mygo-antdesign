@@ -298,12 +298,12 @@ func Pagination(c *ui.Context, current *int, total int, opts ...PaginationOption
 	}
 
 	// 箭头页（‹ ›）：用 SVG 图标替代字符，保证在方形按钮内居中。
-	itemIcon := func(svg string, disabled bool, onClick func()) {
+	itemIcon := func(svg string, label string, disabled bool, onClick func()) {
 		disabled = disabled || cfg.disabled
 		btn := ui.ButtonBase(c).Size(t.Space(8), t.Space(8)).
 			Padding(0, t.Space(2)).
 			Radius(t.Radius).
-			Center()
+			Center().Label(label)
 		fg := t.Text
 		if btn.Hovered() && !disabled {
 			btn.Border(1, t.Accent)
@@ -332,7 +332,7 @@ func Pagination(c *ui.Context, current *int, total int, opts ...PaginationOption
 			}
 		}
 		row.Children(func() {
-			itemIcon(icon.Left, *current <= 1, func() {
+			itemIcon(icon.Left, "上一页", *current <= 1, func() {
 				*current--
 				fire()
 			})
@@ -352,7 +352,7 @@ func Pagination(c *ui.Context, current *int, total int, opts ...PaginationOption
 				fire()
 			})
 		}
-		itemIcon(icon.Right, *current >= pageCount, func() {
+		itemIcon(icon.Right, "下一页", *current >= pageCount, func() {
 			*current++
 			fire()
 		})

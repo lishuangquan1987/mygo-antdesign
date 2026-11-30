@@ -1,6 +1,7 @@
 package ant_test
 
 import (
+	"strconv"
 	"testing"
 
 	"github.com/egoist/mygo/ui"
@@ -228,5 +229,35 @@ func TestAutoCompleteFilters(t *testing.T) {
 	tt.Frame()
 	if city != "自定义城市" {
 		t.Error("自由文本被改写")
+	}
+}
+
+func BenchmarkSelect1k(b *testing.B) {
+	opts := make([]string, 1000)
+	for i := range opts {
+		opts[i] = "选项-" + strconv.Itoa(i)
+	}
+	sel := "选项-0"
+	view := func(c *ui.Context) {
+		theme.Apply(c, theme.Light())
+		widgets.Select(c, &sel, opts)
+	}
+	b.ReportAllocs()
+	for i := 0; i < b.N; i++ {
+		tt := ui.NewTester(view, 480, 120)
+		tt.Frame()
+	}
+}
+
+func BenchmarkInput(b *testing.B) {
+	v := "性能基准文本"
+	view := func(c *ui.Context) {
+		theme.Apply(c, theme.Light())
+		widgets.Input(c, &v, widgets.PlaceholderText("输入"))
+	}
+	b.ReportAllocs()
+	for i := 0; i < b.N; i++ {
+		tt := ui.NewTester(view, 320, 80)
+		tt.Frame()
 	}
 }

@@ -34,13 +34,13 @@
 | Tree | `extra.Tree` | extra | `ui.Tree` + `TreeItem` 递归 | 中 | 声明式节点 + 展开状态 + `OnTreeNodeSelect` |
 | Upload | `extra.Upload` | extra | 系统文件对话框 + `ui.Drop` / `DragOver` + 列表 | 高 | 桌面语义；Tester 无窗口环境不能点 |
 | Transfer | `extra.Transfer` | extra | 两列 `Column` + 行 `ButtonBase` + 中间移动按钮 | 中 | 右列选中 Key 由调用方持有 |
-| Carousel | `extra.Carousel` | extra | 当前页容器 + `ButtonBase` 指示点 | 中 | 直接切页，暂无滑入动画（可后续用 `el.AnimateTo` 补） |
+| Carousel | `extra.Carousel` | extra | 当前页容器 + `ButtonBase` 指示点 | 中 | ✅ 切页滑入动效已实现（250ms，ReduceMotion 直接就位） |
 | QRCode | `extra.QRCode` | extra | `skip2/go-qrcode` → `ui.NewBitmap` → `ui.Image` | 中 | 码色随主题（前景=Text，背景=Surface） |
 | Cascader | `extra.Cascader` | extra | `ui.Popover` + 多列 `Column` | 高 | 逐级下钻，叶子写回路径 |
 | TreeSelect | `extra.TreeSelect` | extra | `ui.Popover` + `extra.Tree` | 高 | 选中后收起 |
 | Empty | `ant.Empty` | widgets | `Column` + 虚线框 + 图标 + 描述 + 操作区 | 低 | 默认插画由图标 + 主题色生成，支持自定义 image/footer |
 | Result | `ant.Result` | widgets | 状态图标 + 标题 + 副标题 + 操作区 | 低 | success/info/warning/error 四态 |
-| Skeleton | `ant.Skeleton` | widgets | `Box` + `SurfaceHover` + `Radius` | 低 | 静态骨架（头像/标题/段落行数可配），暂无呼吸动画 |
+| Skeleton | `ant.Skeleton` | widgets | `Box` + `SurfaceHover` + `Radius` | 低 | ✅ `SkeletonActive(true)` 呼吸动画；默认静态保证基线稳定 |
 | Statistic | `ant.Statistic` | widgets | `Text` 大字号 + 趋势色 | 低 | 前缀/后缀/精度/涨跌（红涨绿跌） |
 | Descriptions | `ant.Descriptions` | widgets | `Grid` 键值成对布局 | 低 | 列数/标题/外框（简化：外框 + 内边距） |
 | Timeline（antd） | `ant.Timeline` | widgets | `Column` + 圆点 + 连接线 | 中 | 节点色（蓝/绿/红/灰）、标题 + 描述 |

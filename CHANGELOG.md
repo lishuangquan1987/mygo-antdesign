@@ -6,10 +6,24 @@
 
 ### 新增
 
+- **i18n**：`internal.Locale` + `ant.SetLocale`（antd ConfigProvider locale 的轻量等价物），「确定 / 取消 / 暂无数据 / 共 N 条 / 移到右侧 / 跳转到页…」等全部默认文案可替换，默认仍为简体中文。
+- **控件能力**：`DateRangePicker`（起止倒挂自动交换）；`TableColumn.Comparator` 自定义排序比较器；`PaginationQuickJumper` 页码快跳；`FormItemDepends` 跨字段校验；`SkeletonActive` 呼吸动画；`UploadPicker` 可注入文件选择器（绕开阻塞式系统对话框，Tester 可回归）。
+- **自绘统一**：`AutoComplete` 不再透传原生，改走自绘触发器 + 候选面板（与 Select 同款观感），按输入过滤候选（antd 默认 filterOption）。
+- **动效**：Carousel 切页滑入（250ms，ReduceMotion 直接就位）；Descriptions bordered 真实网格线 + 浅灰标签列；ImageEl 预览工具条（缩小 / 放大 / 旋转 / 重置）。
+- **无障碍**：Switch（RoleSwitch + 朗读名）、分页箭头（上一页 / 下一页）、Image 预览按钮补 `Label`；新增 `ControlLabel` 选项与 `TestAccessibilityRoles` 回归。
+- **工程**：CI 新增 golangci-lint（`.golangci.yml`，当前 0 告警）、`-race` 竞态检测与覆盖率统计；`skip2/go-qrcode` 内化到 `internal/qrcode`（MIT，保留 LICENSE），本库实现零第三方依赖；新增 `BenchmarkSelect1k` / `BenchmarkInput` / `BenchmarkSkeleton` 渲染基准；动画示例冒烟回归（推进时间多帧渲染 + 帧收敛断言）；Select / Combobox 键盘导航测试；Gallery 基线新增「暗色 × 紧凑 × 大字号」组合（基线平台首跑生成）；wasm 在线预览支持 `#/页名` 深链直达控件页；补 `CONTRIBUTING.md` / `SECURITY.md` 与 API 弃用策略。
+
+### 修复
+
+- README 构造函数数 144→148（与 docs/06 对齐）；CHANGELOG 0.6.0 未打 tag 移入 Unreleased；docs/06 三处过期表述（逐控件示例 / IDE 示例 / 逐控件基线）清理。
+- `docs/antd-demo-gap.md` 按 `samples.Pages()` 重算：99 页 / 291 片段 / 聚合 308 处，汇总表逐行更新。
+- README 截图基线平台声明修正：基线由 Windows 生成（`samples/golden/controls/manifest.json` 为准），Linux / CI 只渲染不比对。
+- Pagination 快跳输入框嵌套在行容器内时 `Submitted()` 不传播的坑：改用 `OnSubmit` 回调（排坑记录见 docs/06 §11.4）。
+
+
 - **控件能力补全（对齐 antd）**：`ControlLoading`（Switch 加载态，轨道内旋转指示、期间不可切换）、`SliderMarks`（滑轨刻度标注）、`TreeAllExpanded`（受控展开，外部布尔值统一控制全部分支）。
 - **示例补全**：按钮式单选（ToggleGroup 等价 Radio.Button 组）、开关加载中、滑块刻度、受控展开树；示例总数达 291 片段 / 99 控件页。
 
-### 修复
 
 - **按钮交互态色阶**：outlined/dashed/text/link 变体的 hover 原先用派生色（#1369E0，偏暗）或直接用 active 色，与 antd v5「hover 提亮一档（5 号色 #4096FF）、active 加深一档（7 号色 #0958D9）」不符。`internal.ButtonPalette2` 中四类变体统一改为 `lighten`/`darken` 派生，实底/描边/文字/链接 hover 一致提亮、pressed 一致加深。
 - **控件页示例收敛**：删去「更多录入控件」大杂烩片段（同时演示 Hyperlink/DecimalInput/SearchField/Stepper/TokenField/EditableText/Calendar 7 个控件，被复制到 7 个控件页，页面内容与标题不符）。SearchField、Stepper 各自新增专属示例，Calendar 恢复为「基础日历」，`pageOverrides` 同步清理该映射。

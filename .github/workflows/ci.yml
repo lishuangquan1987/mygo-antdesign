@@ -57,8 +57,37 @@ jobs:
       - name: 单元测试（含截图基线）
         run: go test -count=1 ./...
 
+      - name: 竞态检测（核心包）
+        run: go test -race -count=1 ./widgets ./extra ./theme ./icon ./internal
+
+      - name: 覆盖率
+        run: |
+          set -euo pipefail
+          go test -coverprofile=coverage.out -coverpkg=./widgets,./extra,./theme,./icon,./internal ./widgets ./extra ./theme ./icon ./internal
+          go tool cover -func=coverage.out | tail -1
+
       - name: 样式铁律静态检查
         run: go run ./internal/check
+
+  lint:
+    name: Lint (golangci-lint)
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - name: 检出代码
+        uses: actions/checkout@v4
+
+      - name: 安装 Go
+        uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+          cache: true
+
+      - name: golangci-lint
+        uses: golangci/golangci-lint-action@v8
+        with:
+          version: v2.15.0
 
   cross-build:
     name: Build (${{ matrix.os }})

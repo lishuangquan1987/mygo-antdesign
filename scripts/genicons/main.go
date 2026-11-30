@@ -60,7 +60,7 @@ func main() {
 	b.WriteString("// 来源：github.com/ant-design/ant-design-icons（MIT License）。\n")
 	b.WriteString("const (\n")
 	for _, ic := range icons {
-		b.WriteString(fmt.Sprintf("\t%s = `%s`\n", ic.name, ic.svg))
+		fmt.Fprintf(&b, "\t%s = `%s`\n", ic.name, ic.svg)
 	}
 	b.WriteString(")\n")
 	if err := os.WriteFile(out, []byte(b.String()), 0o644); err != nil {

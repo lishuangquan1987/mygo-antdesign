@@ -428,7 +428,9 @@ func BreadcrumbNavDemo(c *ui.Context) {
 
 // sample:sidebarwidth
 func SidebarWidthDemo(c *ui.Context) {
-	row := ui.Row(c).FillWidth().Height(c.Theme().Space(60))
+	// 高度按内容给（分组头 + 两个条目 ≈ 100px）：写死 240px 会让侧栏只占
+	// 上沿一小条、卡片下方留下整片空白，看起来像没渲染完。
+	row := ui.Row(c).FillWidth().Height(c.Theme().Space(26))
 	sel := ui.Local(row, "ant.sample.nav.sbw", func() string { return "inbox" })
 	row.Children(func() {
 		open := ui.Local(row, "ant.sample.nav.sbwopen", func() bool { return true })
@@ -503,7 +505,7 @@ func TabsCard4Demo(c *ui.Context) {
 
 // sample:sidebarnarrow
 func SidebarNarrowDemo(c *ui.Context) {
-	row := ui.Row(c).FillWidth().Height(c.Theme().Space(48))
+	row := ui.Row(c).FillWidth().Height(c.Theme().Space(26))
 	sel := ui.Local(row, "ant.sample.nav.sbnarrow", func() string { return "a" })
 	open := ui.Local(row, "ant.sample.nav.sbnopen", func() bool { return true })
 	row.Children(func() {

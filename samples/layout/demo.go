@@ -472,6 +472,8 @@ func Splitter3Demo(c *ui.Context) {
 		box := ui.Column(c).FillWidth().Height(c.Theme().Space(24)).Border(1, c.Theme().Border)
 		box.Children(func() {
 			// 外层划出左栏，内层在剩余空间再分中/右栏，组成三栏。
+			// 外层必须 .Fill()：否则分栏整体只取一行文字高度、分隔条在外框里
+			// 变成一截悬空的残桩，外框下方留下大片空白。
 			widgets.SplitterPercent(c, p, func() {
 				ui.Text(c, "左栏").TextColor(c.Theme().Text)
 			}, func() {
@@ -480,7 +482,7 @@ func Splitter3Demo(c *ui.Context) {
 				}, func() {
 					ui.Text(c, "右栏").TextColor(c.Theme().TextMuted)
 				}).Fill()
-			})
+			}).Fill()
 		})
 	})
 }

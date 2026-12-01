@@ -63,7 +63,11 @@ func Mentions(c *ui.Context, value *string, options []string, opts ...ControlOpt
 	open := ui.Local(host, "ant.mentions.open", func() bool { return false })
 	var field ui.Element
 	host.Children(func() {
-		opts := []InputOption{PlaceholderText("输入 @ 提及成员")}
+		ph := "输入 @ 提及成员"
+		if cfg.ph != "" {
+			ph = cfg.ph
+		}
+		opts := []InputOption{PlaceholderText(ph)}
 		if cfg.disabled {
 			opts = append(opts, InputDisabled(true))
 		}

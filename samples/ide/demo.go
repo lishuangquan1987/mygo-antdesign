@@ -82,10 +82,11 @@ func Layout(c *ui.Context) {
 					// 中间编辑区。
 					main := ui.Column(c).Grow(1).Background(t.Surface)
 					main.Children(func() {
+						// widgets.Tabs 自带整行下边线，这里不要再画第二条边框，
+						// 否则暗色下两条线之间会露出 3px 纯黑缝。
 						tabs := ui.Row(c).Gap(t.Space(1)).
-							Padding(t.Space(1), t.Space(2)).
-							Background(t.Background).Border(1, t.Border)
-						tabs.BorderWidth(0, 0, 1, 0)
+							Padding(t.Space(1), t.Space(2), 0, t.Space(2)).
+							Background(t.Background)
 						tabs.Children(func() {
 							widgets.Tabs(c, tab, []string{"main.go", "theme.go", "widgets.go"})
 						})

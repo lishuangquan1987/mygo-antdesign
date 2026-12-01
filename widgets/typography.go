@@ -115,6 +115,8 @@ func Paragraph(c *ui.Context, s string, opts ...TextOption) ui.Element {
 }
 
 // Code 行内代码（antd Typography.Text code）：容器底色调、描边、小字号。
+// 纵向内边距与横向对称：不加纵向 padding 时字形降部（g/y/p）会压到 1px
+// 下描边上，看起来像文字被裁掉一截。
 func Code(c *ui.Context, s string) ui.Element {
 	t := c.Theme()
 	return ui.Text(c, s).
@@ -123,7 +125,7 @@ func Code(c *ui.Context, s string) ui.Element {
 		Background(t.Background.Mix(t.Text, 0.06)).
 		Border(1, t.Border).
 		Radius(t.Radius*0.6).
-		Padding(0, t.Space(1))
+		Padding(t.Space(0.5), t.Space(1))
 }
 
 // TextMuted 次要说明文本的便捷别名（等价 Paragraph + Secondary）。

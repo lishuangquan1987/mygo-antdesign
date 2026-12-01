@@ -437,13 +437,16 @@ func RadioButtonDemo(c *ui.Context) {
 func DisabledDemo(c *ui.Context) {
 	col := ui.Column(c).Gap(8)
 	pick := ui.Local(col, "ant.sample.select.dis.pick", func() string { return "A" })
+	// 禁用组用独立选中值：与启用组共用一个 Local 时，选中 "A" 会让
+	// 「禁用选中」这一项永远处于未选态，示例就看不到「禁用 + 选中」外观。
+	pickDis := ui.Local(col, "ant.sample.select.dis.pickdis", func() string { return "C" })
 	col.Children(func() {
 		widgets.RadioGroup(c, func() {
 			widgets.Radio(c, pick, "A", "正常选项")
 		})
 		widgets.RadioGroup(c, func() {
-			widgets.Radio(c, pick, "C", "禁用选中", widgets.ControlDisabled(true))
-			widgets.Radio(c, pick, "D", "禁用未选", widgets.ControlDisabled(true))
+			widgets.Radio(c, pickDis, "C", "禁用选中", widgets.ControlDisabled(true))
+			widgets.Radio(c, pickDis, "D", "禁用未选", widgets.ControlDisabled(true))
 		})
 	})
 }

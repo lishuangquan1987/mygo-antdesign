@@ -491,7 +491,7 @@ func DescTimelineDemo(c *ui.Context) {
 	// 紧凑间距：Descriptions + Timeline 合计高度需在预览面板内完整
 	// 展示（含末项），不留被底边截断的半行。描述 3 列压成单行，
 	// 时间轴 3 项，保证 800px 视口下完整收尾。
-	col := ui.Column(c).Gap(t.Space(1))
+	col := ui.Column(c).FillWidth().Gap(t.Space(1))
 	col.Children(func() {
 		widgets.Descriptions(c, []widgets.DescriptionItem{
 			{Label: "用户名", Value: "张三"},
@@ -950,7 +950,9 @@ func TagGoldDemo(c *ui.Context) {
 func SkelTitleDemo(c *ui.Context) {
 	col := ui.Column(c).FillWidth()
 	col.Children(func() {
-		widgets.Skeleton(c, widgets.SkeletonTitle(true))
+		// 只留标题占位：不显式给 rows 时 Skeleton 默认 3 行段落，
+		// 会和「骨架屏行数」示例渲染成同一个东西。
+		widgets.Skeleton(c, widgets.SkeletonTitle(true), widgets.SkeletonRows(0))
 	})
 }
 

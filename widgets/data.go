@@ -312,9 +312,9 @@ func Statistic(c *ui.Context, title string, value float64, opts ...StatisticOpti
 			}
 			switch cfg.trend {
 			case 1:
-				icon.Icon(c, icon.Up, internal.Rem(t, 0.8), icon.WithColor(t.Danger))
+				icon.Icon(c, icon.Up, internal.Rem(t, 1.29), icon.WithColor(t.Danger))
 			case -1:
-				icon.Icon(c, icon.Down, internal.Rem(t, 0.8), icon.WithColor(t.Success))
+				icon.Icon(c, icon.Down, internal.Rem(t, 1.29), icon.WithColor(t.Success))
 			}
 		})
 	})
@@ -394,7 +394,7 @@ func Descriptions(c *ui.Context, items []DescriptionItem, opts ...DescriptionsOp
 						// 只余 32px，「用户名」「手机号」会被折成两行。
 						label := ui.Box(c).Width(t.Space(18)).
 							Padding(t.Space(2), t.Space(3)).
-							Background(t.Background.Mix(t.Surface, 0.5)).
+							Background(internal.FillAlter(t)).
 							Border(1, t.Border).BorderWidth(0, 1, 1, 0)
 						label.Children(func() {
 							ui.Text(c, it.Label).TextColor(t.TextMuted).FontSize(t.FontSize)

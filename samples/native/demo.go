@@ -129,8 +129,10 @@ func SplitButtonDemo(c *ui.Context) {
 func GridViewDemo(c *ui.Context) {
 	t := c.Theme()
 	var st ui.GridState
-	ui.Column(c).Gap(t.Space(2)).Children(func() {
-		widgets.GridView(c, &st, 12, t.Space(24), t.Space(20), func(i int) {
+	// FillWidth：不给容器定宽时网格按内容宽（333px）硬分 12 列，瓦片会被
+	// 压成 17px 的细竖条、整行只占预览区 36%；铺满后由 minWidth 决定列数。
+	ui.Column(c).FillWidth().Gap(t.Space(2)).Children(func() {
+		widgets.GridView(c, &st, 8, t.Space(24), t.Space(20), func(i int) {
 			box := ui.Column(c).FillWidth().FillHeight().
 				Background(t.SurfaceHover).
 				Radius(t.Radius).
@@ -140,7 +142,7 @@ func GridViewDemo(c *ui.Context) {
 				// 避免瓦片高度参差。
 				ui.Textf(c, "%02d", i+1).TextColor(t.TextMuted).SingleLine()
 			})
-		}).Height(t.Space(40))
+		}).FillWidth().Height(t.Space(40))
 	})
 }
 
@@ -182,14 +184,18 @@ func CodeEditorDemo(c *ui.Context) {
 	t := c.Theme()
 	host := ui.Column(c).FillWidth()
 	st := ui.Local(host, "sample.codeeditor.state", func() editor.State {
+		buf := editor.NewBuffer("package main\n\nimport \"fmt\"\n\nfunc main() {\n\tfmt.Println(\"hello mygo\")\n}\n")
+		// 开启 Go 语法高亮（页面简介与示例描述都写了「语法高亮」）。
+		buf.SetLanguage(editor.LanguageNamed("go"))
 		return editor.State{
-			Buffer:   editor.NewBuffer("package main\n\nimport \"fmt\"\n\nfunc main() {\n\tfmt.Println(\"hello mygo\")\n}\n"),
+			Buffer:   buf,
 			ReadOnly: true,
 			SoftWrap: true,
 		}
 	})
 	host.Children(func() {
-		widgets.CodeEditor(c, st).Height(t.Space(30)).FillWidth()
+		// 高度容纳全部 7 行（7×20px=140）：120px 会把收尾的 "}" 整行裁掉。
+		widgets.CodeEditor(c, st).Height(t.Space(35)).FillWidth()
 	})
 }
 

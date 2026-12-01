@@ -81,7 +81,7 @@ func inputFrame(c *ui.Context, t *ui.Theme, cfg *inputConfig) ui.Element {
 		AlignItems(ui.Center).
 		Gap(t.Space(1))
 	if cfg.disabled {
-		el.Background(t.Background).Border(1, t.Border)
+		el.Background(internal.FillDisabled(t)).Border(1, t.Border)
 	} else {
 		el.Border(1, t.Border)
 	}
@@ -125,7 +125,7 @@ func Input(c *ui.Context, value *string, opts ...InputOption) ui.Element {
 			inp.Label(cfg.label)
 		}
 		if cfg.ph != "" {
-			inp.Placeholder(cfg.ph).PlaceholderColor(t.TextMuted)
+			inp.Placeholder(cfg.ph).PlaceholderColor(internal.PlaceholderColor(t))
 		}
 		if cfg.password {
 			inp.Password()
@@ -189,7 +189,7 @@ func TextArea(c *ui.Context, value *string, opts ...InputOption) ui.Element {
 		Background(t.Surface).
 		AlignItems(ui.Start)
 	if cfg.disabled {
-		el.Background(t.Background).Border(1, t.Border)
+		el.Background(internal.FillDisabled(t)).Border(1, t.Border)
 	} else {
 		el.Border(1, t.Border)
 	}
@@ -203,7 +203,7 @@ func TextArea(c *ui.Context, value *string, opts ...InputOption) ui.Element {
 			inp.Label(cfg.label)
 		}
 		if cfg.ph != "" {
-			inp.Placeholder(cfg.ph).PlaceholderColor(t.TextMuted)
+			inp.Placeholder(cfg.ph).PlaceholderColor(internal.PlaceholderColor(t))
 		}
 		if cfg.maxLen > 0 {
 			inp.MaxLength(cfg.maxLen)
@@ -282,7 +282,7 @@ func NumberInputV(c *ui.Context, value *float64, lo, hi, step float64, opts ...I
 		Radius(t.Radius).Background(t.Surface).
 		AlignItems(ui.Center).Gap(t.Space(1))
 	if cfg.disabled {
-		frame.Background(t.Background).Border(1, t.Border)
+		frame.Background(internal.FillDisabled(t)).Border(1, t.Border)
 	} else {
 		frame.Border(1, t.Border)
 	}
@@ -313,7 +313,7 @@ func NumberInputV(c *ui.Context, value *float64, lo, hi, step float64, opts ...I
 			inp.Label(cfg.label)
 		}
 		if cfg.ph != "" {
-			inp.Placeholder(cfg.ph).PlaceholderColor(t.TextMuted)
+			inp.Placeholder(cfg.ph).PlaceholderColor(internal.PlaceholderColor(t))
 		}
 		if cfg.readonly {
 			inp.ReadOnly(true)
@@ -347,6 +347,10 @@ func NumberInputV(c *ui.Context, value *float64, lo, hi, step float64, opts ...I
 		}
 		if !inp.Focused() {
 			*text = format(*value)
+		}
+		// 后缀（单位/图标）：与 Input 一致，紧贴输入区右侧、步进列之前。
+		if cfg.suffix != nil {
+			cfg.suffix(c)
 		}
 
 		handlers := ui.Column(c).Height(h - t.Space(0.5)).Width(handlerW)

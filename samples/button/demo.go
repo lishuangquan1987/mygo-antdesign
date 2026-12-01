@@ -142,9 +142,14 @@ func ColorVariant(c *ui.Context) {
 		for _, v := range variants {
 			row := ui.Row(c).Gap(8).AlignItems(ui.Center)
 			row.Children(func() {
-				ui.Text(c, v.label).
-					TextColor(c.Theme().TextMuted).
-					SingleLine()
+				// 标签列定宽右对齐：各变体名称长短不一，不定宽会让每行首列
+				// 按钮左边缘左右跳动，矩阵看起来是歪的。
+				label := ui.Row(c).Width(c.Theme().Space(30)).Justify(ui.End)
+				label.Children(func() {
+					ui.Text(c, v.label).
+						TextColor(c.Theme().TextMuted).
+						SingleLine()
+				})
 				for _, cl := range colors {
 					opts := []widgets.ButtonOption{widgets.Color(cl.color)}
 					if v.opt != nil {

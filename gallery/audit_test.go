@@ -5,6 +5,7 @@ import (
 	"image/png"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 
 	"github.com/egoist/mygo/ui"
@@ -87,6 +88,18 @@ func TestGalleryAuditScreenshots(t *testing.T) {
 
 		// 每个控件页（samples.Pages 展开后的全部页面）。
 		for _, d := range samples.Pages() {
+			if filter := os.Getenv("GALLERY_CAPTURE_PAGES"); filter != "" {
+				match := false
+				for _, name := range strings.Split(filter, ",") {
+					if strings.TrimSpace(name) == d.Name {
+						match = true
+						break
+					}
+				}
+				if !match {
+					continue
+				}
+			}
 			g := NewGallery()
 			g.dark = cb.dark
 			g.brand = ""

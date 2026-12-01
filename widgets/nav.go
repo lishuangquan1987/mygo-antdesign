@@ -375,21 +375,34 @@ func Pagination(c *ui.Context, current *int, total int, opts ...PaginationOption
 		// Submitted() 不逐层传播（见 docs/06 §11.4 排坑）。
 		if cfg.quickJump && pageCount > 1 {
 			jump := ui.Local(row, "ant.pagination.jump", func() string { return "" })
-			Input(c, jump, InputSize(Small), InputLabel(internal.Loc().PaginationJumpLabel), OnSubmit(func() {
-				if n, err := strconv.Atoi(strings.TrimSpace(*jump)); err == nil {
-					if n < 1 {
-						n = 1
-					}
-					if n > pageCount {
-						n = pageCount
-					}
-					if n != *current {
-						*current = n
-						fire()
-					}
-				}
-				*jump = ""
-			}))
+			// antd 的快跳是「跳至 [50px 输入框] 页」：输入框定宽、与页码项同高，
+			// 不能 FillWidth（否则会拉成整行大空框）。
+			jumpHost := ui.Row(c).AlignItems(ui.Center).Gap(t.Space(1))
+			jumpHost.Children(func() {
+				// 可见文案与无障碍名分开：可见「跳至 … 页」（对齐 antd zh-CN），
+				// 无障碍名仍用 Loc().PaginationJumpLabel，避免与可见文本同字
+				// 造成定位歧义。
+				ui.Text(c, "跳至").TextColor(t.Text).FontSize(t.FontSize).SingleLine()
+				box := ui.Row(c).Width(t.Space(12))
+				box.Children(func() {
+					Input(c, jump, InputSize(Middle), InputLabel(internal.Loc().PaginationJumpLabel), OnSubmit(func() {
+						if n, err := strconv.Atoi(strings.TrimSpace(*jump)); err == nil {
+							if n < 1 {
+								n = 1
+							}
+							if n > pageCount {
+								n = pageCount
+							}
+							if n != *current {
+								*current = n
+								fire()
+							}
+						}
+						*jump = ""
+					}))
+				})
+				ui.Text(c, "页").TextColor(t.Text).FontSize(t.FontSize).SingleLine()
+			})
 		}
 	})
 	return row

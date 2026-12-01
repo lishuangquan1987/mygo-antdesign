@@ -161,11 +161,11 @@ func Radio[T comparable](c *ui.Context, selected *T, value T, label string, opts
 				dot.Background(t.Surface.Mix(t.Text, 0.04)).Border(1, t.Border)
 				inner = t.Text.Alpha(0.30)
 			case cfg.disabled:
-				dot.Background(t.Background).Border(1, t.Border)
+				dot.Background(t.Surface).Border(1, t.Border)
 			case on:
 				dot.Background(t.Accent)
 			default:
-				dot.Background(t.Background).Border(1, t.Border.Mix(t.Text, 0.25))
+				dot.Background(t.Surface).Border(1, t.Border.Mix(t.Text, 0.25))
 				if row.Hovered() {
 					dot.Border(1, t.Accent)
 				}
@@ -184,21 +184,17 @@ func Radio[T comparable](c *ui.Context, selected *T, value T, label string, opts
 		})
 		if cfg.disabled {
 			row.Disabled(true)
+			// MyGo 的禁用默认把整体按 50% 变淡；这里已显式给出 antd 禁用配色，
+			// 再叠一次变淡会让「禁用选中」的圆环/内点与「禁用未选」糊成一样浅，
+			// 所以关掉自动变淡（只影响这一个单选项）。
+			row.DimDisabled(false)
 		}
 		if cfg.onChg != nil && row.Changed() {
 			cfg.onChg()
 		}
 		return row
 	}
-	if !cfg.disabled {
-		return build()
-	}
-	// 禁用态局部关闭自动变淡（只影响这一个单选项）。
-	local := *t
-	local.DisableAutoDimming = true
-	var el ui.Element
-	ui.Themed(c, &local).Children(func() { el = build() })
-	return el
+	return build()
 }
 
 // Switch 开关（antd Switch）。开为品牌色：
@@ -382,7 +378,13 @@ func Segmented(c *ui.Context, selected *int, labels []string, opts ...ControlOpt
 	}
 	// 自绘 antd Segmented：灰底承托容器、选中项白底 + 描边 + 轻阴影
 	// （MyGo 原生 Segmented 为系统样式：白底容器、选中灰底，与 antd 相反）。
+	// 尺寸档按 antd controlHeight 缩放：large 40 / middle 32 / small 24，
+	// 项高 = 档高 - 2×容器内边距，字号同步（否则 ControlSize 对分段无效）。
 	t := c.Theme()
+	size := internal.SizeOf(cfg.size)
+	h := internal.ControlHeight(t, size)
+	font := internal.ControlFont(t, size)
+	padX := internal.ControlPaddingX(t, size) - t.Space(1)
 	group := ui.Row(c).
 		Padding(t.Space(0.5)).
 		Radius(t.Radius + t.Space(0.5)).
@@ -392,8 +394,8 @@ func Segmented(c *ui.Context, selected *int, labels []string, opts ...ControlOpt
 		for i, lb := range labels {
 			i, lb := i, lb
 			it := ui.ButtonBase(c).
-				Height(t.Space(7)).
-				Padding(0, t.Space(3)).
+				Height(h-t.Space(1)).
+				Padding(0, padX).
 				Radius(t.Radius * 0.67).
 				Center()
 			if *selected == i {
@@ -401,11 +403,11 @@ func Segmented(c *ui.Context, selected *int, labels []string, opts ...ControlOpt
 				it.Border(1, t.Border)
 				it.Shadow(0, 1, 2, 0, t.Text.Alpha(0.08))
 				it.Children(func() {
-					ui.Text(c, lb).TextColor(t.Text).FontSize(t.FontSize).FontWeight(500)
+					ui.Text(c, lb).TextColor(t.Text).FontSize(font).FontWeight(500)
 				})
 			} else {
 				it.Children(func() {
-					ui.Text(c, lb).TextColor(t.TextMuted).FontSize(t.FontSize)
+					ui.Text(c, lb).TextColor(t.TextMuted).FontSize(font)
 				})
 			}
 			if it.Clicked() {
@@ -464,12 +466,16 @@ func selectCore(c *ui.Context, selected *string, groups []SelectGroup, opts ...C
 		Gap(t.Space(1))
 	if cfg.disabled {
 		sel.Trigger.Disabled(true)
+		sel.Trigger.Background(internal.FillDisabled(t))
 	}
 	sel.Trigger.Children(func() {
 		label := *selected
 		color := t.Text
 		if label == "" {
-			label, color = cfg.placeholder(), t.TextMuted
+			label, color = cfg.placeholder(), internal.PlaceholderColor(t)
+		}
+		if cfg.disabled {
+			color = internal.TextDisabled(t)
 		}
 		// 文字占满剩余宽度，箭头才能稳定贴在右端（否则 SingleLine 文本
 		// 会把箭头挤出触发器可视区）。
@@ -491,7 +497,7 @@ func selectCore(c *ui.Context, selected *string, groups []SelectGroup, opts ...C
 				}
 			}
 		}
-		icon.Icon(c, icon.Down, t.Space(3), icon.WithColor(t.TextMuted))
+		icon.Icon(c, icon.Down, t.Space(3), icon.WithColor(map[bool]ui.Color{true: internal.TextDisabled(t), false: t.TextMuted}[cfg.disabled]))
 	})
 
 	// 下拉面板：8px 内边距、6px 圆角、32px 选项高。
@@ -562,9 +568,11 @@ func comboboxCore(c *ui.Context, selected *string, options []string, opts []Cont
 		Border(1, controlBorder(t, cfg)).
 		Background(t.Surface).
 		Placeholder(cfg.placeholder()).
+		PlaceholderColor(internal.PlaceholderColor(t)).
 		FontSize(internal.ControlFont(t, internal.SizeOf(cfg.size)))
 	if cfg.disabled {
 		cb.Input.Disabled(true)
+		cb.Input.Background(internal.FillDisabled(t))
 	}
 
 	// 候选面板与 Select 相同：8px 圆角、32px 选项、选中/悬停浅底。
@@ -639,7 +647,7 @@ func SelectMulti(c *ui.Context, selected *[]string, options []string, opts ...Co
 		}
 		chips.Children(func() {
 			if len(*selected) == 0 {
-				ui.Text(c, cfg.placeholder()).TextColor(t.TextMuted).
+				ui.Text(c, cfg.placeholder()).TextColor(map[bool]ui.Color{true: internal.TextDisabled(t), false: internal.PlaceholderColor(t)}[cfg.disabled]).
 					FontSize(internal.ControlFont(t, internal.SizeOf(cfg.size)))
 				return
 			}
@@ -648,7 +656,7 @@ func SelectMulti(c *ui.Context, selected *[]string, options []string, opts ...Co
 				chip := ui.Row(c).Height(t.Space(5)).
 					Padding(0, t.Space(1.5)).
 					Radius(t.Radius * 0.67).
-					Background(t.Background.Mix(t.Text, 0.06)).
+					Background(internal.FillSecondary(t)).
 					AlignItems(ui.Center).Gap(t.Space(1))
 				chip.Children(func() {
 					ui.Text(c, v).TextColor(t.Text).FontSize(internal.Rem(t, 0.86)).SingleLine()

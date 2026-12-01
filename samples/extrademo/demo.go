@@ -550,7 +550,10 @@ func ColorPanelDemo(c *ui.Context) {
 	col := ui.Column(c).FillWidth()
 	colr := ui.Local(col, "ant.sample.extra.colorpanel", func() ui.Color { return ui.Hex("#722ed1") })
 	col.Children(func() {
-		widgets.ColorPanel(c, colr)
+		// 面板宽度固定（240px）：与同页「颜色选择器」示例一致做水平居中，
+		// 否则贴左会留下约 690px 单边空白、两张卡片视觉重心左右跳。
+		row := ui.Row(c).FillWidth().Justify(ui.Center)
+		row.Children(func() { widgets.ColorPanel(c, colr) })
 	})
 }
 

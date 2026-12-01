@@ -66,8 +66,12 @@ func Collapse(c *ui.Context, items []CollapseItem, opts ...CollapseOption) ui.El
 	}
 	t := c.Theme()
 
+	// 圆角用 antd radiusLG（8px）并裁掉子项的方形底色：面板首/末项的
+	// 头部与内容区各自画 Surface 底色，不裁剪会把外框圆角吃掉、四角变直角。
+	radius := t.Radius + t.Space(0.5)
 	host := ui.Column(c).FillWidth().
-		Border(1, t.Border).Radius(t.Radius).Background(t.Surface)
+		Border(1, t.Border).Radius(radius).Background(t.Surface).
+		ClipInset(0, 0, 0, 0, radius)
 	if cfg.ghost {
 		host.Border(1, ui.Transparent).Background(ui.Transparent)
 	}

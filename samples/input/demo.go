@@ -477,7 +477,12 @@ func AutoCompleteDemo(c *ui.Context) {
 	city := ui.Local(host, "ant.sample.input.city", func() string { return "" })
 	host.Children(func() {
 		widgets.AutoComplete(c, city, []string{"北京", "上海", "广州", "深圳"})
-		widgets.Paragraph(c, "当前值："+*city, widgets.Secondary())
+		// 空值不能渲染成「当前值：」这种悬空冒号，看起来像文字被裁掉。
+		val := *city
+		if val == "" {
+			val = "—"
+		}
+		widgets.Paragraph(c, "当前值："+val, widgets.Secondary())
 	})
 }
 

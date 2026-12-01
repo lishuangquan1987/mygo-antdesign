@@ -92,17 +92,32 @@ screenshot(nativeWindowHandle: HWND, maxWidth: 1600)
 ### 2.3 页面滚动（滚到底再检查一遍）
 
 ```text
-scroll(nativeWindowHandle: HWND, x: 内容区中心X, y: 内容区中心Y, deltaY: 600)
+scroll(nativeWindowHandle: HWND, x: 内容区右侧留白X, y: 内容区中心Y, deltaY: 6000)
 screenshot(nativeWindowHandle: HWND, maxWidth: 1600)
 ```
 
-- 每页先截顶部，再滚到底截一张：检查最后一张卡片是否被裁、页脚「N 个控件 · M 个示例 / MIT License · dev」是否正常。
+- **滚动坐标必须落在页面留白上**（窗口右侧 gutter，例如窗口 x+1500 / y+500）。指向卡片中部时，若该处是
+  Table/List/CodeEditor/Splitter 这类自带滚动条的控件，滚轮会被它吃掉，页面不动（表现为"滚到底"其实
+  只是把内部列表滚了一格）。
+- 每页先截顶部，再滚到底截一张：检查最后一张卡片是否被裁、页脚是否正常。
 - 侧栏条目超出视口时，先对侧栏 Pane 区域 `scroll`，再 `snapshot` 取新 elementId。
 
 ### 2.4 工具条（会改全局状态，按需再点）
 
 `亮 / 暗`、`小 / 中 / 大`、`品牌色·*` 会分别改主题、密度/字号、品牌色（点错会污染后续所有截图）。
 只在明确要对比时才点，点完立刻重截，并在文件名标注（如 `-dark`、`-compact`）。默认只用「亮 + 中」。
+
+### 2.4.1 批量跑页的节奏（实测有效的参数）
+
+- **先 `SetForegroundWindow` 把 Gallery 窗口拉到前台**，再开始点击/滚动：窗口在后台时 MCP 的「接管桌面」
+  会超时并抛出 `COMPUTER_USE_PAUSED`，之后整轮都不能再发鼠标输入（只能截图）。
+  可用 pwsh 调 Win32：`[Win.User32]::ShowWindow(hwnd,9)` + `SetForegroundWindow(hwnd)`。
+- 每批 **≤10 页**（30 次调用：click → scroll → screenshot）。一批里塞 50+ 次调用或窗口被最小化时，容易出现
+  `Element ... is stale`（树重建）或水印/焦点异常。
+- **elementId 会失效**：导航若干页或窗口失焦重建树之后，先前 snapshot 得到的侧栏 id 全部变 `stale`。
+  正确节奏是「一批 = 先 summary snapshot 取 id，再跑 8–10 页」；整轮只 snapshot 一次会在中途失效。
+- 截图优先取 `method: "printwindow"` 的结果（不含桌面覆盖层）；`screen-region` 会把 Windows 未激活水印
+  「激活 Windows」一起截进来，压在右下角最后一张卡的操作条上，审阅时要忽略它。
 
 ### 2.5 审阅（逐页）
 

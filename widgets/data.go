@@ -117,7 +117,10 @@ func Result(c *ui.Context, status ResultStatus, title string, opts ...ResultOpti
 	el.Children(func() {
 		holder := ui.Box(c).Size(t.Space(18), t.Space(18)).
 			Radius(t.Space(9)).
-			Background(color.Mix(t.Background, 0.88)).
+			// 以容器色（而非页面底色）叠淡淡的状态色：暗色下卡片 #141414
+			// 若与 #000 混合，圆底会比卡片更暗，像被挖空；antd 的 colorXxxBg
+			// 也是叠在容器色上的。
+			Background(color.Mix(t.Surface, 0.88)).
 			Center()
 		holder.Children(func() {
 			icon.Icon(c, tip, t.Space(9), icon.WithColor(color))

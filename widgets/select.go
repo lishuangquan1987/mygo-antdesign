@@ -22,11 +22,22 @@ type controlConfig struct {
 	ph         string
 	label      string
 	size       internal.SizeKind
+	sizeSet    bool
 	invalid    bool
 	maxCount   int
 	allowClear bool
 	// marks 滑块的刻度标注（antd Slider marks），键为取值、值为文案。
 	marks map[float64]string
+}
+
+// controlSize 尺寸档：controlConfig 的零值等于 internal.SizeSmall，
+// 与「未指定」无法区分（internal.SizeOf 会把小档归一回中档），所以必须靠
+// sizeSet 标记判断是否显式传了 ControlSize(Small)。
+func (cfg *controlConfig) controlSize() internal.SizeKind {
+	if cfg.sizeSet {
+		return cfg.size
+	}
+	return internal.SizeMiddle
 }
 
 // ControlLoading 加载中（antd Switch loading）：轨道内显示旋转指示，
@@ -58,7 +69,9 @@ func controlBorder(t *ui.Theme, cfg *controlConfig) ui.Color {
 
 // ControlSize 尺寸档（antd size）：小 / 中 / 大，作用于选择类控件的
 // 触发器高度、内边距与字号。默认中档。
-func ControlSize(s SizeKind) ControlOption { return func(c *controlConfig) { c.size = s } }
+func ControlSize(s SizeKind) ControlOption {
+	return func(c *controlConfig) { c.size = s; c.sizeSet = true }
+}
 
 // ControlDisabled 禁用（antd disabled）。
 func ControlDisabled(b bool) ControlOption { return func(c *controlConfig) { c.disabled = b } }
@@ -381,7 +394,7 @@ func Segmented(c *ui.Context, selected *int, labels []string, opts ...ControlOpt
 	// 尺寸档按 antd controlHeight 缩放：large 40 / middle 32 / small 24，
 	// 项高 = 档高 - 2×容器内边距，字号同步（否则 ControlSize 对分段无效）。
 	t := c.Theme()
-	size := internal.SizeOf(cfg.size)
+	size := cfg.controlSize()
 	h := internal.ControlHeight(t, size)
 	font := internal.ControlFont(t, size)
 	padX := internal.ControlPaddingX(t, size) - t.Space(1)
@@ -398,7 +411,22 @@ func Segmented(c *ui.Context, selected *int, labels []string, opts ...ControlOpt
 				Padding(0, padX).
 				Radius(t.Radius * 0.67).
 				Center()
-			if *selected == i {
+			if cfg.disabled {
+				// 禁用：选中项保留白色 thumb（antd 禁用 Segment 仍有 thumb），
+				// 否则白底与承托灰底只差 1/255、选中不可辨；文字统一禁用色，
+				// 选中项再深一档以便区分。
+				bg := t.Background
+				textColor := internal.TextDisabled(t)
+				if *selected == i {
+					bg = t.Surface
+					it.Border(1, t.Border)
+					textColor = t.Text.Alpha(0.45)
+				}
+				it.Background(bg)
+				it.Children(func() {
+					ui.Text(c, lb).TextColor(textColor).FontSize(font)
+				})
+			} else if *selected == i {
 				it.Background(t.Surface)
 				it.Border(1, t.Border)
 				it.Shadow(0, 1, 2, 0, t.Text.Alpha(0.08))
@@ -410,7 +438,7 @@ func Segmented(c *ui.Context, selected *int, labels []string, opts ...ControlOpt
 					ui.Text(c, lb).TextColor(t.TextMuted).FontSize(font)
 				})
 			}
-			if it.Clicked() {
+			if it.Clicked() && !cfg.disabled {
 				*selected = i
 				if cfg.onChg != nil {
 					cfg.onChg()
@@ -456,7 +484,7 @@ func selectCore(c *ui.Context, selected *string, groups []SelectGroup, opts ...C
 
 	// 触发器：与 Input 同高的 antd Select 外框。
 	sel.Trigger.
-		Height(internal.ControlHeight(t, internal.SizeOf(cfg.size))).
+		Height(internal.ControlHeight(t, cfg.controlSize())).
 		Padding(0, t.Space(3)).
 		Radius(t.Radius).
 		Border(1, controlBorder(t, cfg)).
@@ -480,7 +508,7 @@ func selectCore(c *ui.Context, selected *string, groups []SelectGroup, opts ...C
 		// 文字占满剩余宽度，箭头才能稳定贴在右端（否则 SingleLine 文本
 		// 会把箭头挤出触发器可视区）。
 		ui.Text(c, label).TextColor(color).
-			FontSize(internal.ControlFont(t, internal.SizeOf(cfg.size))).SingleLine().Grow(1)
+			FontSize(internal.ControlFont(t, cfg.controlSize())).SingleLine().Grow(1)
 		if cfg.allowClear && *selected != "" && !cfg.disabled {
 			x := ui.ButtonBase(c).Size(t.Space(4), t.Space(4)).Radius(t.Space(2)).
 				Center().Label("清空选择")
@@ -529,7 +557,7 @@ func selectCore(c *ui.Context, selected *string, groups []SelectGroup, opts ...C
 				}
 				item.Children(func() {
 					ui.Text(c, opt).TextColor(t.Text).
-						FontSize(internal.ControlFont(t, internal.SizeOf(cfg.size))).SingleLine()
+						FontSize(internal.ControlFont(t, cfg.controlSize())).SingleLine()
 				})
 			}
 		}
@@ -562,14 +590,14 @@ func comboboxCore(c *ui.Context, selected *string, options []string, opts []Cont
 	cb := ui.ComboboxBase(c, selected)
 	// 输入框对齐 antd：32px 高、11px 水平内边距、6px 圆角、1px 描边。
 	cb.Input.
-		Height(internal.ControlHeight(t, internal.SizeOf(cfg.size))).
-		Padding(0, internal.ControlPaddingX(t, internal.SizeOf(cfg.size))).
+		Height(internal.ControlHeight(t, cfg.controlSize())).
+		Padding(0, internal.ControlPaddingX(t, cfg.controlSize())).
 		Radius(t.Radius).
 		Border(1, controlBorder(t, cfg)).
 		Background(t.Surface).
 		Placeholder(cfg.placeholder()).
 		PlaceholderColor(internal.PlaceholderColor(t)).
-		FontSize(internal.ControlFont(t, internal.SizeOf(cfg.size)))
+		FontSize(internal.ControlFont(t, cfg.controlSize()))
 	if cfg.disabled {
 		cb.Input.Disabled(true)
 		cb.Input.Background(internal.FillDisabled(t))
@@ -596,7 +624,7 @@ func comboboxCore(c *ui.Context, selected *string, options []string, opts []Cont
 			}
 			item.Children(func() {
 				ui.Text(c, opt).TextColor(t.Text).
-					FontSize(internal.ControlFont(t, internal.SizeOf(cfg.size))).SingleLine()
+					FontSize(internal.ControlFont(t, cfg.controlSize())).SingleLine()
 			})
 		}
 	})
@@ -629,7 +657,7 @@ func SelectMulti(c *ui.Context, selected *[]string, options []string, opts ...Co
 	has := func(v string) bool { return slices.Contains(*selected, v) }
 
 	trigger := ui.ButtonBase(c).
-		MinHeight(internal.ControlHeight(t, internal.SizeOf(cfg.size))).
+		MinHeight(internal.ControlHeight(t, cfg.controlSize())).
 		Padding(t.Space(1), t.Space(2)).
 		Radius(t.Radius).
 		Border(1, controlBorder(t, cfg)).
@@ -648,7 +676,7 @@ func SelectMulti(c *ui.Context, selected *[]string, options []string, opts ...Co
 		chips.Children(func() {
 			if len(*selected) == 0 {
 				ui.Text(c, cfg.placeholder()).TextColor(map[bool]ui.Color{true: internal.TextDisabled(t), false: internal.PlaceholderColor(t)}[cfg.disabled]).
-					FontSize(internal.ControlFont(t, internal.SizeOf(cfg.size)))
+					FontSize(internal.ControlFont(t, cfg.controlSize()))
 				return
 			}
 			for _, v := range *selected {
@@ -711,7 +739,7 @@ func SelectMulti(c *ui.Context, selected *[]string, options []string, opts ...Co
 						box.Children(func() {})
 					}
 					ui.Text(c, opt).TextColor(t.Text).
-						FontSize(internal.ControlFont(t, internal.SizeOf(cfg.size))).SingleLine()
+						FontSize(internal.ControlFont(t, cfg.controlSize())).SingleLine()
 				})
 				if item.Clicked() {
 					if has(opt) {
@@ -753,12 +781,12 @@ func SelectSearch(c *ui.Context, selected *string, options []string, opts ...Con
 	cb.Input.
 		Placeholder(cfg.placeholder()).
 		Label("城市选择").
-		Height(internal.ControlHeight(t, internal.SizeOf(cfg.size))).
-		Padding(0, internal.ControlPaddingX(t, internal.SizeOf(cfg.size))).
+		Height(internal.ControlHeight(t, cfg.controlSize())).
+		Padding(0, internal.ControlPaddingX(t, cfg.controlSize())).
 		Radius(t.Radius).
 		Border(1, controlBorder(t, cfg)).
 		Background(t.Surface).
-		FontSize(internal.ControlFont(t, internal.SizeOf(cfg.size)))
+		FontSize(internal.ControlFont(t, cfg.controlSize()))
 	if cfg.disabled {
 		cb.Input.Disabled(true)
 	}
@@ -791,7 +819,7 @@ func SelectSearch(c *ui.Context, selected *string, options []string, opts ...Con
 			}
 			item.Children(func() {
 				ui.Text(c, opt).TextColor(t.Text).
-					FontSize(internal.ControlFont(t, internal.SizeOf(cfg.size))).SingleLine()
+					FontSize(internal.ControlFont(t, cfg.controlSize())).SingleLine()
 			})
 		}
 		if len(matched) == 0 {
@@ -863,11 +891,22 @@ func Toggle(c *ui.Context, on *bool, label string, opts ...ControlOption) ui.Ele
 	var el ui.Element
 	host := ui.Row(c).AlignItems(ui.Center)
 	host.Children(func() {
-		el = ui.ToggleBase(c, on).Height(internal.ControlHeight(t, internal.SizeOf(cfg.size))).
+		el = ui.ToggleBase(c, on).Height(internal.ControlHeight(t, cfg.controlSize())).
 			Padding(0, t.Space(3)).
 			Radius(t.Radius).
 			Center()
-		if *on {
+		if cfg.disabled {
+			// 禁用 + 选中若继续用主色，会被引擎的 50% 淡出洗成「浅蓝描边」，
+			// 比旁边完全灰化的未选项更抢眼，看起来仍可点；这里显式灰化。
+			bg := t.Surface
+			if *on {
+				bg = t.Surface.Mix(t.Text, 0.04)
+			}
+			el.Background(bg).Border(1, t.Border)
+			el.Children(func() {
+				ui.Text(c, label).TextColor(internal.TextDisabled(t)).FontSize(t.FontSize).SingleLine()
+			})
+		} else if *on {
 			el.Background(t.Accent.Alpha(0.12)).Border(1, t.Accent)
 			el.Children(func() {
 				ui.Text(c, label).TextColor(t.Accent).FontSize(t.FontSize).SingleLine()
@@ -896,16 +935,40 @@ func ToggleGroup(c *ui.Context, selected *int, labels []string, opts ...ControlO
 	// 自绘 antd Radio.Button：MyGo 原生 ToggleGroup 的槽为浅灰承托容器、
 	// 按下为灰底且随父容器撑满宽度，与 antd 的连体按钮组不一致。
 	group := ui.Row(c).Shrink(0).Radius(t.Radius).AlignItems(ui.Center)
+	if cfg.disabled {
+		group.Disabled(true)
+	}
 	group.Children(func() {
 		for i, lb := range labels {
 			i, lb := i, lb
-			it := ui.ToggleBase(c, new(bool)).
-				Height(internal.ControlHeight(t, internal.SizeOf(cfg.size))).
-				Padding(0, t.Space(4)).
-				Radius(t.Radius).
-				Center()
+			last := i == len(labels)-1
 			picked := *selected == i
-			if picked {
+			it := ui.ToggleBase(c, new(bool)).
+				Height(internal.ControlHeight(t, cfg.controlSize())).
+				Padding(0, t.Space(4)).
+				Center()
+			// 连体按钮：只有首尾外角是圆角，中间项保持直角，接缝才连贯。
+			switch {
+			case i == 0 && last:
+				it.Radius(t.Radius)
+			case i == 0:
+				it.Radius(t.Radius, 0, 0, t.Radius)
+			case last:
+				it.Radius(0, t.Radius, t.Radius, 0)
+			default:
+				it.Radius(0)
+			}
+			if cfg.disabled {
+				// 禁用组整体降级：灰底灰字，选中项也不再出主色（否则看起来仍可点）。
+				bg := t.Surface
+				if picked {
+					bg = t.Surface.Mix(t.Text, 0.04)
+				}
+				it.Background(bg).Border(1, t.Border)
+				it.Children(func() {
+					ui.Text(c, lb).TextColor(internal.TextDisabled(t)).FontSize(t.FontSize).SingleLine()
+				})
+			} else if picked {
 				it.Background(t.Surface).Border(1, t.Accent)
 				it.Children(func() {
 					ui.Text(c, lb).TextColor(t.Accent).FontSize(t.FontSize).SingleLine()
@@ -916,15 +979,20 @@ func ToggleGroup(c *ui.Context, selected *int, labels []string, opts ...ControlO
 					ui.Text(c, lb).TextColor(t.Text).FontSize(t.FontSize).SingleLine()
 				})
 			}
-			// 非首项左移 1px 压掉相邻描边的双线；选中项的接缝用主色
-			// 阴影覆盖，对齐 antd checked 的 box-shadow 处理。
+			// 非首项左移 1px 压掉相邻描边的双线；选中项的左接缝用主色阴影覆盖；
+			// 后一项则去掉左边框，让选中项的右主色边框露出来（若仍用负边距，
+			// 后一项的不透明底会把这条 1px 主色右边框盖住，选中框右边开口）。
 			if i > 0 {
-				it.MarginStart(-1)
+				if *selected == i-1 {
+					it.BorderWidth(1, 1, 1, 0)
+				} else {
+					it.MarginStart(-1)
+				}
 			}
-			if picked && i > 0 {
+			if picked && i > 0 && !cfg.disabled {
 				it.Shadow(-1, 0, 0, 0, t.Accent)
 			}
-			if it.Clicked() {
+			if it.Clicked() && !cfg.disabled {
 				*selected = i
 				if cfg.onChg != nil {
 					cfg.onChg()

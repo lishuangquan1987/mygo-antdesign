@@ -42,7 +42,9 @@ func List(c *ui.Context, state *ui.ListState, n int, row func(int), opts ...List
 	t := c.Theme()
 
 	return ui.List(c, state, n, func(i int) {
-		el := ui.Row(c).FillWidth().Padding(t.Space(3), t.Space(4)).AlignItems(ui.Center).
+		// 只有垂直内边距：行分隔线画在 padding 之外，加水平内边距会让分隔线/
+		// 摘要行比条目文字向左悬出 16px（antd List.Item 也是 padding: 12px 0）。
+		el := ui.Row(c).FillWidth().Padding(t.Space(3), 0).AlignItems(ui.Center).
 			Border(1, t.Border)
 		el.BorderWidth(0, 0, 1, 0) // 行分隔线
 		// antd List.Item：选中/悬停时给整行浅底。

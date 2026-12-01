@@ -284,7 +284,8 @@ func ModalDemo(c *ui.Context) {
 
 // sample:message
 func MessageDemo(c *ui.Context) {
-	row := ui.Row(c).Gap(8).Wrap()
+	// FillWidth：与同页「轻提示类型」示例同为左对齐基准（Row 内按钮不拉伸）。
+	row := ui.Row(c).FillWidth().Gap(8).Wrap()
 	row.Children(func() {
 		widgets.Button(c, "普通消息", widgets.OnClick(func() {
 			widgets.Message(c, "已保存")
@@ -429,7 +430,12 @@ func GuideDemo(c *ui.Context) {
 			widgets.Button(c, "显示通知", widgets.OnClick(func() { *notice = true }))
 		})
 		widgets.Watermark(c, "内部资料", func() {
-			widgets.Paragraph(c, "这段文字上会平铺半透明水印，且不拦截输入。")
+			// 固定高度宿主：水印按宿主矩形平铺，只包一行文字时面积太小、
+			// 看不出「平铺」效果（22px 高只能落一行字）。
+			host := ui.Column(c).FillWidth().Height(c.Theme().Space(20)).Padding(c.Theme().Space(2))
+			host.Children(func() {
+				widgets.Paragraph(c, "这段文字上会平铺半透明水印，且不拦截输入。")
+			})
 		})
 		widgets.Tour(c, open, []widgets.TourStep{
 			{Title: "欢迎", Description: "这是漫游引导的第一步。"},
@@ -600,8 +606,9 @@ func DrawerCloseDemo(c *ui.Context) {
 
 // sample:tourtexts
 func TourTextsDemo(c *ui.Context) {
-	// 不 FillWidth：按钮保持自然宽度，避免被拉成整卡宽的块状按钮。
-	col := ui.Column(c)
+	// FillWidth + AlignItems(Start)：按钮保持自然宽度，同时与同页其它示例
+	// 共用左对齐基准（否则这一卡居中、隔壁左对齐，整页左基线跳动）。
+	col := ui.Column(c).FillWidth().AlignItems(ui.Start)
 	open := ui.Local(col, "ant.sample.feedback.tourtexts", func() bool { return false })
 	step := ui.Local(col, "ant.sample.feedback.tourstep", func() int { return 0 })
 	col.Children(func() {
@@ -655,10 +662,15 @@ func MsgTypesDemo(c *ui.Context) {
 	col.Children(func() {
 		row := ui.Row(c).Gap(c.Theme().Space(2))
 		row.Children(func() {
-			for _, k := range []string{"success", "warning", "error"} {
+			// 类型标签用中文、尺寸与同页首个示例一致（都取默认 32px）。
+			for _, k := range []struct{ typ, label string }{
+				{"success", "成功"},
+				{"warning", "警告"},
+				{"error", "错误"},
+			} {
 				kk := k
-				if widgets.Button(c, kk, widgets.Size(widgets.Small)).Clicked() {
-					*kind, *show = kk, true
+				if widgets.Button(c, kk.label).Clicked() {
+					*kind, *show = kk.typ, true
 				}
 			}
 		})
@@ -673,8 +685,9 @@ func MsgTypesDemo(c *ui.Context) {
 
 // sample:notifydur
 func NotifyDurDemo(c *ui.Context) {
-	// 不 FillWidth：Column 会把直接子级的按钮横向拉满整卡。
-	col := ui.Column(c)
+	// FillWidth + AlignItems(Start)：与同页其它示例的左对齐基准一致
+	// （只 FillWidth 会被 Column 的交叉轴拉伸，把按钮拉满整卡）。
+	col := ui.Column(c).FillWidth().AlignItems(ui.Start)
 	show := ui.Local(col, "ant.sample.feedback.notifydur", func() bool { return false })
 	col.Children(func() {
 		if widgets.Button(c, "短时通知", widgets.Size(widgets.Small)).Clicked() {

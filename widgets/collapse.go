@@ -4,6 +4,7 @@ import (
 	"github.com/egoist/mygo/ui"
 
 	"github.com/lishuangquan1987/mygo-antdesign/icon"
+	"github.com/lishuangquan1987/mygo-antdesign/internal"
 )
 
 // CollapseItem 折叠面板的一项（antd Collapse.Panel）。
@@ -97,10 +98,13 @@ func Collapse(c *ui.Context, items []CollapseItem, opts ...CollapseOption) ui.El
 				line.Children(func() {})
 			}
 			opened := (*open)[it.key()]
+			// 头部 44px 高 + colorFillAlter 底色（antd collapseHeaderPadding
+			// 12px 16px / collapseHeaderBg colorFillAlter）：与内容区形成层级，
+			// 否则整块面板一片同色、看不出哪里是可点的头部。
 			head := ui.ButtonBase(c).FillWidth().
-				Height(t.Space(8)).
-				Padding(0, t.Space(3)).
-				Background(t.Surface)
+				Height(t.Space(11)).
+				Padding(0, t.Space(4)).
+				Background(internal.FillAlter(t))
 			head.Children(func() {
 				row := ui.Row(c).FillWidth().AlignItems(ui.Center).Gap(t.Space(2))
 				row.Children(func() {
@@ -123,7 +127,7 @@ func Collapse(c *ui.Context, items []CollapseItem, opts ...CollapseOption) ui.El
 				}
 			}
 			if opened && it.Content != nil {
-				body := ui.Column(c).FillWidth().Padding(t.Space(3)).
+				body := ui.Column(c).FillWidth().Padding(t.Space(4)).
 					Background(t.Surface)
 				body.Children(it.Content)
 			}

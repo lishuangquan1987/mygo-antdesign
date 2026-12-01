@@ -118,6 +118,9 @@ func Transfer(c *ui.Context, items []TransferItem, right *[]string, opts ...Tran
 			Radius(t.Radius).
 			Background(t.Surface).
 			Border(1, t.Border)
+		// 双栏等高：antd Transfer 左右两栏高度一致，否则一侧有 3 条、另一侧
+		// 只有 1 条时底边参差，中间的箭头看起来也没对齐。
+		col.MinHeight(t.Space(40))
 		col.Children(func() {
 			// antd Transfer 头部：40px 高、浅灰底、14px 标题 + 12px 计数。
 			head := ui.Row(c).FillWidth().
@@ -132,8 +135,10 @@ func Transfer(c *ui.Context, items []TransferItem, right *[]string, opts ...Tran
 				ui.Textf(c, "%d 项", len(list)).TextColor(t.TextMuted).FontSize(internal.Rem(t, 0.86))
 			})
 			if cfg.searchable {
+				// 面板宽 Space(44)=176；输入框用显式宽度（176-2 边框-16 左右留白），
+				// 不能用 FillWidth——它按整页宽度解析，会顶出面板右边界。
 				ui.TextInput(c, query).Placeholder("搜索").Search().
-					FillWidth().
+					Width(t.Space(38)).
 					Height(t.Space(7)).
 					Margin(t.Space(2)).
 					Padding(0, t.Space(2)).
@@ -153,8 +158,11 @@ func Transfer(c *ui.Context, items []TransferItem, right *[]string, opts ...Tran
 			}
 			for _, it := range shown {
 				key, label := it.Key, it.Label
+				// ButtonBase 默认主轴居中：不定 Justify(Start) 时「复选框 + 文字」
+				// 会整块居中在行里，和上方搜索框左边界对不齐。
 				row := ui.ButtonBase(c).FillWidth().Height(t.Space(8)).
 					Padding(0, t.Space(4)).
+					Justify(ui.Start).
 					AlignItems(ui.Center).Gap(t.Space(2))
 				row.Children(func() {
 					// antd Transfer 行首是方形复选框，选中为主色实心 + 勾。

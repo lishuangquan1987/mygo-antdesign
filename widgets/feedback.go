@@ -1,6 +1,7 @@
 package ant
 
 import (
+	"math"
 	"time"
 
 	"github.com/egoist/mygo/ui"
@@ -499,8 +500,26 @@ func ProgressCircle(c *ui.Context, value float64, opts ...ProgressOption) ui.Ele
 			frac = 1
 		}
 		if frac > 0 {
-			fg := (&ui.Path{}).Circle(cx, cy, radius).Trim(0, frac).Cap(ui.RoundCap)
-			p.StrokePath(fg, thick, col)
+			// 进度弧从 12 点钟起、顺时针：ui.Path.Circle 的起点在 3 点钟方向
+			// （Trim 只能从那里开始），所以这里按角度自建折线（1° 一段，
+			// 半径 60px 级别看不出棱角），与 antd Progress 的起点一致。
+			arc := (&ui.Path{})
+			steps := int(frac * 360)
+			if steps < 1 {
+				steps = 1
+			}
+			for i := 0; i <= steps; i++ {
+				a := -math.Pi/2 + 2*math.Pi*float64(frac)*float64(i)/float64(steps)
+				x := cx + radius*float32(math.Cos(a))
+				y := cy + radius*float32(math.Sin(a))
+				if i == 0 {
+					arc.MoveTo(x, y)
+				} else {
+					arc.LineTo(x, y)
+				}
+			}
+			arc.Cap(ui.RoundCap)
+			p.StrokePath(arc, thick, col)
 		}
 	})
 	box.Children(func() {

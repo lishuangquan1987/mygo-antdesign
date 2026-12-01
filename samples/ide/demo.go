@@ -86,7 +86,7 @@ func Layout(c *ui.Context) {
 						// 否则暗色下两条线之间会露出 3px 纯黑缝。
 						tabs := ui.Row(c).Gap(t.Space(1)).
 							Padding(t.Space(1), t.Space(2), 0, t.Space(2)).
-							Background(t.Background)
+							Background(t.Surface)
 						tabs.Children(func() {
 							widgets.Tabs(c, tab, []string{"main.go", "theme.go", "widgets.go"})
 						})

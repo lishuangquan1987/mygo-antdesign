@@ -37,8 +37,12 @@ func Watermark(c *ui.Context, text string, content func()) ui.Element {
 			col := t.Text.Alpha(0.08)
 			stepX := t.Space(30)
 			stepY := t.Space(18)
-			for y := r.Y + stepY/2; y < r.Y+r.H; y += stepY {
-				for x := r.X + stepX/2; x < r.X+r.W; x += stepX {
+			// 首行/首列从宿主左上角起排（不偏移半格）：宿主高度不足半格时
+			// （例如只包一行文字，22px < stepY/2=36px）原来循环一次都不执行，
+			// 水印整块不渲染，示例看起来像控件坏了。末行/末列用 y+size 判定，
+			// 保证字形不越出宿主矩形（TestWatermarkClipsToHost）。
+			for y := r.Y; y+size <= r.Y+r.H; y += stepY {
+				for x := r.X; x < r.X+r.W; x += stepX {
 					p.Text(x, y, text, size, col)
 				}
 			}

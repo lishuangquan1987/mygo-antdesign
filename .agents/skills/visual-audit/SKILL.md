@@ -1,6 +1,6 @@
 ---
 name: visual-audit
-description: 本仓库（mygo-antdesign）的控件视觉截图与 antd 规范审查工具链。用 scripts/statecapture 生成每个控件每种交互状态（默认/悬停/按下/聚焦/禁用/加载中）的 PNG 到 images/，逐状态比对 antd v5 规范并修复违规代码；用 agent-desktop 驱动真实运行的 Gallery 窗口逐页截图并批量审阅布局瑕疵。Use when 用户要求 控件状态截图、视觉审查、截图比对 antd 规范、检查控件样式违规、gallery 页面截图审查、生成控件图片。
+description: 本仓库（mygo-antdesign）的控件视觉截图与 antd 规范审查工具链。用 scripts/statecapture 生成每个控件每种交互状态（默认/悬停/按下/聚焦/禁用/加载中）的 PNG 到 images/，逐状态比对 antd v5 规范并修复违规代码；Gallery 逐页审查按平台分流——Windows 用 computer use MCP 驱动真实 Gallery 窗口，Linux 用无头离屏截图。Use when 用户要求 控件状态截图、视觉审查、截图比对 antd 规范、检查控件样式违规、gallery 页面截图审查、生成控件图片。
 ---
 
 # visual-audit：控件状态截图 + antd 规范审查
@@ -29,37 +29,71 @@ go run ./scripts/statecapture -out .audit    # 自定义输出目录
    - 布局/度量不对 → 改对应控件文件。
 4. 修复后重新跑工作流 A 复核，直至全部符合规范；再跑基线回归并更新基线（见第 5 节）。
 
-## 工作流 C：Gallery 真机逐页审查（agent-desktop）
+## 工作流 C：Gallery 逐页审查（按平台选工具）
 
-**不再逐页渲染离屏截图**。用 `agent-desktop`（桌面自动化，见 `agent-desktop-windows` 技能）驱动**真实运行的 Gallery 窗口**导航+截图，一次跑完全部控件页，再用拼图批量审阅。
+**先判定平台**（Windows：`$env:OS -eq "Windows_NT"`；Linux/macOS：`uname -s`），两条路线二选一：
 
-```bash
-# 1. 构建并常驻启动（必须用 run_in_background，不能用 cmd start / nohup / 结尾 &）
-go build -o bin/gallery.exe ./gallery
-#    → 以「仅此一条命令」的后台任务方式运行 bin/gallery.exe
+| 平台 | 手段 | 适用 |
+| --- | --- | --- |
+| **Windows** | computer use MCP（MCP server `wincu`，工具名 `mcp__wincu__windows_computer_use_*`）驱动真实 Gallery 窗口 | 日常审查：真机 1:1 像素、真实字体栅格化、窗口级滚动状态 |
+| **Linux / 无桌面 MCP** | 无头离屏截图（`GALLERY_CAPTURE=1 go test ./gallery -run ...`） | CI、容器、无桌面环境；固定 1280×800 基线 |
 
-# 2. 首次导航必须一次「有头坐标点击」进入内容页（首页侧栏条目与首页卡片同名，
-#    UIA 孪生 → 无头 click 一律 AMBIGUOUS_TARGET）
-agent-desktop list-windows --app gallery.exe            # 取窗口 bounds x/y
-agent-desktop mouse-click --xy "X,Y" --headed           # 侧栏首条目行中心：window(x+100, y+240)
+**审阅纪律（两种平台都强制）**：**一页一页地看**。一个页面单独打开、按 1:1 原图审读，看完记录结论再换下一页；**禁止把多个页面拼成 2×3 缩略图批量下结论**——缩略图会抹掉 1px 描边缺失、半行文字裁切、小字发虚这些真正的问题。确实需要看清细节时，再用 `crop.py` 把**可疑区域**裁剪放大 4–8 倍单独看，并保留裁剪图作为证据。
 
-# 3. 之后全部无头：每页「快照 → 滚入视野 → 点击 → 截图」
-agent-desktop snapshot --app gallery.exe -i --timeout-ms 20000
-agent-desktop scroll-to '@<id>:eN'
-agent-desktop click '@<id>:eN'
-agent-desktop screenshot --app gallery.exe /tmp/shots/pages/001.png
+### C-1 Windows：computer use MCP（真实窗口）
+
+```powershell
+# 0) 清掉残留实例：多实例会让 list_windows 出现同名窗口、截图/点击目标不确定
+taskkill /F /IM gallery.exe
+go build -trimpath -ldflags "-X main.version=dev" -o bin/gallery.exe ./gallery
 ```
 
-要点（详见 [REFERENCE.md](REFERENCE.md) 第 2 节）：
+```text
+# 1) 启动并拿窗口句柄（MCP 工具，无需前台焦点）
+health()                                        # ok:true 才继续
+launch_app(target: <仓库绝对路径>\bin\gallery.exe, desktop: "current", waitMs: 2500)
+  → observedNewWindows[class=MyGoWindow] 的 nativeWindowHandle 即 Gallery 窗口句柄
+  （同时会出现一个 ConsoleWindowClass 控制台窗口，属控制台子系统；按 HWND 截图不受其遮挡影响）
+list_windows()                                   # 兜底：title 含 "mygo-antdesign Gallery"
 
-- **每页都要重新 snapshot**：点击导航后旧 ref 全部 `STALE_REF`。
-- **侧栏条目识别**：树序中第一个「复制代码」按钮之前为侧栏；工具条按钮（亮/暗/标准/紧凑/小/中/大/12/14/16/品牌色·\*/无/亮暗对比/密度对比）**必须列入黑名单**——误点会改变主题/密度/字号/品牌色，污染后续截图。
-- **不要点分类头**（通用 6 / 布局 9 …）：它们只会折叠/展开目录，把条目藏起来。
-- **批量审阅而非逐张**：用 Python + PIL 把截图拼成 2×3 对比图（每格 620×388，左上角标文件名），按图审读；只有可疑处才用裁剪工具放大 4–8 倍复查。禁止只看整页原图就下结论。
-- 审阅检查项见 [REFERENCE.md](REFERENCE.md) 第 4 节；发现问题 → 修代码 → 重新跑工作流 C 复验。
-- 结束后 `taskkill //F //IM gallery.exe` 清场（残留多实例会让 `screenshot --app` 报 `AMBIGUOUS_TARGET`）。
+# 2) 一页一轮：snapshot → 点侧栏条目 → screenshot → 单张审阅
+snapshot(nativeWindowHandle: HWND, includeScreenshot: true,
+         detailLevel: "compact", maxNodes: 400)
+  → tree 里的侧栏条目带 elementId（Button 类型，含 hidden 的 "组件总览" 等）
+  → screenshot.path = 本次截图的 PNG 落盘路径（delivery: "file"）
+click(nativeWindowHandle: HWND, elementId: <侧栏条目 elementId>)   # 后台 Invoke
+screenshot(nativeWindowHandle: HWND, maxWidth: 1600)               # 新页截图，记下 path
+```
 
-> 离屏全量渲染仍可用 `GALLERY_CAPTURE=1 go test ./gallery -run TestGalleryAuditScreenshots`（输出 1280×800 PNG），适合需要**固定尺寸基线**或无法启动窗口的场合，但它与真实窗口的字体/滚动状态有差异，日常审查以工作流 C 为准。
+要点（细节与坑位见 [REFERENCE.md](REFERENCE.md) 第 2 节）：
+
+- **用 elementId 点击，不要按名字匹配**：首页上「按钮 Button」既在侧栏也在卡片栅格里，按键名找会命中错误目标；snapshot 里的 elementId 唯一。
+- **每页重新 snapshot**：导航后旧的 elementId 全部失效（树重建）。
+- **侧栏条目识别**：侧栏是窗口左侧那个宽约 32% 的 `Pane`，其中 `Button` 类型的子节点 = 「组件总览」+ 分类头（名字形如 `通用 6`）+ 控件条目。分类头只会折叠/展开目录，**不要点**。
+- **工具条白名单**：`亮/暗`、`小/中/大`、`品牌色·*` 会改变全局主题/密度/品牌色，只在本轮明确要对比主题时才点，点完要重截。
+- **页面滚动**：内容区滚动容器在 snapshot 里是一个覆盖内容区的 `Pane`，用 `scroll` 指向该区域中心的坐标 `deltaY`（正数向下）。每页滚到底再截一张，检查最后一张卡片是否完整、页脚是否正常。
+- **审阅**：截图 path 逐张 `read_image`；一张都不跳过。发现问题 → 修代码 → 重新跑本轮复验。
+- **清场**：`close_window(nativeWindowHandle: HWND)` 或 `taskkill /F /IM gallery.exe`。
+
+### C-2 Linux / 无桌面：无头离屏截图
+
+```bash
+# 顶部（亮/暗，1280×800）
+GALLERY_CAPTURE=1 GALLERY_CAPTURE_DIR=images/gallery \
+  go test ./gallery -run TestGalleryAuditScreenshots
+
+# 底部滚动 + 窄窗口 900×600（亮/暗）
+GALLERY_CAPTURE=1 GALLERY_CAPTURE_DIR=images/gallery2 \
+  go test ./gallery -run TestGalleryAuditExtra
+
+# 只要某几页：GALLERY_CAPTURE_PAGES="Button,Table,Modal"
+```
+
+- 输出命名：`gallery-<页名>-<light|dark>.png`、`gallery-<页名>-<bottom|narrow>-<light|dark>.png`。
+- 逐张按 1:1 审阅（同 C-1 审阅纪律）；需要放大时用 `crop.py`（见 REFERENCE 第 2.7 节）。
+- 与真机差异：无窗口边框/真实滚动条，页面固定停在顶部（`bottom-*` 用代码把滚动位置夹到上限模拟滚到底）；字体栅格化与真机一致（同一渲染后端）。
+
+> 离屏渲染同时是**固定尺寸基线**的来源：需要像素级回归时用 `TestGalleryAuditScreenshots` 的 1280×800 输出，而不是真机窗口截图（真机窗口尺寸随用户拖动而变）。
 
 ## 5. 收尾（强制，同 AGENTS.md 第 5 节）
 
@@ -75,7 +109,8 @@ go test ./gallery -run TestGalleryBaselines   # 改了控件/主题/示例时必
 
 ## 注意事项
 
-- `scripts/statecapture` 与 `gallery/audit_test.go` 是本 skill 的执行器，属仓库正式代码，随首次提交入库并持续维护。
+- `scripts/statecapture` 与 `gallery/audit_test.go`、`gallery/audit2_test.go` 是本 skill 的执行器，属仓库正式代码，随首次提交入库并持续维护。
 - 交互态模拟基于 `ui.Tester` 的 `Find/Move/Press/ClickAt`；focus 是「点击后」的聚焦态（非键盘 focus-visible）。
 - 含动画的变体（如 loading 中的 Spinner）逐帧像素不稳定，只截默认态即可。
+- Windows 上若 computer use MCP 不可用（`health` 返回 `ok:false`），退回 C-2 的无头截图并说明原因。
 - 更多细节、antd 检查表全文、坑位说明见 [REFERENCE.md](REFERENCE.md)。

@@ -2,6 +2,7 @@ package ant
 
 import (
 	"strings"
+	"unicode/utf8"
 
 	"github.com/egoist/mygo/ui"
 
@@ -301,7 +302,13 @@ func FloatButton(c *ui.Context, label string, onClick func(), opts ...FloatButto
 			Radius(t.Space(6)).
 			Background(t.Accent)
 		btn.Children(func() {
-			ui.Text(c, label).TextColor(t.AccentText).FontSize(internal.Rem(t, 1.14))
+			// 单字符（↑/+/？这类图标式文案）用大一号字号，否则 48px 圆钮里
+			// 只有 16px 的字形墨迹（实测 ↑ 仅 10×14px），按钮显得空、笔画发虚。
+			fs := internal.Rem(t, 1.14)
+			if utf8.RuneCountInString(label) == 1 {
+				fs = t.Space(6)
+			}
+			ui.Text(c, label).TextColor(t.AccentText).FontSize(fs)
 		})
 		if btn.Clicked() && onClick != nil {
 			onClick()
@@ -340,10 +347,14 @@ func Anchor(c *ui.Context, items []AnchorItem, active *int, onSelect func(id str
 	col := ui.Column(c).Width(t.Space(cfg.width)).Gap(t.Space(1))
 	col.Children(func() {
 		for i, it := range items {
+			// antd 垂直 Anchor 条目左对齐 + 左侧指示条：ButtonBase 默认居中，
+			// 不定 Justify(Start) 时文字会在整列里水平居中、左边缘与
+			// 卡片标题对不齐，标签长短不同时还会参差。
 			item := ui.ButtonBase(c).FillWidth().
 				Height(t.Space(7)).
 				Padding(0, t.Space(2)).
-				Radius(t.Radius * 0.67)
+				Radius(t.Radius * 0.67).
+				Justify(ui.Start)
 			if i == *active {
 				item.Background(internal.SelectionBg(t))
 			}

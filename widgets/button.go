@@ -171,11 +171,15 @@ func Button(c *ui.Context, label string, opts ...ButtonOption) ui.Element {
 	// 与 antd 的 colorBorder #d9d9d9 差一档；此处设置会被原语覆盖，
 	// 若要精确对齐需改为「不禁用原语 + 自行拦截点击」，记入待优化。
 	el.Background(bg)
+	// antd 所有按钮都保留 1px 描边（无描边变体用颜色==底色的「透明」描边），
+	// 否则 text/link/filled 会比同文案的描边按钮窄 2–3px，并排成列时左缘累积错位。
 	if pal.BorderWidth > 0 {
 		el.Border(pal.BorderWidth, border)
 		if pal.Dashed {
 			el.BorderStyle(ui.BorderDashed)
 		}
+	} else {
+		el.Border(1, bg)
 	}
 
 	el.Children(func() {

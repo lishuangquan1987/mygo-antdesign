@@ -86,14 +86,17 @@ func Tabs(c *ui.Context, selected *int, labels []string, opts ...TabsOption) ui.
 					Radius(t.Radius, t.Radius, 0, 0)
 				if active {
 					tab.Background(t.Surface)
-					tab.Margin(0, 0, t.Space(-0.5), 0)
+					// 用高度补 2px 压住容器底线：负底边距会把这一个页签整体
+					// 往下推 2px，选中页签顶边与同排其它页签错位（锯齿）。
+					tab.Height(h + t.Space(0.5))
 				} else {
 					tab.Background(t.Background.Mix(t.Surface, 0.5))
 				}
 				tab.Children(func() {
 					color := t.TextMuted
 					if active {
-						color = t.Text
+						// antd v5 card 型页签选中项文字为主色（与线型页签一致）。
+						color = t.Accent
 					}
 					ui.Text(c, label).TextColor(color).FontSize(t.FontSize).SingleLine()
 				})
@@ -602,7 +605,13 @@ func stepsVertical(c *ui.Context, t *ui.Theme, current *int, labels []string, cf
 						})
 					}
 					if i < len(labels)-1 {
-						ui.Box(c).Width(t.Space(0.5)).Height(t.Space(3)).Background(t.Border)
+						// 已完成的步骤之后那段连接线用主色，与横向步骤条的
+						// `i <= current` 判定保持一致（否则竖向流程看起来全程未开始）。
+						lineColor := t.Border
+						if done {
+							lineColor = t.Accent
+						}
+						ui.Box(c).Width(t.Space(0.5)).Height(t.Space(3)).Background(lineColor)
 					}
 				})
 				body := ui.Column(c).Grow(1).Gap(t.Space(0.5)).Padding(t.Space(1), 0, 0, 0)

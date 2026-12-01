@@ -208,6 +208,24 @@ func TextArea(c *ui.Context, value *string, opts ...InputOption) ui.Element {
 		if cfg.maxLen > 0 {
 			inp.MaxLength(cfg.maxLen)
 		}
+		// 清除按钮（antd allowClear）：TextArea 与 Input 同样支持，此前
+		// 实现缺失，示例写着「同样支持清除」却看不到按钮。
+		if cfg.allowClear && !cfg.disabled && !cfg.readonly && *value != "" {
+			x := ui.ButtonBase(c).Size(t.Space(4), t.Space(4)).Radius(t.Space(2)).
+				Center().Label("清除内容")
+			x.Children(func() {
+				icon.Icon(c, icon.Close, t.Space(2.5), icon.WithColor(t.TextMuted))
+			})
+			if x.Hovered() {
+				x.Background(t.SurfaceHover)
+			}
+			if x.Clicked() {
+				*value = ""
+				if cfg.onChg != nil {
+					cfg.onChg()
+				}
+			}
+		}
 	})
 	el.Disabled(cfg.disabled)
 	if cfg.readonly {

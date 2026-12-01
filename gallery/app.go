@@ -365,7 +365,10 @@ func (g *Gallery) content(c *ui.Context) {
 		pane.Children(func() {
 			// Shrink(0)：内容高于视口时不要把整列压扁（否则卡片被挤矮、
 			// 内容溢出卡片绘制，滚动到底也看不到卡片底部）。
-			col := ui.Column(c).FillWidth().Shrink(0).Padding(t.Space(4)).Gap(t.Space(4))
+			// 底部多留 Space(8)：FloatButton 这类固定浮层会压住最后一张卡的
+			// 操作条，滚到底时留出安全区。
+			col := ui.Column(c).FillWidth().Shrink(0).
+				Padding(t.Space(4), t.Space(4), t.Space(8), t.Space(4)).Gap(t.Space(4))
 			col.Children(func() {
 				// 对比模式：一次只展示当前示例（亮暗/密度上下分栏），
 				// 示例用页签切换。

@@ -15,9 +15,9 @@
 
 ### 修复
 
-- **发布流程收敛为单一入口**：Release 与 Pages 两个工作流都只由 `release: published` 触发一次，去掉 `workflow_dispatch` 手动按钮（此前发布一次会同时触发两条工作流、Actions 页面还有多个手动入口）；并发组改为按 tag 串行，不再 `cancel-in-progress`（避免打断正在上传的那次）。
-- **push 不再触发 Actions**：CI 只在 `pull_request` 上运行，直接 push 到 main 不跑任何工作流。
-- **发布后网站仍是旧的**：Pages 的 `deploy` 曾失败而页面仍指向旧产物；部署步骤改为重试 3 次、补 `.nojekyll`、产物保留期与诊断输出；页面左下角显示构建版本号（`BUILD_VERSION.txt`），一眼确认线上是否已是新版本。注意浏览器对 Pages 有 10 分钟缓存，发布后如仍看到旧页请强制刷新。
+- **发布流程收敛为单一入口**：删掉 Pages 工作流，仓库只保留 `Release` 一个 workflow；它只在发布 Release（`published`）时自动运行一次，Actions 页面仅保留这一个（可填 tag 重传的）按钮。直接 push / PR 不触发任何工作流。
+- **发布后网站仍是旧的**：根因是 `github-pages` 环境带「部署分支策略」保护规则，由 tag 触发的 Pages 部署在执行任何步骤前即被拒绝（0 步运行、2 秒失败），线上一直是 11/28 的旧产物。现已移除 Pages 工作流；如需恢复在线预览，把该环境的部署分支策略放开到所有 tag 或改用其它托管。
+- **MyGo 升级 v0.10.0 → v0.11.1**：`go build/vet/test` 全绿，仅 2 张基线（「表单内日期」紧凑档）有 6×6 像素的文字光标杂色差异、无布局位移，已重生成。
 - **列表选中行**：`ListState.Selected` 由 MyGo 用主色实底画整行，行内文字仍是正文色（黑字压主色蓝，几乎不可读）。选中行改为 antd 的浅主色底（`colorPrimaryBg`），正文色保持可读；多选与单选共用同一底色。
 - **开关**：关闭态滑块被 `ButtonBase` 的默认主轴居中浮在轨道中间（开启态靠 Margin 侥幸贴边）。轨道改 `Justify(Start)`，滑块贴左 2px；关闭态轨道色从 `Border`(#d9d9d9) 改为 antd 的 25% 正文色(#bfbfbf)，白滑块不再「消失」在轨道里。
 - **滑动条**：MyGo 原生手柄是 20×16 白色胶囊、只有一层 8% 阴影勾边，白卡片上几乎看不见。改为自绘 antd 手柄（14px 白圆 + 2px 主色环）与 4px `fillSecondary` 轨道，`OnChange`/禁用语义不变。

@@ -53,7 +53,7 @@
 | 项 | 要求 | 备注 |
 | --- | --- | --- |
 | Go | **1.27.4**（`go.mod` 与 CI 一致） | MyGo native UI 的硬性要求 |
-| MyGo | **v0.10.0**（`go.mod` 锁定） | 升级需跑全量回归；早期文档写的 `v0.7.x` 已过时 |
+| MyGo | **v0.11.1**（`go.mod` 锁定） | 升级需跑全量回归；早期文档写的 `v0.7.x` 已过时 |
 | 依赖 | 仅纯 Go 库、无 cgo | ✅ 零第三方依赖：二维码已内化到 `internal/qrcode`（skip2/go-qrcode，MIT，见该目录 LICENSE） |
 | 工具 | `go run ./gallery`、`go build ./...`、`scripts/visualcheck`、`scripts/package` | Gallery 用 `ui.NewTester` 无窗口渲染 PNG；发布打包为纯 Go 实现 |
 | CI | GitHub Actions | `gofmt` + `go vet` + `go test` + `internal/check` |

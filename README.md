@@ -2,7 +2,6 @@
 
 [![CI](https://github.com/lishuangquan1987/mygo-antdesign/actions/workflows/ci.yml/badge.svg)](https://github.com/lishuangquan1987/mygo-antdesign/actions/workflows/ci.yml)
 [![Release](https://github.com/lishuangquan1987/mygo-antdesign/actions/workflows/release.yml/badge.svg)](https://github.com/lishuangquan1987/mygo-antdesign/actions/workflows/release.yml)
-[![在线预览](https://img.shields.io/badge/%E5%9C%A8%E7%BA%BF%E9%A2%84%E8%A7%88-GitHub%20Pages-0969DA?logo=github)](https://lishuangquan1987.github.io/mygo-antdesign/)
 [![Go Reference](https://pkg.go.dev/badge/github.com/lishuangquan1987/mygo-antdesign.svg)](https://pkg.go.dev/github.com/lishuangquan1987/mygo-antdesign)
 [![Go Version](https://img.shields.io/badge/Go-1.27.4%2B-00ADD8?logo=go&logoColor=white)](go.mod)
 [![License](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
@@ -55,12 +54,13 @@ MyGo 是纯 Go、无 cgo 的桌面 UI 框架（即时模式，`view = f(state)`�
 
 ## 在线预览
 
-Gallery 已编译为 WebAssembly 并托管在 GitHub Pages，无需安装即可在浏览器中体验全部控件：
+Gallery 可编译为 WebAssembly 在浏览器中体验（wasm 以 gzip 分发并在浏览器端解压加载，首次下载约 7 MB；受 WebAssembly 单线程与 Go 运行时限制，交互流畅度略低于桌面版，长列表场景建议使用桌面版）：
 
-**👉 [https://lishuangquan1987.github.io/mygo-antdesign/](https://lishuangquan1987.github.io/mygo-antdesign/)**
+```bash
+mygo build -platform web -o dist ./gallery   # 产物在 gallery/dist/web，用任意静态服务器托管
+```
 
-- 由 [.github/workflows/pages.yml](.github/workflows/pages.yml) 自动构建：发布 Release 时预览更新为发布版内容（不提供手动触发，发布只认 release 事件一个入口）。
-- wasm 以 gzip 分发并在浏览器端解压加载，首次下载约 7 MB；受 WebAssembly 单线程与 Go 运行时限制，交互流畅度略低于桌面版，长列表场景建议使用桌面版。
+> 说明：仓库当前不自动部署在线站点（Pages 部署工作流已移除），上面的地址是历史遗留的旧版本，不再随发布更新。
 
 ## 本地运行 Gallery
 
@@ -68,7 +68,7 @@ Gallery 是 `gallery/` 下的独立可执行程序，直接展示全部控件与
 
 **前置条件**
 
-- Go **1.27.4+**（`go.mod` 中已锁定 MyGo v0.10.0）
+- Go **1.27.4+**（`go.mod` 中已锁定 MyGo v0.11.1）
 - 桌面环境：Windows 10+ / macOS 11+ / Linux（X11 或 Wayland）
 - 无需安装 cgo 工具链；首次运行会自动下载 Go 依赖
 
@@ -263,7 +263,7 @@ go run ./scripts/visualcheck -group 反馈 -theme dark -out .visualcheck
 ## 版本与发布
 
 - 遵循 [语义化版本](https://semver.org/lang/zh-CN/)；当前版本 **v0.5.0**。
-- 发布流程：创建 Release → [Release 工作流](.github/workflows/release.yml) 自动为 5 个平台构建 Gallery 安装包并上传到该 Release 附件；同时 [Pages 工作流](.github/workflows/pages.yml) 用该 tag 构建并更新[在线预览](#在线预览)。两个工作流都只由 `release: published` 触发一次，Actions 页面没有手动触发按钮；直接 push 到 main 也不触发任何工作流（CI 只在 Pull Request 上运行）。
+- 发布流程：创建 Release → [Release 工作流](.github/workflows/release.yml) 自动为 5 个平台构建 Gallery 安装包并上传到该 Release 附件。它是仓库唯一的 workflow，只在 `release: published` 时自动运行一次；Actions 页面只有它一个按钮（可填 tag 重传），直接 push 到 main 不触发任何工作流（CI 只在 Pull Request 上运行）。
 - **注意**：`release` 事件使用的是 **tag 内的 workflow 文件**。如果某个旧 tag 的工作流版本较老（例如 v0.2.0 之前），它的 Release 构建可能失败；此时基于最新 main 重新打 tag 发布即可。
 - 历史版本与变更见 [CHANGELOG.md](CHANGELOG.md) 与 [Releases](https://github.com/lishuangquan1987/mygo-antdesign/releases)。
 

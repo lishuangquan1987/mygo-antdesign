@@ -4,7 +4,7 @@
 
 ## 环境要求
 
-- Go **1.27.4+**（`go.mod` 锁定 MyGo v0.10.0）
+- Go **1.27.4+**（`go.mod` 锁定 MyGo v0.11.1）
 - 无 cgo 依赖；Linux/CI 是截图基线**渲染**平台，Windows 是基线**比对**平台（以 `samples/golden/controls/manifest.json` 为准）
 
 ## 本地检查

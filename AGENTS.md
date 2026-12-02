@@ -1,7 +1,7 @@
 # AGENTS.md
 
 > 面向 AI 编码助手（Copilot / CodeBuddy / Claude Code 等）的项目指南。
-> 修改本仓库代码前请先读完本文件与 `docs/06-development-plan.md` 的第 4 节；写控件时另读 `docs/07-samples-gallery.md`。
+> 修改本仓库代码前请先读完本文件与 `docs/design/06-development-plan.md` 的第 4 节；写控件时另读 `docs/design/07-samples-gallery.md`。
 
 ## 1. 项目是什么
 
@@ -13,7 +13,7 @@
 4. 提供标准与紧凑两套密度（上位机 / IDE 场景）。
 5. 每个控件配可运行示例（不同主题/尺寸/密度/状态），由 Gallery 展示。
 
-当前状态：**v0.5.0 已打 tag，v0.6 开发中**——theme/、widgets/（包 ant）、extra/、icon/、samples/、gallery/ 均已落地并持续扩展（148 个控件构造函数、13 个示例分组 / 288 个示例片段）。先读 `AGENTS.md` 本文件、`docs/06-development-plan.md`（含 WBS 状态与进度章节）与现有控件实现风格再动手；文档中的「状态」列必须与代码一致，不要写成已完成。
+当前状态：**v0.5.0 已打 tag，v0.6 开发中**——theme/、widgets/（包 ant）、extra/、icon/、samples/、gallery/ 均已落地并持续扩展（148 个控件构造函数、13 个示例分组 / 288 个示例片段）。先读 `AGENTS.md` 本文件、`docs/design/06-development-plan.md`（含 WBS 状态与进度章节）与现有控件实现风格再动手；文档中的「状态」列必须与代码一致，不要写成已完成。
 
 ## 2. 必须遵守的硬规则
 
@@ -26,7 +26,7 @@
 
 ### 2.2 架构边界
 
-- `ant/`：**使用者的唯一入口**，由 `scripts/genfacade` 从 `widgets` / `theme` / `extra` / `icon`
+- `ant/`：**使用者的唯一入口**，由 `tools/genfacade` 从 `widgets` / `theme` / `extra` / `icon`
   生成别名与转发函数（`go generate ./widgets` 更新，CI 守卫不过期）。新增导出符号后必须重新生成。
 - `widgets/`：与 MyGo 原生控件一一对应的换肤实现，只依赖 `theme/` 与 MyGo `ui`。
 - `extra/`：缺口控件（antd 有 mygo 无），同样只依赖 `theme/` 与 `ui`。
@@ -76,11 +76,11 @@ go generate ./icon
 
 ## 4. 开发工作流
 
-1. 对照 `docs/02-widget-mapping.md` 或 `docs/03-gap-widgets.md` 确认控件归属与复杂度。
-2. 按 `docs/06-development-plan.md` 第 4.3 节 DoD 检查表逐项实现。
-3. **立即为该控件写示例**：在 `samples/<分组>/demo.go` 下写真实可编译示例（基础 + 主要变体 + 禁用 + 三档尺寸，见 `docs/07-samples-gallery.md` 第 4 节矩阵），并在 `gallery/main.go` 调用 `samples.Register(...)` 注册；不要等到后期补写。
+1. 对照 `docs/design/02-widget-mapping.md` 或 `docs/design/03-gap-widgets.md` 确认控件归属与复杂度。
+2. 按 `docs/design/06-development-plan.md` 第 4.3 节 DoD 检查表逐项实现。
+3. **立即为该控件写示例**：在 `samples/<分组>/demo.go` 下写真实可编译示例（基础 + 主要变体 + 禁用 + 三档尺寸，见 `docs/design/07-samples-gallery.md` 第 4 节矩阵），并在 `gallery/main.go` 调用 `samples.Register(...)` 注册；不要等到后期补写。
 4. 示例本身也遵守样式铁律（2.1），代码片段用 `// sample:xxx` 标记包起来供 `go:embed` 提取。
-5. 生成或更新截图基线 `samples/golden/`，确保 3 种主题组合（亮标准、暗标准、亮紧凑）通过。
+5. 生成或更新截图基线 `samples/testdata/golden/`，确保 3 种主题组合（亮标准、暗标准、亮紧凑）通过。
 6. **按第 5 节完成自测 → 提交 → 推送**；未通过自测不得提交，提交后必须推送。
 
 ## 5. 任务收尾：自测 → 提交 → 推送（强制）
@@ -146,14 +146,14 @@ git push origin main
 
 | 文件 | 用途 |
 | --- | --- |
-| `docs/01-feasibility.md` | 可行性、架构分层、风险 |
-| `docs/02-widget-mapping.md` | 原生控件 → antd 换肤映射表 |
-| `docs/03-gap-widgets.md` | 缺口控件实现路径与优先级 |
-| `docs/04-theme-system.md` | Token 映射、运行时切换设计 |
-| `docs/05-compact-density.md` | 双密度规范与数值表 |
-| `docs/06-development-plan.md` | WBS、里程碑、时间线、DoD |
-| `docs/07-samples-gallery.md` | 每控件示例的四维覆盖、Gallery 结构、代码片段与截图联动 |
-| `docs/10-checklist.md` | MyGo 原生控件 + antd 缺口控件的双清单打勾总览（新增控件先加 `[ ]` 再打勾） |
+| `docs/design/01-feasibility.md` | 可行性、架构分层、风险 |
+| `docs/design/02-widget-mapping.md` | 原生控件 → antd 换肤映射表 |
+| `docs/design/03-gap-widgets.md` | 缺口控件实现路径与优先级 |
+| `docs/design/04-theme-system.md` | Token 映射、运行时切换设计 |
+| `docs/design/05-compact-density.md` | 双密度规范与数值表 |
+| `docs/design/06-development-plan.md` | WBS、里程碑、时间线、DoD |
+| `docs/design/07-samples-gallery.md` | 每控件示例的四维覆盖、Gallery 结构、代码片段与截图联动 |
+| `docs/design/10-checklist.md` | MyGo 原生控件 + antd 缺口控件的双清单打勾总览（新增控件先加 `[ ]` 再打勾） |
 
 ## 8. 代码风格
 

@@ -1,7 +1,7 @@
 package main
 
-// 本文件由 README「快速开始」代码块同步而来（gallery/quickstart_test.go
-// 断言两者逐字一致，改 README 时同步这里，避免示例与文档漂移）。
+// 本文件与 README.md「Quick start」/ README.zh-CN.md「快速开始」的代码块
+// 逐字同步（gallery/quickstart_test.go 断言一致），改 README 时同步这里。
 
 const quickStartCode = `package main
 
@@ -23,10 +23,10 @@ func main() {
 		mygo.NewWindow(mygo.WindowOptions{
 			Title: "Hello mygo-antdesign",
 			Content: ui.View(func(c *ui.Context) {
-				// 一行接入主题：亮色预设 + 自定义品牌色。
+				// One line to apply the theme: light preset + custom brand color.
 				ant.Apply(c, ant.Light(ant.WithPrimary(ui.RGB(0x16, 0x77, 0xff))))
 
-				// 间距一律走主题度量，切换密度时自动缩放。
+				// Spacing always comes from theme metrics, so density scales everything.
 				t := c.Theme()
 				col := ui.Column(c).Gap(t.Space(3)).Padding(t.Space(6))
 				col.Children(func() {

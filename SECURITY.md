@@ -1,26 +1,25 @@
-# 安全策略
+# Security Policy
 
-## 支持版本
+## Supported versions
 
-| 版本 | 支持 |
+| Version | Supported |
 | --- | --- |
-| 最新 release | ✅ |
-| 旧版本 | ❌（请升级到最新 release） |
+| Latest release | ✅ |
+| Older releases | ❌ (please upgrade) |
 
-## 报告漏洞
+## Reporting a vulnerability
 
-请**不要**用公开 issue 报告安全问题。使用 GitHub 的
-[Private vulnerability reporting](https://github.com/lishuangquan1987/mygo-antdesign/security/advisories/new)
-私密上报，或联系仓库所有者。
+Please **do not** open a public issue for security problems. Use GitHub's
+[private vulnerability reporting](https://github.com/lishuangquan1987/mygo-antdesign/security/advisories/new)
+or contact the repository owner directly.
 
-请在报告中包含：受影响版本、复现步骤、影响评估、可能的修复建议。
-通常在 7 天内给予首次回复，确认后按严重程度安排修复并发布补丁版本。
+Include: affected version, reproduction steps, impact assessment, and any suggested fix.
+We normally acknowledge within 7 days and, once confirmed, schedule a fix and publish a patch release.
 
-## 范围说明
+## Scope
 
-本仓库是**桌面 / wasm UI 控件库**，不运行网络服务；关注点包括：
+This repository is a **desktop / wasm UI widget library** and does not run a network service. Areas of interest:
 
-- 依赖供应链（`go.sum` 锁定；本库目前零第三方依赖，二维码生成已内化到
-  `internal/qrcode`，来源与许可见该目录）
-- Gallery 在线预览（wasm）的 XSS / 供应链风险
-- 图标 SVG 解析（`icon/`，仅解析仓库内置常量）
+- Dependency supply chain (`go.sum` is pinned; the library has zero third-party runtime dependencies — QR generation is vendored into `internal/qrcode`, see that directory for origin and license).
+- The wasm Gallery preview (XSS / supply-chain risk).
+- SVG parsing for icons (`icon/`, which only parses constants bundled in this repository).

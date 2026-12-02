@@ -1,51 +1,60 @@
-# 贡献指南
+# Contributing
 
-欢迎参与 mygo-antdesign！请先阅读 [README](README.md) 与 [AGENTS.md](AGENTS.md)（样式铁律与 API 约定的权威来源）。
+Thanks for your interest in mygo-antdesign! Please read the [README](README.md) and [AGENTS.md](AGENTS.md) first — the latter is the authoritative source for the style rules and API conventions (currently in Chinese; PRs translating it are welcome).
 
-## 环境要求
+## Requirements
 
-- Go **1.27.4+**（`go.mod` 锁定 MyGo v0.11.1）
-- 无 cgo 依赖；Linux/CI 是截图基线**渲染**平台，Windows 是基线**比对**平台（以 `samples/golden/controls/manifest.json` 为准）
+- Go **1.27.3+** (`go.mod` pins MyGo v0.11.1).
+- No cgo toolchain needed.
+- Screenshot baselines are **generated** on the baseline platform (Windows — see `samples/testdata/golden/controls/manifest.json`) and rendered on Linux/macOS; other platforms compare with a pixel-tolerance guard.
 
-## 本地检查
+## Local checks
 
-提交前在仓库根目录运行：
+Run from the repository root before opening a PR:
 
 ```bash
-go build ./...          # 构建
-go vet ./...            # 静态检查
-go test -count=1 ./...  # 单元测试 + 截图基线
-golangci-lint run       # lint（配置见 .golangci.yml）
-go run ./internal/check # 样式铁律：禁止 widgets/extra 裸颜色/裸间距
+make check              # gofmt + vet + lint + test + style rules + token check
 ```
 
-## 新增控件 / 示例的 DoD
+or individually:
 
-1. 签名遵循函数式选项约定（见 AGENTS.md §4.1）。
-2. 颜色 / 间距全部走 Token（`go run ./internal/check` 通过）。
-3. 标准与紧凑密度、亮 / 暗主题截图无异常。
-4. 键盘可达；无文字的交互元素必须有 `Label`（朗读名）。
-5. 示例写入 `samples/<分组>/demo.go` 并注册到 `gallery/main.go`；新示例的
-   截图基线会在基线平台首次运行测试时自动生成。
-6. 默认文案进 `internal.Locale`（不要在控件里硬编码用户可见文字）。
+```bash
+go build ./...
+go vet ./...
+go test -count=1 ./...
+golangci-lint run       # config in .golangci.yml
+go run ./internal/check # style rule: no raw colors/spacing in widgets/ and extra/
+go run ./tools/tokens -out tokens -check
+```
 
-## API 稳定性与弃用策略
+If you changed a widget's visuals, regenerate the affected baselines on the baseline platform:
 
-当前处于 v0.x：API 仍可能调整，但遵循以下约定：
+```bash
+make baselines
+```
 
-1. **不兼容变更**在 CHANGELOG 的「变更」小节明示，并给出迁移写法
-   （必要时同步 docs/08 迁移指南）。
-2. **弃用**先标记后删除：旧 API 加 `// Deprecated: 使用 xxx` 注释，保留
-   至少一个次版本；`go vet` 会对弃用调用给出提示。
-3. 导出的构造函数 / 选项新增参数一律走**函数式选项**（追加 Option），
-   不改既有签名。
+## Definition of done (new widget or example)
 
-## 提交信息
+1. Follow the functional-option convention (`AGENTS.md` §2.3): at most three positional arguments; ranges, steps, appearance and behavior go through options.
+2. Colors and spacing come from tokens only — `go run ./internal/check` must pass.
+3. Light/dark and standard/compact screenshots look correct.
+4. Keyboard accessible; interactive elements without visible text need a `Label`.
+5. Add the example to `samples/<group>/demo.go`, register it in `gallery/main.go`, and let the baseline be generated on the baseline platform.
+6. User-visible default strings belong in `internal.Locale`, never hard-coded in a widget.
 
-使用中文，格式 `feat(widgets): ...` / `fix(theme): ...` / `docs: ...`，
-一个提交一个主题。
+## API stability and deprecation
 
-## 报告问题
+The project is pre-1.0. The public API may still change, under these rules:
 
-- Bug：使用 issue 模板（附最小复现与截图）。
-- 视觉差异：附 `go run ./scripts/visualcheck -group <分组>` 的输出 PNG。
+1. **Breaking changes** are listed under “变更” in [CHANGELOG.md](CHANGELOG.md) with a migration snippet, and [docs/design/08](docs/design/08-migration.md) is updated when needed.
+2. **Deprecation before removal**: mark the old API with `// Deprecated: use xxx`, keep it for at least one minor release; `go vet` reports deprecated calls.
+3. New parameters on exported constructors are added as **functional options** — existing signatures are not changed.
+
+## Commit messages
+
+[Conventional Commits](https://www.conventionalcommits.org/), one topic per commit, e.g. `feat(widgets): …`, `fix(theme): …`, `docs: …`. Chinese or English is fine.
+
+## Reporting issues
+
+- Bugs: use the issue template and include a minimal reproduction plus a screenshot.
+- Visual differences: attach the PNG produced by `go run ./tools/visualcheck -group <group>`.

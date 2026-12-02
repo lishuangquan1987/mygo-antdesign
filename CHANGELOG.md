@@ -6,23 +6,29 @@
 
 ### 新增
 
-- **统一入口包 `ant`（使用者只需一个 import）**：门面现在同时导出 `widgets` / `theme` / `extra` / `icon` 的全部符号（约 570 个），`go get …/ant@latest` + `import "…/ant"` 即可用控件、主题、缺口控件与图标，不再需要同时 import 四个包。
-  - `scripts/genfacade` 支持多源包：签名里的自有类型自动加包前缀、泛型函数保留类型参数（`ant.Radio[T]`）、跨包重名显式改名——图标常量与控件同名时加 `Icon` 前缀（`ant.IconCalendar` / `ant.IconUpload` …），`widgets.Icon`（收 `*ui.SVG`）改名 `ant.SVGIcon`。
+- **统一入口包 `ant`（使用者只需一个 import）**：门面现在同时导出 `widgets` / `theme` / `extra` / `icon` 的全部符号（588 个），`go get …/ant@latest` + `import "…/ant"` 即可用控件、主题、缺口控件与图标，不再需要同时 import 四个包。
+  - `tools/genfacade` 支持多源包：签名里的自有类型自动加包前缀、泛型函数保留类型参数（`ant.Radio[T]`）、跨包重名显式改名——图标常量与控件同名时加 `Icon` 前缀（`ant.IconCalendar` / `ant.IconUpload` …），`widgets.Icon`（收 `*ui.SVG`）改名 `ant.SVGIcon`。
   - 示例、Gallery、教程、README（中英）全部改为单包引入；`samples` 的 `Package` 标注统一为 `ant`，文档站的 pkg.go.dev 链接指向门面。
   - 四个源包仍可直接导入（门面只做别名 / 转发），两套写法可混用。
   - 3 个示例的展示代码从 `theme.Apply(...)` 变为 `ant.Apply(...)`，对应 12 张基线已重新生成（纯文案差异）。
-- **文档统计守卫**：新增 `samples/stats_test.go`，用真实注册表对比 README / docs 里手写的「控件页数 / 片段数 / 截图基线张数」，漂移即失败；顺带把过期的 288 片段 / 1132 基线修正为 291 / 1144。
+- **文档统计守卫**：新增 `tools/docsite/stats_test.go`，用真实注册表对比 README / docs 里手写的「控件页数 / 片段数 / 截图基线张数」，漂移即失败；顺带把过期的 288 片段 / 1132 基线修正为 291 / 1144。
 - **覆盖率与选项冒烟测试**：新增 `widgets/options_test.go`、`extra/options_test.go`、`theme/options_test.go`，逐一启用此前未被执行的 Option（按钮色/变体、卡片、折叠、空状态/骨架、表单布局、Tour/Anchor/FloatButton、Transfer/TreeSelect/Upload 等），包覆盖率 79.4% → **85.6%**（达到 awesome-go 的 80% 门槛）。
-- **对外推广材料**：新增 `docs/articles/ant-design-for-go.md`（可直接发布的技术文章：架构、三条硬约束、Gallery、Token 导出、与 Fyne/Gio 选型对比）与 `docs/awesome-go.md`（收录门槛逐条对照、当前差距、条目文本与 PR 模板、渠道清单）。
-- **包管理器分发**：新增 `packaging/`（Homebrew formula 与 Scoop manifest 模板 + 一次性配置说明）与 `scripts/pkgmeta`——读取 Release 的 `SHA256SUMS` 渲染出 `mygo-ant-design-gallery.rb` / `.json`，Release 工作流的 `packaging` 任务自动上传附件；配置 `PACKAGING_PUSH_TOKEN` 后还会把清单推到 `homebrew-tap` / `scoop-bucket`。README「本地运行 Gallery」补 `brew install` 与 `scoop install` 两条命令。
+- **对外推广材料**：新增 `docs/articles/ant-design-for-go.md`（可直接发布的技术文章：架构、三条硬约束、Gallery、Token 导出、与 Fyne/Gio 选型对比）与 `docs/meta/awesome-go.md`（收录门槛逐条对照、当前差距、条目文本与 PR 模板、渠道清单）。
+- **包管理器分发**：新增 `packaging/`（Homebrew formula 与 Scoop manifest 模板 + 一次性配置说明）与 `tools/pkgmeta`——读取 Release 的 `SHA256SUMS` 渲染出 `mygo-ant-design-gallery.rb` / `.json`，Release 工作流的 `packaging` 任务自动上传附件；配置 `PACKAGING_PUSH_TOKEN` 后还会把清单推到 `homebrew-tap` / `scoop-bucket`。README「本地运行 Gallery」补 `brew install` 与 `scoop install` 两条命令。
 - **在线预览首屏**：加载页改为进度条 + 「已下载 x / y MB」（按 gzip 字节与 `Content-Length` 计算），并跟随系统亮暗；Release 构建默认 `WEB_EXCLUDE_NATIVE=true`，web 产物 gzip 7.0 MB → 5.3 MB（-24%），native 示例的截图与代码仍在静态文档页可查。附实测结论：`-ldflags "-s -w"` 无变化（29.98 MB → 29.98 MB），TinyGo 暂不可行（原因见 FAQ）。
 - **截图基线跨平台容差比对**：新增 `internal/golden`（单通道差 > 32 才算不同像素、占比 ≤ 25% 通过，`GOLDEN_DIFF_DELTA` / `GOLDEN_DIFF_RATIO` 可覆盖），并把差异包围盒写进报告；`GOLDEN_TOLERANCE=1` 时 `TestGalleryBaselines` / `TestControlScreenshots` 在非基线平台改走容差比对，CI 新增 `visual` 任务在 Ubuntu（预装 `fonts-noto-cjk`）与 macOS 上运行，macOS / Linux 贡献者也能本地发现布局坍塌类回归。
-- **设计 Token 导出（CSS Variables / JSON）**：`theme.Export` / `theme.ExportCSS` / `theme.CSSVarName` 把 `AntToken` 转成 antd v5 命名的键值对与 CSS 自定义属性；新增 `scripts/tokens`（`make tokens`）生成 `tokens/light-standard.json`、`dark-standard.json`、`light-compact.json`、`dark-compact.json` 与 `tokens.css`（`:root` + 4 个 `.ant-<预设>` 类）。CI / `make check` 用 `-check` 守卫过期，Release 附带 `mygo-ant-design-tokens-<版本>.zip`，静态文档站 `/tokens/` 与页脚「设计 Token（CSS）」可直接下载。
+- **设计 Token 导出（CSS Variables / JSON）**：`theme.Export` / `theme.ExportCSS` / `theme.CSSVarName` 把 `AntToken` 转成 antd v5 命名的键值对与 CSS 自定义属性；新增 `tools/tokens`（`make tokens`）生成 `tokens/light-standard.json`、`dark-standard.json`、`light-compact.json`、`dark-compact.json` 与 `tokens.css`（`:root` + 4 个 `.ant-<预设>` 类）。CI / `make check` 用 `-check` 守卫过期，Release 附带 `mygo-ant-design-tokens-<版本>.zip`，静态文档站 `/tokens/` 与页脚「设计 Token（CSS）」可直接下载。
 - **Godoc Example 扩充到 14 个**：新增 `ExampleSelect` / `ExampleSelectMulti` / `ExampleTabs` / `ExampleModal` / `ExampleDrawer` / `ExampleNotification` / `ExampleSteps` / `ExamplePagination`（`widgets`）与 `ExampleTree` / `ExampleUpload` / `ExampleCarousel`（`extra`），全部用 `ui.NewTester` 渲染并带真实 `// Output:`，pkg.go.dev 上可直接运行。
 
 ### 变更
 
-- **API 统一（破坏性，迁移见 [docs/08](docs/08-migration.md)）**：把 12 个「位置参数 ≥ 4」的构造函数改为「必要状态 + Option」，规则写入 `AGENTS.md`（位置参数最多 3 个，取值范围/步长/外观/行为一律走 Option）：
+- **README 改为英文主文档**：`README.md` 重写为英文（定位、架构、安装、快速开始、主题、Token、控件覆盖、目录结构、开发与发版），中文作为补充放在 `README.zh-CN.md` 并在两处互相链接；删除 `README.en.md`。`gallery/quickstart_test.go` 现在同时校验中英两份 README 的「快速开始」代码块。
+- **目录结构按开源惯例整理**：
+  - `docs/` 分目录：`design/`（01–10 与 antd 差距分析）、`guides/`（FAQ）、`tutorial/`、`articles/`、`decisions/`（ADR）、`meta/`（改进分析、投递材料）；新增 [docs/README.md](docs/README.md) 导航页。
+  - 截图基线从 `samples/golden/` 移到 `samples/testdata/golden/`（Go 约定的 `testdata`，不被工具链与 `go list ./...` 当作包）。
+  - 开发命令目录 `scripts/` 更名为 `tools/`（genfacade / genicons / tokens / pkgmeta / docsite / package / releasenotes / visualcheck / statecapture），Makefile、CI、`go:generate` 与文档中的路径同步更新。
+
+- **API 统一（破坏性，迁移见 [docs/08](docs/design/08-migration.md)）**：把 12 个「位置参数 ≥ 4」的构造函数改为「必要状态 + Option」，规则写入 `AGENTS.md`（位置参数最多 3 个，取值范围/步长/外观/行为一律走 Option）：
 
   | 旧签名 | 新签名 |
   | --- | --- |
@@ -44,31 +50,31 @@
 ### 重构
 
 - **拆分 `widgets/select.go`（1058 行）**：按控件拆为 `control.go`（通用选项与配置）、`checkbox.go`（Checkbox / CheckboxAll / Radio）、`switch.go`、`slider.go`（Slider / RangeSliderDouble / Rate）、`segmented.go`（Segmented / Toggle / ToggleGroup）、`select.go`（单选 + core）、`select_multi.go`、`select_search.go`、`combobox.go`（Combobox / AutoComplete）。纯文件移动，不改任何导出 API 与行为。
-- **`scripts/genfacade` 按符号名排序输出**：门面内容与「符号写在哪个文件」解耦，拆文件/改名不再产生无意义 diff（`go generate ./widgets` 幂等）。
+- **`tools/genfacade` 按符号名排序输出**：门面内容与「符号写在哪个文件」解耦，拆文件/改名不再产生无意义 diff（`go generate ./widgets` 幂等）。
 
 ### 修复
 
 - **Scoop 清单缺 `extract_dir`**：Windows 归档内含单层目录（`mygo-ant-design-gallery-<版本>-windows-amd64/`），Scoop 默认在原位解压，`bin` 会找不到 exe。manifest 补 `extract_dir`（含 `autoupdate` 的版本变量），`pkgmeta` 测试同步断言。
-- **重跑旧 tag 时新任务报错**：`tokens` / `packaging` 任务改用 `scripts/` 下的新脚本，早于 v0.7.0 的 tag 没有它们。现在检测到目录不存在时打印说明并跳过，历史版本重跑不会变红。
+- **重跑旧 tag 时新任务报错**：`tokens` / `packaging` 任务改用 `tools/` 下的新脚本，早于 v0.7.0 的 tag 没有它们。现在检测到目录不存在时打印说明并跳过，历史版本重跑不会变红。
 - **`release.yml` 被 GitHub 判定为 Invalid workflow file**：`secrets` 上下文不能出现在 `if` 表达式里（`if: ${{ secrets.PACKAGING_PUSH_TOKEN != '' }}`），改为在 shell 内判断变量是否为空；CI 新增 `actionlint` 步骤，工作流语法错误在 PR 阶段即可发现。
 - **`theme.WithoutFocusRing()` 无效**：桥接层先置空 `Focus` 再调用 `WithAccent`，后者重算焦点色把它覆盖掉，导致静态截图场景仍画焦点环。改为 `WithAccent` 之后再置空，并由 `theme/options_test.go` 断言 `Focus == ui.Transparent`。
 
 - **tag 触发的 Pages 部署仍被环境策略拒绝**：GitHub 的「部署分支与标签」规则要求分支与 tag **分别配置**（`type: branch|tag`），此前加的 `v*` 是 branch 类型规则，v0.6.0 发布时 Pages 任务依旧 0 步失败。已改为 tag 类型规则 `v*`（保留 branch `main`），v0.6.0 的 Release 工作流重跑后部署成功。
-- `scripts/genfacade` 输出直接 gofmt 格式化；`go:generate` 在包目录内运行需显式 `-src .`，修复 CI 中「gofmt 检查」步骤门面 diff 误报。
+- `tools/genfacade` 输出直接 gofmt 格式化；`go:generate` 在包目录内运行需显式 `-src .`，修复 CI 中「gofmt 检查」步骤门面 diff 误报。
 - wasm 首页 canonical / og:url 补末尾斜杠，与 Pages 实际地址一致。
 
 ## [0.6.0] - 2026-12-02
 
 ### 新增
 
-- **静态控件文档站**（`scripts/docsite`）：复用 `samples` 注册表与截图基线，为 99 个控件页生成可被搜索引擎索引的 HTML（中英文名 / 简介 / 示例代码 / 截图 / 在线体验深链），附控件目录、`sitemap.xml`、`robots.txt`、`llms.txt`、favicon 与 OG 图片；随 Release 的 `pages` 任务一起部署到 <https://lishuangquan1987.github.io/mygo-antdesign/controls/>。wasm 首页补 `lang="zh-CN"`、description / canonical / OG 标签与 `<noscript>` 文档入口。
-- **`ant` 门面包**：`import "github.com/lishuangquan1987/mygo-antdesign/ant"` 无需再起别名；由 `scripts/genfacade` 从 `widgets` 导出符号生成（`go generate ./widgets`），`ant/facade_test.go` 与 CI 守卫保证不过期。
-- **文档**：英文 `README.en.md`；`docs/faq.md`（平台依赖 / 字体 / Wayland / Gatekeeper / wasm 浏览器要求 / 状态管理 / 基线平台）；`docs/tutorial/01-getting-started.md` 入门教程（3 个完整程序，`docs/tutorial/tutorial_test.go` 在 CI 中逐块编译）；`widgets/doc.go`、`extra/doc.go` 独立包注释。
+- **静态控件文档站**（`tools/docsite`）：复用 `samples` 注册表与截图基线，为 99 个控件页生成可被搜索引擎索引的 HTML（中英文名 / 简介 / 示例代码 / 截图 / 在线体验深链），附控件目录、`sitemap.xml`、`robots.txt`、`llms.txt`、favicon 与 OG 图片；随 Release 的 `pages` 任务一起部署到 <https://lishuangquan1987.github.io/mygo-antdesign/controls/>。wasm 首页补 `lang="zh-CN"`、description / canonical / OG 标签与 `<noscript>` 文档入口。
+- **`ant` 门面包**：`import "github.com/lishuangquan1987/mygo-antdesign/ant"` 无需再起别名；由 `tools/genfacade` 从 `widgets` 导出符号生成（`go generate ./widgets`），`ant/facade_test.go` 与 CI 守卫保证不过期。
+- **文档**：英文 `README.en.md`；`docs/guides/faq.md`（平台依赖 / 字体 / Wayland / Gatekeeper / wasm 浏览器要求 / 状态管理 / 基线平台）；`docs/tutorial/01-getting-started.md` 入门教程（3 个完整程序，`docs/tutorial/tutorial_test.go` 在 CI 中逐块编译）；`widgets/doc.go`、`extra/doc.go` 独立包注释。
 - **Godoc Example**：`ExampleButton` / `ExampleInput` / `ExampleForm` / `ExampleTable` / `theme.Example`，pkg.go.dev 可直接运行。
-- **发布**：Release 附件附 `SHA256SUMS`（新 `checksums` 任务按实际附件生成）与 SLSA 构建来源证明（`actions/attest-build-provenance`）；`scripts/releasenotes` 从 CHANGELOG 生成 Release notes；README 补 `go install`、校验与证明验证说明。
+- **发布**：Release 附件附 `SHA256SUMS`（新 `checksums` 任务按实际附件生成）与 SLSA 构建来源证明（`actions/attest-build-provenance`）；`tools/releasenotes` 从 CHANGELOG 生成 Release notes；README 补 `go install`、校验与证明验证说明。
 - **社区**：新增 `CODE_OF_CONDUCT.md`（Contributor Covenant 2.1）与 `NOTICE.md`（第三方许可汇总：go-qrcode、@ant-design/icons、依赖许可）；README 增加商标免责声明、「稳定性」小节（0.x API 承诺）、FAQ / 教程入口、Discussions 与 `good first issue` 引导；开启 GitHub Discussions、补齐 16 个 topics、homepage 指向在线预览站、关闭空 Wiki、合并 3 个 Dependabot PR、新建 8 个贡献者 Issue。
 - **工程**：`Makefile` 新增 `lint` / `style` / `docsite` 目标，`check` 拆为 fmt-check / vet / lint / test / style；CI 改为 PR + push main 触发，Go 矩阵覆盖最低版本与最新稳定版，gofmt 步骤内校验门面是否过期；`go.mod` 下限由依赖决定为 1.27.3。
-- **文档口径**：README 构造函数数 141+7 → 150+7（按 `func X(c *ui.Context…)` 统计），截图基线 manifest 路径修正为 `samples/golden/controls/manifest.json`，快速开始与 `gallery/quickstart.go` 统一为 `ant` 别名。
+- **文档口径**：README 构造函数数 141+7 → 150+7（按 `func X(c *ui.Context…)` 统计），截图基线 manifest 路径修正为 `samples/testdata/golden/controls/manifest.json`，快速开始与 `gallery/quickstart.go` 统一为 `ant` 别名。
 
 - **文件按功能重命名**：`widgets/gaps2.go` → `feedback_more.go`、`mygo_names.go` → `mygo_aliases.go`、`native_packages.go` → `subpackages.go`、`new_features_test.go` → `antd_parity_test.go`、`gallery/audit2_test.go` → `audit_screenshots_test.go`；`mygo.json` 版本 0.1.0 → 与 Release 同步。
 
@@ -124,8 +130,8 @@
 - **Gallery 工具条**：并排对比入口（docs/06 F2）此前只有 `g.compare` 状态、没有 UI 入口，文档承诺的亮暗/密度并排对比无法触达；工具条补回「对比：单栏 / 亮暗 / 密度」，并让总览页也具备主题 / 尺寸 / 品牌色工具条（原先总览页无法切主题）。
 - `samples/divider` 垂直分割线示例改用 `internal.ControlHeight` + `t.Space`：裸 `Height(32)` 在大尺寸（按钮 40）下比控件矮一截。
 - README 构造函数数 144→148（与 docs/06 对齐）；CHANGELOG 0.6.0 未打 tag 移入 Unreleased；docs/06 三处过期表述（逐控件示例 / IDE 示例 / 逐控件基线）清理。
-- `docs/antd-demo-gap.md` 按 `samples.Pages()` 重算：99 页 / 291 片段 / 聚合 308 处，汇总表逐行更新。
-- README 截图基线平台声明修正：基线由 Windows 生成（`samples/golden/controls/manifest.json` 为准），Linux / CI 只渲染不比对。
+- `docs/design/antd-demo-gap.md` 按 `samples.Pages()` 重算：99 页 / 291 片段 / 聚合 308 处，汇总表逐行更新。
+- README 截图基线平台声明修正：基线由 Windows 生成（`samples/testdata/golden/controls/manifest.json` 为准），Linux / CI 只渲染不比对。
 - Pagination 快跳输入框嵌套在行容器内时 `Submitted()` 不传播的坑：改用 `OnSubmit` 回调（排坑记录见 docs/06 §11.4）。
 - **按钮交互态色阶**：outlined/dashed/text/link 变体的 hover 原先用派生色（#1369E0，偏暗）或直接用 active 色，与 antd v5「hover 提亮一档（5 号色 #4096FF）、active 加深一档（7 号色 #0958D9）」不符。`internal.ButtonPalette2` 中四类变体统一改为 `lighten`/`darken` 派生，实底/描边/文字/链接 hover 一致提亮、pressed 一致加深。
 - **控件页示例收敛**：删去「更多录入控件」大杂烩片段（同时演示 Hyperlink/DecimalInput/SearchField/Stepper/TokenField/EditableText/Calendar 7 个控件，被复制到 7 个控件页，页面内容与标题不符）。SearchField、Stepper 各自新增专属示例，Calendar 恢复为「基础日历」，`pageOverrides` 同步清理该映射。
@@ -149,13 +155,13 @@
 ### 新增
 
 - **Gallery 每控件一页**：`samples/pages.go` 把 13 组 / 84 片段聚合为 **99 个控件示例页**（页名对齐 antd 官网、MyGo 命名优先，同控件多片段合并、一片段多控件展开共享代码）；侧栏「开始」首页入口 + 每控件条目（含示例数）；新增首页（主视觉 / 特性卡片 / 统计 / 快速开始）；新增 `docs/images/home.png`。
-- **控件改造清单** `docs/10-checklist.md`：MyGo 原生控件（111 个构造函数，含 Base 底座结论）与 antd 缺口控件（35 个）的双清单打勾总览，全部完成；后续新增控件先加 `[ ]` 再打勾。
+- **控件改造清单** `docs/design/10-checklist.md`：MyGo 原生控件（111 个构造函数，含 Base 底座结论）与 antd 缺口控件（35 个）的双清单打勾总览，全部完成；后续新增控件先加 `[ ]` 再打勾。
 
 ## [0.5.0] - 2026-11-27
 
 ### 变更
 
-- **UI 细节对齐 antd v5**：自绘 Table（表头底色/16px 内边距/行分隔线/悬停选中/排序 caret）、自绘 Tabs（32px 间距/主色下划线）、Input 双边框与焦点环修复、Progress 线形换算与环形 120px、Alert 语义图标、Card/Modal 间距与阴影、Gallery 整体重构（品牌区/搜索/分类目录/工具条/卡片/暗色截图）。详见 [docs/09](docs/09-antd-parity.md)。
+- **UI 细节对齐 antd v5**：自绘 Table（表头底色/16px 内边距/行分隔线/悬停选中/排序 caret）、自绘 Tabs（32px 间距/主色下划线）、Input 双边框与焦点环修复、Progress 线形换算与环形 120px、Alert 语义图标、Card/Modal 间距与阴影、Gallery 整体重构（品牌区/搜索/分类目录/工具条/卡片/暗色截图）。详见 [docs/09](docs/design/09-antd-parity.md)。
 - **第二批控件校准**：Pagination（32×32 页码 + 翻页箭头 + 悬停主色描边）、Steps（32px 图标/2px 连线）、Empty/Result（64/72px 插画、14/24px 文字）、FormItem（纵向标签 + 红色必填星号 + 24px 项距）、Collapse（44px 头 + `#fafafa` 底）、Checkbox（8px 间距 + 标签可点击）。
 - **第三批校准**：Drawer（378px 宽/56px 头/24px 体）、List（12/16 内边距 + 悬停选中）、Descriptions（14px 标签 + 16px 内边距）、Timeline（10px 圆点/2px 连线）、Gallery 默认窗口 1280×800。
 - **第四批校准**：Switch 自绘 44×22 轨道 + 18px 滑块（补鼠标悬停单测）；Tooltip 补充悬停交互测试（箭头受原生 tooltip 层限制，记录在 docs/09）。
@@ -185,7 +191,7 @@
 
 ### 变更
 
-- README 与 CI/Release 工作流重写；Release 打包改为纯 Go 工具（`scripts/package`），修复跨平台归档；新增 `Makefile` 与 `.gitattributes`。
+- README 与 CI/Release 工作流重写；Release 打包改为纯 Go 工具（`tools/package`），修复跨平台归档；新增 `Makefile` 与 `.gitattributes`。
 - 逐示例截图基线扩展为 4 组合（亮/暗 × 标准/紧凑，288 张）；Drawer/Modal 开场动效；Select 自绘对齐 antd；第二至五批 antd 细节校准。
 
 ## [0.3.1] - 2026-11-27
@@ -204,12 +210,12 @@
 - **原生控件补全包装**：`Hyperlink`、`DecimalInput`、`SearchField`、`Stepper`、`Calendar`、`TokenField`、`EditableText`、`Meter`、`Collapsible`、`Accordion` / `AccordionItem`、`Popover`、`ContextMenu`。
 - **主题**：`theme.WithFollowSystem()`（跟随系统强调色/高对比/文字缩放，默认关闭，见 ADR 0002）。
 - **Gallery**：侧栏分类分组 + 搜索 + 每组示例数、代码复制按钮、亮暗对比与密度对比、按平台生效的截图基线。
-- **示例**：新增 `samples/ide`（紧凑型 IDE 布局）；`scripts/visualcheck` 可把任意示例分组渲染为 PNG 供人工核对；每个控件均有示例（12 组 / 74 片段）。
+- **示例**：新增 `samples/ide`（紧凑型 IDE 布局）；`tools/visualcheck` 可把任意示例分组渲染为 PNG 供人工核对；每个控件均有示例（12 组 / 74 片段）。
 - **逐示例截图基线**：`samples/golden_test.go` 按亮/暗 × 标准/紧凑 4 组合渲染 288 张逐示例 PNG（含平台 manifest），含动画的 2 个示例不纳入逐字节比对。
 
 ### 变更
 
-- `samples/golden/` 改为 3 张稳定基线（亮标准、暗标准、亮紧凑）；并排对比含加载动画，逐帧像素不稳定，改由交互测试覆盖。
+- `samples/testdata/golden/` 改为 3 张稳定基线（亮标准、暗标准、亮紧凑）；并排对比含加载动画，逐帧像素不稳定，改由交互测试覆盖。
 - 文档全面校对：版本、计数（106 个控件构造函数 / 12 个分组 / 66 个片段）、API 签名与已知限制。
 
 ### 修复
@@ -223,7 +229,7 @@
 
 - 缺口控件首批：`Tree`、`Upload`、`Transfer`、`Carousel`、`QRCode`、`Cascader`、`TreeSelect`（`extra/` 包）。
 - Release 工作流：5 平台交叉编译安装包，release 后自动附加。
-- 截图基线按平台生效（`samples/golden/manifest.json`）。
+- 截图基线按平台生效（`samples/testdata/golden/manifest.json`）。
 
 - README 快速开始与安装说明重写；文档补充 API 勘误表与状态列。
 

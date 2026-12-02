@@ -1,4 +1,4 @@
-/* mygo-antdesign design tokens（由 go run ./scripts/tokens 生成，勿手改）。
+/* mygo-antdesign design tokens（由 go run ./tools/tokens 生成，勿手改）。
    与 Gallery 的 theme.AntToken 逐字段一致；键名对齐 antd v5。 */
 
 :root,

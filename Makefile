@@ -52,13 +52,13 @@ style:
 	$(GO) run ./internal/check
 
 docsite:
-	$(GO) run ./scripts/docsite -out gallery/dist/web
+	$(GO) run ./tools/docsite -out gallery/dist/web
 
 tokens:
-	$(GO) run ./scripts/tokens -out tokens
+	$(GO) run ./tools/tokens -out tokens
 
 tokens-check:
-	$(GO) run ./scripts/tokens -out tokens -check
+	$(GO) run ./tools/tokens -out tokens -check
 
 baselines:
 	$(GO) test ./gallery ./samples -count=1 -run 'TestGalleryBaselines|TestControlScreenshots'

@@ -1,7 +1,7 @@
 // Package theme 提供 Ant Design 语义 Token，并桥接到 MyGo 的 ui.Theme。
 //
 // 控件（widgets/ 与 extra/）只从 c.Theme() 读取颜色与度量；AntToken 是
-// 构建 ui.Theme 的唯一输入。见 docs/04-theme-system.md。
+// 构建 ui.Theme 的唯一输入。见 docs/design/04-theme-system.md。
 package theme
 
 import "github.com/egoist/mygo/ui"
@@ -13,7 +13,7 @@ const (
 	// Comfortable 是 Ant Design 默认密度（Theme.Spacing = 4）。
 	Comfortable Density = "comfortable"
 	// Compact 是紧凑密度（Theme.Spacing = 3），用于上位机、IDE 等
-	// 信息密集场景。见 docs/05-compact-density.md。
+	// 信息密集场景。见 docs/design/05-compact-density.md。
 	Compact Density = "compact"
 )
 

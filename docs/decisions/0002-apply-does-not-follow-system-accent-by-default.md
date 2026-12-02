@@ -5,7 +5,7 @@
 
 ## 背景
 
-`docs/04-theme-system.md` 初稿提出「Apply 默认叠加 `WithPreferences(c.Preferences())` 以跟随系统」。但 MyGo 的 `Theme.WithPreferences` 会把主题的 Accent 换成桌面强调色并派生整套色阶——这与 Ant Design 明确的品牌主色（`colorPrimary`，如 `#1677ff`）直接冲突：叠加后 `WithPrimary` 设置的品牌色会被系统色覆盖，控件不再呈现 antd 观感。
+`docs/design/04-theme-system.md` 初稿提出「Apply 默认叠加 `WithPreferences(c.Preferences())` 以跟随系统」。但 MyGo 的 `Theme.WithPreferences` 会把主题的 Accent 换成桌面强调色并派生整套色阶——这与 Ant Design 明确的品牌主色（`colorPrimary`，如 `#1677ff`）直接冲突：叠加后 `WithPrimary` 设置的品牌色会被系统色覆盖，控件不再呈现 antd 观感。
 
 ## 决策
 

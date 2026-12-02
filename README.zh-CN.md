@@ -1,0 +1,343 @@
+# mygo-antdesign
+
+[![CI](https://github.com/lishuangquan1987/mygo-antdesign/actions/workflows/ci.yml/badge.svg)](https://github.com/lishuangquan1987/mygo-antdesign/actions/workflows/ci.yml)
+[![Release](https://github.com/lishuangquan1987/mygo-antdesign/actions/workflows/release.yml/badge.svg)](https://github.com/lishuangquan1987/mygo-antdesign/actions/workflows/release.yml)
+[![GitHub Release](https://img.shields.io/github/v/release/lishuangquan1987/mygo-antdesign?display_name=tag&logo=go)](https://github.com/lishuangquan1987/mygo-antdesign/releases)
+[![在线预览](https://img.shields.io/badge/%E5%9C%A8%E7%BA%BF%E9%A2%84%E8%A7%88-GitHub%20Pages-0969DA?logo=github)](https://lishuangquan1987.github.io/mygo-antdesign/)
+[![Go Reference](https://pkg.go.dev/badge/github.com/lishuangquan1987/mygo-antdesign.svg)](https://pkg.go.dev/github.com/lishuangquan1987/mygo-antdesign)
+[![Go Report Card](https://goreportcard.com/badge/github.com/lishuangquan1987/mygo-antdesign)](https://goreportcard.com/report/github.com/lishuangquan1987/mygo-antdesign)
+[![License](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+
+[English](README.md) | **中文** · [在线预览](https://lishuangquan1987.github.io/mygo-antdesign/) · [控件文档](https://lishuangquan1987.github.io/mygo-antdesign/controls/) · [FAQ](docs/guides/faq.md)
+
+> Ant Design 设计风格的 [MyGo](https://github.com/egoist/mygo) 原生 UI 控件库：为 `package ui` 提供完整的 antd 视觉、交互与设计 Token，并补齐 antd 有而 MyGo 暂缺的控件。
+>
+> **免责声明**：本项目是社区驱动的独立开源项目，与 Ant Design 团队、蚂蚁集团及 MyGo 作者无隶属或背书关系。"Ant Design" 名称仅用于说明视觉规范来源；图标来自 `@ant-design/icons`（MIT），许可见 [NOTICE.md](NOTICE.md)。
+
+MyGo 是纯 Go、无 cgo 的桌面 UI 框架（即时模式，`view = f(state)`）。本库在它的 `Theme` / `Base` 之上做「外观与交互」的一层：一套 Token 驱动全部控件，支持**运行时**切换亮/暗、品牌色与**标准/紧凑**双密度；所有控件都带**可运行示例**、**单元测试**与**截图基线**，示例由 Gallery 应用统一展示。
+
+![Gallery 首页：主视觉 + 特性卡片 + 统计 + 快速开始](docs/images/home.png)
+
+*Gallery 首页：品牌主视觉、核心特性与统计数字，侧栏按分类列出全部控件页。*
+
+![Gallery 示例应用：侧栏 + 实时预览 + 真实代码 + 主题切换](docs/images/gallery.png)
+
+*控件页：左侧按分类列出 99 个控件页（每控件一页），中间实时预览，下方是可复制的真实示例代码（`ui/editor` 语法高亮）；顶部切换亮/暗、密度、尺寸、字号与品牌色，并支持同屏对比。*
+
+![Gallery 暗色主题](docs/images/gallery-dark.png)
+
+*暗色主题下的 Gallery（同样的目录、预览与代码区，一键切换）。*
+
+## 目录
+
+- [特性](#特性)
+- [在线预览](#在线预览)
+- [本地运行 Gallery](#本地运行-gallery)
+- [安装](#安装)
+- [快速开始](#快速开始)
+- [控件覆盖](#控件覆盖)
+- [主题与密度](#主题与密度)
+- [开发与测试](#开发与测试)
+- [项目结构](#项目结构)
+- [文档](#文档)
+- [版本与发布](#版本与发布)
+- [稳定性](#稳定性)
+- [贡献](#贡献)
+- [License](#license)
+
+## 特性
+
+- **Ant Design 视觉规范**：颜色、圆角、间距、字号、焦点环、禁用态全部走 Token，不做零散硬编码。
+- **158 个控件构造函数**（按 `func X(c *ui.Context, …)` 统计）：`widgets/`（包名 `ant`）151 个换肤/补全控件 + `extra/` 7 个复杂缺口控件。
+- **MyGo 全量覆盖**：`package ui` 111 个构造函数逐项审计，同类型控件按 MyGo 命名；覆盖矩阵见 [docs/02 §九](docs/design/02-widget-mapping.md)。
+- **双密度**：标准（antd 默认）与紧凑（`Spacing` 4→3、`Radius` 6→4、`FontSize` 14→13），一套代码运行时切换。
+- **运行时换肤**：`theme.Apply` 全局、`theme.Sub` 局部；亮/暗、品牌色、密度可任意组合，弹层/菜单/Tooltip 自动跟随。
+- **国际化**：`ant.SetLocale` 统一替换全部默认文案（确定 / 取消 / 暂无数据…），默认简体中文。
+- **可选跟随系统**：`theme.WithFollowSystem()` 叠加系统强调色、高对比与文字缩放（默认关闭，保证品牌色忠实）。
+- **示例即交付物**：**99 个控件示例页**（13 个源分组 / 291 个片段聚合，每控件一页，对照 [docs/10 checklist](docs/design/10-checklist.md) 全覆盖），全部是可编译的真实代码；`go:embed` 提取后与 Gallery 预览一一对应。
+- **视觉回归**：3 张 Gallery 级 + 1144 张逐示例截图基线（亮/暗 × 标准/紧凑），基线平台逐字节比对；CI 另在 Linux / macOS 用像素容差做跨平台粗粒度守卫。
+- **细节对齐 antd v5**：表格、页签、输入焦点环、进度、卡片、弹窗等按 antd Token 校准（见 [docs/09](docs/design/09-antd-parity.md)）。
+- **纯 Go、零第三方依赖**：无 cgo，可交叉编译到 Windows / macOS / Linux（amd64、arm64）；二维码生成已内化到 `internal/qrcode`（MIT）。
+
+## 在线预览
+
+Gallery 可编译为 WebAssembly 在浏览器中体验：wasm 以 gzip 分发并在浏览器端解压，首次下载约 5.3 MB（已排除仅桌面可用的 native 示例）；受 WebAssembly 单线程与 Go 运行时限制，交互流畅度略低于桌面版，长列表场景建议使用桌面版。
+
+**👉 [https://lishuangquan1987.github.io/mygo-antdesign/](https://lishuangquan1987.github.io/mygo-antdesign/)** —— 在浏览器中交互体验绝大多数控件（native 示例仅桌面版）
+
+**👉 [控件文档（静态页，可被搜索引擎检索）](https://lishuangquan1987.github.io/mygo-antdesign/controls/)** —— 每个控件一页：中英文名、简介、示例代码与截图，附「在线体验」深链
+
+```bash
+mygo build -platform web -o dist ./gallery   # 产物在 gallery/dist/web，用任意静态服务器托管
+go run ./tools/docsite -out gallery/dist/web   # 生成静态控件文档（controls/、sitemap.xml、robots.txt）
+```
+
+> 由 [release.yml](.github/workflows/release.yml) 的 `pages` 任务自动部署：发布 Release 或在 Actions 页面手动触发（填 tag）时，预览站都会用该 tag 的代码重新构建并上线，与安装包保持同版本。页面左下角会显示当前构建版本，可用来确认线上是否已更新。
+
+## 本地运行 Gallery
+
+Gallery 是 `gallery/` 下的独立可执行程序，直接展示全部控件与真实代码。
+
+**前置条件**
+
+- Go **1.27.3+**（下限由 `go.mod` 中锁定的 MyGo v0.11.1 决定）
+- 桌面环境：Windows 10+ / macOS 11+ / Linux（X11 或 Wayland）
+- 无需安装 cgo 工具链；首次运行会自动下载 Go 依赖
+
+**方式一：直接运行（开发时最常用）**
+
+```bash
+git clone https://github.com/lishuangquan1987/mygo-antdesign.git
+cd mygo-antdesign
+
+# 编译并启动 Gallery 窗口
+go run ./gallery
+```
+
+**方式二：构建二进制**
+
+```bash
+# Linux / macOS
+go build -trimpath -ldflags "-X main.version=$(git describe --tags --always)" -o bin/gallery ./gallery
+./bin/gallery
+
+# Windows（PowerShell / cmd）
+go build -trimpath -ldflags "-X main.version=dev" -o bin/gallery.exe ./gallery
+bin\gallery.exe
+```
+
+> 若使用 Make，可执行 `make run`（直接运行）或 `make build`（输出 `bin/gallery`）。也可不克隆仓库直接安装：`go install github.com/lishuangquan1987/mygo-antdesign/gallery@latest`。
+
+**方式三：下载安装包**
+
+到 [Releases](https://github.com/lishuangquan1987/mygo-antdesign/releases) 下载对应平台的归档（`mygo-ant-design-gallery-<版本>-<系统>-<架构>.zip|tar.gz`），解压后运行其中的 `mygo-ant-design-gallery` 可执行文件。安装包由 [Release 工作流](.github/workflows/release.yml) 在发布时自动构建并上传。
+
+> Linux 下若无法弹出窗口，请确认已安装 X11/Wayland 运行库；macOS 首次运行如被 Gatekeeper 拦截，可在「系统设置 → 隐私与安全性」中允许，或执行 `xattr -dr com.apple.quarantine mygo-ant-design-gallery`。
+
+**方式四：包管理器**
+
+```bash
+# macOS / Linux
+brew install lishuangquan1987/tap/mygo-ant-design-gallery
+
+# Windows（Scoop）
+scoop bucket add mygo https://github.com/lishuangquan1987/scoop-bucket
+scoop install mygo-ant-design-gallery
+```
+
+> 清单由 Release 工作流的 `packaging` 任务依据 `SHA256SUMS` 自动渲染（`tools/pkgmeta`）并上传到 Release 附件，不需要手填 sha256；tap / bucket 仓库的一次性配置见 [packaging/README.md](packaging/README.md)。
+
+## 安装
+
+本库是普通的 Go module，**只导入一个包**就能用全部能力——控件、主题、缺口控件与图标都在 `ant` 里，无需 cgo，可直接交叉编译：
+
+```bash
+go get github.com/lishuangquan1987/mygo-antdesign/ant@latest
+```
+
+```go
+import (
+	"github.com/egoist/mygo/ui"
+
+	"github.com/lishuangquan1987/mygo-antdesign/ant"
+)
+```
+
+| 能力 | 示例 |
+| --- | --- |
+| 主题 | `ant.Apply(c, ant.Dark())`、`ant.Light(ant.WithDensity(ant.Compact))`、`ant.Sub(c, ant.Dark())` |
+| 控件 | `ant.Button(c, "保存", ant.Primary())`、`ant.Table(c, cols, rows)`、`ant.Form` |
+| 缺口控件 | `ant.Tree(c, nodes, ant.TreeDefaultExpand())`、`ant.Upload(c, ant.UploadMultiple(true))` |
+| 图标 | `ant.Icon(c, ant.Close, ant.Space(2.5), ant.WithColor(t.TextMuted))` |
+
+> 版本号以 [Releases](https://github.com/lishuangquan1987/mygo-antdesign/releases) 为准；锁定版本时把 `@latest` 换成 `@v0.6.0` 这样的 tag。
+> 四个源包（`widgets` / `theme` / `extra` / `icon`）仍然可以直接导入，两套写法可混用（门面里的符号是它们的别名 / 转发函数）。为避开跨包重名，图标常量与控件同名时加了 `Icon` 前缀（`ant.IconCalendar`、`ant.IconUpload`），`widgets.Icon`（收 `*ui.SVG`）改名为 `ant.SVGIcon`。
+
+## 快速开始
+
+```go
+package main
+
+import (
+	"fmt"
+	"log"
+
+	"github.com/egoist/mygo"
+	"github.com/egoist/mygo/ui"
+
+	"github.com/lishuangquan1987/mygo-antdesign/ant"
+)
+
+func main() {
+	name := ""
+	remember := false
+
+	mygo.App.WhenReady(func() {
+		mygo.NewWindow(mygo.WindowOptions{
+			Title: "Hello mygo-antdesign",
+			Content: ui.View(func(c *ui.Context) {
+				// One line to apply the theme: light preset + custom brand color.
+				ant.Apply(c, ant.Light(ant.WithPrimary(ui.RGB(0x16, 0x77, 0xff))))
+
+				// Spacing always comes from theme metrics, so density scales everything.
+				t := c.Theme()
+				col := ui.Column(c).Gap(t.Space(3)).Padding(t.Space(6))
+				col.Children(func() {
+					ant.Title(c, "登录", ant.H2)
+					ant.Input(c, &name, ant.PlaceholderText("用户名"))
+					ant.Checkbox(c, &remember, "记住我")
+					ant.Button(c, "登录", ant.Primary(), ant.OnClick(func() {
+						fmt.Println("登录：", name, remember)
+					}))
+				})
+			}),
+		})
+	})
+
+	if err := mygo.App.Run(); err != nil {
+		log.Fatal(err)
+	}
+}
+```
+
+![最小示例效果](docs/images/quickstart.png)
+
+更多用法：主题自定义见 [docs/04](docs/design/04-theme-system.md)，紧凑密度见 [docs/05](docs/design/05-compact-density.md)，从 MyGo 原生控件迁移见 [docs/08](docs/design/08-migration.md)。
+
+## 控件覆盖
+
+| 分类 | 主要控件 | 示例 |
+| --- | --- | --- |
+| 通用 | Button、Typography（Title/Paragraph/Code）、Divider、Space/Flex/Grid | [button](samples/button)、[typography](samples/typography)、[divider](samples/divider)、[layout](samples/layout) |
+| 数据录入 | Input、TextArea、NumberInput、SearchField、DatePicker、TimePicker、Form、AutoComplete、ColorPicker、Mentions | [input](samples/input) |
+| 选择 | Checkbox、Radio、Switch、Slider、Rate、Segmented、Select、Combobox、Toggle | [selectdemo](samples/selectdemo) |
+| 数据展示 | Table、Tag、Badge、Avatar、Card、Empty、Result、Skeleton、Statistic、Descriptions、Timeline、List、Image、Meter、Masonry | [display](samples/display)、[table](samples/table) |
+| 反馈 | Alert、Modal、Drawer、Message/Notify、Notification、Progress（线形/环形）、Spin、Tooltip、Popconfirm、Popover、Tour、Watermark | [feedback](samples/feedback) |
+| 导航 | Breadcrumb、Tabs、Dropdown、Pagination、Steps、Sidebar、Anchor | [nav](samples/nav) |
+| 复杂缺口 | Tree、TreeSelect、Cascader、Upload、Transfer、Carousel、QRCode | [extrademo](samples/extrademo) |
+| 场景 | 紧凑型 IDE 布局（侧栏/标签页/代码区/状态栏） | [ide](samples/ide) |
+
+完整逐项映射（含实现状态与已知限制）见 [docs/02 控件换肤映射](docs/design/02-widget-mapping.md) 与 [docs/03 缺口控件](docs/design/03-gap-widgets.md)。
+
+## 主题与密度
+
+```go
+// 全局：亮色 + 品牌色 + 紧凑密度
+theme.Apply(c, theme.Light(
+	theme.WithPrimary(ui.Hex("#1677ff")),
+	theme.WithDensity(theme.Compact),
+))
+
+// 局部：同一窗口内并排演示亮/暗
+left := theme.Sub(c, theme.Light())
+right := theme.Sub(c, theme.Dark())
+```
+
+- Token → `ui.Theme` 的完整映射见 [docs/04](docs/design/04-theme-system.md)。
+- 标准/紧凑的数值规范见 [docs/05](docs/design/05-compact-density.md)。
+- 控件内部禁止裸颜色/裸间距，由 `go run ./internal/check` 静态把关。
+- 设计 Token 可导出为 CSS Variables / JSON（见 [`tokens/`](tokens/)，`make tokens` 重新生成），方便与设计稿对齐；在线文档页脚与 Release 附件都可下载。
+
+## 开发与测试
+
+所有命令在仓库根目录执行：
+
+```bash
+go run ./gallery          # 启动 Gallery（等价 make run）
+go build ./...            # 构建全部包
+go test ./...             # 单元测试 + 截图基线
+go vet ./...              # 静态检查
+go run ./internal/check   # 样式铁律：禁止 widgets/extra 裸颜色、裸间距
+```
+
+> **截图基线在基线平台（Windows，以 `samples/testdata/golden/controls/manifest.json` 记录为准）逐字节比对**：
+> 其它平台默认只断言可渲染；设置 `GOLDEN_TOLERANCE=1` 则改用像素容差比对
+> （`internal/golden`：单通道差 > 32 才算不同像素、占比 ≤ 25% 通过），用于发现布局坍塌 /
+> 空白渲染这类回归——CI 的 `visual` 任务就是这样在 Linux（预装 Noto CJK）与 macOS 上跑的。
+> 贡献者在非基线平台改动视觉后，请在基线平台运行 `make baselines` 更新基线，
+> 详见 [docs/07](docs/design/07-samples-gallery.md) 第 8 节。
+
+使用 Make（可选）：
+
+```bash
+make run        # 运行 Gallery
+make build      # 构建 bin/gallery
+make test       # go test -count=1 ./...
+make check      # gofmt + vet + test + 样式检查
+make baselines  # 重新生成截图基线（Gallery 级 + 逐示例）
+```
+
+人工核对控件效果（不使用 computer use，直接渲染 PNG）：
+
+```bash
+go run ./tools/visualcheck -group 反馈 -theme dark -out .visualcheck
+# 输出 .visualcheck/*.png，可直接查看
+```
+
+新增控件/示例的流程与 DoD 见 [AGENTS.md](AGENTS.md) 与 [docs/06](docs/design/06-development-plan.md)。
+
+## 项目结构
+
+```
+.
+├── ant/          # 统一入口包（使用者只 import 它）：生成自下面四个包
+├── theme/        # Token 定义、亮/暗预设、AntToken → ui.Theme 桥接
+├── widgets/      # 换肤后的控件（包名 ant）
+├── extra/        # 复杂缺口控件：Tree / Upload / Transfer / Carousel / QRCode / Cascader / TreeSelect
+├── icon/         # 44 个 antd outlined 图标常量 + 渲染函数
+├── samples/      # 真实可编译的示例源码（go:embed 提取片段）+ golden 截图基线
+├── gallery/      # 示例展示应用（本地运行入口）
+├── internal/     # 共享度量、状态映射、样式静态检查
+├── tools/      # genfacade（生成 ant 门面）、genicons、tokens、pkgmeta、docsite、package（纯 Go）
+└── docs/         # 设计文档、ADR 与截图
+```
+
+## 文档
+
+| 文档 | 内容 |
+| --- | --- |
+| [01 可行性分析](docs/design/01-feasibility.md) | 技术契合度、架构分层、工作量与风险 |
+| [02 控件换肤映射](docs/design/02-widget-mapping.md) | MyGo v0.10.0 原生控件 → antd 皮肤的逐项映射与状态 |
+| [03 缺口控件](docs/design/03-gap-widgets.md) | antd 有而 MyGo 无的控件：已交付与不移植项 |
+| [04 主题系统](docs/design/04-theme-system.md) | Token 映射、运行时切换、全局/局部主题 |
+| [05 紧凑密度](docs/design/05-compact-density.md) | 标准/紧凑密度规范与数值表 |
+| [06 开发计划](docs/design/06-development-plan.md) | WBS、里程碑、DoD、风险与当前进度 |
+| [07 示例与 Gallery](docs/design/07-samples-gallery.md) | 示例结构、覆盖矩阵、截图回归、如何新增示例 |
+| [08 迁移指南](docs/design/08-migration.md) | 从 MyGo 原生控件迁移的对照表与限制 |
+| [09 antd 细节对齐](docs/design/09-antd-parity.md) | 尺寸/间距/状态/交互的逐项审计与仍存在的差异 |
+| [10 控件改造清单](docs/design/10-checklist.md) | MyGo 原生控件 + antd 缺口控件的双清单打勾总览 |
+| [FAQ 与排障](docs/guides/faq.md) | 常见问题：平台依赖、字体、Wayland、Gatekeeper、wasm 浏览器要求、状态管理 |
+| [教程](docs/tutorial/01-getting-started.md) | 从零写一个带主题的桌面窗口，逐步加入布局、表单与表格 |
+| [介绍文章](docs/articles/ant-design-for-go.md) | 「用 Go 写桌面应用，为什么还需要一套 Ant Design」——可直接发布 |
+| [awesome-go 投递](docs/meta/awesome-go.md) | 收录门槛对照、当前差距、条目文本与 PR 模板 |
+| [CHANGELOG](CHANGELOG.md) | 版本变更记录 |
+
+## 版本与发布
+
+- 遵循 [语义化版本](https://semver.org/lang/zh-CN/)；**当前版本以 [Releases](https://github.com/lishuangquan1987/mygo-antdesign/releases) 为准**（右上角徽章即最新 tag），文档不再手写版本号。
+- 发布流程：创建 Release → [Release 工作流](.github/workflows/release.yml) 自动为 5 个平台构建 Gallery 安装包并上传到该 Release 附件，同时重新部署在线预览与静态控件文档。Actions 页面只有它一个按钮（填 tag 可重传安装包 / 重新部署预览），直接 push 到 main 不触发发布；[CI 工作流](.github/workflows/ci.yml) 在 Pull Request 与 push 到 main 时运行（格式 / vet / lint / 测试 / 竞态 / 样式铁律）。
+- 每个 Release 附带 `SHA256SUMS`，下载后可用 `sha256sum -c SHA256SUMS --ignore-missing` 校验归档完整性。
+- Release notes 取自 [CHANGELOG.md](CHANGELOG.md) 对应版本小节：`go run ./tools/releasenotes -tag v0.6.0 -out notes.md && gh release create v0.6.0 --notes-file notes.md`，请勿手写与 CHANGELOG 不一致的说明。
+- 每个安装包附带 SLSA 构建来源证明：`gh attestation verify <归档文件> --repo lishuangquan1987/mygo-antdesign`。
+
+## 稳定性
+
+- 当前为 **0.x**：`theme` 与 `widgets` / `extra` 的公开 API 在 1.0 之前**可能发生破坏性调整**，所有破坏性变更都会记录在 CHANGELOG 的「变更」小节并给出迁移方法；补丁版本只修 bug，不改公开 API。
+- `internal/` 下的包不承诺任何兼容性，请勿导入。
+- 第三方来源代码（`internal/qrcode`、`icon/`）保留原始许可，汇总见 [NOTICE.md](NOTICE.md)。
+- **注意**：`release` 事件使用的是 **tag 内的 workflow 文件**。如果某个旧 tag 的工作流版本较老（例如 v0.2.0 之前），它的 Release 构建可能失败；此时基于最新 main 重新打 tag 发布即可。
+- 历史版本与变更见 [CHANGELOG.md](CHANGELOG.md) 与 [Releases](https://github.com/lishuangquan1987/mygo-antdesign/releases)。
+
+## 贡献
+
+欢迎提交 Issue 与 Pull Request：
+
+1. Fork 并新建分支：`git checkout -b feat/your-feature`。第一次参与请先看标有 [`good first issue`](https://github.com/lishuangquan1987/mygo-antdesign/labels/good%20first%20issue) 的任务，并遵守 [行为准则](CODE_OF_CONDUCT.md)。
+2. 遵守 [AGENTS.md](AGENTS.md) 中的样式铁律与 API 约定；新增控件必须同时补示例、单元测试与截图基线。
+3. 提交前运行 `make check`（gofmt / vet / test / 样式检查）与 `go test ./gallery ./samples -count=1`。
+4. 提交信息使用 Conventional Commits 前缀（`feat(widgets): ...` / `fix(theme): ...` / `docs: ...` / `ci: ...`），中英文均可。
+5. 提交 PR 并描述动机与验证方式；有问题请到 [Discussions](https://github.com/lishuangquan1987/mygo-antdesign/discussions) 提问。
+
+## License
+
+[MIT](LICENSE) © 2026 lishuangquan1987

@@ -23,7 +23,7 @@ import (
 // 同一份界面渲染出的 PNG 必然不同。因此基线按平台生成，跨平台时跳过
 // 逐字节比对（仍渲染并断言无空帧），避免 CI 永久红。
 // 彻底解决需要固定字体（ui.RegisterFont）或按平台提交多套基线，见
-// docs/07-samples-gallery.md 第 8 节。
+// docs/design/07-samples-gallery.md 第 8 节。
 type goldenManifest struct {
 	GOOS   string `json:"goos"`
 	GOARCH string `json:"goarch"`

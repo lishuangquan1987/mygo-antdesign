@@ -1,6 +1,6 @@
 ---
 name: visual-audit
-description: 本仓库（mygo-antdesign）的控件视觉截图与 antd 规范审查工具链。用 scripts/statecapture 生成每个控件每种交互状态（默认/悬停/按下/聚焦/禁用/加载中）的 PNG 到 images/，逐状态比对 antd v5 规范并修复违规代码；Gallery 逐页审查按平台分流——Windows 用 computer use MCP 驱动真实 Gallery 窗口，Linux 用无头离屏截图。Use when 用户要求 控件状态截图、视觉审查、截图比对 antd 规范、检查控件样式违规、gallery 页面截图审查、生成控件图片。
+description: 本仓库（mygo-antdesign）的控件视觉截图与 antd 规范审查工具链。用 tools/statecapture 生成每个控件每种交互状态（默认/悬停/按下/聚焦/禁用/加载中）的 PNG 到 images/，逐状态比对 antd v5 规范并修复违规代码；Gallery 逐页审查按平台分流——Windows 用 computer use MCP 驱动真实 Gallery 窗口，Linux 用无头离屏截图。Use when 用户要求 控件状态截图、视觉审查、截图比对 antd 规范、检查控件样式违规、gallery 页面截图审查、生成控件图片。
 ---
 
 # visual-audit：控件状态截图 + antd 规范审查
@@ -10,14 +10,14 @@ description: 本仓库（mygo-antdesign）的控件视觉截图与 antd 规范�
 ## 工作流 A：生成控件状态截图
 
 ```bash
-go run ./scripts/statecapture                # 亮色，输出 images/
-go run ./scripts/statecapture -dark          # 暗色
-go run ./scripts/statecapture -out .audit    # 自定义输出目录
+go run ./tools/statecapture                # 亮色，输出 images/
+go run ./tools/statecapture -dark          # 暗色
+go run ./tools/statecapture -out .audit    # 自定义输出目录
 ```
 
 - 每个变体输出：`<控件>-<变体>.png`（默认态）、`-hover`、`-pressed`、`-focus`（模拟交互）；禁用/加载中只有默认态一张。
 - 命名示例：`images/button-primary.png`、`images/button-primary-hover.png`。
-- **新增控件后必须在此登记**：编辑 `scripts/statecapture/main.go` 的 `specs()`，仿照 `buttonSpecs()` 追加一组 spec（变体构造 + 交互探针文本），见 [REFERENCE.md](REFERENCE.md) 第 1 节。
+- **新增控件后必须在此登记**：编辑 `tools/statecapture/main.go` 的 `specs()`，仿照 `buttonSpecs()` 追加一组 spec（变体构造 + 交互探针文本），见 [REFERENCE.md](REFERENCE.md) 第 1 节。
 
 ## 工作流 B：逐状态比对 antd 规范并修复
 
@@ -102,14 +102,14 @@ gofmt -l . && go vet ./... && go test ./... && go run ./internal/check
 go test ./gallery -run TestGalleryBaselines   # 改了控件/主题/示例时必跑
 ```
 
-- 截图基线不一致且属预期改动 → 删除 `samples/golden/` 对应文件重新生成并提交。
-- **插入示例会让 `samples/golden/controls/` 文件名索引位移而产生孤儿基线**：用一次性测试（`package sample_test`，复用 `allDemos/controlFile/controlCombos/animated`）算出合法文件名集合，删除不在集合内的 png。
+- 截图基线不一致且属预期改动 → 删除 `samples/testdata/golden/` 对应文件重新生成并提交。
+- **插入示例会让 `samples/testdata/golden/controls/` 文件名索引位移而产生孤儿基线**：用一次性测试（`package sample_test`，复用 `allDemos/controlFile/controlCombos/animated`）算出合法文件名集合，删除不在集合内的 png。
 - 一个任务一个提交：`feat(widgets): ...` / `fix(theme): ...` / `chore(scripts): ...`，提交后立即 `git push origin main`。
 - `images/` 已加入 .gitignore，是审查工作产物，**不要提交**。
 
 ## 注意事项
 
-- `scripts/statecapture` 与 `gallery/audit_test.go`、`gallery/audit2_test.go` 是本 skill 的执行器，属仓库正式代码，随首次提交入库并持续维护。
+- `tools/statecapture` 与 `gallery/audit_test.go`、`gallery/audit2_test.go` 是本 skill 的执行器，属仓库正式代码，随首次提交入库并持续维护。
 - 交互态模拟基于 `ui.Tester` 的 `Find/Move/Press/ClickAt`；focus 是「点击后」的聚焦态（非键盘 focus-visible）。
 - 含动画的变体（如 loading 中的 Spinner）逐帧像素不稳定，只截默认态即可。
 - Windows 上若 computer use MCP 不可用（`health` 返回 `ok:false`），退回 C-2 的无头截图并说明原因。

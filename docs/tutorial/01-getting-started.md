@@ -207,6 +207,6 @@ func main() {
 ## 接下来
 
 - 全部控件的用法在 [在线预览](https://lishuangquan1987.github.io/mygo-antdesign/) 与 [控件文档](https://lishuangquan1987.github.io/mygo-antdesign/controls/)，每页代码可直接复制。
-- 主题 / 密度 / 品牌色的完整说明见 [docs/04 主题系统](../04-theme-system.md)。
-- 从 MyGo 原生控件迁移见 [docs/08 迁移指南](../08-migration.md)。
+- 主题 / 密度 / 品牌色的完整说明见 [docs/04 主题系统](../design/04-theme-system.md)。
+- 从 MyGo 原生控件迁移见 [docs/08 迁移指南](../design/08-migration.md)。
 - 打包发布：`go build -trimpath -ldflags "-s -w" -o app .`，Linux / macOS / Windows 之间直接交叉编译（无 cgo）。

@@ -6,39 +6,48 @@ import (
 	"testing"
 )
 
-// TestQuickStartMatchesREADME 断言首页「快速开始」的代码与 README 的
-// 代码块逐字一致（同一份示例，不能各写各的）。改 README 时同步
-// gallery/quickstart.go。
+// TestQuickStartMatchesREADME 断言「快速开始」代码块与 README 逐字一致
+// （README.md 英文为主、README.zh-CN.md 为中文补充，两处都必须与
+// gallery/quickstart.go 同步，避免示例与文档漂移）。
 func TestQuickStartMatchesREADME(t *testing.T) {
-	data, err := os.ReadFile("../README.md")
-	if err != nil {
-		t.Fatalf("读取 README 失败: %v", err)
+	cases := []struct {
+		file, section string
+	}{
+		{"../README.md", "## Quick start"},
+		{"../README.zh-CN.md", "## 快速开始"},
 	}
-	s := string(data)
-	i := strings.Index(s, "## 快速开始")
-	if i < 0 {
-		t.Fatal("README 缺少「快速开始」章节")
-	}
-	j := strings.Index(s[i:], "```go")
-	if j < 0 {
-		t.Fatal("「快速开始」缺少 go 代码块")
-	}
-	j += i + len("```go")
-	k := strings.Index(s[j:], "```")
-	if k < 0 {
-		t.Fatal("「快速开始」代码块未闭合")
-	}
-	want := strings.Trim(s[j:j+k], "\n")
-	if want != quickStartCode {
+	for _, c := range cases {
+		data, err := os.ReadFile(c.file)
+		if err != nil {
+			t.Fatalf("读取 %s 失败: %v", c.file, err)
+		}
+		s := string(data)
+		i := strings.Index(s, c.section)
+		if i < 0 {
+			t.Fatalf("%s 缺少 %q 章节", c.file, c.section)
+		}
+		j := strings.Index(s[i:], "```go")
+		if j < 0 {
+			t.Fatalf("%s 的 %q 缺少 go 代码块", c.file, c.section)
+		}
+		j += i + len("```go")
+		k := strings.Index(s[j:], "```")
+		if k < 0 {
+			t.Fatalf("%s 的 %q 代码块未闭合", c.file, c.section)
+		}
+		want := strings.Trim(s[j:j+k], "\n")
+		if want == quickStartCode {
+			continue
+		}
 		// 给出首个差异行，便于定位漂移。
 		wl := strings.Split(want, "\n")
 		gl := strings.Split(quickStartCode, "\n")
 		for n := 0; n < len(wl) && n < len(gl); n++ {
 			if wl[n] != gl[n] {
-				t.Fatalf("快速开始与 README 不一致（第 %d 行）：\nREADME: %q\nGallery: %q", n+1, wl[n], gl[n])
+				t.Fatalf("%s 与 quickStartCode 不一致（第 %d 行）：\nREADME: %q\nGallery: %q", c.file, n+1, wl[n], gl[n])
 			}
 		}
-		t.Fatalf("快速开始与 README 行数不一致：README %d 行，Gallery %d 行", len(wl), len(gl))
+		t.Fatalf("%s 与 quickStartCode 行数不一致：README %d 行，Gallery %d 行", c.file, len(wl), len(gl))
 	}
 }
 

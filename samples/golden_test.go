@@ -56,10 +56,10 @@ var animated = map[string]bool{
 
 // TestControlScreenshots 生成/比对「逐示例」截图基线（docs/07 §5.2 / F6）：
 // 每个示例按 4 种亮暗 × 密度组合以 480×360 渲染，与
-// samples/golden/controls/ 逐字节比对；首次运行生成基线。跨平台只渲染
+// samples/testdata/golden/controls/ 逐字节比对；首次运行生成基线。跨平台只渲染
 // 不比对（基线带 manifest 平台信息）。
 func TestControlScreenshots(t *testing.T) {
-	dir := filepath.Join("golden", "controls")
+	dir := filepath.Join("testdata", "golden", "controls")
 	if err := os.MkdirAll(dir, 0o755); err != nil {
 		t.Fatal(err)
 	}

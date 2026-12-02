@@ -1,11 +1,11 @@
 # visual-audit REFERENCE：工具详解、antd v5 检查表、坑位
 
-## 1. scripts/statecapture 详解与扩展方法
+## 1. tools/statecapture 详解与扩展方法
 
 ### 运行
 
 ```bash
-go run ./scripts/statecapture [-dark] [-out images]
+go run ./tools/statecapture [-dark] [-out images]
 ```
 
 每个 spec 渲染一块 480×240 画布：`theme.Apply` 后用 `ui.Row.Padding(48).AlignItems(ui.Center)` 居中放置控件。
@@ -18,7 +18,7 @@ go run ./scripts/statecapture [-dark] [-out images]
 
 ### 新增控件 spec（模板）
 
-编辑 `scripts/statecapture/main.go`，追加一个 `xxxSpecs()` 并在 `specs()` 中 append：
+编辑 `tools/statecapture/main.go`，追加一个 `xxxSpecs()` 并在 `specs()` 中 append：
 
 ```go
 func checkboxSpecs() []spec {
@@ -219,4 +219,4 @@ GALLERY_CAPTURE=1 GALLERY_CAPTURE_PAGES="Button,Table,Modal" \
 8. **Windows MCP：窗口最小化/被挡**：最小化时按 HWND 截图会失败或全黑；先 `list_windows` 看 `minimized`，必要时 `activate_window` 恢复。不要为了截图把窗口置顶（用户可能正在用桌面）。
 9. **Windows MCP：截图来源**：一律用 `snapshot`/`screenshot` 返回的 `screenshot.path`（按窗口裁剪、`delivery:"file"`），不要用桌面全屏截图——那会混入其它窗口，且尺寸不稳定。
 10. **Windows MCP：MCP 不可用**（`health` 返回 `ok:false`、或纯 headless CI）→ 退回 2.7 的无头离屏截图，并在结论里注明是离屏渲染。
-11. **样本插入造成基线孤儿**：在 `Samples` 列表中间插入会让后续索引整体位移，`samples/golden/controls/` 里的旧索引文件名不再被引用。清理办法见 SKILL.md 第 5 节。
+11. **样本插入造成基线孤儿**：在 `Samples` 列表中间插入会让后续索引整体位移，`samples/testdata/golden/controls/` 里的旧索引文件名不再被引用。清理办法见 SKILL.md 第 5 节。

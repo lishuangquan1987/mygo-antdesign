@@ -6,7 +6,7 @@ body:
   - type: markdown
     attributes:
       value: |
-        请先查阅 [docs/02 控件映射](https://github.com/lishuangquan1987/mygo-antdesign/blob/main/docs/02-widget-mapping.md) 与 [docs/03 缺口控件](https://github.com/lishuangquan1987/mygo-antdesign/blob/main/docs/03-gap-widgets.md)，确认是否已在规划中。
+        请先查阅 [docs/02 控件映射](https://github.com/lishuangquan1987/mygo-antdesign/blob/main/docs/design/02-widget-mapping.md) 与 [docs/03 缺口控件](https://github.com/lishuangquan1987/mygo-antdesign/blob/main/docs/design/03-gap-widgets.md)，确认是否已在规划中。
   - type: dropdown
     id: area
     attributes:

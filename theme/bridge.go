@@ -6,7 +6,7 @@ import (
 	"github.com/egoist/mygo/ui"
 )
 
-// toTheme 把 AntToken 映射为 ui.Theme（docs/04-theme-system.md 的映射表）。
+// toTheme 把 AntToken 映射为 ui.Theme（docs/design/04-theme-system.md 的映射表）。
 // Accent 相关色阶（hover、pressed、选中、焦点环、文字）由 MyGo 的
 // WithAccent 派生，保证与品牌色成套。
 func (t *AntToken) toTheme() *ui.Theme {

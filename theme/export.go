@@ -12,7 +12,7 @@ import (
 // （colorPrimary、borderRadius…），Value 是 CSS 里可直接使用的字面量。
 //
 // 导出的用途是设计协作：设计师在 Figma / 前端在 CSS 里拿到与 Gallery
-// 完全一致的数值，而不必从 Go 代码里抄。（见 docs/04-theme-system.md）
+// 完全一致的数值，而不必从 Go 代码里抄。（见 docs/design/04-theme-system.md）
 type TokenEntry struct {
 	Name  string
 	Value string

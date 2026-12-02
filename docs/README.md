@@ -1,0 +1,47 @@
+# 文档导航
+
+> 面向用户的入口在仓库根目录：[README](../README.md)（英文主文档）· [README.zh-CN](../README.zh-CN.md)（中文补充）。
+
+## 设计文档（docs/design）
+
+| 文档 | 内容 |
+| --- | --- |
+| [01 可行性分析](design/01-feasibility.md) | 技术契合度、架构分层、工作量与风险 |
+| [02 控件换肤映射](design/02-widget-mapping.md) | MyGo 原生控件 → antd 皮肤的逐项映射与状态 |
+| [03 缺口控件](design/03-gap-widgets.md) | antd 有而 MyGo 无的控件：已交付与不移植项 |
+| [04 主题系统](design/04-theme-system.md) | Token 映射、运行时切换、全局/局部主题 |
+| [05 紧凑密度](design/05-compact-density.md) | 标准/紧凑密度规范与数值表 |
+| [06 开发计划](design/06-development-plan.md) | WBS、里程碑、DoD、风险与当前进度 |
+| [07 示例与 Gallery](design/07-samples-gallery.md) | 示例结构、覆盖矩阵、截图回归、如何新增示例 |
+| [08 迁移指南](design/08-migration.md) | 从 MyGo 原生控件迁移的对照表与限制 |
+| [09 antd 细节对齐](design/09-antd-parity.md) | 尺寸/间距/状态/交互的逐项审计与仍存在的差异 |
+| [10 控件改造清单](design/10-checklist.md) | 原生控件 + antd 缺口控件的双清单 |
+| [antd 缺口分析](design/antd-demo-gap.md) / [补齐计划](design/antd-demo-plan.md) | 对 antd 官方示例的差距盘点与排期 |
+
+## 指南与教程
+
+- [FAQ 与排障](guides/faq.md)：平台依赖、字体、Wayland、Gatekeeper、wasm 浏览器要求、状态管理、基线平台。
+- [入门教程](tutorial/01-getting-started.md)：从零写一个带主题的桌面窗口，逐步加入布局、表单与表格（代码块在 CI 中逐块编译）。
+
+## 文章与决策
+
+- [介绍文章](articles/ant-design-for-go.md)：为什么 Go 桌面应用需要一套 Ant Design（可直接发布）。
+- [ADR](decisions/)：架构决策记录（如「Apply 默认不跟随系统强调色」）。
+
+## 项目自身材料（docs/meta）
+
+- [改进分析报告](meta/improvement-analysis.md) / [落地总结](meta/improvement-summary.md)
+- [awesome-go 投递包](meta/awesome-go.md)：收录门槛对照、条目文本与 PR 模板
+
+## 目录约定
+
+```
+docs/
+├── design/     设计文档（编号 01–10 + antd 差距分析）
+├── guides/     面向使用者的排障与指南
+├── tutorial/   渐进式教程（含编译测试）
+├── articles/   对外文章
+├── decisions/  ADR
+├── meta/       项目自身的分析与投递材料
+└── images/     文档与 README 引用的截图
+```

@@ -1,4 +1,4 @@
-// Package sample 是控件示例的注册表与工具（见 docs/07-samples-gallery.md）。
+// Package sample 是控件示例的注册表与工具（见 docs/design/07-samples-gallery.md）。
 // 每个控件在自己的示例包（如 samples/button）里提供 Demo()，由 Gallery
 // 注册并展示；示例代码用 go:embed 嵌入真实源码，保证「代码即示例」。
 package sample

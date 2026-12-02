@@ -18,11 +18,11 @@ scoop install mygo-ant-design-gallery
 | `homebrew/mygo-ant-design-gallery.rb.tmpl` | formula 模板（版本号、四个平台的 URL 与 SHA256 由脚本填入） |
 | `scoop/mygo-ant-design-gallery.json.tmpl` | Scoop manifest 模板（版本号、Windows 归档 URL 与 hash、`extract_dir`） |
 
-[`scripts/pkgmeta`](../scripts/pkgmeta/main.go) 读取 Release 上的 `SHA256SUMS` 渲染出最终清单：
+[`tools/pkgmeta`](../tools/pkgmeta/main.go) 读取 Release 上的 `SHA256SUMS` 渲染出最终清单：
 
 ```bash
 gh release download v0.6.1 --pattern SHA256SUMS
-go run ./scripts/pkgmeta -version 0.6.1 -sums SHA256SUMS -out dist/packaging
+go run ./tools/pkgmeta -version 0.6.1 -sums SHA256SUMS -out dist/packaging
 ```
 
 Release 工作流的 `packaging` 任务会自动做这一步，并把 `mygo-ant-design-gallery.rb` 与

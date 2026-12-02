@@ -1,5 +1,5 @@
 // Package icon 提供 Ant Design 图标（SVG 源码常量，outlined 子集，
-// 生成自 scripts/genicons）。图标 fill=currentColor，颜色跟随所在
+// 生成自 tools/genicons）。图标 fill=currentColor，颜色跟随所在
 // 文本环境（主题色系自动生效）。
 //
 // 导入：import "github.com/lishuangquan1987/mygo-antdesign/icon"

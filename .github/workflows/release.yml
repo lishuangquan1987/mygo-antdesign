@@ -134,7 +134,7 @@ jobs:
           out="${APP_NAME}-${VERSION}-${GOOS}-${GOARCH}"
           # 用宿主环境编译打包工具（GOOS/GOARCH 置空），否则交叉编译出的
           # 二进制无法在当前 runner 上执行。
-          env -u GOOS -u GOARCH CGO_ENABLED=0 go run ./scripts/package \
+          env -u GOOS -u GOARCH CGO_ENABLED=0 go run ./tools/package \
             -bin "dist/${APP_NAME}${suffix}" \
             -out "dist/${out}.${ARCHIVE}" \
             -app "$APP_NAME" -version "$VERSION" \
@@ -248,14 +248,14 @@ jobs:
           VERSION: ${{ steps.meta.outputs.version }}
         run: |
           set -euo pipefail
-          # 早于 v0.7.0 的 tag 没有 scripts/pkgmeta：重跑旧标签时跳过，不报错。
-          if [ ! -d scripts/pkgmeta ]; then
-            echo "该 tag 没有 scripts/pkgmeta，跳过包管理器清单"
+          # 早于 v0.7.0 的 tag 没有 tools/pkgmeta：重跑旧标签时跳过，不报错。
+          if [ ! -d tools/pkgmeta ]; then
+            echo "该 tag 没有 tools/pkgmeta，跳过包管理器清单"
             exit 0
           fi
           tmp="$(mktemp -d)"
           gh release download "$TAG" --repo "${{ github.repository }}" --dir "$tmp" --pattern SHA256SUMS
-          go run ./scripts/pkgmeta -version "$VERSION" -sums "$tmp/SHA256SUMS" -out dist/packaging
+          go run ./tools/pkgmeta -version "$VERSION" -sums "$tmp/SHA256SUMS" -out dist/packaging
           shopt -s nullglob
           files=(dist/packaging/*.rb dist/packaging/*.json)
           if [ ${#files[@]} -eq 0 ]; then
@@ -305,7 +305,7 @@ jobs:
 
   # 设计 Token：把 theme 的四套预设（亮/暗 × 标准/紧凑）导出为 JSON 与 CSS
   # Variables，作为 Release 附件发布，供设计师 / 前端直接下载使用
-  # （见 docs/04-theme-system.md 与 scripts/tokens）。
+  # （见 docs/design/04-theme-system.md 与 tools/tokens）。
   tokens:
     name: 设计 Token（Release 附件）
     if: startsWith(github.event.release.tag_name || inputs.tag || '', 'v')
@@ -343,14 +343,14 @@ jobs:
           VERSION: ${{ steps.meta.outputs.version }}
         run: |
           set -euo pipefail
-          # 早于 v0.7.0 的 tag 没有 scripts/tokens：重跑旧标签时跳过，不报错。
-          if [ ! -d scripts/tokens ]; then
-            echo "该 tag 没有 scripts/tokens，跳过设计 Token 附件"
+          # 早于 v0.7.0 的 tag 没有 tools/tokens：重跑旧标签时跳过，不报错。
+          if [ ! -d tools/tokens ]; then
+            echo "该 tag 没有 tools/tokens，跳过设计 Token 附件"
             exit 0
           fi
-          go run ./scripts/tokens -out dist/tokens
+          go run ./tools/tokens -out dist/tokens
           # 先校验仓库里的 tokens/ 未被手改后遗漏重生成
-          go run ./scripts/tokens -out tokens -check
+          go run ./tools/tokens -out tokens -check
           cd dist
           zip -r "mygo-ant-design-tokens-${VERSION}.zip" tokens
           unzip -l "mygo-ant-design-tokens-${VERSION}.zip"
@@ -562,8 +562,8 @@ jobs:
         run: |
           set -euo pipefail
           # 在线预览是纯 wasm，搜索引擎抓不到内容；用同一份示例注册表与截图基线
-          # 生成可索引的静态 HTML 控件文档（见 scripts/docsite）。
-          go run ./scripts/docsite -out gallery/dist/web -version "$VERSION"
+          # 生成可索引的静态 HTML 控件文档（见 tools/docsite）。
+          go run ./tools/docsite -out gallery/dist/web -version "$VERSION"
           ls gallery/dist/web/controls | wc -l
 
       - name: 上传 Pages 产物

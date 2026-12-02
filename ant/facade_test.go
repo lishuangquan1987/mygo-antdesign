@@ -12,7 +12,7 @@ import (
 // TestFacadeUpToDate 重新生成门面并与 ant/ant.go 比对：widgets 新增/删除导出符号后
 // 忘记 go generate 时在 CI 直接失败（重新生成：在仓库根目录 `go generate ./widgets`）。
 func TestFacadeUpToDate(t *testing.T) {
-	cmd := exec.Command("go", "run", "./scripts/genfacade", "-out", "ant/ant.go.tmp")
+	cmd := exec.Command("go", "run", "./tools/genfacade", "-out", "ant/ant.go.tmp")
 	cmd.Dir = ".." // 在仓库根目录运行
 	out, err := cmd.CombinedOutput()
 	if err != nil {

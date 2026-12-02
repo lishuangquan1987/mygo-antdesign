@@ -1,4 +1,4 @@
-// Package main 是 mygo-antdesign 的控件示例 Gallery（docs/07-samples-gallery.md）：
+// Package main 是 mygo-antdesign 的控件示例 Gallery（docs/design/07-samples-gallery.md）：
 // 左侧品牌区 + 搜索 + 分类目录，右侧标题区 + 示例卡片流（实时预览 + 真实代码），
 // 顶部可切换主题（亮/暗）、密度（标准/紧凑）、品牌色，并支持亮暗 / 密度
 // 两种并排对比模式。

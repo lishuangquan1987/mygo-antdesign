@@ -239,7 +239,7 @@ func switchControl(c *ui.Context, on *bool, cfg *controlConfig) ui.Element {
 	switch {
 	case cfg.loading:
 		// antd loading：轨道底色退为承托色，显示旋转指示。
-		track.Background(t.Accent.Mix(t.Background, 0.62))
+		track.Background(t.Accent.Mix(internal.LayoutBg(t), 0.62))
 	case *on:
 		track.Background(t.Accent)
 	default:
@@ -401,7 +401,7 @@ func Segmented(c *ui.Context, selected *int, labels []string, opts ...ControlOpt
 	group := ui.Row(c).
 		Padding(t.Space(0.5)).
 		Radius(t.Radius + t.Space(0.5)).
-		Background(t.Background).
+		Background(internal.LayoutBg(t)).
 		AlignItems(ui.Center)
 	group.Children(func() {
 		for i, lb := range labels {
@@ -415,7 +415,7 @@ func Segmented(c *ui.Context, selected *int, labels []string, opts ...ControlOpt
 				// 禁用：选中项保留白色 thumb（antd 禁用 Segment 仍有 thumb），
 				// 否则白底与承托灰底只差 1/255、选中不可辨；文字统一禁用色，
 				// 选中项再深一档以便区分。
-				bg := t.Background
+				bg := internal.LayoutBg(t)
 				textColor := internal.TextDisabled(t)
 				if *selected == i {
 					bg = t.Surface
@@ -708,14 +708,11 @@ func SelectMulti(c *ui.Context, selected *[]string, options []string, opts ...Co
 		*open = !*open
 	}
 
-	ui.Popover(c, trigger, open, func() {
-		panel := ui.Column(c).Width(t.Space(56)).Gap(t.Space(1)).
-			Padding(t.Space(1)).
-			Radius(t.Radius+t.Space(0.5)).
-			Background(t.Surface).
-			Border(1, t.Border).
-			Shadow(0, 6, 16, 0, internal.PanelShadow(t))
-		panel.Children(func() {
+	ui.PopoverBase(c, trigger, open, func(panel ui.Element) {
+		internal.PopupPanel(t, panel)
+		box := ui.Column(c).Width(t.Space(56)).Gap(t.Space(1)).
+			Padding(t.Space(1))
+		box.Children(func() {
 			for _, opt := range options {
 				opt := opt
 				item := ui.ButtonBase(c).FillWidth().

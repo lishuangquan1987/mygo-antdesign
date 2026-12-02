@@ -28,7 +28,11 @@ func (t *AntToken) toTheme() *ui.Theme {
 	if t.TextInverse != (ui.Color{}) {
 		th.InverseText = t.TextInverse
 	}
-	th.Background = t.BgLayout
+	// Background 在 MyGo 里既是窗口底，也是浮层面板（stylePanel）、
+	// 未选中复选框与弹窗面板的底色——语义更接近 antd 的 colorBgContainer。
+	// 页面底色（colorBgLayout）由应用自己画（Gallery 内容区、控件派生色走
+	// internal.LayoutBg），这样所有弹出层都是容器色而不是页面灰。
+	th.Background = t.BgContainer
 	th.Surface = t.BgContainer
 	th.Border = t.Border
 

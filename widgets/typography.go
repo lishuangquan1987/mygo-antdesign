@@ -122,7 +122,7 @@ func Code(c *ui.Context, s string) ui.Element {
 	return ui.Text(c, s).
 		FontSize(internal.FontText(t, 0.86)).
 		TextColor(t.Text).
-		Background(t.Background.Mix(t.Text, 0.06)).
+		Background(internal.LayoutBg(t).Mix(t.Text, 0.06)).
 		Border(1, t.Border).
 		Radius(t.Radius*0.6).
 		Padding(t.Space(0.5), t.Space(1))

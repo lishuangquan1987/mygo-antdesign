@@ -122,8 +122,8 @@ func Alert(c *ui.Context, title string, opts ...AlertOption) ui.Element {
 			Padding(padV, t.Space(3)).
 			Gap(t.Space(2)).
 			Radius(radius).
-			Background(color.Mix(t.Background, 0.92)).
-			Border(1, color.Mix(t.Background, 0.6)).
+			Background(color.Mix(t.Surface, 0.92)).
+			Border(1, color.Mix(t.Surface, 0.6)).
 			AlignItems(ui.Center)
 		el.Children(func() {
 			// antd v5：实心圆形语义图标。图标库的 Check/Close 为 SVG，

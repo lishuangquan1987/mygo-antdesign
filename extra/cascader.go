@@ -70,12 +70,10 @@ func Cascader(c *ui.Context, path *[]string, nodes []CascaderNode, opts ...Casca
 	if trigger.Clicked() && !cfg.disabled {
 		*open = true
 	}
-	ui.Popover(c, trigger, open, func() {
-		panel := ui.Row(c).
-			Background(t.Surface).
-			Border(1, t.Border).
-			Radius(t.Radius)
-		panel.Children(func() {
+	ui.PopoverBase(c, trigger, open, func(panel ui.Element) {
+		internal.PopupPanel(t, panel)
+		box := ui.Row(c).Padding(t.Space(1))
+		box.Children(func() {
 			renderCascaderColumns(c, t, nodes, idx, open, path, cfg)
 		})
 	})

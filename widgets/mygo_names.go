@@ -206,7 +206,7 @@ func TextAreaBuffer(c *ui.Context, value *ui.TextBuffer, opts ...InputOption) ui
 		Background(t.Surface).
 		AlignItems(ui.Start)
 	if cfg.disabled {
-		el.Background(t.Background).Border(1, t.Border)
+		el.Background(internal.FillDisabled(t)).Border(1, t.Border)
 	} else {
 		el.Border(1, t.Border)
 	}

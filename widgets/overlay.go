@@ -130,14 +130,12 @@ func Popconfirm(c *ui.Context, trigger func(*ui.Context) ui.Element,
 		*open = !*open
 	}
 
-	ui.Popover(c, anchor, open, func() {
+	ui.PopoverBase(c, anchor, open, func(panel ui.Element) {
+		internal.PopupPanel(t, panel)
 		var cancel, ok bool
-		panel := ui.Column(c).Width(t.Space(56)).Gap(t.Space(2)).
-			Padding(t.Space(3)).
-			Radius(t.Radius).
-			Background(t.Surface).
-			Border(1, t.Border)
-		panel.Children(func() {
+		box := ui.Column(c).Width(t.Space(56)).Gap(t.Space(2)).
+			Padding(t.Space(3))
+		box.Children(func() {
 			if cfg.title != "" {
 				ui.Text(c, cfg.title).TextColor(t.Text).FontSize(internal.FontText(t, 0.95)).FontWeight(600)
 			}
@@ -179,13 +177,11 @@ func Popover(c *ui.Context, anchor func(*ui.Context), open *bool, body func()) u
 		anchorEl = ui.Row(c)
 		anchorEl.Children(func() { anchor(c) })
 	})
-	ui.Popover(c, anchorEl, open, func() {
-		panel := ui.Column(c).Width(t.Space(56)).Gap(t.Space(2)).
-			Padding(t.Space(3)).
-			Radius(t.Radius).
-			Background(t.Surface).
-			Border(1, t.Border)
-		panel.Children(body)
+	ui.PopoverBase(c, anchorEl, open, func(panel ui.Element) {
+		internal.PopupPanel(t, panel)
+		box := ui.Column(c).Width(t.Space(56)).Gap(t.Space(2)).
+			Padding(t.Space(3))
+		box.Children(body)
 	})
 	return host
 }

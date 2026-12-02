@@ -61,8 +61,10 @@ func TestBridge(t *testing.T) {
 	tk := Light()
 	th := tk.toTheme()
 
-	if th.Background != tk.BgLayout {
-		t.Errorf("Background = %v, want BgLayout %v", th.Background, tk.BgLayout)
+	if th.Background != tk.BgContainer {
+		// MyGo 用 Theme.Background 画浮层面板/窗口底，语义是容器色；
+		// 页面底色（BgLayout）由应用显式画，见 internal.LayoutBg。
+		t.Errorf("Background = %v, want BgContainer %v", th.Background, tk.BgContainer)
 	}
 	if th.Surface != tk.BgContainer {
 		t.Errorf("Surface = %v, want BgContainer %v", th.Surface, tk.BgContainer)

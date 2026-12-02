@@ -159,7 +159,7 @@ func Table(c *ui.Context, columns []TableColumn, rows [][]string, opts ...TableO
 		table.Children(func() {
 			// 表头：浅灰底 + 底部分隔线 + 600 字重。
 			header := ui.Row(c).FillWidth().
-				Background(t.Background.Mix(t.Surface, 0.5)).
+				Background(internal.FillAlter(t)).
 				Border(1, t.Border).
 				BorderWidth(0, 0, 1, 0)
 			if cfg.bordered {
@@ -299,7 +299,7 @@ func Table(c *ui.Context, columns []TableColumn, rows [][]string, opts ...TableO
 						rowEl.BorderWidth(0, 0, 0, 0)
 					}
 					if rowEl.Hovered() {
-						rowEl.Background(t.Background.Mix(t.Surface, 0.5))
+						rowEl.Background(internal.FillAlter(t))
 					}
 					buildCells(idx, rowEl)
 				}).Height(cfg.virtualH)
@@ -320,7 +320,7 @@ func Table(c *ui.Context, columns []TableColumn, rows [][]string, opts ...TableO
 					case selected:
 						rowEl.Background(internal.SelectionBg(t))
 					case cfg.selection != nil && rowEl.Hovered():
-						rowEl.Background(t.Background.Mix(t.Surface, 0.5))
+						rowEl.Background(internal.FillAlter(t))
 					}
 					buildCells(idx, rowEl)
 					if cfg.selection != nil && rowEl.Clicked() {
@@ -347,7 +347,7 @@ func Table(c *ui.Context, columns []TableColumn, rows [][]string, opts ...TableO
 					Padding(cellPad(t, cfg.size)).
 					AlignItems(ui.Center).
 					Border(1, t.Border).BorderWidth(1, 0, 0, 0).
-					Background(t.Background.Mix(t.Surface, 0.5))
+					Background(internal.FillAlter(t))
 				row.Children(func() { cfg.summary(c) })
 			}
 			if len(rows) == 0 {

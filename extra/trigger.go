@@ -25,7 +25,7 @@ func triggerBox(c *ui.Context, t *ui.Theme, text string, isPlaceholder bool, dis
 		AlignItems(ui.Center)
 	if disabled {
 		// 禁用底色用统一 helper（亮 #F5F5F5 / 暗比容器略亮），不能用
-		// t.Background——暗色 BgLayout=#000 会在卡片上挖出一个更黑的洞。
+		// t.Background——那已经是容器色，禁用态会和可点态无法区分。
 		el.Background(internal.FillDisabled(t)).Border(1, t.Border)
 	} else {
 		el.Background(t.Surface).Border(1, t.Border)

@@ -51,7 +51,7 @@ func List(c *ui.Context, state *ui.ListState, n int, row func(int), opts ...List
 		if cfg.selection != nil && cfg.selection.Has(i) {
 			el.Background(internal.SelectionBg(t))
 		} else if el.Hovered() {
-			el.Background(t.Background.Mix(t.Surface, 0.5))
+			el.Background(internal.FillAlter(t))
 		}
 		el.Children(func() { row(i) })
 	}).FillWidth()

@@ -15,6 +15,8 @@
 
 ### 修复
 
+- **浮层灰底**：MyGo 用 `Theme.Background` 画浮层面板（`stylePanel`）、窗口底与未选中复选框，而桥接层把 `Background` 映射成了页面底色 `colorBgLayout`（亮 `#f5f5f5` / 暗 `#000`），于是 Select 多选、Popconfirm、Popover、Cascader、TreeSelect、Mentions、日期/时间面板、取色板、TokenField 候选、Tour 卡片全部带一层页面灰。现在 `Background` 映射为容器色 `colorBgContainer`，页面底色改由 `internal.LayoutBg` 显式提供（Gallery 内容区、Segmented 承托底、表头/斑马纹、滑轨槽等 20 处派生同步迁移）。
+- **浮层尺寸**：`ui.Popover` 默认给面板 `MinWidth(锚点宽)` + 页面灰底；自绘浮层改走 `ui.PopoverBase` + `internal.PopupPanel`，面板按内容宽度、容器色、1px 描边与轻阴影（Select 多选面板从整行宽收回到 224px 内容宽）。
 - **字号下限（可读性）**：控件/示例/Gallery 里原本用 `internal.Rem(t, 0.86/0.9/0.95)` 直接设文本字号，紧凑档（基准 12）会算成 10–11px，DirectWrite 下笔画发虚。全部文本字号改走 `internal.FontText`（自带 12px 下限，antd `fontSizeSM`），紧凑档实测小字号节点 173 → 0。
 - **静态检查**：`internal/check` 新增「文本字号低于 12px」规则（`FontSize(10)` 与 `FontSize(Rem(…, <1))`），防止再退化。
 - **Gallery 工具条**：并排对比入口（docs/06 F2）此前只有 `g.compare` 状态、没有 UI 入口，文档承诺的亮暗/密度并排对比无法触达；工具条补回「对比：单栏 / 亮暗 / 密度」，并让总览页也具备主题 / 尺寸 / 品牌色工具条（原先总览页无法切主题）。

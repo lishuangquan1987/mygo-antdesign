@@ -2,6 +2,8 @@ package extra
 
 import (
 	"github.com/egoist/mygo/ui"
+
+	"github.com/lishuangquan1987/mygo-antdesign/internal"
 )
 
 // TreeSelectOption 定制 TreeSelect。
@@ -51,15 +53,13 @@ func TreeSelect(c *ui.Context, selected *string, nodes []TreeNode, opts ...TreeS
 	if trigger.Clicked() && !cfg.disabled {
 		*open = true
 	}
-	ui.Popover(c, trigger, open, func() {
-		panel := ui.Column(c).
+	ui.PopoverBase(c, trigger, open, func(panel ui.Element) {
+		internal.PopupPanel(t, panel)
+		box := ui.Column(c).
 			Width(t.Space(56)).
 			MaxHeight(t.Space(40)).
-			Padding(t.Space(1), 0).
-			Background(t.Surface).
-			Border(1, t.Border).
-			Radius(t.Radius)
-		panel.Children(func() {
+			Padding(t.Space(1))
+		box.Children(func() {
 			Tree(c, nodes, OnTreeNodeSelect(func(key string) {
 				*selected = key
 				*open = false

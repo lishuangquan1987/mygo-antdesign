@@ -126,7 +126,7 @@ func Transfer(c *ui.Context, items []TransferItem, right *[]string, opts ...Tran
 			head := ui.Row(c).FillWidth().
 				Height(t.Space(10)).
 				Padding(0, t.Space(4)).
-				Background(t.Background.Mix(t.Surface, 0.5)).
+				Background(internal.FillAlter(t)).
 				Justify(ui.SpaceBetween).AlignItems(ui.Center)
 			head.Border(1, t.Border)
 			head.BorderWidth(0, 0, 1, 0)

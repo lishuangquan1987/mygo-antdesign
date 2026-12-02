@@ -92,13 +92,11 @@ func Mentions(c *ui.Context, value *string, options []string, opts ...ControlOpt
 	}
 	*open = len(matches) > 0
 
-	ui.Popover(c, field, open, func() {
-		panel := ui.Column(c).Width(t.Space(40)).Gap(t.Space(1)).
-			Padding(t.Space(1)).
-			Radius(t.Radius).
-			Background(t.Surface).
-			Border(1, t.Border)
-		panel.Children(func() {
+	ui.PopoverBase(c, field, open, func(panel ui.Element) {
+		internal.PopupPanel(t, panel)
+		box := ui.Column(c).Width(t.Space(40)).Gap(t.Space(1)).
+			Padding(t.Space(1))
+		box.Children(func() {
 			for _, m := range matches {
 				item := ui.ButtonBase(c).FillWidth().
 					Height(t.Space(7)).

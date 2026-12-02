@@ -158,7 +158,7 @@ func Upload(c *ui.Context, opts ...UploadOption) ui.Element {
 		})
 		// 悬停高亮：文件拖入时边框与底色切换为品牌色。
 		if zone.FileDragOver() {
-			zone.Background(t.Accent.Mix(t.Background, 0.92)).Border(1, t.Accent)
+			zone.Background(t.Accent.Mix(internal.LayoutBg(t), 0.92)).Border(1, t.Accent)
 		} else {
 			zone.Background(t.Surface).Border(1, t.Border)
 			zone.BorderStyle(ui.BorderDashed)

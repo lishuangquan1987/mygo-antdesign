@@ -76,7 +76,11 @@ func TestControlScreenshots(t *testing.T) {
 				token = theme.Dark(theme.WithDensity(cb.density))
 			}
 			theme.Apply(c, token)
-			s(c)
+			// 基线画布保持页面底色（colorBgLayout）：主题桥接把
+			// Theme.Background 映射为容器色后，窗口底默认是白色，
+			// 这里显式铺一层页面底色，逐示例基线仍是「页面上的控件」。
+			page := ui.Column(c).Fill().Background(token.BgLayout)
+			page.Children(func() { s(c) })
 		}
 		tt := ui.NewTester(view, 480, 360)
 		tt.Frame()

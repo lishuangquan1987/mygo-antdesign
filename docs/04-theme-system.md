@@ -88,10 +88,10 @@ func WithSpacing(px float32) Option   // 高级用法，常规请用 WithDensity
 | `colorText` | 主文本 | `Text` | 直接写入 |
 | `colorTextSecondary` | 次要文本 | `TextMuted` | 直接写入 |
 | `colorTextLightSolid` | 主色上的文本 | `AccentText` | `WithAccent` 生成（浅色主色自动用深字） |
-| `colorBgContainer` | 组件容器背景 | `Surface` | 直接写入（亮 `#ffffff` / 暗 `#141414`） |
+| `colorBgContainer` | 组件容器背景（含浮层面板） | `Background` / `Surface` | 都写 `BgContainer`（亮 `#ffffff` / 暗 `#141414`）：MyGo 用 `Theme.Background` 画浮层面板、窗口底与未选中复选框，映射成页面色会让所有弹层变灰 |
 | `colorBgContainerHover` | 容器悬浮 | `SurfaceHover` | `BgContainer.Mix(Text, 0.06)`（≈ antd `colorFillSecondary`） |
 | `colorBgContainerPressed` | 容器按下 | `SurfacePressed` | `BgContainer.Mix(Text, 0.12)` |
-| `colorBgLayout` | 页面底色 | `Background` | 亮 `#f5f5f5` / 暗 `#000000` |
+| `colorBgLayout` | 页面底色 | —（`internal.LayoutBg(t)`） | 亮 `#f5f5f5` / 暗 `#000000`；应用/控件需要页面底色时用 `internal.LayoutBg`（亮 = `Surface.Mix(Text,0.04)`，暗 = 压到纯黑） |
 | `colorBorder` | 描边 | `Border` | 亮 `#d9d9d9` / 暗 `rgba(255,255,255,0.15)` |
 | `colorError` | 错误 | `Danger` | 亮 `#ff4d4f` / 暗 `#dc4446` |
 | `colorWarning` | 警告 | `Warning` | 亮 `#faad14` / 暗 `#d89614` |
@@ -133,7 +133,7 @@ theme.Sub(c *ui.Context, t *AntToken) ui.Element // 内部 ui.Themed(c, t.toThem
 `Apply` 内部流程（与 `bridge.go` 一致）：
 
 1. 按 `isDark` 选择 `ui.LightTheme()` / `ui.DarkTheme()` 为基底；
-2. 写入 Token 映射表中的颜色（`Accent` / `Danger` / `Warning` / `Success` / `Text` / `TextMuted` / `Background` / `Surface` / `Border`）；
+2. 写入 Token 映射表中的颜色（`Accent` / `Danger` / `Warning` / `Success` / `Text` / `TextMuted` / `Background`(=容器色) / `Surface` / `Border`）；
 3. 由 `BgContainer.Mix(Text, …)` 派生 `SurfaceHover` / `SurfacePressed`；
 4. 写入 `Radius` / `FontSize` / `Spacing`；
 5. 调用 `Theme.WithAccent(Primary)` 生成 `AccentHover` / `AccentPressed` / `Selection` / `Focus` / `AccentText`；

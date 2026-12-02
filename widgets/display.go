@@ -156,7 +156,7 @@ func Badge(c *ui.Context, count int, fn func()) ui.Element {
 				Background(t.Danger).
 				AlignItems(ui.Center)
 			badge.Children(func() {
-				ui.Text(c, text).TextColor(t.Background).FontSize(internal.FontText(t, 0.86)).SingleLine()
+				ui.Text(c, text).TextColor(t.Surface).FontSize(internal.FontText(t, 0.86)).SingleLine()
 			})
 			// 徽标中心骑在内容右上角上。
 			badge.AttachTo(anchor, ui.AnchorTopRight, ui.AnchorCenter)

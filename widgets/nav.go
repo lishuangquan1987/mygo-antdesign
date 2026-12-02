@@ -90,7 +90,7 @@ func Tabs(c *ui.Context, selected *int, labels []string, opts ...TabsOption) ui.
 					// 往下推 2px，选中页签顶边与同排其它页签错位（锯齿）。
 					tab.Height(h + t.Space(0.5))
 				} else {
-					tab.Background(t.Background.Mix(t.Surface, 0.5))
+					tab.Background(internal.FillAlter(t))
 				}
 				tab.Children(func() {
 					color := t.TextMuted
@@ -288,7 +288,7 @@ func Pagination(c *ui.Context, current *int, total int, opts ...PaginationOption
 			//（否则看起来仍可点）。
 			fg = t.TextMuted
 			if active {
-				btn.Background(t.Background.Mix(t.Surface, 0.5))
+				btn.Background(internal.FillAlter(t))
 			}
 		}
 		btn.Children(func() {
@@ -477,7 +477,7 @@ func Steps(c *ui.Context, current *int, labels []string, opts ...StepsOption) ui
 				if cfg.dot {
 					// antd progressDot：已完成/当前为实心点，未开始为浅色点。
 					d := t.Space(2)
-					dotColor := t.Background.Mix(t.Text, 0.15)
+					dotColor := internal.LayoutBg(t).Mix(t.Text, 0.15)
 					switch {
 					case failed:
 						dotColor = t.Danger
@@ -516,13 +516,13 @@ func Steps(c *ui.Context, current *int, labels []string, opts ...StepsOption) ui
 						icon.Icon(c, icon.Check, t.Space(3.5), icon.WithColor(t.AccentText))
 					})
 				case now:
-					circle.Background(t.Accent.Mix(t.Background, 0.85))
+					circle.Background(t.Accent.Mix(internal.LayoutBg(t), 0.85))
 					circle.Border(1, t.Accent)
 					circle.Children(func() {
 						ui.Textf(c, "%d", i+1).TextColor(t.Accent).FontSize(internal.Rem(t, 1.14))
 					})
 				default:
-					circle.Background(t.Background.Mix(t.Text, 0.05))
+					circle.Background(internal.LayoutBg(t).Mix(t.Text, 0.05))
 					circle.Children(func() {
 						ui.Textf(c, "%d", i+1).TextColor(t.TextMuted).FontSize(internal.Rem(t, 1.14))
 					})
@@ -593,13 +593,13 @@ func stepsVertical(c *ui.Context, t *ui.Theme, current *int, labels []string, cf
 							icon.Icon(c, icon.Check, t.Space(3.5), icon.WithColor(t.AccentText))
 						})
 					case now:
-						circle.Background(t.Accent.Mix(t.Background, 0.85))
+						circle.Background(t.Accent.Mix(internal.LayoutBg(t), 0.85))
 						circle.Border(1, t.Accent)
 						circle.Children(func() {
 							ui.Textf(c, "%d", i+1).TextColor(t.Accent).FontSize(internal.Rem(t, 1.14))
 						})
 					default:
-						circle.Background(t.Background.Mix(t.Text, 0.05))
+						circle.Background(internal.LayoutBg(t).Mix(t.Text, 0.05))
 						circle.Children(func() {
 							ui.Textf(c, "%d", i+1).TextColor(t.TextMuted).FontSize(internal.Rem(t, 1.14))
 						})

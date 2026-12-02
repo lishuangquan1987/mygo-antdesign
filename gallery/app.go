@@ -164,9 +164,10 @@ func (g *Gallery) View(c *ui.Context) {
 	theme.Apply(c, g.token())
 	ui.Row(c).Fill().Children(func() {
 		g.sidebar(c)
-		// 内容区显式用页面底色（antd colorBgLayout：亮 #f5f5f5 / 暗 #000），
-		// 让面板容器（Surface：白 / #141414）形成层级对比。
-		ui.Column(c).Fill().Grow(1).Background(c.Theme().Background).Children(func() {
+		// 内容区显式用页面底色（antd colorBgLayout：亮 #f5f5f5 / 暗 #000）。
+		// MyGo 的 Theme.Background 已是容器色（浮层/面板用它），页面底色
+		// 只能从 AntToken 取，否则卡片与页面同色、层级消失。
+		ui.Column(c).Fill().Grow(1).Background(g.token().BgLayout).Children(func() {
 			if g.selected == homeName {
 				g.homePage(c)
 				return
@@ -191,7 +192,7 @@ func segmented(c *ui.Context, items ...segItem) ui.Element {
 	group := ui.Row(c).
 		Padding(t.Space(0.5)).
 		Radius(t.Radius + t.Space(0.5)).
-		Background(t.Background).
+		Background(internal.LayoutBg(t)).
 		AlignItems(ui.Center)
 	group.Children(func() {
 		for _, it := range items {
@@ -515,7 +516,7 @@ func (g *Gallery) codeView(c *ui.Context, host ui.Element, page string, s sample
 	t := c.Theme()
 	area := ui.Column(c).FillWidth().
 		Padding(t.Space(4), t.Space(6)).
-		Background(t.Background)
+		Background(internal.LayoutBg(t))
 	area.Children(func() {
 		st := ui.Local(host, "gallery.code."+page+"."+s.Title, func() editor.State {
 			buf := editor.NewBuffer(s.Code)

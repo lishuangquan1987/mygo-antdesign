@@ -294,6 +294,8 @@ go run ./scripts/visualcheck -group 反馈 -theme dark -out .visualcheck
 | [10 控件改造清单](docs/10-checklist.md) | MyGo 原生控件 + antd 缺口控件的双清单打勾总览 |
 | [FAQ 与排障](docs/faq.md) | 常见问题：平台依赖、字体、Wayland、Gatekeeper、wasm 浏览器要求、状态管理 |
 | [教程](docs/tutorial/01-getting-started.md) | 从零写一个带主题的桌面窗口，逐步加入布局、表单与表格 |
+| [介绍文章](docs/articles/ant-design-for-go.md) | 「用 Go 写桌面应用，为什么还需要一套 Ant Design」——可直接发布 |
+| [awesome-go 投递](docs/awesome-go.md) | 收录门槛对照、当前差距、条目文本与 PR 模板 |
 | [CHANGELOG](CHANGELOG.md) | 版本变更记录 |
 
 ## 版本与发布

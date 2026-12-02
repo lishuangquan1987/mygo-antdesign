@@ -1,8 +1,7 @@
 # 发布构建：为 Gallery 示例程序生成各平台安装包，并上传到 GitHub Release。
 #
-# 触发方式：
-#   1. Release 发布（published）→ 自动构建并上传到该 Release 的附件。
-#   2. 手动触发（workflow_dispatch）→ 填入已存在的 tag，构建后上传到对应 Release。
+# 触发方式：仅在 Release 发布（published）时自动运行一次，构建并上传到该
+# Release 的附件。不提供手动触发按钮，避免与 release 事件重复发布。
 #
 # 产物：mygo-ant-design-gallery-<版本>-<系统>-<架构>.{zip,tar.gz}
 #   - zip：Windows / macOS
@@ -12,18 +11,14 @@ name: Release
 on:
   release:
     types: [published]
-  workflow_dispatch:
-    inputs:
-      tag:
-        description: "要发布到的 tag（例如 v0.3.0），必须已存在对应的 Release"
-        required: true
-        type: string
 
 permissions:
   contents: write
 
+# 同一个 tag 只允许一次发布在跑；cancel-in-progress 关掉，避免新一次把
+# 正在上传的那次打断、留下半套附件。
 concurrency:
-  group: release-${{ github.event.release.tag_name || inputs.tag }}
+  group: release-${{ github.event.release.tag_name }}
   cancel-in-progress: false
 
 env:
@@ -57,15 +52,11 @@ jobs:
         id: meta
         env:
           RELEASE_TAG: ${{ github.event.release.tag_name }}
-          INPUT_TAG: ${{ inputs.tag }}
         run: |
           set -euo pipefail
           tag="${RELEASE_TAG:-}"
           if [ -z "$tag" ]; then
-            tag="${INPUT_TAG:-}"
-          fi
-          if [ -z "$tag" ]; then
-            echo "::error::无法确定发布 tag：release 事件缺少 tag_name，手动触发请填写 tag"
+            echo "::error::无法确定发布 tag：release 事件缺少 tag_name"
             exit 1
           fi
           # 去掉前缀 v，便于拼装文件名（v0.3.0 -> 0.3.0）。

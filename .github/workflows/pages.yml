@@ -2,9 +2,8 @@
 #
 # 预览地址：https://lishuangquan1987.github.io/mygo-antdesign/
 #
-# 触发方式：
-#   1. Release 发布（published）→ 用该 tag 的代码构建，预览更新为发布版内容。
-#   2. 手动触发（workflow_dispatch）→ 不填 tag 用 main 最新代码，填 tag 则构建该 tag。
+# 触发方式：只在 Release 发布（published）时运行一次，用该 tag 的代码构建，
+# 预览站更新为发布版内容。不提供手动触发按钮（发布只认 release 事件一个入口）。
 #
 # 优化（均已在本地 Chromium 实测）：
 #   1. wasm 以 gzip 分发（27MB -> 6.9MB），index.html 用浏览器端
@@ -18,12 +17,6 @@ name: Pages
 on:
   release:
     types: [published]
-  workflow_dispatch:
-    inputs:
-      tag:
-        description: "要预览的 tag（例如 v0.3.0）；留空则构建 main 最新代码"
-        required: false
-        type: string
 
 permissions:
   contents: read
@@ -31,8 +24,8 @@ permissions:
   id-token: write
 
 concurrency:
-  group: pages-${{ github.ref }}
-  cancel-in-progress: true
+  group: pages-release
+  cancel-in-progress: false
 
 env:
   # 改为 true 则 web 预览不含 native 示例（省约 7MB / gz 省 1.8MB）
@@ -46,14 +39,16 @@ jobs:
         id: meta
         env:
           RELEASE_TAG: ${{ github.event.release.tag_name }}
-          INPUT_TAG: ${{ inputs.tag }}
         run: |
           set -euo pipefail
-          tag="${RELEASE_TAG:-${INPUT_TAG:-}}"
-          # 有 tag 构建该 tag（发布版）；无 tag 构建 main 最新代码。
-          ref="${tag:-${{ github.ref }}}"
+          tag="${RELEASE_TAG:-}"
+          if [ -z "$tag" ]; then
+            echo "::error::无法确定构建 tag：release 事件缺少 tag_name"
+            exit 1
+          fi
+          # 发布版：始终构建该 tag 的代码
+          ref="$tag"
           version="${tag#v}"
-          [ -z "$version" ] && version="dev"
           echo "ref=$ref" >> "$GITHUB_OUTPUT"
           echo "version=$version" >> "$GITHUB_OUTPUT"
 
@@ -95,9 +90,10 @@ jobs:
           WASM=$(ls *.wasm)
           # -n：不写时间戳，内容寻址文件名与产物一一对应，可长期缓存
           gzip -9 -n -k "$WASM"
-          python3 - "$WASM.gz" <<'PY'
-          import sys
+          VERSION="${{ steps.meta.outputs.version }}" python3 - "$WASM.gz" <<'PY'
+          import os, sys
           gz = sys.argv[1]
+          VERSION = os.environ.get("VERSION", "dev")
           html = """<!doctype html>
           <html lang="en">
           <head>
@@ -112,6 +108,7 @@ jobs:
           .spinner line { stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
           @keyframes spin { to { transform: rotate(360deg); } }
           .error { max-width: 80%; white-space: pre-wrap; }
+          .ver { position: fixed; left: 8px; bottom: 6px; font-size: 11px; opacity: .55; }
           </style>
           </head>
           <body>
@@ -121,6 +118,7 @@ jobs:
           for i in range(12):
               html += f'<line y1="-5.5" y2="-10" opacity="{max(1-0.08*i, 0.2):.2f}" transform="rotate({-30*i})" />\n'
           html += """</g></svg>
+          <div class="ver">v""" + VERSION + """</div>
           <script src="wasm_exec.js"></script>
           <script>
           async function boot() {
@@ -145,6 +143,11 @@ jobs:
           """ % gz
           open("index.html", "w").write(html)
           PY
+          # 版本标记：页面加载前先显示构建版本，一眼确认线上是不是刚发布的版本；
+          # 也用于排查「发布后网站还是旧的」。
+          echo "${{ steps.meta.outputs.version }}" > BUILD_VERSION.txt
+          # 关闭 Jekyll：避免以下划线开头的资源被 Pages 忽略。
+          touch .nojekyll
           ls -lh
 
       - name: 上传 Pages 产物
@@ -159,6 +162,31 @@ jobs:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
+      - name: 诊断 Pages 配置
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          echo "build_type 应为 workflow；否则到 Settings → Pages 把 Source 改成 GitHub Actions"
+          gh api "repos/${{ github.repository }}/pages" \
+            --jq '"pages: build_type=\(.build_type) url=\(.html_url)"' || true
+
       - name: 部署到 GitHub Pages
         id: deployment
         uses: actions/deploy-pages@v4
+        with:
+          # Pages 刚切到 Actions 源时，环境首次初始化可能让头一次部署失败；
+          # 自动重试三次，避免「点了发布但网站没更新」。
+          error_status_bail: false
+          retry_count: 3
+          # 产物在 Actions 里的保留时间（默认 1 天会很快过期，排障时找不到）
+          artifact_name: github-pages
+
+      - name: 确认部署结果
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          echo "部署地址：${{ steps.deployment.outputs.page_url }}"
+          gh api "repos/${{ github.repository }}/pages/deployments?per_page=1" \
+            --jq '.[0] | "最近一次部署：\(.status) \(.environment) \(.created_at)"' || true

@@ -59,7 +59,7 @@ Gallery 已编译为 WebAssembly 并托管在 GitHub Pages，无需安装即可�
 
 **👉 [https://lishuangquan1987.github.io/mygo-antdesign/](https://lishuangquan1987.github.io/mygo-antdesign/)**
 
-- 由 [.github/workflows/pages.yml](.github/workflows/pages.yml) 自动构建：发布 Release 时预览更新为发布版内容，也可在 Actions 页面手动触发（可指定 tag）。
+- 由 [.github/workflows/pages.yml](.github/workflows/pages.yml) 自动构建：发布 Release 时预览更新为发布版内容（不提供手动触发，发布只认 release 事件一个入口）。
 - wasm 以 gzip 分发并在浏览器端解压加载，首次下载约 7 MB；受 WebAssembly 单线程与 Go 运行时限制，交互流畅度略低于桌面版，长列表场景建议使用桌面版。
 
 ## 本地运行 Gallery
@@ -98,7 +98,7 @@ bin\gallery.exe
 
 **方式三：下载安装包**
 
-到 [Releases](https://github.com/lishuangquan1987/mygo-antdesign/releases) 下载对应平台的归档（`mygo-ant-design-gallery-<版本>-<系统>-<架构>.zip|tar.gz`），解压后运行其中的 `mygo-ant-design-gallery` 可执行文件。安装包由 [Release 工作流](.github/workflows/release.yml) 在发布时自动构建并上传；也可在 Actions 页面手动触发，填入已发布的 tag（草稿 Release 不可见）后构建并上传到对应 Release。
+到 [Releases](https://github.com/lishuangquan1987/mygo-antdesign/releases) 下载对应平台的归档（`mygo-ant-design-gallery-<版本>-<系统>-<架构>.zip|tar.gz`），解压后运行其中的 `mygo-ant-design-gallery` 可执行文件。安装包由 [Release 工作流](.github/workflows/release.yml) 在发布时自动构建并上传。
 
 > Linux 下若无法弹出窗口，请确认已安装 X11/Wayland 运行库；macOS 首次运行如被 Gatekeeper 拦截，可在「系统设置 → 隐私与安全性」中允许，或执行 `xattr -dr com.apple.quarantine mygo-ant-design-gallery`。
 
@@ -263,8 +263,8 @@ go run ./scripts/visualcheck -group 反馈 -theme dark -out .visualcheck
 ## 版本与发布
 
 - 遵循 [语义化版本](https://semver.org/lang/zh-CN/)；当前版本 **v0.5.0**。
-- 发布流程：创建 Release → [Release 工作流](.github/workflows/release.yml) 自动为 5 个平台构建 Gallery 安装包并上传到该 Release 附件；同时 [Pages 工作流](.github/workflows/pages.yml) 用该 tag 构建并更新[在线预览](#在线预览)。两者也可在 Actions 页面手动触发（`workflow_dispatch`；Release 需填入已存在的 tag，Pages 留空 tag 则预览 main 最新代码）。
-- **注意**：`release` 事件使用的是 **tag 内的 workflow 文件**。如果某个旧 tag 的工作流版本较老（例如 v0.2.0 之前），它的 Release 构建可能失败；此时请在 Actions 页面手动触发 `Release`（workflow 取 main 上的最新版本），填入该 tag 重新上传，或基于最新 main 打新 tag 发布。
+- 发布流程：创建 Release → [Release 工作流](.github/workflows/release.yml) 自动为 5 个平台构建 Gallery 安装包并上传到该 Release 附件；同时 [Pages 工作流](.github/workflows/pages.yml) 用该 tag 构建并更新[在线预览](#在线预览)。两个工作流都只由 `release: published` 触发一次，Actions 页面没有手动触发按钮；直接 push 到 main 也不触发任何工作流（CI 只在 Pull Request 上运行）。
+- **注意**：`release` 事件使用的是 **tag 内的 workflow 文件**。如果某个旧 tag 的工作流版本较老（例如 v0.2.0 之前），它的 Release 构建可能失败；此时基于最新 main 重新打 tag 发布即可。
 - 历史版本与变更见 [CHANGELOG.md](CHANGELOG.md) 与 [Releases](https://github.com/lishuangquan1987/mygo-antdesign/releases)。
 
 ## 贡献

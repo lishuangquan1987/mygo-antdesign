@@ -300,7 +300,7 @@ WBS A–F 全部完成（见 §11），v0.3.0 已发布。以下为后续可选�
 ### 11.2 v0.2（已推送、待打 tag）
 
 - README 重写「快速开始」：CI/Release 徽章、Gallery 首图、可编译最小示例、`go run ./gallery`、Release 安装包入口。
-- CI：Release 工作流（5 平台交叉编译安装包，release 后自动附加，支持 `workflow_dispatch`），已真实运行验证。
+- CI：Release 工作流（5 平台交叉编译安装包，release 后自动附加；只由 `release: published` 触发，无手动入口），已真实运行验证。
 - `extra` 新增 **Cascader** 与 **TreeSelect**（基于 `ui.Popover` 组合），含示例与测试。
 - 截图基线改为按平台生效（`samples/golden/manifest.json`），修复 Linux CI 上跨平台字体渲染导致的永久失败。
 

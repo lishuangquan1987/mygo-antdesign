@@ -15,6 +15,9 @@
 
 ### 修复
 
+- **发布流程收敛为单一入口**：Release 与 Pages 两个工作流都只由 `release: published` 触发一次，去掉 `workflow_dispatch` 手动按钮（此前发布一次会同时触发两条工作流、Actions 页面还有多个手动入口）；并发组改为按 tag 串行，不再 `cancel-in-progress`（避免打断正在上传的那次）。
+- **push 不再触发 Actions**：CI 只在 `pull_request` 上运行，直接 push 到 main 不跑任何工作流。
+- **发布后网站仍是旧的**：Pages 的 `deploy` 曾失败而页面仍指向旧产物；部署步骤改为重试 3 次、补 `.nojekyll`、产物保留期与诊断输出；页面左下角显示构建版本号（`BUILD_VERSION.txt`），一眼确认线上是否已是新版本。注意浏览器对 Pages 有 10 分钟缓存，发布后如仍看到旧页请强制刷新。
 - **列表选中行**：`ListState.Selected` 由 MyGo 用主色实底画整行，行内文字仍是正文色（黑字压主色蓝，几乎不可读）。选中行改为 antd 的浅主色底（`colorPrimaryBg`），正文色保持可读；多选与单选共用同一底色。
 - **开关**：关闭态滑块被 `ButtonBase` 的默认主轴居中浮在轨道中间（开启态靠 Margin 侥幸贴边）。轨道改 `Justify(Start)`，滑块贴左 2px；关闭态轨道色从 `Border`(#d9d9d9) 改为 antd 的 25% 正文色(#bfbfbf)，白滑块不再「消失」在轨道里。
 - **滑动条**：MyGo 原生手柄是 20×16 白色胶囊、只有一层 8% 阴影勾边，白卡片上几乎看不见。改为自绘 antd 手柄（14px 白圆 + 2px 主色环）与 4px `fillSecondary` 轨道，`OnChange`/禁用语义不变。
@@ -108,7 +111,7 @@
 - **第十一批：子包示例补齐**：`samples/native` 增加 CodeEditor、ChartPlot、RichTextEditor、RemoteImage 示例（共 10 个）；RemoteImage 因网络依赖加入基线排除表；示例总数 84、基线 324 张。
 - **第十二批：按文档计划收尾**：Gallery 新增「尺寸 小/中/大」全局切换，代码区改为 `ui/editor` 只读代码视图（语法高亮 + 行号）；主题新增 `theme.HighContrast()` 高对比预设与 `WithTextInverse`（桥接 `InverseText`）；docs/01、03、04、06、07 的状态与 TODO 同步更新。
 - **README 截图更新**：`docs/images/gallery.png`（1280×800 亮色）、`gallery-dark.png`、`quickstart.png` 由 `WRITE_DOCS_SCREENSHOTS=1 go test ./gallery -run TestWriteDocsScreenshots` 重新生成。
-- **Release 工作流说明**：`release` 事件使用 tag 内 workflow 版本；旧 tag 失败时可在 Actions 手动触发（main 最新 workflow）并填入该 tag 重传。
+- **Release 工作流说明**：`release` 事件使用 tag 内 workflow 版本；旧 tag 失败时可在 Actions 手动触发（main 最新 workflow）并填入该 tag 重传。（后续已取消手动入口，改为只认 `release` 事件，见 Unreleased「发布流程收敛为单一入口」。）
 
 - **README 重写**为标准开源项目结构：徽章、特性、Gallery 本地构建/运行、安装、快速开始、控件覆盖表、主题与密度、开发测试、项目结构、文档索引、发布与贡献。
 - **CI/Release 工作流重写**：Release 发布自动构建 5 平台 Gallery 安装包并上传附件；`workflow_dispatch` 支持填入已发布 tag 手动构建并上传到对应 Release；补充并发控制、Release 存在性校验与构建摘要。

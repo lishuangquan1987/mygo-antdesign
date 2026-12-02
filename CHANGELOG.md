@@ -4,9 +4,22 @@
 
 ## [Unreleased]
 
+（暂无）
+
+## [0.6.0] - 2026-12-02
+
 ### 新增
 
-__UNRELEASED_NEW__
+- **静态控件文档站**（`scripts/docsite`）：复用 `samples` 注册表与截图基线，为 99 个控件页生成可被搜索引擎索引的 HTML（中英文名 / 简介 / 示例代码 / 截图 / 在线体验深链），附控件目录、`sitemap.xml`、`robots.txt`、`llms.txt`、favicon 与 OG 图片；随 Release 的 `pages` 任务一起部署到 <https://lishuangquan1987.github.io/mygo-antdesign/controls/>。wasm 首页补 `lang="zh-CN"`、description / canonical / OG 标签与 `<noscript>` 文档入口。
+- **`ant` 门面包**：`import "github.com/lishuangquan1987/mygo-antdesign/ant"` 无需再起别名；由 `scripts/genfacade` 从 `widgets` 导出符号生成（`go generate ./widgets`），`ant/facade_test.go` 与 CI 守卫保证不过期。
+- **文档**：英文 `README.en.md`；`docs/faq.md`（平台依赖 / 字体 / Wayland / Gatekeeper / wasm 浏览器要求 / 状态管理 / 基线平台）；`docs/tutorial/01-getting-started.md` 入门教程（3 个完整程序，`docs/tutorial/tutorial_test.go` 在 CI 中逐块编译）；`widgets/doc.go`、`extra/doc.go` 独立包注释。
+- **Godoc Example**：`ExampleButton` / `ExampleInput` / `ExampleForm` / `ExampleTable` / `theme.Example`，pkg.go.dev 可直接运行。
+- **发布**：Release 附件附 `SHA256SUMS`（新 `checksums` 任务按实际附件生成）与 SLSA 构建来源证明（`actions/attest-build-provenance`）；`scripts/releasenotes` 从 CHANGELOG 生成 Release notes；README 补 `go install`、校验与证明验证说明。
+- **社区**：新增 `CODE_OF_CONDUCT.md`（Contributor Covenant 2.1）与 `NOTICE.md`（第三方许可汇总：go-qrcode、@ant-design/icons、依赖许可）；README 增加商标免责声明、「稳定性」小节（0.x API 承诺）、FAQ / 教程入口、Discussions 与 `good first issue` 引导；开启 GitHub Discussions、补齐 16 个 topics、homepage 指向在线预览站、关闭空 Wiki、合并 3 个 Dependabot PR、新建 8 个贡献者 Issue。
+- **工程**：`Makefile` 新增 `lint` / `style` / `docsite` 目标，`check` 拆为 fmt-check / vet / lint / test / style；CI 改为 PR + push main 触发，Go 矩阵覆盖最低版本与最新稳定版，gofmt 步骤内校验门面是否过期；`go.mod` 下限由依赖决定为 1.27.3。
+- **文档口径**：README 构造函数数 141+7 → 150+7（按 `func X(c *ui.Context…)` 统计），截图基线 manifest 路径修正为 `samples/golden/controls/manifest.json`，快速开始与 `gallery/quickstart.go` 统一为 `ant` 别名。
+
+- **文件按功能重命名**：`widgets/gaps2.go` → `feedback_more.go`、`mygo_names.go` → `mygo_aliases.go`、`native_packages.go` → `subpackages.go`、`new_features_test.go` → `antd_parity_test.go`、`gallery/audit2_test.go` → `audit_screenshots_test.go`；`mygo.json` 版本 0.1.0 → 与 Release 同步。
 
 ### 修复
 
@@ -172,7 +185,8 @@ __UNRELEASED_NEW__
 - 44 个 antd 图标常量（`icon/`）。
 - Gallery 示例应用骨架 + 全部设计文档（`docs/01`–`docs/08`、ADR）。
 
-[Unreleased]: https://github.com/lishuangquan1987/mygo-antdesign/compare/v0.5.4...HEAD
+[Unreleased]: https://github.com/lishuangquan1987/mygo-antdesign/compare/v0.6.0...HEAD
+[0.6.0]: https://github.com/lishuangquan1987/mygo-antdesign/compare/v0.5.4...v0.6.0
 [0.5.4]: https://github.com/lishuangquan1987/mygo-antdesign/compare/v0.5.3...v0.5.4
 [0.5.3]: https://github.com/lishuangquan1987/mygo-antdesign/compare/v0.5.2...v0.5.3
 [0.5.2]: https://github.com/lishuangquan1987/mygo-antdesign/compare/0.5.1...v0.5.2

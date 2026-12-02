@@ -44,7 +44,7 @@
 | 缺口控件 | ≥ 12 | `extra/` **7** + `widgets/` 内 **40+**（Pagination / Steps / Alert / Card / Tag / Badge / Empty / Result / Skeleton / Statistic / Descriptions / Timeline / List / Spin / Confirm / Tooltip / Popconfirm / Collapse / Form / Drawer / Image / ColorPicker / ColorPanel / 环形 Progress / Toggle / ToggleGroup / Affix / StepsDot / StepsSizeSmall / TableSummary / SelectGrouped / CardSmall / AlertBanner 等） |
 | 主题预设 | 4 套（亮/暗 × 标准/紧凑） | ✅ 通过 `Light/Dark × Comfortable/Compact` 组合得到 |
 | 示例覆盖率 | 每个控件 ≥ 1 个示例页 | ✅ **13 个示例分组 / 291 个示例片段 / 99 个控件页**，每个控件独立成页 |
-| 视觉回归 | 每个示例 × 主题组合 | ✅ **3 张 Gallery 级基线** + **1132 张逐示例基线**（4 组合：亮/暗 × 标准/紧凑，按平台生效） |
+| 视觉回归 | 每个示例 × 主题组合 | ✅ **3 张 Gallery 级基线** + **1144 张逐示例基线**（4 组合：亮/暗 × 标准/紧凑，按平台生效） |
 
 > 现状与目标之间的差距已收敛：WBS A–F 全部完成（见 §5、§11），示例与截图基线均达目标。剩余仅为 §12 登记的 MyGo 上游能力限制项与下面 §10 的可选增强。
 
@@ -220,7 +220,7 @@ theme.Apply(c, theme.Light(theme.WithPrimary(ui.Hex("#1677ff")), theme.WithDensi
 | F3 | 代码视图（真实源码 + 只读展示） | 2 | ✅ | `ui/editor` 只读代码视图（语法高亮 + 行号）+ 复制代码按钮 |
 | F4 | 示例注册表 + 分类 | 1 | ✅ | `samples/registry.go` |
 | F5 | `go:embed` 片段提取 | 2 | ✅ | `samples/extract.go` |
-| F6 | 截图生成与回归 | 3 | ✅ | 3 张 Gallery 级 + 1132 张逐示例基线（4 组合）；README 嵌图自动化（`TestWriteDocsScreenshots`） |
+| F6 | 截图生成与回归 | 3 | ✅ | 3 张 Gallery 级 + 1144 张逐示例基线（4 组合）；README 嵌图自动化（`TestWriteDocsScreenshots`） |
 | | **小计** | **14** | | |
 
 **总计估算：约 121 人日**（立项估算；示例编写约 21 人日摊入各控件）。单人约 6 个月，2 人并行约 3.5 个月。
@@ -257,7 +257,7 @@ W13-18 M4 缺口控件 + 缺口示例 + 图标 + 文档嵌图 + 发布
 4. **交互测试**：`TestGalleryInteractions` / `TestGallerySampleInteraction` 验证切换与点击反馈；控件级 `_test.go` 覆盖点击/键入/禁用/加载态。
 5. **CI 门禁**：`gofmt` + `go vet` + `go test ./...` + 静态检查全部通过才允许合并。
 
-> 已全部实现：逐控件/逐示例截图基线（1132 张）、文档嵌图自动化（`TestWriteDocsScreenshots`）、表格千行宏基准（`BenchmarkTable1k`）。
+> 已全部实现：逐控件/逐示例截图基线（1144 张）、文档嵌图自动化（`TestWriteDocsScreenshots`）、表格千行宏基准（`BenchmarkTable1k`）。
 ## 9. 风险登记册
 
 | 风险 | 概率/影响 | 应对 |
@@ -349,4 +349,4 @@ WBS A–F 全部完成（见 §11），v0.3.0 已发布。以下为后续可选�
 | 2026-11-26 | A1–A8、F1–F5、B1 完成；v0.1.0 进度表初版 |
 | 2026-11-27 | v0.1.0 发布（9 组换肤 + 首批缺口 + 图标）；v0.2 Cascader/TreeSelect；本文档按「实现状态」重写，修正 MyGo 版本与 API 名、区分「设计/已实现」 |
 | 2026-11-27 | v0.3 进行中：P1 缺口控件 Empty/Result/Skeleton/Statistic/Descriptions/Timeline/Spin 落地；P2 的 Tooltip/Popconfirm/Collapse/Form 落地（含示例、测试、visualcheck 工具）；截图基线改为按平台生效 |
-| 2026-11-29 | 全量状态核对：WBS A–F 全部完成并更新 §1 指标（148 构造 / 291 片段 / 1132 逐示例基线）、§6 里程碑、§8 测试策略（逐示例基线与嵌图自动化已实现）；v0.4/v0.5 补记入 §1 版本表 |
+| 2026-11-29 | 全量状态核对：WBS A–F 全部完成并更新 §1 指标（148 构造 / 291 片段 / 1144 逐示例基线）、§6 里程碑、§8 测试策略（逐示例基线与嵌图自动化已实现）；v0.4/v0.5 补记入 §1 版本表 |

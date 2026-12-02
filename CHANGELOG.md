@@ -6,6 +6,7 @@
 
 ### 新增
 
+- **文档统计守卫**：新增 `samples/stats_test.go`，用真实注册表对比 README / docs 里手写的「控件页数 / 片段数 / 截图基线张数」，漂移即失败；顺带把过期的 288 片段 / 1132 基线修正为 291 / 1144。
 - **覆盖率与选项冒烟测试**：新增 `widgets/options_test.go`、`extra/options_test.go`、`theme/options_test.go`，逐一启用此前未被执行的 Option（按钮色/变体、卡片、折叠、空状态/骨架、表单布局、Tour/Anchor/FloatButton、Transfer/TreeSelect/Upload 等），包覆盖率 79.4% → **85.6%**（达到 awesome-go 的 80% 门槛）。
 - **对外推广材料**：新增 `docs/articles/ant-design-for-go.md`（可直接发布的技术文章：架构、三条硬约束、Gallery、Token 导出、与 Fyne/Gio 选型对比）与 `docs/awesome-go.md`（收录门槛逐条对照、当前差距、条目文本与 PR 模板、渠道清单）。
 - **包管理器分发**：新增 `packaging/`（Homebrew formula 与 Scoop manifest 模板 + 一次性配置说明）与 `scripts/pkgmeta`——读取 Release 的 `SHA256SUMS` 渲染出 `mygo-ant-design-gallery.rb` / `.json`，Release 工作流的 `packaging` 任务自动上传附件；配置 `PACKAGING_PUSH_TOKEN` 后还会把清单推到 `homebrew-tap` / `scoop-bucket`。README「本地运行 Gallery」补 `brew install` 与 `scoop install` 两条命令。

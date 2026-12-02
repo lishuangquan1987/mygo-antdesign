@@ -157,9 +157,9 @@ func ExampleSelectMulti() {
 	}
 	tt := ui.NewTester(view, 360, 320)
 	tt.Frame()
-	tt.Click("多选下拉") // 打开候选浮层
+	_ = tt.Click("多选下拉") // 打开候选浮层
 	tt.Frame()
-	tt.Click("前端")
+	_ = tt.Click("前端")
 	tt.Frame()
 	fmt.Println("selected:", tags)
 	fmt.Println("changed:", calls)

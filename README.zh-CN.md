@@ -1,4 +1,6 @@
-# mygo-antdesign
+# mygo-antdesign（中文说明）
+
+> 本文是英文 [README](README.md) 的中文补充，内容与英文版同步；API 名、代码与徽章保持英文。
 
 [![CI](https://github.com/lishuangquan1987/mygo-antdesign/actions/workflows/ci.yml/badge.svg)](https://github.com/lishuangquan1987/mygo-antdesign/actions/workflows/ci.yml)
 [![Release](https://github.com/lishuangquan1987/mygo-antdesign/actions/workflows/release.yml/badge.svg)](https://github.com/lishuangquan1987/mygo-antdesign/actions/workflows/release.yml)
@@ -8,7 +10,7 @@
 [![Go Report Card](https://goreportcard.com/badge/github.com/lishuangquan1987/mygo-antdesign)](https://goreportcard.com/report/github.com/lishuangquan1987/mygo-antdesign)
 [![License](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
-[English](README.md) | **中文** · [在线预览](https://lishuangquan1987.github.io/mygo-antdesign/) · [控件文档](https://lishuangquan1987.github.io/mygo-antdesign/controls/) · [FAQ](docs/guides/faq.md)
+[English (primary)](README.md) | **中文（补充）** · [在线预览](https://lishuangquan1987.github.io/mygo-antdesign/) · [控件文档](https://lishuangquan1987.github.io/mygo-antdesign/controls/) · [FAQ](docs/guides/faq.md)
 
 > Ant Design 设计风格的 [MyGo](https://github.com/egoist/mygo) 原生 UI 控件库：为 `package ui` 提供完整的 antd 视觉、交互与设计 Token，并补齐 antd 有而 MyGo 暂缺的控件。
 >

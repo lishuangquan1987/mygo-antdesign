@@ -1,15 +1,17 @@
-// Command genfacade 生成统一入口包 ant：目录名与包名一致，使用者只 import
-// 这一个包即可同时拿到
+// Command genfacade 生成唯一公开包 ant：使用者只 import 这一个包即可同时拿到
 //
-//	widgets  换肤后的控件（Button / Table / Form …）
-//	theme    主题与 Token（Light / Dark / Apply / Sub / AntToken …）
-//	extra    缺口控件（Tree / Upload / Transfer / Carousel / QRCode …）
-//	icon     antd 图标常量与渲染函数（Close / Search / Icon / WithColor …）
+//	internal/widgets  换肤后的控件（Button / Table / Form …）
+//	internal/theme    主题与 Token（Light / Dark / Apply / Sub / AntToken …）
+//	internal/extra    缺口控件（Tree / Upload / Transfer / Carousel / QRCode …）
+//	internal/icon     antd 图标常量与渲染函数（Close / Search / Icon / WithColor …）
+//
+// 实现包全部下沉在 internal/ 下，外部只能通过 ant 使用（Go 的 internal 规则
+// 在编译期保证这一点）。
 //
 // 门面里的每个符号都是源包对应导出符号的别名（类型 / 常量 / 变量）或一行
 // 转发函数，注释原样复制；四个源包仍可直接导入，两套写法可混用。
 //
-//	go generate ./widgets        # 在仓库根目录执行，重新生成 ant/ant.go
+//	go generate ./ant        # 在仓库根目录执行，重新生成 ant/ant.go
 //	go run ./tools/genfacade   # 等价（默认 -root . -out ant/ant.go）
 //
 // 跨包重名由 sources 顺序 + renames 显式改名（见下），改不掉的冲突会让生成
@@ -47,10 +49,10 @@ type source struct {
 
 // sources 顺序决定同名符号的优先级（先到先得）；真正的冲突用 renames 解决。
 var sources = []source{
-	{"widgets", "widgets"},
-	{"theme", "theme"},
-	{"extra", "extra"},
-	{"icon", "icon"},
+	{"widgets", "internal/widgets"},
+	{"theme", "internal/theme"},
+	{"extra", "internal/extra"},
+	{"icon", "internal/icon"},
 }
 
 // renames 处理跨包重名：
@@ -308,7 +310,8 @@ func generate(root string) ([]byte, error) {
 		aliases = append(aliases, a)
 	}
 	sort.Strings(aliases)
-	// 源包一律显式起别名：widgets 目录的包名是 ant，不写别名会找不到 widgets。
+	// 源包一律显式起别名：import 路径末段与包名不一定相同（且 internal/ 前缀
+	// 会让默认包名带歧义），写清别名可避免生成代码里出现意外的包名。
 	srcAlias := map[string]bool{}
 	for _, p := range pkgs {
 		srcAlias[p.src.alias] = true
@@ -346,11 +349,11 @@ func generate(root string) ([]byte, error) {
 //	ant.Tree(c, nodes, ant.TreeDefaultExpand())                       // extra.Tree
 //	ant.Icon(c, ant.Close, ant.Space(2.5), ant.WithColor(t.TextMuted)) // icon.Icon
 //
-// 本文件里的每个符号都是 widgets / theme / extra / icon 对应导出符号的别名
-// （类型 / 常量 / 变量）或一行转发函数，注释原样复制；四个源包仍可直接导入，
-// 两套写法可混用。跨包重名已显式改名：图标常量与控件同名时加 Icon 前缀
-// （ant.IconCalendar、ant.IconUpload），widgets.Icon（收 *ui.SVG）改名为
-// ant.SVGIcon。
+// 本文件里的每个符号都是 internal/widgets、internal/theme、internal/extra、
+// internal/icon 对应导出符号的别名（类型 / 常量 / 变量）或一行转发函数，注释
+// 原样复制。实现包全部位于 internal/ 下，外部无法直接导入——本包是唯一入口。
+// 跨包重名已显式改名：图标常量与控件同名时加 Icon 前缀（ant.IconCalendar、
+// ant.IconUpload），widgets.Icon（收 *ui.SVG）改名为 ant.SVGIcon。
 package ant
 
 import (

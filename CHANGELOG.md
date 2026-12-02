@@ -23,6 +23,10 @@
 ### 变更
 
 - **README 改为英文主文档**：`README.md` 重写为英文（定位、架构、安装、快速开始、主题、Token、控件覆盖、目录结构、开发与发版），中文作为补充放在 `README.zh-CN.md` 并在两处互相链接；删除 `README.en.md`。`gallery/quickstart_test.go` 现在同时校验中英两份 README 的「快速开始」代码块。
+- **实现包下沉 `internal/`（破坏性）**：`widgets` / `theme` / `extra` / `icon` 移到 `internal/` 下，`ant` 成为**唯一可导入**的包（Go 的 internal 规则在编译期保证）。目录/包名不一致随之消失（`internal/widgets` 的包名就是 `widgets`）。
+  - `tools/genfacade` 源目录改为 `internal/*`；`//go:generate` 移到 `ant/generate.go`，命令变为 `go generate ./ant`。
+  - 样式铁律检查、CI、Makefile、CONTRIBUTING/AGENTS、中英 README、FAQ、文章与设计文档同步；`internal/check` 扫描目录改为 `internal/widgets` + `internal/extra`。
+  - 若你曾直接 import `…/widgets`（包名 ant），请改为 `…/ant`，符号名不变（`widgets.Icon` → `ant.SVGIcon`、图标常量重名项加 `Icon` 前缀的规则不变）。
 - **目录结构按开源惯例整理**：
   - `docs/` 分目录：`design/`（01–10 与 antd 差距分析）、`guides/`（FAQ）、`tutorial/`、`articles/`、`decisions/`（ADR）、`meta/`（改进分析、投递材料）；新增 [docs/README.md](docs/README.md) 导航页。
   - 截图基线从 `samples/golden/` 移到 `samples/testdata/golden/`（Go 约定的 `testdata`，不被工具链与 `go list ./...` 当作包）。
@@ -50,7 +54,7 @@
 ### 重构
 
 - **拆分 `widgets/select.go`（1058 行）**：按控件拆为 `control.go`（通用选项与配置）、`checkbox.go`（Checkbox / CheckboxAll / Radio）、`switch.go`、`slider.go`（Slider / RangeSliderDouble / Rate）、`segmented.go`（Segmented / Toggle / ToggleGroup）、`select.go`（单选 + core）、`select_multi.go`、`select_search.go`、`combobox.go`（Combobox / AutoComplete）。纯文件移动，不改任何导出 API 与行为。
-- **`tools/genfacade` 按符号名排序输出**：门面内容与「符号写在哪个文件」解耦，拆文件/改名不再产生无意义 diff（`go generate ./widgets` 幂等）。
+- **`tools/genfacade` 按符号名排序输出**：门面内容与「符号写在哪个文件」解耦，拆文件/改名不再产生无意义 diff（`go generate ./ant` 幂等）。
 
 ### 修复
 
@@ -68,7 +72,7 @@
 ### 新增
 
 - **静态控件文档站**（`tools/docsite`）：复用 `samples` 注册表与截图基线，为 99 个控件页生成可被搜索引擎索引的 HTML（中英文名 / 简介 / 示例代码 / 截图 / 在线体验深链），附控件目录、`sitemap.xml`、`robots.txt`、`llms.txt`、favicon 与 OG 图片；随 Release 的 `pages` 任务一起部署到 <https://lishuangquan1987.github.io/mygo-antdesign/controls/>。wasm 首页补 `lang="zh-CN"`、description / canonical / OG 标签与 `<noscript>` 文档入口。
-- **`ant` 门面包**：`import "github.com/lishuangquan1987/mygo-antdesign/ant"` 无需再起别名；由 `tools/genfacade` 从 `widgets` 导出符号生成（`go generate ./widgets`），`ant/facade_test.go` 与 CI 守卫保证不过期。
+- **`ant` 门面包**：`import "github.com/lishuangquan1987/mygo-antdesign/ant"` 无需再起别名；由 `tools/genfacade` 从 `widgets` 导出符号生成（`go generate ./ant`），`ant/facade_test.go` 与 CI 守卫保证不过期。
 - **文档**：英文 `README.en.md`；`docs/guides/faq.md`（平台依赖 / 字体 / Wayland / Gatekeeper / wasm 浏览器要求 / 状态管理 / 基线平台）；`docs/tutorial/01-getting-started.md` 入门教程（3 个完整程序，`docs/tutorial/tutorial_test.go` 在 CI 中逐块编译）；`widgets/doc.go`、`extra/doc.go` 独立包注释。
 - **Godoc Example**：`ExampleButton` / `ExampleInput` / `ExampleForm` / `ExampleTable` / `theme.Example`，pkg.go.dev 可直接运行。
 - **发布**：Release 附件附 `SHA256SUMS`（新 `checksums` 任务按实际附件生成）与 SLSA 构建来源证明（`actions/attest-build-provenance`）；`tools/releasenotes` 从 CHANGELOG 生成 Release notes；README 补 `go install`、校验与证明验证说明。

@@ -12,9 +12,9 @@ import (
 	"github.com/egoist/mygo/ui"
 
 	"github.com/lishuangquan1987/mygo-antdesign/internal/golden"
+	"github.com/lishuangquan1987/mygo-antdesign/internal/theme"
 	samples "github.com/lishuangquan1987/mygo-antdesign/samples"
 	"github.com/lishuangquan1987/mygo-antdesign/samples/button"
-	"github.com/lishuangquan1987/mygo-antdesign/theme"
 )
 
 // goldenManifest 记录截图基线由哪个平台生成。

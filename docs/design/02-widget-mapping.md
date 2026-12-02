@@ -15,7 +15,7 @@
   - `Base` — 用对应的 `XxxBase` 重建外观（需要自定义内部结构）
   - `组合` — 用若干基础 Element / 控件拼装
   - `原生` — 不包装，直接使用 MyGo 控件，仅让主题色跟随
-- **状态**：`✅` 已在本库实现（`widgets/` 包名 `ant`，或 `extra/`）；`◻` 已列入计划未实现；`—` 明确不移植/保留原生。
+- **状态**：`✅` 已在本库实现（`internal/widgets` 或 `internal/extra`，由 `ant` 统一导出）；`◻` 已列入计划未实现；`—` 明确不移植/保留原生。
 
 ## 一、通用与基础
 
@@ -126,7 +126,7 @@
 
 ## 六、换肤统一范式
 
-所有换肤控件遵循同一模板（以 Button 为例，与 `widgets/button.go` 一致）：
+所有换肤控件遵循同一模板（以 Button 为例，与 `internal/widgets/button.go` 一致）：
 
 ```go
 // 真实实现的结构示意：状态色集中在 internal.ButtonColors，
@@ -159,7 +159,7 @@ func Button(c *ui.Context, label string, opts ...ButtonOption) ui.Element {
 
 - MyGo v0.10.0 的 `ui` 包共 **102 个返回 `Element` 的构造函数**（含 `Base` 与布局原语），`docs/ui/` 下 **88 篇** 组件/主题文档。
 - 本库当前**已包装绝大多数原生控件与 Base 原语**，提供 **144 个控件构造函数**：
-  - `widgets/`（包 `ant`）99 个：Button / Typography（4）/ Divider（3）/ Space·Flex·Grid / Input·TextArea·SearchInput·NumberInputV / Checkbox·CheckboxAll·RadioGroup·Switch·SwitchWithLabel·Slider·RangeSliderDouble·Rate·Segmented / Select·Combobox / DatePicker·TimePicker / Table / Tag·Badge·BadgeDot·AvatarEl·Card / Empty·Result·Skeleton·Statistic·Descriptions·Timeline·List·Drawer·ImageEl·ColorPicker·ColorPanel / Breadcrumb·Tabs·Dropdown·Pagination·Steps·Sidebar·SidebarItem·SidebarItemWithIcon·SidebarSection / Alert·Modal·Message·MessageTypeTyped·Notify·ProgressLine·Confirm·Spin·Tooltip·Popconfirm·Collapse·Form·FormItem·FormGroup·Splitter·SplitterVertical·SplitterPercent·SplitterVerticalPercent·AutoComplete·ProgressCircle·Toggle·ToggleGroup·Affix·Hyperlink·DecimalInput·SearchField·Stepper·Calendar·TokenField·EditableText·Meter·Collapsible·Accordion·AccordionItem·Popover·ContextMenu / Watermark·Mentions·Tour·Notification·FloatButton·Anchor·BorderBeam·Masonry；
+  - `internal/widgets` 99 个：Button / Typography（4）/ Divider（3）/ Space·Flex·Grid / Input·TextArea·SearchInput·NumberInputV / Checkbox·CheckboxAll·RadioGroup·Switch·SwitchWithLabel·Slider·RangeSliderDouble·Rate·Segmented / Select·Combobox / DatePicker·TimePicker / Table / Tag·Badge·BadgeDot·AvatarEl·Card / Empty·Result·Skeleton·Statistic·Descriptions·Timeline·List·Drawer·ImageEl·ColorPicker·ColorPanel / Breadcrumb·Tabs·Dropdown·Pagination·Steps·Sidebar·SidebarItem·SidebarItemWithIcon·SidebarSection / Alert·Modal·Message·MessageTypeTyped·Notify·ProgressLine·Confirm·Spin·Tooltip·Popconfirm·Collapse·Form·FormItem·FormGroup·Splitter·SplitterVertical·SplitterPercent·SplitterVerticalPercent·AutoComplete·ProgressCircle·Toggle·ToggleGroup·Affix·Hyperlink·DecimalInput·SearchField·Stepper·Calendar·TokenField·EditableText·Meter·Collapsible·Accordion·AccordionItem·Popover·ContextMenu / Watermark·Mentions·Tour·Notification·FloatButton·Anchor·BorderBeam·Masonry；
   - `extra/` 7 个：Tree / Upload / Transfer / Carousel / QRCode / Cascader / TreeSelect；
   - 另有 `icon.Icon` + 44 个图标常量。
 - 仍**未覆盖**的原生控件（约 60 个）与 antd 缺口控件（约 25 个）统一列在 [03 缺口控件](03-gap-widgets.md)，按优先级推进。

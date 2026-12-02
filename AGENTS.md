@@ -19,20 +19,20 @@
 
 ### 2.1 样式铁律（违反会导致主题/密度切换失效）
 
-1. **颜色只能来自主题**：控件内部一律用 `c.Theme()` 的字段（`Text`、`TextMuted`、`Surface`、`Border`、`Accent`、`Danger`、`Warning`、`Success`、`Focus`、`Inverse` 等），或 `internal/variant.go` 的映射函数。禁止在 `widgets/`、`extra/` 中写裸 `ui.Hex("#...")`。图标数据（`icon/`）是唯一豁免。
+1. **颜色只能来自主题**：控件内部一律用 `c.Theme()` 的字段（`Text`、`TextMuted`、`Surface`、`Border`、`Accent`、`Danger`、`Warning`、`Success`、`Focus`、`Inverse` 等），或 `internal/variant.go` 的映射函数。禁止在 `internal/widgets`、`internal/extra` 中写裸 `ui.Hex("#...")`。图标数据（`internal/icon`）是唯一豁免。
 2. **间距只能走主题度量**：所有 `Padding`/`Gap`/`Margin`/`Size` 用 `t.Space(n)` 或 `t.Rem(n)`，禁止裸像素字面量。1px 描边、焦点环宽度等视觉基准例外。
 3. **状态样式集中管理**：hover / pressed / disabled / selected / focus 的颜色映射统一放 `internal/variant.go`，不要在每个控件里各写一套分支。
 4. **主题单一真源**：控件只读 `c.Theme()`，不直接读 `AntToken`，不自行 `SetTheme`（主题切换由应用/theme 层负责）。
 
 ### 2.2 架构边界
 
-- `ant/`：**使用者的唯一入口**，由 `tools/genfacade` 从 `widgets` / `theme` / `extra` / `icon`
-  生成别名与转发函数（`go generate ./widgets` 更新，CI 守卫不过期）。新增导出符号后必须重新生成。
-- `widgets/`：与 MyGo 原生控件一一对应的换肤实现，只依赖 `theme/` 与 MyGo `ui`。
-- `extra/`：缺口控件（antd 有 mygo 无），同样只依赖 `theme/` 与 `ui`。
-- `theme/`：`AntToken` → `ui.Theme` 的唯一桥接层，含 `Apply`（全局）/`Sub`（局部 `ui.Themed`）。
-- `internal/`：共享私有 helper（状态映射、度量、静态检查）。
-- `icon/`：从 antd SVG 生成的 Go 路径常量，带 `go:generate`。
+- `ant/`：**唯一公开包**（其他模块只能导入它），由 `tools/genfacade` 从 `internal/` 下四个包
+  生成别名与转发函数（`go generate ./ant` 更新，CI 守卫不过期）。新增导出符号后必须重新生成。
+- `internal/widgets`：与 MyGo 原生控件一一对应的换肤实现，只依赖 `internal/theme` 与 MyGo `ui`。
+- `internal/extra`：缺口控件（antd 有 mygo 无），同样只依赖 `internal/theme` 与 `ui`。
+- `internal/theme`：`AntToken` → `ui.Theme` 的唯一桥接层，含 `Apply`（全局）/`Sub`（局部 `ui.Themed`）。
+- `internal/icon`：从 antd SVG 生成的 Go 路径常量，带 `go:generate`。
+- `internal/`（其余）：共享私有 helper（状态映射、度量、静态检查、内化二维码、golden 比对）。
 - `samples/`：按分类分组的示例源码（真实可编译代码，`go:embed` 提取片段），在 `registry.go` 定义、由 `gallery/main.go` 显式注册。
 - `gallery/`：示例展示应用，遍历注册表渲染；**不硬编码任何控件示例清单**。
 - **禁止**跨控件硬编码颜色/间距，禁止控件之间循环依赖。
@@ -67,7 +67,7 @@ go test -count=1 ./...
 go run ./internal/check
 
 # 重新生成图标
-go generate ./icon
+go generate ./internal/icon
 ```
 
 > 可选：仓库根目录提供 `Makefile`（`make run` / `make build` / `make check` / `make baselines`）；Windows 可用 Git Bash/WSL 或直接执行上面的 go 命令。

@@ -7,7 +7,7 @@
 - 文档统计守卫 `tools/docsite/stats_test.go` 校验中英 README 的控件页/片段/基线/构造函数数
 
 ## 项目概况
-- Ant Design 风格的 MyGo 原生控件库（widgets/ 换肤 + extra/ 复杂控件），Go + MyGo ui 即时模式
+- Ant Design 风格的 MyGo 原生控件库（实现：internal/widgets 换肤 + internal/extra 复杂控件；对外只有 ant/），Go + MyGo ui 即时模式
 - Gallery 桌面应用（gallery/）展示 99 控件页 / 291 片段 / 1144 张逐示例基线（`scripts/docsite/stats_test.go` 守卫文档数字）
 - 分类对齐 antd 7 大类：通用/布局/导航/数据录入/数据展示/反馈/其他（samples/registry.go + pages.go pageCategory 覆写）
 
@@ -34,7 +34,7 @@
 - **设计 Token 导出**：`make tokens` → `tokens/*.json` + `tokens.css`，CI `-check` 守卫；改 theme 预设后必须重跑
 - 上游 mygo 缺陷：ui/date.go 的日历标题 `.Grow(1)` 在 Shrink(0) 容器里把整行撑满宽（widgets/native.go 的 Calendar 已包一层内容宽 Row 规避）
 
-- **统一入口 `ant/`**（2026-12-02）：由 `tools/genfacade` 从 widgets/theme/extra/icon 生成（588 符号），使用者只 import `…/ant`；跨包重名用 renames 显式改名（图标常量 → `IconXxx`，`widgets.Icon` → `SVGIcon`），未登记冲突生成失败
+- **统一入口 `ant/`**（2026-12-02）：由 `tools/genfacade` 从 internal/{widgets,theme,extra,icon} 生成（588 符号），使用者只 import `…/ant`；跨包重名用 renames 显式改名（图标常量 → `IconXxx`，`widgets.Icon` → `SVGIcon`），未登记冲突生成失败
 - **改任何导出符号后必须 `go generate ./widgets`**（CI 会重新生成并 diff，ant/ant.go 过期即红）
 
 ## 基线资产

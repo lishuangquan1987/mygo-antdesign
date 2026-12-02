@@ -25,8 +25,8 @@ import (
 
 	"github.com/egoist/mygo/ui"
 
-	"github.com/lishuangquan1987/mygo-antdesign/theme"
-	widgets "github.com/lishuangquan1987/mygo-antdesign/widgets"
+	"github.com/lishuangquan1987/mygo-antdesign/internal/theme"
+	widgets "github.com/lishuangquan1987/mygo-antdesign/internal/widgets"
 )
 
 // spec 描述一个「控件变体」的截图任务。

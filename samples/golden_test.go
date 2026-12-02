@@ -14,7 +14,7 @@ import (
 	"github.com/egoist/mygo/ui"
 
 	"github.com/lishuangquan1987/mygo-antdesign/internal/golden"
-	"github.com/lishuangquan1987/mygo-antdesign/theme"
+	"github.com/lishuangquan1987/mygo-antdesign/internal/theme"
 )
 
 // controlManifest 记录逐示例基线的生成平台（字体栈不同会导致跨平台像素差异）。

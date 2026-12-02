@@ -103,7 +103,7 @@
 
 | # | 问题 | 证据 | 建议 |
 | --- | --- | --- | --- |
-| 3.1 | 安装命令版本号硬编码且已过期 | `go get …@v0.5.0`，实际 v0.5.4 | 改为 `go get github.com/lishuangquan1987/mygo-antdesign/widgets@latest`（直接拉子包），或去掉版本 |
+| 3.1 | 安装命令版本号硬编码且已过期 | `go get …@v0.5.0`，实际 v0.5.4 | 改为 `go get github.com/lishuangquan1987/mygo-antdesign/internal/widgets@latest`（直接拉子包），或去掉版本 |
 | 3.2 | README 示例的导入别名与真实包名矛盾 | 包注释推荐 `ant`，README 示例写 `widgets "…/widgets"`，二者不一致 | 全站统一（推荐 `ant`），并在 "安装" 处明确"导入的是子包 `widgets` / `theme` / `extra` / `icon`" |
 | 3.3 | 缺"为什么需要它"的前置说明 | 读者需先知道 MyGo 是什么、支持哪些平台、与 antd 的关系 | README 加 3 行背景 + 与 Fyne / Gio / Eureka 等的选型对比表（是否即时模式、cgo、包体、主题能力、控件数） |
 | 3.4 | 平台依赖与排障信息不足 | 仅一句"Linux 需 X11/Wayland 运行库" | 增加 FAQ：Linux 缺字体 / 无 X11 / Wayland 下的表现、macOS Gatekeeper、Windows 高 DPI、wasm 预览浏览器要求（`DecompressionStream` 需较新浏览器） |

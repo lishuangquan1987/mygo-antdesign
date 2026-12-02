@@ -33,8 +33,8 @@ func TestDocsStatsUpToDate(t *testing.T) {
 	shots := countPNG(t, filepath.Join("..", "..", "samples", "testdata", "golden", "controls"))
 
 	constructors := countConstructors(t, []string{
-		filepath.Join("..", "..", "widgets"),
-		filepath.Join("..", "..", "extra"),
+		filepath.Join("..", "..", "internal", "widgets"),
+		filepath.Join("..", "..", "internal", "extra"),
 	})
 
 	read := func(path string) string {

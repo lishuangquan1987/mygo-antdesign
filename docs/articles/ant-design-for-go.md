@@ -13,7 +13,7 @@ Ant Design 把这些答案写成了 Token。这套库做的事，就是把那些
 ```
 你的应用（app state + View）
         │
-   ant / extra        ← 控件层：antd 语义与观感
+   ant                ← 唯一公开包：控件 + 主题 + 图标（实现位于 internal/）
         │
    theme.AntToken     ← 唯一真源：颜色 / 圆角 / 字号 / 间距 / 密度
         │
@@ -24,7 +24,7 @@ Ant Design 把这些答案写成了 Token。这套库做的事，就是把那些
 
 - **MyGo** 负责窗口、绘制、事件、文本排版；
 - **AntToken → ui.Theme** 是唯一的桥接层，控件只读 `c.Theme()`；
-- **ant** 是「与 MyGo 原生控件同名」的换肤实现；**extra** 是 antd 有、MyGo 没有的缺口控件（Transfer、TreeSelect、Cascader、Upload 等）。
+- **ant** 是唯一公开包：`internal/widgets` 是「与 MyGo 原生控件同名」的换肤实现，`internal/extra` 是 antd 有、MyGo 没有的缺口控件（Transfer、TreeSelect、Cascader、Upload 等），`internal/theme` 与 `internal/icon` 分别是 Token 桥接与图标数据；门面把它们合并成一次 import。
 
 即时模式的心智没有变，还是 `view = f(state)`：
 
@@ -49,7 +49,7 @@ func View(c *ui.Context) {
 为了不靠自觉，我把这条做成了静态门禁：
 
 ```bash
-go run ./internal/check   # 扫描 widgets/ extra/ 的裸颜色、裸间距，CI 直接失败
+go run ./internal/check   # 扫描 internal/widgets、internal/extra 的裸颜色/裸间距，CI 直接失败
 ```
 
 ### 2. 状态样式集中在一处
@@ -118,7 +118,7 @@ import (
 	"github.com/egoist/mygo/ui"
 
 	"github.com/lishuangquan1987/mygo-antdesign/ant"
-	"github.com/lishuangquan1987/mygo-antdesign/theme"
+	"github.com/lishuangquan1987/mygo-antdesign/internal/theme"
 )
 
 type App struct {

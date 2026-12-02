@@ -13,19 +13,19 @@
 //	ant.Tree(c, nodes, ant.TreeDefaultExpand())                       // extra.Tree
 //	ant.Icon(c, ant.Close, ant.Space(2.5), ant.WithColor(t.TextMuted)) // icon.Icon
 //
-// 本文件里的每个符号都是 widgets / theme / extra / icon 对应导出符号的别名
-// （类型 / 常量 / 变量）或一行转发函数，注释原样复制；四个源包仍可直接导入，
-// 两套写法可混用。跨包重名已显式改名：图标常量与控件同名时加 Icon 前缀
-// （ant.IconCalendar、ant.IconUpload），widgets.Icon（收 *ui.SVG）改名为
-// ant.SVGIcon。
+// 本文件里的每个符号都是 internal/widgets、internal/theme、internal/extra、
+// internal/icon 对应导出符号的别名（类型 / 常量 / 变量）或一行转发函数，注释
+// 原样复制。实现包全部位于 internal/ 下，外部无法直接导入——本包是唯一入口。
+// 跨包重名已显式改名：图标常量与控件同名时加 Icon 前缀（ant.IconCalendar、
+// ant.IconUpload），widgets.Icon（收 *ui.SVG）改名为 ant.SVGIcon。
 package ant
 
 import (
 	"github.com/egoist/mygo/ui"
-	extra "github.com/lishuangquan1987/mygo-antdesign/extra"
-	icon "github.com/lishuangquan1987/mygo-antdesign/icon"
-	theme "github.com/lishuangquan1987/mygo-antdesign/theme"
-	widgets "github.com/lishuangquan1987/mygo-antdesign/widgets"
+	extra "github.com/lishuangquan1987/mygo-antdesign/internal/extra"
+	icon "github.com/lishuangquan1987/mygo-antdesign/internal/icon"
+	theme "github.com/lishuangquan1987/mygo-antdesign/internal/theme"
+	widgets "github.com/lishuangquan1987/mygo-antdesign/internal/widgets"
 	"time"
 )
 

@@ -6,7 +6,7 @@ import (
 	"github.com/egoist/mygo/ui"
 
 	"github.com/lishuangquan1987/mygo-antdesign/internal"
-	"github.com/lishuangquan1987/mygo-antdesign/theme"
+	"github.com/lishuangquan1987/mygo-antdesign/internal/theme"
 )
 
 // TestSizeOfNormalizesZero SizeKind 的零值是 SizeSmall；控件配置里

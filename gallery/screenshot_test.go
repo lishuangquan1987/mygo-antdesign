@@ -8,6 +8,8 @@ import (
 
 	"github.com/egoist/mygo/ui"
 
+	"github.com/lishuangquan1987/mygo-antdesign/internal/theme"
+	widgets "github.com/lishuangquan1987/mygo-antdesign/internal/widgets"
 	samples "github.com/lishuangquan1987/mygo-antdesign/samples"
 	"github.com/lishuangquan1987/mygo-antdesign/samples/button"
 	"github.com/lishuangquan1987/mygo-antdesign/samples/display"
@@ -22,8 +24,6 @@ import (
 	"github.com/lishuangquan1987/mygo-antdesign/samples/selectdemo"
 	"github.com/lishuangquan1987/mygo-antdesign/samples/table"
 	"github.com/lishuangquan1987/mygo-antdesign/samples/typography"
-	"github.com/lishuangquan1987/mygo-antdesign/theme"
-	widgets "github.com/lishuangquan1987/mygo-antdesign/widgets"
 )
 
 // registerAll 注册全部示例（与 main.go 保持一致）。

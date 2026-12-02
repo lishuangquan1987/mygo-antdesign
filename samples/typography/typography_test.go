@@ -8,6 +8,7 @@ import (
 
 	"github.com/egoist/mygo/ui"
 
+	"github.com/lishuangquan1987/mygo-antdesign/internal/theme"
 	samples "github.com/lishuangquan1987/mygo-antdesign/samples"
 	"github.com/lishuangquan1987/mygo-antdesign/samples/display"
 	"github.com/lishuangquan1987/mygo-antdesign/samples/divider"
@@ -17,7 +18,6 @@ import (
 	"github.com/lishuangquan1987/mygo-antdesign/samples/nav"
 	selectdemo "github.com/lishuangquan1987/mygo-antdesign/samples/selectdemo"
 	"github.com/lishuangquan1987/mygo-antdesign/samples/typography"
-	"github.com/lishuangquan1987/mygo-antdesign/theme"
 )
 
 var demos = []struct {

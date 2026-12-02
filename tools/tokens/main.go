@@ -20,7 +20,7 @@ import (
 	"path/filepath"
 	"strings"
 
-	"github.com/lishuangquan1987/mygo-antdesign/theme"
+	"github.com/lishuangquan1987/mygo-antdesign/internal/theme"
 )
 
 func main() {

@@ -2,12 +2,12 @@
 //
 //	go run ./internal/check
 //
-// 扫描 widgets/ 与 extra/ 的非测试 Go 文件，禁止：
+// 扫描 internal/widgets 与 internal/extra 的非测试 Go 文件，禁止：
 //   - 裸颜色：ui.Hex( / ui.RGB( / ui.RGBA(（颜色必须来自主题）
 //   - 裸间距：Padding/Gap/Margin/Size( 后直接跟数字字面量
 //     （间距必须走 t.Space / t.Rem）
 //
-// 豁免：theme/（Token 真源）、icon/（SVG 数据）、*_test.go、goldens。
+// 豁免：internal/theme（Token 真源）、internal/icon（SVG 数据）、*_test.go、goldens。
 package main
 
 import (
@@ -21,8 +21,8 @@ import (
 	"strings"
 )
 
-// 扫描的目录；缺失的目录（如 extra/ 尚未创建）自动跳过。
-var targets = []string{"widgets", "extra"}
+// 扫描的目录；缺失的目录（如 internal/extra 尚未创建）自动跳过。
+var targets = []string{"internal/widgets", "internal/extra"}
 
 // 禁止的裸颜色构造。
 var rawColorFns = map[string]bool{
@@ -193,5 +193,5 @@ func main() {
 		}
 		os.Exit(1)
 	}
-	fmt.Println("样式铁律检查通过（widgets/extra 无裸颜色与裸间距）")
+	fmt.Println("样式铁律检查通过（internal/widgets、internal/extra 无裸颜色与裸间距）")
 }

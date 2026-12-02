@@ -12,8 +12,8 @@ import (
 	"github.com/egoist/mygo/ui"
 	"github.com/egoist/mygo/ui/netimage"
 
+	"github.com/lishuangquan1987/mygo-antdesign/internal/theme"
 	"github.com/lishuangquan1987/mygo-antdesign/samples/native"
-	"github.com/lishuangquan1987/mygo-antdesign/theme"
 )
 
 // TestAnimatedSamplesSmoke 纳入基线排除（animated）的动画/网络示例的

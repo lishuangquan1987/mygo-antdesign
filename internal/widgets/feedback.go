@@ -1,0 +1,539 @@
+package widgets
+
+import (
+	"math"
+	"time"
+
+	"github.com/egoist/mygo/ui"
+
+	"github.com/lishuangquan1987/mygo-antdesign/internal"
+	"github.com/lishuangquan1987/mygo-antdesign/internal/icon"
+)
+
+// AlertType 提示条级别（antd Alert 的 type）。
+type AlertType string
+
+const (
+	AlertInfo    AlertType = "info"
+	AlertSuccess AlertType = "success"
+	AlertWarning AlertType = "warning"
+	AlertError   AlertType = "error"
+)
+
+// alertPalette 级别 → 主题语义色。
+func alertColor(t *ui.Theme, typ AlertType) ui.Color {
+	switch typ {
+	case AlertSuccess:
+		return t.Success
+	case AlertWarning:
+		return t.Warning
+	case AlertError:
+		return t.Danger
+	default:
+		return t.Accent
+	}
+}
+
+// alertGlyph 绘制级别图标：成功/错误用 icon 包的 SVG，警告/信息用
+// Painter 画矢量字形（不依赖系统字体，避免字形缺失或基线漂移）。
+func alertGlyph(c *ui.Context, typ AlertType, fg ui.Color) {
+	t := c.Theme()
+	switch typ {
+	case AlertSuccess:
+		icon.Icon(c, icon.Check, t.Space(2.6), icon.WithColor(fg))
+	case AlertError:
+		icon.Icon(c, icon.Close, t.Space(2.4), icon.WithColor(fg))
+	case AlertWarning:
+		g := ui.Box(c).Fill().Draw(func(p *ui.Painter, r ui.Rect) {
+			w := r.W * 0.13
+			p.Fill(ui.Rect{X: r.X + (r.W-w)/2, Y: r.Y + r.H*0.18, W: w, H: r.H * 0.4}, fg, w/2)
+			d := r.H * 0.15
+			p.Fill(ui.Rect{X: r.X + (r.W-d)/2, Y: r.Y + r.H*0.7, W: d, H: d}, fg, d/2)
+		})
+		g.Children(func() {})
+	default:
+		g := ui.Box(c).Fill().Draw(func(p *ui.Painter, r ui.Rect) {
+			d := r.H * 0.15
+			p.Fill(ui.Rect{X: r.X + (r.W-d)/2, Y: r.Y + r.H*0.2, W: d, H: d}, fg, d/2)
+			w := r.W * 0.13
+			p.Fill(ui.Rect{X: r.X + (r.W-w)/2, Y: r.Y + r.H*0.42, W: w, H: r.H * 0.4}, fg, w/2)
+		})
+		g.Children(func() {})
+	}
+}
+
+// AlertOption 定制 Alert。
+type AlertOption func(*alertConfig)
+
+type alertConfig struct {
+	typ         AlertType
+	description string
+	closable    bool
+	onClose     func()
+	showIcon    bool
+	banner      bool
+}
+
+// AlertBanner 横幅样式（antd banner）：去圆角、上下内边距收紧，适合贴容器顶边。
+func AlertBanner() AlertOption { return func(c *alertConfig) { c.banner = true } }
+
+// AlertShowIcon 是否显示语义图标（antd showIcon）。默认显示。
+func AlertShowIcon(b bool) AlertOption { return func(c *alertConfig) { c.showIcon = b } }
+
+// AlertTypeOpt 设置级别。
+func AlertTypeOpt(typ AlertType) AlertOption { return func(c *alertConfig) { c.typ = typ } }
+
+// AlertDescription 补充说明（第二行小字）。
+func AlertDescription(s string) AlertOption { return func(c *alertConfig) { c.description = s } }
+
+// AlertClosable 可关闭，关闭时回调。
+func AlertClosable(fn func()) AlertOption {
+	return func(c *alertConfig) { c.closable, c.onClose = true, fn }
+}
+
+// Alert 提示条（antd Alert）：淡底、彩色图标与标题，可带说明与关闭：
+//
+//	ant.Alert(c, "保存成功", ant.AlertTypeOpt(ant.AlertSuccess), ant.AlertDescription("配置已写入 server.json"))
+func Alert(c *ui.Context, title string, opts ...AlertOption) ui.Element {
+	cfg := &alertConfig{typ: AlertInfo, showIcon: true}
+	for _, o := range opts {
+		o(cfg)
+	}
+	t := c.Theme()
+	color := alertColor(t, cfg.typ)
+
+	// 即时模式关闭状态：关闭后本帧起不再渲染。
+	host := ui.Column(c).FillWidth()
+	closed := ui.Local(host, "ant.alert.closed", func() bool { return false })
+
+	if *closed {
+		host.Children(func() {})
+		return host
+	}
+
+	host.Children(func() {
+		padV := t.Space(2)
+		radius := t.Radius + t.Space(0.5)
+		if cfg.banner {
+			padV = t.Space(1)
+			radius = 0
+		}
+		el := ui.Row(c).FillWidth().
+			Padding(padV, t.Space(3)).
+			Gap(t.Space(2)).
+			Radius(radius).
+			Background(color.Mix(t.Surface, 0.92)).
+			Border(1, color.Mix(t.Surface, 0.6)).
+			AlignItems(ui.Center)
+		el.Children(func() {
+			// antd v5：实心圆形语义图标。图标库的 Check/Close 为 SVG，
+			// 警告/信息用 Painter 画矢量字形（不依赖系统字体字形）。
+			if cfg.showIcon {
+				badge := ui.Box(c).Size(t.Space(4), t.Space(4)).
+					Radius(t.Space(2)).Background(color).Center()
+				badge.Children(func() {
+					alertGlyph(c, cfg.typ, t.AccentText)
+				})
+			}
+			body := ui.Column(c).Grow(1).Gap(t.Space(1))
+			body.Children(func() {
+				ui.Text(c, title).TextColor(t.Text).FontSize(t.FontSize).FontWeight(500)
+				if cfg.description != "" {
+					ui.Text(c, cfg.description).TextColor(t.TextMuted).FontSize(internal.FontText(t, 0.86))
+				}
+			})
+			if cfg.closable {
+				x := ui.ButtonBase(c).Size(t.Space(5), t.Space(5)).Center().Label("关闭")
+				x.Children(func() {
+					icon.Icon(c, icon.Close, t.Space(2.5), icon.WithColor(t.TextMuted))
+				})
+				if x.Clicked() {
+					*closed = true
+					if cfg.onClose != nil {
+						cfg.onClose()
+					}
+				}
+			}
+		})
+	})
+	return host
+}
+
+// ModalOption 定制 Modal。
+type ModalOption func(*modalConfig)
+
+type modalConfig struct {
+	okText     string
+	cancelText string
+	onOk       func()
+	onCancel   func()
+	hideCancel bool
+}
+
+// OkText 确认按钮文字（默认「确定」）。
+func OkText(s string) ModalOption { return func(c *modalConfig) { c.okText = s } }
+
+// CancelText 取消按钮文字（默认「取消」）。
+func CancelText(s string) ModalOption { return func(c *modalConfig) { c.cancelText = s } }
+
+// OnOk 点击确认回调（之后自动关闭）。
+func OnOk(fn func()) ModalOption { return func(c *modalConfig) { c.onOk = fn } }
+
+// OnCancel 点击取消 / 遮罩 / Esc 回调。
+func OnCancel(fn func()) ModalOption { return func(c *modalConfig) { c.onCancel = fn } }
+
+// HideCancel 隐藏取消按钮（确认对话框）。
+func HideCancel() ModalOption { return func(c *modalConfig) { c.hideCancel = true } }
+
+// Modal 模态对话框（antd Modal）。open 由调用方持有；点击遮罩或 Esc 由
+// MyGo 原语自动关闭（*open 置 false 并触发 OnCancel）：
+//
+//	ant.Modal(c, &app.confirmOpen, "确认删除", func() {
+//	    ant.Paragraph(c, "删除后不可恢复。")
+//	}, ant.OnOk(app.doRemove), ant.OkText("删除"))
+func Modal(c *ui.Context, open *bool, title string, body func(), opts ...ModalOption) ui.Element {
+	cfg := &modalConfig{okText: internal.Loc().Ok, cancelText: internal.Loc().Cancel}
+	for _, o := range opts {
+		o(cfg)
+	}
+	t := c.Theme()
+
+	host := ui.Row(c)
+	// 打开首帧记录一次：面板从 0.92 缩放 + 淡入（antd Modal 的 open 动效）。
+	opened := ui.Local(host, "ant.modal.opened", func() bool { return false })
+	if !*open {
+		*opened = false
+	}
+	host.Children(func() {
+		ui.Modal(c, open, func() {
+			panel := ui.Column(c).
+				Width(t.Space(130)).
+				MaxWidth(t.Space(160)).
+				Radius(t.Radius + t.Space(0.5)). // antd modal 圆角 8
+				Background(t.Surface)
+			// 阴影按矩形绘制、不跟随圆角：暗色下会形成一圈方角黑块，
+			// 而 antd 暗色对话框本身几乎无阴影，故暗色不画。
+			if !internal.IsDark(t) {
+				panel.Shadow(0, 6, 16, 0, internal.PanelShadow(t))
+			}
+			if !*opened {
+				panel.Jump("ant.modal.scale", 0.92)
+				panel.Jump("ant.modal.opacity", 0)
+				*opened = true
+			}
+			scale := panel.AnimateTo("ant.modal.scale", 1, ui.Animation{Duration: 200 * time.Millisecond})
+			fade := panel.AnimateTo("ant.modal.opacity", 1,
+				ui.Animation{Duration: 200 * time.Millisecond, NonMotion: true})
+			panel.Scale(scale, scale).Opacity(fade)
+			panel.Children(func() {
+				// 头部：标题 + 关闭。
+				head := ui.Row(c).FillWidth().Padding(t.Space(5), t.Space(6), t.Space(2), t.Space(6)).
+					Justify(ui.SpaceBetween).AlignItems(ui.Center)
+				head.Children(func() {
+					ui.Text(c, title).FontSize(internal.Rem(t, 1.14)).FontWeight(600).TextColor(t.Text)
+					x := ui.ButtonBase(c).Size(t.Space(5), t.Space(5)).Center().Label("关闭")
+					x.Children(func() {
+						icon.Icon(c, icon.Close, t.Space(2.5), icon.WithColor(t.TextMuted))
+					})
+					if x.Clicked() {
+						*open = false
+						if cfg.onCancel != nil {
+							cfg.onCancel()
+						}
+					}
+				})
+				// 内容。
+				content := ui.Column(c).FillWidth().Padding(t.Space(2), t.Space(6), t.Space(4), t.Space(6)).Gap(t.Space(2))
+				content.Children(body)
+				// 底部操作区。
+				foot := ui.Row(c).FillWidth().Padding(t.Space(4), t.Space(6)).
+					Gap(t.Space(2)).Justify(ui.End)
+				foot.Children(func() {
+					if !cfg.hideCancel {
+						Button(c, cfg.cancelText, OnClick(func() {
+							*open = false
+							if cfg.onCancel != nil {
+								cfg.onCancel()
+							}
+						}))
+					}
+					Button(c, cfg.okText, Primary(), OnClick(func() {
+						*open = false
+						if cfg.onOk != nil {
+							cfg.onOk()
+						}
+					}))
+				})
+			})
+		})
+	})
+	return host
+}
+
+// MessageOption 定制 Message。
+type MessageOption func(*messageConfig)
+
+type messageConfig struct {
+	typ     string
+	timeout time.Duration
+}
+
+// MessageType 消息类型（success / warning / error / info，决定图标与色调）。
+func MessageType(typ string) MessageOption {
+	return func(c *messageConfig) { c.typ = typ }
+}
+
+// MessageDuration 显示时长（默认 4 秒；负数表示常驻直到手动关闭）。
+func MessageDuration(d time.Duration) MessageOption {
+	return func(c *messageConfig) { c.timeout = d }
+}
+
+// Message 轻提示（antd message）：底部短暂出现的全局消息。
+//
+//	ant.Message(c, "已保存", ant.MessageType("success"))
+func Message(c *ui.Context, text string, opts ...MessageOption) {
+	cfg := &messageConfig{}
+	for _, o := range opts {
+		o(cfg)
+	}
+	if cfg.typ == "" && cfg.timeout == 0 {
+		c.Toast(text)
+		return
+	}
+	c.AddToast(ui.Toast{ID: text, Title: text, Type: cfg.typ, Timeout: cfg.timeout})
+}
+
+// MessageTypeTyped 带类型的轻提示（success / warning / error / info）。
+func MessageTypeTyped(c *ui.Context, typ, text string) {
+	c.AddToast(ui.Toast{ID: text, Title: text, Type: typ})
+}
+
+// NotifyOption 定制 Notify。
+type NotifyOption func(*notifyConfig)
+
+type notifyConfig struct {
+	typ      string
+	timeout  time.Duration
+	action   string
+	onAction func()
+}
+
+// NotifyType 通知类型（success / warning / error / info）。
+func NotifyType(typ string) NotifyOption {
+	return func(c *notifyConfig) { c.typ = typ }
+}
+
+// NotifyDuration 通知显示时长（默认 4 秒；负数表示常驻）。
+func NotifyDuration(d time.Duration) NotifyOption {
+	return func(c *notifyConfig) { c.timeout = d }
+}
+
+// NotifyAction 通知上的操作按钮（antd notification 的 btn）。
+func NotifyAction(text string, fn func()) NotifyOption {
+	return func(c *notifyConfig) { c.action, c.onAction = text, fn }
+}
+
+// Notify 通知（antd notification）：带标题、描述与可选操作按钮。
+//
+//	ant.Notify(c, "部署完成", "v0.3.1 已上线",
+//	    ant.NotifyAction("查看", app.openLog), ant.NotifyType("success"))
+func Notify(c *ui.Context, title, description string, opts ...NotifyOption) {
+	cfg := &notifyConfig{}
+	for _, o := range opts {
+		o(cfg)
+	}
+	c.AddToast(ui.Toast{
+		ID:          title,
+		Title:       title,
+		Description: description,
+		Action:      cfg.action,
+		OnAction:    cfg.onAction,
+		Type:        cfg.typ,
+		Timeout:     cfg.timeout,
+	})
+}
+
+// ProgressOption 定制 Progress。
+type ProgressOption func(*progressConfig)
+
+type progressConfig struct {
+	showText bool
+	status   ProgressStatus
+}
+
+// ProgressShowText 在条尾显示百分比（默认已开启，无需显式传入）。
+func ProgressShowText() ProgressOption { return func(c *progressConfig) { c.showText = true } }
+
+// ProgressHideText 隐藏条尾百分比（antd showInfo={false}）。
+func ProgressHideText() ProgressOption { return func(c *progressConfig) { c.showText = false } }
+
+// ProgressLine 线形进度条（antd Progress）。value 0–100：
+//
+//	ant.ProgressLine(c, 68, ant.ProgressShowText()).FillWidth()
+func ProgressLine(c *ui.Context, value float64, opts ...ProgressOption) ui.Element {
+	cfg := &progressConfig{showText: true}
+	for _, o := range opts {
+		o(cfg)
+	}
+	t := c.Theme()
+
+	frac := value / 100 // antd Progress 原语接收 0..1
+	if frac < 0 {
+		frac = 0
+	}
+	if frac > 1 {
+		frac = 1
+	}
+	// 状态色（antd status）：成功绿 / 异常红 / 默认主色。轨道用浅填充色。
+	barColor := t.Accent
+	switch cfg.status {
+	case ProgressSuccess:
+		barColor = t.Success
+	case ProgressError:
+		barColor = t.Danger
+	}
+
+	// antd 线形进度条默认高 8px（= Space(2)）。
+	h := t.Space(2)
+	row := ui.Row(c).Gap(t.Space(2)).AlignItems(ui.Center)
+	row.Children(func() {
+		track := ui.Row(c).Grow(1).Height(h).Radius(h).Background(t.SurfacePressed)
+		track.Children(func() {
+			if frac > 0 {
+				ui.Box(c).Height(h).Radius(h).BasisPercent(float32(frac * 100)).Background(barColor)
+			}
+		})
+		if cfg.showText {
+			pct := int(value + 0.5)
+			ui.Textf(c, "%d%%", pct).TextColor(t.Text).FontSize(t.FontSize).SingleLine()
+		}
+	})
+	return row
+}
+
+// Confirm 确认对话框的便捷封装（antd Modal.confirm 观感，与 ant.Modal
+// 同一套自绘样式）：取消 + 确认两个按钮。
+func Confirm(c *ui.Context, open *bool, title, message string, opts ...ModalOption) {
+	t := c.Theme()
+	Modal(c, open, title, func() {
+		ui.Text(c, message).TextColor(t.Text).FontSize(t.FontSize)
+	}, opts...)
+}
+
+// SpinOption 定制 Spin。
+type SpinOption func(*spinConfig)
+
+type spinConfig struct {
+	tip    string
+	center bool
+}
+
+// SpinTip 加载提示文字（antd tip）。
+func SpinTip(s string) SpinOption { return func(c *spinConfig) { c.tip = s } }
+
+// SpinCenter 在容器内居中（antd 的居中加载态）。
+func SpinCenter() SpinOption { return func(c *spinConfig) { c.center = true } }
+
+// Spin 加载中（antd Spin）：旋转指示器 + 可选提示文字。
+//
+//	ant.Spin(c, ant.SpinTip("加载中…"))
+//	ant.Spin(c, ant.SpinCenter(), ant.SpinTip("正在保存"))
+func Spin(c *ui.Context, opts ...SpinOption) ui.Element {
+	cfg := &spinConfig{}
+	for _, o := range opts {
+		o(cfg)
+	}
+	t := c.Theme()
+
+	row := ui.Row(c).Gap(t.Space(2)).AlignItems(ui.Center)
+	if cfg.center {
+		row.FillWidth().Justify(ui.Center)
+	}
+	row.Children(func() {
+		ui.Spinner(c).TextColor(t.Accent)
+		if cfg.tip != "" {
+			ui.Text(c, cfg.tip).TextColor(t.TextMuted).FontSize(internal.FontText(t, 0.9))
+		}
+	})
+	return row
+}
+
+// ProgressStatus 进度条状态（antd status）。
+type ProgressStatus string
+
+const (
+	ProgressNormal  ProgressStatus = "normal"
+	ProgressSuccess ProgressStatus = "success"
+	ProgressError   ProgressStatus = "error"
+)
+
+// ProgressStatusOpt 设置进度条状态（成功/错误使用语义色）。
+func ProgressStatusOpt(s ProgressStatus) ProgressOption {
+	return func(c *progressConfig) { c.status = s }
+}
+
+// ProgressCircle 环形进度条（antd Progress type="circle"）：用 Canvas
+// 风格的 Draw 回调绘制底环 + 进度弧，中心显示百分比：
+//
+//	ant.ProgressCircle(c, 68)
+//	ant.ProgressCircle(c, 100, ant.ProgressStatusOpt(ant.ProgressSuccess))
+func ProgressCircle(c *ui.Context, value float64, opts ...ProgressOption) ui.Element {
+	cfg := &progressConfig{showText: true}
+	for _, o := range opts {
+		o(cfg)
+	}
+	t := c.Theme()
+	col := t.Accent
+	switch cfg.status {
+	case ProgressSuccess:
+		col = t.Success
+	case ProgressError:
+		col = t.Danger
+	}
+	size := t.Space(30)
+	thick := t.Space(2)
+
+	box := ui.Box(c).Size(size, size).Center()
+	box.Draw(func(p *ui.Painter, r ui.Rect) {
+		cx, cy := r.X+r.W/2, r.Y+r.H/2
+		radius := (r.W - thick) / 2
+		bg := (&ui.Path{}).Circle(cx, cy, radius).Cap(ui.RoundCap)
+		p.StrokePath(bg, thick, t.Border)
+		frac := float32(value / 100)
+		if frac < 0 {
+			frac = 0
+		}
+		if frac > 1 {
+			frac = 1
+		}
+		if frac > 0 {
+			// 进度弧从 12 点钟起、顺时针：ui.Path.Circle 的起点在 3 点钟方向
+			// （Trim 只能从那里开始），所以这里按角度自建折线（1° 一段，
+			// 半径 60px 级别看不出棱角），与 antd Progress 的起点一致。
+			arc := (&ui.Path{})
+			steps := int(frac * 360)
+			if steps < 1 {
+				steps = 1
+			}
+			for i := 0; i <= steps; i++ {
+				a := -math.Pi/2 + 2*math.Pi*float64(frac)*float64(i)/float64(steps)
+				x := cx + radius*float32(math.Cos(a))
+				y := cy + radius*float32(math.Sin(a))
+				if i == 0 {
+					arc.MoveTo(x, y)
+				} else {
+					arc.LineTo(x, y)
+				}
+			}
+			arc.Cap(ui.RoundCap)
+			p.StrokePath(arc, thick, col)
+		}
+	})
+	box.Children(func() {
+		if cfg.showText {
+			ui.Textf(c, "%d%%", int(value+0.5)).
+				TextColor(t.Text).FontSize(internal.Rem(t, 1.0)).FontWeight(600)
+		}
+	})
+	return box
+}

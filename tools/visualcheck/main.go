@@ -21,6 +21,7 @@ import (
 
 	"github.com/egoist/mygo/ui"
 
+	"github.com/lishuangquan1987/mygo-antdesign/internal/theme"
 	sample "github.com/lishuangquan1987/mygo-antdesign/samples"
 	"github.com/lishuangquan1987/mygo-antdesign/samples/button"
 	"github.com/lishuangquan1987/mygo-antdesign/samples/display"
@@ -34,7 +35,6 @@ import (
 	"github.com/lishuangquan1987/mygo-antdesign/samples/selectdemo"
 	"github.com/lishuangquan1987/mygo-antdesign/samples/table"
 	"github.com/lishuangquan1987/mygo-antdesign/samples/typography"
-	"github.com/lishuangquan1987/mygo-antdesign/theme"
 )
 
 func demos() []sample.WidgetDemo {

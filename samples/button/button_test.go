@@ -6,9 +6,9 @@ import (
 
 	"github.com/egoist/mygo/ui"
 
+	"github.com/lishuangquan1987/mygo-antdesign/internal/theme"
 	samples "github.com/lishuangquan1987/mygo-antdesign/samples"
 	"github.com/lishuangquan1987/mygo-antdesign/samples/button"
-	"github.com/lishuangquan1987/mygo-antdesign/theme"
 )
 
 func TestDemoCompleteness(t *testing.T) {

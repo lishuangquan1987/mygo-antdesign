@@ -1,0 +1,132 @@
+package widgets
+
+import (
+	"slices"
+
+	"github.com/egoist/mygo/ui"
+
+	"github.com/lishuangquan1987/mygo-antdesign/internal"
+	"github.com/lishuangquan1987/mygo-antdesign/internal/icon"
+)
+
+// SelectMulti 多选下拉（antd Select mode="multiple"）。selected 由调用方
+// 持有，点击选项切换选中，触发器内以标签展示已选：
+//
+//	var tags []string
+//	ant.SelectMulti(c, &tags, []string{"前端", "后端", "设计"}, ant.OnChange(app.save))
+func SelectMulti(c *ui.Context, selected *[]string, options []string, opts ...ControlOption) ui.Element {
+	cfg := &controlConfig{}
+	for _, o := range opts {
+		o(cfg)
+	}
+	t := c.Theme()
+	before := slices.Clone(*selected)
+
+	host := ui.Row(c)
+	open := ui.Local(host, "ant.selectmulti.open", func() bool { return false })
+	has := func(v string) bool { return slices.Contains(*selected, v) }
+
+	trigger := ui.ButtonBase(c).
+		MinHeight(internal.ControlHeight(t, cfg.controlSize())).
+		Padding(t.Space(1), t.Space(2)).
+		Radius(t.Radius).
+		Border(1, controlBorder(t, cfg)).
+		Background(t.Surface).
+		AlignItems(ui.Center).
+		Gap(t.Space(1))
+	trigger.Label("多选下拉")
+	if cfg.disabled {
+		trigger.Disabled(true)
+	}
+	trigger.Children(func() {
+		chips := ui.Row(c).Gap(t.Space(1)).AlignItems(ui.Center).Grow(1)
+		if trigger.Hovered() && !cfg.disabled {
+			trigger.Border(1, t.Accent)
+		}
+		chips.Children(func() {
+			if len(*selected) == 0 {
+				ui.Text(c, cfg.placeholder()).TextColor(map[bool]ui.Color{true: internal.TextDisabled(t), false: internal.PlaceholderColor(t)}[cfg.disabled]).
+					FontSize(internal.ControlFont(t, cfg.controlSize()))
+				return
+			}
+			for _, v := range *selected {
+				v := v
+				chip := ui.Row(c).Height(t.Space(5)).
+					Padding(0, t.Space(1.5)).
+					Radius(t.Radius * 0.67).
+					Background(internal.FillSecondary(t)).
+					AlignItems(ui.Center).Gap(t.Space(1))
+				chip.Children(func() {
+					ui.Text(c, v).TextColor(t.Text).FontSize(internal.FontText(t, 0.86)).SingleLine()
+					x := ui.ButtonBase(c).Size(t.Space(3.5), t.Space(3.5)).
+						Radius(t.Space(1.75)).Center().Label("移除 " + v)
+					if x.Hovered() {
+						x.Background(t.Text.Alpha(0.08))
+					}
+					x.Children(func() {
+						icon.Icon(c, icon.Close, t.Space(2), icon.WithColor(t.TextMuted))
+					})
+					if x.Clicked() && !cfg.disabled {
+						*selected = slices.DeleteFunc(*selected, func(s string) bool { return s == v })
+					}
+				})
+			}
+		})
+		icon.Icon(c, icon.Down, t.Space(3), icon.WithColor(t.TextMuted))
+	})
+	if trigger.Clicked() && !cfg.disabled {
+		*open = !*open
+	}
+
+	ui.PopoverBase(c, trigger, open, func(panel ui.Element) {
+		internal.PopupPanel(t, panel)
+		box := ui.Column(c).Width(t.Space(56)).Gap(t.Space(1)).
+			Padding(t.Space(1))
+		box.Children(func() {
+			for _, opt := range options {
+				opt := opt
+				item := ui.ButtonBase(c).FillWidth().
+					Height(internal.ControlHeight(t, internal.SizeSmall)).
+					Padding(0, t.Space(2)).
+					Radius(t.Radius * 0.67).
+					// ButtonBase 默认居中：选项要像菜单项一样左对齐，
+					// 否则复选框与文字会缩在面板中间。
+					Justify(ui.Start).
+					AlignItems(ui.Center).Gap(t.Space(2))
+				if item.Hovered() {
+					item.Background(t.SurfaceHover)
+				}
+				item.Children(func() {
+					box := ui.Box(c).Size(t.Space(4), t.Space(4)).
+						Radius(t.Space(0.5)).Border(1, t.Border).Center()
+					if has(opt) {
+						box.Background(t.Accent)
+						box.Border(1, t.Accent)
+						box.Children(func() {
+							icon.Icon(c, icon.Check, t.Space(2.5), icon.WithColor(t.AccentText))
+						})
+					} else {
+						box.Children(func() {})
+					}
+					ui.Text(c, opt).TextColor(t.Text).
+						FontSize(internal.ControlFont(t, cfg.controlSize())).SingleLine()
+				})
+				if item.Clicked() {
+					if has(opt) {
+						*selected = slices.DeleteFunc(*selected, func(s string) bool { return s == opt })
+					} else {
+						if cfg.maxCount > 0 && len(*selected) >= cfg.maxCount {
+							continue
+						}
+						*selected = append(*selected, opt)
+					}
+				}
+			}
+		})
+	})
+
+	if !slices.Equal(before, *selected) && cfg.onChg != nil {
+		cfg.onChg()
+	}
+	return host
+}

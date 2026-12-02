@@ -13,7 +13,7 @@
 import (
     "github.com/egoist/mygo/ui"
 
-    "github.com/lishuangquan1987/mygo-antdesign/theme"
+    "github.com/lishuangquan1987/mygo-antdesign/internal/theme"
 )
 
 func (app *App) view(c *ui.Context) {

@@ -1,5 +1,8 @@
 # 06 · 详细开发计划
 
+> 说明：本文中的 `widgets/`、`extra/`、`theme/`、`icon/` 等路径记录的是当时的仓库布局；
+> 这些实现包现已统一移到 `internal/` 下（对外只保留 `ant`，见 README「Project layout」）。
+
 > 基于 [01 可行性分析](01-feasibility.md)、[02 控件映射](02-widget-mapping.md)、[03 缺口控件](03-gap-widgets.md)、[04 主题系统](04-theme-system.md)、[05 紧凑密度](05-compact-density.md) 的落地计划。
 >
 > 本文的「状态列」与代码同步，核对日期 **2026-11-27**；基线 MyGo **v0.10.0**、Go **1.27.4**。

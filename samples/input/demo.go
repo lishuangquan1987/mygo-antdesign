@@ -9,9 +9,8 @@ import (
 
 	"github.com/egoist/mygo/ui"
 
-	"github.com/lishuangquan1987/mygo-antdesign/extra"
+	"github.com/lishuangquan1987/mygo-antdesign/ant"
 	samples "github.com/lishuangquan1987/mygo-antdesign/samples"
-	widgets "github.com/lishuangquan1987/mygo-antdesign/widgets"
 )
 
 //go:embed demo.go
@@ -21,7 +20,7 @@ var demoSrc string
 func Demo() samples.WidgetDemo {
 	return samples.WidgetDemo{
 		Name:     "输入框",
-		Package:  "widgets",
+		Package:  "ant",
 		Category: samples.CatInput,
 		Summary:  "Input / TextArea / SearchInput / NumberInput / DatePicker / TimePicker：聚焦描边、禁用、前缀后缀。",
 		Samples: []samples.Sample{
@@ -354,10 +353,10 @@ func Basic(c *ui.Context) {
 	col := ui.Column(c).FillWidth().Gap(8)
 	name := ui.Local(col, "ant.sample.input.name", func() string { return "" })
 	col.Children(func() {
-		widgets.Input(c, name,
-			widgets.PlaceholderText("请输入姓名"),
-			widgets.InputLabel("姓名"))
-		widgets.Input(c, name, widgets.InputDisabled(true), widgets.PlaceholderText("禁用状态"))
+		ant.Input(c, name,
+			ant.PlaceholderText("请输入姓名"),
+			ant.InputLabel("姓名"))
+		ant.Input(c, name, ant.InputDisabled(true), ant.PlaceholderText("禁用状态"))
 	})
 }
 
@@ -368,7 +367,7 @@ func TextAreaDemo(c *ui.Context) {
 	col := ui.Column(c).FillWidth()
 	bio := ui.Local(col, "ant.sample.input.bio", func() string { return "" })
 	col.Children(func() {
-		widgets.TextArea(c, bio, widgets.Rows(3), widgets.PlaceholderText("介绍一下自己"))
+		ant.TextArea(c, bio, ant.Rows(3), ant.PlaceholderText("介绍一下自己"))
 	})
 }
 
@@ -380,8 +379,8 @@ func SearchDemo(c *ui.Context) {
 	q := ui.Local(col, "ant.sample.input.q", func() string { return "" })
 	port := ui.Local(col, "ant.sample.input.port", func() float64 { return 8080 })
 	col.Children(func() {
-		widgets.SearchInput(c, q, widgets.PlaceholderText("搜索…"), widgets.OnSubmit(func() {}))
-		widgets.NumberInputV(c, port, widgets.InputNumberRange(1, 65535), widgets.InputPrefix(func(c *ui.Context) {
+		ant.SearchInput(c, q, ant.PlaceholderText("搜索…"), ant.OnSubmit(func() {}))
+		ant.NumberInputV(c, port, ant.InputNumberRange(1, 65535), ant.InputPrefix(func(c *ui.Context) {
 			ui.Text(c, "端口").TextColor(c.Theme().TextMuted).Shrink(0)
 		}))
 	})
@@ -394,10 +393,10 @@ func States(c *ui.Context) {
 	col := ui.Column(c).FillWidth().Gap(8)
 	v := ui.Local(col, "ant.sample.input.states", func() string { return "" })
 	col.Children(func() {
-		widgets.Input(c, v, widgets.InputSize(widgets.Large), widgets.PlaceholderText("大号"))
-		widgets.Input(c, v, widgets.PlaceholderText("默认"))
-		widgets.Input(c, v, widgets.InputSize(widgets.Small), widgets.PasswordInput(), widgets.PlaceholderText("密码"))
-		widgets.Input(c, v, widgets.PlaceholderText("金额"), widgets.InputPrefix(func(c *ui.Context) {
+		ant.Input(c, v, ant.InputSize(ant.Large), ant.PlaceholderText("大号"))
+		ant.Input(c, v, ant.PlaceholderText("默认"))
+		ant.Input(c, v, ant.InputSize(ant.Small), ant.PasswordInput(), ant.PlaceholderText("密码"))
+		ant.Input(c, v, ant.PlaceholderText("金额"), ant.InputPrefix(func(c *ui.Context) {
 			ui.Text(c, "¥").TextColor(c.Theme().TextMuted)
 		}))
 	})
@@ -415,8 +414,8 @@ func PickerDemo(c *ui.Context) {
 		return time.Date(2026, 11, 27, 14, 30, 0, 0, time.Local)
 	})
 	col.Children(func() {
-		widgets.DatePicker(c, date, widgets.InputLabel("日期"))
-		widgets.TimePicker(c, start, widgets.InputLabel("开始时间"))
+		ant.DatePicker(c, date, ant.InputLabel("日期"))
+		ant.TimePicker(c, start, ant.InputLabel("开始时间"))
 	})
 }
 
@@ -429,13 +428,13 @@ func FormDemo(c *ui.Context) {
 	name := ui.Local(host, "ant.sample.input.form.name", func() string { return "" })
 	email := ui.Local(host, "ant.sample.input.form.email", func() string { return "" })
 	host.Children(func() {
-		widgets.Form(c, func() {
-			widgets.FormItem(c, "用户名", func() {
-				widgets.Input(c, name, widgets.PlaceholderText("请输入用户名"))
-			}, widgets.FormItemRequired(true))
-			widgets.FormItem(c, "邮箱", func() {
-				widgets.Input(c, email, widgets.PlaceholderText("name@example.com"))
-			}, widgets.FormItemHelp("用于接收通知"), widgets.FormItemError("邮箱格式不正确"))
+		ant.Form(c, func() {
+			ant.FormItem(c, "用户名", func() {
+				ant.Input(c, name, ant.PlaceholderText("请输入用户名"))
+			}, ant.FormItemRequired(true))
+			ant.FormItem(c, "邮箱", func() {
+				ant.Input(c, email, ant.PlaceholderText("name@example.com"))
+			}, ant.FormItemHelp("用于接收通知"), ant.FormItemError("邮箱格式不正确"))
 		})
 	})
 }
@@ -449,21 +448,21 @@ func FormRulesDemo(c *ui.Context) {
 	mail := ui.Local(host, "ant.sample.input.rules.mail", func() string { return "" })
 	mailRe := regexp.MustCompile(`^[^@\s]+@[^@\s]+\.[^@\s]+$`)
 	host.Children(func() {
-		widgets.Form(c, func() {
-			widgets.FormItem(c, "用户名", func() {
-				widgets.Input(c, user, widgets.PlaceholderText("3–12 个字符"))
+		ant.Form(c, func() {
+			ant.FormItem(c, "用户名", func() {
+				ant.Input(c, user, ant.PlaceholderText("3–12 个字符"))
 			},
-				widgets.FormItemRequired(true),
-				widgets.FormItemValue(func() string { return *user }),
-				widgets.FormItemRules(widgets.FormRule{MinLen: 3, MaxLen: 12, Message: "用户名需 3–12 个字符"}),
+				ant.FormItemRequired(true),
+				ant.FormItemValue(func() string { return *user }),
+				ant.FormItemRules(ant.FormRule{MinLen: 3, MaxLen: 12, Message: "用户名需 3–12 个字符"}),
 			)
-			widgets.FormItem(c, "邮箱", func() {
-				widgets.Input(c, mail, widgets.PlaceholderText("name@example.com"))
+			ant.FormItem(c, "邮箱", func() {
+				ant.Input(c, mail, ant.PlaceholderText("name@example.com"))
 			},
-				widgets.FormItemRequired(true),
-				widgets.FormItemValue(func() string { return *mail }),
-				widgets.FormItemRules(widgets.FormRule{Pattern: mailRe, PatternHint: "邮箱格式不正确"}),
-				widgets.FormItemHelp("校验通过时显示这段帮助文字"),
+				ant.FormItemRequired(true),
+				ant.FormItemValue(func() string { return *mail }),
+				ant.FormItemRules(ant.FormRule{Pattern: mailRe, PatternHint: "邮箱格式不正确"}),
+				ant.FormItemHelp("校验通过时显示这段帮助文字"),
 			)
 		})
 	})
@@ -476,13 +475,13 @@ func AutoCompleteDemo(c *ui.Context) {
 	host := ui.Column(c).FillWidth().Gap(c.Theme().Space(2))
 	city := ui.Local(host, "ant.sample.input.city", func() string { return "" })
 	host.Children(func() {
-		widgets.AutoComplete(c, city, []string{"北京", "上海", "广州", "深圳"})
+		ant.AutoComplete(c, city, []string{"北京", "上海", "广州", "深圳"})
 		// 空值不能渲染成「当前值：」这种悬空冒号，看起来像文字被裁掉。
 		val := *city
 		if val == "" {
 			val = "—"
 		}
-		widgets.Paragraph(c, "当前值："+val, widgets.Secondary())
+		ant.Paragraph(c, "当前值："+val, ant.Secondary())
 	})
 }
 
@@ -495,11 +494,11 @@ func ColorDemo(c *ui.Context) {
 	// 硬编码亮色品牌色。
 	col := ui.Local(host, "ant.sample.input.color", func() ui.Color { return c.Theme().Accent })
 	host.Children(func() {
-		widgets.ColorPicker(c, col)
-		widgets.Paragraph(c, "色块可展开取色面板；也可直接使用常驻面板：", widgets.Secondary())
+		ant.ColorPicker(c, col)
+		ant.Paragraph(c, "色块可展开取色面板；也可直接使用常驻面板：", ant.Secondary())
 		// 面板宽度固定，居中放置避免偏左、右侧留白失衡。
 		panel := ui.Row(c).FillWidth().Justify(ui.Center)
-		panel.Children(func() { widgets.ColorPanel(c, col) })
+		panel.Children(func() { ant.ColorPanel(c, col) })
 	})
 }
 
@@ -510,8 +509,8 @@ func MentionsDemo(c *ui.Context) {
 	host := ui.Column(c).FillWidth().Gap(c.Theme().Space(2))
 	reply := ui.Local(host, "ant.sample.input.mentions", func() string { return "" })
 	host.Children(func() {
-		widgets.Mentions(c, reply, []string{"张三", "李四", "王五"})
-		widgets.Paragraph(c, "输入 @ 触发候选；当前值："+*reply, widgets.Secondary())
+		ant.Mentions(c, reply, []string{"张三", "李四", "王五"})
+		ant.Paragraph(c, "输入 @ 触发候选；当前值："+*reply, ant.Secondary())
 	})
 }
 
@@ -522,7 +521,7 @@ func TextAreaDisabledDemo(c *ui.Context) {
 	col := ui.Column(c).FillWidth()
 	bio := ui.Local(col, "ant.sample.input.dis.bio", func() string { return "这是一段禁用的自我介绍。" })
 	col.Children(func() {
-		widgets.TextArea(c, bio, widgets.Rows(3), widgets.InputDisabled(true))
+		ant.TextArea(c, bio, ant.Rows(3), ant.InputDisabled(true))
 	})
 }
 
@@ -533,7 +532,7 @@ func NumberDisabledDemo(c *ui.Context) {
 	col := ui.Column(c).FillWidth()
 	v := ui.Local(col, "ant.sample.input.dis.num", func() float64 { return 42 })
 	col.Children(func() {
-		widgets.NumberInput(c, v, widgets.InputDisabled(true))
+		ant.NumberInput(c, v, ant.InputDisabled(true))
 	})
 }
 
@@ -549,7 +548,7 @@ func DateRangeDemo(c *ui.Context) {
 		return time.Date(2026, 11, 30, 0, 0, 0, 0, time.Local)
 	})
 	col.Children(func() {
-		widgets.DateRangePicker(c, from, to, widgets.InputLabel("日期范围"))
+		ant.DateRangePicker(c, from, to, ant.InputLabel("日期范围"))
 		ui.Textf(c, "查询区间：%s ~ %s", from.Format("2006-01-02"), to.Format("2006-01-02")).
 			TextColor(c.Theme().TextMuted)
 	})
@@ -564,7 +563,7 @@ func DateDisabledDemo(c *ui.Context) {
 		return time.Date(2026, 11, 27, 0, 0, 0, 0, time.Local)
 	})
 	col.Children(func() {
-		widgets.DatePicker(c, date, widgets.InputDisabled(true))
+		ant.DatePicker(c, date, ant.InputDisabled(true))
 	})
 }
 
@@ -577,7 +576,7 @@ func TimeDisabledDemo(c *ui.Context) {
 		return time.Date(2026, 11, 27, 14, 30, 0, 0, time.Local)
 	})
 	col.Children(func() {
-		widgets.TimePicker(c, tm, widgets.InputDisabled(true))
+		ant.TimePicker(c, tm, ant.InputDisabled(true))
 	})
 }
 
@@ -588,7 +587,7 @@ func AutoCompleteDisabledDemo(c *ui.Context) {
 	col := ui.Column(c).FillWidth()
 	v := ui.Local(col, "ant.sample.input.dis.ac", func() string { return "上海" })
 	col.Children(func() {
-		widgets.Autocomplete(c, v, []string{"北京", "上海", "广州"}, widgets.ControlDisabled(true))
+		ant.Autocomplete(c, v, []string{"北京", "上海", "广州"}, ant.ControlDisabled(true))
 	})
 }
 
@@ -600,19 +599,19 @@ func PreSuffixDemo(c *ui.Context) {
 	site := ui.Local(col, "ant.sample.input.site", func() string { return "mygo.dev" })
 	price := ui.Local(col, "ant.sample.input.price", func() string { return "128" })
 	col.Children(func() {
-		widgets.Input(c, site,
-			widgets.InputPrefix(func(c *ui.Context) {
+		ant.Input(c, site,
+			ant.InputPrefix(func(c *ui.Context) {
 				ui.Text(c, "https://").TextColor(c.Theme().TextMuted)
 			}),
-			widgets.InputSuffix(func(c *ui.Context) {
+			ant.InputSuffix(func(c *ui.Context) {
 				ui.Text(c, "元").TextColor(c.Theme().TextMuted)
 			}),
 		)
-		widgets.Input(c, price,
-			widgets.InputPrefix(func(c *ui.Context) {
+		ant.Input(c, price,
+			ant.InputPrefix(func(c *ui.Context) {
 				ui.Text(c, "¥").TextColor(c.Theme().TextMuted)
 			}),
-			widgets.InputSuffix(func(c *ui.Context) {
+			ant.InputSuffix(func(c *ui.Context) {
 				ui.Text(c, "RMB").TextColor(c.Theme().TextMuted)
 			}),
 		)
@@ -626,7 +625,7 @@ func PasswordDemo(c *ui.Context) {
 	col := ui.Column(c).FillWidth()
 	pwd := ui.Local(col, "ant.sample.input.pwd", func() string { return "mygo-2026" })
 	col.Children(func() {
-		widgets.Input(c, pwd, widgets.PasswordInput(), widgets.PlaceholderText("请输入密码"))
+		ant.Input(c, pwd, ant.PasswordInput(), ant.PlaceholderText("请输入密码"))
 	})
 }
 
@@ -637,7 +636,7 @@ func MaxLengthDemo(c *ui.Context) {
 	col := ui.Column(c).FillWidth().Gap(c.Theme().Space(2))
 	bio := ui.Local(col, "ant.sample.input.maxbio", func() string { return "" })
 	col.Children(func() {
-		widgets.TextArea(c, bio, widgets.Rows(3), widgets.MaxLengthText(120), widgets.PlaceholderText("最多 120 字"))
+		ant.TextArea(c, bio, ant.Rows(3), ant.MaxLengthText(120), ant.PlaceholderText("最多 120 字"))
 	})
 }
 
@@ -650,9 +649,9 @@ func InputSizeDemo(c *ui.Context) {
 	b := ui.Local(col, "ant.sample.input.size2", func() string { return "中" })
 	d := ui.Local(col, "ant.sample.input.size3", func() string { return "大" })
 	col.Children(func() {
-		widgets.Input(c, a, widgets.InputSize(widgets.Small))
-		widgets.Input(c, b, widgets.InputSize(widgets.Middle))
-		widgets.Input(c, d, widgets.InputSize(widgets.Large))
+		ant.Input(c, a, ant.InputSize(ant.Small))
+		ant.Input(c, b, ant.InputSize(ant.Middle))
+		ant.Input(c, d, ant.InputSize(ant.Large))
 	})
 }
 
@@ -663,7 +662,7 @@ func ReadOnlyDemo(c *ui.Context) {
 	col := ui.Column(c).FillWidth()
 	v := ui.Local(col, "ant.sample.input.ro", func() string { return "只读内容，可选中复制" })
 	col.Children(func() {
-		widgets.Input(c, v, widgets.InputReadOnly(true), widgets.InputLabel("只读"))
+		ant.Input(c, v, ant.InputReadOnly(true), ant.InputLabel("只读"))
 	})
 }
 
@@ -674,7 +673,7 @@ func MaxLenInputDemo(c *ui.Context) {
 	col := ui.Column(c).FillWidth()
 	v := ui.Local(col, "ant.sample.input.ml1", func() string { return "" })
 	col.Children(func() {
-		widgets.Input(c, v, widgets.MaxLengthText(12), widgets.PlaceholderText("最多 12 个字符"))
+		ant.Input(c, v, ant.MaxLengthText(12), ant.PlaceholderText("最多 12 个字符"))
 	})
 }
 
@@ -686,8 +685,8 @@ func RowsDemo(c *ui.Context) {
 	a := ui.Local(col, "ant.sample.input.rows2", func() string { return "" })
 	b := ui.Local(col, "ant.sample.input.rows6", func() string { return "" })
 	col.Children(func() {
-		widgets.TextArea(c, a, widgets.Rows(2), widgets.PlaceholderText("两行"))
-		widgets.TextArea(c, b, widgets.Rows(6), widgets.PlaceholderText("六行"))
+		ant.TextArea(c, a, ant.Rows(2), ant.PlaceholderText("两行"))
+		ant.TextArea(c, b, ant.Rows(6), ant.PlaceholderText("六行"))
 	})
 }
 
@@ -699,13 +698,13 @@ func FormHelpDemo(c *ui.Context) {
 	name := ui.Local(host, "ant.sample.input.fh.name", func() string { return "" })
 	mail := ui.Local(host, "ant.sample.input.fh.mail", func() string { return "" })
 	host.Children(func() {
-		widgets.Form(c, func() {
-			widgets.FormItem(c, "用户名", func() {
-				widgets.Input(c, name, widgets.PlaceholderText("必填项"))
-			}, widgets.FormItemRequired(true), widgets.FormItemHelp("4-16 个字符"))
-			widgets.FormItem(c, "邮箱", func() {
-				widgets.Input(c, mail, widgets.PlaceholderText("name@example.com"))
-			}, widgets.FormItemRequired(true), widgets.FormItemError("邮箱格式不正确"))
+		ant.Form(c, func() {
+			ant.FormItem(c, "用户名", func() {
+				ant.Input(c, name, ant.PlaceholderText("必填项"))
+			}, ant.FormItemRequired(true), ant.FormItemHelp("4-16 个字符"))
+			ant.FormItem(c, "邮箱", func() {
+				ant.Input(c, mail, ant.PlaceholderText("name@example.com"))
+			}, ant.FormItemRequired(true), ant.FormItemError("邮箱格式不正确"))
 		})
 	})
 }
@@ -718,8 +717,8 @@ func NumSizeDemo(c *ui.Context) {
 	a := ui.Local(col, "ant.sample.input.ns1", func() float64 { return 12 })
 	b := ui.Local(col, "ant.sample.input.ns2", func() float64 { return 24 })
 	col.Children(func() {
-		widgets.NumberInput(c, a, widgets.InputSize(widgets.Small))
-		widgets.NumberInput(c, b, widgets.InputSize(widgets.Large), widgets.InputDisabled(true))
+		ant.NumberInput(c, a, ant.InputSize(ant.Small))
+		ant.NumberInput(c, b, ant.InputSize(ant.Large), ant.InputDisabled(true))
 	})
 }
 
@@ -732,7 +731,7 @@ func CalendarBasicDemo(c *ui.Context) {
 		return time.Date(2026, 11, 27, 0, 0, 0, 0, time.Local)
 	})
 	col.Children(func() {
-		widgets.Calendar(c, date)
+		ant.Calendar(c, date)
 	})
 }
 
@@ -744,8 +743,8 @@ func DateSizeDemo(c *ui.Context) {
 	a := ui.Local(col, "ant.sample.input.ds1", func() time.Time { return time.Date(2026, 11, 27, 0, 0, 0, 0, time.Local) })
 	b := ui.Local(col, "ant.sample.input.ds2", func() time.Time { return time.Date(2026, 11, 28, 0, 0, 0, 0, time.Local) })
 	col.Children(func() {
-		widgets.DatePicker(c, a, widgets.InputSize(widgets.Small))
-		widgets.DatePicker(c, b, widgets.InputSize(widgets.Large))
+		ant.DatePicker(c, a, ant.InputSize(ant.Small))
+		ant.DatePicker(c, b, ant.InputSize(ant.Large))
 	})
 }
 
@@ -757,8 +756,8 @@ func TimeSizeDemo(c *ui.Context) {
 	a := ui.Local(col, "ant.sample.input.ts1", func() time.Time { return time.Date(2026, 11, 27, 9, 0, 0, 0, time.Local) })
 	b := ui.Local(col, "ant.sample.input.ts2", func() time.Time { return time.Date(2026, 11, 27, 18, 30, 0, 0, time.Local) })
 	col.Children(func() {
-		widgets.TimePicker(c, a, widgets.InputSize(widgets.Small))
-		widgets.TimePicker(c, b, widgets.InputSize(widgets.Large))
+		ant.TimePicker(c, a, ant.InputSize(ant.Small))
+		ant.TimePicker(c, b, ant.InputSize(ant.Large))
 	})
 }
 
@@ -770,8 +769,8 @@ func SearchSizeDemo(c *ui.Context) {
 	a := ui.Local(col, "ant.sample.input.ss1", func() string { return "" })
 	b := ui.Local(col, "ant.sample.input.ss2", func() string { return "" })
 	col.Children(func() {
-		widgets.SearchInput(c, a, widgets.InputSize(widgets.Small), widgets.PlaceholderText("小搜索框"))
-		widgets.SearchInput(c, b, widgets.InputSize(widgets.Large), widgets.PlaceholderText("大搜索框"))
+		ant.SearchInput(c, a, ant.InputSize(ant.Small), ant.PlaceholderText("小搜索框"))
+		ant.SearchInput(c, b, ant.InputSize(ant.Large), ant.PlaceholderText("大搜索框"))
 	})
 }
 
@@ -787,7 +786,7 @@ func InputLabelDemo(c *ui.Context) {
 		row.Children(func() {
 			// InputLabel 只提供给屏幕阅读器；可见标签用 Text 显式绘制。
 			ui.Text(c, "用户名").TextColor(t.Text).FontSize(t.FontSize).Shrink(0)
-			widgets.Input(c, v, widgets.InputLabel("用户名"), widgets.PlaceholderText("请输入")).Grow(1)
+			ant.Input(c, v, ant.InputLabel("用户名"), ant.PlaceholderText("请输入")).Grow(1)
 		})
 	})
 }
@@ -800,7 +799,7 @@ func OnChangedDemo(c *ui.Context) {
 	v := ui.Local(col, "ant.sample.input.onchanged", func() string { return "" })
 	hits := ui.Local(col, "ant.sample.input.onchanged.n", func() int { return 0 })
 	col.Children(func() {
-		widgets.Input(c, v, widgets.PlaceholderText("输入试试"), widgets.OnChanged(func() { *hits++ }))
+		ant.Input(c, v, ant.PlaceholderText("输入试试"), ant.OnChanged(func() { *hits++ }))
 		ui.Textf(c, "变更 %d 次", *hits).TextColor(c.Theme().TextMuted)
 	})
 }
@@ -812,7 +811,7 @@ func SearchFieldDemo(c *ui.Context) {
 	col := ui.Column(c).FillWidth()
 	q := ui.Local(col, "ant.sample.input.searchfield.q", func() string { return "" })
 	col.Children(func() {
-		widgets.SearchField(c, q)
+		ant.SearchField(c, q)
 	})
 }
 
@@ -824,7 +823,7 @@ func StepperDemo(c *ui.Context) {
 	col := ui.Column(c)
 	n := ui.Local(col, "ant.sample.input.stepper.n", func() float64 { return 3 })
 	col.Children(func() {
-		widgets.Stepper(c, n, widgets.NumberRange(0, 10))
+		ant.Stepper(c, n, ant.NumberRange(0, 10))
 	})
 }
 
@@ -834,7 +833,7 @@ func StepperDemo(c *ui.Context) {
 func HyperlinkDemo2(c *ui.Context) {
 	col := ui.Column(c).FillWidth()
 	col.Children(func() {
-		widgets.Hyperlink(c, "查看文档", "https://ant.design")
+		ant.Hyperlink(c, "查看文档", "https://ant.design")
 	})
 }
 
@@ -845,7 +844,7 @@ func TokenFieldDemo(c *ui.Context) {
 	col := ui.Column(c).FillWidth()
 	tokens := ui.Local(col, "ant.sample.input.tokens", func() []string { return []string{"mygo"} })
 	col.Children(func() {
-		widgets.TokenField(c, tokens, []string{"mygo", "antd", "golang"})
+		ant.TokenField(c, tokens, []string{"mygo", "antd", "golang"})
 	})
 }
 
@@ -856,7 +855,7 @@ func EditableDemo(c *ui.Context) {
 	col := ui.Column(c).FillWidth()
 	v := ui.Local(col, "ant.sample.input.editable", func() string { return "点击编辑这段文字" })
 	col.Children(func() {
-		widgets.EditableText(c, v)
+		ant.EditableText(c, v)
 	})
 }
 
@@ -867,7 +866,7 @@ func DecimalStepDemo(c *ui.Context) {
 	col := ui.Column(c).FillWidth()
 	v := ui.Local(col, "ant.sample.input.decstep", func() string { return "1.00" })
 	col.Children(func() {
-		widgets.DecimalInput(c, v, widgets.DecimalBounds("0.0", "9.5", "0.5"))
+		ant.DecimalInput(c, v, ant.DecimalBounds("0.0", "9.5", "0.5"))
 	})
 }
 
@@ -880,7 +879,7 @@ func CalendarDisabledDemo(c *ui.Context) {
 		return time.Date(2026, 11, 20, 0, 0, 0, 0, time.Local)
 	})
 	col.Children(func() {
-		widgets.Calendar(c, date, widgets.ControlDisabled(true))
+		ant.Calendar(c, date, ant.ControlDisabled(true))
 	})
 }
 
@@ -893,17 +892,17 @@ func FormHorizontalDemo(c *ui.Context) {
 	mail := ui.Local(host, "ant.sample.input.fh2.mail", func() string { return "" })
 	dept := ui.Local(host, "ant.sample.input.fh2.dept", func() string { return "研发" })
 	host.Children(func() {
-		widgets.Form(c, func() {
-			widgets.FormItem(c, "用户名", func() {
-				widgets.Input(c, name, widgets.PlaceholderText("请输入用户名"))
-			}, widgets.FormItemRequired(true))
-			widgets.FormItem(c, "邮箱", func() {
-				widgets.Input(c, mail, widgets.PlaceholderText("name@example.com"))
-			}, widgets.FormItemHelp("用于接收通知"))
-			widgets.FormItem(c, "部门", func() {
-				widgets.Select(c, dept, []string{"研发", "设计", "运营"})
+		ant.Form(c, func() {
+			ant.FormItem(c, "用户名", func() {
+				ant.Input(c, name, ant.PlaceholderText("请输入用户名"))
+			}, ant.FormItemRequired(true))
+			ant.FormItem(c, "邮箱", func() {
+				ant.Input(c, mail, ant.PlaceholderText("name@example.com"))
+			}, ant.FormItemHelp("用于接收通知"))
+			ant.FormItem(c, "部门", func() {
+				ant.Select(c, dept, []string{"研发", "设计", "运营"})
 			})
-		}, widgets.FormLayoutHorizontal(22))
+		}, ant.FormLayoutHorizontal(22))
 	})
 }
 
@@ -915,15 +914,15 @@ func FormInlineDemo(c *ui.Context) {
 	kw := ui.Local(host, "ant.sample.input.inline.kw", func() string { return "" })
 	st := ui.Local(host, "ant.sample.input.inline.st", func() string { return "全部" })
 	host.Children(func() {
-		widgets.Form(c, func() {
-			widgets.FormItem(c, "关键字", func() {
-				widgets.Input(c, kw, widgets.PlaceholderText("用户名 / 手机号"))
+		ant.Form(c, func() {
+			ant.FormItem(c, "关键字", func() {
+				ant.Input(c, kw, ant.PlaceholderText("用户名 / 手机号"))
 			})
-			widgets.FormItem(c, "状态", func() {
-				widgets.Select(c, st, []string{"全部", "启用", "停用"})
+			ant.FormItem(c, "状态", func() {
+				ant.Select(c, st, []string{"全部", "启用", "停用"})
 			})
-			widgets.Button(c, "查询", widgets.Primary())
-		}, widgets.FormLayoutInline())
+			ant.Button(c, "查询", ant.Primary())
+		}, ant.FormLayoutInline())
 	})
 }
 
@@ -935,20 +934,20 @@ func FormRulesDemo2(c *ui.Context) {
 	mail := ui.Local(host, "ant.sample.input.rules2.mail", func() string { return "" })
 	pwd := ui.Local(host, "ant.sample.input.rules2.pwd", func() string { return "" })
 	host.Children(func() {
-		widgets.Form(c, func() {
-			widgets.FormItem(c, "邮箱", func() {
-				widgets.Input(c, mail, widgets.PlaceholderText("name@example.com"))
-			}, widgets.FormItemValue(func() string { return *mail }),
-				widgets.FormItemRules(widgets.FormRule{
+		ant.Form(c, func() {
+			ant.FormItem(c, "邮箱", func() {
+				ant.Input(c, mail, ant.PlaceholderText("name@example.com"))
+			}, ant.FormItemValue(func() string { return *mail }),
+				ant.FormItemRules(ant.FormRule{
 					Required: true,
 					Pattern:  regexp.MustCompile(`^[^@\s]+@[^@\s]+\.[A-Za-z]{2,}$`),
 					Message:  "请输入有效的邮箱地址",
 				}))
-			widgets.FormItem(c, "密码", func() {
-				widgets.Input(c, pwd, widgets.PasswordInput(), widgets.PlaceholderText("8-20 位"))
-			}, widgets.FormItemValue(func() string { return *pwd }),
-				widgets.FormItemRules(widgets.FormRule{MinLen: 8, MaxLen: 20, Message: "密码需 8-20 位"}))
-		}, widgets.FormLayoutHorizontal(22))
+			ant.FormItem(c, "密码", func() {
+				ant.Input(c, pwd, ant.PasswordInput(), ant.PlaceholderText("8-20 位"))
+			}, ant.FormItemValue(func() string { return *pwd }),
+				ant.FormItemRules(ant.FormRule{MinLen: 8, MaxLen: 20, Message: "密码需 8-20 位"}))
+		}, ant.FormLayoutHorizontal(22))
 	})
 }
 
@@ -960,21 +959,21 @@ func FormGroupsDemo(c *ui.Context) {
 	name := ui.Local(host, "ant.sample.input.fg.name", func() string { return "" })
 	city := ui.Local(host, "ant.sample.input.fg.city", func() string { return "上海" })
 	host.Children(func() {
-		widgets.Form(c, func() {
-			widgets.FormGroup(c, "基本信息", func() {
-				widgets.FormItem(c, "姓名", func() {
-					widgets.Input(c, name, widgets.PlaceholderText("请输入"))
-				}, widgets.FormItemRequired(true))
-				widgets.FormItem(c, "城市", func() {
-					widgets.Select(c, city, []string{"北京", "上海", "广州"})
+		ant.Form(c, func() {
+			ant.FormGroup(c, "基本信息", func() {
+				ant.FormItem(c, "姓名", func() {
+					ant.Input(c, name, ant.PlaceholderText("请输入"))
+				}, ant.FormItemRequired(true))
+				ant.FormItem(c, "城市", func() {
+					ant.Select(c, city, []string{"北京", "上海", "广州"})
 				})
 			})
-			widgets.FormGroup(c, "偏好设置", func() {
-				widgets.FormItem(c, "备注", func() {
-					widgets.Input(c, name, widgets.PlaceholderText("可选"))
-				}, widgets.FormItemHelp("最多 200 字"))
+			ant.FormGroup(c, "偏好设置", func() {
+				ant.FormItem(c, "备注", func() {
+					ant.Input(c, name, ant.PlaceholderText("可选"))
+				}, ant.FormItemHelp("最多 200 字"))
 			})
-		}, widgets.FormLayoutHorizontal(20))
+		}, ant.FormLayoutHorizontal(20))
 	})
 }
 
@@ -986,19 +985,19 @@ func FormDynamicDemo(c *ui.Context) {
 	names := ui.Local(host, "ant.sample.input.dyn.names", func() []string { return []string{"张三", "李四"} })
 	pendingDel := ui.Local(host, "ant.sample.input.dyn.del", func() int { return -1 })
 	host.Children(func() {
-		widgets.Form(c, func() {
+		ant.Form(c, func() {
 			for i := range *names {
 				idx := i
-				widgets.FormItem(c, fmt.Sprintf("成员 %d", i+1), func() {
-					widgets.Input(c, &(*names)[idx], widgets.PlaceholderText("姓名"))
+				ant.FormItem(c, fmt.Sprintf("成员 %d", i+1), func() {
+					ant.Input(c, &(*names)[idx], ant.PlaceholderText("姓名"))
 				})
 			}
 			row := ui.Row(c).Gap(c.Theme().Space(2))
 			row.Children(func() {
-				if widgets.Button(c, "添加成员", widgets.Dashed()).Clicked() {
+				if ant.Button(c, "添加成员", ant.Dashed()).Clicked() {
 					*names = append(*names, "")
 				}
-				if len(*names) > 1 && widgets.Button(c, "删除末项", widgets.Danger(), widgets.Text()).Clicked() {
+				if len(*names) > 1 && ant.Button(c, "删除末项", ant.Danger(), ant.Text()).Clicked() {
 					*pendingDel = len(*names) - 1
 				}
 			})
@@ -1007,7 +1006,7 @@ func FormDynamicDemo(c *ui.Context) {
 				*names = append((*names)[:i], (*names)[i+1:]...)
 				*pendingDel = -1
 			}
-		}, widgets.FormLayoutHorizontal(18))
+		}, ant.FormLayoutHorizontal(18))
 	})
 }
 
@@ -1019,8 +1018,8 @@ func InputClearDemo(c *ui.Context) {
 	a := ui.Local(col, "ant.sample.input.clear1", func() string { return "带内容的输入框" })
 	b := ui.Local(col, "ant.sample.input.clear2", func() string { return "" })
 	col.Children(func() {
-		widgets.Input(c, a, widgets.InputAllowClear(), widgets.PlaceholderText("输入后右侧出现清除按钮"))
-		widgets.Input(c, b, widgets.InputAllowClear(), widgets.PlaceholderText("空值时不显示"))
+		ant.Input(c, a, ant.InputAllowClear(), ant.PlaceholderText("输入后右侧出现清除按钮"))
+		ant.Input(c, b, ant.InputAllowClear(), ant.PlaceholderText("空值时不显示"))
 	})
 }
 
@@ -1031,7 +1030,7 @@ func TextAreaClearDemo(c *ui.Context) {
 	col := ui.Column(c).FillWidth()
 	v := ui.Local(col, "ant.sample.input.taclear", func() string { return "多行文本也可以清除" })
 	col.Children(func() {
-		widgets.TextArea(c, v, widgets.Rows(3), widgets.InputAllowClear())
+		ant.TextArea(c, v, ant.Rows(3), ant.InputAllowClear())
 	})
 }
 
@@ -1043,10 +1042,10 @@ func NumUnitDemo(c *ui.Context) {
 	a := ui.Local(col, "ant.sample.input.numunit1", func() float64 { return 80 })
 	b := ui.Local(col, "ant.sample.input.numunit2", func() float64 { return 500 })
 	col.Children(func() {
-		widgets.NumberInput(c, a, widgets.InputSuffix(func(c *ui.Context) {
+		ant.NumberInput(c, a, ant.InputSuffix(func(c *ui.Context) {
 			ui.Text(c, "%").TextColor(c.Theme().TextMuted)
 		}))
-		widgets.NumberInput(c, b, widgets.InputNumberRange(0, 9999), widgets.InputNumberStep(10), widgets.InputSuffix(func(c *ui.Context) {
+		ant.NumberInput(c, b, ant.InputNumberRange(0, 9999), ant.InputNumberStep(10), ant.InputSuffix(func(c *ui.Context) {
 			ui.Text(c, "ms").TextColor(c.Theme().TextMuted)
 		}))
 	})
@@ -1058,14 +1057,14 @@ func NumUnitDemo(c *ui.Context) {
 func FormUploadDemo(c *ui.Context) {
 	host := ui.Column(c).FillWidth()
 	host.Children(func() {
-		widgets.Form(c, func() {
-			widgets.FormItem(c, "附件", func() {
-				extra.Upload(c,
-					extra.UploadPictureCard(),
-					extra.UploadAccept("图片"),
-					extra.UploadHint("支持 PNG / JPG"),
+		ant.Form(c, func() {
+			ant.FormItem(c, "附件", func() {
+				ant.Upload(c,
+					ant.UploadPictureCard(),
+					ant.UploadAccept("图片"),
+					ant.UploadHint("支持 PNG / JPG"),
 				)
-			}, widgets.FormItemHelp("最多 3 张，单张不超过 5 MB"))
+			}, ant.FormItemHelp("最多 3 张，单张不超过 5 MB"))
 		})
 	})
 }
@@ -1082,14 +1081,14 @@ func FormDateDemo(c *ui.Context) {
 		return time.Date(2026, 12, 1, 9, 30, 0, 0, time.Local)
 	})
 	host.Children(func() {
-		widgets.Form(c, func() {
-			widgets.FormItem(c, "开始日期", func() {
-				widgets.DatePicker(c, day)
-			}, widgets.FormItemRequired(true))
-			widgets.FormItem(c, "开始时间", func() {
-				widgets.TimePicker(c, at)
+		ant.Form(c, func() {
+			ant.FormItem(c, "开始日期", func() {
+				ant.DatePicker(c, day)
+			}, ant.FormItemRequired(true))
+			ant.FormItem(c, "开始时间", func() {
+				ant.TimePicker(c, at)
 			})
-		}, widgets.FormLayoutHorizontal(20))
+		}, ant.FormLayoutHorizontal(20))
 	})
 }
 

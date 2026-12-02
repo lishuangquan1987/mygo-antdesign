@@ -37,15 +37,29 @@ Both are rebuilt and deployed from the same tag as the installers whenever a Rel
 
 ## Install
 
-Import only the subpackages you need (no cgo toolchain required):
+One import is enough — widgets, theming, gap widgets and icons all live in `ant`:
 
 ```bash
-go get github.com/lishuangquan1987/mygo-antdesign/widgets@latest
-go get github.com/lishuangquan1987/mygo-antdesign/theme@latest
+go get github.com/lishuangquan1987/mygo-antdesign/ant@latest
 ```
 
-> Two equivalent imports: the **recommended** facade package `"github.com/lishuangquan1987/mygo-antdesign/ant"` (same name as the directory, no alias needed; `go get …/ant@latest`), or the original `widgets` directory with an alias `ant "github.com/lishuangquan1987/mygo-antdesign/widgets"`. Every symbol in the facade is an alias or one-line forwarder of `widgets`; the two can be mixed.
-> Requires Go 1.27.3+ (floor set by the MyGo dependency). Pin a tag (`@v0.5.4`) for reproducible builds; see [Releases](https://github.com/lishuangquan1987/mygo-antdesign/releases).
+```go
+import (
+	"github.com/egoist/mygo/ui"
+
+	"github.com/lishuangquan1987/mygo-antdesign/ant"
+)
+```
+
+| What | Example |
+| --- | --- |
+| Theming | `ant.Apply(c, ant.Dark())`, `ant.Light(ant.WithDensity(ant.Compact))`, `ant.Sub(c, ant.Dark())` |
+| Widgets | `ant.Button(c, "Save", ant.Primary())`, `ant.Table(c, cols, rows)` |
+| Gap widgets | `ant.Tree(c, nodes, ant.TreeDefaultExpand())`, `ant.Upload(c, ant.UploadMultiple(true))` |
+| Icons | `ant.Icon(c, ant.Close, ant.Space(2.5), ant.WithColor(t.TextMuted))` |
+
+> The four source packages (`widgets` / `theme` / `extra` / `icon`) remain importable; the facade only aliases or forwards their exported symbols, so both styles mix freely. Icon constants that clash with a widget name are prefixed (`ant.IconCalendar`, `ant.IconUpload`), and `widgets.Icon` (which takes `*ui.SVG`) is exposed as `ant.SVGIcon`.
+> Requires Go 1.27.3+ (floor set by the MyGo dependency). Pin a tag (`@v0.6.0`) for reproducible builds; see [Releases](https://github.com/lishuangquan1987/mygo-antdesign/releases).
 
 ## Quick start
 
@@ -59,8 +73,7 @@ import (
 	"github.com/egoist/mygo"
 	"github.com/egoist/mygo/ui"
 
-	"github.com/lishuangquan1987/mygo-antdesign/theme"
-	ant "github.com/lishuangquan1987/mygo-antdesign/widgets"
+	"github.com/lishuangquan1987/mygo-antdesign/ant"
 )
 
 func main() {
@@ -72,7 +85,7 @@ func main() {
 			Title: "Hello mygo-antdesign",
 			Content: ui.View(func(c *ui.Context) {
 				// One line to apply the theme: light preset + custom brand color.
-				theme.Apply(c, theme.Light(theme.WithPrimary(ui.RGB(0x16, 0x77, 0xff))))
+				ant.Apply(c, ant.Light(ant.WithPrimary(ui.RGB(0x16, 0x77, 0xff))))
 
 				// Spacing always comes from theme metrics, so density switching scales everything.
 				t := c.Theme()
@@ -141,6 +154,7 @@ Screenshot baselines are compared byte-for-byte only on the baseline platform (W
 ## Project layout
 
 ```
+ant/        single entry package (generated): widgets + theme + extra + icon
 theme/      token definitions, light/dark presets, AntToken → ui.Theme bridge
 widgets/    antd-styled widgets (package ant)
 extra/      complex gap widgets: Tree, TreeSelect, Cascader, Upload, Transfer, Carousel, QRCode
@@ -148,7 +162,7 @@ icon/       44 antd outlined icons as SVG constants + renderer
 samples/    runnable example sources (fragments extracted with go:embed) + golden screenshots
 gallery/    the Gallery app (local entry point, also built to wasm for the live demo)
 internal/   shared metrics, state mapping, vendored qrcode, style checker
-scripts/    genicons, visualcheck, docsite (static docs), package (release packaging)
+scripts/    genfacade, genicons, tokens, pkgmeta, docsite (static docs), package (release packaging)
 docs/       design docs, ADRs, FAQ, tutorial, screenshots
 ```
 

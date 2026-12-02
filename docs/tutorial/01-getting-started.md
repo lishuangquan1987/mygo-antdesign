@@ -23,8 +23,7 @@ import (
 	"github.com/egoist/mygo"
 	"github.com/egoist/mygo/ui"
 
-	"github.com/lishuangquan1987/mygo-antdesign/theme"
-	ant "github.com/lishuangquan1987/mygo-antdesign/widgets"
+	"github.com/lishuangquan1987/mygo-antdesign/ant"
 )
 
 func main() {
@@ -36,8 +35,8 @@ func main() {
 			Width:  480,
 			Height: 320,
 			Content: ui.View(func(c *ui.Context) {
-				// 一行接入 antd 主题：亮色 + 品牌色。换成 theme.Dark() 即为暗色。
-				theme.Apply(c, theme.Light(theme.WithPrimary(ui.Hex("#1677ff"))))
+				// 一行接入 antd 主题：亮色 + 品牌色。换成 ant.Dark() 即为暗色。
+				ant.Apply(c, ant.Light(ant.WithPrimary(ui.Hex("#1677ff"))))
 
 				t := c.Theme()
 				ui.Column(c).Gap(t.Space(4)).Padding(t.Space(6)).Children(func() {
@@ -61,7 +60,7 @@ func main() {
 
 要点：
 
-- `theme.Apply(c, ...)` 必须在根布局**之前**调用，所有子控件都会读到同一套 Token。
+- `ant.Apply(c, ...)` 必须在根布局**之前**调用，所有子控件都会读到同一套 Token。
 - 间距不要写裸数字，用 `t.Space(n)` / `t.Rem(n)`；切到紧凑密度时整页自动缩放。
 
 ## 2. 布局与表单校验
@@ -76,8 +75,7 @@ import (
 	"github.com/egoist/mygo"
 	"github.com/egoist/mygo/ui"
 
-	"github.com/lishuangquan1987/mygo-antdesign/theme"
-	ant "github.com/lishuangquan1987/mygo-antdesign/widgets"
+	"github.com/lishuangquan1987/mygo-antdesign/ant"
 )
 
 var emailPattern = regexp.MustCompile(`^[\w.+-]+@[\w-]+(\.[\w-]+)+$`)
@@ -99,7 +97,7 @@ func main() {
 			Width:  560,
 			Height: 420,
 			Content: ui.View(func(c *ui.Context) {
-				theme.Apply(c, theme.Light())
+				ant.Apply(c, ant.Light())
 
 				t := c.Theme()
 				ant.Card(c, "注册", func() {
@@ -155,8 +153,7 @@ import (
 	"github.com/egoist/mygo"
 	"github.com/egoist/mygo/ui"
 
-	"github.com/lishuangquan1987/mygo-antdesign/theme"
-	ant "github.com/lishuangquan1987/mygo-antdesign/widgets"
+	"github.com/lishuangquan1987/mygo-antdesign/ant"
 )
 
 var people = [][]string{
@@ -173,7 +170,7 @@ func main() {
 			Width:  640,
 			Height: 400,
 			Content: ui.View(func(c *ui.Context) {
-				theme.Apply(c, theme.Light())
+				ant.Apply(c, ant.Light())
 
 				ant.Card(c, "成员", func() {
 					ant.Table(c, []ant.TableColumn{

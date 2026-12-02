@@ -9,9 +9,9 @@ import (
 	"github.com/egoist/mygo/ui/editor"
 	"github.com/egoist/mygo/ui/richtext"
 
+	"github.com/lishuangquan1987/mygo-antdesign/ant"
 	"github.com/lishuangquan1987/mygo-antdesign/internal"
 	samples "github.com/lishuangquan1987/mygo-antdesign/samples"
-	widgets "github.com/lishuangquan1987/mygo-antdesign/widgets"
 )
 
 //go:embed demo.go
@@ -21,7 +21,7 @@ var demoSrc string
 func Demo() samples.WidgetDemo {
 	return samples.WidgetDemo{
 		Name:     "原生补全",
-		Package:  "widgets",
+		Package:  "ant",
 		Category: samples.CatOther,
 		Summary:  "按 MyGo 命名补齐的控件：Toolbar、SplitButton、GridView、CheckboxGroup、ColorWell，以及 Markdown/CodeEditor/ChartPlot/RichTextEditor 子包适配。",
 		Samples: []samples.Sample{
@@ -93,12 +93,12 @@ func Demo() samples.WidgetDemo {
 func ToolbarDemo(c *ui.Context) {
 	t := c.Theme()
 	ui.Column(c).Gap(t.Space(2)).Children(func() {
-		widgets.Toolbar(c, func() {
-			widgets.Button(c, "新建", widgets.Text())
-			widgets.Button(c, "打开", widgets.Text())
-			widgets.Button(c, "保存", widgets.Text())
+		ant.Toolbar(c, func() {
+			ant.Button(c, "新建", ant.Text())
+			ant.Button(c, "打开", ant.Text())
+			ant.Button(c, "保存", ant.Text())
 			ui.Spacer(c)
-			widgets.Button(c, "设置", widgets.Text())
+			ant.Button(c, "设置", ant.Text())
 		})
 		ui.Text(c, "工具条内的按钮以文字按钮呈现，悬停才显示底色。").TextColor(t.TextMuted).FontSize(internal.FontText(t, 0.86))
 	})
@@ -110,14 +110,14 @@ func ToolbarDemo(c *ui.Context) {
 func SplitButtonDemo(c *ui.Context) {
 	row := ui.Row(c).Gap(8)
 	row.Children(func() {
-		save := widgets.SplitButton(c, "保存")
+		save := ant.SplitButton(c, "保存")
 		save.Button.OnClick(func() {})
 		save.Arrow.Menu(func(m *ui.Menu) {
 			m.Item("另存为")
 			m.Separator()
 			m.Item("导出为 PDF")
 		})
-		widgets.PrimarySplitButton(c, "发布").Arrow.Menu(func(m *ui.Menu) {
+		ant.PrimarySplitButton(c, "发布").Arrow.Menu(func(m *ui.Menu) {
 			m.Item("发布到测试环境")
 			m.Item("发布到生产环境")
 		})
@@ -133,7 +133,7 @@ func GridViewDemo(c *ui.Context) {
 	// FillWidth：不给容器定宽时网格按内容宽（333px）硬分 12 列，瓦片会被
 	// 压成 17px 的细竖条、整行只占预览区 36%；铺满后由 minWidth 决定列数。
 	ui.Column(c).FillWidth().Gap(t.Space(2)).Children(func() {
-		widgets.GridView(c, &st, 8, func(i int) {
+		ant.GridView(c, &st, 8, func(i int) {
 			box := ui.Column(c).FillWidth().FillHeight().
 				Background(t.SurfaceHover).
 				Radius(t.Radius).
@@ -143,7 +143,7 @@ func GridViewDemo(c *ui.Context) {
 				// 避免瓦片高度参差。
 				ui.Textf(c, "%02d", i+1).TextColor(t.TextMuted).SingleLine()
 			})
-		}, widgets.GridMinWidth(t.Space(24)), widgets.GridHeight(t.Space(20))).FillWidth().Height(t.Space(40))
+		}, ant.GridMinWidth(t.Space(24)), ant.GridHeight(t.Space(20))).FillWidth().Height(t.Space(40))
 	})
 }
 
@@ -152,10 +152,10 @@ func GridViewDemo(c *ui.Context) {
 // sample:checkboxgroup
 func CheckboxGroupDemo(c *ui.Context) {
 	mail, chat, sms := true, false, false
-	widgets.CheckboxGroup(c, "通知", func() {
-		widgets.Checkbox(c, &mail, "邮件")
-		widgets.Checkbox(c, &chat, "聊天")
-		widgets.Checkbox(c, &sms, "短信")
+	ant.CheckboxGroup(c, "通知", func() {
+		ant.Checkbox(c, &mail, "邮件")
+		ant.Checkbox(c, &chat, "聊天")
+		ant.Checkbox(c, &sms, "短信")
 	})
 }
 
@@ -166,7 +166,7 @@ func ColorWellDemo(c *ui.Context) {
 	t := c.Theme()
 	color := t.Accent
 	ui.Row(c).Gap(t.Space(3)).AlignItems(ui.Center).Children(func() {
-		widgets.ColorWell(c, &color)
+		ant.ColorWell(c, &color)
 		ui.Text(c, "点击色块打开取色器").TextColor(t.TextMuted).FontSize(internal.FontText(t, 0.86))
 	})
 }
@@ -175,7 +175,7 @@ func ColorWellDemo(c *ui.Context) {
 
 // sample:markdown
 func MarkdownDemo(c *ui.Context) {
-	widgets.Markdown(c, "## 版本说明\n\n- 新增 `Toolbar` / `GridView`\n- 修正 **Select** 内边距\n\n> 详见 [MyGo 文档](https://github.com/egoist/mygo)\n", nil)
+	ant.Markdown(c, "## 版本说明\n\n- 新增 `Toolbar` / `GridView`\n- 修正 **Select** 内边距\n\n> 详见 [MyGo 文档](https://github.com/egoist/mygo)\n", nil)
 }
 
 // /sample
@@ -196,7 +196,7 @@ func CodeEditorDemo(c *ui.Context) {
 	})
 	host.Children(func() {
 		// 高度容纳全部 7 行（7×20px=140）：120px 会把收尾的 "}" 整行裁掉。
-		widgets.CodeEditor(c, st).Height(t.Space(35)).FillWidth()
+		ant.CodeEditor(c, st).Height(t.Space(35)).FillWidth()
 	})
 }
 
@@ -205,19 +205,19 @@ func CodeEditorDemo(c *ui.Context) {
 // sample:chartplot
 func ChartPlotDemo(c *ui.Context) {
 	t := c.Theme()
-	axes := widgets.ChartAxes{
-		Left: []widgets.ChartTick{
+	axes := ant.ChartAxes{
+		Left: []ant.ChartTick{
 			{At: 0.0, Value: 0, Label: "0"},
 			{At: 0.5, Value: 50, Label: "50"},
 			{At: 1.0, Value: 100, Label: "100"},
 		},
-		Bottom: []widgets.ChartTick{
+		Bottom: []ant.ChartTick{
 			{At: 0.0, Value: 0, Label: "周一"},
 			{At: 0.5, Value: 3, Label: "周三"},
 			{At: 1.0, Value: 6, Label: "周六"},
 		},
 	}
-	widgets.ChartPlot(c, axes, func(area ui.Element) {
+	ant.ChartPlot(c, axes, func(area ui.Element) {
 		area.Draw(func(p *ui.Painter, r ui.Rect) {
 			// 网格线（Painter.Line 只画水平/垂直线）。
 			for _, at := range []float32{0, 0.5, 1} {
@@ -250,7 +250,7 @@ func RichTextEditorDemo(c *ui.Context) {
 		return *richtext.NewDocument(text)
 	})
 	host.Children(func() {
-		widgets.RichTextEditor(c, doc, widgets.RichTextEditorOptions{ReadOnly: true}).
+		ant.RichTextEditor(c, doc, ant.RichTextEditorOptions{ReadOnly: true}).
 			Height(t.Space(24)).FillWidth()
 	})
 }
@@ -261,8 +261,8 @@ func RichTextEditorDemo(c *ui.Context) {
 func RemoteImageDemo(c *ui.Context) {
 	t := c.Theme()
 	ui.Row(c).Gap(t.Space(3)).AlignItems(ui.Center).Children(func() {
-		widgets.RemoteImage(c, RemoteImageURL,
-			widgets.RemoteImageOptions{MaxSide: 128}).
+		ant.RemoteImage(c, RemoteImageURL,
+			ant.RemoteImageOptions{MaxSide: 128}).
 			Width(t.Space(16)).Height(t.Space(16)).Radius(t.Space(8))
 		ui.Text(c, "网络图片：占位图加载完成后淡入").TextColor(t.TextMuted).FontSize(internal.FontText(t, 0.86))
 	})

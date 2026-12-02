@@ -26,6 +26,8 @@
 
 ### 2.2 架构边界
 
+- `ant/`：**使用者的唯一入口**，由 `scripts/genfacade` 从 `widgets` / `theme` / `extra` / `icon`
+  生成别名与转发函数（`go generate ./widgets` 更新，CI 守卫不过期）。新增导出符号后必须重新生成。
 - `widgets/`：与 MyGo 原生控件一一对应的换肤实现，只依赖 `theme/` 与 MyGo `ui`。
 - `extra/`：缺口控件（antd 有 mygo 无），同样只依赖 `theme/` 与 `ui`。
 - `theme/`：`AntToken` → `ui.Theme` 的唯一桥接层，含 `Apply`（全局）/`Sub`（局部 `ui.Themed`）。

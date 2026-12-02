@@ -7,8 +7,8 @@ import (
 
 	"github.com/egoist/mygo/ui"
 
+	"github.com/lishuangquan1987/mygo-antdesign/ant"
 	samples "github.com/lishuangquan1987/mygo-antdesign/samples"
-	widgets "github.com/lishuangquan1987/mygo-antdesign/widgets"
 )
 
 //go:embed demo.go
@@ -18,7 +18,7 @@ var demoSrc string
 func Demo() samples.WidgetDemo {
 	return samples.WidgetDemo{
 		Name:     "布局",
-		Package:  "widgets",
+		Package:  "ant",
 		Category: samples.CatLayout,
 		Summary:  "布局：Space 间距容器、Flex 弹性布局、Grid 网格。",
 		Samples: []samples.Sample{
@@ -183,16 +183,16 @@ func Demo() samples.WidgetDemo {
 func SpaceDemo(c *ui.Context) {
 	col := ui.Column(c).FillWidth().Gap(12)
 	col.Children(func() {
-		widgets.Space(c).Children(func() {
-			widgets.Button(c, "取消")
-			widgets.Button(c, "默认")
-			widgets.Button(c, "确定", widgets.Primary())
+		ant.Space(c).Children(func() {
+			ant.Button(c, "取消")
+			ant.Button(c, "默认")
+			ant.Button(c, "确定", ant.Primary())
 		})
-		small := widgets.Space(c, widgets.Gap(widgets.SpaceSmall), widgets.SpaceVertical(),
-			widgets.SpaceAlign(ui.Start), widgets.SpaceFillWidth())
+		small := ant.Space(c, ant.Gap(ant.SpaceSmall), ant.SpaceVertical(),
+			ant.SpaceAlign(ui.Start), ant.SpaceFillWidth())
 		small.Children(func() {
-			widgets.Paragraph(c, "纵向小间距一")
-			widgets.Paragraph(c, "纵向小间距二")
+			ant.Paragraph(c, "纵向小间距一")
+			ant.Paragraph(c, "纵向小间距二")
 		})
 	})
 }
@@ -203,19 +203,19 @@ func SpaceDemo(c *ui.Context) {
 func FlexDemo(c *ui.Context) {
 	col := ui.Column(c).FillWidth().Gap(12)
 	col.Children(func() {
-		head := widgets.Flex(c, widgets.FlexJustify(ui.SpaceBetween), widgets.FlexAlign(ui.Center), widgets.FlexFill())
+		head := ant.Flex(c, ant.FlexJustify(ui.SpaceBetween), ant.FlexAlign(ui.Center), ant.FlexFill())
 		head.Children(func() {
-			widgets.Title(c, "用户管理", widgets.H4)
-			widgets.Space(c, widgets.GapUnits(1)).Children(func() {
-				widgets.Button(c, "刷新", widgets.Text())
-				widgets.Button(c, "新建", widgets.Primary())
+			ant.Title(c, "用户管理", ant.H4)
+			ant.Space(c, ant.GapUnits(1)).Children(func() {
+				ant.Button(c, "刷新", ant.Text())
+				ant.Button(c, "新建", ant.Primary())
 			})
 		})
-		wrap := widgets.Flex(c, widgets.FlexWrap(), widgets.FlexGap(2), widgets.FlexFill())
+		wrap := ant.Flex(c, ant.FlexWrap(), ant.FlexGap(2), ant.FlexFill())
 		wrap.Children(func() {
-			widgets.Button(c, "筛选条件一", widgets.Text())
-			widgets.Button(c, "筛选条件二", widgets.Text())
-			widgets.Button(c, "筛选条件三", widgets.Text())
+			ant.Button(c, "筛选条件一", ant.Text())
+			ant.Button(c, "筛选条件二", ant.Text())
+			ant.Button(c, "筛选条件三", ant.Text())
 		})
 	})
 }
@@ -224,10 +224,10 @@ func FlexDemo(c *ui.Context) {
 
 // sample:grid
 func GridDemo(c *ui.Context) {
-	grid := widgets.Grid(c, 3)
+	grid := ant.Grid(c, 3)
 	grid.Children(func() {
 		for _, name := range []string{"概览", "明细", "统计"} {
-			widgets.Title(c, name, widgets.H5)
+			ant.Title(c, name, ant.H5)
 		}
 	})
 }
@@ -239,10 +239,10 @@ func SplitterDemo(c *ui.Context) {
 	host := ui.Column(c).FillWidth().Height(c.Theme().Space(32))
 	size := ui.Local(host, "ant.sample.layout.split", func() float32 { return 200 })
 	host.Children(func() {
-		widgets.Splitter(c, size, func() {
-			widgets.Paragraph(c, "左侧面板")
+		ant.Splitter(c, size, func() {
+			ant.Paragraph(c, "左侧面板")
 		}, func() {
-			widgets.Paragraph(c, "右侧面板")
+			ant.Paragraph(c, "右侧面板")
 		}).Fill()
 	})
 }
@@ -254,9 +254,9 @@ func FloatButtonDemo(c *ui.Context) {
 	host := ui.Column(c).FillWidth()
 	count := ui.Local(host, "ant.sample.layout.float", func() int { return 0 })
 	host.Children(func() {
-		widgets.Paragraph(c, "右下角悬浮按钮固定在窗口上。")
-		widgets.Paragraph(c, "点击次数："+strconv.Itoa(*count), widgets.Secondary())
-		widgets.FloatButton(c, "↑", func() { *count++ })
+		ant.Paragraph(c, "右下角悬浮按钮固定在窗口上。")
+		ant.Paragraph(c, "点击次数："+strconv.Itoa(*count), ant.Secondary())
+		ant.FloatButton(c, "↑", func() { *count++ })
 	})
 }
 
@@ -276,13 +276,13 @@ func AffixDemo(c *ui.Context) {
 		sc.Children(func() {
 			col := ui.Column(c).FillWidth()
 			col.Children(func() {
-				widgets.Affix(c, 0, func() {
+				ant.Affix(c, 0, func() {
 					box := ui.Box(c).FillWidth().Padding(t.Space(2)).
 						Background(t.Surface).Border(1, t.Border)
 					box.Children(func() { ui.Text(c, "吸顶工具条（滚动时保持顶部）") })
 				})
 				for i := 0; i < 12; i++ {
-					widgets.Paragraph(c, "可滚动内容行")
+					ant.Paragraph(c, "可滚动内容行")
 				}
 			})
 		})
@@ -302,16 +302,16 @@ func SplitterDemo2(c *ui.Context) {
 		// 两个最小窗格（每格 40 DIP）加分隔条，否则分隔条没有可拖区间。
 		row := ui.Row(c).FillWidth().Grow(1).AlignItems(ui.Stretch)
 		row.Children(func() {
-			widgets.SplitterPercent(c, percent, func() {
-				widgets.Paragraph(c, "左栏 30%")
+			ant.SplitterPercent(c, percent, func() {
+				ant.Paragraph(c, "左栏 30%")
 			}, func() {
-				widgets.Paragraph(c, "右栏")
+				ant.Paragraph(c, "右栏")
 			}).Fill()
 		})
-		widgets.SplitterVerticalPercent(c, verticalPercent, func() {
-			widgets.Paragraph(c, "上栏（50%）")
+		ant.SplitterVerticalPercent(c, verticalPercent, func() {
+			ant.Paragraph(c, "上栏（50%）")
 		}, func() {
-			widgets.Paragraph(c, "下栏")
+			ant.Paragraph(c, "下栏")
 		}).FillWidth().Height(t.Space(32))
 	})
 }
@@ -323,10 +323,10 @@ func VerticalSplitDemo(c *ui.Context) {
 	host := ui.Column(c).FillWidth().Height(c.Theme().Space(38))
 	size := ui.Local(host, "ant.sample.layout.splitvertical", func() float32 { return 100 })
 	host.Children(func() {
-		widgets.SplitterVertical(c, size, func() {
-			widgets.Paragraph(c, "上栏（固定 100 DIP）")
+		ant.SplitterVertical(c, size, func() {
+			ant.Paragraph(c, "上栏（固定 100 DIP）")
 		}, func() {
-			widgets.Paragraph(c, "下栏")
+			ant.Paragraph(c, "下栏")
 		}).Fill()
 	})
 }
@@ -337,16 +337,16 @@ func VerticalSplitDemo(c *ui.Context) {
 func FlexAlignDemo(c *ui.Context) {
 	col := ui.Column(c).FillWidth().Gap(c.Theme().Space(4))
 	col.Children(func() {
-		row := widgets.Flex(c, widgets.FlexWrap(), widgets.FlexGap(2), widgets.FlexAlign(ui.Center))
+		row := ant.Flex(c, ant.FlexWrap(), ant.FlexGap(2), ant.FlexAlign(ui.Center))
 		row.Children(func() {
 			for _, s := range []string{"标签一", "标签二", "标签三", "标签四", "标签五"} {
-				widgets.Button(c, s, widgets.Size(widgets.Small))
+				ant.Button(c, s, ant.Size(ant.Small))
 			}
 		})
-		between := widgets.Flex(c, widgets.FlexJustify(ui.SpaceBetween), widgets.FlexAlign(ui.Center), widgets.FlexFill())
+		between := ant.Flex(c, ant.FlexJustify(ui.SpaceBetween), ant.FlexAlign(ui.Center), ant.FlexFill())
 		between.Children(func() {
 			ui.Text(c, "两端对齐").TextColor(c.Theme().TextMuted)
-			widgets.Button(c, "操作", widgets.Size(widgets.Small), widgets.Primary())
+			ant.Button(c, "操作", ant.Size(ant.Small), ant.Primary())
 		})
 	})
 }
@@ -357,7 +357,7 @@ func FlexAlignDemo(c *ui.Context) {
 func SpaceVerticalDemo(c *ui.Context) {
 	col := ui.Column(c).FillWidth()
 	col.Children(func() {
-		sp := widgets.Space(c, widgets.SpaceVertical(), widgets.GapUnits(2))
+		sp := ant.Space(c, ant.SpaceVertical(), ant.GapUnits(2))
 		sp.Children(func() {
 			ui.Text(c, "第一行").TextColor(c.Theme().Text)
 			ui.Text(c, "第二行").TextColor(c.Theme().TextMuted)
@@ -372,11 +372,11 @@ func SpaceVerticalDemo(c *ui.Context) {
 func SpaceAlignDemo(c *ui.Context) {
 	col := ui.Column(c).FillWidth().Gap(c.Theme().Space(2))
 	col.Children(func() {
-		sp := widgets.Space(c, widgets.GapUnits(2), widgets.SpaceAlign(ui.Center))
+		sp := ant.Space(c, ant.GapUnits(2), ant.SpaceAlign(ui.Center))
 		sp.Children(func() {
-			widgets.Button(c, "按钮", widgets.Size(widgets.Small))
+			ant.Button(c, "按钮", ant.Size(ant.Small))
 			ui.Text(c, "居中标签").TextColor(c.Theme().Text)
-			widgets.Tag(c, "标签")
+			ant.Tag(c, "标签")
 		})
 	})
 }
@@ -387,11 +387,11 @@ func SpaceAlignDemo(c *ui.Context) {
 func FlexColumnDemo(c *ui.Context) {
 	col := ui.Column(c).FillWidth()
 	col.Children(func() {
-		f := widgets.Flex(c, widgets.FlexColumn(), widgets.FlexGap(2), widgets.FlexAlign(ui.Start))
+		f := ant.Flex(c, ant.FlexColumn(), ant.FlexGap(2), ant.FlexAlign(ui.Start))
 		f.Children(func() {
-			widgets.Button(c, "顶部", widgets.Size(widgets.Small))
-			widgets.Button(c, "中间", widgets.Size(widgets.Small), widgets.Primary())
-			widgets.Button(c, "底部", widgets.Size(widgets.Small))
+			ant.Button(c, "顶部", ant.Size(ant.Small))
+			ant.Button(c, "中间", ant.Size(ant.Small), ant.Primary())
+			ant.Button(c, "底部", ant.Size(ant.Small))
 		})
 	})
 }
@@ -402,11 +402,11 @@ func FlexColumnDemo(c *ui.Context) {
 func GridColsDemo(c *ui.Context) {
 	col := ui.Column(c).FillWidth()
 	col.Children(func() {
-		g := widgets.Grid(c, 3)
+		g := ant.Grid(c, 3)
 		g.Children(func() {
 			for _, s := range []string{"卡片一", "卡片二", "卡片三", "卡片四", "卡片五"} {
-				widgets.Card(c, s, func() {
-					widgets.Paragraph(c, "栅格卡片内容", widgets.Secondary())
+				ant.Card(c, s, func() {
+					ant.Paragraph(c, "栅格卡片内容", ant.Secondary())
 				})
 			}
 		})
@@ -420,7 +420,7 @@ func DashedDividerDemo(c *ui.Context) {
 	col := ui.Column(c).FillWidth().Gap(c.Theme().Space(3))
 	col.Children(func() {
 		ui.Text(c, "上半区").TextColor(c.Theme().Text)
-		widgets.Divider(c, widgets.DashedDivider())
+		ant.Divider(c, ant.DashedDivider())
 		ui.Text(c, "下半区").TextColor(c.Theme().TextMuted)
 	})
 }
@@ -431,10 +431,10 @@ func DashedDividerDemo(c *ui.Context) {
 func SpaceFillDemo(c *ui.Context) {
 	col := ui.Column(c).FillWidth()
 	col.Children(func() {
-		sp := widgets.Space(c, widgets.GapUnits(2), widgets.SpaceFillWidth(), widgets.SpaceAlign(ui.Center))
+		sp := ant.Space(c, ant.GapUnits(2), ant.SpaceFillWidth(), ant.SpaceAlign(ui.Center))
 		sp.Children(func() {
 			ui.Text(c, "占满宽度的行").TextColor(c.Theme().Text)
-			widgets.Button(c, "操作", widgets.Size(widgets.Small), widgets.Primary())
+			ant.Button(c, "操作", ant.Size(ant.Small), ant.Primary())
 		})
 	})
 }
@@ -450,8 +450,8 @@ func AffixOffsetDemo(c *ui.Context) {
 		box.Children(func() {
 			inner := ui.Column(c).FillWidth().Gap(c.Theme().Space(2))
 			inner.Children(func() {
-				widgets.Affix(c, 2, func() {
-					widgets.Button(c, "已固钉的标题", widgets.Size(widgets.Small), widgets.Primary())
+				ant.Affix(c, 2, func() {
+					ant.Button(c, "已固钉的标题", ant.Size(ant.Small), ant.Primary())
 				})
 				for _, s := range []string{"内容一", "内容二", "内容三", "内容四", "内容五", "内容六"} {
 					ui.Text(c, s).TextColor(c.Theme().TextMuted)
@@ -474,10 +474,10 @@ func Splitter3Demo(c *ui.Context) {
 			// 外层划出左栏，内层在剩余空间再分中/右栏，组成三栏。
 			// 外层必须 .Fill()：否则分栏整体只取一行文字高度、分隔条在外框里
 			// 变成一截悬空的残桩，外框下方留下大片空白。
-			widgets.SplitterPercent(c, p, func() {
+			ant.SplitterPercent(c, p, func() {
 				ui.Text(c, "左栏").TextColor(c.Theme().Text)
 			}, func() {
-				widgets.SplitterPercent(c, p2, func() {
+				ant.SplitterPercent(c, p2, func() {
 					ui.Text(c, "中栏").TextColor(c.Theme().Text)
 				}, func() {
 					ui.Text(c, "右栏").TextColor(c.Theme().TextMuted)
@@ -493,9 +493,9 @@ func Splitter3Demo(c *ui.Context) {
 func FlexGrowDemo(c *ui.Context) {
 	col := ui.Column(c).FillWidth()
 	col.Children(func() {
-		f := widgets.Flex(c, widgets.FlexGap(2), widgets.FlexAlign(ui.Center))
+		f := ant.Flex(c, ant.FlexGap(2), ant.FlexAlign(ui.Center))
 		f.Children(func() {
-			widgets.Button(c, "固定", widgets.Size(widgets.Small))
+			ant.Button(c, "固定", ant.Size(ant.Small))
 			// Basis(0) + Grow 才能按 1:2 分配剩余宽度（FillWidth 会
 			// 让两者都取满宽，比例失效）。
 			a := ui.Column(c).Basis(0).Grow(1).Height(c.Theme().Space(6)).
@@ -514,10 +514,10 @@ func FlexGrowDemo(c *ui.Context) {
 func Grid2Demo(c *ui.Context) {
 	col := ui.Column(c).FillWidth()
 	col.Children(func() {
-		g := widgets.Grid(c, 2)
+		g := ant.Grid(c, 2)
 		g.Children(func() {
 			for _, s := range []string{"统计", "报表", "日志", "配置"} {
-				widgets.Card(c, s, func() { widgets.Paragraph(c, "两列栅格内容", widgets.Secondary()) })
+				ant.Card(c, s, func() { ant.Paragraph(c, "两列栅格内容", ant.Secondary()) })
 			}
 		})
 	})
@@ -529,11 +529,11 @@ func Grid2Demo(c *ui.Context) {
 func SpaceGap4Demo(c *ui.Context) {
 	col := ui.Column(c).FillWidth()
 	col.Children(func() {
-		sp := widgets.Space(c, widgets.GapUnits(4), widgets.SpaceAlign(ui.Center))
+		sp := ant.Space(c, ant.GapUnits(4), ant.SpaceAlign(ui.Center))
 		sp.Children(func() {
-			widgets.Button(c, "一")
-			widgets.Button(c, "二")
-			widgets.Button(c, "三")
+			ant.Button(c, "一")
+			ant.Button(c, "二")
+			ant.Button(c, "三")
 		})
 	})
 }
@@ -547,7 +547,7 @@ func DashedVertDemo(c *ui.Context) {
 		row := ui.Row(c).Gap(c.Theme().Space(4)).AlignItems(ui.Center)
 		row.Children(func() {
 			ui.Text(c, "左区").TextColor(c.Theme().Text)
-			widgets.DashedVerticalDivider(c)
+			ant.DashedVerticalDivider(c)
 			ui.Text(c, "右区").TextColor(c.Theme().TextMuted)
 		})
 	})
@@ -559,10 +559,10 @@ func DashedVertDemo(c *ui.Context) {
 func Grid4Demo(c *ui.Context) {
 	col := ui.Column(c).FillWidth()
 	col.Children(func() {
-		g := widgets.Grid(c, 4)
+		g := ant.Grid(c, 4)
 		g.Children(func() {
 			for _, s := range []string{"CPU", "内存", "磁盘", "网络"} {
-				widgets.Card(c, s, func() { widgets.Paragraph(c, "指标", widgets.Secondary()) })
+				ant.Card(c, s, func() { ant.Paragraph(c, "指标", ant.Secondary()) })
 			}
 		})
 	})
@@ -574,10 +574,10 @@ func Grid4Demo(c *ui.Context) {
 func FlexCenterDemo(c *ui.Context) {
 	col := ui.Column(c).FillWidth()
 	col.Children(func() {
-		f := widgets.Flex(c, widgets.FlexJustify(ui.Center), widgets.FlexAlign(ui.Center), widgets.FlexFill(), widgets.FlexGap(2))
+		f := ant.Flex(c, ant.FlexJustify(ui.Center), ant.FlexAlign(ui.Center), ant.FlexFill(), ant.FlexGap(2))
 		f.Children(func() {
-			widgets.Button(c, "居中一", widgets.Size(widgets.Small))
-			widgets.Button(c, "居中二", widgets.Size(widgets.Small), widgets.Primary())
+			ant.Button(c, "居中一", ant.Size(ant.Small))
+			ant.Button(c, "居中二", ant.Size(ant.Small), ant.Primary())
 		})
 	})
 }

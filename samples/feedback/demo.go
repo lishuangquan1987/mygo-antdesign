@@ -7,8 +7,8 @@ import (
 
 	"github.com/egoist/mygo/ui"
 
+	"github.com/lishuangquan1987/mygo-antdesign/ant"
 	samples "github.com/lishuangquan1987/mygo-antdesign/samples"
-	widgets "github.com/lishuangquan1987/mygo-antdesign/widgets"
 )
 
 //go:embed demo.go
@@ -18,7 +18,7 @@ var demoSrc string
 func Demo() samples.WidgetDemo {
 	return samples.WidgetDemo{
 		Name:     "反馈",
-		Package:  "widgets",
+		Package:  "ant",
 		Category: samples.CatFeedback,
 		Summary:  "Alert 提示条、Modal 模态框、Message 轻提示、Progress 进度条、Spin 加载中。",
 		Samples: []samples.Sample{
@@ -251,11 +251,11 @@ func Demo() samples.WidgetDemo {
 func AlertDemo(c *ui.Context) {
 	col := ui.Column(c).FillWidth().Gap(8)
 	col.Children(func() {
-		widgets.Alert(c, "信息提示", widgets.AlertTypeOpt(widgets.AlertInfo),
-			widgets.AlertDescription("这是一条补充说明文字。"))
-		widgets.Alert(c, "保存成功", widgets.AlertTypeOpt(widgets.AlertSuccess))
-		widgets.Alert(c, "磁盘空间不足", widgets.AlertTypeOpt(widgets.AlertWarning))
-		widgets.Alert(c, "网络连接失败", widgets.AlertTypeOpt(widgets.AlertError))
+		ant.Alert(c, "信息提示", ant.AlertTypeOpt(ant.AlertInfo),
+			ant.AlertDescription("这是一条补充说明文字。"))
+		ant.Alert(c, "保存成功", ant.AlertTypeOpt(ant.AlertSuccess))
+		ant.Alert(c, "磁盘空间不足", ant.AlertTypeOpt(ant.AlertWarning))
+		ant.Alert(c, "网络连接失败", ant.AlertTypeOpt(ant.AlertError))
 	})
 }
 
@@ -267,16 +267,16 @@ func ModalDemo(c *ui.Context) {
 	open := ui.Local(row, "ant.sample.modal.open", func() bool { return false })
 	result := ui.Local(row, "ant.sample.modal.result", func() string { return "" })
 	row.Children(func() {
-		widgets.Button(c, "打开对话框", widgets.Primary(), widgets.OnClick(func() { *open = true }))
+		ant.Button(c, "打开对话框", ant.Primary(), ant.OnClick(func() { *open = true }))
 		if *result != "" {
-			widgets.Tag(c, *result)
+			ant.Tag(c, *result)
 		}
-		widgets.Modal(c, open, "确认操作",
+		ant.Modal(c, open, "确认操作",
 			func() {
-				widgets.Paragraph(c, "此操作不可撤销，是否继续？")
+				ant.Paragraph(c, "此操作不可撤销，是否继续？")
 			},
-			widgets.OnOk(func() { *result = "已确认" }),
-			widgets.OnCancel(func() { *result = "已取消" }))
+			ant.OnOk(func() { *result = "已确认" }),
+			ant.OnCancel(func() { *result = "已取消" }))
 	})
 }
 
@@ -287,17 +287,17 @@ func MessageDemo(c *ui.Context) {
 	// FillWidth：与同页「轻提示类型」示例同为左对齐基准（Row 内按钮不拉伸）。
 	row := ui.Row(c).FillWidth().Gap(8).Wrap()
 	row.Children(func() {
-		widgets.Button(c, "普通消息", widgets.OnClick(func() {
-			widgets.Message(c, "已保存")
+		ant.Button(c, "普通消息", ant.OnClick(func() {
+			ant.Message(c, "已保存")
 		}))
-		widgets.Button(c, "成功消息", widgets.OnClick(func() {
-			widgets.Message(c, "操作成功", widgets.MessageType("success"))
+		ant.Button(c, "成功消息", ant.OnClick(func() {
+			ant.Message(c, "操作成功", ant.MessageType("success"))
 		}))
-		widgets.Button(c, "错误消息", widgets.OnClick(func() {
-			widgets.Message(c, "操作失败", widgets.MessageType("error"), widgets.MessageDuration(6*time.Second))
+		ant.Button(c, "错误消息", ant.OnClick(func() {
+			ant.Message(c, "操作失败", ant.MessageType("error"), ant.MessageDuration(6*time.Second))
 		}))
-		widgets.Button(c, "通知", widgets.OnClick(func() {
-			widgets.Notify(c, "部署完成", "v0.3.1 已上线", widgets.NotifyAction("查看日志", func() {}))
+		ant.Button(c, "通知", ant.OnClick(func() {
+			ant.Notify(c, "部署完成", "v0.3.1 已上线", ant.NotifyAction("查看日志", func() {}))
 		}))
 	})
 }
@@ -309,15 +309,15 @@ func ProgressDemo(c *ui.Context) {
 	col := ui.Column(c).FillWidth().Gap(8)
 	value := ui.Local(col, "ant.sample.progress.value", func() float64 { return 68 })
 	col.Children(func() {
-		widgets.ProgressLine(c, *value).FillWidth()
-		widgets.Slider(c, value, 0, 100).FillWidth()
-		widgets.ProgressLine(c, 100, widgets.ProgressHideText()).FillWidth()
-		widgets.ProgressLine(c, 0).FillWidth()
+		ant.ProgressLine(c, *value).FillWidth()
+		ant.Slider(c, value, 0, 100).FillWidth()
+		ant.ProgressLine(c, 100, ant.ProgressHideText()).FillWidth()
+		ant.ProgressLine(c, 0).FillWidth()
 		row := ui.Row(c).Gap(c.Theme().Space(4)).AlignItems(ui.Center)
 		row.Children(func() {
-			widgets.ProgressCircle(c, *value)
-			widgets.ProgressCircle(c, 100, widgets.ProgressStatusOpt(widgets.ProgressSuccess))
-			widgets.ProgressCircle(c, 30, widgets.ProgressStatusOpt(widgets.ProgressError))
+			ant.ProgressCircle(c, *value)
+			ant.ProgressCircle(c, 100, ant.ProgressStatusOpt(ant.ProgressSuccess))
+			ant.ProgressCircle(c, 30, ant.ProgressStatusOpt(ant.ProgressError))
 		})
 	})
 }
@@ -329,13 +329,13 @@ func SpinDemo(c *ui.Context) {
 	t := c.Theme()
 	col := ui.Column(c).FillWidth().Gap(t.Space(4))
 	col.Children(func() {
-		widgets.Spin(c, widgets.SpinCenter(), widgets.SpinTip("加载中…"))
+		ant.Spin(c, ant.SpinCenter(), ant.SpinTip("加载中…"))
 		// 容器显式居中：SpinCenter 让图标+文字在容器内水平居中，
 		// Box.Center() 补垂直居中（此前内容顶置在容器上缘）。
 		box := ui.Box(c).FillWidth().Height(t.Space(20)).
 			Radius(t.Radius).Background(t.SurfaceHover).Center()
 		box.Children(func() {
-			widgets.Spin(c, widgets.SpinCenter(), widgets.SpinTip("正在保存"))
+			ant.Spin(c, ant.SpinCenter(), ant.SpinTip("正在保存"))
 		})
 	})
 }
@@ -348,22 +348,22 @@ func OverlayDemo(c *ui.Context) {
 	row := ui.Row(c).Gap(t.Space(3)).AlignItems(ui.Center).Wrap()
 	removed := ui.Local(row, "ant.sample.feedback.removed", func() bool { return false })
 	row.Children(func() {
-		widgets.Tooltip(c, "删除后不可恢复", func(c *ui.Context) {
-			widgets.Button(c, "悬停提示")
+		ant.Tooltip(c, "删除后不可恢复", func(c *ui.Context) {
+			ant.Button(c, "悬停提示")
 		})
-		widgets.Tooltip(c, "这是一段较长的提示文案，超过最大宽度后会自动换行展示。",
+		ant.Tooltip(c, "这是一段较长的提示文案，超过最大宽度后会自动换行展示。",
 			func(c *ui.Context) {
-				widgets.Button(c, "长文案提示")
-			}, widgets.TooltipMaxWidth(160))
-		widgets.Tooltip(c, "自定义底色", func(c *ui.Context) {
-			widgets.Button(c, "主色气泡")
-		}, widgets.TooltipColor(t.Accent))
-		widgets.Popconfirm(c, func(c *ui.Context) ui.Element {
-			return widgets.Button(c, "删除", widgets.Danger())
+				ant.Button(c, "长文案提示")
+			}, ant.TooltipMaxWidth(160))
+		ant.Tooltip(c, "自定义底色", func(c *ui.Context) {
+			ant.Button(c, "主色气泡")
+		}, ant.TooltipColor(t.Accent))
+		ant.Popconfirm(c, func(c *ui.Context) ui.Element {
+			return ant.Button(c, "删除", ant.Danger())
 		}, "确定删除这一项？", func() { *removed = true },
-			widgets.PopconfirmTitle("删除确认"))
+			ant.PopconfirmTitle("删除确认"))
 		if *removed {
-			widgets.Tag(c, "已删除", widgets.TagError())
+			ant.Tag(c, "已删除", ant.TagError())
 		}
 	})
 }
@@ -377,12 +377,12 @@ func DrawerDemo(c *ui.Context) {
 	host.Children(func() {
 		row := ui.Row(c).Gap(8)
 		row.Children(func() {
-			widgets.Button(c, "打开抽屉", widgets.Primary(), widgets.OnClick(func() { *open = true }))
+			ant.Button(c, "打开抽屉", ant.Primary(), ant.OnClick(func() { *open = true }))
 		})
-		widgets.Drawer(c, open, "设置", func() {
-			widgets.Paragraph(c, "抽屉内容：可以放任意控件。")
-			widgets.Paragraph(c, "点遮罩、Esc 或右上角 ✕ 关闭。", widgets.Secondary())
-		}, widgets.DrawerWidth(80))
+		ant.Drawer(c, open, "设置", func() {
+			ant.Paragraph(c, "抽屉内容：可以放任意控件。")
+			ant.Paragraph(c, "点遮罩、Esc 或右上角 ✕ 关闭。", ant.Secondary())
+		}, ant.DrawerWidth(80))
 	})
 }
 
@@ -394,23 +394,23 @@ func PopoverDemo(c *ui.Context) {
 	open := ui.Local(host, "ant.sample.feedback.popover", func() bool { return false })
 	chosen := ui.Local(host, "ant.sample.feedback.menu", func() string { return "" })
 	host.Children(func() {
-		widgets.Popover(c, func(c *ui.Context) {
-			if widgets.Button(c, "显示气泡").Clicked() {
+		ant.Popover(c, func(c *ui.Context) {
+			if ant.Button(c, "显示气泡").Clicked() {
 				*open = true
 			}
 		}, open, func() {
-			widgets.Paragraph(c, "这是 Popover 的气泡内容。")
+			ant.Paragraph(c, "这是 Popover 的气泡内容。")
 		})
-		widgets.ContextMenu(c, func(c *ui.Context) {
+		ant.ContextMenu(c, func(c *ui.Context) {
 			box := ui.Box(c).Padding(c.Theme().Space(3)).Radius(c.Theme().Radius).
 				Background(c.Theme().SurfaceHover)
 			box.Children(func() { ui.Text(c, "右键这一行打开菜单") })
-		}, []widgets.ContextMenuItem{
+		}, []ant.ContextMenuItem{
 			{ID: "rename", Label: "重命名"},
 			{ID: "delete", Label: "删除", Danger: true},
 		}, func(id string) { *chosen = id })
 		if *chosen != "" {
-			widgets.Tag(c, "菜单选择："+*chosen, widgets.TagPrimary())
+			ant.Tag(c, "菜单选择："+*chosen, ant.TagPrimary())
 		}
 	})
 }
@@ -426,22 +426,22 @@ func GuideDemo(c *ui.Context) {
 	host.Children(func() {
 		row := ui.Row(c).Gap(c.Theme().Space(2))
 		row.Children(func() {
-			widgets.Button(c, "开始引导", widgets.Primary(), widgets.OnClick(func() { *open = true }))
-			widgets.Button(c, "显示通知", widgets.OnClick(func() { *notice = true }))
+			ant.Button(c, "开始引导", ant.Primary(), ant.OnClick(func() { *open = true }))
+			ant.Button(c, "显示通知", ant.OnClick(func() { *notice = true }))
 		})
-		widgets.Watermark(c, "内部资料", func() {
+		ant.Watermark(c, "内部资料", func() {
 			// 固定高度宿主：水印按宿主矩形平铺，只包一行文字时面积太小、
 			// 看不出「平铺」效果（22px 高只能落一行字）。
 			host := ui.Column(c).FillWidth().Height(c.Theme().Space(20)).Padding(c.Theme().Space(2))
 			host.Children(func() {
-				widgets.Paragraph(c, "这段文字上会平铺半透明水印，且不拦截输入。")
+				ant.Paragraph(c, "这段文字上会平铺半透明水印，且不拦截输入。")
 			})
 		})
-		widgets.Tour(c, open, []widgets.TourStep{
+		ant.Tour(c, open, []ant.TourStep{
 			{Title: "欢迎", Description: "这是漫游引导的第一步。"},
 			{Title: "继续", Description: "点「下一步」继续。"},
 		}, step)
-		widgets.Notification(c, notice, "部署完成", "v0.3.0 已上线")
+		ant.Notification(c, notice, "部署完成", "v0.3.0 已上线")
 	})
 }
 
@@ -451,29 +451,29 @@ func GuideDemo(c *ui.Context) {
 func NotificationTypeDemo(c *ui.Context) {
 	host := ui.Column(c).FillWidth().Gap(c.Theme().Space(3))
 	open := ui.Local(host, "ant.sample.feedback.ntopen", func() bool { return false })
-	kind := ui.Local(host, "ant.sample.feedback.ntkind", func() widgets.AlertType { return widgets.AlertSuccess })
-	kinds := []widgets.AlertType{
-		widgets.AlertSuccess, widgets.AlertInfo, widgets.AlertWarning, widgets.AlertError,
+	kind := ui.Local(host, "ant.sample.feedback.ntkind", func() ant.AlertType { return ant.AlertSuccess })
+	kinds := []ant.AlertType{
+		ant.AlertSuccess, ant.AlertInfo, ant.AlertWarning, ant.AlertError,
 	}
-	titles := map[widgets.AlertType]string{
-		widgets.AlertSuccess: "部署完成",
-		widgets.AlertInfo:    "有可用更新",
-		widgets.AlertWarning: "磁盘空间不足",
-		widgets.AlertError:   "构建失败",
+	titles := map[ant.AlertType]string{
+		ant.AlertSuccess: "部署完成",
+		ant.AlertInfo:    "有可用更新",
+		ant.AlertWarning: "磁盘空间不足",
+		ant.AlertError:   "构建失败",
 	}
 	host.Children(func() {
 		row := ui.Row(c).Gap(c.Theme().Space(2)).Wrap()
 		row.Children(func() {
 			for _, k := range kinds {
 				k := k
-				widgets.Button(c, titles[k], widgets.OnClick(func() {
+				ant.Button(c, titles[k], ant.OnClick(func() {
 					*kind = k
 					*open = true
 				}))
 			}
 		})
-		widgets.Notification(c, open, titles[*kind], "点击上方不同按钮查看图标与色调变化。",
-			widgets.NotificationType(*kind))
+		ant.Notification(c, open, titles[*kind], "点击上方不同按钮查看图标与色调变化。",
+			ant.NotificationType(*kind))
 	})
 }
 
@@ -487,15 +487,15 @@ func ConfirmDemo(c *ui.Context) {
 	host.Children(func() {
 		row := ui.Row(c).Gap(8)
 		row.Children(func() {
-			widgets.Button(c, "删除项目", widgets.Danger(), widgets.OnClick(func() { *open = true }))
+			ant.Button(c, "删除项目", ant.Danger(), ant.OnClick(func() { *open = true }))
 			if *result != "" {
-				widgets.Tag(c, *result)
+				ant.Tag(c, *result)
 			}
 		})
-		widgets.Confirm(c, open, "删除项目", "此操作不可撤销，是否继续？",
-			widgets.OnOk(func() { *result = "已删除" }))
+		ant.Confirm(c, open, "删除项目", "此操作不可撤销，是否继续？",
+			ant.OnOk(func() { *result = "已删除" }))
 		if *result != "" {
-			widgets.Alert(c, *result, widgets.AlertTypeOpt(widgets.AlertSuccess))
+			ant.Alert(c, *result, ant.AlertTypeOpt(ant.AlertSuccess))
 		}
 	})
 }
@@ -506,14 +506,14 @@ func ConfirmDemo(c *ui.Context) {
 func ProgressStatusDemo(c *ui.Context) {
 	col := ui.Column(c).FillWidth().Gap(c.Theme().Space(3))
 	col.Children(func() {
-		widgets.ProgressLine(c, 45, widgets.ProgressShowText()).FillWidth()
-		widgets.ProgressLine(c, 100, widgets.ProgressShowText(), widgets.ProgressStatusOpt(widgets.ProgressSuccess)).FillWidth()
-		widgets.ProgressLine(c, 68, widgets.ProgressShowText(), widgets.ProgressStatusOpt(widgets.ProgressError)).FillWidth()
+		ant.ProgressLine(c, 45, ant.ProgressShowText()).FillWidth()
+		ant.ProgressLine(c, 100, ant.ProgressShowText(), ant.ProgressStatusOpt(ant.ProgressSuccess)).FillWidth()
+		ant.ProgressLine(c, 68, ant.ProgressShowText(), ant.ProgressStatusOpt(ant.ProgressError)).FillWidth()
 		row := ui.Row(c).Gap(c.Theme().Space(4)).AlignItems(ui.Center)
 		row.Children(func() {
-			widgets.ProgressCircle(c, 68, widgets.ProgressShowText())
-			widgets.ProgressCircle(c, 100, widgets.ProgressShowText(), widgets.ProgressStatusOpt(widgets.ProgressSuccess))
-			widgets.ProgressCircle(c, 45, widgets.ProgressShowText(), widgets.ProgressStatusOpt(widgets.ProgressError))
+			ant.ProgressCircle(c, 68, ant.ProgressShowText())
+			ant.ProgressCircle(c, 100, ant.ProgressShowText(), ant.ProgressStatusOpt(ant.ProgressSuccess))
+			ant.ProgressCircle(c, 45, ant.ProgressShowText(), ant.ProgressStatusOpt(ant.ProgressError))
 		})
 	})
 }
@@ -529,10 +529,10 @@ func AlertDescDemo(c *ui.Context) {
 			ui.Text(c, "提示已关闭").TextColor(c.Theme().TextMuted)
 			return
 		}
-		widgets.Alert(c, "部署已完成",
-			widgets.AlertTypeOpt(widgets.AlertSuccess),
-			widgets.AlertDescription("v0.3.0 已上线到生产环境，回滚请使用上一版本号。"),
-			widgets.AlertClosable(func() { *hidden = true }),
+		ant.Alert(c, "部署已完成",
+			ant.AlertTypeOpt(ant.AlertSuccess),
+			ant.AlertDescription("v0.3.0 已上线到生产环境，回滚请使用上一版本号。"),
+			ant.AlertClosable(func() { *hidden = true }),
 		)
 	})
 }
@@ -543,10 +543,10 @@ func AlertDescDemo(c *ui.Context) {
 func AlertTypesDemo(c *ui.Context) {
 	col := ui.Column(c).FillWidth().Gap(c.Theme().Space(2))
 	col.Children(func() {
-		widgets.Alert(c, "这是一条信息提示", widgets.AlertTypeOpt(widgets.AlertInfo))
-		widgets.Alert(c, "操作成功", widgets.AlertTypeOpt(widgets.AlertSuccess))
-		widgets.Alert(c, "注意网络抖动", widgets.AlertTypeOpt(widgets.AlertWarning))
-		widgets.Alert(c, "提交失败，请重试", widgets.AlertTypeOpt(widgets.AlertError))
+		ant.Alert(c, "这是一条信息提示", ant.AlertTypeOpt(ant.AlertInfo))
+		ant.Alert(c, "操作成功", ant.AlertTypeOpt(ant.AlertSuccess))
+		ant.Alert(c, "注意网络抖动", ant.AlertTypeOpt(ant.AlertWarning))
+		ant.Alert(c, "提交失败，请重试", ant.AlertTypeOpt(ant.AlertError))
 	})
 }
 
@@ -558,10 +558,10 @@ func ModalTextsDemo(c *ui.Context) {
 	col := ui.Column(c).Gap(c.Theme().Space(2))
 	open := ui.Local(col, "ant.sample.feedback.modaltexts", func() bool { return false })
 	col.Children(func() {
-		widgets.Button(c, "打开对话框", widgets.Primary(), widgets.OnClick(func() { *open = true }))
-		widgets.Modal(c, open, "删除确认", func() {
+		ant.Button(c, "打开对话框", ant.Primary(), ant.OnClick(func() { *open = true }))
+		ant.Modal(c, open, "删除确认", func() {
 			ui.Text(c, "删除后不可恢复，确定继续吗？").TextColor(c.Theme().Text)
-		}, widgets.OkText("确定删除"), widgets.CancelText("再想想"))
+		}, ant.OkText("确定删除"), ant.CancelText("再想想"))
 	})
 }
 
@@ -576,11 +576,11 @@ func DrawerWidthDemo(c *ui.Context) {
 	col.Children(func() {
 		row := ui.Row(c)
 		row.Children(func() {
-			widgets.Button(c, "打开抽屉", widgets.Primary(), widgets.OnClick(func() { *open = true }))
+			ant.Button(c, "打开抽屉", ant.Primary(), ant.OnClick(func() { *open = true }))
 		})
-		widgets.Drawer(c, open, "详情", func() {
+		ant.Drawer(c, open, "详情", func() {
 			ui.Text(c, "宽抽屉内容区").TextColor(c.Theme().Text)
-		}, widgets.DrawerWidth(80))
+		}, ant.DrawerWidth(80))
 	})
 }
 
@@ -594,11 +594,11 @@ func DrawerCloseDemo(c *ui.Context) {
 	col.Children(func() {
 		row := ui.Row(c)
 		row.Children(func() {
-			widgets.Button(c, "打开可关闭抽屉", widgets.Primary(), widgets.OnClick(func() { *open = true }))
+			ant.Button(c, "打开可关闭抽屉", ant.Primary(), ant.OnClick(func() { *open = true }))
 		})
-		widgets.Drawer(c, open, "设置", func() {
+		ant.Drawer(c, open, "设置", func() {
 			ui.Text(c, "右上角带关闭按钮").TextColor(c.Theme().Text)
-		}, widgets.DrawerClosable(true))
+		}, ant.DrawerClosable(true))
 	})
 }
 
@@ -612,11 +612,11 @@ func TourTextsDemo(c *ui.Context) {
 	open := ui.Local(col, "ant.sample.feedback.tourtexts", func() bool { return false })
 	step := ui.Local(col, "ant.sample.feedback.tourstep", func() int { return 0 })
 	col.Children(func() {
-		widgets.Button(c, "开始引导", widgets.Primary(), widgets.OnClick(func() { *open = true }))
-		widgets.Tour(c, open, []widgets.TourStep{
+		ant.Button(c, "开始引导", ant.Primary(), ant.OnClick(func() { *open = true }))
+		ant.Tour(c, open, []ant.TourStep{
 			{Title: "第一步", Description: "这是引导的第一步。"},
 			{Title: "第二步", Description: "点「我知道了」结束。"},
-		}, step, widgets.TourOkText("我知道了"), widgets.TourSkipText("跳过"))
+		}, step, ant.TourOkText("我知道了"), ant.TourSkipText("跳过"))
 	})
 }
 
@@ -627,12 +627,12 @@ func PopconfirmTextsDemo(c *ui.Context) {
 	// 不 FillWidth：触发按钮保持自然宽度，与其他 Popconfirm 示例一致。
 	col := ui.Column(c)
 	col.Children(func() {
-		widgets.Popconfirm(c, func(c *ui.Context) ui.Element {
-			return widgets.Button(c, "删除记录")
+		ant.Popconfirm(c, func(c *ui.Context) ui.Element {
+			return ant.Button(c, "删除记录")
 		}, "删除后不可恢复", func() {},
-			widgets.PopconfirmTitle("确认删除？"),
-			widgets.PopconfirmOkText("删除"),
-			widgets.PopconfirmCancelText("取消"),
+			ant.PopconfirmTitle("确认删除？"),
+			ant.PopconfirmOkText("删除"),
+			ant.PopconfirmCancelText("取消"),
 		)
 	})
 }
@@ -645,10 +645,10 @@ func ModalOnlyOkDemo(c *ui.Context) {
 	col := ui.Column(c)
 	open := ui.Local(col, "ant.sample.feedback.onlyok", func() bool { return false })
 	col.Children(func() {
-		widgets.Button(c, "打开提示框", widgets.Primary(), widgets.OnClick(func() { *open = true }))
-		widgets.Modal(c, open, "提示", func() {
+		ant.Button(c, "打开提示框", ant.Primary(), ant.OnClick(func() { *open = true }))
+		ant.Modal(c, open, "提示", func() {
 			ui.Text(c, "只有一个确认按钮。").TextColor(c.Theme().Text)
-		}, widgets.HideCancel(), widgets.OkText("知道了"))
+		}, ant.HideCancel(), ant.OkText("知道了"))
 	})
 }
 
@@ -669,13 +669,13 @@ func MsgTypesDemo(c *ui.Context) {
 				{"error", "错误"},
 			} {
 				kk := k
-				if widgets.Button(c, kk.label).Clicked() {
+				if ant.Button(c, kk.label).Clicked() {
 					*kind, *show = kk.typ, true
 				}
 			}
 		})
 		if *show {
-			widgets.Message(c, "这是一条 "+*kind+" 提示", widgets.MessageType(*kind))
+			ant.Message(c, "这是一条 "+*kind+" 提示", ant.MessageType(*kind))
 			*show = false
 		}
 	})
@@ -690,11 +690,11 @@ func NotifyDurDemo(c *ui.Context) {
 	col := ui.Column(c).FillWidth().AlignItems(ui.Start)
 	show := ui.Local(col, "ant.sample.feedback.notifydur", func() bool { return false })
 	col.Children(func() {
-		if widgets.Button(c, "短时通知", widgets.Size(widgets.Small)).Clicked() {
+		if ant.Button(c, "短时通知", ant.Size(ant.Small)).Clicked() {
 			*show = true
 		}
 		if *show {
-			widgets.Notify(c, "已保存", "两秒后自动消失。", widgets.NotifyDuration(2*time.Second))
+			ant.Notify(c, "已保存", "两秒后自动消失。", ant.NotifyDuration(2*time.Second))
 			*show = false
 		}
 	})
@@ -706,9 +706,9 @@ func NotifyDurDemo(c *ui.Context) {
 func TooltipLongDemo(c *ui.Context) {
 	row := ui.Row(c).Gap(c.Theme().Space(3)).AlignItems(ui.Center)
 	row.Children(func() {
-		widgets.Tooltip(c, "这是一段较长的提示文案，超过最大宽度后会自动换行显示，避免气泡变得过宽遮挡内容。",
-			func(c *ui.Context) { widgets.Button(c, "悬停查看", widgets.Size(widgets.Small)) },
-			widgets.TooltipMaxWidth(48))
+		ant.Tooltip(c, "这是一段较长的提示文案，超过最大宽度后会自动换行显示，避免气泡变得过宽遮挡内容。",
+			func(c *ui.Context) { ant.Button(c, "悬停查看", ant.Size(ant.Small)) },
+			ant.TooltipMaxWidth(48))
 	})
 }
 
@@ -719,7 +719,7 @@ func SpinCenterDemo(c *ui.Context) {
 	col := ui.Column(c).FillWidth().Height(c.Theme().Space(30)).
 		AlignItems(ui.Center).Justify(ui.Center)
 	col.Children(func() {
-		widgets.Spin(c, widgets.SpinCenter(), widgets.SpinTip("加载中…"))
+		ant.Spin(c, ant.SpinCenter(), ant.SpinTip("加载中…"))
 	})
 }
 
@@ -732,13 +732,13 @@ func ModalCallbacksDemo(c *ui.Context) {
 	open := ui.Local(col, "ant.sample.feedback.mcb", func() bool { return false })
 	last := ui.Local(col, "ant.sample.feedback.mcb.last", func() string { return "尚未操作" })
 	col.Children(func() {
-		widgets.Button(c, "打开", widgets.Primary(), widgets.OnClick(func() { *open = true }))
+		ant.Button(c, "打开", ant.Primary(), ant.OnClick(func() { *open = true }))
 		ui.Text(c, *last).TextColor(c.Theme().TextMuted)
-		widgets.Modal(c, open, "确认操作", func() {
+		ant.Modal(c, open, "确认操作", func() {
 			ui.Text(c, "点击后观察下方状态。").TextColor(c.Theme().Text)
 		},
-			widgets.OnOk(func() { *last = "已确认" }),
-			widgets.OnCancel(func() { *last = "已取消" }),
+			ant.OnOk(func() { *last = "已确认" }),
+			ant.OnCancel(func() { *last = "已取消" }),
 		)
 	})
 }
@@ -749,7 +749,7 @@ func ModalCallbacksDemo(c *ui.Context) {
 func ProgressHideTextDemo(c *ui.Context) {
 	col := ui.Column(c).FillWidth().Gap(c.Theme().Space(2))
 	col.Children(func() {
-		widgets.ProgressLine(c, 62, widgets.ProgressHideText()).FillWidth()
+		ant.ProgressLine(c, 62, ant.ProgressHideText()).FillWidth()
 	})
 }
 
@@ -759,9 +759,9 @@ func ProgressHideTextDemo(c *ui.Context) {
 func TooltipColorDemo(c *ui.Context) {
 	row := ui.Row(c).Gap(c.Theme().Space(3)).AlignItems(ui.Center)
 	row.Children(func() {
-		widgets.Tooltip(c, "自定义配色的提示", func(c *ui.Context) {
-			widgets.Button(c, "彩色气泡", widgets.Size(widgets.Small))
-		}, widgets.TooltipColor(c.Theme().Accent))
+		ant.Tooltip(c, "自定义配色的提示", func(c *ui.Context) {
+			ant.Button(c, "彩色气泡", ant.Size(ant.Small))
+		}, ant.TooltipColor(c.Theme().Accent))
 	})
 }
 
@@ -771,8 +771,8 @@ func TooltipColorDemo(c *ui.Context) {
 func CircleHideTextDemo(c *ui.Context) {
 	row := ui.Row(c).Gap(c.Theme().Space(4)).AlignItems(ui.Center)
 	row.Children(func() {
-		widgets.ProgressCircle(c, 72, widgets.ProgressHideText())
-		widgets.ProgressCircle(c, 72, widgets.ProgressShowText())
+		ant.ProgressCircle(c, 72, ant.ProgressHideText())
+		ant.ProgressCircle(c, 72, ant.ProgressShowText())
 	})
 }
 
@@ -782,8 +782,8 @@ func CircleHideTextDemo(c *ui.Context) {
 func AlertNoIconDemo(c *ui.Context) {
 	col := ui.Column(c).FillWidth().Gap(c.Theme().Space(2))
 	col.Children(func() {
-		widgets.Alert(c, "本周五 18:00 系统维护", widgets.AlertShowIcon(false))
-		widgets.Alert(c, "密码将在 7 天后过期", widgets.AlertTypeOpt(widgets.AlertWarning), widgets.AlertShowIcon(false))
+		ant.Alert(c, "本周五 18:00 系统维护", ant.AlertShowIcon(false))
+		ant.Alert(c, "密码将在 7 天后过期", ant.AlertTypeOpt(ant.AlertWarning), ant.AlertShowIcon(false))
 	})
 }
 
@@ -798,10 +798,10 @@ func AlertNoIconCloseDemo(c *ui.Context) {
 			ui.Text(c, "提示已关闭").TextColor(c.Theme().TextMuted)
 			return
 		}
-		widgets.Alert(c, "新版本可用",
-			widgets.AlertShowIcon(false),
-			widgets.AlertDescription("点击右侧关闭后不再提示。"),
-			widgets.AlertClosable(func() { *hidden = true }),
+		ant.Alert(c, "新版本可用",
+			ant.AlertShowIcon(false),
+			ant.AlertDescription("点击右侧关闭后不再提示。"),
+			ant.AlertClosable(func() { *hidden = true }),
 		)
 	})
 }
@@ -818,13 +818,13 @@ func NotifyTypesDemo(c *ui.Context) {
 		row.Children(func() {
 			for _, k := range []string{"success", "warning", "error"} {
 				kk := k
-				if widgets.Button(c, kk, widgets.Size(widgets.Small)).Clicked() {
+				if ant.Button(c, kk, ant.Size(ant.Small)).Clicked() {
 					*kind, *show = kk, true
 				}
 			}
 		})
 		if *show {
-			widgets.Notify(c, "任务状态", "当前类型："+*kind, widgets.NotifyType(*kind))
+			ant.Notify(c, "任务状态", "当前类型："+*kind, ant.NotifyType(*kind))
 			*show = false
 		}
 	})
@@ -836,8 +836,8 @@ func NotifyTypesDemo(c *ui.Context) {
 func AlertBannerDemo(c *ui.Context) {
 	col := ui.Column(c).FillWidth().Gap(c.Theme().Space(2))
 	col.Children(func() {
-		widgets.Alert(c, "系统将于 22:00 进行维护，预计 30 分钟", widgets.AlertBanner())
-		widgets.Alert(c, "你的账号存在异地登录", widgets.AlertTypeOpt(widgets.AlertWarning), widgets.AlertBanner())
+		ant.Alert(c, "系统将于 22:00 进行维护，预计 30 分钟", ant.AlertBanner())
+		ant.Alert(c, "你的账号存在异地登录", ant.AlertTypeOpt(ant.AlertWarning), ant.AlertBanner())
 	})
 }
 
@@ -848,8 +848,8 @@ func PopoverRichDemo(c *ui.Context) {
 	host := ui.Column(c).FillWidth()
 	open := ui.Local(host, "ant.sample.feedback.poprich", func() bool { return false })
 	host.Children(func() {
-		widgets.Popover(c, func(c *ui.Context) {
-			if widgets.Button(c, "查看负责人", widgets.Primary()).Clicked() {
+		ant.Popover(c, func(c *ui.Context) {
+			if ant.Button(c, "查看负责人", ant.Primary()).Clicked() {
 				*open = true
 			}
 		}, open, func() {
@@ -857,15 +857,15 @@ func PopoverRichDemo(c *ui.Context) {
 			body.Children(func() {
 				row := ui.Row(c).Gap(c.Theme().Space(2)).AlignItems(ui.Center)
 				row.Children(func() {
-					widgets.Avatar(c, "李双全")
+					ant.Avatar(c, "李双全")
 					col := ui.Column(c)
 					col.Children(func() {
 						ui.Text(c, "李双全").TextColor(c.Theme().Text).FontWeight(600)
 						ui.Text(c, "平台研发 · 负责人").TextColor(c.Theme().TextMuted)
 					})
 				})
-				widgets.Paragraph(c, "负责本项目的前端与控件库维护。", widgets.Secondary())
-				widgets.Button(c, "发消息", widgets.Size(widgets.Small), widgets.Primary())
+				ant.Paragraph(c, "负责本项目的前端与控件库维护。", ant.Secondary())
+				ant.Button(c, "发消息", ant.Size(ant.Small), ant.Primary())
 			})
 		})
 	})

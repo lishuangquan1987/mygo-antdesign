@@ -5,7 +5,8 @@
 > **核对基线**：MyGo **v0.10.0**（`go.mod` 锁定）、Go 1.27.4、本库当前代码（v0.1.0 已发布，v0.3 开发中），核对日期 2026-11-27。
 > 本表只把 `package ui` **实际存在的导出名**作为映射来源；早期草案里写错的 `ui.Dialog`、`ui.Input`、`ui.Tooltip`、`ui.Chart` 等名字已全部修正（见 §八 勘误表）。
 >
-> **命名规则**：MyGo 与 antd 有同类型控件时，**以 MyGo 命名为准**（如 `Breadcrumbs`、`Avatar`、`NumberInput`、`Progress`、`Rating`、`Spinner`、`RangeSlider`）；早期 antd 名保留为别名。**全量清单以 §九 覆盖审计为准**，§一~§八 为历史条目，若有冲突以 §九 为准。
+> **命名规则**：MyGo 与 antd 有同类型控件时，**以 MyGo 命名为准**（如 `Breadcrumbs`、`Avatar`、`NumberInput`、`Progress`、`Rating`、`Spinner`、`RangeSlider`）；早期 antd 名保留为别名。
+> **入口**：使用者只需 `import "…/mygo-antdesign/ant"` —— 门面包同时导出 `widgets` / `theme` / `extra` / `icon` 的全部导出符号（由 `scripts/genfacade` 生成）；下表的 `ant.X` 均可直接使用。**全量清单以 §九 覆盖审计为准**，§一~§八 为历史条目，若有冲突以 §九 为准。
 
 ## 映射图例
 

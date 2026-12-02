@@ -12,8 +12,7 @@ import (
 	"github.com/egoist/mygo"
 	"github.com/egoist/mygo/ui"
 
-	"github.com/lishuangquan1987/mygo-antdesign/theme"
-	ant "github.com/lishuangquan1987/mygo-antdesign/widgets"
+	"github.com/lishuangquan1987/mygo-antdesign/ant"
 )
 
 func main() {
@@ -25,7 +24,7 @@ func main() {
 			Title: "Hello mygo-antdesign",
 			Content: ui.View(func(c *ui.Context) {
 				// 一行接入主题：亮色预设 + 自定义品牌色。
-				theme.Apply(c, theme.Light(theme.WithPrimary(ui.RGB(0x16, 0x77, 0xff))))
+				ant.Apply(c, ant.Light(ant.WithPrimary(ui.RGB(0x16, 0x77, 0xff))))
 
 				// 间距一律走主题度量，切换密度时自动缩放。
 				t := c.Theme()

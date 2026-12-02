@@ -1,5 +1,5 @@
 // Package ide 提供「IDE / 上位机」风格的紧凑密度示例（docs/06 E3）：
-// 在同一个示例里用 theme.Sub 演示紧凑密度下的侧栏、标签页、代码区与状态栏。
+// 在同一个示例里用 ant.Sub 演示紧凑密度下的侧栏、标签页、代码区与状态栏。
 package ide
 
 import (
@@ -7,11 +7,9 @@ import (
 
 	"github.com/egoist/mygo/ui"
 
-	"github.com/lishuangquan1987/mygo-antdesign/icon"
+	"github.com/lishuangquan1987/mygo-antdesign/ant"
 	"github.com/lishuangquan1987/mygo-antdesign/internal"
 	samples "github.com/lishuangquan1987/mygo-antdesign/samples"
-	"github.com/lishuangquan1987/mygo-antdesign/theme"
-	widgets "github.com/lishuangquan1987/mygo-antdesign/widgets"
 )
 
 //go:embed demo.go
@@ -21,13 +19,13 @@ var demoSrc string
 func Demo() samples.WidgetDemo {
 	return samples.WidgetDemo{
 		Name:     "IDE 风格",
-		Package:  "samples",
+		Package:  "ant",
 		Category: samples.CatOther,
 		Summary:  "紧凑密度落地上位机 / IDE 场景：侧栏 + 标签页 + 代码区 + 状态栏。",
 		Samples: []samples.Sample{
 			{
 				Title:       "紧凑型 IDE 布局",
-				Description: "theme.Sub + Compact 局部紧凑：文件树、编辑区、大纲、状态栏。",
+				Description: "ant.Sub + Compact 局部紧凑：文件树、编辑区、大纲、状态栏。",
 				Code:        samples.Extract(demoSrc, "layout"),
 				View:        Layout,
 				Fill:        true,
@@ -39,11 +37,11 @@ func Demo() samples.WidgetDemo {
 // sample:layout
 func Layout(c *ui.Context) {
 	// 局部紧凑密度：跟随当前亮暗，只覆盖密度与字号。
-	tk := theme.Light(theme.WithDensity(theme.Compact))
+	tk := ant.Light(ant.WithDensity(ant.Compact))
 	if c.Theme().Dark {
-		tk = theme.Dark(theme.WithDensity(theme.Compact))
+		tk = ant.Dark(ant.WithDensity(ant.Compact))
 	}
-	theme.Sub(c, tk).Fill().Children(func() {
+	ant.Sub(c, tk).Fill().Children(func() {
 		t := c.Theme()
 		host := ui.Column(c).Fill()
 		tab := ui.Local(host, "ant.sample.ide.tab", func() int { return 0 })
@@ -63,18 +61,18 @@ func Layout(c *ui.Context) {
 							name string
 							icon string
 						}{
-							{"main.go", icon.File},
-							{"theme.go", icon.File},
-							{"widgets.go", icon.File},
+							{"main.go", ant.File},
+							{"ant.go", ant.File},
+							{"ant.go", ant.File},
 						} {
 							row := ui.ButtonBase(c).FillWidth().Height(t.Space(7)).
 								Padding(0, t.Space(1)).Radius(t.Radius * 0.5).
 								Gap(t.Space(1.5)).AlignItems(ui.Center)
-							if f.name == "theme.go" {
+							if f.name == "ant.go" {
 								row.Background(t.Selection)
 							}
 							row.Children(func() {
-								icon.Icon(c, f.icon, t.Space(3), icon.WithColor(t.TextMuted))
+								ant.Icon(c, f.icon, t.Space(3), ant.WithColor(t.TextMuted))
 								ui.Text(c, f.name).TextColor(t.Text).FontSize(internal.FontText(t, 0.92))
 							})
 						}
@@ -83,13 +81,13 @@ func Layout(c *ui.Context) {
 					// 中间编辑区。
 					main := ui.Column(c).Grow(1).Background(t.Surface)
 					main.Children(func() {
-						// widgets.Tabs 自带整行下边线，这里不要再画第二条边框，
+						// ant.Tabs 自带整行下边线，这里不要再画第二条边框，
 						// 否则暗色下两条线之间会露出 3px 纯黑缝。
 						tabs := ui.Row(c).Gap(t.Space(1)).
 							Padding(t.Space(1), t.Space(2), 0, t.Space(2)).
 							Background(t.Surface)
 						tabs.Children(func() {
-							widgets.Tabs(c, tab, []string{"main.go", "theme.go", "widgets.go"})
+							ant.Tabs(c, tab, []string{"main.go", "ant.go", "ant.go"})
 						})
 						code := ui.Column(c).Fill().Padding(t.Space(2)).Gap(t.Space(1))
 						code.Children(func() {
@@ -97,8 +95,8 @@ func Layout(c *ui.Context) {
 								"package main",
 								"",
 								"func main() {",
-								"    theme.Apply(c, theme.Light())",
-								"    widgets.Button(c, \"保存\", widgets.Primary())",
+								"    ant.Apply(c, ant.Light())",
+								"    ant.Button(c, \"保存\", ant.Primary())",
 								"}",
 							} {
 								row := ui.Row(c).Gap(t.Space(2))

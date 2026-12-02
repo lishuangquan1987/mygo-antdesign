@@ -41,7 +41,7 @@ type Sample struct {
 // WidgetDemo 一个控件的示例集合。
 type WidgetDemo struct {
 	Name     string // 控件名，如 "Button"
-	Package  string // "widgets" 或 "extra"
+	Package  string // 统一入口包名（"ant"）
 	Category Category
 	Summary  string
 	Samples  []Sample

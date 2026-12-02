@@ -1,12 +1,16 @@
-//go:generate go run ../scripts/genfacade -src . -out ../ant/ant.go
+//go:generate go run ../scripts/genfacade -root .. -out ../ant/ant.go
 
 // Package ant 提供 Ant Design 风格的 MyGo 原生 UI 控件（目录名 widgets，
-// 包名 ant；导入请显式起别名：ant "github.com/lishuangquan1987/mygo-antdesign/widgets"）。
+// 包名 ant）。**推荐使用者只导入统一入口包
+// "github.com/lishuangquan1987/mygo-antdesign/ant"**（控件、主题、缺口控件、
+// 图标都在那里）；本包是它的实现层，直接导入时需起别名：
+// ant "github.com/lishuangquan1987/mygo-antdesign/widgets"。
 //
 // 本包在 MyGo 的 Theme / Base 之上做「外观与交互」的一层：一套 Token 驱动全部控件，
-// 支持运行时切换亮/暗、品牌色与标准/紧凑双密度。配合 theme 包使用：
+// 支持运行时切换亮/暗、品牌色与标准/紧凑双密度。统一入口包里主题与控件同处
+// 一个包：
 //
-//	theme.Apply(c, theme.Light(theme.WithPrimary(ui.Hex("#1677ff"))))
+//	ant.Apply(c, ant.Light(ant.WithPrimary(ui.Hex("#1677ff"))))
 //	ant.Button(c, "主要按钮", ant.Primary(), ant.OnClick(func() { ... }))
 //
 // 约定：

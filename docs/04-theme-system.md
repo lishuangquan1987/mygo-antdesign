@@ -141,6 +141,10 @@ theme.Sub(c *ui.Context, t *AntToken) ui.Element // 内部 ui.Themed(c, t.toThem
 
 > 系统偏好（强调色、高对比、文字缩放）**不在**上述流程内，见 ADR 0002。
 
+> 统一入口包 `ant` 里 `theme` 的导出符号全部可见：`ant.Apply` / `ant.Sub` /
+> `ant.Light` / `ant.Dark` / `ant.WithPrimary` … 与 `theme.X` 是同一个函数
+> （门面只做转发），下文示例用 `theme.X` 仅为指明实现归属。
+
 ## 运行时切换机制
 
 | 场景 | 机制 | 效果 |

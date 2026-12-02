@@ -11,11 +11,9 @@ package main
 import (
 	"github.com/egoist/mygo/ui"
 	"github.com/egoist/mygo/ui/editor"
-	"github.com/lishuangquan1987/mygo-antdesign/icon"
+	"github.com/lishuangquan1987/mygo-antdesign/ant"
 	"github.com/lishuangquan1987/mygo-antdesign/internal"
 	samples "github.com/lishuangquan1987/mygo-antdesign/samples"
-	"github.com/lishuangquan1987/mygo-antdesign/theme"
-	widgets "github.com/lishuangquan1987/mygo-antdesign/widgets"
 	"strings"
 )
 
@@ -40,7 +38,7 @@ const (
 // Gallery 持有展示应用的状态；View 是状态的函数，每次交互后下一帧重绘。
 type Gallery struct {
 	dark      bool
-	density   theme.Density
+	density   ant.Density
 	brand     string  // 品牌色 hex，"" 表示 antd 默认
 	compare   int     // compareNone / compareTheme / compareDensity
 	fontSize  float32 // 0 表示跟随密度（标准 14 / 紧凑 13）
@@ -66,7 +64,7 @@ const (
 func NewGallery() *Gallery {
 	// brand 为空表示跟随 antd 预设主色（亮 #1677ff / 暗 #1668dc），
 	// 不固定为拂晓蓝，否则暗色下主色无法切换到规范值。
-	g := &Gallery{density: theme.Comfortable, selected: homeName}
+	g := &Gallery{density: ant.Comfortable, selected: homeName}
 	// wasm 在线预览：从 URL hash 恢复控件页（深链直达）。
 	if page := readHashPage(); page != "" && page != homeName {
 		g.selected = page
@@ -91,45 +89,45 @@ func (g *Gallery) scrollFor(page string) *ui.ScrollState {
 const homeName = "组件总览"
 
 // fontScale 把尺寸、字号与品牌色并入主题选项（0 表示跟随密度）。
-func (g *Gallery) fontScale(d theme.Density) []theme.Option {
-	opts := []theme.Option{theme.WithDensity(d)}
+func (g *Gallery) fontScale(d ant.Density) []ant.Option {
+	opts := []ant.Option{ant.WithDensity(d)}
 	// 全局尺寸：只用一档尺寸同时决定密度（间距/半径）与字号，避免
 	// 「大尺寸 + 12 号字」这类自相矛盾的组合。
 	switch g.size {
 	case sizeSmall:
-		opts = append(opts, theme.WithDensity(theme.Compact), theme.WithSpacing(3), theme.WithRadius(4), theme.WithFontSize(12))
+		opts = append(opts, ant.WithDensity(ant.Compact), ant.WithSpacing(3), ant.WithRadius(4), ant.WithFontSize(12))
 	case sizeLarge:
-		opts = append(opts, theme.WithSpacing(5), theme.WithRadius(8), theme.WithFontSize(16))
+		opts = append(opts, ant.WithSpacing(5), ant.WithRadius(8), ant.WithFontSize(16))
 	}
 	if g.fontSize > 0 {
-		opts = append(opts, theme.WithFontSize(g.fontSize))
+		opts = append(opts, ant.WithFontSize(g.fontSize))
 	}
 	if g.brand != "" {
-		opts = append(opts, theme.WithPrimary(ui.Hex(g.brand)))
+		opts = append(opts, ant.WithPrimary(ui.Hex(g.brand)))
 	}
 	return opts
 }
 
 // options 汇总当前的品牌色、密度与字号选项。
-func (g *Gallery) options() []theme.Option {
+func (g *Gallery) options() []ant.Option {
 	return g.fontScale(g.density)
 }
 
 // token 当前全局主题。
-func (g *Gallery) token() *theme.AntToken {
+func (g *Gallery) token() *ant.AntToken {
 	if g.dark {
-		return theme.Dark(g.options()...)
+		return ant.Dark(g.options()...)
 	}
-	return theme.Light(g.options()...)
+	return ant.Light(g.options()...)
 }
 
 // tokenOf 指定密度与亮暗的主题（并排对比用）。
-func (g *Gallery) tokenOf(dark bool, d theme.Density) *theme.AntToken {
+func (g *Gallery) tokenOf(dark bool, d ant.Density) *ant.AntToken {
 	opts := g.fontScale(d)
 	if dark {
-		return theme.Dark(opts...)
+		return ant.Dark(opts...)
 	}
-	return theme.Light(opts...)
+	return ant.Light(opts...)
 }
 
 // filtered 返回符合搜索条件的控件页（保持侧栏顺序）。
@@ -161,7 +159,7 @@ func (g *Gallery) current() (samples.ControlPage, bool) {
 
 // View 是 Gallery 的根视图。
 func (g *Gallery) View(c *ui.Context) {
-	theme.Apply(c, g.token())
+	ant.Apply(c, g.token())
 	ui.Row(c).Fill().Children(func() {
 		g.sidebar(c)
 		// 内容区显式用页面底色（antd colorBgLayout：亮 #f5f5f5 / 暗 #000）。
@@ -290,7 +288,7 @@ func (g *Gallery) tools(c *ui.Context, withCompare bool) {
 					segItem{label: "暗", on: g.dark, onClick: func() { g.dark = true }},
 				)
 			})
-			widgets.VerticalDivider(c)
+			ant.VerticalDivider(c)
 			// 尺寸一档同时决定密度与字号（小=紧凑+12 / 中=标准+14 /
 			// 大=宽松+16），不再单独暴露密度与字号开关：参数越少越不容易
 			// 调出「字号与密度打架」的组合。
@@ -304,7 +302,7 @@ func (g *Gallery) tools(c *ui.Context, withCompare bool) {
 			// 并排对比（docs/06 F2）：单栏为常规示例流，亮暗/密度把当前
 			// 示例上下分栏渲染，用页签切换示例，避免一屏塞满所有卡片。
 			if withCompare {
-				widgets.VerticalDivider(c)
+				ant.VerticalDivider(c)
 				toolGroup(c, "对比", func() {
 					segmented(c,
 						segItem{label: "单栏", on: g.compare == compareNone, onClick: func() { g.compare = compareNone }},
@@ -336,7 +334,7 @@ func (g *Gallery) tools(c *ui.Context, withCompare bool) {
 						}
 						sw.Children(func() {
 							if on {
-								icon.Icon(c, icon.Check, t.Space(2.5), icon.WithColor(ui.Hex("#fff")))
+								ant.Icon(c, ant.Check, t.Space(2.5), ant.WithColor(ui.Hex("#fff")))
 							}
 						})
 						if sw.Clicked() {
@@ -361,7 +359,7 @@ func (g *Gallery) content(c *ui.Context) {
 	d, ok := g.current()
 	if !ok {
 		ui.Column(c).Fill().Center().Children(func() {
-			widgets.Empty(c, widgets.EmptyDescription("未找到匹配的控件，试试其他关键词"))
+			ant.Empty(c, ant.EmptyDescription("未找到匹配的控件，试试其他关键词"))
 		})
 		return
 	}
@@ -395,7 +393,7 @@ func (g *Gallery) content(c *ui.Context) {
 					for i, s := range d.Samples {
 						titles[i] = s.Title
 					}
-					widgets.Tabs(c, &g.codeTab, titles)
+					ant.Tabs(c, &g.codeTab, titles)
 					g.demoCard(c, d.Name, g.codeTab, d.Samples[g.codeTab])
 					return
 				}
@@ -449,8 +447,8 @@ func (g *Gallery) demoCard(c *ui.Context, page string, index int, s samples.Samp
 			case compareDensity:
 				col := ui.Column(c).Fill().Gap(t.Space(2))
 				col.Children(func() {
-					g.comparePane(c, "标准密度", g.dark, theme.Comfortable, s.View)
-					g.comparePane(c, "紧凑密度", g.dark, theme.Compact, s.View)
+					g.comparePane(c, "标准密度", g.dark, ant.Comfortable, s.View)
+					g.comparePane(c, "紧凑密度", g.dark, ant.Compact, s.View)
 				})
 			default:
 				if s.Fill {
@@ -489,23 +487,23 @@ func (g *Gallery) demoCard(c *ui.Context, page string, index int, s samples.Samp
 			Gap(t.Space(3)).
 			Border(1, t.Border).BorderWidth(1, 0, 0, 0)
 		foot.Children(func() {
-			if widgets.Button(c, "复制代码", widgets.Size(widgets.Small), widgets.Text()).Clicked() {
+			if ant.Button(c, "复制代码", ant.Size(ant.Small), ant.Text()).Clicked() {
 				c.WriteClipboard(s.Code)
 				c.Toast("代码已复制")
 			}
 			label := "展开代码"
-			arrow := icon.Down
+			arrow := ant.Down
 			if open {
 				label = "收起代码"
-				arrow = icon.Up
+				arrow = ant.Up
 			}
-			if widgets.Button(c, label, widgets.Size(widgets.Small), widgets.Text()).Clicked() {
+			if ant.Button(c, label, ant.Size(ant.Small), ant.Text()).Clicked() {
 				if g.expanded == nil {
 					g.expanded = make(map[string]bool)
 				}
 				g.expanded[key] = !open
 			}
-			icon.Icon(c, arrow, t.Space(3), icon.WithColor(t.TextMuted))
+			ant.Icon(c, arrow, t.Space(3), ant.WithColor(t.TextMuted))
 		})
 	})
 }
@@ -533,14 +531,14 @@ func (g *Gallery) codeView(c *ui.Context, host ui.Element, page string, s sample
 			// 编辑器原语绘制主题 Background（暗色=页面底 #000），
 			// 代码区属于容器层级：用局部主题把 BgLayout 提到容器色
 			// #141414（不能拷贝 ui.Theme 结构体——会使编辑器渲染
-			// 异常，必须走 AntToken → theme.Sub 正规通道）。
+			// 异常，必须走 AntToken → ant.Sub 正规通道）。
 			etk := g.token()
 			etk.BgLayout = etk.BgContainer
-			theme.Sub(c, etk).FillWidth().Children(func() {
-				widgets.CodeEditor(c, st).FillWidth()
+			ant.Sub(c, etk).FillWidth().Children(func() {
+				ant.CodeEditor(c, st).FillWidth()
 			})
 		} else {
-			widgets.CodeEditor(c, st).FillWidth()
+			ant.CodeEditor(c, st).FillWidth()
 		}
 	})
 }

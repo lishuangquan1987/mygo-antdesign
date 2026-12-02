@@ -10,8 +10,10 @@
 **Q：需要哪个 Go 版本？**
 Go 1.27.3+（下限由依赖 MyGo v0.11.1 的 `go.mod` 决定）。CI 同时测最低版本与最新稳定版。
 
-**Q：`import ".../widgets"` 后包名为什么是 `ant`？**
-目录名 `widgets` 是历史原因，包名是 `ant`。请显式起别名 `ant "github.com/lishuangquan1987/mygo-antdesign/widgets"`，文档与示例统一用 `ant.`。
+**Q：要导入几个包？**
+一个就够：`import "github.com/lishuangquan1987/mygo-antdesign/ant"`。控件（`ant.Button`）、主题（`ant.Apply` / `ant.Light`）、缺口控件（`ant.Tree` / `ant.Upload`）、图标（`ant.Close` / `ant.Icon`）都在这个包里，`go get …/ant@latest` 一条命令即可。
+
+历史包 `widgets`（包名也是 `ant`，需起别名）、`theme`、`extra`、`icon` 仍然可以单独导入，门面里的符号都是它们的别名 / 转发函数。跨包重名的图标常量加了 `Icon` 前缀（`ant.IconCalendar`、`ant.IconUpload`），`widgets.Icon`（收 `*ui.SVG`）改名为 `ant.SVGIcon`。
 
 **Q：和 `github.com/egoist/mygo` 的版本有什么关系？**
 本库基于 MyGo 的 `ui` 包 API，`go.mod` 锁定了经过验证的 MyGo 版本（当前 v0.11.1）。如果你的项目依赖了更老或更新的 MyGo，请以本库 `go.mod` 为准（`go mod tidy` 会取两者中较高的版本）；跨大版本可能出现 API 不兼容，欢迎提 Issue。

@@ -6,9 +6,9 @@ import (
 
 	"github.com/egoist/mygo/ui"
 
+	"github.com/lishuangquan1987/mygo-antdesign/ant"
 	"github.com/lishuangquan1987/mygo-antdesign/internal"
 	samples "github.com/lishuangquan1987/mygo-antdesign/samples"
-	widgets "github.com/lishuangquan1987/mygo-antdesign/widgets"
 )
 
 //go:embed demo.go
@@ -18,7 +18,7 @@ var demoSrc string
 func Demo() samples.WidgetDemo {
 	return samples.WidgetDemo{
 		Name:     "选择控件",
-		Package:  "widgets",
+		Package:  "ant",
 		Category: samples.CatInput,
 		Summary:  "Checkbox / Radio / Switch / Slider / Rate / Segmented / Select / Combobox：选中色随品牌色。",
 		Samples: []samples.Sample{
@@ -290,9 +290,9 @@ func CheckboxDemo(c *ui.Context) {
 	agree := ui.Local(col, "ant.sample.select.agree", func() bool { return true })
 	all := ui.Local(col, "ant.sample.select.all", func() ui.CheckState { return ui.CheckMixed })
 	col.Children(func() {
-		widgets.Checkbox(c, agree, "同意用户协议")
-		widgets.Checkbox(c, agree, "同意隐私政策", widgets.ControlDisabled(true))
-		widgets.CheckboxAll(c, all, "全选（三态）")
+		ant.Checkbox(c, agree, "同意用户协议")
+		ant.Checkbox(c, agree, "同意隐私政策", ant.ControlDisabled(true))
+		ant.CheckboxAll(c, all, "全选（三态）")
 	})
 }
 
@@ -303,10 +303,10 @@ func RadioDemo(c *ui.Context) {
 	col := ui.Column(c)
 	size := ui.Local(col, "ant.sample.select.size", func() string { return "middle" })
 	col.Children(func() {
-		widgets.RadioGroup(c, func() {
-			widgets.Radio(c, size, "small", "小")
-			widgets.Radio(c, size, "middle", "中")
-			widgets.Radio(c, size, "large", "大")
+		ant.RadioGroup(c, func() {
+			ant.Radio(c, size, "small", "小")
+			ant.Radio(c, size, "middle", "中")
+			ant.Radio(c, size, "large", "大")
 		})
 	})
 }
@@ -321,8 +321,8 @@ func SwitchDemo(c *ui.Context) {
 	on := ui.Local(row, "ant.sample.switch.on", func() bool { return true })
 	save := ui.Local(row, "ant.sample.switch.save", func() bool { return false })
 	row.Children(func() {
-		widgets.Switch(c, on)
-		widgets.SwitchWithLabel(c, save, "自动保存")
+		ant.Switch(c, on)
+		ant.SwitchWithLabel(c, save, "自动保存")
 	})
 }
 
@@ -334,8 +334,8 @@ func SliderDemo(c *ui.Context) {
 	vol := ui.Local(col, "ant.sample.slider.vol", func() float64 { return 30 })
 	score := ui.Local(col, "ant.sample.slider.score", func() int { return 3 })
 	col.Children(func() {
-		widgets.Slider(c, vol, 0, 100).FillWidth()
-		widgets.Rate(c, score, 5)
+		ant.Slider(c, vol, 0, 100).FillWidth()
+		ant.Rate(c, score, 5)
 	})
 }
 
@@ -346,7 +346,7 @@ func SegmentedDemo(c *ui.Context) {
 	row := ui.Row(c)
 	tab := ui.Local(row, "ant.sample.segmented.tab", func() int { return 0 })
 	row.Children(func() {
-		widgets.Segmented(c, tab, []string{"全部", "进行中", "已完成"})
+		ant.Segmented(c, tab, []string{"全部", "进行中", "已完成"})
 	})
 }
 
@@ -358,9 +358,9 @@ func SelectDemo(c *ui.Context) {
 	city := ui.Local(col, "ant.sample.select.city", func() string { return "上海" })
 	cmd := ui.Local(col, "ant.sample.select.cmd", func() string { return "" })
 	col.Children(func() {
-		widgets.Select(c, city, []string{"北京", "上海", "广州", "深圳"}, widgets.OnChange(func() {}))
-		widgets.Combobox(c, cmd, []string{"重启服务", "重启网关", "重启集群"},
-			widgets.ControlPlaceholder("输入或选择命令"), widgets.OnChange(func() {}))
+		ant.Select(c, city, []string{"北京", "上海", "广州", "深圳"}, ant.OnChange(func() {}))
+		ant.Combobox(c, cmd, []string{"重启服务", "重启网关", "重启集群"},
+			ant.ControlPlaceholder("输入或选择命令"), ant.OnChange(func() {}))
 	})
 }
 
@@ -373,8 +373,8 @@ func SelectAdvancedDemo(c *ui.Context) {
 	tags := ui.Local(col, "ant.sample.select.tags", func() []string { return []string{"北京", "上海"} })
 	city := ui.Local(col, "ant.sample.select.search", func() string { return "" })
 	col.Children(func() {
-		widgets.SelectMulti(c, tags, cities, widgets.OnChange(func() {}))
-		widgets.SelectSearch(c, city, cities, widgets.OnChange(func() {}))
+		ant.SelectMulti(c, tags, cities, ant.OnChange(func() {}))
+		ant.SelectSearch(c, city, cities, ant.OnChange(func() {}))
 	})
 }
 
@@ -390,8 +390,8 @@ func ToggleDemo(c *ui.Context) {
 	host.Children(func() {
 		row := ui.Row(c).Gap(c.Theme().Space(2)).AlignItems(ui.Center)
 		row.Children(func() {
-			widgets.Toggle(c, bold, "B")
-			widgets.Toggle(c, italic, "I")
+			ant.Toggle(c, bold, "B")
+			ant.Toggle(c, italic, "I")
 		})
 	})
 }
@@ -404,8 +404,8 @@ func RangeDoubleDemo(c *ui.Context) {
 	lo := ui.Local(host, "ant.sample.select.rangelo", func() float64 { return 20 })
 	hi := ui.Local(host, "ant.sample.select.rangehi", func() float64 { return 80 })
 	host.Children(func() {
-		widgets.RangeSliderDouble(c, lo, hi, widgets.NumberRange(0, 100))
-		widgets.Paragraph(c, "双滑块范围选择", widgets.Secondary())
+		ant.RangeSliderDouble(c, lo, hi, ant.NumberRange(0, 100))
+		ant.Paragraph(c, "双滑块范围选择", ant.Secondary())
 	})
 }
 
@@ -416,7 +416,7 @@ func ToggleGroupDemo(c *ui.Context) {
 	host := ui.Column(c).Gap(c.Theme().Space(2))
 	align := ui.Local(host, "ant.sample.select.togglegroup", func() int { return 0 })
 	host.Children(func() {
-		widgets.ToggleGroup(c, align, []string{"左", "中", "右"})
+		ant.ToggleGroup(c, align, []string{"左", "中", "右"})
 	})
 }
 
@@ -427,7 +427,7 @@ func RadioButtonDemo(c *ui.Context) {
 	col := ui.Column(c).Gap(c.Theme().Space(3))
 	pick := ui.Local(col, "ant.sample.select.rdbtn", func() int { return 1 })
 	col.Children(func() {
-		widgets.ToggleGroup(c, pick, []string{"日", "周", "月"})
+		ant.ToggleGroup(c, pick, []string{"日", "周", "月"})
 	})
 }
 
@@ -441,12 +441,12 @@ func DisabledDemo(c *ui.Context) {
 	// 「禁用选中」这一项永远处于未选态，示例就看不到「禁用 + 选中」外观。
 	pickDis := ui.Local(col, "ant.sample.select.dis.pickdis", func() string { return "C" })
 	col.Children(func() {
-		widgets.RadioGroup(c, func() {
-			widgets.Radio(c, pick, "A", "正常选项")
+		ant.RadioGroup(c, func() {
+			ant.Radio(c, pick, "A", "正常选项")
 		})
-		widgets.RadioGroup(c, func() {
-			widgets.Radio(c, pickDis, "C", "禁用选中", widgets.ControlDisabled(true))
-			widgets.Radio(c, pickDis, "D", "禁用未选", widgets.ControlDisabled(true))
+		ant.RadioGroup(c, func() {
+			ant.Radio(c, pickDis, "C", "禁用选中", ant.ControlDisabled(true))
+			ant.Radio(c, pickDis, "D", "禁用未选", ant.ControlDisabled(true))
 		})
 	})
 }
@@ -459,9 +459,9 @@ func SwitchDisabledDemo(c *ui.Context) {
 	on := ui.Local(row, "ant.sample.select.dis.on", func() bool { return true })
 	off := ui.Local(row, "ant.sample.select.dis.off", func() bool { return false })
 	row.Children(func() {
-		widgets.Switch(c, on, widgets.ControlDisabled(true))
-		widgets.Switch(c, off, widgets.ControlDisabled(true))
-		widgets.SwitchWithLabel(c, on, "自动保存", widgets.ControlDisabled(true))
+		ant.Switch(c, on, ant.ControlDisabled(true))
+		ant.Switch(c, off, ant.ControlDisabled(true))
+		ant.SwitchWithLabel(c, on, "自动保存", ant.ControlDisabled(true))
 	})
 }
 
@@ -472,7 +472,7 @@ func SwitchLoadingDemo(c *ui.Context) {
 	row := ui.Row(c).Gap(c.Theme().Space(4)).AlignItems(ui.Center)
 	busy := ui.Local(row, "ant.sample.select.swload", func() bool { return true })
 	row.Children(func() {
-		widgets.SwitchWithLabel(c, busy, "同步中…", widgets.ControlLoading(true))
+		ant.SwitchWithLabel(c, busy, "同步中…", ant.ControlLoading(true))
 	})
 }
 
@@ -483,7 +483,7 @@ func SliderMarksDemo(c *ui.Context) {
 	col := ui.Column(c).FillWidth().Gap(c.Theme().Space(3))
 	level := ui.Local(col, "ant.sample.select.marks", func() float64 { return 2 })
 	col.Children(func() {
-		widgets.Slider(c, level, 0, 3, widgets.SliderMarks(map[float64]string{
+		ant.Slider(c, level, 0, 3, ant.SliderMarks(map[float64]string{
 			0: "低", 1: "中", 2: "高", 3: "极高",
 		})).FillWidth()
 	})
@@ -497,8 +497,8 @@ func SliderDisabledDemo(c *ui.Context) {
 	vol := ui.Local(col, "ant.sample.select.dis.vol", func() float64 { return 30 })
 	score := ui.Local(col, "ant.sample.select.dis.score", func() int { return 3 })
 	col.Children(func() {
-		widgets.Slider(c, vol, 0, 100, widgets.ControlDisabled(true)).FillWidth()
-		widgets.Rate(c, score, 5, widgets.ControlDisabled(true))
+		ant.Slider(c, vol, 0, 100, ant.ControlDisabled(true)).FillWidth()
+		ant.Rate(c, score, 5, ant.ControlDisabled(true))
 	})
 }
 
@@ -509,7 +509,7 @@ func SegmentedDisabledDemo(c *ui.Context) {
 	row := ui.Row(c)
 	tab := ui.Local(row, "ant.sample.select.dis.tab", func() int { return 1 })
 	row.Children(func() {
-		widgets.Segmented(c, tab, []string{"全部", "进行中", "已完成"}, widgets.ControlDisabled(true))
+		ant.Segmented(c, tab, []string{"全部", "进行中", "已完成"}, ant.ControlDisabled(true))
 	})
 }
 
@@ -521,8 +521,8 @@ func SelectDisabledDemo(c *ui.Context) {
 	city := ui.Local(col, "ant.sample.select.dis.city", func() string { return "上海" })
 	cmd := ui.Local(col, "ant.sample.select.dis.cmd", func() string { return "" })
 	col.Children(func() {
-		widgets.Select(c, city, []string{"北京", "上海", "广州", "深圳"}, widgets.ControlDisabled(true))
-		widgets.Combobox(c, cmd, []string{"重启服务", "重启网关"}, widgets.ControlDisabled(true))
+		ant.Select(c, city, []string{"北京", "上海", "广州", "深圳"}, ant.ControlDisabled(true))
+		ant.Combobox(c, cmd, []string{"重启服务", "重启网关"}, ant.ControlDisabled(true))
 	})
 }
 
@@ -534,8 +534,8 @@ func CheckboxDisabledDemo(c *ui.Context) {
 	on := ui.Local(col, "ant.sample.select.dis.cb1", func() bool { return true })
 	off := ui.Local(col, "ant.sample.select.dis.cb2", func() bool { return false })
 	col.Children(func() {
-		widgets.Checkbox(c, on, "已勾选（禁用）", widgets.ControlDisabled(true))
-		widgets.Checkbox(c, off, "未勾选（禁用）", widgets.ControlDisabled(true))
+		ant.Checkbox(c, on, "已勾选（禁用）", ant.ControlDisabled(true))
+		ant.Checkbox(c, off, "未勾选（禁用）", ant.ControlDisabled(true))
 	})
 }
 
@@ -547,9 +547,9 @@ func CheckboxGroupDemo(c *ui.Context) {
 	a := ui.Local(col, "ant.sample.select.cg1", func() bool { return true })
 	b := ui.Local(col, "ant.sample.select.cg2", func() bool { return false })
 	col.Children(func() {
-		widgets.CheckboxGroup(c, "通知方式", func() {
-			widgets.Checkbox(c, a, "邮件")
-			widgets.Checkbox(c, b, "短信")
+		ant.CheckboxGroup(c, "通知方式", func() {
+			ant.Checkbox(c, a, "邮件")
+			ant.Checkbox(c, b, "短信")
 		})
 	})
 }
@@ -561,7 +561,7 @@ func MentionsOptsDemo(c *ui.Context) {
 	col := ui.Column(c).FillWidth()
 	v := ui.Local(col, "ant.sample.select.mentions2", func() string { return "" })
 	col.Children(func() {
-		widgets.Mentions(c, v, []string{"张三", "李四", "王五"}, widgets.ControlPlaceholder("输入 @ 召唤成员"))
+		ant.Mentions(c, v, []string{"张三", "李四", "王五"}, ant.ControlPlaceholder("输入 @ 召唤成员"))
 	})
 }
 
@@ -572,7 +572,7 @@ func MultiDisabledDemo(c *ui.Context) {
 	col := ui.Column(c).FillWidth()
 	tags := ui.Local(col, "ant.sample.select.mdis", func() []string { return []string{"北京", "上海"} })
 	col.Children(func() {
-		widgets.SelectMulti(c, tags, []string{"北京", "上海", "广州", "深圳"}, widgets.ControlDisabled(true))
+		ant.SelectMulti(c, tags, []string{"北京", "上海", "广州", "深圳"}, ant.ControlDisabled(true))
 	})
 }
 
@@ -583,7 +583,7 @@ func AutoSuggestDemo(c *ui.Context) {
 	col := ui.Column(c).FillWidth()
 	v := ui.Local(col, "ant.sample.select.autosug", func() string { return "" })
 	col.Children(func() {
-		widgets.AutoComplete(c, v, []string{"北京", "上海", "广州", "深圳"}, widgets.ControlPlaceholder("输入城市名"))
+		ant.AutoComplete(c, v, []string{"北京", "上海", "广州", "深圳"}, ant.ControlPlaceholder("输入城市名"))
 	})
 }
 
@@ -594,7 +594,7 @@ func SelectSearchDemo2(c *ui.Context) {
 	col := ui.Column(c).FillWidth()
 	v := ui.Local(col, "ant.sample.select.ss2", func() string { return "" })
 	col.Children(func() {
-		widgets.SelectSearch(c, v, []string{"北京", "上海", "广州", "深圳", "杭州", "成都"}, widgets.ControlPlaceholder("输入关键字"))
+		ant.SelectSearch(c, v, []string{"北京", "上海", "广州", "深圳", "杭州", "成都"}, ant.ControlPlaceholder("输入关键字"))
 	})
 }
 
@@ -606,8 +606,8 @@ func SwitchLabelDemo(c *ui.Context) {
 	on := ui.Local(row, "ant.sample.select.swl1", func() bool { return true })
 	off := ui.Local(row, "ant.sample.select.swl2", func() bool { return false })
 	row.Children(func() {
-		widgets.SwitchWithLabel(c, on, "已启用（禁用）", widgets.ControlDisabled(true))
-		widgets.SwitchWithLabel(c, off, "已停用（禁用）", widgets.ControlDisabled(true))
+		ant.SwitchWithLabel(c, on, "已启用（禁用）", ant.ControlDisabled(true))
+		ant.SwitchWithLabel(c, off, "已停用（禁用）", ant.ControlDisabled(true))
 	})
 }
 
@@ -619,7 +619,7 @@ func RangeSliderDemo2(c *ui.Context) {
 	lo := ui.Local(col, "ant.sample.select.rslo", func() float64 { return 20 })
 	hi := ui.Local(col, "ant.sample.select.rshi", func() float64 { return 60 })
 	col.Children(func() {
-		widgets.RangeSlider(c, lo, hi, widgets.NumberRange(0, 100)).FillWidth()
+		ant.RangeSlider(c, lo, hi, ant.NumberRange(0, 100)).FillWidth()
 	})
 }
 
@@ -631,7 +631,7 @@ func RateSixDemo(c *ui.Context) {
 	col := ui.Column(c).FillWidth()
 	v := ui.Local(col, "ant.sample.select.rate6", func() int { return 4 })
 	col.Children(func() {
-		widgets.Rate(c, v, 6)
+		ant.Rate(c, v, 6)
 	})
 }
 
@@ -642,7 +642,7 @@ func Segmented4Demo(c *ui.Context) {
 	col := ui.Column(c)
 	v := ui.Local(col, "ant.sample.select.seg4", func() int { return 2 })
 	col.Children(func() {
-		widgets.Segmented(c, v, []string{"日", "周", "月", "年"})
+		ant.Segmented(c, v, []string{"日", "周", "月", "年"})
 	})
 }
 
@@ -653,7 +653,7 @@ func CheckboxMixedDemo(c *ui.Context) {
 	col := ui.Column(c).Gap(6)
 	st := ui.Local(col, "ant.sample.select.mixed", func() ui.CheckState { return ui.CheckMixed })
 	col.Children(func() {
-		widgets.CheckboxState(c, st, "半选（部分子项已选）")
+		ant.CheckboxState(c, st, "半选（部分子项已选）")
 	})
 }
 
@@ -664,7 +664,7 @@ func ComboboxCustomDemo(c *ui.Context) {
 	col := ui.Column(c).FillWidth()
 	v := ui.Local(col, "ant.sample.select.cbcustom", func() string { return "" })
 	col.Children(func() {
-		widgets.Combobox(c, v, []string{"产品-研发", "产品-设计", "产品-运营"}, widgets.ControlPlaceholder("选择业务线"))
+		ant.Combobox(c, v, []string{"产品-研发", "产品-设计", "产品-运营"}, ant.ControlPlaceholder("选择业务线"))
 	})
 }
 
@@ -678,9 +678,9 @@ func SelectSizeDemo(c *ui.Context) {
 	d := ui.Local(col, "ant.sample.select.sz3", func() string { return "北京" })
 	opts := []string{"北京", "上海", "广州"}
 	col.Children(func() {
-		widgets.Select(c, a, opts, widgets.ControlSize(widgets.Small))
-		widgets.Select(c, b, opts, widgets.ControlSize(widgets.Middle))
-		widgets.Select(c, d, opts, widgets.ControlSize(widgets.Large))
+		ant.Select(c, a, opts, ant.ControlSize(ant.Small))
+		ant.Select(c, b, opts, ant.ControlSize(ant.Middle))
+		ant.Select(c, d, opts, ant.ControlSize(ant.Large))
 	})
 }
 
@@ -691,7 +691,7 @@ func MultiSizeDemo(c *ui.Context) {
 	col := ui.Column(c).FillWidth().Gap(c.Theme().Space(2))
 	tags := ui.Local(col, "ant.sample.select.msz", func() []string { return []string{"北京", "上海"} })
 	col.Children(func() {
-		widgets.SelectMulti(c, tags, []string{"北京", "上海", "广州"}, widgets.ControlSize(widgets.Small))
+		ant.SelectMulti(c, tags, []string{"北京", "上海", "广州"}, ant.ControlSize(ant.Small))
 	})
 }
 
@@ -703,8 +703,8 @@ func SegSizeDemo(c *ui.Context) {
 	a := ui.Local(col, "ant.sample.select.segsz1", func() int { return 0 })
 	b := ui.Local(col, "ant.sample.select.segsz2", func() int { return 0 })
 	col.Children(func() {
-		widgets.Segmented(c, a, []string{"全部", "进行中"}, widgets.ControlSize(widgets.Small))
-		widgets.Segmented(c, b, []string{"全部", "进行中"}, widgets.ControlSize(widgets.Large))
+		ant.Segmented(c, a, []string{"全部", "进行中"}, ant.ControlSize(ant.Small))
+		ant.Segmented(c, b, []string{"全部", "进行中"}, ant.ControlSize(ant.Large))
 	})
 }
 
@@ -715,7 +715,7 @@ func SelectInvalidDemo(c *ui.Context) {
 	col := ui.Column(c).FillWidth().Gap(c.Theme().Space(1))
 	v := ui.Local(col, "ant.sample.select.invalid", func() string { return "" })
 	col.Children(func() {
-		widgets.Select(c, v, []string{"北京", "上海"}, widgets.ControlInvalid(true), widgets.ControlPlaceholder("请选择城市"))
+		ant.Select(c, v, []string{"北京", "上海"}, ant.ControlInvalid(true), ant.ControlPlaceholder("请选择城市"))
 		ui.Text(c, "请选择一个城市").TextColor(c.Theme().Danger).FontSize(internal.FontText(c.Theme(), 0.86))
 	})
 }
@@ -727,7 +727,7 @@ func MaxCountDemo(c *ui.Context) {
 	col := ui.Column(c).FillWidth().Gap(c.Theme().Space(1))
 	tags := ui.Local(col, "ant.sample.select.maxcount", func() []string { return []string{"北京"} })
 	col.Children(func() {
-		widgets.SelectMulti(c, tags, []string{"北京", "上海", "广州", "深圳"}, widgets.ControlMaxCount(2))
+		ant.SelectMulti(c, tags, []string{"北京", "上海", "广州", "深圳"}, ant.ControlMaxCount(2))
 		ui.Textf(c, "已选 %d / 2", len(*tags)).TextColor(c.Theme().TextMuted)
 	})
 }
@@ -739,10 +739,10 @@ func SelectGroupDemo(c *ui.Context) {
 	col := ui.Column(c).FillWidth().Gap(c.Theme().Space(1))
 	v := ui.Local(col, "ant.sample.select.group", func() string { return "上海" })
 	col.Children(func() {
-		widgets.SelectGrouped(c, v, []widgets.SelectGroup{
+		ant.SelectGrouped(c, v, []ant.SelectGroup{
 			{Label: "热门城市", Options: []string{"北京", "上海", "广州"}},
 			{Label: "其他城市", Options: []string{"杭州", "成都", "西安"}},
-		}, widgets.ControlPlaceholder("选择城市"))
+		}, ant.ControlPlaceholder("选择城市"))
 		ui.Text(c, "展开后可见「热门城市 / 其他城市」两个分组标题").TextColor(c.Theme().TextMuted)
 	})
 }
@@ -754,7 +754,7 @@ func SelectClearDemo(c *ui.Context) {
 	col := ui.Column(c).FillWidth().Gap(c.Theme().Space(1))
 	v := ui.Local(col, "ant.sample.select.clear", func() string { return "上海" })
 	col.Children(func() {
-		widgets.Select(c, v, []string{"北京", "上海", "广州"}, widgets.ControlAllowClear())
+		ant.Select(c, v, []string{"北京", "上海", "广州"}, ant.ControlAllowClear())
 		ui.Text(c, "点击右侧 × 清空选择，箭头仍在右侧").TextColor(c.Theme().TextMuted)
 	})
 }
@@ -766,10 +766,10 @@ func SelectGroupClearDemo(c *ui.Context) {
 	col := ui.Column(c).FillWidth().Gap(c.Theme().Space(1))
 	v := ui.Local(col, "ant.sample.select.gclear", func() string { return "成都" })
 	col.Children(func() {
-		widgets.SelectGrouped(c, v, []widgets.SelectGroup{
+		ant.SelectGrouped(c, v, []ant.SelectGroup{
 			{Label: "热门", Options: []string{"北京", "上海", "广州"}},
 			{Label: "其他", Options: []string{"成都", "西安"}},
-		}, widgets.ControlAllowClear())
+		}, ant.ControlAllowClear())
 		ui.Text(c, "分组候选 + 右侧 × 可清空").TextColor(c.Theme().TextMuted)
 	})
 }

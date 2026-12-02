@@ -6,9 +6,8 @@ import (
 
 	"github.com/egoist/mygo/ui"
 
-	"github.com/lishuangquan1987/mygo-antdesign/icon"
+	"github.com/lishuangquan1987/mygo-antdesign/ant"
 	samples "github.com/lishuangquan1987/mygo-antdesign/samples"
-	widgets "github.com/lishuangquan1987/mygo-antdesign/widgets"
 )
 
 //go:embed demo.go
@@ -18,7 +17,7 @@ var demoSrc string
 func Demo() samples.WidgetDemo {
 	return samples.WidgetDemo{
 		Name:     "导航",
-		Package:  "widgets",
+		Package:  "ant",
 		Category: samples.CatNav,
 		Summary:  "Breadcrumb / Tabs / Dropdown / Pagination / Steps。",
 		Samples: []samples.Sample{
@@ -236,8 +235,8 @@ func BreadcrumbDemo(c *ui.Context) {
 	level := ui.Local(col, "ant.sample.nav.level", func() int { return -1 })
 	tab := ui.Local(col, "ant.sample.nav.tab", func() int { return 0 })
 	col.Children(func() {
-		widgets.Breadcrumb(c, []string{"首页", "列表", "详情"}, level)
-		widgets.Tabs(c, tab, []string{"常规", "外观", "高级"})
+		ant.Breadcrumb(c, []string{"首页", "列表", "详情"}, level)
+		ant.Tabs(c, tab, []string{"常规", "外观", "高级"})
 	})
 }
 
@@ -250,15 +249,15 @@ func TabsCardDemo(c *ui.Context) {
 	tab := ui.Local(col, "ant.sample.nav.cardtab", func() int { return 0 })
 	last := ui.Local(col, "ant.sample.nav.cardlast", func() string { return labels[0] })
 	col.Children(func() {
-		widgets.Tabs(c, tab, labels,
-			widgets.TabsCard(),
-			widgets.TabsOnChange(func(i int) {
+		ant.Tabs(c, tab, labels,
+			ant.TabsCard(),
+			ant.TabsOnChange(func(i int) {
 				if i >= 0 && i < len(labels) {
 					*last = labels[i]
 				}
 			}),
 		)
-		widgets.Paragraph(c, "当前页签："+*last, widgets.Secondary())
+		ant.Paragraph(c, "当前页签："+*last, ant.Secondary())
 	})
 }
 
@@ -269,14 +268,14 @@ func DropdownDemo(c *ui.Context) {
 	row := ui.Row(c).Gap(8)
 	picked := ui.Local(row, "ant.sample.nav.picked", func() string { return "" })
 	row.Children(func() {
-		widgets.Dropdown(c, "更多操作", []widgets.MenuItemData{
+		ant.Dropdown(c, "更多操作", []ant.MenuItemData{
 			{Label: "编辑", OnSelect: func() { *picked = "已编辑" }},
 			{Label: "复制", OnSelect: func() { *picked = "已复制" }},
 			{Separator: true},
 			{Label: "删除", Danger: true, OnSelect: func() { *picked = "已删除" }},
 		})
 		if *picked != "" {
-			widgets.Tag(c, *picked, widgets.TagSuccess())
+			ant.Tag(c, *picked, ant.TagSuccess())
 		}
 	})
 }
@@ -288,7 +287,7 @@ func PaginationDemo(c *ui.Context) {
 	col := ui.Column(c).FillWidth()
 	page := ui.Local(col, "ant.sample.nav.page", func() int { return 1 })
 	col.Children(func() {
-		widgets.Pagination(c, page, 42, widgets.OnPageChange(func(int) {}))
+		ant.Pagination(c, page, 42, ant.OnPageChange(func(int) {}))
 	})
 }
 
@@ -301,9 +300,9 @@ func PaginationOptionsDemo(c *ui.Context) {
 	size := ui.Local(col, "ant.sample.nav.optsize", func() int { return 20 })
 	col.Children(func() {
 		// 三个分页器各演示一项能力，避免单行内容过宽被卡片裁切。
-		widgets.Pagination(c, page, 28, widgets.PaginationShowTotal())
-		widgets.Pagination(c, page, 28, widgets.PaginationPageSize(size))
-		widgets.Pagination(c, page, 8, widgets.PaginationDisabled(true))
+		ant.Pagination(c, page, 28, ant.PaginationShowTotal())
+		ant.Pagination(c, page, 28, ant.PaginationPageSize(size))
+		ant.Pagination(c, page, 8, ant.PaginationDisabled(true))
 	})
 }
 
@@ -314,14 +313,14 @@ func StepsDemo(c *ui.Context) {
 	col := ui.Column(c).FillWidth().Gap(12)
 	step := ui.Local(col, "ant.sample.nav.step", func() int { return 1 })
 	col.Children(func() {
-		widgets.Steps(c, step, []string{"填写信息", "确认订单", "支付"})
-		widgets.Space(c, widgets.GapUnits(1)).Children(func() {
-			widgets.Button(c, "上一步", widgets.OnClick(func() {
+		ant.Steps(c, step, []string{"填写信息", "确认订单", "支付"})
+		ant.Space(c, ant.GapUnits(1)).Children(func() {
+			ant.Button(c, "上一步", ant.OnClick(func() {
 				if *step > 0 {
 					*step--
 				}
 			}))
-			widgets.Button(c, "下一步", widgets.Primary(), widgets.OnClick(func() {
+			ant.Button(c, "下一步", ant.Primary(), ant.OnClick(func() {
 				if *step < 2 {
 					*step++
 				}
@@ -340,16 +339,16 @@ func SidebarDemo(c *ui.Context) {
 		// 侧栏宽 192px，居中摆放避免贴左、右侧大面积空白。
 		row := ui.Row(c).FillWidth().FillHeight().Justify(ui.Center)
 		row.Children(func() {
-			widgets.Sidebar(c, chosen, func() {
-				widgets.SidebarSection(c, "邮件", nil, func() {
-					widgets.SidebarItem(c, "inbox", "收件箱")
-					widgets.SidebarItem(c, "sent", "已发送")
-					widgets.SidebarItem(c, "draft", "草稿箱")
+			ant.Sidebar(c, chosen, func() {
+				ant.SidebarSection(c, "邮件", nil, func() {
+					ant.SidebarItem(c, "inbox", "收件箱")
+					ant.SidebarItem(c, "sent", "已发送")
+					ant.SidebarItem(c, "draft", "草稿箱")
 				})
 			})
 		})
 	})
-	widgets.Paragraph(c, "当前选择："+*chosen, widgets.Secondary())
+	ant.Paragraph(c, "当前选择："+*chosen, ant.Secondary())
 }
 
 // /sample
@@ -359,16 +358,16 @@ func SidebarIconsDemo(c *ui.Context) {
 	host := ui.Column(c).FillWidth().Height(c.Theme().Space(40))
 	selected := ui.Local(host, "ant.sample.nav.sidebaricon", func() string { return "home" })
 	openSection := ui.Local(host, "ant.sample.nav.sidebarsection", func() bool { return true })
-	home, errHome := ui.ParseSVG([]byte(icon.Home))
-	setting, errSetting := ui.ParseSVG([]byte(icon.Setting))
+	home, errHome := ui.ParseSVG([]byte(ant.Home))
+	setting, errSetting := ui.ParseSVG([]byte(ant.Setting))
 	if errHome != nil || errSetting != nil {
 		return
 	}
 	host.Children(func() {
-		widgets.Sidebar(c, selected, func() {
-			widgets.SidebarSection(c, "导航", openSection, func() {
-				widgets.SidebarItemWithIcon(c, "home", "首页", home)
-				widgets.SidebarItemWithIcon(c, "settings", "设置", setting)
+		ant.Sidebar(c, selected, func() {
+			ant.SidebarSection(c, "导航", openSection, func() {
+				ant.SidebarItemWithIcon(c, "home", "首页", home)
+				ant.SidebarItemWithIcon(c, "settings", "设置", setting)
 			})
 		})
 	})
@@ -380,10 +379,10 @@ func SidebarIconsDemo(c *ui.Context) {
 func DropdownDisabledDemo(c *ui.Context) {
 	row := ui.Row(c).Gap(8)
 	row.Children(func() {
-		widgets.Dropdown(c, "更多操作", []widgets.MenuItemData{
+		ant.Dropdown(c, "更多操作", []ant.MenuItemData{
 			{Label: "编辑"},
 			{Label: "复制"},
-		}, widgets.DropdownDisabled(true))
+		}, ant.DropdownDisabled(true))
 	})
 }
 
@@ -394,7 +393,7 @@ func PaginationJumpDemo(c *ui.Context) {
 	col := ui.Column(c).FillWidth()
 	page := ui.Local(col, "ant.sample.nav.pagejump", func() int { return 1 })
 	col.Children(func() {
-		widgets.Pagination(c, page, 42, widgets.PaginationQuickJumper(true))
+		ant.Pagination(c, page, 42, ant.PaginationQuickJumper(true))
 		ui.Textf(c, "当前页：%d（在右侧输入页码按 Enter 跳转）", *page).
 			TextColor(c.Theme().TextMuted)
 	})
@@ -408,7 +407,7 @@ func PaginationTotalDemo(c *ui.Context) {
 	page := ui.Local(col, "ant.sample.nav.pagetotal", func() int { return 1 })
 	size := ui.Local(col, "ant.sample.nav.pagesize", func() int { return 20 })
 	col.Children(func() {
-		widgets.Pagination(c, page, 240, widgets.PaginationShowTotal(), widgets.PaginationPageSize(size))
+		ant.Pagination(c, page, 240, ant.PaginationShowTotal(), ant.PaginationPageSize(size))
 	})
 }
 
@@ -419,7 +418,7 @@ func BreadcrumbNavDemo(c *ui.Context) {
 	col := ui.Column(c).FillWidth()
 	chosen := ui.Local(col, "ant.sample.nav.bcnav", func() int { return 1 })
 	col.Children(func() {
-		widgets.Breadcrumb(c, []string{"首页", "列表", "详情"}, chosen)
+		ant.Breadcrumb(c, []string{"首页", "列表", "详情"}, chosen)
 		ui.Textf(c, "当前层级：%d", *chosen).TextColor(c.Theme().TextMuted)
 	})
 }
@@ -434,12 +433,12 @@ func SidebarWidthDemo(c *ui.Context) {
 	sel := ui.Local(row, "ant.sample.nav.sbw", func() string { return "inbox" })
 	row.Children(func() {
 		open := ui.Local(row, "ant.sample.nav.sbwopen", func() bool { return true })
-		widgets.Sidebar(c, sel, func() {
-			widgets.SidebarSection(c, "收件箱", open, func() {
-				widgets.SidebarItem(c, "inbox", "未读")
-				widgets.SidebarItem(c, "done", "已处理")
+		ant.Sidebar(c, sel, func() {
+			ant.SidebarSection(c, "收件箱", open, func() {
+				ant.SidebarItem(c, "inbox", "未读")
+				ant.SidebarItem(c, "done", "已处理")
 			})
-		}, widgets.SidebarWidth(42))
+		}, ant.SidebarWidth(42))
 	})
 }
 
@@ -450,7 +449,7 @@ func PaginationDisabledDemo(c *ui.Context) {
 	col := ui.Column(c).FillWidth()
 	page := ui.Local(col, "ant.sample.nav.pgdis", func() int { return 2 })
 	col.Children(func() {
-		widgets.Pagination(c, page, 100, widgets.PaginationDisabled(true))
+		ant.Pagination(c, page, 100, ant.PaginationDisabled(true))
 	})
 }
 
@@ -460,7 +459,7 @@ func PaginationDisabledDemo(c *ui.Context) {
 func DropdownDisabledItemDemo(c *ui.Context) {
 	row := ui.Row(c).Gap(c.Theme().Space(2))
 	row.Children(func() {
-		widgets.Dropdown(c, "更多操作", []widgets.MenuItemData{
+		ant.Dropdown(c, "更多操作", []ant.MenuItemData{
 			{Label: "编辑"},
 			{Label: "归档", Disabled: true},
 			{Label: "删除", Danger: true},
@@ -475,7 +474,7 @@ func StepsDoneDemo(c *ui.Context) {
 	col := ui.Column(c).FillWidth()
 	cur := ui.Local(col, "ant.sample.nav.stepsdone", func() int { return 2 })
 	col.Children(func() {
-		widgets.Steps(c, cur, []string{"填写信息", "上传材料", "提交审核"})
+		ant.Steps(c, cur, []string{"填写信息", "上传材料", "提交审核"})
 	})
 }
 
@@ -486,7 +485,7 @@ func Breadcrumb2Demo(c *ui.Context) {
 	col := ui.Column(c).FillWidth()
 	chosen := ui.Local(col, "ant.sample.nav.bc2", func() int { return 0 })
 	col.Children(func() {
-		widgets.Breadcrumb(c, []string{"工作台", "设置"}, chosen)
+		ant.Breadcrumb(c, []string{"工作台", "设置"}, chosen)
 	})
 }
 
@@ -497,7 +496,7 @@ func TabsCard4Demo(c *ui.Context) {
 	col := ui.Column(c).FillWidth()
 	tab := ui.Local(col, "ant.sample.nav.tabs4", func() int { return 0 })
 	col.Children(func() {
-		widgets.Tabs(c, tab, []string{"常规", "外观", "高级", "权限"}, widgets.TabsCard())
+		ant.Tabs(c, tab, []string{"常规", "外观", "高级", "权限"}, ant.TabsCard())
 	})
 }
 
@@ -509,12 +508,12 @@ func SidebarNarrowDemo(c *ui.Context) {
 	sel := ui.Local(row, "ant.sample.nav.sbnarrow", func() string { return "a" })
 	open := ui.Local(row, "ant.sample.nav.sbnopen", func() bool { return true })
 	row.Children(func() {
-		widgets.Sidebar(c, sel, func() {
-			widgets.SidebarSection(c, "导航", open, func() {
-				widgets.SidebarItem(c, "a", "概览")
-				widgets.SidebarItem(c, "b", "明细")
+		ant.Sidebar(c, sel, func() {
+			ant.SidebarSection(c, "导航", open, func() {
+				ant.SidebarItem(c, "a", "概览")
+				ant.SidebarItem(c, "b", "明细")
 			})
-		}, widgets.SidebarWidth(32))
+		}, ant.SidebarWidth(32))
 	})
 }
 
@@ -525,7 +524,7 @@ func Steps2Demo(c *ui.Context) {
 	col := ui.Column(c).FillWidth()
 	cur := ui.Local(col, "ant.sample.nav.steps2", func() int { return 1 })
 	col.Children(func() {
-		widgets.Steps(c, cur, []string{"支付", "完成"})
+		ant.Steps(c, cur, []string{"支付", "完成"})
 	})
 }
 
@@ -536,7 +535,7 @@ func Page500Demo(c *ui.Context) {
 	col := ui.Column(c).FillWidth()
 	page := ui.Local(col, "ant.sample.nav.page500", func() int { return 3 })
 	col.Children(func() {
-		widgets.Pagination(c, page, 500, widgets.PaginationShowTotal())
+		ant.Pagination(c, page, 500, ant.PaginationShowTotal())
 	})
 }
 
@@ -547,7 +546,7 @@ func Breadcrumb1Demo(c *ui.Context) {
 	col := ui.Column(c).FillWidth()
 	chosen := ui.Local(col, "ant.sample.nav.bc1", func() int { return 0 })
 	col.Children(func() {
-		widgets.Breadcrumb(c, []string{"工作台"}, chosen)
+		ant.Breadcrumb(c, []string{"工作台"}, chosen)
 	})
 }
 
@@ -560,13 +559,13 @@ func SidebarTwoDemo(c *ui.Context) {
 	openA := ui.Local(row, "ant.sample.nav.sbta", func() bool { return true })
 	openB := ui.Local(row, "ant.sample.nav.sbtb", func() bool { return true })
 	row.Children(func() {
-		widgets.Sidebar(c, sel, func() {
-			widgets.SidebarSection(c, "我的项目", openA, func() {
-				widgets.SidebarItem(c, "p1", "项目甲")
-				widgets.SidebarItem(c, "p2", "项目乙")
+		ant.Sidebar(c, sel, func() {
+			ant.SidebarSection(c, "我的项目", openA, func() {
+				ant.SidebarItem(c, "p1", "项目甲")
+				ant.SidebarItem(c, "p2", "项目乙")
 			})
-			widgets.SidebarSection(c, "归档", openB, func() {
-				widgets.SidebarItem(c, "a1", "2025 年")
+			ant.SidebarSection(c, "归档", openB, func() {
+				ant.SidebarItem(c, "a1", "2025 年")
 			})
 		})
 	})
@@ -579,7 +578,7 @@ func StepsVerticalDemo(c *ui.Context) {
 	col := ui.Column(c).FillWidth()
 	cur := ui.Local(col, "ant.sample.nav.stepsvert", func() int { return 1 })
 	col.Children(func() {
-		widgets.Steps(c, cur, []string{"发起申请", "部门审批", "财务复核", "完成"}, widgets.StepsVertical())
+		ant.Steps(c, cur, []string{"发起申请", "部门审批", "财务复核", "完成"}, ant.StepsVertical())
 	})
 }
 
@@ -590,7 +589,7 @@ func StepsErrorDemo(c *ui.Context) {
 	col := ui.Column(c).FillWidth()
 	cur := ui.Local(col, "ant.sample.nav.stepserr", func() int { return 1 })
 	col.Children(func() {
-		widgets.Steps(c, cur, []string{"填写", "校验", "提交"}, widgets.StepsError(1))
+		ant.Steps(c, cur, []string{"填写", "校验", "提交"}, ant.StepsError(1))
 	})
 }
 
@@ -601,7 +600,7 @@ func TabsCenterDemo(c *ui.Context) {
 	col := ui.Column(c).FillWidth()
 	tab := ui.Local(col, "ant.sample.nav.tabscenter", func() int { return 1 })
 	col.Children(func() {
-		widgets.Tabs(c, tab, []string{"概览", "明细", "设置"}, widgets.TabsCentered())
+		ant.Tabs(c, tab, []string{"概览", "明细", "设置"}, ant.TabsCentered())
 	})
 }
 
@@ -612,7 +611,7 @@ func TabsSmallDemo(c *ui.Context) {
 	col := ui.Column(c).FillWidth()
 	tab := ui.Local(col, "ant.sample.nav.tabssmall", func() int { return 0 })
 	col.Children(func() {
-		widgets.Tabs(c, tab, []string{"日", "周", "月"}, widgets.TabsCard(), widgets.TabsSize(widgets.Small))
+		ant.Tabs(c, tab, []string{"日", "周", "月"}, ant.TabsCard(), ant.TabsSize(ant.Small))
 	})
 }
 
@@ -623,7 +622,7 @@ func StepsDotDemo(c *ui.Context) {
 	col := ui.Column(c).FillWidth()
 	cur := ui.Local(col, "ant.sample.nav.stepsdot", func() int { return 1 })
 	col.Children(func() {
-		widgets.Steps(c, cur, []string{"建单", "审核", "发货", "签收"}, widgets.StepsDot())
+		ant.Steps(c, cur, []string{"建单", "审核", "发货", "签收"}, ant.StepsDot())
 	})
 }
 
@@ -634,7 +633,7 @@ func StepsSmallDemo(c *ui.Context) {
 	col := ui.Column(c).FillWidth()
 	cur := ui.Local(col, "ant.sample.nav.stepssmall", func() int { return 1 })
 	col.Children(func() {
-		widgets.Steps(c, cur, []string{"下单", "支付", "发货"}, widgets.StepsSizeSmall())
+		ant.Steps(c, cur, []string{"下单", "支付", "发货"}, ant.StepsSizeSmall())
 	})
 }
 
@@ -645,8 +644,8 @@ func StepsVErrorDemo(c *ui.Context) {
 	col := ui.Column(c).FillWidth()
 	cur := ui.Local(col, "ant.sample.nav.stepsverr", func() int { return 1 })
 	col.Children(func() {
-		widgets.Steps(c, cur, []string{"提交", "风控校验", "放款"},
-			widgets.StepsVertical(), widgets.StepsError(1))
+		ant.Steps(c, cur, []string{"提交", "风控校验", "放款"},
+			ant.StepsVertical(), ant.StepsError(1))
 	})
 }
 

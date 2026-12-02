@@ -2,62 +2,61 @@ package main
 
 import (
 	"github.com/egoist/mygo/ui"
-	"github.com/lishuangquan1987/mygo-antdesign/icon"
+	"github.com/lishuangquan1987/mygo-antdesign/ant"
 	"github.com/lishuangquan1987/mygo-antdesign/internal"
 	samples "github.com/lishuangquan1987/mygo-antdesign/samples"
-	widgets "github.com/lishuangquan1987/mygo-antdesign/widgets"
 )
 
 // catIcon 分类图标（图标库为 antd outlined 子集；未收录的组件图标
 // 在卡片上回退到分类图标）。
 var catIcon = map[samples.Category]string{
-	samples.CatGeneral:  icon.Appstore,
-	samples.CatLayout:   icon.Menu,
-	samples.CatNav:      icon.Export,
-	samples.CatInput:    icon.Edit,
-	samples.CatDisplay:  icon.Picture,
-	samples.CatFeedback: icon.Bell,
-	samples.CatOther:    icon.More,
+	samples.CatGeneral:  ant.Appstore,
+	samples.CatLayout:   ant.Menu,
+	samples.CatNav:      ant.IconExport,
+	samples.CatInput:    ant.Edit,
+	samples.CatDisplay:  ant.Picture,
+	samples.CatFeedback: ant.Bell,
+	samples.CatOther:    ant.More,
 }
 
 // pageIcon 组件页图标（对齐 antd 组件总览「每组件一图标」的形制；
 // 按可用图标近似映射，未列出的组件回退分类图标）。
 var pageIcon = map[string]string{
-	"Button": icon.Appstore, "FloatButton": icon.Plus, "Title": icon.File,
-	"Paragraph": icon.File, "Code": icon.File,
-	"Hyperlink": icon.Export, "Divider": icon.Minus,
-	"Splitter": icon.Menu, "SplitterPercent": icon.Menu,
-	"SplitterVerticalPercent": icon.Menu, "SplitterVertical": icon.Menu,
-	"Affix": icon.Lock, "BorderBeam": icon.Star, "IDE 风格": icon.Setting,
-	"Anchor": icon.Export, "Breadcrumb": icon.Right, "Dropdown": icon.Down,
-	"Pagination": icon.Left, "Steps": icon.Right, "Tabs": icon.Folder,
-	"Sidebar": icon.Menu,
-	"Input":   icon.Edit, "TextArea": icon.Edit, "SearchInput": icon.Search,
-	"SearchField": icon.Search, "NumberInput": icon.Edit,
-	"DecimalInput": icon.Edit, "Stepper": icon.Up, "DateInput": icon.Calendar,
-	"TimeInput": icon.Calendar, "Calendar": icon.Calendar, "Form": icon.Edit,
-	"Autocomplete": icon.Search, "Mentions": icon.User, "Checkbox": icon.Check,
-	"CheckboxGroup": icon.Check, "Radio": icon.Check, "Switch": icon.Check,
-	"Toggle": icon.Check, "ToggleGroup": icon.Check, "Slider": icon.Filter,
-	"RangeSlider": icon.Filter, "Rating": icon.Star, "Segmented": icon.Filter,
-	"Select": icon.Down, "TokenField": icon.More, "Cascader": icon.Folder,
-	"TreeSelect": icon.Folder, "Tree": icon.Folder, "Upload": icon.Upload,
-	"Transfer": icon.Export, "ColorPicker": icon.Eye, "ColorWell": icon.Eye,
-	"Avatar": icon.User, "Badge": icon.InfoCircle, "Card": icon.Appstore,
-	"Carousel": icon.Picture, "Collapse": icon.Down, "Collapsible": icon.Down,
-	"Accordion": icon.Down, "Descriptions": icon.File, "Empty": icon.InfoCircle,
-	"Image": icon.Picture, "RemoteImage": icon.Picture, "List": icon.Menu,
-	"Popover": icon.InfoCircle, "QRCode": icon.Appstore, "Statistic": icon.File,
-	"Table": icon.Filter, "Tag": icon.More, "Timeline": icon.Menu,
-	"Tooltip": icon.InfoCircle, "Tour": icon.QuestionCircle, "Meter": icon.Filter,
-	"Markdown": icon.File, "CodeEditor": icon.File, "ChartPlot": icon.Picture,
-	"RichTextEditor": icon.Edit, "GridView": icon.Appstore,
-	"Alert": icon.InfoCircle, "Drawer": icon.Menu, "Message": icon.Mail,
-	"Modal": icon.Appstore, "Notification": icon.Notification,
-	"Popconfirm": icon.QuestionCircle, "ContextMenu": icon.More,
-	"Confirm": icon.QuestionCircle, "Progress": icon.Loading, "Spin": icon.Loading,
-	"Result": icon.Check, "Skeleton": icon.Picture, "Watermark": icon.Picture,
-	"EditableText": icon.Edit,
+	"Button": ant.Appstore, "FloatButton": ant.Plus, "Title": ant.File,
+	"Paragraph": ant.File, "Code": ant.File,
+	"Hyperlink": ant.IconExport, "Divider": ant.Minus,
+	"Splitter": ant.Menu, "SplitterPercent": ant.Menu,
+	"SplitterVerticalPercent": ant.Menu, "SplitterVertical": ant.Menu,
+	"Affix": ant.Lock, "BorderBeam": ant.Star, "IDE 风格": ant.Setting,
+	"Anchor": ant.IconExport, "Breadcrumb": ant.Right, "Dropdown": ant.Down,
+	"Pagination": ant.Left, "Steps": ant.Right, "Tabs": ant.Folder,
+	"Sidebar": ant.Menu,
+	"Input":   ant.Edit, "TextArea": ant.Edit, "SearchInput": ant.Search,
+	"SearchField": ant.Search, "NumberInput": ant.Edit,
+	"DecimalInput": ant.Edit, "Stepper": ant.Up, "DateInput": ant.IconCalendar,
+	"TimeInput": ant.IconCalendar, "Calendar": ant.IconCalendar, "Form": ant.Edit,
+	"Autocomplete": ant.Search, "Mentions": ant.User, "Checkbox": ant.Check,
+	"CheckboxGroup": ant.Check, "Radio": ant.Check, "Switch": ant.Check,
+	"Toggle": ant.Check, "ToggleGroup": ant.Check, "Slider": ant.Filter,
+	"RangeSlider": ant.Filter, "Rating": ant.Star, "Segmented": ant.Filter,
+	"Select": ant.Down, "TokenField": ant.More, "Cascader": ant.Folder,
+	"TreeSelect": ant.Folder, "Tree": ant.Folder, "Upload": ant.IconUpload,
+	"Transfer": ant.IconExport, "ColorPicker": ant.Eye, "ColorWell": ant.Eye,
+	"Avatar": ant.User, "Badge": ant.InfoCircle, "Card": ant.Appstore,
+	"Carousel": ant.Picture, "Collapse": ant.Down, "Collapsible": ant.Down,
+	"Accordion": ant.Down, "Descriptions": ant.File, "Empty": ant.InfoCircle,
+	"Image": ant.Picture, "RemoteImage": ant.Picture, "List": ant.Menu,
+	"Popover": ant.InfoCircle, "QRCode": ant.Appstore, "Statistic": ant.File,
+	"Table": ant.Filter, "Tag": ant.More, "Timeline": ant.Menu,
+	"Tooltip": ant.InfoCircle, "Tour": ant.QuestionCircle, "Meter": ant.Filter,
+	"Markdown": ant.File, "CodeEditor": ant.File, "ChartPlot": ant.Picture,
+	"RichTextEditor": ant.Edit, "GridView": ant.Appstore,
+	"Alert": ant.InfoCircle, "Drawer": ant.Menu, "Message": ant.Mail,
+	"Modal": ant.Appstore, "Notification": ant.IconNotification,
+	"Popconfirm": ant.QuestionCircle, "ContextMenu": ant.More,
+	"Confirm": ant.QuestionCircle, "Progress": ant.IconLoading, "Spin": ant.IconLoading,
+	"Result": ant.Check, "Skeleton": ant.Picture, "Watermark": ant.Picture,
+	"EditableText": ant.Edit,
 }
 
 // homePage 组件总览（对齐 ant.design/components）：标题 + 说明 +
@@ -163,7 +162,7 @@ func (g *Gallery) overviewCard(c *ui.Context, p samples.ControlPage, cat samples
 		if ic == "" {
 			ic = catIcon[cat]
 		}
-		icon.Icon(c, ic, t.Space(6), icon.WithColor(t.Accent))
+		ant.Icon(c, ic, t.Space(6), ant.WithColor(t.Accent))
 		name := ui.Column(c).Gap(0).Grow(1)
 		name.Children(func() {
 			title := ui.Row(c).AlignItems(ui.Center).Gap(t.Space(1))
@@ -171,7 +170,7 @@ func (g *Gallery) overviewCard(c *ui.Context, p samples.ControlPage, cat samples
 				ui.Text(c, samples.PageZh(p.Name)).
 					FontSize(internal.FontText(t, 0.9)).FontWeight(600).TextColor(t.Text).SingleLine()
 				if samples.IsMyGoOnly(p.Name) {
-					widgets.Tag(c, "MyGo", widgets.TagPrimary())
+					ant.Tag(c, "MyGo", ant.TagPrimary())
 				}
 			})
 			ui.Text(c, p.Name).TextColor(t.TextMuted).FontSize(internal.FontText(t, 0.72)).SingleLine()

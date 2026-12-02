@@ -58,10 +58,11 @@ var (
 	flagRepo    = flag.String("repo", "https://github.com/lishuangquan1987/mygo-antdesign", "仓库地址")
 )
 
-// pkgDoc 返回页面所属包在 pkg.go.dev 上的地址。
+// pkgDoc 返回页面所属包在 pkg.go.dev 上的地址。示例都通过统一入口包 ant
+// 使用控件；历史数据里若还是 widgets / extra，也指到门面（pkg.go.dev 看门面
+// 更直观）。
 func pkgDoc(pkg string) string {
-	// widgets 目录的包名是 ant，另有同名门面包 ant/，pkg.go.dev 上看门面更直观。
-	if pkg == "widgets" {
+	if pkg == "widgets" || pkg == "extra" {
 		pkg = "ant"
 	}
 	return "https://pkg.go.dev/github.com/lishuangquan1987/mygo-antdesign/" + pkg

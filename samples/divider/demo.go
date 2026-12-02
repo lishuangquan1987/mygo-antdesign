@@ -6,9 +6,9 @@ import (
 
 	"github.com/egoist/mygo/ui"
 
+	"github.com/lishuangquan1987/mygo-antdesign/ant"
 	"github.com/lishuangquan1987/mygo-antdesign/internal"
 	samples "github.com/lishuangquan1987/mygo-antdesign/samples"
-	widgets "github.com/lishuangquan1987/mygo-antdesign/widgets"
 )
 
 //go:embed demo.go
@@ -18,7 +18,7 @@ var demoSrc string
 func Demo() samples.WidgetDemo {
 	return samples.WidgetDemo{
 		Name:     "Divider",
-		Package:  "widgets",
+		Package:  "ant",
 		Category: samples.CatGeneral,
 		Summary:  "分割线：水平/垂直、实线/虚线、带文字（左/中/右）。",
 		Samples: []samples.Sample{
@@ -54,11 +54,11 @@ func Demo() samples.WidgetDemo {
 func Horizontal(c *ui.Context) {
 	col := ui.Column(c).FillWidth()
 	col.Children(func() {
-		widgets.Paragraph(c, "上方内容")
-		widgets.Divider(c)
-		widgets.Paragraph(c, "虚线分割")
-		widgets.Divider(c, widgets.DashedDivider())
-		widgets.Paragraph(c, "下方内容")
+		ant.Paragraph(c, "上方内容")
+		ant.Divider(c)
+		ant.Paragraph(c, "虚线分割")
+		ant.Divider(c, ant.DashedDivider())
+		ant.Paragraph(c, "下方内容")
 	})
 }
 
@@ -68,12 +68,12 @@ func Horizontal(c *ui.Context) {
 func WithTextDemo(c *ui.Context) {
 	col := ui.Column(c).FillWidth()
 	col.Children(func() {
-		widgets.Divider(c, widgets.WithText("分组一"), widgets.TextLeft())
-		widgets.Paragraph(c, "内容一")
-		widgets.Divider(c, widgets.WithText("分组二"), widgets.TextCenter())
-		widgets.Paragraph(c, "内容二")
-		widgets.Divider(c, widgets.WithText("分组三"), widgets.TextRight())
-		widgets.Paragraph(c, "内容三")
+		ant.Divider(c, ant.WithText("分组一"), ant.TextLeft())
+		ant.Paragraph(c, "内容一")
+		ant.Divider(c, ant.WithText("分组二"), ant.TextCenter())
+		ant.Paragraph(c, "内容二")
+		ant.Divider(c, ant.WithText("分组三"), ant.TextRight())
+		ant.Paragraph(c, "内容三")
 	})
 }
 
@@ -87,11 +87,11 @@ func Vertical(c *ui.Context) {
 	row := ui.Row(c).Gap(t.Space(2)).AlignItems(ui.Center).
 		Height(internal.ControlHeight(t, internal.SizeMiddle))
 	row.Children(func() {
-		widgets.Button(c, "新增")
-		widgets.VerticalDivider(c)
-		widgets.Button(c, "编辑")
-		widgets.VerticalDivider(c)
-		widgets.Button(c, "删除", widgets.Danger())
+		ant.Button(c, "新增")
+		ant.VerticalDivider(c)
+		ant.Button(c, "编辑")
+		ant.VerticalDivider(c)
+		ant.Button(c, "删除", ant.Danger())
 	})
 }
 
@@ -102,7 +102,7 @@ func DashedDemo(c *ui.Context) {
 	host := ui.Row(c).Gap(c.Theme().Space(4)).Height(c.Theme().Space(10)).AlignItems(ui.Center)
 	host.Children(func() {
 		ui.Text(c, "左")
-		widgets.DashedVerticalDivider(c)
+		ant.DashedVerticalDivider(c)
 		ui.Text(c, "右")
 	})
 }

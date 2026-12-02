@@ -2,10 +2,9 @@ package main
 
 import (
 	"github.com/egoist/mygo/ui"
-	"github.com/lishuangquan1987/mygo-antdesign/icon"
+	"github.com/lishuangquan1987/mygo-antdesign/ant"
 	"github.com/lishuangquan1987/mygo-antdesign/internal"
 	samples "github.com/lishuangquan1987/mygo-antdesign/samples"
-	widgets "github.com/lishuangquan1987/mygo-antdesign/widgets"
 )
 
 // sidebar 左侧：品牌、搜索、分类目录与统计。
@@ -28,7 +27,7 @@ func (g *Gallery) sidebar(c *ui.Context) {
 					Background(t.Accent).
 					Center()
 				logo.Children(func() {
-					icon.Icon(c, icon.Appstore, t.Space(4), icon.WithColor(ui.Hex("#fff")))
+					ant.Icon(c, ant.Appstore, t.Space(4), ant.WithColor(ui.Hex("#fff")))
 				})
 				ui.Text(c, "mygo").FontWeight(700).FontSize(internal.Rem(t, 1.21)).TextColor(t.Text)
 				ui.Text(c, "antdesign").FontWeight(700).FontSize(internal.Rem(t, 1.21)).TextColor(t.Accent)
@@ -41,26 +40,26 @@ func (g *Gallery) sidebar(c *ui.Context) {
 		// 宽度用显式值（侧栏 Space(64) - 左右各 Space(4)）：
 		// FillWidth 百分比按父容器全宽解析，Margin/Padding 都约束不住，
 		// 会右侧溢出、边框压到分隔线。
-		widgets.Input(c, &g.query,
-			widgets.InputPrefix(func(c *ui.Context) {
-				icon.Icon(c, icon.Search, t.Space(4), icon.WithColor(t.TextMuted))
+		ant.Input(c, &g.query,
+			ant.InputPrefix(func(c *ui.Context) {
+				ant.Icon(c, ant.Search, t.Space(4), ant.WithColor(t.TextMuted))
 				pad := ui.Box(c).Width(t.Space(1))
 				pad.Children(func() {})
 			}),
-			widgets.InputSuffix(func(c *ui.Context) {
+			ant.InputSuffix(func(c *ui.Context) {
 				if g.query == "" {
 					return
 				}
 				clr := ui.ButtonBase(c).Size(t.Space(4), t.Space(4)).Center().Radius(t.Space(2)).Label("清空搜索")
 				clr.Children(func() {
-					icon.Icon(c, icon.Close, t.Space(2.5), icon.WithColor(t.TextMuted))
+					ant.Icon(c, ant.Close, t.Space(2.5), ant.WithColor(t.TextMuted))
 				})
 				if clr.Clicked() {
 					g.query = ""
 				}
 			}),
-			widgets.PlaceholderText("搜索控件 / 分类"),
-			widgets.InputLabel("搜索控件"),
+			ant.PlaceholderText("搜索控件 / 分类"),
+			ant.InputLabel("搜索控件"),
 		).Width(t.Space(56)).Margin(0, t.Space(4))
 
 		// 目录。顶部留白 Space(2)：搜索框与「组件总览」之间需要呼吸空间，
@@ -132,11 +131,11 @@ func (g *Gallery) categoryHead(c *ui.Context, cat samples.Category, n int) {
 		head.Background(t.SurfaceHover)
 	}
 	head.Children(func() {
-		arrow := icon.Down
+		arrow := ant.Down
 		if folded {
-			arrow = icon.Right
+			arrow = ant.Right
 		}
-		icon.Icon(c, arrow, t.Space(3), icon.WithColor(t.TextMuted))
+		ant.Icon(c, arrow, t.Space(3), ant.WithColor(t.TextMuted))
 		ui.Textf(c, "%s %d", string(cat), n).
 			TextColor(t.TextMuted).FontSize(internal.FontText(t, 0.75)).FontWeight(600).
 			SingleLine().Grow(1)

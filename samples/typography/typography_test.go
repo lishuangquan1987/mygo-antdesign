@@ -50,7 +50,7 @@ func TestDemoCompleteness(t *testing.T) {
 			if s.Code == "" || strings.Contains(s.Code, "// 未找到") || strings.Contains(s.Code, "// 标记段") {
 				t.Errorf("%s: 示例 %q 的代码片段提取失败: %.40s…", dc.name, s.Title, s.Code)
 			}
-			if !strings.Contains(s.Code, "widgets.") {
+			if !strings.Contains(s.Code, "ant.") {
 				t.Errorf("%s: 示例 %q 的代码不是真实用法", dc.name, s.Title)
 			}
 			if s.View == nil {

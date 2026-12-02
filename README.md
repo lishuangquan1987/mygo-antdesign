@@ -129,15 +129,29 @@ scoop install mygo-ant-design-gallery
 
 ## 安装
 
-本库是普通的 Go module，**只需要导入你要用的子包**（`widgets` / `theme` / `extra` / `icon`），`go get` 拉取对应子包即可，无需安装任何 cgo 工具链：
+本库是普通的 Go module，**只导入一个包**就能用全部能力——控件、主题、缺口控件与图标都在 `ant` 里，无需 cgo，可直接交叉编译：
 
 ```bash
-go get github.com/lishuangquan1987/mygo-antdesign/widgets@latest
-go get github.com/lishuangquan1987/mygo-antdesign/theme@latest
+go get github.com/lishuangquan1987/mygo-antdesign/ant@latest
 ```
 
-> 版本号以 [Releases](https://github.com/lishuangquan1987/mygo-antdesign/releases) 为准；锁定版本时把 `@latest` 换成 `@v0.5.4` 这样的 tag 即可。
-> 两种等价写法：**推荐**直接导入同名门面包 `"github.com/lishuangquan1987/mygo-antdesign/ant"`（无需别名，`go get …/ant@latest`）；或导入 `widgets` 并起别名 `ant "github.com/lishuangquan1987/mygo-antdesign/widgets"`。门面里的符号都是 `widgets` 的别名 / 转发函数，两包可混用。下文示例用别名写法。
+```go
+import (
+	"github.com/egoist/mygo/ui"
+
+	"github.com/lishuangquan1987/mygo-antdesign/ant"
+)
+```
+
+| 能力 | 示例 |
+| --- | --- |
+| 主题 | `ant.Apply(c, ant.Dark())`、`ant.Light(ant.WithDensity(ant.Compact))`、`ant.Sub(c, ant.Dark())` |
+| 控件 | `ant.Button(c, "保存", ant.Primary())`、`ant.Table(c, cols, rows)`、`ant.Form` |
+| 缺口控件 | `ant.Tree(c, nodes, ant.TreeDefaultExpand())`、`ant.Upload(c, ant.UploadMultiple(true))` |
+| 图标 | `ant.Icon(c, ant.Close, ant.Space(2.5), ant.WithColor(t.TextMuted))` |
+
+> 版本号以 [Releases](https://github.com/lishuangquan1987/mygo-antdesign/releases) 为准；锁定版本时把 `@latest` 换成 `@v0.6.0` 这样的 tag。
+> 四个源包（`widgets` / `theme` / `extra` / `icon`）仍然可以直接导入，两套写法可混用（门面里的符号是它们的别名 / 转发函数）。为避开跨包重名，图标常量与控件同名时加了 `Icon` 前缀（`ant.IconCalendar`、`ant.IconUpload`），`widgets.Icon`（收 `*ui.SVG`）改名为 `ant.SVGIcon`。
 
 ## 快速开始
 
@@ -151,8 +165,7 @@ import (
 	"github.com/egoist/mygo"
 	"github.com/egoist/mygo/ui"
 
-	"github.com/lishuangquan1987/mygo-antdesign/theme"
-	ant "github.com/lishuangquan1987/mygo-antdesign/widgets"
+	"github.com/lishuangquan1987/mygo-antdesign/ant"
 )
 
 func main() {
@@ -164,7 +177,7 @@ func main() {
 			Title: "Hello mygo-antdesign",
 			Content: ui.View(func(c *ui.Context) {
 				// 一行接入主题：亮色预设 + 自定义品牌色。
-				theme.Apply(c, theme.Light(theme.WithPrimary(ui.RGB(0x16, 0x77, 0xff))))
+				ant.Apply(c, ant.Light(ant.WithPrimary(ui.RGB(0x16, 0x77, 0xff))))
 
 				// 间距一律走主题度量，切换密度时自动缩放。
 				t := c.Theme()
@@ -267,6 +280,7 @@ go run ./scripts/visualcheck -group 反馈 -theme dark -out .visualcheck
 
 ```
 .
+├── ant/          # 统一入口包（使用者只 import 它）：生成自下面四个包
 ├── theme/        # Token 定义、亮/暗预设、AntToken → ui.Theme 桥接
 ├── widgets/      # 换肤后的控件（包名 ant）
 ├── extra/        # 复杂缺口控件：Tree / Upload / Transfer / Carousel / QRCode / Cascader / TreeSelect
@@ -274,7 +288,7 @@ go run ./scripts/visualcheck -group 反馈 -theme dark -out .visualcheck
 ├── samples/      # 真实可编译的示例源码（go:embed 提取片段）+ golden 截图基线
 ├── gallery/      # 示例展示应用（本地运行入口）
 ├── internal/     # 共享度量、状态映射、样式静态检查
-├── scripts/      # genicons（图标生成）、visualcheck（示例渲染核对）、package（发布打包，纯 Go）
+├── scripts/      # genfacade（生成 ant 门面）、genicons、tokens、pkgmeta、docsite、package（纯 Go）
 └── docs/         # 设计文档、ADR 与截图
 ```
 

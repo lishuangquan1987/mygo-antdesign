@@ -8,8 +8,8 @@ import (
 
 	"github.com/egoist/mygo/ui"
 
+	"github.com/lishuangquan1987/mygo-antdesign/ant"
 	samples "github.com/lishuangquan1987/mygo-antdesign/samples"
-	widgets "github.com/lishuangquan1987/mygo-antdesign/widgets"
 )
 
 //go:embed demo.go
@@ -19,7 +19,7 @@ var demoSrc string
 func Demo() samples.WidgetDemo {
 	return samples.WidgetDemo{
 		Name:     "表格",
-		Package:  "widgets",
+		Package:  "ant",
 		Category: samples.CatDisplay,
 		Summary:  "Table：列定义、表头排序、限高滚动、行多选与自定义单元格。",
 		Samples: []samples.Sample{
@@ -58,11 +58,11 @@ func Basic(c *ui.Context) {
 			{"王五", "运营部", "42"},
 			{"赵六", "研发部", "25"},
 		}
-		widgets.Table(c, []widgets.TableColumn{
+		ant.Table(c, []ant.TableColumn{
 			{Title: "姓名", Sortable: true},
 			{Title: "部门", Sortable: true},
 			{Title: "年龄", Sortable: true},
-		}, rows, widgets.TableVirtual(c.Theme().Space(30)))
+		}, rows, ant.TableVirtual(c.Theme().Space(30)))
 	})
 }
 
@@ -77,7 +77,7 @@ func ComparatorDemo(c *ui.Context) {
 			{"3 km", "近"},
 			{"1 km", "最近"},
 		}
-		widgets.Table(c, []widgets.TableColumn{
+		ant.Table(c, []ant.TableColumn{
 			{
 				Title: "里程", Sortable: true,
 				// 「3 km」不是纯数字，自定义比较器按前缀数值排序。
@@ -108,21 +108,21 @@ func Render(c *ui.Context) {
 			{"李四", "产品部", "试用"},
 			{"王五", "运营部", "离职"},
 		}
-		widgets.Table(c, []widgets.TableColumn{
+		ant.Table(c, []ant.TableColumn{
 			{Title: "姓名", Sortable: true},
 			{Title: "部门"},
 			{Title: "状态"},
 		}, rows,
-			widgets.TableSelection(chosen),
-			widgets.TableRender(func(c *ui.Context, row, col int) ui.Element {
+			ant.TableSelection(chosen),
+			ant.TableRender(func(c *ui.Context, row, col int) ui.Element {
 				switch col {
 				case 1:
-					return widgets.Tag(c, rows[row][col], widgets.TagPrimary())
+					return ant.Tag(c, rows[row][col], ant.TagPrimary())
 				case 2:
 					if rows[row][col] == "离职" {
-						return widgets.Tag(c, rows[row][col], widgets.TagError())
+						return ant.Tag(c, rows[row][col], ant.TagError())
 					}
-					return widgets.Tag(c, rows[row][col], widgets.TagSuccess())
+					return ant.Tag(c, rows[row][col], ant.TagSuccess())
 				default:
 					return ui.Text(c, rows[row][col])
 				}

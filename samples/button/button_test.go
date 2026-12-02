@@ -26,8 +26,8 @@ func TestDemoCompleteness(t *testing.T) {
 		if s.Code == "" || strings.Contains(s.Code, "// 未找到") || strings.Contains(s.Code, "// 标记段") {
 			t.Errorf("示例 %q 的代码片段提取失败: %.40s…", s.Title, s.Code)
 		}
-		if !strings.Contains(s.Code, "widgets.Button(") {
-			t.Errorf("示例 %q 的代码不是真实用法（缺少 widgets.Button 调用）", s.Title)
+		if !strings.Contains(s.Code, "ant.Button(") {
+			t.Errorf("示例 %q 的代码不是真实用法（缺少 ant.Button 调用）", s.Title)
 		}
 		if s.View == nil {
 			t.Errorf("示例 %q 缺少 View", s.Title)

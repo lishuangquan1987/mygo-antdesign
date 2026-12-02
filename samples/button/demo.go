@@ -8,8 +8,8 @@ import (
 
 	"github.com/egoist/mygo/ui"
 
+	"github.com/lishuangquan1987/mygo-antdesign/ant"
 	samples "github.com/lishuangquan1987/mygo-antdesign/samples"
-	widgets "github.com/lishuangquan1987/mygo-antdesign/widgets"
 )
 
 // 包名约定：目录 samples/ 的包名是 sample，本文件统一以别名 samples 引用。
@@ -21,7 +21,7 @@ var demoSrc string
 func Demo() samples.WidgetDemo {
 	return samples.WidgetDemo{
 		Name:     "Button",
-		Package:  "widgets",
+		Package:  "ant",
 		Category: samples.CatGeneral,
 		Summary:  "按钮：五种 type × danger × 三档尺寸，基于 ButtonBase。",
 		Samples: []samples.Sample{
@@ -64,7 +64,7 @@ func Basic(c *ui.Context) {
 	row := ui.Row(c).Gap(8).AlignItems(ui.Center)
 	saved := ui.Local(row, "ant.sample.button.saved", func() bool { return false })
 	row.Children(func() {
-		widgets.Button(c, "保存", widgets.Primary(), widgets.OnClick(func() { *saved = true }))
+		ant.Button(c, "保存", ant.Primary(), ant.OnClick(func() { *saved = true }))
 		if *saved {
 			ui.Text(c, "已保存").TextColor(c.Theme().Success)
 		}
@@ -76,11 +76,11 @@ func Basic(c *ui.Context) {
 // sample:variants
 func Variants(c *ui.Context) {
 	ui.Row(c).Gap(8).Wrap().Children(func() {
-		widgets.Button(c, "默认按钮")
-		widgets.Button(c, "主要按钮", widgets.Primary())
-		widgets.Button(c, "虚线按钮", widgets.Dashed())
-		widgets.Button(c, "文字按钮", widgets.Text())
-		widgets.Button(c, "链接按钮", widgets.Link())
+		ant.Button(c, "默认按钮")
+		ant.Button(c, "主要按钮", ant.Primary())
+		ant.Button(c, "虚线按钮", ant.Dashed())
+		ant.Button(c, "文字按钮", ant.Text())
+		ant.Button(c, "链接按钮", ant.Link())
 	})
 }
 
@@ -89,9 +89,9 @@ func Variants(c *ui.Context) {
 // sample:sizes
 func Sizes(c *ui.Context) {
 	ui.Row(c).Gap(8).AlignItems(ui.Center).Children(func() {
-		widgets.Button(c, "大按钮", widgets.Size(widgets.Large))
-		widgets.Button(c, "中按钮")
-		widgets.Button(c, "小按钮", widgets.Size(widgets.Small))
+		ant.Button(c, "大按钮", ant.Size(ant.Large))
+		ant.Button(c, "中按钮")
+		ant.Button(c, "小按钮", ant.Size(ant.Small))
 	})
 }
 
@@ -100,10 +100,10 @@ func Sizes(c *ui.Context) {
 // sample:states
 func States(c *ui.Context) {
 	ui.Row(c).Gap(8).AlignItems(ui.Center).Children(func() {
-		widgets.Button(c, "危险", widgets.Primary(), widgets.Danger())
-		widgets.Button(c, "禁用", widgets.Disabled(true))
-		widgets.Button(c, "加载中", widgets.Loading(true))
-		widgets.Button(c, "删除", widgets.Text(), widgets.Danger())
+		ant.Button(c, "危险", ant.Primary(), ant.Danger())
+		ant.Button(c, "禁用", ant.Disabled(true))
+		ant.Button(c, "加载中", ant.Loading(true))
+		ant.Button(c, "删除", ant.Text(), ant.Danger())
 	})
 }
 
@@ -116,25 +116,25 @@ func States(c *ui.Context) {
 func ColorVariant(c *ui.Context) {
 	variants := []struct {
 		label string
-		opt   widgets.ButtonOption
+		opt   ant.ButtonOption
 	}{
-		{"实心 Solid", widgets.Variant(widgets.VariantSolid)},
+		{"实心 Solid", ant.Variant(ant.VariantSolid)},
 		{"描边 Outlined", nil},
-		{"虚线 Dashed", widgets.Variant(widgets.VariantDashed)},
-		{"填充 Filled", widgets.Variant(widgets.VariantFilled)},
-		{"文字 Text", widgets.Variant(widgets.VariantText)},
-		{"链接 Link", widgets.Variant(widgets.VariantLink)},
+		{"虚线 Dashed", ant.Variant(ant.VariantDashed)},
+		{"填充 Filled", ant.Variant(ant.VariantFilled)},
+		{"文字 Text", ant.Variant(ant.VariantText)},
+		{"链接 Link", ant.Variant(ant.VariantLink)},
 	}
 	colors := []struct {
 		label string
-		color widgets.ButtonColor
+		color ant.ButtonColor
 	}{
-		{"默认", widgets.ColorDefault},
-		{"主要", widgets.ColorPrimary},
-		{"危险", widgets.ColorDanger},
-		{"紫", widgets.ColorPurple},
-		{"幽蓝", widgets.ColorGeekblue},
-		{"青", widgets.ColorCyan},
+		{"默认", ant.ColorDefault},
+		{"主要", ant.ColorPrimary},
+		{"危险", ant.ColorDanger},
+		{"紫", ant.ColorPurple},
+		{"幽蓝", ant.ColorGeekblue},
+		{"青", ant.ColorCyan},
 	}
 
 	col := ui.Column(c).Gap(12)
@@ -151,11 +151,11 @@ func ColorVariant(c *ui.Context) {
 						SingleLine()
 				})
 				for _, cl := range colors {
-					opts := []widgets.ButtonOption{widgets.Color(cl.color)}
+					opts := []ant.ButtonOption{ant.Color(cl.color)}
 					if v.opt != nil {
 						opts = append(opts, v.opt)
 					}
-					widgets.Button(c, cl.label, opts...)
+					ant.Button(c, cl.label, opts...)
 				}
 			})
 		}

@@ -381,7 +381,7 @@ func SearchDemo(c *ui.Context) {
 	port := ui.Local(col, "ant.sample.input.port", func() float64 { return 8080 })
 	col.Children(func() {
 		widgets.SearchInput(c, q, widgets.PlaceholderText("搜索…"), widgets.OnSubmit(func() {}))
-		widgets.NumberInputV(c, port, 1, 65535, 1, widgets.InputPrefix(func(c *ui.Context) {
+		widgets.NumberInputV(c, port, widgets.InputNumberRange(1, 65535), widgets.InputPrefix(func(c *ui.Context) {
 			ui.Text(c, "端口").TextColor(c.Theme().TextMuted).Shrink(0)
 		}))
 	})
@@ -533,7 +533,7 @@ func NumberDisabledDemo(c *ui.Context) {
 	col := ui.Column(c).FillWidth()
 	v := ui.Local(col, "ant.sample.input.dis.num", func() float64 { return 42 })
 	col.Children(func() {
-		widgets.NumberInput(c, v, 0, 100, 1, widgets.InputDisabled(true))
+		widgets.NumberInput(c, v, widgets.InputDisabled(true))
 	})
 }
 
@@ -718,8 +718,8 @@ func NumSizeDemo(c *ui.Context) {
 	a := ui.Local(col, "ant.sample.input.ns1", func() float64 { return 12 })
 	b := ui.Local(col, "ant.sample.input.ns2", func() float64 { return 24 })
 	col.Children(func() {
-		widgets.NumberInput(c, a, 0, 100, 1, widgets.InputSize(widgets.Small))
-		widgets.NumberInput(c, b, 0, 100, 1, widgets.InputSize(widgets.Large), widgets.InputDisabled(true))
+		widgets.NumberInput(c, a, widgets.InputSize(widgets.Small))
+		widgets.NumberInput(c, b, widgets.InputSize(widgets.Large), widgets.InputDisabled(true))
 	})
 }
 
@@ -824,7 +824,7 @@ func StepperDemo(c *ui.Context) {
 	col := ui.Column(c)
 	n := ui.Local(col, "ant.sample.input.stepper.n", func() float64 { return 3 })
 	col.Children(func() {
-		widgets.Stepper(c, n, 0, 10, 1)
+		widgets.Stepper(c, n, widgets.NumberRange(0, 10))
 	})
 }
 
@@ -867,7 +867,7 @@ func DecimalStepDemo(c *ui.Context) {
 	col := ui.Column(c).FillWidth()
 	v := ui.Local(col, "ant.sample.input.decstep", func() string { return "1.00" })
 	col.Children(func() {
-		widgets.DecimalInput(c, v, "0.0", "9.5", "0.5")
+		widgets.DecimalInput(c, v, widgets.DecimalBounds("0.0", "9.5", "0.5"))
 	})
 }
 
@@ -1043,10 +1043,10 @@ func NumUnitDemo(c *ui.Context) {
 	a := ui.Local(col, "ant.sample.input.numunit1", func() float64 { return 80 })
 	b := ui.Local(col, "ant.sample.input.numunit2", func() float64 { return 500 })
 	col.Children(func() {
-		widgets.NumberInput(c, a, 0, 100, 1, widgets.InputSuffix(func(c *ui.Context) {
+		widgets.NumberInput(c, a, widgets.InputSuffix(func(c *ui.Context) {
 			ui.Text(c, "%").TextColor(c.Theme().TextMuted)
 		}))
-		widgets.NumberInput(c, b, 0, 9999, 10, widgets.InputSuffix(func(c *ui.Context) {
+		widgets.NumberInput(c, b, widgets.InputNumberRange(0, 9999), widgets.InputNumberStep(10), widgets.InputSuffix(func(c *ui.Context) {
 			ui.Text(c, "ms").TextColor(c.Theme().TextMuted)
 		}))
 	})

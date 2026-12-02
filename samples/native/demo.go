@@ -133,7 +133,7 @@ func GridViewDemo(c *ui.Context) {
 	// FillWidth：不给容器定宽时网格按内容宽（333px）硬分 12 列，瓦片会被
 	// 压成 17px 的细竖条、整行只占预览区 36%；铺满后由 minWidth 决定列数。
 	ui.Column(c).FillWidth().Gap(t.Space(2)).Children(func() {
-		widgets.GridView(c, &st, 8, t.Space(24), t.Space(20), func(i int) {
+		widgets.GridView(c, &st, 8, func(i int) {
 			box := ui.Column(c).FillWidth().FillHeight().
 				Background(t.SurfaceHover).
 				Radius(t.Radius).
@@ -143,7 +143,7 @@ func GridViewDemo(c *ui.Context) {
 				// 避免瓦片高度参差。
 				ui.Textf(c, "%02d", i+1).TextColor(t.TextMuted).SingleLine()
 			})
-		}).FillWidth().Height(t.Space(40))
+		}, widgets.GridMinWidth(t.Space(24)), widgets.GridHeight(t.Space(20))).FillWidth().Height(t.Space(40))
 	})
 }
 

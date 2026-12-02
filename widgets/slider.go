@@ -107,12 +107,14 @@ func sliderWithMarks(c *ui.Context, el ui.Element, cfg *controlConfig, lo, hi fl
 	return col
 }
 
-// RangeSliderDouble 范围滑动条（antd Slider range）。
-func RangeSliderDouble(c *ui.Context, low, high *float64, lo, hi, step float64, opts ...ControlOption) ui.Element {
+// RangeSliderDouble 范围滑动条（antd Slider range）。区间与步长走
+// NumberRange / NumberStep。
+func RangeSliderDouble(c *ui.Context, low, high *float64, opts ...ControlOption) ui.Element {
 	cfg := &controlConfig{}
 	for _, o := range opts {
 		o(cfg)
 	}
+	lo, hi, step := cfg.numberBounds()
 	el := ui.RangeSlider(c, low, high, lo, hi, step)
 	applyControl(el, cfg)
 	return el

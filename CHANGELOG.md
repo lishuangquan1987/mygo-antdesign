@@ -12,6 +12,27 @@
 - **设计 Token 导出（CSS Variables / JSON）**：`theme.Export` / `theme.ExportCSS` / `theme.CSSVarName` 把 `AntToken` 转成 antd v5 命名的键值对与 CSS 自定义属性；新增 `scripts/tokens`（`make tokens`）生成 `tokens/light-standard.json`、`dark-standard.json`、`light-compact.json`、`dark-compact.json` 与 `tokens.css`（`:root` + 4 个 `.ant-<预设>` 类）。CI / `make check` 用 `-check` 守卫过期，Release 附带 `mygo-ant-design-tokens-<版本>.zip`，静态文档站 `/tokens/` 与页脚「设计 Token（CSS）」可直接下载。
 - **Godoc Example 扩充到 14 个**：新增 `ExampleSelect` / `ExampleSelectMulti` / `ExampleTabs` / `ExampleModal` / `ExampleDrawer` / `ExampleNotification` / `ExampleSteps` / `ExamplePagination`（`widgets`）与 `ExampleTree` / `ExampleUpload` / `ExampleCarousel`（`extra`），全部用 `ui.NewTester` 渲染并带真实 `// Output:`，pkg.go.dev 上可直接运行。
 
+### 变更
+
+- **API 统一（破坏性，迁移见 [docs/08](docs/08-migration.md)）**：把 12 个「位置参数 ≥ 4」的构造函数改为「必要状态 + Option」，规则写入 `AGENTS.md`（位置参数最多 3 个，取值范围/步长/外观/行为一律走 Option）：
+
+  | 旧签名 | 新签名 |
+  | --- | --- |
+  | `NumberInputV(c, &v, lo, hi, step, opts...)` | `NumberInputV(c, &v, InputNumberRange(lo, hi), InputNumberStep(step), opts...)` |
+  | `NumberInput(c, &v, lo, hi, step, opts...)` | `NumberInput(c, &v, InputNumberRange(lo, hi), InputNumberStep(step), opts...)` |
+  | `Stepper(c, &v, lo, hi, step, opts...)` | `Stepper(c, &v, NumberRange(lo, hi), NumberStep(step), opts...)` |
+  | `StepSlider(c, &v, lo, hi, step, opts...)` | `StepSlider(c, &v, NumberRange(lo, hi), NumberStep(step), opts...)` |
+  | `RangeSlider(c, &lo, &hi, lo, hi, step, opts...)` | `RangeSlider(c, &lo, &hi, NumberRange(lo, hi), NumberStep(step), opts...)` |
+  | `RangeSliderDouble(c, &lo, &hi, lo, hi, step, opts...)` | `RangeSliderDouble(c, &lo, &hi, NumberRange(lo, hi), NumberStep(step), opts...)` |
+  | `DecimalInput(c, &s, lo, hi, step, opts...)` | `DecimalInput(c, &s, DecimalBounds(lo, hi, step), opts...)`（字符串，空串表示不限制） |
+  | `Meter(c, v, lo, hi, levels)` | `Meter(c, v, MeterRange(lo, hi), MeterLevels(levels))` |
+  | `Notify(c, title, desc, action, onAction, opts...)` | `Notify(c, title, desc, NotifyAction(action, onAction), opts...)` |
+  | `Confirm(c, &open, title, msg, onOk)` | `Confirm(c, &open, title, msg, OnOk(onOk))` |
+  | `FindBar(c, &open, &query, matches, &current)` | `FindBar(c, &open, &query, FindBarMatches(n), FindBarCurrent(&current))` |
+  | `GridView(c, &st, n, minWidth, height, item)` | `GridView(c, &st, n, item, GridMinWidth(w), GridHeight(h))` |
+
+  不传区间/步长时的默认值与旧行为一致（`0–100`、步长 `1`；金额输入不限制），截图基线与示例像素无变化。`samples/`、`gallery/`、教程与 `docs/08` 均已同步。
+
 ### 重构
 
 - **拆分 `widgets/select.go`（1058 行）**：按控件拆为 `control.go`（通用选项与配置）、`checkbox.go`（Checkbox / CheckboxAll / Radio）、`switch.go`、`slider.go`（Slider / RangeSliderDouble / Rate）、`segmented.go`（Segmented / Toggle / ToggleGroup）、`select.go`（单选 + core）、`select_multi.go`、`select_search.go`、`combobox.go`（Combobox / AutoComplete）。纯文件移动，不改任何导出 API 与行为。

@@ -193,7 +193,7 @@ func TestSelectFollowsThemeAndDensity(t *testing.T) {
 				widgets.Switch(c, &on)
 				widgets.SwitchWithLabel(c, &on, "启用")
 				widgets.Slider(c, &low, 0, 100)
-				widgets.RangeSliderDouble(c, &low, &high, 0, 100, 1)
+				widgets.RangeSliderDouble(c, &low, &high, widgets.NumberRange(0, 100))
 				widgets.Rate(c, &score, 5)
 				widgets.Segmented(c, &tab, []string{"一", "二"})
 			})

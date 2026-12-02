@@ -32,9 +32,10 @@ func Image(c *ui.Context, src ui.ImageSource, opts ...ImageOption) ui.Element {
 	return ImageEl(c, src, opts...)
 }
 
-// NumberInput 数字输入（MyGo 命名；`NumberInputV` 为别名）。
-func NumberInput(c *ui.Context, value *float64, lo, hi, step float64, opts ...InputOption) ui.Element {
-	return NumberInputV(c, value, lo, hi, step, opts...)
+// NumberInput 数字输入（MyGo 命名；`NumberInputV` 为别名）。区间与步长走
+// InputNumberRange / InputNumberStep（不传为 0–100、步长 1）。
+func NumberInput(c *ui.Context, value *float64, opts ...InputOption) ui.Element {
+	return NumberInputV(c, value, opts...)
 }
 
 // Progress 进度条（MyGo 命名，线形；`ProgressLine` 为别名）。
@@ -43,16 +44,17 @@ func Progress(c *ui.Context, value float64, opts ...ProgressOption) ui.Element {
 }
 
 // RangeSlider 双端滑动条（MyGo 命名；`RangeSliderDouble` 为别名）。
-func RangeSlider(c *ui.Context, low, high *float64, lo, hi, step float64, opts ...ControlOption) ui.Element {
-	return RangeSliderDouble(c, low, high, lo, hi, step, opts...)
+func RangeSlider(c *ui.Context, low, high *float64, opts ...ControlOption) ui.Element {
+	return RangeSliderDouble(c, low, high, opts...)
 }
 
-// StepSlider 带刻度滑动条（MyGo 命名）。
-func StepSlider(c *ui.Context, value *float64, lo, hi, step float64, opts ...ControlOption) ui.Element {
+// StepSlider 带刻度滑动条（MyGo 命名）。区间与步长走 NumberRange / NumberStep。
+func StepSlider(c *ui.Context, value *float64, opts ...ControlOption) ui.Element {
 	cfg := &controlConfig{}
 	for _, o := range opts {
 		o(cfg)
 	}
+	lo, hi, step := cfg.numberBounds()
 	el := ui.StepSlider(c, value, lo, hi, step)
 	applyControl(el, cfg)
 	return el
@@ -121,15 +123,50 @@ func Toolbar(c *ui.Context, fn func()) ui.Element {
 		Border(1, t.Border)
 }
 
-// GridView 网格视图（MyGo 命名）：等宽网格 + 主题间距。
-func GridView(c *ui.Context, s *ui.GridState, n int, minWidth, height float32, item func(i int)) ui.Element {
-	return ui.GridView(c, s, n, minWidth, height, item).Gap(c.Theme().Space(2))
+// GridOption 定制 GridView。
+type GridOption func(*gridConfig)
+
+type gridConfig struct{ minWidth, height float32 }
+
+// GridMinWidth 网格项最小宽度（小于它时自动降列数）。
+func GridMinWidth(w float32) GridOption { return func(c *gridConfig) { c.minWidth = w } }
+
+// GridHeight 网格项固定高度（0 表示随内容）。
+func GridHeight(h float32) GridOption { return func(c *gridConfig) { c.height = h } }
+
+// GridView 网格视图（MyGo 命名）：等宽网格 + 主题间距。列数由 n 与
+// GridMinWidth 决定。
+func GridView(c *ui.Context, s *ui.GridState, n int, item func(i int), opts ...GridOption) ui.Element {
+	cfg := &gridConfig{}
+	for _, o := range opts {
+		o(cfg)
+	}
+	return ui.GridView(c, s, n, cfg.minWidth, cfg.height, item).Gap(c.Theme().Space(2))
 }
 
+// FindBarOption 定制 FindBar。
+type FindBarOption func(*findBarConfig)
+
+type findBarConfig struct {
+	matches int
+	current *int
+}
+
+// FindBarMatches 匹配总数（显示「第 n / 总数」）。
+func FindBarMatches(n int) FindBarOption { return func(c *findBarConfig) { c.matches = n } }
+
+// FindBarCurrent 当前匹配下标（可写：点上一个/下一个会修改它）。
+func FindBarCurrent(cur *int) FindBarOption { return func(c *findBarConfig) { c.current = cur } }
+
 // FindBar 查找栏（MyGo 命名）：与 antd 无对应，保留原生交互并套主题面。
-func FindBar(c *ui.Context, open *bool, query *string, matches int, current *int) ui.Element {
+// 匹配数与当前下标走 FindBarMatches / FindBarCurrent。
+func FindBar(c *ui.Context, open *bool, query *string, opts ...FindBarOption) ui.Element {
+	cfg := &findBarConfig{}
+	for _, o := range opts {
+		o(cfg)
+	}
 	t := c.Theme()
-	return ui.FindBar(c, open, query, matches, current).
+	return ui.FindBar(c, open, query, cfg.matches, cfg.current).
 		Padding(t.Space(1)).
 		Radius(t.Radius).
 		Background(t.Surface).

@@ -370,8 +370,8 @@ func Combobox(c *ui.Context, selected *string, options []string, opts ...Control
 
 // Confirm 确认对话框的便捷封装（antd Modal.confirm 观感，与 ant.Modal
 // 同一套自绘样式）：取消 + 确认两个按钮。
-func Confirm(c *ui.Context, open *bool, title, message string, onOk func()) {
-	widgets.Confirm(c, open, title, message, onOk)
+func Confirm(c *ui.Context, open *bool, title, message string, opts ...ModalOption) {
+	widgets.Confirm(c, open, title, message, opts...)
 }
 
 // ContextMenu 右键菜单（antd Dropdown trigger="contextMenu"）：在目标元素上
@@ -464,12 +464,16 @@ func DateRangePicker(c *ui.Context, start, end *time.Time, opts ...InputOption) 
 	return widgets.DateRangePicker(c, start, end, opts...)
 }
 
+// DecimalBounds 金额输入（DecimalInput）的取值区间与步长。用字符串传参是
+// 为了不经过浮点舍入；空串表示该侧不限制（与 MyGo 原语一致）。
+func DecimalBounds(lo, hi, step string) ControlOption { return widgets.DecimalBounds(lo, hi, step) }
+
 // DecimalInput 精确金额输入（antd InputNumber 的金额场景）：值以字符串
-// 受控，绝不经过浮点舍入：
+// 受控，绝不经过浮点舍入。区间与步长走 DecimalBounds（空串表示不限制）：
 //
-//	ant.DecimalInput(c, &app.amount, "0", "1000000", "0.01")
-func DecimalInput(c *ui.Context, value *string, lo, hi, step string, opts ...ControlOption) ui.Element {
-	return widgets.DecimalInput(c, value, lo, hi, step, opts...)
+//	ant.DecimalInput(c, &app.amount, ant.DecimalBounds("0", "1000000", "0.01"))
+func DecimalInput(c *ui.Context, value *string, opts ...ControlOption) ui.Element {
+	return widgets.DecimalInput(c, value, opts...)
 }
 
 const DefaultButton = widgets.DefaultButton
@@ -592,9 +596,19 @@ func EmptyImage(fn func(*ui.Context)) EmptyOption { return widgets.EmptyImage(fn
 type EmptyOption = widgets.EmptyOption
 
 // FindBar 查找栏（MyGo 命名）：与 antd 无对应，保留原生交互并套主题面。
-func FindBar(c *ui.Context, open *bool, query *string, matches int, current *int) ui.Element {
-	return widgets.FindBar(c, open, query, matches, current)
+// 匹配数与当前下标走 FindBarMatches / FindBarCurrent。
+func FindBar(c *ui.Context, open *bool, query *string, opts ...FindBarOption) ui.Element {
+	return widgets.FindBar(c, open, query, opts...)
 }
+
+// FindBarCurrent 当前匹配下标（可写：点上一个/下一个会修改它）。
+func FindBarCurrent(cur *int) FindBarOption { return widgets.FindBarCurrent(cur) }
+
+// FindBarMatches 匹配总数（显示「第 n / 总数」）。
+func FindBarMatches(n int) FindBarOption { return widgets.FindBarMatches(n) }
+
+// FindBarOption 定制 FindBar。
+type FindBarOption = widgets.FindBarOption
 
 // Flex 弹性布局容器（antd Flex）：统一封装主轴方向、对齐与间距：
 //
@@ -746,9 +760,19 @@ func GapUnits(units float32) SpaceOption { return widgets.GapUnits(units) }
 //	})
 func Grid(c *ui.Context, cols int) ui.Element { return widgets.Grid(c, cols) }
 
-// GridView 网格视图（MyGo 命名）：等宽网格 + 主题间距。
-func GridView(c *ui.Context, s *ui.GridState, n int, minWidth, height float32, item func(i int)) ui.Element {
-	return widgets.GridView(c, s, n, minWidth, height, item)
+// GridHeight 网格项固定高度（0 表示随内容）。
+func GridHeight(h float32) GridOption { return widgets.GridHeight(h) }
+
+// GridMinWidth 网格项最小宽度（小于它时自动降列数）。
+func GridMinWidth(w float32) GridOption { return widgets.GridMinWidth(w) }
+
+// GridOption 定制 GridView。
+type GridOption = widgets.GridOption
+
+// GridView 网格视图（MyGo 命名）：等宽网格 + 主题间距。列数由 n 与
+// GridMinWidth 决定。
+func GridView(c *ui.Context, s *ui.GridState, n int, item func(i int), opts ...GridOption) ui.Element {
+	return widgets.GridView(c, s, n, item, opts...)
 }
 
 const H1 = widgets.H1
@@ -814,6 +838,14 @@ func InputDisabled(b bool) InputOption { return widgets.InputDisabled(b) }
 
 // InputLabel 无障碍标签（对齐 MyGo 原语 Label，屏幕阅读器与测试定位用）。
 func InputLabel(s string) InputOption { return widgets.InputLabel(s) }
+
+// InputNumberRange 数值输入的取值区间（antd InputNumber 的 min / max）。
+// 不传时默认 0–100。
+func InputNumberRange(lo, hi float64) InputOption { return widgets.InputNumberRange(lo, hi) }
+
+// InputNumberStep 数值输入的步长（antd step），同时决定显示的小数位数。
+// 不传时默认 1（整数）。
+func InputNumberStep(step float64) InputOption { return widgets.InputNumberStep(step) }
 
 // InputOption 定制文本录入类控件（Input / TextArea / SearchInput / NumberInput）。
 type InputOption = widgets.InputOption
@@ -923,10 +955,19 @@ func MessageTypeTyped(c *ui.Context, typ, text string) { widgets.MessageTypeType
 
 // Meter 电平/阈值条（antd Progress 的仪表近似）：按阈值显示成功/警告/危险色：
 //
-//	ant.Meter(c, 72, 0, 100, &ui.MeterLevels{Warning: 60, Critical: 85})
-func Meter(c *ui.Context, value, lo, hi float64, levels *ui.MeterLevels) ui.Element {
-	return widgets.Meter(c, value, lo, hi, levels)
+//	ant.Meter(c, 72, ant.MeterLevels(&ui.MeterLevels{Warning: 60, Critical: 85}))
+func Meter(c *ui.Context, value float64, opts ...MeterOption) ui.Element {
+	return widgets.Meter(c, value, opts...)
 }
+
+// MeterLevels 阈值分级（警告/危险分界）。
+func MeterLevels(levels *ui.MeterLevels) MeterOption { return widgets.MeterLevels(levels) }
+
+// MeterOption 定制 Meter。
+type MeterOption = widgets.MeterOption
+
+// MeterRange 量程（antd Progress 的 0–100 之外的取值范围）。
+func MeterRange(lo, hi float64) MeterOption { return widgets.MeterRange(lo, hi) }
 
 const Middle = widgets.Middle
 
@@ -963,11 +1004,14 @@ func NotificationType(typ AlertType) NotificationOption { return widgets.Notific
 
 // Notify 通知（antd notification）：带标题、描述与可选操作按钮。
 //
-//	ant.Notify(c, "部署完成", "v0.3.1 已上线", "查看", app.openLog,
-//	    ant.NotifyType("success"))
-func Notify(c *ui.Context, title, description, action string, onAction func(), opts ...NotifyOption) {
-	widgets.Notify(c, title, description, action, onAction, opts...)
+//	ant.Notify(c, "部署完成", "v0.3.1 已上线",
+//	    ant.NotifyAction("查看", app.openLog), ant.NotifyType("success"))
+func Notify(c *ui.Context, title, description string, opts ...NotifyOption) {
+	widgets.Notify(c, title, description, opts...)
 }
+
+// NotifyAction 通知上的操作按钮（antd notification 的 btn）。
+func NotifyAction(text string, fn func()) NotifyOption { return widgets.NotifyAction(text, fn) }
 
 // NotifyDuration 通知显示时长（默认 4 秒；负数表示常驻）。
 func NotifyDuration(d time.Duration) NotifyOption { return widgets.NotifyDuration(d) }
@@ -978,24 +1022,34 @@ type NotifyOption = widgets.NotifyOption
 // NotifyType 通知类型（success / warning / error / info）。
 func NotifyType(typ string) NotifyOption { return widgets.NotifyType(typ) }
 
-// NumberInput 数字输入（MyGo 命名；`NumberInputV` 为别名）。
-func NumberInput(c *ui.Context, value *float64, lo, hi, step float64, opts ...InputOption) ui.Element {
-	return widgets.NumberInput(c, value, lo, hi, step, opts...)
+// NumberInput 数字输入（MyGo 命名；`NumberInputV` 为别名）。区间与步长走
+// InputNumberRange / InputNumberStep（不传为 0–100、步长 1）。
+func NumberInput(c *ui.Context, value *float64, opts ...InputOption) ui.Element {
+	return widgets.NumberInput(c, value, opts...)
 }
 
-// NumberInputV 数字输入（antd InputNumber）。注意 v0.10.0 的 NumberInput
-// 原语要求 *float64：
+// NumberInputV 数字输入（antd InputNumber）。值必须传 *float64；取值区间与
+// 步长走 Option（不传为 0–100、步长 1）：
 //
 //	var port float64 = 8080
-//	ant.NumberInputV(c, &port, 1, 65535, 1, ant.OnChanged(app.restart))
+//	ant.NumberInputV(c, &port,
+//	    ant.InputNumberRange(1, 65535),
+//	    ant.OnChanged(app.restart))
 //
 // 自绘 antd 形态：一个输入框 + 右侧上下两个步进按钮共用外框。MyGo 原语
 // 的 NumberInput 是「文本输入框 + 两个独立描边按钮」的组合，套进带边框的
 // inputFrame 后会盖住外框上下边、行尾只剩一段圆角残片，所以这里改为
 // 用 TextInput 与步进按钮自行拼装。
-func NumberInputV(c *ui.Context, value *float64, lo, hi, step float64, opts ...InputOption) ui.Element {
-	return widgets.NumberInputV(c, value, lo, hi, step, opts...)
+func NumberInputV(c *ui.Context, value *float64, opts ...InputOption) ui.Element {
+	return widgets.NumberInputV(c, value, opts...)
 }
+
+// NumberRange 数值类控件的取值区间（antd InputNumber / Slider 的 min / max）。
+// 不传时默认 0–100。
+func NumberRange(lo, hi float64) ControlOption { return widgets.NumberRange(lo, hi) }
+
+// NumberStep 数值类控件的步长（antd step）。不传时默认 1。
+func NumberStep(step float64) ControlOption { return widgets.NumberStep(step) }
 
 // OkText 确认按钮文字（默认「确定」）。
 func OkText(s string) ModalOption { return widgets.OkText(s) }
@@ -1175,13 +1229,14 @@ const ProgressSuccess = widgets.ProgressSuccess
 func RadioGroup(c *ui.Context, fn func()) ui.Element { return widgets.RadioGroup(c, fn) }
 
 // RangeSlider 双端滑动条（MyGo 命名；`RangeSliderDouble` 为别名）。
-func RangeSlider(c *ui.Context, low, high *float64, lo, hi, step float64, opts ...ControlOption) ui.Element {
-	return widgets.RangeSlider(c, low, high, lo, hi, step, opts...)
+func RangeSlider(c *ui.Context, low, high *float64, opts ...ControlOption) ui.Element {
+	return widgets.RangeSlider(c, low, high, opts...)
 }
 
-// RangeSliderDouble 范围滑动条（antd Slider range）。
-func RangeSliderDouble(c *ui.Context, low, high *float64, lo, hi, step float64, opts ...ControlOption) ui.Element {
-	return widgets.RangeSliderDouble(c, low, high, lo, hi, step, opts...)
+// RangeSliderDouble 范围滑动条（antd Slider range）。区间与步长走
+// NumberRange / NumberStep。
+func RangeSliderDouble(c *ui.Context, low, high *float64, opts ...ControlOption) ui.Element {
+	return widgets.RangeSliderDouble(c, low, high, opts...)
 }
 
 // Rate 评分（antd Rate）：
@@ -1541,16 +1596,17 @@ func StatisticTrendDown() StatisticOption { return widgets.StatisticTrendDown() 
 // StatisticTrendUp 上升趋势（中文习惯：红涨）。
 func StatisticTrendUp() StatisticOption { return widgets.StatisticTrendUp() }
 
-// StepSlider 带刻度滑动条（MyGo 命名）。
-func StepSlider(c *ui.Context, value *float64, lo, hi, step float64, opts ...ControlOption) ui.Element {
-	return widgets.StepSlider(c, value, lo, hi, step, opts...)
+// StepSlider 带刻度滑动条（MyGo 命名）。区间与步长走 NumberRange / NumberStep。
+func StepSlider(c *ui.Context, value *float64, opts ...ControlOption) ui.Element {
+	return widgets.StepSlider(c, value, opts...)
 }
 
-// Stepper 数字步进器（antd InputNumber 的上下箭头形态；注意它不是 Steps）：
+// Stepper 数字步进器（antd InputNumber 的上下箭头形态；注意它不是 Steps）。
+// 区间与步长走 NumberRange / NumberStep：
 //
-//	ant.Stepper(c, &app.count, 0, 100, 1)
-func Stepper(c *ui.Context, value *float64, lo, hi, step float64, opts ...ControlOption) ui.Element {
-	return widgets.Stepper(c, value, lo, hi, step, opts...)
+//	ant.Stepper(c, &app.count, ant.NumberRange(0, 100))
+func Stepper(c *ui.Context, value *float64, opts ...ControlOption) ui.Element {
+	return widgets.Stepper(c, value, opts...)
 }
 
 // Steps 步骤条（antd Steps）。current 为当前步骤下标（0 起），之前的

@@ -26,9 +26,9 @@ func TestMygoNamedAliases(t *testing.T) {
 		ui.Column(c).Padding(t.Space(8)).Gap(t.Space(3)).Children(func() {
 			widgets.Breadcrumbs(c, []string{"首页", "列表", "详情"}, &chosen)
 			widgets.Avatar(c, name)
-			widgets.NumberInput(c, &number, 0, 100, 1)
+			widgets.NumberInput(c, &number)
 			widgets.Progress(c, progress)
-			widgets.RangeSlider(c, &low, &high, 0, 100, 1)
+			widgets.RangeSlider(c, &low, &high)
 			widgets.Rating(c, &rating, 5)
 			widgets.Spinner(c)
 			widgets.RichText(c, ui.Span{Text: "富文本"}, ui.Span{Text: "片段", Weight: 600})
@@ -37,7 +37,7 @@ func TestMygoNamedAliases(t *testing.T) {
 				widgets.Button(c, "加粗")
 				widgets.Button(c, "斜体")
 			})
-			widgets.FindBar(c, &findOpen, &query, 0, new(int))
+			widgets.FindBar(c, &findOpen, &query, widgets.FindBarMatches(0), widgets.FindBarCurrent(new(int)))
 		})
 	}
 	tt := ui.NewTester(view, 640, 520)
@@ -84,9 +84,9 @@ func TestMygoNamedGridView(t *testing.T) {
 	view := func(c *ui.Context) {
 		theme.Apply(c, theme.Light())
 		ui.Column(c).Padding(24).Width(560).Children(func() {
-			widgets.GridView(c, &st, 8, 120, 80, func(i int) {
+			widgets.GridView(c, &st, 8, func(i int) {
 				ui.Textf(c, "项目 %d", i)
-			})
+			}, widgets.GridMinWidth(120), widgets.GridHeight(80))
 		})
 	}
 	tt := ui.NewTester(view, 600, 320)

@@ -23,6 +23,53 @@ type controlConfig struct {
 	allowClear bool
 	// marks 滑块的刻度标注（antd Slider marks），键为取值、值为文案。
 	marks map[float64]string
+	// 数值类控件（Stepper / StepSlider / RangeSlider）的区间与步长；
+	// 未显式设置时 numberBounds() 回退到 0–100、步长 1。
+	numRange bool
+	lo, hi   float64
+	step     float64
+	// 金额输入（DecimalInput）的区间与步长，以字符串给出（不经过浮点）。
+	decSet       bool
+	decLo, decHi string
+	decStep      string
+}
+
+// NumberRange 数值类控件的取值区间（antd InputNumber / Slider 的 min / max）。
+// 不传时默认 0–100。
+func NumberRange(lo, hi float64) ControlOption {
+	return func(c *controlConfig) { c.lo, c.hi, c.numRange = lo, hi, true }
+}
+
+// NumberStep 数值类控件的步长（antd step）。不传时默认 1。
+func NumberStep(step float64) ControlOption {
+	return func(c *controlConfig) { c.step = step }
+}
+
+// DecimalBounds 金额输入（DecimalInput）的取值区间与步长。用字符串传参是
+// 为了不经过浮点舍入；空串表示该侧不限制（与 MyGo 原语一致）。
+func DecimalBounds(lo, hi, step string) ControlOption {
+	return func(c *controlConfig) { c.decLo, c.decHi, c.decStep, c.decSet = lo, hi, step, true }
+}
+
+// numberBounds 数值类控件实际使用的区间与步长：未显式设置时 0–100、步长 1。
+func (cfg *controlConfig) numberBounds() (lo, hi, step float64) {
+	lo, hi, step = 0, 100, 1
+	if cfg.numRange {
+		lo, hi = cfg.lo, cfg.hi
+	}
+	if cfg.step > 0 {
+		step = cfg.step
+	}
+	return lo, hi, step
+}
+
+// decimalBounds 金额输入实际使用的区间与步长：未显式设置时两侧不限制、
+// 不吸附步长。
+func (cfg *controlConfig) decimalBounds() (lo, hi, step string) {
+	if cfg.decSet {
+		return cfg.decLo, cfg.decHi, cfg.decStep
+	}
+	return "", "", ""
 }
 
 // controlSize 尺寸档：controlConfig 的零值等于 internal.SizeSmall，

@@ -297,7 +297,7 @@ func MessageDemo(c *ui.Context) {
 			widgets.Message(c, "操作失败", widgets.MessageType("error"), widgets.MessageDuration(6*time.Second))
 		}))
 		widgets.Button(c, "通知", widgets.OnClick(func() {
-			widgets.Notify(c, "部署完成", "v0.3.1 已上线", "查看日志", func() {})
+			widgets.Notify(c, "部署完成", "v0.3.1 已上线", widgets.NotifyAction("查看日志", func() {}))
 		}))
 	})
 }
@@ -493,7 +493,7 @@ func ConfirmDemo(c *ui.Context) {
 			}
 		})
 		widgets.Confirm(c, open, "删除项目", "此操作不可撤销，是否继续？",
-			func() { *result = "已删除" })
+			widgets.OnOk(func() { *result = "已删除" }))
 		if *result != "" {
 			widgets.Alert(c, *result, widgets.AlertTypeOpt(widgets.AlertSuccess))
 		}
@@ -694,7 +694,7 @@ func NotifyDurDemo(c *ui.Context) {
 			*show = true
 		}
 		if *show {
-			widgets.Notify(c, "已保存", "两秒后自动消失。", "", nil, widgets.NotifyDuration(2*time.Second))
+			widgets.Notify(c, "已保存", "两秒后自动消失。", widgets.NotifyDuration(2*time.Second))
 			*show = false
 		}
 	})
@@ -824,7 +824,7 @@ func NotifyTypesDemo(c *ui.Context) {
 			}
 		})
 		if *show {
-			widgets.Notify(c, "任务状态", "当前类型："+*kind, "", nil, widgets.NotifyType(*kind))
+			widgets.Notify(c, "任务状态", "当前类型："+*kind, widgets.NotifyType(*kind))
 			*show = false
 		}
 	})

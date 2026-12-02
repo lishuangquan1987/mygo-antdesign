@@ -28,6 +28,35 @@ type inputConfig struct {
 	suffix     func(*ui.Context)
 	onChg      func()
 	onSub      func()
+	// 数值输入（NumberInput）的取值区间与步长；未显式设置时 numberBounds()
+	// 回退到 0–100、步长 1。
+	numRange bool
+	lo, hi   float64
+	step     float64
+}
+
+// InputNumberRange 数值输入的取值区间（antd InputNumber 的 min / max）。
+// 不传时默认 0–100。
+func InputNumberRange(lo, hi float64) InputOption {
+	return func(c *inputConfig) { c.lo, c.hi, c.numRange = lo, hi, true }
+}
+
+// InputNumberStep 数值输入的步长（antd step），同时决定显示的小数位数。
+// 不传时默认 1（整数）。
+func InputNumberStep(step float64) InputOption {
+	return func(c *inputConfig) { c.step = step }
+}
+
+// numberBounds 返回数值输入实际使用的区间与步长：未显式设置时 0–100、步长 1。
+func (cfg *inputConfig) numberBounds() (lo, hi, step float64) {
+	lo, hi, step = 0, 100, 1
+	if cfg.numRange {
+		lo, hi = cfg.lo, cfg.hi
+	}
+	if cfg.step > 0 {
+		step = cfg.step
+	}
+	return lo, hi, step
 }
 
 // InputSize 尺寸档（antd size）。
@@ -275,21 +304,24 @@ func SearchInput(c *ui.Context, query *string, opts ...InputOption) ui.Element {
 	return row
 }
 
-// NumberInputV 数字输入（antd InputNumber）。注意 v0.10.0 的 NumberInput
-// 原语要求 *float64：
+// NumberInputV 数字输入（antd InputNumber）。值必须传 *float64；取值区间与
+// 步长走 Option（不传为 0–100、步长 1）：
 //
 //	var port float64 = 8080
-//	ant.NumberInputV(c, &port, 1, 65535, 1, ant.OnChanged(app.restart))
+//	ant.NumberInputV(c, &port,
+//	    ant.InputNumberRange(1, 65535),
+//	    ant.OnChanged(app.restart))
 //
 // 自绘 antd 形态：一个输入框 + 右侧上下两个步进按钮共用外框。MyGo 原语
 // 的 NumberInput 是「文本输入框 + 两个独立描边按钮」的组合，套进带边框的
 // inputFrame 后会盖住外框上下边、行尾只剩一段圆角残片，所以这里改为
 // 用 TextInput 与步进按钮自行拼装。
-func NumberInputV(c *ui.Context, value *float64, lo, hi, step float64, opts ...InputOption) ui.Element {
+func NumberInputV(c *ui.Context, value *float64, opts ...InputOption) ui.Element {
 	cfg := &inputConfig{size: internal.SizeMiddle}
 	for _, o := range opts {
 		o(cfg)
 	}
+	lo, hi, step := cfg.numberBounds()
 	t := c.Theme()
 	h := internal.ControlHeight(t, cfg.size)
 	// 步进按钮列宽（antd 约 22px）。

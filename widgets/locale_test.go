@@ -21,7 +21,7 @@ func TestLocaleCustomText(t *testing.T) {
 	open := true
 	view := func(c *ui.Context) {
 		theme.Apply(c, theme.Light())
-		widgets.Confirm(c, &open, "删除确认", "该操作不可撤销", nil)
+		widgets.Confirm(c, &open, "删除确认", "该操作不可撤销", widgets.OnOk(func() {}))
 		widgets.Empty(c)
 		widgets.FormItem(c, "邮箱", func() {}, widgets.FormItemRequired(true),
 			widgets.FormItemValue(func() string { return "" }))

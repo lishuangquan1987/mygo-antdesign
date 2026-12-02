@@ -404,7 +404,7 @@ func RangeDoubleDemo(c *ui.Context) {
 	lo := ui.Local(host, "ant.sample.select.rangelo", func() float64 { return 20 })
 	hi := ui.Local(host, "ant.sample.select.rangehi", func() float64 { return 80 })
 	host.Children(func() {
-		widgets.RangeSliderDouble(c, lo, hi, 0, 100, 1)
+		widgets.RangeSliderDouble(c, lo, hi, widgets.NumberRange(0, 100))
 		widgets.Paragraph(c, "双滑块范围选择", widgets.Secondary())
 	})
 }
@@ -619,7 +619,7 @@ func RangeSliderDemo2(c *ui.Context) {
 	lo := ui.Local(col, "ant.sample.select.rslo", func() float64 { return 20 })
 	hi := ui.Local(col, "ant.sample.select.rshi", func() float64 { return 60 })
 	col.Children(func() {
-		widgets.RangeSlider(c, lo, hi, 0, 100, 1).FillWidth()
+		widgets.RangeSlider(c, lo, hi, widgets.NumberRange(0, 100)).FillWidth()
 	})
 }
 

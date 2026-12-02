@@ -501,7 +501,7 @@ func SliderStepDemo(c *ui.Context) {
 	col := ui.Column(c).FillWidth()
 	v := ui.Local(col, "ant.sample.extra.sliderstep", func() float64 { return 30 })
 	col.Children(func() {
-		widgets.StepSlider(c, v, 0, 100, 10).FillWidth()
+		widgets.StepSlider(c, v, widgets.NumberRange(0, 100), widgets.NumberStep(10)).FillWidth()
 	})
 }
 
@@ -564,7 +564,7 @@ func StepperDemo2(c *ui.Context) {
 	col := ui.Column(c)
 	v := ui.Local(col, "ant.sample.extra.stepper2", func() float64 { return 5 })
 	col.Children(func() {
-		widgets.Stepper(c, v, 0, 10, 1)
+		widgets.Stepper(c, v, widgets.NumberRange(0, 10))
 	})
 }
 
@@ -575,7 +575,7 @@ func DecimalDemo(c *ui.Context) {
 	col := ui.Column(c).FillWidth()
 	v := ui.Local(col, "ant.sample.extra.decimal", func() string { return "1.50" })
 	col.Children(func() {
-		widgets.DecimalInput(c, v, "0", "9.99", "0.01")
+		widgets.DecimalInput(c, v, widgets.DecimalBounds("0", "9.99", "0.01"))
 	})
 }
 

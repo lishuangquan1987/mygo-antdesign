@@ -24,13 +24,13 @@ func TestNativeWrappersRender(t *testing.T) {
 		col := ui.Column(c).Gap(8).FillWidth()
 		col.Children(func() {
 			widgets.Hyperlink(c, "查看文档", "https://example.com")
-			widgets.DecimalInput(c, &amount, "0", "1000000", "0.01")
+			widgets.DecimalInput(c, &amount, widgets.DecimalBounds("0", "1000000", "0.01"))
 			widgets.SearchField(c, &query)
-			widgets.Stepper(c, &count, 0, 100, 1)
+			widgets.Stepper(c, &count, widgets.NumberRange(0, 100))
 			widgets.Calendar(c, &date)
 			widgets.TokenField(c, &tokens, []string{"Go", "GUI"})
 			widgets.EditableText(c, &name)
-			widgets.Meter(c, 72, 0, 100, &ui.MeterLevels{Warning: 60, Critical: 85})
+			widgets.Meter(c, 72, widgets.MeterLevels(&ui.MeterLevels{Warning: 60, Critical: 85}))
 			widgets.Collapsible(c, "折叠项", &open, func() {
 				widgets.Paragraph(c, "折叠内容")
 			})

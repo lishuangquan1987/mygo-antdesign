@@ -609,7 +609,7 @@ func AccordionDemo(c *ui.Context) {
 		// 电平条加与折叠面板一致的水平内边距，避免比上方面板更宽。
 		meterRow := ui.Column(c).FillWidth().PaddingX(c.Theme().Space(2))
 		meterRow.Children(func() {
-			widgets.Meter(c, 72, 0, 100, &ui.MeterLevels{Warning: 60, Critical: 85})
+			widgets.Meter(c, 72, widgets.MeterLevels(&ui.MeterLevels{Warning: 60, Critical: 85}))
 		})
 	})
 }

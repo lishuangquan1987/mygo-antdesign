@@ -312,8 +312,10 @@ func MessageTypeTyped(c *ui.Context, typ, text string) {
 type NotifyOption func(*notifyConfig)
 
 type notifyConfig struct {
-	typ     string
-	timeout time.Duration
+	typ      string
+	timeout  time.Duration
+	action   string
+	onAction func()
 }
 
 // NotifyType 通知类型（success / warning / error / info）。
@@ -326,11 +328,16 @@ func NotifyDuration(d time.Duration) NotifyOption {
 	return func(c *notifyConfig) { c.timeout = d }
 }
 
+// NotifyAction 通知上的操作按钮（antd notification 的 btn）。
+func NotifyAction(text string, fn func()) NotifyOption {
+	return func(c *notifyConfig) { c.action, c.onAction = text, fn }
+}
+
 // Notify 通知（antd notification）：带标题、描述与可选操作按钮。
 //
-//	ant.Notify(c, "部署完成", "v0.3.1 已上线", "查看", app.openLog,
-//	    ant.NotifyType("success"))
-func Notify(c *ui.Context, title, description, action string, onAction func(), opts ...NotifyOption) {
+//	ant.Notify(c, "部署完成", "v0.3.1 已上线",
+//	    ant.NotifyAction("查看", app.openLog), ant.NotifyType("success"))
+func Notify(c *ui.Context, title, description string, opts ...NotifyOption) {
 	cfg := &notifyConfig{}
 	for _, o := range opts {
 		o(cfg)
@@ -339,8 +346,8 @@ func Notify(c *ui.Context, title, description, action string, onAction func(), o
 		ID:          title,
 		Title:       title,
 		Description: description,
-		Action:      action,
-		OnAction:    onAction,
+		Action:      cfg.action,
+		OnAction:    cfg.onAction,
 		Type:        cfg.typ,
 		Timeout:     cfg.timeout,
 	})
@@ -406,11 +413,11 @@ func ProgressLine(c *ui.Context, value float64, opts ...ProgressOption) ui.Eleme
 
 // Confirm 确认对话框的便捷封装（antd Modal.confirm 观感，与 ant.Modal
 // 同一套自绘样式）：取消 + 确认两个按钮。
-func Confirm(c *ui.Context, open *bool, title, message string, onOk func()) {
+func Confirm(c *ui.Context, open *bool, title, message string, opts ...ModalOption) {
 	t := c.Theme()
 	Modal(c, open, title, func() {
 		ui.Text(c, message).TextColor(t.Text).FontSize(t.FontSize)
-	}, OnOk(onOk))
+	}, opts...)
 }
 
 // SpinOption 定制 Spin。

@@ -28,6 +28,14 @@ go run ./scripts/pkgmeta -version 0.6.1 -sums SHA256SUMS -out dist/packaging
 Release 工作流的 `packaging` 任务会自动做这一步，并把 `mygo-ant-design-gallery.rb` 与
 `mygo-ant-design-gallery.json` 作为附件上传到该 Release。**不需要手工填 sha256**。
 
+## 当前状态
+
+两个仓库已就绪，清单已随 v0.6.0 发布（`sha256` 已下载归档逐一核对）：
+
+- <https://github.com/lishuangquan1987/homebrew-tap> → `Formula/mygo-ant-design-gallery.rb`
+- <https://github.com/lishuangquan1987/scoop-bucket> → `bucket/mygo-ant-design-gallery.json`
+- 本仓库 Secrets 已有 `PACKAGING_PUSH_TOKEN`；Release 工作流重跑 9/9 绿（`packaging` 任务在旧 tag 上会跳过并在日志说明）。
+
 ## 一次性配置（维护者）
 
 1. 新建两个公开仓库：

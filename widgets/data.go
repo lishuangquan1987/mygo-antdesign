@@ -296,7 +296,7 @@ func Statistic(c *ui.Context, title string, value float64, opts ...StatisticOpti
 
 	el := ui.Column(c).Gap(t.Space(1))
 	el.Children(func() {
-		ui.Text(c, title).TextColor(t.TextMuted).FontSize(internal.Rem(t, 0.9))
+		ui.Text(c, title).TextColor(t.TextMuted).FontSize(internal.FontText(t, 0.9))
 		row := ui.Row(c).AlignItems(ui.Center).Gap(t.Space(1))
 		row.Children(func() {
 			if cfg.prefix != "" {
@@ -311,7 +311,7 @@ func Statistic(c *ui.Context, title string, value float64, opts ...StatisticOpti
 			ui.Text(c, text).
 				TextColor(t.Text).FontSize(internal.Rem(t, 1.86)).FontWeight(600)
 			if cfg.suffix != "" {
-				ui.Text(c, cfg.suffix).TextColor(t.TextMuted).FontSize(internal.Rem(t, 0.9))
+				ui.Text(c, cfg.suffix).TextColor(t.TextMuted).FontSize(internal.FontText(t, 0.9))
 			}
 			switch cfg.trend {
 			case 1:

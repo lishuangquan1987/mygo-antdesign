@@ -716,7 +716,7 @@ func SelectInvalidDemo(c *ui.Context) {
 	v := ui.Local(col, "ant.sample.select.invalid", func() string { return "" })
 	col.Children(func() {
 		widgets.Select(c, v, []string{"北京", "上海"}, widgets.ControlInvalid(true), widgets.ControlPlaceholder("请选择城市"))
-		ui.Text(c, "请选择一个城市").TextColor(c.Theme().Danger).FontSize(internal.Rem(c.Theme(), 0.86))
+		ui.Text(c, "请选择一个城市").TextColor(c.Theme().Danger).FontSize(internal.FontText(c.Theme(), 0.86))
 	})
 }
 

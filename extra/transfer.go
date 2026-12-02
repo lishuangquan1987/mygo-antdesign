@@ -132,7 +132,7 @@ func Transfer(c *ui.Context, items []TransferItem, right *[]string, opts ...Tran
 			head.BorderWidth(0, 0, 1, 0)
 			head.Children(func() {
 				ui.Text(c, title).FontWeight(600).FontSize(t.FontSize).TextColor(t.Text)
-				ui.Textf(c, "%d 项", len(list)).TextColor(t.TextMuted).FontSize(internal.Rem(t, 0.86))
+				ui.Textf(c, "%d 项", len(list)).TextColor(t.TextMuted).FontSize(internal.FontText(t, 0.86))
 			})
 			if cfg.searchable {
 				// 面板宽 Space(44)=176；输入框用显式宽度（176-2 边框-16 左右留白），
@@ -197,7 +197,7 @@ func Transfer(c *ui.Context, items []TransferItem, right *[]string, opts ...Tran
 			if len(shown) == 0 {
 				empty := ui.Row(c).FillWidth().Height(t.Space(12)).Center()
 				empty.Children(func() {
-					ui.Text(c, internal.Loc().Empty).TextColor(t.TextMuted).FontSize(internal.Rem(t, 0.86))
+					ui.Text(c, internal.Loc().Empty).TextColor(t.TextMuted).FontSize(internal.FontText(t, 0.86))
 				})
 			}
 		})

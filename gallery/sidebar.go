@@ -79,7 +79,7 @@ func (g *Gallery) sidebar(c *ui.Context) {
 				if len(filtered) == 0 {
 					empty := ui.Column(c).FillWidth().Padding(t.Space(4), t.Space(2)).Gap(t.Space(1))
 					empty.Children(func() {
-						ui.Text(c, "未找到匹配的控件").TextColor(t.TextMuted).FontSize(internal.Rem(t, 0.86))
+						ui.Text(c, "未找到匹配的控件").TextColor(t.TextMuted).FontSize(internal.FontText(t, 0.86))
 						ui.Text(c, "试试「Button」「表格」「反馈」").TextColor(t.TextMuted).FontSize(internal.FontText(t, 0.72))
 					})
 					return
@@ -172,7 +172,7 @@ func (g *Gallery) navItem(c *ui.Context, name string, selected bool) {
 	item.Children(func() {
 		ui.Text(c, samples.PageZh(name)).
 			TextColor(map[bool]ui.Color{true: t.Accent, false: t.Text}[selected]).
-			FontSize(internal.Rem(t, 0.9)).
+			FontSize(internal.FontText(t, 0.9)).
 			SingleLine()
 		if name != homeName {
 			ui.Text(c, name).

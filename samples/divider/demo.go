@@ -6,6 +6,7 @@ import (
 
 	"github.com/egoist/mygo/ui"
 
+	"github.com/lishuangquan1987/mygo-antdesign/internal"
 	samples "github.com/lishuangquan1987/mygo-antdesign/samples"
 	widgets "github.com/lishuangquan1987/mygo-antdesign/widgets"
 )
@@ -80,7 +81,11 @@ func WithTextDemo(c *ui.Context) {
 
 // sample:vertical
 func Vertical(c *ui.Context) {
-	row := ui.Row(c).Gap(8).AlignItems(ui.Center).Height(32)
+	t := c.Theme()
+	// 行高取中档控件高度（标准 32 / 紧凑 24 / 大 40），竖向分割线才能
+	// 与两侧按钮等高；裸 32 在大尺寸下会比 40 高的按钮矮一截。
+	row := ui.Row(c).Gap(t.Space(2)).AlignItems(ui.Center).
+		Height(internal.ControlHeight(t, internal.SizeMiddle))
 	row.Children(func() {
 		widgets.Button(c, "新增")
 		widgets.VerticalDivider(c)

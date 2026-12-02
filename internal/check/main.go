@@ -17,6 +17,7 @@ import (
 	"go/token"
 	"os"
 	"path/filepath"
+	"strconv"
 	"strings"
 )
 
@@ -63,6 +64,53 @@ func isRawSpacing(call *ast.CallExpr) bool {
 	return false
 }
 
+// 字号小于 antd 最小字号 fontSizeSM=12 的文本在 DirectWrite 下笔画发虚，
+// 控件内文本必须走 internal.FontText（自带 12px 下限），不能用 Rem 直降。
+const minFont = 12.0
+
+// rawFontSize 判断一次 FontSize(...) 调用是否把文本压到 12px 以下：
+//   - FontSize(10) 这类字面量 < 12；
+//   - FontSize(internal.Rem(t, 0.86)) / FontSize(t.Rem(0.86))：比例 < 1，
+//     紧凑档（基准 12）会算成 10px，必须改用 internal.FontText。
+func rawFontSize(call *ast.CallExpr) (string, bool) {
+	if len(call.Args) != 1 {
+		return "", false
+	}
+	switch a := call.Args[0].(type) {
+	case *ast.BasicLit:
+		if a.Kind != token.FLOAT && a.Kind != token.INT {
+			return "", false
+		}
+		if v, err := strconv.ParseFloat(a.Value, 64); err == nil && v > 0 && v < minFont {
+			return a.Value, true
+		}
+	case *ast.CallExpr:
+		if sel, ok := a.Fun.(*ast.SelectorExpr); ok && sel.Sel.Name == "Rem" && len(a.Args) >= 1 {
+			lit, ok := a.Args[len(a.Args)-1].(*ast.BasicLit)
+			if !ok || (lit.Kind != token.FLOAT && lit.Kind != token.INT) {
+				return "", false
+			}
+			if v, err := strconv.ParseFloat(lit.Value, 64); err == nil && v > 0 && v < 1 {
+				return lit.Value, true
+			}
+		}
+	}
+	return "", false
+}
+
+// exprString 给出违规参数的简短描述（字面量或调用名），够定位即可。
+func exprString(e ast.Expr) string {
+	switch x := e.(type) {
+	case *ast.BasicLit:
+		return x.Value
+	case *ast.CallExpr:
+		if sel, ok := x.Fun.(*ast.SelectorExpr); ok {
+			return selectorName(sel) + "(…)"
+		}
+	}
+	return "…"
+}
+
 func selectorName(e ast.Expr) string {
 	if s, ok := e.(*ast.SelectorExpr); ok {
 		if x, ok := s.X.(*ast.Ident); ok {
@@ -101,6 +149,14 @@ func checkFile(path string) []string {
 					pos := fset.Position(call.Pos())
 					issues = append(issues, fmt.Sprintf("%s:%d 裸间距 %s(%v)，间距必须走 t.Space/t.Rem",
 						pos.Filename, pos.Line, sel.Sel.Name, call.Args))
+				}
+			}
+			// 文本字号低于 12px
+			if sel, ok := call.Fun.(*ast.SelectorExpr); ok && sel.Sel.Name == "FontSize" {
+				if v, bad := rawFontSize(call); bad {
+					pos := fset.Position(call.Pos())
+					issues = append(issues, fmt.Sprintf("%s:%d 字号 %s 低于 12px（%s），文本必须走 internal.FontText",
+						pos.Filename, pos.Line, v, exprString(call.Args[0])))
 				}
 			}
 			return true

@@ -106,10 +106,10 @@ func Upload(c *ui.Context, opts ...UploadOption) ui.Element {
 						body.Children(func() {
 							icon.Icon(c, icon.File, t.Space(6), icon.WithColor(t.TextMuted))
 							ui.Text(c, trimName(f.Name, 7)).TextColor(t.TextMuted).
-								FontSize(internal.Rem(t, 0.86)).SingleLine()
+								FontSize(internal.FontText(t, 0.86)).SingleLine()
 							if cell.Hovered() {
 								ui.Text(c, "点击移除").TextColor(t.Danger).
-									FontSize(internal.Rem(t, 0.78)).SingleLine()
+									FontSize(internal.FontText(t, 0.78)).SingleLine()
 							}
 						})
 					})
@@ -127,7 +127,7 @@ func Upload(c *ui.Context, opts ...UploadOption) ui.Element {
 					body := ui.Column(c).AlignItems(ui.Center).Gap(t.Space(1))
 					body.Children(func() {
 						icon.Icon(c, icon.Upload, t.Space(6), icon.WithColor(t.TextMuted))
-						ui.Text(c, "上传").TextColor(t.TextMuted).FontSize(internal.Rem(t, 0.86))
+						ui.Text(c, "上传").TextColor(t.TextMuted).FontSize(internal.FontText(t, 0.86))
 					})
 				})
 				if add.Hovered() {

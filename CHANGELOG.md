@@ -15,6 +15,10 @@
 
 ### 修复
 
+- **字号下限（可读性）**：控件/示例/Gallery 里原本用 `internal.Rem(t, 0.86/0.9/0.95)` 直接设文本字号，紧凑档（基准 12）会算成 10–11px，DirectWrite 下笔画发虚。全部文本字号改走 `internal.FontText`（自带 12px 下限，antd `fontSizeSM`），紧凑档实测小字号节点 173 → 0。
+- **静态检查**：`internal/check` 新增「文本字号低于 12px」规则（`FontSize(10)` 与 `FontSize(Rem(…, <1))`），防止再退化。
+- **Gallery 工具条**：并排对比入口（docs/06 F2）此前只有 `g.compare` 状态、没有 UI 入口，文档承诺的亮暗/密度并排对比无法触达；工具条补回「对比：单栏 / 亮暗 / 密度」，并让总览页也具备主题 / 尺寸 / 品牌色工具条（原先总览页无法切主题）。
+- `samples/divider` 垂直分割线示例改用 `internal.ControlHeight` + `t.Space`：裸 `Height(32)` 在大尺寸（按钮 40）下比控件矮一截。
 - README 构造函数数 144→148（与 docs/06 对齐）；CHANGELOG 0.6.0 未打 tag 移入 Unreleased；docs/06 三处过期表述（逐控件示例 / IDE 示例 / 逐控件基线）清理。
 - `docs/antd-demo-gap.md` 按 `samples.Pages()` 重算：99 页 / 291 片段 / 聚合 308 处，汇总表逐行更新。
 - README 截图基线平台声明修正：基线由 Windows 生成（`samples/golden/controls/manifest.json` 为准），Linux / CI 只渲染不比对。

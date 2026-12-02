@@ -105,7 +105,7 @@ func Mentions(c *ui.Context, value *string, options []string, opts ...ControlOpt
 					Padding(0, t.Space(2)).
 					Radius(t.Radius * 0.67)
 				item.Children(func() {
-					ui.Text(c, m).TextColor(t.Text).FontSize(internal.Rem(t, 0.9))
+					ui.Text(c, m).TextColor(t.Text).FontSize(internal.FontText(t, 0.9))
 				})
 				if item.Clicked() {
 					*value = (*value)[:at] + "@" + m + " "
@@ -185,7 +185,7 @@ func Tour(c *ui.Context, open *bool, steps []TourStep, current *int, opts ...Tou
 			Border(1, t.Border)
 		card.Children(func() {
 			ui.Text(c, step.Title).TextColor(t.Text).FontSize(internal.Rem(t, 1.05)).FontWeight(600)
-			ui.Text(c, step.Description).TextColor(t.TextMuted).FontSize(internal.Rem(t, 0.9))
+			ui.Text(c, step.Description).TextColor(t.TextMuted).FontSize(internal.FontText(t, 0.9))
 			row := ui.Row(c).Gap(t.Space(2)).Justify(ui.End)
 			row.Children(func() {
 				ui.Textf(c, "%d / %d", *current+1, len(steps)).
@@ -260,8 +260,8 @@ func Notification(c *ui.Context, open *bool, title, description string, opts ...
 				}
 				body := ui.Column(c).Grow(1).Gap(t.Space(1))
 				body.Children(func() {
-					ui.Text(c, title).TextColor(t.Text).FontSize(internal.Rem(t, 0.95)).FontWeight(600)
-					ui.Text(c, description).TextColor(t.TextMuted).FontSize(internal.Rem(t, 0.86))
+					ui.Text(c, title).TextColor(t.Text).FontSize(internal.FontText(t, 0.95)).FontWeight(600)
+					ui.Text(c, description).TextColor(t.TextMuted).FontSize(internal.FontText(t, 0.86))
 				})
 				closeBtn := ui.ButtonBase(c).Size(t.Space(5), t.Space(5)).Center().Label("关闭")
 				closeBtn.Children(func() { icon.Icon(c, icon.Close, t.Space(2.5), icon.WithColor(t.TextMuted)) })
@@ -367,7 +367,7 @@ func Anchor(c *ui.Context, items []AnchorItem, active *int, onSelect func(id str
 				if i == *active {
 					fg = t.Accent
 				}
-				ui.Text(c, it.Label).TextColor(fg).FontSize(internal.Rem(t, 0.9)).SingleLine()
+				ui.Text(c, it.Label).TextColor(fg).FontSize(internal.FontText(t, 0.9)).SingleLine()
 			})
 			if item.Clicked() {
 				*active = i

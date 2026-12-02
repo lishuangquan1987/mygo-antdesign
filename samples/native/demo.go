@@ -9,6 +9,7 @@ import (
 	"github.com/egoist/mygo/ui/editor"
 	"github.com/egoist/mygo/ui/richtext"
 
+	"github.com/lishuangquan1987/mygo-antdesign/internal"
 	samples "github.com/lishuangquan1987/mygo-antdesign/samples"
 	widgets "github.com/lishuangquan1987/mygo-antdesign/widgets"
 )
@@ -99,7 +100,7 @@ func ToolbarDemo(c *ui.Context) {
 			ui.Spacer(c)
 			widgets.Button(c, "设置", widgets.Text())
 		})
-		ui.Text(c, "工具条内的按钮以文字按钮呈现，悬停才显示底色。").TextColor(t.TextMuted).FontSize(t.Rem(0.86))
+		ui.Text(c, "工具条内的按钮以文字按钮呈现，悬停才显示底色。").TextColor(t.TextMuted).FontSize(internal.FontText(t, 0.86))
 	})
 }
 
@@ -166,7 +167,7 @@ func ColorWellDemo(c *ui.Context) {
 	color := t.Accent
 	ui.Row(c).Gap(t.Space(3)).AlignItems(ui.Center).Children(func() {
 		widgets.ColorWell(c, &color)
-		ui.Text(c, "点击色块打开取色器").TextColor(t.TextMuted).FontSize(t.Rem(0.86))
+		ui.Text(c, "点击色块打开取色器").TextColor(t.TextMuted).FontSize(internal.FontText(t, 0.86))
 	})
 }
 
@@ -263,7 +264,7 @@ func RemoteImageDemo(c *ui.Context) {
 		widgets.RemoteImage(c, "https://avatars.githubusercontent.com/u/15365329?v=4",
 			widgets.RemoteImageOptions{MaxSide: 128}).
 			Width(t.Space(16)).Height(t.Space(16)).Radius(t.Space(8))
-		ui.Text(c, "网络图片：占位图加载完成后淡入").TextColor(t.TextMuted).FontSize(t.Rem(0.86))
+		ui.Text(c, "网络图片：占位图加载完成后淡入").TextColor(t.TextMuted).FontSize(internal.FontText(t, 0.86))
 	})
 }
 

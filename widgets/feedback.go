@@ -139,7 +139,7 @@ func Alert(c *ui.Context, title string, opts ...AlertOption) ui.Element {
 			body.Children(func() {
 				ui.Text(c, title).TextColor(t.Text).FontSize(t.FontSize).FontWeight(500)
 				if cfg.description != "" {
-					ui.Text(c, cfg.description).TextColor(t.TextMuted).FontSize(internal.Rem(t, 0.86))
+					ui.Text(c, cfg.description).TextColor(t.TextMuted).FontSize(internal.FontText(t, 0.86))
 				}
 			})
 			if cfg.closable {
@@ -445,7 +445,7 @@ func Spin(c *ui.Context, opts ...SpinOption) ui.Element {
 	row.Children(func() {
 		ui.Spinner(c).TextColor(t.Accent)
 		if cfg.tip != "" {
-			ui.Text(c, cfg.tip).TextColor(t.TextMuted).FontSize(internal.Rem(t, 0.9))
+			ui.Text(c, cfg.tip).TextColor(t.TextMuted).FontSize(internal.FontText(t, 0.9))
 		}
 	})
 	return row

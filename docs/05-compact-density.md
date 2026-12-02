@@ -85,7 +85,7 @@ theme.Apply(c, theme.Light(theme.WithDensity(theme.Compact)))
 | 更窄的滚动条  | ◻ 未实现 | `ScrollbarStyle{TrackWidth/ThumbWidth/Square/Flush/MinLength}`，MyGo 原生支持 VS Code 风格配置 |
 | 表格斑马纹减弱 | ◻ 未实现 | 用 `t.Surface.Alpha(...)` 轻量区分行                                                        |
 | 控件边框收敛  | ✅ 已贯彻 | 输入框/按钮边框用 `t.Border` 细线，聚焦时才用 `t.Focus`                                               |
-| 字号优先可读性 | ✅ 已贯彻 | 紧凑只缩间距；字号下限建议 12px，`WithDensity` 当前为 13px                                             |
+| 字号优先可读性 | ✅ 已贯彻 | 紧凑只缩间距；文本字号下限 12px（antd `fontSizeSM`），所有文本字号走 `internal.FontText`，`internal/check` 静态拦截低于 12px 的字号 |
 | 密度选择持久化 | ◻ 未实现 | 存入 app state / 配置，重启恢复；可配合 `Window.StateKey`                                          |
 
 ## 验收清单
@@ -93,6 +93,7 @@ theme.Apply(c, theme.Light(theme.WithDensity(theme.Compact)))
 当前可用以下检查；完整清单是后续目标。
 
 - [x] 标准与紧凑两档下，全部已实现控件切换密度后外观变化（Gallery 控制条可切换）。
+- [x] 紧凑档无低于 12px 的文本（`internal/check` 拦截 `FontSize(Rem(…, <1))`；Gallery 全部页面的无障碍树实测字号 ≥ 12px）。
 - [x] 亮/暗 × 标准/紧凑 3 种组合的 Gallery 截图基线通过（`samples/golden/`）。
 - [ ] 表格、树、弹层、表单在紧凑档下逐控件人工核对（当前只有 Gallery 级基线，缺逐控件截图）。
 - [ ] 运行时切换密度无闪烁、无需重启（即时模式已满足，仍缺自动化断言）。

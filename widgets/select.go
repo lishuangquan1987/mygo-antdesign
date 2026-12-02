@@ -540,7 +540,7 @@ func selectCore(c *ui.Context, selected *string, groups []SelectGroup, opts ...C
 				head := ui.Row(c).FillWidth().Padding(t.Space(1), t.Space(2))
 				head.Children(func() {
 					ui.Text(c, grp.Label).TextColor(t.TextMuted).
-						FontSize(internal.Rem(t, 0.86))
+						FontSize(internal.FontText(t, 0.86))
 				})
 			}
 			for _, opt := range grp.Options {
@@ -687,7 +687,7 @@ func SelectMulti(c *ui.Context, selected *[]string, options []string, opts ...Co
 					Background(internal.FillSecondary(t)).
 					AlignItems(ui.Center).Gap(t.Space(1))
 				chip.Children(func() {
-					ui.Text(c, v).TextColor(t.Text).FontSize(internal.Rem(t, 0.86)).SingleLine()
+					ui.Text(c, v).TextColor(t.Text).FontSize(internal.FontText(t, 0.86)).SingleLine()
 					x := ui.ButtonBase(c).Size(t.Space(3.5), t.Space(3.5)).
 						Radius(t.Space(1.75)).Center().Label("移除 " + v)
 					if x.Hovered() {
@@ -824,7 +824,7 @@ func SelectSearch(c *ui.Context, selected *string, options []string, opts ...Con
 		}
 		if len(matched) == 0 {
 			ui.Text(c, "无匹配项").TextColor(t.TextMuted).
-				FontSize(internal.Rem(t, 0.86)).Padding(t.Space(2))
+				FontSize(internal.FontText(t, 0.86)).Padding(t.Space(2))
 		}
 	})
 

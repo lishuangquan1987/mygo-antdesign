@@ -120,7 +120,7 @@ func Paragraph(c *ui.Context, s string, opts ...TextOption) ui.Element {
 func Code(c *ui.Context, s string) ui.Element {
 	t := c.Theme()
 	return ui.Text(c, s).
-		FontSize(internal.Rem(t, 0.86)).
+		FontSize(internal.FontText(t, 0.86)).
 		TextColor(t.Text).
 		Background(t.Background.Mix(t.Text, 0.06)).
 		Border(1, t.Border).

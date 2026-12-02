@@ -205,9 +205,9 @@ func segmented(c *ui.Context, items ...segItem) ui.Element {
 				btn.Background(t.Surface)
 				btn.Border(1, t.Border)
 				btn.Shadow(0, 1, 2, 0, t.Text.Alpha(0.08))
-				btn.Children(func() { ui.Text(c, it.label).TextColor(t.Text).FontSize(internal.Rem(t, 0.86)).FontWeight(500) })
+				btn.Children(func() { ui.Text(c, it.label).TextColor(t.Text).FontSize(internal.FontText(t, 0.86)).FontWeight(500) })
 			} else {
-				btn.Children(func() { ui.Text(c, it.label).TextColor(t.TextMuted).FontSize(internal.Rem(t, 0.86)) })
+				btn.Children(func() { ui.Text(c, it.label).TextColor(t.TextMuted).FontSize(internal.FontText(t, 0.86)) })
 			}
 			if btn.Clicked() && it.onClick != nil {
 				it.onClick()
@@ -253,10 +253,10 @@ func (g *Gallery) header(c *ui.Context) {
 			ui.Text(c, samples.PageZh(d.Name)).FontSize(internal.Rem(t, 1.14)).TextColor(t.TextMuted)
 		})
 
-		ui.Text(c, d.Summary).TextColor(t.TextMuted).FontSize(internal.Rem(t, 0.9))
+		ui.Text(c, d.Summary).TextColor(t.TextMuted).FontSize(internal.FontText(t, 0.9))
 
 		// 工具条独占一行，避免与标题争宽后折行。
-		g.tools(c)
+		g.tools(c, true)
 	})
 }
 
@@ -272,9 +272,10 @@ func truncateCode(code string, maxLines int, hint string) string {
 }
 
 // tools 主题/密度/尺寸/字号/品牌色/对比 的全局工具条（首页与控件页共用）。
-// 固定两行：第一行主题/密度/尺寸/字号，第二行品牌色/对比——
-// 不用单行 Wrap，窄窗口下换行行会被裁剪。
-func (g *Gallery) tools(c *ui.Context) {
+// 固定两行：第一行主题/尺寸/对比，第二行品牌色——不用单行 Wrap，
+// 窄窗口下换行行会被裁剪。
+// withCompare 为 false 时省略「对比」：总览页没有示例卡片可对比。
+func (g *Gallery) tools(c *ui.Context, withCompare bool) {
 	t := c.Theme()
 	tools := ui.Column(c).FillWidth().
 		Gap(t.Space(2)).
@@ -299,6 +300,18 @@ func (g *Gallery) tools(c *ui.Context) {
 					segItem{label: "大", on: g.size == sizeLarge, onClick: func() { g.size = sizeLarge }},
 				)
 			})
+			// 并排对比（docs/06 F2）：单栏为常规示例流，亮暗/密度把当前
+			// 示例上下分栏渲染，用页签切换示例，避免一屏塞满所有卡片。
+			if withCompare {
+				widgets.VerticalDivider(c)
+				toolGroup(c, "对比", func() {
+					segmented(c,
+						segItem{label: "单栏", on: g.compare == compareNone, onClick: func() { g.compare = compareNone }},
+						segItem{label: "亮暗", on: g.compare == compareTheme, onClick: func() { g.compare = compareTheme }},
+						segItem{label: "密度", on: g.compare == compareDensity, onClick: func() { g.compare = compareDensity }},
+					)
+				})
+			}
 		})
 		row2 := ui.Row(c).AlignItems(ui.Center).Gap(t.Space(3))
 		row2.Children(func() {

@@ -248,10 +248,10 @@ func FormItem(c *ui.Context, label string, fn func(), opts ...FormItemOption) ui
 
 	messages := func(c *ui.Context) {
 		if cfg.help != "" && errText == "" {
-			ui.Text(c, cfg.help).TextColor(t.TextMuted).FontSize(internal.Rem(t, 0.86))
+			ui.Text(c, cfg.help).TextColor(t.TextMuted).FontSize(internal.FontText(t, 0.86))
 		}
 		if errText != "" {
-			ui.Text(c, errText).TextColor(t.Danger).FontSize(internal.Rem(t, 0.86))
+			ui.Text(c, errText).TextColor(t.Danger).FontSize(internal.FontText(t, 0.86))
 		}
 	}
 

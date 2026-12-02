@@ -64,12 +64,15 @@ jobs:
         run: go test -count=1 ./...
 
       - name: 竞态检测（核心包）
-        run: go test -race -count=1 ./widgets ./extra ./theme ./icon ./internal
+        run: go test -race -count=1 ./internal/...
 
       - name: 覆盖率
         run: |
           set -euo pipefail
-          go test -coverprofile=coverage.out -coverpkg=./widgets,./extra,./theme,./icon,./internal ./widgets ./extra ./theme ./icon ./internal
+          # 口径：四个实现包 + internal 核心（不含内化的第三方 qrcode 与工具目录）
+          go test -coverprofile=coverage.out \
+            -coverpkg=./internal/widgets,./internal/theme,./internal/extra,./internal/icon,./internal \
+            ./internal/widgets ./internal/theme ./internal/extra ./internal/icon ./internal
           go tool cover -func=coverage.out | tail -1
 
       - name: 样式铁律静态检查

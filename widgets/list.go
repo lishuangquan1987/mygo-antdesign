@@ -48,7 +48,11 @@ func List(c *ui.Context, state *ui.ListState, n int, row func(int), opts ...List
 			Border(1, t.Border)
 		el.BorderWidth(0, 0, 1, 0) // 行分隔线
 		// antd List.Item：选中/悬停时给整行浅底。
-		if cfg.selection != nil && cfg.selection.Has(i) {
+		if cfg.selected != nil && *cfg.selected == i {
+			// MyGo 的 ListState.Selected 会用主色实底画整行（文字仍是正文色，
+			// 黑字压主色蓝不可读）；这里用 antd 的浅主色底覆盖，正文色保持可读。
+			el.Background(internal.SelectionBg(t))
+		} else if cfg.selection != nil && cfg.selection.Has(i) {
 			el.Background(internal.SelectionBg(t))
 		} else if el.Hovered() {
 			el.Background(internal.FillAlter(t))

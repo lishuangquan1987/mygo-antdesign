@@ -15,6 +15,13 @@
 
 ### 修复
 
+- **列表选中行**：`ListState.Selected` 由 MyGo 用主色实底画整行，行内文字仍是正文色（黑字压主色蓝，几乎不可读）。选中行改为 antd 的浅主色底（`colorPrimaryBg`），正文色保持可读；多选与单选共用同一底色。
+- **开关**：关闭态滑块被 `ButtonBase` 的默认主轴居中浮在轨道中间（开启态靠 Margin 侥幸贴边）。轨道改 `Justify(Start)`，滑块贴左 2px；关闭态轨道色从 `Border`(#d9d9d9) 改为 antd 的 25% 正文色(#bfbfbf)，白滑块不再「消失」在轨道里。
+- **滑动条**：MyGo 原生手柄是 20×16 白色胶囊、只有一层 8% 阴影勾边，白卡片上几乎看不见。改为自绘 antd 手柄（14px 白圆 + 2px 主色环）与 4px `fillSecondary` 轨道，`OnChange`/禁用语义不变。
+- **Tooltip 悬停无提示**：`Theme.Inverse` 留零时由引擎回退到 Text，控件里读到的却是零值（全透明），气泡成了「透明底 + 透明字」。改用 `internal.InverseFill/InverseText` 做同样的回退。
+- **Tour 没有遮罩**：引导卡片只是一张浮卡，看不出「在引导」。补 antd 的全屏遮罩（黑 45%）并给卡片加浮层阴影；Drawer 遮罩同步改用 `internal.Mask`（原先暗色下会派生出一层浅灰遮罩）。
+- **固定表头示例被裁**：`TableVirtual(40)` 比一行还矮，首行文字被表体视口裁掉半行；改为 `Space(30)`（约 3 行）。
+- **菜单类选项居中**：Mentions 候选、SelectMulti 选项用 `ButtonBase` 但没定主轴对齐，复选框 + 文字整块居中在面板里；改 `Justify(Start)` 与菜单项一致。
 - **浮层灰底**：MyGo 用 `Theme.Background` 画浮层面板（`stylePanel`）、窗口底与未选中复选框，而桥接层把 `Background` 映射成了页面底色 `colorBgLayout`（亮 `#f5f5f5` / 暗 `#000`），于是 Select 多选、Popconfirm、Popover、Cascader、TreeSelect、Mentions、日期/时间面板、取色板、TokenField 候选、Tour 卡片全部带一层页面灰。现在 `Background` 映射为容器色 `colorBgContainer`，页面底色改由 `internal.LayoutBg` 显式提供（Gallery 内容区、Segmented 承托底、表头/斑马纹、滑轨槽等 20 处派生同步迁移）。
 - **浮层尺寸**：`ui.Popover` 默认给面板 `MinWidth(锚点宽)` + 页面灰底；自绘浮层改走 `ui.PopoverBase` + `internal.PopupPanel`，面板按内容宽度、容器色、1px 描边与轻阴影（Select 多选面板从整行宽收回到 224px 内容宽）。
 - **字号下限（可读性）**：控件/示例/Gallery 里原本用 `internal.Rem(t, 0.86/0.9/0.95)` 直接设文本字号，紧凑档（基准 12）会算成 10–11px，DirectWrite 下笔画发虚。全部文本字号改走 `internal.FontText`（自带 12px 下限，antd `fontSizeSM`），紧凑档实测小字号节点 173 → 0。

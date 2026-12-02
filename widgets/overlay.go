@@ -50,8 +50,8 @@ func Tooltip(c *ui.Context, text string, anchor func(*ui.Context), opts ...Toolt
 		// 反色小气泡；箭头在无头 Tester 中无法稳定绘制（见 docs/09），暂不实现。
 		tip.Padding(t.Space(1), t.Space(2)).
 			Radius(t.Radius * 0.67)
-		bg := t.Inverse
-		fg := t.InverseText
+		bg := internal.InverseFill(t)
+		fg := internal.InverseText(t)
 		if cfg.color != nil {
 			bg = *cfg.color
 			// 自定义底色可能是浅色（如主色浅色阶），此时反色文字会看不清：

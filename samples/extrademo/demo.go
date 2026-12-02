@@ -819,7 +819,8 @@ func TableFixedDemo(c *ui.Context) {
 	}
 	col := ui.Column(c).FillWidth()
 	col.Children(func() {
-		widgets.Table(c, cols, rows, widgets.TableVirtual(40))
+		// 表体高度至少 3 行：40px 比一行还矮，首行文字会被表体视口裁掉半行。
+		widgets.Table(c, cols, rows, widgets.TableVirtual(c.Theme().Space(30)))
 	})
 }
 

@@ -101,6 +101,8 @@ func Mentions(c *ui.Context, value *string, options []string, opts ...ControlOpt
 				item := ui.ButtonBase(c).FillWidth().
 					Height(t.Space(7)).
 					Padding(0, t.Space(2)).
+					// ButtonBase 默认居中：候选要像菜单项一样左对齐。
+					Justify(ui.Start).
 					Radius(t.Radius * 0.67)
 				item.Children(func() {
 					ui.Text(c, m).TextColor(t.Text).FontSize(internal.FontText(t, 0.9))
@@ -175,12 +177,17 @@ func Tour(c *ui.Context, open *bool, steps []TourStep, current *int, opts ...Tou
 	step := steps[*current]
 
 	ui.Overlay(c, func() {
+		// 遮罩：antd Tour 默认把整页压暗，引导卡片才「浮」得出来；
+		// 没有遮罩时卡片只是贴在右下角的一张普通卡片，看起来不像引导。
+		ui.Box(c).Absolute().Left(0).Top(0).Right(0).Bottom(0).
+			Background(internal.Mask())
 		card := ui.Box(c).Absolute().Right(t.Space(6)).Bottom(t.Space(6)).
 			Width(t.Space(70)).
 			Padding(t.Space(3)).
-			Radius(t.Radius).
+			Radius(t.Radius+t.Space(0.5)).
 			Background(t.Surface).
-			Border(1, t.Border)
+			Border(1, t.Border).
+			Shadow(0, 6, 16, 0, internal.PanelShadow(t))
 		card.Children(func() {
 			ui.Text(c, step.Title).TextColor(t.Text).FontSize(internal.Rem(t, 1.05)).FontWeight(600)
 			ui.Text(c, step.Description).TextColor(t.TextMuted).FontSize(internal.FontText(t, 0.9))

@@ -50,7 +50,7 @@ func Drawer(c *ui.Context, open *bool, title string, body func(), opts ...Drawer
 	host.Children(func() {
 		ui.DialogBase(c, open, func(backdrop, panel ui.Element) {
 			// 遮罩：从背景与文字色混出中性灰，再压暗，亮/暗主题都成立。
-			backdrop.Background(internal.LayoutBg(t).Mix(t.Text, 0.9).Alpha(0.45))
+			backdrop.Background(internal.Mask())
 
 			if !*opened {
 				panel.Jump("ant.drawer.slide", t.Space(cfg.width))

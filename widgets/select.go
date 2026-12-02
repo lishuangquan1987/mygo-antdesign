@@ -230,6 +230,9 @@ func switchControl(c *ui.Context, on *bool, cfg *controlConfig) ui.Element {
 		Size(t.Space(11), t.Space(5.5)).
 		Radius(t.Space(2.75)).
 		AlignItems(ui.Center).
+		// ButtonBase 默认把子级居中：滑块必须从轨道左端起排，
+		// 关闭态才是「贴左 2px」，而不是浮在轨道中间。
+		Justify(ui.Start).
 		Role(ui.RoleSwitch)
 	if cfg.label != "" {
 		track.Label(cfg.label)
@@ -243,7 +246,9 @@ func switchControl(c *ui.Context, on *bool, cfg *controlConfig) ui.Element {
 	case *on:
 		track.Background(t.Accent)
 	default:
-		track.Background(t.Border)
+		// antd 关闭态轨道 = colorText 25%（亮 #bfbfbf / 暗 白 25%）。
+		// 用 t.Border（#d9d9d9）太浅，白滑块压上去几乎看不出轨道。
+		track.Background(t.Text.Alpha(0.25))
 	}
 	if cfg.disabled {
 		track.Disabled(true)
@@ -316,13 +321,62 @@ func Slider(c *ui.Context, value *float64, lo, hi float64, opts ...ControlOption
 	for _, o := range opts {
 		o(cfg)
 	}
-	el := ui.Slider(c, value, lo, hi)
-	applyControl(el, cfg)
+	el := antSlider(c, value, lo, hi, cfg)
 	if len(cfg.marks) == 0 {
 		return el
 	}
 	// 刻度行（antd Slider marks）：滑轨下方按取值比例排布标注。
 	return sliderWithMarks(c, el, cfg, lo, hi)
+}
+
+// antSlider 自绘 antd Slider：4px 轨道 + 14px 圆形手柄（白底 + 2px 主色描边）。
+//
+// MyGo 原生 Slider 的手柄是 20×16 的白色胶囊、只靠一层 8% 阴影勾边，
+// 在白色卡片上几乎看不见（尤其静止态）；antd 的手柄是带 2px 主色环的
+// 14px 圆点，任何底色上都清晰。轨道同理：antd 是 fillSecondary 4px 圆条，
+// 已填充段为主色。
+func antSlider(c *ui.Context, value *float64, lo, hi float64, cfg *controlConfig) ui.Element {
+	t := c.Theme()
+	thumb := t.Space(3.5)
+	rail := t.Space(1)
+	el := ui.SliderBase(c, value, lo, hi).
+		Height(t.Space(5)).
+		MinWidth(t.Space(20)).
+		PaddingX(thumb / 2).
+		FocusRing(false)
+	// 禁用与 OnChange 统一走 applyControl（SliderBase 的 Changed 由它转回调）。
+	applyControl(el, cfg)
+	el.Draw(func(p *ui.Painter, r ui.Rect) {
+		frac := float32(0)
+		if hi > lo {
+			frac = float32((*value - lo) / (hi - lo))
+		}
+		if frac < 0 {
+			frac = 0
+		}
+		if frac > 1 {
+			frac = 1
+		}
+		railBg := internal.FillSecondary(t)
+		fill := t.Accent
+		ring := t.Accent
+		if cfg.disabled {
+			railBg = internal.FillDisabled(t)
+			fill = internal.TextDisabled(t)
+			ring = internal.TextDisabled(t)
+		}
+		cy := r.Y + r.H/2
+		start := r.X + thumb/2
+		x := start + (r.W-thumb)*frac
+		p.Fill(ui.Rect{X: start, Y: cy - rail/2, W: r.W - thumb, H: rail}, railBg, rail/2)
+		if x > start {
+			p.Fill(ui.Rect{X: start, Y: cy - rail/2, W: x - start, H: rail}, fill, rail/2)
+		}
+		k := ui.Rect{X: x - thumb/2, Y: cy - thumb/2, W: thumb, H: thumb}
+		p.Fill(k, t.Surface, thumb/2)
+		p.Stroke(k, ring, thumb/2, 2)
+	})
+	return el
 }
 
 // sliderWithMarks 在滑轨下方拼一行刻度标注。标注按取值从 lo 到 hi
@@ -719,6 +773,9 @@ func SelectMulti(c *ui.Context, selected *[]string, options []string, opts ...Co
 					Height(internal.ControlHeight(t, internal.SizeSmall)).
 					Padding(0, t.Space(2)).
 					Radius(t.Radius * 0.67).
+					// ButtonBase 默认居中：选项要像菜单项一样左对齐，
+					// 否则复选框与文字会缩在面板中间。
+					Justify(ui.Start).
 					AlignItems(ui.Center).Gap(t.Space(2))
 				if item.Hovered() {
 					item.Background(t.SurfaceHover)

@@ -29,3 +29,31 @@ func PopupPanel(t *ui.Theme, panel ui.Element) ui.Element {
 		Border(1, t.Border).
 		Shadow(0, 6, 16, 0, PanelShadow(t))
 }
+
+// Mask 浮层遮罩（antd colorBgMask）：亮暗都用黑色 45%。
+//
+// 不能用页面底色派生：暗色页面底是 #000，混白会得到一层浅灰遮罩，
+// 弹窗后面的内容反而变亮。
+func Mask() ui.Color {
+	return ui.RGB(0, 0, 0).Alpha(0.45)
+}
+
+// InverseFill 反色浮层（Tooltip / Toast）的底色。
+//
+// MyGo 的 Theme.Inverse 留零时由引擎回退到 Text，但控件里读到的是零值
+// （全透明）——直接用它画底色会让气泡变成「透明底 + 透明字」，看起来
+// 就是悬停没有提示。这里显式做同样的回退。
+func InverseFill(t *ui.Theme) ui.Color {
+	if t.Inverse == (ui.Color{}) {
+		return t.Text
+	}
+	return t.Inverse
+}
+
+// InverseText 反色浮层上的文字：Theme.InverseText 留零时回退到 Background。
+func InverseText(t *ui.Theme) ui.Color {
+	if t.InverseText == (ui.Color{}) {
+		return t.Background
+	}
+	return t.InverseText
+}

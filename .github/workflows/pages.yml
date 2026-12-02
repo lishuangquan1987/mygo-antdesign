@@ -173,7 +173,7 @@ jobs:
 
       - name: 部署到 GitHub Pages
         id: deployment
-        uses: actions/deploy-pages@v4
+        uses: actions/deploy-pages@v5
         with:
           # Pages 刚切到 Actions 源时，环境首次初始化可能让头一次部署失败；
           # 自动重试三次，避免「点了发布但网站没更新」。

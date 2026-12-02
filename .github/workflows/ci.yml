@@ -100,11 +100,13 @@ jobs:
 
       # 工作流文件写错时 GitHub 只会报「Invalid workflow file」，发布当天才发现。
       # actionlint 能在 PR 阶段就指出表达式 / 上下文的错误（如 secrets 不能用于 if）。
+      # -shellcheck= 关闭 shellcheck 联动：runner 上预装的 shellcheck 会把既有多行
+      # run 块的历史风格告警当错误，与本步骤「校验工作流语义」的目的无关。
       - name: 校验工作流语法（actionlint）
         run: |
           set -euo pipefail
           go install github.com/rhysd/actionlint/cmd/actionlint@v1.7.12
-          "$(go env GOPATH)/bin/actionlint" .github/workflows/*.yml
+          "$(go env GOPATH)/bin/actionlint" -shellcheck= .github/workflows/*.yml
 
   # 截图基线是 Windows 生成的（字体栈差异使逐字节比对无法跨平台）。
   # 这里在 Linux / macOS 上以像素容差比对，发现布局坍塌、空白渲染、

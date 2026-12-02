@@ -1,12 +1,15 @@
-# 发布构建：为 Gallery 示例程序生成各平台安装包，并上传到 GitHub Release。
+# 发布构建：为 Gallery 示例程序生成各平台安装包并上传到 GitHub Release，
+# 同时把 Gallery 构建为 Web/WASM 静态站点部署到 GitHub Pages（在线预览）。
 #
-# 这是仓库里唯一的 workflow：发布 Release（published）时自动运行一次，
-# 构建并上传到该 Release 的附件。Actions 页面不提供手动触发按钮；
-# 直接 push / PR 也不触发任何工作流。
+# 两个入口都会执行「安装包 + 在线预览」两条线：
+#   1. 发布 Release（published）自动运行；
+#   2. Actions 页面手动触发（workflow_dispatch 填 tag），可为某个已存在的
+#      tag 重传安装包 / 重新部署预览站。
+# 直接 push / PR 不触发任何工作流。
 #
-# 产物：mygo-ant-design-gallery-<版本>-<系统>-<架构>.{zip,tar.gz}
-#   - zip：Windows / macOS
-#   - tar.gz：Linux
+# 产物：
+#   - mygo-ant-design-gallery-<版本>-<系统>-<架构>.{zip,tar.gz}（Release 附件）
+#   - https://lishuangquan1987.github.io/mygo-antdesign/（在线预览）
 name: Release
 
 on:
@@ -22,6 +25,8 @@ on:
 
 permissions:
   contents: write
+  pages: write
+  id-token: write
 
 # 同一个 tag 只允许一次发布在跑；cancel-in-progress 关掉，避免新一次把
 # 正在上传的那次打断、留下半套附件。
@@ -154,3 +159,156 @@ jobs:
           gh release upload "$TAG" "$ARCHIVE_PATH" \
             --repo "${{ github.repository }}" --clobber
           echo "- 已上传 \`$(basename "$ARCHIVE_PATH")\`" >> "$GITHUB_STEP_SUMMARY"
+
+  # 在线预览：把 Gallery 构建为 Web/WASM 静态站点并部署到 GitHub Pages。
+  # Release 发布与手动触发（填 tag）都会运行：用该 tag 的代码构建，预览站
+  # 更新为该版本内容，与安装包保持一致。
+  pages:
+    name: 在线预览（GitHub Pages）
+    if: startsWith(github.event.release.tag_name || inputs.tag || '', 'v')
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    env:
+      # 改为 true 则 web 预览不含 native 示例（省约 7MB / gz 省 1.8MB）
+      WEB_EXCLUDE_NATIVE: "false"
+    steps:
+      - name: 解析构建 tag
+        id: meta
+        env:
+          RELEASE_TAG: ${{ github.event.release.tag_name }}
+          INPUT_TAG: ${{ inputs.tag }}
+        run: |
+          set -euo pipefail
+          tag="${RELEASE_TAG:-}"
+          if [ -z "$tag" ]; then
+            tag="${INPUT_TAG:-}"
+          fi
+          if [ -z "$tag" ]; then
+            echo "::error::无法确定构建 tag：release 事件缺少 tag_name，手动触发请填写 tag"
+            exit 1
+          fi
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+          echo "version=${tag#v}" >> "$GITHUB_OUTPUT"
+          echo "### 在线预览 $tag" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: 检出代码
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ steps.meta.outputs.tag }}
+
+      - name: 安装 Go
+        uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+          cache: true
+
+      # 版本需与 go.mod 中 github.com/egoist/mygo 保持一致
+      - name: 安装 mygo CLI
+        run: go install github.com/egoist/mygo/cmd/mygo@v0.11.1
+
+      - name: 构建 Web/WASM 静态站点
+        env:
+          MYGO_LDFLAGS: "-X main.version=${{ steps.meta.outputs.version }}"
+          # 去 native 示例的 python 补丁（base64，避免 heredoc 缩进问题）
+          PATCH_B64: "c3JjID0gb3BlbignZ2FsbGVyeS9tYWluLmdvJykucmVhZCgpCnNyYyA9IHNyYy5yZXBsYWNlKGNocig5KSsnc2FtcGxlcy5SZWdpc3RlcihuYXRpdmUuRGVtbygpKScrY2hyKDEwKSwgJycpCnNyYyA9IHNyYy5yZXBsYWNlKGNocig5KSsnImdpdGh1Yi5jb20vbGlzaHVhbmdxdWFuMTk4Ny9teWdvLWFudGRlc2lnbi9zYW1wbGVzL25hdGl2ZSInK2NocigxMCksICcnKQpvcGVuKCdnYWxsZXJ5L21haW4uZ28nLCAndycpLndyaXRlKHNyYykK"
+        run: |
+          set -euo pipefail
+          if [ "$WEB_EXCLUDE_NATIVE" = "true" ]; then
+            # 生成去掉 native 示例的临时入口，构建后恢复
+            cp gallery/main.go /tmp/main.orig.go
+            echo "$PATCH_B64" | base64 -d > /tmp/patch_native.py
+            python3 /tmp/patch_native.py
+            mygo build -platform web -o dist ./gallery
+            cp /tmp/main.orig.go gallery/main.go
+          else
+            mygo build -platform web -o dist ./gallery
+          fi
+
+      - name: gzip 压缩 wasm 并替换加载页
+        working-directory: gallery/dist/web
+        run: |
+          WASM=$(ls *.wasm)
+          # -n：不写时间戳，内容寻址文件名与产物一一对应，可长期缓存
+          gzip -9 -n -k "$WASM"
+          VERSION="${{ steps.meta.outputs.version }}" python3 - "$WASM.gz" <<'PY'
+          import os, sys
+          gz = sys.argv[1]
+          VERSION = os.environ.get("VERSION", "dev")
+          html = """<!doctype html>
+          <html lang="en">
+          <head>
+          <meta charset="utf-8" />
+          <meta name="viewport" content="width=device-width, initial-scale=1" />
+          <title>mygo-antdesign Gallery</title>
+          <style>
+          html, body { margin: 0; height: 100%; }
+          body { display: flex; align-items: center; justify-content: center;
+            color: #8e8e93; font: 13px system-ui, sans-serif; }
+          .spinner { width: 24px; height: 24px; animation: spin 1s steps(12) infinite; }
+          .spinner line { stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
+          @keyframes spin { to { transform: rotate(360deg); } }
+          .error { max-width: 80%; white-space: pre-wrap; }
+          .ver { position: fixed; left: 8px; bottom: 6px; font-size: 11px; opacity: .55; }
+          </style>
+          </head>
+          <body>
+          <svg class="spinner" viewBox="0 0 24 24" aria-label="Loading">
+            <g transform="translate(12 12)">
+          """
+          for i in range(12):
+              html += f'<line y1="-5.5" y2="-10" opacity="{max(1-0.08*i, 0.2):.2f}" transform="rotate({-30*i})" />\n'
+          html += """</g></svg>
+          <div class="ver">v""" + VERSION + """</div>
+          <script src="wasm_exec.js"></script>
+          <script>
+          async function boot() {
+            const resp = await fetch("%s");
+            if (!resp.ok) throw new Error("fetch " + resp.status);
+            // 浏览器端流式解压：不依赖服务器 Content-Encoding 头
+            const ds = resp.body.pipeThrough(new DecompressionStream("gzip"));
+            const bytes = await new Response(ds).arrayBuffer();
+            const go = new Go();
+            const { instance } = await WebAssembly.instantiate(bytes, go.importObject);
+            go.run(instance);
+            document.querySelector(".spinner").remove();
+          }
+          boot().catch(e => {
+            const p = document.createElement("p");
+            p.className = "error";
+            p.textContent = "The app did not load: " + e;
+            document.body.replaceChildren(p);
+          });
+          </script>
+          </body></html>
+          """ % gz
+          open("index.html", "w").write(html)
+          PY
+          # 版本标记：页面加载前先显示构建版本，一眼确认线上是不是刚发布的版本；
+          # 也用于排查「发布后网站还是旧的」。
+          echo "${{ steps.meta.outputs.version }}" > BUILD_VERSION.txt
+          # 关闭 Jekyll：避免以下划线开头的资源被 Pages 忽略。
+          touch .nojekyll
+          ls -lh
+
+      - name: 上传 Pages 产物
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: gallery/dist/web
+
+      - name: 部署到 GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
+        with:
+          timeout: 900000
+          artifact_name: github-pages
+
+      - name: 确认部署结果
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          echo "部署地址：${{ steps.deployment.outputs.page_url }}"
+          gh api "repos/${{ github.repository }}/pages/deployments?per_page=1" \
+            --jq '.[0] | "最近一次部署：\(.status) \(.environment) \(.created_at)"' || true

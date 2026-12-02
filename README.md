@@ -2,6 +2,7 @@
 
 [![CI](https://github.com/lishuangquan1987/mygo-antdesign/actions/workflows/ci.yml/badge.svg)](https://github.com/lishuangquan1987/mygo-antdesign/actions/workflows/ci.yml)
 [![Release](https://github.com/lishuangquan1987/mygo-antdesign/actions/workflows/release.yml/badge.svg)](https://github.com/lishuangquan1987/mygo-antdesign/actions/workflows/release.yml)
+[![在线预览](https://img.shields.io/badge/%E5%9C%A8%E7%BA%BF%E9%A2%84%E8%A7%88-GitHub%20Pages-0969DA?logo=github)](https://lishuangquan1987.github.io/mygo-antdesign/)
 [![Go Reference](https://pkg.go.dev/badge/github.com/lishuangquan1987/mygo-antdesign.svg)](https://pkg.go.dev/github.com/lishuangquan1987/mygo-antdesign)
 [![Go Version](https://img.shields.io/badge/Go-1.27.4%2B-00ADD8?logo=go&logoColor=white)](go.mod)
 [![License](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
@@ -56,11 +57,13 @@ MyGo 是纯 Go、无 cgo 的桌面 UI 框架（即时模式，`view = f(state)`�
 
 Gallery 可编译为 WebAssembly 在浏览器中体验（wasm 以 gzip 分发并在浏览器端解压加载，首次下载约 7 MB；受 WebAssembly 单线程与 Go 运行时限制，交互流畅度略低于桌面版，长列表场景建议使用桌面版）：
 
+**👉 [https://lishuangquan1987.github.io/mygo-antdesign/](https://lishuangquan1987.github.io/mygo-antdesign/)**
+
 ```bash
 mygo build -platform web -o dist ./gallery   # 产物在 gallery/dist/web，用任意静态服务器托管
 ```
 
-> 说明：仓库当前不自动部署在线站点（Pages 部署工作流已移除），上面的地址是历史遗留的旧版本，不再随发布更新。
+> 由 [release.yml](.github/workflows/release.yml) 的 `pages` 任务自动部署：发布 Release 或在 Actions 页面手动触发（填 tag）时，预览站都会用该 tag 的代码重新构建并上线，与安装包保持同版本。页面左下角会显示当前构建版本，可用来确认线上是否已更新。
 
 ## 本地运行 Gallery
 

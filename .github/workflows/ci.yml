@@ -1,7 +1,7 @@
 name: CI
 
 # 只在 Pull Request 上运行：直接 push 到 main 不触发任何工作流
-# （发布相关由 release 事件驱动，见 release.yml / pages.yml）。
+# （发布相关由 release 事件驱动，见 release.yml）。
 on:
   pull_request:
 

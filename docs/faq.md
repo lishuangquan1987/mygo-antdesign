@@ -62,7 +62,13 @@ Linux 上 MyGo 原生窗口需要系统图形库。Debian/Ubuntu：`sudo apt ins
 ## 在线预览与文档
 
 **Q：在线预览需要什么浏览器？**
-wasm 以 gzip 分发并在浏览器端用 `DecompressionStream` 解压：Chrome / Edge 80+、Firefox 113+、Safari 16.4+。首次加载约 7 MB，之后走浏览器缓存。
+wasm 以 gzip 分发并在浏览器端用 `DecompressionStream` 解压：Chrome / Edge 80+、Firefox 113+、Safari 16.4+。首次加载约 5.3 MB（加载页显示进度条与已下载 MB），之后走浏览器缓存。
+
+**Q：在线预览为什么没有「原生补全」这类示例？**
+它们依赖系统对话框、托盘等桌面能力，wasm 无法运行。构建时用 `WEB_EXCLUDE_NATIVE=true`（Release 默认）排除：gzip 7.0 MB → 5.3 MB（-24%）。这些控件的截图与示例代码在[静态文档页](https://lishuangquan1987.github.io/mygo-antdesign/controls/)里完整可查。
+
+**Q：还能再减小 wasm 吗？**
+已实测：`-ldflags "-s -w"` 无变化（MyGo 的 web 构建已剥离符号，29.98 MB → 29.98 MB）；TinyGo 暂不可行（Go 运行时/反射与 MyGo 的渲染管线依赖标准库行为，编译通过也无法保证渲染一致）。剩下的体积主要是 Go 运行时与全部 99 页示例代码，进一步缩减需按页拆包，收益与复杂度不划算。
 
 **Q：页面左下角的 `v0.x.y` 是什么？**
 当前部署的构建版本，用来确认线上是不是刚发布的版本。发布 Release 或手动触发部署后会同步更新。

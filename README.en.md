@@ -30,7 +30,7 @@ MyGo is a pure-Go, cgo-free desktop UI framework (immediate mode, `view = f(stat
 
 ## Live demo & docs
 
-- **Live demo (wasm)**: <https://lishuangquan1987.github.io/mygo-antdesign/> — interactive, ~7 MB gzipped on first load, deep links like `/#/Button`.
+- **Live demo (wasm)**: <https://lishuangquan1987.github.io/mygo-antdesign/> — interactive, ~5.3 MB gzipped on first load (desktop-only native demos excluded), deep links like `/#/Button`.
 - **Static component docs**: <https://lishuangquan1987.github.io/mygo-antdesign/controls/> — one page per widget with code and screenshots (search-engine friendly).
 
 Both are rebuilt and deployed from the same tag as the installers whenever a Release is published or the Release workflow is triggered manually.

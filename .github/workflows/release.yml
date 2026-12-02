@@ -273,8 +273,9 @@ jobs:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     env:
-      # 改为 true 则 web 预览不含 native 示例（省约 7MB / gz 省 1.8MB）
-      WEB_EXCLUDE_NATIVE: "false"
+      # web 预览不含 native 示例：实测 gzip 7.0 MB → 5.3 MB（-24%），首屏更快。
+      # native 示例（系统对话框、托盘等）的截图与代码仍在静态文档页里可查。
+      WEB_EXCLUDE_NATIVE: "true"
     steps:
       - name: 解析构建 tag
         id: meta
@@ -360,10 +361,15 @@ jobs:
           <style>
           html, body { margin: 0; height: 100%; }
           body { display: flex; align-items: center; justify-content: center;
-            color: #8e8e93; font: 13px system-ui, sans-serif; }
-          .spinner { width: 24px; height: 24px; animation: spin 1s steps(12) infinite; }
-          .spinner line { stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
-          @keyframes spin { to { transform: rotate(360deg); } }
+            color: #8e8e93; font: 13px system-ui, sans-serif; background: #fff; }
+          /* 加载页跟随系统亮暗，避免暗色环境下白屏刺眼 */
+          @media (prefers-color-scheme: dark) { body { background: #141414; color: #a6a6a6; } }
+          .boot { width: 240px; display: flex; flex-direction: column; gap: 10px; align-items: center; }
+          .brand { font-size: 14px; font-weight: 600; color: #1677ff; }
+          .bar { width: 100%; height: 3px; border-radius: 2px; background: rgba(140,140,140,.22); overflow: hidden; }
+          .bar i { display: block; width: 0; height: 100%; border-radius: 2px; background: #1677ff;
+            transition: width .12s linear; }
+          .stat { font-variant-numeric: tabular-nums; }
           .error { max-width: 80%; white-space: pre-wrap; }
           .ver { position: fixed; left: 8px; bottom: 6px; font-size: 11px; opacity: .55; }
           .links { position: fixed; right: 10px; bottom: 8px; font-size: 12px; }
@@ -376,28 +382,51 @@ jobs:
           <body>
           <noscript><div class="noscript"><h1>mygo-antdesign</h1>
           <p>Ant Design 风格的 Go 原生 UI 控件库（基于 MyGo）。在线预览需要启用 JavaScript 与 WebAssembly。</p>
-          <p>无需浏览器也能浏览控件：<a href=\"/controls/\">静态控件文档（99 个控件页，含示例代码与截图）</a> ·
-          <a href=\"https://github.com/lishuangquan1987/mygo-antdesign\">GitHub 仓库</a></p></div></noscript>
-          <svg class="spinner" viewBox="0 0 24 24" aria-label="Loading">
-            <g transform="translate(12 12)">
-          """
-          for i in range(12):
-              html += f'<line y1="-5.5" y2="-10" opacity="{max(1-0.08*i, 0.2):.2f}" transform="rotate({-30*i})" />\n'
-          html += """</g></svg>
+          <p>无需浏览器也能浏览控件：<a href="/controls/">静态控件文档（99 个控件页，含示例代码与截图）</a> ·
+          <a href="https://github.com/lishuangquan1987/mygo-antdesign">GitHub 仓库</a></p></div></noscript>
+          <div class="boot">
+            <div class="brand">mygo-antdesign</div>
+            <div class="bar"><i></i></div>
+            <div class="stat">正在加载 WebAssembly…</div>
+          </div>
           <div class="ver">v""" + VERSION + """</div>
-          <div class="links"><a href=\"/controls/\">控件文档</a><a href="https://github.com/lishuangquan1987/mygo-antdesign">GitHub</a></div>
+          <div class="links"><a href="/controls/">控件文档</a><a href="https://github.com/lishuangquan1987/mygo-antdesign">GitHub</a></div>
           <script src="wasm_exec.js"></script>
           <script>
           async function boot() {
+            const bar = document.querySelector(".bar i");
+            const stat = document.querySelector(".stat");
+            const mb = n => (n / 1048576).toFixed(1);
+            // 进度按「已下载的 gzip 字节 / Content-Length」计算：解压后的 wasm
+            // 约 21 MB，用它做分母对用户没有意义。
+            const tick = (got, total) => {
+              if (total > 0) {
+                bar.style.width = Math.min(100, got / total * 100) + "%";
+                stat.textContent = "正在下载 " + mb(got) + " / " + mb(total) + " MB";
+              } else {
+                stat.textContent = "已下载 " + mb(got) + " MB";
+              }
+            };
             const resp = await fetch("__WASM_GZ__");
             if (!resp.ok) throw new Error("fetch " + resp.status);
+            const total = Number(resp.headers.get("content-length")) || 0;
+            let got = 0;
+            tick(0, total);
+            const counter = new TransformStream({
+              transform(chunk, ctrl) {
+                got += chunk.byteLength;
+                tick(got, total);
+                ctrl.enqueue(chunk);
+              }
+            });
             // 浏览器端流式解压：不依赖服务器 Content-Encoding 头
-            const ds = resp.body.pipeThrough(new DecompressionStream("gzip"));
+            const ds = resp.body.pipeThrough(counter).pipeThrough(new DecompressionStream("gzip"));
             const bytes = await new Response(ds).arrayBuffer();
+            stat.textContent = "正在启动…";
             const go = new Go();
             const { instance } = await WebAssembly.instantiate(bytes, go.importObject);
             go.run(instance);
-            document.querySelector(".spinner").remove();
+            document.querySelector(".boot").remove();
           }
           boot().catch(e => {
             const p = document.createElement("p");

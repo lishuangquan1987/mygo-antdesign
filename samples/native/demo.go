@@ -261,7 +261,7 @@ func RichTextEditorDemo(c *ui.Context) {
 func RemoteImageDemo(c *ui.Context) {
 	t := c.Theme()
 	ui.Row(c).Gap(t.Space(3)).AlignItems(ui.Center).Children(func() {
-		widgets.RemoteImage(c, "https://avatars.githubusercontent.com/u/15365329?v=4",
+		widgets.RemoteImage(c, RemoteImageURL,
 			widgets.RemoteImageOptions{MaxSide: 128}).
 			Width(t.Space(16)).Height(t.Space(16)).Radius(t.Space(8))
 		ui.Text(c, "网络图片：占位图加载完成后淡入").TextColor(t.TextMuted).FontSize(internal.FontText(t, 0.86))
@@ -269,3 +269,7 @@ func RemoteImageDemo(c *ui.Context) {
 }
 
 // /sample
+
+// RemoteImageURL 网络图片示例加载的地址。测试里会换成本地服务
+// （CI 无外网时下载会一直重试、帧不收敛），示例源码保持真实的用法。
+var RemoteImageURL = "https://avatars.githubusercontent.com/u/15365329?v=4"

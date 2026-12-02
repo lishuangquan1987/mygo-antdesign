@@ -79,7 +79,7 @@ wasm 以 gzip 分发并在浏览器端用 `DecompressionStream` 解压：Chrome 
 实现（遵守样式铁律）+ `samples/` 示例（`// sample:xxx` 标记，代码即示例）+ 单元测试 + 截图基线，四者缺一不可，详见 [AGENTS.md](../AGENTS.md) 与 [docs/07](07-samples-gallery.md)。
 
 **Q：我不是 Windows，改了视觉怎么更新截图基线？**
-基线只在 Windows 逐字节比对（`samples/golden/controls/manifest.json` 记录平台）；其他平台只渲染不比对。请在 Windows 上运行 `make baselines` 并提交 PNG，或在 PR 里说明由维护者重拍。
+基线在 Windows 逐字节比对（`samples/golden/controls/manifest.json` 记录平台）；其他平台默认只渲染不比对，设 `GOLDEN_TOLERANCE=1` 可做像素容差比对（发现布局坍塌 / 空白渲染这类粗粒度回归，CI 的 `visual` 任务已默认开启）。像素级基线仍请在 Windows 上运行 `make baselines` 更新并提交 PNG，或在 PR 里说明由维护者重拍。
 
 **Q：提交 PR 前要跑什么？**
 `make check`（gofmt / vet / lint / test / 样式铁律）。首次参与请先看 [`good first issue`](https://github.com/lishuangquan1987/mygo-antdesign/labels/good%20first%20issue)。

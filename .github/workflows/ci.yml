@@ -98,6 +98,42 @@ jobs:
         with:
           version: v2.15.0
 
+  # 截图基线是 Windows 生成的（字体栈差异使逐字节比对无法跨平台）。
+  # 这里在 Linux / macOS 上以像素容差比对，发现布局坍塌、空白渲染、
+  # 控件丢失这类粗粒度回归；像素级回归仍以基线平台的逐字节比对为准。
+  # 阈值见 internal/golden（GOLDEN_DIFF_DELTA / GOLDEN_DIFF_RATIO 可覆盖）。
+  visual:
+    name: 视觉回归（${{ matrix.os }}）
+    runs-on: ${{ matrix.os }}
+    env:
+      GOLDEN_TOLERANCE: "1"
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest]
+    steps:
+      - name: 检出代码
+        uses: actions/checkout@v7
+
+      - name: 安装 Go
+        uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
+          cache: true
+
+      # 无 CJK 字体时中文渲染成方块，与 Windows 基线的差异会淹没真实回归。
+      - name: 安装中文字体（Linux）
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends fonts-noto-cjk
+
+      - name: 跨平台容差比对
+        run: |
+          set -euo pipefail
+          go test ./gallery -count=1 -run TestGalleryBaselines -v
+          go test ./samples -count=1 -run TestControlScreenshots -v 2>&1 | tail -40
+
   cross-build:
     name: Build (${{ matrix.os }})
     runs-on: ${{ matrix.os }}

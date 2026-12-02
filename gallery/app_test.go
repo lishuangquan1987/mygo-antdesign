@@ -11,6 +11,7 @@ import (
 
 	"github.com/egoist/mygo/ui"
 
+	"github.com/lishuangquan1987/mygo-antdesign/internal/golden"
 	samples "github.com/lishuangquan1987/mygo-antdesign/samples"
 	"github.com/lishuangquan1987/mygo-antdesign/samples/button"
 	"github.com/lishuangquan1987/mygo-antdesign/theme"
@@ -241,13 +242,37 @@ func TestGalleryBaselines(t *testing.T) {
 	}
 
 	// 说明：并排对比（compareTheme/compareDensity）包含加载动画（ui.Spinner），
-	// 逐帧像素不稳定，由交互测试与人工截图核对，不纳入逐字节基线。
-	if m, ok := readManifest(dir); ok && (m.GOOS != runtime.GOOS || m.GOARCH != runtime.GOARCH) {
-		for _, cb := range combos {
-			render(cb)
-		}
-		t.Skipf("截图基线由 %s/%s 生成，当前平台 %s/%s 跳过逐字节比对（见 docs/07 第 8 节）",
+	// 逐帧像素不稳定，由交互测试与人工截图核对，不纳入基线。
+	// 跨平台默认跳过（系统字体栈不同，逐字节必然失败），只有显式
+	// GOLDEN_TOLERANCE=1 时才做像素容差比对——CI 的 visual 任务会开启它，
+	// 并在 Linux 上预装中文字体。GOLDEN_TOLERANCE=1 也可在基线平台本地
+	// 用来验证容差路径。
+	opt := golden.FromEnv()
+	crossPlatform := os.Getenv("GOLDEN_TOLERANCE") != ""
+	if m, ok := readManifest(dir); ok && !crossPlatform && (m.GOOS != runtime.GOOS || m.GOARCH != runtime.GOARCH) {
+		t.Skipf("截图基线由 %s/%s 生成，当前平台 %s/%s 跳过比对（设置 GOLDEN_TOLERANCE=1 可做容差比对）",
 			m.GOOS, m.GOARCH, runtime.GOOS, runtime.GOARCH)
+	}
+	if crossPlatform {
+		for _, cb := range combos {
+			tt := render(cb)
+			path := filepath.Join(dir, "gallery-"+cb.name+".png")
+			want, err := os.ReadFile(path)
+			if err != nil {
+				t.Logf("跨平台比对跳过（缺少基线 %s）", path)
+				continue
+			}
+			rep, err := golden.Compare(want, pngBytes(t, tt), opt)
+			if err != nil {
+				t.Fatalf("跨平台比对 %s 失败: %v", path, err)
+			}
+			if !rep.OK {
+				t.Errorf("跨平台容差比对未通过：%s（%s）", path, rep)
+				continue
+			}
+			t.Logf("跨平台容差比对通过：%s（%s）", filepath.Base(path), rep)
+		}
+		return
 	}
 
 	wrote := false

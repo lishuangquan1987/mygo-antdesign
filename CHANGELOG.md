@@ -6,6 +6,7 @@
 
 ### 新增
 
+- **截图基线跨平台容差比对**：新增 `internal/golden`（单通道差 > 32 才算不同像素、占比 ≤ 25% 通过，`GOLDEN_DIFF_DELTA` / `GOLDEN_DIFF_RATIO` 可覆盖），并把差异包围盒写进报告；`GOLDEN_TOLERANCE=1` 时 `TestGalleryBaselines` / `TestControlScreenshots` 在非基线平台改走容差比对，CI 新增 `visual` 任务在 Ubuntu（预装 `fonts-noto-cjk`）与 macOS 上运行，macOS / Linux 贡献者也能本地发现布局坍塌类回归。
 - **设计 Token 导出（CSS Variables / JSON）**：`theme.Export` / `theme.ExportCSS` / `theme.CSSVarName` 把 `AntToken` 转成 antd v5 命名的键值对与 CSS 自定义属性；新增 `scripts/tokens`（`make tokens`）生成 `tokens/light-standard.json`、`dark-standard.json`、`light-compact.json`、`dark-compact.json` 与 `tokens.css`（`:root` + 4 个 `.ant-<预设>` 类）。CI / `make check` 用 `-check` 守卫过期，Release 附带 `mygo-ant-design-tokens-<版本>.zip`，静态文档站 `/tokens/` 与页脚「设计 Token（CSS）」可直接下载。
 - **Godoc Example 扩充到 14 个**：新增 `ExampleSelect` / `ExampleSelectMulti` / `ExampleTabs` / `ExampleModal` / `ExampleDrawer` / `ExampleNotification` / `ExampleSteps` / `ExamplePagination`（`widgets`）与 `ExampleTree` / `ExampleUpload` / `ExampleCarousel`（`extra`），全部用 `ui.NewTester` 渲染并带真实 `// Output:`，pkg.go.dev 上可直接运行。
 

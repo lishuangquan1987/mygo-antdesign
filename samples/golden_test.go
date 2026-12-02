@@ -13,6 +13,7 @@ import (
 
 	"github.com/egoist/mygo/ui"
 
+	"github.com/lishuangquan1987/mygo-antdesign/internal/golden"
 	"github.com/lishuangquan1987/mygo-antdesign/theme"
 )
 
@@ -67,6 +68,9 @@ func TestControlScreenshots(t *testing.T) {
 	if data, err := os.ReadFile(manifestPath); err == nil {
 		_ = json.Unmarshal(data, &m)
 	}
+	// 基线平台逐字节比对；非基线平台默认只渲染不比对，只有显式
+	// GOLDEN_TOLERANCE=1 时才做像素容差比对（CI 的 visual 任务开启）。
+	crossPlatform := os.Getenv("GOLDEN_TOLERANCE") != ""
 	otherPlatform := m.GOOS != "" && (m.GOOS != runtime.GOOS || m.GOARCH != runtime.GOARCH)
 
 	render := func(s func(*ui.Context), cb controlCombo) []byte {
@@ -105,7 +109,22 @@ func TestControlScreenshots(t *testing.T) {
 			for _, cb := range controlCombos {
 				path := filepath.Join(dir, controlFile(demo.Name, i, s.Title, cb.name))
 				got := render(s.View, cb)
+				if otherPlatform && !crossPlatform {
+					continue
+				}
 				if otherPlatform {
+					// 非基线平台：用像素容差做粗粒度守卫，基线缺失则跳过。
+					want, err := os.ReadFile(path)
+					if err != nil {
+						continue
+					}
+					rep, err := golden.Compare(want, got, golden.FromEnv())
+					if err != nil {
+						t.Fatalf("跨平台比对 %s 失败: %v", path, err)
+					}
+					if !rep.OK {
+						t.Errorf("逐示例截图跨平台容差比对未通过：%s（%s）", path, rep)
+					}
 					continue
 				}
 				want, err := os.ReadFile(path)

@@ -252,13 +252,15 @@ go run ./scripts/visualcheck -group 数据展示 -theme compact
 1. `gallery/app_test.go` 的 `TestGalleryBaselines` 用 `ui.NewTester` 渲染 **3 种组合**：
    `light-standard`、`dark-standard`、`light-compact`、`dark-compact-compare`（960×640 / 960×900）。
 2. 输出到 `samples/golden/gallery-<组合>.png`，与基线**逐字节**比对；不一致即失败（预期改动需删文件重建）。
-3. **跨平台策略**：`samples/golden/manifest.json` 记录基线生成平台（`goos`/`goarch`）。在其它平台运行时只渲染、断言无空帧，然后跳过逐字节比对——不同系统的字体栈不同，像素必然不同。CI（Linux）因此不会因 Windows 基线而永久红。
+3. **跨平台策略**：`samples/golden/manifest.json` 记录基线生成平台（`goos`/`goarch`）。基线平台逐字节比对；其它平台默认只渲染不比对，设置 `GOLDEN_TOLERANCE=1` 时改用**像素容差**比对（`internal/golden`）：单通道差 > `GOLDEN_DIFF_DELTA`（默认 32）才算「不同像素」，不同像素占比 ≤ `GOLDEN_DIFF_RATIO`（默认 0.25）即通过。它发现的是布局坍塌 / 空白渲染 / 控件丢失这类粗粒度回归；像素级回归仍以基线平台的逐字节比对为准。CI 的 `visual` 任务在 Ubuntu（预装 `fonts-noto-cjk`）与 macOS 上开启该模式，差异占比会打印在日志里，便于按平台校准阈值。
 4. 文档引用真实截图：`docs/images/gallery.png`（Gallery 首图）、`docs/images/quickstart.png`（README 最小示例）。
-5. CI 中跑 `go test ./gallery`，示例或主题一变，截图 diff 立即暴露（仅基线平台）。
+5. CI 中跑 `go test ./gallery`，示例或主题一变，截图 diff 立即暴露（基线平台逐字节；Linux / macOS 由 `visual` 任务做容差守卫）。
 
 > 早期文档写的 `docs/screenshots/<widget>-<variant>-<theme>-<density>.png` 与「每个示例 × 组合」**尚未实现**；当前只有 Gallery 级 3 张基线，且基线带平台属性。并排对比模式包含加载动画（`ui.Spinner`），逐帧像素不稳定，由交互测试覆盖。彻底解决需要固定字体（`ui.RegisterFont`）或按平台提交多套基线。
 >
 > 重建基线：删除 `samples/golden/*.png` 与 `manifest.json` 后跑 `go test ./gallery -run TestGalleryBaselines`（会在当前平台生成新基线）。
+>
+> 在非基线平台自检：`GOLDEN_TOLERANCE=1 go test ./gallery ./samples -run 'TestGalleryBaselines|TestControlScreenshots' -v`（日志会打印每张图的差异占比，可据此调整 `GOLDEN_DIFF_DELTA` / `GOLDEN_DIFF_RATIO`）。
 
 ## 9. 编写规范
 

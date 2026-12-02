@@ -13,7 +13,7 @@ import (
 	"github.com/egoist/mygo/ui"
 
 	"github.com/lishuangquan1987/mygo-antdesign/theme"
-	widgets "github.com/lishuangquan1987/mygo-antdesign/widgets"
+	ant "github.com/lishuangquan1987/mygo-antdesign/widgets"
 )
 
 func main() {
@@ -31,10 +31,10 @@ func main() {
 				t := c.Theme()
 				col := ui.Column(c).Gap(t.Space(3)).Padding(t.Space(6))
 				col.Children(func() {
-					widgets.Title(c, "登录", widgets.H2)
-					widgets.Input(c, &name, widgets.PlaceholderText("用户名"))
-					widgets.Checkbox(c, &remember, "记住我")
-					widgets.Button(c, "登录", widgets.Primary(), widgets.OnClick(func() {
+					ant.Title(c, "登录", ant.H2)
+					ant.Input(c, &name, ant.PlaceholderText("用户名"))
+					ant.Checkbox(c, &remember, "记住我")
+					ant.Button(c, "登录", ant.Primary(), ant.OnClick(func() {
 						fmt.Println("登录：", name, remember)
 					}))
 				})

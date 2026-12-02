@@ -1,8 +1,35 @@
 # 更新日志
 
-本文件记录 mygo-antdesign 的版本变更。格式参考 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，版本号遵循 [语义化版本](https://semver.org/lang/zh-CN/)。
+本文件记录 mygo-antdesign 的版本变更。格式参考 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，版本号遵循 [语义化版本](https://semver.org/lang/zh-CN/)。**当前版本以 [Releases](https://github.com/lishuangquan1987/mygo-antdesign/releases) 为准**，本文件不手写"当前版本号"，避免与 README / `mygo.json` 漂移。
 
 ## [Unreleased]
+
+### 新增
+
+__UNRELEASED_NEW__
+
+### 修复
+
+- **发布后网站仍是旧的**：根因有二——`github-pages` 环境的「部署分支策略」只允许 `main`，tag（v0.5.2 / v0.5.3）触发的 Pages 部署在执行任何步骤前即被拒绝（0 步运行、2 秒失败）；且其后 `175b82c` 直接删除了 Pages 工作流，Release 只上传安装包，预览站彻底不再更新（线上停留在 v0.5.3）。现已修复：环境的部署分支策略放行 `v*` tag；`release.yml` 恢复 Pages 部署为 `pages` 任务，发布 Release 与手动触发（填 tag）两个入口都会「重传安装包 + 重新部署在线预览」，README 恢复在线预览链接与徽章。
+
+### 变更
+
+- **发布入口**：发布 Release 与 Actions 页面手动触发（填 tag）两个入口都会同时「重传安装包 + 重新部署在线预览」，预览站与安装包始终同版本。
+
+## [0.5.4] - 2026-12-02
+
+### 变更
+
+- **MyGo 升级 v0.10.0 → v0.11.1**：`go build/vet/test` 全绿，仅 2 张基线（「表单内日期」紧凑档）有 6×6 像素的文字光标杂色差异、无布局位移，已重生成。
+- **发布流程只保留 Release 一个 workflow**：删除 Pages 工作流（当时因 tag 触发的部署被环境策略拒绝而移除；已在 Unreleased 中恢复并修复根因）。
+
+## [0.5.3] - 2026-12-02
+
+### 修复
+
+- **发布收敛为 release 单一入口**：push 不再触发 Actions，Actions 页面只保留 Release 一个按钮；修复 Pages 工作流 heredoc 缩进导致的构建失败（tag 触发的部署被环境策略拒绝这一根因当时未解决，见 Unreleased）。
+
+## [0.5.2] - 2026-12-02
 
 ### 新增
 
@@ -12,12 +39,13 @@
 - **动效**：Carousel 切页滑入（250ms，ReduceMotion 直接就位）；Descriptions bordered 真实网格线 + 浅灰标签列；ImageEl 预览工具条（缩小 / 放大 / 旋转 / 重置）。
 - **无障碍**：Switch（RoleSwitch + 朗读名）、分页箭头（上一页 / 下一页）、Image 预览按钮补 `Label`；新增 `ControlLabel` 选项与 `TestAccessibilityRoles` 回归。
 - **工程**：CI 新增 golangci-lint（`.golangci.yml`，当前 0 告警）、`-race` 竞态检测与覆盖率统计；`skip2/go-qrcode` 内化到 `internal/qrcode`（MIT，保留 LICENSE），本库实现零第三方依赖；新增 `BenchmarkSelect1k` / `BenchmarkInput` / `BenchmarkSkeleton` 渲染基准；动画示例冒烟回归（推进时间多帧渲染 + 帧收敛断言）；Select / Combobox 键盘导航测试；Gallery 基线新增「暗色 × 紧凑 × 大字号」组合（基线平台首跑生成）；wasm 在线预览支持 `#/页名` 深链直达控件页；补 `CONTRIBUTING.md` / `SECURITY.md` 与 API 弃用策略。
+- **控件能力补全（对齐 antd）**：`ControlLoading`（Switch 加载态，轨道内旋转指示、期间不可切换）、`SliderMarks`（滑轨刻度标注）、`TreeAllExpanded`（受控展开，外部布尔值统一控制全部分支）。
+- **示例补全**：按钮式单选（ToggleGroup 等价 Radio.Button 组）、开关加载中、滑块刻度、受控展开树；示例总数达 291 片段 / 99 控件页。
+- **能力补全（对齐 antd v5）**：Table 自定义单元格 `TableRender` + 分页 `TablePagination` + 虚拟滚动 `TableVirtual`；Form 即时校验 `FormItemValue`/`FormItemRules`（必填/长度/正则/自定义）；`SelectMulti` 多选、`SelectSearch` 可搜索下拉；Tabs `TabsOnChange`/`TabsCard`；Pagination `Disabled`/`ShowTotal`/`PageSize`；Carousel `Autoplay`/`Arrows`/`Dots`；Upload `Extensions`/`MaxCount`；Transfer `Searchable`；`BadgeStatus` 状态点；Statistic `Formatter` 与千分位；Timeline `Pending` 待办节点；Message/Notify 类型与时长；Notification 类型图标；选择类控件统一占位 `ControlPlaceholder`。
+- **Gallery 示例**：为新能力补齐 14 个示例（Tabs 卡片式页签、Pagination 选项、Select 多选与可搜索、Badge 状态徽标、Timeline 待办节点、Statistic 格式化、Form 即时校验、Notification 类型、Table 行多选与自定义单元格、Upload 类型与数量限制、Transfer 搜索、Carousel 箭头与自动播放），全部随页入库、代码即源码。
 
 ### 修复
 
-- **发布流程收敛为单一入口**：删掉 Pages 工作流，仓库只保留 `Release` 一个 workflow；它只在发布 Release（`published`）时自动运行一次，Actions 页面仅保留这一个（可填 tag 重传的）按钮。直接 push / PR 不触发任何工作流。
-- **发布后网站仍是旧的**：根因有二——`github-pages` 环境的「部署分支策略」只允许 `main`，tag（v0.5.2 / v0.5.3）触发的 Pages 部署在执行任何步骤前即被拒绝（0 步运行、2 秒失败）；且其后 `175b82c` 直接删除了 Pages 工作流，Release 只上传安装包，预览站彻底不再更新（线上停留在 v0.5.3）。现已修复：环境的部署分支策略放行 `v*` tag；`release.yml` 恢复 Pages 部署为 `pages` 任务，发布 Release 与手动触发（填 tag）两个入口都会「重传安装包 + 重新部署在线预览」，README 恢复在线预览链接与徽章。
-- **MyGo 升级 v0.10.0 → v0.11.1**：`go build/vet/test` 全绿，仅 2 张基线（「表单内日期」紧凑档）有 6×6 像素的文字光标杂色差异、无布局位移，已重生成。
 - **列表选中行**：`ListState.Selected` 由 MyGo 用主色实底画整行，行内文字仍是正文色（黑字压主色蓝，几乎不可读）。选中行改为 antd 的浅主色底（`colorPrimaryBg`），正文色保持可读；多选与单选共用同一底色。
 - **开关**：关闭态滑块被 `ButtonBase` 的默认主轴居中浮在轨道中间（开启态靠 Margin 侥幸贴边）。轨道改 `Justify(Start)`，滑块贴左 2px；关闭态轨道色从 `Border`(#d9d9d9) 改为 antd 的 25% 正文色(#bfbfbf)，白滑块不再「消失」在轨道里。
 - **滑动条**：MyGo 原生手柄是 20×16 白色胶囊、只有一层 8% 阴影勾边，白卡片上几乎看不见。改为自绘 antd 手柄（14px 白圆 + 2px 主色环）与 4px `fillSecondary` 轨道，`OnChange`/禁用语义不变。
@@ -35,24 +63,9 @@
 - `docs/antd-demo-gap.md` 按 `samples.Pages()` 重算：99 页 / 291 片段 / 聚合 308 处，汇总表逐行更新。
 - README 截图基线平台声明修正：基线由 Windows 生成（`samples/golden/controls/manifest.json` 为准），Linux / CI 只渲染不比对。
 - Pagination 快跳输入框嵌套在行容器内时 `Submitted()` 不传播的坑：改用 `OnSubmit` 回调（排坑记录见 docs/06 §11.4）。
-
-
-- **控件能力补全（对齐 antd）**：`ControlLoading`（Switch 加载态，轨道内旋转指示、期间不可切换）、`SliderMarks`（滑轨刻度标注）、`TreeAllExpanded`（受控展开，外部布尔值统一控制全部分支）。
-- **示例补全**：按钮式单选（ToggleGroup 等价 Radio.Button 组）、开关加载中、滑块刻度、受控展开树；示例总数达 291 片段 / 99 控件页。
-
-
 - **按钮交互态色阶**：outlined/dashed/text/link 变体的 hover 原先用派生色（#1369E0，偏暗）或直接用 active 色，与 antd v5「hover 提亮一档（5 号色 #4096FF）、active 加深一档（7 号色 #0958D9）」不符。`internal.ButtonPalette2` 中四类变体统一改为 `lighten`/`darken` 派生，实底/描边/文字/链接 hover 一致提亮、pressed 一致加深。
 - **控件页示例收敛**：删去「更多录入控件」大杂烩片段（同时演示 Hyperlink/DecimalInput/SearchField/Stepper/TokenField/EditableText/Calendar 7 个控件，被复制到 7 个控件页，页面内容与标题不符）。SearchField、Stepper 各自新增专属示例，Calendar 恢复为「基础日历」，`pageOverrides` 同步清理该映射。
 - **逐示例截图基线孤儿清理**：示例索引位移后 280 个旧基线文件不再被引用，按合法文件名集合删除；新增 148 个。
-
-### 新增
-
-- **能力补全（对齐 antd v5）**：Table 自定义单元格 `TableRender` + 分页 `TablePagination` + 虚拟滚动 `TableVirtual`；Form 即时校验 `FormItemValue`/`FormItemRules`（必填/长度/正则/自定义）；`SelectMulti` 多选、`SelectSearch` 可搜索下拉；Tabs `TabsOnChange`/`TabsCard`；Pagination `Disabled`/`ShowTotal`/`PageSize`；Carousel `Autoplay`/`Arrows`/`Dots`；Upload `Extensions`/`MaxCount`；Transfer `Searchable`；`BadgeStatus` 状态点；Statistic `Formatter` 与千分位；Timeline `Pending` 待办节点；Message/Notify 类型与时长；Notification 类型图标；选择类控件统一占位 `ControlPlaceholder`。
-- **Gallery 示例**：为新能力补齐 14 个示例（Tabs 卡片式页签、Pagination 选项、Select 多选与可搜索、Badge 状态徽标、Timeline 待办节点、Statistic 格式化、Form 即时校验、Notification 类型、Table 行多选与自定义单元格、Upload 类型与数量限制、Transfer 搜索、Carousel 箭头与自动播放），全部随页入库、代码即源码。
-- **控件改造清单** `docs/10-checklist.md`：MyGo 原生控件（111 个构造函数，含 Base 底座结论）与 antd 缺口控件（35 个）的双清单打勾总览，全部完成；后续新增控件先加 `[ ]` 再打勾。
-
-### 修复
-
 - `Watermark` 把水印铺满整个窗口（含侧栏与工具条）：覆盖层改用宿主矩形，只在包裹内容内平铺。
 - `FormItemRequired` 只画必填星号、不参与校验（标了必填却放行空值）：星号同时作为「必填」规则，空值即报错。
 - `Pagination` 禁用态看不出禁用（选中页码仍是主色实底）：文字与选中底色一并置灰。
@@ -66,32 +79,13 @@
 - **性能**：`icon.Icon` 增加解析缓存（mygo 的图片缓存以 `*SVG` 指针为键，此前每帧重复解析且栅格化缓存全程 miss）。
 - **视觉统一**：Button loading 走 `ant.Spin`；Alert/Notification 图标改为 SVG + 矢量字形；Stepper/Statistic 趋势/搜索框/表格排序/级联箭头改用 icon 包 SVG。
 - **一致性与可维护性**：`Confirm` 改用自绘 Modal（与 Modal 同一观感）；`sample.Register` 重名 panic、`All()` 返回副本、新增 `Sample.Page` 声明式页归属；Gallery 拆分为 app/sidebar/home/codepanel/compare，对比模式补 Scroll 兜底；快速开始与 README 逐字同源（测试守卫）。
-- **Gallery 每控件一页**：`samples/pages.go` 把 13 组 / 84 片段聚合为 **99 个控件示例页**（页名对齐 antd 官网、MyGo 命名优先，同控件多片段合并、一片段多控件展开共享代码）；侧栏「开始」首页入口 + 每控件条目（含示例数）；新增首页（主视觉 / 特性卡片 / 统计 / 快速开始）；新增 `docs/images/home.png`。
 
-### 0.6.0（内容已完成，尚未打 tag）
+## [0.5.1] - 2026-11-27
 
 ### 新增
 
-- **能力补全（对齐 antd v5）**：Table 自定义单元格 `TableRender` + 分页 `TablePagination` + 虚拟滚动 `TableVirtual`；Form 即时校验 `FormItemValue`/`FormItemRules`（必填/长度/正则/自定义）；`SelectMulti` 多选、`SelectSearch` 可搜索下拉；Tabs `TabsOnChange`/`TabsCard`；Pagination `Disabled`/`ShowTotal`/`PageSize`；Carousel `Autoplay`/`Arrows`/`Dots`；Upload `Extensions`/`MaxCount`；Transfer `Searchable`；`BadgeStatus` 状态点；Statistic `Formatter` 与千分位；Timeline `Pending` 待办节点；Message/Notify 类型与时长；Notification 类型图标；选择类控件统一占位 `ControlPlaceholder`。
-- **Gallery 示例**：为新能力补齐 14 个示例（Tabs 卡片式页签、Pagination 选项、Select 多选与可搜索、Badge 状态徽标、Timeline 待办节点、Statistic 格式化、Form 即时校验、Notification 类型、Table 行多选与自定义单元格、Upload 类型与数量限制、Transfer 搜索、Carousel 箭头与自动播放），全部随页入库、代码即源码。
-- **控件改造清单** `docs/10-checklist.md`：MyGo 原生控件（111 个构造函数，含 Base 底座结论）与 antd 缺口控件（35 个）的双清单打勾总览，全部完成；后续新增控件先加 `[ ]` 再打勾。
-
-### 修复
-
-- `Watermark` 把水印铺满整个窗口（含侧栏与工具条）：覆盖层改用宿主矩形，只在包裹内容内平铺。
-- `FormItemRequired` 只画必填星号、不参与校验（标了必填却放行空值）：星号同时作为「必填」规则，空值即报错。
-- `Pagination` 禁用态看不出禁用（选中页码仍是主色实底）：文字与选中底色一并置灰。
-- `Select` 触发器右侧下拉箭头被单行文本挤出可视区：文本改 `Grow(1)`，箭头稳定贴右端。
-- `UploadExtensions` 需要写「.png」才匹配：改为带点/不带点等价，均不区分大小写。
-- Gallery 的 Form 示例用函数内局部变量存值，每帧重建导致输入被清空：改用 `ui.Local` 跨帧保存。
-- `TableVirtual` 的 30 行门槛去掉：现在等价于 antd 的 `scroll.y`（任何行数都可限高滚动）。
-
-### 变更
-
-- **性能**：`icon.Icon` 增加解析缓存（mygo 的图片缓存以 `*SVG` 指针为键，此前每帧重复解析且栅格化缓存全程 miss）。
-- **视觉统一**：Button loading 走 `ant.Spin`；Alert/Notification 图标改为 SVG + 矢量字形；Stepper/Statistic 趋势/搜索框/表格排序/级联箭头改用 icon 包 SVG。
-- **一致性与可维护性**：`Confirm` 改用自绘 Modal（与 Modal 同一观感）；`sample.Register` 重名 panic、`All()` 返回副本、新增 `Sample.Page` 声明式页归属；Gallery 拆分为 app/sidebar/home/codepanel/compare，对比模式补 Scroll 兜底；快速开始与 README 逐字同源（测试守卫）。
 - **Gallery 每控件一页**：`samples/pages.go` 把 13 组 / 84 片段聚合为 **99 个控件示例页**（页名对齐 antd 官网、MyGo 命名优先，同控件多片段合并、一片段多控件展开共享代码）；侧栏「开始」首页入口 + 每控件条目（含示例数）；新增首页（主视觉 / 特性卡片 / 统计 / 快速开始）；新增 `docs/images/home.png`。
+- **控件改造清单** `docs/10-checklist.md`：MyGo 原生控件（111 个构造函数，含 Base 底座结论）与 antd 缺口控件（35 个）的双清单打勾总览，全部完成；后续新增控件先加 `[ ]` 再打勾。
 
 ## [0.5.0] - 2026-11-27
 
@@ -122,6 +116,19 @@
 
 - 系统亮暗自动跟随（MyGo `ui` 暂未暴露系统外观 API，见 ADR 0002）。
 - Gallery 全局尺寸切换（各控件尺寸选项无统一注入点）与 `ui/editor` 代码视图。
+
+## [0.4.0] - 2026-11-27
+
+### 变更
+
+- README 与 CI/Release 工作流重写；Release 打包改为纯 Go 工具（`scripts/package`），修复跨平台归档；新增 `Makefile` 与 `.gitattributes`。
+- 逐示例截图基线扩展为 4 组合（亮/暗 × 标准/紧凑，288 张）；Drawer/Modal 开场动效；Select 自绘对齐 antd；第二至五批 antd 细节校准。
+
+## [0.3.1] - 2026-11-27
+
+### 变更
+
+- antd v5 细节对齐与 Gallery 重构，重拍 README 截图。
 
 ## [0.3.0] - 2026-11-27
 
@@ -165,7 +172,14 @@
 - 44 个 antd 图标常量（`icon/`）。
 - Gallery 示例应用骨架 + 全部设计文档（`docs/01`–`docs/08`、ADR）。
 
-[Unreleased]: https://github.com/lishuangquan1987/mygo-antdesign/compare/v0.3.0...HEAD
+[Unreleased]: https://github.com/lishuangquan1987/mygo-antdesign/compare/v0.5.4...HEAD
+[0.5.4]: https://github.com/lishuangquan1987/mygo-antdesign/compare/v0.5.3...v0.5.4
+[0.5.3]: https://github.com/lishuangquan1987/mygo-antdesign/compare/v0.5.2...v0.5.3
+[0.5.2]: https://github.com/lishuangquan1987/mygo-antdesign/compare/0.5.1...v0.5.2
+[0.5.1]: https://github.com/lishuangquan1987/mygo-antdesign/compare/v0.5.0...0.5.1
+[0.5.0]: https://github.com/lishuangquan1987/mygo-antdesign/compare/v0.4.0...v0.5.0
+[0.4.0]: https://github.com/lishuangquan1987/mygo-antdesign/compare/v0.3.1...v0.4.0
+[0.3.1]: https://github.com/lishuangquan1987/mygo-antdesign/compare/v0.3.0...v0.3.1
 [0.3.0]: https://github.com/lishuangquan1987/mygo-antdesign/compare/v0.2.0...v0.3.0
 [0.2.0]: https://github.com/lishuangquan1987/mygo-antdesign/compare/v0.1.0...v0.2.0
 [0.1.0]: https://github.com/lishuangquan1987/mygo-antdesign/releases/tag/v0.1.0

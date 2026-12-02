@@ -2,12 +2,17 @@
 
 [![CI](https://github.com/lishuangquan1987/mygo-antdesign/actions/workflows/ci.yml/badge.svg)](https://github.com/lishuangquan1987/mygo-antdesign/actions/workflows/ci.yml)
 [![Release](https://github.com/lishuangquan1987/mygo-antdesign/actions/workflows/release.yml/badge.svg)](https://github.com/lishuangquan1987/mygo-antdesign/actions/workflows/release.yml)
+[![GitHub Release](https://img.shields.io/github/v/release/lishuangquan1987/mygo-antdesign?display_name=tag&logo=go)](https://github.com/lishuangquan1987/mygo-antdesign/releases)
 [![在线预览](https://img.shields.io/badge/%E5%9C%A8%E7%BA%BF%E9%A2%84%E8%A7%88-GitHub%20Pages-0969DA?logo=github)](https://lishuangquan1987.github.io/mygo-antdesign/)
 [![Go Reference](https://pkg.go.dev/badge/github.com/lishuangquan1987/mygo-antdesign.svg)](https://pkg.go.dev/github.com/lishuangquan1987/mygo-antdesign)
-[![Go Version](https://img.shields.io/badge/Go-1.27.4%2B-00ADD8?logo=go&logoColor=white)](go.mod)
+[![Go Report Card](https://goreportcard.com/badge/github.com/lishuangquan1987/mygo-antdesign)](https://goreportcard.com/report/github.com/lishuangquan1987/mygo-antdesign)
 [![License](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
+[English](README.en.md) | **中文** · [在线预览](https://lishuangquan1987.github.io/mygo-antdesign/) · [控件文档](https://lishuangquan1987.github.io/mygo-antdesign/controls/) · [FAQ](docs/faq.md)
+
 > Ant Design 设计风格的 [MyGo](https://github.com/egoist/mygo) 原生 UI 控件库：为 `package ui` 提供完整的 antd 视觉、交互与设计 Token，并补齐 antd 有而 MyGo 暂缺的控件。
+>
+> **免责声明**：本项目是社区驱动的独立开源项目，与 Ant Design 团队、蚂蚁集团及 MyGo 作者无隶属或背书关系。"Ant Design" 名称仅用于说明视觉规范来源；图标来自 `@ant-design/icons`（MIT），许可见 [NOTICE.md](NOTICE.md)。
 
 MyGo 是纯 Go、无 cgo 的桌面 UI 框架（即时模式，`view = f(state)`）。本库在它的 `Theme` / `Base` 之上做「外观与交互」的一层：一套 Token 驱动全部控件，支持**运行时**切换亮/暗、品牌色与**标准/紧凑**双密度；所有控件都带**可运行示例**、**单元测试**与**截图基线**，示例由 Gallery 应用统一展示。
 
@@ -36,13 +41,14 @@ MyGo 是纯 Go、无 cgo 的桌面 UI 框架（即时模式，`view = f(state)`�
 - [项目结构](#项目结构)
 - [文档](#文档)
 - [版本与发布](#版本与发布)
+- [稳定性](#稳定性)
 - [贡献](#贡献)
 - [License](#license)
 
 ## 特性
 
 - **Ant Design 视觉规范**：颜色、圆角、间距、字号、焦点环、禁用态全部走 Token，不做零散硬编码。
-- **148 个控件构造函数**：`widgets/`（包名 `ant`）141 个换肤/补全控件 + `extra/` 7 个复杂缺口控件。
+- **157 个控件构造函数**（按 `func X(c *ui.Context, …)` 统计）：`widgets/`（包名 `ant`）150 个换肤/补全控件 + `extra/` 7 个复杂缺口控件。
 - **MyGo 全量覆盖**：`package ui` 111 个构造函数逐项审计，同类型控件按 MyGo 命名；覆盖矩阵见 [docs/02 §九](docs/02-widget-mapping.md)。
 - **双密度**：标准（antd 默认）与紧凑（`Spacing` 4→3、`Radius` 6→4、`FontSize` 14→13），一套代码运行时切换。
 - **运行时换肤**：`theme.Apply` 全局、`theme.Sub` 局部；亮/暗、品牌色、密度可任意组合，弹层/菜单/Tooltip 自动跟随。
@@ -57,10 +63,13 @@ MyGo 是纯 Go、无 cgo 的桌面 UI 框架（即时模式，`view = f(state)`�
 
 Gallery 可编译为 WebAssembly 在浏览器中体验（wasm 以 gzip 分发并在浏览器端解压加载，首次下载约 7 MB；受 WebAssembly 单线程与 Go 运行时限制，交互流畅度略低于桌面版，长列表场景建议使用桌面版）：
 
-**👉 [https://lishuangquan1987.github.io/mygo-antdesign/](https://lishuangquan1987.github.io/mygo-antdesign/)**
+**👉 [https://lishuangquan1987.github.io/mygo-antdesign/](https://lishuangquan1987.github.io/mygo-antdesign/)** —— 在浏览器中交互体验全部控件
+
+**👉 [控件文档（静态页，可被搜索引擎检索）](https://lishuangquan1987.github.io/mygo-antdesign/controls/)** —— 每个控件一页：中英文名、简介、示例代码与截图，附「在线体验」深链
 
 ```bash
 mygo build -platform web -o dist ./gallery   # 产物在 gallery/dist/web，用任意静态服务器托管
+go run ./scripts/docsite -out gallery/dist/web   # 生成静态控件文档（controls/、sitemap.xml、robots.txt）
 ```
 
 > 由 [release.yml](.github/workflows/release.yml) 的 `pages` 任务自动部署：发布 Release 或在 Actions 页面手动触发（填 tag）时，预览站都会用该 tag 的代码重新构建并上线，与安装包保持同版本。页面左下角会显示当前构建版本，可用来确认线上是否已更新。
@@ -71,7 +80,7 @@ Gallery 是 `gallery/` 下的独立可执行程序，直接展示全部控件与
 
 **前置条件**
 
-- Go **1.27.4+**（`go.mod` 中已锁定 MyGo v0.11.1）
+- Go **1.27+**（`go.mod` 中已锁定 MyGo v0.11.1）
 - 桌面环境：Windows 10+ / macOS 11+ / Linux（X11 或 Wayland）
 - 无需安装 cgo 工具链；首次运行会自动下载 Go 依赖
 
@@ -89,15 +98,15 @@ go run ./gallery
 
 ```bash
 # Linux / macOS
-go build -trimpath -ldflags "-X main.version=v0.5.0" -o bin/gallery ./gallery
+go build -trimpath -ldflags "-X main.version=$(git describe --tags --always)" -o bin/gallery ./gallery
 ./bin/gallery
 
 # Windows（PowerShell / cmd）
-go build -trimpath -ldflags "-X main.version=v0.5.0" -o bin/gallery.exe ./gallery
+go build -trimpath -ldflags "-X main.version=dev" -o bin/gallery.exe ./gallery
 bin\gallery.exe
 ```
 
-> 若使用 Make，可执行 `make run`（直接运行）或 `make build`（输出 `bin/gallery`）。
+> 若使用 Make，可执行 `make run`（直接运行）或 `make build`（输出 `bin/gallery`）。也可不克隆仓库直接安装：`go install github.com/lishuangquan1987/mygo-antdesign/gallery@latest`。
 
 **方式三：下载安装包**
 
@@ -107,9 +116,15 @@ bin\gallery.exe
 
 ## 安装
 
+本库是普通的 Go module，**只需要导入你要用的子包**（`widgets` / `theme` / `extra` / `icon`），`go get` 拉取对应子包即可，无需安装任何 cgo 工具链：
+
 ```bash
-go get github.com/lishuangquan1987/mygo-antdesign@v0.5.0
+go get github.com/lishuangquan1987/mygo-antdesign/widgets@latest
+go get github.com/lishuangquan1987/mygo-antdesign/theme@latest
 ```
+
+> 版本号以 [Releases](https://github.com/lishuangquan1987/mygo-antdesign/releases) 为准；锁定版本时把 `@latest` 换成 `@v0.5.4` 这样的 tag 即可。
+> `widgets` 目录的包名是 `ant`（与目录名不同），导入时请显式起别名 `ant "github.com/lishuangquan1987/mygo-antdesign/widgets"`，下文示例均按此写法。
 
 ## 快速开始
 
@@ -124,7 +139,7 @@ import (
 	"github.com/egoist/mygo/ui"
 
 	"github.com/lishuangquan1987/mygo-antdesign/theme"
-	widgets "github.com/lishuangquan1987/mygo-antdesign/widgets"
+	ant "github.com/lishuangquan1987/mygo-antdesign/widgets"
 )
 
 func main() {
@@ -142,10 +157,10 @@ func main() {
 				t := c.Theme()
 				col := ui.Column(c).Gap(t.Space(3)).Padding(t.Space(6))
 				col.Children(func() {
-					widgets.Title(c, "登录", widgets.H2)
-					widgets.Input(c, &name, widgets.PlaceholderText("用户名"))
-					widgets.Checkbox(c, &remember, "记住我")
-					widgets.Button(c, "登录", widgets.Primary(), widgets.OnClick(func() {
+					ant.Title(c, "登录", ant.H2)
+					ant.Input(c, &name, ant.PlaceholderText("用户名"))
+					ant.Checkbox(c, &remember, "记住我")
+					ant.Button(c, "登录", ant.Primary(), ant.OnClick(func() {
 						fmt.Println("登录：", name, remember)
 					}))
 				})
@@ -208,7 +223,7 @@ go vet ./...              # 静态检查
 go run ./internal/check   # 样式铁律：禁止 widgets/extra 裸颜色、裸间距
 ```
 
-> **截图基线只在基线平台（Windows，以 `samples/golden/manifest.json` 记录为准）逐字节比对**：
+> **截图基线只在基线平台（Windows，以 `samples/golden/controls/manifest.json` 记录为准）逐字节比对**：
 > 记录生成平台，macOS / Windows 上只断言可渲染、不比对像素（系统字体栈不同）。
 > 贡献者在非基线平台改动视觉后，请在基线平台运行 `make baselines` 更新基线，
 > 详见 [docs/07](docs/07-samples-gallery.md) 第 8 节。
@@ -261,12 +276,22 @@ go run ./scripts/visualcheck -group 反馈 -theme dark -out .visualcheck
 | [08 迁移指南](docs/08-migration.md) | 从 MyGo 原生控件迁移的对照表与限制 |
 | [09 antd 细节对齐](docs/09-antd-parity.md) | 尺寸/间距/状态/交互的逐项审计与仍存在的差异 |
 | [10 控件改造清单](docs/10-checklist.md) | MyGo 原生控件 + antd 缺口控件的双清单打勾总览 |
+| [FAQ 与排障](docs/faq.md) | 常见问题：平台依赖、字体、Wayland、Gatekeeper、wasm 浏览器要求、状态管理 |
+| [教程](docs/tutorial/01-getting-started.md) | 从零写一个带主题的桌面窗口，逐步加入布局、表单与表格 |
 | [CHANGELOG](CHANGELOG.md) | 版本变更记录 |
 
 ## 版本与发布
 
-- 遵循 [语义化版本](https://semver.org/lang/zh-CN/)；当前版本 **v0.5.0**。
-- 发布流程：创建 Release → [Release 工作流](.github/workflows/release.yml) 自动为 5 个平台构建 Gallery 安装包并上传到该 Release 附件。它是仓库唯一的 workflow，只在 `release: published` 时自动运行一次；Actions 页面只有它一个按钮（可填 tag 重传），直接 push 到 main 不触发任何工作流（CI 只在 Pull Request 上运行）。
+- 遵循 [语义化版本](https://semver.org/lang/zh-CN/)；**当前版本以 [Releases](https://github.com/lishuangquan1987/mygo-antdesign/releases) 为准**（右上角徽章即最新 tag），文档不再手写版本号。
+- 发布流程：创建 Release → [Release 工作流](.github/workflows/release.yml) 自动为 5 个平台构建 Gallery 安装包并上传到该 Release 附件，同时重新部署在线预览与静态控件文档。Actions 页面只有它一个按钮（填 tag 可重传安装包 / 重新部署预览），直接 push 到 main 不触发发布；[CI 工作流](.github/workflows/ci.yml) 在 Pull Request 与 push 到 main 时运行（格式 / vet / lint / 测试 / 竞态 / 样式铁律）。
+- 每个 Release 附带 `SHA256SUMS`，下载后可用 `sha256sum -c SHA256SUMS --ignore-missing` 校验归档完整性。
+- Release notes 取自 [CHANGELOG.md](CHANGELOG.md) 对应版本小节，请勿手写与 CHANGELOG 不一致的说明。
+
+## 稳定性
+
+- 当前为 **0.x**：`theme` 与 `widgets` / `extra` 的公开 API 在 1.0 之前**可能发生破坏性调整**，所有破坏性变更都会记录在 CHANGELOG 的「变更」小节并给出迁移方法；补丁版本只修 bug，不改公开 API。
+- `internal/` 下的包不承诺任何兼容性，请勿导入。
+- 第三方来源代码（`internal/qrcode`、`icon/`）保留原始许可，汇总见 [NOTICE.md](NOTICE.md)。
 - **注意**：`release` 事件使用的是 **tag 内的 workflow 文件**。如果某个旧 tag 的工作流版本较老（例如 v0.2.0 之前），它的 Release 构建可能失败；此时基于最新 main 重新打 tag 发布即可。
 - 历史版本与变更见 [CHANGELOG.md](CHANGELOG.md) 与 [Releases](https://github.com/lishuangquan1987/mygo-antdesign/releases)。
 
@@ -274,11 +299,11 @@ go run ./scripts/visualcheck -group 反馈 -theme dark -out .visualcheck
 
 欢迎提交 Issue 与 Pull Request：
 
-1. Fork 并新建分支：`git checkout -b feat/your-feature`。
+1. Fork 并新建分支：`git checkout -b feat/your-feature`。第一次参与请先看标有 [`good first issue`](https://github.com/lishuangquan1987/mygo-antdesign/labels/good%20first%20issue) 的任务，并遵守 [行为准则](CODE_OF_CONDUCT.md)。
 2. 遵守 [AGENTS.md](AGENTS.md) 中的样式铁律与 API 约定；新增控件必须同时补示例、单元测试与截图基线。
 3. 提交前运行 `make check`（gofmt / vet / test / 样式检查）与 `go test ./gallery ./samples -count=1`。
-4. 使用中文提交信息，格式 `feat(widgets): ...` / `fix(theme): ...` / `docs: ...`。
-5. 提交 PR 并描述动机与验证方式。
+4. 提交信息使用 Conventional Commits 前缀（`feat(widgets): ...` / `fix(theme): ...` / `docs: ...` / `ci: ...`），中英文均可。
+5. 提交 PR 并描述动机与验证方式；有问题请到 [Discussions](https://github.com/lishuangquan1987/mygo-antdesign/discussions) 提问。
 
 ## License
 

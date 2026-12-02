@@ -61,6 +61,10 @@ var (
 
 // pkgDoc 返回页面所属包在 pkg.go.dev 上的地址。
 func pkgDoc(pkg string) string {
+	// widgets 目录的包名是 ant，另有同名门面包 ant/，pkg.go.dev 上看门面更直观。
+	if pkg == "widgets" {
+		pkg = "ant"
+	}
 	return "https://pkg.go.dev/github.com/lishuangquan1987/mygo-antdesign/" + pkg
 }
 

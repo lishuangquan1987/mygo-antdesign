@@ -1,9 +1,10 @@
 name: CI
 
-# 只在 Pull Request 上运行：直接 push 到 main 不触发任何工作流
-# （发布相关由 release 事件驱动，见 release.yml）。
+# 在 Pull Request 与 push 到 main 上运行（发布相关由 release 事件驱动，见 release.yml）。
 on:
   pull_request:
+  push:
+    branches: [main]
 
 permissions:
   contents: read
@@ -20,7 +21,8 @@ jobs:
       fail-fast: false
       matrix:
         os: [ubuntu-latest]
-        go: ["1.27.4"]
+        # 最低支持版本（go.mod 下限）与最新稳定版各跑一次
+        go: ["1.27.3", "stable"]
     steps:
       - name: 检出代码
         uses: actions/checkout@v7
@@ -42,6 +44,10 @@ jobs:
             echo "以下文件未格式化，请运行 gofmt -w："
             echo "$out"
             exit 1
+          fi
+          if [ -f ant/ant.go ]; then
+            go generate ./widgets   # 门面包需与 widgets 导出符号一致（go generate 不改变工作区则通过）
+            git diff --exit-code -- ant/ant.go || { echo "ant/ant.go 过期：请运行 go generate ./widgets 并提交"; exit 1; }
           fi
 
       - name: go vet

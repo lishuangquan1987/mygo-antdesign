@@ -2,7 +2,7 @@
 
 本教程面向第一次接触 MyGo 与本库的开发者，从"一个空白窗口"一步步做到"带主题、表单校验与表格的小工具"。每一步都是**完整可编译**的程序，复制即可运行（代码块由 `docs/tutorial/tutorial_test.go` 在 CI 中逐个编译，保证不过期）。
 
-前置条件：Go 1.27+，桌面环境（Windows 10+ / macOS 11+ / Linux X11 或 Wayland）。不需要 cgo。
+前置条件：Go 1.27.3+，桌面环境（Windows 10+ / macOS 11+ / Linux X11 或 Wayland）。不需要 cgo。
 
 ## 0. 核心概念：`view = f(state)`
 
@@ -106,10 +106,14 @@ func main() {
 					ant.Form(c, func() {
 						ant.FormItem(c, "用户名", func() {
 							ant.Input(c, &f.name, ant.PlaceholderText("2–20 个字符"))
-						}, ant.FormItemRules(ant.FormRule{Required: true, MinLen: 2, MaxLen: 20}))
+						},
+							ant.FormItemValue(func() string { return f.name }), // 校验读取的当前值
+							ant.FormItemRules(ant.FormRule{Required: true, MinLen: 2, MaxLen: 20}))
 						ant.FormItem(c, "邮箱", func() {
 							ant.Input(c, &f.email, ant.PlaceholderText("name@example.com"))
-						}, ant.FormItemRules(ant.FormRule{Required: true, Pattern: emailPattern, PatternHint: "邮箱格式不正确"}))
+						},
+							ant.FormItemValue(func() string { return f.email }),
+							ant.FormItemRules(ant.FormRule{Required: true, Pattern: emailPattern, PatternHint: "邮箱格式不正确"}))
 						ant.FormItem(c, "", func() {
 							ant.Checkbox(c, &f.remember, "记住我")
 						})
@@ -139,7 +143,7 @@ func main() {
 
 要点：
 
-- `ant.FormItemRules` 接受多条规则，校验即时进行，错误文案由控件自己画在输入框下方；自定义判定用 `FormRule.Check`（返回 `false` 即不通过）。
+- `ant.FormItemValue` 告诉表单这一项的当前值（即时校验据此读取），`ant.FormItemRules` 接受多条规则，错误文案由控件画在输入框下方；自定义判定用 `FormRule.Check`（返回 `false` 即不通过）。
 - 布局用 `Card` / `Space` / `Flex` / `Row` / `Column` 组合，不要手算像素。
 
 ## 3. 表格与汇总行

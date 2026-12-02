@@ -1,10 +1,3 @@
-// Package ant 提供 Ant Design 风格的 MyGo 原生 UI 控件。
-//
-// 目录名为 widgets/（见 docs/06-development-plan.md 第 3 节），包名 ant，
-// 导入方式：import "github.com/lishuangquan1987/mygo-antdesign/widgets"。
-//
-// 所有控件遵守样式铁律：颜色只读 c.Theme()（或 internal 的集中映射），
-// 间距只用 t.Space / t.Rem，状态样式集中在 internal/variant.go。
 package ant
 
 import (

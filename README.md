@@ -80,7 +80,7 @@ Gallery 是 `gallery/` 下的独立可执行程序，直接展示全部控件与
 
 **前置条件**
 
-- Go **1.27+**（`go.mod` 中已锁定 MyGo v0.11.1）
+- Go **1.27.3+**（下限由 `go.mod` 中锁定的 MyGo v0.11.1 决定）
 - 桌面环境：Windows 10+ / macOS 11+ / Linux（X11 或 Wayland）
 - 无需安装 cgo 工具链；首次运行会自动下载 Go 依赖
 
@@ -124,7 +124,7 @@ go get github.com/lishuangquan1987/mygo-antdesign/theme@latest
 ```
 
 > 版本号以 [Releases](https://github.com/lishuangquan1987/mygo-antdesign/releases) 为准；锁定版本时把 `@latest` 换成 `@v0.5.4` 这样的 tag 即可。
-> `widgets` 目录的包名是 `ant`（与目录名不同），导入时请显式起别名 `ant "github.com/lishuangquan1987/mygo-antdesign/widgets"`，下文示例均按此写法。
+> 两种等价写法：**推荐**直接导入同名门面包 `"github.com/lishuangquan1987/mygo-antdesign/ant"`（无需别名，`go get …/ant@latest`）；或导入 `widgets` 并起别名 `ant "github.com/lishuangquan1987/mygo-antdesign/widgets"`。门面里的符号都是 `widgets` 的别名 / 转发函数，两包可混用。下文示例用别名写法。
 
 ## 快速开始
 

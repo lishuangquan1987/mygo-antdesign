@@ -44,8 +44,8 @@ go get github.com/lishuangquan1987/mygo-antdesign/widgets@latest
 go get github.com/lishuangquan1987/mygo-antdesign/theme@latest
 ```
 
-> The directory is `widgets/` but the package name is `ant`; import it with an explicit alias: `ant "github.com/lishuangquan1987/mygo-antdesign/widgets"`.
-> Requires Go 1.27+. Pin a tag (`@v0.5.4`) for reproducible builds; see [Releases](https://github.com/lishuangquan1987/mygo-antdesign/releases).
+> Two equivalent imports: the **recommended** facade package `"github.com/lishuangquan1987/mygo-antdesign/ant"` (same name as the directory, no alias needed; `go get …/ant@latest`), or the original `widgets` directory with an alias `ant "github.com/lishuangquan1987/mygo-antdesign/widgets"`. Every symbol in the facade is an alias or one-line forwarder of `widgets`; the two can be mixed.
+> Requires Go 1.27.3+ (floor set by the MyGo dependency). Pin a tag (`@v0.5.4`) for reproducible builds; see [Releases](https://github.com/lishuangquan1987/mygo-antdesign/releases).
 
 ## Quick start
 

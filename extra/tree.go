@@ -1,8 +1,3 @@
-// Package extra 提供 Ant Design 有而 MyGo 原语没有的缺口控件
-// （基于 ui.Tree / ui.ButtonBase / ui.Row / ui.Overlay 等底座组合，
-// 见 docs/03）。
-//
-// 样式铁律与 widgets 一致：颜色只读 c.Theme()，间距只用 t.Space / t.Rem。
 package extra
 
 import (

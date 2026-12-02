@@ -2,7 +2,7 @@
 
 ## 项目概况
 - Ant Design 风格的 MyGo 原生控件库（widgets/ 换肤 + extra/ 复杂控件），Go + MyGo ui 即时模式
-- Gallery 桌面应用（gallery/）展示 99 控件页 / 93 片段；已按 ant.design/components 复刻（2026-11-29, commit f3577c5）
+- Gallery 桌面应用（gallery/）展示 99 控件页 / 291 片段 / 1144 张逐示例基线（`scripts/docsite/stats_test.go` 守卫文档数字）
 - 分类对齐 antd 7 大类：通用/布局/导航/数据录入/数据展示/反馈/其他（samples/registry.go + pages.go pageCategory 覆写）
 
 ## 用户偏好与工作方式
@@ -21,6 +21,11 @@
 - 样式铁律：widgets/extra 只读主题、只用 t.Space/t.Rem（go run ./internal/check 校验）
 - MyGo 陷阱：Column 默认 Align Start、Text 块级撑满交叉轴、Scroll 内容无限高（Grow 失效）、ui.Local 跨帧持久化（key 区分）
 - 非撑满演示（Checkbox/Radio/Segmented/ToggleGroup）水平居中是演示卡既定设计（gallery/app.go 非 Fill 宿主 .Center()），非缺陷
+- **`scripts/genfacade` 按符号名排序输出**（2026-12-02）：门面与文件布局解耦，拆/改文件名不产生 ant/ant.go diff；`go generate ./widgets` 幂等（CI 有守卫）
+- **截图基线跨平台**：基线平台（Windows）逐字节；其它平台 `GOLDEN_TOLERANCE=1` 走 `internal/golden` 容差（通道差 ≤32、占比 ≤25%，GOLDEN_DIFF_DELTA/RATIO 可覆盖）。CI 的 `visual` 任务在 Ubuntu（装 fonts-noto-cjk）+ macOS 上跑
+- **GitHub Actions：`secrets` 不能用于 `if` 表达式**，否则整份 workflow 被判 Invalid（Actions 出现以文件路径命名的失败 run）；改为 shell 内判断。CI 已加 actionlint（`-shellcheck=` 关闭联动）
+- **API 规则**：位置参数最多 3 个（必要状态），区间/步长/外观走 Option（2026-12-02 统一 12 个构造函数，AGENTS.md 2.3）
+- **设计 Token 导出**：`make tokens` → `tokens/*.json` + `tokens.css`，CI `-check` 守卫；改 theme 预设后必须重跑
 - 上游 mygo 缺陷：ui/date.go 的日历标题 `.Grow(1)` 在 Shrink(0) 容器里把整行撑满宽（widgets/native.go 的 Calendar 已包一层内容宽 Row 规避）
 
 ## 基线资产
@@ -28,4 +33,6 @@
 - images/gallery/（审计截图 220 张，gitignore 内不入库）
 
 ## 版本状态
-- v0.3.1 tag 已推送；CHANGELOG 到 0.6.0（99 控件页 / 93 片段）
+- v0.6.0 已发布；Unreleased 已累积 0.7 内容（API 统一、Token 导出、容差基线、打包清单、预览减重）
+- 覆盖率 85.6%（`go test -cover -coverpkg=./widgets,./extra,./theme,./icon,./internal ...`）
+- 待人工：建 homebrew-tap / scoop-bucket 仓库 + PACKAGING_PUSH_TOKEN；Social Preview 图；awesome-go 需 5 个月历史（2027-04-26 后）与英文文档

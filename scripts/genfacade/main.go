@@ -17,6 +17,7 @@ import (
 	"flag"
 	"fmt"
 	"go/ast"
+	"go/format"
 	"go/parser"
 	"go/printer"
 	"go/token"
@@ -39,6 +40,12 @@ func main() {
 	code, err := generate(*flagSrc)
 	if err != nil {
 		fmt.Fprintln(os.Stderr, "genfacade:", err)
+		os.Exit(1)
+	}
+	// 输出直接是 gofmt 格式，CI 里 `go generate` 后 diff 才能为空。
+	code, err = format.Source(code)
+	if err != nil {
+		fmt.Fprintln(os.Stderr, "genfacade: 生成结果无法格式化:", err)
 		os.Exit(1)
 	}
 	if err := os.MkdirAll(filepath.Dir(*flagOut), 0o755); err != nil {

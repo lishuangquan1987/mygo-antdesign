@@ -1,4 +1,4 @@
-//go:generate go run ../scripts/genfacade -out ../ant/ant.go
+//go:generate go run ../scripts/genfacade -src . -out ../ant/ant.go
 
 // Package ant 提供 Ant Design 风格的 MyGo 原生 UI 控件（目录名 widgets，
 // 包名 ant；导入请显式起别名：ant "github.com/lishuangquan1987/mygo-antdesign/widgets"）。

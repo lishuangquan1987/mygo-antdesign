@@ -1,0 +1,49 @@
+package tutorial_test
+
+import (
+	"os"
+	"os/exec"
+	"path/filepath"
+	"regexp"
+	"strings"
+	"testing"
+)
+
+var goBlock = regexp.MustCompile("(?s)```go\n(.*?)```")
+
+// TestCodeBlocksCompile 把教程里每个 go 代码块放进独立的临时 module 编译，
+// 用 replace 指向本仓库，保证教程代码不过期。
+func TestCodeBlocksCompile(t *testing.T) {
+	root, err := filepath.Abs(filepath.Join("..", ".."))
+	if err != nil {
+		t.Fatal(err)
+	}
+	src, err := os.ReadFile("01-getting-started.md")
+	if err != nil {
+		t.Fatal(err)
+	}
+	blocks := goBlock.FindAllStringSubmatch(string(src), -1)
+	if len(blocks) == 0 {
+		t.Fatal("教程没有 go 代码块")
+	}
+	for i, b := range blocks {
+		dir := t.TempDir()
+		if err := os.WriteFile(filepath.Join(dir, "main.go"), []byte(b[1]), 0o644); err != nil {
+			t.Fatal(err)
+		}
+		mod := "module tutorial\n\ngo 1.27\n\nrequire github.com/lishuangquan1987/mygo-antdesign v0.0.0\n\nreplace github.com/lishuangquan1987/mygo-antdesign => " + root + "\n"
+		if err := os.WriteFile(filepath.Join(dir, "go.mod"), []byte(mod), 0o644); err != nil {
+			t.Fatal(err)
+		}
+		run := func(args ...string) {
+			cmd := exec.Command("go", args...)
+			cmd.Dir = dir
+			cmd.Env = append(os.Environ(), "GOFLAGS=-mod=mod")
+			if out, err := cmd.CombinedOutput(); err != nil {
+				t.Fatalf("第 %d 个代码块 `%s` 失败:\n%s", i+1, strings.Join(args, " "), out)
+			}
+		}
+		run("mod", "tidy")
+		run("build", "-o", "app", ".")
+	}
+}

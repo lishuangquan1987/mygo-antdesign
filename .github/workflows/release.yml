@@ -236,12 +236,25 @@ jobs:
           import os, sys
           gz = sys.argv[1]
           VERSION = os.environ.get("VERSION", "dev")
+          SITE = "https://lishuangquan1987.github.io/mygo-antdesign"
+          DESC = "mygo-antdesign：Ant Design 风格的 Go 原生 UI 控件库（MyGo），在线体验 99 个控件页，支持亮/暗主题与紧凑密度。"
           html = """<!doctype html>
-          <html lang="en">
+          <html lang="zh-CN">
           <head>
           <meta charset="utf-8" />
           <meta name="viewport" content="width=device-width, initial-scale=1" />
-          <title>mygo-antdesign Gallery</title>
+          <title>mygo-antdesign Gallery · Ant Design 风格 Go UI 控件在线预览</title>
+          <meta name="description" content=\"""" + DESC + """\" />
+          <link rel="canonical" href=\"""" + SITE + """\" />
+          <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+          <meta property="og:type" content="website" />
+          <meta property="og:site_name" content="mygo-antdesign" />
+          <meta property="og:title" content="mygo-antdesign Gallery · Ant Design 风格 Go UI 控件在线预览" />
+          <meta property="og:description" content=\"""" + DESC + """\" />
+          <meta property="og:url" content=\"""" + SITE + """\" />
+          <meta property="og:image" content=\"""" + SITE + """/og-image.png\" />
+          <meta property="og:locale" content="zh_CN" />
+          <meta name="twitter:card" content="summary_large_image" />
           <style>
           html, body { margin: 0; height: 100%; }
           body { display: flex; align-items: center; justify-content: center;
@@ -251,9 +264,18 @@ jobs:
           @keyframes spin { to { transform: rotate(360deg); } }
           .error { max-width: 80%; white-space: pre-wrap; }
           .ver { position: fixed; left: 8px; bottom: 6px; font-size: 11px; opacity: .55; }
+          .links { position: fixed; right: 10px; bottom: 8px; font-size: 12px; }
+          .links a { color: inherit; margin-left: 10px; }
+          .noscript { max-width: 560px; margin: 0 auto; padding: 24px; line-height: 1.7; color: #1f1f1f; }
+          @media (prefers-color-scheme: dark) { .noscript { color: #e6e6e6; } }
+          noscript { display: block; }
           </style>
           </head>
           <body>
+          <noscript><div class="noscript"><h1>mygo-antdesign</h1>
+          <p>Ant Design 风格的 Go 原生 UI 控件库（基于 MyGo）。在线预览需要启用 JavaScript 与 WebAssembly。</p>
+          <p>无需浏览器也能浏览控件：<a href=\"/controls/\">静态控件文档（99 个控件页，含示例代码与截图）</a> ·
+          <a href=\"https://github.com/lishuangquan1987/mygo-antdesign\">GitHub 仓库</a></p></div></noscript>
           <svg class="spinner" viewBox="0 0 24 24" aria-label="Loading">
             <g transform="translate(12 12)">
           """
@@ -261,10 +283,11 @@ jobs:
               html += f'<line y1="-5.5" y2="-10" opacity="{max(1-0.08*i, 0.2):.2f}" transform="rotate({-30*i})" />\n'
           html += """</g></svg>
           <div class="ver">v""" + VERSION + """</div>
+          <div class="links"><a href=\"/controls/\">控件文档</a><a href="https://github.com/lishuangquan1987/mygo-antdesign">GitHub</a></div>
           <script src="wasm_exec.js"></script>
           <script>
           async function boot() {
-            const resp = await fetch("%s");
+            const resp = await fetch("__WASM_GZ__");
             if (!resp.ok) throw new Error("fetch " + resp.status);
             // 浏览器端流式解压：不依赖服务器 Content-Encoding 头
             const ds = resp.body.pipeThrough(new DecompressionStream("gzip"));
@@ -282,7 +305,8 @@ jobs:
           });
           </script>
           </body></html>
-          """ % gz
+          """
+          html = html.replace("__WASM_GZ__", gz)
           open("index.html", "w").write(html)
           PY
           # 版本标记：页面加载前先显示构建版本，一眼确认线上是不是刚发布的版本；
@@ -291,6 +315,16 @@ jobs:
           # 关闭 Jekyll：避免以下划线开头的资源被 Pages 忽略。
           touch .nojekyll
           ls -lh
+
+      - name: 生成静态控件文档（controls/、sitemap.xml、robots.txt、llms.txt）
+        env:
+          VERSION: ${{ steps.meta.outputs.version }}
+        run: |
+          set -euo pipefail
+          # 在线预览是纯 wasm，搜索引擎抓不到内容；用同一份示例注册表与截图基线
+          # 生成可索引的静态 HTML 控件文档（见 scripts/docsite）。
+          go run ./scripts/docsite -out gallery/dist/web -version "$VERSION"
+          ls gallery/dist/web/controls | wc -l
 
       - name: 上传 Pages 产物
         uses: actions/upload-pages-artifact@v3

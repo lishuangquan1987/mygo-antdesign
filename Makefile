@@ -5,7 +5,7 @@ VERSION ?= dev
 BIN := bin/gallery
 LDFLAGS := -s -w -X main.version=$(VERSION)
 
-.PHONY: all help run build test vet fmt check baselines clean
+.PHONY: all help run build test vet fmt lint check baselines docsite clean
 
 all: check
 
@@ -17,6 +17,8 @@ help:
 	@echo "make fmt        格式化代码（gofmt -w .）"
 	@echo "make check      fmt 检查 + vet + test + 样式铁律"
 	@echo "make baselines  重新生成截图基线（Gallery 级 + 逐示例）"
+	@echo "make lint       golangci-lint（与 CI 一致）"
+	@echo "make docsite    生成静态控件文档到 gallery/dist/web（controls/、sitemap.xml）"
 	@echo "make clean      删除构建产物 bin/"
 
 run:
@@ -36,11 +38,19 @@ vet:
 fmt:
 	gofmt -w .
 
-check:
+check: fmt-check vet lint test style
+
+fmt-check:
 	@out="$$(gofmt -l .)"; if [ -n "$$out" ]; then echo "未格式化：$$out"; exit 1; fi
-	$(GO) vet ./...
-	$(GO) test -count=1 ./...
+
+lint:
+	golangci-lint run ./...
+
+style:
 	$(GO) run ./internal/check
+
+docsite:
+	$(GO) run ./scripts/docsite -out gallery/dist/web
 
 baselines:
 	$(GO) test ./gallery ./samples -count=1 -run 'TestGalleryBaselines|TestControlScreenshots'

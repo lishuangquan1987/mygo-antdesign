@@ -43,6 +43,8 @@
 
 ### 修复
 
+- **Scoop 清单缺 `extract_dir`**：Windows 归档内含单层目录（`mygo-ant-design-gallery-<版本>-windows-amd64/`），Scoop 默认在原位解压，`bin` 会找不到 exe。manifest 补 `extract_dir`（含 `autoupdate` 的版本变量），`pkgmeta` 测试同步断言。
+- **重跑旧 tag 时新任务报错**：`tokens` / `packaging` 任务改用 `scripts/` 下的新脚本，早于 v0.7.0 的 tag 没有它们。现在检测到目录不存在时打印说明并跳过，历史版本重跑不会变红。
 - **`release.yml` 被 GitHub 判定为 Invalid workflow file**：`secrets` 上下文不能出现在 `if` 表达式里（`if: ${{ secrets.PACKAGING_PUSH_TOKEN != '' }}`），改为在 shell 内判断变量是否为空；CI 新增 `actionlint` 步骤，工作流语法错误在 PR 阶段即可发现。
 - **`theme.WithoutFocusRing()` 无效**：桥接层先置空 `Focus` 再调用 `WithAccent`，后者重算焦点色把它覆盖掉，导致静态截图场景仍画焦点环。改为 `WithAccent` 之后再置空，并由 `theme/options_test.go` 断言 `Focus == ui.Transparent`。
 

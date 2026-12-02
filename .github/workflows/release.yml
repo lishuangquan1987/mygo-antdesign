@@ -248,6 +248,11 @@ jobs:
           VERSION: ${{ steps.meta.outputs.version }}
         run: |
           set -euo pipefail
+          # 早于 v0.7.0 的 tag 没有 scripts/pkgmeta：重跑旧标签时跳过，不报错。
+          if [ ! -d scripts/pkgmeta ]; then
+            echo "该 tag 没有 scripts/pkgmeta，跳过包管理器清单"
+            exit 0
+          fi
           tmp="$(mktemp -d)"
           gh release download "$TAG" --repo "${{ github.repository }}" --dir "$tmp" --pattern SHA256SUMS
           go run ./scripts/pkgmeta -version "$VERSION" -sums "$tmp/SHA256SUMS" -out dist/packaging
@@ -328,6 +333,11 @@ jobs:
           VERSION: ${{ steps.meta.outputs.version }}
         run: |
           set -euo pipefail
+          # 早于 v0.7.0 的 tag 没有 scripts/tokens：重跑旧标签时跳过，不报错。
+          if [ ! -d scripts/tokens ]; then
+            echo "该 tag 没有 scripts/tokens，跳过设计 Token 附件"
+            exit 0
+          fi
           go run ./scripts/tokens -out dist/tokens
           # 先校验仓库里的 tokens/ 未被手改后遗漏重生成
           go run ./scripts/tokens -out tokens -check

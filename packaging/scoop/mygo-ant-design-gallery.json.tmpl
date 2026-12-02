@@ -10,6 +10,7 @@
       "hash": "{{index .Sums "windows-amd64"}}"
     }
   },
+  "extract_dir": "mygo-ant-design-gallery-{{.Version}}-windows-amd64",
   "bin": "mygo-ant-design-gallery.exe",
   "checkver": {
     "github": "{{.Repo}}"
@@ -17,7 +18,8 @@
   "autoupdate": {
     "architecture": {
       "64bit": {
-        "url": "{{.Repo}}/releases/download/v$version/mygo-ant-design-gallery-$version-windows-amd64.zip"
+        "url": "{{.Repo}}/releases/download/v$version/mygo-ant-design-gallery-$version-windows-amd64.zip",
+        "extract_dir": "mygo-ant-design-gallery-$version-windows-amd64"
       }
     }
   }

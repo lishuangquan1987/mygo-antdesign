@@ -69,6 +69,7 @@ func TestRender(t *testing.T) {
 		`"version": "0.6.1"`,
 		`"hash": "3333333333333333333333333333333333333333333333333333333333333333"`, // windows-amd64
 		`"bin": "mygo-ant-design-gallery.exe"`,
+		`"extract_dir": "mygo-ant-design-gallery-0.6.1-windows-amd64"`,
 	} {
 		if !strings.Contains(js, want) {
 			t.Errorf("Scoop manifest 缺少 %q", want)

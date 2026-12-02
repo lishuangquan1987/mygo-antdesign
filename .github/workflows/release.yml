@@ -281,7 +281,7 @@ jobs:
           import os, sys
           gz = sys.argv[1]
           VERSION = os.environ.get("VERSION", "dev")
-          SITE = "https://lishuangquan1987.github.io/mygo-antdesign"
+          SITE = "https://lishuangquan1987.github.io/mygo-antdesign"  # canonical / og:url 用时补末尾斜杠（Pages 会 301 到带斜杠的地址）
           DESC = "mygo-antdesign：Ant Design 风格的 Go 原生 UI 控件库（MyGo），在线体验 99 个控件页，支持亮/暗主题与紧凑密度。"
           html = """<!doctype html>
           <html lang="zh-CN">
@@ -290,13 +290,13 @@ jobs:
           <meta name="viewport" content="width=device-width, initial-scale=1" />
           <title>mygo-antdesign Gallery · Ant Design 风格 Go UI 控件在线预览</title>
           <meta name="description" content=\"""" + DESC + """\" />
-          <link rel="canonical" href=\"""" + SITE + """\" />
+          <link rel="canonical" href=\"""" + SITE + """/\" />
           <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
           <meta property="og:type" content="website" />
           <meta property="og:site_name" content="mygo-antdesign" />
           <meta property="og:title" content="mygo-antdesign Gallery · Ant Design 风格 Go UI 控件在线预览" />
           <meta property="og:description" content=\"""" + DESC + """\" />
-          <meta property="og:url" content=\"""" + SITE + """\" />
+          <meta property="og:url" content=\"""" + SITE + """/\" />
           <meta property="og:image" content=\"""" + SITE + """/og-image.png\" />
           <meta property="og:locale" content="zh_CN" />
           <meta name="twitter:card" content="summary_large_image" />

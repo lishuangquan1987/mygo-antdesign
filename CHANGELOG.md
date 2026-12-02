@@ -4,7 +4,11 @@
 
 ## [Unreleased]
 
-（暂无）
+### 修复
+
+- **tag 触发的 Pages 部署仍被环境策略拒绝**：GitHub 的「部署分支与标签」规则要求分支与 tag **分别配置**（`type: branch|tag`），此前加的 `v*` 是 branch 类型规则，v0.6.0 发布时 Pages 任务依旧 0 步失败。已改为 tag 类型规则 `v*`（保留 branch `main`），v0.6.0 的 Release 工作流重跑后部署成功。
+- `scripts/genfacade` 输出直接 gofmt 格式化；`go:generate` 在包目录内运行需显式 `-src .`，修复 CI 中「gofmt 检查」步骤门面 diff 误报。
+- wasm 首页 canonical / og:url 补末尾斜杠，与 Pages 实际地址一致。
 
 ## [0.6.0] - 2026-12-02
 

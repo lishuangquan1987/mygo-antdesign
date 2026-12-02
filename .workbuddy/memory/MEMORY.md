@@ -28,6 +28,9 @@
 - **设计 Token 导出**：`make tokens` → `tokens/*.json` + `tokens.css`，CI `-check` 守卫；改 theme 预设后必须重跑
 - 上游 mygo 缺陷：ui/date.go 的日历标题 `.Grow(1)` 在 Shrink(0) 容器里把整行撑满宽（widgets/native.go 的 Calendar 已包一层内容宽 Row 规避）
 
+- **统一入口 `ant/`**（2026-12-02）：由 `scripts/genfacade` 从 widgets/theme/extra/icon 生成（588 符号），使用者只 import `…/ant`；跨包重名用 renames 显式改名（图标常量 → `IconXxx`，`widgets.Icon` → `SVGIcon`），未登记冲突生成失败
+- **改任何导出符号后必须 `go generate ./widgets`**（CI 会重新生成并 diff，ant/ant.go 过期即红）
+
 ## 基线资产
 - samples/golden/gallery-*.png（3 张 960×640）、samples/golden/controls/（逐示例 4 组合）
 - images/gallery/（审计截图 220 张，gitignore 内不入库）

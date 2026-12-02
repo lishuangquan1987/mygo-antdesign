@@ -10,14 +10,17 @@ import (
 )
 
 // TestWatermarkClipsToHost 守护水印的绘制范围：水印只在包裹内容的矩形内
-// 平铺，不铺满整个窗口（覆盖层是窗口级的，早前用整窗矩形导致侧栏与工具条
-// 也被铺上水印）。
+// 平铺，不铺满整个窗口（早前用整窗矩形导致侧栏与工具条也被铺上水印）。
+//
+// 断言的是几何裁剪，与水印文字内容无关：这里用 ASCII 文案，避免 CI 镜像
+// 缺中文字体时「字形画不出来」导致两帧完全一致（那是字体环境问题，不是
+// 控件问题）。
 func TestWatermarkClipsToHost(t *testing.T) {
 	img := func(withWatermark bool) *image.RGBA {
 		tt := ui.NewTester(func(c *ui.Context) {
 			ui.Column(c).Fill().Padding(40).Children(func() {
 				if withWatermark {
-					widgets.Watermark(c, "内部资料", func() {
+					widgets.Watermark(c, "INTERNAL", func() {
 						ui.Column(c).Width(200).Height(80).Children(func() {})
 					})
 					return

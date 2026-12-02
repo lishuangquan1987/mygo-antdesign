@@ -16,37 +16,33 @@ import (
 //
 //	ant.Watermark(c, "内部资料", func() { ant.Paragraph(c, "正文") })
 //
-// 水印只覆盖内容自身的矩形（antd 同样限制在包裹容器内），不铺满整窗：
-// 覆盖层是窗口级的（ui.Overlay），用它绘制时必须按宿主矩形取范围，
-// 否则整页（含侧栏、工具条）都会被铺满。
+// 水印只覆盖内容自身的矩形（antd 同样限制在包裹容器内），不铺满整窗。
+// 实现用宿主上的 DrawOver（画在子级之后），而不是窗口级 ui.Overlay：
+// 覆盖层的绘制顺序与「宿主矩形回写」有先后依赖，首帧/无头渲染下容易
+// 画不出来（TestWatermarkClipsToHost 曾在 CI 上两帧完全一致）；DrawOver
+// 天然裁剪在宿主矩形内，也不会吃掉鼠标事件。
 func Watermark(c *ui.Context, text string, content func()) ui.Element {
 	t := c.Theme()
 	host := ui.Column(c).FillWidth()
-	// 宿主矩形在绘制阶段回写：覆盖层之后绘制，同帧即可读到。
-	area := ui.Local(host, "ant.watermark.area", func() ui.Rect { return ui.Rect{} })
-	host.Draw(func(_ *ui.Painter, r ui.Rect) { *area = r })
 	host.Children(content)
-	ui.Overlay(c, func() {
-		layer := ui.Box(c).Fill().IgnoreInput(true).PassThrough()
-		layer.Draw(func(p *ui.Painter, _ ui.Rect) {
-			r := *area
-			if r.W <= 0 || r.H <= 0 {
-				return
+	host.DrawOver(func(p *ui.Painter, r ui.Rect) {
+		if r.W <= 0 || r.H <= 0 {
+			return
+		}
+		size := internal.Rem(t, 0.9)
+		// antd 水印默认字色 rgba(0,0,0,0.15)；过低的 8% 在浅色底上几乎看不出。
+		col := t.Text.Alpha(0.15)
+		stepX := t.Space(30)
+		stepY := t.Space(18)
+		// 首行/首列从宿主左上角起排（不偏移半格）：宿主高度不足半格时
+		// （例如只包一行文字，22px < stepY/2=36px）原来循环一次都不执行，
+		// 水印整块不渲染，示例看起来像控件坏了。末行/末列用 y+size 判定，
+		// 保证字形不越出宿主矩形（TestWatermarkClipsToHost）。
+		for y := r.Y; y+size <= r.Y+r.H; y += stepY {
+			for x := r.X; x < r.X+r.W; x += stepX {
+				p.Text(x, y, text, size, col)
 			}
-			size := internal.Rem(t, 0.9)
-			col := t.Text.Alpha(0.08)
-			stepX := t.Space(30)
-			stepY := t.Space(18)
-			// 首行/首列从宿主左上角起排（不偏移半格）：宿主高度不足半格时
-			// （例如只包一行文字，22px < stepY/2=36px）原来循环一次都不执行，
-			// 水印整块不渲染，示例看起来像控件坏了。末行/末列用 y+size 判定，
-			// 保证字形不越出宿主矩形（TestWatermarkClipsToHost）。
-			for y := r.Y; y+size <= r.Y+r.H; y += stepY {
-				for x := r.X; x < r.X+r.W; x += stepX {
-					p.Text(x, y, text, size, col)
-				}
-			}
-		})
+		}
 	})
 	return host
 }

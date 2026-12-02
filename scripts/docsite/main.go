@@ -54,6 +54,7 @@ var (
 	flagGolden  = flag.String("golden", "samples/golden/controls", "逐示例截图基线目录")
 	flagVersion = flag.String("version", "dev", "构建版本（写入页脚与 sitemap）")
 	flagOGImage = flag.String("og-image", "docs/images/gallery.png", "复制为 og-image.png 的分享预览图（不存在则跳过）")
+	flagTokens  = flag.String("tokens", "tokens", "设计 Token 目录（由 scripts/tokens 生成），整体复制到站点的 /tokens/")
 	flagRepo    = flag.String("repo", "https://github.com/lishuangquan1987/mygo-antdesign", "仓库地址")
 )
 
@@ -207,7 +208,7 @@ func headerNav() template.HTML {
 }
 
 func footerNav(buildDate string) template.HTML {
-	return template.HTML(`<footer><span>mygo-antdesign · 版本 ` + template.HTMLEscapeString(*flagVersion) + ` · 构建于 ` + buildDate + ` · <a href="` + *flagRepo + `/blob/main/scripts/docsite/main.go">本页由 scripts/docsite 自动生成</a></span><span><a href="` + *flagRepo + `/blob/main/LICENSE">MIT License</a> · <a href="` + *flagRepo + `/blob/main/NOTICE.md">NOTICE</a></span></footer>`)
+	return template.HTML(`<footer><span>mygo-antdesign · 版本 ` + template.HTMLEscapeString(*flagVersion) + ` · 构建于 ` + buildDate + ` · <a href="` + *flagRepo + `/blob/main/scripts/docsite/main.go">本页由 scripts/docsite 自动生成</a></span><span><a href="` + *flagSite + `/tokens/tokens.css">设计 Token（CSS）</a> · <a href="` + *flagRepo + `/blob/main/LICENSE">MIT License</a> · <a href="` + *flagRepo + `/blob/main/NOTICE.md">NOTICE</a></span></footer>`)
 }
 
 const pageTmpl = `{{.Head}}
@@ -252,7 +253,7 @@ const indexTmpl = `{{.Head}}
 <div class="catalog">
 <div class="breadcrumb"><a href="{{.Site}}/">首页</a> / 控件文档</div>
 <h1>控件文档 <small>{{.Total}} 个控件页</small></h1>
-<p class="intro">Ant Design 风格的 Go 原生 UI 控件库（基于 <a href="https://github.com/egoist/mygo" rel="noopener">MyGo</a>）。每页包含该控件的全部可运行示例代码与截图；点击页内「在浏览器中交互体验」可直接打开 wasm 在线预览。安装：<code>go get github.com/lishuangquan1987/mygo-antdesign/widgets@latest</code></p>
+<p class="intro">Ant Design 风格的 Go 原生 UI 控件库（基于 <a href="https://github.com/egoist/mygo" rel="noopener">MyGo</a>）。每页包含该控件的全部可运行示例代码与截图；点击页内「在浏览器中交互体验」可直接打开 wasm 在线预览。安装：<code>go get github.com/lishuangquan1987/mygo-antdesign/widgets@latest</code>。设计 Token（与 Gallery 逐字段一致的 4 套预设）：<a href="{{.Site}}/tokens/tokens.css">CSS Variables</a> · <a href="{{.Site}}/tokens/light-standard.json">JSON</a></p>
 {{range .Categories}}
 <h2 id="{{.Name}}">{{.Name}}（{{len .Items}}）</h2>
 <ul>{{range .Items}}<li><a href="{{.Slug}}.html">{{.Name}}</a><span class="zh">{{.Zh}}</span><span class="sum">{{.Summary}}</span></li>{{end}}</ul>
@@ -323,6 +324,13 @@ func generate() {
 	}
 	robots := "User-agent: *\nAllow: /\n\nSitemap: " + *flagSite + "/sitemap.xml\n"
 	_ = os.WriteFile(filepath.Join(*flagOut, "robots.txt"), []byte(robots), 0o644)
+
+	// 设计 Token：把 scripts/tokens 生成的文件原样发布到 /tokens/，供设计师与
+	// 前端直接下载（docs/04-theme-system.md）。
+	if err := copyDir(*flagTokens, filepath.Join(*flagOut, "tokens")); err != nil {
+		fmt.Fprintf(os.Stderr, "docsite: 复制设计 Token 失败: %v\n", err)
+		os.Exit(1)
+	}
 
 	var sitemap strings.Builder
 	sitemap.WriteString(`<?xml version="1.0" encoding="UTF-8"?>` + "\n")
@@ -415,6 +423,30 @@ func generate() {
 	writeTemplate(filepath.Join(ctrlDir, "index.html"), indexTmpl, iv)
 
 	fmt.Printf("docsite: 生成 %d 个控件页、%d 张截图、目录页与 sitemap → %s\n", len(pages), len(copied), ctrlDir)
+}
+
+// copyDir 把 src 下的普通文件复制到 dst（不递归；tokens/ 是平铺目录）。
+func copyDir(src, dst string) error {
+	entries, err := os.ReadDir(src)
+	if err != nil {
+		return err
+	}
+	if err := os.MkdirAll(dst, 0o755); err != nil {
+		return err
+	}
+	for _, e := range entries {
+		if e.IsDir() {
+			continue
+		}
+		data, err := os.ReadFile(filepath.Join(src, e.Name()))
+		if err != nil {
+			return err
+		}
+		if err := os.WriteFile(filepath.Join(dst, e.Name()), data, 0o644); err != nil {
+			return err
+		}
+	}
+	return nil
 }
 
 // writeTemplate 以 data 渲染模板（页面模板直接取结构体字段）并写入文件。

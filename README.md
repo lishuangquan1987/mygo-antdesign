@@ -210,6 +210,7 @@ right := theme.Sub(c, theme.Dark())
 - Token → `ui.Theme` 的完整映射见 [docs/04](docs/04-theme-system.md)。
 - 标准/紧凑的数值规范见 [docs/05](docs/05-compact-density.md)。
 - 控件内部禁止裸颜色/裸间距，由 `go run ./internal/check` 静态把关。
+- 设计 Token 可导出为 CSS Variables / JSON（见 [`tokens/`](tokens/)，`make tokens` 重新生成），方便与设计稿对齐；在线文档页脚与 Release 附件都可下载。
 
 ## 开发与测试
 

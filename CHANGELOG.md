@@ -6,6 +6,7 @@
 
 ### 新增
 
+- **设计 Token 导出（CSS Variables / JSON）**：`theme.Export` / `theme.ExportCSS` / `theme.CSSVarName` 把 `AntToken` 转成 antd v5 命名的键值对与 CSS 自定义属性；新增 `scripts/tokens`（`make tokens`）生成 `tokens/light-standard.json`、`dark-standard.json`、`light-compact.json`、`dark-compact.json` 与 `tokens.css`（`:root` + 4 个 `.ant-<预设>` 类）。CI / `make check` 用 `-check` 守卫过期，Release 附带 `mygo-ant-design-tokens-<版本>.zip`，静态文档站 `/tokens/` 与页脚「设计 Token（CSS）」可直接下载。
 - **Godoc Example 扩充到 14 个**：新增 `ExampleSelect` / `ExampleSelectMulti` / `ExampleTabs` / `ExampleModal` / `ExampleDrawer` / `ExampleNotification` / `ExampleSteps` / `ExamplePagination`（`widgets`）与 `ExampleTree` / `ExampleUpload` / `ExampleCarousel`（`extra`），全部用 `ui.NewTester` 渲染并带真实 `// Output:`，pkg.go.dev 上可直接运行。
 
 ### 重构

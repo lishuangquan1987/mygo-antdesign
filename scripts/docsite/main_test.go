@@ -13,13 +13,16 @@ import (
 // 线上文档站静默变成空页）。
 func TestGenerate(t *testing.T) {
 	out := t.TempDir()
-	for k, v := range map[string]string{"out": out, "golden": "../../samples/golden/controls", "og-image": "../../docs/images/gallery.png"} {
+	for k, v := range map[string]string{"out": out, "golden": "../../samples/golden/controls", "og-image": "../../docs/images/gallery.png", "tokens": "../../tokens"} {
 		if err := flag.Set(k, v); err != nil {
 			t.Fatal(err)
 		}
 	}
 	generate()
-	for _, f := range []string{"controls/index.html", "controls/button.html", "sitemap.xml", "robots.txt", "llms.txt", "favicon.svg"} {
+	for _, f := range []string{
+		"controls/index.html", "controls/button.html", "sitemap.xml", "robots.txt",
+		"llms.txt", "favicon.svg", "tokens/tokens.css", "tokens/light-standard.json",
+	} {
 		if _, err := os.Stat(filepath.Join(out, f)); err != nil {
 			t.Fatalf("缺少产物 %s: %v", f, err)
 		}
@@ -33,6 +36,9 @@ func TestGenerate(t *testing.T) {
 		if !strings.Contains(page, want) {
 			t.Errorf("控件页缺少 %s", want)
 		}
+	}
+	if !strings.Contains(page, "tokens/tokens.css") {
+		t.Error("页脚缺少设计 Token 下载入口")
 	}
 	if strings.Contains(page, "ZgotmplZ") {
 		t.Error("控件页存在模板转义占位符 ZgotmplZ")

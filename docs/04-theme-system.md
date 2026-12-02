@@ -166,12 +166,38 @@ theme.Sub(c *ui.Context, t *AntToken) ui.Element // 内部 ui.Themed(c, t.toThem
 
 > 早期草案中的 `PresetLight` / `PresetDark` / `PresetHighContrast` 名称**不存在**；高对比（`WithPreferences`）留待后续版本，见 ADR 0002。
 
+## 设计 Token 导出（CSS Variables / JSON）
+
+`theme.Export` 把 `AntToken` 转成 antd v5 命名的有序键值对，`theme.ExportCSS` 再渲染为 CSS 自定义属性；`scripts/tokens` 用它们生成四套预设，供设计与前端直接使用（不必从 Go 代码里抄数值）：
+
+| 文件 | 内容 |
+| --- | --- |
+| `tokens/light-standard.json` | 亮色标准密度（键名对齐 antd v5：`colorPrimary`、`borderRadius`…） |
+| `tokens/dark-standard.json` | 暗色标准密度 |
+| `tokens/light-compact.json` / `tokens/dark-compact.json` | 紧凑密度（圆角 4、字号 13、Spacing 3） |
+| `tokens/tokens.css` | CSS Variables：`:root` 为亮色标准，另有 `.ant-<预设名>` 四个类 |
+
+```go
+// 在 Go 里直接取同一份数据（例如生成设计稿说明或自定义样式表）
+for _, e := range theme.Export(theme.Dark()) {
+	fmt.Println(theme.CSSVarName(e.Name), "=", e.Value) // --ant-color-primary = #1668dc
+}
+```
+
+```bash
+make tokens          # 重新生成 tokens/（改主题后必须执行）
+make tokens-check    # 校验仓库里的 tokens/ 是否与预设一致（CI 门禁）
+```
+
+前端引用 `tokens/tokens.css` 后用 `var(--ant-color-primary)`；设计师用 `light-standard.json` 对齐画板数值。发布时该目录随 Release 打成 `mygo-ant-design-tokens-<版本>.zip`，静态文档站 `/tokens/` 也可直接下载（页脚「设计 Token（CSS）」）。
+
 ## 一致性校验（防回归）
 
 1. **单测**：`theme/theme_test.go` 验证 Token→Theme 各字段映射、密度数值与 `Apply`/`Sub` 行为。
 2. **静态检查**：`go run ./internal/check` 扫描 `widgets/`、`extra/` 的非测试代码，禁止裸 `ui.Hex` / `ui.RGB` / `ui.RGBA` / `ui.Oklch` 与裸间距字面量（0 与 1px 描边豁免）；`theme/`、`icon/`、测试文件不扫描。
 3. **视觉回归**：`gallery` 包用 `ui.NewTester` 无窗口渲染 3 种组合（亮/暗标准 + 亮紧凑），与 `samples/golden/gallery-*.png` 逐字节比对；并排对比含加载动画，由交互测试覆盖。
 4. **切换测试**：`TestGalleryInteractions` 运行时切换主题/密度，断言无 panic、示例区不丢失。
+5. **Token 导出**：`tokens/` 与四套预设逐字段一致，`make tokens-check`（CI 步骤 + `scripts/tokens` 单测）守卫，防止主题改了而导出文件过期。
 
 ## 未实现 / TODO
 

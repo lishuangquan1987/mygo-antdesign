@@ -75,6 +75,9 @@ jobs:
       - name: 样式铁律静态检查
         run: go run ./internal/check
 
+      - name: 设计 Token 是否为最新
+        run: go run ./scripts/tokens -out tokens -check
+
   lint:
     name: Lint (golangci-lint)
     runs-on: ubuntu-latest

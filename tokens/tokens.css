@@ -1,0 +1,67 @@
+/* mygo-antdesign design tokens（由 go run ./scripts/tokens 生成，勿手改）。
+   与 Gallery 的 theme.AntToken 逐字段一致；键名对齐 antd v5。 */
+
+:root,
+.ant-light-standard {
+  --ant-color-primary: #1677ff;
+  --ant-color-success: #52c41a;
+  --ant-color-warning: #faad14;
+  --ant-color-error: #ff4d4f;
+  --ant-color-info: #1677ff;
+  --ant-color-text: rgba(0, 0, 0, 0.88);
+  --ant-color-text-secondary: rgba(0, 0, 0, 0.65);
+  --ant-color-bg-container: #ffffff;
+  --ant-color-bg-layout: #f5f5f5;
+  --ant-color-border: #d9d9d9;
+  --ant-border-radius: 6;
+  --ant-font-size: 14;
+  --ant-spacing: 4;
+}
+
+.ant-dark-standard {
+  --ant-color-primary: #1668dc;
+  --ant-color-success: #49aa19;
+  --ant-color-warning: #d89614;
+  --ant-color-error: #dc4446;
+  --ant-color-info: #1668dc;
+  --ant-color-text: rgba(255, 255, 255, 0.85);
+  --ant-color-text-secondary: rgba(255, 255, 255, 0.65);
+  --ant-color-bg-container: #141414;
+  --ant-color-bg-layout: #000000;
+  --ant-color-border: rgba(255, 255, 255, 0.15);
+  --ant-border-radius: 6;
+  --ant-font-size: 14;
+  --ant-spacing: 4;
+}
+
+.ant-light-compact {
+  --ant-color-primary: #1677ff;
+  --ant-color-success: #52c41a;
+  --ant-color-warning: #faad14;
+  --ant-color-error: #ff4d4f;
+  --ant-color-info: #1677ff;
+  --ant-color-text: rgba(0, 0, 0, 0.88);
+  --ant-color-text-secondary: rgba(0, 0, 0, 0.65);
+  --ant-color-bg-container: #ffffff;
+  --ant-color-bg-layout: #f5f5f5;
+  --ant-color-border: #d9d9d9;
+  --ant-border-radius: 4;
+  --ant-font-size: 13;
+  --ant-spacing: 3;
+}
+
+.ant-dark-compact {
+  --ant-color-primary: #1668dc;
+  --ant-color-success: #49aa19;
+  --ant-color-warning: #d89614;
+  --ant-color-error: #dc4446;
+  --ant-color-info: #1668dc;
+  --ant-color-text: rgba(255, 255, 255, 0.85);
+  --ant-color-text-secondary: rgba(255, 255, 255, 0.65);
+  --ant-color-bg-container: #141414;
+  --ant-color-bg-layout: #000000;
+  --ant-color-border: rgba(255, 255, 255, 0.15);
+  --ant-border-radius: 4;
+  --ant-font-size: 13;
+  --ant-spacing: 3;
+}

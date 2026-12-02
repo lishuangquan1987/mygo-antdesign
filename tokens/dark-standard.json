@@ -1,0 +1,21 @@
+{
+  "name": "dark-standard",
+  "label": "暗色 · 标准密度",
+  "theme": "dark",
+  "density": "standard",
+  "tokens": {
+    "borderRadius": "6",
+    "colorBgContainer": "#141414",
+    "colorBgLayout": "#000000",
+    "colorBorder": "rgba(255, 255, 255, 0.15)",
+    "colorError": "#dc4446",
+    "colorInfo": "#1668dc",
+    "colorPrimary": "#1668dc",
+    "colorSuccess": "#49aa19",
+    "colorText": "rgba(255, 255, 255, 0.85)",
+    "colorTextSecondary": "rgba(255, 255, 255, 0.65)",
+    "colorWarning": "#d89614",
+    "fontSize": "14",
+    "spacing": "4"
+  }
+}

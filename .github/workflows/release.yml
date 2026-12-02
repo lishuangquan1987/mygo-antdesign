@@ -205,6 +205,63 @@ jobs:
           gh release upload "$TAG" "$tmp/SHA256SUMS" --repo "${{ github.repository }}" --clobber
           echo "已生成 SHA256SUMS（$(wc -l < "$tmp/SHA256SUMS") 个归档）" >> "$GITHUB_STEP_SUMMARY"
 
+  # 设计 Token：把 theme 的四套预设（亮/暗 × 标准/紧凑）导出为 JSON 与 CSS
+  # Variables，作为 Release 附件发布，供设计师 / 前端直接下载使用
+  # （见 docs/04-theme-system.md 与 scripts/tokens）。
+  tokens:
+    name: 设计 Token（Release 附件）
+    if: startsWith(github.event.release.tag_name || inputs.tag || '', 'v')
+    runs-on: ubuntu-latest
+    steps:
+      - name: 解析发布 tag
+        id: meta
+        env:
+          RELEASE_TAG: ${{ github.event.release.tag_name }}
+          INPUT_TAG: ${{ inputs.tag }}
+        run: |
+          set -euo pipefail
+          tag="${RELEASE_TAG:-}"
+          if [ -z "$tag" ]; then tag="${INPUT_TAG:-}"; fi
+          if [ -z "$tag" ]; then
+            echo "::error::无法确定发布 tag"
+            exit 1
+          fi
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+          echo "version=${tag#v}" >> "$GITHUB_OUTPUT"
+
+      - name: 检出代码
+        uses: actions/checkout@v7
+        with:
+          ref: ${{ steps.meta.outputs.tag }}
+
+      - name: 安装 Go
+        uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
+          cache: true
+
+      - name: 生成 Token 并打包
+        env:
+          VERSION: ${{ steps.meta.outputs.version }}
+        run: |
+          set -euo pipefail
+          go run ./scripts/tokens -out dist/tokens
+          # 先校验仓库里的 tokens/ 未被手改后遗漏重生成
+          go run ./scripts/tokens -out tokens -check
+          cd dist
+          zip -r "mygo-ant-design-tokens-${VERSION}.zip" tokens
+          unzip -l "mygo-ant-design-tokens-${VERSION}.zip"
+
+      - name: 上传到 Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ steps.meta.outputs.tag }}
+        run: |
+          set -euo pipefail
+          gh release upload "$TAG" dist/mygo-ant-design-tokens-*.zip \
+            --repo "${{ github.repository }}" --clobber
+          echo "- 已上传设计 Token 附件" >> "$GITHUB_STEP_SUMMARY"
+
   # 在线预览：把 Gallery 构建为 Web/WASM 静态站点并部署到 GitHub Pages。
   # Release 发布与手动触发（填 tag）都会运行：用该 tag 的代码构建，预览站
   # 更新为该版本内容，与安装包保持一致。

@@ -171,7 +171,7 @@ GALLERY_CAPTURE=1 GALLERY_CAPTURE_PAGES="Button,Table,Modal" \
 - [ ] 成功 `#52C41A` / 警告 `#FAAD14` / 错误 `#FF4D4F` / 信息 `#1677FF`
 - [ ] 文字主色 rgba(0,0,0,0.88)、次要 rgba(0,0,0,0.65)、禁用 rgba(0,0,0,0.25)；暗色对应白系
 - [ ] 圆角 `borderRadius` = 6px（按钮、输入框等）
-- [ ] 字号 14px；控件高度 large 40 / middle 32 / small 24（紧凑密度按 docs/05 缩放）
+- [ ] 字号 14px；控件高度 large 40 / middle 32 / small 24（紧凑密度按 docs/design/05 缩放）
 
 ### B. 交互状态规则（重点，逐张对比）
 
@@ -185,7 +185,7 @@ GALLERY_CAPTURE=1 GALLERY_CAPTURE_PAGES="Button,Table,Modal" \
 
 ### C. 布局度量
 
-- [ ] 按钮内边距、图标-文字间距符合 docs/05 数值表
+- [ ] 按钮内边距、图标-文字间距符合 docs/design/05 数值表
 - [ ] hover/pressed 的色阶过渡自然，无突变脏色（裸 #hex 或残留旧色）
 
 ## 4. Gallery 截图审查清单
@@ -205,14 +205,14 @@ GALLERY_CAPTURE=1 GALLERY_CAPTURE_PAGES="Button,Table,Modal" \
 - [ ] 字号下限：antd 最小字号 12px（fontSizeSmall）；低于 12px 的文本在 DirectWrite 下必然发虚，发现即改用 `internal.FontText`
 - [ ] 代码区（展开态）语法高亮正常、行号区无错位
 
-**发现问题的修复路径**：布局/排版改 `gallery/`（`app.go` 的 demoCard/header/sidebar、`home.go`）；示例内容改 `samples/<分组>/demo.go` 对应 `XxxDemo`；控件本体视觉改 `widgets/`、`extra/`（状态色映射必须在 `internal/variant.go`）。
+**发现问题的修复路径**：布局/排版改 `gallery/`（`app.go` 的 demoCard/header/sidebar、`home.go`）；示例内容改 `samples/<分组>/demo.go` 对应 `XxxDemo`；控件本体视觉改 `internal/widgets/`、`internal/extra/`（状态色映射必须在 `internal/variant.go`）。
 
 ## 5. 已知坑位
 
 1. **placeholder 不可作为探针**：`ui.Tester.Find` 只匹配文本节点，Input 的 placeholder `Find` 不到 → 用 `InputLabel` 的 label 文本定位，点击坐标取 label 右侧输入区或直接接受跳过（工具会打印 `[跳过交互态]`）。
 2. **focus 是点击后聚焦态**：`ClickAt` 会同时触发 hover + active + focus，截图是复合态；键盘 focus-visible（Tab 聚焦）目前无法模拟，记录差异即可。
 3. **动画帧不稳定**：Spinner/加载动画逐帧像素不同，不做逐字节对比，也勿纳入 golden 基线（参照 samples/golden_test.go 的 `animated` 排除表）。
-4. **字体跨平台差异**：截图逐字节比对只在同平台有效；goldens 带 manifest.json 平台标记（见 docs/07 第 8 节）。人工审读不受影响。
+4. **字体跨平台差异**：截图逐字节比对只在同平台有效；goldens 带 manifest.json 平台标记（见 docs/design/07 第 8 节）。人工审读不受影响。
 5. **不要提交 images/ 与 .audit/**：均已 gitignore；需要留档的结论写进提交说明或 docs。
 6. **`head -N` 会杀死长跑脚本**：`python driver.py | head -50` 在缓冲区写满后 SIGPIPE 掉被测脚本，导致只跑了一部分页却看似正常结束。长任务一律 `> log.txt 2>&1` 落盘后再 `tail`。
 7. **Windows MCP：只认 `MyGoWindow`**：`launch_app` 会同时产生控制台窗口；按 title 找窗口可能命中控制台。用 `list_windows()` 按 `className` 过滤，或直接用 `launch_app` 返回的 `observedNewWindows`。

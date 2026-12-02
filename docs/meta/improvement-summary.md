@@ -1,5 +1,8 @@
 # mygo-antdesign 改进落地总结（v0.6.0 + 补充轮）
 
+> 说明：文中数字与路径为当时状态；0.7 开发中已把实现包下沉 `internal/`（对外只有 `ant`），
+> 当前目录结构见 [README](../../README.md#project-layout)。
+>
 > 依据：[改进分析报告](./improvement-analysis.md) · 第一轮落地：2026-12-02（v0.6.0 已发布）· **补充轮：2026-12-02，覆盖分析报告 P1/P2 中剩余的 8 个 Issue（#6–#13）** · 在线预览与文档：<https://lishuangquan1987.github.io/mygo-antdesign/> · 静态控件文档：<https://lishuangquan1987.github.io/mygo-antdesign/controls/>
 
 ## 一、完成情况总览

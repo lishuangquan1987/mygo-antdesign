@@ -54,7 +54,7 @@ var animated = map[string]bool{
 	"选择控件/开关加载中":            true, // 加载态内含旋转指示
 }
 
-// TestControlScreenshots 生成/比对「逐示例」截图基线（docs/07 §5.2 / F6）：
+// TestControlScreenshots 生成/比对「逐示例」截图基线（docs/design/07 §5.2 / F6）：
 // 每个示例按 4 种亮暗 × 密度组合以 480×360 渲染，与
 // samples/testdata/golden/controls/ 逐字节比对；首次运行生成基线。跨平台只渲染
 // 不比对（基线带 manifest 平台信息）。

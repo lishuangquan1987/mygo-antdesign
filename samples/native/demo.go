@@ -1,4 +1,4 @@
-// Package native 提供「按 MyGo 原生命名补齐」的控件示例（docs/02 覆盖矩阵）。
+// Package native 提供「按 MyGo 原生命名补齐」的控件示例（docs/design/02 覆盖矩阵）。
 package native
 
 import (

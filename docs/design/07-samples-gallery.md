@@ -14,7 +14,7 @@ WPF 的 Material Design 示例程序之所以经典，是因为它做到了三�
 
 三个硬指标：
 
-- **示例覆盖率**：`widgets/` 与 `extra/` 中每个控件至少 1 个示例页；高频控件覆盖全部变体。当前按分类成组（一个分组覆盖多个控件），由 Gallery 侧栏按分组浏览，**视为最终形态**（逐控件拆分不做）。
+- **示例覆盖率**：`internal/widgets/` 与 `internal/extra/` 中每个控件至少 1 个示例页；高频控件覆盖全部变体。当前按分类成组（一个分组覆盖多个控件），由 Gallery 侧栏按分组浏览，**视为最终形态**（逐控件拆分不做）。
 - **四维展示**：主题（亮/暗/品牌色）× 密度（标准/紧凑）× 尺寸（大/中/小）× 状态（默认/禁用/加载/选中/错误）。**当前：主题、密度、字号与全局尺寸均由 Gallery 全局切换；状态写在示例内部**。
 - **代码即示例**：展示的代码片段来自真实源码，不是手写的「示意代码」。
 
@@ -23,7 +23,7 @@ WPF 的 Material Design 示例程序之所以经典，是因为它做到了三�
 | 能力 | WPF / Web 做法 | MyGo 做法 |
 | --- | --- | --- |
 | 主题切换 | 切换全局资源字典 / CSS 变量 | `c.SetTheme(&t)`，下一帧全变 |
-| **同屏对比亮/暗** | 需两个窗口或复杂逻辑 | `theme.Sub(c, t)`（内部 `ui.Themed`）——同一屏并排渲染亮色与暗色，弹层/Tooltip 自动跟随 |
+| **同屏对比亮/暗** | 需两个窗口或复杂逻辑 | `ant.Sub(c, t)`（内部 `ui.Themed`）——同一屏并排渲染亮色与暗色，弹层/Tooltip 自动跟随 |
 | 截图回归 | 额外截图工具 | `ui.NewTester` 无窗口渲染 PNG，同一套示例直接出基线 |
 | 代码展示 | 静态文本 | 真实源码 `go:embed` + 标记提取 + `ui/editor` 只读代码视图（语法高亮 + 行号） |
 | 即时刷新 | 手动触发渲染 | view = f(state)，切换器改 state 即可 |
@@ -126,7 +126,7 @@ func All() []WidgetDemo
 - **左侧**：「组件总览」首页入口 + 搜索框 + 按分类分组的控件页列表（每控件一行：中文名 + 英文名，对齐 antd 官网双语形制；分类标题行尾显示控件数量）。
 - **中部**：组件总览（标题 + 按分类分区的组件卡片栅格：图标 + 中文名 + 英文名，MyGo 独有控件带「MyGo」角标）或控件页的示例卡片流，每张卡片 = 序号标题 + 描述 + 实时预览 + 可展开的 `ui/editor` 只读代码视图（默认折叠、展开时才构建，性能友好），右上角「复制代码」。
 - **顶部控制条**：亮/暗、标准/紧凑、尺寸（大/中/小）、字号（12/14/16）、4 个品牌色块、亮暗对比与密度对比开关。
-- **并排对比模式**：`theme.Sub` 左右两栏——亮暗对比（左亮右暗）或密度对比（左标准右紧凑），携带当前品牌色。
+- **并排对比模式**：`ant.Sub` 左右两栏——亮暗对比（左亮右暗）或密度对比（左标准右紧凑），携带当前品牌色。
 
 控制条只改 `Gallery` 的 app state，view 函数是 state 的函数，下一帧全部示例自动重绘——**不需要逐个刷新示例**。
 
@@ -139,8 +139,8 @@ func All() []WidgetDemo
 | 侧栏按 `Category` 分组 | ✅ | 7 个分类（通用/布局/导航/数据录入/数据展示/反馈/其他，对齐 antd 官网） |
 | 侧栏搜索 / 过滤 | ✅ | 匹配控件名、简介与分类名 |
 | 分类计数（每分类控件数） | ✅ | 分类标题行尾显示控件数量 |
-| 全局尺寸切换（大/中/小） | ✅ | 顶部「尺寸」通过 `theme.WithSpacing/WithRadius/WithFontSize` 统一缩放 |
-| 字号切换（12/14/16） | ✅ | 顶部「字号」通过 `theme.WithFontSize` 全局生效 |
+| 全局尺寸切换（大/中/小） | ✅ | 顶部「尺寸」通过 `ant.WithSpacing/WithRadius/WithFontSize` 统一缩放 |
+| 字号切换（12/14/16） | ✅ | 顶部「字号」通过 `ant.WithFontSize` 全局生效 |
 | 标准/紧凑并排 | ✅ | 顶部「密度对比」 |
 | 亮/暗并排 | ✅ | 顶部「亮暗对比」 |
 | 代码复制按钮 | ✅ | `c.WriteClipboard` |
@@ -259,6 +259,9 @@ go run ./tools/visualcheck -group 数据展示 -theme compact
 > 早期文档写的 `docs/screenshots/<widget>-<variant>-<theme>-<density>.png` 与「每个示例 × 组合」**尚未实现**；当前只有 Gallery 级 3 张基线，且基线带平台属性。并排对比模式包含加载动画（`ui.Spinner`），逐帧像素不稳定，由交互测试覆盖。彻底解决需要固定字体（`ui.RegisterFont`）或按平台提交多套基线。
 >
 > 重建基线：删除 `samples/testdata/golden/*.png` 与 `manifest.json` 后跑 `go test ./gallery -run TestGalleryBaselines`（会在当前平台生成新基线）。
+>
+> 时间相关的示例（Calendar）统一把受控日期固定在过去月份：`ui.Calendar` 会给「今天」描边，
+> 若示例展示当前月份，截图基线会随日期漂移（每天都要重拍）。
 >
 > 在非基线平台自检：`GOLDEN_TOLERANCE=1 go test ./gallery ./samples -run 'TestGalleryBaselines|TestControlScreenshots' -v`（日志会打印每张图的差异占比，可据此调整 `GOLDEN_DIFF_DELTA` / `GOLDEN_DIFF_RATIO`）。
 

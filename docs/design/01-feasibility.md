@@ -1,5 +1,8 @@
 # 01 · 可行性分析
 
+> 本文是 2026-11-27 立项时的可行性分析快照：结论仍然成立，但其中的构造函数/示例数量反映当时状态。
+> 当前数字与控件清单以 [README](../../README.md) 与 [02 控件映射](02-widget-mapping.md) 为准。
+
 > **核对基线**：MyGo **v0.10.0**（`go.mod` 锁定）、Go **1.27.4**、本库 v0.1.0 已发布（v0.3 开发中），核对日期 2026-11-27。
 > 本文是立项时的可行性论证；早期的 `v0.7` 版本引用、以及「约 0.7 API 可能变动」等描述已按当前基线修正。落地进度见 [06 开发计划](06-development-plan.md)。
 
@@ -70,10 +73,10 @@ Ant Design 有而 MyGo 无的控件（分页、级联选择、穿梭框、上传
 ┌──────────────────────────────────────────────────────────┐
 │  应用层   用户代码：ui.View(app.view) + 主题选择器          │
 ├──────────────────────────────────────────────────────────┤
-│  控件层   widgets/ 换肤控件   ·   extra/ 缺口控件           │
+│  控件层   internal/widgets/ 换肤控件   ·   internal/extra/ 缺口控件           │
 │           （函数签名对齐 MyGo，外观对齐 Ant Design）        │
 ├──────────────────────────────────────────────────────────┤
-│  主题层   theme/ AntToken → ui.Theme 映射 · 预设 · 密度档   │
+│  主题层   internal/theme/ AntToken → ui.Theme 映射 · 预设 · 密度档   │
 ├──────────────────────────────────────────────────────────┤
 │  底座层   MyGo package ui：Theme / Base / Element / 颜色    │
 └──────────────────────────────────────────────────────────┘
@@ -86,9 +89,9 @@ Ant Design 有而 MyGo 无的控件（分页、级联选择、穿梭框、上传
 | 维度 | 现状 |
 | --- | --- |
 | 主题层 | ✅ `AntToken` + `Light()` / `Dark()` + `Apply` / `Sub`，单测覆盖映射与密度 |
-| 换肤控件 | ✅ `widgets/`（包 `ant`）137 个构造函数，覆盖 MyGo 绝大多数原生控件与 Base 原语 |
-| 缺口控件 | ✅ `extra/` 7 个（Tree / Upload / Transfer / Carousel / QRCode / Cascader / TreeSelect）+ `widgets/` 内自建（Pagination / Steps / Alert / Card / Tag / Badge / Empty / Result / Skeleton / Statistic / Descriptions / Timeline / Spin 等） |
-| 图标 | ✅ 44 个 antd outlined 常量 + `icon.Icon` |
+| 换肤控件 | ✅ `internal/widgets/`（包 `widgets`，由 `ant` 导出）137 个构造函数，覆盖 MyGo 绝大多数原生控件与 Base 原语 |
+| 缺口控件 | ✅ `internal/extra/` 7 个（Tree / Upload / Transfer / Carousel / QRCode / Cascader / TreeSelect）+ `internal/widgets/` 内自建（Pagination / Steps / Alert / Card / Tag / Badge / Empty / Result / Skeleton / Statistic / Descriptions / Timeline / Spin 等） |
+| 图标 | ✅ 44 个 antd outlined 常量 + `ant.Icon` |
 | 示例 | ◐ 13 个示例分组 / 84 个示例片段；按全覆盖矩阵继续补齐 |
 | Gallery | ✅ 侧栏 + 搜索 + 分类目录 + 卡片流 + 主题/密度/字号/全局尺寸/品牌色切换 + 亮暗/密度并排对比 + `ui/editor` 只读代码视图 |
 | 视觉回归 | ✅ 3 张 Gallery 级 + 324 张逐示例截图基线（4 组合 × 81 示例，`samples/testdata/golden/`，按平台生效） |

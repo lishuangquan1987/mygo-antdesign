@@ -3,7 +3,7 @@
 
 # mygo-ant-design-gallery 的 Homebrew formula。
 #
-# 由 scripts/pkgmeta 依据 Release 的 SHA256SUMS 生成；发布新版本时在 tap 仓库
+# 由 tools/pkgmeta 依据 Release 的 SHA256SUMS 生成；发布新版本时在 tap 仓库
 # （homebrew-tap/Formula/mygo-ant-design-gallery.rb）覆盖此文件即可。
 class MygoAntDesignGallery < Formula
   desc "Ant Design style widget library gallery for MyGo (Go native UI)"

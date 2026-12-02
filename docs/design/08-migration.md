@@ -17,18 +17,18 @@ import (
 )
 
 func (app *App) view(c *ui.Context) {
-    theme.Apply(c, theme.Light())            // 或 theme.Dark()；token 可运行时替换
+    ant.Apply(c, ant.Light())            // 或 ant.Dark()；token 可运行时替换
     // ... 之后构建的控件全部拿到 antd 主题
 }
 ```
 
-- **全局切换**：`theme.Apply(c, token)` 每帧调用安全，`token` 换成
-  `theme.Dark(theme.WithPrimary(ui.Hex("#7c3aed")))` 即整窗变色。
-- **局部切换**：`theme.Sub(c, token)` 返回 `ui.Themed` 容器，适合亮暗并排预览、独立主题面板。
-- **紧凑密度（上位机 / IDE）**：`theme.WithDensity(theme.Compact)`。
+- **全局切换**：`ant.Apply(c, token)` 每帧调用安全，`token` 换成
+  `ant.Dark(ant.WithPrimary(ui.Hex("#7c3aed")))` 即整窗变色。
+- **局部切换**：`ant.Sub(c, token)` 返回 `ui.Themed` 容器，适合亮暗并排预览、独立主题面板。
+- **紧凑密度（上位机 / IDE）**：`ant.WithDensity(ant.Compact)`。
 - **主题 API 一览**：
-  `theme.Light(opts...)` / `theme.Dark(opts...)`、`theme.Apply(c, *AntToken)`、`theme.Sub(c, *AntToken) ui.Element`；
-  Option：`WithPrimary(ui.Color)`、`WithDensity(theme.Density)`、`WithFontSize(float32)`、`WithRadius(float32)`、`WithSpacing(float32)`。
+  `ant.Light(opts...)` / `ant.Dark(opts...)`、`ant.Apply(c, *AntToken)`、`ant.Sub(c, *AntToken) ui.Element`；
+  Option：`WithPrimary(ui.Color)`、`WithDensity(ant.Density)`、`WithFontSize(float32)`、`WithRadius(float32)`、`WithSpacing(float32)`。
   `WithDensity` 会重置度量，应放在细调 Option **之前**。
 
 ## 2. 控件对照表
@@ -41,7 +41,7 @@ func (app *App) view(c *ui.Context) {
 | `ui.Text` / `ui.Textf` | `ant.Title(c, s, ant.H1)` / `ant.Paragraph(c, s, opts...)` / `ant.Code(c, s)` / `ant.TextMuted(c, s)` | `Paragraph` 选项：`Secondary()` / `Delete()` / `Strong()` / `Underline()` / `Italic()` / `Marked()` |
 | `ui.Row` / `ui.Column` / `ui.Grid` | `ant.Space(c, opts...)` / `ant.Flex(c, opts...)` / `ant.Grid(c, cols)` | 间距经 `t.Space` 随密度缩放；`Space` 选项：`Gap` / `GapUnits` / `SpaceVertical` / `SpaceAlign` / `SpaceFillWidth`；`Flex`：`FlexColumn` / `FlexJustify` / `FlexAlign` / `FlexGap` / `FlexWrap` / `FlexGrow` / `FlexFill` |
 | `ui.Divider` | `ant.Divider(c, opts...)` / `ant.VerticalDivider(c)` / `ant.DashedVerticalDivider(c)` | 选项：`DashedDivider()` / `WithText(s)` / `TextLeft()` / `TextCenter()` / `TextRight()` |
-| `ui.Icon`（`ui.ParseSVG` + `ui.Image`） | `icon.Icon(c, icon.Search, 16, icon.WithColor(t.Accent))` | 44 个 outlined 常量；默认跟随文本色 |
+| `ui.Icon`（`ui.ParseSVG` + `ui.Image`） | `ant.Icon(c, ant.Search, 16, ant.WithColor(t.Accent))` | 44 个 outlined 常量；默认跟随文本色 |
 
 ### 数据录入
 
@@ -71,11 +71,11 @@ func (app *App) view(c *ui.Context) {
 | MyGo 原生 | antd 风格 | 说明 |
 | --- | --- | --- |
 | `ui.Table` | `ant.Table(c, columns []ant.TableColumn, rows [][]string, opts...)` | `TableSelection(*ui.Selection[int])` 行多选、`TableOnSort(func())` 表头排序 |
-| `ui.Tree` / `TreeItem` | `extra.Tree(c, nodes []extra.TreeNode, opts...)` | `extra.OnTreeNodeSelect(func(key string))` |
+| `ui.Tree` / `TreeItem` | `ant.Tree(c, nodes []ant.TreeNode, opts...)` | `ant.OnTreeNodeSelect(func(key string))` |
 | `ui.Badge` 组合 | `ant.Badge(c, count int, fn func())` / `ant.BadgeDot(c, fn func())` | 右上角骑角定位（`ui.Overlay` + `AttachTo`） |
 | `ui.Avatar` | `ant.AvatarEl(c, name string, image ...*ui.Bitmap)` | 未传图片时显示姓名首字母 |
 | `Row` / `Column` 组合 | `ant.Card(c, title string, body func(), opts...)` | 选项：`CardExtra(func(*ui.Context))` / `CardActions(func(*ui.Context))` |
-| `ui.Image` + 自绘 | `extra.QRCode(c, content string, opts...)` | 码色随主题；`extra.QRCodeSize(px)` |
+| `ui.Image` + 自绘 | `ant.QRCode(c, content string, opts...)` | 码色随主题；`ant.QRCodeSize(px)` |
 | `ui.Image` | `ant.ImageEl(c, src, ant.ImageWidth(units), ant.ImagePreview(b))` | 圆角显示 + 点击模态预览 |
 | `ui.List` | `ant.List(c, *ui.ListState, n, row, opts...)` | `ListSelected` / `ListSelection` 绑定选中态 |
 | `ui.Collapsible` / `ui.Accordion` | `ant.Collapsible(c, label, *bool, fn)` / `ant.Accordion` / `ant.AccordionItem` | 原生折叠动画；antd 风格面板用 `ant.Collapse` |
@@ -95,7 +95,7 @@ func (app *App) view(c *ui.Context) {
 | `ui.Spinner` | `ant.Spin(c, opts...)` | 指示器 + 提示文字；Button 的 Loading 内部也使用它 |
 | `ui.Popover` | `ant.Popover(c, anchor, *bool, body)` | 通用锚定气泡（调用方控制开关） |
 | `el.ContextMenu(fn)` | `ant.ContextMenu(c, target, items, onSelect)` | 右键/菜单键触发；`ContextMenuItem{Danger}` 危险项 |
-| — | `extra.Upload(c, opts...)` | 系统文件对话框 + 原生拖放 + 列表；选项：`UploadMultiple` / `UploadAccept` / `UploadHint` / `UploadOnChange` |
+| — | `ant.Upload(c, opts...)` | 系统文件对话框 + 原生拖放 + 列表；选项：`UploadMultiple` / `UploadAccept` / `UploadHint` / `UploadOnChange` |
 
 ### 导航与布局
 
@@ -113,13 +113,13 @@ func (app *App) view(c *ui.Context) {
 
 | antd 组件 | 本库 API |
 | --- | --- |
-| Tree | `extra.Tree(c, nodes, extra.OnTreeNodeSelect(fn))` |
-| TreeSelect | `extra.TreeSelect(c, *string, nodes, extra.TreeSelectPlaceholder(s), extra.TreeSelectDisabled(b), extra.TreeSelectOnSelect(fn))` |
-| Cascader | `extra.Cascader(c, *[]string, nodes, extra.CascaderPlaceholder(s), extra.CascaderDisabled(b), extra.CascaderOnChange(fn))` |
-| Transfer | `extra.Transfer(c, items []extra.TransferItem, right *[]string, extra.TransferTitles(l, r), extra.TransferOnChange(fn))` |
-| Carousel | `extra.Carousel(c, pages []func(*ui.Context), extra.CarouselHeight(h))` |
-| Upload | `extra.Upload(c, opts...)` |
-| QRCode | `extra.QRCode(c, content, extra.QRCodeSize(px))` |
+| Tree | `ant.Tree(c, nodes, ant.OnTreeNodeSelect(fn))` |
+| TreeSelect | `ant.TreeSelect(c, *string, nodes, ant.TreeSelectPlaceholder(s), ant.TreeSelectDisabled(b), ant.TreeSelectOnSelect(fn))` |
+| Cascader | `ant.Cascader(c, *[]string, nodes, ant.CascaderPlaceholder(s), ant.CascaderDisabled(b), ant.CascaderOnChange(fn))` |
+| Transfer | `ant.Transfer(c, items []ant.TransferItem, right *[]string, ant.TransferTitles(l, r), ant.TransferOnChange(fn))` |
+| Carousel | `ant.Carousel(c, pages []func(*ui.Context), ant.CarouselHeight(h))` |
+| Upload | `ant.Upload(c, opts...)` |
+| QRCode | `ant.QRCode(c, content, ant.QRCodeSize(px))` |
 
 ## 3. 事件回调差异
 
@@ -133,7 +133,7 @@ MyGo 原语是帧内查询（`el.Clicked()` / `el.Changed()`）；antd 包装层
 ## 4. 已知差异与限制
 
 - `ant.Table` 以 `[][]string` 持有全部行数据，但内部走 `ui.Table` 的可见行回调，虚拟滚动仍由 MyGo 提供；排序对数字列（含千分位逗号与 `%` 后缀）按数值比较，其余按字符串比较。
-- `extra.Upload` 的文件对话框调用 `mygo.Dialog.Open`，会阻塞至对话框关闭；无窗口（Tester）环境下不要点击拖放区。
+- `ant.Upload` 的文件对话框调用 `mygo.Dialog.Open`，会阻塞至对话框关闭；无窗口（Tester）环境下不要点击拖放区。
 - `ant.Confirm` 基于 `ui.AlertDialog`，**返回被点按钮下标（0 起），`ant.Confirm` 本身不返回值**，只回调 `onOk`。
 - `ant.Message` / `Notify` 复用 MyGo 底部 toast viewport，无法做到 antd 的顶部居中 / 右上角独立浮层。
 - 颜色/间距铁律：包装层所有取值来自 `c.Theme()` 与 `t.Space/Rem`，运行时换肤自动生效；应用侧不要对 antd 控件硬编码颜色。
@@ -142,8 +142,8 @@ MyGo 原语是帧内查询（`el.Clicked()` / `el.Changed()`）；antd 包装层
 ## 5. 迁移步骤建议
 
 1. `go get github.com/lishuangquan1987/mygo-antdesign@v0.1.0`（v0.2 发布后可用 `@v0.2.0`）。
-2. 在根视图首行加 `theme.Apply(c, theme.Light())`。
+2. 在根视图首行加 `ant.Apply(c, ant.Light())`。
 3. 逐控件替换（对照第 2 节）：先静态展示类（Title/Paragraph/Card），
    再交互类（Button/Input），最后容器类（Space/Flex/Grid）。
-4. 需要紧凑密度时给 token 加 `theme.WithDensity(theme.Compact)`，其余代码零改动。
+4. 需要紧凑密度时给 token 加 `ant.WithDensity(ant.Compact)`，其余代码零改动。
 5. 用 Gallery（`go run ./gallery`）核对目标控件的视觉与交互，并参考 `samples/` 下的可编译示例。

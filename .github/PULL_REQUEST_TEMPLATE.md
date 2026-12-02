@@ -20,7 +20,7 @@
 - [ ] `gofmt -l .` 无输出
 - [ ] `go vet ./...` 通过
 - [ ] `go test -count=1 ./...` 通过
-- [ ] `go run ./internal/check` 通过（widgets/extra 无裸颜色、裸间距）
+- [ ] `go run ./internal/check` 通过（internal/widgets、internal/extra 无裸颜色、裸间距）
 - [ ] 新增/修改控件已补示例（`samples/<分组>/demo.go`）并在 `gallery/main.go` 注册
 - [ ] 截图基线已更新：`go test ./gallery ./samples -count=1 -run 'TestGalleryBaselines|TestControlScreenshots'`
 

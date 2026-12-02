@@ -14,13 +14,13 @@ dist/
 .vscode/
 *.swp
 
-# 包管理器清单的本地渲染输出（scripts/pkgmeta）
+# 包管理器清单的本地渲染输出（tools/pkgmeta）
 packaging/out/
 
 # MyGo build output
 .build/
 
-# 本地视觉核对输出（scripts/visualcheck）
+# 本地视觉核对输出（tools/visualcheck）
 .visualcheck/
 
 # visual-audit 审查截图（.workbuddy/skills/visual-audit）

@@ -2,7 +2,7 @@
 
 > 对应需求 5：所有控件共用主题，可运行时切换主题、颜色、间距等。
 >
-> 本文描述**当前已实现**的主题层（`theme/`），并标注尚未实现的能力。核对基线：MyGo v0.10.0、本库 v0.1.0（v0.2 开发中）。
+> 本文描述**当前已实现**的主题层（`internal/theme/`），并标注尚未实现的能力。核对基线：MyGo v0.10.0、本库 v0.1.0（v0.2 开发中）。
 
 ## 设计目标
 
@@ -12,7 +12,7 @@
 4. **可扩展**：允许业务通过 `Option` 追加/覆盖 token，而不破坏内建控件。
 5. **可回归**：主题映射有单测、静态检查与截图基线兜底。
 
-> **默认不跟随系统强调色/高对比度/文字缩放**（决策见 [ADR 0002](../decisions/0002-apply-does-not-follow-system-accent-by-default.md)）；需要时给 token 加 `theme.WithFollowSystem()`，`Apply`/`Sub` 会叠加 `c.Preferences()`（强调色、高对比、文字缩放）。
+> **默认不跟随系统强调色/高对比度/文字缩放**（决策见 [ADR 0002](../decisions/0002-apply-does-not-follow-system-accent-by-default.md)）；需要时给 token 加 `ant.WithFollowSystem()`，`Apply`/`Sub` 会叠加 `c.Preferences()`（强调色、高对比、文字缩放）。
 
 ## 与 MyGo Theme 的关系
 
@@ -30,7 +30,7 @@ ui.Theme（物理层，MyGo 原生）
 
 **关键原则**：控件永远只读 `c.Theme()`，不直接读 `AntToken`。这样任何主题切换只要最终落到 `SetTheme`，全部控件自动跟随；局部主题用 `ui.Themed` 也自动生效（含菜单/弹层/Tooltip）。
 
-## 主题对象（`theme/token.go`，已实现）
+## 主题对象（`internal/theme/token.go`，已实现）
 
 ```go
 // Density 控件密度。
@@ -76,7 +76,7 @@ func WithSpacing(px float32) Option   // 高级用法，常规请用 WithDensity
 
 > **Option 顺序**：`WithDensity` 会重置度量，因此应放在 `WithFontSize` / `WithRadius` / `WithSpacing` **之前**传入，否则后传的密度会覆盖前传的细调。
 
-## Token 映射表（`theme/bridge.go`）
+## Token 映射表（`internal/theme/bridge.go`）
 
 ### 颜色
 
@@ -116,18 +116,18 @@ func WithSpacing(px float32) Option   // 高级用法，常规请用 WithDensity
 | 焦点环宽度/偏移 | `FocusRingWidth` / `FocusRingOffset` | 直接沿用 MyGo 基底 |
 | 运动时长/曲线 | `ui.Animation` / `el.AnimateTo` / `ui.Motion` | 由 MyGo 动效系统表达 |
 
-## 对外 API（`theme/theme.go`）
+## 对外 API（`internal/theme/theme.go`）
 
 ```go
 // 构造预设（返回可继续链式/复用的 token）。
-theme.Light(opts ...Option) *AntToken
-theme.Dark(opts ...Option)  *AntToken
+ant.Light(opts ...Option) *AntToken
+ant.Dark(opts ...Option)  *AntToken
 
 // 全局主题：每帧调用安全，是切换主题的标准入口。
-theme.Apply(c *ui.Context, t *AntToken)          // 内部 c.SetTheme(t.toTheme())
+ant.Apply(c *ui.Context, t *AntToken)          // 内部 c.SetTheme(t.toTheme())
 
 // 局部主题：返回 ui.Themed 容器，只影响子树。
-theme.Sub(c *ui.Context, t *AntToken) ui.Element // 内部 ui.Themed(c, t.toTheme())
+ant.Sub(c *ui.Context, t *AntToken) ui.Element // 内部 ui.Themed(c, t.toTheme())
 ```
 
 `Apply` 内部流程（与 `bridge.go` 一致）：
@@ -142,18 +142,18 @@ theme.Sub(c *ui.Context, t *AntToken) ui.Element // 内部 ui.Themed(c, t.toThem
 > 系统偏好（强调色、高对比、文字缩放）**不在**上述流程内，见 ADR 0002。
 
 > 统一入口包 `ant` 里 `theme` 的导出符号全部可见：`ant.Apply` / `ant.Sub` /
-> `ant.Light` / `ant.Dark` / `ant.WithPrimary` … 与 `theme.X` 是同一个函数
-> （门面只做转发），下文示例用 `theme.X` 仅为指明实现归属。
+> `ant.Light` / `ant.Dark` / `ant.WithPrimary` … 与 `ant.X` 是同一个函数
+> （门面只做转发），下文示例用 `ant.X` 仅为指明实现归属。
 
 ## 运行时切换机制
 
 | 场景 | 机制 | 效果 |
 | --- | --- | --- |
-| **全局换主题** | 用户操作 → 更新 app 状态 → `theme.Apply(c, next)` | 下一帧全窗口生效；MyGo 每帧重建 view，无需手动刷新控件 |
+| **全局换主题** | 用户操作 → 更新 app 状态 → `ant.Apply(c, next)` | 下一帧全窗口生效；MyGo 每帧重建 view，无需手动刷新控件 |
 | **切换品牌色** | `WithPrimary(ui.Hex("#7c3aed"))` 重新生成色阶 → `Apply` | 主按钮、选中态、焦点环同步变色 |
-| **切换密度** | `WithDensity(theme.Compact)` → `Apply` | `Spacing` / `Radius` / `FontSize` 变化，全部控件 padding/gap/行高同步 |
-| **单个子树换主题** | `theme.Sub(c, t)`（内部 `ui.Themed`） | 只影响该子树，弹层/菜单/Tooltip 同样跟随；可做亮暗并排预览 |
-| **跟随系统强调色/高对比/文字缩放** | ✅ `theme.WithFollowSystem()` | 默认关闭以保证 antd 品牌色忠实；开启后 `Apply`/`Sub` 叠加 `c.Preferences()` |
+| **切换密度** | `WithDensity(ant.Compact)` → `Apply` | `Spacing` / `Radius` / `FontSize` 变化，全部控件 padding/gap/行高同步 |
+| **单个子树换主题** | `ant.Sub(c, t)`（内部 `ui.Themed`） | 只影响该子树，弹层/菜单/Tooltip 同样跟随；可做亮暗并排预览 |
+| **跟随系统强调色/高对比/文字缩放** | ✅ `ant.WithFollowSystem()` | 默认关闭以保证 antd 品牌色忠实；开启后 `Apply`/`Sub` 叠加 `c.Preferences()` |
 
 > 注意：MyGo 的 `SetTheme` 改变的是「调用之后构建的控件」，因此主题切换按钮本身若想立刻变外观，应把主题选择放在 app state，由下一帧统一重建。这是即时模式的正常心智，不是限制。
 
@@ -161,18 +161,18 @@ theme.Sub(c *ui.Context, t *AntToken) ui.Element // 内部 ui.Themed(c, t.toThem
 
 | 预设 | 基底 | 数值 |
 | --- | --- | --- |
-| `theme.Light()` | antd 默认亮色 | 主色 `#1677ff`，圆角 6，Spacing 4，字号 14，容器白、页面 `#f5f5f5` |
-| `theme.Dark()` | antd 暗色算法近似 | 主色 `#1668dc`，容器 `#141414`、页面 `#000000`，文字白 85% |
-| `theme.HighContrast()` | 高对比亮色（无障碍） | 纯黑正文、`#4d4d4d` 次要文字、`#8c8c8c` 描边、`#f0f0f0` 页面底；可继续叠加密度/品牌色 |
-| `theme.Light(theme.WithDensity(theme.Compact))` | 亮色 + 紧凑 | Spacing 3、圆角 4、字号 13 |
-| `theme.Dark(theme.WithDensity(theme.Compact))` | 暗色 + 紧凑 | 同上 |
+| `ant.Light()` | antd 默认亮色 | 主色 `#1677ff`，圆角 6，Spacing 4，字号 14，容器白、页面 `#f5f5f5` |
+| `ant.Dark()` | antd 暗色算法近似 | 主色 `#1668dc`，容器 `#141414`、页面 `#000000`，文字白 85% |
+| `ant.HighContrast()` | 高对比亮色（无障碍） | 纯黑正文、`#4d4d4d` 次要文字、`#8c8c8c` 描边、`#f0f0f0` 页面底；可继续叠加密度/品牌色 |
+| `ant.Light(ant.WithDensity(ant.Compact))` | 亮色 + 紧凑 | Spacing 3、圆角 4、字号 13 |
+| `ant.Dark(ant.WithDensity(ant.Compact))` | 暗色 + 紧凑 | 同上 |
 | 自定义品牌色 | `WithPrimary(...)` | 任意 `ui.Color`，色阶自动派生 |
 
 > 早期草案中的 `PresetLight` / `PresetDark` / `PresetHighContrast` 名称**不存在**；高对比（`WithPreferences`）留待后续版本，见 ADR 0002。
 
 ## 设计 Token 导出（CSS Variables / JSON）
 
-`theme.Export` 把 `AntToken` 转成 antd v5 命名的有序键值对，`theme.ExportCSS` 再渲染为 CSS 自定义属性；`tools/tokens` 用它们生成四套预设，供设计与前端直接使用（不必从 Go 代码里抄数值）：
+`ant.Export` 把 `AntToken` 转成 antd v5 命名的有序键值对，`ant.ExportCSS` 再渲染为 CSS 自定义属性；`tools/tokens` 用它们生成四套预设，供设计与前端直接使用（不必从 Go 代码里抄数值）：
 
 | 文件 | 内容 |
 | --- | --- |
@@ -183,8 +183,8 @@ theme.Sub(c *ui.Context, t *AntToken) ui.Element // 内部 ui.Themed(c, t.toThem
 
 ```go
 // 在 Go 里直接取同一份数据（例如生成设计稿说明或自定义样式表）
-for _, e := range theme.Export(theme.Dark()) {
-	fmt.Println(theme.CSSVarName(e.Name), "=", e.Value) // --ant-color-primary = #1668dc
+for _, e := range ant.Export(ant.Dark()) {
+	fmt.Println(ant.CSSVarName(e.Name), "=", e.Value) // --ant-color-primary = #1668dc
 }
 ```
 
@@ -197,8 +197,8 @@ make tokens-check    # 校验仓库里的 tokens/ 是否与预设一致（CI 门
 
 ## 一致性校验（防回归）
 
-1. **单测**：`theme/theme_test.go` 验证 Token→Theme 各字段映射、密度数值与 `Apply`/`Sub` 行为。
-2. **静态检查**：`go run ./internal/check` 扫描 `widgets/`、`extra/` 的非测试代码，禁止裸 `ui.Hex` / `ui.RGB` / `ui.RGBA` / `ui.Oklch` 与裸间距字面量（0 与 1px 描边豁免）；`theme/`、`icon/`、测试文件不扫描。
+1. **单测**：`internal/theme/theme_test.go` 验证 Token→Theme 各字段映射、密度数值与 `Apply`/`Sub` 行为。
+2. **静态检查**：`go run ./internal/check` 扫描 `internal/widgets/`、`internal/extra/` 的非测试代码，禁止裸 `ui.Hex` / `ui.RGB` / `ui.RGBA` / `ui.Oklch` 与裸间距字面量（0 与 1px 描边豁免）；`internal/theme/`、`internal/icon/`、测试文件不扫描。
 3. **视觉回归**：`gallery` 包用 `ui.NewTester` 无窗口渲染 3 种组合（亮/暗标准 + 亮紧凑），与 `samples/testdata/golden/gallery-*.png` 逐字节比对；并排对比含加载动画，由交互测试覆盖。
 4. **切换测试**：`TestGalleryInteractions` 运行时切换主题/密度，断言无 panic、示例区不丢失。
 5. **Token 导出**：`tokens/` 与四套预设逐字段一致，`make tokens-check`（CI 步骤 + `tools/tokens` 单测）守卫，防止主题改了而导出文件过期。
@@ -206,6 +206,6 @@ make tokens-check    # 校验仓库里的 tokens/ 是否与预设一致（CI 门
 ## 未实现 / TODO
 
 - **系统亮暗切换的自动跟随**：MyGo `ui` 尚未暴露系统外观通知/API（上游限制，本库无法完成；见 ADR 0002）。
-- 跟随系统强调色与无障碍偏好：已提供 `theme.WithFollowSystem()`（默认关闭，避免覆盖 antd 品牌色），如需默认跟随由应用显式开启。
-- `TextInverse` 桥接：✅ 已实现（`theme.WithTextInverse`）。
-- 高对比预设：✅ 已实现（`theme.HighContrast()`）。
+- 跟随系统强调色与无障碍偏好：已提供 `ant.WithFollowSystem()`（默认关闭，避免覆盖 antd 品牌色），如需默认跟随由应用显式开启。
+- `TextInverse` 桥接：✅ 已实现（`ant.WithTextInverse`）。
+- 高对比预设：✅ 已实现（`ant.HighContrast()`）。

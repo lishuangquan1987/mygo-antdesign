@@ -31,7 +31,7 @@ awesome-go 明确要求「README 与 pkg.go.dev 的公开 API 注释为英文」
 建议分两步，避免一次性翻译 500+ 导出符号：
 
 1. ~~让 GitHub 首页是英文~~：已完成 —— `README.md` 为英文主文档，`README.zh-CN.md` 为中文补充，仓库首页与语言切换链接均已就位。
-2. **补公开 API 的英文 Godoc**：优先 `ant` 门面包对外暴露的高频符号（Button / Input / Form / Table / Select / Modal / theme.* 约 60 个），其余保留中文但保证 `godoc` 首行是英文单句摘要（Go 风格要求首句为摘要句，中英混排也满足工具解析）。
+2. **补公开 API 的英文 Godoc**：优先 `ant` 门面包对外暴露的高频符号（Button / Input / Form / Table / Select / Modal / ant.Apply 等约 60 个），其余保留中文但保证 `godoc` 首行是英文单句摘要（Go 风格要求首句为摘要句，中英混排也满足工具解析）。
 
 > 这一步同时改善 pkg.go.dev 的可读性 —— 它是 Go 用户搜索 "go antd" 的第一落点（报告 §4.16）。
 

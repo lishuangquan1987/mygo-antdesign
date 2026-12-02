@@ -15,7 +15,7 @@ Ant Design 把这些答案写成了 Token。这套库做的事，就是把那些
         │
    ant                ← 唯一公开包：控件 + 主题 + 图标（实现位于 internal/）
         │
-   theme.AntToken     ← 唯一真源：颜色 / 圆角 / 字号 / 间距 / 密度
+   ant.AntToken     ← 唯一真源：颜色 / 圆角 / 字号 / 间距 / 密度
         │
    MyGo ui.Theme      ← 渲染层
         │
@@ -30,7 +30,7 @@ Ant Design 把这些答案写成了 Token。这套库做的事，就是把那些
 
 ```go
 func View(c *ui.Context) {
-    theme.Apply(c, theme.Light(theme.WithPrimary(ui.Hex("#1677ff"))))
+    ant.Apply(c, ant.Light(ant.WithPrimary(ui.Hex("#1677ff"))))
 
     ant.Button(c, "保存", ant.Primary(), ant.OnClick(app.save))
     ant.Input(c, &app.name, ant.PlaceholderText("项目名称"))
@@ -89,7 +89,7 @@ make tokens    # tokens/light-standard.json、dark-*.json、tokens.css
 .ant-dark-compact { --ant-border-radius: 4; --ant-font-size: 13; }
 ```
 
-导出结果与 `theme.Light()` / `Dark()` / `WithDensity(Compact)` 逐字段一致，CI 会校验仓库里的 `tokens/` 没有过期。
+导出结果与 `ant.Light()` / `Dark()` / `WithDensity(Compact)` 逐字段一致，CI 会校验仓库里的 `tokens/` 没有过期。
 
 ## 五、和 Fyne / Gio 怎么选
 
@@ -127,7 +127,7 @@ type App struct {
 }
 
 func (a *App) View(c *ui.Context) {
-	theme.Apply(c, theme.Light())
+	ant.Apply(c, ant.Light())
 
 	col := ui.Column(c).Padding(c.Theme().Space(6)).Gap(c.Theme().Space(3))
 	col.Children(func() {

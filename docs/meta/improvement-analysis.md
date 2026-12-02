@@ -3,6 +3,9 @@
 > 分析对象：<https://github.com/lishuangquan1987/mygo-antdesign>（main @ `0790f06`，2026-12-02）
 > 分析范围：全部 138 个 Go 文件（约 3.2 万行，其中测试 7.7k 行）、README / AGENTS / CONTRIBUTING / docs、`.github/` 社区配置、GitHub 仓库元数据与 Release 记录、在线预览站点。
 > 分析维度：开源项目规范、代码质量、使用者上手难易度、可发现性（SEO）、工程与发布。
+>
+> **阅读提示**：本文是当时的诊断快照；其中「包名/目录不一致」（2.1）、「多包引入」（3.2）等问题
+> 已在 0.7 开发中修复——实现包下沉 `internal/`、包名与目录一致、对外只有 `ant`。
 
 ---
 
@@ -56,7 +59,7 @@
 ### 2.1 已做好的（保持）
 
 - **零 `panic`、零 `TODO/FIXME`**（库代码）；`gofmt`/`vet`/`golangci-lint v2.15`/竞态检测/覆盖率全部进 CI。
-- **样式铁律静态门禁** `internal/check`：禁止 `widgets/`、`extra/` 出现裸颜色、裸间距，保证主题 Token 真正贯穿。
+- **样式铁律静态门禁** `internal/check`：禁止 `widgets/`、`extra/` 出现裸颜色、裸间距（当时布局），保证主题 Token 真正贯穿。
 - **测试 58 个文件 / 7.7k 行（占 32%）**，含键盘、无障碍、表单依赖、截图像素回归；`icon` 有 benchmark。
 - 注释密度高、中文文档注释完整；`AGENTS.md` 把约定写成了机器可读的规范。
 
@@ -103,7 +106,7 @@
 
 | # | 问题 | 证据 | 建议 |
 | --- | --- | --- | --- |
-| 3.1 | 安装命令版本号硬编码且已过期 | `go get …@v0.5.0`，实际 v0.5.4 | 改为 `go get github.com/lishuangquan1987/mygo-antdesign/internal/widgets@latest`（直接拉子包），或去掉版本 |
+| 3.1 | 安装命令版本号硬编码且已过期 | `go get …@v0.5.0`，实际 v0.5.4 | 改为 `go get github.com/lishuangquan1987/mygo-antdesign/widgets@latest`（直接拉子包），或去掉版本 |
 | 3.2 | README 示例的导入别名与真实包名矛盾 | 包注释推荐 `ant`，README 示例写 `widgets "…/widgets"`，二者不一致 | 全站统一（推荐 `ant`），并在 "安装" 处明确"导入的是子包 `widgets` / `theme` / `extra` / `icon`" |
 | 3.3 | 缺"为什么需要它"的前置说明 | 读者需先知道 MyGo 是什么、支持哪些平台、与 antd 的关系 | README 加 3 行背景 + 与 Fyne / Gio / Eureka 等的选型对比表（是否即时模式、cgo、包体、主题能力、控件数） |
 | 3.4 | 平台依赖与排障信息不足 | 仅一句"Linux 需 X11/Wayland 运行库" | 增加 FAQ：Linux 缺字体 / 无 X11 / Wayland 下的表现、macOS Gatekeeper、Windows 高 DPI、wasm 预览浏览器要求（`DecompressionStream` 需较新浏览器） |

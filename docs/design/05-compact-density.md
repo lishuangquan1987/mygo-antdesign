@@ -50,12 +50,12 @@ MyGo 官方对 `Spacing` 的定义（`docs/ui/styling.md`）：
 | `Theme.Radius`   | 6                                  | 4           | 由 `WithDensity` 设置                  |
 | 滚动条              | MyGo 默认                            | 未单独调整       | 可用 `ScrollbarStyle` 做更窄的 IDE 风格（见下） |
 
-> **未实现**：早期草案提到的 `UltraCompact`（Spacing 2.5）目前没有 `Density` 常量；如需极端密度，可直接 `theme.WithSpacing(2.5)` 试运行，但不保证所有控件视觉完整。
+> **未实现**：早期草案提到的 `UltraCompact`（Spacing 2.5）目前没有 `Density` 常量；如需极端密度，可直接 `ant.WithSpacing(2.5)` 试运行，但不保证所有控件视觉完整。
 
 ## 控件层落地规则
 
 1. **禁止字面间距**：换肤控件内部所有 `Padding` / `Gap` / `Margin` / `Size` / `Width` / `Height` 必须写成 `t.Space(n)` 或 `t.Rem(n)`，绝不能写死像素。这是密度能生效的前提（见 [02 统一范式](02-widget-mapping.md#六换肤统一范式)）。
-2. **自定义尺寸同步**：缺口控件（`extra/`）自己的 padding、图标尺寸、行高同样用 `t.Space` / `t.Rem`。
+2. **自定义尺寸同步**：缺口控件（`internal/extra/`）自己的 padding、图标尺寸、行高同样用 `t.Space` / `t.Rem`。
 3. **Size 参数**：控件级尺寸用强类型枚举，而不是字符串——  
    `ant.Size(ant.Small)` / `ant.Middle` / `ant.Large`（`ant.SizeKind = internal.SizeKind`）。  
    它决定 `ControlHeight` / `ControlPaddingX` / `ControlFont`，与密度正交：`紧凑 + Large` 合法。
@@ -68,13 +68,13 @@ MyGo 官方对 `Spacing` 的定义（`docs/ui/styling.md`）：
 
 ```go
 // 用户在设置里切换密度，下一帧全部控件同步。
-theme.Apply(c, theme.Light(theme.WithDensity(theme.Compact)))
+ant.Apply(c, ant.Light(ant.WithDensity(ant.Compact)))
 ```
 
 - 切换发生在 `Apply` 内部调整 `Spacing` / `Radius` / `FontSize` 后 `SetTheme`；
 - 无需遍历控件、无需手动重排；
 - 可与亮/暗、品牌色**自由组合**（如「暗色 + 紧凑 + 品牌紫」）；
-- 支持局部：在某个面板内用 `theme.Sub(c, compactToken)` 单独紧凑，其余保持标准。
+- 支持局部：在某个面板内用 `ant.Sub(c, compactToken)` 单独紧凑，其余保持标准。
 
 > **Option 顺序**：`WithDensity` 会重置度量；需要细调字号时把 `WithFontSize` / `WithRadius` / `WithSpacing` 放在它**之后**。
 

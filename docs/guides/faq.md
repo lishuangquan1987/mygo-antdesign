@@ -13,7 +13,7 @@ Go 1.27.3+（下限由依赖 MyGo v0.11.1 的 `go.mod` 决定）。CI 同时测�
 **Q：要导入几个包？**
 一个就够：`import "github.com/lishuangquan1987/mygo-antdesign/ant"`。控件（`ant.Button`）、主题（`ant.Apply` / `ant.Light`）、缺口控件（`ant.Tree` / `ant.Upload`）、图标（`ant.Close` / `ant.Icon`）都在这个包里，`go get …/ant@latest` 一条命令即可。
 
-实现包（`widgets` / `theme` / `extra` / `icon`）全部位于 `internal/` 下，Go 的 internal 规则保证**外部模块无法直接导入**——对外只有 `ant` 一个包。跨包重名的图标常量加了 `Icon` 前缀（`ant.IconCalendar`、`ant.IconUpload`），原 `widgets.Icon`（收 `*ui.SVG`）改名为 `ant.SVGIcon`。
+实现包（`widgets` / `theme` / `extra` / `icon`）全部位于 `internal/` 下，Go 的 internal 规则保证**外部模块无法直接导入**——对外只有 `ant` 一个包。跨包重名的图标常量加了 `Icon` 前缀（`ant.IconCalendar`、`ant.IconUpload`），原 `ant.Icon`（收 `*ui.SVG`）改名为 `ant.SVGIcon`。
 
 **Q：和 `github.com/egoist/mygo` 的版本有什么关系？**
 本库基于 MyGo 的 `ui` 包 API，`go.mod` 锁定了经过验证的 MyGo 版本（当前 v0.11.1）。如果你的项目依赖了更老或更新的 MyGo，请以本库 `go.mod` 为准（`go mod tidy` 会取两者中较高的版本）；跨大版本可能出现 API 不兼容，欢迎提 Issue。
@@ -33,16 +33,16 @@ Linux 上 MyGo 原生窗口需要系统图形库。Debian/Ubuntu：`sudo apt ins
 ## 主题与样式
 
 **Q：怎么切换暗色 / 紧凑密度 / 品牌色？**
-根布局前调用 `theme.Apply(c, theme.Light(theme.WithPrimary(ui.Hex("#1677ff")), theme.WithDensity(theme.Compact)))`。同一窗口内并排不同主题用 `theme.Sub(c, theme.Dark())` 得到一棵子树。运行时切换只需换传入的 Token。
+根布局前调用 `ant.Apply(c, ant.Light(ant.WithPrimary(ui.Hex("#1677ff")), ant.WithDensity(ant.Compact)))`。同一窗口内并排不同主题用 `ant.Sub(c, ant.Dark())` 得到一棵子树。运行时切换只需换传入的 Token。
 
 **Q：能自动跟随系统亮暗吗？**
-`theme.WithFollowSystem()` 会叠加系统强调色、高对比与文字缩放，**默认关闭**以保证品牌色忠实；系统亮暗的自动切换依赖 MyGo 暴露系统外观 API（见 [ADR 0002](../decisions/0002-apply-does-not-follow-system-accent-by-default.md)），目前请自行读取系统设置后选择 `Light()` / `Dark()`。
+`ant.WithFollowSystem()` 会叠加系统强调色、高对比与文字缩放，**默认关闭**以保证品牌色忠实；系统亮暗的自动切换依赖 MyGo 暴露系统外观 API（见 [ADR 0002](../decisions/0002-apply-does-not-follow-system-accent-by-default.md)），目前请自行读取系统设置后选择 `Light()` / `Dark()`。
 
 **Q：为什么控件里不能写 `ui.Hex(...)`、`Padding(12)`？**
 「样式铁律」：颜色只读 `c.Theme()`、间距只用 `t.Space(n)` / `t.Rem(n)`，否则主题切换会出现"漏网"的硬编码。`go run ./internal/check` 是 CI 门禁，会直接报错。
 
 **Q：颜色 / 字号 / 圆角怎么自定义到 antd Token 级别？**
-`theme.AntToken` 的字段都可直接改（见 [docs/04](../design/04-theme-system.md) 的 Token → `ui.Theme` 映射表），再用 `theme.Apply` 应用。
+`ant.AntToken` 的字段都可直接改（见 [docs/04](../design/04-theme-system.md) 的 Token → `ui.Theme` 映射表），再用 `ant.Apply` 应用。
 
 **Q：文案能换成英文吗？**
 可以。`ant.SetLocale(...)` 替换全部默认文案（确定 / 取消 / 暂无数据 / 共 N 条…），见 `internal.Locale`。

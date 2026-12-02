@@ -17,7 +17,7 @@
 - **One import.** Everything lives in `ant`: widgets, theming, gap widgets, and icons. No alias, no multi-package setup.
 - **Token-driven visuals.** Colors, radii, spacing, type scale, focus ring and disabled states come from a single design-token source — never hard-coded per widget (`go run ./internal/check` enforces this in CI).
 - **Runtime theming.** Light/dark, brand color, and standard/compact density can be switched while the app runs; `theme.Sub` themes a subtree (side-by-side previews, embedded panels).
-- **158 control constructors** (151 in `widgets`, 7 complex gap widgets in `extra`), covering MyGo's `package ui` surface plus the antd widgets MyGo does not ship.
+- **158 control constructors** (151 in `internal/widgets`, 7 complex gap widgets in `internal/extra`), covering MyGo's `package ui` surface plus the antd widgets MyGo does not ship.
 - **99 widget pages** with **291 runnable examples** — every snippet is real, compilable source extracted with `go:embed`, and rendered live in the Gallery.
 - **Pixel regression in CI.** 3 Gallery baselines + **1144 per-sample screenshot baselines** (light/dark × standard/compact). Byte-exact on the baseline platform; pixel-tolerance on Linux/macOS.
 - **Design tokens for designers.** Four presets exported as JSON and CSS custom properties (`make tokens`), shipped as a release asset.

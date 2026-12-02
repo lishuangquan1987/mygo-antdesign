@@ -12,8 +12,8 @@ body:
     attributes:
       label: 领域
       options:
-        - 控件（widgets/）
-        - 缺口控件（extra/）
+        - 控件（internal/widgets）
+        - 缺口控件（internal/extra）
         - 主题 / 密度
         - 图标
         - Gallery / 示例

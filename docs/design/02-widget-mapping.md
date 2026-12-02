@@ -23,7 +23,7 @@
 | --- | --- | --- | --- | --- | --- |
 | `ui.Button` / `ui.PrimaryButton` | Button | `ButtonBase` | `ant.Button` | ✅ | 五型（default/primary/dashed/text/link）× danger × 三档尺寸 × Loading/Block/OnClick |
 | `ui.Text` / `ui.Textf` | Typography | 链式 | `ant.Title` / `Paragraph` / `Code` / `TextMuted` | ✅ | H1–H5、Secondary/Delete/Strong/Underline/Italic/Marked |
-| `ui.Icon`（SVG） | Icon | 组合 | `icon.Icon` | ✅ | 44 个 antd outlined 常量，颜色跟随文本色 |
+| `ui.Icon`（SVG） | Icon | 组合 | `ant.Icon` | ✅ | 44 个 antd outlined 常量，颜色跟随文本色 |
 | `ui.Row` / `ui.Column` / `ui.Grid` | Flex / Grid / Space | 链式 | `ant.Space` / `Flex` / `Grid` | ✅ | `Gap` 走 `t.Space(n)`，实现 antd gutter |
 | `ui.Divider` | Divider | 组合 | `ant.Divider` / `VerticalDivider` / `DashedVerticalDivider` | ✅ | 原生 `ui.Divider` 只有实线；虚线/带文字/对齐用 `Box` + `BorderWidth` 组合 |
 | `ui.Split` / `SplitPercent` / `SplitVertical` / `SplitVerticalPercent` | Splitter | 链式 | `ant.Splitter` 系列 | ✅ | 分隔条可拖拽，尺寸/百分比两种模式 |
@@ -72,7 +72,7 @@
 | --- | --- | --- | --- | --- | --- |
 | `ui.Table` | Table | 链式 | `ant.Table` | ✅ | 列定义、表头排序（数字列按数值、其余按字符串）、行多选 |
 | `ui.List` | List（虚拟列表） | 链式 | `ant.List` | ✅ | 虚拟滚动 + 行分隔线 + 选中/多选 |
-| `ui.Tree` / `TreeItem` | Tree | 链式/组合 | `extra.Tree` | ✅ | 声明式节点树 + 展开状态 |
+| `ui.Tree` / `TreeItem` | Tree | 链式/组合 | `ant.Tree` | ✅ | 声明式节点树 + 展开状态 |
 | `ui.Outline` / `OutlineTable` | Tree / Anchor（近似） | 原生 | — | — | 高级原生用法，不包装；ant.Anchor 覆盖目录场景 |
 | `ui.GridView` | List（grid）/ Image.Preview | 链式 | `ant.GridView` | ✅ | 等宽网格 + 虚拟滚动，间距随主题 |
 | `ui.Avatar` | Avatar | 组合 | `ant.Avatar`（别名 `AvatarEl`） | ✅ | 圆形/姓名首字母；`image` 可选；MyGo 命名优先 |
@@ -107,7 +107,7 @@
 | `ui.DialogBase` | Modal / Drawer 底座 | Base | `ant.Modal` 内部 | ✅ | `DialogBase(c, open, fn(backdrop, panel))` |
 | `ui.Alert`（不存在） | Alert | 组合 | `ant.Alert` | ✅ | 四级别 + 可关闭 + 描述，纯组合，不是原生控件 |
 | `ui.FindBar` | 无 | 原生 | — | — | 保留 |
-| `ui.Drop` / `DataDragOver` / `DragOver` | Upload | 组合 | `extra.Upload` | ✅ | 桌面语义：系统文件对话框 + 原生拖放 + 列表 |
+| `ui.Drop` / `DataDragOver` / `DragOver` | Upload | 组合 | `ant.Upload` | ✅ | 桌面语义：系统文件对话框 + 原生拖放 + 列表 |
 | `Inspector`（调试浮层） | 无 | 原生 | — | — | 非公开控件，不包装 |
 
 ## 五、MyGo 特有、Ant Design 无对应（保留原生外观）
@@ -160,8 +160,8 @@ func Button(c *ui.Context, label string, opts ...ButtonOption) ui.Element {
 - MyGo v0.10.0 的 `ui` 包共 **102 个返回 `Element` 的构造函数**（含 `Base` 与布局原语），`docs/ui/` 下 **88 篇** 组件/主题文档。
 - 本库当前**已包装绝大多数原生控件与 Base 原语**，提供 **144 个控件构造函数**：
   - `internal/widgets` 99 个：Button / Typography（4）/ Divider（3）/ Space·Flex·Grid / Input·TextArea·SearchInput·NumberInputV / Checkbox·CheckboxAll·RadioGroup·Switch·SwitchWithLabel·Slider·RangeSliderDouble·Rate·Segmented / Select·Combobox / DatePicker·TimePicker / Table / Tag·Badge·BadgeDot·AvatarEl·Card / Empty·Result·Skeleton·Statistic·Descriptions·Timeline·List·Drawer·ImageEl·ColorPicker·ColorPanel / Breadcrumb·Tabs·Dropdown·Pagination·Steps·Sidebar·SidebarItem·SidebarItemWithIcon·SidebarSection / Alert·Modal·Message·MessageTypeTyped·Notify·ProgressLine·Confirm·Spin·Tooltip·Popconfirm·Collapse·Form·FormItem·FormGroup·Splitter·SplitterVertical·SplitterPercent·SplitterVerticalPercent·AutoComplete·ProgressCircle·Toggle·ToggleGroup·Affix·Hyperlink·DecimalInput·SearchField·Stepper·Calendar·TokenField·EditableText·Meter·Collapsible·Accordion·AccordionItem·Popover·ContextMenu / Watermark·Mentions·Tour·Notification·FloatButton·Anchor·BorderBeam·Masonry；
-  - `extra/` 7 个：Tree / Upload / Transfer / Carousel / QRCode / Cascader / TreeSelect；
-  - 另有 `icon.Icon` + 44 个图标常量。
+  - `internal/extra/` 7 个：Tree / Upload / Transfer / Carousel / QRCode / Cascader / TreeSelect；
+  - 另有 `ant.Icon` + 44 个图标常量。
 - 仍**未覆盖**的原生控件（约 60 个）与 antd 缺口控件（约 25 个）统一列在 [03 缺口控件](03-gap-widgets.md)，按优先级推进。
 - 早期草案中的「55 个可直接换肤、12 个需 Base、15 个特有」是**估算**，不是当前完成度；以本节计数为准。
 
@@ -188,7 +188,7 @@ func Button(c *ui.Context, label string, opts ...ButtonOption) ui.Element {
 | `ui.HistoryButtons` | `ui.BackButton` / `ui.ForwardButton` | 历史按钮 |
 | `ui.Keyboard` | `ui.Key` / `ui.KeyCode` / `ui.Modifiers` | 键盘类型 |
 | `ui.Accessibility` | `ui.AccessInfo` / `ui.Role` / `el.Label(...)` | 无障碍 API |
-| `extra.Pagination` | `ant.Pagination` | 已实现于 widgets |
+| `ant.Pagination` | `ant.Pagination` | 实现于 internal/widgets |
 | `ant.Radio[T]` | `ant.Radio(c, *T, value, label, opts...)` | 泛型包装已实现（此前误记为未暴露） |
 
 ## 九、全量覆盖审计（MyGo v0.10.0 · `package ui`）
@@ -200,7 +200,7 @@ func Button(c *ui.Context, label string, opts ...ButtonOption) ui.Element {
 
 1. **同类型控件以 MyGo 命名为准**：如 `ui.Breadcrumbs` → `ant.Breadcrumbs`、`ui.Avatar` → `ant.Avatar`、`ui.NumberInput` → `ant.NumberInput`、`ui.Progress` → `ant.Progress`、`ui.Rating` → `ant.Rating`、`ui.Spinner` → `ant.Spinner`、`ui.RangeSlider` → `ant.RangeSlider`。
 2. 早期按 antd 命名的入口**保留为别名**（`Breadcrumb`、`AvatarEl`、`NumberInputV`、`ProgressLine`、`Rate`、`Spin`、`RangeSliderDouble`…），不破坏既有代码；新代码请用 MyGo 名。
-3. 仅 antd 有、MyGo 没有的缺口控件（`Tabs` 以外的 `Collapse`、`Carousel`、`QRCode`、`Transfer`…）保持 antd 命名（见 `extra/`）。
+3. 仅 antd 有、MyGo 没有的缺口控件（`Tabs` 以外的 `Collapse`、`Carousel`、`QRCode`、`Transfer`…）保持 antd 命名（见 `internal/extra/`）。
 4. `XxxBase` 是「无外观底座」，本项目一般不重复包装；需要自绘时直接使用 `ui.XxxBase` 并套主题（见 🧱 行）。
 
 ### 9.2 覆盖矩阵
@@ -215,7 +215,7 @@ func Button(c *ui.Context, label string, opts ...ButtonOption) ui.Element {
 | `PrimaryButton` | `ant.PrimaryButton` | ✅ | 本轮补齐，等价 `Button(..., Primary())` |
 | `Text` / `Textf` | `ant.Title` / `Paragraph` / `Code` / `TextMuted` | ✅ | 排版族 |
 | `RichText` | `ant.RichText` | ✅ | 本轮补齐，统一字号/正文色 |
-| `Icon` | `icon.Icon` / `ant.Icon` | ✅ | 44 个 antd 图标 + 原生 SVG |
+| `Icon` | `ant.Icon` / `ant.Icon` | ✅ | 44 个 antd 图标 + 原生 SVG |
 | `Link` | `ant.Hyperlink` | ✅ | `Link()` 被按钮类型占用，故别名 Hyperlink |
 | `Divider` | `ant.Divider` / `VerticalDivider` | ✅ | 含虚线/带文字变体 |
 | `Row` / `Column` / `Grid` / `Box` / `Spacer` | `ant.Space` / `Flex` / `Grid` | ✅ | 布局原语，按 antd 语义包装 |
@@ -272,7 +272,7 @@ func Button(c *ui.Context, label string, opts ...ButtonOption) ui.Element {
 | --- | --- | --- | --- |
 | `Table` | `ant.Table` | ✅ | 自绘 antd 表格 |
 | `List` | `ant.List` | ✅ | 虚拟滚动 + 行状态 |
-| `Tree` / `TreeItem` / `TreeBase` | `extra.Tree` / 🧱 | ✅ | 声明式节点树 |
+| `Tree` / `TreeItem` / `TreeBase` | `ant.Tree` / 🧱 | ✅ | 声明式节点树 |
 | `Accordion` / `AccordionItem` / `AccordionBase` | `ant.Accordion` 系列 | ✅/🧱 | 折叠面板 |
 | `Collapsible` / `CollapsibleBase` | `ant.Collapsible` 系列 | ✅/🧱 | 单项折叠 |
 | `GridView` | `ant.GridView` | ✅ | 本轮补齐：等宽网格 + 虚拟滚动 |
@@ -282,7 +282,7 @@ func Button(c *ui.Context, label string, opts ...ButtonOption) ui.Element {
 | `Meter` | `ant.Meter` | ✅ | 阈值变色电平条 |
 | `Image` | `ant.Image`（别名 `ImageEl`） | ✅ | 本轮补齐 MyGo 命名 |
 | `RichText` | `ant.RichText` | ✅ | 见通用 |
-| `Icon` | `ant.Icon` / `icon.Icon` | ✅ | 见通用 |
+| `Icon` | `ant.Icon` / `ant.Icon` | ✅ | 见通用 |
 | `Video` / `WebView` / `NativeView` | `ant.Video` / `WebView` / `NativeView` | ✅ | 本轮补齐；按主题圆角裁切 |
 | `Sidebar` / `SidebarItem` / `SidebarSection` | `ant.Sidebar` 系列 | ✅ | 菜单导航 |
 | `ToastBase` / `ToastViewportBase` | — | 🧱 | 由 `ant.Message` / `Notify` 覆盖 |
@@ -302,7 +302,9 @@ func Button(c *ui.Context, label string, opts ...ButtonOption) ui.Element {
 | `ui/shader` | ➖ | 自定义 GPU 着色器绘制，非控件；需要时直接用 `ui/shader` |
 | `ui.Inspector`、`ui.Outline`、`ui.Drawing`、`ui.Diff` 等（文档主题/平台能力） | ➖ | MyGo 平台专属或调试工具，antd 无对应，保留原生 |
 
-### 9.3 已落地的补齐批次
+### 9.3 已落地的补齐批次（以下为历史记录：文件名与目录沿用当时的布局；实现现已位于 `internal/widgets/`。）
+
+
 
 - 第九轮：新增 `widgets/mygo_names.go`：`Breadcrumbs`、`Avatar`、`Autocomplete`、`Image`、`NumberInput`、`Progress`、`RangeSlider`、`Rating`、`Spinner`、`PrimaryButton`、`CheckboxState`、`CheckboxGroup`、`ColorWell`、`Toolbar`、`GridView`、`FindBar`、`BackButton`、`ForwardButton`、`RichText`、`Icon`、`Scroll*`、`Split*`、`Video`/`WebView`/`NativeView`、`SplitButton`、`PrimarySplitButton`、`MenuButton`、`PopoverMenuButton`、`AlertDialog`、`TimeInput`/`DateInput`、`ToggleBase`、`StepSlider`。
 - 第十轮：`TextInputBuffer` / `TextAreaBuffer`（复用 Input/TextArea 外框）；新增 `widgets/native_packages.go` 适配 `ui/markdown`、`ui/editor`、`ui/chart`、`ui/richtext`、`ui/netimage`、`ui/video`；`samples/native` 增加 Markdown 示例。

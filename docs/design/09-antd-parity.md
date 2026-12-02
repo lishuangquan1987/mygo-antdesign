@@ -11,15 +11,15 @@
 
 | Token | antd v5 默认 | 本库实现 | 位置 |
 | --- | --- | --- | --- |
-| `colorPrimary` | `#1677ff` | 同 | `theme/` |
-| `borderRadius` | 6 | 6（紧凑 4） | `theme.WithDensity` |
+| `colorPrimary` | `#1677ff` | 同 | `internal/theme/` |
+| `borderRadius` | 6 | 6（紧凑 4） | `ant.WithDensity` |
 | `controlHeight` / `SM` / `LG` | 32 / 24 / 40 | `Space(8)` / `Space(6)` / `Space(10)` | `internal/metrics.go` |
 | `fontSize` | 14 | 14（紧凑 13） | `theme` |
 | `paddingContentHorizontal` | 16 | `Space(4)` | `internal.ControlPaddingX` |
 | `colorBorder` | `#d9d9d9` | `Theme.Border` | `theme` |
 | `colorBgContainer` | `#ffffff` | `Theme.Surface` | `theme` |
-| `colorFillAlter`（表头） | `#fafafa` | `Background.Mix(Surface, 0.5)` | `widgets/table.go` |
-| 焦点环 | 1px 主色边 + 2px `rgba(5,145,255,.1)` 阴影 | 同（`Shadow(0,0,0,2,Accent·12%)`） | `widgets/input.go` |
+| `colorFillAlter`（表头） | `#fafafa` | `Background.Mix(Surface, 0.5)` | `internal/widgets/table.go` |
+| 焦点环 | 1px 主色边 + 2px `rgba(5,145,255,.1)` 阴影 | 同（`Shadow(0,0,0,2,Accent·12%)`） | `internal/widgets/input.go` |
 
 ## 2. 本轮已校准的细节
 
@@ -116,7 +116,7 @@ README 截图已重新生成。
 | Tooltip 箭头 | 反色气泡已对齐；箭头在无头 Tester 中无法稳定绘制（原生 tooltip 层不参与 `Tester.Image()`），未纳入视觉核对 |
 | Dropdown 触发按钮 | 使用原生 `ui.MenuButton`（尺寸/字号/描边无法完全覆盖），下拉项样式由原生菜单绘制 |
 | Select / Combobox / AutoComplete | ✅ 全部自绘：Select/Combobox/AutoComplete 统一走自绘触发器与候选面板；AutoComplete 按输入过滤候选（antd 默认 filterOption），自由文本保留 |
-| Gallery 控件尺寸切换 | ✅ 已实现——顶部「尺寸 小/中/大」通过 `theme.WithSpacing/WithRadius/WithFontSize` 全局缩放（示例内部的三档尺寸演示仍保留） |
+| Gallery 控件尺寸切换 | ✅ 已实现——顶部「尺寸 小/中/大」通过 `ant.WithSpacing/WithRadius/WithFontSize` 全局缩放（示例内部的三档尺寸演示仍保留） |
 | 系统亮暗自动跟随 | MyGo `ui` 未暴露系统外观 API（见 ADR 0002） |
 
 ## 5. 验证方式

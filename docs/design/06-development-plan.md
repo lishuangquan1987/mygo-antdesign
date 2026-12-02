@@ -43,7 +43,7 @@
 
 | 指标 | 目标 | 现状（2026-11-29） |
 | --- | --- | --- |
-| 换肤 + 缺口控件构造函数 | ≥ 55 | **148**（`widgets/` 141 + `extra/` 7，另有 `icon.Icon` 等辅助构造） |
+| 换肤 + 缺口控件构造函数 | ≥ 55 | **148**（`widgets/` 141 + `extra/` 7，另有 `ant.Icon` 等辅助构造） |
 | 缺口控件 | ≥ 12 | `extra/` **7** + `widgets/` 内 **40+**（Pagination / Steps / Alert / Card / Tag / Badge / Empty / Result / Skeleton / Statistic / Descriptions / Timeline / List / Spin / Confirm / Tooltip / Popconfirm / Collapse / Form / Drawer / Image / ColorPicker / ColorPanel / 环形 Progress / Toggle / ToggleGroup / Affix / StepsDot / StepsSizeSmall / TableSummary / SelectGrouped / CardSmall / AlertBanner 等） |
 | 主题预设 | 4 套（亮/暗 × 标准/紧凑） | ✅ 通过 `Light/Dark × Comfortable/Compact` 组合得到 |
 | 示例覆盖率 | 每个控件 ≥ 1 个示例页 | ✅ **13 个示例分组 / 291 个示例片段 / 99 个控件页**，每个控件独立成页 |
@@ -119,8 +119,8 @@ ant.Button(c, "保存", ant.Primary(), ant.Size(ant.Small), ant.Loading(app.savi
 ant.Table(c, columns, rows, ant.TableSelection(&sel), ant.TableOnSort(app.sort))
 ant.Pagination(c, &app.page, app.total, ant.OnPageChange(app.load))
 ant.Steps(c, &app.step, []string{"填写", "确认", "完成"})
-extra.Cascader(c, &app.path, nodes, extra.CascaderOnChange(app.apply))
-theme.Apply(c, theme.Light(theme.WithPrimary(ui.Hex("#1677ff")), theme.WithDensity(theme.Compact)))
+ant.Cascader(c, &app.path, nodes, ant.CascaderOnChange(app.apply))
+ant.Apply(c, ant.Light(ant.WithPrimary(ui.Hex("#1677ff")), ant.WithDensity(ant.Compact)))
 ```
 
 - 控件返回 `ui.Element`，与 MyGo 组合方式一致。
@@ -201,7 +201,7 @@ theme.Apply(c, theme.Light(theme.WithPrimary(ui.Hex("#1677ff")), theme.WithDensi
 | ID | 任务 | 估算 | 状态 | 交付物 |
 | --- | --- | --- | --- | --- |
 | D1 | 从 antd SVG 生成 Go 路径常量 | 2 | ✅ | `tools/genicons` + `icon/icons_gen.go` |
-| D2 | 图标集与渲染（尺寸随 `t.Rem`） | 3 | ✅ | 44 个 outlined 图标 + `icon.Icon` |
+| D2 | 图标集与渲染（尺寸随 `t.Rem`） | 3 | ✅ | 44 个 outlined 图标 + `ant.Icon` |
 | | **小计** | **5** | | |
 
 ### WS-E · 文档、示例与发布
@@ -219,7 +219,7 @@ theme.Apply(c, theme.Light(theme.WithPrimary(ui.Hex("#1677ff")), theme.WithDensi
 | ID | 任务 | 估算 | 状态 | 备注 |
 | --- | --- | --- | --- | --- |
 | F1 | Gallery 骨架：侧栏 + 示例区 + 顶部控制条 | 4 | ✅ | 侧栏分类分组 + 搜索 + 每组数量 |
-| F2 | 并排对比模式（亮/暗） | 2 | ✅ | `theme.Sub` + 左右两栏 |
+| F2 | 并排对比模式（亮/暗） | 2 | ✅ | `ant.Sub` + 左右两栏 |
 | F3 | 代码视图（真实源码 + 只读展示） | 2 | ✅ | `ui/editor` 只读代码视图（语法高亮 + 行号）+ 复制代码按钮 |
 | F4 | 示例注册表 + 分类 | 1 | ✅ | `samples/registry.go` |
 | F5 | `go:embed` 片段提取 | 2 | ✅ | `samples/extract.go` |
@@ -278,7 +278,7 @@ W13-18 M4 缺口控件 + 缺口示例 + 图标 + 文档嵌图 + 发布
 WBS A–F 全部完成（见 §11），v0.3.0 已发布。以下为后续可选增强，不阻塞 v0.x：
 
 1. **系统亮暗自动跟随**：MyGo `ui` 暂未暴露系统外观 API（ADR 0002 记录为上游限制，本库无法完成）。
-2. ~~Gallery 全局尺寸切换~~：**已完成（第十二轮）**——顶部「尺寸 小/中/大」通过 `theme.WithSpacing/WithRadius/WithFontSize` 统一缩放。
+2. ~~Gallery 全局尺寸切换~~：**已完成（第十二轮）**——顶部「尺寸 小/中/大」通过 `ant.WithSpacing/WithRadius/WithFontSize` 统一缩放。
 3. ~~`ui/editor` 代码视图~~：**已完成（第十二轮）**——Gallery 代码区改为 `ui/editor` 只读视图（语法高亮 + 行号 + 复制按钮）。
 4. ~~文档嵌图流水线~~：**已完成（第十二轮）**——`TestWriteDocsScreenshots` 生成 README 截图，`tools/visualcheck` 按分组批量出图，均基于无窗口 `ui.NewTester`。
 5. **Pro 组件与更多 antd 高级组件**：超出 v0.x 范围。
@@ -326,7 +326,7 @@ WBS A–F 全部完成（见 §11），v0.3.0 已发布。以下为后续可选�
 
 ### 11.4 关键实现决策（实现期新增）
 
-- 包名 `ant`（目录 `widgets/`）；示例目录 `samples/<分组>`，包名 `sample`。
+- 包名 `widgets`（目录 `internal/widgets/`），对外统一由 `ant` 导出；示例目录 `samples/<分组>`，包名 `sample`。
 - MyGo v0.10.0 无 `OnClick`：`ant.OnClick` 用 `ui.Local` 上升沿实现，一次点击只触发一次。
 - `Wrap()` 无参（与早期设计文档 `Wrap(true)` 不同）。
 - 品牌色与系统偏好冲突：`Apply` 默认不跟随系统强调色（ADR 0002）。
@@ -338,7 +338,7 @@ WBS A–F 全部完成（见 §11），v0.3.0 已发布。以下为后续可选�
 
 ## 12. 已知限制
 
-- `extra.Upload` 的系统文件对话框阻塞调用（Tester 不可触发）；测试与自动化用 `UploadPicker` 注入文件选择器绕开。
+- `ant.Upload` 的系统文件对话框阻塞调用（Tester 不可触发）；测试与自动化用 `UploadPicker` 注入文件选择器绕开。
 - `ant.Message` / `Notify` 复用 MyGo 底部 toast viewport，无法做到 antd 的顶部居中 / 右上角独立浮层。
 - 含加载动画或网络依赖的示例（Button 状态、反馈 加载中、RemoteImage 网络图片）不纳入逐字节比对；其余示例覆盖亮/暗 × 标准/紧凑 4 组合。
 - `ant.Collapse` 用自建头部（无展开/收起动画）；`Skeleton` 呼吸与 `Carousel` 切页动效已实现（SkeletonActive / 内置，ReduceMotion 自动停用）。

@@ -9,15 +9,15 @@
 
 ## 决策
 
-`theme.Apply` **默认不跟随**系统强调色 / 高对比度 / 文字缩放，保证 Ant Design 品牌色忠实呈现。
+`ant.Apply` **默认不跟随**系统强调色 / 高对比度 / 文字缩放，保证 Ant Design 品牌色忠实呈现。
 
-当前实现（`theme/theme.go` + `theme/bridge.go`）：
+当前实现（`internal/theme/theme.go` + `internal/theme/bridge.go`，由 `ant` 导出）：
 
 - `Apply(c, t)` 只做 `c.SetTheme(t.toTheme())`；
 - `toTheme()` 按 `isDark` 选择 `ui.LightTheme()` / `ui.DarkTheme()` 基底，写入 Token 映射，再 `WithAccent(Primary)` 派生成套色阶；
-- 默认**不会**调用 `WithPreferences`；需要跟随系统时显式传入 `theme.WithFollowSystem()`，此时 `Apply`/`Sub` 会以 `t.toTheme().WithPreferences(c.Preferences())` 构建，叠加系统强调色/高对比/文字缩放（按 MyGo 语义，系统强调色会覆盖 Accent）。
+- 默认**不会**调用 `WithPreferences`；需要跟随系统时显式传入 `ant.WithFollowSystem()`，此时 `Apply`/`Sub` 会以 `t.toTheme().WithPreferences(c.Preferences())` 构建，叠加系统强调色/高对比/文字缩放（按 MyGo 语义，系统强调色会覆盖 Accent）。
 
-需要跟随系统的应用，可以在 `theme.Apply` 之后自行调用 `c.SetTheme(c.Theme().WithPreferences(c.Preferences()))`（注意这会覆盖品牌色，属于有意的应用级取舍）。
+需要跟随系统的应用，可以在 `ant.Apply` 之后自行调用 `c.SetTheme(c.Theme().WithPreferences(c.Preferences()))`（注意这会覆盖品牌色，属于有意的应用级取舍）。
 
 ## 后续计划（未实现）
 

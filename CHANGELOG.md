@@ -9,7 +9,7 @@
 - **统一入口包 `ant`（使用者只需一个 import）**：门面现在同时导出 `widgets` / `theme` / `extra` / `icon` 的全部符号（588 个），`go get …/ant@latest` + `import "…/ant"` 即可用控件、主题、缺口控件与图标，不再需要同时 import 四个包。
   - `tools/genfacade` 支持多源包：签名里的自有类型自动加包前缀、泛型函数保留类型参数（`ant.Radio[T]`）、跨包重名显式改名——图标常量与控件同名时加 `Icon` 前缀（`ant.IconCalendar` / `ant.IconUpload` …），`widgets.Icon`（收 `*ui.SVG`）改名 `ant.SVGIcon`。
   - 示例、Gallery、教程、README（中英）全部改为单包引入；`samples` 的 `Package` 标注统一为 `ant`，文档站的 pkg.go.dev 链接指向门面。
-  - 四个源包仍可直接导入（门面只做别名 / 转发），两套写法可混用。
+  - 门面只做别名 / 转发（该版本四个源包仍可直接导入；v0.7 起已下沉到 `internal/`，见上方“实现包下沉”一条）。
   - 3 个示例的展示代码从 `theme.Apply(...)` 变为 `ant.Apply(...)`，对应 12 张基线已重新生成（纯文案差异）。
 - **文档统计守卫**：新增 `tools/docsite/stats_test.go`，用真实注册表对比 README / docs 里手写的「控件页数 / 片段数 / 截图基线张数」，漂移即失败；顺带把过期的 288 片段 / 1132 基线修正为 291 / 1144。
 - **覆盖率与选项冒烟测试**：新增 `widgets/options_test.go`、`extra/options_test.go`、`theme/options_test.go`，逐一启用此前未被执行的 Option（按钮色/变体、卡片、折叠、空状态/骨架、表单布局、Tour/Anchor/FloatButton、Transfer/TreeSelect/Upload 等），包覆盖率 79.4% → **85.6%**（达到 awesome-go 的 80% 门槛）。
@@ -57,6 +57,9 @@
 - **`tools/genfacade` 按符号名排序输出**：门面内容与「符号写在哪个文件」解耦，拆文件/改名不再产生无意义 diff（`go generate ./ant` 幂等）。
 
 ### 修复
+
+- **目录重构后的全面一致性检查**：补齐 `internal/` 迁移遗漏的引用——`.github` 的 Issue/PR 模板、`.gitignore` 注释、视觉审计技能文档、设计文档 01–10/ADR 里的包限定调用（`theme.Apply`→`ant.Apply`、`extra.Tree`→`ant.Tree` 等）、`mygo.json` 版本（0.5.4→0.6.0）、Homebrew 模板注释（`scripts/pkgmeta`→`tools/pkgmeta`，tap 仓库已同步）；`docs/meta` 的分析/总结补了「路径为当时状态」的阅读提示。设计文档中已删的旧文件（`mygo_names.go` 等）保留为历史记录。
+- **日历示例的截图随日期漂移**：`ui.Calendar` 会给「今天」描边，示例原先展示 2026 年 11 月且当天正好落在网格的 12 月溢出区，跨过午夜后 8 张基线全部失效。两个日历示例改为固定在过去月份（2026-06），基线重拍并补了说明（docs/design/07 §8）。
 
 - **Scoop 清单缺 `extract_dir`**：Windows 归档内含单层目录（`mygo-ant-design-gallery-<版本>-windows-amd64/`），Scoop 默认在原位解压，`bin` 会找不到 exe。manifest 补 `extract_dir`（含 `autoupdate` 的版本变量），`pkgmeta` 测试同步断言。
 - **重跑旧 tag 时新任务报错**：`tokens` / `packaging` 任务改用 `tools/` 下的新脚本，早于 v0.7.0 的 tag 没有它们。现在检测到目录不存在时打印说明并跳过，历史版本重跑不会变红。

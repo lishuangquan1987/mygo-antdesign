@@ -9,7 +9,7 @@ import (
 	widgets "github.com/lishuangquan1987/mygo-antdesign/internal/widgets"
 )
 
-// TestMygoNamedAliases 验证按 MyGo 命名补齐的入口都能渲染（docs/02 覆盖矩阵）。
+// TestMygoNamedAliases 验证按 MyGo 命名补齐的入口都能渲染（docs/design/02 覆盖矩阵）。
 func TestMygoNamedAliases(t *testing.T) {
 	chosen := 1
 	rating := 3

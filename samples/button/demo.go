@@ -1,6 +1,6 @@
 // Package button 提供 Button 控件的示例。
 // 本文件的示例函数是 Gallery 实时渲染的代码，也是用户复制粘贴的源码——
-// 展示片段由 // sample: 标记与 go:embed 提取，二者同源（docs/07 第 6 节）。
+// 展示片段由 // sample: 标记与 go:embed 提取，二者同源（docs/design/07 第 6 节）。
 package button
 
 import (

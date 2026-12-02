@@ -15,7 +15,7 @@ import (
 )
 
 // TestDocsStatsUpToDate 守卫文档里手写的统计数字（控件页数 / 示例片段数 /
-// 截图基线张数）。这些数字散落在 README 与 docs/07，新增示例后很容易忘记
+// 截图基线张数）。这些数字散落在 README 与 docs/design/07，新增示例后很容易忘记
 // 更新；这里用真实注册表比对，漂移时直接指出该改哪一处。
 func TestDocsStatsUpToDate(t *testing.T) {
 	// 单独运行本测试时注册表是空的（generate() 未跑），按 docsite 的顺序补注册。

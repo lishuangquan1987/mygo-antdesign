@@ -727,8 +727,10 @@ func NumSizeDemo(c *ui.Context) {
 // sample:calendarbasic
 func CalendarBasicDemo(c *ui.Context) {
 	col := ui.Column(c).FillWidth()
+	// 日期取一个固定且不在「今天」附近的过去月份：Calendar 会给今天描边，
+	// 若示例展示当前月份，截图基线会随日期漂移（每天都要重拍）。
 	date := ui.Local(col, "ant.sample.input.calro", func() time.Time {
-		return time.Date(2026, 11, 27, 0, 0, 0, 0, time.Local)
+		return time.Date(2026, 6, 15, 0, 0, 0, 0, time.Local)
 	})
 	col.Children(func() {
 		ant.Calendar(c, date)
@@ -875,8 +877,9 @@ func DecimalStepDemo(c *ui.Context) {
 // sample:caldisabled
 func CalendarDisabledDemo(c *ui.Context) {
 	col := ui.Column(c).FillWidth()
+	// 同 CalendarBasicDemo：固定在过去月份，避免「今天」描边导致基线随日期变化。
 	date := ui.Local(col, "ant.sample.input.caldis", func() time.Time {
-		return time.Date(2026, 11, 20, 0, 0, 0, 0, time.Local)
+		return time.Date(2026, 6, 18, 0, 0, 0, 0, time.Local)
 	})
 	col.Children(func() {
 		ant.Calendar(c, date, ant.ControlDisabled(true))

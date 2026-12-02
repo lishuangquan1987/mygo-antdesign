@@ -14,7 +14,7 @@
 - [x] `ui.PrimaryButton` → `ant.PrimaryButton`
 - [x] `ui.Text` / `ui.Textf` → `ant.Title` / `Paragraph` / `Code` / `TextMuted`
 - [x] `ui.RichText` → `ant.RichText`
-- [x] `ui.Icon` → `icon.Icon`（44 个 antd 图标）/ `ant.Icon`
+- [x] `ui.Icon` → `ant.Icon`（44 个 antd 图标）/ `ant.Icon`
 - [x] `ui.Link` → `ant.Hyperlink`
 - [x] `ui.Divider` → `ant.Divider` / `VerticalDivider` / `DashedVerticalDivider`
 - [x] `ui.Row` / `ui.Column` / `ui.Grid` / `ui.Box` / `ui.Spacer` → `ant.Space` / `Flex` / `Grid`
@@ -68,7 +68,7 @@
 
 - [x] `ui.Table` → `ant.Table`（自绘 antd 表格，数值列按数值排序）
 - [x] `ui.List` → `ant.List`
-- [x] `ui.Tree` / `ui.TreeItem` → `extra.Tree`
+- [x] `ui.Tree` / `ui.TreeItem` → `ant.Tree`
 - [x] `ui.GridView` → `ant.GridView`
 - [x] `ui.Avatar` → `ant.Avatar`（别名 `AvatarEl`）
 - [x] `ui.Badge` → `ant.Badge` / `BadgeDot`（计数骑角为自建）

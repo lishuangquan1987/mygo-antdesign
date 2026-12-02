@@ -97,8 +97,12 @@ func generate(src string) ([]byte, error) {
 	}
 
 	needed := map[string]bool{} // 签名里出现的限定符
-	var used bytes.Buffer       // 输出到 body 的内容先写到 used 以收集限定符
-	w := bufio.NewWriter(&used)
+	// 输出按符号名排序：门面与「符号写在哪个源文件」解耦，拆文件 / 改文件名
+	// 不会产生无意义 diff（CI 校验 go generate 后工作区无变更）。
+	type entry struct{ name, text string }
+	var symbols []entry
+	var buf bytes.Buffer // 单个符号（含注释）的输出缓冲
+	w := bufio.NewWriter(&buf)
 
 	// collect 扫描表达式里的 SelectorExpr，记录 X 标识符。
 	collect := func(exprs ...ast.Node) {
@@ -130,6 +134,12 @@ func generate(src string) ([]byte, error) {
 		var b bytes.Buffer
 		_ = printer.Fprint(&b, fset, e)
 		return b.String()
+	}
+	// flush 收尾一个符号：把缓冲内容挂到 entries 上，稍后统一按名字排序输出。
+	flush := func(name string) {
+		_ = w.Flush()
+		symbols = append(symbols, entry{name, buf.String()})
+		buf.Reset()
 	}
 
 	for _, f := range files {
@@ -198,6 +208,7 @@ func generate(src string) ([]byte, error) {
 				} else {
 					emit("%s { %s }\n\n", sig, call)
 				}
+				flush(d.Name.Name)
 			case *ast.GenDecl:
 				if d.Tok == token.IMPORT {
 					continue
@@ -214,6 +225,7 @@ func generate(src string) ([]byte, error) {
 							doc(s.Doc)
 						}
 						emit("type %s = widgets.%s\n\n", s.Name.Name, s.Name.Name)
+						flush(s.Name.Name)
 					case *ast.ValueSpec:
 						for _, name := range s.Names {
 							if !name.IsExported() {
@@ -225,6 +237,7 @@ func generate(src string) ([]byte, error) {
 								doc(s.Doc)
 							}
 							emit("%s %s = widgets.%s\n\n", strings.ToLower(d.Tok.String()), name.Name, name.Name)
+							flush(name.Name)
 						}
 					}
 				}
@@ -233,6 +246,12 @@ func generate(src string) ([]byte, error) {
 	}
 	_ = w.Flush()
 
+	// 按符号名排序（同名常量组保持源文件内顺序），再拼成 body。
+	sort.SliceStable(symbols, func(i, j int) bool { return symbols[i].name < symbols[j].name })
+	var used bytes.Buffer
+	for _, e := range symbols {
+		used.WriteString(e.text)
+	}
 	// import 列表：widgets 固定；其余按签名里的限定符补充。
 	var imps []string
 	for ident := range needed {

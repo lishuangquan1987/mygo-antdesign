@@ -1,0 +1,24 @@
+{
+  "$schema": "https://raw.githubusercontent.com/ScoopInstaller/Scoop/master/schema.json",
+  "version": "{{.Version}}",
+  "description": "Ant Design style widget library gallery for MyGo (Go native UI)",
+  "homepage": "https://lishuangquan1987.github.io/mygo-antdesign/",
+  "license": "MIT",
+  "architecture": {
+    "64bit": {
+      "url": "{{.Repo}}/releases/download/v{{.Version}}/mygo-ant-design-gallery-{{.Version}}-windows-amd64.zip",
+      "hash": "{{index .Sums "windows-amd64"}}"
+    }
+  },
+  "bin": "mygo-ant-design-gallery.exe",
+  "checkver": {
+    "github": "{{.Repo}}"
+  },
+  "autoupdate": {
+    "architecture": {
+      "64bit": {
+        "url": "{{.Repo}}/releases/download/v$version/mygo-ant-design-gallery-$version-windows-amd64.zip"
+      }
+    }
+  }
+}

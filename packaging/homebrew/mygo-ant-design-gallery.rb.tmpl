@@ -1,0 +1,43 @@
+# typed: false
+# frozen_string_literal: true
+
+# mygo-ant-design-gallery 的 Homebrew formula。
+#
+# 由 scripts/pkgmeta 依据 Release 的 SHA256SUMS 生成；发布新版本时在 tap 仓库
+# （homebrew-tap/Formula/mygo-ant-design-gallery.rb）覆盖此文件即可。
+class MygoAntDesignGallery < Formula
+  desc "Ant Design style widget library gallery for MyGo (Go native UI)"
+  homepage "https://lishuangquan1987.github.io/mygo-antdesign/"
+  version "{{.Version}}"
+  license "MIT"
+
+  on_macos do
+    on_arm do
+      url "{{.Repo}}/releases/download/v{{.Version}}/mygo-ant-design-gallery-{{.Version}}-darwin-arm64.zip"
+      sha256 "{{index .Sums "darwin-arm64"}}"
+    end
+    on_intel do
+      url "{{.Repo}}/releases/download/v{{.Version}}/mygo-ant-design-gallery-{{.Version}}-darwin-amd64.zip"
+      sha256 "{{index .Sums "darwin-amd64"}}"
+    end
+  end
+
+  on_linux do
+    on_intel do
+      url "{{.Repo}}/releases/download/v{{.Version}}/mygo-ant-design-gallery-{{.Version}}-linux-amd64.tar.gz"
+      sha256 "{{index .Sums "linux-amd64"}}"
+    end
+    on_arm do
+      url "{{.Repo}}/releases/download/v{{.Version}}/mygo-ant-design-gallery-{{.Version}}-linux-arm64.tar.gz"
+      sha256 "{{index .Sums "linux-arm64"}}"
+    end
+  end
+
+  def install
+    bin.install "mygo-ant-design-gallery"
+  end
+
+  test do
+    assert_predicate bin/"mygo-ant-design-gallery", :exist?
+  end
+end

@@ -114,6 +114,19 @@ bin\gallery.exe
 
 > Linux 下若无法弹出窗口，请确认已安装 X11/Wayland 运行库；macOS 首次运行如被 Gatekeeper 拦截，可在「系统设置 → 隐私与安全性」中允许，或执行 `xattr -dr com.apple.quarantine mygo-ant-design-gallery`。
 
+**方式四：包管理器**
+
+```bash
+# macOS / Linux
+brew install lishuangquan1987/tap/mygo-ant-design-gallery
+
+# Windows（Scoop）
+scoop bucket add mygo https://github.com/lishuangquan1987/scoop-bucket
+scoop install mygo-ant-design-gallery
+```
+
+> 清单由 Release 工作流的 `packaging` 任务依据 `SHA256SUMS` 自动渲染（`scripts/pkgmeta`）并上传到 Release 附件，不需要手填 sha256；tap / bucket 仓库的一次性配置见 [packaging/README.md](packaging/README.md)。
+
 ## 安装
 
 本库是普通的 Go module，**只需要导入你要用的子包**（`widgets` / `theme` / `extra` / `icon`），`go get` 拉取对应子包即可，无需安装任何 cgo 工具链：

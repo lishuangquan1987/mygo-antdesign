@@ -205,6 +205,85 @@ jobs:
           gh release upload "$TAG" "$tmp/SHA256SUMS" --repo "${{ github.repository }}" --clobber
           echo "已生成 SHA256SUMS（$(wc -l < "$tmp/SHA256SUMS") 个归档）" >> "$GITHUB_STEP_SUMMARY"
 
+  # 包管理器清单：用 Release 上的 SHA256SUMS 渲染 Homebrew formula 与 Scoop
+  # manifest，作为附件上传；配置了 PACKAGING_PUSH_TOKEN 时再自动推到
+  # homebrew-tap / scoop-bucket（一次性配置见 packaging/README.md）。
+  packaging:
+    name: 包管理器清单（Homebrew / Scoop）
+    needs: checksums
+    if: startsWith(github.event.release.tag_name || inputs.tag || '', 'v')
+    runs-on: ubuntu-latest
+    steps:
+      - name: 解析发布 tag
+        id: meta
+        env:
+          RELEASE_TAG: ${{ github.event.release.tag_name }}
+          INPUT_TAG: ${{ inputs.tag }}
+        run: |
+          set -euo pipefail
+          tag="${RELEASE_TAG:-}"
+          if [ -z "$tag" ]; then tag="${INPUT_TAG:-}"; fi
+          if [ -z "$tag" ]; then
+            echo "::error::无法确定发布 tag"
+            exit 1
+          fi
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+          echo "version=${tag#v}" >> "$GITHUB_OUTPUT"
+
+      - name: 检出代码
+        uses: actions/checkout@v7
+        with:
+          ref: ${{ steps.meta.outputs.tag }}
+
+      - name: 安装 Go
+        uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
+          cache: true
+
+      - name: 渲染清单并上传到 Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ steps.meta.outputs.tag }}
+          VERSION: ${{ steps.meta.outputs.version }}
+        run: |
+          set -euo pipefail
+          tmp="$(mktemp -d)"
+          gh release download "$TAG" --repo "${{ github.repository }}" --dir "$tmp" --pattern SHA256SUMS
+          go run ./scripts/pkgmeta -version "$VERSION" -sums "$tmp/SHA256SUMS" -out dist/packaging
+          gh release upload "$TAG" dist/packaging/* \
+            --repo "${{ github.repository }}" --clobber
+          echo "- 已上传 Homebrew formula 与 Scoop manifest" >> "$GITHUB_STEP_SUMMARY"
+
+      # 一次性配置：新建 homebrew-tap（Formula/）与 scoop-bucket（bucket/），
+      # 再在 Secrets 里加 PACKAGING_PUSH_TOKEN（可写这两个仓库）。未配置时跳过。
+      - name: 同步到 tap / bucket 仓库
+        if: ${{ secrets.PACKAGING_PUSH_TOKEN != '' }}
+        env:
+          TOKEN: ${{ secrets.PACKAGING_PUSH_TOKEN }}
+          VERSION: ${{ steps.meta.outputs.version }}
+        run: |
+          set -euo pipefail
+          sync() {
+            repo="$1"; dest="$2"; src="$3"
+            dir="$(mktemp -d)"
+            git clone --depth 1 "https://x-access-token:${TOKEN}@github.com/lishuangquan1987/${repo}.git" "$dir"
+            mkdir -p "$dir/$(dirname "$dest")"
+            cp "$src" "$dir/$dest"
+            git -C "$dir" config user.name "mygo-antdesign release bot"
+            git -C "$dir" config user.email "bot@users.noreply.github.com"
+            git -C "$dir" add -A
+            if git -C "$dir" diff --cached --quiet; then
+              echo "$repo: 清单无变化"
+            else
+              git -C "$dir" commit -m "mygo-ant-design-gallery ${VERSION}"
+              git -C "$dir" push
+              echo "- 已更新 $repo" >> "$GITHUB_STEP_SUMMARY"
+            fi
+          }
+          sync homebrew-tap "Formula/mygo-ant-design-gallery.rb" dist/packaging/mygo-ant-design-gallery.rb
+          sync scoop-bucket "bucket/mygo-ant-design-gallery.json" dist/packaging/mygo-ant-design-gallery.json
+
   # 设计 Token：把 theme 的四套预设（亮/暗 × 标准/紧凑）导出为 JSON 与 CSS
   # Variables，作为 Release 附件发布，供设计师 / 前端直接下载使用
   # （见 docs/04-theme-system.md 与 scripts/tokens）。

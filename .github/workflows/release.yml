@@ -27,6 +27,7 @@ permissions:
   contents: write
   pages: write
   id-token: write
+  attestations: write   # 为安装包生成 SLSA 构建来源证明（actions/attest-build-provenance）
 
 # 同一个 tag 只允许一次发布在跑；cancel-in-progress 关掉，避免新一次把
 # 正在上传的那次打断、留下半套附件。
@@ -159,6 +160,50 @@ jobs:
           gh release upload "$TAG" "$ARCHIVE_PATH" \
             --repo "${{ github.repository }}" --clobber
           echo "- 已上传 \`$(basename "$ARCHIVE_PATH")\`" >> "$GITHUB_STEP_SUMMARY"
+
+      # 供应链：把归档的 SHA256 连同构建信息签名成证明，可用
+      # gh attestation verify <文件> --repo <仓库> 校验。
+      - name: 构建来源证明（SLSA attestation）
+        if: github.event_name == 'release' || github.repository_owner == github.actor
+        uses: actions/attest-build-provenance@v2
+        with:
+          subject-path: ${{ env.ARCHIVE_PATH }}
+
+  # 全部平台上传完后，用 Release 上实际存在的附件生成 SHA256SUMS，
+  # 下载者可 sha256sum -c SHA256SUMS --ignore-missing 校验。
+  checksums:
+    name: SHA256SUMS
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - name: 解析发布 tag
+        id: meta
+        env:
+          RELEASE_TAG: ${{ github.event.release.tag_name }}
+          INPUT_TAG: ${{ inputs.tag }}
+        run: |
+          set -euo pipefail
+          tag="${RELEASE_TAG:-}"
+          if [ -z "$tag" ]; then tag="${INPUT_TAG:-}"; fi
+          if [ -z "$tag" ]; then
+            echo "::error::无法确定发布 tag"
+            exit 1
+          fi
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+
+      - name: 生成并上传 SHA256SUMS
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ steps.meta.outputs.tag }}
+        run: |
+          set -euo pipefail
+          tmp="$(mktemp -d)"
+          gh release download "$TAG" --repo "${{ github.repository }}" --dir "$tmp" \
+            --pattern 'mygo-ant-design-gallery-*'
+          (cd "$tmp" && sha256sum mygo-ant-design-gallery-* | sed 's/  / */' > SHA256SUMS)
+          cat "$tmp/SHA256SUMS"
+          gh release upload "$TAG" "$tmp/SHA256SUMS" --repo "${{ github.repository }}" --clobber
+          echo "已生成 SHA256SUMS（$(wc -l < "$tmp/SHA256SUMS") 个归档）" >> "$GITHUB_STEP_SUMMARY"
 
   # 在线预览：把 Gallery 构建为 Web/WASM 静态站点并部署到 GitHub Pages。
   # Release 发布与手动触发（填 tag）都会运行：用该 tag 的代码构建，预览站

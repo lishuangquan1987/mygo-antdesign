@@ -48,8 +48,6 @@ func allDemos() []sample.WidgetDemo {
 	}
 }
 
-const siteName = "mygo-antdesign"
-
 var (
 	flagOut     = flag.String("out", "gallery/dist/web", "输出目录（在线预览站点根）")
 	flagSite    = flag.String("site", "https://lishuangquan1987.github.io/mygo-antdesign", "站点公开地址（用于 canonical / sitemap / OG）")

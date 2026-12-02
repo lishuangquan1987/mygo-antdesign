@@ -18,7 +18,7 @@ func TestFacadeUpToDate(t *testing.T) {
 	if err != nil {
 		t.Fatalf("genfacade 失败: %v\n%s", err, out)
 	}
-	defer os.Remove("../ant/ant.go.tmp")
+	defer func() { _ = os.Remove("../ant/ant.go.tmp") }()
 	got, err := os.ReadFile("../ant/ant.go.tmp")
 	if err != nil {
 		t.Fatal(err)

@@ -56,29 +56,28 @@ func main() {
 // 返回未格式化源码；测试用 go/format.Source 规范化后比对。
 func generate(src string) ([]byte, error) {
 	fset := token.NewFileSet()
-	pkgs, err := parser.ParseDir(fset, src, func(fi os.FileInfo) bool {
-		return !strings.HasSuffix(fi.Name(), "_test.go")
-	}, parser.ParseComments)
+	entries, err := os.ReadDir(src)
 	if err != nil {
 		return nil, err
 	}
-	if len(pkgs) != 1 {
-		return nil, fmt.Errorf("%s 应只包含一个包，实际 %d 个", src, len(pkgs))
+	var files []*ast.File
+	for _, e := range entries {
+		name := e.Name()
+		if e.IsDir() || !strings.HasSuffix(name, ".go") || strings.HasSuffix(name, "_test.go") {
+			continue
+		}
+		f, err := parser.ParseFile(fset, filepath.Join(src, name), nil, parser.ParseComments)
+		if err != nil {
+			return nil, err
+		}
+		files = append(files, f)
 	}
-	var pkg *ast.Package
-	for _, p := range pkgs {
-		pkg = p
+	if len(files) == 0 {
+		return nil, fmt.Errorf("%s 下没有可解析的 Go 源文件", src)
 	}
 
 	// 别名 → 导入路径（按文件收集，签名里出现的限定符据此决定 import）。
 	imports := map[string]string{} // ident -> path
-	var files []*ast.File
-	for _, f := range pkg.Files {
-		files = append(files, f)
-	}
-	sort.Slice(files, func(i, j int) bool {
-		return fset.Position(files[i].Pos()).Filename < fset.Position(files[j].Pos()).Filename
-	})
 	for _, f := range files {
 		for _, im := range f.Imports {
 			path := strings.Trim(im.Path.Value, `"`)
@@ -97,7 +96,7 @@ func generate(src string) ([]byte, error) {
 	// collect 扫描表达式里的 SelectorExpr，记录 X 标识符。
 	collect := func(exprs ...ast.Node) {
 		for _, e := range exprs {
-			if e == nil || reflect.ValueOf(e).Kind() == reflect.Ptr && reflect.ValueOf(e).IsNil() {
+			if e == nil || reflect.ValueOf(e).Kind() == reflect.Pointer && reflect.ValueOf(e).IsNil() {
 				continue
 			}
 			ast.Inspect(e, func(n ast.Node) bool {
@@ -110,12 +109,14 @@ func generate(src string) ([]byte, error) {
 			})
 		}
 	}
+	// emit 向缓冲区写一行；bytes.Buffer 的写入不会失败，忽略 err 以过 errcheck。
+	emit := func(format string, a ...any) { _, _ = fmt.Fprintf(w, format, a...) }
 	doc := func(cg *ast.CommentGroup) {
 		if cg == nil {
 			return
 		}
 		for _, c := range cg.List {
-			fmt.Fprintln(w, c.Text)
+			emit("%s\n", c.Text)
 		}
 	}
 	exprStr := func(e ast.Expr) string {
@@ -186,9 +187,9 @@ func generate(src string) ([]byte, error) {
 				doc(d.Doc)
 				call := "widgets." + d.Name.Name + "(" + strings.Join(args, ", ") + ")"
 				if d.Type.Results != nil && len(d.Type.Results.List) > 0 {
-					fmt.Fprintf(w, "%s { return %s }\n\n", sig, call)
+					emit("%s { return %s }\n\n", sig, call)
 				} else {
-					fmt.Fprintf(w, "%s { %s }\n\n", sig, call)
+					emit("%s { %s }\n\n", sig, call)
 				}
 			case *ast.GenDecl:
 				if d.Tok == token.IMPORT {
@@ -205,7 +206,7 @@ func generate(src string) ([]byte, error) {
 						} else {
 							doc(s.Doc)
 						}
-						fmt.Fprintf(w, "type %s = widgets.%s\n\n", s.Name.Name, s.Name.Name)
+						emit("type %s = widgets.%s\n\n", s.Name.Name, s.Name.Name)
 					case *ast.ValueSpec:
 						for _, name := range s.Names {
 							if !name.IsExported() {
@@ -216,14 +217,14 @@ func generate(src string) ([]byte, error) {
 							} else {
 								doc(s.Doc)
 							}
-							fmt.Fprintf(w, "%s %s = widgets.%s\n\n", strings.ToLower(d.Tok.String()), name.Name, name.Name)
+							emit("%s %s = widgets.%s\n\n", strings.ToLower(d.Tok.String()), name.Name, name.Name)
 						}
 					}
 				}
 			}
 		}
 	}
-	w.Flush()
+	_ = w.Flush()
 
 	// import 列表：widgets 固定；其余按签名里的限定符补充。
 	var imps []string

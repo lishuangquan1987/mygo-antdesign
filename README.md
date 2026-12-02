@@ -285,7 +285,8 @@ go run ./scripts/visualcheck -group 反馈 -theme dark -out .visualcheck
 - 遵循 [语义化版本](https://semver.org/lang/zh-CN/)；**当前版本以 [Releases](https://github.com/lishuangquan1987/mygo-antdesign/releases) 为准**（右上角徽章即最新 tag），文档不再手写版本号。
 - 发布流程：创建 Release → [Release 工作流](.github/workflows/release.yml) 自动为 5 个平台构建 Gallery 安装包并上传到该 Release 附件，同时重新部署在线预览与静态控件文档。Actions 页面只有它一个按钮（填 tag 可重传安装包 / 重新部署预览），直接 push 到 main 不触发发布；[CI 工作流](.github/workflows/ci.yml) 在 Pull Request 与 push 到 main 时运行（格式 / vet / lint / 测试 / 竞态 / 样式铁律）。
 - 每个 Release 附带 `SHA256SUMS`，下载后可用 `sha256sum -c SHA256SUMS --ignore-missing` 校验归档完整性。
-- Release notes 取自 [CHANGELOG.md](CHANGELOG.md) 对应版本小节，请勿手写与 CHANGELOG 不一致的说明。
+- Release notes 取自 [CHANGELOG.md](CHANGELOG.md) 对应版本小节：`go run ./scripts/releasenotes -tag v0.6.0 -out notes.md && gh release create v0.6.0 --notes-file notes.md`，请勿手写与 CHANGELOG 不一致的说明。
+- 每个安装包附带 SLSA 构建来源证明：`gh attestation verify <归档文件> --repo lishuangquan1987/mygo-antdesign`。
 
 ## 稳定性
 

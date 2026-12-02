@@ -256,7 +256,13 @@ jobs:
           tmp="$(mktemp -d)"
           gh release download "$TAG" --repo "${{ github.repository }}" --dir "$tmp" --pattern SHA256SUMS
           go run ./scripts/pkgmeta -version "$VERSION" -sums "$tmp/SHA256SUMS" -out dist/packaging
-          gh release upload "$TAG" dist/packaging/* \
+          shopt -s nullglob
+          files=(dist/packaging/*.rb dist/packaging/*.json)
+          if [ ${#files[@]} -eq 0 ]; then
+            echo "没有可上传的清单，跳过"
+            exit 0
+          fi
+          gh release upload "$TAG" "${files[@]}" \
             --repo "${{ github.repository }}" --clobber
           echo "- 已上传 Homebrew formula 与 Scoop manifest" >> "$GITHUB_STEP_SUMMARY"
 
@@ -271,6 +277,10 @@ jobs:
           set -euo pipefail
           if [ -z "${TOKEN:-}" ]; then
             echo "未配置 PACKAGING_PUSH_TOKEN，跳过 tap / bucket 推送（清单已作为 Release 附件上传）"
+            exit 0
+          fi
+          if [ ! -f dist/packaging/mygo-ant-design-gallery.rb ] || [ ! -f dist/packaging/mygo-ant-design-gallery.json ]; then
+            echo "没有可同步的清单（该 tag 早于 v0.7.0），跳过"
             exit 0
           fi
           sync() {
@@ -351,8 +361,14 @@ jobs:
           TAG: ${{ steps.meta.outputs.tag }}
         run: |
           set -euo pipefail
-          gh release upload "$TAG" dist/mygo-ant-design-tokens-*.zip \
-            --repo "${{ github.repository }}" --clobber
+          # 上一步可能因旧 tag 缺少脚本而跳过，此时没有附件可传。
+          shopt -s nullglob
+          files=(dist/mygo-ant-design-tokens-*.zip)
+          if [ ${#files[@]} -eq 0 ]; then
+            echo "没有 Token 附件（该 tag 早于 v0.7.0），跳过上传"
+            exit 0
+          fi
+          gh release upload "$TAG" "${files[@]}" --repo "${{ github.repository }}" --clobber
           echo "- 已上传设计 Token 附件" >> "$GITHUB_STEP_SUMMARY"
 
   # 在线预览：把 Gallery 构建为 Web/WASM 静态站点并部署到 GitHub Pages。

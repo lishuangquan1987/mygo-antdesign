@@ -43,8 +43,8 @@
 
 | 项 | 原因 | 下一步 |
 | --- | --- | --- |
-| 新建 `homebrew-tap` / `scoop-bucket` 仓库并配置 `PACKAGING_PUSH_TOKEN` | 只能由账号持有人创建公开仓库 | 按 `packaging/README.md` 四步操作，下一次 Release 自动推送清单 |
-| GitHub Social Preview 图片 | 只能在网页 Settings 上传（API 不支持） | 用 `docs/images/gallery.png`（1280×640） |
+| ~~新建 `homebrew-tap` / `scoop-bucket` 仓库并配置 `PACKAGING_PUSH_TOKEN`~~ | ✅ 已完成：仓库已建、清单已用 v0.6.0 的 `SHA256SUMS` 发布、Secret 已写入；Release 工作流重跑 9/9 绿 | 下一次发布会自动更新两个仓库 |
+| ~~GitHub Social Preview 图片~~ | ✅ 已由维护者上传 | — |
 | awesome-go PR | 硬门槛未满足：首提交 2026-11-26，满 5 个月为 **2027-04-26**；且需英文 README + 英文 Godoc | 先做 `docs/awesome-go.md` §2 的两项准备，到期提交 |
 | 介绍文章发布 / 演示视频 | 需要发布账号 | 文章已就绪，可发掘金/知乎/V2EX；B 站 3 分钟演示待录 |
 | MyGo 上游 README「Ecosystem」PR | 需向上游仓库提交 | 英文条目已写好（`docs/awesome-go.md` §4） |
@@ -55,7 +55,7 @@
 1. **撤销并轮换本对话中出现过的 GitHub token**（Settings → Developer settings → Tokens）。
 2. 仓库 **Settings → General → Social preview** 上传预览图（推荐 `docs/images/gallery.png`，1280×640）。
 3. 到 <https://goreportcard.com/report/github.com/lishuangquan1987/mygo-antdesign> 点一次刷新，README 的 Go Report Card 徽章即有数据。
-4. 按 `packaging/README.md` 新建 tap / bucket 仓库并加 `PACKAGING_PUSH_TOKEN`（不在代码仓库内，无法代做）。
+4. 已代做并验证：<https://github.com/lishuangquan1987/homebrew-tap>、<https://github.com/lishuangquan1987/scoop-bucket> 已创建，`PACKAGING_PUSH_TOKEN` 已写入 Secrets，清单已发布（sha256 已下载核对）。后续只需在每次发布后确认 `packaging` 任务绿。
 
 ## 五、关键链接
 

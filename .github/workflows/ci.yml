@@ -98,6 +98,14 @@ jobs:
         with:
           version: v2.15.0
 
+      # 工作流文件写错时 GitHub 只会报「Invalid workflow file」，发布当天才发现。
+      # actionlint 能在 PR 阶段就指出表达式 / 上下文的错误（如 secrets 不能用于 if）。
+      - name: 校验工作流语法（actionlint）
+        run: |
+          set -euo pipefail
+          go install github.com/rhysd/actionlint/cmd/actionlint@v1.7.12
+          "$(go env GOPATH)/bin/actionlint" .github/workflows/*.yml
+
   # 截图基线是 Windows 生成的（字体栈差异使逐字节比对无法跨平台）。
   # 这里在 Linux / macOS 上以像素容差比对，发现布局坍塌、空白渲染、
   # 控件丢失这类粗粒度回归；像素级回归仍以基线平台的逐字节比对为准。

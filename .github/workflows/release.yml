@@ -256,14 +256,18 @@ jobs:
           echo "- 已上传 Homebrew formula 与 Scoop manifest" >> "$GITHUB_STEP_SUMMARY"
 
       # 一次性配置：新建 homebrew-tap（Formula/）与 scoop-bucket（bucket/），
-      # 再在 Secrets 里加 PACKAGING_PUSH_TOKEN（可写这两个仓库）。未配置时跳过。
+      # 再在 Secrets 里加 PACKAGING_PUSH_TOKEN（可写这两个仓库）。
+      # 注意：secrets 不能出现在 if 表达式里（GitHub 限制），只能在 shell 里判断。
       - name: 同步到 tap / bucket 仓库
-        if: ${{ secrets.PACKAGING_PUSH_TOKEN != '' }}
         env:
           TOKEN: ${{ secrets.PACKAGING_PUSH_TOKEN }}
           VERSION: ${{ steps.meta.outputs.version }}
         run: |
           set -euo pipefail
+          if [ -z "${TOKEN:-}" ]; then
+            echo "未配置 PACKAGING_PUSH_TOKEN，跳过 tap / bucket 推送（清单已作为 Release 附件上传）"
+            exit 0
+          fi
           sync() {
             repo="$1"; dest="$2"; src="$3"
             dir="$(mktemp -d)"

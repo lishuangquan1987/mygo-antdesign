@@ -324,6 +324,27 @@ func Demo() samples.WidgetDemo {
 				Page:        "NumberInput",
 			},
 			{
+				Title:       "前置/后置标签",
+				Description: "AddonBefore / AddonAfter 在输入框两侧加灰色标签块，首尾相接成一组（antd addonBefore / addonAfter）。",
+				Code:        samples.Extract(demoSrc, "inputaddon"),
+				View:        InputAddonDemo,
+				Page:        "Input",
+			},
+			{
+				Title:       "校验状态",
+				Description: "InputError / InputWarning 把描边与焦点环切换为错误 / 警告色（antd status）。",
+				Code:        samples.Extract(demoSrc, "inputstatus"),
+				View:        InputStatusDemo,
+				Page:        "Input",
+			},
+			{
+				Title:       "字数统计",
+				Description: "TextArea 的 ShowCount 在右下角显示「当前 / 上限」（antd showCount）。",
+				Code:        samples.Extract(demoSrc, "textareacount"),
+				View:        TextAreaCountDemo,
+				Page:        "TextArea",
+			},
+			{
 				Title:       "表单内上传",
 				Description: "FormItem 内嵌图片卡片上传，作为附件字段。",
 				Code:        samples.Extract(demoSrc, "formupload"),
@@ -1051,6 +1072,43 @@ func NumUnitDemo(c *ui.Context) {
 		ant.NumberInput(c, b, ant.InputNumberRange(0, 9999), ant.InputNumberStep(10), ant.InputSuffix(func(c *ui.Context) {
 			ui.Text(c, "ms").TextColor(c.Theme().TextMuted)
 		}))
+	})
+}
+
+// /sample
+
+// sample:inputaddon
+func InputAddonDemo(c *ui.Context) {
+	col := ui.Column(c).FillWidth().Gap(c.Theme().Space(2))
+	host := ui.Local(col, "ant.sample.input.addon.host", func() string { return "mygo-antdesign" })
+	path := ui.Local(col, "ant.sample.input.addon.path", func() string { return "docs" })
+	col.Children(func() {
+		ant.Input(c, host, ant.AddonBefore("https://"), ant.AddonAfter(".com"))
+		ant.Input(c, path, ant.AddonBefore("仓库 /"))
+	})
+}
+
+// /sample
+
+// sample:inputstatus
+func InputStatusDemo(c *ui.Context) {
+	col := ui.Column(c).FillWidth().Gap(c.Theme().Space(2))
+	err := ui.Local(col, "ant.sample.input.status.err", func() string { return "无效的邮箱" })
+	warn := ui.Local(col, "ant.sample.input.status.warn", func() string { return "Warning" })
+	col.Children(func() {
+		ant.Input(c, err, ant.PlaceholderText("请输入邮箱"), ant.InputError())
+		ant.Input(c, warn, ant.InputWarning())
+	})
+}
+
+// /sample
+
+// sample:textareacount
+func TextAreaCountDemo(c *ui.Context) {
+	col := ui.Column(c).FillWidth()
+	v := ui.Local(col, "ant.sample.input.tacount", func() string { return "介绍一下自己" })
+	col.Children(func() {
+		ant.TextArea(c, v, ant.Rows(3), ant.MaxLengthText(50), ant.ShowCount())
 	})
 }
 

@@ -86,9 +86,14 @@ func TestPagesSampleCounts(t *testing.T) {
 	if counts["Button"] != 12 {
 		t.Errorf("Button 片段数 = %d, want 12", counts["Button"])
 	}
-	// Input：基础输入框 + 尺寸与状态 2 个片段。
-	if counts["Input"] != 10 {
-		t.Errorf("Input 片段数 = %d, want 10", counts["Input"])
+	// Input：基础输入框 + 尺寸与状态 + 前缀与后缀 + 密码框 + 只读输入 + 可清除输入
+	// + 内联标签 + 前置/后置标签 + 校验状态 + 字数上限 12 个片段。
+	if counts["Input"] != 12 {
+		t.Errorf("Input 片段数 = %d, want 12", counts["Input"])
+	}
+	// TextArea：多行文本 + 多行禁用 + 多行行数 + 可清除文本域 + 字数统计 5 个片段。
+	if counts["TextArea"] != 6 {
+		t.Errorf("TextArea 片段数 = %d, want 6", counts["TextArea"])
 	}
 	// Table：基础表格 + 自定义排序（比较器）等 14 个片段。
 	if counts["Table"] != 14 {

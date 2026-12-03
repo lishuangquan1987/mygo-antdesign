@@ -27,12 +27,31 @@ type inputConfig struct {
 	suffix     func(*ui.Context)
 	onChg      func()
 	onSub      func()
+	status     string // "error" / "warning"（antd status）
+	addonB     string // 前置标签（antd addonBefore）
+	addonA     string // 后置标签（antd addonAfter）
+	showCount  bool   // TextArea 字数统计（antd showCount）
 	// 数值输入（NumberInput）的取值区间与步长；未显式设置时 numberBounds()
 	// 回退到 0–100、步长 1。
 	numRange bool
 	lo, hi   float64
 	step     float64
 }
+
+// InputError 校验错误态（antd status="error"）：描边与焦点环为错误色。
+func InputError() InputOption { return func(c *inputConfig) { c.status = "error" } }
+
+// InputWarning 校验警告态（antd status="warning"）：描边与焦点环为警告色。
+func InputWarning() InputOption { return func(c *inputConfig) { c.status = "warning" } }
+
+// AddonBefore 前置标签（antd addonBefore）：与输入框首尾相接的灰色标签块。
+func AddonBefore(s string) InputOption { return func(c *inputConfig) { c.addonB = s } }
+
+// AddonAfter 后置标签（antd addonAfter）。
+func AddonAfter(s string) InputOption { return func(c *inputConfig) { c.addonA = s } }
+
+// ShowCount TextArea 显示字数统计（antd showCount）：右下角「当前 / 上限」。
+func ShowCount() InputOption { return func(c *inputConfig) { c.showCount = true } }
 
 // InputNumberRange 数值输入的取值区间（antd InputNumber 的 min / max）。
 // 不传时默认 0–100。
@@ -98,7 +117,7 @@ func OnChanged(fn func()) InputOption { return func(c *inputConfig) { c.onChg = 
 func OnSubmit(fn func()) InputOption { return func(c *inputConfig) { c.onSub = fn } }
 
 // inputFrame 统一的输入框容器：高度、底色、圆角、内边距与状态描边
-// （默认 1px colorBorder，聚焦 2px 焦点色，禁用灰底——对齐 antd）。
+// （默认 1px colorBorder；悬停 colorPrimaryHover；禁用灰底——对齐 antd）。
 // 聚焦描边由各 Input 函数在内层原语 Focused() 后追加（容器不可聚焦）。
 func inputFrame(c *ui.Context, t *ui.Theme, cfg *inputConfig) ui.Element {
 	el := ui.Row(c).FillWidth().
@@ -112,8 +131,55 @@ func inputFrame(c *ui.Context, t *ui.Theme, cfg *inputConfig) ui.Element {
 		el.Background(internal.FillDisabled(t)).Border(1, t.Border)
 	} else {
 		el.Border(1, t.Border)
+		if el.Hovered() {
+			el.Border(1, inputStatusColor(t, cfg.status))
+		}
 	}
 	return el
+}
+
+// inputStatusColor 返回 status 对应的强调色（无 status 时为主色）；antd 悬停与
+// 聚焦都用这一色阶的 hover 版本：error → colorErrorHover、warning → colorWarningHover。
+func inputStatusColor(t *ui.Theme, status string) ui.Color {
+	switch status {
+	case "error":
+		return HoverColor(t, t.Danger)
+	case "warning":
+		return HoverColor(t, t.Warning)
+	}
+	return HoverColor(t, t.Accent)
+}
+
+// inputFocusRing 聚焦态：1px 状态色描边 + 2px 10% 同色光环（antd box-shadow
+// controlOutline），不改变布局尺寸。
+func inputFocusRing(el ui.Element, t *ui.Theme, cfg *inputConfig) {
+	col := inputStatusColor(t, cfg.status)
+	el.Border(1, col).Shadow(0, 0, 0, 2, col.Alpha(0.1))
+}
+
+// addonBox 前置 / 后置标签块（antd addon）：colorFillAlter 底、colorBorder 描边、
+// 与输入框同高同内边距。
+func addonBox(c *ui.Context, t *ui.Theme, cfg *inputConfig, label string) ui.Element {
+	box := ui.Box(c).Height(internal.ControlHeight(t, cfg.size)).
+		Padding(0, internal.InputPaddingX(t, cfg.size)).
+		Background(internal.FillAlter(t)).Border(1, t.Border).Center()
+	box.Children(func() {
+		ui.Text(c, label).TextColor(t.Text).FontSize(internal.ControlFont(t, cfg.size)).SingleLine()
+	})
+	return box
+}
+
+// withAddons 有前置 / 后置标签时把输入框包成紧凑组合（首尾圆角、相邻描边重叠）。
+// build 在组合单元内部构建输入框，保证元素挂在正确的父节点下。
+func withAddons(c *ui.Context, t *ui.Theme, cfg *inputConfig, build func(*ui.Context) ui.Element) ui.Element {
+	items := []func(*ui.Context){func(c *ui.Context) { build(c) }}
+	if cfg.addonA != "" {
+		items = append(items, func(c *ui.Context) { addonBox(c, t, cfg, cfg.addonA) })
+	}
+	if cfg.addonB != "" {
+		items = append([]func(*ui.Context){func(c *ui.Context) { addonBox(c, t, cfg, cfg.addonB) }}, items...)
+	}
+	return SpaceCompact(c, items...)
 }
 
 // fireInputEvents Changed/Submitted 的边沿回调（Changed 本身是「本帧是否
@@ -138,61 +204,77 @@ func Input(c *ui.Context, value *string, opts ...InputOption) ui.Element {
 	}
 	t := c.Theme()
 
-	el := inputFrame(c, t, cfg)
-	var inp ui.Element
-	el.Children(func() {
-		if cfg.prefix != nil {
-			cfg.prefix(c)
-		}
-		// 内层原语自带的边框/内边距与圆角由外层 inputFrame 统一负责，
-		// 这里清空避免出现双边框与额外的右端圆角。
-		inp = ui.TextInput(c, value).Grow(1).Background(t.Surface).
-			FontSize(internal.ControlFont(t, cfg.size)).
-			Border(0, ui.Transparent).Padding(0).Radius(0)
-		if cfg.label != "" {
-			inp.Label(cfg.label)
-		}
-		if cfg.ph != "" {
-			inp.Placeholder(cfg.ph).PlaceholderColor(internal.PlaceholderColor(t))
-		}
-		if cfg.password {
-			inp.Password()
-		}
-		if cfg.maxLen > 0 {
-			inp.MaxLength(cfg.maxLen)
-		}
-		if cfg.suffix != nil {
-			cfg.suffix(c)
-		}
-		if cfg.allowClear && !cfg.disabled && !cfg.readonly && *value != "" {
-			x := ui.ButtonBase(c).Size(t.Space(4), t.Space(4)).Radius(t.Space(2)).
-				Center().Label("清除内容")
-			x.Children(func() {
-				Icon(c, Close, t.Space(2.5), WithColor(t.TextMuted))
-			})
-			if x.Hovered() {
-				x.Background(t.SurfaceHover)
+	build := func(c *ui.Context) ui.Element {
+		el := inputFrame(c, t, cfg)
+		var inp ui.Element
+		el.Children(func() {
+			if cfg.prefix != nil {
+				cfg.prefix(c)
 			}
-			if x.Clicked() {
-				*value = ""
-				if cfg.onChg != nil {
-					cfg.onChg()
+			// 内层原语自带的边框/内边距与圆角由外层 inputFrame 统一负责，
+			// 这里清空避免出现双边框与额外的右端圆角。
+			inp = ui.TextInput(c, value).Grow(1).Background(t.Surface).
+				FontSize(internal.ControlFont(t, cfg.size)).
+				Border(0, ui.Transparent).Padding(0).Radius(0)
+			if cfg.disabled {
+				// antd 禁用：文字 colorTextDisabled；外层关闭 MyGo 的半透明置灰，
+				// 由配色本身表达禁用。
+				inp.TextColor(internal.TextDisabled(t))
+			}
+			if cfg.label != "" {
+				inp.Label(cfg.label)
+			}
+			if cfg.ph != "" {
+				inp.Placeholder(cfg.ph).PlaceholderColor(internal.PlaceholderColor(t))
+			}
+			if cfg.password {
+				inp.Password()
+			}
+			if cfg.maxLen > 0 {
+				inp.MaxLength(cfg.maxLen)
+			}
+			if cfg.suffix != nil {
+				cfg.suffix(c)
+			}
+			if cfg.allowClear && !cfg.disabled && !cfg.readonly && *value != "" {
+				x := ui.ButtonBase(c).Size(t.Space(4), t.Space(4)).Radius(t.Space(2)).
+					Center().Label("清除内容")
+				iconColor := internal.TextTertiary(t) // antd colorIcon
+				if x.Hovered() {
+					iconColor = t.Text // antd colorIconHover
+				}
+				x.Children(func() {
+					Icon(c, Close, t.Space(2.5), WithColor(iconColor))
+				})
+				if x.Clicked() {
+					*value = ""
+					if cfg.onChg != nil {
+						cfg.onChg()
+					}
 				}
 			}
+		})
+		el.Disabled(cfg.disabled).DimDisabled(false)
+		if cfg.readonly {
+			el.ReadOnly(true)
 		}
-	})
-	el.Disabled(cfg.disabled)
-	if cfg.readonly {
-		el.ReadOnly(true)
-	}
 
-	// 聚焦描边：antd 为 1px 主色边框 + 2px 半透明焦点环（box-shadow），
-	// 不改变布局尺寸。
-	if !cfg.disabled && inp.Focused() {
-		el.Border(1, t.Accent).Shadow(0, 0, 0, 2, t.Accent.Alpha(0.12))
+		// 校验状态常驻描边；聚焦描边：1px 状态色 + 2px 10% 光环（antd box-shadow）。
+		if !cfg.disabled {
+			switch {
+			case inp.Focused():
+				inputFocusRing(el, t, cfg)
+			case cfg.status != "":
+				el.Border(1, inputStatusColor(t, cfg.status))
+			}
+		}
+		fireInputEvents(inp, cfg)
+		return el
 	}
-	fireInputEvents(inp, cfg)
-	return el
+	if cfg.addonB != "" || cfg.addonA != "" {
+		return withAddons(c, t, cfg, build)
+	}
+	return build(c)
 }
 
 // TextArea 多行文本输入框（antd Input.TextArea）：
@@ -210,62 +292,96 @@ func TextArea(c *ui.Context, value *string, opts ...InputOption) ui.Element {
 	if rows < 2 {
 		rows = 2
 	}
-	el := ui.Row(c).
-		MinHeight(t.Space(2)+internal.Rem(t, 1.7)*float32(rows)).
-		Padding(t.Space(1), internal.InputPaddingX(t, cfg.size)).
-		Radius(t.Radius).
-		Background(t.Surface).
-		AlignItems(ui.Start)
-	if cfg.disabled {
-		el.Background(internal.FillDisabled(t)).Border(1, t.Border)
-	} else {
-		el.Border(1, t.Border)
-	}
-	var inp ui.Element
-	el.Children(func() {
-		// 外层 TextArea 容器负责边框与内边距。
-		inp = ui.TextArea(c, value).Grow(1).FillWidth().Background(t.Surface).
-			Border(0, ui.Transparent).Padding(0).Radius(0).
-			FontSize(internal.ControlFont(t, cfg.size))
-		if cfg.label != "" {
-			inp.Label(cfg.label)
-		}
-		if cfg.ph != "" {
-			inp.Placeholder(cfg.ph).PlaceholderColor(internal.PlaceholderColor(t))
-		}
-		if cfg.maxLen > 0 {
-			inp.MaxLength(cfg.maxLen)
-		}
-		// 清除按钮（antd allowClear）：TextArea 与 Input 同样支持，此前
-		// 实现缺失，示例写着「同样支持清除」却看不到按钮。
-		if cfg.allowClear && !cfg.disabled && !cfg.readonly && *value != "" {
-			x := ui.ButtonBase(c).Size(t.Space(4), t.Space(4)).Radius(t.Space(2)).
-				Center().Label("清除内容")
-			x.Children(func() {
-				Icon(c, Close, t.Space(2.5), WithColor(t.TextMuted))
-			})
-			if x.Hovered() {
-				x.Background(t.SurfaceHover)
+	build := func(c *ui.Context) ui.Element {
+		el := ui.Row(c).
+			MinHeight(t.Space(2)+internal.Rem(t, 1.7)*float32(rows)).
+			Padding(t.Space(1), internal.InputPaddingX(t, cfg.size)).
+			Radius(t.Radius).
+			Background(t.Surface).
+			AlignItems(ui.Start)
+		if cfg.disabled {
+			el.Background(internal.FillDisabled(t)).Border(1, t.Border)
+		} else {
+			el.Border(1, t.Border)
+			if cfg.status != "" {
+				el.Border(1, inputStatusColor(t, cfg.status))
+			} else if el.Hovered() {
+				el.Border(1, inputStatusColor(t, cfg.status))
 			}
-			if x.Clicked() {
-				*value = ""
-				if cfg.onChg != nil {
-					cfg.onChg()
+		}
+		var inp ui.Element
+		el.Children(func() {
+			// 外层 TextArea 容器负责边框与内边距。
+			inp = ui.TextArea(c, value).Grow(1).FillWidth().Background(t.Surface).
+				Border(0, ui.Transparent).Padding(0).Radius(0).
+				FontSize(internal.ControlFont(t, cfg.size))
+			if cfg.disabled {
+				inp.TextColor(internal.TextDisabled(t))
+			}
+			if cfg.label != "" {
+				inp.Label(cfg.label)
+			}
+			if cfg.ph != "" {
+				inp.Placeholder(cfg.ph).PlaceholderColor(internal.PlaceholderColor(t))
+			}
+			if cfg.maxLen > 0 {
+				inp.MaxLength(cfg.maxLen)
+			}
+			// 清除按钮（antd allowClear）：TextArea 与 Input 同样支持，此前
+			// 实现缺失，示例写着「同样支持清除」却看不到按钮。
+			if cfg.allowClear && !cfg.disabled && !cfg.readonly && *value != "" {
+				x := ui.ButtonBase(c).Size(t.Space(4), t.Space(4)).Radius(t.Space(2)).
+					Center().Label("清除内容")
+				iconColor := internal.TextTertiary(t)
+				if x.Hovered() {
+					iconColor = t.Text
+				}
+				x.Children(func() {
+					Icon(c, Close, t.Space(2.5), WithColor(iconColor))
+				})
+				if x.Clicked() {
+					*value = ""
+					if cfg.onChg != nil {
+						cfg.onChg()
+					}
 				}
 			}
+		})
+		el.Disabled(cfg.disabled).DimDisabled(false)
+		if cfg.readonly {
+			el.ReadOnly(true)
 		}
-	})
-	el.Disabled(cfg.disabled)
-	if cfg.readonly {
-		el.ReadOnly(true)
-	}
 
-	// 聚焦描边：查询内层输入元素的焦点状态。
-	if !cfg.disabled && inp.Focused() {
-		el.Border(2, t.Focus)
+		// 聚焦描边：查询内层输入元素的焦点状态。
+		if !cfg.disabled {
+			switch {
+			case inp.Focused():
+				inputFocusRing(el, t, cfg)
+			case cfg.status != "":
+				el.Border(1, inputStatusColor(t, cfg.status))
+			}
+		}
+		fireInputEvents(inp, cfg)
+		return el
 	}
-	fireInputEvents(inp, cfg)
-	return el
+	if cfg.showCount {
+		// antd showCount：右下角「当前 / 上限」统计，45% 文字色。
+		col := ui.Column(c).FillWidth().Gap(t.Space(1))
+		col.Children(func() {
+			build(c)
+			limit := ""
+			if cfg.maxLen > 0 {
+				limit = " / " + strconv.Itoa(cfg.maxLen)
+			}
+			cnt := ui.Row(c).FillWidth().Justify(ui.End)
+			cnt.Children(func() {
+				ui.Textf(c, "%d%s", len([]rune(*value)), limit).TextColor(internal.TextTertiary(t)).
+					FontSize(t.FontSize).SingleLine()
+			})
+		})
+		return col
+	}
+	return build(c)
 }
 
 // SearchInput 搜索框（antd Input.Search）：输入框 + 右侧附着的主色

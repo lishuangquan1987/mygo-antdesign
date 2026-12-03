@@ -1,7 +1,7 @@
 # Gallery 示例 vs antd 官网 demo：逐组件对照表
 
 > 数据来源：`ant-design/ant-design` 仓库 `master` 分支 `components/<组件>/demo/*.tsx`（2026-11-29 拉取，共 2255 个 demo 条目）；
-> 我方数据：`samples.Pages()` 的 99 个控件页、310 个示例片段（跨页复用后按页聚合为 327 处；2026-12-03 重算）。
+> 我方数据：`samples.Pages()` 的 99 个控件页、313 个示例片段（跨页复用后按页聚合为 330 处；2026-12-03 重算）。
 > 对照方式：按组件目录逐页映射，`_semantic`/`*-debug`/`style-class` 等非演示性文件已剔除。
 
 ## 汇总（缺口降序）

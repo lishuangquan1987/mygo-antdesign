@@ -256,11 +256,10 @@ func BadgeStatus(c *ui.Context, kind BadgeStatusKind, text string) ui.Element {
 type AvatarOption func(*avatarConfig)
 
 type avatarConfig struct {
-	size     internal.SizeKind
-	square   bool
-	color    *ui.Color
-	fontSize float32
-	image    *ui.Bitmap
+	size   internal.SizeKind
+	square bool
+	color  *ui.Color
+	image  *ui.Bitmap
 }
 
 // AvatarImage 头像图片（antd src）；有图片时不显示首字。

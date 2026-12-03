@@ -162,8 +162,3 @@ func buttonDisabled(t *ui.Theme, variant string) buttonPalette {
 	p.Border, p.BorderHover, p.BorderPressed = border, border, border
 	return p
 }
-
-// lighten / darken 是 HoverColor / ActiveColor 的旧名，保留给尚未迁移到
-// palette.go 命名的调用方：hover 取色板 hover 阶、pressed 取 active 阶。
-func lighten(t *ui.Theme, c ui.Color) ui.Color { return HoverColor(t, c) }
-func darken(t *ui.Theme, c ui.Color) ui.Color  { return ActiveColor(t, c) }

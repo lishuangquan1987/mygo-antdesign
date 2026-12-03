@@ -234,11 +234,14 @@ func stepsRail(c *ui.Context, t *ui.Theme, st StepStatus, cfg *stepsConfig, vert
 // stepsSection 标题 / 副标题 / 详情。标题 16px（antd fontSizeLG），行高 32；
 // 副标题与详情 14px、colorTextDescription。below 为 true 时居中放在图标下方。
 func stepsSection(c *ui.Context, t *ui.Theme, it StepItem, st StepStatus, below bool) {
-	titleColor := t.Text
-	if st == StepWait {
+	var titleColor ui.Color
+	switch st {
+	case StepWait:
 		titleColor = internal.TextTertiary(t)
-	} else if st == StepError {
+	case StepError:
 		titleColor = t.Danger
+	default:
+		titleColor = t.Text
 	}
 	title := func() {
 		ui.Text(c, it.Title).FontSize(internal.ControlFont(t, Large)).FontWeight(600).
@@ -368,11 +371,14 @@ func stepsVertical(c *ui.Context, t *ui.Theme, current *int, items []StepItem, c
 					body.Padding(0, 0, 0, 0)
 				}
 				body.Children(func() {
-					titleColor := t.Text
-					if st == StepWait {
+					var titleColor ui.Color
+					switch st {
+					case StepWait:
 						titleColor = internal.TextTertiary(t)
-					} else if st == StepError {
+					case StepError:
 						titleColor = t.Danger
+					default:
+						titleColor = t.Text
 					}
 					head := ui.Row(c).Gap(t.Space(2)).AlignItems(ui.End)
 					head.Children(func() {

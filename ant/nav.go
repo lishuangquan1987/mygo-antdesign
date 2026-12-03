@@ -158,6 +158,7 @@ type tabsConfig struct {
 	onChange func(index int)
 	card     bool
 	centered bool
+	vertical bool
 	size     internal.SizeKind
 }
 
@@ -173,98 +174,54 @@ func TabsCard() TabsOption { return func(c *tabsConfig) { c.card = true } }
 // TabsCentered 页签居中排列（antd centered）。
 func TabsCentered() TabsOption { return func(c *tabsConfig) { c.centered = true } }
 
-// TabsSize 页签尺寸档（antd size）：小档矮一点、字号小一档。
+// TabsVertical 左侧竖向页签（antd tabPosition="left"）：导航在左、页签纵向排列。
+func TabsVertical() TabsOption { return func(c *tabsConfig) { c.vertical = true } }
+
+// TabsSize 页签尺寸档（antd size）：小档矮一点、大档高一点且字号 16。
 func TabsSize(s SizeKind) TabsOption { return func(c *tabsConfig) { c.size = s } }
 
-// Tabs 页签（antd Tabs）。selected 为选中下标，Changed 报告切换：
+// tabsOf 把 Tabs 的实现委托给 tabs.go（同包内拆文件，避免 nav.go 过长）。
+func tabsOf(c *ui.Context, selected *int, items []TabItem, cfg *tabsConfig) ui.Element {
+	return tabsBuild(c, selected, items, cfg)
+}
+
+// Tabs 页签（antd Tabs）。selected 为选中下标，TabsOnChange 报告切换：
 //
 //	ant.Tabs(c, &tab, []string{"常规", "外观", "高级"}, ant.TabsOnChange(app.load))
 //
-// 样式对齐 antd v5：页签间距 32px、选中项主色 + 2px 下划线、悬停变主色，
-// 整行底部 1px 分隔线。
+// 样式对齐 antd 6.7.2：页签内边距 12px 0（小 8 / 大 16）、间距 32px、选中项主色 +
+// 2px 下划线、悬停 colorPrimaryHover、按下 colorPrimaryActive，导航底线为
+// colorBorderSecondary；需要图标 / 禁用某一项时用 TabsItems。
 func Tabs(c *ui.Context, selected *int, labels []string, opts ...TabsOption) ui.Element {
+	items := make([]TabItem, len(labels))
+	for i, s := range labels {
+		items[i] = TabItem{Label: s}
+	}
+	return TabsItems(c, selected, items, opts...)
+}
+
+// TabItem 页签项（antd items）：Label 必填，Icon 为包内图标常量（文字前），
+// Disabled 为禁用项。
+type TabItem struct {
+	Label    string
+	Icon     string
+	Disabled bool
+}
+
+// TabsItems 带图标 / 禁用项的页签（antd Tabs items）：
+//
+//	ant.TabsItems(c, &tab, []ant.TabItem{
+//	    {Label: "日历", Icon: ant.IconCalendar},
+//	    {Label: "禁用", Disabled: true},
+//	})
+func TabsItems(c *ui.Context, selected *int, items []TabItem, opts ...TabsOption) ui.Element {
 	cfg := &tabsConfig{}
 	for _, o := range opts {
-		o(cfg)
-	}
-	t := c.Theme()
-	row := ui.Row(c).FillWidth().
-		Gap(t.Space(8)).
-		Border(1, t.Border).
-		BorderWidth(0, 0, 1, 0)
-	if cfg.card {
-		row.Gap(0).AlignItems(ui.End)
-	}
-	if cfg.centered {
-		row.Justify(ui.Center)
-	}
-	row.Children(func() {
-		for i, label := range labels {
-			i := i
-			active := i == *selected
-			var tab ui.Element
-			if cfg.card {
-				h := t.Space(8)
-				if internal.SizeOf(cfg.size) == internal.SizeSmall {
-					h = t.Space(6)
-				}
-				tab = ui.ButtonBase(c).
-					Height(h).
-					Padding(0, t.Space(4))
-				// antd card 型页签：卡片顶角圆、只画上/左/右三边，
-				// 底边由容器横线衔接；激活页签压住横线形成「连通」。
-				tab.Border(1, t.Border).
-					BorderWidth(1, 1, 0, 1).
-					Radius(t.Radius, t.Radius, 0, 0)
-				if active {
-					tab.Background(t.Surface)
-					// 用高度补 2px 压住容器底线：负底边距会把这一个页签整体
-					// 往下推 2px，选中页签顶边与同排其它页签错位（锯齿）。
-					tab.Height(h + t.Space(0.5))
-				} else {
-					tab.Background(internal.FillAlter(t))
-				}
-				tab.Children(func() {
-					color := t.TextMuted
-					if active {
-						// antd v5 card 型页签选中项文字为主色（与线型页签一致）。
-						color = t.Accent
-					}
-					ui.Text(c, label).TextColor(color).FontSize(t.FontSize).SingleLine()
-				})
-			} else {
-				tab = ui.ButtonBase(c).Padding(t.Space(3), 0, 0, 0)
-				tab.Children(func() {
-					col := ui.Column(c).Gap(t.Space(1))
-					col.Children(func() {
-						color := t.Text
-						if active {
-							color = t.Accent
-						} else if tab.Hovered() {
-							color = t.AccentHover
-						}
-						ui.Text(c, label).TextColor(color).FontSize(t.FontSize).SingleLine()
-						bar := ui.Box(c).FillWidth().Height(t.Space(0.5))
-						if active {
-							bar.Background(t.Accent)
-						} else {
-							bar.Background(ui.Transparent)
-						}
-						bar.Children(func() {})
-					})
-				})
-			}
-			if tab.Clicked() {
-				if *selected != i {
-					*selected = i
-					if cfg.onChange != nil {
-						cfg.onChange(i)
-					}
-				}
-			}
+		if o != nil {
+			o(cfg)
 		}
-	})
-	return row
+	}
+	return tabsOf(c, selected, items, cfg)
 }
 
 // DropdownOption 定制 Dropdown。

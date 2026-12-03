@@ -87,7 +87,7 @@ Go API 的命名尽量贴 antd 6.7.2 的属性名，减少熟悉 antd 的使用�
 | 布局 | SplitterVerticalPercent | 1 | ⏳ | | |
 | 布局 | SplitterVertical | 1 | ⏳ | | |
 | 导航 | Breadcrumb | 4 | 🔧 | 规范：原实现直接用 MyGo `ui.Breadcrumbs`：「>」箭头分隔符、末项加粗、项带内边距；antd 是「/」文字分隔符（两侧 8px）、项 45% 文字色、末项正文色常规字重、链接悬停变正文色并出 4px 圆角浅底。示例：缺 图标 / 分隔符 / 下拉菜单。API：`Breadcrumb(c, []string, chosen)` 无法表达图标、链接、菜单 | 按 antd 重写：`BreadcrumbItem{Title, Icon, Href, Menu, OnClick}` + `BreadcrumbSeparator` / `BreadcrumbOnClick`；`Breadcrumbs(c, []string, chosen)` 保留旧签名作为兼容入口（字符串项 + 点击设置下标）；示例改为 基本 / 带有图标的 / 分隔符与下拉菜单 |
-| 导航 | Tabs | 5 | ⏳ | | |
+| 导航 | Tabs | 8 | 🔧 | 规范：线型页签只有上内边距 12（antd 上下各 12，小 8 / 大 16），导航底线用 colorBorder（antd colorBorderSecondary），无按下态；卡片页签高 32（antd 40，小 32 / 大 48）、圆角 6（antd 8）、页签间无缝（antd 2px）、描边色同上。示例：缺 图标 / 禁用 / 竖向 / 大尺寸。API：`[]string` 无法表达图标与禁用项，无竖向页签 | 按 antd tabs/style 重写（新文件 tabs.go）：线型 / 卡片度量与色阶（悬停 colorPrimaryHover、按下 colorPrimaryActive、禁用 colorTextDisabled）；新增 `TabItem{Label, Icon, Disabled}` + `TabsItems`（`Tabs` 保留字符串签名）、`TabsVertical`（左侧竖向页签，右缘 2px 指示条）；新增 `internal.BorderSecondary`；示例补 图标与禁用 / 竖向页签 / 大尺寸页签 |
 | 导航 | Dropdown | 3 | ⏳ | | |
 | 导航 | Pagination | 6 | ⏳ | | |
 | 导航 | Sidebar | 5 | ⏳ | | |

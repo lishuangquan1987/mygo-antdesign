@@ -225,6 +225,27 @@ func Demo() samples.WidgetDemo {
 				View:        PaginationJumpDemo,
 				Page:        "Pagination",
 			},
+			{
+				Title:       "图标与禁用",
+				Description: "TabsItems 为页签加图标，Disabled 禁用某一项（禁用项为 25% 文字色且不可切换）。",
+				Code:        samples.Extract(demoSrc, "tabsitems"),
+				View:        TabsItemsDemo,
+				Page:        "Tabs",
+			},
+			{
+				Title:       "竖向页签",
+				Description: "TabsVertical 导航在左侧纵向排列（antd tabPosition=\"left\"），选中项右侧 2px 指示条。",
+				Code:        samples.Extract(demoSrc, "tabsvertical"),
+				View:        TabsVerticalDemo,
+				Page:        "Tabs",
+			},
+			{
+				Title:       "大尺寸页签",
+				Description: "TabsSize(Large) 字号 16、内边距 16px。",
+				Code:        samples.Extract(demoSrc, "tabslarge"),
+				View:        TabsLargeDemo,
+				Page:        "Tabs",
+			},
 		},
 	}
 }
@@ -670,6 +691,47 @@ func StepsVErrorDemo(c *ui.Context) {
 	col.Children(func() {
 		ant.Steps(c, cur, []string{"提交", "风控校验", "放款"},
 			ant.StepsVertical(), ant.StepsError(1))
+	})
+}
+
+// /sample
+
+// sample:tabsitems
+func TabsItemsDemo(c *ui.Context) {
+	col := ui.Column(c).FillWidth()
+	tab := ui.Local(col, "ant.sample.nav.tabsitems", func() int { return 0 })
+	col.Children(func() {
+		ant.TabsItems(c, tab, []ant.TabItem{
+			{Label: "日历", Icon: ant.IconCalendar},
+			{Label: "邮件", Icon: ant.Mail},
+			{Label: "禁用项", Disabled: true},
+		})
+	})
+}
+
+// /sample
+
+// sample:tabsvertical
+func TabsVerticalDemo(c *ui.Context) {
+	host := ui.Row(c).FillWidth().Height(c.Theme().Space(36)).AlignItems(ui.Start)
+	tab := ui.Local(host, "ant.sample.nav.tabsvertical", func() int { return 0 })
+	host.Children(func() {
+		ant.Tabs(c, tab, []string{"概览", "明细", "设置"}, ant.TabsVertical())
+		body := ui.Column(c).FillWidth().Padding(c.Theme().Space(2))
+		body.Children(func() {
+			ant.Paragraph(c, "左侧页签的内容区由调用方按选中项渲染。", ant.Secondary())
+		})
+	})
+}
+
+// /sample
+
+// sample:tabslarge
+func TabsLargeDemo(c *ui.Context) {
+	col := ui.Column(c).FillWidth()
+	tab := ui.Local(col, "ant.sample.nav.tabslarge", func() int { return 0 })
+	col.Children(func() {
+		ant.Tabs(c, tab, []string{"常规", "外观", "高级"}, ant.TabsSize(ant.Large))
 	})
 }
 

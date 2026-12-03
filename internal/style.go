@@ -83,6 +83,15 @@ func BgElevated(t *ui.Theme) ui.Color {
 // SplitColor antd colorSplit：分割线。亮 rgba(5,5,5,0.06)、暗 rgba(253,253,253,0.12)。
 func SplitColor(t *ui.Theme) ui.Color { return inkAlpha(t, 0.06, 0.12) }
 
+// BorderSecondary antd colorBorderSecondary：比 colorBorder 浅一级的实色描边
+// （亮 #f0f0f0、暗 #303030），用于 Tabs 导航底线、卡片页签描边。
+func BorderSecondary(t *ui.Theme) ui.Color {
+	if IsDark(t) {
+		return t.Surface.Mix(ui.RGB(255, 255, 255), 0.11)
+	}
+	return t.Surface.Mix(ui.RGB(0, 0, 0), 0.06)
+}
+
 // Typography 重置样式的字面量（antd typography/style/mixins.js getResetStyles）：
 // 行内代码底色 rgba(150,150,150,0.1)、键盘底色 rgba(150,150,150,0.06)、
 // 描边 rgba(100,100,100,0.2)。半透明灰叠在容器色上，亮暗主题同值。

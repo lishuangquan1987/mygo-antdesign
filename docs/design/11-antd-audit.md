@@ -94,8 +94,8 @@ Go API 的命名尽量贴 antd 6.7.2 的属性名，减少熟悉 antd 的使用�
 | 导航 | Steps | 8 | 🔧 | 规范：原实现是 antd v5 样式——标题在图标下方、完成态为实心主色圆 + 白勾、当前态浅底加描边；antd 6.7.2 默认标题在图标右侧（titlePlacement="horizontal"）、详情在标题下方、标题 16px/600；完成 / 当前态图标为 colorPrimaryBg 浅底 + 主色字（outlined 变体白底主色描边），等待态 colorFillTertiary 底 + 0.65 文字、标题 0.45；连接线等待态用 colorBorder（antd colorTextDisabled）、点状 2px；错误态浅红底红叉、标题红。示例：缺 详情 / 副标题 / 自定义图标 / 可点击 / 进度 / outlined；API：`[]string` 无法表达详情、图标、显式状态 | 按 steps/style 重写（新文件 steps.go）：`StepItem{Title, Content, SubTitle, Icon, Status, Disabled}` + `StepsItems`（`Steps` 保留字符串签名）；新增 `StepsOnChange`（可点击）、`StepsTitleVertical`、`StepsStatusError`、`StepsOutlined`、`StepsPercent`；点状 / 竖向按 antd 度量重做；示例改为 基本用法 / 可点击 / 竖直方向 / 步骤运行错误 / 带图标 / 标签放置位置与进度 / 点状步骤条。📝 导航式（navigation）与内联（inline）步骤条待后续 |
 | 数据录入 | Input | 12 | 🔧 | 规范：无悬停描边（antd 悬停 colorPrimaryHover）；聚焦描边用 colorPrimary + 12% 光环（antd colorPrimaryHover + controlOutline 10%）；禁用态靠 MyGo 半透明置灰（antd 为 colorBgContainerDisabled 底 + colorTextDisabled 字 + colorBorder，且描边不应被淡化）；清除图标用 0.65 文字色且悬停出灰底（antd colorIcon 0.45，悬停 colorIconHover，无底色）；无前置 / 后置标签、无校验状态。示例：缺 前置/后置标签、校验状态。API：缺 AddonBefore/After、InputError/Warning | 悬停描边、聚焦 1px 状态色 + 2px 10% 光环、禁用配色自绘（`DimDisabled(false)`）、清除图标色阶；新增 `AddonBefore / AddonAfter`（经 SpaceCompact 首尾相接）、`InputError / InputWarning`；示例补 前置/后置标签、校验状态 |
 | 数据录入 | TextArea | 6 | 🔧 | 规范：聚焦为 2px 粗描边（antd 1px colorPrimaryHover + 2px 光环）；无悬停 / 状态描边；禁用靠置灰；无字数统计。示例：缺 showCount。API：缺 `ShowCount` | 复用 inputFrame 的状态 / 焦点逻辑；新增 `ShowCount`（右下角「当前 / 上限」，45% 文字色）；示例补 字数统计 |
-| 数据录入 | SearchInput | 2 | ⏳ | | |
-| 数据录入 | NumberInput | 4 | ⏳ | | |
+| 数据录入 | SearchInput | 2 | 🔧 | 规范：搜索按钮为裸 ButtonBase（无悬停 / 按下色阶、无禁用配色），与输入框的拼接靠手工去边框。示例 ✅。API ✅ | 改为 SpaceCompact + 按钮复用 Button solid 色板（悬停 / 按下 / 禁用） |
+| 数据录入 | NumberInput | 4 | 🔧 | 规范：聚焦描边 12% 光环（antd 10%）且无悬停描边、禁用靠置灰。示例 ✅ | 与 Input 的悬停 / 聚焦 / 禁用逻辑统一 |
 | 数据录入 | DateInput | 4 | ⏳ | | |
 | 数据录入 | TimeInput | 3 | ⏳ | | |
 | 数据录入 | Form | 10 | ⏳ | | |
@@ -113,7 +113,7 @@ Go API 的命名尽量贴 antd 6.7.2 的属性名，减少熟悉 antd 的使用�
 | 数据录入 | Switch | 5 | 🔧 | 规范：关闭态用 Text 25%（Text 自带 0.88，实际 22%；antd colorTextQuaternary 25%）；无悬停态（antd 关 → colorTextTertiary、开 → colorPrimaryHover）；禁用 / 加载靠 MyGo 50% 置灰（antd opacity 0.65）；滑块无阴影（antd 0 2px 4px #00230b 20%）；无小号尺寸、无轨道内文字。示例：缺 尺寸、文字。API：缺 `SwitchCheckedChildren / SwitchUncheckedChildren`，小号需用 `ControlSize(Small)` | 悬停色阶、0.65 不透明度、滑块阴影；新增 `SwitchCheckedChildren / SwitchUncheckedChildren`（12px 反色文字，关时在滑块右、开时在左）；`ControlSize(Small)` 为 28×16 小号；示例补 轨道文字与尺寸 |
 | 数据录入 | Slider | 4 | 🔧 | 规范：手柄 14px（antd 10px，悬停 12px）、已填充段为主色（antd colorPrimaryBorder 浅蓝）、轨道 0.06（antd colorFillTertiary 0.04）、无悬停 / 按下态、禁用手柄用半透明灰。示例 ✅（基本 / 刻度 / 禁用 / 范围）。API ✅ | 按 slider/style token 重做：浅蓝轨道与描边、悬停放大 + colorPrimaryBorderHover、按下 colorPrimary + 20% 光环、禁用实色灰手柄 |
 | 数据录入 | Rating | 3 | ⏳ | | |
-| 数据展示 | Segmented | 4 | ⏳ | | |
+| 数据展示 | Segmented | 4 | 🔧 | 规范：选中项带 1px 描边（antd 无描边、仅轻阴影 boxShadowTertiary）、未选中文字 0.65（antd colorText）、项内边距 12（antd 11）。示例 ✅。API ✅ | 选中项去描边改轻阴影、文字色统一、内边距 11 |
 | 数据录入 | Select | 13 | 🔧 | 规范：触发器内边距 8（antd 11）、无悬停 / 聚焦描边（antd hover colorPrimaryHover、聚焦 colorPrimary + 2px controlOutline）、箭头 0.65 文字色（antd colorTextQuaternary，悬停 colorTextTertiary）、清除图标悬停出灰底（antd 只变色）；下拉项内边距 8（antd 12）、分组标题 0.65（antd 0.45）、选中项不加粗（antd colorText + 600）。示例 ✅ 齐全（基本 / 多选 / 搜索 / 分组 / 可清除 / 尺寸 / 禁用）。API：`Select(c, &v, options, opts...)` ✅ | 触发器与浮层按 select/style token 对齐（展开态用探针程序核对） |
 | 数据录入 | Toggle | 2 | ⏳ | | |
 | 数据录入 | RangeSlider | 2 | ⏳ | | |
@@ -191,4 +191,6 @@ Go API 的命名尽量贴 antd 6.7.2 的属性名，减少熟悉 antd 的使用�
 - **第 3 轮**：导航组收尾——Steps 按 antd 6 重做（标题在图标右侧、`StepItem` API、outlined / 进度 / 可点击）、
   Dropdown 自绘（悬停触发、浮层菜单、图标 / 危险 / 禁用项）、Sidebar 自绘为 antd Menu inline 度量与配色；
   数据录入组开始：Input / TextArea（悬停与聚焦描边、禁用配色、前置/后置标签、校验状态、字数统计）。
-  下一轮继续数据录入：Select、Checkbox、Radio、Switch、Slider、NumberInput、SearchInput。
+- **第 4 轮**：选择控件——Checkbox 自绘（方块 / 半选 / 禁用）、Radio 禁用配色、Switch（悬停 / 0.65 透明度 / 阴影 /
+  轨道文字 / 小号）、Select 触发器与浮层度量、Slider 手柄与轨道色、SearchInput 紧凑组合、NumberInput 描边、Segmented 选中态。
+  下一轮：Rating、DateInput / TimeInput、ColorPicker、Form、Autocomplete、Mentions，然后进入数据展示组（Tag / Badge / Avatar / Card…）。

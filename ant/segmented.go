@@ -22,8 +22,8 @@ func Segmented(c *ui.Context, selected *int, labels []string, opts ...ControlOpt
 	size := cfg.controlSize()
 	h := internal.ControlHeight(t, size)
 	font := internal.ControlFont(t, size)
-	// 项内边距 12（antd Segmented label padding；待 Segmented 审核轮按 token 校准）。
-	padX := t.Space(3)
+	// 项内边距 11px（antd segmented itemPaddingInline，与输入框一致）；字号随尺寸档。
+	padX := internal.InputPaddingX(t, size)
 	group := ui.Row(c).
 		Padding(t.Space(0.5)).
 		Radius(t.Radius + t.Space(0.5)).
@@ -54,14 +54,13 @@ func Segmented(c *ui.Context, selected *int, labels []string, opts ...ControlOpt
 				})
 			} else if *selected == i {
 				it.Background(t.Surface)
-				it.Border(1, t.Border)
-				it.Shadow(0, 1, 2, 0, t.Text.Alpha(0.08))
+				it.Shadow(0, t.Space(0.5), t.Space(2), -t.Space(0.5), t.Text.Alpha(0.05))
 				it.Children(func() {
 					ui.Text(c, lb).TextColor(t.Text).FontSize(font).FontWeight(500)
 				})
 			} else {
 				it.Children(func() {
-					ui.Text(c, lb).TextColor(t.TextMuted).FontSize(font)
+					ui.Text(c, lb).TextColor(t.Text).FontSize(font)
 				})
 			}
 			if it.Clicked() && !cfg.disabled {

@@ -395,28 +395,43 @@ func SearchInput(c *ui.Context, query *string, opts ...InputOption) ui.Element {
 		o(cfg)
 	}
 	t := c.Theme()
+	size := cfg.size
 
-	row := ui.Row(c).FillWidth().AlignItems(ui.Center)
-	row.Children(func() {
+	// 与右侧主色按钮首尾相接（antd Input.Search + Space.Compact）：
+	// 按钮复用 Button 的 solid 色板（悬停提亮、按下加深、禁用配色）。
+	build := func(c *ui.Context) ui.Element {
 		inp := Input(c, query, opts...)
 		inp.Grow(1)
-		// 与右侧按钮拼成一体：去掉右边框与右圆角。
-		inp.BorderWidth(1, 0, 1, 1)
-		inp.Radius(t.Radius, 0, 0, t.Radius)
-
-		h := internal.ControlHeight(t, cfg.size)
-		btn := ui.ButtonBase(c).
-			Height(h).
-			Width(h+t.Space(2)).
-			Background(t.Accent).
-			Border(1, t.Accent).
-			Radius(0, t.Radius, t.Radius, 0).
-			Center()
+		return inp
+	}
+	search := func(c *ui.Context) {
+		h := internal.ControlHeight(t, size)
+		pal := buttonPalette2(t, "solid", "primary", false)
+		if cfg.disabled {
+			pal = buttonDisabled(t, "solid")
+		}
+		bg, fg, border := pal.Bg, pal.Fg, pal.Border
+		btn := ui.ButtonBase(c).Height(h).MinWidth(h+t.Space(2)).Center().
+			Radius(0).Padding(0, t.Space(2)).Label("搜索")
+		if !cfg.disabled {
+			switch {
+			case btn.Pressed():
+				bg, fg, border = pal.BgPressed, pal.FgPressed, pal.BorderPressed
+			case btn.Hovered():
+				bg, fg, border = pal.BgHover, pal.FgHover, pal.BorderHover
+			}
+		}
+		btn.Background(bg).Border(1, border)
 		btn.Children(func() {
-			Icon(c, Search, internal.Rem(t, 1.0), WithColor(t.AccentText))
+			Icon(c, Search, internal.Rem(t, 1.0), WithColor(fg))
 		})
-	})
-	return row
+		if cfg.disabled {
+			btn.Disabled(true)
+		} else if btn.Clicked() && cfg.onSub != nil {
+			cfg.onSub()
+		}
+	}
+	return SpaceCompact(c, func(c *ui.Context) { build(c) }, search)
 }
 
 // NumberInputV 数字输入（antd InputNumber）。值必须传 *float64；取值区间与
@@ -546,13 +561,18 @@ func NumberInputV(c *ui.Context, value *float64, opts ...InputOption) ui.Element
 			}
 		})
 	})
-	frame.Disabled(cfg.disabled)
+	frame.Disabled(cfg.disabled).DimDisabled(false)
 	if cfg.readonly {
 		frame.ReadOnly(true)
 	}
-	// 聚焦描边与 Input 一致：1px 主色 + 2px 半透明焦点环（不改布局）。
+	if cfg.disabled {
+		frame.Background(internal.FillDisabled(t)).Border(1, t.Border)
+	} else if frame.Hovered() {
+		frame.Border(1, inputStatusColor(t, cfg.status))
+	}
+	// 聚焦描边与 Input 一致：1px 状态色 + 2px 10% 光环（不改布局）。
 	if !cfg.disabled && inp.Focused() {
-		frame.Border(1, t.Accent).Shadow(0, 0, 0, 2, t.Accent.Alpha(0.12))
+		inputFocusRing(frame, t, cfg)
 	}
 	return frame
 }

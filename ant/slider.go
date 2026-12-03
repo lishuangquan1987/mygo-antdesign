@@ -118,15 +118,58 @@ func sliderWithMarks(c *ui.Context, el ui.Element, cfg *controlConfig, lo, hi fl
 }
 
 // RangeSliderDouble 范围滑动条（antd Slider range）。区间与步长走
-// NumberRange / NumberStep。
+// NumberRange / NumberStep。拖拽由 MyGo 的 RangeSlider 提供（命中区域不变），
+// 外观由 DrawOver 按 antd 重绘：先用容器色盖住原生轨道 / 手柄，再画 4px 轨道、
+// 浅蓝已选段与两个 10px 白底 + colorPrimaryBorder 描边的手柄。
 func RangeSliderDouble(c *ui.Context, low, high *float64, opts ...ControlOption) ui.Element {
 	cfg := &controlConfig{}
 	for _, o := range opts {
-		o(cfg)
+		if o != nil {
+			o(cfg)
+		}
 	}
 	lo, hi, step := cfg.numberBounds()
 	el := ui.RangeSlider(c, low, high, lo, hi, step)
 	applyControl(el, cfg)
+	t := c.Theme()
+	thumb := t.Space(2.5)
+	rail := t.Space(1)
+	el.DrawOver(func(p *ui.Painter, r ui.Rect) {
+		// 盖住原生绘制（轨道 / 手柄 / 刻度）。
+		p.Fill(ui.Rect{X: r.X, Y: r.Y, W: r.W, H: r.H}, t.Surface, 0)
+		span := hi - lo
+		if span <= 0 {
+			span = 1
+		}
+		frac := func(v float64) float32 {
+			f := float32((v - lo) / span)
+			if f < 0 {
+				f = 0
+			}
+			if f > 1 {
+				f = 1
+			}
+			return f
+		}
+		cy := r.Y + r.H/2
+		start, width := r.X+thumb/2, r.W-thumb
+		x0, x1 := start+width*frac(*low), start+width*frac(*high)
+		railBg, fill, ring := internal.FillTertiary(t), BorderColor(t, t.Accent), BorderColor(t, t.Accent)
+		if cfg.disabled {
+			railBg, fill, ring = internal.FillDisabled(t), internal.FillDisabled(t), t.Surface.Mix(internal.Ink(t), 0.25)
+		} else if el.Hovered() {
+			fill, ring = HoverLightColor(t, t.Accent), HoverLightColor(t, t.Accent)
+		}
+		p.Fill(ui.Rect{X: start, Y: cy - rail/2, W: width, H: rail}, railBg, rail/2)
+		if x1 > x0 {
+			p.Fill(ui.Rect{X: x0, Y: cy - rail/2, W: x1 - x0, H: rail}, fill, rail/2)
+		}
+		for _, x := range []float32{x0, x1} {
+			k := ui.Rect{X: x - thumb/2, Y: cy - thumb/2, W: thumb, H: thumb}
+			p.Fill(k, t.Surface, thumb/2)
+			p.Stroke(k, ring, thumb/2, 2)
+		}
+	})
 	return el
 }
 

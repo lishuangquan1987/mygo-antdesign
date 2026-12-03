@@ -165,19 +165,7 @@ func Transfer(c *ui.Context, items []TransferItem, right *[]string, opts ...Tran
 					AlignItems(ui.Center).Gap(t.Space(2))
 				row.Children(func() {
 					// antd Transfer 行首是方形复选框，选中为主色实心 + 勾。
-					box := ui.Box(c).Size(t.Space(4), t.Space(4)).
-						Radius(t.Space(0.5)).
-						Border(1, t.Border).
-						Center()
-					if (*picked)[key] {
-						box.Background(t.Accent)
-						box.Border(1, t.Accent)
-						box.Children(func() {
-							Icon(c, Check, t.Space(2.5), WithColor(t.AccentText))
-						})
-					} else {
-						box.Children(func() {})
-					}
+					checkboxFace(c, t, &controlConfig{}, (*picked)[key], false, row.Hovered())
 					ui.Text(c, label).TextColor(t.Text).FontSize(t.FontSize)
 				})
 				if (*picked)[key] {

@@ -40,7 +40,7 @@ func SelectMulti(c *ui.Context, selected *[]string, options []string, opts ...Co
 	trigger.Children(func() {
 		chips := ui.Row(c).Gap(t.Space(1)).AlignItems(ui.Center).Grow(1)
 		if trigger.Hovered() && !cfg.disabled {
-			trigger.Border(1, t.Accent)
+			trigger.Border(1, inputStatusColor(t, "")) // antd hoverBorderColor
 		}
 		chips.Children(func() {
 			if len(*selected) == 0 {

@@ -141,10 +141,11 @@ Go API 的命名尽量贴 antd 6.7.2 的属性名，减少熟悉 antd 的使用�
 | 通用 | Hyperlink | 1 | 🔧 | 规范：原实现直接用 `ui.Link`：悬停出下划线（antd 6.7.2 `linkHoverDecoration: none`，无下划线）且悬停 / 按下不变色（antd 悬停 colorLinkHover 色板 4、按下 colorLinkActive 色板 7）。示例：仅一条链接，缺禁用态与行内用法。API：无禁用选项 | 改为 Text + RoleLink 自绘：悬停 / 按下色阶、无下划线、保留 Router 内路径跳转与系统浏览器打开；新增 `LinkDisabled`；示例补 行内链接 + 垂直分割线 + 禁用 |
 | 数据展示 | Table | 14 | 🔧 | 规范：表头 colorFillAlter + 600 字重、单元格内边距 16 / 12 / 8、选中行 colorPrimaryBg 均已对齐；行分隔线 colorBorder（antd colorSplit）、行悬停 0.02（antd colorBgTextHover 0.06）、非多选表格无行悬停。示例 ✅（14 个：基本 / 排序 / 多选 / 固定列 / 虚拟滚动 / 自定义单元格…）。API ✅ | 行分隔线 colorSplit、行悬停 colorBgTextHover（所有表格） |
 | 数据展示 | Tree | 3 | 🔧 | 规范：原实现直接用 MyGo 原生 Tree（系统缩进与箭头、无选中态）；antd 为 28px 节点、每层缩进 24、12px 展开箭头、标题内边距 0 4 圆角 6、悬停 colorBgTextHover、选中 colorPrimaryBg + 主色。示例：缺选中态。API：无 selectedKeys | 自绘为 antd Tree；新增 `TreeSelected(&key)`；示例补选中态 |
-| 数据录入 | Cascader | 2 | ⏳ | | |
-| 数据录入 | TreeSelect | 2 | ⏳ | | |
+| 数据录入 | Cascader | 2 | 🔧 | 规范：触发器悬停描边 colorPrimary（antd colorPrimaryHover）。示例 ✅（基本 / 禁用）。API ✅ | 悬停描边色阶（triggerBox，同时作用于 DateRangePicker 等） |
+| 数据录入 | TreeSelect | 2 | ✅ | 规范：基于 selectCore 触发器，已随 Select 对齐。示例 ✅。API ✅ | — |
 | 数据录入 | Upload | 5 | 🔧 | 规范：拖放区白底（antd colorFillAlter 底 + 虚线 colorBorder，悬停描边主色）、拖入态底色用主色混合（antd colorPrimaryBg）、图标 40px（antd 48px）、说明文字 16px ✓ 但提示文字 0.65（antd colorTextDescription）。示例 ✅（基本 / 多文件 / 提示 / 已有文件 / 图片卡片）。API ✅ | 底色 / 悬停 / 拖入态色阶、图标 48px、提示 0.45 |
-| 数据录入 | Transfer | 4 | ⏳ | | |
+| 数据录入 | Transfer | 4 | 🔧 | 规范：行首复选框为手绘 16px 圆角 2 方块（antd 圆角 4、悬停主色描边，与 Checkbox 一致）。示例 ✅（基本 / 空 / 可搜索 / 自定义标题）。API ✅ | 行首复选框复用 `checkboxFace` |
+| 数据录入 | ColorPicker | 2 | 📝 | 规范：触发器为 MyGo 原生 ColorWell（40×24 色块），antd 为 32×32 描边框 + 24×24 内色块；面板（饱和度 / 色相 / 预设色 / 输入）已接近 antd。示例 ✅。API ✅ | 本轮无代码改动；📝 触发器 antd 化待后续（需自绘触发器并接 MyGo 取色面板） |
 | 数据展示 | Carousel | 2 | ⏳ | | |
 | 数据展示 | QRCode | 2 | ⏳ | | |
 | 数据展示 | ColorWell | 2 | ⏳ | | |

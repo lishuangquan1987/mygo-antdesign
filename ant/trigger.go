@@ -30,7 +30,7 @@ func triggerBox(c *ui.Context, t *ui.Theme, text string, isPlaceholder bool, dis
 		el.Background(t.Surface).Border(1, t.Border)
 	}
 	if !disabled && el.Hovered() {
-		el.Border(1, t.Accent)
+		el.Border(1, inputStatusColor(t, "")) // antd hoverBorderColor = colorPrimaryHover
 	}
 	el.Children(func() {
 		// 占位文字用 placeholder 色（0.25），次要文字色会让空下拉看起来像已选值；

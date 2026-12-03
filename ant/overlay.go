@@ -48,8 +48,8 @@ func Tooltip(c *ui.Context, text string, anchor func(*ui.Context), opts ...Toolt
 	})
 	ui.TooltipBase(c, anchorEl, func(tip ui.Element) {
 		// 反色小气泡；箭头在无头 Tester 中无法稳定绘制（见 docs/09），暂不实现。
-		tip.Padding(t.Space(1), t.Space(2)).
-			Radius(t.Radius * 0.67)
+		tip.Padding(t.Space(1.5), t.Space(2)). // antd Tooltip：内边距 6px 8px、圆角 6
+							Radius(t.Radius)
 		bg := internal.InverseFill(t)
 		fg := internal.InverseText(t)
 		if cfg.color != nil {
@@ -133,13 +133,14 @@ func Popconfirm(c *ui.Context, trigger func(*ui.Context) ui.Element,
 	ui.PopoverBase(c, anchor, open, func(panel ui.Element) {
 		internal.PopupPanel(t, panel)
 		var cancel, ok bool
-		box := ui.Column(c).Width(t.Space(56)).Gap(t.Space(2)).
+		box := ui.Column(c).MinWidth(t.Space(44)).Gap(t.Space(2)).
 			Padding(t.Space(3))
 		box.Children(func() {
 			if cfg.title != "" {
-				ui.Text(c, cfg.title).TextColor(t.Text).FontSize(internal.FontText(t, 0.95)).FontWeight(600)
+				ui.Text(c, cfg.title).TextColor(t.Text).FontSize(t.FontSize).FontWeight(600)
 			}
-			ui.Text(c, message).TextColor(t.TextMuted).FontSize(internal.FontText(t, 0.9))
+			// antd Popover / Popconfirm：描述 14px colorTextDescription。
+			ui.Text(c, message).TextColor(internal.TextTertiary(t)).FontSize(t.FontSize)
 			row := ui.Row(c).Gap(t.Space(2)).Justify(ui.End)
 			row.Children(func() {
 				Button(c, cfg.canText, Size(Small), OnClick(func() { cancel = true }))
@@ -179,7 +180,7 @@ func Popover(c *ui.Context, anchor func(*ui.Context), open *bool, body func()) u
 	})
 	ui.PopoverBase(c, anchorEl, open, func(panel ui.Element) {
 		internal.PopupPanel(t, panel)
-		box := ui.Column(c).Width(t.Space(56)).Gap(t.Space(2)).
+		box := ui.Column(c).MinWidth(t.Space(44)).Gap(t.Space(2)).
 			Padding(t.Space(3))
 		box.Children(body)
 	})

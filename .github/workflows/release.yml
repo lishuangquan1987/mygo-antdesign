@@ -380,7 +380,7 @@ jobs:
     runs-on: ubuntu-latest
     environment:
       name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
+      url: ${{ steps.deployment.outputs.page_url || steps.deployment_retry_1.outputs.page_url || steps.deployment_retry_2.outputs.page_url || steps.deployment_retry_3.outputs.page_url }}
     env:
       # web 预览不含 native 示例：实测 gzip 7.0 MB → 5.3 MB（-24%），首屏更快。
       # native 示例（系统对话框、托盘等）的截图与代码仍在静态文档页里可查。
@@ -567,22 +567,68 @@ jobs:
           ls gallery/dist/web/controls | wc -l
 
       - name: 上传 Pages 产物
-        uses: actions/upload-pages-artifact@v3
+        uses: actions/upload-pages-artifact@v5
         with:
           path: gallery/dist/web
+          # 默认只保留 1 天：单独重跑 pages job（超过 1 天后）会因 artifact
+          # 已被回收而失败，放宽到 7 天留出重跑窗口。
+          retention-days: 7
 
+      # deploy-pages 通过 artifacts API 查找名为 github-pages 的 artifact，
+      # 与上传侧接口存在已知的同步延迟（actions/deploy-pages#451）：即使
+      # artifact 已上传成功，紧随其后的查询也可能返回空，报
+      # "No artifacts named "github-pages" were found"（v0.7.0 发布时即因此
+      # 失败）。官方修复（#455）落地前，用带退避间隔的重试规避：
+      # 5 / 20 / 60 秒，前三次失败不阻塞，最后一次失败则让 job 失败。
+      # 注意：不要重跑上传步骤，同名 artifact 重复上传会让查找进一步错乱。
       - name: 部署到 GitHub Pages
         id: deployment
-        uses: actions/deploy-pages@v4
+        uses: actions/deploy-pages@v5
+        continue-on-error: true
         with:
-          timeout: 900000
+          artifact_name: github-pages
+
+      - name: 等待后重试部署
+        if: steps.deployment.outcome == 'failure'
+        run: sleep 5
+
+      - name: 部署到 GitHub Pages（重试 1）
+        id: deployment_retry_1
+        if: steps.deployment.outcome == 'failure'
+        uses: actions/deploy-pages@v5
+        continue-on-error: true
+        with:
+          artifact_name: github-pages
+
+      - name: 等待后重试部署（第 2 次）
+        if: steps.deployment_retry_1.outcome == 'failure'
+        run: sleep 20
+
+      - name: 部署到 GitHub Pages（重试 2）
+        id: deployment_retry_2
+        if: steps.deployment_retry_1.outcome == 'failure'
+        uses: actions/deploy-pages@v5
+        continue-on-error: true
+        with:
+          artifact_name: github-pages
+
+      - name: 等待后重试部署（第 3 次）
+        if: steps.deployment_retry_2.outcome == 'failure'
+        run: sleep 60
+
+      - name: 部署到 GitHub Pages（重试 3）
+        id: deployment_retry_3
+        if: steps.deployment_retry_2.outcome == 'failure'
+        uses: actions/deploy-pages@v5
+        with:
           artifact_name: github-pages
 
       - name: 确认部署结果
+        if: always()
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          echo "部署地址：${{ steps.deployment.outputs.page_url }}"
+          echo "部署地址：${{ steps.deployment.outputs.page_url || steps.deployment_retry_1.outputs.page_url || steps.deployment_retry_2.outputs.page_url || steps.deployment_retry_3.outputs.page_url }}"
           gh api "repos/${{ github.repository }}/pages/deployments?per_page=1" \
             --jq '.[0] | "最近一次部署：\(.status) \(.environment) \(.created_at)"' || true

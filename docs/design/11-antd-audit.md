@@ -80,11 +80,11 @@ Go API 的命名尽量贴 antd 6.7.2 的属性名，减少熟悉 antd 的使用�
 | 布局 | Flex | 5 | ✅ | 规范：vertical / justify / align / gap / wrap / flex 均已覆盖，度量随密度 ✅。示例覆盖 antd 的 排列方向 / 对齐 / 间距 / 换行 / 占比 📝 antd `gap` 预设 small/middle/large 未提供（用 FlexGap 单位数表达） | — |
 | 布局 | Grid | 7 | 🔧 | 规范：原 `Grid(c, cols)` 只是等宽网格，antd Grid 是 24 栅格 Row/Col（span / offset / gutter / justify / align / wrap）。示例：缺 基础栅格 / 区块间隔 / 左右偏移。API：缺 Row / Col | 新增 `Row`（RowGutter / RowJustify / RowAlign / RowWrap）与 `Col(c, span)`（ColOffset）；`Grid` 保留为等宽简化版并在注释中指引用法；示例补 基础栅格 / 区块间隔 / 左右偏移。📝 响应式断点（xs/sm/md/lg/xl）无对应物（MyGo 无媒体查询） |
 | 通用 | FloatButton | 2 | 🔧 | 规范：原实现是 48px 主色圆钮 + 文字；antd 是 40px（controlHeightLG）、默认白底描边 + 二级阴影（type=default）、primary 才是主色，图标 18px，文字仅 square 可带且 12px，位置右 24 / 下 48。示例：缺 类型 / 形状 / 描述 / tooltip / BackTop。API：`FloatButton(c, label, onClick)` 用文字当图标，与 antd 的 icon/content 模型不符 | 重写：`FloatButton(c, opts...)` + `FloatIcon / FloatContent / FloatPrimary / FloatShape / FloatTooltip / FloatOnClick / FloatButtonOffset / FloatDisabled`，复用 Button 色板与禁用配色；新增 `BackTop`；示例改为 基本 + 类型 + 形状 + tooltip、回到顶部。📝 菜单模式 Group（trigger/placement）与 badge 待后续 |
-| 布局 | Splitter | 2 | ⏳ | | |
+| 布局 | Splitter | 2 | 📝 | 规范：基于 MyGo 原生 Split（细灰分隔线 + 拖拽），antd Splitter 为 2px 分隔条（悬停加粗并出可折叠图标）+ 面板 colorBorderSecondary 描边 / 圆角 6。示例 ✅（基本 / 三栏）。API ✅ | 本轮无代码改动；📝 分隔条 antd 化待后续（MyGo Split 的分隔条由引擎自绘） |
 | 其他 | Affix | 3 | ✅ | 规范：纯定位控件（Sticky Top / Bottom），无视觉样式；原仅提供吸顶。示例：缺吸底。API：`Affix(c, top, fn)` ✅ | 新增 `AffixBottom`（antd offsetBottom）与「固定底部」示例 |
-| 布局 | SplitterPercent | 1 | ⏳ | | |
-| 布局 | SplitterVerticalPercent | 1 | ⏳ | | |
-| 布局 | SplitterVertical | 1 | ⏳ | | |
+| 布局 | SplitterPercent | 1 | 📝 | 同 Splitter（MyGo 原生分隔条）。示例 ✅。API ✅ | 待随 Splitter 一并处理 |
+| 布局 | SplitterVerticalPercent | 1 | 📝 | 同 Splitter。示例 ✅。API ✅ | 待随 Splitter 一并处理 |
+| 布局 | SplitterVertical | 1 | 📝 | 同 Splitter。示例 ✅。API ✅ | 待随 Splitter 一并处理 |
 | 导航 | Breadcrumb | 4 | 🔧 | 规范：原实现直接用 MyGo `ui.Breadcrumbs`：「>」箭头分隔符、末项加粗、项带内边距；antd 是「/」文字分隔符（两侧 8px）、项 45% 文字色、末项正文色常规字重、链接悬停变正文色并出 4px 圆角浅底。示例：缺 图标 / 分隔符 / 下拉菜单。API：`Breadcrumb(c, []string, chosen)` 无法表达图标、链接、菜单 | 按 antd 重写：`BreadcrumbItem{Title, Icon, Href, Menu, OnClick}` + `BreadcrumbSeparator` / `BreadcrumbOnClick`；`Breadcrumbs(c, []string, chosen)` 保留旧签名作为兼容入口（字符串项 + 点击设置下标）；示例改为 基本 / 带有图标的 / 分隔符与下拉菜单 |
 | 导航 | Tabs | 8 | 🔧 | 规范：线型页签只有上内边距 12（antd 上下各 12，小 8 / 大 16），导航底线用 colorBorder（antd colorBorderSecondary），无按下态；卡片页签高 32（antd 40，小 32 / 大 48）、圆角 6（antd 8）、页签间无缝（antd 2px）、描边色同上。示例：缺 图标 / 禁用 / 竖向 / 大尺寸。API：`[]string` 无法表达图标与禁用项，无竖向页签 | 按 antd tabs/style 重写（新文件 tabs.go）：线型 / 卡片度量与色阶（悬停 colorPrimaryHover、按下 colorPrimaryActive、禁用 colorTextDisabled）；新增 `TabItem{Label, Icon, Disabled}` + `TabsItems`（`Tabs` 保留字符串签名）、`TabsVertical`（左侧竖向页签，右缘 2px 指示条）；新增 `internal.BorderSecondary`；示例补 图标与禁用 / 竖向页签 / 大尺寸页签 |
 | 导航 | Dropdown | 3 | 🔧 | 规范：原实现直接用 MyGo `ui.MenuButton`（系统原生按钮 + 原生菜单），与 antd 的「default 按钮 + 下拉箭头 / 悬停弹出 / 32px 菜单项 / 危险项红字浅红悬停底 / 禁用项 25%」均不一致。示例：基本 / 禁用 / 禁用菜单项 ✅。API：无触发方式、无自定义触发按钮、菜单项无图标 | 自绘：触发器为 `Button` + `Down` 箭头，`PopoverBase` 浮层内自绘菜单（`internal.PopupPanel`），默认悬停触发（移开 150ms 关闭），`DropdownTrigger("click")` / `DropdownButton(opts...)` / `MenuItemData.Icon` 新增；测试改用浮层元素点击 |
@@ -132,9 +132,9 @@ Go API 的命名尽量贴 antd 6.7.2 的属性名，减少熟悉 antd 的使用�
 | 数据展示 | Collapsible | 1 | ✅ | 规范：折叠块（无卡片外框的 Collapse），已有展开 / 收起动效。示例 ✅。API ✅ | — |
 | 数据展示 | Accordion | 1 | ✅ | 规范：手风琴（同一时刻只展开一项）。示例 ✅。API ✅ | — |
 | 数据展示 | Meter | 1 | ✅ | 规范：电平条（MyGo 原生 Meter，Success → Warning → Danger 分段），非 antd 控件，保留原生。示例 ✅。API ✅ | — |
-| 导航 | Anchor | 2 | ⏳ | | |
-| 布局 | Masonry | 1 | ⏳ | | |
-| 其他 | BorderBeam | 1 | ⏳ | | |
+| 导航 | Anchor | 2 | ✅ | 规范：锚点目录（当前项主色 + 右侧指示条、缩进层级），与 antd Anchor 观感一致。示例 ✅（基本 / 宽度）。API ✅ | — |
+| 布局 | Masonry | 1 | ✅ | 规范：瀑布流为 MyGo 原生布局，非 antd 控件；卡片样式已随 Card 对齐。示例 ✅。API ✅ | — |
+| 其他 | BorderBeam | 1 | ✅ | 规范：边框流光为装饰效果（非 antd 组件），主题色跟随。示例 ✅。API ✅ | — |
 | 通用 | Hyperlink | 1 | 🔧 | 规范：原实现直接用 `ui.Link`：悬停出下划线（antd 6.7.2 `linkHoverDecoration: none`，无下划线）且悬停 / 按下不变色（antd 悬停 colorLinkHover 色板 4、按下 colorLinkActive 色板 7）。示例：仅一条链接，缺禁用态与行内用法。API：无禁用选项 | 改为 Text + RoleLink 自绘：悬停 / 按下色阶、无下划线、保留 Router 内路径跳转与系统浏览器打开；新增 `LinkDisabled`；示例补 行内链接 + 垂直分割线 + 禁用 |
 | 数据展示 | Table | 14 | 🔧 | 规范：表头 colorFillAlter + 600 字重、单元格内边距 16 / 12 / 8、选中行 colorPrimaryBg 均已对齐；行分隔线 colorBorder（antd colorSplit）、行悬停 0.02（antd colorBgTextHover 0.06）、非多选表格无行悬停。示例 ✅（14 个：基本 / 排序 / 多选 / 固定列 / 虚拟滚动 / 自定义单元格…）。API ✅ | 行分隔线 colorSplit、行悬停 colorBgTextHover（所有表格） |
 | 数据展示 | Tree | 3 | 🔧 | 规范：原实现直接用 MyGo 原生 Tree（系统缩进与箭头、无选中态）；antd 为 28px 节点、每层缩进 24、12px 展开箭头、标题内边距 0 4 圆角 6、悬停 colorBgTextHover、选中 colorPrimaryBg + 主色。示例：缺选中态。API：无 selectedKeys | 自绘为 antd Tree；新增 `TreeSelected(&key)`；示例补选中态 |
@@ -145,7 +145,7 @@ Go API 的命名尽量贴 antd 6.7.2 的属性名，减少熟悉 antd 的使用�
 | 数据录入 | ColorPicker | 2 | 📝 | 规范：触发器为 MyGo 原生 ColorWell（40×24 色块），antd 为 32×32 描边框 + 24×24 内色块；面板（饱和度 / 色相 / 预设色 / 输入）已接近 antd。示例 ✅。API ✅ | 本轮无代码改动；📝 触发器 antd 化待后续（需自绘触发器并接 MyGo 取色面板） |
 | 数据展示 | Carousel | 2 | 🔧 | 规范：指示点为 8px 圆点、非当前 colorBorder（antd 16×3 圆角胶囊、非当前 colorTextQuaternary）。示例 ✅（基本 / 两页）。API ✅ | 指示点改胶囊 |
 | 数据展示 | QRCode | 2 | ✅ | 规范：码色随主题、留白 16、前景文字与状态（过期 / 刷新）已有。示例 ✅（基本 / 长文本）。API ✅ | — |
-| 数据展示 | ColorWell | 2 | ⏳ | | |
+| 数据展示 | ColorWell | 2 | 📝 | 规范：MyGo 原生取色块（与 ColorPicker 同一触发器），antd 为 32×32 描边框 + 24×24 内色块。示例 ✅。API ✅ | 本轮无代码改动；待随 ColorPicker 触发器一并处理 |
 | 反馈 | Alert | 6 | 🔧 | 规范：图标为实心圆底白字（antd 默认为 outlined 图标：语义色圆环 + 勾 / 叉 / 感叹号 / i）、底 / 描边用语义色混合（antd 为色板 1 号 / 3 号）、标题 500 字重（antd 常规）、描述 12px 0.65（antd 14px colorTextDescription）、关闭图标 10px 次要色（antd colorIcon / 悬停 colorTextHeading）。示例 ✅（四级别 / 可关闭 / 描述 / 无图标 / 横幅）。API ✅ | 底 / 描边改色板精确值、outlined 图标、标题常规字重、描述 14px 0.45、关闭图标色阶 |
 | 反馈 | Modal | 4 | 🔧 | 规范：内容区上下内边距 8 / 16（antd 内容区统一 20px 24px、头部下 16、底部操作区上 12 下 20）、关闭按钮 20px 无悬停态、图标 10px 次要色（antd 32px、悬停浅底、图标 colorTextTertiary）、标题行高不足。示例 ✅（基本 / 自定义按钮 / 确认对话 / 表单）。API ✅ | 内边距与关闭按钮对齐 antd |
 | 反馈 | Message | 2 | 🔧 | 规范：原实现走 MyGo 默认 toast 视口（系统样式、底部）；antd message 为顶部居中白底胶囊（圆角 8、二级阴影、内边距 9px 12px、16px 语义色图标 + 14px 文字）。示例 ✅（基本 / 类型）。API：`Message(c, text, opts...)` ✅ | `Apply` 内每帧渲染 antd 样式的 `ToastViewportBase`（与 MyGo 默认视口互斥），所有 ant 应用自动获得；探针程序核对 |
@@ -156,20 +156,20 @@ Go API 的命名尽量贴 antd 6.7.2 的属性名，减少熟悉 antd 的使用�
 | 反馈 | Spin | 2 | ✅ | 规范：指示器主色、容器加载态与提示文字已有（antd Spin 的四叶指示器用 MyGo Spinner 代替，形态不同但语义一致）。示例 ✅（基本 / 容器）。API ✅ | — |
 | 数据展示 | Tooltip | 3 | 🔧 | 规范：内边距 4px 8px、圆角 4（antd 6px 8px、圆角 6）；反色底 / 反色文字已对齐。示例 ✅（基本 / 延迟 / 自定义色）。API ✅ | 内边距 6px 8px、圆角 6。📝 无箭头（MyGo 无头测试无法稳定绘制，见 docs/09） |
 | 数据展示 | Popover | 2 | 🔧 | 规范：固定宽 224（antd 最小宽 177、随内容）；标题 / 描述字号同 Popconfirm。示例 ✅（基本 / 嵌套）。API ✅ | 最小宽 177 随内容；标题 / 描述对齐 |
-| 其他 | ContextMenu | 1 | ⏳ | | |
+| 其他 | ContextMenu | 1 | ✅ | 规范：右键菜单复用 antd 样式菜单项（悬停浅底、危险项红字）。示例 ✅。API ✅ | — |
 | 反馈 | Watermark | 1 | ✅ | 规范：平铺旋转水印、颜色随主题。示例 ✅。API ✅ | — |
 | 反馈 | Notification | 4 | 🔧 | 规范：卡片宽 280、内边距 12、圆角 6、带描边（antd 宽 384、内边距 16px 24px、圆角 8、二级阴影、无描边）、标题 13.3px / 描述 12px 0.65（antd 14px/600 与 14px colorTextDescription）、类型图标实心圆底（antd outlined）、关闭图标 0.65。示例 ✅（四类型 / 时长 / 操作）。API ✅ | 度量 / 色阶 / 图标全部对齐 antd |
-| 反馈 | Confirm | 1 | ⏳ | | |
-| 其他 | Toolbar | 1 | ⏳ | | |
-| 其他 | SplitButton | 1 | ⏳ | | |
-| 其他 | GridView | 1 | ⏳ | | |
-| 其他 | CheckboxGroup | 1 | ⏳ | | |
-| 其他 | Markdown | 1 | ⏳ | | |
-| 其他 | CodeEditor | 1 | ⏳ | | |
-| 其他 | ChartPlot | 1 | ⏳ | | |
-| 其他 | RichTextEditor | 1 | ⏳ | | |
-| 其他 | RemoteImage | 1 | ⏳ | | |
-| 其他 | IDE 风格 | 1 | ⏳ | | |
+| 反馈 | Confirm | 1 | ✅ | 规范：Modal.confirm 观感（取消 / 确认按钮、语义图标），已随 Modal 对齐。示例 ✅。API ✅ | — |
+| 其他 | Toolbar | 1 | ✅ | 规范：工具条内的按钮为文字按钮（antd 工具条惯例），容器随主题。示例 ✅。API ✅ | — |
+| 其他 | SplitButton | 1 | ✅ | 规范：分裂按钮（主操作 + 下拉箭头两段），primary 两段实底 + 1px 分隔，default 描边；非 antd 独立控件，按 antd 按钮规范对齐。示例 ✅。API ✅ | — |
+| 其他 | GridView | 1 | ✅ | 规范：网格视图为 MyGo 原生控件，随主题（选中行 colorPrimaryBg）。示例 ✅。API ✅ | — |
+| 其他 | CheckboxGroup | 1 | 🔧 | 规范：原实现用 MyGo 原生 CheckboxGroup（系统复选框）；改为自绘——主框为三态自绘复选框（由子项状态推导全选 / 半选 / 未选，点击整组切换），子项用 Checkbox 构建。示例 ✅。API：`CheckboxGroup(c, label, fn)` 不变 | 自绘主框 + 子项登记 |
+| 其他 | Markdown | 1 | ✅ | 规范：Markdown 渲染为 MyGo 原生，随主题（文字 / 代码块色阶）。示例 ✅。API ✅ | — |
+| 其他 | CodeEditor | 1 | ✅ | 规范：代码编辑器为 MyGo 原生，随主题。示例 ✅。API ✅ | — |
+| 其他 | ChartPlot | 1 | ✅ | 规范：坐标图为 MyGo 原生，配色取主题语义色。示例 ✅。API ✅ | — |
+| 其他 | RichTextEditor | 1 | ✅ | 规范：富文本编辑器为 MyGo 原生，随主题。示例 ✅。API ✅ | — |
+| 其他 | RemoteImage | 1 | ✅ | 规范：网络图片为 MyGo 原生（占位 / 加载态随主题）。示例 ✅。API ✅ | — |
+| 其他 | IDE 风格 | 1 | ✅ | 规范：IDE 布局组合示例（侧栏 + 页签 + 编辑器），各组成部分已分别对齐。示例 ✅。API ✅ | — |
 
 ## 5. 已记录的全局差异（暂不处理）
 

@@ -1,6 +1,8 @@
 package ant
 
 import (
+	"sync"
+
 	"github.com/egoist/mygo/ui"
 
 	"github.com/lishuangquan1987/mygo-antdesign/internal"
@@ -21,6 +23,8 @@ func Checkbox(c *ui.Context, checked *bool, label string, opts ...ControlOption)
 	t := c.Theme()
 
 	// 自绘方块 + 文字（间距 8px）；CheckboxBase 负责点击 / 空格切换与 Changed。
+	// 位于 CheckboxGroup 内时把状态指针登记给组，供主框推导全选 / 半选。
+	checkboxGroupRegister(checked)
 	row := ui.CheckboxBase(c, checked).Gap(t.Space(2)).AlignItems(ui.Center)
 	row.Children(func() {
 		checkboxFace(c, t, cfg, *checked, false, row.Hovered())
@@ -110,6 +114,94 @@ func CheckboxAll(c *ui.Context, state *ui.CheckState, label string, opts ...Cont
 		cfg.onChg()
 	}
 	return row
+}
+
+// checkboxGroup 栈：CheckboxGroup 构建期间收集组内复选框的状态指针，
+// 主复选框据此显示全选 / 半选，并一次性切换全部子项。
+var checkboxGroup struct {
+	mu    sync.Mutex
+	items [][]*bool
+}
+
+// CheckboxGroup 复选组：一个主复选框控制下方一组复选框（antd Checkbox.Group
+// 配「全选」的惯例）。主框为自绘三态复选框，子项用 Checkbox 构建：
+//
+//	ant.CheckboxGroup(c, "通知方式", func() {
+//	    ant.Checkbox(c, &app.mail, "邮件")
+//	    ant.Checkbox(c, &app.sms, "短信")
+//	})
+func CheckboxGroup(c *ui.Context, label string, fn func(), opts ...ControlOption) ui.Element {
+	cfg := &controlConfig{}
+	for _, o := range opts {
+		if o != nil {
+			o(cfg)
+		}
+	}
+	t := c.Theme()
+	wrap := ui.Column(c).FillWidth().Gap(t.Space(1)).Padding(t.Space(1), 0, 0, 0)
+	// 子项状态指针跨帧稳定：上一帧登记的指针与本帧相同，主框按其绘制，
+	// 子项紧随其后构建并刷新登记（首帧主框可能晚一帧更新，settle 后一致）。
+	stored := ui.Local(wrap, "ant.checkboxgroup.items", func() []*bool { return nil })
+	items := *stored
+	*stored = nil
+	checkboxGroup.mu.Lock()
+	checkboxGroup.items = append(checkboxGroup.items, (*stored)[:0])
+	slot := len(checkboxGroup.items) - 1
+	checkboxGroup.mu.Unlock()
+	wrap.Children(func() {
+		// 主框：由子项状态推导 全选 / 半选 / 未选；点击时整组切换。
+		state := ui.CheckOff
+		on, total := 0, 0
+		for _, p := range items {
+			if p != nil {
+				total++
+				if *p {
+					on++
+				}
+			}
+		}
+		switch {
+		case total > 0 && on == total:
+			state = ui.CheckOn
+		case on > 0:
+			state = ui.CheckMixed
+		}
+		all := ui.CheckboxStateBase(c, &state).Gap(t.Space(2)).AlignItems(ui.Center)
+		all.Children(func() {
+			checkboxFace(c, t, cfg, state == ui.CheckOn, state == ui.CheckMixed, all.Hovered())
+			ui.Text(c, label).TextColor(checkboxLabelColor(t, cfg)).FontSize(t.FontSize)
+		})
+		if cfg.disabled {
+			all.Disabled(true)
+		}
+		if all.Changed() {
+			set := state == ui.CheckOn
+			for _, p := range items {
+				if p != nil {
+					*p = set
+				}
+			}
+			if cfg.onChg != nil {
+				cfg.onChg()
+			}
+		}
+		// 子项列：Checkbox 会把状态指针登记到栈顶。
+		ui.Column(c).Padding(0, 0, 0, t.Space(4)).Gap(t.Space(1)).Children(fn)
+	})
+	checkboxGroup.mu.Lock()
+	*stored = checkboxGroup.items[slot]
+	checkboxGroup.items = checkboxGroup.items[:slot]
+	checkboxGroup.mu.Unlock()
+	return wrap
+}
+
+// checkboxGroupRegister 把一个子复选框的状态指针登记到当前组。
+func checkboxGroupRegister(p *bool) {
+	checkboxGroup.mu.Lock()
+	defer checkboxGroup.mu.Unlock()
+	if n := len(checkboxGroup.items); n > 0 {
+		checkboxGroup.items[n-1] = append(checkboxGroup.items[n-1], p)
+	}
 }
 
 // RadioGroupItem 供 RadioGroup 内使用的单项。泛型对齐 antd 的受控值。

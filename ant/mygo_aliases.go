@@ -80,16 +80,7 @@ func CheckboxState(c *ui.Context, state *ui.CheckState, label string, opts ...Co
 	return CheckboxAll(c, state, label, opts...)
 }
 
-// CheckboxGroup 复选组：一个总复选框控制下方一组复选框（MyGo 命名）。
-func CheckboxGroup(c *ui.Context, label string, fn func(), opts ...ControlOption) ui.Element {
-	cfg := &controlConfig{}
-	for _, o := range opts {
-		o(cfg)
-	}
-	el := ui.CheckboxGroup(c, label, fn)
-	applyControl(el, cfg)
-	return el
-}
+// CheckboxGroup 定义在 checkbox.go（自绘主框 + 子项登记）。
 
 // ColorWell 取色块：点击展开系统取色面板（MyGo 命名）。
 func ColorWell(c *ui.Context, color *ui.Color, opts ...ControlOption) ui.Element {

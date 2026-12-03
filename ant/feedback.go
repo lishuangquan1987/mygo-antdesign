@@ -416,8 +416,16 @@ func ProgressLine(c *ui.Context, value float64, opts ...ProgressOption) ui.Eleme
 			}
 		})
 		if cfg.showText {
-			pct := int(value + 0.5)
-			ui.Textf(c, "%d%%", pct).TextColor(t.Text).FontSize(t.FontSize).SingleLine()
+			switch cfg.status {
+			case ProgressSuccess:
+				// antd：状态为 success / error 时以图标代替百分比文字。
+				Icon(c, Check, t.FontSize, WithColor(t.Success))
+			case ProgressError:
+				Icon(c, Close, t.FontSize, WithColor(t.Danger))
+			default:
+				pct := int(value + 0.5)
+				ui.Textf(c, "%d%%", pct).TextColor(t.Text).FontSize(t.FontSize).SingleLine()
+			}
 		}
 	})
 	return row

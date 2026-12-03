@@ -151,7 +151,7 @@ Go API 的命名尽量贴 antd 6.7.2 的属性名，减少熟悉 antd 的使用�
 | 反馈 | Alert | 6 | 🔧 | 规范：图标为实心圆底白字（antd 默认为 outlined 图标：语义色圆环 + 勾 / 叉 / 感叹号 / i）、底 / 描边用语义色混合（antd 为色板 1 号 / 3 号）、标题 500 字重（antd 常规）、描述 12px 0.65（antd 14px colorTextDescription）、关闭图标 10px 次要色（antd colorIcon / 悬停 colorTextHeading）。示例 ✅（四级别 / 可关闭 / 描述 / 无图标 / 横幅）。API ✅ | 底 / 描边改色板精确值、outlined 图标、标题常规字重、描述 14px 0.45、关闭图标色阶 |
 | 反馈 | Modal | 4 | ⏳ | | |
 | 反馈 | Message | 2 | ⏳ | | |
-| 反馈 | Progress | 4 | ⏳ | | |
+| 反馈 | Progress | 4 | 🔧 | 规范：线形 8px、圆角 100、轨道 colorFillSecondary、文字 14px colorText 均已对齐；status=success / error 时仍显示百分比（antd 以勾 / 叉图标代替）。示例 ✅（线形 / 环形 / 状态）。API ✅ | 状态为 success / error 时显示语义色图标 |
 | 反馈 | Drawer | 3 | ⏳ | | |
 | 数据展示 | Tour | 2 | ⏳ | | |
 | 反馈 | Popconfirm | 2 | ⏳ | | |

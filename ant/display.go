@@ -33,13 +33,13 @@ func tagPal(t *ui.Theme, col TagColor) tagPalette {
 	// 是纯黑，混出来的标签底比卡片还深，标签形状会消失。
 	switch col {
 	case TagColorSuccess:
-		return tagPalette{t.Success.Mix(t.Surface, 0.85), t.Success, t.Success.Mix(t.Surface, 0.6)}
+		return tagPalette{BgColor(t, t.Success), t.Success, BorderColor(t, t.Success)}
 	case TagColorWarning:
-		return tagPalette{t.Warning.Mix(t.Surface, 0.85), t.Warning, t.Warning.Mix(t.Surface, 0.6)}
+		return tagPalette{BgColor(t, t.Warning), t.Warning, BorderColor(t, t.Warning)}
 	case TagColorError:
-		return tagPalette{t.Danger.Mix(t.Surface, 0.85), t.Danger, t.Danger.Mix(t.Surface, 0.6)}
+		return tagPalette{BgColor(t, t.Danger), t.Danger, BorderColor(t, t.Danger)}
 	case TagColorPrimary:
-		return tagPalette{t.Accent.Mix(t.Surface, 0.85), t.Accent, t.Accent.Mix(t.Surface, 0.6)}
+		return tagPalette{BgColor(t, t.Accent), t.Accent, BorderColor(t, t.Accent)}
 	case TagColorMagenta:
 		// antd magenta-6 / -1；从 Danger 与 Warning 混出洋红调。
 		m := t.Danger.Mix(t.Warning, 0.4)
@@ -52,7 +52,7 @@ func tagPal(t *ui.Theme, col TagColor) tagPalette {
 		m := t.Warning
 		return tagPalette{m.Mix(t.Surface, 0.88), m.Mix(t.Text, 0.15), m.Mix(t.Surface, 0.65)}
 	default:
-		return tagPalette{t.Surface.Mix(t.Text, 0.04), t.Text, t.Border}
+		return tagPalette{internal.FillTertiary(t), t.Text, t.Border}
 	}
 }
 
@@ -70,8 +70,8 @@ func Tag(c *ui.Context, text string, opts ...TagOption) ui.Element {
 
 	// Row：文字与关闭按钮横向排列（ui.Box 是纵向容器，会把关闭按钮堆到下一行）。
 	el := ui.Row(c).Height(t.Space(5.5)).
-		Padding(0, t.Space(1.75)).
-		Radius(t.Radius*0.67). // antd tag 圆角略小于全局
+		Padding(0, t.Space(1.5)).
+		Radius(internal.ControlRadius(t, Small)). // antd tag 圆角 = borderRadiusSM
 		Background(pal.Bg).
 		Border(1, pal.Border)
 	el.Children(func() {
@@ -79,11 +79,13 @@ func Tag(c *ui.Context, text string, opts ...TagOption) ui.Element {
 		if cfg.closable {
 			x := ui.ButtonBase(c).Size(t.Space(4), t.Space(4)).
 				Radius(t.Space(2)).Center().MarginStart(t.Space(1)).Label("关闭")
+			// antd 关闭图标 colorIcon（0.45），悬停 colorTextHeading。
+			iconColor := internal.TextTertiary(t)
 			if x.Hovered() {
-				x.Background(pal.Fg.Alpha(0.12))
+				iconColor = t.Text
 			}
 			x.Children(func() {
-				Icon(c, Close, t.Space(2.5), WithColor(pal.Fg))
+				Icon(c, Close, t.Space(2.5), WithColor(iconColor))
 			})
 			if x.Clicked() && cfg.onClose != nil {
 				cfg.onClose()
@@ -126,12 +128,32 @@ func TagGold() TagOption { return func(c *tagConfig) { c.color = TagColorGold } 
 // TagClosable 可关闭标签，关闭时回调。
 func TagClosable(fn func()) TagOption { return func(c *tagConfig) { c.closable, c.onClose = true, fn } }
 
-// Badge 徽标（antd Badge）。count <= 0 不显示；数字超过 99 显示 "99+"。
-// 徽标通过 Overlay + AttachTo 叠在内容右上角（中心骑角，对齐 antd）：
+// BadgeOption 定制计数徽标。
+type BadgeOption func(*badgeConfig)
+
+type badgeConfig struct {
+	color    *ui.Color // 徽标底色（默认 colorError）
+	overflow int       // 封顶数值，超过显示「N+」（默认 99）
+}
+
+// BadgeColor 设置徽标底色（antd color，如品牌蓝 / 自定义色）。
+func BadgeColor(col ui.Color) BadgeOption { return func(c *badgeConfig) { c.color = &col } }
+
+// BadgeOverflow 设置封顶数值（antd overflowCount，默认 99）。
+func BadgeOverflow(n int) BadgeOption { return func(c *badgeConfig) { c.overflow = n } }
+
+// Badge 徽标（antd Badge）。count <= 0 不显示；超过封顶（默认 99）显示「99+」。
+// 徽标高 20、12px 白字、1px 容器色描边，通过 Overlay + AttachTo 叠在内容右上角：
 //
 //	ant.Badge(c, 5, func() { ant.Button(c, "消息") })
-//	ant.BadgeDot(c, func() { ant.AvatarEl(c, "LY") })
-func Badge(c *ui.Context, count int, fn func()) ui.Element {
+//	ant.Badge(c, 120, func() { ant.Button(c, "消息") }, ant.BadgeOverflow(999))
+func Badge(c *ui.Context, count int, fn func(), opts ...BadgeOption) ui.Element {
+	cfg := &badgeConfig{overflow: 99}
+	for _, o := range opts {
+		if o != nil {
+			o(cfg)
+		}
+	}
 	t := c.Theme()
 	// 外层 Row 内的内容容器收缩为内容宽度，作为徽标定位锚点
 	// （先于 Overlay 构建，同帧有效）。
@@ -143,19 +165,24 @@ func Badge(c *ui.Context, count int, fn func()) ui.Element {
 	})
 	if count > 0 {
 		ui.Overlay(c, func() {
-			text := "99+"
-			if count <= 99 {
-				text = strconv.Itoa(count)
+			text := strconv.Itoa(count)
+			if count > cfg.overflow {
+				text = strconv.Itoa(cfg.overflow) + "+"
 			}
+			bg := t.Danger
+			if cfg.color != nil {
+				bg = *cfg.color
+			}
+			// antd .ant-badge-count：高 20、内边距 8、白字、1px colorBgContainer 描边。
 			badge := ui.Box(c).
-				MinWidth(t.Space(5)).
-				Height(t.Space(5)).
-				Padding(0, t.Space(1.5)).
+				MinHeight(t.Space(5)).
+				Padding(0, t.Space(2)).
 				Radius(t.Space(2.5)).
-				Background(t.Danger).
+				Background(bg).
+				Shadow(0, 0, 0, 1, t.Surface).
 				AlignItems(ui.Center)
 			badge.Children(func() {
-				ui.Text(c, text).TextColor(t.Surface).FontSize(internal.FontText(t, 0.86)).SingleLine()
+				ui.Text(c, text).TextColor(t.AccentText).FontSize(internal.FontText(t, 0.86)).SingleLine()
 			})
 			// 徽标中心骑在内容右上角上。
 			badge.AttachTo(anchor, ui.AnchorTopRight, ui.AnchorCenter)
@@ -164,7 +191,7 @@ func Badge(c *ui.Context, count int, fn func()) ui.Element {
 	return host
 }
 
-// BadgeDot 红点徽标（antd Badge dot），叠在内容右上角。
+// BadgeDot 红点徽标（antd Badge dot）：6px 红点、1px 容器色描边，叠在内容右上角。
 func BadgeDot(c *ui.Context, fn func()) ui.Element {
 	t := c.Theme()
 	host := ui.Row(c).AlignItems(ui.Start)
@@ -174,7 +201,8 @@ func BadgeDot(c *ui.Context, fn func()) ui.Element {
 		anchor.Children(fn)
 	})
 	ui.Overlay(c, func() {
-		dot := ui.Box(c).Size(t.Space(2), t.Space(2)).Radius(t.Space(1)).Background(t.Danger)
+		dot := ui.Box(c).Size(t.Space(1.5), t.Space(1.5)).Radius(t.Space(0.75)).
+			Background(t.Danger).Shadow(0, 0, 0, 1, t.Surface)
 		dot.Children(func() {})
 		dot.AttachTo(anchor, ui.AnchorTopRight, ui.AnchorCenter)
 	})

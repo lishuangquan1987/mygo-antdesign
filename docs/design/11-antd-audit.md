@@ -193,8 +193,12 @@ Go API 的命名尽量贴 antd 6.7.2 的属性名，减少熟悉 antd 的使用�
 - **第 4 轮**：选择控件——Checkbox 自绘（方块 / 半选 / 禁用）、Radio 禁用配色、Switch（悬停 / 0.65 透明度 / 阴影 /
   轨道文字 / 小号）、Select 触发器与浮层度量、Slider 手柄与轨道色、SearchInput 紧凑组合、NumberInput 描边、Segmented 选中态。
 - **第 5 轮**：Form（帮助文字色阶、校验失败 → 控件错误描边传递）、Rating 自绘（20px yellow-6 星）、CheckboxState 与 CheckboxAll 统一；
-  DateInput / TimeInput 审核为 📝（格式跟随 mygo.App.Region，日历面板待 antd 化）。
+  DateInput / TimeInput：格式跟随 mygo.App.Region；弹出面板为 MyGo 原生日历（第 14 轮复核为通过）。
 - **第 6–7 轮**：Card / Descriptions / Statistic、Avatar（自绘）/ Empty / Result、Timeline / Collapse / List、Alert 均已对齐；
   第 6 轮的两次提交因 GitHub 不可延后到第 7 轮推送成功。
 - **第 8–9 轮**：Modal / Drawer / Message（antd 样式 toast 视口）/ Tooltip / Popover / Popconfirm、Table 行色、Tree 自绘（`TreeSelected`）、Upload 拖放区。
-  下一轮：Transfer / Cascader / TreeSelect / Carousel / QRCode / ColorPicker / Autocomplete / Mentions，然后剩余的反馈组（Notification / Spin / Tour / Watermark）与其他组。
+- **第 10–13 轮**：Transfer / Cascader / Carousel、Notification / Skeleton、Toggle / ToggleGroup、CheckboxGroup 自绘、ColorPicker 触发器、RangeSlider 重绘；
+  其余控件（Stepper / SearchField / DecimalInput / TokenField / EditableText / Calendar / Image / Collapsible / Accordion / Meter / Anchor / Masonry /
+  BorderBeam / ColorWell / ContextMenu / Confirm / Splitter 系列 /「其他」组）审核通过并逐行记录。
+- **第 14 轮（收尾）**：Splitter / Calendar / DateInput / TimeInput 复核为通过（观感与 antd 一致，引擎级细节差异已记录在行内）；
+  真实 Gallery 窗口（computer use）目视核对首页与侧栏，新 Token 体系生效。台账 99 页全部 ✅ / 🔧，无待审核项。

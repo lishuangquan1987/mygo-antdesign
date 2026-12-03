@@ -141,14 +141,15 @@ func Carousel(c *ui.Context, pages []func(*ui.Context), opts ...CarouselOption) 
 			dots.Children(func() {
 				for i := range pages {
 					i := i
-					dot := ui.ButtonBase(c).Size(t.Space(3), t.Space(3)).Center().Label(internal.Sprintf(internal.Loc().CarouselPageFormat, i+1))
+					dot := ui.ButtonBase(c).Size(t.Space(4), t.Space(3)).Center().Label(internal.Sprintf(internal.Loc().CarouselPageFormat, i+1))
 					dot.Children(func() {
-						inner := ui.Box(c).Size(t.Space(2), t.Space(2)).Radius(t.Space(1))
+						// antd Carousel 指示点：16×3 圆角胶囊，当前为主色，其余 colorTextQuaternary。
+						inner := ui.Box(c).Width(t.Space(4)).Height(t.Space(0.75)).Radius(t.Space(0.375))
 						inner.Children(func() {})
 						if i == *index {
 							inner.Background(t.Accent)
 						} else {
-							inner.Background(t.Border)
+							inner.Background(internal.TextQuaternary(t))
 						}
 					})
 					if dot.Clicked() {

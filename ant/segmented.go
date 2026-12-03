@@ -106,14 +106,23 @@ func Toggle(c *ui.Context, on *bool, label string, opts ...ControlOption) ui.Ele
 				ui.Text(c, label).TextColor(internal.TextDisabled(t)).FontSize(t.FontSize).SingleLine()
 			})
 		} else if *on {
-			el.Background(t.Accent.Alpha(0.12)).Border(1, t.Accent)
+			// antd Radio.Button 选中态：主色实底 + 白字（悬停取 colorPrimaryHover）。
+			bg := t.Accent
+			if el.Hovered() {
+				bg = HoverColor(t, t.Accent)
+			}
+			el.Background(bg).Border(1, bg)
 			el.Children(func() {
-				ui.Text(c, label).TextColor(t.Accent).FontSize(t.FontSize).SingleLine()
+				ui.Text(c, label).TextColor(t.AccentText).FontSize(t.FontSize).SingleLine()
 			})
 		} else {
-			el.Background(t.Surface).Border(1, t.Border)
+			bg, fg, border := t.Surface, t.Text, t.Border
+			if el.Hovered() {
+				border, fg = inputStatusColor(t, ""), t.Accent
+			}
+			el.Background(bg).Border(1, border)
 			el.Children(func() {
-				ui.Text(c, label).TextColor(t.Text).FontSize(t.FontSize).SingleLine()
+				ui.Text(c, label).TextColor(fg).FontSize(t.FontSize).SingleLine()
 			})
 		}
 		applyControl(el, cfg)

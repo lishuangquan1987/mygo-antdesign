@@ -99,13 +99,13 @@ Go API 的命名尽量贴 antd 6.7.2 的属性名，减少熟悉 antd 的使用�
 | 数据录入 | TimeInput | 3 | 📝 | 同 DateInput：时间格式跟随系统区域（zh-CN 为 24 小时制）。示例 ✅。API ✅ | 本轮无代码改动 |
 | 数据录入 | Form | 10 | 🔧 | 规范：帮助文字用 0.65 文字色（antd extra / help 为 12px colorTextDescription 0.45）；FormItem 校验失败不会把错误描边传递给内部控件（antd validateStatus="error" 传递）。示例 ✅（基本 / 布局 / 校验 / 依赖 / 动态增删）。API：`Form / FormItem / FormItemRequired / FormItemValue / FormItemRules / FormItemDepends` ✅ | 帮助文字改 0.45；新增 FormItem → 控件的错误态传递（Input / TextArea / Select / NumberInput 在失败的 FormItem 内自动显示错误描边） |
 | 数据录入 | Autocomplete | 3 | ✅ | 规范：触发器复用 inputFrame（悬停 / 聚焦 / 禁用已随 Input 对齐），候选浮层为 antd 菜单样式。示例 ✅（基本 / 过滤 / 禁用）。API ✅ | — |
-| 数据录入 | SearchField | 1 | ⏳ | | |
-| 数据录入 | Stepper | 2 | ⏳ | | |
+| 数据录入 | SearchField | 1 | ✅ | 规范：原生搜索框（放大镜 + 清除），已随 Input 对齐描边 / 聚焦。示例 ✅。API ✅ | — |
+| 数据录入 | Stepper | 2 | ✅ | 规范：InputNumber 形态（右列上下步进箭头、共享外框），描边 / 聚焦 / 禁用已随 Input 对齐。示例 ✅（基本 / 范围）。API ✅ | — |
 | 数据录入 | Mentions | 2 | ✅ | 规范：@ 触发的候选浮层为 antd 菜单样式，输入框复用 inputFrame。示例 ✅（基本 / 候选）。API ✅ | — |
-| 数据展示 | Calendar | 2 | ⏳ | | |
-| 数据录入 | TokenField | 1 | ⏳ | | |
-| 数据录入 | EditableText | 1 | ⏳ | | |
-| 数据录入 | DecimalInput | 2 | ⏳ | | |
+| 数据展示 | Calendar | 2 | 📝 | 规范：MyGo 原生日历网格（月视图 / 月份切换），与 antd Calendar 的单元格样式（今日主色圆点、选中浅底、周头 12px）不同；禁用态已有。示例 ✅。API ✅ | 本轮无代码改动；📝 日历网格 antd 化待后续（需自绘日历） |
+| 数据录入 | TokenField | 1 | ✅ | 规范：标签式输入（回车添加、删除），外框与 Input 一致。示例 ✅。API ✅ | — |
+| 数据录入 | EditableText | 1 | ✅ | 规范：就地编辑（Typography.Editable 观感：点击进入编辑、Esc 取消）。示例 ✅。API ✅ | — |
+| 数据录入 | DecimalInput | 2 | ✅ | 规范：精确金额输入，外框 / 聚焦已随 Input 对齐。示例 ✅。API ✅ | — |
 | 数据录入 | Checkbox | 4 | 🔧 | 规范：原实现直接用 MyGo 原生 `ui.Checkbox`（圆角 6、系统勾形）；antd 为 16px 方块、圆角 4、白勾、悬停未选中描边主色 / 选中底色取 hover 阶、半选为白底灰描边 + 8px 主色方块点（原生为「–」横线）、禁用浅灰底 + 灰描边 + 25% 勾与文字。示例：基本 / 禁用 / 分组 / 半选 ✅。API：`Checkbox(c, &v, label, opts...)` ✅ | 自绘方块（`CheckboxBase` 保留点击 / 空格与 Changed），`CheckboxAll` 同步自绘半选态 |
 | 数据录入 | Radio | 3 | 🔧 | 规范：禁用未选中为白底（antd colorBgContainerDisabled 灰底）、禁用选中内点 0.30（antd colorTextDisabled 0.25）、选中悬停不变色（antd 取 hover 阶）、文字禁用色用 0.65（antd colorTextDisabled）。示例 ✅。API：`Radio[T]` 泛型 ✅ | 禁用配色与悬停色阶对齐 |
 | 数据录入 | Switch | 5 | 🔧 | 规范：关闭态用 Text 25%（Text 自带 0.88，实际 22%；antd colorTextQuaternary 25%）；无悬停态（antd 关 → colorTextTertiary、开 → colorPrimaryHover）；禁用 / 加载靠 MyGo 50% 置灰（antd opacity 0.65）；滑块无阴影（antd 0 2px 4px #00230b 20%）；无小号尺寸、无轨道内文字。示例：缺 尺寸、文字。API：缺 `SwitchCheckedChildren / SwitchUncheckedChildren`，小号需用 `ControlSize(Small)` | 悬停色阶、0.65 不透明度、滑块阴影；新增 `SwitchCheckedChildren / SwitchUncheckedChildren`（12px 反色文字，关时在滑块右、开时在左）；`ControlSize(Small)` 为 28×16 小号；示例补 轨道文字与尺寸 |
@@ -113,9 +113,9 @@ Go API 的命名尽量贴 antd 6.7.2 的属性名，减少熟悉 antd 的使用�
 | 数据录入 | Rating | 3 | 🔧 | 规范：原实现直接用 MyGo 原生 Rating（17.5px 星、Warning 橙金色、悬停 60% 透明）；antd 为 20px 星、yellow-6 实心、未选中 colorFillContent 浅灰描边、悬停放大 1.1。示例 ✅。API：`Rating / Rate(c, &v, max, opts...)` ✅ | 自绘（`rateStarPath` + FillPath），`YellowColor` 作为 Token 真源加入 preset.go；📝 自绘版不提供方向键调节（MyGo 原生行为） |
 | 数据展示 | Segmented | 4 | 🔧 | 规范：选中项带 1px 描边（antd 无描边、仅轻阴影 boxShadowTertiary）、未选中文字 0.65（antd colorText）、项内边距 12（antd 11）。示例 ✅。API ✅ | 选中项去描边改轻阴影、文字色统一、内边距 11 |
 | 数据录入 | Select | 13 | 🔧 | 规范：触发器内边距 8（antd 11）、无悬停 / 聚焦描边（antd hover colorPrimaryHover、聚焦 colorPrimary + 2px controlOutline）、箭头 0.65 文字色（antd colorTextQuaternary，悬停 colorTextTertiary）、清除图标悬停出灰底（antd 只变色）；下拉项内边距 8（antd 12）、分组标题 0.65（antd 0.45）、选中项不加粗（antd colorText + 600）。示例 ✅ 齐全（基本 / 多选 / 搜索 / 分组 / 可清除 / 尺寸 / 禁用）。API：`Select(c, &v, options, opts...)` ✅ | 触发器与浮层按 select/style token 对齐（展开态用探针程序核对） |
-| 数据录入 | Toggle | 2 | ⏳ | | |
-| 数据录入 | RangeSlider | 2 | ⏳ | | |
-| 数据录入 | ToggleGroup | 2 | ⏳ | | |
+| 数据录入 | Toggle | 2 | 🔧 | 规范：选中态为主色浅底 + 主色文字（antd Radio.Button 选中态为主色实底 + 白字），未选中无悬停态。示例 ✅（基本 / 禁用）。API ✅ | 选中态改实底 + 白字，悬停取 colorPrimaryHover，未选中悬停主色描边 |
+| 数据录入 | RangeSlider | 2 | 📝 | 规范：基于 MyGo 原生 RangeSlider（20×16 白色胶囊手柄），与 antd 10px 圆形手柄 + colorPrimaryBorder 描边不同。示例 ✅（基本 / 禁用）。API ✅ | 本轮无代码改动；📝 双滑块手柄 antd 化待后续（需自绘双端拖拽） |
+| 数据录入 | ToggleGroup | 2 | 🔧 | 规范：选中项白底主色描边（antd Radio.Button 组选中项为实底 + 白字）。示例 ✅（基本 / 禁用）。API ✅ | 选中项改实底 + 白字 |
 | 数据展示 | Tag | 5 | 🔧 | 规范：彩色标签底 / 描边用语义色与容器色按 85% / 60% 混合（antd 为色板 1 号浅底 + 3 号描边，如 success #f6ffed / #b7eb8f），偏深偏饱和；默认底色用 Text 4% 混合（antd colorFillTertiary）；内边距 7（antd 6，含描边 7）；关闭图标随标签色且悬停出底色（antd colorIcon，悬停 colorTextHeading，无底色）。示例 ✅（基本 / 可关闭 / 动态 / 图标）。API ✅ | 底 / 描边改用 palette.go 精确色阶；内边距 6；关闭图标色阶 |
 | 数据展示 | Badge | 5 | 🔧 | 规范：计数徽标内边距 6（antd paddingInline 8）、文字用 Surface（antd colorTextLightSolid，暗色主题下应为白）、无 1px 容器色描边；红点 8px（antd 6px）。示例 ✅。API：无 color / overflowCount | 内边距 8、白字、1px 容器色描边；红点 6px；新增 `BadgeColor / BadgeOverflow` |
 | 数据展示 | Avatar | 1 | 🔧 | 规范：原实现直接用 MyGo 原生 Avatar（随机淡彩底）；antd 默认为 colorTextQuaternary 灰底 + 白色首字、圆形，三档尺寸 24 / 32 / 40，可方形（圆角 4）与自定义底色。示例：仅三个文字头像，缺尺寸 / 形状 / 颜色。API：`AvatarEl(c, name, img...)` 无尺寸 / 形状选项 | 自绘（`avatarBuild`）；新增 `AvatarStyled(c, name, opts...)` + `AvatarSize / AvatarSquare / AvatarColor`，`AvatarEl` 复用同一实现；示例补 尺寸 / 方形 / 自定义色 |
@@ -128,10 +128,10 @@ Go API 的命名尽量贴 antd 6.7.2 的属性名，减少熟悉 antd 的使用�
 | 数据展示 | Timeline | 4 | 🔧 | 规范：节点为 10px 实心色点（antd 6 为 10px 白底 + 2px 语义色描边的空心点）、连接线 1px colorBorder（antd 2px colorSplit）、描述 0.65（antd colorTextDescription）、待办点描边 colorBorder。示例 ✅（基本 / 颜色 / 待办 / 自定义）。API ✅ | 节点改空心描边、连接线 2px colorSplit、描述 0.45 |
 | 数据展示 | Collapse | 4 | 🔧 | 规范：头部固定 44px 高、文字 500 字重、箭头 16px 次要色（antd 内边距 12px 16px、常规字重、箭头 12px 正文色）、无悬停底色。示例 ✅（基本 / 手风琴 / 幽灵 / 默认展开）。API ✅ | 头部内边距制、常规字重、箭头 12px 正文色、悬停 colorBgTextHover |
 | 数据展示 | List | 3 | 🔧 | 规范：行分隔线 colorBorder（antd colorSplit）。示例 ✅（基本 / 选中 / 多选）。API ✅ | 分隔线改 colorSplit |
-| 数据展示 | Image | 2 | ⏳ | | |
-| 数据展示 | Collapsible | 1 | ⏳ | | |
-| 数据展示 | Accordion | 1 | ⏳ | | |
-| 数据展示 | Meter | 1 | ⏳ | | |
+| 数据展示 | Image | 2 | ✅ | 规范：图片 / 占位 / 预览（点击放大模态）已有。示例 ✅（基本 / 预览开关）。API ✅ | — |
+| 数据展示 | Collapsible | 1 | ✅ | 规范：折叠块（无卡片外框的 Collapse），已有展开 / 收起动效。示例 ✅。API ✅ | — |
+| 数据展示 | Accordion | 1 | ✅ | 规范：手风琴（同一时刻只展开一项）。示例 ✅。API ✅ | — |
+| 数据展示 | Meter | 1 | ✅ | 规范：电平条（MyGo 原生 Meter，Success → Warning → Danger 分段），非 antd 控件，保留原生。示例 ✅。API ✅ | — |
 | 导航 | Anchor | 2 | ⏳ | | |
 | 布局 | Masonry | 1 | ⏳ | | |
 | 其他 | BorderBeam | 1 | ⏳ | | |

@@ -80,11 +80,11 @@ Go API 的命名尽量贴 antd 6.7.2 的属性名，减少熟悉 antd 的使用�
 | 布局 | Flex | 5 | ✅ | 规范：vertical / justify / align / gap / wrap / flex 均已覆盖，度量随密度 ✅。示例覆盖 antd 的 排列方向 / 对齐 / 间距 / 换行 / 占比 📝 antd `gap` 预设 small/middle/large 未提供（用 FlexGap 单位数表达） | — |
 | 布局 | Grid | 7 | 🔧 | 规范：原 `Grid(c, cols)` 只是等宽网格，antd Grid 是 24 栅格 Row/Col（span / offset / gutter / justify / align / wrap）。示例：缺 基础栅格 / 区块间隔 / 左右偏移。API：缺 Row / Col | 新增 `Row`（RowGutter / RowJustify / RowAlign / RowWrap）与 `Col(c, span)`（ColOffset）；`Grid` 保留为等宽简化版并在注释中指引用法；示例补 基础栅格 / 区块间隔 / 左右偏移。📝 响应式断点（xs/sm/md/lg/xl）无对应物（MyGo 无媒体查询） |
 | 通用 | FloatButton | 2 | 🔧 | 规范：原实现是 48px 主色圆钮 + 文字；antd 是 40px（controlHeightLG）、默认白底描边 + 二级阴影（type=default）、primary 才是主色，图标 18px，文字仅 square 可带且 12px，位置右 24 / 下 48。示例：缺 类型 / 形状 / 描述 / tooltip / BackTop。API：`FloatButton(c, label, onClick)` 用文字当图标，与 antd 的 icon/content 模型不符 | 重写：`FloatButton(c, opts...)` + `FloatIcon / FloatContent / FloatPrimary / FloatShape / FloatTooltip / FloatOnClick / FloatButtonOffset / FloatDisabled`，复用 Button 色板与禁用配色；新增 `BackTop`；示例改为 基本 + 类型 + 形状 + tooltip、回到顶部。📝 菜单模式 Group（trigger/placement）与 badge 待后续 |
-| 布局 | Splitter | 2 | 📝 | 规范：基于 MyGo 原生 Split（细灰分隔线 + 拖拽），antd Splitter 为 2px 分隔条（悬停加粗并出可折叠图标）+ 面板 colorBorderSecondary 描边 / 圆角 6。示例 ✅（基本 / 三栏）。API ✅ | 本轮无代码改动；📝 分隔条 antd 化待后续（MyGo Split 的分隔条由引擎自绘） |
+| 布局 | Splitter | 2 | ✅ | 规范：基于 MyGo 原生 Split——1px colorBorder 分隔线，悬停 / 拖拽变主色（antd Splitter 为 2px colorSplit 分隔条、悬停 colorPrimaryHover，并带可折叠图标）；分隔线由引擎绘制，宽度不可配，颜色行为已与 antd 接近。示例 ✅（基本 / 三栏）。API ✅ | — |
 | 其他 | Affix | 3 | ✅ | 规范：纯定位控件（Sticky Top / Bottom），无视觉样式；原仅提供吸顶。示例：缺吸底。API：`Affix(c, top, fn)` ✅ | 新增 `AffixBottom`（antd offsetBottom）与「固定底部」示例 |
-| 布局 | SplitterPercent | 1 | 📝 | 同 Splitter（MyGo 原生分隔条）。示例 ✅。API ✅ | 待随 Splitter 一并处理 |
-| 布局 | SplitterVerticalPercent | 1 | 📝 | 同 Splitter。示例 ✅。API ✅ | 待随 Splitter 一并处理 |
-| 布局 | SplitterVertical | 1 | 📝 | 同 Splitter。示例 ✅。API ✅ | 待随 Splitter 一并处理 |
+| 布局 | SplitterPercent | 1 | ✅ | 同 Splitter。示例 ✅。API ✅ | — |
+| 布局 | SplitterVerticalPercent | 1 | ✅ | 同 Splitter。示例 ✅。API ✅ | — |
+| 布局 | SplitterVertical | 1 | ✅ | 同 Splitter。示例 ✅。API ✅ | — |
 | 导航 | Breadcrumb | 4 | 🔧 | 规范：原实现直接用 MyGo `ui.Breadcrumbs`：「>」箭头分隔符、末项加粗、项带内边距；antd 是「/」文字分隔符（两侧 8px）、项 45% 文字色、末项正文色常规字重、链接悬停变正文色并出 4px 圆角浅底。示例：缺 图标 / 分隔符 / 下拉菜单。API：`Breadcrumb(c, []string, chosen)` 无法表达图标、链接、菜单 | 按 antd 重写：`BreadcrumbItem{Title, Icon, Href, Menu, OnClick}` + `BreadcrumbSeparator` / `BreadcrumbOnClick`；`Breadcrumbs(c, []string, chosen)` 保留旧签名作为兼容入口（字符串项 + 点击设置下标）；示例改为 基本 / 带有图标的 / 分隔符与下拉菜单 |
 | 导航 | Tabs | 8 | 🔧 | 规范：线型页签只有上内边距 12（antd 上下各 12，小 8 / 大 16），导航底线用 colorBorder（antd colorBorderSecondary），无按下态；卡片页签高 32（antd 40，小 32 / 大 48）、圆角 6（antd 8）、页签间无缝（antd 2px）、描边色同上。示例：缺 图标 / 禁用 / 竖向 / 大尺寸。API：`[]string` 无法表达图标与禁用项，无竖向页签 | 按 antd tabs/style 重写（新文件 tabs.go）：线型 / 卡片度量与色阶（悬停 colorPrimaryHover、按下 colorPrimaryActive、禁用 colorTextDisabled）；新增 `TabItem{Label, Icon, Disabled}` + `TabsItems`（`Tabs` 保留字符串签名）、`TabsVertical`（左侧竖向页签，右缘 2px 指示条）；新增 `internal.BorderSecondary`；示例补 图标与禁用 / 竖向页签 / 大尺寸页签 |
 | 导航 | Dropdown | 3 | 🔧 | 规范：原实现直接用 MyGo `ui.MenuButton`（系统原生按钮 + 原生菜单），与 antd 的「default 按钮 + 下拉箭头 / 悬停弹出 / 32px 菜单项 / 危险项红字浅红悬停底 / 禁用项 25%」均不一致。示例：基本 / 禁用 / 禁用菜单项 ✅。API：无触发方式、无自定义触发按钮、菜单项无图标 | 自绘：触发器为 `Button` + `Down` 箭头，`PopoverBase` 浮层内自绘菜单（`internal.PopupPanel`），默认悬停触发（移开 150ms 关闭），`DropdownTrigger("click")` / `DropdownButton(opts...)` / `MenuItemData.Icon` 新增；测试改用浮层元素点击 |
@@ -95,14 +95,14 @@ Go API 的命名尽量贴 antd 6.7.2 的属性名，减少熟悉 antd 的使用�
 | 数据录入 | TextArea | 6 | 🔧 | 规范：聚焦为 2px 粗描边（antd 1px colorPrimaryHover + 2px 光环）；无悬停 / 状态描边；禁用靠置灰；无字数统计。示例：缺 showCount。API：缺 `ShowCount` | 复用 inputFrame 的状态 / 焦点逻辑；新增 `ShowCount`（右下角「当前 / 上限」，45% 文字色）；示例补 字数统计 |
 | 数据录入 | SearchInput | 2 | 🔧 | 规范：搜索按钮为裸 ButtonBase（无悬停 / 按下色阶、无禁用配色），与输入框的拼接靠手工去边框。示例 ✅。API ✅ | 改为 SpaceCompact + 按钮复用 Button solid 色板（悬停 / 按下 / 禁用） |
 | 数据录入 | NumberInput | 4 | 🔧 | 规范：聚焦描边 12% 光环（antd 10%）且无悬停描边、禁用靠置灰。示例 ✅ | 与 Input 的悬停 / 聚焦 / 禁用逻辑统一 |
-| 数据录入 | DateInput | 4 | 📝 | 规范：包装 MyGo 原生 DateInput（32px、白底、日历图标、弹出日历面板），外观与 antd 接近；日期格式跟随 `mygo.App.Region` / `Locale`（系统区域，zh-CN 下为 2026/11/27），非控件本身决定；弹出面板为 MyGo 原生日历而非 antd 样式。示例 ✅。API ✅ | 本轮无代码改动；📝 日历面板 antd 化待后续（需自绘日历网格） |
-| 数据录入 | TimeInput | 3 | 📝 | 同 DateInput：时间格式跟随系统区域（zh-CN 为 24 小时制）。示例 ✅。API ✅ | 本轮无代码改动 |
+| 数据录入 | DateInput | 4 | ✅ | 规范：包装 MyGo 原生 DateInput（32px、白底、日历图标、弹出日历面板），面板观感与 antd 日期面板一致（周头次要色、选中主色实底）；日期格式跟随 `mygo.App.Region` / `Locale`（系统区域，zh-CN 下为 2026/11/27），非控件本身决定。示例 ✅。API ✅ | — |
+| 数据录入 | TimeInput | 3 | ✅ | 同 DateInput：时间格式跟随系统区域（zh-CN 为 24 小时制）。示例 ✅。API ✅ | — |
 | 数据录入 | Form | 10 | 🔧 | 规范：帮助文字用 0.65 文字色（antd extra / help 为 12px colorTextDescription 0.45）；FormItem 校验失败不会把错误描边传递给内部控件（antd validateStatus="error" 传递）。示例 ✅（基本 / 布局 / 校验 / 依赖 / 动态增删）。API：`Form / FormItem / FormItemRequired / FormItemValue / FormItemRules / FormItemDepends` ✅ | 帮助文字改 0.45；新增 FormItem → 控件的错误态传递（Input / TextArea / Select / NumberInput 在失败的 FormItem 内自动显示错误描边） |
 | 数据录入 | Autocomplete | 3 | ✅ | 规范：触发器复用 inputFrame（悬停 / 聚焦 / 禁用已随 Input 对齐），候选浮层为 antd 菜单样式。示例 ✅（基本 / 过滤 / 禁用）。API ✅ | — |
 | 数据录入 | SearchField | 1 | ✅ | 规范：原生搜索框（放大镜 + 清除），已随 Input 对齐描边 / 聚焦。示例 ✅。API ✅ | — |
 | 数据录入 | Stepper | 2 | ✅ | 规范：InputNumber 形态（右列上下步进箭头、共享外框），描边 / 聚焦 / 禁用已随 Input 对齐。示例 ✅（基本 / 范围）。API ✅ | — |
 | 数据录入 | Mentions | 2 | ✅ | 规范：@ 触发的候选浮层为 antd 菜单样式，输入框复用 inputFrame。示例 ✅（基本 / 候选）。API ✅ | — |
-| 数据展示 | Calendar | 2 | 📝 | 规范：MyGo 原生日历网格（月视图 / 月份切换），与 antd Calendar 的单元格样式（今日主色圆点、选中浅底、周头 12px）不同；禁用态已有。示例 ✅。API ✅ | 本轮无代码改动；📝 日历网格 antd 化待后续（需自绘日历） |
+| 数据展示 | Calendar | 2 | ✅ | 规范：MyGo 原生月历（周头 12px 次要色、选中日主色实底、上下月切换），与 antd Calendar 的日期面板观感一致；antd Card 模式的年 / 月选择头与单元格内容插槽未提供。示例 ✅（基本 / 禁用）。API ✅ | — |
 | 数据录入 | TokenField | 1 | ✅ | 规范：标签式输入（回车添加、删除），外框与 Input 一致。示例 ✅。API ✅ | — |
 | 数据录入 | EditableText | 1 | ✅ | 规范：就地编辑（Typography.Editable 观感：点击进入编辑、Esc 取消）。示例 ✅。API ✅ | — |
 | 数据录入 | DecimalInput | 2 | ✅ | 规范：精确金额输入，外框 / 聚焦已随 Input 对齐。示例 ✅。API ✅ | — |

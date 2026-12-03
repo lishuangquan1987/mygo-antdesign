@@ -82,10 +82,11 @@ func Demo() samples.WidgetDemo {
 				Page:        "Pagination",
 			},
 			{
-				Title:       "步骤条",
-				Description: "已完成（✓）/ 进行中 / 等待三种状态。",
+				Title:       "基本用法",
+				Description: "Steps 默认标题在图标右侧、详情在标题下方；filled / outlined 变体与两档尺寸。",
 				Code:        samples.Extract(demoSrc, "steps"),
 				View:        StepsDemo,
+				Page:        "Steps",
 			},
 			{
 				Title:       "侧栏导航",
@@ -142,8 +143,8 @@ func Demo() samples.WidgetDemo {
 				Page:        "Sidebar",
 			},
 			{
-				Title:       "两步步骤",
-				Description: "Steps 仅两步的简洁流程。",
+				Title:       "可点击",
+				Description: "设置 StepsOnChange 后步骤可点击切换（横向与竖向）。",
 				Code:        samples.Extract(demoSrc, "steps2"),
 				View:        Steps2Demo,
 				Page:        "Steps",
@@ -170,15 +171,15 @@ func Demo() samples.WidgetDemo {
 				Page:        "Sidebar",
 			},
 			{
-				Title:       "竖向步骤",
-				Description: "StepsVertical 纵向排布，适合长流程。",
+				Title:       "竖直方向",
+				Description: "StepsVertical 纵向排布，图标在左、标题与详情在右。",
 				Code:        samples.Extract(demoSrc, "stepsvertical"),
 				View:        StepsVerticalDemo,
 				Page:        "Steps",
 			},
 			{
-				Title:       "错误步骤",
-				Description: "StepsError 把指定步骤标红为失败。",
+				Title:       "步骤运行错误",
+				Description: "StepsStatusError 把当前步骤标为错误态（红圈叉号、标题红色）。",
 				Code:        samples.Extract(demoSrc, "stepserror"),
 				View:        StepsErrorDemo,
 				Page:        "Steps",
@@ -198,22 +199,22 @@ func Demo() samples.WidgetDemo {
 				Page:        "Tabs",
 			},
 			{
-				Title:       "点状步骤",
-				Description: "StepsDot 用小圆点代替编号圆圈，更轻量的流程指示。",
+				Title:       "点状步骤条",
+				Description: "StepsDot 用小圆点代替编号圆圈，标题放圆点下方。",
 				Code:        samples.Extract(demoSrc, "stepsdot"),
 				View:        StepsDotDemo,
 				Page:        "Steps",
 			},
 			{
-				Title:       "小号步骤",
-				Description: "StepsSizeSmall 圆圈与间距收紧一档。",
+				Title:       "带图标的步骤条",
+				Description: "通过 StepItem.Icon 自定义每一步的图标。",
 				Code:        samples.Extract(demoSrc, "stepssmall"),
 				View:        StepsSmallDemo,
 				Page:        "Steps",
 			},
 			{
-				Title:       "竖向失败",
-				Description: "StepsVertical 与 StepsError 组合：纵向流程中某步失败。",
+				Title:       "标签放置位置与进度",
+				Description: "StepsTitleVertical 把标题放到图标下方，StepsPercent 显示当前步骤进度。",
 				Code:        samples.Extract(demoSrc, "stepsverror"),
 				View:        StepsVErrorDemo,
 				Page:        "Steps",
@@ -334,7 +335,14 @@ func StepsDemo(c *ui.Context) {
 	col := ui.Column(c).FillWidth().Gap(12)
 	step := ui.Local(col, "ant.sample.nav.step", func() int { return 1 })
 	col.Children(func() {
-		ant.Steps(c, step, []string{"填写信息", "确认订单", "支付"})
+		// 基本用法：标题在图标右侧、详情在标题下方；filled（默认）与 outlined 变体、两档尺寸。
+		items := []ant.StepItem{
+			{Title: "已完成", Content: "这是描述信息。"},
+			{Title: "进行中", Content: "这是描述信息。", SubTitle: "剩余 00:00:08"},
+			{Title: "等待中", Content: "这是描述信息。"},
+		}
+		ant.StepsItems(c, step, items)
+		ant.StepsItems(c, step, items, ant.StepsOutlined(), ant.StepsSizeSmall())
 		ant.Space(c, ant.GapUnits(1)).Children(func() {
 			ant.Button(c, "上一步", ant.OnClick(func() {
 				if *step > 0 {
@@ -555,9 +563,17 @@ func SidebarNarrowDemo(c *ui.Context) {
 // sample:steps2
 func Steps2Demo(c *ui.Context) {
 	col := ui.Column(c).FillWidth()
-	cur := ui.Local(col, "ant.sample.nav.steps2", func() int { return 1 })
+	cur := ui.Local(col, "ant.sample.nav.steps2", func() int { return 0 })
 	col.Children(func() {
-		ant.Steps(c, cur, []string{"支付", "完成"})
+		// 可点击：设置 StepsOnChange 后，点击某一步即切换 current（横向与竖向）。
+		items := []ant.StepItem{
+			{Title: "第一步", Content: "这是描述信息。"},
+			{Title: "第二步", Content: "这是描述信息。"},
+			{Title: "第三步", Content: "这是描述信息。"},
+		}
+		ant.StepsItems(c, cur, items, ant.StepsOnChange(func(i int) {}))
+		ant.Divider(c)
+		ant.StepsItems(c, cur, items, ant.StepsOnChange(func(i int) {}), ant.StepsVertical())
 	})
 }
 
@@ -620,10 +636,17 @@ func SidebarTwoDemo(c *ui.Context) {
 
 // sample:stepsvertical
 func StepsVerticalDemo(c *ui.Context) {
-	col := ui.Column(c).FillWidth()
+	col := ui.Column(c).FillWidth().Gap(12)
 	cur := ui.Local(col, "ant.sample.nav.stepsvert", func() int { return 1 })
 	col.Children(func() {
-		ant.Steps(c, cur, []string{"发起申请", "部门审批", "财务复核", "完成"}, ant.StepsVertical())
+		// 竖直方向：标准与小号两档。
+		items := []ant.StepItem{
+			{Title: "已完成", Content: "这是描述信息。"},
+			{Title: "进行中", Content: "这是描述信息。"},
+			{Title: "等待中", Content: "这是描述信息。"},
+		}
+		ant.StepsItems(c, cur, items, ant.StepsVertical())
+		ant.StepsItems(c, cur, items, ant.StepsVertical(), ant.StepsSizeSmall())
 	})
 }
 
@@ -634,7 +657,12 @@ func StepsErrorDemo(c *ui.Context) {
 	col := ui.Column(c).FillWidth()
 	cur := ui.Local(col, "ant.sample.nav.stepserr", func() int { return 1 })
 	col.Children(func() {
-		ant.Steps(c, cur, []string{"填写", "校验", "提交"}, ant.StepsError(1))
+		// 步骤运行错误：当前步骤标红为失败态。
+		ant.StepsItems(c, cur, []ant.StepItem{
+			{Title: "已完成", Content: "这是描述信息。"},
+			{Title: "进行中", Content: "这是描述信息。"},
+			{Title: "等待中", Content: "这是描述信息。"},
+		}, ant.StepsStatusError())
 	})
 }
 
@@ -664,10 +692,19 @@ func TabsSmallDemo(c *ui.Context) {
 
 // sample:stepsdot
 func StepsDotDemo(c *ui.Context) {
-	col := ui.Column(c).FillWidth()
+	col := ui.Column(c).FillWidth().Gap(12)
 	cur := ui.Local(col, "ant.sample.nav.stepsdot", func() int { return 1 })
 	col.Children(func() {
-		ant.Steps(c, cur, []string{"建单", "审核", "发货", "签收"}, ant.StepsDot())
+		// 点状步骤条：8px 圆点代替编号，标题放圆点下方；横向与竖向各一组。
+		items := []ant.StepItem{
+			{Title: "已完成", Content: "这是描述信息。"},
+			{Title: "进行中", Content: "这是描述信息。"},
+			{Title: "等待中", Content: "这是描述信息。"},
+		}
+		ant.StepsItems(c, cur, items, ant.StepsDot())
+		ant.StepsItems(c, cur, items, ant.StepsDot(), ant.StepsOutlined())
+		ant.Divider(c)
+		ant.StepsItems(c, cur, items, ant.StepsDot(), ant.StepsVertical())
 	})
 }
 
@@ -676,9 +713,15 @@ func StepsDotDemo(c *ui.Context) {
 // sample:stepssmall
 func StepsSmallDemo(c *ui.Context) {
 	col := ui.Column(c).FillWidth()
-	cur := ui.Local(col, "ant.sample.nav.stepssmall", func() int { return 1 })
+	cur := ui.Local(col, "ant.sample.nav.stepssmall", func() int { return 2 })
 	col.Children(func() {
-		ant.Steps(c, cur, []string{"下单", "支付", "发货"}, ant.StepsSizeSmall())
+		// 带图标：通过 StepItem.Icon 自定义每一步的图标。
+		ant.StepsItems(c, cur, []ant.StepItem{
+			{Title: "登录", Icon: ant.User, Status: ant.StepFinish},
+			{Title: "验证", Icon: ant.Lock, Status: ant.StepFinish},
+			{Title: "支付", Icon: ant.Star, Status: ant.StepProcess},
+			{Title: "完成", Icon: ant.Check, Status: ant.StepWait},
+		})
 	})
 }
 
@@ -686,11 +729,17 @@ func StepsSmallDemo(c *ui.Context) {
 
 // sample:stepsverror
 func StepsVErrorDemo(c *ui.Context) {
-	col := ui.Column(c).FillWidth()
+	col := ui.Column(c).FillWidth().Gap(12)
 	cur := ui.Local(col, "ant.sample.nav.stepsverr", func() int { return 1 })
 	col.Children(func() {
-		ant.Steps(c, cur, []string{"提交", "风控校验", "放款"},
-			ant.StepsVertical(), ant.StepsError(1))
+		// 标签放置位置与进度：StepsTitleVertical 把标题放到图标下方，StepsPercent 显示当前步骤进度。
+		items := []ant.StepItem{
+			{Title: "已完成", Content: "这是描述信息。"},
+			{Title: "进行中", Content: "这是描述信息。"},
+			{Title: "等待中", Content: "这是描述信息。"},
+		}
+		ant.StepsItems(c, cur, items, ant.StepsTitleVertical(), ant.StepsPercent(60))
+		ant.StepsItems(c, cur, items, ant.StepsTitleVertical(), ant.StepsPercent(80), ant.StepsSizeSmall())
 	})
 }
 

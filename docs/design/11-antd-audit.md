@@ -91,7 +91,7 @@ Go API 的命名尽量贴 antd 6.7.2 的属性名，减少熟悉 antd 的使用�
 | 导航 | Dropdown | 3 | ⏳ | | |
 | 导航 | Pagination | 6 | 🔧 | 规范：选中页为主色实底白字（antd 6.7.2 为容器底色 + 主色描边 + 主色文字 + 600 字重，悬停取 hover 阶）；非选中项悬停出主色描边（antd 为 colorBgTextHover 灰底、按下 colorBgTextActive，无描边）；箭头页悬停出主色描边（antd 同样是灰底）；省略号「…」次要色（antd「•••」禁用色）；禁用态文字用 0.65（antd colorTextDisabled 0.25，选中页描边 colorBorder + 底色 colorFill）。示例：基本 / 选项 / 禁用 / 快跳 / 大总数 ✅ 齐全。API：`Pagination(c, &page, total, opts...)` ✅ | 页码项 / 箭头页 / 省略号 / 禁用态全部按 antd pagination/style 重做 |
 | 导航 | Sidebar | 5 | ⏳ | | |
-| 导航 | Steps | 8 | ⏳ | | |
+| 导航 | Steps | 8 | 🔧 | 规范：原实现是 antd v5 样式——标题在图标下方、完成态为实心主色圆 + 白勾、当前态浅底加描边；antd 6.7.2 默认标题在图标右侧（titlePlacement="horizontal"）、详情在标题下方、标题 16px/600；完成 / 当前态图标为 colorPrimaryBg 浅底 + 主色字（outlined 变体白底主色描边），等待态 colorFillTertiary 底 + 0.65 文字、标题 0.45；连接线等待态用 colorBorder（antd colorTextDisabled）、点状 2px；错误态浅红底红叉、标题红。示例：缺 详情 / 副标题 / 自定义图标 / 可点击 / 进度 / outlined；API：`[]string` 无法表达详情、图标、显式状态 | 按 steps/style 重写（新文件 steps.go）：`StepItem{Title, Content, SubTitle, Icon, Status, Disabled}` + `StepsItems`（`Steps` 保留字符串签名）；新增 `StepsOnChange`（可点击）、`StepsTitleVertical`、`StepsStatusError`、`StepsOutlined`、`StepsPercent`；点状 / 竖向按 antd 度量重做；示例改为 基本用法 / 可点击 / 竖直方向 / 步骤运行错误 / 带图标 / 标签放置位置与进度 / 点状步骤条。📝 导航式（navigation）与内联（inline）步骤条待后续 |
 | 数据录入 | Input | 10 | ⏳ | | |
 | 数据录入 | TextArea | 5 | ⏳ | | |
 | 数据录入 | SearchInput | 2 | ⏳ | | |

@@ -245,7 +245,6 @@ var pageOverrides = map[string][]string{
 	"导航|面包屑与页签": {"Breadcrumb", "Tabs"},
 	"导航|下拉菜单":   {"Dropdown"},
 	"导航|分页器":    {"Pagination"},
-	"导航|步骤条":    {"Steps"},
 	"导航|侧栏导航":   {"Sidebar"},
 	"导航|带图标的侧栏": {"Sidebar"},
 	// 反馈
@@ -351,7 +350,7 @@ var pageSummary = map[string]string{
 	"Tabs":       "页签：32px 间距 + 主色下划线，支持卡片式（card）样式。",
 	"Dropdown":   "下拉菜单：声明式菜单项、分隔线与危险项。",
 	"Pagination": "分页器：32×32 页码、翻页箭头、窗口折叠、总数文案与每页条数。",
-	"Steps":      "步骤条：完成/进行/等待三态。",
+	"Steps":      "步骤条：完成 / 进行 / 等待 / 错误四态，标题在图标右侧，支持详情、竖向、点状与进度。",
 	"Sidebar":    "侧栏导航：分区 + 条目 + 选中态，键盘可导航。",
 	// 反馈
 	"Alert":        "提示条：info/success/warning/error 四级别，可关闭。",

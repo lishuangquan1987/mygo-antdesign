@@ -92,6 +92,9 @@ func BorderSecondary(t *ui.Theme) ui.Color {
 	return t.Surface.Mix(ui.RGB(0, 0, 0), 0.06)
 }
 
+// HandleShadow 开关滑块阴影（antd switch handleShadow 字面量 0 2px 4px #00230b 20%）。
+func HandleShadow(t *ui.Theme) ui.Color { return ui.RGB(0, 35, 11).Alpha(0.2) }
+
 // Typography 重置样式的字面量（antd typography/style/mixins.js getResetStyles）：
 // 行内代码底色 rgba(150,150,150,0.1)、键盘底色 rgba(150,150,150,0.06)、
 // 描边 rgba(100,100,100,0.2)。半透明灰叠在容器色上，亮暗主题同值。

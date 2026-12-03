@@ -23,6 +23,9 @@ type controlConfig struct {
 	allowClear bool
 	// marks 滑块的刻度标注（antd Slider marks），键为取值、值为文案。
 	marks map[float64]string
+	// checkedText / uncheckedText 开关轨道内的文字（antd checkedChildren /
+	// unCheckedChildren），12px 反色。
+	checkedText, uncheckedText string
 	// 数值类控件（Stepper / StepSlider / RangeSlider）的区间与步长；
 	// 未显式设置时 numberBounds() 回退到 0–100、步长 1。
 	numRange bool
@@ -109,6 +112,14 @@ func controlBorder(t *ui.Theme, cfg *controlConfig) ui.Color {
 	return t.Border
 }
 
+// controlStatus 把 invalid 映射为 antd status 字符串（供 inputStatusColor 取 hover 色）。
+func controlStatus(cfg *controlConfig) string {
+	if cfg.invalid {
+		return "error"
+	}
+	return ""
+}
+
 // ControlSize 尺寸档（antd size）：小 / 中 / 大，作用于选择类控件的
 // 触发器高度、内边距与字号。默认中档。
 func ControlSize(s SizeKind) ControlOption {
@@ -126,7 +137,18 @@ func OnChange(fn func()) ControlOption { return func(c *controlConfig) { c.onChg
 func ControlPlaceholder(s string) ControlOption { return func(c *controlConfig) { c.ph = s } }
 
 // ControlLabel 无障碍标签（Switch 等无文字控件的朗读名）。
+// ControlLabel 无障碍标签。
 func ControlLabel(s string) ControlOption { return func(c *controlConfig) { c.label = s } }
+
+// SwitchCheckedChildren 开关打开时轨道内显示的文字（antd checkedChildren）。
+func SwitchCheckedChildren(s string) ControlOption {
+	return func(c *controlConfig) { c.checkedText = s }
+}
+
+// SwitchUncheckedChildren 开关关闭时轨道内显示的文字（antd unCheckedChildren）。
+func SwitchUncheckedChildren(s string) ControlOption {
+	return func(c *controlConfig) { c.uncheckedText = s }
+}
 
 // placeholder 返回占位文字，缺省「请选择」。
 func (c *controlConfig) placeholder() string {

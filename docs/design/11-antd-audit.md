@@ -108,13 +108,13 @@ Go API 的命名尽量贴 antd 6.7.2 的属性名，减少熟悉 antd 的使用�
 | 数据录入 | TokenField | 1 | ⏳ | | |
 | 数据录入 | EditableText | 1 | ⏳ | | |
 | 数据录入 | DecimalInput | 2 | ⏳ | | |
-| 数据录入 | Checkbox | 4 | ⏳ | | |
-| 数据录入 | Radio | 3 | ⏳ | | |
-| 数据录入 | Switch | 4 | ⏳ | | |
-| 数据录入 | Slider | 4 | ⏳ | | |
+| 数据录入 | Checkbox | 4 | 🔧 | 规范：原实现直接用 MyGo 原生 `ui.Checkbox`（圆角 6、系统勾形）；antd 为 16px 方块、圆角 4、白勾、悬停未选中描边主色 / 选中底色取 hover 阶、半选为白底灰描边 + 8px 主色方块点（原生为「–」横线）、禁用浅灰底 + 灰描边 + 25% 勾与文字。示例：基本 / 禁用 / 分组 / 半选 ✅。API：`Checkbox(c, &v, label, opts...)` ✅ | 自绘方块（`CheckboxBase` 保留点击 / 空格与 Changed），`CheckboxAll` 同步自绘半选态 |
+| 数据录入 | Radio | 3 | 🔧 | 规范：禁用未选中为白底（antd colorBgContainerDisabled 灰底）、禁用选中内点 0.30（antd colorTextDisabled 0.25）、选中悬停不变色（antd 取 hover 阶）、文字禁用色用 0.65（antd colorTextDisabled）。示例 ✅。API：`Radio[T]` 泛型 ✅ | 禁用配色与悬停色阶对齐 |
+| 数据录入 | Switch | 5 | 🔧 | 规范：关闭态用 Text 25%（Text 自带 0.88，实际 22%；antd colorTextQuaternary 25%）；无悬停态（antd 关 → colorTextTertiary、开 → colorPrimaryHover）；禁用 / 加载靠 MyGo 50% 置灰（antd opacity 0.65）；滑块无阴影（antd 0 2px 4px #00230b 20%）；无小号尺寸、无轨道内文字。示例：缺 尺寸、文字。API：缺 `SwitchCheckedChildren / SwitchUncheckedChildren`，小号需用 `ControlSize(Small)` | 悬停色阶、0.65 不透明度、滑块阴影；新增 `SwitchCheckedChildren / SwitchUncheckedChildren`（12px 反色文字，关时在滑块右、开时在左）；`ControlSize(Small)` 为 28×16 小号；示例补 轨道文字与尺寸 |
+| 数据录入 | Slider | 4 | 🔧 | 规范：手柄 14px（antd 10px，悬停 12px）、已填充段为主色（antd colorPrimaryBorder 浅蓝）、轨道 0.06（antd colorFillTertiary 0.04）、无悬停 / 按下态、禁用手柄用半透明灰。示例 ✅（基本 / 刻度 / 禁用 / 范围）。API ✅ | 按 slider/style token 重做：浅蓝轨道与描边、悬停放大 + colorPrimaryBorderHover、按下 colorPrimary + 20% 光环、禁用实色灰手柄 |
 | 数据录入 | Rating | 3 | ⏳ | | |
 | 数据展示 | Segmented | 4 | ⏳ | | |
-| 数据录入 | Select | 13 | ⏳ | | |
+| 数据录入 | Select | 13 | 🔧 | 规范：触发器内边距 8（antd 11）、无悬停 / 聚焦描边（antd hover colorPrimaryHover、聚焦 colorPrimary + 2px controlOutline）、箭头 0.65 文字色（antd colorTextQuaternary，悬停 colorTextTertiary）、清除图标悬停出灰底（antd 只变色）；下拉项内边距 8（antd 12）、分组标题 0.65（antd 0.45）、选中项不加粗（antd colorText + 600）。示例 ✅ 齐全（基本 / 多选 / 搜索 / 分组 / 可清除 / 尺寸 / 禁用）。API：`Select(c, &v, options, opts...)` ✅ | 触发器与浮层按 select/style token 对齐（展开态用探针程序核对） |
 | 数据录入 | Toggle | 2 | ⏳ | | |
 | 数据录入 | RangeSlider | 2 | ⏳ | | |
 | 数据录入 | ToggleGroup | 2 | ⏳ | | |

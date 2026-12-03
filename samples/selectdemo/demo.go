@@ -189,6 +189,13 @@ func Demo() samples.WidgetDemo {
 				Page:        "Switch",
 			},
 			{
+				Title:       "轨道文字与尺寸",
+				Description: "SwitchCheckedChildren / SwitchUncheckedChildren 在轨道内显示文字；ControlSize(Small) 为小号开关（28×16）。",
+				Code:        samples.Extract(demoSrc, "switchchildren"),
+				View:        SwitchChildrenDemo,
+				Page:        "Switch",
+			},
+			{
 				Title:       "范围滑动",
 				Description: "RangeSlider 双端滑动选择区间。",
 				Code:        samples.Extract(demoSrc, "rangeslider"),
@@ -608,6 +615,29 @@ func SwitchLabelDemo(c *ui.Context) {
 	row.Children(func() {
 		ant.SwitchWithLabel(c, on, "已启用（禁用）", ant.ControlDisabled(true))
 		ant.SwitchWithLabel(c, off, "已停用（禁用）", ant.ControlDisabled(true))
+	})
+}
+
+// /sample
+
+// sample:switchchildren
+func SwitchChildrenDemo(c *ui.Context) {
+	col := ui.Column(c).FillWidth().Gap(c.Theme().Space(2))
+	a := ui.Local(col, "ant.sample.select.swc1", func() bool { return true })
+	b := ui.Local(col, "ant.sample.select.swc2", func() bool { return false })
+	s1 := ui.Local(col, "ant.sample.select.swc3", func() bool { return true })
+	s2 := ui.Local(col, "ant.sample.select.swc4", func() bool { return false })
+	col.Children(func() {
+		// 轨道内文字（antd checkedChildren / unCheckedChildren）。
+		ant.Space(c, ant.GapUnits(2)).Children(func() {
+			ant.Switch(c, a, ant.SwitchCheckedChildren("开"), ant.SwitchUncheckedChildren("关"))
+			ant.Switch(c, b, ant.SwitchCheckedChildren("开"), ant.SwitchUncheckedChildren("关"))
+		})
+		// 小号开关（antd size="small"）。
+		ant.Space(c, ant.GapUnits(2)).Children(func() {
+			ant.Switch(c, s1, ant.ControlSize(ant.Small))
+			ant.Switch(c, s2, ant.ControlSize(ant.Small))
+		})
 	})
 }
 

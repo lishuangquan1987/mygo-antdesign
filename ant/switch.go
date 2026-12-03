@@ -20,57 +20,77 @@ func Switch(c *ui.Context, on *bool, opts ...ControlOption) ui.Element {
 }
 
 // switchControl 自绘 antd Switch 轨道与滑块（原生 Switch 尺寸固定 40×22）。
+// 默认高 22（字号 × 行高）、滑块 18、最小宽 44；小号高 16、滑块 12、最小宽 28。
 func switchControl(c *ui.Context, on *bool, cfg *controlConfig) ui.Element {
 	t := c.Theme()
+	h, knob, minW := t.Space(5.5), t.Space(4.5), t.Space(11)
+	if cfg.controlSize() == internal.SizeSmall {
+		h, knob, minW = t.Space(4), t.Space(3), t.Space(7)
+	}
 	track := ui.ButtonBase(c).
-		Size(t.Space(11), t.Space(5.5)).
-		Radius(t.Space(2.75)).
+		MinWidth(minW).
+		Height(h).
+		Padding(0, t.Space(0.5)).
+		Radius(h / 2).
 		AlignItems(ui.Center).
-		// ButtonBase 默认把子级居中：滑块必须从轨道左端起排，
-		// 关闭态才是「贴左 2px」，而不是浮在轨道中间。
-		Justify(ui.Start).
+		Gap(t.Space(2)).
 		Role(ui.RoleSwitch)
 	if cfg.label != "" {
 		track.Label(cfg.label)
 	} else {
 		track.Label("开关")
 	}
+	inkOff := internal.TextQuaternary(t) // antd 关闭态 = colorTextQuaternary
 	switch {
 	case cfg.loading:
-		// antd loading：轨道底色退为承托色，显示旋转指示。
-		track.Background(t.Accent.Mix(internal.LayoutBg(t), 0.62))
+		// antd loading：整体 65% 不透明度，滑块内显示旋转指示。
+		track.Background(inkOff)
+		if *on {
+			track.Background(t.Accent)
+		}
 	case *on:
 		track.Background(t.Accent)
+		if !cfg.disabled && track.Hovered() {
+			track.Background(HoverColor(t, t.Accent))
+		}
 	default:
-		// antd 关闭态轨道 = colorText 25%（亮 #bfbfbf / 暗 白 25%）。
-		// 用 t.Border（#d9d9d9）太浅，白滑块压上去几乎看不出轨道。
-		track.Background(t.Text.Alpha(0.25))
+		track.Background(inkOff)
+		if !cfg.disabled && track.Hovered() {
+			track.Background(internal.TextTertiary(t))
+		}
 	}
-	if cfg.disabled {
+	if cfg.disabled || cfg.loading {
 		track.Disabled(true)
+		// antd 禁用 / 加载：整体 opacity 0.65，而非 MyGo 的 50% 置灰。
+		track.DimDisabled(false).Opacity(0.65)
 	}
-	track.Children(func() {
-		// 滑块始终存在：加载中也在轨道上，旋转指示放进滑块里。
-		// （此前 loading 分支直接丢弃滑块、把 Spinner 画在轨道中央，
-		// 开关看起来像一个加载中的药丸，不是 antd 的 Switch。）
-		knob := ui.Box(c).
-			Size(t.Space(4.5), t.Space(4.5)).
-			Radius(t.Space(2.25)).
-			Center().
-			Background(t.Surface)
+	text := func(s string) {
+		if s == "" {
+			return
+		}
+		ui.Text(c, s).TextColor(t.AccentText).FontSize(internal.FontText(t, 0.86)).SingleLine()
+	}
+	knobEl := func() {
+		k := ui.Box(c).Size(knob, knob).Radius(knob/2).Center().Background(t.Surface).
+			Shadow(0, t.Space(0.5), t.Space(1), 0, internal.HandleShadow(t))
 		if cfg.loading {
 			// 滑块里的旋转指示：Spinner 的布局尺寸是字号的 1.25 倍，
 			// 用 Scale 缩到滑块内部，布局仍占一个滑块宽。
-			knob.Children(func() {
+			k.Children(func() {
 				ui.Spinner(c).TextColor(t.Accent).Scale(0.62, 0.62)
 			})
-		} else {
-			knob.Children(func() {})
 		}
+	}
+	track.Children(func() {
+		// 关：滑块在左、文字在右；开：文字在左、滑块在右（antd inner 布局）。
 		if *on {
-			knob.MarginStart(t.Space(6))
+			track.Justify(ui.End)
+			text(cfg.checkedText)
+			knobEl()
 		} else {
-			knob.MarginStart(t.Space(0.5))
+			track.Justify(ui.Start)
+			knobEl()
+			text(cfg.uncheckedText)
 		}
 	})
 	if !cfg.disabled && !cfg.loading && track.Clicked() {
@@ -92,11 +112,8 @@ func SwitchWithLabel(c *ui.Context, on *bool, label string, opts ...ControlOptio
 	row := ui.Row(c).Gap(t.Space(2)).AlignItems(ui.Center)
 	row.Children(func() {
 		switchControl(c, on, cfg)
-		// antd：禁用控件的标签降为次要色。
-		lblColor := t.Text
-		if cfg.disabled {
-			lblColor = t.TextMuted
-		}
+		// antd：禁用控件的标签为 colorTextDisabled。
+		lblColor := checkboxLabelColor(t, cfg)
 		lbl := ui.Text(c, label).TextColor(lblColor).FontSize(t.FontSize)
 		if !cfg.disabled && lbl.Clicked() {
 			*on = !*on

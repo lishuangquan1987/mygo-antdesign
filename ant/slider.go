@@ -25,15 +25,12 @@ func Slider(c *ui.Context, value *float64, lo, hi float64, opts ...ControlOption
 	return sliderWithMarks(c, el, cfg, lo, hi)
 }
 
-// antSlider 自绘 antd Slider：4px 轨道 + 14px 圆形手柄（白底 + 2px 主色描边）。
-//
-// MyGo 原生 Slider 的手柄是 20×16 的白色胶囊、只靠一层 8% 阴影勾边，
-// 在白色卡片上几乎看不见（尤其静止态）；antd 的手柄是带 2px 主色环的
-// 14px 圆点，任何底色上都清晰。轨道同理：antd 是 fillSecondary 4px 圆条，
-// 已填充段为主色。
+// antSlider 自绘 antd Slider（6.7.2 slider/style）：4px 轨道 colorFillTertiary、
+// 已填充段 colorPrimaryBorder、10px 白底手柄 + 2px colorPrimaryBorder 描边；
+// 悬停手柄放大到 12px、描边 3px；按下描边 colorPrimary 并外扩 20% 光环。
 func antSlider(c *ui.Context, value *float64, lo, hi float64, cfg *controlConfig) ui.Element {
 	t := c.Theme()
-	thumb := t.Space(3.5)
+	thumb := t.Space(2.5)
 	rail := t.Space(1)
 	el := ui.SliderBase(c, value, lo, hi).
 		Height(t.Space(5)).
@@ -53,13 +50,25 @@ func antSlider(c *ui.Context, value *float64, lo, hi float64, cfg *controlConfig
 		if frac > 1 {
 			frac = 1
 		}
-		railBg := internal.FillSecondary(t)
-		fill := t.Accent
-		ring := t.Accent
+		railBg := internal.FillTertiary(t)
+		fill := BorderColor(t, t.Accent)
+		ring, ringW, size := BorderColor(t, t.Accent), float32(2), thumb
+		if el.Hovered() && !cfg.disabled {
+			// 悬停：轨道 / 手柄描边取 colorPrimaryBorderHover，手柄放大到 12px、描边 3px。
+			fill = HoverLightColor(t, t.Accent)
+			ring, ringW, size = HoverLightColor(t, t.Accent), 3, t.Space(3)
+			if el.Pressed() {
+				// 按下：描边 colorPrimary + 20% 光环。
+				ring = t.Accent
+				p.Fill(ui.Rect{X: r.X + (r.W-thumb)*frac - thumb/2 - 2, Y: r.Y + r.H/2 - thumb/2 - 2, W: thumb + 4, H: thumb + 4},
+					t.Accent.Alpha(0.2), (thumb+4)/2)
+			}
+		}
 		if cfg.disabled {
 			railBg = internal.FillDisabled(t)
-			fill = internal.TextDisabled(t)
-			ring = internal.TextDisabled(t)
+			fill = internal.FillDisabled(t)
+			ring = t.Surface.Mix(internal.Ink(t), 0.25)
+			size = thumb
 		}
 		cy := r.Y + r.H/2
 		start := r.X + thumb/2
@@ -68,9 +77,9 @@ func antSlider(c *ui.Context, value *float64, lo, hi float64, cfg *controlConfig
 		if x > start {
 			p.Fill(ui.Rect{X: start, Y: cy - rail/2, W: x - start, H: rail}, fill, rail/2)
 		}
-		k := ui.Rect{X: x - thumb/2, Y: cy - thumb/2, W: thumb, H: thumb}
-		p.Fill(k, t.Surface, thumb/2)
-		p.Stroke(k, ring, thumb/2, 2)
+		k := ui.Rect{X: x - size/2, Y: cy - size/2, W: size, H: size}
+		p.Fill(k, t.Surface, size/2)
+		p.Stroke(k, ring, size/2, ringW)
 	})
 	return el
 }

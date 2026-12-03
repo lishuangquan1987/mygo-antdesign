@@ -2,6 +2,8 @@ package ant
 
 import (
 	"github.com/egoist/mygo/ui"
+
+	"github.com/lishuangquan1987/mygo-antdesign/internal"
 )
 
 // TreeNode 树节点（antd Tree 的 treeData 项）。
@@ -19,6 +21,7 @@ type TreeOption func(*treeConfig)
 
 type treeConfig struct {
 	onSelect      func(key string)
+	selected      *string // 当前选中节点（antd selectedKeys）
 	defaultExpand bool
 	// controlled 非 nil 时由调用方统一控制全部分支的展开状态
 	// （antd Tree 的 expandedKeys 受控模式）。
@@ -29,6 +32,9 @@ type treeConfig struct {
 func OnTreeNodeSelect(fn func(key string)) TreeOption {
 	return func(c *treeConfig) { c.onSelect = fn }
 }
+
+// TreeSelected 绑定当前选中节点的 Key（antd selectedKeys），选中项为主色浅底 + 主色文字。
+func TreeSelected(key *string) TreeOption { return func(c *treeConfig) { c.selected = key } }
 
 // TreeDefaultExpand 分支默认展开（antd Tree 的 defaultExpandAll）。
 // 首帧即展示层级关系；用户折叠后仍以用户操作为准。
@@ -43,52 +49,86 @@ func TreeAllExpanded(open *bool) TreeOption {
 	return func(c *treeConfig) { c.controlled = open }
 }
 
-// Tree 树形控件（antd Tree）。基于 MyGo Tree 原语：分支自带展开/折叠
-// 箭头与缩进，叶子与分支点击触发 OnTreeNodeSelect：
+// Tree 树形控件（antd Tree，自绘）：节点高 28、每层缩进 24、分支带 12px 展开
+// 箭头、标题内边距 0 4px 圆角 6；悬停 colorBgTextHover，选中 colorPrimaryBg + 主色：
 //
 //	ant.Tree(c, []ant.TreeNode{
 //	    {Label: "src", Children: []ant.TreeNode{{Label: "main.go"}}},
-//	}, ant.OnTreeNodeSelect(func(key string) { app.open(key) }))
+//	}, ant.TreeSelected(&app.key), ant.OnTreeNodeSelect(func(key string) { app.open(key) }))
 func Tree(c *ui.Context, nodes []TreeNode, opts ...TreeOption) ui.Element {
 	cfg := &treeConfig{}
 	for _, o := range opts {
-		o(cfg)
+		if o != nil {
+			o(cfg)
+		}
 	}
 	host := ui.Column(c).FillWidth()
 	// 分支展开状态跨帧持久（Key → 展开指针）。
-	opens := ui.Local(host, "ant.extra.tree.opens", func() map[string]*bool {
+	opens := ui.Local(host, "ant.tree.opens", func() map[string]*bool {
 		return map[string]*bool{}
 	})
+	if cfg.selected == nil {
+		cfg.selected = ui.Local(host, "ant.tree.selected", func() string { return "" })
+	}
 	host.Children(func() {
-		ui.Tree(c, func() {
-			buildNodes(c, nodes, cfg, *opens)
-		})
+		buildTreeNodes(c, nodes, cfg, *opens, 0)
 	})
 	return host
 }
 
-// buildNodes 递归构建节点：分支展开状态由 opens 跨帧持有。
-func buildNodes(c *ui.Context, nodes []TreeNode, cfg *treeConfig, opens map[string]*bool) {
+// buildTreeNodes 递归构建节点：分支展开状态由 opens 跨帧持有。
+func buildTreeNodes(c *ui.Context, nodes []TreeNode, cfg *treeConfig, opens map[string]*bool, depth int) {
+	t := c.Theme()
 	for _, n := range nodes {
 		key := n.Key
 		if key == "" {
 			key = n.Label
 		}
-		if len(n.Children) == 0 {
-			// 叶子：children 与 open 均为 nil。
-			item := ui.TreeItem(c, n.Label, nil, nil)
-			if item.Clicked() && cfg.onSelect != nil {
+		branch := len(n.Children) > 0
+		row := ui.ButtonBase(c).FillWidth().
+			Height(t.Space(7)). // antd 节点高 28
+			Padding(0, internal.InputPaddingX(t, Small)).
+			PaddingStart(t.Space(6) * float32(depth)).
+			Radius(t.Radius).
+			Justify(ui.Start).
+			Gap(t.Space(1)).
+			AlignItems(ui.Center).
+			Label(n.Label)
+		chosen := *cfg.selected == key
+		fg := t.Text
+		switch {
+		case chosen:
+			row.Background(SelectionBg(t))
+			fg = t.Accent
+		case row.Hovered():
+			row.Background(internal.FillSecondary(t))
+		}
+		row.Children(func() {
+			// 展开箭头：分支有，叶子留空占位对齐。
+			if branch {
+				arrow := Right // 折叠时朝右，展开时朝下（antd switcher）
+				if *branchOpen(opens, key, cfg.defaultExpand, cfg.controlled) {
+					arrow = Down
+				}
+				Icon(c, arrow, t.Space(3), WithColor(internal.TextTertiary(t)))
+			} else {
+				ui.Box(c).Width(t.Space(3))
+			}
+			ui.Text(c, n.Label).TextColor(fg).FontSize(t.FontSize).SingleLine()
+		})
+		// 点击：分支切换展开（受控模式除外），并触发选中回调。
+		if row.Clicked() {
+			if branch && cfg.controlled == nil {
+				p := branchOpen(opens, key, cfg.defaultExpand, nil)
+				*p = !*p
+			}
+			*cfg.selected = key
+			if cfg.onSelect != nil {
 				cfg.onSelect(key)
 			}
-			continue
 		}
-		// 分支：展开状态跨帧持有（初始值由 defaultExpand 决定；
-		// 受控模式由调用方统一控制）。
-		item := ui.TreeItem(c, n.Label, branchOpen(opens, key, cfg.defaultExpand, cfg.controlled), func() {
-			buildNodes(c, n.Children, cfg, opens)
-		})
-		if item.Clicked() && cfg.onSelect != nil {
-			cfg.onSelect(key)
+		if branch && *branchOpen(opens, key, cfg.defaultExpand, cfg.controlled) {
+			buildTreeNodes(c, n.Children, cfg, opens, depth+1)
 		}
 	}
 }
@@ -99,11 +139,10 @@ func branchOpen(opens map[string]*bool, key string, dft bool, controlled *bool) 
 	if controlled != nil {
 		return controlled
 	}
-	b, ok := opens[key]
-	if !ok {
-		b = new(bool)
-		*b = dft
-		opens[key] = b
+	if p, ok := opens[key]; ok {
+		return p
 	}
-	return b
+	v := dft
+	opens[key] = &v
+	return &v
 }

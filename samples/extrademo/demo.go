@@ -692,6 +692,8 @@ func TableBorderedDemo(c *ui.Context) {
 // sample:treedefault
 func TreeDefaultDemo(c *ui.Context) {
 	col := ui.Column(c).FillWidth()
+	// TreeSelected 绑定选中节点：点击即高亮（主色浅底 + 主色文字）。
+	sel := ui.Local(col, "ant.sample.tree.selected", func() string { return "fe" })
 	col.Children(func() {
 		ant.Tree(c, []ant.TreeNode{
 			{Label: "研发中心", Key: "rd", Children: []ant.TreeNode{
@@ -699,7 +701,7 @@ func TreeDefaultDemo(c *ui.Context) {
 				{Label: "后端组", Key: "be"},
 			}},
 			{Label: "产品部", Key: "pm"},
-		}, ant.TreeDefaultExpand())
+		}, ant.TreeDefaultExpand(), ant.TreeSelected(sel))
 	})
 }
 

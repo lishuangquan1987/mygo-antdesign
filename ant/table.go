@@ -298,7 +298,7 @@ func Table(c *ui.Context, columns []TableColumn, rows [][]string, opts ...TableO
 						rowEl.BorderWidth(0, 0, 0, 0)
 					}
 					if rowEl.Hovered() {
-						rowEl.Background(internal.FillAlter(t))
+						rowEl.Background(internal.FillSecondary(t))
 					}
 					buildCells(idx, rowEl)
 				}).Height(cfg.virtualH)
@@ -313,13 +313,13 @@ func Table(c *ui.Context, columns []TableColumn, rows [][]string, opts ...TableO
 					} else {
 						rowEl = ui.Row(c).FillWidth()
 					}
-					rowEl.Border(1, t.Border).BorderWidth(0, 0, 1, 0)
+					rowEl.Border(1, internal.SplitColor(t)).BorderWidth(0, 0, 1, 0) // 行分隔线 colorSplit
 					selected := cfg.selection != nil && cfg.selection.Has(idx)
 					switch {
 					case selected:
 						rowEl.Background(SelectionBg(t))
-					case cfg.selection != nil && rowEl.Hovered():
-						rowEl.Background(internal.FillAlter(t))
+					case rowEl.Hovered():
+						rowEl.Background(internal.FillSecondary(t))
 					}
 					buildCells(idx, rowEl)
 					if cfg.selection != nil && rowEl.Clicked() {

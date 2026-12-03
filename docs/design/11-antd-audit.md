@@ -96,9 +96,9 @@ Go API 的命名尽量贴 antd 6.7.2 的属性名，减少熟悉 antd 的使用�
 | 数据录入 | TextArea | 6 | 🔧 | 规范：聚焦为 2px 粗描边（antd 1px colorPrimaryHover + 2px 光环）；无悬停 / 状态描边；禁用靠置灰；无字数统计。示例：缺 showCount。API：缺 `ShowCount` | 复用 inputFrame 的状态 / 焦点逻辑；新增 `ShowCount`（右下角「当前 / 上限」，45% 文字色）；示例补 字数统计 |
 | 数据录入 | SearchInput | 2 | 🔧 | 规范：搜索按钮为裸 ButtonBase（无悬停 / 按下色阶、无禁用配色），与输入框的拼接靠手工去边框。示例 ✅。API ✅ | 改为 SpaceCompact + 按钮复用 Button solid 色板（悬停 / 按下 / 禁用） |
 | 数据录入 | NumberInput | 4 | 🔧 | 规范：聚焦描边 12% 光环（antd 10%）且无悬停描边、禁用靠置灰。示例 ✅ | 与 Input 的悬停 / 聚焦 / 禁用逻辑统一 |
-| 数据录入 | DateInput | 4 | ⏳ | | |
-| 数据录入 | TimeInput | 3 | ⏳ | | |
-| 数据录入 | Form | 10 | ⏳ | | |
+| 数据录入 | DateInput | 4 | 📝 | 规范：包装 MyGo 原生 DateInput（32px、白底、日历图标、弹出日历面板），外观与 antd 接近；日期格式跟随 `mygo.App.Region` / `Locale`（系统区域，zh-CN 下为 2026/11/27），非控件本身决定；弹出面板为 MyGo 原生日历而非 antd 样式。示例 ✅。API ✅ | 本轮无代码改动；📝 日历面板 antd 化待后续（需自绘日历网格） |
+| 数据录入 | TimeInput | 3 | 📝 | 同 DateInput：时间格式跟随系统区域（zh-CN 为 24 小时制）。示例 ✅。API ✅ | 本轮无代码改动 |
+| 数据录入 | Form | 10 | 🔧 | 规范：帮助文字用 0.65 文字色（antd extra / help 为 12px colorTextDescription 0.45）；FormItem 校验失败不会把错误描边传递给内部控件（antd validateStatus="error" 传递）。示例 ✅（基本 / 布局 / 校验 / 依赖 / 动态增删）。API：`Form / FormItem / FormItemRequired / FormItemValue / FormItemRules / FormItemDepends` ✅ | 帮助文字改 0.45；新增 FormItem → 控件的错误态传递（Input / TextArea / Select / NumberInput 在失败的 FormItem 内自动显示错误描边） |
 | 数据录入 | Autocomplete | 3 | ⏳ | | |
 | 数据录入 | ColorPicker | 2 | ⏳ | | |
 | 数据录入 | SearchField | 1 | ⏳ | | |
@@ -112,7 +112,7 @@ Go API 的命名尽量贴 antd 6.7.2 的属性名，减少熟悉 antd 的使用�
 | 数据录入 | Radio | 3 | 🔧 | 规范：禁用未选中为白底（antd colorBgContainerDisabled 灰底）、禁用选中内点 0.30（antd colorTextDisabled 0.25）、选中悬停不变色（antd 取 hover 阶）、文字禁用色用 0.65（antd colorTextDisabled）。示例 ✅。API：`Radio[T]` 泛型 ✅ | 禁用配色与悬停色阶对齐 |
 | 数据录入 | Switch | 5 | 🔧 | 规范：关闭态用 Text 25%（Text 自带 0.88，实际 22%；antd colorTextQuaternary 25%）；无悬停态（antd 关 → colorTextTertiary、开 → colorPrimaryHover）；禁用 / 加载靠 MyGo 50% 置灰（antd opacity 0.65）；滑块无阴影（antd 0 2px 4px #00230b 20%）；无小号尺寸、无轨道内文字。示例：缺 尺寸、文字。API：缺 `SwitchCheckedChildren / SwitchUncheckedChildren`，小号需用 `ControlSize(Small)` | 悬停色阶、0.65 不透明度、滑块阴影；新增 `SwitchCheckedChildren / SwitchUncheckedChildren`（12px 反色文字，关时在滑块右、开时在左）；`ControlSize(Small)` 为 28×16 小号；示例补 轨道文字与尺寸 |
 | 数据录入 | Slider | 4 | 🔧 | 规范：手柄 14px（antd 10px，悬停 12px）、已填充段为主色（antd colorPrimaryBorder 浅蓝）、轨道 0.06（antd colorFillTertiary 0.04）、无悬停 / 按下态、禁用手柄用半透明灰。示例 ✅（基本 / 刻度 / 禁用 / 范围）。API ✅ | 按 slider/style token 重做：浅蓝轨道与描边、悬停放大 + colorPrimaryBorderHover、按下 colorPrimary + 20% 光环、禁用实色灰手柄 |
-| 数据录入 | Rating | 3 | ⏳ | | |
+| 数据录入 | Rating | 3 | 🔧 | 规范：原实现直接用 MyGo 原生 Rating（17.5px 星、Warning 橙金色、悬停 60% 透明）；antd 为 20px 星、yellow-6 实心、未选中 colorFillContent 浅灰描边、悬停放大 1.1。示例 ✅。API：`Rating / Rate(c, &v, max, opts...)` ✅ | 自绘（`rateStarPath` + FillPath），`YellowColor` 作为 Token 真源加入 preset.go；📝 自绘版不提供方向键调节（MyGo 原生行为） |
 | 数据展示 | Segmented | 4 | 🔧 | 规范：选中项带 1px 描边（antd 无描边、仅轻阴影 boxShadowTertiary）、未选中文字 0.65（antd colorText）、项内边距 12（antd 11）。示例 ✅。API ✅ | 选中项去描边改轻阴影、文字色统一、内边距 11 |
 | 数据录入 | Select | 13 | 🔧 | 规范：触发器内边距 8（antd 11）、无悬停 / 聚焦描边（antd hover colorPrimaryHover、聚焦 colorPrimary + 2px controlOutline）、箭头 0.65 文字色（antd colorTextQuaternary，悬停 colorTextTertiary）、清除图标悬停出灰底（antd 只变色）；下拉项内边距 8（antd 12）、分组标题 0.65（antd 0.45）、选中项不加粗（antd colorText + 600）。示例 ✅ 齐全（基本 / 多选 / 搜索 / 分组 / 可清除 / 尺寸 / 禁用）。API：`Select(c, &v, options, opts...)` ✅ | 触发器与浮层按 select/style token 对齐（展开态用探针程序核对） |
 | 数据录入 | Toggle | 2 | ⏳ | | |
@@ -193,4 +193,6 @@ Go API 的命名尽量贴 antd 6.7.2 的属性名，减少熟悉 antd 的使用�
   数据录入组开始：Input / TextArea（悬停与聚焦描边、禁用配色、前置/后置标签、校验状态、字数统计）。
 - **第 4 轮**：选择控件——Checkbox 自绘（方块 / 半选 / 禁用）、Radio 禁用配色、Switch（悬停 / 0.65 透明度 / 阴影 /
   轨道文字 / 小号）、Select 触发器与浮层度量、Slider 手柄与轨道色、SearchInput 紧凑组合、NumberInput 描边、Segmented 选中态。
-  下一轮：Rating、DateInput / TimeInput、ColorPicker、Form、Autocomplete、Mentions，然后进入数据展示组（Tag / Badge / Avatar / Card…）。
+- **第 5 轮**：Form（帮助文字色阶、校验失败 → 控件错误描边传递）、Rating 自绘（20px yellow-6 星）、CheckboxState 与 CheckboxAll 统一；
+  DateInput / TimeInput 审核为 📝（格式跟随 mygo.App.Region，日历面板待 antd 化）。
+  下一轮：ColorPicker、Autocomplete、Mentions、Upload，然后进入数据展示组（Tag / Badge / Avatar / Card / List …）。

@@ -140,14 +140,26 @@ func inputFrame(c *ui.Context, t *ui.Theme, cfg *inputConfig) ui.Element {
 
 // inputStatusColor 返回 status 对应的强调色（无 status 时为主色）；antd 悬停与
 // 聚焦都用这一色阶的 hover 版本：error → colorErrorHover、warning → colorWarningHover。
+// 所在 FormItem 校验失败时视同 error（antd validateStatus 传递给控件）。
 func inputStatusColor(t *ui.Theme, status string) ui.Color {
-	switch status {
+	switch inputEffectiveStatus(status) {
 	case "error":
 		return HoverColor(t, t.Danger)
 	case "warning":
 		return HoverColor(t, t.Warning)
 	}
 	return HoverColor(t, t.Accent)
+}
+
+// inputEffectiveStatus 把 FormItem 的校验失败映射为 error（控件自身的 status 优先）。
+func inputEffectiveStatus(status string) string {
+	if status != "" {
+		return status
+	}
+	if formItemInvalid {
+		return "error"
+	}
+	return status
 }
 
 // inputFocusRing 聚焦态：1px 状态色描边 + 2px 10% 同色光环（antd box-shadow
@@ -264,7 +276,7 @@ func Input(c *ui.Context, value *string, opts ...InputOption) ui.Element {
 			switch {
 			case inp.Focused():
 				inputFocusRing(el, t, cfg)
-			case cfg.status != "":
+			case inputEffectiveStatus(cfg.status) != "":
 				el.Border(1, inputStatusColor(t, cfg.status))
 			}
 		}
@@ -303,7 +315,7 @@ func TextArea(c *ui.Context, value *string, opts ...InputOption) ui.Element {
 			el.Background(internal.FillDisabled(t)).Border(1, t.Border)
 		} else {
 			el.Border(1, t.Border)
-			if cfg.status != "" {
+			if inputEffectiveStatus(cfg.status) != "" {
 				el.Border(1, inputStatusColor(t, cfg.status))
 			} else if el.Hovered() {
 				el.Border(1, inputStatusColor(t, cfg.status))
@@ -357,7 +369,7 @@ func TextArea(c *ui.Context, value *string, opts ...InputOption) ui.Element {
 			switch {
 			case inp.Focused():
 				inputFocusRing(el, t, cfg)
-			case cfg.status != "":
+			case inputEffectiveStatus(cfg.status) != "":
 				el.Border(1, inputStatusColor(t, cfg.status))
 			}
 		}

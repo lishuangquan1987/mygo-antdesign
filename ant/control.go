@@ -106,15 +106,20 @@ func ControlInvalid(b bool) ControlOption { return func(c *controlConfig) { c.in
 
 // controlBorder 触发器描边色：错误态用语义红，否则常规描边。
 func controlBorder(t *ui.Theme, cfg *controlConfig) ui.Color {
-	if cfg.invalid {
+	if cfg.invalid || formItemInvalid {
 		return t.Danger
 	}
 	return t.Border
 }
 
-// controlStatus 把 invalid 映射为 antd status 字符串（供 inputStatusColor 取 hover 色）。
+// formItemInvalid 为 true 表示正在构建的控件位于一个校验失败的 FormItem 内
+// （antd validateStatus="error" 会把错误描边传递给内部控件）。
+var formItemInvalid bool
+
+// controlStatus 把 invalid 或所在 FormItem 的校验失败映射为 antd status 字符串
+// （供 inputStatusColor 取 hover 色）。
 func controlStatus(cfg *controlConfig) string {
-	if cfg.invalid {
+	if cfg.invalid || formItemInvalid {
 		return "error"
 	}
 	return ""
@@ -137,7 +142,6 @@ func OnChange(fn func()) ControlOption { return func(c *controlConfig) { c.onChg
 func ControlPlaceholder(s string) ControlOption { return func(c *controlConfig) { c.ph = s } }
 
 // ControlLabel 无障碍标签（Switch 等无文字控件的朗读名）。
-// ControlLabel 无障碍标签。
 func ControlLabel(s string) ControlOption { return func(c *controlConfig) { c.label = s } }
 
 // SwitchCheckedChildren 开关打开时轨道内显示的文字（antd checkedChildren）。

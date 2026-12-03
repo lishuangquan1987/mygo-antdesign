@@ -75,15 +75,9 @@ func PrimaryButton(c *ui.Context, label string, opts ...ButtonOption) ui.Element
 	return Button(c, label, all...)
 }
 
-// CheckboxState 三态复选框（MyGo 命名；与 `CheckboxAll` 等价）。
+// CheckboxState 三态复选框（MyGo 命名；与 `CheckboxAll` 等价，同一套 antd 自绘方块）。
 func CheckboxState(c *ui.Context, state *ui.CheckState, label string, opts ...ControlOption) ui.Element {
-	cfg := &controlConfig{}
-	for _, o := range opts {
-		o(cfg)
-	}
-	el := ui.CheckboxState(c, state, label)
-	applyControl(el, cfg)
-	return el
+	return CheckboxAll(c, state, label, opts...)
 }
 
 // CheckboxGroup 复选组：一个总复选框控制下方一组复选框（MyGo 命名）。

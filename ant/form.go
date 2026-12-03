@@ -246,9 +246,18 @@ func FormItem(c *ui.Context, label string, fn func(), opts ...FormItemOption) ui
 		return row
 	}
 
+	// 控件在校验失败的 FormItem 内时自动显示错误描边（antd validateStatus 传递）。
+	run := func() {
+		prev := formItemInvalid
+		formItemInvalid = errText != ""
+		fn()
+		formItemInvalid = prev
+	}
+
 	messages := func(c *ui.Context) {
+		// antd help / extra：12px、colorTextDescription。
 		if cfg.help != "" && errText == "" {
-			ui.Text(c, cfg.help).TextColor(t.TextMuted).FontSize(internal.FontText(t, 0.86))
+			ui.Text(c, cfg.help).TextColor(internal.TextTertiary(t)).FontSize(internal.FontText(t, 0.86))
 		}
 		if errText != "" {
 			ui.Text(c, errText).TextColor(t.Danger).FontSize(internal.FontText(t, 0.86))
@@ -262,7 +271,7 @@ func FormItem(c *ui.Context, label string, fn func(), opts ...FormItemOption) ui
 			labelRow(c)
 			ctrl := ui.Column(c).Width(t.Space(40)).Gap(t.Space(1))
 			ctrl.Children(func() {
-				fn()
+				run()
 				messages(c)
 			})
 		})
@@ -278,7 +287,7 @@ func FormItem(c *ui.Context, label string, fn func(), opts ...FormItemOption) ui
 				labelRow(c)
 				right := ui.Column(c).Grow(1).Gap(t.Space(1))
 				right.Children(func() {
-					fn()
+					run()
 					messages(c)
 				})
 			})
@@ -288,7 +297,7 @@ func FormItem(c *ui.Context, label string, fn func(), opts ...FormItemOption) ui
 
 	item.Children(func() {
 		labelRow(c)
-		fn()
+		run()
 		messages(c)
 	})
 	return item

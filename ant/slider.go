@@ -1,6 +1,7 @@
 package ant
 
 import (
+	"math"
 	"sort"
 
 	"github.com/egoist/mygo/ui"
@@ -129,15 +130,89 @@ func RangeSliderDouble(c *ui.Context, low, high *float64, opts ...ControlOption)
 	return el
 }
 
-// Rate 评分（antd Rate）：
+// Rate 评分（antd Rate）：20px 五角星，选中为 yellow-6 实心，未选中为浅灰描边；
+// 悬停预览并放大 1.1；再次点击当前分值清零：
 //
 //	ant.Rate(c, &score, 5, ant.OnChange(app.submit))
 func Rate(c *ui.Context, value *int, max int, opts ...ControlOption) ui.Element {
 	cfg := &controlConfig{}
 	for _, o := range opts {
-		o(cfg)
+		if o != nil {
+			o(cfg)
+		}
 	}
-	el := ui.Rating(c, value, max)
-	applyControl(el, cfg)
-	return el
+	t := c.Theme()
+	size := t.Space(5) // antd starSize = controlHeight × 0.625 = 20
+	row := ui.Row(c).Gap(t.Space(1)).Role(ui.RoleSlider)
+	if cfg.label != "" {
+		row.Label(cfg.label)
+	} else {
+		row.Label("评分")
+	}
+	// 悬停预览到第几颗（-1 为无）。
+	hover := -1
+	row.Children(func() {
+		for i := 0; i < max; i++ {
+			i := i
+			star := ui.ButtonBase(c).Size(size, size).Center()
+			if cfg.disabled {
+				star.Disabled(true)
+			} else if star.Hovered() {
+				hover = i
+				star.Scale(1.1, 1.1)
+			}
+			if star.Clicked() && !cfg.disabled {
+				if *value == i+1 {
+					*value = 0
+				} else {
+					*value = i + 1
+				}
+				if cfg.onChg != nil {
+					cfg.onChg()
+				}
+			}
+			star.Draw(func(p *ui.Painter, r ui.Rect) {
+				filled, color := i < *value, YellowColor
+				if hover >= 0 {
+					filled, color = i <= hover, YellowColor
+				}
+				if cfg.disabled {
+					color = internal.TextDisabled(t)
+					filled = i < *value
+				}
+				path := rateStarPath(r)
+				if filled {
+					p.FillPath(path, color)
+				} else {
+					p.StrokePath(path, 1.2, internal.FillSecondary(t))
+				}
+			})
+		}
+	})
+	if cfg.disabled {
+		row.Disabled(true)
+	}
+	return row
+}
+
+// rateStarPath 返回 r 内的五角星路径（与 MyGo ui.Rating 同形）。
+func rateStarPath(r ui.Rect) *ui.Path {
+	var path ui.Path
+	cx, cy := r.X+r.W/2, r.Y+r.H/2+r.H*0.04
+	outer, inner := r.W*0.48, r.W*0.2
+	for i := range 10 {
+		rad := outer
+		if i%2 == 1 {
+			rad = inner
+		}
+		a := float64(i)*math.Pi/5 - math.Pi/2
+		x, y := cx+rad*float32(math.Cos(a)), cy+rad*float32(math.Sin(a))
+		if i == 0 {
+			path.MoveTo(x, y)
+		} else {
+			path.LineTo(x, y)
+		}
+	}
+	path.Close()
+	return &path
 }

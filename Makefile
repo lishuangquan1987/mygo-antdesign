@@ -5,7 +5,10 @@ VERSION ?= dev
 BIN := bin/gallery
 LDFLAGS := -s -w -X main.version=$(VERSION)
 
-.PHONY: all help run build test vet fmt lint check baselines docsite tokens tokens-check clean
+.PHONY: all help run build test vet fmt lint check baselines docsite tokens tokens-check api-baseline api-check clean
+
+# apidiff 固定版本：基线（api/ant.txt）与其生成工具绑定，避免工具漂移造成误报。
+APIDIFF := golang.org/x/exp/cmd/apidiff@v0.0.0-20261201173642-769317750722
 
 all: check
 
@@ -21,6 +24,8 @@ help:
 	@echo "make docsite    生成静态控件文档到 gallery/dist/web（controls/、sitemap.xml）"
 	@echo "make tokens     重新生成设计 Token（tokens/*.json 与 tokens.css）"
 	@echo "make tokens-check 校验 tokens/ 是否与 ant 包的主题预设一致"
+	@echo "make api-baseline 重新生成导出 API 基线（api/ant.txt；有意破坏 API 后执行）"
+	@echo "make api-check   对照基线检查 ant 包是否存在不兼容的 API 变更"
 	@echo "make clean      删除构建产物 bin/"
 
 run:
@@ -40,7 +45,7 @@ vet:
 fmt:
 	gofmt -w .
 
-check: fmt-check vet lint test style tokens-check
+check: fmt-check vet lint test style tokens-check api-check
 
 fmt-check:
 	@out="$$(gofmt -l .)"; if [ -n "$$out" ]; then echo "未格式化：$$out"; exit 1; fi
@@ -59,6 +64,23 @@ tokens:
 
 tokens-check:
 	$(GO) run ./tools/tokens -out tokens -check
+
+# 导出 API 兼容性守卫（1.0 API 冻结的机器化承诺）：
+# apidiff 的退出码恒为 0，必须按输出中的「Incompatible changes」判定。
+api-baseline:
+	$(GO) run $(APIDIFF) -w api/ant.txt ./ant
+	@echo "基线已更新：api/ant.txt（请在 PR 说明中注明变更原因）"
+
+api-check:
+	@$(GO) run $(APIDIFF) -w /tmp/mygo-ant-current.txt ./ant
+	@out="$$($(GO) run $(APIDIFF) api/ant.txt ./ant)"; \
+	  if echo "$$out" | grep -q "Incompatible changes"; then \
+	    echo "$$out"; \
+	    echo "检测到 ant 包存在不兼容的 API 变更。"; \
+	    echo "1.0 后禁止破坏性变更；若为有意变更，请运行 make api-baseline 更新基线，并在 PR 说明中注明。"; \
+	    exit 1; \
+	  fi; \
+	  echo "API 兼容性检查通过（无不兼容变更）"
 
 baselines:
 	$(GO) test ./gallery ./samples -count=1 -run 'TestGalleryBaselines|TestControlScreenshots'

@@ -58,6 +58,12 @@
   AntToken 的 `With*` 主题选项混淆。
 - `SizeKind` 零值即 `SizeMiddle`（默认档）：新控件配置的 size 字段无需
   「未指定」标记或归一化；显式传 `Small` / `Large` 直接生效。
+- **导出 API 兼容守卫（apidiff）**：`api/ant.txt` 是 ant 包导出 API 的基线，
+  CI 的 `API compatibility (apidiff)` job 与 `make api-check` 会检出**不兼容变更**
+  （删除导出 / 改签名 / 改类型）。新增导出（函数 / 类型 / 常量）不受影响；
+  有意的破坏性变更（1.0 冻结前允许）：运行 `make api-baseline` 重新生成基线，
+  并在 PR 说明中注明变更原因。基线由固定版本的 apidiff 生成（版本绑定在 Makefile
+  的 `APIDIFF`），Go 版本必须与 go.mod 一致，否则导出数据格式漂移会误报。
 
 ## 3. 常用命令
 
@@ -79,6 +85,12 @@ go run ./internal/check
 
 # 重新生成图标（新增 antd SVG 后；参数为 svg 目录与输出文件）
 go run ./tools/genicons <svg目录> ant/icons_gen.go
+
+# API 兼容守卫：检查 ant 包相对基线 api/ant.txt 是否有不兼容变更（CI 门禁）
+make api-check        # 或 go run golang.org/x/exp/cmd/apidiff@latest api/ant.txt ./ant
+
+# 有意破坏 API 后重新生成基线（在 PR 说明中注明变更原因）
+make api-baseline
 ```
 
 > 可选：仓库根目录提供 `Makefile`（`make run` / `make build` / `make check` / `make baselines`）；Windows 可用 Git Bash/WSL 或直接执行上面的 go 命令。

@@ -141,6 +141,29 @@ jobs:
           go test ./gallery -count=1 -run TestGalleryBaselines -v
           go test ./samples -count=1 -run TestControlScreenshots -v 2>&1 | tail -40
 
+  # 导出 API 兼容性守卫（apidiff）：对照仓库内基线 api/ant.txt，检出 ant 包的
+  # 不兼容变更（删除/改签名/改类型等）。基线用固定版本的 apidiff 生成，
+  # Go 版本必须与基线生成时一致（go.mod），否则导出数据格式漂移会误报。
+  # 有意的破坏性变更（1.0 冻结前）：make api-baseline 更新基线并在 PR 说明。
+  api-compat:
+    name: API compatibility (apidiff)
+    runs-on: ubuntu-latest
+    steps:
+      - name: 检出代码
+        uses: actions/checkout@v7
+
+      - name: 安装 Go
+        uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
+          cache: true
+
+      - name: 下载依赖
+        run: go mod download
+
+      - name: apidiff 兼容性检查
+        run: make api-check
+
   cross-build:
     name: Build (${{ matrix.os }})
     runs-on: ${{ matrix.os }}

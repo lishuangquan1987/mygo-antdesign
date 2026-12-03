@@ -97,13 +97,14 @@ func Collapse(c *ui.Context, items []CollapseItem, opts ...CollapseOption) ui.El
 				line.Children(func() {})
 			}
 			opened := (*open)[it.key()]
-			// 头部 44px 高 + colorFillAlter 底色（antd collapseHeaderPadding
-			// 12px 16px / collapseHeaderBg colorFillAlter）：与内容区形成层级，
-			// 否则整块面板一片同色、看不出哪里是可点的头部。
+			// 头部：内边距 12px 16px（antd headerPadding）、colorFillAlter 底色、
+			// 文字常规字重、左侧 12px 展开箭头（antd expandIconPosition="start"）。
 			head := ui.ButtonBase(c).FillWidth().
-				Height(t.Space(11)).
-				Padding(0, t.Space(4)).
+				Padding(t.Space(3), t.Space(4)).
 				Background(internal.FillAlter(t))
+			if head.Hovered() {
+				head.Background(internal.FillSecondary(t))
+			}
 			head.Children(func() {
 				row := ui.Row(c).FillWidth().AlignItems(ui.Center).Gap(t.Space(2))
 				row.Children(func() {
@@ -111,8 +112,8 @@ func Collapse(c *ui.Context, items []CollapseItem, opts ...CollapseOption) ui.El
 					if opened {
 						arrow = Down
 					}
-					Icon(c, arrow, t.Space(4), WithColor(t.TextMuted))
-					ui.Text(c, it.Header).TextColor(t.Text).FontSize(t.FontSize).FontWeight(500)
+					Icon(c, arrow, t.Space(3), WithColor(t.Text))
+					ui.Text(c, it.Header).TextColor(t.Text).FontSize(t.FontSize)
 				})
 			})
 			if head.Clicked() {

@@ -45,7 +45,7 @@ func List(c *ui.Context, state *ui.ListState, n int, row func(int), opts ...List
 		// 只有垂直内边距：行分隔线画在 padding 之外，加水平内边距会让分隔线/
 		// 摘要行比条目文字向左悬出 16px（antd List.Item 也是 padding: 12px 0）。
 		el := ui.Row(c).FillWidth().Padding(t.Space(3), 0).AlignItems(ui.Center).
-			Border(1, t.Border)
+			Border(1, internal.SplitColor(t)) // antd List 分隔线 = colorSplit
 		el.BorderWidth(0, 0, 1, 0) // 行分隔线
 		// antd List.Item：选中/悬停时给整行浅底。
 		if cfg.selected != nil && *cfg.selected == i {

@@ -128,9 +128,9 @@ Go API 的命名尽量贴 antd 6.7.2 的属性名，减少熟悉 antd 的使用�
 | 反馈 | Skeleton | 4 | ⏳ | | |
 | 数据展示 | Statistic | 5 | 🔧 | 规范：标题 12.6px 0.65（antd 14px colorTextDescription）、数值 26px（antd 24px）、前缀 16px / 后缀 12.6px（antd 均为 14px colorText）。示例 ✅（基本 / 前后缀 / 格式化 / 趋势）。API ✅ | 标题 14px/0.45、数值 24px/600、前后缀 14px colorText |
 | 数据展示 | Descriptions | 7 | 🔧 | 规范：单元格内边距 8px 12px（antd 8px 16px）、标签 0.65 文字色（antd colorTextTertiary）、值加粗 500（antd 常规字重）、标签列固定 72px 导致三字标签折行、圆角 6+2。示例 ✅（基本 / 多列 / 带边框 / 标题）。API ✅ | 内边距 16、标签 0.45、值常规字重、标签列最小宽随内容、圆角 8 |
-| 数据展示 | Timeline | 4 | ⏳ | | |
-| 数据展示 | Collapse | 4 | ⏳ | | |
-| 数据展示 | List | 3 | ⏳ | | |
+| 数据展示 | Timeline | 4 | 🔧 | 规范：节点为 10px 实心色点（antd 6 为 10px 白底 + 2px 语义色描边的空心点）、连接线 1px colorBorder（antd 2px colorSplit）、描述 0.65（antd colorTextDescription）、待办点描边 colorBorder。示例 ✅（基本 / 颜色 / 待办 / 自定义）。API ✅ | 节点改空心描边、连接线 2px colorSplit、描述 0.45 |
+| 数据展示 | Collapse | 4 | 🔧 | 规范：头部固定 44px 高、文字 500 字重、箭头 16px 次要色（antd 内边距 12px 16px、常规字重、箭头 12px 正文色）、无悬停底色。示例 ✅（基本 / 手风琴 / 幽灵 / 默认展开）。API ✅ | 头部内边距制、常规字重、箭头 12px 正文色、悬停 colorBgTextHover |
+| 数据展示 | List | 3 | 🔧 | 规范：行分隔线 colorBorder（antd colorSplit）。示例 ✅（基本 / 选中 / 多选）。API ✅ | 分隔线改 colorSplit |
 | 数据展示 | Image | 2 | ⏳ | | |
 | 数据展示 | Collapsible | 1 | ⏳ | | |
 | 数据展示 | Accordion | 1 | ⏳ | | |

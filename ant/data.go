@@ -481,50 +481,51 @@ func Timeline(c *ui.Context, items []TimelineItem, opts ...TimelineOption) ui.El
 		o(cfg)
 	}
 	t := c.Theme()
-	// 时间轴连接线的 1px 基准：从主题单位派生，避免裸像素（标准密度下即 1px）。
-	hairline := t.Space(0.5)
+	// antd Timeline：2px 连接线（colorSplit）、10px 节点（白底 + 2px 语义色描边）。
+	tail := t.Space(0.5)
 
 	el := ui.Column(c).FillWidth()
 	el.Children(func() {
 		for i, it := range items {
 			row := ui.Row(c).FillWidth().AlignItems(ui.Stretch).Gap(t.Space(2))
 			row.Children(func() {
-				// 左列：节点圆点 + 向下连接线（最后一项不画线）。
+				// 左列：节点 + 向下连接线（最后一项不画线）。
 				rail := ui.Column(c).Width(t.Space(3)).AlignItems(ui.Center)
 				rail.Children(func() {
 					dot := ui.Box(c).Size(t.Space(2.5), t.Space(2.5)).
 						Radius(t.Space(1.25)).
-						Background(timelineDotColor(t, it.Color))
+						Background(t.Surface).
+						Border(2, timelineDotColor(t, it.Color))
 					dot.Children(func() {})
 					if i < len(items)-1 {
-						line := ui.Box(c).Width(hairline).Grow(1).Background(t.Border)
+						line := ui.Box(c).Width(tail).Grow(1).Background(internal.SplitColor(t))
 						line.Children(func() {})
 					}
 				})
-				// 右列：标题与描述。
+				// 右列：标题（colorText）与描述（colorTextDescription）。
 				body := ui.Column(c).Gap(t.Space(1)).Grow(1).
 					Padding(0, 0, t.Space(5), t.Space(3))
 				body.Children(func() {
 					ui.Text(c, it.Title).TextColor(t.Text).FontSize(t.FontSize)
 					if it.Description != "" {
-						ui.Text(c, it.Description).TextColor(t.TextMuted).FontSize(t.FontSize)
+						ui.Text(c, it.Description).TextColor(internal.TextTertiary(t)).FontSize(t.FontSize)
 					}
 				})
 			})
 		}
-		// 待办节点：空心灰点 + 次要色文字（antd pending）。
+		// 待办节点：白底灰描边空心点 + 描述色文字（antd pending）。
 		if cfg.pending != "" {
-			row := ui.Row(c).FillWidth().AlignItems(ui.Center).Gap(t.Space(2))
+			row := ui.Row(c).FillWidth().AlignItems(ui.Start).Gap(t.Space(2))
 			row.Children(func() {
 				rail := ui.Column(c).Width(t.Space(3)).AlignItems(ui.Center)
 				rail.Children(func() {
 					dot := ui.Box(c).Size(t.Space(2.5), t.Space(2.5)).
 						Radius(t.Space(1.25)).
-						Border(1, t.Border).
+						Border(2, internal.SplitColor(t)).
 						Background(t.Surface)
 					dot.Children(func() {})
 				})
-				ui.Text(c, cfg.pending).TextColor(t.TextMuted).FontSize(t.FontSize)
+				ui.Text(c, cfg.pending).TextColor(internal.TextTertiary(t)).FontSize(t.FontSize)
 			})
 		}
 	})

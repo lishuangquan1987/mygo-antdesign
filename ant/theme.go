@@ -7,12 +7,12 @@ import "github.com/egoist/mygo/ui"
 // 主题的标准入口：
 //
 //	func (app *App) view(c *ui.Context) {
-//	    theme.Apply(c, app.token) // app.token 可在运行时替换
+//	    Apply(c, app.token) // app.token 可在运行时替换
 //	    // ... 之后的控件全部拿到 antd 主题
 //	}
 //
 // 默认不跟随桌面强调色与无障碍偏好；需要时给 token 加
-// theme.WithFollowSystem()（见 ADR 0002）。
+// WithFollowSystem()（见 ADR 0002）。
 func Apply(c *ui.Context, t *AntToken) {
 	c.SetTheme(t.build(c))
 }
@@ -22,8 +22,8 @@ func Apply(c *ui.Context, t *AntToken) {
 // 独立主题面板等场景：
 //
 //	row := ui.Row(c).Gap(8).Fill()
-//	left := theme.Sub(c, theme.Light())   // 亮色列
-//	right := theme.Sub(c, theme.Dark())   // 暗色列
+//	left := Sub(c, Light())   // 亮色列
+//	right := Sub(c, Dark())   // 暗色列
 func Sub(c *ui.Context, t *AntToken) ui.Element {
 	return ui.Themed(c, t.build(c))
 }

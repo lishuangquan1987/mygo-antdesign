@@ -8,7 +8,7 @@ import (
 	"github.com/lishuangquan1987/mygo-antdesign/ant"
 )
 
-// Example 演示 theme.Apply 的三种常见组合：全局亮色 + 品牌色、全局暗色、
+// Example 演示 Apply 的三种常见组合：全局亮色 + 品牌色、全局暗色、
 // 以及同一窗口内用 Sub 并排两套主题。切密度只需加 WithDensity。
 func Example() {
 	var accent string

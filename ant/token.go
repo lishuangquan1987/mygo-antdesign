@@ -1,7 +1,7 @@
-// Package theme 提供 Ant Design 语义 Token，并桥接到 MyGo 的 ui.Theme。
+// 主题与 Token：Ant Design 语义 Token，并桥接到 MyGo 的 ui.Theme。
 //
-// 控件（widgets/ 与 extra/）只从 c.Theme() 读取颜色与度量；AntToken 是
-// 构建 ui.Theme 的唯一输入。见 docs/design/04-theme-system.md。
+// 控件只从 c.Theme() 读取颜色与度量；AntToken 是构建 ui.Theme 的唯一输入。
+// 见 docs/design/04-theme-system.md。
 package ant
 
 import "github.com/egoist/mygo/ui"

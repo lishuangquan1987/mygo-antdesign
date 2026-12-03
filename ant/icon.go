@@ -33,8 +33,8 @@ func parseSVG(svgData string) (*ui.SVG, bool) {
 // 跟随文本色（ui.Image 对 SVG 以其 TextColor 作为 currentColor），
 // 即主题色自动生效；也可显式指定：
 //
-//	icon.Icon(c, icon.Search, 16)                       // 跟随文本色
-//	icon.Icon(c, icon.Search, 16, icon.WithColor(t.Accent)) // 指定色
+//	Icon(c, Search, 16)                       // 跟随文本色
+//	Icon(c, Search, 16, WithColor(t.Accent)) // 指定色
 func Icon(c *ui.Context, svgData string, size float32, opts ...IconOption) ui.Element {
 	cfg := &iconConfig{}
 	for _, o := range opts {

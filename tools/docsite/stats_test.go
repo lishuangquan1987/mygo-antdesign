@@ -97,39 +97,37 @@ var nonWidgetFiles = map[string]bool{
 func countConstructors(t *testing.T, dir string, skip map[string]bool) int {
 	t.Helper()
 	n := 0
-	{
-		entries, err := os.ReadDir(dir)
+	entries, err := os.ReadDir(dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, e := range entries {
+		name := e.Name()
+		if e.IsDir() || !strings.HasSuffix(name, ".go") || strings.HasSuffix(name, "_test.go") || skip[name] {
+			continue
+		}
+		f, err := parser.ParseFile(token.NewFileSet(), filepath.Join(dir, name), nil, 0)
 		if err != nil {
 			t.Fatal(err)
 		}
-		for _, e := range entries {
-			name := e.Name()
-			if e.IsDir() || !strings.HasSuffix(name, ".go") || strings.HasSuffix(name, "_test.go") || skip[name] {
+		for _, d := range f.Decls {
+			fn, ok := d.(*ast.FuncDecl)
+			if !ok || fn.Recv != nil || !fn.Name.IsExported() {
 				continue
 			}
-			f, err := parser.ParseFile(token.NewFileSet(), filepath.Join(dir, name), nil, 0)
-			if err != nil {
-				t.Fatal(err)
+			if fn.Type.Params == nil || len(fn.Type.Params.List) == 0 {
+				continue
 			}
-			for _, d := range f.Decls {
-				fn, ok := d.(*ast.FuncDecl)
-				if !ok || fn.Recv != nil || !fn.Name.IsExported() {
-					continue
-				}
-				if fn.Type.Params == nil || len(fn.Type.Params.List) == 0 {
-					continue
-				}
-				first := fn.Type.Params.List[0]
-				star, ok := first.Type.(*ast.StarExpr)
-				if !ok {
-					continue
-				}
-				sel, ok := star.X.(*ast.SelectorExpr)
-				if !ok || sel.Sel.Name != "Context" {
-					continue
-				}
-				n++
+			first := fn.Type.Params.List[0]
+			star, ok := first.Type.(*ast.StarExpr)
+			if !ok {
+				continue
 			}
+			sel, ok := star.X.(*ast.SelectorExpr)
+			if !ok || sel.Sel.Name != "Context" {
+				continue
+			}
+			n++
 		}
 	}
 	return n

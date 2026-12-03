@@ -38,8 +38,8 @@ func CarouselAutoplay(d time.Duration) CarouselOption {
 // 当前页）：
 //
 //	ant.Carousel(c, []func(*ui.Context){
-//	    func(c *ui.Context) { widgets.Title(c, "第一页", widgets.H3) },
-//	    func(c *ui.Context) { widgets.Title(c, "第二页", widgets.H3) },
+//	    func(c *ui.Context) { ant.Title(c, "第一页", ant.H3) },
+//	    func(c *ui.Context) { ant.Title(c, "第二页", ant.H3) },
 //	}, ant.CarouselArrows(true), ant.CarouselAutoplay(3*time.Second))
 func Carousel(c *ui.Context, pages []func(*ui.Context), opts ...CarouselOption) ui.Element {
 	cfg := &carouselConfig{dots: true}

@@ -2,9 +2,9 @@
 
 package ant
 
-// 图标 SVG 常量（outlined 子集，fill=currentColor 跟随文本色）。用 icon.Icon 渲染：
+// 图标 SVG 常量（outlined 子集，fill=currentColor 跟随文本色）。用 Icon 渲染：
 //
-//	icon.Icon(c, icon.Search, 16)
+//	Icon(c, Search, 16)
 //
 // 来源：github.com/ant-design/ant-design-icons（MIT License）。
 const (

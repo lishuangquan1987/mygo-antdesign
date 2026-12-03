@@ -6,10 +6,10 @@
 //	    "github.com/lishuangquan1987/mygo-antdesign/ant"
 //	)
 //
-//	ant.Apply(c, ant.Light(ant.WithPrimary(ui.Hex("#1677ff"))))   // 主题
+//	ant.Apply(c, ant.Light(ant.WithPrimary(ui.Hex("#1677ff")))) // 主题
 //	ant.Button(c, "主要按钮", ant.Primary(), ant.OnClick(func() { ... }))
-//	ant.Tree(c, nodes, ant.TreeDefaultExpand())                   // 缺口控件
-//	ant.Icon(c, ant.Close, ant.Space(2.5))                        // 图标
+//	ant.Tree(c, nodes, ant.TreeDefaultExpand())                 // 缺口控件
+//	ant.Icon(c, ant.Close, 16, ant.WithColor(t.Accent))         // 图标；t 为 c.Theme()
 //
 // 本包在 MyGo 的 Theme / Base 之上做「外观与交互」的一层：一套 Token（AntToken → ui.Theme）
 // 驱动全部控件，支持运行时切换亮/暗、品牌色与标准/紧凑双密度。文件按职责分组：

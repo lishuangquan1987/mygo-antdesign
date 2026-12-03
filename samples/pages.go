@@ -9,7 +9,7 @@ type ControlPage struct {
 	Name string
 	// Category 侧栏分组（沿用所在示例分组的分类）。
 	Category Category
-	// Package "widgets" 或 "extra"。
+	// Package 示例来源分类（历史数据为 "widgets" / "extra"；文档站统一链接到 ant）。
 	Package string
 	// Summary 一句话简介（pageSummary 缺省时沿用分组 Summary）。
 	Summary string

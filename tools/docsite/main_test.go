@@ -6,6 +6,8 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+
+	sample "github.com/lishuangquan1987/mygo-antdesign/samples"
 )
 
 // TestGenerate 冒烟测试：在仓库根目录运行时能生成全部控件页、目录页、
@@ -48,7 +50,8 @@ func TestGenerate(t *testing.T) {
 		t.Error("未复制任何示例截图到 controls/shots")
 	}
 	sm, _ := os.ReadFile(filepath.Join(out, "sitemap.xml"))
-	if n := strings.Count(string(sm), "<url>"); n < 100 {
-		t.Errorf("sitemap 只有 %d 个 URL，期望 ≥ 100（首页 + 目录 + 99 控件页）", n)
+	// URL 数 = 首页 + 目录页 + 每个控件页（以真实注册表为准，不写死页数）。
+	if want := 2 + len(sample.Pages()); strings.Count(string(sm), "<url>") < want {
+		t.Errorf("sitemap 少于 %d 个 URL（首页 + 目录 + %d 控件页）", want, len(sample.Pages()))
 	}
 }

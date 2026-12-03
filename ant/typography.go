@@ -1,7 +1,10 @@
 package ant
 
 import (
+	"time"
+
 	"github.com/egoist/mygo/ui"
+
 	"github.com/lishuangquan1987/mygo-antdesign/internal"
 )
 
@@ -16,11 +19,12 @@ const (
 	H5
 )
 
-// titleSize 各级标题字号（相对基准字号的倍数，对齐 antd 38/29/24/20/16px ÷ 14px）。
+// titleSize 各级标题字号（相对基准字号的倍数，对齐 antd fontSizeHeading1–5：
+// 38 / 30 / 24 / 20 / 16 px ÷ 14px）。
 func titleSize(level TitleLevel) float32 {
 	switch level {
 	case H2:
-		return 2.07
+		return 2.14
 	case H3:
 		return 1.71
 	case H4:
@@ -32,33 +36,76 @@ func titleSize(level TitleLevel) float32 {
 	}
 }
 
-// Title 标题（antd Typography.Title）。字重 600，颜色为主文本：
+// titleLineHeight 各级标题行高（antd lineHeightHeading1–4 = 1.4，H5 = 1.5）。
+func titleLineHeight(level TitleLevel) float32 {
+	if level == H5 {
+		return 1.5
+	}
+	return 1.4
+}
+
+// bodyLineHeight 正文行高（antd lineHeight = 1.5715，14px 字号对应 22px）。
+const bodyLineHeight = 1.5715
+
+// Title 标题（antd Typography.Title）。字重 600（fontWeightStrong），颜色为主文本；
+// 下间距 0.5em 由调用方的布局间距决定：
 //
 //	ant.Title(c, "表单配置", ant.H3)
 func Title(c *ui.Context, s string, level TitleLevel) ui.Element {
 	t := c.Theme()
-	return ui.Text(c, s).FontSize(internal.Rem(t, titleSize(level))).FontWeight(600).TextColor(t.Text)
+	size := internal.Rem(t, titleSize(level))
+	return ui.Text(c, s).FontSize(size).LineHeight(titleLineHeight(level)).FontWeight(600).TextColor(t.Text)
 }
 
-// TextOption 定制 Paragraph 的文本样式。
+// TextOption 定制 Paragraph 的文本样式（antd Typography.Text 的属性）。
 type TextOption func(*paraConfig)
 
 type paraConfig struct {
-	secondary bool
+	typ       TextKind
 	delete    bool
 	strong    bool
 	underline bool
 	italic    bool
 	marked    bool
+	copyable  bool
+	copyText  string // 复制到剪贴板的内容；空则复制文案本身
+	ellipsis  int    // 省略行数：0 不省略，1 单行，≥2 多行截断
 }
 
-// Secondary 次要文本色（antd type="secondary"）。
-func Secondary() TextOption { return func(c *paraConfig) { c.secondary = true } }
+// TextKind 文本类型（antd Typography type）。
+type TextKind string
+
+const (
+	TextKindDefault   TextKind = ""
+	TextKindSecondary TextKind = "secondary"
+	TextKindSuccess   TextKind = "success"
+	TextKindWarning   TextKind = "warning"
+	TextKindDanger    TextKind = "danger"
+	textKindDisabled  TextKind = "disabled"
+)
+
+// Secondary 次要文本色（antd type="secondary"，colorTextDescription 0.45）。
+func Secondary() TextOption { return func(c *paraConfig) { c.typ = TextKindSecondary } }
+
+// Type 设置文本类型：secondary / success / warning / danger。
+func Type(typ TextKind) TextOption { return func(c *paraConfig) { c.typ = typ } }
+
+// TextSuccess 成功色文本（antd type="success"）。
+func TextSuccess() TextOption { return Type(TextKindSuccess) }
+
+// TextWarning 警告色文本（antd type="warning"）。
+func TextWarning() TextOption { return Type(TextKindWarning) }
+
+// TextDanger 危险色文本（antd type="danger"）。
+func TextDanger() TextOption { return Type(TextKindDanger) }
+
+// TextDisabled 禁用文本（antd disabled，colorTextDisabled 0.25）。
+func TextDisabled() TextOption { return func(c *paraConfig) { c.typ = textKindDisabled } }
 
 // Delete 删除线（antd delete）。
 func Delete() TextOption { return func(c *paraConfig) { c.delete = true } }
 
-// Strong 加粗（antd strong）。
+// Strong 加粗（antd strong，字重 600）。
 func Strong() TextOption { return func(c *paraConfig) { c.strong = true } }
 
 // Underline 下划线（antd underline）。
@@ -67,24 +114,36 @@ func Underline() TextOption { return func(c *paraConfig) { c.underline = true } 
 // Italic 斜体（antd italic）。
 func Italic() TextOption { return func(c *paraConfig) { c.italic = true } }
 
-// Marked 高亮背景（antd mark）。
+// Marked 高亮背景（antd mark，底色 gold-2）。
 func Marked() TextOption { return func(c *paraConfig) { c.marked = true } }
 
-// Paragraph 正文段落（antd Typography.Paragraph）。默认主文本色：
+// Copyable 在文本末尾显示复制按钮：悬停时出现，点击把文案（或 CopyText 指定的
+// 内容）写入剪贴板，3 秒内图标变为对勾并以提示「复制成功」反馈（antd copyable）。
+func Copyable() TextOption { return func(c *paraConfig) { c.copyable = true } }
+
+// CopyText 指定复制到剪贴板的内容（默认复制文案本身，antd copyable.text）。
+func CopyText(s string) TextOption { return func(c *paraConfig) { c.copyText = s } }
+
+// Ellipsis 文本溢出省略（antd ellipsis.rows）：1 为单行省略，≥2 为最多显示
+// rows 行后以「…」结尾。
+func Ellipsis(rows int) TextOption { return func(c *paraConfig) { c.ellipsis = rows } }
+
+// Paragraph 正文段落 / 行内文本（antd Typography.Paragraph 与 Typography.Text 共用
+// 同一组文本属性）：
 //
 //	ant.Paragraph(c, "说明文字", ant.Secondary())
+//	ant.Paragraph(c, "订单号", ant.Copyable(), ant.CopyText("202411260001"))
 func Paragraph(c *ui.Context, s string, opts ...TextOption) ui.Element {
 	cfg := &paraConfig{}
 	for _, o := range opts {
-		o(cfg)
+		if o != nil {
+			o(cfg)
+		}
 	}
 	t := c.Theme()
 
 	build := func() ui.Element {
-		el := ui.Text(c, s).TextColor(t.Text)
-		if cfg.secondary {
-			el.TextColor(t.TextMuted)
-		}
+		el := ui.Text(c, s).TextColor(textColorOf(t, cfg.typ)).LineHeight(bodyLineHeight)
 		if cfg.strong {
 			el.FontWeight(600)
 		}
@@ -98,13 +157,21 @@ func Paragraph(c *ui.Context, s string, opts ...TextOption) ui.Element {
 			el.Strikethrough()
 		}
 		if cfg.marked {
-			// antd <mark> 高亮是金黄色底（亮色近 #ffe58f，暗色为低透明度
-			// 暗金）：用主题 Warning 色叠透明度，两个主题下都有足够对比度。
-			el.Background(t.Warning.Alpha(0.24)).Padding(0, t.Space(1))
+			// antd <mark> 底色是色板 gold-2（亮色 #ffe58f），暗色取 colorWarningBgHover。
+			el.Background(BgHoverColor(t, t.Warning))
+		}
+		switch {
+		case cfg.ellipsis == 1:
+			el.SingleLine()
+		case cfg.ellipsis >= 2:
+			el.MaxLines(cfg.ellipsis)
 		}
 		return el
 	}
-	if cfg.marked {
+	switch {
+	case cfg.copyable:
+		return withCopyAction(c, build(), cfg, s)
+	case cfg.marked:
 		// mark 高亮只包裹文字（antd <mark> 行内样式）：块级 Text 会撑满
 		// 交叉轴，背景随之拉满整行，用 Row 收敛到内容宽度。
 		row := ui.Row(c)
@@ -114,17 +181,127 @@ func Paragraph(c *ui.Context, s string, opts ...TextOption) ui.Element {
 	return build()
 }
 
-// Code 行内代码（antd Typography.Text code）：容器底色调、描边、小字号。
-// 纵向内边距与横向对称：不加纵向 padding 时字形降部（g/y/p）会压到 1px
-// 下描边上，看起来像文字被裁掉一截。
+// textColorOf 文本类型到主题色的映射：success / warning / danger 取语义色基色
+// （antd colorXxxText = 色板 6），secondary 取 colorTextDescription，disabled 取
+// colorTextDisabled。
+func textColorOf(t *ui.Theme, typ TextKind) ui.Color {
+	switch typ {
+	case TextKindSecondary:
+		return internal.TextTertiary(t)
+	case TextKindSuccess:
+		return t.Success
+	case TextKindWarning:
+		return t.Warning
+	case TextKindDanger:
+		return t.Danger
+	case textKindDisabled:
+		return internal.TextDisabled(t)
+	}
+	return t.Text
+}
+
+// withCopyAction 在文本后挂复制按钮（antd 的操作区：默认隐藏、悬停文本时出现，
+// 占位保持布局稳定）。复制内容取 cfg.copyText，为空时复制文案本身。
+func withCopyAction(c *ui.Context, text ui.Element, cfg *paraConfig, s string) ui.Element {
+	t := c.Theme()
+	row := ui.Row(c).Gap(t.Space(1)).AlignItems(ui.Center)
+	copied := ui.Local(row, "ant.paragraph.copied", func() bool { return false })
+	until := ui.Local(row, "ant.paragraph.copiedUntil", func() time.Time { return time.Time{} })
+	if *copied && !c.Now().Before(*until) {
+		*copied = false
+	}
+	if *copied {
+		c.After(time.Until(*until))
+	}
+	row.Children(func() {
+		text.Grow(1)
+		tip := "复制"
+		svg, color := Copy, internal.TextTertiary(t)
+		if *copied {
+			tip, svg, color = "复制成功", Check, t.Success
+		}
+		Tooltip(c, tip, func(c *ui.Context) {
+			btn := ui.ButtonBase(c).Size(t.Space(4), t.Space(4)).Radius(t.Radius).Center().
+				Label(tip)
+			if !row.Hovered() && !*copied {
+				btn.Opacity(0)
+			} else if btn.Hovered() {
+				color = t.Text
+			}
+			btn.Children(func() { Icon(c, svg, t.Space(3.5), WithColor(color)) })
+			if btn.Clicked() {
+				if cfg.copyText != "" {
+					c.WriteClipboard(cfg.copyText)
+				} else {
+					c.WriteClipboard(s)
+				}
+				*copied = true
+				*until = c.Now().Add(3 * time.Second)
+			}
+		})
+	})
+	return row
+}
+
+// Keyboard 键盘按键样式（antd Text keyboard）：等宽小字、浅灰底、灰描边、
+// 底边加粗一档。
+//
+//	ant.Paragraph(c, "按"), ant.Keyboard(c, "Esc"), ant.Paragraph(c, "退出")
+func Keyboard(c *ui.Context, s string) ui.Element {
+	return kbdStyle(c, s)
+}
+
+// Code 行内代码（antd Typography.Text code）：等宽 85% 字号、浅灰底、灰描边、
+// 3px 圆角；纵向内边距与横向对称，避免字形降部压到下描边。
 func Code(c *ui.Context, s string) ui.Element {
+	return codeStyle(c, s)
+}
+
+// CodeBlock 代码块（antd Typography 的 pre 样式）：等宽多行文本、浅灰底、
+// 灰描边、3px 圆角，自动换行。
+//
+//	ant.CodeBlock(c, "ant.Apply(c, ant.Light())\nant.Button(c, \"保存\")")
+func CodeBlock(c *ui.Context, src string) ui.Element {
+	t := c.Theme()
+	return ui.Text(c, src).
+		FontSize(t.FontSize).
+		Font(codeFont).
+		TextColor(t.Text).
+		LineHeight(1.5).
+		Background(internal.CodeBg).
+		Border(1, internal.CodeBorder).
+		Radius(t.Space(0.75)).
+		Padding(t.Space(1), t.Space(1.5)).
+		FillWidth()
+}
+
+// codeFont 等宽字族（antd fontFamilyCode）。
+const codeFont = "Consolas, 'Courier New', monospace"
+
+// codeStyle / kbdStyle 是 antd typography 的重置样式（mixins.js getResetStyles），
+// 数值为 antd 字面量：code 底 rgba(150,150,150,0.1)、kbd 底 rgba(150,150,150,0.06)，
+// 描边 rgba(100,100,100,0.2)（kbd 底边 2px），圆角 3。
+func codeStyle(c *ui.Context, s string) ui.Element {
 	t := c.Theme()
 	return ui.Text(c, s).
-		FontSize(internal.FontText(t, 0.86)).
+		FontSize(internal.FontText(t, 0.85)).
+		Font(codeFont).
 		TextColor(t.Text).
-		Background(internal.LayoutBg(t).Mix(t.Text, 0.06)).
-		Border(1, t.Border).
-		Radius(t.Radius*0.6).
+		Background(internal.CodeBg).
+		Border(1, internal.CodeBorder).
+		Radius(t.Space(0.75)).
+		Padding(t.Space(0.5), t.Space(1))
+}
+
+func kbdStyle(c *ui.Context, s string) ui.Element {
+	t := c.Theme()
+	return ui.Text(c, s).
+		FontSize(internal.FontText(t, 0.9)).
+		Font(codeFont).
+		TextColor(t.Text).
+		Background(internal.KeyboardBg).
+		Border(1, internal.CodeBorder).
+		Radius(t.Space(0.75)).
 		Padding(t.Space(0.5), t.Space(1))
 }
 

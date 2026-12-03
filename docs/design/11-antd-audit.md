@@ -71,9 +71,9 @@ Go API 的命名尽量贴 antd 6.7.2 的属性名，减少熟悉 antd 的使用�
 
 | 分类 | 控件页 | 片段 | 状态 | 发现（规范 / 示例 / API / 样式） | 修复 |
 | --- | --- | --- | --- | --- | --- |
-| 通用 | Title | 2 | ⏳ | | |
-| 通用 | Paragraph | 2 | ⏳ | | |
-| 通用 | Code | 2 | ⏳ | | |
+| 通用 | Title | 2 | 🔧 | 规范：H2 字号 29（antd fontSizeHeading2 = 30）；无行高（MyGo 默认 1.33，antd 标题 1.4 / H5 1.5）。示例：与 Paragraph 页重复的「标题」「标题级别」两卡内容相同。API：`Title(c, s, level)` 简洁 ✅ | H2 → 2.14rem（30px）；按级别设行高；示例去重，标题页改为 antd「标题组件」（h1–h5 Ant Design） |
+| 通用 | Paragraph | 3 | 🔧 | 规范：正文行高用 MyGo 默认 1.33（antd 1.5715）；secondary 用 0.65 文字色（antd colorTextDescription = 0.45）；mark 底色用 Warning 24% 透明度（antd gold-2 #ffe58f）；缺 success / warning / danger / disabled 类型。示例：缺 文本类型、可复制、省略号（antd 三个独立 demo）。API：缺 copyable / ellipsis / type | 行高 1.5715；secondary → TextTertiary；mark → `BgHoverColor(Warning)`（gold-2）；新增 `TextSuccess/TextWarning/TextDanger/TextDisabled/Type`、`Copyable/CopyText`（悬停出现复制按钮，3 秒「复制成功」）、`Ellipsis(rows)`；示例按 antd 重排为 基本 / 文本与超链接组件 / 可复制 / 省略号 |
+| 通用 | Code | 1 | 🔧 | 规范：底色 / 描边 / 圆角 / 内边距为估算值（antd 字面量 rgba(150,150,150,0.1) / rgba(100,100,100,0.2) / 3px / 0.2em 0.4em），字号 0.86（antd 85%）；非等宽字体（antd fontFamilyCode）。示例：缺键盘样式（kbd）与代码块（pre）。API：缺 `Keyboard` / `CodeBlock` | 精确复刻 code / kbd / pre 三种重置样式（`internal.CodeBg/KeyboardBg/CodeBorder`，Consolas 等宽）；新增 `Keyboard`、`CodeBlock`；示例改为「行内代码与代码块」 |
 | 通用 | Button | 12 | 🔧 | 规范：① 禁用态用 MyGo 半透明置灰，非 antd 配色；② loading 态未降透明度（antd 0.65）且 spinner 恒为主色（实底上蓝底蓝图）；③ 彩色描边按钮 hover 出浅底（antd 底色不变）；④ 文字按钮 hover 用灰底（antd 彩色文字按钮出对应浅底）；⑤ 默认实底是灰（antd `colorBgSolid` 黑 / 暗）；⑥ 小号圆角 6（antd 4）、大号 6（antd 8）；⑦ 小号内边距 12（antd 8）；⑧ 两个汉字未插空隙（antd autoInsertSpace）；⑨ 链接 hover 用色板 5（antd colorLinkHover = 色板 4）。示例：缺 按钮图标 / 图标位置 / 不可用（全类型）/ 加载中（点击进入）/ 危险按钮 / 幽灵 / Block / 自动插入空格；状态示例把危险 / 禁用 / 加载混在一张卡片。API：缺 icon / shape / ghost / iconPlacement / autoInsertSpace。样式：见规范项 | `ant/button.go` 重写：禁用配色 `buttonDisabled` + `DimDisabled(false)`；loading `Opacity(0.65)` + 同色 spinner；`buttonPalette2` 按 6.7.2 `variant.js` 逐条复刻；`ButtonPaddingX` / `ControlRadius`；autoInsertSpace（letter-spacing 0.34em + 负外边距，文本节点完整）；新增 `WithIcon` / `Shape` / `Ghost` / `IconPlacement` / `AutoInsertSpace`；示例扩至 12 个 |
 | 布局 | Divider | 6 | ⏳ | | |
 | 布局 | Space | 5 | ⏳ | | |
@@ -176,6 +176,8 @@ Go API 的命名尽量贴 antd 6.7.2 的属性名，减少熟悉 antd 的使用�
 - **点击波纹（Wave）**：antd 实心 / 描边按钮点击有扩散波纹；MyGo 无对应动效原语，桌面端 antd（如 Ant Design Avalonia）同样省略，不实现。
 - **`href` 按钮**：antd 的 `href` 使按钮成为链接；桌面端用 `ant.Hyperlink`，Button 不提供 `Href`。
 - **字体族**：antd `-apple-system, Segoe UI, Roboto…`；本库 Windows 显式 `Microsoft YaHei`（避免 DirectWrite 回退宋体），其余平台取系统默认。
+- **正文行高**：antd `lineHeight` 1.5715（14px → 22px）、标题 1.4；MyGo `ui.Text` 默认约 1.33 且 Theme 无行高槽位。`ant.Title` / `ant.Paragraph` 已按 antd 设行高，控件内部的 `ui.Text`（按钮、标签等单行文本）保持 MyGo 默认——单行居中文本不受影响。
+- **Typography 的 ellipsis 可展开 / 可编辑 / shimmer**：可展开需要「文本是否溢出」的测量接口、shimmer 需要渐变文字动画，MyGo 暂无对应原语；可编辑见独立的 `EditableText` 控件页。
 
 ## 6. 轮次记录
 

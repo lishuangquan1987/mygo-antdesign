@@ -1,4 +1,6 @@
 // Package typography 提供 Typography 控件的示例。
+// 示例清单对齐 antd 6.7.2 Typography 文档：基本 / 标题组件 / 文本与超链接组件 /
+// 可复制 / 省略号。
 package typography
 
 import (
@@ -19,63 +21,81 @@ func Demo() samples.WidgetDemo {
 		Name:     "Typography",
 		Package:  "ant",
 		Category: samples.CatGeneral,
-		Summary:  "排版：五级标题、正文变体（次要/加粗/删除线）、行内代码。",
+		Summary:  "排版：五级标题、文本类型与装饰、行内代码 / 键盘样式、可复制、省略号。",
 		Samples: []samples.Sample{
 			{
-				Title:       "标题",
-				Page:        "Title",
-				Description: "H1–H5 五级标题，字号对齐 antd Typography.Title，随基准字号缩放。",
+				Title:       "基本",
+				Description: "文档样例：标题、段落、行内代码、键盘样式与超链接混排。",
+				Code:        samples.Extract(demoSrc, "basic"),
+				View:        Basic,
+				Page:        "Paragraph",
+			},
+			{
+				Title:       "标题组件",
+				Description: "H1–H5 五级标题：字号 38 / 30 / 24 / 20 / 16，字重 600，随基准字号缩放。",
 				Code:        samples.Extract(demoSrc, "titles"),
 				View:        Titles,
-			},
-			{
-				Title:       "文本与文本组件",
-				Page:        "Paragraph",
-				Description: "次要、加粗、删除线、下划线、斜体与高亮等文本变体。",
-				Code:        samples.Extract(demoSrc, "texts"),
-				View:        Texts,
-			},
-			{
-				Title:       "行内代码",
-				Page:        "Code",
-				Description: "Code 展示行内代码样式（容器底色 + 描边）。",
-				Code:        samples.Extract(demoSrc, "code"),
-				View:        Code,
-			},
-			{
-				Title:       "文字状态",
-				Description: "Secondary / Delete / Marked / Italic / Underline / Strong 组合。",
-				Code:        samples.Extract(demoSrc, "textstates"),
-				View:        TextStatesDemo,
-				Page:        "Paragraph",
-			},
-			{
-				Title:       "标题级别",
-				Description: "Title 五级标题，字号与字重递减。",
-				Code:        samples.Extract(demoSrc, "titlelevels"),
-				View:        TitleLevelsDemo,
 				Page:        "Title",
 			},
 			{
-				Title:       "多段代码",
-				Description: "Code 行内代码与独立代码块混排。",
-				Code:        samples.Extract(demoSrc, "codeblocks"),
-				View:        CodeBlocksDemo,
+				Title:       "文本与超链接组件",
+				Description: "内置不同样式的文本（类型 / 标记 / 代码 / 键盘 / 装饰）以及超链接。",
+				Code:        samples.Extract(demoSrc, "texts"),
+				View:        Texts,
+				Page:        "Paragraph",
+			},
+			{
+				Title:       "可复制",
+				Description: "Copyable 在文本末尾提供复制按钮：悬停出现，点击复制并提示「复制成功」；CopyText 可替换复制内容。",
+				Code:        samples.Extract(demoSrc, "copyable"),
+				View:        Copyable,
+				Page:        "Paragraph",
+			},
+			{
+				Title:       "省略号",
+				Description: "Ellipsis 限制显示行数：单行或多行溢出以「…」结尾。",
+				Code:        samples.Extract(demoSrc, "ellipsis"),
+				View:        EllipsisDemo,
+				Page:        "Paragraph",
+			},
+			{
+				Title:       "行内代码与代码块",
+				Description: "Code 行内代码与 CodeBlock 代码块：等宽字体、浅灰底、灰描边。",
+				Code:        samples.Extract(demoSrc, "code"),
+				View:        CodeDemo,
 				Page:        "Code",
 			},
 		},
 	}
 }
 
+// sample:basic
+func Basic(c *ui.Context) {
+	col := ui.Column(c).FillWidth().Gap(c.Theme().Space(4))
+	col.Children(func() {
+		ant.Title(c, "介绍", ant.H2)
+		ant.Paragraph(c, "蚂蚁的企业级产品是一个庞大且复杂的体系，这类产品不仅量级巨大且功能复杂，而且变动和并发频繁。")
+		ant.Paragraph(c, "我们提供设计资源文件（Sketch 与 Axure），来帮助业务快速设计出高质量的产品原型。", ant.Strong())
+		row := ui.Row(c).Gap(c.Theme().Space(1)).AlignItems(ui.Center)
+		row.Children(func() {
+			ant.Paragraph(c, "按")
+			ant.Keyboard(c, "Esc")
+			ant.Paragraph(c, "键退出编辑……")
+		})
+	})
+}
+
+// /sample
+
 // sample:titles
 func Titles(c *ui.Context) {
 	col := ui.Column(c).FillWidth().Gap(4)
 	col.Children(func() {
-		ant.Title(c, "一级标题", ant.H1)
-		ant.Title(c, "二级标题", ant.H2)
-		ant.Title(c, "三级标题", ant.H3)
-		ant.Title(c, "四级标题", ant.H4)
-		ant.Title(c, "五级标题", ant.H5)
+		ant.Title(c, "h1. Ant Design", ant.H1)
+		ant.Title(c, "h2. Ant Design", ant.H2)
+		ant.Title(c, "h3. Ant Design", ant.H3)
+		ant.Title(c, "h4. Ant Design", ant.H4)
+		ant.Title(c, "h5. Ant Design", ant.H5)
 	})
 }
 
@@ -83,70 +103,71 @@ func Titles(c *ui.Context) {
 
 // sample:texts
 func Texts(c *ui.Context) {
-	col := ui.Column(c).FillWidth().Gap(6)
+	col := ui.Column(c).FillWidth().Gap(c.Theme().Space(1))
 	col.Children(func() {
-		ant.Paragraph(c, "默认正文，颜色跟随主题主文本色。")
-		ant.Paragraph(c, "次要文本，用于辅助说明。", ant.Secondary())
-		ant.Paragraph(c, "加粗文本", ant.Strong())
-		ant.Paragraph(c, "删除文本", ant.Delete())
-		ant.Paragraph(c, "下划线文本", ant.Underline())
-		ant.Paragraph(c, "高亮文本", ant.Marked())
+		ant.Paragraph(c, "Ant Design（默认）")
+		ant.Paragraph(c, "Ant Design（次要）", ant.Secondary())
+		ant.Paragraph(c, "Ant Design（成功）", ant.TextSuccess())
+		ant.Paragraph(c, "Ant Design（警告）", ant.TextWarning())
+		ant.Paragraph(c, "Ant Design（危险）", ant.TextDanger())
+		ant.Paragraph(c, "Ant Design（禁用）", ant.TextDisabled())
+		ant.Paragraph(c, "Ant Design（标记）", ant.Marked())
+		row := ui.Row(c).Gap(c.Theme().Space(0.5)).AlignItems(ui.Center)
+		row.Children(func() {
+			ant.Paragraph(c, "Ant Design")
+			ant.Code(c, "code")
+		})
+		row2 := ui.Row(c).Gap(c.Theme().Space(0.5)).AlignItems(ui.Center)
+		row2.Children(func() {
+			ant.Paragraph(c, "Ant Design")
+			ant.Keyboard(c, "keyboard")
+		})
+		ant.Paragraph(c, "Ant Design（下划线）", ant.Underline())
+		ant.Paragraph(c, "Ant Design（删除线）", ant.Delete())
+		ant.Paragraph(c, "Ant Design（加粗）", ant.Strong())
+		ant.Paragraph(c, "Ant Design（斜体）", ant.Italic())
+		ant.Hyperlink(c, "Ant Design（链接）", "https://ant.design")
+	})
+}
+
+// /sample
+
+// sample:copyable
+func Copyable(c *ui.Context) {
+	col := ui.Column(c).FillWidth().Gap(c.Theme().Space(1))
+	col.Children(func() {
+		ant.Paragraph(c, "这是一段可复制的文本。", ant.Copyable())
+		ant.Paragraph(c, "订单号", ant.Copyable(), ant.CopyText("202411260001"))
+	})
+}
+
+// /sample
+
+// sample:ellipsis
+func EllipsisDemo(c *ui.Context) {
+	long := "Ant Design, a design language for background applications, is refined by Ant UED Team. " +
+		"Ant Design, a design language for background applications, is refined by Ant UED Team."
+	col := ui.Column(c).FillWidth().Gap(c.Theme().Space(2))
+	col.Children(func() {
+		ant.Paragraph(c, long, ant.Ellipsis(1))
+		ant.Paragraph(c, long, ant.Ellipsis(2))
+		ant.Paragraph(c, long)
 	})
 }
 
 // /sample
 
 // sample:code
-func Code(c *ui.Context) {
-	row := ui.Row(c).Gap(4).AlignItems(ui.Center)
-	row.Children(func() {
-		ant.Paragraph(c, "运行")
-		ant.Code(c, "go run ./cmd/server")
-		ant.Paragraph(c, "启动服务。")
-	})
-}
-
-// /sample
-
-// sample:textstates
-func TextStatesDemo(c *ui.Context) {
-	col := ui.Column(c).FillWidth().Gap(c.Theme().Space(1))
+func CodeDemo(c *ui.Context) {
+	t := c.Theme()
+	col := ui.Column(c).FillWidth().Gap(t.Space(2))
 	col.Children(func() {
-		ant.Paragraph(c, "次要文本", ant.Secondary())
-		ant.Paragraph(c, "标记文本", ant.Marked())
-		ant.Paragraph(c, "删除文本", ant.Delete())
-		ant.Paragraph(c, "斜体文本", ant.Italic())
-		ant.Paragraph(c, "下划线文本", ant.Underline())
-		ant.Paragraph(c, "加粗文本", ant.Strong())
-	})
-}
-
-// /sample
-
-// sample:titlelevels
-func TitleLevelsDemo(c *ui.Context) {
-	col := ui.Column(c).FillWidth().Gap(c.Theme().Space(1))
-	col.Children(func() {
-		ant.Title(c, "一级标题", ant.H1)
-		ant.Title(c, "二级标题", ant.H2)
-		ant.Title(c, "三级标题", ant.H3)
-		ant.Title(c, "四级标题", ant.H4)
-		ant.Title(c, "五级标题", ant.H5)
-	})
-}
-
-// /sample
-
-// sample:codeblocks
-func CodeBlocksDemo(c *ui.Context) {
-	col := ui.Column(c).FillWidth().Gap(c.Theme().Space(2))
-	col.Children(func() {
-		row := ui.Row(c).Gap(c.Theme().Space(2)).AlignItems(ui.Center)
+		row := ui.Row(c).Gap(t.Space(1)).AlignItems(ui.Center)
 		row.Children(func() {
 			ant.Paragraph(c, "安装命令：")
 			ant.Code(c, "go get github.com/lishuangquan1987/mygo-antdesign")
 		})
-		ant.Code(c, "ant.Apply(c, ant.Light())")
+		ant.CodeBlock(c, "ant.Apply(c, ant.Light())\nant.Button(c, \"保存\", ant.Primary())")
 	})
 }
 

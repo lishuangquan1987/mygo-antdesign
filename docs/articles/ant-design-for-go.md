@@ -97,7 +97,7 @@ make tokens    # tokens/light-standard.json、dark-*.json、tokens.css
 | --- | --- | --- | --- |
 | 范式 | 即时模式（`view = f(state)`） | 保留式（Widget 树 + 绑定） | 即时模式（低层） |
 | 视觉基准 | Ant Design Token（antd 6 默认值） | Material 风格 | 自绘，无内置设计系统 |
-| 控件数量 | 158 个构造函数 / 99 页示例 | 较多，Material 语义 | 少，需自建 |
+| 控件数量 | 160 个构造函数 / 99 页示例 | 较多，Material 语义 | 少，需自建 |
 | 主题能力 | 运行时切亮暗 / 品牌色 / 双密度 + Token 导出 | 主题（Theme 接口） | 自行实现 |
 | cgo | 无 | 无（移动端除外） | 无 |
 | 适合 | 后台工具、上位机、IDE 风格应用 | 通用跨端（含移动） | 自绘要求高的场景 |

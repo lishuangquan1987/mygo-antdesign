@@ -83,6 +83,15 @@ func BgElevated(t *ui.Theme) ui.Color {
 // SplitColor antd colorSplit：分割线。亮 rgba(5,5,5,0.06)、暗 rgba(253,253,253,0.12)。
 func SplitColor(t *ui.Theme) ui.Color { return inkAlpha(t, 0.06, 0.12) }
 
+// Typography 重置样式的字面量（antd typography/style/mixins.js getResetStyles）：
+// 行内代码底色 rgba(150,150,150,0.1)、键盘底色 rgba(150,150,150,0.06)、
+// 描边 rgba(100,100,100,0.2)。半透明灰叠在容器色上，亮暗主题同值。
+var (
+	CodeBg     = ui.RGB(150, 150, 150).Alpha(0.1)
+	KeyboardBg = ui.RGB(150, 150, 150).Alpha(0.06)
+	CodeBorder = ui.RGB(100, 100, 100).Alpha(0.2)
+)
+
 func fillAlpha(t *ui.Theme, light, dark float32) float32 {
 	if IsDark(t) {
 		return dark

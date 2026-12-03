@@ -148,18 +148,21 @@ func Upload(c *ui.Context, opts ...UploadOption) ui.Element {
 		zone.Children(func() {
 			body := ui.Column(c).Gap(t.Space(2)).AlignItems(ui.Center)
 			body.Children(func() {
-				Icon(c, IconUpload, t.Space(10), WithColor(t.Accent))
-				ui.Text(c, cfg.hint).TextColor(t.Text).FontSize(internal.Rem(t, 1.14))
+				Icon(c, IconUpload, t.Space(12), WithColor(t.Accent)) // antd 拖放图标 48px 主色
+				ui.Text(c, cfg.hint).TextColor(t.Text).FontSize(internal.ControlFont(t, Large))
 				if cfg.accept != "" {
-					ui.Text(c, "支持 "+cfg.accept).TextColor(t.TextMuted).FontSize(t.FontSize)
+					ui.Text(c, "支持 "+cfg.accept).TextColor(internal.TextTertiary(t)).FontSize(t.FontSize)
 				}
 			})
 		})
 		// 悬停高亮：文件拖入时边框与底色切换为品牌色。
 		if zone.FileDragOver() {
-			zone.Background(t.Accent.Mix(internal.LayoutBg(t), 0.92)).Border(1, t.Accent)
+			zone.Background(BgColor(t, t.Accent)).Border(1, t.Accent)
 		} else {
-			zone.Background(t.Surface).Border(1, t.Border)
+			zone.Background(internal.FillAlter(t)).Border(1, t.Border)
+			if zone.Hovered() {
+				zone.Border(1, t.Accent) // antd Dragger 悬停描边主色
+			}
 			zone.BorderStyle(ui.BorderDashed)
 		}
 		// 接受系统文件拖入。

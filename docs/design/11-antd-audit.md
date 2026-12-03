@@ -143,7 +143,7 @@ Go API 的命名尽量贴 antd 6.7.2 的属性名，减少熟悉 antd 的使用�
 | 数据展示 | Tree | 3 | 🔧 | 规范：原实现直接用 MyGo 原生 Tree（系统缩进与箭头、无选中态）；antd 为 28px 节点、每层缩进 24、12px 展开箭头、标题内边距 0 4 圆角 6、悬停 colorBgTextHover、选中 colorPrimaryBg + 主色。示例：缺选中态。API：无 selectedKeys | 自绘为 antd Tree；新增 `TreeSelected(&key)`；示例补选中态 |
 | 数据录入 | Cascader | 2 | ⏳ | | |
 | 数据录入 | TreeSelect | 2 | ⏳ | | |
-| 数据录入 | Upload | 5 | ⏳ | | |
+| 数据录入 | Upload | 5 | 🔧 | 规范：拖放区白底（antd colorFillAlter 底 + 虚线 colorBorder，悬停描边主色）、拖入态底色用主色混合（antd colorPrimaryBg）、图标 40px（antd 48px）、说明文字 16px ✓ 但提示文字 0.65（antd colorTextDescription）。示例 ✅（基本 / 多文件 / 提示 / 已有文件 / 图片卡片）。API ✅ | 底色 / 悬停 / 拖入态色阶、图标 48px、提示 0.45 |
 | 数据录入 | Transfer | 4 | ⏳ | | |
 | 数据展示 | Carousel | 2 | ⏳ | | |
 | 数据展示 | QRCode | 2 | ⏳ | | |
@@ -198,4 +198,5 @@ Go API 的命名尽量贴 antd 6.7.2 的属性名，减少熟悉 antd 的使用�
   DateInput / TimeInput 审核为 📝（格式跟随 mygo.App.Region，日历面板待 antd 化）。
 - **第 6–7 轮**：Card / Descriptions / Statistic、Avatar（自绘）/ Empty / Result、Timeline / Collapse / List、Alert 均已对齐；
   第 6 轮的两次提交因 GitHub 不可延后到第 7 轮推送成功。
-  下一轮：Modal / Message / Notification / Progress / Skeleton / Tooltip / Popover / Drawer（反馈组），再回到 ColorPicker / Autocomplete / Mentions / Upload / Table / Tree。
+- **第 8–9 轮**：Modal / Drawer / Message（antd 样式 toast 视口）/ Tooltip / Popover / Popconfirm、Table 行色、Tree 自绘（`TreeSelected`）、Upload 拖放区。
+  下一轮：Transfer / Cascader / TreeSelect / Carousel / QRCode / ColorPicker / Autocomplete / Mentions，然后剩余的反馈组（Notification / Spin / Tour / Watermark）与其他组。

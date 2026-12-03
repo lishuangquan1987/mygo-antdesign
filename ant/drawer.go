@@ -66,20 +66,24 @@ func Drawer(c *ui.Context, open *bool, title string, body func(), opts ...Drawer
 			panel.AttachTo(backdrop, ui.AnchorTopRight, ui.AnchorTopRight)
 
 			panel.Children(func() {
-				// 标题栏。
+				// 标题栏：内边距 16px 24px（高 56）、标题 16px/600、底线 colorSplit；
+				// 关闭按钮悬停出浅底、图标 colorTextTertiary。
 				head := ui.Row(c).FillWidth().
 					Height(t.Space(14)).
 					Padding(0, t.Space(6)).
 					Justify(ui.SpaceBetween).
 					AlignItems(ui.Center).
-					Border(1, t.Border)
+					Border(1, internal.SplitColor(t))
 				head.BorderWidth(0, 0, 1, 0)
 				head.Children(func() {
-					ui.Text(c, title).TextColor(t.Text).FontSize(internal.Rem(t, 1.14)).FontWeight(600)
+					ui.Text(c, title).TextColor(t.Text).FontSize(internal.ControlFont(t, Large)).FontWeight(600)
 					if cfg.closable {
-						closeBtn := ui.ButtonBase(c).Size(t.Space(6), t.Space(6)).Radius(t.Radius).Center().Label("关闭")
+						closeBtn := ui.ButtonBase(c).Size(t.Space(8), t.Space(8)).Radius(t.Radius).Center().Label("关闭")
+						if closeBtn.Hovered() {
+							closeBtn.Background(internal.FillSecondary(t))
+						}
 						closeBtn.Children(func() {
-							Icon(c, Close, t.Space(3), WithColor(t.TextMuted))
+							Icon(c, Close, t.Space(3), WithColor(internal.TextTertiary(t)))
 						})
 						if closeBtn.Clicked() {
 							*open = false

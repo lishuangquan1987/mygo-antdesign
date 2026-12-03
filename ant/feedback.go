@@ -238,14 +238,19 @@ func Modal(c *ui.Context, open *bool, title string, body func(), opts ...ModalOp
 				ui.Animation{Duration: 200 * time.Millisecond, NonMotion: true})
 			panel.Scale(scale, scale).Opacity(fade)
 			panel.Children(func() {
-				// 头部：标题 + 关闭。
-				head := ui.Row(c).FillWidth().Padding(t.Space(5), t.Space(6), t.Space(2), t.Space(6)).
+				// antd Modal：内容区内边距 20px 24px；头部下留 16px、底部操作区上留 12px；
+				// 关闭按钮 32px 见方、悬停出浅底、图标 colorTextTertiary。
+				head := ui.Row(c).FillWidth().Padding(t.Space(5), t.Space(6), t.Space(4), t.Space(6)).
 					Justify(ui.SpaceBetween).AlignItems(ui.Center)
 				head.Children(func() {
-					ui.Text(c, title).FontSize(internal.Rem(t, 1.14)).FontWeight(600).TextColor(t.Text)
-					x := ui.ButtonBase(c).Size(t.Space(5), t.Space(5)).Center().Label("关闭")
+					ui.Text(c, title).FontSize(internal.ControlFont(t, Large)).LineHeight(1.4).
+						FontWeight(600).TextColor(t.Text)
+					x := ui.ButtonBase(c).Size(t.Space(8), t.Space(8)).Radius(t.Radius).Center().Label("关闭")
+					if x.Hovered() {
+						x.Background(internal.FillSecondary(t))
+					}
 					x.Children(func() {
-						Icon(c, Close, t.Space(2.5), WithColor(t.TextMuted))
+						Icon(c, Close, t.Space(3), WithColor(internal.TextTertiary(t)))
 					})
 					if x.Clicked() {
 						*open = false
@@ -254,11 +259,11 @@ func Modal(c *ui.Context, open *bool, title string, body func(), opts ...ModalOp
 						}
 					}
 				})
-				// 内容。
-				content := ui.Column(c).FillWidth().Padding(t.Space(2), t.Space(6), t.Space(4), t.Space(6)).Gap(t.Space(2))
+				// 内容：左右 24px，不再额外加上下内边距（头 / 脚已留白）。
+				content := ui.Column(c).FillWidth().Padding(0, t.Space(6)).Gap(t.Space(2))
 				content.Children(body)
 				// 底部操作区。
-				foot := ui.Row(c).FillWidth().Padding(t.Space(4), t.Space(6)).
+				foot := ui.Row(c).FillWidth().Padding(t.Space(3), t.Space(6), t.Space(5), t.Space(6)).
 					Gap(t.Space(2)).Justify(ui.End)
 				foot.Children(func() {
 					if !cfg.hideCancel {
@@ -300,7 +305,8 @@ func MessageDuration(d time.Duration) MessageOption {
 	return func(c *messageConfig) { c.timeout = d }
 }
 
-// Message 轻提示（antd message）：底部短暂出现的全局消息。
+// Message 轻提示（antd message）：窗口顶部居中短暂出现的全局消息，白底胶囊 +
+// 语义色图标（success / warning / error / info）：
 //
 //	ant.Message(c, "已保存", ant.MessageType("success"))
 func Message(c *ui.Context, text string, opts ...MessageOption) {
@@ -308,11 +314,42 @@ func Message(c *ui.Context, text string, opts ...MessageOption) {
 	for _, o := range opts {
 		o(cfg)
 	}
-	if cfg.typ == "" && cfg.timeout == 0 {
-		c.Toast(text)
-		return
-	}
 	c.AddToast(ui.Toast{ID: text, Title: text, Type: cfg.typ, Timeout: cfg.timeout})
+}
+
+// antToastViewport 渲染窗口内的 MyGo 轻提示（AddToast），外观对齐 antd message：
+// 顶部居中、白底、圆角 8、二级阴影、内边距 9px 12px、16px 语义色图标 + 8px 间距、
+// 14px 文字。由 Apply 每帧调用一次，所有使用 ant 主题的应用自动获得。
+func antToastViewport(c *ui.Context) {
+	t := c.Theme()
+	ui.ToastViewportBase(c, func(viewport ui.Element, toasts []ui.Toast) {
+		viewport.Padding(t.Space(2), 0).AlignItems(ui.Center).Justify(ui.Start).Gap(t.Space(2))
+		for _, msg := range toasts {
+			msg := msg
+			toast := ui.ToastBase(c, msg)
+			toast.Root.Row().Gap(t.Space(2)).
+				Padding(t.Space(2.25), t.Space(3)).
+				Radius(internal.ControlRadius(t, Large)).
+				Background(t.Surface).
+				Border(1, internal.BorderSecondary(t)).
+				Shadow(0, t.Space(1.5), t.Space(4), 0, internal.PanelShadow(t)).
+				AlignItems(ui.Center)
+			toast.Root.Children(func() {
+				// 语义色图标（antd message 的 CheckCircleOutlined 等）。
+				color, typ := t.Accent, AlertInfo
+				switch msg.Type {
+				case "success":
+					color, typ = t.Success, AlertSuccess
+				case "error":
+					color, typ = t.Danger, AlertError
+				case "warning":
+					color, typ = t.Warning, AlertWarning
+				}
+				alertGlyph(c, typ, color)
+				ui.Text(c, msg.Title).TextColor(t.Text).FontSize(t.FontSize).SingleLine()
+			})
+		}
+	})
 }
 
 // MessageTypeTyped 带类型的轻提示（success / warning / error / info）。

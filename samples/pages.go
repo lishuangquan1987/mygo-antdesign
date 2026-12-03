@@ -355,7 +355,7 @@ var pageSummary = map[string]string{
 	// 反馈
 	"Alert":        "提示条：info/success/warning/error 四级别，可关闭。",
 	"Modal":        "对话框：打开时缩放淡入，头部/内容/底部操作区。",
-	"Message":      "轻提示：底部短暂出现的全局消息。",
+	"Message":      "轻提示：顶部居中短暂出现的全局消息，带语义色图标。",
 	"Progress":     "进度条：线形 8px 条高 + 百分比文字。",
 	"Spin":         "加载中：指示器 + 提示文字，可容器内居中。",
 	"Tooltip":      "文字提示：悬停 0.6s 显示反色气泡。",

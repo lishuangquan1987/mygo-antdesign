@@ -149,10 +149,10 @@ Go API 的命名尽量贴 antd 6.7.2 的属性名，减少熟悉 antd 的使用�
 | 数据展示 | QRCode | 2 | ⏳ | | |
 | 数据展示 | ColorWell | 2 | ⏳ | | |
 | 反馈 | Alert | 6 | 🔧 | 规范：图标为实心圆底白字（antd 默认为 outlined 图标：语义色圆环 + 勾 / 叉 / 感叹号 / i）、底 / 描边用语义色混合（antd 为色板 1 号 / 3 号）、标题 500 字重（antd 常规）、描述 12px 0.65（antd 14px colorTextDescription）、关闭图标 10px 次要色（antd colorIcon / 悬停 colorTextHeading）。示例 ✅（四级别 / 可关闭 / 描述 / 无图标 / 横幅）。API ✅ | 底 / 描边改色板精确值、outlined 图标、标题常规字重、描述 14px 0.45、关闭图标色阶 |
-| 反馈 | Modal | 4 | ⏳ | | |
-| 反馈 | Message | 2 | ⏳ | | |
+| 反馈 | Modal | 4 | 🔧 | 规范：内容区上下内边距 8 / 16（antd 内容区统一 20px 24px、头部下 16、底部操作区上 12 下 20）、关闭按钮 20px 无悬停态、图标 10px 次要色（antd 32px、悬停浅底、图标 colorTextTertiary）、标题行高不足。示例 ✅（基本 / 自定义按钮 / 确认对话 / 表单）。API ✅ | 内边距与关闭按钮对齐 antd |
+| 反馈 | Message | 2 | 🔧 | 规范：原实现走 MyGo 默认 toast 视口（系统样式、底部）；antd message 为顶部居中白底胶囊（圆角 8、二级阴影、内边距 9px 12px、16px 语义色图标 + 14px 文字）。示例 ✅（基本 / 类型）。API：`Message(c, text, opts...)` ✅ | `Apply` 内每帧渲染 antd 样式的 `ToastViewportBase`（与 MyGo 默认视口互斥），所有 ant 应用自动获得；探针程序核对 |
 | 反馈 | Progress | 4 | 🔧 | 规范：线形 8px、圆角 100、轨道 colorFillSecondary、文字 14px colorText 均已对齐；status=success / error 时仍显示百分比（antd 以勾 / 叉图标代替）。示例 ✅（线形 / 环形 / 状态）。API ✅ | 状态为 success / error 时显示语义色图标 |
-| 反馈 | Drawer | 3 | ⏳ | | |
+| 反馈 | Drawer | 3 | 🔧 | 规范：标题栏底线 colorBorder（antd colorSplit）、关闭按钮 24px 无悬停态、图标 0.65（antd 32px、悬停浅底、图标 colorTextTertiary）。示例 ✅（基本 / 宽度 / 表单）。API ✅ | 底线 colorSplit、关闭按钮对齐 antd |
 | 数据展示 | Tour | 2 | ⏳ | | |
 | 反馈 | Popconfirm | 2 | ⏳ | | |
 | 反馈 | Spin | 2 | ⏳ | | |

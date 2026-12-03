@@ -15,6 +15,8 @@ import "github.com/egoist/mygo/ui"
 // WithFollowSystem()（见 ADR 0002）。
 func Apply(c *ui.Context, t *AntToken) {
 	c.SetTheme(t.build(c))
+	// 轻提示视口：antd message 外观（每帧调用一次，与 MyGo 的默认视口互斥）。
+	antToastViewport(c)
 }
 
 // Sub 返回一个局部主题容器：Children 内的控件用 t 构建，弹出层、菜单、

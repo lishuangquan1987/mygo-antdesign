@@ -45,7 +45,7 @@ func TestDropdownMenu(t *testing.T) {
 			{Label: "编辑", OnSelect: func() { selected = "编辑" }},
 			{Separator: true},
 			{Label: "删除", Danger: true, OnSelect: func() { selected = "删除" }},
-		})
+		}, ant.DropdownTrigger("click"))
 	}
 	tt := ui.NewTester(view, 320, 200)
 	tt.Frame()
@@ -53,8 +53,8 @@ func TestDropdownMenu(t *testing.T) {
 		t.Fatalf("点击菜单按钮失败: %v", err)
 	}
 	tt.Frame()
-	// 菜单在独立弹层渲染（HasText 扫不到），直接用 ChooseMenuItem 选择。
-	if err := tt.ChooseMenuItem("编辑"); err != nil {
+	// 菜单是 PopoverBase 浮层里的真实元素，可按文字点击。
+	if err := tt.Click("编辑"); err != nil {
 		t.Fatalf("选择菜单项失败: %v", err)
 	}
 	tt.Frame()

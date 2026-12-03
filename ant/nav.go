@@ -5,6 +5,7 @@ import (
 	"strconv"
 	"strings"
 	"sync"
+	"time"
 
 	"github.com/egoist/mygo/ui"
 
@@ -229,14 +230,28 @@ type DropdownOption func(*dropdownConfig)
 
 type dropdownConfig struct {
 	disabled bool
+	trigger  string         // "hover"（默认，antd trigger）或 "click"
+	button   []ButtonOption // 触发按钮外观（默认 default 型 + 下拉箭头）
 }
 
 // DropdownDisabled 禁用触发按钮。
 func DropdownDisabled(b bool) DropdownOption { return func(c *dropdownConfig) { c.disabled = b } }
 
-// MenuItemData 下拉菜单项（antd Menu.Item）。
+// DropdownTrigger 设置触发方式（antd trigger）："hover"（默认）悬停弹出、
+// "click" 点击弹出。
+func DropdownTrigger(mode string) DropdownOption { return func(c *dropdownConfig) { c.trigger = mode } }
+
+// DropdownButton 自定义触发按钮外观（在默认的「default 型 + 下拉箭头」之上叠加）：
+//
+//	ant.Dropdown(c, "更多操作", items, ant.DropdownButton(ant.Text()))
+func DropdownButton(opts ...ButtonOption) DropdownOption {
+	return func(c *dropdownConfig) { c.button = append(c.button, opts...) }
+}
+
+// MenuItemData 下拉菜单项（antd Menu.Item / Menu 的 items）。
 type MenuItemData struct {
 	Label    string
+	Icon     string // 包内图标常量（可选）
 	Danger   bool
 	Disabled bool
 	// Separator 为 true 时该项是一条分隔线（Label 忽略）。
@@ -244,9 +259,10 @@ type MenuItemData struct {
 	OnSelect  func()
 }
 
-// Dropdown 下拉菜单（antd Dropdown + Menu）：
+// Dropdown 下拉菜单（antd Dropdown + Menu）：触发按钮为 default 型 + 下拉箭头，
+// 默认悬停弹出、移开关闭；菜单项 32px 高、悬停出浅底、危险项红字、禁用项 25% 文字：
 //
-//	ant.Dropdown(c, "操作", []ant.MenuItemData{
+//	ant.Dropdown(c, "更多操作", []ant.MenuItemData{
 //	    {Label: "编辑", OnSelect: app.edit},
 //	    {Separator: true},
 //	    {Label: "删除", Danger: true, OnSelect: app.remove},
@@ -254,30 +270,105 @@ type MenuItemData struct {
 func Dropdown(c *ui.Context, label string, items []MenuItemData, opts ...DropdownOption) ui.Element {
 	cfg := &dropdownConfig{}
 	for _, o := range opts {
-		o(cfg)
-	}
-	el := ui.MenuButton(c, label, func(m *ui.Menu) {
-		for _, it := range items {
-			if it.Separator {
-				m.Separator()
-				continue
-			}
-			mi := m.Item(it.Label)
-			if it.Disabled {
-				mi.Disabled(true)
-			}
-			if it.Danger {
-				mi.Danger()
-			}
-			if mi.Chosen() && it.OnSelect != nil {
-				it.OnSelect()
-			}
+		if o != nil {
+			o(cfg)
 		}
-	})
-	if cfg.disabled {
-		el.Disabled(true)
 	}
-	return el
+	t := c.Theme()
+
+	host := ui.Row(c)
+	open := ui.Local(host, "ant.dropdown.open", func() bool { return false })
+	leftAt := ui.Local(host, "ant.dropdown.leftAt", func() time.Time { return time.Time{} })
+	var anchor, trig ui.Element
+	host.Children(func() {
+		anchor = ui.Row(c)
+		anchor.Children(func() {
+			btnOpts := []ButtonOption{WithIcon(Down), IconPlacement(IconPlacementEnd)}
+			if cfg.trigger == "click" {
+				btnOpts = append(btnOpts, OnClick(func() { *open = !*open }))
+			}
+			btnOpts = append(btnOpts, cfg.button...)
+			trig = Button(c, label, btnOpts...)
+			if cfg.disabled {
+				trig.Disabled(true)
+			} else if cfg.trigger != "click" && trig.Hovered() {
+				*open = true
+				*leftAt = time.Time{}
+			}
+		})
+	})
+	if *open && cfg.disabled {
+		*open = false
+	}
+	ui.PopoverBase(c, anchor, open, func(panel ui.Element) {
+		if cfg.trigger != "click" && !anchor.Hovered() && !panel.Hovered() {
+			// 悬停模式：指针离开触发器与菜单 150ms 后再关闭（antd 的 mouseLeaveDelay），
+			// 避免跨过锚点与面板之间的缝隙时立即消失。
+			if leftAt.IsZero() {
+				*leftAt = c.Now()
+			}
+			if c.Now().Sub(*leftAt) >= 150*time.Millisecond {
+				*open = false
+			} else {
+				c.After(20 * time.Millisecond)
+			}
+		} else {
+			*leftAt = time.Time{}
+		}
+		internal.PopupPanel(t, panel)
+		menu := ui.Column(c).MinWidth(t.Space(30)).Padding(t.Space(1))
+		menu.Children(func() {
+			for _, it := range items {
+				it := it
+				if it.Separator {
+					ui.Box(c).FillWidth().Height(t.Space(0.25)).Background(internal.SplitColor(t)).
+						Margin(t.Space(1), 0)
+					continue
+				}
+				row := ui.ButtonBase(c).FillWidth().
+					Height(internal.ControlHeight(t, Small)).
+					Padding(0, t.Space(3)).
+					Radius(internal.ControlRadius(t, Small)).
+					Gap(t.Space(2))
+				fg := t.Text
+				switch {
+				case it.Disabled:
+					fg = internal.TextDisabled(t)
+				case it.Danger:
+					fg = t.Danger
+				}
+				if !it.Disabled {
+					switch {
+					case row.Pressed():
+						bg := internal.FillSecondary(t)
+						if it.Danger {
+							bg = BgHoverColor(t, t.Danger)
+						}
+						row.Background(bg)
+					case row.Hovered():
+						bg := internal.FillTertiary(t)
+						if it.Danger {
+							bg = BgColor(t, t.Danger)
+						}
+						row.Background(bg)
+					}
+				}
+				row.Children(func() {
+					if it.Icon != "" {
+						Icon(c, it.Icon, t.FontSize, WithColor(fg))
+					}
+					ui.Text(c, it.Label).TextColor(fg).FontSize(t.FontSize).SingleLine()
+				})
+				if row.Clicked() && !it.Disabled {
+					*open = false
+					if it.OnSelect != nil {
+						it.OnSelect()
+					}
+				}
+			}
+		})
+	})
+	return host
 }
 
 // PaginationOption 定制 Pagination。
@@ -580,8 +671,9 @@ func sidebarSelChosen(id string) bool {
 	return false
 }
 
-// Sidebar 侧栏导航（antd Menu / Layout.Sider）：分区 + 条目 + 选中态，
-// 复用 MyGo 的 Sidebar（键盘导航、滚动、选中项跟随）：
+// Sidebar 侧栏导航（antd Menu inline / Layout.Sider）：分区 + 条目 + 选中态，
+// 条目 40px 高、圆角 8、内边距 16，选中项 colorPrimaryBg 浅底 + 主色文字，
+// 悬停 colorBgTextHover；分区标题 14px、45% 文字色；右缘 1px colorSplit：
 //
 //	var chosen string
 //	ant.Sidebar(c, &chosen, func() {
@@ -593,40 +685,147 @@ func sidebarSelChosen(id string) bool {
 func Sidebar(c *ui.Context, selected *string, fn func(), opts ...SidebarOption) ui.Element {
 	cfg := &sidebarConfig{width: 48}
 	for _, o := range opts {
-		o(cfg)
+		if o != nil {
+			o(cfg)
+		}
 	}
 	t := c.Theme()
 	sidebarSelPush(selected)
 	defer sidebarSelPop()
-	return ui.Sidebar(c, selected, fn).
-		Width(t.Space(cfg.width)).
-		FillHeight()
+	sidebarDepthPush(0)
+	defer sidebarDepthPop()
+	col := ui.Column(c).FillHeight().Shrink(0).Width(t.Space(cfg.width)).
+		Padding(t.Space(1), 0).
+		Border(1, internal.SplitColor(t)).BorderWidth(0, 1, 0, 0)
+	col.Children(fn)
+	return col
 }
 
-// SidebarItem 侧栏条目（无图标）。选中态对齐 antd Menu：主色 12% 浅底 +
-// 主色文字（亮色 ≈ #e6f4ff/#1677ff，暗色同理派生）。
+// sidebarDepth 栈：SidebarSection 构建期间记录嵌套深度，条目据此缩进
+// （antd 分组内条目 padding-inline 为 2em = 28px）。
+var sidebarDepth struct {
+	mu     sync.Mutex
+	levels []int
+}
+
+func sidebarDepthPush(n int) {
+	sidebarDepth.mu.Lock()
+	sidebarDepth.levels = append(sidebarDepth.levels, n)
+	sidebarDepth.mu.Unlock()
+}
+
+func sidebarDepthPop() {
+	sidebarDepth.mu.Lock()
+	sidebarDepth.levels = sidebarDepth.levels[:len(sidebarDepth.levels)-1]
+	sidebarDepth.mu.Unlock()
+}
+
+func sidebarDepthCurrent() int {
+	sidebarDepth.mu.Lock()
+	defer sidebarDepth.mu.Unlock()
+	if n := len(sidebarDepth.levels); n > 0 {
+		return sidebarDepth.levels[n-1]
+	}
+	return 0
+}
+
+// SidebarItem 侧栏条目（无图标）。选中态对齐 antd Menu：colorPrimaryBg 浅底 +
+// 主色文字；悬停 colorBgTextHover。
 func SidebarItem(c *ui.Context, id, label string) ui.Element {
-	el := ui.SidebarItem(c, id, nil, label)
-	return styleSidebarItem(c, el, id)
+	return sidebarItem(c, id, label, nil)
 }
 
-// SidebarItemWithIcon 带图标的侧栏条目。
+// SidebarItemWithIcon 带图标的侧栏条目（图标 14px，与文字间隔 10px）。
 func SidebarItemWithIcon(c *ui.Context, id, label string, svg *ui.SVG) ui.Element {
-	el := ui.SidebarItem(c, id, svg, label)
-	return styleSidebarItem(c, el, id)
+	return sidebarItem(c, id, label, svg)
 }
 
-// styleSidebarItem 覆盖 MyGo 侧栏未聚焦时的灰色选中底为 antd 主色浅底。
-// 键盘聚焦时框架的焦点环仍会绘制，导航可用性不变。
-func styleSidebarItem(c *ui.Context, el ui.Element, id string) ui.Element {
-	if sidebarSelChosen(id) {
-		t := c.Theme()
-		el.Background(t.Accent.Mix(t.Surface, 0.88)).TextColor(t.Accent)
+// sidebarItem 自绘 antd Menu 条目：40px 高、左右各 4px 外边距、圆角 8、内边距 16
+// （分区内 28），点击写回 selected。
+func sidebarItem(c *ui.Context, id, label string, svg *ui.SVG) ui.Element {
+	t := c.Theme()
+	padX := t.Space(4)
+	if sidebarDepthCurrent() > 0 {
+		padX = internal.Rem(t, 2)
+	}
+	el := ui.ButtonBase(c).FillWidth().
+		Height(internal.ControlHeight(t, Large)).
+		Margin(0, t.Space(1)).
+		Padding(0, padX).
+		Radius(internal.ControlRadius(t, Large)).
+		Gap(internal.Rem(t, 0.71)).
+		Justify(ui.Start).
+		AlignItems(ui.Center).Label(label)
+	chosen := sidebarSelChosen(id)
+	fg := t.Text
+	switch {
+	case chosen:
+		el.Background(SelectionBg(t))
+		fg = t.Accent
+	case el.Hovered():
+		el.Background(internal.FillSecondary(t))
+	}
+	el.Children(func() {
+		if svg != nil {
+			ui.Icon(c, svg).Width(t.FontSize).Height(t.FontSize).TextColor(fg)
+		}
+		ui.Text(c, label).TextColor(fg).FontSize(t.FontSize).SingleLine()
+	})
+	if el.Clicked() && !chosen {
+		if p := sidebarSelPtr(); p != nil {
+			*p = id
+		}
 	}
 	return el
 }
 
-// SidebarSection 侧栏分区；open 为 nil 时始终展开。
+// sidebarSelPtr 返回当前构建中侧栏的 selected 指针。
+func sidebarSelPtr() *string {
+	sidebarSel.mu.Lock()
+	defer sidebarSel.mu.Unlock()
+	if n := len(sidebarSel.selected); n > 0 {
+		return sidebarSel.selected[n-1]
+	}
+	return nil
+}
+
+// SidebarSection 侧栏分区（antd Menu.ItemGroup）：标题 14px、45% 文字色、
+// 内边距 8px 16px；open 为 nil 时始终展开，否则点击标题可折叠。
 func SidebarSection(c *ui.Context, title string, open *bool, fn func()) ui.Element {
-	return ui.SidebarSection(c, title, open, fn)
+	t := c.Theme()
+	col := ui.Column(c).FillWidth()
+	col.Children(func() {
+		if open == nil {
+			head := ui.Row(c).FillWidth().Padding(t.Space(2), t.Space(4)).AlignItems(ui.Center)
+			head.Children(func() {
+				ui.Text(c, title).TextColor(internal.TextTertiary(t)).FontSize(t.FontSize).
+					LineHeight(bodyLineHeight).SingleLine()
+			})
+		} else {
+			head := ui.ButtonBase(c).FillWidth().Height(internal.ControlHeight(t, Large)).
+				Margin(0, t.Space(1)).Padding(0, t.Space(4)).Radius(internal.ControlRadius(t, Large)).
+				Justify(ui.SpaceBetween).Label(title)
+			if head.Hovered() {
+				head.Background(internal.FillSecondary(t))
+			}
+			head.Children(func() {
+				ui.Text(c, title).TextColor(internal.TextTertiary(t)).FontSize(t.FontSize).SingleLine()
+				arrow := Down
+				if *open {
+					arrow = Up
+				}
+				Icon(c, arrow, t.Space(3), WithColor(internal.TextTertiary(t)))
+			})
+			if head.Clicked() {
+				*open = !*open
+			}
+			if !*open {
+				return
+			}
+		}
+		sidebarDepthPush(sidebarDepthCurrent() + 1)
+		defer sidebarDepthPop()
+		fn()
+	})
+	return col
 }

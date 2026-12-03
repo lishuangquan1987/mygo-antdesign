@@ -88,9 +88,9 @@ Go API 的命名尽量贴 antd 6.7.2 的属性名，减少熟悉 antd 的使用�
 | 布局 | SplitterVertical | 1 | ⏳ | | |
 | 导航 | Breadcrumb | 4 | 🔧 | 规范：原实现直接用 MyGo `ui.Breadcrumbs`：「>」箭头分隔符、末项加粗、项带内边距；antd 是「/」文字分隔符（两侧 8px）、项 45% 文字色、末项正文色常规字重、链接悬停变正文色并出 4px 圆角浅底。示例：缺 图标 / 分隔符 / 下拉菜单。API：`Breadcrumb(c, []string, chosen)` 无法表达图标、链接、菜单 | 按 antd 重写：`BreadcrumbItem{Title, Icon, Href, Menu, OnClick}` + `BreadcrumbSeparator` / `BreadcrumbOnClick`；`Breadcrumbs(c, []string, chosen)` 保留旧签名作为兼容入口（字符串项 + 点击设置下标）；示例改为 基本 / 带有图标的 / 分隔符与下拉菜单 |
 | 导航 | Tabs | 8 | 🔧 | 规范：线型页签只有上内边距 12（antd 上下各 12，小 8 / 大 16），导航底线用 colorBorder（antd colorBorderSecondary），无按下态；卡片页签高 32（antd 40，小 32 / 大 48）、圆角 6（antd 8）、页签间无缝（antd 2px）、描边色同上。示例：缺 图标 / 禁用 / 竖向 / 大尺寸。API：`[]string` 无法表达图标与禁用项，无竖向页签 | 按 antd tabs/style 重写（新文件 tabs.go）：线型 / 卡片度量与色阶（悬停 colorPrimaryHover、按下 colorPrimaryActive、禁用 colorTextDisabled）；新增 `TabItem{Label, Icon, Disabled}` + `TabsItems`（`Tabs` 保留字符串签名）、`TabsVertical`（左侧竖向页签，右缘 2px 指示条）；新增 `internal.BorderSecondary`；示例补 图标与禁用 / 竖向页签 / 大尺寸页签 |
-| 导航 | Dropdown | 3 | ⏳ | | |
+| 导航 | Dropdown | 3 | 🔧 | 规范：原实现直接用 MyGo `ui.MenuButton`（系统原生按钮 + 原生菜单），与 antd 的「default 按钮 + 下拉箭头 / 悬停弹出 / 32px 菜单项 / 危险项红字浅红悬停底 / 禁用项 25%」均不一致。示例：基本 / 禁用 / 禁用菜单项 ✅。API：无触发方式、无自定义触发按钮、菜单项无图标 | 自绘：触发器为 `Button` + `Down` 箭头，`PopoverBase` 浮层内自绘菜单（`internal.PopupPanel`），默认悬停触发（移开 150ms 关闭），`DropdownTrigger("click")` / `DropdownButton(opts...)` / `MenuItemData.Icon` 新增；测试改用浮层元素点击 |
 | 导航 | Pagination | 6 | 🔧 | 规范：选中页为主色实底白字（antd 6.7.2 为容器底色 + 主色描边 + 主色文字 + 600 字重，悬停取 hover 阶）；非选中项悬停出主色描边（antd 为 colorBgTextHover 灰底、按下 colorBgTextActive，无描边）；箭头页悬停出主色描边（antd 同样是灰底）；省略号「…」次要色（antd「•••」禁用色）；禁用态文字用 0.65（antd colorTextDisabled 0.25，选中页描边 colorBorder + 底色 colorFill）。示例：基本 / 选项 / 禁用 / 快跳 / 大总数 ✅ 齐全。API：`Pagination(c, &page, total, opts...)` ✅ | 页码项 / 箭头页 / 省略号 / 禁用态全部按 antd pagination/style 重做 |
-| 导航 | Sidebar | 5 | ⏳ | | |
+| 导航 | Sidebar | 5 | 🔧 | 规范：原实现包装 MyGo 原生 Sidebar（28px 条目、无圆角选中底、选中底为主色 12% 混合）；antd Menu inline 为 40px 条目、左右 4px 外边距、圆角 8、内边距 16（分组内 28）、选中 colorPrimaryBg + 主色字、悬停 colorBgTextHover、分组标题 14px/45%、右缘 1px colorSplit。示例：覆盖基本 / 宽度 / 图标 / 折叠分组 / 双分组 ✅。API：`Sidebar(c, &sel, fn)` + `SidebarItem / SidebarItemWithIcon / SidebarSection` ✅ | 自绘为 antd Menu inline 度量与配色；`SidebarSection` 的 open 可折叠分组（箭头随开合切换）。📝 自绘版不提供上下方向键在条目间移动（MyGo Sidebar 原生行为），条目仍可 Tab 聚焦、Enter 选择 |
 | 导航 | Steps | 8 | 🔧 | 规范：原实现是 antd v5 样式——标题在图标下方、完成态为实心主色圆 + 白勾、当前态浅底加描边；antd 6.7.2 默认标题在图标右侧（titlePlacement="horizontal"）、详情在标题下方、标题 16px/600；完成 / 当前态图标为 colorPrimaryBg 浅底 + 主色字（outlined 变体白底主色描边），等待态 colorFillTertiary 底 + 0.65 文字、标题 0.45；连接线等待态用 colorBorder（antd colorTextDisabled）、点状 2px；错误态浅红底红叉、标题红。示例：缺 详情 / 副标题 / 自定义图标 / 可点击 / 进度 / outlined；API：`[]string` 无法表达详情、图标、显式状态 | 按 steps/style 重写（新文件 steps.go）：`StepItem{Title, Content, SubTitle, Icon, Status, Disabled}` + `StepsItems`（`Steps` 保留字符串签名）；新增 `StepsOnChange`（可点击）、`StepsTitleVertical`、`StepsStatusError`、`StepsOutlined`、`StepsPercent`；点状 / 竖向按 antd 度量重做；示例改为 基本用法 / 可点击 / 竖直方向 / 步骤运行错误 / 带图标 / 标签放置位置与进度 / 点状步骤条。📝 导航式（navigation）与内联（inline）步骤条待后续 |
 | 数据录入 | Input | 10 | ⏳ | | |
 | 数据录入 | TextArea | 5 | ⏳ | | |
@@ -187,4 +187,7 @@ Go API 的命名尽量贴 antd 6.7.2 的属性名，减少熟悉 antd 的使用�
   提交：060f851（Token + Button）、cba54e6（Typography）、771e64e（Divider）。
 - **第 2 轮**：审核并修复 Hyperlink、Space、Grid、FloatButton、Affix（Flex 审核通过）；新增 `SpaceWrap / SpaceCompact / Row / Col / AffixBottom / BackTop`，
   FloatButton 改为 antd 的 icon/content 模型。随后审核并修复导航组的 Breadcrumb（按 antd 重写，`BreadcrumbItem` API）、Tabs（度量 / 色阶 / 卡片型 / `TabItem` /
-  `TabsItems` / `TabsVertical`）、Pagination（选中页改描边式、灰底悬停、禁用配色）。下一轮从 Dropdown、Sidebar、Steps 开始。
+  `TabsItems` / `TabsVertical`）、Pagination（选中页改描边式、灰底悬停、禁用配色）。
+- **第 3 轮**：导航组收尾——Steps 按 antd 6 重做（标题在图标右侧、`StepItem` API、outlined / 进度 / 可点击）、
+  Dropdown 自绘（悬停触发、浮层菜单、图标 / 危险 / 禁用项）、Sidebar 自绘为 antd Menu inline 度量与配色。
+  下一轮进入「数据录入」组：Input、TextArea、SearchInput、NumberInput、Select、Checkbox、Radio、Switch、Slider。

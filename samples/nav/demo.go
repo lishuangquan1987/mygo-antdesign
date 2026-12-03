@@ -290,12 +290,18 @@ func DropdownDemo(c *ui.Context) {
 	row := ui.Row(c).Gap(8)
 	picked := ui.Local(row, "ant.sample.nav.picked", func() string { return "" })
 	row.Children(func() {
+		// 基本：默认悬停弹出；触发按钮为 default 型 + 下拉箭头；菜单项可带图标。
 		ant.Dropdown(c, "更多操作", []ant.MenuItemData{
-			{Label: "编辑", OnSelect: func() { *picked = "已编辑" }},
-			{Label: "复制", OnSelect: func() { *picked = "已复制" }},
+			{Label: "编辑", Icon: ant.Edit, OnSelect: func() { *picked = "已编辑" }},
+			{Label: "复制", Icon: ant.Copy, OnSelect: func() { *picked = "已复制" }},
 			{Separator: true},
-			{Label: "删除", Danger: true, OnSelect: func() { *picked = "已删除" }},
+			{Label: "删除", Icon: ant.IconDelete, Danger: true, OnSelect: func() { *picked = "已删除" }},
 		})
+		// 触发方式与按钮外观：点击弹出、文字按钮触发。
+		ant.Dropdown(c, "点击触发", []ant.MenuItemData{
+			{Label: "编辑", Icon: ant.Edit, OnSelect: func() { *picked = "已编辑" }},
+			{Label: "删除", Icon: ant.IconDelete, Danger: true, OnSelect: func() { *picked = "已删除" }},
+		}, ant.DropdownTrigger("click"), ant.DropdownButton(ant.Text()))
 		if *picked != "" {
 			ant.Tag(c, *picked, ant.TagSuccess())
 		}

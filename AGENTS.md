@@ -19,7 +19,7 @@
 
 ### 2.1 样式铁律（违反会导致主题/密度切换失效）
 
-1. **颜色只能来自主题**：控件内部一律用 `c.Theme()` 的字段（`Text`、`TextMuted`、`Surface`、`Border`、`Accent`、`Danger`、`Warning`、`Success`、`Focus`、`Inverse` 等），或 `internal/variant.go` 的映射函数。禁止在 `ant/` 的控件代码里写裸 `ui.Hex("#...")`。Token 真源（`ant/preset.go`）与图标数据（`ant/icons_gen.go`）是仅有的豁免。
+1. **颜色只能来自主题**：控件内部一律用 `c.Theme()` 的字段（`Text`、`TextMuted`、`Surface`、`Border`、`Accent`、`Danger`、`Warning`、`Success`、`Focus`、`Inverse` 等），或 `ant/variant.go` 的映射函数。禁止在 `ant/` 的控件代码里写裸 `ui.Hex("#...")`。Token 真源（`ant/preset.go`）与图标数据（`ant/icons_gen.go`）是仅有的豁免。
 2. **间距只能走主题度量**：所有 `Padding`/`Gap`/`Margin`/`Size` 用 `t.Space(n)` 或 `t.Rem(n)`，禁止裸像素字面量。1px 描边、焦点环宽度等视觉基准例外。
 3. **状态样式集中管理**：hover / pressed / disabled / selected / focus 的颜色映射统一放 `ant/variant.go`，不要在每个控件里各写一套分支。
 4. **主题单一真源**：控件只读 `c.Theme()`，不直接读 `AntToken`，不自行 `SetTheme`（主题切换由应用/theme 层负责）。

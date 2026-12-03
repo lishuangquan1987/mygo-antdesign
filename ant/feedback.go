@@ -33,32 +33,39 @@ func alertColor(t *ui.Theme, typ AlertType) ui.Color {
 	}
 }
 
-// alertGlyph 绘制级别图标：成功/错误用内置图标的 SVG，警告/信息用
-// Painter 画矢量字形（不依赖系统字体，避免字形缺失或基线漂移）。
+// alertGlyph 绘制级别图标（antd 默认 outlined 图标：CheckCircleOutlined 等）：
+// 1.5px 语义色圆环 + 居中的勾 / 叉 / 感叹号 / 信息点。
 func alertGlyph(c *ui.Context, typ AlertType, fg ui.Color) {
 	t := c.Theme()
-	switch typ {
-	case AlertSuccess:
-		Icon(c, Check, t.Space(2.6), WithColor(fg))
-	case AlertError:
-		Icon(c, Close, t.Space(2.4), WithColor(fg))
-	case AlertWarning:
-		g := ui.Box(c).Fill().Draw(func(p *ui.Painter, r ui.Rect) {
-			w := r.W * 0.13
-			p.Fill(ui.Rect{X: r.X + (r.W-w)/2, Y: r.Y + r.H*0.18, W: w, H: r.H * 0.4}, fg, w/2)
-			d := r.H * 0.15
-			p.Fill(ui.Rect{X: r.X + (r.W-d)/2, Y: r.Y + r.H*0.7, W: d, H: d}, fg, d/2)
-		})
-		g.Children(func() {})
-	default:
-		g := ui.Box(c).Fill().Draw(func(p *ui.Painter, r ui.Rect) {
-			d := r.H * 0.15
-			p.Fill(ui.Rect{X: r.X + (r.W-d)/2, Y: r.Y + r.H*0.2, W: d, H: d}, fg, d/2)
-			w := r.W * 0.13
-			p.Fill(ui.Rect{X: r.X + (r.W-w)/2, Y: r.Y + r.H*0.42, W: w, H: r.H * 0.4}, fg, w/2)
-		})
-		g.Children(func() {})
-	}
+	size := t.Space(4)
+	g := ui.Box(c).Size(size, size).Center()
+	g.Draw(func(p *ui.Painter, r ui.Rect) {
+		p.Stroke(ui.Rect{X: r.X + 0.75, Y: r.Y + 0.75, W: r.W - 1.5, H: r.H - 1.5}, fg, r.W/2, 1.5)
+	})
+	g.Children(func() {
+		switch typ {
+		case AlertSuccess:
+			Icon(c, Check, size*0.5, WithColor(fg))
+		case AlertError:
+			Icon(c, Close, size*0.45, WithColor(fg))
+		case AlertWarning:
+			g2 := ui.Box(c).Fill().Draw(func(p *ui.Painter, r ui.Rect) {
+				w := r.W * 0.16
+				p.Fill(ui.Rect{X: r.X + (r.W-w)/2, Y: r.Y + r.H*0.2, W: w, H: r.H * 0.38}, fg, w/2)
+				d := r.W * 0.16
+				p.Fill(ui.Rect{X: r.X + (r.W-d)/2, Y: r.Y + r.H*0.7, W: d, H: d}, fg, d/2)
+			})
+			g2.Children(func() {})
+		default:
+			g2 := ui.Box(c).Fill().Draw(func(p *ui.Painter, r ui.Rect) {
+				d := r.W * 0.16
+				p.Fill(ui.Rect{X: r.X + (r.W-d)/2, Y: r.Y + r.H*0.22, W: d, H: d}, fg, d/2)
+				w := r.W * 0.16
+				p.Fill(ui.Rect{X: r.X + (r.W-w)/2, Y: r.Y + r.H*0.44, W: w, H: r.H * 0.34}, fg, w/2)
+			})
+			g2.Children(func() {})
+		}
+	})
 }
 
 // AlertOption 定制 Alert。
@@ -117,34 +124,40 @@ func Alert(c *ui.Context, title string, opts ...AlertOption) ui.Element {
 			padV = t.Space(1)
 			radius = 0
 		}
+		// antd Alert：内边距 8px 12px、圆角 8、底色 colorXxxBg（色板 1 号）、
+		// 描边 colorXxxBorder（色板 3 号）、16px outlined 语义色图标。
 		el := ui.Row(c).FillWidth().
 			Padding(padV, t.Space(3)).
 			Gap(t.Space(2)).
 			Radius(radius).
-			Background(color.Mix(t.Surface, 0.92)).
-			Border(1, color.Mix(t.Surface, 0.6)).
+			Background(BgColor(t, color)).
+			Border(1, BorderColor(t, color)).
 			AlignItems(ui.Center)
 		el.Children(func() {
-			// antd v5：实心圆形语义图标。图标库的 Check/Close 为 SVG，
-			// 警告/信息用 Painter 画矢量字形（不依赖系统字体字形）。
 			if cfg.showIcon {
-				badge := ui.Box(c).Size(t.Space(4), t.Space(4)).
-					Radius(t.Space(2)).Background(color).Center()
+				// 16px 语义色字形（antd 默认 outlined 图标）。
+				badge := ui.Box(c).Size(t.Space(4), t.Space(4)).Shrink(0).Center()
 				badge.Children(func() {
-					alertGlyph(c, cfg.typ, t.AccentText)
+					alertGlyph(c, cfg.typ, color)
 				})
 			}
 			body := ui.Column(c).Grow(1).Gap(t.Space(1))
 			body.Children(func() {
-				ui.Text(c, title).TextColor(t.Text).FontSize(t.FontSize).FontWeight(500)
+				ui.Text(c, title).TextColor(t.Text).FontSize(t.FontSize)
 				if cfg.description != "" {
-					ui.Text(c, cfg.description).TextColor(t.TextMuted).FontSize(internal.FontText(t, 0.86))
+					// antd：描述 14px colorTextDescription。
+					ui.Text(c, cfg.description).TextColor(internal.TextTertiary(t)).FontSize(t.FontSize)
 				}
 			})
 			if cfg.closable {
-				x := ui.ButtonBase(c).Size(t.Space(5), t.Space(5)).Center().Label("关闭")
+				// antd 关闭图标 colorIcon，悬停 colorTextHeading。
+				x := ui.ButtonBase(c).Size(t.Space(4), t.Space(4)).Center().Label("关闭")
+				iconColor := internal.TextTertiary(t)
+				if x.Hovered() {
+					iconColor = t.Text
+				}
 				x.Children(func() {
-					Icon(c, Close, t.Space(2.5), WithColor(t.TextMuted))
+					Icon(c, Close, t.Space(3), WithColor(iconColor))
 				})
 				if x.Clicked() {
 					*closed = true

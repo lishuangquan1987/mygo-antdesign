@@ -148,7 +148,7 @@ Go API 的命名尽量贴 antd 6.7.2 的属性名，减少熟悉 antd 的使用�
 | 数据展示 | Carousel | 2 | ⏳ | | |
 | 数据展示 | QRCode | 2 | ⏳ | | |
 | 数据展示 | ColorWell | 2 | ⏳ | | |
-| 反馈 | Alert | 6 | ⏳ | | |
+| 反馈 | Alert | 6 | 🔧 | 规范：图标为实心圆底白字（antd 默认为 outlined 图标：语义色圆环 + 勾 / 叉 / 感叹号 / i）、底 / 描边用语义色混合（antd 为色板 1 号 / 3 号）、标题 500 字重（antd 常规）、描述 12px 0.65（antd 14px colorTextDescription）、关闭图标 10px 次要色（antd colorIcon / 悬停 colorTextHeading）。示例 ✅（四级别 / 可关闭 / 描述 / 无图标 / 横幅）。API ✅ | 底 / 描边改色板精确值、outlined 图标、标题常规字重、描述 14px 0.45、关闭图标色阶 |
 | 反馈 | Modal | 4 | ⏳ | | |
 | 反馈 | Message | 2 | ⏳ | | |
 | 反馈 | Progress | 4 | ⏳ | | |
@@ -196,4 +196,6 @@ Go API 的命名尽量贴 antd 6.7.2 的属性名，减少熟悉 antd 的使用�
   轨道文字 / 小号）、Select 触发器与浮层度量、Slider 手柄与轨道色、SearchInput 紧凑组合、NumberInput 描边、Segmented 选中态。
 - **第 5 轮**：Form（帮助文字色阶、校验失败 → 控件错误描边传递）、Rating 自绘（20px yellow-6 星）、CheckboxState 与 CheckboxAll 统一；
   DateInput / TimeInput 审核为 📝（格式跟随 mygo.App.Region，日历面板待 antd 化）。
-  下一轮：ColorPicker、Autocomplete、Mentions、Upload，然后进入数据展示组（Tag / Badge / Avatar / Card / List …）。
+- **第 6–7 轮**：Card / Descriptions / Statistic、Avatar（自绘）/ Empty / Result、Timeline / Collapse / List、Alert 均已对齐；
+  第 6 轮的两次提交因 GitHub 不可延后到第 7 轮推送成功。
+  下一轮：Modal / Message / Notification / Progress / Skeleton / Tooltip / Popover / Drawer（反馈组），再回到 ColorPicker / Autocomplete / Mentions / Upload / Table / Tree。

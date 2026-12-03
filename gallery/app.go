@@ -389,9 +389,9 @@ func (g *Gallery) content(c *ui.Context) {
 					if g.codeTab >= n {
 						g.codeTab = 0
 					}
-					titles := make([]string, n)
+					titles := make([]ant.TabItem, n)
 					for i, s := range d.Samples {
-						titles[i] = s.Title
+						titles[i] = ant.Tab(s.Title)
 					}
 					ant.Tabs(c, &g.codeTab, titles)
 					g.demoCard(c, d.Name, g.codeTab, d.Samples[g.codeTab])

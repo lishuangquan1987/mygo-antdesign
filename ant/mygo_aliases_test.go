@@ -8,9 +8,10 @@ import (
 	"github.com/lishuangquan1987/mygo-antdesign/ant"
 )
 
-// TestMygoNamedAliases 验证按 MyGo 命名补齐的入口都能渲染（docs/design/02 覆盖矩阵）。
-func TestMygoNamedAliases(t *testing.T) {
-	chosen := 1
+// TestNativeSkins 验证无 antd 对应物、直接换肤的入口都能渲染。
+func TestNativeSkins(t *testing.T) {
+	level := 1
+	_ = level
 	rating := 3
 	progress := 42.0
 	low, high := 20.0, 80.0
@@ -23,15 +24,16 @@ func TestMygoNamedAliases(t *testing.T) {
 		ant.Apply(c, ant.Light())
 		t := c.Theme()
 		ui.Column(c).Padding(t.Space(8)).Gap(t.Space(3)).Children(func() {
-			ant.Breadcrumbs(c, []string{"首页", "列表", "详情"}, &chosen)
+			ant.Breadcrumb(c, []ant.BreadcrumbItem{ant.BreadcrumbCrumb("首页"), ant.BreadcrumbCrumb("列表"), ant.BreadcrumbCrumb("详情")},
+				ant.BreadcrumbOnClick(func(i int) { level = i }))
 			ant.Avatar(c, name)
 			ant.NumberInput(c, &number)
 			ant.Progress(c, progress)
 			ant.RangeSlider(c, &low, &high)
-			ant.Rating(c, &rating, 5)
-			ant.Spinner(c)
+			ant.Rate(c, &rating, 5)
+			ant.Spin(c)
 			ant.RichText(c, ui.Span{Text: "富文本"}, ui.Span{Text: "片段", Weight: 600})
-			ant.PrimaryButton(c, "保存")
+			ant.Button(c, "保存", ant.Primary())
 			ant.Toolbar(c, func() {
 				ant.Button(c, "加粗")
 				ant.Button(c, "斜体")

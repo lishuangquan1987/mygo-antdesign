@@ -172,7 +172,7 @@ func ExampleTabs() {
 	tab, changed := 0, -1
 	view := func(c *ui.Context) {
 		ant.Apply(c, ant.Light())
-		ant.Tabs(c, &tab, []string{"常规", "外观", "高级"},
+		ant.Tabs(c, &tab, []ant.TabItem{ant.Tab("常规"), ant.Tab("外观"), ant.Tab("高级")},
 			ant.TabsOnChange(func(i int) { changed = i }))
 	}
 	tt := ui.NewTester(view, 420, 120)
@@ -261,7 +261,7 @@ func ExampleSteps() {
 	step := 1
 	view := func(c *ui.Context) {
 		ant.Apply(c, ant.Light())
-		ant.Steps(c, &step, []string{"填写信息", "确认订单", "支付"})
+		ant.Steps(c, &step, []ant.StepItem{ant.Step("填写信息"), ant.Step("确认订单"), ant.Step("支付")})
 	}
 	tt := ui.NewTester(view, 480, 140)
 	tt.Frame()

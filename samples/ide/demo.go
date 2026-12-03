@@ -87,7 +87,7 @@ func Layout(c *ui.Context) {
 							Padding(t.Space(1), t.Space(2), 0, t.Space(2)).
 							Background(t.Surface)
 						tabs.Children(func() {
-							ant.Tabs(c, tab, []string{"main.go", "ant.go", "ant.go"})
+							ant.Tabs(c, tab, []ant.TabItem{ant.Tab("main.go"), ant.Tab("ant.go"), ant.Tab("tabs.go")})
 						})
 						code := ui.Column(c).Fill().Padding(t.Space(2)).Gap(t.Space(1))
 						code.Children(func() {

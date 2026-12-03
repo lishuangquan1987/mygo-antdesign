@@ -121,7 +121,7 @@ func sliderWithMarks(c *ui.Context, el ui.Element, cfg *controlConfig, lo, hi fl
 // NumberRange / NumberStep。拖拽由 MyGo 的 RangeSlider 提供（命中区域不变），
 // 外观由 DrawOver 按 antd 重绘：先用容器色盖住原生轨道 / 手柄，再画 4px 轨道、
 // 浅蓝已选段与两个 10px 白底 + colorPrimaryBorder 描边的手柄。
-func RangeSliderDouble(c *ui.Context, low, high *float64, opts ...ControlOption) ui.Element {
+func RangeSlider(c *ui.Context, low, high *float64, opts ...ControlOption) ui.Element {
 	cfg := &controlConfig{}
 	for _, o := range opts {
 		if o != nil {

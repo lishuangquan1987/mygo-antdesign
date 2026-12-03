@@ -23,6 +23,9 @@ type BreadcrumbItem struct {
 	OnClick func()
 }
 
+// BreadcrumbCrumb 纯文字面包屑项的便捷构造（等价 BreadcrumbItem{Title: title}）。
+func BreadcrumbCrumb(title string) BreadcrumbItem { return BreadcrumbItem{Title: title} }
+
 // BreadcrumbOption 定制 Breadcrumb。
 type BreadcrumbOption func(*breadcrumbConfig)
 
@@ -140,18 +143,6 @@ func bcItem(c *ui.Context, title, icon string, iconSize float32, color ui.Color)
 	})
 }
 
-// Breadcrumbs 字符串项的面包屑（MyGo ui.Breadcrumbs 的签名）：chosen 为当前层级，
-// 点击某一项即把 *chosen 设为其下标：
-//
-//	ant.Breadcrumbs(c, []string{"首页", "列表", "详情"}, &level)
-func Breadcrumbs(c *ui.Context, items []string, chosen *int) ui.Element {
-	bi := make([]BreadcrumbItem, len(items))
-	for i, s := range items {
-		bi[i] = BreadcrumbItem{Title: s}
-	}
-	return Breadcrumb(c, bi, BreadcrumbOnClick(func(i int) { *chosen = i }))
-}
-
 // TabsOption 定制 Tabs。
 type TabsOption func(*tabsConfig)
 
@@ -186,21 +177,6 @@ func tabsOf(c *ui.Context, selected *int, items []TabItem, cfg *tabsConfig) ui.E
 	return tabsBuild(c, selected, items, cfg)
 }
 
-// Tabs 页签（antd Tabs）。selected 为选中下标，TabsOnChange 报告切换：
-//
-//	ant.Tabs(c, &tab, []string{"常规", "外观", "高级"}, ant.TabsOnChange(app.load))
-//
-// 样式对齐 antd 6.7.2：页签内边距 12px 0（小 8 / 大 16）、间距 32px、选中项主色 +
-// 2px 下划线、悬停 colorPrimaryHover、按下 colorPrimaryActive，导航底线为
-// colorBorderSecondary；需要图标 / 禁用某一项时用 TabsItems。
-func Tabs(c *ui.Context, selected *int, labels []string, opts ...TabsOption) ui.Element {
-	items := make([]TabItem, len(labels))
-	for i, s := range labels {
-		items[i] = TabItem{Label: s}
-	}
-	return TabsItems(c, selected, items, opts...)
-}
-
 // TabItem 页签项（antd items）：Label 必填，Icon 为包内图标常量（文字前），
 // Disabled 为禁用项。
 type TabItem struct {
@@ -209,13 +185,17 @@ type TabItem struct {
 	Disabled bool
 }
 
-// TabsItems 带图标 / 禁用项的页签（antd Tabs items）：
+// Tab 纯文字页签的便捷构造（等价 TabItem{Label: label}）。
+func Tab(label string) TabItem { return TabItem{Label: label} }
+
+// Tabs 页签（antd Tabs）。selected 为选中下标，TabsOnChange 报告切换：
 //
-//	ant.TabsItems(c, &tab, []ant.TabItem{
-//	    {Label: "日历", Icon: ant.IconCalendar},
-//	    {Label: "禁用", Disabled: true},
-//	})
-func TabsItems(c *ui.Context, selected *int, items []TabItem, opts ...TabsOption) ui.Element {
+//	ant.Tabs(c, &tab, []ant.TabItem{ant.Tab("常规"), ant.Tab("外观"), {Label: "日历", Icon: ant.IconCalendar}})
+//
+// 样式对齐 antd 6.7.2：页签内边距 12px 0（小 8 / 大 16）、间距 32px、选中项主色 +
+// 2px 下划线、悬停 colorPrimaryHover、按下 colorPrimaryActive，导航底线为
+// colorBorderSecondary。
+func Tabs(c *ui.Context, selected *int, items []TabItem, opts ...TabsOption) ui.Element {
 	cfg := &tabsConfig{}
 	for _, o := range opts {
 		if o != nil {

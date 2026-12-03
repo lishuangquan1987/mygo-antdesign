@@ -395,7 +395,7 @@ func BadgeDemo(c *ui.Context) {
 	row.Children(func() {
 		ant.Badge(c, 5, func() { ant.Button(c, "消息") })
 		ant.Badge(c, 120, func() { ant.Button(c, "通知") })
-		ant.BadgeDot(c, func() { ant.AvatarEl(c, "李") })
+		ant.BadgeDot(c, func() { ant.Avatar(c, "李") })
 	})
 }
 
@@ -420,11 +420,11 @@ func AvatarDemo(c *ui.Context) {
 	row := ui.Row(c).Gap(c.Theme().Space(3)).AlignItems(ui.Center)
 	row.Children(func() {
 		// 三档尺寸（24 / 32 / 40）与圆 / 方形；默认灰底白字。
-		ant.AvatarStyled(c, "李", ant.AvatarSize(ant.Small))
-		ant.AvatarStyled(c, "王")
-		ant.AvatarStyled(c, "Chen", ant.AvatarSize(ant.Large))
-		ant.AvatarStyled(c, "方", ant.AvatarSquare())
-		ant.AvatarStyled(c, "彩", ant.AvatarColor(ant.GeekblueColor))
+		ant.Avatar(c, "李", ant.AvatarSize(ant.Small))
+		ant.Avatar(c, "王")
+		ant.Avatar(c, "Chen", ant.AvatarSize(ant.Large))
+		ant.Avatar(c, "方", ant.AvatarSquare())
+		ant.Avatar(c, "彩", ant.AvatarColor(ant.GeekblueColor))
 	})
 }
 
@@ -585,8 +585,8 @@ func ImageDemo(c *ui.Context) {
 	}
 	row := ui.Row(c).Gap(c.Theme().Space(4)).AlignItems(ui.Center)
 	row.Children(func() {
-		ant.ImageEl(c, svg, ant.ImageWidth(14))
-		ant.ImageEl(c, svg, ant.ImageWidth(22), ant.ImagePreview(false))
+		ant.Image(c, svg, ant.ImageWidth(14))
+		ant.Image(c, svg, ant.ImageWidth(22), ant.ImagePreview(false))
 	})
 }
 
@@ -792,8 +792,8 @@ func ImagePreviewDemo(c *ui.Context) {
 	}
 	row := ui.Row(c).Gap(c.Theme().Space(4)).AlignItems(ui.Center)
 	row.Children(func() {
-		ant.ImageEl(c, svg, ant.ImageWidth(16), ant.ImageMaxWidth(16))
-		ant.ImageEl(c, svg, ant.ImageWidth(16), ant.ImagePreview(false))
+		ant.Image(c, svg, ant.ImageWidth(16), ant.ImageMaxWidth(16))
+		ant.Image(c, svg, ant.ImageWidth(16), ant.ImagePreview(false))
 	})
 }
 

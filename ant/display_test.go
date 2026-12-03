@@ -44,8 +44,8 @@ func TestBadgeAndAvatar(t *testing.T) {
 		row.Children(func() {
 			ant.Badge(c, 5, func() { ant.Button(c, "消息") })
 			ant.Badge(c, 120, func() { ant.Button(c, "通知") })
-			ant.BadgeDot(c, func() { ant.AvatarEl(c, "李") })
-			ant.AvatarEl(c, "Wang")
+			ant.BadgeDot(c, func() { ant.Avatar(c, "李") })
+			ant.Avatar(c, "Wang")
 		})
 	}
 	tt := ui.NewTester(view, 480, 160)
@@ -98,7 +98,7 @@ func TestDisplayFollowsThemeAndDensity(t *testing.T) {
 				ant.Tag(c, "标签", ant.TagPrimary())
 				ant.Tag(c, "青色", ant.TagCyan())
 				ant.Tag(c, "金色", ant.TagGold())
-				ant.Badge(c, 3, func() { ant.AvatarEl(c, "王") })
+				ant.Badge(c, 3, func() { ant.Avatar(c, "王") })
 				ant.Card(c, "标题", func() { ant.Paragraph(c, "内容") })
 			})
 		}

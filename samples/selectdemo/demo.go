@@ -299,7 +299,7 @@ func CheckboxDemo(c *ui.Context) {
 	col.Children(func() {
 		ant.Checkbox(c, agree, "同意用户协议")
 		ant.Checkbox(c, agree, "同意隐私政策", ant.ControlDisabled(true))
-		ant.CheckboxAll(c, all, "全选（三态）")
+		ant.CheckboxIndeterminate(c, all, "全选（三态）")
 	})
 }
 
@@ -411,7 +411,7 @@ func RangeDoubleDemo(c *ui.Context) {
 	lo := ui.Local(host, "ant.sample.select.rangelo", func() float64 { return 20 })
 	hi := ui.Local(host, "ant.sample.select.rangehi", func() float64 { return 80 })
 	host.Children(func() {
-		ant.RangeSliderDouble(c, lo, hi, ant.NumberRange(0, 100))
+		ant.RangeSlider(c, lo, hi, ant.NumberRange(0, 100))
 		ant.Paragraph(c, "双滑块范围选择", ant.Secondary())
 	})
 }
@@ -683,7 +683,7 @@ func CheckboxMixedDemo(c *ui.Context) {
 	col := ui.Column(c).Gap(6)
 	st := ui.Local(col, "ant.sample.select.mixed", func() ui.CheckState { return ui.CheckMixed })
 	col.Children(func() {
-		ant.CheckboxState(c, st, "半选（部分子项已选）")
+		ant.CheckboxIndeterminate(c, st, "半选（部分子项已选）")
 	})
 }
 

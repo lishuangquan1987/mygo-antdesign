@@ -257,8 +257,9 @@ func BreadcrumbDemo(c *ui.Context) {
 	level := ui.Local(col, "ant.sample.nav.level", func() int { return -1 })
 	tab := ui.Local(col, "ant.sample.nav.tab", func() int { return 0 })
 	col.Children(func() {
-		ant.Breadcrumbs(c, []string{"首页", "列表", "详情"}, level)
-		ant.Tabs(c, tab, []string{"常规", "外观", "高级"})
+		ant.Breadcrumb(c, []ant.BreadcrumbItem{ant.BreadcrumbCrumb("首页"), ant.BreadcrumbCrumb("列表"), ant.BreadcrumbCrumb("详情")},
+			ant.BreadcrumbOnClick(func(i int) { *level = i }))
+		ant.Tabs(c, tab, []ant.TabItem{ant.Tab("常规"), ant.Tab("外观"), ant.Tab("高级")})
 	})
 }
 
@@ -267,15 +268,15 @@ func BreadcrumbDemo(c *ui.Context) {
 // sample:tabscard
 func TabsCardDemo(c *ui.Context) {
 	col := ui.Column(c).FillWidth().Gap(c.Theme().Space(3))
-	labels := []string{"常规", "外观", "高级"}
+	labels := []ant.TabItem{ant.Tab("常规"), ant.Tab("外观"), ant.Tab("高级")}
 	tab := ui.Local(col, "ant.sample.nav.cardtab", func() int { return 0 })
-	last := ui.Local(col, "ant.sample.nav.cardlast", func() string { return labels[0] })
+	last := ui.Local(col, "ant.sample.nav.cardlast", func() string { return labels[0].Label })
 	col.Children(func() {
 		ant.Tabs(c, tab, labels,
 			ant.TabsCard(),
 			ant.TabsOnChange(func(i int) {
 				if i >= 0 && i < len(labels) {
-					*last = labels[i]
+					*last = labels[i].Label
 				}
 			}),
 		)
@@ -347,8 +348,8 @@ func StepsDemo(c *ui.Context) {
 			{Title: "进行中", Content: "这是描述信息。", SubTitle: "剩余 00:00:08"},
 			{Title: "等待中", Content: "这是描述信息。"},
 		}
-		ant.StepsItems(c, step, items)
-		ant.StepsItems(c, step, items, ant.StepsOutlined(), ant.StepsSizeSmall())
+		ant.Steps(c, step, items)
+		ant.Steps(c, step, items, ant.StepsOutlined(), ant.StepsSizeSmall())
 		ant.Space(c, ant.GapUnits(1)).Children(func() {
 			ant.Button(c, "上一步", ant.OnClick(func() {
 				if *step > 0 {
@@ -517,7 +518,7 @@ func StepsDoneDemo(c *ui.Context) {
 	col := ui.Column(c).FillWidth()
 	cur := ui.Local(col, "ant.sample.nav.stepsdone", func() int { return 2 })
 	col.Children(func() {
-		ant.Steps(c, cur, []string{"填写信息", "上传材料", "提交审核"})
+		ant.Steps(c, cur, []ant.StepItem{ant.Step("填写信息"), ant.Step("上传材料"), ant.Step("提交审核")})
 	})
 }
 
@@ -543,7 +544,7 @@ func TabsCard4Demo(c *ui.Context) {
 	col := ui.Column(c).FillWidth()
 	tab := ui.Local(col, "ant.sample.nav.tabs4", func() int { return 0 })
 	col.Children(func() {
-		ant.Tabs(c, tab, []string{"常规", "外观", "高级", "权限"}, ant.TabsCard())
+		ant.Tabs(c, tab, []ant.TabItem{ant.Tab("常规"), ant.Tab("外观"), ant.Tab("高级"), ant.Tab("权限")}, ant.TabsCard())
 	})
 }
 
@@ -577,9 +578,9 @@ func Steps2Demo(c *ui.Context) {
 			{Title: "第二步", Content: "这是描述信息。"},
 			{Title: "第三步", Content: "这是描述信息。"},
 		}
-		ant.StepsItems(c, cur, items, ant.StepsOnChange(func(i int) {}))
+		ant.Steps(c, cur, items, ant.StepsOnChange(func(i int) {}))
 		ant.Divider(c)
-		ant.StepsItems(c, cur, items, ant.StepsOnChange(func(i int) {}), ant.StepsVertical())
+		ant.Steps(c, cur, items, ant.StepsOnChange(func(i int) {}), ant.StepsVertical())
 	})
 }
 
@@ -651,8 +652,8 @@ func StepsVerticalDemo(c *ui.Context) {
 			{Title: "进行中", Content: "这是描述信息。"},
 			{Title: "等待中", Content: "这是描述信息。"},
 		}
-		ant.StepsItems(c, cur, items, ant.StepsVertical())
-		ant.StepsItems(c, cur, items, ant.StepsVertical(), ant.StepsSizeSmall())
+		ant.Steps(c, cur, items, ant.StepsVertical())
+		ant.Steps(c, cur, items, ant.StepsVertical(), ant.StepsSizeSmall())
 	})
 }
 
@@ -664,7 +665,7 @@ func StepsErrorDemo(c *ui.Context) {
 	cur := ui.Local(col, "ant.sample.nav.stepserr", func() int { return 1 })
 	col.Children(func() {
 		// 步骤运行错误：当前步骤标红为失败态。
-		ant.StepsItems(c, cur, []ant.StepItem{
+		ant.Steps(c, cur, []ant.StepItem{
 			{Title: "已完成", Content: "这是描述信息。"},
 			{Title: "进行中", Content: "这是描述信息。"},
 			{Title: "等待中", Content: "这是描述信息。"},
@@ -679,7 +680,7 @@ func TabsCenterDemo(c *ui.Context) {
 	col := ui.Column(c).FillWidth()
 	tab := ui.Local(col, "ant.sample.nav.tabscenter", func() int { return 1 })
 	col.Children(func() {
-		ant.Tabs(c, tab, []string{"概览", "明细", "设置"}, ant.TabsCentered())
+		ant.Tabs(c, tab, []ant.TabItem{ant.Tab("概览"), ant.Tab("明细"), ant.Tab("设置")}, ant.TabsCentered())
 	})
 }
 
@@ -690,7 +691,7 @@ func TabsSmallDemo(c *ui.Context) {
 	col := ui.Column(c).FillWidth()
 	tab := ui.Local(col, "ant.sample.nav.tabssmall", func() int { return 0 })
 	col.Children(func() {
-		ant.Tabs(c, tab, []string{"日", "周", "月"}, ant.TabsCard(), ant.TabsSize(ant.Small))
+		ant.Tabs(c, tab, []ant.TabItem{ant.Tab("日"), ant.Tab("周"), ant.Tab("月")}, ant.TabsCard(), ant.TabsSize(ant.Small))
 	})
 }
 
@@ -707,10 +708,10 @@ func StepsDotDemo(c *ui.Context) {
 			{Title: "进行中", Content: "这是描述信息。"},
 			{Title: "等待中", Content: "这是描述信息。"},
 		}
-		ant.StepsItems(c, cur, items, ant.StepsDot())
-		ant.StepsItems(c, cur, items, ant.StepsDot(), ant.StepsOutlined())
+		ant.Steps(c, cur, items, ant.StepsDot())
+		ant.Steps(c, cur, items, ant.StepsDot(), ant.StepsOutlined())
 		ant.Divider(c)
-		ant.StepsItems(c, cur, items, ant.StepsDot(), ant.StepsVertical())
+		ant.Steps(c, cur, items, ant.StepsDot(), ant.StepsVertical())
 	})
 }
 
@@ -722,7 +723,7 @@ func StepsSmallDemo(c *ui.Context) {
 	cur := ui.Local(col, "ant.sample.nav.stepssmall", func() int { return 2 })
 	col.Children(func() {
 		// 带图标：通过 StepItem.Icon 自定义每一步的图标。
-		ant.StepsItems(c, cur, []ant.StepItem{
+		ant.Steps(c, cur, []ant.StepItem{
 			{Title: "登录", Icon: ant.User, Status: ant.StepFinish},
 			{Title: "验证", Icon: ant.Lock, Status: ant.StepFinish},
 			{Title: "支付", Icon: ant.Star, Status: ant.StepProcess},
@@ -744,8 +745,8 @@ func StepsVErrorDemo(c *ui.Context) {
 			{Title: "进行中", Content: "这是描述信息。"},
 			{Title: "等待中", Content: "这是描述信息。"},
 		}
-		ant.StepsItems(c, cur, items, ant.StepsTitleVertical(), ant.StepsPercent(60))
-		ant.StepsItems(c, cur, items, ant.StepsTitleVertical(), ant.StepsPercent(80), ant.StepsSizeSmall())
+		ant.Steps(c, cur, items, ant.StepsTitleVertical(), ant.StepsPercent(60))
+		ant.Steps(c, cur, items, ant.StepsTitleVertical(), ant.StepsPercent(80), ant.StepsSizeSmall())
 	})
 }
 
@@ -756,7 +757,7 @@ func TabsItemsDemo(c *ui.Context) {
 	col := ui.Column(c).FillWidth()
 	tab := ui.Local(col, "ant.sample.nav.tabsitems", func() int { return 0 })
 	col.Children(func() {
-		ant.TabsItems(c, tab, []ant.TabItem{
+		ant.Tabs(c, tab, []ant.TabItem{
 			{Label: "日历", Icon: ant.IconCalendar},
 			{Label: "邮件", Icon: ant.Mail},
 			{Label: "禁用项", Disabled: true},
@@ -771,7 +772,7 @@ func TabsVerticalDemo(c *ui.Context) {
 	host := ui.Row(c).FillWidth().Height(c.Theme().Space(36)).AlignItems(ui.Start)
 	tab := ui.Local(host, "ant.sample.nav.tabsvertical", func() int { return 0 })
 	host.Children(func() {
-		ant.Tabs(c, tab, []string{"概览", "明细", "设置"}, ant.TabsVertical())
+		ant.Tabs(c, tab, []ant.TabItem{ant.Tab("概览"), ant.Tab("明细"), ant.Tab("设置")}, ant.TabsVertical())
 		body := ui.Column(c).FillWidth().Padding(c.Theme().Space(2))
 		body.Children(func() {
 			ant.Paragraph(c, "左侧页签的内容区由调用方按选中项渲染。", ant.Secondary())
@@ -786,7 +787,7 @@ func TabsLargeDemo(c *ui.Context) {
 	col := ui.Column(c).FillWidth()
 	tab := ui.Local(col, "ant.sample.nav.tabslarge", func() int { return 0 })
 	col.Children(func() {
-		ant.Tabs(c, tab, []string{"常规", "外观", "高级"}, ant.TabsSize(ant.Large))
+		ant.Tabs(c, tab, []ant.TabItem{ant.Tab("常规"), ant.Tab("外观"), ant.Tab("高级")}, ant.TabsSize(ant.Large))
 	})
 }
 

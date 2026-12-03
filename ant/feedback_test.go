@@ -90,9 +90,9 @@ func TestProgressLine(t *testing.T) {
 		ant.Apply(c, ant.Light())
 		col := ui.Column(c).Gap(8).FillWidth()
 		col.Children(func() {
-			ant.ProgressLine(c, 0)
-			ant.ProgressLine(c, 68)
-			ant.ProgressLine(c, 100)
+			ant.Progress(c, 0)
+			ant.Progress(c, 68)
+			ant.Progress(c, 100)
 		})
 	}
 	tt := ui.NewTester(view, 400, 200)
@@ -133,7 +133,7 @@ func TestFeedbackFollowsThemeAndDensity(t *testing.T) {
 			col := ui.Column(c).Gap(8).FillWidth()
 			col.Children(func() {
 				ant.Alert(c, "提示", ant.AlertTypeOpt(ant.AlertWarning))
-				ant.ProgressLine(c, 42)
+				ant.Progress(c, 42)
 				ant.Spin(c, ant.SpinTip("加载中"))
 				ant.Modal(c, &open, "弹窗", func() { ant.Paragraph(c, "内容") })
 			})

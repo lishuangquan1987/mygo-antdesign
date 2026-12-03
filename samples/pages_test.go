@@ -59,7 +59,7 @@ func TestPagesOnePerControl(t *testing.T) {
 		"Transfer", "Cascader", "TreeSelect", "Carousel", "QRCode", "Form",
 		"ColorPicker", "Mentions",
 		"Toolbar", "GridView", "Markdown", "CodeEditor", "ChartPlot",
-		"RichTextEditor", "RemoteImage", "CheckboxGroup", "ColorWell",
+		"RichTextEditor", "RemoteImage", "CheckboxGroup",
 		"Splitter", "FloatButton", "Affix", "Watermark", "Tour",
 		"Notification", "Popconfirm", "ContextMenu", "Popover", "Confirm",
 		"Message", "Progress", "Spin", "Segmented", "Toggle",

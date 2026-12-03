@@ -28,9 +28,9 @@ func ImageMaxWidth(units float32) ImageOption {
 
 // ImageEl 图片（antd Image）：可指定显示宽度，点击后在模态框中放大预览。
 //
-//	ant.ImageEl(c, img, ant.ImageWidth(40))
-//	ant.ImageEl(c, svg, ant.ImageWidth(8), ant.ImagePreview(false))
-func ImageEl(c *ui.Context, src ui.ImageSource, opts ...ImageOption) ui.Element {
+//	ant.Image(c, img, ant.ImageWidth(40))
+//	ant.Image(c, svg, ant.ImageWidth(8), ant.ImagePreview(false))
+func Image(c *ui.Context, src ui.ImageSource, opts ...ImageOption) ui.Element {
 	cfg := &imageConfig{preview: true, maxWidth: 200}
 	for _, o := range opts {
 		o(cfg)

@@ -134,7 +134,7 @@ func TestTabsOnChange(t *testing.T) {
 	got := -1
 	view := func(c *ui.Context) {
 		ant.Apply(c, ant.Light())
-		ant.Tabs(c, &tab, []string{"一", "二"}, ant.TabsOnChange(func(i int) { got = i }))
+		ant.Tabs(c, &tab, []ant.TabItem{ant.Tab("一"), ant.Tab("二")}, ant.TabsOnChange(func(i int) { got = i }))
 	}
 	tt := ui.NewTester(view, 320, 120)
 	tt.Frame()

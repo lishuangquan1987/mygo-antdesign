@@ -24,7 +24,7 @@ MyGo 是纯 Go、无 cgo 的桌面 UI 框架（即时模式，`view = f(state)`�
 
 ![Gallery 示例应用：侧栏 + 实时预览 + 真实代码 + 主题切换](docs/images/gallery.png)
 
-*控件页：左侧按分类列出 99 个控件页（每控件一页），中间实时预览，下方是可复制的真实示例代码（`ui/editor` 语法高亮）；顶部切换亮/暗、密度、尺寸、字号与品牌色，并支持同屏对比。*
+*控件页：左侧按分类列出 98 个控件页（每控件一页），中间实时预览，下方是可复制的真实示例代码（`ui/editor` 语法高亮）；顶部切换亮/暗、密度、尺寸、字号与品牌色，并支持同屏对比。*
 
 ![Gallery 暗色主题](docs/images/gallery-dark.png)
 
@@ -50,7 +50,7 @@ MyGo 是纯 Go、无 cgo 的桌面 UI 框架（即时模式，`view = f(state)`�
 ## 特性
 
 - **Ant Design 视觉规范**：颜色、圆角、间距、字号、焦点环、禁用态全部走 Token，不做零散硬编码。
-- **169 个控件构造函数**（按 `func X(c *ui.Context, …)` 统计）：151 个换肤/补全控件 + Typography / Divider / 栅格等补充构件，全部在 `ant/` 包内。
+- **144 个控件构造函数**（按 `func X(c *ui.Context, …)` 统计）：126 个换肤/补全控件 + Typography / Divider / 栅格等补充构件，全部在 `ant/` 包内；每个控件只保留一个 antd 命名的入口，不设兼容别名。
 - **MyGo 全量覆盖**：`package ui` 111 个构造函数逐项审计，同类型控件按 MyGo 命名；覆盖矩阵见 [docs/02 §九](docs/design/02-widget-mapping.md)。
 - **双密度**：标准（antd 默认）与紧凑（`Spacing` 4→3、`Radius` 6→4、`FontSize` 14→13），一套代码运行时切换。
 - **运行时换肤**：`theme.Apply` 全局、`theme.Sub` 局部；亮/暗、品牌色、密度可任意组合，弹层/菜单/Tooltip 自动跟随。

@@ -450,7 +450,7 @@ func SearchInput(c *ui.Context, query *string, opts ...InputOption) ui.Element {
 // 步长走 Option（不传为 0–100、步长 1）：
 //
 //	var port float64 = 8080
-//	ant.NumberInputV(c, &port,
+//	ant.NumberInput(c, &port,
 //	    ant.InputNumberRange(1, 65535),
 //	    ant.OnChanged(app.restart))
 //
@@ -458,7 +458,7 @@ func SearchInput(c *ui.Context, query *string, opts ...InputOption) ui.Element {
 // 的 NumberInput 是「文本输入框 + 两个独立描边按钮」的组合，套进带边框的
 // inputFrame 后会盖住外框上下边、行尾只剩一段圆角残片，所以这里改为
 // 用 TextInput 与步进按钮自行拼装。
-func NumberInputV(c *ui.Context, value *float64, opts ...InputOption) ui.Element {
+func NumberInput(c *ui.Context, value *float64, opts ...InputOption) ui.Element {
 	cfg := &inputConfig{size: internal.SizeMiddle}
 	for _, o := range opts {
 		o(cfg)

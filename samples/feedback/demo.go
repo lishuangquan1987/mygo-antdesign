@@ -309,10 +309,10 @@ func ProgressDemo(c *ui.Context) {
 	col := ui.Column(c).FillWidth().Gap(8)
 	value := ui.Local(col, "ant.sample.progress.value", func() float64 { return 68 })
 	col.Children(func() {
-		ant.ProgressLine(c, *value).FillWidth()
+		ant.Progress(c, *value).FillWidth()
 		ant.Slider(c, value, 0, 100).FillWidth()
-		ant.ProgressLine(c, 100, ant.ProgressHideText()).FillWidth()
-		ant.ProgressLine(c, 0).FillWidth()
+		ant.Progress(c, 100, ant.ProgressHideText()).FillWidth()
+		ant.Progress(c, 0).FillWidth()
 		row := ui.Row(c).Gap(c.Theme().Space(4)).AlignItems(ui.Center)
 		row.Children(func() {
 			ant.ProgressCircle(c, *value)
@@ -506,9 +506,9 @@ func ConfirmDemo(c *ui.Context) {
 func ProgressStatusDemo(c *ui.Context) {
 	col := ui.Column(c).FillWidth().Gap(c.Theme().Space(3))
 	col.Children(func() {
-		ant.ProgressLine(c, 45, ant.ProgressShowText()).FillWidth()
-		ant.ProgressLine(c, 100, ant.ProgressShowText(), ant.ProgressStatusOpt(ant.ProgressSuccess)).FillWidth()
-		ant.ProgressLine(c, 68, ant.ProgressShowText(), ant.ProgressStatusOpt(ant.ProgressError)).FillWidth()
+		ant.Progress(c, 45, ant.ProgressShowText()).FillWidth()
+		ant.Progress(c, 100, ant.ProgressShowText(), ant.ProgressStatusOpt(ant.ProgressSuccess)).FillWidth()
+		ant.Progress(c, 68, ant.ProgressShowText(), ant.ProgressStatusOpt(ant.ProgressError)).FillWidth()
 		row := ui.Row(c).Gap(c.Theme().Space(4)).AlignItems(ui.Center)
 		row.Children(func() {
 			ant.ProgressCircle(c, 68, ant.ProgressShowText())
@@ -749,7 +749,7 @@ func ModalCallbacksDemo(c *ui.Context) {
 func ProgressHideTextDemo(c *ui.Context) {
 	col := ui.Column(c).FillWidth().Gap(c.Theme().Space(2))
 	col.Children(func() {
-		ant.ProgressLine(c, 62, ant.ProgressHideText()).FillWidth()
+		ant.Progress(c, 62, ant.ProgressHideText()).FillWidth()
 	})
 }
 

@@ -260,7 +260,11 @@ type avatarConfig struct {
 	square   bool
 	color    *ui.Color
 	fontSize float32
+	image    *ui.Bitmap
 }
+
+// AvatarImage 头像图片（antd src）；有图片时不显示首字。
+func AvatarImage(img *ui.Bitmap) AvatarOption { return func(c *avatarConfig) { c.image = img } }
 
 // AvatarSize 头像尺寸（antd size：小 24 / 中 32 / 大 40，默认中）。
 func AvatarSize(s SizeKind) AvatarOption { return func(c *avatarConfig) { c.size = s } }
@@ -271,30 +275,18 @@ func AvatarSquare() AvatarOption { return func(c *avatarConfig) { c.square = tru
 // AvatarColor 自定义底色（antd style backgroundColor）。
 func AvatarColor(col ui.Color) AvatarOption { return func(c *avatarConfig) { c.color = &col } }
 
-// AvatarStyled 头像（antd Avatar）：首字回退、三档尺寸、圆 / 方形、自定义底色：
+// Avatar 头像（antd Avatar）：首字回退、可选图片、三档尺寸、圆 / 方形、自定义底色：
 //
-//	ant.AvatarStyled(c, "李")
-//	ant.AvatarStyled(c, "Li", ant.AvatarSize(ant.Large), ant.AvatarSquare())
-func AvatarStyled(c *ui.Context, name string, opts ...AvatarOption) ui.Element {
+//	ant.Avatar(c, "李")
+//	ant.Avatar(c, "Li", ant.AvatarImage(img), ant.AvatarSize(ant.Large), ant.AvatarSquare())
+func Avatar(c *ui.Context, name string, opts ...AvatarOption) ui.Element {
 	cfg := &avatarConfig{size: internal.SizeMiddle}
 	for _, o := range opts {
 		if o != nil {
 			o(cfg)
 		}
 	}
-	return avatarBuild(c, name, nil, cfg)
-}
-
-// AvatarEl 头像（antd Avatar）。name 提供首字符回退，image 可为 nil：
-//
-//	ant.AvatarEl(c, "李")
-//	ant.AvatarEl(c, "Li", img)
-func AvatarEl(c *ui.Context, name string, image ...*ui.Bitmap) ui.Element {
-	var img *ui.Bitmap
-	if len(image) > 0 {
-		img = image[0]
-	}
-	return avatarBuild(c, name, img, &avatarConfig{size: internal.SizeMiddle})
+	return avatarBuild(c, name, cfg.image, cfg)
 }
 
 // avatarBuild 自绘 antd Avatar：colorTextQuaternary 底 + 白色首字（字号 = 尺寸档字号），

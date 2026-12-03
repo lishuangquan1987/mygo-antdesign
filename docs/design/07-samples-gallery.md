@@ -2,7 +2,7 @@
 
 > 对应需求：为**每一个控件**写示例，告诉别人怎么用，并展示不同主题、不同 size 的效果——像 WPF 的 MaterialDesignInXamlToolkit 示例程序那样，让人一眼看到每个控件的全部样子。
 >
-> 本文区分「已实现」与「规划」。当前实现：**99 个控件示例页**（13 个源分组 / 314 个片段聚合，每控件一页）+ 首页 + Gallery 侧栏（开始入口 / 分类 / 搜索 / 计数）+ 卡片流（代码复制 + `ui/editor` 只读代码视图）+ 控制条（主题/密度/尺寸/字号/品牌色/对比）+ 3 张 Gallery 级基线 + 1236 张逐示例基线（4 组合）。
+> 本文区分「已实现」与「规划」。当前实现：**98 个控件示例页**（13 个源分组 / 314 个片段聚合，每控件一页）+ 首页 + Gallery 侧栏（开始入口 / 分类 / 搜索 / 计数）+ 卡片流（代码复制 + `ui/editor` 只读代码视图）+ 控制条（主题/密度/尺寸/字号/品牌色/对比）+ 3 张 Gallery 级基线 + 1236 张逐示例基线（4 组合）。
 
 ## 1. 目标与体验参照
 
@@ -97,7 +97,7 @@ func All() []WidgetDemo
 | `samples/feedback` | 10 | Alert / Modal / Message / Progress / Spin / Tooltip / Popconfirm / Drawer / Popover / ContextMenu / Watermark / Tour / Notification / Confirm |
 | `samples/nav` | 6 | Breadcrumb / Tabs / Dropdown / Pagination / Steps / Sidebar（2 片段） |
 | `samples/extrademo` | 6 | Tree / Cascader / TreeSelect / Upload / Transfer / Carousel / QRCode |
-| `samples/native` | 10 | Toolbar / SplitButton / GridView / CheckboxGroup / ColorWell / Markdown / CodeEditor / ChartPlot / RichTextEditor / RemoteImage |
+| `samples/native` | 10 | Toolbar / SplitButton / GridView / CheckboxGroup / ColorPicker / Markdown / CodeEditor / ChartPlot / RichTextEditor / RemoteImage |
 | `samples/ide` | 1 | IDE 风格（应用级示例） |
 
 ## 5. Gallery 应用的界面结构

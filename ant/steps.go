@@ -73,28 +73,20 @@ func StepsPercent(p float64) StepsOption {
 	return func(c *stepsConfig) { c.percent, c.hasPercent = p, true }
 }
 
+// Step 纯标题步骤项的便捷构造（等价 StepItem{Title: title}）。
+func Step(title string) StepItem { return StepItem{Title: title} }
+
 // Steps 步骤条（antd Steps）。current 为当前步骤下标（0 起），之前的步骤为完成态：
 //
-//	ant.Steps(c, &step, []string{"填写信息", "确认订单", "支付"})
-//
-// 默认标题在图标右侧、详情在标题下方（antd 6 的 titlePlacement="horizontal"）；
-// 需要详情 / 副标题 / 自定义图标 / 显式状态时用 StepsItems。
-func Steps(c *ui.Context, current *int, labels []string, opts ...StepsOption) ui.Element {
-	items := make([]StepItem, len(labels))
-	for i, s := range labels {
-		items[i] = StepItem{Title: s}
-	}
-	return StepsItems(c, current, items, opts...)
-}
-
-// StepsItems 带详情与状态的步骤条（antd Steps items）：
-//
-//	ant.StepsItems(c, &step, []ant.StepItem{
+//	ant.Steps(c, &step, []ant.StepItem{ant.Step("填写信息"), ant.Step("确认订单"), ant.Step("支付")})
+//	ant.Steps(c, &step, []ant.StepItem{
 //	    {Title: "已完成", Content: "这是描述"},
 //	    {Title: "进行中", Content: "这是描述", SubTitle: "剩余 00:00:08"},
 //	    {Title: "等待中", Content: "这是描述"},
 //	}, ant.StepsPercent(60))
-func StepsItems(c *ui.Context, current *int, items []StepItem, opts ...StepsOption) ui.Element {
+//
+// 默认标题在图标右侧、详情在标题下方（antd 6 的 titlePlacement="horizontal"）。
+func Steps(c *ui.Context, current *int, items []StepItem, opts ...StepsOption) ui.Element {
 	cfg := &stepsConfig{errorAt: -1}
 	for _, o := range opts {
 		if o != nil {

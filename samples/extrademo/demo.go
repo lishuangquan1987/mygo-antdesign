@@ -111,10 +111,10 @@ func Demo() samples.WidgetDemo {
 			},
 			{
 				Title:       "取色块",
-				Description: "ColorWell 小色块，点击展开取色。",
+				Description: "ColorPicker 触发器（32px 描边框 + 24px 色块），点击展开取色。",
 				Code:        samples.Extract(demoSrc, "colorwell"),
 				View:        ColorWellDemo,
-				Page:        "ColorWell",
+				Page:        "ColorPicker",
 			},
 			{
 				Title:       "常驻色板",
@@ -537,7 +537,7 @@ func ColorWellDemo(c *ui.Context) {
 	col := ui.Column(c)
 	colr := ui.Local(col, "ant.sample.ant.colorwell", func() ui.Color { return ui.Hex("#1677ff") })
 	col.Children(func() {
-		ant.ColorWell(c, colr)
+		ant.ColorPicker(c, colr)
 	})
 }
 

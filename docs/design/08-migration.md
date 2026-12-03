@@ -49,15 +49,15 @@ func (app *App) view(c *ui.Context) {
 | --- | --- | --- |
 | `ui.TextInput` / `ui.TextArea` | `ant.Input(c, *string, opts...)` / `ant.TextArea(c, *string, opts...)` | `PlaceholderText` / `InputLabel` / `PasswordInput` / `InputDisabled` / `InputReadOnly` / `MaxLengthText` / `Rows` / `InputPrefix` / `InputSuffix` / `InputSize` / `OnChanged` / `OnSubmit` |
 | `ui.TextInput` 组合 | `ant.SearchInput(c, *string, opts...)` | 回车提交（antd Input.Search） |
-| `ui.NumberInput` | `ant.NumberInputV(c, *float64, opts...)` | v0.10.0 原语要求 `*float64`；区间/步长走 `InputNumberRange(lo, hi)` / `InputNumberStep(step)`（不传为 0–100、步长 1） |
+| `ui.NumberInput` | `ant.NumberInput(c, *float64, opts...)` | v0.10.0 原语要求 `*float64`；区间/步长走 `InputNumberRange(lo, hi)` / `InputNumberStep(step)`（不传为 0–100、步长 1） |
 | `ui.Select` | `ant.Select(c, *string, options []string, opts ...ant.ControlOption)` | 高度/字号/圆角对齐 antd |
 | `ui.Combobox` | `ant.Combobox(c, *string, options []string, opts ...)` | 输入过滤 + 候选 |
 | `ui.Autocomplete` | `ant.AutoComplete(c, *string, suggestions []string, opts ...)` | 保留键入内容 + 候选建议 |
 | `ui.DateInput` / `ui.TimeInput` | `ant.DatePicker(c, *time.Time, opts...)` / `ant.TimePicker(c, *time.Time, opts...)` | `*time.Time` 受控 |
-| `ui.Checkbox` / `ui.CheckboxState` | `ant.Checkbox(c, *bool, label, opts...)` / `ant.CheckboxAll(c, *ui.CheckState, label, opts...)` | 三态全选框 |
+| `ui.Checkbox` / `ui.CheckboxState` | `ant.Checkbox(c, *bool, label, opts...)` / `ant.CheckboxIndeterminate(c, *ui.CheckState, label, opts...)` | 三态全选框 |
 | `ui.RadioGroup` / `ui.Radio[T]` | `ant.RadioGroup(c, func())` / `ant.Radio(c, *T, value, label, opts...)` | 泛型受控值，选项共用 `ControlOption` |
 | `ui.Switch` | `ant.Switch(c, *bool, opts...)` / `ant.SwitchWithLabel(c, *bool, label, opts...)` | — |
-| `ui.Slider` / `ui.RangeSlider` | `ant.Slider(c, *float64, lo, hi, opts...)` / `ant.RangeSliderDouble(c, low, high *float64, opts...)` | 双端滑块区间/步长走 `NumberRange(lo, hi)` / `NumberStep(step)` |
+| `ui.Slider` / `ui.RangeSlider` | `ant.Slider(c, *float64, lo, hi, opts...)` / `ant.RangeSlider(c, low, high *float64, opts...)` | 双端滑块区间/步长走 `NumberRange(lo, hi)` / `NumberStep(step)` |
 | `ui.Rating` | `ant.Rate(c, *int, max int, opts...)` | — |
 | `ui.Segmented` | `ant.Segmented(c, *int, labels []string, opts ...ant.ControlOption)` | 支持 `ControlDisabled` / `OnChange` |
 | `ui.Toggle` / `ui.ToggleGroup` | `ant.Toggle(c, *bool, label, opts...)` / `ant.ToggleGroup(c, *int, labels, opts...)` | 保持按下的按钮 / 连体状态按钮组，共用 `ControlOption` |
@@ -73,10 +73,10 @@ func (app *App) view(c *ui.Context) {
 | `ui.Table` | `ant.Table(c, columns []ant.TableColumn, rows [][]string, opts...)` | `TableSelection(*ui.Selection[int])` 行多选、`TableOnSort(func())` 表头排序 |
 | `ui.Tree` / `TreeItem` | `ant.Tree(c, nodes []ant.TreeNode, opts...)` | `ant.OnTreeNodeSelect(func(key string))` |
 | `ui.Badge` 组合 | `ant.Badge(c, count int, fn func())` / `ant.BadgeDot(c, fn func())` | 右上角骑角定位（`ui.Overlay` + `AttachTo`） |
-| `ui.Avatar` | `ant.AvatarEl(c, name string, image ...*ui.Bitmap)` | 未传图片时显示姓名首字母 |
+| `ui.Avatar` | `ant.Avatar(c, name string, opts...)` | 未传 `AvatarImage(img)` 时显示姓名首字母；`AvatarSize / AvatarSquare / AvatarColor` |
 | `Row` / `Column` 组合 | `ant.Card(c, title string, body func(), opts...)` | 选项：`CardExtra(func(*ui.Context))` / `CardActions(func(*ui.Context))` |
 | `ui.Image` + 自绘 | `ant.QRCode(c, content string, opts...)` | 码色随主题；`ant.QRCodeSize(px)` |
-| `ui.Image` | `ant.ImageEl(c, src, ant.ImageWidth(units), ant.ImagePreview(b))` | 圆角显示 + 点击模态预览 |
+| `ui.Image` | `ant.Image(c, src, ant.ImageWidth(units), ant.ImagePreview(b))` | 圆角显示 + 点击模态预览 |
 | `ui.List` | `ant.List(c, *ui.ListState, n, row, opts...)` | `ListSelected` / `ListSelection` 绑定选中态 |
 | `ui.Collapsible` / `ui.Accordion` | `ant.Collapsible(c, label, *bool, fn)` / `ant.Accordion` / `ant.AccordionItem` | 原生折叠动画；antd 风格面板用 `ant.Collapse` |
 | `ui.Meter` | `ant.Meter(c, value, opts...)` | 量程 `MeterRange(lo, hi)`，阈值 `MeterLevels(*ui.MeterLevels)` |
@@ -90,7 +90,7 @@ func (app *App) view(c *ui.Context) {
 | `Row` 组合 | `ant.Alert(c, title string, opts...)` | `AlertTypeOpt(typ)` / `AlertDescription(s)` / `AlertClosable(fn)`；四级别 |
 | `ui.Modal` / `ui.AlertDialog` | `ant.Modal(c, open *bool, title string, body func(), opts...)` / `ant.Confirm(c, open *bool, title, message string, opts ...ModalOption)` | Modal 选项：`OkText` / `CancelText` / `OnOk` / `OnCancel` / `HideCancel`；**Confirm 无返回值**，确定行为传 `OnOk(fn)` |
 | `c.Toast` / `c.AddToast` | `ant.Message(c, text)` / `ant.MessageTypeTyped(c, typ, text)` / `ant.Notify(c, title, description, opts...)` | 操作按钮走 `NotifyAction(text, fn)`；复用 MyGo 底部 toast viewport |
-| `ui.Progress` | `ant.ProgressLine(c, value float64, opts...)` / `ant.ProgressCircle(c, value, opts...)` | 线形/环形；`ProgressHideText()`、`ProgressStatusOpt(ProgressSuccess/Error)` |
+| `ui.Progress` | `ant.Progress(c, value float64, opts...)` / `ant.ProgressCircle(c, value, opts...)` | 线形/环形；`ProgressHideText()`、`ProgressStatusOpt(ProgressSuccess/Error)` |
 | `ui.DialogBase` + 右侧锚定 | `ant.Drawer(c, *bool, title, body, opts...)` | `DrawerWidth(units)` / `DrawerClosable(b)` |
 | `ui.Spinner` | `ant.Spin(c, opts...)` | 指示器 + 提示文字；Button 的 Loading 内部也使用它 |
 | `ui.Popover` | `ant.Popover(c, anchor, *bool, body)` | 通用锚定气泡（调用方控制开关） |
@@ -101,7 +101,7 @@ func (app *App) view(c *ui.Context) {
 
 | MyGo 原生 | antd 风格 | 说明 |
 | --- | --- | --- |
-| `ui.Breadcrumbs` | `ant.Breadcrumb(c, items []string, chosen *int)` | `chosen=-1` 表示未选择 |
+| `ui.Breadcrumbs` | `ant.Breadcrumb(c, []BreadcrumbItem, opts...)` | 纯文字项用 `ant.BreadcrumbCrumb("…")`；最后一项是当前页 |
 | `ui.Tabs` | `ant.Tabs(c, selected *int, labels ...string)` | — |
 | `ui.MenuButton` / `Menu` | `ant.Dropdown(c, label string, items []ant.MenuItemData, opts...)` | `MenuItemData` 声明菜单；`DropdownDisabled(bool)` |
 | 自建 | `ant.Pagination(c, current *int, total int, opts...)` | 页码窗口折叠，`OnPageChange(func(page int))` |

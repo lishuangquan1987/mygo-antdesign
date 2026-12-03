@@ -90,11 +90,12 @@ func checkboxFace(c *ui.Context, t *ui.Theme, cfg *controlConfig, checked, mixed
 	return box
 }
 
-// CheckboxAll 三态复选框（全选框：全选 / 半选 / 未选），antd 表格表头场景：
+// CheckboxIndeterminate 三态复选框（antd Checkbox indeterminate：全选 / 半选 / 未选），
+// 典型场景是「全选」框：
 //
 //	var all ui.CheckState
-//	ant.CheckboxAll(c, &all, "全选")
-func CheckboxAll(c *ui.Context, state *ui.CheckState, label string, opts ...ControlOption) ui.Element {
+//	ant.CheckboxIndeterminate(c, &all, "全选")
+func CheckboxIndeterminate(c *ui.Context, state *ui.CheckState, label string, opts ...ControlOption) ui.Element {
 	cfg := &controlConfig{}
 	for _, o := range opts {
 		if o != nil {

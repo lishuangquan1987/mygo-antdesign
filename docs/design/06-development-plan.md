@@ -171,9 +171,9 @@ ant.Apply(c, ant.Light(ant.WithPrimary(ui.Hex("#1677ff")), ant.WithDensity(ant.C
 | ID | 任务包 | 覆盖控件 | 估算 | 状态 | 备注 |
 | --- | --- | --- | --- | --- | --- |
 | B1 | 按钮与排版 | Button、Typography、Divider、Space/Flex/Grid | 4 | ✅ | 五型 × danger × 三档尺寸 |
-| B2 | 文本录入 | Input、TextArea、SearchInput、NumberInputV、DecimalInput、SearchField、TokenField、EditableText | 4 | ✅ | Mentions 归 P2（C5） |
+| B2 | 文本录入 | Input、TextArea、SearchInput、NumberInput、DecimalInput、SearchField、TokenField、EditableText | 4 | ✅ | Mentions 归 P2（C5） |
 | B3 | 选择类 | Select、Combobox、AutoComplete | 5 | ✅ | Cascader/TreeSelect 在 extra |
-| B4 | 选择控件 | Checkbox、CheckboxAll、RadioGroup、Switch、Slider、RangeSlider、Rate、Segmented | 4 | ✅ | Toggle/ToggleGroup 已包装（v0.3） |
+| B4 | 选择控件 | Checkbox、CheckboxIndeterminate、RadioGroup、Switch、Slider、RangeSlider、Rate、Segmented | 4 | ✅ | Toggle/ToggleGroup 已包装（v0.3） |
 | B5 | 日期时间 | DatePicker、TimePicker、Calendar | 4 | ✅ | 基于 `ui.DateInput` / `ui.TimeInput` / `ui.Calendar` |
 | B6 | 表单 | Form（标签/必填/校验） | 2 | ✅ | `ant.Form` / `FormItem` / `FormGroup`（v0.3） |
 | B7 | 数据展示-基础 | Table、Tree、Card、List、Descriptions、Statistic | 6 | ✅ | List 已包装（v0.3） |

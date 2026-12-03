@@ -401,7 +401,7 @@ func SearchDemo(c *ui.Context) {
 	port := ui.Local(col, "ant.sample.input.port", func() float64 { return 8080 })
 	col.Children(func() {
 		ant.SearchInput(c, q, ant.PlaceholderText("搜索…"), ant.OnSubmit(func() {}))
-		ant.NumberInputV(c, port, ant.InputNumberRange(1, 65535), ant.InputPrefix(func(c *ui.Context) {
+		ant.NumberInput(c, port, ant.InputNumberRange(1, 65535), ant.InputPrefix(func(c *ui.Context) {
 			ui.Text(c, "端口").TextColor(c.Theme().TextMuted).Shrink(0)
 		}))
 	})
@@ -608,7 +608,7 @@ func AutoCompleteDisabledDemo(c *ui.Context) {
 	col := ui.Column(c).FillWidth()
 	v := ui.Local(col, "ant.sample.input.dis.ac", func() string { return "上海" })
 	col.Children(func() {
-		ant.Autocomplete(c, v, []string{"北京", "上海", "广州"}, ant.ControlDisabled(true))
+		ant.AutoComplete(c, v, []string{"北京", "上海", "广州"}, ant.ControlDisabled(true))
 	})
 }
 

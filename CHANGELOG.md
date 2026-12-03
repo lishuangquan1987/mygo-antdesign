@@ -4,6 +4,18 @@
 
 ## [Unreleased]
 
+### 变更（破坏性）
+
+- **API 只保留 antd 命名的单一入口，移除全部兼容别名**（项目未到 1.0，兼容不是目标）：
+  - `Breadcrumbs(c, []string, chosen)` → `Breadcrumb(c, []BreadcrumbItem, opts...)`（纯文字项 `ant.BreadcrumbCrumb("…")`）；
+  - `Tabs(c, &sel, []string)` / `TabsItems` → `Tabs(c, &sel, []TabItem, opts...)`（`ant.Tab("…")`）；
+  - `Steps(c, &cur, []string)` / `StepsItems` → `Steps(c, &cur, []StepItem, opts...)`（`ant.Step("…")`）；
+  - `AvatarEl` / `AvatarStyled` → `Avatar(c, name, opts...)`（新增 `AvatarImage(img)`）；
+  - `CheckboxAll` / `CheckboxState` → `CheckboxIndeterminate`；
+  - `NumberInputV` → `NumberInput`，`ProgressLine` → `Progress`，`RangeSliderDouble` → `RangeSlider`，`ImageEl` → `Image`，`Autocomplete` → `AutoComplete`，`Rating` → `Rate`，`Spinner` → `Spin`，`DateInput` / `TimeInput` → `DatePicker` / `TimePicker`，`Split*` → `Splitter*`；
+  - 删除无独立必要的入口：`PrimaryButton`（用 `Button(c, label, Primary())`）、`ColorWell`（用 `ColorPicker`）、`MenuButton` / `PopoverMenuButton`（用 `Dropdown` / `DropdownButton`）、`AlertDialog`（用 `Modal` / `Confirm`）、`ToggleBase`。
+  - 文档：02-widget-mapping §9.1 命名约定改为「以 antd 命名为准、只保留一个入口」；08-migration / 10-checklist 同步。
+
 ### 新增
 
 - **统一入口包 `ant`（使用者只需一个 import）**：门面现在同时导出 `widgets` / `theme` / `extra` / `icon` 的全部符号（588 个），`go get …/ant@latest` + `import "…/ant"` 即可用控件、主题、缺口控件与图标，不再需要同时 import 四个包。

@@ -5,7 +5,7 @@
 > **核对基线**：MyGo **v0.10.0**（`go.mod` 锁定）、Go 1.27.4、本库当前代码（v0.1.0 已发布，v0.3 开发中），核对日期 2026-11-27。
 > 本表只把 `package ui` **实际存在的导出名**作为映射来源；早期草案里写错的 `ui.Dialog`、`ui.Input`、`ui.Tooltip`、`ui.Chart` 等名字已全部修正（见 §八 勘误表）。
 >
-> **命名规则**：MyGo 与 antd 有同类型控件时，**以 MyGo 命名为准**（如 `Breadcrumbs`、`Avatar`、`NumberInput`、`Progress`、`Rating`、`Spinner`、`RangeSlider`）；早期 antd 名保留为别名。
+> **命名规则**：MyGo 与 antd 有同类型控件时，**以 antd 命名为准，且只保留一个入口**（`Breadcrumb`、`Avatar`、`NumberInput`、`Progress`、`Rate`、`Spin`、`RangeSlider`、`DatePicker`、`TimePicker`、`AutoComplete`、`Splitter`）；0.7 起不再提供 MyGo 命名 / 早期 antd 命名的兼容别名（见 §9.1）。
 > **入口**：使用者只需 `import "…/mygo-antdesign/ant"` —— 控件、主题、缺口控件与图标都在这一个包里；下表的 `ant.X` 均可直接使用。**全量清单以 §九 覆盖审计为准**，§一~§八 为历史条目，若有冲突以 §九 为准。
 
 ## 映射图例
@@ -35,7 +35,7 @@
 | `ui.Toolbar` | Space（紧凑工具条） | 链式 | `ant.Toolbar` | ✅ | 保留 MyGo 溢出/键盘逻辑，套主题面与间距 |
 | `ui.Toggle` / `ui.ToggleGroup` | Radio.Button / Segmented | 链式 | `ant.Toggle` / `ToggleGroup` | ✅ | 保持按下的按钮 |
 | `ui.SplitButton` / `ui.PrimarySplitButton` | Dropdown.Button | 链式 | `ant.SplitButton` / `PrimarySplitButton` | ✅ | 返回 MyGo `SplitButtonParts`，箭头挂菜单 |
-| `ui.PopoverMenuButton` | Dropdown | 链式 | `ant.PopoverMenuButton` | ✅ | MyGo 命名入口；`ant.Dropdown` 为声明式封装 |
+| `ui.PopoverMenuButton` | Dropdown | 链式 | `ant.Dropdown` | ✅ | 统一走声明式 Dropdown |
 
 ## 二、数据录入
 
@@ -43,20 +43,20 @@
 | --- | --- | --- | --- | --- | --- |
 | `ui.TextInput` / `ui.TextArea` | Input / Input.TextArea | `TextInputBase` | `ant.Input` / `TextArea` | ✅ | 描边 `t.Border`、聚焦环 `t.Focus`、占位符 `t.TextMuted`、前后缀、密码、字数 |
 | `ui.TextInput` + 搜索图标 | Input.Search | 组合 | `ant.SearchInput` | ✅ | 回车提交，`OnSubmit` 回调 |
-| `ui.NumberInput` | InputNumber | 组合 | `ant.NumberInput`（别名 `NumberInputV`） | ✅ | 收 `*float64` + 范围 + 步进；MyGo 命名优先 |
+| `ui.NumberInput` | InputNumber | 组合 | `ant.NumberInput` | ✅ | 收 `*float64` + 范围 + 步进 |
 | `ui.DecimalInput` | InputNumber（金额） | 组合 | `ant.DecimalInput` | ✅ | 收 `*string`，金额/精度场景不被浮点舍入 |
 | `ui.SearchField` | Input.Search | 原生组合 | `ant.SearchField` | ✅ | 原生放大镜/清除/Esc；`ant.SearchInput` 是换肤版 |
 | `ui.Select` | Select | 链式 | `ant.Select` | ✅ | 高度/字号/圆角对齐 antd |
 | `ui.Combobox` | Select（showSearch） | 链式 | `ant.Combobox` | ✅ | 输入过滤 + 候选 |
 | `ui.Autocomplete` | AutoComplete | 链式 | `ant.AutoComplete` | ✅ | 保留用户输入 + 候选 |
 | `ui.Checkbox` / `CheckboxGroup` | Checkbox | `CheckboxBase` | `ant.Checkbox` / `CheckboxGroup` | ✅ | 8px 标签间距；`CheckboxGroup` 已按 MyGo 命名补齐 |
-| `ui.CheckboxState` | Checkbox（indeterminate） | `CheckboxStateBase` | `ant.CheckboxAll` | ✅ | 全选/半选三态 |
+| `ui.CheckboxState` | Checkbox（indeterminate） | `CheckboxStateBase` | `ant.CheckboxIndeterminate` | ✅ | 全选/半选三态 |
 | `ui.Radio` / `ui.RadioGroup` | Radio / Radio.Group | `RadioBase` | `ant.Radio` / `ant.RadioGroup` | ✅ | 单项 `ant.Radio[T]` 与容器 `RadioGroup` 均已包装 |
 | `ui.Switch` | Switch | 链式 | `ant.Switch` / `SwitchWithLabel` | ✅ | 轨道色 `t.Accent` |
-| `ui.Slider` / `RangeSlider` | Slider | 链式 | `ant.Slider` / `RangeSlider`（别名 `RangeSliderDouble`）/ `StepSlider` | ✅ | 双端区间 + 带刻度；MyGo 命名优先 |
-| `ui.Stepper` | InputNumber（步进器） | 链式 | `ant.Stepper` | ✅ | ⚠️ 只有上下箭头（AppKit 风格），数值请配 `ant.NumberInputV`；**不是** antd Steps |
+| `ui.Slider` / `RangeSlider` | Slider | 链式 | `ant.Slider` / `ant.RangeSlider` / `StepSlider` | ✅ | 双端区间 + 带刻度 |
+| `ui.Stepper` | InputNumber（步进器） | 链式 | `ant.Stepper` | ✅ | ⚠️ 只有上下箭头（AppKit 风格），数值请配 `ant.NumberInput`；**不是** antd Steps |
 | `ui.Rating` | Rate | 链式 | `ant.Rate` | ✅ | 选中色 `t.Warning`（antd 星色） |
-| `ui.ColorWell` / `ui.ColorPicker` | ColorPicker | 链式 | `ant.ColorPicker` / `ColorPanel` | ✅ | 色块展开面板 / 常驻面板 |
+| `ui.ColorWell` / `ui.ColorPicker` | ColorPicker | 链式 | `ant.ColorPicker` / `ColorPanel` | ✅ | 色块展开面板 / 常驻面板（`ui.ColorWell` 场景同样用 `ant.ColorPicker`） |
 | `ui.Calendar` | Calendar | 组合 | `ant.Calendar` | ✅ | 月历浏览/选择；`ant.DatePicker` 覆盖字段场景 |
 | `ui.DateInput` | DatePicker | 组合 | `ant.DatePicker` | ✅ | `*time.Time` 受控 |
 | `ui.TimeInput` | TimePicker | 组合 | `ant.TimePicker` | ✅ | 分段输入，12/24h 随区域 |
@@ -75,11 +75,11 @@
 | `ui.Tree` / `TreeItem` | Tree | 链式/组合 | `ant.Tree` | ✅ | 声明式节点树 + 展开状态 |
 | `ui.Outline` / `OutlineTable` | Tree / Anchor（近似） | 原生 | — | — | 高级原生用法，不包装；ant.Anchor 覆盖目录场景 |
 | `ui.GridView` | List（grid）/ Image.Preview | 链式 | `ant.GridView` | ✅ | 等宽网格 + 虚拟滚动，间距随主题 |
-| `ui.Avatar` | Avatar | 组合 | `ant.Avatar`（别名 `AvatarEl`） | ✅ | 圆形/姓名首字母；`image` 可选；MyGo 命名优先 |
+| `ui.Avatar` | Avatar | 组合 | `ant.Avatar(c, name, opts...)` | ✅ | 圆形/方形、三档尺寸、`AvatarImage(img)` 可选图片 |
 | `ui.Badge` | Badge（计数/红点） | 组合 | `ant.Badge` / `BadgeDot` | ✅ | ⚠️ 原生 `ui.Badge` 是文本胶囊；计数与右上角骑角是自建（`ui.Overlay` + `AttachTo`） |
-| `ui.Progress` | Progress（线形） | 链式 | `ant.Progress`（别名 `ProgressLine`）+ `ProgressCircle` | ✅ | 百分比文字可隐藏；环形/仪表盘为 antd 补充 |
+| `ui.Progress` | Progress（线形） | 链式 | `ant.Progress` + `ProgressCircle` | ✅ | 百分比文字可隐藏；环形/仪表盘为 antd 补充 |
 | `ui.Meter` | Progress（仪表/电平） | 链式 | `ant.Meter` | ✅ | 按阈值变色（`ui.MeterLevels`） |
-| `ui.Image` | Image（圆角/预览） | 链式 | `ant.Image`（别名 `ImageEl`） | ✅ | 宽度可调 + 点击模态预览；MyGo 命名优先 |
+| `ui.Image` | Image（圆角/预览） | 链式 | `ant.Image` | ✅ | 宽度可调 + 点击模态预览 |
 | `ui.Collapsible` | Collapse（单项） | 链式 | `ant.Collapsible` | ✅ | 原生展开/收起动画 |
 | `ui.Accordion` / `AccordionItem` | Collapse | 链式 | `ant.Accordion` / `AccordionItem` | ✅ | 手风琴分区 |
 | `ui.Tabs` | Tabs | 链式 | `ant.Tabs` | ✅ | 下划线/卡片风格，选中线 `t.Accent` |
@@ -198,8 +198,8 @@ func Button(c *ui.Context, label string, opts ...ButtonOption) ui.Element {
 
 ### 9.1 命名约定（本项目强制）
 
-1. **同类型控件以 MyGo 命名为准**：如 `ui.Breadcrumbs` → `ant.Breadcrumbs`、`ui.Avatar` → `ant.Avatar`、`ui.NumberInput` → `ant.NumberInput`、`ui.Progress` → `ant.Progress`、`ui.Rating` → `ant.Rating`、`ui.Spinner` → `ant.Spinner`、`ui.RangeSlider` → `ant.RangeSlider`。
-2. 早期按 antd 命名的入口**保留为别名**（`Breadcrumb`、`AvatarEl`、`NumberInputV`、`ProgressLine`、`Rate`、`Spin`、`RangeSliderDouble`…），不破坏既有代码；新代码请用 MyGo 名。
+1. **同类型控件以 antd 命名为准，只保留一个入口**：`ui.Breadcrumbs` → `ant.Breadcrumb(c, []BreadcrumbItem, opts...)`、`ui.Avatar` → `ant.Avatar(c, name, opts...)`、`ui.NumberInput` → `ant.NumberInput`、`ui.Progress` → `ant.Progress`、`ui.Rating` → `ant.Rate`、`ui.Spinner` → `ant.Spin`、`ui.RangeSlider` → `ant.RangeSlider`、`ui.DateInput` / `ui.TimeInput` → `ant.DatePicker` / `ant.TimePicker`、`ui.Split*` → `ant.Splitter*`。
+2. **不保留兼容别名**（0.7 起，项目尚未发布 1.0）：`Breadcrumbs`、`TabsItems`、`StepsItems`、`AvatarEl` / `AvatarStyled`、`NumberInputV`、`ProgressLine`、`Rating`、`Spinner`、`PrimaryButton`、`CheckboxAll` / `CheckboxState`、`RangeSliderDouble`、`ImageEl`、`Autocomplete`、`ColorWell`、`DateInput` / `TimeInput`、`Split*`、`MenuButton` / `PopoverMenuButton`、`AlertDialog`、`ToggleBase` 均已移除；纯文字项用便捷构造 `ant.Tab("…")` / `ant.Step("…")` / `ant.BreadcrumbCrumb("…")`。
 3. 仅 antd 有、MyGo 没有的缺口控件（`Tabs` 以外的 `Collapse`、`Carousel`、`QRCode`、`Transfer`…）保持 antd 命名（见 `ant/`）。
 4. `XxxBase` 是「无外观底座」，本项目一般不重复包装；需要自绘时直接使用 `ui.XxxBase` 并套主题（见 🧱 行）。
 
@@ -212,7 +212,7 @@ func Button(c *ui.Context, label string, opts ...ButtonOption) ui.Element {
 | MyGo 构造函数 | 本库入口 | 状态 | 说明 |
 | --- | --- | --- | --- |
 | `Button` | `ant.Button` | ✅ | 五型 × danger × 三档尺寸 |
-| `PrimaryButton` | `ant.PrimaryButton` | ✅ | 本轮补齐，等价 `Button(..., Primary())` |
+| `PrimaryButton` | `ant.Button(c, label, ant.Primary())` | ✅ | 无独立入口，等价 Primary() 选项 |
 | `Text` / `Textf` | `ant.Title` / `Paragraph` / `Code` / `TextMuted` | ✅ | 排版族 |
 | `RichText` | `ant.RichText` | ✅ | 本轮补齐，统一字号/正文色 |
 | `Icon` | `ant.Icon` / `ant.Icon` | ✅ | 44 个 antd 图标 + 原生 SVG |
@@ -220,18 +220,17 @@ func Button(c *ui.Context, label string, opts ...ButtonOption) ui.Element {
 | `Divider` | `ant.Divider` / `VerticalDivider` | ✅ | 含虚线/带文字变体 |
 | `Row` / `Column` / `Grid` / `Box` / `Spacer` | `ant.Space` / `Flex` / `Grid` | ✅ | 布局原语，按 antd 语义包装 |
 | `Scroll` / `ScrollBoth` / `ScrollHorizontal` | `ant.Scroll` / `ScrollBoth` / `ScrollHorizontal` | ✅ | 本轮补齐，直接透传 |
-| `Split` / `SplitPercent` / `SplitVertical` / `SplitVerticalPercent` | `ant.Split` / `SplitPercent` / `SplitVertical` / `SplitVerticalPercent` | ✅ | 本轮补齐；另有 antd 风格 `Splitter` 系列 |
+| `Split` / `SplitPercent` / `SplitVertical` / `SplitVerticalPercent` | `ant.Splitter` / `SplitterPercent` / `SplitterVertical` / `SplitterVerticalPercent` | ✅ | 统一 antd 命名 |
 | `Toolbar` | `ant.Toolbar` | ✅ | 本轮补齐：主题面 + 间距 |
 | `Overlay` / `Themed` | — | 🧱 | 渲染/主题底座 |
-| `Breadcrumbs` | `ant.Breadcrumbs`（别名 `Breadcrumb`） | ✅ | 本轮补齐 MyGo 命名 |
-| `MenuButton` | `ant.MenuButton`（另有 `ant.Dropdown`） | ✅ | 本轮补齐；`Dropdown` 为声明式封装 |
-| `PopoverMenuButton` | `ant.PopoverMenuButton` | ✅ | 本轮补齐 |
+| `Breadcrumbs` | `ant.Breadcrumb(c, []BreadcrumbItem, opts...)` | ✅ | 纯文字项用 `ant.BreadcrumbCrumb("…")` |
+| `MenuButton` / `PopoverMenuButton` | `ant.Dropdown` / `ant.DropdownButton` | ✅ | 统一走声明式 Dropdown，不再保留独立入口 |
 | `SplitButton` / `PrimarySplitButton` | `ant.SplitButton` / `PrimarySplitButton` | ✅ | 本轮补齐（返回 `SplitButtonParts`，对齐 Dropdown.Button） |
 | `ContextMenuBase` / `MenuBase` / `PopoverBase` / `TooltipBase` / `DialogBase` | — | 🧱 | 自绘底座，直接用 `ui.*` + 主题 |
 | `BackButton` / `ForwardButton` | `ant.BackButton` / `ForwardButton` | ✅ | 本轮补齐，配合 `ui.Router` |
-| `AlertDialog` | `ant.AlertDialog` | ✅ | 本轮补齐；返回按钮下标，antd 场景可改用 `ant.Modal` |
+| `AlertDialog` | `ant.Modal` / `ant.Confirm` | ✅ | 无独立入口，统一走 antd Modal |
 | `FindBar` | `ant.FindBar` | ✅ | 本轮补齐，编辑器查找栏 |
-| `Toggle` / `ToggleGroup` / `ToggleBase` | `ant.Toggle` / `ToggleGroup` / `ToggleBase` | ✅ | 保持按下的按钮 |
+| `Toggle` / `ToggleGroup` | `ant.Toggle` / `ToggleGroup` | ✅ | 保持按下的按钮（`ToggleBase` 直接用 `ui.ToggleBase`） |
 
 #### 数据录入
 
@@ -240,26 +239,26 @@ func Button(c *ui.Context, label string, opts ...ButtonOption) ui.Element {
 | `TextInput` / `TextArea` | `ant.Input` / `TextArea` | ✅ | 自绘外框，聚焦环 1px 主色 + 2px 阴影 |
 | `TextInputBase` / `TextAreaBase` / `TextAreaBufferBase` / `TextInputBufferBase` | — | 🧱 | 无外观底座 |
 | `TextInputBuffer` / `TextAreaBuffer` | `ant.TextInputBuffer` / `TextAreaBuffer` | ✅ | 本轮补齐：复用 Input/TextArea 外框与焦点环，内部索引化编辑 |
-| `NumberInput` | `ant.NumberInput`（别名 `NumberInputV`） | ✅ | 本轮补齐 MyGo 命名 |
+| `NumberInput` | `ant.NumberInput` | ✅ | 收 `*float64`，范围 / 步长走选项 |
 | `DecimalInput` | `ant.DecimalInput` | ✅ | 金额/精度场景 |
 | `SearchField` | `ant.SearchField` | ✅ | 原生放大镜/清除/Esc |
 | `Select` | `ant.Select` | ✅ | `SelectBase` 自绘：32px/11px 内边距/箭头/32px 选项 |
 | `Combobox` | `ant.Combobox` | ✅ | `ComboboxBase` 自绘输入框 + 候选面板 |
-| `Autocomplete` | `ant.Autocomplete`（别名 `AutoComplete`） | ✅ | 本轮补齐 MyGo 命名；透传原生交互 |
+| `Autocomplete` | `ant.AutoComplete` | ✅ | 透传原生交互 |
 | `Checkbox` | `ant.Checkbox` | ✅ | 8px 间距 + 标签可点 |
 | `CheckboxGroup` | `ant.CheckboxGroup` | ✅ | 本轮补齐 |
-| `CheckboxState` | `ant.CheckboxState`（别名 `CheckboxAll`） | ✅ | 本轮补齐三态复选框 |
+| `CheckboxState` | `ant.CheckboxIndeterminate(c, *ui.CheckState, label)` | ✅ | 三态复选框（全选 / 半选） |
 | `CheckboxBase` / `CheckboxStateBase` | — | 🧱 | 无外观底座 |
 | `RadioGroup` / `Radio` | `ant.RadioGroup` / `Radio[T]` | ✅ | 泛型受控值 |
 | `Switch` / `SwitchBase` | `ant.Switch` / `SwitchBase` | ✅/🧱 | 自绘 44×22 轨道 |
 | `Slider` / `SliderBase` | `ant.Slider` / `SliderBase` | ✅/🧱 | 主题化滑块 |
 | `StepSlider` | `ant.StepSlider` | ✅ | 本轮补齐（带刻度） |
-| `RangeSlider` | `ant.RangeSlider`（别名 `RangeSliderDouble`） | ✅ | 本轮补齐 MyGo 命名 |
+| `RangeSlider` | `ant.RangeSlider` | ✅ | 双端滑块，区间 / 步长走 NumberRange / NumberStep |
 | `Stepper` | `ant.Stepper` | ✅ | ⚠️ 上下箭头步进器，不是 antd Steps |
-| `Rating` | `ant.Rating`（别名 `Rate`） | ✅ | 本轮补齐 MyGo 命名 |
-| `ColorWell` / `ColorPicker` | `ant.ColorWell` / `ColorPicker` | ✅ | 本轮补齐 ColorWell |
+| `Rating` | `ant.Rate` | ✅ | 自绘 antd 星级 |
+| `ColorWell` / `ColorPicker` | `ant.ColorPicker` / `ColorPanel` | ✅ | 统一用 antd 触发器形态的 ColorPicker |
 | `Calendar` | `ant.Calendar` | ✅ | 月历浏览/选择 |
-| `DateInput` / `TimeInput` | `ant.DateInput` / `TimeInput`（别名 `DatePicker` / `TimePicker`） | ✅ | 本轮补齐 MyGo 命名 |
+| `DateInput` / `TimeInput` | `ant.DatePicker` / `ant.TimePicker` | ✅ | 统一 antd 命名 |
 | `Form` / `Field` / `Fieldset` | `ant.Form` / `FormItem` / `FormGroup` | ✅ | 纵向标签 + 必填星号 |
 | `TokenField` | `ant.TokenField` | ✅ | 标签输入 + 候选 |
 | `EditableText` | `ant.EditableText` | ✅ | 原位重命名 |
@@ -276,17 +275,17 @@ func Button(c *ui.Context, label string, opts ...ButtonOption) ui.Element {
 | `Accordion` / `AccordionItem` / `AccordionBase` | `ant.Accordion` 系列 | ✅/🧱 | 折叠面板 |
 | `Collapsible` / `CollapsibleBase` | `ant.Collapsible` 系列 | ✅/🧱 | 单项折叠 |
 | `GridView` | `ant.GridView` | ✅ | 本轮补齐：等宽网格 + 虚拟滚动 |
-| `Avatar` | `ant.Avatar`（别名 `AvatarEl`） | ✅ | 本轮补齐 MyGo 命名 |
+| `Avatar` | `ant.Avatar(c, name, opts...)` | ✅ | 尺寸 / 形状 / 颜色 / 图片走 AvatarOption |
 | `Badge` | `ant.Badge` / `BadgeDot`（另有 `ant.Tag`） | ✅ | ⚠️ 原生 `ui.Badge` 是文本胶囊；计数骑角为自建 |
-| `Progress` | `ant.Progress`（别名 `ProgressLine`）+ `ProgressCircle` | ✅ | 本轮补齐 MyGo 命名；环形为 antd 补充 |
+| `Progress` | `ant.Progress` + `ProgressCircle` | ✅ | 线形；环形为 antd 补充 |
 | `Meter` | `ant.Meter` | ✅ | 阈值变色电平条 |
-| `Image` | `ant.Image`（别名 `ImageEl`） | ✅ | 本轮补齐 MyGo 命名 |
+| `Image` | `ant.Image` | ✅ | 圆角 + 点击模态预览 |
 | `RichText` | `ant.RichText` | ✅ | 见通用 |
 | `Icon` | `ant.Icon` / `ant.Icon` | ✅ | 见通用 |
 | `Video` / `WebView` / `NativeView` | `ant.Video` / `WebView` / `NativeView` | ✅ | 本轮补齐；按主题圆角裁切 |
 | `Sidebar` / `SidebarItem` / `SidebarSection` | `ant.Sidebar` 系列 | ✅ | 菜单导航 |
 | `ToastBase` / `ToastViewportBase` | — | 🧱 | 由 `ant.Message` / `Notify` 覆盖 |
-| `Spinner` | `ant.Spinner`（别名 `Spin`） | ✅ | 本轮补齐 MyGo 命名 |
+| `Spinner` | `ant.Spin` | ✅ | 自绘 antd 指示器 |
 
 #### 平台/子包范围
 
@@ -306,7 +305,7 @@ func Button(c *ui.Context, label string, opts ...ButtonOption) ui.Element {
 
 
 
-- 第九轮：新增 `widgets/mygo_names.go`：`Breadcrumbs`、`Avatar`、`Autocomplete`、`Image`、`NumberInput`、`Progress`、`RangeSlider`、`Rating`、`Spinner`、`PrimaryButton`、`CheckboxState`、`CheckboxGroup`、`ColorWell`、`Toolbar`、`GridView`、`FindBar`、`BackButton`、`ForwardButton`、`RichText`、`Icon`、`Scroll*`、`Split*`、`Video`/`WebView`/`NativeView`、`SplitButton`、`PrimarySplitButton`、`MenuButton`、`PopoverMenuButton`、`AlertDialog`、`TimeInput`/`DateInput`、`ToggleBase`、`StepSlider`。
+- 第九轮：新增 `widgets/mygo_names.go`（历史记录；0.7 起其中与 antd 重名的入口已按 §9.1 移除，只保留无 antd 对应物的换肤入口：`CheckboxGroup`、`Toolbar`、`GridView`、`FindBar`、`BackButton` / `ForwardButton`、`RichText`、`SVGIcon`、`Scroll*`、`Video` / `WebView` / `NativeView`、`SplitButton` / `PrimarySplitButton`、`StepSlider`、大文本输入）。
 - 第十轮：`TextInputBuffer` / `TextAreaBuffer`（复用 Input/TextArea 外框）；新增 `widgets/native_packages.go` 适配 `ui/markdown`、`ui/editor`、`ui/chart`、`ui/richtext`、`ui/netimage`、`ui/video`；`samples/native` 增加 Markdown 示例。
 - 第十一轮：为 `CodeEditor`、`ChartPlot`、`RichTextEditor`、`RemoteImage` 补独立示例（`samples/native` 共 10 个）；RemoteImage 依赖网络，示例存在但加入 `samples/golden_test.go` 的动画/网络排除表，不纳入逐字节基线。
 - 测试：`widgets/mygo_names_test.go`、`widgets/native_packages_test.go` 覆盖别名渲染、SplitButton 点击、GridView、CheckboxGroup、TextBuffer、Markdown、ChartPlot。

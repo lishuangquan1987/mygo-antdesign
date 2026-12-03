@@ -418,8 +418,8 @@ func ProgressHideText() ProgressOption { return func(c *progressConfig) { c.show
 
 // ProgressLine 线形进度条（antd Progress）。value 0–100：
 //
-//	ant.ProgressLine(c, 68, ant.ProgressShowText()).FillWidth()
-func ProgressLine(c *ui.Context, value float64, opts ...ProgressOption) ui.Element {
+//	ant.Progress(c, 68, ant.ProgressShowText()).FillWidth()
+func Progress(c *ui.Context, value float64, opts ...ProgressOption) ui.Element {
 	cfg := &progressConfig{showText: true}
 	for _, o := range opts {
 		o(cfg)

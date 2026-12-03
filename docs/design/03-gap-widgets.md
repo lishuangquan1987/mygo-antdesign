@@ -54,7 +54,7 @@
 | Splitter | `ant.Splitter` / `SplitterVertical` / `SplitterPercent` / `SplitterVerticalPercent` | ant | `ui.Split` 系列 | 低 | 分隔条可拖拽，尺寸/百分比两种模式 |
 | AutoComplete | `ant.AutoComplete` | ant | `ui.Autocomplete` | 低 | 保留键入内容 + 候选建议 |
 | Drawer | `ant.Drawer` | ant | `ui.DialogBase` + 右侧锚定 + `Scroll` 内容区 | 中 | 遮罩/标题栏/关闭按钮，点遮罩或 Esc 关闭；打开 220ms 滑入 |
-| Image | `ant.ImageEl` | ant | `ui.Image` + `ButtonBase` + `ui.Modal` | 中 | 可指定宽度，点击放大预览 |
+| Image | `ant.Image` | ant | `ui.Image` + `ButtonBase` + `ui.Modal` | 中 | 可指定宽度，点击放大预览 |
 | ColorPicker | `ant.ColorPicker` / `ColorPanel` | ant | `ui.ColorWell` / `ui.ColorPicker` | 低 | 色块 + 展开面板 / 常驻面板 |
 | Progress（环形） | `ant.ProgressCircle` | ant | `ui.Box.Draw` + `ui.Path` 圆弧 | 中 | 中心百分比，成功/错误状态色 |
 | Toggle | `ant.Toggle` / `ToggleGroup` | ant | `ui.ToggleBase` | 低 | 保持按下的按钮 / 连体状态按钮组 |
@@ -68,7 +68,7 @@
 | BorderBeam | `ant.BorderBeam` | ant | `BorderConicGradient` | 中 | 主题色渐变边框（静态） |
 | Masonry | `ant.Masonry` | ant | `Row` + 多列 `Column` | 中 | 按列均衡分配（无虚拟滚动） |
 
-> 说明：`ant.AvatarEl`、`ant.Breadcrumb`、`ant.Tabs`、`ant.Dropdown`、`ant.Space` / `Flex` / `Grid` 等是**原生控件换肤**，不是缺口控件，见 [02 映射](02-widget-mapping.md)。
+> 说明：`ant.Avatar`、`ant.Breadcrumb`、`ant.Tabs`、`ant.Dropdown`、`ant.Space` / `Flex` / `Grid` 等是**原生控件换肤**，不是缺口控件，见 [02 映射](02-widget-mapping.md)。
 
 ## 二、缺口清单状态
 

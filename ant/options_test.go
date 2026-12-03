@@ -90,8 +90,8 @@ func TestOptionsSmoke(t *testing.T) {
 		}},
 		{"progress-text", func(c *ui.Context) {
 			ant.Apply(c, ant.Light())
-			ant.ProgressLine(c, 40, ant.ProgressShowText())
-			ant.ProgressLine(c, 60, ant.ProgressHideText())
+			ant.Progress(c, 40, ant.ProgressShowText())
+			ant.Progress(c, 60, ant.ProgressHideText())
 		}},
 		{"tour-texts", func(c *ui.Context) {
 			ant.Apply(c, ant.Light())
@@ -109,20 +109,20 @@ func TestOptionsSmoke(t *testing.T) {
 		{"split-aliases", func(c *ui.Context) {
 			ant.Apply(c, ant.Light())
 			size := float32(50)
-			ant.Split(c, &size, func() { ui.Text(c, "左") }, func() { ui.Text(c, "右") })
+			ant.Splitter(c, &size, func() { ui.Text(c, "左") }, func() { ui.Text(c, "右") })
 			ant.SplitterVertical(c, &size, func() { ui.Text(c, "上") }, func() { ui.Text(c, "下") })
 		}},
 		{"mygo-aliases", func(c *ui.Context) {
 			ant.Apply(c, ant.Light())
 			s := ""
-			ant.Autocomplete(c, &s, []string{"北京"})
+			ant.AutoComplete(c, &s, []string{"北京"})
 			if svg, err := ui.ParseSVG([]byte(ant.Close)); err == nil {
 				ant.SVGIcon(c, svg)
 			}
 			var state ui.CheckState
-			ant.CheckboxState(c, &state, "全选")
+			ant.CheckboxIndeterminate(c, &state, "全选")
 			col := ui.Hex("#1677ff")
-			ant.ColorWell(c, &col)
+			ant.ColorPicker(c, &col)
 			ant.Scroll(c).Children(func() { ui.Text(c, "可滚动") })
 			ant.Message(c, "已保存", ant.MessageType("success"), ant.MessageDuration(0))
 			ant.MessageTypeTyped(c, "error", "失败")

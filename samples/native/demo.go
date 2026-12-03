@@ -23,7 +23,7 @@ func Demo() samples.WidgetDemo {
 		Name:     "原生补全",
 		Package:  "ant",
 		Category: samples.CatOther,
-		Summary:  "按 MyGo 命名补齐的控件：Toolbar、SplitButton、GridView、CheckboxGroup、ColorWell，以及 Markdown/CodeEditor/ChartPlot/RichTextEditor 子包适配。",
+		Summary:  "无 antd 对应物、直接换肤的控件：Toolbar、SplitButton、GridView、CheckboxGroup，以及 Markdown/CodeEditor/ChartPlot/RichTextEditor 子包适配。",
 		Samples: []samples.Sample{
 			{
 				Title:       "Toolbar 工具条",
@@ -50,7 +50,7 @@ func Demo() samples.WidgetDemo {
 				View:        CheckboxGroupDemo,
 			},
 			{
-				Title:       "ColorWell 取色块",
+				Title:       "ColorPicker 取色",
 				Description: "点击色块展开系统取色面板，颜色随主题。",
 				Code:        samples.Extract(demoSrc, "colorwell"),
 				View:        ColorWellDemo,
@@ -166,7 +166,7 @@ func ColorWellDemo(c *ui.Context) {
 	t := c.Theme()
 	color := t.Accent
 	ui.Row(c).Gap(t.Space(3)).AlignItems(ui.Center).Children(func() {
-		ant.ColorWell(c, &color)
+		ant.ColorPicker(c, &color)
 		ui.Text(c, "点击色块打开取色器").TextColor(t.TextMuted).FontSize(internal.FontText(t, 0.86))
 	})
 }

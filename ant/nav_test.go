@@ -9,14 +9,15 @@ import (
 )
 
 func TestBreadcrumbAndTabs(t *testing.T) {
-	// Breadcrumbs 语义：chosen=-1 表示未选择；最后一项是当前页不可点。
+	// Breadcrumb 语义：最后一项是当前页不可点。
 	level, tab := -1, 0
 	view := func(c *ui.Context) {
 		ant.Apply(c, ant.Light())
 		col := ui.Column(c).Gap(8)
 		col.Children(func() {
-			ant.Breadcrumbs(c, []string{"首页", "列表", "详情"}, &level)
-			ant.Tabs(c, &tab, []string{"常规", "外观", "高级"})
+			ant.Breadcrumb(c, []ant.BreadcrumbItem{ant.BreadcrumbCrumb("首页"), ant.BreadcrumbCrumb("列表"), ant.BreadcrumbCrumb("详情")},
+				ant.BreadcrumbOnClick(func(i int) { level = i }))
+			ant.Tabs(c, &tab, []ant.TabItem{ant.Tab("常规"), ant.Tab("外观"), ant.Tab("高级")})
 		})
 	}
 	tt := ui.NewTester(view, 400, 160)
@@ -95,7 +96,7 @@ func TestStepsStates(t *testing.T) {
 	step := 1
 	view := func(c *ui.Context) {
 		ant.Apply(c, ant.Light())
-		ant.Steps(c, &step, []string{"填写信息", "确认订单", "支付"})
+		ant.Steps(c, &step, []ant.StepItem{ant.Step("填写信息"), ant.Step("确认订单"), ant.Step("支付")})
 	}
 	tt := ui.NewTester(view, 480, 140)
 	tt.Frame()
@@ -118,14 +119,15 @@ func TestNavFollowsThemeAndDensity(t *testing.T) {
 	} {
 		token := tk
 		level, tab, page, step := 0, 0, 5, 1
+		_ = level
 		view := func(c *ui.Context) {
 			ant.Apply(c, token)
 			col := ui.Column(c).Gap(8).FillWidth()
 			col.Children(func() {
-				ant.Breadcrumbs(c, []string{"首页", "设置"}, &level)
-				ant.Tabs(c, &tab, []string{"一", "二"})
+				ant.Breadcrumb(c, []ant.BreadcrumbItem{ant.BreadcrumbCrumb("首页"), ant.BreadcrumbCrumb("设置")}, ant.BreadcrumbOnClick(func(i int) { level = i }))
+				ant.Tabs(c, &tab, []ant.TabItem{ant.Tab("一"), ant.Tab("二")})
 				ant.Pagination(c, &page, 42)
-				ant.Steps(c, &step, []string{"甲", "乙", "丙"})
+				ant.Steps(c, &step, []ant.StepItem{ant.Step("甲"), ant.Step("乙"), ant.Step("丙")})
 				ant.Dropdown(c, "菜单", []ant.MenuItemData{{Label: "项"}})
 			})
 		}

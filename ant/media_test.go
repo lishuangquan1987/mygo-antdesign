@@ -70,7 +70,7 @@ func TestImageAndColorPickerRender(t *testing.T) {
 		ant.Apply(c, ant.Light())
 		row := ui.Row(c).Gap(16).AlignItems(ui.Center)
 		row.Children(func() {
-			ant.ImageEl(c, img, ant.ImageWidth(8))
+			ant.Image(c, img, ant.ImageWidth(8))
 			ant.ColorPicker(c, &color)
 			ant.ColorPanel(c, &color)
 			ant.Toggle(c, new(bool), "B")
@@ -96,7 +96,7 @@ func TestIconImageSourcePreview(t *testing.T) {
 	}
 	view := func(c *ui.Context) {
 		ant.Apply(c, ant.Light())
-		ant.ImageEl(c, svg, ant.ImageWidth(6))
+		ant.Image(c, svg, ant.ImageWidth(6))
 	}
 	tt := ui.NewTester(view, 320, 200)
 	tt.Frame()
@@ -110,7 +110,7 @@ func TestImagePreviewToolbar(t *testing.T) {
 	src := ui.NewBitmap(image.NewRGBA(image.Rect(0, 0, 64, 64)))
 	view := func(c *ui.Context) {
 		ant.Apply(c, ant.Light())
-		ant.ImageEl(c, src, ant.ImagePreview(true))
+		ant.Image(c, src, ant.ImagePreview(true))
 	}
 	tt := ui.NewTester(view, 480, 360)
 	tt.Frame()

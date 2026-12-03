@@ -5,7 +5,7 @@
 
 ## 1. 项目是什么
 
-`github.com/lishuangquan1987/mygo-antdesign` 是 [MyGo](https://github.com/egoist/mygo) 原生 UI（`package ui`）的 **Ant Design 风格控件库**。目标：
+`github.com/lishuangquan1987/mygo-antdesign` 是 [MyGo](https://github.com/egoist/mygo) 原生 UI（`package ui`）的 **Ant Design 风格控件库**。视觉与交互规范**对齐 antd v6.7.2**：改视觉/交互前先核对 antd 6.7.2 的实际行为（一致性审核台账见 `docs/design/11-antd-audit.md`）。目标：
 
 1. 为 MyGo 原生控件提供 Ant Design 视觉与交互（换肤）。
 2. 用 MyGo 的 Base / Element 补齐 antd 有而 mygo 无的控件。

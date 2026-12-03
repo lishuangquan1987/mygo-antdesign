@@ -1,6 +1,6 @@
 # mygo-antdesign
 
-**Ant Design for Go desktop applications.** A themed widget library for [MyGo](https://github.com/egoist/mygo)'s native UI — design tokens, runtime theming, and 99 documented control pages, built on pure Go with no cgo.
+**Ant Design for Go desktop applications.** A themed widget library for [MyGo](https://github.com/egoist/mygo)'s native UI — visual and interaction specs are aligned with **Ant Design v6.7.2** (parity audit in [docs/design/11-antd-audit.md](docs/design/11-antd-audit.md)), with design tokens, runtime theming, and 99 documented control pages, built on pure Go with no cgo.
 
 [![CI](https://github.com/lishuangquan1987/mygo-antdesign/actions/workflows/ci.yml/badge.svg)](https://github.com/lishuangquan1987/mygo-antdesign/actions/workflows/ci.yml)
 [![Release](https://img.shields.io/github/v/release/lishuangquan1987/mygo-antdesign?display_name=tag&logo=go)](https://github.com/lishuangquan1987/mygo-antdesign/releases)
@@ -15,6 +15,7 @@
 ## Highlights
 
 - **One import.** Everything lives in `ant`: widgets, theming, gap widgets, and icons. No alias, no multi-package setup.
+- **Ant Design v6.7.2 parity.** Widget visuals, sizes and interaction states follow antd v6.7.2; every control is tracked in the [parity audit](docs/design/11-antd-audit.md).
 - **Token-driven visuals.** Colors, radii, spacing, type scale, focus ring and disabled states come from a single design-token source — never hard-coded per widget (`go run ./internal/check` enforces this in CI).
 - **Runtime theming.** Light/dark, brand color, and standard/compact density can be switched while the app runs; `theme.Sub` themes a subtree (side-by-side previews, embedded panels).
 - **144 control constructors** (126 themed / complementary widgets plus Typography extras such as keyboard / code blocks, all in `ant/`), covering MyGo's `package ui` surface plus the antd widgets MyGo does not ship.

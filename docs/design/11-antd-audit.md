@@ -189,5 +189,6 @@ Go API 的命名尽量贴 antd 6.7.2 的属性名，减少熟悉 antd 的使用�
   FloatButton 改为 antd 的 icon/content 模型。随后审核并修复导航组的 Breadcrumb（按 antd 重写，`BreadcrumbItem` API）、Tabs（度量 / 色阶 / 卡片型 / `TabItem` /
   `TabsItems` / `TabsVertical`）、Pagination（选中页改描边式、灰底悬停、禁用配色）。
 - **第 3 轮**：导航组收尾——Steps 按 antd 6 重做（标题在图标右侧、`StepItem` API、outlined / 进度 / 可点击）、
-  Dropdown 自绘（悬停触发、浮层菜单、图标 / 危险 / 禁用项）、Sidebar 自绘为 antd Menu inline 度量与配色。
-  下一轮进入「数据录入」组：Input、TextArea、SearchInput、NumberInput、Select、Checkbox、Radio、Switch、Slider。
+  Dropdown 自绘（悬停触发、浮层菜单、图标 / 危险 / 禁用项）、Sidebar 自绘为 antd Menu inline 度量与配色；
+  数据录入组开始：Input / TextArea（悬停与聚焦描边、禁用配色、前置/后置标签、校验状态、字数统计）。
+  下一轮继续数据录入：Select、Checkbox、Radio、Switch、Slider、NumberInput、SearchInput。

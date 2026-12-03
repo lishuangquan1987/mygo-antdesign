@@ -81,7 +81,6 @@ Go API 的命名尽量贴 antd 6.7.2 的属性名，减少熟悉 antd 的使用�
 | 布局 | Grid | 7 | 🔧 | 规范：原 `Grid(c, cols)` 只是等宽网格，antd Grid 是 24 栅格 Row/Col（span / offset / gutter / justify / align / wrap）。示例：缺 基础栅格 / 区块间隔 / 左右偏移。API：缺 Row / Col | 新增 `Row`（RowGutter / RowJustify / RowAlign / RowWrap）与 `Col(c, span)`（ColOffset）；`Grid` 保留为等宽简化版并在注释中指引用法；示例补 基础栅格 / 区块间隔 / 左右偏移。📝 响应式断点（xs/sm/md/lg/xl）无对应物（MyGo 无媒体查询） |
 | 通用 | FloatButton | 2 | 🔧 | 规范：原实现是 48px 主色圆钮 + 文字；antd 是 40px（controlHeightLG）、默认白底描边 + 二级阴影（type=default）、primary 才是主色，图标 18px，文字仅 square 可带且 12px，位置右 24 / 下 48。示例：缺 类型 / 形状 / 描述 / tooltip / BackTop。API：`FloatButton(c, label, onClick)` 用文字当图标，与 antd 的 icon/content 模型不符 | 重写：`FloatButton(c, opts...)` + `FloatIcon / FloatContent / FloatPrimary / FloatShape / FloatTooltip / FloatOnClick / FloatButtonOffset / FloatDisabled`，复用 Button 色板与禁用配色；新增 `BackTop`；示例改为 基本 + 类型 + 形状 + tooltip、回到顶部。📝 菜单模式 Group（trigger/placement）与 badge 待后续 |
 | 布局 | Splitter | 2 | ⏳ | | |
-| 通用 | FloatButton | 2 | ⏳ | | |
 | 其他 | Affix | 3 | ✅ | 规范：纯定位控件（Sticky Top / Bottom），无视觉样式；原仅提供吸顶。示例：缺吸底。API：`Affix(c, top, fn)` ✅ | 新增 `AffixBottom`（antd offsetBottom）与「固定底部」示例 |
 | 布局 | SplitterPercent | 1 | ⏳ | | |
 | 布局 | SplitterVerticalPercent | 1 | ⏳ | | |
@@ -100,7 +99,6 @@ Go API 的命名尽量贴 antd 6.7.2 的属性名，减少熟悉 antd 的使用�
 | 数据录入 | TimeInput | 3 | 📝 | 同 DateInput：时间格式跟随系统区域（zh-CN 为 24 小时制）。示例 ✅。API ✅ | 本轮无代码改动 |
 | 数据录入 | Form | 10 | 🔧 | 规范：帮助文字用 0.65 文字色（antd extra / help 为 12px colorTextDescription 0.45）；FormItem 校验失败不会把错误描边传递给内部控件（antd validateStatus="error" 传递）。示例 ✅（基本 / 布局 / 校验 / 依赖 / 动态增删）。API：`Form / FormItem / FormItemRequired / FormItemValue / FormItemRules / FormItemDepends` ✅ | 帮助文字改 0.45；新增 FormItem → 控件的错误态传递（Input / TextArea / Select / NumberInput 在失败的 FormItem 内自动显示错误描边） |
 | 数据录入 | Autocomplete | 3 | ✅ | 规范：触发器复用 inputFrame（悬停 / 聚焦 / 禁用已随 Input 对齐），候选浮层为 antd 菜单样式。示例 ✅（基本 / 过滤 / 禁用）。API ✅ | — |
-| 数据录入 | ColorPicker | 2 | ⏳ | | |
 | 数据录入 | SearchField | 1 | ⏳ | | |
 | 数据录入 | Stepper | 2 | ⏳ | | |
 | 数据录入 | Mentions | 2 | ✅ | 规范：@ 触发的候选浮层为 antd 菜单样式，输入框复用 inputFrame。示例 ✅（基本 / 候选）。API ✅ | — |
@@ -124,7 +122,6 @@ Go API 的命名尽量贴 antd 6.7.2 的属性名，减少熟悉 antd 的使用�
 | 数据展示 | Card | 6 | 🔧 | 规范：默认带 4% 阴影（antd 默认无阴影，仅 hoverable 悬停出 boxShadowCard）、描边 colorBorder（antd colorBorderSecondary）、圆角 6+2（antd borderRadiusLG）、标题 16px 但行高不足（头部应 56px = 16×1.5 + 16×2）、底部操作栏有额外水平内边距（antd 每项上下 12px 外边距、均分）。示例 ✅（基本 / extra / actions / 无边框 / 小号 / 悬停）。API ✅ | 去默认阴影、描边 / 分隔线改 colorBorderSecondary、圆角 8、头部 16px 24px 内边距、操作栏均分 + 12px 外边距 |
 | 数据展示 | Empty | 3 | 🔧 | 规范：描述用 0.65 文字色（antd colorTextDescription），插画 40px（antd 简约插画约 64px）。示例 ✅。API ✅ | 插画 64px、描述 0.45 |
 | 反馈 | Result | 2 | 🔧 | 规范：状态图标为浅色圆盘 + 彩色勾（antd 为 72px 实心语义色圆 + 白色字形），标题加粗 600（antd 常规字重）、副标题 0.65（antd colorTextDescription）。示例 ✅（四态 / 带 extra）。API ✅ | 图标改实心圆 + 白字形、标题常规字重、副标题 0.45、图标下 16px 间距 |
-| 反馈 | Result | 2 | ⏳ | | |
 | 反馈 | Skeleton | 4 | 🔧 | 规范：占位条颜色随 SurfaceHover（已变为 0.04），antd 为 colorFillSecondary→colorFillTertiary 渐变；条高 12、圆角 6、标题 / 头像 / 段落形态已有，呼吸动画已有。示例 ✅（基本 / 头像 / 组合 / 动画）。API ✅ | 占位色改 colorFillSecondary |
 | 数据展示 | Statistic | 5 | 🔧 | 规范：标题 12.6px 0.65（antd 14px colorTextDescription）、数值 26px（antd 24px）、前缀 16px / 后缀 12.6px（antd 均为 14px colorText）。示例 ✅（基本 / 前后缀 / 格式化 / 趋势）。API ✅ | 标题 14px/0.45、数值 24px/600、前后缀 14px colorText |
 | 数据展示 | Descriptions | 7 | 🔧 | 规范：单元格内边距 8px 12px（antd 8px 16px）、标签 0.65 文字色（antd colorTextTertiary）、值加粗 500（antd 常规字重）、标签列固定 72px 导致三字标签折行、圆角 6+2。示例 ✅（基本 / 多列 / 带边框 / 标题）。API ✅ | 内边距 16、标签 0.45、值常规字重、标签列最小宽随内容、圆角 8 |

@@ -181,5 +181,7 @@ Go API 的命名尽量贴 antd 6.7.2 的属性名，减少熟悉 antd 的使用�
 
 ## 6. 轮次记录
 
-- **第 1 轮**：建立台账；完成全局 Token 审核（§2，全部修复项已落地）；审核并修复 Button（§4）。
-  全部截图基线按新 Token 重新生成（暗色描边 / 填充色 / 选中底色 / 焦点环变化属预期）。
+- **第 1 轮**：建立台账；完成全局 Token 审核（§2，全部修复项已落地）；审核并修复 Button、Title、Paragraph、Code、Divider（§4）。
+  全部截图基线按新 Token / 行高重新生成（暗色描边 / 填充色 / 选中底色 / 焦点环 / 文本行高变化属预期）。
+  提交：060f851（Token + Button）、cba54e6（Typography）、771e64e（Divider）。
+  下一轮从「通用 / 布局」继续：Hyperlink、Space、Flex、Grid、Splitter、FloatButton、Affix。

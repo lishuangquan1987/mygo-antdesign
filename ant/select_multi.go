@@ -33,7 +33,7 @@ func SelectMulti(c *ui.Context, selected *[]string, options []string, opts ...Co
 		Background(t.Surface).
 		AlignItems(ui.Center).
 		Gap(t.Space(1))
-	trigger.Label("多选下拉")
+	trigger.Label(internal.Loc().SelectMultiLabel)
 	if cfg.disabled {
 		trigger.Disabled(true)
 	}
@@ -58,7 +58,7 @@ func SelectMulti(c *ui.Context, selected *[]string, options []string, opts ...Co
 				chip.Children(func() {
 					ui.Text(c, v).TextColor(t.Text).FontSize(internal.FontText(t, 0.86)).SingleLine()
 					x := ui.ButtonBase(c).Size(t.Space(3.5), t.Space(3.5)).
-						Radius(t.Space(1.75)).Center().Label("移除 " + v)
+						Radius(t.Space(1.75)).Center().Label(internal.Sprintf(internal.Loc().RemoveTagFormat, v))
 					if x.Hovered() {
 						x.Background(t.Text.Alpha(0.08))
 					}

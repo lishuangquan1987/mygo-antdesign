@@ -3,6 +3,7 @@ package ant
 import (
 	"regexp"
 	"strings"
+	"sync"
 	"unicode/utf8"
 
 	"github.com/egoist/mygo/ui"
@@ -24,8 +25,8 @@ func Form(c *ui.Context, fn func(), opts ...FormOption) ui.Element {
 	for _, o := range opts {
 		o(cfg)
 	}
-	formLayouts = append(formLayouts, cfg)
-	defer func() { formLayouts = formLayouts[:len(formLayouts)-1] }()
+	formLayoutsPush(cfg)
+	defer formLayoutsPop()
 	if cfg.inline {
 		row := ui.Row(c).FillWidth().Wrap().Gap(t.Space(3)).AlignItems(ui.End)
 		row.Children(fn)
@@ -53,15 +54,34 @@ func FormLayoutHorizontal(labelWidth float32) FormOption {
 	return func(c *formConfig) { c.horizontal, c.labelWidth = true, labelWidth }
 }
 
-// formLayouts 表单布局栈：FormItem 在构建期间读取栈顶配置。
-var formLayouts []*formConfig
+// formLayouts 表单布局栈：FormItem 在构建期间读取栈顶配置。与
+// sidebarSel / sidebarDepth 一样带锁——虽然构建期约定在 UI 线程，统一
+// 加锁避免「同一种栈语义一边加锁一边不加」的并发契约分歧。
+var formLayouts struct {
+	mu      sync.Mutex
+	layouts []*formConfig
+}
+
+func formLayoutsPush(cfg *formConfig) {
+	formLayouts.mu.Lock()
+	formLayouts.layouts = append(formLayouts.layouts, cfg)
+	formLayouts.mu.Unlock()
+}
+
+func formLayoutsPop() {
+	formLayouts.mu.Lock()
+	formLayouts.layouts = formLayouts.layouts[:len(formLayouts.layouts)-1]
+	formLayouts.mu.Unlock()
+}
 
 // currentForm 取当前表单配置（未在 Form 内调用时返回纵向默认）。
 func currentForm() *formConfig {
-	if len(formLayouts) == 0 {
-		return &formConfig{}
+	formLayouts.mu.Lock()
+	defer formLayouts.mu.Unlock()
+	if n := len(formLayouts.layouts); n > 0 {
+		return formLayouts.layouts[n-1]
 	}
-	return formLayouts[len(formLayouts)-1]
+	return &formConfig{}
 }
 
 // FormItemOption 定制 FormItem。
@@ -248,10 +268,10 @@ func FormItem(c *ui.Context, label string, fn func(), opts ...FormItemOption) ui
 
 	// 控件在校验失败的 FormItem 内时自动显示错误描边（antd validateStatus 传递）。
 	run := func() {
-		prev := formItemInvalid
-		formItemInvalid = errText != ""
+		prev := formItemInvalidGet()
+		formItemInvalidSet(errText != "")
 		fn()
-		formItemInvalid = prev
+		formItemInvalidSet(prev)
 	}
 
 	messages := func(c *ui.Context) {

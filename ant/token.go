@@ -64,10 +64,26 @@ type AntToken struct {
 	// followSystem 为 true 时，Apply/Sub 会叠加桌面的强调色、高对比与
 	// 文字缩放（见 ADR 0002）。
 	followSystem bool
+	// overrides 记录用户经 Option 显式覆盖过的度量字段（WithSpacing /
+	// WithRadius / WithFontSize），WithDensity 只覆盖未显式设置的——
+	// 选项顺序不再影响结果。
+	overrides uint8
 }
 
 // Option 定制 AntToken。
 type Option func(*AntToken)
+
+// overrides 的位标记：用户显式设置过的度量字段。
+const (
+	ovSpacing uint8 = 1 << iota
+	ovRadius
+	ovFontSize
+)
+
+// Default 返回标准亮色预设（antd 默认主题）。Default 是 Light 的别名：
+// 与 Go「var t ant.AntToken」的零值习惯区分——零值 token 不可用，
+// 请一律用工厂。
+func Default(opts ...Option) *AntToken { return Light(opts...) }
 
 // WithPrimary 设置品牌主色（antd colorPrimary）。色阶（hover、pressed、
 // 选中、焦点环）由桥接层的 WithAccent 自动派生。
@@ -75,31 +91,37 @@ func WithPrimary(c ui.Color) Option {
 	return func(t *AntToken) { t.Primary = c }
 }
 
-// WithDensity 设置密度。紧凑档同时调整 Spacing、Radius 与 FontSize。
+// WithDensity 设置密度。紧凑档把 Spacing、Radius 与 FontSize 调整为
+// 紧凑值；仅覆盖用户尚未经 WithSpacing / WithRadius / WithFontSize
+// 显式设置的字段——WithDensity(Compact) 与 WithFontSize(15) 的先后
+// 顺序不影响结果（字号总是 15）。
 func WithDensity(d Density) Option {
 	return func(t *AntToken) {
 		t.Density = d
-		switch d {
-		case Compact:
-			t.Spacing = 3
-			t.Radius = 4
-			t.FontSize = 13
-		default:
-			t.Spacing = 4
-			t.Radius = 6
-			t.FontSize = 14
+		sp, ra, fs := float32(4), float32(6), float32(14)
+		if d == Compact {
+			sp, ra, fs = 3, 4, 13
+		}
+		if t.overrides&ovSpacing == 0 {
+			t.Spacing = sp
+		}
+		if t.overrides&ovRadius == 0 {
+			t.Radius = ra
+		}
+		if t.overrides&ovFontSize == 0 {
+			t.FontSize = fs
 		}
 	}
 }
 
 // WithFontSize 覆盖基准字号（px）。
 func WithFontSize(px float32) Option {
-	return func(t *AntToken) { t.FontSize = px }
+	return func(t *AntToken) { t.FontSize = px; t.overrides |= ovFontSize }
 }
 
 // WithRadius 覆盖全局圆角（px）。
 func WithRadius(px float32) Option {
-	return func(t *AntToken) { t.Radius = px }
+	return func(t *AntToken) { t.Radius = px; t.overrides |= ovRadius }
 }
 
 // WithFollowSystem 让 Apply/Sub 叠加桌面偏好（强调色、高对比、文字缩放）。
@@ -118,5 +140,5 @@ func WithoutFocusRing() Option { return func(t *AntToken) { t.noFocusRing = true
 
 // WithSpacing 直接覆盖 Spacing 单位（高级用法；常规请用 WithDensity）。
 func WithSpacing(px float32) Option {
-	return func(t *AntToken) { t.Spacing = px }
+	return func(t *AntToken) { t.Spacing = px; t.overrides |= ovSpacing }
 }

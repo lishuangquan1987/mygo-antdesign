@@ -47,7 +47,7 @@ func TransferOnChange(fn func(right []string)) TransferOption {
 //
 //	ant.Transfer(c, items, &right, ant.TransferOnChange(app.save))
 func Transfer(c *ui.Context, items []TransferItem, right *[]string, opts ...TransferOption) ui.Element {
-	cfg := &transferConfig{leftTitle: "未选", rightTitle: "已选"}
+	cfg := &transferConfig{leftTitle: internal.Loc().TransferLeftTitle, rightTitle: internal.Loc().TransferRightTitle}
 	for _, o := range opts {
 		o(cfg)
 	}
@@ -131,12 +131,12 @@ func Transfer(c *ui.Context, items []TransferItem, right *[]string, opts ...Tran
 			head.BorderWidth(0, 0, 1, 0)
 			head.Children(func() {
 				ui.Text(c, title).FontWeight(600).FontSize(t.FontSize).TextColor(t.Text)
-				ui.Textf(c, "%d 项", len(list)).TextColor(t.TextMuted).FontSize(internal.FontText(t, 0.86))
+				ui.Textf(c, "%s", internal.Sprintf(internal.Loc().ItemCountFormat, len(list))).TextColor(t.TextMuted).FontSize(internal.FontText(t, 0.86))
 			})
 			if cfg.searchable {
 				// 面板宽 Space(44)=176；输入框用显式宽度（176-2 边框-16 左右留白），
 				// 不能用 FillWidth——它按整页宽度解析，会顶出面板右边界。
-				ui.TextInput(c, query).Placeholder("搜索").Search().
+				ui.TextInput(c, query).Placeholder(internal.Loc().Search).Search().
 					Width(t.Space(38)).
 					Height(t.Space(7)).
 					Margin(t.Space(2)).

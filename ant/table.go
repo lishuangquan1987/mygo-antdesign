@@ -32,8 +32,12 @@ type TableColumn struct {
 type TableOption func(*tableConfig)
 
 type tableConfig struct {
-	selection    *ui.Selection[int]
-	onSort       func()
+	selection *ui.Selection[int]
+	// keySel 与 keys 搭配：选中集以行 Key（antd rowKey）标识，数据行数
+	// 变化时不会错位（TableOf 注入 keys）。
+	keySel       *ui.Selection[string]
+	keys         []string
+	onSort       func(col string, descending bool)
 	render       func(c *ui.Context, row, col int) ui.Element
 	pageSize     int
 	current      *int
@@ -65,9 +69,10 @@ func TableSize(s SizeKind) TableOption { return func(c *tableConfig) { c.size = 
 func TableBordered(b bool) TableOption { return func(c *tableConfig) { c.bordered = b } }
 
 // cellPad 按尺寸档返回单元格纵向/横向内边距（antd middle 12/16、
-// small 8/8、large 16/24）。
+// small 8/8、large 16/24）。SizeKind 零值即 Middle（默认档），
+// 显式 TableSize(Small) 走 small 分支。
 func cellPad(t *ui.Theme, s internal.SizeKind) (float32, float32) {
-	switch internal.SizeOf(s) {
+	switch s {
 	case internal.SizeLarge:
 		return t.Space(4), t.Space(6)
 	case internal.SizeSmall:
@@ -90,8 +95,23 @@ func TableRender(fn func(c *ui.Context, row, col int) ui.Element) TableOption {
 	return func(c *tableConfig) { c.render = fn }
 }
 
-// TablePagination 分页展示（antd pagination）：pageSize 每页行数，current
-// 为当前页（1 起，由调用方持有），切换时回调。
+// TablePageSize 每页行数（antd pagination.pageSize）；> 0 时启用分页。
+func TablePageSize(pageSize int) TableOption {
+	return func(c *tableConfig) { c.pageSize = pageSize }
+}
+
+// TableCurrent 当前页（1 起，由调用方持有）。
+func TableCurrent(current *int) TableOption {
+	return func(c *tableConfig) { c.current = current }
+}
+
+// TableOnPageChange 页码变化回调。
+func TableOnPageChange(fn func(page int)) TableOption {
+	return func(c *tableConfig) { c.onPageChange = fn }
+}
+
+// TablePagination 分页展示（antd pagination）：TablePageSize / TableCurrent /
+// TableOnPageChange 三个 Option 的合并便捷形式。
 func TablePagination(pageSize int, current *int, onPageChange func(page int)) TableOption {
 	return func(c *tableConfig) {
 		c.pageSize, c.current, c.onPageChange = pageSize, current, onPageChange
@@ -114,8 +134,18 @@ func TableSelection(sel *ui.Selection[int]) TableOption {
 	return func(c *tableConfig) { c.selection = sel }
 }
 
-// TableOnSort 排序变化回调（点击表头触发）。
-func TableOnSort(fn func()) TableOption { return func(c *tableConfig) { c.onSort = fn } }
+// TableSelectionOf 启用行多选，选中集以行 Key 标识（antd rowSelection +
+// rowKey 语义）：数据行数变化时选中集不会错位。需配合 TableOf 使用
+// （由它注入每行的 Key）。
+func TableSelectionOf(sel *ui.Selection[string]) TableOption {
+	return func(c *tableConfig) { c.keySel = sel }
+}
+
+// TableOnSort 排序变化回调（点击表头触发）：col 为列标识（TableColumn.ID，
+// 留空时为 Title），descending 为是否降序。
+func TableOnSort(fn func(col string, descending bool)) TableOption {
+	return func(c *tableConfig) { c.onSort = fn }
+}
 
 // Table 数据表格（antd Table）。rows 为字符串单元格（行为主序）。
 // 排序默认「数字列按数值比较（「9」排在「10」前），其余按字符串比较」；
@@ -145,7 +175,7 @@ func Table(c *ui.Context, columns []TableColumn, rows [][]string, opts ...TableO
 		*order = sortIndexes(columns, rows, sortOrder)
 		*sortedFor = *sortOrder
 		if cfg.onSort != nil {
-			cfg.onSort()
+			cfg.onSort(sortOrder.Column, sortOrder.Descending)
 		}
 	}
 
@@ -286,10 +316,43 @@ func Table(c *ui.Context, columns []TableColumn, rows [][]string, opts ...TableO
 				})
 			}
 
+			// 选中集谓词：TableSelection 按原始行下标，TableSelectionOf 按
+			// 行 Key（数据行数变化时选中集不错位）。
+			selHas := func(idx int) bool {
+				if cfg.keySel != nil {
+					return idx < len(cfg.keys) && cfg.keySel.Has(cfg.keys[idx])
+				}
+				return cfg.selection.Has(idx)
+			}
+			selReplace := func(idx int) {
+				if cfg.keySel != nil {
+					cfg.keySel.Clear()
+					cfg.keySel.Add(cfg.keys[idx])
+					return
+				}
+				cfg.selection.Clear()
+				cfg.selection.Add(idx)
+			}
+			selToggle := func(idx int) {
+				if cfg.keySel != nil {
+					if cfg.keySel.Has(cfg.keys[idx]) {
+						cfg.keySel.Remove(cfg.keys[idx])
+					} else {
+						cfg.keySel.Add(cfg.keys[idx])
+					}
+					return
+				}
+				if cfg.selection.Has(idx) {
+					cfg.selection.Remove(idx)
+				} else {
+					cfg.selection.Add(idx)
+				}
+			}
+
 			// 限高滚动：设置了 TableVirtual 且未启用多选时只构建可见行
 			// （antd scroll.y）。行数很少时同样走这条路——此时等价于给
 			// 表格加一个固定高度的滚动区，不会带来额外开销。
-			if cfg.virtualH > 0 && cfg.selection == nil {
+			if cfg.virtualH > 0 && cfg.selection == nil && cfg.keySel == nil {
 				lst := ui.List(c, nil, len(view), func(i int) {
 					idx := view[i]
 					rowEl := ui.Row(c).FillWidth().
@@ -314,7 +377,8 @@ func Table(c *ui.Context, columns []TableColumn, rows [][]string, opts ...TableO
 						rowEl = ui.Row(c).FillWidth()
 					}
 					rowEl.Border(1, internal.SplitColor(t)).BorderWidth(0, 0, 1, 0) // 行分隔线 colorSplit
-					selected := cfg.selection != nil && cfg.selection.Has(idx)
+					multi := cfg.selection != nil || cfg.keySel != nil
+					selected := multi && selHas(idx)
 					switch {
 					case selected:
 						rowEl.Background(SelectionBg(t))
@@ -322,18 +386,13 @@ func Table(c *ui.Context, columns []TableColumn, rows [][]string, opts ...TableO
 						rowEl.Background(internal.FillSecondary(t))
 					}
 					buildCells(idx, rowEl)
-					if cfg.selection != nil && rowEl.Clicked() {
+					if multi && rowEl.Clicked() {
 						// antd rowSelection：普通单击替换选择；Cmd/Shift 单击切换
 						// 该行（web 网格习惯用 Shift，macOS 用 Cmd）。
 						if rowEl.ClickModifiers()&(ui.Cmd|ui.Shift) != 0 {
-							if cfg.selection.Has(idx) {
-								cfg.selection.Remove(idx)
-							} else {
-								cfg.selection.Add(idx)
-							}
+							selToggle(idx)
 						} else {
-							cfg.selection.Clear()
-							cfg.selection.Add(idx)
+							selReplace(idx)
 						}
 					}
 					if last {
@@ -456,4 +515,34 @@ func cellAt(rows [][]string, row, col int) string {
 		return rows[row][col]
 	}
 	return ""
+}
+
+// TableRow 泛型表格的一行数据。
+type TableRow[T any] struct {
+	// Key 稳定的行标识（antd rowKey）：TableSelectionOf 的选中集以它为准。
+	Key string
+	// Cells 字符串单元格（行为主序，与 Table 的 rows 同形）。
+	Cells []string
+	// Value 原始行数据：在 TableRender 的闭包里按行下标取回。
+	Value T
+}
+
+// TableOf 泛型表格：Cells 是字符串单元格（供显示与排序，行为主序），
+// Key 是稳定的行标识（antd rowKey，供 TableSelectionOf 使用），Value 保留
+// 原始行数据——TableRender 的回调闭包可直接按下标取回整行：
+//
+//	type user struct{ name, city string }
+//	rows := []ant.TableRow[user]{
+//	    {Key: "u1", Cells: []string{"张三", "北京"}, Value: user{"张三", "北京"}},
+//	}
+//	ant.TableOf(c, cols, rows, ant.TableRender(func(c *ui.Context, row, col int) ui.Element {
+//	    return ant.Text(c, rows[row].Value.city)
+//	}), ant.TableSelectionOf(&chosen))
+func TableOf[T any](c *ui.Context, columns []TableColumn, rows []TableRow[T], opts ...TableOption) ui.Element {
+	strs := make([][]string, len(rows))
+	keys := make([]string, len(rows))
+	for i, r := range rows {
+		strs[i], keys[i] = r.Cells, r.Key
+	}
+	return Table(c, columns, strs, append(opts, func(cfg *tableConfig) { cfg.keys = keys })...)
 }

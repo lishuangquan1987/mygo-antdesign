@@ -78,7 +78,7 @@ func Tag(c *ui.Context, text string, opts ...TagOption) ui.Element {
 		ui.Text(c, text).TextColor(pal.Fg).FontSize(internal.FontText(t, 0.86)).SingleLine()
 		if cfg.closable {
 			x := ui.ButtonBase(c).Size(t.Space(4), t.Space(4)).
-				Radius(t.Space(2)).Center().MarginStart(t.Space(1)).Label("关闭")
+				Radius(t.Space(2)).Center().MarginStart(t.Space(1)).Label(internal.Loc().Close)
 			// antd 关闭图标 colorIcon（0.45），悬停 colorTextHeading。
 			iconColor := internal.TextTertiary(t)
 			if x.Hovered() {
@@ -292,7 +292,7 @@ func Avatar(c *ui.Context, name string, opts ...AvatarOption) ui.Element {
 // 圆形（方形圆角 4）；有图片时用图片填充并按形状裁切。
 func avatarBuild(c *ui.Context, name string, img *ui.Bitmap, cfg *avatarConfig) ui.Element {
 	t := c.Theme()
-	size := internal.ControlHeight(t, internal.SizeOf(cfg.size))
+	size := internal.ControlHeight(t, cfg.size)
 	radius := size / 2
 	if cfg.square {
 		radius = internal.ControlRadius(t, Small)

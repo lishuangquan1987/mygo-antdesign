@@ -10,7 +10,7 @@ import (
 // 竖向三种导航；内容面板由调用方按 *selected 自行渲染。
 func tabsBuild(c *ui.Context, selected *int, items []TabItem, cfg *tabsConfig) ui.Element {
 	t := c.Theme()
-	size := internal.SizeOf(cfg.size)
+	size := cfg.size
 	font := internal.ControlFont(t, size)
 	if cfg.vertical && !cfg.card {
 		return tabsVertical(c, selected, items, cfg, font)

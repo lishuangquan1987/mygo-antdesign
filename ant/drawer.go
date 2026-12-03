@@ -78,7 +78,7 @@ func Drawer(c *ui.Context, open *bool, title string, body func(), opts ...Drawer
 				head.Children(func() {
 					ui.Text(c, title).TextColor(t.Text).FontSize(internal.ControlFont(t, Large)).FontWeight(600)
 					if cfg.closable {
-						closeBtn := ui.ButtonBase(c).Size(t.Space(8), t.Space(8)).Radius(t.Radius).Center().Label("关闭")
+						closeBtn := ui.ButtonBase(c).Size(t.Space(8), t.Space(8)).Radius(t.Radius).Center().Label(internal.Loc().Close)
 						if closeBtn.Hovered() {
 							closeBtn.Background(internal.FillSecondary(t))
 						}

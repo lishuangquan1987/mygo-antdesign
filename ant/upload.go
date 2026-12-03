@@ -75,7 +75,7 @@ func UploadOnChange(fn func(files []UploadFile)) UploadOption {
 //
 //	ant.Upload(c, ant.UploadMultiple(true), ant.UploadOnChange(app.upload))
 func Upload(c *ui.Context, opts ...UploadOption) ui.Element {
-	cfg := &uploadConfig{hint: "点击选择或拖拽文件到此处"}
+	cfg := &uploadConfig{hint: internal.Loc().UploadHint}
 	for _, o := range opts {
 		o(cfg)
 	}
@@ -107,7 +107,7 @@ func Upload(c *ui.Context, opts ...UploadOption) ui.Element {
 							ui.Text(c, trimName(f.Name, 7)).TextColor(t.TextMuted).
 								FontSize(internal.FontText(t, 0.86)).SingleLine()
 							if cell.Hovered() {
-								ui.Text(c, "点击移除").TextColor(t.Danger).
+								ui.Text(c, internal.Loc().UploadRemove).TextColor(t.Danger).
 									FontSize(internal.FontText(t, 0.78)).SingleLine()
 							}
 						})
@@ -126,7 +126,7 @@ func Upload(c *ui.Context, opts ...UploadOption) ui.Element {
 					body := ui.Column(c).AlignItems(ui.Center).Gap(t.Space(1))
 					body.Children(func() {
 						Icon(c, IconUpload, t.Space(6), WithColor(t.TextMuted))
-						ui.Text(c, "上传").TextColor(t.TextMuted).FontSize(internal.FontText(t, 0.86))
+						ui.Text(c, internal.Loc().UploadText).TextColor(t.TextMuted).FontSize(internal.FontText(t, 0.86))
 					})
 				})
 				if add.Hovered() {
@@ -151,7 +151,7 @@ func Upload(c *ui.Context, opts ...UploadOption) ui.Element {
 				Icon(c, IconUpload, t.Space(12), WithColor(t.Accent)) // antd 拖放图标 48px 主色
 				ui.Text(c, cfg.hint).TextColor(t.Text).FontSize(internal.ControlFont(t, Large))
 				if cfg.accept != "" {
-					ui.Text(c, "支持 "+cfg.accept).TextColor(internal.TextTertiary(t)).FontSize(t.FontSize)
+					ui.Text(c, internal.Sprintf(internal.Loc().UploadAcceptFormat, cfg.accept)).TextColor(internal.TextTertiary(t)).FontSize(t.FontSize)
 				}
 			})
 		})
@@ -208,7 +208,9 @@ func Upload(c *ui.Context, opts ...UploadOption) ui.Element {
 	return host
 }
 
-// trimName 截断过长的文件名，保留末 3 个字符的扩展名提示。
+// trimName 截断过长的文件名：保留前 max-1 个字符并以省略号结尾
+// （如「报告-2026-v2.docx」→「报告-2026-…」）。缩略格空间有限，
+// 扩展名不保证保留。
 func trimName(name string, max int) string {
 	r := []rune(name)
 	if len(r) <= max {
@@ -225,7 +227,7 @@ func openDialog(cfg *uploadConfig, files *[]UploadFile) {
 	} else {
 		var err error
 		paths, err = mygo.Dialog.Open(mygo.OpenDialogOptions{
-			Title:    "选择文件",
+			Title:    internal.Loc().UploadDialog,
 			Multiple: cfg.multiple,
 		})
 		if err != nil {

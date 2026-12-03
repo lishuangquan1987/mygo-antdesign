@@ -29,8 +29,9 @@ func TestPopconfirmConfirmAndCancel(t *testing.T) {
 		ant.Apply(c, ant.Light())
 		ant.Popconfirm(c, func(c *ui.Context) ui.Element {
 			return ant.Button(c, "删除")
-		}, "确定删除这一项？", func() { confirmed++ },
-			ant.PopconfirmTitle("删除确认"))
+		}, ant.PopconfirmMessage("确定删除这一项？"),
+			ant.PopconfirmOnConfirm(func() { confirmed++ }),
+			ant.PopconfirmTitle("删除确认"), ant.PopconfirmDanger())
 	}
 	tt := ui.NewTester(view, 480, 260)
 	tt.Frame()
@@ -163,7 +164,7 @@ func TestOverlayFollowsThemeAndDensity(t *testing.T) {
 				ant.Tooltip(c, "提示", func(c *ui.Context) { ant.Button(c, "悬停") })
 				ant.Popconfirm(c, func(c *ui.Context) ui.Element {
 					return ant.Button(c, "删除")
-				}, "确定？", func() {})
+				}, ant.PopconfirmMessage("确定？"), ant.PopconfirmDanger())
 				ant.Collapse(c, []ant.CollapseItem{
 					{Header: "分组", Content: func() { ant.Paragraph(c, "内容") }},
 				}, ant.CollapseDefaultOpen("分组"))

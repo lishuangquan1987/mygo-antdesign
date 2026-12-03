@@ -6,6 +6,84 @@
 
 ### 变更（破坏性）
 
+- **`SizeKind` 零值改为 `SizeMiddle`（默认档）**：`internal.SizeOf` 归一化、
+  `controlConfig.sizeSet` 标记与构造函数里的 `SizeMiddle` 兜底全部删除。
+  修复两个由旧零值（=Small）引发的行为 bug：`TableSize(ant.Small)` 此前被
+  归一成中档（单元格内边距 16px 而非 8px）、`AvatarSize(ant.Small)` 同样
+  失效；ColorPicker 触发器此前渲染为小号 24px（与其文档「32px」和 antd
+  controlHeight 不符），现回归规格。
+- **`DropdownTrigger` 收枚举**：`DropdownTrigger("click")` →
+  `DropdownTrigger(ant.TriggerClick)`（新增 `ant.Trigger` 类型与
+  `TriggerHover` / `TriggerClick` 常量）；悬停关闭延迟经 `DropdownDelay`
+  可配（antd mouseLeaveDelay，默认仍 150ms）。
+- **`Popconfirm` 签名合规与默认色对齐 antd**：
+  `Popconfirm(c, trigger, message, onConfirm, opts...)`（4 个位置参数，违反
+  AGENTS.md ≤3 规则）→ `Popconfirm(c, trigger, opts...)`，正文与回调改为
+  `PopconfirmMessage` / `PopconfirmOnConfirm`；确认按钮默认改为主色
+  （antd okType 默认 primary 非 danger），红色经 `PopconfirmDanger()` 显式开启。
+- **语义状态统一为 `ant.Status`**：`MessageType` / `NotifyType` 改收
+  `ant.Status`（StatusSuccess / StatusWarning / StatusError / StatusInfo），
+  `AlertType` 成为 `Status` 的类型别名（原常量同值保留）；输入校验态
+  （`InputError` / `InputWarning`）内部同步收敛到 Status。
+- **`TableOnSort` 回调带信息**：`func()` → `func(col string, descending bool)`
+  （列标识为 `TableColumn.ID`，留空时为 Title），不再要求调用方读库内私有状态。
+- **`WithText` 改名 `DividerText`**：裸名 `With*` 与 AntToken 主题选项
+  （WithPrimary / WithDensity）重名易混淆，控件专属选项统一带控件前缀。
+- **控件可见文案 / 朗读名全部接入 `internal.Locale`**（新增 Close / Copy /
+  CopySuccess / Clear / ClearSelect / SelectPlaceholder / Search / Upload 系 /
+  Tour / Steps / Transfer / Steps 状态等约 30 个字段）；`internal/check`
+  新增「非 ASCII 字符串字面量」静态检查（排版符号 `•••` / `…` / `→` 豁免），
+  CI 门禁防止文案回潮。
+- **`SizeOf` / `sizeSet` 删除**：依赖其行为的仓库内代码已同步；外部若有
+  引用请改用 `SizeKind` 零值即中档的新语义。
+
+### 新增
+
+- **泛型数据入口 `SelectOf[T]` / `TableOf[T]`**：值与显示文案解耦
+  （`SelectItem[T]{Label, Value}`，antd 的 {label, value}）；表格行
+  `TableRow[T]{Key, Cells, Value}` 携带稳定行标识与原始数据，
+  `TableSelectionOf` 的选中集按 Key（antd rowKey）标识——数据行数变化时
+  选中集不再按下标错位，`TableRender` 闭包可直接取回整行。
+- **`Message` / `Notify` 支持 key 与手动关闭**：新增 `MessageKey` /
+  `NotifyKey`（相同 key 就地更新，antd message key）与
+  `Dismiss(c, key)`；未指定 key 时改用单调递增序号，修复「两条相同文案
+  互相覆盖」。
+- **Token 导出扩展到派生层**：`Export` 在 13 个基础 token 之外增加交互
+  色阶（colorXxxHover/Active/Bg/Border，与控件运行时同一套 palette 派生）、
+  度量派生（controlHeight 系 / borderRadius 系 / fontSizeSM/LG）与
+  colorFill / colorTextTertiary 等辅助色，`tokens/` 产物已重新生成。
+- **Table 分页 Option 拆分**：`TablePageSize` / `TableCurrent` /
+  `TableOnPageChange`；`TablePagination` 保留为三者的合并便捷形式。
+- **`ant.Default()` 工厂**：`Light` 的别名，替代不可用的零值 `AntToken`；
+  **`WithDensity` 不再受选项顺序影响**——只覆盖用户未经 `WithSpacing` /
+  `WithRadius` / `WithFontSize` 显式设置的字段。
+- **构建期栈并发契约统一**：`formLayouts` / `formItemInvalid` 与
+  `sidebarSel` / `sidebarDepth` 一致加锁。
+- **感知亮度实现统一**：`internal.Luma`（Rec.709）为唯一实现，IsDark 与
+  Tooltip 反差文字共用；`scaleOf` 色板查表改为按主题缓存的 map。
+- **等宽字族按平台**：macOS 上 `codeFont` 优先 Menlo / SF Mono。
+
+### 修复
+
+- **`TableSize(ant.Small)` / `AvatarSize(ant.Small)` 失效**（SizeKind 零值
+  缺陷外溢），见上方破坏性变更条目。
+- **Pagination「每页条数」选择器重构**：删除「格式化成 `"10 条/页"` 再用
+  `Sscanf` 解析回来」的往返实现，改为整数预设按下标映射——换 Locale /
+  改语序不再使选择器失效；当前值不在 10/20/50/100 预设内时（如 25）会
+  作为选项列出，显示与实际一致。
+- **ColorPicker 触发器高度回归 antd 规格**（24px → 32px，见 SizeKind 条目）。
+- **三处注释与实现不符**：`trimName`（「保留末 3 个字符扩展名」→ 实际是
+  前缀截断加省略号）、`NumberInput` 文档残留旧名 `NumberInputV`、
+  `InputSuffix` / `InputAllowClear` 文档错位。
+
+### 说明
+
+- **截图基线**：Popconfirm 默认确认色、Avatar 小档、ColorPicker 触发器
+  高度的像素变化需要在基线平台（Windows）重新生成基线；重生成前 CI 的
+  跨平台容差比对（GOLDEN_TOLERANCE=1，阈值 32 / 25%）已验证通过。
+
+### 变更（此前迭代）
+
 - **API 只保留 antd 命名的单一入口，移除全部兼容别名**（项目未到 1.0，兼容不是目标）：
   - `Breadcrumbs(c, []string, chosen)` → `Breadcrumb(c, []BreadcrumbItem, opts...)`（纯文字项 `ant.BreadcrumbCrumb("…")`）；
   - `Tabs(c, &sel, []string)` / `TabsItems` → `Tabs(c, &sel, []TabItem, opts...)`（`ant.Tab("…")`）；

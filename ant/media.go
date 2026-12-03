@@ -41,7 +41,7 @@ func Image(c *ui.Context, src ui.ImageSource, opts ...ImageOption) ui.Element {
 	open := ui.Local(host, "ant.image.open", func() bool { return false })
 	host.Children(func() {
 		if cfg.preview {
-			box := ui.ButtonBase(c).Padding(0).Radius(t.Radius).Label("放大预览")
+			box := ui.ButtonBase(c).Padding(0).Radius(t.Radius).Label(internal.Loc().PreviewLabel)
 			box.Children(func() {
 				img := ui.Image(c, src)
 				if cfg.width > 0 {
@@ -83,19 +83,19 @@ func Image(c *ui.Context, src ui.ImageSource, opts ...ImageOption) ui.Element {
 							fn()
 						}
 					}
-					tool(Minus, "缩小", func() {
+					tool(Minus, internal.Loc().PreviewZoomOut, func() {
 						if z := *zoom - 0.25; z >= 0.25 {
 							*zoom = z
 						}
 					})
-					tool(Plus, "放大", func() {
+					tool(Plus, internal.Loc().PreviewZoomIn, func() {
 						if z := *zoom + 0.25; z <= 4 {
 							*zoom = z
 						}
 					})
-					tool(Reload, "旋转", func() { *rotate += 90 })
+					tool(Reload, internal.Loc().PreviewRotate, func() { *rotate += 90 })
 					reset := ui.ButtonBase(c).Height(t.Space(7)).Padding(0, t.Space(3)).
-						Radius(t.Space(3.5)).Center().Label("重置")
+						Radius(t.Space(3.5)).Center().Label(internal.Loc().PreviewReset)
 					reset.Children(func() {
 						ui.Text(c, "1:1").TextColor(t.Text).FontSize(internal.ControlFont(t, internal.SizeSmall))
 					})
@@ -128,9 +128,9 @@ func ColorPicker(c *ui.Context, color *ui.Color, opts ...ControlOption) ui.Eleme
 	open := ui.Local(host, "ant.colorpicker.open", func() bool { return false })
 	var trig ui.Element
 	host.Children(func() {
-		size := internal.ControlHeight(t, internal.SizeOf(cfg.size))
+		size := internal.ControlHeight(t, cfg.size)
 		trig = ui.ButtonBase(c).Size(size, size).Center().Radius(t.Radius).
-			Border(1, t.Border).Background(t.Surface).Label("选择颜色")
+			Border(1, t.Border).Background(t.Surface).Label(internal.Loc().ColorPickerLabel)
 		if cfg.disabled {
 			trig.Disabled(true).DimDisabled(false).Background(internal.FillDisabled(t))
 		} else if trig.Hovered() {

@@ -39,7 +39,7 @@ func TreeSelectOnSelect(fn func(key string)) TreeSelectOption {
 //	    }},
 //	}, ant.TreeSelectOnSelect(func(key string) { app.setOrg(key) }))
 func TreeSelect(c *ui.Context, selected *string, nodes []TreeNode, opts ...TreeSelectOption) ui.Element {
-	cfg := &treeSelectConfig{placeholder: "请选择"}
+	cfg := &treeSelectConfig{placeholder: internal.Loc().SelectPlaceholder}
 	for _, o := range opts {
 		o(cfg)
 	}

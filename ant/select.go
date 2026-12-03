@@ -77,7 +77,7 @@ func selectCore(c *ui.Context, selected *string, groups []SelectGroup, opts ...C
 		if cfg.allowClear && *selected != "" && !cfg.disabled {
 			// 清除图标（antd allowClear）：colorTextQuaternary，悬停 colorIcon。
 			x := ui.ButtonBase(c).Size(t.Space(4), t.Space(4)).Radius(t.Space(2)).
-				Center().Label("清空选择")
+				Center().Label(internal.Loc().ClearSelect)
 			iconColor := internal.TextQuaternary(t)
 			if x.Hovered() {
 				iconColor = internal.TextTertiary(t)
@@ -87,6 +87,9 @@ func selectCore(c *ui.Context, selected *string, groups []SelectGroup, opts ...C
 			})
 			if x.Clicked() {
 				*selected = ""
+				if cfg.syncFn != nil {
+					cfg.syncFn()
+				}
 				if cfg.onChg != nil {
 					cfg.onChg()
 				}
@@ -142,8 +145,54 @@ func selectCore(c *ui.Context, selected *string, groups []SelectGroup, opts ...C
 		}
 	})
 
-	if *selected != before && cfg.onChg != nil {
-		cfg.onChg()
+	if *selected != before {
+		if cfg.syncFn != nil {
+			cfg.syncFn()
+		}
+		if cfg.onChg != nil {
+			cfg.onChg()
+		}
 	}
 	return sel.Trigger
+}
+
+// SelectItem 泛型下拉的一个选项（antd options 的 label / value）。
+type SelectItem[T any] struct {
+	// Label 显示文案（选中后触发器上也显示它）。
+	Label string
+	// Value 选中后写回的值。
+	Value T
+}
+
+// SelectOf 泛型下拉选择（antd Select 的 labelInValue / {label, value}）：
+// 值与显示文案解耦，枚举等类型无需先转字符串：
+//
+//	type env struct{ name string }
+//	var sel env
+//	ant.SelectOf(c, &sel, []ant.SelectItem[env]{
+//	    {Label: "测试", Value: env{"test"}},
+//	    {Label: "生产", Value: env{"prod"}},
+//	}, ant.OnChange(app.reconnect))
+//
+// 同一 Label 不得出现两次（选中态按 Label 回查）。
+func SelectOf[T comparable](c *ui.Context, selected *T, items []SelectItem[T], opts ...ControlOption) ui.Element {
+	labels := make([]string, 0, len(items))
+	byLabel := make(map[string]T, len(items))
+	cur := ""
+	for _, it := range items {
+		labels = append(labels, it.Label)
+		byLabel[it.Label] = it.Value
+		if it.Value == *selected {
+			cur = it.Label
+		}
+	}
+	sync := func() {
+		if v, ok := byLabel[cur]; ok {
+			*selected = v
+		}
+	}
+	// syncFn 选项放在最后：controlConfig 字段逐一被 Option 覆盖时，
+	// onChg 保留调用方的，syncFn 由包装器注入（见 controlConfig.syncFn）。
+	opts = append(opts, func(cfg *controlConfig) { cfg.syncFn = sync })
+	return Select(c, &cur, labels, opts...)
 }

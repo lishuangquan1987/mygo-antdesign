@@ -31,6 +31,15 @@ func TestExportMatchesPreset(t *testing.T) {
 				"borderRadius":       "6",
 				"fontSize":           "14",
 				"spacing":            "4",
+				// 派生层：交互色阶来自官方色板，度量来自 internal 派生函数，
+				// 与控件运行时取值严格同源。
+				"colorPrimaryHover":  "#4096ff",
+				"colorPrimaryBg":     "#e6f4ff",
+				"colorSuccessBorder": "#b7eb8f",
+				"controlHeight":      "32",
+				"controlHeightSM":    "24",
+				"fontSizeLG":         "16",
+				"borderRadiusLG":     "8",
 			},
 		},
 		{

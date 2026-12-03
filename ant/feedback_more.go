@@ -62,7 +62,7 @@ func Mentions(c *ui.Context, value *string, options []string, opts ...ControlOpt
 	open := ui.Local(host, "ant.mentions.open", func() bool { return false })
 	var field ui.Element
 	host.Children(func() {
-		ph := "输入 @ 提及成员"
+		ph := internal.Loc().MentionPlaceholder
 		if cfg.ph != "" {
 			ph = cfg.ph
 		}
@@ -192,12 +192,12 @@ func Tour(c *ui.Context, open *bool, steps []TourStep, current *int, opts ...Tou
 				if Button(c, cfg.skipText, Size(Small)).Clicked() {
 					*open = false
 				}
-				if Button(c, "上一步", Size(Small)).Clicked() {
+				if Button(c, internal.Loc().TourPrev, Size(Small)).Clicked() {
 					if *current > 0 {
 						*current--
 					}
 				}
-				next := "下一步"
+				next := internal.Loc().TourNext
 				if *current == len(steps)-1 {
 					next = cfg.okText
 				}
@@ -263,7 +263,7 @@ func Notification(c *ui.Context, open *bool, title, description string, opts ...
 					ui.Text(c, title).TextColor(t.Text).FontSize(t.FontSize).FontWeight(600)
 					ui.Text(c, description).TextColor(internal.TextTertiary(t)).FontSize(t.FontSize)
 				})
-				closeBtn := ui.ButtonBase(c).Size(t.Space(5), t.Space(5)).Center().Label("关闭")
+				closeBtn := ui.ButtonBase(c).Size(t.Space(5), t.Space(5)).Center().Label(internal.Loc().Close)
 				iconColor := internal.TextTertiary(t)
 				if closeBtn.Hovered() {
 					iconColor = t.Text
@@ -435,7 +435,7 @@ func FloatButton(c *ui.Context, opts ...FloatButtonOption) ui.Element {
 //	    ant.BackTop(c, app.scrollTop)
 //	}
 func BackTop(c *ui.Context, onClick func(), opts ...FloatButtonOption) ui.Element {
-	base := []FloatButtonOption{FloatIcon(Up), FloatOnClick(onClick), FloatTooltip("回到顶部")}
+	base := []FloatButtonOption{FloatIcon(Up), FloatOnClick(onClick), FloatTooltip(internal.Loc().BackTop)}
 	return FloatButton(c, append(base, opts...)...)
 }
 

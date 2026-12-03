@@ -81,11 +81,11 @@ func Horizontal(c *ui.Context) {
 func WithTextDemo(c *ui.Context) {
 	col := ui.Column(c).FillWidth()
 	col.Children(func() {
-		ant.Divider(c, ant.WithText("分割文字"))
+		ant.Divider(c, ant.DividerText("分割文字"))
 		ant.Paragraph(c, "Lorem ipsum dolor sit amet, consectetur adipiscing elit.")
-		ant.Divider(c, ant.WithText("靠左文字"), ant.TextLeft())
+		ant.Divider(c, ant.DividerText("靠左文字"), ant.TextLeft())
 		ant.Paragraph(c, "Lorem ipsum dolor sit amet, consectetur adipiscing elit.")
-		ant.Divider(c, ant.WithText("靠右文字"), ant.TextRight())
+		ant.Divider(c, ant.DividerText("靠右文字"), ant.TextRight())
 		ant.Paragraph(c, "Lorem ipsum dolor sit amet, consectetur adipiscing elit.")
 	})
 }
@@ -112,11 +112,11 @@ func SizeDemo(c *ui.Context) {
 func PlainDemo(c *ui.Context) {
 	col := ui.Column(c).FillWidth()
 	col.Children(func() {
-		ant.Divider(c, ant.WithText("正文样式"), ant.Plain())
+		ant.Divider(c, ant.DividerText("正文样式"), ant.Plain())
 		ant.Paragraph(c, "Lorem ipsum dolor sit amet, consectetur adipiscing elit.")
-		ant.Divider(c, ant.WithText("靠左正文"), ant.TextLeft(), ant.Plain())
+		ant.Divider(c, ant.DividerText("靠左正文"), ant.TextLeft(), ant.Plain())
 		ant.Paragraph(c, "Lorem ipsum dolor sit amet, consectetur adipiscing elit.")
-		ant.Divider(c, ant.WithText("靠右正文"), ant.TextRight(), ant.Plain())
+		ant.Divider(c, ant.DividerText("靠右正文"), ant.TextRight(), ant.Plain())
 		ant.Paragraph(c, "Lorem ipsum dolor sit amet, consectetur adipiscing elit.")
 	})
 }
@@ -142,9 +142,9 @@ func Vertical(c *ui.Context) {
 func Variant(c *ui.Context) {
 	col := ui.Column(c).FillWidth()
 	col.Children(func() {
-		ant.Divider(c, ant.WithText("实线 Solid"))
-		ant.Divider(c, ant.WithText("点线 Dotted"), ant.DottedDivider())
-		ant.Divider(c, ant.WithText("虚线 Dashed"), ant.DashedDivider())
+		ant.Divider(c, ant.DividerText("实线 Solid"))
+		ant.Divider(c, ant.DividerText("点线 Dotted"), ant.DottedDivider())
+		ant.Divider(c, ant.DividerText("虚线 Dashed"), ant.DashedDivider())
 	})
 }
 

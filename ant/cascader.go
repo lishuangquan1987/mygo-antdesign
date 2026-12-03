@@ -53,7 +53,7 @@ func CascaderOnChange(fn func(path []string)) CascaderOption {
 //	    {Label: "广东", Children: []ant.CascaderNode{{Label: "广州"}}},
 //	}, ant.CascaderOnChange(func(path []string) { app.load(path) }))
 func Cascader(c *ui.Context, path *[]string, nodes []CascaderNode, opts ...CascaderOption) ui.Element {
-	cfg := &cascaderConfig{placeholder: "请选择"}
+	cfg := &cascaderConfig{placeholder: internal.Loc().SelectPlaceholder}
 	for _, o := range opts {
 		o(cfg)
 	}

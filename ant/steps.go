@@ -172,13 +172,13 @@ func stepsIcon(c *ui.Context, t *ui.Theme, it StepItem, st StepStatus, cfg *step
 	// 无障碍名称与状态一致（Tester 的 HasText 也能据此定位）。
 	switch st {
 	case StepFinish:
-		icon.Label("已完成")
+		icon.Label(internal.Loc().StepFinish)
 	case StepError:
-		icon.Label("出错")
+		icon.Label(internal.Loc().StepError)
 	case StepProcess:
-		icon.Label("进行中")
+		icon.Label(internal.Loc().StepProcess)
 	default:
-		icon.Label("等待中")
+		icon.Label(internal.Loc().StepWait)
 	}
 	icon.Children(func() {
 		switch {

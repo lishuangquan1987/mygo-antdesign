@@ -124,9 +124,9 @@ func TestOptionsSmoke(t *testing.T) {
 			col := ui.Hex("#1677ff")
 			ant.ColorPicker(c, &col)
 			ant.Scroll(c).Children(func() { ui.Text(c, "可滚动") })
-			ant.Message(c, "已保存", ant.MessageType("success"), ant.MessageDuration(0))
+			ant.Message(c, "已保存", ant.MessageType(ant.StatusSuccess), ant.MessageDuration(0))
 			ant.MessageTypeTyped(c, "error", "失败")
-			ant.Notify(c, "标题", "描述", ant.NotifyType("info"), ant.NotifyDuration(0),
+			ant.Notify(c, "标题", "描述", ant.NotifyType(ant.StatusInfo), ant.NotifyDuration(0),
 				ant.NotifyAction("查看", func() {}))
 		}},
 		{"modal-texts", func(c *ui.Context) {

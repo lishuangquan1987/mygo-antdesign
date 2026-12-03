@@ -360,8 +360,9 @@ func OverlayDemo(c *ui.Context) {
 		}, ant.TooltipColor(t.Accent))
 		ant.Popconfirm(c, func(c *ui.Context) ui.Element {
 			return ant.Button(c, "删除", ant.Danger())
-		}, "确定删除这一项？", func() { *removed = true },
-			ant.PopconfirmTitle("删除确认"))
+		}, ant.PopconfirmMessage("确定删除这一项？"),
+			ant.PopconfirmOnConfirm(func() { *removed = true }),
+			ant.PopconfirmTitle("删除确认"), ant.PopconfirmDanger())
 		if *removed {
 			ant.Tag(c, "已删除", ant.TagError())
 		}
@@ -629,7 +630,8 @@ func PopconfirmTextsDemo(c *ui.Context) {
 	col.Children(func() {
 		ant.Popconfirm(c, func(c *ui.Context) ui.Element {
 			return ant.Button(c, "删除记录")
-		}, "删除后不可恢复", func() {},
+		}, ant.PopconfirmMessage("删除后不可恢复"),
+			ant.PopconfirmOnConfirm(func() {}),
 			ant.PopconfirmTitle("确认删除？"),
 			ant.PopconfirmOkText("删除"),
 			ant.PopconfirmCancelText("取消"),
@@ -657,13 +659,16 @@ func ModalOnlyOkDemo(c *ui.Context) {
 // sample:msgtypes
 func MsgTypesDemo(c *ui.Context) {
 	col := ui.Column(c).FillWidth()
-	kind := ui.Local(col, "ant.sample.feedback.msgkind", func() string { return "" })
+	kind := ui.Local(col, "ant.sample.feedback.msgkind", func() ant.Status { return "" })
 	show := ui.Local(col, "ant.sample.feedback.msgshow", func() bool { return false })
 	col.Children(func() {
 		row := ui.Row(c).Gap(c.Theme().Space(2))
 		row.Children(func() {
 			// 类型标签用中文、尺寸与同页首个示例一致（都取默认 32px）。
-			for _, k := range []struct{ typ, label string }{
+			for _, k := range []struct {
+				typ   ant.Status
+				label string
+			}{
 				{"success", "成功"},
 				{"warning", "警告"},
 				{"error", "错误"},
@@ -675,7 +680,7 @@ func MsgTypesDemo(c *ui.Context) {
 			}
 		})
 		if *show {
-			ant.Message(c, "这是一条 "+*kind+" 提示", ant.MessageType(*kind))
+			ant.Message(c, "这是一条 "+string(*kind)+" 提示", ant.MessageType(*kind))
 			*show = false
 		}
 	})
@@ -811,20 +816,20 @@ func AlertNoIconCloseDemo(c *ui.Context) {
 // sample:notifytypes
 func NotifyTypesDemo(c *ui.Context) {
 	col := ui.Column(c).FillWidth()
-	kind := ui.Local(col, "ant.sample.feedback.ntype", func() string { return "" })
+	kind := ui.Local(col, "ant.sample.feedback.ntype", func() ant.Status { return "" })
 	show := ui.Local(col, "ant.sample.feedback.nshow", func() bool { return false })
 	col.Children(func() {
 		row := ui.Row(c).Gap(c.Theme().Space(2))
 		row.Children(func() {
-			for _, k := range []string{"success", "warning", "error"} {
+			for _, k := range []ant.Status{ant.StatusSuccess, ant.StatusWarning, ant.StatusError} {
 				kk := k
-				if ant.Button(c, kk, ant.Size(ant.Small)).Clicked() {
+				if ant.Button(c, string(kk), ant.Size(ant.Small)).Clicked() {
 					*kind, *show = kk, true
 				}
 			}
 		})
 		if *show {
-			ant.Notify(c, "任务状态", "当前类型："+*kind, ant.NotifyType(*kind))
+			ant.Notify(c, "任务状态", "当前类型："+string(*kind), ant.NotifyType(*kind))
 			*show = false
 		}
 	})

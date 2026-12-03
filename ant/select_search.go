@@ -27,7 +27,7 @@ func SelectSearch(c *ui.Context, selected *string, options []string, opts ...Con
 	cb := ui.ComboboxBase(c, query)
 	cb.Input.
 		Placeholder(cfg.placeholder()).
-		Label("城市选择").
+		Label(internal.Loc().SelectSearchLabel).
 		Height(internal.ControlHeight(t, cfg.controlSize())).
 		Padding(0, internal.InputPaddingX(t, cfg.controlSize())).
 		Radius(t.Radius).
@@ -70,7 +70,7 @@ func SelectSearch(c *ui.Context, selected *string, options []string, opts ...Con
 			})
 		}
 		if len(matched) == 0 {
-			ui.Text(c, "无匹配项").TextColor(t.TextMuted).
+			ui.Text(c, internal.Loc().NoMatches).TextColor(t.TextMuted).
 				FontSize(internal.FontText(t, 0.86)).Padding(t.Space(2))
 		}
 	})

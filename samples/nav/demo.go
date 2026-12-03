@@ -302,7 +302,7 @@ func DropdownDemo(c *ui.Context) {
 		ant.Dropdown(c, "点击触发", []ant.MenuItemData{
 			{Label: "编辑", Icon: ant.Edit, OnSelect: func() { *picked = "已编辑" }},
 			{Label: "删除", Icon: ant.IconDelete, Danger: true, OnSelect: func() { *picked = "已删除" }},
-		}, ant.DropdownTrigger("click"), ant.DropdownButton(ant.Text()))
+		}, ant.DropdownTrigger(ant.TriggerClick), ant.DropdownButton(ant.Text()))
 		if *picked != "" {
 			ant.Tag(c, *picked, ant.TagSuccess())
 		}

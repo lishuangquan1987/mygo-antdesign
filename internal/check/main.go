@@ -6,6 +6,8 @@
 //   - 裸颜色：ui.Hex( / ui.RGB( / ui.RGBA(（颜色必须来自主题）
 //   - 裸间距：Padding/Gap/Margin/Size( 后直接跟数字字面量
 //     （间距必须走 t.Space / t.Rem）
+//   - 非 ASCII 字符串字面量：控件可见文案 / 朗读名必须走 internal.Locale
+//     （SetLocale 才能替换；豁免符号见 allowedLiterals）
 //
 // 豁免：preset.go / palette.go（Token 真源）、icons_gen.go / icon.go（图标）、
 // variant.go（派生色）、*_test.go、goldens，见 exemptFiles。
@@ -36,6 +38,13 @@ var exemptFiles = map[string]bool{"preset.go": true, "palette.go": true, "icons_
 var rawColorFns = map[string]bool{
 	"ui.Hex": true, "ui.RGB": true, "ui.RGBA": true, "ui.Oklch": true,
 }
+
+// allowedLiterals 允许出现在控件代码里的非 ASCII 字符串字面量（排版符号，
+// 不是可翻译文案）：
+//   - "•••"：Pagination 省略号（antd jump-prev/next）；
+//   - "…"：截断省略号（trimName 等拼接用）；
+//   - "→"：RangePicker 起止分隔符。
+var allowedLiterals = map[string]bool{"•••": true, "…": true, "→": true}
 
 // 间距方法与最小参数个数：Padding(v ...)、Size(w,h) 全查；
 // Gap 单参数方法由裸数字规则覆盖。
@@ -135,6 +144,24 @@ func checkFile(path string) []string {
 	if err != nil {
 		return []string{fmt.Sprintf("%s: 解析失败: %v", path, err)}
 	}
+	// 非 ASCII 字符串字面量：扫描全文件（含包级 var/const），文案必须走 Locale。
+	ast.Inspect(f, func(n ast.Node) bool {
+		lit, ok := n.(*ast.BasicLit)
+		if !ok || lit.Kind != token.STRING {
+			return true
+		}
+		s, err := strconv.Unquote(lit.Value)
+		if err != nil || !strings.ContainsFunc(s, func(r rune) bool { return r > 127 }) {
+			return true
+		}
+		if allowedLiterals[s] {
+			return true
+		}
+		pos := fset.Position(lit.Pos())
+		issues = append(issues, fmt.Sprintf("%s:%d 非 ASCII 字符串字面量 %q：文案必须走 internal.Locale",
+			pos.Filename, pos.Line, s))
+		return true
+	})
 	for _, decl := range f.Decls {
 		fn, ok := decl.(*ast.FuncDecl)
 		if !ok || fn.Body == nil {
@@ -202,5 +229,5 @@ func main() {
 		}
 		os.Exit(1)
 	}
-	fmt.Println("样式铁律检查通过（ant/ 无裸颜色与裸间距）")
+	fmt.Println("样式铁律检查通过（ant/ 无裸颜色与裸间距，文案均走 Locale）")
 }

@@ -56,7 +56,7 @@ func Tooltip(c *ui.Context, text string, anchor func(*ui.Context), opts ...Toolt
 			bg = *cfg.color
 			// 自定义底色可能是浅色（如主色浅色阶），此时反色文字会看不清：
 			// 按底色亮度切到正文色，保证对比度。
-			if colorLuma(bg) > 0.6 {
+			if internal.Luma(bg) > 0.6 {
 				fg = t.Text
 			}
 		}
@@ -74,20 +74,34 @@ func Tooltip(c *ui.Context, text string, anchor func(*ui.Context), opts ...Toolt
 	return host
 }
 
-// colorLuma 返回颜色的感知亮度（0 黑 ~ 1 白），用于按底色挑选反差文字色。
-func colorLuma(c ui.Color) float64 {
-	return (0.299*float64(c.R) + 0.587*float64(c.G) + 0.114*float64(c.B)) / 255
-}
-
 // ---------- Popconfirm ----------
 
 // PopconfirmOption 定制 Popconfirm。
 type PopconfirmOption func(*popconfirmConfig)
 
 type popconfirmConfig struct {
-	title   string
-	okText  string
-	canText string
+	message   string
+	onConfirm func()
+	danger    bool
+	title     string
+	okText    string
+	canText   string
+}
+
+// PopconfirmMessage 气泡内的正文（antd content）。
+func PopconfirmMessage(s string) PopconfirmOption {
+	return func(c *popconfirmConfig) { c.message = s }
+}
+
+// PopconfirmOnConfirm 确认回调（antd onConfirm）。
+func PopconfirmOnConfirm(fn func()) PopconfirmOption {
+	return func(c *popconfirmConfig) { c.onConfirm = fn }
+}
+
+// PopconfirmDanger 确认按钮用危险色（antd okButtonProps danger 的等价物）。
+// 默认确认按钮是主色（antd okType 默认 primary，非 danger）。
+func PopconfirmDanger() PopconfirmOption {
+	return func(c *popconfirmConfig) { c.danger = true }
 }
 
 // PopconfirmTitle 气泡内的标题（antd title）。
@@ -106,13 +120,14 @@ func PopconfirmCancelText(s string) PopconfirmOption {
 }
 
 // Popconfirm 气泡确认（antd Popconfirm）：点击触发器弹出确认气泡，
-// 确认后执行 onConfirm：
+// 确认后执行 PopconfirmOnConfirm。正文与回调走 Option（位置参数 ≤ 3，
+// 见 AGENTS.md 2.3）；确认按钮默认主色，PopconfirmDanger 显式开红色：
 //
 //	ant.Popconfirm(c, func(c *ui.Context) ui.Element {
 //	    return ant.Button(c, "删除")
-//	}, "确定删除这一项？", app.remove, ant.PopconfirmTitle("删除确认"))
+//	}, ant.PopconfirmMessage("确定删除这一项？"), ant.PopconfirmOnConfirm(app.remove))
 func Popconfirm(c *ui.Context, trigger func(*ui.Context) ui.Element,
-	message string, onConfirm func(), opts ...PopconfirmOption) ui.Element {
+	opts ...PopconfirmOption) ui.Element {
 	cfg := &popconfirmConfig{okText: internal.Loc().Ok, canText: internal.Loc().Cancel}
 	for _, o := range opts {
 		o(cfg)
@@ -140,12 +155,18 @@ func Popconfirm(c *ui.Context, trigger func(*ui.Context) ui.Element,
 				ui.Text(c, cfg.title).TextColor(t.Text).FontSize(t.FontSize).FontWeight(600)
 			}
 			// antd Popover / Popconfirm：描述 14px colorTextDescription。
-			ui.Text(c, message).TextColor(internal.TextTertiary(t)).FontSize(t.FontSize)
+			ui.Text(c, cfg.message).TextColor(internal.TextTertiary(t)).FontSize(t.FontSize)
 			row := ui.Row(c).Gap(t.Space(2)).Justify(ui.End)
 			row.Children(func() {
 				Button(c, cfg.canText, Size(Small), OnClick(func() { cancel = true }))
-				Button(c, cfg.okText, Primary(), Danger(), Size(Small),
-					OnClick(func() { ok = true }))
+				// antd okType 默认 primary；danger 由 PopconfirmDanger 显式开启。
+				if cfg.danger {
+					Button(c, cfg.okText, Primary(), Danger(), Size(Small),
+						OnClick(func() { ok = true }))
+				} else {
+					Button(c, cfg.okText, Primary(), Size(Small),
+						OnClick(func() { ok = true }))
+				}
 			})
 		})
 		if cancel {
@@ -153,8 +174,8 @@ func Popconfirm(c *ui.Context, trigger func(*ui.Context) ui.Element,
 		}
 		if ok {
 			*open = false
-			if onConfirm != nil {
-				onConfirm()
+			if cfg.onConfirm != nil {
+				cfg.onConfirm()
 			}
 		}
 	})

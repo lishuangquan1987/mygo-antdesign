@@ -131,8 +131,8 @@ func Carousel(c *ui.Context, pages []func(*ui.Context), opts ...CarouselOption) 
 						btn.AttachTo(page, ui.AnchorRight, ui.AnchorCenter)
 					}
 				}
-				arrow(Left, "上一页", -1)
-				arrow(Right, "下一页", 1)
+				arrow(Left, internal.Loc().PaginationPrev, -1)
+				arrow(Right, internal.Loc().PaginationNext, 1)
 			}
 		})
 		// 指示点：外层 12×12 命中区，内含 8×8 视觉圆点。

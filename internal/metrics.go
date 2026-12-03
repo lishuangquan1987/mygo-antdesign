@@ -13,8 +13,10 @@ import (
 type SizeKind int
 
 const (
-	SizeSmall SizeKind = iota
-	SizeMiddle
+	// SizeMiddle 是零值：控件配置「未指定」与「显式中档」语义一致，
+	// 无需额外的 sizeSet 标记或归一化（Go 惯例：零值应有用）。
+	SizeMiddle SizeKind = iota
+	SizeSmall
 	SizeLarge
 )
 
@@ -28,22 +30,17 @@ func PanelShadow(t *ui.Theme) ui.Color {
 	return t.Text.Alpha(0.08)
 }
 
+// Luma 返回颜色的感知亮度（0 黑 ~ 1 白）。R/G/B 为 0-255 的字节，按
+// Rec.709 权重换算——IsDark 与控件的反差文字色共用这一个实现，避免
+// 两套亮度公式并存。
+func Luma(c ui.Color) float64 {
+	return (0.2126*float64(c.R) + 0.7152*float64(c.G) + 0.0722*float64(c.B)) / 255
+}
+
 // IsDark 判断当前主题是否为暗色（按背景色相对亮度，阈值取 antd 暗色
 // colorBgBase 与亮色 colorBgLayout 之间的中点）。
 func IsDark(t *ui.Theme) bool {
-	bg := t.Background
-	// R/G/B 为 0-255 的字节，按 Rec.709 权重换算成 0-1 亮度。
-	lum := (0.2126*float64(bg.R) + 0.7152*float64(bg.G) + 0.0722*float64(bg.B)) / 255
-	return lum < 0.4
-}
-
-// SizeOf 归一尺寸档：控件配置的零值表示「未指定」，按中档处理
-// （SizeKind 的零值是 SizeSmall，直接用零值会误成小号）。
-func SizeOf(s SizeKind) SizeKind {
-	if s == SizeSmall {
-		return SizeMiddle
-	}
-	return s
+	return Luma(t.Background) < 0.4
 }
 
 // ControlHeight 控件标准高度：large 40 / middle 32 / small 24（antd

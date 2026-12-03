@@ -6,6 +6,8 @@ import (
 	"strings"
 
 	"github.com/egoist/mygo/ui"
+
+	"github.com/lishuangquan1987/mygo-antdesign/internal"
 )
 
 // TokenEntry 是一条可导出的 design token。Name 对齐 antd v5 的 token 名
@@ -20,8 +22,13 @@ type TokenEntry struct {
 
 // Export 返回一套 Token 的有序键值。顺序固定（不依赖 map 迭代），便于
 // diff 与逐条断言；颜色按 CSS 习惯输出 `#rrggbb`，带透明度时输出 `rgba()`。
+//
+// 组合式导出：前 13 条是 AntToken 的基础字段，其余为派生层——交互色阶
+// （colorXxxHover/Active/Bg/Border，与控件运行时经 palette.go 取的值同源）、
+// 度量派生（controlHeight 系、borderRadius 系、fontSizeSM/LG）与填充/文字
+// 辅助色，设计师对齐 Figma 时可拿到完整中间层。
 func Export(t *AntToken) []TokenEntry {
-	return []TokenEntry{
+	out := []TokenEntry{
 		{"colorPrimary", CSSColor(t.Primary)},
 		{"colorSuccess", CSSColor(t.Success)},
 		{"colorWarning", CSSColor(t.Warning)},
@@ -36,6 +43,44 @@ func Export(t *AntToken) []TokenEntry {
 		{"fontSize", CSSNumber(t.FontSize)},
 		{"spacing", CSSNumber(t.Spacing)},
 	}
+
+	// —— 派生层：与控件同一套派生函数（palette.go / internal），保证
+	// 导出值与运行时渲染严格一致 ——
+	th := t.toTheme()
+	for _, sem := range []struct {
+		name  string
+		color ui.Color
+	}{
+		{"Primary", t.Primary},
+		{"Success", t.Success},
+		{"Warning", t.Warning},
+		{"Error", t.Error},
+		{"Info", t.Info},
+	} {
+		out = append(out,
+			TokenEntry{"color" + sem.name + "Hover", CSSColor(HoverColor(th, sem.color))},
+			TokenEntry{"color" + sem.name + "Active", CSSColor(ActiveColor(th, sem.color))},
+			TokenEntry{"color" + sem.name + "Bg", CSSColor(BgColor(th, sem.color))},
+			TokenEntry{"color" + sem.name + "BgHover", CSSColor(BgHoverColor(th, sem.color))},
+			TokenEntry{"color" + sem.name + "Border", CSSColor(BorderColor(th, sem.color))},
+		)
+	}
+
+	out = append(out,
+		TokenEntry{"controlHeightSM", CSSNumber(internal.ControlHeight(th, internal.SizeSmall))},
+		TokenEntry{"controlHeight", CSSNumber(internal.ControlHeight(th, internal.SizeMiddle))},
+		TokenEntry{"controlHeightLG", CSSNumber(internal.ControlHeight(th, internal.SizeLarge))},
+		TokenEntry{"borderRadiusSM", CSSNumber(internal.ControlRadius(th, internal.SizeSmall))},
+		TokenEntry{"borderRadiusLG", CSSNumber(internal.ControlRadius(th, internal.SizeLarge))},
+		TokenEntry{"fontSizeSM", CSSNumber(internal.Rem(th, 0.86))},
+		TokenEntry{"fontSizeLG", CSSNumber(internal.Rem(th, 1.15))},
+		TokenEntry{"colorTextTertiary", CSSColor(internal.TextTertiary(th))},
+		TokenEntry{"colorTextQuaternary", CSSColor(internal.TextQuaternary(th))},
+		TokenEntry{"colorFillSecondary", CSSColor(internal.FillSecondary(th))},
+		TokenEntry{"colorFillTertiary", CSSColor(internal.FillTertiary(th))},
+		TokenEntry{"colorSplit", CSSColor(internal.SplitColor(th))},
+	)
+	return out
 }
 
 // ExportCSS 把一套 Token 渲染为一条 CSS Variables 规则，例如

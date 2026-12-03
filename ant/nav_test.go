@@ -46,7 +46,7 @@ func TestDropdownMenu(t *testing.T) {
 			{Label: "编辑", OnSelect: func() { selected = "编辑" }},
 			{Separator: true},
 			{Label: "删除", Danger: true, OnSelect: func() { selected = "删除" }},
-		}, ant.DropdownTrigger("click"))
+		}, ant.DropdownTrigger(ant.TriggerClick))
 	}
 	tt := ui.NewTester(view, 320, 200)
 	tt.Frame()

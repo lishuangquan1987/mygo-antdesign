@@ -2,6 +2,7 @@ package ant
 
 import (
 	"math"
+	"strconv"
 	"time"
 
 	"github.com/egoist/mygo/ui"
@@ -9,14 +10,27 @@ import (
 	"github.com/lishuangquan1987/mygo-antdesign/internal"
 )
 
-// AlertType 提示条级别（antd Alert 的 type）。
-type AlertType string
+// Status 共享的语义状态（antd 的 type / status：info / success / warning /
+// error）。Alert / Message / Notify / 输入校验态共用这一组常量，避免各控件
+// 自定义裸字符串：
+type Status string
 
 const (
-	AlertInfo    AlertType = "info"
-	AlertSuccess AlertType = "success"
-	AlertWarning AlertType = "warning"
-	AlertError   AlertType = "error"
+	StatusInfo    Status = "info"
+	StatusSuccess Status = "success"
+	StatusWarning Status = "warning"
+	StatusError   Status = "error"
+)
+
+// AlertType 提示条级别（antd Alert 的 type）。是 Status 的类型别名：
+// 历史常量 AlertInfo 等与 StatusInfo 同值，可混用。
+type AlertType = Status
+
+const (
+	AlertInfo    = StatusInfo
+	AlertSuccess = StatusSuccess
+	AlertWarning = StatusWarning
+	AlertError   = StatusError
 )
 
 // alertPalette 级别 → 主题语义色。
@@ -151,7 +165,7 @@ func Alert(c *ui.Context, title string, opts ...AlertOption) ui.Element {
 			})
 			if cfg.closable {
 				// antd 关闭图标 colorIcon，悬停 colorTextHeading。
-				x := ui.ButtonBase(c).Size(t.Space(4), t.Space(4)).Center().Label("关闭")
+				x := ui.ButtonBase(c).Size(t.Space(4), t.Space(4)).Center().Label(internal.Loc().Close)
 				iconColor := internal.TextTertiary(t)
 				if x.Hovered() {
 					iconColor = t.Text
@@ -245,7 +259,7 @@ func Modal(c *ui.Context, open *bool, title string, body func(), opts ...ModalOp
 				head.Children(func() {
 					ui.Text(c, title).FontSize(internal.ControlFont(t, Large)).LineHeight(1.4).
 						FontWeight(600).TextColor(t.Text)
-					x := ui.ButtonBase(c).Size(t.Space(8), t.Space(8)).Radius(t.Radius).Center().Label("关闭")
+					x := ui.ButtonBase(c).Size(t.Space(8), t.Space(8)).Radius(t.Radius).Center().Label(internal.Loc().Close)
 					if x.Hovered() {
 						x.Background(internal.FillSecondary(t))
 					}
@@ -291,13 +305,21 @@ func Modal(c *ui.Context, open *bool, title string, body func(), opts ...ModalOp
 type MessageOption func(*messageConfig)
 
 type messageConfig struct {
-	typ     string
+	typ     Status
+	key     string
 	timeout time.Duration
 }
 
-// MessageType 消息类型（success / warning / error / info，决定图标与色调）。
-func MessageType(typ string) MessageOption {
+// MessageType 消息类型（决定图标与色调），语义常量见 Status。
+func MessageType(typ Status) MessageOption {
 	return func(c *messageConfig) { c.typ = typ }
+}
+
+// MessageKey 消息标识（antd message 的 key）：相同 key 的消息会就地更新
+// 而不是叠加；配合 Dismiss 可手动关闭，配合再次 Message 可实现
+// 「上传中 → 上传完成」的就地更新。缺省时用单调递增序号。
+func MessageKey(key string) MessageOption {
+	return func(c *messageConfig) { c.key = key }
 }
 
 // MessageDuration 显示时长（默认 4 秒；负数表示常驻直到手动关闭）。
@@ -305,16 +327,32 @@ func MessageDuration(d time.Duration) MessageOption {
 	return func(c *messageConfig) { c.timeout = d }
 }
 
+// toastSeq 单调递增的 Toast 序号：调用方未指定 key 时避免「同文案互相
+// 覆盖」（此前 ID 直接用文案，两条「已保存」会顶掉彼此）。UI 线程使用。
+var toastSeq uint64
+
 // Message 轻提示（antd message）：窗口顶部居中短暂出现的全局消息，白底胶囊 +
 // 语义色图标（success / warning / error / info）：
 //
-//	ant.Message(c, "已保存", ant.MessageType("success"))
+//	ant.Message(c, "已保存", ant.MessageType(ant.StatusSuccess))
+//	ant.Message(c, "上传中…", ant.MessageKey("upload")) // 就地更新 / Dismiss
 func Message(c *ui.Context, text string, opts ...MessageOption) {
 	cfg := &messageConfig{}
 	for _, o := range opts {
 		o(cfg)
 	}
-	c.AddToast(ui.Toast{ID: text, Title: text, Type: cfg.typ, Timeout: cfg.timeout})
+	id := cfg.key
+	if id == "" {
+		toastSeq++
+		id = strconv.FormatUint(toastSeq, 10)
+	}
+	c.AddToast(ui.Toast{ID: id, Title: text, Type: string(cfg.typ), Timeout: cfg.timeout})
+}
+
+// Dismiss 手动关闭一条 Message / Notify（antd message.destroy(key)）；
+// key 为发送时的 MessageKey / NotifyKey。
+func Dismiss(c *ui.Context, key string) {
+	c.CloseToast(key)
 }
 
 // antToastViewport 渲染窗口内的 MyGo 轻提示（AddToast），外观对齐 antd message：
@@ -336,14 +374,14 @@ func antToastViewport(c *ui.Context) {
 				AlignItems(ui.Center)
 			toast.Root.Children(func() {
 				// 语义色图标（antd message 的 CheckCircleOutlined 等）。
-				color, typ := t.Accent, AlertInfo
+				color, typ := t.Accent, StatusInfo
 				switch msg.Type {
-				case "success":
-					color, typ = t.Success, AlertSuccess
-				case "error":
-					color, typ = t.Danger, AlertError
-				case "warning":
-					color, typ = t.Warning, AlertWarning
+				case string(StatusSuccess):
+					color, typ = t.Success, StatusSuccess
+				case string(StatusError):
+					color, typ = t.Danger, StatusError
+				case string(StatusWarning):
+					color, typ = t.Warning, StatusWarning
 				}
 				alertGlyph(c, typ, color)
 				ui.Text(c, msg.Title).TextColor(t.Text).FontSize(t.FontSize).SingleLine()
@@ -354,22 +392,30 @@ func antToastViewport(c *ui.Context) {
 
 // MessageTypeTyped 带类型的轻提示（success / warning / error / info）。
 func MessageTypeTyped(c *ui.Context, typ, text string) {
-	c.AddToast(ui.Toast{ID: text, Title: text, Type: typ})
+	toastSeq++
+	c.AddToast(ui.Toast{ID: strconv.FormatUint(toastSeq, 10), Title: text, Type: typ})
 }
 
 // NotifyOption 定制 Notify。
 type NotifyOption func(*notifyConfig)
 
 type notifyConfig struct {
-	typ      string
+	typ      Status
+	key      string
 	timeout  time.Duration
 	action   string
 	onAction func()
 }
 
-// NotifyType 通知类型（success / warning / error / info）。
-func NotifyType(typ string) NotifyOption {
+// NotifyType 通知类型（语义常量见 Status）。
+func NotifyType(typ Status) NotifyOption {
 	return func(c *notifyConfig) { c.typ = typ }
+}
+
+// NotifyKey 通知标识（antd notification 的 key）：相同 key 的通知就地更新；
+// 缺省时用单调递增序号。
+func NotifyKey(key string) NotifyOption {
+	return func(c *notifyConfig) { c.key = key }
 }
 
 // NotifyDuration 通知显示时长（默认 4 秒；负数表示常驻）。
@@ -385,19 +431,24 @@ func NotifyAction(text string, fn func()) NotifyOption {
 // Notify 通知（antd notification）：带标题、描述与可选操作按钮。
 //
 //	ant.Notify(c, "部署完成", "v0.3.1 已上线",
-//	    ant.NotifyAction("查看", app.openLog), ant.NotifyType("success"))
+//	    ant.NotifyAction("查看", app.openLog), ant.NotifyType(ant.StatusSuccess))
 func Notify(c *ui.Context, title, description string, opts ...NotifyOption) {
 	cfg := &notifyConfig{}
 	for _, o := range opts {
 		o(cfg)
 	}
+	id := cfg.key
+	if id == "" {
+		toastSeq++
+		id = strconv.FormatUint(toastSeq, 10)
+	}
 	c.AddToast(ui.Toast{
-		ID:          title,
+		ID:          id,
 		Title:       title,
 		Description: description,
 		Action:      cfg.action,
 		OnAction:    cfg.onAction,
-		Type:        cfg.typ,
+		Type:        string(cfg.typ),
 		Timeout:     cfg.timeout,
 	})
 }

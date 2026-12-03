@@ -6,6 +6,8 @@ import (
 	qrcode "github.com/lishuangquan1987/mygo-antdesign/internal/qrcode"
 
 	"github.com/egoist/mygo/ui"
+
+	"github.com/lishuangquan1987/mygo-antdesign/internal"
 )
 
 // QRCodeOption 定制 QRCode。
@@ -33,12 +35,12 @@ func QRCode(c *ui.Context, content string, opts ...QRCodeOption) ui.Element {
 	panel := ui.Box(c).Padding(pad, pad).Radius(t.Radius).Background(t.Surface)
 	panel.Children(func() {
 		if content == "" {
-			ui.Text(c, "无内容").TextColor(t.TextMuted)
+			ui.Text(c, internal.Loc().QRCodeEmpty).TextColor(t.TextMuted)
 			return
 		}
 		qr, err := qrcode.New(content, qrcode.Medium)
 		if err != nil {
-			ui.Text(c, "生成失败").TextColor(t.TextMuted)
+			ui.Text(c, internal.Loc().QRCodeError).TextColor(t.TextMuted)
 			return
 		}
 		qr.DisableBorder = true

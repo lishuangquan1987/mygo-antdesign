@@ -1,6 +1,10 @@
 package ant
 
-import "github.com/egoist/mygo/ui"
+import (
+	"sync"
+
+	"github.com/egoist/mygo/ui"
+)
 
 // antd 6.7.2 预设色板的语义色阶（本文件是 Token 真源之一，与 preset.go 同为
 // 裸色值的唯一豁免）。数值取自 antd 的派生算法（themes/shared/genColorMapToken）：
@@ -92,14 +96,30 @@ func PresetColor(t *ui.Theme, p Preset) ui.Color {
 	return presetScales[p].scale(t).Base
 }
 
+// scaleCache 按主题缓存「基色 → 官方色板」查表：scaleOf 被
+// HoverColor / ActiveColor 等在每帧每个控件里调用，线性扫描换成 map
+// 查找；主题实例在进程内稳定，缓存键用主题指针（互斥量保护，与
+// 竞态检测兼容）。
+var scaleCache = struct {
+	sync.Mutex
+	m map[*ui.Theme]map[ui.Color]colorScale
+}{m: map[*ui.Theme]map[ui.Color]colorScale{}}
+
 // scaleOf 返回 base 命中的官方色板；非官方色返回 ok=false。
 func scaleOf(t *ui.Theme, base ui.Color) (colorScale, bool) {
-	for _, p := range presetScales {
-		if s := p.scale(t); s.Base == base {
-			return s, true
+	scaleCache.Lock()
+	defer scaleCache.Unlock()
+	m := scaleCache.m[t]
+	if m == nil {
+		m = make(map[ui.Color]colorScale, len(presetScales))
+		for _, p := range presetScales {
+			s := p.scale(t)
+			m[s.Base] = s
 		}
+		scaleCache.m[t] = m
 	}
-	return colorScale{}, false
+	s, ok := m[base]
+	return s, ok
 }
 
 // HoverColor 返回 base 的悬浮色（colorXxxHover）：官方色板取色板值，

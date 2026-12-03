@@ -41,8 +41,10 @@ func DividerVariantOf(v DividerVariant) DividerOption {
 	return func(c *dividerConfig) { c.variant = v }
 }
 
-// WithText 带文字的分割线（antd Divider 的 children）。
-func WithText(s string) DividerOption { return func(c *dividerConfig) { c.text = s } }
+// DividerText 带文字的分割线（antd Divider 的 children）。不再使用裸名
+// WithText：它与 AntToken 的 With* 选项（WithPrimary / WithDensity …）
+// 重名易混淆，控件专属选项统一带控件前缀。
+func DividerText(s string) DividerOption { return func(c *dividerConfig) { c.text = s } }
 
 // Plain 分割文字使用正文样式：14px、常规字重、正文色（antd plain）；
 // 默认为 16px、字重 500、标题色。
@@ -80,7 +82,7 @@ func dividerMargin(t *ui.Theme, size SizeKind, withText bool) float32 {
 // 默认上下留白 24px：
 //
 //	ant.Divider(c)
-//	ant.Divider(c, ant.WithText("分组"), ant.TextLeft())
+//	ant.Divider(c, ant.DividerText("分组"), ant.TextLeft())
 //	ant.Divider(c, ant.DottedDivider(), ant.DividerSize(ant.Small))
 func Divider(c *ui.Context, opts ...DividerOption) ui.Element {
 	cfg := &dividerConfig{place: ui.Center, size: Large}

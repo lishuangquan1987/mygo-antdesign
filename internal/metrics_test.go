@@ -9,15 +9,12 @@ import (
 	"github.com/lishuangquan1987/mygo-antdesign/internal"
 )
 
-// TestSizeOfNormalizesZero SizeKind 的零值是 SizeSmall；控件配置里
-// 「未指定」也表现为零值，若直接使用会把默认档误判成小号。
-func TestSizeOfNormalizesZero(t *testing.T) {
+// TestSizeZeroValueIsMiddle SizeKind 的零值是 SizeMiddle：控件配置里
+// 「未指定」即中档，显式传 SizeSmall 不再被归一化吞掉。
+func TestSizeZeroValueIsMiddle(t *testing.T) {
 	var unset internal.SizeKind
-	if got := internal.SizeOf(unset); got != internal.SizeMiddle {
-		t.Fatalf("SizeOf(零值) = %v, want Middle（未指定应归一到中档）", got)
-	}
-	if got := internal.SizeOf(internal.SizeLarge); got != internal.SizeLarge {
-		t.Fatalf("SizeOf(Large) = %v, want Large", got)
+	if unset != internal.SizeMiddle {
+		t.Fatalf("SizeKind 零值 = %v, want Middle（零值即默认档）", unset)
 	}
 }
 

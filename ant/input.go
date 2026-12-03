@@ -27,7 +27,7 @@ type inputConfig struct {
 	suffix     func(*ui.Context)
 	onChg      func()
 	onSub      func()
-	status     string // "error" / "warning"（antd status）
+	status     Status // StatusError / StatusWarning（antd status）
 	addonB     string // 前置标签（antd addonBefore）
 	addonA     string // 后置标签（antd addonAfter）
 	showCount  bool   // TextArea 字数统计（antd showCount）
@@ -39,10 +39,10 @@ type inputConfig struct {
 }
 
 // InputError 校验错误态（antd status="error"）：描边与焦点环为错误色。
-func InputError() InputOption { return func(c *inputConfig) { c.status = "error" } }
+func InputError() InputOption { return func(c *inputConfig) { c.status = StatusError } }
 
 // InputWarning 校验警告态（antd status="warning"）：描边与焦点环为警告色。
-func InputWarning() InputOption { return func(c *inputConfig) { c.status = "warning" } }
+func InputWarning() InputOption { return func(c *inputConfig) { c.status = StatusWarning } }
 
 // AddonBefore 前置标签（antd addonBefore）：与输入框首尾相接的灰色标签块。
 func AddonBefore(s string) InputOption { return func(c *inputConfig) { c.addonB = s } }
@@ -105,10 +105,10 @@ func Rows(n int) InputOption { return func(c *inputConfig) { c.rows = n } }
 func InputPrefix(fn func(*ui.Context)) InputOption { return func(c *inputConfig) { c.prefix = fn } }
 
 // InputSuffix 后缀（antd suffix）。
+func InputSuffix(fn func(*ui.Context)) InputOption { return func(c *inputConfig) { c.suffix = fn } }
+
 // InputAllowClear 内容非空时在右端显示清除按钮（antd allowClear）。
 func InputAllowClear() InputOption { return func(c *inputConfig) { c.allowClear = true } }
-
-func InputSuffix(fn func(*ui.Context)) InputOption { return func(c *inputConfig) { c.suffix = fn } }
 
 // OnChanged 值变化回调（每帧 el.Changed() 边沿触发）。
 func OnChanged(fn func()) InputOption { return func(c *inputConfig) { c.onChg = fn } }
@@ -141,22 +141,22 @@ func inputFrame(c *ui.Context, t *ui.Theme, cfg *inputConfig) ui.Element {
 // inputStatusColor 返回 status 对应的强调色（无 status 时为主色）；antd 悬停与
 // 聚焦都用这一色阶的 hover 版本：error → colorErrorHover、warning → colorWarningHover。
 // 所在 FormItem 校验失败时视同 error（antd validateStatus 传递给控件）。
-func inputStatusColor(t *ui.Theme, status string) ui.Color {
+func inputStatusColor(t *ui.Theme, status Status) ui.Color {
 	switch inputEffectiveStatus(status) {
-	case "error":
+	case StatusError:
 		return HoverColor(t, t.Danger)
-	case "warning":
+	case StatusWarning:
 		return HoverColor(t, t.Warning)
 	}
 	return HoverColor(t, t.Accent)
 }
 
 // inputEffectiveStatus 把 FormItem 的校验失败映射为 error（控件自身的 status 优先）。
-func inputEffectiveStatus(status string) string {
+func inputEffectiveStatus(status Status) Status {
 	if status != "" {
 		return status
 	}
-	if formItemInvalid {
+	if formItemInvalidGet() {
 		return "error"
 	}
 	return status
@@ -250,7 +250,7 @@ func Input(c *ui.Context, value *string, opts ...InputOption) ui.Element {
 			}
 			if cfg.allowClear && !cfg.disabled && !cfg.readonly && *value != "" {
 				x := ui.ButtonBase(c).Size(t.Space(4), t.Space(4)).Radius(t.Space(2)).
-					Center().Label("清除内容")
+					Center().Label(internal.Loc().Clear)
 				iconColor := internal.TextTertiary(t) // antd colorIcon
 				if x.Hovered() {
 					iconColor = t.Text // antd colorIconHover
@@ -343,7 +343,7 @@ func TextArea(c *ui.Context, value *string, opts ...InputOption) ui.Element {
 			// 实现缺失，示例写着「同样支持清除」却看不到按钮。
 			if cfg.allowClear && !cfg.disabled && !cfg.readonly && *value != "" {
 				x := ui.ButtonBase(c).Size(t.Space(4), t.Space(4)).Radius(t.Space(2)).
-					Center().Label("清除内容")
+					Center().Label(internal.Loc().Clear)
 				iconColor := internal.TextTertiary(t)
 				if x.Hovered() {
 					iconColor = t.Text
@@ -424,7 +424,7 @@ func SearchInput(c *ui.Context, query *string, opts ...InputOption) ui.Element {
 		}
 		bg, fg, border := pal.Bg, pal.Fg, pal.Border
 		btn := ui.ButtonBase(c).Height(h).MinWidth(h+t.Space(2)).Center().
-			Radius(0).Padding(0, t.Space(2)).Label("搜索")
+			Radius(0).Padding(0, t.Space(2)).Label(internal.Loc().Search)
 		if !cfg.disabled {
 			switch {
 			case btn.Pressed():
@@ -446,7 +446,7 @@ func SearchInput(c *ui.Context, query *string, opts ...InputOption) ui.Element {
 	return SpaceCompact(c, func(c *ui.Context) { build(c) }, search)
 }
 
-// NumberInputV 数字输入（antd InputNumber）。值必须传 *float64；取值区间与
+// NumberInput 数字输入（antd InputNumber）。值必须传 *float64；取值区间与
 // 步长走 Option（不传为 0–100、步长 1）：
 //
 //	var port float64 = 8080

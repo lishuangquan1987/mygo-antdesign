@@ -190,7 +190,7 @@ func Rate(c *ui.Context, value *int, max int, opts ...ControlOption) ui.Element 
 	if cfg.label != "" {
 		row.Label(cfg.label)
 	} else {
-		row.Label("评分")
+		row.Label(internal.Loc().RatingLabel)
 	}
 	// 悬停预览到第几颗（-1 为无）。
 	hover := -1

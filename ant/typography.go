@@ -1,6 +1,8 @@
 package ant
 
 import (
+	"runtime"
+
 	"time"
 
 	"github.com/egoist/mygo/ui"
@@ -215,10 +217,10 @@ func withCopyAction(c *ui.Context, text ui.Element, cfg *paraConfig, s string) u
 	}
 	row.Children(func() {
 		text.Grow(1)
-		tip := "复制"
+		tip := internal.Loc().Copy
 		svg, color := Copy, internal.TextTertiary(t)
 		if *copied {
-			tip, svg, color = "复制成功", Check, t.Success
+			tip, svg, color = internal.Loc().CopySuccess, Check, t.Success
 		}
 		Tooltip(c, tip, func(c *ui.Context) {
 			btn := ui.ButtonBase(c).Size(t.Space(4), t.Space(4)).Radius(t.Radius).Center().
@@ -275,8 +277,15 @@ func CodeBlock(c *ui.Context, src string) ui.Element {
 		FillWidth()
 }
 
-// codeFont 等宽字族（antd fontFamilyCode）。
-const codeFont = "Consolas, 'Courier New', monospace"
+// codeFont 等宽字族（antd fontFamilyCode）：Windows 优先 Consolas；
+// macOS 优先 Menlo / SF Mono（Windows 清单在 macOS 上会直接落到
+// monospace 默认，见 docs/09 字体栈说明）。
+var codeFont = func() string {
+	if runtime.GOOS == "darwin" {
+		return "Menlo, 'SF Mono', Consolas, monospace"
+	}
+	return "Consolas, 'Courier New', monospace"
+}()
 
 // codeStyle / kbdStyle 是 antd typography 的重置样式（mixins.js getResetStyles），
 // 数值为 antd 字面量：code 底 rgba(150,150,150,0.1)、kbd 底 rgba(150,150,150,0.06)，

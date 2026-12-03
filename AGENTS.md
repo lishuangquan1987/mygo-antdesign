@@ -48,6 +48,16 @@
 - 控件返回 `ui.Element`，与 MyGo 组合方式一致。
 - 有状态项用 `*T` 绑定 + `ui.Local`，与 MyGo 原生一致。
 - 签名贴近 MyGo 原生（如 `Button(c, label)`），降低迁移成本。
+- **可见文案 / 朗读名必须走 `internal.Locale`**（`ant.SetLocale` 可替换）；
+  `internal/check` 会拦截控件代码里的非 ASCII 字符串字面量（排版符号
+  `•••` / `…` / `→` 例外，见 allowedLiterals）。
+- **语义状态共用 `ant.Status`**（StatusInfo / StatusSuccess / StatusWarning /
+  StatusError）：Alert / Message / Notify / 输入校验态不再各自定义裸字符串；
+  触发方式用 `ant.Trigger`（TriggerHover / TriggerClick）。
+- **控件专属选项带控件前缀**（`DividerText` 而非 `WithText`），避免与
+  AntToken 的 `With*` 主题选项混淆。
+- `SizeKind` 零值即 `SizeMiddle`（默认档）：新控件配置的 size 字段无需
+  「未指定」标记或归一化；显式传 `Small` / `Large` 直接生效。
 
 ## 3. 常用命令
 

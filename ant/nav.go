@@ -2,6 +2,7 @@ package ant
 
 import (
 	"fmt"
+	"slices"
 	"strconv"
 	"strings"
 	"sync"
@@ -208,18 +209,39 @@ func Tabs(c *ui.Context, selected *int, items []TabItem, opts ...TabsOption) ui.
 // DropdownOption 定制 Dropdown。
 type DropdownOption func(*dropdownConfig)
 
+// Trigger 下拉触发方式（antd Dropdown 的 trigger）。
+type Trigger string
+
+const (
+	// TriggerHover 悬停弹出（默认，antd trigger="hover"）。
+	TriggerHover Trigger = "hover"
+	// TriggerClick 点击弹出（antd trigger="click"）。
+	TriggerClick Trigger = "click"
+)
+
 type dropdownConfig struct {
 	disabled bool
-	trigger  string         // "hover"（默认，antd trigger）或 "click"
+	trigger  Trigger        // 默认 TriggerHover（antd trigger）
 	button   []ButtonOption // 触发按钮外观（默认 default 型 + 下拉箭头）
+	// leaveDelay 悬停模式的关闭延迟（antd mouseLeaveDelay，默认 150ms）；
+	// 轮询间隔（20ms）保持内置。
+	leaveDelay time.Duration
 }
 
 // DropdownDisabled 禁用触发按钮。
 func DropdownDisabled(b bool) DropdownOption { return func(c *dropdownConfig) { c.disabled = b } }
 
-// DropdownTrigger 设置触发方式（antd trigger）："hover"（默认）悬停弹出、
-// "click" 点击弹出。
-func DropdownTrigger(mode string) DropdownOption { return func(c *dropdownConfig) { c.trigger = mode } }
+// DropdownTrigger 设置触发方式（antd trigger）：TriggerHover（默认）悬停
+// 弹出、TriggerClick 点击弹出。
+func DropdownTrigger(mode Trigger) DropdownOption {
+	return func(c *dropdownConfig) { c.trigger = mode }
+}
+
+// DropdownDelay 悬停模式的关闭延迟（antd mouseLeaveDelay，默认 150ms）：
+// 指针离开触发器与菜单后延迟多久关闭，用于跨过缝隙时的容错。
+func DropdownDelay(d time.Duration) DropdownOption {
+	return func(c *dropdownConfig) { c.leaveDelay = d }
+}
 
 // DropdownButton 自定义触发按钮外观（在默认的「default 型 + 下拉箭头」之上叠加）：
 //
@@ -248,7 +270,7 @@ type MenuItemData struct {
 //	    {Label: "删除", Danger: true, OnSelect: app.remove},
 //	})
 func Dropdown(c *ui.Context, label string, items []MenuItemData, opts ...DropdownOption) ui.Element {
-	cfg := &dropdownConfig{}
+	cfg := &dropdownConfig{trigger: TriggerHover, leaveDelay: 150 * time.Millisecond}
 	for _, o := range opts {
 		if o != nil {
 			o(cfg)
@@ -264,14 +286,14 @@ func Dropdown(c *ui.Context, label string, items []MenuItemData, opts ...Dropdow
 		anchor = ui.Row(c)
 		anchor.Children(func() {
 			btnOpts := []ButtonOption{WithIcon(Down), IconPlacement(IconPlacementEnd)}
-			if cfg.trigger == "click" {
+			if cfg.trigger == TriggerClick {
 				btnOpts = append(btnOpts, OnClick(func() { *open = !*open }))
 			}
 			btnOpts = append(btnOpts, cfg.button...)
 			trig = Button(c, label, btnOpts...)
 			if cfg.disabled {
 				trig.Disabled(true)
-			} else if cfg.trigger != "click" && trig.Hovered() {
+			} else if cfg.trigger != TriggerClick && trig.Hovered() {
 				*open = true
 				*leftAt = time.Time{}
 			}
@@ -281,13 +303,13 @@ func Dropdown(c *ui.Context, label string, items []MenuItemData, opts ...Dropdow
 		*open = false
 	}
 	ui.PopoverBase(c, anchor, open, func(panel ui.Element) {
-		if cfg.trigger != "click" && !anchor.Hovered() && !panel.Hovered() {
-			// 悬停模式：指针离开触发器与菜单 150ms 后再关闭（antd 的 mouseLeaveDelay），
-			// 避免跨过锚点与面板之间的缝隙时立即消失。
+		if cfg.trigger != TriggerClick && !anchor.Hovered() && !panel.Hovered() {
+			// 悬停模式：指针离开触发器与菜单 leaveDelay（默认 150ms，antd 的
+			// mouseLeaveDelay）后再关闭，避免跨过锚点与面板之间的缝隙时立即消失。
 			if leftAt.IsZero() {
 				*leftAt = c.Now()
 			}
-			if c.Now().Sub(*leftAt) >= 150*time.Millisecond {
+			if c.Now().Sub(*leftAt) >= cfg.leaveDelay {
 				*open = false
 			} else {
 				c.After(20 * time.Millisecond)
@@ -510,7 +532,7 @@ func Pagination(c *ui.Context, current *int, total int, opts ...PaginationOption
 			}
 		}
 		row.Children(func() {
-			itemIcon(Left, "上一页", *current <= 1, func() {
+			itemIcon(Left, internal.Loc().PaginationPrev, *current <= 1, func() {
 				*current--
 				fire()
 			})
@@ -530,23 +552,33 @@ func Pagination(c *ui.Context, current *int, total int, opts ...PaginationOption
 				fire()
 			})
 		}
-		itemIcon(Right, "下一页", *current >= pageCount, func() {
+		itemIcon(Right, internal.Loc().PaginationNext, *current >= pageCount, func() {
 			*current++
 			fire()
 		})
-		// 每页条数选择（antd showSizeChanger）。
+		// 每页条数选择（antd showSizeChanger）：选项与选中值都由
+		// PaginationPerPageFormat 现场格式化，选中后按下标映射回整数，
+		// 不做任何字符串解析（换 Locale / 改语序均不影响）。
 		if cfg.pageSize != nil && *cfg.pageSize > 0 {
+			presets := []int{10, 20, 50, 100}
+			// 当前值不在预设内时追加为一个选项（antd 同样会把当前值列出）。
+			if !slices.Contains(presets, *cfg.pageSize) {
+				presets = append(presets, *cfg.pageSize)
+				slices.Sort(presets)
+			}
+			labels := make([]string, len(presets))
+			for i, n := range presets {
+				labels[i] = internal.Sprintf(internal.Loc().PaginationPerPageFormat, n)
+			}
 			cur := internal.Sprintf(internal.Loc().PaginationPerPageFormat, *cfg.pageSize)
-			sel := Select(c, &cur, []string{"10 条/页", "20 条/页", "50 条/页", "100 条/页"})
-			if cur != internal.Sprintf(internal.Loc().PaginationPerPageFormat, *cfg.pageSize) {
-				var n int
-				if _, err := fmt.Sscanf(cur, "%d", &n); err == nil && n > 0 {
+			Select(c, &cur, labels)
+			if i := slices.Index(labels, cur); i >= 0 {
+				if n := presets[i]; n != *cfg.pageSize {
 					*cfg.pageSize = n
 					*current = 1
 					fire()
 				}
 			}
-			_ = sel
 		}
 		// 页码快跳（antd showQuickJumper）：输入页码按 Enter 跳转。
 		// 用 OnSubmit 回调而非 Submitted() 查询：嵌套在行容器内时
@@ -560,7 +592,7 @@ func Pagination(c *ui.Context, current *int, total int, opts ...PaginationOption
 				// 可见文案与无障碍名分开：可见「跳至 … 页」（对齐 antd zh-CN），
 				// 无障碍名仍用 Loc().PaginationJumpLabel，避免与可见文本同字
 				// 造成定位歧义。
-				ui.Text(c, "跳至").TextColor(t.Text).FontSize(t.FontSize).SingleLine()
+				ui.Text(c, internal.Loc().PaginationJumpTo).TextColor(t.Text).FontSize(t.FontSize).SingleLine()
 				box := ui.Row(c).Width(t.Space(12))
 				box.Children(func() {
 					Input(c, jump, InputSize(Middle), InputLabel(internal.Loc().PaginationJumpLabel), OnSubmit(func() {
@@ -579,7 +611,7 @@ func Pagination(c *ui.Context, current *int, total int, opts ...PaginationOption
 						*jump = ""
 					}))
 				})
-				ui.Text(c, "页").TextColor(t.Text).FontSize(t.FontSize).SingleLine()
+				ui.Text(c, internal.Loc().PaginationPageUnit).TextColor(t.Text).FontSize(t.FontSize).SingleLine()
 			})
 		}
 	})

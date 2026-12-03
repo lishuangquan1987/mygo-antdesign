@@ -295,11 +295,12 @@ func Statistic(c *ui.Context, title string, value float64, opts ...StatisticOpti
 
 	el := ui.Column(c).Gap(t.Space(1))
 	el.Children(func() {
-		ui.Text(c, title).TextColor(t.TextMuted).FontSize(internal.FontText(t, 0.9))
+		// antd Statistic：标题 14px colorTextDescription；内容 24px/600；前后缀 colorText。
+		ui.Text(c, title).TextColor(internal.TextTertiary(t)).FontSize(t.FontSize)
 		row := ui.Row(c).AlignItems(ui.Center).Gap(t.Space(1))
 		row.Children(func() {
 			if cfg.prefix != "" {
-				ui.Text(c, cfg.prefix).TextColor(t.Text).FontSize(internal.Rem(t, 1.14))
+				ui.Text(c, cfg.prefix).TextColor(t.Text).FontSize(t.FontSize)
 			}
 			text := ""
 			if cfg.formatter != nil {
@@ -308,9 +309,9 @@ func Statistic(c *ui.Context, title string, value float64, opts ...StatisticOpti
 				text = formatNumber(value, cfg.precision)
 			}
 			ui.Text(c, text).
-				TextColor(t.Text).FontSize(internal.Rem(t, 1.86)).FontWeight(600)
+				TextColor(t.Text).FontSize(internal.Rem(t, 1.71)).FontWeight(600)
 			if cfg.suffix != "" {
-				ui.Text(c, cfg.suffix).TextColor(t.TextMuted).FontSize(internal.FontText(t, 0.9))
+				ui.Text(c, cfg.suffix).TextColor(t.Text).FontSize(t.FontSize)
 			}
 			switch cfg.trend {
 			case 1:
@@ -382,7 +383,7 @@ func Descriptions(c *ui.Context, items []DescriptionItem, opts ...DescriptionsOp
 			// antd 带边框描述列表：外框 + 内部网格线（单元格右/下边线，
 			// 首行与最左列的线由外框补齐），标签列浅灰底。
 			grid = ui.Grid(c).Columns(cfg.columns).Gap(0).FillWidth().
-				Radius(t.Radius+t.Space(0.5)).
+				Radius(internal.ControlRadius(t, Large)).
 				Border(1, t.Border).
 				Background(t.Surface)
 		}
@@ -391,29 +392,27 @@ func Descriptions(c *ui.Context, items []DescriptionItem, opts ...DescriptionsOp
 				if cfg.bordered {
 					cell := ui.Row(c).FillWidth().AlignItems(ui.Stretch)
 					cell.Children(func() {
-						// 标签列宽 72px（Space(18)）：左右各 12px 内边距后仍有
-						// 48px，三个汉字（14px≈42px）单行放得下——此前 56px
-						// 只余 32px，「用户名」「手机号」会被折成两行。
-						label := ui.Box(c).Width(t.Space(18)).
-							Padding(t.Space(2), t.Space(3)).
+						// 标签列最小 72px、随内容增宽（antd 标签列宽随内容）：内边距 8px 16px。
+						label := ui.Box(c).MinWidth(t.Space(18)).Shrink(0).
+							Padding(t.Space(2), t.Space(4)).
 							Background(internal.FillAlter(t)).
 							Border(1, t.Border).BorderWidth(0, 1, 1, 0)
 						label.Children(func() {
-							ui.Text(c, it.Label).TextColor(t.TextMuted).FontSize(t.FontSize)
+							ui.Text(c, it.Label).TextColor(internal.TextTertiary(t)).FontSize(t.FontSize)
 						})
 						val := ui.Box(c).Grow(1).
-							Padding(t.Space(2), t.Space(3)).
+							Padding(t.Space(2), t.Space(4)).
 							Border(1, t.Border).BorderWidth(0, 1, 1, 0)
 						val.Children(func() {
-							ui.Text(c, it.Value).TextColor(t.Text).FontSize(t.FontSize).FontWeight(500)
+							ui.Text(c, it.Value).TextColor(t.Text).FontSize(t.FontSize)
 						})
 					})
 					continue
 				}
 				cell := ui.Column(c).Gap(t.Space(1))
 				cell.Children(func() {
-					ui.Text(c, it.Label).TextColor(t.TextMuted).FontSize(t.FontSize)
-					ui.Text(c, it.Value).TextColor(t.Text).FontSize(t.FontSize).FontWeight(500)
+					ui.Text(c, it.Label).TextColor(internal.TextTertiary(t)).FontSize(t.FontSize)
+					ui.Text(c, it.Value).TextColor(t.Text).FontSize(t.FontSize)
 				})
 			}
 		})

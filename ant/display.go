@@ -280,14 +280,13 @@ func Card(c *ui.Context, title string, body func(), opts ...CardOption) ui.Eleme
 	t := c.Theme()
 
 	el := ui.Column(c).FillWidth().
-		Radius(t.Radius+t.Space(0.5)).
-		Background(t.Surface).
-		Shadow(0, 1, 2, 0, t.Text.Alpha(0.04))
+		Radius(internal.ControlRadius(t, Large)). // antd Card 圆角 = borderRadiusLG
+		Background(t.Surface)
 	if cfg.bordered {
-		el.Border(1, t.Border)
+		el.Border(1, internal.BorderSecondary(t)) // antd colorBorderSecondary
 	}
 	if cfg.hoverable && el.Hovered() {
-		el.Shadow(0, 6, 16, 0, internal.PanelShadow(t))
+		el.Shadow(0, t.Space(1.5), t.Space(3), 0, t.Text.Alpha(0.12))
 	}
 	el.Children(func() {
 		if title != "" || cfg.extra != nil {
@@ -301,14 +300,19 @@ func Card(c *ui.Context, title string, body func(), opts ...CardOption) ui.Eleme
 				AlignItems(ui.Center)
 			head.Children(func() {
 				if title != "" {
-					ui.Text(c, title).FontSize(internal.Rem(t, 1.14)).FontWeight(600).TextColor(t.Text)
+					titleEl := ui.Text(c, title).FontWeight(600).TextColor(t.Text)
+					if cfg.small {
+						titleEl.FontSize(t.FontSize)
+					} else {
+						titleEl.FontSize(internal.ControlFont(t, Large))
+					}
 				}
 				if cfg.extra != nil {
 					cfg.extra(c)
 				}
 			})
 			// 头部与内容之间的一条分隔线。
-			line := ui.Box(c).FillWidth().Height(t.Space(1)).Border(1, t.Border)
+			line := ui.Box(c).FillWidth().Height(t.Space(1)).Border(1, internal.BorderSecondary(t))
 			line.BorderWidth(0, 0, 1, 0)
 			line.Children(func() {})
 		}
@@ -319,10 +323,12 @@ func Card(c *ui.Context, title string, body func(), opts ...CardOption) ui.Eleme
 		content := ui.Column(c).FillWidth().Padding(contentPad).Gap(t.Space(2))
 		content.Children(body)
 		if cfg.actions != nil {
-			line := ui.Box(c).FillWidth().Height(t.Space(1)).Border(1, t.Border)
+			line := ui.Box(c).FillWidth().Height(t.Space(1)).Border(1, internal.BorderSecondary(t))
 			line.BorderWidth(1, 0, 0, 0)
 			line.Children(func() {})
-			foot := ui.Row(c).FillWidth().Padding(t.Space(2), t.Space(4)).Gap(t.Space(2))
+			// 底部操作栏：每项上下外边距 12px（antd actionsLiMargin），均分宽度。
+			foot := ui.Row(c).FillWidth().Padding(t.Space(3), 0).Gap(t.Space(2)).
+				Justify(ui.SpaceAround).AlignItems(ui.Center)
 			foot.Children(func() { cfg.actions(c) })
 		}
 	})

@@ -322,8 +322,8 @@ func PaginationQuickJumper(b bool) PaginationOption {
 //
 //	ant.Pagination(c, &page, 42, ant.OnPageChange(app.loadPage))
 //
-// 样式对齐 antd v5：32×32 页码、6px 圆角、选中主色底白字、非选中悬停
-// 显示主色描边，首尾带上一页/下一页箭头。
+// 样式对齐 antd 6.7.2：32×32 页码项、6px 圆角；选中页白底 + 主色描边 + 主色文字
+// （600 字重），非选中项悬停 / 按下出灰底，首尾带上一页/下一页箭头。
 func Pagination(c *ui.Context, current *int, total int, opts ...PaginationOption) ui.Element {
 	cfg := &paginationConfig{}
 	for _, o := range opts {
@@ -355,33 +355,45 @@ func Pagination(c *ui.Context, current *int, total int, opts ...PaginationOption
 	}
 	item := func(label string, active, disabled bool, onClick func()) ui.Element {
 		disabled = disabled || cfg.disabled
+		// antd 页码项：32×32、圆角 6、容器底色 + 透明描边；内边距 6px（marginXXS×1.5）。
 		btn := ui.ButtonBase(c).
 			Height(t.Space(8)).
 			MinWidth(t.Space(8)).
-			Padding(0, t.Space(2)).
+			Padding(0, t.Space(1.5)).
 			Radius(t.Radius).
+			Border(1, ui.Transparent).
+			Background(t.Surface).
 			Center()
-		fg := t.Text
-		if active {
-			btn.Background(t.Accent)
-			fg = t.AccentText
-		} else {
-			btn.Border(1, ui.Transparent)
-			if btn.Hovered() && !disabled {
-				btn.Border(1, t.Accent)
-				fg = t.Accent
-			}
-		}
-		if disabled {
-			// antd disabled 分页整体置灰：文字变弱，选中项不再是主色实底
-			//（否则看起来仍可点）。
-			fg = t.TextMuted
+		fg, weight := t.Text, 400
+		switch {
+		case disabled:
+			// antd disabled：项透明、文字禁用色；选中页描边 colorBorder、
+			// 底色 controlItemBgActiveDisabled（colorFill）、文字禁用色。
+			fg = internal.TextDisabled(t)
+			btn.Background(ui.Transparent)
 			if active {
-				btn.Background(internal.FillAlter(t))
+				btn.Background(internal.Fill(t)).Border(1, t.Border)
+			}
+		case active:
+			// antd 选中页：容器底色 + 主色描边 + 主色文字 + 600 字重；悬停描边 / 文字取 hover 阶。
+			hover := HoverColor(t, t.Accent)
+			btn.Border(1, t.Accent)
+			fg, weight = t.Accent, 600
+			if btn.Hovered() {
+				btn.Border(1, hover)
+				fg = hover
+			}
+		default:
+			// 非选中页：悬停 colorBgTextHover、按下 colorBgTextActive。
+			switch {
+			case btn.Pressed():
+				btn.Background(internal.Fill(t))
+			case btn.Hovered():
+				btn.Background(internal.FillSecondary(t))
 			}
 		}
 		btn.Children(func() {
-			ui.Text(c, label).TextColor(fg).FontSize(t.FontSize).SingleLine()
+			ui.Text(c, label).TextColor(fg).FontSize(t.FontSize).FontWeight(weight).SingleLine()
 		})
 		if !disabled && btn.Clicked() && onClick != nil {
 			onClick()
@@ -389,20 +401,23 @@ func Pagination(c *ui.Context, current *int, total int, opts ...PaginationOption
 		return btn
 	}
 
-	// 箭头页（‹ ›）：用 SVG 图标替代字符，保证在方形按钮内居中。
+	// 箭头页（‹ ›）：透明底、无描边，悬停 / 按下出灰底；图标 12px（fontSizeSM）。
 	itemIcon := func(svg string, label string, disabled bool, onClick func()) {
 		disabled = disabled || cfg.disabled
 		btn := ui.ButtonBase(c).Size(t.Space(8), t.Space(8)).
-			Padding(0, t.Space(2)).
+			Padding(0).
 			Radius(t.Radius).
 			Center().Label(label)
 		fg := t.Text
-		if btn.Hovered() && !disabled {
-			btn.Border(1, t.Accent)
-			fg = t.Accent
-		}
 		if disabled {
-			fg = t.TextMuted
+			fg = internal.TextDisabled(t)
+		} else {
+			switch {
+			case btn.Pressed():
+				btn.Background(internal.Fill(t))
+			case btn.Hovered():
+				btn.Background(internal.FillSecondary(t))
+			}
 		}
 		btn.Children(func() {
 			Icon(c, svg, t.Space(3), WithColor(fg))
@@ -432,10 +447,10 @@ func Pagination(c *ui.Context, current *int, total int, opts ...PaginationOption
 		pages := pageWindow(*current, pageCount)
 		for _, p := range pages {
 			p := p
-			if p == 0 { // 省略号
+			if p == 0 { // 省略号（antd jump-prev/next 的 •••，禁用色）
 				box := ui.Box(c).Size(t.Space(8), t.Space(8)).Center()
 				box.Children(func() {
-					ui.Text(c, "…").TextColor(t.TextMuted).FontSize(t.FontSize)
+					ui.Text(c, "•••").TextColor(internal.TextDisabled(t)).FontSize(t.FontSize)
 				})
 				continue
 			}

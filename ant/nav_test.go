@@ -71,8 +71,8 @@ func TestPagination(t *testing.T) {
 	}
 	tt := ui.NewTester(view, 480, 120)
 	tt.Frame()
-	// 总数 42 > 7，窗口为 1 2 3 4 … 42。
-	if !tt.HasText("…") {
+	// 总数 42 > 7，窗口为 1 2 3 4 ••• 42。
+	if !tt.HasText("•••") {
 		t.Error("省略号未渲染")
 	}
 	if err := tt.Click("42"); err != nil {

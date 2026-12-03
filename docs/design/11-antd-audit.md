@@ -89,7 +89,7 @@ Go API 的命名尽量贴 antd 6.7.2 的属性名，减少熟悉 antd 的使用�
 | 导航 | Breadcrumb | 4 | 🔧 | 规范：原实现直接用 MyGo `ui.Breadcrumbs`：「>」箭头分隔符、末项加粗、项带内边距；antd 是「/」文字分隔符（两侧 8px）、项 45% 文字色、末项正文色常规字重、链接悬停变正文色并出 4px 圆角浅底。示例：缺 图标 / 分隔符 / 下拉菜单。API：`Breadcrumb(c, []string, chosen)` 无法表达图标、链接、菜单 | 按 antd 重写：`BreadcrumbItem{Title, Icon, Href, Menu, OnClick}` + `BreadcrumbSeparator` / `BreadcrumbOnClick`；`Breadcrumbs(c, []string, chosen)` 保留旧签名作为兼容入口（字符串项 + 点击设置下标）；示例改为 基本 / 带有图标的 / 分隔符与下拉菜单 |
 | 导航 | Tabs | 8 | 🔧 | 规范：线型页签只有上内边距 12（antd 上下各 12，小 8 / 大 16），导航底线用 colorBorder（antd colorBorderSecondary），无按下态；卡片页签高 32（antd 40，小 32 / 大 48）、圆角 6（antd 8）、页签间无缝（antd 2px）、描边色同上。示例：缺 图标 / 禁用 / 竖向 / 大尺寸。API：`[]string` 无法表达图标与禁用项，无竖向页签 | 按 antd tabs/style 重写（新文件 tabs.go）：线型 / 卡片度量与色阶（悬停 colorPrimaryHover、按下 colorPrimaryActive、禁用 colorTextDisabled）；新增 `TabItem{Label, Icon, Disabled}` + `TabsItems`（`Tabs` 保留字符串签名）、`TabsVertical`（左侧竖向页签，右缘 2px 指示条）；新增 `internal.BorderSecondary`；示例补 图标与禁用 / 竖向页签 / 大尺寸页签 |
 | 导航 | Dropdown | 3 | ⏳ | | |
-| 导航 | Pagination | 6 | ⏳ | | |
+| 导航 | Pagination | 6 | 🔧 | 规范：选中页为主色实底白字（antd 6.7.2 为容器底色 + 主色描边 + 主色文字 + 600 字重，悬停取 hover 阶）；非选中项悬停出主色描边（antd 为 colorBgTextHover 灰底、按下 colorBgTextActive，无描边）；箭头页悬停出主色描边（antd 同样是灰底）；省略号「…」次要色（antd「•••」禁用色）；禁用态文字用 0.65（antd colorTextDisabled 0.25，选中页描边 colorBorder + 底色 colorFill）。示例：基本 / 选项 / 禁用 / 快跳 / 大总数 ✅ 齐全。API：`Pagination(c, &page, total, opts...)` ✅ | 页码项 / 箭头页 / 省略号 / 禁用态全部按 antd pagination/style 重做 |
 | 导航 | Sidebar | 5 | ⏳ | | |
 | 导航 | Steps | 8 | ⏳ | | |
 | 数据录入 | Input | 10 | ⏳ | | |
@@ -186,4 +186,5 @@ Go API 的命名尽量贴 antd 6.7.2 的属性名，减少熟悉 antd 的使用�
   全部截图基线按新 Token / 行高重新生成（暗色描边 / 填充色 / 选中底色 / 焦点环 / 文本行高变化属预期）。
   提交：060f851（Token + Button）、cba54e6（Typography）、771e64e（Divider）。
 - **第 2 轮**：审核并修复 Hyperlink、Space、Grid、FloatButton、Affix（Flex 审核通过）；新增 `SpaceWrap / SpaceCompact / Row / Col / AffixBottom / BackTop`，
-  FloatButton 改为 antd 的 icon/content 模型。下一轮从「导航」开始：Breadcrumb、Tabs、Dropdown、Pagination、Sidebar、Steps。
+  FloatButton 改为 antd 的 icon/content 模型。随后审核并修复导航组的 Breadcrumb（按 antd 重写，`BreadcrumbItem` API）、Tabs（度量 / 色阶 / 卡片型 / `TabItem` /
+  `TabsItems` / `TabsVertical`）、Pagination（选中页改描边式、灰底悬停、禁用配色）。下一轮从 Dropdown、Sidebar、Steps 开始。

@@ -286,7 +286,7 @@ func ExamplePagination() {
 	}
 	tt := ui.NewTester(view, 480, 120)
 	tt.Frame()
-	fmt.Println("ellipsis:", tt.HasText("…"))
+	fmt.Println("ellipsis:", tt.HasText("•••"))
 	_ = tt.Click("42")
 	tt.Frame()
 	fmt.Println("page:", page)

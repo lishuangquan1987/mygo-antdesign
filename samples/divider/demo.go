@@ -1,4 +1,6 @@
 // Package divider 提供 Divider 控件的示例。
+// 示例清单对齐 antd 6.7.2 Divider 文档：水平分割线 / 带文字的分割线 / 间距大小 /
+// 分割文字使用正文样式 / 垂直分割线 / 变体。
 package divider
 
 import (
@@ -7,7 +9,6 @@ import (
 	"github.com/egoist/mygo/ui"
 
 	"github.com/lishuangquan1987/mygo-antdesign/ant"
-	"github.com/lishuangquan1987/mygo-antdesign/internal"
 	samples "github.com/lishuangquan1987/mygo-antdesign/samples"
 )
 
@@ -20,31 +21,43 @@ func Demo() samples.WidgetDemo {
 		Name:     "Divider",
 		Package:  "ant",
 		Category: samples.CatGeneral,
-		Summary:  "分割线：水平/垂直、实线/虚线、带文字（左/中/右）。",
+		Summary:  "分割线：水平 / 垂直、实线 / 虚线 / 点线、带文字（左 / 中 / 右）、三档间距。",
 		Samples: []samples.Sample{
 			{
 				Title:       "水平分割线",
-				Description: "实线与虚线，上下留白随密度缩放。",
+				Description: "默认为水平实线分割线，上下留白 24px；DashedDivider 切换为虚线。",
 				Code:        samples.Extract(demoSrc, "horizontal"),
 				View:        Horizontal,
 			},
 			{
 				Title:       "带文字的分割线",
-				Description: "文字可左 / 中 / 右对齐。",
+				Description: "分割线中带有文字，TextLeft / TextCenter / TextRight 指定文字位置（antd titlePlacement）。",
 				Code:        samples.Extract(demoSrc, "text"),
 				View:        WithTextDemo,
 			},
 			{
+				Title:       "设置分割线的间距大小",
+				Description: "DividerSize 设置上下留白：Small 8 / Middle 16 / Large 24。",
+				Code:        samples.Extract(demoSrc, "size"),
+				View:        SizeDemo,
+			},
+			{
+				Title:       "分割文字使用正文样式",
+				Description: "Plain 使分割文字为 14px 常规字重正文色，视觉更轻。",
+				Code:        samples.Extract(demoSrc, "plain"),
+				View:        PlainDemo,
+			},
+			{
 				Title:       "垂直分割线",
-				Description: "用于行内分组。",
+				Description: "行内的垂直分割线，高 0.9em、左右各留白 8px。",
 				Code:        samples.Extract(demoSrc, "vertical"),
 				View:        Vertical,
 			},
 			{
-				Title:       "虚线分隔",
-				Description: "DashedVerticalDivider 虚竖线，视觉层级更轻。",
-				Code:        samples.Extract(demoSrc, "dashed"),
-				View:        DashedDemo,
+				Title:       "变体",
+				Description: "分割线默认为实线，可切换为虚线（dashed）或点线（dotted）。",
+				Code:        samples.Extract(demoSrc, "variant"),
+				View:        Variant,
 			},
 		},
 	}
@@ -54,11 +67,11 @@ func Demo() samples.WidgetDemo {
 func Horizontal(c *ui.Context) {
 	col := ui.Column(c).FillWidth()
 	col.Children(func() {
-		ant.Paragraph(c, "上方内容")
+		ant.Paragraph(c, "Lorem ipsum dolor sit amet, consectetur adipiscing elit. Sed nonne merninisti licere mihi ista probare, quae sunt a te dicta? Refert tamen, quo modo.")
 		ant.Divider(c)
-		ant.Paragraph(c, "虚线分割")
+		ant.Paragraph(c, "Lorem ipsum dolor sit amet, consectetur adipiscing elit. Sed nonne merninisti licere mihi ista probare, quae sunt a te dicta? Refert tamen, quo modo.")
 		ant.Divider(c, ant.DashedDivider())
-		ant.Paragraph(c, "下方内容")
+		ant.Paragraph(c, "Lorem ipsum dolor sit amet, consectetur adipiscing elit. Sed nonne merninisti licere mihi ista probare, quae sunt a te dicta? Refert tamen, quo modo.")
 	})
 }
 
@@ -68,12 +81,43 @@ func Horizontal(c *ui.Context) {
 func WithTextDemo(c *ui.Context) {
 	col := ui.Column(c).FillWidth()
 	col.Children(func() {
-		ant.Divider(c, ant.WithText("分组一"), ant.TextLeft())
-		ant.Paragraph(c, "内容一")
-		ant.Divider(c, ant.WithText("分组二"), ant.TextCenter())
-		ant.Paragraph(c, "内容二")
-		ant.Divider(c, ant.WithText("分组三"), ant.TextRight())
-		ant.Paragraph(c, "内容三")
+		ant.Divider(c, ant.WithText("分割文字"))
+		ant.Paragraph(c, "Lorem ipsum dolor sit amet, consectetur adipiscing elit.")
+		ant.Divider(c, ant.WithText("靠左文字"), ant.TextLeft())
+		ant.Paragraph(c, "Lorem ipsum dolor sit amet, consectetur adipiscing elit.")
+		ant.Divider(c, ant.WithText("靠右文字"), ant.TextRight())
+		ant.Paragraph(c, "Lorem ipsum dolor sit amet, consectetur adipiscing elit.")
+	})
+}
+
+// /sample
+
+// sample:size
+func SizeDemo(c *ui.Context) {
+	col := ui.Column(c).FillWidth()
+	col.Children(func() {
+		ant.Paragraph(c, "小间距（上）")
+		ant.Divider(c, ant.DividerSize(ant.Small))
+		ant.Paragraph(c, "中间距（上）")
+		ant.Divider(c, ant.DividerSize(ant.Middle))
+		ant.Paragraph(c, "大间距（上，默认）")
+		ant.Divider(c)
+		ant.Paragraph(c, "Lorem ipsum dolor sit amet.")
+	})
+}
+
+// /sample
+
+// sample:plain
+func PlainDemo(c *ui.Context) {
+	col := ui.Column(c).FillWidth()
+	col.Children(func() {
+		ant.Divider(c, ant.WithText("正文样式"), ant.Plain())
+		ant.Paragraph(c, "Lorem ipsum dolor sit amet, consectetur adipiscing elit.")
+		ant.Divider(c, ant.WithText("靠左正文"), ant.TextLeft(), ant.Plain())
+		ant.Paragraph(c, "Lorem ipsum dolor sit amet, consectetur adipiscing elit.")
+		ant.Divider(c, ant.WithText("靠右正文"), ant.TextRight(), ant.Plain())
+		ant.Paragraph(c, "Lorem ipsum dolor sit amet, consectetur adipiscing elit.")
 	})
 }
 
@@ -82,28 +126,25 @@ func WithTextDemo(c *ui.Context) {
 // sample:vertical
 func Vertical(c *ui.Context) {
 	t := c.Theme()
-	// 行高取中档控件高度（标准 32 / 紧凑 24 / 大 40），竖向分割线才能
-	// 与两侧按钮等高；裸 32 在大尺寸下会比 40 高的按钮矮一截。
-	row := ui.Row(c).Gap(t.Space(2)).AlignItems(ui.Center).
-		Height(internal.ControlHeight(t, internal.SizeMiddle))
+	row := ui.Row(c).Gap(t.Space(1)).AlignItems(ui.Center)
 	row.Children(func() {
-		ant.Button(c, "新增")
+		ant.Button(c, "新增", ant.Text())
 		ant.VerticalDivider(c)
-		ant.Button(c, "编辑")
-		ant.VerticalDivider(c)
-		ant.Button(c, "删除", ant.Danger())
+		ant.Button(c, "编辑", ant.Text())
+		ant.VerticalDivider(c, ant.DashedDivider())
+		ant.Button(c, "删除", ant.Text(), ant.Danger())
 	})
 }
 
 // /sample
 
-// sample:dashed
-func DashedDemo(c *ui.Context) {
-	host := ui.Row(c).Gap(c.Theme().Space(4)).Height(c.Theme().Space(10)).AlignItems(ui.Center)
-	host.Children(func() {
-		ui.Text(c, "左")
-		ant.DashedVerticalDivider(c)
-		ui.Text(c, "右")
+// sample:variant
+func Variant(c *ui.Context) {
+	col := ui.Column(c).FillWidth()
+	col.Children(func() {
+		ant.Divider(c, ant.WithText("实线 Solid"))
+		ant.Divider(c, ant.WithText("点线 Dotted"), ant.DottedDivider())
+		ant.Divider(c, ant.WithText("虚线 Dashed"), ant.DashedDivider())
 	})
 }
 

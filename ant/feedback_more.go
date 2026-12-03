@@ -242,28 +242,33 @@ func Notification(c *ui.Context, open *bool, title, description string, opts ...
 		return host
 	}
 	ui.Overlay(c, func() {
+		// antd Notification：宽 384、内边距 16px 24px、圆角 8、二级阴影；
+		// 标题 14px/600、描述 14px colorTextDescription、22px outlined 语义色图标、
+		// 关闭图标 colorTextTertiary（右上角）。
 		card := ui.Box(c).Absolute().Right(t.Space(6)).Top(t.Space(6)).
-			Width(t.Space(70)).
-			Padding(t.Space(3)).
-			Radius(t.Radius).
+			Width(t.Space(96)).
+			Padding(t.Space(4), t.Space(6)).
+			Radius(internal.ControlRadius(t, Large)).
 			Background(t.Surface).
-			Border(1, t.Border)
+			Shadow(0, t.Space(1.5), t.Space(4), 0, internal.PanelShadow(t))
 		card.Children(func() {
-			row := ui.Row(c).FillWidth().Gap(t.Space(2)).AlignItems(ui.Start)
+			row := ui.Row(c).FillWidth().Gap(t.Space(4)).AlignItems(ui.Start)
 			row.Children(func() {
-				// 类型图标：语义色圆底 + 矢量字形（与 Alert 同一套画法）。
+				// 类型图标：语义色圆环 + 字形（与 Alert 同一套画法）。
 				if cfg.typ != "" {
-					badge := ui.Box(c).Size(t.Space(4), t.Space(4)).
-						Radius(t.Space(2)).Background(alertColor(t, cfg.typ)).Center()
-					badge.Children(func() { alertGlyph(c, cfg.typ, t.AccentText) })
+					alertGlyph(c, cfg.typ, alertColor(t, cfg.typ))
 				}
 				body := ui.Column(c).Grow(1).Gap(t.Space(1))
 				body.Children(func() {
-					ui.Text(c, title).TextColor(t.Text).FontSize(internal.FontText(t, 0.95)).FontWeight(600)
-					ui.Text(c, description).TextColor(t.TextMuted).FontSize(internal.FontText(t, 0.86))
+					ui.Text(c, title).TextColor(t.Text).FontSize(t.FontSize).FontWeight(600)
+					ui.Text(c, description).TextColor(internal.TextTertiary(t)).FontSize(t.FontSize)
 				})
 				closeBtn := ui.ButtonBase(c).Size(t.Space(5), t.Space(5)).Center().Label("关闭")
-				closeBtn.Children(func() { Icon(c, Close, t.Space(2.5), WithColor(t.TextMuted)) })
+				iconColor := internal.TextTertiary(t)
+				if closeBtn.Hovered() {
+					iconColor = t.Text
+				}
+				closeBtn.Children(func() { Icon(c, Close, t.Space(3), WithColor(iconColor)) })
 				if closeBtn.Clicked() {
 					*open = false
 				}

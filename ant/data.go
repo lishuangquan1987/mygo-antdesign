@@ -172,7 +172,7 @@ func Skeleton(c *ui.Context, opts ...SkeletonOption) ui.Element {
 		o(cfg)
 	}
 	t := c.Theme()
-	fill := t.SurfaceHover
+	fill := internal.FillSecondary(t) // antd Skeleton 渐变起点 colorFillSecondary
 
 	bar := func(w float32) {
 		b := ui.Box(c).Height(t.Space(3)).Width(w).

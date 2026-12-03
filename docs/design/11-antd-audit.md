@@ -125,7 +125,7 @@ Go API 的命名尽量贴 antd 6.7.2 的属性名，减少熟悉 antd 的使用�
 | 数据展示 | Empty | 3 | 🔧 | 规范：描述用 0.65 文字色（antd colorTextDescription），插画 40px（antd 简约插画约 64px）。示例 ✅。API ✅ | 插画 64px、描述 0.45 |
 | 反馈 | Result | 2 | 🔧 | 规范：状态图标为浅色圆盘 + 彩色勾（antd 为 72px 实心语义色圆 + 白色字形），标题加粗 600（antd 常规字重）、副标题 0.65（antd colorTextDescription）。示例 ✅（四态 / 带 extra）。API ✅ | 图标改实心圆 + 白字形、标题常规字重、副标题 0.45、图标下 16px 间距 |
 | 反馈 | Result | 2 | ⏳ | | |
-| 反馈 | Skeleton | 4 | ⏳ | | |
+| 反馈 | Skeleton | 4 | 🔧 | 规范：占位条颜色随 SurfaceHover（已变为 0.04），antd 为 colorFillSecondary→colorFillTertiary 渐变；条高 12、圆角 6、标题 / 头像 / 段落形态已有，呼吸动画已有。示例 ✅（基本 / 头像 / 组合 / 动画）。API ✅ | 占位色改 colorFillSecondary |
 | 数据展示 | Statistic | 5 | 🔧 | 规范：标题 12.6px 0.65（antd 14px colorTextDescription）、数值 26px（antd 24px）、前缀 16px / 后缀 12.6px（antd 均为 14px colorText）。示例 ✅（基本 / 前后缀 / 格式化 / 趋势）。API ✅ | 标题 14px/0.45、数值 24px/600、前后缀 14px colorText |
 | 数据展示 | Descriptions | 7 | 🔧 | 规范：单元格内边距 8px 12px（antd 8px 16px）、标签 0.65 文字色（antd colorTextTertiary）、值加粗 500（antd 常规字重）、标签列固定 72px 导致三字标签折行、圆角 6+2。示例 ✅（基本 / 多列 / 带边框 / 标题）。API ✅ | 内边距 16、标签 0.45、值常规字重、标签列最小宽随内容、圆角 8 |
 | 数据展示 | Timeline | 4 | 🔧 | 规范：节点为 10px 实心色点（antd 6 为 10px 白底 + 2px 语义色描边的空心点）、连接线 1px colorBorder（antd 2px colorSplit）、描述 0.65（antd colorTextDescription）、待办点描边 colorBorder。示例 ✅（基本 / 颜色 / 待办 / 自定义）。API ✅ | 节点改空心描边、连接线 2px colorSplit、描述 0.45 |
@@ -154,14 +154,14 @@ Go API 的命名尽量贴 antd 6.7.2 的属性名，减少熟悉 antd 的使用�
 | 反馈 | Message | 2 | 🔧 | 规范：原实现走 MyGo 默认 toast 视口（系统样式、底部）；antd message 为顶部居中白底胶囊（圆角 8、二级阴影、内边距 9px 12px、16px 语义色图标 + 14px 文字）。示例 ✅（基本 / 类型）。API：`Message(c, text, opts...)` ✅ | `Apply` 内每帧渲染 antd 样式的 `ToastViewportBase`（与 MyGo 默认视口互斥），所有 ant 应用自动获得；探针程序核对 |
 | 反馈 | Progress | 4 | 🔧 | 规范：线形 8px、圆角 100、轨道 colorFillSecondary、文字 14px colorText 均已对齐；status=success / error 时仍显示百分比（antd 以勾 / 叉图标代替）。示例 ✅（线形 / 环形 / 状态）。API ✅ | 状态为 success / error 时显示语义色图标 |
 | 反馈 | Drawer | 3 | 🔧 | 规范：标题栏底线 colorBorder（antd colorSplit）、关闭按钮 24px 无悬停态、图标 0.65（antd 32px、悬停浅底、图标 colorTextTertiary）。示例 ✅（基本 / 宽度 / 表单）。API ✅ | 底线 colorSplit、关闭按钮对齐 antd |
-| 数据展示 | Tour | 2 | ⏳ | | |
+| 数据展示 | Tour | 2 | ✅ | 规范：引导卡片为 antd 样式（指示器、标题 / 描述、上一步 / 下一步 / 完成、跳过），遮罩高亮已有。示例 ✅（基本 / 自定义文案）。API ✅ | — |
 | 反馈 | Popconfirm | 2 | 🔧 | 规范：标题 13.3px（antd 14px/600）、描述 12.6px 0.65（antd 14px colorTextDescription）、固定宽 224（antd 最小宽 150、随内容）。示例 ✅（基本 / 自定义按钮）。API ✅ | 标题 / 描述字号与色阶、宽度随内容 |
-| 反馈 | Spin | 2 | ⏳ | | |
+| 反馈 | Spin | 2 | ✅ | 规范：指示器主色、容器加载态与提示文字已有（antd Spin 的四叶指示器用 MyGo Spinner 代替，形态不同但语义一致）。示例 ✅（基本 / 容器）。API ✅ | — |
 | 数据展示 | Tooltip | 3 | 🔧 | 规范：内边距 4px 8px、圆角 4（antd 6px 8px、圆角 6）；反色底 / 反色文字已对齐。示例 ✅（基本 / 延迟 / 自定义色）。API ✅ | 内边距 6px 8px、圆角 6。📝 无箭头（MyGo 无头测试无法稳定绘制，见 docs/09） |
 | 数据展示 | Popover | 2 | 🔧 | 规范：固定宽 224（antd 最小宽 177、随内容）；标题 / 描述字号同 Popconfirm。示例 ✅（基本 / 嵌套）。API ✅ | 最小宽 177 随内容；标题 / 描述对齐 |
 | 其他 | ContextMenu | 1 | ⏳ | | |
-| 反馈 | Watermark | 1 | ⏳ | | |
-| 反馈 | Notification | 4 | ⏳ | | |
+| 反馈 | Watermark | 1 | ✅ | 规范：平铺旋转水印、颜色随主题。示例 ✅。API ✅ | — |
+| 反馈 | Notification | 4 | 🔧 | 规范：卡片宽 280、内边距 12、圆角 6、带描边（antd 宽 384、内边距 16px 24px、圆角 8、二级阴影、无描边）、标题 13.3px / 描述 12px 0.65（antd 14px/600 与 14px colorTextDescription）、类型图标实心圆底（antd outlined）、关闭图标 0.65。示例 ✅（四类型 / 时长 / 操作）。API ✅ | 度量 / 色阶 / 图标全部对齐 antd |
 | 反馈 | Confirm | 1 | ⏳ | | |
 | 其他 | Toolbar | 1 | ⏳ | | |
 | 其他 | SplitButton | 1 | ⏳ | | |

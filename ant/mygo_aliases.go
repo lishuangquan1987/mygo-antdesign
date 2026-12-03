@@ -11,11 +11,7 @@ import (
 // 本文件集中提供与 MyGo 原生控件同名的入口（项目约定：mygo 与 antd 有
 // 同类型控件时，命名以 mygo 为准；此前按 antd 命名的入口保留为别名，
 // 不破坏既有代码）。对应关系见 docs/design/02-widget-mapping.md 的覆盖矩阵。
-
-// Breadcrumbs 面包屑（MyGo `ui.Breadcrumbs` 命名；`Breadcrumb` 为别名）。
-func Breadcrumbs(c *ui.Context, items []string, chosen *int) ui.Element {
-	return Breadcrumb(c, items, chosen)
-}
+// Breadcrumbs / Breadcrumb 的定义在 nav.go（按 antd 6.7.2 重写）。
 
 // Avatar 头像（MyGo `ui.Avatar` 命名；`AvatarEl` 为别名）。
 func Avatar(c *ui.Context, name string, image ...*ui.Bitmap) ui.Element {

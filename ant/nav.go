@@ -11,11 +11,144 @@ import (
 	"github.com/lishuangquan1987/mygo-antdesign/internal"
 )
 
-// Breadcrumb 面包屑（antd Breadcrumb）。chosen 为当前层级下标：
+// BreadcrumbItem 面包屑项（antd items 的 RouteItemType）：Title 必填；Icon 为
+// 包内图标常量（放在文字前）；Href 使该项成为链接；Menu 非空时该项带下拉箭头、
+// 悬停弹出菜单（antd menu）；OnClick 为点击回调。最后一项视为当前页，不响应点击。
+type BreadcrumbItem struct {
+	Title   string
+	Icon    string
+	Href    string
+	Menu    []MenuItemData
+	OnClick func()
+}
+
+// BreadcrumbOption 定制 Breadcrumb。
+type BreadcrumbOption func(*breadcrumbConfig)
+
+type breadcrumbConfig struct {
+	separator string
+	onClick   func(index int)
+}
+
+// BreadcrumbSeparator 自定义分隔符（antd separator，默认 "/"）。
+func BreadcrumbSeparator(s string) BreadcrumbOption {
+	return func(c *breadcrumbConfig) { c.separator = s }
+}
+
+// BreadcrumbOnClick 任一项被点击时的回调（下标为该项序号；antd items[].onClick
+// 的统一形式）。带 Href 的项仍会打开链接。
+func BreadcrumbOnClick(fn func(index int)) BreadcrumbOption {
+	return func(c *breadcrumbConfig) { c.onClick = fn }
+}
+
+// Breadcrumb 面包屑（antd Breadcrumb）：显示当前页面在层级结构中的位置；
+// 非末项为 45% 文字色的链接（悬停变正文色并出浅底），末项为正文色当前页，
+// 分隔符「/」两侧各留 8px：
 //
-//	ant.Breadcrumb(c, &level, []string{"首页", "列表", "详情"})
-func Breadcrumb(c *ui.Context, items []string, chosen *int) ui.Element {
-	return ui.Breadcrumbs(c, items, chosen)
+//	ant.Breadcrumb(c, []ant.BreadcrumbItem{
+//	    {Title: "首页", Icon: ant.Home, Href: "/"},
+//	    {Title: "组件", Menu: []ant.MenuItemData{{Label: "通用"}, {Label: "布局"}}},
+//	    {Title: "按钮"},
+//	})
+func Breadcrumb(c *ui.Context, items []BreadcrumbItem, opts ...BreadcrumbOption) ui.Element {
+	cfg := &breadcrumbConfig{separator: "/"}
+	for _, o := range opts {
+		if o != nil {
+			o(cfg)
+		}
+	}
+	t := c.Theme()
+	row := ui.Row(c).AlignItems(ui.Center).Wrap().Role(ui.RoleNavigation)
+	row.Children(func() {
+		for i, it := range items {
+			i, it := i, it
+			if i > 0 {
+				ui.Text(c, cfg.separator).TextColor(internal.TextTertiary(t)).
+					Margin(0, t.Space(2)).FontSize(t.FontSize)
+			}
+			last := i == len(items)-1
+			if last {
+				bcItem(c, it.Title, it.Icon, internal.Rem(t, 1), t.Text)
+				continue
+			}
+			link := ui.ButtonBase(c).Padding(0, t.Space(1)).
+				Radius(internal.ControlRadius(t, Small)).Center()
+			fg := internal.TextTertiary(t)
+			if link.Hovered() {
+				fg = t.Text
+				link.Background(internal.FillSecondary(t))
+			}
+			link.Children(func() {
+				bcItem(c, it.Title, it.Icon, internal.Rem(t, 1), fg)
+				if len(it.Menu) > 0 {
+					// 下拉箭头（antd dropdownIcon），12px、与文字间隔 4px。
+					ui.Box(c).Width(t.Space(1))
+					Icon(c, Down, internal.FontText(t, 0.86), WithColor(fg))
+				}
+			})
+			if len(it.Menu) > 0 {
+				link.PopoverMenu(func(m *ui.Menu) {
+					for _, mi := range it.Menu {
+						if mi.Separator {
+							m.Separator()
+							continue
+						}
+						item := m.Item(mi.Label)
+						if mi.Disabled {
+							item.Disabled(true)
+						}
+						if mi.Danger {
+							item.Danger()
+						}
+						if item.Chosen() && mi.OnSelect != nil {
+							mi.OnSelect()
+						}
+					}
+				})
+			}
+			if link.Clicked() {
+				if it.Href != "" {
+					if r := c.Router(); r != nil && isLinkPath(it.Href) {
+						r.Push(it.Href)
+					} else {
+						c.OpenURL(it.Href)
+					}
+				}
+				if it.OnClick != nil {
+					it.OnClick()
+				}
+				if cfg.onClick != nil {
+					cfg.onClick(i)
+				}
+			}
+		}
+	})
+	return row
+}
+
+// bcItem 渲染「图标 + 文字」：图标 14px（antd iconFontSize = fontSize），与文字间隔 4px。
+func bcItem(c *ui.Context, title, icon string, iconSize float32, color ui.Color) {
+	if icon == "" {
+		ui.Text(c, title).TextColor(color).FontSize(c.Theme().FontSize)
+		return
+	}
+	row := ui.Row(c).Gap(c.Theme().Space(1)).AlignItems(ui.Center)
+	row.Children(func() {
+		Icon(c, icon, iconSize, WithColor(color))
+		ui.Text(c, title).TextColor(color).FontSize(c.Theme().FontSize)
+	})
+}
+
+// Breadcrumbs 字符串项的面包屑（MyGo ui.Breadcrumbs 的签名）：chosen 为当前层级，
+// 点击某一项即把 *chosen 设为其下标：
+//
+//	ant.Breadcrumbs(c, []string{"首页", "列表", "详情"}, &level)
+func Breadcrumbs(c *ui.Context, items []string, chosen *int) ui.Element {
+	bi := make([]BreadcrumbItem, len(items))
+	for i, s := range items {
+		bi[i] = BreadcrumbItem{Title: s}
+	}
+	return Breadcrumb(c, bi, BreadcrumbOnClick(func(i int) { *chosen = i }))
 }
 
 // TabsOption 定制 Tabs。

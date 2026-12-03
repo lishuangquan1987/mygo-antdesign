@@ -15,7 +15,7 @@ func TestBreadcrumbAndTabs(t *testing.T) {
 		ant.Apply(c, ant.Light())
 		col := ui.Column(c).Gap(8)
 		col.Children(func() {
-			ant.Breadcrumb(c, []string{"首页", "列表", "详情"}, &level)
+			ant.Breadcrumbs(c, []string{"首页", "列表", "详情"}, &level)
 			ant.Tabs(c, &tab, []string{"常规", "外观", "高级"})
 		})
 	}
@@ -122,7 +122,7 @@ func TestNavFollowsThemeAndDensity(t *testing.T) {
 			ant.Apply(c, token)
 			col := ui.Column(c).Gap(8).FillWidth()
 			col.Children(func() {
-				ant.Breadcrumb(c, []string{"首页", "设置"}, &level)
+				ant.Breadcrumbs(c, []string{"首页", "设置"}, &level)
 				ant.Tabs(c, &tab, []string{"一", "二"})
 				ant.Pagination(c, &page, 42)
 				ant.Steps(c, &step, []string{"甲", "乙", "丙"})

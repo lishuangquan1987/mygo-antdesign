@@ -61,8 +61,8 @@ func Demo() samples.WidgetDemo {
 				Page:        "Pagination",
 			},
 			{
-				Title:       "可点击面包屑",
-				Description: "Breadcrumb 支持点击层级跳转，选中项高亮。",
+				Title:       "基本",
+				Description: "Breadcrumb 显示层级位置：非末项为可点击链接，末项为当前页。",
 				Code:        samples.Extract(demoSrc, "breadcrumbnav"),
 				View:        BreadcrumbNavDemo,
 				Page:        "Breadcrumb",
@@ -121,8 +121,8 @@ func Demo() samples.WidgetDemo {
 				Page:        "Steps",
 			},
 			{
-				Title:       "两级面包屑",
-				Description: "Breadcrumb 两级路径切换。",
+				Title:       "带有图标的",
+				Description: "图标放在文字前面，与文字垂直居中并保持间距。",
 				Code:        samples.Extract(demoSrc, "breadcrumb2"),
 				View:        Breadcrumb2Demo,
 				Page:        "Breadcrumb",
@@ -156,8 +156,8 @@ func Demo() samples.WidgetDemo {
 				Page:        "Pagination",
 			},
 			{
-				Title:       "一级面包屑",
-				Description: "Breadcrumb 只有一个层级的场景。",
+				Title:       "分隔符与下拉菜单",
+				Description: "BreadcrumbSeparator 自定义分隔符；Menu 让某一项带下拉菜单（悬停弹出）。",
 				Code:        samples.Extract(demoSrc, "breadcrumb1"),
 				View:        Breadcrumb1Demo,
 				Page:        "Breadcrumb",
@@ -235,7 +235,7 @@ func BreadcrumbDemo(c *ui.Context) {
 	level := ui.Local(col, "ant.sample.nav.level", func() int { return -1 })
 	tab := ui.Local(col, "ant.sample.nav.tab", func() int { return 0 })
 	col.Children(func() {
-		ant.Breadcrumb(c, []string{"首页", "列表", "详情"}, level)
+		ant.Breadcrumbs(c, []string{"首页", "列表", "详情"}, level)
 		ant.Tabs(c, tab, []string{"常规", "外观", "高级"})
 	})
 }
@@ -416,10 +416,18 @@ func PaginationTotalDemo(c *ui.Context) {
 // sample:breadcrumbnav
 func BreadcrumbNavDemo(c *ui.Context) {
 	col := ui.Column(c).FillWidth()
-	chosen := ui.Local(col, "ant.sample.nav.bcnav", func() int { return 1 })
+	clicked := ui.Local(col, "ant.sample.nav.bcnav", func() int { return -1 })
 	col.Children(func() {
-		ant.Breadcrumb(c, []string{"首页", "列表", "详情"}, chosen)
-		ui.Textf(c, "当前层级：%d", *chosen).TextColor(c.Theme().TextMuted)
+		// 基本：带链接的层级，末项为当前页。
+		ant.Breadcrumb(c, []ant.BreadcrumbItem{
+			{Title: "首页", Href: "/"},
+			{Title: "应用中心", Href: "/apps"},
+			{Title: "应用列表", Href: "/apps/list"},
+			{Title: "某应用"},
+		}, ant.BreadcrumbOnClick(func(i int) { *clicked = i }))
+		if *clicked >= 0 {
+			ui.Textf(c, "点击了第 %d 项", *clicked+1).TextColor(c.Theme().TextMuted)
+		}
 	})
 }
 
@@ -483,9 +491,13 @@ func StepsDoneDemo(c *ui.Context) {
 // sample:breadcrumb2
 func Breadcrumb2Demo(c *ui.Context) {
 	col := ui.Column(c).FillWidth()
-	chosen := ui.Local(col, "ant.sample.nav.bc2", func() int { return 0 })
 	col.Children(func() {
-		ant.Breadcrumb(c, []string{"工作台", "设置"}, chosen)
+		// 图标放在文字前面；下拉菜单项带箭头、悬停弹出。
+		ant.Breadcrumb(c, []ant.BreadcrumbItem{
+			{Title: "", Icon: ant.Home, Href: "/"},
+			{Title: "应用列表", Icon: ant.User, Href: "/apps"},
+			{Title: "仪表盘", Icon: ant.Appstore},
+		})
 	})
 }
 
@@ -544,9 +556,21 @@ func Page500Demo(c *ui.Context) {
 // sample:breadcrumb1
 func Breadcrumb1Demo(c *ui.Context) {
 	col := ui.Column(c).FillWidth()
-	chosen := ui.Local(col, "ant.sample.nav.bc1", func() int { return 0 })
 	col.Children(func() {
-		ant.Breadcrumb(c, []string{"工作台"}, chosen)
+		// 自定义分隔符（antd separator）。
+		ant.Breadcrumb(c, []ant.BreadcrumbItem{
+			{Title: "首页", Href: "/"},
+			{Title: "应用中心", Href: "/apps"},
+			{Title: "应用列表", Href: "/apps/list"},
+			{Title: "某应用"},
+		}, ant.BreadcrumbSeparator(">"))
+		// 带下拉菜单的面包屑：菜单项悬停弹出。
+		ant.Breadcrumb(c, []ant.BreadcrumbItem{
+			{Title: "Ant Design"},
+			{Title: "组件", Href: "/components"},
+			{Title: "通用", Menu: []ant.MenuItemData{{Label: "按钮 Button"}, {Label: "图标 Icon"}, {Label: "排版 Typography"}}},
+			{Title: "按钮 Button"},
+		})
 	})
 }
 

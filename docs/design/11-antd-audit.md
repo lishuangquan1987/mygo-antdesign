@@ -86,7 +86,7 @@ Go API 的命名尽量贴 antd 6.7.2 的属性名，减少熟悉 antd 的使用�
 | 布局 | SplitterPercent | 1 | ⏳ | | |
 | 布局 | SplitterVerticalPercent | 1 | ⏳ | | |
 | 布局 | SplitterVertical | 1 | ⏳ | | |
-| 导航 | Breadcrumb | 4 | ⏳ | | |
+| 导航 | Breadcrumb | 4 | 🔧 | 规范：原实现直接用 MyGo `ui.Breadcrumbs`：「>」箭头分隔符、末项加粗、项带内边距；antd 是「/」文字分隔符（两侧 8px）、项 45% 文字色、末项正文色常规字重、链接悬停变正文色并出 4px 圆角浅底。示例：缺 图标 / 分隔符 / 下拉菜单。API：`Breadcrumb(c, []string, chosen)` 无法表达图标、链接、菜单 | 按 antd 重写：`BreadcrumbItem{Title, Icon, Href, Menu, OnClick}` + `BreadcrumbSeparator` / `BreadcrumbOnClick`；`Breadcrumbs(c, []string, chosen)` 保留旧签名作为兼容入口（字符串项 + 点击设置下标）；示例改为 基本 / 带有图标的 / 分隔符与下拉菜单 |
 | 导航 | Tabs | 5 | ⏳ | | |
 | 导航 | Dropdown | 3 | ⏳ | | |
 | 导航 | Pagination | 6 | ⏳ | | |

@@ -8,6 +8,7 @@ import (
 	"github.com/egoist/mygo/ui"
 
 	"github.com/lishuangquan1987/mygo-antdesign/ant"
+	"github.com/lishuangquan1987/mygo-antdesign/internal"
 	samples "github.com/lishuangquan1987/mygo-antdesign/samples"
 )
 
@@ -175,6 +176,55 @@ func Demo() samples.WidgetDemo {
 				View:        FlexCenterDemo,
 				Page:        "Flex",
 			},
+			{
+				Title:       "基础间距",
+				Description: "Space 三档间距（small 8 / middle 16 / large 24，默认 middle）。",
+				Code:        samples.Extract(demoSrc, "spacebasic"),
+				View:        SpaceBasicDemo,
+				Page:        "Space",
+			},
+			{
+				Title:       "自动换行",
+				Description: "SpaceWrap 在宽度不足时自动换行（antd wrap）。",
+				Code:        samples.Extract(demoSrc, "spacewrap"),
+				View:        SpaceWrapDemo,
+				Page:        "Space",
+			},
+			{
+				Title:       "紧密组合",
+				Description: "SpaceCompact（antd Space.Compact）把按钮 / 输入框首尾相接成一组。",
+				Code:        samples.Extract(demoSrc, "compact"),
+				View:        CompactDemo,
+				Page:        "Space",
+			},
+			{
+				Title:       "基础栅格",
+				Description: "Row + Col 按 24 栅格划分：12+12、8+8+8、6×4。",
+				Code:        samples.Extract(demoSrc, "rowcol"),
+				View:        RowColDemo,
+				Page:        "Grid",
+			},
+			{
+				Title:       "区块间隔",
+				Description: "RowGutter 设置栅格间距（左右各分一半）。",
+				Code:        samples.Extract(demoSrc, "rowgutter"),
+				View:        RowGutterDemo,
+				Page:        "Grid",
+			},
+			{
+				Title:       "左右偏移",
+				Description: "ColOffset 让列向右偏移指定格数。",
+				Code:        samples.Extract(demoSrc, "coloffset"),
+				View:        ColOffsetDemo,
+				Page:        "Grid",
+			},
+			{
+				Title:       "固定底部",
+				Description: "AffixBottom 把操作栏钉在滚动容器底部（antd offsetBottom）。",
+				Code:        samples.Extract(demoSrc, "affixbottom"),
+				View:        AffixBottomDemo,
+				Page:        "Affix",
+			},
 		},
 	}
 }
@@ -254,9 +304,17 @@ func FloatButtonDemo(c *ui.Context) {
 	host := ui.Column(c).FillWidth()
 	count := ui.Local(host, "ant.sample.layout.float", func() int { return 0 })
 	host.Children(func() {
-		ant.Paragraph(c, "右下角悬浮按钮固定在窗口上。")
+		ant.Paragraph(c, "悬浮按钮固定在窗口右下角（右 24 / 下 48），默认白底描边 + File 图标。")
 		ant.Paragraph(c, "点击次数："+strconv.Itoa(*count), ant.Secondary())
-		ant.FloatButton(c, "↑", func() { *count++ })
+		// 基本：默认类型 + 气泡提示；点击计数。
+		ant.FloatButton(c, ant.FloatOnClick(func() { *count++ }), ant.FloatTooltip("帮助"),
+			ant.FloatButtonOffset(14, 12))
+		// 类型：primary 主色实底。
+		ant.FloatButton(c, ant.FloatPrimary(), ant.FloatIcon(ant.QuestionCircle), ant.FloatOnClick(func() { *count++ }),
+			ant.FloatButtonOffset(24, 12))
+		// 形状：square + 文字内容（仅 square 支持 content）。
+		ant.FloatButton(c, ant.FloatShape(ant.FloatSquare), ant.FloatContent("HELP"), ant.FloatOnClick(func() { *count++ }),
+			ant.FloatButtonOffset(34, 12))
 	})
 }
 
@@ -578,6 +636,147 @@ func FlexCenterDemo(c *ui.Context) {
 		f.Children(func() {
 			ant.Button(c, "居中一", ant.Size(ant.Small))
 			ant.Button(c, "居中二", ant.Size(ant.Small), ant.Primary())
+		})
+	})
+}
+
+// /sample
+
+// sample:spacebasic
+func SpaceBasicDemo(c *ui.Context) {
+	col := ui.Column(c).FillWidth().Gap(c.Theme().Space(4))
+	col.Children(func() {
+		for _, size := range []ant.SpaceSize{ant.SpaceSmall, ant.SpaceMiddle, ant.SpaceLarge} {
+			ant.Space(c, ant.Gap(size)).Children(func() {
+				ant.Button(c, "按钮")
+				ant.Button(c, "按钮")
+				ant.Button(c, "按钮")
+			})
+		}
+	})
+}
+
+// /sample
+
+// sample:spacewrap
+func SpaceWrapDemo(c *ui.Context) {
+	sp := ant.Space(c, ant.SpaceWrap(), ant.SpaceFillWidth())
+	sp.Children(func() {
+		for _, s := range []string{"标签一", "标签二", "标签三", "标签四", "标签五", "标签六"} {
+			ant.Button(c, s)
+		}
+	})
+}
+
+// /sample
+
+// sample:compact
+func CompactDemo(c *ui.Context) {
+	v := ""
+	col := ui.Column(c).FillWidth().Gap(c.Theme().Space(2))
+	col.Children(func() {
+		// 按钮 + 图标按钮：操作 + 更多。
+		ant.SpaceCompact(c,
+			func(c *ui.Context) { ant.Button(c, "操作") },
+			func(c *ui.Context) { ant.Button(c, "", ant.WithIcon(ant.Down)) },
+		)
+		// 输入框 + 按钮：搜索。
+		ant.SpaceCompact(c,
+			func(c *ui.Context) { ant.Input(c, &v, ant.PlaceholderText("请输入关键词")) },
+			func(c *ui.Context) { ant.Button(c, "搜索", ant.Primary()) },
+		)
+	})
+}
+
+// /sample
+
+// gridBox 栅格演示块（antd .col-demo：主色底、白字、上下 16 内边距、4 圆角）。
+func gridBox(c *ui.Context, text string) {
+	t := c.Theme()
+	box := ui.Box(c).FillWidth().Padding(t.Space(4), 0).Radius(internal.ControlRadius(t, internal.SizeSmall)).
+		Background(t.Accent).Center()
+	box.Children(func() {
+		ui.Text(c, text).TextColor(t.AccentText).FontSize(internal.Rem(t, 0.93))
+	})
+}
+
+// sample:rowcol
+func RowColDemo(c *ui.Context) {
+	col := ui.Column(c).FillWidth().Gap(c.Theme().Space(2))
+	col.Children(func() {
+		ant.Row(c).Children(func() {
+			ant.Col(c, 12).Children(func() { gridBox(c, "col-12") })
+			ant.Col(c, 12).Children(func() { gridBox(c, "col-12") })
+		})
+		ant.Row(c).Children(func() {
+			for range 3 {
+				ant.Col(c, 8).Children(func() { gridBox(c, "col-8") })
+			}
+		})
+		ant.Row(c).Children(func() {
+			for range 4 {
+				ant.Col(c, 6).Children(func() { gridBox(c, "col-6") })
+			}
+		})
+	})
+}
+
+// /sample
+
+// sample:rowgutter
+func RowGutterDemo(c *ui.Context) {
+	col := ui.Column(c).FillWidth()
+	col.Children(func() {
+		ant.Row(c, ant.RowGutter(4)).Children(func() {
+			for _, span := range []int{6, 6, 6, 6} {
+				ant.Col(c, span).Children(func() { gridBox(c, "col-6") })
+			}
+		})
+	})
+}
+
+// /sample
+
+// sample:coloffset
+func ColOffsetDemo(c *ui.Context) {
+	col := ui.Column(c).FillWidth().Gap(c.Theme().Space(2))
+	col.Children(func() {
+		ant.Row(c).Children(func() {
+			ant.Col(c, 8).Children(func() { gridBox(c, "col-8") })
+			ant.Col(c, 8, ant.ColOffset(8)).Children(func() { gridBox(c, "col-8 offset-8") })
+		})
+		ant.Row(c).Children(func() {
+			ant.Col(c, 6, ant.ColOffset(6)).Children(func() { gridBox(c, "col-6 offset-6") })
+			ant.Col(c, 6, ant.ColOffset(6)).Children(func() { gridBox(c, "col-6 offset-6") })
+		})
+	})
+}
+
+// /sample
+
+// sample:affixbottom
+func AffixBottomDemo(c *ui.Context) {
+	t := c.Theme()
+	host := ui.Column(c).FillWidth()
+	st := ui.Local(host, "ant.sample.layout.affixbottom", func() ui.ScrollState { return ui.ScrollState{} })
+	host.Children(func() {
+		sc := ui.Scroll(c).FillWidth().Height(t.Space(30)).TrackScroll(st)
+		sc.Children(func() {
+			col := ui.Column(c).FillWidth().Gap(t.Space(2))
+			col.Children(func() {
+				for _, s := range []string{"条目一", "条目二", "条目三", "条目四", "条目五", "条目六", "条目七", "条目八"} {
+					ui.Text(c, s).TextColor(t.TextMuted)
+				}
+				// 底部操作栏吸底：滚到底前始终可见。
+				ant.AffixBottom(c, 0, func() {
+					bar := ui.Row(c).FillWidth().Gap(t.Space(2)).Justify(ui.End).
+						Padding(t.Space(2), 0).Background(t.Surface)
+					bar.Children(func() {
+						ant.Button(c, "取消")
+						ant.Button(c, "保存", ant.Primary())
+					})
+				})
+			})
 		})
 	})
 }

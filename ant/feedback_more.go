@@ -2,7 +2,6 @@ package ant
 
 import (
 	"strings"
-	"unicode/utf8"
 
 	"github.com/egoist/mygo/ui"
 
@@ -276,49 +275,163 @@ func Notification(c *ui.Context, open *bool, title, description string, opts ...
 
 // ---------- FloatButton ----------
 
+// FloatButtonType 悬浮按钮类型（antd type）：default 为白底描边，primary 为主色实底。
+type FloatButtonType string
+
+const (
+	FloatTypeDefault FloatButtonType = "default"
+	FloatTypePrimary FloatButtonType = "primary"
+)
+
+// FloatButtonShape 悬浮按钮形状（antd shape）。
+type FloatButtonShape string
+
+const (
+	FloatCircle FloatButtonShape = "circle"
+	FloatSquare FloatButtonShape = "square"
+)
+
 // FloatButtonOption 定制 FloatButton。
 type FloatButtonOption func(*floatButtonConfig)
 
 type floatButtonConfig struct {
-	right  float32 // 主题单位数
-	bottom float32
+	typ      FloatButtonType
+	shape    FloatButtonShape
+	icon     string // antd 图标常量；默认 File
+	content  string // 文字内容，仅 square 形状支持（antd content）
+	tooltip  string // 气泡提示（antd tooltip）
+	onClick  func()
+	right    float32 // 距窗口右侧（主题单位数，默认 6 = marginLG 24）
+	bottom   float32 // 距窗口底部（主题单位数，默认 12 = marginXXL 48）
+	disabled bool
 }
 
-// FloatButtonOffset 距窗口右下角的距离（单位数，默认 6）。
+// FloatType 设置类型：FloatTypeDefault（白底描边，默认）/ FloatTypePrimary（主色实底）。
+func FloatType(t FloatButtonType) FloatButtonOption { return func(c *floatButtonConfig) { c.typ = t } }
+
+// FloatPrimary 主色实底（antd type="primary"）。
+func FloatPrimary() FloatButtonOption { return FloatType(FloatTypePrimary) }
+
+// FloatShape 设置形状：FloatCircle（默认）/ FloatSquare。
+func FloatShape(s FloatButtonShape) FloatButtonOption {
+	return func(c *floatButtonConfig) { c.shape = s }
+}
+
+// FloatIcon 设置图标（包内图标常量，如 QuestionCircle）；默认 File。
+func FloatIcon(svg string) FloatButtonOption { return func(c *floatButtonConfig) { c.icon = svg } }
+
+// FloatContent 设置文字内容（仅 square 形状支持，antd content）。
+func FloatContent(s string) FloatButtonOption { return func(c *floatButtonConfig) { c.content = s } }
+
+// FloatTooltip 设置气泡提示（antd tooltip）。
+func FloatTooltip(s string) FloatButtonOption { return func(c *floatButtonConfig) { c.tooltip = s } }
+
+// FloatOnClick 点击回调。
+func FloatOnClick(fn func()) FloatButtonOption { return func(c *floatButtonConfig) { c.onClick = fn } }
+
+// FloatButtonOffset 距窗口右下角的距离（主题单位数，默认右 6 / 下 12，即 antd
+// 的 marginLG 24 与 marginXXL 48）。
 func FloatButtonOffset(right, bottom float32) FloatButtonOption {
 	return func(c *floatButtonConfig) { c.right, c.bottom = right, bottom }
 }
 
-// FloatButton 悬浮按钮（antd FloatButton）：固定在窗口右下角的主色圆钮：
+// FloatDisabled 禁用。
+func FloatDisabled() FloatButtonOption { return func(c *floatButtonConfig) { c.disabled = true } }
+
+// FloatButton 悬浮按钮（antd FloatButton）：固定在窗口右下角，40px 见方，默认白底
+// 描边 + 二级阴影、File 图标；FloatPrimary 为主色实底。square 形状可带文字：
 //
-//	ant.FloatButton(c, "↑", func() { app.scrollTop() })
-func FloatButton(c *ui.Context, label string, onClick func(), opts ...FloatButtonOption) ui.Element {
-	cfg := &floatButtonConfig{right: 6, bottom: 6}
+//	ant.FloatButton(c, ant.FloatOnClick(app.help), ant.FloatIcon(ant.QuestionCircle))
+//	ant.FloatButton(c, ant.FloatPrimary(), ant.FloatShape(ant.FloatSquare), ant.FloatContent("HELP"))
+func FloatButton(c *ui.Context, opts ...FloatButtonOption) ui.Element {
+	cfg := &floatButtonConfig{typ: FloatTypeDefault, shape: FloatCircle, icon: File, right: 6, bottom: 12}
 	for _, o := range opts {
-		o(cfg)
+		if o != nil {
+			o(cfg)
+		}
 	}
 	t := c.Theme()
 	host := ui.Row(c)
 	ui.Overlay(c, func() {
-		btn := ui.ButtonBase(c).Absolute().
-			Right(t.Space(cfg.right)).Bottom(t.Space(cfg.bottom)).
-			Size(t.Space(12), t.Space(12)).
-			Radius(t.Space(6)).
-			Background(t.Accent)
-		btn.Children(func() {
-			// 单字符（↑/+/？这类图标式文案）用大一号字号，否则 48px 圆钮里
-			// 只有 16px 的字形墨迹（实测 ↑ 仅 10×14px），按钮显得空、笔画发虚。
-			fs := internal.Rem(t, 1.14)
-			if utf8.RuneCountInString(label) == 1 {
-				fs = t.Space(6)
+		var btn ui.Element
+		build := func(c *ui.Context) {
+			btn = ui.ButtonBase(c).
+				Height(internal.ControlHeight(t, Large)).
+				MinWidth(internal.ControlHeight(t, Large)).
+				Padding(t.Space(1), 0).
+				Gap(t.Space(0.5)).
+				Center()
+			if cfg.shape == FloatSquare {
+				btn.Radius(internal.ControlRadius(t, Large))
+				if cfg.content != "" {
+					btn.MinWidth(t.Space(14)) // antd square + content：最小宽 56
+				}
+			} else {
+				btn.Radius(internal.ControlHeight(t, Large) / 2)
 			}
-			ui.Text(c, label).TextColor(t.AccentText).FontSize(fs)
-		})
-		if btn.Clicked() && onClick != nil {
-			onClick()
+			// 配色沿用 Button 的 color × variant：default = outlined，primary = solid。
+			variant := VariantOutlined
+			color := ColorDefault
+			if cfg.typ == FloatTypePrimary {
+				variant, color = VariantSolid, ColorPrimary
+			}
+			pal := buttonPalette2(t, string(variant), string(color), false)
+			if cfg.disabled {
+				pal = buttonDisabled(t, string(variant))
+			}
+			bg, fg, border := pal.Bg, pal.Fg, pal.Border
+			if !cfg.disabled {
+				switch {
+				case btn.Pressed():
+					bg, fg, border = pal.BgPressed, pal.FgPressed, pal.BorderPressed
+				case btn.Hovered():
+					bg, fg, border = pal.BgHover, pal.FgHover, pal.BorderHover
+				}
+			}
+			btn.Background(bg).Border(1, border)
+			// 独立悬浮按钮带二级阴影（boxShadowSecondary）；暗色主题阴影几乎不可见。
+			btn.Shadow(0, t.Space(1.5), t.Space(4), 0, internal.PanelShadow(t))
+			btn.Children(func() {
+				// 图标 = fontSizeIcon × 1.5 = 18px（antd floatButtonIconSize）。
+				Icon(c, cfg.icon, internal.Rem(t, 1.29), WithColor(fg))
+				if cfg.content != "" {
+					ui.Text(c, cfg.content).TextColor(fg).FontSize(internal.FontText(t, 0.86)).SingleLine()
+				}
+			})
+			btn.Disabled(cfg.disabled).DimDisabled(false)
+			// 无障碍名称：有气泡提示用提示文字，否则用文字内容。
+			if name := cfg.tooltip; name != "" {
+				btn.Label(name)
+			} else if cfg.content != "" {
+				btn.Label(cfg.content)
+			}
+			if btn.Clicked() && !cfg.disabled && cfg.onClick != nil {
+				cfg.onClick()
+			}
 		}
+		// 定位落在最外层元素上（有气泡时是 Tooltip 的宿主行），保证气泡锚点
+		// 有真实的尺寸。
+		var el ui.Element
+		if cfg.tooltip != "" {
+			el = Tooltip(c, cfg.tooltip, build)
+		} else {
+			build(c)
+			el = btn
+		}
+		el.Absolute().Right(t.Space(cfg.right)).Bottom(t.Space(cfg.bottom))
 	})
 	return host
+}
+
+// BackTop 回到顶部（antd FloatButton.BackTop）：Up 图标的圆形悬浮按钮，点击回调
+// 由调用方滚动到顶部；通常在滚动超过一屏后由调用方决定是否渲染：
+//
+//	if app.scrolled {
+//	    ant.BackTop(c, app.scrollTop)
+//	}
+func BackTop(c *ui.Context, onClick func(), opts ...FloatButtonOption) ui.Element {
+	base := []FloatButtonOption{FloatIcon(Up), FloatOnClick(onClick), FloatTooltip("回到顶部")}
+	return FloatButton(c, append(base, opts...)...)
 }
 
 // ---------- Anchor ----------

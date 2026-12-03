@@ -92,7 +92,8 @@ func TestNotificationAndFloatButton(t *testing.T) {
 	view := func(c *ui.Context) {
 		ant.Apply(c, ant.Light())
 		ant.Notification(c, &open, "部署完成", "v0.3.0 已上线")
-		ant.FloatButton(c, "↑", func() { clicked++ })
+		ant.FloatButton(c, ant.FloatOnClick(func() { clicked++ }),
+			ant.FloatShape(ant.FloatSquare), ant.FloatContent("↑"), ant.FloatTooltip("回到顶部"))
 	}
 	tt := ui.NewTester(view, 640, 400)
 	tt.Frame()

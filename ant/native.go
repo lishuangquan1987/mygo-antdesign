@@ -2,6 +2,7 @@ package ant
 
 import (
 	"math"
+	"net/url"
 	"time"
 
 	"github.com/egoist/mygo/ui"
@@ -9,12 +10,55 @@ import (
 	"github.com/lishuangquan1987/mygo-antdesign/internal"
 )
 
-// Hyperlink 文字链接（antd Typography.Link）：主色文字，点击打开 URL。
+// LinkOption 定制 Hyperlink。
+type LinkOption func(*linkConfig)
+
+type linkConfig struct {
+	disabled bool
+}
+
+// LinkDisabled 禁用链接：25% 文字色、不可点击（antd Typography.Link disabled）。
+func LinkDisabled() LinkOption { return func(c *linkConfig) { c.disabled = true } }
+
+// Hyperlink 文字链接（antd Typography.Link）：主色文字、无下划线；悬停提亮一档
+// （colorLinkHover，色板 4）、按下加深（colorLinkActive，色板 7）。url 不带 scheme
+// 时视为应用内路径，在 Router 页面内跳转，否则用系统浏览器打开：
 //
-//	ant.Link(c, "查看文档", "https://example.com")
-func Hyperlink(c *ui.Context, label, url string) ui.Element {
+//	ant.Hyperlink(c, "查看文档", "https://ant.design")
+//	ant.Hyperlink(c, "设置", "/settings")
+func Hyperlink(c *ui.Context, label, url string, opts ...LinkOption) ui.Element {
+	cfg := &linkConfig{}
+	for _, o := range opts {
+		if o != nil {
+			o(cfg)
+		}
+	}
 	t := c.Theme()
-	return ui.Link(c, label, url).TextColor(t.Accent)
+	el := ui.Text(c, label).Role(ui.RoleLink).Focusable().Cursor(ui.CursorPointer).LineHeight(bodyLineHeight)
+	fg := t.Accent
+	switch {
+	case cfg.disabled:
+		fg = internal.TextDisabled(t)
+	case el.Pressed():
+		fg = ActiveColor(t, t.Accent)
+	case el.Hovered():
+		fg = HoverLightColor(t, t.Accent)
+	}
+	el.TextColor(fg)
+	if el.Clicked() && !cfg.disabled {
+		if r := c.Router(); r != nil && isLinkPath(url) {
+			r.Push(url)
+		} else {
+			c.OpenURL(url)
+		}
+	}
+	return el
+}
+
+// isLinkPath 与 MyGo ui.Link 的判定一致：无 scheme、无 host 的目标视为应用内路径。
+func isLinkPath(target string) bool {
+	u, err := url.Parse(target)
+	return err == nil && u.Scheme == "" && u.Host == "" && u.Opaque == ""
 }
 
 func applyControlOpts(el ui.Element, opts []ControlOption) ui.Element {

@@ -171,8 +171,8 @@ func Demo() samples.WidgetDemo {
 				Page:        "Badge",
 			},
 			{
-				Title:       "浮动按钮偏移",
-				Description: "FloatButtonOffset 控制右下角偏移量。",
+				Title:       "回到顶部",
+				Description: "BackTop 是 Up 图标的圆形悬浮按钮；通常在滚动超过一屏后渲染，点击回到顶部。",
 				Code:        samples.Extract(demoSrc, "floatoffset"),
 				View:        FloatOffsetDemo,
 				Page:        "FloatButton",
@@ -754,11 +754,14 @@ func BadgeDotDemo(c *ui.Context) {
 // sample:floatoffset
 func FloatOffsetDemo(c *ui.Context) {
 	col := ui.Column(c).FillWidth().Height(c.Theme().Space(40))
+	scrolled := ui.Local(col, "ant.sample.float.backtop", func() bool { return true })
 	col.Children(func() {
-		// 按钮固定在窗口右下角，卡片里只放说明：两个示例的偏移不同，
-		// 才不会在同一角落互相遮挡（默认 6，本示例上移到 20）。
-		ant.Paragraph(c, "按钮固定在窗口右下角；本示例距底边上移到 80px。", ant.Secondary())
-		ant.FloatButton(c, "帮助", func() {}, ant.FloatButtonOffset(6, 20))
+		ant.Paragraph(c, "页面滚动超过一屏后显示回到顶部按钮；这里用一个开关模拟「已滚动」状态。", ant.Secondary())
+		ant.SwitchWithLabel(c, scrolled, "已滚动")
+		if *scrolled {
+			// 默认位置右 24 / 下 48；点击回调由调用方滚动到顶部。
+			ant.BackTop(c, func() { *scrolled = false })
+		}
 	})
 }
 
@@ -960,10 +963,20 @@ func SkelTitleDemo(c *ui.Context) {
 
 // sample:hyperlink
 func HyperlinkDemo(c *ui.Context) {
-	col := ui.Column(c).Gap(c.Theme().Space(1))
+	t := c.Theme()
+	col := ui.Column(c).Gap(t.Space(1))
 	col.Children(func() {
 		ant.Hyperlink(c, "Ant Design 官网", "https://ant.design")
-		ant.TextMuted(c, "外链点击后由系统浏览器打开")
+		ant.TextMuted(c, "外链点击后由系统浏览器打开；不带 scheme 的路径在应用内路由跳转")
+		// 行内链接与垂直分割线：悬停提亮、按下加深，禁用链接为 25% 文字色。
+		row := ui.Row(c).Gap(t.Space(1)).AlignItems(ui.Center)
+		row.Children(func() {
+			ant.Paragraph(c, "文本")
+			ant.VerticalDivider(c)
+			ant.Hyperlink(c, "链接一", "https://ant.design")
+			ant.VerticalDivider(c)
+			ant.Hyperlink(c, "链接二（禁用）", "https://ant.design", ant.LinkDisabled())
+		})
 	})
 }
 

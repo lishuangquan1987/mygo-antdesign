@@ -34,17 +34,18 @@ type spaceConfig struct {
 	vertical  bool
 	align     ui.Align
 	fillWidth bool
+	wrap      bool
 }
 
 // Gap 设置间距档（antd size）。
 func Gap(size SpaceSize) SpaceOption { return func(c *spaceConfig) { c.size = size } }
 
-// GapUnits 覆盖间距（单位数，经 t.Space 换算，随密度缩放）。
+// GapUnits 覆盖间距（单位数，经 t.Space 换算，随密度缩放；antd size 传数字）。
 func GapUnits(units float32) SpaceOption {
 	return func(c *spaceConfig) { c.custom = true; c.gapUnits = units }
 }
 
-// SpaceVertical 纵向排列（antd direction="vertical"）。
+// SpaceVertical 纵向排列（antd orientation="vertical"）。
 func SpaceVertical() SpaceOption { return func(c *spaceConfig) { c.vertical = true } }
 
 // SpaceAlign 对齐方式（默认 ui.Center，对齐 antd align="center"）。
@@ -52,6 +53,9 @@ func SpaceAlign(a ui.Align) SpaceOption { return func(c *spaceConfig) { c.align 
 
 // SpaceFillWidth 宽度撑满。
 func SpaceFillWidth() SpaceOption { return func(c *spaceConfig) { c.fillWidth = true } }
+
+// SpaceWrap 子元素超出时自动换行（antd wrap）。
+func SpaceWrap() SpaceOption { return func(c *spaceConfig) { c.wrap = true } }
 
 // Space 间距容器（antd Space）：给一组子元素统一加间距，子元素通过
 // 返回值的 .Children(func() { ... }) 提供：
@@ -63,7 +67,9 @@ func SpaceFillWidth() SpaceOption { return func(c *spaceConfig) { c.fillWidth = 
 func Space(c *ui.Context, opts ...SpaceOption) ui.Element {
 	cfg := &spaceConfig{size: SpaceMiddle, align: ui.Center}
 	for _, o := range opts {
-		o(cfg)
+		if o != nil {
+			o(cfg)
+		}
 	}
 	t := c.Theme()
 	gap := cfg.size.units()
@@ -79,10 +85,121 @@ func Space(c *ui.Context, opts ...SpaceOption) ui.Element {
 		return el
 	}
 	el := ui.Row(c).Gap(t.Space(gap)).AlignItems(cfg.align)
+	if cfg.wrap {
+		el.Wrap()
+	}
 	if cfg.fillWidth {
 		el.FillWidth()
 	}
 	return el
+}
+
+// SpaceCompact 紧密组合（antd Space.Compact）：一组控件首尾相接——仅首项保留左侧圆角、
+// 末项保留右侧圆角，相邻项以 -1px 重叠描边，看起来是一体的组合：
+//
+//	ant.SpaceCompact(c,
+//	    func(c *ui.Context) { ant.Button(c, "操作") },
+//	    func(c *ui.Context) { ant.Button(c, "", ant.WithIcon(ant.Down)) },
+//	)
+func SpaceCompact(c *ui.Context, items ...func(*ui.Context)) ui.Element {
+	t := c.Theme()
+	row := ui.Row(c).AlignItems(ui.Stretch)
+	row.Children(func() {
+		for i, item := range items {
+			i, item := i, item
+			cell := ui.Box(c)
+			if i > 0 {
+				cell.MarginStart(-1)
+			}
+			switch {
+			case i == 0:
+				cell.Radius(t.Radius, 0, 0, t.Radius).Clip()
+			case i == len(items)-1:
+				cell.Radius(0, t.Radius, t.Radius, 0).Clip()
+			default:
+				cell.Radius(0).Clip()
+			}
+			cell.Children(func() { item(c) })
+		}
+	})
+	return row
+}
+
+// RowOption 定制 Row。
+type RowOption func(*rowConfig)
+
+type rowConfig struct {
+	gutter  float32 // 主题单位数（antd gutter，0 表示无间距）
+	justify ui.Align
+	align   ui.Align
+	wrap    bool
+}
+
+// RowGutter 栅格间距（主题单位数，如 ant.RowGutter(4) 为 16px；antd gutter）。
+func RowGutter(units float32) RowOption { return func(c *rowConfig) { c.gutter = units } }
+
+// RowJustify 主轴对齐（Start / Center / End / SpaceBetween / SpaceAround）。
+func RowJustify(a ui.Align) RowOption { return func(c *rowConfig) { c.justify = a } }
+
+// RowAlign 交叉轴对齐（Start / Center / End / Stretch）。
+func RowAlign(a ui.Align) RowOption { return func(c *rowConfig) { c.align = a } }
+
+// RowWrap 允许换行（antd wrap；默认不换行）。
+func RowWrap() RowOption { return func(c *rowConfig) { c.wrap = true } }
+
+// Row 24 栅格行（antd Row）：子元素用 Col 声明占比；默认不换行、顶对齐：
+//
+//	ant.Row(c, ant.RowGutter(4)).Children(func() {
+//	    ant.Col(c, 12).Children(func() { ... })
+//	    ant.Col(c, 6, ant.ColOffset(6)).Children(func() { ... })
+//	})
+func Row(c *ui.Context, opts ...RowOption) ui.Element {
+	cfg := &rowConfig{align: ui.Start}
+	for _, o := range opts {
+		if o != nil {
+			o(cfg)
+		}
+	}
+	t := c.Theme()
+	row := ui.Row(c).FillWidth().AlignItems(cfg.align).Justify(cfg.justify)
+	if cfg.gutter > 0 {
+		row.Gap(t.Space(cfg.gutter))
+	}
+	if cfg.wrap {
+		row.Wrap()
+	}
+	return row
+}
+
+// ColOption 定制 Col。
+type ColOption func(*colConfig)
+
+type colConfig struct {
+	offset int // 左侧空出的格数（antd offset）
+}
+
+// ColOffset 左侧偏移格数（antd offset）。
+func ColOffset(n int) ColOption { return func(c *colConfig) { c.offset = n } }
+
+// Col 栅格列（antd Col）：span 为 1–24 的占比（24 为整行）：
+//
+//	ant.Col(c, 8).Children(func() { ... })
+func Col(c *ui.Context, span int, opts ...ColOption) ui.Element {
+	cfg := &colConfig{}
+	for _, o := range opts {
+		if o != nil {
+			o(cfg)
+		}
+	}
+	if span < 1 {
+		span = 1
+	}
+	col := ui.Row(c).Grow(float32(span + cfg.offset)).Shrink(0)
+	if cfg.offset > 0 {
+		// 偏移用一段按格数加权的空白占位，不改变本列内容宽度。
+		col.Children(func() { ui.Box(c).Grow(float32(cfg.offset)).Shrink(0) })
+	}
+	return col
 }
 
 // FlexOption 定制 Flex。
@@ -129,7 +246,9 @@ func FlexFill() FlexOption { return func(c *flexConfig) { c.fill = true } }
 func Flex(c *ui.Context, opts ...FlexOption) ui.Element {
 	cfg := &flexConfig{align: ui.Stretch}
 	for _, o := range opts {
-		o(cfg)
+		if o != nil {
+			o(cfg)
+		}
 	}
 	t := c.Theme()
 
@@ -155,8 +274,8 @@ func Flex(c *ui.Context, opts ...FlexOption) ui.Element {
 	return el
 }
 
-// Grid 网格布局（antd Row/Col 的栅格简化版）：cols 列，间距
-// t.Space(3)（标准密度 12px）：
+// Grid 等宽网格布局（antd Row/Col 的简化版）：cols 列等宽，间距
+// t.Space(3)（标准密度 12px）；需要 24 栅格占比 / 偏移时用 Row + Col：
 //
 //	ant.Grid(c, 3).Children(func() {
 //	    ant.Card(c, "卡片一", ...)
@@ -201,6 +320,15 @@ func SplitterVerticalPercent(c *ui.Context, p *float32, first, second func()) ui
 func Affix(c *ui.Context, top float32, fn func()) ui.Element {
 	el := ui.Row(c).FillWidth()
 	el.Sticky().Top(top)
+	el.Children(fn)
+	return el
+}
+
+// AffixBottom 固钉到底部（antd Affix offsetBottom）：滚动容器内让内容在距离
+// 底部 bottom 处吸底，常用于底部操作栏。
+func AffixBottom(c *ui.Context, bottom float32, fn func()) ui.Element {
+	el := ui.Row(c).FillWidth()
+	el.Sticky().Bottom(bottom)
 	el.Children(fn)
 	return el
 }

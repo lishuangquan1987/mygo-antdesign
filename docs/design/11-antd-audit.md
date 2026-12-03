@@ -76,12 +76,13 @@ Go API 的命名尽量贴 antd 6.7.2 的属性名，减少熟悉 antd 的使用�
 | 通用 | Code | 1 | 🔧 | 规范：底色 / 描边 / 圆角 / 内边距为估算值（antd 字面量 rgba(150,150,150,0.1) / rgba(100,100,100,0.2) / 3px / 0.2em 0.4em），字号 0.86（antd 85%）；非等宽字体（antd fontFamilyCode）。示例：缺键盘样式（kbd）与代码块（pre）。API：缺 `Keyboard` / `CodeBlock` | 精确复刻 code / kbd / pre 三种重置样式（`internal.CodeBg/KeyboardBg/CodeBorder`，Consolas 等宽）；新增 `Keyboard`、`CodeBlock`；示例改为「行内代码与代码块」 |
 | 通用 | Button | 12 | 🔧 | 规范：① 禁用态用 MyGo 半透明置灰，非 antd 配色；② loading 态未降透明度（antd 0.65）且 spinner 恒为主色（实底上蓝底蓝图）；③ 彩色描边按钮 hover 出浅底（antd 底色不变）；④ 文字按钮 hover 用灰底（antd 彩色文字按钮出对应浅底）；⑤ 默认实底是灰（antd `colorBgSolid` 黑 / 暗）；⑥ 小号圆角 6（antd 4）、大号 6（antd 8）；⑦ 小号内边距 12（antd 8）；⑧ 两个汉字未插空隙（antd autoInsertSpace）；⑨ 链接 hover 用色板 5（antd colorLinkHover = 色板 4）。示例：缺 按钮图标 / 图标位置 / 不可用（全类型）/ 加载中（点击进入）/ 危险按钮 / 幽灵 / Block / 自动插入空格；状态示例把危险 / 禁用 / 加载混在一张卡片。API：缺 icon / shape / ghost / iconPlacement / autoInsertSpace。样式：见规范项 | `ant/button.go` 重写：禁用配色 `buttonDisabled` + `DimDisabled(false)`；loading `Opacity(0.65)` + 同色 spinner；`buttonPalette2` 按 6.7.2 `variant.js` 逐条复刻；`ButtonPaddingX` / `ControlRadius`；autoInsertSpace（letter-spacing 0.34em + 负外边距，文本节点完整）；新增 `WithIcon` / `Shape` / `Ghost` / `IconPlacement` / `AutoInsertSpace`；示例扩至 12 个 |
 | 布局 | Divider | 6 | 🔧 | 规范：线色用 colorBorder #d9d9d9（antd colorSplit，亮 ≈ #f0f0f0，浅一档）；带文字时上下留白 24（antd 16）、文字 14px（antd 16px / 500 / 标题色，plain 才是正文样式）、线与文字用 Gap 12（antd 文字左右 1em 内边距）、靠左 / 靠右近端线占 10%（antd 5%）；垂直线撑满行高（antd 0.9em 垂直居中）；缺点线变体与 size 档。示例：缺 间距大小 / plain / 变体，与 antd 六个 demo 不对应。API：`DashedDivider` / `WithText` / `TextLeft…` 尚可，缺 `Plain` / `DividerSize` / dotted | 线色改 `internal.SplitColor`；按 antd 重排度量；新增 `Plain`、`DividerSize(Small/Middle/Large)`、`DottedDivider` / `DividerVariantOf`（点线用 Draw 逐点绘制，MyGo 无 dotted 描边）、`DottedVerticalDivider`；垂直线 0.9em 居中；示例改为 antd 六个 demo |
-| 布局 | Space | 5 | ⏳ | | |
-| 布局 | Flex | 5 | ⏳ | | |
-| 布局 | Grid | 4 | ⏳ | | |
+| 布局 | Space | 8 | 🔧 | 规范：三档间距 8 / 16 / 24 与默认 center 对齐 ✅。示例：缺 换行（wrap）与 紧密组合（Space.Compact，antd 多个 demo 依赖它）；「大间距 / 撑满」两张与基础重复。API：`Gap(SpaceSize)` 与 `FlexGap(units)` 取值类型不一致（一个枚举一个单位数），`SpaceVertical` 等 ✅ | 新增 `SpaceWrap`、`SpaceCompact(c, items...)`（首尾圆角 + -1px 重叠描边）；示例补 基础间距 / 自动换行 / 紧密组合 |
+| 布局 | Flex | 5 | ✅ | 规范：vertical / justify / align / gap / wrap / flex 均已覆盖，度量随密度 ✅。示例覆盖 antd 的 排列方向 / 对齐 / 间距 / 换行 / 占比 📝 antd `gap` 预设 small/middle/large 未提供（用 FlexGap 单位数表达） | — |
+| 布局 | Grid | 7 | 🔧 | 规范：原 `Grid(c, cols)` 只是等宽网格，antd Grid 是 24 栅格 Row/Col（span / offset / gutter / justify / align / wrap）。示例：缺 基础栅格 / 区块间隔 / 左右偏移。API：缺 Row / Col | 新增 `Row`（RowGutter / RowJustify / RowAlign / RowWrap）与 `Col(c, span)`（ColOffset）；`Grid` 保留为等宽简化版并在注释中指引用法；示例补 基础栅格 / 区块间隔 / 左右偏移。📝 响应式断点（xs/sm/md/lg/xl）无对应物（MyGo 无媒体查询） |
+| 通用 | FloatButton | 2 | 🔧 | 规范：原实现是 48px 主色圆钮 + 文字；antd 是 40px（controlHeightLG）、默认白底描边 + 二级阴影（type=default）、primary 才是主色，图标 18px，文字仅 square 可带且 12px，位置右 24 / 下 48。示例：缺 类型 / 形状 / 描述 / tooltip / BackTop。API：`FloatButton(c, label, onClick)` 用文字当图标，与 antd 的 icon/content 模型不符 | 重写：`FloatButton(c, opts...)` + `FloatIcon / FloatContent / FloatPrimary / FloatShape / FloatTooltip / FloatOnClick / FloatButtonOffset / FloatDisabled`，复用 Button 色板与禁用配色；新增 `BackTop`；示例改为 基本 + 类型 + 形状 + tooltip、回到顶部。📝 菜单模式 Group（trigger/placement）与 badge 待后续 |
 | 布局 | Splitter | 2 | ⏳ | | |
 | 通用 | FloatButton | 2 | ⏳ | | |
-| 其他 | Affix | 2 | ⏳ | | |
+| 其他 | Affix | 3 | ✅ | 规范：纯定位控件（Sticky Top / Bottom），无视觉样式；原仅提供吸顶。示例：缺吸底。API：`Affix(c, top, fn)` ✅ | 新增 `AffixBottom`（antd offsetBottom）与「固定底部」示例 |
 | 布局 | SplitterPercent | 1 | ⏳ | | |
 | 布局 | SplitterVerticalPercent | 1 | ⏳ | | |
 | 布局 | SplitterVertical | 1 | ⏳ | | |
@@ -136,7 +137,7 @@ Go API 的命名尽量贴 antd 6.7.2 的属性名，减少熟悉 antd 的使用�
 | 导航 | Anchor | 2 | ⏳ | | |
 | 布局 | Masonry | 1 | ⏳ | | |
 | 其他 | BorderBeam | 1 | ⏳ | | |
-| 通用 | Hyperlink | 1 | ⏳ | | |
+| 通用 | Hyperlink | 1 | 🔧 | 规范：原实现直接用 `ui.Link`：悬停出下划线（antd 6.7.2 `linkHoverDecoration: none`，无下划线）且悬停 / 按下不变色（antd 悬停 colorLinkHover 色板 4、按下 colorLinkActive 色板 7）。示例：仅一条链接，缺禁用态与行内用法。API：无禁用选项 | 改为 Text + RoleLink 自绘：悬停 / 按下色阶、无下划线、保留 Router 内路径跳转与系统浏览器打开；新增 `LinkDisabled`；示例补 行内链接 + 垂直分割线 + 禁用 |
 | 数据展示 | Table | 14 | ⏳ | | |
 | 数据展示 | Tree | 3 | ⏳ | | |
 | 数据录入 | Cascader | 2 | ⏳ | | |
@@ -184,4 +185,5 @@ Go API 的命名尽量贴 antd 6.7.2 的属性名，减少熟悉 antd 的使用�
 - **第 1 轮**：建立台账；完成全局 Token 审核（§2，全部修复项已落地）；审核并修复 Button、Title、Paragraph、Code、Divider（§4）。
   全部截图基线按新 Token / 行高重新生成（暗色描边 / 填充色 / 选中底色 / 焦点环 / 文本行高变化属预期）。
   提交：060f851（Token + Button）、cba54e6（Typography）、771e64e（Divider）。
-  下一轮从「通用 / 布局」继续：Hyperlink、Space、Flex、Grid、Splitter、FloatButton、Affix。
+- **第 2 轮**：审核并修复 Hyperlink、Space、Grid、FloatButton、Affix（Flex 审核通过）；新增 `SpaceWrap / SpaceCompact / Row / Col / AffixBottom / BackTop`，
+  FloatButton 改为 antd 的 icon/content 模型。下一轮从「导航」开始：Breadcrumb、Tabs、Dropdown、Pagination、Sidebar、Steps。

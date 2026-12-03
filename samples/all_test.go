@@ -6,7 +6,7 @@ import (
 
 	"github.com/egoist/mygo/ui"
 
-	"github.com/lishuangquan1987/mygo-antdesign/internal/theme"
+	"github.com/lishuangquan1987/mygo-antdesign/ant"
 	sample "github.com/lishuangquan1987/mygo-antdesign/samples"
 	"github.com/lishuangquan1987/mygo-antdesign/samples/button"
 	"github.com/lishuangquan1987/mygo-antdesign/samples/display"
@@ -59,10 +59,10 @@ func TestAllDemoSamplesRender(t *testing.T) {
 				t.Errorf("%s/%s 缺少 View", d.Name, s.Title)
 				continue
 			}
-			for _, tk := range []*theme.AntToken{theme.Light(), theme.Dark()} {
+			for _, tk := range []*ant.AntToken{ant.Light(), ant.Dark()} {
 				token := tk
 				view := func(c *ui.Context) {
-					theme.Apply(c, token)
+					ant.Apply(c, token)
 					s.View(c)
 				}
 				tt := ui.NewTester(view, 720, 520)

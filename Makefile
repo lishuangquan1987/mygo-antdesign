@@ -20,7 +20,7 @@ help:
 	@echo "make lint       golangci-lint（与 CI 一致）"
 	@echo "make docsite    生成静态控件文档到 gallery/dist/web（controls/、sitemap.xml）"
 	@echo "make tokens     重新生成设计 Token（tokens/*.json 与 tokens.css）"
-	@echo "make tokens-check 校验 tokens/ 是否与 theme 预设一致"
+	@echo "make tokens-check 校验 tokens/ 是否与 ant 包的主题预设一致"
 	@echo "make clean      删除构建产物 bin/"
 
 run:

@@ -35,3 +35,8 @@ func TextDisabled(t *ui.Theme) ui.Color { return t.Text.Alpha(0.25) }
 // PlaceholderColor antd colorTextPlaceholder：占位文字，比次要文字更浅，
 // 否则空输入框看起来像已经填了内容。
 func PlaceholderColor(t *ui.Theme) ui.Color { return t.Text.Alpha(0.25) }
+
+// SelectionBg 选中项底色（antd Menu/Table/Tree 的 colorPrimaryBg）：
+// 主色约 10% 叠在容器色上。MyGo 主题的 Selection 是 25% 主色，
+// 亮色下偏重、暗色下主色文字对比度不足，统一改用更浅的一档。
+func SelectionBg(t *ui.Theme) ui.Color { return t.Surface.Mix(t.Accent, 0.10) }

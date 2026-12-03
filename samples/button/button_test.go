@@ -6,7 +6,7 @@ import (
 
 	"github.com/egoist/mygo/ui"
 
-	"github.com/lishuangquan1987/mygo-antdesign/internal/theme"
+	"github.com/lishuangquan1987/mygo-antdesign/ant"
 	samples "github.com/lishuangquan1987/mygo-antdesign/samples"
 	"github.com/lishuangquan1987/mygo-antdesign/samples/button"
 )
@@ -40,7 +40,7 @@ func TestDemoViewsRender(t *testing.T) {
 	for _, s := range d.Samples {
 		v := s.View
 		tt := ui.NewTester(func(c *ui.Context) {
-			theme.Apply(c, theme.Light())
+			ant.Apply(c, ant.Light())
 			v(c)
 		}, 480, 160)
 		tt.Frame()
@@ -55,7 +55,7 @@ func TestDemoInteractive(t *testing.T) {
 	d := button.Demo()
 	basic := d.Samples[0]
 	tt := ui.NewTester(func(c *ui.Context) {
-		theme.Apply(c, theme.Light())
+		ant.Apply(c, ant.Light())
 		basic.View(c)
 	}, 320, 120)
 	if err := tt.Click("保存"); err != nil {

@@ -55,7 +55,7 @@ MyGo 官方对 `Spacing` 的定义（`docs/ui/styling.md`）：
 ## 控件层落地规则
 
 1. **禁止字面间距**：换肤控件内部所有 `Padding` / `Gap` / `Margin` / `Size` / `Width` / `Height` 必须写成 `t.Space(n)` 或 `t.Rem(n)`，绝不能写死像素。这是密度能生效的前提（见 [02 统一范式](02-widget-mapping.md#六换肤统一范式)）。
-2. **自定义尺寸同步**：缺口控件（`internal/extra/`）自己的 padding、图标尺寸、行高同样用 `t.Space` / `t.Rem`。
+2. **自定义尺寸同步**：缺口控件（`ant/`）自己的 padding、图标尺寸、行高同样用 `t.Space` / `t.Rem`。
 3. **Size 参数**：控件级尺寸用强类型枚举，而不是字符串——  
    `ant.Size(ant.Small)` / `ant.Middle` / `ant.Large`（`ant.SizeKind = internal.SizeKind`）。  
    它决定 `ControlHeight` / `ControlPaddingX` / `ControlFont`，与密度正交：`紧凑 + Large` 合法。

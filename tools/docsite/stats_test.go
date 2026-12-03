@@ -32,10 +32,8 @@ func TestDocsStatsUpToDate(t *testing.T) {
 	}
 	shots := countPNG(t, filepath.Join("..", "..", "samples", "testdata", "golden", "controls"))
 
-	constructors := countConstructors(t, []string{
-		filepath.Join("..", "..", "internal", "widgets"),
-		filepath.Join("..", "..", "internal", "extra"),
-	})
+	// 控件、主题、图标同在 ant/ 包，只统计控件文件（口径与原 widgets + extra 一致）。
+	constructors := countConstructors(t, filepath.Join("..", "..", "ant"), nonWidgetFiles)
 
 	read := func(path string) string {
 		data, err := os.ReadFile(path)
@@ -90,17 +88,23 @@ func TestDocsStatsUpToDate(t *testing.T) {
 
 // countConstructors 统计「首参为 *ui.Context 的导出函数」——文档里「N 个控件
 // 构造函数」的口径（见 docs/design/02）。
-func countConstructors(t *testing.T, dirs []string) int {
+// ant/ 包里不属于控件构造函数口径的文件：主题、图标与包内 helper。
+var nonWidgetFiles = map[string]bool{
+	"theme.go": true, "token.go": true, "preset.go": true, "bridge.go": true, "export.go": true,
+	"icon.go": true, "icons_gen.go": true, "variant.go": true, "doc.go": true,
+}
+
+func countConstructors(t *testing.T, dir string, skip map[string]bool) int {
 	t.Helper()
 	n := 0
-	for _, dir := range dirs {
+	{
 		entries, err := os.ReadDir(dir)
 		if err != nil {
 			t.Fatal(err)
 		}
 		for _, e := range entries {
 			name := e.Name()
-			if e.IsDir() || !strings.HasSuffix(name, ".go") || strings.HasSuffix(name, "_test.go") {
+			if e.IsDir() || !strings.HasSuffix(name, ".go") || strings.HasSuffix(name, "_test.go") || skip[name] {
 				continue
 			}
 			f, err := parser.ParseFile(token.NewFileSet(), filepath.Join(dir, name), nil, 0)

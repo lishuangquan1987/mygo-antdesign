@@ -21,7 +21,7 @@ import (
 
 	"github.com/egoist/mygo/ui"
 
-	"github.com/lishuangquan1987/mygo-antdesign/internal/theme"
+	"github.com/lishuangquan1987/mygo-antdesign/ant"
 	sample "github.com/lishuangquan1987/mygo-antdesign/samples"
 	"github.com/lishuangquan1987/mygo-antdesign/samples/button"
 	"github.com/lishuangquan1987/mygo-antdesign/samples/display"
@@ -45,18 +45,18 @@ func demos() []sample.WidgetDemo {
 	}
 }
 
-func token(dark, compact bool) *theme.AntToken {
-	var opts []theme.Option
+func token(dark, compact bool) *ant.AntToken {
+	var opts []ant.Option
 	// 静态截图没有键盘交互，按 antd :focus-visible 语义禁用焦点环，
 	// 否则根容器常驻一圈主色描边，污染整批截图。
-	opts = append(opts, theme.WithoutFocusRing())
+	opts = append(opts, ant.WithoutFocusRing())
 	if compact {
-		opts = append(opts, theme.WithDensity(theme.Compact))
+		opts = append(opts, ant.WithDensity(ant.Compact))
 	}
 	if dark {
-		return theme.Dark(opts...)
+		return ant.Dark(opts...)
 	}
-	return theme.Light(opts...)
+	return ant.Light(opts...)
 }
 
 // ShotResult 是单张截图的自动校验结果，截图后立即计算。
@@ -172,7 +172,7 @@ func main() {
 		for i, s := range d.Samples {
 			s := s
 			view := func(c *ui.Context) {
-				theme.Apply(c, tk)
+				ant.Apply(c, tk)
 				// 示例本身不带页面留白（Gallery 由外层补白），截图时包一层
 				// 16px 内边距，避免内容顶到画布边缘、被误判为裁切。
 				host := ui.Column(c).Fill().Padding(16)

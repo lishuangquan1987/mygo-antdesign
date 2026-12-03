@@ -1,0 +1,300 @@
+package ant
+
+import (
+	"regexp"
+	"strings"
+	"unicode/utf8"
+
+	"github.com/egoist/mygo/ui"
+	"github.com/lishuangquan1987/mygo-antdesign/internal"
+)
+
+// Form 表单（antd Form）：标签在上、控件在下的纵向表单容器，内部用
+// FormItem 排布：
+//
+//	ant.Form(c, func() {
+//	    ant.FormItem(c, "用户名", func() { ant.Input(c, &app.name) },
+//	        ant.FormItemRequired(true))
+//	    ant.FormItem(c, "邮箱", func() { ant.Input(c, &app.email) },
+//	        ant.FormItemHelp("用于接收通知"))
+//	})
+func Form(c *ui.Context, fn func(), opts ...FormOption) ui.Element {
+	t := c.Theme()
+	cfg := &formConfig{labelWidth: 24}
+	for _, o := range opts {
+		o(cfg)
+	}
+	formLayouts = append(formLayouts, cfg)
+	defer func() { formLayouts = formLayouts[:len(formLayouts)-1] }()
+	if cfg.inline {
+		row := ui.Row(c).FillWidth().Wrap().Gap(t.Space(3)).AlignItems(ui.End)
+		row.Children(fn)
+		return row
+	}
+	return ui.Form(c, fn).FillWidth()
+}
+
+// FormOption 定制表单布局。
+type FormOption func(*formConfig)
+
+type formConfig struct {
+	horizontal bool
+	labelWidth float32 // 标签列宽（主题单位），水平布局时生效
+	inline     bool    // 行内表单：字段横向排列、自动换行
+}
+
+// FormLayoutInline 行内表单（antd layout="inline"）：字段横向排列并自动
+// 换行，适合工具条式的筛选条件。
+func FormLayoutInline() FormOption { return func(c *formConfig) { c.inline = true } }
+
+// FormLayoutHorizontal 水平表单（antd layout="horizontal"）：标签右对齐
+// 占固定宽度，控件占剩余宽度。纵向（默认）时标签在上、控件在下。
+func FormLayoutHorizontal(labelWidth float32) FormOption {
+	return func(c *formConfig) { c.horizontal, c.labelWidth = true, labelWidth }
+}
+
+// formLayouts 表单布局栈：FormItem 在构建期间读取栈顶配置。
+var formLayouts []*formConfig
+
+// currentForm 取当前表单配置（未在 Form 内调用时返回纵向默认）。
+func currentForm() *formConfig {
+	if len(formLayouts) == 0 {
+		return &formConfig{}
+	}
+	return formLayouts[len(formLayouts)-1]
+}
+
+// FormItemOption 定制 FormItem。
+type FormItemOption func(*formItemConfig)
+
+type formItemConfig struct {
+	required bool
+	help     string
+	err      string
+	value    func() string
+	rules    []FormRule
+	// depends 跨字段依赖（antd dependencies + validator 的轻量等价物）：
+	// deps 为字段名 → 取值函数，dependFn 在当前值与依赖值下返回错误文案。
+	depends  map[string]func() string
+	dependFn func(cur string, deps map[string]string) string
+}
+
+// FormRule 一条校验规则（antd Form rules 的轻量模型）：各字段可组合，
+// 按声明顺序取第一条不通过的规则作为错误文案。即时模式下每帧校验。
+type FormRule struct {
+	// Required 必填（去掉首尾空白后非空）。
+	Required bool
+	// MinLen / MaxLen 字符数（按 rune 计，0 表示不限制）。
+	MinLen, MaxLen int
+	// Pattern 正则匹配；PatternHint 为不匹配时的文案。
+	Pattern     *regexp.Regexp
+	PatternHint string
+	// Check 自定义判定；返回 false 即失败。
+	Check func(string) bool
+	// Message 统一错误文案（留空时按规则生成默认文案）。
+	Message string
+}
+
+// validate 返回错误文案；通过时为空串。
+func (r FormRule) validate(v string) string {
+	msg := r.Message
+	s := strings.TrimSpace(v)
+	if r.Required && s == "" {
+		if msg == "" {
+			msg = internal.Loc().FormRequired
+		}
+		return msg
+	}
+	if s == "" {
+		return ""
+	}
+	if r.MinLen > 0 && utf8.RuneCountInString(s) < r.MinLen {
+		if msg == "" {
+			msg = internal.Sprintf(internal.Loc().FormMinLenFormat, r.MinLen)
+		}
+		return msg
+	}
+	if r.MaxLen > 0 && utf8.RuneCountInString(s) > r.MaxLen {
+		if msg == "" {
+			msg = internal.Sprintf(internal.Loc().FormMaxLenFormat, r.MaxLen)
+		}
+		return msg
+	}
+	if r.Pattern != nil && !r.Pattern.MatchString(s) {
+		if msg == "" {
+			msg = r.PatternHint
+		}
+		if msg == "" {
+			msg = internal.Loc().FormPattern
+		}
+		return msg
+	}
+	if r.Check != nil && !r.Check(s) {
+		if msg == "" {
+			msg = internal.Loc().FormCheck
+		}
+		return msg
+	}
+	return ""
+}
+
+// FormItemRequired 显示必填标记「*」（antd required，红色）。
+func FormItemRequired(b bool) FormItemOption {
+	return func(c *formItemConfig) { c.required = b }
+}
+
+// FormItemHelp 控件下方的帮助文字（antd extra / help）。
+func FormItemHelp(s string) FormItemOption {
+	return func(c *formItemConfig) { c.help = s }
+}
+
+// FormItemError 控件下方的错误文字（antd validateStatus="error"）。
+func FormItemError(s string) FormItemOption {
+	return func(c *formItemConfig) { c.err = s }
+}
+
+// FormItemValue 提供该字段当前值，用于按 FormItemRules 即时校验：
+//
+//	ant.FormItem(c, "邮箱", func() { ant.Input(c, &app.email) },
+//	    ant.FormItemRequired(true),
+//	    ant.FormItemValue(func() string { return app.email }),
+//	    ant.FormItemRules(ant.FormRule{Pattern: emailRe, PatternHint: "邮箱格式不正确"}))
+func FormItemValue(get func() string) FormItemOption {
+	return func(c *formItemConfig) { c.value = get }
+}
+
+// FormItemRules 逐帧校验规则（按顺序取第一条失败文案，替代 help 显示）。
+func FormItemRules(rules ...FormRule) FormItemOption {
+	return func(c *formItemConfig) { c.rules = append(c.rules, rules...) }
+}
+
+// FormItemDepends 跨字段校验（antd dependencies + validator）：deps 为
+// 「字段名 → 取值函数」，fn 在当前值与依赖值下返回错误文案（空串通过）。
+// 在必填与 Rules 之后执行，适合「结束日期 ≥ 开始日期」「两次密码一致」
+// 这类联动判定：
+//
+//	ant.FormItem(c, "结束日期", func() { … },
+//	    ant.FormItemValue(func() string { return app.end }),
+//	    ant.FormItemDepends(
+//	        map[string]func() string{"start": func() string { return app.start }},
+//	        func(cur string, deps map[string]string) string {
+//	            if deps["start"] > cur {
+//	                return "结束日期不能早于开始日期"
+//	            }
+//	            return ""
+//	        }))
+func FormItemDepends(deps map[string]func() string, fn func(cur string, deps map[string]string) string) FormItemOption {
+	return func(c *formItemConfig) { c.depends, c.dependFn = deps, fn }
+}
+
+// FormItem 表单项（antd Form.Item，纵向布局）：标签（+ 红色必填星号）+
+// 控件（+ 帮助/错误文字），项间距 24px，支持三档尺寸下的字号与间距：
+//
+//	ant.FormItem(c, "用户名", func() { ant.Input(c, &app.name) })
+func FormItem(c *ui.Context, label string, fn func(), opts ...FormItemOption) ui.Element {
+	cfg := &formItemConfig{}
+	for _, o := range opts {
+		o(cfg)
+	}
+	t := c.Theme()
+
+	// 即时校验：有取值函数时每帧计算，错误优先于帮助文字。FormItemRequired
+	// 的星号同时也是「必填」校验（对齐 antd：required 是 rules 的一项，
+	// 只显示星号不校验会让「标了必填却放行空值」）。
+	errText := cfg.err
+	if cfg.value != nil {
+		v := cfg.value()
+		if cfg.required && strings.TrimSpace(v) == "" {
+			errText = internal.Loc().FormRequired
+		} else if errText == "" {
+			for _, r := range cfg.rules {
+				if msg := r.validate(v); msg != "" {
+					errText = msg
+					break
+				}
+			}
+		}
+		if errText == "" && len(cfg.depends) > 0 && cfg.dependFn != nil {
+			deps := make(map[string]string, len(cfg.depends))
+			for k, get := range cfg.depends {
+				deps[k] = get()
+			}
+			errText = cfg.dependFn(v, deps)
+		}
+	}
+
+	fc := currentForm()
+
+	item := ui.Column(c).FillWidth().
+		Gap(t.Space(1)).
+		Margin(0, 0, t.Space(6), 0)
+
+	// 标签行：水平表单右对齐并定宽；纵向表单靠左、占满一行。
+	labelRow := func(c *ui.Context) ui.Element {
+		row := ui.Row(c).AlignItems(ui.Center).Gap(t.Space(1))
+		if fc.horizontal {
+			row.Width(t.Space(fc.labelWidth)).Justify(ui.End)
+		}
+		row.Children(func() {
+			// antd 必填星号在标签文字之前（label 的 ::before），星号后留
+			// 4px 间距；顺序反了会渲染成「用户名 *」。
+			if cfg.required {
+				ui.Text(c, "*").TextColor(t.Danger).FontSize(t.FontSize).SingleLine()
+			}
+			ui.Text(c, label).TextColor(t.Text).FontSize(t.FontSize).SingleLine()
+		})
+		return row
+	}
+
+	messages := func(c *ui.Context) {
+		if cfg.help != "" && errText == "" {
+			ui.Text(c, cfg.help).TextColor(t.TextMuted).FontSize(internal.FontText(t, 0.86))
+		}
+		if errText != "" {
+			ui.Text(c, errText).TextColor(t.Danger).FontSize(internal.FontText(t, 0.86))
+		}
+	}
+
+	if fc.inline {
+		// 行内：每个字段是一个自适应宽度的小行，外层 Form 用 Wrap 排列。
+		field := ui.Row(c).AlignItems(ui.Center).Gap(t.Space(2))
+		field.Children(func() {
+			labelRow(c)
+			ctrl := ui.Column(c).Width(t.Space(40)).Gap(t.Space(1))
+			ctrl.Children(func() {
+				fn()
+				messages(c)
+			})
+		})
+		return field
+	}
+
+	if fc.horizontal {
+		// 水平：左标签 + 右侧控件列（标签与控件顶部对齐）。
+		item.Gap(t.Space(0))
+		item.Children(func() {
+			row := ui.Row(c).FillWidth().AlignItems(ui.Start).Gap(t.Space(2))
+			row.Children(func() {
+				labelRow(c)
+				right := ui.Column(c).Grow(1).Gap(t.Space(1))
+				right.Children(func() {
+					fn()
+					messages(c)
+				})
+			})
+		})
+		return item
+	}
+
+	item.Children(func() {
+		labelRow(c)
+		fn()
+		messages(c)
+	})
+	return item
+}
+
+// FormGroup 字段分组（antd Form 内的分组 / Fieldset）。
+func FormGroup(c *ui.Context, legend string, fn func()) ui.Element {
+	return ui.Fieldset(c, legend, fn)
+}

@@ -50,7 +50,7 @@ MyGo 是纯 Go、无 cgo 的桌面 UI 框架（即时模式，`view = f(state)`�
 ## 特性
 
 - **Ant Design 视觉规范**：颜色、圆角、间距、字号、焦点环、禁用态全部走 Token，不做零散硬编码。
-- **158 个控件构造函数**（按 `func X(c *ui.Context, …)` 统计）：`internal/widgets` 151 个换肤/补全控件 + `internal/extra` 7 个复杂缺口控件。
+- **158 个控件构造函数**（按 `func X(c *ui.Context, …)` 统计）：151 个换肤/补全控件 + 7 个复杂缺口控件，全部在 `ant/` 包内。
 - **MyGo 全量覆盖**：`package ui` 111 个构造函数逐项审计，同类型控件按 MyGo 命名；覆盖矩阵见 [docs/02 §九](docs/design/02-widget-mapping.md)。
 - **双密度**：标准（antd 默认）与紧凑（`Spacing` 4→3、`Radius` 6→4、`FontSize` 14→13），一套代码运行时切换。
 - **运行时换肤**：`theme.Apply` 全局、`theme.Sub` 局部；亮/暗、品牌色、密度可任意组合，弹层/菜单/Tooltip 自动跟随。
@@ -153,7 +153,7 @@ import (
 | 图标 | `ant.Icon(c, ant.Close, ant.Space(2.5), ant.WithColor(t.TextMuted))` |
 
 > 版本号以 [Releases](https://github.com/lishuangquan1987/mygo-antdesign/releases) 为准；锁定版本时把 `@latest` 换成 `@v0.6.0` 这样的 tag。
-> 实现包全部位于 `internal/` 下（`widgets` / `theme` / `extra` / `icon`），Go 的 internal 规则保证外部模块无法直接导入——对外只有 `ant` 一个包。为避开跨包重名，图标常量与控件同名时加了 `Icon` 前缀（`ant.IconCalendar`、`ant.IconUpload`），原 `widgets.Icon`（收 `*ui.SVG`）改名为 `ant.SVGIcon`。
+> 控件、主题、缺口控件与图标都在 `ant` 这一个包里（目录 `ant/` 按职责分文件，没有生成代码或转发层）；`internal/` 下只保留共享 helper。为避开跨包重名，图标常量与控件同名时加了 `Icon` 前缀（`ant.IconCalendar`、`ant.IconUpload`），原 `widgets.Icon`（收 `*ui.SVG`）改名为 `ant.SVGIcon`。
 
 ## 快速开始
 
@@ -249,7 +249,7 @@ go run ./gallery          # 启动 Gallery（等价 make run）
 go build ./...            # 构建全部包
 go test ./...             # 单元测试 + 截图基线
 go vet ./...              # 静态检查
-go run ./internal/check   # 样式铁律：禁止 internal/widgets、internal/extra 裸颜色/裸间距
+go run ./internal/check   # 样式铁律：禁止 ant/ 内裸颜色/裸间距
 ```
 
 > **截图基线在基线平台（Windows，以 `samples/testdata/golden/controls/manifest.json` 记录为准）逐字节比对**：
@@ -282,17 +282,11 @@ go run ./tools/visualcheck -group 反馈 -theme dark -out .visualcheck
 
 ```
 .
-├── ant/          # 唯一公开包（由 internal/* 生成）：控件 + 主题 + 图标
-├── internal/
-│   ├── widgets/  # 换肤后的控件（Button / Table / Form …）
-│   ├── theme/    # Token 定义、亮/暗预设、AntToken → ui.Theme 桥接
-│   ├── extra/    # 复杂缺口控件：Tree / Upload / Transfer / Carousel / QRCode
-│   ├── icon/     # 44 个 antd outlined 图标常量 + 渲染函数
-│   └── …         # 共享度量、状态映射、样式检查、内化二维码
+├── ant/          # 唯一公开包：控件 + 主题 + 缺口控件 + 图标（按职责分文件）
+├── internal/     # 共享度量、样式 helper、截图比对、样式检查、内化二维码
 ├── samples/      # 真实可编译的示例源码（go:embed 提取片段）+ golden 截图基线
 ├── gallery/      # 示例展示应用（本地运行入口）
-├── internal/     # 共享度量、状态映射、样式静态检查
-├── tools/      # genfacade（生成 ant 门面）、genicons、tokens、pkgmeta、docsite、package（纯 Go）
+├── tools/      # genicons、tokens、pkgmeta、docsite、package（纯 Go）
 └── docs/         # 设计文档、ADR 与截图
 ```
 
@@ -326,9 +320,9 @@ go run ./tools/visualcheck -group 反馈 -theme dark -out .visualcheck
 
 ## 稳定性
 
-- 当前为 **0.x**：`theme` 与 `widgets` / `extra` 的公开 API 在 1.0 之前**可能发生破坏性调整**，所有破坏性变更都会记录在 CHANGELOG 的「变更」小节并给出迁移方法；补丁版本只修 bug，不改公开 API。
+- 当前为 **0.x**：`ant` 的公开 API 在 1.0 之前**可能发生破坏性调整**，所有破坏性变更都会记录在 CHANGELOG 的「变更」小节并给出迁移方法；补丁版本只修 bug，不改公开 API。
 - `internal/` 下的包不承诺任何兼容性，请勿导入。
-- 第三方来源代码（`internal/qrcode`、`icon/`）保留原始许可，汇总见 [NOTICE.md](NOTICE.md)。
+- 第三方来源代码（`internal/qrcode`、`ant/icons_gen.go`）保留原始许可，汇总见 [NOTICE.md](NOTICE.md)。
 - **注意**：`release` 事件使用的是 **tag 内的 workflow 文件**。如果某个旧 tag 的工作流版本较老（例如 v0.2.0 之前），它的 Release 构建可能失败；此时基于最新 main 重新打 tag 发布即可。
 - 历史版本与变更见 [CHANGELOG.md](CHANGELOG.md) 与 [Releases](https://github.com/lishuangquan1987/mygo-antdesign/releases)。
 

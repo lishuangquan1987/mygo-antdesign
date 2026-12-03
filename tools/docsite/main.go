@@ -58,9 +58,8 @@ var (
 	flagRepo    = flag.String("repo", "https://github.com/lishuangquan1987/mygo-antdesign", "仓库地址")
 )
 
-// pkgDoc 返回页面所属包在 pkg.go.dev 上的地址。示例都通过统一入口包 ant
-// 使用控件；历史数据里若还是 widgets / extra，也指到门面（pkg.go.dev 看门面
-// 更直观）。
+// pkgDoc 返回页面所属包在 pkg.go.dev 上的地址。示例都通过唯一公开包 ant
+// 使用控件；历史数据里若还是 widgets / extra，也指到 ant。
 func pkgDoc(pkg string) string {
 	if pkg == "widgets" || pkg == "extra" {
 		pkg = "ant"
@@ -254,7 +253,7 @@ const indexTmpl = `{{.Head}}
 <div class="catalog">
 <div class="breadcrumb"><a href="{{.Site}}/">首页</a> / 控件文档</div>
 <h1>控件文档 <small>{{.Total}} 个控件页</small></h1>
-<p class="intro">Ant Design 风格的 Go 原生 UI 控件库（基于 <a href="https://github.com/egoist/mygo" rel="noopener">MyGo</a>）。每页包含该控件的全部可运行示例代码与截图；点击页内「在浏览器中交互体验」可直接打开 wasm 在线预览。安装：<code>go get github.com/lishuangquan1987/mygo-antdesign/internal/widgets@latest</code>。设计 Token（与 Gallery 逐字段一致的 4 套预设）：<a href="{{.Site}}/tokens/tokens.css">CSS Variables</a> · <a href="{{.Site}}/tokens/light-standard.json">JSON</a></p>
+<p class="intro">Ant Design 风格的 Go 原生 UI 控件库（基于 <a href="https://github.com/egoist/mygo" rel="noopener">MyGo</a>）。每页包含该控件的全部可运行示例代码与截图；点击页内「在浏览器中交互体验」可直接打开 wasm 在线预览。安装：<code>go get github.com/lishuangquan1987/mygo-antdesign/ant@latest</code>。设计 Token（与 Gallery 逐字段一致的 4 套预设）：<a href="{{.Site}}/tokens/tokens.css">CSS Variables</a> · <a href="{{.Site}}/tokens/light-standard.json">JSON</a></p>
 {{range .Categories}}
 <h2 id="{{.Name}}">{{.Name}}（{{len .Items}}）</h2>
 <ul>{{range .Items}}<li><a href="{{.Slug}}.html">{{.Name}}</a><span class="zh">{{.Zh}}</span><span class="sum">{{.Summary}}</span></li>{{end}}</ul>

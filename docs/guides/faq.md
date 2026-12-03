@@ -5,7 +5,7 @@
 ## 安装与运行
 
 **Q：怎么安装？有 cgo 依赖吗？**
-没有。这是一个普通 Go module：`go get github.com/lishuangquan1987/mygo-antdesign/internal/widgets@latest`，按需再拉 `theme` / `extra` / `icon`。无 cgo，可直接交叉编译到 Windows / macOS / Linux（amd64、arm64）。
+没有。这是一个普通 Go module：`go get github.com/lishuangquan1987/mygo-antdesign/ant@latest`，只需这一个包。无 cgo，可直接交叉编译到 Windows / macOS / Linux（amd64、arm64）。
 
 **Q：需要哪个 Go 版本？**
 Go 1.27.3+（下限由依赖 MyGo v0.11.1 的 `go.mod` 决定）。CI 同时测最低版本与最新稳定版。

@@ -12,7 +12,7 @@ import (
 	"github.com/egoist/mygo/ui"
 	"github.com/egoist/mygo/ui/netimage"
 
-	"github.com/lishuangquan1987/mygo-antdesign/internal/theme"
+	"github.com/lishuangquan1987/mygo-antdesign/ant"
 	"github.com/lishuangquan1987/mygo-antdesign/samples/native"
 )
 
@@ -48,7 +48,7 @@ func TestAnimatedSamplesSmoke(t *testing.T) {
 			name := demo.Name + "/" + s.Title
 			t.Run(name, func(t *testing.T) {
 				tt := ui.NewTester(func(c *ui.Context) {
-					theme.Apply(c, theme.Light())
+					ant.Apply(c, ant.Light())
 					s.View(c)
 				}, 480, 360)
 				tt.Frame()

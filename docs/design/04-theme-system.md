@@ -2,7 +2,7 @@
 
 > 对应需求 5：所有控件共用主题，可运行时切换主题、颜色、间距等。
 >
-> 本文描述**当前已实现**的主题层（`internal/theme/`），并标注尚未实现的能力。核对基线：MyGo v0.10.0、本库 v0.1.0（v0.2 开发中）。
+> 本文描述**当前已实现**的主题层（`ant/`），并标注尚未实现的能力。核对基线：MyGo v0.10.0、本库 v0.1.0（v0.2 开发中）。
 
 ## 设计目标
 
@@ -30,7 +30,7 @@ ui.Theme（物理层，MyGo 原生）
 
 **关键原则**：控件永远只读 `c.Theme()`，不直接读 `AntToken`。这样任何主题切换只要最终落到 `SetTheme`，全部控件自动跟随；局部主题用 `ui.Themed` 也自动生效（含菜单/弹层/Tooltip）。
 
-## 主题对象（`internal/theme/token.go`，已实现）
+## 主题对象（`ant/token.go`，已实现）
 
 ```go
 // Density 控件密度。
@@ -76,7 +76,7 @@ func WithSpacing(px float32) Option   // 高级用法，常规请用 WithDensity
 
 > **Option 顺序**：`WithDensity` 会重置度量，因此应放在 `WithFontSize` / `WithRadius` / `WithSpacing` **之前**传入，否则后传的密度会覆盖前传的细调。
 
-## Token 映射表（`internal/theme/bridge.go`）
+## Token 映射表（`ant/bridge.go`）
 
 ### 颜色
 
@@ -116,7 +116,7 @@ func WithSpacing(px float32) Option   // 高级用法，常规请用 WithDensity
 | 焦点环宽度/偏移 | `FocusRingWidth` / `FocusRingOffset` | 直接沿用 MyGo 基底 |
 | 运动时长/曲线 | `ui.Animation` / `el.AnimateTo` / `ui.Motion` | 由 MyGo 动效系统表达 |
 
-## 对外 API（`internal/theme/theme.go`）
+## 对外 API（`ant/theme.go`）
 
 ```go
 // 构造预设（返回可继续链式/复用的 token）。
@@ -143,7 +143,7 @@ ant.Sub(c *ui.Context, t *AntToken) ui.Element // 内部 ui.Themed(c, t.toTheme(
 
 > 统一入口包 `ant` 里 `theme` 的导出符号全部可见：`ant.Apply` / `ant.Sub` /
 > `ant.Light` / `ant.Dark` / `ant.WithPrimary` … 与 `ant.X` 是同一个函数
-> （门面只做转发），下文示例用 `ant.X` 仅为指明实现归属。
+> 下文示例统一用 `ant.X`。
 
 ## 运行时切换机制
 
@@ -197,8 +197,8 @@ make tokens-check    # 校验仓库里的 tokens/ 是否与预设一致（CI 门
 
 ## 一致性校验（防回归）
 
-1. **单测**：`internal/theme/theme_test.go` 验证 Token→Theme 各字段映射、密度数值与 `Apply`/`Sub` 行为。
-2. **静态检查**：`go run ./internal/check` 扫描 `internal/widgets/`、`internal/extra/` 的非测试代码，禁止裸 `ui.Hex` / `ui.RGB` / `ui.RGBA` / `ui.Oklch` 与裸间距字面量（0 与 1px 描边豁免）；`internal/theme/`、`internal/icon/`、测试文件不扫描。
+1. **单测**：`ant/theme_test.go` 验证 Token→Theme 各字段映射、密度数值与 `Apply`/`Sub` 行为。
+2. **静态检查**：`go run ./internal/check` 扫描 `ant/`、`ant/` 的非测试代码，禁止裸 `ui.Hex` / `ui.RGB` / `ui.RGBA` / `ui.Oklch` 与裸间距字面量（0 与 1px 描边豁免）；`ant/`、`ant/`、测试文件不扫描。
 3. **视觉回归**：`gallery` 包用 `ui.NewTester` 无窗口渲染 3 种组合（亮/暗标准 + 亮紧凑），与 `samples/testdata/golden/gallery-*.png` 逐字节比对；并排对比含加载动画，由交互测试覆盖。
 4. **切换测试**：`TestGalleryInteractions` 运行时切换主题/密度，断言无 panic、示例区不丢失。
 5. **Token 导出**：`tokens/` 与四套预设逐字段一致，`make tokens-check`（CI 步骤 + `tools/tokens` 单测）守卫，防止主题改了而导出文件过期。

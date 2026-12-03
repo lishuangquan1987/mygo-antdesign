@@ -8,8 +8,7 @@ import (
 
 	"github.com/egoist/mygo/ui"
 
-	"github.com/lishuangquan1987/mygo-antdesign/internal/theme"
-	widgets "github.com/lishuangquan1987/mygo-antdesign/internal/widgets"
+	"github.com/lishuangquan1987/mygo-antdesign/ant"
 	samples "github.com/lishuangquan1987/mygo-antdesign/samples"
 	"github.com/lishuangquan1987/mygo-antdesign/samples/button"
 	"github.com/lishuangquan1987/mygo-antdesign/samples/display"
@@ -101,14 +100,14 @@ func TestWriteDocsScreenshots(t *testing.T) {
 	name := ""
 	remember := false
 	quickstart := func(c *ui.Context) {
-		theme.Apply(c, theme.Light(theme.WithPrimary(ui.RGB(0x16, 0x77, 0xff))))
+		ant.Apply(c, ant.Light(ant.WithPrimary(ui.RGB(0x16, 0x77, 0xff))))
 		t := c.Theme()
 		col := ui.Column(c).Gap(t.Space(3)).Padding(t.Space(6)).FillWidth()
 		col.Children(func() {
-			widgets.Title(c, "登录", widgets.H2)
-			widgets.Input(c, &name, widgets.PlaceholderText("用户名"))
-			widgets.Checkbox(c, &remember, "记住我")
-			widgets.Button(c, "登录", widgets.Primary())
+			ant.Title(c, "登录", ant.H2)
+			ant.Input(c, &name, ant.PlaceholderText("用户名"))
+			ant.Checkbox(c, &remember, "记住我")
+			ant.Button(c, "登录", ant.Primary())
 		})
 	}
 	savePNG(t, filepath.Join(dir, "quickstart.png"), quickstart, 640, 360)

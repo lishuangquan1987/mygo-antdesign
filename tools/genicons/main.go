@@ -1,4 +1,4 @@
-// genicons 从 @ant-design/icons 的 SVG 生成 icon/icons_gen.go。
+// genicons 从 @ant-design/icons 的 SVG 生成 ant/icons_gen.go。
 //
 // 用法：下载 SVG 到临时目录后运行
 //

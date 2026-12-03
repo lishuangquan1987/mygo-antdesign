@@ -25,8 +25,7 @@ import (
 
 	"github.com/egoist/mygo/ui"
 
-	"github.com/lishuangquan1987/mygo-antdesign/internal/theme"
-	widgets "github.com/lishuangquan1987/mygo-antdesign/internal/widgets"
+	"github.com/lishuangquan1987/mygo-antdesign/ant"
 )
 
 // spec 描述一个「控件变体」的截图任务。
@@ -47,33 +46,33 @@ func specs() []spec {
 // buttonSpecs Button：五种 type × danger，以及加载中/禁用静态态。
 func buttonSpecs() []spec {
 	label := "保存"
-	mk := func(name string, opts ...widgets.ButtonOption) spec {
+	mk := func(name string, opts ...ant.ButtonOption) spec {
 		return spec{
 			file:  "button-" + name,
 			label: label,
 			view: func(c *ui.Context) {
-				widgets.Button(c, label, opts...)
+				ant.Button(c, label, opts...)
 			},
 		}
 	}
 	// static 用于禁用/加载中：不模拟 hover/pressed/focus。
-	static := func(name string, opts ...widgets.ButtonOption) spec {
+	static := func(name string, opts ...ant.ButtonOption) spec {
 		s := mk(name, opts...)
 		s.label = ""
 		return s
 	}
 	return []spec{
 		mk("default"),
-		mk("primary", widgets.Primary()),
-		mk("dashed", widgets.Dashed()),
-		mk("text", widgets.Text()),
-		mk("link", widgets.Link()),
-		mk("danger", widgets.Danger()),
-		mk("primary-danger", widgets.Primary(), widgets.Danger()),
-		mk("text-danger", widgets.Text(), widgets.Danger()),
-		static("primary-loading", widgets.Primary(), widgets.Loading(true)),
-		static("primary-disabled", widgets.Primary(), widgets.Disabled(true)),
-		static("default-disabled", widgets.Disabled(true)),
+		mk("primary", ant.Primary()),
+		mk("dashed", ant.Dashed()),
+		mk("text", ant.Text()),
+		mk("link", ant.Link()),
+		mk("danger", ant.Danger()),
+		mk("primary-danger", ant.Primary(), ant.Danger()),
+		mk("text-danger", ant.Text(), ant.Danger()),
+		static("primary-loading", ant.Primary(), ant.Loading(true)),
+		static("primary-disabled", ant.Primary(), ant.Disabled(true)),
+		static("default-disabled", ant.Disabled(true)),
 	}
 }
 
@@ -81,11 +80,11 @@ func buttonSpecs() []spec {
 func inputSpecs() []spec {
 	view := func(c *ui.Context) {
 		v := ""
-		widgets.Input(c, &v, widgets.InputLabel("邮箱"), widgets.PlaceholderText("请输入邮箱"))
+		ant.Input(c, &v, ant.InputLabel("邮箱"), ant.PlaceholderText("请输入邮箱"))
 	}
 	disabled := func(c *ui.Context) {
 		v := ""
-		widgets.Input(c, &v, widgets.InputLabel("邮箱"), widgets.PlaceholderText("禁用状态"), widgets.InputDisabled(true))
+		ant.Input(c, &v, ant.InputLabel("邮箱"), ant.PlaceholderText("禁用状态"), ant.InputDisabled(true))
 	}
 	return []spec{
 		{file: "input-default", label: "请输入邮箱", view: view},
@@ -98,9 +97,9 @@ func main() {
 	dark := flag.Bool("dark", false, "使用暗色主题")
 	flag.Parse()
 
-	tk := theme.Light()
+	tk := ant.Light()
 	if *dark {
-		tk = theme.Dark()
+		tk = ant.Dark()
 	}
 	if err := os.MkdirAll(*out, 0o755); err != nil {
 		log.Fatal(err)
@@ -114,9 +113,9 @@ func main() {
 }
 
 // capture 渲染一个变体：默认态必出；label 非空时模拟 hover/pressed/focus。
-func capture(s spec, tk *theme.AntToken, out string) int {
+func capture(s spec, tk *ant.AntToken, out string) int {
 	view := func(c *ui.Context) {
-		theme.Apply(c, tk)
+		ant.Apply(c, tk)
 		ui.Row(c).Padding(48).AlignItems(ui.Center).Children(func() {
 			s.view(c)
 		})

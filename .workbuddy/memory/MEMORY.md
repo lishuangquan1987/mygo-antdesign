@@ -7,7 +7,7 @@
 - 文档统计守卫 `tools/docsite/stats_test.go` 校验中英 README 的控件页/片段/基线/构造函数数
 
 ## 项目概况
-- Ant Design 风格的 MyGo 原生控件库（实现：internal/widgets 换肤 + internal/extra 复杂控件；对外只有 ant/），Go + MyGo ui 即时模式
+- Ant Design 风格的 MyGo 原生控件库（实现全部在 ant/ 一个包里：换肤控件 + 缺口控件 + 主题 + 图标；internal/ 只有共享 helper），Go + MyGo ui 即时模式
 - Gallery 桌面应用（gallery/）展示 99 控件页 / 291 片段 / 1144 张逐示例基线（`scripts/docsite/stats_test.go` 守卫文档数字）
 - 分类对齐 antd 7 大类：通用/布局/导航/数据录入/数据展示/反馈/其他（samples/registry.go + pages.go pageCategory 覆写）
 
@@ -24,18 +24,16 @@
 - **看图/裁剪前先用 pxscan 量出图片真实尺寸与颜色边界**（$TEMP/pxscan）：凭显示尺寸估算坐标会反复误判（曾把 1264×761 的图当 1080×705 分析）
 - 截图基线按平台生效（samples/testdata/golden/manifest.json）；重生成 = 删文件 + 重跑 TestGalleryBaselines / TestControlScreenshots；审计截图 GALLERY_CAPTURE=1；docs 嵌图 WRITE_DOCS_SCREENSHOTS=1
 - 逐示例基线会跳过「含动画」示例（samples/golden_test.go 的 animated 表：Button/状态、反馈/加载中、RemoteImage）——它们没有基线属正常
-- 样式铁律：widgets/extra 只读主题、只用 t.Space/t.Rem（go run ./internal/check 校验）
+- 样式铁律：ant/ 控件只读主题、只用 t.Space/t.Rem（go run ./internal/check 校验，扫描 ant/）
 - MyGo 陷阱：Column 默认 Align Start、Text 块级撑满交叉轴、Scroll 内容无限高（Grow 失效）、ui.Local 跨帧持久化（key 区分）
 - 非撑满演示（Checkbox/Radio/Segmented/ToggleGroup）水平居中是演示卡既定设计（gallery/app.go 非 Fill 宿主 .Center()），非缺陷
-- **`tools/genfacade` 按符号名排序输出**（2026-12-02）：门面与文件布局解耦，拆/改文件名不产生 ant/ant.go diff；`go generate ./widgets` 幂等（CI 有守卫）
 - **截图基线跨平台**：基线平台（Windows）逐字节；其它平台 `GOLDEN_TOLERANCE=1` 走 `internal/golden` 容差（通道差 ≤32、占比 ≤25%，GOLDEN_DIFF_DELTA/RATIO 可覆盖）。CI 的 `visual` 任务在 Ubuntu（装 fonts-noto-cjk）+ macOS 上跑
 - **GitHub Actions：`secrets` 不能用于 `if` 表达式**，否则整份 workflow 被判 Invalid（Actions 出现以文件路径命名的失败 run）；改为 shell 内判断。CI 已加 actionlint（`-shellcheck=` 关闭联动）
 - **API 规则**：位置参数最多 3 个（必要状态），区间/步长/外观走 Option（2026-12-02 统一 12 个构造函数，AGENTS.md 2.3）
 - **设计 Token 导出**：`make tokens` → `tokens/*.json` + `tokens.css`，CI `-check` 守卫；改 theme 预设后必须重跑
 - 上游 mygo 缺陷：ui/date.go 的日历标题 `.Grow(1)` 在 Shrink(0) 容器里把整行撑满宽（widgets/native.go 的 Calendar 已包一层内容宽 Row 规避）
 
-- **统一入口 `ant/`**（2026-12-02）：由 `tools/genfacade` 从 internal/{widgets,theme,extra,icon} 生成（588 符号），使用者只 import `…/ant`；跨包重名用 renames 显式改名（图标常量 → `IconXxx`，`widgets.Icon` → `SVGIcon`），未登记冲突生成失败
-- **改任何导出符号后必须 `go generate ./widgets`**（CI 会重新生成并 diff，ant/ant.go 过期即红）
+- **统一入口 `ant/`，且不再有生成门面**（2026-12-03）：widgets/theme/extra/icon 四包与 internal/variant.go 已直接并入 `ant/`（package ant，按职责分文件），`tools/genfacade` 与 `go generate` 步骤已删除——改导出符号不需要任何生成操作。重名约定保留：图标常量 → `IconXxx`，接收 *ui.SVG 的 `SVGIcon`。`internal/` 不得 import `ant`（会循环）；`SelectionBg` 留在 internal/style.go
 
 ## 基线资产
 - samples/testdata/golden/gallery-*.png（3 张 960×640）、samples/testdata/golden/controls/（逐示例 4 组合）
@@ -43,5 +41,5 @@
 
 ## 版本状态
 - v0.6.0 已发布；Unreleased 已累积 0.7 内容（API 统一、Token 导出、容差基线、打包清单、预览减重）
-- 覆盖率 85.6%（`go test -cover -coverpkg=./widgets,./extra,./theme,./icon,./internal ...`）
+- 覆盖率口径：`go test -cover -coverpkg=./ant,./internal ./ant ./internal`（CI 同）
 - 待人工：建 homebrew-tap / scoop-bucket 仓库 + PACKAGING_PUSH_TOKEN；Social Preview 图；awesome-go 需 5 个月历史（2027-04-26 后）与英文文档

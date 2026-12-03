@@ -5,7 +5,7 @@ description: 本仓库（mygo-antdesign）的控件视觉截图与 antd 规范�
 
 # visual-audit：控件状态截图 + antd 规范审查
 
-三条工作流，可独立执行，也可按 A→B→C 完整走一遍。**全程遵守 AGENTS.md 第 2 节样式铁律**：颜色只来自主题、间距只用 `t.Space()/t.Rem()`、状态映射集中在 `internal/variant.go`。
+三条工作流，可独立执行，也可按 A→B→C 完整走一遍。**全程遵守 AGENTS.md 第 2 节样式铁律**：颜色只来自主题、间距只用 `t.Space()/t.Rem()`、状态映射集中在 `ant/variant.go`。
 
 ## 工作流 A：生成控件状态截图
 
@@ -24,7 +24,7 @@ go run ./tools/statecapture -out .audit    # 自定义输出目录
 1. 用图片查看工具逐张审读 `images/` 下的状态截图（默认 vs hover vs pressed 逐张对比，可用像素对比确认色阶方向）。
 2. 对照 [REFERENCE.md](REFERENCE.md) 第 3 节的 antd v5 规范检查表逐项核对：颜色、色阶方向（hover 提亮 / pressed 加深）、描边、圆角、尺寸、状态行为。
 3. **发现违规立即修代码**，修复路径：
-   - 状态颜色映射不对 → 改 `internal/variant.go`（不要在控件里写分支）；
+   - 状态颜色映射不对 → 改 `ant/variant.go`（不要在控件里写分支）；
    - 基础 token 值不对 → 改 `theme/` 的 AntToken 映射；
    - 布局/度量不对 → 改对应控件文件。
 4. 修复后重新跑工作流 A 复核，直至全部符合规范；再跑基线回归并更新基线（见第 5 节）。

@@ -13,26 +13,27 @@
 4. 提供标准与紧凑两套密度（上位机 / IDE 场景）。
 5. 每个控件配可运行示例（不同主题/尺寸/密度/状态），由 Gallery 展示。
 
-当前状态：**v0.6.0 已发布，0.7 开发中**——`ant`（唯一公开包）、`internal/{widgets,theme,extra,icon}`、`samples/`、`gallery/` 均已落地并持续扩展（158 个控件构造函数、13 个示例分组 / 291 个示例片段）。先读 `AGENTS.md` 本文件、`docs/design/06-development-plan.md`（含 WBS 状态与进度章节）与现有控件实现风格再动手；文档中的「状态」列必须与代码一致，不要写成已完成。
+当前状态：**v0.6.0 已发布，0.7 开发中**——`ant`（唯一包，控件 / 主题 / 缺口控件 / 图标的实现都在其中）、`samples/`、`gallery/` 均已落地并持续扩展（158 个控件构造函数、13 个示例分组 / 291 个示例片段）。先读 `AGENTS.md` 本文件、`docs/design/06-development-plan.md`（含 WBS 状态与进度章节）与现有控件实现风格再动手；文档中的「状态」列必须与代码一致，不要写成已完成。
 
 ## 2. 必须遵守的硬规则
 
 ### 2.1 样式铁律（违反会导致主题/密度切换失效）
 
-1. **颜色只能来自主题**：控件内部一律用 `c.Theme()` 的字段（`Text`、`TextMuted`、`Surface`、`Border`、`Accent`、`Danger`、`Warning`、`Success`、`Focus`、`Inverse` 等），或 `internal/variant.go` 的映射函数。禁止在 `internal/widgets`、`internal/extra` 中写裸 `ui.Hex("#...")`。图标数据（`internal/icon`）是唯一豁免。
+1. **颜色只能来自主题**：控件内部一律用 `c.Theme()` 的字段（`Text`、`TextMuted`、`Surface`、`Border`、`Accent`、`Danger`、`Warning`、`Success`、`Focus`、`Inverse` 等），或 `internal/variant.go` 的映射函数。禁止在 `ant/` 的控件代码里写裸 `ui.Hex("#...")`。Token 真源（`ant/preset.go`）与图标数据（`ant/icons_gen.go`）是仅有的豁免。
 2. **间距只能走主题度量**：所有 `Padding`/`Gap`/`Margin`/`Size` 用 `t.Space(n)` 或 `t.Rem(n)`，禁止裸像素字面量。1px 描边、焦点环宽度等视觉基准例外。
-3. **状态样式集中管理**：hover / pressed / disabled / selected / focus 的颜色映射统一放 `internal/variant.go`，不要在每个控件里各写一套分支。
+3. **状态样式集中管理**：hover / pressed / disabled / selected / focus 的颜色映射统一放 `ant/variant.go`，不要在每个控件里各写一套分支。
 4. **主题单一真源**：控件只读 `c.Theme()`，不直接读 `AntToken`，不自行 `SetTheme`（主题切换由应用/theme 层负责）。
 
 ### 2.2 架构边界
 
-- `ant/`：**唯一公开包**（其他模块只能导入它），由 `tools/genfacade` 从 `internal/` 下四个包
-  生成别名与转发函数（`go generate ./ant` 更新，CI 守卫不过期）。新增导出符号后必须重新生成。
-- `internal/widgets`：与 MyGo 原生控件一一对应的换肤实现，只依赖 `internal/theme` 与 MyGo `ui`。
-- `internal/extra`：缺口控件（antd 有 mygo 无），同样只依赖 `internal/theme` 与 `ui`。
-- `internal/theme`：`AntToken` → `ui.Theme` 的唯一桥接层，含 `Apply`（全局）/`Sub`（局部 `ui.Themed`）。
-- `internal/icon`：从 antd SVG 生成的 Go 路径常量，带 `go:generate`。
-- `internal/`（其余）：共享私有 helper（状态映射、度量、静态检查、内化二维码、golden 比对）。
+- `ant/`：**唯一公开包**（其他模块只能导入它），目录与包名一致，**没有生成代码 / 转发层**——改导出符号不需要任何生成步骤。包内按职责分文件：
+  - 与 MyGo 原生控件一一对应的换肤实现：`button.go` / `input.go` / `table.go` / `form.go` …
+  - 缺口控件（antd 有 mygo 无）：`tree.go` / `upload.go` / `transfer.go` / `carousel.go` …
+  - 主题：`theme.go` / `token.go` / `preset.go` / `bridge.go` / `export.go`，`AntToken` → `ui.Theme` 的唯一桥接层，含 `Apply`（全局）/`Sub`（局部 `ui.Themed`）
+  - 图标：`icon.go` / `icons_gen.go`（由 `tools/genicons` 从 antd SVG 生成，勿手改）
+  - 状态样式 `variant.go`（hover / pressed / disabled / selected 的颜色映射）
+  - 跨类重名约定：图标常量与控件同名时加 `Icon` 前缀（`IconCalendar`、`IconUpload`）；接收 `*ui.SVG` 的构造函数叫 `SVGIcon`，`Icon` 留给 antd 内置图标。
+- `internal/`：共享私有 helper（度量、填充色派生、静态检查、内化二维码、golden 比对），**不得依赖 `ant`**（否则循环导入）。
 - `samples/`：按分类分组的示例源码（真实可编译代码，`go:embed` 提取片段），在 `registry.go` 定义、由 `gallery/main.go` 显式注册。
 - `gallery/`：示例展示应用，遍历注册表渲染；**不硬编码任何控件示例清单**。
 - **禁止**跨控件硬编码颜色/间距，禁止控件之间循环依赖。
@@ -66,8 +67,8 @@ go test -count=1 ./...
 # 静态一致性检查（CI 门禁）
 go run ./internal/check
 
-# 重新生成图标
-go generate ./internal/icon
+# 重新生成图标（新增 antd SVG 后；参数为 svg 目录与输出文件）
+go run ./tools/genicons <svg目录> ant/icons_gen.go
 ```
 
 > 可选：仓库根目录提供 `Makefile`（`make run` / `make build` / `make check` / `make baselines`）；Windows 可用 Git Bash/WSL 或直接执行上面的 go 命令。
@@ -112,7 +113,7 @@ go test ./gallery -run TestGalleryBaselines # 示例截图 diff 通过（改控�
 - **一个任务一个提交**，不要把多个无关任务堆进一次提交；也不要一个任务拆成多次碎片提交。
 - 先 `git add -A`，再提交；提交前用 `git status` 确认没有误纳入的文件（临时文件、截图大文件等）。
 - 提交信息格式：`<type>: <中文描述>`，type 取 `feat` / `fix` / `docs` / `test` / `refactor` / `chore`。
-  - 示例：`feat(widgets): 实现 Button 六种变体及示例` / `fix(theme): 修正紧凑档焦点环偏移`。
+  - 示例：`feat(ant): 实现 Button 六种变体及示例` / `fix(theme): 修正紧凑档焦点环偏移`。
 
 ### 5.3 推送
 
@@ -159,4 +160,4 @@ git push origin main
 
 - 遵循标准 Go 风格（`gofmt` / `go vet`）。
 - 中文文档，代码注释用英文或中文均可，保持文件内一致。
-- 提交信息用中文，格式：`docs: ...` / `feat(widgets): ...` / `fix(theme): ...`。
+- 提交信息用中文，格式：`docs: ...` / `feat(ant): ...` / `fix(ant): ...` / `feat(gallery): ...`。

@@ -205,7 +205,7 @@ GALLERY_CAPTURE=1 GALLERY_CAPTURE_PAGES="Button,Table,Modal" \
 - [ ] 字号下限：antd 最小字号 12px（fontSizeSmall）；低于 12px 的文本在 DirectWrite 下必然发虚，发现即改用 `internal.FontText`
 - [ ] 代码区（展开态）语法高亮正常、行号区无错位
 
-**发现问题的修复路径**：布局/排版改 `gallery/`（`app.go` 的 demoCard/header/sidebar、`home.go`）；示例内容改 `samples/<分组>/demo.go` 对应 `XxxDemo`；控件本体视觉改 `internal/widgets/`、`internal/extra/`（状态色映射必须在 `internal/variant.go`）。
+**发现问题的修复路径**：布局/排版改 `gallery/`（`app.go` 的 demoCard/header/sidebar、`home.go`）；示例内容改 `samples/<分组>/demo.go` 对应 `XxxDemo`；控件本体视觉改 `ant/`、`ant/`（状态色映射必须在 `internal/variant.go`）。
 
 ## 5. 已知坑位
 

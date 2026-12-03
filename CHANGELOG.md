@@ -22,6 +22,12 @@
 
 ### 变更
 
+- **实现全部并入 `ant/`，不再有生成门面（破坏性：仅影响直接导入 `internal/*` 的仓库内代码，`ant` 的公开 API 不变）**：
+  `internal/{widgets,theme,extra,icon}` 四个包的源码与 `internal/variant.go` 直接移入 `ant/`，统一为 `package ant`；删除 `tools/genfacade`、`ant/generate.go` 与 CI 的门面过期检查，**改导出符号后不再需要 `go generate`**。
+  - 对外符号与原门面完全一致（含 `SVGIcon`、`IconCalendar` 等改名）；`internal/` 只保留共享 helper（度量、填充色、`SelectionBg`、静态检查、内化二维码、golden）。
+  - `internal/check` 改为扫描 `ant/`（豁免 `preset.go`、`icons_gen.go`、`icon.go`、`variant.go`）；CI 的竞态 / 覆盖率口径改为 `./ant` + `./internal`。
+  - samples / gallery / tools 中对四个包的直接导入改为 `ant`；README（中英）、AGENTS、CONTRIBUTING、FAQ、设计文档同步。
+
 - **README 改为英文主文档**：`README.md` 重写为英文（定位、架构、安装、快速开始、主题、Token、控件覆盖、目录结构、开发与发版），中文作为补充放在 `README.zh-CN.md` 并在两处互相链接；删除 `README.en.md`。`gallery/quickstart_test.go` 现在同时校验中英两份 README 的「快速开始」代码块。
 - **实现包下沉 `internal/`（破坏性）**：`widgets` / `theme` / `extra` / `icon` 移到 `internal/` 下，`ant` 成为**唯一可导入**的包（Go 的 internal 规则在编译期保证）。目录/包名不一致随之消失（`internal/widgets` 的包名就是 `widgets`）。
   - `tools/genfacade` 源目录改为 `internal/*`；`//go:generate` 移到 `ant/generate.go`，命令变为 `go generate ./ant`。

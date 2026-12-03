@@ -130,7 +130,7 @@ ant.Apply(c, ant.Light(ant.WithPrimary(ui.Hex("#1677ff")), ant.WithDensity(ant.C
 
 ### 4.2 样式铁律（密度/主题可切换的前提）
 
-1. 颜色只能来自 `c.Theme()` 字段或 `internal/variant.go` 的映射函数。
+1. 颜色只能来自 `c.Theme()` 字段或 `ant/variant.go` 的映射函数。
 2. 间距只能写 `t.Space(n)` / `t.Rem(n)`，禁止裸像素（0 与 1px 描边豁免）。
 3. 1px 描边、焦点环宽度等视觉基准保持固定。
 4. 状态样式（hover/pressed/disabled/selected/focus）集中在 `variant.go`，禁止各控件各写一套。
@@ -161,7 +161,7 @@ ant.Apply(c, ant.Light(ant.WithPrimary(ui.Hex("#1677ff")), ant.WithDensity(ant.C
 | A3 | `theme/bridge.go`：Token → `ui.Theme`，含 `WithAccent` 色阶 | 2 | ✅ | `bridge.go` |
 | A4 | `theme/preset.go`：亮/暗/紧凑预设、品牌色 | 2 | ✅ | `preset.go` |
 | A5 | `theme/theme.go`：`Apply` / `Sub` | 1 | ✅ | `theme.go` |
-| A6 | `internal/variant.go` + `metrics.go` | 2 | ✅ | 状态色与三档尺寸 |
+| A6 | `ant/variant.go` + `metrics.go` | 2 | ✅ | 状态色与三档尺寸 |
 | A7 | 静态检查 | 1 | ✅ | `internal/check/main.go` |
 | A8 | `gallery/` 应用骨架 + 无窗口 PNG 入口 | 2 | ✅ | `gallery/app.go` |
 | | **小计** | **13** | | |
@@ -291,7 +291,7 @@ WBS A–F 全部完成（见 §11），v0.3.0 已发布。以下为后续可选�
 | --- | --- | --- |
 | A1 骨架 | `go.mod`（mygo v0.10.0）、CI、ADR 0001/0002 | CI 全绿 |
 | A2–A5 主题层 | `theme/`：AntToken、antd v5 亮暗预设、桥接（WithAccent 色阶）、Apply/Sub | 单测 + NewTester 闭环 |
-| A6 helpers | `internal/metrics.go`（三档尺寸 × 密度）、`internal/variant.go`（按钮状态色） | 随 Button 测试 |
+| A6 helpers | `internal/metrics.go`（三档尺寸 × 密度）、`ant/variant.go`（按钮状态色） | 随 Button 测试 |
 | A7 静态检查 | `internal/check`：禁裸颜色/裸间距（0 值豁免） | 工具自验证 |
 | B1–B5、B7–B9、B11 主体 | Button/Typography/Divider/Layout/Input/Select/Checkbox/Radio/Switch/Slider/Rate/Segmented/Select/Combobox/DatePicker/TimePicker/Table/Tag/Badge/Avatar/Card/Alert/Modal/Message/Notify/Progress/Confirm/Breadcrumb/Tabs/Dropdown/Pagination/Steps（部分控件仍有未做项，见 §5） | 各控件单测 + 4 主题组合截图 |
 | C 缺口首批 | `extra/`：Tree/Upload/Transfer/Carousel/QRCode | 交互测试 + 视觉核查 |
@@ -326,7 +326,7 @@ WBS A–F 全部完成（见 §11），v0.3.0 已发布。以下为后续可选�
 
 ### 11.4 关键实现决策（实现期新增）
 
-- 包名 `widgets`（目录 `internal/widgets/`），对外统一由 `ant` 导出；示例目录 `samples/<分组>`，包名 `sample`。
+- 包名 `ant`（目录 `ant/`，目录与包名一致）；示例目录 `samples/<分组>`，包名 `sample`。
 - MyGo v0.10.0 无 `OnClick`：`ant.OnClick` 用 `ui.Local` 上升沿实现，一次点击只触发一次。
 - `Wrap()` 无参（与早期设计文档 `Wrap(true)` 不同）。
 - 品牌色与系统偏好冲突：`Apply` 默认不跟随系统强调色（ADR 0002）。

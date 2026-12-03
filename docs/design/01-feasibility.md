@@ -73,10 +73,10 @@ Ant Design 有而 MyGo 无的控件（分页、级联选择、穿梭框、上传
 ┌──────────────────────────────────────────────────────────┐
 │  应用层   用户代码：ui.View(app.view) + 主题选择器          │
 ├──────────────────────────────────────────────────────────┤
-│  控件层   internal/widgets/ 换肤控件   ·   internal/extra/ 缺口控件           │
+│  控件层   ant/  换肤控件 · 缺口控件 · 主题 · 图标（同一包）│
 │           （函数签名对齐 MyGo，外观对齐 Ant Design）        │
 ├──────────────────────────────────────────────────────────┤
-│  主题层   internal/theme/ AntToken → ui.Theme 映射 · 预设 · 密度档   │
+│  主题层   ant/  AntToken → ui.Theme 映射 · 预设 · 密度档  │
 ├──────────────────────────────────────────────────────────┤
 │  底座层   MyGo package ui：Theme / Base / Element / 颜色    │
 └──────────────────────────────────────────────────────────┘
@@ -89,8 +89,8 @@ Ant Design 有而 MyGo 无的控件（分页、级联选择、穿梭框、上传
 | 维度 | 现状 |
 | --- | --- |
 | 主题层 | ✅ `AntToken` + `Light()` / `Dark()` + `Apply` / `Sub`，单测覆盖映射与密度 |
-| 换肤控件 | ✅ `internal/widgets/`（包 `widgets`，由 `ant` 导出）137 个构造函数，覆盖 MyGo 绝大多数原生控件与 Base 原语 |
-| 缺口控件 | ✅ `internal/extra/` 7 个（Tree / Upload / Transfer / Carousel / QRCode / Cascader / TreeSelect）+ `internal/widgets/` 内自建（Pagination / Steps / Alert / Card / Tag / Badge / Empty / Result / Skeleton / Statistic / Descriptions / Timeline / Spin 等） |
+| 换肤控件 | ✅ `ant/` 137 个构造函数，覆盖 MyGo 绝大多数原生控件与 Base 原语 |
+| 缺口控件 | ✅ `ant/` 7 个（Tree / Upload / Transfer / Carousel / QRCode / Cascader / TreeSelect）+ 同包内自建（Pagination / Steps / Alert / Card / Tag / Badge / Empty / Result / Skeleton / Statistic / Descriptions / Timeline / Spin 等） |
 | 图标 | ✅ 44 个 antd outlined 常量 + `ant.Icon` |
 | 示例 | ◐ 13 个示例分组 / 84 个示例片段；按全覆盖矩阵继续补齐 |
 | Gallery | ✅ 侧栏 + 搜索 + 分类目录 + 卡片流 + 主题/密度/字号/全局尺寸/品牌色切换 + 亮暗/密度并排对比 + `ui/editor` 只读代码视图 |

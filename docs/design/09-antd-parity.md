@@ -11,15 +11,15 @@
 
 | Token | antd v5 默认 | 本库实现 | 位置 |
 | --- | --- | --- | --- |
-| `colorPrimary` | `#1677ff` | 同 | `internal/theme/` |
+| `colorPrimary` | `#1677ff` | 同 | `ant/` |
 | `borderRadius` | 6 | 6（紧凑 4） | `ant.WithDensity` |
 | `controlHeight` / `SM` / `LG` | 32 / 24 / 40 | `Space(8)` / `Space(6)` / `Space(10)` | `internal/metrics.go` |
 | `fontSize` | 14 | 14（紧凑 13） | `theme` |
 | `paddingContentHorizontal` | 16 | `Space(4)` | `internal.ControlPaddingX` |
 | `colorBorder` | `#d9d9d9` | `Theme.Border` | `theme` |
 | `colorBgContainer` | `#ffffff` | `Theme.Surface` | `theme` |
-| `colorFillAlter`（表头） | `#fafafa` | `Background.Mix(Surface, 0.5)` | `internal/widgets/table.go` |
-| 焦点环 | 1px 主色边 + 2px `rgba(5,145,255,.1)` 阴影 | 同（`Shadow(0,0,0,2,Accent·12%)`） | `internal/widgets/input.go` |
+| `colorFillAlter`（表头） | `#fafafa` | `Background.Mix(Surface, 0.5)` | `ant/table.go` |
+| 焦点环 | 1px 主色边 + 2px `rgba(5,145,255,.1)` 阴影 | 同（`Shadow(0,0,0,2,Accent·12%)`） | `ant/input.go` |
 
 ## 2. 本轮已校准的细节
 

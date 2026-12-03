@@ -11,7 +11,7 @@
 
 `ant.Apply` **默认不跟随**系统强调色 / 高对比度 / 文字缩放，保证 Ant Design 品牌色忠实呈现。
 
-当前实现（`internal/theme/theme.go` + `internal/theme/bridge.go`，由 `ant` 导出）：
+当前实现（`ant/theme.go` + `ant/bridge.go`，由 `ant` 导出）：
 
 - `Apply(c, t)` 只做 `c.SetTheme(t.toTheme())`；
 - `toTheme()` 按 `isDark` 选择 `ui.LightTheme()` / `ui.DarkTheme()` 基底，写入 Token 映射，再 `WithAccent(Primary)` 派生成套色阶；

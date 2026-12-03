@@ -8,7 +8,7 @@ import (
 
 	"github.com/egoist/mygo/ui"
 
-	"github.com/lishuangquan1987/mygo-antdesign/internal/theme"
+	"github.com/lishuangquan1987/mygo-antdesign/ant"
 	samples "github.com/lishuangquan1987/mygo-antdesign/samples"
 	"github.com/lishuangquan1987/mygo-antdesign/samples/display"
 	"github.com/lishuangquan1987/mygo-antdesign/samples/divider"
@@ -63,15 +63,15 @@ func TestDemoCompleteness(t *testing.T) {
 func TestDemoViewsRenderAllThemes(t *testing.T) {
 	for _, dc := range demos {
 		for _, s := range dc.d.Samples {
-			for _, tk := range []*theme.AntToken{
-				theme.Light(),
-				theme.Dark(),
-				theme.Light(theme.WithDensity(theme.Compact)),
+			for _, tk := range []*ant.AntToken{
+				ant.Light(),
+				ant.Dark(),
+				ant.Light(ant.WithDensity(ant.Compact)),
 			} {
 				token := tk
 				v := s.View
 				tt := ui.NewTester(func(c *ui.Context) {
-					theme.Apply(c, token)
+					ant.Apply(c, token)
 					v(c)
 				}, 480, 240)
 				tt.Frame()

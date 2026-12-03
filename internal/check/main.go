@@ -2,12 +2,13 @@
 //
 //	go run ./internal/check
 //
-// 扫描 internal/widgets 与 internal/extra 的非测试 Go 文件，禁止：
+// 扫描 ant/（控件 / 主题 / 缺口控件 / 图标同在一个包）的非测试 Go 文件，禁止：
 //   - 裸颜色：ui.Hex( / ui.RGB( / ui.RGBA(（颜色必须来自主题）
 //   - 裸间距：Padding/Gap/Margin/Size( 后直接跟数字字面量
 //     （间距必须走 t.Space / t.Rem）
 //
-// 豁免：internal/theme（Token 真源）、internal/icon（SVG 数据）、*_test.go、goldens。
+// 豁免：preset.go（Token 真源）、icons_gen.go / icon.go（图标）、variant.go（派生色）、
+// *_test.go、goldens，见 exemptFiles。
 package main
 
 import (
@@ -21,8 +22,14 @@ import (
 	"strings"
 )
 
-// 扫描的目录；缺失的目录（如 internal/extra 尚未创建）自动跳过。
-var targets = []string{"internal/widgets", "internal/extra"}
+// 扫描的目录。
+var targets = []string{"ant"}
+
+// 不检查的文件（按文件名）：
+//   - preset.go / icons_gen.go：Token 真源与生成的图标数据本身就要写颜色；
+//   - icon.go：SVG 解析失败时的占位文本字号；
+//   - variant.go：hover/pressed 派生色需把主题色与纯黑 / 纯白混合。
+var exemptFiles = map[string]bool{"preset.go": true, "icons_gen.go": true, "icon.go": true, "variant.go": true}
 
 // 禁止的裸颜色构造。
 var rawColorFns = map[string]bool{
@@ -169,13 +176,14 @@ func main() {
 	var all []string
 	for _, dir := range targets {
 		if _, err := os.Stat(dir); err != nil {
-			continue // extra/ 等尚不存在
+			continue // 目录不存在时跳过
 		}
 		err := filepath.Walk(dir, func(path string, info os.FileInfo, err error) error {
 			if err != nil {
 				return err
 			}
-			if info.IsDir() || !strings.HasSuffix(path, ".go") || strings.HasSuffix(path, "_test.go") {
+			if info.IsDir() || !strings.HasSuffix(path, ".go") || strings.HasSuffix(path, "_test.go") ||
+				exemptFiles[info.Name()] {
 				return nil
 			}
 			all = append(all, checkFile(path)...)
@@ -193,5 +201,5 @@ func main() {
 		}
 		os.Exit(1)
 	}
-	fmt.Println("样式铁律检查通过（internal/widgets、internal/extra 无裸颜色与裸间距）")
+	fmt.Println("样式铁律检查通过（ant/ 无裸颜色与裸间距）")
 }

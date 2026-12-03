@@ -5,8 +5,8 @@ import (
 
 	"github.com/egoist/mygo/ui"
 
+	"github.com/lishuangquan1987/mygo-antdesign/ant"
 	"github.com/lishuangquan1987/mygo-antdesign/internal"
-	"github.com/lishuangquan1987/mygo-antdesign/internal/theme"
 )
 
 // TestSizeOfNormalizesZero SizeKind 的零值是 SizeSmall；控件配置里
@@ -26,7 +26,7 @@ func TestSizeOfNormalizesZero(t *testing.T) {
 func TestControlHeightMatchesAntd(t *testing.T) {
 	var tk *ui.Theme
 	tt := ui.NewTester(func(c *ui.Context) {
-		theme.Apply(c, theme.Light())
+		ant.Apply(c, ant.Light())
 		tk = c.Theme()
 	}, 120, 60)
 	tt.Frame()

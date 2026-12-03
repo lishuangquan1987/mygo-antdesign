@@ -13,8 +13,8 @@ import (
 
 	"github.com/egoist/mygo/ui"
 
+	"github.com/lishuangquan1987/mygo-antdesign/ant"
 	"github.com/lishuangquan1987/mygo-antdesign/internal/golden"
-	"github.com/lishuangquan1987/mygo-antdesign/internal/theme"
 )
 
 // controlManifest 记录逐示例基线的生成平台（字体栈不同会导致跨平台像素差异）。
@@ -27,15 +27,15 @@ type controlManifest struct {
 type controlCombo struct {
 	name    string
 	dark    bool
-	density theme.Density
+	density ant.Density
 }
 
 // controlCombos 与 Gallery 级基线保持一致的 4 种组合。
 var controlCombos = []controlCombo{
-	{"light-standard", false, theme.Comfortable},
-	{"dark-standard", true, theme.Comfortable},
-	{"light-compact", false, theme.Compact},
-	{"dark-compact", true, theme.Compact},
+	{"light-standard", false, ant.Comfortable},
+	{"dark-standard", true, ant.Comfortable},
+	{"light-compact", false, ant.Compact},
+	{"dark-compact", true, ant.Compact},
 }
 
 // controlFile 把示例名与组合转成安全文件名。
@@ -75,11 +75,11 @@ func TestControlScreenshots(t *testing.T) {
 
 	render := func(s func(*ui.Context), cb controlCombo) []byte {
 		view := func(c *ui.Context) {
-			token := theme.Light(theme.WithDensity(cb.density))
+			token := ant.Light(ant.WithDensity(cb.density))
 			if cb.dark {
-				token = theme.Dark(theme.WithDensity(cb.density))
+				token = ant.Dark(ant.WithDensity(cb.density))
 			}
-			theme.Apply(c, token)
+			ant.Apply(c, token)
 			// 基线画布保持页面底色（colorBgLayout）：主题桥接把
 			// Theme.Background 映射为容器色后，窗口底默认是白色，
 			// 这里显式铺一层页面底色，逐示例基线仍是「页面上的控件」。

@@ -12,8 +12,8 @@ body:
     attributes:
       label: 领域
       options:
-        - 控件（internal/widgets）
-        - 缺口控件（internal/extra）
+        - 控件（ant/，与 MyGo 原生控件对应）
+        - 缺口控件（ant/，antd 有而 MyGo 没有的控件）
         - 主题 / 密度
         - 图标
         - Gallery / 示例

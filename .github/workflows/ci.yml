@@ -45,10 +45,6 @@ jobs:
             echo "$out"
             exit 1
           fi
-          if [ -f ant/ant.go ]; then
-            go generate ./ant   # 门面包需与 widgets 导出符号一致（go generate 不改变工作区则通过）
-            git diff --exit-code -- ant/ant.go || { echo "ant/ant.go 过期：请运行 go generate ./ant 并提交"; exit 1; }
-          fi
 
       - name: go vet
         run: go vet ./...
@@ -64,15 +60,13 @@ jobs:
         run: go test -count=1 ./...
 
       - name: 竞态检测（核心包）
-        run: go test -race -count=1 ./internal/...
+        run: go test -race -count=1 ./ant/... ./internal/...
 
       - name: 覆盖率
         run: |
           set -euo pipefail
-          # 口径：四个实现包 + internal 核心（不含内化的第三方 qrcode 与工具目录）
-          go test -coverprofile=coverage.out \
-            -coverpkg=./internal/widgets,./internal/theme,./internal/extra,./internal/icon,./internal \
-            ./internal/widgets ./internal/theme ./internal/extra ./internal/icon ./internal
+          # 口径：ant 包（控件 / 主题 / 缺口控件 / 图标）+ internal 核心（不含内化的第三方 qrcode 与工具目录）
+          go test -coverprofile=coverage.out -coverpkg=./ant,./internal ./ant ./internal
           go tool cover -func=coverage.out | tail -1
 
       - name: 样式铁律静态检查

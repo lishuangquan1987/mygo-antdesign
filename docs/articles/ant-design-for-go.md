@@ -24,7 +24,7 @@ Ant Design 把这些答案写成了 Token。这套库做的事，就是把那些
 
 - **MyGo** 负责窗口、绘制、事件、文本排版；
 - **AntToken → ui.Theme** 是唯一的桥接层，控件只读 `c.Theme()`；
-- **ant** 是唯一公开包：`internal/widgets` 是「与 MyGo 原生控件同名」的换肤实现，`internal/extra` 是 antd 有、MyGo 没有的缺口控件（Transfer、TreeSelect、Cascader、Upload 等），`internal/theme` 与 `internal/icon` 分别是 Token 桥接与图标数据；门面把它们合并成一次 import。
+- **ant** 是唯一公开包：控件按职责分文件：与 MyGo 原生控件同名的换肤实现（button.go、input.go…）、antd 有而 MyGo 没有的缺口控件（Transfer、TreeSelect、Cascader、Upload 等）、Token 桥接与图标数据，都在同一个包里，一次 import 即可。
 
 即时模式的心智没有变，还是 `view = f(state)`：
 
@@ -49,12 +49,12 @@ func View(c *ui.Context) {
 为了不靠自觉，我把这条做成了静态门禁：
 
 ```bash
-go run ./internal/check   # 扫描 internal/widgets、internal/extra 的裸颜色/裸间距，CI 直接失败
+go run ./internal/check   # 扫描 ant、ant 的裸颜色/裸间距，CI 直接失败
 ```
 
 ### 2. 状态样式集中在一处
 
-hover / pressed / disabled / selected / focus 的色值映射统一放在 `internal/variant.go`。否则每个控件都会长出自己的一套「我觉得禁用应该这样」，几十个控件之后就是几十种灰。
+hover / pressed / disabled / selected / focus 的色值映射统一放在 `ant/variant.go`。否则每个控件都会长出自己的一套「我觉得禁用应该这样」，几十个控件之后就是几十种灰。
 
 ### 3. 视觉回归是像素级的
 
@@ -118,7 +118,7 @@ import (
 	"github.com/egoist/mygo/ui"
 
 	"github.com/lishuangquan1987/mygo-antdesign/ant"
-	"github.com/lishuangquan1987/mygo-antdesign/internal/theme"
+	"github.com/lishuangquan1987/mygo-antdesign/ant"
 )
 
 type App struct {

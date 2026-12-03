@@ -20,7 +20,7 @@ import (
 	"path/filepath"
 	"strings"
 
-	"github.com/lishuangquan1987/mygo-antdesign/internal/theme"
+	"github.com/lishuangquan1987/mygo-antdesign/ant"
 )
 
 func main() {
@@ -64,15 +64,15 @@ func main() {
 type preset struct {
 	name  string // light-standard
 	label string // 亮色 · 标准密度
-	token *theme.AntToken
+	token *ant.AntToken
 }
 
 func presets() []preset {
 	return []preset{
-		{"light-standard", "亮色 · 标准密度", theme.Light()},
-		{"dark-standard", "暗色 · 标准密度", theme.Dark()},
-		{"light-compact", "亮色 · 紧凑密度", theme.Light(theme.WithDensity(theme.Compact))},
-		{"dark-compact", "暗色 · 紧凑密度", theme.Dark(theme.WithDensity(theme.Compact))},
+		{"light-standard", "亮色 · 标准密度", ant.Light()},
+		{"dark-standard", "暗色 · 标准密度", ant.Dark()},
+		{"light-compact", "亮色 · 紧凑密度", ant.Light(ant.WithDensity(ant.Compact))},
+		{"dark-compact", "暗色 · 紧凑密度", ant.Dark(ant.WithDensity(ant.Compact))},
 	}
 }
 
@@ -94,14 +94,14 @@ func render() (map[string][]byte, error) {
 
 	for i, p := range presets() {
 		tokens := map[string]string{}
-		for _, e := range theme.Export(p.token) {
+		for _, e := range ant.Export(p.token) {
 			tokens[e.Name] = e.Value
 		}
 		data, err := json.MarshalIndent(jsonPreset{
 			Name:    p.name,
 			Label:   p.label,
-			Theme:   theme.ThemeName(p.token),
-			Density: theme.DensityName(p.token.Density),
+			Theme:   ant.ThemeName(p.token),
+			Density: ant.DensityName(p.token.Density),
 			Tokens:  tokens,
 		}, "", "  ")
 		if err != nil {
@@ -114,7 +114,7 @@ func render() (map[string][]byte, error) {
 			selector = ".ant-" + p.name
 		}
 		css.WriteString("\n")
-		css.WriteString(theme.ExportCSS(selector, p.token))
+		css.WriteString(ant.ExportCSS(selector, p.token))
 	}
 	files["tokens.css"] = []byte(css.String())
 

@@ -6,7 +6,7 @@
 > 本表只把 `package ui` **实际存在的导出名**作为映射来源；早期草案里写错的 `ui.Dialog`、`ui.Input`、`ui.Tooltip`、`ui.Chart` 等名字已全部修正（见 §八 勘误表）。
 >
 > **命名规则**：MyGo 与 antd 有同类型控件时，**以 MyGo 命名为准**（如 `Breadcrumbs`、`Avatar`、`NumberInput`、`Progress`、`Rating`、`Spinner`、`RangeSlider`）；早期 antd 名保留为别名。
-> **入口**：使用者只需 `import "…/mygo-antdesign/ant"` —— 门面包同时导出 `widgets` / `theme` / `extra` / `icon` 的全部导出符号（由 `tools/genfacade` 生成）；下表的 `ant.X` 均可直接使用。**全量清单以 §九 覆盖审计为准**，§一~§八 为历史条目，若有冲突以 §九 为准。
+> **入口**：使用者只需 `import "…/mygo-antdesign/ant"` —— 控件、主题、缺口控件与图标都在这一个包里；下表的 `ant.X` 均可直接使用。**全量清单以 §九 覆盖审计为准**，§一~§八 为历史条目，若有冲突以 §九 为准。
 
 ## 映射图例
 
@@ -15,7 +15,7 @@
   - `Base` — 用对应的 `XxxBase` 重建外观（需要自定义内部结构）
   - `组合` — 用若干基础 Element / 控件拼装
   - `原生` — 不包装，直接使用 MyGo 控件，仅让主题色跟随
-- **状态**：`✅` 已在本库实现（`internal/widgets` 或 `internal/extra`，由 `ant` 统一导出）；`◻` 已列入计划未实现；`—` 明确不移植/保留原生。
+- **状态**：`✅` 已在本库实现（`ant/` 包内按控件分文件）；`◻` 已列入计划未实现；`—` 明确不移植/保留原生。
 
 ## 一、通用与基础
 
@@ -126,7 +126,7 @@
 
 ## 六、换肤统一范式
 
-所有换肤控件遵循同一模板（以 Button 为例，与 `internal/widgets/button.go` 一致）：
+所有换肤控件遵循同一模板（以 Button 为例，与 `ant/button.go` 一致）：
 
 ```go
 // 真实实现的结构示意：状态色集中在 internal.ButtonColors，
@@ -152,15 +152,15 @@ func Button(c *ui.Context, label string, opts ...ButtonOption) ui.Element {
 
 1. **禁止字面颜色**：所有颜色经 `t` 取，不写 `ui.Hex("#...")`（`internal/check` 会失败）。
 2. **禁止字面间距**：所有 `Padding` / `Gap` / `Margin` / `Size` / `Width` / `Height` 经 `t.Space(n)` / `t.Rem(n)`（0 与 1px 描边豁免）。
-3. **状态集中映射**：hover / pressed / disabled 在 `internal/variant.go` 统一派生，不在每个控件里各写分支。
+3. **状态集中映射**：hover / pressed / disabled 在 `ant/variant.go` 统一派生，不在每个控件里各写分支。
 4. **签名贴近原生**：`ant.Button(c, "保存", ant.Primary())`，降低迁移成本；有状态值仍用 `*T`。
 
 ## 七、覆盖度小结（2026-11-27）
 
 - MyGo v0.10.0 的 `ui` 包共 **102 个返回 `Element` 的构造函数**（含 `Base` 与布局原语），`docs/ui/` 下 **88 篇** 组件/主题文档。
 - 本库当前**已包装绝大多数原生控件与 Base 原语**，提供 **144 个控件构造函数**：
-  - `internal/widgets` 99 个：Button / Typography（4）/ Divider（3）/ Space·Flex·Grid / Input·TextArea·SearchInput·NumberInputV / Checkbox·CheckboxAll·RadioGroup·Switch·SwitchWithLabel·Slider·RangeSliderDouble·Rate·Segmented / Select·Combobox / DatePicker·TimePicker / Table / Tag·Badge·BadgeDot·AvatarEl·Card / Empty·Result·Skeleton·Statistic·Descriptions·Timeline·List·Drawer·ImageEl·ColorPicker·ColorPanel / Breadcrumb·Tabs·Dropdown·Pagination·Steps·Sidebar·SidebarItem·SidebarItemWithIcon·SidebarSection / Alert·Modal·Message·MessageTypeTyped·Notify·ProgressLine·Confirm·Spin·Tooltip·Popconfirm·Collapse·Form·FormItem·FormGroup·Splitter·SplitterVertical·SplitterPercent·SplitterVerticalPercent·AutoComplete·ProgressCircle·Toggle·ToggleGroup·Affix·Hyperlink·DecimalInput·SearchField·Stepper·Calendar·TokenField·EditableText·Meter·Collapsible·Accordion·AccordionItem·Popover·ContextMenu / Watermark·Mentions·Tour·Notification·FloatButton·Anchor·BorderBeam·Masonry；
-  - `internal/extra/` 7 个：Tree / Upload / Transfer / Carousel / QRCode / Cascader / TreeSelect；
+  - 换肤 / 补全控件 99 个（`ant/`）：Button / Typography（4）/ Divider（3）/ Space·Flex·Grid / Input·TextArea·SearchInput·NumberInputV / Checkbox·CheckboxAll·RadioGroup·Switch·SwitchWithLabel·Slider·RangeSliderDouble·Rate·Segmented / Select·Combobox / DatePicker·TimePicker / Table / Tag·Badge·BadgeDot·AvatarEl·Card / Empty·Result·Skeleton·Statistic·Descriptions·Timeline·List·Drawer·ImageEl·ColorPicker·ColorPanel / Breadcrumb·Tabs·Dropdown·Pagination·Steps·Sidebar·SidebarItem·SidebarItemWithIcon·SidebarSection / Alert·Modal·Message·MessageTypeTyped·Notify·ProgressLine·Confirm·Spin·Tooltip·Popconfirm·Collapse·Form·FormItem·FormGroup·Splitter·SplitterVertical·SplitterPercent·SplitterVerticalPercent·AutoComplete·ProgressCircle·Toggle·ToggleGroup·Affix·Hyperlink·DecimalInput·SearchField·Stepper·Calendar·TokenField·EditableText·Meter·Collapsible·Accordion·AccordionItem·Popover·ContextMenu / Watermark·Mentions·Tour·Notification·FloatButton·Anchor·BorderBeam·Masonry；
+  - 缺口控件 7 个（`ant/`）：Tree / Upload / Transfer / Carousel / QRCode / Cascader / TreeSelect；
   - 另有 `ant.Icon` + 44 个图标常量。
 - 仍**未覆盖**的原生控件（约 60 个）与 antd 缺口控件（约 25 个）统一列在 [03 缺口控件](03-gap-widgets.md)，按优先级推进。
 - 早期草案中的「55 个可直接换肤、12 个需 Base、15 个特有」是**估算**，不是当前完成度；以本节计数为准。
@@ -188,7 +188,7 @@ func Button(c *ui.Context, label string, opts ...ButtonOption) ui.Element {
 | `ui.HistoryButtons` | `ui.BackButton` / `ui.ForwardButton` | 历史按钮 |
 | `ui.Keyboard` | `ui.Key` / `ui.KeyCode` / `ui.Modifiers` | 键盘类型 |
 | `ui.Accessibility` | `ui.AccessInfo` / `ui.Role` / `el.Label(...)` | 无障碍 API |
-| `ant.Pagination` | `ant.Pagination` | 实现于 internal/widgets |
+| `ant.Pagination` | `ant.Pagination` | 实现于 ant/nav.go |
 | `ant.Radio[T]` | `ant.Radio(c, *T, value, label, opts...)` | 泛型包装已实现（此前误记为未暴露） |
 
 ## 九、全量覆盖审计（MyGo v0.10.0 · `package ui`）
@@ -200,7 +200,7 @@ func Button(c *ui.Context, label string, opts ...ButtonOption) ui.Element {
 
 1. **同类型控件以 MyGo 命名为准**：如 `ui.Breadcrumbs` → `ant.Breadcrumbs`、`ui.Avatar` → `ant.Avatar`、`ui.NumberInput` → `ant.NumberInput`、`ui.Progress` → `ant.Progress`、`ui.Rating` → `ant.Rating`、`ui.Spinner` → `ant.Spinner`、`ui.RangeSlider` → `ant.RangeSlider`。
 2. 早期按 antd 命名的入口**保留为别名**（`Breadcrumb`、`AvatarEl`、`NumberInputV`、`ProgressLine`、`Rate`、`Spin`、`RangeSliderDouble`…），不破坏既有代码；新代码请用 MyGo 名。
-3. 仅 antd 有、MyGo 没有的缺口控件（`Tabs` 以外的 `Collapse`、`Carousel`、`QRCode`、`Transfer`…）保持 antd 命名（见 `internal/extra/`）。
+3. 仅 antd 有、MyGo 没有的缺口控件（`Tabs` 以外的 `Collapse`、`Carousel`、`QRCode`、`Transfer`…）保持 antd 命名（见 `ant/`）。
 4. `XxxBase` 是「无外观底座」，本项目一般不重复包装；需要自绘时直接使用 `ui.XxxBase` 并套主题（见 🧱 行）。
 
 ### 9.2 覆盖矩阵
@@ -302,7 +302,7 @@ func Button(c *ui.Context, label string, opts ...ButtonOption) ui.Element {
 | `ui/shader` | ➖ | 自定义 GPU 着色器绘制，非控件；需要时直接用 `ui/shader` |
 | `ui.Inspector`、`ui.Outline`、`ui.Drawing`、`ui.Diff` 等（文档主题/平台能力） | ➖ | MyGo 平台专属或调试工具，antd 无对应，保留原生 |
 
-### 9.3 已落地的补齐批次（以下为历史记录：文件名与目录沿用当时的布局；实现现已位于 `internal/widgets/`。）
+### 9.3 已落地的补齐批次（以下为历史记录：文件名与目录沿用当时的布局；实现现已位于 `ant/`。）
 
 
 

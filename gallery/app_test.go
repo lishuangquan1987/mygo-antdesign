@@ -11,8 +11,8 @@ import (
 
 	"github.com/egoist/mygo/ui"
 
+	"github.com/lishuangquan1987/mygo-antdesign/ant"
 	"github.com/lishuangquan1987/mygo-antdesign/internal/golden"
-	"github.com/lishuangquan1987/mygo-antdesign/internal/theme"
 	samples "github.com/lishuangquan1987/mygo-antdesign/samples"
 	"github.com/lishuangquan1987/mygo-antdesign/samples/button"
 )
@@ -210,14 +210,14 @@ func TestGalleryBaselines(t *testing.T) {
 		height int
 	}
 	combos := []combo{
-		{"light-standard", func(g *Gallery) { g.dark = false; g.density = theme.Comfortable; g.compare = compareNone; g.brand = "" }, 640},
-		{"dark-standard", func(g *Gallery) { g.dark = true; g.density = theme.Comfortable; g.compare = compareNone; g.brand = "" }, 640},
-		{"light-compact", func(g *Gallery) { g.dark = false; g.density = theme.Compact; g.compare = compareNone; g.brand = "" }, 640},
+		{"light-standard", func(g *Gallery) { g.dark = false; g.density = ant.Comfortable; g.compare = compareNone; g.brand = "" }, 640},
+		{"dark-standard", func(g *Gallery) { g.dark = true; g.density = ant.Comfortable; g.compare = compareNone; g.brand = "" }, 640},
+		{"light-compact", func(g *Gallery) { g.dark = false; g.density = ant.Compact; g.compare = compareNone; g.brand = "" }, 640},
 		// 字号维度抽一张暗色 + 紧凑 + 大字号基线：字号切换是全局缩放，
 		// 与亮暗/密度正交，单张即可覆盖回归。
 		{"dark-compact-largefont", func(g *Gallery) {
 			g.dark = true
-			g.density = theme.Compact
+			g.density = ant.Compact
 			g.compare = compareNone
 			g.brand = ""
 			g.fontSize = 16

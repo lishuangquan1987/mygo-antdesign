@@ -46,11 +46,11 @@ func Empty(c *ui.Context, opts ...EmptyOption) ui.Element {
 		if cfg.image != nil {
 			cfg.image(c)
 		} else {
-			// 默认插画：40px 的浅灰线性图标。此前是虚线框 + 小文件图标，
-			// 观感像「图片加载失败」的占位图，不像 antd 的空状态插画。
-			Icon(c, Folder, t.Space(10), WithColor(t.TextMuted.Alpha(0.35)))
+			// 默认插画：64px 的浅灰线性图标（antd Empty.PRESENTED_IMAGE_SIMPLE 的观感）。
+			Icon(c, Folder, t.Space(16), WithColor(internal.TextQuaternary(t)))
 		}
-		ui.Text(c, cfg.description).TextColor(t.TextMuted).FontSize(t.FontSize)
+		// antd：描述 14px colorTextDescription。
+		ui.Text(c, cfg.description).TextColor(internal.TextTertiary(t)).FontSize(t.FontSize)
 		if cfg.footer != nil {
 			row := ui.Row(c).Gap(t.Space(2)).Padding(t.Space(2), 0, 0, 0)
 			row.Children(func() { cfg.footer(c) })
@@ -114,19 +114,19 @@ func Result(c *ui.Context, status ResultStatus, title string, opts ...ResultOpti
 	el := ui.Column(c).FillWidth().Padding(t.Space(8), t.Space(4)).
 		AlignItems(ui.Center).Gap(t.Space(2))
 	el.Children(func() {
+		// antd Result：72px 实心语义色圆 + 白色字形（CheckCircleFilled 观感），
+		// 标题 24px 常规字重，副标题 14px colorTextDescription，操作区上留 24px。
 		holder := ui.Box(c).Size(t.Space(18), t.Space(18)).
 			Radius(t.Space(9)).
-			// 以容器色（而非页面底色）叠淡淡的状态色：暗色下卡片 #141414
-			// 若与 #000 混合，圆底会比卡片更暗，像被挖空；antd 的 colorXxxBg
-			// 也是叠在容器色上的。
-			Background(color.Mix(t.Surface, 0.88)).
+			Background(color).
+			Margin(0, 0, t.Space(4), 0).
 			Center()
 		holder.Children(func() {
-			Icon(c, tip, t.Space(9), WithColor(color))
+			Icon(c, tip, t.Space(10), WithColor(t.AccentText))
 		})
-		ui.Text(c, title).FontSize(internal.Rem(t, 1.71)).FontWeight(600).TextColor(t.Text).SingleLine()
+		ui.Text(c, title).FontSize(internal.Rem(t, 1.71)).LineHeight(1.4).TextColor(t.Text).SingleLine()
 		if cfg.subTitle != "" {
-			ui.Text(c, cfg.subTitle).TextColor(t.TextMuted).FontSize(t.FontSize).SingleLine()
+			ui.Text(c, cfg.subTitle).TextColor(internal.TextTertiary(t)).FontSize(t.FontSize).SingleLine()
 		}
 		if cfg.extra != nil {
 			row := ui.Row(c).Gap(t.Space(2)).Padding(t.Space(4), 0, 0, 0)

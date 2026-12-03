@@ -252,6 +252,39 @@ func BadgeStatus(c *ui.Context, kind BadgeStatusKind, text string) ui.Element {
 	return row
 }
 
+// AvatarOption 定制 Avatar。
+type AvatarOption func(*avatarConfig)
+
+type avatarConfig struct {
+	size     internal.SizeKind
+	square   bool
+	color    *ui.Color
+	fontSize float32
+}
+
+// AvatarSize 头像尺寸（antd size：小 24 / 中 32 / 大 40，默认中）。
+func AvatarSize(s SizeKind) AvatarOption { return func(c *avatarConfig) { c.size = s } }
+
+// AvatarSquare 方形（antd shape="square"，圆角 4；默认圆形）。
+func AvatarSquare() AvatarOption { return func(c *avatarConfig) { c.square = true } }
+
+// AvatarColor 自定义底色（antd style backgroundColor）。
+func AvatarColor(col ui.Color) AvatarOption { return func(c *avatarConfig) { c.color = &col } }
+
+// AvatarStyled 头像（antd Avatar）：首字回退、三档尺寸、圆 / 方形、自定义底色：
+//
+//	ant.AvatarStyled(c, "李")
+//	ant.AvatarStyled(c, "Li", ant.AvatarSize(ant.Large), ant.AvatarSquare())
+func AvatarStyled(c *ui.Context, name string, opts ...AvatarOption) ui.Element {
+	cfg := &avatarConfig{size: internal.SizeMiddle}
+	for _, o := range opts {
+		if o != nil {
+			o(cfg)
+		}
+	}
+	return avatarBuild(c, name, nil, cfg)
+}
+
 // AvatarEl 头像（antd Avatar）。name 提供首字符回退，image 可为 nil：
 //
 //	ant.AvatarEl(c, "李")
@@ -261,8 +294,41 @@ func AvatarEl(c *ui.Context, name string, image ...*ui.Bitmap) ui.Element {
 	if len(image) > 0 {
 		img = image[0]
 	}
+	return avatarBuild(c, name, img, &avatarConfig{size: internal.SizeMiddle})
+}
+
+// avatarBuild 自绘 antd Avatar：colorTextQuaternary 底 + 白色首字（字号 = 尺寸档字号），
+// 圆形（方形圆角 4）；有图片时用图片填充并按形状裁切。
+func avatarBuild(c *ui.Context, name string, img *ui.Bitmap, cfg *avatarConfig) ui.Element {
 	t := c.Theme()
-	el := ui.Avatar(c, name, img).Size(t.Space(8), t.Space(8))
+	size := internal.ControlHeight(t, internal.SizeOf(cfg.size))
+	radius := size / 2
+	if cfg.square {
+		radius = internal.ControlRadius(t, Small)
+	}
+	bg := internal.TextQuaternary(t).Mix(t.Surface, 0.6)
+	if img != nil {
+		bg = t.Surface
+	}
+	if cfg.color != nil {
+		bg = *cfg.color
+	}
+	el := ui.Box(c).Size(size, size).Center().Radius(radius).Background(bg).Clip()
+	font := t.FontSize
+	if cfg.size == internal.SizeLarge {
+		font = internal.ControlFont(t, internal.SizeLarge)
+	}
+	el.Children(func() {
+		if img != nil {
+			ui.Image(c, img).Width(size).Height(size)
+			return
+		}
+		initial := name
+		if r := []rune(name); len(r) > 0 {
+			initial = string(r[0])
+		}
+		ui.Text(c, initial).TextColor(t.AccentText).FontSize(font)
+	})
 	return el
 }
 

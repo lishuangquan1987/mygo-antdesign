@@ -120,9 +120,10 @@ Go API 的命名尽量贴 antd 6.7.2 的属性名，减少熟悉 antd 的使用�
 | 数据录入 | ToggleGroup | 2 | ⏳ | | |
 | 数据展示 | Tag | 5 | 🔧 | 规范：彩色标签底 / 描边用语义色与容器色按 85% / 60% 混合（antd 为色板 1 号浅底 + 3 号描边，如 success #f6ffed / #b7eb8f），偏深偏饱和；默认底色用 Text 4% 混合（antd colorFillTertiary）；内边距 7（antd 6，含描边 7）；关闭图标随标签色且悬停出底色（antd colorIcon，悬停 colorTextHeading，无底色）。示例 ✅（基本 / 可关闭 / 动态 / 图标）。API ✅ | 底 / 描边改用 palette.go 精确色阶；内边距 6；关闭图标色阶 |
 | 数据展示 | Badge | 5 | 🔧 | 规范：计数徽标内边距 6（antd paddingInline 8）、文字用 Surface（antd colorTextLightSolid，暗色主题下应为白）、无 1px 容器色描边；红点 8px（antd 6px）。示例 ✅。API：无 color / overflowCount | 内边距 8、白字、1px 容器色描边；红点 6px；新增 `BadgeColor / BadgeOverflow` |
-| 数据展示 | Avatar | 1 | ⏳ | | |
+| 数据展示 | Avatar | 1 | 🔧 | 规范：原实现直接用 MyGo 原生 Avatar（随机淡彩底）；antd 默认为 colorTextQuaternary 灰底 + 白色首字、圆形，三档尺寸 24 / 32 / 40，可方形（圆角 4）与自定义底色。示例：仅三个文字头像，缺尺寸 / 形状 / 颜色。API：`AvatarEl(c, name, img...)` 无尺寸 / 形状选项 | 自绘（`avatarBuild`）；新增 `AvatarStyled(c, name, opts...)` + `AvatarSize / AvatarSquare / AvatarColor`，`AvatarEl` 复用同一实现；示例补 尺寸 / 方形 / 自定义色 |
 | 数据展示 | Card | 6 | 🔧 | 规范：默认带 4% 阴影（antd 默认无阴影，仅 hoverable 悬停出 boxShadowCard）、描边 colorBorder（antd colorBorderSecondary）、圆角 6+2（antd borderRadiusLG）、标题 16px 但行高不足（头部应 56px = 16×1.5 + 16×2）、底部操作栏有额外水平内边距（antd 每项上下 12px 外边距、均分）。示例 ✅（基本 / extra / actions / 无边框 / 小号 / 悬停）。API ✅ | 去默认阴影、描边 / 分隔线改 colorBorderSecondary、圆角 8、头部 16px 24px 内边距、操作栏均分 + 12px 外边距 |
-| 数据展示 | Empty | 3 | ⏳ | | |
+| 数据展示 | Empty | 3 | 🔧 | 规范：描述用 0.65 文字色（antd colorTextDescription），插画 40px（antd 简约插画约 64px）。示例 ✅。API ✅ | 插画 64px、描述 0.45 |
+| 反馈 | Result | 2 | 🔧 | 规范：状态图标为浅色圆盘 + 彩色勾（antd 为 72px 实心语义色圆 + 白色字形），标题加粗 600（antd 常规字重）、副标题 0.65（antd colorTextDescription）。示例 ✅（四态 / 带 extra）。API ✅ | 图标改实心圆 + 白字形、标题常规字重、副标题 0.45、图标下 16px 间距 |
 | 反馈 | Result | 2 | ⏳ | | |
 | 反馈 | Skeleton | 4 | ⏳ | | |
 | 数据展示 | Statistic | 5 | 🔧 | 规范：标题 12.6px 0.65（antd 14px colorTextDescription）、数值 26px（antd 24px）、前缀 16px / 后缀 12.6px（antd 均为 14px colorText）。示例 ✅（基本 / 前后缀 / 格式化 / 趋势）。API ✅ | 标题 14px/0.45、数值 24px/600、前后缀 14px colorText |

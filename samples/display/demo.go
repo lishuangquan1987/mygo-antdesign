@@ -417,11 +417,14 @@ func BadgeStatusDemo(c *ui.Context) {
 
 // sample:avatar
 func AvatarDemo(c *ui.Context) {
-	row := ui.Row(c).Gap(12).AlignItems(ui.Center)
+	row := ui.Row(c).Gap(c.Theme().Space(3)).AlignItems(ui.Center)
 	row.Children(func() {
-		ant.AvatarEl(c, "李")
-		ant.AvatarEl(c, "王")
-		ant.AvatarEl(c, "Chen")
+		// 三档尺寸（24 / 32 / 40）与圆 / 方形；默认灰底白字。
+		ant.AvatarStyled(c, "李", ant.AvatarSize(ant.Small))
+		ant.AvatarStyled(c, "王")
+		ant.AvatarStyled(c, "Chen", ant.AvatarSize(ant.Large))
+		ant.AvatarStyled(c, "方", ant.AvatarSquare())
+		ant.AvatarStyled(c, "彩", ant.AvatarColor(ant.GeekblueColor))
 	})
 }
 

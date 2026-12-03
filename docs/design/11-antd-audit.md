@@ -142,10 +142,10 @@ Go API 的命名尽量贴 antd 6.7.2 的属性名，减少熟悉 antd 的使用�
 | 数据录入 | TreeSelect | 2 | ✅ | 规范：基于 selectCore 触发器，已随 Select 对齐。示例 ✅。API ✅ | — |
 | 数据录入 | Upload | 5 | 🔧 | 规范：拖放区白底（antd colorFillAlter 底 + 虚线 colorBorder，悬停描边主色）、拖入态底色用主色混合（antd colorPrimaryBg）、图标 40px（antd 48px）、说明文字 16px ✓ 但提示文字 0.65（antd colorTextDescription）。示例 ✅（基本 / 多文件 / 提示 / 已有文件 / 图片卡片）。API ✅ | 底色 / 悬停 / 拖入态色阶、图标 48px、提示 0.45 |
 | 数据录入 | Transfer | 4 | 🔧 | 规范：行首复选框为手绘 16px 圆角 2 方块（antd 圆角 4、悬停主色描边，与 Checkbox 一致）。示例 ✅（基本 / 空 / 可搜索 / 自定义标题）。API ✅ | 行首复选框复用 `checkboxFace` |
-| 数据录入 | ColorPicker | 2 | 📝 | 规范：触发器为 MyGo 原生 ColorWell（40×24 色块），antd 为 32×32 描边框 + 24×24 内色块；面板（饱和度 / 色相 / 预设色 / 输入）已接近 antd。示例 ✅。API ✅ | 本轮无代码改动；📝 触发器 antd 化待后续（需自绘触发器并接 MyGo 取色面板） |
+| 数据录入 | ColorPicker | 2 | 🔧 | 规范：触发器原为 MyGo 原生 ColorWell（40×24 色块）；antd 为 32px 描边触发器 + 24px 内色块，悬停描边 colorPrimaryHover。示例 ✅。API ✅ | 触发器自绘（PopoverBase 承载 MyGo 取色面板，展开态用探针核对）；📝 面板预设色 / 输入行的精确 antd 度量待后续 |
 | 数据展示 | Carousel | 2 | 🔧 | 规范：指示点为 8px 圆点、非当前 colorBorder（antd 16×3 圆角胶囊、非当前 colorTextQuaternary）。示例 ✅（基本 / 两页）。API ✅ | 指示点改胶囊 |
 | 数据展示 | QRCode | 2 | ✅ | 规范：码色随主题、留白 16、前景文字与状态（过期 / 刷新）已有。示例 ✅（基本 / 长文本）。API ✅ | — |
-| 数据展示 | ColorWell | 2 | 📝 | 规范：MyGo 原生取色块（与 ColorPicker 同一触发器），antd 为 32×32 描边框 + 24×24 内色块。示例 ✅。API ✅ | 本轮无代码改动；待随 ColorPicker 触发器一并处理 |
+| 数据展示 | ColorWell | 2 | ✅ | 规范：取色块为 MyGo 原生（ColorPicker 简化形态），非 antd 独立控件；需要 antd 触发器时用 ColorPicker。示例 ✅。API ✅ | — |
 | 反馈 | Alert | 6 | 🔧 | 规范：图标为实心圆底白字（antd 默认为 outlined 图标：语义色圆环 + 勾 / 叉 / 感叹号 / i）、底 / 描边用语义色混合（antd 为色板 1 号 / 3 号）、标题 500 字重（antd 常规）、描述 12px 0.65（antd 14px colorTextDescription）、关闭图标 10px 次要色（antd colorIcon / 悬停 colorTextHeading）。示例 ✅（四级别 / 可关闭 / 描述 / 无图标 / 横幅）。API ✅ | 底 / 描边改色板精确值、outlined 图标、标题常规字重、描述 14px 0.45、关闭图标色阶 |
 | 反馈 | Modal | 4 | 🔧 | 规范：内容区上下内边距 8 / 16（antd 内容区统一 20px 24px、头部下 16、底部操作区上 12 下 20）、关闭按钮 20px 无悬停态、图标 10px 次要色（antd 32px、悬停浅底、图标 colorTextTertiary）、标题行高不足。示例 ✅（基本 / 自定义按钮 / 确认对话 / 表单）。API ✅ | 内边距与关闭按钮对齐 antd |
 | 反馈 | Message | 2 | 🔧 | 规范：原实现走 MyGo 默认 toast 视口（系统样式、底部）；antd message 为顶部居中白底胶囊（圆角 8、二级阴影、内边距 9px 12px、16px 语义色图标 + 14px 文字）。示例 ✅（基本 / 类型）。API：`Message(c, text, opts...)` ✅ | `Apply` 内每帧渲染 antd 样式的 `ToastViewportBase`（与 MyGo 默认视口互斥），所有 ant 应用自动获得；探针程序核对 |

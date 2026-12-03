@@ -112,18 +112,48 @@ func ImageEl(c *ui.Context, src ui.ImageSource, opts ...ImageOption) ui.Element 
 	return host
 }
 
-// ColorPicker 颜色选择（antd ColorPicker）：色块触发器 + 展开的取色面板，
-// 复用 MyGo 的 ColorWell（点击/Esc/点外关闭，键盘可用）：
+// ColorPicker 颜色选择（antd ColorPicker）：32px 描边触发器内嵌 24px 色块，
+// 点击展开取色面板（面板复用 MyGo 的 ColorPicker；Esc / 点外关闭）：
 //
 //	ant.ColorPicker(c, &app.accent)
 func ColorPicker(c *ui.Context, color *ui.Color, opts ...ControlOption) ui.Element {
 	cfg := &controlConfig{}
 	for _, o := range opts {
-		o(cfg)
+		if o != nil {
+			o(cfg)
+		}
 	}
+	t := c.Theme()
 	host := ui.Row(c).AlignItems(ui.Center)
+	open := ui.Local(host, "ant.colorpicker.open", func() bool { return false })
+	var trig ui.Element
 	host.Children(func() {
-		el := ui.ColorWell(c, color)
+		size := internal.ControlHeight(t, internal.SizeOf(cfg.size))
+		trig = ui.ButtonBase(c).Size(size, size).Center().Radius(t.Radius).
+			Border(1, t.Border).Background(t.Surface).Label("选择颜色")
+		if cfg.disabled {
+			trig.Disabled(true).DimDisabled(false).Background(internal.FillDisabled(t))
+		} else if trig.Hovered() {
+			trig.Border(1, inputStatusColor(t, ""))
+		}
+		trig.Children(func() {
+			inner := t.Space(6) // antd 色块 24px
+			if cfg.size == internal.SizeSmall {
+				inner = t.Space(4)
+			}
+			ui.Box(c).Size(inner, inner).Radius(internal.ControlRadius(t, Small)).
+				Background(*color).Border(1, internal.SplitColor(t))
+		})
+		if trig.Clicked() {
+			*open = !*open
+		}
+	})
+	if cfg.disabled {
+		*open = false
+	}
+	ui.PopoverBase(c, trig, open, func(panel ui.Element) {
+		internal.PopupPanel(t, panel)
+		el := ui.ColorPicker(c, color)
 		applyControl(el, cfg)
 	})
 	return host

@@ -1,4 +1,5 @@
-// Package native 提供「按 MyGo 原生命名补齐」的控件示例（docs/design/02 覆盖矩阵）。
+// Package native 提供「原生补充」控件示例：MyGo 有、antd 没有的控件，统一放在 ant 包内
+// （ant/native_skins.go 与 ant/subpackages.go）并套用 antd 主题；每个示例注明无 antd 对应物的原因。
 package native
 
 import (
@@ -17,72 +18,83 @@ import (
 //go:embed demo.go
 var demoSrc string
 
-// Demo 返回原生命名补全控件的示例集合。
+// Demo 返回「原生补充」控件的示例集合（无 antd 对应物，见 ant/native_skins.go 头注释的分类表）。
 func Demo() samples.WidgetDemo {
 	return samples.WidgetDemo{
-		Name:     "原生补全",
+		Name:     "原生补充",
 		Package:  "ant",
 		Category: samples.CatOther,
-		Summary:  "无 antd 对应物、直接换肤的控件：Toolbar、GridView、CheckboxGroup，以及 Markdown/CodeEditor/ChartPlot/RichTextEditor 子包适配。",
+		Summary:  "MyGo 有、antd 没有的控件，统一放在 ant 包内并套用 antd 主题：容器与布局（Toolbar / GridView / Scroll）、文本与图标（RichText / SVGIcon）、大文本缓冲输入、编辑器查找栏（FindBar），以及 Markdown / CodeEditor / ChartPlot / RichTextEditor / RemoteImage 子包适配。BackButton / ForwardButton 需配合 ui.Router，Video / WebView / NativeView 需要平台资源，这四类不提供截图示例（用法见 ant/native_skins.go 注释）。",
 		Samples: []samples.Sample{
 			{
 				Title:       "Toolbar 工具条",
-				Description: "MyGo 命名的工具条容器：按钮等控件无独立面容，悬停才高亮。",
+				Description: "无 antd 对应物：antd 没有 Toolbar 组件（官网用 Space / Flex 排按钮），这里封装间距 + 圆角 + 描边 + 容器色。",
 				Code:        samples.Extract(demoSrc, "toolbar"),
 				View:        ToolbarDemo,
 			},
 			{
-				Title:       "DropdownButton 下拉按钮",
-				Description: "主操作 + 右侧箭头菜单（antd Dropdown.Button）。",
-				Code:        samples.Extract(demoSrc, "splitbutton"),
-				View:        SplitButtonDemo,
-				Page:        "Dropdown",
-			},
-			{
 				Title:       "GridView 网格视图",
-				Description: "等宽网格 + 虚拟滚动，适合图标/卡片列表（antd List grid 近似）。",
+				Description: "无 antd 对应物：等宽网格 + 虚拟滚动；antd List 的 grid 模式是按断点断行的另一种结构。",
 				Code:        samples.Extract(demoSrc, "gridview"),
 				View:        GridViewDemo,
 			},
 			{
-				Title:       "CheckboxGroup 复选组",
-				Description: "一个总复选框控制下方一组复选框，MyGo 原生命名。",
-				Code:        samples.Extract(demoSrc, "checkboxgroup"),
-				View:        CheckboxGroupDemo,
+				Title:       "Scroll 滚动容器",
+				Description: "无 antd 对应物：antd 靠 CSS overflow，没有滚动容器组件；提供纵向 / 双向 / 横向三种。",
+				Code:        samples.Extract(demoSrc, "scroll"),
+				View:        ScrollDemo,
 			},
 			{
-				Title:       "ColorPicker 取色",
-				Description: "点击色块展开系统取色面板，颜色随主题。",
-				Code:        samples.Extract(demoSrc, "colorwell"),
-				View:        ColorWellDemo,
+				Title:       "RichText 富文本片段",
+				Description: "无 antd 对应物：把 ui.Span 列表渲染为一段统一字号 / 正文色的文字（antd 用 Typography.Text 嵌套实现）。",
+				Code:        samples.Extract(demoSrc, "richtext"),
+				View:        RichTextDemo,
+			},
+			{
+				Title:       "SVGIcon 自定义图标",
+				Description: "无独立 antd 控件：渲染调用方自己解析的 *ui.SVG（antd Icon 的自定义 SVG 场景）；内置图标请用 ant.Icon。",
+				Code:        samples.Extract(demoSrc, "svgicon"),
+				View:        SVGIconDemo,
+			},
+			{
+				Title:       "大文本缓冲输入",
+				Description: "无 antd 对应物：绑定 *ui.TextBuffer 的单行 / 多行输入，适合百万行级文档的局部编辑；外观复用 Input / TextArea。",
+				Code:        samples.Extract(demoSrc, "bufferinput"),
+				View:        BufferInputDemo,
+			},
+			{
+				Title:       "FindBar 查找栏",
+				Description: "无 antd 对应物：编辑器查找栏（上一个 / 下一个 / 匹配计数）。",
+				Code:        samples.Extract(demoSrc, "findbar"),
+				View:        FindBarDemo,
 			},
 			{
 				Title:       "Markdown 文档",
-				Description: "MyGo ui/markdown 子包适配：标题、列表、行内代码与链接。",
+				Description: "无 antd 对应物：MyGo ui/markdown 子包适配——标题、列表、行内代码与链接。",
 				Code:        samples.Extract(demoSrc, "markdown"),
 				View:        MarkdownDemo,
 			},
 			{
 				Title:       "CodeEditor 代码编辑器",
-				Description: "MyGo ui/editor 子包适配：语法高亮、行号、只读浏览。",
+				Description: "无 antd 对应物：MyGo ui/editor 子包适配——语法高亮、行号、只读浏览。",
 				Code:        samples.Extract(demoSrc, "codeeditor"),
 				View:        CodeEditorDemo,
 			},
 			{
 				Title:       "ChartPlot 坐标图",
-				Description: "MyGo ui/chart 子包适配：轴刻度 + 绘图区，绘制折线。",
+				Description: "无 antd 对应物：MyGo ui/chart 子包适配——轴刻度 + 绘图区，绘制折线。",
 				Code:        samples.Extract(demoSrc, "chartplot"),
 				View:        ChartPlotDemo,
 			},
 			{
 				Title:       "RichTextEditor 富文本",
-				Description: "MyGo ui/richtext 子包适配：段落、加粗与列表。",
+				Description: "无 antd 对应物：MyGo ui/richtext 子包适配——段落、加粗与列表。",
 				Code:        samples.Extract(demoSrc, "richtexteditor"),
 				View:        RichTextEditorDemo,
 			},
 			{
 				Title:       "RemoteImage 网络图片",
-				Description: "MyGo ui/netimage 子包适配：占位图加载完成后淡入（依赖网络，不纳入逐字节基线）。",
+				Description: "无 antd 对应物：MyGo ui/netimage 子包适配——占位图加载完成后淡入（依赖网络，不纳入逐字节基线）。",
 				Code:        samples.Extract(demoSrc, "remoteimage"),
 				View:        RemoteImageDemo,
 			},
@@ -107,20 +119,81 @@ func ToolbarDemo(c *ui.Context) {
 
 // /sample
 
-// sample:splitbutton
-func SplitButtonDemo(c *ui.Context) {
-	row := ui.Row(c).Gap(8)
+// sample:scroll
+func ScrollDemo(c *ui.Context) {
+	t := c.Theme()
+	row := ui.Row(c).Gap(t.Space(3))
 	row.Children(func() {
-		// antd Dropdown.Button：主操作 + 右侧箭头菜单，DropdownButton 叠加按钮外观。
-		ant.Dropdown(c, "保存", []ant.MenuItemData{
-			{Label: "另存为"},
-			{Separator: true},
-			{Label: "导出为 PDF"},
+		// 纵向滚动：固定高度容器内放 12 行。
+		ant.Scroll(c).Height(t.Space(30)).Width(t.Space(40)).Children(func() {
+			ui.Column(c).Padding(t.Space(2)).Gap(t.Space(1)).Children(func() {
+				for i := 1; i <= 12; i++ {
+					ui.Textf(c, "第 %d 行", i).FontSize(t.FontSize)
+				}
+			})
 		})
-		ant.Dropdown(c, "发布", []ant.MenuItemData{
-			{Label: "发布到测试环境"},
-			{Label: "发布到生产环境"},
-		}, ant.DropdownButton(ant.Primary()))
+		// 横向滚动：一行超宽内容。
+		ant.ScrollHorizontal(c).Width(t.Space(40)).Children(func() {
+			ui.Text(c, "→ 这是一段很长的横向内容，容器宽度不足时出现横向滚动条 →").FontSize(t.FontSize)
+		})
+	})
+}
+
+// /sample
+
+// sample:richtext
+func RichTextDemo(c *ui.Context) {
+	ant.RichText(c,
+		ui.Span{Text: "共 "},
+		ui.Span{Text: "128", Weight: 600},
+		ui.Span{Text: " 项，其中 "},
+		ui.Span{Text: "3", Weight: 600},
+		ui.Span{Text: " 项待处理"},
+	)
+}
+
+// /sample
+
+// sample:svgicon
+func SVGIconDemo(c *ui.Context) {
+	t := c.Theme()
+	// 调用方自己解析的 SVG（例如来自资源文件），交给 ant.SVGIcon 渲染；
+	// 内置 antd 图标请直接用 ant.Icon(c, ant.IconCalendar, size)。
+	svg, err := ui.ParseSVG([]byte(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="24" height="24"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2"/></svg>`))
+	if err != nil {
+		return
+	}
+	ui.Row(c).Gap(t.Space(2)).AlignItems(ui.Center).Children(func() {
+		ant.SVGIcon(c, svg)
+		ui.Text(c, "自定义 SVG 图标").FontSize(t.FontSize)
+	})
+}
+
+// /sample
+
+// sample:bufferinput
+func BufferInputDemo(c *ui.Context) {
+	t := c.Theme()
+	// *ui.TextBuffer 为索引化文本（rope），适合大文档的局部编辑。
+	buf := ui.NewTextBuffer("package main\n\nfunc main() {}\n")
+	area := ui.NewTextBuffer("第一行\n第二行\n第三行\n")
+	ui.Column(c).FillWidth().Gap(t.Space(2)).Children(func() {
+		ant.TextInputBuffer(c, buf).FillWidth()
+		ant.TextAreaBuffer(c, area).FillWidth().Height(t.Space(20))
+	})
+}
+
+// /sample
+
+// sample:findbar
+func FindBarDemo(c *ui.Context) {
+	// open 为 true 时显示查找栏；query 绑定输入框，匹配数与当前下标由调用方维护。
+	host := ui.Column(c).FillWidth()
+	open := ui.Local(host, "ant.sample.findbar.open", func() bool { return true })
+	query := ui.Local(host, "ant.sample.findbar.query", func() string { return "" })
+	cur := 0
+	host.Children(func() {
+		ant.FindBar(c, open, query, ant.FindBarMatches(3), ant.FindBarCurrent(&cur)).FillWidth()
 	})
 }
 
@@ -144,30 +217,6 @@ func GridViewDemo(c *ui.Context) {
 				ui.Textf(c, "%02d", i+1).TextColor(t.TextMuted).SingleLine()
 			})
 		}, ant.GridMinWidth(t.Space(24)), ant.GridHeight(t.Space(20))).FillWidth().Height(t.Space(40))
-	})
-}
-
-// /sample
-
-// sample:checkboxgroup
-func CheckboxGroupDemo(c *ui.Context) {
-	mail, chat, sms := true, false, false
-	ant.CheckboxGroup(c, "通知", func() {
-		ant.Checkbox(c, &mail, "邮件")
-		ant.Checkbox(c, &chat, "聊天")
-		ant.Checkbox(c, &sms, "短信")
-	})
-}
-
-// /sample
-
-// sample:colorwell
-func ColorWellDemo(c *ui.Context) {
-	t := c.Theme()
-	color := t.Accent
-	ui.Row(c).Gap(t.Space(3)).AlignItems(ui.Center).Children(func() {
-		ant.ColorPicker(c, &color)
-		ui.Text(c, "点击色块打开取色器").TextColor(t.TextMuted).FontSize(internal.FontText(t, 0.86))
 	})
 }
 

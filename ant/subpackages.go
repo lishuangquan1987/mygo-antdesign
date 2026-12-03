@@ -10,15 +10,27 @@ import (
 	"github.com/egoist/mygo/ui/video"
 )
 
-// 本文件适配 MyGo 的 UI 子包（ui/markdown、ui/editor、ui/chart、ui/richtext、
-// ui/netimage、ui/video），让它们与 ant 控件共享同一套主题圆角/字号。
-// 子包保留自身交互与渲染，不重新实现。
+// subpackages.go —— MyGo UI 子包的「原生补充」适配（与 native_skins.go 同类：
+// MyGo 有、antd 没有的控件，统一放在 ant 包内并套用 antd 主题）。
+//
+// 适配 ui/markdown、ui/editor、ui/chart、ui/richtext、ui/netimage、ui/video 六个子包：
+// 子包保留自身交互与渲染，本文件只统一主题圆角 / 字号 / 描边，不重新实现。
+// 示例在 samples/native（「原生补充」分组），每个控件一页并注明「无 antd 对应物」。
+//
+//	Markdown        Markdown 渲染（标题 / 列表 / 代码块 / 锚点 / 复制）。
+//	CodeEditor      只读 / 可编辑代码视图（语法高亮由 ui/editor 提供）。
+//	ChartPlot       坐标图（轴 / 刻度 / 绘图区），配色取主题语义色。
+//	RichTextEditor  富文本编辑器（工具条 + 文档模型）。
+//	RemoteImage     网络图片（占位 / 加载 / 失败态随主题）。
+//	Video           见 native_skins.go（视频画面，按主题圆角裁切）。
 
 // MarkdownOptions 是 markdown.Options 的别名（见 MyGo 文档）。
 type MarkdownOptions = markdown.Options
 
-// Markdown 渲染 Markdown 文档（MyGo ui/markdown）：锚点、代码块、
-// 复制为 Markdown 等交互由原语提供，主题取自当前窗口。
+// Markdown 渲染 Markdown 文档（MyGo ui/markdown，无 antd 对应物）：锚点、代码块、
+// 复制为 Markdown 等交互由原语提供，主题取自当前窗口：
+//
+//	ant.Markdown(c, "## 标题\n\n- 列表项", nil)
 func Markdown(c *ui.Context, src string, o *MarkdownOptions) ui.Element {
 	return markdown.View(c, src, o)
 }
@@ -29,8 +41,8 @@ type CodeEditorState = editor.State
 // CodeEditorBuffer 是 editor.Buffer 的别名。
 type CodeEditorBuffer = editor.Buffer
 
-// CodeEditor 代码编辑器（MyGo ui/editor）：语法高亮、多光标、查找替换、
-// 折叠与补全由原语提供，外层按主题圆角裁切。
+// CodeEditor 代码编辑器（MyGo ui/editor，无 antd 对应物）：语法高亮、多光标、
+// 查找替换、折叠与补全由原语提供，外层按主题圆角裁切。
 func CodeEditor(c *ui.Context, st *CodeEditorState) ui.Element {
 	return editor.View(c, st).Radius(c.Theme().Radius)
 }
@@ -38,7 +50,7 @@ func CodeEditor(c *ui.Context, st *CodeEditorState) ui.Element {
 // EditorDiffState 是 editor.DiffState 的别名。
 type EditorDiffState = editor.DiffState
 
-// DiffView 差异视图（MyGo ui/editor）。
+// DiffView 差异视图（MyGo ui/editor，无 antd 对应物）。
 func DiffView(c *ui.Context, st *EditorDiffState) ui.Element {
 	return editor.DiffView(c, st).Radius(c.Theme().Radius)
 }
@@ -49,8 +61,8 @@ type ChartAxes = chart.Axes
 // ChartTick 是 chart.Tick 的别名。
 type ChartTick = chart.Tick
 
-// ChartPlot 坐标图（MyGo ui/chart）：轴刻度与绘图区由原语排布，
-// build 负责绘制网格线与数据标记。
+// ChartPlot 坐标图（MyGo ui/chart，无 antd 对应物）：轴刻度与绘图区由原语排布，
+// build 负责绘制网格线与数据标记（配色请取主题语义色）。
 func ChartPlot(c *ui.Context, axes ChartAxes, build func(area ui.Element)) ui.Element {
 	return chart.Plot(c, axes, build).Radius(c.Theme().Radius)
 }
@@ -58,8 +70,8 @@ func ChartPlot(c *ui.Context, axes ChartAxes, build func(area ui.Element)) ui.El
 // RemoteImageOptions 是 netimage.Options 的别名。
 type RemoteImageOptions = netimage.Options
 
-// RemoteImage 网络图片（MyGo ui/netimage）：占位图 → 加载完成淡入，
-// 支持 Fit / MaxSide / NoFade 等选项。
+// RemoteImage 网络图片（MyGo ui/netimage，无 antd 对应物）：占位图 → 加载完成淡入，
+// 支持 Fit / MaxSide / NoFade 等选项；本地图片请用 ant.Image。
 func RemoteImage(c *ui.Context, url string, o ...RemoteImageOptions) ui.Element {
 	return netimage.Image(c, url, o...).Radius(c.Theme().Radius)
 }
@@ -70,7 +82,7 @@ type RichTextDocument = richtext.Document
 // RichTextEditorOptions 是 richtext.EditorOptions 的别名。
 type RichTextEditorOptions = richtext.EditorOptions
 
-// RichTextEditor 富文本编辑器（MyGo ui/richtext）：Markdown 快捷键、
+// RichTextEditor 富文本编辑器（MyGo ui/richtext，无 antd 对应物）：Markdown 快捷键、
 // 选区格式化、任务列表等由原语提供。
 func RichTextEditor(c *ui.Context, doc *RichTextDocument, options ...RichTextEditorOptions) ui.Element {
 	return richtext.Editor(c, doc, options...).Radius(c.Theme().Radius)

@@ -147,11 +147,11 @@ func Demo() samples.WidgetDemo {
 				Page:        "Select",
 			},
 			{
-				Title:       "复选框分组",
-				Description: "CheckboxGroup 给一组复选框加分组标题。",
+				Title:       "复选框分组（全选）",
+				Description: "CheckboxGroup：一个三态主框控制下方一组 Checkbox（antd Checkbox.Group 的「全选」用法）。",
 				Code:        samples.Extract(demoSrc, "checkboxgroup"),
 				View:        CheckboxGroupDemo,
-				Page:        "Checkbox",
+				Page:        "CheckboxGroup",
 			},
 			{
 				Title:       "提及候选",
@@ -172,7 +172,7 @@ func Demo() samples.WidgetDemo {
 				Description: "AutoComplete 保留输入并给出候选。",
 				Code:        samples.Extract(demoSrc, "autosuggest"),
 				View:        AutoSuggestDemo,
-				Page:        "Autocomplete",
+				Page:        "AutoComplete",
 			},
 			{
 				Title:       "搜索过滤",
@@ -207,7 +207,7 @@ func Demo() samples.WidgetDemo {
 				Description: "Rate 最大分值可配置。",
 				Code:        samples.Extract(demoSrc, "ratesix"),
 				View:        RateSixDemo,
-				Page:        "Rating",
+				Page:        "Rate",
 			},
 			{
 				Title:       "四段控制",
@@ -218,7 +218,7 @@ func Demo() samples.WidgetDemo {
 			},
 			{
 				Title:       "半选复选框",
-				Description: "CheckboxState 展示半选（indeterminate）形态。",
+				Description: "CheckboxIndeterminate 展示半选（indeterminate）形态。",
 				Code:        samples.Extract(demoSrc, "checkboxmixed"),
 				View:        CheckboxMixedDemo,
 				Page:        "Checkbox",

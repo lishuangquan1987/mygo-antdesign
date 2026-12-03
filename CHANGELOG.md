@@ -15,6 +15,7 @@
   - `NumberInputV` → `NumberInput`，`ProgressLine` → `Progress`，`RangeSliderDouble` → `RangeSlider`，`ImageEl` → `Image`，`Autocomplete` → `AutoComplete`，`Rating` → `Rate`，`Spinner` → `Spin`，`DateInput` / `TimeInput` → `DatePicker` / `TimePicker`，`Split*` → `Splitter*`；
   - 删除无独立必要的入口：`PrimaryButton`（用 `Button(c, label, Primary())`）、`ColorWell`（用 `ColorPicker`）、`MenuButton` / `PopoverMenuButton`（用 `Dropdown` / `DropdownButton`）、`AlertDialog`（用 `Modal` / `Confirm`）、`ToggleBase`、`SplitButton` / `PrimarySplitButton`（用 `Dropdown(c, label, items, DropdownButton(Primary()))`）、`StepSlider`（用 `Slider(c, &v, lo, hi, NumberStep(n))` / `NumberMarks`）。
   - 文档：02-widget-mapping §9.1 命名约定改为「以 antd 命名为准、只保留一个入口」；08-migration / 10-checklist 同步。
+- **「原生补充」控件归档**：MyGo 有、antd 没有的控件集中在 `ant/native_skins.go`（原 `mygo_aliases.go`，头注释含分类表与保留理由）与 `ant/subpackages.go`，每个控件注释标明「无 antd 对应物」及原因；示例分组改名「原生补充」，每个示例说明归类理由，并补齐 Scroll / RichText / SVGIcon / TextInputBuffer / FindBar 示例（BackButton / ForwardButton 需 ui.Router，Video / WebView / NativeView 需平台资源，仅在注释中说明用法）。控件页名同步为 antd 命名（DatePicker / TimePicker / AutoComplete / Rate）。
 
 ### 新增
 

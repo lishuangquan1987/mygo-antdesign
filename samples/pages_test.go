@@ -60,13 +60,14 @@ func TestPagesOnePerControl(t *testing.T) {
 		"ColorPicker", "Mentions",
 		"Toolbar", "GridView", "Markdown", "CodeEditor", "ChartPlot",
 		"RichTextEditor", "RemoteImage", "CheckboxGroup",
+		"Scroll", "RichText", "SVGIcon", "TextInputBuffer", "FindBar",
 		"Splitter", "FloatButton", "Affix", "Watermark", "Tour",
 		"Notification", "Popconfirm", "ContextMenu", "Popover", "Confirm",
 		"Message", "Progress", "Spin", "Segmented", "Toggle",
 		"RangeSlider", "Radio", "SearchInput", "NumberInput", "Hyperlink",
 		"DecimalInput", "SearchField", "Stepper", "TokenField", "EditableText",
 		"Calendar", "Mentions", "Title", "Paragraph", "Code", "IDE 风格",
-		"DateInput", "TimeInput", "Autocomplete", "Rating", "Sidebar",
+		"DatePicker", "TimePicker", "AutoComplete", "Rate", "Sidebar",
 	} {
 		if !seen[name] {
 			t.Errorf("缺少控件页 %s", name)

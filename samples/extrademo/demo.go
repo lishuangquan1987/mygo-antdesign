@@ -86,7 +86,7 @@ func Demo() samples.WidgetDemo {
 				Description: "Rate 禁用后展示评分但不响应点击。",
 				Code:        samples.Extract(demoSrc, "ratereadonly"),
 				View:        RateReadonlyDemo,
-				Page:        "Rating",
+				Page:        "Rate",
 			},
 			{
 				Title:       "固定步长",

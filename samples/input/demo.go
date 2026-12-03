@@ -80,6 +80,12 @@ func Demo() samples.WidgetDemo {
 				View:        ColorDemo,
 			},
 			{
+				Title:       "取色块",
+				Description: "ColorPicker 触发器（32px 描边框 + 24px 色块），点击展开取色面板。",
+				Code:        samples.Extract(demoSrc, "colorwell"),
+				View:        ColorWellDemo,
+			},
+			{
 				Title:       "搜索字段",
 				Description: "SearchField 原生搜索框：放大镜、清除与 Esc。",
 				Code:        samples.Extract(demoSrc, "searchfield"),
@@ -146,21 +152,21 @@ func Demo() samples.WidgetDemo {
 				Description: "禁用的日期选择器，选中日期保持可见。",
 				Code:        samples.Extract(demoSrc, "datedisabled"),
 				View:        DateDisabledDemo,
-				Page:        "DateInput",
+				Page:        "DatePicker",
 			},
 			{
 				Title:       "时间禁用",
 				Description: "禁用的时间选择器，选中时间保持可见。",
 				Code:        samples.Extract(demoSrc, "timedisabled"),
 				View:        TimeDisabledDemo,
-				Page:        "TimeInput",
+				Page:        "TimePicker",
 			},
 			{
 				Title:       "自动补全禁用",
 				Description: "禁用的自动补全输入框。",
 				Code:        samples.Extract(demoSrc, "autocompletedisabled"),
 				View:        AutoCompleteDisabledDemo,
-				Page:        "Autocomplete",
+				Page:        "AutoComplete",
 			},
 			{
 				Title:       "前缀与后缀",
@@ -209,14 +215,14 @@ func Demo() samples.WidgetDemo {
 				Description: "DatePicker 三档尺寸。",
 				Code:        samples.Extract(demoSrc, "datesize"),
 				View:        DateSizeDemo,
-				Page:        "DateInput",
+				Page:        "DatePicker",
 			},
 			{
 				Title:       "时间尺寸",
 				Description: "TimePicker 三档尺寸。",
 				Code:        samples.Extract(demoSrc, "timesize"),
 				View:        TimeSizeDemo,
-				Page:        "TimeInput",
+				Page:        "TimePicker",
 			},
 			{
 				Title:       "搜索框尺寸",
@@ -363,7 +369,7 @@ func Demo() samples.WidgetDemo {
 				Description: "DateRangePicker 两个日期框并排，起止倒挂时自动交换。",
 				Code:        samples.Extract(demoSrc, "daterange"),
 				View:        DateRangeDemo,
-				Page:        "DateInput",
+				Page:        "DatePicker",
 			},
 		},
 	}
@@ -1150,6 +1156,18 @@ func FormDateDemo(c *ui.Context) {
 				ant.TimePicker(c, at)
 			})
 		}, ant.FormLayoutHorizontal(20))
+	})
+}
+
+// /sample
+
+// sample:colorwell
+func ColorWellDemo(c *ui.Context) {
+	t := c.Theme()
+	color := t.Accent
+	ui.Row(c).Gap(t.Space(3)).AlignItems(ui.Center).Children(func() {
+		ant.ColorPicker(c, &color)
+		ui.Text(c, "点击色块打开取色器").TextColor(t.TextMuted).FontSize(t.FontSize)
 	})
 }
 

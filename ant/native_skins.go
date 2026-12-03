@@ -1,0 +1,257 @@
+package ant
+
+import (
+	"github.com/egoist/mygo/ui"
+
+	"github.com/lishuangquan1987/mygo-antdesign/internal"
+)
+
+// native_skins.go —— 「原生补充」控件：MyGo 有、antd 没有的控件，统一放在 ant 包内
+// 并套用 antd 主题（颜色 / 间距 / 圆角全部取自 c.Theme()，亮暗与密度切换同样生效）。
+//
+// 与 antd 重名的控件一律只保留 antd 命名的入口（见 02-widget-mapping §9.1）；
+// 本文件只收纳**没有 antd 对应物**、因此无法按 antd 命名的控件。示例在
+// samples/native（「原生补充」分组），每个控件一页并注明「无 antd 对应物」。
+//
+// 分类与保留理由：
+//
+//	┌ 容器与布局 ───────────────────────────────────────────────────────────────┐
+//	│ Toolbar     工具条容器。antd 没有 Toolbar 组件（官网用 Space / Flex 排按钮），│
+//	│             本项目把「间距 + 圆角 + 描边 + 容器色」封装成一个入口。           │
+//	│ GridView    等宽网格视图（虚拟滚动）。antd 的 List grid 是另一种结构，无 1:1。  │
+//	│ Scroll /    纵向 / 双向 / 横向滚动容器。antd 靠 CSS overflow，没有组件。      │
+//	│ ScrollBoth / ScrollHorizontal                                               │
+//	├ 导航 ──────────────────────────────────────────────────────────────────────┤
+//	│ BackButton / ForwardButton  历史后退 / 前进（配合 ui.Router），antd 无。     │
+//	├ 文本与图标 ────────────────────────────────────────────────────────────────┤
+//	│ RichText    多段落富文本片段渲染（ui.Span 列表）。antd 用 Typography.Text 嵌套│
+//	│             实现，结构不同；排印类需求请用 Title / Paragraph。                 │
+//	│ SVGIcon     渲染调用方自己解析的 *ui.SVG（antd Icon 的「自定义 SVG 组件」）。 │
+//	│             内置图标请用 ant.Icon(c, ant.IconXxx, size)。                   │
+//	├ 数据录入 ──────────────────────────────────────────────────────────────────┤
+//	│ TextInputBuffer /  百万行级大文本输入，绑定 *ui.TextBuffer 而非 *string；    │
+//	│ TextAreaBuffer     外观复用 Input / TextArea 的外框、悬停与焦点环。           │
+//	├ 编辑器 ────────────────────────────────────────────────────────────────────┤
+//	│ FindBar     编辑器查找栏（上一个 / 下一个 / 匹配计数），antd 无。            │
+//	└ 媒体与平台视图 ────────────────────────────────────────────────────────────┘
+//	  Video / WebView / NativeView  视频画面、网页视图、平台原生视图；按主题圆角裁切。
+//
+// 同类的子包适配（Markdown / CodeEditor / ChartPlot / RichTextEditor / RemoteImage）
+// 在 subpackages.go。
+
+// Toolbar 工具条容器（无 antd 对应物）：antd 没有 Toolbar 组件（官网用 Space / Flex
+// 排按钮），这里把「间距 + 圆角 + 描边 + 容器色」封装成一个入口，内部放文字按钮：
+//
+//	ant.Toolbar(c, func() {
+//	    ant.Button(c, "新建")
+//	    ant.Button(c, "打开")
+//	})
+func Toolbar(c *ui.Context, fn func()) ui.Element {
+	t := c.Theme()
+	return ui.Toolbar(c, fn).
+		Gap(t.Space(1)).
+		Padding(t.Space(1)).
+		Radius(t.Radius).
+		Background(t.Surface).
+		Border(1, t.Border)
+}
+
+// GridOption 定制 GridView。
+type GridOption func(*gridConfig)
+
+type gridConfig struct{ minWidth, height float32 }
+
+// GridMinWidth 网格项最小宽度（小于它时自动降列数）。
+func GridMinWidth(w float32) GridOption { return func(c *gridConfig) { c.minWidth = w } }
+
+// GridHeight 网格项固定高度（0 表示随内容）。
+func GridHeight(h float32) GridOption { return func(c *gridConfig) { c.height = h } }
+
+// GridView 网格视图（无 antd 对应物）：等宽网格 + 虚拟滚动；antd 的 List grid
+// 是按行列断点的另一种结构。列数由 n 与 GridMinWidth 决定：
+//
+//	ant.GridView(c, &state, 200, func(i int) { ant.Card(c, "项", func() {}) },
+//	    ant.GridMinWidth(160), ant.GridHeight(120))
+func GridView(c *ui.Context, s *ui.GridState, n int, item func(i int), opts ...GridOption) ui.Element {
+	cfg := &gridConfig{}
+	for _, o := range opts {
+		if o != nil {
+			o(cfg)
+		}
+	}
+	return ui.GridView(c, s, n, cfg.minWidth, cfg.height, item).Gap(c.Theme().Space(2))
+}
+
+// FindBarOption 定制 FindBar。
+type FindBarOption func(*findBarConfig)
+
+type findBarConfig struct {
+	matches int
+	current *int
+}
+
+// FindBarMatches 匹配总数（显示「第 n / 总数」）。
+func FindBarMatches(n int) FindBarOption { return func(c *findBarConfig) { c.matches = n } }
+
+// FindBarCurrent 当前匹配下标（可写：点上一个/下一个会修改它）。
+func FindBarCurrent(cur *int) FindBarOption { return func(c *findBarConfig) { c.current = cur } }
+
+// FindBar 查找栏（无 antd 对应物）：编辑器内「查找 / 上一个 / 下一个 / 匹配计数」，
+// antd 没有此组件。匹配数与当前下标走 FindBarMatches / FindBarCurrent：
+//
+//	ant.FindBar(c, &app.findOpen, &app.query, ant.FindBarMatches(n), ant.FindBarCurrent(&app.match))
+func FindBar(c *ui.Context, open *bool, query *string, opts ...FindBarOption) ui.Element {
+	cfg := &findBarConfig{}
+	for _, o := range opts {
+		if o != nil {
+			o(cfg)
+		}
+	}
+	t := c.Theme()
+	return ui.FindBar(c, open, query, cfg.matches, cfg.current).
+		Padding(t.Space(1)).
+		Radius(t.Radius).
+		Background(t.Surface).
+		Border(1, t.Border)
+}
+
+// BackButton 历史后退按钮（无 antd 对应物，配合 ui.Router）：
+//
+//	ant.BackButton(c, r)
+func BackButton(c *ui.Context, r *ui.Router) ui.Element {
+	return ui.BackButton(c, r)
+}
+
+// ForwardButton 历史前进按钮（无 antd 对应物，配合 ui.Router）。
+func ForwardButton(c *ui.Context, r *ui.Router) ui.Element {
+	return ui.ForwardButton(c, r)
+}
+
+// RichText 富文本片段（无 antd 对应物）：把 ui.Span 列表渲染为统一字号 / 正文色的
+// 一段文字；antd 用 Typography.Text 嵌套实现同样效果，排印需求请优先用 Title / Paragraph：
+//
+//	ant.RichText(c, ui.Span{Text: "共 "}, ui.Span{Text: "12", Weight: 600}, ui.Span{Text: " 项"})
+func RichText(c *ui.Context, spans ...ui.Span) ui.Element {
+	t := c.Theme()
+	return ui.RichText(c, spans...).FontSize(t.FontSize).TextColor(t.Text)
+}
+
+// SVGIcon 渲染调用方自己解析的 *ui.SVG（antd Icon 的「自定义 SVG 组件」场景，
+// 无独立 antd 控件）。内置图标请用 Icon(c, IconXxx, size)。
+func SVGIcon(c *ui.Context, svg *ui.SVG) ui.Element {
+	return ui.Icon(c, svg)
+}
+
+// TextInputBuffer 大文本单行输入（无 antd 对应物）：绑定索引化的 *ui.TextBuffer，
+// 适合百万行级文档的局部编辑；外观复用 Input 的外框、悬停与焦点环：
+//
+//	buf := ui.NewTextBuffer("…")
+//	ant.TextInputBuffer(c, buf)
+func TextInputBuffer(c *ui.Context, value *ui.TextBuffer, opts ...InputOption) ui.Element {
+	cfg := &inputConfig{size: internal.SizeMiddle}
+	for _, o := range opts {
+		if o != nil {
+			o(cfg)
+		}
+	}
+	t := c.Theme()
+
+	build := func(c *ui.Context) ui.Element {
+		el := inputFrame(c, t, cfg)
+		var inp ui.Element
+		el.Children(func() {
+			inp = ui.TextInputBuffer(c, value).Grow(1).Background(t.Surface).
+				FontSize(internal.ControlFont(t, cfg.size)).
+				Border(0, ui.Transparent).Padding(0).Radius(0)
+			if cfg.label != "" {
+				inp.Label(cfg.label)
+			}
+		})
+		el.Disabled(cfg.disabled).DimDisabled(false)
+		if cfg.readonly {
+			el.ReadOnly(true)
+		}
+		if !cfg.disabled && inp.Focused() {
+			inputFocusRing(el, t, cfg)
+		}
+		fireInputEvents(inp, cfg)
+		return el
+	}
+	return build(c)
+}
+
+// TextAreaBuffer 大文本多行输入（无 antd 对应物）：绑定 *ui.TextBuffer，
+// 外观复用 TextArea 的外框、悬停与焦点环；antd 没有这种性能变体。
+func TextAreaBuffer(c *ui.Context, value *ui.TextBuffer, opts ...InputOption) ui.Element {
+	cfg := &inputConfig{size: internal.SizeMiddle}
+	for _, o := range opts {
+		if o != nil {
+			o(cfg)
+		}
+	}
+	t := c.Theme()
+
+	rows := cfg.rows
+	if rows < 2 {
+		rows = 2
+	}
+	el := ui.Row(c).
+		MinHeight(t.Space(2)+internal.Rem(t, 1.7)*float32(rows)).
+		Padding(t.Space(1), internal.InputPaddingX(t, cfg.size)).
+		Radius(t.Radius).
+		Background(t.Surface).
+		AlignItems(ui.Start)
+	if cfg.disabled {
+		el.Background(internal.FillDisabled(t)).Border(1, t.Border)
+	} else {
+		el.Border(1, t.Border)
+		if el.Hovered() {
+			el.Border(1, inputStatusColor(t, cfg.status))
+		}
+	}
+	var inp ui.Element
+	el.Children(func() {
+		inp = ui.TextAreaBuffer(c, value).Grow(1).FillWidth().Background(t.Surface).
+			Border(0, ui.Transparent).Padding(0).Radius(0).
+			FontSize(internal.ControlFont(t, cfg.size))
+		if cfg.disabled {
+			inp.TextColor(internal.TextDisabled(t))
+		}
+		if cfg.label != "" {
+			inp.Label(cfg.label)
+		}
+	})
+	el.Disabled(cfg.disabled).DimDisabled(false)
+	if cfg.readonly {
+		el.ReadOnly(true)
+	}
+	if !cfg.disabled && inp.Focused() {
+		inputFocusRing(el, t, cfg)
+	}
+	fireInputEvents(inp, cfg)
+	return el
+}
+
+// Scroll 纵向滚动容器（无 antd 对应物：antd 靠 CSS overflow，没有滚动容器组件）。
+func Scroll(c *ui.Context) ui.Element { return ui.Scroll(c) }
+
+// ScrollBoth 双向滚动容器（无 antd 对应物）。
+func ScrollBoth(c *ui.Context) ui.Element { return ui.ScrollBoth(c) }
+
+// ScrollHorizontal 横向滚动容器（无 antd 对应物）。
+func ScrollHorizontal(c *ui.Context) ui.Element { return ui.ScrollHorizontal(c) }
+
+// Video 视频播放器画面（无 antd 对应物）：按主题圆角裁切。
+func Video(c *ui.Context, p *ui.VideoPlayer) ui.Element {
+	return ui.Video(c, p).Radius(c.Theme().Radius)
+}
+
+// WebView 网页视图（无 antd 对应物）：按主题圆角裁切。
+func WebView(c *ui.Context, v ui.NativeWebView) ui.Element {
+	return ui.WebView(c, v).Radius(c.Theme().Radius)
+}
+
+// NativeView 平台原生视图（无 antd 对应物）：按主题圆角裁切。
+func NativeView(c *ui.Context, v ui.PlatformView) ui.Element {
+	return ui.NativeView(c, v).Radius(c.Theme().Radius)
+}

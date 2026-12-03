@@ -2,7 +2,7 @@
 
 > 对应需求：为**每一个控件**写示例，告诉别人怎么用，并展示不同主题、不同 size 的效果——像 WPF 的 MaterialDesignInXamlToolkit 示例程序那样，让人一眼看到每个控件的全部样子。
 >
-> 本文区分「已实现」与「规划」。当前实现：**97 个控件示例页**（13 个源分组 / 314 个片段聚合，每控件一页）+ 首页 + Gallery 侧栏（开始入口 / 分类 / 搜索 / 计数）+ 卡片流（代码复制 + `ui/editor` 只读代码视图）+ 控制条（主题/密度/尺寸/字号/品牌色/对比）+ 3 张 Gallery 级基线 + 1236 张逐示例基线（4 组合）。
+> 本文区分「已实现」与「规划」。当前实现：**102 个控件示例页**（13 个源分组 / 317 个片段聚合，每控件一页）+ 首页 + Gallery 侧栏（开始入口 / 分类 / 搜索 / 计数）+ 卡片流（代码复制 + `ui/editor` 只读代码视图）+ 控制条（主题/密度/尺寸/字号/品牌色/对比）+ 3 张 Gallery 级基线 + 1252 张逐示例基线（4 组合）。
 
 ## 1. 目标与体验参照
 
@@ -97,7 +97,7 @@ func All() []WidgetDemo
 | `samples/feedback` | 10 | Alert / Modal / Message / Progress / Spin / Tooltip / Popconfirm / Drawer / Popover / ContextMenu / Watermark / Tour / Notification / Confirm |
 | `samples/nav` | 6 | Breadcrumb / Tabs / Dropdown / Pagination / Steps / Sidebar（2 片段） |
 | `samples/extrademo` | 6 | Tree / Cascader / TreeSelect / Upload / Transfer / Carousel / QRCode |
-| `samples/native` | 10 | Toolbar / DropdownButton / GridView / CheckboxGroup / ColorPicker / Markdown / CodeEditor / ChartPlot / RichTextEditor / RemoteImage |
+| `samples/native` | 15 | 原生补充（无 antd 对应物）：Toolbar / GridView / Scroll / RichText / SVGIcon / TextInputBuffer / FindBar，以及 Markdown / CodeEditor / ChartPlot / RichTextEditor / RemoteImage 子包适配 |
 | `samples/ide` | 1 | IDE 风格（应用级示例） |
 
 ## 5. Gallery 应用的界面结构
@@ -135,7 +135,7 @@ func All() []WidgetDemo
 | 能力 | 状态 | 说明 |
 | --- | --- | --- |
 | 组件总览（分类分区 + 组件卡片栅格） | ✅ | 对齐 ant.design/components 形制；侧栏「组件总览」进入，默认落地页 |
-| **每控件一页** | ✅ | `samples/pages.go` 把 13 组 / 314 片段聚合为 99 个控件页（页名对齐 antd 官网，MyGo 命名优先） |
+| **每控件一页** | ✅ | `samples/pages.go` 把 13 组 / 317 片段聚合为 102 个控件页（页名对齐 antd 官网；MyGo 独有控件归「原生补充」分组并注明无 antd 对应物） |
 | 侧栏按 `Category` 分组 | ✅ | 7 个分类（通用/布局/导航/数据录入/数据展示/反馈/其他，对齐 antd 官网） |
 | 侧栏搜索 / 过滤 | ✅ | 匹配控件名、简介与分类名 |
 | 分类计数（每分类控件数） | ✅ | 分类标题行尾显示控件数量 |
@@ -145,7 +145,7 @@ func All() []WidgetDemo
 | 亮/暗并排 | ✅ | 顶部「亮暗对比」 |
 | 代码复制按钮 | ✅ | `c.WriteClipboard` |
 | 代码高亮（`ui/editor` 只读） | ✅ | `ui/editor` 只读视图（语法高亮 + 行号 + 复制；「展开代码」时按需构建） |
-| 逐示例截图 | ✅ | 1236 张（4 组合 × 309 示例，`samples/testdata/golden/controls/`，含平台 manifest） |
+| 逐示例截图 | ✅ | 1252 张（4 组合 × 313 示例，`samples/testdata/golden/controls/`，含平台 manifest） |
 
 ### 5.3 本地构建与运行
 

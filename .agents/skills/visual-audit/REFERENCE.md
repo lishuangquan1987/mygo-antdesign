@@ -163,7 +163,12 @@ GALLERY_CAPTURE=1 GALLERY_CAPTURE_PAGES="Button,Table,Modal" \
 - 脚本随技能入库（与本文件同级）；输出统一放 `.audit/crops/`（已 gitignore）。
 - 只有「可疑区域」才裁剪；裁完必须 `read_image` 看过再引用为证据。
 
-## 3. antd v5 规范检查表（逐状态核对用）
+## 3. antd 规范检查表（逐状态核对用）
+
+> 规范基线是 **antd 6.7.2**（v6 为技术升级，seed Token 与 v5 相同，下文色值继续有效）。
+> 精确规则以源码为准：`https://unpkg.com/antd@6.7.2/es/<组件>/style/*.js`，
+> 全局 Token 见 `es/theme/util/alias.js`；本库对应实现 `ant/palette.go`（色板）、`internal/style.go`（中性填充色）。
+> 审核进度与结论记录在 `docs/design/11-antd-audit.md`。
 
 ### A. 全局 token
 

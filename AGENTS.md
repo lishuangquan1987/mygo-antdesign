@@ -13,13 +13,13 @@
 4. 提供标准与紧凑两套密度（上位机 / IDE 场景）。
 5. 每个控件配可运行示例（不同主题/尺寸/密度/状态），由 Gallery 展示。
 
-当前状态：**v0.6.0 已发布，0.7 开发中**——`ant`（唯一包，控件 / 主题 / 缺口控件 / 图标的实现都在其中）、`samples/`、`gallery/` 均已落地并持续扩展（158 个控件构造函数、13 个示例分组 / 291 个示例片段）。先读 `AGENTS.md` 本文件、`docs/design/06-development-plan.md`（含 WBS 状态与进度章节）与现有控件实现风格再动手；文档中的「状态」列必须与代码一致，不要写成已完成。
+当前状态：**v0.6.0 已发布，0.7 开发中**——`ant`（唯一包，控件 / 主题 / 缺口控件 / 图标的实现都在其中）、`samples/`、`gallery/` 均已落地并持续扩展（158 个控件构造函数、13 个示例分组 / 298 个示例片段）。先读 `AGENTS.md` 本文件、`docs/design/06-development-plan.md`（含 WBS 状态与进度章节）与现有控件实现风格再动手；文档中的「状态」列必须与代码一致，不要写成已完成。
 
 ## 2. 必须遵守的硬规则
 
 ### 2.1 样式铁律（违反会导致主题/密度切换失效）
 
-1. **颜色只能来自主题**：控件内部一律用 `c.Theme()` 的字段（`Text`、`TextMuted`、`Surface`、`Border`、`Accent`、`Danger`、`Warning`、`Success`、`Focus`、`Inverse` 等），或 `ant/variant.go` 的映射函数。禁止在 `ant/` 的控件代码里写裸 `ui.Hex("#...")`。Token 真源（`ant/preset.go`）与图标数据（`ant/icons_gen.go`）是仅有的豁免。
+1. **颜色只能来自主题**：控件内部一律用 `c.Theme()` 的字段（`Text`、`TextMuted`、`Surface`、`Border`、`Accent`、`Danger`、`Warning`、`Success`、`Focus`、`Inverse` 等），或 `ant/variant.go` 的映射函数与 `ant/palette.go` 的色阶函数（`HoverColor` / `ActiveColor` / `BgColor` / `SelectionBg` …）。禁止在 `ant/` 的控件代码里写裸 `ui.Hex("#...")`。Token 真源（`ant/preset.go`、`ant/palette.go`）与图标数据（`ant/icons_gen.go`）是仅有的豁免。
 2. **间距只能走主题度量**：所有 `Padding`/`Gap`/`Margin`/`Size` 用 `t.Space(n)` 或 `t.Rem(n)`，禁止裸像素字面量。1px 描边、焦点环宽度等视觉基准例外。
 3. **状态样式集中管理**：hover / pressed / disabled / selected / focus 的颜色映射统一放 `ant/variant.go`，不要在每个控件里各写一套分支。
 4. **主题单一真源**：控件只读 `c.Theme()`，不直接读 `AntToken`，不自行 `SetTheme`（主题切换由应用/theme 层负责）。
@@ -155,6 +155,7 @@ git push origin main
 | `docs/design/06-development-plan.md` | WBS、里程碑、时间线、DoD |
 | `docs/design/07-samples-gallery.md` | 每控件示例的四维覆盖、Gallery 结构、代码片段与截图联动 |
 | `docs/design/10-checklist.md` | MyGo 原生控件 + antd 缺口控件的双清单打勾总览（新增控件先加 `[ ]` 再打勾） |
+| `docs/design/11-antd-audit.md` | antd 6.7.2 一致性审核台账：全局 Token 结论、v6 API 命名对照、逐控件审核进度（每审完一个控件更新对应行） |
 
 ## 8. 代码风格
 

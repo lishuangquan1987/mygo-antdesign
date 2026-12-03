@@ -4,6 +4,8 @@ import (
 	"runtime"
 
 	"github.com/egoist/mygo/ui"
+
+	"github.com/lishuangquan1987/mygo-antdesign/internal"
 )
 
 // toTheme 把 AntToken 映射为 ui.Theme（docs/design/04-theme-system.md 的映射表）。
@@ -36,10 +38,11 @@ func (t *AntToken) toTheme() *ui.Theme {
 	th.Surface = t.BgContainer
 	th.Border = t.Border
 
-	// Surface 的 hover / pressed 由容器底色与文本色混合派生
-	// （antd colorFillSecondary ≈ 文本色 6% / 12% 的叠加）。
-	th.SurfaceHover = t.BgContainer.Mix(t.Text, 0.06)
-	th.SurfacePressed = t.BgContainer.Mix(t.Text, 0.12)
+	// Surface 的 hover / pressed 对齐 antd 的填充令牌：colorFillTertiary（0.04 /
+	// 0.08）与 colorFillSecondary（0.06 / 0.12）——文字按钮悬浮底、表格行悬浮、
+	// 菜单项悬浮（controlItemBgHover）都用这一对。MyGo 默认的 0.06 / 0.12 偏重。
+	th.SurfaceHover = internal.FillTertiary(&th)
+	th.SurfacePressed = internal.FillSecondary(&th)
 
 	// —— 度量映射 ——
 	th.Radius = t.Radius
@@ -54,9 +57,20 @@ func (t *AntToken) toTheme() *ui.Theme {
 	}
 
 	// —— 由主色派生成套色阶 ——
-	// WithAccent 生成 AccentHover / AccentPressed / Selection / Focus /
-	// AccentText（暗主题下色阶整体更亮）。Info 无独立槽位，跟随主色。
+	// WithAccent 生成 AccentText / Selection 等；AccentHover / AccentPressed
+	// 与 Focus 随后按 antd 色板覆盖（见下）。
 	out := th.WithAccent(t.Primary)
+
+	// antd 的主色交互阶取自色板而非明暗混合：亮色 hover 提亮（blue-5）、
+	// active 加深（blue-7）；暗色 hover 更亮（暗色板 7）、active 更暗（暗色板 5）。
+	// MyGo 的 WithAccent 在亮色下把 hover 做成加深，与 antd 相反，这里覆盖。
+	out.AccentHover = HoverColor(out, t.Primary)
+	out.AccentPressed = ActiveColor(out, t.Primary)
+	// 键盘焦点环（genFocusOutline）：lineWidthFocus 3px、colorPrimaryBorder
+	// （blue-3 #91caff）、外扩 1px。MyGo 默认 2px、55% 主色。
+	out.Focus = BorderColor(out, t.Primary)
+	out.FocusRingWidth = 3
+	out.FocusRingOffset = 1
 
 	// 静态渲染场景禁用焦点环（见 WithoutFocusRing）。必须在 WithAccent
 	// 之后：它会重算 Focus，先置空会被覆盖（此前的实现因此是无效的）。

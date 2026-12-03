@@ -47,7 +47,7 @@ func controlFile(group string, index int, title, combo string) string {
 
 // animated 记录含加载动画或网络依赖的示例：逐帧像素不稳定，不纳入基线。
 var animated = map[string]bool{
-	"Button/状态":             true,
+	"Button/加载中状态":          true, // 加载态 spinner 逐帧不同
 	"反馈/加载中":                true,
 	"原生补全/RemoteImage 网络图片": true,
 	"反馈/居中加载":               true, // Spin 旋转逐帧不同

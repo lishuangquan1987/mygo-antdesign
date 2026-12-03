@@ -8,7 +8,8 @@ import (
 	"github.com/egoist/mygo/ui"
 )
 
-// SizeKind 控件尺寸档（对齐 antd size: large / middle / small）。
+// SizeKind 控件尺寸档（对齐 antd size: large / medium / small；medium 在
+// antd 6.3 之前叫 middle）。
 type SizeKind int
 
 const (
@@ -46,8 +47,8 @@ func SizeOf(s SizeKind) SizeKind {
 }
 
 // ControlHeight 控件标准高度：large 40 / middle 32 / small 24（antd
-// controlHeightLG/HS）。数值以主题 Spacing 为单位表达（4×10 / 4×8 / 4×6），
-// 紧凑密度（Spacing=3）下自动缩为 30 / 24 / 18。
+// controlHeight × 1.25 / × 1 / × 0.75）。数值以主题 Spacing 为单位表达
+// （4×10 / 4×8 / 4×6），紧凑密度（Spacing=3）下自动缩为 30 / 24 / 18。
 func ControlHeight(t *ui.Theme, s SizeKind) float32 {
 	switch s {
 	case SizeLarge:
@@ -59,20 +60,61 @@ func ControlHeight(t *ui.Theme, s SizeKind) float32 {
 	}
 }
 
-// ControlPaddingX 控件水平内边距（antd paddingContentHorizontal）。
-// 小档 12 / 中大档 16：两档只差 4px（antd 为 7/11 的比例），同一列里
-// 不同尺寸控件的文字起始位置肉眼基本对齐。
-func ControlPaddingX(t *ui.Theme, s SizeKind) float32 {
+// ControlRadius 控件按尺寸档的圆角（antd themes/shared/genRadius）：
+// 以全局 Radius 为基准，large 取 borderRadiusLG（6→8），small 取
+// borderRadiusSM（6→4），middle 取全局值。
+func ControlRadius(t *ui.Theme, s SizeKind) float32 {
+	r := t.Radius
 	switch s {
+	case SizeLarge:
+		switch {
+		case r >= 5 && r < 6:
+			return r + 1
+		case r >= 6 && r < 16:
+			return r + 2
+		case r >= 16:
+			return 16
+		}
+		return r
 	case SizeSmall:
-		return t.Space(3)
-	default:
-		return t.Space(4)
+		switch {
+		case r >= 5 && r < 7:
+			return 4
+		case r >= 7 && r < 8:
+			return 5
+		case r >= 8 && r < 14:
+			return 6
+		case r >= 14 && r < 16:
+			return 7
+		case r >= 16:
+			return 8
+		}
+		return r
 	}
+	return r
 }
 
-// ControlFont 控件字号：large 约为基准字号的 1.15 倍（antd 16px），
-// middle / small 用基准字号。
+// ButtonPaddingX 按钮水平内边距（antd Button token paddingInline）：
+// medium / large 15、small 7，均为「视觉留白 16 / 8 减去 1px 描边」——
+// MyGo 的 Padding 从描边内侧起算，与 CSS 盒模型一致。
+func ButtonPaddingX(t *ui.Theme, s SizeKind) float32 {
+	if s == SizeSmall {
+		return t.Space(2) - 1
+	}
+	return t.Space(4) - 1
+}
+
+// InputPaddingX 输入类控件（Input / Select / Combobox / DatePicker）的水平
+// 内边距（antd Input paddingInline）：middle / large 11、small 7（视觉留白
+// 12 / 8 减去 1px 描边），比按钮的 16 窄一档。
+func InputPaddingX(t *ui.Theme, s SizeKind) float32 {
+	if s == SizeSmall {
+		return t.Space(2) - 1
+	}
+	return t.Space(3) - 1
+}
+
+// ControlFont 控件字号：large 16（antd fontSizeLG），middle / small 14。
 func ControlFont(t *ui.Theme, s SizeKind) float32 {
 	if s == SizeLarge {
 		return Rem(t, 1.15)

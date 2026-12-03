@@ -103,7 +103,7 @@ func OnSubmit(fn func()) InputOption { return func(c *inputConfig) { c.onSub = f
 func inputFrame(c *ui.Context, t *ui.Theme, cfg *inputConfig) ui.Element {
 	el := ui.Row(c).FillWidth().
 		Height(internal.ControlHeight(t, cfg.size)).
-		Padding(0, internal.ControlPaddingX(t, cfg.size)).
+		Padding(0, internal.InputPaddingX(t, cfg.size)).
 		Radius(t.Radius).
 		Background(t.Surface).
 		AlignItems(ui.Center).
@@ -212,7 +212,7 @@ func TextArea(c *ui.Context, value *string, opts ...InputOption) ui.Element {
 	}
 	el := ui.Row(c).
 		MinHeight(t.Space(2)+internal.Rem(t, 1.7)*float32(rows)).
-		Padding(t.Space(1), internal.ControlPaddingX(t, cfg.size)).
+		Padding(t.Space(1), internal.InputPaddingX(t, cfg.size)).
 		Radius(t.Radius).
 		Background(t.Surface).
 		AlignItems(ui.Start)
@@ -327,7 +327,7 @@ func NumberInputV(c *ui.Context, value *float64, opts ...InputOption) ui.Element
 	handlerW := t.Space(5.5)
 	// 输入框与按钮列之间留 4px，避免数字贴住按钮。
 	frame := ui.Row(c).FillWidth().Height(h).
-		Padding(0, t.Space(1), 0, internal.ControlPaddingX(t, cfg.size)).
+		Padding(0, t.Space(1), 0, internal.InputPaddingX(t, cfg.size)).
 		Radius(t.Radius).Background(t.Surface).
 		AlignItems(ui.Center).Gap(t.Space(1))
 	if cfg.disabled {

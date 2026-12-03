@@ -162,9 +162,9 @@ func (g *Gallery) navItem(c *ui.Context, name string, selected bool) {
 		Justify(ui.Start).
 		Gap(t.Space(1))
 	if selected {
-		// antd Menu 选中底 colorPrimaryBg（主色约 10% 叠在容器色上），
+		// antd Menu 选中底 controlItemBgActive = colorPrimaryBg（主色浅底），
 		// 比 MyGo 默认 Selection（25% 主色）更浅，主色文字对比度更高。
-		item.Background(internal.SelectionBg(t))
+		item.Background(ant.SelectionBg(t))
 	} else if item.Hovered() {
 		item.Background(t.SurfaceHover)
 	}

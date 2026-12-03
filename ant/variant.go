@@ -2,11 +2,13 @@ package ant
 
 import (
 	"github.com/egoist/mygo/ui"
+
+	"github.com/lishuangquan1987/mygo-antdesign/internal"
 )
 
 // 本文件集中管理控件在各交互状态下的颜色映射（hover / pressed / disabled / selected），
-// 全部取值来自主题，禁止硬编码（AGENTS.md 2.1）。原位于 internal/variant.go，因依赖主题
-// 常量随控件一并并入 ant 包；SelectionBg 仍在 internal/style.go。
+// 全部取值来自主题或 palette.go 的官方色板，禁止硬编码（AGENTS.md 2.1）。
+// SelectionBg 在 palette.go，中性填充 / 禁用色在 internal/style.go。
 //
 // buttonPalette 是一种按钮形态在各交互状态下的颜色组合。
 type buttonPalette struct {
@@ -17,94 +19,119 @@ type buttonPalette struct {
 	Dashed                             bool
 }
 
-// buttonPalette2 返回 antd 5.27 Button 的 color × variant 组合色板：
-// variant 为 solid/outlined/dashed/filled/text/link，color 为
-// default/primary/danger/purple/geekblue/cyan。状态取值对齐 antd：
-// 实底 hover 提亮 / pressed 加深；描边 hover 文字描边同色加深、
-// 底色出浅色调；填充 hover 加深一档；文字/链接 hover 出浅填充。
-func buttonPalette2(t *ui.Theme, variant, color string) buttonPalette {
-	p := buttonPalette{}
-
-	// base 解析出主色；default 无主色（灰系，hover 特殊处理）。
-	var base ui.Color
-	hasBase := true
+// buttonBaseColor 解析 antd color 属性：default 无主色（hasBase=false），
+// primary / danger 取主题语义色，预设色取当前主题色板的基色。
+func buttonBaseColor(t *ui.Theme, color string) (base ui.Color, hasBase bool) {
 	switch color {
 	case "primary":
-		base = t.Accent
+		return t.Accent, true
 	case "danger":
-		base = t.Danger
+		return t.Danger, true
 	case "purple":
-		base = PurpleColor
+		return PresetColor(t, PresetPurple), true
 	case "geekblue":
-		base = GeekblueColor
+		return PresetColor(t, PresetGeekblue), true
 	case "cyan":
-		base = CyanColor
-	default:
-		hasBase = false
+		return PresetColor(t, PresetCyan), true
 	}
+	return ui.Color{}, false
+}
 
-	// solidFg 实底上的文字（白/近白，跟随主题）。
-	solidFg := t.AccentText
+// isUnBorderedVariant 文字 / 链接变体（antd isUnBorderedButtonVariant）：
+// 不插汉字空格、不做幽灵按钮、不画点击波纹。
+func isUnBorderedVariant(variant string) bool { return variant == "text" || variant == "link" }
+
+// buttonPalette2 返回 antd 6.7.2 Button 的 color × variant 组合色板
+// （components/button/style/variant.js）：
+//
+//   - solid：底色 = 色板基色，hover / active 取色板 5 / 7；默认色的实底是
+//     colorBgSolid（黑 / 暗色白），文字 colorTextLightSolid；
+//   - outlined / dashed：描边与文字同取色板三态，底色恒为容器色
+//     （默认色 hover 时描边与文字变主色 hover 阶）；
+//   - filled：浅底三级（Bg → BgHover → Border），文字恒为基色；
+//   - text / link：透明底；彩色文字按钮 hover 出浅底，链接取 colorLink 三态。
+//
+// ghost 为 true 时（antd 把 solid 转为 outlined）底色恒透明：默认色用
+// 容器色作文字与描边（用于深色 / 花色背景），彩色沿用 outlined 的三态。
+func buttonPalette2(t *ui.Theme, variant, color string, ghost bool) buttonPalette {
+	if ghost && variant == "solid" {
+		variant = "outlined"
+	}
+	p := buttonPalette{}
+	base, hasBase := buttonBaseColor(t, color)
+	if hasBase && ghost {
+		// 彩色幽灵：outlined 规则，底色透明。
+		p = buttonPalette2(t, "outlined", color, false)
+		p.Bg, p.BgHover, p.BgPressed = ui.Transparent, ui.Transparent, ui.Transparent
+		return p
+	}
+	if ghost {
+		// 默认色幽灵：白字白描边（defaultGhostColor = colorBgContainer）。
+		p.Bg, p.BgHover, p.BgPressed = ui.Transparent, ui.Transparent, ui.Transparent
+		p.Fg, p.FgHover, p.FgPressed = t.Surface, t.Surface, t.Surface
+		p.Border, p.BorderHover, p.BorderPressed = t.Surface, t.Surface, t.Surface
+		p.BorderWidth = 1
+		p.Dashed = variant == "dashed"
+		return p
+	}
 
 	switch variant {
 	case "solid":
 		if !hasBase {
-			// default 色的实底：浅灰实底深字（antd default solid）。
-			p.Bg, p.BgHover, p.BgPressed = t.Border.Mix(t.Surface, 0.55), lighten(t, t.Border), darken(t, t.Border)
-			p.Fg, p.FgHover, p.FgPressed = t.Text, t.Text, t.Text
-			p.Border, p.BorderHover, p.BorderPressed = p.Bg, p.BgHover, p.BgPressed
+			// 默认色实底：colorBgSolid 三态，文字按底色亮度取白 / 黑。
+			p.Bg, p.BgHover, p.BgPressed = internal.BgSolid(t), internal.BgSolidHover(t), internal.BgSolidActive(t)
+			p.Fg, p.FgHover, p.FgPressed = internal.SolidText(t), internal.SolidText(t), internal.SolidText(t)
 		} else {
-			p.Bg, p.BgHover, p.BgPressed = base, lighten(t, base), darken(t, base)
-			p.Fg, p.FgHover, p.FgPressed = solidFg, solidFg, solidFg
-			p.Border, p.BorderHover, p.BorderPressed = p.Bg, p.BgHover, p.BgPressed
+			p.Bg, p.BgHover, p.BgPressed = base, HoverColor(t, base), ActiveColor(t, base)
+			// 彩色实底上的文字恒为 colorTextLightSolid（#fff）。
+			p.Fg, p.FgHover, p.FgPressed = white, white, white
 		}
 		p.BorderWidth = 1
+		p.Border, p.BorderHover, p.BorderPressed = p.Bg, p.BgHover, p.BgPressed
 
 	case "filled":
 		if !hasBase {
-			p.Bg, p.BgHover, p.BgPressed = t.SurfaceHover, t.SurfacePressed, t.SurfacePressed
+			p.Bg, p.BgHover, p.BgPressed = internal.FillTertiary(t), internal.FillSecondary(t), internal.Fill(t)
 			p.Fg, p.FgHover, p.FgPressed = t.Text, t.Text, t.Text
 		} else {
-			p.Bg = base.Mix(t.Surface, 0.86)
-			p.BgHover = base.Mix(t.Surface, 0.76)
-			p.BgPressed = base.Mix(t.Surface, 0.66)
-			p.Fg, p.FgHover, p.FgPressed = base, darken(t, base), darken(t, base)
+			p.Bg, p.BgHover, p.BgPressed = BgColor(t, base), BgHoverColor(t, base), BorderColor(t, base)
+			if color == "danger" {
+				p.BgHover = ErrorBgFilledHover(t, base)
+			}
+			p.Fg, p.FgHover, p.FgPressed = base, base, base
 		}
 		p.BorderWidth = 0
 
 	case "text":
-		p.Bg, p.BgHover, p.BgPressed = ui.Transparent, t.SurfaceHover, t.SurfacePressed
 		if !hasBase {
+			// 默认文字按钮：悬浮 colorFillTertiary、按下 colorFill，文字不变。
+			p.Bg, p.BgHover, p.BgPressed = ui.Transparent, internal.FillTertiary(t), internal.Fill(t)
 			p.Fg, p.FgHover, p.FgPressed = t.Text, t.Text, t.Text
 		} else {
-			// antd：text 变体 hover 提亮一档、active 加深一档（与实底同规则）。
-			p.Fg, p.FgHover, p.FgPressed = base, lighten(t, base), darken(t, base)
+			p.Bg, p.BgHover, p.BgPressed = ui.Transparent, BgColor(t, base), BorderColor(t, base)
+			p.Fg, p.FgHover, p.FgPressed = base, HoverColor(t, base), ActiveColor(t, base)
 		}
 		p.BorderWidth = 0
 
 	case "link":
 		p.Bg, p.BgHover, p.BgPressed = ui.Transparent, ui.Transparent, ui.Transparent
 		if !hasBase {
-			// antd 链接按钮 hover 提亮、active 加深主色阶（与描边同规则）。
-			p.Fg, p.FgHover, p.FgPressed = t.Accent, lighten(t, t.Accent), darken(t, t.Accent)
+			// 默认链接取 colorLink 三态：colorLink / colorLinkHover（色板 4）/ colorLinkActive。
+			p.Fg, p.FgHover, p.FgPressed = t.Accent, HoverLightColor(t, t.Accent), ActiveColor(t, t.Accent)
 		} else {
-			p.Fg, p.FgHover, p.FgPressed = base, lighten(t, base), darken(t, base)
+			p.Fg, p.FgHover, p.FgPressed = base, HoverColor(t, base), ActiveColor(t, base)
 		}
 		p.BorderWidth = 0
 
 	default: // outlined / dashed
 		p.Bg, p.BgHover, p.BgPressed = t.Surface, t.Surface, t.Surface
 		if !hasBase {
-			// antd：default 描边 hover 文字与描边变主色 hover 阶（提亮），
-			// active 加深一档；底色不变。
-			p.Fg, p.FgHover, p.FgPressed = t.Text, lighten(t, t.Accent), darken(t, t.Accent)
+			// 默认描边：描边 #d9d9d9，hover / active 时描边与文字变主色 hover / active 阶。
+			p.Fg, p.FgHover, p.FgPressed = t.Text, HoverColor(t, t.Accent), ActiveColor(t, t.Accent)
 			p.Border, p.BorderHover, p.BorderPressed = t.Border, p.FgHover, p.FgPressed
 		} else {
-			// antd：危险/彩色描边 hover 提亮一档（colorErrorHover 等），
-			// active 加深一档；hover 底色出浅色调。
-			p.Fg, p.FgHover, p.FgPressed = base, lighten(t, base), darken(t, base)
+			p.Fg, p.FgHover, p.FgPressed = base, HoverColor(t, base), ActiveColor(t, base)
 			p.Border, p.BorderHover, p.BorderPressed = base, p.FgHover, p.FgPressed
-			p.BgHover = base.Mix(t.Surface, 0.94)
 		}
 		p.BorderWidth = 1
 		p.Dashed = variant == "dashed"
@@ -112,52 +139,31 @@ func buttonPalette2(t *ui.Theme, variant, color string) buttonPalette {
 	return p
 }
 
-// lighten/danger 系的 hover 与 pressed 派生：hover 提亮、pressed 加深
-// （暗色主题的实底按钮 hover 同样更亮，与 antd dark 行为一致）。
-func lighten(t *ui.Theme, c ui.Color) ui.Color {
-	if v, ok := paletteHover(t, c); ok {
-		return v
+// buttonDisabled 返回 antd 禁用态配色（variant.js「Disabled」段）：底色
+// colorBgContainerDisabled、文字 colorTextDisabled、描边 colorBorder；
+// 文字 / 链接变体的底与描边透明。
+func buttonDisabled(t *ui.Theme, variant string) buttonPalette {
+	p := buttonPalette{BorderWidth: 1}
+	bg, fg, border := internal.FillDisabled(t), internal.TextDisabled(t), t.Border
+	switch variant {
+	case "text", "link":
+		bg, border = ui.Transparent, ui.Transparent
+		p.BorderWidth = 0
+	case "filled":
+		border = bg
+		p.BorderWidth = 0
+	case "solid":
+		border = bg
+	case "dashed":
+		p.Dashed = true
 	}
-	return c.Mix(ui.RGB(255, 255, 255), 0.12)
+	p.Bg, p.BgHover, p.BgPressed = bg, bg, bg
+	p.Fg, p.FgHover, p.FgPressed = fg, fg, fg
+	p.Border, p.BorderHover, p.BorderPressed = border, border, border
+	return p
 }
 
-// paletteHover 语义色命中 antd 官方色板时返回 5 号色（hover），
-// 非语义色（品牌自定义色等）返回 ok=false 交给混合兜底。
-func paletteHover(t *ui.Theme, c ui.Color) (ui.Color, bool) {
-	switch c {
-	case t.Accent:
-		return BlueHover, true
-	case t.Danger:
-		return RedHover, true
-	case t.Success:
-		return GreenHover, true
-	case t.Warning:
-		return GoldHover, true
-	}
-	return ui.Color{}, false
-}
-
-// paletteActive 同 paletteHover，取 7 号色（active/pressed）。
-func paletteActive(t *ui.Theme, c ui.Color) (ui.Color, bool) {
-	switch c {
-	case t.Accent:
-		return BlueActive, true
-	case t.Danger:
-		return RedActive, true
-	case t.Success:
-		return GreenActive, true
-	case t.Warning:
-		return GoldActive, true
-	}
-	return ui.Color{}, false
-}
-
-func darken(t *ui.Theme, c ui.Color) ui.Color {
-	if v, ok := paletteActive(t, c); ok {
-		return v
-	}
-	if t.Dark {
-		return c.Mix(ui.RGB(255, 255, 255), 0.06)
-	}
-	return c.Mix(ui.RGB(0, 0, 0), 0.12)
-}
+// lighten / darken 是 HoverColor / ActiveColor 的旧名，保留给尚未迁移到
+// palette.go 命名的调用方：hover 取色板 hover 阶、pressed 取 active 阶。
+func lighten(t *ui.Theme, c ui.Color) ui.Color { return HoverColor(t, c) }
+func darken(t *ui.Theme, c ui.Color) ui.Color  { return ActiveColor(t, c) }

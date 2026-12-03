@@ -238,7 +238,7 @@ func TextAreaBuffer(c *ui.Context, value *ui.TextBuffer, opts ...InputOption) ui
 	}
 	el := ui.Row(c).
 		MinHeight(t.Space(2)+internal.Rem(t, 1.7)*float32(rows)).
-		Padding(t.Space(1), internal.ControlPaddingX(t, cfg.size)).
+		Padding(t.Space(1), internal.InputPaddingX(t, cfg.size)).
 		Radius(t.Radius).
 		Background(t.Surface).
 		AlignItems(ui.Start)

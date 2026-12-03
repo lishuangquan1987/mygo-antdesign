@@ -3,6 +3,7 @@ package ant
 import "github.com/egoist/mygo/ui"
 
 // antd 6.7.2 默认色板（v6 与 v5 视觉默认 Token 一致；docs/design/04-theme-system.md 的映射表）。
+// 语义色阶的完整表（浅底 / 描边 / 悬浮 / 激活，亮暗各一套）在 palette.go。
 var (
 	antdBlue      = ui.Hex("#1677ff") // colorPrimary（亮）
 	antdBlueDark  = ui.Hex("#1668dc") // colorPrimary（暗）
@@ -12,28 +13,31 @@ var (
 	antdGoldDark  = ui.Hex("#d89614") // colorWarning（暗）
 	antdRed       = ui.Hex("#ff4d4f") // colorError（亮）
 	antdRedDark   = ui.Hex("#dc4446") // colorError（暗）
-	antdPurple    = ui.Hex("#722ed1") // colorPurple（亮暗同值）
-	antdGeekblue  = ui.Hex("#2f54eb") // colorGeekblue（亮暗同值）
-	antdCyan      = ui.Hex("#13c2c2") // colorCyan（亮暗同值）
+	antdPurple    = ui.Hex("#722ed1") // colorPurple（亮；暗色见 PresetColor）
+	antdGeekblue  = ui.Hex("#2f54eb") // colorGeekblue（亮；暗色见 PresetColor）
+	antdCyan      = ui.Hex("#13c2c2") // colorCyan（亮；暗色见 PresetColor）
 
-	// 扩展色板导出：ui.Theme 无对应槽位，internal 的按钮色板直接
-	// 引用这些变量（单一来源仍是这里的 antd 官方色值）。
-	// antd 官方色板 5 号（hover）/ 7 号（active）——交互态不靠混合估算，
-	// 直接用色板值，与 antd 官网按钮三态完全一致。
-	BlueHover   = ui.Hex("#4096ff") // blue-5
-	BlueActive  = ui.Hex("#0958d9") // blue-7
-	RedHover    = ui.Hex("#ff7875") // red-5
-	RedActive   = ui.Hex("#d9363e") // red-7
-	GreenHover  = ui.Hex("#73d13d") // green-5
-	GreenActive = ui.Hex("#389e0d") // green-7
-	GoldHover   = ui.Hex("#ffc53d") // gold-5
-	GoldActive  = ui.Hex("#d48806") // gold-7
+	// 扩展色板导出：ui.Theme 无对应槽位，控件代码通过 palette.go 的
+	// HoverColor / ActiveColor 等取用；这几个常量是亮色主题的便捷值。
+	BlueHover   = scaleBlue.Light.Hover   // blue-5
+	BlueActive  = scaleBlue.Light.Active  // blue-7
+	RedHover    = scaleRed.Light.Hover    // red-5
+	RedActive   = scaleRed.Light.Active   // red-7
+	GreenHover  = scaleGreen.Light.Hover  // green-4（colorSuccessHover）
+	GreenActive = scaleGreen.Light.Active // green-7
+	GoldHover   = scaleGold.Light.Hover   // gold-4（colorWarningHover）
+	GoldActive  = scaleGold.Light.Active  // gold-7
 
-	PurpleColor    = antdPurple
-	GeekblueColor  = antdGeekblue
-	CyanColor      = antdCyan
+	// PurpleColor / GeekblueColor / CyanColor 是亮色主题下的预设色基色；
+	// 暗色主题请用 PresetColor(t, PresetPurple) 等（暗色色板的基色不同）。
+	PurpleColor   = antdPurple
+	GeekblueColor = antdGeekblue
+	CyanColor     = antdCyan
+	// 中性色（themes/default|dark/colors.js）：亮色 colorBorder = 白色加深 15%，
+	// colorBgLayout = 白色加深 4%；暗色 colorBorder = 黑色提亮 26%（实色，非透明白）。
 	antdGrayBorder = ui.Hex("#d9d9d9") // colorBorder（亮）
 	antdLayout     = ui.Hex("#f5f5f5") // colorBgLayout（亮）
+	antdDarkBorder = ui.Hex("#424242") // colorBorder（暗）
 	antdDarkBg     = ui.Hex("#000000") // colorBgLayout（暗）
 	antdDarkPanel  = ui.Hex("#141414") // colorBgContainer（暗）
 	white          = ui.RGB(255, 255, 255)
@@ -74,7 +78,7 @@ func Dark(opts ...Option) *AntToken {
 		TextSecondary: white.Alpha(0.65), // antd colorTextSecondary（dark）
 		BgContainer:   antdDarkPanel,
 		BgLayout:      antdDarkBg,
-		Border:        white.Alpha(0.15), // antd colorBorder（dark ≈ rgba(255,255,255,0.15)）
+		Border:        antdDarkBorder, // antd colorBorder（暗）：#424242 实色
 		Radius:        6,
 		FontSize:      14,
 		Spacing:       4,

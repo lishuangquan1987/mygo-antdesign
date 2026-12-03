@@ -360,7 +360,7 @@ func Anchor(c *ui.Context, items []AnchorItem, active *int, onSelect func(id str
 				Radius(t.Radius * 0.67).
 				Justify(ui.Start)
 			if i == *active {
-				item.Background(internal.SelectionBg(t))
+				item.Background(SelectionBg(t))
 			}
 			item.Children(func() {
 				fg := t.TextMuted

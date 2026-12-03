@@ -1,0 +1,183 @@
+# 11 · antd 6.7.2 一致性审核台账
+
+> 目标：对每一个控件及其 Gallery 示例做四项审核——① 是否符合 antd 6.7.2 规范；
+> ② 示例是否覆盖官网 component 示例的全部状态；③ Go API 是否简单易用；④ 整体样式 / 字号是否一致。
+> 本文件是审核的**唯一进度真源**：每审完一个控件就更新对应行，并追加「轮次记录」。
+
+## 1. 规范来源（审核依据）
+
+| 资料 | 用途 | 取用方式 |
+| --- | --- | --- |
+| antd 6.7.2 组件文档（示例 / API / Token 表） | 示例清单、API 语义、组件 Token 默认值 | `https://ant-design.antgroup.com/components/<name>-cn.md`（ant.design 镜像的 markdown 源） |
+| antd 6.7.2 源码（`es/**`） | 状态色 / 度量的精确规则，不再凭记忆 | `https://unpkg.com/antd@6.7.2/es/...`，如 `button/style/variant.js`、`theme/util/alias.js` |
+| `@ant-design/colors` `generate(base,{theme})` | 预设色板亮 / 暗各 10 阶 | 本机 `npm i @ant-design/colors` 后 `node -e` 计算，结果固定在 `ant/palette.go` |
+| 官网组件总览 | 侧栏分类与控件名 | `https://ant.design/components/overview-cn` |
+
+**v6 相对 v5 的视觉结论**：v6 是技术升级（CSS 变量化、DOM 调整），seed Token 不变
+（`borderRadius 6`、`controlHeight 32`、`fontSize 14`、主色 `#1677ff`），因此 v5 的视觉规范在 v6 继续有效。
+影响本库的 v6 变化只有：`size` 枚举统一为 `large | medium | small`（6.3）、Tag 去掉尾部外边距、
+弹层蒙层默认不模糊（6.3）、以及一批 API 改名（见 §3）。
+
+## 2. 全局 Token 审核（对应目标 ④）
+
+以 `es/theme/themes/{seed,default/colors,dark/colors,shared/genColorMapToken,shared/genRadius}.js`
+与 `es/theme/util/alias.js` 为准，逐项核对 `ant/preset.go`、`ant/bridge.go`、`internal/style.go`、`internal/metrics.go`：
+
+| 项目 | antd 6.7.2 | 审核前 | 结论 / 修复 |
+| --- | --- | --- | --- |
+| colorPrimary / Success / Warning / Error（亮 / 暗） | `#1677ff`/`#1668dc`、`#52c41a`/`#49aa19`、`#faad14`/`#d89614`、`#ff4d4f`/`#dc4446` | 一致 | ✅ |
+| colorText / Secondary / Tertiary / Quaternary | 0.88 / 0.65 / 0.45 / 0.25（暗色白系同比例） | 0.88 / 0.65 有；Tertiary 缺；禁用色用 `Text.Alpha(0.25)`（暗色偏暗） | 🔧 新增 `internal.TextTertiary/TextQuaternary`，禁用 / 占位色改为按 Ink 叠层 |
+| colorFill 四级 | 0.15 / 0.06 / 0.04 / 0.02（暗 0.18 / 0.12 / 0.08 / 0.04） | `SurfaceHover` 0.06、`SurfacePressed` 0.12，偏重 | 🔧 `SurfaceHover = FillTertiary`、`SurfacePressed = FillSecondary`；新增 `internal.Fill*` 四级 |
+| colorBgContainerDisabled | = colorFillTertiary | 亮 0.04 / 暗 0.04 | 🔧 暗色改 0.08 |
+| colorBorder（暗） | `#424242` 实色 | `rgba(255,255,255,0.15)`（叠底后 ≈ #343434） | 🔧 改 `#424242` |
+| colorBgElevated（暗） | `#1f1f1f` | 无槽位，浮层用容器色 | 🔧 新增 `internal.BgElevated`（待各浮层控件采用） |
+| colorSplit | 亮 `rgba(5,5,5,0.06)` / 暗 `rgba(253,253,253,0.12)` | 各控件自算 | 🔧 新增 `internal.SplitColor`（待 Divider / Table 采用） |
+| 主色 hover / active 阶 | 亮 hover = 色板 5（提亮）、active = 7；暗 hover = 7（更亮）、active = 5 | MyGo `WithAccent` 亮色 hover **加深**（相反） | 🔧 `bridge.go` 覆盖 `AccentHover/AccentPressed` 为色板值 |
+| Success / Warning 的 Hover | 色板 4（非 5） | 色板 5 | 🔧 `HoverColor` 对绿 / 金取色板 4 |
+| 浅底 / 描边色阶（colorXxxBg / BgHover / Border） | 色板 1 / 2 / 3；暗色主色 Bg = Border | 各控件用 Mix 估算 | 🔧 新增 `ant/palette.go`（7 色亮暗两套精确色板 + `BgColor/BgHoverColor/BorderColor/SelectionBg`） |
+| 选中项底色 controlItemBgActive | colorPrimaryBg（亮 `#e6f4ff` / 暗 `#15325b`） | 主色 10% 混合（暗色过暗） | 🔧 `ant.SelectionBg` 取色板 1 号，7 处调用点迁移 |
+| 键盘焦点环 | `outline: 3px solid colorPrimaryBorder`，offset 1 | 2px、55% 主色 | 🔧 `Focus = colorPrimaryBorder`，宽 3、偏移 1 |
+| 圆角 | middle 6 / small 4（borderRadiusSM）/ large 8（borderRadiusLG） | 三档都用全局 6 | 🔧 新增 `internal.ControlRadius`（完整复刻 genRadius） |
+| 控件高度 | 32 / 24 / 40 | 一致 | ✅ |
+| 按钮横向内边距 | medium / large 16、small 8（含 1px 描边） | 16 / 12 | 🔧 `internal.ButtonPaddingX`（15 / 7 + 描边） |
+| 输入类横向内边距 | medium / large 12、small 8 | 16 / 12 | 🔧 `internal.InputPaddingX`（11 / 7 + 描边），Input / Select / Combobox / DatePicker 迁移 |
+| 字号 | 基准 14，LG 16，SM 12；最小 12 | 一致（`FontText` 下限 12） | ✅ |
+| 预设色暗色基色 | purple `#642ab5`、geekblue `#2b4acb`、cyan `#13a8a8` | 亮暗同值 | 🔧 `ant.PresetColor(t, Preset)` 按主题取值 |
+
+## 3. v6 API 命名对照（对应目标 ③）
+
+Go API 的命名尽量贴 antd 6.7.2 的属性名，减少熟悉 antd 的使用者的心智负担。
+审核每个控件时核对此表：
+
+| antd 6.7.2 | 旧名（已废弃） | 本库约定 |
+| --- | --- | --- |
+| `size="medium"` | `middle` / `default` | 常量 `Middle`（保留），新增 `Medium` 别名；文档写 medium |
+| Alert `title` / `closable` | `message` / `closeText` / `onClose` | `AlertTitle` / `AlertClosable` |
+| Notification / Message `title` | `message` | 选项名 `Title` |
+| Space / Flex / Splitter `orientation` | `direction` | 选项名 `Vertical()` 保持（Go 惯例），文档注明 orientation |
+| Steps `orientation` / `titlePlacement` / `type="dot"` | `direction` / `labelPlacement` / `progressDot` | 按新义命名 |
+| Timeline `mode=start\|end`、`placement`、`content` | `left\|right`、`position`、`children` | 按新义命名 |
+| Divider `orientation` | `type` | `Vertical()` 保持，文档注明 |
+| Progress `size` / `railColor` | `strokeWidth` / `trailColor` | 选项名 `Size` / `RailColor` |
+| Spin `description` | `tip` | `SpinTip` → 增加 `SpinDescription` 别名 |
+| Drawer `size` | `width` / `height` | `DrawerWidth` → 增加 `Size` 别名 |
+| Statistic.Timer | Statistic.Countdown | — | 待审核 |
+| FloatButton `content` | `description` | 待审核 |
+| Transfer `actions` | `operations` | 待审核 |
+
+## 4. 逐控件台账
+
+状态：⏳ 待审核 · 🔧 已修复（本轮）· ✅ 审核通过 · 📝 有记录的差异（不修或待后续）
+
+| 分类 | 控件页 | 片段 | 状态 | 发现（规范 / 示例 / API / 样式） | 修复 |
+| --- | --- | --- | --- | --- | --- |
+| 通用 | Title | 2 | ⏳ | | |
+| 通用 | Paragraph | 2 | ⏳ | | |
+| 通用 | Code | 2 | ⏳ | | |
+| 通用 | Button | 12 | 🔧 | 规范：① 禁用态用 MyGo 半透明置灰，非 antd 配色；② loading 态未降透明度（antd 0.65）且 spinner 恒为主色（实底上蓝底蓝图）；③ 彩色描边按钮 hover 出浅底（antd 底色不变）；④ 文字按钮 hover 用灰底（antd 彩色文字按钮出对应浅底）；⑤ 默认实底是灰（antd `colorBgSolid` 黑 / 暗）；⑥ 小号圆角 6（antd 4）、大号 6（antd 8）；⑦ 小号内边距 12（antd 8）；⑧ 两个汉字未插空隙（antd autoInsertSpace）；⑨ 链接 hover 用色板 5（antd colorLinkHover = 色板 4）。示例：缺 按钮图标 / 图标位置 / 不可用（全类型）/ 加载中（点击进入）/ 危险按钮 / 幽灵 / Block / 自动插入空格；状态示例把危险 / 禁用 / 加载混在一张卡片。API：缺 icon / shape / ghost / iconPlacement / autoInsertSpace。样式：见规范项 | `ant/button.go` 重写：禁用配色 `buttonDisabled` + `DimDisabled(false)`；loading `Opacity(0.65)` + 同色 spinner；`buttonPalette2` 按 6.7.2 `variant.js` 逐条复刻；`ButtonPaddingX` / `ControlRadius`；autoInsertSpace（letter-spacing 0.34em + 负外边距，文本节点完整）；新增 `WithIcon` / `Shape` / `Ghost` / `IconPlacement` / `AutoInsertSpace`；示例扩至 12 个 |
+| 布局 | Divider | 6 | ⏳ | | |
+| 布局 | Space | 5 | ⏳ | | |
+| 布局 | Flex | 5 | ⏳ | | |
+| 布局 | Grid | 4 | ⏳ | | |
+| 布局 | Splitter | 2 | ⏳ | | |
+| 通用 | FloatButton | 2 | ⏳ | | |
+| 其他 | Affix | 2 | ⏳ | | |
+| 布局 | SplitterPercent | 1 | ⏳ | | |
+| 布局 | SplitterVerticalPercent | 1 | ⏳ | | |
+| 布局 | SplitterVertical | 1 | ⏳ | | |
+| 导航 | Breadcrumb | 4 | ⏳ | | |
+| 导航 | Tabs | 5 | ⏳ | | |
+| 导航 | Dropdown | 3 | ⏳ | | |
+| 导航 | Pagination | 6 | ⏳ | | |
+| 导航 | Sidebar | 5 | ⏳ | | |
+| 导航 | Steps | 8 | ⏳ | | |
+| 数据录入 | Input | 10 | ⏳ | | |
+| 数据录入 | TextArea | 5 | ⏳ | | |
+| 数据录入 | SearchInput | 2 | ⏳ | | |
+| 数据录入 | NumberInput | 4 | ⏳ | | |
+| 数据录入 | DateInput | 4 | ⏳ | | |
+| 数据录入 | TimeInput | 3 | ⏳ | | |
+| 数据录入 | Form | 10 | ⏳ | | |
+| 数据录入 | Autocomplete | 3 | ⏳ | | |
+| 数据录入 | ColorPicker | 2 | ⏳ | | |
+| 数据录入 | SearchField | 1 | ⏳ | | |
+| 数据录入 | Stepper | 2 | ⏳ | | |
+| 数据录入 | Mentions | 2 | ⏳ | | |
+| 数据展示 | Calendar | 2 | ⏳ | | |
+| 数据录入 | TokenField | 1 | ⏳ | | |
+| 数据录入 | EditableText | 1 | ⏳ | | |
+| 数据录入 | DecimalInput | 2 | ⏳ | | |
+| 数据录入 | Checkbox | 4 | ⏳ | | |
+| 数据录入 | Radio | 3 | ⏳ | | |
+| 数据录入 | Switch | 4 | ⏳ | | |
+| 数据录入 | Slider | 4 | ⏳ | | |
+| 数据录入 | Rating | 3 | ⏳ | | |
+| 数据展示 | Segmented | 4 | ⏳ | | |
+| 数据录入 | Select | 13 | ⏳ | | |
+| 数据录入 | Toggle | 2 | ⏳ | | |
+| 数据录入 | RangeSlider | 2 | ⏳ | | |
+| 数据录入 | ToggleGroup | 2 | ⏳ | | |
+| 数据展示 | Tag | 5 | ⏳ | | |
+| 数据展示 | Badge | 5 | ⏳ | | |
+| 数据展示 | Avatar | 1 | ⏳ | | |
+| 数据展示 | Card | 6 | ⏳ | | |
+| 数据展示 | Empty | 3 | ⏳ | | |
+| 反馈 | Result | 2 | ⏳ | | |
+| 反馈 | Skeleton | 4 | ⏳ | | |
+| 数据展示 | Statistic | 5 | ⏳ | | |
+| 数据展示 | Descriptions | 7 | ⏳ | | |
+| 数据展示 | Timeline | 4 | ⏳ | | |
+| 数据展示 | Collapse | 4 | ⏳ | | |
+| 数据展示 | List | 3 | ⏳ | | |
+| 数据展示 | Image | 2 | ⏳ | | |
+| 数据展示 | Collapsible | 1 | ⏳ | | |
+| 数据展示 | Accordion | 1 | ⏳ | | |
+| 数据展示 | Meter | 1 | ⏳ | | |
+| 导航 | Anchor | 2 | ⏳ | | |
+| 布局 | Masonry | 1 | ⏳ | | |
+| 其他 | BorderBeam | 1 | ⏳ | | |
+| 通用 | Hyperlink | 1 | ⏳ | | |
+| 数据展示 | Table | 14 | ⏳ | | |
+| 数据展示 | Tree | 3 | ⏳ | | |
+| 数据录入 | Cascader | 2 | ⏳ | | |
+| 数据录入 | TreeSelect | 2 | ⏳ | | |
+| 数据录入 | Upload | 5 | ⏳ | | |
+| 数据录入 | Transfer | 4 | ⏳ | | |
+| 数据展示 | Carousel | 2 | ⏳ | | |
+| 数据展示 | QRCode | 2 | ⏳ | | |
+| 数据展示 | ColorWell | 2 | ⏳ | | |
+| 反馈 | Alert | 6 | ⏳ | | |
+| 反馈 | Modal | 4 | ⏳ | | |
+| 反馈 | Message | 2 | ⏳ | | |
+| 反馈 | Progress | 4 | ⏳ | | |
+| 反馈 | Drawer | 3 | ⏳ | | |
+| 数据展示 | Tour | 2 | ⏳ | | |
+| 反馈 | Popconfirm | 2 | ⏳ | | |
+| 反馈 | Spin | 2 | ⏳ | | |
+| 数据展示 | Tooltip | 3 | ⏳ | | |
+| 数据展示 | Popover | 2 | ⏳ | | |
+| 其他 | ContextMenu | 1 | ⏳ | | |
+| 反馈 | Watermark | 1 | ⏳ | | |
+| 反馈 | Notification | 4 | ⏳ | | |
+| 反馈 | Confirm | 1 | ⏳ | | |
+| 其他 | Toolbar | 1 | ⏳ | | |
+| 其他 | SplitButton | 1 | ⏳ | | |
+| 其他 | GridView | 1 | ⏳ | | |
+| 其他 | CheckboxGroup | 1 | ⏳ | | |
+| 其他 | Markdown | 1 | ⏳ | | |
+| 其他 | CodeEditor | 1 | ⏳ | | |
+| 其他 | ChartPlot | 1 | ⏳ | | |
+| 其他 | RichTextEditor | 1 | ⏳ | | |
+| 其他 | RemoteImage | 1 | ⏳ | | |
+| 其他 | IDE 风格 | 1 | ⏳ | | |
+
+## 5. 已记录的全局差异（暂不处理）
+
+- **点击波纹（Wave）**：antd 实心 / 描边按钮点击有扩散波纹；MyGo 无对应动效原语，桌面端 antd（如 Ant Design Avalonia）同样省略，不实现。
+- **`href` 按钮**：antd 的 `href` 使按钮成为链接；桌面端用 `ant.Hyperlink`，Button 不提供 `Href`。
+- **字体族**：antd `-apple-system, Segoe UI, Roboto…`；本库 Windows 显式 `Microsoft YaHei`（避免 DirectWrite 回退宋体），其余平台取系统默认。
+
+## 6. 轮次记录
+
+- **第 1 轮**：建立台账；完成全局 Token 审核（§2，全部修复项已落地）；审核并修复 Button（§4）。
+  全部截图基线按新 Token 重新生成（暗色描边 / 填充色 / 选中底色 / 焦点环变化属预期）。

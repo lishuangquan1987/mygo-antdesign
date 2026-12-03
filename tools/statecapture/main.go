@@ -70,9 +70,24 @@ func buttonSpecs() []spec {
 		mk("danger", ant.Danger()),
 		mk("primary-danger", ant.Primary(), ant.Danger()),
 		mk("text-danger", ant.Text(), ant.Danger()),
+		mk("filled-default", ant.Variant(ant.VariantFilled)),
+		mk("filled-primary", ant.Variant(ant.VariantFilled), ant.Color(ant.ColorPrimary)),
+		mk("filled-danger", ant.Variant(ant.VariantFilled), ant.Color(ant.ColorDanger)),
+		mk("solid-default", ant.Variant(ant.VariantSolid)),
+		mk("outlined-primary", ant.Variant(ant.VariantOutlined), ant.Color(ant.ColorPrimary)),
+		mk("ghost-primary", ant.Primary(), ant.Ghost()),
+		mk("ghost-default", ant.Ghost()),
+		mk("round", ant.Primary(), ant.Shape(ant.ShapeRound)),
 		static("primary-loading", ant.Primary(), ant.Loading(true)),
+		static("default-loading", ant.Loading(true)),
 		static("primary-disabled", ant.Primary(), ant.Disabled(true)),
 		static("default-disabled", ant.Disabled(true)),
+		static("text-disabled", ant.Text(), ant.Disabled(true)),
+		static("filled-primary-disabled", ant.Variant(ant.VariantFilled), ant.Color(ant.ColorPrimary), ant.Disabled(true)),
+		static("icon-circle", ant.Primary(), ant.WithIcon(ant.Search), ant.Shape(ant.ShapeCircle)),
+		{file: "button-icon-only", label: "", view: func(c *ui.Context) {
+			ant.Button(c, "", ant.Primary(), ant.WithIcon(ant.Search))
+		}},
 	}
 }
 

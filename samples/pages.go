@@ -285,7 +285,7 @@ var pageSummary = map[string]string{
 	"Title":                   "提供 H1–H5 五级标题，字重与行高对齐 antd Typography。",
 	"Paragraph":               "段落与文本组件：次要文字、删除线、加粗、下划线、标记。",
 	"Code":                    "行内代码与代码块样式，等宽字体展示。",
-	"Button":                  "按钮用于开始一个即时操作。五种类型 × danger × 三档尺寸，支持 Loading 与 Block。",
+	"Button":                  "按钮用于开始一个即时操作。五种类型 × danger × 三档尺寸，支持图标 / 形状 / 幽灵 / Loading / Block。",
 	"Divider":                 "分割线用于区隔内容，支持水平/垂直、实线/虚线与带文字。",
 	"Space":                   "给一组子元素统一加间距，支持三档尺寸与纵向排列。",
 	"Flex":                    "弹性布局：主轴/交叉轴对齐、间距与换行。",

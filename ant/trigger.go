@@ -12,7 +12,7 @@ import (
 func triggerBox(c *ui.Context, t *ui.Theme, text string, isPlaceholder bool, disabled bool) ui.Element {
 	el := ui.Row(c).
 		Height(internal.ControlHeight(t, internal.SizeMiddle)).
-		Padding(0, internal.ControlPaddingX(t, internal.SizeMiddle)).
+		Padding(0, internal.InputPaddingX(t, internal.SizeMiddle)).
 		Radius(t.Radius).
 		MinWidth(t.Space(50)).
 		// Column 默认在交叉轴拉伸子级：不显式 AlignSelf(Start) 时触发器会被拉成

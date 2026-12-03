@@ -29,7 +29,7 @@ func SelectSearch(c *ui.Context, selected *string, options []string, opts ...Con
 		Placeholder(cfg.placeholder()).
 		Label("城市选择").
 		Height(internal.ControlHeight(t, cfg.controlSize())).
-		Padding(0, internal.ControlPaddingX(t, cfg.controlSize())).
+		Padding(0, internal.InputPaddingX(t, cfg.controlSize())).
 		Radius(t.Radius).
 		Border(1, controlBorder(t, cfg)).
 		Background(t.Surface).
@@ -60,7 +60,7 @@ func SelectSearch(c *ui.Context, selected *string, options []string, opts ...Con
 				Radius(t.Radius * 0.67).
 				AlignItems(ui.Center)
 			if opt == *selected {
-				item.Background(internal.SelectionBg(t))
+				item.Background(SelectionBg(t))
 			} else if item.Highlighted() {
 				item.Background(t.SurfaceHover)
 			}

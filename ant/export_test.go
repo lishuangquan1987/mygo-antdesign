@@ -40,7 +40,7 @@ func TestExportMatchesPreset(t *testing.T) {
 				"colorPrimary":     "#1668dc",
 				"colorText":        "rgba(255, 255, 255, 0.85)",
 				"colorBgContainer": "#141414",
-				"colorBorder":      "rgba(255, 255, 255, 0.15)",
+				"colorBorder":      "#424242",
 				"borderRadius":     "6",
 			},
 		},
@@ -121,7 +121,7 @@ func TestCSSColorAlpha(t *testing.T) {
 	if got := ant.CSSColor(ant.Light().Border); got != "#d9d9d9" {
 		t.Errorf("不透明色应输出 #rrggbb，实际 %q", got)
 	}
-	if got := ant.CSSColor(ant.Dark().Border); got != "rgba(255, 255, 255, 0.15)" {
+	if got := ant.CSSColor(ant.Dark().Text); got != "rgba(255, 255, 255, 0.85)" {
 		t.Errorf("带透明度应输出 rgba()，实际 %q", got)
 	}
 }

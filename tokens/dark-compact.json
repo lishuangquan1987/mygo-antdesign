@@ -7,7 +7,7 @@
     "borderRadius": "4",
     "colorBgContainer": "#141414",
     "colorBgLayout": "#000000",
-    "colorBorder": "rgba(255, 255, 255, 0.15)",
+    "colorBorder": "#424242",
     "colorError": "#dc4446",
     "colorInfo": "#1668dc",
     "colorPrimary": "#1668dc",

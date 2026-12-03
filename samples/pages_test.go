@@ -81,9 +81,10 @@ func TestPagesSampleCounts(t *testing.T) {
 	for _, p := range sample.Pages() {
 		counts[p.Name] = len(p.Samples)
 	}
-	// Button：基础用法/按钮类型/尺寸/状态/色彩与变体 5 个片段。
-	if counts["Button"] != 5 {
-		t.Errorf("Button 片段数 = %d, want 5", counts["Button"])
+	// Button：基础用法/按钮类型/颜色与变体/按钮图标/图标位置/尺寸/不可用/加载中/
+	// 危险/幽灵/Block/自动插入空格 12 个片段（对齐 antd Button 文档的代码演示）。
+	if counts["Button"] != 12 {
+		t.Errorf("Button 片段数 = %d, want 12", counts["Button"])
 	}
 	// Input：基础输入框 + 尺寸与状态 2 个片段。
 	if counts["Input"] != 10 {

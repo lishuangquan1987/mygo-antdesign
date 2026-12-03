@@ -1,10 +1,13 @@
 // Package button 提供 Button 控件的示例。
 // 本文件的示例函数是 Gallery 实时渲染的代码，也是用户复制粘贴的源码——
 // 展示片段由 // sample: 标记与 go:embed 提取，二者同源（docs/design/07 第 6 节）。
+// 示例清单对齐 antd 6.7.2 Button 文档的「代码演示」：语法糖 / 颜色与变体 /
+// 按钮图标 / 图标位置 / 尺寸 / 不可用 / 加载中 / 危险 / 幽灵 / Block / 自动插入空格。
 package button
 
 import (
 	_ "embed"
+	"time"
 
 	"github.com/egoist/mygo/ui"
 
@@ -23,7 +26,7 @@ func Demo() samples.WidgetDemo {
 		Name:     "Button",
 		Package:  "ant",
 		Category: samples.CatGeneral,
-		Summary:  "按钮：五种 type × danger × 三档尺寸，基于 ButtonBase。",
+		Summary:  "按钮：五种 type × danger × 三档尺寸，支持图标 / 形状 / 幽灵 / Block / Loading。",
 		Samples: []samples.Sample{
 			{
 				Title:       "基础用法",
@@ -38,22 +41,64 @@ func Demo() samples.WidgetDemo {
 				View:        Variants,
 			},
 			{
+				Title:       "颜色与变体",
+				Description: "同时设置 color 与 variant，可派生出更多变体按钮。",
+				Code:        samples.Extract(demoSrc, "colorVariant"),
+				View:        ColorVariant,
+			},
+			{
+				Title:       "按钮图标",
+				Description: "通过 WithIcon 添加图标；仅图标按钮为正方形，配 Shape(ShapeCircle) 即圆形图标按钮。",
+				Code:        samples.Extract(demoSrc, "icon"),
+				View:        Icon,
+			},
+			{
+				Title:       "图标位置",
+				Description: "通过 IconPlacement 设置图标在文字前（start，默认）或文字后（end）。",
+				Code:        samples.Extract(demoSrc, "iconPlacement"),
+				View:        IconPlacement,
+			},
+			{
 				Title:       "尺寸",
-				Description: "大 / 中 / 小三档，随密度（标准/紧凑）自动缩放。",
+				Description: "大 / 中 / 小三档，随密度（标准/紧凑）自动缩放；圆形与胶囊形状同样随尺寸缩放。",
 				Code:        samples.Extract(demoSrc, "sizes"),
 				View:        Sizes,
 			},
 			{
-				Title:       "状态",
-				Description: "危险、禁用、加载中与危险文字按钮。",
-				Code:        samples.Extract(demoSrc, "states"),
-				View:        States,
+				Title:       "不可用状态",
+				Description: "添加 Disabled 即为不可用状态：浅灰底、25% 文字、灰描边，各类型一致。",
+				Code:        samples.Extract(demoSrc, "disabled"),
+				View:        Disabled,
 			},
 			{
-				Title:       "色彩与变体",
-				Description: "color 与 variant 属性组合，可派生更多变体按钮。",
-				Code:        samples.Extract(demoSrc, "colorVariant"),
-				View:        ColorVariant,
+				Title:       "加载中状态",
+				Description: "添加 Loading 即为加载状态；后两个按钮演示点击后进入加载、3 秒后自动恢复。",
+				Code:        samples.Extract(demoSrc, "loading"),
+				View:        Loading,
+			},
+			{
+				Title:       "危险按钮",
+				Description: "危险成为一种按钮属性而不是按钮类型，可与各 type 组合。",
+				Code:        samples.Extract(demoSrc, "danger"),
+				View:        Danger,
+			},
+			{
+				Title:       "幽灵按钮",
+				Description: "幽灵按钮把背景变为透明，文字与描边保留变体色，常用在有色背景上。",
+				Code:        samples.Extract(demoSrc, "ghost"),
+				View:        Ghost,
+			},
+			{
+				Title:       "Block 按钮",
+				Description: "Block 属性使按钮撑满父容器宽度。",
+				Code:        samples.Extract(demoSrc, "block"),
+				View:        Block,
+			},
+			{
+				Title:       "自动插入空格",
+				Description: "两个汉字的按钮文案之间默认留出空隙（antd autoInsertSpace），可用 AutoInsertSpace(false) 关闭。",
+				Code:        samples.Extract(demoSrc, "autoInsertSpace"),
+				View:        AutoInsertSpace,
 			},
 		},
 	}
@@ -86,31 +131,8 @@ func Variants(c *ui.Context) {
 
 // /sample
 
-// sample:sizes
-func Sizes(c *ui.Context) {
-	ui.Row(c).Gap(8).AlignItems(ui.Center).Children(func() {
-		ant.Button(c, "大按钮", ant.Size(ant.Large))
-		ant.Button(c, "中按钮")
-		ant.Button(c, "小按钮", ant.Size(ant.Small))
-	})
-}
-
-// /sample
-
-// sample:states
-func States(c *ui.Context) {
-	ui.Row(c).Gap(8).AlignItems(ui.Center).Children(func() {
-		ant.Button(c, "危险", ant.Primary(), ant.Danger())
-		ant.Button(c, "禁用", ant.Disabled(true))
-		ant.Button(c, "加载中", ant.Loading(true))
-		ant.Button(c, "删除", ant.Text(), ant.Danger())
-	})
-}
-
-// /sample
-
 // sample:colorVariant
-// ColorVariant 对齐 antd 5.27 Button 文档的 Color & Variant 矩阵：
+// ColorVariant 对齐 antd Button 文档的 Color & Variant 矩阵：
 // 六种变体（实心/描边/虚线/填充/文字/链接）× 六种色彩
 // （默认/主要/危险/紫/幽蓝/青），color 与 variant 组合派生全部变体。
 func ColorVariant(c *ui.Context) {
@@ -159,6 +181,174 @@ func ColorVariant(c *ui.Context) {
 				}
 			})
 		}
+	})
+}
+
+// /sample
+
+// sample:icon
+func Icon(c *ui.Context) {
+	ui.Row(c).Gap(8).Wrap().AlignItems(ui.Center).Children(func() {
+		// 仅图标：正方形；圆形图标按钮配 Tooltip 说明用途。
+		ant.Tooltip(c, "搜索", func(c *ui.Context) {
+			ant.Button(c, "", ant.Primary(), ant.WithIcon(ant.Search), ant.Shape(ant.ShapeCircle))
+		})
+		ant.Button(c, "A", ant.Primary(), ant.Shape(ant.ShapeCircle))
+		ant.Button(c, "搜索", ant.Primary(), ant.WithIcon(ant.Search))
+		ant.Tooltip(c, "搜索", func(c *ui.Context) {
+			ant.Button(c, "", ant.WithIcon(ant.Search), ant.Shape(ant.ShapeCircle))
+		})
+		ant.Button(c, "搜索", ant.WithIcon(ant.Search))
+		ant.Button(c, "下载", ant.Dashed(), ant.WithIcon(ant.Download), ant.Shape(ant.ShapeRound))
+	})
+}
+
+// /sample
+
+// sample:iconPlacement
+func IconPlacement(c *ui.Context) {
+	ui.Row(c).Gap(8).Wrap().AlignItems(ui.Center).Children(func() {
+		ant.Button(c, "搜索", ant.Primary(), ant.WithIcon(ant.Search))
+		ant.Button(c, "搜索", ant.Primary(), ant.WithIcon(ant.Search), ant.IconPlacement(ant.IconPlacementEnd))
+		ant.Button(c, "搜索", ant.Text(), ant.WithIcon(ant.Search), ant.IconPlacement(ant.IconPlacementEnd))
+		ant.Button(c, "下一步", ant.WithIcon(ant.Right), ant.IconPlacement(ant.IconPlacementEnd))
+	})
+}
+
+// /sample
+
+// sample:sizes
+func Sizes(c *ui.Context) {
+	col := ui.Column(c).Gap(8)
+	col.Children(func() {
+		ui.Row(c).Gap(8).AlignItems(ui.Center).Children(func() {
+			ant.Button(c, "大按钮", ant.Size(ant.Large))
+			ant.Button(c, "中按钮")
+			ant.Button(c, "小按钮", ant.Size(ant.Small))
+			ant.Button(c, "链接", ant.Link(), ant.Size(ant.Small))
+		})
+		ui.Row(c).Gap(8).Wrap().AlignItems(ui.Center).Children(func() {
+			// 图标按钮随尺寸缩放：圆形仅图标 + 胶囊带文字，三档各一组。
+			for _, s := range []ant.SizeKind{ant.Large, ant.Middle, ant.Small} {
+				ant.Button(c, "", ant.Primary(), ant.WithIcon(ant.Download), ant.Size(s), ant.Shape(ant.ShapeCircle))
+				ant.Button(c, "下载", ant.Primary(), ant.WithIcon(ant.Download), ant.Size(s), ant.Shape(ant.ShapeRound))
+			}
+		})
+	})
+}
+
+// /sample
+
+// sample:disabled
+func Disabled(c *ui.Context) {
+	// 每行一对：正常态 + 禁用态；nil 表示默认 type。
+	rows := [][]ant.ButtonOption{
+		{ant.Primary()},
+		{},
+		{ant.Dashed()},
+		{ant.Text()},
+		{ant.Link()},
+		{ant.Primary(), ant.Danger()},
+		{ant.Text(), ant.Danger()},
+		{ant.Link(), ant.Danger()},
+	}
+	col := ui.Column(c).Gap(8)
+	col.Children(func() {
+		for _, opts := range rows {
+			opts := opts
+			ui.Row(c).Gap(8).Children(func() {
+				ant.Button(c, "按钮", opts...)
+				ant.Button(c, "按钮（禁用）", append(opts, ant.Disabled(true))...)
+			})
+		}
+	})
+}
+
+// /sample
+
+// sample:loading
+func Loading(c *ui.Context) {
+	col := ui.Column(c).Gap(8)
+	// 点击后进入加载 3 秒：loading 与恢复时刻都放在视图本地状态里。
+	loading := ui.Local(col, "ant.sample.button.loading", func() bool { return false })
+	until := ui.Local(col, "ant.sample.button.until", func() time.Time { return time.Time{} })
+	if *loading && !c.Now().Before(*until) {
+		*loading = false
+	}
+	if *loading {
+		c.After(time.Until(*until))
+	}
+	col.Children(func() {
+		ui.Row(c).Gap(8).AlignItems(ui.Center).Children(func() {
+			ant.Button(c, "加载中", ant.Primary(), ant.Loading(true))
+			ant.Button(c, "加载中", ant.Primary(), ant.Size(ant.Small), ant.Loading(true))
+			ant.Button(c, "", ant.Primary(), ant.WithIcon(ant.Download), ant.Loading(true))
+		})
+		ui.Row(c).Gap(8).Children(func() {
+			ant.Button(c, "点击加载", ant.Primary(), ant.WithIcon(ant.Download), ant.Loading(*loading),
+				ant.OnClick(func() {
+					*loading = true
+					*until = c.Now().Add(3 * time.Second)
+				}))
+			ant.Button(c, "图标在后", ant.Primary(), ant.WithIcon(ant.Download), ant.Loading(*loading),
+				ant.IconPlacement(ant.IconPlacementEnd))
+		})
+	})
+}
+
+// /sample
+
+// sample:danger
+func Danger(c *ui.Context) {
+	ui.Row(c).Gap(8).Wrap().Children(func() {
+		ant.Button(c, "危险", ant.Primary(), ant.Danger())
+		ant.Button(c, "危险", ant.Danger())
+		ant.Button(c, "危险", ant.Dashed(), ant.Danger())
+		ant.Button(c, "危险", ant.Text(), ant.Danger())
+		ant.Button(c, "危险", ant.Link(), ant.Danger())
+	})
+}
+
+// /sample
+
+// sample:ghost
+func Ghost(c *ui.Context) {
+	t := c.Theme()
+	// 幽灵按钮用于有色背景：示例用中性灰底承托（antd 官网同为灰色底）。
+	ui.Row(c).Gap(8).Padding(t.Space(4)).Radius(t.Radius).
+		Background(t.Border.Mix(t.Text, 0.2)).
+		Children(func() {
+			ant.Button(c, "主要", ant.Primary(), ant.Ghost())
+			ant.Button(c, "默认", ant.Ghost())
+			ant.Button(c, "虚线", ant.Dashed(), ant.Ghost())
+			ant.Button(c, "危险", ant.Primary(), ant.Danger(), ant.Ghost())
+		})
+}
+
+// /sample
+
+// sample:block
+func Block(c *ui.Context) {
+	col := ui.Column(c).Gap(8).FillWidth()
+	col.Children(func() {
+		ant.Button(c, "主要", ant.Primary(), ant.Block(true))
+		ant.Button(c, "默认", ant.Block(true))
+		ant.Button(c, "虚线", ant.Dashed(), ant.Block(true))
+		ant.Button(c, "禁用", ant.Disabled(true), ant.Block(true))
+		ant.Button(c, "文字", ant.Text(), ant.Block(true))
+		ant.Button(c, "链接", ant.Link(), ant.Block(true))
+	})
+}
+
+// /sample
+
+// sample:autoInsertSpace
+func AutoInsertSpace(c *ui.Context) {
+	ui.Row(c).Gap(8).Children(func() {
+		ant.Button(c, "确定", ant.Primary(), ant.AutoInsertSpace(false))
+		ant.Button(c, "确定", ant.Primary())
+		ant.Button(c, "取消")
+		ant.Button(c, "提交", ant.WithIcon(ant.Check)) // 带图标时不插入空格
 	})
 }
 

@@ -7,8 +7,8 @@
 //   - 裸间距：Padding/Gap/Margin/Size( 后直接跟数字字面量
 //     （间距必须走 t.Space / t.Rem）
 //
-// 豁免：preset.go（Token 真源）、icons_gen.go / icon.go（图标）、variant.go（派生色）、
-// *_test.go、goldens，见 exemptFiles。
+// 豁免：preset.go / palette.go（Token 真源）、icons_gen.go / icon.go（图标）、
+// variant.go（派生色）、*_test.go、goldens，见 exemptFiles。
 package main
 
 import (
@@ -26,10 +26,11 @@ import (
 var targets = []string{"ant"}
 
 // 不检查的文件（按文件名）：
-//   - preset.go / icons_gen.go：Token 真源与生成的图标数据本身就要写颜色；
-//   - icon.go：SVG 解析失败时的占位文本字号；
+//   - preset.go：Token 真源（seed 色值）本身就要写颜色；
+//   - palette.go：antd 预设色板的语义色阶（亮 / 暗各一套），与 preset.go 同为 Token 真源；
+//   - icons_gen.go / icon.go：生成的图标数据；SVG 解析失败时的占位文本字号；
 //   - variant.go：hover/pressed 派生色需把主题色与纯黑 / 纯白混合。
-var exemptFiles = map[string]bool{"preset.go": true, "icons_gen.go": true, "icon.go": true, "variant.go": true}
+var exemptFiles = map[string]bool{"preset.go": true, "palette.go": true, "icons_gen.go": true, "icon.go": true, "variant.go": true}
 
 // 禁止的裸颜色构造。
 var rawColorFns = map[string]bool{

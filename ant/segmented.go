@@ -22,7 +22,8 @@ func Segmented(c *ui.Context, selected *int, labels []string, opts ...ControlOpt
 	size := cfg.controlSize()
 	h := internal.ControlHeight(t, size)
 	font := internal.ControlFont(t, size)
-	padX := internal.ControlPaddingX(t, size) - t.Space(1)
+	// 项内边距 12（antd Segmented label padding；待 Segmented 审核轮按 token 校准）。
+	padX := t.Space(3)
 	group := ui.Row(c).
 		Padding(t.Space(0.5)).
 		Radius(t.Radius + t.Space(0.5)).

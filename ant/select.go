@@ -107,7 +107,7 @@ func selectCore(c *ui.Context, selected *string, groups []SelectGroup, opts ...C
 					Radius(t.Radius * 0.67).
 					AlignItems(ui.Center)
 				if opt == *selected {
-					item.Background(internal.SelectionBg(t))
+					item.Background(SelectionBg(t))
 				} else if item.Highlighted() {
 					item.Background(t.SurfaceHover)
 				}

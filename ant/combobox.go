@@ -30,7 +30,7 @@ func comboboxCore(c *ui.Context, selected *string, options []string, opts []Cont
 	// 输入框对齐 antd：32px 高、11px 水平内边距、6px 圆角、1px 描边。
 	cb.Input.
 		Height(internal.ControlHeight(t, cfg.controlSize())).
-		Padding(0, internal.ControlPaddingX(t, cfg.controlSize())).
+		Padding(0, internal.InputPaddingX(t, cfg.controlSize())).
 		Radius(t.Radius).
 		Border(1, controlBorder(t, cfg)).
 		Background(t.Surface).
@@ -57,7 +57,7 @@ func comboboxCore(c *ui.Context, selected *string, options []string, opts []Cont
 				Radius(t.Radius * 0.67).
 				AlignItems(ui.Center)
 			if opt == *selected {
-				item.Background(internal.SelectionBg(t))
+				item.Background(SelectionBg(t))
 			} else if item.Highlighted() {
 				item.Background(t.SurfaceHover)
 			}

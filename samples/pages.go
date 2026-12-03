@@ -153,7 +153,6 @@ var pageZh = map[string]string{
 	"ChartPlot":               "坐标图",
 	"RichTextEditor":          "富文本编辑器",
 	"Toolbar":                 "工具条",
-	"SplitButton":             "分裂按钮",
 	"ContextMenu":             "右键菜单",
 	"Confirm":                 "确认对话",
 	"IDE 风格":                  "IDE 布局",
@@ -264,16 +263,16 @@ var pageOverrides = map[string][]string{
 	"缺口控件|穿梭框":     {"Transfer"},
 	"缺口控件|走马灯与二维码": {"Carousel", "QRCode"},
 	// 原生补全
-	"原生补全|Toolbar 工具条":        {"Toolbar"},
-	"原生补全|SplitButton 分裂按钮":   {"SplitButton"},
-	"原生补全|GridView 网格视图":      {"GridView"},
-	"原生补全|CheckboxGroup 复选组":  {"CheckboxGroup"},
-	"原生补全|ColorPicker 取色":     {"ColorPicker"},
-	"原生补全|Markdown 文档":        {"Markdown"},
-	"原生补全|CodeEditor 代码编辑器":   {"CodeEditor"},
-	"原生补全|ChartPlot 坐标图":      {"ChartPlot"},
-	"原生补全|RichTextEditor 富文本": {"RichTextEditor"},
-	"原生补全|RemoteImage 网络图片":   {"RemoteImage"},
+	"原生补全|Toolbar 工具条":         {"Toolbar"},
+	"原生补全|DropdownButton 下拉按钮": {"Dropdown"},
+	"原生补全|GridView 网格视图":       {"GridView"},
+	"原生补全|CheckboxGroup 复选组":   {"CheckboxGroup"},
+	"原生补全|ColorPicker 取色":      {"ColorPicker"},
+	"原生补全|Markdown 文档":         {"Markdown"},
+	"原生补全|CodeEditor 代码编辑器":    {"CodeEditor"},
+	"原生补全|ChartPlot 坐标图":       {"ChartPlot"},
+	"原生补全|RichTextEditor 富文本":  {"RichTextEditor"},
+	"原生补全|RemoteImage 网络图片":    {"RemoteImage"},
 }
 
 // pageSummary 控件页的一句话简介（对齐 antd 官网口吻；未列出的沿用分组 Summary）。
@@ -375,7 +374,6 @@ var pageSummary = map[string]string{
 	"QRCode":     "二维码：码色随主题（亮黑码白底/暗白码深底）。",
 	// 原生补全
 	"Toolbar":        "工具条：控件无独立面容，悬停高亮，支持溢出收纳。",
-	"SplitButton":    "分裂按钮：主操作 + 箭头菜单（Dropdown.Button）。",
 	"GridView":       "网格视图：等宽网格 + 虚拟滚动。",
 	"CheckboxGroup":  "复选组：总复选框控制一组复选框。",
 	"Markdown":       "Markdown 渲染：标题、列表、行内代码与链接。",

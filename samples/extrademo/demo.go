@@ -90,7 +90,7 @@ func Demo() samples.WidgetDemo {
 			},
 			{
 				Title:       "固定步长",
-				Description: "StepSlider 按 step 吸附刻度。",
+				Description: "Slider 按 step 吸附并显示刻度。",
 				Code:        samples.Extract(demoSrc, "sliderstep"),
 				View:        SliderStepDemo,
 				Page:        "Slider",
@@ -499,7 +499,7 @@ func SliderStepDemo(c *ui.Context) {
 	col := ui.Column(c).FillWidth()
 	v := ui.Local(col, "ant.sample.ant.sliderstep", func() float64 { return 30 })
 	col.Children(func() {
-		ant.StepSlider(c, v, ant.NumberRange(0, 100), ant.NumberStep(10)).FillWidth()
+		ant.Slider(c, v, 0, 100, ant.NumberStep(10)).FillWidth()
 	})
 }
 

@@ -137,7 +137,7 @@ MyGo 原语是帧内查询（`el.Clicked()` / `el.Changed()`）；antd 包装层
 - `ant.Confirm` 基于 `ui.AlertDialog`，**返回被点按钮下标（0 起），`ant.Confirm` 本身不返回值**，只回调 `onOk`。
 - `ant.Message` / `Notify` 复用 MyGo 底部 toast viewport，无法做到 antd 的顶部居中 / 右上角独立浮层。
 - 颜色/间距铁律：包装层所有取值来自 `c.Theme()` 与 `t.Space/Rem`，运行时换肤自动生效；应用侧不要对 antd 控件硬编码颜色。
-- 缺口控件已全部落地（见 03）；`Outline` / `GridView` / `StepSlider` / `SplitButton` 维持原生或由 Dropdown 组合。语义简化：`Tour` 不高亮目标、`Watermark` 为窗口级、`Masonry` 无高度测量、`BorderBeam` 无旋转动画。
+- 缺口控件已全部落地（见 03）；`Outline` / `GridView` 维持原生，分裂按钮由 `Dropdown` + `DropdownButton` 组合、带刻度滑块由 `Slider` + `NumberStep` / `NumberMarks` 组合。语义简化：`Tour` 不高亮目标、`Watermark` 为窗口级、`Masonry` 无高度测量、`BorderBeam` 无旋转动画。
 
 ## 5. 迁移步骤建议
 

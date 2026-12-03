@@ -6,24 +6,11 @@ import (
 	"github.com/lishuangquan1987/mygo-antdesign/internal"
 )
 
-// 本文件收纳没有 antd 对应物、直接基于 MyGo 原语换肤的控件（StepSlider /
-// Toolbar / GridView / FindBar / 导航按钮 / RichText / SVGIcon / 大文本输入 /
+// 本文件收纳没有 antd 对应物、直接基于 MyGo 原语换肤的控件（Toolbar /
+// GridView / FindBar / 导航按钮 / RichText / SVGIcon / 大文本输入 /
 // 滚动容器 / 媒体视图）。有 antd 对应物的控件一律只保留 antd 命名的入口，
-// 不再提供 MyGo 命名的别名（0.7 起 API 以 antd 为准）。
-
-// StepSlider 带刻度滑动条。区间与步长走 NumberRange / NumberStep。
-func StepSlider(c *ui.Context, value *float64, opts ...ControlOption) ui.Element {
-	cfg := &controlConfig{}
-	for _, o := range opts {
-		if o != nil {
-			o(cfg)
-		}
-	}
-	lo, hi, step := cfg.numberBounds()
-	el := ui.StepSlider(c, value, lo, hi, step)
-	applyControl(el, cfg)
-	return el
-}
+// 不再提供 MyGo 命名的别名（0.7 起 API 以 antd 为准）：分裂按钮用
+// Dropdown + DropdownButton，带刻度滑块用 Slider + NumberStep / NumberMarks。
 
 // Toolbar 工具条容器：间距与圆角随主题。
 func Toolbar(c *ui.Context, fn func()) ui.Element {
@@ -218,18 +205,4 @@ func WebView(c *ui.Context, v ui.NativeWebView) ui.Element {
 // NativeView 平台原生视图：按主题圆角裁切。
 func NativeView(c *ui.Context, v ui.PlatformView) ui.Element {
 	return ui.NativeView(c, v).Radius(c.Theme().Radius)
-}
-
-// SplitButton 分裂按钮（antd Dropdown.Button 的原生形态）。
-func SplitButton(c *ui.Context, label string) ui.SplitButtonParts {
-	parts := ui.SplitButton(c, label)
-	parts.Group.Radius(c.Theme().Radius)
-	return parts
-}
-
-// PrimarySplitButton 主色分裂按钮。
-func PrimarySplitButton(c *ui.Context, label string) ui.SplitButtonParts {
-	parts := ui.PrimarySplitButton(c, label)
-	parts.Group.Radius(c.Theme().Radius)
-	return parts
 }

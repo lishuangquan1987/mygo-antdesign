@@ -23,7 +23,7 @@
 - [x] `ui.Toolbar` → `ant.Toolbar`
 - [x] `ui.Breadcrumbs` → `ant.Breadcrumb(c, []BreadcrumbItem, opts...)`（纯文字项 `ant.BreadcrumbCrumb`）
 - [x] `ui.MenuButton` / `ui.PopoverMenuButton` → `ant.Dropdown` / `ant.DropdownButton`
-- [x] `ui.SplitButton` / `ui.PrimarySplitButton` → `ant.SplitButton` / `PrimarySplitButton`
+- [x] `ui.SplitButton` / `ui.PrimarySplitButton` → `ant.Dropdown(c, label, items, ant.DropdownButton(ant.Primary()))`
 - [x] `ui.BackButton` / `ui.ForwardButton` → `ant.BackButton` / `ForwardButton`
 - [x] `ui.AlertDialog` → `ant.Modal` / `ant.Confirm`
 - [x] `ui.FindBar` → `ant.FindBar`

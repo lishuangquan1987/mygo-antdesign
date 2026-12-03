@@ -34,7 +34,7 @@
 | `ui.Link` | Typography.Link | 链式 | `ant.Hyperlink` | ✅ | 主色文字（`Link()` 已被按钮类型占用，故命名 Hyperlink） |
 | `ui.Toolbar` | Space（紧凑工具条） | 链式 | `ant.Toolbar` | ✅ | 保留 MyGo 溢出/键盘逻辑，套主题面与间距 |
 | `ui.Toggle` / `ui.ToggleGroup` | Radio.Button / Segmented | 链式 | `ant.Toggle` / `ToggleGroup` | ✅ | 保持按下的按钮 |
-| `ui.SplitButton` / `ui.PrimarySplitButton` | Dropdown.Button | 链式 | `ant.SplitButton` / `PrimarySplitButton` | ✅ | 返回 MyGo `SplitButtonParts`，箭头挂菜单 |
+| `ui.SplitButton` / `ui.PrimarySplitButton` | Dropdown.Button | 链式 | `ant.Dropdown(c, label, items, ant.DropdownButton(ant.Primary()))` | ✅ | 统一走声明式 Dropdown；`ui.SplitButton` 直接用 MyGo 原生 |
 | `ui.PopoverMenuButton` | Dropdown | 链式 | `ant.Dropdown` | ✅ | 统一走声明式 Dropdown |
 
 ## 二、数据录入
@@ -199,7 +199,7 @@ func Button(c *ui.Context, label string, opts ...ButtonOption) ui.Element {
 ### 9.1 命名约定（本项目强制）
 
 1. **同类型控件以 antd 命名为准，只保留一个入口**：`ui.Breadcrumbs` → `ant.Breadcrumb(c, []BreadcrumbItem, opts...)`、`ui.Avatar` → `ant.Avatar(c, name, opts...)`、`ui.NumberInput` → `ant.NumberInput`、`ui.Progress` → `ant.Progress`、`ui.Rating` → `ant.Rate`、`ui.Spinner` → `ant.Spin`、`ui.RangeSlider` → `ant.RangeSlider`、`ui.DateInput` / `ui.TimeInput` → `ant.DatePicker` / `ant.TimePicker`、`ui.Split*` → `ant.Splitter*`。
-2. **不保留兼容别名**（0.7 起，项目尚未发布 1.0）：`Breadcrumbs`、`TabsItems`、`StepsItems`、`AvatarEl` / `AvatarStyled`、`NumberInputV`、`ProgressLine`、`Rating`、`Spinner`、`PrimaryButton`、`CheckboxAll` / `CheckboxState`、`RangeSliderDouble`、`ImageEl`、`Autocomplete`、`ColorWell`、`DateInput` / `TimeInput`、`Split*`、`MenuButton` / `PopoverMenuButton`、`AlertDialog`、`ToggleBase` 均已移除；纯文字项用便捷构造 `ant.Tab("…")` / `ant.Step("…")` / `ant.BreadcrumbCrumb("…")`。
+2. **不保留兼容别名**（0.7 起，项目尚未发布 1.0）：`Breadcrumbs`、`TabsItems`、`StepsItems`、`AvatarEl` / `AvatarStyled`、`NumberInputV`、`ProgressLine`、`Rating`、`Spinner`、`PrimaryButton`、`CheckboxAll` / `CheckboxState`、`RangeSliderDouble`、`ImageEl`、`Autocomplete`、`ColorWell`、`DateInput` / `TimeInput`、`Split*`、`MenuButton` / `PopoverMenuButton`、`AlertDialog`、`ToggleBase`、`SplitButton` / `PrimarySplitButton`、`StepSlider` 均已移除；纯文字项用便捷构造 `ant.Tab("…")` / `ant.Step("…")` / `ant.BreadcrumbCrumb("…")`，分裂按钮用 `Dropdown` + `DropdownButton`，带刻度滑块用 `Slider` + `NumberStep` / `NumberMarks`。
 3. 仅 antd 有、MyGo 没有的缺口控件（`Tabs` 以外的 `Collapse`、`Carousel`、`QRCode`、`Transfer`…）保持 antd 命名（见 `ant/`）。
 4. `XxxBase` 是「无外观底座」，本项目一般不重复包装；需要自绘时直接使用 `ui.XxxBase` 并套主题（见 🧱 行）。
 
@@ -225,7 +225,7 @@ func Button(c *ui.Context, label string, opts ...ButtonOption) ui.Element {
 | `Overlay` / `Themed` | — | 🧱 | 渲染/主题底座 |
 | `Breadcrumbs` | `ant.Breadcrumb(c, []BreadcrumbItem, opts...)` | ✅ | 纯文字项用 `ant.BreadcrumbCrumb("…")` |
 | `MenuButton` / `PopoverMenuButton` | `ant.Dropdown` / `ant.DropdownButton` | ✅ | 统一走声明式 Dropdown，不再保留独立入口 |
-| `SplitButton` / `PrimarySplitButton` | `ant.SplitButton` / `PrimarySplitButton` | ✅ | 本轮补齐（返回 `SplitButtonParts`，对齐 Dropdown.Button） |
+| `SplitButton` / `PrimarySplitButton` | `ant.Dropdown(c, label, items, ant.DropdownButton(...))` | ✅ | 统一走声明式 Dropdown（antd Dropdown.Button） |
 | `ContextMenuBase` / `MenuBase` / `PopoverBase` / `TooltipBase` / `DialogBase` | — | 🧱 | 自绘底座，直接用 `ui.*` + 主题 |
 | `BackButton` / `ForwardButton` | `ant.BackButton` / `ForwardButton` | ✅ | 本轮补齐，配合 `ui.Router` |
 | `AlertDialog` | `ant.Modal` / `ant.Confirm` | ✅ | 无独立入口，统一走 antd Modal |

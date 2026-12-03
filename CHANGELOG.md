@@ -13,7 +13,7 @@
   - `AvatarEl` / `AvatarStyled` → `Avatar(c, name, opts...)`（新增 `AvatarImage(img)`）；
   - `CheckboxAll` / `CheckboxState` → `CheckboxIndeterminate`；
   - `NumberInputV` → `NumberInput`，`ProgressLine` → `Progress`，`RangeSliderDouble` → `RangeSlider`，`ImageEl` → `Image`，`Autocomplete` → `AutoComplete`，`Rating` → `Rate`，`Spinner` → `Spin`，`DateInput` / `TimeInput` → `DatePicker` / `TimePicker`，`Split*` → `Splitter*`；
-  - 删除无独立必要的入口：`PrimaryButton`（用 `Button(c, label, Primary())`）、`ColorWell`（用 `ColorPicker`）、`MenuButton` / `PopoverMenuButton`（用 `Dropdown` / `DropdownButton`）、`AlertDialog`（用 `Modal` / `Confirm`）、`ToggleBase`。
+  - 删除无独立必要的入口：`PrimaryButton`（用 `Button(c, label, Primary())`）、`ColorWell`（用 `ColorPicker`）、`MenuButton` / `PopoverMenuButton`（用 `Dropdown` / `DropdownButton`）、`AlertDialog`（用 `Modal` / `Confirm`）、`ToggleBase`、`SplitButton` / `PrimarySplitButton`（用 `Dropdown(c, label, items, DropdownButton(Primary()))`）、`StepSlider`（用 `Slider(c, &v, lo, hi, NumberStep(n))` / `NumberMarks`）。
   - 文档：02-widget-mapping §9.1 命名约定改为「以 antd 命名为准、只保留一个入口」；08-migration / 10-checklist 同步。
 
 ### 新增

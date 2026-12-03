@@ -50,35 +50,6 @@ func TestNativeSkins(t *testing.T) {
 	}
 }
 
-// TestMygoNamedSplitButton 验证分裂按钮按 MyGo 命名可用。
-func TestMygoNamedSplitButton(t *testing.T) {
-	clicked := 0
-	view := func(c *ui.Context) {
-		ant.Apply(c, ant.Light())
-		parts := ant.SplitButton(c, "保存")
-		if parts.Button.Clicked() {
-			clicked++
-		}
-		parts.Arrow.Menu(func(m *ui.Menu) {
-			if m.Item("另存为").Chosen() {
-				clicked++
-			}
-		})
-	}
-	tt := ui.NewTester(view, 360, 160)
-	tt.Frame()
-	if !tt.HasText("保存") {
-		t.Fatal("分裂按钮未渲染主按钮")
-	}
-	if err := tt.Click("保存"); err != nil {
-		t.Fatalf("点击分裂按钮失败: %v", err)
-	}
-	tt.Frame()
-	if clicked != 1 {
-		t.Errorf("主按钮点击 %d 次, want 1", clicked)
-	}
-}
-
 // TestMygoNamedGridView 验证网格视图入口可渲染惰性项。
 func TestMygoNamedGridView(t *testing.T) {
 	var st ui.GridState

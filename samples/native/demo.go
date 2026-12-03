@@ -23,7 +23,7 @@ func Demo() samples.WidgetDemo {
 		Name:     "原生补全",
 		Package:  "ant",
 		Category: samples.CatOther,
-		Summary:  "无 antd 对应物、直接换肤的控件：Toolbar、SplitButton、GridView、CheckboxGroup，以及 Markdown/CodeEditor/ChartPlot/RichTextEditor 子包适配。",
+		Summary:  "无 antd 对应物、直接换肤的控件：Toolbar、GridView、CheckboxGroup，以及 Markdown/CodeEditor/ChartPlot/RichTextEditor 子包适配。",
 		Samples: []samples.Sample{
 			{
 				Title:       "Toolbar 工具条",
@@ -32,10 +32,11 @@ func Demo() samples.WidgetDemo {
 				View:        ToolbarDemo,
 			},
 			{
-				Title:       "SplitButton 分裂按钮",
-				Description: "主操作 + 右侧箭头菜单，对齐 antd Dropdown.Button。",
+				Title:       "DropdownButton 下拉按钮",
+				Description: "主操作 + 右侧箭头菜单（antd Dropdown.Button）。",
 				Code:        samples.Extract(demoSrc, "splitbutton"),
 				View:        SplitButtonDemo,
+				Page:        "Dropdown",
 			},
 			{
 				Title:       "GridView 网格视图",
@@ -110,17 +111,16 @@ func ToolbarDemo(c *ui.Context) {
 func SplitButtonDemo(c *ui.Context) {
 	row := ui.Row(c).Gap(8)
 	row.Children(func() {
-		save := ant.SplitButton(c, "保存")
-		save.Button.OnClick(func() {})
-		save.Arrow.Menu(func(m *ui.Menu) {
-			m.Item("另存为")
-			m.Separator()
-			m.Item("导出为 PDF")
+		// antd Dropdown.Button：主操作 + 右侧箭头菜单，DropdownButton 叠加按钮外观。
+		ant.Dropdown(c, "保存", []ant.MenuItemData{
+			{Label: "另存为"},
+			{Separator: true},
+			{Label: "导出为 PDF"},
 		})
-		ant.PrimarySplitButton(c, "发布").Arrow.Menu(func(m *ui.Menu) {
-			m.Item("发布到测试环境")
-			m.Item("发布到生产环境")
-		})
+		ant.Dropdown(c, "发布", []ant.MenuItemData{
+			{Label: "发布到测试环境"},
+			{Label: "发布到生产环境"},
+		}, ant.DropdownButton(ant.Primary()))
 	})
 }
 

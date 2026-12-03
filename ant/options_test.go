@@ -86,7 +86,7 @@ func TestOptionsSmoke(t *testing.T) {
 				ant.ControlSize(ant.Large), ant.ControlAllowClear(),
 				ant.ControlInvalid(true), ant.ControlLabel("选择项"))
 			v := 1.0
-			ant.StepSlider(c, &v, ant.NumberRange(0, 10), ant.NumberStep(2))
+			ant.Slider(c, &v, 0, 10, ant.NumberStep(2))
 		}},
 		{"progress-text", func(c *ui.Context) {
 			ant.Apply(c, ant.Light())

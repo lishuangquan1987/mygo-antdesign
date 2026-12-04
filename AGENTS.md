@@ -58,12 +58,15 @@
   AntToken 的 `With*` 主题选项混淆。
 - `SizeKind` 零值即 `SizeMiddle`（默认档）：新控件配置的 size 字段无需
   「未指定」标记或归一化；显式传 `Small` / `Large` 直接生效。
-- **导出 API 兼容守卫（apidiff）**：`api/ant.txt` 是 ant 包导出 API 的基线，
-  CI 的 `API compatibility (apidiff)` job 与 `make api-check` 会检出**不兼容变更**
-  （删除导出 / 改签名 / 改类型）。新增导出（函数 / 类型 / 常量）不受影响；
-  有意的破坏性变更（1.0 冻结前允许）：运行 `make api-baseline` 重新生成基线，
-  并在 PR 说明中注明变更原因。基线由固定版本的 apidiff 生成（版本绑定在 Makefile
-  的 `APIDIFF`），Go 版本必须与 go.mod 一致，否则导出数据格式漂移会误报。
+- **导出 API 兼容守卫（apidiff）**：`api/ant.txt`（公共包 ant）与
+  `api/internal.txt`（经 `Locale = internal.Locale` 等别名泄漏进公共面的
+  internal 导出符号——实测 ./ant 比对不覆盖 internal 类型字段，须单独建基线）
+  是导出 API 的基线，CI 的 `API compatibility (apidiff)` job 与 `make api-check`
+  会检出**不兼容变更**（删除导出 / 改签名 / 改类型 / 改结构字段）。
+  新增导出（函数 / 类型 / 常量）不受影响；有意的破坏性变更（1.0 冻结前允许）：
+  运行 `make api-baseline` 重新生成基线，并在 PR 说明中注明变更原因。
+  基线由固定版本的 apidiff 生成（版本绑定在 Makefile 的 `APIDIFF`），
+  Go 版本必须与 go.mod 一致，否则导出数据格式漂移会误报。
 
 ## 3. 常用命令
 

@@ -62,11 +62,12 @@
 - **感知亮度实现统一**：`internal.Luma`（Rec.709）为唯一实现，IsDark 与
   Tooltip 反差文字共用；`scaleOf` 色板查表改为按主题缓存的 map。
 - **等宽字族按平台**：macOS 上 `codeFont` 优先 Menlo / SF Mono。
-- **导出 API 兼容守卫（apidiff）**：仓库新增基线 `api/ant.txt`（固定版本
-  apidiff 生成的导出 API 快照）；CI 新增 `API compatibility (apidiff)` job
-  （`make api-check`），检出 ant 包相对基线的不兼容变更（删除导出 / 改签名 /
-  改类型）。新增导出不受影响；1.0 冻结前有意的破坏性变更经
-  `make api-baseline` 更新基线并在 PR 说明。
+- **导出 API 兼容守卫（apidiff）**：仓库新增基线 `api/ant.txt`（ant 包）与
+  `api/internal.txt`（经 `Locale = internal.Locale` 等别名泄漏进公共面的
+  internal 导出符号；实测 ./ant 比对不覆盖 internal 类型字段，须单独建基线）；
+  CI 新增 `API compatibility (apidiff)` job（`make api-check`），检出导出 API
+  的不兼容变更（删除导出 / 改签名 / 改类型 / 改结构字段）。新增导出不受影响；
+  1.0 冻结前有意的破坏性变更经 `make api-baseline` 更新基线并在 PR 说明。
 
 ### 修复
 

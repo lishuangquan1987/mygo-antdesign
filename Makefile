@@ -66,17 +66,28 @@ tokens-check:
 	$(GO) run ./tools/tokens -out tokens -check
 
 # 导出 API 兼容性守卫（1.0 API 冻结的机器化承诺）：
+# 两个基线：api/ant.txt（公共包 ant）与 api/internal.txt（经 `Locale = internal.Locale`
+# 等别名泄漏进公共面的 internal 导出符号——实测 ./ant 的比对**不覆盖** internal
+# 类型字段，internal 必须单独建基线，比对时需 -allow-internal）。
 # apidiff 的退出码恒为 0，必须按输出中的「Incompatible changes」判定。
 api-baseline:
 	$(GO) run $(APIDIFF) -w api/ant.txt ./ant
-	@echo "基线已更新：api/ant.txt（请在 PR 说明中注明变更原因）"
+	$(GO) run $(APIDIFF) -allow-internal -w api/internal.txt ./internal
+	@echo "基线已更新：api/ant.txt、api/internal.txt（请在 PR 说明中注明变更原因）"
 
 api-check:
 	@$(GO) run $(APIDIFF) -w /tmp/mygo-ant-current.txt ./ant
-	@out="$$($(GO) run $(APIDIFF) api/ant.txt ./ant)"; \
-	  if echo "$$out" | grep -q "Incompatible changes"; then \
-	    echo "$$out"; \
-	    echo "检测到 ant 包存在不兼容的 API 变更。"; \
+	@$(GO) run $(APIDIFF) -allow-internal -w /tmp/mygo-internal-current.txt ./internal
+	@fail=0; \
+	  for pair in "api/ant.txt ./ant" "api/internal.txt ./internal"; do \
+	    set -- $$pair; \
+	    out="$$($(GO) run $(APIDIFF) -allow-internal $$1 $$2)"; \
+	    if echo "$$out" | grep -q "Incompatible changes"; then \
+	      echo "$$out"; fail=1; \
+	    fi; \
+	  done; \
+	  if [ $$fail -ne 0 ]; then \
+	    echo "检测到不兼容的 API 变更（ant / internal）。"; \
 	    echo "1.0 后禁止破坏性变更；若为有意变更，请运行 make api-baseline 更新基线，并在 PR 说明中注明。"; \
 	    exit 1; \
 	  fi; \

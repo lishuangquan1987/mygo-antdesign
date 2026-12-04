@@ -181,6 +181,8 @@ git push origin main
 | `docs/design/07-samples-gallery.md` | 每控件示例的四维覆盖、Gallery 结构、代码片段与截图联动 |
 | `docs/design/10-checklist.md` | MyGo 原生控件 + antd 缺口控件的双清单打勾总览（新增控件先加 `[ ]` 再打勾） |
 | `docs/design/11-antd-audit.md` | antd 6.7.2 一致性审核台账：全局 Token 结论、v6 API 命名对照、逐控件审核进度（每审完一个控件更新对应行） |
+| `docs/design/12-api-usability-1.0.md` | 1.0 冻结前的 API 易用性优化建议（含逐条代码审核结论与三轮补充建议） |
+| `docs/design/13-api-audit-mygo-alignment.md` | 逐控件 API 审核：对照 MyGo v0.11.1 原生 111 个构造函数，144 个构造函数逐个判定，含 1.0 定稿改名清单与冻结公约 |
 
 ## 8. 代码风格
 

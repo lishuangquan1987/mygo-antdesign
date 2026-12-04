@@ -33,7 +33,7 @@ func View(c *ui.Context) {
     ant.Apply(c, ant.Light(ant.WithPrimary(ui.Hex("#1677ff"))))
 
     ant.Button(c, "保存", ant.Primary(), ant.OnClick(app.save))
-    ant.Input(c, &app.name, ant.PlaceholderText("项目名称"))
+    ant.TextInput(c, &app.name, ant.PlaceholderText("项目名称"))
     ant.Table(c, columns, app.rows, ant.TableVirtual(400))
 }
 ```
@@ -131,7 +131,7 @@ func (a *App) View(c *ui.Context) {
 
 	col := ui.Column(c).Padding(c.Theme().Space(6)).Gap(c.Theme().Space(3))
 	col.Children(func() {
-		ant.Input(c, &a.name, ant.PlaceholderText("项目名称"))
+		ant.TextInput(c, &a.name, ant.PlaceholderText("项目名称"))
 		ant.Button(c, "保存", ant.Primary(), ant.OnClick(func() { a.saved = a.name }))
 		if a.saved != "" {
 			ant.Alert(c, "已保存："+a.saved, ant.AlertTypeOpt(ant.AlertSuccess))

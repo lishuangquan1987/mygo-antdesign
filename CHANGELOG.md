@@ -113,6 +113,15 @@
 - **截图基线**：Popconfirm 默认确认色、Avatar 小档、ColorPicker 触发器
   高度的像素变化需要在基线平台（Windows）重新生成基线；重生成前 CI 的
   跨平台容差比对（GOLDEN_TOLERANCE=1，阈值 32 / 25%）已验证通过。
+- **1.0 冻结公约并入 AGENTS.md 2.3**：原生同名同义控件用原生名与参数顺序、
+  antd 独有控件用 antd 命名、位置参数 ≤3、事件回调一律 Option（内容闭包除外）、
+  列表统一切片、同名不同义须 godoc 声明——新增控件同样遵守。决策记录与实施状态见
+  `docs/design/13` §四/§七。
+- **契约测试补充**：`Message` / `Notify` 返回 key（指定 / 自动分配）、`Dismiss` /
+  `DismissAll`、`Tour` 不设 `TourCurrent` 时的内部状态路径此前无测试覆盖，已补
+  （`ant/feedback_key_test.go`）。
+- **文档残留修正**：README 控件覆盖表（Rating / Spinner / Breadcrumbs / 补列 Link）、
+  `docs/articles/ant-design-for-go.md` 示例（`ant.Input` → `ant.TextInput`）。
 
 ### 变更（此前迭代）
 

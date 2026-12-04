@@ -154,12 +154,12 @@ The export is field-for-field identical to the Go presets; CI fails if `tokens/`
 
 | Category | Controls | Examples |
 | --- | --- | --- |
-| General | Button, Typography (Title/Paragraph/Code), Divider, Space/Flex/Grid | [button](samples/button), [typography](samples/typography), [divider](samples/divider), [layout](samples/layout) |
+| General | Button, Typography (Title/Paragraph/Code), Divider, Link, Space/Flex/Grid | [button](samples/button), [typography](samples/typography), [divider](samples/divider), [layout](samples/layout) |
 | Data entry | TextInput, TextArea, NumberInput, SearchField, DateInput, TimeInput, Form, Autocomplete, ColorPicker, Mentions | [input](samples/input) |
-| Selection | Checkbox, Radio, Switch, Slider, Rate, Segmented, Select, Combobox, Toggle | [selectdemo](samples/selectdemo) |
+| Selection | Checkbox, Radio, Switch, Slider, Rating, Segmented, Select, Combobox, Toggle | [selectdemo](samples/selectdemo) |
 | Data display | Table, Tag, Badge, Avatar, Card, Empty, Result, Skeleton, Statistic, Descriptions, Timeline, List, Image, Meter, Masonry | [display](samples/display), [table](samples/table) |
-| Feedback | Alert, Modal, Drawer, Message/Notify, Notification, Progress, Spin, Tooltip, Popconfirm, Popover, Tour, Watermark | [feedback](samples/feedback) |
-| Navigation | Breadcrumb, Tabs, Dropdown, Pagination, Steps, Sidebar, Anchor | [nav](samples/nav) |
+| Feedback | Alert, Modal, Drawer, Message/Notify, Notification, Progress, Spinner, Tooltip, Popconfirm, Popover, Tour, Watermark | [feedback](samples/feedback) |
+| Navigation | Breadcrumbs, Tabs, Dropdown, Pagination, Steps, Sidebar, Anchor | [nav](samples/nav) |
 | Gap widgets | Tree, TreeSelect, Cascader, Upload, Transfer, Carousel, QRCode | [extrademo](samples/extrademo) |
 | Scenario | Compact IDE layout (sidebar / tabs / code / status bar) | [ide](samples/ide) |
 

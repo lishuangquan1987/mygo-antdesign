@@ -210,12 +210,12 @@ func main() {
 
 | 分类 | 主要控件 | 示例 |
 | --- | --- | --- |
-| 通用 | Button、Typography（Title/Paragraph/Code）、Divider、Space/Flex/Grid | [button](samples/button)、[typography](samples/typography)、[divider](samples/divider)、[layout](samples/layout) |
+| 通用 | Button、Typography（Title/Paragraph/Code）、Divider、Link、Space/Flex/Grid | [button](samples/button)、[typography](samples/typography)、[divider](samples/divider)、[layout](samples/layout) |
 | 数据录入 | TextInput、TextArea、NumberInput、SearchField、DateInput、TimeInput、Form、Autocomplete、ColorPicker、Mentions | [input](samples/input) |
-| 选择 | Checkbox、Radio、Switch、Slider、Rate、Segmented、Select、Combobox、Toggle | [selectdemo](samples/selectdemo) |
+| 选择 | Checkbox、Radio、Switch、Slider、Rating、Segmented、Select、Combobox、Toggle | [selectdemo](samples/selectdemo) |
 | 数据展示 | Table、Tag、Badge、Avatar、Card、Empty、Result、Skeleton、Statistic、Descriptions、Timeline、List、Image、Meter、Masonry | [display](samples/display)、[table](samples/table) |
-| 反馈 | Alert、Modal、Drawer、Message/Notify、Notification、Progress（线形/环形）、Spin、Tooltip、Popconfirm、Popover、Tour、Watermark | [feedback](samples/feedback) |
-| 导航 | Breadcrumb、Tabs、Dropdown、Pagination、Steps、Sidebar、Anchor | [nav](samples/nav) |
+| 反馈 | Alert、Modal、Drawer、Message/Notify、Notification、Progress（线形/环形）、Spinner、Tooltip、Popconfirm、Popover、Tour、Watermark | [feedback](samples/feedback) |
+| 导航 | Breadcrumbs、Tabs、Dropdown、Pagination、Steps、Sidebar、Anchor | [nav](samples/nav) |
 | 复杂缺口 | Tree、TreeSelect、Cascader、Upload、Transfer、Carousel、QRCode | [extrademo](samples/extrademo) |
 | 场景 | 紧凑型 IDE 布局（侧栏/标签页/代码区/状态栏） | [ide](samples/ide) |
 

@@ -4,6 +4,7 @@
 > 背景：项目即将发布 1.0 并冻结 API，本文列出 Option 体系统一之外的全部 API 改进建议。
 > 每条建议标注：现状（基于实际代码）→ 问题 → 建议 → 改造成本与风险评估。
 > **1.0 冻结后除新增外一切破坏性变更成本都极高，本文所有"收敛/统一"类建议都应在 1.0 前完成。**
+> **实施状态（2026-12-04）**：本文全部建议（含 N1–N12）已随 `52b7fdf` / `ee6552d` 实施，落地形式以 `13-api-audit-mygo-alignment.md` 的定稿为准（§十五记录了与 MyGo 原生风格冲突处的修正）。**唯一仍开放的是「Option 体系统一」**（本文开篇明确拆出、未在本文展开）：当前 `ControlOption`（26 个构造函数）与 `TextInputOption`（9 个：TextInput / TextArea / SearchInput / NumberInput / DateInput / TimeInput / DateRangePicker / TextInputBuffer / TextAreaBuffer）仍是两套平行类型，同一语义的变化回调分别叫 `OnChange` 与 `OnChanged`——这是 1.0 冻结前待决策的最后一项。
 
 ---
 

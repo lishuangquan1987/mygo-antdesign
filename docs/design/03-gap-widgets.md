@@ -44,15 +44,15 @@
 | Statistic | `ant.Statistic` | ant | `Text` 大字号 + 趋势色 | 低 | 前缀/后缀/精度/涨跌（红涨绿跌） |
 | Descriptions | `ant.Descriptions` | ant | `Grid` 键值成对布局 | 低 | 列数/标题/外框（简化：外框 + 内边距） |
 | Timeline（antd） | `ant.Timeline` | ant | `Column` + 圆点 + 连接线 | 中 | 节点色（蓝/绿/红/灰）、标题 + 描述 |
-| Spin | `ant.Spin` | ant | `ui.Spinner` + 提示文字 | 低 | 可容器内居中；复用 MyGo 原生指示器 |
+| Spin | `ant.Spinner` | ant | `ui.Spinner` + 提示文字 | 低 | 可容器内居中；复用 MyGo 原生指示器 |
 | Tooltip | `ant.Tooltip` | ant | `ui.TooltipBase` 反色气泡 | 低 | 悬停 0.6s / 键盘聚焦立即显示，Esc 关闭 |
 | Popconfirm | `ant.Popconfirm` | ant | `ui.Popover` + `ButtonBase` | 中 | 触发器点击弹出，确认/取消回调 |
 | Collapse | `ant.Collapse` | ant | `ButtonBase` 头部 + 图标箭头 + 内容区 | 中 | 手风琴模式、默认展开、按 Key 记忆 |
 | Form | `ant.Form` / `FormItem` / `FormGroup` | ant | `ui.Form` 语义 + 自绘纵向标签 | 低 | 纵向标签 + 红色必填星号 + 24px 项距 + 帮助/错误文字 |
 | List | `ant.List` | ant | `ui.List`（虚拟滚动）+ 行内边距与分隔线 | 低 | 行选中/多选由 `ListState` 提供 |
 | Sidebar / Menu | `ant.Sidebar` / `SidebarItem` / `SidebarItemWithIcon` / `SidebarSection` | ant | `ui.Sidebar` 系列 | 低 | 分区 + 条目 + 选中态，键盘可导航 |
-| Splitter | `ant.Splitter` / `SplitterVertical` / `SplitterPercent` / `SplitterVerticalPercent` | ant | `ui.Split` 系列 | 低 | 分隔条可拖拽，尺寸/百分比两种模式 |
-| AutoComplete | `ant.AutoComplete` | ant | `ui.Autocomplete` | 低 | 保留键入内容 + 候选建议 |
+| Splitter | `ant.Split` / `SplitterVertical` / `SplitterPercent` / `SplitterVerticalPercent` | ant | `ui.Split` 系列 | 低 | 分隔条可拖拽，尺寸/百分比两种模式 |
+| AutoComplete | `ant.Autocomplete` | ant | `ui.Autocomplete` | 低 | 保留键入内容 + 候选建议 |
 | Drawer | `ant.Drawer` | ant | `ui.DialogBase` + 右侧锚定 + `Scroll` 内容区 | 中 | 遮罩/标题栏/关闭按钮，点遮罩或 Esc 关闭；打开 220ms 滑入 |
 | Image | `ant.Image` | ant | `ui.Image` + `ButtonBase` + `ui.Modal` | 中 | 可指定宽度，点击放大预览 |
 | ColorPicker | `ant.ColorPicker` / `ColorPanel` | ant | `ui.ColorWell` / `ui.ColorPicker` | 低 | 色块 + 展开面板 / 常驻面板 |
@@ -60,7 +60,7 @@
 | Toggle | `ant.Toggle` / `ToggleGroup` | ant | `ui.ToggleBase` | 低 | 保持按下的按钮 / 连体状态按钮组 |
 | Affix | `ant.Affix` | ant | `el.Sticky().Top(...)` | 低 | 吸顶，无需额外状态 |
 | Watermark | `ant.Watermark` | ant | `ui.Overlay` + `Painter.Text` 平铺 | 中 | 半透明平铺、不拦截输入 |
-| Mentions | `ant.Mentions` | ant | `ant.Input` + `ui.Popover` 候选 | 高 | 输入 @ 触发候选并插入 |
+| Mentions | `ant.Mentions` | ant | `ant.TextInput` + `ui.Popover` 候选 | 高 | 输入 @ 触发候选并插入 |
 | Tour | `ant.Tour` | ant | `ui.Overlay` 绝对定位卡片 | 中 | 右下角步骤卡片（简化版，不遮挡高亮） |
 | Notification | `ant.Notification` | ant | `ui.Overlay` 右上角卡片 | 中 | 标题 + 描述 + 关闭 |
 | FloatButton | `ant.FloatButton` | ant | `ui.Overlay` + `ButtonBase` | 低 | 右下角悬浮按钮 |
@@ -68,7 +68,7 @@
 | BorderBeam | `ant.BorderBeam` | ant | `BorderConicGradient` | 中 | 主题色渐变边框（静态） |
 | Masonry | `ant.Masonry` | ant | `Row` + 多列 `Column` | 中 | 按列均衡分配（无虚拟滚动） |
 
-> 说明：`ant.Avatar`、`ant.Breadcrumb`、`ant.Tabs`、`ant.Dropdown`、`ant.Space` / `Flex` / `Grid` 等是**原生控件换肤**，不是缺口控件，见 [02 映射](02-widget-mapping.md)。
+> 说明：`ant.Avatar`、`ant.Breadcrumbs`、`ant.Tabs`、`ant.Dropdown`、`ant.Space` / `Flex` / `Grid` 等是**原生控件换肤**，不是缺口控件，见 [02 映射](02-widget-mapping.md)。
 
 ## 二、缺口清单状态
 

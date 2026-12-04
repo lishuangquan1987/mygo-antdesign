@@ -3,6 +3,7 @@
 > 撰写时间：2026-12-04，基于 ant commit `a341785`、MyGo `v0.11.1`（go.mod 锁定版本）。
 > 方法：从 `ui` 包源码提取全部 111 个原生构造函数签名，归纳其 API 风格规则；将 ant 包 144 个构造函数逐个对照，给出判定与 1.0 定稿签名；最后整体收敛为冻结公约。
 > 关联文档：《API 易用性优化建议-1.0冻结前》（下称《建议》）。**本文修正《建议》中两处与 MyGo 原生风格冲突的结论（见 §六）。**
+> **状态：§五变更清单已全部实施**（commit `52b7fdf`，复查修正 `ee6552d`），拍板结论见 §七；用户迁移表见 `08-migration.md` §6，机器守卫见 `api/ant.txt` + `api/internal.txt`（`make api-check`）。
 
 ---
 
@@ -230,8 +231,8 @@ ant 在原生之上引入了 Option 层与 antd 语义，不可能也不应该 1
 | `BackTop` 参数 | `onClick` → 复用 `FloatOnClick` | 同上 | 无 |
 | `Tour` 参数 | `current *int` → `TourCurrent` Option | AGENTS ≤3 | 无 |
 | `SidebarItemWithIcon` | 删除 → `SidebarItem(c, id, label, opts...)` + `SidebarIcon(*ui.SVG)` | 原生单入口 R5 + P1 | 无 |
-| `DashedVerticalDivider` / `DottedVerticalDivider` | 删除 → `VerticalDivider(c, ant.DividerVariantOf(...))` | 《建议》N9 | 无 |
-| `AffixBottom` | 删除 → `Affix` + `Bottom(float32)` Option | 《建议》N9 | 无 |
+| `DashedVerticalDivider` / `DottedVerticalDivider` | 删除 → `VerticalDivider(c, ant.DashedDivider())` / `ant.DottedDivider()` | 《建议》N9 | 无 |
+| `AffixBottom(c, bottom, fn)` | 改为 `Affix(c, fn, opts...)` + `AffixTop(top)` / `AffixBottom(bottom)` Option（实施定名，与原生 `AffixBottom` 名义一致） | 《建议》N9 | 无 |
 | `MessageTypeTyped` | 删除（`MessageType(Status)` 已存在） | 《建议》§2.5 | 无 |
 | `Markdown` 参数 | `*MarkdownOptions` → `opts ...MarkdownOption` | 《建议》§1.2 | 无 |
 | `Message` / `Notify` 返回值 | `void` → `string`（key） | 《建议》N12/§7.4 | 无 |
@@ -258,3 +259,7 @@ ant 在原生之上引入了 Option 层与 antd 语义，不可能也不应该 1
 | Q3 | `ToggleGroup` 同名不同义的处理 | A. 保留 + godoc 声明语义差异 / B. 改名避开（如 `ButtonGroup`） | A（antd Radio.Button 是标准语义，改名反而丢失 antd 对应） |
 | Q4 | `InputOption` 是否随 `TextInput` 改名 | 同步改 / 保留 | 同步改（一次到位） |
 | Q5 | 范围参数（NumberInput/DecimalInput/Stepper/RangeSlider/Meter）Option 化 vs 原生位置参数 | 保留 Option / 对齐原生位置参数 | 保留 Option（antd min/max 是可选语义，位置参数会强迫每次填 0-100；已在 AGENTS.md 有 `NumberRange` 示例约定） |
+
+**拍板结果（2026-12-04）**：Q1 = A（全部改名）；Q2 = 改名 `Breadcrumbs`；Q3 = A（`ToggleGroup` 保留 + godoc 声明）；Q4 = 同步改 `TextInputOption`；Q5 = 保留 Option 化。全部按此实施。
+
+**实施时与清单的两处差异**：`Affix` 的吸底 Option 定名 `AffixBottom`（清单原写 `Bottom`）；分割线变体用既有 `DashedDivider()` / `DottedDivider()`（清单原写 `DividerVariantOf`）。`Markdown` 的 Options 含 `sync.Map` 不可按值拷贝，故未提供整份覆盖入口，只提供 `MarkdownOnLink` / `MarkdownLinkMenu` / `MarkdownExtensions` 逐字段 Option。

@@ -47,7 +47,22 @@
   新增构造函数若需要第 4 个位置参数，说明该状态其实可选，应做成 Option。
 - 控件返回 `ui.Element`，与 MyGo 组合方式一致。
 - 有状态项用 `*T` 绑定 + `ui.Local`，与 MyGo 原生一致。
-- 签名贴近 MyGo 原生（如 `Button(c, label)`），降低迁移成本。
+- **1.0 冻结公约**（1.0 后新增控件同样遵守；依据 `docs/design/13` §四）：
+  1. **原生同名同义控件用原生名与原生参数顺序**（如 `TextInput(c, &v)`、
+     `Rating(c, &n, max)`、`Breadcrumbs` 复数）；可选数据 / 行为降为 Option——这是
+     ant 对原生唯一的系统性放宽。
+  2. **antd 独有控件用 antd 命名 + Option 风格**；原生无对应物时不硬造"原生味"名字。
+  3. **位置参数 ≤3**，顺序：状态指针 → 必填数据 → 内容闭包。
+  4. **事件回调一律走 Option**（`AnchorOnSelect` / `FloatOnClick` / `TourCurrent`），
+     不作为位置参数；**内容闭包**（children 语义，如 `Modal(c, &open, title, body)`、
+     `Popover(anchor, open, body)`）保留在位置参数末尾。
+  5. **标签 / 条目列表统一切片**（`[]string` / `[]XxxItem`），不随原生变参
+     （原生 `Segmented(c, &i, "a", "b")` → ant `Segmented(c, &i, []string{...})`），
+     godoc 标注与原生的映射。
+  6. **与原生同名但语义不同，godoc 必须显式声明差异**（如 `ToggleGroup`：原生是无选中态
+     的开关按钮组，ant 是 antd Radio.Button 单选组）。
+- 签名贴近 MyGo 原生（如 `Button(c, label)`），降低迁移成本；导出面受 `make api-check`
+  守卫，1.0 后不做破坏性变更（废弃走 `Deprecated:` 注释 + 保留两个版本）。
 - **可见文案 / 朗读名必须走 `internal.Locale`**（`ant.SetLocale` 可替换）；
   `internal/check` 会拦截控件代码里的非 ASCII 字符串字面量（排版符号
   `•••` / `…` / `→` 例外，见 allowedLiterals）。

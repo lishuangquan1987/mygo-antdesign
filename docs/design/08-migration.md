@@ -47,18 +47,18 @@ func (app *App) view(c *ui.Context) {
 
 | MyGo 原生 | antd 风格 | 说明 |
 | --- | --- | --- |
-| `ui.TextInput` / `ui.TextArea` | `ant.Input(c, *string, opts...)` / `ant.TextArea(c, *string, opts...)` | `PlaceholderText` / `InputLabel` / `PasswordInput` / `InputDisabled` / `InputReadOnly` / `MaxLengthText` / `Rows` / `InputPrefix` / `InputSuffix` / `InputSize` / `OnChanged` / `OnSubmit` |
+| `ui.TextInput` / `ui.TextArea` | `ant.TextInput(c, *string, opts...)` / `ant.TextArea(c, *string, opts...)` | `PlaceholderText` / `InputLabel` / `PasswordInput` / `InputDisabled` / `InputReadOnly` / `MaxLengthText` / `Rows` / `InputPrefix` / `InputSuffix` / `InputSize` / `OnChanged` / `OnSubmit` |
 | `ui.TextInput` 组合 | `ant.SearchInput(c, *string, opts...)` | 回车提交（antd Input.Search） |
 | `ui.NumberInput` | `ant.NumberInput(c, *float64, opts...)` | v0.10.0 原语要求 `*float64`；区间/步长走 `InputNumberRange(lo, hi)` / `InputNumberStep(step)`（不传为 0–100、步长 1） |
 | `ui.Select` | `ant.Select(c, *string, options []string, opts ...ant.ControlOption)` | 高度/字号/圆角对齐 antd |
 | `ui.Combobox` | `ant.Combobox(c, *string, options []string, opts ...)` | 输入过滤 + 候选 |
-| `ui.Autocomplete` | `ant.AutoComplete(c, *string, suggestions []string, opts ...)` | 保留键入内容 + 候选建议 |
-| `ui.DateInput` / `ui.TimeInput` | `ant.DatePicker(c, *time.Time, opts...)` / `ant.TimePicker(c, *time.Time, opts...)` | `*time.Time` 受控 |
-| `ui.Checkbox` / `ui.CheckboxState` | `ant.Checkbox(c, *bool, label, opts...)` / `ant.CheckboxIndeterminate(c, *ui.CheckState, label, opts...)` | 三态全选框 |
+| `ui.Autocomplete` | `ant.Autocomplete(c, *string, suggestions []string, opts ...)` | 保留键入内容 + 候选建议 |
+| `ui.DateInput` / `ui.TimeInput` | `ant.DateInput(c, *time.Time, opts...)` / `ant.TimeInput(c, *time.Time, opts...)` | `*time.Time` 受控 |
+| `ui.Checkbox` / `ui.CheckboxState` | `ant.Checkbox(c, *bool, label, opts...)` / `ant.CheckboxState(c, *ui.CheckState, label, opts...)` | 三态全选框 |
 | `ui.RadioGroup` / `ui.Radio[T]` | `ant.RadioGroup(c, func())` / `ant.Radio(c, *T, value, label, opts...)` | 泛型受控值，选项共用 `ControlOption` |
 | `ui.Switch` | `ant.Switch(c, *bool, opts...)` / `ant.SwitchWithLabel(c, *bool, label, opts...)` | — |
 | `ui.Slider` / `ui.RangeSlider` | `ant.Slider(c, *float64, lo, hi, opts...)` / `ant.RangeSlider(c, low, high *float64, opts...)` | 双端滑块区间/步长走 `NumberRange(lo, hi)` / `NumberStep(step)` |
-| `ui.Rating` | `ant.Rate(c, *int, max int, opts...)` | — |
+| `ui.Rating` | `ant.Rating(c, *int, max int, opts...)` | — |
 | `ui.Segmented` | `ant.Segmented(c, *int, labels []string, opts ...ant.ControlOption)` | 支持 `ControlDisabled` / `OnChange` |
 | `ui.Toggle` / `ui.ToggleGroup` | `ant.Toggle(c, *bool, label, opts...)` / `ant.ToggleGroup(c, *int, labels, opts...)` | 保持按下的按钮 / 连体状态按钮组，共用 `ControlOption` |
 | `ui.ColorWell` / `ui.ColorPicker` | `ant.ColorPicker(c, *ui.Color, opts...)` / `ant.ColorPanel(c, *ui.Color, opts...)` | 色块展开面板 / 常驻面板 |
@@ -89,10 +89,10 @@ func (app *App) view(c *ui.Context) {
 | --- | --- | --- |
 | `Row` 组合 | `ant.Alert(c, title string, opts...)` | `AlertTypeOpt(typ)` / `AlertDescription(s)` / `AlertClosable(fn)`；四级别 |
 | `ui.Modal` / `ui.AlertDialog` | `ant.Modal(c, open *bool, title string, body func(), opts...)` / `ant.Confirm(c, open *bool, title, message string, opts ...ModalOption)` | Modal 选项：`OkText` / `CancelText` / `OnOk` / `OnCancel` / `HideCancel`；**Confirm 无返回值**，确定行为传 `OnOk(fn)` |
-| `c.Toast` / `c.AddToast` | `ant.Message(c, text)` / `ant.MessageTypeTyped(c, typ, text)` / `ant.Notify(c, title, description, opts...)` | 操作按钮走 `NotifyAction(text, fn)`；复用 MyGo 底部 toast viewport |
+| `c.Toast` / `c.AddToast` | `ant.Message(c, text, ant.MessageType(ant.StatusError))` / `ant.Notify(c, title, description, opts...)`（两者均返回 key，可 `Dismiss`） | 操作按钮走 `NotifyAction(text, fn)`；复用 MyGo 底部 toast viewport |
 | `ui.Progress` | `ant.Progress(c, value float64, opts...)` / `ant.ProgressCircle(c, value, opts...)` | 线形/环形；`ProgressHideText()`、`ProgressStatusOpt(ProgressSuccess/Error)` |
 | `ui.DialogBase` + 右侧锚定 | `ant.Drawer(c, *bool, title, body, opts...)` | `DrawerWidth(units)` / `DrawerClosable(b)` |
-| `ui.Spinner` | `ant.Spin(c, opts...)` | 指示器 + 提示文字；Button 的 Loading 内部也使用它 |
+| `ui.Spinner` | `ant.Spinner(c, opts...)` | 指示器 + 提示文字；Button 的 Loading 内部也使用它 |
 | `ui.Popover` | `ant.Popover(c, anchor, *bool, body)` | 通用锚定气泡（调用方控制开关） |
 | `el.ContextMenu(fn)` | `ant.ContextMenu(c, target, items, onSelect)` | 右键/菜单键触发；`ContextMenuItem{Danger}` 危险项 |
 | — | `ant.Upload(c, opts...)` | 系统文件对话框 + 原生拖放 + 列表；选项：`UploadMultiple` / `UploadAccept` / `UploadHint` / `UploadOnChange` |
@@ -101,13 +101,13 @@ func (app *App) view(c *ui.Context) {
 
 | MyGo 原生 | antd 风格 | 说明 |
 | --- | --- | --- |
-| `ui.Breadcrumbs` | `ant.Breadcrumb(c, []BreadcrumbItem, opts...)` | 纯文字项用 `ant.BreadcrumbCrumb("…")`；最后一项是当前页 |
+| `ui.Breadcrumbs` | `ant.Breadcrumbs(c, []BreadcrumbItem, opts...)` | 纯文字项用 `ant.BreadcrumbCrumb("…")`；最后一项是当前页 |
 | `ui.Tabs` | `ant.Tabs(c, selected *int, labels ...string)` | — |
 | `ui.MenuButton` / `Menu` | `ant.Dropdown(c, label string, items []ant.MenuItemData, opts...)` | `MenuItemData` 声明菜单；`DropdownDisabled(bool)` |
 | 自建 | `ant.Pagination(c, current *int, total int, opts...)` | 页码窗口折叠，`OnPageChange(func(page int))` |
 | 自建 | `ant.Steps(c, current *int, labels []string)` | 完成/进行/等待三态 |
-| `ui.Split` / `SplitPercent` / `SplitVertical*` | `ant.Splitter` / `SplitterVertical` / `SplitterPercent` / `SplitterVerticalPercent` | 分隔条可拖拽 |
-| `ui.Sidebar` / `SidebarItem` / `SidebarSection` | `ant.Sidebar(c, *string, fn, opts...)` / `ant.SidebarItem` / `ant.SidebarItemWithIcon` / `ant.SidebarSection` | `SidebarWidth(units)` 控宽 |
+| `ui.Split` / `SplitPercent` / `SplitVertical*` | `ant.Split` / `SplitterVertical` / `SplitterPercent` / `SplitterVerticalPercent` | 分隔条可拖拽 |
+| `ui.Sidebar` / `SidebarItem` / `SidebarSection` | `ant.Sidebar(c, *string, fn, opts...)` / `ant.SidebarItem(c, id, label, ant.SidebarIcon(svg))` / `ant.SidebarSection` | `SidebarWidth(units)` 控宽 |
 
 ### 缺口控件（extra/）
 
@@ -126,7 +126,7 @@ func (app *App) view(c *ui.Context) {
 MyGo 原语是帧内查询（`el.Clicked()` / `el.Changed()`）；antd 包装层补齐了 React 风格回调：
 
 - `ant.Button(..., ant.OnClick(fn))`：内部用 `ui.Local` 上升沿实现，一次点击只触发一次。
-- `ant.Input(..., ant.OnChanged(fn))` / `ant.OnSubmit(fn)`、`ant.ControlOption` 的 `OnChange(fn)`：语义是「本帧发生变化」。
+- `ant.TextInput(..., ant.OnChanged(fn))` / `ant.OnSubmit(fn)`、`ant.ControlOption` 的 `OnChange(fn)`：语义是「本帧发生变化」。
 - 有状态值仍由调用方持有（`*string` / `*bool` / `*time.Time` / `*[]string`），与 MyGo 的受控绑定一致。
 - **没有** 通用 `onClick` 属性：`ui.Modal` 的确定/取消用 `ModalOption`，`ant.Pagination` / `ant.Steps` 用各自的回调。
 

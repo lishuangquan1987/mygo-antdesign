@@ -174,7 +174,7 @@ Go API 的命名尽量贴 antd 6.7.2 的属性名，减少熟悉 antd 的使用�
 ## 5. 已记录的全局差异（暂不处理）
 
 - **点击波纹（Wave）**：antd 实心 / 描边按钮点击有扩散波纹；MyGo 无对应动效原语，桌面端 antd（如 Ant Design Avalonia）同样省略，不实现。
-- **`href` 按钮**：antd 的 `href` 使按钮成为链接；桌面端用 `ant.Hyperlink`，Button 不提供 `Href`。
+- **`href` 按钮**：antd 的 `href` 使按钮成为链接；桌面端用 `ant.Link`，Button 不提供 `Href`。
 - **字体族**：antd `-apple-system, Segoe UI, Roboto…`；本库 Windows 显式 `Microsoft YaHei`（避免 DirectWrite 回退宋体），其余平台取系统默认。
 - **正文行高**：antd `lineHeight` 1.5715（14px → 22px）、标题 1.4；MyGo `ui.Text` 默认约 1.33 且 Theme 无行高槽位。`ant.Title` / `ant.Paragraph` 已按 antd 设行高，控件内部的 `ui.Text`（按钮、标签等单行文本）保持 MyGo 默认——单行居中文本不受影响。
 - **Typography 的 ellipsis 可展开 / 可编辑 / shimmer**：可展开需要「文本是否溢出」的测量接口、shimmer 需要渐变文字动画，MyGo 暂无对应原语；可编辑见独立的 `EditableText` 控件页。

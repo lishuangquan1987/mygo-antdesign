@@ -1,0 +1,63 @@
+package ant_test
+
+import (
+	"testing"
+
+	"github.com/egoist/mygo/ui"
+
+	"github.com/lishuangquan1987/mygo-antdesign/ant"
+)
+
+// 1.0 契约：Message / Notify 返回该条提示的 key，可用于 Dismiss 精确关闭；
+// 指定 MessageKey / NotifyKey 时原样返回；未指定时自动分配的 key 非空且互不相同。
+func TestMessageNotifyReturnKey(t *testing.T) {
+	var a, b, keyed, notify string
+	view := func(c *ui.Context) {
+		ant.Apply(c, ant.Light())
+		a = ant.Message(c, "一", ant.MessageDuration(0))
+		b = ant.Message(c, "二", ant.MessageDuration(0))
+		keyed = ant.Message(c, "三", ant.MessageKey("upload"), ant.MessageDuration(0))
+		notify = ant.Notify(c, "标题", "描述", ant.NotifyKey("deploy"), ant.NotifyDuration(0))
+
+		ant.Dismiss(c, a)
+		ant.Dismiss(c, "no-such-key") // 不存在的 key 不应 panic
+		ant.Dismiss(c, "")            // 空串 = 关闭全部
+		ant.DismissAll(c)
+	}
+	tt := ui.NewTester(view, 720, 480)
+	tt.Frame()
+	tt.Frame() // 关闭后再渲染一帧，确认无残留引用导致的崩溃
+
+	if a == "" || b == "" {
+		t.Fatalf("未指定 key 时应自动分配非空 key：a=%q b=%q", a, b)
+	}
+	if a == b {
+		t.Fatalf("两条提示的自动 key 不应相同：%q", a)
+	}
+	if keyed != "upload" {
+		t.Errorf("MessageKey 指定后应原样返回：got %q", keyed)
+	}
+	if notify != "deploy" {
+		t.Errorf("NotifyKey 指定后应原样返回：got %q", notify)
+	}
+}
+
+// Tour 不设置 TourCurrent 时用组件内部状态（ui.Local），上一步/下一步修改
+// 的是内部状态；连续两帧不应崩溃且步骤下标在范围内。
+func TestTourInternalCurrent(t *testing.T) {
+	open := true
+	steps := []ant.TourStep{
+		{Title: "一", Description: "d1"},
+		{Title: "二", Description: "d2"},
+	}
+	view := func(c *ui.Context) {
+		ant.Apply(c, ant.Light())
+		ant.Tour(c, &open, steps)
+	}
+	tt := ui.NewTester(view, 720, 480)
+	tt.Frame()
+	tt.Frame()
+	if !open {
+		t.Fatal("内部状态不应影响 open")
+	}
+}

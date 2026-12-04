@@ -15,13 +15,13 @@
 - [x] `ui.Text` / `ui.Textf` → `ant.Title` / `Paragraph` / `Code` / `TextMuted`
 - [x] `ui.RichText` → `ant.RichText`
 - [x] `ui.Icon` → `ant.Icon`（44 个 antd 图标）/ `ant.Icon`
-- [x] `ui.Link` → `ant.Hyperlink`
+- [x] `ui.Link` → `ant.Link`
 - [x] `ui.Divider` → `ant.Divider` / `VerticalDivider` / `DashedVerticalDivider`
 - [x] `ui.Row` / `ui.Column` / `ui.Grid` / `ui.Box` / `ui.Spacer` → `ant.Space` / `Flex` / `Grid`
 - [x] `ui.Scroll` / `ui.ScrollBoth` / `ui.ScrollHorizontal` → `ant.Scroll` / `ScrollBoth` / `ScrollHorizontal`
-- [x] `ui.Split` / `ui.SplitPercent` / `ui.SplitVertical` / `ui.SplitVerticalPercent` → `ant.Splitter*` 系列
+- [x] `ui.Split` / `ui.SplitPercent` / `ui.SplitVertical` / `ui.SplitVerticalPercent` → `ant.Split*` 系列
 - [x] `ui.Toolbar` → `ant.Toolbar`
-- [x] `ui.Breadcrumbs` → `ant.Breadcrumb(c, []BreadcrumbItem, opts...)`（纯文字项 `ant.BreadcrumbCrumb`）
+- [x] `ui.Breadcrumbs` → `ant.Breadcrumbs(c, []BreadcrumbItem, opts...)`（纯文字项 `ant.BreadcrumbCrumb`）
 - [x] `ui.MenuButton` / `ui.PopoverMenuButton` → `ant.Dropdown` / `ant.DropdownButton`
 - [x] `ui.SplitButton` / `ui.PrimarySplitButton` → `ant.Dropdown(c, label, items, ant.DropdownButton(ant.Primary()))`
 - [x] `ui.BackButton` / `ui.ForwardButton` → `ant.BackButton` / `ForwardButton`
@@ -30,33 +30,33 @@
 - [x] `ui.Modal` → `ant.Modal`（头/体/脚 antd 内边距 + 打开缩放淡入动效）
 - [x] `ui.Popover` → `ant.Popover`
 - [x] `ui.Toggle` / `ui.ToggleGroup` → `ant.Toggle` / `ToggleGroup`（`ToggleBase` 直接用 `ui.ToggleBase`）
-- [x] `ui.Spinner` → `ant.Spin`
+- [x] `ui.Spinner` → `ant.Spinner`
 - [x] `ui.Overlay` / `ui.Themed` — 🧱 渲染/主题底座，无需包装
 
 ### 1.2 数据录入
 
-- [x] `ui.TextInput` / `ui.TextArea` → `ant.Input` / `TextArea`
+- [x] `ui.TextInput` / `ui.TextArea` → `ant.TextInput` / `TextArea`
 - [x] `ui.TextInputBuffer` / `ui.TextAreaBuffer` → `ant.TextInputBuffer` / `TextAreaBuffer`
 - [x] `ui.NumberInput` → `ant.NumberInput`
 - [x] `ui.DecimalInput` → `ant.DecimalInput`
 - [x] `ui.SearchField` → `ant.SearchField`
 - [x] `ui.Select` → `ant.Select`（`ui.SelectBase` 自绘）
 - [x] `ui.Combobox` → `ant.Combobox`（`ui.ComboboxBase` 自绘）
-- [x] `ui.Autocomplete` → `ant.AutoComplete`
+- [x] `ui.Autocomplete` → `ant.Autocomplete`
 - [x] `ui.Checkbox` → `ant.Checkbox`
 - [x] `ui.CheckboxGroup` → `ant.CheckboxGroup`
-- [x] `ui.CheckboxState` → `ant.CheckboxIndeterminate`
+- [x] `ui.CheckboxState` → `ant.CheckboxState`
 - [x] `ui.RadioGroup` → `ant.RadioGroup` / `ant.Radio[T]`
 - [x] `ui.Switch` → `ant.Switch` / `SwitchWithLabel`（自绘 44×22）
 - [x] `ui.Slider` → `ant.Slider`
 - [x] `ui.StepSlider` → `ant.StepSlider`
 - [x] `ui.RangeSlider` → `ant.RangeSlider`
 - [x] `ui.Stepper` → `ant.Stepper`
-- [x] `ui.Rating` → `ant.Rate`
+- [x] `ui.Rating` → `ant.Rating`
 - [x] `ui.ColorWell` / `ui.ColorPicker` → `ant.ColorPicker` / `ColorPanel`
 - [x] `ui.Calendar` → `ant.Calendar`
-- [x] `ui.DateInput` → `ant.DatePicker`
-- [x] `ui.TimeInput` → `ant.TimePicker`
+- [x] `ui.DateInput` → `ant.DateInput`
+- [x] `ui.TimeInput` → `ant.TimeInput`
 - [x] `ui.Form` / `ui.Field` / `ui.Fieldset` → `ant.Form` / `FormItem` / `FormGroup`
 - [x] `ui.TokenField` → `ant.TokenField`
 - [x] `ui.EditableText` → `ant.EditableText`
@@ -140,7 +140,7 @@
 - [x] **Message** 轻提示（toast viewport）
 - [x] **Notification** 通知（右上角独立浮层）
 - [x] **Watermark** 水印
-- [x] **Spin** 容器加载（`ui.Spinner` + 提示文字）
+- [x] **Spin** 容器加载（`ui.Spinner` → `ant.Spinner` + 提示文字）
 - [x] **Drawer** 抽屉（打开滑入动效）
 
 ## 三、明确不移植（保持 ☐，不纳入完成统计）

@@ -74,9 +74,9 @@ func TestImageAndColorPickerRender(t *testing.T) {
 			ant.ColorPicker(c, &color)
 			ant.ColorPanel(c, &color)
 			ant.Toggle(c, new(bool), "B")
-			ant.Affix(c, 4, func() {
+			ant.Affix(c, func() {
 				ant.Paragraph(c, "固钉内容")
-			})
+			}, ant.AffixTop(4))
 		})
 	}
 	tt := ui.NewTester(view, 640, 320)

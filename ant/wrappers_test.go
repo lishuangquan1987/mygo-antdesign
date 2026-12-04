@@ -63,7 +63,7 @@ func TestSplitterRendersBothPanes(t *testing.T) {
 	left := float32(160)
 	view := func(c *ui.Context) {
 		ant.Apply(c, ant.Light())
-		ant.Splitter(c, &left, func() {
+		ant.Split(c, &left, func() {
 			ant.Paragraph(c, "左栏内容")
 		}, func() {
 			ant.Paragraph(c, "右栏内容")
@@ -80,7 +80,7 @@ func TestAutoCompleteSuggests(t *testing.T) {
 	city := ""
 	view := func(c *ui.Context) {
 		ant.Apply(c, ant.Light())
-		ant.AutoComplete(c, &city, []string{"北京", "上海", "广州"})
+		ant.Autocomplete(c, &city, []string{"北京", "上海", "广州"})
 	}
 	tt := ui.NewTester(view, 360, 240)
 	tt.Frame()
@@ -118,8 +118,8 @@ func TestWrappersFollowThemeAndDensity(t *testing.T) {
 						ant.SidebarItem(c, "b", "条目 B")
 					})
 				})
-				ant.AutoComplete(c, new(string), []string{"候选一"})
-				ant.SplitterPercent(c, new(float32), func() {
+				ant.Autocomplete(c, new(string), []string{"候选一"})
+				ant.SplitPercent(c, new(float32), func() {
 					ant.Paragraph(c, "上")
 				}, func() {
 					ant.Paragraph(c, "下")

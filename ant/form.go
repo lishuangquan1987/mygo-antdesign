@@ -14,9 +14,9 @@ import (
 // FormItem 排布：
 //
 //	ant.Form(c, func() {
-//	    ant.FormItem(c, "用户名", func() { ant.Input(c, &app.name) },
+//	    ant.FormItem(c, "用户名", func() { ant.TextInput(c, &app.name) },
 //	        ant.FormItemRequired(true))
-//	    ant.FormItem(c, "邮箱", func() { ant.Input(c, &app.email) },
+//	    ant.FormItem(c, "邮箱", func() { ant.TextInput(c, &app.email) },
 //	        ant.FormItemHelp("用于接收通知"))
 //	})
 func Form(c *ui.Context, fn func(), opts ...FormOption) ui.Element {
@@ -175,7 +175,7 @@ func FormItemError(s string) FormItemOption {
 
 // FormItemValue 提供该字段当前值，用于按 FormItemRules 即时校验：
 //
-//	ant.FormItem(c, "邮箱", func() { ant.Input(c, &app.email) },
+//	ant.FormItem(c, "邮箱", func() { ant.TextInput(c, &app.email) },
 //	    ant.FormItemRequired(true),
 //	    ant.FormItemValue(func() string { return app.email }),
 //	    ant.FormItemRules(ant.FormRule{Pattern: emailRe, PatternHint: "邮箱格式不正确"}))
@@ -210,7 +210,7 @@ func FormItemDepends(deps map[string]func() string, fn func(cur string, deps map
 // FormItem 表单项（antd Form.Item，纵向布局）：标签（+ 红色必填星号）+
 // 控件（+ 帮助/错误文字），项间距 24px，支持三档尺寸下的字号与间距：
 //
-//	ant.FormItem(c, "用户名", func() { ant.Input(c, &app.name) })
+//	ant.FormItem(c, "用户名", func() { ant.TextInput(c, &app.name) })
 func FormItem(c *ui.Context, label string, fn func(), opts ...FormItemOption) ui.Element {
 	cfg := &formItemConfig{}
 	for _, o := range opts {
@@ -323,7 +323,7 @@ func FormItem(c *ui.Context, label string, fn func(), opts ...FormItemOption) ui
 	return item
 }
 
-// FormGroup 字段分组（antd Form 内的分组 / Fieldset）。
-func FormGroup(c *ui.Context, legend string, fn func()) ui.Element {
+// Fieldset 字段分组（antd Form 内的分组 / Fieldset）。
+func Fieldset(c *ui.Context, legend string, fn func()) ui.Element {
 	return ui.Fieldset(c, legend, fn)
 }

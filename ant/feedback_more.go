@@ -66,14 +66,14 @@ func Mentions(c *ui.Context, value *string, options []string, opts ...ControlOpt
 		if cfg.ph != "" {
 			ph = cfg.ph
 		}
-		opts := []InputOption{PlaceholderText(ph)}
+		opts := []TextInputOption{PlaceholderText(ph)}
 		if cfg.disabled {
 			opts = append(opts, InputDisabled(true))
 		}
 		if cfg.onChg != nil {
 			opts = append(opts, OnChanged(cfg.onChg))
 		}
-		field = Input(c, value, opts...)
+		field = TextInput(c, value, opts...)
 	})
 	frag, at := mentionFragment(*value)
 	var matches []string
@@ -138,6 +138,8 @@ type TourOption func(*tourConfig)
 type tourConfig struct {
 	okText   string
 	skipText string
+	// current 当前步骤下标；未设置时用组件内状态（ui.Local）。
+	current *int
 }
 
 // TourOkText 完成按钮文字（默认「完成」）。
@@ -146,13 +148,18 @@ func TourOkText(s string) TourOption { return func(c *tourConfig) { c.okText = s
 // TourSkipText 跳过按钮文字（默认「跳过」）。
 func TourSkipText(s string) TourOption { return func(c *tourConfig) { c.skipText = s } }
 
+// TourCurrent 当前步骤下标（可写：上一步/下一步会修改它）；不设置时用组件内状态。
+func TourCurrent(cur *int) TourOption { return func(c *tourConfig) { c.current = cur } }
+
 // Tour 漫游引导（antd Tour，简化版）：右下角浮动卡片 + 上一步/下一步，
-// 高亮锚定目标由应用自行处理；current 为当前步骤下标，open 为开关：
+// 高亮锚定目标由应用自行处理；open 为开关，当前步骤下标经 TourCurrent
+// 设置（不设置时组件内部自持状态）：
 //
 //	var open bool
 //	var step int
-//	ant.Tour(c, &open, []ant.TourStep{{Title: "欢迎", Description: "..."}}, &step)
-func Tour(c *ui.Context, open *bool, steps []TourStep, current *int, opts ...TourOption) ui.Element {
+//	ant.Tour(c, &open, []ant.TourStep{{Title: "欢迎", Description: "..."}},
+//	    ant.TourCurrent(&step))
+func Tour(c *ui.Context, open *bool, steps []TourStep, opts ...TourOption) ui.Element {
 	cfg := &tourConfig{okText: internal.Loc().TourDone, skipText: internal.Loc().TourSkip}
 	for _, o := range opts {
 		o(cfg)
@@ -161,6 +168,10 @@ func Tour(c *ui.Context, open *bool, steps []TourStep, current *int, opts ...Tou
 	host := ui.Row(c)
 	if !*open || len(steps) == 0 {
 		return host
+	}
+	current := cfg.current
+	if current == nil {
+		current = ui.Local(host, "ant.tour.current", func() int { return 0 })
 	}
 	if *current < 0 {
 		*current = 0
@@ -434,8 +445,13 @@ func FloatButton(c *ui.Context, opts ...FloatButtonOption) ui.Element {
 //	if app.scrolled {
 //	    ant.BackTop(c, app.scrollTop)
 //	}
-func BackTop(c *ui.Context, onClick func(), opts ...FloatButtonOption) ui.Element {
-	base := []FloatButtonOption{FloatIcon(Up), FloatOnClick(onClick), FloatTooltip(internal.Loc().BackTop)}
+//
+// BackTop 回到顶部按钮（antd BackTop 的桌面形态）。点击行为走
+// FloatOnClick（桌面无页面滚动概念，由调用方把视图滚回顶部）：
+//
+//	ant.BackTop(c, ant.FloatOnClick(app.scrollTop))
+func BackTop(c *ui.Context, opts ...FloatButtonOption) ui.Element {
+	base := []FloatButtonOption{FloatIcon(Up), FloatTooltip(internal.Loc().BackTop)}
 	return FloatButton(c, append(base, opts...)...)
 }
 
@@ -450,17 +466,25 @@ type AnchorItem struct {
 // AnchorOption 定制 Anchor。
 type AnchorOption func(*anchorConfig)
 
-type anchorConfig struct{ width float32 }
+type anchorConfig struct {
+	width    float32
+	onSelect func(id string)
+}
 
 // AnchorWidth 锚点导航宽度（单位数，默认 40）。
 func AnchorWidth(units float32) AnchorOption { return func(c *anchorConfig) { c.width = units } }
 
-// Anchor 锚点导航（antd Anchor 的目录部分）：高亮当前项，点击回调由调用方
-// 滚动到对应位置：
+// AnchorOnSelect 点击锚点回调，参数为 AnchorItem.ID（由调用方滚动到对应位置）。
+func AnchorOnSelect(fn func(id string)) AnchorOption {
+	return func(c *anchorConfig) { c.onSelect = fn }
+}
+
+// Anchor 锚点导航（antd Anchor 的目录部分）：高亮当前项，点击回调经
+// AnchorOnSelect 设置：
 //
 //	ant.Anchor(c, []ant.AnchorItem{{ID: "intro", Label: "介绍"}}, &app.active,
-//	    func(id string) { app.scrollTo(id) })
-func Anchor(c *ui.Context, items []AnchorItem, active *int, onSelect func(id string), opts ...AnchorOption) ui.Element {
+//	    ant.AnchorOnSelect(app.scrollTo))
+func Anchor(c *ui.Context, items []AnchorItem, active *int, opts ...AnchorOption) ui.Element {
 	cfg := &anchorConfig{width: 40}
 	for _, o := range opts {
 		o(cfg)
@@ -489,8 +513,8 @@ func Anchor(c *ui.Context, items []AnchorItem, active *int, onSelect func(id str
 			})
 			if item.Clicked() {
 				*active = i
-				if onSelect != nil {
-					onSelect(it.ID)
+				if cfg.onSelect != nil {
+					cfg.onSelect(it.ID)
 				}
 			}
 		}

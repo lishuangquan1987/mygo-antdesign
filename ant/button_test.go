@@ -17,7 +17,7 @@ func TestButtonRendersAllVariants(t *testing.T) {
 			ant.Button(c, "主要", ant.Primary())
 			ant.Button(c, "虚线", ant.Dashed())
 			ant.Button(c, "文字", ant.Text())
-			ant.Button(c, "链接", ant.Link())
+			ant.Button(c, "链接", ant.ButtonLink())
 			ant.Button(c, "删除", ant.Primary(), ant.Danger())
 		})
 	}

@@ -176,8 +176,8 @@ func RangeSlider(c *ui.Context, low, high *float64, opts ...ControlOption) ui.El
 // Rate 评分（antd Rate）：20px 五角星，选中为 yellow-6 实心，未选中为浅灰描边；
 // 悬停预览并放大 1.1；再次点击当前分值清零：
 //
-//	ant.Rate(c, &score, 5, ant.OnChange(app.submit))
-func Rate(c *ui.Context, value *int, max int, opts ...ControlOption) ui.Element {
+//	ant.Rating(c, &score, 5, ant.OnChange(app.submit))
+func Rating(c *ui.Context, value *int, max int, opts ...ControlOption) ui.Element {
 	cfg := &controlConfig{}
 	for _, o := range opts {
 		if o != nil {

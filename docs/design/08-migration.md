@@ -147,3 +147,32 @@ MyGo 原语是帧内查询（`el.Clicked()` / `el.Changed()`）；antd 包装层
    再交互类（Button/Input），最后容器类（Space/Flex/Grid）。
 4. 需要紧凑密度时给 token 加 `ant.WithDensity(ant.Compact)`，其余代码零改动。
 5. 用 Gallery（`go run ./gallery`）核对目标控件的视觉与交互，并参考 `samples/` 下的可编译示例。
+
+## 6. v0.x → 1.0 改名对照（对齐 MyGo 原生命名）
+
+1.0 起控件命名与 MyGo `package ui` 原生保持一致（决策依据见
+`docs/design/13-api-audit-mygo-alignment.md`）。从 v0.7.x 升级按下表替换：
+
+| v0.7.x | 1.0 | 说明 |
+| --- | --- | --- |
+| `ant.Splitter` / `SplitterPercent` / `SplitterVertical` / `SplitterVerticalPercent` | `ant.Split` / `SplitPercent` / `SplitVertical` / `SplitVerticalPercent` | 原生即此四函数 |
+| `ant.Input` + `ant.InputOption` | `ant.TextInput` + `ant.TextInputOption` | 原生 `TextInput`；`InputReadOnly` 等 Option 函数名不变 |
+| `ant.DatePicker` / `ant.TimePicker` | `ant.DateInput` / `ant.TimeInput` | 原生名 |
+| `ant.Rate` | `ant.Rating` | 原生名 |
+| `ant.Spin` / `SpinTip` / `SpinCenter` / `SpinOption` | `ant.Spinner` / `SpinnerTip` / `SpinnerCenter` / `SpinnerOption` | 原生名 |
+| `ant.Hyperlink` | `ant.Link` | 原生名；`LinkOption` / `LinkDisabled` 不变 |
+| `ant.Button(c, "x", ant.Link())` | `ant.Button(c, "x", ant.ButtonLink())` | 链接按钮变体让位给 `Link` 构造函数 |
+| `ant.AutoComplete` | `ant.Autocomplete` | 原生拼写 |
+| `ant.CheckboxIndeterminate` | `ant.CheckboxState` | 原生名（`*ui.CheckState` 三态指针） |
+| `ant.FormGroup` | `ant.Fieldset` | 原生名 |
+| `ant.Breadcrumb` + `BreadcrumbOption` / `BreadcrumbSeparator` / `BreadcrumbOnClick` | `ant.Breadcrumbs` + `BreadcrumbsOption` / `BreadcrumbsSeparator` / `BreadcrumbsOnClick` | 原生复数；`BreadcrumbItem` / `BreadcrumbCrumb` 不变 |
+| `ant.SidebarItemWithIcon(c, id, label, svg)` | `ant.SidebarItem(c, id, label, ant.SidebarIcon(svg))` | 单入口 + Option |
+| `ant.DashedVerticalDivider(c)` / `DottedVerticalDivider(c)` | `ant.VerticalDivider(c, ant.DashedDivider())` / `ant.DottedDivider()` | 冗余变体构造函数 |
+| `ant.Affix(c, top, fn)` / `ant.AffixBottom(c, bottom, fn)` | `ant.Affix(c, fn, ant.AffixTop(top))` / `ant.Affix(c, fn, ant.AffixBottom(bottom))` | 偏移量进 Option |
+| `ant.Anchor(c, items, &active, onSelect)` | `ant.Anchor(c, items, &active, ant.AnchorOnSelect(onSelect))` | 事件回调进 Option |
+| `ant.BackTop(c, onClick)` | `ant.BackTop(c, ant.FloatOnClick(onClick))` | 同上 |
+| `ant.Tour(c, &open, steps, &cur)` | `ant.Tour(c, &open, steps, ant.TourCurrent(&cur))` | 位置参数 ≤3 |
+| `ant.MessageTypeTyped(c, typ, text)` | `ant.Message(c, text, ant.MessageType(ant.StatusError))` | 冗余糖 |
+| `ant.Markdown(c, src, opts)`（`*MarkdownOptions`） | `ant.Markdown(c, src, ant.MarkdownOnLink(fn))` | Option 风格；逐字段 Option 持续补充 |
+
+新增能力：`Message` / `Notify` 现返回 key（配合 `Dismiss` 精确关闭）；`DismissAll(c)` 关闭全部提示。

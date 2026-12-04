@@ -14,7 +14,7 @@ func TestInputRendersAndTypes(t *testing.T) {
 	v := ""
 	view := func(c *ui.Context) {
 		ant.Apply(c, ant.Light())
-		ant.Input(c, &v, ant.PlaceholderText("请输入姓名"))
+		ant.TextInput(c, &v, ant.PlaceholderText("请输入姓名"))
 	}
 	tt := ui.NewTester(view, 320, 120)
 	tt.Frame()
@@ -28,7 +28,7 @@ func TestInputOnChangedAndOnSubmit(t *testing.T) {
 	v := ""
 	view := func(c *ui.Context) {
 		ant.Apply(c, ant.Light())
-		ant.Input(c, &v,
+		ant.TextInput(c, &v,
 			ant.PlaceholderText("姓名"),
 			ant.OnChanged(func() { changed++ }),
 			ant.OnSubmit(func() { submitted++ }))
@@ -57,7 +57,7 @@ func TestInputDisabled(t *testing.T) {
 	v := ""
 	view := func(c *ui.Context) {
 		ant.Apply(c, ant.Light())
-		ant.Input(c, &v, ant.InputDisabled(true),
+		ant.TextInput(c, &v, ant.InputDisabled(true),
 			ant.OnChanged(func() { changed++ }))
 	}
 	tt := ui.NewTester(view, 320, 120)
@@ -119,8 +119,8 @@ func TestInputFollowsThemeAndDensity(t *testing.T) {
 		n := 1.0
 		view := func(c *ui.Context) {
 			ant.Apply(c, token)
-			ant.Input(c, &v, ant.PlaceholderText("标准"))
-			ant.Input(c, &v, ant.InputSize(ant.Small), ant.PasswordInput())
+			ant.TextInput(c, &v, ant.PlaceholderText("标准"))
+			ant.TextInput(c, &v, ant.InputSize(ant.Small), ant.PasswordInput())
 			ant.TextArea(c, &v, ant.Rows(2))
 			ant.SearchInput(c, &v)
 			ant.NumberInput(c, &n)

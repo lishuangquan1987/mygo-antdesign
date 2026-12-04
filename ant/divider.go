@@ -130,7 +130,7 @@ func Divider(c *ui.Context, opts ...DividerOption) ui.Element {
 // VerticalDivider 垂直分割线（antd orientation="vertical"）：高 0.9em、
 // 垂直居中、左右各 8px 外边距：
 //
-//	ant.Paragraph(c, "文本"), ant.VerticalDivider(c), ant.Hyperlink(c, "链接", url)
+//	ant.Paragraph(c, "文本"), ant.VerticalDivider(c), ant.Link(c, "链接", url)
 func VerticalDivider(c *ui.Context, opts ...DividerOption) ui.Element {
 	cfg := &dividerConfig{size: Large}
 	for _, o := range opts {
@@ -142,16 +142,6 @@ func VerticalDivider(c *ui.Context, opts ...DividerOption) ui.Element {
 	line := dividerRail(c, t, internal.SplitColor(t), cfg.variant, true)
 	line.Height(t.Rem(0.9)).AlignSelf(ui.Center).Shrink(0).Margin(0, t.Space(2))
 	return line
-}
-
-// DashedVerticalDivider 虚线垂直分割线。
-func DashedVerticalDivider(c *ui.Context) ui.Element {
-	return VerticalDivider(c, DashedDivider())
-}
-
-// DottedVerticalDivider 点线垂直分割线。
-func DottedVerticalDivider(c *ui.Context) ui.Element {
-	return VerticalDivider(c, DottedDivider())
 }
 
 // dividerRail 一条 1px 分割线（以 t.Space(0.25) 高 / 宽的盒子 + 单侧描边表达）：

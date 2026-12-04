@@ -105,8 +105,8 @@ func Text() ButtonOption {
 	return func(c *buttonConfig) { c.typ = TextType; c.variant = VariantText }
 }
 
-// Link 链接按钮（antd type="link"，等价 VariantLink + ColorPrimary）。
-func Link() ButtonOption {
+// ButtonLink 链接按钮（antd type="link"，等价 VariantLink + ColorPrimary）。
+func ButtonLink() ButtonOption {
 	return func(c *buttonConfig) { c.typ = LinkType; c.variant = VariantLink; c.color = ColorPrimary }
 }
 

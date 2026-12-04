@@ -8,7 +8,7 @@ import (
 	"github.com/lishuangquan1987/mygo-antdesign/internal"
 )
 
-// Combobox 可输入下拉（antd AutoComplete / Combobox）：输入过滤 + 下拉候选。
+// Combobox 可输入下拉（antd Autocomplete / Combobox）：输入过滤 + 下拉候选。
 //
 //	var q string
 //	ant.Combobox(c, &q, []string{"重启服务", "重启网关"}, ant.OnChange(app.suggest))
@@ -78,17 +78,17 @@ func comboboxCore(c *ui.Context, selected *string, options []string, opts []Cont
 	return cb.Input
 }
 
-// AutoComplete 自动补全（antd AutoComplete）：保留用户键入内容，同时给出
+// Autocomplete 自动补全（antd Autocomplete）：保留用户键入内容，同时给出
 // 候选建议；与 ant.Combobox 的差别是值不限于候选之一：
 //
-//	ant.AutoComplete(c, &app.city, []string{"北京", "上海", "广州"})
+//	ant.Autocomplete(c, &app.city, []string{"北京", "上海", "广州"})
 //
-//	ant.AutoComplete(c, &app.city, []string{"北京", "上海", "广州"})
+//	ant.Autocomplete(c, &app.city, []string{"北京", "上海", "广州"})
 //
 // 基于自绘的 Combobox 触发器与候选面板（与 Select 同款观感），并按输入
 // 过滤候选（antd 默认 filterOption：包含即命中，不区分大小写）；键入的
 // 自由文本保留在 *value，不限于候选之一。
-func AutoComplete(c *ui.Context, value *string, suggestions []string, opts ...ControlOption) ui.Element {
+func Autocomplete(c *ui.Context, value *string, suggestions []string, opts ...ControlOption) ui.Element {
 	q := strings.ToLower(strings.TrimSpace(*value))
 	filtered := suggestions
 	if q != "" {

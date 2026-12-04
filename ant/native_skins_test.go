@@ -24,14 +24,14 @@ func TestNativeSkins(t *testing.T) {
 		ant.Apply(c, ant.Light())
 		t := c.Theme()
 		ui.Column(c).Padding(t.Space(8)).Gap(t.Space(3)).Children(func() {
-			ant.Breadcrumb(c, []ant.BreadcrumbItem{ant.BreadcrumbCrumb("首页"), ant.BreadcrumbCrumb("列表"), ant.BreadcrumbCrumb("详情")},
-				ant.BreadcrumbOnClick(func(i int) { level = i }))
+			ant.Breadcrumbs(c, []ant.BreadcrumbItem{ant.BreadcrumbCrumb("首页"), ant.BreadcrumbCrumb("列表"), ant.BreadcrumbCrumb("详情")},
+				ant.BreadcrumbsOnClick(func(i int) { level = i }))
 			ant.Avatar(c, name)
 			ant.NumberInput(c, &number)
 			ant.Progress(c, progress)
 			ant.RangeSlider(c, &low, &high)
-			ant.Rate(c, &rating, 5)
-			ant.Spin(c)
+			ant.Rating(c, &rating, 5)
+			ant.Spinner(c)
 			ant.RichText(c, ui.Span{Text: "富文本"}, ui.Span{Text: "片段", Weight: 600})
 			ant.Button(c, "保存", ant.Primary())
 			ant.Toolbar(c, func() {

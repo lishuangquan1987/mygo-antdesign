@@ -5,6 +5,7 @@ import (
 	"github.com/egoist/mygo/ui/chart"
 	"github.com/egoist/mygo/ui/editor"
 	"github.com/egoist/mygo/ui/markdown"
+	"github.com/egoist/mygo/ui/markdown/parser"
 	"github.com/egoist/mygo/ui/netimage"
 	"github.com/egoist/mygo/ui/richtext"
 	"github.com/egoist/mygo/ui/video"
@@ -27,11 +28,38 @@ import (
 // MarkdownOptions 是 markdown.Options 的别名（见 MyGo 文档）。
 type MarkdownOptions = markdown.Options
 
+// MarkdownOption 定制 Markdown 渲染：对 MarkdownOptions 的字段就地赋值
+// （Options 内含 sync.Map，不可按值拷贝，故不提供整份覆盖的入口）。
+type MarkdownOption func(*MarkdownOptions)
+
+// MarkdownOnLink 点击链接的回调（替代默认的打开行为）。
+func MarkdownOnLink(fn func(url string)) MarkdownOption {
+	return func(o *MarkdownOptions) { o.OnLink = fn }
+}
+
+// MarkdownLinkMenu 自定义链接右键菜单。
+func MarkdownLinkMenu(fn func(m *ui.Menu, url string)) MarkdownOption {
+	return func(o *MarkdownOptions) { o.LinkMenu = fn }
+}
+
+// MarkdownExtensions 语法扩展（默认 CommonMark，见 parser.Extensions）。
+func MarkdownExtensions(e parser.Extensions) MarkdownOption {
+	return func(o *MarkdownOptions) { o.Extensions = e }
+}
+
 // Markdown 渲染 Markdown 文档（MyGo ui/markdown，无 antd 对应物）：锚点、代码块、
 // 复制为 Markdown 等交互由原语提供，主题取自当前窗口：
 //
-//	ant.Markdown(c, "## 标题\n\n- 列表项", nil)
-func Markdown(c *ui.Context, src string, o *MarkdownOptions) ui.Element {
+//	ant.Markdown(c, "## 标题\n\n- 列表项")
+//	ant.Markdown(c, src, ant.MarkdownOnLink(app.open))
+func Markdown(c *ui.Context, src string, opts ...MarkdownOption) ui.Element {
+	if len(opts) == 0 {
+		return markdown.View(c, src, nil)
+	}
+	o := &MarkdownOptions{}
+	for _, f := range opts {
+		f(o)
+	}
 	return markdown.View(c, src, o)
 }
 

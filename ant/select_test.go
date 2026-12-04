@@ -99,7 +99,7 @@ func TestRateAndSegmented(t *testing.T) {
 		ant.Apply(c, ant.Light())
 		col := ui.Column(c).Gap(8)
 		col.Children(func() {
-			ant.Rate(c, &score, 5, ant.OnChange(func() { fired++ }))
+			ant.Rating(c, &score, 5, ant.OnChange(func() { fired++ }))
 			ant.Segmented(c, &tab, []string{"全部", "进行中", "已完成"})
 		})
 	}
@@ -184,7 +184,7 @@ func TestSelectFollowsThemeAndDensity(t *testing.T) {
 			col := ui.Column(c).Gap(8)
 			col.Children(func() {
 				ant.Checkbox(c, &checked, "复选")
-				ant.CheckboxIndeterminate(c, new(ui.CheckState), "全选")
+				ant.CheckboxState(c, new(ui.CheckState), "全选")
 				ant.RadioGroup(c, func() {
 					ant.Radio(c, &tab, 0, "甲")
 					ant.Radio(c, &tab, 1, "乙")
@@ -193,7 +193,7 @@ func TestSelectFollowsThemeAndDensity(t *testing.T) {
 				ant.SwitchWithLabel(c, &on, "启用")
 				ant.Slider(c, &low, 0, 100)
 				ant.RangeSlider(c, &low, &high, ant.NumberRange(0, 100))
-				ant.Rate(c, &score, 5)
+				ant.Rating(c, &score, 5)
 				ant.Segmented(c, &tab, []string{"一", "二"})
 			})
 		}
@@ -210,7 +210,7 @@ func TestAutoCompleteFilters(t *testing.T) {
 	city := "上"
 	view := func(c *ui.Context) {
 		ant.Apply(c, ant.Light())
-		ant.AutoComplete(c, &city, []string{"上海", "北京", "广州", "shanghai"})
+		ant.Autocomplete(c, &city, []string{"上海", "北京", "广州", "shanghai"})
 	}
 	tt := ui.NewTester(view, 320, 240)
 	tt.Frame()
@@ -252,7 +252,7 @@ func BenchmarkInput(b *testing.B) {
 	v := "性能基准文本"
 	view := func(c *ui.Context) {
 		ant.Apply(c, ant.Light())
-		ant.Input(c, &v, ant.PlaceholderText("输入"))
+		ant.TextInput(c, &v, ant.PlaceholderText("输入"))
 	}
 	b.ReportAllocs()
 	for i := 0; i < b.N; i++ {

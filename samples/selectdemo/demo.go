@@ -169,10 +169,10 @@ func Demo() samples.WidgetDemo {
 			},
 			{
 				Title:       "自动补全建议",
-				Description: "AutoComplete 保留输入并给出候选。",
+				Description: "Autocomplete 保留输入并给出候选。",
 				Code:        samples.Extract(demoSrc, "autosuggest"),
 				View:        AutoSuggestDemo,
-				Page:        "AutoComplete",
+				Page:        "Autocomplete",
 			},
 			{
 				Title:       "搜索过滤",
@@ -218,7 +218,7 @@ func Demo() samples.WidgetDemo {
 			},
 			{
 				Title:       "半选复选框",
-				Description: "CheckboxIndeterminate 展示半选（indeterminate）形态。",
+				Description: "CheckboxState 展示半选（indeterminate）形态。",
 				Code:        samples.Extract(demoSrc, "checkboxmixed"),
 				View:        CheckboxMixedDemo,
 				Page:        "Checkbox",
@@ -299,7 +299,7 @@ func CheckboxDemo(c *ui.Context) {
 	col.Children(func() {
 		ant.Checkbox(c, agree, "同意用户协议")
 		ant.Checkbox(c, agree, "同意隐私政策", ant.ControlDisabled(true))
-		ant.CheckboxIndeterminate(c, all, "全选（三态）")
+		ant.CheckboxState(c, all, "全选（三态）")
 	})
 }
 
@@ -342,7 +342,7 @@ func SliderDemo(c *ui.Context) {
 	score := ui.Local(col, "ant.sample.slider.score", func() int { return 3 })
 	col.Children(func() {
 		ant.Slider(c, vol, 0, 100).FillWidth()
-		ant.Rate(c, score, 5)
+		ant.Rating(c, score, 5)
 	})
 }
 
@@ -505,7 +505,7 @@ func SliderDisabledDemo(c *ui.Context) {
 	score := ui.Local(col, "ant.sample.select.dis.score", func() int { return 3 })
 	col.Children(func() {
 		ant.Slider(c, vol, 0, 100, ant.ControlDisabled(true)).FillWidth()
-		ant.Rate(c, score, 5, ant.ControlDisabled(true))
+		ant.Rating(c, score, 5, ant.ControlDisabled(true))
 	})
 }
 
@@ -590,7 +590,7 @@ func AutoSuggestDemo(c *ui.Context) {
 	col := ui.Column(c).FillWidth()
 	v := ui.Local(col, "ant.sample.select.autosug", func() string { return "" })
 	col.Children(func() {
-		ant.AutoComplete(c, v, []string{"北京", "上海", "广州", "深圳"}, ant.ControlPlaceholder("输入城市名"))
+		ant.Autocomplete(c, v, []string{"北京", "上海", "广州", "深圳"}, ant.ControlPlaceholder("输入城市名"))
 	})
 }
 
@@ -661,7 +661,7 @@ func RateSixDemo(c *ui.Context) {
 	col := ui.Column(c).FillWidth()
 	v := ui.Local(col, "ant.sample.select.rate6", func() int { return 4 })
 	col.Children(func() {
-		ant.Rate(c, v, 6)
+		ant.Rating(c, v, 6)
 	})
 }
 
@@ -683,7 +683,7 @@ func CheckboxMixedDemo(c *ui.Context) {
 	col := ui.Column(c).Gap(6)
 	st := ui.Local(col, "ant.sample.select.mixed", func() ui.CheckState { return ui.CheckMixed })
 	col.Children(func() {
-		ant.CheckboxIndeterminate(c, st, "半选（部分子项已选）")
+		ant.CheckboxState(c, st, "半选（部分子项已选）")
 	})
 }
 

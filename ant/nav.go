@@ -27,22 +27,22 @@ type BreadcrumbItem struct {
 // BreadcrumbCrumb 纯文字面包屑项的便捷构造（等价 BreadcrumbItem{Title: title}）。
 func BreadcrumbCrumb(title string) BreadcrumbItem { return BreadcrumbItem{Title: title} }
 
-// BreadcrumbOption 定制 Breadcrumb。
-type BreadcrumbOption func(*breadcrumbConfig)
+// BreadcrumbsOption 定制 Breadcrumb。
+type BreadcrumbsOption func(*breadcrumbConfig)
 
 type breadcrumbConfig struct {
 	separator string
 	onClick   func(index int)
 }
 
-// BreadcrumbSeparator 自定义分隔符（antd separator，默认 "/"）。
-func BreadcrumbSeparator(s string) BreadcrumbOption {
+// BreadcrumbsSeparator 自定义分隔符（antd separator，默认 "/"）。
+func BreadcrumbsSeparator(s string) BreadcrumbsOption {
 	return func(c *breadcrumbConfig) { c.separator = s }
 }
 
-// BreadcrumbOnClick 任一项被点击时的回调（下标为该项序号；antd items[].onClick
+// BreadcrumbsOnClick 任一项被点击时的回调（下标为该项序号；antd items[].onClick
 // 的统一形式）。带 Href 的项仍会打开链接。
-func BreadcrumbOnClick(fn func(index int)) BreadcrumbOption {
+func BreadcrumbsOnClick(fn func(index int)) BreadcrumbsOption {
 	return func(c *breadcrumbConfig) { c.onClick = fn }
 }
 
@@ -50,12 +50,12 @@ func BreadcrumbOnClick(fn func(index int)) BreadcrumbOption {
 // 非末项为 45% 文字色的链接（悬停变正文色并出浅底），末项为正文色当前页，
 // 分隔符「/」两侧各留 8px：
 //
-//	ant.Breadcrumb(c, []ant.BreadcrumbItem{
+//	ant.Breadcrumbs(c, []ant.BreadcrumbItem{
 //	    {Title: "首页", Icon: ant.Home, Href: "/"},
 //	    {Title: "组件", Menu: []ant.MenuItemData{{Label: "通用"}, {Label: "布局"}}},
 //	    {Title: "按钮"},
 //	})
-func Breadcrumb(c *ui.Context, items []BreadcrumbItem, opts ...BreadcrumbOption) ui.Element {
+func Breadcrumbs(c *ui.Context, items []BreadcrumbItem, opts ...BreadcrumbsOption) ui.Element {
 	cfg := &breadcrumbConfig{separator: "/"}
 	for _, o := range opts {
 		if o != nil {
@@ -595,7 +595,7 @@ func Pagination(c *ui.Context, current *int, total int, opts ...PaginationOption
 				ui.Text(c, internal.Loc().PaginationJumpTo).TextColor(t.Text).FontSize(t.FontSize).SingleLine()
 				box := ui.Row(c).Width(t.Space(12))
 				box.Children(func() {
-					Input(c, jump, InputSize(Middle), InputLabel(internal.Loc().PaginationJumpLabel), OnSubmit(func() {
+					TextInput(c, jump, InputSize(Middle), InputLabel(internal.Loc().PaginationJumpLabel), OnSubmit(func() {
 						if n, err := strconv.Atoi(strings.TrimSpace(*jump)); err == nil {
 							if n < 1 {
 								n = 1
@@ -741,15 +741,25 @@ func sidebarDepthCurrent() int {
 	return 0
 }
 
-// SidebarItem 侧栏条目（无图标）。选中态对齐 antd Menu：colorPrimaryBg 浅底 +
-// 主色文字；悬停 colorBgTextHover。
-func SidebarItem(c *ui.Context, id, label string) ui.Element {
-	return sidebarItem(c, id, label, nil)
+// SidebarItemOption 定制 SidebarItem。
+type SidebarItemOption func(*sidebarItemConfig)
+
+type sidebarItemConfig struct{ icon *ui.SVG }
+
+// SidebarIcon 条目左侧图标（14px，与文字间隔 10px）。
+func SidebarIcon(svg *ui.SVG) SidebarItemOption {
+	return func(c *sidebarItemConfig) { c.icon = svg }
 }
 
-// SidebarItemWithIcon 带图标的侧栏条目（图标 14px，与文字间隔 10px）。
-func SidebarItemWithIcon(c *ui.Context, id, label string, svg *ui.SVG) ui.Element {
-	return sidebarItem(c, id, label, svg)
+// SidebarItem 侧栏条目，图标经 SidebarIcon 设置（对齐原生 SidebarItem 的
+// 可选图标）。选中态对齐 antd Menu：colorPrimaryBg 浅底 + 主色文字；
+// 悬停 colorBgTextHover。
+func SidebarItem(c *ui.Context, id, label string, opts ...SidebarItemOption) ui.Element {
+	cfg := &sidebarItemConfig{}
+	for _, o := range opts {
+		o(cfg)
+	}
+	return sidebarItem(c, id, label, cfg.icon)
 }
 
 // sidebarItem 自绘 antd Menu 条目：40px 高、左右各 4px 外边距、圆角 8、内边距 16

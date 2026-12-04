@@ -63,7 +63,7 @@ func TestTourSteps(t *testing.T) {
 	}
 	view := func(c *ui.Context) {
 		ant.Apply(c, ant.Light())
-		ant.Tour(c, &open, steps, &current)
+		ant.Tour(c, &open, steps, ant.TourCurrent(&current))
 	}
 	tt := ui.NewTester(view, 640, 480)
 	tt.Frame()
@@ -116,7 +116,7 @@ func TestAnchorSelects(t *testing.T) {
 		ant.Anchor(c, []ant.AnchorItem{
 			{ID: "intro", Label: "介绍"},
 			{ID: "usage", Label: "用法"},
-		}, &active, func(id string) { selected = id })
+		}, &active, ant.AnchorOnSelect(func(id string) { selected = id }))
 	}
 	tt := ui.NewTester(view, 320, 240)
 	tt.Frame()

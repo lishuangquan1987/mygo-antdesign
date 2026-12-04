@@ -50,7 +50,7 @@ MyGo 是纯 Go、无 cgo 的桌面 UI 框架（即时模式，`view = f(state)`�
 ## 特性
 
 - **Ant Design 视觉规范**：颜色、圆角、间距、字号、焦点环、禁用态全部走 Token，不做零散硬编码。
-- **144 个控件构造函数**（按 `func X(c *ui.Context, …)` 统计）：126 个换肤/补全控件 + Typography / Divider / 栅格等补充构件，全部在 `ant/` 包内；每个控件只保留一个 antd 命名的入口，不设兼容别名。
+- **140 个控件构造函数**（按 `func X(c *ui.Context, …)` 统计）：122 个换肤/补全控件 + Typography / Divider / 栅格等补充构件，全部在 `ant/` 包内；每个控件只保留一个 antd 命名的入口，不设兼容别名。
 - **MyGo 全量覆盖**：`package ui` 111 个构造函数逐项审计，同类型控件按 MyGo 命名；覆盖矩阵见 [docs/02 §九](docs/design/02-widget-mapping.md)。
 - **双密度**：标准（antd 默认）与紧凑（`Spacing` 4→3、`Radius` 6→4、`FontSize` 14→13），一套代码运行时切换。
 - **运行时换肤**：`theme.Apply` 全局、`theme.Sub` 局部；亮/暗、品牌色、密度可任意组合，弹层/菜单/Tooltip 自动跟随。
@@ -186,7 +186,7 @@ func main() {
 				col := ui.Column(c).Gap(t.Space(3)).Padding(t.Space(6))
 				col.Children(func() {
 					ant.Title(c, "登录", ant.H2)
-					ant.Input(c, &name, ant.PlaceholderText("用户名"))
+					ant.TextInput(c, &name, ant.PlaceholderText("用户名"))
 					ant.Checkbox(c, &remember, "记住我")
 					ant.Button(c, "登录", ant.Primary(), ant.OnClick(func() {
 						fmt.Println("登录：", name, remember)
@@ -211,7 +211,7 @@ func main() {
 | 分类 | 主要控件 | 示例 |
 | --- | --- | --- |
 | 通用 | Button、Typography（Title/Paragraph/Code）、Divider、Space/Flex/Grid | [button](samples/button)、[typography](samples/typography)、[divider](samples/divider)、[layout](samples/layout) |
-| 数据录入 | Input、TextArea、NumberInput、SearchField、DatePicker、TimePicker、Form、AutoComplete、ColorPicker、Mentions | [input](samples/input) |
+| 数据录入 | TextInput、TextArea、NumberInput、SearchField、DateInput、TimeInput、Form、Autocomplete、ColorPicker、Mentions | [input](samples/input) |
 | 选择 | Checkbox、Radio、Switch、Slider、Rate、Segmented、Select、Combobox、Toggle | [selectdemo](samples/selectdemo) |
 | 数据展示 | Table、Tag、Badge、Avatar、Card、Empty、Result、Skeleton、Statistic、Descriptions、Timeline、List、Image、Meter、Masonry | [display](samples/display)、[table](samples/table) |
 | 反馈 | Alert、Modal、Drawer、Message/Notify、Notification、Progress（线形/环形）、Spin、Tooltip、Popconfirm、Popover、Tour、Watermark | [feedback](samples/feedback) |

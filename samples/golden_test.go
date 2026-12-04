@@ -50,7 +50,7 @@ var animated = map[string]bool{
 	"Button/加载中状态":          true, // 加载态 spinner 逐帧不同
 	"反馈/加载中":                true,
 	"原生补全/RemoteImage 网络图片": true,
-	"反馈/居中加载":               true, // Spin 旋转逐帧不同
+	"反馈/居中加载":               true, // Spinner 旋转逐帧不同
 	"选择控件/开关加载中":            true, // 加载态内含旋转指示
 }
 

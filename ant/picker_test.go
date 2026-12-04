@@ -69,8 +69,8 @@ func TestDatePickerAndTimePicker(t *testing.T) {
 	changed := 0
 	view := func(c *ui.Context) {
 		ant.Apply(c, ant.Light())
-		ant.DatePicker(c, &d, ant.OnChanged(func() { changed++ }))
-		ant.TimePicker(c, &tm)
+		ant.DateInput(c, &d, ant.OnChanged(func() { changed++ }))
+		ant.TimeInput(c, &tm)
 	}
 	tt := ui.NewTester(view, 320, 160)
 	tt.Frame()
@@ -91,7 +91,7 @@ func TestPickerDisabled(t *testing.T) {
 	d := time.Date(2026, 11, 27, 0, 0, 0, 0, time.Local)
 	view := func(c *ui.Context) {
 		ant.Apply(c, ant.Light())
-		ant.DatePicker(c, &d, ant.InputDisabled(true))
+		ant.DateInput(c, &d, ant.InputDisabled(true))
 	}
 	tt := ui.NewTester(view, 320, 120)
 	tt.Frame()
@@ -118,8 +118,8 @@ func TestPickersFollowThemeAndDensity(t *testing.T) {
 			ant.Apply(c, token)
 			col := ui.Column(c).Gap(8)
 			col.Children(func() {
-				ant.DatePicker(c, &d)
-				ant.TimePicker(c, &tm)
+				ant.DateInput(c, &d)
+				ant.TimeInput(c, &tm)
 				ant.Select(c, &sel, []string{"甲", "乙"})
 				ant.Combobox(c, &combo, []string{"一", "二"})
 			})

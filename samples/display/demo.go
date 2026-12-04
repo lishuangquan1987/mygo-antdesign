@@ -277,10 +277,10 @@ func Demo() samples.WidgetDemo {
 			},
 			{
 				Title:       "外链文本",
-				Description: "Hyperlink 渲染可点击外链样式。",
+				Description: "Link 渲染可点击外链样式。",
 				Code:        samples.Extract(demoSrc, "hyperlink"),
 				View:        HyperlinkDemo,
-				Page:        "Hyperlink",
+				Page:        "Link",
 			},
 			{
 				Title:       "三列描述",
@@ -630,7 +630,7 @@ func MasonryDemo(c *ui.Context) {
 				{ID: "intro", Label: "介绍"},
 				{ID: "usage", Label: "用法"},
 				{ID: "api", Label: "API"},
-			}, active, func(id string) {})
+			}, active, ant.AnchorOnSelect(func(id string) {}))
 			ant.BorderBeam(c, func() {
 				ant.Masonry(c, 2, []func(*ui.Context){
 					func(c *ui.Context) { ant.Card(c, "卡片一", func() { ant.Paragraph(c, "瀑布流内容") }) },
@@ -762,8 +762,8 @@ func FloatOffsetDemo(c *ui.Context) {
 		ant.Paragraph(c, "页面滚动超过一屏后显示回到顶部按钮；这里用一个开关模拟「已滚动」状态。", ant.Secondary())
 		ant.SwitchWithLabel(c, scrolled, "已滚动")
 		if *scrolled {
-			// 默认位置右 24 / 下 48；点击回调由调用方滚动到顶部。
-			ant.BackTop(c, func() { *scrolled = false })
+			// 默认位置右 24 / 下 48；点击行为经 FloatOnClick 由调用方滚回顶部。
+			ant.BackTop(c, ant.FloatOnClick(func() { *scrolled = false }))
 		}
 	})
 }
@@ -969,16 +969,16 @@ func HyperlinkDemo(c *ui.Context) {
 	t := c.Theme()
 	col := ui.Column(c).Gap(t.Space(1))
 	col.Children(func() {
-		ant.Hyperlink(c, "Ant Design 官网", "https://ant.design")
+		ant.Link(c, "Ant Design 官网", "https://ant.design")
 		ant.TextMuted(c, "外链点击后由系统浏览器打开；不带 scheme 的路径在应用内路由跳转")
 		// 行内链接与垂直分割线：悬停提亮、按下加深，禁用链接为 25% 文字色。
 		row := ui.Row(c).Gap(t.Space(1)).AlignItems(ui.Center)
 		row.Children(func() {
 			ant.Paragraph(c, "文本")
 			ant.VerticalDivider(c)
-			ant.Hyperlink(c, "链接一", "https://ant.design")
+			ant.Link(c, "链接一", "https://ant.design")
 			ant.VerticalDivider(c)
-			ant.Hyperlink(c, "链接二（禁用）", "https://ant.design", ant.LinkDisabled())
+			ant.Link(c, "链接二（禁用）", "https://ant.design", ant.LinkDisabled())
 		})
 	})
 }
@@ -1086,7 +1086,7 @@ func AnchorWidthDemo(c *ui.Context) {
 			{ID: "a1", Label: "概览"},
 			{ID: "a2", Label: "明细"},
 			{ID: "a3", Label: "设置"},
-		}, active, nil, ant.AnchorWidth(20))
+		}, active, ant.AnchorWidth(20))
 		box := ui.Column(c).Grow(1).Gap(c.Theme().Space(2))
 		box.Children(func() {
 			ui.Text(c, "右侧内容区").TextColor(c.Theme().Text)

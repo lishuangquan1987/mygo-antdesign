@@ -15,8 +15,8 @@ func TestBreadcrumbAndTabs(t *testing.T) {
 		ant.Apply(c, ant.Light())
 		col := ui.Column(c).Gap(8)
 		col.Children(func() {
-			ant.Breadcrumb(c, []ant.BreadcrumbItem{ant.BreadcrumbCrumb("首页"), ant.BreadcrumbCrumb("列表"), ant.BreadcrumbCrumb("详情")},
-				ant.BreadcrumbOnClick(func(i int) { level = i }))
+			ant.Breadcrumbs(c, []ant.BreadcrumbItem{ant.BreadcrumbCrumb("首页"), ant.BreadcrumbCrumb("列表"), ant.BreadcrumbCrumb("详情")},
+				ant.BreadcrumbsOnClick(func(i int) { level = i }))
 			ant.Tabs(c, &tab, []ant.TabItem{ant.Tab("常规"), ant.Tab("外观"), ant.Tab("高级")})
 		})
 	}
@@ -124,7 +124,7 @@ func TestNavFollowsThemeAndDensity(t *testing.T) {
 			ant.Apply(c, token)
 			col := ui.Column(c).Gap(8).FillWidth()
 			col.Children(func() {
-				ant.Breadcrumb(c, []ant.BreadcrumbItem{ant.BreadcrumbCrumb("首页"), ant.BreadcrumbCrumb("设置")}, ant.BreadcrumbOnClick(func(i int) { level = i }))
+				ant.Breadcrumbs(c, []ant.BreadcrumbItem{ant.BreadcrumbCrumb("首页"), ant.BreadcrumbCrumb("设置")}, ant.BreadcrumbsOnClick(func(i int) { level = i }))
 				ant.Tabs(c, &tab, []ant.TabItem{ant.Tab("一"), ant.Tab("二")})
 				ant.Pagination(c, &page, 42)
 				ant.Steps(c, &step, []ant.StepItem{ant.Step("甲"), ant.Step("乙"), ant.Step("丙")})

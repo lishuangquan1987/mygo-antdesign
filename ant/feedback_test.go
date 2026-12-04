@@ -107,15 +107,15 @@ func TestSpinRenders(t *testing.T) {
 		ant.Apply(c, ant.Light())
 		col := ui.Column(c).Gap(12).Padding(16)
 		col.Children(func() {
-			ant.Spin(c, ant.SpinTip("加载中…"))
-			ant.Spin(c, ant.SpinCenter(), ant.SpinTip("正在保存"))
-			ant.Spin(c)
+			ant.Spinner(c, ant.SpinnerTip("加载中…"))
+			ant.Spinner(c, ant.SpinnerCenter(), ant.SpinnerTip("正在保存"))
+			ant.Spinner(c)
 		})
 	}
 	tt := ui.NewTester(view, 360, 220)
 	tt.Frame()
 	if !tt.HasText("加载中…") || !tt.HasText("正在保存") {
-		t.Error("Spin tip 未渲染")
+		t.Error("Spinner tip 未渲染")
 	}
 }
 
@@ -134,7 +134,7 @@ func TestFeedbackFollowsThemeAndDensity(t *testing.T) {
 			col.Children(func() {
 				ant.Alert(c, "提示", ant.AlertTypeOpt(ant.AlertWarning))
 				ant.Progress(c, 42)
-				ant.Spin(c, ant.SpinTip("加载中"))
+				ant.Spinner(c, ant.SpinnerTip("加载中"))
 				ant.Modal(c, &open, "弹窗", func() { ant.Paragraph(c, "内容") })
 			})
 		}

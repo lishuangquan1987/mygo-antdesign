@@ -34,7 +34,7 @@ func TestMygoNamedMarkdown(t *testing.T) {
 	view := func(c *ui.Context) {
 		ant.Apply(c, ant.Light())
 		ui.Column(c).Padding(24).Width(480).Children(func() {
-			ant.Markdown(c, "# 标题\n\n正文段落", nil)
+			ant.Markdown(c, "# 标题\n\n正文段落")
 		})
 	}
 	tt := ui.NewTester(view, 560, 260)

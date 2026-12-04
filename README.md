@@ -18,7 +18,7 @@
 - **Ant Design v6.7.2 parity.** Widget visuals, sizes and interaction states follow antd v6.7.2; every control is tracked in the [parity audit](docs/design/11-antd-audit.md).
 - **Token-driven visuals.** Colors, radii, spacing, type scale, focus ring and disabled states come from a single design-token source — never hard-coded per widget (`go run ./internal/check` enforces this in CI).
 - **Runtime theming.** Light/dark, brand color, and standard/compact density can be switched while the app runs; `theme.Sub` themes a subtree (side-by-side previews, embedded panels).
-- **144 control constructors** (126 themed / complementary widgets plus Typography extras such as keyboard / code blocks, all in `ant/`), covering MyGo's `package ui` surface plus the antd widgets MyGo does not ship.
+- **140 control constructors** (122 themed / complementary widgets plus Typography extras such as keyboard / code blocks, all in `ant/`), covering MyGo's `package ui` surface plus the antd widgets MyGo does not ship.
 - **102 widget pages** with **317 runnable examples** — every snippet is real, compilable source extracted with `go:embed`, and rendered live in the Gallery.
 - **Pixel regression in CI.** 3 Gallery baselines + **1252 per-sample screenshot baselines** (light/dark × standard/compact). Byte-exact on the baseline platform; pixel-tolerance on Linux/macOS.
 - **Design tokens for designers.** Four presets exported as JSON and CSS custom properties (`make tokens`), shipped as a release asset.
@@ -97,7 +97,7 @@ func main() {
 				col := ui.Column(c).Gap(t.Space(3)).Padding(t.Space(6))
 				col.Children(func() {
 					ant.Title(c, "登录", ant.H2)
-					ant.Input(c, &name, ant.PlaceholderText("用户名"))
+					ant.TextInput(c, &name, ant.PlaceholderText("用户名"))
 					ant.Checkbox(c, &remember, "记住我")
 					ant.Button(c, "登录", ant.Primary(), ant.OnClick(func() {
 						fmt.Println("登录：", name, remember)
@@ -155,7 +155,7 @@ The export is field-for-field identical to the Go presets; CI fails if `tokens/`
 | Category | Controls | Examples |
 | --- | --- | --- |
 | General | Button, Typography (Title/Paragraph/Code), Divider, Space/Flex/Grid | [button](samples/button), [typography](samples/typography), [divider](samples/divider), [layout](samples/layout) |
-| Data entry | Input, TextArea, NumberInput, SearchField, DatePicker, TimePicker, Form, AutoComplete, ColorPicker, Mentions | [input](samples/input) |
+| Data entry | TextInput, TextArea, NumberInput, SearchField, DateInput, TimeInput, Form, Autocomplete, ColorPicker, Mentions | [input](samples/input) |
 | Selection | Checkbox, Radio, Switch, Slider, Rate, Segmented, Select, Combobox, Toggle | [selectdemo](samples/selectdemo) |
 | Data display | Table, Tag, Badge, Avatar, Card, Empty, Result, Skeleton, Statistic, Descriptions, Timeline, List, Image, Meter, Masonry | [display](samples/display), [table](samples/table) |
 | Feedback | Alert, Modal, Drawer, Message/Notify, Notification, Progress, Spin, Tooltip, Popconfirm, Popover, Tour, Watermark | [feedback](samples/feedback) |

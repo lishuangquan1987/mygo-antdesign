@@ -336,7 +336,10 @@ var toastSeq uint64
 //
 //	ant.Message(c, "已保存", ant.MessageType(ant.StatusSuccess))
 //	ant.Message(c, "上传中…", ant.MessageKey("upload")) // 就地更新 / Dismiss
-func Message(c *ui.Context, text string, opts ...MessageOption) {
+//
+// 返回该条提示的 key（发送后可用于 Dismiss 精确关闭；未指定 MessageKey 时
+// 为自动分配的单调序号）。
+func Message(c *ui.Context, text string, opts ...MessageOption) string {
 	cfg := &messageConfig{}
 	for _, o := range opts {
 		o(cfg)
@@ -347,13 +350,18 @@ func Message(c *ui.Context, text string, opts ...MessageOption) {
 		id = strconv.FormatUint(toastSeq, 10)
 	}
 	c.AddToast(ui.Toast{ID: id, Title: text, Type: string(cfg.typ), Timeout: cfg.timeout})
+	return id
 }
 
 // Dismiss 手动关闭一条 Message / Notify（antd message.destroy(key)）；
-// key 为发送时的 MessageKey / NotifyKey。
+// key 为发送时的 MessageKey / NotifyKey 或 Message / Notify 的返回值。
+// 空串等价于 DismissAll（关闭全部提示）。
 func Dismiss(c *ui.Context, key string) {
 	c.CloseToast(key)
 }
+
+// DismissAll 关闭全部 Message / Notify 并触发其 OnClose。
+func DismissAll(c *ui.Context) { c.CloseToast("") }
 
 // antToastViewport 渲染窗口内的 MyGo 轻提示（AddToast），外观对齐 antd message：
 // 顶部居中、白底、圆角 8、二级阴影、内边距 9px 12px、16px 语义色图标 + 8px 间距、
@@ -388,12 +396,6 @@ func antToastViewport(c *ui.Context) {
 			})
 		}
 	})
-}
-
-// MessageTypeTyped 带类型的轻提示（success / warning / error / info）。
-func MessageTypeTyped(c *ui.Context, typ, text string) {
-	toastSeq++
-	c.AddToast(ui.Toast{ID: strconv.FormatUint(toastSeq, 10), Title: text, Type: typ})
 }
 
 // NotifyOption 定制 Notify。
@@ -432,7 +434,9 @@ func NotifyAction(text string, fn func()) NotifyOption {
 //
 //	ant.Notify(c, "部署完成", "v0.3.1 已上线",
 //	    ant.NotifyAction("查看", app.openLog), ant.NotifyType(ant.StatusSuccess))
-func Notify(c *ui.Context, title, description string, opts ...NotifyOption) {
+//
+// 返回该条通知的 key（语义同 Message：可用于 Dismiss / NotifyKey 就地更新）。
+func Notify(c *ui.Context, title, description string, opts ...NotifyOption) string {
 	cfg := &notifyConfig{}
 	for _, o := range opts {
 		o(cfg)
@@ -451,6 +455,7 @@ func Notify(c *ui.Context, title, description string, opts ...NotifyOption) {
 		Type:        string(cfg.typ),
 		Timeout:     cfg.timeout,
 	})
+	return id
 }
 
 // ProgressOption 定制 Progress。
@@ -528,25 +533,25 @@ func Confirm(c *ui.Context, open *bool, title, message string, opts ...ModalOpti
 	}, opts...)
 }
 
-// SpinOption 定制 Spin。
-type SpinOption func(*spinConfig)
+// SpinnerOption 定制 Spinner。
+type SpinnerOption func(*spinConfig)
 
 type spinConfig struct {
 	tip    string
 	center bool
 }
 
-// SpinTip 加载提示文字（antd tip）。
-func SpinTip(s string) SpinOption { return func(c *spinConfig) { c.tip = s } }
+// SpinnerTip 加载提示文字（antd tip）。
+func SpinnerTip(s string) SpinnerOption { return func(c *spinConfig) { c.tip = s } }
 
-// SpinCenter 在容器内居中（antd 的居中加载态）。
-func SpinCenter() SpinOption { return func(c *spinConfig) { c.center = true } }
+// SpinnerCenter 在容器内居中（antd 的居中加载态）。
+func SpinnerCenter() SpinnerOption { return func(c *spinConfig) { c.center = true } }
 
-// Spin 加载中（antd Spin）：旋转指示器 + 可选提示文字。
+// Spinner 加载中（antd Spinner）：旋转指示器 + 可选提示文字。
 //
-//	ant.Spin(c, ant.SpinTip("加载中…"))
-//	ant.Spin(c, ant.SpinCenter(), ant.SpinTip("正在保存"))
-func Spin(c *ui.Context, opts ...SpinOption) ui.Element {
+//	ant.Spinner(c, ant.SpinnerTip("加载中…"))
+//	ant.Spinner(c, ant.SpinnerCenter(), ant.SpinnerTip("正在保存"))
+func Spinner(c *ui.Context, opts ...SpinnerOption) ui.Element {
 	cfg := &spinConfig{}
 	for _, o := range opts {
 		o(cfg)

@@ -68,7 +68,7 @@ func TestFormRulesLive(t *testing.T) {
 	view := func(c *ui.Context) {
 		ant.Apply(c, ant.Light())
 		ant.Form(c, func() {
-			ant.FormItem(c, "用户名", func() { ant.Input(c, &name) },
+			ant.FormItem(c, "用户名", func() { ant.TextInput(c, &name) },
 				ant.FormItemValue(func() string { return name }),
 				ant.FormItemRules(
 					ant.FormRule{Required: true},
@@ -235,7 +235,7 @@ func TestFormItemRequiredValidates(t *testing.T) {
 	view := func(c *ui.Context) {
 		ant.Apply(c, ant.Light())
 		ant.Form(c, func() {
-			ant.FormItem(c, "用户名", func() { ant.Input(c, &name) },
+			ant.FormItem(c, "用户名", func() { ant.TextInput(c, &name) },
 				ant.FormItemRequired(true),
 				ant.FormItemValue(func() string { return name }),
 				ant.FormItemRules(ant.FormRule{MinLen: 3, Message: "至少 3 个字符"}))

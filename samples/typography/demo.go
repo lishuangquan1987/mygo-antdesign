@@ -126,7 +126,7 @@ func Texts(c *ui.Context) {
 		ant.Paragraph(c, "Ant Design（删除线）", ant.Delete())
 		ant.Paragraph(c, "Ant Design（加粗）", ant.Strong())
 		ant.Paragraph(c, "Ant Design（斜体）", ant.Italic())
-		ant.Hyperlink(c, "Ant Design（链接）", "https://ant.design")
+		ant.Link(c, "Ant Design（链接）", "https://ant.design")
 	})
 }
 

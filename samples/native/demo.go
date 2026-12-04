@@ -224,7 +224,7 @@ func GridViewDemo(c *ui.Context) {
 
 // sample:markdown
 func MarkdownDemo(c *ui.Context) {
-	ant.Markdown(c, "## 版本说明\n\n- 新增 `Toolbar` / `GridView`\n- 修正 **Select** 内边距\n\n> 详见 [MyGo 文档](https://github.com/egoist/mygo)\n", nil)
+	ant.Markdown(c, "## 版本说明\n\n- 新增 `Toolbar` / `GridView`\n- 修正 **Select** 内边距\n\n> 详见 [MyGo 文档](https://github.com/egoist/mygo)\n")
 }
 
 // /sample

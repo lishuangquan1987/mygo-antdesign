@@ -40,7 +40,7 @@ func (g *Gallery) sidebar(c *ui.Context) {
 		// 宽度用显式值（侧栏 Space(64) - 左右各 Space(4)）：
 		// FillWidth 百分比按父容器全宽解析，Margin/Padding 都约束不住，
 		// 会右侧溢出、边框压到分隔线。
-		ant.Input(c, &g.query,
+		ant.TextInput(c, &g.query,
 			ant.InputPrefix(func(c *ui.Context) {
 				ant.Icon(c, ant.Search, t.Space(4), ant.WithColor(t.TextMuted))
 				pad := ui.Box(c).Width(t.Space(1))

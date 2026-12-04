@@ -20,7 +20,7 @@ func Demo() samples.WidgetDemo {
 		Name:     "反馈",
 		Package:  "ant",
 		Category: samples.CatFeedback,
-		Summary:  "Alert 提示条、Modal 模态框、Message 轻提示、Progress 进度条、Spin 加载中。",
+		Summary:  "Alert 提示条、Modal 模态框、Message 轻提示、Progress 进度条、Spinner 加载中。",
 		Samples: []samples.Sample{
 			{
 				Title:       "提示条",
@@ -104,7 +104,7 @@ func Demo() samples.WidgetDemo {
 			},
 			{
 				Title:       "加载中",
-				Description: "Spin 旋转指示器 + 提示文字，可选容器内居中。",
+				Description: "Spinner 旋转指示器 + 提示文字，可选容器内居中。",
 				Code:        samples.Extract(demoSrc, "spin"),
 				View:        SpinDemo,
 			},
@@ -175,10 +175,10 @@ func Demo() samples.WidgetDemo {
 			},
 			{
 				Title:       "居中加载",
-				Description: "SpinCenter + SpinTip 在容器内居中显示加载态。",
+				Description: "SpinnerCenter + SpinnerTip 在容器内居中显示加载态。",
 				Code:        samples.Extract(demoSrc, "spincenter"),
 				View:        SpinCenterDemo,
-				Page:        "Spin",
+				Page:        "Spinner",
 			},
 			{
 				Title:       "确认回调",
@@ -329,13 +329,13 @@ func SpinDemo(c *ui.Context) {
 	t := c.Theme()
 	col := ui.Column(c).FillWidth().Gap(t.Space(4))
 	col.Children(func() {
-		ant.Spin(c, ant.SpinCenter(), ant.SpinTip("加载中…"))
-		// 容器显式居中：SpinCenter 让图标+文字在容器内水平居中，
+		ant.Spinner(c, ant.SpinnerCenter(), ant.SpinnerTip("加载中…"))
+		// 容器显式居中：SpinnerCenter 让图标+文字在容器内水平居中，
 		// Box.Center() 补垂直居中（此前内容顶置在容器上缘）。
 		box := ui.Box(c).FillWidth().Height(t.Space(20)).
 			Radius(t.Radius).Background(t.SurfaceHover).Center()
 		box.Children(func() {
-			ant.Spin(c, ant.SpinCenter(), ant.SpinTip("正在保存"))
+			ant.Spinner(c, ant.SpinnerCenter(), ant.SpinnerTip("正在保存"))
 		})
 	})
 }
@@ -441,7 +441,7 @@ func GuideDemo(c *ui.Context) {
 		ant.Tour(c, open, []ant.TourStep{
 			{Title: "欢迎", Description: "这是漫游引导的第一步。"},
 			{Title: "继续", Description: "点「下一步」继续。"},
-		}, step)
+		}, ant.TourCurrent(step))
 		ant.Notification(c, notice, "部署完成", "v0.3.0 已上线")
 	})
 }
@@ -617,7 +617,7 @@ func TourTextsDemo(c *ui.Context) {
 		ant.Tour(c, open, []ant.TourStep{
 			{Title: "第一步", Description: "这是引导的第一步。"},
 			{Title: "第二步", Description: "点「我知道了」结束。"},
-		}, step, ant.TourOkText("我知道了"), ant.TourSkipText("跳过"))
+		}, ant.TourCurrent(step), ant.TourOkText("我知道了"), ant.TourSkipText("跳过"))
 	})
 }
 
@@ -724,7 +724,7 @@ func SpinCenterDemo(c *ui.Context) {
 	col := ui.Column(c).FillWidth().Height(c.Theme().Space(30)).
 		AlignItems(ui.Center).Justify(ui.Center)
 	col.Children(func() {
-		ant.Spin(c, ant.SpinCenter(), ant.SpinTip("加载中…"))
+		ant.Spinner(c, ant.SpinnerCenter(), ant.SpinnerTip("加载中…"))
 	})
 }
 

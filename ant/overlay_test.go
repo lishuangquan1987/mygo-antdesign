@@ -126,13 +126,13 @@ func TestFormItems(t *testing.T) {
 	view := func(c *ui.Context) {
 		ant.Apply(c, ant.Light())
 		ant.Form(c, func() {
-			ant.FormItem(c, "用户名", func() { ant.Input(c, &name) },
+			ant.FormItem(c, "用户名", func() { ant.TextInput(c, &name) },
 				ant.FormItemRequired(true))
-			ant.FormItem(c, "邮箱", func() { ant.Input(c, &email) },
+			ant.FormItem(c, "邮箱", func() { ant.TextInput(c, &email) },
 				ant.FormItemHelp("用于接收通知"),
 				ant.FormItemError("邮箱格式不正确"))
-			ant.FormGroup(c, "其他", func() {
-				ant.FormItem(c, "备注", func() { ant.Input(c, new(string)) })
+			ant.Fieldset(c, "其他", func() {
+				ant.FormItem(c, "备注", func() { ant.TextInput(c, new(string)) })
 			})
 		})
 	}
@@ -169,7 +169,7 @@ func TestOverlayFollowsThemeAndDensity(t *testing.T) {
 					{Header: "分组", Content: func() { ant.Paragraph(c, "内容") }},
 				}, ant.CollapseDefaultOpen("分组"))
 				ant.Form(c, func() {
-					ant.FormItem(c, "字段", func() { ant.Input(c, new(string)) })
+					ant.FormItem(c, "字段", func() { ant.TextInput(c, new(string)) })
 				})
 			})
 		}

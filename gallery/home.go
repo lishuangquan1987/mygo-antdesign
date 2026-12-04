@@ -24,9 +24,9 @@ var catIcon = map[samples.Category]string{
 var pageIcon = map[string]string{
 	"Button": ant.Appstore, "FloatButton": ant.Plus, "Title": ant.File,
 	"Paragraph": ant.File, "Code": ant.File,
-	"Hyperlink": ant.IconExport, "Divider": ant.Minus,
-	"Splitter": ant.Menu, "SplitterPercent": ant.Menu,
-	"SplitterVerticalPercent": ant.Menu, "SplitterVertical": ant.Menu,
+	"Link": ant.IconExport, "Divider": ant.Minus,
+	"Split": ant.Menu, "SplitPercent": ant.Menu,
+	"SplitVerticalPercent": ant.Menu, "SplitVertical": ant.Menu,
 	"Affix": ant.Lock, "BorderBeam": ant.Star, "IDE 风格": ant.Setting,
 	"Anchor": ant.IconExport, "Breadcrumb": ant.Right, "Dropdown": ant.Down,
 	"Pagination": ant.Left, "Steps": ant.Right, "Tabs": ant.Folder,
@@ -54,7 +54,7 @@ var pageIcon = map[string]string{
 	"Alert": ant.InfoCircle, "Drawer": ant.Menu, "Message": ant.Mail,
 	"Modal": ant.Appstore, "Notification": ant.IconNotification,
 	"Popconfirm": ant.QuestionCircle, "ContextMenu": ant.More,
-	"Confirm": ant.QuestionCircle, "Progress": ant.IconLoading, "Spin": ant.IconLoading,
+	"Confirm": ant.QuestionCircle, "Progress": ant.IconLoading, "Spinner": ant.IconLoading,
 	"Result": ant.Check, "Skeleton": ant.Picture, "Watermark": ant.Picture,
 	"EditableText": ant.Edit,
 }

@@ -51,16 +51,16 @@ func TestOptionsSmoke(t *testing.T) {
 			ant.Apply(c, ant.Light())
 			name := ""
 			ant.Form(c, func() {
-				ant.FormItem(c, "名称", func() { ant.Input(c, &name) })
+				ant.FormItem(c, "名称", func() { ant.TextInput(c, &name) })
 			}, ant.FormLayoutInline())
 			ant.Form(c, func() {
-				ant.FormItem(c, "名称", func() { ant.Input(c, &name) })
+				ant.FormItem(c, "名称", func() { ant.TextInput(c, &name) })
 			}, ant.FormLayoutHorizontal(80))
 		}},
 		{"input-options", func(c *ui.Context) {
 			ant.Apply(c, ant.Light())
 			v := "只读值"
-			ant.Input(c, &v, ant.InputReadOnly(true), ant.MaxLengthText(12),
+			ant.TextInput(c, &v, ant.InputReadOnly(true), ant.MaxLengthText(12),
 				ant.InputPrefix(func(c *ui.Context) { ui.Text(c, "¥") }),
 				ant.InputSuffix(func(c *ui.Context) { ui.Text(c, "元") }))
 			ant.SearchInput(c, &v, ant.InputAllowClear())
@@ -96,36 +96,36 @@ func TestOptionsSmoke(t *testing.T) {
 		{"tour-texts", func(c *ui.Context) {
 			ant.Apply(c, ant.Light())
 			open, cur := true, 0
-			ant.Tour(c, &open, []ant.TourStep{{Title: "第一步", Description: "说明"}}, &cur,
-				ant.TourOkText("知道了"), ant.TourSkipText("不用了"))
+			ant.Tour(c, &open, []ant.TourStep{{Title: "第一步", Description: "说明"}},
+				ant.TourCurrent(&cur), ant.TourOkText("知道了"), ant.TourSkipText("不用了"))
 		}},
 		{"float-anchor", func(c *ui.Context) {
 			ant.Apply(c, ant.Light())
 			ant.FloatButton(c, ant.FloatOnClick(func() {}), ant.FloatTooltip("帮助"), ant.FloatButtonOffset(4, 4))
 			active := 0
-			ant.Anchor(c, []ant.AnchorItem{{ID: "a", Label: "第一节"}}, &active, func(string) {},
-				ant.AnchorWidth(20))
+			ant.Anchor(c, []ant.AnchorItem{{ID: "a", Label: "第一节"}}, &active,
+				ant.AnchorOnSelect(func(string) {}), ant.AnchorWidth(20))
 		}},
 		{"split-aliases", func(c *ui.Context) {
 			ant.Apply(c, ant.Light())
 			size := float32(50)
-			ant.Splitter(c, &size, func() { ui.Text(c, "左") }, func() { ui.Text(c, "右") })
-			ant.SplitterVertical(c, &size, func() { ui.Text(c, "上") }, func() { ui.Text(c, "下") })
+			ant.Split(c, &size, func() { ui.Text(c, "左") }, func() { ui.Text(c, "右") })
+			ant.SplitVertical(c, &size, func() { ui.Text(c, "上") }, func() { ui.Text(c, "下") })
 		}},
 		{"mygo-aliases", func(c *ui.Context) {
 			ant.Apply(c, ant.Light())
 			s := ""
-			ant.AutoComplete(c, &s, []string{"北京"})
+			ant.Autocomplete(c, &s, []string{"北京"})
 			if svg, err := ui.ParseSVG([]byte(ant.Close)); err == nil {
 				ant.SVGIcon(c, svg)
 			}
 			var state ui.CheckState
-			ant.CheckboxIndeterminate(c, &state, "全选")
+			ant.CheckboxState(c, &state, "全选")
 			col := ui.Hex("#1677ff")
 			ant.ColorPicker(c, &col)
 			ant.Scroll(c).Children(func() { ui.Text(c, "可滚动") })
 			ant.Message(c, "已保存", ant.MessageType(ant.StatusSuccess), ant.MessageDuration(0))
-			ant.MessageTypeTyped(c, "error", "失败")
+			ant.Message(c, "失败", ant.MessageType(ant.StatusError))
 			ant.Notify(c, "标题", "描述", ant.NotifyType(ant.StatusInfo), ant.NotifyDuration(0),
 				ant.NotifyAction("查看", func() {}))
 		}},

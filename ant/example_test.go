@@ -23,7 +23,7 @@ func ExampleButton() {
 			ant.Button(c, "主要", ant.Primary(), ant.OnClick(func() { clicks++ }))
 			ant.Button(c, "虚线", ant.Dashed())
 			ant.Button(c, "文字", ant.Text())
-			ant.Button(c, "链接", ant.Link())
+			ant.Button(c, "链接", ant.ButtonLink())
 		})
 	}
 	tt := ui.NewTester(view, 240, 200)
@@ -43,14 +43,14 @@ func ExampleButton() {
 }
 
 // 输入框绑定到 View 外部的状态；占位文字、禁用与变更回调都是 Option。
-func ExampleInput() {
+func ExampleTextInput() {
 	name := ""
 	changed := 0
 	view := func(c *ui.Context) {
 		ant.Apply(c, ant.Light())
-		ant.Input(c, &name, ant.PlaceholderText("用户名"),
+		ant.TextInput(c, &name, ant.PlaceholderText("用户名"),
 			ant.OnChanged(func() { changed++ }))
-		ant.Input(c, &name, ant.InputDisabled(true), ant.PlaceholderText("禁用"))
+		ant.TextInput(c, &name, ant.InputDisabled(true), ant.PlaceholderText("禁用"))
 	}
 	tt := ui.NewTester(view, 240, 100)
 	tt.Frame()
@@ -72,7 +72,7 @@ func ExampleForm() {
 		ant.Apply(c, ant.Light())
 		ant.Form(c, func() {
 			ant.FormItem(c, "用户名", func() {
-				ant.Input(c, &name)
+				ant.TextInput(c, &name)
 			},
 				ant.FormItemValue(func() string { return name }),
 				ant.FormItemRules(ant.FormRule{Required: true, MinLen: 2, Message: "至少 2 个字符"}))

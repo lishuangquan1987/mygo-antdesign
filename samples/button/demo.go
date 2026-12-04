@@ -125,7 +125,7 @@ func Variants(c *ui.Context) {
 		ant.Button(c, "主要按钮", ant.Primary())
 		ant.Button(c, "虚线按钮", ant.Dashed())
 		ant.Button(c, "文字按钮", ant.Text())
-		ant.Button(c, "链接按钮", ant.Link())
+		ant.Button(c, "链接按钮", ant.ButtonLink())
 	})
 }
 
@@ -225,7 +225,7 @@ func Sizes(c *ui.Context) {
 			ant.Button(c, "大按钮", ant.Size(ant.Large))
 			ant.Button(c, "中按钮")
 			ant.Button(c, "小按钮", ant.Size(ant.Small))
-			ant.Button(c, "链接", ant.Link(), ant.Size(ant.Small))
+			ant.Button(c, "链接", ant.ButtonLink(), ant.Size(ant.Small))
 		})
 		ui.Row(c).Gap(8).Wrap().AlignItems(ui.Center).Children(func() {
 			// 图标按钮随尺寸缩放：圆形仅图标 + 胶囊带文字，三档各一组。
@@ -247,10 +247,10 @@ func Disabled(c *ui.Context) {
 		{},
 		{ant.Dashed()},
 		{ant.Text()},
-		{ant.Link()},
+		{ant.ButtonLink()},
 		{ant.Primary(), ant.Danger()},
 		{ant.Text(), ant.Danger()},
-		{ant.Link(), ant.Danger()},
+		{ant.ButtonLink(), ant.Danger()},
 	}
 	col := ui.Column(c).Gap(8)
 	col.Children(func() {
@@ -305,7 +305,7 @@ func Danger(c *ui.Context) {
 		ant.Button(c, "危险", ant.Danger())
 		ant.Button(c, "危险", ant.Dashed(), ant.Danger())
 		ant.Button(c, "危险", ant.Text(), ant.Danger())
-		ant.Button(c, "危险", ant.Link(), ant.Danger())
+		ant.Button(c, "危险", ant.ButtonLink(), ant.Danger())
 	})
 }
 
@@ -336,7 +336,7 @@ func Block(c *ui.Context) {
 		ant.Button(c, "虚线", ant.Dashed(), ant.Block(true))
 		ant.Button(c, "禁用", ant.Disabled(true), ant.Block(true))
 		ant.Button(c, "文字", ant.Text(), ant.Block(true))
-		ant.Button(c, "链接", ant.Link(), ant.Block(true))
+		ant.Button(c, "链接", ant.ButtonLink(), ant.Block(true))
 	})
 }
 

@@ -6,6 +6,26 @@
 
 ### 变更（破坏性）
 
+- **控件命名与签名全面对齐 MyGo 原生 `package ui`**（决策与逐控件依据见
+  `docs/design/13-api-audit-mygo-alignment.md`，完整迁移表见
+  `docs/design/08-migration.md` §6）：
+  - 改名对齐原生：`Splitter*` → `Split` / `SplitPercent` / `SplitVertical` /
+    `SplitVerticalPercent`；`Input` + `InputOption` → `TextInput` +
+    `TextInputOption`；`DatePicker` / `TimePicker` → `DateInput` / `TimeInput`；
+    `Rate` → `Rating`；`Spin*` → `Spinner*`；`Hyperlink` → `Link`（链接按钮
+    变体 `ant.Link()` 同步改 `ant.ButtonLink()`）；`AutoComplete` →
+    `Autocomplete`；`CheckboxIndeterminate` → `CheckboxState`；`FormGroup` →
+    `Fieldset`；`Breadcrumb*` → `Breadcrumbs*`（`BreadcrumbItem` 不变）。
+  - 事件回调进 Option：`Anchor` 的 `onSelect` → `AnchorOnSelect`；`BackTop`
+    的 `onClick` → 复用 `FloatOnClick`；`Tour` 的 `current` → `TourCurrent`
+    （位置参数 ≤3 公约）。
+  - 变体构造函数收敛：删 `SidebarItemWithIcon`（→ `SidebarItem` +
+    `SidebarIcon`）、`DashedVerticalDivider` / `DottedVerticalDivider`
+    （→ `VerticalDivider(c, ant.DashedDivider())`）、`AffixBottom`
+    （→ `Affix` + `AffixBottom` Option，`Affix` 偏移量改 `AffixTop`）、
+    `MessageTypeTyped`（→ `Message` + `MessageType(Status)`）。
+  - `Markdown` 改 Option 风格：`*MarkdownOptions` 参数 → `opts ...MarkdownOption`
+    （`MarkdownOnLink` / `MarkdownLinkMenu` / `MarkdownExtensions`）。
 - **`SizeKind` 零值改为 `SizeMiddle`（默认档）**：`internal.SizeOf` 归一化、
   `controlConfig.sizeSet` 标记与构造函数里的 `SizeMiddle` 兜底全部删除。
   修复两个由旧零值（=Small）引发的行为 bug：`TableSize(ant.Small)` 此前被
@@ -47,7 +67,8 @@
 - **`Message` / `Notify` 支持 key 与手动关闭**：新增 `MessageKey` /
   `NotifyKey`（相同 key 就地更新，antd message key）与
   `Dismiss(c, key)`；未指定 key 时改用单调递增序号，修复「两条相同文案
-  互相覆盖」。
+  互相覆盖」。**`Message` / `Notify` 现返回 key**（发送后即可
+  `Dismiss(c, key)` 精确关闭）；新增 `DismissAll(c)` 关闭全部提示。
 - **Token 导出扩展到派生层**：`Export` 在 13 个基础 token 之外增加交互
   色阶（colorXxxHover/Active/Bg/Border，与控件运行时同一套 palette 派生）、
   度量派生（controlHeight 系 / borderRadius 系 / fontSizeSM/LG）与

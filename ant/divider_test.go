@@ -37,7 +37,7 @@ func TestVerticalDivider(t *testing.T) {
 			ant.Paragraph(c, "左侧")
 			ant.VerticalDivider(c)
 			ant.Paragraph(c, "右侧")
-			ant.DashedVerticalDivider(c)
+			ant.VerticalDivider(c, ant.DashedDivider())
 			ant.Paragraph(c, "末尾")
 		})
 	}

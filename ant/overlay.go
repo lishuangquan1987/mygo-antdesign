@@ -191,6 +191,9 @@ func Popconfirm(c *ui.Context, trigger func(*ui.Context) ui.Element,
 //	}, &open, func() {
 //	    ant.Paragraph(c, "气泡内容")
 //	})
+//
+// anchor 用闭包而非原生 ui.Popover 的静态 Element：即时模式下触发器每帧
+// 重建，闭包保证浮层始终锚定当前帧的元素。
 func Popover(c *ui.Context, anchor func(*ui.Context), open *bool, body func()) ui.Element {
 	t := c.Theme()
 	host := ui.Row(c)

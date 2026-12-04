@@ -488,7 +488,7 @@ func RateReadonlyDemo(c *ui.Context) {
 	col := ui.Column(c).FillWidth()
 	score := ui.Local(col, "ant.sample.ant.ratereadonly", func() int { return 3 })
 	col.Children(func() {
-		ant.Rate(c, score, 5, ant.ControlDisabled(true))
+		ant.Rating(c, score, 5, ant.ControlDisabled(true))
 	})
 }
 

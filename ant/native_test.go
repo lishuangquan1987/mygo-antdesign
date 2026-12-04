@@ -22,7 +22,7 @@ func TestNativeWrappersRender(t *testing.T) {
 		ant.Apply(c, ant.Light())
 		col := ui.Column(c).Gap(8).FillWidth()
 		col.Children(func() {
-			ant.Hyperlink(c, "查看文档", "https://example.com")
+			ant.Link(c, "查看文档", "https://example.com")
 			ant.DecimalInput(c, &amount, ant.DecimalBounds("0", "1000000", "0.01"))
 			ant.SearchField(c, &query)
 			ant.Stepper(c, &count, ant.NumberRange(0, 100))

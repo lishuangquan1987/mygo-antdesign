@@ -101,7 +101,7 @@ func ButtonPaddingX(t *ui.Theme, s SizeKind) float32 {
 	return t.Space(4) - 1
 }
 
-// InputPaddingX 输入类控件（Input / Select / Combobox / DatePicker）的水平
+// InputPaddingX 输入类控件（Input / Select / Combobox / DateInput）的水平
 // 内边距（antd Input paddingInline）：middle / large 11、small 7（视觉留白
 // 12 / 8 减去 1px 描边），比按钮的 16 窄一档。
 func InputPaddingX(t *ui.Theme, s SizeKind) float32 {

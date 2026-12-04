@@ -147,7 +147,7 @@ func SVGIcon(c *ui.Context, svg *ui.SVG) ui.Element {
 //
 //	buf := ui.NewTextBuffer("…")
 //	ant.TextInputBuffer(c, buf)
-func TextInputBuffer(c *ui.Context, value *ui.TextBuffer, opts ...InputOption) ui.Element {
+func TextInputBuffer(c *ui.Context, value *ui.TextBuffer, opts ...TextInputOption) ui.Element {
 	cfg := &inputConfig{size: internal.SizeMiddle}
 	for _, o := range opts {
 		if o != nil {
@@ -182,7 +182,7 @@ func TextInputBuffer(c *ui.Context, value *ui.TextBuffer, opts ...InputOption) u
 
 // TextAreaBuffer 大文本多行输入（无 antd 对应物）：绑定 *ui.TextBuffer，
 // 外观复用 TextArea 的外框、悬停与焦点环；antd 没有这种性能变体。
-func TextAreaBuffer(c *ui.Context, value *ui.TextBuffer, opts ...InputOption) ui.Element {
+func TextAreaBuffer(c *ui.Context, value *ui.TextBuffer, opts ...TextInputOption) ui.Element {
 	cfg := &inputConfig{size: internal.SizeMiddle}
 	for _, o := range opts {
 		if o != nil {

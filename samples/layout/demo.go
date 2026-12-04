@@ -43,7 +43,7 @@ func Demo() samples.WidgetDemo {
 			},
 			{
 				Title:       "分隔面板",
-				Description: "Splitter 左右两栏，中间分隔条可拖拽调整宽度。",
+				Description: "Split 左右两栏，中间分隔条可拖拽调整宽度。",
 				Code:        samples.Extract(demoSrc, "splitter"),
 				View:        SplitterDemo,
 			},
@@ -61,13 +61,13 @@ func Demo() samples.WidgetDemo {
 			},
 			{
 				Title:       "百分比与垂直分隔",
-				Description: "SplitterPercent 百分比分栏；SplitterVerticalPercent 上下按比例分栏。",
+				Description: "SplitPercent 百分比分栏；SplitVerticalPercent 上下按比例分栏。",
 				Code:        samples.Extract(demoSrc, "splitterpercent"),
 				View:        SplitterDemo2,
 			},
 			{
 				Title:       "垂直分隔",
-				Description: "SplitterVertical 上下分栏，尺寸由调用方持有。",
+				Description: "SplitVertical 上下分栏，尺寸由调用方持有。",
 				Code:        samples.Extract(demoSrc, "verticalsplit"),
 				View:        VerticalSplitDemo,
 			},
@@ -129,10 +129,10 @@ func Demo() samples.WidgetDemo {
 			},
 			{
 				Title:       "三栏分割",
-				Description: "SplitterPercent 嵌套组合，划分左、中、右三栏。",
+				Description: "SplitPercent 嵌套组合，划分左、中、右三栏。",
 				Code:        samples.Extract(demoSrc, "splitter3"),
 				View:        Splitter3Demo,
-				Page:        "Splitter",
+				Page:        "Split",
 			},
 			{
 				Title:       "占比分配",
@@ -289,7 +289,7 @@ func SplitterDemo(c *ui.Context) {
 	host := ui.Column(c).FillWidth().Height(c.Theme().Space(32))
 	size := ui.Local(host, "ant.sample.layout.split", func() float32 { return 200 })
 	host.Children(func() {
-		ant.Splitter(c, size, func() {
+		ant.Split(c, size, func() {
 			ant.Paragraph(c, "左侧面板")
 		}, func() {
 			ant.Paragraph(c, "右侧面板")
@@ -334,7 +334,7 @@ func AffixDemo(c *ui.Context) {
 		sc.Children(func() {
 			col := ui.Column(c).FillWidth()
 			col.Children(func() {
-				ant.Affix(c, 0, func() {
+				ant.Affix(c, func() {
 					box := ui.Box(c).FillWidth().Padding(t.Space(2)).
 						Background(t.Surface).Border(1, t.Border)
 					box.Children(func() { ui.Text(c, "吸顶工具条（滚动时保持顶部）") })
@@ -360,13 +360,13 @@ func SplitterDemo2(c *ui.Context) {
 		// 两个最小窗格（每格 40 DIP）加分隔条，否则分隔条没有可拖区间。
 		row := ui.Row(c).FillWidth().Grow(1).AlignItems(ui.Stretch)
 		row.Children(func() {
-			ant.SplitterPercent(c, percent, func() {
+			ant.SplitPercent(c, percent, func() {
 				ant.Paragraph(c, "左栏 30%")
 			}, func() {
 				ant.Paragraph(c, "右栏")
 			}).Fill()
 		})
-		ant.SplitterVerticalPercent(c, verticalPercent, func() {
+		ant.SplitVerticalPercent(c, verticalPercent, func() {
 			ant.Paragraph(c, "上栏（50%）")
 		}, func() {
 			ant.Paragraph(c, "下栏")
@@ -381,7 +381,7 @@ func VerticalSplitDemo(c *ui.Context) {
 	host := ui.Column(c).FillWidth().Height(c.Theme().Space(38))
 	size := ui.Local(host, "ant.sample.layout.splitvertical", func() float32 { return 100 })
 	host.Children(func() {
-		ant.SplitterVertical(c, size, func() {
+		ant.SplitVertical(c, size, func() {
 			ant.Paragraph(c, "上栏（固定 100 DIP）")
 		}, func() {
 			ant.Paragraph(c, "下栏")
@@ -508,9 +508,9 @@ func AffixOffsetDemo(c *ui.Context) {
 		box.Children(func() {
 			inner := ui.Column(c).FillWidth().Gap(c.Theme().Space(2))
 			inner.Children(func() {
-				ant.Affix(c, 2, func() {
+				ant.Affix(c, func() {
 					ant.Button(c, "已固钉的标题", ant.Size(ant.Small), ant.Primary())
-				})
+				}, ant.AffixTop(2))
 				for _, s := range []string{"内容一", "内容二", "内容三", "内容四", "内容五", "内容六"} {
 					ui.Text(c, s).TextColor(c.Theme().TextMuted)
 				}
@@ -532,10 +532,10 @@ func Splitter3Demo(c *ui.Context) {
 			// 外层划出左栏，内层在剩余空间再分中/右栏，组成三栏。
 			// 外层必须 .Fill()：否则分栏整体只取一行文字高度、分隔条在外框里
 			// 变成一截悬空的残桩，外框下方留下大片空白。
-			ant.SplitterPercent(c, p, func() {
+			ant.SplitPercent(c, p, func() {
 				ui.Text(c, "左栏").TextColor(c.Theme().Text)
 			}, func() {
-				ant.SplitterPercent(c, p2, func() {
+				ant.SplitPercent(c, p2, func() {
 					ui.Text(c, "中栏").TextColor(c.Theme().Text)
 				}, func() {
 					ui.Text(c, "右栏").TextColor(c.Theme().TextMuted)
@@ -605,7 +605,7 @@ func DashedVertDemo(c *ui.Context) {
 		row := ui.Row(c).Gap(c.Theme().Space(4)).AlignItems(ui.Center)
 		row.Children(func() {
 			ui.Text(c, "左区").TextColor(c.Theme().Text)
-			ant.DashedVerticalDivider(c)
+			ant.VerticalDivider(c, ant.DashedDivider())
 			ui.Text(c, "右区").TextColor(c.Theme().TextMuted)
 		})
 	})
@@ -682,7 +682,7 @@ func CompactDemo(c *ui.Context) {
 		)
 		// 输入框 + 按钮：搜索。
 		ant.SpaceCompact(c,
-			func(c *ui.Context) { ant.Input(c, &v, ant.PlaceholderText("请输入关键词")) },
+			func(c *ui.Context) { ant.TextInput(c, &v, ant.PlaceholderText("请输入关键词")) },
 			func(c *ui.Context) { ant.Button(c, "搜索", ant.Primary()) },
 		)
 	})
@@ -768,14 +768,14 @@ func AffixBottomDemo(c *ui.Context) {
 					ui.Text(c, s).TextColor(t.TextMuted)
 				}
 				// 底部操作栏吸底：滚到底前始终可见。
-				ant.AffixBottom(c, 0, func() {
+				ant.Affix(c, func() {
 					bar := ui.Row(c).FillWidth().Gap(t.Space(2)).Justify(ui.End).
 						Padding(t.Space(2), 0).Background(t.Surface)
 					bar.Children(func() {
 						ant.Button(c, "取消")
 						ant.Button(c, "保存", ant.Primary())
 					})
-				})
+				}, ant.AffixBottom(0))
 			})
 		})
 	})

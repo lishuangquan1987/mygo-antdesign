@@ -10,8 +10,8 @@ import (
 	"github.com/lishuangquan1987/mygo-antdesign/internal"
 )
 
-// InputOption 定制文本录入类控件（Input / TextArea / SearchInput / NumberInput）。
-type InputOption func(*inputConfig)
+// TextInputOption 定制文本录入类控件（Input / TextArea / SearchInput / NumberInput）。
+type TextInputOption func(*inputConfig)
 
 type inputConfig struct {
 	size       internal.SizeKind
@@ -39,29 +39,29 @@ type inputConfig struct {
 }
 
 // InputError 校验错误态（antd status="error"）：描边与焦点环为错误色。
-func InputError() InputOption { return func(c *inputConfig) { c.status = StatusError } }
+func InputError() TextInputOption { return func(c *inputConfig) { c.status = StatusError } }
 
 // InputWarning 校验警告态（antd status="warning"）：描边与焦点环为警告色。
-func InputWarning() InputOption { return func(c *inputConfig) { c.status = StatusWarning } }
+func InputWarning() TextInputOption { return func(c *inputConfig) { c.status = StatusWarning } }
 
 // AddonBefore 前置标签（antd addonBefore）：与输入框首尾相接的灰色标签块。
-func AddonBefore(s string) InputOption { return func(c *inputConfig) { c.addonB = s } }
+func AddonBefore(s string) TextInputOption { return func(c *inputConfig) { c.addonB = s } }
 
 // AddonAfter 后置标签（antd addonAfter）。
-func AddonAfter(s string) InputOption { return func(c *inputConfig) { c.addonA = s } }
+func AddonAfter(s string) TextInputOption { return func(c *inputConfig) { c.addonA = s } }
 
 // ShowCount TextArea 显示字数统计（antd showCount）：右下角「当前 / 上限」。
-func ShowCount() InputOption { return func(c *inputConfig) { c.showCount = true } }
+func ShowCount() TextInputOption { return func(c *inputConfig) { c.showCount = true } }
 
 // InputNumberRange 数值输入的取值区间（antd InputNumber 的 min / max）。
 // 不传时默认 0–100。
-func InputNumberRange(lo, hi float64) InputOption {
+func InputNumberRange(lo, hi float64) TextInputOption {
 	return func(c *inputConfig) { c.lo, c.hi, c.numRange = lo, hi, true }
 }
 
 // InputNumberStep 数值输入的步长（antd step），同时决定显示的小数位数。
 // 不传时默认 1（整数）。
-func InputNumberStep(step float64) InputOption {
+func InputNumberStep(step float64) TextInputOption {
 	return func(c *inputConfig) { c.step = step }
 }
 
@@ -78,43 +78,43 @@ func (cfg *inputConfig) numberBounds() (lo, hi, step float64) {
 }
 
 // InputSize 尺寸档（antd size）。
-func InputSize(s SizeKind) InputOption { return func(c *inputConfig) { c.size = s } }
+func InputSize(s SizeKind) TextInputOption { return func(c *inputConfig) { c.size = s } }
 
 // PlaceholderText 占位提示（antd placeholder）。
-func PlaceholderText(s string) InputOption { return func(c *inputConfig) { c.ph = s } }
+func PlaceholderText(s string) TextInputOption { return func(c *inputConfig) { c.ph = s } }
 
 // InputLabel 无障碍标签（对齐 MyGo 原语 Label，屏幕阅读器与测试定位用）。
-func InputLabel(s string) InputOption { return func(c *inputConfig) { c.label = s } }
+func InputLabel(s string) TextInputOption { return func(c *inputConfig) { c.label = s } }
 
 // PasswordInput 密码模式（显示为圆点）。
-func PasswordInput() InputOption { return func(c *inputConfig) { c.password = true } }
+func PasswordInput() TextInputOption { return func(c *inputConfig) { c.password = true } }
 
 // InputDisabled 禁用（antd disabled）。
-func InputDisabled(b bool) InputOption { return func(c *inputConfig) { c.disabled = b } }
+func InputDisabled(b bool) TextInputOption { return func(c *inputConfig) { c.disabled = b } }
 
 // InputReadOnly 只读（antd readOnly）。
-func InputReadOnly(b bool) InputOption { return func(c *inputConfig) { c.readonly = b } }
+func InputReadOnly(b bool) TextInputOption { return func(c *inputConfig) { c.readonly = b } }
 
 // MaxLengthText 最大输入长度。
-func MaxLengthText(n int) InputOption { return func(c *inputConfig) { c.maxLen = n } }
+func MaxLengthText(n int) TextInputOption { return func(c *inputConfig) { c.maxLen = n } }
 
 // Rows TextArea 行数（antd rows，默认 3）。
-func Rows(n int) InputOption { return func(c *inputConfig) { c.rows = n } }
+func Rows(n int) TextInputOption { return func(c *inputConfig) { c.rows = n } }
 
 // InputPrefix 前缀（antd prefix）。
-func InputPrefix(fn func(*ui.Context)) InputOption { return func(c *inputConfig) { c.prefix = fn } }
+func InputPrefix(fn func(*ui.Context)) TextInputOption { return func(c *inputConfig) { c.prefix = fn } }
 
 // InputSuffix 后缀（antd suffix）。
-func InputSuffix(fn func(*ui.Context)) InputOption { return func(c *inputConfig) { c.suffix = fn } }
+func InputSuffix(fn func(*ui.Context)) TextInputOption { return func(c *inputConfig) { c.suffix = fn } }
 
 // InputAllowClear 内容非空时在右端显示清除按钮（antd allowClear）。
-func InputAllowClear() InputOption { return func(c *inputConfig) { c.allowClear = true } }
+func InputAllowClear() TextInputOption { return func(c *inputConfig) { c.allowClear = true } }
 
 // OnChanged 值变化回调（每帧 el.Changed() 边沿触发）。
-func OnChanged(fn func()) InputOption { return func(c *inputConfig) { c.onChg = fn } }
+func OnChanged(fn func()) TextInputOption { return func(c *inputConfig) { c.onChg = fn } }
 
 // OnSubmit 单行输入框内按 Enter 回调（antd onPressEnter）。
-func OnSubmit(fn func()) InputOption { return func(c *inputConfig) { c.onSub = fn } }
+func OnSubmit(fn func()) TextInputOption { return func(c *inputConfig) { c.onSub = fn } }
 
 // inputFrame 统一的输入框容器：高度、底色、圆角、内边距与状态描边
 // （默认 1px colorBorder；悬停 colorPrimaryHover；禁用灰底——对齐 antd）。
@@ -208,8 +208,8 @@ func fireInputEvents(el ui.Element, cfg *inputConfig) {
 // Input 单行文本输入框（antd Input）。value 由调用方持有（即时模式）：
 //
 //	var name string
-//	ant.Input(c, &name, ant.PlaceholderText("请输入姓名"), ant.OnChanged(app.save))
-func Input(c *ui.Context, value *string, opts ...InputOption) ui.Element {
+//	ant.TextInput(c, &name, ant.PlaceholderText("请输入姓名"), ant.OnChanged(app.save))
+func TextInput(c *ui.Context, value *string, opts ...TextInputOption) ui.Element {
 	cfg := &inputConfig{size: internal.SizeMiddle}
 	for _, o := range opts {
 		o(cfg)
@@ -293,7 +293,7 @@ func Input(c *ui.Context, value *string, opts ...InputOption) ui.Element {
 //
 //	var bio string
 //	ant.TextArea(c, &bio, ant.Rows(4), ant.PlaceholderText("介绍一下自己"))
-func TextArea(c *ui.Context, value *string, opts ...InputOption) ui.Element {
+func TextArea(c *ui.Context, value *string, opts ...TextInputOption) ui.Element {
 	cfg := &inputConfig{size: internal.SizeMiddle, rows: 3}
 	for _, o := range opts {
 		o(cfg)
@@ -401,7 +401,7 @@ func TextArea(c *ui.Context, value *string, opts ...InputOption) ui.Element {
 //
 //	var q string
 //	ant.SearchInput(c, &q, ant.PlaceholderText("搜索…"), ant.OnSubmit(app.search))
-func SearchInput(c *ui.Context, query *string, opts ...InputOption) ui.Element {
+func SearchInput(c *ui.Context, query *string, opts ...TextInputOption) ui.Element {
 	cfg := &inputConfig{size: internal.SizeMiddle}
 	for _, o := range opts {
 		o(cfg)
@@ -412,7 +412,7 @@ func SearchInput(c *ui.Context, query *string, opts ...InputOption) ui.Element {
 	// 与右侧主色按钮首尾相接（antd Input.Search + Space.Compact）：
 	// 按钮复用 Button 的 solid 色板（悬停提亮、按下加深、禁用配色）。
 	build := func(c *ui.Context) ui.Element {
-		inp := Input(c, query, opts...)
+		inp := TextInput(c, query, opts...)
 		inp.Grow(1)
 		return inp
 	}
@@ -458,7 +458,7 @@ func SearchInput(c *ui.Context, query *string, opts ...InputOption) ui.Element {
 // 的 NumberInput 是「文本输入框 + 两个独立描边按钮」的组合，套进带边框的
 // inputFrame 后会盖住外框上下边、行尾只剩一段圆角残片，所以这里改为
 // 用 TextInput 与步进按钮自行拼装。
-func NumberInput(c *ui.Context, value *float64, opts ...InputOption) ui.Element {
+func NumberInput(c *ui.Context, value *float64, opts ...TextInputOption) ui.Element {
 	cfg := &inputConfig{size: internal.SizeMiddle}
 	for _, o := range opts {
 		o(cfg)

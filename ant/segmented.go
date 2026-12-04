@@ -131,7 +131,10 @@ func Toggle(c *ui.Context, on *bool, label string, opts ...ControlOption) ui.Ele
 }
 
 // ToggleGroup 连体状态按钮组（antd Radio.Button 组）：外侧圆角、内侧 1px
-// 分隔，选中项主色描边 + 主色文字。*selected 为选中下标：
+// 分隔，选中项主色描边 + 主色文字。*selected 为选中下标。
+//
+// 注意：与 MyGo 原生 ui.ToggleGroup（无选中态的开关按钮闭包组）同名不同义——
+// 本控件是 antd Radio.Button 单选语义，*selected 指向选中项下标。
 //
 //	ant.ToggleGroup(c, &app.align, []string{"左", "中", "右"}, ant.OnChange(app.save))
 func ToggleGroup(c *ui.Context, selected *int, labels []string, opts ...ControlOption) ui.Element {

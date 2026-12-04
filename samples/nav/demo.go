@@ -96,7 +96,7 @@ func Demo() samples.WidgetDemo {
 			},
 			{
 				Title:       "带图标的侧栏",
-				Description: "SidebarItemWithIcon 在条目左侧显示图标。",
+				Description: "SidebarIcon 在条目左侧显示图标。",
 				Code:        samples.Extract(demoSrc, "sidebaricons"),
 				View:        SidebarIconsDemo,
 			},
@@ -158,7 +158,7 @@ func Demo() samples.WidgetDemo {
 			},
 			{
 				Title:       "分隔符与下拉菜单",
-				Description: "BreadcrumbSeparator 自定义分隔符；Menu 让某一项带下拉菜单（悬停弹出）。",
+				Description: "BreadcrumbsSeparator 自定义分隔符；Menu 让某一项带下拉菜单（悬停弹出）。",
 				Code:        samples.Extract(demoSrc, "breadcrumb1"),
 				View:        Breadcrumb1Demo,
 				Page:        "Breadcrumb",
@@ -257,8 +257,8 @@ func BreadcrumbDemo(c *ui.Context) {
 	level := ui.Local(col, "ant.sample.nav.level", func() int { return -1 })
 	tab := ui.Local(col, "ant.sample.nav.tab", func() int { return 0 })
 	col.Children(func() {
-		ant.Breadcrumb(c, []ant.BreadcrumbItem{ant.BreadcrumbCrumb("首页"), ant.BreadcrumbCrumb("列表"), ant.BreadcrumbCrumb("详情")},
-			ant.BreadcrumbOnClick(func(i int) { *level = i }))
+		ant.Breadcrumbs(c, []ant.BreadcrumbItem{ant.BreadcrumbCrumb("首页"), ant.BreadcrumbCrumb("列表"), ant.BreadcrumbCrumb("详情")},
+			ant.BreadcrumbsOnClick(func(i int) { *level = i }))
 		ant.Tabs(c, tab, []ant.TabItem{ant.Tab("常规"), ant.Tab("外观"), ant.Tab("高级")})
 	})
 }
@@ -402,8 +402,8 @@ func SidebarIconsDemo(c *ui.Context) {
 	host.Children(func() {
 		ant.Sidebar(c, selected, func() {
 			ant.SidebarSection(c, "导航", openSection, func() {
-				ant.SidebarItemWithIcon(c, "home", "首页", home)
-				ant.SidebarItemWithIcon(c, "settings", "设置", setting)
+				ant.SidebarItem(c, "home", "首页", ant.SidebarIcon(home))
+				ant.SidebarItem(c, "settings", "设置", ant.SidebarIcon(setting))
 			})
 		})
 	})
@@ -455,12 +455,12 @@ func BreadcrumbNavDemo(c *ui.Context) {
 	clicked := ui.Local(col, "ant.sample.nav.bcnav", func() int { return -1 })
 	col.Children(func() {
 		// 基本：带链接的层级，末项为当前页。
-		ant.Breadcrumb(c, []ant.BreadcrumbItem{
+		ant.Breadcrumbs(c, []ant.BreadcrumbItem{
 			{Title: "首页", Href: "/"},
 			{Title: "应用中心", Href: "/apps"},
 			{Title: "应用列表", Href: "/apps/list"},
 			{Title: "某应用"},
-		}, ant.BreadcrumbOnClick(func(i int) { *clicked = i }))
+		}, ant.BreadcrumbsOnClick(func(i int) { *clicked = i }))
 		if *clicked >= 0 {
 			ui.Textf(c, "点击了第 %d 项", *clicked+1).TextColor(c.Theme().TextMuted)
 		}
@@ -529,7 +529,7 @@ func Breadcrumb2Demo(c *ui.Context) {
 	col := ui.Column(c).FillWidth()
 	col.Children(func() {
 		// 图标放在文字前面；下拉菜单项带箭头、悬停弹出。
-		ant.Breadcrumb(c, []ant.BreadcrumbItem{
+		ant.Breadcrumbs(c, []ant.BreadcrumbItem{
 			{Title: "", Icon: ant.Home, Href: "/"},
 			{Title: "应用列表", Icon: ant.User, Href: "/apps"},
 			{Title: "仪表盘", Icon: ant.Appstore},
@@ -602,14 +602,14 @@ func Breadcrumb1Demo(c *ui.Context) {
 	col := ui.Column(c).FillWidth()
 	col.Children(func() {
 		// 自定义分隔符（antd separator）。
-		ant.Breadcrumb(c, []ant.BreadcrumbItem{
+		ant.Breadcrumbs(c, []ant.BreadcrumbItem{
 			{Title: "首页", Href: "/"},
 			{Title: "应用中心", Href: "/apps"},
 			{Title: "应用列表", Href: "/apps/list"},
 			{Title: "某应用"},
-		}, ant.BreadcrumbSeparator(">"))
+		}, ant.BreadcrumbsSeparator(">"))
 		// 带下拉菜单的面包屑：菜单项悬停弹出。
-		ant.Breadcrumb(c, []ant.BreadcrumbItem{
+		ant.Breadcrumbs(c, []ant.BreadcrumbItem{
 			{Title: "Ant Design"},
 			{Title: "组件", Href: "/components"},
 			{Title: "通用", Menu: []ant.MenuItemData{{Label: "按钮 Button"}, {Label: "图标 Icon"}, {Label: "排版 Typography"}}},

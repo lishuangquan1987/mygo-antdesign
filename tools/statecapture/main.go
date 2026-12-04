@@ -66,7 +66,7 @@ func buttonSpecs() []spec {
 		mk("primary", ant.Primary()),
 		mk("dashed", ant.Dashed()),
 		mk("text", ant.Text()),
-		mk("link", ant.Link()),
+		mk("link", ant.ButtonLink()),
 		mk("danger", ant.Danger()),
 		mk("primary-danger", ant.Primary(), ant.Danger()),
 		mk("text-danger", ant.Text(), ant.Danger()),
@@ -95,11 +95,11 @@ func buttonSpecs() []spec {
 func inputSpecs() []spec {
 	view := func(c *ui.Context) {
 		v := ""
-		ant.Input(c, &v, ant.InputLabel("邮箱"), ant.PlaceholderText("请输入邮箱"))
+		ant.TextInput(c, &v, ant.InputLabel("邮箱"), ant.PlaceholderText("请输入邮箱"))
 	}
 	disabled := func(c *ui.Context) {
 		v := ""
-		ant.Input(c, &v, ant.InputLabel("邮箱"), ant.PlaceholderText("禁用状态"), ant.InputDisabled(true))
+		ant.TextInput(c, &v, ant.InputLabel("邮箱"), ant.PlaceholderText("禁用状态"), ant.InputDisabled(true))
 	}
 	return []spec{
 		{file: "input-default", label: "请输入邮箱", view: view},

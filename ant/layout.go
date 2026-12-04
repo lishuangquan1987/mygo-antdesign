@@ -286,49 +286,66 @@ func Grid(c *ui.Context, cols int) ui.Element {
 	return ui.Grid(c).Columns(cols).Gap(t.Space(3)).FillWidth()
 }
 
-// Splitter 水平分隔面板（antd Splitter）：左右两栏，中间分隔条拖拽调整。
+// Split 水平分隔面板（antd Split）：左右两栏，中间分隔条拖拽调整。
 // size 为左栏宽度（DIP），由调用方持有：
 //
-//	ant.Splitter(c, &app.leftWidth, func() {
+//	ant.Split(c, &app.leftWidth, func() {
 //	    ant.Sidebar(...)
 //	}, func() {
 //	    ant.Card(...)
 //	}).Fill()
-func Splitter(c *ui.Context, size *float32, first, second func()) ui.Element {
+func Split(c *ui.Context, size *float32, first, second func()) ui.Element {
 	return ui.Split(c, size, first, second)
 }
 
-// SplitterVertical 垂直分隔面板（上下两栏，size 为上栏高度）。
-func SplitterVertical(c *ui.Context, size *float32, first, second func()) ui.Element {
+// SplitVertical 垂直分隔面板（上下两栏，size 为上栏高度）。
+func SplitVertical(c *ui.Context, size *float32, first, second func()) ui.Element {
 	return ui.SplitVertical(c, size, first, second)
 }
 
-// SplitterPercent 水平分隔面板（百分比 0–100，两栏随容器等比缩放）。
-func SplitterPercent(c *ui.Context, p *float32, first, second func()) ui.Element {
+// SplitPercent 水平分隔面板（百分比 0–100，两栏随容器等比缩放）。
+func SplitPercent(c *ui.Context, p *float32, first, second func()) ui.Element {
 	return ui.SplitPercent(c, p, first, second)
 }
 
-// SplitterVerticalPercent 垂直分隔面板（百分比）。
-func SplitterVerticalPercent(c *ui.Context, p *float32, first, second func()) ui.Element {
+// SplitVerticalPercent 垂直分隔面板（百分比）。
+func SplitVerticalPercent(c *ui.Context, p *float32, first, second func()) ui.Element {
 	return ui.SplitVerticalPercent(c, p, first, second)
 }
 
-// Affix 固钉（antd Affix）：滚动容器内让内容在距离顶部 top 处吸顶。
-// top 为 DIP；元素方法 el.Sticky().Top 提供能力，无需额外状态：
-//
-//	ant.Affix(c, 8, func() { ant.Title(c, "日志", ant.H4) })
-func Affix(c *ui.Context, top float32, fn func()) ui.Element {
-	el := ui.Row(c).FillWidth()
-	el.Sticky().Top(top)
-	el.Children(fn)
-	return el
+// AffixOption 定制 Affix。
+type AffixOption func(*affixConfig)
+
+type affixConfig struct {
+	top      float32
+	bottom   float32
+	atBottom bool
 }
+
+// AffixTop 距离顶部 top（DIP）处吸顶（默认 top=0）。
+func AffixTop(top float32) AffixOption { return func(c *affixConfig) { c.top = top } }
 
 // AffixBottom 固钉到底部（antd Affix offsetBottom）：滚动容器内让内容在距离
 // 底部 bottom 处吸底，常用于底部操作栏。
-func AffixBottom(c *ui.Context, bottom float32, fn func()) ui.Element {
+func AffixBottom(bottom float32) AffixOption {
+	return func(c *affixConfig) { c.bottom, c.atBottom = bottom, true }
+}
+
+// Affix 固钉（antd Affix）：滚动容器内让内容吸顶（默认）或经 AffixBottom
+// 吸底。元素方法 el.Sticky() 提供能力，无需额外状态：
+//
+//	ant.Affix(c, func() { ant.Title(c, "日志", ant.H4) }, ant.AffixTop(8))
+func Affix(c *ui.Context, fn func(), opts ...AffixOption) ui.Element {
+	cfg := &affixConfig{}
+	for _, o := range opts {
+		o(cfg)
+	}
 	el := ui.Row(c).FillWidth()
-	el.Sticky().Bottom(bottom)
+	if cfg.atBottom {
+		el.Sticky().Bottom(cfg.bottom)
+	} else {
+		el.Sticky().Top(cfg.top)
+	}
 	el.Children(fn)
 	return el
 }

@@ -10,8 +10,8 @@
   `docs/design/13-api-audit-mygo-alignment.md`，完整迁移表见
   `docs/design/08-migration.md` §6）：
   - 改名对齐原生：`Splitter*` → `Split` / `SplitPercent` / `SplitVertical` /
-    `SplitVerticalPercent`；`Input` + `InputOption` → `TextInput` +
-    `TextInputOption`；`DatePicker` / `TimePicker` → `DateInput` / `TimeInput`；
+    `SplitVerticalPercent`；`Input` → `TextInput`（Option 类型见下条「Option
+    体系统一」）；`DatePicker` / `TimePicker` → `DateInput` / `TimeInput`；
     `Rate` → `Rating`；`Spin*` → `Spinner*`；`Hyperlink` → `Link`（链接按钮
     变体 `ant.Link()` 同步改 `ant.ButtonLink()`）；`AutoComplete` →
     `Autocomplete`；`CheckboxIndeterminate` → `CheckboxState`；`FormGroup` →
@@ -64,6 +64,17 @@
   `TableRow[T]{Key, Cells, Value}` 携带稳定行标识与原始数据，
   `TableSelectionOf` 的选中集按 Key（antd rowKey）标识——数据行数变化时
   选中集不再按下标错位，`TableRender` 闭包可直接取回整行。
+- **Option 体系统一（`ButtonOption` / `ControlOption` / `TextInputOption` → 一个
+  `ControlOption`）**：按钮、选择类、输入类共 50 个构造函数现在接受同一选项类型，
+  同一语义的选项在所有控件上同名可用。合并的是配置结构（每个控件只读自己关心的字段），
+  不改变任何渲染行为。删除的重复入口与替代：
+  - `ControlSize` / `InputSize` → `Size`；`ControlDisabled` / `InputDisabled` → `Disabled`；
+    `ControlLoading` → `Loading`；`OnChanged` → `OnChange`
+  - `ControlPlaceholder` / `PlaceholderText` → `Placeholder`；
+    `ControlAllowClear` / `InputAllowClear` → `AllowClear`
+  - `InputNumberRange` / `InputNumberStep` → `NumberRange` / `NumberStep`
+  - `ControlLabel` / `InputLabel` → `AriaLabel`（本就是无障碍标签，名字如实）
+  - `ControlInvalid` → `Invalid`（在输入框上与 `InputError()` 等价）；`ControlMaxCount` → `MaxCount`
 - **`Message` / `Notify` 支持 key 与手动关闭**：新增 `MessageKey` /
   `NotifyKey`（相同 key 就地更新，antd message key）与
   `Dismiss(c, key)`；未指定 key 时改用单调递增序号，修复「两条相同文案
@@ -106,7 +117,7 @@
 - **ColorPicker 触发器高度回归 antd 规格**（24px → 32px，见 SizeKind 条目）。
 - **三处注释与实现不符**：`trimName`（「保留末 3 个字符扩展名」→ 实际是
   前缀截断加省略号）、`NumberInput` 文档残留旧名 `NumberInputV`、
-  `InputSuffix` / `InputAllowClear` 文档错位。
+  `InputSuffix` / `AllowClear` 文档错位。
 
 ### 说明
 
@@ -174,8 +185,8 @@
 
   | 旧签名 | 新签名 |
   | --- | --- |
-  | `NumberInputV(c, &v, lo, hi, step, opts...)` | `NumberInputV(c, &v, InputNumberRange(lo, hi), InputNumberStep(step), opts...)` |
-  | `NumberInput(c, &v, lo, hi, step, opts...)` | `NumberInput(c, &v, InputNumberRange(lo, hi), InputNumberStep(step), opts...)` |
+  | `NumberInputV(c, &v, lo, hi, step, opts...)` | `NumberInputV(c, &v, NumberRange(lo, hi), NumberStep(step), opts...)` |
+  | `NumberInput(c, &v, lo, hi, step, opts...)` | `NumberInput(c, &v, NumberRange(lo, hi), NumberStep(step), opts...)` |
   | `Stepper(c, &v, lo, hi, step, opts...)` | `Stepper(c, &v, NumberRange(lo, hi), NumberStep(step), opts...)` |
   | `StepSlider(c, &v, lo, hi, step, opts...)` | `StepSlider(c, &v, NumberRange(lo, hi), NumberStep(step), opts...)` |
   | `RangeSlider(c, &lo, &hi, lo, hi, step, opts...)` | `RangeSlider(c, &lo, &hi, NumberRange(lo, hi), NumberStep(step), opts...)` |
@@ -252,11 +263,11 @@
 - **控件能力**：`DateRangePicker`（起止倒挂自动交换）；`TableColumn.Comparator` 自定义排序比较器；`PaginationQuickJumper` 页码快跳；`FormItemDepends` 跨字段校验；`SkeletonActive` 呼吸动画；`UploadPicker` 可注入文件选择器（绕开阻塞式系统对话框，Tester 可回归）。
 - **自绘统一**：`AutoComplete` 不再透传原生，改走自绘触发器 + 候选面板（与 Select 同款观感），按输入过滤候选（antd 默认 filterOption）。
 - **动效**：Carousel 切页滑入（250ms，ReduceMotion 直接就位）；Descriptions bordered 真实网格线 + 浅灰标签列；ImageEl 预览工具条（缩小 / 放大 / 旋转 / 重置）。
-- **无障碍**：Switch（RoleSwitch + 朗读名）、分页箭头（上一页 / 下一页）、Image 预览按钮补 `Label`；新增 `ControlLabel` 选项与 `TestAccessibilityRoles` 回归。
+- **无障碍**：Switch（RoleSwitch + 朗读名）、分页箭头（上一页 / 下一页）、Image 预览按钮补 `Label`；新增 `AriaLabel` 选项与 `TestAccessibilityRoles` 回归。
 - **工程**：CI 新增 golangci-lint（`.golangci.yml`，当前 0 告警）、`-race` 竞态检测与覆盖率统计；`skip2/go-qrcode` 内化到 `internal/qrcode`（MIT，保留 LICENSE），本库实现零第三方依赖；新增 `BenchmarkSelect1k` / `BenchmarkInput` / `BenchmarkSkeleton` 渲染基准；动画示例冒烟回归（推进时间多帧渲染 + 帧收敛断言）；Select / Combobox 键盘导航测试；Gallery 基线新增「暗色 × 紧凑 × 大字号」组合（基线平台首跑生成）；wasm 在线预览支持 `#/页名` 深链直达控件页；补 `CONTRIBUTING.md` / `SECURITY.md` 与 API 弃用策略。
-- **控件能力补全（对齐 antd）**：`ControlLoading`（Switch 加载态，轨道内旋转指示、期间不可切换）、`SliderMarks`（滑轨刻度标注）、`TreeAllExpanded`（受控展开，外部布尔值统一控制全部分支）。
+- **控件能力补全（对齐 antd）**：`Loading`（Switch 加载态，轨道内旋转指示、期间不可切换）、`SliderMarks`（滑轨刻度标注）、`TreeAllExpanded`（受控展开，外部布尔值统一控制全部分支）。
 - **示例补全**：按钮式单选（ToggleGroup 等价 Radio.Button 组）、开关加载中、滑块刻度、受控展开树；示例总数达 291 片段 / 99 控件页。
-- **能力补全（对齐 antd v5）**：Table 自定义单元格 `TableRender` + 分页 `TablePagination` + 虚拟滚动 `TableVirtual`；Form 即时校验 `FormItemValue`/`FormItemRules`（必填/长度/正则/自定义）；`SelectMulti` 多选、`SelectSearch` 可搜索下拉；Tabs `TabsOnChange`/`TabsCard`；Pagination `Disabled`/`ShowTotal`/`PageSize`；Carousel `Autoplay`/`Arrows`/`Dots`；Upload `Extensions`/`MaxCount`；Transfer `Searchable`；`BadgeStatus` 状态点；Statistic `Formatter` 与千分位；Timeline `Pending` 待办节点；Message/Notify 类型与时长；Notification 类型图标；选择类控件统一占位 `ControlPlaceholder`。
+- **能力补全（对齐 antd v5）**：Table 自定义单元格 `TableRender` + 分页 `TablePagination` + 虚拟滚动 `TableVirtual`；Form 即时校验 `FormItemValue`/`FormItemRules`（必填/长度/正则/自定义）；`SelectMulti` 多选、`SelectSearch` 可搜索下拉；Tabs `TabsOnChange`/`TabsCard`；Pagination `Disabled`/`ShowTotal`/`PageSize`；Carousel `Autoplay`/`Arrows`/`Dots`；Upload `Extensions`/`MaxCount`；Transfer `Searchable`；`BadgeStatus` 状态点；Statistic `Formatter` 与千分位；Timeline `Pending` 待办节点；Message/Notify 类型与时长；Notification 类型图标；选择类控件统一占位 `Placeholder`。
 - **Gallery 示例**：为新能力补齐 14 个示例（Tabs 卡片式页签、Pagination 选项、Select 多选与可搜索、Badge 状态徽标、Timeline 待办节点、Statistic 格式化、Form 即时校验、Notification 类型、Table 行多选与自定义单元格、Upload 类型与数量限制、Transfer 搜索、Carousel 箭头与自动播放），全部随页入库、代码即源码。
 
 ### 修复

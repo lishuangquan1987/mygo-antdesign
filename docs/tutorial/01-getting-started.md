@@ -103,12 +103,12 @@ func main() {
 				ant.Card(c, "注册", func() {
 					ant.Form(c, func() {
 						ant.FormItem(c, "用户名", func() {
-							ant.TextInput(c, &f.name, ant.PlaceholderText("2–20 个字符"))
+							ant.TextInput(c, &f.name, ant.Placeholder("2–20 个字符"))
 						},
 							ant.FormItemValue(func() string { return f.name }), // 校验读取的当前值
 							ant.FormItemRules(ant.FormRule{Required: true, MinLen: 2, MaxLen: 20}))
 						ant.FormItem(c, "邮箱", func() {
-							ant.TextInput(c, &f.email, ant.PlaceholderText("name@example.com"))
+							ant.TextInput(c, &f.email, ant.Placeholder("name@example.com"))
 						},
 							ant.FormItemValue(func() string { return f.email }),
 							ant.FormItemRules(ant.FormRule{Required: true, Pattern: emailPattern, PatternHint: "邮箱格式不正确"}))

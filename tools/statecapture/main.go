@@ -46,7 +46,7 @@ func specs() []spec {
 // buttonSpecs Button：五种 type × danger，以及加载中/禁用静态态。
 func buttonSpecs() []spec {
 	label := "保存"
-	mk := func(name string, opts ...ant.ButtonOption) spec {
+	mk := func(name string, opts ...ant.ControlOption) spec {
 		return spec{
 			file:  "button-" + name,
 			label: label,
@@ -56,7 +56,7 @@ func buttonSpecs() []spec {
 		}
 	}
 	// static 用于禁用/加载中：不模拟 hover/pressed/focus。
-	static := func(name string, opts ...ant.ButtonOption) spec {
+	static := func(name string, opts ...ant.ControlOption) spec {
 		s := mk(name, opts...)
 		s.label = ""
 		return s
@@ -95,11 +95,11 @@ func buttonSpecs() []spec {
 func inputSpecs() []spec {
 	view := func(c *ui.Context) {
 		v := ""
-		ant.TextInput(c, &v, ant.InputLabel("邮箱"), ant.PlaceholderText("请输入邮箱"))
+		ant.TextInput(c, &v, ant.AriaLabel("邮箱"), ant.Placeholder("请输入邮箱"))
 	}
 	disabled := func(c *ui.Context) {
 		v := ""
-		ant.TextInput(c, &v, ant.InputLabel("邮箱"), ant.PlaceholderText("禁用状态"), ant.InputDisabled(true))
+		ant.TextInput(c, &v, ant.AriaLabel("邮箱"), ant.Placeholder("禁用状态"), ant.Disabled(true))
 	}
 	return []spec{
 		{file: "input-default", label: "请输入邮箱", view: view},

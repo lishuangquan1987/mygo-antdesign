@@ -105,7 +105,7 @@ func TestWriteDocsScreenshots(t *testing.T) {
 		col := ui.Column(c).Gap(t.Space(3)).Padding(t.Space(6)).FillWidth()
 		col.Children(func() {
 			ant.Title(c, "登录", ant.H2)
-			ant.TextInput(c, &name, ant.PlaceholderText("用户名"))
+			ant.TextInput(c, &name, ant.Placeholder("用户名"))
 			ant.Checkbox(c, &remember, "记住我")
 			ant.Button(c, "登录", ant.Primary())
 		})

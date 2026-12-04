@@ -66,12 +66,12 @@ func Mentions(c *ui.Context, value *string, options []string, opts ...ControlOpt
 		if cfg.ph != "" {
 			ph = cfg.ph
 		}
-		opts := []TextInputOption{PlaceholderText(ph)}
+		opts := []ControlOption{Placeholder(ph)}
 		if cfg.disabled {
-			opts = append(opts, InputDisabled(true))
+			opts = append(opts, Disabled(true))
 		}
 		if cfg.onChg != nil {
-			opts = append(opts, OnChanged(cfg.onChg))
+			opts = append(opts, OnChange(cfg.onChg))
 		}
 		field = TextInput(c, value, opts...)
 	})

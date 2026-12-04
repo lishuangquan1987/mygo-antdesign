@@ -40,10 +40,17 @@
 
 ### 2.3 API 约定
 
-- 函数式选项：`type Option func(*config)`，如 `ant.Button(c, "保存", ant.Primary(), ant.Size(ant.Small))`。
+- 函数式选项：`type XxxOption func(*config)`，如 `ant.Button(c, "保存", ant.Primary(), ant.Size(ant.Small))`。
+- **Option 体系统一（1.0 冻结公约）**：按钮、选择类、输入类共用一个 `ControlOption`（配置为
+  `controlConfig`，只增字段不改语义）。同一语义的选项在所有这些控件上**同名可用**：
+  `Size` / `Disabled` / `Loading` / `OnChange` / `Placeholder` / `AllowClear` / `AriaLabel` /
+  `Invalid`。**禁止**再为某类控件另起平行的 Option 类型或加 `Control` / `Input` 前缀的同义
+  选项（如 `ControlSize` / `InputSize` 均已删除）；新增控件有专属选项时直接加到 `controlConfig`
+  并返回 `ControlOption`。Table / Modal / Drawer 等配置量大、语义独立的控件仍用各自的
+  `XxxOption`。
 - **参数规则**：只把「必要状态」（`&value` 指针、`label`、`columns`、`n`、`item` 回调）放位置参数，
   **最多 3 个**；可选的取值范围、步长、外观、行为一律走 Option（如 `NumberInput(c, &v,
-  ant.InputNumberRange(0, 100), ant.InputNumberStep(5))`、`Stepper(c, &n, ant.NumberRange(0, 10))`）。
+  ant.NumberRange(0, 100), ant.NumberStep(5))`、`Stepper(c, &n, ant.NumberRange(0, 10))`）。
   新增构造函数若需要第 4 个位置参数，说明该状态其实可选，应做成 Option。
 - 控件返回 `ui.Element`，与 MyGo 组合方式一致。
 - 有状态项用 `*T` 绑定 + `ui.Local`，与 MyGo 原生一致。

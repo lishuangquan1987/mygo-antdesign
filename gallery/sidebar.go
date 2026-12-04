@@ -58,8 +58,8 @@ func (g *Gallery) sidebar(c *ui.Context) {
 					g.query = ""
 				}
 			}),
-			ant.PlaceholderText("搜索控件 / 分类"),
-			ant.InputLabel("搜索控件"),
+			ant.Placeholder("搜索控件 / 分类"),
+			ant.AriaLabel("搜索控件"),
 		).Width(t.Space(56)).Margin(0, t.Space(4))
 
 		// 目录。顶部留白 Space(2)：搜索框与「组件总览」之间需要呼吸空间，

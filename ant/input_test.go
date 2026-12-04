@@ -14,7 +14,7 @@ func TestInputRendersAndTypes(t *testing.T) {
 	v := ""
 	view := func(c *ui.Context) {
 		ant.Apply(c, ant.Light())
-		ant.TextInput(c, &v, ant.PlaceholderText("请输入姓名"))
+		ant.TextInput(c, &v, ant.Placeholder("请输入姓名"))
 	}
 	tt := ui.NewTester(view, 320, 120)
 	tt.Frame()
@@ -29,8 +29,8 @@ func TestInputOnChangedAndOnSubmit(t *testing.T) {
 	view := func(c *ui.Context) {
 		ant.Apply(c, ant.Light())
 		ant.TextInput(c, &v,
-			ant.PlaceholderText("姓名"),
-			ant.OnChanged(func() { changed++ }),
+			ant.Placeholder("姓名"),
+			ant.OnChange(func() { changed++ }),
 			ant.OnSubmit(func() { submitted++ }))
 	}
 	tt := ui.NewTester(view, 320, 120)
@@ -40,7 +40,7 @@ func TestInputOnChangedAndOnSubmit(t *testing.T) {
 	tt.Type("go")
 	tt.Frame()
 	if changed == 0 {
-		t.Error("OnChanged 未触发")
+		t.Error("OnChange 未触发")
 	}
 	if submitted != 0 {
 		t.Errorf("未按 Enter 时 OnSubmit 不应触发")
@@ -57,8 +57,8 @@ func TestInputDisabled(t *testing.T) {
 	v := ""
 	view := func(c *ui.Context) {
 		ant.Apply(c, ant.Light())
-		ant.TextInput(c, &v, ant.InputDisabled(true),
-			ant.OnChanged(func() { changed++ }))
+		ant.TextInput(c, &v, ant.Disabled(true),
+			ant.OnChange(func() { changed++ }))
 	}
 	tt := ui.NewTester(view, 320, 120)
 	tt.Frame()
@@ -66,7 +66,7 @@ func TestInputDisabled(t *testing.T) {
 	tt.Type("x")
 	tt.Frame()
 	if changed != 0 {
-		t.Error("禁用输入框不应触发 OnChanged")
+		t.Error("禁用输入框不应触发 OnChange")
 	}
 }
 
@@ -75,21 +75,21 @@ func TestTextAreaAndSearchAndNumber(t *testing.T) {
 	num := 8080.0
 	view := func(c *ui.Context) {
 		ant.Apply(c, ant.Light())
-		ant.TextArea(c, &bio, ant.Rows(3), ant.PlaceholderText("介绍一下自己"))
-		ant.SearchInput(c, &query, ant.PlaceholderText("搜索…"))
-		ant.NumberInput(c, &num, ant.InputNumberRange(1, 65535))
+		ant.TextArea(c, &bio, ant.Rows(3), ant.Placeholder("介绍一下自己"))
+		ant.SearchInput(c, &query, ant.Placeholder("搜索…"))
+		ant.NumberInput(c, &num, ant.NumberRange(1, 65535))
 	}
 	tt := ui.NewTester(view, 360, 280)
 	tt.Frame()
 	if tt.FramePending() {
 		t.Error("录入控件持续请求帧")
 	}
-	// 数字输入修改值应回调 OnChanged。
+	// 数字输入修改值应回调 OnChange。
 	changed := 0
 	view2 := func(c *ui.Context) {
 		ant.Apply(c, ant.Light())
 		ant.NumberInput(c, &num,
-			ant.InputLabel("端口"), ant.OnChanged(func() { changed++ }))
+			ant.AriaLabel("端口"), ant.OnChange(func() { changed++ }))
 	}
 	tt2 := ui.NewTester(view2, 240, 100)
 	tt2.Frame()
@@ -102,7 +102,7 @@ func TestTextAreaAndSearchAndNumber(t *testing.T) {
 	tt2.Type("42")
 	tt2.Frame()
 	if changed == 0 {
-		t.Error("NumberInput 修改值未触发 OnChanged")
+		t.Error("NumberInput 修改值未触发 OnChange")
 	}
 }
 
@@ -119,8 +119,8 @@ func TestInputFollowsThemeAndDensity(t *testing.T) {
 		n := 1.0
 		view := func(c *ui.Context) {
 			ant.Apply(c, token)
-			ant.TextInput(c, &v, ant.PlaceholderText("标准"))
-			ant.TextInput(c, &v, ant.InputSize(ant.Small), ant.PasswordInput())
+			ant.TextInput(c, &v, ant.Placeholder("标准"))
+			ant.TextInput(c, &v, ant.Size(ant.Small), ant.PasswordInput())
 			ant.TextArea(c, &v, ant.Rows(2))
 			ant.SearchInput(c, &v)
 			ant.NumberInput(c, &n)

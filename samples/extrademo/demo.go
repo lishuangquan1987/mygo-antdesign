@@ -488,7 +488,7 @@ func RateReadonlyDemo(c *ui.Context) {
 	col := ui.Column(c).FillWidth()
 	score := ui.Local(col, "ant.sample.ant.ratereadonly", func() int { return 3 })
 	col.Children(func() {
-		ant.Rating(c, score, 5, ant.ControlDisabled(true))
+		ant.Rating(c, score, 5, ant.Disabled(true))
 	})
 }
 
@@ -510,7 +510,7 @@ func ToggleGroupDisabledDemo(c *ui.Context) {
 	col := ui.Column(c)
 	sel := ui.Local(col, "ant.sample.ant.tgdis", func() int { return 1 })
 	col.Children(func() {
-		ant.ToggleGroup(c, sel, []string{"左", "中", "右"}, ant.ControlDisabled(true))
+		ant.ToggleGroup(c, sel, []string{"左", "中", "右"}, ant.Disabled(true))
 	})
 }
 
@@ -524,8 +524,8 @@ func ToggleDisabledDemo(c *ui.Context) {
 	col.Children(func() {
 		row := ui.Row(c).Gap(c.Theme().Space(2))
 		row.Children(func() {
-			ant.Toggle(c, on, "B", ant.ControlDisabled(true))
-			ant.Toggle(c, off, "I", ant.ControlDisabled(true))
+			ant.Toggle(c, on, "B", ant.Disabled(true))
+			ant.Toggle(c, off, "I", ant.Disabled(true))
 		})
 	})
 }

@@ -138,7 +138,7 @@ func Variants(c *ui.Context) {
 func ColorVariant(c *ui.Context) {
 	variants := []struct {
 		label string
-		opt   ant.ButtonOption
+		opt   ant.ControlOption
 	}{
 		{"实心 Solid", ant.Variant(ant.VariantSolid)},
 		{"描边 Outlined", nil},
@@ -173,7 +173,7 @@ func ColorVariant(c *ui.Context) {
 						SingleLine()
 				})
 				for _, cl := range colors {
-					opts := []ant.ButtonOption{ant.Color(cl.color)}
+					opts := []ant.ControlOption{ant.Color(cl.color)}
 					if v.opt != nil {
 						opts = append(opts, v.opt)
 					}
@@ -242,7 +242,7 @@ func Sizes(c *ui.Context) {
 // sample:disabled
 func Disabled(c *ui.Context) {
 	// 每行一对：正常态 + 禁用态；nil 表示默认 type。
-	rows := [][]ant.ButtonOption{
+	rows := [][]ant.ControlOption{
 		{ant.Primary()},
 		{},
 		{ant.Dashed()},

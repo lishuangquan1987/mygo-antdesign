@@ -33,7 +33,7 @@ func View(c *ui.Context) {
     ant.Apply(c, ant.Light(ant.WithPrimary(ui.Hex("#1677ff"))))
 
     ant.Button(c, "保存", ant.Primary(), ant.OnClick(app.save))
-    ant.TextInput(c, &app.name, ant.PlaceholderText("项目名称"))
+    ant.TextInput(c, &app.name, ant.Placeholder("项目名称"))
     ant.Table(c, columns, app.rows, ant.TableVirtual(400))
 }
 ```
@@ -131,7 +131,7 @@ func (a *App) View(c *ui.Context) {
 
 	col := ui.Column(c).Padding(c.Theme().Space(6)).Gap(c.Theme().Space(3))
 	col.Children(func() {
-		ant.TextInput(c, &a.name, ant.PlaceholderText("项目名称"))
+		ant.TextInput(c, &a.name, ant.Placeholder("项目名称"))
 		ant.Button(c, "保存", ant.Primary(), ant.OnClick(func() { a.saved = a.name }))
 		if a.saved != "" {
 			ant.Alert(c, "已保存："+a.saved, ant.AlertTypeOpt(ant.AlertSuccess))
@@ -149,7 +149,7 @@ func main() {
 
 ## 七、现状与坦白
 
-- **0.x**：公开 API 在 1.0 前仍会调整。最近一次是统一参数风格 —— 位置参数最多 3 个，取值范围/步长/外观全部走 Option（`NumberInput(c, &v, ant.InputNumberRange(0, 100))`），迁移对照写在 CHANGELOG。
+- **0.x**：公开 API 在 1.0 前仍会调整。最近一次是统一参数风格 —— 位置参数最多 3 个，取值范围/步长/外观全部走 Option（`NumberInput(c, &v, ant.NumberRange(0, 100))`），迁移对照写在 CHANGELOG。
 - 测试覆盖率 85.6%，`gofmt` / `vet` / `golangci-lint` / 样式铁律 / 截图基线 / 竞态检测全部在 CI 里。
 - 短板：英文文档还在补（README 有英文版，Godoc 注释以中文为主）；跨平台基线目前是容差守卫，不是逐字节。
 - 不做的事：不 Fork MyGo、不引入 cgo、不伪造 Web 概念的同名控件（App / ConfigProvider）。

@@ -48,9 +48,9 @@ func ExampleTextInput() {
 	changed := 0
 	view := func(c *ui.Context) {
 		ant.Apply(c, ant.Light())
-		ant.TextInput(c, &name, ant.PlaceholderText("用户名"),
-			ant.OnChanged(func() { changed++ }))
-		ant.TextInput(c, &name, ant.InputDisabled(true), ant.PlaceholderText("禁用"))
+		ant.TextInput(c, &name, ant.Placeholder("用户名"),
+			ant.OnChange(func() { changed++ }))
+		ant.TextInput(c, &name, ant.Disabled(true), ant.Placeholder("禁用"))
 	}
 	tt := ui.NewTester(view, 240, 100)
 	tt.Frame()
@@ -143,15 +143,15 @@ func ExampleSelect() {
 }
 
 // 多选下拉：选中项以标签形式排在触发器内，点标签上的 × 单独移除，
-// ControlMaxCount 可限制上限。
+// MaxCount 可限制上限。
 func ExampleSelectMulti() {
 	tags := []string{}
 	calls := 0
 	view := func(c *ui.Context) {
 		ant.Apply(c, ant.Light())
 		ant.SelectMulti(c, &tags, []string{"前端", "后端", "设计"},
-			ant.ControlPlaceholder("选择岗位"),
-			ant.ControlMaxCount(2),
+			ant.Placeholder("选择岗位"),
+			ant.MaxCount(2),
 			ant.OnChange(func() { calls++ }))
 	}
 	tt := ui.NewTester(view, 360, 320)

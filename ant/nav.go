@@ -221,8 +221,8 @@ const (
 
 type dropdownConfig struct {
 	disabled bool
-	trigger  Trigger        // 默认 TriggerHover（antd trigger）
-	button   []ButtonOption // 触发按钮外观（默认 default 型 + 下拉箭头）
+	trigger  Trigger         // 默认 TriggerHover（antd trigger）
+	button   []ControlOption // 触发按钮外观（默认 default 型 + 下拉箭头）
 	// leaveDelay 悬停模式的关闭延迟（antd mouseLeaveDelay，默认 150ms）；
 	// 轮询间隔（20ms）保持内置。
 	leaveDelay time.Duration
@@ -246,7 +246,7 @@ func DropdownDelay(d time.Duration) DropdownOption {
 // DropdownButton 自定义触发按钮外观（在默认的「default 型 + 下拉箭头」之上叠加）：
 //
 //	ant.Dropdown(c, "更多操作", items, ant.DropdownButton(ant.Text()))
-func DropdownButton(opts ...ButtonOption) DropdownOption {
+func DropdownButton(opts ...ControlOption) DropdownOption {
 	return func(c *dropdownConfig) { c.button = append(c.button, opts...) }
 }
 
@@ -285,7 +285,7 @@ func Dropdown(c *ui.Context, label string, items []MenuItemData, opts ...Dropdow
 	host.Children(func() {
 		anchor = ui.Row(c)
 		anchor.Children(func() {
-			btnOpts := []ButtonOption{WithIcon(Down), IconPlacement(IconPlacementEnd)}
+			btnOpts := []ControlOption{WithIcon(Down), IconPlacement(IconPlacementEnd)}
 			if cfg.trigger == TriggerClick {
 				btnOpts = append(btnOpts, OnClick(func() { *open = !*open }))
 			}
@@ -595,7 +595,7 @@ func Pagination(c *ui.Context, current *int, total int, opts ...PaginationOption
 				ui.Text(c, internal.Loc().PaginationJumpTo).TextColor(t.Text).FontSize(t.FontSize).SingleLine()
 				box := ui.Row(c).Width(t.Space(12))
 				box.Children(func() {
-					TextInput(c, jump, InputSize(Middle), InputLabel(internal.Loc().PaginationJumpLabel), OnSubmit(func() {
+					TextInput(c, jump, Size(Middle), AriaLabel(internal.Loc().PaginationJumpLabel), OnSubmit(func() {
 						if n, err := strconv.Atoi(strings.TrimSpace(*jump)); err == nil {
 							if n < 1 {
 								n = 1

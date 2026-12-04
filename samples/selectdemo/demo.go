@@ -113,7 +113,7 @@ func Demo() samples.WidgetDemo {
 			},
 			{
 				Title:       "开关加载中",
-				Description: "ControlLoading 在切换请求期间显示加载指示，期间不可切换。",
+				Description: "Loading 在切换请求期间显示加载指示，期间不可切换。",
 				Code:        samples.Extract(demoSrc, "switchloading"),
 				View:        SwitchLoadingDemo,
 				Page:        "Switch",
@@ -155,7 +155,7 @@ func Demo() samples.WidgetDemo {
 			},
 			{
 				Title:       "提及候选",
-				Description: "Mentions 输入 @ 弹出候选，ControlPlaceholder 定制占位文字。",
+				Description: "Mentions 输入 @ 弹出候选，Placeholder 定制占位文字。",
 				Code:        samples.Extract(demoSrc, "mentionsopts"),
 				View:        MentionsOptsDemo,
 				Page:        "Mentions",
@@ -190,7 +190,7 @@ func Demo() samples.WidgetDemo {
 			},
 			{
 				Title:       "轨道文字与尺寸",
-				Description: "SwitchCheckedChildren / SwitchUncheckedChildren 在轨道内显示文字；ControlSize(Small) 为小号开关（28×16）。",
+				Description: "SwitchCheckedChildren / SwitchUncheckedChildren 在轨道内显示文字；Size(Small) 为小号开关（28×16）。",
 				Code:        samples.Extract(demoSrc, "switchchildren"),
 				View:        SwitchChildrenDemo,
 				Page:        "Switch",
@@ -232,7 +232,7 @@ func Demo() samples.WidgetDemo {
 			},
 			{
 				Title:       "下拉尺寸",
-				Description: "ControlSize 三档：小 / 中 / 大。",
+				Description: "Size 三档：小 / 中 / 大。",
 				Code:        samples.Extract(demoSrc, "selectsize"),
 				View:        SelectSizeDemo,
 				Page:        "Select",
@@ -253,14 +253,14 @@ func Demo() samples.WidgetDemo {
 			},
 			{
 				Title:       "校验失败",
-				Description: "ControlInvalid 让下拉描边变红，配合错误提示。",
+				Description: "Invalid 让下拉描边变红，配合错误提示。",
 				Code:        samples.Extract(demoSrc, "selectinvalid"),
 				View:        SelectInvalidDemo,
 				Page:        "Select",
 			},
 			{
 				Title:       "多选上限",
-				Description: "ControlMaxCount 限定最多选两项，超出不再接受。",
+				Description: "MaxCount 限定最多选两项，超出不再接受。",
 				Code:        samples.Extract(demoSrc, "maxcount"),
 				View:        MaxCountDemo,
 				Page:        "Select",
@@ -274,14 +274,14 @@ func Demo() samples.WidgetDemo {
 			},
 			{
 				Title:       "可清除下拉",
-				Description: "ControlAllowClear 一键清空已选值。",
+				Description: "AllowClear 一键清空已选值。",
 				Code:        samples.Extract(demoSrc, "selectclear"),
 				View:        SelectClearDemo,
 				Page:        "Select",
 			},
 			{
 				Title:       "分组加可清除",
-				Description: "SelectGrouped 配 ControlAllowClear：分组候选 + 一键清空。",
+				Description: "SelectGrouped 配 AllowClear：分组候选 + 一键清空。",
 				Code:        samples.Extract(demoSrc, "selectgroupclear"),
 				View:        SelectGroupClearDemo,
 				Page:        "Select",
@@ -298,7 +298,7 @@ func CheckboxDemo(c *ui.Context) {
 	all := ui.Local(col, "ant.sample.select.all", func() ui.CheckState { return ui.CheckMixed })
 	col.Children(func() {
 		ant.Checkbox(c, agree, "同意用户协议")
-		ant.Checkbox(c, agree, "同意隐私政策", ant.ControlDisabled(true))
+		ant.Checkbox(c, agree, "同意隐私政策", ant.Disabled(true))
 		ant.CheckboxState(c, all, "全选（三态）")
 	})
 }
@@ -367,7 +367,7 @@ func SelectDemo(c *ui.Context) {
 	col.Children(func() {
 		ant.Select(c, city, []string{"北京", "上海", "广州", "深圳"}, ant.OnChange(func() {}))
 		ant.Combobox(c, cmd, []string{"重启服务", "重启网关", "重启集群"},
-			ant.ControlPlaceholder("输入或选择命令"), ant.OnChange(func() {}))
+			ant.Placeholder("输入或选择命令"), ant.OnChange(func() {}))
 	})
 }
 
@@ -452,8 +452,8 @@ func DisabledDemo(c *ui.Context) {
 			ant.Radio(c, pick, "A", "正常选项")
 		})
 		ant.RadioGroup(c, func() {
-			ant.Radio(c, pickDis, "C", "禁用选中", ant.ControlDisabled(true))
-			ant.Radio(c, pickDis, "D", "禁用未选", ant.ControlDisabled(true))
+			ant.Radio(c, pickDis, "C", "禁用选中", ant.Disabled(true))
+			ant.Radio(c, pickDis, "D", "禁用未选", ant.Disabled(true))
 		})
 	})
 }
@@ -466,9 +466,9 @@ func SwitchDisabledDemo(c *ui.Context) {
 	on := ui.Local(row, "ant.sample.select.dis.on", func() bool { return true })
 	off := ui.Local(row, "ant.sample.select.dis.off", func() bool { return false })
 	row.Children(func() {
-		ant.Switch(c, on, ant.ControlDisabled(true))
-		ant.Switch(c, off, ant.ControlDisabled(true))
-		ant.SwitchWithLabel(c, on, "自动保存", ant.ControlDisabled(true))
+		ant.Switch(c, on, ant.Disabled(true))
+		ant.Switch(c, off, ant.Disabled(true))
+		ant.SwitchWithLabel(c, on, "自动保存", ant.Disabled(true))
 	})
 }
 
@@ -479,7 +479,7 @@ func SwitchLoadingDemo(c *ui.Context) {
 	row := ui.Row(c).Gap(c.Theme().Space(4)).AlignItems(ui.Center)
 	busy := ui.Local(row, "ant.sample.select.swload", func() bool { return true })
 	row.Children(func() {
-		ant.SwitchWithLabel(c, busy, "同步中…", ant.ControlLoading(true))
+		ant.SwitchWithLabel(c, busy, "同步中…", ant.Loading(true))
 	})
 }
 
@@ -504,8 +504,8 @@ func SliderDisabledDemo(c *ui.Context) {
 	vol := ui.Local(col, "ant.sample.select.dis.vol", func() float64 { return 30 })
 	score := ui.Local(col, "ant.sample.select.dis.score", func() int { return 3 })
 	col.Children(func() {
-		ant.Slider(c, vol, 0, 100, ant.ControlDisabled(true)).FillWidth()
-		ant.Rating(c, score, 5, ant.ControlDisabled(true))
+		ant.Slider(c, vol, 0, 100, ant.Disabled(true)).FillWidth()
+		ant.Rating(c, score, 5, ant.Disabled(true))
 	})
 }
 
@@ -516,7 +516,7 @@ func SegmentedDisabledDemo(c *ui.Context) {
 	row := ui.Row(c)
 	tab := ui.Local(row, "ant.sample.select.dis.tab", func() int { return 1 })
 	row.Children(func() {
-		ant.Segmented(c, tab, []string{"全部", "进行中", "已完成"}, ant.ControlDisabled(true))
+		ant.Segmented(c, tab, []string{"全部", "进行中", "已完成"}, ant.Disabled(true))
 	})
 }
 
@@ -528,8 +528,8 @@ func SelectDisabledDemo(c *ui.Context) {
 	city := ui.Local(col, "ant.sample.select.dis.city", func() string { return "上海" })
 	cmd := ui.Local(col, "ant.sample.select.dis.cmd", func() string { return "" })
 	col.Children(func() {
-		ant.Select(c, city, []string{"北京", "上海", "广州", "深圳"}, ant.ControlDisabled(true))
-		ant.Combobox(c, cmd, []string{"重启服务", "重启网关"}, ant.ControlDisabled(true))
+		ant.Select(c, city, []string{"北京", "上海", "广州", "深圳"}, ant.Disabled(true))
+		ant.Combobox(c, cmd, []string{"重启服务", "重启网关"}, ant.Disabled(true))
 	})
 }
 
@@ -541,8 +541,8 @@ func CheckboxDisabledDemo(c *ui.Context) {
 	on := ui.Local(col, "ant.sample.select.dis.cb1", func() bool { return true })
 	off := ui.Local(col, "ant.sample.select.dis.cb2", func() bool { return false })
 	col.Children(func() {
-		ant.Checkbox(c, on, "已勾选（禁用）", ant.ControlDisabled(true))
-		ant.Checkbox(c, off, "未勾选（禁用）", ant.ControlDisabled(true))
+		ant.Checkbox(c, on, "已勾选（禁用）", ant.Disabled(true))
+		ant.Checkbox(c, off, "未勾选（禁用）", ant.Disabled(true))
 	})
 }
 
@@ -568,7 +568,7 @@ func MentionsOptsDemo(c *ui.Context) {
 	col := ui.Column(c).FillWidth()
 	v := ui.Local(col, "ant.sample.select.mentions2", func() string { return "" })
 	col.Children(func() {
-		ant.Mentions(c, v, []string{"张三", "李四", "王五"}, ant.ControlPlaceholder("输入 @ 召唤成员"))
+		ant.Mentions(c, v, []string{"张三", "李四", "王五"}, ant.Placeholder("输入 @ 召唤成员"))
 	})
 }
 
@@ -579,7 +579,7 @@ func MultiDisabledDemo(c *ui.Context) {
 	col := ui.Column(c).FillWidth()
 	tags := ui.Local(col, "ant.sample.select.mdis", func() []string { return []string{"北京", "上海"} })
 	col.Children(func() {
-		ant.SelectMulti(c, tags, []string{"北京", "上海", "广州", "深圳"}, ant.ControlDisabled(true))
+		ant.SelectMulti(c, tags, []string{"北京", "上海", "广州", "深圳"}, ant.Disabled(true))
 	})
 }
 
@@ -590,7 +590,7 @@ func AutoSuggestDemo(c *ui.Context) {
 	col := ui.Column(c).FillWidth()
 	v := ui.Local(col, "ant.sample.select.autosug", func() string { return "" })
 	col.Children(func() {
-		ant.Autocomplete(c, v, []string{"北京", "上海", "广州", "深圳"}, ant.ControlPlaceholder("输入城市名"))
+		ant.Autocomplete(c, v, []string{"北京", "上海", "广州", "深圳"}, ant.Placeholder("输入城市名"))
 	})
 }
 
@@ -601,7 +601,7 @@ func SelectSearchDemo2(c *ui.Context) {
 	col := ui.Column(c).FillWidth()
 	v := ui.Local(col, "ant.sample.select.ss2", func() string { return "" })
 	col.Children(func() {
-		ant.SelectSearch(c, v, []string{"北京", "上海", "广州", "深圳", "杭州", "成都"}, ant.ControlPlaceholder("输入关键字"))
+		ant.SelectSearch(c, v, []string{"北京", "上海", "广州", "深圳", "杭州", "成都"}, ant.Placeholder("输入关键字"))
 	})
 }
 
@@ -613,8 +613,8 @@ func SwitchLabelDemo(c *ui.Context) {
 	on := ui.Local(row, "ant.sample.select.swl1", func() bool { return true })
 	off := ui.Local(row, "ant.sample.select.swl2", func() bool { return false })
 	row.Children(func() {
-		ant.SwitchWithLabel(c, on, "已启用（禁用）", ant.ControlDisabled(true))
-		ant.SwitchWithLabel(c, off, "已停用（禁用）", ant.ControlDisabled(true))
+		ant.SwitchWithLabel(c, on, "已启用（禁用）", ant.Disabled(true))
+		ant.SwitchWithLabel(c, off, "已停用（禁用）", ant.Disabled(true))
 	})
 }
 
@@ -635,8 +635,8 @@ func SwitchChildrenDemo(c *ui.Context) {
 		})
 		// 小号开关（antd size="small"）。
 		ant.Space(c, ant.GapUnits(2)).Children(func() {
-			ant.Switch(c, s1, ant.ControlSize(ant.Small))
-			ant.Switch(c, s2, ant.ControlSize(ant.Small))
+			ant.Switch(c, s1, ant.Size(ant.Small))
+			ant.Switch(c, s2, ant.Size(ant.Small))
 		})
 	})
 }
@@ -694,7 +694,7 @@ func ComboboxCustomDemo(c *ui.Context) {
 	col := ui.Column(c).FillWidth()
 	v := ui.Local(col, "ant.sample.select.cbcustom", func() string { return "" })
 	col.Children(func() {
-		ant.Combobox(c, v, []string{"产品-研发", "产品-设计", "产品-运营"}, ant.ControlPlaceholder("选择业务线"))
+		ant.Combobox(c, v, []string{"产品-研发", "产品-设计", "产品-运营"}, ant.Placeholder("选择业务线"))
 	})
 }
 
@@ -708,9 +708,9 @@ func SelectSizeDemo(c *ui.Context) {
 	d := ui.Local(col, "ant.sample.select.sz3", func() string { return "北京" })
 	opts := []string{"北京", "上海", "广州"}
 	col.Children(func() {
-		ant.Select(c, a, opts, ant.ControlSize(ant.Small))
-		ant.Select(c, b, opts, ant.ControlSize(ant.Middle))
-		ant.Select(c, d, opts, ant.ControlSize(ant.Large))
+		ant.Select(c, a, opts, ant.Size(ant.Small))
+		ant.Select(c, b, opts, ant.Size(ant.Middle))
+		ant.Select(c, d, opts, ant.Size(ant.Large))
 	})
 }
 
@@ -721,7 +721,7 @@ func MultiSizeDemo(c *ui.Context) {
 	col := ui.Column(c).FillWidth().Gap(c.Theme().Space(2))
 	tags := ui.Local(col, "ant.sample.select.msz", func() []string { return []string{"北京", "上海"} })
 	col.Children(func() {
-		ant.SelectMulti(c, tags, []string{"北京", "上海", "广州"}, ant.ControlSize(ant.Small))
+		ant.SelectMulti(c, tags, []string{"北京", "上海", "广州"}, ant.Size(ant.Small))
 	})
 }
 
@@ -733,8 +733,8 @@ func SegSizeDemo(c *ui.Context) {
 	a := ui.Local(col, "ant.sample.select.segsz1", func() int { return 0 })
 	b := ui.Local(col, "ant.sample.select.segsz2", func() int { return 0 })
 	col.Children(func() {
-		ant.Segmented(c, a, []string{"全部", "进行中"}, ant.ControlSize(ant.Small))
-		ant.Segmented(c, b, []string{"全部", "进行中"}, ant.ControlSize(ant.Large))
+		ant.Segmented(c, a, []string{"全部", "进行中"}, ant.Size(ant.Small))
+		ant.Segmented(c, b, []string{"全部", "进行中"}, ant.Size(ant.Large))
 	})
 }
 
@@ -745,7 +745,7 @@ func SelectInvalidDemo(c *ui.Context) {
 	col := ui.Column(c).FillWidth().Gap(c.Theme().Space(1))
 	v := ui.Local(col, "ant.sample.select.invalid", func() string { return "" })
 	col.Children(func() {
-		ant.Select(c, v, []string{"北京", "上海"}, ant.ControlInvalid(true), ant.ControlPlaceholder("请选择城市"))
+		ant.Select(c, v, []string{"北京", "上海"}, ant.Invalid(true), ant.Placeholder("请选择城市"))
 		ui.Text(c, "请选择一个城市").TextColor(c.Theme().Danger).FontSize(internal.FontText(c.Theme(), 0.86))
 	})
 }
@@ -757,7 +757,7 @@ func MaxCountDemo(c *ui.Context) {
 	col := ui.Column(c).FillWidth().Gap(c.Theme().Space(1))
 	tags := ui.Local(col, "ant.sample.select.maxcount", func() []string { return []string{"北京"} })
 	col.Children(func() {
-		ant.SelectMulti(c, tags, []string{"北京", "上海", "广州", "深圳"}, ant.ControlMaxCount(2))
+		ant.SelectMulti(c, tags, []string{"北京", "上海", "广州", "深圳"}, ant.MaxCount(2))
 		ui.Textf(c, "已选 %d / 2", len(*tags)).TextColor(c.Theme().TextMuted)
 	})
 }
@@ -772,7 +772,7 @@ func SelectGroupDemo(c *ui.Context) {
 		ant.SelectGrouped(c, v, []ant.SelectGroup{
 			{Label: "热门城市", Options: []string{"北京", "上海", "广州"}},
 			{Label: "其他城市", Options: []string{"杭州", "成都", "西安"}},
-		}, ant.ControlPlaceholder("选择城市"))
+		}, ant.Placeholder("选择城市"))
 		ui.Text(c, "展开后可见「热门城市 / 其他城市」两个分组标题").TextColor(c.Theme().TextMuted)
 	})
 }
@@ -784,7 +784,7 @@ func SelectClearDemo(c *ui.Context) {
 	col := ui.Column(c).FillWidth().Gap(c.Theme().Space(1))
 	v := ui.Local(col, "ant.sample.select.clear", func() string { return "上海" })
 	col.Children(func() {
-		ant.Select(c, v, []string{"北京", "上海", "广州"}, ant.ControlAllowClear())
+		ant.Select(c, v, []string{"北京", "上海", "广州"}, ant.AllowClear())
 		ui.Text(c, "点击右侧 × 清空选择，箭头仍在右侧").TextColor(c.Theme().TextMuted)
 	})
 }
@@ -799,7 +799,7 @@ func SelectGroupClearDemo(c *ui.Context) {
 		ant.SelectGrouped(c, v, []ant.SelectGroup{
 			{Label: "热门", Options: []string{"北京", "上海", "广州"}},
 			{Label: "其他", Options: []string{"成都", "西安"}},
-		}, ant.ControlAllowClear())
+		}, ant.AllowClear())
 		ui.Text(c, "分组候选 + 右侧 × 可清空").TextColor(c.Theme().TextMuted)
 	})
 }

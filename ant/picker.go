@@ -9,19 +9,19 @@ import (
 )
 
 // DateInput 日期选择框（antd DateInput）。date 由调用方持有（即时模式），
-// 选项复用 TextInputOption（尺寸/禁用/回调/无障碍标签）：
+// 选项复用 ControlOption（尺寸/禁用/回调/无障碍标签）：
 //
 //	var birthday time.Time
-//	ant.DateInput(c, &birthday, ant.OnChanged(app.validate))
-func DateInput(c *ui.Context, date *time.Time, opts ...TextInputOption) ui.Element {
+//	ant.DateInput(c, &birthday, ant.OnChange(app.validate))
+func DateInput(c *ui.Context, date *time.Time, opts ...ControlOption) ui.Element {
 	return wrapPicker(c, func() ui.Element { return ui.DateInput(c, date) }, opts)
 }
 
 // TimeInput 时间选择框（antd TimeInput）。tm 由调用方持有：
 //
 //	var start time.Time
-//	ant.TimeInput(c, &start, ant.InputDisabled(true))
-func TimeInput(c *ui.Context, tm *time.Time, opts ...TextInputOption) ui.Element {
+//	ant.TimeInput(c, &start, ant.Disabled(true))
+func TimeInput(c *ui.Context, tm *time.Time, opts ...ControlOption) ui.Element {
 	return wrapPicker(c, func() ui.Element { return ui.TimeInput(c, tm) }, opts)
 }
 
@@ -29,12 +29,12 @@ func TimeInput(c *ui.Context, tm *time.Time, opts ...TextInputOption) ui.Element
 // 输入框并排、中缝箭头分隔，start > end 时自动交换起止：
 //
 //	var from, to time.Time
-//	ant.DateRangePicker(c, &from, &to, ant.OnChanged(app.query))
+//	ant.DateRangePicker(c, &from, &to, ant.OnChange(app.query))
 //
 // 任一端为零值表示尚未选完，调用方用 time.Time.IsZero() 判断；两端都
-// 非零时 OnChanged 回调里即可拿到完整范围。
-func DateRangePicker(c *ui.Context, start, end *time.Time, opts ...TextInputOption) ui.Element {
-	cfg := &inputConfig{size: internal.SizeMiddle}
+// 非零时 OnChange 回调里即可拿到完整范围。
+func DateRangePicker(c *ui.Context, start, end *time.Time, opts ...ControlOption) ui.Element {
+	cfg := &controlConfig{size: internal.SizeMiddle}
 	for _, o := range opts {
 		o(cfg)
 	}
@@ -56,8 +56,8 @@ func DateRangePicker(c *ui.Context, start, end *time.Time, opts ...TextInputOpti
 
 // wrapPicker 统一的日期/时间包装：原语自带边框与弹出交互，这里对齐
 // antd 的控件高度、字号与圆角，并接上通用选项。
-func wrapPicker(c *ui.Context, build func() ui.Element, opts []TextInputOption) ui.Element {
-	cfg := &inputConfig{size: internal.SizeMiddle}
+func wrapPicker(c *ui.Context, build func() ui.Element, opts []ControlOption) ui.Element {
+	cfg := &controlConfig{size: internal.SizeMiddle}
 	for _, o := range opts {
 		o(cfg)
 	}

@@ -682,7 +682,7 @@ func CompactDemo(c *ui.Context) {
 		)
 		// 输入框 + 按钮：搜索。
 		ant.SpaceCompact(c,
-			func(c *ui.Context) { ant.TextInput(c, &v, ant.PlaceholderText("请输入关键词")) },
+			func(c *ui.Context) { ant.TextInput(c, &v, ant.Placeholder("请输入关键词")) },
 			func(c *ui.Context) { ant.Button(c, "搜索", ant.Primary()) },
 		)
 	})

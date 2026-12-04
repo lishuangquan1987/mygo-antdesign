@@ -147,8 +147,8 @@ func SVGIcon(c *ui.Context, svg *ui.SVG) ui.Element {
 //
 //	buf := ui.NewTextBuffer("…")
 //	ant.TextInputBuffer(c, buf)
-func TextInputBuffer(c *ui.Context, value *ui.TextBuffer, opts ...TextInputOption) ui.Element {
-	cfg := &inputConfig{size: internal.SizeMiddle}
+func TextInputBuffer(c *ui.Context, value *ui.TextBuffer, opts ...ControlOption) ui.Element {
+	cfg := &controlConfig{size: internal.SizeMiddle}
 	for _, o := range opts {
 		if o != nil {
 			o(cfg)
@@ -182,8 +182,8 @@ func TextInputBuffer(c *ui.Context, value *ui.TextBuffer, opts ...TextInputOptio
 
 // TextAreaBuffer 大文本多行输入（无 antd 对应物）：绑定 *ui.TextBuffer，
 // 外观复用 TextArea 的外框、悬停与焦点环；antd 没有这种性能变体。
-func TextAreaBuffer(c *ui.Context, value *ui.TextBuffer, opts ...TextInputOption) ui.Element {
-	cfg := &inputConfig{size: internal.SizeMiddle}
+func TextAreaBuffer(c *ui.Context, value *ui.TextBuffer, opts ...ControlOption) ui.Element {
+	cfg := &controlConfig{size: internal.SizeMiddle}
 	for _, o := range opts {
 		if o != nil {
 			o(cfg)
@@ -206,7 +206,7 @@ func TextAreaBuffer(c *ui.Context, value *ui.TextBuffer, opts ...TextInputOption
 	} else {
 		el.Border(1, t.Border)
 		if el.Hovered() {
-			el.Border(1, inputStatusColor(t, cfg.status))
+			el.Border(1, inputStatusColor(t, cfg.inputStatus()))
 		}
 	}
 	var inp ui.Element

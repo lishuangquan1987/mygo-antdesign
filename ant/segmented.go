@@ -17,7 +17,7 @@ func Segmented(c *ui.Context, selected *int, labels []string, opts ...ControlOpt
 	// 自绘 antd Segmented：灰底承托容器、选中项白底 + 描边 + 轻阴影
 	// （MyGo 原生 Segmented 为系统样式：白底容器、选中灰底，与 antd 相反）。
 	// 尺寸档按 antd controlHeight 缩放：large 40 / middle 32 / small 24，
-	// 项高 = 档高 - 2×容器内边距，字号同步（否则 ControlSize 对分段无效）。
+	// 项高 = 档高 - 2×容器内边距，字号同步（否则 Size 对分段无效）。
 	t := c.Theme()
 	size := cfg.controlSize()
 	h := internal.ControlHeight(t, size)

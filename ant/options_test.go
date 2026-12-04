@@ -63,7 +63,7 @@ func TestOptionsSmoke(t *testing.T) {
 			ant.TextInput(c, &v, ant.InputReadOnly(true), ant.MaxLengthText(12),
 				ant.InputPrefix(func(c *ui.Context) { ui.Text(c, "¥") }),
 				ant.InputSuffix(func(c *ui.Context) { ui.Text(c, "元") }))
-			ant.SearchInput(c, &v, ant.InputAllowClear())
+			ant.SearchInput(c, &v, ant.AllowClear())
 		}},
 		{"space-flex", func(c *ui.Context) {
 			ant.Apply(c, ant.Light())
@@ -83,8 +83,8 @@ func TestOptionsSmoke(t *testing.T) {
 			ant.Apply(c, ant.Light())
 			sel := ""
 			ant.Select(c, &sel, []string{"甲", "乙"},
-				ant.ControlSize(ant.Large), ant.ControlAllowClear(),
-				ant.ControlInvalid(true), ant.ControlLabel("选择项"))
+				ant.Size(ant.Large), ant.AllowClear(),
+				ant.Invalid(true), ant.AriaLabel("选择项"))
 			v := 1.0
 			ant.Slider(c, &v, 0, 10, ant.NumberStep(2))
 		}},

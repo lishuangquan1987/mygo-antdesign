@@ -40,7 +40,7 @@ func TestCheckboxDisabled(t *testing.T) {
 	agree, fired := false, 0
 	view := func(c *ui.Context) {
 		ant.Apply(c, ant.Light())
-		ant.Checkbox(c, &agree, "锁定", ant.ControlDisabled(true), ant.OnChange(func() { fired++ }))
+		ant.Checkbox(c, &agree, "锁定", ant.Disabled(true), ant.OnChange(func() { fired++ }))
 	}
 	tt := ui.NewTester(view, 320, 120)
 	tt.Frame()
@@ -139,7 +139,7 @@ func TestSwitchLoading(t *testing.T) {
 	view := func(c *ui.Context) {
 		ant.Apply(c, ant.Light())
 		ui.Column(c).Padding(40).Children(func() {
-			ant.Switch(c, &on, ant.ControlLoading(true), ant.OnChange(func() { fired++ }))
+			ant.Switch(c, &on, ant.Loading(true), ant.OnChange(func() { fired++ }))
 		})
 	}
 	tt := ui.NewTester(view, 200, 140)
@@ -252,7 +252,7 @@ func BenchmarkInput(b *testing.B) {
 	v := "性能基准文本"
 	view := func(c *ui.Context) {
 		ant.Apply(c, ant.Light())
-		ant.TextInput(c, &v, ant.PlaceholderText("输入"))
+		ant.TextInput(c, &v, ant.Placeholder("输入"))
 	}
 	b.ReportAllocs()
 	for i := 0; i < b.N; i++ {

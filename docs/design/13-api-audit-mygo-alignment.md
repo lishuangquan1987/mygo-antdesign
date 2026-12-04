@@ -236,6 +236,7 @@ ant 在原生之上引入了 Option 层与 antd 语义，不可能也不应该 1
 | `MessageTypeTyped` | 删除（`MessageType(Status)` 已存在） | 《建议》§2.5 | 无 |
 | `Markdown` 参数 | `*MarkdownOptions` → `opts ...MarkdownOption` | 《建议》§1.2 | 无 |
 | `Message` / `Notify` 返回值 | `void` → `string`（key） | 《建议》N12/§7.4 | 无 |
+| `ButtonOption` / `ControlOption` / `TextInputOption` | 统一为 `ControlOption`；`OnChanged` → `OnChange`，`ControlSize` / `InputSize` → `Size` 等 14 个重复入口删除 | 《建议》开篇拆出项（1.0 前最后一项） | 对照表 `08` §6；`Invalid` 在输入框上与 `InputError()` 等价 |
 
 > 改名清单共涉及 **约 15 个导出符号**，全部应在**同一个 1.0-pre 版本**完成（配合 `make api-baseline` 更新基线并在 CHANGELOG 给出迁移表）。
 

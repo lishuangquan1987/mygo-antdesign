@@ -8,37 +8,72 @@ import (
 	"github.com/lishuangquan1987/mygo-antdesign/internal"
 )
 
-// ControlOption 选择类控件（Checkbox/Radio/Switch/Slider/Rating/Segmented）
-// 的通用选项。
+// ControlOption 按钮、选择类与输入类控件共用的选项类型（Button / Checkbox /
+// Radio / Switch / Slider / Rating / Segmented / Select / TextInput / TextArea /
+// NumberInput / DateInput / TimeInput …）。同一语义的选项在所有这些控件上同名
+// 可用：Size / Disabled / Loading / OnChange / Placeholder / AllowClear。
 type ControlOption func(*controlConfig)
 
+// controlConfig 是共用 ControlOption 的全部控件的配置：只增字段不改语义，每个
+// 控件只读自己关心的字段，其余保持零值。
 type controlConfig struct {
+	// —— 通用 ——
 	disabled   bool
 	loading    bool
-	onChg      func()
+	onChg      func() // 值变化回调（输入类为每帧 Changed() 边沿）
 	ph         string
-	label      string
+	label      string // 无障碍标签（aria-label）
 	size       internal.SizeKind
-	invalid    bool
-	maxCount   int
 	allowClear bool
+
+	// —— 按钮专用（antd Button）——
+	typ      ButtonType
+	variant  ButtonVariant
+	color    ButtonColor
+	danger   bool
+	block    bool
+	ghost    bool
+	shape    ButtonShape
+	icon     string // antd 图标常量（如 Search）；空为无图标
+	iconPos  ButtonIconPlacement
+	insertSp bool // 两个汉字之间插入空格（antd autoInsertSpace，默认开）
+	onClick  func()
+
+	// —— 选择类专用 ——
+	invalid  bool
+	maxCount int
 	// marks 滑块的刻度标注（antd Slider marks），键为取值、值为文案。
 	marks map[float64]string
 	// checkedText / uncheckedText 开关轨道内的文字（antd checkedChildren /
 	// unCheckedChildren），12px 反色。
 	checkedText, uncheckedText string
-	// 数值类控件（Stepper / StepSlider / RangeSlider）的区间与步长；
-	// 未显式设置时 numberBounds() 回退到 0–100、步长 1。
+
+	// —— 数值类（Stepper / StepSlider / RangeSlider / NumberInput）的区间与步长；
+	// 未显式设置时 numberBounds() 回退到 0–100、步长 1。——
 	numRange bool
 	lo, hi   float64
 	step     float64
-	// syncFn 由 SelectOf 等泛型包装器注入：值变化后、用户 onChange 前
-	// 执行，把选中文案同步回泛型值（保证回调里读到的是新值）。
-	syncFn func()
 	// 金额输入（DecimalInput）的区间与步长，以字符串给出（不经过浮点）。
 	decSet       bool
 	decLo, decHi string
 	decStep      string
+
+	// —— 输入类专用 ——
+	password  bool
+	readonly  bool
+	maxLen    int
+	rows      int
+	prefix    func(*ui.Context)
+	suffix    func(*ui.Context)
+	onSub     func() // 单行输入框内按 Enter
+	status    Status // StatusError / StatusWarning（antd status）
+	addonB    string // 前置标签（antd addonBefore）
+	addonA    string // 后置标签（antd addonAfter）
+	showCount bool   // TextArea 字数统计（antd showCount）
+
+	// syncFn 由 SelectOf 等泛型包装器注入：值变化后、用户 onChange 前
+	// 执行，把选中文案同步回泛型值（保证回调里读到的是新值）。
+	syncFn func()
 }
 
 // NumberRange 数值类控件的取值区间（antd InputNumber / Slider 的 min / max）。
@@ -85,24 +120,17 @@ func (cfg *controlConfig) controlSize() internal.SizeKind {
 	return cfg.size
 }
 
-// ControlLoading 加载中（antd Switch loading）：轨道内显示旋转指示，
-// 期间不可切换；样式与禁用不同（仍保持主题色）。
-func ControlLoading(b bool) ControlOption { return func(c *controlConfig) { c.loading = b } }
-
 // SliderMarks 滑块刻度标注（antd Slider marks）：在对应位置下方标出
 // 取值与文案，便于表达分档语义。
 func SliderMarks(m map[float64]string) ControlOption {
 	return func(c *controlConfig) { c.marks = m }
 }
 
-// ControlAllowClear 有值时显示清除按钮（antd allowClear）：清空选择。
-func ControlAllowClear() ControlOption { return func(c *controlConfig) { c.allowClear = true } }
+// MaxCount 多选上限（antd maxCount）：达到上限后不再接受新增。
+func MaxCount(n int) ControlOption { return func(c *controlConfig) { c.maxCount = n } }
 
-// ControlMaxCount 多选上限（antd maxCount）：达到上限后不再接受新增。
-func ControlMaxCount(n int) ControlOption { return func(c *controlConfig) { c.maxCount = n } }
-
-// ControlInvalid 校验失败态（antd status="error"）：触发器描边转错误色。
-func ControlInvalid(b bool) ControlOption { return func(c *controlConfig) { c.invalid = b } }
+// Invalid 校验失败态（antd status="error"）：触发器描边转错误色。
+func Invalid(b bool) ControlOption { return func(c *controlConfig) { c.invalid = b } }
 
 // controlBorder 触发器描边色：错误态用语义红，否则常规描边。
 func controlBorder(t *ui.Theme, cfg *controlConfig) ui.Color {
@@ -141,24 +169,18 @@ func controlStatus(cfg *controlConfig) Status {
 	return ""
 }
 
-// ControlSize 尺寸档（antd size）：小 / 中 / 大，作用于选择类控件的
-// 触发器高度、内边距与字号。默认中档。
-func ControlSize(s SizeKind) ControlOption {
-	return func(c *controlConfig) { c.size = s }
-}
-
-// ControlDisabled 禁用（antd disabled）。
-func ControlDisabled(b bool) ControlOption { return func(c *controlConfig) { c.disabled = b } }
-
 // OnChange 值变化回调（antd onChange；Changed 为本帧变化语义）。
 func OnChange(fn func()) ControlOption { return func(c *controlConfig) { c.onChg = fn } }
 
-// ControlPlaceholder 空值时的占位文字（antd placeholder）：选择类控件的
-// 触发器与输入框共用；留空时按控件默认（「请选择」）。
-func ControlPlaceholder(s string) ControlOption { return func(c *controlConfig) { c.ph = s } }
+// Placeholder 空值时的占位文字（antd placeholder）：输入框与选择类控件的
+// 触发器共用；留空时按控件默认（「请选择」）。
+func Placeholder(s string) ControlOption { return func(c *controlConfig) { c.ph = s } }
 
-// ControlLabel 无障碍标签（Switch 等无文字控件的朗读名）。
-func ControlLabel(s string) ControlOption { return func(c *controlConfig) { c.label = s } }
+// AllowClear 显示清除按钮（antd allowClear）：输入框有值 / 选择类有选中项时悬停出现。
+func AllowClear() ControlOption { return func(c *controlConfig) { c.allowClear = true } }
+
+// AriaLabel 无障碍标签（antd aria-label）：输入框与无文字控件（Switch 等）的朗读名。
+func AriaLabel(s string) ControlOption { return func(c *controlConfig) { c.label = s } }
 
 // SwitchCheckedChildren 开关打开时轨道内显示的文字（antd checkedChildren）。
 func SwitchCheckedChildren(s string) ControlOption {

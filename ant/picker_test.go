@@ -69,7 +69,7 @@ func TestDatePickerAndTimePicker(t *testing.T) {
 	changed := 0
 	view := func(c *ui.Context) {
 		ant.Apply(c, ant.Light())
-		ant.DateInput(c, &d, ant.OnChanged(func() { changed++ }))
+		ant.DateInput(c, &d, ant.OnChange(func() { changed++ }))
 		ant.TimeInput(c, &tm)
 	}
 	tt := ui.NewTester(view, 320, 160)
@@ -91,7 +91,7 @@ func TestPickerDisabled(t *testing.T) {
 	d := time.Date(2026, 11, 27, 0, 0, 0, 0, time.Local)
 	view := func(c *ui.Context) {
 		ant.Apply(c, ant.Light())
-		ant.DateInput(c, &d, ant.InputDisabled(true))
+		ant.DateInput(c, &d, ant.Disabled(true))
 	}
 	tt := ui.NewTester(view, 320, 120)
 	tt.Frame()
@@ -138,7 +138,7 @@ func TestDateRangePickerAutoSwap(t *testing.T) {
 	changed := 0
 	view := func(c *ui.Context) {
 		ant.Apply(c, ant.Light())
-		ant.DateRangePicker(c, &start, &end, ant.OnChanged(func() { changed++ }))
+		ant.DateRangePicker(c, &start, &end, ant.OnChange(func() { changed++ }))
 	}
 	tt := ui.NewTester(view, 560, 120)
 	tt.Frame()

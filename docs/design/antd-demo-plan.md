@@ -122,11 +122,11 @@
 | P2-1 | ProgressLine 支持 status 三态配色（自绘轨道 + 8px 填充，antd 对齐） | ✅ |
 | P1-12 | 内联标签 / 变更回调 / 标签输入 / 就地编辑 / 小数步长 / 搜索过滤 / 开关文字 / 范围滑动 / 六星 / 四段 / 彩色关闭标签 / 两位精度 / 描述标题 / 骨架行数 / 确认回调 / 隐藏百分比 / 步骤完成 / 两级面包屑 | ✅ |
 | P1-13 | 占比分配 / 两列·四列栅格 / 金青标签 / 仅标题骨架 / 外链 / 两页轮播 / 空初始穿梭 / 日历禁用 / 多页签卡片 / 窄侧栏 / 彩色提示 / 环形隐藏文本 / 三列·四列描述 / 多段代码 / 大间距 / 垂直虚线 / 半选复选框 / 自定义候选 / 两步步骤 / 大总数分页 / 一级面包屑 / 双分组侧栏 / 居中排布 / 默认空状态 | ✅ |
-| P2-2 | Table 尺寸与边框（含列竖线）、ControlSize 尺寸档（Select/多选/分段） | ✅ |
+| P2-2 | Table 尺寸与边框（含列竖线）、Size 尺寸档（Select/多选/分段） | ✅ |
 | P2-3 | Steps 竖向与 error 态、Card 无边框与 hoverable、Tabs 居中与尺寸 | ✅ |
 | P2-4 | Alert 图标开关（showIcon）+ 2 个示例 | ✅ |
 | P2-5 | Tree 默认展开 / Upload 多文件·提示 / Transfer 可搜索·标题 / Collapse ghost / Select 错误态描边 | ✅ |
-| P2-6 | ControlMaxCount 多选上限、AnchorWidth / ListSelection / NotifyType 三个未用选项的示例 | ✅ |
+| P2-6 | MaxCount 多选上限、AnchorWidth / ListSelection / NotifyType 三个未用选项的示例 | ✅ |
 | P2-7 | Steps 点状样式（StepsDot）+ 示例 | ✅ |
 | QA-1 | internal 包新增尺寸回归测试：SizeOf 零值归一、ControlHeight 40/32/24 对齐 antd | ✅ |
 | P2-8 | Upload 预置文件列表（UploadInitial）、Table 固定表头示例、Select 分组选项（SelectGrouped） | ✅ |
@@ -141,7 +141,7 @@
 | P2-16 | 可清除（Input/TextArea/Select）、描述标题+边框组合、数字带单位、多选+翻页 | ✅ |
 | P2-17 | 分组+可清除、纯内容卡片、竖向失败步骤（顺带修竖向连接线错位） | ✅ |
 | P2-18 | Popover 富内容、Form 内嵌 Upload、Form 内嵌日期时间 | ✅ |
-| P2-19 | Switch 加载中（ControlLoading）、Slider 刻度（SliderMarks）、受控展开树（TreeAllExpanded）、按钮式单选（ToggleGroup 等价 Radio.Button） | ✅ |
+| P2-19 | Switch 加载中（Loading）、Slider 刻度（SliderMarks）、受控展开树（TreeAllExpanded）、按钮式单选（ToggleGroup 等价 Radio.Button） | ✅ |
 | BLOCKED | Table 列宽拖拽（MyGo 无拖拽指针坐标 API）、Tree 复选（TreeItem 只收字符串标签）、Modal 位置（ui.Modal 无定位参数）——需重写原语，暂缓 | ⛔ |
 
 ## 验收（每个批次）

@@ -47,9 +47,9 @@ func (app *App) view(c *ui.Context) {
 
 | MyGo 原生 | antd 风格 | 说明 |
 | --- | --- | --- |
-| `ui.TextInput` / `ui.TextArea` | `ant.TextInput(c, *string, opts...)` / `ant.TextArea(c, *string, opts...)` | `PlaceholderText` / `InputLabel` / `PasswordInput` / `InputDisabled` / `InputReadOnly` / `MaxLengthText` / `Rows` / `InputPrefix` / `InputSuffix` / `InputSize` / `OnChanged` / `OnSubmit` |
+| `ui.TextInput` / `ui.TextArea` | `ant.TextInput(c, *string, opts...)` / `ant.TextArea(c, *string, opts...)` | `Placeholder` / `AriaLabel` / `PasswordInput` / `Disabled` / `InputReadOnly` / `MaxLengthText` / `Rows` / `InputPrefix` / `InputSuffix` / `Size` / `OnChange` / `OnSubmit` |
 | `ui.TextInput` 组合 | `ant.SearchInput(c, *string, opts...)` | 回车提交（antd Input.Search） |
-| `ui.NumberInput` | `ant.NumberInput(c, *float64, opts...)` | v0.10.0 原语要求 `*float64`；区间/步长走 `InputNumberRange(lo, hi)` / `InputNumberStep(step)`（不传为 0–100、步长 1） |
+| `ui.NumberInput` | `ant.NumberInput(c, *float64, opts...)` | v0.10.0 原语要求 `*float64`；区间/步长走 `NumberRange(lo, hi)` / `NumberStep(step)`（不传为 0–100、步长 1） |
 | `ui.Select` | `ant.Select(c, *string, options []string, opts ...ant.ControlOption)` | 高度/字号/圆角对齐 antd |
 | `ui.Combobox` | `ant.Combobox(c, *string, options []string, opts ...)` | 输入过滤 + 候选 |
 | `ui.Autocomplete` | `ant.Autocomplete(c, *string, suggestions []string, opts ...)` | 保留键入内容 + 候选建议 |
@@ -59,12 +59,14 @@ func (app *App) view(c *ui.Context) {
 | `ui.Switch` | `ant.Switch(c, *bool, opts...)` / `ant.SwitchWithLabel(c, *bool, label, opts...)` | — |
 | `ui.Slider` / `ui.RangeSlider` | `ant.Slider(c, *float64, lo, hi, opts...)` / `ant.RangeSlider(c, low, high *float64, opts...)` | 双端滑块区间/步长走 `NumberRange(lo, hi)` / `NumberStep(step)` |
 | `ui.Rating` | `ant.Rating(c, *int, max int, opts...)` | — |
-| `ui.Segmented` | `ant.Segmented(c, *int, labels []string, opts ...ant.ControlOption)` | 支持 `ControlDisabled` / `OnChange` |
+| `ui.Segmented` | `ant.Segmented(c, *int, labels []string, opts ...ant.ControlOption)` | 支持 `Disabled` / `OnChange` |
 | `ui.Toggle` / `ui.ToggleGroup` | `ant.Toggle(c, *bool, label, opts...)` / `ant.ToggleGroup(c, *int, labels, opts...)` | 保持按下的按钮 / 连体状态按钮组，共用 `ControlOption` |
 | `ui.ColorWell` / `ui.ColorPicker` | `ant.ColorPicker(c, *ui.Color, opts...)` / `ant.ColorPanel(c, *ui.Color, opts...)` | 色块展开面板 / 常驻面板 |
 | `ui.Calendar` / `ui.Form` / `ui.TokenField` | — | 未包装，直接用原生 |
 
-> `ant.ControlOption` 提供 `ControlDisabled(bool)` 与 `OnChange(func())`，供 Checkbox/Switch/Slider/Rate/Segmented/Select/Combobox 等共用。
+> `ant.ControlOption` 是按钮、选择类与输入类共用的选项类型：`Size` / `Disabled` / `Loading` /
+> `OnChange` / `Placeholder` / `AllowClear` 在 Button、Checkbox、Switch、Slider、Rating、Segmented、
+> Select、Combobox、TextInput、TextArea 等所有这些控件上同名可用。
 
 ### 数据展示
 
@@ -126,7 +128,7 @@ func (app *App) view(c *ui.Context) {
 MyGo 原语是帧内查询（`el.Clicked()` / `el.Changed()`）；antd 包装层补齐了 React 风格回调：
 
 - `ant.Button(..., ant.OnClick(fn))`：内部用 `ui.Local` 上升沿实现，一次点击只触发一次。
-- `ant.TextInput(..., ant.OnChanged(fn))` / `ant.OnSubmit(fn)`、`ant.ControlOption` 的 `OnChange(fn)`：语义是「本帧发生变化」。
+- `ant.OnChange(fn)`（按钮 / 选择类 / 输入类通用）与输入框的 `ant.OnSubmit(fn)`：语义是「本帧发生变化」/ 按下 Enter。
 - 有状态值仍由调用方持有（`*string` / `*bool` / `*time.Time` / `*[]string`），与 MyGo 的受控绑定一致。
 - **没有** 通用 `onClick` 属性：`ui.Modal` 的确定/取消用 `ModalOption`，`ant.Pagination` / `ant.Steps` 用各自的回调。
 
@@ -156,7 +158,17 @@ MyGo 原语是帧内查询（`el.Clicked()` / `el.Changed()`）；antd 包装层
 | v0.7.x | 1.0 | 说明 |
 | --- | --- | --- |
 | `ant.Splitter` / `SplitterPercent` / `SplitterVertical` / `SplitterVerticalPercent` | `ant.Split` / `SplitPercent` / `SplitVertical` / `SplitVerticalPercent` | 原生即此四函数 |
-| `ant.Input` + `ant.InputOption` | `ant.TextInput` + `ant.TextInputOption` | 原生 `TextInput`；`InputReadOnly` 等 Option 函数名不变 |
+| `ant.Input` + `ant.InputOption` | `ant.TextInput`（`opts ...ControlOption`） | 原生 `TextInput`；`InputReadOnly` / `InputPrefix` / `InputSuffix` 等 Input 前缀的非重复选项名不变 |
+| `ant.ButtonOption` / `ant.InputOption` / `ant.ControlOption` | 统一为 `ant.ControlOption` | 按钮、选择类、输入类共用一个选项类型；`[]ButtonOption{}` / `[]TextInputOption{}` 改为 `[]ControlOption{}` |
+| `ant.ControlSize` / `ant.InputSize` | `ant.Size` | 同一语义只留最短名 |
+| `ant.ControlDisabled` / `ant.InputDisabled` | `ant.Disabled` | 同上 |
+| `ant.ControlLoading` | `ant.Loading` | 同上 |
+| `ant.OnChanged(fn)` | `ant.OnChange(fn)` | 与选择类 / 按钮同名 |
+| `ant.ControlPlaceholder` / `ant.PlaceholderText` | `ant.Placeholder` | 对齐 antd prop 名 |
+| `ant.ControlAllowClear` / `ant.InputAllowClear` | `ant.AllowClear()` | 同上 |
+| `ant.InputNumberRange` / `ant.InputNumberStep` | `ant.NumberRange` / `ant.NumberStep` | 同上 |
+| `ant.ControlLabel` / `ant.InputLabel` | `ant.AriaLabel` | 本就是无障碍标签 |
+| `ant.ControlInvalid` / `ant.ControlMaxCount` | `ant.Invalid` / `ant.MaxCount` | `Control` 前缀在统一后失去区分作用 |
 | `ant.DatePicker` / `ant.TimePicker` | `ant.DateInput` / `ant.TimeInput` | 原生名 |
 | `ant.Rate` | `ant.Rating` | 原生名 |
 | `ant.Spin` / `SpinTip` / `SpinCenter` / `SpinOption` | `ant.Spinner` / `SpinnerTip` / `SpinnerCenter` / `SpinnerOption` | 原生名 |

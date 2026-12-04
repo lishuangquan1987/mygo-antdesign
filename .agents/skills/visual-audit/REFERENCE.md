@@ -214,7 +214,7 @@ GALLERY_CAPTURE=1 GALLERY_CAPTURE_PAGES="Button,Table,Modal" \
 
 ## 5. 已知坑位
 
-1. **placeholder 不可作为探针**：`ui.Tester.Find` 只匹配文本节点，Input 的 placeholder `Find` 不到 → 用 `InputLabel` 的 label 文本定位，点击坐标取 label 右侧输入区或直接接受跳过（工具会打印 `[跳过交互态]`）。
+1. **placeholder 不可作为探针**：`ui.Tester.Find` 只匹配文本节点，Input 的 placeholder `Find` 不到 → 用 `AriaLabel` 的 label 文本定位，点击坐标取 label 右侧输入区或直接接受跳过（工具会打印 `[跳过交互态]`）。
 2. **focus 是点击后聚焦态**：`ClickAt` 会同时触发 hover + active + focus，截图是复合态；键盘 focus-visible（Tab 聚焦）目前无法模拟，记录差异即可。
 3. **动画帧不稳定**：Spinner/加载动画逐帧像素不同，不做逐字节对比，也勿纳入 golden 基线（参照 samples/golden_test.go 的 `animated` 排除表）。
 4. **字体跨平台差异**：截图逐字节比对只在同平台有效；goldens 带 manifest.json 平台标记（见 docs/design/07 第 8 节）。人工审读不受影响。

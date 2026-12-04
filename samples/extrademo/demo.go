@@ -83,10 +83,10 @@ func Demo() samples.WidgetDemo {
 			},
 			{
 				Title:       "只读评分",
-				Description: "Rate 禁用后展示评分但不响应点击。",
+				Description: "Rating 禁用后展示评分但不响应点击。",
 				Code:        samples.Extract(demoSrc, "ratereadonly"),
 				View:        RateReadonlyDemo,
-				Page:        "Rate",
+				Page:        "Rating",
 			},
 			{
 				Title:       "固定步长",

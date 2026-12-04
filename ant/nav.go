@@ -46,7 +46,7 @@ func BreadcrumbsOnClick(fn func(index int)) BreadcrumbsOption {
 	return func(c *breadcrumbConfig) { c.onClick = fn }
 }
 
-// Breadcrumb 面包屑（antd Breadcrumb）：显示当前页面在层级结构中的位置；
+// Breadcrumbs 面包屑（antd Breadcrumb）：显示当前页面在层级结构中的位置；
 // 非末项为 45% 文字色的链接（悬停变正文色并出浅底），末项为正文色当前页，
 // 分隔符「/」两侧各留 8px：
 //

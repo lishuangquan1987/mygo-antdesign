@@ -157,7 +157,7 @@ func Demo() samples.WidgetDemo {
 			},
 			{
 				Title:       "垂直虚线",
-				Description: "DashedVerticalDivider 竖向虚线分隔。",
+				Description: "VerticalDivider + DashedDivider 竖向虚线分隔。",
 				Code:        samples.Extract(demoSrc, "dashedvert"),
 				View:        DashedVertDemo,
 				Page:        "Divider",

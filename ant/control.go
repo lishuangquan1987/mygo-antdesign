@@ -8,7 +8,7 @@ import (
 	"github.com/lishuangquan1987/mygo-antdesign/internal"
 )
 
-// ControlOption 选择类控件（Checkbox/Radio/Switch/Slider/Rate/Segmented）
+// ControlOption 选择类控件（Checkbox/Radio/Switch/Slider/Rating/Segmented）
 // 的通用选项。
 type ControlOption func(*controlConfig)
 

@@ -70,7 +70,7 @@ type Locale struct {
 	RemoveTagFormat  string // fmt：%s
 	// 搜索选择：触发器朗读名与无匹配占位。
 	SelectSearchLabel, NoMatches string
-	// Rate / Switch 无默认文字时的朗读名。
+	// Rating / Switch 无默认文字时的朗读名。
 	RatingLabel, SwitchLabel string
 	// Transfer 标题默认值与条目计数（fmt：%d）。
 	TransferLeftTitle, TransferRightTitle string

@@ -16,7 +16,7 @@ var (
 	antdPurple    = ui.Hex("#722ed1") // colorPurple（亮；暗色见 PresetColor）
 	antdGeekblue  = ui.Hex("#2f54eb") // colorGeekblue（亮；暗色见 PresetColor）
 	antdCyan      = ui.Hex("#13c2c2") // colorCyan（亮；暗色见 PresetColor）
-	antdYellow    = ui.Hex("#fadb14") // yellow-6，antd Rate 选中星色
+	antdYellow    = ui.Hex("#fadb14") // yellow-6，antd Rating 选中星色
 
 	// 扩展色板导出：ui.Theme 无对应槽位，控件代码通过 palette.go 的
 	// HoverColor / ActiveColor 等取用；这几个常量是亮色主题的便捷值。
@@ -34,7 +34,7 @@ var (
 	PurpleColor   = antdPurple
 	GeekblueColor = antdGeekblue
 	CyanColor     = antdCyan
-	// YellowColor 是 antd Rate 的选中星色（yellow-6，亮暗同值）。
+	// YellowColor 是 antd Rating 的选中星色（yellow-6，亮暗同值）。
 	YellowColor = antdYellow
 	// 中性色（themes/default|dark/colors.js）：亮色 colorBorder = 白色加深 15%，
 	// colorBgLayout = 白色加深 4%；暗色 colorBorder = 黑色提亮 26%（实色，非透明白）。

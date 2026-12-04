@@ -98,6 +98,11 @@
   `Sscanf` 解析回来」的往返实现，改为整数预设按下标映射——换 Locale /
   改语序不再使选择器失效；当前值不在 10/20/50/100 预设内时（如 25）会
   作为选项列出，显示与实际一致。
+- **文档站旧 URL 兼容**：1.0 控件改名后，`controls/rate.html`、
+  `breadcrumb.html`、`splitter.html`、`hyperlink.html`、`datepicker.html`、
+  `timepicker.html`、`spin.html`、`input.html` 8 个已被收录的旧页面改为
+  重定向桩页（meta refresh + canonical 指向新页，不进 sitemap），不再 404；
+  画廊里残留的旧名（`Rating` / `Breadcrumbs` godoc、示例描述、页面 ID）同步修正。
 - **ColorPicker 触发器高度回归 antd 规格**（24px → 32px，见 SizeKind 条目）。
 - **三处注释与实现不符**：`trimName`（「保留末 3 个字符扩展名」→ 实际是
   前缀截断加省略号）、`NumberInput` 文档残留旧名 `NumberInputV`、

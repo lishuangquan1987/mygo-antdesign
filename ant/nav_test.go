@@ -9,7 +9,7 @@ import (
 )
 
 func TestBreadcrumbAndTabs(t *testing.T) {
-	// Breadcrumb 语义：最后一项是当前页不可点。
+	// Breadcrumbs 语义：最后一项是当前页不可点。
 	level, tab := -1, 0
 	view := func(c *ui.Context) {
 		ant.Apply(c, ant.Light())

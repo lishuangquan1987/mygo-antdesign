@@ -332,6 +332,41 @@ func generate() {
 		os.Exit(1)
 	}
 
+	// 旧 URL 重定向：1.0 控件改名（对齐 MyGo 原生命名）后，已被搜索引擎收录的
+	// controls/<旧名>.html 不能 404。生成 meta refresh + canonical 的桩页
+	//（静态站点无服务端重定向）。
+	// AutoComplete → Autocomplete 的 slug 相同（均为 autocomplete），无需重定向。
+	slugExists := func(s string) bool {
+		for _, v := range slugs {
+			if v == s {
+				return true
+			}
+		}
+		return false
+	}
+	redirects := map[string]string{
+		"rate":       "rating",
+		"breadcrumb": "breadcrumbs",
+		"splitter":   "split",
+		"hyperlink":  "link",
+		"datepicker": "dateinput",
+		"timepicker": "timeinput",
+		"spin":       "spinner",
+		"input":      "textinput",
+	}
+	for old, cur := range redirects {
+		if !slugExists(cur) {
+			continue // 新页面不存在则不生成（避免指向 404）
+		}
+		href := cur + ".html"
+		html := "<!doctype html><html lang=\"zh-CN\"><head><meta charset=\"utf-8\">" +
+			"<meta http-equiv=\"refresh\" content=\"0; url=" + href + "\">" +
+			"<link rel=\"canonical\" href=\"" + *flagSite + "/controls/" + href + "\">" +
+			"<title>已迁移 → " + cur + "</title></head>" +
+			"<body><p>页面已迁移至 <a href=\"" + href + "\">" + cur + ".html</a>。</p></body></html>"
+		_ = os.WriteFile(filepath.Join(ctrlDir, old+".html"), []byte(html), 0o644)
+	}
+
 	var sitemap strings.Builder
 	sitemap.WriteString(`<?xml version="1.0" encoding="UTF-8"?>` + "\n")
 	sitemap.WriteString(`<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">` + "\n")

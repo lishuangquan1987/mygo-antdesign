@@ -204,10 +204,10 @@ func Demo() samples.WidgetDemo {
 			},
 			{
 				Title:       "六星评分",
-				Description: "Rate 最大分值可配置。",
+				Description: "Rating 最大分值可配置。",
 				Code:        samples.Extract(demoSrc, "ratesix"),
 				View:        RateSixDemo,
-				Page:        "Rate",
+				Page:        "Rating",
 			},
 			{
 				Title:       "四段控制",

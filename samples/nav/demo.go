@@ -19,11 +19,11 @@ func Demo() samples.WidgetDemo {
 		Name:     "导航",
 		Package:  "ant",
 		Category: samples.CatNav,
-		Summary:  "Breadcrumb / Tabs / Dropdown / Pagination / Steps。",
+		Summary:  "Breadcrumbs / Tabs / Dropdown / Pagination / Steps。",
 		Samples: []samples.Sample{
 			{
 				Title:       "面包屑与页签",
-				Description: "Breadcrumb 层级导航（最后一项为当前页）；Tabs 页签切换。",
+				Description: "Breadcrumbs 层级导航（最后一项为当前页）；Tabs 页签切换。",
 				Code:        samples.Extract(demoSrc, "breadcrumb"),
 				View:        BreadcrumbDemo,
 			},
@@ -62,10 +62,10 @@ func Demo() samples.WidgetDemo {
 			},
 			{
 				Title:       "基本",
-				Description: "Breadcrumb 显示层级位置：非末项为可点击链接，末项为当前页。",
+				Description: "Breadcrumbs 显示层级位置：非末项为可点击链接，末项为当前页。",
 				Code:        samples.Extract(demoSrc, "breadcrumbnav"),
 				View:        BreadcrumbNavDemo,
-				Page:        "Breadcrumb",
+				Page:        "Breadcrumbs",
 			},
 			{
 				Title:       "侧栏宽度",
@@ -126,7 +126,7 @@ func Demo() samples.WidgetDemo {
 				Description: "图标放在文字前面，与文字垂直居中并保持间距。",
 				Code:        samples.Extract(demoSrc, "breadcrumb2"),
 				View:        Breadcrumb2Demo,
-				Page:        "Breadcrumb",
+				Page:        "Breadcrumbs",
 			},
 			{
 				Title:       "多页签卡片",
@@ -161,7 +161,7 @@ func Demo() samples.WidgetDemo {
 				Description: "BreadcrumbsSeparator 自定义分隔符；Menu 让某一项带下拉菜单（悬停弹出）。",
 				Code:        samples.Extract(demoSrc, "breadcrumb1"),
 				View:        Breadcrumb1Demo,
-				Page:        "Breadcrumb",
+				Page:        "Breadcrumbs",
 			},
 			{
 				Title:       "双分组侧栏",

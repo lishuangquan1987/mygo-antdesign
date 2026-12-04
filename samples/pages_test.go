@@ -52,10 +52,10 @@ func TestPagesOnePerControl(t *testing.T) {
 		}
 	}
 	for _, name := range []string{
-		"Button", "Input", "TextArea", "Select", "Switch", "Table", "Tabs",
+		"Button", "TextInput", "TextArea", "Select", "Switch", "Table", "Tabs",
 		"Tag", "Badge", "Card", "Empty", "Result", "Skeleton", "Descriptions",
 		"Timeline", "Collapse", "List", "Drawer", "Modal", "Alert", "Tooltip",
-		"Pagination", "Steps", "Breadcrumb", "Sidebar", "Tree", "Upload",
+		"Pagination", "Steps", "Breadcrumbs", "Sidebar", "Tree", "Upload",
 		"Transfer", "Cascader", "TreeSelect", "Carousel", "QRCode", "Form",
 		"ColorPicker", "Mentions",
 		"Toolbar", "GridView", "Markdown", "CodeEditor", "ChartPlot",
@@ -67,7 +67,7 @@ func TestPagesOnePerControl(t *testing.T) {
 		"RangeSlider", "Radio", "SearchInput", "NumberInput", "Link",
 		"DecimalInput", "SearchField", "Stepper", "TokenField", "EditableText",
 		"Calendar", "Mentions", "Title", "Paragraph", "Code", "IDE 风格",
-		"DateInput", "TimeInput", "Autocomplete", "Rate", "Sidebar",
+		"DateInput", "TimeInput", "Autocomplete", "Rating", "Sidebar",
 	} {
 		if !seen[name] {
 			t.Errorf("缺少控件页 %s", name)
@@ -89,8 +89,8 @@ func TestPagesSampleCounts(t *testing.T) {
 	}
 	// Input：基础输入框 + 尺寸与状态 + 前缀与后缀 + 密码框 + 只读输入 + 可清除输入
 	// + 内联标签 + 前置/后置标签 + 校验状态 + 字数上限 12 个片段。
-	if counts["Input"] != 12 {
-		t.Errorf("Input 片段数 = %d, want 12", counts["Input"])
+	if counts["TextInput"] != 12 {
+		t.Errorf("Input 片段数 = %d, want 12", counts["TextInput"])
 	}
 	// TextArea：多行文本 + 多行禁用 + 多行行数 + 可清除文本域 + 字数统计 5 个片段。
 	if counts["TextArea"] != 6 {

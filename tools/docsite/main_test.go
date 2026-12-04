@@ -54,4 +54,31 @@ func TestGenerate(t *testing.T) {
 	if want := 2 + len(sample.Pages()); strings.Count(string(sm), "<url>") < want {
 		t.Errorf("sitemap 少于 %d 个 URL（首页 + 目录 + %d 控件页）", want, len(sample.Pages()))
 	}
+
+	// 1.0 改名后的旧 URL 重定向桩页：必须存在、指向新页且带 canonical，
+	// 且不进 sitemap（避免搜索引擎收录桩页）。
+	for old, cur := range map[string]string{
+		"rate": "rating", "breadcrumb": "breadcrumbs", "splitter": "split",
+		"hyperlink": "link", "datepicker": "dateinput", "timepicker": "timeinput",
+		"spin": "spinner", "input": "textinput",
+	} {
+		data, err := os.ReadFile(filepath.Join(out, "controls", old+".html"))
+		if err != nil {
+			t.Errorf("旧 URL %s.html 缺少重定向桩页: %v", old, err)
+			continue
+		}
+		page := string(data)
+		if !strings.Contains(page, `http-equiv="refresh" content="0; url=`+cur+`.html"`) {
+			t.Errorf("%s.html 未重定向到 %s.html", old, cur)
+		}
+		if !strings.Contains(page, "/controls/"+cur+".html") {
+			t.Errorf("%s.html 缺少指向 %s.html 的 canonical", old, cur)
+		}
+		if _, err := os.Stat(filepath.Join(out, "controls", cur+".html")); err != nil {
+			t.Errorf("重定向目标 %s.html 不存在: %v", cur, err)
+		}
+		if strings.Contains(string(sm), "/controls/"+old+".html") {
+			t.Errorf("重定向桩页 %s.html 不应进入 sitemap", old)
+		}
+	}
 }

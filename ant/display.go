@@ -65,7 +65,9 @@ func tagPal(t *ui.Theme, col tagColor) tagPalette {
 func Tag(c *ui.Context, text string, opts ...TagOption) ui.Element {
 	cfg := &tagConfig{color: tagColorDefault}
 	for _, o := range opts {
-		o(cfg)
+		if o != nil {
+			o(cfg)
+		}
 	}
 	t := c.Theme()
 	pal := tagPal(t, cfg.color)
@@ -337,7 +339,9 @@ func Card(c *ui.Context, title string, body func(), opts ...CardOption) ui.Eleme
 	// antd 默认带边框（bordered=true），零值需显式归一。
 	cfg := &cardConfig{bordered: true}
 	for _, o := range opts {
-		o(cfg)
+		if o != nil {
+			o(cfg)
+		}
 	}
 	t := c.Theme()
 

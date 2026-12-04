@@ -127,22 +127,22 @@ Gallery 在编译层面使用最新 API（旧符号已删除），但作为调�
 
 | 位置 | 问题 | 修法 | 状态 |
 | --- | --- | --- | --- |
-| Select / SelectMulti / SelectSearch / Combobox / Cascader / ColorPicker | 从不读 `cfg.label`，`AriaLabel` 失效 | 朗读名优先 `cfg.label` | ◻ |
+| Select / SelectMulti / SelectSearch / Combobox / Cascader / ColorPicker | 从不读 `cfg.label`，`AriaLabel` 失效 | 朗读名优先 `cfg.label` | ✅ |
 | `internal.Locale.SelectSearchLabel` | 默认值是示例文案「城市选择」 | 改通用名「搜索选择」 | ✅ |
-| `controlBorder` | 不读 `status`，`InputWarning` 对 Select 家族无效 | 回退读取 `cfg.status` | ◻ |
-| `select_multi.go` 悬停描边 | 传 `""` 丢失错误态 | 传 `cfg.inputStatus()` | ◻ |
-| `NumberInput` | 未传 `NumberRange` 时按 0–100 截断 | 仅 NumberInput 未设区间时不限制（Slider / Stepper 的默认不变） | ◻ |
-| `TablePagination` | 回调作位置参数且整体覆盖拆分选项 | 删除 | ◻ |
-| `TableSelectionOf` | 误配 `ant.Table` 时越界 panic | 校验并提示「仅限 TableOf」 | ◻ |
-| `TablePageSize` | 无 `TableCurrent` 时静默只显示首页 | `current==nil` 时忽略 | ◻ |
-| `TableOnSort` | 首帧与行数变化时也触发 | 仅排序态变化时触发 | ◻ |
-| `TableSelection` godoc | 「再点取消」与实现不符 | 改为实际语义 | ◻ |
+| `controlBorder` | 不读 `status`，`InputWarning` 对 Select 家族无效 | 回退读取 `cfg.status` | ✅ |
+| `select_multi.go` 悬停描边 | 传 `""` 丢失错误态 | 传 `cfg.inputStatus()` | ✅ |
+| `NumberInput` | 未传 `NumberRange` 时按 0–100 截断 | 仅 NumberInput 未设区间时不限制（Slider / Stepper 的默认不变） | ✅ |
+| `TablePagination` | 回调作位置参数且整体覆盖拆分选项 | 删除 | ✅ |
+| `TableSelectionOf` | 误配 `ant.Table` 时越界 panic | 校验并提示「仅限 TableOf」 | ✅ |
+| `TablePageSize` | 无 `TableCurrent` 时静默只显示首页 | `current==nil` 时忽略 | ✅ |
+| `TableOnSort` | 首帧与行数变化时也触发 | 仅排序态变化时触发 | ✅ |
+| `TableSelection` godoc | 「再点取消」与实现不符 | 改为实际语义 | ✅ |
 | `Combobox` godoc | 写「输入过滤」但不过滤 | 改 godoc，与 `Autocomplete` 互相说明 | ◻ |
-| `Mentions` | 只转发 3 个共享选项 | 转发全部 | ◻ |
-| `Confirm` | 不返回 `ui.Element` | 透传 `Modal` 返回值 | ◻ |
-| `Upload` | 列表模式移除按钮朗读名文件名为空 | 传入文件名 | ◻ |
+| `Mentions` | 只转发 3 个共享选项 | 转发全部 | ✅ |
+| `Confirm` | 不返回 `ui.Element` | 透传 `Modal` 返回值 | ✅ |
+| `Upload` | 列表模式移除按钮朗读名文件名为空 | 传入文件名 | ✅ |
 | `Collapse` | 无状态绑定 / onChange | 新增 `CollapseActiveKeys` + `CollapseOnChange` | ✅ |
-| nil 选项处理 | 一半跳过一半 panic | 抽公共 `applyOptions` | ◻ |
+| nil 选项处理 | 一半跳过一半 panic | 抽公共 `applyOptions` | ✅ |
 | godoc 失实 | `RadioGroupItem` / `RangeSliderDouble` / `ImageEl` 幽灵名、Table 写 v5、Masonry 算法、BackTop 重复段、preset.go `apply` 注释、control.go 列表缺项、同名异义差异声明 | 逐条修正 | ◻ |
 
 ### 5.3 示例与 Gallery

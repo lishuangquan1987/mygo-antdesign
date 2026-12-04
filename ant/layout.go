@@ -351,7 +351,9 @@ func AffixBottom(bottom float32) AffixOption {
 func Affix(c *ui.Context, fn func(), opts ...AffixOption) ui.Element {
 	cfg := &affixConfig{}
 	for _, o := range opts {
-		o(cfg)
+		if o != nil {
+			o(cfg)
+		}
 	}
 	el := ui.Row(c).FillWidth()
 	if cfg.atBottom {

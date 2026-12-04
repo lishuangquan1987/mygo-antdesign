@@ -54,7 +54,9 @@ func Watermark(c *ui.Context, text string, content func()) ui.Element {
 func Mentions(c *ui.Context, value *string, options []string, opts ...ControlOption) ui.Element {
 	cfg := &controlConfig{}
 	for _, o := range opts {
-		o(cfg)
+		if o != nil {
+			o(cfg)
+		}
 	}
 	t := c.Theme()
 
@@ -66,14 +68,12 @@ func Mentions(c *ui.Context, value *string, options []string, opts ...ControlOpt
 		if cfg.ph != "" {
 			ph = cfg.ph
 		}
-		opts := []ControlOption{Placeholder(ph)}
-		if cfg.disabled {
-			opts = append(opts, Disabled(true))
-		}
-		if cfg.onChg != nil {
-			opts = append(opts, OnChange(cfg.onChg))
-		}
-		field = TextInput(c, value, opts...)
+		// 共享选项原样转发给底层 TextInput（Size / Disabled / AriaLabel /
+		// Invalid / AllowClear / OnChange 等），只把占位默认值放在最前面。
+		all := make([]ControlOption, 0, len(opts)+1)
+		all = append(all, Placeholder(ph))
+		all = append(all, opts...)
+		field = TextInput(c, value, all...)
 	})
 	frag, at := mentionFragment(*value)
 	var matches []string
@@ -104,6 +104,9 @@ func Mentions(c *ui.Context, value *string, options []string, opts ...ControlOpt
 				if item.Clicked() {
 					*value = (*value)[:at] + "@" + m + " "
 					*open = false
+					if cfg.onChg != nil {
+						cfg.onChg()
+					}
 				}
 			}
 		})
@@ -162,7 +165,9 @@ func TourCurrent(cur *int) TourOption { return func(c *tourConfig) { c.current =
 func Tour(c *ui.Context, open *bool, steps []TourStep, opts ...TourOption) ui.Element {
 	cfg := &tourConfig{okText: Loc().TourDone, skipText: Loc().TourSkip}
 	for _, o := range opts {
-		o(cfg)
+		if o != nil {
+			o(cfg)
+		}
 	}
 	t := c.Theme()
 	host := ui.Row(c)
@@ -245,7 +250,9 @@ func NotificationType(typ Status) NotificationOption {
 func Notification(c *ui.Context, open *bool, title, description string, opts ...NotificationOption) ui.Element {
 	cfg := &notificationConfig{}
 	for _, o := range opts {
-		o(cfg)
+		if o != nil {
+			o(cfg)
+		}
 	}
 	t := c.Theme()
 	host := ui.Row(c)
@@ -487,7 +494,9 @@ func AnchorOnSelect(fn func(id string)) AnchorOption {
 func Anchor(c *ui.Context, active *int, items []AnchorItem, opts ...AnchorOption) ui.Element {
 	cfg := &anchorConfig{width: 40}
 	for _, o := range opts {
-		o(cfg)
+		if o != nil {
+			o(cfg)
+		}
 	}
 	t := c.Theme()
 	col := ui.Column(c).Width(t.Space(cfg.width)).Gap(t.Space(1))

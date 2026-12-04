@@ -128,7 +128,9 @@ func Popconfirm(c *ui.Context, message string, trigger func(*ui.Context) ui.Elem
 	opts ...PopconfirmOption) ui.Element {
 	cfg := &popconfirmConfig{message: message, okText: Loc().Ok, canText: Loc().Cancel}
 	for _, o := range opts {
-		o(cfg)
+		if o != nil {
+			o(cfg)
+		}
 	}
 	t := c.Theme()
 

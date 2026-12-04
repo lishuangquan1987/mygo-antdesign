@@ -56,7 +56,9 @@ func isLinkPath(target string) bool {
 func applyControlOpts(el ui.Element, opts []ControlOption) ui.Element {
 	cfg := &controlConfig{}
 	for _, o := range opts {
-		o(cfg)
+		if o != nil {
+			o(cfg)
+		}
 	}
 	applyControl(el, cfg)
 	return el
@@ -69,7 +71,9 @@ func applyControlOpts(el ui.Element, opts []ControlOption) ui.Element {
 func DecimalInput(c *ui.Context, value *string, opts ...ControlOption) ui.Element {
 	cfg := &controlConfig{}
 	for _, o := range opts {
-		o(cfg)
+		if o != nil {
+			o(cfg)
+		}
 	}
 	lo, hi, step := cfg.decimalBounds()
 	el := ui.DecimalInput(c, value, lo, hi, step)
@@ -92,7 +96,9 @@ func SearchField(c *ui.Context, query *string, opts ...ControlOption) ui.Element
 func Stepper(c *ui.Context, value *float64, opts ...ControlOption) ui.Element {
 	cfg := &controlConfig{}
 	for _, o := range opts {
-		o(cfg)
+		if o != nil {
+			o(cfg)
+		}
 	}
 	lo, hi, step := cfg.numberBounds()
 	t := c.Theme()
@@ -185,7 +191,9 @@ func MeterLevels(levels *ui.MeterLevels) MeterOption {
 func Meter(c *ui.Context, value float64, opts ...MeterOption) ui.Element {
 	cfg := &meterConfig{lo: 0, hi: 100}
 	for _, o := range opts {
-		o(cfg)
+		if o != nil {
+			o(cfg)
+		}
 	}
 	return ui.Meter(c, value, cfg.lo, cfg.hi, cfg.levels)
 }

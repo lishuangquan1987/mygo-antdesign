@@ -16,7 +16,9 @@ import (
 func SelectSearch(c *ui.Context, selected *string, options []string, opts ...ControlOption) ui.Element {
 	cfg := &controlConfig{}
 	for _, o := range opts {
-		o(cfg)
+		if o != nil {
+			o(cfg)
+		}
 	}
 	t := c.Theme()
 
@@ -25,9 +27,13 @@ func SelectSearch(c *ui.Context, selected *string, options []string, opts ...Con
 	before := *selected
 
 	cb := ui.ComboboxBase(c, query)
+	label := Loc().SelectSearchLabel
+	if cfg.label != "" {
+		label = cfg.label
+	}
 	cb.Input.
 		Placeholder(cfg.placeholder()).
-		Label(Loc().SelectSearchLabel).
+		Label(label).
 		Height(internal.ControlHeight(t, cfg.controlSize())).
 		Padding(0, internal.InputPaddingX(t, cfg.controlSize())).
 		Radius(t.Radius).

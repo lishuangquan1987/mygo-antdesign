@@ -52,6 +52,16 @@
     `InputError()`、`ProgressShowText()`、`FormRule.PatternHint` 删除。
   - 取消导出：`TagColor` 类型、`BlueHover…GoldActive` / `PurpleColor` / `CyanColor` /
     `YellowColor` 仅亮色常量、`ErrorBgFilledHover`、`CSSVarName` / `CSSColor` / `CSSNumber`。
+  - **行为缺陷修复**：Select / SelectMulti / SelectSearch / Combobox / ColorPicker /
+    Mentions 此前忽略 `AriaLabel`，现生效；`InputWarning` 的警告态此前对选择类触发器无效
+    （`controlBorder` 只读 `invalid`），现按 `status` 取色；`SelectMulti` 悬停丢错误描边已修；
+    `NumberInput` 未传 `NumberRange` 时不再按 0–100 截断（antd InputNumber 无默认上下限）
+    并支持 `AllowClear`；`SelectMulti` / Cascader / TreeSelect 支持 `AllowClear`；
+    `TablePagination` 删除（统一三个拆分选项，且它会整体覆盖已设的回调）；
+    `TableSelectionOf` 误配到 `Table` 时构建期 panic 并提示；只传 `TablePageSize` 不传
+    `TableCurrent` 时不再静默只显示首页；`TableOnSort` 只在排序态真正变化时触发（首帧与
+    行数变化不触发）；`Mentions` 转发全部共享选项且插入候选后触发 `OnChange`；
+    `Upload` 列表模式移除按钮的朗读名带上文件名；全部构造函数统一跳过 nil 选项（R8）。
   - **选择类控件并入 `ControlOption`**：`Cascader` / `TreeSelect` / `Transfer` 改收
     `...ControlOption`，删除复制同义项的 `CascaderDisabled` / `CascaderPlaceholder` /
     `CascaderOnChange`、`TreeSelectDisabled` / `TreeSelectPlaceholder` / `TreeSelectOnSelect`、

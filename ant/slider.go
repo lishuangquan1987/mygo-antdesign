@@ -16,7 +16,9 @@ import (
 func Slider(c *ui.Context, value *float64, lo, hi float64, opts ...ControlOption) ui.Element {
 	cfg := &controlConfig{}
 	for _, o := range opts {
-		o(cfg)
+		if o != nil {
+			o(cfg)
+		}
 	}
 	el := antSlider(c, value, lo, hi, cfg)
 	if len(cfg.marks) == 0 {

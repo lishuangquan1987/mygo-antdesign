@@ -36,7 +36,9 @@ func TimeInput(c *ui.Context, tm *time.Time, opts ...ControlOption) ui.Element {
 func DateRangePicker(c *ui.Context, start, end *time.Time, opts ...ControlOption) ui.Element {
 	cfg := &controlConfig{size: internal.SizeMiddle}
 	for _, o := range opts {
-		o(cfg)
+		if o != nil {
+			o(cfg)
+		}
 	}
 	t := c.Theme()
 	row := ui.Row(c).AlignItems(ui.Center).Gap(t.Space(1)).
@@ -59,7 +61,9 @@ func DateRangePicker(c *ui.Context, start, end *time.Time, opts ...ControlOption
 func wrapPicker(c *ui.Context, build func() ui.Element, opts []ControlOption) ui.Element {
 	cfg := &controlConfig{size: internal.SizeMiddle}
 	for _, o := range opts {
-		o(cfg)
+		if o != nil {
+			o(cfg)
+		}
 	}
 	t := c.Theme()
 	// 日期/时间选择器给一个 antd 常用的自然宽度（224px），不再被父容器

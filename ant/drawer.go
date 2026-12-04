@@ -35,7 +35,9 @@ func DrawerClosable(b bool) DrawerOption {
 func Drawer(c *ui.Context, open *bool, title string, body func(), opts ...DrawerOption) ui.Element {
 	cfg := &drawerConfig{width: 94.5, closable: true}
 	for _, o := range opts {
-		o(cfg)
+		if o != nil {
+			o(cfg)
+		}
 	}
 	t := c.Theme()
 

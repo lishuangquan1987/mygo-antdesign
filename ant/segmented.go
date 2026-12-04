@@ -12,7 +12,9 @@ import (
 func Segmented(c *ui.Context, selected *int, labels []string, opts ...ControlOption) ui.Element {
 	cfg := &controlConfig{}
 	for _, o := range opts {
-		o(cfg)
+		if o != nil {
+			o(cfg)
+		}
 	}
 	// 自绘 antd Segmented：灰底承托容器、选中项白底 + 描边 + 轻阴影
 	// （MyGo 原生 Segmented 为系统样式：白底容器、选中灰底，与 antd 相反）。
@@ -82,7 +84,9 @@ func Segmented(c *ui.Context, selected *int, labels []string, opts ...ControlOpt
 func Toggle(c *ui.Context, on *bool, label string, opts ...ControlOption) ui.Element {
 	cfg := &controlConfig{}
 	for _, o := range opts {
-		o(cfg)
+		if o != nil {
+			o(cfg)
+		}
 	}
 	t := c.Theme()
 	// 自绘 antd 外观（MyGo 原生 Toggle 按下为 SurfacePressed 灰底，
@@ -140,7 +144,9 @@ func Toggle(c *ui.Context, on *bool, label string, opts ...ControlOption) ui.Ele
 func ToggleGroup(c *ui.Context, selected *int, labels []string, opts ...ControlOption) ui.Element {
 	cfg := &controlConfig{}
 	for _, o := range opts {
-		o(cfg)
+		if o != nil {
+			o(cfg)
+		}
 	}
 	t := c.Theme()
 	// 自绘 antd Radio.Button：MyGo 原生 ToggleGroup 的槽为浅灰承托容器、

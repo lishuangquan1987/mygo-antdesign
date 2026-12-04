@@ -136,10 +136,13 @@ func SelectMaxCount(n int) ControlOption { return func(c *controlConfig) { c.max
 // Invalid 校验失败态（antd status="error"）：触发器描边转错误色。
 func Invalid(b bool) ControlOption { return func(c *controlConfig) { c.invalid = b } }
 
-// controlBorder 触发器描边色：错误态用语义红，否则常规描边。
+// controlBorder 触发器描边色：错误态用语义红、警告态用语义黄，否则常规描边。
 func controlBorder(t *ui.Theme, cfg *controlConfig) ui.Color {
-	if cfg.invalid || formItemInvalidGet() {
+	switch controlStatus(cfg) {
+	case StatusError:
 		return t.Danger
+	case StatusWarning:
+		return t.Warning
 	}
 	return t.Border
 }

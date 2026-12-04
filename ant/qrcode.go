@@ -25,7 +25,9 @@ func QRCodeSize(px float32) QRCodeOption { return func(c *qrcodeConfig) { c.size
 func QRCode(c *ui.Context, content string, opts ...QRCodeOption) ui.Element {
 	cfg := &qrcodeConfig{size: 96}
 	for _, o := range opts {
-		o(cfg)
+		if o != nil {
+			o(cfg)
+		}
 	}
 	t := c.Theme()
 

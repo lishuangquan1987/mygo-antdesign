@@ -420,7 +420,9 @@ func PaginationQuickJumper(b bool) PaginationOption {
 func Pagination(c *ui.Context, current *int, total int, opts ...PaginationOption) ui.Element {
 	cfg := &paginationConfig{}
 	for _, o := range opts {
-		o(cfg)
+		if o != nil {
+			o(cfg)
+		}
 	}
 	t := c.Theme()
 
@@ -767,7 +769,9 @@ func SidebarSVGIcon(svg *ui.SVG) SidebarItemOption {
 func SidebarItem(c *ui.Context, id, label string, opts ...SidebarItemOption) ui.Element {
 	cfg := &sidebarItemConfig{}
 	for _, o := range opts {
-		o(cfg)
+		if o != nil {
+			o(cfg)
+		}
 	}
 	return sidebarItem(c, id, label, cfg.icon)
 }

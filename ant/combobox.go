@@ -21,7 +21,9 @@ func Combobox(c *ui.Context, selected *string, options []string, opts ...Control
 func comboboxCore(c *ui.Context, selected *string, options []string, opts []ControlOption) ui.Element {
 	cfg := &controlConfig{}
 	for _, o := range opts {
-		o(cfg)
+		if o != nil {
+			o(cfg)
+		}
 	}
 	t := c.Theme()
 
@@ -37,6 +39,9 @@ func comboboxCore(c *ui.Context, selected *string, options []string, opts []Cont
 		Placeholder(cfg.placeholder()).
 		PlaceholderColor(internal.PlaceholderColor(t)).
 		FontSize(internal.ControlFont(t, cfg.controlSize()))
+	if cfg.label != "" {
+		cb.Input.Label(cfg.label)
+	}
 	if cfg.disabled {
 		cb.Input.Disabled(true)
 		cb.Input.Background(internal.FillDisabled(t))

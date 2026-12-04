@@ -111,7 +111,9 @@ func AlertOnClose(fn func()) AlertOption { return func(c *alertConfig) { c.onClo
 func Alert(c *ui.Context, title string, opts ...AlertOption) ui.Element {
 	cfg := &alertConfig{typ: StatusInfo, showIcon: true}
 	for _, o := range opts {
-		o(cfg)
+		if o != nil {
+			o(cfg)
+		}
 	}
 	t := c.Theme()
 	color := alertColor(t, cfg.typ)
@@ -214,7 +216,9 @@ func ModalHideCancel() ModalOption { return func(c *modalConfig) { c.hideCancel 
 func Modal(c *ui.Context, open *bool, title string, body func(), opts ...ModalOption) ui.Element {
 	cfg := &modalConfig{okText: Loc().Ok, cancelText: Loc().Cancel}
 	for _, o := range opts {
-		o(cfg)
+		if o != nil {
+			o(cfg)
+		}
 	}
 	t := c.Theme()
 
@@ -336,7 +340,9 @@ var toastSeq uint64
 func Message(c *ui.Context, text string, opts ...MessageOption) string {
 	cfg := &messageConfig{}
 	for _, o := range opts {
-		o(cfg)
+		if o != nil {
+			o(cfg)
+		}
 	}
 	id := cfg.key
 	if id == "" {
@@ -433,7 +439,9 @@ func NotifyAction(text string, fn func()) NotifyOption {
 func Notify(c *ui.Context, title, description string, opts ...NotifyOption) string {
 	cfg := &notifyConfig{}
 	for _, o := range opts {
-		o(cfg)
+		if o != nil {
+			o(cfg)
+		}
 	}
 	id := cfg.key
 	if id == "" {
@@ -470,7 +478,9 @@ func ProgressHideText() ProgressOption { return func(c *progressConfig) { c.show
 func Progress(c *ui.Context, value float64, opts ...ProgressOption) ui.Element {
 	cfg := &progressConfig{showText: true}
 	for _, o := range opts {
-		o(cfg)
+		if o != nil {
+			o(cfg)
+		}
 	}
 	t := c.Theme()
 
@@ -547,7 +557,9 @@ func SpinnerCenter() SpinnerOption { return func(c *spinConfig) { c.center = tru
 func Spinner(c *ui.Context, opts ...SpinnerOption) ui.Element {
 	cfg := &spinConfig{}
 	for _, o := range opts {
-		o(cfg)
+		if o != nil {
+			o(cfg)
+		}
 	}
 	t := c.Theme()
 
@@ -578,7 +590,9 @@ func ProgressStatus(s Status) ProgressOption {
 func ProgressCircle(c *ui.Context, value float64, opts ...ProgressOption) ui.Element {
 	cfg := &progressConfig{showText: true}
 	for _, o := range opts {
-		o(cfg)
+		if o != nil {
+			o(cfg)
+		}
 	}
 	t := c.Theme()
 	col := t.Accent

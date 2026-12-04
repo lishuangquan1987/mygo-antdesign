@@ -14,7 +14,9 @@ import (
 func Switch(c *ui.Context, on *bool, opts ...ControlOption) ui.Element {
 	cfg := &controlConfig{}
 	for _, o := range opts {
-		o(cfg)
+		if o != nil {
+			o(cfg)
+		}
 	}
 	return switchControl(c, on, cfg)
 }
@@ -106,7 +108,9 @@ func switchControl(c *ui.Context, on *bool, cfg *controlConfig) ui.Element {
 func SwitchWithLabel(c *ui.Context, on *bool, label string, opts ...ControlOption) ui.Element {
 	cfg := &controlConfig{}
 	for _, o := range opts {
-		o(cfg)
+		if o != nil {
+			o(cfg)
+		}
 	}
 	t := c.Theme()
 	row := ui.Row(c).Gap(t.Space(2)).AlignItems(ui.Center)

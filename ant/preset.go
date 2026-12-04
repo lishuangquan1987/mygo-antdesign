@@ -81,7 +81,9 @@ func Dark(opts ...ThemeOption) *AntToken {
 // 与度量覆盖选项的先后顺序不影响结果。
 func apply(t *AntToken, opts []ThemeOption) {
 	for _, o := range opts {
-		o(t)
+		if o != nil {
+			o(t)
+		}
 	}
 }
 

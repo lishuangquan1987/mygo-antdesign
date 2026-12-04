@@ -31,7 +31,9 @@ func SelectGrouped(c *ui.Context, selected *string, groups []SelectGroup, opts .
 func selectCore(c *ui.Context, selected *string, groups []SelectGroup, opts ...ControlOption) ui.Element {
 	cfg := &controlConfig{}
 	for _, o := range opts {
-		o(cfg)
+		if o != nil {
+			o(cfg)
+		}
 	}
 	t := c.Theme()
 
@@ -60,6 +62,9 @@ func selectCore(c *ui.Context, selected *string, groups []SelectGroup, opts ...C
 	if cfg.disabled {
 		sel.Trigger.Disabled(true).DimDisabled(false)
 		sel.Trigger.Background(internal.FillDisabled(t))
+	}
+	if cfg.label != "" {
+		sel.Trigger.Label(cfg.label)
 	}
 	sel.Trigger.Children(func() {
 		label := *selected

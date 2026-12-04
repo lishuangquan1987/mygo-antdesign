@@ -23,7 +23,9 @@ func Form(c *ui.Context, fn func(), opts ...FormOption) ui.Element {
 	t := c.Theme()
 	cfg := &formConfig{labelWidth: 24}
 	for _, o := range opts {
-		o(cfg)
+		if o != nil {
+			o(cfg)
+		}
 	}
 	formLayoutsPush(cfg)
 	defer formLayoutsPop()
@@ -221,7 +223,9 @@ func FormItemDepends(deps map[string]func() string, fn func(cur string, deps map
 func FormItem(c *ui.Context, label string, fn func(), opts ...FormItemOption) ui.Element {
 	cfg := &formItemConfig{}
 	for _, o := range opts {
-		o(cfg)
+		if o != nil {
+			o(cfg)
+		}
 	}
 	t := c.Theme()
 

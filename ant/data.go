@@ -36,7 +36,9 @@ func EmptyFooter(fn func()) EmptyOption { return func(c *emptyConfig) { c.footer
 func Empty(c *ui.Context, opts ...EmptyOption) ui.Element {
 	cfg := &emptyConfig{description: Loc().Empty}
 	for _, o := range opts {
-		o(cfg)
+		if o != nil {
+			o(cfg)
+		}
 	}
 	t := c.Theme()
 
@@ -86,7 +88,9 @@ func ResultExtra(fn func()) ResultOption { return func(c *resultConfig) { c.extr
 func Result(c *ui.Context, status Status, title string, opts ...ResultOption) ui.Element {
 	cfg := &resultConfig{}
 	for _, o := range opts {
-		o(cfg)
+		if o != nil {
+			o(cfg)
+		}
 	}
 	t := c.Theme()
 
@@ -161,7 +165,9 @@ func SkeletonActive() SkeletonOption { return func(c *skeletonConfig) { c.active
 func Skeleton(c *ui.Context, opts ...SkeletonOption) ui.Element {
 	cfg := &skeletonConfig{rows: 3, title: true}
 	for _, o := range opts {
-		o(cfg)
+		if o != nil {
+			o(cfg)
+		}
 	}
 	t := c.Theme()
 	fill := internal.FillSecondary(t) // antd Skeleton 渐变起点 colorFillSecondary
@@ -281,7 +287,9 @@ func formatNumber(v float64, precision int) string {
 func Statistic(c *ui.Context, title string, value float64, opts ...StatisticOption) ui.Element {
 	cfg := &statisticConfig{}
 	for _, o := range opts {
-		o(cfg)
+		if o != nil {
+			o(cfg)
+		}
 	}
 	t := c.Theme()
 
@@ -358,7 +366,9 @@ func DescriptionsBordered() DescriptionsOption {
 func Descriptions(c *ui.Context, items []DescriptionItem, opts ...DescriptionsOption) ui.Element {
 	cfg := &descriptionsConfig{columns: 3}
 	for _, o := range opts {
-		o(cfg)
+		if o != nil {
+			o(cfg)
+		}
 	}
 	if cfg.columns < 1 {
 		cfg.columns = 1
@@ -470,7 +480,9 @@ func timelineDotColor(t *ui.Theme, c TimelineColor) ui.Color {
 func Timeline(c *ui.Context, items []TimelineItem, opts ...TimelineOption) ui.Element {
 	cfg := &timelineConfig{}
 	for _, o := range opts {
-		o(cfg)
+		if o != nil {
+			o(cfg)
+		}
 	}
 	t := c.Theme()
 	// antd Timeline：2px 连接线（colorSplit）、10px 节点（白底 + 2px 语义色描边）。

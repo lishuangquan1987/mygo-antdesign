@@ -187,7 +187,7 @@ func Upload(c *ui.Context, files *[]UploadFile, opts ...UploadOption) ui.Element
 			row.Children(func() {
 				Icon(c, File, IconSize(t.Space(4)), IconColor(t.TextMuted))
 				ui.Text(c, f.Name).TextColor(t.Text).FontSize(t.FontSize)
-				x := ui.ButtonBase(c).Size(t.Space(5), t.Space(5)).Radius(t.Radius * 0.67).Center().Label(Sprintf(Loc().UploadRemoveFormat, ""))
+				x := ui.ButtonBase(c).Size(t.Space(5), t.Space(5)).Radius(t.Radius * 0.67).Center().Label(Sprintf(Loc().UploadRemoveFormat, f.Name))
 				if x.Hovered() {
 					x.Background(t.Danger.Mix(t.Surface, 0.86))
 				}

@@ -16,7 +16,9 @@ import (
 func SelectMulti(c *ui.Context, selected *[]string, options []string, opts ...ControlOption) ui.Element {
 	cfg := &controlConfig{}
 	for _, o := range opts {
-		o(cfg)
+		if o != nil {
+			o(cfg)
+		}
 	}
 	t := c.Theme()
 	before := slices.Clone(*selected)
@@ -33,14 +35,18 @@ func SelectMulti(c *ui.Context, selected *[]string, options []string, opts ...Co
 		Background(t.Surface).
 		AlignItems(ui.Center).
 		Gap(t.Space(1))
-	trigger.Label(Loc().SelectMultiLabel)
+	if cfg.label != "" {
+		trigger.Label(cfg.label)
+	} else {
+		trigger.Label(Loc().SelectMultiLabel)
+	}
 	if cfg.disabled {
 		trigger.Disabled(true)
 	}
 	trigger.Children(func() {
 		chips := ui.Row(c).Gap(t.Space(1)).AlignItems(ui.Center).Grow(1)
 		if trigger.Hovered() && !cfg.disabled {
-			trigger.Border(1, inputStatusColor(t, "")) // antd hoverBorderColor
+			trigger.Border(1, inputStatusColor(t, cfg.inputStatus())) // antd hoverBorderColor
 		}
 		chips.Children(func() {
 			if len(*selected) == 0 {
@@ -71,7 +77,19 @@ func SelectMulti(c *ui.Context, selected *[]string, options []string, opts ...Co
 				})
 			}
 		})
-		Icon(c, Down, IconSize(t.Space(3)), IconColor(t.TextMuted))
+		if cfg.allowClear && len(*selected) > 0 && !cfg.disabled && trigger.Hovered() {
+			// 清除图标（antd allowClear）：有选中项且悬停时出现，替代下拉箭头。
+			x := ui.ButtonBase(c).Size(t.Space(4), t.Space(4)).Radius(t.Space(2)).
+				Center().Label(Loc().ClearSelect)
+			x.Children(func() {
+				Icon(c, Close, IconSize(t.Space(2.5)), IconColor(internal.TextQuaternary(t)))
+			})
+			if x.Clicked() {
+				*selected = nil
+			}
+		} else {
+			Icon(c, Down, IconSize(t.Space(3)), IconColor(t.TextMuted))
+		}
 	})
 	if trigger.Clicked() && !cfg.disabled {
 		*open = !*open

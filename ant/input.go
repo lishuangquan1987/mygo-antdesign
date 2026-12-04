@@ -150,7 +150,9 @@ func fireInputEvents(el ui.Element, cfg *controlConfig) {
 func TextInput(c *ui.Context, value *string, opts ...ControlOption) ui.Element {
 	cfg := &controlConfig{size: internal.SizeMiddle}
 	for _, o := range opts {
-		o(cfg)
+		if o != nil {
+			o(cfg)
+		}
 	}
 	t := c.Theme()
 
@@ -246,7 +248,9 @@ func PasswordInput(c *ui.Context, value *string, opts ...ControlOption) ui.Eleme
 func TextArea(c *ui.Context, value *string, opts ...ControlOption) ui.Element {
 	cfg := &controlConfig{size: internal.SizeMiddle, rows: 3}
 	for _, o := range opts {
-		o(cfg)
+		if o != nil {
+			o(cfg)
+		}
 	}
 	t := c.Theme()
 
@@ -354,7 +358,9 @@ func TextArea(c *ui.Context, value *string, opts ...ControlOption) ui.Element {
 func SearchInput(c *ui.Context, query *string, opts ...ControlOption) ui.Element {
 	cfg := &controlConfig{size: internal.SizeMiddle}
 	for _, o := range opts {
-		o(cfg)
+		if o != nil {
+			o(cfg)
+		}
 	}
 	t := c.Theme()
 	size := cfg.size
@@ -397,7 +403,7 @@ func SearchInput(c *ui.Context, query *string, opts ...ControlOption) ui.Element
 }
 
 // NumberInput 数字输入（antd InputNumber）。值必须传 *float64；取值区间与
-// 步长走 Option（不传为 0–100、步长 1）：
+// 步长走 Option（不传 NumberRange 时不限制取值，步长默认 1）：
 //
 //	var port float64 = 8080
 //	ant.NumberInput(c, &port,
@@ -411,9 +417,16 @@ func SearchInput(c *ui.Context, query *string, opts ...ControlOption) ui.Element
 func NumberInput(c *ui.Context, value *float64, opts ...ControlOption) ui.Element {
 	cfg := &controlConfig{size: internal.SizeMiddle}
 	for _, o := range opts {
-		o(cfg)
+		if o != nil {
+			o(cfg)
+		}
 	}
 	lo, hi, step := cfg.numberBounds()
+	if !cfg.numRange {
+		// antd InputNumber 没有默认上下限：未传 NumberRange 时不截断
+		// （Slider / Stepper 的 0–100 默认不在此处，它们各自调用 numberBounds）。
+		lo, hi = math.Inf(-1), math.Inf(1)
+	}
 	t := c.Theme()
 	h := internal.ControlHeight(t, cfg.size)
 	// 步进按钮列宽（antd 约 22px）。
@@ -489,6 +502,20 @@ func NumberInput(c *ui.Context, value *float64, opts ...ControlOption) ui.Elemen
 		}
 		if !inp.Focused() {
 			*text = format(*value)
+		}
+		// 清除按钮（antd allowClear）：有值且悬停时出现，点击归零。
+		if cfg.allowClear && !cfg.disabled && !cfg.readonly && *value != 0 && frame.Hovered() {
+			x := ui.ButtonBase(c).Size(t.Space(4), t.Space(4)).Radius(t.Space(2)).Center().Label(Loc().Clear)
+			x.Children(func() {
+				Icon(c, Close, IconSize(t.Space(2.5)), IconColor(internal.TextQuaternary(t)))
+			})
+			if x.Clicked() {
+				*value = 0
+				*text = format(0)
+				if cfg.onChg != nil {
+					cfg.onChg()
+				}
+			}
 		}
 		// 后缀（单位/图标）：与 Input 一致，紧贴输入区右侧、步进列之前。
 		if cfg.suffix != nil {

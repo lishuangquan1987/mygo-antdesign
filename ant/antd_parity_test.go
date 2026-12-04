@@ -109,7 +109,7 @@ func TestTableRenderPagination(t *testing.T) {
 				}
 				return ui.Text(c, rows[row][col])
 			}),
-			ant.TablePagination(2, &page, func(p int) {}))
+			ant.TablePageSize(2), ant.TableCurrent(&page), ant.TableOnPageChange(func(p int) {}))
 	}
 	tt := ui.NewTester(view, 640, 520)
 	tt.Frame()

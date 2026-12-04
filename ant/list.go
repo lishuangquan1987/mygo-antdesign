@@ -31,7 +31,9 @@ func ListSelection(sel *ui.Selection[int]) ListOption {
 func List(c *ui.Context, state *ui.ListState, n int, row func(int), opts ...ListOption) ui.Element {
 	cfg := &listConfig{}
 	for _, o := range opts {
-		o(cfg)
+		if o != nil {
+			o(cfg)
+		}
 	}
 	if cfg.selected != nil {
 		state.Selected = cfg.selected

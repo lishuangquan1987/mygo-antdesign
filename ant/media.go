@@ -33,7 +33,9 @@ func ImageMaxWidth(units float32) ImageOption {
 func Image(c *ui.Context, src ui.ImageSource, opts ...ImageOption) ui.Element {
 	cfg := &imageConfig{preview: true, maxWidth: 200}
 	for _, o := range opts {
-		o(cfg)
+		if o != nil {
+			o(cfg)
+		}
 	}
 	t := c.Theme()
 
@@ -130,11 +132,14 @@ func ColorPicker(c *ui.Context, color *ui.Color, opts ...ControlOption) ui.Eleme
 	host.Children(func() {
 		size := internal.ControlHeight(t, cfg.size)
 		trig = ui.ButtonBase(c).Size(size, size).Center().Radius(t.Radius).
-			Border(1, t.Border).Background(t.Surface).Label(Loc().ColorPickerLabel)
+			Border(1, controlBorder(t, cfg)).Background(t.Surface).Label(Loc().ColorPickerLabel)
+		if cfg.label != "" {
+			trig.Label(cfg.label)
+		}
 		if cfg.disabled {
 			trig.Disabled(true).DimDisabled(false).Background(internal.FillDisabled(t))
 		} else if trig.Hovered() {
-			trig.Border(1, inputStatusColor(t, ""))
+			trig.Border(1, inputStatusColor(t, cfg.inputStatus()))
 		}
 		trig.Children(func() {
 			inner := t.Space(6) // antd 色块 24px
@@ -163,7 +168,9 @@ func ColorPicker(c *ui.Context, color *ui.Color, opts ...ControlOption) ui.Eleme
 func ColorPanel(c *ui.Context, color *ui.Color, opts ...ControlOption) ui.Element {
 	cfg := &controlConfig{}
 	for _, o := range opts {
-		o(cfg)
+		if o != nil {
+			o(cfg)
+		}
 	}
 	host := ui.Row(c).AlignItems(ui.Start)
 	host.Children(func() {

@@ -95,7 +95,8 @@ func TableRender(fn func(c *ui.Context, row, col int) ui.Element) TableOption {
 	return func(c *tableConfig) { c.render = fn }
 }
 
-// TablePageSize 每页行数（antd pagination.pageSize）；> 0 时启用分页。
+// TablePageSize 每页行数（antd pagination.pageSize）；需与 TableCurrent 同用，
+// 未传 TableCurrent 时不分页（全部行直接展示）。
 func TablePageSize(pageSize int) TableOption {
 	return func(c *tableConfig) { c.pageSize = pageSize }
 }
@@ -110,14 +111,6 @@ func TableOnPageChange(fn func(page int)) TableOption {
 	return func(c *tableConfig) { c.onPageChange = fn }
 }
 
-// TablePagination 分页展示（antd pagination）：TablePageSize / TableCurrent /
-// TableOnPageChange 三个 Option 的合并便捷形式。
-func TablePagination(pageSize int, current *int, onPageChange func(page int)) TableOption {
-	return func(c *tableConfig) {
-		c.pageSize, c.current, c.onPageChange = pageSize, current, onPageChange
-	}
-}
-
 // TableVirtual 虚拟滚动（行数多时只构建可见行）：height 为表格主体最大
 // 高度，超出后滚动。启用行多选时自动退回全量渲染（多选需要全部行的
 // 命中区）。
@@ -125,8 +118,9 @@ func TableVirtual(height float32) TableOption {
 	return func(c *tableConfig) { c.virtualH = height }
 }
 
-// TableSelection 启用行多选（点击行选中/再点取消），选中集由调用方持有，
-// 用 ui.Selection[int].Has(row) 查询（antd rowSelection）：
+// TableSelection 启用行多选（antd rowSelection），选中集由调用方持有，
+// 用 ui.Selection[int].Has(row) 查询：普通单击替换选择（只选中该行），
+// Cmd / Shift + 单击切换该行：
 //
 //	var chosen ui.Selection[int]
 //	ant.Table(c, cols, rows, ant.TableSelection(&chosen))
@@ -135,14 +129,15 @@ func TableSelection(sel *ui.Selection[int]) TableOption {
 }
 
 // TableSelectionOf 启用行多选，选中集以行 Key 标识（antd rowSelection +
-// rowKey 语义）：数据行数变化时选中集不会错位。需配合 TableOf 使用
-// （由它注入每行的 Key）。
+// rowKey 语义）：数据行数变化时选中集不会错位。**仅限 TableOf**（由它注入
+// 每行的 Key）；误配到 Table 时构建期 panic。
 func TableSelectionOf(sel *ui.Selection[string]) TableOption {
 	return func(c *tableConfig) { c.keySel = sel }
 }
 
-// TableOnSort 排序变化回调（点击表头触发）：col 为列标识（TableColumn.ID，
-// 留空时为 Title），descending 为是否降序。
+// TableOnSort 排序变化回调（点击表头切换升 / 降序时触发；首帧与行数变化
+// 不触发）：col 为列标识（TableColumn.ID，留空时为 Title），descending 为
+// 是否降序。排序状态由库内持久化，调用方无需回写。
 func TableOnSort(fn func(col string, descending bool)) TableOption {
 	return func(c *tableConfig) { c.onSort = fn }
 }
@@ -159,7 +154,12 @@ func TableOnSort(fn func(col string, descending bool)) TableOption {
 func Table(c *ui.Context, columns []TableColumn, rows [][]string, opts ...TableOption) ui.Element {
 	cfg := &tableConfig{}
 	for _, o := range opts {
-		o(cfg)
+		if o != nil {
+			o(cfg)
+		}
+	}
+	if cfg.keySel != nil && len(cfg.keys) != len(rows) {
+		panic("ant.Table: TableSelectionOf 仅限 TableOf 使用（由它注入每行的 Key）；ant.Table 请改用 TableSelection")
 	}
 	t := c.Theme()
 
@@ -171,12 +171,17 @@ func Table(c *ui.Context, columns []TableColumn, rows [][]string, opts ...TableO
 	})
 	order := ui.Local(host, "ant.table.order", func() []int { return nil })
 
-	if *sortOrder != *sortedFor || len(*order) != len(rows) {
+	// 排序变化（点击表头）或行数变化时重排；onSort 只在排序态真正变化时
+	// 触发，首帧（sortedFor 仍为初始哨兵）与行数变化不触发。
+	sortChanged := *sortOrder != *sortedFor
+	if sortChanged || len(*order) != len(rows) {
 		*order = sortIndexes(columns, rows, sortOrder)
-		*sortedFor = *sortOrder
-		if cfg.onSort != nil {
+	}
+	if sortChanged {
+		if cfg.onSort != nil && sortedFor.Column != "\x00initial\x00" {
 			cfg.onSort(sortOrder.Column, sortOrder.Descending)
 		}
+		*sortedFor = *sortOrder
 	}
 
 	host.Children(func() {
@@ -247,7 +252,7 @@ func Table(c *ui.Context, columns []TableColumn, rows [][]string, opts ...TableO
 				}
 				view = append(view, idx)
 			}
-			if cfg.pageSize > 0 {
+			if cfg.pageSize > 0 && cfg.current != nil {
 				pages := (len(rows) + cfg.pageSize - 1) / cfg.pageSize
 				if pages < 1 {
 					pages = 1

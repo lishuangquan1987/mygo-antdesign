@@ -29,19 +29,19 @@ type TokenEntry struct {
 // 辅助色，设计师对齐 Figma 时可拿到完整中间层。
 func Export(t *AntToken) []TokenEntry {
 	out := []TokenEntry{
-		{"colorPrimary", CSSColor(t.Primary)},
-		{"colorSuccess", CSSColor(t.Success)},
-		{"colorWarning", CSSColor(t.Warning)},
-		{"colorError", CSSColor(t.Error)},
-		{"colorInfo", CSSColor(t.Info)},
-		{"colorText", CSSColor(t.Text)},
-		{"colorTextSecondary", CSSColor(t.TextSecondary)},
-		{"colorBgContainer", CSSColor(t.BgContainer)},
-		{"colorBgLayout", CSSColor(t.BgLayout)},
-		{"colorBorder", CSSColor(t.Border)},
-		{"borderRadius", CSSNumber(t.Radius)},
-		{"fontSize", CSSNumber(t.FontSize)},
-		{"spacing", CSSNumber(t.Spacing)},
+		{"colorPrimary", cssColor(t.Primary)},
+		{"colorSuccess", cssColor(t.Success)},
+		{"colorWarning", cssColor(t.Warning)},
+		{"colorError", cssColor(t.Error)},
+		{"colorInfo", cssColor(t.Info)},
+		{"colorText", cssColor(t.Text)},
+		{"colorTextSecondary", cssColor(t.TextSecondary)},
+		{"colorBgContainer", cssColor(t.BgContainer)},
+		{"colorBgLayout", cssColor(t.BgLayout)},
+		{"colorBorder", cssColor(t.Border)},
+		{"borderRadius", cssNumber(t.Radius)},
+		{"fontSize", cssNumber(t.FontSize)},
+		{"spacing", cssNumber(t.Spacing)},
 	}
 
 	// —— 派生层：与控件同一套派生函数（palette.go / internal），保证
@@ -58,27 +58,27 @@ func Export(t *AntToken) []TokenEntry {
 		{"Info", t.Info},
 	} {
 		out = append(out,
-			TokenEntry{"color" + sem.name + "Hover", CSSColor(HoverColor(th, sem.color))},
-			TokenEntry{"color" + sem.name + "Active", CSSColor(ActiveColor(th, sem.color))},
-			TokenEntry{"color" + sem.name + "Bg", CSSColor(BgColor(th, sem.color))},
-			TokenEntry{"color" + sem.name + "BgHover", CSSColor(BgHoverColor(th, sem.color))},
-			TokenEntry{"color" + sem.name + "Border", CSSColor(BorderColor(th, sem.color))},
+			TokenEntry{"color" + sem.name + "Hover", cssColor(HoverColor(th, sem.color))},
+			TokenEntry{"color" + sem.name + "Active", cssColor(ActiveColor(th, sem.color))},
+			TokenEntry{"color" + sem.name + "Bg", cssColor(BgColor(th, sem.color))},
+			TokenEntry{"color" + sem.name + "BgHover", cssColor(BgHoverColor(th, sem.color))},
+			TokenEntry{"color" + sem.name + "Border", cssColor(BorderColor(th, sem.color))},
 		)
 	}
 
 	out = append(out,
-		TokenEntry{"controlHeightSM", CSSNumber(internal.ControlHeight(th, internal.SizeSmall))},
-		TokenEntry{"controlHeight", CSSNumber(internal.ControlHeight(th, internal.SizeMiddle))},
-		TokenEntry{"controlHeightLG", CSSNumber(internal.ControlHeight(th, internal.SizeLarge))},
-		TokenEntry{"borderRadiusSM", CSSNumber(internal.ControlRadius(th, internal.SizeSmall))},
-		TokenEntry{"borderRadiusLG", CSSNumber(internal.ControlRadius(th, internal.SizeLarge))},
-		TokenEntry{"fontSizeSM", CSSNumber(internal.Rem(th, 0.86))},
-		TokenEntry{"fontSizeLG", CSSNumber(internal.Rem(th, 1.15))},
-		TokenEntry{"colorTextTertiary", CSSColor(internal.TextTertiary(th))},
-		TokenEntry{"colorTextQuaternary", CSSColor(internal.TextQuaternary(th))},
-		TokenEntry{"colorFillSecondary", CSSColor(internal.FillSecondary(th))},
-		TokenEntry{"colorFillTertiary", CSSColor(internal.FillTertiary(th))},
-		TokenEntry{"colorSplit", CSSColor(internal.SplitColor(th))},
+		TokenEntry{"controlHeightSM", cssNumber(internal.ControlHeight(th, internal.SizeSmall))},
+		TokenEntry{"controlHeight", cssNumber(internal.ControlHeight(th, internal.SizeMiddle))},
+		TokenEntry{"controlHeightLG", cssNumber(internal.ControlHeight(th, internal.SizeLarge))},
+		TokenEntry{"borderRadiusSM", cssNumber(internal.ControlRadius(th, internal.SizeSmall))},
+		TokenEntry{"borderRadiusLG", cssNumber(internal.ControlRadius(th, internal.SizeLarge))},
+		TokenEntry{"fontSizeSM", cssNumber(internal.Rem(th, 0.86))},
+		TokenEntry{"fontSizeLG", cssNumber(internal.Rem(th, 1.15))},
+		TokenEntry{"colorTextTertiary", cssColor(internal.TextTertiary(th))},
+		TokenEntry{"colorTextQuaternary", cssColor(internal.TextQuaternary(th))},
+		TokenEntry{"colorFillSecondary", cssColor(internal.FillSecondary(th))},
+		TokenEntry{"colorFillTertiary", cssColor(internal.FillTertiary(th))},
+		TokenEntry{"colorSplit", cssColor(internal.SplitColor(th))},
 	)
 	return out
 }
@@ -93,7 +93,7 @@ func ExportCSS(selector string, t *AntToken) string {
 	b.WriteString(selector)
 	b.WriteString(" {\n")
 	for _, e := range Export(t) {
-		fmt.Fprintf(&b, "  %s: %s;\n", CSSVarName(e.Name), e.Value)
+		fmt.Fprintf(&b, "  %s: %s;\n", cssVarName(e.Name), e.Value)
 	}
 	b.WriteString("}\n")
 	return b.String()
@@ -101,7 +101,7 @@ func ExportCSS(selector string, t *AntToken) string {
 
 // CSSVarName 把 antd 的 camelCase token 名转成 CSS 自定义属性名：
 // colorPrimary → --ant-color-primary。
-func CSSVarName(name string) string {
+func cssVarName(name string) string {
 	var b strings.Builder
 	b.WriteString("--ant-")
 	for i, r := range name {
@@ -119,7 +119,7 @@ func CSSVarName(name string) string {
 
 // CSSColor 把 ui.Color 输出为 CSS 字面量：不透明用 #rrggbb，带透明度用
 // rgba(r, g, b, a)（alpha 保留三位小数，与 antd 的写法一致）。
-func CSSColor(c ui.Color) string {
+func cssColor(c ui.Color) string {
 	if c.A == 255 {
 		return fmt.Sprintf("#%02x%02x%02x", c.R, c.G, c.B)
 	}
@@ -134,7 +134,7 @@ func CSSColor(c ui.Color) string {
 }
 
 // CSSNumber 输出不带多余小数与单位的数值（`6`、`13.5`）。
-func CSSNumber(v float32) string {
+func cssNumber(v float32) string {
 	return strconv.FormatFloat(float64(v), 'f', -1, 32)
 }
 

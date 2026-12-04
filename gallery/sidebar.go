@@ -27,7 +27,7 @@ func (g *Gallery) sidebar(c *ui.Context) {
 					Background(t.Accent).
 					Center()
 				logo.Children(func() {
-					ant.Icon(c, ant.Appstore, t.Space(4), ant.WithColor(ui.Hex("#fff")))
+					ant.Icon(c, ant.Appstore, ant.IconSize(t.Space(4)), ant.IconColor(ui.Hex("#fff")))
 				})
 				ui.Text(c, "mygo").FontWeight(700).FontSize(internal.Rem(t, 1.21)).TextColor(t.Text)
 				ui.Text(c, "antdesign").FontWeight(700).FontSize(internal.Rem(t, 1.21)).TextColor(t.Accent)
@@ -42,7 +42,7 @@ func (g *Gallery) sidebar(c *ui.Context) {
 		// 会右侧溢出、边框压到分隔线。
 		ant.TextInput(c, &g.query,
 			ant.InputPrefix(func(c *ui.Context) {
-				ant.Icon(c, ant.Search, t.Space(4), ant.WithColor(t.TextMuted))
+				ant.Icon(c, ant.Search, ant.IconSize(t.Space(4)), ant.IconColor(t.TextMuted))
 				pad := ui.Box(c).Width(t.Space(1))
 				pad.Children(func() {})
 			}),
@@ -52,7 +52,7 @@ func (g *Gallery) sidebar(c *ui.Context) {
 				}
 				clr := ui.ButtonBase(c).Size(t.Space(4), t.Space(4)).Center().Radius(t.Space(2)).Label("清空搜索")
 				clr.Children(func() {
-					ant.Icon(c, ant.Close, t.Space(2.5), ant.WithColor(t.TextMuted))
+					ant.Icon(c, ant.Close, ant.IconSize(t.Space(2.5)), ant.IconColor(t.TextMuted))
 				})
 				if clr.Clicked() {
 					g.query = ""
@@ -135,7 +135,7 @@ func (g *Gallery) categoryHead(c *ui.Context, cat samples.Category, n int) {
 		if folded {
 			arrow = ant.Right
 		}
-		ant.Icon(c, arrow, t.Space(3), ant.WithColor(t.TextMuted))
+		ant.Icon(c, arrow, ant.IconSize(t.Space(3)), ant.IconColor(t.TextMuted))
 		ui.Textf(c, "%s %d", string(cat), n).
 			TextColor(t.TextMuted).FontSize(internal.FontText(t, 0.75)).FontWeight(600).
 			SingleLine().Grow(1)

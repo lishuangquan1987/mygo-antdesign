@@ -114,16 +114,16 @@ func Stepper(c *ui.Context, value *float64, opts ...ControlOption) ui.Element {
 		ui.Textf(c, "%g", *value).TextColor(t.Text).FontSize(t.FontSize).Grow(1)
 		arrows := ui.Column(c)
 		arrows.Children(func() {
-			up := ui.ButtonBase(c).Size(t.Space(4), t.Space(3)).Center().Label(internal.Loc().Increase)
+			up := ui.ButtonBase(c).Size(t.Space(4), t.Space(3)).Center().Label(Loc().Increase)
 			up.Children(func() {
-				Icon(c, Up, internal.Rem(t, 0.6), WithColor(t.TextMuted))
+				Icon(c, Up, IconSize(internal.Rem(t, 0.6)), IconColor(t.TextMuted))
 			})
 			if up.Clicked() {
 				*value = clamp(*value + step)
 			}
-			down := ui.ButtonBase(c).Size(t.Space(4), t.Space(3)).Center().Label(internal.Loc().Decrease)
+			down := ui.ButtonBase(c).Size(t.Space(4), t.Space(3)).Center().Label(Loc().Decrease)
 			down.Children(func() {
-				Icon(c, Down, internal.Rem(t, 0.6), WithColor(t.TextMuted))
+				Icon(c, Down, IconSize(internal.Rem(t, 0.6)), IconColor(t.TextMuted))
 			})
 			if down.Clicked() {
 				*value = clamp(*value - step)

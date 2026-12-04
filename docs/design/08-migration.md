@@ -41,7 +41,7 @@ func (app *App) view(c *ui.Context) {
 | `ui.Text` / `ui.Textf` | `ant.Title(c, s, ant.H1)` / `ant.Paragraph(c, s, opts...)` / `ant.Code(c, s)` / `ant.TextMuted(c, s)` | `Paragraph` 选项：`Secondary()` / `Delete()` / `Strong()` / `Underline()` / `Italic()` / `Marked()` |
 | `ui.Row` / `ui.Column` / `ui.Grid` | `ant.Space(c, opts...)` / `ant.Flex(c, opts...)` / `ant.Grid(c, cols)` | 间距经 `t.Space` 随密度缩放；`Space` 选项：`Gap` / `GapUnits` / `SpaceVertical` / `SpaceAlign` / `SpaceFillWidth`；`Flex`：`FlexColumn` / `FlexJustify` / `FlexAlign` / `FlexGap` / `FlexWrap` / `FlexGrow` / `FlexFill` |
 | `ui.Divider` | `ant.Divider(c, opts...)` / `ant.VerticalDivider(c)` / `ant.DashedVerticalDivider(c)` | 选项：`DashedDivider()` / `WithText(s)` / `TextLeft()` / `TextCenter()` / `TextRight()` |
-| `ui.Icon`（`ui.ParseSVG` + `ui.Image`） | `ant.Icon(c, ant.Search, 16, ant.WithColor(t.Accent))` | 44 个 outlined 常量；默认跟随文本色 |
+| `ui.Icon`（`ui.ParseSVG` + `ui.Image`） | `ant.Icon(c, ant.Search, ant.IconColor(t.Accent))` | 44 个 outlined 常量；默认跟随文本色 |
 
 ### 数据录入
 
@@ -235,3 +235,8 @@ MyGo 原语是帧内查询（`el.Clicked()` / `el.Changed()`）；antd 包装层
 | `ant.EditorDiffState`；`ant.MarkdownExtensions(e)` | `ant.DiffViewState`；`ant.MarkdownSyntax(e)`（`MarkdownExtensions` 现为类型别名） | 别名随构造函数命名；避免再导入 parser 包 |
 | `ant.SpaceCompact(c, func(c *ui.Context) { … })` | `ant.SpaceCompact(c, func() { … })` | 无返回值的子项闭包统一 `func()` |
 | `ant.Confirm(...)`（无返回值） | 返回 `ui.Element`，可继续组合 | 构造函数都返回元素 |
+| `ant.Icon(c, svg, size, ant.WithColor(col))` | `ant.Icon(c, svg, ant.IconSize(size), ant.IconColor(col))`（默认 16 DIP 可省略 `IconSize`） | 外观走 Option；修正"默认 16 却必填"的文档矛盾 |
+| `ant.Option`（AntToken 的选项类型） | `ant.ThemeOption` | 包内唯一无主语前缀的选项类型 |
+| `ant.BlueHover` / `BlueActive` / `RedHover` / `RedActive` / `GreenHover` / `GreenActive` / `GoldHover` / `GoldActive` / `PurpleColor` / `GeekblueColor` / `CyanColor` / `YellowColor` | 取消导出；用 `ant.HoverColor(t, base)` / `ant.PresetColor(t, ant.PresetXxx)` 按当前主题取值 | 仅亮色常量在暗色主题下取错基色，且多数全仓零使用 |
+| `ant.ErrorBgFilledHover` / `CSSVarName` / `CSSColor` / `CSSNumber` | 取消导出（包内使用） | 不是面向调用者的 API |
+| `ant.Locale = internal.Locale`（别名） | `ant.Locale` 为 `ant` 包内定义的类型，`internal/` 不再承载公开类型 | apidiff 对 `./ant` 看不穿别名；`api/internal.txt` 现只覆盖 `SizeKind` |

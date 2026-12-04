@@ -188,9 +188,9 @@ func BorderColor(t *ui.Theme, base ui.Color) ui.Color {
 	return base.Mix(ui.RGB(255, 255, 255), 0.45)
 }
 
-// ErrorBgFilledHover 返回 colorErrorBgFilledHover（危险填充按钮的悬浮底色）：
+// errorBgFilledHover 返回 colorErrorBgFilledHover（危险填充按钮的悬浮底色）：
 // antd 取 error-1 与 error-3 的 50% 混合（亮色 #ffcac7）。
-func ErrorBgFilledHover(t *ui.Theme, danger ui.Color) ui.Color {
+func errorBgFilledHover(t *ui.Theme, danger ui.Color) ui.Color {
 	return BgColor(t, danger).Mix(BorderColor(t, danger), 0.5)
 }
 

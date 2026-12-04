@@ -197,7 +197,7 @@ func (c *controlConfig) placeholder() string {
 	if c.ph != "" {
 		return c.ph
 	}
-	return internal.Loc().SelectPlaceholder
+	return Loc().SelectPlaceholder
 }
 
 // applyControl 应用通用选项并在值变化时触发回调。

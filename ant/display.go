@@ -80,14 +80,14 @@ func Tag(c *ui.Context, text string, opts ...TagOption) ui.Element {
 		ui.Text(c, text).TextColor(pal.Fg).FontSize(internal.FontText(t, 0.86)).SingleLine()
 		if cfg.closable {
 			x := ui.ButtonBase(c).Size(t.Space(4), t.Space(4)).
-				Radius(t.Space(2)).Center().MarginStart(t.Space(1)).Label(internal.Loc().Close)
+				Radius(t.Space(2)).Center().MarginStart(t.Space(1)).Label(Loc().Close)
 			// antd 关闭图标 colorIcon（0.45），悬停 colorTextHeading。
 			iconColor := internal.TextTertiary(t)
 			if x.Hovered() {
 				iconColor = t.Text
 			}
 			x.Children(func() {
-				Icon(c, Close, t.Space(2.5), WithColor(iconColor))
+				Icon(c, Close, IconSize(t.Space(2.5)), IconColor(iconColor))
 			})
 			if x.Clicked() && cfg.onClose != nil {
 				cfg.onClose()

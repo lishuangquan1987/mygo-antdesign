@@ -89,8 +89,8 @@ func (g *Gallery) scrollFor(page string) *ui.ScrollState {
 const homeName = "组件总览"
 
 // fontScale 把尺寸、字号与品牌色并入主题选项（0 表示跟随密度）。
-func (g *Gallery) fontScale(d ant.Density) []ant.Option {
-	opts := []ant.Option{ant.WithDensity(d)}
+func (g *Gallery) fontScale(d ant.Density) []ant.ThemeOption {
+	opts := []ant.ThemeOption{ant.WithDensity(d)}
 	// 全局尺寸：只用一档尺寸同时决定密度（间距/半径）与字号，避免
 	// 「大尺寸 + 12 号字」这类自相矛盾的组合。
 	switch g.size {
@@ -109,7 +109,7 @@ func (g *Gallery) fontScale(d ant.Density) []ant.Option {
 }
 
 // options 汇总当前的品牌色、密度与字号选项。
-func (g *Gallery) options() []ant.Option {
+func (g *Gallery) options() []ant.ThemeOption {
 	return g.fontScale(g.density)
 }
 
@@ -334,7 +334,7 @@ func (g *Gallery) tools(c *ui.Context, withCompare bool) {
 						}
 						sw.Children(func() {
 							if on {
-								ant.Icon(c, ant.Check, t.Space(2.5), ant.WithColor(ui.Hex("#fff")))
+								ant.Icon(c, ant.Check, ant.IconSize(t.Space(2.5)), ant.IconColor(ui.Hex("#fff")))
 							}
 						})
 						if sw.Clicked() {
@@ -503,7 +503,7 @@ func (g *Gallery) demoCard(c *ui.Context, page string, index int, s samples.Samp
 				}
 				g.expanded[key] = !open
 			}
-			ant.Icon(c, arrow, t.Space(3), ant.WithColor(t.TextMuted))
+			ant.Icon(c, arrow, ant.IconSize(t.Space(3)), ant.IconColor(t.TextMuted))
 		})
 	})
 }

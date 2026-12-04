@@ -903,7 +903,7 @@ func TableTreeDemo(c *ui.Context) {
 			}
 			box.Children(func() {
 				if isBranch {
-					ant.Icon(c, ant.Down, c.Theme().Space(3), ant.WithColor(c.Theme().TextMuted))
+					ant.Icon(c, ant.Down, ant.IconSize(c.Theme().Space(3)), ant.IconColor(c.Theme().TextMuted))
 				}
 				ui.Text(c, name).TextColor(c.Theme().Text).FontSize(c.Theme().FontSize)
 			})

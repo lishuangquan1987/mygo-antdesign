@@ -29,16 +29,23 @@ func parseSVG(svgData string) (*ui.SVG, bool) {
 	return s, true
 }
 
-// Icon 渲染一个图标（默认 16 DIP）。svgData 为包内常量之一。颜色
+// Icon 渲染一个图标（默认 16 DIP）。svgData 为包内图标常量之一。颜色
 // 跟随文本色（ui.Image 对 SVG 以其 TextColor 作为 currentColor），
 // 即主题色自动生效；也可显式指定：
 //
-//	Icon(c, Search, 16)                       // 跟随文本色
-//	Icon(c, Search, 16, WithColor(t.Accent)) // 指定色
-func Icon(c *ui.Context, svgData string, size float32, opts ...IconOption) ui.Element {
+//	Icon(c, Search)                      // 16 DIP，跟随文本色
+//	Icon(c, Search, IconSize(20))        // 指定尺寸
+//	Icon(c, Search, IconColor(t.Accent)) // 指定色
+func Icon(c *ui.Context, svgData string, opts ...IconOption) ui.Element {
 	cfg := &iconConfig{}
 	for _, o := range opts {
-		o(cfg)
+		if o != nil {
+			o(cfg)
+		}
+	}
+	size := cfg.size
+	if size <= 0 {
+		size = 16
 	}
 	svg, ok := parseSVG(svgData)
 	if !ok {
@@ -56,7 +63,11 @@ type IconOption func(*iconConfig)
 
 type iconConfig struct {
 	color *ui.Color
+	size  float32 // DIP；0 表示默认 16
 }
 
-// WithColor 显式指定图标颜色（默认跟随文本色）。
-func WithColor(c ui.Color) IconOption { return func(cfg *iconConfig) { cfg.color = &c } }
+// IconColor 显式指定图标颜色（默认跟随文本色）。
+func IconColor(c ui.Color) IconOption { return func(cfg *iconConfig) { cfg.color = &c } }
+
+// IconSize 设置图标尺寸（DIP，默认 16）。
+func IconSize(dip float32) IconOption { return func(cfg *iconConfig) { cfg.size = dip } }

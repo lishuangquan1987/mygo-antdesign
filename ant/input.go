@@ -188,13 +188,13 @@ func TextInput(c *ui.Context, value *string, opts ...ControlOption) ui.Element {
 			}
 			if cfg.allowClear && !cfg.disabled && !cfg.readonly && *value != "" {
 				x := ui.ButtonBase(c).Size(t.Space(4), t.Space(4)).Radius(t.Space(2)).
-					Center().Label(internal.Loc().Clear)
+					Center().Label(Loc().Clear)
 				iconColor := internal.TextTertiary(t) // antd colorIcon
 				if x.Hovered() {
 					iconColor = t.Text // antd colorIconHover
 				}
 				x.Children(func() {
-					Icon(c, Close, t.Space(2.5), WithColor(iconColor))
+					Icon(c, Close, IconSize(t.Space(2.5)), IconColor(iconColor))
 				})
 				if x.Clicked() {
 					*value = ""
@@ -293,13 +293,13 @@ func TextArea(c *ui.Context, value *string, opts ...ControlOption) ui.Element {
 			// 实现缺失，示例写着「同样支持清除」却看不到按钮。
 			if cfg.allowClear && !cfg.disabled && !cfg.readonly && *value != "" {
 				x := ui.ButtonBase(c).Size(t.Space(4), t.Space(4)).Radius(t.Space(2)).
-					Center().Label(internal.Loc().Clear)
+					Center().Label(Loc().Clear)
 				iconColor := internal.TextTertiary(t)
 				if x.Hovered() {
 					iconColor = t.Text
 				}
 				x.Children(func() {
-					Icon(c, Close, t.Space(2.5), WithColor(iconColor))
+					Icon(c, Close, IconSize(t.Space(2.5)), IconColor(iconColor))
 				})
 				if x.Clicked() {
 					*value = ""
@@ -374,7 +374,7 @@ func SearchInput(c *ui.Context, query *string, opts ...ControlOption) ui.Element
 		}
 		bg, fg, border := pal.Bg, pal.Fg, pal.Border
 		btn := ui.ButtonBase(c).Height(h).MinWidth(h+t.Space(2)).Center().
-			Radius(0).Padding(0, t.Space(2)).Label(internal.Loc().Search)
+			Radius(0).Padding(0, t.Space(2)).Label(Loc().Search)
 		if !cfg.disabled {
 			switch {
 			case btn.Pressed():
@@ -385,7 +385,7 @@ func SearchInput(c *ui.Context, query *string, opts ...ControlOption) ui.Element
 		}
 		btn.Background(bg).Border(1, border)
 		btn.Children(func() {
-			Icon(c, Search, internal.Rem(t, 1.0), WithColor(fg))
+			Icon(c, Search, IconSize(internal.Rem(t, 1.0)), IconColor(fg))
 		})
 		if cfg.disabled {
 			btn.Disabled(true)
@@ -515,7 +515,7 @@ func NumberInput(c *ui.Context, value *float64, opts ...ControlOption) ui.Elemen
 					col = t.Text
 				}
 				btn.Children(func() {
-					Icon(c, ar.icon, internal.Rem(t, 0.55), WithColor(col))
+					Icon(c, ar.icon, IconSize(internal.Rem(t, 0.55)), IconColor(col))
 				})
 				if !cfg.disabled && !exhausted && btn.Clicked() {
 					stepBy(ar.dir)

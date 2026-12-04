@@ -225,7 +225,7 @@ func Table(c *ui.Context, columns []TableColumn, rows [][]string, opts ...TableO
 								}
 								color = t.Accent
 							}
-							Icon(c, caret, internal.Rem(t, 0.6), WithColor(color))
+							Icon(c, caret, IconSize(internal.Rem(t, 0.6)), IconColor(color))
 						}
 					})
 					if col.Sortable && cell.Clicked() {
@@ -411,7 +411,7 @@ func Table(c *ui.Context, columns []TableColumn, rows [][]string, opts ...TableO
 			if len(rows) == 0 {
 				empty := cfg.emptyText
 				if empty == "" {
-					empty = internal.Loc().Empty
+					empty = Loc().Empty
 				}
 				ui.Text(c, empty).
 					TextColor(t.TextMuted).

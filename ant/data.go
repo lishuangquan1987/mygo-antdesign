@@ -34,7 +34,7 @@ func EmptyFooter(fn func(*ui.Context)) EmptyOption { return func(c *emptyConfig)
 //	ant.Empty(c, ant.EmptyDescription("暂无数据"))
 //	ant.Empty(c, ant.EmptyFooter(func() { ant.Button(c, "新建", ant.Primary()) }))
 func Empty(c *ui.Context, opts ...EmptyOption) ui.Element {
-	cfg := &emptyConfig{description: internal.Loc().Empty}
+	cfg := &emptyConfig{description: Loc().Empty}
 	for _, o := range opts {
 		o(cfg)
 	}
@@ -47,7 +47,7 @@ func Empty(c *ui.Context, opts ...EmptyOption) ui.Element {
 			cfg.image(c)
 		} else {
 			// 默认插画：64px 的浅灰线性图标（antd Empty.PRESENTED_IMAGE_SIMPLE 的观感）。
-			Icon(c, Folder, t.Space(16), WithColor(internal.TextQuaternary(t)))
+			Icon(c, Folder, IconSize(t.Space(16)), IconColor(internal.TextQuaternary(t)))
 		}
 		// antd：描述 14px colorTextDescription。
 		ui.Text(c, cfg.description).TextColor(internal.TextTertiary(t)).FontSize(t.FontSize)
@@ -114,7 +114,7 @@ func Result(c *ui.Context, status Status, title string, opts ...ResultOption) ui
 			Margin(0, 0, t.Space(4), 0).
 			Center()
 		holder.Children(func() {
-			Icon(c, tip, t.Space(10), WithColor(t.AccentText))
+			Icon(c, tip, IconSize(t.Space(10)), IconColor(t.AccentText))
 		})
 		ui.Text(c, title).FontSize(internal.Rem(t, 1.71)).LineHeight(1.4).TextColor(t.Text).SingleLine()
 		if cfg.subTitle != "" {
@@ -307,9 +307,9 @@ func Statistic(c *ui.Context, title string, value float64, opts ...StatisticOpti
 			}
 			switch cfg.trend {
 			case 1:
-				Icon(c, Up, internal.Rem(t, 1.29), WithColor(t.Danger))
+				Icon(c, Up, IconSize(internal.Rem(t, 1.29)), IconColor(t.Danger))
 			case -1:
-				Icon(c, Down, internal.Rem(t, 1.29), WithColor(t.Success))
+				Icon(c, Down, IconSize(internal.Rem(t, 1.29)), IconColor(t.Success))
 			}
 		})
 	})

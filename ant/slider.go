@@ -190,7 +190,7 @@ func Rating(c *ui.Context, value *int, max int, opts ...ControlOption) ui.Elemen
 	if cfg.label != "" {
 		row.Label(cfg.label)
 	} else {
-		row.Label(internal.Loc().RatingLabel)
+		row.Label(Loc().RatingLabel)
 	}
 	// 悬停预览到第几颗（-1 为无）。
 	hover := -1
@@ -215,9 +215,9 @@ func Rating(c *ui.Context, value *int, max int, opts ...ControlOption) ui.Elemen
 				}
 			}
 			star.Draw(func(p *ui.Painter, r ui.Rect) {
-				filled, color := i < *value, YellowColor
+				filled, color := i < *value, antdYellow
 				if hover >= 0 {
-					filled, color = i <= hover, YellowColor
+					filled, color = i <= hover, antdYellow
 				}
 				if cfg.disabled {
 					color = internal.TextDisabled(t)

@@ -41,7 +41,7 @@ func Image(c *ui.Context, src ui.ImageSource, opts ...ImageOption) ui.Element {
 	open := ui.Local(host, "ant.image.open", func() bool { return false })
 	host.Children(func() {
 		if cfg.preview {
-			box := ui.ButtonBase(c).Padding(0).Radius(t.Radius).Label(internal.Loc().PreviewLabel)
+			box := ui.ButtonBase(c).Padding(0).Radius(t.Radius).Label(Loc().PreviewLabel)
 			box.Children(func() {
 				img := ui.Image(c, src)
 				if cfg.width > 0 {
@@ -74,7 +74,7 @@ func Image(c *ui.Context, src ui.ImageSource, opts ...ImageOption) ui.Element {
 						btn := ui.ButtonBase(c).Size(t.Space(7), t.Space(7)).Radius(t.Space(3.5)).
 							Center().Label(label)
 						btn.Children(func() {
-							Icon(c, svg, t.Space(3), WithColor(t.Text))
+							Icon(c, svg, IconSize(t.Space(3)), IconColor(t.Text))
 						})
 						if btn.Hovered() {
 							btn.Background(t.SurfaceHover)
@@ -83,19 +83,19 @@ func Image(c *ui.Context, src ui.ImageSource, opts ...ImageOption) ui.Element {
 							fn()
 						}
 					}
-					tool(Minus, internal.Loc().PreviewZoomOut, func() {
+					tool(Minus, Loc().PreviewZoomOut, func() {
 						if z := *zoom - 0.25; z >= 0.25 {
 							*zoom = z
 						}
 					})
-					tool(Plus, internal.Loc().PreviewZoomIn, func() {
+					tool(Plus, Loc().PreviewZoomIn, func() {
 						if z := *zoom + 0.25; z <= 4 {
 							*zoom = z
 						}
 					})
-					tool(Reload, internal.Loc().PreviewRotate, func() { *rotate += 90 })
+					tool(Reload, Loc().PreviewRotate, func() { *rotate += 90 })
 					reset := ui.ButtonBase(c).Height(t.Space(7)).Padding(0, t.Space(3)).
-						Radius(t.Space(3.5)).Center().Label(internal.Loc().PreviewReset)
+						Radius(t.Space(3.5)).Center().Label(Loc().PreviewReset)
 					reset.Children(func() {
 						ui.Text(c, "1:1").TextColor(t.Text).FontSize(internal.ControlFont(t, internal.SizeSmall))
 					})
@@ -130,7 +130,7 @@ func ColorPicker(c *ui.Context, color *ui.Color, opts ...ControlOption) ui.Eleme
 	host.Children(func() {
 		size := internal.ControlHeight(t, cfg.size)
 		trig = ui.ButtonBase(c).Size(size, size).Center().Radius(t.Radius).
-			Border(1, t.Border).Background(t.Surface).Label(internal.Loc().ColorPickerLabel)
+			Border(1, t.Border).Background(t.Surface).Label(Loc().ColorPickerLabel)
 		if cfg.disabled {
 			trig.Disabled(true).DimDisabled(false).Background(internal.FillDisabled(t))
 		} else if trig.Hovered() {

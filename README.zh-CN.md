@@ -150,7 +150,7 @@ import (
 | 主题 | `ant.Apply(c, ant.Dark())`、`ant.Light(ant.WithDensity(ant.Compact))`、`ant.Sub(c, ant.Dark())` |
 | 控件 | `ant.Button(c, "保存", ant.Primary())`、`ant.Table(c, cols, rows)`、`ant.Form` |
 | 缺口控件 | `ant.Tree(c, nodes, ant.TreeDefaultExpand())`、`ant.Upload(c, ant.UploadMultiple())` |
-| 图标 | `ant.Icon(c, ant.Close, ant.Space(2.5), ant.WithColor(t.TextMuted))` |
+| 图标 | `ant.Icon(c, ant.Close, ant.IconSize(t.Space(2.5)), ant.IconColor(t.TextMuted))` |
 
 > 版本号以 [Releases](https://github.com/lishuangquan1987/mygo-antdesign/releases) 为准；锁定版本时把 `@latest` 换成 `@v0.6.0` 这样的 tag。
 > 控件、主题、缺口控件与图标都在 `ant` 这一个包里（目录 `ant/` 按职责分文件，没有生成代码或转发层）；`internal/` 下只保留共享 helper。为避开跨包重名，图标常量与控件同名时加了 `Icon` 前缀（`ant.IconCalendar`、`ant.IconUpload`），原 `widgets.Icon`（收 `*ui.SVG`）改名为 `ant.SVGIcon`。

@@ -62,7 +62,7 @@ func Mentions(c *ui.Context, value *string, options []string, opts ...ControlOpt
 	open := ui.Local(host, "ant.mentions.open", func() bool { return false })
 	var field ui.Element
 	host.Children(func() {
-		ph := internal.Loc().MentionPlaceholder
+		ph := Loc().MentionPlaceholder
 		if cfg.ph != "" {
 			ph = cfg.ph
 		}
@@ -160,7 +160,7 @@ func TourCurrent(cur *int) TourOption { return func(c *tourConfig) { c.current =
 //	ant.Tour(c, &open, []ant.TourStep{{Title: "欢迎", Description: "..."}},
 //	    ant.TourCurrent(&step))
 func Tour(c *ui.Context, open *bool, steps []TourStep, opts ...TourOption) ui.Element {
-	cfg := &tourConfig{okText: internal.Loc().TourDone, skipText: internal.Loc().TourSkip}
+	cfg := &tourConfig{okText: Loc().TourDone, skipText: Loc().TourSkip}
 	for _, o := range opts {
 		o(cfg)
 	}
@@ -203,12 +203,12 @@ func Tour(c *ui.Context, open *bool, steps []TourStep, opts ...TourOption) ui.El
 				if Button(c, cfg.skipText, Size(Small)).Clicked() {
 					*open = false
 				}
-				if Button(c, internal.Loc().TourPrev, Size(Small)).Clicked() {
+				if Button(c, Loc().TourPrev, Size(Small)).Clicked() {
 					if *current > 0 {
 						*current--
 					}
 				}
-				next := internal.Loc().TourNext
+				next := Loc().TourNext
 				if *current == len(steps)-1 {
 					next = cfg.okText
 				}
@@ -274,12 +274,12 @@ func Notification(c *ui.Context, open *bool, title, description string, opts ...
 					ui.Text(c, title).TextColor(t.Text).FontSize(t.FontSize).FontWeight(600)
 					ui.Text(c, description).TextColor(internal.TextTertiary(t)).FontSize(t.FontSize)
 				})
-				closeBtn := ui.ButtonBase(c).Size(t.Space(5), t.Space(5)).Center().Label(internal.Loc().Close)
+				closeBtn := ui.ButtonBase(c).Size(t.Space(5), t.Space(5)).Center().Label(Loc().Close)
 				iconColor := internal.TextTertiary(t)
 				if closeBtn.Hovered() {
 					iconColor = t.Text
 				}
-				closeBtn.Children(func() { Icon(c, Close, t.Space(3), WithColor(iconColor)) })
+				closeBtn.Children(func() { Icon(c, Close, IconSize(t.Space(3)), IconColor(iconColor)) })
 				if closeBtn.Clicked() {
 					*open = false
 				}
@@ -409,7 +409,7 @@ func FloatButton(c *ui.Context, opts ...FloatButtonOption) ui.Element {
 			btn.Shadow(0, t.Space(1.5), t.Space(4), 0, internal.PanelShadow(t))
 			btn.Children(func() {
 				// 图标 = fontSizeIcon × 1.5 = 18px（antd floatButtonIconSize）。
-				Icon(c, cfg.icon, internal.Rem(t, 1.29), WithColor(fg))
+				Icon(c, cfg.icon, IconSize(internal.Rem(t, 1.29)), IconColor(fg))
 				if cfg.content != "" {
 					ui.Text(c, cfg.content).TextColor(fg).FontSize(internal.FontText(t, 0.86)).SingleLine()
 				}
@@ -451,7 +451,7 @@ func FloatButton(c *ui.Context, opts ...FloatButtonOption) ui.Element {
 //
 //	ant.BackTop(c, ant.FloatOnClick(app.scrollTop))
 func BackTop(c *ui.Context, opts ...FloatButtonOption) ui.Element {
-	base := []FloatButtonOption{FloatIcon(Up), FloatTooltip(internal.Loc().BackTop)}
+	base := []FloatButtonOption{FloatIcon(Up), FloatTooltip(Loc().BackTop)}
 	return FloatButton(c, append(base, opts...)...)
 }
 

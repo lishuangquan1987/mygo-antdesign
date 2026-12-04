@@ -96,7 +96,7 @@ func buttonPalette2(t *ui.Theme, variant, color string, ghost bool) buttonPalett
 		} else {
 			p.Bg, p.BgHover, p.BgPressed = BgColor(t, base), BgHoverColor(t, base), BorderColor(t, base)
 			if color == "danger" {
-				p.BgHover = ErrorBgFilledHover(t, base)
+				p.BgHover = errorBgFilledHover(t, base)
 			}
 			p.Fg, p.FgHover, p.FgPressed = base, base, base
 		}

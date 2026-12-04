@@ -77,13 +77,13 @@ func selectCore(c *ui.Context, selected *string, groups []SelectGroup, opts ...C
 		if cfg.allowClear && *selected != "" && !cfg.disabled {
 			// 清除图标（antd allowClear）：colorTextQuaternary，悬停 colorIcon。
 			x := ui.ButtonBase(c).Size(t.Space(4), t.Space(4)).Radius(t.Space(2)).
-				Center().Label(internal.Loc().ClearSelect)
+				Center().Label(Loc().ClearSelect)
 			iconColor := internal.TextQuaternary(t)
 			if x.Hovered() {
 				iconColor = internal.TextTertiary(t)
 			}
 			x.Children(func() {
-				Icon(c, Close, t.Space(2.5), WithColor(iconColor))
+				Icon(c, Close, IconSize(t.Space(2.5)), IconColor(iconColor))
 			})
 			if x.Clicked() {
 				*selected = ""
@@ -102,7 +102,7 @@ func selectCore(c *ui.Context, selected *string, groups []SelectGroup, opts ...C
 		} else if sel.Trigger.Hovered() {
 			arrowColor = internal.TextTertiary(t)
 		}
-		Icon(c, Down, t.Space(3), WithColor(arrowColor))
+		Icon(c, Down, IconSize(t.Space(3)), IconColor(arrowColor))
 	})
 
 	// 下拉面板：4px 内边距、8px 圆角、32px 选项高、选项内边距 0 12。

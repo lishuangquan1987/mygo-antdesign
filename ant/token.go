@@ -64,14 +64,14 @@ type AntToken struct {
 	// followSystem 为 true 时，Apply/Sub 会叠加桌面的强调色、高对比与
 	// 文字缩放（见 ADR 0002）。
 	followSystem bool
-	// overrides 记录用户经 Option 显式覆盖过的度量字段（WithSpacing /
+	// overrides 记录用户经 ThemeOption 显式覆盖过的度量字段（WithSpacing /
 	// WithRadius / WithFontSize），WithDensity 只覆盖未显式设置的——
 	// 选项顺序不再影响结果。
 	overrides uint8
 }
 
-// Option 定制 AntToken。
-type Option func(*AntToken)
+// ThemeOption 定制 AntToken。
+type ThemeOption func(*AntToken)
 
 // overrides 的位标记：用户显式设置过的度量字段。
 const (
@@ -83,11 +83,11 @@ const (
 // Default 返回标准亮色预设（antd 默认主题）。Default 是 Light 的别名：
 // 与 Go「var t ant.AntToken」的零值习惯区分——零值 token 不可用，
 // 请一律用工厂。
-func Default(opts ...Option) *AntToken { return Light(opts...) }
+func Default(opts ...ThemeOption) *AntToken { return Light(opts...) }
 
 // WithPrimary 设置品牌主色（antd colorPrimary）。色阶（hover、pressed、
 // 选中、焦点环）由桥接层的 WithAccent 自动派生。
-func WithPrimary(c ui.Color) Option {
+func WithPrimary(c ui.Color) ThemeOption {
 	return func(t *AntToken) { t.Primary = c }
 }
 
@@ -95,7 +95,7 @@ func WithPrimary(c ui.Color) Option {
 // 紧凑值；仅覆盖用户尚未经 WithSpacing / WithRadius / WithFontSize
 // 显式设置的字段——WithDensity(Compact) 与 WithFontSize(15) 的先后
 // 顺序不影响结果（字号总是 15）。
-func WithDensity(d Density) Option {
+func WithDensity(d Density) ThemeOption {
 	return func(t *AntToken) {
 		t.Density = d
 		sp, ra, fs := float32(4), float32(6), float32(14)
@@ -115,30 +115,30 @@ func WithDensity(d Density) Option {
 }
 
 // WithFontSize 覆盖基准字号（px）。
-func WithFontSize(px float32) Option {
+func WithFontSize(px float32) ThemeOption {
 	return func(t *AntToken) { t.FontSize = px; t.overrides |= ovFontSize }
 }
 
 // WithRadius 覆盖全局圆角（px）。
-func WithRadius(px float32) Option {
+func WithRadius(px float32) ThemeOption {
 	return func(t *AntToken) { t.Radius = px; t.overrides |= ovRadius }
 }
 
 // WithFollowSystem 让 Apply/Sub 叠加桌面偏好（强调色、高对比、文字缩放）。
 // 默认关闭，以保证 Ant Design 品牌色忠实呈现（见 ADR 0002）。
-func WithFollowSystem() Option { return func(t *AntToken) { t.followSystem = true } }
+func WithFollowSystem() ThemeOption { return func(t *AntToken) { t.followSystem = true } }
 
 // WithTextInverse 设置反色背景上的文字色（Tooltip/Toast）。
-func WithTextInverse(c ui.Color) Option {
+func WithTextInverse(c ui.Color) ThemeOption {
 	return func(t *AntToken) { t.TextInverse = c }
 }
 
 // WithoutFocusRing 禁用焦点环（渲染为透明）。用于截图、录屏等无键盘
 // 交互的静态渲染：antd 的焦点环仅键盘导航时出现（:focus-visible），
 // 常驻绘制会污染画面并误导视觉回归对比。
-func WithoutFocusRing() Option { return func(t *AntToken) { t.noFocusRing = true } }
+func WithoutFocusRing() ThemeOption { return func(t *AntToken) { t.noFocusRing = true } }
 
 // WithSpacing 直接覆盖 Spacing 单位（高级用法；常规请用 WithDensity）。
-func WithSpacing(px float32) Option {
+func WithSpacing(px float32) ThemeOption {
 	return func(t *AntToken) { t.Spacing = px; t.overrides |= ovSpacing }
 }

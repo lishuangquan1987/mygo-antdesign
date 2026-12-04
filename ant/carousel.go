@@ -120,7 +120,7 @@ func Carousel(c *ui.Context, pages []func(*ui.Context), opts ...CarouselOption) 
 						Background(t.Surface.Alpha(0.9)).
 						Border(1, t.Border).Center().Label(label)
 					btn.Children(func() {
-						Icon(c, svg, t.Space(3), WithColor(t.Text))
+						Icon(c, svg, IconSize(t.Space(3)), IconColor(t.Text))
 					})
 					if btn.Clicked() {
 						*index = (*index + delta + len(pages)) % len(pages)
@@ -131,8 +131,8 @@ func Carousel(c *ui.Context, pages []func(*ui.Context), opts ...CarouselOption) 
 						btn.AttachTo(page, ui.AnchorRight, ui.AnchorCenter)
 					}
 				}
-				arrow(Left, internal.Loc().PaginationPrev, -1)
-				arrow(Right, internal.Loc().PaginationNext, 1)
+				arrow(Left, Loc().PaginationPrev, -1)
+				arrow(Right, Loc().PaginationNext, 1)
 			}
 		})
 		// 指示点：外层 12×12 命中区，内含 8×8 视觉圆点。
@@ -141,7 +141,7 @@ func Carousel(c *ui.Context, pages []func(*ui.Context), opts ...CarouselOption) 
 			dots.Children(func() {
 				for i := range pages {
 					i := i
-					dot := ui.ButtonBase(c).Size(t.Space(4), t.Space(3)).Center().Label(internal.Sprintf(internal.Loc().CarouselPageFormat, i+1))
+					dot := ui.ButtonBase(c).Size(t.Space(4), t.Space(3)).Center().Label(Sprintf(Loc().CarouselPageFormat, i+1))
 					dot.Children(func() {
 						// antd Carousel 指示点：16×3 圆角胶囊，当前为主色，其余 colorTextQuaternary。
 						inner := ui.Box(c).Width(t.Space(4)).Height(t.Space(0.75)).Radius(t.Space(0.375))

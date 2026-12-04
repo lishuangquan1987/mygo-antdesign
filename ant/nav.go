@@ -88,7 +88,7 @@ func Breadcrumbs(c *ui.Context, items []BreadcrumbItem, opts ...BreadcrumbsOptio
 				if len(it.Menu) > 0 {
 					// 下拉箭头（antd dropdownIcon），12px、与文字间隔 4px。
 					ui.Box(c).Width(t.Space(1))
-					Icon(c, Down, internal.FontText(t, 0.86), WithColor(fg))
+					Icon(c, Down, IconSize(internal.FontText(t, 0.86)), IconColor(fg))
 				}
 			})
 			if len(it.Menu) > 0 {
@@ -139,7 +139,7 @@ func bcItem(c *ui.Context, title, icon string, iconSize float32, color ui.Color)
 	}
 	row := ui.Row(c).Gap(c.Theme().Space(1)).AlignItems(ui.Center)
 	row.Children(func() {
-		Icon(c, icon, iconSize, WithColor(color))
+		Icon(c, icon, IconSize(iconSize), IconColor(color))
 		ui.Text(c, title).TextColor(color).FontSize(c.Theme().FontSize)
 	})
 }
@@ -357,7 +357,7 @@ func Dropdown(c *ui.Context, label string, items []MenuItem, opts ...DropdownOpt
 				}
 				row.Children(func() {
 					if it.Icon != "" {
-						Icon(c, it.Icon, t.FontSize, WithColor(fg))
+						Icon(c, it.Icon, IconSize(t.FontSize), IconColor(fg))
 					}
 					ui.Text(c, it.Label).TextColor(fg).FontSize(t.FontSize).SingleLine()
 				})
@@ -513,7 +513,7 @@ func Pagination(c *ui.Context, current *int, total int, opts ...PaginationOption
 			}
 		}
 		btn.Children(func() {
-			Icon(c, svg, t.Space(3), WithColor(fg))
+			Icon(c, svg, IconSize(t.Space(3)), IconColor(fg))
 		})
 		if !disabled && btn.Clicked() && onClick != nil {
 			onClick()
@@ -524,15 +524,15 @@ func Pagination(c *ui.Context, current *int, total int, opts ...PaginationOption
 	row.Children(func() {
 		if cfg.showTotal {
 			if itemTotal > 0 {
-				ui.Text(c, internal.Sprintf(internal.Loc().PaginationTotalItemsFormat, itemTotal)).TextColor(t.TextMuted).
+				ui.Text(c, Sprintf(Loc().PaginationTotalItemsFormat, itemTotal)).TextColor(t.TextMuted).
 					FontSize(t.FontSize).SingleLine()
 			} else {
-				ui.Text(c, internal.Sprintf(internal.Loc().PaginationTotalPagesFormat, pageCount)).TextColor(t.TextMuted).
+				ui.Text(c, Sprintf(Loc().PaginationTotalPagesFormat, pageCount)).TextColor(t.TextMuted).
 					FontSize(t.FontSize).SingleLine()
 			}
 		}
 		row.Children(func() {
-			itemIcon(Left, internal.Loc().PaginationPrev, *current <= 1, func() {
+			itemIcon(Left, Loc().PaginationPrev, *current <= 1, func() {
 				*current--
 				fire()
 			})
@@ -552,7 +552,7 @@ func Pagination(c *ui.Context, current *int, total int, opts ...PaginationOption
 				fire()
 			})
 		}
-		itemIcon(Right, internal.Loc().PaginationNext, *current >= pageCount, func() {
+		itemIcon(Right, Loc().PaginationNext, *current >= pageCount, func() {
 			*current++
 			fire()
 		})
@@ -568,9 +568,9 @@ func Pagination(c *ui.Context, current *int, total int, opts ...PaginationOption
 			}
 			labels := make([]string, len(presets))
 			for i, n := range presets {
-				labels[i] = internal.Sprintf(internal.Loc().PaginationPerPageFormat, n)
+				labels[i] = Sprintf(Loc().PaginationPerPageFormat, n)
 			}
-			cur := internal.Sprintf(internal.Loc().PaginationPerPageFormat, *cfg.pageSize)
+			cur := Sprintf(Loc().PaginationPerPageFormat, *cfg.pageSize)
 			Select(c, &cur, labels)
 			if i := slices.Index(labels, cur); i >= 0 {
 				if n := presets[i]; n != *cfg.pageSize {
@@ -592,10 +592,10 @@ func Pagination(c *ui.Context, current *int, total int, opts ...PaginationOption
 				// 可见文案与无障碍名分开：可见「跳至 … 页」（对齐 antd zh-CN），
 				// 无障碍名仍用 Loc().PaginationJumpLabel，避免与可见文本同字
 				// 造成定位歧义。
-				ui.Text(c, internal.Loc().PaginationJumpTo).TextColor(t.Text).FontSize(t.FontSize).SingleLine()
+				ui.Text(c, Loc().PaginationJumpTo).TextColor(t.Text).FontSize(t.FontSize).SingleLine()
 				box := ui.Row(c).Width(t.Space(12))
 				box.Children(func() {
-					TextInput(c, jump, Size(Middle), AriaLabel(internal.Loc().PaginationJumpLabel), OnSubmit(func() {
+					TextInput(c, jump, Size(Middle), AriaLabel(Loc().PaginationJumpLabel), OnSubmit(func() {
 						if n, err := strconv.Atoi(strings.TrimSpace(*jump)); err == nil {
 							if n < 1 {
 								n = 1
@@ -611,7 +611,7 @@ func Pagination(c *ui.Context, current *int, total int, opts ...PaginationOption
 						*jump = ""
 					}))
 				})
-				ui.Text(c, internal.Loc().PaginationPageUnit).TextColor(t.Text).FontSize(t.FontSize).SingleLine()
+				ui.Text(c, Loc().PaginationPageUnit).TextColor(t.Text).FontSize(t.FontSize).SingleLine()
 			})
 		}
 	})
@@ -846,7 +846,7 @@ func SidebarSection(c *ui.Context, title string, open *bool, fn func()) ui.Eleme
 				if *open {
 					arrow = Up
 				}
-				Icon(c, arrow, t.Space(3), WithColor(internal.TextTertiary(t)))
+				Icon(c, arrow, IconSize(t.Space(3)), IconColor(internal.TextTertiary(t)))
 			})
 			if head.Clicked() {
 				*open = !*open

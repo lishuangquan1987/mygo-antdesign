@@ -48,7 +48,7 @@ func TestSelectSearchFilters(t *testing.T) {
 	}
 	tt := ui.NewTester(view, 320, 280)
 	tt.Frame()
-	if err := tt.Click("城市选择"); err != nil {
+	if err := tt.Click(ant.CurrentLocale().SelectSearchLabel); err != nil {
 		t.Fatalf("聚焦搜索框失败: %v", err)
 	}
 	tt.Type("上")

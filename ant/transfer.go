@@ -47,7 +47,7 @@ func TransferOnChange(fn func(right []string)) TransferOption {
 //
 //	ant.Transfer(c, items, &right, ant.TransferOnChange(app.save))
 func Transfer(c *ui.Context, items []TransferItem, right *[]string, opts ...TransferOption) ui.Element {
-	cfg := &transferConfig{leftTitle: internal.Loc().TransferLeftTitle, rightTitle: internal.Loc().TransferRightTitle}
+	cfg := &transferConfig{leftTitle: Loc().TransferLeftTitle, rightTitle: Loc().TransferRightTitle}
 	for _, o := range opts {
 		o(cfg)
 	}
@@ -131,12 +131,12 @@ func Transfer(c *ui.Context, items []TransferItem, right *[]string, opts ...Tran
 			head.BorderWidth(0, 0, 1, 0)
 			head.Children(func() {
 				ui.Text(c, title).FontWeight(600).FontSize(t.FontSize).TextColor(t.Text)
-				ui.Textf(c, "%s", internal.Sprintf(internal.Loc().ItemCountFormat, len(list))).TextColor(t.TextMuted).FontSize(internal.FontText(t, 0.86))
+				ui.Textf(c, "%s", Sprintf(Loc().ItemCountFormat, len(list))).TextColor(t.TextMuted).FontSize(internal.FontText(t, 0.86))
 			})
 			if cfg.searchable {
 				// 面板宽 Space(44)=176；输入框用显式宽度（176-2 边框-16 左右留白），
 				// 不能用 FillWidth——它按整页宽度解析，会顶出面板右边界。
-				ui.TextInput(c, query).Placeholder(internal.Loc().Search).Search().
+				ui.TextInput(c, query).Placeholder(Loc().Search).Search().
 					Width(t.Space(38)).
 					Height(t.Space(7)).
 					Margin(t.Space(2)).
@@ -184,7 +184,7 @@ func Transfer(c *ui.Context, items []TransferItem, right *[]string, opts ...Tran
 			if len(shown) == 0 {
 				empty := ui.Row(c).FillWidth().Height(t.Space(12)).Center()
 				empty.Children(func() {
-					ui.Text(c, internal.Loc().Empty).TextColor(t.TextMuted).FontSize(internal.FontText(t, 0.86))
+					ui.Text(c, Loc().Empty).TextColor(t.TextMuted).FontSize(internal.FontText(t, 0.86))
 				})
 			}
 		})
@@ -203,9 +203,9 @@ func Transfer(c *ui.Context, items []TransferItem, right *[]string, opts ...Tran
 					Radius(t.Radius).Border(1, t.Border).
 					Background(t.Surface).Center()
 				if toRight {
-					btn.Label(internal.Loc().TransferMoveRight)
+					btn.Label(Loc().TransferMoveRight)
 				} else {
-					btn.Label(internal.Loc().TransferMoveLeft)
+					btn.Label(Loc().TransferMoveLeft)
 				}
 				if btn.Hovered() {
 					btn.Border(1, t.Accent)
@@ -215,7 +215,7 @@ func Transfer(c *ui.Context, items []TransferItem, right *[]string, opts ...Tran
 					if btn.Hovered() {
 						color = t.Accent
 					}
-					Icon(c, svg, t.Space(3), WithColor(color))
+					Icon(c, svg, IconSize(t.Space(3)), IconColor(color))
 				})
 				if btn.Clicked() {
 					move(toRight)

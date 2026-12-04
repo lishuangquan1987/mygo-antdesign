@@ -162,7 +162,7 @@ func (g *Gallery) overviewCard(c *ui.Context, p samples.ControlPage, cat samples
 		if ic == "" {
 			ic = catIcon[cat]
 		}
-		ant.Icon(c, ic, t.Space(6), ant.WithColor(t.Accent))
+		ant.Icon(c, ic, ant.IconSize(t.Space(6)), ant.IconColor(t.Accent))
 		name := ui.Column(c).Gap(0).Grow(1)
 		name.Children(func() {
 			title := ui.Row(c).AlignItems(ui.Center).Gap(t.Space(1))

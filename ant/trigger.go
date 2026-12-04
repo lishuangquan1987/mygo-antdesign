@@ -49,7 +49,7 @@ func triggerBox(c *ui.Context, t *ui.Theme, text string, isPlaceholder bool, dis
 		if disabled {
 			arrowColor = internal.TextDisabled(t)
 		}
-		Icon(c, Down, t.Space(3), WithColor(arrowColor))
+		Icon(c, Down, IconSize(t.Space(3)), IconColor(arrowColor))
 	})
 	return el
 }

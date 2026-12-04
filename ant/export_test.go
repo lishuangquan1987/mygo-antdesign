@@ -112,25 +112,27 @@ func TestExportCSS(t *testing.T) {
 	}
 }
 
-func TestCSSVarName(t *testing.T) {
-	cases := map[string]string{
-		"colorPrimary":     "--ant-color-primary",
-		"colorBgContainer": "--ant-color-bg-container",
-		"borderRadius":     "--ant-border-radius",
-		"spacing":          "--ant-spacing",
-	}
-	for in, want := range cases {
-		if got := ant.CSSVarName(in); got != want {
-			t.Errorf("CSSVarName(%q) = %q, want %q", in, got, want)
+func TestExportCSSVarNames(t *testing.T) {
+	css := ant.ExportCSS(":root", ant.Light())
+	for _, want := range []string{
+		"--ant-color-primary: #1677ff;",
+		"--ant-color-bg-container: #ffffff;",
+		"--ant-border-radius: 6;",
+		"--ant-spacing: 4;",
+	} {
+		if !strings.Contains(css, want) {
+			t.Errorf("ExportCSS 输出应包含 %q，实际：\n%s", want, css)
 		}
 	}
 }
 
-func TestCSSColorAlpha(t *testing.T) {
-	if got := ant.CSSColor(ant.Light().Border); got != "#d9d9d9" {
-		t.Errorf("不透明色应输出 #rrggbb，实际 %q", got)
+func TestExportCSSColorAlpha(t *testing.T) {
+	light := ant.Export(ant.Light())
+	if light[9].Name != "colorBorder" || light[9].Value != "#d9d9d9" {
+		t.Errorf("不透明色应输出 #rrggbb，实际 %s=%s", light[9].Name, light[9].Value)
 	}
-	if got := ant.CSSColor(ant.Dark().Text); got != "rgba(255, 255, 255, 0.85)" {
-		t.Errorf("带透明度应输出 rgba()，实际 %q", got)
+	dark := ant.Export(ant.Dark())
+	if dark[5].Name != "colorText" || dark[5].Value != "rgba(255, 255, 255, 0.85)" {
+		t.Errorf("带透明度应输出 rgba()，实际 %s=%s", dark[5].Name, dark[5].Value)
 	}
 }

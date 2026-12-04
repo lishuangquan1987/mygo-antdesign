@@ -158,7 +158,7 @@ func RichTextDemo(c *ui.Context) {
 func SVGIconDemo(c *ui.Context) {
 	t := c.Theme()
 	// 调用方自己解析的 SVG（例如来自资源文件），交给 ant.SVGIcon 渲染；
-	// 内置 antd 图标请直接用 ant.Icon(c, ant.IconCalendar, size)。
+	// 内置 antd 图标请直接用 ant.Icon(c, ant.IconCalendar, ant.IconSize(size))。
 	svg, err := ui.ParseSVG([]byte(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="24" height="24"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2"/></svg>`))
 	if err != nil {
 		return

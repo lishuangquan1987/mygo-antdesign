@@ -244,7 +244,7 @@ func Button(c *ui.Context, label string, opts ...ControlOption) ui.Element {
 				// 加载指示与文字同色（antd .ant-btn-loading-icon color: inherit）。
 				ui.Spinner(c).Size(font, font).TextColor(fg)
 			} else if cfg.icon != "" {
-				Icon(c, cfg.icon, font, WithColor(fg))
+				Icon(c, cfg.icon, IconSize(font), IconColor(fg))
 			}
 		}
 		if cfg.iconPos == IconPlacementEnd {

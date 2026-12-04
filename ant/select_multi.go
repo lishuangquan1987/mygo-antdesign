@@ -33,7 +33,7 @@ func SelectMulti(c *ui.Context, selected *[]string, options []string, opts ...Co
 		Background(t.Surface).
 		AlignItems(ui.Center).
 		Gap(t.Space(1))
-	trigger.Label(internal.Loc().SelectMultiLabel)
+	trigger.Label(Loc().SelectMultiLabel)
 	if cfg.disabled {
 		trigger.Disabled(true)
 	}
@@ -58,12 +58,12 @@ func SelectMulti(c *ui.Context, selected *[]string, options []string, opts ...Co
 				chip.Children(func() {
 					ui.Text(c, v).TextColor(t.Text).FontSize(internal.FontText(t, 0.86)).SingleLine()
 					x := ui.ButtonBase(c).Size(t.Space(3.5), t.Space(3.5)).
-						Radius(t.Space(1.75)).Center().Label(internal.Sprintf(internal.Loc().RemoveTagFormat, v))
+						Radius(t.Space(1.75)).Center().Label(Sprintf(Loc().RemoveTagFormat, v))
 					if x.Hovered() {
 						x.Background(t.Text.Alpha(0.08))
 					}
 					x.Children(func() {
-						Icon(c, Close, t.Space(2), WithColor(t.TextMuted))
+						Icon(c, Close, IconSize(t.Space(2)), IconColor(t.TextMuted))
 					})
 					if x.Clicked() && !cfg.disabled {
 						*selected = slices.DeleteFunc(*selected, func(s string) bool { return s == v })
@@ -71,7 +71,7 @@ func SelectMulti(c *ui.Context, selected *[]string, options []string, opts ...Co
 				})
 			}
 		})
-		Icon(c, Down, t.Space(3), WithColor(t.TextMuted))
+		Icon(c, Down, IconSize(t.Space(3)), IconColor(t.TextMuted))
 	})
 	if trigger.Clicked() && !cfg.disabled {
 		*open = !*open
@@ -102,7 +102,7 @@ func SelectMulti(c *ui.Context, selected *[]string, options []string, opts ...Co
 						box.Background(t.Accent)
 						box.Border(1, t.Accent)
 						box.Children(func() {
-							Icon(c, Check, t.Space(2.5), WithColor(t.AccentText))
+							Icon(c, Check, IconSize(t.Space(2.5)), IconColor(t.AccentText))
 						})
 					} else {
 						box.Children(func() {})

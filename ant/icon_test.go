@@ -20,10 +20,10 @@ func TestIconRender(t *testing.T) {
 			ant.Apply(c, token)
 			row := ui.Row(c).Gap(8).AlignItems(ui.Center)
 			row.Children(func() {
-				ant.Icon(c, ant.Search, 16)
-				ant.Icon(c, ant.Setting, 16, ant.WithColor(c.Theme().Accent))
-				ant.Icon(c, ant.User, 24)
-				ant.Icon(c, ant.Cloud, 16)
+				ant.Icon(c, ant.Search)
+				ant.Icon(c, ant.Setting, ant.IconColor(c.Theme().Accent))
+				ant.Icon(c, ant.User, ant.IconSize(24))
+				ant.Icon(c, ant.Cloud)
 			})
 		}
 		tt := ui.NewTester(view, 200, 80)
@@ -37,7 +37,7 @@ func TestIconRender(t *testing.T) {
 func TestIconInvalidSVG(t *testing.T) {
 	view := func(c *ui.Context) {
 		ant.Apply(c, ant.Light())
-		ant.Icon(c, "<not-svg>", 16)
+		ant.Icon(c, "<not-svg>")
 	}
 	tt := ui.NewTester(view, 120, 60)
 	tt.Frame()

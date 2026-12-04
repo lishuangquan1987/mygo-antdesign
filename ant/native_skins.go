@@ -27,7 +27,7 @@ import (
 //	│ RichText    多段落富文本片段渲染（ui.Span 列表）。antd 用 Typography.Text 嵌套│
 //	│             实现，结构不同；排印类需求请用 Title / Paragraph。                 │
 //	│ SVGIcon     渲染调用方自己解析的 *ui.SVG（antd Icon 的「自定义 SVG 组件」）。 │
-//	│             内置图标请用 ant.Icon(c, ant.IconXxx, size)。                   │
+//	│             内置图标请用 ant.Icon(c, ant.IconXxx, ant.IconSize(size))。     │
 //	├ 数据录入 ──────────────────────────────────────────────────────────────────┤
 //	│ TextInputBuffer /  百万行级大文本输入，绑定 *ui.TextBuffer 而非 *string；    │
 //	│ TextAreaBuffer     外观复用 Input / TextArea 的外框、悬停与焦点环。           │
@@ -141,7 +141,7 @@ func RichText(c *ui.Context, spans ...ui.Span) ui.Element {
 }
 
 // SVGIcon 渲染调用方自己解析的 *ui.SVG（antd Icon 的「自定义 SVG 组件」场景，
-// 无独立 antd 控件）。内置图标请用 Icon(c, IconXxx, size)。
+// 无独立 antd 控件）。内置图标请用 ant.Icon(c, ant.IconXxx, ant.IconSize(size))。
 func SVGIcon(c *ui.Context, svg *ui.SVG) ui.Element {
 	return ui.Icon(c, svg)
 }

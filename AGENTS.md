@@ -70,7 +70,8 @@
      的开关按钮组，ant 是 antd Radio.Button 单选组）。
 - 签名贴近 MyGo 原生（如 `Button(c, label)`），降低迁移成本；导出面受 `make api-check`
   守卫，1.0 后不做破坏性变更（废弃走 `Deprecated:` 注释 + 保留两个版本）。
-- **可见文案 / 朗读名必须走 `internal.Locale`**（`ant.SetLocale` 可替换）；
+- **可见文案 / 朗读名必须走 `ant.Locale`**（默认文案在 `ant/locale.go`，`ant.SetLocale`
+  可整体替换；`internal.Locale` 已迁入 `ant`，`internal/` 不再承载任何公开类型）；
   `internal/check` 会拦截控件代码里的非 ASCII 字符串字面量（排版符号
   `•••` / `…` / `→` 例外，见 allowedLiterals）。
 - **语义状态共用 `ant.Status`**（StatusInfo / StatusSuccess / StatusWarning /
@@ -102,7 +103,7 @@
 - `SizeKind` 零值即 `SizeMiddle`（默认档）：新控件配置的 size 字段无需
   「未指定」标记或归一化；显式传 `Small` / `Large` 直接生效。
 - **导出 API 兼容守卫（apidiff）**：`api/ant.txt`（公共包 ant）与
-  `api/internal.txt`（经 `Locale = internal.Locale` 等别名泄漏进公共面的
+  `api/internal.txt`（经 `SizeKind = internal.SizeKind` 别名泄漏进公共面的
   internal 导出符号——实测 ./ant 比对不覆盖 internal 类型字段，须单独建基线）
   是导出 API 的基线，CI 的 `API compatibility (apidiff)` job 与 `make api-check`
   会检出**不兼容变更**（删除导出 / 改签名 / 改类型 / 改结构字段）。

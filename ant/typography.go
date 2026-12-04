@@ -218,10 +218,10 @@ func withCopyAction(c *ui.Context, text ui.Element, cfg *paraConfig, s string) u
 	}
 	row.Children(func() {
 		text.Grow(1)
-		tip := internal.Loc().Copy
+		tip := Loc().Copy
 		svg, color := Copy, internal.TextTertiary(t)
 		if *copied {
-			tip, svg, color = internal.Loc().CopySuccess, Check, t.Success
+			tip, svg, color = Loc().CopySuccess, Check, t.Success
 		}
 		Tooltip(c, tip, func(c *ui.Context) {
 			btn := ui.ButtonBase(c).Size(t.Space(4), t.Space(4)).Radius(t.Radius).Center().
@@ -231,7 +231,7 @@ func withCopyAction(c *ui.Context, text ui.Element, cfg *paraConfig, s string) u
 			} else if btn.Hovered() {
 				color = t.Text
 			}
-			btn.Children(func() { Icon(c, svg, t.Space(3.5), WithColor(color)) })
+			btn.Children(func() { Icon(c, svg, IconSize(t.Space(3.5)), IconColor(color)) })
 			if btn.Clicked() {
 				if cfg.copyText != "" {
 					c.WriteClipboard(cfg.copyText)

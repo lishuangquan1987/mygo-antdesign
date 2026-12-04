@@ -1,20 +1,181 @@
 package ant
 
-import "github.com/lishuangquan1987/mygo-antdesign/internal"
+import "fmt"
 
-// Locale 控件默认文案集合（antd ConfigProvider locale 的轻量等价物）。
-// 字段含义见 internal.Locale。
-type Locale = internal.Locale
+// Locale 收集所有控件的默认文案（antd ConfigProvider locale 的轻量等价物）。
+// 字段值可含 fmt 占位符（如 %d）。默认文案为简体中文，经 SetLocale 整体替换：
+//
+//	l := DefaultLocale()
+//	l.Ok, l.Cancel = "OK", "Cancel"
+//	SetLocale(l)
+//
+// 本类型属于 1.0 冻结面：只增字段，不改名、不改类型。
+type Locale struct {
+	// Empty 空状态默认描述（Empty / Table / Transfer 共用）。
+	Empty string
+	// Ok / Cancel 确认类控件（Modal / Confirm / Popconfirm）按钮文字。
+	Ok, Cancel string
+	// Close 关闭按钮朗读名（Alert / Modal / Drawer / Tag 等的 ×）。
+	Close string
+	// Copy / CopySuccess 排版复制按钮（antd Typography copyable）。
+	Copy, CopySuccess string
+	// Clear / ClearSelect 清除按钮朗读名：Clear 用于输入类（antd
+	// allowClear 的「清除内容」），ClearSelect 用于选择类（「清空选择」）。
+	Clear, ClearSelect string
+	// SelectPlaceholder 选择类控件默认占位（antd selectPlaceholder）。
+	SelectPlaceholder string
+	// Search 搜索按钮与搜索框占位（antd Search / Transfer 搜索）。
+	Search string
+	// TransferMoveRight / TransferMoveLeft 穿梭框中间按钮文字。
+	TransferMoveRight, TransferMoveLeft string
+	// CarouselPageFormat 走马灯指示点朗读文案（fmt：%d = 页码）。
+	CarouselPageFormat string
+	// Upload 拖放区与文件行：UploadHint 默认拖放区主文案，UploadClick
+	// 图片卡片「+」格朗读名，UploadText「+」格文字，UploadRemove 悬停
+	// 提示，UploadDialog 系统文件对话框标题，UploadAcceptFormat 类型说明
+	// 前缀（fmt：%s = 类型说明），UploadRemoveFormat 文件行移除按钮
+	// 朗读文案（fmt：%s = 文件名）。
+	UploadHint, UploadClick, UploadText, UploadRemove string
+	UploadDialog, UploadAcceptFormat                  string
+	UploadRemoveFormat                                string // fmt：%s
+	// Form 校验默认文案。
+	FormRequired     string
+	FormMinLenFormat string // fmt：%d
+	FormMaxLenFormat string // fmt：%d
+	FormPattern      string
+	FormCheck        string
+	// Pagination 文案。PaginationPerPageFormat 每页条数选项（fmt：%d），
+	// PaginationJumpTo / PaginationPageUnit 快跳输入框前后可见文字
+	// （「跳至 … 页」），PaginationPrev / PaginationNext 箭头朗读名。
+	PaginationTotalItemsFormat     string // fmt：%d（条）
+	PaginationTotalPagesFormat     string // fmt：%d（页）
+	PaginationPerPageFormat        string // fmt：%d
+	PaginationJumpLabel            string
+	PaginationJumpTo               string
+	PaginationPageUnit             string
+	PaginationPrev, PaginationNext string
+	// Tour 按钮。TourPrev / TourNext 是步骤导航（上一步 / 下一步）。
+	TourDone, TourSkip string
+	TourPrev, TourNext string
+	// Mentions 占位（antd Mention placeholder）。
+	MentionPlaceholder string
+	// BackTop 回到顶部按钮朗读名。
+	BackTop string
+	// 图片预览工具条：PreviewLabel 缩略图朗读名，其余为工具按钮朗读名。
+	PreviewLabel, PreviewZoomIn, PreviewZoomOut, PreviewRotate, PreviewReset string
+	// ColorPicker 触发器朗读名。
+	ColorPickerLabel string
+	// 原生步进器的朗读名。
+	Increase, Decrease string
+	// QRCode 空内容与生成失败的占位文案。
+	QRCodeEmpty, QRCodeError string
+	// 多选下拉触发器朗读名；RemoveTagFormat 移除标签朗读（fmt：%s = 标签）。
+	SelectMultiLabel string
+	RemoveTagFormat  string // fmt：%s
+	// 搜索选择：触发器朗读名与无匹配占位。
+	SelectSearchLabel, NoMatches string
+	// Rating / Switch 无默认文字时的朗读名。
+	RatingLabel, SwitchLabel string
+	// Transfer 标题默认值与条目计数（fmt：%d）。
+	TransferLeftTitle, TransferRightTitle string
+	ItemCountFormat                       string // fmt：%d
+	// Steps 步骤状态朗读名。
+	StepFinish, StepError, StepProcess, StepWait string
+}
 
-// DefaultLocale 返回默认的简体中文文案副本，供局部修改后 SetLocale：
+// DefaultLocale 返回默认的简体中文文案副本，供局部修改后 SetLocale。
+func DefaultLocale() Locale {
+	return Locale{
+		Empty:                      "暂无数据",
+		Ok:                         "确定",
+		Cancel:                     "取消",
+		Close:                      "关闭",
+		Copy:                       "复制",
+		CopySuccess:                "复制成功",
+		Clear:                      "清除内容",
+		ClearSelect:                "清空选择",
+		SelectPlaceholder:          "请选择",
+		Search:                     "搜索",
+		TransferMoveRight:          "移到右侧",
+		TransferMoveLeft:           "移回左侧",
+		CarouselPageFormat:         "第 %d 页",
+		UploadHint:                 "点击选择或拖拽文件到此处",
+		UploadClick:                "上传图片",
+		UploadText:                 "上传",
+		UploadRemove:               "点击移除",
+		UploadDialog:               "选择文件",
+		UploadAcceptFormat:         "支持 %s",
+		UploadRemoveFormat:         "移除 %s",
+		FormRequired:               "此项为必填项",
+		FormMinLenFormat:           "至少 %d 个字符",
+		FormMaxLenFormat:           "最多 %d 个字符",
+		FormPattern:                "格式不正确",
+		FormCheck:                  "校验未通过",
+		PaginationTotalItemsFormat: "共 %d 条",
+		PaginationTotalPagesFormat: "共 %d 页",
+		PaginationPerPageFormat:    "%d 条/页",
+		PaginationJumpLabel:        "跳转到页",
+		PaginationJumpTo:           "跳至",
+		PaginationPageUnit:         "页",
+		PaginationPrev:             "上一页",
+		PaginationNext:             "下一页",
+		TourDone:                   "完成",
+		TourSkip:                   "跳过",
+		TourPrev:                   "上一步",
+		TourNext:                   "下一步",
+		MentionPlaceholder:         "输入 @ 提及成员",
+		BackTop:                    "回到顶部",
+		PreviewLabel:               "放大预览",
+		PreviewZoomIn:              "放大",
+		PreviewZoomOut:             "缩小",
+		PreviewRotate:              "旋转",
+		PreviewReset:               "重置",
+		ColorPickerLabel:           "选择颜色",
+		Increase:                   "增加",
+		Decrease:                   "减少",
+		QRCodeEmpty:                "无内容",
+		QRCodeError:                "生成失败",
+		SelectMultiLabel:           "多选下拉",
+		RemoveTagFormat:            "移除 %s",
+		SelectSearchLabel:          "搜索选择",
+		NoMatches:                  "无匹配项",
+		RatingLabel:                "评分",
+		SwitchLabel:                "开关",
+		TransferLeftTitle:          "未选",
+		TransferRightTitle:         "已选",
+		ItemCountFormat:            "%d 项",
+		StepFinish:                 "已完成",
+		StepError:                  "出错",
+		StepProcess:                "进行中",
+		StepWait:                   "等待中",
+	}
+}
+
+// current 当前生效文案（包级可变，进程级单例；控件库在 UI 线程使用，
+// SetLocale 与控件构建须在同一线程调用）。
+var current = DefaultLocale()
+
+// SetLocale 更换全局默认文案（antd ConfigProvider 的 locale 等价物）。
+// 整体替换而非逐字段合并——传 Locale{} 会把文案清空，因此请先取
+// DefaultLocale 再局部修改：
 //
 //	l := ant.DefaultLocale()
 //	l.Ok, l.Cancel = "OK", "Cancel"
 //	ant.SetLocale(l)
-func DefaultLocale() Locale { return internal.DefaultLocale() }
-
-// SetLocale 更换全局默认文案（进程级，UI 线程调用）。
-func SetLocale(l Locale) { internal.SetLocale(l) }
+//
+// 须在 UI 线程调用（与控件构建同线程）；切换后下一帧起生效。
+func SetLocale(l Locale) { current = l }
 
 // CurrentLocale 返回当前生效的文案副本。
-func CurrentLocale() Locale { return internal.CurrentLocale() }
+func CurrentLocale() Locale { return current }
+
+// Loc 返回当前文案（包内使用）。
+func Loc() *Locale { return &current }
+
+// Sprintf 按当前文案格式化带占位符的字段。
+func Sprintf(format string, args ...any) string {
+	if len(args) == 0 {
+		return format
+	}
+	return fmt.Sprintf(format, args...)
+}

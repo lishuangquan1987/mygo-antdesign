@@ -52,6 +52,14 @@
     `InputError()`、`ProgressShowText()`、`FormRule.PatternHint` 删除。
   - 取消导出：`TagColor` 类型、`BlueHover…GoldActive` / `PurpleColor` / `CyanColor` /
     `YellowColor` 仅亮色常量、`ErrorBgFilledHover`、`CSSVarName` / `CSSColor` / `CSSNumber`。
+  - **图标与主题基础 API**：`Icon(c, svg, size, WithColor(col))` →
+    `Icon(c, svg, IconSize(size), IconColor(col))`（默认 16 DIP，修正"默认 16 却必填"的
+    文档矛盾）；AntToken 的选项类型 `Option` → `ThemeOption`。
+  - **`Locale` 迁入 `ant` 包**：`internal.Locale` 别名透传改为 `ant/locale.go` 内定义的
+    一等公共类型（`DefaultLocale` / `SetLocale` / `CurrentLocale` 不变），`internal/` 不再
+    承载任何公开类型，`api/internal.txt` 基线只剩 `SizeKind` 别名；`SetLocale` godoc 补
+    「UI 线程调用、整体替换」契约。`SelectSearchLabel` 的默认朗读名由示例文案「城市选择」
+    改为通用的「搜索选择」。
   - Gallery / 示例同步改用新 API，并修正非推荐用法（仅亮色常量、裸字符串状态、
     空回调、合并式分页、示例中的 `internal.*` 引用与裸像素间距）。
 - **控件命名与签名全面对齐 MyGo 原生 `package ui`**（决策与逐控件依据见

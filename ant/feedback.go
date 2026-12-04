@@ -51,9 +51,9 @@ func alertGlyph(c *ui.Context, typ Status, fg ui.Color) {
 	g.Children(func() {
 		switch typ {
 		case StatusSuccess:
-			Icon(c, Check, size*0.5, WithColor(fg))
+			Icon(c, Check, IconSize(size*0.5), IconColor(fg))
 		case StatusError:
-			Icon(c, Close, size*0.45, WithColor(fg))
+			Icon(c, Close, IconSize(size*0.45), IconColor(fg))
 		case StatusWarning:
 			g2 := ui.Box(c).Fill().Draw(func(p *ui.Painter, r ui.Rect) {
 				w := r.W * 0.16
@@ -159,13 +159,13 @@ func Alert(c *ui.Context, title string, opts ...AlertOption) ui.Element {
 			})
 			if cfg.closable {
 				// antd 关闭图标 colorIcon，悬停 colorTextHeading。
-				x := ui.ButtonBase(c).Size(t.Space(4), t.Space(4)).Center().Label(internal.Loc().Close)
+				x := ui.ButtonBase(c).Size(t.Space(4), t.Space(4)).Center().Label(Loc().Close)
 				iconColor := internal.TextTertiary(t)
 				if x.Hovered() {
 					iconColor = t.Text
 				}
 				x.Children(func() {
-					Icon(c, Close, t.Space(3), WithColor(iconColor))
+					Icon(c, Close, IconSize(t.Space(3)), IconColor(iconColor))
 				})
 				if x.Clicked() {
 					*closed = true
@@ -212,7 +212,7 @@ func ModalHideCancel() ModalOption { return func(c *modalConfig) { c.hideCancel 
 //	    ant.Paragraph(c, "删除后不可恢复。")
 //	}, ant.ModalOnOk(app.doRemove), ant.ModalOkText("删除"))
 func Modal(c *ui.Context, open *bool, title string, body func(), opts ...ModalOption) ui.Element {
-	cfg := &modalConfig{okText: internal.Loc().Ok, cancelText: internal.Loc().Cancel}
+	cfg := &modalConfig{okText: Loc().Ok, cancelText: Loc().Cancel}
 	for _, o := range opts {
 		o(cfg)
 	}
@@ -253,12 +253,12 @@ func Modal(c *ui.Context, open *bool, title string, body func(), opts ...ModalOp
 				head.Children(func() {
 					ui.Text(c, title).FontSize(internal.ControlFont(t, Large)).LineHeight(1.4).
 						FontWeight(600).TextColor(t.Text)
-					x := ui.ButtonBase(c).Size(t.Space(8), t.Space(8)).Radius(t.Radius).Center().Label(internal.Loc().Close)
+					x := ui.ButtonBase(c).Size(t.Space(8), t.Space(8)).Radius(t.Radius).Center().Label(Loc().Close)
 					if x.Hovered() {
 						x.Background(internal.FillSecondary(t))
 					}
 					x.Children(func() {
-						Icon(c, Close, t.Space(3), WithColor(internal.TextTertiary(t)))
+						Icon(c, Close, IconSize(t.Space(3)), IconColor(internal.TextTertiary(t)))
 					})
 					if x.Clicked() {
 						*open = false
@@ -504,9 +504,9 @@ func Progress(c *ui.Context, value float64, opts ...ProgressOption) ui.Element {
 			switch cfg.status {
 			case StatusSuccess:
 				// antd：状态为 success / error 时以图标代替百分比文字。
-				Icon(c, Check, t.FontSize, WithColor(t.Success))
+				Icon(c, Check, IconSize(t.FontSize), IconColor(t.Success))
 			case StatusError:
-				Icon(c, Close, t.FontSize, WithColor(t.Danger))
+				Icon(c, Close, IconSize(t.FontSize), IconColor(t.Danger))
 			default:
 				pct := int(value + 0.5)
 				ui.Textf(c, "%d%%", pct).TextColor(t.Text).FontSize(t.FontSize).SingleLine()

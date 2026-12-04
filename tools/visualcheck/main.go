@@ -46,7 +46,7 @@ func demos() []sample.WidgetDemo {
 }
 
 func token(dark, compact bool) *ant.AntToken {
-	var opts []ant.Option
+	var opts []ant.ThemeOption
 	// 静态截图没有键盘交互，按 antd :focus-visible 语义禁用焦点环，
 	// 否则根容器常驻一圈主色描边，污染整批截图。
 	opts = append(opts, ant.WithoutFocusRing())

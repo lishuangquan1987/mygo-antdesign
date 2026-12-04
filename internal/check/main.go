@@ -6,11 +6,11 @@
 //   - 裸颜色：ui.Hex( / ui.RGB( / ui.RGBA(（颜色必须来自主题）
 //   - 裸间距：Padding/Gap/Margin/Size( 后直接跟数字字面量
 //     （间距必须走 t.Space / t.Rem）
-//   - 非 ASCII 字符串字面量：控件可见文案 / 朗读名必须走 internal.Locale
+//   - 非 ASCII 字符串字面量：控件可见文案 / 朗读名必须走 ant.Locale
 //     （SetLocale 才能替换；豁免符号见 allowedLiterals）
 //
 // 豁免：preset.go / palette.go（Token 真源）、icons_gen.go / icon.go（图标）、
-// variant.go（派生色）、*_test.go、goldens，见 exemptFiles。
+// variant.go（派生色）、locale.go（默认文案真源）、*_test.go、goldens，见 exemptFiles。
 package main
 
 import (
@@ -31,8 +31,9 @@ var targets = []string{"ant"}
 //   - preset.go：Token 真源（seed 色值）本身就要写颜色；
 //   - palette.go：antd 预设色板的语义色阶（亮 / 暗各一套），与 preset.go 同为 Token 真源；
 //   - icons_gen.go / icon.go：生成的图标数据；SVG 解析失败时的占位文本字号；
-//   - variant.go：hover/pressed 派生色需把主题色与纯黑 / 纯白混合。
-var exemptFiles = map[string]bool{"preset.go": true, "palette.go": true, "icons_gen.go": true, "icon.go": true, "variant.go": true}
+//   - variant.go：hover/pressed 派生色需把主题色与纯黑 / 纯白混合；
+//   - locale.go：默认文案（简体中文）的唯一真源，控件代码经 Locale 取用。
+var exemptFiles = map[string]bool{"preset.go": true, "palette.go": true, "icons_gen.go": true, "icon.go": true, "variant.go": true, "locale.go": true}
 
 // 禁止的裸颜色构造。
 var rawColorFns = map[string]bool{
@@ -158,7 +159,7 @@ func checkFile(path string) []string {
 			return true
 		}
 		pos := fset.Position(lit.Pos())
-		issues = append(issues, fmt.Sprintf("%s:%d 非 ASCII 字符串字面量 %q：文案必须走 internal.Locale",
+		issues = append(issues, fmt.Sprintf("%s:%d 非 ASCII 字符串字面量 %q：文案必须走 ant.Locale（SetLocale 可替换）",
 			pos.Filename, pos.Line, s))
 		return true
 	})

@@ -78,7 +78,7 @@ func UploadOnChange(fn func(files []UploadFile)) UploadOption {
 //
 //	ant.Upload(c, ant.UploadMultiple(), ant.UploadOnChange(app.upload))
 func Upload(c *ui.Context, opts ...UploadOption) ui.Element {
-	cfg := &uploadConfig{hint: internal.Loc().UploadHint}
+	cfg := &uploadConfig{hint: Loc().UploadHint}
 	for _, o := range opts {
 		o(cfg)
 	}
@@ -102,15 +102,15 @@ func Upload(c *ui.Context, opts ...UploadOption) ui.Element {
 					i := i
 					cell := ui.ButtonBase(c).Size(t.Space(20), t.Space(20)).
 						Radius(t.Radius).Border(1, t.Border).
-						Background(t.Surface).Center().Label(internal.Sprintf(internal.Loc().UploadRemoveFormat, f.Name))
+						Background(t.Surface).Center().Label(Sprintf(Loc().UploadRemoveFormat, f.Name))
 					cell.Children(func() {
 						body := ui.Column(c).AlignItems(ui.Center).Gap(t.Space(1)).Padding(t.Space(1))
 						body.Children(func() {
-							Icon(c, File, t.Space(6), WithColor(t.TextMuted))
+							Icon(c, File, IconSize(t.Space(6)), IconColor(t.TextMuted))
 							ui.Text(c, trimName(f.Name, 7)).TextColor(t.TextMuted).
 								FontSize(internal.FontText(t, 0.86)).SingleLine()
 							if cell.Hovered() {
-								ui.Text(c, internal.Loc().UploadRemove).TextColor(t.Danger).
+								ui.Text(c, Loc().UploadRemove).TextColor(t.Danger).
 									FontSize(internal.FontText(t, 0.78)).SingleLine()
 							}
 						})
@@ -124,12 +124,12 @@ func Upload(c *ui.Context, opts ...UploadOption) ui.Element {
 					}
 				}
 				add := ui.ButtonBase(c).Size(t.Space(20), t.Space(20)).
-					Radius(t.Radius).Border(1, t.Border).Center().Label(internal.Loc().UploadClick)
+					Radius(t.Radius).Border(1, t.Border).Center().Label(Loc().UploadClick)
 				add.Children(func() {
 					body := ui.Column(c).AlignItems(ui.Center).Gap(t.Space(1))
 					body.Children(func() {
-						Icon(c, IconUpload, t.Space(6), WithColor(t.TextMuted))
-						ui.Text(c, internal.Loc().UploadText).TextColor(t.TextMuted).FontSize(internal.FontText(t, 0.86))
+						Icon(c, IconUpload, IconSize(t.Space(6)), IconColor(t.TextMuted))
+						ui.Text(c, Loc().UploadText).TextColor(t.TextMuted).FontSize(internal.FontText(t, 0.86))
 					})
 				})
 				if add.Hovered() {
@@ -151,10 +151,10 @@ func Upload(c *ui.Context, opts ...UploadOption) ui.Element {
 		zone.Children(func() {
 			body := ui.Column(c).Gap(t.Space(2)).AlignItems(ui.Center)
 			body.Children(func() {
-				Icon(c, IconUpload, t.Space(12), WithColor(t.Accent)) // antd 拖放图标 48px 主色
+				Icon(c, IconUpload, IconSize(t.Space(12)), IconColor(t.Accent)) // antd 拖放图标 48px 主色
 				ui.Text(c, cfg.hint).TextColor(t.Text).FontSize(internal.ControlFont(t, Large))
 				if cfg.accept != "" {
-					ui.Text(c, internal.Sprintf(internal.Loc().UploadAcceptFormat, cfg.accept)).TextColor(internal.TextTertiary(t)).FontSize(t.FontSize)
+					ui.Text(c, Sprintf(Loc().UploadAcceptFormat, cfg.accept)).TextColor(internal.TextTertiary(t)).FontSize(t.FontSize)
 				}
 			})
 		})
@@ -192,14 +192,14 @@ func Upload(c *ui.Context, opts ...UploadOption) ui.Element {
 				row.Background(t.SurfaceHover)
 			}
 			row.Children(func() {
-				Icon(c, File, t.Space(4), WithColor(t.TextMuted))
+				Icon(c, File, IconSize(t.Space(4)), IconColor(t.TextMuted))
 				ui.Text(c, f.Name).TextColor(t.Text).FontSize(t.FontSize)
-				x := ui.ButtonBase(c).Size(t.Space(5), t.Space(5)).Radius(t.Radius * 0.67).Center().Label(internal.Sprintf(internal.Loc().UploadRemoveFormat, ""))
+				x := ui.ButtonBase(c).Size(t.Space(5), t.Space(5)).Radius(t.Radius * 0.67).Center().Label(Sprintf(Loc().UploadRemoveFormat, ""))
 				if x.Hovered() {
 					x.Background(t.Danger.Mix(t.Surface, 0.86))
 				}
 				x.Children(func() {
-					Icon(c, Close, t.Space(2.5), WithColor(t.TextMuted))
+					Icon(c, Close, IconSize(t.Space(2.5)), IconColor(t.TextMuted))
 				})
 				if x.Clicked() {
 					removeFile(files, i)
@@ -230,7 +230,7 @@ func openDialog(cfg *uploadConfig, files *[]UploadFile) {
 	} else {
 		var err error
 		paths, err = mygo.Dialog.Open(mygo.OpenDialogOptions{
-			Title:    internal.Loc().UploadDialog,
+			Title:    Loc().UploadDialog,
 			Multiple: cfg.multiple,
 		})
 		if err != nil {

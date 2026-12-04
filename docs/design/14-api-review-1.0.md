@@ -115,11 +115,11 @@ Gallery 在编译层面使用最新 API（旧符号已删除），但作为调�
 | `GridMinWidth` / `GridHeight` / `GridOption` | `GridViewMinWidth` / `GridViewHeight` / `GridViewOption` | ✅ |
 | `EditorDiffState` | `DiffViewState` | ✅ |
 | `MarkdownExtensions(e parser.Extensions)` | 别名类型 `MarkdownExtensions` + 选项 `MarkdownSyntax` | ✅ |
-| `Option`（AntToken 选项类型） | `ThemeOption` | ◻（步骤 3） |
-| `WithColor`（IconOption） | `IconColor` | ◻（步骤 3） |
-| `Icon(c, svg, size, opts)` | `Icon(c, svg, opts ...IconOption)` + `IconSize(n)` | ◻（步骤 3） |
-| 死导出 `BlueHover…GoldActive`、`PurpleColor` / `CyanColor`、`YellowColor`、`ErrorBgFilledHover`、`CSSVarName` / `CSSColor` / `CSSNumber` | 取消导出 | ◻（步骤 3） |
-| `Locale = internal.Locale` | 迁入 `ant/locale.go` | ◻（步骤 3） |
+| `Option`（AntToken 选项类型） | `ThemeOption` | ✅ |
+| `WithColor`（IconOption） | `IconColor` | ✅ |
+| `Icon(c, svg, size, opts)` | `Icon(c, svg, opts ...IconOption)` + `IconSize(n)` | ✅ |
+| 死导出 `BlueHover…GoldActive`、`PurpleColor` / `CyanColor`、`YellowColor`、`ErrorBgFilledHover`、`CSSVarName` / `CSSColor` / `CSSNumber` | 取消导出 | ✅ |
+| `Locale = internal.Locale` | 迁入 `ant/locale.go` | ✅ |
 | `RemoteImageOptions` / `RichTextEditorOptions` 改单数 | — | ↩ 复核撤回：是 MyGo 子包结构体选项别名，复数正确 |
 | `SwitchWithLabel` 的 `AriaLabel` 语义 | — | ↩ 复核撤回：`AriaLabel` 仍作用于轨道朗读名，与 `Switch` 一致 |
 
@@ -128,7 +128,7 @@ Gallery 在编译层面使用最新 API（旧符号已删除），但作为调�
 | 位置 | 问题 | 修法 | 状态 |
 | --- | --- | --- | --- |
 | Select / SelectMulti / SelectSearch / Combobox / Cascader / ColorPicker | 从不读 `cfg.label`，`AriaLabel` 失效 | 朗读名优先 `cfg.label` | ◻ |
-| `internal.Locale.SelectSearchLabel` | 默认值是示例文案「城市选择」 | 改通用名 | ◻ |
+| `internal.Locale.SelectSearchLabel` | 默认值是示例文案「城市选择」 | 改通用名「搜索选择」 | ✅ |
 | `controlBorder` | 不读 `status`，`InputWarning` 对 Select 家族无效 | 回退读取 `cfg.status` | ◻ |
 | `select_multi.go` 悬停描边 | 传 `""` 丢失错误态 | 传 `cfg.inputStatus()` | ◻ |
 | `NumberInput` | 未传 `NumberRange` 时按 0–100 截断 | 仅 NumberInput 未设区间时不限制（Slider / Stepper 的默认不变） | ◻ |

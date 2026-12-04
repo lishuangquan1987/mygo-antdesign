@@ -112,7 +112,7 @@ func Collapse(c *ui.Context, items []CollapseItem, opts ...CollapseOption) ui.El
 					if opened {
 						arrow = Down
 					}
-					Icon(c, arrow, t.Space(3), WithColor(t.Text))
+					Icon(c, arrow, IconSize(t.Space(3)), IconColor(t.Text))
 					ui.Text(c, it.Header).TextColor(t.Text).FontSize(t.FontSize)
 				})
 			})

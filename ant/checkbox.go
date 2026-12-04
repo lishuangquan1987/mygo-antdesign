@@ -78,7 +78,7 @@ func checkboxFace(c *ui.Context, t *ui.Theme, cfg *controlConfig, checked, mixed
 	box.Children(func() {
 		switch {
 		case checked:
-			Icon(c, Check, t.Space(2.5), WithColor(fg))
+			Icon(c, Check, IconSize(t.Space(2.5)), IconColor(fg))
 		case mixed:
 			dot := t.Accent
 			if cfg.disabled {

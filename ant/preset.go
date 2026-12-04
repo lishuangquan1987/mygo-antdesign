@@ -18,24 +18,8 @@ var (
 	antdCyan      = ui.Hex("#13c2c2") // colorCyan（亮；暗色见 PresetColor）
 	antdYellow    = ui.Hex("#fadb14") // yellow-6，antd Rating 选中星色
 
-	// 扩展色板导出：ui.Theme 无对应槽位，控件代码通过 palette.go 的
-	// HoverColor / ActiveColor 等取用；这几个常量是亮色主题的便捷值。
-	BlueHover   = scaleBlue.Light.Hover   // blue-5
-	BlueActive  = scaleBlue.Light.Active  // blue-7
-	RedHover    = scaleRed.Light.Hover    // red-5
-	RedActive   = scaleRed.Light.Active   // red-7
-	GreenHover  = scaleGreen.Light.Hover  // green-4（colorSuccessHover）
-	GreenActive = scaleGreen.Light.Active // green-7
-	GoldHover   = scaleGold.Light.Hover   // gold-4（colorWarningHover）
-	GoldActive  = scaleGold.Light.Active  // gold-7
-
-	// PurpleColor / GeekblueColor / CyanColor 是亮色主题下的预设色基色；
-	// 暗色主题请用 PresetColor(t, PresetPurple) 等（暗色色板的基色不同）。
-	PurpleColor   = antdPurple
-	GeekblueColor = antdGeekblue
-	CyanColor     = antdCyan
-	// YellowColor 是 antd Rating 的选中星色（yellow-6，亮暗同值）。
-	YellowColor = antdYellow
+	// 预设色的交互色阶一律经 palette.go 的 HoverColor / ActiveColor / PresetColor
+	// 按当前主题取用，不导出「仅亮色」的便捷常量（暗色主题下会取错基色）。
 	// 中性色（themes/default|dark/colors.js）：亮色 colorBorder = 白色加深 15%，
 	// colorBgLayout = 白色加深 4%；暗色 colorBorder = 黑色提亮 26%（实色，非透明白）。
 	antdGrayBorder = ui.Hex("#d9d9d9") // colorBorder（亮）
@@ -48,7 +32,7 @@ var (
 )
 
 // Light 返回 Ant Design 亮色主题（标准密度）。
-func Light(opts ...Option) *AntToken {
+func Light(opts ...ThemeOption) *AntToken {
 	t := &AntToken{
 		Primary:       antdBlue,
 		Success:       antdGreen,
@@ -70,7 +54,7 @@ func Light(opts ...Option) *AntToken {
 }
 
 // Dark 返回 Ant Design 暗色主题（标准密度），色值对齐 antd dark 算法。
-func Dark(opts ...Option) *AntToken {
+func Dark(opts ...ThemeOption) *AntToken {
 	t := &AntToken{
 		Primary:       antdBlueDark,
 		Success:       antdGreenDark,
@@ -92,18 +76,18 @@ func Dark(opts ...Option) *AntToken {
 	return t
 }
 
-// apply 依序套用 Option。WithDensity 会重置度量，因此密度选项应放在
-// 字号/圆角等覆盖之前传入；这里通过"先整体后个别"的顺序保证直觉行为：
-// 传入的 Option 按顺序执行，WithDensity 放前面即可被后续覆盖。
-func apply(t *AntToken, opts []Option) {
+// apply 依序套用 ThemeOption。WithDensity 只覆盖用户未经 WithSpacing / WithRadius /
+// WithFontSize 显式设置的字段（见 token.go 的 overrides 位标记），因此密度选项
+// 与度量覆盖选项的先后顺序不影响结果。
+func apply(t *AntToken, opts []ThemeOption) {
 	for _, o := range opts {
 		o(t)
 	}
 }
 
 // HighContrast 返回高对比预设：亮色底 + 纯黑正文 + 加深的次要文字与描边，
-// 用于无障碍/强光场景（docs/04）。密度/品牌色等 Option 在预设之后套用。
-func HighContrast(opts ...Option) *AntToken {
+// 用于无障碍/强光场景（docs/04）。密度/品牌色等 ThemeOption 在预设之后套用。
+func HighContrast(opts ...ThemeOption) *AntToken {
 	t := Light()
 	t.Text = black
 	t.TextSecondary = ui.Hex("#4d4d4d")

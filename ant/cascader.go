@@ -53,7 +53,7 @@ func CascaderOnChange(fn func(path []string)) CascaderOption {
 //	    {Label: "广东", Children: []ant.CascaderNode{{Label: "广州"}}},
 //	}, ant.CascaderOnChange(func(path []string) { app.load(path) }))
 func Cascader(c *ui.Context, path *[]string, nodes []CascaderNode, opts ...CascaderOption) ui.Element {
-	cfg := &cascaderConfig{placeholder: internal.Loc().SelectPlaceholder}
+	cfg := &cascaderConfig{placeholder: Loc().SelectPlaceholder}
 	for _, o := range opts {
 		o(cfg)
 	}
@@ -101,7 +101,7 @@ func renderCascaderColumns(c *ui.Context, t *ui.Theme, nodes []CascaderNode, idx
 					ui.Text(c, n.Label).TextColor(t.Text).
 						FontSize(internal.ControlFont(t, internal.SizeMiddle)).Grow(1)
 					if hasChild {
-						Icon(c, Right, t.Space(2.5), WithColor(t.TextMuted))
+						Icon(c, Right, IconSize(t.Space(2.5)), IconColor(t.TextMuted))
 					}
 				})
 				// 悬停高亮：antd menu-item-hover。

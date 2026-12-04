@@ -47,12 +47,12 @@ type tableConfig struct {
 	bordered     bool
 	emptyText    string
 	emptySet     bool
-	summary      func(*ui.Context)
+	summary      func()
 }
 
 // TableSummary 汇总行（antd Table.Summary）：在数据行之后渲染一条加粗
 // 顶边的行，内容由回调自绘，常用于合计/平均值。
-func TableSummary(fn func(*ui.Context)) TableOption {
+func TableSummary(fn func()) TableOption {
 	return func(c *tableConfig) { c.summary = fn }
 }
 
@@ -406,7 +406,7 @@ func Table(c *ui.Context, columns []TableColumn, rows [][]string, opts ...TableO
 					AlignItems(ui.Center).
 					Border(1, t.Border).BorderWidth(1, 0, 0, 0).
 					Background(internal.FillAlter(t))
-				row.Children(func() { cfg.summary(c) })
+				row.Children(cfg.summary)
 			}
 			if len(rows) == 0 {
 				empty := cfg.emptyText

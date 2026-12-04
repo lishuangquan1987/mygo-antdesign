@@ -370,7 +370,7 @@ func FloatButton(c *ui.Context, opts ...FloatButtonOption) ui.Element {
 	host := ui.Row(c)
 	ui.Overlay(c, func() {
 		var btn ui.Element
-		build := func(c *ui.Context) {
+		build := func() {
 			btn = ui.ButtonBase(c).
 				Height(internal.ControlHeight(t, Large)).
 				MinWidth(internal.ControlHeight(t, Large)).
@@ -431,7 +431,7 @@ func FloatButton(c *ui.Context, opts ...FloatButtonOption) ui.Element {
 		if cfg.tooltip != "" {
 			el = Tooltip(c, cfg.tooltip, build)
 		} else {
-			build(c)
+			build()
 			el = btn
 		}
 		el.Absolute().Right(t.Space(cfg.right)).Bottom(t.Space(cfg.bottom))
@@ -548,18 +548,18 @@ func BorderBeam(c *ui.Context, content func()) ui.Element {
 
 // ---------- Masonry ----------
 
-// Masonry 瀑布流（antd Masonry 的简化版）：按最短列贪心分配，列高均衡；
-// 不做虚拟滚动：
+// Masonry 瀑布流（antd Masonry 的简化版）：条目按列轮流分配（第 i 项放进
+// 第 i % cols 列），各列等宽、顶部对齐；不做虚拟滚动：
 //
-//	ant.Masonry(c, 3, []func(*ui.Context){ card1, card2, card3 })
-func Masonry(c *ui.Context, cols int, items []func(*ui.Context)) ui.Element {
+//	ant.Masonry(c, 3, []func(){ card1, card2, card3 })
+func Masonry(c *ui.Context, cols int, items []func()) ui.Element {
 	if cols < 1 {
 		cols = 1
 	}
 	t := c.Theme()
 	row := ui.Row(c).FillWidth().Gap(t.Space(3)).AlignItems(ui.Start)
 	row.Children(func() {
-		buckets := make([][]func(*ui.Context), cols)
+		buckets := make([][]func(), cols)
 		for i, it := range items {
 			buckets[i%cols] = append(buckets[i%cols], it)
 		}
@@ -567,7 +567,7 @@ func Masonry(c *ui.Context, cols int, items []func(*ui.Context)) ui.Element {
 			col := ui.Column(c).Grow(1).Gap(t.Space(3))
 			col.Children(func() {
 				for _, item := range bucket {
-					item(c)
+					item()
 				}
 			})
 		}

@@ -33,12 +33,12 @@ func InputMaxLength(n int) ControlOption { return func(c *controlConfig) { c.max
 func TextAreaRows(n int) ControlOption { return func(c *controlConfig) { c.rows = n } }
 
 // InputPrefix 前缀（antd prefix）。
-func InputPrefix(fn func(*ui.Context)) ControlOption {
+func InputPrefix(fn func()) ControlOption {
 	return func(c *controlConfig) { c.prefix = fn }
 }
 
 // InputSuffix 后缀（antd suffix）。
-func InputSuffix(fn func(*ui.Context)) ControlOption {
+func InputSuffix(fn func()) ControlOption {
 	return func(c *controlConfig) { c.suffix = fn }
 }
 
@@ -159,7 +159,7 @@ func TextInput(c *ui.Context, value *string, opts ...ControlOption) ui.Element {
 		var inp ui.Element
 		el.Children(func() {
 			if cfg.prefix != nil {
-				cfg.prefix(c)
+				cfg.prefix()
 			}
 			// 内层原语自带的边框/内边距与圆角由外层 inputFrame 统一负责，
 			// 这里清空避免出现双边框与额外的右端圆角。
@@ -184,7 +184,7 @@ func TextInput(c *ui.Context, value *string, opts ...ControlOption) ui.Element {
 				inp.MaxLength(cfg.maxLen)
 			}
 			if cfg.suffix != nil {
-				cfg.suffix(c)
+				cfg.suffix()
 			}
 			if cfg.allowClear && !cfg.disabled && !cfg.readonly && *value != "" {
 				x := ui.ButtonBase(c).Size(t.Space(4), t.Space(4)).Radius(t.Space(2)).
@@ -443,7 +443,7 @@ func NumberInput(c *ui.Context, value *float64, opts ...ControlOption) ui.Elemen
 	var inp ui.Element
 	frame.Children(func() {
 		if cfg.prefix != nil {
-			cfg.prefix(c)
+			cfg.prefix()
 		}
 		// 编辑缓冲：用户键入的原文保留到失焦，不做逐帧格式化（否则输入
 		// “1.” 会被改写成 “1”）。
@@ -492,7 +492,7 @@ func NumberInput(c *ui.Context, value *float64, opts ...ControlOption) ui.Elemen
 		}
 		// 后缀（单位/图标）：与 Input 一致，紧贴输入区右侧、步进列之前。
 		if cfg.suffix != nil {
-			cfg.suffix(c)
+			cfg.suffix()
 		}
 
 		handlers := ui.Column(c).Height(h - t.Space(0.5)).Width(handlerW)

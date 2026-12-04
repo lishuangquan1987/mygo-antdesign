@@ -41,12 +41,12 @@ func (g *Gallery) sidebar(c *ui.Context) {
 		// FillWidth 百分比按父容器全宽解析，Margin/Padding 都约束不住，
 		// 会右侧溢出、边框压到分隔线。
 		ant.TextInput(c, &g.query,
-			ant.InputPrefix(func(c *ui.Context) {
+			ant.InputPrefix(func() {
 				ant.Icon(c, ant.Search, ant.IconSize(t.Space(4)), ant.IconColor(t.TextMuted))
 				pad := ui.Box(c).Width(t.Space(1))
 				pad.Children(func() {})
 			}),
-			ant.InputSuffix(func(c *ui.Context) {
+			ant.InputSuffix(func() {
 				if g.query == "" {
 					return
 				}

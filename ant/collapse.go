@@ -30,6 +30,8 @@ type collapseConfig struct {
 	accordion   bool
 	defaultOpen map[string]bool
 	ghost       bool
+	activeKeys  *[]string           // 受控展开集（antd activeKey）；nil 表示库内状态
+	onChange    func(open []string) // 展开集变化回调（antd onChange）
 }
 
 // CollapseGhost 透明背景无边框（antd ghost），适合嵌在容器内。
@@ -52,8 +54,21 @@ func CollapseDefaultOpen(keys []string) CollapseOption {
 	}
 }
 
+// CollapseActiveKeys 绑定展开项的 Key 列表（antd activeKey）：由调用方持有，
+// 程序修改切片即可展开 / 收起（如「全部展开」按钮）；不传时展开状态为库内
+// 状态并按 Key 记忆于元素局部。
+func CollapseActiveKeys(keys *[]string) CollapseOption {
+	return func(c *collapseConfig) { c.activeKeys = keys }
+}
+
+// CollapseOnChange 展开集变化回调（antd onChange），参数为当前展开项的 Key
+// 列表（按 items 顺序）；用户点击头部导致变化时触发，首帧不触发。
+func CollapseOnChange(fn func(open []string)) CollapseOption {
+	return func(c *collapseConfig) { c.onChange = fn }
+}
+
 // Collapse 折叠面板（antd Collapse）：带边框的容器，头部点击展开/收起，
-// 展开状态按 Key 持久化：
+// 展开状态按 Key 记忆（库内状态），或经 CollapseActiveKeys 由调用方持有：
 //
 //	ant.Collapse(c, []ant.CollapseItem{
 //	    {Header: "基础设置", Content: func() { ... }},
@@ -62,7 +77,9 @@ func CollapseDefaultOpen(keys []string) CollapseOption {
 func Collapse(c *ui.Context, items []CollapseItem, opts ...CollapseOption) ui.Element {
 	cfg := &collapseConfig{}
 	for _, o := range opts {
-		o(cfg)
+		if o != nil {
+			o(cfg)
+		}
 	}
 	t := c.Theme()
 
@@ -75,7 +92,8 @@ func Collapse(c *ui.Context, items []CollapseItem, opts ...CollapseOption) ui.El
 	if cfg.ghost {
 		host.Border(1, ui.Transparent).Background(ui.Transparent)
 	}
-	open := ui.Local(host, "ant.collapse.open", func() map[string]bool {
+	// 非受控：展开集存元素局部状态；受控：读写调用方的 Key 列表。
+	local := ui.Local(host, "ant.collapse.open", func() map[string]bool {
 		m := make(map[string]bool, len(items))
 		for _, it := range items {
 			m[it.key()] = cfg.defaultOpen[it.key()]
@@ -83,9 +101,45 @@ func Collapse(c *ui.Context, items []CollapseItem, opts ...CollapseOption) ui.El
 		return m
 	})
 	for _, it := range items {
-		if _, ok := (*open)[it.key()]; !ok {
-			(*open)[it.key()] = cfg.defaultOpen[it.key()]
+		if _, ok := (*local)[it.key()]; !ok {
+			(*local)[it.key()] = cfg.defaultOpen[it.key()]
 		}
+	}
+	isOpen := func(key string) bool {
+		if cfg.activeKeys == nil {
+			return (*local)[key]
+		}
+		for _, k := range *cfg.activeKeys {
+			if k == key {
+				return true
+			}
+		}
+		return false
+	}
+	setOpen := func(key string, v bool) {
+		if cfg.activeKeys == nil {
+			(*local)[key] = v
+			return
+		}
+		out := make([]string, 0, len(*cfg.activeKeys)+1)
+		for _, k := range *cfg.activeKeys {
+			if k != key {
+				out = append(out, k)
+			}
+		}
+		if v {
+			out = append(out, key)
+		}
+		*cfg.activeKeys = out
+	}
+	openKeys := func() []string {
+		out := make([]string, 0, len(items))
+		for _, it := range items {
+			if isOpen(it.key()) {
+				out = append(out, it.key())
+			}
+		}
+		return out
 	}
 
 	host.Children(func() {
@@ -96,7 +150,7 @@ func Collapse(c *ui.Context, items []CollapseItem, opts ...CollapseOption) ui.El
 				line := ui.Box(c).FillWidth().Height(t.Space(1) / 4).Background(t.Border)
 				line.Children(func() {})
 			}
-			opened := (*open)[it.key()]
+			opened := isOpen(it.key())
 			// 头部：内边距 12px 16px（antd headerPadding）、colorFillAlter 底色、
 			// 文字常规字重、左侧 12px 展开箭头（antd expandIconPosition="start"）。
 			head := ui.ButtonBase(c).FillWidth().
@@ -117,11 +171,11 @@ func Collapse(c *ui.Context, items []CollapseItem, opts ...CollapseOption) ui.El
 				})
 			})
 			if head.Clicked() {
-				(*open)[it.key()] = !opened
+				setOpen(it.key(), !opened)
 				if !opened && cfg.accordion {
 					for _, other := range items {
 						if other.key() != it.key() {
-							(*open)[other.key()] = false
+							setOpen(other.key(), false)
 						}
 					}
 				}
@@ -133,5 +187,31 @@ func Collapse(c *ui.Context, items []CollapseItem, opts ...CollapseOption) ui.El
 			}
 		}
 	})
+	// 展开集变化回调：与上一帧比较，首帧只记录基线。
+	now := openKeys()
+	last := ui.Local(host, "ant.collapse.last", func() []string { return nil })
+	inited := ui.Local(host, "ant.collapse.inited", func() bool { return false })
+	if *inited && cfg.onChange != nil && !sameKeys(*last, now) {
+		cfg.onChange(now)
+	}
+	*last, *inited = now, true
 	return host
+}
+
+// sameKeys 比较两组 Key 是否相同（忽略顺序）。
+func sameKeys(a, b []string) bool {
+	if len(a) != len(b) {
+		return false
+	}
+	set := make(map[string]int, len(a))
+	for _, k := range a {
+		set[k]++
+	}
+	for _, k := range b {
+		set[k]--
+		if set[k] < 0 {
+			return false
+		}
+	}
+	return true
 }

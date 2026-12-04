@@ -437,10 +437,10 @@ func CardDemo(c *ui.Context) {
 			ant.Paragraph(c, "这是卡片的内容区，可以放任意控件。")
 			ant.Paragraph(c, "支持头部附加与底部操作区。", ant.TextSecondary())
 		},
-		ant.CardExtra(func(c *ui.Context) {
+		ant.CardExtra(func() {
 			ant.Button(c, "更多", ant.ButtonText())
 		}),
-		ant.CardActions(func(c *ui.Context) {
+		ant.CardActions(func() {
 			ant.Button(c, "取消")
 			ant.Button(c, "确定", ant.Primary())
 		}))
@@ -455,13 +455,13 @@ func EmptyResultDemo(c *ui.Context) {
 	// 堆叠后每个 Result 占满整行宽度。
 	col := ui.Column(c).FillWidth().Gap(t.Space(4))
 	col.Children(func() {
-		ant.Empty(c, ant.EmptyFooter(func(c *ui.Context) {
+		ant.Empty(c, ant.EmptyFooter(func() {
 			ant.Button(c, "新建", ant.Primary())
 		}))
 		ant.Result(c, ant.StatusSuccess, "操作成功",
 			ant.ResultSubTitle("订单已提交"))
 		ant.Result(c, ant.StatusError, "提交失败",
-			ant.ResultExtra(func(c *ui.Context) {
+			ant.ResultExtra(func() {
 				ant.Button(c, "重试", ant.Primary())
 			}))
 	})
@@ -632,10 +632,10 @@ func MasonryDemo(c *ui.Context) {
 				{ID: "api", Label: "API"},
 			}, ant.AnchorOnSelect(func(id string) {}))
 			ant.BorderBeam(c, func() {
-				ant.Masonry(c, 2, []func(*ui.Context){
-					func(c *ui.Context) { ant.Card(c, "卡片一", func() { ant.Paragraph(c, "瀑布流内容") }) },
-					func(c *ui.Context) { ant.Card(c, "卡片二", func() { ant.Paragraph(c, "瀑布流内容") }) },
-					func(c *ui.Context) { ant.Card(c, "卡片三", func() { ant.Paragraph(c, "瀑布流内容") }) },
+				ant.Masonry(c, 2, []func(){
+					func() { ant.Card(c, "卡片一", func() { ant.Paragraph(c, "瀑布流内容") }) },
+					func() { ant.Card(c, "卡片二", func() { ant.Paragraph(c, "瀑布流内容") }) },
+					func() { ant.Card(c, "卡片三", func() { ant.Paragraph(c, "瀑布流内容") }) },
 				})
 			}).Grow(1)
 		})
@@ -650,9 +650,9 @@ func CardExtraDemo(c *ui.Context) {
 	host.Children(func() {
 		ant.Card(c, "项目概况", func() {
 			ant.Paragraph(c, "本周提交 42 次，合并 7 个 PR。")
-		}, ant.CardExtra(func(c *ui.Context) {
+		}, ant.CardExtra(func() {
 			ant.Button(c, "更多", ant.Size(ant.Small), ant.ButtonText())
-		}), ant.CardActions(func(c *ui.Context) {
+		}), ant.CardActions(func() {
 			row := ui.Row(c).Gap(c.Theme().Space(4))
 			row.Children(func() {
 				ant.Button(c, "编辑", ant.Size(ant.Small), ant.ButtonText())
@@ -710,7 +710,7 @@ func EmptyCustomDemo(c *ui.Context) {
 	col.Children(func() {
 		ant.Empty(c,
 			ant.EmptyDescription("还没有任何项目，先创建第一个吧"),
-			ant.EmptyFooter(func(c *ui.Context) {
+			ant.EmptyFooter(func() {
 				ant.Button(c, "新建项目", ant.Primary())
 			}),
 		)

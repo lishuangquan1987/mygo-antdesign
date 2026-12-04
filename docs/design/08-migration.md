@@ -115,10 +115,10 @@ func (app *App) view(c *ui.Context) {
 
 | antd 组件 | 本库 API |
 | --- | --- |
-| Tree | `ant.Tree(c, nodes, ant.OnTreeNodeSelect(fn))` |
-| TreeSelect | `ant.TreeSelect(c, *string, nodes, ant.TreeSelectPlaceholder(s), ant.TreeSelectDisabled(b), ant.TreeSelectOnSelect(fn))` |
-| Cascader | `ant.Cascader(c, *[]string, nodes, ant.CascaderPlaceholder(s), ant.CascaderDisabled(b), ant.CascaderOnChange(fn))` |
-| Transfer | `ant.Transfer(c, items []ant.TransferItem, right *[]string, ant.TransferTitles(l, r), ant.TransferOnChange(fn))` |
+| Tree | `ant.Tree(c, nodes, ant.TreeOnSelect(fn))` |
+| TreeSelect | `ant.TreeSelect(c, *string, nodes, opts ...ant.ControlOption)`（`Placeholder` / `Disabled` / `AllowClear` / `AriaLabel` / `Invalid` / `OnChange`） |
+| Cascader | `ant.Cascader(c, *[]string, nodes, opts ...ant.ControlOption)`（同上；`CascaderNode.Value` 可把路径值与显示文字分离） |
+| Transfer | `ant.Transfer(c, right *[]string, items []ant.TransferItem, ant.TransferTitles(l, r), ant.TransferSearchable(b), ant.OnChange(fn))` |
 | Carousel | `ant.Carousel(c, pages []func(*ui.Context), ant.CarouselHeight(h))` |
 | Upload | `ant.Upload(c, opts...)` |
 | QRCode | `ant.QRCode(c, content, ant.QRCodeSize(px))` |
@@ -240,3 +240,10 @@ MyGo 原语是帧内查询（`el.Clicked()` / `el.Changed()`）；antd 包装层
 | `ant.BlueHover` / `BlueActive` / `RedHover` / `RedActive` / `GreenHover` / `GreenActive` / `GoldHover` / `GoldActive` / `PurpleColor` / `GeekblueColor` / `CyanColor` / `YellowColor` | 取消导出；用 `ant.HoverColor(t, base)` / `ant.PresetColor(t, ant.PresetXxx)` 按当前主题取值 | 仅亮色常量在暗色主题下取错基色，且多数全仓零使用 |
 | `ant.ErrorBgFilledHover` / `CSSVarName` / `CSSColor` / `CSSNumber` | 取消导出（包内使用） | 不是面向调用者的 API |
 | `ant.Locale = internal.Locale`（别名） | `ant.Locale` 为 `ant` 包内定义的类型，`internal/` 不再承载公开类型 | apidiff 对 `./ant` 看不穿别名；`api/internal.txt` 现只覆盖 `SizeKind` |
+| Cascader / TreeSelect / Transfer 的 `CascaderDisabled` / `CascaderPlaceholder` / `CascaderOnChange`、`TreeSelectDisabled` / `TreeSelectPlaceholder` / `TreeSelectOnSelect`、`TransferOnChange` | 三个控件改收 `...ControlOption`：用共享的 `Disabled` / `Placeholder` / `OnChange`（回调里读状态指针）；`TransferTitles` / `TransferSearchable` 保留 | 选择类控件不再另起平行 Option（R6） |
+| `ant.Transfer(c, items, right, …)` | `ant.Transfer(c, &right, items, …)` | 状态指针前置（R7） |
+| `ant.Upload(c, opts...)` + `ant.UploadInitial(names...)` | `ant.Upload(c, &files, opts...)`（`files []ant.UploadFile` 由调用方持有，预置初值即回填） | antd fileList 绑定（R7） |
+| `ant.CascaderNode{Label, Children}` | 增加 `Value string`（路径存 Value，显示用 Label；留空时仍用 Label） | antd value / label 语义，支持本地化 |
+| `ant.Carousel(c, []func(*ui.Context){…}, ant.CarouselArrows(true), ant.CarouselHeight(80))` | `ant.Carousel(c, []func(){…}, ant.CarouselArrows(), ant.CarouselHeight(units))`；新增 `CarouselCurrent(*int)` / `CarouselOnChange(fn)` | 闭包 `func()`、开关无参、高度改主题单位、页码可绑定 |
+| `Collapse` 无状态绑定 | 新增 `CollapseActiveKeys(*[]string)`（受控展开集）与 `CollapseOnChange(fn)` | antd activeKey / onChange |
+| `Tooltip` / `Popover` 的 anchor、`ContextMenu` 的 target、`InputPrefix` / `InputSuffix`、`CardExtra` / `CardActions`、`EmptyImage` / `EmptyFooter`、`ResultExtra`、`TableSummary`、`Masonry` / `Carousel` 的子项 | 闭包由 `func(c *ui.Context)` 改为 `func()`（直接使用外层 `c`） | 无返回值的 children 统一 `func()`（R4） |

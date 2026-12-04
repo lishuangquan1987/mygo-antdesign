@@ -12,7 +12,7 @@ import (
 func TestTooltipRendersAnchor(t *testing.T) {
 	view := func(c *ui.Context) {
 		ant.Apply(c, ant.Light())
-		ant.Tooltip(c, "删除后不可恢复", func(c *ui.Context) {
+		ant.Tooltip(c, "删除后不可恢复", func() {
 			ant.Button(c, "删除", ant.Danger())
 		})
 	}
@@ -161,7 +161,7 @@ func TestOverlayFollowsThemeAndDensity(t *testing.T) {
 			ant.Apply(c, token)
 			col := ui.Column(c).Gap(8)
 			col.Children(func() {
-				ant.Tooltip(c, "提示", func(c *ui.Context) { ant.Button(c, "悬停") })
+				ant.Tooltip(c, "提示", func() { ant.Button(c, "悬停") })
 				ant.Popconfirm(c, "确定？", func(c *ui.Context) ui.Element {
 					return ant.Button(c, "删除")
 				}, ant.PopconfirmDanger())
@@ -186,7 +186,7 @@ func TestTooltipShowsOnHover(t *testing.T) {
 		ant.Apply(c, ant.Light())
 		t := c.Theme()
 		ui.Column(c).Padding(t.Space(16)).Children(func() {
-			ant.Tooltip(c, "提示内容", func(c *ui.Context) {
+			ant.Tooltip(c, "提示内容", func() {
 				ant.Button(c, "悬停我")
 			})
 		})

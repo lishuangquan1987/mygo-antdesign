@@ -237,7 +237,7 @@ func Demo() samples.WidgetDemo {
 			},
 			{
 				Title:       "已有文件列表",
-				Description: "UploadInitial 预置文件列表，展示回填形态。",
+				Description: "文件列表由调用方持有：给切片预置初值即回填（antd defaultFileList）。",
 				Code:        samples.Extract(demoSrc, "uploadinitial"),
 				View:        UploadInitialDemo,
 				Page:        "Upload",
@@ -342,7 +342,7 @@ func CascaderDemo(c *ui.Context) {
 				{Label: "宁波"},
 			}},
 			{Label: "广东", Children: []ant.CascaderNode{{Label: "广州"}}},
-		}, ant.CascaderPlaceholder("请选择地区"))
+		}, ant.Placeholder("请选择地区"))
 		if len(*region) > 0 {
 			ant.Tag(c, strings.Join(*region, " / "), ant.TagSuccess())
 		}
@@ -362,7 +362,10 @@ func TreeSelectDemo(c *ui.Context) {
 				{Label: "后端组", Key: "be"},
 			}},
 			{Label: "产品部", Key: "pm"},
-		}, ant.TreeSelectPlaceholder("选择部门"))
+		}, ant.Placeholder("选择部门"))
+		if *org != "" {
+			ant.Tag(c, "已选择："+*org, ant.TagSuccess())
+		}
 	})
 }
 
@@ -372,9 +375,10 @@ func TreeSelectDemo(c *ui.Context) {
 func UploadDemo(c *ui.Context) {
 	col := ui.Column(c).FillWidth()
 	count := ui.Local(col, "ant.sample.ant.upload", func() int { return 0 })
+	files := ui.Local(col, "ant.sample.ant.upload.files", func() []ant.UploadFile { return nil })
 	col.Children(func() {
 		// 只接受图片与 PDF，最多 3 个（超出部分被忽略）。
-		ant.Upload(c, ant.UploadMultiple(),
+		ant.Upload(c, files, ant.UploadMultiple(),
 			ant.UploadAcceptHint("PNG / JPG / PDF"),
 			ant.UploadExtensions([]string{"png", "jpg", "pdf"}),
 			ant.UploadMaxCount(3),
@@ -397,7 +401,7 @@ func TransferDemo(c *ui.Context) {
 			{Key: "b", Label: "列表项 B"},
 			{Key: "c", Label: "列表项 C"},
 		}
-		ant.Transfer(c, items, right,
+		ant.Transfer(c, right, items,
 			ant.TransferTitles("候选", "已选"),
 			ant.TransferSearchable(true))
 	})
@@ -411,12 +415,12 @@ func CarouselDemo(c *ui.Context) {
 	col := ui.Column(c).FillWidth().Gap(t.Space(5))
 	col.Children(func() {
 		// 箭头 + 圆点 + 3 秒自动播放（系统偏好「减少动态」时自动暂停）。
-		ant.Carousel(c, []func(*ui.Context){
-			func(c *ui.Context) { ant.Title(c, "欢迎使用", ant.H3) },
-			func(c *ui.Context) { ant.Title(c, "第二页", ant.H3) },
-			func(c *ui.Context) { ant.Title(c, "第三页", ant.H3) },
-		}, ant.CarouselHeight(96),
-			ant.CarouselArrows(true),
+		ant.Carousel(c, []func(){
+			func() { ant.Title(c, "欢迎使用", ant.H3) },
+			func() { ant.Title(c, "第二页", ant.H3) },
+			func() { ant.Title(c, "第三页", ant.H3) },
+		}, ant.CarouselHeight(24),
+			ant.CarouselArrows(),
 			ant.CarouselDots(true),
 			ant.CarouselAutoplay(3*time.Second))
 		row := ui.Row(c).Gap(t.Space(5)).AlignItems(ui.Center)
@@ -446,7 +450,7 @@ func CascaderDisabledDemo(c *ui.Context) {
 				{Label: "宁波"},
 			}},
 			{Label: "广东", Children: []ant.CascaderNode{{Label: "广州"}}},
-		}, ant.CascaderDisabled(true))
+		}, ant.Disabled(true))
 	})
 }
 
@@ -463,7 +467,7 @@ func TreeSelectDisabledDemo(c *ui.Context) {
 				{Label: "后端组", Key: "be"},
 			}},
 			{Label: "产品部", Key: "pm"},
-		}, ant.TreeSelectDisabled(true))
+		}, ant.Disabled(true))
 	})
 }
 
@@ -639,9 +643,9 @@ func BadgeNumDemo(c *ui.Context) {
 func Carousel2Demo(c *ui.Context) {
 	col := ui.Column(c).FillWidth()
 	col.Children(func() {
-		ant.Carousel(c, []func(*ui.Context){
-			func(c *ui.Context) { ant.Title(c, "第一页", ant.H4) },
-			func(c *ui.Context) { ant.Title(c, "第二页", ant.H4) },
+		ant.Carousel(c, []func(){
+			func() { ant.Title(c, "第一页", ant.H4) },
+			func() { ant.Title(c, "第二页", ant.H4) },
 		})
 	})
 }
@@ -653,11 +657,11 @@ func Transfer2Demo(c *ui.Context) {
 	col := ui.Column(c).FillWidth()
 	right := ui.Local(col, "ant.sample.ant.transfer2", func() []string { return nil })
 	col.Children(func() {
-		ant.Transfer(c, []ant.TransferItem{
+		ant.Transfer(c, right, []ant.TransferItem{
 			{Key: "x", Label: "候选项 X"},
 			{Key: "y", Label: "候选项 Y"},
 			{Key: "z", Label: "候选项 Z"},
-		}, right)
+		})
 	})
 }
 
@@ -736,8 +740,9 @@ func TreeControlledDemo(c *ui.Context) {
 // sample:uploadmulti
 func UploadMultiDemo(c *ui.Context) {
 	col := ui.Column(c).FillWidth()
+	files := ui.Local(col, "ant.sample.ant.uploadmulti", func() []ant.UploadFile { return nil })
 	col.Children(func() {
-		ant.Upload(c,
+		ant.Upload(c, files,
 			ant.UploadMultiple(),
 			ant.UploadMaxCount(3),
 			ant.UploadAcceptHint("仅图片"),
@@ -752,8 +757,9 @@ func UploadMultiDemo(c *ui.Context) {
 // sample:uploadhint
 func UploadHintDemo(c *ui.Context) {
 	col := ui.Column(c).FillWidth()
+	files := ui.Local(col, "ant.sample.ant.uploadhint", func() []ant.UploadFile { return nil })
 	col.Children(func() {
-		ant.Upload(c,
+		ant.Upload(c, files,
 			ant.UploadAcceptHint("仅 PDF"),
 			ant.UploadExtensions([]string{".pdf"}),
 			ant.UploadHint("单个文件不超过 10 MB"),
@@ -768,12 +774,12 @@ func TransferSearchDemo(c *ui.Context) {
 	col := ui.Column(c).FillWidth()
 	right := ui.Local(col, "ant.sample.ant.trsearch", func() []string { return []string{"b"} })
 	col.Children(func() {
-		ant.Transfer(c, []ant.TransferItem{
+		ant.Transfer(c, right, []ant.TransferItem{
 			{Key: "a", Label: "权限 A"},
 			{Key: "b", Label: "权限 B"},
 			{Key: "c", Label: "权限 C"},
 			{Key: "d", Label: "权限 D"},
-		}, right, ant.TransferSearchable(true))
+		}, ant.TransferSearchable(true))
 	})
 }
 
@@ -784,10 +790,10 @@ func TransferTitlesDemo(c *ui.Context) {
 	col := ui.Column(c).FillWidth()
 	right := ui.Local(col, "ant.sample.ant.trtitles", func() []string { return nil })
 	col.Children(func() {
-		ant.Transfer(c, []ant.TransferItem{
+		ant.Transfer(c, right, []ant.TransferItem{
 			{Key: "a", Label: "候选人 A"},
 			{Key: "b", Label: "候选人 B"},
-		}, right, ant.TransferTitles("待入职", "已入职"))
+		}, ant.TransferTitles("待入职", "已入职"))
 	})
 }
 
@@ -796,10 +802,13 @@ func TransferTitlesDemo(c *ui.Context) {
 // sample:uploadinitial
 func UploadInitialDemo(c *ui.Context) {
 	col := ui.Column(c).FillWidth()
+	// 文件列表由调用方持有：预置初始值只需给切片一个初值（antd defaultFileList）。
+	files := ui.Local(col, "ant.sample.ant.uploadinitial", func() []ant.UploadFile {
+		return []ant.UploadFile{{Name: "设计规范.pdf"}, {Name: "封面图.png"}}
+	})
 	col.Children(func() {
-		ant.Upload(c,
+		ant.Upload(c, files,
 			ant.UploadHint("拖拽或点击继续添加"),
-			ant.UploadInitial("设计规范.pdf", "封面图.png"),
 		)
 	})
 }
@@ -829,13 +838,15 @@ func TableFixedDemo(c *ui.Context) {
 // sample:uploadpicture
 func UploadPictureDemo(c *ui.Context) {
 	col := ui.Column(c).FillWidth()
+	files := ui.Local(col, "ant.sample.ant.uploadpicture", func() []ant.UploadFile {
+		return []ant.UploadFile{{Name: "封面.png"}, {Name: "详情.jpg"}}
+	})
 	col.Children(func() {
-		ant.Upload(c,
+		ant.Upload(c, files,
 			ant.UploadPictureCard(),
 			ant.UploadMultiple(),
 			ant.UploadAcceptHint("图片"),
 			ant.UploadExtensions([]string{".png", ".jpg"}),
-			ant.UploadInitial("封面.png", "详情.jpg"),
 		)
 	})
 }
@@ -944,7 +955,7 @@ func TableSummaryDemo(c *ui.Context) {
 	}
 	col := ui.Column(c).FillWidth()
 	col.Children(func() {
-		ant.Table(c, cols, rows, ant.TableSummary(func(c *ui.Context) {
+		ant.Table(c, cols, rows, ant.TableSummary(func() {
 			row := ui.Row(c).FillWidth().Justify(ui.SpaceBetween)
 			row.Children(func() {
 				ui.Text(c, "合计").TextColor(c.Theme().Text).FontWeight(600).FontSize(c.Theme().FontSize)

@@ -8,16 +8,17 @@ import (
 	"github.com/egoist/mygo/ui"
 )
 
-func pageOf(title string) func(*ui.Context) {
-	return func(c *ui.Context) { ui.Text(c, title) }
+// pageOf 返回一页的构建函数（闭包捕获当前上下文 c）。
+func pageOf(c *ui.Context, title string) func() {
+	return func() { ui.Text(c, title) }
 }
 
 // TestCarouselArrows 左右箭头切换页面。
 func TestCarouselArrows(t *testing.T) {
 	view := func(c *ui.Context) {
 		Apply(c, Light())
-		Carousel(c, []func(*ui.Context){pageOf("第一页"), pageOf("第二页"), pageOf("第三页")},
-			CarouselArrows(true))
+		Carousel(c, []func(){pageOf(c, "第一页"), pageOf(c, "第二页"), pageOf(c, "第三页")},
+			CarouselArrows())
 	}
 	tt := ui.NewTester(view, 480, 260)
 	tt.Frame()
@@ -44,7 +45,7 @@ func TestCarouselArrows(t *testing.T) {
 func TestCarouselAutoplay(t *testing.T) {
 	view := func(c *ui.Context) {
 		Apply(c, Light())
-		Carousel(c, []func(*ui.Context){pageOf("甲"), pageOf("乙")},
+		Carousel(c, []func(){pageOf(c, "甲"), pageOf(c, "乙")},
 			CarouselAutoplay(time.Second))
 	}
 	tt := ui.NewTester(view, 400, 220)
@@ -93,11 +94,12 @@ func TestUploadExtensions(t *testing.T) {
 func TestUploadOpenDialog(t *testing.T) {
 	picked := 0
 	var got []UploadFile
+	var files []UploadFile
 	view := func(c *ui.Context) {
 		Apply(c, Light())
-		Upload(c,
+		Upload(c, &files,
 			UploadOpenDialog(func() []string { picked++; return []string{"/tmp/a.png"} }),
-			UploadOnChange(func(files []UploadFile) { got = files }))
+			UploadOnChange(func(fs []UploadFile) { got = fs }))
 	}
 	tt := ui.NewTester(view, 480, 200)
 	tt.Frame()

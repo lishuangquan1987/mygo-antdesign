@@ -12,10 +12,10 @@ func TestWatermarkAndMasonryRender(t *testing.T) {
 	view := func(c *ui.Context) {
 		ant.Apply(c, ant.Light())
 		ant.Watermark(c, "内部资料", func() {
-			ant.Masonry(c, 2, []func(*ui.Context){
-				func(c *ui.Context) { ant.Card(c, "A", func() { ant.Paragraph(c, "卡片 A") }) },
-				func(c *ui.Context) { ant.Card(c, "B", func() { ant.Paragraph(c, "卡片 B") }) },
-				func(c *ui.Context) { ant.Card(c, "C", func() { ant.Paragraph(c, "卡片 C") }) },
+			ant.Masonry(c, 2, []func(){
+				func() { ant.Card(c, "A", func() { ant.Paragraph(c, "卡片 A") }) },
+				func() { ant.Card(c, "B", func() { ant.Paragraph(c, "卡片 B") }) },
+				func() { ant.Card(c, "C", func() { ant.Paragraph(c, "卡片 C") }) },
 			})
 		})
 	}

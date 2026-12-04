@@ -52,6 +52,20 @@
     `InputError()`、`ProgressShowText()`、`FormRule.PatternHint` 删除。
   - 取消导出：`TagColor` 类型、`BlueHover…GoldActive` / `PurpleColor` / `CyanColor` /
     `YellowColor` 仅亮色常量、`ErrorBgFilledHover`、`CSSVarName` / `CSSColor` / `CSSNumber`。
+  - **选择类控件并入 `ControlOption`**：`Cascader` / `TreeSelect` / `Transfer` 改收
+    `...ControlOption`，删除复制同义项的 `CascaderDisabled` / `CascaderPlaceholder` /
+    `CascaderOnChange`、`TreeSelectDisabled` / `TreeSelectPlaceholder` / `TreeSelectOnSelect`、
+    `TransferOnChange`（统一用 `Disabled` / `Placeholder` / `OnChange`，回调里读状态指针）；
+    `TransferTitles` / `TransferSearchable` 成为 `ControlOption`；`Transfer(c, &right, items, …)`
+    状态指针前置；`CascaderNode` 增加 `Value`（路径存值、显示用 Label）；`TreeSelect` 预设值
+    现在在浮层中高亮；三者触发器支持 `Size` / `AriaLabel` / `Invalid` / `AllowClear`。
+  - **状态绑定与闭包统一**：`Upload(c, &files, opts...)` 文件列表由调用方持有
+    （`UploadInitial` 删除，预置切片初值即回填）；`Collapse` 新增 `CollapseActiveKeys(*[]string)`
+    与 `CollapseOnChange(fn)`；`Carousel` 新增 `CarouselCurrent(*int)` / `CarouselOnChange(fn)`，
+    `CarouselArrows()` 改无参、`CarouselHeight` 改主题单位。无返回值的子项闭包统一为
+    `func()`：`Tooltip` / `Popover` 的 anchor、`ContextMenu` 的 target、`InputPrefix` /
+    `InputSuffix`、`CardExtra` / `CardActions`、`EmptyImage` / `EmptyFooter`、`ResultExtra`、
+    `TableSummary`、`Masonry` / `Carousel` 的子项（直接使用外层 `c`）。
   - **图标与主题基础 API**：`Icon(c, svg, size, WithColor(col))` →
     `Icon(c, svg, IconSize(size), IconColor(col))`（默认 16 DIP，修正"默认 16 却必填"的
     文档矛盾）；AntToken 的选项类型 `Option` → `ThemeOption`。

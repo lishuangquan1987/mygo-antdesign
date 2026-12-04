@@ -348,14 +348,14 @@ func OverlayDemo(c *ui.Context) {
 	row := ui.Row(c).Gap(t.Space(3)).AlignItems(ui.Center).Wrap()
 	removed := ui.Local(row, "ant.sample.feedback.removed", func() bool { return false })
 	row.Children(func() {
-		ant.Tooltip(c, "删除后不可恢复", func(c *ui.Context) {
+		ant.Tooltip(c, "删除后不可恢复", func() {
 			ant.Button(c, "悬停提示")
 		})
 		ant.Tooltip(c, "这是一段较长的提示文案，超过最大宽度后会自动换行展示。",
-			func(c *ui.Context) {
+			func() {
 				ant.Button(c, "长文案提示")
 			}, ant.TooltipMaxWidth(160))
-		ant.Tooltip(c, "自定义底色", func(c *ui.Context) {
+		ant.Tooltip(c, "自定义底色", func() {
 			ant.Button(c, "主色气泡")
 		}, ant.TooltipColor(t.Accent))
 		ant.Popconfirm(c, "确定删除这一项？", func(c *ui.Context) ui.Element {
@@ -395,14 +395,14 @@ func PopoverDemo(c *ui.Context) {
 	open := ui.Local(host, "ant.sample.feedback.popover", func() bool { return false })
 	chosen := ui.Local(host, "ant.sample.feedback.menu", func() string { return "" })
 	host.Children(func() {
-		ant.Popover(c, func(c *ui.Context) {
+		ant.Popover(c, func() {
 			if ant.Button(c, "显示气泡").Clicked() {
 				*open = true
 			}
 		}, open, func() {
 			ant.Paragraph(c, "这是 Popover 的气泡内容。")
 		})
-		ant.ContextMenu(c, func(c *ui.Context) {
+		ant.ContextMenu(c, func() {
 			box := ui.Box(c).Padding(c.Theme().Space(3)).Radius(c.Theme().Radius).
 				Background(c.Theme().SurfaceHover)
 			box.Children(func() { ui.Text(c, "右键这一行打开菜单") })
@@ -712,7 +712,7 @@ func TooltipLongDemo(c *ui.Context) {
 	row := ui.Row(c).Gap(c.Theme().Space(3)).AlignItems(ui.Center)
 	row.Children(func() {
 		ant.Tooltip(c, "这是一段较长的提示文案，超过最大宽度后会自动换行显示，避免气泡变得过宽遮挡内容。",
-			func(c *ui.Context) { ant.Button(c, "悬停查看", ant.Size(ant.Small)) },
+			func() { ant.Button(c, "悬停查看", ant.Size(ant.Small)) },
 			ant.TooltipMaxWidth(48))
 	})
 }
@@ -764,7 +764,7 @@ func ProgressHideTextDemo(c *ui.Context) {
 func TooltipColorDemo(c *ui.Context) {
 	row := ui.Row(c).Gap(c.Theme().Space(3)).AlignItems(ui.Center)
 	row.Children(func() {
-		ant.Tooltip(c, "自定义配色的提示", func(c *ui.Context) {
+		ant.Tooltip(c, "自定义配色的提示", func() {
 			ant.Button(c, "彩色气泡", ant.Size(ant.Small))
 		}, ant.TooltipColor(c.Theme().Accent))
 	})
@@ -853,7 +853,7 @@ func PopoverRichDemo(c *ui.Context) {
 	host := ui.Column(c).FillWidth()
 	open := ui.Local(host, "ant.sample.feedback.poprich", func() bool { return false })
 	host.Children(func() {
-		ant.Popover(c, func(c *ui.Context) {
+		ant.Popover(c, func() {
 			if ant.Button(c, "查看负责人", ant.Primary()).Clicked() {
 				*open = true
 			}

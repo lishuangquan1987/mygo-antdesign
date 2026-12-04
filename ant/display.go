@@ -370,7 +370,7 @@ func Card(c *ui.Context, title string, body func(), opts ...CardOption) ui.Eleme
 					}
 				}
 				if cfg.extra != nil {
-					cfg.extra(c)
+					cfg.extra()
 				}
 			})
 			// 头部与内容之间的一条分隔线。
@@ -391,7 +391,7 @@ func Card(c *ui.Context, title string, body func(), opts ...CardOption) ui.Eleme
 			// 底部操作栏：每项上下外边距 12px（antd actionsLiMargin），均分宽度。
 			foot := ui.Row(c).FillWidth().Padding(t.Space(3), 0).Gap(t.Space(2)).
 				Justify(ui.SpaceAround).AlignItems(ui.Center)
-			foot.Children(func() { cfg.actions(c) })
+			foot.Children(cfg.actions)
 		}
 	})
 	return el
@@ -401,8 +401,8 @@ func Card(c *ui.Context, title string, body func(), opts ...CardOption) ui.Eleme
 type CardOption func(*cardConfig)
 
 type cardConfig struct {
-	extra     func(*ui.Context)
-	actions   func(*ui.Context)
+	extra     func()
+	actions   func()
 	bordered  bool
 	hoverable bool
 	size      SizeKind
@@ -419,7 +419,7 @@ func CardHoverable() CardOption { return func(c *cardConfig) { c.hoverable = tru
 func CardSize(s SizeKind) CardOption { return func(c *cardConfig) { c.size = s } }
 
 // CardExtra 头部右侧附加内容。
-func CardExtra(fn func(*ui.Context)) CardOption { return func(c *cardConfig) { c.extra = fn } }
+func CardExtra(fn func()) CardOption { return func(c *cardConfig) { c.extra = fn } }
 
 // CardActions 底部操作区。
-func CardActions(fn func(*ui.Context)) CardOption { return func(c *cardConfig) { c.actions = fn } }
+func CardActions(fn func()) CardOption { return func(c *cardConfig) { c.actions = fn } }

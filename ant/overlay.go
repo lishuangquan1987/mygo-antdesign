@@ -30,13 +30,15 @@ func TooltipColor(col ui.Color) TooltipOption {
 // 复用 MyGo 的 TooltipBase（0.6s 延迟、键盘聚焦立即显示、Esc 关闭），
 // 外观按 antd 的「反色底 + 反色文字」绘制：
 //
-//	ant.Tooltip(c, "删除后不可恢复", func(c *ui.Context) {
+//	ant.Tooltip(c, "删除后不可恢复", func() {
 //	    ant.Button(c, "删除", ant.Danger())
 //	})
-func Tooltip(c *ui.Context, text string, anchor func(*ui.Context), opts ...TooltipOption) ui.Element {
+func Tooltip(c *ui.Context, text string, anchor func(), opts ...TooltipOption) ui.Element {
 	cfg := &tooltipConfig{}
 	for _, o := range opts {
-		o(cfg)
+		if o != nil {
+			o(cfg)
+		}
 	}
 	t := c.Theme()
 
@@ -44,7 +46,7 @@ func Tooltip(c *ui.Context, text string, anchor func(*ui.Context), opts ...Toolt
 	var anchorEl ui.Element
 	host.Children(func() {
 		anchorEl = ui.Row(c)
-		anchorEl.Children(func() { anchor(c) })
+		anchorEl.Children(anchor)
 	})
 	ui.TooltipBase(c, anchorEl, func(tip ui.Element) {
 		// 反色小气泡；箭头在无头 Tester 中无法稳定绘制（见 docs/09），暂不实现。
@@ -182,7 +184,7 @@ func Popconfirm(c *ui.Context, message string, trigger func(*ui.Context) ui.Elem
 // 内容与触发器都可由调用方构建：
 //
 //	var open bool
-//	ant.Popover(c, func(c *ui.Context) {
+//	ant.Popover(c, func() {
 //	    if ant.Button(c, "详情").Clicked() { open = true }
 //	}, &open, func() {
 //	    ant.Paragraph(c, "气泡内容")
@@ -190,13 +192,13 @@ func Popconfirm(c *ui.Context, message string, trigger func(*ui.Context) ui.Elem
 //
 // anchor 用闭包而非原生 ui.Popover 的静态 Element：即时模式下触发器每帧
 // 重建，闭包保证浮层始终锚定当前帧的元素。
-func Popover(c *ui.Context, anchor func(*ui.Context), open *bool, body func()) ui.Element {
+func Popover(c *ui.Context, anchor func(), open *bool, body func()) ui.Element {
 	t := c.Theme()
 	host := ui.Row(c)
 	var anchorEl ui.Element
 	host.Children(func() {
 		anchorEl = ui.Row(c)
-		anchorEl.Children(func() { anchor(c) })
+		anchorEl.Children(anchor)
 	})
 	ui.PopoverBase(c, anchorEl, open, func(panel ui.Element) {
 		internal.PopupPanel(t, panel)
@@ -231,24 +233,26 @@ func ContextMenuOnSelect(fn func(id string)) ContextMenuOption {
 // ContextMenu 右键菜单（antd Dropdown trigger="contextMenu"）：在目标元素上
 // 右键或按菜单键弹出，选择后经 ContextMenuOnSelect 回调：
 //
-//	ant.ContextMenu(c, func(c *ui.Context) {
+//	ant.ContextMenu(c, func() {
 //	    ant.Paragraph(c, "右键这一行")
 //	}, []ant.ContextMenuItem{
 //	    {ID: "rename", Label: "重命名"},
 //	    {ID: "delete", Label: "删除", Danger: true},
 //	}, ant.ContextMenuOnSelect(app.handleMenu))
-func ContextMenu(c *ui.Context, target func(*ui.Context),
+func ContextMenu(c *ui.Context, target func(),
 	items []ContextMenuItem, opts ...ContextMenuOption) ui.Element {
 	cfg := &contextMenuConfig{}
 	for _, o := range opts {
-		o(cfg)
+		if o != nil {
+			o(cfg)
+		}
 	}
 	t := c.Theme()
 	host := ui.Row(c)
 	var targetEl ui.Element
 	host.Children(func() {
 		targetEl = ui.Row(c)
-		targetEl.Children(func() { target(c) })
+		targetEl.Children(target)
 	})
 	open := ui.Local(host, "ant.contextmenu.open", func() bool { return false })
 	m := ui.ContextMenuBase(c, targetEl, open)

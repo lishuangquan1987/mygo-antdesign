@@ -66,10 +66,10 @@ func TestCardLayout(t *testing.T) {
 				ant.Paragraph(c, "卡片内容第一行")
 				ant.Paragraph(c, "卡片内容第二行", ant.TextSecondary())
 			},
-			ant.CardExtra(func(c *ui.Context) {
+			ant.CardExtra(func() {
 				ant.Button(c, "更多", ant.ButtonText())
 			}),
-			ant.CardActions(func(c *ui.Context) {
+			ant.CardActions(func() {
 				ant.Button(c, "取消")
 				ant.Button(c, "确定", ant.Primary())
 			}))

@@ -21,32 +21,32 @@ func TestExtraOptionsSmoke(t *testing.T) {
 		}},
 		{"carousel-no-dots", func(c *ui.Context) {
 			ant.Apply(c, ant.Light())
-			ant.Carousel(c, []func(*ui.Context){
-				func(c *ui.Context) { ui.Text(c, "第一页") },
-				func(c *ui.Context) { ui.Text(c, "第二页") },
-			}, ant.CarouselDots(false), ant.CarouselArrows(true), ant.CarouselHeight(80))
+			ant.Carousel(c, []func(){
+				func() { ui.Text(c, "第一页") },
+				func() { ui.Text(c, "第二页") },
+			}, ant.CarouselDots(false), ant.CarouselArrows(), ant.CarouselHeight(20))
 		}},
 		{"transfer-options", func(c *ui.Context) {
 			ant.Apply(c, ant.Light())
 			right := []string{"b"}
-			ant.Transfer(c, []ant.TransferItem{{Key: "a", Label: "甲"}, {Key: "b", Label: "乙"}},
-				&right, ant.TransferTitles("待选", "已选"), ant.TransferSearchable(true))
+			ant.Transfer(c, &right, []ant.TransferItem{{Key: "a", Label: "甲"}, {Key: "b", Label: "乙"}},
+				ant.TransferTitles("待选", "已选"), ant.TransferSearchable(true))
 		}},
 		{"treeselect-options", func(c *ui.Context) {
 			ant.Apply(c, ant.Light())
 			sel := ""
 			ant.TreeSelect(c, &sel, []ant.TreeNode{
 				{Label: "根", Children: []ant.TreeNode{{Label: "叶", Key: "leaf"}}},
-			}, ant.TreeSelectDisabled(false), ant.TreeSelectOnSelect(func(string) {}))
+			}, ant.Disabled(false), ant.OnChange(func() {}))
 		}},
 		{"upload-options", func(c *ui.Context) {
 			ant.Apply(c, ant.Light())
-			ant.Upload(c,
+			// 超长文件名走 trimName 的截断分支：文件列表由调用方持有，预置即可。
+			files := []ant.UploadFile{{Name: "2026 年第三季度财务报告最终版.pdf"}}
+			ant.Upload(c, &files,
 				ant.UploadPictureCard(),
 				ant.UploadExtensions([]string{"pdf", "png"}),
 				ant.UploadMaxCount(3),
-				// 超长文件名走 trimName 的截断分支。
-				ant.UploadInitial("2026 年第三季度财务报告最终版.pdf"),
 			)
 		}},
 	}

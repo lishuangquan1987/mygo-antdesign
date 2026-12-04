@@ -11,39 +11,27 @@ import (
 // CascaderNode 级联选项节点（antd Cascader options 项）。叶子为
 // Children 为空的节点。
 type CascaderNode struct {
-	// Label 选项文字（也是选中路径 path 中的元素）。
+	// Label 选项文字。
 	Label string
+	// Value 选中后写入路径的值（antd value）；留空时用 Label。需要本地化
+	// 或以编码标识选项时设置，路径与显示文字由此分离。
+	Value string
 	// Children 下一级选项；为空时本节点是叶子。
 	Children []CascaderNode
 }
 
-// CascaderOption 定制 Cascader。
-type CascaderOption func(*cascaderConfig)
-
-type cascaderConfig struct {
-	disabled    bool
-	placeholder string
-	onChange    func(path []string)
-}
-
-// CascaderDisabled 禁用触发器。
-func CascaderDisabled(b bool) CascaderOption {
-	return func(c *cascaderConfig) { c.disabled = b }
-}
-
-// CascaderPlaceholder 未选中时触发器显示的占位文字。
-func CascaderPlaceholder(s string) CascaderOption {
-	return func(c *cascaderConfig) { c.placeholder = s }
-}
-
-// CascaderOnChange 选中叶子（完成一次级联选择）后的回调，path 为
-// 从根到叶子的 Label 路径。
-func CascaderOnChange(fn func(path []string)) CascaderOption {
-	return func(c *cascaderConfig) { c.onChange = fn }
+// cascaderValue 节点写入路径的值。
+func (n CascaderNode) cascaderValue() string {
+	if n.Value != "" {
+		return n.Value
+	}
+	return n.Label
 }
 
 // Cascader 级联选择（antd Cascader）。点击触发器展开浮层，浮层按
-// 下钻深度逐级显示选项列，点击叶子项完成选择并把路径写入 path：
+// 下钻深度逐级显示选项列，点击叶子项完成选择并把路径（各级节点的
+// Value，未设置时为 Label）写入 path；选中变化经共享选项 OnChange 回调，
+// 读取 *path 即可：
 //
 //	ant.Cascader(c, &app.region, []ant.CascaderNode{
 //	    {Label: "浙江", Children: []ant.CascaderNode{
@@ -51,12 +39,12 @@ func CascaderOnChange(fn func(path []string)) CascaderOption {
 //	        {Label: "宁波"},
 //	    }},
 //	    {Label: "广东", Children: []ant.CascaderNode{{Label: "广州"}}},
-//	}, ant.CascaderOnChange(func(path []string) { app.load(path) }))
-func Cascader(c *ui.Context, path *[]string, nodes []CascaderNode, opts ...CascaderOption) ui.Element {
-	cfg := &cascaderConfig{placeholder: Loc().SelectPlaceholder}
-	for _, o := range opts {
-		o(cfg)
-	}
+//	}, ant.OnChange(func() { app.load(app.region) }))
+//
+// 共享选项 Size / Disabled / Placeholder / AllowClear / AriaLabel / Invalid 均可用。
+func Cascader(c *ui.Context, path *[]string, nodes []CascaderNode, opts ...ControlOption) ui.Element {
+	cfg := &controlConfig{}
+	applyOptions(cfg, opts)
 	t := c.Theme()
 
 	host := ui.Row(c)
@@ -65,7 +53,13 @@ func Cascader(c *ui.Context, path *[]string, nodes []CascaderNode, opts ...Casca
 	idx := ui.Local(host, "ant.extra.cascader.idx", func() []int { return nil })
 
 	// 触发器本身作为浮层的 anchor（保证浮层紧贴触发器下方）。
-	trigger := triggerBox(c, t, triggerPathText(*path, cfg.placeholder), len(*path) == 0, cfg.disabled)
+	trigger := triggerBox(c, t, triggerPathText(*path, nodes, cfg.controlPlaceholder()), len(*path) == 0, cfg, func() {
+		*path = nil
+		*idx = nil
+		if cfg.onChg != nil {
+			cfg.onChg()
+		}
+	})
 	if trigger.Clicked() && !cfg.disabled {
 		*open = true
 	}
@@ -80,7 +74,7 @@ func Cascader(c *ui.Context, path *[]string, nodes []CascaderNode, opts ...Casca
 }
 
 // renderCascaderColumns 按 idx 下钻深度逐级渲染选项列。
-func renderCascaderColumns(c *ui.Context, t *ui.Theme, nodes []CascaderNode, idx *[]int, open *bool, path *[]string, cfg *cascaderConfig) {
+func renderCascaderColumns(c *ui.Context, t *ui.Theme, nodes []CascaderNode, idx *[]int, open *bool, path *[]string, cfg *controlConfig) {
 	cur := nodes
 	for level := 0; ; level++ {
 		column := ui.Column(c).MinHeight(t.Space(16)).MinWidth(t.Space(24))
@@ -114,12 +108,11 @@ func renderCascaderColumns(c *ui.Context, t *ui.Theme, nodes []CascaderNode, idx
 					*idx = next
 					if !hasChild {
 						// 叶子：写入选中路径并收起浮层。
-						labels := cascadeLabels(nodes, next)
-						*path = labels
+						*path = cascadeValues(nodes, next)
 						*idx = nil
 						*open = false
-						if cfg.onChange != nil {
-							cfg.onChange(labels)
+						if cfg.onChg != nil {
+							cfg.onChg()
 						}
 					}
 				}
@@ -137,24 +130,47 @@ func renderCascaderColumns(c *ui.Context, t *ui.Theme, nodes []CascaderNode, idx
 	}
 }
 
-// cascadeLabels 按下标路径取各级 Label（路径必然以叶子结尾）。
-func cascadeLabels(nodes []CascaderNode, idx []int) []string {
-	labels := make([]string, 0, len(idx))
+// cascadeValues 按下标路径取各级的 Value（未设置时为 Label）。
+func cascadeValues(nodes []CascaderNode, idx []int) []string {
+	values := make([]string, 0, len(idx))
 	cur := nodes
 	for _, i := range idx {
 		if i >= len(cur) {
 			break
 		}
-		labels = append(labels, cur[i].Label)
+		values = append(values, cur[i].cascaderValue())
 		cur = cur[i].Children
+	}
+	return values
+}
+
+// cascadeLabelPath 把路径值逐级翻译回显示文字：每级先按 Value 匹配，
+// 再按 Label 匹配；找不到时原样显示。
+func cascadeLabelPath(nodes []CascaderNode, path []string) []string {
+	labels := make([]string, 0, len(path))
+	cur := nodes
+	for _, v := range path {
+		found := false
+		for _, n := range cur {
+			if n.cascaderValue() == v || n.Label == v {
+				labels = append(labels, n.Label)
+				cur = n.Children
+				found = true
+				break
+			}
+		}
+		if !found {
+			labels = append(labels, v)
+			break
+		}
 	}
 	return labels
 }
 
-// triggerPathText 触发器文字：选中路径用 " / " 连接，未选中用占位。
-func triggerPathText(path []string, placeholder string) string {
+// triggerPathText 触发器文字：选中路径的显示文字用 " / " 连接，未选中用占位。
+func triggerPathText(path []string, nodes []CascaderNode, placeholder string) string {
 	if len(path) == 0 {
 		return placeholder
 	}
-	return strings.Join(path, " / ")
+	return strings.Join(cascadeLabelPath(nodes, path), " / ")
 }

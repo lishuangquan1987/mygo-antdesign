@@ -16,42 +16,35 @@ type TransferItem struct {
 	Label string
 }
 
-// TransferOption 定制 Transfer。
-type TransferOption func(*transferConfig)
-
-type transferConfig struct {
-	leftTitle  string
-	rightTitle string
-	onChange   func(right []string)
-	searchable bool
-}
-
 // TransferTitles 两列标题（默认「未选」/「已选」）。
-func TransferTitles(left, right string) TransferOption {
-	return func(c *transferConfig) { c.leftTitle, c.rightTitle = left, right }
+func TransferTitles(left, right string) ControlOption {
+	return func(c *controlConfig) { c.transferTitles = [2]string{left, right} }
 }
 
 // TransferSearchable 两列都显示搜索框（antd showSearch），按 Label 过滤。
-func TransferSearchable(b bool) TransferOption {
-	return func(c *transferConfig) { c.searchable = b }
-}
-
-// TransferOnChange 右列（已选 Key 列表）变化回调。
-func TransferOnChange(fn func(right []string)) TransferOption {
-	return func(c *transferConfig) { c.onChange = fn }
+func TransferSearchable(b bool) ControlOption {
+	return func(c *controlConfig) { c.transferSearchable = b }
 }
 
 // Transfer 穿梭框（antd Transfer）：左列候选、右列已选，中间按钮移动。
-// 交互：点击行选中（可多选），▶ 移到右列、◀ 移回左列。
-// right 由调用方持有（已选 Key 列表，保持 items 顺序）：
+// 交互：点击行选中（可多选），▶ 移到右列、◀ 移回左列。right 由调用方持有
+// （已选 Key 列表，保持 items 顺序）；右列变化经共享选项 OnChange 回调，
+// 读取 *right 即可：
 //
-//	ant.Transfer(c, items, &right, ant.TransferOnChange(app.save))
-func Transfer(c *ui.Context, items []TransferItem, right *[]string, opts ...TransferOption) ui.Element {
-	cfg := &transferConfig{leftTitle: Loc().TransferLeftTitle, rightTitle: Loc().TransferRightTitle}
-	for _, o := range opts {
-		o(cfg)
-	}
+//	ant.Transfer(c, &right, items, ant.OnChange(func() { app.save(right) }))
+//
+// 共享选项 Disabled / AriaLabel 与专属选项 TransferTitles / TransferSearchable 可用。
+func Transfer(c *ui.Context, right *[]string, items []TransferItem, opts ...ControlOption) ui.Element {
+	cfg := &controlConfig{}
+	applyOptions(cfg, opts)
 	t := c.Theme()
+	leftTitle, rightTitle := cfg.transferTitles[0], cfg.transferTitles[1]
+	if leftTitle == "" {
+		leftTitle = Loc().TransferLeftTitle
+	}
+	if rightTitle == "" {
+		rightTitle = Loc().TransferRightTitle
+	}
 
 	host := ui.Row(c).Gap(t.Space(3)).AlignItems(ui.Start)
 	chosen := ui.Local(host, "ant.extra.transfer.chosen", func() map[string]bool {
@@ -80,8 +73,8 @@ func Transfer(c *ui.Context, items []TransferItem, right *[]string, opts ...Tran
 			}
 		}
 		*right = out
-		if cfg.onChange != nil {
-			cfg.onChange(out)
+		if cfg.onChg != nil {
+			cfg.onChg()
 		}
 	}
 
@@ -133,7 +126,7 @@ func Transfer(c *ui.Context, items []TransferItem, right *[]string, opts ...Tran
 				ui.Text(c, title).FontWeight(600).FontSize(t.FontSize).TextColor(t.Text)
 				ui.Textf(c, "%s", Sprintf(Loc().ItemCountFormat, len(list))).TextColor(t.TextMuted).FontSize(internal.FontText(t, 0.86))
 			})
-			if cfg.searchable {
+			if cfg.transferSearchable {
 				// 面板宽 Space(44)=176；输入框用显式宽度（176-2 边框-16 左右留白），
 				// 不能用 FillWidth——它按整页宽度解析，会顶出面板右边界。
 				ui.TextInput(c, query).Placeholder(Loc().Search).Search().
@@ -147,7 +140,7 @@ func Transfer(c *ui.Context, items []TransferItem, right *[]string, opts ...Tran
 			}
 			q := strings.ToLower(strings.TrimSpace(*query))
 			shown := list
-			if cfg.searchable && q != "" {
+			if cfg.transferSearchable && q != "" {
 				shown = nil
 				for _, it := range list {
 					if strings.Contains(strings.ToLower(it.Label), q) {
@@ -192,7 +185,7 @@ func Transfer(c *ui.Context, items []TransferItem, right *[]string, opts ...Tran
 	}
 
 	host.Children(func() {
-		panel(cfg.leftTitle, leftItems, queryLeft)
+		panel(leftTitle, leftItems, queryLeft)
 		// 中间操作列：AlignSelf(Center) 让两个按钮在两列之间垂直居中
 		// （宿主 Row 是 Start 对齐，不设的话按钮会贴在顶部）。
 		mid := ui.Column(c).Gap(t.Space(2)).AlignItems(ui.Center).AlignSelf(ui.Center)
@@ -224,7 +217,7 @@ func Transfer(c *ui.Context, items []TransferItem, right *[]string, opts ...Tran
 			arrow(Right, true)
 			arrow(Left, false)
 		})
-		panel(cfg.rightTitle, rightItems, queryRight)
+		panel(rightTitle, rightItems, queryRight)
 	})
 	return host
 }

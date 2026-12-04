@@ -190,12 +190,12 @@ func ColorVariant(c *ui.Context) {
 func Icon(c *ui.Context) {
 	ui.Row(c).Gap(8).Wrap().AlignItems(ui.Center).Children(func() {
 		// 仅图标：正方形；圆形图标按钮配 Tooltip 说明用途。
-		ant.Tooltip(c, "搜索", func(c *ui.Context) {
+		ant.Tooltip(c, "搜索", func() {
 			ant.Button(c, "", ant.Primary(), ant.ButtonIcon(ant.Search), ant.ButtonShape(ant.ShapeCircle))
 		})
 		ant.Button(c, "A", ant.Primary(), ant.ButtonShape(ant.ShapeCircle))
 		ant.Button(c, "搜索", ant.Primary(), ant.ButtonIcon(ant.Search))
-		ant.Tooltip(c, "搜索", func(c *ui.Context) {
+		ant.Tooltip(c, "搜索", func() {
 			ant.Button(c, "", ant.ButtonIcon(ant.Search), ant.ButtonShape(ant.ShapeCircle))
 		})
 		ant.Button(c, "搜索", ant.ButtonIcon(ant.Search))

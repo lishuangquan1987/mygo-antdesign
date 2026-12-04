@@ -27,7 +27,6 @@ type uploadConfig struct {
 	hint     string
 	exts     []string        // 允许的扩展名（含点，如 ".png"）；空表示不限
 	maxCount int             // 最多文件数；0 表示不限
-	initial  []string        // 初始文件列表（仅文件名），用于演示与回填
 	picture  bool            // 图片卡片样式（antd picture-card）
 	picker   func() []string // 自定义文件选择（注入）；nil 时用系统对话框
 }
@@ -35,10 +34,6 @@ type uploadConfig struct {
 // UploadPictureCard 图片卡片样式（antd listType="picture-card"）：
 // 已选文件以方形缩略格平铺，末尾是「+ 上传」格。
 func UploadPictureCard() UploadOption { return func(c *uploadConfig) { c.picture = true } }
-
-// UploadInitial 预置文件列表（antd defaultFileList）：传入文件名，
-// 只影响列表展示，对应的磁盘路径留空。
-func UploadInitial(names ...string) UploadOption { return func(c *uploadConfig) { c.initial = names } }
 
 // UploadMultiple 允许一次选择多个文件。
 func UploadMultiple() UploadOption { return func(c *uploadConfig) { c.multiple = true } }
@@ -63,35 +58,33 @@ func UploadHint(s string) UploadOption { return func(c *uploadConfig) { c.hint =
 // 打开系统对话框（其调用是同步阻塞的，无窗口的 Tester 环境无法触发），
 // 改为调用 fn 并把返回的路径加入列表——测试与自动化场景可注入假路径：
 //
-//	ant.Upload(c, ant.UploadOpenDialog(func() []string { return []string{"/tmp/a.png"} }))
+//	ant.Upload(c, &files, ant.UploadOpenDialog(func() []string { return []string{"/tmp/a.png"} }))
 func UploadOpenDialog(fn func() []string) UploadOption {
 	return func(c *uploadConfig) { c.picker = fn }
 }
 
-// UploadOnChange 文件列表变化回调。
+// UploadOnChange 文件列表变化回调（antd onChange）；列表本身由调用方经
+// Upload 的 files 指针持有，回调里读取 *files 亦可。
 func UploadOnChange(fn func(files []UploadFile)) UploadOption {
 	return func(c *uploadConfig) { c.onChange = fn }
 }
 
-// Upload 上传控件（antd Upload）。点击拖放区打开系统文件对话框；
-// 接受从系统拖入的文件；文件列表由库内跨帧持有，每项可移除：
+// Upload 上传控件（antd Upload）。files 为文件列表（antd fileList），由
+// 调用方持有：预置初始值直接写入切片，用户增删文件时库内写回。点击拖放区
+// 打开系统文件对话框；接受从系统拖入的文件；每项可移除：
 //
-//	ant.Upload(c, ant.UploadMultiple(), ant.UploadOnChange(app.upload))
-func Upload(c *ui.Context, opts ...UploadOption) ui.Element {
+//	var files []ant.UploadFile
+//	ant.Upload(c, &files, ant.UploadMultiple(), ant.UploadOnChange(func(fs []ant.UploadFile) { ... }))
+func Upload(c *ui.Context, files *[]UploadFile, opts ...UploadOption) ui.Element {
 	cfg := &uploadConfig{hint: Loc().UploadHint}
 	for _, o := range opts {
-		o(cfg)
+		if o != nil {
+			o(cfg)
+		}
 	}
 	t := c.Theme()
 
 	host := ui.Column(c).FillWidth().Gap(t.Space(2))
-	files := ui.Local(host, "ant.extra.upload.files", func() []UploadFile {
-		out := make([]UploadFile, 0, len(cfg.initial))
-		for _, n := range cfg.initial {
-			out = append(out, UploadFile{Name: n})
-		}
-		return out
-	})
 
 	host.Children(func() {
 		if cfg.picture {

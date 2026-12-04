@@ -56,7 +56,7 @@ func TestPopoverOpens(t *testing.T) {
 	open := false
 	view := func(c *ui.Context) {
 		ant.Apply(c, ant.Light())
-		ant.Popover(c, func(c *ui.Context) {
+		ant.Popover(c, func() {
 			ant.Button(c, "详情", ant.OnClick(func() { open = true }))
 		}, &open, func() {
 			ant.Paragraph(c, "气泡内容")
@@ -77,7 +77,7 @@ func TestContextMenuChooses(t *testing.T) {
 	chosen := ""
 	view := func(c *ui.Context) {
 		ant.Apply(c, ant.Light())
-		ant.ContextMenu(c, func(c *ui.Context) {
+		ant.ContextMenu(c, func() {
 			ant.Paragraph(c, "右键这一行")
 		}, []ant.ContextMenuItem{
 			{ID: "rename", Label: "重命名"},

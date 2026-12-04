@@ -87,7 +87,7 @@ Gallery 在编译层面使用最新 API（旧符号已删除），但作为调�
 | `CardSmall()` | `CardSize(SizeKind)` | ✅ |
 | `TagClosable(fn)` | `TagClosable()` + `TagOnClose(fn)` | ✅ |
 | 类型 `TagColor` 及常量 | 取消导出 | ✅ |
-| `EmptyImage` / `EmptyFooter` / `ResultExtra` / `CardExtra` / `CardActions(fn func(*ui.Context))` | `fn func()` | ◻（闭包统一，步骤 4） |
+| `EmptyImage` / `EmptyFooter` / `ResultExtra` / `CardExtra` / `CardActions(fn func(*ui.Context))` | `fn func()` | ✅（含 Tooltip / Popover anchor、ContextMenu target、InputPrefix / InputSuffix、TableSummary、Masonry / Carousel 子项） |
 | `CollapseDefaultOpen(keys ...string)` | `keys []string` | ✅ |
 | `Type` / `Secondary` / `Delete` / `Strong` / `Underline` / `Italic` / `Marked` / `Copyable` / `Ellipsis` | `TextType` / `TextSecondary` / `TextDelete` / `TextStrong` / `TextUnderline` / `TextItalic` / `TextMarked` / `TextCopyable` / `TextEllipsis` | ✅ |
 | `CopyText(s)` | `TextCopyContent(s)` | ✅ |
@@ -104,13 +104,13 @@ Gallery 在编译层面使用最新 API（旧符号已删除），但作为调�
 | `SidebarIcon(*ui.SVG)` | `SidebarIcon(name string)` + `SidebarSVGIcon(*ui.SVG)` | ✅ |
 | `DropdownButton(opts)` | `DropdownButtonStyle(opts)` | ✅ |
 | `MenuItemData` | `MenuItem` | ✅ |
-| Cascader / TreeSelect / Transfer 的 7 个平行选项 | 三控件改收 `...ControlOption`，删除复制选项 | ◻（步骤 4） |
-| `Transfer(c, items, right)` | `Transfer(c, right, items, opts...)` | ◻（步骤 4） |
-| `Upload(c, opts...)` + `UploadInitial(names...)` | `Upload(c, files *[]UploadFile, opts...)` | ◻（步骤 4） |
+| Cascader / TreeSelect / Transfer 的 7 个平行选项 | 三控件改收 `...ControlOption`，删除复制选项 | ✅ |
+| `Transfer(c, items, right)` | `Transfer(c, right, items, opts...)` | ✅ |
+| `Upload(c, opts...)` + `UploadInitial(names...)` | `Upload(c, files *[]UploadFile, opts...)` | ✅ |
 | `UploadExtensions(exts...)` / `UploadAccept` / `UploadPicker` / `UploadMultiple(true)` | `UploadExtensions([]string)` / `UploadAcceptHint` / `UploadOpenDialog` / `UploadMultiple()` | ✅ |
 | `OnTreeNodeSelect` | `TreeOnSelect` | ✅ |
-| `CascaderNode` | 增加 `Value string` | ◻（步骤 4） |
-| `Carousel(pages []func(*ui.Context))` | `[]func()`；新增 `CarouselCurrent` / `CarouselOnChange` | ◻（步骤 4） |
+| `CascaderNode` | 增加 `Value string` | ✅ |
+| `Carousel(pages []func(*ui.Context))` | `[]func()`；新增 `CarouselCurrent` / `CarouselOnChange` | ✅ |
 | `Link(..., opts ...LinkOption)` + `LinkDisabled()` | `opts ...ControlOption` | ✅ |
 | `GridMinWidth` / `GridHeight` / `GridOption` | `GridViewMinWidth` / `GridViewHeight` / `GridViewOption` | ✅ |
 | `EditorDiffState` | `DiffViewState` | ✅ |
@@ -141,7 +141,7 @@ Gallery 在编译层面使用最新 API（旧符号已删除），但作为调�
 | `Mentions` | 只转发 3 个共享选项 | 转发全部 | ◻ |
 | `Confirm` | 不返回 `ui.Element` | 透传 `Modal` 返回值 | ◻ |
 | `Upload` | 列表模式移除按钮朗读名文件名为空 | 传入文件名 | ◻ |
-| `Collapse` | 无状态绑定 / onChange | 新增 `CollapseActiveKeys` + `CollapseOnChange` | ◻ |
+| `Collapse` | 无状态绑定 / onChange | 新增 `CollapseActiveKeys` + `CollapseOnChange` | ✅ |
 | nil 选项处理 | 一半跳过一半 panic | 抽公共 `applyOptions` | ◻ |
 | godoc 失实 | `RadioGroupItem` / `RangeSliderDouble` / `ImageEl` 幽灵名、Table 写 v5、Masonry 算法、BackTop 重复段、preset.go `apply` 注释、control.go 列表缺项、同名异义差异声明 | 逐条修正 | ◻ |
 

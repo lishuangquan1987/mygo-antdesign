@@ -180,7 +180,7 @@ func main() {
 					}, people,
 						ant.TableVirtual(240),
 						ant.TableBordered(true),
-						ant.TableSummary(func(c *ui.Context) {
+						ant.TableSummary(func() {
 							row := ui.Row(c).FillWidth().Justify(ui.SpaceBetween)
 							row.Children(func() {
 								ui.Text(c, "合计").FontWeight(600)

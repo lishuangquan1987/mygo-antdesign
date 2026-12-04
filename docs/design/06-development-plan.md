@@ -119,7 +119,7 @@ ant.Button(c, "保存", ant.Primary(), ant.Size(ant.Small), ant.Loading(app.savi
 ant.Table(c, columns, rows, ant.TableSelection(&sel), ant.TableOnSort(app.sort))
 ant.Pagination(c, &app.page, app.total, ant.OnPageChange(app.load))
 ant.Steps(c, &app.step, []string{"填写", "确认", "完成"})
-ant.Cascader(c, &app.path, nodes, ant.CascaderOnChange(app.apply))
+ant.Cascader(c, &app.path, nodes, ant.OnChange(func() { app.apply(app.path) }))
 ant.Apply(c, ant.Light(ant.WithPrimary(ui.Hex("#1677ff")), ant.WithDensity(ant.Compact)))
 ```
 

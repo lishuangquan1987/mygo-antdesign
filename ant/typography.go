@@ -223,7 +223,7 @@ func withCopyAction(c *ui.Context, text ui.Element, cfg *paraConfig, s string) u
 		if *copied {
 			tip, svg, color = Loc().CopySuccess, Check, t.Success
 		}
-		Tooltip(c, tip, func(c *ui.Context) {
+		Tooltip(c, tip, func() {
 			btn := ui.ButtonBase(c).Size(t.Space(4), t.Space(4)).Radius(t.Radius).Center().
 				Label(tip)
 			if !row.Hovered() && !*copied {

@@ -97,7 +97,7 @@ func ExampleTable() {
 		ant.Table(c, []ant.TableColumn{
 			{Title: "姓名", Sortable: true},
 			{Title: "年龄", Sortable: true, Align: ui.End},
-		}, rows, ant.TableVirtual(200), ant.TableSummary(func(c *ui.Context) {
+		}, rows, ant.TableVirtual(200), ant.TableSummary(func() {
 			ui.Text(c, "合计 2 人")
 		}))
 	}

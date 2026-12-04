@@ -15,13 +15,13 @@ func TestEmptyAndResult(t *testing.T) {
 		col.Children(func() {
 			ant.Empty(c)
 			ant.Empty(c, ant.EmptyDescription("没有匹配的记录"),
-				ant.EmptyFooter(func(c *ui.Context) {
+				ant.EmptyFooter(func() {
 					ant.Button(c, "新建", ant.Primary())
 				}))
 			ant.Result(c, ant.StatusSuccess, "操作成功",
 				ant.ResultSubTitle("订单已提交"))
 			ant.Result(c, ant.StatusError, "提交失败",
-				ant.ResultExtra(func(c *ui.Context) {
+				ant.ResultExtra(func() {
 					ant.Button(c, "重试", ant.Primary())
 				}))
 			ant.Result(c, ant.StatusWarning, "存在风险")

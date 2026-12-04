@@ -16,18 +16,18 @@ type EmptyOption func(*emptyConfig)
 
 type emptyConfig struct {
 	description string
-	image       func(*ui.Context)
-	footer      func(*ui.Context)
+	image       func()
+	footer      func()
 }
 
 // EmptyDescription 覆盖默认描述文字（antd description）。
 func EmptyDescription(s string) EmptyOption { return func(c *emptyConfig) { c.description = s } }
 
 // EmptyImage 自定义插画（替换默认的空状态图形）。
-func EmptyImage(fn func(*ui.Context)) EmptyOption { return func(c *emptyConfig) { c.image = fn } }
+func EmptyImage(fn func()) EmptyOption { return func(c *emptyConfig) { c.image = fn } }
 
 // EmptyFooter 底部操作区（如「新建」按钮）。
-func EmptyFooter(fn func(*ui.Context)) EmptyOption { return func(c *emptyConfig) { c.footer = fn } }
+func EmptyFooter(fn func()) EmptyOption { return func(c *emptyConfig) { c.footer = fn } }
 
 // Empty 空状态（antd Empty）：居中的插画 + 描述 + 可选操作区。
 //
@@ -44,7 +44,7 @@ func Empty(c *ui.Context, opts ...EmptyOption) ui.Element {
 		AlignItems(ui.Center).Gap(t.Space(2))
 	el.Children(func() {
 		if cfg.image != nil {
-			cfg.image(c)
+			cfg.image()
 		} else {
 			// 默认插画：64px 的浅灰线性图标（antd Empty.PRESENTED_IMAGE_SIMPLE 的观感）。
 			Icon(c, Folder, IconSize(t.Space(16)), IconColor(internal.TextQuaternary(t)))
@@ -53,7 +53,7 @@ func Empty(c *ui.Context, opts ...EmptyOption) ui.Element {
 		ui.Text(c, cfg.description).TextColor(internal.TextTertiary(t)).FontSize(t.FontSize)
 		if cfg.footer != nil {
 			row := ui.Row(c).Gap(t.Space(2)).Padding(t.Space(2), 0, 0, 0)
-			row.Children(func() { cfg.footer(c) })
+			row.Children(cfg.footer)
 		}
 	})
 	return el
@@ -66,21 +66,21 @@ type ResultOption func(*resultConfig)
 
 type resultConfig struct {
 	subTitle string
-	extra    func(*ui.Context)
+	extra    func()
 }
 
 // ResultSubTitle 副标题（antd subTitle）。
 func ResultSubTitle(s string) ResultOption { return func(c *resultConfig) { c.subTitle = s } }
 
 // ResultExtra 操作区（如「返回首页」按钮）。
-func ResultExtra(fn func(*ui.Context)) ResultOption { return func(c *resultConfig) { c.extra = fn } }
+func ResultExtra(fn func()) ResultOption { return func(c *resultConfig) { c.extra = fn } }
 
 // Result 结果页（antd Result）：状态图标 + 标题 + 副标题 + 操作区。状态取值
 // 同 ant.Status：StatusSuccess / StatusError / StatusWarning，其余（含零值
 // StatusInfo）为信息蓝：
 //
 //	ant.Result(c, ant.StatusSuccess, "操作成功", ant.ResultSubTitle("订单已提交"))
-//	ant.Result(c, ant.StatusError, "提交失败", ant.ResultExtra(func(c *ui.Context) {
+//	ant.Result(c, ant.StatusError, "提交失败", ant.ResultExtra(func() {
 //	    ant.Button(c, "重试", ant.Primary())
 //	}))
 func Result(c *ui.Context, status Status, title string, opts ...ResultOption) ui.Element {
@@ -122,7 +122,7 @@ func Result(c *ui.Context, status Status, title string, opts ...ResultOption) ui
 		}
 		if cfg.extra != nil {
 			row := ui.Row(c).Gap(t.Space(2)).Padding(t.Space(4), 0, 0, 0)
-			row.Children(func() { cfg.extra(c) })
+			row.Children(cfg.extra)
 		}
 	})
 	return el

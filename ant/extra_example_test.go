@@ -40,14 +40,14 @@ func ExampleTree() {
 	// selected: main
 }
 
-// 上传：拖放区 + 文件列表；UploadInitial 预置文件名便于演示，真实选择
-// 文件用 UploadOpenDialog 注入（Tester 环境无法打开系统对话框）。
+// 上传：文件列表由调用方持有（预置初值即回填）；真实选择文件用
+// UploadOpenDialog 注入（Tester 环境无法打开系统对话框）。
 func ExampleUpload() {
+	files := []ant.UploadFile{{Name: "季度报告.pdf"}}
 	view := func(c *ui.Context) {
 		ant.Apply(c, ant.Light())
-		ant.Upload(c,
+		ant.Upload(c, &files,
 			ant.UploadMultiple(),
-			ant.UploadInitial("季度报告.pdf"),
 			ant.UploadAcceptHint("PDF / 图片"),
 			ant.UploadHint("点击选择或拖拽文件到此处"),
 		)
@@ -66,13 +66,13 @@ func ExampleUpload() {
 // 走马灯：一次显示一页，底部指示点切换；CarouselArrows 打开左右箭头
 // （标签为「上一页 / 下一页」，键盘与读屏都可用）。
 func ExampleCarousel() {
-	pages := []func(*ui.Context){
-		func(c *ui.Context) { ui.Text(c, "第一页：概览") },
-		func(c *ui.Context) { ui.Text(c, "第二页：明细") },
-	}
 	view := func(c *ui.Context) {
 		ant.Apply(c, ant.Light())
-		ant.Carousel(c, pages, ant.CarouselArrows(true), ant.CarouselHeight(80))
+		pages := []func(){
+			func() { ui.Text(c, "第一页：概览") },
+			func() { ui.Text(c, "第二页：明细") },
+		}
+		ant.Carousel(c, pages, ant.CarouselArrows(), ant.CarouselHeight(20))
 	}
 	tt := ui.NewTester(view, 420, 220)
 	tt.Frame()

@@ -63,8 +63,8 @@ type controlConfig struct {
 	readonly  bool
 	maxLen    int
 	rows      int
-	prefix    func(*ui.Context)
-	suffix    func(*ui.Context)
+	prefix    func()
+	suffix    func()
 	onSub     func() // 单行输入框内按 Enter
 	status    Status // StatusError / StatusWarning（antd status）
 	addonB    string // 前置标签（antd addonBefore）
@@ -74,6 +74,10 @@ type controlConfig struct {
 	// syncFn 由 SelectOf 等泛型包装器注入：值变化后、用户 onChange 前
 	// 执行，把选中文案同步回泛型值（保证回调里读到的是新值）。
 	syncFn func()
+
+	// —— 穿梭框（Transfer）专属 ——
+	transferTitles     [2]string // 左右两列标题；空串用 Locale 默认
+	transferSearchable bool      // 两列显示搜索框（antd showSearch）
 }
 
 // NumberRange 数值类控件的取值区间（antd InputNumber / Slider 的 min / max）。
@@ -160,13 +164,30 @@ func formItemInvalidSet(v bool) {
 	formItemState.mu.Unlock()
 }
 
-// controlStatus 把 invalid 或所在 FormItem 的校验失败映射为语义状态
-// （供 inputStatusColor 取 hover 色）。
+// controlStatus 把 invalid、InputWarning 设置的 status 或所在 FormItem 的校验
+// 失败映射为语义状态（供 inputStatusColor 取 hover 色）。
 func controlStatus(cfg *controlConfig) Status {
 	if cfg.invalid || formItemInvalidGet() {
 		return StatusError
 	}
-	return ""
+	return cfg.status
+}
+
+// applyOptions 依序套用选项，nil 选项跳过（nil 契约见 AGENTS.md 2.3 R8）。
+func applyOptions(cfg *controlConfig, opts []ControlOption) {
+	for _, o := range opts {
+		if o != nil {
+			o(cfg)
+		}
+	}
+}
+
+// controlPlaceholder 选择类控件的占位：未显式设置时取 Locale 的「请选择」。
+func (cfg *controlConfig) controlPlaceholder() string {
+	if cfg.ph != "" {
+		return cfg.ph
+	}
+	return Loc().SelectPlaceholder
 }
 
 // OnChange 值变化回调（antd onChange；Changed 为本帧变化语义）。

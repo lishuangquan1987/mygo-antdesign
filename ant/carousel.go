@@ -12,17 +12,21 @@ import (
 type CarouselOption func(*carouselConfig)
 
 type carouselConfig struct {
-	height   float32       // 页面区高度；0 表示随内容
+	height   float32       // 页面区高度（主题单位数）；0 表示随内容
 	arrows   bool          // 左右切换箭头（antd arrows）
 	dots     bool          // 底部指示点（默认开启）
 	autoplay time.Duration // 自动播放间隔；0 关闭
+	current  *int          // 受控当前页（antd current）；nil 表示库内状态
+	onChange func(index int)
 }
 
-// CarouselHeight 页面区高度（DIP）。
-func CarouselHeight(h float32) CarouselOption { return func(c *carouselConfig) { c.height = h } }
+// CarouselHeight 页面区高度（主题单位数，随密度缩放；antd 用像素高度）。
+func CarouselHeight(units float32) CarouselOption {
+	return func(c *carouselConfig) { c.height = units }
+}
 
 // CarouselArrows 显示左右切换箭头（antd arrows）。
-func CarouselArrows(b bool) CarouselOption { return func(c *carouselConfig) { c.arrows = b } }
+func CarouselArrows() CarouselOption { return func(c *carouselConfig) { c.arrows = true } }
 
 // CarouselDots 显示底部指示点（默认开启）。
 func CarouselDots(b bool) CarouselOption { return func(c *carouselConfig) { c.dots = b } }
@@ -33,23 +37,40 @@ func CarouselAutoplay(d time.Duration) CarouselOption {
 	return func(c *carouselConfig) { c.autoplay = d }
 }
 
+// CarouselCurrent 绑定当前页下标（antd current，0 起）：由调用方持有，
+// 程序修改 *index 即可切页；不传时页码为库内状态。
+func CarouselCurrent(index *int) CarouselOption {
+	return func(c *carouselConfig) { c.current = index }
+}
+
+// CarouselOnChange 页码变化回调（antd onChange）：用户点击箭头 / 指示点或
+// 自动播放切页时触发；首帧不触发。
+func CarouselOnChange(fn func(index int)) CarouselOption {
+	return func(c *carouselConfig) { c.onChange = fn }
+}
+
 // Carousel 走马灯（antd Carousel）：一次显示一页，底部指示点切换，
 // 可选左右箭头与自动播放。pages 为各页的构建函数（即时模式，每帧构建
 // 当前页）：
 //
-//	ant.Carousel(c, []func(*ui.Context){
-//	    func(c *ui.Context) { ant.Title(c, "第一页", ant.H3) },
-//	    func(c *ui.Context) { ant.Title(c, "第二页", ant.H3) },
-//	}, ant.CarouselArrows(true), ant.CarouselAutoplay(3*time.Second))
-func Carousel(c *ui.Context, pages []func(*ui.Context), opts ...CarouselOption) ui.Element {
+//	ant.Carousel(c, []func(){
+//	    func() { ant.Title(c, "第一页", ant.H3) },
+//	    func() { ant.Title(c, "第二页", ant.H3) },
+//	}, ant.CarouselArrows(), ant.CarouselAutoplay(3*time.Second))
+func Carousel(c *ui.Context, pages []func(), opts ...CarouselOption) ui.Element {
 	cfg := &carouselConfig{dots: true}
 	for _, o := range opts {
-		o(cfg)
+		if o != nil {
+			o(cfg)
+		}
 	}
 	t := c.Theme()
 
 	host := ui.Column(c).Gap(t.Space(2)).FillWidth()
-	index := ui.Local(host, "ant.extra.carousel.index", func() int { return 0 })
+	index := cfg.current
+	if index == nil {
+		index = ui.Local(host, "ant.extra.carousel.index", func() int { return 0 })
+	}
 	next := ui.Local(host, "ant.extra.carousel.next", func() time.Time { return time.Time{} })
 
 	if len(pages) == 0 {
@@ -59,6 +80,13 @@ func Carousel(c *ui.Context, pages []func(*ui.Context), opts ...CarouselOption) 
 	if *index < 0 || *index >= len(pages) {
 		*index = 0
 	}
+
+	// 页码变化回调：以上一帧的页码为基准，首帧不触发。
+	last := ui.Local(host, "ant.extra.carousel.last", func() int { return -1 })
+	if *last >= 0 && *last != *index && cfg.onChange != nil {
+		cfg.onChange(*index)
+	}
+	*last = *index
 
 	// 自动播放：到点切下一页，并用 After 安排下一次重绘（悬停或减少动效时暂停）。
 	if cfg.autoplay > 0 && len(pages) > 1 && !host.Hovered() && !c.Preferences().ReduceMotion {
@@ -77,7 +105,7 @@ func Carousel(c *ui.Context, pages []func(*ui.Context), opts ...CarouselOption) 
 		// 页面区。
 		page := ui.Box(c).FillWidth().Center()
 		if cfg.height > 0 {
-			page.Height(cfg.height)
+			page.Height(t.Space(cfg.height))
 		} else {
 			page.MinHeight(t.Space(20))
 		}
@@ -109,7 +137,7 @@ func Carousel(c *ui.Context, pages []func(*ui.Context), opts ...CarouselOption) 
 			}
 			content.Children(func() {
 				if *index >= 0 && *index < len(pages) {
-					pages[*index](c)
+					pages[*index]()
 				}
 			})
 			// 左右切换箭头（antd arrows）：圆形半透明按钮，锚在页面两侧。

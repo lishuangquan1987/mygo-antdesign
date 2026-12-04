@@ -44,7 +44,7 @@ func TestOptionsSmoke(t *testing.T) {
 		}},
 		{"empty-skeleton", func(c *ui.Context) {
 			ant.Apply(c, ant.Light())
-			ant.Empty(c, ant.EmptyImage(func(c *ui.Context) { ui.Text(c, "插图") }))
+			ant.Empty(c, ant.EmptyImage(func() { ui.Text(c, "插图") }))
 			ant.Skeleton(c, ant.SkeletonRows(3), ant.SkeletonTitle(false))
 		}},
 		{"form-layouts", func(c *ui.Context) {
@@ -61,8 +61,8 @@ func TestOptionsSmoke(t *testing.T) {
 			ant.Apply(c, ant.Light())
 			v := "只读值"
 			ant.TextInput(c, &v, ant.InputReadOnly(true), ant.InputMaxLength(12),
-				ant.InputPrefix(func(c *ui.Context) { ui.Text(c, "¥") }),
-				ant.InputSuffix(func(c *ui.Context) { ui.Text(c, "元") }))
+				ant.InputPrefix(func() { ui.Text(c, "¥") }),
+				ant.InputSuffix(func() { ui.Text(c, "元") }))
 			ant.SearchInput(c, &v, ant.AllowClear())
 		}},
 		{"space-flex", func(c *ui.Context) {

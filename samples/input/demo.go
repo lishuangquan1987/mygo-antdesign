@@ -407,7 +407,7 @@ func SearchDemo(c *ui.Context) {
 	port := ui.Local(col, "ant.sample.input.port", func() float64 { return 8080 })
 	col.Children(func() {
 		ant.SearchInput(c, q, ant.Placeholder("搜索…"), ant.OnSubmit(func() {}))
-		ant.NumberInput(c, port, ant.NumberRange(1, 65535), ant.InputPrefix(func(c *ui.Context) {
+		ant.NumberInput(c, port, ant.NumberRange(1, 65535), ant.InputPrefix(func() {
 			ui.Text(c, "端口").TextColor(c.Theme().TextMuted).Shrink(0)
 		}))
 	})
@@ -423,7 +423,7 @@ func States(c *ui.Context) {
 		ant.TextInput(c, v, ant.Size(ant.Large), ant.Placeholder("大号"))
 		ant.TextInput(c, v, ant.Placeholder("默认"))
 		ant.PasswordInput(c, v, ant.Size(ant.Small), ant.Placeholder("密码"))
-		ant.TextInput(c, v, ant.Placeholder("金额"), ant.InputPrefix(func(c *ui.Context) {
+		ant.TextInput(c, v, ant.Placeholder("金额"), ant.InputPrefix(func() {
 			ui.Text(c, "¥").TextColor(c.Theme().TextMuted)
 		}))
 	})
@@ -627,18 +627,18 @@ func PreSuffixDemo(c *ui.Context) {
 	price := ui.Local(col, "ant.sample.input.price", func() string { return "128" })
 	col.Children(func() {
 		ant.TextInput(c, site,
-			ant.InputPrefix(func(c *ui.Context) {
+			ant.InputPrefix(func() {
 				ui.Text(c, "https://").TextColor(c.Theme().TextMuted)
 			}),
-			ant.InputSuffix(func(c *ui.Context) {
+			ant.InputSuffix(func() {
 				ui.Text(c, "元").TextColor(c.Theme().TextMuted)
 			}),
 		)
 		ant.TextInput(c, price,
-			ant.InputPrefix(func(c *ui.Context) {
+			ant.InputPrefix(func() {
 				ui.Text(c, "¥").TextColor(c.Theme().TextMuted)
 			}),
-			ant.InputSuffix(func(c *ui.Context) {
+			ant.InputSuffix(func() {
 				ui.Text(c, "RMB").TextColor(c.Theme().TextMuted)
 			}),
 		)
@@ -1072,10 +1072,10 @@ func NumUnitDemo(c *ui.Context) {
 	a := ui.Local(col, "ant.sample.input.numunit1", func() float64 { return 80 })
 	b := ui.Local(col, "ant.sample.input.numunit2", func() float64 { return 500 })
 	col.Children(func() {
-		ant.NumberInput(c, a, ant.InputSuffix(func(c *ui.Context) {
+		ant.NumberInput(c, a, ant.InputSuffix(func() {
 			ui.Text(c, "%").TextColor(c.Theme().TextMuted)
 		}))
-		ant.NumberInput(c, b, ant.NumberRange(0, 9999), ant.NumberStep(10), ant.InputSuffix(func(c *ui.Context) {
+		ant.NumberInput(c, b, ant.NumberRange(0, 9999), ant.NumberStep(10), ant.InputSuffix(func() {
 			ui.Text(c, "ms").TextColor(c.Theme().TextMuted)
 		}))
 	})
@@ -1123,10 +1123,11 @@ func TextAreaCountDemo(c *ui.Context) {
 // sample:formupload
 func FormUploadDemo(c *ui.Context) {
 	host := ui.Column(c).FillWidth()
+	files := ui.Local(host, "ant.sample.input.upload", func() []ant.UploadFile { return nil })
 	host.Children(func() {
 		ant.Form(c, func() {
 			ant.FormItem(c, "附件", func() {
-				ant.Upload(c,
+				ant.Upload(c, files,
 					ant.UploadPictureCard(),
 					ant.UploadAcceptHint("图片"),
 					ant.UploadHint("支持 PNG / JPG"),

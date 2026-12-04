@@ -260,7 +260,7 @@ func Demo() samples.WidgetDemo {
 			},
 			{
 				Title:       "多选上限",
-				Description: "MaxCount 限定最多选两项，超出不再接受。",
+				Description: "SelectMaxCount 限定最多选两项，超出不再接受。",
 				Code:        samples.Extract(demoSrc, "maxcount"),
 				View:        MaxCountDemo,
 				Page:        "Select",
@@ -412,7 +412,7 @@ func RangeDoubleDemo(c *ui.Context) {
 	hi := ui.Local(host, "ant.sample.select.rangehi", func() float64 { return 80 })
 	host.Children(func() {
 		ant.RangeSlider(c, lo, hi, ant.NumberRange(0, 100))
-		ant.Paragraph(c, "双滑块范围选择", ant.Secondary())
+		ant.Paragraph(c, "双滑块范围选择", ant.TextSecondary())
 	})
 }
 
@@ -629,12 +629,12 @@ func SwitchChildrenDemo(c *ui.Context) {
 	s2 := ui.Local(col, "ant.sample.select.swc4", func() bool { return false })
 	col.Children(func() {
 		// 轨道内文字（antd checkedChildren / unCheckedChildren）。
-		ant.Space(c, ant.GapUnits(2)).Children(func() {
+		ant.Space(c, ant.SpaceGap(2)).Children(func() {
 			ant.Switch(c, a, ant.SwitchCheckedChildren("开"), ant.SwitchUncheckedChildren("关"))
 			ant.Switch(c, b, ant.SwitchCheckedChildren("开"), ant.SwitchUncheckedChildren("关"))
 		})
 		// 小号开关（antd size="small"）。
-		ant.Space(c, ant.GapUnits(2)).Children(func() {
+		ant.Space(c, ant.SpaceGap(2)).Children(func() {
 			ant.Switch(c, s1, ant.Size(ant.Small))
 			ant.Switch(c, s2, ant.Size(ant.Small))
 		})
@@ -757,7 +757,7 @@ func MaxCountDemo(c *ui.Context) {
 	col := ui.Column(c).FillWidth().Gap(c.Theme().Space(1))
 	tags := ui.Local(col, "ant.sample.select.maxcount", func() []string { return []string{"北京"} })
 	col.Children(func() {
-		ant.SelectMulti(c, tags, []string{"北京", "上海", "广州", "深圳"}, ant.MaxCount(2))
+		ant.SelectMulti(c, tags, []string{"北京", "上海", "广州", "深圳"}, ant.SelectMaxCount(2))
 		ui.Textf(c, "已选 %d / 2", len(*tags)).TextColor(c.Theme().TextMuted)
 	})
 }

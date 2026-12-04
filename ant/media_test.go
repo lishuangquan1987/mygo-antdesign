@@ -50,8 +50,8 @@ func TestProgressCircle(t *testing.T) {
 		row := ui.Row(c).Gap(16).AlignItems(ui.Center)
 		row.Children(func() {
 			ant.ProgressCircle(c, 68)
-			ant.ProgressCircle(c, 100, ant.ProgressStatusOpt(ant.ProgressSuccess))
-			ant.ProgressCircle(c, 30, ant.ProgressStatusOpt(ant.ProgressError))
+			ant.ProgressCircle(c, 100, ant.ProgressStatus(ant.StatusSuccess))
+			ant.ProgressCircle(c, 30, ant.ProgressStatus(ant.StatusError))
 		})
 	}
 	tt := ui.NewTester(view, 420, 180)

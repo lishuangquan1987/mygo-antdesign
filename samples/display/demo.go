@@ -340,7 +340,7 @@ func Demo() samples.WidgetDemo {
 			},
 			{
 				Title:       "紧凑卡片",
-				Description: "CardSmall 收紧头尾与内容区留白，适合列表里的信息卡。",
+				Description: "CardSize(Small) 收紧头尾与内容区留白，适合列表里的信息卡。",
 				Code:        samples.Extract(demoSrc, "cardsmall"),
 				View:        CardSmallDemo,
 				Page:        "Card",
@@ -424,7 +424,7 @@ func AvatarDemo(c *ui.Context) {
 		ant.Avatar(c, "王")
 		ant.Avatar(c, "Chen", ant.AvatarSize(ant.Large))
 		ant.Avatar(c, "方", ant.AvatarSquare())
-		ant.Avatar(c, "彩", ant.AvatarColor(ant.GeekblueColor))
+		ant.Avatar(c, "彩", ant.AvatarColor(ant.PresetColor(c.Theme(), ant.PresetGeekblue)))
 	})
 }
 
@@ -435,10 +435,10 @@ func CardDemo(c *ui.Context) {
 	ant.Card(c, "卡片标题",
 		func() {
 			ant.Paragraph(c, "这是卡片的内容区，可以放任意控件。")
-			ant.Paragraph(c, "支持头部附加与底部操作区。", ant.Secondary())
+			ant.Paragraph(c, "支持头部附加与底部操作区。", ant.TextSecondary())
 		},
 		ant.CardExtra(func(c *ui.Context) {
-			ant.Button(c, "更多", ant.Text())
+			ant.Button(c, "更多", ant.ButtonText())
 		}),
 		ant.CardActions(func(c *ui.Context) {
 			ant.Button(c, "取消")
@@ -458,9 +458,9 @@ func EmptyResultDemo(c *ui.Context) {
 		ant.Empty(c, ant.EmptyFooter(func(c *ui.Context) {
 			ant.Button(c, "新建", ant.Primary())
 		}))
-		ant.Result(c, ant.ResultSuccess, "操作成功",
+		ant.Result(c, ant.StatusSuccess, "操作成功",
 			ant.ResultSubTitle("订单已提交"))
-		ant.Result(c, ant.ResultError, "提交失败",
+		ant.Result(c, ant.StatusError, "提交失败",
 			ant.ResultExtra(func(c *ui.Context) {
 				ant.Button(c, "重试", ant.Primary())
 			}))
@@ -474,7 +474,7 @@ func SkeletonStatDemo(c *ui.Context) {
 	t := c.Theme()
 	col := ui.Column(c).Gap(t.Space(4))
 	col.Children(func() {
-		ant.Skeleton(c, ant.SkeletonAvatar(true), ant.SkeletonRows(3))
+		ant.Skeleton(c, ant.SkeletonAvatar(), ant.SkeletonRows(3))
 		row := ui.Row(c).Gap(t.Space(6))
 		row.Children(func() {
 			ant.Statistic(c, "销售额", 126560,
@@ -501,7 +501,7 @@ func DescTimelineDemo(c *ui.Context) {
 			{Label: "手机号", Value: "13800000000"},
 			{Label: "状态", Value: "已启用"},
 		}, ant.DescriptionsColumns(3),
-			ant.DescriptionsBordered(true))
+			ant.DescriptionsBordered())
 		ant.Timeline(c, []ant.TimelineItem{
 			{Title: "创建订单", Description: "2026-11-27 09:00"},
 			{Title: "已支付", Description: "2026-11-27 09:05", Color: ant.TimelineGreen},
@@ -554,7 +554,7 @@ func CollapseDemo(c *ui.Context) {
 		{Header: "高级设置", Content: func() {
 			ant.Paragraph(c, "这里是高级设置的内容。")
 		}},
-	}, ant.CollapseAccordion(true), ant.CollapseDefaultOpen("基础设置"))
+	}, ant.CollapseAccordion(), ant.CollapseDefaultOpen([]string{"基础设置"}))
 }
 
 // /sample
@@ -626,11 +626,11 @@ func MasonryDemo(c *ui.Context) {
 	host.Children(func() {
 		row := ui.Row(c).FillWidth().Gap(c.Theme().Space(4)).AlignItems(ui.Start)
 		row.Children(func() {
-			ant.Anchor(c, []ant.AnchorItem{
+			ant.Anchor(c, active, []ant.AnchorItem{
 				{ID: "intro", Label: "介绍"},
 				{ID: "usage", Label: "用法"},
 				{ID: "api", Label: "API"},
-			}, active, ant.AnchorOnSelect(func(id string) {}))
+			}, ant.AnchorOnSelect(func(id string) {}))
 			ant.BorderBeam(c, func() {
 				ant.Masonry(c, 2, []func(*ui.Context){
 					func(c *ui.Context) { ant.Card(c, "卡片一", func() { ant.Paragraph(c, "瀑布流内容") }) },
@@ -651,12 +651,12 @@ func CardExtraDemo(c *ui.Context) {
 		ant.Card(c, "项目概况", func() {
 			ant.Paragraph(c, "本周提交 42 次，合并 7 个 PR。")
 		}, ant.CardExtra(func(c *ui.Context) {
-			ant.Button(c, "更多", ant.Size(ant.Small), ant.Text())
+			ant.Button(c, "更多", ant.Size(ant.Small), ant.ButtonText())
 		}), ant.CardActions(func(c *ui.Context) {
 			row := ui.Row(c).Gap(c.Theme().Space(4))
 			row.Children(func() {
-				ant.Button(c, "编辑", ant.Size(ant.Small), ant.Text())
-				ant.Button(c, "分享", ant.Size(ant.Small), ant.Text())
+				ant.Button(c, "编辑", ant.Size(ant.Small), ant.ButtonText())
+				ant.Button(c, "分享", ant.Size(ant.Small), ant.ButtonText())
 			})
 		}))
 	})
@@ -685,7 +685,7 @@ func DescBorderedDemo(c *ui.Context) {
 			{Label: "手机号", Value: "138 0000 0000"},
 			{Label: "部门", Value: "平台研发"},
 			{Label: "状态", Value: "在职"},
-		}, ant.DescriptionsBordered(true), ant.DescriptionsColumns(2))
+		}, ant.DescriptionsBordered(), ant.DescriptionsColumns(2))
 	})
 }
 
@@ -723,9 +723,9 @@ func EmptyCustomDemo(c *ui.Context) {
 func ResultTypesDemo(c *ui.Context) {
 	col := ui.Column(c).FillWidth().Gap(c.Theme().Space(4))
 	col.Children(func() {
-		ant.Result(c, ant.ResultSuccess, "提交成功", ant.ResultSubTitle("审批已通过"))
-		ant.Result(c, ant.ResultWarning, "存在风险", ant.ResultSubTitle("请复核后再提交"))
-		ant.Result(c, ant.ResultError, "提交失败", ant.ResultSubTitle("网络异常，请重试"))
+		ant.Result(c, ant.StatusSuccess, "提交成功", ant.ResultSubTitle("审批已通过"))
+		ant.Result(c, ant.StatusWarning, "存在风险", ant.ResultSubTitle("请复核后再提交"))
+		ant.Result(c, ant.StatusError, "提交失败", ant.ResultSubTitle("网络异常，请重试"))
 	})
 }
 
@@ -735,7 +735,7 @@ func ResultTypesDemo(c *ui.Context) {
 func SkeletonComboDemo(c *ui.Context) {
 	col := ui.Column(c).FillWidth().Gap(c.Theme().Space(6))
 	col.Children(func() {
-		ant.Skeleton(c, ant.SkeletonAvatar(true), ant.SkeletonTitle(true), ant.SkeletonRows(2))
+		ant.Skeleton(c, ant.SkeletonAvatar(), ant.SkeletonTitle(true), ant.SkeletonRows(2))
 		ant.Skeleton(c, ant.SkeletonRows(4))
 	})
 }
@@ -759,7 +759,7 @@ func FloatOffsetDemo(c *ui.Context) {
 	col := ui.Column(c).FillWidth().Height(c.Theme().Space(40))
 	scrolled := ui.Local(col, "ant.sample.float.backtop", func() bool { return true })
 	col.Children(func() {
-		ant.Paragraph(c, "页面滚动超过一屏后显示回到顶部按钮；这里用一个开关模拟「已滚动」状态。", ant.Secondary())
+		ant.Paragraph(c, "页面滚动超过一屏后显示回到顶部按钮；这里用一个开关模拟「已滚动」状态。", ant.TextSecondary())
 		ant.SwitchWithLabel(c, scrolled, "已滚动")
 		if *scrolled {
 			// 默认位置右 24 / 下 48；点击行为经 FloatOnClick 由调用方滚回顶部。
@@ -778,7 +778,7 @@ func CollapseAccordionDemo(c *ui.Context) {
 			{Header: "账号设置", Content: func() { ant.Paragraph(c, "修改邮箱与密码。") }},
 			{Header: "通知设置", Content: func() { ant.Paragraph(c, "选择接收哪些通知。") }},
 			{Header: "隐私设置", Content: func() { ant.Paragraph(c, "管理数据与授权。") }},
-		}, ant.CollapseAccordion(true))
+		}, ant.CollapseAccordion())
 	})
 }
 
@@ -833,7 +833,7 @@ func TagClosableDemo(c *ui.Context) {
 		row.Children(func() {
 			for i := len(*tags) - 1; i >= 0; i-- {
 				idx := i
-				ant.Tag(c, (*tags)[idx], ant.TagPrimary(), ant.TagClosable(func() {
+				ant.Tag(c, (*tags)[idx], ant.TagPrimary(), ant.TagClosable(), ant.TagOnClose(func() {
 					*tags = append((*tags)[:idx], (*tags)[idx+1:]...)
 				}))
 			}
@@ -876,7 +876,7 @@ func CollapseDefaultDemo(c *ui.Context) {
 		ant.Collapse(c, []ant.CollapseItem{
 			{Key: "a", Header: "默认展开项", Content: func() { ant.Paragraph(c, "这一项默认展开。") }},
 			{Key: "b", Header: "默认收起项", Content: func() { ant.Paragraph(c, "这一项默认收起。") }},
-		}, ant.CollapseDefaultOpen("a"))
+		}, ant.CollapseDefaultOpen([]string{"a"}))
 	})
 }
 
@@ -896,7 +896,7 @@ func TagCloseMagentaDemo(c *ui.Context) {
 				if idx == len(*items)-1 {
 					opt = ant.TagSuccess()
 				}
-				ant.Tag(c, label, opt, ant.TagClosable(func() {
+				ant.Tag(c, label, opt, ant.TagClosable(), ant.TagOnClose(func() {
 					*items = append((*items)[:idx], (*items)[idx+1:]...)
 				}))
 			}
@@ -978,7 +978,7 @@ func HyperlinkDemo(c *ui.Context) {
 			ant.VerticalDivider(c)
 			ant.Link(c, "链接一", "https://ant.design")
 			ant.VerticalDivider(c)
-			ant.Link(c, "链接二（禁用）", "https://ant.design", ant.LinkDisabled())
+			ant.Link(c, "链接二（禁用）", "https://ant.design", ant.Disabled(true))
 		})
 	})
 }
@@ -1029,7 +1029,7 @@ func CardNoBorderDemo(c *ui.Context) {
 	col := ui.Column(c).FillWidth()
 	col.Children(func() {
 		ant.Card(c, "无边框卡片", func() {
-			ant.Paragraph(c, "去掉描边，仅靠阴影与底色分层。", ant.Secondary())
+			ant.Paragraph(c, "去掉描边，仅靠阴影与底色分层。", ant.TextSecondary())
 		}, ant.CardBordered(false))
 	})
 }
@@ -1041,7 +1041,7 @@ func CardHoverDemo(c *ui.Context) {
 	col := ui.Column(c).FillWidth()
 	col.Children(func() {
 		ant.Card(c, "悬停查看", func() {
-			ant.Paragraph(c, "鼠标移入时阴影加深。", ant.Secondary())
+			ant.Paragraph(c, "鼠标移入时阴影加深。", ant.TextSecondary())
 		}, ant.CardHoverable())
 	})
 }
@@ -1082,15 +1082,15 @@ func AnchorWidthDemo(c *ui.Context) {
 	row := ui.Row(c).FillWidth().Gap(c.Theme().Space(4)).AlignItems(ui.Start)
 	active := ui.Local(row, "ant.sample.display.anchorw", func() int { return 0 })
 	row.Children(func() {
-		ant.Anchor(c, []ant.AnchorItem{
+		ant.Anchor(c, active, []ant.AnchorItem{
 			{ID: "a1", Label: "概览"},
 			{ID: "a2", Label: "明细"},
 			{ID: "a3", Label: "设置"},
-		}, active, ant.AnchorWidth(20))
+		}, ant.AnchorWidth(20))
 		box := ui.Column(c).Grow(1).Gap(c.Theme().Space(2))
 		box.Children(func() {
 			ui.Text(c, "右侧内容区").TextColor(c.Theme().Text)
-			ant.Paragraph(c, "锚点宽度由 AnchorWidth 控制。", ant.Secondary())
+			ant.Paragraph(c, "锚点宽度由 AnchorWidth 控制。", ant.TextSecondary())
 		})
 	})
 }
@@ -1102,10 +1102,10 @@ func CardSmallDemo(c *ui.Context) {
 	col := ui.Column(c).FillWidth().Gap(c.Theme().Space(2))
 	col.Children(func() {
 		ant.Card(c, "紧凑卡片", func() {
-			ant.Paragraph(c, "内边距收紧后，一屏能放下更多信息。", ant.Secondary())
-		}, ant.CardSmall())
+			ant.Paragraph(c, "内边距收紧后，一屏能放下更多信息。", ant.TextSecondary())
+		}, ant.CardSize(ant.Small))
 		ant.Card(c, "默认卡片", func() {
-			ant.Paragraph(c, "对比默认留白。", ant.Secondary())
+			ant.Paragraph(c, "对比默认留白。", ant.TextSecondary())
 		})
 	})
 }
@@ -1135,7 +1135,7 @@ func DescComboDemo(c *ui.Context) {
 			{Label: "金额", Value: "¥ 1,280.00"},
 			{Label: "状态", Value: "已支付"},
 			{Label: "下单人", Value: "李双全"},
-		}, ant.DescriptionsTitle("订单详情"), ant.DescriptionsBordered(true), ant.DescriptionsColumns(2))
+		}, ant.DescriptionsTitle("订单详情"), ant.DescriptionsBordered(), ant.DescriptionsColumns(2))
 	})
 }
 
@@ -1145,7 +1145,7 @@ func DescComboDemo(c *ui.Context) {
 func CardBodyOnlyDemo(c *ui.Context) {
 	col := ui.Column(c).FillWidth().Gap(c.Theme().Space(2))
 	col.Children(func() {
-		g := ant.Grid(c, 2)
+		g := ant.Grid(c, ant.GridColumns(2))
 		g.Children(func() {
 			ant.Card(c, "", func() { ant.Paragraph(c, "无标题卡片一") })
 			ant.Card(c, "", func() { ant.Paragraph(c, "无标题卡片二") })

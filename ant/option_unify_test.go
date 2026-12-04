@@ -22,7 +22,7 @@ func TestControlOptionSharedAcrossControlKinds(t *testing.T) {
 		ant.TextInput(c, &v, small, disabled, change, ant.Placeholder("用户名"))
 		ant.Switch(c, &on, small, disabled, change)
 		// 同一个切片混用三类控件的专属选项也不再需要转换。
-		opts := []ant.ControlOption{ant.AriaLabel("x"), ant.AllowClear(), ant.Variant(ant.VariantSolid)}
+		opts := []ant.ControlOption{ant.AriaLabel("x"), ant.AllowClear(), ant.ButtonVariant(ant.VariantSolid)}
 		ant.Button(c, "变体", opts[2])
 		ant.TextInput(c, &v, opts[0], opts[1])
 	}

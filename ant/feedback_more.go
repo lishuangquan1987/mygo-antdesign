@@ -230,11 +230,11 @@ func Tour(c *ui.Context, open *bool, steps []TourStep, opts ...TourOption) ui.El
 // NotificationOption 定制 Notification。
 type NotificationOption func(*notificationConfig)
 
-type notificationConfig struct{ typ AlertType }
+type notificationConfig struct{ typ Status }
 
-// NotificationType 通知类型（antd notification type）：显示语义色图标，
-// 取值同 Alert（AlertSuccess / AlertInfo / AlertWarning / AlertError）。
-func NotificationType(typ AlertType) NotificationOption {
+// NotificationType 通知类型（antd notification type）：显示语义色图标，取值
+// 同 Alert（StatusSuccess / StatusInfo / StatusWarning / StatusError）。
+func NotificationType(typ Status) NotificationOption {
 	return func(c *notificationConfig) { c.typ = typ }
 }
 
@@ -303,8 +303,8 @@ const (
 type FloatButtonShape string
 
 const (
-	FloatCircle FloatButtonShape = "circle"
-	FloatSquare FloatButtonShape = "square"
+	FloatShapeCircle FloatButtonShape = "circle"
+	FloatShapeSquare FloatButtonShape = "square"
 )
 
 // FloatButtonOption 定制 FloatButton。
@@ -328,7 +328,7 @@ func FloatType(t FloatButtonType) FloatButtonOption { return func(c *floatButton
 // FloatPrimary 主色实底（antd type="primary"）。
 func FloatPrimary() FloatButtonOption { return FloatType(FloatTypePrimary) }
 
-// FloatShape 设置形状：FloatCircle（默认）/ FloatSquare。
+// FloatShape 设置形状：FloatShapeCircle（默认）/ FloatShapeSquare。
 func FloatShape(s FloatButtonShape) FloatButtonOption {
 	return func(c *floatButtonConfig) { c.shape = s }
 }
@@ -345,9 +345,9 @@ func FloatTooltip(s string) FloatButtonOption { return func(c *floatButtonConfig
 // FloatOnClick 点击回调。
 func FloatOnClick(fn func()) FloatButtonOption { return func(c *floatButtonConfig) { c.onClick = fn } }
 
-// FloatButtonOffset 距窗口右下角的距离（主题单位数，默认右 6 / 下 12，即 antd
+// FloatOffset 距窗口右下角的距离（主题单位数，默认右 6 / 下 12，即 antd
 // 的 marginLG 24 与 marginXXL 48）。
-func FloatButtonOffset(right, bottom float32) FloatButtonOption {
+func FloatOffset(right, bottom float32) FloatButtonOption {
 	return func(c *floatButtonConfig) { c.right, c.bottom = right, bottom }
 }
 
@@ -358,9 +358,9 @@ func FloatDisabled() FloatButtonOption { return func(c *floatButtonConfig) { c.d
 // 描边 + 二级阴影、File 图标；FloatPrimary 为主色实底。square 形状可带文字：
 //
 //	ant.FloatButton(c, ant.FloatOnClick(app.help), ant.FloatIcon(ant.QuestionCircle))
-//	ant.FloatButton(c, ant.FloatPrimary(), ant.FloatShape(ant.FloatSquare), ant.FloatContent("HELP"))
+//	ant.FloatButton(c, ant.FloatPrimary(), ant.FloatShape(ant.FloatShapeSquare), ant.FloatContent("HELP"))
 func FloatButton(c *ui.Context, opts ...FloatButtonOption) ui.Element {
-	cfg := &floatButtonConfig{typ: FloatTypeDefault, shape: FloatCircle, icon: File, right: 6, bottom: 12}
+	cfg := &floatButtonConfig{typ: FloatTypeDefault, shape: FloatShapeCircle, icon: File, right: 6, bottom: 12}
 	for _, o := range opts {
 		if o != nil {
 			o(cfg)
@@ -377,7 +377,7 @@ func FloatButton(c *ui.Context, opts ...FloatButtonOption) ui.Element {
 				Padding(t.Space(1), 0).
 				Gap(t.Space(0.5)).
 				Center()
-			if cfg.shape == FloatSquare {
+			if cfg.shape == FloatShapeSquare {
 				btn.Radius(internal.ControlRadius(t, Large))
 				if cfg.content != "" {
 					btn.MinWidth(t.Space(14)) // antd square + content：最小宽 56
@@ -482,9 +482,9 @@ func AnchorOnSelect(fn func(id string)) AnchorOption {
 // Anchor 锚点导航（antd Anchor 的目录部分）：高亮当前项，点击回调经
 // AnchorOnSelect 设置：
 //
-//	ant.Anchor(c, []ant.AnchorItem{{ID: "intro", Label: "介绍"}}, &app.active,
+//	ant.Anchor(c, &app.active, []ant.AnchorItem{{ID: "intro", Label: "介绍"}},
 //	    ant.AnchorOnSelect(app.scrollTo))
-func Anchor(c *ui.Context, items []AnchorItem, active *int, opts ...AnchorOption) ui.Element {
+func Anchor(c *ui.Context, active *int, items []AnchorItem, opts ...AnchorOption) ui.Element {
 	cfg := &anchorConfig{width: 40}
 	for _, o := range opts {
 		o(cfg)

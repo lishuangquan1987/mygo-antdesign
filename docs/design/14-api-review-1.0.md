@@ -59,65 +59,67 @@ Gallery 在编译层面使用最新 API（旧符号已删除），但作为调�
 
 ### 5.1 改名（R1 / R2）
 
+状态：✅ 已实施（提交「1.0 定稿第二轮改名」）/ ◻ 待实施（归入后续步骤）。
+
 | 现名 | 改为 | 状态 |
 | --- | --- | --- |
-| `Text()`（按钮） | `ButtonText()` | ◻ |
-| `Color` / `Variant` / `Shape` 选项；类型 `ButtonColor` / `ButtonVariant` / `ButtonShape` / `ButtonIconPlacement` | 选项 `ButtonColor` / `ButtonVariant` / `ButtonShape`；类型加 `Kind` 后缀 | ◻ |
-| `WithIcon` | `ButtonIcon` | ◻ |
-| 常量 `DefaultButton` / `PrimaryType` / `DashedType` / `TextType` / `LinkType` | `TypeDefault` / `TypePrimary` / `TypeDashed` / `TypeText` / `TypeLink` | ◻ |
-| `Block(b)` | `Block()` | ◻ |
-| 选项 `PasswordInput()` | 构造函数 `PasswordInput(c, &v, opts...)` | ◻ |
-| `Rows` / `ShowCount` / `MaxLengthText` | `TextAreaRows` / `TextAreaShowCount` / `InputMaxLength` | ◻ |
-| `InputError()` | 删除（≡ `Invalid(true)`） | ◻ |
-| `MaxCount` | `SelectMaxCount` | ◻ |
-| `AlertTypeOpt`；别名 `AlertType` 与 `AlertInfo…AlertError` | `AlertType(s Status)`；删除别名与常量 | ◻ |
-| `ProgressStatusOpt`；类型 `ProgressStatus` | `ProgressStatus(s Status)`；删除类型 | ◻ |
-| `NotificationType(AlertType)` | 收 `Status` | ◻ |
-| `OkText` / `CancelText` / `OnOk` / `OnCancel` / `HideCancel` | `ModalOkText` / `ModalCancelText` / `ModalOnOk` / `ModalOnCancel` / `ModalHideCancel` | ◻ |
-| `AlertClosable(fn)` | `AlertClosable()` + `AlertOnClose(fn)` | ◻ |
-| `Popconfirm(c, trigger, opts...)` | `Popconfirm(c, message, trigger, opts...)` | ◻ |
-| `ContextMenu(c, target, items, onSelect)` | `ContextMenu(c, target, items, opts...)` + `ContextMenuOnSelect(fn)` | ◻ |
-| `Anchor(c, items, active)` | `Anchor(c, active, items, opts...)` | ◻ |
-| `FloatButtonOffset`；`FloatCircle` / `FloatSquare` | `FloatOffset`；`FloatShapeCircle` / `FloatShapeSquare` | ◻ |
-| `ProgressShowText()`（空操作） | 删除 | ◻ |
-| `Result(c, ResultStatus, …)`；`ResultStatus` / `ResultSuccess…` | `Result(c, Status, …)`；删除类型与常量 | ◻ |
-| `SkeletonAvatar(b)` / `SkeletonActive(b)` / `DescriptionsBordered(b)` / `CollapseAccordion(b)` | 无参版本 | ◻ |
-| `CardSmall()` | `CardSize(SizeKind)` | ◻ |
-| `TagClosable(fn)` | `TagClosable()` + `TagOnClose(fn)` | ◻ |
-| 类型 `TagColor` 及常量 | 取消导出 | ◻ |
-| `EmptyImage` / `EmptyFooter` / `ResultExtra` / `CardExtra` / `CardActions(fn func(*ui.Context))` | `fn func()` | ◻ |
-| `CollapseDefaultOpen(keys ...string)` | `keys []string` | ◻ |
-| `Type` / `Secondary` / `Delete` / `Strong` / `Underline` / `Italic` / `Marked` / `Copyable` / `Ellipsis` | `TextType` / `TextSecondary` / `TextDelete` / `TextStrong` / `TextUnderline` / `TextItalic` / `TextMarked` / `TextCopyable` / `TextEllipsis` | ◻ |
-| `CopyText(s)` | `TextCopyContent(s)` | ◻ |
-| `TextOption` | `TypographyOption` | ◻ |
-| `Plain` / `TextLeft` / `TextCenter` / `TextRight` | `DividerPlain` / `DividerTextLeft` / `DividerTextCenter` / `DividerTextRight` | ◻ |
-| `DividerVariantOf` | 删除（`DashedDivider` / `DottedDivider` 已覆盖） | ◻ |
-| 类型 `SpaceSize`；`Gap(SpaceSize)` / `GapUnits` | 删除类型；`SpaceSize(SizeKind)` / `SpaceGap(units)` | ◻ |
-| `FlexColumn()` | `FlexVertical()` | ◻ |
-| `Grid(c, cols)` | `Grid(c, opts ...GridOption)` + `GridColumns(n)` | ◻ |
-| `FormLayoutInline()` / `FormLayoutHorizontal(w)` | `FormLayout(FormLayoutKind)` + `FormLabelWidth(units)` | ◻ |
-| `FormItemError(s)`；`FormRule.PatternHint` | `FormItemErrorText(s)`；删除 `PatternHint` | ◻ |
-| `OnPageChange` | `PaginationOnChange` | ◻ |
-| `StepsSizeSmall()`；`StepsStatusError()` | `StepsSize(SizeKind)`；`StepsStatus(st StepStatus)` | ◻ |
-| `SidebarIcon(*ui.SVG)` | `SidebarIcon(name string)` + `SidebarSVGIcon(*ui.SVG)` | ◻ |
-| `DropdownButton(opts)` | `DropdownButtonStyle(opts)` | ◻ |
-| `MenuItemData` | `MenuItem` | ◻ |
-| Cascader / TreeSelect / Transfer 的 7 个平行选项 | 三控件改收 `...ControlOption`，删除复制选项 | ◻ |
-| `Transfer(c, items, right)` | `Transfer(c, right, items, opts...)` | ◻ |
-| `Upload(c, opts...)` + `UploadInitial(names...)` | `Upload(c, files *[]UploadFile, opts...)` | ◻ |
-| `UploadExtensions(exts...)` / `UploadAccept` / `UploadPicker` / `UploadMultiple(true)` | `UploadExtensions([]string)` / `UploadAcceptHint` / `UploadOpenDialog` / `UploadMultiple()` | ◻ |
-| `OnTreeNodeSelect` | `TreeOnSelect` | ◻ |
-| `CascaderNode` | 增加 `Value string` | ◻ |
-| `Carousel(pages []func(*ui.Context))` | `[]func()`；新增 `CarouselCurrent` / `CarouselOnChange` | ◻ |
-| `Link(..., opts ...LinkOption)` + `LinkDisabled()` | `opts ...ControlOption` | ◻ |
-| `GridMinWidth` / `GridHeight` / `GridOption` | `GridViewMinWidth` / `GridViewHeight` / `GridViewOption` | ◻ |
-| `EditorDiffState` | `DiffViewState` | ◻ |
-| `MarkdownExtensions(e parser.Extensions)` | 别名类型 `MarkdownExtensions` + 选项 `MarkdownSyntax` | ◻ |
-| `Option`（AntToken 选项类型） | `ThemeOption` | ◻ |
-| `WithColor`（IconOption） | `IconColor` | ◻ |
-| `Icon(c, svg, size, opts)` | `Icon(c, svg, opts ...IconOption)` + `IconSize(n)` | ◻ |
-| 死导出 `BlueHover…GoldActive`、`PurpleColor` / `CyanColor`、`YellowColor`、`ErrorBgFilledHover`、`CSSVarName` / `CSSColor` / `CSSNumber` | 取消导出 | ◻ |
-| `Locale = internal.Locale` | 迁入 `ant/locale.go` | ◻ |
+| `Text()`（按钮） | `ButtonText()` | ✅ |
+| `Color` / `Variant` / `Shape` 选项；类型 `ButtonColor` / `ButtonVariant` / `ButtonShape` / `ButtonIconPlacement` | 选项 `ButtonColor` / `ButtonVariant` / `ButtonShape` / `ButtonIconPlacement`；类型加 `Kind` 后缀 | ✅ |
+| `WithIcon` | `ButtonIcon` | ✅ |
+| 常量 `DefaultButton` / `PrimaryType` / `DashedType` / `TextType` / `LinkType` | `TypeDefault` / `TypePrimary` / `TypeDashed` / `TypeText` / `TypeLink` | ✅ |
+| `Block(b)` | `Block()` | ✅ |
+| 选项 `PasswordInput()` | 构造函数 `PasswordInput(c, &v, opts...)` | ✅ |
+| `Rows` / `ShowCount` / `MaxLengthText` | `TextAreaRows` / `TextAreaShowCount` / `InputMaxLength` | ✅ |
+| `InputError()` | 删除（≡ `Invalid(true)`） | ✅ |
+| `MaxCount` | `SelectMaxCount` | ✅ |
+| `AlertTypeOpt`；别名 `AlertType` 与 `AlertInfo…AlertError` | `AlertType(s Status)`；删除别名与常量 | ✅ |
+| `ProgressStatusOpt`；类型 `ProgressStatus` | `ProgressStatus(s Status)`；删除类型 | ✅ |
+| `NotificationType(AlertType)` | 收 `Status` | ✅ |
+| `OkText` / `CancelText` / `OnOk` / `OnCancel` / `HideCancel` | `ModalOkText` / `ModalCancelText` / `ModalOnOk` / `ModalOnCancel` / `ModalHideCancel` | ✅ |
+| `AlertClosable(fn)` | `AlertClosable()` + `AlertOnClose(fn)` | ✅ |
+| `Popconfirm(c, trigger, opts...)` | `Popconfirm(c, message, trigger, opts...)` | ✅ |
+| `ContextMenu(c, target, items, onSelect)` | `ContextMenu(c, target, items, opts...)` + `ContextMenuOnSelect(fn)` | ✅ |
+| `Anchor(c, items, active)` | `Anchor(c, active, items, opts...)` | ✅ |
+| `FloatButtonOffset`；`FloatCircle` / `FloatSquare` | `FloatOffset`；`FloatShapeCircle` / `FloatShapeSquare` | ✅ |
+| `ProgressShowText()`（空操作） | 删除 | ✅ |
+| `Result(c, ResultStatus, …)`；`ResultStatus` / `ResultSuccess…` | `Result(c, Status, …)`；删除类型与常量 | ✅ |
+| `SkeletonAvatar(b)` / `SkeletonActive(b)` / `DescriptionsBordered(b)` / `CollapseAccordion(b)` | 无参版本 | ✅ |
+| `CardSmall()` | `CardSize(SizeKind)` | ✅ |
+| `TagClosable(fn)` | `TagClosable()` + `TagOnClose(fn)` | ✅ |
+| 类型 `TagColor` 及常量 | 取消导出 | ✅ |
+| `EmptyImage` / `EmptyFooter` / `ResultExtra` / `CardExtra` / `CardActions(fn func(*ui.Context))` | `fn func()` | ◻（闭包统一，步骤 4） |
+| `CollapseDefaultOpen(keys ...string)` | `keys []string` | ✅ |
+| `Type` / `Secondary` / `Delete` / `Strong` / `Underline` / `Italic` / `Marked` / `Copyable` / `Ellipsis` | `TextType` / `TextSecondary` / `TextDelete` / `TextStrong` / `TextUnderline` / `TextItalic` / `TextMarked` / `TextCopyable` / `TextEllipsis` | ✅ |
+| `CopyText(s)` | `TextCopyContent(s)` | ✅ |
+| `TextOption` | `TypographyOption` | ✅ |
+| `Plain` / `TextLeft` / `TextCenter` / `TextRight` | `DividerPlain` / `DividerTextLeft` / `DividerTextCenter` / `DividerTextRight` | ✅ |
+| `DividerVariantOf` | 删除（`DashedDivider` / `DottedDivider` 已覆盖） | ✅ |
+| 类型 `SpaceSize`；`Gap(SpaceSize)` / `GapUnits` | 删除类型；`SpaceSize(SizeKind)` / `SpaceGap(units)` | ✅ |
+| `FlexColumn()` | `FlexVertical()` | ✅ |
+| `Grid(c, cols)` | `Grid(c, opts ...GridOption)` + `GridColumns(n)` | ✅ |
+| `FormLayoutInline()` / `FormLayoutHorizontal(w)` | `FormLayout(FormLayoutKind)` + `FormLabelWidth(units)` | ✅ |
+| `FormItemError(s)`；`FormRule.PatternHint` | `FormItemErrorText(s)`；删除 `PatternHint` | ✅ |
+| `OnPageChange` | `PaginationOnChange` | ✅ |
+| `StepsSizeSmall()`；`StepsStatusError()` | `StepsSize(SizeKind)`；`StepsStatus(st StepStatus)` | ✅ |
+| `SidebarIcon(*ui.SVG)` | `SidebarIcon(name string)` + `SidebarSVGIcon(*ui.SVG)` | ✅ |
+| `DropdownButton(opts)` | `DropdownButtonStyle(opts)` | ✅ |
+| `MenuItemData` | `MenuItem` | ✅ |
+| Cascader / TreeSelect / Transfer 的 7 个平行选项 | 三控件改收 `...ControlOption`，删除复制选项 | ◻（步骤 4） |
+| `Transfer(c, items, right)` | `Transfer(c, right, items, opts...)` | ◻（步骤 4） |
+| `Upload(c, opts...)` + `UploadInitial(names...)` | `Upload(c, files *[]UploadFile, opts...)` | ◻（步骤 4） |
+| `UploadExtensions(exts...)` / `UploadAccept` / `UploadPicker` / `UploadMultiple(true)` | `UploadExtensions([]string)` / `UploadAcceptHint` / `UploadOpenDialog` / `UploadMultiple()` | ✅ |
+| `OnTreeNodeSelect` | `TreeOnSelect` | ✅ |
+| `CascaderNode` | 增加 `Value string` | ◻（步骤 4） |
+| `Carousel(pages []func(*ui.Context))` | `[]func()`；新增 `CarouselCurrent` / `CarouselOnChange` | ◻（步骤 4） |
+| `Link(..., opts ...LinkOption)` + `LinkDisabled()` | `opts ...ControlOption` | ✅ |
+| `GridMinWidth` / `GridHeight` / `GridOption` | `GridViewMinWidth` / `GridViewHeight` / `GridViewOption` | ✅ |
+| `EditorDiffState` | `DiffViewState` | ✅ |
+| `MarkdownExtensions(e parser.Extensions)` | 别名类型 `MarkdownExtensions` + 选项 `MarkdownSyntax` | ✅ |
+| `Option`（AntToken 选项类型） | `ThemeOption` | ◻（步骤 3） |
+| `WithColor`（IconOption） | `IconColor` | ◻（步骤 3） |
+| `Icon(c, svg, size, opts)` | `Icon(c, svg, opts ...IconOption)` + `IconSize(n)` | ◻（步骤 3） |
+| 死导出 `BlueHover…GoldActive`、`PurpleColor` / `CyanColor`、`YellowColor`、`ErrorBgFilledHover`、`CSSVarName` / `CSSColor` / `CSSNumber` | 取消导出 | ◻（步骤 3） |
+| `Locale = internal.Locale` | 迁入 `ant/locale.go` | ◻（步骤 3） |
 | `RemoteImageOptions` / `RichTextEditorOptions` 改单数 | — | ↩ 复核撤回：是 MyGo 子包结构体选项别名，复数正确 |
 | `SwitchWithLabel` 的 `AriaLabel` 语义 | — | ↩ 复核撤回：`AriaLabel` 仍作用于轨道朗读名，与 `Switch` 一致 |
 

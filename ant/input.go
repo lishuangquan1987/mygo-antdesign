@@ -10,10 +10,8 @@ import (
 	"github.com/lishuangquan1987/mygo-antdesign/internal"
 )
 
-// InputError 校验错误态（antd status="error"）：描边与焦点环为错误色。
-func InputError() ControlOption { return func(c *controlConfig) { c.status = StatusError } }
-
 // InputWarning 校验警告态（antd status="warning"）：描边与焦点环为警告色。
+// 错误态请用共享选项 Invalid(true)。
 func InputWarning() ControlOption { return func(c *controlConfig) { c.status = StatusWarning } }
 
 // AddonBefore 前置标签（antd addonBefore）：与输入框首尾相接的灰色标签块。
@@ -22,20 +20,17 @@ func AddonBefore(s string) ControlOption { return func(c *controlConfig) { c.add
 // AddonAfter 后置标签（antd addonAfter）。
 func AddonAfter(s string) ControlOption { return func(c *controlConfig) { c.addonA = s } }
 
-// ShowCount TextArea 显示字数统计（antd showCount）：右下角「当前 / 上限」。
-func ShowCount() ControlOption { return func(c *controlConfig) { c.showCount = true } }
-
-// PasswordInput 密码模式（显示为圆点）。
-func PasswordInput() ControlOption { return func(c *controlConfig) { c.password = true } }
+// TextAreaShowCount TextArea 显示字数统计（antd showCount）：右下角「当前 / 上限」。
+func TextAreaShowCount() ControlOption { return func(c *controlConfig) { c.showCount = true } }
 
 // InputReadOnly 只读（antd readOnly）。
 func InputReadOnly(b bool) ControlOption { return func(c *controlConfig) { c.readonly = b } }
 
-// MaxLengthText 最大输入长度。
-func MaxLengthText(n int) ControlOption { return func(c *controlConfig) { c.maxLen = n } }
+// InputMaxLength 最大输入长度（antd maxlength）。
+func InputMaxLength(n int) ControlOption { return func(c *controlConfig) { c.maxLen = n } }
 
-// Rows TextArea 行数（antd rows，默认 3）。
-func Rows(n int) ControlOption { return func(c *controlConfig) { c.rows = n } }
+// TextAreaRows TextArea 行数（antd rows，默认 3）。
+func TextAreaRows(n int) ControlOption { return func(c *controlConfig) { c.rows = n } }
 
 // InputPrefix 前缀（antd prefix）。
 func InputPrefix(fn func(*ui.Context)) ControlOption {
@@ -85,8 +80,8 @@ func inputStatusColor(t *ui.Theme, status Status) ui.Color {
 	return HoverColor(t, t.Accent)
 }
 
-// inputStatus 输入类的校验态：Invalid(true) 等价于 InputError（antd status="error"），
-// 否则取 InputError / InputWarning 设置的 status（可能为空）。
+// inputStatus 输入类的校验态：Invalid(true) 为 error（antd status="error"），
+// 否则取 InputWarning 设置的 status（可能为空）。
 func (cfg *controlConfig) inputStatus() Status {
 	if cfg.invalid {
 		return StatusError
@@ -127,12 +122,12 @@ func addonBox(c *ui.Context, t *ui.Theme, cfg *controlConfig, label string) ui.E
 // withAddons 有前置 / 后置标签时把输入框包成紧凑组合（首尾圆角、相邻描边重叠）。
 // build 在组合单元内部构建输入框，保证元素挂在正确的父节点下。
 func withAddons(c *ui.Context, t *ui.Theme, cfg *controlConfig, build func(*ui.Context) ui.Element) ui.Element {
-	items := []func(*ui.Context){func(c *ui.Context) { build(c) }}
+	items := []func(){func() { build(c) }}
 	if cfg.addonA != "" {
-		items = append(items, func(c *ui.Context) { addonBox(c, t, cfg, cfg.addonA) })
+		items = append(items, func() { addonBox(c, t, cfg, cfg.addonA) })
 	}
 	if cfg.addonB != "" {
-		items = append([]func(*ui.Context){func(c *ui.Context) { addonBox(c, t, cfg, cfg.addonB) }}, items...)
+		items = append([]func(){func() { addonBox(c, t, cfg, cfg.addonB) }}, items...)
 	}
 	return SpaceCompact(c, items...)
 }
@@ -232,10 +227,22 @@ func TextInput(c *ui.Context, value *string, opts ...ControlOption) ui.Element {
 	return build(c)
 }
 
+// PasswordInput 密码输入框（antd Input.Password）：以圆点显示，可配合
+// InputSuffix 放「显示 / 隐藏」按钮；其余选项与 TextInput 相同。
+//
+//	var pwd string
+//	ant.PasswordInput(c, &pwd, ant.Placeholder("请输入密码"))
+func PasswordInput(c *ui.Context, value *string, opts ...ControlOption) ui.Element {
+	all := make([]ControlOption, 0, len(opts)+1)
+	all = append(all, opts...)
+	all = append(all, func(cfg *controlConfig) { cfg.password = true })
+	return TextInput(c, value, all...)
+}
+
 // TextArea 多行文本输入框（antd Input.TextArea）：
 //
 //	var bio string
-//	ant.TextArea(c, &bio, ant.Rows(4), ant.Placeholder("介绍一下自己"))
+//	ant.TextArea(c, &bio, ant.TextAreaRows(4), ant.Placeholder("介绍一下自己"))
 func TextArea(c *ui.Context, value *string, opts ...ControlOption) ui.Element {
 	cfg := &controlConfig{size: internal.SizeMiddle, rows: 3}
 	for _, o := range opts {
@@ -359,7 +366,7 @@ func SearchInput(c *ui.Context, query *string, opts ...ControlOption) ui.Element
 		inp.Grow(1)
 		return inp
 	}
-	search := func(c *ui.Context) {
+	search := func() {
 		h := internal.ControlHeight(t, size)
 		pal := buttonPalette2(t, "solid", "primary", false)
 		if cfg.disabled {
@@ -386,7 +393,7 @@ func SearchInput(c *ui.Context, query *string, opts ...ControlOption) ui.Element
 			cfg.onSub()
 		}
 	}
-	return SpaceCompact(c, func(c *ui.Context) { build(c) }, search)
+	return SpaceCompact(c, func() { build(c) }, search)
 }
 
 // NumberInput 数字输入（antd InputNumber）。值必须传 *float64；取值区间与

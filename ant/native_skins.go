@@ -56,23 +56,27 @@ func Toolbar(c *ui.Context, fn func()) ui.Element {
 		Border(1, t.Border)
 }
 
-// GridOption 定制 GridView。
-type GridOption func(*gridConfig)
+// GridViewOption 定制 GridView。
+type GridViewOption func(*gridConfig)
 
 type gridConfig struct{ minWidth, height float32 }
 
-// GridMinWidth 网格项最小宽度（小于它时自动降列数）。
-func GridMinWidth(w float32) GridOption { return func(c *gridConfig) { c.minWidth = w } }
+// GridViewMinWidth 网格项最小宽度（小于它时自动降列数）。
+func GridViewMinWidth(w float32) GridViewOption {
+	return func(c *gridConfig) { c.minWidth = w }
+}
 
-// GridHeight 网格项固定高度（0 表示随内容）。
-func GridHeight(h float32) GridOption { return func(c *gridConfig) { c.height = h } }
+// GridViewHeight 网格项固定高度（0 表示随内容）。
+func GridViewHeight(h float32) GridViewOption {
+	return func(c *gridConfig) { c.height = h }
+}
 
 // GridView 网格视图（无 antd 对应物）：等宽网格 + 虚拟滚动；antd 的 List grid
-// 是按行列断点的另一种结构。列数由 n 与 GridMinWidth 决定：
+// 是按行列断点的另一种结构。列数由 n 与 GridViewMinWidth 决定：
 //
 //	ant.GridView(c, &state, 200, func(i int) { ant.Card(c, "项", func() {}) },
-//	    ant.GridMinWidth(160), ant.GridHeight(120))
-func GridView(c *ui.Context, s *ui.GridState, n int, item func(i int), opts ...GridOption) ui.Element {
+//	    ant.GridViewMinWidth(160), ant.GridViewHeight(120))
+func GridView(c *ui.Context, s *ui.GridState, n int, item func(i int), opts ...GridViewOption) ui.Element {
 	cfg := &gridConfig{}
 	for _, o := range opts {
 		if o != nil {

@@ -134,7 +134,7 @@ func (a *App) View(c *ui.Context) {
 		ant.TextInput(c, &a.name, ant.Placeholder("项目名称"))
 		ant.Button(c, "保存", ant.Primary(), ant.OnClick(func() { a.saved = a.name }))
 		if a.saved != "" {
-			ant.Alert(c, "已保存："+a.saved, ant.AlertTypeOpt(ant.AlertSuccess))
+			ant.Alert(c, "已保存："+a.saved, ant.AlertType(ant.StatusSuccess))
 		}
 	})
 }

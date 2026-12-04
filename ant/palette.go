@@ -64,7 +64,7 @@ var (
 		Light: cs("#13c2c2", "#36cfc9", "#08979c", "#5cdbd3", "#e6fffb", "#b5f5ec", "#87e8de"),
 		Dark:  cs("#13a8a8", "#33bcb7", "#138585", "#146262", "#112123", "#113536", "#144848"),
 	}
-	// presetScales 查表顺序即 ButtonColor 的解析顺序。
+	// presetScales 查表顺序即 ButtonColorKind 的解析顺序。
 	presetScales = []presetScale{scaleBlue, scaleRed, scaleGreen, scaleGold, scalePurple, scaleGeekblue, scaleCyan}
 )
 

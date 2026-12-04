@@ -20,7 +20,7 @@ type BreadcrumbItem struct {
 	Title   string
 	Icon    string
 	Href    string
-	Menu    []MenuItemData
+	Menu    []MenuItem
 	OnClick func()
 }
 
@@ -52,7 +52,7 @@ func BreadcrumbsOnClick(fn func(index int)) BreadcrumbsOption {
 //
 //	ant.Breadcrumbs(c, []ant.BreadcrumbItem{
 //	    {Title: "首页", Icon: ant.Home, Href: "/"},
-//	    {Title: "组件", Menu: []ant.MenuItemData{{Label: "通用"}, {Label: "布局"}}},
+//	    {Title: "组件", Menu: []ant.MenuItem{{Label: "通用"}, {Label: "布局"}}},
 //	    {Title: "按钮"},
 //	})
 func Breadcrumbs(c *ui.Context, items []BreadcrumbItem, opts ...BreadcrumbsOption) ui.Element {
@@ -243,15 +243,15 @@ func DropdownDelay(d time.Duration) DropdownOption {
 	return func(c *dropdownConfig) { c.leaveDelay = d }
 }
 
-// DropdownButton 自定义触发按钮外观（在默认的「default 型 + 下拉箭头」之上叠加）：
+// DropdownButtonStyle 自定义触发按钮外观（在默认的「default 型 + 下拉箭头」之上叠加）：
 //
-//	ant.Dropdown(c, "更多操作", items, ant.DropdownButton(ant.Text()))
-func DropdownButton(opts ...ControlOption) DropdownOption {
+//	ant.Dropdown(c, "更多操作", items, ant.DropdownButtonStyle(ant.ButtonText()))
+func DropdownButtonStyle(opts ...ControlOption) DropdownOption {
 	return func(c *dropdownConfig) { c.button = append(c.button, opts...) }
 }
 
-// MenuItemData 下拉菜单项（antd Menu.Item / Menu 的 items）。
-type MenuItemData struct {
+// MenuItem 下拉菜单项（antd Menu.Item / Menu 的 items）。
+type MenuItem struct {
 	Label    string
 	Icon     string // 包内图标常量（可选）
 	Danger   bool
@@ -264,12 +264,12 @@ type MenuItemData struct {
 // Dropdown 下拉菜单（antd Dropdown + Menu）：触发按钮为 default 型 + 下拉箭头，
 // 默认悬停弹出、移开关闭；菜单项 32px 高、悬停出浅底、危险项红字、禁用项 25% 文字：
 //
-//	ant.Dropdown(c, "更多操作", []ant.MenuItemData{
+//	ant.Dropdown(c, "更多操作", []ant.MenuItem{
 //	    {Label: "编辑", OnSelect: app.edit},
 //	    {Separator: true},
 //	    {Label: "删除", Danger: true, OnSelect: app.remove},
 //	})
-func Dropdown(c *ui.Context, label string, items []MenuItemData, opts ...DropdownOption) ui.Element {
+func Dropdown(c *ui.Context, label string, items []MenuItem, opts ...DropdownOption) ui.Element {
 	cfg := &dropdownConfig{trigger: TriggerHover, leaveDelay: 150 * time.Millisecond}
 	for _, o := range opts {
 		if o != nil {
@@ -285,7 +285,7 @@ func Dropdown(c *ui.Context, label string, items []MenuItemData, opts ...Dropdow
 	host.Children(func() {
 		anchor = ui.Row(c)
 		anchor.Children(func() {
-			btnOpts := []ControlOption{WithIcon(Down), IconPlacement(IconPlacementEnd)}
+			btnOpts := []ControlOption{ButtonIcon(Down), ButtonIconPlacement(IconPlacementEnd)}
 			if cfg.trigger == TriggerClick {
 				btnOpts = append(btnOpts, OnClick(func() { *open = !*open }))
 			}
@@ -384,8 +384,8 @@ type paginationConfig struct {
 	quickJump bool
 }
 
-// OnPageChange 页码变化回调。
-func OnPageChange(fn func(page int)) PaginationOption {
+// PaginationOnChange 页码变化回调。
+func PaginationOnChange(fn func(page int)) PaginationOption {
 	return func(c *paginationConfig) { c.onChange = fn }
 }
 
@@ -413,7 +413,7 @@ func PaginationQuickJumper(b bool) PaginationOption {
 
 // Pagination 分页器（antd Pagination）。current 由调用方持有（1 起）：
 //
-//	ant.Pagination(c, &page, 42, ant.OnPageChange(app.loadPage))
+//	ant.Pagination(c, &page, 42, ant.PaginationOnChange(app.loadPage))
 //
 // 样式对齐 antd 6.7.2：32×32 页码项、6px 圆角；选中页白底 + 主色描边 + 主色文字
 // （600 字重），非选中项悬停 / 按下出灰底，首尾带上一页/下一页箭头。
@@ -746,8 +746,18 @@ type SidebarItemOption func(*sidebarItemConfig)
 
 type sidebarItemConfig struct{ icon *ui.SVG }
 
-// SidebarIcon 条目左侧图标（14px，与文字间隔 10px）。
-func SidebarIcon(svg *ui.SVG) SidebarItemOption {
+// SidebarIcon 条目左侧图标（14px，与文字间隔 10px）：name 为包内图标常量
+// （Home / Setting / IconCalendar …，与 TabItem.Icon / StepItem.Icon 同一约定）。
+func SidebarIcon(name string) SidebarItemOption {
+	return func(c *sidebarItemConfig) {
+		svg, _ := parseSVG(name)
+		c.icon = svg
+	}
+}
+
+// SidebarSVGIcon 用自定义 SVG 作条目图标（接收 *ui.SVG）；内置图标请用
+// SidebarIcon。
+func SidebarSVGIcon(svg *ui.SVG) SidebarItemOption {
 	return func(c *sidebarItemConfig) { c.icon = svg }
 }
 

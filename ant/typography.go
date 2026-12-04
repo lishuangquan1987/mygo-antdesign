@@ -59,8 +59,8 @@ func Title(c *ui.Context, s string, level TitleLevel) ui.Element {
 	return ui.Text(c, s).FontSize(size).LineHeight(titleLineHeight(level)).FontWeight(600).TextColor(t.Text)
 }
 
-// TextOption 定制 Paragraph 的文本样式（antd Typography.Text 的属性）。
-type TextOption func(*paraConfig)
+// TypographyOption 定制 Paragraph 的文本样式（antd Typography.Text 的属性）。
+type TypographyOption func(*paraConfig)
 
 type paraConfig struct {
 	typ       TextKind
@@ -86,56 +86,57 @@ const (
 	textKindDisabled  TextKind = "disabled"
 )
 
-// Secondary 次要文本色（antd type="secondary"，colorTextDescription 0.45）。
-func Secondary() TextOption { return func(c *paraConfig) { c.typ = TextKindSecondary } }
+// TextSecondary 次要文本色（antd type="secondary"，colorTextDescription 0.45）。
+func TextSecondary() TypographyOption { return func(c *paraConfig) { c.typ = TextKindSecondary } }
 
-// Type 设置文本类型：secondary / success / warning / danger。
-func Type(typ TextKind) TextOption { return func(c *paraConfig) { c.typ = typ } }
+// TextType 设置文本类型：secondary / success / warning / danger。
+func TextType(typ TextKind) TypographyOption { return func(c *paraConfig) { c.typ = typ } }
 
 // TextSuccess 成功色文本（antd type="success"）。
-func TextSuccess() TextOption { return Type(TextKindSuccess) }
+func TextSuccess() TypographyOption { return TextType(TextKindSuccess) }
 
 // TextWarning 警告色文本（antd type="warning"）。
-func TextWarning() TextOption { return Type(TextKindWarning) }
+func TextWarning() TypographyOption { return TextType(TextKindWarning) }
 
 // TextDanger 危险色文本（antd type="danger"）。
-func TextDanger() TextOption { return Type(TextKindDanger) }
+func TextDanger() TypographyOption { return TextType(TextKindDanger) }
 
 // TextDisabled 禁用文本（antd disabled，colorTextDisabled 0.25）。
-func TextDisabled() TextOption { return func(c *paraConfig) { c.typ = textKindDisabled } }
+func TextDisabled() TypographyOption { return func(c *paraConfig) { c.typ = textKindDisabled } }
 
-// Delete 删除线（antd delete）。
-func Delete() TextOption { return func(c *paraConfig) { c.delete = true } }
+// TextDelete 删除线（antd delete）。
+func TextDelete() TypographyOption { return func(c *paraConfig) { c.delete = true } }
 
-// Strong 加粗（antd strong，字重 600）。
-func Strong() TextOption { return func(c *paraConfig) { c.strong = true } }
+// TextStrong 加粗（antd strong，字重 600）。
+func TextStrong() TypographyOption { return func(c *paraConfig) { c.strong = true } }
 
-// Underline 下划线（antd underline）。
-func Underline() TextOption { return func(c *paraConfig) { c.underline = true } }
+// TextUnderline 下划线（antd underline）。
+func TextUnderline() TypographyOption { return func(c *paraConfig) { c.underline = true } }
 
-// Italic 斜体（antd italic）。
-func Italic() TextOption { return func(c *paraConfig) { c.italic = true } }
+// TextItalic 斜体（antd italic）。
+func TextItalic() TypographyOption { return func(c *paraConfig) { c.italic = true } }
 
-// Marked 高亮背景（antd mark，底色 gold-2）。
-func Marked() TextOption { return func(c *paraConfig) { c.marked = true } }
+// TextMarked 高亮背景（antd mark，底色 gold-2）。
+func TextMarked() TypographyOption { return func(c *paraConfig) { c.marked = true } }
 
-// Copyable 在文本末尾显示复制按钮：悬停时出现，点击把文案（或 CopyText 指定的
-// 内容）写入剪贴板，3 秒内图标变为对勾并以提示「复制成功」反馈（antd copyable）。
-func Copyable() TextOption { return func(c *paraConfig) { c.copyable = true } }
+// TextCopyable 在文本末尾显示复制按钮：悬停时出现，点击把文案（或
+// TextCopyContent 指定的内容）写入剪贴板，3 秒内图标变为对勾并以提示
+// 「复制成功」反馈（antd copyable）。
+func TextCopyable() TypographyOption { return func(c *paraConfig) { c.copyable = true } }
 
-// CopyText 指定复制到剪贴板的内容（默认复制文案本身，antd copyable.text）。
-func CopyText(s string) TextOption { return func(c *paraConfig) { c.copyText = s } }
+// TextCopyContent 指定复制到剪贴板的内容（默认复制文案本身，antd copyable.text）。
+func TextCopyContent(s string) TypographyOption { return func(c *paraConfig) { c.copyText = s } }
 
-// Ellipsis 文本溢出省略（antd ellipsis.rows）：1 为单行省略，≥2 为最多显示
+// TextEllipsis 文本溢出省略（antd ellipsis.rows）：1 为单行省略，≥2 为最多显示
 // rows 行后以「…」结尾。
-func Ellipsis(rows int) TextOption { return func(c *paraConfig) { c.ellipsis = rows } }
+func TextEllipsis(rows int) TypographyOption { return func(c *paraConfig) { c.ellipsis = rows } }
 
 // Paragraph 正文段落 / 行内文本（antd Typography.Paragraph 与 Typography.Text 共用
 // 同一组文本属性）：
 //
-//	ant.Paragraph(c, "说明文字", ant.Secondary())
-//	ant.Paragraph(c, "订单号", ant.Copyable(), ant.CopyText("202411260001"))
-func Paragraph(c *ui.Context, s string, opts ...TextOption) ui.Element {
+//	ant.Paragraph(c, "说明文字", ant.TextSecondary())
+//	ant.Paragraph(c, "订单号", ant.TextCopyable(), ant.TextCopyContent("202411260001"))
+func Paragraph(c *ui.Context, s string, opts ...TypographyOption) ui.Element {
 	cfg := &paraConfig{}
 	for _, o := range opts {
 		if o != nil {
@@ -314,7 +315,7 @@ func kbdStyle(c *ui.Context, s string) ui.Element {
 		Padding(t.Space(0.5), t.Space(1))
 }
 
-// TextMuted 次要说明文本的便捷别名（等价 Paragraph + Secondary）。
+// TextMuted 次要说明文本的便捷别名（等价 Paragraph + TextSecondary）。
 func TextMuted(c *ui.Context, s string) ui.Element {
-	return Paragraph(c, s, Secondary())
+	return Paragraph(c, s, TextSecondary())
 }

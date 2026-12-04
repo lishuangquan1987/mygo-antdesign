@@ -42,8 +42,12 @@ func MarkdownLinkMenu(fn func(m *ui.Menu, url string)) MarkdownOption {
 	return func(o *MarkdownOptions) { o.LinkMenu = fn }
 }
 
-// MarkdownExtensions 语法扩展（默认 CommonMark，见 parser.Extensions）。
-func MarkdownExtensions(e parser.Extensions) MarkdownOption {
+// MarkdownExtensions 是 markdown/parser.Extensions 的别名（语法扩展位标志）。
+type MarkdownExtensions = parser.Extensions
+
+// MarkdownSyntax 设置语法扩展（默认 CommonMark；取值见 parser 包的
+// parser.ExtGFM / ExtFootnote 等常量，经本别名无需另导入 parser 包）。
+func MarkdownSyntax(e MarkdownExtensions) MarkdownOption {
 	return func(o *MarkdownOptions) { o.Extensions = e }
 }
 
@@ -75,11 +79,11 @@ func CodeEditor(c *ui.Context, st *CodeEditorState) ui.Element {
 	return editor.View(c, st).Radius(c.Theme().Radius)
 }
 
-// EditorDiffState 是 editor.DiffState 的别名。
-type EditorDiffState = editor.DiffState
+// DiffViewState 是 editor.DiffState 的别名。
+type DiffViewState = editor.DiffState
 
 // DiffView 差异视图（MyGo ui/editor，无 antd 对应物）。
-func DiffView(c *ui.Context, st *EditorDiffState) ui.Element {
+func DiffView(c *ui.Context, st *DiffViewState) ui.Element {
 	return editor.DiffView(c, st).Radius(c.Theme().Radius)
 }
 

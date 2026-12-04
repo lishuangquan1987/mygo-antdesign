@@ -111,7 +111,7 @@ func main() {
 							ant.TextInput(c, &f.email, ant.Placeholder("name@example.com"))
 						},
 							ant.FormItemValue(func() string { return f.email }),
-							ant.FormItemRules(ant.FormRule{Required: true, Pattern: emailPattern, PatternHint: "邮箱格式不正确"}))
+							ant.FormItemRules(ant.FormRule{Required: true, Pattern: emailPattern, Message: "邮箱格式不正确"}))
 						ant.FormItem(c, "", func() {
 							ant.Checkbox(c, &f.remember, "记住我")
 						})
@@ -122,10 +122,10 @@ func main() {
 								submitted = fmt.Sprintf("%s <%s>", f.name, f.email)
 							}))
 						})
-					}, ant.FormLayoutHorizontal(72))
+					}, ant.FormLayout(ant.FormLayoutHorizontal), ant.FormLabelWidth(72))
 
 					if submitted != "" {
-						ant.Alert(c, "提交成功："+submitted, ant.AlertTypeOpt(ant.AlertSuccess))
+						ant.Alert(c, "提交成功："+submitted, ant.AlertType(ant.StatusSuccess))
 					}
 					_ = t
 				})

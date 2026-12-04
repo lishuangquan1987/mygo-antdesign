@@ -58,7 +58,7 @@ func TestMygoNamedGridView(t *testing.T) {
 		ui.Column(c).Padding(24).Width(560).Children(func() {
 			ant.GridView(c, &st, 8, func(i int) {
 				ui.Textf(c, "项目 %d", i)
-			}, ant.GridMinWidth(120), ant.GridHeight(80))
+			}, ant.GridViewMinWidth(120), ant.GridViewHeight(80))
 		})
 	}
 	tt := ui.NewTester(view, 600, 320)

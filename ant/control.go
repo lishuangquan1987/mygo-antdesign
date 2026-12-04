@@ -28,14 +28,14 @@ type controlConfig struct {
 
 	// —— 按钮专用（antd Button）——
 	typ      ButtonType
-	variant  ButtonVariant
-	color    ButtonColor
+	variant  ButtonVariantKind
+	color    ButtonColorKind
 	danger   bool
 	block    bool
 	ghost    bool
-	shape    ButtonShape
+	shape    ButtonShapeKind
 	icon     string // antd 图标常量（如 Search）；空为无图标
-	iconPos  ButtonIconPlacement
+	iconPos  ButtonIconPlacementKind
 	insertSp bool // 两个汉字之间插入空格（antd autoInsertSpace，默认开）
 	onClick  func()
 
@@ -126,8 +126,8 @@ func SliderMarks(m map[float64]string) ControlOption {
 	return func(c *controlConfig) { c.marks = m }
 }
 
-// MaxCount 多选上限（antd maxCount）：达到上限后不再接受新增。
-func MaxCount(n int) ControlOption { return func(c *controlConfig) { c.maxCount = n } }
+// SelectMaxCount 多选上限（antd maxCount）：达到上限后不再接受新增。
+func SelectMaxCount(n int) ControlOption { return func(c *controlConfig) { c.maxCount = n } }
 
 // Invalid 校验失败态（antd status="error"）：触发器描边转错误色。
 func Invalid(b bool) ControlOption { return func(c *controlConfig) { c.invalid = b } }

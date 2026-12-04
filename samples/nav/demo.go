@@ -109,7 +109,7 @@ func Demo() samples.WidgetDemo {
 			},
 			{
 				Title:       "禁用菜单项",
-				Description: "MenuItemData.Disabled 置灰单项，仍显示但不可选。",
+				Description: "MenuItem.Disabled 置灰单项，仍显示但不可选。",
 				Code:        samples.Extract(demoSrc, "dropdowndisableditem"),
 				View:        DropdownDisabledItemDemo,
 				Page:        "Dropdown",
@@ -179,7 +179,7 @@ func Demo() samples.WidgetDemo {
 			},
 			{
 				Title:       "步骤运行错误",
-				Description: "StepsStatusError 把当前步骤标为错误态（红圈叉号、标题红色）。",
+				Description: "StepsStatus(StepError) 把当前步骤标为错误态（红圈叉号、标题红色）。",
 				Code:        samples.Extract(demoSrc, "stepserror"),
 				View:        StepsErrorDemo,
 				Page:        "Steps",
@@ -280,7 +280,7 @@ func TabsCardDemo(c *ui.Context) {
 				}
 			}),
 		)
-		ant.Paragraph(c, "当前页签："+*last, ant.Secondary())
+		ant.Paragraph(c, "当前页签："+*last, ant.TextSecondary())
 	})
 }
 
@@ -292,17 +292,17 @@ func DropdownDemo(c *ui.Context) {
 	picked := ui.Local(row, "ant.sample.nav.picked", func() string { return "" })
 	row.Children(func() {
 		// 基本：默认悬停弹出；触发按钮为 default 型 + 下拉箭头；菜单项可带图标。
-		ant.Dropdown(c, "更多操作", []ant.MenuItemData{
+		ant.Dropdown(c, "更多操作", []ant.MenuItem{
 			{Label: "编辑", Icon: ant.Edit, OnSelect: func() { *picked = "已编辑" }},
 			{Label: "复制", Icon: ant.Copy, OnSelect: func() { *picked = "已复制" }},
 			{Separator: true},
 			{Label: "删除", Icon: ant.IconDelete, Danger: true, OnSelect: func() { *picked = "已删除" }},
 		})
 		// 触发方式与按钮外观：点击弹出、文字按钮触发。
-		ant.Dropdown(c, "点击触发", []ant.MenuItemData{
+		ant.Dropdown(c, "点击触发", []ant.MenuItem{
 			{Label: "编辑", Icon: ant.Edit, OnSelect: func() { *picked = "已编辑" }},
 			{Label: "删除", Icon: ant.IconDelete, Danger: true, OnSelect: func() { *picked = "已删除" }},
-		}, ant.DropdownTrigger(ant.TriggerClick), ant.DropdownButton(ant.Text()))
+		}, ant.DropdownTrigger(ant.TriggerClick), ant.DropdownButtonStyle(ant.ButtonText()))
 		if *picked != "" {
 			ant.Tag(c, *picked, ant.TagSuccess())
 		}
@@ -316,7 +316,7 @@ func PaginationDemo(c *ui.Context) {
 	col := ui.Column(c).FillWidth()
 	page := ui.Local(col, "ant.sample.nav.page", func() int { return 1 })
 	col.Children(func() {
-		ant.Pagination(c, page, 42, ant.OnPageChange(func(int) {}))
+		ant.Pagination(c, page, 42, ant.PaginationOnChange(func(int) {}))
 	})
 }
 
@@ -349,8 +349,8 @@ func StepsDemo(c *ui.Context) {
 			{Title: "等待中", Content: "这是描述信息。"},
 		}
 		ant.Steps(c, step, items)
-		ant.Steps(c, step, items, ant.StepsOutlined(), ant.StepsSizeSmall())
-		ant.Space(c, ant.GapUnits(1)).Children(func() {
+		ant.Steps(c, step, items, ant.StepsOutlined(), ant.StepsSize(ant.Small))
+		ant.Space(c, ant.SpaceGap(1)).Children(func() {
 			ant.Button(c, "上一步", ant.OnClick(func() {
 				if *step > 0 {
 					*step--
@@ -384,7 +384,7 @@ func SidebarDemo(c *ui.Context) {
 			})
 		})
 	})
-	ant.Paragraph(c, "当前选择："+*chosen, ant.Secondary())
+	ant.Paragraph(c, "当前选择："+*chosen, ant.TextSecondary())
 }
 
 // /sample
@@ -394,16 +394,11 @@ func SidebarIconsDemo(c *ui.Context) {
 	host := ui.Column(c).FillWidth().Height(c.Theme().Space(40))
 	selected := ui.Local(host, "ant.sample.nav.sidebaricon", func() string { return "home" })
 	openSection := ui.Local(host, "ant.sample.nav.sidebarsection", func() bool { return true })
-	home, errHome := ui.ParseSVG([]byte(ant.Home))
-	setting, errSetting := ui.ParseSVG([]byte(ant.Setting))
-	if errHome != nil || errSetting != nil {
-		return
-	}
 	host.Children(func() {
 		ant.Sidebar(c, selected, func() {
 			ant.SidebarSection(c, "导航", openSection, func() {
-				ant.SidebarItem(c, "home", "首页", ant.SidebarIcon(home))
-				ant.SidebarItem(c, "settings", "设置", ant.SidebarIcon(setting))
+				ant.SidebarItem(c, "home", "首页", ant.SidebarIcon(ant.Home))
+				ant.SidebarItem(c, "settings", "设置", ant.SidebarIcon(ant.Setting))
 			})
 		})
 	})
@@ -415,7 +410,7 @@ func SidebarIconsDemo(c *ui.Context) {
 func DropdownDisabledDemo(c *ui.Context) {
 	row := ui.Row(c).Gap(8)
 	row.Children(func() {
-		ant.Dropdown(c, "更多操作", []ant.MenuItemData{
+		ant.Dropdown(c, "更多操作", []ant.MenuItem{
 			{Label: "编辑"},
 			{Label: "复制"},
 		}, ant.DropdownDisabled(true))
@@ -503,7 +498,7 @@ func PaginationDisabledDemo(c *ui.Context) {
 func DropdownDisabledItemDemo(c *ui.Context) {
 	row := ui.Row(c).Gap(c.Theme().Space(2))
 	row.Children(func() {
-		ant.Dropdown(c, "更多操作", []ant.MenuItemData{
+		ant.Dropdown(c, "更多操作", []ant.MenuItem{
 			{Label: "编辑"},
 			{Label: "归档", Disabled: true},
 			{Label: "删除", Danger: true},
@@ -612,7 +607,7 @@ func Breadcrumb1Demo(c *ui.Context) {
 		ant.Breadcrumbs(c, []ant.BreadcrumbItem{
 			{Title: "Ant Design"},
 			{Title: "组件", Href: "/components"},
-			{Title: "通用", Menu: []ant.MenuItemData{{Label: "按钮 Button"}, {Label: "图标 Icon"}, {Label: "排版 Typography"}}},
+			{Title: "通用", Menu: []ant.MenuItem{{Label: "按钮 Button"}, {Label: "图标 Icon"}, {Label: "排版 Typography"}}},
 			{Title: "按钮 Button"},
 		})
 	})
@@ -653,7 +648,7 @@ func StepsVerticalDemo(c *ui.Context) {
 			{Title: "等待中", Content: "这是描述信息。"},
 		}
 		ant.Steps(c, cur, items, ant.StepsVertical())
-		ant.Steps(c, cur, items, ant.StepsVertical(), ant.StepsSizeSmall())
+		ant.Steps(c, cur, items, ant.StepsVertical(), ant.StepsSize(ant.Small))
 	})
 }
 
@@ -669,7 +664,7 @@ func StepsErrorDemo(c *ui.Context) {
 			{Title: "已完成", Content: "这是描述信息。"},
 			{Title: "进行中", Content: "这是描述信息。"},
 			{Title: "等待中", Content: "这是描述信息。"},
-		}, ant.StepsStatusError())
+		}, ant.StepsStatus(ant.StepError))
 	})
 }
 
@@ -746,7 +741,7 @@ func StepsVErrorDemo(c *ui.Context) {
 			{Title: "等待中", Content: "这是描述信息。"},
 		}
 		ant.Steps(c, cur, items, ant.StepsTitleVertical(), ant.StepsPercent(60))
-		ant.Steps(c, cur, items, ant.StepsTitleVertical(), ant.StepsPercent(80), ant.StepsSizeSmall())
+		ant.Steps(c, cur, items, ant.StepsTitleVertical(), ant.StepsPercent(80), ant.StepsSize(ant.Small))
 	})
 }
 
@@ -775,7 +770,7 @@ func TabsVerticalDemo(c *ui.Context) {
 		ant.Tabs(c, tab, []ant.TabItem{ant.Tab("概览"), ant.Tab("明细"), ant.Tab("设置")}, ant.TabsVertical())
 		body := ui.Column(c).FillWidth().Padding(c.Theme().Space(2))
 		body.Children(func() {
-			ant.Paragraph(c, "左侧页签的内容区由调用方按选中项渲染。", ant.Secondary())
+			ant.Paragraph(c, "左侧页签的内容区由调用方按选中项渲染。", ant.TextSecondary())
 		})
 	})
 }

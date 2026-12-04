@@ -43,7 +43,7 @@ func TestExtraOptionsSmoke(t *testing.T) {
 			ant.Apply(c, ant.Light())
 			ant.Upload(c,
 				ant.UploadPictureCard(),
-				ant.UploadExtensions("pdf", "png"),
+				ant.UploadExtensions([]string{"pdf", "png"}),
 				ant.UploadMaxCount(3),
 				// 超长文件名走 trimName 的截断分支。
 				ant.UploadInitial("2026 年第三季度财务报告最终版.pdf"),

@@ -128,14 +128,14 @@ func Demo() samples.WidgetDemo {
 			},
 			{
 				Title:       "单行字数上限",
-				Description: "MaxLengthText 限定单行输入长度。",
+				Description: "InputMaxLength 限定单行输入长度。",
 				Code:        samples.Extract(demoSrc, "maxlen1"),
 				View:        MaxLenInputDemo,
 				Page:        "TextInput",
 			},
 			{
 				Title:       "多行行数",
-				Description: "Rows 控制 TextArea 初始高度。",
+				Description: "TextAreaRows 控制 TextArea 初始高度。",
 				Code:        samples.Extract(demoSrc, "rows"),
 				View:        RowsDemo,
 				Page:        "TextArea",
@@ -184,14 +184,14 @@ func Demo() samples.WidgetDemo {
 			},
 			{
 				Title:       "字数限制",
-				Description: "MaxLengthText 限定字数，多行文本同样适用。",
+				Description: "InputMaxLength 限定字数，多行文本同样适用。",
 				Code:        samples.Extract(demoSrc, "maxlength"),
 				View:        MaxLengthDemo,
 				Page:        "TextArea",
 			},
 			{
 				Title:       "必填与帮助",
-				Description: "FormItemRequired 星号 + FormItemHelp 帮助文字 + FormItemError 错误。",
+				Description: "FormItemRequired 星号 + FormItemHelp 帮助文字 + FormItemErrorText 错误。",
 				Code:        samples.Extract(demoSrc, "formhelp"),
 				View:        FormHelpDemo,
 				Page:        "Form",
@@ -338,14 +338,14 @@ func Demo() samples.WidgetDemo {
 			},
 			{
 				Title:       "校验状态",
-				Description: "InputError / InputWarning 把描边与焦点环切换为错误 / 警告色（antd status）。",
+				Description: "Invalid(true) / InputWarning 把描边与焦点环切换为错误 / 警告色（antd status）。",
 				Code:        samples.Extract(demoSrc, "inputstatus"),
 				View:        InputStatusDemo,
 				Page:        "TextInput",
 			},
 			{
 				Title:       "字数统计",
-				Description: "TextArea 的 ShowCount 在右下角显示「当前 / 上限」（antd showCount）。",
+				Description: "TextArea 的 TextAreaShowCount 在右下角显示「当前 / 上限」（antd showCount）。",
 				Code:        samples.Extract(demoSrc, "textareacount"),
 				View:        TextAreaCountDemo,
 				Page:        "TextArea",
@@ -394,7 +394,7 @@ func TextAreaDemo(c *ui.Context) {
 	col := ui.Column(c).FillWidth()
 	bio := ui.Local(col, "ant.sample.input.bio", func() string { return "" })
 	col.Children(func() {
-		ant.TextArea(c, bio, ant.Rows(3), ant.Placeholder("介绍一下自己"))
+		ant.TextArea(c, bio, ant.TextAreaRows(3), ant.Placeholder("介绍一下自己"))
 	})
 }
 
@@ -422,7 +422,7 @@ func States(c *ui.Context) {
 	col.Children(func() {
 		ant.TextInput(c, v, ant.Size(ant.Large), ant.Placeholder("大号"))
 		ant.TextInput(c, v, ant.Placeholder("默认"))
-		ant.TextInput(c, v, ant.Size(ant.Small), ant.PasswordInput(), ant.Placeholder("密码"))
+		ant.PasswordInput(c, v, ant.Size(ant.Small), ant.Placeholder("密码"))
 		ant.TextInput(c, v, ant.Placeholder("金额"), ant.InputPrefix(func(c *ui.Context) {
 			ui.Text(c, "¥").TextColor(c.Theme().TextMuted)
 		}))
@@ -461,7 +461,7 @@ func FormDemo(c *ui.Context) {
 			}, ant.FormItemRequired(true))
 			ant.FormItem(c, "邮箱", func() {
 				ant.TextInput(c, email, ant.Placeholder("name@example.com"))
-			}, ant.FormItemHelp("用于接收通知"), ant.FormItemError("邮箱格式不正确"))
+			}, ant.FormItemHelp("用于接收通知"), ant.FormItemErrorText("邮箱格式不正确"))
 		})
 	})
 }
@@ -488,7 +488,7 @@ func FormRulesDemo(c *ui.Context) {
 			},
 				ant.FormItemRequired(true),
 				ant.FormItemValue(func() string { return *mail }),
-				ant.FormItemRules(ant.FormRule{Pattern: mailRe, PatternHint: "邮箱格式不正确"}),
+				ant.FormItemRules(ant.FormRule{Pattern: mailRe, Message: "邮箱格式不正确"}),
 				ant.FormItemHelp("校验通过时显示这段帮助文字"),
 			)
 		})
@@ -508,7 +508,7 @@ func AutoCompleteDemo(c *ui.Context) {
 		if val == "" {
 			val = "—"
 		}
-		ant.Paragraph(c, "当前值："+val, ant.Secondary())
+		ant.Paragraph(c, "当前值："+val, ant.TextSecondary())
 	})
 }
 
@@ -522,7 +522,7 @@ func ColorDemo(c *ui.Context) {
 	col := ui.Local(host, "ant.sample.input.color", func() ui.Color { return c.Theme().Accent })
 	host.Children(func() {
 		ant.ColorPicker(c, col)
-		ant.Paragraph(c, "色块可展开取色面板；也可直接使用常驻面板：", ant.Secondary())
+		ant.Paragraph(c, "色块可展开取色面板；也可直接使用常驻面板：", ant.TextSecondary())
 		// 面板宽度固定，居中放置避免偏左、右侧留白失衡。
 		panel := ui.Row(c).FillWidth().Justify(ui.Center)
 		panel.Children(func() { ant.ColorPanel(c, col) })
@@ -537,7 +537,7 @@ func MentionsDemo(c *ui.Context) {
 	reply := ui.Local(host, "ant.sample.input.mentions", func() string { return "" })
 	host.Children(func() {
 		ant.Mentions(c, reply, []string{"张三", "李四", "王五"})
-		ant.Paragraph(c, "输入 @ 触发候选；当前值："+*reply, ant.Secondary())
+		ant.Paragraph(c, "输入 @ 触发候选；当前值："+*reply, ant.TextSecondary())
 	})
 }
 
@@ -548,7 +548,7 @@ func TextAreaDisabledDemo(c *ui.Context) {
 	col := ui.Column(c).FillWidth()
 	bio := ui.Local(col, "ant.sample.input.dis.bio", func() string { return "这是一段禁用的自我介绍。" })
 	col.Children(func() {
-		ant.TextArea(c, bio, ant.Rows(3), ant.Disabled(true))
+		ant.TextArea(c, bio, ant.TextAreaRows(3), ant.Disabled(true))
 	})
 }
 
@@ -652,7 +652,7 @@ func PasswordDemo(c *ui.Context) {
 	col := ui.Column(c).FillWidth()
 	pwd := ui.Local(col, "ant.sample.input.pwd", func() string { return "mygo-2026" })
 	col.Children(func() {
-		ant.TextInput(c, pwd, ant.PasswordInput(), ant.Placeholder("请输入密码"))
+		ant.PasswordInput(c, pwd, ant.Placeholder("请输入密码"))
 	})
 }
 
@@ -663,7 +663,7 @@ func MaxLengthDemo(c *ui.Context) {
 	col := ui.Column(c).FillWidth().Gap(c.Theme().Space(2))
 	bio := ui.Local(col, "ant.sample.input.maxbio", func() string { return "" })
 	col.Children(func() {
-		ant.TextArea(c, bio, ant.Rows(3), ant.MaxLengthText(120), ant.Placeholder("最多 120 字"))
+		ant.TextArea(c, bio, ant.TextAreaRows(3), ant.InputMaxLength(120), ant.Placeholder("最多 120 字"))
 	})
 }
 
@@ -700,7 +700,7 @@ func MaxLenInputDemo(c *ui.Context) {
 	col := ui.Column(c).FillWidth()
 	v := ui.Local(col, "ant.sample.input.ml1", func() string { return "" })
 	col.Children(func() {
-		ant.TextInput(c, v, ant.MaxLengthText(12), ant.Placeholder("最多 12 个字符"))
+		ant.TextInput(c, v, ant.InputMaxLength(12), ant.Placeholder("最多 12 个字符"))
 	})
 }
 
@@ -712,8 +712,8 @@ func RowsDemo(c *ui.Context) {
 	a := ui.Local(col, "ant.sample.input.rows2", func() string { return "" })
 	b := ui.Local(col, "ant.sample.input.rows6", func() string { return "" })
 	col.Children(func() {
-		ant.TextArea(c, a, ant.Rows(2), ant.Placeholder("两行"))
-		ant.TextArea(c, b, ant.Rows(6), ant.Placeholder("六行"))
+		ant.TextArea(c, a, ant.TextAreaRows(2), ant.Placeholder("两行"))
+		ant.TextArea(c, b, ant.TextAreaRows(6), ant.Placeholder("六行"))
 	})
 }
 
@@ -731,7 +731,7 @@ func FormHelpDemo(c *ui.Context) {
 			}, ant.FormItemRequired(true), ant.FormItemHelp("4-16 个字符"))
 			ant.FormItem(c, "邮箱", func() {
 				ant.TextInput(c, mail, ant.Placeholder("name@example.com"))
-			}, ant.FormItemRequired(true), ant.FormItemError("邮箱格式不正确"))
+			}, ant.FormItemRequired(true), ant.FormItemErrorText("邮箱格式不正确"))
 		})
 	})
 }
@@ -932,7 +932,7 @@ func FormHorizontalDemo(c *ui.Context) {
 			ant.FormItem(c, "部门", func() {
 				ant.Select(c, dept, []string{"研发", "设计", "运营"})
 			})
-		}, ant.FormLayoutHorizontal(22))
+		}, ant.FormLayout(ant.FormLayoutHorizontal), ant.FormLabelWidth(22))
 	})
 }
 
@@ -952,7 +952,7 @@ func FormInlineDemo(c *ui.Context) {
 				ant.Select(c, st, []string{"全部", "启用", "停用"})
 			})
 			ant.Button(c, "查询", ant.Primary())
-		}, ant.FormLayoutInline())
+		}, ant.FormLayout(ant.FormLayoutInline))
 	})
 }
 
@@ -974,10 +974,10 @@ func FormRulesDemo2(c *ui.Context) {
 					Message:  "请输入有效的邮箱地址",
 				}))
 			ant.FormItem(c, "密码", func() {
-				ant.TextInput(c, pwd, ant.PasswordInput(), ant.Placeholder("8-20 位"))
+				ant.PasswordInput(c, pwd, ant.Placeholder("8-20 位"))
 			}, ant.FormItemValue(func() string { return *pwd }),
 				ant.FormItemRules(ant.FormRule{MinLen: 8, MaxLen: 20, Message: "密码需 8-20 位"}))
-		}, ant.FormLayoutHorizontal(22))
+		}, ant.FormLayout(ant.FormLayoutHorizontal), ant.FormLabelWidth(22))
 	})
 }
 
@@ -1003,7 +1003,7 @@ func FormGroupsDemo(c *ui.Context) {
 					ant.TextInput(c, name, ant.Placeholder("可选"))
 				}, ant.FormItemHelp("最多 200 字"))
 			})
-		}, ant.FormLayoutHorizontal(20))
+		}, ant.FormLayout(ant.FormLayoutHorizontal), ant.FormLabelWidth(20))
 	})
 }
 
@@ -1027,7 +1027,7 @@ func FormDynamicDemo(c *ui.Context) {
 				if ant.Button(c, "添加成员", ant.Dashed()).Clicked() {
 					*names = append(*names, "")
 				}
-				if len(*names) > 1 && ant.Button(c, "删除末项", ant.Danger(), ant.Text()).Clicked() {
+				if len(*names) > 1 && ant.Button(c, "删除末项", ant.Danger(), ant.ButtonText()).Clicked() {
 					*pendingDel = len(*names) - 1
 				}
 			})
@@ -1036,7 +1036,7 @@ func FormDynamicDemo(c *ui.Context) {
 				*names = append((*names)[:i], (*names)[i+1:]...)
 				*pendingDel = -1
 			}
-		}, ant.FormLayoutHorizontal(18))
+		}, ant.FormLayout(ant.FormLayoutHorizontal), ant.FormLabelWidth(18))
 	})
 }
 
@@ -1060,7 +1060,7 @@ func TextAreaClearDemo(c *ui.Context) {
 	col := ui.Column(c).FillWidth()
 	v := ui.Local(col, "ant.sample.input.taclear", func() string { return "多行文本也可以清除" })
 	col.Children(func() {
-		ant.TextArea(c, v, ant.Rows(3), ant.AllowClear())
+		ant.TextArea(c, v, ant.TextAreaRows(3), ant.AllowClear())
 	})
 }
 
@@ -1102,7 +1102,7 @@ func InputStatusDemo(c *ui.Context) {
 	err := ui.Local(col, "ant.sample.input.status.err", func() string { return "无效的邮箱" })
 	warn := ui.Local(col, "ant.sample.input.status.warn", func() string { return "Warning" })
 	col.Children(func() {
-		ant.TextInput(c, err, ant.Placeholder("请输入邮箱"), ant.InputError())
+		ant.TextInput(c, err, ant.Placeholder("请输入邮箱"), ant.Invalid(true))
 		ant.TextInput(c, warn, ant.InputWarning())
 	})
 }
@@ -1114,7 +1114,7 @@ func TextAreaCountDemo(c *ui.Context) {
 	col := ui.Column(c).FillWidth()
 	v := ui.Local(col, "ant.sample.input.tacount", func() string { return "介绍一下自己" })
 	col.Children(func() {
-		ant.TextArea(c, v, ant.Rows(3), ant.MaxLengthText(50), ant.ShowCount())
+		ant.TextArea(c, v, ant.TextAreaRows(3), ant.InputMaxLength(50), ant.TextAreaShowCount())
 	})
 }
 
@@ -1128,7 +1128,7 @@ func FormUploadDemo(c *ui.Context) {
 			ant.FormItem(c, "附件", func() {
 				ant.Upload(c,
 					ant.UploadPictureCard(),
-					ant.UploadAccept("图片"),
+					ant.UploadAcceptHint("图片"),
 					ant.UploadHint("支持 PNG / JPG"),
 				)
 			}, ant.FormItemHelp("最多 3 张，单张不超过 5 MB"))
@@ -1155,7 +1155,7 @@ func FormDateDemo(c *ui.Context) {
 			ant.FormItem(c, "开始时间", func() {
 				ant.TimeInput(c, at)
 			})
-		}, ant.FormLayoutHorizontal(20))
+		}, ant.FormLayout(ant.FormLayoutHorizontal), ant.FormLabelWidth(20))
 	})
 }
 

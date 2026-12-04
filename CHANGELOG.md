@@ -6,6 +6,54 @@
 
 ### 变更（破坏性）
 
+- **1.0 逐控件审核后的选项定稿（第二轮改名）**：通读 `ant/` 全部控件代码后按
+  AGENTS.md 2.3 新增的九条选项规则（控件专属选项必须带控件前缀、禁止
+  `With*` / `Opt` 后缀、选项不得像构造函数、语义状态一律 `ant.Status`、默认关
+  的开关无参、尺寸统一 `XxxSize(SizeKind)`、内容闭包 `func()`、共享
+  `ControlOption` 同名可用、状态指针前置；审核台账见
+  `docs/design/14-api-review-1.0.md`）做了一轮改名与收敛，完整迁移表见
+  `docs/design/08-migration.md` §6.2。要点：
+  - 按钮专属选项加 `Button` 前缀：`Text()` → `ButtonText()`、`Color` / `Variant` /
+    `Shape` → `ButtonColor` / `ButtonVariant` / `ButtonShape`（枚举类型改为
+    `…Kind`）、`WithIcon` → `ButtonIcon`、`IconPlacement` → `ButtonIconPlacement`；
+    `Block(b)` → `Block()`。
+  - Modal 专属选项加前缀：`OkText` / `CancelText` / `OnOk` / `OnCancel` / `HideCancel`
+    → `ModalOkText` / `ModalCancelText` / `ModalOnOk` / `ModalOnCancel` / `ModalHideCancel`。
+  - 排版选项加 `Text` 前缀（`ant.Type` / `ant.Delete` 等裸名不再占用包命名空间）：
+    `Secondary` / `Type` / `Delete` / `Strong` / `Underline` / `Italic` / `Marked` /
+    `Copyable` / `CopyText` / `Ellipsis` → `TextSecondary` / `TextType` / `TextDelete` /
+    `TextStrong` / `TextUnderline` / `TextItalic` / `TextMarked` / `TextCopyable` /
+    `TextCopyContent` / `TextEllipsis`；`TextOption` → `TypographyOption`。
+    分割线 `Plain` / `TextLeft` / `TextCenter` / `TextRight` → `DividerPlain` /
+    `DividerTextLeft` / `DividerTextCenter` / `DividerTextRight`，删除 `DividerVariantOf`。
+  - 语义状态枚举统一为 `ant.Status`：删除 `AlertType` 别名与 `AlertInfo…AlertError`、
+    `ResultStatus` / `ResultSuccess…`、`ProgressStatus` / `ProgressNormal…`；
+    `AlertTypeOpt` → `AlertType(Status)`、`ProgressStatusOpt` → `ProgressStatus(Status)`、
+    `Result` / `NotificationType` 改收 `Status`。
+  - 名字如实 / 带前缀：`PasswordInput()` 由选项升格为构造函数
+    `PasswordInput(c, &v)`；`Rows` / `ShowCount` / `MaxLengthText` → `TextAreaRows` /
+    `TextAreaShowCount` / `InputMaxLength`；`MaxCount` → `SelectMaxCount`；
+    `OnPageChange` → `PaginationOnChange`；`StepsSizeSmall()` → `StepsSize(SizeKind)`；
+    `StepsStatusError()` → `StepsStatus(StepStatus)`；`DropdownButton` → `DropdownButtonStyle`；
+    `MenuItemData` → `MenuItem`；`OnTreeNodeSelect` → `TreeOnSelect`；
+    `GridMinWidth` / `GridHeight` → `GridViewMinWidth` / `GridViewHeight`；
+    `EditorDiffState` → `DiffViewState`；`MarkdownExtensions(e)` → `MarkdownSyntax(e)`；
+    `UploadAccept` → `UploadAcceptHint`、`UploadPicker` → `UploadOpenDialog`、
+    `UploadExtensions` 改收切片、`FloatButtonOffset` → `FloatOffset`、
+    `FloatCircle` / `FloatSquare` → `FloatShapeCircle` / `FloatShapeSquare`。
+  - 签名收敛：`Popconfirm(c, message, trigger, opts...)`（必填正文回到位置参数）；
+    `ContextMenu` / `Anchor` 的回调与状态指针按公约归位；`Grid(c, GridColumns(n))`；
+    `FormLayout(FormLayoutKind)` + `FormLabelWidth` 取代两个 `FormLayoutXxx` 函数；
+    `SpaceSize(SizeKind)` / `SpaceGap` 取代 `SpaceSize` 类型与 `Gap` / `GapUnits`；
+    `Link` 改收 `ControlOption`（`LinkOption` / `LinkDisabled` 删除）；
+    `SidebarIcon` 收图标常量名（`SidebarSVGIcon` 收 `*ui.SVG`）；
+    `CollapseDefaultOpen` 改收切片；`AlertClosable` / `TagClosable` 拆成开关 + 回调
+    （`AlertOnClose` / `TagOnClose`）；`Confirm` 返回 `ui.Element`；
+    `InputError()`、`ProgressShowText()`、`FormRule.PatternHint` 删除。
+  - 取消导出：`TagColor` 类型、`BlueHover…GoldActive` / `PurpleColor` / `CyanColor` /
+    `YellowColor` 仅亮色常量、`ErrorBgFilledHover`、`CSSVarName` / `CSSColor` / `CSSNumber`。
+  - Gallery / 示例同步改用新 API，并修正非推荐用法（仅亮色常量、裸字符串状态、
+    空回调、合并式分页、示例中的 `internal.*` 引用与裸像素间距）。
 - **控件命名与签名全面对齐 MyGo 原生 `package ui`**（决策与逐控件依据见
   `docs/design/13-api-audit-mygo-alignment.md`，完整迁移表见
   `docs/design/08-migration.md` §6）：

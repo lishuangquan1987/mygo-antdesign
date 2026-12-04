@@ -35,10 +35,10 @@ func TestParagraphVariants(t *testing.T) {
 		col := ui.Column(c).Gap(4)
 		col.Children(func() {
 			ant.Paragraph(c, "默认文本")
-			ant.Paragraph(c, "次要文本", ant.Secondary())
-			ant.Paragraph(c, "加粗文本", ant.Strong())
-			ant.Paragraph(c, "删除文本", ant.Delete())
-			ant.Paragraph(c, "下划线", ant.Underline())
+			ant.Paragraph(c, "次要文本", ant.TextSecondary())
+			ant.Paragraph(c, "加粗文本", ant.TextStrong())
+			ant.Paragraph(c, "删除文本", ant.TextDelete())
+			ant.Paragraph(c, "下划线", ant.TextUnderline())
 			ant.Code(c, "go run .")
 		})
 	}
@@ -63,7 +63,7 @@ func TestTypographyThemeAndDensity(t *testing.T) {
 		view := func(c *ui.Context) {
 			ant.Apply(c, token)
 			ant.Title(c, "标题", ant.H2)
-			ant.Paragraph(c, "正文", ant.Secondary())
+			ant.Paragraph(c, "正文", ant.TextSecondary())
 			ant.Code(c, "code")
 		}
 		tt := ui.NewTester(view, 280, 160)

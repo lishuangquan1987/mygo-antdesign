@@ -88,15 +88,15 @@ func TestUploadExtensions(t *testing.T) {
 	}
 }
 
-// TestUploadPicker 注入文件选择器：不打开系统对话框（阻塞且 Tester
+// TestUploadOpenDialog 注入文件选择器：不打开系统对话框（阻塞且 Tester
 // 不可触发），改为调用注入的 fn 取路径。
-func TestUploadPicker(t *testing.T) {
+func TestUploadOpenDialog(t *testing.T) {
 	picked := 0
 	var got []UploadFile
 	view := func(c *ui.Context) {
 		Apply(c, Light())
 		Upload(c,
-			UploadPicker(func() []string { picked++; return []string{"/tmp/a.png"} }),
+			UploadOpenDialog(func() []string { picked++; return []string{"/tmp/a.png"} }),
 			UploadOnChange(func(files []UploadFile) { got = files }))
 	}
 	tt := ui.NewTester(view, 480, 200)

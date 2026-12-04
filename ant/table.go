@@ -427,7 +427,7 @@ func Table(c *ui.Context, columns []TableColumn, rows [][]string, opts ...TableO
 			ui.Row(c).FillWidth().Justify(ui.End).
 				Padding(t.Space(3), 0, 0, 0).
 				Children(func() {
-					Pagination(c, cfg.current, pages, OnPageChange(func(page int) {
+					Pagination(c, cfg.current, pages, PaginationOnChange(func(page int) {
 						if cfg.onPageChange != nil {
 							cfg.onPageChange(page)
 						}

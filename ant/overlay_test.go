@@ -27,9 +27,9 @@ func TestPopconfirmConfirmAndCancel(t *testing.T) {
 	confirmed := 0
 	view := func(c *ui.Context) {
 		ant.Apply(c, ant.Light())
-		ant.Popconfirm(c, func(c *ui.Context) ui.Element {
+		ant.Popconfirm(c, "确定删除这一项？", func(c *ui.Context) ui.Element {
 			return ant.Button(c, "删除")
-		}, ant.PopconfirmMessage("确定删除这一项？"),
+		},
 			ant.PopconfirmOnConfirm(func() { confirmed++ }),
 			ant.PopconfirmTitle("删除确认"), ant.PopconfirmDanger())
 	}
@@ -70,7 +70,7 @@ func TestCollapseToggle(t *testing.T) {
 		ant.Collapse(c, []ant.CollapseItem{
 			{Header: "基础设置", Content: func() { ant.Paragraph(c, "基础内容") }},
 			{Header: "高级设置", Content: func() { ant.Paragraph(c, "高级内容") }},
-		}, ant.CollapseDefaultOpen("基础设置"))
+		}, ant.CollapseDefaultOpen([]string{"基础设置"}))
 	}
 	tt := ui.NewTester(view, 480, 320)
 	tt.Frame()
@@ -95,7 +95,7 @@ func TestCollapseAccordion(t *testing.T) {
 		ant.Collapse(c, []ant.CollapseItem{
 			{Header: "第一项", Content: func() { ant.Paragraph(c, "内容一") }},
 			{Header: "第二项", Content: func() { ant.Paragraph(c, "内容二") }},
-		}, ant.CollapseAccordion(true), ant.CollapseDefaultOpen("第一项"))
+		}, ant.CollapseAccordion(), ant.CollapseDefaultOpen([]string{"第一项"}))
 	}
 	tt := ui.NewTester(view, 480, 320)
 	tt.Frame()
@@ -130,7 +130,7 @@ func TestFormItems(t *testing.T) {
 				ant.FormItemRequired(true))
 			ant.FormItem(c, "邮箱", func() { ant.TextInput(c, &email) },
 				ant.FormItemHelp("用于接收通知"),
-				ant.FormItemError("邮箱格式不正确"))
+				ant.FormItemErrorText("邮箱格式不正确"))
 			ant.Fieldset(c, "其他", func() {
 				ant.FormItem(c, "备注", func() { ant.TextInput(c, new(string)) })
 			})
@@ -162,12 +162,12 @@ func TestOverlayFollowsThemeAndDensity(t *testing.T) {
 			col := ui.Column(c).Gap(8)
 			col.Children(func() {
 				ant.Tooltip(c, "提示", func(c *ui.Context) { ant.Button(c, "悬停") })
-				ant.Popconfirm(c, func(c *ui.Context) ui.Element {
+				ant.Popconfirm(c, "确定？", func(c *ui.Context) ui.Element {
 					return ant.Button(c, "删除")
-				}, ant.PopconfirmMessage("确定？"), ant.PopconfirmDanger())
+				}, ant.PopconfirmDanger())
 				ant.Collapse(c, []ant.CollapseItem{
 					{Header: "分组", Content: func() { ant.Paragraph(c, "内容") }},
-				}, ant.CollapseDefaultOpen("分组"))
+				}, ant.CollapseDefaultOpen([]string{"分组"}))
 				ant.Form(c, func() {
 					ant.FormItem(c, "字段", func() { ant.TextInput(c, new(string)) })
 				})

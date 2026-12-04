@@ -168,23 +168,70 @@ MyGo 原语是帧内查询（`el.Clicked()` / `el.Changed()`）；antd 包装层
 | `ant.ControlAllowClear` / `ant.InputAllowClear` | `ant.AllowClear()` | 同上 |
 | `ant.InputNumberRange` / `ant.InputNumberStep` | `ant.NumberRange` / `ant.NumberStep` | 同上 |
 | `ant.ControlLabel` / `ant.InputLabel` | `ant.AriaLabel` | 本就是无障碍标签 |
-| `ant.ControlInvalid` / `ant.ControlMaxCount` | `ant.Invalid` / `ant.MaxCount` | `Control` 前缀在统一后失去区分作用 |
+| `ant.ControlInvalid` / `ant.ControlMaxCount` | `ant.Invalid` / `ant.SelectMaxCount` | `Control` 前缀在统一后失去区分作用；多选上限加控件前缀 |
 | `ant.DatePicker` / `ant.TimePicker` | `ant.DateInput` / `ant.TimeInput` | 原生名 |
 | `ant.Rate` | `ant.Rating` | 原生名 |
 | `ant.Spin` / `SpinTip` / `SpinCenter` / `SpinOption` | `ant.Spinner` / `SpinnerTip` / `SpinnerCenter` / `SpinnerOption` | 原生名 |
-| `ant.Hyperlink` | `ant.Link` | 原生名；`LinkOption` / `LinkDisabled` 不变 |
+| `ant.Hyperlink` | `ant.Link` | 原生名；`Link` 现收 `ControlOption`，禁用用 `ant.Disabled(true)`（`LinkOption` / `LinkDisabled` 已删除） |
 | `ant.Button(c, "x", ant.Link())` | `ant.Button(c, "x", ant.ButtonLink())` | 链接按钮变体让位给 `Link` 构造函数 |
 | `ant.AutoComplete` | `ant.Autocomplete` | 原生拼写 |
 | `ant.CheckboxIndeterminate` | `ant.CheckboxState` | 原生名（`*ui.CheckState` 三态指针） |
 | `ant.FormGroup` | `ant.Fieldset` | 原生名 |
 | `ant.Breadcrumb` + `BreadcrumbOption` / `BreadcrumbSeparator` / `BreadcrumbOnClick` | `ant.Breadcrumbs` + `BreadcrumbsOption` / `BreadcrumbsSeparator` / `BreadcrumbsOnClick` | 原生复数；`BreadcrumbItem` / `BreadcrumbCrumb` 不变 |
-| `ant.SidebarItemWithIcon(c, id, label, svg)` | `ant.SidebarItem(c, id, label, ant.SidebarIcon(svg))` | 单入口 + Option |
+| `ant.SidebarItemWithIcon(c, id, label, svg)` | `ant.SidebarItem(c, id, label, ant.SidebarIcon(ant.Home))` | 单入口 + Option；`SidebarIcon` 收图标常量名，自定义 SVG 用 `SidebarSVGIcon(*ui.SVG)` |
 | `ant.DashedVerticalDivider(c)` / `DottedVerticalDivider(c)` | `ant.VerticalDivider(c, ant.DashedDivider())` / `ant.DottedDivider()` | 冗余变体构造函数 |
 | `ant.Affix(c, top, fn)` / `ant.AffixBottom(c, bottom, fn)` | `ant.Affix(c, fn, ant.AffixTop(top))` / `ant.Affix(c, fn, ant.AffixBottom(bottom))` | 偏移量进 Option |
-| `ant.Anchor(c, items, &active, onSelect)` | `ant.Anchor(c, items, &active, ant.AnchorOnSelect(onSelect))` | 事件回调进 Option |
+| `ant.Anchor(c, items, &active, onSelect)` | `ant.Anchor(c, &active, items, ant.AnchorOnSelect(onSelect))` | 事件回调进 Option；状态指针按公约放在首位 |
 | `ant.BackTop(c, onClick)` | `ant.BackTop(c, ant.FloatOnClick(onClick))` | 同上 |
 | `ant.Tour(c, &open, steps, &cur)` | `ant.Tour(c, &open, steps, ant.TourCurrent(&cur))` | 位置参数 ≤3 |
 | `ant.MessageTypeTyped(c, typ, text)` | `ant.Message(c, text, ant.MessageType(ant.StatusError))` | 冗余糖 |
 | `ant.Markdown(c, src, opts)`（`*MarkdownOptions`） | `ant.Markdown(c, src, ant.MarkdownOnLink(fn))` | Option 风格；逐字段 Option 持续补充 |
 
 新增能力：`Message` / `Notify` 现返回 key（配合 `Dismiss` 精确关闭）；`DismissAll(c)` 关闭全部提示。
+
+### 6.2 逐控件审核后的改名（1.0 定稿第二轮）
+
+通读全部控件代码后，按 AGENTS.md 2.3 新增的选项规则（控件专属选项带前缀、
+禁 `With*` / `Opt` 后缀、语义状态统一 `Status` 等，审核记录见
+`docs/design/14-api-review-1.0.md`）再做一轮改名。从上一轮（`52b7fdf` /
+`c100beb` 之后）的 main 升级按下表替换：
+
+| 旧 | 新 | 说明 |
+| --- | --- | --- |
+| `ant.Button(c, "x", ant.Text())` | `ant.ButtonText()` | 裸名 `Text` 与排版文本混淆 |
+| 按钮选项 `ant.Color(v)` / `ant.Variant(v)` / `ant.Shape(v)` / `ant.IconPlacement(p)` / `ant.WithIcon(s)` / `ant.Block(true)` | `ant.ButtonColor(v)` / `ant.ButtonVariant(v)` / `ant.ButtonShape(v)` / `ant.ButtonIconPlacement(p)` / `ant.ButtonIcon(s)` / `ant.Block()` | 控件专属选项带控件前缀；枚举类型 `ButtonColor` / `ButtonVariant` / `ButtonShape` / `ButtonIconPlacement` 相应改名为 `…Kind` |
+| `ant.DefaultButton` / `PrimaryType` / `DashedType` / `TextType` / `LinkType` | `ant.TypeDefault` / `TypePrimary` / `TypeDashed` / `TypeText` / `TypeLink` | 常量统一 `Type<值>` |
+| `ant.TextInput(c, &v, ant.PasswordInput())` | `ant.PasswordInput(c, &v, opts...)` | 读作构造函数的选项升格为构造函数 |
+| `ant.Rows(n)` / `ant.ShowCount()` / `ant.MaxLengthText(n)` | `ant.TextAreaRows(n)` / `ant.TextAreaShowCount()` / `ant.InputMaxLength(n)` | 带控件前缀 |
+| `ant.InputError()` | `ant.Invalid(true)` | 重复入口删除 |
+| `ant.MaxCount(n)` | `ant.SelectMaxCount(n)` | 带控件前缀 |
+| `ant.AlertTypeOpt(t)`；`ant.AlertInfo` / `AlertSuccess` / `AlertWarning` / `AlertError` | `ant.AlertType(t)`；`ant.StatusInfo` / `StatusSuccess` / `StatusWarning` / `StatusError` | 去掉 `Opt` 后缀；状态枚举统一 `Status` |
+| `ant.AlertClosable(fn)` | `ant.AlertClosable(), ant.AlertOnClose(fn)` | 开关与回调拆分 |
+| `ant.ProgressStatusOpt(s)`；`ant.ProgressNormal` / `ProgressSuccess` / `ProgressError`；`ant.ProgressShowText()` | `ant.ProgressStatus(s)`；`ant.StatusInfo` / `StatusSuccess` / `StatusError`；（删除，默认即显示） | 同上 |
+| `ant.OkText` / `CancelText` / `OnOk` / `OnCancel` / `HideCancel` | `ant.ModalOkText` / `ModalCancelText` / `ModalOnOk` / `ModalOnCancel` / `ModalHideCancel` | 带控件前缀 |
+| `ant.NotificationType(ant.AlertSuccess)` | `ant.NotificationType(ant.StatusSuccess)` | 状态枚举统一 |
+| `ant.Popconfirm(c, trigger, ant.PopconfirmMessage("…"), …)` | `ant.Popconfirm(c, "…", trigger, …)` | 必填正文回到位置参数（与 `Tooltip(c, text, anchor)` 同序） |
+| `ant.ContextMenu(c, target, items, fn)` | `ant.ContextMenu(c, target, items, ant.ContextMenuOnSelect(fn))` | 事件回调进 Option |
+| `ant.Anchor(c, items, &active, …)` | `ant.Anchor(c, &active, items, …)` | 状态指针前置 |
+| `ant.FloatButtonOffset(r, b)`；`ant.FloatCircle` / `FloatSquare` | `ant.FloatOffset(r, b)`；`ant.FloatShapeCircle` / `FloatShapeSquare` | 同族前缀统一 |
+| `ant.Result(c, ant.ResultSuccess, …)`；`ResultStatus` / `ResultSuccess` / `ResultInfo` / `ResultWarning` / `ResultError` | `ant.Result(c, ant.StatusSuccess, …)`；`ant.Status…` | 状态枚举统一 |
+| `ant.SkeletonAvatar(true)` / `SkeletonActive(true)` / `DescriptionsBordered(true)` / `CollapseAccordion(true)` | 无参版本 | 默认关的开关一律无参 |
+| `ant.CardSmall()` | `ant.CardSize(ant.Small)` | 尺寸统一 `XxxSize(SizeKind)` |
+| `ant.TagClosable(fn)` | `ant.TagClosable(), ant.TagOnClose(fn)` | 开关与回调拆分；`TagColor` 类型取消导出 |
+| 排版选项 `ant.Secondary()` / `Type(k)` / `Delete()` / `Strong()` / `Underline()` / `Italic()` / `Marked()` / `Copyable()` / `CopyText(s)` / `Ellipsis(n)`；类型 `TextOption` | `ant.TextSecondary()` / `TextType(k)` / `TextDelete()` / `TextStrong()` / `TextUnderline()` / `TextItalic()` / `TextMarked()` / `TextCopyable()` / `TextCopyContent(s)` / `TextEllipsis(n)`；`TypographyOption` | 裸名（`ant.Type` / `ant.Delete`）污染包命名空间 |
+| 分割线 `ant.Plain()` / `TextLeft()` / `TextCenter()` / `TextRight()`；`DividerVariantOf(v)` | `ant.DividerPlain()` / `DividerTextLeft()` / `DividerTextCenter()` / `DividerTextRight()`；（删除，用 `DashedDivider()` / `DottedDivider()`） | 带控件前缀 |
+| `ant.Space(c, ant.Gap(ant.SpaceSmall))`；类型 `SpaceSize` 及常量；`ant.GapUnits(n)` | `ant.SpaceSize(ant.Small)`；`ant.SpaceGap(n)` | 复用 `SizeKind`（零值即默认） |
+| `ant.FlexColumn()` | `ant.FlexVertical()` | 与 `SpaceVertical` 同词 |
+| `ant.Grid(c, 3)` | `ant.Grid(c, ant.GridColumns(3))`（可选 `ant.GridGap(units)`） | 对齐原生 `ui.Grid(c)`，列数进 Option |
+| `ant.FormLayoutInline()` / `ant.FormLayoutHorizontal(w)` | `ant.FormLayout(ant.FormLayoutInline)` / `ant.FormLayout(ant.FormLayoutHorizontal), ant.FormLabelWidth(w)` | 三态布局用一个枚举 |
+| `ant.FormItemError(s)`；`FormRule.PatternHint` | `ant.FormItemErrorText(s)`；`FormRule.Message` | 选项名像取值器；重复字段删除 |
+| `ant.OnPageChange(fn)` | `ant.PaginationOnChange(fn)` | 带控件前缀 |
+| `ant.StepsSizeSmall()`；`ant.StepsStatusError()` | `ant.StepsSize(ant.Small)`；`ant.StepsStatus(ant.StepError)` | 尺寸统一；名字像常量的选项改枚举 setter |
+| `ant.SidebarIcon(svg *ui.SVG)` | `ant.SidebarIcon(ant.Home)`（内置图标）/ `ant.SidebarSVGIcon(svg)` | 与 `TabItem.Icon` 等同一约定 |
+| `ant.DropdownButton(opts)`；`ant.MenuItemData` | `ant.DropdownButtonStyle(opts)`；`ant.MenuItem` | 选项不得像构造函数 |
+| `ant.OnTreeNodeSelect(fn)` | `ant.TreeOnSelect(fn)` | 前缀约定 |
+| `ant.UploadAccept(s)` / `UploadPicker(fn)` / `UploadExtensions("a", "b")` / `UploadMultiple(true)` | `ant.UploadAcceptHint(s)` / `UploadOpenDialog(fn)` / `UploadExtensions([]string{"a", "b"})` / `UploadMultiple()` | 名字如实；列表走切片；开关无参 |
+| `ant.GridMinWidth(w)` / `GridHeight(h)`（GridView 的选项） | `ant.GridViewMinWidth(w)` / `ant.GridViewHeight(h)` | 前缀指向正确控件 |
+| `ant.EditorDiffState`；`ant.MarkdownExtensions(e)` | `ant.DiffViewState`；`ant.MarkdownSyntax(e)`（`MarkdownExtensions` 现为类型别名） | 别名随构造函数命名；避免再导入 parser 包 |
+| `ant.SpaceCompact(c, func(c *ui.Context) { … })` | `ant.SpaceCompact(c, func() { … })` | 无返回值的子项闭包统一 `func()` |
+| `ant.Confirm(...)`（无返回值） | 返回 `ui.Element`，可继续组合 | 构造函数都返回元素 |

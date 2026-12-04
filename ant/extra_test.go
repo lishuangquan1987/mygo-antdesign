@@ -18,7 +18,7 @@ func TestTreeSelectLeaf(t *testing.T) {
 	}
 	view := func(c *ui.Context) {
 		ant.Apply(c, ant.Light())
-		ant.Tree(c, nodes, ant.OnTreeNodeSelect(func(key string) { selected = key }))
+		ant.Tree(c, nodes, ant.TreeOnSelect(func(key string) { selected = key }))
 	}
 	tt := ui.NewTester(view, 320, 200)
 	tt.Frame()
@@ -155,7 +155,7 @@ func TestUploadRender(t *testing.T) {
 	var listed []string
 	view := func(c *ui.Context) {
 		ant.Apply(c, ant.Light())
-		ant.Upload(c, ant.UploadMultiple(true),
+		ant.Upload(c, ant.UploadMultiple(),
 			ant.UploadOnChange(func(files []ant.UploadFile) {
 				listed = nil
 				for _, f := range files {

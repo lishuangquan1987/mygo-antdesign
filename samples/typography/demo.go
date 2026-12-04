@@ -46,14 +46,14 @@ func Demo() samples.WidgetDemo {
 			},
 			{
 				Title:       "可复制",
-				Description: "Copyable 在文本末尾提供复制按钮：悬停出现，点击复制并提示「复制成功」；CopyText 可替换复制内容。",
+				Description: "TextCopyable 在文本末尾提供复制按钮：悬停出现，点击复制并提示「复制成功」；TextCopyContent 可替换复制内容。",
 				Code:        samples.Extract(demoSrc, "copyable"),
 				View:        Copyable,
 				Page:        "Paragraph",
 			},
 			{
 				Title:       "省略号",
-				Description: "Ellipsis 限制显示行数：单行或多行溢出以「…」结尾。",
+				Description: "TextEllipsis 限制显示行数：单行或多行溢出以「…」结尾。",
 				Code:        samples.Extract(demoSrc, "ellipsis"),
 				View:        EllipsisDemo,
 				Page:        "Paragraph",
@@ -75,7 +75,7 @@ func Basic(c *ui.Context) {
 	col.Children(func() {
 		ant.Title(c, "介绍", ant.H2)
 		ant.Paragraph(c, "蚂蚁的企业级产品是一个庞大且复杂的体系，这类产品不仅量级巨大且功能复杂，而且变动和并发频繁。")
-		ant.Paragraph(c, "我们提供设计资源文件（Sketch 与 Axure），来帮助业务快速设计出高质量的产品原型。", ant.Strong())
+		ant.Paragraph(c, "我们提供设计资源文件（Sketch 与 Axure），来帮助业务快速设计出高质量的产品原型。", ant.TextStrong())
 		row := ui.Row(c).Gap(c.Theme().Space(1)).AlignItems(ui.Center)
 		row.Children(func() {
 			ant.Paragraph(c, "按")
@@ -106,12 +106,12 @@ func Texts(c *ui.Context) {
 	col := ui.Column(c).FillWidth().Gap(c.Theme().Space(1))
 	col.Children(func() {
 		ant.Paragraph(c, "Ant Design（默认）")
-		ant.Paragraph(c, "Ant Design（次要）", ant.Secondary())
+		ant.Paragraph(c, "Ant Design（次要）", ant.TextSecondary())
 		ant.Paragraph(c, "Ant Design（成功）", ant.TextSuccess())
 		ant.Paragraph(c, "Ant Design（警告）", ant.TextWarning())
 		ant.Paragraph(c, "Ant Design（危险）", ant.TextDanger())
 		ant.Paragraph(c, "Ant Design（禁用）", ant.TextDisabled())
-		ant.Paragraph(c, "Ant Design（标记）", ant.Marked())
+		ant.Paragraph(c, "Ant Design（标记）", ant.TextMarked())
 		row := ui.Row(c).Gap(c.Theme().Space(0.5)).AlignItems(ui.Center)
 		row.Children(func() {
 			ant.Paragraph(c, "Ant Design")
@@ -122,10 +122,10 @@ func Texts(c *ui.Context) {
 			ant.Paragraph(c, "Ant Design")
 			ant.Keyboard(c, "keyboard")
 		})
-		ant.Paragraph(c, "Ant Design（下划线）", ant.Underline())
-		ant.Paragraph(c, "Ant Design（删除线）", ant.Delete())
-		ant.Paragraph(c, "Ant Design（加粗）", ant.Strong())
-		ant.Paragraph(c, "Ant Design（斜体）", ant.Italic())
+		ant.Paragraph(c, "Ant Design（下划线）", ant.TextUnderline())
+		ant.Paragraph(c, "Ant Design（删除线）", ant.TextDelete())
+		ant.Paragraph(c, "Ant Design（加粗）", ant.TextStrong())
+		ant.Paragraph(c, "Ant Design（斜体）", ant.TextItalic())
 		ant.Link(c, "Ant Design（链接）", "https://ant.design")
 	})
 }
@@ -136,8 +136,8 @@ func Texts(c *ui.Context) {
 func Copyable(c *ui.Context) {
 	col := ui.Column(c).FillWidth().Gap(c.Theme().Space(1))
 	col.Children(func() {
-		ant.Paragraph(c, "这是一段可复制的文本。", ant.Copyable())
-		ant.Paragraph(c, "订单号", ant.Copyable(), ant.CopyText("202411260001"))
+		ant.Paragraph(c, "这是一段可复制的文本。", ant.TextCopyable())
+		ant.Paragraph(c, "订单号", ant.TextCopyable(), ant.TextCopyContent("202411260001"))
 	})
 }
 
@@ -149,8 +149,8 @@ func EllipsisDemo(c *ui.Context) {
 		"Ant Design, a design language for background applications, is refined by Ant UED Team."
 	col := ui.Column(c).FillWidth().Gap(c.Theme().Space(2))
 	col.Children(func() {
-		ant.Paragraph(c, long, ant.Ellipsis(1))
-		ant.Paragraph(c, long, ant.Ellipsis(2))
+		ant.Paragraph(c, long, ant.TextEllipsis(1))
+		ant.Paragraph(c, long, ant.TextEllipsis(2))
 		ant.Paragraph(c, long)
 	})
 }

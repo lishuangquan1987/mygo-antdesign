@@ -107,11 +107,11 @@ func ToolbarDemo(c *ui.Context) {
 	t := c.Theme()
 	ui.Column(c).Gap(t.Space(2)).Children(func() {
 		ant.Toolbar(c, func() {
-			ant.Button(c, "新建", ant.Text())
-			ant.Button(c, "打开", ant.Text())
-			ant.Button(c, "保存", ant.Text())
+			ant.Button(c, "新建", ant.ButtonText())
+			ant.Button(c, "打开", ant.ButtonText())
+			ant.Button(c, "保存", ant.ButtonText())
 			ui.Spacer(c)
-			ant.Button(c, "设置", ant.Text())
+			ant.Button(c, "设置", ant.ButtonText())
 		})
 		ui.Text(c, "工具条内的按钮以文字按钮呈现，悬停才显示底色。").TextColor(t.TextMuted).FontSize(internal.FontText(t, 0.86))
 	})
@@ -216,7 +216,7 @@ func GridViewDemo(c *ui.Context) {
 				// 避免瓦片高度参差。
 				ui.Textf(c, "%02d", i+1).TextColor(t.TextMuted).SingleLine()
 			})
-		}, ant.GridMinWidth(t.Space(24)), ant.GridHeight(t.Space(20))).FillWidth().Height(t.Space(40))
+		}, ant.GridViewMinWidth(t.Space(24)), ant.GridViewHeight(t.Space(20))).FillWidth().Height(t.Space(40))
 	})
 }
 

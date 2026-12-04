@@ -17,7 +17,7 @@ func TestSpaceLayouts(t *testing.T) {
 				ant.Button(c, "取消")
 				ant.Button(c, "确定", ant.Primary())
 			})
-			ant.Space(c, ant.Gap(ant.SpaceSmall)).Children(func() {
+			ant.Space(c, ant.SpaceSize(ant.Small)).Children(func() {
 				ant.Button(c, "小间距一")
 				ant.Button(c, "小间距二")
 			})
@@ -49,7 +49,7 @@ func TestFlexLayouts(t *testing.T) {
 			wrap := ant.Flex(c, ant.FlexWrap(), ant.FlexGap(2), ant.FlexFill())
 			wrap.Children(func() {
 				for _, label := range []string{"换行一", "换行二", "换行三", "换行四"} {
-					ant.Button(c, label, ant.Text())
+					ant.Button(c, label, ant.ButtonText())
 				}
 			})
 		})
@@ -64,7 +64,7 @@ func TestFlexLayouts(t *testing.T) {
 func TestGridLayout(t *testing.T) {
 	view := func(c *ui.Context) {
 		ant.Apply(c, ant.Light())
-		grid := ant.Grid(c, 2)
+		grid := ant.Grid(c, ant.GridColumns(2))
 		grid.Children(func() {
 			for _, name := range []string{"格子一", "格子二", "格子三", "格子四"} {
 				ant.Paragraph(c, name)
@@ -90,13 +90,13 @@ func TestLayoutFollowsThemeAndDensity(t *testing.T) {
 		token := tk
 		view := func(c *ui.Context) {
 			ant.Apply(c, token)
-			ant.Space(c, ant.Gap(ant.SpaceLarge)).Children(func() {
+			ant.Space(c, ant.SpaceSize(ant.Large)).Children(func() {
 				ant.Button(c, "间距")
 			})
-			ant.Flex(c, ant.FlexColumn(), ant.FlexGap(1)).Children(func() {
+			ant.Flex(c, ant.FlexVertical(), ant.FlexGap(1)).Children(func() {
 				ant.Paragraph(c, "纵向")
 			})
-			ant.Grid(c, 2).Children(func() {
+			ant.Grid(c, ant.GridColumns(2)).Children(func() {
 				ant.Paragraph(c, "网格")
 			})
 		}

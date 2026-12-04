@@ -42,7 +42,7 @@ func TestDropdownMenu(t *testing.T) {
 	selected := ""
 	view := func(c *ui.Context) {
 		ant.Apply(c, ant.Light())
-		ant.Dropdown(c, "操作", []ant.MenuItemData{
+		ant.Dropdown(c, "操作", []ant.MenuItem{
 			{Label: "编辑", OnSelect: func() { selected = "编辑" }},
 			{Separator: true},
 			{Label: "删除", Danger: true, OnSelect: func() { selected = "删除" }},
@@ -68,7 +68,7 @@ func TestPagination(t *testing.T) {
 	page, changed := 1, 0
 	view := func(c *ui.Context) {
 		ant.Apply(c, ant.Light())
-		ant.Pagination(c, &page, 42, ant.OnPageChange(func(p int) { changed++; _ = p }))
+		ant.Pagination(c, &page, 42, ant.PaginationOnChange(func(p int) { changed++; _ = p }))
 	}
 	tt := ui.NewTester(view, 480, 120)
 	tt.Frame()
@@ -84,7 +84,7 @@ func TestPagination(t *testing.T) {
 		t.Errorf("页码 = %d, want 42", page)
 	}
 	if changed != 1 {
-		t.Errorf("OnPageChange 触发 %d 次, want 1", changed)
+		t.Errorf("PaginationOnChange 触发 %d 次, want 1", changed)
 	}
 	// 跳到尾页后窗口翻转。
 	if !tt.HasText("39") {
@@ -128,7 +128,7 @@ func TestNavFollowsThemeAndDensity(t *testing.T) {
 				ant.Tabs(c, &tab, []ant.TabItem{ant.Tab("一"), ant.Tab("二")})
 				ant.Pagination(c, &page, 42)
 				ant.Steps(c, &step, []ant.StepItem{ant.Step("甲"), ant.Step("乙"), ant.Step("丙")})
-				ant.Dropdown(c, "菜单", []ant.MenuItemData{{Label: "项"}})
+				ant.Dropdown(c, "菜单", []ant.MenuItem{{Label: "项"}})
 			})
 		}
 		tt := ui.NewTester(view, 480, 320)
@@ -144,7 +144,7 @@ func TestPaginationQuickJumper(t *testing.T) {
 	view := func(c *ui.Context) {
 		ant.Apply(c, ant.Light())
 		ant.Pagination(c, &page, 42,
-			ant.OnPageChange(func(p int) { changed++; _ = p }),
+			ant.PaginationOnChange(func(p int) { changed++; _ = p }),
 			ant.PaginationQuickJumper(true))
 	}
 	tt := ui.NewTester(view, 640, 120)
@@ -163,6 +163,6 @@ func TestPaginationQuickJumper(t *testing.T) {
 		t.Errorf("页码 = %d, want 3", page)
 	}
 	if changed != 1 {
-		t.Errorf("OnPageChange 触发 %d 次, want 1", changed)
+		t.Errorf("PaginationOnChange 触发 %d 次, want 1", changed)
 	}
 }

@@ -60,7 +60,7 @@ func TreeSelect(c *ui.Context, selected *string, nodes []TreeNode, opts ...TreeS
 			MaxHeight(t.Space(40)).
 			Padding(t.Space(1))
 		box.Children(func() {
-			Tree(c, nodes, OnTreeNodeSelect(func(key string) {
+			Tree(c, nodes, TreeOnSelect(func(key string) {
 				*selected = key
 				*open = false
 				if cfg.onSelect != nil {

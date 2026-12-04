@@ -487,7 +487,7 @@ func (g *Gallery) demoCard(c *ui.Context, page string, index int, s samples.Samp
 			Gap(t.Space(3)).
 			Border(1, t.Border).BorderWidth(1, 0, 0, 0)
 		foot.Children(func() {
-			if ant.Button(c, "复制代码", ant.Size(ant.Small), ant.Text()).Clicked() {
+			if ant.Button(c, "复制代码", ant.Size(ant.Small), ant.ButtonText()).Clicked() {
 				c.WriteClipboard(s.Code)
 				c.Toast("代码已复制")
 			}
@@ -497,7 +497,7 @@ func (g *Gallery) demoCard(c *ui.Context, page string, index int, s samples.Samp
 				label = "收起代码"
 				arrow = ant.Up
 			}
-			if ant.Button(c, label, ant.Size(ant.Small), ant.Text()).Clicked() {
+			if ant.Button(c, label, ant.Size(ant.Small), ant.ButtonText()).Clicked() {
 				if g.expanded == nil {
 					g.expanded = make(map[string]bool)
 				}

@@ -72,7 +72,7 @@ func TestFormRulesLive(t *testing.T) {
 				ant.FormItemValue(func() string { return name }),
 				ant.FormItemRules(
 					ant.FormRule{Required: true},
-					ant.FormRule{Pattern: re, PatternHint: "只允许小写字母"},
+					ant.FormRule{Pattern: re, Message: "只允许小写字母"},
 				))
 		})
 	}
@@ -219,7 +219,7 @@ func TestNotificationTypeRenders(t *testing.T) {
 	view := func(c *ui.Context) {
 		ant.Apply(c, ant.Light())
 		ant.Notification(c, &open, "部署完成", "v0.6.0 已上线",
-			ant.NotificationType(ant.AlertSuccess))
+			ant.NotificationType(ant.StatusSuccess))
 	}
 	tt := ui.NewTester(view, 520, 260)
 	tt.Frame()

@@ -28,8 +28,8 @@ type treeConfig struct {
 	controlled *bool
 }
 
-// OnTreeNodeSelect 节点选中回调（叶子或分支被点击时触发）。
-func OnTreeNodeSelect(fn func(key string)) TreeOption {
+// TreeOnSelect 节点选中回调（叶子或分支被点击时触发）。
+func TreeOnSelect(fn func(key string)) TreeOption {
 	return func(c *treeConfig) { c.onSelect = fn }
 }
 
@@ -54,7 +54,7 @@ func TreeAllExpanded(open *bool) TreeOption {
 //
 //	ant.Tree(c, []ant.TreeNode{
 //	    {Label: "src", Children: []ant.TreeNode{{Label: "main.go"}}},
-//	}, ant.TreeSelected(&app.key), ant.OnTreeNodeSelect(func(key string) { app.open(key) }))
+//	}, ant.TreeSelected(&app.key), ant.TreeOnSelect(func(key string) { app.open(key) }))
 func Tree(c *ui.Context, nodes []TreeNode, opts ...TreeOption) ui.Element {
 	cfg := &treeConfig{}
 	for _, o := range opts {

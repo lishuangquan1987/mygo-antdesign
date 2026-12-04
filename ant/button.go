@@ -12,11 +12,11 @@ import (
 type ButtonType string
 
 const (
-	DefaultButton ButtonType = "default"
-	PrimaryType   ButtonType = "primary"
-	DashedType    ButtonType = "dashed"
-	TextType      ButtonType = "text"
-	LinkType      ButtonType = "link"
+	TypeDefault ButtonType = "default"
+	TypePrimary ButtonType = "primary"
+	TypeDashed  ButtonType = "dashed"
+	TypeText    ButtonType = "text"
+	TypeLink    ButtonType = "link"
 )
 
 // SizeKind 控件尺寸档（antd size）。提供 Small / Middle / Large 常量
@@ -29,74 +29,78 @@ const (
 	Large  = internal.SizeLarge
 )
 
-// ButtonColor 对齐 antd Button 的 color 属性。
-type ButtonColor string
+// ButtonColorKind 对齐 antd Button 的 color 属性（选项 ButtonColor 的取值类型）。
+type ButtonColorKind string
 
 const (
-	ColorDefault  ButtonColor = "default"
-	ColorPrimary  ButtonColor = "primary"
-	ColorDanger   ButtonColor = "danger"
-	ColorPurple   ButtonColor = "purple"
-	ColorGeekblue ButtonColor = "geekblue"
-	ColorCyan     ButtonColor = "cyan"
+	ColorDefault  ButtonColorKind = "default"
+	ColorPrimary  ButtonColorKind = "primary"
+	ColorDanger   ButtonColorKind = "danger"
+	ColorPurple   ButtonColorKind = "purple"
+	ColorGeekblue ButtonColorKind = "geekblue"
+	ColorCyan     ButtonColorKind = "cyan"
 )
 
-// ButtonVariant 对齐 antd Button 的 variant 属性。
-type ButtonVariant string
+// ButtonVariantKind 对齐 antd Button 的 variant 属性（选项 ButtonVariant 的取值类型）。
+type ButtonVariantKind string
 
 const (
-	VariantSolid    ButtonVariant = "solid"
-	VariantOutlined ButtonVariant = "outlined"
-	VariantDashed   ButtonVariant = "dashed"
-	VariantFilled   ButtonVariant = "filled"
-	VariantText     ButtonVariant = "text"
-	VariantLink     ButtonVariant = "link"
+	VariantSolid    ButtonVariantKind = "solid"
+	VariantOutlined ButtonVariantKind = "outlined"
+	VariantDashed   ButtonVariantKind = "dashed"
+	VariantFilled   ButtonVariantKind = "filled"
+	VariantText     ButtonVariantKind = "text"
+	VariantLink     ButtonVariantKind = "link"
 )
 
-// ButtonShape 按钮形状（antd shape）。
-type ButtonShape string
+// ButtonShapeKind 按钮形状（antd shape；选项 ButtonShape 的取值类型）。
+type ButtonShapeKind string
 
 const (
-	ShapeDefault ButtonShape = "default"
-	ShapeCircle  ButtonShape = "circle" // 圆形：图标按钮为正圆
-	ShapeRound   ButtonShape = "round"  // 胶囊：两端半圆
+	ShapeDefault ButtonShapeKind = "default"
+	ShapeCircle  ButtonShapeKind = "circle" // 圆形：图标按钮为正圆
+	ShapeRound   ButtonShapeKind = "round"  // 胶囊：两端半圆
 )
 
-// ButtonIconPlacement 按钮图标位置（antd iconPlacement）。
-type ButtonIconPlacement string
+// ButtonIconPlacementKind 按钮图标位置（antd iconPlacement；选项 ButtonIconPlacement 的取值类型）。
+type ButtonIconPlacementKind string
 
 const (
-	IconPlacementStart ButtonIconPlacement = "start"
-	IconPlacementEnd   ButtonIconPlacement = "end"
+	IconPlacementStart ButtonIconPlacementKind = "start"
+	IconPlacementEnd   ButtonIconPlacementKind = "end"
 )
 
 // Primary 主按钮（antd type="primary"，等价 VariantSolid + ColorPrimary）。
 func Primary() ControlOption {
-	return func(c *controlConfig) { c.typ = PrimaryType; c.variant = VariantSolid; c.color = ColorPrimary }
+	return func(c *controlConfig) { c.typ = TypePrimary; c.variant = VariantSolid; c.color = ColorPrimary }
 }
 
 // Dashed 虚线按钮（antd type="dashed"，等价 VariantDashed）。
 func Dashed() ControlOption {
-	return func(c *controlConfig) { c.typ = DashedType; c.variant = VariantDashed }
+	return func(c *controlConfig) { c.typ = TypeDashed; c.variant = VariantDashed }
 }
 
-// Text 文字按钮（antd type="text"，等价 VariantText）。
-func Text() ControlOption {
-	return func(c *controlConfig) { c.typ = TextType; c.variant = VariantText }
+// ButtonText 文字按钮（antd type="text"，等价 VariantText）。
+func ButtonText() ControlOption {
+	return func(c *controlConfig) { c.typ = TypeText; c.variant = VariantText }
 }
 
 // ButtonLink 链接按钮（antd type="link"，等价 VariantLink + ColorPrimary）。
 func ButtonLink() ControlOption {
-	return func(c *controlConfig) { c.typ = LinkType; c.variant = VariantLink; c.color = ColorPrimary }
+	return func(c *controlConfig) { c.typ = TypeLink; c.variant = VariantLink; c.color = ColorPrimary }
 }
 
-// Color 设置按钮色彩（antd color 属性）。与 Variant 组合可派生
+// ButtonColor 设置按钮色彩（antd color 属性）。与 ButtonVariant 组合可派生
 // 更多变体；默认 ColorDefault（灰系）。
-func Color(v ButtonColor) ControlOption { return func(c *controlConfig) { c.color = v } }
+func ButtonColor(v ButtonColorKind) ControlOption {
+	return func(c *controlConfig) { c.color = v }
+}
 
-// Variant 设置按钮变体（antd variant 属性）。默认
+// ButtonVariant 设置按钮变体（antd variant 属性）。默认
 // VariantOutlined。
-func Variant(v ButtonVariant) ControlOption { return func(c *controlConfig) { c.variant = v } }
+func ButtonVariant(v ButtonVariantKind) ControlOption {
+	return func(c *controlConfig) { c.variant = v }
+}
 
 // Danger 危险变体（antd danger）。
 func Danger() ControlOption { return func(c *controlConfig) { c.danger = true } }
@@ -112,26 +116,26 @@ func Loading(b bool) ControlOption { return func(c *controlConfig) { c.loading =
 func Disabled(b bool) ControlOption { return func(c *controlConfig) { c.disabled = b } }
 
 // Block 宽度撑满父容器（antd block）。
-func Block(b bool) ControlOption { return func(c *controlConfig) { c.block = b } }
+func Block() ControlOption { return func(c *controlConfig) { c.block = true } }
 
 // Ghost 幽灵按钮：背景透明，文字与描边保留变体色；默认色幽灵为白字白描边，
 // 用于深色 / 花色背景（antd ghost）。实底变体会按 antd 规则转为描边。
 func Ghost() ControlOption { return func(c *controlConfig) { c.ghost = true } }
 
-// Shape 设置形状：ShapeCircle（圆形）/ ShapeRound（胶囊）。图标按钮配
+// ButtonShape 设置形状：ShapeCircle（圆形）/ ShapeRound（胶囊）。图标按钮配
 // ShapeCircle 即 antd 的圆形图标按钮。
-func Shape(s ButtonShape) ControlOption { return func(c *controlConfig) { c.shape = s } }
+func ButtonShape(s ButtonShapeKind) ControlOption { return func(c *controlConfig) { c.shape = s } }
 
-// WithIcon 设置图标，svg 为包内图标常量（Search / Download / Plus …），
+// ButtonIcon 设置图标，svg 为包内图标常量（Search / Download / Plus …），
 // 图标颜色跟随按钮文字：
 //
-//	ant.Button(c, "搜索", ant.Primary(), ant.WithIcon(ant.Search))
-//	ant.Button(c, "", ant.Primary(), ant.WithIcon(ant.Search), ant.Shape(ant.ShapeCircle))
-func WithIcon(svg string) ControlOption { return func(c *controlConfig) { c.icon = svg } }
+//	ant.Button(c, "搜索", ant.Primary(), ant.ButtonIcon(ant.Search))
+//	ant.Button(c, "", ant.Primary(), ant.ButtonIcon(ant.Search), ant.ButtonShape(ant.ShapeCircle))
+func ButtonIcon(svg string) ControlOption { return func(c *controlConfig) { c.icon = svg } }
 
-// IconPlacement 设置图标位置：IconPlacementStart（默认，在文字前）或
+// ButtonIconPlacement 设置图标位置：IconPlacementStart（默认，在文字前）或
 // IconPlacementEnd（在文字后）。
-func IconPlacement(p ButtonIconPlacement) ControlOption {
+func ButtonIconPlacement(p ButtonIconPlacementKind) ControlOption {
 	return func(c *controlConfig) { c.iconPos = p }
 }
 
@@ -152,13 +156,13 @@ var rxTwoCNChar = regexp.MustCompile(`^[\x{4e00}-\x{9fa5}]{2}$`)
 //
 //	ant.Button(c, "保存", ant.Primary())
 //	ant.Button(c, "删除", ant.Danger(), ant.OnClick(app.remove))
-//	ant.Button(c, "下载", ant.WithIcon(ant.Download), ant.IconPlacement(ant.IconPlacementEnd))
+//	ant.Button(c, "下载", ant.ButtonIcon(ant.Download), ant.ButtonIconPlacement(ant.IconPlacementEnd))
 //
 // 默认 type=default / variant=outlined / size=middle；推荐按
 // type → shape → size → loading → disabled 的顺序设置选项（同 antd）。
 func Button(c *ui.Context, label string, opts ...ControlOption) ui.Element {
 	cfg := &controlConfig{
-		typ: DefaultButton, variant: VariantOutlined, color: ColorDefault,
+		typ: TypeDefault, variant: VariantOutlined, color: ColorDefault,
 		size: internal.SizeMiddle, insertSp: true, iconPos: IconPlacementStart,
 	}
 	for _, o := range opts {

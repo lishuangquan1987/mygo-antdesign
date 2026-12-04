@@ -18,7 +18,7 @@
 - **Ant Design v6.7.2 parity.** Widget visuals, sizes and interaction states follow antd v6.7.2; every control is tracked in the [parity audit](docs/design/11-antd-audit.md).
 - **Token-driven visuals.** Colors, radii, spacing, type scale, focus ring and disabled states come from a single design-token source — never hard-coded per widget (`go run ./internal/check` enforces this in CI).
 - **Runtime theming.** Light/dark, brand color, and standard/compact density can be switched while the app runs; `theme.Sub` themes a subtree (side-by-side previews, embedded panels).
-- **140 control constructors** (122 themed / complementary widgets plus Typography extras such as keyboard / code blocks, all in `ant/`), covering MyGo's `package ui` surface plus the antd widgets MyGo does not ship.
+- **141 control constructors** (123 themed / complementary widgets plus Typography extras such as keyboard / code blocks, all in `ant/`), covering MyGo's `package ui` surface plus the antd widgets MyGo does not ship.
 - **102 widget pages** with **317 runnable examples** — every snippet is real, compilable source extracted with `go:embed`, and rendered live in the Gallery.
 - **Pixel regression in CI.** 3 Gallery baselines + **1252 per-sample screenshot baselines** (light/dark × standard/compact). Byte-exact on the baseline platform; pixel-tolerance on Linux/macOS.
 - **Design tokens for designers.** Four presets exported as JSON and CSS custom properties (`make tokens`), shipped as a release asset.
@@ -61,7 +61,7 @@ Requires **Go 1.27.3+** (floor set by the pinned MyGo v0.11.1) and a desktop ses
 | --- | --- |
 | Theming | `ant.Apply(c, ant.Dark())`, `ant.Light(ant.WithDensity(ant.Compact))`, `ant.Sub(c, ant.Dark())` |
 | Widgets | `ant.Button(c, "Save", ant.Primary())`, `ant.Table(c, cols, rows)` |
-| Gap widgets | `ant.Tree(c, nodes, ant.TreeDefaultExpand())`, `ant.Upload(c, ant.UploadMultiple(true))` |
+| Gap widgets | `ant.Tree(c, nodes, ant.TreeDefaultExpand())`, `ant.Upload(c, ant.UploadMultiple())` |
 | Icons | `ant.Icon(c, ant.Close, ant.Space(2.5), ant.WithColor(t.TextMuted))` |
 
 > Widgets, theming, gap widgets and icons all live in the one `ant` package (files are grouped by role). Names that would collide are resolved explicitly: icon constants sharing a widget name gain an `Icon` prefix (`ant.IconCalendar`, `ant.IconUpload`), and the old `widgets.Icon` (which takes `*ui.SVG`) is exposed as `ant.SVGIcon`.

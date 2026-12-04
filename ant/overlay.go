@@ -88,11 +88,6 @@ type popconfirmConfig struct {
 	canText   string
 }
 
-// PopconfirmMessage 气泡内的正文（antd content）。
-func PopconfirmMessage(s string) PopconfirmOption {
-	return func(c *popconfirmConfig) { c.message = s }
-}
-
 // PopconfirmOnConfirm 确认回调（antd onConfirm）。
 func PopconfirmOnConfirm(fn func()) PopconfirmOption {
 	return func(c *popconfirmConfig) { c.onConfirm = fn }
@@ -120,15 +115,16 @@ func PopconfirmCancelText(s string) PopconfirmOption {
 }
 
 // Popconfirm 气泡确认（antd Popconfirm）：点击触发器弹出确认气泡，
-// 确认后执行 PopconfirmOnConfirm。正文与回调走 Option（位置参数 ≤ 3，
-// 见 AGENTS.md 2.3）；确认按钮默认主色，PopconfirmDanger 显式开红色：
+// 确认后执行 PopconfirmOnConfirm。message 为必填正文（antd content），
+// 位置参数顺序与 Tooltip(c, text, anchor) 一致；确认按钮默认主色，
+// PopconfirmDanger 显式开红色：
 //
-//	ant.Popconfirm(c, func(c *ui.Context) ui.Element {
+//	ant.Popconfirm(c, "确定删除这一项？", func(c *ui.Context) ui.Element {
 //	    return ant.Button(c, "删除")
-//	}, ant.PopconfirmMessage("确定删除这一项？"), ant.PopconfirmOnConfirm(app.remove))
-func Popconfirm(c *ui.Context, trigger func(*ui.Context) ui.Element,
+//	}, ant.PopconfirmOnConfirm(app.remove))
+func Popconfirm(c *ui.Context, message string, trigger func(*ui.Context) ui.Element,
 	opts ...PopconfirmOption) ui.Element {
-	cfg := &popconfirmConfig{okText: internal.Loc().Ok, canText: internal.Loc().Cancel}
+	cfg := &popconfirmConfig{message: message, okText: internal.Loc().Ok, canText: internal.Loc().Cancel}
 	for _, o := range opts {
 		o(cfg)
 	}
@@ -221,17 +217,32 @@ type ContextMenuItem struct {
 	Danger bool
 }
 
+// ContextMenuOption 定制 ContextMenu。
+type ContextMenuOption func(*contextMenuConfig)
+
+type contextMenuConfig struct{ onSelect func(id string) }
+
+// ContextMenuOnSelect 选择菜单项后的回调，参数为 ContextMenuItem.ID（留空时
+// 为 Label）。
+func ContextMenuOnSelect(fn func(id string)) ContextMenuOption {
+	return func(c *contextMenuConfig) { c.onSelect = fn }
+}
+
 // ContextMenu 右键菜单（antd Dropdown trigger="contextMenu"）：在目标元素上
-// 右键或按菜单键弹出，选择后回调：
+// 右键或按菜单键弹出，选择后经 ContextMenuOnSelect 回调：
 //
 //	ant.ContextMenu(c, func(c *ui.Context) {
 //	    ant.Paragraph(c, "右键这一行")
 //	}, []ant.ContextMenuItem{
 //	    {ID: "rename", Label: "重命名"},
 //	    {ID: "delete", Label: "删除", Danger: true},
-//	}, app.handleMenu)
+//	}, ant.ContextMenuOnSelect(app.handleMenu))
 func ContextMenu(c *ui.Context, target func(*ui.Context),
-	items []ContextMenuItem, onSelect func(id string)) ui.Element {
+	items []ContextMenuItem, opts ...ContextMenuOption) ui.Element {
+	cfg := &contextMenuConfig{}
+	for _, o := range opts {
+		o(cfg)
+	}
 	t := c.Theme()
 	host := ui.Row(c)
 	var targetEl ui.Element
@@ -255,12 +266,12 @@ func ContextMenu(c *ui.Context, target func(*ui.Context),
 			})
 			if item.Clicked() {
 				*open = false
-				if onSelect != nil {
+				if cfg.onSelect != nil {
 					id := it.ID
 					if id == "" {
 						id = it.Label
 					}
-					onSelect(id)
+					cfg.onSelect(id)
 				}
 			}
 		}

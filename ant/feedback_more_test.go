@@ -93,7 +93,7 @@ func TestNotificationAndFloatButton(t *testing.T) {
 		ant.Apply(c, ant.Light())
 		ant.Notification(c, &open, "部署完成", "v0.3.0 已上线")
 		ant.FloatButton(c, ant.FloatOnClick(func() { clicked++ }),
-			ant.FloatShape(ant.FloatSquare), ant.FloatContent("↑"), ant.FloatTooltip("回到顶部"))
+			ant.FloatShape(ant.FloatShapeSquare), ant.FloatContent("↑"), ant.FloatTooltip("回到顶部"))
 	}
 	tt := ui.NewTester(view, 640, 400)
 	tt.Frame()
@@ -113,10 +113,10 @@ func TestAnchorSelects(t *testing.T) {
 	selected := ""
 	view := func(c *ui.Context) {
 		ant.Apply(c, ant.Light())
-		ant.Anchor(c, []ant.AnchorItem{
+		ant.Anchor(c, &active, []ant.AnchorItem{
 			{ID: "intro", Label: "介绍"},
 			{ID: "usage", Label: "用法"},
-		}, &active, ant.AnchorOnSelect(func(id string) { selected = id }))
+		}, ant.AnchorOnSelect(func(id string) { selected = id }))
 	}
 	tt := ui.NewTester(view, 320, 240)
 	tt.Frame()

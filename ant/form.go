@@ -27,7 +27,7 @@ func Form(c *ui.Context, fn func(), opts ...FormOption) ui.Element {
 	}
 	formLayoutsPush(cfg)
 	defer formLayoutsPop()
-	if cfg.inline {
+	if cfg.layout == FormLayoutInline {
 		row := ui.Row(c).FillWidth().Wrap().Gap(t.Space(3)).AlignItems(ui.End)
 		row.Children(fn)
 		return row
@@ -38,20 +38,31 @@ func Form(c *ui.Context, fn func(), opts ...FormOption) ui.Element {
 // FormOption 定制表单布局。
 type FormOption func(*formConfig)
 
+// FormLayoutKind 表单布局（antd layout）。
+type FormLayoutKind string
+
+const (
+	// FormLayoutVertical 纵向（默认）：标签在上、控件在下。
+	FormLayoutVertical FormLayoutKind = ""
+	// FormLayoutHorizontal 水平：标签右对齐占固定宽度（FormLabelWidth，默认
+	// 24 单位），控件占剩余宽度。
+	FormLayoutHorizontal FormLayoutKind = "horizontal"
+	// FormLayoutInline 行内：字段横向排列并自动换行，适合工具条式的筛选条件。
+	FormLayoutInline FormLayoutKind = "inline"
+)
+
 type formConfig struct {
-	horizontal bool
+	layout     FormLayoutKind
 	labelWidth float32 // 标签列宽（主题单位），水平布局时生效
-	inline     bool    // 行内表单：字段横向排列、自动换行
 }
 
-// FormLayoutInline 行内表单（antd layout="inline"）：字段横向排列并自动
-// 换行，适合工具条式的筛选条件。
-func FormLayoutInline() FormOption { return func(c *formConfig) { c.inline = true } }
+// FormLayout 设置表单布局（antd layout）：FormLayoutVertical（默认）/
+// FormLayoutHorizontal / FormLayoutInline。
+func FormLayout(l FormLayoutKind) FormOption { return func(c *formConfig) { c.layout = l } }
 
-// FormLayoutHorizontal 水平表单（antd layout="horizontal"）：标签右对齐
-// 占固定宽度，控件占剩余宽度。纵向（默认）时标签在上、控件在下。
-func FormLayoutHorizontal(labelWidth float32) FormOption {
-	return func(c *formConfig) { c.horizontal, c.labelWidth = true, labelWidth }
+// FormLabelWidth 水平布局时标签列的宽度（主题单位数，默认 24）。
+func FormLabelWidth(units float32) FormOption {
+	return func(c *formConfig) { c.labelWidth = units }
 }
 
 // formLayouts 表单布局栈：FormItem 在构建期间读取栈顶配置。与
@@ -106,9 +117,8 @@ type FormRule struct {
 	Required bool
 	// MinLen / MaxLen 字符数（按 rune 计，0 表示不限制）。
 	MinLen, MaxLen int
-	// Pattern 正则匹配；PatternHint 为不匹配时的文案。
-	Pattern     *regexp.Regexp
-	PatternHint string
+	// Pattern 正则匹配；不匹配时的文案用 Message（留空时用默认提示）。
+	Pattern *regexp.Regexp
 	// Check 自定义判定；返回 false 即失败。
 	Check func(string) bool
 	// Message 统一错误文案（留空时按规则生成默认文案）。
@@ -142,9 +152,6 @@ func (r FormRule) validate(v string) string {
 	}
 	if r.Pattern != nil && !r.Pattern.MatchString(s) {
 		if msg == "" {
-			msg = r.PatternHint
-		}
-		if msg == "" {
 			msg = internal.Loc().FormPattern
 		}
 		return msg
@@ -168,8 +175,8 @@ func FormItemHelp(s string) FormItemOption {
 	return func(c *formItemConfig) { c.help = s }
 }
 
-// FormItemError 控件下方的错误文字（antd validateStatus="error"）。
-func FormItemError(s string) FormItemOption {
+// FormItemErrorText 控件下方的错误文字（antd validateStatus="error"）。
+func FormItemErrorText(s string) FormItemOption {
 	return func(c *formItemConfig) { c.err = s }
 }
 
@@ -178,7 +185,7 @@ func FormItemError(s string) FormItemOption {
 //	ant.FormItem(c, "邮箱", func() { ant.TextInput(c, &app.email) },
 //	    ant.FormItemRequired(true),
 //	    ant.FormItemValue(func() string { return app.email }),
-//	    ant.FormItemRules(ant.FormRule{Pattern: emailRe, PatternHint: "邮箱格式不正确"}))
+//	    ant.FormItemRules(ant.FormRule{Pattern: emailRe, Message: "邮箱格式不正确"}))
 func FormItemValue(get func() string) FormItemOption {
 	return func(c *formItemConfig) { c.value = get }
 }
@@ -252,7 +259,7 @@ func FormItem(c *ui.Context, label string, fn func(), opts ...FormItemOption) ui
 	// 标签行：水平表单右对齐并定宽；纵向表单靠左、占满一行。
 	labelRow := func(c *ui.Context) ui.Element {
 		row := ui.Row(c).AlignItems(ui.Center).Gap(t.Space(1))
-		if fc.horizontal {
+		if fc.layout == FormLayoutHorizontal {
 			row.Width(t.Space(fc.labelWidth)).Justify(ui.End)
 		}
 		row.Children(func() {
@@ -284,7 +291,7 @@ func FormItem(c *ui.Context, label string, fn func(), opts ...FormItemOption) ui
 		}
 	}
 
-	if fc.inline {
+	if fc.layout == FormLayoutInline {
 		// 行内：每个字段是一个自适应宽度的小行，外层 Form 用 Wrap 排列。
 		field := ui.Row(c).AlignItems(ui.Center).Gap(t.Space(2))
 		field.Children(func() {
@@ -298,7 +305,7 @@ func FormItem(c *ui.Context, label string, fn func(), opts ...FormItemOption) ui
 		return field
 	}
 
-	if fc.horizontal {
+	if fc.layout == FormLayoutHorizontal {
 		// 水平：左标签 + 右侧控件列（标签与控件顶部对齐）。
 		item.Gap(t.Space(0))
 		item.Children(func() {

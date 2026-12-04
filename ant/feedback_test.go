@@ -15,12 +15,12 @@ func TestAlertVariantsAndClose(t *testing.T) {
 		ant.Apply(c, ant.Light())
 		col := ui.Column(c).Gap(8).FillWidth()
 		col.Children(func() {
-			ant.Alert(c, "信息提示", ant.AlertTypeOpt(ant.AlertInfo),
+			ant.Alert(c, "信息提示", ant.AlertType(ant.StatusInfo),
 				ant.AlertDescription("这是一条信息"))
-			ant.Alert(c, "保存成功", ant.AlertTypeOpt(ant.AlertSuccess))
-			ant.Alert(c, "磁盘空间不足", ant.AlertTypeOpt(ant.AlertWarning))
-			ant.Alert(c, "连接失败", ant.AlertTypeOpt(ant.AlertError))
-			ant.Alert(c, "可关闭的提示", ant.AlertClosable(func() { closed++ }))
+			ant.Alert(c, "保存成功", ant.AlertType(ant.StatusSuccess))
+			ant.Alert(c, "磁盘空间不足", ant.AlertType(ant.StatusWarning))
+			ant.Alert(c, "连接失败", ant.AlertType(ant.StatusError))
+			ant.Alert(c, "可关闭的提示", ant.AlertClosable(), ant.AlertOnClose(func() { closed++ }))
 		})
 	}
 	tt := ui.NewTester(view, 480, 400)
@@ -51,8 +51,8 @@ func TestModalOpenAndActions(t *testing.T) {
 			func() {
 				ant.Paragraph(c, "此操作不可撤销，是否继续？")
 			},
-			ant.OnOk(func() { okCount++ }),
-			ant.OnCancel(func() { cancelCount++ }))
+			ant.ModalOnOk(func() { okCount++ }),
+			ant.ModalOnCancel(func() { cancelCount++ }))
 	}
 	tt := ui.NewTester(view, 640, 400)
 	tt.Frame()
@@ -72,7 +72,7 @@ func TestModalCancel(t *testing.T) {
 	open, cancelCount := true, 0
 	view := func(c *ui.Context) {
 		ant.Apply(c, ant.Light())
-		ant.Modal(c, &open, "取消测试", func() {}, ant.OnCancel(func() { cancelCount++ }))
+		ant.Modal(c, &open, "取消测试", func() {}, ant.ModalOnCancel(func() { cancelCount++ }))
 	}
 	tt := ui.NewTester(view, 480, 320)
 	tt.Frame()
@@ -132,7 +132,7 @@ func TestFeedbackFollowsThemeAndDensity(t *testing.T) {
 			ant.Apply(c, token)
 			col := ui.Column(c).Gap(8).FillWidth()
 			col.Children(func() {
-				ant.Alert(c, "提示", ant.AlertTypeOpt(ant.AlertWarning))
+				ant.Alert(c, "提示", ant.AlertType(ant.StatusWarning))
 				ant.Progress(c, 42)
 				ant.Spinner(c, ant.SpinnerTip("加载中"))
 				ant.Modal(c, &open, "弹窗", func() { ant.Paragraph(c, "内容") })

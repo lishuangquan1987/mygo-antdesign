@@ -94,7 +94,7 @@ Carousel/QRCode/Cascader/TreeSelect）均已在 `ant/` 落地，并配有
 ## 四、缺口控件统一开发规范
 
 1. **位置**：与原生控件同族的与对应控件同文件（如 Pagination、Steps、Alert）；跨多个原语的复杂组合各自一个文件（如 Tree、Upload、Transfer），都在 `ant/` 下。
-2. **签名**：函数式选项 + 贴近原生，例如 `ant.Pagination(c, &page, total, ant.OnPageChange(fn))`、`ant.Cascader(c, &path, nodes, ant.CascaderOnChange(fn))`。
+2. **签名**：函数式选项 + 贴近原生，例如 `ant.Pagination(c, &page, total, ant.PaginationOnChange(fn))`、`ant.Cascader(c, &path, nodes, ant.CascaderOnChange(fn))`。
 3. **主题**：与换肤控件共用同一套 Token，禁止硬编码颜色；`internal/check` 会扫描 `ant/` 的非测试代码。
 4. **密度**：必须同时支持标准/紧凑（间距走 `t.Space` / `t.Rem`，见 [05](05-compact-density.md)）。
 5. **无障碍**：基于 Base 的实现天然带键盘与朗读；纯组合控件需补 `Role` / `Label`。

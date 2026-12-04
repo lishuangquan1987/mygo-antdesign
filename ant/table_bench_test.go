@@ -61,7 +61,7 @@ func BenchmarkTable1kVirtual(b *testing.B) {
 func BenchmarkSkeleton(b *testing.B) {
 	view := func(c *ui.Context) {
 		ant.Apply(c, ant.Light())
-		ant.Skeleton(c, ant.SkeletonAvatar(true))
+		ant.Skeleton(c, ant.SkeletonAvatar())
 	}
 	b.ReportAllocs()
 	for i := 0; i < b.N; i++ {

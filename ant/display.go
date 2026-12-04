@@ -8,18 +8,19 @@ import (
 	"github.com/lishuangquan1987/mygo-antdesign/internal"
 )
 
-// TagColor 标签预设色系（antd Tag 的 color 属性常用子集）。
-type TagColor string
+// tagColor 标签预设色系（antd Tag 的 color 属性常用子集）。包内类型：外部经
+// TagSuccess / TagWarning 等 Option 设置，不直接使用枚举值。
+type tagColor string
 
 const (
-	TagColorDefault TagColor = "default"
-	TagColorSuccess TagColor = "success"
-	TagColorWarning TagColor = "warning"
-	TagColorError   TagColor = "error"
-	TagColorPrimary TagColor = "primary"
-	TagColorMagenta TagColor = "magenta"
-	TagColorCyan    TagColor = "cyan"
-	TagColorGold    TagColor = "gold"
+	tagColorDefault tagColor = "default"
+	tagColorSuccess tagColor = "success"
+	tagColorWarning tagColor = "warning"
+	tagColorError   tagColor = "error"
+	tagColorPrimary tagColor = "primary"
+	tagColorMagenta tagColor = "magenta"
+	tagColorCyan    tagColor = "cyan"
+	tagColorGold    tagColor = "gold"
 )
 
 // tagColors 语义色到主题色的映射：antd 的彩色标签是「淡底 + 深字 +
@@ -28,27 +29,27 @@ type tagPalette struct {
 	Bg, Fg, Border ui.Color
 }
 
-func tagPal(t *ui.Theme, col TagColor) tagPalette {
+func tagPal(t *ui.Theme, col tagColor) tagPalette {
 	// 淡底以容器色（Surface）为混合基准，而不是页面底色：暗色下页面底色
 	// 是纯黑，混出来的标签底比卡片还深，标签形状会消失。
 	switch col {
-	case TagColorSuccess:
+	case tagColorSuccess:
 		return tagPalette{BgColor(t, t.Success), t.Success, BorderColor(t, t.Success)}
-	case TagColorWarning:
+	case tagColorWarning:
 		return tagPalette{BgColor(t, t.Warning), t.Warning, BorderColor(t, t.Warning)}
-	case TagColorError:
+	case tagColorError:
 		return tagPalette{BgColor(t, t.Danger), t.Danger, BorderColor(t, t.Danger)}
-	case TagColorPrimary:
+	case tagColorPrimary:
 		return tagPalette{BgColor(t, t.Accent), t.Accent, BorderColor(t, t.Accent)}
-	case TagColorMagenta:
+	case tagColorMagenta:
 		// antd magenta-6 / -1；从 Danger 与 Warning 混出洋红调。
 		m := t.Danger.Mix(t.Warning, 0.4)
 		return tagPalette{m.Mix(t.Surface, 0.85), m, m.Mix(t.Surface, 0.6)}
-	case TagColorCyan:
+	case tagColorCyan:
 		// antd cyan-6 / -1；从 Success 与 Accent 混出青色调。
 		m := t.Success.Mix(t.Accent, 0.5)
 		return tagPalette{m.Mix(t.Surface, 0.85), m, m.Mix(t.Surface, 0.6)}
-	case TagColorGold:
+	case tagColorGold:
 		m := t.Warning
 		return tagPalette{m.Mix(t.Surface, 0.88), m.Mix(t.Text, 0.15), m.Mix(t.Surface, 0.65)}
 	default:
@@ -56,12 +57,13 @@ func tagPal(t *ui.Theme, col TagColor) tagPalette {
 	}
 }
 
-// Tag 标签（antd Tag）。closable 时在标签尾部显示关闭按钮并触发 OnClose：
+// Tag 标签（antd Tag）。TagClosable 时在标签尾部显示关闭按钮并触发
+// TagOnClose：
 //
 //	ant.Tag(c, "进行中", ant.TagSuccess())
-//	ant.Tag(c, "可关闭", ant.TagClosable(func() { app.remove(id) }))
+//	ant.Tag(c, "可关闭", ant.TagClosable(), ant.TagOnClose(func() { app.remove(id) }))
 func Tag(c *ui.Context, text string, opts ...TagOption) ui.Element {
-	cfg := &tagConfig{color: TagColorDefault}
+	cfg := &tagConfig{color: tagColorDefault}
 	for _, o := range opts {
 		o(cfg)
 	}
@@ -99,34 +101,37 @@ func Tag(c *ui.Context, text string, opts ...TagOption) ui.Element {
 type TagOption func(*tagConfig)
 
 type tagConfig struct {
-	color    TagColor
+	color    tagColor
 	closable bool
 	onClose  func()
 }
 
 // TagSuccess 成功色标签。
-func TagSuccess() TagOption { return func(c *tagConfig) { c.color = TagColorSuccess } }
+func TagSuccess() TagOption { return func(c *tagConfig) { c.color = tagColorSuccess } }
 
 // TagWarning 警告色标签。
-func TagWarning() TagOption { return func(c *tagConfig) { c.color = TagColorWarning } }
+func TagWarning() TagOption { return func(c *tagConfig) { c.color = tagColorWarning } }
 
 // TagError 错误色标签。
-func TagError() TagOption { return func(c *tagConfig) { c.color = TagColorError } }
+func TagError() TagOption { return func(c *tagConfig) { c.color = tagColorError } }
 
 // TagPrimary 品牌色标签。
-func TagPrimary() TagOption { return func(c *tagConfig) { c.color = TagColorPrimary } }
+func TagPrimary() TagOption { return func(c *tagConfig) { c.color = tagColorPrimary } }
 
 // TagMagenta 洋红标签。
-func TagMagenta() TagOption { return func(c *tagConfig) { c.color = TagColorMagenta } }
+func TagMagenta() TagOption { return func(c *tagConfig) { c.color = tagColorMagenta } }
 
 // TagCyan 青色标签。
-func TagCyan() TagOption { return func(c *tagConfig) { c.color = TagColorCyan } }
+func TagCyan() TagOption { return func(c *tagConfig) { c.color = tagColorCyan } }
 
 // TagGold 金色标签。
-func TagGold() TagOption { return func(c *tagConfig) { c.color = TagColorGold } }
+func TagGold() TagOption { return func(c *tagConfig) { c.color = tagColorGold } }
 
-// TagClosable 可关闭标签，关闭时回调。
-func TagClosable(fn func()) TagOption { return func(c *tagConfig) { c.closable, c.onClose = true, fn } }
+// TagClosable 可关闭标签（显示关闭按钮）；关闭时的回调用 TagOnClose。
+func TagClosable() TagOption { return func(c *tagConfig) { c.closable = true } }
+
+// TagOnClose 点击关闭按钮时的回调（antd onClose；需同时 TagClosable）。
+func TagOnClose(fn func()) TagOption { return func(c *tagConfig) { c.onClose = fn } }
 
 // BadgeOption 定制计数徽标。
 type BadgeOption func(*badgeConfig)
@@ -348,7 +353,7 @@ func Card(c *ui.Context, title string, body func(), opts ...CardOption) ui.Eleme
 	el.Children(func() {
 		if title != "" || cfg.extra != nil {
 			headPadV, headPadH := t.Space(4), t.Space(6)
-			if cfg.small {
+			if cfg.size == Small {
 				headPadV, headPadH = t.Space(2), t.Space(4)
 			}
 			head := ui.Row(c).FillWidth().
@@ -358,7 +363,7 @@ func Card(c *ui.Context, title string, body func(), opts ...CardOption) ui.Eleme
 			head.Children(func() {
 				if title != "" {
 					titleEl := ui.Text(c, title).FontWeight(600).TextColor(t.Text)
-					if cfg.small {
+					if cfg.size == Small {
 						titleEl.FontSize(t.FontSize)
 					} else {
 						titleEl.FontSize(internal.ControlFont(t, Large))
@@ -374,7 +379,7 @@ func Card(c *ui.Context, title string, body func(), opts ...CardOption) ui.Eleme
 			line.Children(func() {})
 		}
 		contentPad := t.Space(6)
-		if cfg.small {
+		if cfg.size == Small {
 			contentPad = t.Space(4)
 		}
 		content := ui.Column(c).FillWidth().Padding(contentPad).Gap(t.Space(2))
@@ -400,7 +405,7 @@ type cardConfig struct {
 	actions   func(*ui.Context)
 	bordered  bool
 	hoverable bool
-	small     bool
+	size      SizeKind
 }
 
 // CardBordered 是否显示边框（antd bordered，默认 true）。
@@ -409,8 +414,9 @@ func CardBordered(b bool) CardOption { return func(c *cardConfig) { c.bordered =
 // CardHoverable 悬停时抬升阴影（antd hoverable）。
 func CardHoverable() CardOption { return func(c *cardConfig) { c.hoverable = true } }
 
-// CardSmall 紧凑内边距（antd size="small"）：头尾与内容区都收紧。
-func CardSmall() CardOption { return func(c *cardConfig) { c.small = true } }
+// CardSize 设置尺寸档（antd size）：Small 为紧凑内边距（头尾与内容区都
+// 收紧），默认中档。
+func CardSize(s SizeKind) CardOption { return func(c *cardConfig) { c.size = s } }
 
 // CardExtra 头部右侧附加内容。
 func CardExtra(fn func(*ui.Context)) CardOption { return func(c *cardConfig) { c.extra = fn } }

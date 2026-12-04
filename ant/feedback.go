@@ -22,25 +22,17 @@ const (
 	StatusError   Status = "error"
 )
 
-// AlertType 提示条级别（antd Alert 的 type）。是 Status 的类型别名：
-// 历史常量 AlertInfo 等与 StatusInfo 同值，可混用。
-type AlertType = Status
-
-const (
-	AlertInfo    = StatusInfo
-	AlertSuccess = StatusSuccess
-	AlertWarning = StatusWarning
-	AlertError   = StatusError
-)
+// Alert 的级别直接用 ant.Status（StatusInfo / StatusSuccess / StatusWarning /
+// StatusError），与 Message / Notify 共用同一组常量。
 
 // alertPalette 级别 → 主题语义色。
-func alertColor(t *ui.Theme, typ AlertType) ui.Color {
+func alertColor(t *ui.Theme, typ Status) ui.Color {
 	switch typ {
-	case AlertSuccess:
+	case StatusSuccess:
 		return t.Success
-	case AlertWarning:
+	case StatusWarning:
 		return t.Warning
-	case AlertError:
+	case StatusError:
 		return t.Danger
 	default:
 		return t.Accent
@@ -49,7 +41,7 @@ func alertColor(t *ui.Theme, typ AlertType) ui.Color {
 
 // alertGlyph 绘制级别图标（antd 默认 outlined 图标：CheckCircleOutlined 等）：
 // 1.5px 语义色圆环 + 居中的勾 / 叉 / 感叹号 / 信息点。
-func alertGlyph(c *ui.Context, typ AlertType, fg ui.Color) {
+func alertGlyph(c *ui.Context, typ Status, fg ui.Color) {
 	t := c.Theme()
 	size := t.Space(4)
 	g := ui.Box(c).Size(size, size).Center()
@@ -58,11 +50,11 @@ func alertGlyph(c *ui.Context, typ AlertType, fg ui.Color) {
 	})
 	g.Children(func() {
 		switch typ {
-		case AlertSuccess:
+		case StatusSuccess:
 			Icon(c, Check, size*0.5, WithColor(fg))
-		case AlertError:
+		case StatusError:
 			Icon(c, Close, size*0.45, WithColor(fg))
-		case AlertWarning:
+		case StatusWarning:
 			g2 := ui.Box(c).Fill().Draw(func(p *ui.Painter, r ui.Rect) {
 				w := r.W * 0.16
 				p.Fill(ui.Rect{X: r.X + (r.W-w)/2, Y: r.Y + r.H*0.2, W: w, H: r.H * 0.38}, fg, w/2)
@@ -86,7 +78,7 @@ func alertGlyph(c *ui.Context, typ AlertType, fg ui.Color) {
 type AlertOption func(*alertConfig)
 
 type alertConfig struct {
-	typ         AlertType
+	typ         Status
 	description string
 	closable    bool
 	onClose     func()
@@ -100,22 +92,24 @@ func AlertBanner() AlertOption { return func(c *alertConfig) { c.banner = true }
 // AlertShowIcon 是否显示语义图标（antd showIcon）。默认显示。
 func AlertShowIcon(b bool) AlertOption { return func(c *alertConfig) { c.showIcon = b } }
 
-// AlertTypeOpt 设置级别。
-func AlertTypeOpt(typ AlertType) AlertOption { return func(c *alertConfig) { c.typ = typ } }
+// AlertType 设置级别（antd type）：StatusInfo（默认）/ StatusSuccess /
+// StatusWarning / StatusError。
+func AlertType(typ Status) AlertOption { return func(c *alertConfig) { c.typ = typ } }
 
 // AlertDescription 补充说明（第二行小字）。
 func AlertDescription(s string) AlertOption { return func(c *alertConfig) { c.description = s } }
 
-// AlertClosable 可关闭，关闭时回调。
-func AlertClosable(fn func()) AlertOption {
-	return func(c *alertConfig) { c.closable, c.onClose = true, fn }
-}
+// AlertClosable 显示关闭按钮（antd closable）；关闭时的回调用 AlertOnClose。
+func AlertClosable() AlertOption { return func(c *alertConfig) { c.closable = true } }
+
+// AlertOnClose 点击关闭按钮时的回调（antd onClose；需同时 AlertClosable）。
+func AlertOnClose(fn func()) AlertOption { return func(c *alertConfig) { c.onClose = fn } }
 
 // Alert 提示条（antd Alert）：淡底、彩色图标与标题，可带说明与关闭：
 //
-//	ant.Alert(c, "保存成功", ant.AlertTypeOpt(ant.AlertSuccess), ant.AlertDescription("配置已写入 server.json"))
+//	ant.Alert(c, "保存成功", ant.AlertType(ant.StatusSuccess), ant.AlertDescription("配置已写入 server.json"))
 func Alert(c *ui.Context, title string, opts ...AlertOption) ui.Element {
-	cfg := &alertConfig{typ: AlertInfo, showIcon: true}
+	cfg := &alertConfig{typ: StatusInfo, showIcon: true}
 	for _, o := range opts {
 		o(cfg)
 	}
@@ -196,27 +190,27 @@ type modalConfig struct {
 	hideCancel bool
 }
 
-// OkText 确认按钮文字（默认「确定」）。
-func OkText(s string) ModalOption { return func(c *modalConfig) { c.okText = s } }
+// ModalOkText 确认按钮文字（默认「确定」）。
+func ModalOkText(s string) ModalOption { return func(c *modalConfig) { c.okText = s } }
 
-// CancelText 取消按钮文字（默认「取消」）。
-func CancelText(s string) ModalOption { return func(c *modalConfig) { c.cancelText = s } }
+// ModalCancelText 取消按钮文字（默认「取消」）。
+func ModalCancelText(s string) ModalOption { return func(c *modalConfig) { c.cancelText = s } }
 
-// OnOk 点击确认回调（之后自动关闭）。
-func OnOk(fn func()) ModalOption { return func(c *modalConfig) { c.onOk = fn } }
+// ModalOnOk 点击确认回调（之后自动关闭）。
+func ModalOnOk(fn func()) ModalOption { return func(c *modalConfig) { c.onOk = fn } }
 
-// OnCancel 点击取消 / 遮罩 / Esc 回调。
-func OnCancel(fn func()) ModalOption { return func(c *modalConfig) { c.onCancel = fn } }
+// ModalOnCancel 点击取消 / 遮罩 / Esc 回调。
+func ModalOnCancel(fn func()) ModalOption { return func(c *modalConfig) { c.onCancel = fn } }
 
-// HideCancel 隐藏取消按钮（确认对话框）。
-func HideCancel() ModalOption { return func(c *modalConfig) { c.hideCancel = true } }
+// ModalHideCancel 隐藏取消按钮（确认对话框）。
+func ModalHideCancel() ModalOption { return func(c *modalConfig) { c.hideCancel = true } }
 
 // Modal 模态对话框（antd Modal）。open 由调用方持有；点击遮罩或 Esc 由
-// MyGo 原语自动关闭（*open 置 false 并触发 OnCancel）：
+// MyGo 原语自动关闭（*open 置 false 并触发 ModalOnCancel）：
 //
 //	ant.Modal(c, &app.confirmOpen, "确认删除", func() {
 //	    ant.Paragraph(c, "删除后不可恢复。")
-//	}, ant.OnOk(app.doRemove), ant.OkText("删除"))
+//	}, ant.ModalOnOk(app.doRemove), ant.ModalOkText("删除"))
 func Modal(c *ui.Context, open *bool, title string, body func(), opts ...ModalOption) ui.Element {
 	cfg := &modalConfig{okText: internal.Loc().Ok, cancelText: internal.Loc().Cancel}
 	for _, o := range opts {
@@ -463,18 +457,16 @@ type ProgressOption func(*progressConfig)
 
 type progressConfig struct {
 	showText bool
-	status   ProgressStatus
+	status   Status
 }
 
-// ProgressShowText 在条尾显示百分比（默认已开启，无需显式传入）。
-func ProgressShowText() ProgressOption { return func(c *progressConfig) { c.showText = true } }
-
-// ProgressHideText 隐藏条尾百分比（antd showInfo={false}）。
+// ProgressHideText 隐藏条尾百分比（antd showInfo={false}；默认显示）。
 func ProgressHideText() ProgressOption { return func(c *progressConfig) { c.showText = false } }
 
-// ProgressLine 线形进度条（antd Progress）。value 0–100：
+// Progress 线形进度条（antd Progress）。value 0–100（超出部分按 0 / 100 截断；
+// 与原生 ui.Progress 取 0..1、负值表示活动条不同）：
 //
-//	ant.Progress(c, 68, ant.ProgressShowText()).FillWidth()
+//	ant.Progress(c, 68).FillWidth()
 func Progress(c *ui.Context, value float64, opts ...ProgressOption) ui.Element {
 	cfg := &progressConfig{showText: true}
 	for _, o := range opts {
@@ -482,7 +474,7 @@ func Progress(c *ui.Context, value float64, opts ...ProgressOption) ui.Element {
 	}
 	t := c.Theme()
 
-	frac := value / 100 // antd Progress 原语接收 0..1
+	frac := value / 100
 	if frac < 0 {
 		frac = 0
 	}
@@ -492,9 +484,9 @@ func Progress(c *ui.Context, value float64, opts ...ProgressOption) ui.Element {
 	// 状态色（antd status）：成功绿 / 异常红 / 默认主色。轨道用浅填充色。
 	barColor := t.Accent
 	switch cfg.status {
-	case ProgressSuccess:
+	case StatusSuccess:
 		barColor = t.Success
-	case ProgressError:
+	case StatusError:
 		barColor = t.Danger
 	}
 
@@ -510,10 +502,10 @@ func Progress(c *ui.Context, value float64, opts ...ProgressOption) ui.Element {
 		})
 		if cfg.showText {
 			switch cfg.status {
-			case ProgressSuccess:
+			case StatusSuccess:
 				// antd：状态为 success / error 时以图标代替百分比文字。
 				Icon(c, Check, t.FontSize, WithColor(t.Success))
-			case ProgressError:
+			case StatusError:
 				Icon(c, Close, t.FontSize, WithColor(t.Danger))
 			default:
 				pct := int(value + 0.5)
@@ -525,10 +517,11 @@ func Progress(c *ui.Context, value float64, opts ...ProgressOption) ui.Element {
 }
 
 // Confirm 确认对话框的便捷封装（antd Modal.confirm 观感，与 ant.Modal
-// 同一套自绘样式）：取消 + 确认两个按钮。
-func Confirm(c *ui.Context, open *bool, title, message string, opts ...ModalOption) {
+// 同一套自绘样式）：取消 + 确认两个按钮。返回 Modal 的元素，便于调用方继续
+// 组合（不需要时可忽略返回值）。
+func Confirm(c *ui.Context, open *bool, title, message string, opts ...ModalOption) ui.Element {
 	t := c.Theme()
-	Modal(c, open, title, func() {
+	return Modal(c, open, title, func() {
 		ui.Text(c, message).TextColor(t.Text).FontSize(t.FontSize)
 	}, opts...)
 }
@@ -571,17 +564,9 @@ func Spinner(c *ui.Context, opts ...SpinnerOption) ui.Element {
 	return row
 }
 
-// ProgressStatus 进度条状态（antd status）。
-type ProgressStatus string
-
-const (
-	ProgressNormal  ProgressStatus = "normal"
-	ProgressSuccess ProgressStatus = "success"
-	ProgressError   ProgressStatus = "error"
-)
-
-// ProgressStatusOpt 设置进度条状态（成功/错误使用语义色）。
-func ProgressStatusOpt(s ProgressStatus) ProgressOption {
+// ProgressStatus 设置进度条状态（antd status）：StatusSuccess / StatusError 使用
+// 语义色并以图标代替百分比，其余（含零值 StatusInfo）为默认主色。
+func ProgressStatus(s Status) ProgressOption {
 	return func(c *progressConfig) { c.status = s }
 }
 
@@ -589,7 +574,7 @@ func ProgressStatusOpt(s ProgressStatus) ProgressOption {
 // 风格的 Draw 回调绘制底环 + 进度弧，中心显示百分比：
 //
 //	ant.ProgressCircle(c, 68)
-//	ant.ProgressCircle(c, 100, ant.ProgressStatusOpt(ant.ProgressSuccess))
+//	ant.ProgressCircle(c, 100, ant.ProgressStatus(ant.StatusSuccess))
 func ProgressCircle(c *ui.Context, value float64, opts ...ProgressOption) ui.Element {
 	cfg := &progressConfig{showText: true}
 	for _, o := range opts {
@@ -598,9 +583,9 @@ func ProgressCircle(c *ui.Context, value float64, opts ...ProgressOption) ui.Ele
 	t := c.Theme()
 	col := t.Accent
 	switch cfg.status {
-	case ProgressSuccess:
+	case StatusSuccess:
 		col = t.Success
-	case ProgressError:
+	case StatusError:
 		col = t.Danger
 	}
 	size := t.Space(30)

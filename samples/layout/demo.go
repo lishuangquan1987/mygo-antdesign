@@ -94,7 +94,7 @@ func Demo() samples.WidgetDemo {
 			},
 			{
 				Title:       "弹性列方向",
-				Description: "FlexColumn 切换主轴为纵向，FlexGrow 控制占比。",
+				Description: "FlexVertical 切换主轴为纵向，FlexGrow 控制占比。",
 				Code:        samples.Extract(demoSrc, "flexcolumn"),
 				View:        FlexColumnDemo,
 				Page:        "Flex",
@@ -150,7 +150,7 @@ func Demo() samples.WidgetDemo {
 			},
 			{
 				Title:       "大间距",
-				Description: "GapUnits(4) 拉开元素间距。",
+				Description: "SpaceGap(4) 拉开元素间距。",
 				Code:        samples.Extract(demoSrc, "spacegap4"),
 				View:        SpaceGap4Demo,
 				Page:        "Space",
@@ -238,7 +238,7 @@ func SpaceDemo(c *ui.Context) {
 			ant.Button(c, "默认")
 			ant.Button(c, "确定", ant.Primary())
 		})
-		small := ant.Space(c, ant.Gap(ant.SpaceSmall), ant.SpaceVertical(),
+		small := ant.Space(c, ant.SpaceSize(ant.Small), ant.SpaceVertical(),
 			ant.SpaceAlign(ui.Start), ant.SpaceFillWidth())
 		small.Children(func() {
 			ant.Paragraph(c, "纵向小间距一")
@@ -256,16 +256,16 @@ func FlexDemo(c *ui.Context) {
 		head := ant.Flex(c, ant.FlexJustify(ui.SpaceBetween), ant.FlexAlign(ui.Center), ant.FlexFill())
 		head.Children(func() {
 			ant.Title(c, "用户管理", ant.H4)
-			ant.Space(c, ant.GapUnits(1)).Children(func() {
-				ant.Button(c, "刷新", ant.Text())
+			ant.Space(c, ant.SpaceGap(1)).Children(func() {
+				ant.Button(c, "刷新", ant.ButtonText())
 				ant.Button(c, "新建", ant.Primary())
 			})
 		})
 		wrap := ant.Flex(c, ant.FlexWrap(), ant.FlexGap(2), ant.FlexFill())
 		wrap.Children(func() {
-			ant.Button(c, "筛选条件一", ant.Text())
-			ant.Button(c, "筛选条件二", ant.Text())
-			ant.Button(c, "筛选条件三", ant.Text())
+			ant.Button(c, "筛选条件一", ant.ButtonText())
+			ant.Button(c, "筛选条件二", ant.ButtonText())
+			ant.Button(c, "筛选条件三", ant.ButtonText())
 		})
 	})
 }
@@ -274,7 +274,7 @@ func FlexDemo(c *ui.Context) {
 
 // sample:grid
 func GridDemo(c *ui.Context) {
-	grid := ant.Grid(c, 3)
+	grid := ant.Grid(c, ant.GridColumns(3))
 	grid.Children(func() {
 		for _, name := range []string{"概览", "明细", "统计"} {
 			ant.Title(c, name, ant.H5)
@@ -305,16 +305,16 @@ func FloatButtonDemo(c *ui.Context) {
 	count := ui.Local(host, "ant.sample.layout.float", func() int { return 0 })
 	host.Children(func() {
 		ant.Paragraph(c, "悬浮按钮固定在窗口右下角（右 24 / 下 48），默认白底描边 + File 图标。")
-		ant.Paragraph(c, "点击次数："+strconv.Itoa(*count), ant.Secondary())
+		ant.Paragraph(c, "点击次数："+strconv.Itoa(*count), ant.TextSecondary())
 		// 基本：默认类型 + 气泡提示；点击计数。
 		ant.FloatButton(c, ant.FloatOnClick(func() { *count++ }), ant.FloatTooltip("帮助"),
-			ant.FloatButtonOffset(14, 12))
+			ant.FloatOffset(14, 12))
 		// 类型：primary 主色实底。
 		ant.FloatButton(c, ant.FloatPrimary(), ant.FloatIcon(ant.QuestionCircle), ant.FloatOnClick(func() { *count++ }),
-			ant.FloatButtonOffset(24, 12))
+			ant.FloatOffset(24, 12))
 		// 形状：square + 文字内容（仅 square 支持 content）。
-		ant.FloatButton(c, ant.FloatShape(ant.FloatSquare), ant.FloatContent("HELP"), ant.FloatOnClick(func() { *count++ }),
-			ant.FloatButtonOffset(34, 12))
+		ant.FloatButton(c, ant.FloatShape(ant.FloatShapeSquare), ant.FloatContent("HELP"), ant.FloatOnClick(func() { *count++ }),
+			ant.FloatOffset(34, 12))
 	})
 }
 
@@ -415,7 +415,7 @@ func FlexAlignDemo(c *ui.Context) {
 func SpaceVerticalDemo(c *ui.Context) {
 	col := ui.Column(c).FillWidth()
 	col.Children(func() {
-		sp := ant.Space(c, ant.SpaceVertical(), ant.GapUnits(2))
+		sp := ant.Space(c, ant.SpaceVertical(), ant.SpaceGap(2))
 		sp.Children(func() {
 			ui.Text(c, "第一行").TextColor(c.Theme().Text)
 			ui.Text(c, "第二行").TextColor(c.Theme().TextMuted)
@@ -430,7 +430,7 @@ func SpaceVerticalDemo(c *ui.Context) {
 func SpaceAlignDemo(c *ui.Context) {
 	col := ui.Column(c).FillWidth().Gap(c.Theme().Space(2))
 	col.Children(func() {
-		sp := ant.Space(c, ant.GapUnits(2), ant.SpaceAlign(ui.Center))
+		sp := ant.Space(c, ant.SpaceGap(2), ant.SpaceAlign(ui.Center))
 		sp.Children(func() {
 			ant.Button(c, "按钮", ant.Size(ant.Small))
 			ui.Text(c, "居中标签").TextColor(c.Theme().Text)
@@ -445,7 +445,7 @@ func SpaceAlignDemo(c *ui.Context) {
 func FlexColumnDemo(c *ui.Context) {
 	col := ui.Column(c).FillWidth()
 	col.Children(func() {
-		f := ant.Flex(c, ant.FlexColumn(), ant.FlexGap(2), ant.FlexAlign(ui.Start))
+		f := ant.Flex(c, ant.FlexVertical(), ant.FlexGap(2), ant.FlexAlign(ui.Start))
 		f.Children(func() {
 			ant.Button(c, "顶部", ant.Size(ant.Small))
 			ant.Button(c, "中间", ant.Size(ant.Small), ant.Primary())
@@ -460,11 +460,11 @@ func FlexColumnDemo(c *ui.Context) {
 func GridColsDemo(c *ui.Context) {
 	col := ui.Column(c).FillWidth()
 	col.Children(func() {
-		g := ant.Grid(c, 3)
+		g := ant.Grid(c, ant.GridColumns(3))
 		g.Children(func() {
 			for _, s := range []string{"卡片一", "卡片二", "卡片三", "卡片四", "卡片五"} {
 				ant.Card(c, s, func() {
-					ant.Paragraph(c, "栅格卡片内容", ant.Secondary())
+					ant.Paragraph(c, "栅格卡片内容", ant.TextSecondary())
 				})
 			}
 		})
@@ -489,7 +489,7 @@ func DashedDividerDemo(c *ui.Context) {
 func SpaceFillDemo(c *ui.Context) {
 	col := ui.Column(c).FillWidth()
 	col.Children(func() {
-		sp := ant.Space(c, ant.GapUnits(2), ant.SpaceFillWidth(), ant.SpaceAlign(ui.Center))
+		sp := ant.Space(c, ant.SpaceGap(2), ant.SpaceFillWidth(), ant.SpaceAlign(ui.Center))
 		sp.Children(func() {
 			ui.Text(c, "占满宽度的行").TextColor(c.Theme().Text)
 			ant.Button(c, "操作", ant.Size(ant.Small), ant.Primary())
@@ -572,10 +572,10 @@ func FlexGrowDemo(c *ui.Context) {
 func Grid2Demo(c *ui.Context) {
 	col := ui.Column(c).FillWidth()
 	col.Children(func() {
-		g := ant.Grid(c, 2)
+		g := ant.Grid(c, ant.GridColumns(2))
 		g.Children(func() {
 			for _, s := range []string{"统计", "报表", "日志", "配置"} {
-				ant.Card(c, s, func() { ant.Paragraph(c, "两列栅格内容", ant.Secondary()) })
+				ant.Card(c, s, func() { ant.Paragraph(c, "两列栅格内容", ant.TextSecondary()) })
 			}
 		})
 	})
@@ -587,7 +587,7 @@ func Grid2Demo(c *ui.Context) {
 func SpaceGap4Demo(c *ui.Context) {
 	col := ui.Column(c).FillWidth()
 	col.Children(func() {
-		sp := ant.Space(c, ant.GapUnits(4), ant.SpaceAlign(ui.Center))
+		sp := ant.Space(c, ant.SpaceGap(4), ant.SpaceAlign(ui.Center))
 		sp.Children(func() {
 			ant.Button(c, "一")
 			ant.Button(c, "二")
@@ -617,10 +617,10 @@ func DashedVertDemo(c *ui.Context) {
 func Grid4Demo(c *ui.Context) {
 	col := ui.Column(c).FillWidth()
 	col.Children(func() {
-		g := ant.Grid(c, 4)
+		g := ant.Grid(c, ant.GridColumns(4))
 		g.Children(func() {
 			for _, s := range []string{"CPU", "内存", "磁盘", "网络"} {
-				ant.Card(c, s, func() { ant.Paragraph(c, "指标", ant.Secondary()) })
+				ant.Card(c, s, func() { ant.Paragraph(c, "指标", ant.TextSecondary()) })
 			}
 		})
 	})
@@ -646,8 +646,8 @@ func FlexCenterDemo(c *ui.Context) {
 func SpaceBasicDemo(c *ui.Context) {
 	col := ui.Column(c).FillWidth().Gap(c.Theme().Space(4))
 	col.Children(func() {
-		for _, size := range []ant.SpaceSize{ant.SpaceSmall, ant.SpaceMiddle, ant.SpaceLarge} {
-			ant.Space(c, ant.Gap(size)).Children(func() {
+		for _, size := range []ant.SizeKind{ant.Small, ant.Middle, ant.Large} {
+			ant.Space(c, ant.SpaceSize(size)).Children(func() {
 				ant.Button(c, "按钮")
 				ant.Button(c, "按钮")
 				ant.Button(c, "按钮")
@@ -677,13 +677,13 @@ func CompactDemo(c *ui.Context) {
 	col.Children(func() {
 		// 按钮 + 图标按钮：操作 + 更多。
 		ant.SpaceCompact(c,
-			func(c *ui.Context) { ant.Button(c, "操作") },
-			func(c *ui.Context) { ant.Button(c, "", ant.WithIcon(ant.Down)) },
+			func() { ant.Button(c, "操作") },
+			func() { ant.Button(c, "", ant.ButtonIcon(ant.Down)) },
 		)
 		// 输入框 + 按钮：搜索。
 		ant.SpaceCompact(c,
-			func(c *ui.Context) { ant.TextInput(c, &v, ant.Placeholder("请输入关键词")) },
-			func(c *ui.Context) { ant.Button(c, "搜索", ant.Primary()) },
+			func() { ant.TextInput(c, &v, ant.Placeholder("请输入关键词")) },
+			func() { ant.Button(c, "搜索", ant.Primary()) },
 		)
 	})
 }

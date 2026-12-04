@@ -61,16 +61,6 @@ func Empty(c *ui.Context, opts ...EmptyOption) ui.Element {
 
 // ---------- Result ----------
 
-// ResultStatus 结果页状态（antd Result status）。
-type ResultStatus string
-
-const (
-	ResultSuccess ResultStatus = "success"
-	ResultInfo    ResultStatus = "info"
-	ResultWarning ResultStatus = "warning"
-	ResultError   ResultStatus = "error"
-)
-
 // ResultOption 定制 Result。
 type ResultOption func(*resultConfig)
 
@@ -85,13 +75,15 @@ func ResultSubTitle(s string) ResultOption { return func(c *resultConfig) { c.su
 // ResultExtra 操作区（如「返回首页」按钮）。
 func ResultExtra(fn func(*ui.Context)) ResultOption { return func(c *resultConfig) { c.extra = fn } }
 
-// Result 结果页（antd Result）：状态图标 + 标题 + 副标题 + 操作区。
+// Result 结果页（antd Result）：状态图标 + 标题 + 副标题 + 操作区。状态取值
+// 同 ant.Status：StatusSuccess / StatusError / StatusWarning，其余（含零值
+// StatusInfo）为信息蓝：
 //
-//	ant.Result(c, ant.ResultSuccess, "操作成功", ant.ResultSubTitle("订单已提交"))
-//	ant.Result(c, ant.ResultError, "提交失败", ant.ResultExtra(func() {
+//	ant.Result(c, ant.StatusSuccess, "操作成功", ant.ResultSubTitle("订单已提交"))
+//	ant.Result(c, ant.StatusError, "提交失败", ant.ResultExtra(func(c *ui.Context) {
 //	    ant.Button(c, "重试", ant.Primary())
 //	}))
-func Result(c *ui.Context, status ResultStatus, title string, opts ...ResultOption) ui.Element {
+func Result(c *ui.Context, status Status, title string, opts ...ResultOption) ui.Element {
 	cfg := &resultConfig{}
 	for _, o := range opts {
 		o(cfg)
@@ -103,11 +95,11 @@ func Result(c *ui.Context, status ResultStatus, title string, opts ...ResultOpti
 		color = t.Accent
 	)
 	switch status {
-	case ResultSuccess:
+	case StatusSuccess:
 		tip, color = Check, t.Success
-	case ResultError:
+	case StatusError:
 		tip, color = Close, t.Danger
-	case ResultWarning:
+	case StatusWarning:
 		tip, color = InfoCircle, t.Warning
 	}
 
@@ -152,7 +144,7 @@ type skeletonConfig struct {
 func SkeletonRows(n int) SkeletonOption { return func(c *skeletonConfig) { c.rows = n } }
 
 // SkeletonAvatar 左侧显示圆形头像占位（antd avatar）。
-func SkeletonAvatar(b bool) SkeletonOption { return func(c *skeletonConfig) { c.avatar = b } }
+func SkeletonAvatar() SkeletonOption { return func(c *skeletonConfig) { c.avatar = true } }
 
 // SkeletonTitle 顶部显示标题条（antd title，默认 true）。
 func SkeletonTitle(b bool) SkeletonOption { return func(c *skeletonConfig) { c.title = b } }
@@ -160,12 +152,12 @@ func SkeletonTitle(b bool) SkeletonOption { return func(c *skeletonConfig) { c.t
 // SkeletonActive 呼吸动画（antd active）。默认关闭（静态骨架，保证截图
 // 基线稳定）；开启后骨架条透明度在 0.4–1 之间往复渐变，系统开启
 // 「减少动态效果」时自动保持静态。
-func SkeletonActive(b bool) SkeletonOption { return func(c *skeletonConfig) { c.active = b } }
+func SkeletonActive() SkeletonOption { return func(c *skeletonConfig) { c.active = true } }
 
-// Skeleton 骨架屏（antd Skeleton）。默认静态骨架，SkeletonActive(true)
+// Skeleton 骨架屏（antd Skeleton）。默认静态骨架，SkeletonActive()
 // 开启呼吸动画：
 //
-//	ant.Skeleton(c, ant.SkeletonAvatar(true), ant.SkeletonRows(4), ant.SkeletonActive(true))
+//	ant.Skeleton(c, ant.SkeletonAvatar(), ant.SkeletonRows(4), ant.SkeletonActive())
 func Skeleton(c *ui.Context, opts ...SkeletonOption) ui.Element {
 	cfg := &skeletonConfig{rows: 3, title: true}
 	for _, o := range opts {
@@ -353,8 +345,8 @@ func DescriptionsTitle(s string) DescriptionsOption {
 
 // DescriptionsBordered 带边框（antd bordered）：外框 + 单元格网格线 +
 // 浅灰标签列。
-func DescriptionsBordered(b bool) DescriptionsOption {
-	return func(c *descriptionsConfig) { c.bordered = b }
+func DescriptionsBordered() DescriptionsOption {
+	return func(c *descriptionsConfig) { c.bordered = true }
 }
 
 // Descriptions 描述列表（antd Descriptions）：标签 / 值成对布局，支持列数与标题。

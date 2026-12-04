@@ -22,7 +22,7 @@ func ExampleButton() {
 			ant.Button(c, "默认")
 			ant.Button(c, "主要", ant.Primary(), ant.OnClick(func() { clicks++ }))
 			ant.Button(c, "虚线", ant.Dashed())
-			ant.Button(c, "文字", ant.Text())
+			ant.Button(c, "文字", ant.ButtonText())
 			ant.Button(c, "链接", ant.ButtonLink())
 		})
 	}
@@ -143,7 +143,7 @@ func ExampleSelect() {
 }
 
 // 多选下拉：选中项以标签形式排在触发器内，点标签上的 × 单独移除，
-// MaxCount 可限制上限。
+// SelectMaxCount 可限制上限。
 func ExampleSelectMulti() {
 	tags := []string{}
 	calls := 0
@@ -151,7 +151,7 @@ func ExampleSelectMulti() {
 		ant.Apply(c, ant.Light())
 		ant.SelectMulti(c, &tags, []string{"前端", "后端", "设计"},
 			ant.Placeholder("选择岗位"),
-			ant.MaxCount(2),
+			ant.SelectMaxCount(2),
 			ant.OnChange(func() { calls++ }))
 	}
 	tt := ui.NewTester(view, 360, 320)
@@ -188,14 +188,14 @@ func ExampleTabs() {
 	// changed: 1
 }
 
-// 弹窗：open 由调用方持有；OnOk / OnCancel 里改状态即关闭（控件自身不改 open）。
+// 弹窗：open 由调用方持有；ModalOnOk / ModalOnCancel 里改状态即关闭（控件自身不改 open）。
 func ExampleModal() {
 	open, clickedOk := true, 0
 	view := func(c *ui.Context) {
 		ant.Apply(c, ant.Light())
 		ant.Modal(c, &open, "确认删除", func() {
 			ui.Text(c, "删除后不可恢复，是否继续？")
-		}, ant.OnOk(func() { clickedOk++ }))
+		}, ant.ModalOnOk(func() { clickedOk++ }))
 	}
 	tt := ui.NewTester(view, 640, 400)
 	tt.Frame()
@@ -240,7 +240,7 @@ func ExampleNotification() {
 	view := func(c *ui.Context) {
 		ant.Apply(c, ant.Light())
 		ant.Notification(c, &open, "部署完成", "v0.6.1 已上线到生产环境",
-			ant.NotificationType(ant.AlertSuccess))
+			ant.NotificationType(ant.StatusSuccess))
 	}
 	tt := ui.NewTester(view, 720, 300)
 	tt.Frame()
@@ -277,12 +277,12 @@ func ExampleSteps() {
 }
 
 // 分页：total 为数据总条数（不是页数），页码窗口自动省略；点页码写回
-// current 并触发 OnPageChange。
+// current 并触发 PaginationOnChange。
 func ExamplePagination() {
 	page, changed := 1, 0
 	view := func(c *ui.Context) {
 		ant.Apply(c, ant.Light())
-		ant.Pagination(c, &page, 42, ant.OnPageChange(func(p int) { changed++ }))
+		ant.Pagination(c, &page, 42, ant.PaginationOnChange(func(p int) { changed++ }))
 	}
 	tt := ui.NewTester(view, 480, 120)
 	tt.Frame()

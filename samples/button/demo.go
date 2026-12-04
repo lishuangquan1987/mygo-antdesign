@@ -48,13 +48,13 @@ func Demo() samples.WidgetDemo {
 			},
 			{
 				Title:       "按钮图标",
-				Description: "通过 WithIcon 添加图标；仅图标按钮为正方形，配 Shape(ShapeCircle) 即圆形图标按钮。",
+				Description: "通过 ButtonIcon 添加图标；仅图标按钮为正方形，配 ButtonShape(ShapeCircle) 即圆形图标按钮。",
 				Code:        samples.Extract(demoSrc, "icon"),
 				View:        Icon,
 			},
 			{
 				Title:       "图标位置",
-				Description: "通过 IconPlacement 设置图标在文字前（start，默认）或文字后（end）。",
+				Description: "通过 ButtonIconPlacement 设置图标在文字前（start，默认）或文字后（end）。",
 				Code:        samples.Extract(demoSrc, "iconPlacement"),
 				View:        IconPlacement,
 			},
@@ -124,7 +124,7 @@ func Variants(c *ui.Context) {
 		ant.Button(c, "默认按钮")
 		ant.Button(c, "主要按钮", ant.Primary())
 		ant.Button(c, "虚线按钮", ant.Dashed())
-		ant.Button(c, "文字按钮", ant.Text())
+		ant.Button(c, "文字按钮", ant.ButtonText())
 		ant.Button(c, "链接按钮", ant.ButtonLink())
 	})
 }
@@ -140,16 +140,16 @@ func ColorVariant(c *ui.Context) {
 		label string
 		opt   ant.ControlOption
 	}{
-		{"实心 Solid", ant.Variant(ant.VariantSolid)},
+		{"实心 Solid", ant.ButtonVariant(ant.VariantSolid)},
 		{"描边 Outlined", nil},
-		{"虚线 Dashed", ant.Variant(ant.VariantDashed)},
-		{"填充 Filled", ant.Variant(ant.VariantFilled)},
-		{"文字 Text", ant.Variant(ant.VariantText)},
-		{"链接 Link", ant.Variant(ant.VariantLink)},
+		{"虚线 Dashed", ant.ButtonVariant(ant.VariantDashed)},
+		{"填充 Filled", ant.ButtonVariant(ant.VariantFilled)},
+		{"文字 Text", ant.ButtonVariant(ant.VariantText)},
+		{"链接 Link", ant.ButtonVariant(ant.VariantLink)},
 	}
 	colors := []struct {
 		label string
-		color ant.ButtonColor
+		color ant.ButtonColorKind
 	}{
 		{"默认", ant.ColorDefault},
 		{"主要", ant.ColorPrimary},
@@ -173,7 +173,7 @@ func ColorVariant(c *ui.Context) {
 						SingleLine()
 				})
 				for _, cl := range colors {
-					opts := []ant.ControlOption{ant.Color(cl.color)}
+					opts := []ant.ControlOption{ant.ButtonColor(cl.color)}
 					if v.opt != nil {
 						opts = append(opts, v.opt)
 					}
@@ -191,15 +191,15 @@ func Icon(c *ui.Context) {
 	ui.Row(c).Gap(8).Wrap().AlignItems(ui.Center).Children(func() {
 		// 仅图标：正方形；圆形图标按钮配 Tooltip 说明用途。
 		ant.Tooltip(c, "搜索", func(c *ui.Context) {
-			ant.Button(c, "", ant.Primary(), ant.WithIcon(ant.Search), ant.Shape(ant.ShapeCircle))
+			ant.Button(c, "", ant.Primary(), ant.ButtonIcon(ant.Search), ant.ButtonShape(ant.ShapeCircle))
 		})
-		ant.Button(c, "A", ant.Primary(), ant.Shape(ant.ShapeCircle))
-		ant.Button(c, "搜索", ant.Primary(), ant.WithIcon(ant.Search))
+		ant.Button(c, "A", ant.Primary(), ant.ButtonShape(ant.ShapeCircle))
+		ant.Button(c, "搜索", ant.Primary(), ant.ButtonIcon(ant.Search))
 		ant.Tooltip(c, "搜索", func(c *ui.Context) {
-			ant.Button(c, "", ant.WithIcon(ant.Search), ant.Shape(ant.ShapeCircle))
+			ant.Button(c, "", ant.ButtonIcon(ant.Search), ant.ButtonShape(ant.ShapeCircle))
 		})
-		ant.Button(c, "搜索", ant.WithIcon(ant.Search))
-		ant.Button(c, "下载", ant.Dashed(), ant.WithIcon(ant.Download), ant.Shape(ant.ShapeRound))
+		ant.Button(c, "搜索", ant.ButtonIcon(ant.Search))
+		ant.Button(c, "下载", ant.Dashed(), ant.ButtonIcon(ant.Download), ant.ButtonShape(ant.ShapeRound))
 	})
 }
 
@@ -208,10 +208,10 @@ func Icon(c *ui.Context) {
 // sample:iconPlacement
 func IconPlacement(c *ui.Context) {
 	ui.Row(c).Gap(8).Wrap().AlignItems(ui.Center).Children(func() {
-		ant.Button(c, "搜索", ant.Primary(), ant.WithIcon(ant.Search))
-		ant.Button(c, "搜索", ant.Primary(), ant.WithIcon(ant.Search), ant.IconPlacement(ant.IconPlacementEnd))
-		ant.Button(c, "搜索", ant.Text(), ant.WithIcon(ant.Search), ant.IconPlacement(ant.IconPlacementEnd))
-		ant.Button(c, "下一步", ant.WithIcon(ant.Right), ant.IconPlacement(ant.IconPlacementEnd))
+		ant.Button(c, "搜索", ant.Primary(), ant.ButtonIcon(ant.Search))
+		ant.Button(c, "搜索", ant.Primary(), ant.ButtonIcon(ant.Search), ant.ButtonIconPlacement(ant.IconPlacementEnd))
+		ant.Button(c, "搜索", ant.ButtonText(), ant.ButtonIcon(ant.Search), ant.ButtonIconPlacement(ant.IconPlacementEnd))
+		ant.Button(c, "下一步", ant.ButtonIcon(ant.Right), ant.ButtonIconPlacement(ant.IconPlacementEnd))
 	})
 }
 
@@ -230,8 +230,8 @@ func Sizes(c *ui.Context) {
 		ui.Row(c).Gap(8).Wrap().AlignItems(ui.Center).Children(func() {
 			// 图标按钮随尺寸缩放：圆形仅图标 + 胶囊带文字，三档各一组。
 			for _, s := range []ant.SizeKind{ant.Large, ant.Middle, ant.Small} {
-				ant.Button(c, "", ant.Primary(), ant.WithIcon(ant.Download), ant.Size(s), ant.Shape(ant.ShapeCircle))
-				ant.Button(c, "下载", ant.Primary(), ant.WithIcon(ant.Download), ant.Size(s), ant.Shape(ant.ShapeRound))
+				ant.Button(c, "", ant.Primary(), ant.ButtonIcon(ant.Download), ant.Size(s), ant.ButtonShape(ant.ShapeCircle))
+				ant.Button(c, "下载", ant.Primary(), ant.ButtonIcon(ant.Download), ant.Size(s), ant.ButtonShape(ant.ShapeRound))
 			}
 		})
 	})
@@ -246,10 +246,10 @@ func Disabled(c *ui.Context) {
 		{ant.Primary()},
 		{},
 		{ant.Dashed()},
-		{ant.Text()},
+		{ant.ButtonText()},
 		{ant.ButtonLink()},
 		{ant.Primary(), ant.Danger()},
-		{ant.Text(), ant.Danger()},
+		{ant.ButtonText(), ant.Danger()},
 		{ant.ButtonLink(), ant.Danger()},
 	}
 	col := ui.Column(c).Gap(8)
@@ -282,16 +282,16 @@ func Loading(c *ui.Context) {
 		ui.Row(c).Gap(8).AlignItems(ui.Center).Children(func() {
 			ant.Button(c, "加载中", ant.Primary(), ant.Loading(true))
 			ant.Button(c, "加载中", ant.Primary(), ant.Size(ant.Small), ant.Loading(true))
-			ant.Button(c, "", ant.Primary(), ant.WithIcon(ant.Download), ant.Loading(true))
+			ant.Button(c, "", ant.Primary(), ant.ButtonIcon(ant.Download), ant.Loading(true))
 		})
 		ui.Row(c).Gap(8).Children(func() {
-			ant.Button(c, "点击加载", ant.Primary(), ant.WithIcon(ant.Download), ant.Loading(*loading),
+			ant.Button(c, "点击加载", ant.Primary(), ant.ButtonIcon(ant.Download), ant.Loading(*loading),
 				ant.OnClick(func() {
 					*loading = true
 					*until = c.Now().Add(3 * time.Second)
 				}))
-			ant.Button(c, "图标在后", ant.Primary(), ant.WithIcon(ant.Download), ant.Loading(*loading),
-				ant.IconPlacement(ant.IconPlacementEnd))
+			ant.Button(c, "图标在后", ant.Primary(), ant.ButtonIcon(ant.Download), ant.Loading(*loading),
+				ant.ButtonIconPlacement(ant.IconPlacementEnd))
 		})
 	})
 }
@@ -304,7 +304,7 @@ func Danger(c *ui.Context) {
 		ant.Button(c, "危险", ant.Primary(), ant.Danger())
 		ant.Button(c, "危险", ant.Danger())
 		ant.Button(c, "危险", ant.Dashed(), ant.Danger())
-		ant.Button(c, "危险", ant.Text(), ant.Danger())
+		ant.Button(c, "危险", ant.ButtonText(), ant.Danger())
 		ant.Button(c, "危险", ant.ButtonLink(), ant.Danger())
 	})
 }
@@ -331,12 +331,12 @@ func Ghost(c *ui.Context) {
 func Block(c *ui.Context) {
 	col := ui.Column(c).Gap(8).FillWidth()
 	col.Children(func() {
-		ant.Button(c, "主要", ant.Primary(), ant.Block(true))
-		ant.Button(c, "默认", ant.Block(true))
-		ant.Button(c, "虚线", ant.Dashed(), ant.Block(true))
-		ant.Button(c, "禁用", ant.Disabled(true), ant.Block(true))
-		ant.Button(c, "文字", ant.Text(), ant.Block(true))
-		ant.Button(c, "链接", ant.ButtonLink(), ant.Block(true))
+		ant.Button(c, "主要", ant.Primary(), ant.Block())
+		ant.Button(c, "默认", ant.Block())
+		ant.Button(c, "虚线", ant.Dashed(), ant.Block())
+		ant.Button(c, "禁用", ant.Disabled(true), ant.Block())
+		ant.Button(c, "文字", ant.ButtonText(), ant.Block())
+		ant.Button(c, "链接", ant.ButtonLink(), ant.Block())
 	})
 }
 
@@ -348,7 +348,7 @@ func AutoInsertSpace(c *ui.Context) {
 		ant.Button(c, "确定", ant.Primary(), ant.AutoInsertSpace(false))
 		ant.Button(c, "确定", ant.Primary())
 		ant.Button(c, "取消")
-		ant.Button(c, "提交", ant.WithIcon(ant.Check)) // 带图标时不插入空格
+		ant.Button(c, "提交", ant.ButtonIcon(ant.Check)) // 带图标时不插入空格
 	})
 }
 

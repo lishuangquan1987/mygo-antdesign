@@ -36,28 +36,23 @@ func DottedDivider() DividerOption {
 	return func(c *dividerConfig) { c.variant = DividerDotted }
 }
 
-// DividerVariantOf 设置分割线变体：solid / dashed / dotted。
-func DividerVariantOf(v DividerVariant) DividerOption {
-	return func(c *dividerConfig) { c.variant = v }
-}
-
 // DividerText 带文字的分割线（antd Divider 的 children）。不再使用裸名
 // WithText：它与 AntToken 的 With* 选项（WithPrimary / WithDensity …）
 // 重名易混淆，控件专属选项统一带控件前缀。
 func DividerText(s string) DividerOption { return func(c *dividerConfig) { c.text = s } }
 
-// Plain 分割文字使用正文样式：14px、常规字重、正文色（antd plain）；
+// DividerPlain 分割文字使用正文样式：14px、常规字重、正文色（antd plain）；
 // 默认为 16px、字重 500、标题色。
-func Plain() DividerOption { return func(c *dividerConfig) { c.plain = true } }
+func DividerPlain() DividerOption { return func(c *dividerConfig) { c.plain = true } }
 
-// TextLeft 文字靠左（antd titlePlacement="start"，左侧短线占 5%）。
-func TextLeft() DividerOption { return func(c *dividerConfig) { c.place = ui.Start } }
+// DividerTextLeft 文字靠左（antd titlePlacement="start"，左侧短线占 5%）。
+func DividerTextLeft() DividerOption { return func(c *dividerConfig) { c.place = ui.Start } }
 
-// TextCenter 文字居中（antd titlePlacement="center"，默认）。
-func TextCenter() DividerOption { return func(c *dividerConfig) { c.place = ui.Center } }
+// DividerTextCenter 文字居中（antd titlePlacement="center"，默认）。
+func DividerTextCenter() DividerOption { return func(c *dividerConfig) { c.place = ui.Center } }
 
-// TextRight 文字靠右（antd titlePlacement="end"，右侧短线占 5%）。
-func TextRight() DividerOption { return func(c *dividerConfig) { c.place = ui.End } }
+// DividerTextRight 文字靠右（antd titlePlacement="end"，右侧短线占 5%）。
+func DividerTextRight() DividerOption { return func(c *dividerConfig) { c.place = ui.End } }
 
 // DividerSize 设置水平分割线的上下间距（antd size）：Small 8 / Middle 16 /
 // Large 24（默认）。

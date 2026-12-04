@@ -82,7 +82,7 @@ func TestContextMenuChooses(t *testing.T) {
 		}, []ant.ContextMenuItem{
 			{ID: "rename", Label: "重命名"},
 			{ID: "delete", Label: "删除", Danger: true},
-		}, func(id string) { chosen = id })
+		}, ant.ContextMenuOnSelect(func(id string) { chosen = id }))
 	}
 	tt := ui.NewTester(view, 480, 320)
 	tt.Frame()

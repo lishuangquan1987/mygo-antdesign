@@ -36,12 +36,12 @@ type collapseConfig struct {
 func CollapseGhost() CollapseOption { return func(c *collapseConfig) { c.ghost = true } }
 
 // CollapseAccordion 手风琴模式：同一时间只展开一项（antd accordion）。
-func CollapseAccordion(b bool) CollapseOption {
-	return func(c *collapseConfig) { c.accordion = b }
+func CollapseAccordion() CollapseOption {
+	return func(c *collapseConfig) { c.accordion = true }
 }
 
 // CollapseDefaultOpen 初始展开的项（按 Key 或 Header 匹配）。
-func CollapseDefaultOpen(keys ...string) CollapseOption {
+func CollapseDefaultOpen(keys []string) CollapseOption {
 	return func(c *collapseConfig) {
 		if c.defaultOpen == nil {
 			c.defaultOpen = map[string]bool{}
@@ -58,7 +58,7 @@ func CollapseDefaultOpen(keys ...string) CollapseOption {
 //	ant.Collapse(c, []ant.CollapseItem{
 //	    {Header: "基础设置", Content: func() { ... }},
 //	    {Header: "高级设置", Content: func() { ... }},
-//	}, ant.CollapseAccordion(true))
+//	}, ant.CollapseAccordion())
 func Collapse(c *ui.Context, items []CollapseItem, opts ...CollapseOption) ui.Element {
 	cfg := &collapseConfig{}
 	for _, o := range opts {

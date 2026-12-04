@@ -34,11 +34,11 @@ type StepsOption func(*stepsConfig)
 
 type stepsConfig struct {
 	vertical   bool
-	titleBelow bool // antd titlePlacement="vertical"：标题放图标下方
-	dot        bool // antd type="dot"
-	outlined   bool // antd variant="outlined"（默认 filled）
-	small      bool // antd size="small"
-	errorAt    int  // 出错步骤下标，-1 表示无（antd status="error"）
+	titleBelow bool     // antd titlePlacement="vertical"：标题放图标下方
+	dot        bool     // antd type="dot"
+	outlined   bool     // antd variant="outlined"（默认 filled）
+	size       SizeKind // antd size（零值 Middle；Small 为小号）
+	errorAt    int      // 出错步骤下标，-1 表示无，-2 表示当前步骤出错（antd status="error"）
 	percent    float64
 	hasPercent bool
 	onChange   func(index int)
@@ -53,17 +53,29 @@ func StepsVertical() StepsOption { return func(c *stepsConfig) { c.vertical = tr
 // StepsTitleVertical 标题放在图标下方（antd titlePlacement="vertical"；默认在图标右侧）。
 func StepsTitleVertical() StepsOption { return func(c *stepsConfig) { c.titleBelow = true } }
 
-// StepsSizeSmall 小号步骤条（antd size="small"）：图标 24px。
-func StepsSizeSmall() StepsOption { return func(c *stepsConfig) { c.small = true } }
+// StepsSize 设置尺寸档（antd size）：Small 为小号（图标 24px），默认中档。
+func StepsSize(s SizeKind) StepsOption { return func(c *stepsConfig) { c.size = s } }
 
 // StepsDot 点状步骤条（antd type="dot"）：以 8px 圆点代替编号图标，标题放下方。
 func StepsDot() StepsOption { return func(c *stepsConfig) { c.dot = true } }
 
-// StepsError 指定出错的步骤下标（antd status="error"）。
+// StepsError 指定出错的步骤下标（antd status="error" 作用于指定步）。
 func StepsError(i int) StepsOption { return func(c *stepsConfig) { c.errorAt = i } }
 
-// StepsStatusError 当前步骤处于错误状态（antd status="error"）。
-func StepsStatusError() StepsOption { return func(c *stepsConfig) { c.errorAt = -2 } }
+// StepsStatus 设置当前步骤的状态（antd status）：StepError 时当前步骤显示为
+// 错误态；其余取值保持默认（当前步为 StepProcess）。需要指定某一步出错用
+// StepsError(i)。
+func StepsStatus(st StepStatus) StepsOption {
+	return func(c *stepsConfig) {
+		if st == StepError {
+			c.errorAt = -2
+		}
+	}
+}
+
+// StepsClickable 允许点击切换步骤但不关心回调（等价于传入空实现的
+// StepsOnChange）。
+func StepsClickable() StepsOption { return func(c *stepsConfig) { c.onChange = func(int) {} } }
 
 // StepsOutlined 描边变体（antd variant="outlined"）：图标白底描边而非浅底填充。
 func StepsOutlined() StepsOption { return func(c *stepsConfig) { c.outlined = true } }
@@ -125,10 +137,7 @@ func stepsStatusOf(items []StepItem, current *int, cfg *stepsConfig, i int) Step
 // stepsIcon 绘制步骤图标：编号 / 对勾 / 叉 / 自定义图标；filled 变体为浅底 + 彩色
 // 字，outlined 为白底 + 彩色描边。
 func stepsIcon(c *ui.Context, t *ui.Theme, it StepItem, st StepStatus, cfg *stepsConfig, index int) ui.Element {
-	size := internal.ControlHeight(t, Middle)
-	if cfg.small {
-		size = internal.ControlHeight(t, Small)
-	}
+	size := internal.ControlHeight(t, cfg.size)
 	if cfg.dot {
 		// 点状：8px 圆点（当前 10px），放在 32px 见方的占位里保持行高一致。
 		d := t.Space(2)
@@ -301,9 +310,9 @@ func stepsHorizontal(c *ui.Context, t *ui.Theme, current *int, items []StepItem,
 		row.Padding(0, 0)
 	}
 	row.Children(func() {
-		iconSize := internal.ControlHeight(t, Middle)
-		if cfg.small && !cfg.dot {
-			iconSize = internal.ControlHeight(t, Small)
+		iconSize := internal.ControlHeight(t, cfg.size)
+		if cfg.dot {
+			iconSize = internal.ControlHeight(t, Middle)
 		}
 		for i, it := range items {
 			i, it := i, it

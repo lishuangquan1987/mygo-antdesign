@@ -18,14 +18,14 @@ func TestEmptyAndResult(t *testing.T) {
 				ant.EmptyFooter(func(c *ui.Context) {
 					ant.Button(c, "新建", ant.Primary())
 				}))
-			ant.Result(c, ant.ResultSuccess, "操作成功",
+			ant.Result(c, ant.StatusSuccess, "操作成功",
 				ant.ResultSubTitle("订单已提交"))
-			ant.Result(c, ant.ResultError, "提交失败",
+			ant.Result(c, ant.StatusError, "提交失败",
 				ant.ResultExtra(func(c *ui.Context) {
 					ant.Button(c, "重试", ant.Primary())
 				}))
-			ant.Result(c, ant.ResultWarning, "存在风险")
-			ant.Result(c, ant.ResultInfo, "处理中")
+			ant.Result(c, ant.StatusWarning, "存在风险")
+			ant.Result(c, ant.StatusInfo, "处理中")
 		})
 	}
 	tt := ui.NewTester(view, 560, 900)
@@ -46,7 +46,7 @@ func TestSkeletonAndStatistic(t *testing.T) {
 		col := ui.Column(c).Gap(12)
 		col.Children(func() {
 			ant.Skeleton(c)
-			ant.Skeleton(c, ant.SkeletonAvatar(true), ant.SkeletonRows(2))
+			ant.Skeleton(c, ant.SkeletonAvatar(), ant.SkeletonRows(2))
 			row := ui.Row(c).Gap(24)
 			row.Children(func() {
 				ant.Statistic(c, "销售额", 126560,
@@ -77,7 +77,7 @@ func TestDescriptionsAndTimeline(t *testing.T) {
 				{Label: "手机号", Value: "13800000000"},
 				{Label: "状态", Value: "已启用"},
 			}, ant.DescriptionsColumns(2), ant.DescriptionsTitle("账号信息"),
-				ant.DescriptionsBordered(true))
+				ant.DescriptionsBordered())
 			ant.Timeline(c, []ant.TimelineItem{
 				{Title: "创建订单", Description: "09:00"},
 				{Title: "已支付", Description: "09:05", Color: ant.TimelineGreen},
@@ -111,12 +111,12 @@ func TestDataGapsFollowThemeAndDensity(t *testing.T) {
 			col := ui.Column(c).Gap(8)
 			col.Children(func() {
 				ant.Empty(c)
-				ant.Result(c, ant.ResultSuccess, "成功")
-				ant.Skeleton(c, ant.SkeletonAvatar(true))
+				ant.Result(c, ant.StatusSuccess, "成功")
+				ant.Skeleton(c, ant.SkeletonAvatar())
 				ant.Statistic(c, "数量", 42, ant.StatisticTrendUp())
 				ant.Descriptions(c, []ant.DescriptionItem{
 					{Label: "标签", Value: "值"},
-				}, ant.DescriptionsColumns(1), ant.DescriptionsBordered(true))
+				}, ant.DescriptionsColumns(1), ant.DescriptionsBordered())
 				ant.Timeline(c, []ant.TimelineItem{
 					{Title: "节点一"},
 					{Title: "节点二", Color: ant.TimelineGreen},
@@ -135,7 +135,7 @@ func TestSkeletonActiveRenders(t *testing.T) {
 	// 呼吸动画骨架可渲染不 panic；静态骨架仍是默认行为。
 	view := func(c *ui.Context) {
 		ant.Apply(c, ant.Light())
-		ant.Skeleton(c, ant.SkeletonAvatar(true), ant.SkeletonActive(true))
+		ant.Skeleton(c, ant.SkeletonAvatar(), ant.SkeletonActive())
 	}
 	tt := ui.NewTester(view, 320, 120)
 	tt.Frame()

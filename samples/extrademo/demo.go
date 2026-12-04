@@ -265,7 +265,7 @@ func Demo() samples.WidgetDemo {
 			},
 			{
 				Title:       "表格分页",
-				Description: "TablePagination 每页 3 行，页码切换。",
+				Description: "TablePageSize + TableCurrent 每页 3 行，页码切换。",
 				Code:        samples.Extract(demoSrc, "tablepage"),
 				View:        TablePageDemo,
 				Page:        "Table",
@@ -293,7 +293,7 @@ func Demo() samples.WidgetDemo {
 			},
 			{
 				Title:       "多选加翻页",
-				Description: "TableSelection 与 TablePagination 组合。",
+				Description: "TableSelection 与 TablePageSize / TableCurrent 组合。",
 				Code:        samples.Extract(demoSrc, "tableselp"),
 				View:        TableSelPageDemo,
 				Page:        "Table",
@@ -322,7 +322,7 @@ func TreeDemo(c *ui.Context) {
 			{Label: "go.mod", Key: "gomod"},
 		}
 		ant.Tree(c, nodes, ant.TreeDefaultExpand(),
-			ant.OnTreeNodeSelect(func(key string) { *picked = key }))
+			ant.TreeOnSelect(func(key string) { *picked = key }))
 		if *picked != "" {
 			ant.Tag(c, "已选 "+*picked, ant.TagSuccess())
 		}
@@ -374,9 +374,9 @@ func UploadDemo(c *ui.Context) {
 	count := ui.Local(col, "ant.sample.ant.upload", func() int { return 0 })
 	col.Children(func() {
 		// 只接受图片与 PDF，最多 3 个（超出部分被忽略）。
-		ant.Upload(c, ant.UploadMultiple(true),
-			ant.UploadAccept("PNG / JPG / PDF"),
-			ant.UploadExtensions("png", "jpg", "pdf"),
+		ant.Upload(c, ant.UploadMultiple(),
+			ant.UploadAcceptHint("PNG / JPG / PDF"),
+			ant.UploadExtensions([]string{"png", "jpg", "pdf"}),
 			ant.UploadMaxCount(3),
 			ant.UploadOnChange(func(files []ant.UploadFile) { *count = len(files) }))
 		if *count > 0 {
@@ -425,7 +425,7 @@ func CarouselDemo(c *ui.Context) {
 			info := ui.Column(c).Gap(t.Space(1))
 			info.Children(func() {
 				ant.Title(c, "扫码访问项目仓库", ant.H5)
-				ant.Paragraph(c, "github.com/lishuangquan1987/mygo-antdesign", ant.Secondary())
+				ant.Paragraph(c, "github.com/lishuangquan1987/mygo-antdesign", ant.TextSecondary())
 			})
 		})
 	})
@@ -738,10 +738,10 @@ func UploadMultiDemo(c *ui.Context) {
 	col := ui.Column(c).FillWidth()
 	col.Children(func() {
 		ant.Upload(c,
-			ant.UploadMultiple(true),
+			ant.UploadMultiple(),
 			ant.UploadMaxCount(3),
-			ant.UploadAccept("仅图片"),
-			ant.UploadExtensions(".png", ".jpg"),
+			ant.UploadAcceptHint("仅图片"),
+			ant.UploadExtensions([]string{".png", ".jpg"}),
 			ant.UploadHint("最多 3 张，PNG / JPG"),
 		)
 	})
@@ -754,8 +754,8 @@ func UploadHintDemo(c *ui.Context) {
 	col := ui.Column(c).FillWidth()
 	col.Children(func() {
 		ant.Upload(c,
-			ant.UploadAccept("仅 PDF"),
-			ant.UploadExtensions(".pdf"),
+			ant.UploadAcceptHint("仅 PDF"),
+			ant.UploadExtensions([]string{".pdf"}),
 			ant.UploadHint("单个文件不超过 10 MB"),
 		)
 	})
@@ -832,9 +832,9 @@ func UploadPictureDemo(c *ui.Context) {
 	col.Children(func() {
 		ant.Upload(c,
 			ant.UploadPictureCard(),
-			ant.UploadMultiple(true),
-			ant.UploadAccept("图片"),
-			ant.UploadExtensions(".png", ".jpg"),
+			ant.UploadMultiple(),
+			ant.UploadAcceptHint("图片"),
+			ant.UploadExtensions([]string{".png", ".jpg"}),
 			ant.UploadInitial("封面.png", "详情.jpg"),
 		)
 	})
@@ -869,7 +869,7 @@ func TablePageDemo(c *ui.Context) {
 	col := ui.Column(c).FillWidth()
 	page := ui.Local(col, "ant.sample.ant.tablepage", func() int { return 1 })
 	col.Children(func() {
-		ant.Table(c, cols, rows, ant.TablePagination(3, page, nil))
+		ant.Table(c, cols, rows, ant.TablePageSize(3), ant.TableCurrent(page))
 	})
 }
 
@@ -973,7 +973,7 @@ func TableSelPageDemo(c *ui.Context) {
 	col.Children(func() {
 		ant.Table(c, cols, rows,
 			ant.TableSelection(sel),
-			ant.TablePagination(3, page, nil))
+			ant.TablePageSize(3), ant.TableCurrent(page))
 		ui.Textf(c, "已选 %d 人", sel.Len()).TextColor(c.Theme().TextMuted)
 	})
 }

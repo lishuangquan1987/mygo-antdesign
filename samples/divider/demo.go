@@ -31,7 +31,7 @@ func Demo() samples.WidgetDemo {
 			},
 			{
 				Title:       "带文字的分割线",
-				Description: "分割线中带有文字，TextLeft / TextCenter / TextRight 指定文字位置（antd titlePlacement）。",
+				Description: "分割线中带有文字，DividerTextLeft / DividerTextCenter / DividerTextRight 指定文字位置（antd titlePlacement）。",
 				Code:        samples.Extract(demoSrc, "text"),
 				View:        WithTextDemo,
 			},
@@ -43,7 +43,7 @@ func Demo() samples.WidgetDemo {
 			},
 			{
 				Title:       "分割文字使用正文样式",
-				Description: "Plain 使分割文字为 14px 常规字重正文色，视觉更轻。",
+				Description: "DividerPlain 使分割文字为 14px 常规字重正文色，视觉更轻。",
 				Code:        samples.Extract(demoSrc, "plain"),
 				View:        PlainDemo,
 			},
@@ -83,9 +83,9 @@ func WithTextDemo(c *ui.Context) {
 	col.Children(func() {
 		ant.Divider(c, ant.DividerText("分割文字"))
 		ant.Paragraph(c, "Lorem ipsum dolor sit amet, consectetur adipiscing elit.")
-		ant.Divider(c, ant.DividerText("靠左文字"), ant.TextLeft())
+		ant.Divider(c, ant.DividerText("靠左文字"), ant.DividerTextLeft())
 		ant.Paragraph(c, "Lorem ipsum dolor sit amet, consectetur adipiscing elit.")
-		ant.Divider(c, ant.DividerText("靠右文字"), ant.TextRight())
+		ant.Divider(c, ant.DividerText("靠右文字"), ant.DividerTextRight())
 		ant.Paragraph(c, "Lorem ipsum dolor sit amet, consectetur adipiscing elit.")
 	})
 }
@@ -112,11 +112,11 @@ func SizeDemo(c *ui.Context) {
 func PlainDemo(c *ui.Context) {
 	col := ui.Column(c).FillWidth()
 	col.Children(func() {
-		ant.Divider(c, ant.DividerText("正文样式"), ant.Plain())
+		ant.Divider(c, ant.DividerText("正文样式"), ant.DividerPlain())
 		ant.Paragraph(c, "Lorem ipsum dolor sit amet, consectetur adipiscing elit.")
-		ant.Divider(c, ant.DividerText("靠左正文"), ant.TextLeft(), ant.Plain())
+		ant.Divider(c, ant.DividerText("靠左正文"), ant.DividerTextLeft(), ant.DividerPlain())
 		ant.Paragraph(c, "Lorem ipsum dolor sit amet, consectetur adipiscing elit.")
-		ant.Divider(c, ant.DividerText("靠右正文"), ant.TextRight(), ant.Plain())
+		ant.Divider(c, ant.DividerText("靠右正文"), ant.DividerTextRight(), ant.DividerPlain())
 		ant.Paragraph(c, "Lorem ipsum dolor sit amet, consectetur adipiscing elit.")
 	})
 }
@@ -128,11 +128,11 @@ func Vertical(c *ui.Context) {
 	t := c.Theme()
 	row := ui.Row(c).Gap(t.Space(1)).AlignItems(ui.Center)
 	row.Children(func() {
-		ant.Button(c, "新增", ant.Text())
+		ant.Button(c, "新增", ant.ButtonText())
 		ant.VerticalDivider(c)
-		ant.Button(c, "编辑", ant.Text())
+		ant.Button(c, "编辑", ant.ButtonText())
 		ant.VerticalDivider(c, ant.DashedDivider())
-		ant.Button(c, "删除", ant.Text(), ant.Danger())
+		ant.Button(c, "删除", ant.ButtonText(), ant.Danger())
 	})
 }
 

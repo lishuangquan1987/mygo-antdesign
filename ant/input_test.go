@@ -75,7 +75,7 @@ func TestTextAreaAndSearchAndNumber(t *testing.T) {
 	num := 8080.0
 	view := func(c *ui.Context) {
 		ant.Apply(c, ant.Light())
-		ant.TextArea(c, &bio, ant.Rows(3), ant.Placeholder("介绍一下自己"))
+		ant.TextArea(c, &bio, ant.TextAreaRows(3), ant.Placeholder("介绍一下自己"))
 		ant.SearchInput(c, &query, ant.Placeholder("搜索…"))
 		ant.NumberInput(c, &num, ant.NumberRange(1, 65535))
 	}
@@ -120,8 +120,8 @@ func TestInputFollowsThemeAndDensity(t *testing.T) {
 		view := func(c *ui.Context) {
 			ant.Apply(c, token)
 			ant.TextInput(c, &v, ant.Placeholder("标准"))
-			ant.TextInput(c, &v, ant.Size(ant.Small), ant.PasswordInput())
-			ant.TextArea(c, &v, ant.Rows(2))
+			ant.PasswordInput(c, &v, ant.Size(ant.Small))
+			ant.TextArea(c, &v, ant.TextAreaRows(2))
 			ant.SearchInput(c, &v)
 			ant.NumberInput(c, &n)
 		}

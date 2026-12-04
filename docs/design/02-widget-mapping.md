@@ -34,7 +34,7 @@
 | `ui.Link` | Typography.Link | 链式 | `ant.Link` | ✅ | 主色文字；1.0 起构造函数与原生同名 `Link`，链接按钮变体为 `ButtonLink()` |
 | `ui.Toolbar` | Space（紧凑工具条） | 链式 | `ant.Toolbar` | ✅ | 保留 MyGo 溢出/键盘逻辑，套主题面与间距 |
 | `ui.Toggle` / `ui.ToggleGroup` | Radio.Button / Segmented | 链式 | `ant.Toggle` / `ToggleGroup` | ✅ | 保持按下的按钮 |
-| `ui.SplitButton` / `ui.PrimarySplitButton` | Dropdown.Button | 链式 | `ant.Dropdown(c, label, items, ant.DropdownButton(ant.Primary()))` | ✅ | 统一走声明式 Dropdown；`ui.SplitButton` 直接用 MyGo 原生 |
+| `ui.SplitButton` / `ui.PrimarySplitButton` | Dropdown.Button | 链式 | `ant.Dropdown(c, label, items, ant.DropdownButtonStyle(ant.Primary()))` | ✅ | 统一走声明式 Dropdown；`ui.SplitButton` 直接用 MyGo 原生 |
 | `ui.PopoverMenuButton` | Dropdown | 链式 | `ant.Dropdown` | ✅ | 统一走声明式 Dropdown |
 
 ## 二、数据录入
@@ -224,8 +224,8 @@ func Button(c *ui.Context, label string, opts ...ButtonOption) ui.Element {
 | `Toolbar` | `ant.Toolbar` | ✅ | 本轮补齐：主题面 + 间距 |
 | `Overlay` / `Themed` | — | 🧱 | 渲染/主题底座 |
 | `Breadcrumbs` | `ant.Breadcrumbs(c, []BreadcrumbItem, opts...)` | ✅ | 纯文字项用 `ant.BreadcrumbCrumb("…")` |
-| `MenuButton` / `PopoverMenuButton` | `ant.Dropdown` / `ant.DropdownButton` | ✅ | 统一走声明式 Dropdown，不再保留独立入口 |
-| `SplitButton` / `PrimarySplitButton` | `ant.Dropdown(c, label, items, ant.DropdownButton(...))` | ✅ | 统一走声明式 Dropdown（antd Dropdown.Button） |
+| `MenuButton` / `PopoverMenuButton` | `ant.Dropdown` / `ant.DropdownButtonStyle` | ✅ | 统一走声明式 Dropdown，不再保留独立入口 |
+| `SplitButton` / `PrimarySplitButton` | `ant.Dropdown(c, label, items, ant.DropdownButtonStyle(...))` | ✅ | 统一走声明式 Dropdown（antd Dropdown.Button） |
 | `ContextMenuBase` / `MenuBase` / `PopoverBase` / `TooltipBase` / `DialogBase` | — | 🧱 | 自绘底座，直接用 `ui.*` + 主题 |
 | `BackButton` / `ForwardButton` | `ant.BackButton` / `ForwardButton` | ✅ | 本轮补齐，配合 `ui.Router` |
 | `AlertDialog` | `ant.Modal` / `ant.Confirm` | ✅ | 无独立入口，统一走 antd Modal |

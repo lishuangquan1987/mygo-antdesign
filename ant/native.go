@@ -10,24 +10,16 @@ import (
 	"github.com/lishuangquan1987/mygo-antdesign/internal"
 )
 
-// LinkOption 定制 Link。
-type LinkOption func(*linkConfig)
-
-type linkConfig struct {
-	disabled bool
-}
-
-// LinkDisabled 禁用链接：25% 文字色、不可点击（antd Typography.Link disabled）。
-func LinkDisabled() LinkOption { return func(c *linkConfig) { c.disabled = true } }
-
 // Link 文字链接（antd Typography.Link）：主色文字、无下划线；悬停提亮一档
 // （colorLinkHover，色板 4）、按下加深（colorLinkActive，色板 7）。url 不带 scheme
-// 时视为应用内路径，在 Router 页面内跳转，否则用系统浏览器打开：
+// 时视为应用内路径，在 Router 页面内跳转，否则用系统浏览器打开。禁用用共享
+// 选项 Disabled(true)：
 //
 //	ant.Link(c, "查看文档", "https://ant.design")
 //	ant.Link(c, "设置", "/settings")
-func Link(c *ui.Context, label, url string, opts ...LinkOption) ui.Element {
-	cfg := &linkConfig{}
+//	ant.Link(c, "不可用", "/x", ant.Disabled(true))
+func Link(c *ui.Context, label, url string, opts ...ControlOption) ui.Element {
+	cfg := &controlConfig{}
 	for _, o := range opts {
 		if o != nil {
 			o(cfg)

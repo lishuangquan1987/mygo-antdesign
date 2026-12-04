@@ -19,7 +19,7 @@ func TestTagVariants(t *testing.T) {
 			ant.Tag(c, "警告", ant.TagWarning())
 			ant.Tag(c, "错误", ant.TagError())
 			ant.Tag(c, "品牌", ant.TagPrimary())
-			ant.Tag(c, "可关闭", ant.TagClosable(func() { closed++ }))
+			ant.Tag(c, "可关闭", ant.TagClosable(), ant.TagOnClose(func() { closed++ }))
 		})
 	}
 	tt := ui.NewTester(view, 480, 160)
@@ -64,10 +64,10 @@ func TestCardLayout(t *testing.T) {
 		ant.Card(c, "卡片标题",
 			func() {
 				ant.Paragraph(c, "卡片内容第一行")
-				ant.Paragraph(c, "卡片内容第二行", ant.Secondary())
+				ant.Paragraph(c, "卡片内容第二行", ant.TextSecondary())
 			},
 			ant.CardExtra(func(c *ui.Context) {
-				ant.Button(c, "更多", ant.Text())
+				ant.Button(c, "更多", ant.ButtonText())
 			}),
 			ant.CardActions(func(c *ui.Context) {
 				ant.Button(c, "取消")

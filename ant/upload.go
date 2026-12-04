@@ -41,14 +41,15 @@ func UploadPictureCard() UploadOption { return func(c *uploadConfig) { c.picture
 func UploadInitial(names ...string) UploadOption { return func(c *uploadConfig) { c.initial = names } }
 
 // UploadMultiple 允许一次选择多个文件。
-func UploadMultiple(b bool) UploadOption { return func(c *uploadConfig) { c.multiple = b } }
+func UploadMultiple() UploadOption { return func(c *uploadConfig) { c.multiple = true } }
 
-// UploadAccept 提示的文件类型说明（如 "图片或 PDF"）。
-func UploadAccept(desc string) UploadOption { return func(c *uploadConfig) { c.accept = desc } }
+// UploadAcceptHint 文件类型的说明文字（如 "图片或 PDF"，antd accept 的提示
+// 形式）。真正限制可选类型请用 UploadExtensions。
+func UploadAcceptHint(desc string) UploadOption { return func(c *uploadConfig) { c.accept = desc } }
 
 // UploadExtensions 限定可选文件类型（antd accept）：扩展名可带点（".png"）
 // 也可不带（"png"），不区分大小写；不在列表中的文件会被忽略。
-func UploadExtensions(exts ...string) UploadOption {
+func UploadExtensions(exts []string) UploadOption {
 	return func(c *uploadConfig) { c.exts = append(c.exts, exts...) }
 }
 
@@ -58,12 +59,14 @@ func UploadMaxCount(n int) UploadOption { return func(c *uploadConfig) { c.maxCo
 // UploadHint 拖放区的提示文字（默认「点击选择或拖拽文件到此处」）。
 func UploadHint(s string) UploadOption { return func(c *uploadConfig) { c.hint = s } }
 
-// UploadPicker 自定义文件选择器（注入）：设置后点击拖放区不再打开
-// 系统文件对话框（其调用是同步阻塞的，无窗口的 Tester 环境无法触发），
+// UploadOpenDialog 替换「打开系统文件对话框」的注入点：设置后点击拖放区不再
+// 打开系统对话框（其调用是同步阻塞的，无窗口的 Tester 环境无法触发），
 // 改为调用 fn 并把返回的路径加入列表——测试与自动化场景可注入假路径：
 //
-//	ant.Upload(c, ant.UploadPicker(func() []string { return []string{"/tmp/a.png"} }))
-func UploadPicker(fn func() []string) UploadOption { return func(c *uploadConfig) { c.picker = fn } }
+//	ant.Upload(c, ant.UploadOpenDialog(func() []string { return []string{"/tmp/a.png"} }))
+func UploadOpenDialog(fn func() []string) UploadOption {
+	return func(c *uploadConfig) { c.picker = fn }
+}
 
 // UploadOnChange 文件列表变化回调。
 func UploadOnChange(fn func(files []UploadFile)) UploadOption {
@@ -73,7 +76,7 @@ func UploadOnChange(fn func(files []UploadFile)) UploadOption {
 // Upload 上传控件（antd Upload）。点击拖放区打开系统文件对话框；
 // 接受从系统拖入的文件；文件列表由库内跨帧持有，每项可移除：
 //
-//	ant.Upload(c, ant.UploadMultiple(true), ant.UploadOnChange(app.upload))
+//	ant.Upload(c, ant.UploadMultiple(), ant.UploadOnChange(app.upload))
 func Upload(c *ui.Context, opts ...UploadOption) ui.Element {
 	cfg := &uploadConfig{hint: internal.Loc().UploadHint}
 	for _, o := range opts {

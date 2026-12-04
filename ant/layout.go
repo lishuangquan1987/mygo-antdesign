@@ -4,31 +4,11 @@ import (
 	"github.com/egoist/mygo/ui"
 )
 
-// SpaceSize Space 组件的间距档（antd size：small 8 / middle 16 / large 24px）。
-type SpaceSize int
-
-const (
-	SpaceSmall  SpaceSize = iota // 2 单位（标准密度 8px）
-	SpaceMiddle                  // 4 单位（标准密度 16px，默认）
-	SpaceLarge                   // 6 单位（标准密度 24px）
-)
-
-func (s SpaceSize) units() float32 {
-	switch s {
-	case SpaceSmall:
-		return 2
-	case SpaceLarge:
-		return 6
-	default:
-		return 4
-	}
-}
-
 // SpaceOption 定制 Space。
 type SpaceOption func(*spaceConfig)
 
 type spaceConfig struct {
-	size      SpaceSize
+	size      SizeKind // 间距档：Small 2 / Middle 4（默认）/ Large 6 单位
 	custom    bool
 	gapUnits  float32
 	vertical  bool
@@ -37,11 +17,23 @@ type spaceConfig struct {
 	wrap      bool
 }
 
-// Gap 设置间距档（antd size）。
-func Gap(size SpaceSize) SpaceOption { return func(c *spaceConfig) { c.size = size } }
+// spaceUnits 间距档对应的主题单位数（antd size：small 8 / middle 16 / large 24px）。
+func spaceUnits(s SizeKind) float32 {
+	switch s {
+	case Small:
+		return 2
+	case Large:
+		return 6
+	default:
+		return 4
+	}
+}
 
-// GapUnits 覆盖间距（单位数，经 t.Space 换算，随密度缩放；antd size 传数字）。
-func GapUnits(units float32) SpaceOption {
+// SpaceSize 设置间距档（antd size）：Small 8 / Middle 16（默认）/ Large 24px。
+func SpaceSize(s SizeKind) SpaceOption { return func(c *spaceConfig) { c.size = s } }
+
+// SpaceGap 覆盖间距（单位数，经 t.Space 换算，随密度缩放；antd size 传数字）。
+func SpaceGap(units float32) SpaceOption {
 	return func(c *spaceConfig) { c.custom = true; c.gapUnits = units }
 }
 
@@ -65,14 +57,14 @@ func SpaceWrap() SpaceOption { return func(c *spaceConfig) { c.wrap = true } }
 //	    ant.Button(c, "确定", ant.Primary())
 //	})
 func Space(c *ui.Context, opts ...SpaceOption) ui.Element {
-	cfg := &spaceConfig{size: SpaceMiddle, align: ui.Center}
+	cfg := &spaceConfig{size: Middle, align: ui.Center}
 	for _, o := range opts {
 		if o != nil {
 			o(cfg)
 		}
 	}
 	t := c.Theme()
-	gap := cfg.size.units()
+	gap := spaceUnits(cfg.size)
 	if cfg.custom {
 		gap = cfg.gapUnits
 	}
@@ -98,10 +90,10 @@ func Space(c *ui.Context, opts ...SpaceOption) ui.Element {
 // 末项保留右侧圆角，相邻项以 -1px 重叠描边，看起来是一体的组合：
 //
 //	ant.SpaceCompact(c,
-//	    func(c *ui.Context) { ant.Button(c, "操作") },
-//	    func(c *ui.Context) { ant.Button(c, "", ant.WithIcon(ant.Down)) },
+//	    func() { ant.Button(c, "操作") },
+//	    func() { ant.Button(c, "", ant.ButtonIcon(ant.Down)) },
 //	)
-func SpaceCompact(c *ui.Context, items ...func(*ui.Context)) ui.Element {
+func SpaceCompact(c *ui.Context, items ...func()) ui.Element {
 	t := c.Theme()
 	row := ui.Row(c).AlignItems(ui.Stretch)
 	row.Children(func() {
@@ -119,7 +111,7 @@ func SpaceCompact(c *ui.Context, items ...func(*ui.Context)) ui.Element {
 			default:
 				cell.Radius(0).Clip()
 			}
-			cell.Children(func() { item(c) })
+			cell.Children(item)
 		}
 	})
 	return row
@@ -216,8 +208,8 @@ type flexConfig struct {
 	fill     bool
 }
 
-// FlexColumn 主轴改为纵向（antd vertical）。
-func FlexColumn() FlexOption { return func(c *flexConfig) { c.vertical = true } }
+// FlexVertical 主轴改为纵向（antd vertical）。
+func FlexVertical() FlexOption { return func(c *flexConfig) { c.vertical = true } }
 
 // FlexJustify 主轴对齐（Start/Center/End/SpaceBetween…）。
 func FlexJustify(a ui.Align) FlexOption { return func(c *flexConfig) { c.justify = a } }
@@ -274,16 +266,37 @@ func Flex(c *ui.Context, opts ...FlexOption) ui.Element {
 	return el
 }
 
-// Grid 等宽网格布局（antd Row/Col 的简化版）：cols 列等宽，间距
-// t.Space(3)（标准密度 12px）；需要 24 栅格占比 / 偏移时用 Row + Col：
+// GridOption 定制 Grid。
+type GridOption func(*gridLayoutConfig)
+
+type gridLayoutConfig struct {
+	columns int
+	gap     float32 // 主题单位数
+}
+
+// GridColumns 列数（等宽）。
+func GridColumns(n int) GridOption { return func(c *gridLayoutConfig) { c.columns = n } }
+
+// GridGap 列间距 / 行间距（主题单位数，默认 3 即标准密度 12px）。
+func GridGap(units float32) GridOption { return func(c *gridLayoutConfig) { c.gap = units } }
+
+// Grid 等宽网格布局（antd Row/Col 的简化版）：cols 列等宽；需要 24 栅格
+// 占比 / 偏移时用 Row + Col。与原生 ui.Grid(c) 同名：ant 把列数与间距做成
+// Option，其余行为一致：
 //
-//	ant.Grid(c, 3).Children(func() {
+//	ant.Grid(c, ant.GridColumns(3)).Children(func() {
 //	    ant.Card(c, "卡片一", ...)
 //	    ant.Card(c, "卡片二", ...)
 //	})
-func Grid(c *ui.Context, cols int) ui.Element {
+func Grid(c *ui.Context, opts ...GridOption) ui.Element {
+	cfg := &gridLayoutConfig{columns: 3, gap: 3}
+	for _, o := range opts {
+		if o != nil {
+			o(cfg)
+		}
+	}
 	t := c.Theme()
-	return ui.Grid(c).Columns(cols).Gap(t.Space(3)).FillWidth()
+	return ui.Grid(c).Columns(cfg.columns).Gap(t.Space(cfg.gap)).FillWidth()
 }
 
 // Split 水平分隔面板（antd Split）：左右两栏，中间分隔条拖拽调整。

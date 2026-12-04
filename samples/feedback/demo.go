@@ -62,7 +62,7 @@ func Demo() samples.WidgetDemo {
 			},
 			{
 				Title:       "四种类型",
-				Description: "AlertTypeOpt 切换成功 / 警告 / 错误提示。",
+				Description: "AlertType 切换成功 / 警告 / 错误提示。",
 				Code:        samples.Extract(demoSrc, "alerttypes"),
 				View:        AlertTypesDemo,
 				Page:        "Alert",
@@ -97,7 +97,7 @@ func Demo() samples.WidgetDemo {
 			},
 			{
 				Title:       "确认文案",
-				Description: "PopconfirmTitle / OkText / CancelText 自定义气泡确认。",
+				Description: "PopconfirmTitle / PopconfirmOkText / PopconfirmCancelText 自定义气泡确认。",
 				Code:        samples.Extract(demoSrc, "popconfirmtexts"),
 				View:        PopconfirmTextsDemo,
 				Page:        "Popconfirm",
@@ -147,7 +147,7 @@ func Demo() samples.WidgetDemo {
 			},
 			{
 				Title:       "单按钮对话框",
-				Description: "HideCancel 隐藏取消按钮，只保留确认。",
+				Description: "ModalHideCancel 隐藏取消按钮，只保留确认。",
 				Code:        samples.Extract(demoSrc, "modalonlyok"),
 				View:        ModalOnlyOkDemo,
 				Page:        "Modal",
@@ -182,7 +182,7 @@ func Demo() samples.WidgetDemo {
 			},
 			{
 				Title:       "确认回调",
-				Description: "OnOk / OnCancel 分别处理确认与取消。",
+				Description: "ModalOnOk / ModalOnCancel 分别处理确认与取消。",
 				Code:        samples.Extract(demoSrc, "modalcallbacks"),
 				View:        ModalCallbacksDemo,
 				Page:        "Modal",
@@ -251,11 +251,11 @@ func Demo() samples.WidgetDemo {
 func AlertDemo(c *ui.Context) {
 	col := ui.Column(c).FillWidth().Gap(8)
 	col.Children(func() {
-		ant.Alert(c, "信息提示", ant.AlertTypeOpt(ant.AlertInfo),
+		ant.Alert(c, "信息提示", ant.AlertType(ant.StatusInfo),
 			ant.AlertDescription("这是一条补充说明文字。"))
-		ant.Alert(c, "保存成功", ant.AlertTypeOpt(ant.AlertSuccess))
-		ant.Alert(c, "磁盘空间不足", ant.AlertTypeOpt(ant.AlertWarning))
-		ant.Alert(c, "网络连接失败", ant.AlertTypeOpt(ant.AlertError))
+		ant.Alert(c, "保存成功", ant.AlertType(ant.StatusSuccess))
+		ant.Alert(c, "磁盘空间不足", ant.AlertType(ant.StatusWarning))
+		ant.Alert(c, "网络连接失败", ant.AlertType(ant.StatusError))
 	})
 }
 
@@ -275,8 +275,8 @@ func ModalDemo(c *ui.Context) {
 			func() {
 				ant.Paragraph(c, "此操作不可撤销，是否继续？")
 			},
-			ant.OnOk(func() { *result = "已确认" }),
-			ant.OnCancel(func() { *result = "已取消" }))
+			ant.ModalOnOk(func() { *result = "已确认" }),
+			ant.ModalOnCancel(func() { *result = "已取消" }))
 	})
 }
 
@@ -316,8 +316,8 @@ func ProgressDemo(c *ui.Context) {
 		row := ui.Row(c).Gap(c.Theme().Space(4)).AlignItems(ui.Center)
 		row.Children(func() {
 			ant.ProgressCircle(c, *value)
-			ant.ProgressCircle(c, 100, ant.ProgressStatusOpt(ant.ProgressSuccess))
-			ant.ProgressCircle(c, 30, ant.ProgressStatusOpt(ant.ProgressError))
+			ant.ProgressCircle(c, 100, ant.ProgressStatus(ant.StatusSuccess))
+			ant.ProgressCircle(c, 30, ant.ProgressStatus(ant.StatusError))
 		})
 	})
 }
@@ -358,9 +358,9 @@ func OverlayDemo(c *ui.Context) {
 		ant.Tooltip(c, "自定义底色", func(c *ui.Context) {
 			ant.Button(c, "主色气泡")
 		}, ant.TooltipColor(t.Accent))
-		ant.Popconfirm(c, func(c *ui.Context) ui.Element {
+		ant.Popconfirm(c, "确定删除这一项？", func(c *ui.Context) ui.Element {
 			return ant.Button(c, "删除", ant.Danger())
-		}, ant.PopconfirmMessage("确定删除这一项？"),
+		},
 			ant.PopconfirmOnConfirm(func() { *removed = true }),
 			ant.PopconfirmTitle("删除确认"), ant.PopconfirmDanger())
 		if *removed {
@@ -382,7 +382,7 @@ func DrawerDemo(c *ui.Context) {
 		})
 		ant.Drawer(c, open, "设置", func() {
 			ant.Paragraph(c, "抽屉内容：可以放任意控件。")
-			ant.Paragraph(c, "点遮罩、Esc 或右上角 ✕ 关闭。", ant.Secondary())
+			ant.Paragraph(c, "点遮罩、Esc 或右上角 ✕ 关闭。", ant.TextSecondary())
 		}, ant.DrawerWidth(80))
 	})
 }
@@ -409,7 +409,7 @@ func PopoverDemo(c *ui.Context) {
 		}, []ant.ContextMenuItem{
 			{ID: "rename", Label: "重命名"},
 			{ID: "delete", Label: "删除", Danger: true},
-		}, func(id string) { *chosen = id })
+		}, ant.ContextMenuOnSelect(func(id string) { *chosen = id }))
 		if *chosen != "" {
 			ant.Tag(c, "菜单选择："+*chosen, ant.TagPrimary())
 		}
@@ -452,15 +452,15 @@ func GuideDemo(c *ui.Context) {
 func NotificationTypeDemo(c *ui.Context) {
 	host := ui.Column(c).FillWidth().Gap(c.Theme().Space(3))
 	open := ui.Local(host, "ant.sample.feedback.ntopen", func() bool { return false })
-	kind := ui.Local(host, "ant.sample.feedback.ntkind", func() ant.AlertType { return ant.AlertSuccess })
-	kinds := []ant.AlertType{
-		ant.AlertSuccess, ant.AlertInfo, ant.AlertWarning, ant.AlertError,
+	kind := ui.Local(host, "ant.sample.feedback.ntkind", func() ant.Status { return ant.StatusSuccess })
+	kinds := []ant.Status{
+		ant.StatusSuccess, ant.StatusInfo, ant.StatusWarning, ant.StatusError,
 	}
-	titles := map[ant.AlertType]string{
-		ant.AlertSuccess: "部署完成",
-		ant.AlertInfo:    "有可用更新",
-		ant.AlertWarning: "磁盘空间不足",
-		ant.AlertError:   "构建失败",
+	titles := map[ant.Status]string{
+		ant.StatusSuccess: "部署完成",
+		ant.StatusInfo:    "有可用更新",
+		ant.StatusWarning: "磁盘空间不足",
+		ant.StatusError:   "构建失败",
 	}
 	host.Children(func() {
 		row := ui.Row(c).Gap(c.Theme().Space(2)).Wrap()
@@ -494,9 +494,9 @@ func ConfirmDemo(c *ui.Context) {
 			}
 		})
 		ant.Confirm(c, open, "删除项目", "此操作不可撤销，是否继续？",
-			ant.OnOk(func() { *result = "已删除" }))
+			ant.ModalOnOk(func() { *result = "已删除" }))
 		if *result != "" {
-			ant.Alert(c, *result, ant.AlertTypeOpt(ant.AlertSuccess))
+			ant.Alert(c, *result, ant.AlertType(ant.StatusSuccess))
 		}
 	})
 }
@@ -507,14 +507,14 @@ func ConfirmDemo(c *ui.Context) {
 func ProgressStatusDemo(c *ui.Context) {
 	col := ui.Column(c).FillWidth().Gap(c.Theme().Space(3))
 	col.Children(func() {
-		ant.Progress(c, 45, ant.ProgressShowText()).FillWidth()
-		ant.Progress(c, 100, ant.ProgressShowText(), ant.ProgressStatusOpt(ant.ProgressSuccess)).FillWidth()
-		ant.Progress(c, 68, ant.ProgressShowText(), ant.ProgressStatusOpt(ant.ProgressError)).FillWidth()
+		ant.Progress(c, 45).FillWidth()
+		ant.Progress(c, 100, ant.ProgressStatus(ant.StatusSuccess)).FillWidth()
+		ant.Progress(c, 68, ant.ProgressStatus(ant.StatusError)).FillWidth()
 		row := ui.Row(c).Gap(c.Theme().Space(4)).AlignItems(ui.Center)
 		row.Children(func() {
-			ant.ProgressCircle(c, 68, ant.ProgressShowText())
-			ant.ProgressCircle(c, 100, ant.ProgressShowText(), ant.ProgressStatusOpt(ant.ProgressSuccess))
-			ant.ProgressCircle(c, 45, ant.ProgressShowText(), ant.ProgressStatusOpt(ant.ProgressError))
+			ant.ProgressCircle(c, 68)
+			ant.ProgressCircle(c, 100, ant.ProgressStatus(ant.StatusSuccess))
+			ant.ProgressCircle(c, 45, ant.ProgressStatus(ant.StatusError))
 		})
 	})
 }
@@ -531,9 +531,9 @@ func AlertDescDemo(c *ui.Context) {
 			return
 		}
 		ant.Alert(c, "部署已完成",
-			ant.AlertTypeOpt(ant.AlertSuccess),
+			ant.AlertType(ant.StatusSuccess),
 			ant.AlertDescription("v0.3.0 已上线到生产环境，回滚请使用上一版本号。"),
-			ant.AlertClosable(func() { *hidden = true }),
+			ant.AlertClosable(), ant.AlertOnClose(func() { *hidden = true }),
 		)
 	})
 }
@@ -544,10 +544,10 @@ func AlertDescDemo(c *ui.Context) {
 func AlertTypesDemo(c *ui.Context) {
 	col := ui.Column(c).FillWidth().Gap(c.Theme().Space(2))
 	col.Children(func() {
-		ant.Alert(c, "这是一条信息提示", ant.AlertTypeOpt(ant.AlertInfo))
-		ant.Alert(c, "操作成功", ant.AlertTypeOpt(ant.AlertSuccess))
-		ant.Alert(c, "注意网络抖动", ant.AlertTypeOpt(ant.AlertWarning))
-		ant.Alert(c, "提交失败，请重试", ant.AlertTypeOpt(ant.AlertError))
+		ant.Alert(c, "这是一条信息提示", ant.AlertType(ant.StatusInfo))
+		ant.Alert(c, "操作成功", ant.AlertType(ant.StatusSuccess))
+		ant.Alert(c, "注意网络抖动", ant.AlertType(ant.StatusWarning))
+		ant.Alert(c, "提交失败，请重试", ant.AlertType(ant.StatusError))
 	})
 }
 
@@ -562,7 +562,7 @@ func ModalTextsDemo(c *ui.Context) {
 		ant.Button(c, "打开对话框", ant.Primary(), ant.OnClick(func() { *open = true }))
 		ant.Modal(c, open, "删除确认", func() {
 			ui.Text(c, "删除后不可恢复，确定继续吗？").TextColor(c.Theme().Text)
-		}, ant.OkText("确定删除"), ant.CancelText("再想想"))
+		}, ant.ModalOkText("确定删除"), ant.ModalCancelText("再想想"))
 	})
 }
 
@@ -628,9 +628,9 @@ func PopconfirmTextsDemo(c *ui.Context) {
 	// 不 FillWidth：触发按钮保持自然宽度，与其他 Popconfirm 示例一致。
 	col := ui.Column(c)
 	col.Children(func() {
-		ant.Popconfirm(c, func(c *ui.Context) ui.Element {
+		ant.Popconfirm(c, "删除后不可恢复", func(c *ui.Context) ui.Element {
 			return ant.Button(c, "删除记录")
-		}, ant.PopconfirmMessage("删除后不可恢复"),
+		},
 			ant.PopconfirmOnConfirm(func() {}),
 			ant.PopconfirmTitle("确认删除？"),
 			ant.PopconfirmOkText("删除"),
@@ -650,7 +650,7 @@ func ModalOnlyOkDemo(c *ui.Context) {
 		ant.Button(c, "打开提示框", ant.Primary(), ant.OnClick(func() { *open = true }))
 		ant.Modal(c, open, "提示", func() {
 			ui.Text(c, "只有一个确认按钮。").TextColor(c.Theme().Text)
-		}, ant.HideCancel(), ant.OkText("知道了"))
+		}, ant.ModalHideCancel(), ant.ModalOkText("知道了"))
 	})
 }
 
@@ -742,8 +742,8 @@ func ModalCallbacksDemo(c *ui.Context) {
 		ant.Modal(c, open, "确认操作", func() {
 			ui.Text(c, "点击后观察下方状态。").TextColor(c.Theme().Text)
 		},
-			ant.OnOk(func() { *last = "已确认" }),
-			ant.OnCancel(func() { *last = "已取消" }),
+			ant.ModalOnOk(func() { *last = "已确认" }),
+			ant.ModalOnCancel(func() { *last = "已取消" }),
 		)
 	})
 }
@@ -777,7 +777,7 @@ func CircleHideTextDemo(c *ui.Context) {
 	row := ui.Row(c).Gap(c.Theme().Space(4)).AlignItems(ui.Center)
 	row.Children(func() {
 		ant.ProgressCircle(c, 72, ant.ProgressHideText())
-		ant.ProgressCircle(c, 72, ant.ProgressShowText())
+		ant.ProgressCircle(c, 72)
 	})
 }
 
@@ -788,7 +788,7 @@ func AlertNoIconDemo(c *ui.Context) {
 	col := ui.Column(c).FillWidth().Gap(c.Theme().Space(2))
 	col.Children(func() {
 		ant.Alert(c, "本周五 18:00 系统维护", ant.AlertShowIcon(false))
-		ant.Alert(c, "密码将在 7 天后过期", ant.AlertTypeOpt(ant.AlertWarning), ant.AlertShowIcon(false))
+		ant.Alert(c, "密码将在 7 天后过期", ant.AlertType(ant.StatusWarning), ant.AlertShowIcon(false))
 	})
 }
 
@@ -806,7 +806,7 @@ func AlertNoIconCloseDemo(c *ui.Context) {
 		ant.Alert(c, "新版本可用",
 			ant.AlertShowIcon(false),
 			ant.AlertDescription("点击右侧关闭后不再提示。"),
-			ant.AlertClosable(func() { *hidden = true }),
+			ant.AlertClosable(), ant.AlertOnClose(func() { *hidden = true }),
 		)
 	})
 }
@@ -842,7 +842,7 @@ func AlertBannerDemo(c *ui.Context) {
 	col := ui.Column(c).FillWidth().Gap(c.Theme().Space(2))
 	col.Children(func() {
 		ant.Alert(c, "系统将于 22:00 进行维护，预计 30 分钟", ant.AlertBanner())
-		ant.Alert(c, "你的账号存在异地登录", ant.AlertTypeOpt(ant.AlertWarning), ant.AlertBanner())
+		ant.Alert(c, "你的账号存在异地登录", ant.AlertType(ant.StatusWarning), ant.AlertBanner())
 	})
 }
 
@@ -869,7 +869,7 @@ func PopoverRichDemo(c *ui.Context) {
 						ui.Text(c, "平台研发 · 负责人").TextColor(c.Theme().TextMuted)
 					})
 				})
-				ant.Paragraph(c, "负责本项目的前端与控件库维护。", ant.Secondary())
+				ant.Paragraph(c, "负责本项目的前端与控件库维护。", ant.TextSecondary())
 				ant.Button(c, "发消息", ant.Size(ant.Small), ant.Primary())
 			})
 		})

@@ -20,8 +20,8 @@ func TestOptionsSmoke(t *testing.T) {
 	}{
 		{"button-color-variant", func(c *ui.Context) {
 			ant.Apply(c, ant.Light())
-			ant.Button(c, "紫", ant.Color(ant.ColorPurple), ant.Variant(ant.VariantOutlined))
-			ant.Button(c, "块", ant.Block(true))
+			ant.Button(c, "紫", ant.ButtonColor(ant.ColorPurple), ant.ButtonVariant(ant.VariantOutlined))
+			ant.Button(c, "块", ant.Block())
 		}},
 		{"tag-magenta", func(c *ui.Context) {
 			ant.Apply(c, ant.Light())
@@ -30,7 +30,7 @@ func TestOptionsSmoke(t *testing.T) {
 		{"card-variants", func(c *ui.Context) {
 			ant.Apply(c, ant.Light())
 			ant.Card(c, "卡片", func() { ui.Text(c, "内容") },
-				ant.CardBordered(false), ant.CardHoverable(), ant.CardSmall())
+				ant.CardBordered(false), ant.CardHoverable(), ant.CardSize(ant.Small))
 		}},
 		{"alert-options", func(c *ui.Context) {
 			ant.Apply(c, ant.Light())
@@ -52,22 +52,22 @@ func TestOptionsSmoke(t *testing.T) {
 			name := ""
 			ant.Form(c, func() {
 				ant.FormItem(c, "名称", func() { ant.TextInput(c, &name) })
-			}, ant.FormLayoutInline())
+			}, ant.FormLayout(ant.FormLayoutInline))
 			ant.Form(c, func() {
 				ant.FormItem(c, "名称", func() { ant.TextInput(c, &name) })
-			}, ant.FormLayoutHorizontal(80))
+			}, ant.FormLayout(ant.FormLayoutHorizontal), ant.FormLabelWidth(80))
 		}},
 		{"input-options", func(c *ui.Context) {
 			ant.Apply(c, ant.Light())
 			v := "只读值"
-			ant.TextInput(c, &v, ant.InputReadOnly(true), ant.MaxLengthText(12),
+			ant.TextInput(c, &v, ant.InputReadOnly(true), ant.InputMaxLength(12),
 				ant.InputPrefix(func(c *ui.Context) { ui.Text(c, "¥") }),
 				ant.InputSuffix(func(c *ui.Context) { ui.Text(c, "元") }))
 			ant.SearchInput(c, &v, ant.AllowClear())
 		}},
 		{"space-flex", func(c *ui.Context) {
 			ant.Apply(c, ant.Light())
-			ant.Space(c, ant.GapUnits(3), ant.SpaceAlign(ui.Center)).Children(func() {
+			ant.Space(c, ant.SpaceGap(3), ant.SpaceAlign(ui.Center)).Children(func() {
 				ui.Text(c, "甲")
 				ui.Text(c, "乙")
 			})
@@ -90,7 +90,8 @@ func TestOptionsSmoke(t *testing.T) {
 		}},
 		{"progress-text", func(c *ui.Context) {
 			ant.Apply(c, ant.Light())
-			ant.Progress(c, 40, ant.ProgressShowText())
+			// 文本默认显示；ProgressShowText 已删除（默认即显示）。
+			ant.Progress(c, 40)
 			ant.Progress(c, 60, ant.ProgressHideText())
 		}},
 		{"tour-texts", func(c *ui.Context) {
@@ -101,9 +102,9 @@ func TestOptionsSmoke(t *testing.T) {
 		}},
 		{"float-anchor", func(c *ui.Context) {
 			ant.Apply(c, ant.Light())
-			ant.FloatButton(c, ant.FloatOnClick(func() {}), ant.FloatTooltip("帮助"), ant.FloatButtonOffset(4, 4))
+			ant.FloatButton(c, ant.FloatOnClick(func() {}), ant.FloatTooltip("帮助"), ant.FloatOffset(4, 4))
 			active := 0
-			ant.Anchor(c, []ant.AnchorItem{{ID: "a", Label: "第一节"}}, &active,
+			ant.Anchor(c, &active, []ant.AnchorItem{{ID: "a", Label: "第一节"}},
 				ant.AnchorOnSelect(func(string) {}), ant.AnchorWidth(20))
 		}},
 		{"split-aliases", func(c *ui.Context) {
@@ -133,7 +134,7 @@ func TestOptionsSmoke(t *testing.T) {
 			ant.Apply(c, ant.Light())
 			open := true
 			ant.Modal(c, &open, "标题", func() { ui.Text(c, "正文") },
-				ant.OkText("好的"), ant.CancelText("算了"), ant.HideCancel())
+				ant.ModalOkText("好的"), ant.ModalCancelText("算了"), ant.ModalHideCancel())
 		}},
 		{"drawer-closable", func(c *ui.Context) {
 			ant.Apply(c, ant.Light())

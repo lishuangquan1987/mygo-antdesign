@@ -449,7 +449,7 @@ jobs:
           gz = sys.argv[1]
           VERSION = os.environ.get("VERSION", "dev")
           SITE = "https://lishuangquan1987.github.io/mygo-antdesign"  # canonical / og:url 用时补末尾斜杠（Pages 会 301 到带斜杠的地址）
-          DESC = "mygo-antdesign：Ant Design 风格的 Go 原生 UI 控件库（MyGo），在线体验 99 个控件页，支持亮/暗主题与紧凑密度。"
+          DESC = "mygo-antdesign：Ant Design 风格的 Go 原生 UI 控件库（MyGo），在线体验 102 个控件页，支持亮/暗主题与紧凑密度。"
           html = """<!doctype html>
           <html lang="zh-CN">
           <head>
@@ -491,7 +491,7 @@ jobs:
           <body>
           <noscript><div class="noscript"><h1>mygo-antdesign</h1>
           <p>Ant Design 风格的 Go 原生 UI 控件库（基于 MyGo）。在线预览需要启用 JavaScript 与 WebAssembly。</p>
-          <p>无需浏览器也能浏览控件：<a href="/controls/">静态控件文档（99 个控件页，含示例代码与截图）</a> ·
+          <p>无需浏览器也能浏览控件：<a href="/controls/">静态控件文档（102 个控件页，含示例代码与截图）</a> ·
           <a href="https://github.com/lishuangquan1987/mygo-antdesign">GitHub 仓库</a></p></div></noscript>
           <div class="boot">
             <div class="brand">mygo-antdesign</div>

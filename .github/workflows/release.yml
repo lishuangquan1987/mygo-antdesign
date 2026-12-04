@@ -165,7 +165,7 @@ jobs:
       # gh attestation verify <文件> --repo <仓库> 校验。
       - name: 构建来源证明（SLSA attestation）
         if: github.event_name == 'release' || github.repository_owner == github.actor
-        uses: actions/attest-build-provenance@v2
+        uses: actions/attest-build-provenance@v4
         with:
           subject-path: ${{ env.ARCHIVE_PATH }}
 

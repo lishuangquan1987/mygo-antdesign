@@ -8,7 +8,6 @@ import (
 	"github.com/egoist/mygo/ui"
 
 	"github.com/lishuangquan1987/mygo-antdesign/ant"
-	"github.com/lishuangquan1987/mygo-antdesign/internal"
 	samples "github.com/lishuangquan1987/mygo-antdesign/samples"
 )
 
@@ -55,7 +54,7 @@ func Layout(c *ui.Context) {
 						Background(t.Surface).Border(1, t.Border)
 					left.BorderWidth(0, 1, 0, 0)
 					left.Children(func() {
-						ui.Text(c, "资源管理器").TextColor(t.TextMuted).FontSize(internal.FontText(t, 0.92)).
+						ui.Text(c, "资源管理器").TextColor(t.TextMuted).FontSize(t.Rem(0.92)).
 							Padding(t.Space(1), t.Space(1))
 						for _, f := range []struct {
 							name string
@@ -73,7 +72,7 @@ func Layout(c *ui.Context) {
 							}
 							row.Children(func() {
 								ant.Icon(c, f.icon, ant.IconSize(t.Space(3)), ant.IconColor(t.TextMuted))
-								ui.Text(c, f.name).TextColor(t.Text).FontSize(internal.FontText(t, 0.92))
+								ui.Text(c, f.name).TextColor(t.Text).FontSize(t.Rem(0.92))
 							})
 						}
 					})
@@ -101,8 +100,8 @@ func Layout(c *ui.Context) {
 							} {
 								row := ui.Row(c).Gap(t.Space(2))
 								row.Children(func() {
-									ui.Textf(c, "%d", i+1).TextColor(t.TextMuted).FontSize(internal.FontText(t, 0.92))
-									ui.Text(c, line).TextColor(t.Text).FontSize(internal.FontText(t, 0.92))
+									ui.Textf(c, "%d", i+1).TextColor(t.TextMuted).FontSize(t.Rem(0.92))
+									ui.Text(c, line).TextColor(t.Text).FontSize(t.Rem(0.92))
 								})
 							}
 						})
@@ -114,9 +113,9 @@ func Layout(c *ui.Context) {
 						Background(t.Surface).Border(1, t.Border)
 					right.BorderWidth(0, 0, 0, 1)
 					right.Children(func() {
-						ui.Text(c, "大纲").TextColor(t.TextMuted).FontSize(internal.FontText(t, 0.92))
+						ui.Text(c, "大纲").TextColor(t.TextMuted).FontSize(t.Rem(0.92))
 						for _, s := range []string{"main()", "Layout()", "render()"} {
-							ui.Text(c, s).TextColor(t.Text).FontSize(internal.FontText(t, 0.92))
+							ui.Text(c, s).TextColor(t.Text).FontSize(t.Rem(0.92))
 						}
 					})
 				})
@@ -127,8 +126,8 @@ func Layout(c *ui.Context) {
 					Justify(ui.SpaceBetween).AlignItems(ui.Center).
 					Background(t.Accent)
 				status.Children(func() {
-					ui.Text(c, "Go 1.27.4").TextColor(t.AccentText).FontSize(internal.FontText(t, 0.92))
-					ui.Text(c, "紧凑密度 · Compact").TextColor(t.AccentText).FontSize(internal.FontText(t, 0.92))
+					ui.Text(c, "Go 1.27.4").TextColor(t.AccentText).FontSize(t.Rem(0.92))
+					ui.Text(c, "紧凑密度 · Compact").TextColor(t.AccentText).FontSize(t.Rem(0.92))
 				})
 			})
 		})

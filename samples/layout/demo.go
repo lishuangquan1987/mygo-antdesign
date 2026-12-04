@@ -8,7 +8,6 @@ import (
 	"github.com/egoist/mygo/ui"
 
 	"github.com/lishuangquan1987/mygo-antdesign/ant"
-	"github.com/lishuangquan1987/mygo-antdesign/internal"
 	samples "github.com/lishuangquan1987/mygo-antdesign/samples"
 )
 
@@ -231,7 +230,7 @@ func Demo() samples.WidgetDemo {
 
 // sample:space
 func SpaceDemo(c *ui.Context) {
-	col := ui.Column(c).FillWidth().Gap(12)
+	col := ui.Column(c).FillWidth().Gap(c.Theme().Space(3))
 	col.Children(func() {
 		ant.Space(c).Children(func() {
 			ant.Button(c, "取消")
@@ -251,7 +250,7 @@ func SpaceDemo(c *ui.Context) {
 
 // sample:flex
 func FlexDemo(c *ui.Context) {
-	col := ui.Column(c).FillWidth().Gap(12)
+	col := ui.Column(c).FillWidth().Gap(c.Theme().Space(3))
 	col.Children(func() {
 		head := ant.Flex(c, ant.FlexJustify(ui.SpaceBetween), ant.FlexAlign(ui.Center), ant.FlexFill())
 		head.Children(func() {
@@ -693,10 +692,10 @@ func CompactDemo(c *ui.Context) {
 // gridBox 栅格演示块（antd .col-demo：主色底、白字、上下 16 内边距、4 圆角）。
 func gridBox(c *ui.Context, text string) {
 	t := c.Theme()
-	box := ui.Box(c).FillWidth().Padding(t.Space(4), 0).Radius(internal.ControlRadius(t, internal.SizeSmall)).
+	box := ui.Box(c).FillWidth().Padding(t.Space(4), 0).Radius(t.Radius * 0.5).
 		Background(t.Accent).Center()
 	box.Children(func() {
-		ui.Text(c, text).TextColor(t.AccentText).FontSize(internal.Rem(t, 0.93))
+		ui.Text(c, text).TextColor(t.AccentText).FontSize(t.Rem(0.93))
 	})
 }
 

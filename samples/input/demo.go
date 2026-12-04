@@ -377,7 +377,7 @@ func Demo() samples.WidgetDemo {
 
 // sample:basic
 func Basic(c *ui.Context) {
-	col := ui.Column(c).FillWidth().Gap(8)
+	col := ui.Column(c).FillWidth().Gap(c.Theme().Space(2))
 	name := ui.Local(col, "ant.sample.input.name", func() string { return "" })
 	col.Children(func() {
 		ant.TextInput(c, name,
@@ -402,11 +402,13 @@ func TextAreaDemo(c *ui.Context) {
 
 // sample:search
 func SearchDemo(c *ui.Context) {
-	col := ui.Column(c).FillWidth().Gap(8)
+	col := ui.Column(c).FillWidth().Gap(c.Theme().Space(2))
 	q := ui.Local(col, "ant.sample.input.q", func() string { return "" })
 	port := ui.Local(col, "ant.sample.input.port", func() float64 { return 8080 })
 	col.Children(func() {
-		ant.SearchInput(c, q, ant.Placeholder("搜索…"), ant.OnSubmit(func() {}))
+		ant.SearchInput(c, q, ant.Placeholder("搜索…"), ant.OnSubmit(func() {
+			ant.Message(c, "搜索："+*q)
+		}))
 		ant.NumberInput(c, port, ant.NumberRange(1, 65535), ant.InputPrefix(func() {
 			ui.Text(c, "端口").TextColor(c.Theme().TextMuted).Shrink(0)
 		}))
@@ -417,7 +419,7 @@ func SearchDemo(c *ui.Context) {
 
 // sample:states
 func States(c *ui.Context) {
-	col := ui.Column(c).FillWidth().Gap(8)
+	col := ui.Column(c).FillWidth().Gap(c.Theme().Space(2))
 	v := ui.Local(col, "ant.sample.input.states", func() string { return "" })
 	col.Children(func() {
 		ant.TextInput(c, v, ant.Size(ant.Large), ant.Placeholder("大号"))
@@ -433,7 +435,7 @@ func States(c *ui.Context) {
 
 // sample:picker
 func PickerDemo(c *ui.Context) {
-	col := ui.Column(c).FillWidth().Gap(8)
+	col := ui.Column(c).FillWidth().Gap(c.Theme().Space(2))
 	date := ui.Local(col, "ant.sample.input.date", func() time.Time {
 		return time.Date(2026, 11, 27, 0, 0, 0, 0, time.Local)
 	})
@@ -567,7 +569,7 @@ func NumberDisabledDemo(c *ui.Context) {
 
 // sample:daterange
 func DateRangeDemo(c *ui.Context) {
-	col := ui.Column(c).FillWidth().Gap(8)
+	col := ui.Column(c).FillWidth().Gap(c.Theme().Space(2))
 	from := ui.Local(col, "ant.sample.input.daterange.from", func() time.Time {
 		return time.Date(2026, 11, 1, 0, 0, 0, 0, time.Local)
 	})

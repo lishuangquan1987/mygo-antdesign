@@ -89,7 +89,7 @@ func Basic(c *ui.Context) {
 
 // sample:titles
 func Titles(c *ui.Context) {
-	col := ui.Column(c).FillWidth().Gap(4)
+	col := ui.Column(c).FillWidth().Gap(c.Theme().Space(1))
 	col.Children(func() {
 		ant.Title(c, "h1. Ant Design", ant.H1)
 		ant.Title(c, "h2. Ant Design", ant.H2)

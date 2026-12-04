@@ -12,7 +12,6 @@ import (
 	"github.com/egoist/mygo/ui"
 	"github.com/egoist/mygo/ui/editor"
 	"github.com/lishuangquan1987/mygo-antdesign/ant"
-	"github.com/lishuangquan1987/mygo-antdesign/internal"
 	samples "github.com/lishuangquan1987/mygo-antdesign/samples"
 	"strings"
 )
@@ -176,44 +175,22 @@ func (g *Gallery) View(c *ui.Context) {
 	})
 }
 
-// segItem 是自绘分段控制器的一项（对齐 antd Segmented 的外观）。
-type segItem struct {
-	label   string
-	on      bool
-	onClick func()
+// fontAt 相对字号（t.Rem），不低于 12px（antd fontSizeSM）：只用公开 API，
+// 便于把 Gallery 代码当作参考拷贝。
+func fontAt(t *ui.Theme, ratio float32) float32 {
+	if px := t.Rem(ratio); px > 12 {
+		return px
+	}
+	return 12
 }
 
-// segmented 自绘分段控制器：浅灰承托底（无边框）、2px 内边距、
-// 28px 项高，选中项容器底 + 1px 描边 + 轻阴影（对齐 antd Segmented）。
-func segmented(c *ui.Context, items ...segItem) ui.Element {
-	t := c.Theme()
-	group := ui.Row(c).
-		Padding(t.Space(0.5)).
-		Radius(t.Radius + t.Space(0.5)).
-		Background(internal.LayoutBg(t)).
-		AlignItems(ui.Center)
-	group.Children(func() {
-		for _, it := range items {
-			it := it
-			btn := ui.ButtonBase(c).
-				Height(t.Space(7)).
-				Padding(0, t.Space(3)).
-				Radius(t.Radius * 0.67).
-				Center()
-			if it.on {
-				btn.Background(t.Surface)
-				btn.Border(1, t.Border)
-				btn.Shadow(0, 1, 2, 0, t.Text.Alpha(0.08))
-				btn.Children(func() { ui.Text(c, it.label).TextColor(t.Text).FontSize(internal.FontText(t, 0.86)).FontWeight(500) })
-			} else {
-				btn.Children(func() { ui.Text(c, it.label).TextColor(t.TextMuted).FontSize(internal.FontText(t, 0.86)) })
-			}
-			if btn.Clicked() && it.onClick != nil {
-				it.onClick()
-			}
-		}
-	})
-	return group
+// seg 渲染工具条上的分段控制器：Gallery 吃自己的狗粮，直接用 ant.Segmented。
+// index 为当前选中下标（每帧由 Gallery 状态推导，受控），用户切换时经 onChange
+// 写回状态；sel 挂在工具条元素的局部状态上。
+func seg(c *ui.Context, host ui.Element, key string, index int, labels []string, onChange func(sel int)) {
+	sel := ui.Local(host, "gallery.seg."+key, func() int { return 0 })
+	*sel = index
+	ant.Segmented(c, sel, labels, ant.OnChange(func() { onChange(*sel) }))
 }
 
 // toolGroup 控制条上的一组「标签 + 控件」。
@@ -221,7 +198,7 @@ func toolGroup(c *ui.Context, label string, body func()) ui.Element {
 	t := c.Theme()
 	group := ui.Row(c).AlignItems(ui.Center).Gap(t.Space(1))
 	group.Children(func() {
-		ui.Text(c, label).TextColor(t.TextMuted).FontSize(internal.FontText(t, 0.75)).SingleLine()
+		ui.Text(c, label).TextColor(t.TextMuted).FontSize(fontAt(t, 0.75)).SingleLine()
 		body()
 	})
 	return group
@@ -244,15 +221,15 @@ func (g *Gallery) header(c *ui.Context) {
 		Border(1, t.Border).BorderWidth(0, 0, 1, 0)
 	head.Children(func() {
 		ui.Textf(c, "%s / %s / %s", homeName, d.Category, d.Name).
-			TextColor(t.TextMuted).FontSize(internal.FontText(t, 0.72))
+			TextColor(t.TextMuted).FontSize(fontAt(t, 0.72))
 
 		title := ui.Row(c).AlignItems(ui.Center).Gap(t.Space(2))
 		title.Children(func() {
-			ui.Text(c, d.Name).FontSize(internal.Rem(t, 1.71)).FontWeight(600).TextColor(t.Text)
-			ui.Text(c, samples.PageZh(d.Name)).FontSize(internal.Rem(t, 1.14)).TextColor(t.TextMuted)
+			ui.Text(c, d.Name).FontSize(t.Rem(1.71)).FontWeight(600).TextColor(t.Text)
+			ui.Text(c, samples.PageZh(d.Name)).FontSize(t.Rem(1.14)).TextColor(t.TextMuted)
 		})
 
-		ui.Text(c, d.Summary).TextColor(t.TextMuted).FontSize(internal.FontText(t, 0.9))
+		ui.Text(c, d.Summary).TextColor(t.TextMuted).FontSize(fontAt(t, 0.9))
 
 		// 工具条独占一行，避免与标题争宽后折行。
 		g.tools(c, true)
@@ -283,32 +260,29 @@ func (g *Gallery) tools(c *ui.Context, withCompare bool) {
 		row1 := ui.Row(c).AlignItems(ui.Center).Gap(t.Space(3))
 		row1.Children(func() {
 			toolGroup(c, "主题", func() {
-				segmented(c,
-					segItem{label: "亮", on: !g.dark, onClick: func() { g.dark = false }},
-					segItem{label: "暗", on: g.dark, onClick: func() { g.dark = true }},
-				)
+				themeIdx := 0
+				if g.dark {
+					themeIdx = 1
+				}
+				seg(c, tools, "theme", themeIdx, []string{"亮", "暗"}, func(sel int) { g.dark = sel == 1 })
 			})
 			ant.VerticalDivider(c)
 			// 尺寸一档同时决定密度与字号（小=紧凑+12 / 中=标准+14 /
 			// 大=宽松+16），不再单独暴露密度与字号开关：参数越少越不容易
 			// 调出「字号与密度打架」的组合。
 			toolGroup(c, "尺寸", func() {
-				segmented(c,
-					segItem{label: "小", on: g.size == sizeSmall, onClick: func() { g.size = sizeSmall }},
-					segItem{label: "中", on: g.size == sizeMedium, onClick: func() { g.size = sizeMedium }},
-					segItem{label: "大", on: g.size == sizeLarge, onClick: func() { g.size = sizeLarge }},
-				)
+				sizeIdx := map[gallerySize]int{sizeSmall: 0, sizeMedium: 1, sizeLarge: 2}[g.size]
+				seg(c, tools, "size", sizeIdx, []string{"小", "中", "大"}, func(sel int) {
+					g.size = []gallerySize{sizeSmall, sizeMedium, sizeLarge}[sel]
+				})
 			})
 			// 并排对比（docs/06 F2）：单栏为常规示例流，亮暗/密度把当前
 			// 示例上下分栏渲染，用页签切换示例，避免一屏塞满所有卡片。
 			if withCompare {
 				ant.VerticalDivider(c)
 				toolGroup(c, "对比", func() {
-					segmented(c,
-						segItem{label: "单栏", on: g.compare == compareNone, onClick: func() { g.compare = compareNone }},
-						segItem{label: "亮暗", on: g.compare == compareTheme, onClick: func() { g.compare = compareTheme }},
-						segItem{label: "密度", on: g.compare == compareDensity, onClick: func() { g.compare = compareDensity }},
-					)
+					// compareNone / compareTheme / compareDensity 的 iota 顺序即下标。
+					seg(c, tools, "compare", g.compare, []string{"单栏", "亮暗", "密度"}, func(sel int) { g.compare = sel })
 				})
 			}
 		})
@@ -424,9 +398,9 @@ func (g *Gallery) demoCard(c *ui.Context, page string, index int, s samples.Samp
 			Gap(t.Space(1))
 		head.Children(func() {
 			ui.Textf(c, "%02d. %s", index+1, s.Title).
-				FontSize(internal.Rem(t, 1.0)).FontWeight(600).TextColor(t.Text)
+				FontSize(t.Rem(1.0)).FontWeight(600).TextColor(t.Text)
 			if s.Description != "" {
-				ui.Text(c, s.Description).TextColor(t.TextMuted).FontSize(internal.FontText(t, 0.82))
+				ui.Text(c, s.Description).TextColor(t.TextMuted).FontSize(fontAt(t, 0.82))
 			}
 		})
 
@@ -514,7 +488,7 @@ func (g *Gallery) codeView(c *ui.Context, host ui.Element, page string, s sample
 	t := c.Theme()
 	area := ui.Column(c).FillWidth().
 		Padding(t.Space(4), t.Space(6)).
-		Background(internal.LayoutBg(t))
+		Background(g.token().BgLayout)
 	area.Children(func() {
 		st := ui.Local(host, "gallery.code."+page+"."+s.Title, func() editor.State {
 			buf := editor.NewBuffer(s.Code)

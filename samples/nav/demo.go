@@ -3,6 +3,7 @@ package nav
 
 import (
 	_ "embed"
+	"strconv"
 
 	"github.com/egoist/mygo/ui"
 
@@ -253,7 +254,7 @@ func Demo() samples.WidgetDemo {
 
 // sample:breadcrumb
 func BreadcrumbDemo(c *ui.Context) {
-	col := ui.Column(c).FillWidth().Gap(12)
+	col := ui.Column(c).FillWidth().Gap(c.Theme().Space(3))
 	level := ui.Local(col, "ant.sample.nav.level", func() int { return -1 })
 	tab := ui.Local(col, "ant.sample.nav.tab", func() int { return 0 })
 	col.Children(func() {
@@ -288,7 +289,7 @@ func TabsCardDemo(c *ui.Context) {
 
 // sample:dropdown
 func DropdownDemo(c *ui.Context) {
-	row := ui.Row(c).Gap(8)
+	row := ui.Row(c).Gap(c.Theme().Space(2))
 	picked := ui.Local(row, "ant.sample.nav.picked", func() string { return "" })
 	row.Children(func() {
 		// 基本：默认悬停弹出；触发按钮为 default 型 + 下拉箭头；菜单项可带图标。
@@ -316,7 +317,10 @@ func PaginationDemo(c *ui.Context) {
 	col := ui.Column(c).FillWidth()
 	page := ui.Local(col, "ant.sample.nav.page", func() int { return 1 })
 	col.Children(func() {
-		ant.Pagination(c, page, 42, ant.PaginationOnChange(func(int) {}))
+		// 回调带页码：翻页后给出可见反馈（而不是空函数）。
+		ant.Pagination(c, page, 42, ant.PaginationOnChange(func(p int) {
+			ant.Message(c, "已切换到第 "+strconv.Itoa(p)+" 页")
+		}))
 	})
 }
 
@@ -339,7 +343,7 @@ func PaginationOptionsDemo(c *ui.Context) {
 
 // sample:steps
 func StepsDemo(c *ui.Context) {
-	col := ui.Column(c).FillWidth().Gap(12)
+	col := ui.Column(c).FillWidth().Gap(c.Theme().Space(3))
 	step := ui.Local(col, "ant.sample.nav.step", func() int { return 1 })
 	col.Children(func() {
 		// 基本用法：标题在图标右侧、详情在标题下方；filled（默认）与 outlined 变体、两档尺寸。
@@ -408,7 +412,7 @@ func SidebarIconsDemo(c *ui.Context) {
 
 // sample:dropdowndisabled
 func DropdownDisabledDemo(c *ui.Context) {
-	row := ui.Row(c).Gap(8)
+	row := ui.Row(c).Gap(c.Theme().Space(2))
 	row.Children(func() {
 		ant.Dropdown(c, "更多操作", []ant.MenuItem{
 			{Label: "编辑"},
@@ -567,15 +571,17 @@ func Steps2Demo(c *ui.Context) {
 	col := ui.Column(c).FillWidth()
 	cur := ui.Local(col, "ant.sample.nav.steps2", func() int { return 0 })
 	col.Children(func() {
-		// 可点击：设置 StepsOnChange 后，点击某一步即切换 current（横向与竖向）。
+		// 可点击：StepsClickable 开启点击切换（不关心回调），点击某一步即切换
+		// current（横向与竖向）；下方文字给出当前步骤的反馈。
 		items := []ant.StepItem{
 			{Title: "第一步", Content: "这是描述信息。"},
 			{Title: "第二步", Content: "这是描述信息。"},
 			{Title: "第三步", Content: "这是描述信息。"},
 		}
-		ant.Steps(c, cur, items, ant.StepsOnChange(func(i int) {}))
+		ant.Steps(c, cur, items, ant.StepsClickable())
 		ant.Divider(c)
-		ant.Steps(c, cur, items, ant.StepsOnChange(func(i int) {}), ant.StepsVertical())
+		ant.Steps(c, cur, items, ant.StepsClickable(), ant.StepsVertical())
+		ant.TextMuted(c, "当前："+items[*cur].Title)
 	})
 }
 
@@ -638,7 +644,7 @@ func SidebarTwoDemo(c *ui.Context) {
 
 // sample:stepsvertical
 func StepsVerticalDemo(c *ui.Context) {
-	col := ui.Column(c).FillWidth().Gap(12)
+	col := ui.Column(c).FillWidth().Gap(c.Theme().Space(3))
 	cur := ui.Local(col, "ant.sample.nav.stepsvert", func() int { return 1 })
 	col.Children(func() {
 		// 竖直方向：标准与小号两档。
@@ -694,7 +700,7 @@ func TabsSmallDemo(c *ui.Context) {
 
 // sample:stepsdot
 func StepsDotDemo(c *ui.Context) {
-	col := ui.Column(c).FillWidth().Gap(12)
+	col := ui.Column(c).FillWidth().Gap(c.Theme().Space(3))
 	cur := ui.Local(col, "ant.sample.nav.stepsdot", func() int { return 1 })
 	col.Children(func() {
 		// 点状步骤条：8px 圆点代替编号，标题放圆点下方；横向与竖向各一组。
@@ -731,7 +737,7 @@ func StepsSmallDemo(c *ui.Context) {
 
 // sample:stepsverror
 func StepsVErrorDemo(c *ui.Context) {
-	col := ui.Column(c).FillWidth().Gap(12)
+	col := ui.Column(c).FillWidth().Gap(c.Theme().Space(3))
 	cur := ui.Local(col, "ant.sample.nav.stepsverr", func() int { return 1 })
 	col.Children(func() {
 		// 标签放置位置与进度：StepsTitleVertical 把标题放到图标下方，StepsPercent 显示当前步骤进度。

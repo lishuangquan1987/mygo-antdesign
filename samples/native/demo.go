@@ -11,7 +11,6 @@ import (
 	"github.com/egoist/mygo/ui/richtext"
 
 	"github.com/lishuangquan1987/mygo-antdesign/ant"
-	"github.com/lishuangquan1987/mygo-antdesign/internal"
 	samples "github.com/lishuangquan1987/mygo-antdesign/samples"
 )
 
@@ -113,7 +112,7 @@ func ToolbarDemo(c *ui.Context) {
 			ui.Spacer(c)
 			ant.Button(c, "设置", ant.ButtonText())
 		})
-		ui.Text(c, "工具条内的按钮以文字按钮呈现，悬停才显示底色。").TextColor(t.TextMuted).FontSize(internal.FontText(t, 0.86))
+		ui.Text(c, "工具条内的按钮以文字按钮呈现，悬停才显示底色。").TextColor(t.TextMuted).FontSize(t.Rem(0.86))
 	})
 }
 
@@ -313,7 +312,7 @@ func RemoteImageDemo(c *ui.Context) {
 		ant.RemoteImage(c, RemoteImageURL,
 			ant.RemoteImageOptions{MaxSide: 128}).
 			Width(t.Space(16)).Height(t.Space(16)).Radius(t.Space(8))
-		ui.Text(c, "网络图片：占位图加载完成后淡入").TextColor(t.TextMuted).FontSize(internal.FontText(t, 0.86))
+		ui.Text(c, "网络图片：占位图加载完成后淡入").TextColor(t.TextMuted).FontSize(t.Rem(0.86))
 	})
 }
 

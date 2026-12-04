@@ -249,7 +249,7 @@ func Demo() samples.WidgetDemo {
 
 // sample:alert
 func AlertDemo(c *ui.Context) {
-	col := ui.Column(c).FillWidth().Gap(8)
+	col := ui.Column(c).FillWidth().Gap(c.Theme().Space(2))
 	col.Children(func() {
 		ant.Alert(c, "信息提示", ant.AlertType(ant.StatusInfo),
 			ant.AlertDescription("这是一条补充说明文字。"))
@@ -263,7 +263,7 @@ func AlertDemo(c *ui.Context) {
 
 // sample:modal
 func ModalDemo(c *ui.Context) {
-	row := ui.Row(c).Gap(8).AlignItems(ui.Center)
+	row := ui.Row(c).Gap(c.Theme().Space(2)).AlignItems(ui.Center)
 	open := ui.Local(row, "ant.sample.modal.open", func() bool { return false })
 	result := ui.Local(row, "ant.sample.modal.result", func() string { return "" })
 	row.Children(func() {
@@ -285,16 +285,16 @@ func ModalDemo(c *ui.Context) {
 // sample:message
 func MessageDemo(c *ui.Context) {
 	// FillWidth：与同页「轻提示类型」示例同为左对齐基准（Row 内按钮不拉伸）。
-	row := ui.Row(c).FillWidth().Gap(8).Wrap()
+	row := ui.Row(c).FillWidth().Gap(c.Theme().Space(2)).Wrap()
 	row.Children(func() {
 		ant.Button(c, "普通消息", ant.OnClick(func() {
 			ant.Message(c, "已保存")
 		}))
 		ant.Button(c, "成功消息", ant.OnClick(func() {
-			ant.Message(c, "操作成功", ant.MessageType("success"))
+			ant.Message(c, "操作成功", ant.MessageType(ant.StatusSuccess))
 		}))
 		ant.Button(c, "错误消息", ant.OnClick(func() {
-			ant.Message(c, "操作失败", ant.MessageType("error"), ant.MessageDuration(6*time.Second))
+			ant.Message(c, "操作失败", ant.MessageType(ant.StatusError), ant.MessageDuration(6*time.Second))
 		}))
 		ant.Button(c, "通知", ant.OnClick(func() {
 			ant.Notify(c, "部署完成", "v0.3.1 已上线", ant.NotifyAction("查看日志", func() {}))
@@ -306,7 +306,7 @@ func MessageDemo(c *ui.Context) {
 
 // sample:progress
 func ProgressDemo(c *ui.Context) {
-	col := ui.Column(c).FillWidth().Gap(8)
+	col := ui.Column(c).FillWidth().Gap(c.Theme().Space(2))
 	value := ui.Local(col, "ant.sample.progress.value", func() float64 { return 68 })
 	col.Children(func() {
 		ant.Progress(c, *value).FillWidth()
@@ -376,7 +376,7 @@ func DrawerDemo(c *ui.Context) {
 	host := ui.Column(c).FillWidth()
 	open := ui.Local(host, "ant.sample.feedback.drawer", func() bool { return false })
 	host.Children(func() {
-		row := ui.Row(c).Gap(8)
+		row := ui.Row(c).Gap(c.Theme().Space(2))
 		row.Children(func() {
 			ant.Button(c, "打开抽屉", ant.Primary(), ant.OnClick(func() { *open = true }))
 		})
@@ -486,7 +486,7 @@ func ConfirmDemo(c *ui.Context) {
 	open := ui.Local(host, "ant.sample.feedback.confirmopen", func() bool { return false })
 	result := ui.Local(host, "ant.sample.feedback.confirmresult", func() string { return "" })
 	host.Children(func() {
-		row := ui.Row(c).Gap(8)
+		row := ui.Row(c).Gap(c.Theme().Space(2))
 		row.Children(func() {
 			ant.Button(c, "删除项目", ant.Danger(), ant.OnClick(func() { *open = true }))
 			if *result != "" {

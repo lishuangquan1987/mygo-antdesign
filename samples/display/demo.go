@@ -372,7 +372,7 @@ func Demo() samples.WidgetDemo {
 
 // sample:tags
 func Tags(c *ui.Context) {
-	row := ui.Row(c).Gap(8).Wrap()
+	row := ui.Row(c).Gap(c.Theme().Space(2)).Wrap()
 	row.Children(func() {
 		ant.Tag(c, "默认")
 		ant.Tag(c, "成功", ant.TagSuccess())
@@ -391,7 +391,7 @@ func Tags(c *ui.Context) {
 func BadgeDemo(c *ui.Context) {
 	// 顶部留出徽标一半高度的空隙：徽标是 Overlay 骑角绘制，
 	// 不留空隙会溢出卡片、叠到页头文字上。
-	row := ui.Row(c).Gap(24).AlignItems(ui.Center).PaddingY(c.Theme().Space(3))
+	row := ui.Row(c).Gap(c.Theme().Space(6)).AlignItems(ui.Center).PaddingY(c.Theme().Space(3))
 	row.Children(func() {
 		ant.Badge(c, 5, func() { ant.Button(c, "消息") })
 		ant.Badge(c, 120, func() { ant.Button(c, "通知") })

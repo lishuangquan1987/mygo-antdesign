@@ -149,8 +149,8 @@ Gallery 在编译层面使用最新 API（旧符号已删除），但作为调�
 
 | 项 | 状态 |
 | --- | --- |
-| 修正非推荐用法（仅亮色常量、裸字符串状态、`InputError`、空回调、合并式分页、`internal.*`、裸像素间距） | ◻ |
-| Gallery 改用 `ant.Segmented`；`ui.Hex` 改主题色 | ◻ |
+| 修正非推荐用法（仅亮色常量、裸字符串状态、`InputError`、空回调、合并式分页、`internal.*`、裸像素间距） | ✅ |
+| Gallery 改用 `ant.Segmented`；`ui.Hex` 改主题色 | ✅（`ant.Segmented`；品牌色块与强调底上的纯白图标保留 `ui.Hex`，它们不是主题色） |
 | 补齐新 API 示例（反馈 key/关闭、TableOf、拆分分页、TableOnSort、主题页、原生补充、FormItemDepends、DropdownDelay、StepsError 等） | ◻ |
 | 示例覆盖守卫测试 | ◻ |
 | 重新生成截图基线（含此前过期的 24 张） | ✅ 24 张过期基线已于 2026-12-04 重生成（`01ab14d`） |

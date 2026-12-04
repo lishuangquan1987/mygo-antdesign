@@ -3,11 +3,11 @@ package selectdemo
 
 import (
 	_ "embed"
+	"strconv"
 
 	"github.com/egoist/mygo/ui"
 
 	"github.com/lishuangquan1987/mygo-antdesign/ant"
-	"github.com/lishuangquan1987/mygo-antdesign/internal"
 	samples "github.com/lishuangquan1987/mygo-antdesign/samples"
 )
 
@@ -292,7 +292,7 @@ func Demo() samples.WidgetDemo {
 
 // sample:checkbox
 func CheckboxDemo(c *ui.Context) {
-	col := ui.Column(c).Gap(6)
+	col := ui.Column(c).Gap(c.Theme().Space(1.5))
 	// 初始即展示三种状态：选中（协议）、禁用选中（隐私政策）、半选（全选）。
 	agree := ui.Local(col, "ant.sample.select.agree", func() bool { return true })
 	all := ui.Local(col, "ant.sample.select.all", func() ui.CheckState { return ui.CheckMixed })
@@ -322,7 +322,7 @@ func RadioDemo(c *ui.Context) {
 
 // sample:switch
 func SwitchDemo(c *ui.Context) {
-	row := ui.Row(c).Gap(16).AlignItems(ui.Center)
+	row := ui.Row(c).Gap(c.Theme().Space(4)).AlignItems(ui.Center)
 	// 两个开关各自独立状态：第一个初始开启，演示页一眼能同时看到
 	// 开启（主色轨道）与关闭（灰轨道）两态。
 	on := ui.Local(row, "ant.sample.switch.on", func() bool { return true })
@@ -337,7 +337,7 @@ func SwitchDemo(c *ui.Context) {
 
 // sample:slider
 func SliderDemo(c *ui.Context) {
-	col := ui.Column(c).FillWidth().Gap(12)
+	col := ui.Column(c).FillWidth().Gap(c.Theme().Space(3))
 	vol := ui.Local(col, "ant.sample.slider.vol", func() float64 { return 30 })
 	score := ui.Local(col, "ant.sample.slider.score", func() int { return 3 })
 	col.Children(func() {
@@ -361,13 +361,18 @@ func SegmentedDemo(c *ui.Context) {
 
 // sample:selectdemo
 func SelectDemo(c *ui.Context) {
-	col := ui.Column(c).FillWidth().Gap(8)
+	col := ui.Column(c).FillWidth().Gap(c.Theme().Space(2))
 	city := ui.Local(col, "ant.sample.select.city", func() string { return "上海" })
 	cmd := ui.Local(col, "ant.sample.select.cmd", func() string { return "" })
 	col.Children(func() {
-		ant.Select(c, city, []string{"北京", "上海", "广州", "深圳"}, ant.OnChange(func() {}))
+		// OnChange 里读状态指针即是新值：这里用轻提示给出反馈。
+		ant.Select(c, city, []string{"北京", "上海", "广州", "深圳"}, ant.OnChange(func() {
+			ant.Message(c, "已选择 "+*city)
+		}))
 		ant.Combobox(c, cmd, []string{"重启服务", "重启网关", "重启集群"},
-			ant.Placeholder("输入或选择命令"), ant.OnChange(func() {}))
+			ant.Placeholder("输入或选择命令"), ant.OnChange(func() {
+				ant.Message(c, "命令："+*cmd)
+			}))
 	})
 }
 
@@ -380,8 +385,12 @@ func SelectAdvancedDemo(c *ui.Context) {
 	tags := ui.Local(col, "ant.sample.select.tags", func() []string { return []string{"北京", "上海"} })
 	city := ui.Local(col, "ant.sample.select.search", func() string { return "" })
 	col.Children(func() {
-		ant.SelectMulti(c, tags, cities, ant.OnChange(func() {}))
-		ant.SelectSearch(c, city, cities, ant.OnChange(func() {}))
+		ant.SelectMulti(c, tags, cities, ant.OnChange(func() {
+			ant.Message(c, "已选 "+strconv.Itoa(len(*tags))+" 个城市")
+		}))
+		ant.SelectSearch(c, city, cities, ant.OnChange(func() {
+			ant.Message(c, "搜索选择："+*city)
+		}))
 	})
 }
 
@@ -442,7 +451,7 @@ func RadioButtonDemo(c *ui.Context) {
 
 // sample:disabled
 func DisabledDemo(c *ui.Context) {
-	col := ui.Column(c).Gap(8)
+	col := ui.Column(c).Gap(c.Theme().Space(2))
 	pick := ui.Local(col, "ant.sample.select.dis.pick", func() string { return "A" })
 	// 禁用组用独立选中值：与启用组共用一个 Local 时，选中 "A" 会让
 	// 「禁用选中」这一项永远处于未选态，示例就看不到「禁用 + 选中」外观。
@@ -462,7 +471,7 @@ func DisabledDemo(c *ui.Context) {
 
 // sample:switchdisabled
 func SwitchDisabledDemo(c *ui.Context) {
-	row := ui.Row(c).Gap(16).AlignItems(ui.Center)
+	row := ui.Row(c).Gap(c.Theme().Space(4)).AlignItems(ui.Center)
 	on := ui.Local(row, "ant.sample.select.dis.on", func() bool { return true })
 	off := ui.Local(row, "ant.sample.select.dis.off", func() bool { return false })
 	row.Children(func() {
@@ -500,7 +509,7 @@ func SliderMarksDemo(c *ui.Context) {
 
 // sample:sliderdisabled
 func SliderDisabledDemo(c *ui.Context) {
-	col := ui.Column(c).FillWidth().Gap(12)
+	col := ui.Column(c).FillWidth().Gap(c.Theme().Space(3))
 	vol := ui.Local(col, "ant.sample.select.dis.vol", func() float64 { return 30 })
 	score := ui.Local(col, "ant.sample.select.dis.score", func() int { return 3 })
 	col.Children(func() {
@@ -524,7 +533,7 @@ func SegmentedDisabledDemo(c *ui.Context) {
 
 // sample:selectdisabled
 func SelectDisabledDemo(c *ui.Context) {
-	col := ui.Column(c).FillWidth().Gap(8)
+	col := ui.Column(c).FillWidth().Gap(c.Theme().Space(2))
 	city := ui.Local(col, "ant.sample.select.dis.city", func() string { return "上海" })
 	cmd := ui.Local(col, "ant.sample.select.dis.cmd", func() string { return "" })
 	col.Children(func() {
@@ -537,7 +546,7 @@ func SelectDisabledDemo(c *ui.Context) {
 
 // sample:checkboxdisabled
 func CheckboxDisabledDemo(c *ui.Context) {
-	col := ui.Column(c).Gap(6)
+	col := ui.Column(c).Gap(c.Theme().Space(1.5))
 	on := ui.Local(col, "ant.sample.select.dis.cb1", func() bool { return true })
 	off := ui.Local(col, "ant.sample.select.dis.cb2", func() bool { return false })
 	col.Children(func() {
@@ -550,7 +559,7 @@ func CheckboxDisabledDemo(c *ui.Context) {
 
 // sample:checkboxgroup
 func CheckboxGroupDemo(c *ui.Context) {
-	col := ui.Column(c).Gap(6)
+	col := ui.Column(c).Gap(c.Theme().Space(1.5))
 	a := ui.Local(col, "ant.sample.select.cg1", func() bool { return true })
 	b := ui.Local(col, "ant.sample.select.cg2", func() bool { return false })
 	col.Children(func() {
@@ -680,7 +689,7 @@ func Segmented4Demo(c *ui.Context) {
 
 // sample:checkboxmixed
 func CheckboxMixedDemo(c *ui.Context) {
-	col := ui.Column(c).Gap(6)
+	col := ui.Column(c).Gap(c.Theme().Space(1.5))
 	st := ui.Local(col, "ant.sample.select.mixed", func() ui.CheckState { return ui.CheckMixed })
 	col.Children(func() {
 		ant.CheckboxState(c, st, "半选（部分子项已选）")
@@ -746,7 +755,7 @@ func SelectInvalidDemo(c *ui.Context) {
 	v := ui.Local(col, "ant.sample.select.invalid", func() string { return "" })
 	col.Children(func() {
 		ant.Select(c, v, []string{"北京", "上海"}, ant.Invalid(true), ant.Placeholder("请选择城市"))
-		ui.Text(c, "请选择一个城市").TextColor(c.Theme().Danger).FontSize(internal.FontText(c.Theme(), 0.86))
+		ui.Text(c, "请选择一个城市").TextColor(c.Theme().Danger).FontSize(c.Theme().Rem(0.86))
 	})
 }
 

@@ -159,7 +159,7 @@ func Table(c *ui.Context, columns []TableColumn, rows [][]string, opts ...TableO
 		}
 	}
 	if cfg.keySel != nil && len(cfg.keys) != len(rows) {
-		panic("ant.Table: TableSelectionOf 仅限 TableOf 使用（由它注入每行的 Key）；ant.Table 请改用 TableSelection")
+		panic("ant.Table: TableSelectionOf requires TableOf (which injects row keys); use TableSelection with ant.Table")
 	}
 	t := c.Theme()
 

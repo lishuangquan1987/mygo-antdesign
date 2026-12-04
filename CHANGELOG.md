@@ -52,6 +52,13 @@
     `InputError()`、`ProgressShowText()`、`FormRule.PatternHint` 删除。
   - 取消导出：`TagColor` 类型、`BlueHover…GoldActive` / `PurpleColor` / `CyanColor` /
     `YellowColor` 仅亮色常量、`ErrorBgFilledHover`、`CSSVarName` / `CSSColor` / `CSSNumber`。
+  - **文档与契约**：godoc 修正幽灵名（`RadioGroupItem` / `RangeSliderDouble` / `ImageEl`）与
+    失实描述（Table「antd v5」、Masonry 分配算法、BackTop 重复段、`Combobox` 误写「输入过滤」、
+    `Autocomplete` 重复示例）；`Table` / `Badge` / `Combobox` / `Tree` / `Breadcrumbs` / `RangeSlider` /
+    `Tabs` / `Image` 的 godoc 首段声明与原生 `ui.*` 的差异（R9）；`doc.go` 声明 nil 契约
+    （nil 选项跳过、状态指针不可为 nil）；`ControlOption` godoc 列全 8 个共享选项；新增
+    `ant/option_matrix_test.go` 登记共享选项 × 控件的适用矩阵并逐格构建验证（AriaLabel ✓ 的
+    控件按朗读名定位），`Button` 补齐 `AriaLabel` 生效。
   - **行为缺陷修复**：Select / SelectMulti / SelectSearch / Combobox / ColorPicker /
     Mentions 此前忽略 `AriaLabel`，现生效；`InputWarning` 的警告态此前对选择类触发器无效
     （`controlBorder` 只读 `invalid`），现按 `status` 取色；`SelectMulti` 悬停丢错误描边已修；

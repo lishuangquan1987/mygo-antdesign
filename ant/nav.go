@@ -48,7 +48,9 @@ func BreadcrumbsOnClick(fn func(index int)) BreadcrumbsOption {
 
 // Breadcrumbs 面包屑（antd Breadcrumb）：显示当前页面在层级结构中的位置；
 // 非末项为 45% 文字色的链接（悬停变正文色并出浅底），末项为正文色当前页，
-// 分隔符「/」两侧各留 8px：
+// 分隔符「/」两侧各留 8px。与原生 ui.Breadcrumbs(c, items []string, chosen *int)
+// 不同：ant 没有 chosen 状态指针，末项即当前页，点击走 Href / OnClick；条目为
+// []BreadcrumbItem（纯文字项用 BreadcrumbCrumb）：
 //
 //	ant.Breadcrumbs(c, []ant.BreadcrumbItem{
 //	    {Title: "首页", Icon: ant.Home, Href: "/"},
@@ -189,7 +191,9 @@ type TabItem struct {
 // Tab 纯文字页签的便捷构造（等价 TabItem{Label: label}）。
 func Tab(label string) TabItem { return TabItem{Label: label} }
 
-// Tabs 页签（antd Tabs）。selected 为选中下标，TabsOnChange 报告切换：
+// Tabs 页签（antd Tabs）。selected 为选中下标，TabsOnChange 报告切换。与原生
+// ui.Tabs(c, &sel, labels...) 的映射：变参标签收敛为 []TabItem（ant.Tab("…")），
+// 位置参数顺序不变：
 //
 //	ant.Tabs(c, &tab, []ant.TabItem{ant.Tab("常规"), ant.Tab("外观"), {Label: "日历", Icon: ant.IconCalendar}})
 //

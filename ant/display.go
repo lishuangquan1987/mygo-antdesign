@@ -149,7 +149,9 @@ func BadgeColor(col ui.Color) BadgeOption { return func(c *badgeConfig) { c.colo
 // BadgeOverflow 设置封顶数值（antd overflowCount，默认 99）。
 func BadgeOverflow(n int) BadgeOption { return func(c *badgeConfig) { c.overflow = n } }
 
-// Badge 徽标（antd Badge）。count <= 0 不显示；超过封顶（默认 99）显示「99+」。
+// Badge 徽标（antd Badge）：叠在子内容右上角的计数徽标，count <= 0 不显示，
+// 超过封顶（默认 99）显示「99+」。与原生 ui.Badge(c, text) 不同——原生是行内
+// 文字药丸，这里是 antd 的骑角计数；文字药丸请用 ui.Badge 或 ant.Tag。
 // 徽标高 20、12px 白字、1px 容器色描边，通过 Overlay + AttachTo 叠在内容右上角：
 //
 //	ant.Badge(c, 5, func() { ant.Button(c, "消息") })

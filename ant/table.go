@@ -143,12 +143,16 @@ func TableOnSort(fn func(col string, descending bool)) TableOption {
 }
 
 // Table 数据表格（antd Table）。rows 为字符串单元格（行为主序）。
+// 与原生 ui.Table 的差异：原生是 List 虚拟化 + cell 回调构建（ui.Table(c, state,
+// columns, n, cell)），ant.Table 直接接收字符串二维切片并自绘 antd 样式；列定义
+// TableColumn 比 ui.TableColumn 多 Comparator（排序），暂无 MinWidth / MaxWidth /
+// Fixed；需要数十万行虚拟化时用 TableVirtual 或原生 ui.Table。
 // 排序默认「数字列按数值比较（「9」排在「10」前），其余按字符串比较」；
 // 需要自定义顺序时给 TableColumn.Comparator 传比较器（antd sorter 的
 // compare）。排序状态由库内持久化，点击 Sortable 列表头升序/降序切换，
 // 数据顺序自动重排。
 //
-// 样式对齐 antd v5 的默认表格：8px 圆角外框、#fafafa 表头（深色
+// 样式对齐 antd 6.7.2 的默认表格：8px 圆角外框、#fafafa 表头（深色
 // 主题自动派生）、16px 单元格内边距、1px 行分隔线；启用 TableSelection
 // 时行可点击并显示选中/悬停底色。
 func Table(c *ui.Context, columns []TableColumn, rows [][]string, opts ...TableOption) ui.Element {

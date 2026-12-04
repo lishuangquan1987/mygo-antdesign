@@ -23,6 +23,8 @@
 // 约定：
 //   - 必要状态（&value、label、columns）走位置参数，最多 3 个；可选外观/行为走 Option
 //     （Primary()、OnClick()、Disabled()…），与 antd 的 props 一一对应。
+//   - nil 契约：选项为 nil 时一律跳过；状态指针（&value / &open / &selected）不可为 nil，
+//     传 nil 会在构建时 panic（与 MyGo 原生一致）。
 //   - 样式铁律：颜色只读 c.Theme()（或 variant.go 的集中映射），间距只用 t.Space / t.Rem；
 //     违规由 go run ./internal/check 在 CI 中报错。
 //   - 图标常量与控件同名时加 Icon 前缀（IconCalendar、IconUpload）；接收 *ui.SVG 的图标

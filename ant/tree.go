@@ -49,7 +49,9 @@ func TreeAllExpanded(open *bool) TreeOption {
 	return func(c *treeConfig) { c.controlled = open }
 }
 
-// Tree 树形控件（antd Tree，自绘）：节点高 28、每层缩进 24、分支带 12px 展开
+// Tree 树形控件（antd Tree，自绘）。与原生 ui.Tree(c, func()) + TreeItem(label,
+// open, children) 的闭包构建方式不同：ant 以 []TreeNode 数据驱动，展开状态按
+// Key 记忆，选中经 TreeSelected 绑定。节点高 28、每层缩进 24、分支带 12px 展开
 // 箭头、标题内边距 0 4px 圆角 6；悬停 colorBgTextHover，选中 colorPrimaryBg + 主色：
 //
 //	ant.Tree(c, []ant.TreeNode{

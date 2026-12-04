@@ -259,6 +259,10 @@ func Button(c *ui.Context, label string, opts ...ControlOption) ui.Element {
 	// 禁用态由 antd 配色自行绘制：关闭 MyGo 的半透明置灰（DimDisabled），
 	// 只保留「不响应点击、不取焦点」。
 	el.Disabled(cfg.disabled).DimDisabled(false)
+	// AriaLabel：显式朗读名（antd aria-label），图标按钮尤其需要。
+	if cfg.label != "" {
+		el.Label(cfg.label)
+	}
 
 	if cfg.onClick != nil {
 		prev := ui.Local(el, "ant.button.clicked", func() bool { return false })

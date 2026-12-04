@@ -10,8 +10,11 @@ import (
 
 // ControlOption 按钮、选择类与输入类控件共用的选项类型（Button / Checkbox /
 // Radio / Switch / Slider / Rating / Segmented / Select / TextInput / TextArea /
-// NumberInput / DateInput / TimeInput …）。同一语义的选项在所有这些控件上同名
-// 可用：Size / Disabled / Loading / OnChange / Placeholder / AllowClear。
+// NumberInput / DateInput / TimeInput / Cascader / TreeSelect / Transfer …）。
+// 同一语义的选项在所有这些控件上同名可用：Size / Disabled / Loading / OnChange /
+// Placeholder / AllowClear / AriaLabel / Invalid。各控件的生效范围见
+// option_matrix_test.go 的适用矩阵；暂不支持的组合在对应控件的 godoc 中注明。
+// nil 选项会被跳过。
 type ControlOption func(*controlConfig)
 
 // controlConfig 是共用 ControlOption 的全部控件的配置：只增字段不改语义，每个

@@ -446,17 +446,12 @@ func FloatButton(c *ui.Context, opts ...FloatButtonOption) ui.Element {
 	return host
 }
 
-// BackTop 回到顶部（antd FloatButton.BackTop）：Up 图标的圆形悬浮按钮，点击回调
-// 由调用方滚动到顶部；通常在滚动超过一屏后由调用方决定是否渲染：
+// BackTop 回到顶部按钮（antd FloatButton.BackTop 的桌面形态）：Up 图标的圆形
+// 悬浮按钮。桌面无页面滚动概念，点击行为由调用方经 FloatOnClick 把视图滚回顶部：
 //
 //	if app.scrolled {
-//	    ant.BackTop(c, app.scrollTop)
+//	    ant.BackTop(c, ant.FloatOnClick(app.scrollTop))
 //	}
-//
-// BackTop 回到顶部按钮（antd BackTop 的桌面形态）。点击行为走
-// FloatOnClick（桌面无页面滚动概念，由调用方把视图滚回顶部）：
-//
-//	ant.BackTop(c, ant.FloatOnClick(app.scrollTop))
 func BackTop(c *ui.Context, opts ...FloatButtonOption) ui.Element {
 	base := []FloatButtonOption{FloatIcon(Up), FloatTooltip(Loc().BackTop)}
 	return FloatButton(c, append(base, opts...)...)

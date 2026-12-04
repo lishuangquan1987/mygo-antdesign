@@ -119,8 +119,9 @@ func sliderWithMarks(c *ui.Context, el ui.Element, cfg *controlConfig, lo, hi fl
 	return col
 }
 
-// RangeSliderDouble 范围滑动条（antd Slider range）。区间与步长走
-// NumberRange / NumberStep。拖拽由 MyGo 的 RangeSlider 提供（命中区域不变），
+// RangeSlider 范围滑动条（antd Slider range）。区间与步长走 NumberRange /
+// NumberStep——与原生 ui.RangeSlider(c, low, high, lo, hi, step) 的位置参数不同，
+// 可选的区间与步长按公约降为 Option。拖拽由 MyGo 的 RangeSlider 提供（命中区域不变），
 // 外观由 DrawOver 按 antd 重绘：先用容器色盖住原生轨道 / 手柄，再画 4px 轨道、
 // 浅蓝已选段与两个 10px 白底 + colorPrimaryBorder 描边的手柄。
 func RangeSlider(c *ui.Context, low, high *float64, opts ...ControlOption) ui.Element {

@@ -137,13 +137,13 @@ Gallery 在编译层面使用最新 API（旧符号已删除），但作为调�
 | `TablePageSize` | 无 `TableCurrent` 时静默只显示首页 | `current==nil` 时忽略 | ✅ |
 | `TableOnSort` | 首帧与行数变化时也触发 | 仅排序态变化时触发 | ✅ |
 | `TableSelection` godoc | 「再点取消」与实现不符 | 改为实际语义 | ✅ |
-| `Combobox` godoc | 写「输入过滤」但不过滤 | 改 godoc，与 `Autocomplete` 互相说明 | ◻ |
+| `Combobox` godoc | 写「输入过滤」但不过滤 | 改 godoc，与 `Autocomplete` 互相说明 | ✅ |
 | `Mentions` | 只转发 3 个共享选项 | 转发全部 | ✅ |
 | `Confirm` | 不返回 `ui.Element` | 透传 `Modal` 返回值 | ✅ |
 | `Upload` | 列表模式移除按钮朗读名文件名为空 | 传入文件名 | ✅ |
 | `Collapse` | 无状态绑定 / onChange | 新增 `CollapseActiveKeys` + `CollapseOnChange` | ✅ |
 | nil 选项处理 | 一半跳过一半 panic | 抽公共 `applyOptions` | ✅ |
-| godoc 失实 | `RadioGroupItem` / `RangeSliderDouble` / `ImageEl` 幽灵名、Table 写 v5、Masonry 算法、BackTop 重复段、preset.go `apply` 注释、control.go 列表缺项、同名异义差异声明 | 逐条修正 | ◻ |
+| godoc 失实 | `RadioGroupItem` / `RangeSliderDouble` / `ImageEl` 幽灵名、Table 写 v5、Masonry 算法、BackTop 重复段、preset.go `apply` 注释、control.go 列表缺项、同名异义差异声明 | 逐条修正 | ✅（Table / Badge / Combobox / Tree / Breadcrumbs / RangeSlider / Tabs / Image 已声明原生差异；doc.go 声明 nil 契约；`option_matrix_test.go` 登记共享选项适用矩阵） |
 
 ### 5.3 示例与 Gallery
 

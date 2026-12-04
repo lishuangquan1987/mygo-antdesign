@@ -6,7 +6,7 @@ import (
 	"github.com/lishuangquan1987/mygo-antdesign/internal"
 )
 
-// ImageOption 定制 ImageEl。
+// ImageOption 定制 Image。
 type ImageOption func(*imageConfig)
 
 type imageConfig struct {
@@ -26,7 +26,8 @@ func ImageMaxWidth(units float32) ImageOption {
 	return func(c *imageConfig) { c.maxWidth = units }
 }
 
-// ImageEl 图片（antd Image）：可指定显示宽度，点击后在模态框中放大预览。
+// Image 图片（antd Image）：可指定显示宽度，默认可点击在模态框中放大预览
+// （antd preview；原生 ui.Image 只是惰性图片，没有预览，不需要时用 ImagePreview(false)）：
 //
 //	ant.Image(c, img, ant.ImageWidth(40))
 //	ant.Image(c, svg, ant.ImageWidth(8), ant.ImagePreview(false))

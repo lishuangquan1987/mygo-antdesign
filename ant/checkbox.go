@@ -205,7 +205,7 @@ func checkboxGroupRegister(p *bool) {
 	}
 }
 
-// RadioGroupItem 供 RadioGroup 内使用的单项。泛型对齐 antd 的受控值。
+// RadioGroup 单选组（antd Radio.Group）：泛型对齐 antd 的受控值，组内的 Radio 共用同一个 *T。
 //
 //	ant.RadioGroup(c, func() {
 //	    ant.Radio(c, &size, "small", "小")

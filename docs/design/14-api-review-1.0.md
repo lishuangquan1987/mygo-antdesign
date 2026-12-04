@@ -1,0 +1,154 @@
+# 14 · 1.0 API 逐控件审核与定稿记录
+
+> 目的：在打 `v1.0.0` 之前，对 `ant/` 全部导出 API 做一次逐控件通读，判断每个控件的
+> API 设计是否合理，并核对 Gallery / 示例是否体现了最新、最推荐的用法。本文是审核
+> 结论与实施台账；由此增补的规则已并入 `AGENTS.md` 2.3「选项与 API 细则」（R1–R9）。
+>
+> 状态：进行中（2026-12-04 起）。「状态」列与代码一致，未实施的条目不得写成已完成。
+
+## 一、范围与方法
+
+- 通读 `ant/` 非测试代码 10,448 行 / 51 个文件（140 个导出构造函数 + 约 300 个选项 /
+  类型 / 基础 API），逐个与 MyGo v0.11.1 原生 `package ui` 源码对照签名。
+- 判定依据：`AGENTS.md` 2.3 的六条冻结公约 + Go API 直觉（命名、参数类型、零值、nil 行为）。
+- Gallery / 示例：统计 `samples/` + `gallery/` 对 374 个 `ant.*` 符号的调用覆盖，并抽查用法。
+- 每条结论都经二次读源码复核；复核中撤回 2 条、修正 3 条（见 §五）。
+
+## 二、总体判定
+
+| 判定 | 数量（约） | 说明 |
+| --- | --- | --- |
+| ✅ 合理 | 300（70%） | 与原生签名一致、Option 风格、命名带前缀 |
+| ⚠️ 建议改 | 95 | 其中约 60 条同属「控件专属选项无前缀」 |
+| ❌ 应改 | 40 | 违反项目自身公约、同名异义未声明、可观察的行为缺陷 |
+
+结论：骨架正确（位置参数、与原生对齐、Option 模式、`Status` / `Trigger` 统一），
+问题集中在**选项层命名漂移**与**共享 `ControlOption` 的「同名可用」承诺未兑现**。
+Gallery 在编译层面使用最新 API（旧符号已删除），但作为调用者参考有三类问题（§四）。
+
+## 三、新规则（已并入 AGENTS.md 2.3）
+
+| # | 规则 | 解决的系统性问题 |
+| --- | --- | --- |
+| R1 | 控件专属选项必须 `<控件><属性>`；禁止 `With*` / `Opt` / `Option` 前后缀；选项不得与构造函数同名。例外：共享 `ControlOption` 与按钮 type 语法糖 | 按钮的 `Text/Color/Variant/Shape/WithIcon`、Modal 的 `OkText/OnOk…`、Paragraph 的 `Type/Delete/Strong…`、Divider 的 `Plain/TextLeft…`、`AlertTypeOpt`、选项 `PasswordInput()` |
+| R2 | 选项与枚举类型撞名时类型加 `Kind`；语义状态一律 `ant.Status` | `ButtonColor` 类型 vs 选项；`ResultStatus` / `AlertType` / `ProgressStatus` 与 `Status` 重复 |
+| R3 | 默认关 → 无参；默认开 → `(b bool)` | `Ghost()` vs `Block(b)`、`UploadMultiple(true)` vs `UploadPictureCard()` |
+| R4 | 无返回值的 children 一律 `func()` | 15 处 `func(*ui.Context)` 与 MyGo 式 `func()` 并存 |
+| R5 | 尺寸一律 `XxxSize(SizeKind)`；`*Width/*Height/*Gap` 一律主题单位 | `StepsSizeSmall()`、`CardSmall()`、`SpaceSize` 零值非默认；`TooltipMaxWidth` 等裸 DIP |
+| R6 | 收 `ControlOption` 的控件 8 个共享选项必须生效；不支持须标注并入矩阵；选择类不得另起平行 Option | `AriaLabel` 在 Select 家族被忽略；Cascader / TreeSelect / Transfer 复制 `Disabled/Placeholder/OnChange` |
+| R7 | 有状态控件必须提供 `*T` 绑定；顺序：状态指针 → 必填数据 → 内容闭包 | `Upload` 文件列表只在库内；`Transfer(c, items, right)` 顺序相反 |
+| R8 | nil 选项一律跳过；状态指针不可为 nil 在包级 godoc 声明 | 一半构造函数跳过 nil 选项、另一半 panic |
+| R9 | 与原生同名异义的控件 godoc 首段必须声明差异 | `Table` / `Badge` / `Combobox` / `Tree` / `Progress` |
+
+## 四、Gallery / 示例的参考价值
+
+- 编译层面是最新的（旧符号已删除）。参考层面的问题：
+  1. **非推荐用法**：`AvatarColor(ant.GeekblueColor)`（仅亮色常量）、`ant.MessageType("success")`
+     裸字符串、`InputError()` 与 `Invalid(true)` 混用、8 处空回调、`TablePagination(3, page, nil)`、
+     示例 13 处 + Gallery 28 处 `internal.*` 调用（调用者拷贝后无法编译）、示例 52 处裸像素 `Gap(N)`。
+  2. **Gallery 自身**：`app.go` 自绘 `segmented()` 而不用 `ant.Segmented`。
+  3. **新 API 无示例**：9 个构造函数零调用（`Dismiss` / `DismissAll` / `DiffView` / `ScrollBoth` /
+     `BackButton` / `ForwardButton` 可补；`Video` / `WebView` / `NativeView` 需平台资源）；
+     38 个用户面选项零调用（`MessageKey` / `TableOnSort` / `SetLocale` / `HighContrast` …）。
+- 守卫：新增示例覆盖测试——每个导出构造函数必须有示例（白名单仅平台资源控件），
+  用户面选项必须有示例（底层色阶 / 导出工具函数另列白名单）。
+
+## 五、逐控件改名与修复台账
+
+状态：◻ 待实施 / ✅ 已实施 / ↩ 撤回。
+
+### 5.1 改名（R1 / R2）
+
+| 现名 | 改为 | 状态 |
+| --- | --- | --- |
+| `Text()`（按钮） | `ButtonText()` | ◻ |
+| `Color` / `Variant` / `Shape` 选项；类型 `ButtonColor` / `ButtonVariant` / `ButtonShape` / `ButtonIconPlacement` | 选项 `ButtonColor` / `ButtonVariant` / `ButtonShape`；类型加 `Kind` 后缀 | ◻ |
+| `WithIcon` | `ButtonIcon` | ◻ |
+| 常量 `DefaultButton` / `PrimaryType` / `DashedType` / `TextType` / `LinkType` | `TypeDefault` / `TypePrimary` / `TypeDashed` / `TypeText` / `TypeLink` | ◻ |
+| `Block(b)` | `Block()` | ◻ |
+| 选项 `PasswordInput()` | 构造函数 `PasswordInput(c, &v, opts...)` | ◻ |
+| `Rows` / `ShowCount` / `MaxLengthText` | `TextAreaRows` / `TextAreaShowCount` / `InputMaxLength` | ◻ |
+| `InputError()` | 删除（≡ `Invalid(true)`） | ◻ |
+| `MaxCount` | `SelectMaxCount` | ◻ |
+| `AlertTypeOpt`；别名 `AlertType` 与 `AlertInfo…AlertError` | `AlertType(s Status)`；删除别名与常量 | ◻ |
+| `ProgressStatusOpt`；类型 `ProgressStatus` | `ProgressStatus(s Status)`；删除类型 | ◻ |
+| `NotificationType(AlertType)` | 收 `Status` | ◻ |
+| `OkText` / `CancelText` / `OnOk` / `OnCancel` / `HideCancel` | `ModalOkText` / `ModalCancelText` / `ModalOnOk` / `ModalOnCancel` / `ModalHideCancel` | ◻ |
+| `AlertClosable(fn)` | `AlertClosable()` + `AlertOnClose(fn)` | ◻ |
+| `Popconfirm(c, trigger, opts...)` | `Popconfirm(c, message, trigger, opts...)` | ◻ |
+| `ContextMenu(c, target, items, onSelect)` | `ContextMenu(c, target, items, opts...)` + `ContextMenuOnSelect(fn)` | ◻ |
+| `Anchor(c, items, active)` | `Anchor(c, active, items, opts...)` | ◻ |
+| `FloatButtonOffset`；`FloatCircle` / `FloatSquare` | `FloatOffset`；`FloatShapeCircle` / `FloatShapeSquare` | ◻ |
+| `ProgressShowText()`（空操作） | 删除 | ◻ |
+| `Result(c, ResultStatus, …)`；`ResultStatus` / `ResultSuccess…` | `Result(c, Status, …)`；删除类型与常量 | ◻ |
+| `SkeletonAvatar(b)` / `SkeletonActive(b)` / `DescriptionsBordered(b)` / `CollapseAccordion(b)` | 无参版本 | ◻ |
+| `CardSmall()` | `CardSize(SizeKind)` | ◻ |
+| `TagClosable(fn)` | `TagClosable()` + `TagOnClose(fn)` | ◻ |
+| 类型 `TagColor` 及常量 | 取消导出 | ◻ |
+| `EmptyImage` / `EmptyFooter` / `ResultExtra` / `CardExtra` / `CardActions(fn func(*ui.Context))` | `fn func()` | ◻ |
+| `CollapseDefaultOpen(keys ...string)` | `keys []string` | ◻ |
+| `Type` / `Secondary` / `Delete` / `Strong` / `Underline` / `Italic` / `Marked` / `Copyable` / `Ellipsis` | `TextType` / `TextSecondary` / `TextDelete` / `TextStrong` / `TextUnderline` / `TextItalic` / `TextMarked` / `TextCopyable` / `TextEllipsis` | ◻ |
+| `CopyText(s)` | `TextCopyContent(s)` | ◻ |
+| `TextOption` | `TypographyOption` | ◻ |
+| `Plain` / `TextLeft` / `TextCenter` / `TextRight` | `DividerPlain` / `DividerTextLeft` / `DividerTextCenter` / `DividerTextRight` | ◻ |
+| `DividerVariantOf` | 删除（`DashedDivider` / `DottedDivider` 已覆盖） | ◻ |
+| 类型 `SpaceSize`；`Gap(SpaceSize)` / `GapUnits` | 删除类型；`SpaceSize(SizeKind)` / `SpaceGap(units)` | ◻ |
+| `FlexColumn()` | `FlexVertical()` | ◻ |
+| `Grid(c, cols)` | `Grid(c, opts ...GridOption)` + `GridColumns(n)` | ◻ |
+| `FormLayoutInline()` / `FormLayoutHorizontal(w)` | `FormLayout(FormLayoutKind)` + `FormLabelWidth(units)` | ◻ |
+| `FormItemError(s)`；`FormRule.PatternHint` | `FormItemErrorText(s)`；删除 `PatternHint` | ◻ |
+| `OnPageChange` | `PaginationOnChange` | ◻ |
+| `StepsSizeSmall()`；`StepsStatusError()` | `StepsSize(SizeKind)`；`StepsStatus(st StepStatus)` | ◻ |
+| `SidebarIcon(*ui.SVG)` | `SidebarIcon(name string)` + `SidebarSVGIcon(*ui.SVG)` | ◻ |
+| `DropdownButton(opts)` | `DropdownButtonStyle(opts)` | ◻ |
+| `MenuItemData` | `MenuItem` | ◻ |
+| Cascader / TreeSelect / Transfer 的 7 个平行选项 | 三控件改收 `...ControlOption`，删除复制选项 | ◻ |
+| `Transfer(c, items, right)` | `Transfer(c, right, items, opts...)` | ◻ |
+| `Upload(c, opts...)` + `UploadInitial(names...)` | `Upload(c, files *[]UploadFile, opts...)` | ◻ |
+| `UploadExtensions(exts...)` / `UploadAccept` / `UploadPicker` / `UploadMultiple(true)` | `UploadExtensions([]string)` / `UploadAcceptHint` / `UploadOpenDialog` / `UploadMultiple()` | ◻ |
+| `OnTreeNodeSelect` | `TreeOnSelect` | ◻ |
+| `CascaderNode` | 增加 `Value string` | ◻ |
+| `Carousel(pages []func(*ui.Context))` | `[]func()`；新增 `CarouselCurrent` / `CarouselOnChange` | ◻ |
+| `Link(..., opts ...LinkOption)` + `LinkDisabled()` | `opts ...ControlOption` | ◻ |
+| `GridMinWidth` / `GridHeight` / `GridOption` | `GridViewMinWidth` / `GridViewHeight` / `GridViewOption` | ◻ |
+| `EditorDiffState` | `DiffViewState` | ◻ |
+| `MarkdownExtensions(e parser.Extensions)` | 别名类型 `MarkdownExtensions` + 选项 `MarkdownSyntax` | ◻ |
+| `Option`（AntToken 选项类型） | `ThemeOption` | ◻ |
+| `WithColor`（IconOption） | `IconColor` | ◻ |
+| `Icon(c, svg, size, opts)` | `Icon(c, svg, opts ...IconOption)` + `IconSize(n)` | ◻ |
+| 死导出 `BlueHover…GoldActive`、`PurpleColor` / `CyanColor`、`YellowColor`、`ErrorBgFilledHover`、`CSSVarName` / `CSSColor` / `CSSNumber` | 取消导出 | ◻ |
+| `Locale = internal.Locale` | 迁入 `ant/locale.go` | ◻ |
+| `RemoteImageOptions` / `RichTextEditorOptions` 改单数 | — | ↩ 复核撤回：是 MyGo 子包结构体选项别名，复数正确 |
+| `SwitchWithLabel` 的 `AriaLabel` 语义 | — | ↩ 复核撤回：`AriaLabel` 仍作用于轨道朗读名，与 `Switch` 一致 |
+
+### 5.2 行为缺陷修复
+
+| 位置 | 问题 | 修法 | 状态 |
+| --- | --- | --- | --- |
+| Select / SelectMulti / SelectSearch / Combobox / Cascader / ColorPicker | 从不读 `cfg.label`，`AriaLabel` 失效 | 朗读名优先 `cfg.label` | ◻ |
+| `internal.Locale.SelectSearchLabel` | 默认值是示例文案「城市选择」 | 改通用名 | ◻ |
+| `controlBorder` | 不读 `status`，`InputWarning` 对 Select 家族无效 | 回退读取 `cfg.status` | ◻ |
+| `select_multi.go` 悬停描边 | 传 `""` 丢失错误态 | 传 `cfg.inputStatus()` | ◻ |
+| `NumberInput` | 未传 `NumberRange` 时按 0–100 截断 | 仅 NumberInput 未设区间时不限制（Slider / Stepper 的默认不变） | ◻ |
+| `TablePagination` | 回调作位置参数且整体覆盖拆分选项 | 删除 | ◻ |
+| `TableSelectionOf` | 误配 `ant.Table` 时越界 panic | 校验并提示「仅限 TableOf」 | ◻ |
+| `TablePageSize` | 无 `TableCurrent` 时静默只显示首页 | `current==nil` 时忽略 | ◻ |
+| `TableOnSort` | 首帧与行数变化时也触发 | 仅排序态变化时触发 | ◻ |
+| `TableSelection` godoc | 「再点取消」与实现不符 | 改为实际语义 | ◻ |
+| `Combobox` godoc | 写「输入过滤」但不过滤 | 改 godoc，与 `Autocomplete` 互相说明 | ◻ |
+| `Mentions` | 只转发 3 个共享选项 | 转发全部 | ◻ |
+| `Confirm` | 不返回 `ui.Element` | 透传 `Modal` 返回值 | ◻ |
+| `Upload` | 列表模式移除按钮朗读名文件名为空 | 传入文件名 | ◻ |
+| `Collapse` | 无状态绑定 / onChange | 新增 `CollapseActiveKeys` + `CollapseOnChange` | ◻ |
+| nil 选项处理 | 一半跳过一半 panic | 抽公共 `applyOptions` | ◻ |
+| godoc 失实 | `RadioGroupItem` / `RangeSliderDouble` / `ImageEl` 幽灵名、Table 写 v5、Masonry 算法、BackTop 重复段、preset.go `apply` 注释、control.go 列表缺项、同名异义差异声明 | 逐条修正 | ◻ |
+
+### 5.3 示例与 Gallery
+
+| 项 | 状态 |
+| --- | --- |
+| 修正非推荐用法（仅亮色常量、裸字符串状态、`InputError`、空回调、合并式分页、`internal.*`、裸像素间距） | ◻ |
+| Gallery 改用 `ant.Segmented`；`ui.Hex` 改主题色 | ◻ |
+| 补齐新 API 示例（反馈 key/关闭、TableOf、拆分分页、TableOnSort、主题页、原生补充、FormItemDepends、DropdownDelay、StepsError 等） | ◻ |
+| 示例覆盖守卫测试 | ◻ |
+| 重新生成截图基线（含此前过期的 24 张） | ✅ 24 张过期基线已于 2026-12-04 重生成（`01ab14d`） |

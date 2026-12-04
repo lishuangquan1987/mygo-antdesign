@@ -13,7 +13,7 @@
 4. 提供标准与紧凑两套密度（上位机 / IDE 场景）。
 5. 每个控件配可运行示例（不同主题/尺寸/密度/状态），由 Gallery 展示。
 
-当前状态：**v0.6.0 已发布，0.7 开发中**——`ant`（唯一包，控件 / 主题 / 缺口控件 / 图标的实现都在其中）、`samples/`、`gallery/` 均已落地并持续扩展（141 个控件构造函数、13 个示例分组 / 317 个示例片段）。先读 `AGENTS.md` 本文件、`docs/design/06-development-plan.md`（含 WBS 状态与进度章节）与现有控件实现风格再动手；文档中的「状态」列必须与代码一致，不要写成已完成。
+当前状态：**v0.7.1 已发布，1.0 API 定稿进行中（逐控件审核与改名台账见 `docs/design/14-api-review-1.0.md`）**——`ant`（唯一包，控件 / 主题 / 缺口控件 / 图标的实现都在其中）、`samples/`、`gallery/` 均已落地并持续扩展（140 个控件构造函数、13 个示例分组 / 317 个示例片段）。先读 `AGENTS.md` 本文件、`docs/design/06-development-plan.md`（含 WBS 状态与进度章节）与现有控件实现风格再动手；文档中的「状态」列必须与代码一致，不要写成已完成。
 
 ## 2. 必须遵守的硬规则
 
@@ -76,8 +76,29 @@
 - **语义状态共用 `ant.Status`**（StatusInfo / StatusSuccess / StatusWarning /
   StatusError）：Alert / Message / Notify / 输入校验态不再各自定义裸字符串；
   触发方式用 `ant.Trigger`（TriggerHover / TriggerClick）。
-- **控件专属选项带控件前缀**（`DividerText` 而非 `WithText`），避免与
-  AntToken 的 `With*` 主题选项混淆。
+- **选项与 API 细则（1.0 定稿审核后增补，逐控件审核见 `docs/design/14-api-review-1.0.md`）**：
+  1. **前缀**：控件专属选项必须 `<控件><属性>`（`DividerText` / `ModalOkText` /
+     `TextAreaRows`），禁止 `With*` / `Opt` / `Option` 这类无信息前后缀，选项不得与
+     构造函数同名（`PasswordInput()` 曾是选项）。例外：共享 `ControlOption` 与按钮
+     type 语法糖 `Primary` / `Dashed` / `ButtonText` / `ButtonLink`。
+  2. **枚举**：选项名与枚举类型撞车时，类型加 `Kind` 后缀（`ButtonColorKind`，沿用
+     `SizeKind` / `TextKind` 先例）；语义状态一律 `ant.Status`，不得另起 `XxxStatus`。
+  3. **开关型选项**：默认关 → 无参 `Xxx()`；默认开 → `Xxx(b bool)`；共享的
+     `Disabled` / `Loading` 保持 bool 形式。
+  4. **内容闭包**：无返回值的 children 一律 `func()`（MyGo 惯例）；返回 `ui.Element`
+     的构建闭包保持 `func(*ui.Context) ui.Element`。
+  5. **尺寸与单位**：尺寸一律 `XxxSize(SizeKind)`；`*Width` / `*Height` / `*Size` /
+     `*Gap` 类选项一律主题单位（`t.Space` 倍数），裸 DIP 须加 `DIP` 后缀。
+  6. **共享选项承诺**：收 `ControlOption` 的控件，`Size` / `Disabled` / `Loading` /
+     `OnChange` / `Placeholder` / `AllowClear` / `AriaLabel` / `Invalid` 必须生效；
+     确不支持的须在 godoc 标注并登记到 `ant/option_matrix_test.go` 的适用矩阵；
+     选择类控件不得另起平行的 `XxxOption` 复制这些同义项。
+  7. **状态绑定**：有状态控件必须提供 `*T` 绑定（如 `Upload(c, &files, …)`、
+     `CollapseActiveKeys`），位置顺序：状态指针 → 必填数据 → 内容闭包。
+  8. **nil 契约**：nil 选项一律跳过（统一经 `applyOptions`）；状态指针不可为 nil，
+     在包级 godoc 声明一次。
+  9. **同名异义**：与原生 `ui.X` 同名但签名或语义不同的控件（`Table` / `Badge` /
+     `Combobox` / `Tree` / `Progress` …），godoc 首段必须声明差异。
 - `SizeKind` 零值即 `SizeMiddle`（默认档）：新控件配置的 size 字段无需
   「未指定」标记或归一化；显式传 `Small` / `Large` 直接生效。
 - **导出 API 兼容守卫（apidiff）**：`api/ant.txt`（公共包 ant）与
@@ -120,7 +141,7 @@ make api-baseline
 
 > 可选：仓库根目录提供 `Makefile`（`make run` / `make build` / `make check` / `make baselines`）；Windows 可用 Git Bash/WSL 或直接执行上面的 go 命令。
 >
-> 前置：Go 1.27.4+；MyGo 版本在 `go.mod` 中锁定（当前 v0.11.1），勿随意升级，升级需跑全量视觉回归。
+> 前置：Go 1.27.3+（与 go.mod 下限一致）；MyGo 版本在 `go.mod` 中锁定（当前 v0.11.1），勿随意升级，升级需跑全量视觉回归。
 
 ## 4. 开发工作流
 
@@ -205,6 +226,7 @@ git push origin main
 | `docs/design/11-antd-audit.md` | antd 6.7.2 一致性审核台账：全局 Token 结论、v6 API 命名对照、逐控件审核进度（每审完一个控件更新对应行） |
 | `docs/design/12-api-usability-1.0.md` | 1.0 冻结前的 API 易用性优化建议（含逐条代码审核结论与三轮补充建议） |
 | `docs/design/13-api-audit-mygo-alignment.md` | 逐控件 API 审核：对照 MyGo v0.11.1 原生 111 个构造函数，144 个构造函数逐个判定，含 1.0 定稿改名清单与冻结公约 |
+| `docs/design/14-api-review-1.0.md` | 1.0 前逐控件通读审核台账：总体判定、由此增补的选项 / API 规则（R1–R9）、改名与修复清单（含状态列）、Gallery 参考价值结论 |
 
 ## 8. 代码风格
 

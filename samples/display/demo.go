@@ -676,11 +676,9 @@ func CardExtraDemo(c *ui.Context) {
 		}, ant.CardExtra(func() {
 			ant.Button(c, "更多", ant.Size(ant.Small), ant.ButtonText())
 		}), ant.CardActions(func() {
-			row := ui.Row(c).Gap(c.Theme().Space(4))
-			row.Children(func() {
-				ant.Button(c, "编辑", ant.Size(ant.Small), ant.ButtonText())
-				ant.Button(c, "分享", ant.Size(ant.Small), ant.ButtonText())
-			})
+			// 直接把按钮作为操作栏子项：CardActions 会均分宽度并在相邻项之间画分隔线。
+			ant.Button(c, "编辑", ant.Size(ant.Small), ant.ButtonText())
+			ant.Button(c, "分享", ant.Size(ant.Small), ant.ButtonText())
 		}))
 	})
 }

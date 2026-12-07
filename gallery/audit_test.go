@@ -115,6 +115,10 @@ func TestGalleryAuditScreenshots(t *testing.T) {
 func capturePage(t *testing.T, g *Gallery, name, out string, w, h int) int {
 	t.Helper()
 	tt := ui.NewTester(g.View, w, h)
+	// 与真实 Gallery（main.go 的 mygo.App.SetLocale）及 samples 基线一致：
+	// 原生控件文案 / 日期格式随 MyGo 的 zh-Hans，否则 Calendar / DateInput /
+	// FindBar 的截图会是英文，与用户实际看到的不符。
+	tt.SetLocale("zh-Hans")
 	tt.Frame()
 	img := tt.Image()
 	if img == nil {

@@ -53,6 +53,7 @@ func TestGalleryAuditExtra(t *testing.T) {
 		g := NewGallery()
 		g.dark = cb.dark
 		tt := ui.NewTester(g.View, cb.w, cb.h)
+		tt.SetLocale("zh-Hans") // 与 main.go / samples 基线一致，原生控件文案为中文
 		tt.Frame()
 		for i := 0; i < 40; i++ {
 			tt.Scroll(float32(cb.w)/2, float32(cb.h)/2, 0, 2000)
@@ -101,6 +102,7 @@ func saveImg(t *testing.T, tt *ui.Tester, name, out string) {
 func captureScroll(t *testing.T, g *Gallery, page, name, out string, w, h int, scroll bool) int {
 	t.Helper()
 	tt := ui.NewTester(g.View, w, h)
+	tt.SetLocale("zh-Hans") // 与 main.go / samples 基线一致，原生控件文案为中文
 	tt.Frame()
 	if scroll {
 		if st := g.scrollFor(page); st != nil {

@@ -120,6 +120,7 @@ func capturePage(t *testing.T, g *Gallery, name, out string, w, h int) int {
 	// FindBar 的截图会是英文，与用户实际看到的不符。
 	tt.SetLocale("zh-Hans")
 	tt.Frame()
+	tt.Frame() // 第二帧：滚动容器内的首帧布局（如 Watermark 宿主高度）在第二帧才稳定，与真实应用一致
 	img := tt.Image()
 	if img == nil {
 		t.Fatalf("%s: 无渲染帧", name)

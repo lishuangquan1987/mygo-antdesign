@@ -15,10 +15,10 @@ import (
 //	ant.Watermark(c, "内部资料", func() { ant.Paragraph(c, "正文") })
 //
 // 水印只覆盖内容自身的矩形（antd 同样限制在包裹容器内），不铺满整窗。
-// 实现用宿主上的 DrawOver（画在子级之后），而不是窗口级 ui.Overlay：
-// 覆盖层的绘制顺序与「宿主矩形回写」有先后依赖，首帧/无头渲染下容易
-// 画不出来（TestWatermarkClipsToHost 曾在 CI 上两帧完全一致）；DrawOver
-// 天然裁剪在宿主矩形内，也不会吃掉鼠标事件。
+// 实现用宿主上的 DrawOver（画在子级之后）并显式按宿主矩形 Clip，而不是窗口级
+// ui.Overlay：覆盖层的绘制顺序与「宿主矩形回写」有先后依赖，首帧/无头渲染下
+// 容易画不出来（TestWatermarkClipsToHost 曾在 CI 上两帧完全一致）；DrawOver
+// 不吃鼠标事件，Clip 保证字块不越出宿主。
 func Watermark(c *ui.Context, text string, content func()) ui.Element {
 	t := c.Theme()
 	host := ui.Column(c).FillWidth()
@@ -32,20 +32,25 @@ func Watermark(c *ui.Context, text string, content func()) ui.Element {
 		col := t.Text.Alpha(0.15)
 		stepX := t.Space(26)
 		stepY := t.Space(12)
-		// 首行/首列从宿主左上角起排（不偏移半格）：宿主高度不足半格时
-		// （例如只包一行文字，22px < stepY/2=36px）原来循环一次都不执行，
-		// 水印整块不渲染，示例看起来像控件坏了。末行/末列用 y+size 判定，
-		// 保证字形不越出宿主矩形（TestWatermarkClipsToHost）。
-		for row, y := 0, r.Y; y+size <= r.Y+r.H; row, y = row+1, y+stepY {
-			// 交错网格（antd gap 翻倍）：偶数行从左上角起排，奇数行右移半格。
-			x0 := r.X
-			if row%2 == 1 {
-				x0 += stepX / 2
+		// 显式按宿主矩形裁剪：行末最后一个字块会越出右缘，且 DrawOver 的画笔
+		// 在首个绘制调用前尚未同步到宿主的变换/裁剪（Gallery 里曾表现为字块
+		// 按上一张卡片的位置继续平铺到卡片之外）；Clip 同时解决这两点。
+		p.Clip(r, 0, func() {
+			// 首行/首列从宿主左上角起排（不偏移半格）：宿主高度不足半格时
+			// （例如只包一行文字，22px < stepY/2=36px）原来循环一次都不执行，
+			// 水印整块不渲染，示例看起来像控件坏了。末行/末列用 y+size 判定，
+			// 保证字形不越出宿主矩形（TestWatermarkClipsToHost）。
+			for row, y := 0, r.Y; y+size <= r.Y+r.H; row, y = row+1, y+stepY {
+				// 交错网格（antd gap 翻倍）：偶数行从左上角起排，奇数行右移半格。
+				x0 := r.X
+				if row%2 == 1 {
+					x0 += stepX / 2
+				}
+				for x := x0; x < r.X+r.W; x += stepX {
+					p.Text(x, y, text, size, col)
+				}
 			}
-			for x := x0; x < r.X+r.W; x += stepX {
-				p.Text(x, y, text, size, col)
-			}
-		}
+		})
 	})
 	return host
 }

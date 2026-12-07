@@ -14,17 +14,17 @@ import (
 // 错误态请用共享选项 Invalid(true)。
 func InputWarning() ControlOption { return func(c *controlConfig) { c.status = StatusWarning } }
 
-// AddonBefore 前置标签（antd addonBefore）：与输入框首尾相接的灰色标签块。
-func AddonBefore(s string) ControlOption { return func(c *controlConfig) { c.addonB = s } }
+// InputAddonBefore 前置标签（antd addonBefore）：与输入框首尾相接的灰色标签块。
+func InputAddonBefore(s string) ControlOption { return func(c *controlConfig) { c.addonB = s } }
 
-// AddonAfter 后置标签（antd addonAfter）。
-func AddonAfter(s string) ControlOption { return func(c *controlConfig) { c.addonA = s } }
+// InputAddonAfter 后置标签（antd addonAfter）。
+func InputAddonAfter(s string) ControlOption { return func(c *controlConfig) { c.addonA = s } }
 
 // TextAreaShowCount TextArea 显示字数统计（antd showCount）：右下角「当前 / 上限」。
 func TextAreaShowCount() ControlOption { return func(c *controlConfig) { c.showCount = true } }
 
-// InputReadOnly 只读（antd readOnly）。
-func InputReadOnly(b bool) ControlOption { return func(c *controlConfig) { c.readonly = b } }
+// InputReadOnly 只读（antd readOnly，默认 false）：内容可选中不可编辑。
+func InputReadOnly() ControlOption { return func(c *controlConfig) { c.readonly = true } }
 
 // InputMaxLength 最大输入长度（antd maxlength）。
 func InputMaxLength(n int) ControlOption { return func(c *controlConfig) { c.maxLen = n } }
@@ -180,9 +180,9 @@ func fireInputEvents(el ui.Element, cfg *controlConfig) {
 //	var name string
 //	ant.TextInput(c, &name, ant.Placeholder("请输入姓名"), ant.OnChange(app.save))
 //
-// 共享选项 Size / Disabled / OnChange / Placeholder / AllowClear / AriaLabel /
-// Invalid 可用；专属选项 InputPrefix / InputSuffix / InputMaxLength /
-// InputReadOnly 等见 control.go。
+// 共享选项 Size / Disabled / Loading / OnChange / Placeholder / AllowClear / AriaLabel /
+// Invalid 可用；专属选项 InputPrefix / InputSuffix / InputAddonBefore / InputAddonAfter /
+// InputMaxLength / InputReadOnly / InputWarning / OnSubmit 见本文件与 control.go。
 func TextInput(c *ui.Context, value *string, opts ...ControlOption) ui.Element {
 	cfg := &controlConfig{size: internal.SizeMiddle}
 	for _, o := range opts {
@@ -231,7 +231,7 @@ func TextInput(c *ui.Context, value *string, opts ...ControlOption) ui.Element {
 			}
 			if cfg.allowClear && !cfg.disabled && !cfg.readonly && *value != "" {
 				x := ui.ButtonBase(c).Size(t.Space(4), t.Space(4)).Radius(t.Space(2)).
-					Center().Label(Loc().Clear)
+					Center().Label(loc().Clear)
 				iconColor := internal.TextQuaternary(t) // antd colorTextQuaternary
 				if x.Hovered() {
 					iconColor = t.Text // antd colorIconHover
@@ -285,9 +285,9 @@ func PasswordInput(c *ui.Context, value *string, opts ...ControlOption) ui.Eleme
 	all = append(all, InputSuffix(func() {
 		eye := ui.ButtonBase(c).Size(tSpace(c, 4), tSpace(c, 4)).Center()
 		if *shown {
-			eye.Label(Loc().PasswordHide)
+			eye.Label(loc().PasswordHide)
 		} else {
-			eye.Label(Loc().PasswordShow)
+			eye.Label(loc().PasswordShow)
 		}
 		eye.Children(func() {
 			// 内置图标集只有 Eye：隐藏态用灰色眼睛，显示态用主色眼睛表示「明文已显示」。
@@ -365,7 +365,7 @@ func TextArea(c *ui.Context, value *string, opts ...ControlOption) ui.Element {
 			// 实现缺失，示例写着「同样支持清除」却看不到按钮。
 			if cfg.allowClear && !cfg.disabled && !cfg.readonly && *value != "" {
 				x := ui.ButtonBase(c).Size(t.Space(4), t.Space(4)).Radius(t.Space(2)).
-					Center().Label(Loc().Clear)
+					Center().Label(loc().Clear)
 				iconColor := internal.TextQuaternary(t)
 				if x.Hovered() {
 					iconColor = t.Text
@@ -448,7 +448,7 @@ func SearchInput(c *ui.Context, query *string, opts ...ControlOption) ui.Element
 		}
 		bg, fg, border := pal.Bg, pal.Fg, pal.Border
 		btn := ui.ButtonBase(c).Height(h).MinWidth(h+t.Space(2)).Center().
-			Radius(0).Padding(0, t.Space(2)).Label(Loc().Search)
+			Radius(0).Padding(0, t.Space(2)).Label(loc().Search)
 		if !cfg.disabled {
 			switch {
 			case btn.Pressed():
@@ -597,7 +597,7 @@ func NumberInput(c *ui.Context, value *float64, opts ...ControlOption) ui.Elemen
 		}
 		// 清除按钮（antd allowClear）：有值且悬停时出现，点击归零。
 		if cfg.allowClear && !cfg.disabled && !cfg.readonly && *value != 0 && frame.Hovered() {
-			x := ui.ButtonBase(c).Size(t.Space(4), t.Space(4)).Radius(t.Space(2)).Center().Label(Loc().Clear)
+			x := ui.ButtonBase(c).Size(t.Space(4), t.Space(4)).Radius(t.Space(2)).Center().Label(loc().Clear)
 			x.Children(func() {
 				Icon(c, Close, IconSizeDIP(t.Space(2.5)), IconColor(internal.TextQuaternary(t)))
 			})

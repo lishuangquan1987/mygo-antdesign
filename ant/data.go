@@ -34,7 +34,7 @@ func EmptyFooter(fn func()) EmptyOption { return func(c *emptyConfig) { c.footer
 //	ant.Empty(c, ant.EmptyDescription("暂无数据"))
 //	ant.Empty(c, ant.EmptyFooter(func() { ant.Button(c, "新建", ant.Primary()) }))
 func Empty(c *ui.Context, opts ...EmptyOption) ui.Element {
-	cfg := &emptyConfig{description: Loc().Empty}
+	cfg := &emptyConfig{description: loc().Empty}
 	for _, o := range opts {
 		if o != nil {
 			o(cfg)

@@ -38,7 +38,7 @@ func SelectMulti(c *ui.Context, selected *[]string, options []string, opts ...Co
 	if cfg.label != "" {
 		trigger.Label(cfg.label)
 	} else {
-		trigger.Label(Loc().SelectMultiLabel)
+		trigger.Label(loc().SelectMultiLabel)
 	}
 	if cfg.disabled {
 		trigger.Disabled(true)
@@ -64,7 +64,7 @@ func SelectMulti(c *ui.Context, selected *[]string, options []string, opts ...Co
 				chip.Children(func() {
 					ui.Text(c, v).TextColor(t.Text).FontSize(internal.FontText(t, 0.86)).SingleLine()
 					x := ui.ButtonBase(c).Size(t.Space(3.5), t.Space(3.5)).
-						Radius(t.Space(1.75)).Center().Label(Sprintf(Loc().RemoveTagFormat, v))
+						Radius(t.Space(1.75)).Center().Label(sprintf(loc().RemoveTagFormat, v))
 					if x.Hovered() {
 						x.Background(t.Text.Alpha(0.08))
 					}
@@ -80,7 +80,7 @@ func SelectMulti(c *ui.Context, selected *[]string, options []string, opts ...Co
 		if cfg.allowClear && len(*selected) > 0 && !cfg.disabled && trigger.Hovered() {
 			// 清除图标（antd allowClear）：有选中项且悬停时出现，替代下拉箭头。
 			x := ui.ButtonBase(c).Size(t.Space(4), t.Space(4)).Radius(t.Space(2)).
-				Center().Label(Loc().ClearSelect)
+				Center().Label(loc().ClearSelect)
 			x.Children(func() {
 				Icon(c, Close, IconSizeDIP(t.Space(2.5)), IconColor(internal.TextQuaternary(t)))
 			})

@@ -37,14 +37,14 @@ func QRCode(c *ui.Context, content string, opts ...QRCodeOption) ui.Element {
 	panel := ui.Box(c).Padding(pad, pad).Radius(t.Radius).Background(t.Surface)
 	panel.Children(func() {
 		if content == "" {
-			ui.Text(c, Loc().QRCodeEmpty).TextColor(t.TextMuted)
+			ui.Text(c, loc().QRCodeEmpty).TextColor(t.TextMuted)
 			return
 		}
 		if bmp := qrBitmap(content, t.Text, t.Surface); bmp != nil {
 			ui.Image(c, bmp).Width(cfg.size).Height(cfg.size)
 			return
 		}
-		ui.Text(c, Loc().QRCodeError).TextColor(t.TextMuted)
+		ui.Text(c, loc().QRCodeError).TextColor(t.TextMuted)
 	})
 	return panel
 }

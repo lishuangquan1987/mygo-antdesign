@@ -218,10 +218,10 @@ func withCopyAction(c *ui.Context, text ui.Element, cfg *paraConfig, s string) u
 	}
 	row.Children(func() {
 		text.Grow(1)
-		tip := Loc().Copy
+		tip := loc().Copy
 		svg, color := Copy, internal.TextTertiary(t)
 		if *copied {
-			tip, svg, color = Loc().CopySuccess, Check, t.Success
+			tip, svg, color = loc().CopySuccess, Check, t.Success
 		}
 		Tooltip(c, tip, func() {
 			btn := ui.ButtonBase(c).Size(t.Space(4), t.Space(4)).Radius(t.Radius).Center().

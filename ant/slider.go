@@ -216,7 +216,7 @@ func Rating(c *ui.Context, value *int, max int, opts ...ControlOption) ui.Elemen
 	if cfg.label != "" {
 		row.Label(cfg.label)
 	} else {
-		row.Label(Loc().RatingLabel)
+		row.Label(loc().RatingLabel)
 	}
 	// 悬停预览到第几颗（-1 为无）。
 	hover := -1

@@ -69,7 +69,7 @@ func Mentions(c *ui.Context, value *string, options []string, opts ...ControlOpt
 	open := ui.Local(host, "ant.mentions.open", func() bool { return false })
 	var field ui.Element
 	host.Children(func() {
-		ph := Loc().MentionPlaceholder
+		ph := loc().MentionPlaceholder
 		if cfg.ph != "" {
 			ph = cfg.ph
 		}
@@ -168,7 +168,7 @@ func TourCurrent(cur *int) TourOption { return func(c *tourConfig) { c.current =
 //	ant.Tour(c, &open, []ant.TourStep{{Title: "欢迎", Description: "..."}},
 //	    ant.TourCurrent(&step))
 func Tour(c *ui.Context, open *bool, steps []TourStep, opts ...TourOption) ui.Element {
-	cfg := &tourConfig{okText: Loc().TourDone, skipText: Loc().TourSkip}
+	cfg := &tourConfig{okText: loc().TourDone, skipText: loc().TourSkip}
 	for _, o := range opts {
 		if o != nil {
 			o(cfg)
@@ -213,12 +213,12 @@ func Tour(c *ui.Context, open *bool, steps []TourStep, opts ...TourOption) ui.El
 				if Button(c, cfg.skipText, Size(Small)).Clicked() {
 					*open = false
 				}
-				if Button(c, Loc().TourPrev, Size(Small)).Clicked() {
+				if Button(c, loc().TourPrev, Size(Small)).Clicked() {
 					if *current > 0 {
 						*current--
 					}
 				}
-				next := Loc().TourNext
+				next := loc().TourNext
 				if *current == len(steps)-1 {
 					next = cfg.okText
 				}
@@ -248,8 +248,9 @@ func NotificationType(typ Status) NotificationOption {
 	return func(c *notificationConfig) { c.typ = typ }
 }
 
-// Notification 通知卡片（antd Notification）：右上角浮层，带标题、描述与
-// 关闭按钮；与底部轻提示 ant.Notify 的区别是位置与样式：
+// Notification 通知卡片（antd Notification）：右上角常驻卡片，带标题、描述与
+// 关闭按钮，由 *open 控制显示；与顶部自动消失的轻提示 ant.Notify 的区别是
+// 位置、常驻与是否受控：
 //
 //	ant.Notification(c, &app.showNotice, "部署完成", "v0.3.0 已上线")
 func Notification(c *ui.Context, open *bool, title, description string, opts ...NotificationOption) ui.Element {
@@ -286,7 +287,7 @@ func Notification(c *ui.Context, open *bool, title, description string, opts ...
 					ui.Text(c, title).TextColor(t.Text).FontSize(t.FontSize).FontWeight(600)
 					ui.Text(c, description).TextColor(internal.TextTertiary(t)).FontSize(t.FontSize)
 				})
-				closeBtn := ui.ButtonBase(c).Size(t.Space(5), t.Space(5)).Center().Label(Loc().Close)
+				closeBtn := ui.ButtonBase(c).Size(t.Space(5), t.Space(5)).Center().Label(loc().Close)
 				iconColor := internal.TextTertiary(t)
 				if closeBtn.Hovered() {
 					iconColor = t.Text
@@ -476,7 +477,7 @@ func FloatButton(c *ui.Context, opts ...FloatButtonOption) ui.Element {
 //	    ant.BackTop(c, ant.FloatOnClick(app.scrollTop))
 //	}
 func BackTop(c *ui.Context, opts ...FloatButtonOption) ui.Element {
-	base := []FloatButtonOption{FloatIcon(Up), FloatTooltip(Loc().BackTop)}
+	base := []FloatButtonOption{FloatIcon(Up), FloatTooltip(loc().BackTop)}
 	return FloatButton(c, append(base, opts...)...)
 }
 

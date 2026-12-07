@@ -172,11 +172,11 @@ func SetLocale(l Locale) { current = l }
 // CurrentLocale 返回当前生效的文案副本。
 func CurrentLocale() Locale { return current }
 
-// Loc 返回当前文案（包内使用）。
-func Loc() *Locale { return &current }
+// loc 返回当前文案（包内使用；调用方请用 CurrentLocale 取副本、SetLocale 整体替换）。
+func loc() *Locale { return &current }
 
-// Sprintf 按当前文案格式化带占位符的字段。
-func Sprintf(format string, args ...any) string {
+// sprintf 按当前文案格式化带占位符的字段（包内使用）。
+func sprintf(format string, args ...any) string {
 	if len(args) == 0 {
 		return format
 	}

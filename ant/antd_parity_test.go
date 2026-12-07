@@ -169,7 +169,7 @@ func TestPaginationOptions(t *testing.T) {
 	page = 1
 	view2 := func(c *ui.Context) {
 		ant.Apply(c, ant.Light())
-		ant.Pagination(c, &page, 3, ant.PaginationDisabled(true))
+		ant.Pagination(c, &page, 3, ant.PaginationDisabled())
 	}
 	tt2 := ui.NewTester(view2, 480, 120)
 	tt2.Frame()

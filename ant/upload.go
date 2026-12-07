@@ -76,7 +76,7 @@ func UploadOnChange(fn func(files []UploadFile)) UploadOption {
 //	var files []ant.UploadFile
 //	ant.Upload(c, &files, ant.UploadMultiple(), ant.UploadOnChange(func(fs []ant.UploadFile) { ... }))
 func Upload(c *ui.Context, files *[]UploadFile, opts ...UploadOption) ui.Element {
-	cfg := &uploadConfig{hint: Loc().UploadHint}
+	cfg := &uploadConfig{hint: loc().UploadHint}
 	for _, o := range opts {
 		if o != nil {
 			o(cfg)
@@ -95,7 +95,7 @@ func Upload(c *ui.Context, files *[]UploadFile, opts ...UploadOption) ui.Element
 					i := i
 					cell := ui.ButtonBase(c).Size(t.Space(26), t.Space(26)).
 						Radius(t.Radius).Border(1, t.Border).
-						Background(t.Surface).Center().Label(Sprintf(Loc().UploadRemoveFormat, f.Name))
+						Background(t.Surface).Center().Label(sprintf(loc().UploadRemoveFormat, f.Name))
 					cell.Children(func() {
 						body := ui.Column(c).AlignItems(ui.Center).Gap(t.Space(1)).Padding(t.Space(1))
 						body.Children(func() {
@@ -103,7 +103,7 @@ func Upload(c *ui.Context, files *[]UploadFile, opts ...UploadOption) ui.Element
 							ui.Text(c, trimName(f.Name, 7)).TextColor(t.TextMuted).
 								FontSize(internal.FontText(t, 0.86)).SingleLine()
 							if cell.Hovered() {
-								ui.Text(c, Loc().UploadRemove).TextColor(t.Danger).
+								ui.Text(c, loc().UploadRemove).TextColor(t.Danger).
 									FontSize(internal.FontText(t, 0.78)).SingleLine()
 							}
 						})
@@ -119,12 +119,12 @@ func Upload(c *ui.Context, files *[]UploadFile, opts ...UploadOption) ui.Element
 				// antd picture-card 上传格：1px 虚线描边 + colorFillAlter 底、主色上传图标。
 				add := ui.ButtonBase(c).Size(t.Space(26), t.Space(26)).
 					Radius(t.Radius).Border(1, t.Border).BorderStyle(ui.BorderDashed).
-					Background(internal.FillAlter(t)).Center().Label(Loc().UploadClick)
+					Background(internal.FillAlter(t)).Center().Label(loc().UploadClick)
 				add.Children(func() {
 					body := ui.Column(c).AlignItems(ui.Center).Gap(t.Space(1))
 					body.Children(func() {
 						Icon(c, IconUpload, IconSizeDIP(t.Space(7.5)), IconColor(t.Accent))
-						ui.Text(c, Loc().UploadText).TextColor(t.Text).FontSize(internal.FontText(t, 0.86))
+						ui.Text(c, loc().UploadText).TextColor(t.Text).FontSize(internal.FontText(t, 0.86))
 					})
 				})
 				if add.Hovered() {
@@ -149,7 +149,7 @@ func Upload(c *ui.Context, files *[]UploadFile, opts ...UploadOption) ui.Element
 				Icon(c, IconUpload, IconSizeDIP(t.Space(12)), IconColor(t.Accent)) // antd 拖放图标 48px 主色
 				ui.Text(c, cfg.hint).TextColor(t.Text).FontSize(internal.ControlFont(t, Large))
 				if cfg.accept != "" {
-					ui.Text(c, Sprintf(Loc().UploadAcceptFormat, cfg.accept)).TextColor(internal.TextTertiary(t)).FontSize(t.FontSize)
+					ui.Text(c, sprintf(loc().UploadAcceptFormat, cfg.accept)).TextColor(internal.TextTertiary(t)).FontSize(t.FontSize)
 				}
 			})
 		})
@@ -190,7 +190,7 @@ func Upload(c *ui.Context, files *[]UploadFile, opts ...UploadOption) ui.Element
 				Icon(c, File, IconSizeDIP(t.Space(4)), IconColor(t.TextMuted))
 				// 名称占满剩余宽度，操作按钮靠右（antd .ant-upload-list-item-actions）。
 				ui.Text(c, f.Name).TextColor(t.Text).FontSize(t.FontSize).Grow(1).SingleLine()
-				x := ui.ButtonBase(c).Size(t.Space(5), t.Space(5)).Radius(t.Radius * 0.67).Center().Label(Sprintf(Loc().UploadRemoveFormat, f.Name))
+				x := ui.ButtonBase(c).Size(t.Space(5), t.Space(5)).Radius(t.Radius * 0.67).Center().Label(sprintf(loc().UploadRemoveFormat, f.Name))
 				if x.Hovered() {
 					x.Background(t.Danger.Mix(t.Surface, 0.86))
 				}
@@ -226,7 +226,7 @@ func openDialog(cfg *uploadConfig, files *[]UploadFile) {
 	} else {
 		var err error
 		paths, err = mygo.Dialog.Open(mygo.OpenDialogOptions{
-			Title:    Loc().UploadDialog,
+			Title:    loc().UploadDialog,
 			Multiple: cfg.multiple,
 		})
 		if err != nil {

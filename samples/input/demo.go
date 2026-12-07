@@ -324,7 +324,7 @@ func Demo() samples.WidgetDemo {
 			},
 			{
 				Title:       "前置/后置标签",
-				Description: "AddonBefore / AddonAfter 在输入框两侧加灰色标签块，首尾相接成一组（antd addonBefore / addonAfter）。",
+				Description: "InputAddonBefore / InputAddonAfter 在输入框两侧加灰色标签块，首尾相接成一组（antd addonBefore / addonAfter）。",
 				Code:        samples.Extract(demoSrc, "inputaddon"),
 				View:        InputAddonDemo,
 				Page:        "TextInput",
@@ -735,7 +735,7 @@ func ReadOnlyDemo(c *ui.Context) {
 	col := ui.Column(c).FillWidth()
 	v := ui.Local(col, "ant.sample.input.ro", func() string { return "只读内容，可选中复制" })
 	col.Children(func() {
-		ant.TextInput(c, v, ant.InputReadOnly(true), ant.AriaLabel("只读"))
+		ant.TextInput(c, v, ant.InputReadOnly(), ant.AriaLabel("只读"))
 	})
 }
 
@@ -1140,8 +1140,8 @@ func InputAddonDemo(c *ui.Context) {
 	host := ui.Local(col, "ant.sample.input.addon.host", func() string { return "mygo-antdesign" })
 	path := ui.Local(col, "ant.sample.input.addon.path", func() string { return "docs" })
 	col.Children(func() {
-		ant.TextInput(c, host, ant.AddonBefore("https://"), ant.AddonAfter(".com"))
-		ant.TextInput(c, path, ant.AddonBefore("仓库 /"))
+		ant.TextInput(c, host, ant.InputAddonBefore("https://"), ant.InputAddonAfter(".com"))
+		ant.TextInput(c, path, ant.InputAddonBefore("仓库 /"))
 	})
 }
 

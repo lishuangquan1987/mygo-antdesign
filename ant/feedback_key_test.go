@@ -42,6 +42,24 @@ func TestMessageNotifyReturnKey(t *testing.T) {
 	}
 }
 
+// Notify 的描述与操作按钮必须真的渲染出来：antToastViewport 覆盖了 MyGo 默认的
+// toast 外观，若只画 Title，ant.Notify(c, title, description, NotifyAction(...))
+// 的 description / action 会被静默丢弃。
+func TestNotifyRendersDescriptionAndAction(t *testing.T) {
+	view := func(c *ui.Context) {
+		ant.Apply(c, ant.Light())
+		ant.Notify(c, "部署完成", "v1.0.0 已上线", ant.NotifyAction("查看日志", func() {}), ant.NotifyDuration(0))
+	}
+	tt := ui.NewTester(view, 720, 480)
+	tt.Frame()
+	tt.Frame()
+	for _, want := range []string{"部署完成", "v1.0.0 已上线", "查看日志"} {
+		if _, ok := tt.Find(want); !ok {
+			t.Errorf("Notify 渲染树中找不到 %q", want)
+		}
+	}
+}
+
 // Tour 不设置 TourCurrent 时用组件内部状态（ui.Local），上一步/下一步修改
 // 的是内部状态；连续两帧不应崩溃且步骤下标在范围内。
 func TestTourInternalCurrent(t *testing.T) {

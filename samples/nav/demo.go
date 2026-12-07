@@ -359,7 +359,7 @@ func PaginationOptionsDemo(c *ui.Context) {
 		// 三个分页器各演示一项能力，避免单行内容过宽被卡片裁切。
 		ant.Pagination(c, page, 28, ant.PaginationShowTotal())
 		ant.Pagination(c, page, 28, ant.PaginationPageSize(size))
-		ant.Pagination(c, page, 8, ant.PaginationDisabled(true))
+		ant.Pagination(c, page, 8, ant.PaginationDisabled())
 	})
 }
 
@@ -441,7 +441,7 @@ func DropdownDisabledDemo(c *ui.Context) {
 		ant.Dropdown(c, "更多操作", []ant.MenuItem{
 			{Label: "编辑"},
 			{Label: "复制"},
-		}, ant.DropdownDisabled(true))
+		}, ant.DropdownDisabled())
 	})
 }
 
@@ -516,7 +516,7 @@ func PaginationDisabledDemo(c *ui.Context) {
 	col := ui.Column(c).FillWidth()
 	page := ui.Local(col, "ant.sample.nav.pgdis", func() int { return 2 })
 	col.Children(func() {
-		ant.Pagination(c, page, 100, ant.PaginationDisabled(true))
+		ant.Pagination(c, page, 100, ant.PaginationDisabled())
 	})
 }
 

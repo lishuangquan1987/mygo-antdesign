@@ -193,7 +193,7 @@ func (cfg *controlConfig) controlPlaceholder() string {
 	if cfg.ph != "" {
 		return cfg.ph
 	}
-	return Loc().SelectPlaceholder
+	return loc().SelectPlaceholder
 }
 
 // OnChange 值变化回调（antd onChange；Changed 为本帧变化语义）。
@@ -224,7 +224,7 @@ func (c *controlConfig) placeholder() string {
 	if c.ph != "" {
 		return c.ph
 	}
-	return Loc().SelectPlaceholder
+	return loc().SelectPlaceholder
 }
 
 // applyControl 应用通用选项并在值变化时触发回调。

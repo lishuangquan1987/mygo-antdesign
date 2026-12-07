@@ -60,7 +60,7 @@ func TestOptionsSmoke(t *testing.T) {
 		{"input-options", func(c *ui.Context) {
 			ant.Apply(c, ant.Light())
 			v := "只读值"
-			ant.TextInput(c, &v, ant.InputReadOnly(true), ant.InputMaxLength(12),
+			ant.TextInput(c, &v, ant.InputReadOnly(), ant.InputMaxLength(12),
 				ant.InputPrefix(func() { ui.Text(c, "¥") }),
 				ant.InputSuffix(func() { ui.Text(c, "元") }))
 			ant.SearchInput(c, &v, ant.AllowClear())

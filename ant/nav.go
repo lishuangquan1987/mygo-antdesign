@@ -233,8 +233,8 @@ type dropdownConfig struct {
 	leaveDelay time.Duration
 }
 
-// DropdownDisabled 禁用触发按钮。
-func DropdownDisabled(b bool) DropdownOption { return func(c *dropdownConfig) { c.disabled = b } }
+// DropdownDisabled 禁用触发按钮（antd disabled，默认 false）。
+func DropdownDisabled() DropdownOption { return func(c *dropdownConfig) { c.disabled = true } }
 
 // DropdownTrigger 设置触发方式（antd trigger）：TriggerHover（默认）悬停
 // 弹出、TriggerClick 点击弹出。
@@ -397,9 +397,9 @@ func PaginationOnChange(fn func(page int)) PaginationOption {
 	return func(c *paginationConfig) { c.onChange = fn }
 }
 
-// PaginationDisabled 禁用整个分页器（antd disabled）。
-func PaginationDisabled(b bool) PaginationOption {
-	return func(c *paginationConfig) { c.disabled = b }
+// PaginationDisabled 禁用整个分页器（antd disabled，默认 false）。
+func PaginationDisabled() PaginationOption {
+	return func(c *paginationConfig) { c.disabled = true }
 }
 
 // PaginationShowTotal 显示总数文案（antd showTotal「共 N 页」）。
@@ -534,15 +534,15 @@ func Pagination(c *ui.Context, current *int, total int, opts ...PaginationOption
 	row.Children(func() {
 		if cfg.showTotal {
 			if itemTotal > 0 {
-				ui.Text(c, Sprintf(Loc().PaginationTotalItemsFormat, itemTotal)).TextColor(t.TextMuted).
+				ui.Text(c, sprintf(loc().PaginationTotalItemsFormat, itemTotal)).TextColor(t.TextMuted).
 					FontSize(t.FontSize).Shrink(0).SingleLine()
 			} else {
-				ui.Text(c, Sprintf(Loc().PaginationTotalPagesFormat, pageCount)).TextColor(t.TextMuted).
+				ui.Text(c, sprintf(loc().PaginationTotalPagesFormat, pageCount)).TextColor(t.TextMuted).
 					FontSize(t.FontSize).SingleLine()
 			}
 		}
 		row.Children(func() {
-			itemIcon(Left, Loc().PaginationPrev, *current <= 1, func() {
+			itemIcon(Left, loc().PaginationPrev, *current <= 1, func() {
 				*current--
 				fire()
 			})
@@ -562,7 +562,7 @@ func Pagination(c *ui.Context, current *int, total int, opts ...PaginationOption
 				fire()
 			})
 		}
-		itemIcon(Right, Loc().PaginationNext, *current >= pageCount, func() {
+		itemIcon(Right, loc().PaginationNext, *current >= pageCount, func() {
 			*current++
 			fire()
 		})
@@ -578,9 +578,9 @@ func Pagination(c *ui.Context, current *int, total int, opts ...PaginationOption
 			}
 			labels := make([]string, len(presets))
 			for i, n := range presets {
-				labels[i] = Sprintf(Loc().PaginationPerPageFormat, n)
+				labels[i] = sprintf(loc().PaginationPerPageFormat, n)
 			}
-			cur := Sprintf(Loc().PaginationPerPageFormat, *cfg.pageSize)
+			cur := sprintf(loc().PaginationPerPageFormat, *cfg.pageSize)
 			Select(c, &cur, labels)
 			if i := slices.Index(labels, cur); i >= 0 {
 				if n := presets[i]; n != *cfg.pageSize {
@@ -600,12 +600,12 @@ func Pagination(c *ui.Context, current *int, total int, opts ...PaginationOption
 			jumpHost := ui.Row(c).AlignItems(ui.Center).Gap(t.Space(1))
 			jumpHost.Children(func() {
 				// 可见文案与无障碍名分开：可见「跳至 … 页」（对齐 antd zh-CN），
-				// 无障碍名仍用 Loc().PaginationJumpLabel，避免与可见文本同字
+				// 无障碍名仍用 loc().PaginationJumpLabel，避免与可见文本同字
 				// 造成定位歧义。
-				ui.Text(c, Loc().PaginationJumpTo).TextColor(t.Text).FontSize(t.FontSize).SingleLine()
+				ui.Text(c, loc().PaginationJumpTo).TextColor(t.Text).FontSize(t.FontSize).SingleLine()
 				box := ui.Row(c).Width(t.Space(12))
 				box.Children(func() {
-					TextInput(c, jump, Size(Middle), AriaLabel(Loc().PaginationJumpLabel), OnSubmit(func() {
+					TextInput(c, jump, Size(Middle), AriaLabel(loc().PaginationJumpLabel), OnSubmit(func() {
 						if n, err := strconv.Atoi(strings.TrimSpace(*jump)); err == nil {
 							if n < 1 {
 								n = 1
@@ -621,7 +621,7 @@ func Pagination(c *ui.Context, current *int, total int, opts ...PaginationOption
 						*jump = ""
 					}))
 				})
-				ui.Text(c, Loc().PaginationPageUnit).TextColor(t.Text).FontSize(t.FontSize).SingleLine()
+				ui.Text(c, loc().PaginationPageUnit).TextColor(t.Text).FontSize(t.FontSize).SingleLine()
 			})
 		}
 	})

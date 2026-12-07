@@ -41,7 +41,7 @@ func switchControl(c *ui.Context, on *bool, cfg *controlConfig) ui.Element {
 	if cfg.label != "" {
 		track.Label(cfg.label)
 	} else {
-		track.Label(Loc().SwitchLabel)
+		track.Label(loc().SwitchLabel)
 	}
 	inkOff := internal.TextQuaternary(t) // antd 关闭态 = colorTextQuaternary
 	switch {

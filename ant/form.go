@@ -133,7 +133,7 @@ func (r FormRule) validate(v string) string {
 	s := strings.TrimSpace(v)
 	if r.Required && s == "" {
 		if msg == "" {
-			msg = Loc().FormRequired
+			msg = loc().FormRequired
 		}
 		return msg
 	}
@@ -142,25 +142,25 @@ func (r FormRule) validate(v string) string {
 	}
 	if r.MinLen > 0 && utf8.RuneCountInString(s) < r.MinLen {
 		if msg == "" {
-			msg = Sprintf(Loc().FormMinLenFormat, r.MinLen)
+			msg = sprintf(loc().FormMinLenFormat, r.MinLen)
 		}
 		return msg
 	}
 	if r.MaxLen > 0 && utf8.RuneCountInString(s) > r.MaxLen {
 		if msg == "" {
-			msg = Sprintf(Loc().FormMaxLenFormat, r.MaxLen)
+			msg = sprintf(loc().FormMaxLenFormat, r.MaxLen)
 		}
 		return msg
 	}
 	if r.Pattern != nil && !r.Pattern.MatchString(s) {
 		if msg == "" {
-			msg = Loc().FormPattern
+			msg = loc().FormPattern
 		}
 		return msg
 	}
 	if r.Check != nil && !r.Check(s) {
 		if msg == "" {
-			msg = Loc().FormCheck
+			msg = loc().FormCheck
 		}
 		return msg
 	}
@@ -236,7 +236,7 @@ func FormItem(c *ui.Context, label string, fn func(), opts ...FormItemOption) ui
 	if cfg.value != nil {
 		v := cfg.value()
 		if cfg.required && strings.TrimSpace(v) == "" {
-			errText = Loc().FormRequired
+			errText = loc().FormRequired
 		} else if errText == "" {
 			for _, r := range cfg.rules {
 				if msg := r.validate(v); msg != "" {

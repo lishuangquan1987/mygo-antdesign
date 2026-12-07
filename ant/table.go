@@ -236,7 +236,7 @@ func Table(c *ui.Context, columns []TableColumn, rows [][]string, opts ...TableO
 							all = false
 						}
 					}
-					hc := ui.ButtonBase(c).Width(t.Space(8)).Center().Label(Loc().SelectAll)
+					hc := ui.ButtonBase(c).Width(t.Space(8)).Center().Label(loc().SelectAll)
 					hc.Children(func() {
 						checkboxFace(c, t, &controlConfig{}, all, !all && some, hc.Hovered())
 					})
@@ -453,7 +453,7 @@ func Table(c *ui.Context, columns []TableColumn, rows [][]string, opts ...TableO
 						// 不触发行点击。
 						rowEl.Children(func() {
 							cb = ui.ButtonBase(c).Width(t.Space(8)).Height(internal.ControlHeight(t, cfg.size)).
-								Center().Label(Loc().SelectAll)
+								Center().Label(loc().SelectAll)
 							cb.Children(func() {
 								checkboxFace(c, t, &controlConfig{}, selected, false, cb.Hovered())
 							})
@@ -497,7 +497,7 @@ func Table(c *ui.Context, columns []TableColumn, rows [][]string, opts ...TableO
 			if len(rows) == 0 {
 				empty := cfg.emptyText
 				if empty == "" {
-					empty = Loc().Empty
+					empty = loc().Empty
 				}
 				ui.Text(c, empty).
 					TextColor(t.TextMuted).

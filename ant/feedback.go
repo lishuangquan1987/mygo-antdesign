@@ -166,7 +166,7 @@ func Alert(c *ui.Context, title string, opts ...AlertOption) ui.Element {
 			})
 			if cfg.closable {
 				// antd 关闭图标 colorIcon，悬停 colorTextHeading。
-				x := ui.ButtonBase(c).Size(t.Space(4), t.Space(4)).Center().Label(Loc().Close)
+				x := ui.ButtonBase(c).Size(t.Space(4), t.Space(4)).Center().Label(loc().Close)
 				iconColor := internal.TextTertiary(t)
 				if x.Hovered() {
 					iconColor = t.Text
@@ -220,7 +220,7 @@ func ModalHideCancel() ModalOption { return func(c *modalConfig) { c.hideCancel 
 //	    ant.Paragraph(c, "删除后不可恢复。")
 //	}, ant.ModalOnOk(app.doRemove), ant.ModalOkText("删除"))
 func Modal(c *ui.Context, open *bool, title string, body func(), opts ...ModalOption) ui.Element {
-	cfg := &modalConfig{okText: Loc().Ok, cancelText: Loc().Cancel}
+	cfg := &modalConfig{okText: loc().Ok, cancelText: loc().Cancel}
 	for _, o := range opts {
 		if o != nil {
 			o(cfg)
@@ -264,7 +264,7 @@ func Modal(c *ui.Context, open *bool, title string, body func(), opts ...ModalOp
 				head.Children(func() {
 					ui.Text(c, title).FontSize(internal.ControlFont(t, Large)).LineHeight(1.4).
 						FontWeight(600).TextColor(t.Text)
-					x := ui.ButtonBase(c).Size(t.Space(8), t.Space(8)).Radius(t.Radius).Center().Label(Loc().Close)
+					x := ui.ButtonBase(c).Size(t.Space(8), t.Space(8)).Radius(t.Radius).Center().Label(loc().Close)
 					if x.Hovered() {
 						x.Background(internal.FillSecondary(t))
 					}
@@ -370,9 +370,11 @@ func MessageDismiss(c *ui.Context, key string) {
 // MessageDismissAll 关闭全部 Message / Notify 并触发其 OnClose。
 func MessageDismissAll(c *ui.Context) { c.CloseToast("") }
 
-// antToastViewport 渲染窗口内的 MyGo 轻提示（AddToast），外观对齐 antd message：
-// 顶部居中、白底、圆角 8、二级阴影、内边距 9px 12px、16px 语义色图标 + 8px 间距、
-// 14px 文字。由 Apply 每帧调用一次，所有使用 ant 主题的应用自动获得。
+// antToastViewport 渲染窗口内的 MyGo 轻提示（AddToast），外观对齐 antd message /
+// notification：顶部居中、白底、圆角 8、二级阴影、内边距 9px 12px、16px 语义色图标 +
+// 8px 间距、14px 文字。有描述时标题加粗、描述用次要文字色（antd notification），
+// 有操作按钮时在右侧渲染文字按钮，点击执行 OnAction 并关闭该条。
+// 由 Apply 每帧调用一次，所有使用 ant 主题的应用自动获得。
 func antToastViewport(c *ui.Context) {
 	t := c.Theme()
 	ui.ToastViewportBase(c, func(viewport ui.Element, toasts []ui.Toast) {
@@ -399,7 +401,23 @@ func antToastViewport(c *ui.Context) {
 					color, typ = t.Warning, StatusWarning
 				}
 				alertGlyph(c, typ, color, t.Space(4))
-				ui.Text(c, msg.Title).TextColor(t.Text).FontSize(t.FontSize).SingleLine()
+				if msg.Description == "" {
+					ui.Text(c, msg.Title).TextColor(t.Text).FontSize(t.FontSize).SingleLine()
+				} else {
+					col := ui.Column(c).Shrink(1).Gap(t.Space(0.5))
+					col.Children(func() {
+						ui.Text(c, msg.Title).TextColor(t.Text).FontSize(t.FontSize).FontWeight(600).SingleLine()
+						ui.Text(c, msg.Description).TextColor(t.TextMuted).FontSize(t.FontSize)
+					})
+				}
+				if msg.Action != "" {
+					Button(c, msg.Action, ButtonText(), Size(Small), OnClick(func() {
+						if msg.OnAction != nil {
+							msg.OnAction()
+						}
+						c.CloseToast(msg.ID)
+					}))
+				}
 			})
 		}
 	})
@@ -437,7 +455,9 @@ func NotifyAction(text string, fn func()) NotifyOption {
 	return func(c *notifyConfig) { c.action, c.onAction = text, fn }
 }
 
-// Notify 通知（antd notification）：带标题、描述与可选操作按钮。
+// Notify 通知（antd notification 的轻量形态）：与 Message 同在窗口顶部居中自动消失，
+// 但可带描述与操作按钮（描述用次要文字色，按钮点击后执行回调并关闭该条）。
+// 需要右上角常驻、受控关闭的通知卡片请用 Notification。
 //
 //	ant.Notify(c, "部署完成", "v0.3.1 已上线",
 //	    ant.NotifyAction("查看", app.openLog), ant.NotifyType(ant.StatusSuccess))

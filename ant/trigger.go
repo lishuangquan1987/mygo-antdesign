@@ -54,7 +54,7 @@ func triggerBox(c *ui.Context, t *ui.Theme, text string, isPlaceholder bool, cfg
 			FontSize(internal.ControlFont(t, size)).SingleLine()
 		// 清除按钮（antd allowClear）：有值且悬停时出现，替代下拉箭头。
 		if cfg.allowClear && !isPlaceholder && el.Hovered() {
-			x := ui.ButtonBase(c).Size(t.Space(4), t.Space(4)).Radius(t.Radius).Center().Label(Loc().ClearSelect)
+			x := ui.ButtonBase(c).Size(t.Space(4), t.Space(4)).Radius(t.Radius).Center().Label(loc().ClearSelect)
 			x.Children(func() {
 				Icon(c, Close, IconSizeDIP(t.Space(2.5)), IconColor(t.TextMuted))
 			})

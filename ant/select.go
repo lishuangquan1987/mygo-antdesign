@@ -85,7 +85,7 @@ func selectCore(c *ui.Context, selected *string, groups []SelectGroup, opts ...C
 		if cfg.allowClear && *selected != "" && !cfg.disabled {
 			// 清除图标（antd allowClear）：colorTextQuaternary，悬停 colorIcon。
 			x := ui.ButtonBase(c).Size(t.Space(4), t.Space(4)).Radius(t.Space(2)).
-				Center().Label(Loc().ClearSelect)
+				Center().Label(loc().ClearSelect)
 			iconColor := internal.TextQuaternary(t)
 			if x.Hovered() {
 				iconColor = internal.TextTertiary(t)

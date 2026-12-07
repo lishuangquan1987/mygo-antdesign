@@ -159,8 +159,8 @@ func Carousel(c *ui.Context, pages []func(), opts ...CarouselOption) ui.Element 
 						btn.AttachTo(page, ui.AnchorRight, ui.AnchorCenter)
 					}
 				}
-				arrow(Left, Loc().PaginationPrev, -1)
-				arrow(Right, Loc().PaginationNext, 1)
+				arrow(Left, loc().PaginationPrev, -1)
+				arrow(Right, loc().PaginationNext, 1)
 			}
 		})
 		// 指示点：外层 12×12 命中区，内含 8×8 视觉圆点。
@@ -169,7 +169,7 @@ func Carousel(c *ui.Context, pages []func(), opts ...CarouselOption) ui.Element 
 			dots.Children(func() {
 				for i := range pages {
 					i := i
-					dot := ui.ButtonBase(c).Size(t.Space(4), t.Space(3)).Center().Label(Sprintf(Loc().CarouselPageFormat, i+1))
+					dot := ui.ButtonBase(c).Size(t.Space(4), t.Space(3)).Center().Label(sprintf(loc().CarouselPageFormat, i+1))
 					dot.Children(func() {
 						// antd Carousel 指示点：16×3 圆角胶囊，当前为主色，其余 colorTextQuaternary。
 						inner := ui.Box(c).Width(t.Space(4)).Height(t.Space(0.75)).Radius(t.Space(0.375))

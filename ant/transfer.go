@@ -41,10 +41,10 @@ func Transfer(c *ui.Context, right *[]string, items []TransferItem, opts ...Cont
 	t := c.Theme()
 	leftTitle, rightTitle := cfg.transferTitles[0], cfg.transferTitles[1]
 	if leftTitle == "" {
-		leftTitle = Loc().TransferLeftTitle
+		leftTitle = loc().TransferLeftTitle
 	}
 	if rightTitle == "" {
-		rightTitle = Loc().TransferRightTitle
+		rightTitle = loc().TransferRightTitle
 	}
 
 	// 两列等高（antd Transfer 列表固定高度、容器 align-items: stretch）。
@@ -132,14 +132,14 @@ func Transfer(c *ui.Context, right *[]string, items []TransferItem, opts ...Cont
 			head.BorderWidth(0, 0, 1, 0)
 			head.Children(func() {
 				ui.Text(c, title).FontWeight(600).FontSize(t.FontSize).TextColor(t.Text)
-				ui.Textf(c, "%s", Sprintf(Loc().ItemCountFormat, len(list))).TextColor(t.TextMuted).FontSize(internal.FontText(t, 0.86))
+				ui.Textf(c, "%s", sprintf(loc().ItemCountFormat, len(list))).TextColor(t.TextMuted).FontSize(internal.FontText(t, 0.86))
 			})
 			if cfg.transferSearchable {
 				// 面板宽 Space(44)=176；输入框用显式宽度（176-2 边框-16 左右留白），
 				// 不能用 FillWidth——它按整页宽度解析，会顶出面板右边界。
 				// 同 TextInput：包一层 Box，避免与上一页同位置的 TextArea 节点复用编辑器状态。
 				ui.Box(c).Children(func() {
-					ui.TextInput(c, query).Placeholder(Loc().Search).Search().
+					ui.TextInput(c, query).Placeholder(loc().Search).Search().
 						Width(t.Space(38)).
 						Height(t.Space(7)).
 						Margin(t.Space(2)).
@@ -190,7 +190,7 @@ func Transfer(c *ui.Context, right *[]string, items []TransferItem, opts ...Cont
 			if len(shown) == 0 {
 				empty := ui.Row(c).FillWidth().Height(t.Space(12)).Center()
 				empty.Children(func() {
-					ui.Text(c, Loc().Empty).TextColor(t.TextMuted).FontSize(internal.FontText(t, 0.86))
+					ui.Text(c, loc().Empty).TextColor(t.TextMuted).FontSize(internal.FontText(t, 0.86))
 				})
 			}
 		})
@@ -209,9 +209,9 @@ func Transfer(c *ui.Context, right *[]string, items []TransferItem, opts ...Cont
 					Radius(t.Radius).Border(1, t.Border).
 					Background(t.Surface).Center()
 				if toRight {
-					btn.Label(Loc().TransferMoveRight)
+					btn.Label(loc().TransferMoveRight)
 				} else {
-					btn.Label(Loc().TransferMoveLeft)
+					btn.Label(loc().TransferMoveLeft)
 				}
 				if !cfg.disabled && btn.Hovered() {
 					btn.Border(1, t.Accent)

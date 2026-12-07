@@ -26,7 +26,7 @@ func SelectSearch(c *ui.Context, selected *string, options []string, opts ...Con
 	query := ui.Local(host, "ant.selectsearch.query", func() string { return *selected })
 	before := *selected
 
-	label := Loc().SelectSearchLabel
+	label := loc().SelectSearchLabel
 	if cfg.label != "" {
 		label = cfg.label
 	}
@@ -112,7 +112,7 @@ func SelectSearch(c *ui.Context, selected *string, options []string, opts ...Con
 			})
 		}
 		if len(matched) == 0 {
-			ui.Text(c, Loc().NoMatches).TextColor(t.TextMuted).
+			ui.Text(c, loc().NoMatches).TextColor(t.TextMuted).
 				FontSize(internal.FontText(t, 0.86)).Padding(t.Space(2))
 		}
 	})

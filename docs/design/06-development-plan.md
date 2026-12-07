@@ -353,7 +353,7 @@ WBS A–F 全部完成（见 §11），v0.3.0 已发布。以下为后续可选�
 | Gallery | 100 页逐页截图审查（亮 / 暗），对齐 antd 6.7.2；修正项见 CHANGELOG「Gallery 真实渲染逐页审查」各条 | 1388 张逐示例基线 + 4 张 Gallery 级基线 |
 | 版本决策 | ADR 0003：基于 MyGo v0.11.1 冻结，不跟随 MyGo 1.0 beta 的新引擎 | — |
 
-发版步骤（手动）：把 CHANGELOG 的 `[Unreleased]` 小节改名为 `[1.0.0] - <日期>` →
+发版步骤（手动）：CHANGELOG 已有 `[1.0.0] - 2026-12-07` 小节（日期与实际发布日不同时改这一处）→
 `go run ./tools/releasenotes -tag v1.0.0 -out notes.md` → 打 tag 并推送 →
 `gh release create v1.0.0 --notes-file notes.md`（Release 工作流自动构建安装包、Token 附件并部署在线预览）。
 

@@ -4,6 +4,15 @@
 
 ## [Unreleased]
 
+（暂无）
+
+## [1.0.0] - 2026-12-07
+
+> 本节汇总自 v0.6.0 之后的全部变更：其中 v0.6.1 / v0.7.0 / v0.7.1 三个已发布版本此前未在
+> 本文件单独建档，要点见下方对应小节；**1.0 起 `ant` 的公开 API 冻结**（只增不删，破坏性
+> 变更只在主版本），0.x → 1.0 的完整改名对照见 `docs/design/08-migration.md` §6，
+> 版本基线决策（基于 MyGo v0.11.1）见 `docs/decisions/0003`。
+
 ### 变更（破坏性）
 
 - **1.0 定稿收尾审核（第三轮，冻结前最后一轮改名）**：按 AGENTS.md 2.3 的 R1–R9
@@ -438,6 +447,37 @@
 - **tag 触发的 Pages 部署仍被环境策略拒绝**：GitHub 的「部署分支与标签」规则要求分支与 tag **分别配置**（`type: branch|tag`），此前加的 `v*` 是 branch 类型规则，v0.6.0 发布时 Pages 任务依旧 0 步失败。已改为 tag 类型规则 `v*`（保留 branch `main`），v0.6.0 的 Release 工作流重跑后部署成功。
 - `tools/genfacade` 输出直接 gofmt 格式化；`go:generate` 在包目录内运行需显式 `-src .`，修复 CI 中「gofmt 检查」步骤门面 diff 误报。
 - wasm 首页 canonical / og:url 补末尾斜杠，与 Pages 实际地址一致。
+
+## [0.7.1] - 2026-12-03
+
+### 变更（破坏性）
+
+- `SizeKind` 零值重构：零值即中档（`TableSize(ant.Small)` / `AvatarSize(ant.Small)` 此前失效）；
+  控件可见文案全量接入 `Locale`；语义枚举统一与一批 API 易用性改进（完整清单已并入上方 1.0.0 小节）。
+- CI：`deploy-pages` 查找 artifact 的已知竞态改为带退避重试；清理 golangci-lint 告警。
+
+## [0.7.0] - 2026-12-03
+
+### 变更（破坏性）
+
+- **API 只保留 antd 命名的单一入口**：移除全部兼容别名（`Breadcrumbs` / `TabsItems` / `StepsItems` /
+  `AvatarEl` / `NumberInputV` / `Rate` / `Spin` / `DatePicker` …）与 `SplitButton` / `PrimarySplitButton` /
+  `StepSlider` 入口，统一走 `DropdownButtonStyle` 与 `Slider` + `NumberStep` / `NumberMarks`。
+- MyGo 有、antd 没有的控件归档为「原生补充」分组（`ant/native_skins.go`），每个控件注明无 antd 对应物。
+- 视觉按 antd 6.7.2 逐控件对齐（第 5–14 轮审核，99 页全部通过）：Alert / Timeline / Collapse / List /
+  Tag / Badge / Card / Descriptions / Statistic / Avatar / Empty / Result / Progress / Modal / Drawer /
+  Tooltip / Popover / Table / Tree / Upload / Transfer / Notification / Skeleton 等；`RangeSlider` /
+  `ColorPicker` 触发器 / `CheckboxGroup` 主框 / `Rating` 改为自绘 antd 样式。
+
+## [0.6.1] - 2026-12-03
+
+### 变更（破坏性）
+
+- **统一入口包 `ant`**：一次 `import "…/ant"` 即可用控件、主题、缺口控件与图标；随后实现全部并入
+  `ant/`（不再有生成门面与 `go generate` 步骤），旧的四包入口下沉到 `internal/`。
+- 位置参数 ≥4 的 12 个构造函数改为 Option（如 `NumberInput(c, &v, ant.NumberRange(…), ant.NumberStep(…))`）。
+- 新增 Homebrew / Scoop 清单生成与自动发布、截图基线跨平台像素容差比对、文档统计守卫；
+  README 改为英文主文档、中文作为补充；在线预览首屏减重 24% 并显示下载进度。
 
 ## [0.6.0] - 2026-12-02
 

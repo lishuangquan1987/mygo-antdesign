@@ -432,10 +432,12 @@ func Descriptions(c *ui.Context, items []DescriptionItem, opts ...DescriptionsOp
 					})
 					continue
 				}
-				cell := ui.Column(c).Gap(t.Space(1))
+				// 默认水平布局（antd layout="horizontal"）：标签与值同一行，标签
+				// colorTextTertiary；上下堆叠是需显式开启的 vertical，这里不提供。
+				cell := ui.Row(c).Gap(t.Space(2)).AlignItems(ui.Center)
 				cell.Children(func() {
-					ui.Text(c, it.Label).TextColor(internal.TextTertiary(t)).FontSize(t.FontSize)
-					ui.Text(c, it.Value).TextColor(t.Text).FontSize(t.FontSize)
+					ui.Text(c, it.Label).TextColor(internal.TextTertiary(t)).FontSize(t.FontSize).SingleLine()
+					ui.Text(c, it.Value).TextColor(t.Text).FontSize(t.FontSize).SingleLine()
 				})
 			}
 		})

@@ -12,7 +12,8 @@
   `FormItemRequired(true)` / `TableBordered(true)` / `PaginationQuickJumper(true)` /
   `TransferSearchable(true)` 改为无参 `FormItemRequired()` / `TableBordered()` /
   `PaginationQuickJumper()` / `TransferSearchable()`（调用方此前全部传 `true`，去掉
-  参数即可）。审核台账见 `docs/design/14-api-review-1.0.md` §5.4。
+  参数即可）；`FloatContent` → `FloatDescription`（对齐 antd 6 的 FloatButton `description`）。
+  审核台账见 `docs/design/14-api-review-1.0.md` §5.4。
 - **1.0 逐控件审核后的选项定稿（第二轮改名）**：通读 `ant/` 全部控件代码后按
   AGENTS.md 2.3 新增的九条选项规则（控件专属选项必须带控件前缀、禁止
   `With*` / `Opt` 后缀、选项不得像构造函数、语义状态一律 `ant.Status`、默认关
@@ -244,6 +245,9 @@
 
 ### 新增
 
+- **`FloatInline()`**：`FloatButton` 的新选项，让悬浮按钮在父容器内就地渲染（不固定到
+  窗口右下角），供文档站 / Gallery 把按钮放进演示区域（antd 文档站的 demo 同样覆盖了
+  固定定位）；实际应用保持默认的固定定位。
 - **泛型数据入口 `SelectOf[T]` / `TableOf[T]`**：值与显示文案解耦
   （`SelectItem[T]{Label, Value}`，antd 的 {label, value}）；表格行
   `TableRow[T]{Key, Cells, Value}` 携带稳定行标识与原始数据，
@@ -288,6 +292,30 @@
 
 ### 修复
 
+- **Gallery 100 页逐页截图审查（亮 / 暗）后的修正**：
+  - `Switch` 暗色主题下滑块把手与深色轨道同为 Surface 色、看起来像「镂空」；antd
+    `switch.handleBg` 默认是固定的 `#fff`，现改为白色。
+  - `Slider` / `RangeSlider` 的刻度（`SliderMarks`）此前按「首尾贴边、中间均分」排布，
+    刻度位置与取值无关（`30` 落在轨道中点）；现按 `(k-lo)/(hi-lo)` 的取值比例定位，
+    对齐 antd marks；`RangeSlider` 此前直接忽略 `SliderMarks`，现同样渲染刻度行。
+  - `SelectSearch` 触发器没有下拉箭头（被当作纯输入框）；antd `showSearch` 的 Select
+    仍是 Select，现改为与 `TextInput` 同款的外框 + 右端箭头，并补齐聚焦光环与校验态描边。
+  - `Collapsible` / `Accordion` / `AccordionItem` 此前是 MyGo 原生外观，原生手风琴的
+    箭头约定（收起「∨」/ 展开「∧」）与 Collapsible（收起「>」/ 展开「∨」）相反；现基于
+    `CollapsibleBase` / `AccordionBase` 自绘 antd Collapse 风格头部（左侧箭头随动画
+    旋转、colorFillAlter 底色、项间分隔线），保留原生展开动画与键盘导航。
+  - `Descriptions` 非边框模式此前把标签与值上下堆叠（antd 需显式开启的 vertical）；
+    现为默认的水平布局（同一行，标签 colorTextTertiary）。
+  - `Card` 底部操作栏补上相邻项之间的分隔线（antd actions `li` 的 border-inline-start）。
+  - `QRCode` 的位图按内容与配色缓存（`ui.Bitmap` 要求只创建一次），不再每帧重新编码。
+  - 示例：悬浮按钮示例改用 `FloatInline()` 在卡片内展示（此前固定在窗口右缘、遮住
+    操作条且预览区空白）；「基础水印」的宿主由固定高度改为最小高度，水印不再越出卡片；
+    `FindBar` 示例预置查询词以展示「当前 / 匹配数」；「单选禁用」「Notify 通知样式」
+    改为如实标题（原「禁用状态」「通知类型」与内容不符 / 重名）；取色器禁用、圆点徽标的
+    说明改为与实现一致；上传示例的提示文案不再重复「支持」。
+  - 审查中核实为**有意设计**、未改动的项：Slider / RangeSlider 的浅蓝轨道（`colorPrimaryBorder`）
+    与 10px 手柄（antd 6 规格）、禁用态 `Rating` 保留黄色实星（antd Rate）、QRCode 暗色
+    「白码深底」、`ColorPicker` 禁用态的极浅灰底（antd `colorBgContainerDisabled`）。
 - **`Transfer` 的共享选项 `Disabled` / `AriaLabel` 此前声明可用但不生效**（R6）：
   `Disabled(true)` 现禁用整个穿梭框（行、搜索框与移动按钮一并禁用并变灰），
   `AriaLabel` 作用于容器朗读名；适用矩阵同步登记，新增「禁用穿梭框」示例。

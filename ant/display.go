@@ -396,9 +396,11 @@ func Card(c *ui.Context, title string, body func(), opts ...CardOption) ui.Eleme
 			line := ui.Box(c).FillWidth().Height(t.Space(1)).Border(1, internal.BorderSecondary(t))
 			line.BorderWidth(1, 0, 0, 0)
 			line.Children(func() {})
-			// 底部操作栏：每项上下外边距 12px（antd actionsLiMargin），均分宽度。
+			// 底部操作栏：每项上下外边距 12px（antd actionsLiMargin），均分宽度，
+			// 相邻项之间一条 colorBorderSecondary 竖线（antd li 的 border-inline-start）。
 			foot := ui.Row(c).FillWidth().Padding(t.Space(3), 0).Gap(t.Space(2)).
-				Justify(ui.SpaceAround).AlignItems(ui.Center)
+				Justify(ui.SpaceAround).AlignItems(ui.Center).
+				Dividers(1, internal.BorderSecondary(t))
 			foot.Children(cfg.actions)
 		}
 	})

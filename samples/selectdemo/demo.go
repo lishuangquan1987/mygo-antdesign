@@ -91,8 +91,8 @@ func Demo() samples.WidgetDemo {
 				Page:        "Radio",
 			},
 			{
-				Title:       "禁用状态",
-				Description: "单选组、开关、滑动条、评分与分段控制器的禁用形态。",
+				Title:       "单选禁用",
+				Description: "禁用的单选项：禁用选中与禁用未选两种形态（开关 / 滑块 / 评分的禁用见各自示例）。",
 				Code:        samples.Extract(demoSrc, "disabled"),
 				View:        DisabledDemo,
 				Page:        "Radio",

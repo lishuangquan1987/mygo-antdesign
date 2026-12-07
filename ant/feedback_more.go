@@ -323,15 +323,16 @@ const (
 type FloatButtonOption func(*floatButtonConfig)
 
 type floatButtonConfig struct {
-	typ      FloatButtonType
-	shape    FloatButtonShape
-	icon     string // antd 图标常量；默认 File
-	content  string // 文字内容，仅 square 形状支持（antd content）
-	tooltip  string // 气泡提示（antd tooltip）
-	onClick  func()
-	right    float32 // 距窗口右侧（主题单位数，默认 6 = marginLG 24）
-	bottom   float32 // 距窗口底部（主题单位数，默认 12 = marginXXL 48）
-	disabled bool
+	typ         FloatButtonType
+	shape       FloatButtonShape
+	icon        string // antd 图标常量；默认 File
+	description string // 按钮内文字，仅 square 形状支持（antd description）
+	tooltip     string // 气泡提示（antd tooltip）
+	onClick     func()
+	right       float32 // 距窗口右侧（主题单位数，默认 6 = marginLG 24）
+	bottom      float32 // 距窗口底部（主题单位数，默认 12 = marginXXL 48）
+	disabled    bool
+	inline      bool // 就地渲染（不固定到窗口右下角），供文档 / 演示区域使用
 }
 
 // FloatType 设置类型：FloatTypeDefault（白底描边，默认）/ FloatTypePrimary（主色实底）。
@@ -348,8 +349,11 @@ func FloatShape(s FloatButtonShape) FloatButtonOption {
 // FloatIcon 设置图标（包内图标常量，如 QuestionCircle）；默认 File。
 func FloatIcon(svg string) FloatButtonOption { return func(c *floatButtonConfig) { c.icon = svg } }
 
-// FloatContent 设置文字内容（仅 square 形状支持，antd content）。
-func FloatContent(s string) FloatButtonOption { return func(c *floatButtonConfig) { c.content = s } }
+// FloatDescription 按钮内文字（仅 square 形状支持；antd FloatButton 的
+// description，v5 曾叫 content）。
+func FloatDescription(s string) FloatButtonOption {
+	return func(c *floatButtonConfig) { c.description = s }
+}
 
 // FloatTooltip 设置气泡提示（antd tooltip）。
 func FloatTooltip(s string) FloatButtonOption { return func(c *floatButtonConfig) { c.tooltip = s } }
@@ -366,11 +370,18 @@ func FloatOffset(right, bottom float32) FloatButtonOption {
 // FloatDisabled 禁用。
 func FloatDisabled() FloatButtonOption { return func(c *floatButtonConfig) { c.disabled = true } }
 
+// FloatInline 在父容器内就地渲染按钮（不固定到窗口右下角、忽略 FloatOffset），
+// 供文档站 / Gallery 这类需要把按钮放进演示区域的场景使用；antd 文档站的
+// demo 同样覆盖了固定定位。实际应用保持默认的固定定位即可。
+func FloatInline() FloatButtonOption { return func(c *floatButtonConfig) { c.inline = true } }
+
 // FloatButton 悬浮按钮（antd FloatButton）：固定在窗口右下角，40px 见方，默认白底
-// 描边 + 二级阴影、File 图标；FloatPrimary 为主色实底。square 形状可带文字：
+// 描边 + 二级阴影、File 图标；FloatPrimary 为主色实底。square 形状可带文字。
+// 文档 / Gallery 这类演示场景用 FloatInline() 让按钮就地渲染：
 //
 //	ant.FloatButton(c, ant.FloatOnClick(app.help), ant.FloatIcon(ant.QuestionCircle))
-//	ant.FloatButton(c, ant.FloatPrimary(), ant.FloatShape(ant.FloatShapeSquare), ant.FloatContent("HELP"))
+//	ant.FloatButton(c, ant.FloatPrimary(), ant.FloatShape(ant.FloatShapeSquare), ant.FloatDescription("HELP"))
+//	ant.FloatButton(c, ant.FloatInline(), ant.FloatDescription("HELP")) // 演示区域内渲染
 func FloatButton(c *ui.Context, opts ...FloatButtonOption) ui.Element {
 	cfg := &floatButtonConfig{typ: FloatTypeDefault, shape: FloatShapeCircle, icon: File, right: 6, bottom: 12}
 	for _, o := range opts {
@@ -379,8 +390,8 @@ func FloatButton(c *ui.Context, opts ...FloatButtonOption) ui.Element {
 		}
 	}
 	t := c.Theme()
-	host := ui.Row(c)
-	ui.Overlay(c, func() {
+	host := ui.Row(c).AlignSelf(ui.Start)
+	place := func(fixed bool) {
 		var btn ui.Element
 		build := func() {
 			btn = ui.ButtonBase(c).
@@ -391,7 +402,7 @@ func FloatButton(c *ui.Context, opts ...FloatButtonOption) ui.Element {
 				Center()
 			if cfg.shape == FloatShapeSquare {
 				btn.Radius(internal.ControlRadius(t, Large))
-				if cfg.content != "" {
+				if cfg.description != "" {
 					btn.MinWidth(t.Space(14)) // antd square + content：最小宽 56
 				}
 			} else {
@@ -422,16 +433,16 @@ func FloatButton(c *ui.Context, opts ...FloatButtonOption) ui.Element {
 			btn.Children(func() {
 				// 图标 = fontSizeIcon × 1.5 = 18px（antd floatButtonIconSize）。
 				Icon(c, cfg.icon, IconSizeDIP(internal.Rem(t, 1.29)), IconColor(fg))
-				if cfg.content != "" {
-					ui.Text(c, cfg.content).TextColor(fg).FontSize(internal.FontText(t, 0.86)).SingleLine()
+				if cfg.description != "" {
+					ui.Text(c, cfg.description).TextColor(fg).FontSize(internal.FontText(t, 0.86)).SingleLine()
 				}
 			})
 			btn.Disabled(cfg.disabled).DimDisabled(false)
 			// 无障碍名称：有气泡提示用提示文字，否则用文字内容。
 			if name := cfg.tooltip; name != "" {
 				btn.Label(name)
-			} else if cfg.content != "" {
-				btn.Label(cfg.content)
+			} else if cfg.description != "" {
+				btn.Label(cfg.description)
 			}
 			if btn.Clicked() && !cfg.disabled && cfg.onClick != nil {
 				cfg.onClick()
@@ -446,8 +457,15 @@ func FloatButton(c *ui.Context, opts ...FloatButtonOption) ui.Element {
 			build()
 			el = btn
 		}
-		el.Absolute().Right(t.Space(cfg.right)).Bottom(t.Space(cfg.bottom))
-	})
+		if fixed {
+			el.Absolute().Right(t.Space(cfg.right)).Bottom(t.Space(cfg.bottom))
+		}
+	}
+	if cfg.inline {
+		host.Children(func() { place(false) })
+		return host
+	}
+	ui.Overlay(c, func() { place(true) })
 	return host
 }
 

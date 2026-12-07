@@ -1,7 +1,9 @@
 package ant
 
 import (
+	"fmt"
 	"image/color"
+	"sync"
 
 	qrcode "github.com/lishuangquan1987/mygo-antdesign/internal/qrcode"
 
@@ -38,21 +40,35 @@ func QRCode(c *ui.Context, content string, opts ...QRCodeOption) ui.Element {
 			ui.Text(c, Loc().QRCodeEmpty).TextColor(t.TextMuted)
 			return
 		}
-		qr, err := qrcode.New(content, qrcode.Medium)
-		if err != nil {
-			ui.Text(c, Loc().QRCodeError).TextColor(t.TextMuted)
+		if bmp := qrBitmap(content, t.Text, t.Surface); bmp != nil {
+			ui.Image(c, bmp).Width(cfg.size).Height(cfg.size)
 			return
 		}
-		qr.DisableBorder = true
-		qr.ForegroundColor = toGoColor(t.Text)
-		qr.BackgroundColor = toGoColor(t.Surface)
-		bmp := ui.NewBitmap(qr.Image(256))
-		ui.Image(c, bmp).Width(cfg.size).Height(cfg.size)
+		ui.Text(c, Loc().QRCodeError).TextColor(t.TextMuted)
 	})
 	return panel
 }
 
-// toGoColor 把 ui.Color 转为标准库 color.Color。
-func toGoColor(c ui.Color) color.Color {
-	return color.RGBA{R: c.R, G: c.G, B: c.B, A: c.A}
+// qrCache 按内容与码色 / 底色缓存位图：即时模式每帧都会重建视图，而
+// ui.NewBitmap 的转换与二维码编码都不便宜（文档要求位图只创建一次），
+// 复用同一个 *ui.Bitmap 也让 MyGo 的纹理按稳定对象复用。
+var qrCache sync.Map // string -> *ui.Bitmap
+
+// qrBitmap 返回内容对应主题配色的二维码位图；内容无法编码时返回 nil。
+func qrBitmap(content string, fg, bg ui.Color) *ui.Bitmap {
+	key := fmt.Sprintf("%s|%d,%d,%d,%d|%d,%d,%d,%d", content,
+		fg.R, fg.G, fg.B, fg.A, bg.R, bg.G, bg.B, bg.A)
+	if v, ok := qrCache.Load(key); ok {
+		return v.(*ui.Bitmap)
+	}
+	qr, err := qrcode.New(content, qrcode.Medium)
+	if err != nil {
+		return nil
+	}
+	qr.DisableBorder = true
+	qr.ForegroundColor = color.RGBA{R: fg.R, G: fg.G, B: fg.B, A: fg.A}
+	qr.BackgroundColor = color.RGBA{R: bg.R, G: bg.G, B: bg.B, A: bg.A}
+	bmp := ui.NewBitmap(qr.Image(256))
+	qrCache.Store(key, bmp)
+	return bmp
 }

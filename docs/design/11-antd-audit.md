@@ -61,9 +61,9 @@ Go API 的命名尽量贴 antd 6.7.2 的属性名，减少熟悉 antd 的使用�
 | Progress `size` / `railColor` | `strokeWidth` / `trailColor` | 选项名 `Size` / `RailColor` |
 | Spin `description` | `tip` | `SpinTip` → 增加 `SpinDescription` 别名 |
 | Drawer `size` | `width` / `height` | `DrawerWidth` → 增加 `Size` 别名 |
-| Statistic.Timer | Statistic.Countdown | — | 待审核 |
-| FloatButton `content` | `description` | 待审核 |
-| Transfer `actions` | `operations` | 待审核 |
+| Statistic.Timer | Statistic.Countdown | — | 📝 不单独提供：即时模式下由调用方每帧更新 `value` 即为倒计时，`Statistic` 保持纯展示 |
+| FloatButton `description` | `content` | 选项名 `FloatDescription`（原 `FloatContent`，1.0 定稿时按 v6 改名） | ✅ |
+| Transfer `actions` | `operations` | 内置 ▶ / ◀ 移动按钮，不提供自定义操作列（需要时后续以 `TransferActions` 追加） | 📝 |
 
 ## 4. 逐控件台账
 
@@ -79,7 +79,7 @@ Go API 的命名尽量贴 antd 6.7.2 的属性名，减少熟悉 antd 的使用�
 | 布局 | Space | 8 | 🔧 | 规范：三档间距 8 / 16 / 24 与默认 center 对齐 ✅。示例：缺 换行（wrap）与 紧密组合（Space.Compact，antd 多个 demo 依赖它）；「大间距 / 撑满」两张与基础重复。API：`Gap(SpaceSize)` 与 `FlexGap(units)` 取值类型不一致（一个枚举一个单位数），`SpaceVertical` 等 ✅ | 新增 `SpaceWrap`、`SpaceCompact(c, items...)`（首尾圆角 + -1px 重叠描边）；示例补 基础间距 / 自动换行 / 紧密组合 |
 | 布局 | Flex | 5 | ✅ | 规范：vertical / justify / align / gap / wrap / flex 均已覆盖，度量随密度 ✅。示例覆盖 antd 的 排列方向 / 对齐 / 间距 / 换行 / 占比 📝 antd `gap` 预设 small/middle/large 未提供（用 FlexGap 单位数表达） | — |
 | 布局 | Grid | 7 | 🔧 | 规范：原 `Grid(c, cols)` 只是等宽网格，antd Grid 是 24 栅格 Row/Col（span / offset / gutter / justify / align / wrap）。示例：缺 基础栅格 / 区块间隔 / 左右偏移。API：缺 Row / Col | 新增 `Row`（RowGutter / RowJustify / RowAlign / RowWrap）与 `Col(c, span)`（ColOffset）；`Grid` 保留为等宽简化版并在注释中指引用法；示例补 基础栅格 / 区块间隔 / 左右偏移。📝 响应式断点（xs/sm/md/lg/xl）无对应物（MyGo 无媒体查询） |
-| 通用 | FloatButton | 2 | 🔧 | 规范：原实现是 48px 主色圆钮 + 文字；antd 是 40px（controlHeightLG）、默认白底描边 + 二级阴影（type=default）、primary 才是主色，图标 18px，文字仅 square 可带且 12px，位置右 24 / 下 48。示例：缺 类型 / 形状 / 描述 / tooltip / BackTop。API：`FloatButton(c, label, onClick)` 用文字当图标，与 antd 的 icon/content 模型不符 | 重写：`FloatButton(c, opts...)` + `FloatIcon / FloatContent / FloatPrimary / FloatShape / FloatTooltip / FloatOnClick / FloatButtonOffset / FloatDisabled`，复用 Button 色板与禁用配色；新增 `BackTop`；示例改为 基本 + 类型 + 形状 + tooltip、回到顶部。📝 菜单模式 Group（trigger/placement）与 badge 待后续 |
+| 通用 | FloatButton | 2 | 🔧 | 规范：原实现是 48px 主色圆钮 + 文字；antd 是 40px（controlHeightLG）、默认白底描边 + 二级阴影（type=default）、primary 才是主色，图标 18px，文字仅 square 可带且 12px，位置右 24 / 下 48。示例：缺 类型 / 形状 / 描述 / tooltip / BackTop。API：`FloatButton(c, label, onClick)` 用文字当图标，与 antd 的 icon/content 模型不符 | 重写：`FloatButton(c, opts...)` + `FloatIcon / FloatDescription / FloatPrimary / FloatShape / FloatTooltip / FloatOnClick / FloatOffset / FloatDisabled`，复用 Button 色板与禁用配色；新增 `BackTop`；示例改为 基本 + 类型 + 形状 + tooltip、回到顶部。📝 菜单模式 Group（trigger/placement）与 badge 待后续 |
 | 布局 | Splitter | 2 | ✅ | 规范：基于 MyGo 原生 Split——1px colorBorder 分隔线，悬停 / 拖拽变主色（antd Splitter 为 2px colorSplit 分隔条、悬停 colorPrimaryHover，并带可折叠图标）；分隔线由引擎绘制，宽度不可配，颜色行为已与 antd 接近。示例 ✅（基本 / 三栏）。API ✅ | — |
 | 其他 | Affix | 3 | ✅ | 规范：纯定位控件（Sticky Top / Bottom），无视觉样式；原仅提供吸顶。示例：缺吸底。API：`Affix(c, top, fn)` ✅ | 新增 `AffixBottom`（antd offsetBottom）与「固定底部」示例 |
 | 布局 | SplitterPercent | 1 | ✅ | 同 Splitter。示例 ✅。API ✅ | — |

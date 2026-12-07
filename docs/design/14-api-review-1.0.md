@@ -179,6 +179,8 @@ Gallery 在编译层面使用最新 API（旧符号已删除），但作为调�
 | R5 单位 | `*Width` / `*Height` / `*Size` / `*Gap` 均为主题单位或带 `DIP` 后缀；`FloatOffset(right, bottom)` 为主题单位（godoc 已注明） | — | ✅ |
 | R6 共享选项承诺 | `Transfer` godoc 声明 `Disabled` / `AriaLabel` 可用，实现不读取（矩阵登记为 ✗） | 实现 `Disabled`（整体禁用）与 `AriaLabel`；矩阵改为 ✓；新增「禁用穿梭框」示例 | ✅ |
 | R9 同名异义声明 | `Icon` / `Modal` / `Segmented` / `Avatar` / `List` 首段未写与原生 `ui.*` 的映射 | 补写映射说明 | ✅ |
+| antd v6 命名对照（`docs/design/11` §3） | `FloatContent` 对应 antd 6 的 `description`；Statistic 倒计时与 Transfer 自定义操作列两项「待审核」无结论 | `FloatContent` → `FloatDescription`；另两项记为有记录的差异（📝） | ✅ |
+| Gallery 逐页审查（100 页 × 亮 / 暗，无头截图） | 23 项发现（高 0 / 中 10 / 低 13）；逐项核实后 4 项为缩略图误判或有意设计，其余修正：Switch 暗色把手、Slider / RangeSlider 刻度定位、SelectSearch 箭头、Collapsible / Accordion 头部约定、Descriptions 默认布局、Card 操作栏分隔线、FloatButton 示例内联（新增 `FloatInline()`）、水印示例高度、FindBar / 标题 / 说明文案 | 见 CHANGELOG「Gallery 100 页逐页截图审查后的修正」；受影响的 84 张基线重生成 | ✅ |
 | godoc 完整性 | `Select` 注释错挂到 `SelectGroup`；`SpaceCompact` 无注释；`TextInput` 首词写成 `Input` | 修正 | ✅ |
 | 包级 godoc | 示例 `Disabled()` 编译不过；未写稳定性承诺 | 改为 `Disabled(true)`；补共享选项一览与 1.0 稳定性承诺 | ✅ |
 | apidiff 基线 | 与代码同步 | 本轮改名后 `make api-baseline` 重生成 | ✅ |

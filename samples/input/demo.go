@@ -401,7 +401,7 @@ func Demo() samples.WidgetDemo {
 			},
 			{
 				Title:       "取色器禁用",
-				Description: "Disabled(true)：色块变灰且不可打开取色面板。",
+				Description: "Disabled(true)：触发器底色变为 colorBgContainerDisabled、不可打开取色面板（色块仍显示当前颜色）。",
 				Code:        samples.Extract(demoSrc, "colorpickerdisabled"),
 				View:        ColorPickerDisabledDemo,
 				Page:        "ColorPicker",

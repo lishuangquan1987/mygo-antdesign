@@ -226,7 +226,7 @@ func Demo() samples.WidgetDemo {
 				Page:        "Alert",
 			},
 			{
-				Title:       "通知类型",
+				Title:       "Notify 通知样式",
 				Description: "NotifyType 切换成功 / 警告 / 错误 / 信息四种样式。",
 				Code:        samples.Extract(demoSrc, "notifytypes"),
 				View:        NotifyTypesDemo,
@@ -991,20 +991,24 @@ func NotifyKeyDemo(c *ui.Context) {
 
 // sample:floattype
 func FloatTypeDemo(c *ui.Context) {
-	// 两个悬浮按钮用 FloatOffset 错开，避免都固定在窗口右下角而重叠。
-	ant.FloatButton(c, ant.FloatType(ant.FloatTypePrimary), ant.FloatIcon(ant.QuestionCircle),
-		ant.FloatTooltip("主色实底"), ant.FloatOffset(6, 24))
-	ant.FloatButton(c, ant.FloatDisabled(), ant.FloatTooltip("禁用状态"))
+	// FloatInline 让两枚按钮在演示区域内并排显示；实际应用去掉它即为窗口右下角的固定定位。
+	row := ui.Row(c).Gap(c.Theme().Space(4)).AlignItems(ui.Center)
+	row.Children(func() {
+		ant.FloatButton(c, ant.FloatInline(), ant.FloatType(ant.FloatTypePrimary), ant.FloatIcon(ant.QuestionCircle),
+			ant.FloatTooltip("主色实底"))
+		ant.FloatButton(c, ant.FloatInline(), ant.FloatDisabled(), ant.FloatTooltip("禁用状态"))
+	})
 }
 
 // /sample
 
 // sample:watermarkbasic
 func WatermarkBasicDemo(c *ui.Context) {
-	// 水印只覆盖内容自身的矩形：内容区给定高度（24 单位）并留内边距，
-	// 才能看到多行交错平铺；只包一张卡片时水印只能落一行。
+	// 水印只覆盖内容自身的矩形：内容区给定最小高度（24 单位）并留内边距，
+	// 才能看到多行交错平铺；用 MinHeight 而非 Height，内容（卡片）更高时
+	// 宿主随之撑开，水印才能盖住全部内容而不是只盖住顶部一截。
 	ant.Watermark(c, "内部资料", func() {
-		host := ui.Column(c).FillWidth().Height(c.Theme().Space(24)).
+		host := ui.Column(c).FillWidth().MinHeight(c.Theme().Space(24)).
 			Padding(c.Theme().Space(2)).Justify(ui.Center)
 		host.Children(func() {
 			ant.Card(c, "季度报告", func() {

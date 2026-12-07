@@ -756,8 +756,9 @@ func UploadMultiDemo(c *ui.Context) {
 		ant.Upload(c, files,
 			ant.UploadMultiple(),
 			ant.UploadMaxCount(3),
-			// AcceptHint 同时充当类型与数量提示，不再另传 UploadHint 重复一遍。
-			ant.UploadAcceptHint("支持 PNG / JPG，最多 3 张"),
+			// AcceptHint 同时充当类型与数量提示（文案由 Locale 的「支持 %s」格式化，
+			// 这里不再以「支持」开头），不另传 UploadHint 重复一遍。
+			ant.UploadAcceptHint("PNG / JPG，最多 3 张"),
 			ant.UploadExtensions([]string{".png", ".jpg"}),
 			// UploadOpenDialog：注入文件选择（示例里不打开系统对话框，直接返回示例路径）。
 			ant.UploadOpenDialog(func() []string { return []string{"/tmp/demo.png", "/tmp/demo2.png"} }),

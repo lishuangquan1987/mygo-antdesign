@@ -273,3 +273,4 @@ MyGo 原语是帧内查询（`el.Clicked()` / `el.Changed()`）；antd 包装层
 | `ant.TableBordered(true)` | `ant.TableBordered()` | antd `bordered` 默认 false（R3） |
 | `ant.PaginationQuickJumper(true)` | `ant.PaginationQuickJumper()` | antd `showQuickJumper` 默认 false（R3） |
 | `ant.TransferSearchable(true)` | `ant.TransferSearchable()` | antd `showSearch` 默认 false（R3） |
+| `ant.FloatContent(s)` | `ant.FloatDescription(s)` | 对齐 antd 6 FloatButton 的 `description`（v5 曾叫 content） |

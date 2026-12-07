@@ -251,9 +251,10 @@ func BufferInputDemo(c *ui.Context) {
 // sample:findbar
 func FindBarDemo(c *ui.Context) {
 	// open 为 true 时显示查找栏；query 绑定输入框，匹配数与当前下标由调用方维护。
+	// 查询非空时才显示「当前 / 匹配数」（与原生一致），示例预置一个查询词。
 	host := ui.Column(c).FillWidth()
 	open := ui.Local(host, "ant.sample.findbar.open", func() bool { return true })
-	query := ui.Local(host, "ant.sample.findbar.query", func() string { return "" })
+	query := ui.Local(host, "ant.sample.findbar.query", func() string { return "report" })
 	cur := 0
 	host.Children(func() {
 		ant.FindBar(c, open, query, ant.FindBarMatches(3), ant.FindBarCurrent(&cur)).FillWidth()

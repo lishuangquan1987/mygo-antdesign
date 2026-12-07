@@ -26,23 +26,59 @@ func SelectSearch(c *ui.Context, selected *string, options []string, opts ...Con
 	query := ui.Local(host, "ant.selectsearch.query", func() string { return *selected })
 	before := *selected
 
-	cb := ui.ComboboxBase(c, query)
 	label := Loc().SelectSearchLabel
 	if cfg.label != "" {
 		label = cfg.label
 	}
-	cb.Input.
-		Placeholder(cfg.placeholder()).
-		Label(label).
+	// 触发器外框与 TextInput 同款：内层原语在闭包内创建并去掉自带的边框 /
+	// 内边距 / 圆角，外框统一描边，右端带下拉箭头（antd Select showSearch
+	// 仍是 Select，保留箭头）。
+	frame := ui.Row(c).FillWidth().
 		Height(internal.ControlHeight(t, cfg.controlSize())).
 		Padding(0, internal.InputPaddingX(t, cfg.controlSize())).
 		Radius(t.Radius).
-		Border(1, controlBorder(t, cfg)).
 		Background(t.Surface).
-		FontSize(internal.ControlFont(t, cfg.controlSize()))
+		AlignItems(ui.Center).
+		Gap(t.Space(1))
+	joinRadius(frame, t.Radius)
 	if cfg.disabled {
-		cb.Input.Disabled(true)
+		frame.Background(internal.FillDisabled(t))
 	}
+	var cb ui.ComboboxParts
+	arrowColor := internal.TextQuaternary(t)
+	frame.Children(func() {
+		// 包一层 Box：避免与上一页同位置的 TextArea 节点复用编辑器状态（同 TextInput）。
+		ui.Box(c).Grow(1).Children(func() {
+			cb = ui.ComboboxBase(c, query)
+			cb.Input.
+				Placeholder(cfg.placeholder()).
+				Label(label).
+				FontSize(internal.ControlFont(t, cfg.controlSize())).
+				Border(0, ui.Transparent).Padding(0).Radius(0).Grow(1).
+				Background(t.Surface)
+			if cfg.disabled {
+				cb.Input.Disabled(true).TextColor(internal.TextDisabled(t))
+				cb.Input.Background(internal.FillDisabled(t))
+			}
+		})
+		frame.Border(1, controlBorder(t, cfg))
+		if !cfg.disabled {
+			switch {
+			case cb.Input.Focused():
+				inputFocusRing(frame, t, cfg)
+			case cb.Input.Hovered():
+				frame.Border(1, inputStatusColor(t, controlStatus(cfg)))
+			case inputEffectiveStatus(cfg.inputStatus()) != "":
+				frame.Border(1, inputStatusBase(t, cfg.inputStatus()))
+			}
+			if frame.Hovered() {
+				arrowColor = internal.TextTertiary(t)
+			}
+		} else {
+			arrowColor = internal.TextDisabled(t)
+		}
+		Icon(c, Down, IconSizeDIP(t.Space(3)), IconColor(arrowColor))
+	})
 
 	q := strings.ToLower(strings.TrimSpace(*query))
 	var matched []string
@@ -88,5 +124,5 @@ func SelectSearch(c *ui.Context, selected *string, options []string, opts ...Con
 			cfg.onChg()
 		}
 	}
-	return cb.Input
+	return frame
 }

@@ -328,20 +328,21 @@ func FloatButtonDemo(c *ui.Context) {
 	host := ui.Column(c).FillWidth()
 	count := ui.Local(host, "ant.sample.layout.float", func() int { return 0 })
 	host.Children(func() {
-		ant.Paragraph(c, "悬浮按钮固定在窗口右下角（默认右 24 / 下 48），默认白底描边 + File 图标。")
+		ant.Paragraph(c, "悬浮按钮默认固定在窗口右下角（右 24 / 下 48），白底描边 + File 图标；演示里用 FloatInline() 让按钮就地显示。")
 		ant.Paragraph(c, "点击次数："+strconv.Itoa(*count), ant.TextSecondary())
-		// 三枚按钮在同一列纵向错开。悬浮按钮是窗口级浮层：同一页里其它示例的
-		// 悬浮按钮（反馈组的右 6 / 下 12 与下 24、回到顶部的右 18 / 下 12）也
-		// 落在右下角，这里从下 36 起每 12 单位（48px > 40px 按钮高）一枚，互不重叠。
-		// 基本：默认类型 + 气泡提示；点击计数。
-		ant.FloatButton(c, ant.FloatOnClick(func() { *count++ }), ant.FloatTooltip("帮助"),
-			ant.FloatOffset(6, 36))
-		// 类型：primary 主色实底。
-		ant.FloatButton(c, ant.FloatPrimary(), ant.FloatIcon(ant.QuestionCircle), ant.FloatOnClick(func() { *count++ }),
-			ant.FloatOffset(6, 48))
-		// 形状：square + 文字内容（仅 square 支持 content）。
-		ant.FloatButton(c, ant.FloatShape(ant.FloatShapeSquare), ant.FloatContent("HELP"), ant.FloatOnClick(func() { *count++ }),
-			ant.FloatOffset(6, 60))
+		// FloatInline：按钮在父容器内渲染（文档 / Gallery 演示用）；实际应用去掉
+		// 这个选项即为窗口级固定定位，FloatOffset 调整距右下角的距离。
+		row := ui.Row(c).Gap(c.Theme().Space(4)).AlignItems(ui.Center)
+		row.Children(func() {
+			// 基本：默认类型 + 气泡提示；点击计数。
+			ant.FloatButton(c, ant.FloatInline(), ant.FloatOnClick(func() { *count++ }), ant.FloatTooltip("帮助"))
+			// 类型：primary 主色实底。
+			ant.FloatButton(c, ant.FloatInline(), ant.FloatPrimary(), ant.FloatIcon(ant.QuestionCircle),
+				ant.FloatOnClick(func() { *count++ }))
+			// 形状：square + 按钮内文字（仅 square 支持 description）。
+			ant.FloatButton(c, ant.FloatInline(), ant.FloatShape(ant.FloatShapeSquare), ant.FloatDescription("HELP"),
+				ant.FloatOnClick(func() { *count++ }))
+		})
 	})
 }
 

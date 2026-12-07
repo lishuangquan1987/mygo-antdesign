@@ -74,7 +74,9 @@ func switchControl(c *ui.Context, on *bool, cfg *controlConfig) ui.Element {
 		ui.Text(c, s).TextColor(t.AccentText).FontSize(internal.FontText(t, 0.86)).SingleLine()
 	}
 	knobEl := func() {
-		k := ui.Box(c).Size(knob, knob).Radius(knob/2).Center().Background(t.Surface).
+		// 把手固定为白色（antd switch.handleBg 默认 #fff，不随主题取 colorBgContainer），
+		// 暗色下才不会与深色轨道融为「镂空」。
+		k := ui.Box(c).Size(knob, knob).Radius(knob/2).Center().Background(white).
 			Shadow(0, t.Space(0.5), t.Space(1), 0, internal.HandleShadow(t))
 		if cfg.loading {
 			// 滑块里的旋转指示：Spinner 的布局尺寸是字号的 1.25 倍，

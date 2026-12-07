@@ -87,8 +87,9 @@ func antSlider(c *ui.Context, value *float64, lo, hi float64, cfg *controlConfig
 	return el
 }
 
-// sliderWithMarks 在滑轨下方拼一行刻度标注。标注按取值从 lo 到 hi
-// 的顺序平铺，首项贴左、末项贴右、中间项均分（antd Slider marks 的排布）。
+// sliderWithMarks 在滑轨下方拼一行刻度标注：标注按取值比例定位（antd Slider
+// marks 的 left: percent%），第 k 个标注落在 (k-lo)/(hi-lo) 处——用按取值差
+// 分配伸缩量的间隔块实现，标注本身不伸缩。
 func sliderWithMarks(c *ui.Context, el ui.Element, cfg *controlConfig, lo, hi float64) ui.Element {
 	t := c.Theme()
 	col := ui.Column(c).FillWidth().Gap(t.Space(1.5))
@@ -99,23 +100,32 @@ func sliderWithMarks(c *ui.Context, el ui.Element, cfg *controlConfig, lo, hi fl
 			keys = append(keys, k)
 		}
 		sort.Float64s(keys)
+		span := hi - lo
+		if span <= 0 {
+			span = 1
+		}
 		row := ui.Row(c).FillWidth().AlignItems(ui.Center)
 		row.Children(func() {
-			for i, k := range keys {
-				cell := ui.Text(c, cfg.marks[k]).
+			// 间隔块：权重 = 相邻刻度的取值差；末尾再补一块，使最后一个标注
+			// 之前的伸缩量只由它前面的间隔决定。
+			gap := func(from, to float64) {
+				if w := (to - from) / span; w > 0 {
+					ui.Box(c).Grow(float32(w))
+				}
+			}
+			prev := lo
+			for _, k := range keys {
+				gap(prev, k)
+				prev = k
+				ui.Text(c, cfg.marks[k]).
 					TextColor(t.TextMuted).
 					FontSize(internal.FontText(t, 0.86)).
 					SingleLine().
 					Shrink(0)
-				// 首尾贴两端、中间均分：除末项外都吃一份伸缩。
-				if i < len(keys)-1 {
-					cell.Grow(1)
-				}
 			}
+			gap(prev, hi)
 		})
 	})
-	_ = lo
-	_ = hi
 	return col
 }
 
@@ -123,7 +133,10 @@ func sliderWithMarks(c *ui.Context, el ui.Element, cfg *controlConfig, lo, hi fl
 // NumberStep——与原生 ui.RangeSlider(c, low, high, lo, hi, step) 的位置参数不同，
 // 可选的区间与步长按公约降为 Option。拖拽由 MyGo 的 RangeSlider 提供（命中区域不变），
 // 外观由 DrawOver 按 antd 重绘：先用容器色盖住原生轨道 / 手柄，再画 4px 轨道、
-// 浅蓝已选段与两个 10px 白底 + colorPrimaryBorder 描边的手柄。
+// 浅蓝已选段与两个 10px 白底 + colorPrimaryBorder 描边的手柄；SliderMarks 与
+// Slider 一样在轨道下方按取值比例排布刻度。
+//
+//	ant.RangeSlider(c, &lo, &hi, ant.NumberRange(0, 100), ant.NumberStep(10), ant.SliderMarks(map[float64]string{0: "0", 100: "100"}))
 func RangeSlider(c *ui.Context, low, high *float64, opts ...ControlOption) ui.Element {
 	cfg := &controlConfig{}
 	for _, o := range opts {
@@ -135,6 +148,16 @@ func RangeSlider(c *ui.Context, low, high *float64, opts ...ControlOption) ui.El
 	el := ui.RangeSlider(c, low, high, lo, hi, step)
 	applyControl(el, cfg)
 	t := c.Theme()
+	el = rangeSliderTrack(c, el, cfg, t, low, high, lo, hi)
+	if len(cfg.marks) == 0 {
+		return el
+	}
+	// 刻度行（antd Slider marks）：与 Slider 相同，滑轨下方按取值比例排布标注。
+	return sliderWithMarks(c, el, cfg, lo, hi)
+}
+
+// rangeSliderTrack 用 DrawOver 按 antd 重绘原生范围滑块的外观。
+func rangeSliderTrack(c *ui.Context, el ui.Element, cfg *controlConfig, t *ui.Theme, low, high *float64, lo, hi float64) ui.Element {
 	thumb := t.Space(2.5)
 	rail := t.Space(1)
 	el.DrawOver(func(p *ui.Painter, r ui.Rect) {

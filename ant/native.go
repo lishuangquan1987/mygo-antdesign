@@ -2,6 +2,7 @@ package ant
 
 import (
 	"net/url"
+	"sync"
 	"time"
 
 	"github.com/egoist/mygo/ui"
@@ -150,25 +151,101 @@ func Meter(c *ui.Context, value float64, opts ...MeterOption) ui.Element {
 	return ui.Meter(c, value, cfg.lo, cfg.hi, cfg.levels)
 }
 
-// Collapsible 单个折叠块（antd Collapse 单项；带展开/收起动画）：
+// Collapsible 单个折叠块（antd Collapse 单项；带展开 / 收起动画）：头部
+// colorFillAlter 底色、12px 16px 内边距、左侧箭头随动画从「>」转到「∨」：
 //
 //	ant.Collapsible(c, "高级设置", &app.advanced, func() {
 //	    ant.Paragraph(c, "内容")
 //	})
 func Collapsible(c *ui.Context, label string, open *bool, fn func()) ui.Element {
-	return ui.Collapsible(c, label, open, fn)
+	t := c.Theme()
+	col := ui.Column(c).FillWidth().Radius(t.Radius).Border(1, t.Border).Background(t.Surface).Clip()
+	col.Children(func() {
+		item := ui.CollapsibleBase(c, open)
+		collapsibleHead(c, t, item, label)
+		collapsiblePanel(c, t, item, fn)
+	})
+	return col
 }
 
-// Accordion 手风琴（antd Collapse 但每项独立展开）：
+// collapsibleHead antd Collapse 头部：箭头 + 标题，点击开合（Trigger 自带）。
+func collapsibleHead(c *ui.Context, t *ui.Theme, item ui.CollapsibleParts, title string) {
+	head := item.Trigger.FillWidth().Padding(t.Space(3), t.Space(4)).
+		Background(internal.FillAlter(t)).AlignItems(ui.Center)
+	if head.Hovered() {
+		head.Background(internal.FillSecondary(t))
+	}
+	head.Children(func() {
+		row := ui.Row(c).FillWidth().AlignItems(ui.Center).Gap(t.Space(2))
+		row.Children(func() {
+			// 展开箭头随动画从「>」旋转到「∨」（与 Collapse 一致）。
+			Icon(c, Right, IconSizeDIP(t.Space(3)), IconColor(t.Text)).Rotate(90 * item.Progress())
+			ui.Text(c, title).TextColor(t.Text).FontSize(t.FontSize)
+		})
+	})
+}
+
+// collapsiblePanel 展开后的内容区（antd contentPadding 16px）。
+func collapsiblePanel(c *ui.Context, t *ui.Theme, item ui.CollapsibleParts, fn func()) {
+	item.Panel(func() {
+		ui.Box(c).FillWidth().Padding(t.Space(4)).Children(fn)
+	})
+}
+
+// accordionStack 构建期栈：Accordion 构建期间压入当前的 AccordionBase 部件与
+// 已创建的项数，AccordionItem 据此创建项并在项间画分隔线（同 checkboxGroup 栈）。
+type accordionFrame struct {
+	acc ui.AccordionParts
+	n   int
+}
+
+var accordionStack struct {
+	mu     sync.Mutex
+	frames []accordionFrame
+}
+
+// Accordion 手风琴（antd Collapse 的独立展开形态）：外框描边圆角、项之间分隔线，
+// 头部样式与 Collapsible / Collapse 一致（左侧箭头随动画旋转），每项独立开合，
+// 上下方向键在头部间移动：
 //
 //	ant.Accordion(c, func() {
 //	    ant.AccordionItem(c, "常规", &app.general, func() { ... })
 //	})
 func Accordion(c *ui.Context, fn func()) ui.Element {
-	return ui.Accordion(c, fn)
+	t := c.Theme()
+	acc := ui.AccordionBase(c)
+	root := acc.Root.FillWidth().Radius(t.Radius).Border(1, t.Border).Background(t.Surface).Clip()
+	accordionStack.mu.Lock()
+	accordionStack.frames = append(accordionStack.frames, accordionFrame{acc: acc})
+	accordionStack.mu.Unlock()
+	root.Children(fn)
+	accordionStack.mu.Lock()
+	accordionStack.frames = accordionStack.frames[:len(accordionStack.frames)-1]
+	accordionStack.mu.Unlock()
+	return root
 }
 
-// AccordionItem 手风琴的一项。
+// AccordionItem 手风琴的一项（须在 Accordion 的闭包内调用）。
 func AccordionItem(c *ui.Context, title string, open *bool, fn func()) ui.Element {
-	return ui.AccordionItem(c, title, open, fn)
+	t := c.Theme()
+	accordionStack.mu.Lock()
+	n := len(accordionStack.frames)
+	var frame accordionFrame
+	if n > 0 {
+		frame = accordionStack.frames[n-1]
+		accordionStack.frames[n-1].n++
+	}
+	accordionStack.mu.Unlock()
+	if n == 0 {
+		// 不在 Accordion 内：退化为单个折叠块。
+		return Collapsible(c, title, open, fn)
+	}
+	if frame.n > 0 {
+		line := ui.Box(c).FillWidth().Height(t.Space(1) / 4).Background(t.Border)
+		line.Children(func() {})
+	}
+	item := frame.acc.Item(open)
+	collapsibleHead(c, t, item, title)
+	collapsiblePanel(c, t, item, fn)
+	return item.Trigger
 }

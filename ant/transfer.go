@@ -130,14 +130,17 @@ func Transfer(c *ui.Context, right *[]string, items []TransferItem, opts ...Cont
 			if cfg.transferSearchable {
 				// 面板宽 Space(44)=176；输入框用显式宽度（176-2 边框-16 左右留白），
 				// 不能用 FillWidth——它按整页宽度解析，会顶出面板右边界。
-				ui.TextInput(c, query).Placeholder(Loc().Search).Search().
-					Width(t.Space(38)).
-					Height(t.Space(7)).
-					Margin(t.Space(2)).
-					Padding(0, t.Space(2)).
-					Radius(t.Radius).
-					Border(1, t.Border).
-					FontSize(t.FontSize)
+				// 同 TextInput：包一层 Box，避免与上一页同位置的 TextArea 节点复用编辑器状态。
+				ui.Box(c).Children(func() {
+					ui.TextInput(c, query).Placeholder(Loc().Search).Search().
+						Width(t.Space(38)).
+						Height(t.Space(7)).
+						Margin(t.Space(2)).
+						Padding(0, t.Space(2)).
+						Radius(t.Radius).
+						Border(1, t.Border).
+						FontSize(t.FontSize)
+				})
 			}
 			q := strings.ToLower(strings.TrimSpace(*query))
 			shown := list

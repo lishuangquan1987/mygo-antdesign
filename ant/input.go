@@ -197,9 +197,14 @@ func TextInput(c *ui.Context, value *string, opts ...ControlOption) ui.Element {
 			}
 			// 内层原语自带的边框/内边距与圆角由外层 inputFrame 统一负责，
 			// 这里清空避免出现双边框与额外的右端圆角。
-			inp = ui.TextInput(c, value).Grow(1).
-				FontSize(internal.ControlFont(t, cfg.size)).
-				Border(0, ui.Transparent).Padding(0).Radius(0).Background(t.Surface)
+			// 包一层 Box：MyGo 按树位置复用节点状态，单行输入若与上一页同位置的
+			// TextArea 节点匹配，会继承多行编辑器的纵向滚动偏移（文字上移一行）。
+			wrap := ui.Box(c).Grow(1)
+			wrap.Children(func() {
+				inp = ui.TextInput(c, value).FillWidth().
+					FontSize(internal.ControlFont(t, cfg.size)).
+					Border(0, ui.Transparent).Padding(0).Radius(0).Background(t.Surface)
+			})
 			if cfg.disabled {
 				// antd 禁用：文字 colorTextDisabled；外层关闭 MyGo 的半透明置灰，
 				// 由配色本身表达禁用。
@@ -531,9 +536,13 @@ func NumberInput(c *ui.Context, value *float64, opts ...ControlOption) ui.Elemen
 		// 编辑缓冲：用户键入的原文保留到失焦，不做逐帧格式化（否则输入
 		// “1.” 会被改写成 “1”）。
 		text := ui.Local(frame, "ant.number.text", func() string { return format(*value) })
-		inp = ui.TextInput(c, text).Grow(1).
-			Border(0, ui.Transparent).Padding(0).Radius(0).Background(t.Surface).
-			FontSize(internal.ControlFont(t, cfg.size))
+		// 同 TextInput：包一层 Box，避免与上一页同位置的 TextArea 节点复用编辑器状态。
+		numWrap := ui.Box(c).Grow(1)
+		numWrap.Children(func() {
+			inp = ui.TextInput(c, text).FillWidth().
+				Border(0, ui.Transparent).Padding(0).Radius(0).Background(t.Surface).
+				FontSize(internal.ControlFont(t, cfg.size))
+		})
 		if cfg.disabled {
 			inp.Background(internal.FillDisabled(t)).TextColor(internal.TextDisabled(t))
 		} else {

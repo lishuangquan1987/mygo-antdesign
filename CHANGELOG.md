@@ -112,6 +112,10 @@
       叉图标；`DateInput` / `TimeInput` / `TokenField` 禁用态补浅灰底与 colorTextDisabled；
       `SplitPercent` / `SplitVerticalPercent` / `SplitVertical` 三个示例页并入「Split 分割面板」；
       Gallery 预览区统一左对齐（对齐 antd demo），切页后侧栏自动滚动到当前项，示例页内专属
+      示例排在多控件组合片段之前；修复「经由文本域页再切回输入框页后，输入框文字被画到框外
+      一行」——MyGo 按树位置复用节点状态，单行输入与上一页同位置的 TextArea 节点匹配后继承了
+      多行编辑器的纵向滚动偏移，现把 `TextInput` / `NumberInput` / 穿梭框搜索框的内层原语包进
+      一层 Box 避免匹配，并新增回归测试；
       示例排在多控件组合片段之前；Gallery 与截图基线设置 MyGo Locale 为 zh-Hans（原生控件的
       日期 / 时间 / 查找栏文案与格式随之为中文）；修正 30 余处示例文案与编排（基础示例排首位、
       组合示例拆分、重复示例改为演示差异点、过期符号名等）。

@@ -16,7 +16,7 @@
 1. 一套 Ant Design 风格的 MyGo 原生 UI 控件库（换肤 + 缺口补齐）。
 2. 全部控件共用主题，支持运行时切换亮/暗、品牌色、密度。
 3. 提供标准与紧凑两套密度，覆盖上位机 / IDE 场景。
-4. 每个控件配可运行示例（✅ 已达成：100 个控件页 / 351 个片段，每控件一页）。
+4. 每个控件配可运行示例（✅ 已达成：100 个控件页 / 352 个片段，每控件一页）。
 5. 具备 Gallery 展示应用、截图回归、静态一致性检查。
 
 **版本状态**：
@@ -43,11 +43,11 @@
 
 | 指标 | 目标 | 现状（2026-11-29） |
 | --- | --- | --- |
-| 换肤 + 缺口控件构造函数 | ≥ 55 | **148**（`widgets/` 141 + `extra/` 7，另有 `ant.Icon` 等辅助构造） |
+| 换肤 + 缺口控件构造函数 | ≥ 55 | **139 个导出构造函数**（按「首个参数为 `*ui.Context`」口径，含主题 `Apply`、反馈 `Message` / `Notify` 等 c 入口函数；逐控件清单见 `docs/design/13-api-audit-mygo-alignment.md`） |
 | 缺口控件 | ≥ 12 | `extra/` **7** + `widgets/` 内 **40+**（Pagination / Steps / Alert / Card / Tag / Badge / Empty / Result / Skeleton / Statistic / Descriptions / Timeline / List / Spin / Confirm / Tooltip / Popconfirm / Collapse / Form / Drawer / Image / ColorPicker / ColorPanel / 环形 Progress / Toggle / ToggleGroup / Affix / StepsDot / StepsSizeSmall / TableSummary / SelectGrouped / CardSmall / AlertBanner 等） |
 | 主题预设 | 4 套（亮/暗 × 标准/紧凑） | ✅ 通过 `Light/Dark × Comfortable/Compact` 组合得到 |
-| 示例覆盖率 | 每个控件 ≥ 1 个示例页 | ✅ **14 个示例分组 / 351 个示例片段 / 100 个控件页**，每个控件独立成页 |
-| 视觉回归 | 每个示例 × 主题组合 | ✅ **3 张 Gallery 级基线** + **1144 张逐示例基线**（4 组合：亮/暗 × 标准/紧凑，按平台生效） |
+| 示例覆盖率 | 每个控件 ≥ 1 个示例页 | ✅ **14 个示例分组 / 352 个示例片段 / 100 个控件页**，每个控件独立成页；`tools/docsite/coverage_test.go` 守卫每个构造函数与 Option 型导出都有用法 |
+| 视觉回归 | 每个示例 × 主题组合 | ✅ **4 张 Gallery 级基线** + **1388 张逐示例基线**（4 组合：亮/暗 × 标准/紧凑，按平台生效） |
 
 > 现状与目标之间的差距已收敛：WBS A–F 全部完成（见 §5、§11），示例与截图基线均达目标。剩余仅为 §12 登记的 MyGo 上游能力限制项与下面 §10 的可选增强。
 

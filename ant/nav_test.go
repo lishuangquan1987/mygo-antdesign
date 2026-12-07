@@ -145,7 +145,7 @@ func TestPaginationQuickJumper(t *testing.T) {
 		ant.Apply(c, ant.Light())
 		ant.Pagination(c, &page, 42,
 			ant.PaginationOnChange(func(p int) { changed++; _ = p }),
-			ant.PaginationQuickJumper(true))
+			ant.PaginationQuickJumper())
 	}
 	tt := ui.NewTester(view, 640, 120)
 	tt.Frame()

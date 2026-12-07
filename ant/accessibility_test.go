@@ -16,7 +16,7 @@ func TestAccessibilityRoles(t *testing.T) {
 	view := func(c *ui.Context) {
 		ant.Apply(c, ant.Light())
 		ant.Switch(c, &on)
-		ant.Pagination(c, &page, 42, ant.PaginationQuickJumper(true))
+		ant.Pagination(c, &page, 42, ant.PaginationQuickJumper())
 	}
 	tt := ui.NewTester(view, 640, 200)
 	tt.Frame()

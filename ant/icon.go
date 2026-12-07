@@ -29,8 +29,9 @@ func parseSVG(svgData string) (*ui.SVG, bool) {
 	return s, true
 }
 
-// Icon 渲染一个图标（默认 16 DIP）。svgData 为包内图标常量之一。颜色
-// 跟随文本色（ui.Image 对 SVG 以其 TextColor 作为 currentColor），
+// Icon 渲染一个图标（默认 16 DIP）。svgData 为包内图标常量之一。与原生
+// ui.Icon(c, *ui.SVG) 不同：这里收 antd 图标常量名（string），自定义 SVG 请用
+// SVGIcon。颜色跟随文本色（ui.Image 对 SVG 以其 TextColor 作为 currentColor），
 // 即主题色自动生效；也可显式指定：
 //
 //	Icon(c, Search)                      // 16 DIP，跟随文本色

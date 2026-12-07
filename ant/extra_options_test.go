@@ -30,7 +30,7 @@ func TestExtraOptionsSmoke(t *testing.T) {
 			ant.Apply(c, ant.Light())
 			right := []string{"b"}
 			ant.Transfer(c, &right, []ant.TransferItem{{Key: "a", Label: "甲"}, {Key: "b", Label: "乙"}},
-				ant.TransferTitles("待选", "已选"), ant.TransferSearchable(true))
+				ant.TransferTitles("待选", "已选"), ant.TransferSearchable())
 		}},
 		{"treeselect-options", func(c *ui.Context) {
 			ant.Apply(c, ant.Light())

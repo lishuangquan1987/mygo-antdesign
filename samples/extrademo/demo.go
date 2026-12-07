@@ -299,6 +299,13 @@ func Demo() samples.WidgetDemo {
 				View:        CarouselCurrentDemo,
 				Page:        "Carousel",
 			},
+			{
+				Title:       "禁用穿梭框",
+				Description: "共享选项 Disabled 禁用整个穿梭框（行、搜索框与移动按钮）。",
+				Code:        samples.Extract(demoSrc, "transferdisabled"),
+				View:        TransferDisabledDemo,
+				Page:        "Transfer",
+			},
 		},
 	}
 }
@@ -404,7 +411,7 @@ func TransferDemo(c *ui.Context) {
 		}
 		ant.Transfer(c, right, items,
 			ant.TransferTitles("候选", "已选"),
-			ant.TransferSearchable(true))
+			ant.TransferSearchable())
 	})
 }
 
@@ -691,7 +698,7 @@ func TableBorderedDemo(c *ui.Context) {
 		ant.Table(c,
 			[]ant.TableColumn{{Title: "主机"}, {Title: "状态"}, {Title: "区域", Width: 96}},
 			[][]string{{"web-01", "运行中", "华东"}, {"db-02", "已停止", "华北"}},
-			ant.TableBordered(true))
+			ant.TableBordered())
 	})
 }
 
@@ -785,7 +792,7 @@ func TransferSearchDemo(c *ui.Context) {
 			{Key: "b", Label: "权限 B"},
 			{Key: "c", Label: "权限 C"},
 			{Key: "d", Label: "权限 D"},
-		}, ant.TransferSearchable(true))
+		}, ant.TransferSearchable())
 	})
 }
 
@@ -800,6 +807,22 @@ func TransferTitlesDemo(c *ui.Context) {
 			{Key: "a", Label: "候选人 A"},
 			{Key: "b", Label: "候选人 B"},
 		}, ant.TransferTitles("待入职", "已入职"))
+	})
+}
+
+// /sample
+
+// sample:transferdisabled
+func TransferDisabledDemo(c *ui.Context) {
+	col := ui.Column(c).FillWidth()
+	right := ui.Local(col, "ant.sample.ant.trdisabled", func() []string { return []string{"b"} })
+	col.Children(func() {
+		// Disabled 禁用整个穿梭框：行、搜索框与移动按钮都不可操作（antd disabled）。
+		ant.Transfer(c, right, []ant.TransferItem{
+			{Key: "a", Label: "选项 A"},
+			{Key: "b", Label: "选项 B"},
+			{Key: "c", Label: "选项 C"},
+		}, ant.Disabled(true), ant.TransferSearchable())
 	})
 }
 

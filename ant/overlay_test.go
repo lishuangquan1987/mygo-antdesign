@@ -127,7 +127,7 @@ func TestFormItems(t *testing.T) {
 		ant.Apply(c, ant.Light())
 		ant.Form(c, func() {
 			ant.FormItem(c, "用户名", func() { ant.TextInput(c, &name) },
-				ant.FormItemRequired(true))
+				ant.FormItemRequired())
 			ant.FormItem(c, "邮箱", func() { ant.TextInput(c, &email) },
 				ant.FormItemHelp("用于接收通知"),
 				ant.FormItemErrorText("邮箱格式不正确"))

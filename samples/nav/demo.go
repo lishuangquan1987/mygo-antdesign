@@ -452,7 +452,7 @@ func PaginationJumpDemo(c *ui.Context) {
 	col := ui.Column(c).FillWidth()
 	page := ui.Local(col, "ant.sample.nav.pagejump", func() int { return 1 })
 	col.Children(func() {
-		ant.Pagination(c, page, 42, ant.PaginationQuickJumper(true))
+		ant.Pagination(c, page, 42, ant.PaginationQuickJumper())
 		ui.Textf(c, "当前页：%d（在右侧输入页码按 Enter 跳转）", *page).
 			TextColor(c.Theme().TextMuted)
 	})

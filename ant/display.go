@@ -284,7 +284,8 @@ func AvatarSquare() AvatarOption { return func(c *avatarConfig) { c.square = tru
 // AvatarColor 自定义底色（antd style backgroundColor）。
 func AvatarColor(col ui.Color) AvatarOption { return func(c *avatarConfig) { c.color = &col } }
 
-// Avatar 头像（antd Avatar）：首字回退、可选图片、三档尺寸、圆 / 方形、自定义底色：
+// Avatar 头像（antd Avatar）：首字回退、可选图片、三档尺寸、圆 / 方形、自定义底色。
+// 与原生 ui.Avatar(c, name, image) 的差异：可选图片改为 AvatarImage 选项：
 //
 //	ant.Avatar(c, "李")
 //	ant.Avatar(c, "Li", ant.AvatarImage(img), ant.AvatarSize(ant.Large), ant.AvatarSquare())

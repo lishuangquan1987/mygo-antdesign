@@ -173,6 +173,13 @@ func compactGroup(c *ui.Context, cells []compactCell) ui.Element {
 	return row
 }
 
+// SpaceCompact 紧凑组合（antd Space.Compact）：多个控件无间隙拼接，相邻处
+// 共用 1px 描边并只保留外侧圆角。首个子项视为输入类、占满剩余宽度，其余按
+// 内容宽（antd Input + Button 的常见组合）：
+//
+//	ant.SpaceCompact(c, func() { ant.TextInput(c, &q) }, func() { ant.Button(c, "搜索", ant.Primary()) })
+//
+// 子项需自带描边与圆角（TextInput / Button / Select 等均满足）。
 func SpaceCompact(c *ui.Context, items ...func()) ui.Element {
 	// 公共入口：首个子项视为输入类占满剩余宽度，其余按内容宽（antd Input + Button
 	// 的紧凑组合）；需要别的伸缩分配时用 withAddons 等内部组合。

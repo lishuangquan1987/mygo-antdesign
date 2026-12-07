@@ -179,7 +179,7 @@ func main() {
 						{Title: "年龄", Sortable: true, Align: ui.End},
 					}, people,
 						ant.TableVirtualHeightDIP(240),
-						ant.TableBordered(true),
+						ant.TableBordered(),
 						ant.TableSummary(func() {
 							row := ui.Row(c).FillWidth().Justify(ui.SpaceBetween)
 							row.Children(func() {

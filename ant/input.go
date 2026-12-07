@@ -175,10 +175,14 @@ func fireInputEvents(el ui.Element, cfg *controlConfig) {
 	}
 }
 
-// Input 单行文本输入框（antd Input）。value 由调用方持有（即时模式）：
+// TextInput 单行文本输入框（antd Input）。value 由调用方持有（即时模式）：
 //
 //	var name string
 //	ant.TextInput(c, &name, ant.Placeholder("请输入姓名"), ant.OnChange(app.save))
+//
+// 共享选项 Size / Disabled / OnChange / Placeholder / AllowClear / AriaLabel /
+// Invalid 可用；专属选项 InputPrefix / InputSuffix / InputMaxLength /
+// InputReadOnly 等见 control.go。
 func TextInput(c *ui.Context, value *string, opts ...ControlOption) ui.Element {
 	cfg := &controlConfig{size: internal.SizeMiddle}
 	for _, o := range opts {

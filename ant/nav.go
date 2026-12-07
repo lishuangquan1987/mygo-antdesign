@@ -415,8 +415,8 @@ func PaginationPageSize(size *int) PaginationOption {
 
 // PaginationQuickJumper 显示页码快跳输入框（antd showQuickJumper）：
 // 输入页码后按 Enter 跳转；超出范围时收敛到边界页。
-func PaginationQuickJumper(b bool) PaginationOption {
-	return func(c *paginationConfig) { c.quickJump = b }
+func PaginationQuickJumper() PaginationOption {
+	return func(c *paginationConfig) { c.quickJump = true }
 }
 
 // Pagination 分页器（antd Pagination）。current 由调用方持有（1 起）：

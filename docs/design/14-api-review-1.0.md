@@ -4,7 +4,7 @@
 > API 设计是否合理，并核对 Gallery / 示例是否体现了最新、最推荐的用法。本文是审核
 > 结论与实施台账；由此增补的规则已并入 `AGENTS.md` 2.3「选项与 API 细则」（R1–R9）。
 >
-> 状态：进行中（2026-12-04 起）。「状态」列与代码一致，未实施的条目不得写成已完成。
+> 状态：✅ 已完成（2026-12-04 起，12-07 收尾）。「状态」列与代码一致，未实施的条目不得写成已完成。
 
 ## 一、范围与方法
 
@@ -165,3 +165,29 @@ Gallery 在编译层面使用最新 API（旧符号已删除），但作为调�
 | 补齐新 API 示例（反馈 key/关闭、TableOf、拆分分页、TableOnSort、主题页、原生补充、FormItemDepends、DropdownDelay、StepsError 等） | ✅（新增「主题与本地化」分组：Sub / HighContrast / WithFollowSystem / PresetColor / SetLocale / WithoutFocusRing / WithTextInverse；其余分组补 MessageKey / Dismiss / NotifyKey / FloatType / AvatarImage / BadgeColor / SkeletonActive / CollapseActiveKeys / SidebarSVGIcon / DropdownDelay / StepsError / CarouselCurrent / TableOf + TableSelectionOf / TableOnSort / RowAlign / FlexGrow / GridGap / DividerTextCenter / TextType / BackButton / ForwardButton / DiffView / ScrollBoth / MarkdownSyntax / MeterRange 等） |
 | 示例覆盖守卫测试 | ✅（`tools/docsite/coverage_test.go`：解析 ant/ 导出面，构造函数与 Option 型导出必须在 samples/ 或 gallery/ 有用法；白名单仅 Video / WebView / NativeView 与 MarkdownLinkMenu；控件页 102 → 100、示例 317 → 351） |
 | 重新生成截图基线（含此前过期的 24 张） | ✅ 24 张过期基线已于 2026-12-04 重生成（`01ab14d`） |
+
+### 5.4 定稿收尾审核（第三轮，2026-12-07）
+
+对导出面做自动化复核（`go doc -all` 解析 437 个导出函数 / 105 个导出类型），
+逐条对照 R1–R9；另记录 MyGo 版本决策。
+
+| 检查项 | 结果 | 处理 | 状态 |
+| --- | --- | --- | --- |
+| R1 选项前缀 | 无 `With*` / `Opt*` / `*Option` 命名的控件选项；`With*` 仅 `ThemeOption` 系列（例外） | — | ✅ |
+| 位置参数 ≤3（不含隐式 `c`） | 139 个构造函数全部满足 | — | ✅ |
+| R3 开关形态 | `FormItemRequired` / `TableBordered` / `PaginationQuickJumper` / `TransferSearchable` 默认关却为 `(b bool)`（antd 默认均为 false，调用方全部传 `true`） | 改为无参；示例 / 测试 / 教程同步 | ✅ |
+| R5 单位 | `*Width` / `*Height` / `*Size` / `*Gap` 均为主题单位或带 `DIP` 后缀；`FloatOffset(right, bottom)` 为主题单位（godoc 已注明） | — | ✅ |
+| R6 共享选项承诺 | `Transfer` godoc 声明 `Disabled` / `AriaLabel` 可用，实现不读取（矩阵登记为 ✗） | 实现 `Disabled`（整体禁用）与 `AriaLabel`；矩阵改为 ✓；新增「禁用穿梭框」示例 | ✅ |
+| R9 同名异义声明 | `Icon` / `Modal` / `Segmented` / `Avatar` / `List` 首段未写与原生 `ui.*` 的映射 | 补写映射说明 | ✅ |
+| godoc 完整性 | `Select` 注释错挂到 `SelectGroup`；`SpaceCompact` 无注释；`TextInput` 首词写成 `Input` | 修正 | ✅ |
+| 包级 godoc | 示例 `Disabled()` 编译不过；未写稳定性承诺 | 改为 `Disabled(true)`；补共享选项一览与 1.0 稳定性承诺 | ✅ |
+| apidiff 基线 | 与代码同步 | 本轮改名后 `make api-baseline` 重生成 | ✅ |
+
+**MyGo 版本决策**：v1.0 发布基于 MyGo **v0.11.1**（Go 模块代理 `@latest` 的解析结果，
+即最新稳定版）。MyGo 于 2026-12-07 发布 `v1.0.0-beta.1~3`，其 1.0 把 `ui` 引擎从立即
+模式整体替换为「保留模式 + 信号」（`ui.Button(c, …)` → `ui.Button(…)`、`*T` 指针绑定 →
+`*ui.Signal[T]`、样式方法 → `style` 属性、`ui.Local` / `Hovered()` / `Clicked()` 移除）。
+用 `mygo migrate-ui` 对本仓库干跑：119 个文件、1,589 处需人工决策（241 处 `ui.Local`、
+约 700 处样式属性、67 处 `Hovered()`、36 处依赖状态的 `if`），等于重写全部控件、
+Gallery、示例与截图基线，且 beta 仍可能变动。经确认：**v1.0 先在 v0.11.1 上冻结 API，
+待 MyGo 1.0 正式版发布后再评估基于新引擎的 v2**。

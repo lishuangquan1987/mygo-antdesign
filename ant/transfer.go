@@ -22,8 +22,8 @@ func TransferTitles(left, right string) ControlOption {
 }
 
 // TransferSearchable 两列都显示搜索框（antd showSearch），按 Label 过滤。
-func TransferSearchable(b bool) ControlOption {
-	return func(c *controlConfig) { c.transferSearchable = b }
+func TransferSearchable() ControlOption {
+	return func(c *controlConfig) { c.transferSearchable = true }
 }
 
 // Transfer 穿梭框（antd Transfer）：左列候选、右列已选，中间按钮移动。
@@ -33,7 +33,8 @@ func TransferSearchable(b bool) ControlOption {
 //
 //	ant.Transfer(c, &right, items, ant.OnChange(func() { app.save(right) }))
 //
-// 共享选项 Disabled / AriaLabel 与专属选项 TransferTitles / TransferSearchable 可用。
+// 共享选项 Disabled / OnChange / AriaLabel 与专属选项 TransferTitles /
+// TransferSearchable 可用；Disabled 禁用整个穿梭框（行、搜索框与移动按钮）。
 func Transfer(c *ui.Context, right *[]string, items []TransferItem, opts ...ControlOption) ui.Element {
 	cfg := &controlConfig{}
 	applyOptions(cfg, opts)
@@ -48,6 +49,12 @@ func Transfer(c *ui.Context, right *[]string, items []TransferItem, opts ...Cont
 
 	// 两列等高（antd Transfer 列表固定高度、容器 align-items: stretch）。
 	host := ui.Row(c).Gap(t.Space(3)).AlignItems(ui.Stretch)
+	if cfg.label != "" {
+		host.Label(cfg.label)
+	}
+	if cfg.disabled {
+		host.Disabled(true)
+	}
 	chosen := ui.Local(host, "ant.extra.transfer.chosen", func() map[string]bool {
 		return map[string]bool{}
 	})
@@ -162,10 +169,12 @@ func Transfer(c *ui.Context, right *[]string, items []TransferItem, opts ...Cont
 					AlignItems(ui.Center).Gap(t.Space(2))
 				row.Children(func() {
 					// antd Transfer 行首是方形复选框，选中为主色实心 + 勾。
-					checkboxFace(c, t, &controlConfig{}, (*picked)[key], false, row.Hovered())
-					ui.Text(c, label).TextColor(t.Text).FontSize(t.FontSize)
+					checkboxFace(c, t, cfg, (*picked)[key], false, row.Hovered())
+					ui.Text(c, label).TextColor(checkboxLabelColor(t, cfg)).FontSize(t.FontSize)
 				})
-				if (*picked)[key] {
+				if cfg.disabled {
+					// 禁用态不画悬停 / 选中底色（宿主已 Disabled，点击不会到达）。
+				} else if (*picked)[key] {
 					row.Background(SelectionBg(t))
 				} else if row.Hovered() {
 					row.Background(t.SurfaceHover)
@@ -204,12 +213,15 @@ func Transfer(c *ui.Context, right *[]string, items []TransferItem, opts ...Cont
 				} else {
 					btn.Label(Loc().TransferMoveLeft)
 				}
-				if btn.Hovered() {
+				if !cfg.disabled && btn.Hovered() {
 					btn.Border(1, t.Accent)
 				}
 				btn.Children(func() {
 					color := t.TextMuted
-					if btn.Hovered() {
+					switch {
+					case cfg.disabled:
+						color = internal.TextDisabled(t)
+					case btn.Hovered():
 						color = t.Accent
 					}
 					Icon(c, svg, IconSizeDIP(t.Space(3)), IconColor(color))

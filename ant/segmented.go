@@ -6,7 +6,8 @@ import (
 	"github.com/lishuangquan1987/mygo-antdesign/internal"
 )
 
-// Segmented 分段控制器（antd Segmented）。selected 为选中下标：
+// Segmented 分段控制器（antd Segmented）。selected 为选中下标。与原生
+// ui.Segmented(c, &sel, labels...) 的映射：变参标签收敛为 []string，位置参数顺序不变：
 //
 //	ant.Segmented(c, &tab, []string{"全部", "进行中", "已完成"}, ant.OnChange(app.filter))
 func Segmented(c *ui.Context, selected *int, labels []string, opts ...ControlOption) ui.Element {

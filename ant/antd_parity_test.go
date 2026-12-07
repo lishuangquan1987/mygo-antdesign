@@ -236,7 +236,7 @@ func TestFormItemRequiredValidates(t *testing.T) {
 		ant.Apply(c, ant.Light())
 		ant.Form(c, func() {
 			ant.FormItem(c, "用户名", func() { ant.TextInput(c, &name) },
-				ant.FormItemRequired(true),
+				ant.FormItemRequired(),
 				ant.FormItemValue(func() string { return name }),
 				ant.FormItemRules(ant.FormRule{MinLen: 3, Message: "至少 3 个字符"}))
 		})

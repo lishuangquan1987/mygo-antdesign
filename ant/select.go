@@ -6,6 +6,12 @@ import (
 	"github.com/lishuangquan1987/mygo-antdesign/internal"
 )
 
+// SelectGroup 下拉分组（antd OptGroup）：组标题 + 一组选项。
+type SelectGroup struct {
+	Label   string
+	Options []string
+}
+
 // Select 下拉选择（antd Select）。selected 与 options 由调用方持有；自绘
 // antd 规格的触发器（32px 高、11px 水平内边距、6px 圆角、右侧箭头）与
 // 下拉面板（32px 选项、选中/悬停浅底），键盘导航由 SelectBase 提供：
@@ -13,12 +19,8 @@ import (
 //	var city string
 //	ant.Select(c, &city, []string{"北京", "上海", "广州"}, ant.OnChange(app.reload))
 //
-// SelectGroup 下拉分组（antd OptGroup）：组标题 + 一组选项。
-type SelectGroup struct {
-	Label   string
-	Options []string
-}
-
+// 共享选项 Size / Disabled / OnChange / Placeholder / AllowClear / AriaLabel /
+// Invalid 可用；专属选项 SelectMaxCount（多选标签数上限）。
 func Select(c *ui.Context, selected *string, options []string, opts ...ControlOption) ui.Element {
 	return selectCore(c, selected, []SelectGroup{{Options: options}}, opts...)
 }

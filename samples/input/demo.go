@@ -499,7 +499,7 @@ func FormDemo(c *ui.Context) {
 		ant.Form(c, func() {
 			ant.FormItem(c, "用户名", func() {
 				ant.TextInput(c, name, ant.Placeholder("请输入用户名"))
-			}, ant.FormItemRequired(true))
+			}, ant.FormItemRequired())
 			ant.FormItem(c, "邮箱", func() {
 				ant.TextInput(c, email, ant.Placeholder("name@example.com"))
 			}, ant.FormItemHelp("用于接收通知"), ant.FormItemErrorText("邮箱格式不正确"))
@@ -520,14 +520,14 @@ func FormRulesDemo(c *ui.Context) {
 			ant.FormItem(c, "用户名", func() {
 				ant.TextInput(c, user, ant.Placeholder("3–12 个字符"))
 			},
-				ant.FormItemRequired(true),
+				ant.FormItemRequired(),
 				ant.FormItemValue(func() string { return *user }),
 				ant.FormItemRules(ant.FormRule{MinLen: 3, MaxLen: 12, Message: "用户名需 3–12 个字符"}),
 			)
 			ant.FormItem(c, "邮箱", func() {
 				ant.TextInput(c, mail, ant.Placeholder("name@example.com"))
 			},
-				ant.FormItemRequired(true),
+				ant.FormItemRequired(),
 				ant.FormItemValue(func() string { return *mail }),
 				ant.FormItemRules(ant.FormRule{Pattern: mailRe, Message: "邮箱格式不正确"}),
 				ant.FormItemHelp("校验通过时显示这段帮助文字"),
@@ -774,10 +774,10 @@ func FormHelpDemo(c *ui.Context) {
 		ant.Form(c, func() {
 			ant.FormItem(c, "用户名", func() {
 				ant.TextInput(c, name, ant.Placeholder("必填项"))
-			}, ant.FormItemRequired(true), ant.FormItemHelp("4-16 个字符"))
+			}, ant.FormItemRequired(), ant.FormItemHelp("4-16 个字符"))
 			ant.FormItem(c, "邮箱", func() {
 				ant.TextInput(c, mail, ant.Placeholder("name@example.com"))
-			}, ant.FormItemRequired(true), ant.FormItemErrorText("邮箱格式不正确"))
+			}, ant.FormItemRequired(), ant.FormItemErrorText("邮箱格式不正确"))
 		})
 	})
 }
@@ -961,7 +961,7 @@ func FormHorizontalDemo(c *ui.Context) {
 		ant.Form(c, func() {
 			ant.FormItem(c, "用户名", func() {
 				ant.TextInput(c, name, ant.Placeholder("请输入用户名"))
-			}, ant.FormItemRequired(true))
+			}, ant.FormItemRequired())
 			ant.FormItem(c, "邮箱", func() {
 				ant.TextInput(c, mail, ant.Placeholder("name@example.com"))
 			}, ant.FormItemHelp("用于接收通知"))
@@ -1044,7 +1044,7 @@ func FormGroupsDemo(c *ui.Context) {
 			ant.Fieldset(c, "基本信息", func() {
 				ant.FormItem(c, "姓名", func() {
 					ant.TextInput(c, name, ant.Placeholder("请输入"))
-				}, ant.FormItemRequired(true))
+				}, ant.FormItemRequired())
 				ant.FormItem(c, "城市", func() {
 					ant.Select(c, city, []string{"北京", "上海", "广州"})
 				})
@@ -1203,7 +1203,7 @@ func FormDateDemo(c *ui.Context) {
 		ant.Form(c, func() {
 			ant.FormItem(c, "开始日期", func() {
 				ant.DateInput(c, day)
-			}, ant.FormItemRequired(true))
+			}, ant.FormItemRequired())
 			ant.FormItem(c, "开始时间", func() {
 				ant.TimeInput(c, at)
 			})

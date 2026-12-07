@@ -66,7 +66,7 @@ func TableEmpty(text string) TableOption {
 func TableSize(s SizeKind) TableOption { return func(c *tableConfig) { c.size = s } }
 
 // TableBordered 带边框表格（antd bordered）：外框 + 单元格间竖线。
-func TableBordered(b bool) TableOption { return func(c *tableConfig) { c.bordered = b } }
+func TableBordered() TableOption { return func(c *tableConfig) { c.bordered = true } }
 
 // cellPad 按尺寸档返回单元格纵向/横向内边距（antd middle 12/16、
 // small 8/8、large 16/24）。SizeKind 零值即 Middle（默认档），

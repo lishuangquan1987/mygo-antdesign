@@ -213,7 +213,8 @@ func ModalOnCancel(fn func()) ModalOption { return func(c *modalConfig) { c.onCa
 func ModalHideCancel() ModalOption { return func(c *modalConfig) { c.hideCancel = true } }
 
 // Modal 模态对话框（antd Modal）。open 由调用方持有；点击遮罩或 Esc 由
-// MyGo 原语自动关闭（*open 置 false 并触发 ModalOnCancel）：
+// MyGo 原语自动关闭（*open 置 false 并触发 ModalOnCancel）。与原生
+// ui.Modal(c, &open, fn) 的差异：标题为位置参数（antd title），内容闭包在其后：
 //
 //	ant.Modal(c, &app.confirmOpen, "确认删除", func() {
 //	    ant.Paragraph(c, "删除后不可恢复。")

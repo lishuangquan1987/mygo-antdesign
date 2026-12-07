@@ -6,6 +6,13 @@
 
 ### 变更（破坏性）
 
+- **1.0 定稿收尾审核（第三轮，冻结前最后一轮改名）**：按 AGENTS.md 2.3 的 R1–R9
+  对导出面做自动化复核（选项命名、位置参数 ≤3、开关选项形态、godoc 完整性与
+  同名异义声明），修正 4 处开关型选项形态（R3：默认关的开关应为无参）：
+  `FormItemRequired(true)` / `TableBordered(true)` / `PaginationQuickJumper(true)` /
+  `TransferSearchable(true)` 改为无参 `FormItemRequired()` / `TableBordered()` /
+  `PaginationQuickJumper()` / `TransferSearchable()`（调用方此前全部传 `true`，去掉
+  参数即可）。审核台账见 `docs/design/14-api-review-1.0.md` §5.4。
 - **1.0 逐控件审核后的选项定稿（第二轮改名）**：通读 `ant/` 全部控件代码后按
   AGENTS.md 2.3 新增的九条选项规则（控件专属选项必须带控件前缀、禁止
   `With*` / `Opt` 后缀、选项不得像构造函数、语义状态一律 `ant.Status`、默认关
@@ -281,6 +288,13 @@
 
 ### 修复
 
+- **`Transfer` 的共享选项 `Disabled` / `AriaLabel` 此前声明可用但不生效**（R6）：
+  `Disabled(true)` 现禁用整个穿梭框（行、搜索框与移动按钮一并禁用并变灰），
+  `AriaLabel` 作用于容器朗读名；适用矩阵同步登记，新增「禁用穿梭框」示例。
+- **godoc 缺陷**：`Select` 的注释错挂在 `SelectGroup` 类型上、`SpaceCompact` 无注释、
+  `TextInput` 注释首词写成 `Input`；`Icon` / `Modal` / `Segmented` / `Avatar` / `List`
+  补写与原生 `ui.*` 的参数映射（R9）；`doc.go` 包注释的稳定性承诺（1.0 起 API 冻结、
+  废弃走 `Deprecated:` 并保留两个次版本）与共享选项一览。
 - **`TableSize(ant.Small)` / `AvatarSize(ant.Small)` 失效**（SizeKind 零值
   缺陷外溢），见上方破坏性变更条目。
 - **Pagination「每页条数」选择器重构**：删除「格式化成 `"10 条/页"` 再用

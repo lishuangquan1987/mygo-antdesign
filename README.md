@@ -19,8 +19,8 @@
 - **Token-driven visuals.** Colors, radii, spacing, type scale, focus ring and disabled states come from a single design-token source — never hard-coded per widget (`go run ./internal/check` enforces this in CI).
 - **Runtime theming.** Light/dark, brand color, and standard/compact density can be switched while the app runs; `theme.Sub` themes a subtree (side-by-side previews, embedded panels).
 - **139 control constructors** (121 themed / complementary widgets plus Typography extras such as keyboard / code blocks, all in `ant/`), covering MyGo's `package ui` surface plus the antd widgets MyGo does not ship.
-- **100 widget pages** with **351 runnable examples** — every snippet is real, compilable source extracted with `go:embed`, and rendered live in the Gallery.
-- **Pixel regression in CI.** 3 Gallery baselines + **1384 per-sample screenshot baselines** (light/dark × standard/compact). Byte-exact on the baseline platform; pixel-tolerance on Linux/macOS.
+- **100 widget pages** with **352 runnable examples** — every snippet is real, compilable source extracted with `go:embed`, and rendered live in the Gallery.
+- **Pixel regression in CI.** 4 Gallery baselines + **1388 per-sample screenshot baselines** (light/dark × standard/compact). Byte-exact on the baseline platform; pixel-tolerance on Linux/macOS.
 - **Design tokens for designers.** Four presets exported as JSON and CSS custom properties (`make tokens`), shipped as a release asset.
 - **Pure Go, zero third-party runtime deps.** No cgo; cross-compiles to Windows, macOS and Linux (amd64/arm64).
 - **i18n built in.** `ant.SetLocale` replaces every default string (OK/cancel/no data/page counts).

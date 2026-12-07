@@ -118,7 +118,7 @@ func (app *App) view(c *ui.Context) {
 | Tree | `ant.Tree(c, nodes, ant.TreeOnSelect(fn))` |
 | TreeSelect | `ant.TreeSelect(c, *string, nodes, opts ...ant.ControlOption)`（`Placeholder` / `Disabled` / `AllowClear` / `AriaLabel` / `Invalid` / `OnChange`） |
 | Cascader | `ant.Cascader(c, *[]string, nodes, opts ...ant.ControlOption)`（同上；`CascaderNode.Value` 可把路径值与显示文字分离） |
-| Transfer | `ant.Transfer(c, right *[]string, items []ant.TransferItem, ant.TransferTitles(l, r), ant.TransferSearchable(b), ant.OnChange(fn))` |
+| Transfer | `ant.Transfer(c, right *[]string, items []ant.TransferItem, ant.TransferTitles(l, r), ant.TransferSearchable(), ant.Disabled(true), ant.OnChange(fn))` |
 | Carousel | `ant.Carousel(c, pages []func(*ui.Context), ant.CarouselHeight(h))` |
 | Upload | `ant.Upload(c, opts...)` |
 | QRCode | `ant.QRCode(c, content, ant.QRCodeSize(px))` |
@@ -263,3 +263,13 @@ MyGo 原语是帧内查询（`el.Clicked()` / `el.Changed()`）；antd 包装层
 | `ant.BreadcrumbCrumb(title)` | `ant.Breadcrumb(title)` | 与 `Tab(label)` / `Step(title)` 的条目便捷构造一致 |
 | `ant.Export(t)` | `ant.ExportTokens(t)` | 与 `ExportCSS` / `ThemeName` / `PresetName` 同族，动词带上对象 |
 | `ant.Anchor(c, &active, items, …)`（`active *int` 下标） | `ant.Anchor(c, &active, items, …)`（`active *string`，为当前锚点的 `AnchorItem.ID`） | 状态与 `AnchorOnSelect(fn func(id string))` 回调同一类型；`ui.Local(host, key, func() string { return "intro" })` |
+
+**定稿收尾审核（冻结前最后一轮，2026-12-07）**：自动化复核 R1–R9 后仅剩 4 个开关型选项
+形态不符（R3：默认关的开关应为无参），调用处删掉 `true` 即可（台账见 `docs/design/14-api-review-1.0.md` §5.4）：
+
+| 旧 | 新 | 说明 |
+| --- | --- | --- |
+| `ant.FormItemRequired(true)` | `ant.FormItemRequired()` | antd `required` 默认 false（R3） |
+| `ant.TableBordered(true)` | `ant.TableBordered()` | antd `bordered` 默认 false（R3） |
+| `ant.PaginationQuickJumper(true)` | `ant.PaginationQuickJumper()` | antd `showQuickJumper` 默认 false（R3） |
+| `ant.TransferSearchable(true)` | `ant.TransferSearchable()` | antd `showSearch` 默认 false（R3） |

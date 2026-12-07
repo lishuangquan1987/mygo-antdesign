@@ -22,7 +22,7 @@ func TestLocaleCustomText(t *testing.T) {
 		ant.Apply(c, ant.Light())
 		ant.Confirm(c, &open, "删除确认", "该操作不可撤销", ant.ModalOnOk(func() {}))
 		ant.Empty(c)
-		ant.FormItem(c, "邮箱", func() {}, ant.FormItemRequired(true),
+		ant.FormItem(c, "邮箱", func() {}, ant.FormItemRequired(),
 			ant.FormItemValue(func() string { return "" }))
 	}
 	tt := ui.NewTester(view, 480, 320)

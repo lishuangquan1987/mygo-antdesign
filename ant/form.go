@@ -15,7 +15,7 @@ import (
 //
 //	ant.Form(c, func() {
 //	    ant.FormItem(c, "用户名", func() { ant.TextInput(c, &app.name) },
-//	        ant.FormItemRequired(true))
+//	        ant.FormItemRequired())
 //	    ant.FormItem(c, "邮箱", func() { ant.TextInput(c, &app.email) },
 //	        ant.FormItemHelp("用于接收通知"))
 //	})
@@ -168,8 +168,8 @@ func (r FormRule) validate(v string) string {
 }
 
 // FormItemRequired 显示必填标记「*」（antd required，红色）。
-func FormItemRequired(b bool) FormItemOption {
-	return func(c *formItemConfig) { c.required = b }
+func FormItemRequired() FormItemOption {
+	return func(c *formItemConfig) { c.required = true }
 }
 
 // FormItemHelp 控件下方的帮助文字（antd extra / help）。
@@ -185,7 +185,7 @@ func FormItemErrorText(s string) FormItemOption {
 // FormItemValue 提供该字段当前值，用于按 FormItemRules 即时校验：
 //
 //	ant.FormItem(c, "邮箱", func() { ant.TextInput(c, &app.email) },
-//	    ant.FormItemRequired(true),
+//	    ant.FormItemRequired(),
 //	    ant.FormItemValue(func() string { return app.email }),
 //	    ant.FormItemRules(ant.FormRule{Pattern: emailRe, Message: "邮箱格式不正确"}))
 func FormItemValue(get func() string) FormItemOption {

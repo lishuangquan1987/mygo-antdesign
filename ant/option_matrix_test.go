@@ -91,7 +91,7 @@ func optionMatrix() []matrixRow {
 		{"Transfer", func(c *ui.Context, o ...ant.ControlOption) ui.Element {
 			return ant.Transfer(c, &strs, []ant.TransferItem{{Key: "a"}}, o...)
 		},
-			no, no, no, yes, no, no, no, no},
+			no, yes, no, yes, no, no, yes, no},
 		{"ColorPicker", func(c *ui.Context, o ...ant.ControlOption) ui.Element { return ant.ColorPicker(c, &col, o...) },
 			yes, yes, no, no, no, no, yes, yes},
 		{"Switch", func(c *ui.Context, o ...ant.ControlOption) ui.Element { return ant.Switch(c, &on, o...) },

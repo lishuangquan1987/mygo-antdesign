@@ -22,13 +22,19 @@
 //
 // 约定：
 //   - 必要状态（&value、label、columns）走位置参数，最多 3 个；可选外观/行为走 Option
-//     （Primary()、OnClick()、Disabled()…），与 antd 的 props 一一对应。
+//     （Primary()、OnClick(func() { ... })、Disabled(true)…），与 antd 的 props 一一对应。
+//   - 同一语义的选项在所有输入类 / 选择类 / 按钮控件上同名可用（Size / Disabled /
+//     Loading / OnChange / Placeholder / AllowClear / AriaLabel / Invalid 共用一个
+//     ControlOption）；控件专属选项带控件前缀（ModalOkText / TextAreaRows / TableOnSort）。
 //   - nil 契约：选项为 nil 时一律跳过；状态指针（&value / &open / &selected）不可为 nil，
 //     传 nil 会在构建时 panic（与 MyGo 原生一致）。
 //   - 样式铁律：颜色只读 c.Theme()（或 variant.go 的集中映射），间距只用 t.Space / t.Rem；
 //     违规由 go run ./internal/check 在 CI 中报错。
 //   - 图标常量与控件同名时加 Icon 前缀（IconCalendar、IconUpload）；接收 *ui.SVG 的图标
 //     构造函数名为 SVGIcon，Icon 留给最常用的 antd 内置图标。
+//   - 稳定性：自 v1.0 起导出 API 冻结，遵循语义化版本——只增不删，签名与语义不变；
+//     确需废弃的符号以 Deprecated 注释标记并至少保留两个次版本。导出面由
+//     api/ant.txt 基线与 apidiff 守卫（make api-check）。
 //
 // 全部控件都有可运行示例（samples/，Gallery 中展示）、单元测试与截图基线；
 // 在线预览与静态文档：https://lishuangquan1987.github.io/mygo-antdesign/

@@ -309,6 +309,18 @@
 
 ### 修复
 
+- **Gallery 第二轮逐页 1:1 截图审查（100 页 × 亮 / 暗 / 底部 / 窄窗）后的修正**：
+  - `Watermark` 的字块越过卡片铺到下一张卡片：`DrawOver` 的画笔在首个绘制调用前没有同步到
+    宿主位置，且行末字块会探出宿主右缘；现显式按宿主矩形 `Clip`。
+  - 半选复选框（`CheckboxState` / `CheckboxGroup` 主框 / `Table` 行选择表头）描边此前为主色，
+    antd 6 为 colorBorder（悬停才变主色）；方块去掉 antd 没有的圆角。
+  - `Timeline` 未指定颜色的节点此前「非末项灰色、末项主色」，antd 6 一律主色（灰色需显式
+    `TimelineGray`）；「待办节点」示例里已完成的「创建订单」不再显示为灰色。
+  - `TagMagenta` 此前混出的是灰紫，改为真正的洋红。
+  - 示例：「额外操作与操作栏」把两个按钮包进一个 Row，抵消了 `CardActions` 的均分与分隔线；
+    「金色与青色标签」的描述补上实际展示的 `TagMagenta`。
+  - 审查工具链：`TestGalleryAuditScreenshots` 漏注册 `theme` 分组（Theme 页从未被截图）、
+    截图未设 zh-Hans（日历 / 日期为英文）、只渲染一帧；均已修正。
 - **`Notify` 的描述与操作按钮此前不会渲染**：`ant.Apply` 安装的 toast viewport 覆盖了
   MyGo 默认外观，但只画标题，`Notify(c, title, description, NotifyAction(...))` 的
   描述与按钮被静默丢弃（截图基线只含触发按钮，未暴露）。现补画描述（标题加粗、

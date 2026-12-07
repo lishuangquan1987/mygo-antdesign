@@ -13,9 +13,6 @@ var (
 	antdGoldDark  = ui.Hex("#d89614") // colorWarning（暗）
 	antdRed       = ui.Hex("#ff4d4f") // colorError（亮）
 	antdRedDark   = ui.Hex("#dc4446") // colorError（暗）
-	antdPurple    = ui.Hex("#722ed1") // colorPurple（亮；暗色见 PresetColor）
-	antdGeekblue  = ui.Hex("#2f54eb") // colorGeekblue（亮；暗色见 PresetColor）
-	antdCyan      = ui.Hex("#13c2c2") // colorCyan（亮；暗色见 PresetColor）
 	antdYellow    = ui.Hex("#fadb14") // yellow-6，antd Rating 选中星色
 
 	// 预设色的交互色阶一律经 palette.go 的 HoverColor / ActiveColor / PresetColor

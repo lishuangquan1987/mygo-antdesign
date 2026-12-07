@@ -107,6 +107,8 @@ func Texts(c *ui.Context) {
 	col.Children(func() {
 		ant.Paragraph(c, "Ant Design（默认）")
 		ant.Paragraph(c, "Ant Design（次要）", ant.TextSecondary())
+		// TextType 直接指定类型（antd Typography type），与上面的便捷选项等价。
+		ant.Paragraph(c, "Ant Design（次要，TextType）", ant.TextType(ant.TextKindSecondary))
 		ant.Paragraph(c, "Ant Design（成功）", ant.TextSuccess())
 		ant.Paragraph(c, "Ant Design（警告）", ant.TextWarning())
 		ant.Paragraph(c, "Ant Design（危险）", ant.TextDanger())

@@ -20,6 +20,7 @@ import (
 	"github.com/lishuangquan1987/mygo-antdesign/samples/nav"
 	"github.com/lishuangquan1987/mygo-antdesign/samples/selectdemo"
 	"github.com/lishuangquan1987/mygo-antdesign/samples/table"
+	"github.com/lishuangquan1987/mygo-antdesign/samples/theme"
 	"github.com/lishuangquan1987/mygo-antdesign/samples/typography"
 )
 
@@ -31,6 +32,7 @@ func main() {
 
 	// 注册控件示例：新增控件时在此追加一行。
 	samples.Register(button.Demo())
+	samples.Register(theme.Demo())
 	samples.Register(typography.Demo())
 	samples.Register(divider.Demo())
 	samples.Register(layout.Demo())

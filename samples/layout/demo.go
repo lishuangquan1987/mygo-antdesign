@@ -224,6 +224,18 @@ func Demo() samples.WidgetDemo {
 				View:        AffixBottomDemo,
 				Page:        "Affix",
 			},
+			{
+				Title:       "Row 对齐与换行",
+				Description: "RowJustify 主轴对齐、RowAlign 交叉轴对齐、RowWrap 超出换行（antd Flex 对齐属性）。",
+				Code:        samples.Extract(demoSrc, "rowalign"),
+				View:        RowAlignDemo,
+			},
+			{
+				Title:       "FlexGrow 与 GridGap",
+				Description: "FlexGrow 选项让子项占满剩余宽度（原生 .Grow 的 Option 形式）；GridGap 设置 Grid 的列 / 行间距。",
+				Code:        samples.Extract(demoSrc, "flexgrowopt"),
+				View:        FlexGrowOptionDemo,
+			},
 		},
 	}
 }
@@ -776,6 +788,57 @@ func AffixBottomDemo(c *ui.Context) {
 					})
 				}, ant.AffixBottom(0))
 			})
+		})
+	})
+}
+
+// /sample
+
+// sample:rowalign
+func RowAlignDemo(c *ui.Context) {
+	t := c.Theme()
+	box := func(text string) {
+		ui.Box(c).Padding(t.Space(2), t.Space(4)).Radius(t.Radius).Background(t.SurfaceHover).
+			Children(func() { ui.Text(c, text) })
+	}
+	col := ui.Column(c).FillWidth().Gap(t.Space(3))
+	col.Children(func() {
+		ant.Row(c, ant.RowJustify(ui.SpaceBetween), ant.RowAlign(ui.Center)).FillWidth().Children(func() {
+			box("左")
+			box("中")
+			box("右")
+		})
+		ant.Row(c, ant.RowWrap(), ant.RowGutter(2)).FillWidth().Children(func() {
+			for i := 0; i < 6; i++ {
+				box("项 " + strconv.Itoa(i+1))
+			}
+		})
+	})
+}
+
+// /sample
+
+// sample:flexgrowopt
+func FlexGrowOptionDemo(c *ui.Context) {
+	t := c.Theme()
+	cell := func(text string, grow bool) {
+		opts := []ant.FlexOption{ant.FlexAlign(ui.Center)}
+		if grow {
+			opts = append(opts, ant.FlexGrow(1))
+		}
+		ant.Flex(c, opts...).Height(t.Space(8)).Radius(t.Radius).Background(t.SurfaceHover).
+			Children(func() { ui.Text(c, text) })
+	}
+	col := ui.Column(c).FillWidth().Gap(t.Space(3))
+	col.Children(func() {
+		ui.Row(c).FillWidth().Gap(t.Space(2)).Children(func() {
+			cell("固定", false)
+			cell("占满剩余宽度（FlexGrow）", true)
+		})
+		ant.Grid(c, ant.GridColumns(3), ant.GridGap(1)).Children(func() {
+			for i := 0; i < 3; i++ {
+				cell("网格 "+strconv.Itoa(i+1), false)
+			}
 		})
 	})
 }

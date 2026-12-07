@@ -4,6 +4,7 @@ package nav
 import (
 	_ "embed"
 	"strconv"
+	"time"
 
 	"github.com/egoist/mygo/ui"
 
@@ -247,6 +248,24 @@ func Demo() samples.WidgetDemo {
 				Code:        samples.Extract(demoSrc, "tabslarge"),
 				View:        TabsLargeDemo,
 				Page:        "Tabs",
+			},
+			{
+				Title:       "侧栏自定义 SVG 图标",
+				Description: "SidebarIcon 收内置图标常量名，SidebarSVGIcon 收自定义 *ui.SVG。",
+				Code:        samples.Extract(demoSrc, "sidebarsvg"),
+				View:        SidebarSVGIconDemo,
+			},
+			{
+				Title:       "下拉悬停延迟",
+				Description: "DropdownDelay 设置悬停多久后弹出（antd mouseEnterDelay）。",
+				Code:        samples.Extract(demoSrc, "dropdowndelay"),
+				View:        DropdownDelayDemo,
+			},
+			{
+				Title:       "指定出错步骤",
+				Description: "StepsError(i) 把某一步标为出错；当前步出错见「步骤运行错误」（StepsStatus）。",
+				Code:        samples.Extract(demoSrc, "stepserroridx"),
+				View:        StepsErrorIndexDemo,
 			},
 		},
 	}
@@ -580,7 +599,8 @@ func Steps2Demo(c *ui.Context) {
 		}
 		ant.Steps(c, cur, items, ant.StepsClickable())
 		ant.Divider(c)
-		ant.Steps(c, cur, items, ant.StepsClickable(), ant.StepsVertical())
+		// StepsOnChange：点击某一步时回调（切换 current 的同时可做额外处理，如提示）。
+		ant.Steps(c, cur, items, ant.StepsOnChange(func(i int) { ant.Message(c, "切换到第 "+strconv.Itoa(i+1)+" 步") }), ant.StepsVertical())
 		ant.TextMuted(c, "当前："+items[*cur].Title)
 	})
 }
@@ -790,6 +810,39 @@ func TabsLargeDemo(c *ui.Context) {
 	col.Children(func() {
 		ant.Tabs(c, tab, []ant.TabItem{ant.Tab("常规"), ant.Tab("外观"), ant.Tab("高级")}, ant.TabsSize(ant.Large))
 	})
+}
+
+// /sample
+
+// sample:sidebarsvg
+func SidebarSVGIconDemo(c *ui.Context) {
+	sel := ui.Local(ui.Column(c), "ant.sample.nav.sidebarsvg", func() string { return "home" })
+	// 内置图标直接传常量名；自定义 SVG 字符串（这里以内置常量代替）经 SidebarSVGIcon。
+	custom, _ := ui.ParseSVG([]byte(ant.Setting))
+	ant.Sidebar(c, sel, func() {
+		ant.SidebarItem(c, "home", "首页", ant.SidebarIcon(ant.Home))
+		ant.SidebarItem(c, "settings", "设置", ant.SidebarSVGIcon(custom))
+	}, ant.SidebarWidth(50))
+}
+
+// /sample
+
+// sample:dropdowndelay
+func DropdownDelayDemo(c *ui.Context) {
+	// 悬停 600ms 后才弹出（antd mouseEnterDelay），避免快速划过时频繁弹出。
+	ant.Dropdown(c, "悬停 600ms 后弹出", []ant.MenuItem{
+		{Label: "编辑"}, {Separator: true}, {Label: "删除", Danger: true},
+	}, ant.DropdownDelay(600*time.Millisecond))
+}
+
+// /sample
+
+// sample:stepserroridx
+func StepsErrorIndexDemo(c *ui.Context) {
+	cur := ui.Local(ui.Column(c), "ant.sample.nav.stepserr", func() int { return 1 })
+	items := []ant.StepItem{{Title: "第一步"}, {Title: "第二步"}, {Title: "第三步"}}
+	// 第二步出错（StepsError 指定下标）；当前步出错可用 StepsStatus(ant.StepError)。
+	ant.Steps(c, cur, items, ant.StepsError(1))
 }
 
 // /sample

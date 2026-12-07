@@ -44,6 +44,18 @@ func Demo() samples.WidgetDemo {
 				View:        ComparatorDemo,
 				Page:        "Table",
 			},
+			{
+				Title:       "泛型表格与稳定选中",
+				Description: "TableOf 携带行 Key 与原始数据，TableSelectionOf 的选中集按 Key 标识——数据行数变化时不会错位。",
+				Code:        samples.Extract(demoSrc, "tableof"),
+				View:        TableOfDemo,
+			},
+			{
+				Title:       "排序变化回调",
+				Description: "TableOnSort 在点击表头切换升降序时回调（首帧不触发），可据此请求服务端排序。",
+				Code:        samples.Extract(demoSrc, "tableonsort"),
+				View:        TableOnSortDemo,
+			},
 		},
 	}
 }
@@ -128,6 +140,48 @@ func Render(c *ui.Context) {
 				}
 			}),
 		)
+	})
+}
+
+// /sample
+
+// sample:tableof
+func TableOfDemo(c *ui.Context) {
+	type user struct{ name, city string }
+	rows := []ant.TableRow[user]{
+		{Key: "u1", Cells: []string{"张三", "北京"}, Value: user{"张三", "北京"}},
+		{Key: "u2", Cells: []string{"李四", "上海"}, Value: user{"李四", "上海"}},
+		{Key: "u3", Cells: []string{"王五", "广州"}, Value: user{"王五", "广州"}},
+	}
+	cols := []ant.TableColumn{{Title: "姓名"}, {Title: "城市"}}
+	col := ui.Column(c).FillWidth()
+	chosen := ui.Local(col, "ant.sample.table.of", func() *ui.Selection[string] {
+		return new(ui.Selection[string])
+	})
+	col.Children(func() {
+		ant.TableOf(c, cols, rows, ant.TableSelectionOf(*chosen))
+		ui.Textf(c, "已选 %d 行", (*chosen).Len()).TextColor(c.Theme().TextMuted)
+	})
+}
+
+// /sample
+
+// sample:tableonsort
+func TableOnSortDemo(c *ui.Context) {
+	cols := []ant.TableColumn{
+		{ID: "name", Title: "姓名", Sortable: true},
+		{ID: "age", Title: "年龄", Sortable: true},
+	}
+	rows := [][]string{{"张三", "30"}, {"李四", "25"}, {"王五", "35"}}
+	col := ui.Column(c).FillWidth()
+	col.Children(func() {
+		ant.Table(c, cols, rows, ant.TableOnSort(func(col string, desc bool) {
+			order := "升序"
+			if desc {
+				order = "降序"
+			}
+			ant.Message(c, "服务端排序：按 "+col+" "+order)
+		}))
 	})
 }
 

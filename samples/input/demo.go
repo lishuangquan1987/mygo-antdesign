@@ -289,7 +289,7 @@ func Demo() samples.WidgetDemo {
 			},
 			{
 				Title:       "校验规则",
-				Description: "FormItemRules 组合必填、长度与正则规则，实时给出错误。",
+				Description: "FormItemRules 组合必填、长度与正则规则，实时给出错误；确认密码经 FormItemDepends 与密码字段联动校验。",
 				Code:        samples.Extract(demoSrc, "formrules2"),
 				View:        FormRulesDemo2,
 				Page:        "Form",
@@ -965,6 +965,7 @@ func FormRulesDemo2(c *ui.Context) {
 	host := ui.Column(c).FillWidth()
 	mail := ui.Local(host, "ant.sample.input.rules2.mail", func() string { return "" })
 	pwd := ui.Local(host, "ant.sample.input.rules2.pwd", func() string { return "" })
+	confirm := ui.Local(host, "ant.sample.input.rules2.confirm", func() string { return "" })
 	host.Children(func() {
 		ant.Form(c, func() {
 			ant.FormItem(c, "邮箱", func() {
@@ -979,6 +980,18 @@ func FormRulesDemo2(c *ui.Context) {
 				ant.PasswordInput(c, pwd, ant.Placeholder("8-20 位"))
 			}, ant.FormItemValue(func() string { return *pwd }),
 				ant.FormItemRules(ant.FormRule{MinLen: 8, MaxLen: 20, Message: "密码需 8-20 位"}))
+			// FormItemDepends：跨字段联动校验，deps 以「字段名 → 取值函数」声明依赖，
+			// 回调拿到当前值与依赖值，返回错误文案（空串通过）。
+			ant.FormItem(c, "确认密码", func() {
+				ant.PasswordInput(c, confirm, ant.Placeholder("再次输入密码"))
+			}, ant.FormItemValue(func() string { return *confirm }),
+				ant.FormItemDepends(map[string]func() string{"pwd": func() string { return *pwd }},
+					func(cur string, deps map[string]string) string {
+						if cur != deps["pwd"] {
+							return "两次输入的密码不一致"
+						}
+						return ""
+					}))
 		}, ant.FormLayout(ant.FormLayoutHorizontal), ant.FormLabelWidth(22))
 	})
 }

@@ -3,6 +3,7 @@ package feedback
 
 import (
 	_ "embed"
+	"fmt"
 	"time"
 
 	"github.com/egoist/mygo/ui"
@@ -242,6 +243,24 @@ func Demo() samples.WidgetDemo {
 				Code:        samples.Extract(demoSrc, "popoverrich"),
 				View:        PopoverRichDemo,
 				Page:        "Popover",
+			},
+			{
+				Title:       "消息 key 与手动关闭",
+				Description: "相同 MessageKey 的提示就地更新（上传中 → 完成），负时长常驻；Dismiss 按 key 关闭，DismissAll 关闭全部。",
+				Code:        samples.Extract(demoSrc, "messagekey"),
+				View:        MessageKeyDemo,
+			},
+			{
+				Title:       "通知 key",
+				Description: "相同 NotifyKey 的通知在原位刷新，而不是堆叠多条。",
+				Code:        samples.Extract(demoSrc, "notifykey"),
+				View:        NotifyKeyDemo,
+			},
+			{
+				Title:       "悬浮按钮类型与禁用",
+				Description: "FloatType 切换默认 / 主色实底；FloatDisabled 禁用；FloatOffset 调整距窗口角落的距离。",
+				Code:        samples.Extract(demoSrc, "floattype"),
+				View:        FloatTypeDemo,
 			},
 		},
 	}
@@ -874,6 +893,55 @@ func PopoverRichDemo(c *ui.Context) {
 			})
 		})
 	})
+}
+
+// /sample
+
+// sample:messagekey
+func MessageKeyDemo(c *ui.Context) {
+	col := ui.Column(c).FillWidth()
+	step := ui.Local(col, "ant.sample.feedback.msgkey", func() int { return 0 })
+	col.Children(func() {
+		// 相同 key 的提示就地更新（上传进度），完成后用 Dismiss 按 key 关闭。
+		ant.Button(c, "推进上传状态", ant.OnClick(func() {
+			switch *step {
+			case 0:
+				*step = 1
+				ant.Message(c, "上传中…", ant.MessageKey("upload"), ant.MessageDuration(-1))
+			case 1:
+				*step = 2
+				ant.Message(c, "上传完成", ant.MessageKey("upload"), ant.MessageType(ant.StatusSuccess))
+			default:
+				*step = 0
+				ant.Dismiss(c, "upload")
+			}
+		}))
+		ant.Button(c, "关闭全部提示", ant.OnClick(func() { ant.DismissAll(c) }))
+	})
+}
+
+// /sample
+
+// sample:notifykey
+func NotifyKeyDemo(c *ui.Context) {
+	col := ui.Column(c).FillWidth()
+	n := ui.Local(col, "ant.sample.feedback.notifykey", func() int { return 0 })
+	col.Children(func() {
+		ant.Button(c, "刷新同步状态", ant.OnClick(func() {
+			*n++
+			ant.Notify(c, "同步状态", fmt.Sprintf("已刷新 %d 次", *n), ant.NotifyKey("sync"))
+		}))
+	})
+}
+
+// /sample
+
+// sample:floattype
+func FloatTypeDemo(c *ui.Context) {
+	// 两个悬浮按钮用 FloatOffset 错开，避免都固定在窗口右下角而重叠。
+	ant.FloatButton(c, ant.FloatType(ant.FloatTypePrimary), ant.FloatIcon(ant.QuestionCircle),
+		ant.FloatTooltip("主色实底"), ant.FloatOffset(6, 24))
+	ant.FloatButton(c, ant.FloatDisabled(), ant.FloatTooltip("禁用状态"))
 }
 
 // /sample

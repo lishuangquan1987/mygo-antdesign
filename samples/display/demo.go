@@ -4,6 +4,8 @@ package display
 import (
 	_ "embed"
 	"fmt"
+	"image"
+	"image/color"
 
 	"github.com/egoist/mygo/ui"
 
@@ -298,7 +300,7 @@ func Demo() samples.WidgetDemo {
 			},
 			{
 				Title:       "默认空状态",
-				Description: "Empty 不传任何选项的默认形态。",
+				Description: "Empty 不传任何选项的默认形态；EmptyImage 自定义插画（此处用 Folder 图标替换默认插画）。",
 				Code:        samples.Extract(demoSrc, "emptydefault"),
 				View:        EmptyDefaultDemo,
 				Page:        "Empty",
@@ -365,6 +367,30 @@ func Demo() samples.WidgetDemo {
 				Code:        samples.Extract(demoSrc, "cardbodyonly"),
 				View:        CardBodyOnlyDemo,
 				Page:        "Card",
+			},
+			{
+				Title:       "头像图片",
+				Description: "AvatarImage 传入 *ui.Bitmap 显示图片头像（示例用 image.Image 现生成一张），不传时显示姓名首字母。",
+				Code:        samples.Extract(demoSrc, "avatarimage"),
+				View:        AvatarImageDemo,
+			},
+			{
+				Title:       "徽标颜色与封顶",
+				Description: "BadgeColor 自定义徽标底色（取主题语义色），BadgeOverflow 设置超过多少显示「N+」。",
+				Code:        samples.Extract(demoSrc, "badgecolor"),
+				View:        BadgeColorDemo,
+			},
+			{
+				Title:       "骨架动画",
+				Description: "SkeletonActive 开启呼吸动画（系统「减少动态效果」时自动保持静态）。",
+				Code:        samples.Extract(demoSrc, "skeletonactive"),
+				View:        SkeletonActiveDemo,
+			},
+			{
+				Title:       "折叠面板受控展开",
+				Description: "CollapseActiveKeys 把展开项绑定到调用方的 Key 列表（可做「全部展开 / 收起」），CollapseOnChange 报告变化。",
+				Code:        samples.Extract(demoSrc, "collapseactive"),
+				View:        CollapseActiveKeysDemo,
 			},
 		},
 	}
@@ -1018,7 +1044,8 @@ func Desc4Demo(c *ui.Context) {
 func EmptyDefaultDemo(c *ui.Context) {
 	col := ui.Column(c).FillWidth().AlignItems(ui.Center)
 	col.Children(func() {
-		ant.Empty(c)
+		// EmptyImage：自定义插画（替换默认 SVG，此处用 Folder 图标代替）。
+		ant.Empty(c, ant.EmptyImage(func() { ant.Icon(c, ant.Folder, ant.IconSize(48)) }))
 	})
 }
 
@@ -1150,6 +1177,66 @@ func CardBodyOnlyDemo(c *ui.Context) {
 			ant.Card(c, "", func() { ant.Paragraph(c, "无标题卡片一") })
 			ant.Card(c, "", func() { ant.Paragraph(c, "无标题卡片二") })
 		})
+	})
+}
+
+// /sample
+
+// sample:avatarimage
+func AvatarImageDemo(c *ui.Context) {
+	// 头像位图来自 *ui.Bitmap；示例用标准库现生成一张渐变图，真实应用中
+	// 图片来自文件 / 网络（见 ui.DecodeImage）。
+	img := image.NewRGBA(image.Rect(0, 0, 64, 64))
+	for y := 0; y < 64; y++ {
+		for x := 0; x < 64; x++ {
+			img.Set(x, y, color.RGBA{R: 255, G: uint8(x * 4), B: uint8(y * 4), A: 255})
+		}
+	}
+	avatar := ui.Local(ui.Column(c), "ant.sample.display.avatarbitmap", func() *ui.Bitmap {
+		return ui.NewBitmap(img)
+	})
+	ui.Row(c).Gap(c.Theme().Space(3)).Children(func() {
+		ant.Avatar(c, "图", ant.AvatarImage(*avatar))
+		ant.Avatar(c, "李双全")
+	})
+}
+
+// /sample
+
+// sample:badgecolor
+func BadgeColorDemo(c *ui.Context) {
+	t := c.Theme()
+	ui.Row(c).Gap(t.Space(4)).Children(func() {
+		ant.Badge(c, 5, func() { ant.Button(c, "消息") }, ant.BadgeColor(t.Success))
+		ant.Badge(c, 120, func() { ant.Button(c, "通知") }, ant.BadgeOverflow(999))
+	})
+}
+
+// /sample
+
+// sample:skeletonactive
+func SkeletonActiveDemo(c *ui.Context) {
+	ant.Skeleton(c, ant.SkeletonAvatar(), ant.SkeletonRows(3), ant.SkeletonActive())
+}
+
+// /sample
+
+// sample:collapseactive
+func CollapseActiveKeysDemo(c *ui.Context) {
+	col := ui.Column(c).FillWidth()
+	keys := ui.Local(col, "ant.sample.display.collapse", func() []string { return []string{"basic"} })
+	items := []ant.CollapseItem{
+		{Key: "basic", Header: "基础设置", Content: func() { ant.Paragraph(c, "名称、描述等基础信息。") }},
+		{Key: "advanced", Header: "高级设置", Content: func() { ant.Paragraph(c, "阈值、告警等高级选项。") }},
+	}
+	col.Children(func() {
+		ui.Row(c).Gap(c.Theme().Space(2)).Children(func() {
+			ant.Button(c, "全部展开", ant.OnClick(func() { *keys = []string{"basic", "advanced"} }))
+			ant.Button(c, "全部收起", ant.OnClick(func() { *keys = nil }))
+		})
+		ant.Collapse(c, items, ant.CollapseActiveKeys(keys), ant.CollapseOnChange(func(open []string) {
+			ant.Message(c, fmt.Sprintf("当前展开 %d 项", len(open)))
+		}))
 	})
 }
 

@@ -52,6 +52,16 @@
     `InputError()`、`ProgressShowText()`、`FormRule.PatternHint` 删除。
   - 取消导出：`TagColor` 类型、`BlueHover…GoldActive` / `PurpleColor` / `CyanColor` /
     `YellowColor` 仅亮色常量、`ErrorBgFilledHover`、`CSSVarName` / `CSSColor` / `CSSNumber`。
+  - **示例与 Gallery 作为参考**：新增「主题与本地化」示例分组（`Sub` 局部主题、`HighContrast`、
+    `WithFollowSystem`、`PresetColor`、`SetLocale`、`WithoutFocusRing` / `WithTextInverse`），其余分组补齐
+    1.0 新 API 示例（`MessageKey` / `Dismiss` / `DismissAll`、`NotifyKey`、`FloatType` / `FloatDisabled` /
+    `FloatOffset`、`AvatarImage`、`BadgeColor` / `BadgeOverflow`、`SkeletonActive`、`CollapseActiveKeys` /
+    `CollapseOnChange`、`SidebarSVGIcon`、`DropdownDelay`、`StepsError`、`CarouselCurrent` /
+    `CarouselOnChange`、`TableOf` + `TableSelectionOf`、`TableOnSort`、`RowJustify` / `RowAlign` / `RowWrap`、
+    `FlexGrow` / `GridGap`、`DividerTextCenter`、`TextType`、`BackButton` / `ForwardButton`、`DiffView`、
+    `ScrollBoth`、`MarkdownSyntax`、`MeterRange`、`SelectOf` 等），控件页 102 → 110、示例 317 → 344。新增示例覆盖守卫
+    `tools/docsite/coverage_test.go`：每个导出构造函数与 Option 型导出都必须在示例或 Gallery 中有用法，
+    白名单仅平台资源控件（`Video` / `WebView` / `NativeView`）与 `MarkdownLinkMenu`。
   - **文档与契约**：godoc 修正幽灵名（`RadioGroupItem` / `RangeSliderDouble` / `ImageEl`）与
     失实描述（Table「antd v5」、Masonry 分配算法、BackTop 重复段、`Combobox` 误写「输入过滤」、
     `Autocomplete` 重复示例）；`Table` / `Badge` / `Combobox` / `Tree` / `Breadcrumbs` / `RangeSlider` /

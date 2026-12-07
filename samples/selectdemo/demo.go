@@ -286,6 +286,13 @@ func Demo() samples.WidgetDemo {
 				View:        SelectGroupClearDemo,
 				Page:        "Select",
 			},
+			{
+				Title:       "泛型下拉",
+				Description: "SelectOf 以 {Label, Value} 解耦文案与取值，选中后直接写回枚举等强类型值。",
+				Code:        samples.Extract(demoSrc, "selectof"),
+				View:        SelectOfDemo,
+				Page:        "Select",
+			},
 		},
 	}
 }
@@ -810,6 +817,30 @@ func SelectGroupClearDemo(c *ui.Context) {
 			{Label: "其他", Options: []string{"成都", "西安"}},
 		}, ant.AllowClear())
 		ui.Text(c, "分组候选 + 右侧 × 可清空").TextColor(c.Theme().TextMuted)
+	})
+}
+
+// /sample
+
+// sample:selectof
+func SelectOfDemo(c *ui.Context) {
+	// 值与文案解耦：选中「测试」写回的是 env 枚举值，无需先转成字符串再反查。
+	type env int
+	const (
+		dev env = iota
+		test
+		prod
+	)
+	names := map[env]string{dev: "开发", test: "测试", prod: "生产"}
+	col := ui.Column(c).FillWidth().Gap(c.Theme().Space(1))
+	sel := ui.Local(col, "ant.sample.select.selectof", func() env { return test })
+	col.Children(func() {
+		ant.SelectOf(c, sel, []ant.SelectItem[env]{
+			{Label: "开发", Value: dev},
+			{Label: "测试", Value: test},
+			{Label: "生产", Value: prod},
+		}, ant.OnChange(func() { ant.Message(c, "切换到"+names[*sel]+"环境") }))
+		ui.Text(c, "当前环境："+names[*sel]).TextColor(c.Theme().TextMuted)
 	})
 }
 

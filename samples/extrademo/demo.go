@@ -209,7 +209,7 @@ func Demo() samples.WidgetDemo {
 			},
 			{
 				Title:       "多文件上传",
-				Description: "UploadMultiple + UploadMaxCount 限制数量与类型。",
+				Description: "UploadMultiple + UploadMaxCount 限制数量与类型；UploadOpenDialog 注入文件选择（示例中直接返回假路径）。",
 				Code:        samples.Extract(demoSrc, "uploadmulti"),
 				View:        UploadMultiDemo,
 				Page:        "Upload",
@@ -265,7 +265,7 @@ func Demo() samples.WidgetDemo {
 			},
 			{
 				Title:       "表格分页",
-				Description: "TablePageSize + TableCurrent 每页 3 行，页码切换。",
+				Description: "TablePageSize + TableCurrent 每页 3 行，页码切换；TableOnPageChange 监听翻页。",
 				Code:        samples.Extract(demoSrc, "tablepage"),
 				View:        TablePageDemo,
 				Page:        "Table",
@@ -297,6 +297,12 @@ func Demo() samples.WidgetDemo {
 				Code:        samples.Extract(demoSrc, "tableselp"),
 				View:        TableSelPageDemo,
 				Page:        "Table",
+			},
+			{
+				Title:       "走马灯受控页码",
+				Description: "CarouselCurrent 把当前页绑定到调用方的 *int（程序切页），CarouselOnChange 报告用户切页。",
+				Code:        samples.Extract(demoSrc, "carouselcurrent"),
+				View:        CarouselCurrentDemo,
 			},
 		},
 	}
@@ -748,6 +754,8 @@ func UploadMultiDemo(c *ui.Context) {
 			ant.UploadAcceptHint("仅图片"),
 			ant.UploadExtensions([]string{".png", ".jpg"}),
 			ant.UploadHint("最多 3 张，PNG / JPG"),
+			// UploadOpenDialog：注入文件选择（示例中直接返回假路径，不打开系统对话框）。
+			ant.UploadOpenDialog(func() []string { return []string{"/tmp/demo.png", "/tmp/demo2.png"} }),
 		)
 	})
 }
@@ -880,7 +888,9 @@ func TablePageDemo(c *ui.Context) {
 	col := ui.Column(c).FillWidth()
 	page := ui.Local(col, "ant.sample.ant.tablepage", func() int { return 1 })
 	col.Children(func() {
-		ant.Table(c, cols, rows, ant.TablePageSize(3), ant.TableCurrent(page))
+		// TableOnPageChange：点击页码时回调（示例中弹 Message 提示当前页）。
+		ant.Table(c, cols, rows, ant.TablePageSize(3), ant.TableCurrent(page),
+			ant.TableOnPageChange(func(p int) { ant.Message(c, fmt.Sprintf("翻到第 %d 页", p)) }))
 	})
 }
 
@@ -986,6 +996,36 @@ func TableSelPageDemo(c *ui.Context) {
 			ant.TableSelection(sel),
 			ant.TablePageSize(3), ant.TableCurrent(page))
 		ui.Textf(c, "已选 %d 人", sel.Len()).TextColor(c.Theme().TextMuted)
+	})
+}
+
+// /sample
+
+// sample:carouselcurrent
+func CarouselCurrentDemo(c *ui.Context) {
+	col := ui.Column(c).FillWidth()
+	cur := ui.Local(col, "ant.sample.ant.carouselcur", func() int { return 0 })
+	pages := []func(){
+		func() { ant.Title(c, "第一页", ant.H4) },
+		func() { ant.Title(c, "第二页", ant.H4) },
+		func() { ant.Title(c, "第三页", ant.H4) },
+	}
+	col.Children(func() {
+		// 页码由调用方持有：按钮直接改 *cur 即可切页；CarouselOnChange 报告用户切页。
+		ui.Row(c).Gap(c.Theme().Space(2)).Children(func() {
+			ant.Button(c, "上一页", ant.OnClick(func() {
+				if *cur > 0 {
+					*cur--
+				}
+			}))
+			ant.Button(c, "下一页", ant.OnClick(func() {
+				if *cur < len(pages)-1 {
+					*cur++
+				}
+			}))
+		})
+		ant.Carousel(c, pages, ant.CarouselCurrent(cur), ant.CarouselHeight(16),
+			ant.CarouselOnChange(func(i int) { ant.Message(c, fmt.Sprintf("切到第 %d 页", i+1)) }))
 	})
 }
 

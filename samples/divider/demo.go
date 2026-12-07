@@ -81,7 +81,7 @@ func Horizontal(c *ui.Context) {
 func WithTextDemo(c *ui.Context) {
 	col := ui.Column(c).FillWidth()
 	col.Children(func() {
-		ant.Divider(c, ant.DividerText("分割文字"))
+		ant.Divider(c, ant.DividerText("居中文字（默认）"), ant.DividerTextCenter())
 		ant.Paragraph(c, "Lorem ipsum dolor sit amet, consectetur adipiscing elit.")
 		ant.Divider(c, ant.DividerText("靠左文字"), ant.DividerTextLeft())
 		ant.Paragraph(c, "Lorem ipsum dolor sit amet, consectetur adipiscing elit.")

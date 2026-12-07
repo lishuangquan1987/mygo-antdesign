@@ -8,6 +8,7 @@ import (
 	"github.com/egoist/mygo/ui"
 	"github.com/egoist/mygo/ui/chart"
 	"github.com/egoist/mygo/ui/editor"
+	"github.com/egoist/mygo/ui/markdown/parser"
 	"github.com/egoist/mygo/ui/richtext"
 
 	"github.com/lishuangquan1987/mygo-antdesign/ant"
@@ -96,6 +97,36 @@ func Demo() samples.WidgetDemo {
 				Description: "无 antd 对应物：MyGo ui/netimage 子包适配——占位图加载完成后淡入（依赖网络，不纳入逐字节基线）。",
 				Code:        samples.Extract(demoSrc, "remoteimage"),
 				View:        RemoteImageDemo,
+			},
+			{
+				Title:       "路由前进 / 后退",
+				Description: "BackButton / ForwardButton 配合 ui.Router 的历史栈；示例用 ui.Local 持有路由并预置两条记录。",
+				Code:        samples.Extract(demoSrc, "backforward"),
+				View:        BackForwardDemo,
+			},
+			{
+				Title:       "差异视图 DiffView",
+				Description: "DiffView 对照两段文本（无 antd 对应物）；状态 DiffViewState 持有两个 editor.Buffer。",
+				Code:        samples.Extract(demoSrc, "diffview"),
+				View:        DiffViewDemo,
+			},
+			{
+				Title:       "双向滚动 ScrollBoth",
+				Description: "ScrollBoth 横向与纵向都可滚动（antd 靠 CSS overflow，无对应组件）。",
+				Code:        samples.Extract(demoSrc, "scrollboth"),
+				View:        ScrollBothDemo,
+			},
+			{
+				Title:       "Markdown 语法扩展",
+				Description: "MarkdownSyntax 开启 GFM 扩展（如表格），类型 MarkdownExtensions 是 parser.Extensions 的别名。",
+				Code:        samples.Extract(demoSrc, "markdownsyntax"),
+				View:        MarkdownSyntaxDemo,
+			},
+			{
+				Title:       "仪表量程 MeterRange",
+				Description: "MeterRange 设定仪表的量程（默认 0–100），超出 100 的取值需要显式放宽。",
+				Code:        samples.Extract(demoSrc, "meterrange"),
+				View:        MeterRangeDemo,
 			},
 		},
 	}
@@ -223,7 +254,9 @@ func GridViewDemo(c *ui.Context) {
 
 // sample:markdown
 func MarkdownDemo(c *ui.Context) {
-	ant.Markdown(c, "## 版本说明\n\n- 新增 `Toolbar` / `GridView`\n- 修正 **Select** 内边距\n\n> 详见 [MyGo 文档](https://github.com/egoist/mygo)\n")
+	// MarkdownOnLink：点击正文中的链接时回调（示例中弹 Message 提示，不打开外部浏览器）。
+	ant.Markdown(c, "## 版本说明\n\n- 新增 `Toolbar` / `GridView`\n- 修正 **Select** 内边距\n\n> 详见 [MyGo 文档](https://github.com/egoist/mygo)\n",
+		ant.MarkdownOnLink(func(url string) { ant.Message(c, "打开链接："+url) }))
 }
 
 // /sample
@@ -321,3 +354,70 @@ func RemoteImageDemo(c *ui.Context) {
 // RemoteImageURL 网络图片示例加载的地址。测试里会换成本地服务
 // （CI 无外网时下载会一直重试、帧不收敛），示例源码保持真实的用法。
 var RemoteImageURL = "https://avatars.githubusercontent.com/u/15365329?v=4"
+
+// sample:backforward
+func BackForwardDemo(c *ui.Context) {
+	col := ui.Column(c).FillWidth()
+	// 路由由调用方持有；BackButton / ForwardButton 操作它的历史栈。
+	rt := ui.Local(col, "ant.sample.native.router", func() *ui.Router {
+		r := ui.NewRouter("/")
+		r.Push("/inbox")
+		r.Push("/inbox/42")
+		return r
+	})
+	col.Children(func() {
+		ui.Row(c).Gap(c.Theme().Space(2)).AlignItems(ui.Center).Children(func() {
+			ant.BackButton(c, *rt)
+			ant.ForwardButton(c, *rt)
+			ant.TextMuted(c, "当前位置："+(*rt).Location())
+		})
+	})
+}
+
+// /sample
+
+// sample:diffview
+func DiffViewDemo(c *ui.Context) {
+	col := ui.Column(c).FillWidth()
+	st := ui.Local(col, "ant.sample.native.diff", func() *ant.DiffViewState {
+		return &ant.DiffViewState{
+			Old: editor.NewBuffer("const port = 8080\n// TODO: read from env"),
+			New: editor.NewBuffer("const port = 8081\n// TODO: read from env"),
+		}
+	})
+	col.Children(func() {
+		ant.DiffView(c, *st).Height(c.Theme().Space(24))
+	})
+}
+
+// /sample
+
+// sample:scrollboth
+func ScrollBothDemo(c *ui.Context) {
+	t := c.Theme()
+	// 内容比视口更宽、更高，两个方向都出现滚动条。
+	ant.ScrollBoth(c).Height(t.Space(22)).Children(func() {
+		ui.Box(c).Size(t.Space(80), t.Space(40)).Background(t.SurfaceHover).Children(func() {
+			ui.Text(c, "双向滚动区域").Padding(t.Space(4))
+		})
+	})
+}
+
+// /sample
+
+// sample:markdownsyntax
+func MarkdownSyntaxDemo(c *ui.Context) {
+	// GFM 扩展：表格、删除线、任务列表等（默认只有 CommonMark）。
+	ant.Markdown(c, "| 控件 | 状态 |\n| --- | --- |\n| Button | ✅ |\n| Table | ✅ |\n\n~~已废弃~~",
+		ant.MarkdownSyntax(parser.ExtTables))
+}
+
+// /sample
+
+// sample:meterrange
+func MeterRangeDemo(c *ui.Context) {
+	v := ui.Local(ui.Column(c), "ant.sample.native.meterrange", func() float64 { return 160 })
+	ant.Meter(c, *v, ant.MeterRange(0, 200), ant.MeterLevels(&ui.MeterLevels{Warning: 120, Critical: 180}))
+}
+
+// /sample

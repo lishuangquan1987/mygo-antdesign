@@ -30,14 +30,19 @@ func Watermark(c *ui.Context, text string, content func()) ui.Element {
 		size := internal.Rem(t, 0.9)
 		// antd 水印默认字色 rgba(0,0,0,0.15)；过低的 8% 在浅色底上几乎看不出。
 		col := t.Text.Alpha(0.15)
-		stepX := t.Space(30)
-		stepY := t.Space(18)
+		stepX := t.Space(26)
+		stepY := t.Space(12)
 		// 首行/首列从宿主左上角起排（不偏移半格）：宿主高度不足半格时
 		// （例如只包一行文字，22px < stepY/2=36px）原来循环一次都不执行，
 		// 水印整块不渲染，示例看起来像控件坏了。末行/末列用 y+size 判定，
 		// 保证字形不越出宿主矩形（TestWatermarkClipsToHost）。
-		for y := r.Y; y+size <= r.Y+r.H; y += stepY {
-			for x := r.X; x < r.X+r.W; x += stepX {
+		for row, y := 0, r.Y; y+size <= r.Y+r.H; row, y = row+1, y+stepY {
+			// 交错网格（antd gap 翻倍）：偶数行从左上角起排，奇数行右移半格。
+			x0 := r.X
+			if row%2 == 1 {
+				x0 += stepX / 2
+			}
+			for x := x0; x < r.X+r.W; x += stepX {
 				p.Text(x, y, text, size, col)
 			}
 		}
@@ -274,7 +279,7 @@ func Notification(c *ui.Context, open *bool, title, description string, opts ...
 			row.Children(func() {
 				// 类型图标：语义色圆环 + 字形（与 Alert 同一套画法）。
 				if cfg.typ != "" {
-					alertGlyph(c, cfg.typ, alertColor(t, cfg.typ))
+					alertGlyph(c, cfg.typ, alertColor(t, cfg.typ), t.Space(4))
 				}
 				body := ui.Column(c).Grow(1).Gap(t.Space(1))
 				body.Children(func() {

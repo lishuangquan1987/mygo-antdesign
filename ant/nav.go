@@ -290,6 +290,9 @@ func Dropdown(c *ui.Context, label string, items []MenuItem, opts ...DropdownOpt
 		anchor = ui.Row(c)
 		anchor.Children(func() {
 			btnOpts := []ControlOption{ButtonIcon(Down), ButtonIconPlacement(IconPlacementEnd)}
+			if cfg.disabled {
+				btnOpts = append(btnOpts, Disabled(true))
+			}
 			if cfg.trigger == TriggerClick {
 				btnOpts = append(btnOpts, OnClick(func() { *open = !*open }))
 			}
@@ -531,7 +534,7 @@ func Pagination(c *ui.Context, current *int, total int, opts ...PaginationOption
 		if cfg.showTotal {
 			if itemTotal > 0 {
 				ui.Text(c, Sprintf(Loc().PaginationTotalItemsFormat, itemTotal)).TextColor(t.TextMuted).
-					FontSize(t.FontSize).SingleLine()
+					FontSize(t.FontSize).Shrink(0).SingleLine()
 			} else {
 				ui.Text(c, Sprintf(Loc().PaginationTotalPagesFormat, pageCount)).TextColor(t.TextMuted).
 					FontSize(t.FontSize).SingleLine()
@@ -637,9 +640,9 @@ func pageWindow(cur, total int) []int {
 	add := func(p ...int) { out = append(out, p...) }
 	switch {
 	case cur <= 3:
-		add(1, 2, 3, 4, 0, total)
+		add(1, 2, 3, 4, 5, 0, total)
 	case cur >= total-2:
-		add(1, 0, total-3, total-2, total-1, total)
+		add(1, 0, total-4, total-3, total-2, total-1, total)
 	default:
 		add(1, 0, cur-1, cur, cur+1, 0, total)
 	}
@@ -849,7 +852,8 @@ func SidebarSection(c *ui.Context, title string, open *bool, fn func()) ui.Eleme
 				head.Background(internal.FillSecondary(t))
 			}
 			head.Children(func() {
-				ui.Text(c, title).TextColor(internal.TextTertiary(t)).FontSize(t.FontSize).SingleLine()
+				// 可折叠分区标题（antd SubMenu 标题）取 colorText；仅不可折叠分组才是灰色。
+				ui.Text(c, title).TextColor(t.Text).FontSize(t.FontSize).SingleLine()
 				arrow := Down
 				if *open {
 					arrow = Up

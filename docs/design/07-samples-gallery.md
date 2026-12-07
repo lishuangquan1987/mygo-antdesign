@@ -2,7 +2,7 @@
 
 > 对应需求：为**每一个控件**写示例，告诉别人怎么用，并展示不同主题、不同 size 的效果——像 WPF 的 MaterialDesignInXamlToolkit 示例程序那样，让人一眼看到每个控件的全部样子。
 >
-> 本文区分「已实现」与「规划」。当前实现：**110 个控件示例页**（14 个源分组 / 344 个片段聚合，每控件一页）+ 首页 + Gallery 侧栏（开始入口 / 分类 / 搜索 / 计数）+ 卡片流（代码复制 + `ui/editor` 只读代码视图）+ 控制条（主题/密度/尺寸/字号/品牌色/对比）+ 3 张 Gallery 级基线 + 1332 张逐示例基线（4 组合）。
+> 本文区分「已实现」与「规划」。当前实现：**108 个控件示例页**（14 个源分组 / 341 个片段聚合，每控件一页）+ 首页 + Gallery 侧栏（开始入口 / 分类 / 搜索 / 计数）+ 卡片流（代码复制 + `ui/editor` 只读代码视图）+ 控制条（主题/密度/尺寸/字号/品牌色/对比）+ 3 张 Gallery 级基线 + 1344 张逐示例基线（4 组合）。
 
 ## 1. 目标与体验参照
 
@@ -80,9 +80,9 @@ func All() []WidgetDemo
 
 尚未覆盖：文字 + 图标按钮、与 Popconfirm 组合的危险操作确认、标准/紧凑并排（当前只做了亮/暗并排）。
 
-### 4.1 示例分组 → 控件页（110 页）
+### 4.1 示例分组 → 控件页（108 页）
 
-源分组 14 个、片段 344 个；`samples/pages.go` 按「分组|片段标题 → 控件页名」映射表聚合为 **每控件一页**（同控件的多个片段合并，一个片段演示多个控件时展开为多页、共享同一代码与预览）。页名对齐 antd 官网英文控件名，MyGo 命名优先（DateInput/TimeInput/Autocomplete/Rating…）。
+源分组 14 个、片段 341 个；`samples/pages.go` 按「分组|片段标题 → 控件页名」映射表聚合为 **每控件一页**（同控件的多个片段合并，一个片段演示多个控件时展开为多页、共享同一代码与预览）。页名对齐 antd 官网英文控件名，MyGo 命名优先（DateInput/TimeInput/Autocomplete/Rating…）。
 
 | 源分组 | 片段 | 展开的控件页 |
 | --- | --- | --- |
@@ -91,7 +91,7 @@ func All() []WidgetDemo
 | `samples/typography` | 3 | Title / Paragraph / Code |
 | `samples/divider` | 4 | Divider（4 片段） |
 | `samples/layout` | 8 | Space / Flex / Grid / Splitter / SplitterPercent / SplitterVerticalPercent / SplitterVertical / FloatButton / Affix |
-| `samples/input` | 10 | Input（2 片段）/ TextArea / SearchInput / NumberInput / DateInput / TimeInput / Form / Autocomplete / ColorPicker / Mentions / Hyperlink / DecimalInput / SearchField / Stepper / TokenField / EditableText / Calendar |
+| `samples/input` | 10 | Input（2 片段）/ TextArea / SearchInput / NumberInput / DateInput / TimeInput / Form / Autocomplete / ColorPicker / Mentions / Link / DecimalInput / TokenField / EditableText / Calendar |
 | `samples/selectdemo` | 9 | Checkbox / Radio / Switch / Slider / Rating / Segmented / Select / Toggle / RangeSlider / ToggleGroup |
 | `samples/display` | 12 | Tag / Badge / Avatar / Card / Empty / Result / Skeleton / Statistic / Descriptions / Timeline / Collapse / List / Image / Collapsible / Accordion / Meter / Anchor / Masonry / BorderBeam |
 | `samples/table` | 1 | Table |
@@ -136,7 +136,7 @@ func All() []WidgetDemo
 | 能力 | 状态 | 说明 |
 | --- | --- | --- |
 | 组件总览（分类分区 + 组件卡片栅格） | ✅ | 对齐 ant.design/components 形制；侧栏「组件总览」进入，默认落地页 |
-| **每控件一页** | ✅ | `samples/pages.go` 把 14 组 / 344 片段聚合为 110 个控件页（页名对齐 antd 官网；MyGo 独有控件归「原生补充」分组并注明无 antd 对应物） |
+| **每控件一页** | ✅ | `samples/pages.go` 把 14 组 / 341 片段聚合为 108 个控件页（页名对齐 antd 官网；MyGo 独有控件归「原生补充」分组并注明无 antd 对应物） |
 | 侧栏按 `Category` 分组 | ✅ | 7 个分类（通用/布局/导航/数据录入/数据展示/反馈/其他，对齐 antd 官网） |
 | 侧栏搜索 / 过滤 | ✅ | 匹配控件名、简介与分类名 |
 | 分类计数（每分类控件数） | ✅ | 分类标题行尾显示控件数量 |
@@ -146,7 +146,7 @@ func All() []WidgetDemo
 | 亮/暗并排 | ✅ | 顶部「亮暗对比」 |
 | 代码复制按钮 | ✅ | `c.WriteClipboard` |
 | 代码高亮（`ui/editor` 只读） | ✅ | `ui/editor` 只读视图（语法高亮 + 行号 + 复制；「展开代码」时按需构建） |
-| 逐示例截图 | ✅ | 1332 张（4 组合 × 333 示例，`samples/testdata/golden/controls/`，含平台 manifest） |
+| 逐示例截图 | ✅ | 1344 张（4 组合 × 336 示例，`samples/testdata/golden/controls/`，含平台 manifest；画布为容器白底 + 16px 内边距） |
 
 ### 5.3 本地构建与运行
 

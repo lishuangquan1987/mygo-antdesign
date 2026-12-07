@@ -86,21 +86,14 @@ func Demo() samples.WidgetDemo {
 				View:        ColorWellDemo,
 			},
 			{
-				Title:       "搜索字段",
-				Description: "SearchField 原生搜索框：放大镜、清除与 Esc。",
-				Code:        samples.Extract(demoSrc, "searchfield"),
-				View:        SearchFieldDemo,
-				Page:        "SearchField",
-			},
-			{
-				Title:       "步进器",
-				Description: "Stepper 上下箭头调整数值，限定在 0–10。",
+				Title:       "数字步进（NumberInput）",
+				Description: "NumberInput 的上下箭头按 NumberStep 步进，范围由 NumberRange 限定为 0–10。",
 				Code:        samples.Extract(demoSrc, "stepper"),
-				View:        StepperDemo,
-				Page:        "Stepper",
+				View:        NumberStepperDemo,
+				Page:        "NumberInput",
 			},
 			{
-				Title:       "提及",
+				Title:       "提及（Mentions）",
 				Description: "Mentions 输入 @ 弹出候选，选中后插入。",
 				Code:        samples.Extract(demoSrc, "mentions"),
 				View:        MentionsDemo,
@@ -198,7 +191,7 @@ func Demo() samples.WidgetDemo {
 			},
 			{
 				Title:       "数字输入尺寸",
-				Description: "NumberInput 支持三档尺寸与禁用。",
+				Description: "NumberInput 小 / 大两档尺寸与禁用（中档为默认）。",
 				Code:        samples.Extract(demoSrc, "numsize"),
 				View:        NumSizeDemo,
 				Page:        "NumberInput",
@@ -212,21 +205,21 @@ func Demo() samples.WidgetDemo {
 			},
 			{
 				Title:       "日期尺寸",
-				Description: "DateInput 三档尺寸。",
+				Description: "DateInput 小 / 大两档尺寸（中档为默认）。",
 				Code:        samples.Extract(demoSrc, "datesize"),
 				View:        DateSizeDemo,
 				Page:        "DateInput",
 			},
 			{
 				Title:       "时间尺寸",
-				Description: "TimeInput 三档尺寸。",
+				Description: "TimeInput 小 / 大两档尺寸（中档为默认）。",
 				Code:        samples.Extract(demoSrc, "timesize"),
 				View:        TimeSizeDemo,
 				Page:        "TimeInput",
 			},
 			{
 				Title:       "搜索框尺寸",
-				Description: "SearchInput 同样支持尺寸档。",
+				Description: "SearchInput 小 / 大两档尺寸（中档为默认）。",
 				Code:        samples.Extract(demoSrc, "searchsize"),
 				View:        SearchSizeDemo,
 				Page:        "SearchInput",
@@ -421,10 +414,13 @@ func SearchDemo(c *ui.Context) {
 func States(c *ui.Context) {
 	col := ui.Column(c).FillWidth().Gap(c.Theme().Space(2))
 	v := ui.Local(col, "ant.sample.input.states", func() string { return "" })
+	// 禁用态单独绑定一个空值：占位文字「禁用状态」不会与其他框共享的内容冲突。
+	disabled := ui.Local(col, "ant.sample.input.states.disabled", func() string { return "" })
 	col.Children(func() {
 		ant.TextInput(c, v, ant.Size(ant.Large), ant.Placeholder("大号"))
 		ant.TextInput(c, v, ant.Placeholder("默认"))
 		ant.PasswordInput(c, v, ant.Size(ant.Small), ant.Placeholder("密码"))
+		ant.TextInput(c, disabled, ant.Disabled(true), ant.Placeholder("禁用状态"))
 		ant.TextInput(c, v, ant.Placeholder("金额"), ant.InputPrefix(func() {
 			ui.Text(c, "¥").TextColor(c.Theme().TextMuted)
 		}))
@@ -539,7 +535,12 @@ func MentionsDemo(c *ui.Context) {
 	reply := ui.Local(host, "ant.sample.input.mentions", func() string { return "" })
 	host.Children(func() {
 		ant.Mentions(c, reply, []string{"张三", "李四", "王五"})
-		ant.Paragraph(c, "输入 @ 触发候选；当前值："+*reply, ant.TextSecondary())
+		// 空值显示「—」，避免出现「当前值：」这种悬空冒号。
+		val := *reply
+		if val == "" {
+			val = "—"
+		}
+		ant.Paragraph(c, "输入 @ 触发候选；当前值："+val, ant.TextSecondary())
 	})
 }
 
@@ -633,7 +634,7 @@ func PreSuffixDemo(c *ui.Context) {
 				ui.Text(c, "https://").TextColor(c.Theme().TextMuted)
 			}),
 			ant.InputSuffix(func() {
-				ui.Text(c, "元").TextColor(c.Theme().TextMuted)
+				ui.Text(c, ".cn").TextColor(c.Theme().TextMuted)
 			}),
 		)
 		ant.TextInput(c, price,
@@ -837,24 +838,13 @@ func OnChangedDemo(c *ui.Context) {
 
 // /sample
 
-// sample:searchfield
-func SearchFieldDemo(c *ui.Context) {
-	col := ui.Column(c).FillWidth()
-	q := ui.Local(col, "ant.sample.input.searchfield.q", func() string { return "" })
-	col.Children(func() {
-		ant.SearchField(c, q)
-	})
-}
-
-// /sample
-
 // sample:stepper
-func StepperDemo(c *ui.Context) {
-	// 不 FillWidth：步进器保持自然宽度，与其他 Stepper 示例观感一致。
+func NumberStepperDemo(c *ui.Context) {
+	// 不 FillWidth：数字输入框保持自然宽度。
 	col := ui.Column(c)
 	n := ui.Local(col, "ant.sample.input.stepper.n", func() float64 { return 3 })
 	col.Children(func() {
-		ant.Stepper(c, n, ant.NumberRange(0, 10))
+		ant.NumberInput(c, n, ant.NumberRange(0, 10), ant.NumberStep(1))
 	})
 }
 
@@ -1003,6 +993,8 @@ func FormGroupsDemo(c *ui.Context) {
 	host := ui.Column(c).FillWidth()
 	name := ui.Local(host, "ant.sample.input.fg.name", func() string { return "" })
 	city := ui.Local(host, "ant.sample.input.fg.city", func() string { return "上海" })
+	// 备注单独一个 Local：与姓名共用时，两处输入会互相同步。
+	note := ui.Local(host, "ant.sample.input.fg.note", func() string { return "" })
 	host.Children(func() {
 		ant.Form(c, func() {
 			ant.Fieldset(c, "基本信息", func() {
@@ -1015,7 +1007,7 @@ func FormGroupsDemo(c *ui.Context) {
 			})
 			ant.Fieldset(c, "偏好设置", func() {
 				ant.FormItem(c, "备注", func() {
-					ant.TextInput(c, name, ant.Placeholder("可选"))
+					ant.TextInput(c, note, ant.Placeholder("可选"))
 				}, ant.FormItemHelp("最多 200 字"))
 			})
 		}, ant.FormLayout(ant.FormLayoutHorizontal), ant.FormLabelWidth(20))

@@ -51,7 +51,7 @@ type controlConfig struct {
 	// unCheckedChildren），12px 反色。
 	checkedText, uncheckedText string
 
-	// —— 数值类（Stepper / StepSlider / RangeSlider / NumberInput）的区间与步长；
+	// —— 数值类（NumberInput / Slider / RangeSlider）的区间与步长；
 	// 未显式设置时 numberBounds() 回退到 0–100、步长 1。——
 	numRange bool
 	lo, hi   float64

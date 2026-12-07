@@ -145,8 +145,8 @@ func Collapse(c *ui.Context, items []CollapseItem, opts ...CollapseOption) ui.El
 	host.Children(func() {
 		for i, it := range items {
 			it := it
-			if i > 0 {
-				// 项之间的分隔线（1px，从主题单位派生）。
+			if i > 0 && !cfg.ghost {
+				// 项之间的分隔线（1px，从主题单位派生）；ghost 模式不画。
 				line := ui.Box(c).FillWidth().Height(t.Space(1) / 4).Background(t.Border)
 				line.Children(func() {})
 			}
@@ -156,6 +156,9 @@ func Collapse(c *ui.Context, items []CollapseItem, opts ...CollapseOption) ui.El
 			head := ui.ButtonBase(c).FillWidth().
 				Padding(t.Space(3), t.Space(4)).
 				Background(internal.FillAlter(t))
+			if cfg.ghost {
+				head.Background(ui.Transparent)
+			}
 			if head.Hovered() {
 				head.Background(internal.FillSecondary(t))
 			}

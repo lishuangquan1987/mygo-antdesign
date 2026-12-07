@@ -153,7 +153,9 @@ func buttonDisabled(t *ui.Theme, variant string) buttonPalette {
 		border = bg
 		p.BorderWidth = 0
 	case "solid":
-		border = bg
+		// antd 6 禁用态对所有变体统一 colorBorderDisabled 描边；实底禁用为浅灰底 + 灰描边，
+		// 否则在同色背景上只剩文字、看不出按钮轮廓。
+		border = t.Border
 	case "dashed":
 		p.Dashed = true
 	}

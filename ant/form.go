@@ -258,13 +258,13 @@ func FormItem(c *ui.Context, label string, fn func(), opts ...FormItemOption) ui
 
 	item := ui.Column(c).FillWidth().
 		Gap(t.Space(1)).
-		Margin(0, 0, t.Space(6), 0)
+		Margin(0, 0, t.Space(3), 0) // 与 ui.Form 的 Gap(12) 合计 24px（antd marginBottom LG）
 
 	// 标签行：水平表单右对齐并定宽；纵向表单靠左、占满一行。
 	labelRow := func(c *ui.Context) ui.Element {
 		row := ui.Row(c).AlignItems(ui.Center).Gap(t.Space(1))
 		if fc.layout == FormLayoutHorizontal {
-			row.Width(t.Space(fc.labelWidth)).Justify(ui.End)
+			row.Width(t.Space(fc.labelWidth)).Height(internal.ControlHeight(t, Middle)).Justify(ui.End)
 		}
 		row.Children(func() {
 			// antd 必填星号在标签文字之前（label 的 ::before），星号后留
@@ -310,7 +310,8 @@ func FormItem(c *ui.Context, label string, fn func(), opts ...FormItemOption) ui
 	}
 
 	if fc.layout == FormLayoutHorizontal {
-		// 水平：左标签 + 右侧控件列（标签与控件顶部对齐）。
+		// 水平：左标签 + 右侧控件列；标签行高 = 控件高度并垂直居中（antd label
+		// height: controlHeight），与控件对齐而不随帮助文字下沉。
 		item.Gap(t.Space(0))
 		item.Children(func() {
 			row := ui.Row(c).FillWidth().AlignItems(ui.Start).Gap(t.Space(2))

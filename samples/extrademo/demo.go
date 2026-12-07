@@ -124,13 +124,6 @@ func Demo() samples.WidgetDemo {
 				Page:        "ColorPicker",
 			},
 			{
-				Title:       "步进范围",
-				Description: "Stepper 限定上下限与步长。",
-				Code:        samples.Extract(demoSrc, "stepperrange"),
-				View:        StepperDemo2,
-				Page:        "Stepper",
-			},
-			{
 				Title:       "小数范围",
 				Description: "DecimalInput 用字符串上下限约束精度。",
 				Code:        samples.Extract(demoSrc, "decimalrange"),
@@ -160,7 +153,7 @@ func Demo() samples.WidgetDemo {
 			},
 			{
 				Title:       "数量徽标",
-				Description: "Badge 包裹图标按钮展示未读数。",
+				Description: "Badge 包裹文字按钮展示未读数。",
 				Code:        samples.Extract(demoSrc, "badgenum"),
 				View:        BadgeNumDemo,
 				Page:        "Badge",
@@ -509,7 +502,9 @@ func SliderStepDemo(c *ui.Context) {
 	col := ui.Column(c).FillWidth()
 	v := ui.Local(col, "ant.sample.ant.sliderstep", func() float64 { return 30 })
 	col.Children(func() {
-		ant.Slider(c, v, 0, 100, ant.NumberStep(10)).FillWidth()
+		// SliderMarks：在滑轨下方标出刻度（步进吸附与刻度是两件事，需分别声明）。
+		ant.Slider(c, v, 0, 100, ant.NumberStep(10),
+			ant.SliderMarks(map[float64]string{0: "0", 30: "30", 100: "100"})).FillWidth()
 	})
 }
 
@@ -572,7 +567,7 @@ func StepperDemo2(c *ui.Context) {
 	col := ui.Column(c)
 	v := ui.Local(col, "ant.sample.ant.stepper2", func() float64 { return 5 })
 	col.Children(func() {
-		ant.Stepper(c, v, ant.NumberRange(0, 10))
+		ant.NumberInput(c, v, ant.NumberRange(0, 10), ant.NumberStep(1))
 	})
 }
 
@@ -680,6 +675,8 @@ func TableSizeDemo(c *ui.Context) {
 	col := ui.Column(c).FillWidth().Gap(c.Theme().Space(3))
 	col.Children(func() {
 		ant.Table(c, cols, rows, ant.TableSize(ant.Small))
+		// 不传 TableSize 即默认（中）档。
+		ant.Table(c, cols, rows)
 		ant.Table(c, cols, rows, ant.TableSize(ant.Large))
 	})
 }
@@ -751,7 +748,7 @@ func UploadMultiDemo(c *ui.Context) {
 		ant.Upload(c, files,
 			ant.UploadMultiple(),
 			ant.UploadMaxCount(3),
-			ant.UploadAcceptHint("仅图片"),
+			ant.UploadAcceptHint("PNG / JPG"),
 			ant.UploadExtensions([]string{".png", ".jpg"}),
 			ant.UploadHint("最多 3 张，PNG / JPG"),
 			// UploadOpenDialog：注入文件选择（示例中直接返回假路径，不打开系统对话框）。
@@ -768,7 +765,7 @@ func UploadHintDemo(c *ui.Context) {
 	files := ui.Local(col, "ant.sample.ant.uploadhint", func() []ant.UploadFile { return nil })
 	col.Children(func() {
 		ant.Upload(c, files,
-			ant.UploadAcceptHint("仅 PDF"),
+			ant.UploadAcceptHint("PDF"),
 			ant.UploadExtensions([]string{".pdf"}),
 			ant.UploadHint("单个文件不超过 10 MB"),
 		)
@@ -1012,17 +1009,26 @@ func CarouselCurrentDemo(c *ui.Context) {
 	}
 	col.Children(func() {
 		// 页码由调用方持有：按钮直接改 *cur 即可切页；CarouselOnChange 报告用户切页。
+		// 已在首页 / 末页时对应按钮置灰，避免点了没有反应。
+		prev := []ant.ControlOption{ant.OnClick(func() {
+			if *cur > 0 {
+				*cur--
+			}
+		})}
+		if *cur == 0 {
+			prev = append(prev, ant.Disabled(true))
+		}
+		next := []ant.ControlOption{ant.OnClick(func() {
+			if *cur < len(pages)-1 {
+				*cur++
+			}
+		})}
+		if *cur == len(pages)-1 {
+			next = append(next, ant.Disabled(true))
+		}
 		ui.Row(c).Gap(c.Theme().Space(2)).Children(func() {
-			ant.Button(c, "上一页", ant.OnClick(func() {
-				if *cur > 0 {
-					*cur--
-				}
-			}))
-			ant.Button(c, "下一页", ant.OnClick(func() {
-				if *cur < len(pages)-1 {
-					*cur++
-				}
-			}))
+			ant.Button(c, "上一页", prev...)
+			ant.Button(c, "下一页", next...)
 		})
 		ant.Carousel(c, pages, ant.CarouselCurrent(cur), ant.CarouselHeight(16),
 			ant.CarouselOnChange(func(i int) { ant.Message(c, fmt.Sprintf("切到第 %d 页", i+1)) }))

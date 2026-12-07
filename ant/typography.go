@@ -227,7 +227,8 @@ func withCopyAction(c *ui.Context, text ui.Element, cfg *paraConfig, s string) u
 			btn := ui.ButtonBase(c).Size(t.Space(4), t.Space(4)).Radius(t.Radius).Center().
 				Label(tip)
 			if !row.Hovered() && !*copied {
-				btn.Opacity(0)
+				// antd copy 操作常显（colorIcon），悬停变深；不再默认隐藏。
+				btn.Opacity(0.45)
 			} else if btn.Hovered() {
 				color = t.Text
 			}

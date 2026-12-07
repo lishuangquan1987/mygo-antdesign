@@ -162,7 +162,8 @@ func ColorVariant(c *ui.Context) {
 	col := ui.Column(c).Gap(c.Theme().Space(3))
 	col.Children(func() {
 		for _, v := range variants {
-			row := ui.Row(c).Gap(c.Theme().Space(2)).AlignItems(ui.Center)
+			// Wrap：画布不够宽时整列换行，避免第 6 列（青）被裁掉。
+			row := ui.Row(c).Gap(c.Theme().Space(2)).AlignItems(ui.Center).Wrap()
 			row.Children(func() {
 				// 标签列定宽右对齐：各变体名称长短不一，不定宽会让每行首列
 				// 按钮左边缘左右跳动，矩阵看起来是歪的。

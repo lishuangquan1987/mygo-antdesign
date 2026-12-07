@@ -189,7 +189,7 @@ func Rating(c *ui.Context, value *int, max int, opts ...ControlOption) ui.Elemen
 	}
 	t := c.Theme()
 	size := t.Space(5) // antd starSize = controlHeight × 0.625 = 20
-	row := ui.Row(c).Gap(t.Space(1)).Role(ui.RoleSlider)
+	row := ui.Row(c).AlignSelf(ui.Start).Gap(t.Space(1)).Role(ui.RoleSlider)
 	if cfg.label != "" {
 		row.Label(cfg.label)
 	} else {
@@ -223,7 +223,8 @@ func Rating(c *ui.Context, value *int, max int, opts ...ControlOption) ui.Elemen
 					filled, color = i <= hover, antdYellow
 				}
 				if cfg.disabled {
-					color = internal.TextDisabled(t)
+					// antd Rate 禁用只禁交互：实星仍是 yellow-6、空星 colorFillContent，
+					// 评分值保持可辨识。
 					filled = i < *value
 				}
 				path := rateStarPath(r)
@@ -236,7 +237,8 @@ func Rating(c *ui.Context, value *int, max int, opts ...ControlOption) ui.Elemen
 		}
 	})
 	if cfg.disabled {
-		row.Disabled(true)
+		// antd Rate 禁用不整体淡出（保留 yellow-6 实星），只禁止交互。
+		row.Disabled(true).DimDisabled(false)
 	}
 	return row
 }

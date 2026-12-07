@@ -13,7 +13,7 @@
 4. 提供标准与紧凑两套密度（上位机 / IDE 场景）。
 5. 每个控件配可运行示例（不同主题/尺寸/密度/状态），由 Gallery 展示。
 
-当前状态：**v0.7.1 已发布，1.0 API 定稿进行中（逐控件审核与改名台账见 `docs/design/14-api-review-1.0.md`）**——`ant`（唯一包，控件 / 主题 / 缺口控件 / 图标的实现都在其中）、`samples/`、`gallery/` 均已落地并持续扩展（141 个控件构造函数、14 个示例分组 / 344 个示例片段）。先读 `AGENTS.md` 本文件、`docs/design/06-development-plan.md`（含 WBS 状态与进度章节）与现有控件实现风格再动手；文档中的「状态」列必须与代码一致，不要写成已完成。
+当前状态：**v0.7.1 已发布，1.0 API 定稿进行中（逐控件审核与改名台账见 `docs/design/14-api-review-1.0.md`）**——`ant`（唯一包，控件 / 主题 / 缺口控件 / 图标的实现都在其中）、`samples/`、`gallery/` 均已落地并持续扩展（139 个控件构造函数、14 个示例分组 / 341 个示例片段）。先读 `AGENTS.md` 本文件、`docs/design/06-development-plan.md`（含 WBS 状态与进度章节）与现有控件实现风格再动手；文档中的「状态」列必须与代码一致，不要写成已完成。
 
 ## 2. 必须遵守的硬规则
 
@@ -50,7 +50,7 @@
   `XxxOption`。
 - **参数规则**：只把「必要状态」（`&value` 指针、`label`、`columns`、`n`、`item` 回调）放位置参数，
   **最多 3 个**；可选的取值范围、步长、外观、行为一律走 Option（如 `NumberInput(c, &v,
-  ant.NumberRange(0, 100), ant.NumberStep(5))`、`Stepper(c, &n, ant.NumberRange(0, 10))`）。
+  ant.NumberRange(0, 100), ant.NumberStep(5))`、`Meter(c, 72, ant.MeterRange(0, 200))`）。
   新增构造函数若需要第 4 个位置参数，说明该状态其实可选，应做成 Option。
 - 控件返回 `ui.Element`，与 MyGo 组合方式一致。
 - 有状态项用 `*T` 绑定 + `ui.Local`，与 MyGo 原生一致。

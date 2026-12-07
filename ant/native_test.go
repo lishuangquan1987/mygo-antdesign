@@ -13,8 +13,6 @@ func TestNativeWrappersRender(t *testing.T) {
 	date := time.Date(2026, 11, 27, 0, 0, 0, 0, time.Local)
 	tokens := []string{"Go"}
 	amount := "12.30"
-	query := ""
-	count := float64(3)
 	name := "旧名字"
 	open := true
 	general := false
@@ -24,8 +22,6 @@ func TestNativeWrappersRender(t *testing.T) {
 		col.Children(func() {
 			ant.Link(c, "查看文档", "https://example.com")
 			ant.DecimalInput(c, &amount, ant.DecimalBounds("0", "1000000", "0.01"))
-			ant.SearchField(c, &query)
-			ant.Stepper(c, &count, ant.NumberRange(0, 100))
 			ant.Calendar(c, &date)
 			ant.TokenField(c, &tokens, []string{"Go", "GUI"})
 			ant.EditableText(c, &name)

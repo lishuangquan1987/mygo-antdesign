@@ -46,7 +46,8 @@ func Transfer(c *ui.Context, right *[]string, items []TransferItem, opts ...Cont
 		rightTitle = Loc().TransferRightTitle
 	}
 
-	host := ui.Row(c).Gap(t.Space(3)).AlignItems(ui.Start)
+	// 两列等高（antd Transfer 列表固定高度、容器 align-items: stretch）。
+	host := ui.Row(c).Gap(t.Space(3)).AlignItems(ui.Stretch)
 	chosen := ui.Local(host, "ant.extra.transfer.chosen", func() map[string]bool {
 		return map[string]bool{}
 	})

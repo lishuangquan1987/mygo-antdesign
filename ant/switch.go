@@ -31,6 +31,7 @@ func switchControl(c *ui.Context, on *bool, cfg *controlConfig) ui.Element {
 	}
 	track := ui.ButtonBase(c).
 		MinWidth(minW).
+		AlignSelf(ui.Start). // 行内控件：Column 中不被交叉轴拉伸
 		Height(h).
 		Padding(0, t.Space(0.5)).
 		Radius(h / 2).

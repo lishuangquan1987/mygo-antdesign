@@ -93,7 +93,7 @@ func Upload(c *ui.Context, files *[]UploadFile, opts ...UploadOption) ui.Element
 			grid.Children(func() {
 				for i, f := range *files {
 					i := i
-					cell := ui.ButtonBase(c).Size(t.Space(20), t.Space(20)).
+					cell := ui.ButtonBase(c).Size(t.Space(26), t.Space(26)).
 						Radius(t.Radius).Border(1, t.Border).
 						Background(t.Surface).Center().Label(Sprintf(Loc().UploadRemoveFormat, f.Name))
 					cell.Children(func() {
@@ -116,13 +116,15 @@ func Upload(c *ui.Context, files *[]UploadFile, opts ...UploadOption) ui.Element
 						fireUpload(cfg, files)
 					}
 				}
-				add := ui.ButtonBase(c).Size(t.Space(20), t.Space(20)).
-					Radius(t.Radius).Border(1, t.Border).Center().Label(Loc().UploadClick)
+				// antd picture-card 上传格：1px 虚线描边 + colorFillAlter 底、主色上传图标。
+				add := ui.ButtonBase(c).Size(t.Space(26), t.Space(26)).
+					Radius(t.Radius).Border(1, t.Border).BorderStyle(ui.BorderDashed).
+					Background(internal.FillAlter(t)).Center().Label(Loc().UploadClick)
 				add.Children(func() {
 					body := ui.Column(c).AlignItems(ui.Center).Gap(t.Space(1))
 					body.Children(func() {
-						Icon(c, IconUpload, IconSize(t.Space(6)), IconColor(t.TextMuted))
-						ui.Text(c, Loc().UploadText).TextColor(t.TextMuted).FontSize(internal.FontText(t, 0.86))
+						Icon(c, IconUpload, IconSize(t.Space(7.5)), IconColor(t.Accent))
+						ui.Text(c, Loc().UploadText).TextColor(t.Text).FontSize(internal.FontText(t, 0.86))
 					})
 				})
 				if add.Hovered() {
@@ -186,7 +188,8 @@ func Upload(c *ui.Context, files *[]UploadFile, opts ...UploadOption) ui.Element
 			}
 			row.Children(func() {
 				Icon(c, File, IconSize(t.Space(4)), IconColor(t.TextMuted))
-				ui.Text(c, f.Name).TextColor(t.Text).FontSize(t.FontSize)
+				// 名称占满剩余宽度，操作按钮靠右（antd .ant-upload-list-item-actions）。
+				ui.Text(c, f.Name).TextColor(t.Text).FontSize(t.FontSize).Grow(1).SingleLine()
 				x := ui.ButtonBase(c).Size(t.Space(5), t.Space(5)).Radius(t.Radius * 0.67).Center().Label(Sprintf(Loc().UploadRemoveFormat, f.Name))
 				if x.Hovered() {
 					x.Background(t.Danger.Mix(t.Surface, 0.86))

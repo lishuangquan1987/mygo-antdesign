@@ -41,9 +41,7 @@ func alertColor(t *ui.Theme, typ Status) ui.Color {
 
 // alertGlyph 绘制级别图标（antd 默认 outlined 图标：CheckCircleOutlined 等）：
 // 1.5px 语义色圆环 + 居中的勾 / 叉 / 感叹号 / 信息点。
-func alertGlyph(c *ui.Context, typ Status, fg ui.Color) {
-	t := c.Theme()
-	size := t.Space(4)
+func alertGlyph(c *ui.Context, typ Status, fg ui.Color, size float32) {
 	g := ui.Box(c).Size(size, size).Center()
 	g.Draw(func(p *ui.Painter, r ui.Rect) {
 		p.Stroke(ui.Rect{X: r.X + 0.75, Y: r.Y + 0.75, W: r.W - 1.5, H: r.H - 1.5}, fg, r.W/2, 1.5)
@@ -130,30 +128,37 @@ func Alert(c *ui.Context, title string, opts ...AlertOption) ui.Element {
 	host.Children(func() {
 		padV := t.Space(2)
 		radius := t.Radius + t.Space(0.5)
+		borderW := float32(1)
 		if cfg.banner {
-			padV = t.Space(1)
-			radius = 0
+			// antd banner：无描边、无圆角，内边距与常规 Alert 一致（可无缝堆叠）。
+			radius, borderW = 0, 0
 		}
 		// antd Alert：内边距 8px 12px、圆角 8、底色 colorXxxBg（色板 1 号）、
 		// 描边 colorXxxBorder（色板 3 号）、16px outlined 语义色图标。
+		// 带描述时（with-description）：图标与关闭按钮顶对齐（flex-start），
+		// 标题 fontSizeLG 16px、图标 20px。
+		align, titleSize, iconSize := ui.Center, t.FontSize, t.Space(4)
+		if cfg.description != "" {
+			align, titleSize, iconSize = ui.Start, internal.Rem(t, 1.14), t.Space(5)
+		}
 		el := ui.Row(c).FillWidth().
 			Padding(padV, t.Space(3)).
 			Gap(t.Space(2)).
 			Radius(radius).
 			Background(BgColor(t, color)).
-			Border(1, BorderColor(t, color)).
-			AlignItems(ui.Center)
+			Border(borderW, BorderColor(t, color)).
+			AlignItems(align)
 		el.Children(func() {
 			if cfg.showIcon {
-				// 16px 语义色字形（antd 默认 outlined 图标）。
-				badge := ui.Box(c).Size(t.Space(4), t.Space(4)).Shrink(0).Center()
+				// 语义色字形（antd 默认 outlined 图标）。
+				badge := ui.Box(c).Size(iconSize, iconSize).Shrink(0).Center()
 				badge.Children(func() {
-					alertGlyph(c, cfg.typ, color)
+					alertGlyph(c, cfg.typ, color, iconSize)
 				})
 			}
 			body := ui.Column(c).Grow(1).Gap(t.Space(1))
 			body.Children(func() {
-				ui.Text(c, title).TextColor(t.Text).FontSize(t.FontSize)
+				ui.Text(c, title).TextColor(t.Text).FontSize(titleSize)
 				if cfg.description != "" {
 					// antd：描述 14px colorTextDescription。
 					ui.Text(c, cfg.description).TextColor(internal.TextTertiary(t)).FontSize(t.FontSize)
@@ -391,7 +396,7 @@ func antToastViewport(c *ui.Context) {
 				case string(StatusWarning):
 					color, typ = t.Warning, StatusWarning
 				}
-				alertGlyph(c, typ, color)
+				alertGlyph(c, typ, color, t.Space(4))
 				ui.Text(c, msg.Title).TextColor(t.Text).FontSize(t.FontSize).SingleLine()
 			})
 		}
@@ -464,12 +469,34 @@ func Notify(c *ui.Context, title, description string, opts ...NotifyOption) stri
 type ProgressOption func(*progressConfig)
 
 type progressConfig struct {
-	showText bool
-	status   Status
+	showText  bool
+	status    Status
+	statusSet bool // 显式设置过状态；否则 value ≥ 100 自动进入 success（antd）
 }
 
 // ProgressHideText 隐藏条尾百分比（antd showInfo={false}；默认显示）。
 func ProgressHideText() ProgressOption { return func(c *progressConfig) { c.showText = false } }
+
+// progressStatus 生效的状态：未显式设置时 value ≥ 100 自动为 success（antd）。
+func progressStatus(cfg *progressConfig, value float64) Status {
+	if !cfg.statusSet && value >= 100 {
+		return StatusSuccess
+	}
+	return cfg.status
+}
+
+// statusBadge 线形进度条的状态图标：实心圆 + 白色勾 / 叉（CheckCircleFilled /
+// CloseCircleFilled），14px。
+func statusBadge(c *ui.Context, ok bool, color ui.Color) {
+	t := c.Theme()
+	ui.Box(c).Size(t.Space(3.5), t.Space(3.5)).Radius(t.Space(1.75)).Background(color).Center().Children(func() {
+		glyph := Check
+		if !ok {
+			glyph = Close
+		}
+		Icon(c, glyph, IconSize(t.Space(2)), IconColor(t.Surface))
+	})
+}
 
 // Progress 线形进度条（antd Progress）。value 0–100（超出部分按 0 / 100 截断；
 // 与原生 ui.Progress 取 0..1、负值表示活动条不同）：
@@ -493,7 +520,7 @@ func Progress(c *ui.Context, value float64, opts ...ProgressOption) ui.Element {
 	}
 	// 状态色（antd status）：成功绿 / 异常红 / 默认主色。轨道用浅填充色。
 	barColor := t.Accent
-	switch cfg.status {
+	switch progressStatus(cfg, value) {
 	case StatusSuccess:
 		barColor = t.Success
 	case StatusError:
@@ -511,12 +538,12 @@ func Progress(c *ui.Context, value float64, opts ...ProgressOption) ui.Element {
 			}
 		})
 		if cfg.showText {
-			switch cfg.status {
+			switch progressStatus(cfg, value) {
 			case StatusSuccess:
-				// antd：状态为 success / error 时以图标代替百分比文字。
-				Icon(c, Check, IconSize(t.FontSize), IconColor(t.Success))
+				// antd：状态为 success / error 时以实心圆图标代替百分比文字。
+				statusBadge(c, true, t.Success)
 			case StatusError:
-				Icon(c, Close, IconSize(t.FontSize), IconColor(t.Danger))
+				statusBadge(c, false, t.Danger)
 			default:
 				pct := int(value + 0.5)
 				ui.Textf(c, "%d%%", pct).TextColor(t.Text).FontSize(t.FontSize).SingleLine()
@@ -579,7 +606,7 @@ func Spinner(c *ui.Context, opts ...SpinnerOption) ui.Element {
 // ProgressStatus 设置进度条状态（antd status）：StatusSuccess / StatusError 使用
 // 语义色并以图标代替百分比，其余（含零值 StatusInfo）为默认主色。
 func ProgressStatus(s Status) ProgressOption {
-	return func(c *progressConfig) { c.status = s }
+	return func(c *progressConfig) { c.status, c.statusSet = s, true }
 }
 
 // ProgressCircle 环形进度条（antd Progress type="circle"）：用 Canvas
@@ -596,21 +623,21 @@ func ProgressCircle(c *ui.Context, value float64, opts ...ProgressOption) ui.Ele
 	}
 	t := c.Theme()
 	col := t.Accent
-	switch cfg.status {
+	switch progressStatus(cfg, value) {
 	case StatusSuccess:
 		col = t.Success
 	case StatusError:
 		col = t.Danger
 	}
 	size := t.Space(30)
-	thick := t.Space(2)
+	thick := t.Space(1.5) // antd circle: max(size*0.05, 6) = 6px
 
 	box := ui.Box(c).Size(size, size).Center()
 	box.Draw(func(p *ui.Painter, r ui.Rect) {
 		cx, cy := r.X+r.W/2, r.Y+r.H/2
 		radius := (r.W - thick) / 2
 		bg := (&ui.Path{}).Circle(cx, cy, radius).Cap(ui.RoundCap)
-		p.StrokePath(bg, thick, t.Border)
+		p.StrokePath(bg, thick, internal.FillSecondary(t)) // 轨道 colorFillSecondary
 		frac := float32(value / 100)
 		if frac < 0 {
 			frac = 0
@@ -643,8 +670,16 @@ func ProgressCircle(c *ui.Context, value float64, opts ...ProgressOption) ui.Ele
 	})
 	box.Children(func() {
 		if cfg.showText {
-			ui.Textf(c, "%d%%", int(value+0.5)).
-				TextColor(t.Text).FontSize(internal.Rem(t, 1.0)).FontWeight(600)
+			// antd circle 文字：width*0.15+6 ≈ 24px 常规字重；success / error 态以图标代替。
+			switch progressStatus(cfg, value) {
+			case StatusSuccess:
+				statusBadge(c, true, t.Success)
+			case StatusError:
+				statusBadge(c, false, t.Danger)
+			default:
+				ui.Textf(c, "%d%%", int(value+0.5)).
+					TextColor(t.Text).FontSize(internal.Rem(t, 1.7))
+			}
 		}
 	})
 	return box

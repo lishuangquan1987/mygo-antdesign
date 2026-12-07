@@ -534,7 +534,8 @@ func DropdownDisabledItemDemo(c *ui.Context) {
 // sample:stepsdone
 func StepsDoneDemo(c *ui.Context) {
 	col := ui.Column(c).FillWidth()
-	cur := ui.Local(col, "ant.sample.nav.stepsdone", func() int { return 2 })
+	// 初值 = len(items)：所有步骤均为 finish 态（i < current）。
+	cur := ui.Local(col, "ant.sample.nav.stepsdone", func() int { return 3 })
 	col.Children(func() {
 		ant.Steps(c, cur, []ant.StepItem{ant.Step("填写信息"), ant.Step("上传材料"), ant.Step("提交审核")})
 	})

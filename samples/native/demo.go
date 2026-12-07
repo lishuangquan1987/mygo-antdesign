@@ -88,7 +88,7 @@ func Demo() samples.WidgetDemo {
 			},
 			{
 				Title:       "RichTextEditor 富文本",
-				Description: "无 antd 对应物：MyGo ui/richtext 子包适配——段落、加粗与列表。",
+				Description: "无 antd 对应物：MyGo ui/richtext 子包适配——段落、加粗。",
 				Code:        samples.Extract(demoSrc, "richtexteditor"),
 				View:        RichTextEditorDemo,
 			},
@@ -327,7 +327,7 @@ func RichTextEditorDemo(c *ui.Context) {
 	doc := ui.Local(host, "sample.richtext.doc", func() richtext.Document {
 		text := richtext.Text{}
 		text = text.Append("富文本示例\n", richtext.Attributes{Weight: 700})
-		text = text.Append("支持段落、加粗与列表。\n", richtext.Attributes{})
+		text = text.Append("支持段落、加粗。\n", richtext.Attributes{})
 		return *richtext.NewDocument(text)
 	})
 	host.Children(func() {
@@ -381,8 +381,8 @@ func DiffViewDemo(c *ui.Context) {
 	col := ui.Column(c).FillWidth()
 	st := ui.Local(col, "ant.sample.native.diff", func() *ant.DiffViewState {
 		return &ant.DiffViewState{
-			Old: editor.NewBuffer("const port = 8080\n// TODO: read from env"),
-			New: editor.NewBuffer("const port = 8081\n// TODO: read from env"),
+			Old: editor.NewBuffer("const port = 8080\n// TODO: read from env\n"),
+			New: editor.NewBuffer("const port = 8081\n// TODO: read from env\n"),
 		}
 	})
 	col.Children(func() {
@@ -409,15 +409,20 @@ func ScrollBothDemo(c *ui.Context) {
 func MarkdownSyntaxDemo(c *ui.Context) {
 	// GFM 扩展：表格、删除线、任务列表等（默认只有 CommonMark）。
 	ant.Markdown(c, "| 控件 | 状态 |\n| --- | --- |\n| Button | ✅ |\n| Table | ✅ |\n\n~~已废弃~~",
-		ant.MarkdownSyntax(parser.ExtTables))
+		ant.MarkdownSyntax(parser.ExtTables|parser.ExtStrikethrough))
 }
 
 // /sample
 
 // sample:meterrange
 func MeterRangeDemo(c *ui.Context) {
-	v := ui.Local(ui.Column(c), "ant.sample.native.meterrange", func() float64 { return 160 })
-	ant.Meter(c, *v, ant.MeterRange(0, 200), ant.MeterLevels(&ui.MeterLevels{Warning: 120, Critical: 180}))
+	col := ui.Column(c).FillWidth().Padding(c.Theme().Space(2))
+	v := ui.Local(col, "ant.sample.native.meterrange", func() float64 { return 160 })
+	col.Children(func() {
+		ant.Meter(c, *v, ant.MeterRange(0, 200), ant.MeterLevels(&ui.MeterLevels{Warning: 120, Critical: 180}))
+		// 量程放宽到 200 后，160 落在警告区而非顶满；下方标出当前值 / 量程。
+		ui.Textf(c, "%v / 200", *v).TextColor(c.Theme().TextMuted)
+	})
 }
 
 // /sample

@@ -114,7 +114,7 @@ func Demo() samples.WidgetDemo {
 			},
 			{
 				Title:       "撑满间距",
-				Description: "SpaceFillWidth 让间距容器占满可用宽度。",
+				Description: "SpaceFillWidth 让间距容器占满可用宽度（子项默认靠左）。",
 				Code:        samples.Extract(demoSrc, "spacefill"),
 				View:        SpaceFillDemo,
 				Page:        "Space",
@@ -299,11 +299,18 @@ func GridDemo(c *ui.Context) {
 func SplitterDemo(c *ui.Context) {
 	host := ui.Column(c).FillWidth().Height(c.Theme().Space(32))
 	size := ui.Local(host, "ant.sample.layout.split", func() float32 { return 200 })
+	// 窗格放白底描边面板并撑满，分栏线才看得清。
+	pane := func(text string) ui.Element {
+		t := c.Theme()
+		p := ui.Column(c).Fill().Padding(t.Space(3)).Radius(t.Radius).Background(t.Surface).Border(1, t.Border).Center()
+		p.Children(func() { ui.Text(c, text).TextColor(t.Text) })
+		return p
+	}
 	host.Children(func() {
 		ant.Split(c, size, func() {
-			ant.Paragraph(c, "左侧面板")
+			pane("左侧面板")
 		}, func() {
-			ant.Paragraph(c, "右侧面板")
+			pane("右侧面板")
 		}).Fill()
 	})
 }
@@ -366,21 +373,29 @@ func SplitterDemo2(c *ui.Context) {
 	host := ui.Column(c).FillWidth().Height(t.Space(56)).Gap(t.Space(2))
 	percent := ui.Local(host, "ant.sample.layout.splitpercent", func() float32 { return 30 })
 	verticalPercent := ui.Local(host, "ant.sample.layout.splitverticalpercent", func() float32 { return 50 })
+	// 窗格面板：容器白底 + 描边 + 圆角，撑满分栏区域，让分隔线贯穿整个面板高度。
+	pane := func(text string) ui.Element {
+		p := ui.Column(c).Fill().Padding(c.Theme().Space(3)).Radius(c.Theme().Radius).
+			Background(c.Theme().Surface).Border(1, c.Theme().Border).Center()
+		p.Children(func() { ui.Text(c, text).TextColor(c.Theme().Text).FontSize(c.Theme().FontSize) })
+		return p
+	}
 	host.Children(func() {
 		// 横向分栏占上部（Grow 撑满剩余高度），竖向分栏固定高度且不低于
 		// 两个最小窗格（每格 40 DIP）加分隔条，否则分隔条没有可拖区间。
 		row := ui.Row(c).FillWidth().Grow(1).AlignItems(ui.Stretch)
 		row.Children(func() {
 			ant.SplitPercent(c, percent, func() {
-				ant.Paragraph(c, "左栏 30%")
+				// 窗格放面板（容器白底 + 描边）并撑满：分栏线贯穿整个面板高度，左右两栏一目了然。
+				pane("左栏 30%")
 			}, func() {
-				ant.Paragraph(c, "右栏")
+				pane("右栏：拖动中间分隔条调整比例")
 			}).Fill()
 		})
 		ant.SplitVerticalPercent(c, verticalPercent, func() {
-			ant.Paragraph(c, "上栏（50%）")
+			pane("上栏（50%）")
 		}, func() {
-			ant.Paragraph(c, "下栏")
+			pane("下栏")
 		}).FillWidth().Height(t.Space(32))
 	})
 }
@@ -391,11 +406,17 @@ func SplitterDemo2(c *ui.Context) {
 func VerticalSplitDemo(c *ui.Context) {
 	host := ui.Column(c).FillWidth().Height(c.Theme().Space(38))
 	size := ui.Local(host, "ant.sample.layout.splitvertical", func() float32 { return 100 })
+	pane := func(text string) ui.Element {
+		t := c.Theme()
+		p := ui.Column(c).Fill().Padding(t.Space(3)).Radius(t.Radius).Background(t.Surface).Border(1, t.Border).Center()
+		p.Children(func() { ui.Text(c, text).TextColor(t.Text) })
+		return p
+	}
 	host.Children(func() {
 		ant.SplitVertical(c, size, func() {
-			ant.Paragraph(c, "上栏（固定 100 DIP）")
+			pane("上栏（固定 100 DIP）")
 		}, func() {
-			ant.Paragraph(c, "下栏")
+			pane("下栏")
 		}).Fill()
 	})
 }
@@ -406,9 +427,12 @@ func VerticalSplitDemo(c *ui.Context) {
 func FlexAlignDemo(c *ui.Context) {
 	col := ui.Column(c).FillWidth().Gap(c.Theme().Space(4))
 	col.Children(func() {
-		row := ant.Flex(c, ant.FlexWrap(), ant.FlexGap(2), ant.FlexAlign(ui.Center))
+		// 容器限定宽度（440px）：预览区约 900px 宽，10 个小按钮一行放得下，
+		// 限定宽度后才能看到 FlexWrap 换行效果。
+		row := ant.Flex(c, ant.FlexWrap(), ant.FlexGap(2), ant.FlexAlign(ui.Center)).Width(c.Theme().Space(110))
 		row.Children(func() {
-			for _, s := range []string{"标签一", "标签二", "标签三", "标签四", "标签五"} {
+			for _, s := range []string{"标签一", "标签二", "标签三", "标签四", "标签五",
+				"标签六", "标签七", "标签八", "标签九", "标签十"} {
 				ant.Button(c, s, ant.Size(ant.Small))
 			}
 		})
@@ -454,12 +478,18 @@ func SpaceAlignDemo(c *ui.Context) {
 
 // sample:flexcolumn
 func FlexColumnDemo(c *ui.Context) {
+	t := c.Theme()
 	col := ui.Column(c).FillWidth()
 	col.Children(func() {
-		f := ant.Flex(c, ant.FlexVertical(), ant.FlexGap(2), ant.FlexAlign(ui.Start))
+		// 容器定高：FlexGrow(1) 的子项才有「剩余高度」可占。
+		f := ant.Flex(c, ant.FlexVertical(), ant.FlexGap(2), ant.FlexAlign(ui.Start)).Height(t.Space(30))
 		f.Children(func() {
 			ant.Button(c, "顶部", ant.Size(ant.Small))
 			ant.Button(c, "中间", ant.Size(ant.Small), ant.Primary())
+			// FlexGrow(1)：占满纵向剩余高度。
+			grow := ant.Flex(c, ant.FlexGrow(1), ant.FlexJustify(ui.Center), ant.FlexAlign(ui.Center)).
+				Padding(0, t.Space(2)).Radius(t.Radius).Background(t.SurfaceHover)
+			grow.Children(func() { ui.Text(c, "FlexGrow(1)") })
 			ant.Button(c, "底部", ant.Size(ant.Small))
 		})
 	})
@@ -537,19 +567,25 @@ func Splitter3Demo(c *ui.Context) {
 	col := ui.Column(c).FillWidth()
 	p := ui.Local(col, "ant.sample.layout.split3", func() float32 { return 30 })
 	p2 := ui.Local(col, "ant.sample.layout.split3b", func() float32 { return 50 })
+	pane := func(text string) ui.Element {
+		t := c.Theme()
+		p := ui.Column(c).Fill().Padding(t.Space(3)).Background(t.Surface).Border(1, t.Border).Center()
+		p.Children(func() { ui.Text(c, text).TextColor(t.Text) })
+		return p
+	}
 	col.Children(func() {
-		box := ui.Column(c).FillWidth().Height(c.Theme().Space(24)).Border(1, c.Theme().Border)
+		box := ui.Column(c).FillWidth().Height(c.Theme().Space(24))
 		box.Children(func() {
 			// 外层划出左栏，内层在剩余空间再分中/右栏，组成三栏。
 			// 外层必须 .Fill()：否则分栏整体只取一行文字高度、分隔条在外框里
 			// 变成一截悬空的残桩，外框下方留下大片空白。
 			ant.SplitPercent(c, p, func() {
-				ui.Text(c, "左栏").TextColor(c.Theme().Text)
+				pane("左栏")
 			}, func() {
 				ant.SplitPercent(c, p2, func() {
-					ui.Text(c, "中栏").TextColor(c.Theme().Text)
+					pane("中栏")
 				}, func() {
-					ui.Text(c, "右栏").TextColor(c.Theme().TextMuted)
+					pane("右栏")
 				}).Fill()
 			}).Fill()
 		})
@@ -715,16 +751,16 @@ func gridBox(c *ui.Context, text string) {
 func RowColDemo(c *ui.Context) {
 	col := ui.Column(c).FillWidth().Gap(c.Theme().Space(2))
 	col.Children(func() {
-		ant.Row(c).Children(func() {
+		ant.Row(c, ant.RowGutter(2)).Children(func() {
 			ant.Col(c, 12).Children(func() { gridBox(c, "col-12") })
 			ant.Col(c, 12).Children(func() { gridBox(c, "col-12") })
 		})
-		ant.Row(c).Children(func() {
+		ant.Row(c, ant.RowGutter(2)).Children(func() {
 			for range 3 {
 				ant.Col(c, 8).Children(func() { gridBox(c, "col-8") })
 			}
 		})
-		ant.Row(c).Children(func() {
+		ant.Row(c, ant.RowGutter(2)).Children(func() {
 			for range 4 {
 				ant.Col(c, 6).Children(func() { gridBox(c, "col-6") })
 			}
@@ -752,11 +788,11 @@ func RowGutterDemo(c *ui.Context) {
 func ColOffsetDemo(c *ui.Context) {
 	col := ui.Column(c).FillWidth().Gap(c.Theme().Space(2))
 	col.Children(func() {
-		ant.Row(c).Children(func() {
+		ant.Row(c, ant.RowGutter(2)).Children(func() {
 			ant.Col(c, 8).Children(func() { gridBox(c, "col-8") })
 			ant.Col(c, 8, ant.ColOffset(8)).Children(func() { gridBox(c, "col-8 offset-8") })
 		})
-		ant.Row(c).Children(func() {
+		ant.Row(c, ant.RowGutter(2)).Children(func() {
 			ant.Col(c, 6, ant.ColOffset(6)).Children(func() { gridBox(c, "col-6 offset-6") })
 			ant.Col(c, 6, ant.ColOffset(6)).Children(func() { gridBox(c, "col-6 offset-6") })
 		})

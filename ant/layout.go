@@ -38,7 +38,14 @@ func SpaceGap(units float32) SpaceOption {
 }
 
 // SpaceVertical 纵向排列（antd orientation="vertical"）。
-func SpaceVertical() SpaceOption { return func(c *spaceConfig) { c.vertical = true } }
+// SpaceVertical 纵向排列（antd orientation="vertical"）；纵向时子项默认交叉轴
+// 拉伸（antd 仅横向 Space 默认 align-items: center），需要居中请在其后传 SpaceAlign。
+func SpaceVertical() SpaceOption {
+	return func(c *spaceConfig) {
+		c.vertical = true
+		c.align = ui.Stretch
+	}
+}
 
 // SpaceAlign 对齐方式（默认 ui.Center，对齐 antd align="center"）。
 func SpaceAlign(a ui.Align) SpaceOption { return func(c *spaceConfig) { c.align = a } }
@@ -93,28 +100,49 @@ func Space(c *ui.Context, opts ...SpaceOption) ui.Element {
 //	    func() { ant.Button(c, "操作") },
 //	    func() { ant.Button(c, "", ant.ButtonIcon(ant.Down)) },
 //	)
-func SpaceCompact(c *ui.Context, items ...func()) ui.Element {
+//
+// compactCell 紧密组合的一个子项：grow 为 true 时占满剩余宽度（输入类），
+// 否则按内容宽（按钮 / 标签块）。
+type compactCell struct {
+	fn   func()
+	grow bool
+}
+
+func compactGroup(c *ui.Context, cells []compactCell) ui.Element {
 	t := c.Theme()
 	row := ui.Row(c).AlignItems(ui.Stretch)
 	row.Children(func() {
-		for i, item := range items {
-			i, item := i, item
-			cell := ui.Box(c)
+		for i, cell := range cells {
+			i := i
+			box := ui.Box(c)
+			if cell.grow {
+				box.Grow(1)
+			}
 			if i > 0 {
-				cell.MarginStart(-1)
+				box.MarginStart(-1)
 			}
 			switch {
 			case i == 0:
-				cell.Radius(t.Radius, 0, 0, t.Radius).Clip()
-			case i == len(items)-1:
-				cell.Radius(0, t.Radius, t.Radius, 0).Clip()
+				box.Radius(t.Radius, 0, 0, t.Radius).Clip()
+			case i == len(cells)-1:
+				box.Radius(0, t.Radius, t.Radius, 0).Clip()
 			default:
-				cell.Radius(0).Clip()
+				box.Radius(0).Clip()
 			}
-			cell.Children(item)
+			box.Children(cell.fn)
 		}
 	})
 	return row
+}
+
+func SpaceCompact(c *ui.Context, items ...func()) ui.Element {
+	// 公共入口：首个子项视为输入类占满剩余宽度，其余按内容宽（antd Input + Button
+	// 的紧凑组合）；需要别的伸缩分配时用 withAddons 等内部组合。
+	cells := make([]compactCell, len(items))
+	for i, it := range items {
+		cells[i] = compactCell{fn: it, grow: i == 0 && len(items) > 1}
+	}
+	return compactGroup(c, cells)
 }
 
 // RowOption 定制 Row。
@@ -188,8 +216,12 @@ func Col(c *ui.Context, span int, opts ...ColOption) ui.Element {
 	}
 	col := ui.Row(c).Grow(float32(span + cfg.offset)).Shrink(0)
 	if cfg.offset > 0 {
-		// 偏移用一段按格数加权的空白占位，不改变本列内容宽度。
-		col.Children(func() { ui.Box(c).Grow(float32(cfg.offset)).Shrink(0) })
+		// 偏移用一段按格数加权的空白占位；以最小宽度（占本列的 offset/(span+offset)）
+		// 锁定，避免子项的 FillWidth（100%）把占位挤成 0 而让 offset 失效。
+		total := float32(span + cfg.offset)
+		col.Children(func() {
+			ui.Box(c).MinWidthPercent(float32(cfg.offset) / total * 100).Shrink(0)
+		})
 	}
 	return col
 }

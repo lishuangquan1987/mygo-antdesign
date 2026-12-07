@@ -43,7 +43,7 @@ func tagPal(t *ui.Theme, col tagColor) tagPalette {
 		return tagPalette{BgColor(t, t.Accent), t.Accent, BorderColor(t, t.Accent)}
 	case tagColorMagenta:
 		// antd magenta-6 / -1；从 Danger 与 Warning 混出洋红调。
-		m := t.Danger.Mix(t.Warning, 0.4)
+		m := t.Danger.Mix(t.Accent, 0.45) // 洋红 = 红 + 蓝（antd magenta-6 #eb2f96）
 		return tagPalette{m.Mix(t.Surface, 0.85), m, m.Mix(t.Surface, 0.6)}
 	case tagColorCyan:
 		// antd cyan-6 / -1；从 Success 与 Accent 混出青色调。
@@ -73,7 +73,7 @@ func Tag(c *ui.Context, text string, opts ...TagOption) ui.Element {
 	pal := tagPal(t, cfg.color)
 
 	// Row：文字与关闭按钮横向排列（ui.Box 是纵向容器，会把关闭按钮堆到下一行）。
-	el := ui.Row(c).Height(t.Space(5.5)).
+	el := ui.Row(c).Height(t.Space(5.5)).AlignSelf(ui.Start).
 		Padding(0, t.Space(1.5)).
 		Radius(internal.ControlRadius(t, Small)). // antd tag 圆角 = borderRadiusSM
 		Background(pal.Bg).
@@ -193,8 +193,9 @@ func Badge(c *ui.Context, count int, fn func(), opts ...BadgeOption) ui.Element 
 			badge.Children(func() {
 				ui.Text(c, text).TextColor(t.AccentText).FontSize(internal.FontText(t, 0.86)).SingleLine()
 			})
-			// 徽标中心骑在内容右上角上。
-			badge.AttachTo(anchor, ui.AnchorTopRight, ui.AnchorCenter)
+			// 徽标中心骑在内容右上角上；骑角元素不参与 MyGo AttachTo 的窗口边缘
+			// 避让（否则贴近视口顶部时会被翻到右下角，antd 不会翻转）。
+			badge.AttachTo(anchor, ui.AnchorTopRight, ui.AnchorCenter).AttachEdgeMargin(0)
 		})
 	}
 	return host
@@ -213,7 +214,7 @@ func BadgeDot(c *ui.Context, fn func()) ui.Element {
 		dot := ui.Box(c).Size(t.Space(1.5), t.Space(1.5)).Radius(t.Space(0.75)).
 			Background(t.Danger).Shadow(0, 0, 0, 1, t.Surface)
 		dot.Children(func() {})
-		dot.AttachTo(anchor, ui.AnchorTopRight, ui.AnchorCenter)
+		dot.AttachTo(anchor, ui.AnchorTopRight, ui.AnchorCenter).AttachEdgeMargin(0)
 	})
 	return host
 }
@@ -313,7 +314,7 @@ func avatarBuild(c *ui.Context, name string, img *ui.Bitmap, cfg *avatarConfig) 
 	if cfg.color != nil {
 		bg = *cfg.color
 	}
-	el := ui.Box(c).Size(size, size).Center().Radius(radius).Background(bg).Clip()
+	el := ui.Box(c).Size(size, size).AlignSelf(ui.Start).Center().Radius(radius).Background(bg).Clip()
 	font := t.FontSize
 	if cfg.size == internal.SizeLarge {
 		font = internal.ControlFont(t, internal.SizeLarge)

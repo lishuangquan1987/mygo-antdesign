@@ -97,8 +97,12 @@ func TestProgressLine(t *testing.T) {
 	}
 	tt := ui.NewTester(view, 400, 200)
 	tt.Frame()
-	if !tt.HasText("0%") || !tt.HasText("68%") || !tt.HasText("100%") {
+	// antd：percent ≥ 100 自动进入 success 态，以实心圆勾代替百分比文字。
+	if !tt.HasText("0%") || !tt.HasText("68%") {
 		t.Error("进度百分比文本未渲染完整")
+	}
+	if tt.HasText("100%") {
+		t.Error("100% 应自动进入 success 态并以图标代替百分比")
 	}
 }
 

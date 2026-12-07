@@ -22,6 +22,10 @@ type Locale struct {
 	// Clear / ClearSelect 清除按钮朗读名：Clear 用于输入类（antd
 	// allowClear 的「清除内容」），ClearSelect 用于选择类（「清空选择」）。
 	Clear, ClearSelect string
+	// SelectAll 表格行多选的复选框朗读名（antd rowSelection 全选 / 选择行）。
+	SelectAll string
+	// PasswordShow / PasswordHide 密码框「显示 / 隐藏明文」按钮的朗读名。
+	PasswordShow, PasswordHide string
 	// SelectPlaceholder 选择类控件默认占位（antd selectPlaceholder）。
 	SelectPlaceholder string
 	// Search 搜索按钮与搜索框占位（antd Search / Transfer 搜索）。
@@ -65,8 +69,6 @@ type Locale struct {
 	PreviewLabel, PreviewZoomIn, PreviewZoomOut, PreviewRotate, PreviewReset string
 	// ColorPicker 触发器朗读名。
 	ColorPickerLabel string
-	// 原生步进器的朗读名。
-	Increase, Decrease string
 	// QRCode 空内容与生成失败的占位文案。
 	QRCodeEmpty, QRCodeError string
 	// 多选下拉触发器朗读名；RemoveTagFormat 移除标签朗读（fmt：%s = 标签）。
@@ -94,6 +96,9 @@ func DefaultLocale() Locale {
 		CopySuccess:                "复制成功",
 		Clear:                      "清除内容",
 		ClearSelect:                "清空选择",
+		SelectAll:                  "全选",
+		PasswordShow:               "显示密码",
+		PasswordHide:               "隐藏密码",
 		SelectPlaceholder:          "请选择",
 		Search:                     "搜索",
 		TransferMoveRight:          "移到右侧",
@@ -131,8 +136,6 @@ func DefaultLocale() Locale {
 		PreviewRotate:              "旋转",
 		PreviewReset:               "重置",
 		ColorPickerLabel:           "选择颜色",
-		Increase:                   "增加",
-		Decrease:                   "减少",
 		QRCodeEmpty:                "无内容",
 		QRCodeError:                "生成失败",
 		SelectMultiLabel:           "多选下拉",

@@ -81,10 +81,10 @@ func TestControlScreenshots(t *testing.T) {
 				token = ant.Dark(ant.WithDensity(cb.density))
 			}
 			ant.Apply(c, token)
-			// 基线画布保持页面底色（colorBgLayout）：主题桥接把
-			// Theme.Background 映射为容器色后，窗口底默认是白色，
-			// 这里显式铺一层页面底色，逐示例基线仍是「页面上的控件」。
-			page := ui.Column(c).Fill().Background(token.BgLayout)
+			// 基线画布用容器白底（antd 文档的卡片底）+ 16px 内边距：页面灰 #f5f5f5 与
+			// colorFillTertiary / colorBgContainerDisabled 同色，会让禁用态、填充态、
+			// 进度轨道在基线里「隐形」；贴边则会让首行 / 首列字形被裁。
+			page := ui.Column(c).Fill().Padding(c.Theme().Space(4)).Background(token.BgContainer)
 			page.Children(func() { s(c) })
 		}
 		tt := ui.NewTester(view, 480, 360)

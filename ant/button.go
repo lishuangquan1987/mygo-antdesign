@@ -196,7 +196,12 @@ func Button(c *ui.Context, label string, opts ...ControlOption) ui.Element {
 		Gap(t.Space(2)).
 		Center()
 	if cfg.block {
-		el.FillWidth()
+		// antd block：宽度撑满父容器（Column 中需显式交叉轴拉伸，见下）。
+		el.FillWidth().AlignSelf(ui.Stretch)
+	} else {
+		// antd 按钮是行内元素、按内容取宽：MyGo 的 Column 默认在交叉轴拉伸子级，
+		// 不显式 Start 时竖排按钮会被拉成整列宽。
+		el.AlignSelf(ui.Start)
 	}
 	if iconOnly {
 		// antd .ant-btn-icon-only：宽度 = 控件高度（正方形），内边距归零。

@@ -99,8 +99,8 @@ Go API 的命名尽量贴 antd 6.7.2 的属性名，减少熟悉 antd 的使用�
 | 数据录入 | TimeInput | 3 | ✅ | 同 DateInput：时间格式跟随系统区域（zh-CN 为 24 小时制）。示例 ✅。API ✅ | — |
 | 数据录入 | Form | 10 | 🔧 | 规范：帮助文字用 0.65 文字色（antd extra / help 为 12px colorTextDescription 0.45）；FormItem 校验失败不会把错误描边传递给内部控件（antd validateStatus="error" 传递）。示例 ✅（基本 / 布局 / 校验 / 依赖 / 动态增删）。API：`Form / FormItem / FormItemRequired / FormItemValue / FormItemRules / FormItemDepends` ✅ | 帮助文字改 0.45；新增 FormItem → 控件的错误态传递（Input / TextArea / Select / NumberInput 在失败的 FormItem 内自动显示错误描边） |
 | 数据录入 | Autocomplete | 3 | ✅ | 规范：触发器复用 inputFrame（悬停 / 聚焦 / 禁用已随 Input 对齐），候选浮层为 antd 菜单样式。示例 ✅（基本 / 过滤 / 禁用）。API ✅ | — |
-| 数据录入 | SearchField | 1 | ✅ | 规范：原生搜索框（放大镜 + 清除），已随 Input 对齐描边 / 聚焦。示例 ✅。API ✅ | — |
-| 数据录入 | Stepper | 2 | ✅ | 规范：InputNumber 形态（右列上下步进箭头、共享外框），描边 / 聚焦 / 禁用已随 Input 对齐。示例 ✅（基本 / 范围）。API ✅ | — |
+| 数据录入 | SearchField | 0 | ❌ 已删除 | 1.0 定稿：与 SearchInput 重复，一个概念只留一个入口 | — |
+| 数据录入 | Stepper | 0 | ❌ 已删除 | 1.0 定稿：与 NumberInput 重复，数值步进统一用 NumberInput + NumberStep | — |
 | 数据录入 | Mentions | 2 | ✅ | 规范：@ 触发的候选浮层为 antd 菜单样式，输入框复用 inputFrame。示例 ✅（基本 / 候选）。API ✅ | — |
 | 数据展示 | Calendar | 2 | ✅ | 规范：MyGo 原生月历（周头 12px 次要色、选中日主色实底、上下月切换），与 antd Calendar 的日期面板观感一致；antd Card 模式的年 / 月选择头与单元格内容插槽未提供。示例 ✅（基本 / 禁用）。API ✅ | — |
 | 数据录入 | TokenField | 1 | ✅ | 规范：标签式输入（回车添加、删除），外框与 Input 一致。示例 ✅。API ✅ | — |

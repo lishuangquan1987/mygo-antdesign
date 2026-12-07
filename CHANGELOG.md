@@ -59,9 +59,49 @@
     `CollapseOnChange`、`SidebarSVGIcon`、`DropdownDelay`、`StepsError`、`CarouselCurrent` /
     `CarouselOnChange`、`TableOf` + `TableSelectionOf`、`TableOnSort`、`RowJustify` / `RowAlign` / `RowWrap`、
     `FlexGrow` / `GridGap`、`DividerTextCenter`、`TextType`、`BackButton` / `ForwardButton`、`DiffView`、
-    `ScrollBoth`、`MarkdownSyntax`、`MeterRange`、`SelectOf` 等），控件页 102 → 110、示例 317 → 344。新增示例覆盖守卫
+    `ScrollBoth`、`MarkdownSyntax`、`MeterRange`、`SelectOf` 等），控件页 102 → 108、示例 317 → 341。新增示例覆盖守卫
     `tools/docsite/coverage_test.go`：每个导出构造函数与 Option 型导出都必须在示例或 Gallery 中有用法，
     白名单仅平台资源控件（`Video` / `WebView` / `NativeView`）与 `MarkdownLinkMenu`。
+  - **删除重复控件（一个概念只留一个入口）**：`SearchField`（原生搜索框薄封装，与 `SearchInput`
+    重复）与 `Stepper`（上下箭头步进器，与 `NumberInput` + `NumberStep` 重复）删除，示例改用
+    `SearchInput` / `NumberInput`；`Locale` 的 `Increase` / `Decrease` 字段随之删除。
+  - **Gallery 逐页视觉审查后的修正（对齐 antd 6.7.2）**：
+    - 输入类：禁用态内层此前是白底，现为浅灰底（colorBgContainerDisabled）且占位文字用
+      colorTextDisabled；校验态静态 / 聚焦描边改用本色（colorError / colorWarning），仅悬停用
+      hover 色阶；`AllowClear` 改为实心圆叉（CloseCircleFilled）；`TextAreaRows(2)` 此前与
+      rows=3 同高（内层最小高度 80px），现按行数取高；`NumberInput` 默认宽 90px（antd）且
+      带 / 后缀时按内容加宽，禁用 / 只读时隐藏步进按钮；`PasswordInput` 默认带「显示 / 隐藏
+      明文」眼睛按钮（`Locale.PasswordShow / PasswordHide`）；`SearchInput` 撑满宽度
+      （antd Input.Search `width:100%`），`SpaceCompact` 首个子项占满剩余宽度，前置 / 后置标签组
+      的输入框同样撑满；水平表单标签行高 = 控件高度并垂直居中，表单项间距 36 → 24px；
+      `Autocomplete` 等选择类在 Column 中不再被拉伸。
+    - 按钮与选择类：`Button` 在 Column 中默认按内容宽（antd 行内元素），`Block()` 才撑满；
+      禁用实底按钮补 colorBorderDisabled 描边；`ToggleGroup` 连体按钮组去掉按钮间间隙、接缝统一
+      1px（选中项四边等宽）；`Switch` / `Tag` / `Segmented` / `Rating` / `Avatar` 在 Column 中不再被
+      拉伸；禁用的 `Rating` 保留 yellow-6 实星，禁用的 `Segmented` / `Toggle` 选中项用
+      controlItemBgActiveDisabled 保持可辨识。
+    - 数据展示：`Badge` 计数 / 红点不再被 MyGo 的窗口边缘避让翻到右下角（`AttachEdgeMargin(0)`）；
+      `TagMagenta` 改为红 + 蓝混色；`Timeline` 未指定颜色的节点为灰色、最后一项为主色；
+      `Result` 的警告 / 信息图标改为实心圆内的感叹号 / 「i」；ghost 折叠面板不再画分隔线与头部底色；
+      `Tree` 选中高亮只包住标题胶囊（antd 非 blockNode）；`Transfer` 两列等高。
+    - 导航与反馈：`Steps` 横向连接线移到标题行内并占满剩余宽度、项等宽，竖向连接线贯穿到下一
+      图标，自定义图标不再加圆底，`StepsPercent` 改为图标外圈环形进度，当前步 / 错误步描述色按
+      antd；线型页签墨条贴导航底线，卡片页签同高（去掉选中项加高 2px 的锯齿），竖向页签分隔线
+      改 colorBorder；`Dropdown` 禁用态走按钮禁用样式；分页总数文案不被省略，页码窗口改为
+      antd 的 7 项；可折叠侧栏分区标题用 colorText；`Alert` 带描述时图标 / 关闭按钮顶对齐、标题
+      16px，横幅无描边且内边距与常规一致；`Progress` 环形描边 6px、轨道 colorFillSecondary、
+      文字 24px 常规，`percent ≥ 100` 自动进入 success 态，success / error 以实心圆图标代替百分比；
+      水印交错网格；`Carousel` 当前指示点加宽到 24px；`ColorPanel` 套白底面板；`Sub` 局部主题
+      容器透明；`SpaceVertical` 子项默认交叉轴拉伸。
+    - 表格与上传：行多选（`TableSelection` / `TableSelectionOf`）补表头全选框与行首复选框列
+      （`Locale.SelectAll`），`TableSelectionOf` 的行此前不可点击；排序指示改为上下双箭头、激活
+      方向高亮；上传图片卡片 104px 虚线上传格，文件列表的删除按钮靠右。
+    - 栅格：`ColOffset` 此前被 `FillWidth` 子项挤成 0（偏移不生效），现以最小宽度锁定；示例加
+      `RowGutter` 消除相邻列之间的 1px 白缝。
+    - 示例与基线：逐示例截图画布改为容器白底 + 16px 内边距（页面灰与 colorFillTertiary /
+      colorBgContainerDisabled 同色会让禁用 / 填充态在基线里「隐形」，贴边会裁掉首字）；
+      「主题与本地化」分组补齐基线；修正 30 余处示例文案与演示不符、重复的 `sample:` 标记、
+      备注复用姓名状态、文件树两条同名同时高亮等问题；分栏示例窗格改为白底面板。
   - **文档与契约**：godoc 修正幽灵名（`RadioGroupItem` / `RangeSliderDouble` / `ImageEl`）与
     失实描述（Table「antd v5」、Masonry 分配算法、BackTop 重复段、`Combobox` 误写「输入过滤」、
     `Autocomplete` 重复示例）；`Table` / `Badge` / `Combobox` / `Tree` / `Breadcrumbs` / `RangeSlider` /

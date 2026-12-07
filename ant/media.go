@@ -173,10 +173,19 @@ func ColorPanel(c *ui.Context, color *ui.Color, opts ...ControlOption) ui.Elemen
 			o(cfg)
 		}
 	}
+	// 常驻色板套 antd 浮层面板：容器白底、12px 内边距、圆角、描边与阴影，
+	// 不直接铺在页面灰底上。
+	t := c.Theme()
 	host := ui.Row(c).AlignItems(ui.Start)
 	host.Children(func() {
-		el := ui.ColorPicker(c, color)
-		applyControl(el, cfg)
+		panel := ui.Column(c).Padding(t.Space(3)).
+			Radius(t.Radius+t.Space(0.5)).
+			Background(t.Surface).Border(1, t.Border).
+			Shadow(0, 6, 16, 0, internal.PanelShadow(t))
+		panel.Children(func() {
+			el := ui.ColorPicker(c, color)
+			applyControl(el, cfg)
+		})
 	})
 	return host
 }

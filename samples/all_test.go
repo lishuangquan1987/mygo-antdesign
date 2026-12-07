@@ -20,13 +20,14 @@ import (
 	"github.com/lishuangquan1987/mygo-antdesign/samples/nav"
 	"github.com/lishuangquan1987/mygo-antdesign/samples/selectdemo"
 	"github.com/lishuangquan1987/mygo-antdesign/samples/table"
+	"github.com/lishuangquan1987/mygo-antdesign/samples/theme"
 	"github.com/lishuangquan1987/mygo-antdesign/samples/typography"
 )
 
 // allDemos 返回 Gallery 注册的全部示例分组（与 gallery/main.go 保持一致）。
 func allDemos() []sample.WidgetDemo {
 	return []sample.WidgetDemo{
-		button.Demo(), typography.Demo(), divider.Demo(), layout.Demo(),
+		button.Demo(), theme.Demo(), typography.Demo(), divider.Demo(), layout.Demo(),
 		input.Demo(), selectdemo.Demo(), display.Demo(), table.Demo(),
 		feedback.Demo(), nav.Demo(), extrademo.Demo(), ide.Demo(), native.Demo(),
 	}

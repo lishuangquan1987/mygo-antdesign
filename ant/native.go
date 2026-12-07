@@ -1,7 +1,6 @@
 package ant
 
 import (
-	"math"
 	"net/url"
 	"time"
 
@@ -79,65 +78,6 @@ func DecimalInput(c *ui.Context, value *string, opts ...ControlOption) ui.Elemen
 	el := ui.DecimalInput(c, value, lo, hi, step)
 	applyControl(el, cfg)
 	return el
-}
-
-// SearchField 原生搜索框（放大镜 + 清除 + Esc 清空）；与 ant.SearchInput
-// 的区别是直接用 MyGo 的 SearchField 原语：
-//
-//	ant.SearchField(c, &app.query)
-func SearchField(c *ui.Context, query *string, opts ...ControlOption) ui.Element {
-	return applyControlOpts(ui.SearchField(c, query), opts)
-}
-
-// Stepper 数字步进器（antd InputNumber 的上下箭头形态；注意它不是 Steps）。
-// 区间与步长走 NumberRange / NumberStep：
-//
-//	ant.Stepper(c, &app.count, ant.NumberRange(0, 100))
-func Stepper(c *ui.Context, value *float64, opts ...ControlOption) ui.Element {
-	cfg := &controlConfig{}
-	for _, o := range opts {
-		if o != nil {
-			o(cfg)
-		}
-	}
-	lo, hi, step := cfg.numberBounds()
-	t := c.Theme()
-	// antd InputNumber 形态：左侧数值 + 右侧上下箭头（MyGo 原生
-	// Stepper 是 macOS 风格 20px 竖排箭头、无数值区，与 antd 相差大）。
-	clamp := func(v float64) float64 {
-		v = math.Max(lo, math.Min(hi, v))
-		return math.Round(v/step)*step - 0 // 吸附步长
-	}
-	row := ui.Row(c).
-		Height(internal.ControlHeight(t, internal.SizeMiddle)).
-		Padding(0, t.Space(1), 0, t.Space(2)).
-		Radius(t.Radius).
-		Border(1, t.Border).
-		Background(t.Surface).
-		AlignItems(ui.Center).
-		Gap(t.Space(1))
-	row.Children(func() {
-		ui.Textf(c, "%g", *value).TextColor(t.Text).FontSize(t.FontSize).Grow(1)
-		arrows := ui.Column(c)
-		arrows.Children(func() {
-			up := ui.ButtonBase(c).Size(t.Space(4), t.Space(3)).Center().Label(Loc().Increase)
-			up.Children(func() {
-				Icon(c, Up, IconSize(internal.Rem(t, 0.6)), IconColor(t.TextMuted))
-			})
-			if up.Clicked() {
-				*value = clamp(*value + step)
-			}
-			down := ui.ButtonBase(c).Size(t.Space(4), t.Space(3)).Center().Label(Loc().Decrease)
-			down.Children(func() {
-				Icon(c, Down, IconSize(internal.Rem(t, 0.6)), IconColor(t.TextMuted))
-			})
-			if down.Clicked() {
-				*value = clamp(*value - step)
-			}
-		})
-	})
-	applyControl(row, cfg)
-	return row
 }
 
 // Calendar 月历（antd Calendar）：浏览 + 选择日期：

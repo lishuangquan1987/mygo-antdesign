@@ -45,7 +45,7 @@
 | `ui.TextInput` + 搜索图标 | Input.Search | 组合 | `ant.SearchInput` | ✅ | 回车提交，`OnSubmit` 回调 |
 | `ui.NumberInput` | InputNumber | 组合 | `ant.NumberInput` | ✅ | 收 `*float64` + 范围 + 步进 |
 | `ui.DecimalInput` | InputNumber（金额） | 组合 | `ant.DecimalInput` | ✅ | 收 `*string`，金额/精度场景不被浮点舍入 |
-| `ui.SearchField` | Input.Search | 原生组合 | `ant.SearchField` | ✅ | 原生放大镜/清除/Esc；`ant.SearchInput` 是换肤版 |
+| `ui.SearchField` | Input.Search | — | — | ❌ 已删除 | 与 `ant.SearchInput` 重复（1.0 定稿：一个概念只留一个入口，用 `SearchInput`；原生 SearchField 直接用 `ui.SearchField`） |
 | `ui.Select` | Select | 链式 | `ant.Select` | ✅ | 高度/字号/圆角对齐 antd |
 | `ui.Combobox` | Select（showSearch） | 链式 | `ant.Combobox` | ✅ | 输入过滤 + 候选 |
 | `ui.Autocomplete` | AutoComplete | 链式 | `ant.Autocomplete` | ✅ | 保留用户输入 + 候选 |
@@ -54,7 +54,7 @@
 | `ui.Radio` / `ui.RadioGroup` | Radio / Radio.Group | `RadioBase` | `ant.Radio` / `ant.RadioGroup` | ✅ | 单项 `ant.Radio[T]` 与容器 `RadioGroup` 均已包装 |
 | `ui.Switch` | Switch | 链式 | `ant.Switch` / `SwitchWithLabel` | ✅ | 轨道色 `t.Accent` |
 | `ui.Slider` / `RangeSlider` | Slider | 链式 | `ant.Slider` / `ant.RangeSlider` / `StepSlider` | ✅ | 双端区间 + 带刻度 |
-| `ui.Stepper` | InputNumber（步进器） | 链式 | `ant.Stepper` | ✅ | ⚠️ 只有上下箭头（AppKit 风格），数值请配 `ant.NumberInput`；**不是** antd Steps |
+| `ui.Stepper` | InputNumber（步进器） | — | — | ❌ 已删除 | 与 `ant.NumberInput` 重复（1.0 定稿：数值步进统一用 `NumberInput` + `NumberStep`）；**不是** antd Steps |
 | `ui.Rating` | Rate | 链式 | `ant.Rating` | ✅ | 选中色 `t.Warning`（antd 星色） |
 | `ui.ColorWell` / `ui.ColorPicker` | ColorPicker | 链式 | `ant.ColorPicker` / `ColorPanel` | ✅ | 色块展开面板 / 常驻面板（`ui.ColorWell` 场景同样用 `ant.ColorPicker`） |
 | `ui.Calendar` | Calendar | 组合 | `ant.Calendar` | ✅ | 月历浏览/选择；`ant.DateInput` 覆盖字段场景 |
@@ -241,7 +241,7 @@ func Button(c *ui.Context, label string, opts ...ButtonOption) ui.Element {
 | `TextInputBuffer` / `TextAreaBuffer` | `ant.TextInputBuffer` / `TextAreaBuffer` | ✅ | 本轮补齐：复用 Input/TextArea 外框与焦点环，内部索引化编辑 |
 | `NumberInput` | `ant.NumberInput` | ✅ | 收 `*float64`，范围 / 步长走选项 |
 | `DecimalInput` | `ant.DecimalInput` | ✅ | 金额/精度场景 |
-| `SearchField` | `ant.SearchField` | ✅ | 原生放大镜/清除/Esc |
+| `SearchField` | — | ❌ 已删除 | 与 SearchInput 重复，用 `ant.SearchInput` |
 | `Select` | `ant.Select` | ✅ | `SelectBase` 自绘：32px/11px 内边距/箭头/32px 选项 |
 | `Combobox` | `ant.Combobox` | ✅ | `ComboboxBase` 自绘输入框 + 候选面板 |
 | `Autocomplete` | `ant.Autocomplete` | ✅ | 透传原生交互 |
@@ -254,7 +254,7 @@ func Button(c *ui.Context, label string, opts ...ButtonOption) ui.Element {
 | `Slider` / `SliderBase` | `ant.Slider` / `SliderBase` | ✅/🧱 | 主题化滑块 |
 | `StepSlider` | `ant.StepSlider` | ✅ | 本轮补齐（带刻度） |
 | `RangeSlider` | `ant.RangeSlider` | ✅ | 双端滑块，区间 / 步长走 NumberRange / NumberStep |
-| `Stepper` | `ant.Stepper` | ✅ | ⚠️ 上下箭头步进器，不是 antd Steps |
+| `Stepper` | — | ❌ 已删除 | 与 NumberInput 重复，用 `ant.NumberInput` + `NumberStep`；不是 antd Steps |
 | `Rating` | `ant.Rating` | ✅ | 自绘 antd 星级 |
 | `ColorWell` / `ColorPicker` | `ant.ColorPicker` / `ColorPanel` | ✅ | 统一用 antd 触发器形态的 ColorPicker |
 | `Calendar` | `ant.Calendar` | ✅ | 月历浏览/选择 |

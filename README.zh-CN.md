@@ -24,7 +24,7 @@ MyGo 是纯 Go、无 cgo 的桌面 UI 框架（即时模式，`view = f(state)`�
 
 ![Gallery 示例应用：侧栏 + 实时预览 + 真实代码 + 主题切换](docs/images/gallery.png)
 
-*控件页：左侧按分类列出 110 个控件页（每控件一页），中间实时预览，下方是可复制的真实示例代码（`ui/editor` 语法高亮）；顶部切换亮/暗、密度、尺寸、字号与品牌色，并支持同屏对比。*
+*控件页：左侧按分类列出 108 个控件页（每控件一页），中间实时预览，下方是可复制的真实示例代码（`ui/editor` 语法高亮）；顶部切换亮/暗、密度、尺寸、字号与品牌色，并支持同屏对比。*
 
 ![Gallery 暗色主题](docs/images/gallery-dark.png)
 
@@ -50,14 +50,14 @@ MyGo 是纯 Go、无 cgo 的桌面 UI 框架（即时模式，`view = f(state)`�
 ## 特性
 
 - **Ant Design 视觉规范**：颜色、圆角、间距、字号、焦点环、禁用态全部走 Token，不做零散硬编码。
-- **141 个控件构造函数**（按 `func X(c *ui.Context, …)` 统计）：123 个换肤/补全控件 + Typography / Divider / 栅格等补充构件，全部在 `ant/` 包内；每个控件只保留一个 antd 命名的入口，不设兼容别名。
+- **139 个控件构造函数**（按 `func X(c *ui.Context, …)` 统计）：121 个换肤/补全控件 + Typography / Divider / 栅格等补充构件，全部在 `ant/` 包内；每个控件只保留一个 antd 命名的入口，不设兼容别名。
 - **MyGo 全量覆盖**：`package ui` 111 个构造函数逐项审计，同类型控件按 MyGo 命名；覆盖矩阵见 [docs/02 §九](docs/design/02-widget-mapping.md)。
 - **双密度**：标准（antd 默认）与紧凑（`Spacing` 4→3、`Radius` 6→4、`FontSize` 14→13），一套代码运行时切换。
 - **运行时换肤**：`theme.Apply` 全局、`theme.Sub` 局部；亮/暗、品牌色、密度可任意组合，弹层/菜单/Tooltip 自动跟随。
 - **国际化**：`ant.SetLocale` 统一替换全部默认文案（确定 / 取消 / 暂无数据…），默认简体中文。
 - **可选跟随系统**：`theme.WithFollowSystem()` 叠加系统强调色、高对比与文字缩放（默认关闭，保证品牌色忠实）。
-- **示例即交付物**：**110 个控件示例页**（14 个源分组 / 344 个片段聚合，每控件一页，对照 [docs/10 checklist](docs/design/10-checklist.md) 全覆盖），全部是可编译的真实代码；`go:embed` 提取后与 Gallery 预览一一对应。
-- **视觉回归**：3 张 Gallery 级 + 1332 张逐示例截图基线（亮/暗 × 标准/紧凑），基线平台逐字节比对；CI 另在 Linux / macOS 用像素容差做跨平台粗粒度守卫。
+- **示例即交付物**：**108 个控件示例页**（14 个源分组 / 341 个片段聚合，每控件一页，对照 [docs/10 checklist](docs/design/10-checklist.md) 全覆盖），全部是可编译的真实代码；`go:embed` 提取后与 Gallery 预览一一对应。
+- **视觉回归**：3 张 Gallery 级 + 1344 张逐示例截图基线（亮/暗 × 标准/紧凑），基线平台逐字节比对；CI 另在 Linux / macOS 用像素容差做跨平台粗粒度守卫。
 - **细节对齐 antd v5**：表格、页签、输入焦点环、进度、卡片、弹窗等按 antd Token 校准（见 [docs/09](docs/design/09-antd-parity.md)）。
 - **纯 Go、零第三方依赖**：无 cgo，可交叉编译到 Windows / macOS / Linux（amd64、arm64）；二维码生成已内化到 `internal/qrcode`（MIT）。
 
@@ -211,7 +211,7 @@ func main() {
 | 分类 | 主要控件 | 示例 |
 | --- | --- | --- |
 | 通用 | Button、Typography（Title/Paragraph/Code）、Divider、Link、Space/Flex/Grid | [button](samples/button)、[typography](samples/typography)、[divider](samples/divider)、[layout](samples/layout) |
-| 数据录入 | TextInput、TextArea、NumberInput、SearchField、DateInput、TimeInput、Form、Autocomplete、ColorPicker、Mentions | [input](samples/input) |
+| 数据录入 | TextInput、TextArea、NumberInput、SearchInput、DateInput、TimeInput、Form、Autocomplete、ColorPicker、Mentions | [input](samples/input) |
 | 选择 | Checkbox、Radio、Switch、Slider、Rating、Segmented、Select、Combobox、Toggle | [selectdemo](samples/selectdemo) |
 | 数据展示 | Table、Tag、Badge、Avatar、Card、Empty、Result、Skeleton、Statistic、Descriptions、Timeline、List、Image、Meter、Masonry | [display](samples/display)、[table](samples/table) |
 | 反馈 | Alert、Modal、Drawer、Message/Notify、Notification、Progress（线形/环形）、Spinner、Tooltip、Popconfirm、Popover、Tour、Watermark | [feedback](samples/feedback) |

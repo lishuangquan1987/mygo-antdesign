@@ -65,7 +65,7 @@ func TestPagesOnePerControl(t *testing.T) {
 		"Notification", "Popconfirm", "ContextMenu", "Popover", "Confirm",
 		"Message", "Progress", "Spinner", "Segmented", "Toggle",
 		"RangeSlider", "Radio", "SearchInput", "NumberInput", "Link",
-		"DecimalInput", "SearchField", "Stepper", "TokenField", "EditableText",
+		"DecimalInput", "TokenField", "EditableText",
 		"Calendar", "Mentions", "Title", "Paragraph", "Code", "IDE 风格",
 		"DateInput", "TimeInput", "Autocomplete", "Rating", "Sidebar",
 	} {

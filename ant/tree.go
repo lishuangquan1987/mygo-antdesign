@@ -98,12 +98,11 @@ func buildTreeNodes(c *ui.Context, nodes []TreeNode, cfg *treeConfig, opens map[
 			Label(n.Label)
 		chosen := *cfg.selected == key
 		fg := t.Text
-		switch {
-		case chosen:
-			row.Background(SelectionBg(t))
-			fg = t.Accent
-		case row.Hovered():
+		if row.Hovered() && !chosen {
 			row.Background(internal.FillSecondary(t))
+		}
+		if chosen {
+			fg = t.Accent
 		}
 		row.Children(func() {
 			// 展开箭头：分支有，叶子留空占位对齐。
@@ -116,7 +115,12 @@ func buildTreeNodes(c *ui.Context, nodes []TreeNode, cfg *treeConfig, opens map[
 			} else {
 				ui.Box(c).Width(t.Space(3))
 			}
-			ui.Text(c, n.Label).TextColor(fg).FontSize(t.FontSize).SingleLine()
+			// antd 默认（非 blockNode）：选中底色只包住标题（padding 0 4px、圆角 6 的胶囊），
+			// 整行只做悬停提亮。
+			title := ui.Text(c, n.Label).TextColor(fg).FontSize(t.FontSize).SingleLine()
+			if chosen {
+				title.Padding(0, t.Space(1)).Radius(t.Radius).Background(SelectionBg(t))
+			}
 		})
 		// 点击：分支切换展开（受控模式除外），并触发选中回调。
 		if row.Clicked() {

@@ -62,11 +62,13 @@ func Layout(c *ui.Context) {
 						}{
 							{"main.go", ant.File},
 							{"ant.go", ant.File},
-							{"ant.go", ant.File},
+							{"tabs.go", ant.File},
 						} {
 							row := ui.ButtonBase(c).FillWidth().Height(t.Space(7)).
 								Padding(0, t.Space(1)).Radius(t.Radius * 0.5).
 								Gap(t.Space(1.5)).AlignItems(ui.Center)
+							// 文件树里的文件名互不重复（tabs.go 与编辑区页签对应），
+							// 按名字判断选中项时只会高亮一行。
 							if f.name == "ant.go" {
 								row.Background(t.Selection)
 							}

@@ -118,7 +118,28 @@ func Result(c *ui.Context, status Status, title string, opts ...ResultOption) ui
 			Margin(0, 0, t.Space(4), 0).
 			Center()
 		holder.Children(func() {
-			Icon(c, tip, IconSize(t.Space(10)), IconColor(t.AccentText))
+			switch status {
+			case StatusWarning:
+				// 感叹号（ExclamationCircleFilled）：白色竖条 + 圆点。
+				g := ui.Box(c).Size(t.Space(10), t.Space(10))
+				g.Draw(func(p *ui.Painter, r ui.Rect) {
+					w := r.W * 0.14
+					p.Fill(ui.Rect{X: r.X + (r.W-w)/2, Y: r.Y + r.H*0.22, W: w, H: r.H * 0.36}, t.AccentText, w/2)
+					p.Fill(ui.Rect{X: r.X + (r.W-w)/2, Y: r.Y + r.H*0.66, W: w, H: w}, t.AccentText, w/2)
+				})
+				g.Children(func() {})
+			case StatusInfo:
+				// 信息（InfoCircleFilled）：白色「i」。
+				g := ui.Box(c).Size(t.Space(10), t.Space(10))
+				g.Draw(func(p *ui.Painter, r ui.Rect) {
+					w := r.W * 0.14
+					p.Fill(ui.Rect{X: r.X + (r.W-w)/2, Y: r.Y + r.H*0.22, W: w, H: w}, t.AccentText, w/2)
+					p.Fill(ui.Rect{X: r.X + (r.W-w)/2, Y: r.Y + r.H*0.4, W: w, H: r.H * 0.38}, t.AccentText, w/2)
+				})
+				g.Children(func() {})
+			default:
+				Icon(c, tip, IconSize(t.Space(10)), IconColor(t.AccentText))
+			}
 		})
 		ui.Text(c, title).FontSize(internal.Rem(t, 1.71)).LineHeight(1.4).TextColor(t.Text).SingleLine()
 		if cfg.subTitle != "" {
@@ -496,10 +517,19 @@ func Timeline(c *ui.Context, items []TimelineItem, opts ...TimelineOption) ui.El
 				// 左列：节点 + 向下连接线（最后一项不画线）。
 				rail := ui.Column(c).Width(t.Space(3)).AlignItems(ui.Center)
 				rail.Children(func() {
+					dotColor := it.Color
+					if dotColor == TimelineDefault {
+						// antd：未指定颜色的节点为灰色，最后一项（最新）为主色。
+						if i == len(items)-1 {
+							dotColor = TimelineBlue
+						} else {
+							dotColor = TimelineGray
+						}
+					}
 					dot := ui.Box(c).Size(t.Space(2.5), t.Space(2.5)).
 						Radius(t.Space(1.25)).
 						Background(t.Surface).
-						Border(2, timelineDotColor(t, it.Color))
+						Border(2, timelineDotColor(t, dotColor))
 					dot.Children(func() {})
 					if i < len(items)-1 {
 						line := ui.Box(c).Width(tail).Grow(1).Background(internal.SplitColor(t))

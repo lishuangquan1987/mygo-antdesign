@@ -56,7 +56,7 @@ func Demo() samples.WidgetDemo {
 			},
 			{
 				Title:       "空状态与结果页",
-				Description: "Empty 插画 + 描述 + 操作区；Result 四种状态图标 + 标题 + 副标题。",
+				Description: "Empty 插画 + 描述 + 操作区；Result 成功 / 错误两种状态 + 标题 + 副标题。",
 				Code:        samples.Extract(demoSrc, "emptyresult"),
 				View:        EmptyResultDemo,
 			},
@@ -75,7 +75,7 @@ func Demo() samples.WidgetDemo {
 			{
 				Title:       "时间轴待办节点",
 				Description: "末尾追加空心灰点，表示尚未发生的步骤。",
-				Code:        samples.Extract(demoSrc, "timelinepending"),
+				Code:        samples.Extract(demoSrc, "timelinependingnode"),
 				View:        TimelinePendingNodeDemo,
 				Page:        "Timeline",
 			},
@@ -138,13 +138,6 @@ func Demo() samples.WidgetDemo {
 				Page:        "Descriptions",
 			},
 			{
-				Title:       "进行中节点",
-				Description: "TimelinePending 追加进行中节点。",
-				Code:        samples.Extract(demoSrc, "timelinepending"),
-				View:        TimelinePendingNodeDemo,
-				Page:        "Timeline",
-			},
-			{
 				Title:       "自定义空状态",
 				Description: "EmptyDescription 与 EmptyFooter 自定义文案与操作。",
 				Code:        samples.Extract(demoSrc, "emptycustom"),
@@ -153,7 +146,7 @@ func Demo() samples.WidgetDemo {
 			},
 			{
 				Title:       "四种结果页",
-				Description: "Result 的成功 / 警告 / 失败等状态。",
+				Description: "Result 的成功 / 警告 / 失败 / 信息四种状态。",
 				Code:        samples.Extract(demoSrc, "resulttypes"),
 				View:        ResultTypesDemo,
 				Page:        "Result",
@@ -188,7 +181,7 @@ func Demo() samples.WidgetDemo {
 			},
 			{
 				Title:       "图片预览开关",
-				Description: "ImagePreview 关闭点击放大，ImageMaxWidth 限制最大宽度。",
+				Description: "ImagePreview 关闭点击放大；ImageMaxWidth 限制预览大图的最大宽度（点击第一张查看）。",
 				Code:        samples.Extract(demoSrc, "imagepreview"),
 				View:        ImagePreviewDemo,
 				Page:        "Image",
@@ -201,8 +194,8 @@ func Demo() samples.WidgetDemo {
 				Page:        "List",
 			},
 			{
-				Title:       "千分位格式",
-				Description: "StatisticFormatter 自定义数字格式（如千分位）。",
+				Title:       "自定义单位（万）",
+				Description: "StatisticFormatter 自定义数字格式（此处把数值换算为「万」）。",
 				Code:        samples.Extract(demoSrc, "statfmt"),
 				View:        StatFormatterDemo,
 				Page:        "Statistic",
@@ -299,8 +292,8 @@ func Demo() samples.WidgetDemo {
 				Page:        "Descriptions",
 			},
 			{
-				Title:       "默认空状态",
-				Description: "Empty 不传任何选项的默认形态；EmptyImage 自定义插画（此处用 Folder 图标替换默认插画）。",
+				Title:       "空状态",
+				Description: "默认形态；EmptyImage 可自定义插画（此处用 Folder 图标）。",
 				Code:        samples.Extract(demoSrc, "emptydefault"),
 				View:        EmptyDefaultDemo,
 				Page:        "Empty",
@@ -635,8 +628,8 @@ func AccordionDemo(c *ui.Context) {
 				ant.Paragraph(c, "隐私设置内容")
 			})
 		})
-		// 电平条加与折叠面板一致的水平内边距，避免比上方面板更宽。
-		meterRow := ui.Column(c).FillWidth().PaddingX(c.Theme().Space(2))
+		// 电平条不加水平内边距：左右边缘与上方折叠面板的边线对齐。
+		meterRow := ui.Column(c).FillWidth()
 		meterRow.Children(func() {
 			ant.Meter(c, 72, ant.MeterLevels(&ui.MeterLevels{Warning: 60, Critical: 85}))
 		})
@@ -717,7 +710,7 @@ func DescBorderedDemo(c *ui.Context) {
 
 // /sample
 
-// sample:timelinepending
+// sample:timelinependingnode
 func TimelinePendingNodeDemo(c *ui.Context) {
 	col := ui.Column(c).FillWidth()
 	col.Children(func() {
@@ -752,6 +745,7 @@ func ResultTypesDemo(c *ui.Context) {
 		ant.Result(c, ant.StatusSuccess, "提交成功", ant.ResultSubTitle("审批已通过"))
 		ant.Result(c, ant.StatusWarning, "存在风险", ant.ResultSubTitle("请复核后再提交"))
 		ant.Result(c, ant.StatusError, "提交失败", ant.ResultSubTitle("网络异常，请重试"))
+		ant.Result(c, ant.StatusInfo, "信息提示", ant.ResultSubTitle("这是一条用于说明的提示信息"))
 	})
 }
 
@@ -818,8 +812,11 @@ func ImagePreviewDemo(c *ui.Context) {
 	}
 	row := ui.Row(c).Gap(c.Theme().Space(4)).AlignItems(ui.Center)
 	row.Children(func() {
-		ant.Image(c, svg, ant.ImageWidth(16), ant.ImageMaxWidth(16))
-		ant.Image(c, svg, ant.ImageWidth(16), ant.ImagePreview(false))
+		// ImageMaxWidth 限制的是点击后「预览大图」的最大宽度（主题单位），不是缩略图：
+		// 第一张预览时大图被压到 12 单位宽，比 16 单位宽的缩略图还小，限宽效果一目了然。
+		ant.Image(c, svg, ant.ImageWidth(16), ant.ImageMaxWidth(12))
+		// ImagePreview(false)：点击不再放大预览。
+		ant.Image(c, svg, ant.ImageWidth(24), ant.ImagePreview(false))
 	})
 }
 
@@ -1045,7 +1042,9 @@ func EmptyDefaultDemo(c *ui.Context) {
 	col := ui.Column(c).FillWidth().AlignItems(ui.Center)
 	col.Children(func() {
 		// EmptyImage：自定义插画（替换默认 SVG，此处用 Folder 图标代替）。
-		ant.Empty(c, ant.EmptyImage(func() { ant.Icon(c, ant.Folder, ant.IconSize(48)) }))
+		ant.Empty(c, ant.EmptyImage(func() {
+			ant.Icon(c, ant.Folder, ant.IconSize(48), ant.IconColor(c.Theme().TextMuted))
+		}))
 	})
 }
 

@@ -1,6 +1,8 @@
 package ant
 
 import (
+	"math"
+
 	"github.com/egoist/mygo/ui"
 
 	"github.com/lishuangquan1987/mygo-antdesign/internal"
@@ -178,6 +180,10 @@ func stepsIcon(c *ui.Context, t *ui.Theme, it StepItem, st StepStatus, cfg *step
 		}
 	}
 	icon.Background(bg).Border(1, border)
+	if it.Icon != "" {
+		// 自定义图标（antd item-custom）：不加底色与描边，仅按状态着色。
+		icon.Background(ui.Transparent).Border(0, ui.Transparent)
+	}
 	// 无障碍名称与状态一致（Tester 的 HasText 也能据此定位）。
 	switch st {
 	case StepFinish:
@@ -200,21 +206,42 @@ func stepsIcon(c *ui.Context, t *ui.Theme, it StepItem, st StepStatus, cfg *step
 		default:
 			ui.Textf(c, "%d", index+1).TextColor(fg).FontSize(t.FontSize)
 		}
+		if st == StepProcess && cfg.hasPercent {
+			// antd 6 percent：图标外圈的环形进度（底环 colorSplit、进度 colorPrimary），
+			// 取代图标内底部的短横。
+			pct := float32(cfg.percent / 100)
+			if pct < 0 {
+				pct = 0
+			}
+			if pct > 1 {
+				pct = 1
+			}
+			icon.Draw(func(p *ui.Painter, r ui.Rect) {
+				cx, cy := r.X+r.W/2, r.Y+r.H/2
+				radius := r.W/2 - 1
+				p.StrokePath((&ui.Path{}).Circle(cx, cy, radius), 2, internal.SplitColor(t))
+				if pct > 0 {
+					arc := (&ui.Path{})
+					steps := int(pct * 360)
+					if steps < 1 {
+						steps = 1
+					}
+					for i := 0; i <= steps; i++ {
+						a := -math.Pi/2 + 2*math.Pi*float64(pct)*float64(i)/float64(steps)
+						x := cx + radius*float32(math.Cos(a))
+						y := cy + radius*float32(math.Sin(a))
+						if i == 0 {
+							arc.MoveTo(x, y)
+						} else {
+							arc.LineTo(x, y)
+						}
+					}
+					arc.Cap(ui.RoundCap)
+					p.StrokePath(arc, 2, t.Accent)
+				}
+			})
+		}
 	})
-	if st == StepProcess && cfg.hasPercent {
-		// antd percent：当前步骤图标底部 2px 进度条。
-		pct := float32(cfg.percent / 100)
-		if pct < 0 {
-			pct = 0
-		}
-		if pct > 1 {
-			pct = 1
-		}
-		icon.Draw(func(p *ui.Painter, r ui.Rect) {
-			bar := ui.Rect{X: r.X + 2, Y: r.Y + r.H - 4, W: (r.W - 4) * pct, H: 2}
-			p.Fill(bar, t.Accent, 1)
-		})
-	}
 	return icon
 }
 
@@ -242,6 +269,32 @@ func stepsRail(c *ui.Context, t *ui.Theme, st StepStatus, cfg *stepsConfig, vert
 
 // stepsSection 标题 / 副标题 / 详情。标题 16px（antd fontSizeLG），行高 32；
 // 副标题与详情 14px、colorTextDescription。below 为 true 时居中放在图标下方。
+func stepsTitle(c *ui.Context, t *ui.Theme, it StepItem, st StepStatus) {
+	var titleColor ui.Color
+	switch st {
+	case StepWait:
+		titleColor = internal.TextTertiary(t)
+	case StepError:
+		titleColor = t.Danger
+	default:
+		titleColor = t.Text
+	}
+	ui.Text(c, it.Title).FontSize(internal.ControlFont(t, Large)).FontWeight(600).
+		LineHeight(1.4).TextColor(titleColor).SingleLine()
+}
+
+// stepsContentColor 步骤描述色：错误项 colorError、当前项 colorText，其余 colorTextDescription
+// （antd 6.7.2 .ant-steps-item-active / -error .ant-steps-item-content）。
+func stepsContentColor(t *ui.Theme, st StepStatus) ui.Color {
+	switch st {
+	case StepError:
+		return t.Danger
+	case StepProcess:
+		return t.Text
+	}
+	return internal.TextTertiary(t)
+}
+
 func stepsSection(c *ui.Context, t *ui.Theme, it StepItem, st StepStatus, below bool) {
 	var titleColor ui.Color
 	switch st {
@@ -262,7 +315,7 @@ func stepsSection(c *ui.Context, t *ui.Theme, it StepItem, st StepStatus, below 
 	}
 	content := func(align ui.Align) {
 		ui.Text(c, it.Content).FontSize(t.FontSize).LineHeight(bodyLineHeight).
-			TextColor(internal.TextTertiary(t)).TextAlign(align)
+			TextColor(stepsContentColor(t, st)).TextAlign(align)
 	}
 	if below {
 		col := ui.Column(c).AlignItems(ui.Center).Gap(t.Space(0.5))
@@ -319,34 +372,49 @@ func stepsHorizontal(c *ui.Context, t *ui.Theme, current *int, items []StepItem,
 			st := stepsStatusOf(items, current, cfg, i)
 			last := i == len(items)-1
 			if cfg.titleBelow {
-				item := ui.Column(c).AlignItems(ui.Center).Gap(t.Space(3))
-				if !last {
-					item.Grow(1)
-				}
+				// 项等宽（antd flex: 1 1 0%），图标与文字居中；连接线绝对定位，
+				// 从图标右缘 + 4px 延伸到下一项图标左缘 - 4px。
+				item := ui.Column(c).AlignItems(ui.Center).FillWidth()
 				item.Children(func() {
 					stepsIcon(c, t, it, st, cfg, i)
 					stepsSection(c, t, it, st, true)
+					if !last {
+						railWrap := ui.Row(c).Absolute().Top(iconSize/2 - t.Space(0.125)).
+							LeftPercent(50).Right(0).AlignItems(ui.Center)
+						railWrap.Children(func() {
+							ui.Box(c).Width(iconSize/2 + t.Space(1)).Shrink(0)
+							rail := stepsRail(c, t, st, cfg, false)
+							rail.Grow(1).MarginEnd(-t.Space(1))
+						})
+					}
 				})
 				stepsClickable(item, it, cfg, current, i)
-				if !last {
-					// 连接线：从图标右缘到下一步图标左缘，位于图标中线高度。
-					rail := stepsRail(c, t, st, cfg, false)
-					rail.MarginTop(iconSize/2 - t.Space(0.125)).MarginStart(t.Space(0.5))
-				}
 				continue
 			}
-			// 非末项：图标 + 文字按内容宽度（Shrink(0)，标题不截断），连接线瓜分剩余空间。
-			item := ui.Row(c).Gap(t.Space(2)).AlignItems(ui.Start).Shrink(0)
+			// 图标在左、标题在右：项等宽（antd flex: 1 1 auto）；连接线放在标题行内、
+			// 从标题末尾 + 16px 起占满剩余宽度（不与描述争空间）；描述在标题下一行，
+			// 左侧与标题对齐。
+			item := ui.Column(c).FillWidth().Gap(t.Space(0.5))
 			item.Children(func() {
-				stepsIcon(c, t, it, st, cfg, i)
-				sec := ui.Column(c).Shrink(0)
-				sec.Children(func() { stepsSection(c, t, it, st, false) })
+				head := ui.Row(c).FillWidth().AlignItems(ui.Center).Gap(t.Space(2))
+				head.Children(func() {
+					stepsIcon(c, t, it, st, cfg, i)
+					stepsTitle(c, t, it, st)
+					if it.SubTitle != "" {
+						ui.Text(c, it.SubTitle).FontSize(t.FontSize).LineHeight(bodyLineHeight).
+							TextColor(t.TextMuted).SingleLine()
+					}
+					if !last {
+						rail := stepsRail(c, t, st, cfg, false)
+						rail.Grow(1).MarginStart(t.Space(4))
+					}
+				})
+				if it.Content != "" {
+					ui.Text(c, it.Content).FontSize(t.FontSize).LineHeight(bodyLineHeight).
+						PaddingStart(iconSize + t.Space(2)).TextColor(stepsContentColor(t, st))
+				}
 			})
 			stepsClickable(item, it, cfg, current, i)
-			if !last {
-				rail := stepsRail(c, t, st, cfg, false)
-				rail.MarginTop(iconSize/2 - t.Space(0.125)).MarginStart(t.Space(4))
-			}
 		}
 	})
 	return row
@@ -361,13 +429,15 @@ func stepsVertical(c *ui.Context, t *ui.Theme, current *int, items []StepItem, c
 			st := stepsStatusOf(items, current, cfg, i)
 			last := i == len(items)-1
 			row := ui.Row(c).FillWidth().AlignItems(ui.Stretch).Gap(t.Space(3))
-			if !last {
-				row.Padding(0, 0, t.Space(3), 0)
-			}
 			row.Children(func() {
 				left := ui.Column(c).AlignItems(ui.Center)
 				left.Children(func() {
-					stepsIcon(c, t, it, st, cfg, i)
+					ic := stepsIcon(c, t, it, st, cfg, i)
+					if i > 0 {
+						// 项间距放在图标上方，连接线才能从上一图标底部一直延伸到本图标顶部
+						// （antd 竖向 rail 绝对定位：top 图标底 + 6px、bottom 6px）。
+						ic.MarginTop(t.Space(3))
+					}
 					if !last {
 						stepsRail(c, t, st, cfg, true)
 					}
@@ -400,7 +470,7 @@ func stepsVertical(c *ui.Context, t *ui.Theme, current *int, items []StepItem, c
 					})
 					if it.Content != "" {
 						ui.Text(c, it.Content).FontSize(t.FontSize).LineHeight(bodyLineHeight).
-							TextColor(internal.TextTertiary(t))
+							TextColor(stepsContentColor(t, st))
 					}
 				})
 			})

@@ -31,7 +31,7 @@ func Demo() samples.WidgetDemo {
 			},
 			{
 				Title:       "模态对话框",
-				Description: "点击「打开」弹出确认框，确定 / 取消均有关闭反馈。",
+				Description: "点击「打开对话框」弹出确认框，确定 / 取消均有关闭反馈。",
 				Code:        samples.Extract(demoSrc, "modal"),
 				View:        ModalDemo,
 			},
@@ -63,7 +63,7 @@ func Demo() samples.WidgetDemo {
 			},
 			{
 				Title:       "四种类型",
-				Description: "AlertType 切换成功 / 警告 / 错误提示。",
+				Description: "AlertType 切换成功 / 警告 / 错误 / 信息四种提示。",
 				Code:        samples.Extract(demoSrc, "alerttypes"),
 				View:        AlertTypesDemo,
 				Page:        "Alert",
@@ -155,7 +155,7 @@ func Demo() samples.WidgetDemo {
 			},
 			{
 				Title:       "轻提示类型",
-				Description: "MessageType 切换成功/警告/错误样式。",
+				Description: "MessageType 切换成功 / 警告 / 错误 / 信息四种样式。",
 				Code:        samples.Extract(demoSrc, "msgtypes"),
 				View:        MsgTypesDemo,
 				Page:        "Message",
@@ -225,7 +225,7 @@ func Demo() samples.WidgetDemo {
 			},
 			{
 				Title:       "通知类型",
-				Description: "NotifyType 切换成功/警告/错误样式。",
+				Description: "NotifyType 切换成功 / 警告 / 错误 / 信息四种样式。",
 				Code:        samples.Extract(demoSrc, "notifytypes"),
 				View:        NotifyTypesDemo,
 				Page:        "Notification",
@@ -258,7 +258,7 @@ func Demo() samples.WidgetDemo {
 			},
 			{
 				Title:       "悬浮按钮类型与禁用",
-				Description: "FloatType 切换默认 / 主色实底；FloatDisabled 禁用；FloatOffset 调整距窗口角落的距离。",
+				Description: "FloatType 切换默认 / 主色实底；FloatDisabled 禁用；FloatOffset 调整距窗口角落的距离。默认图标为 File。",
 				Code:        samples.Extract(demoSrc, "floattype"),
 				View:        FloatTypeDemo,
 			},
@@ -679,27 +679,31 @@ func ModalOnlyOkDemo(c *ui.Context) {
 func MsgTypesDemo(c *ui.Context) {
 	col := ui.Column(c).FillWidth()
 	kind := ui.Local(col, "ant.sample.feedback.msgkind", func() ant.Status { return "" })
+	label := ui.Local(col, "ant.sample.feedback.msgkindlabel", func() string { return "" })
 	show := ui.Local(col, "ant.sample.feedback.msgshow", func() bool { return false })
+	// {label, status} 映射：按钮与正文都用中文类型名，不直接打印枚举值 success / warning …
+	types := []struct {
+		status ant.Status
+		label  string
+	}{
+		{ant.StatusSuccess, "成功"},
+		{ant.StatusWarning, "警告"},
+		{ant.StatusError, "错误"},
+		{ant.StatusInfo, "信息"},
+	}
 	col.Children(func() {
 		row := ui.Row(c).Gap(c.Theme().Space(2))
 		row.Children(func() {
 			// 类型标签用中文、尺寸与同页首个示例一致（都取默认 32px）。
-			for _, k := range []struct {
-				typ   ant.Status
-				label string
-			}{
-				{"success", "成功"},
-				{"warning", "警告"},
-				{"error", "错误"},
-			} {
+			for _, k := range types {
 				kk := k
 				if ant.Button(c, kk.label).Clicked() {
-					*kind, *show = kk.typ, true
+					*kind, *label, *show = kk.status, kk.label, true
 				}
 			}
 		})
 		if *show {
-			ant.Message(c, "这是一条 "+string(*kind)+" 提示", ant.MessageType(*kind))
+			ant.Message(c, "这是一条"+*label+"提示", ant.MessageType(*kind))
 			*show = false
 		}
 	})
@@ -836,19 +840,30 @@ func AlertNoIconCloseDemo(c *ui.Context) {
 func NotifyTypesDemo(c *ui.Context) {
 	col := ui.Column(c).FillWidth()
 	kind := ui.Local(col, "ant.sample.feedback.ntype", func() ant.Status { return "" })
+	label := ui.Local(col, "ant.sample.feedback.ntypelabel", func() string { return "" })
 	show := ui.Local(col, "ant.sample.feedback.nshow", func() bool { return false })
+	// {label, status} 映射：按钮与正文都用中文类型名，不直接打印枚举值 success / warning …
+	types := []struct {
+		status ant.Status
+		label  string
+	}{
+		{ant.StatusSuccess, "成功"},
+		{ant.StatusWarning, "警告"},
+		{ant.StatusError, "错误"},
+		{ant.StatusInfo, "信息"},
+	}
 	col.Children(func() {
 		row := ui.Row(c).Gap(c.Theme().Space(2))
 		row.Children(func() {
-			for _, k := range []ant.Status{ant.StatusSuccess, ant.StatusWarning, ant.StatusError} {
+			for _, k := range types {
 				kk := k
-				if ant.Button(c, string(kk), ant.Size(ant.Small)).Clicked() {
-					*kind, *show = kk, true
+				if ant.Button(c, kk.label, ant.Size(ant.Small)).Clicked() {
+					*kind, *label, *show = kk.status, kk.label, true
 				}
 			}
 		})
 		if *show {
-			ant.Notify(c, "任务状态", "当前类型："+string(*kind), ant.NotifyType(*kind))
+			ant.Notify(c, "任务状态", "当前类型："+*label, ant.NotifyType(*kind))
 			*show = false
 		}
 	})
@@ -858,7 +873,8 @@ func NotifyTypesDemo(c *ui.Context) {
 
 // sample:alertbanner
 func AlertBannerDemo(c *ui.Context) {
-	col := ui.Column(c).FillWidth().Gap(c.Theme().Space(2))
+	// Gap(0)：antd banner 之间无缝堆叠。
+	col := ui.Column(c).FillWidth().Gap(0)
 	col.Children(func() {
 		ant.Alert(c, "系统将于 22:00 进行维护，预计 30 分钟", ant.AlertBanner())
 		ant.Alert(c, "你的账号存在异地登录", ant.AlertType(ant.StatusWarning), ant.AlertBanner())

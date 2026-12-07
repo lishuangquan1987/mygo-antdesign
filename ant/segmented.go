@@ -27,6 +27,7 @@ func Segmented(c *ui.Context, selected *int, labels []string, opts ...ControlOpt
 	// 项内边距 11px（antd segmented itemPaddingInline，与输入框一致）；字号随尺寸档。
 	padX := internal.InputPaddingX(t, size)
 	group := ui.Row(c).
+		AlignSelf(ui.Start). // antd Segmented 默认行内宽度（block 属性才撑满）
 		Padding(t.Space(0.5)).
 		Radius(t.Radius + t.Space(0.5)).
 		Background(internal.LayoutBg(t)).
@@ -103,7 +104,9 @@ func Toggle(c *ui.Context, on *bool, label string, opts ...ControlOption) ui.Ele
 			// 比旁边完全灰化的未选项更抢眼，看起来仍可点；这里显式灰化。
 			bg := t.Surface
 			if *on {
-				bg = t.Surface.Mix(t.Text, 0.04)
+				// antd Radio.Button checked+disabled：controlItemBgActiveDisabled（colorFill）
+				// + colorTextDisabled，按下态仍可辨识。
+				bg = internal.FillSecondary(t)
 			}
 			el.Background(bg).Border(1, t.Border)
 			el.Children(func() {
@@ -151,7 +154,7 @@ func ToggleGroup(c *ui.Context, selected *int, labels []string, opts ...ControlO
 	t := c.Theme()
 	// 自绘 antd Radio.Button：MyGo 原生 ToggleGroup 的槽为浅灰承托容器、
 	// 按下为灰底且随父容器撑满宽度，与 antd 的连体按钮组不一致。
-	group := ui.Row(c).Shrink(0).Radius(t.Radius).AlignItems(ui.Center)
+	group := ui.Row(c).Shrink(0).AlignSelf(ui.Start).Gap(0).Radius(t.Radius).AlignItems(ui.Center)
 	if cfg.disabled {
 		group.Disabled(true)
 	}
@@ -179,7 +182,7 @@ func ToggleGroup(c *ui.Context, selected *int, labels []string, opts ...ControlO
 				// 禁用组整体降级：灰底灰字，选中项也不再出主色（否则看起来仍可点）。
 				bg := t.Surface
 				if picked {
-					bg = t.Surface.Mix(t.Text, 0.04)
+					bg = internal.FillSecondary(t)
 				}
 				it.Background(bg).Border(1, t.Border)
 				it.Children(func() {
@@ -196,14 +199,14 @@ func ToggleGroup(c *ui.Context, selected *int, labels []string, opts ...ControlO
 					ui.Text(c, lb).TextColor(t.Text).FontSize(t.FontSize).SingleLine()
 				})
 			}
-			// 非首项左移 1px 压掉相邻描边的双线；选中项的左接缝用主色阴影覆盖；
-			// 后一项则去掉左边框，让选中项的右主色边框露出来（若仍用负边距，
-			// 后一项的不透明底会把这条 1px 主色右边框盖住，选中框右边开口）。
+			// 连体按钮（antd Radio.Button）：首项四边描边，其余项不画左边框——
+			// 前一项的右边框就是接缝分隔线，组内无间隙（Gap(0)），接缝始终 1px；
+			// 选中项在左接缝画 1px 主色阴影盖住前一项的灰边，四边等宽无双线。
 			if i > 0 {
 				if *selected == i-1 {
 					it.BorderWidth(1, 1, 1, 0)
 				} else {
-					it.MarginStart(-1)
+					it.BorderWidth(1, 1, 1, 0)
 				}
 			}
 			if picked && i > 0 && !cfg.disabled {

@@ -59,19 +59,22 @@ func tabsLineTab(c *ui.Context, it TabItem, active bool, size internal.SizeKind,
 	case internal.SizeLarge:
 		padY = t.Space(4)
 	}
-	tab := ui.ButtonBase(c).Padding(padY, 0)
+	tab := ui.ButtonBase(c).Padding(padY, 0, 0, 0)
 	color := tabColor(t, tab, it, active)
 	tab.Children(func() {
 		col := ui.Column(c)
 		col.Children(func() {
 			tabsLabel(c, it, font, color)
-			bar := ui.Box(c).FillWidth().Height(t.Space(0.5))
+			// 墨条（ink-bar）贴导航底线：绝对定位在页签底部，压住导航的 1px 底线
+			// （antd .ant-tabs-ink-bar 位于 nav 底边，而不是文字正下方）。
+			bar := ui.Box(c).Height(t.Space(0.5))
 			if active {
 				bar.Background(t.Accent)
 			} else {
 				bar.Background(ui.Transparent)
 			}
 			bar.Children(func() {})
+			bar.Absolute().Bottom(-1).Left(0).Right(0)
 		})
 	})
 	return tab
@@ -95,14 +98,20 @@ func tabsCardTab(c *ui.Context, it TabItem, active bool, size internal.SizeKind,
 		Radius(internal.ControlRadius(t, internal.SizeLarge), internal.ControlRadius(t, internal.SizeLarge), 0, 0)
 	if active {
 		tab.Background(t.Surface)
-		// 用高度补 2px 压住容器底线：负底边距会把这一个页签整体往下推 2px，
-		// 选中页签顶边与同排其它页签错位（锯齿）。
-		tab.Height(h + 2)
 	} else {
 		tab.Background(internal.FillAlter(t))
 	}
 	color := tabColor(t, tab, it, active)
-	tab.Children(func() { tabsLabel(c, it, font, color) })
+	tab.Children(func() {
+		tabsLabel(c, it, font, color)
+		if active {
+			// antd 选中卡片页签 border-bottom-color: colorBgContainer：所有页签同高，
+			// 用 1px 容器色盖住导航底线（不再把选中项加高 2px，避免顶边锯齿）。
+			cover := ui.Box(c).Height(t.Space(0.25)).Background(t.Surface)
+			cover.Absolute().Bottom(-1).Left(0).Right(0)
+			cover.Children(func() {})
+		}
+	})
 	return tab
 }
 
@@ -113,7 +122,7 @@ func tabsVertical(c *ui.Context, selected *int, items []TabItem, cfg *tabsConfig
 	// 导航宽度随最宽页签（最小 40 = controlHeight × 1.25）且不参与收缩（antd flex: none）；
 	// 右侧 1px colorBorderSecondary。
 	col := ui.Column(c).Shrink(0).
-		Border(1, internal.BorderSecondary(t)).BorderWidth(0, 1, 0, 0).
+		Border(1, t.Border).BorderWidth(0, 1, 0, 0).
 		MinWidth(t.Space(10))
 	col.Children(func() {
 		for i, it := range items {

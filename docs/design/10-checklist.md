@@ -39,7 +39,7 @@
 - [x] `ui.TextInputBuffer` / `ui.TextAreaBuffer` → `ant.TextInputBuffer` / `TextAreaBuffer`
 - [x] `ui.NumberInput` → `ant.NumberInput`
 - [x] `ui.DecimalInput` → `ant.DecimalInput`
-- [x] `ui.SearchField` → `ant.SearchField`
+- [x] `ui.SearchField` → 不包装（与 `ant.SearchInput` 重复，1.0 定稿删除）
 - [x] `ui.Select` → `ant.Select`（`ui.SelectBase` 自绘）
 - [x] `ui.Combobox` → `ant.Combobox`（`ui.ComboboxBase` 自绘）
 - [x] `ui.Autocomplete` → `ant.Autocomplete`
@@ -51,7 +51,7 @@
 - [x] `ui.Slider` → `ant.Slider`
 - [x] `ui.StepSlider` → `ant.StepSlider`
 - [x] `ui.RangeSlider` → `ant.RangeSlider`
-- [x] `ui.Stepper` → `ant.Stepper`
+- [x] `ui.Stepper` → 不包装（与 `ant.NumberInput` 重复，1.0 定稿删除）
 - [x] `ui.Rating` → `ant.Rating`
 - [x] `ui.ColorWell` / `ui.ColorPicker` → `ant.ColorPicker` / `ColorPanel`
 - [x] `ui.Calendar` → `ant.Calendar`

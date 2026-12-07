@@ -166,6 +166,28 @@ func Table(c *ui.Context, columns []TableColumn, rows [][]string, opts ...TableO
 		panic("ant.Table: TableSelectionOf requires TableOf (which injects row keys); use TableSelection with ant.Table")
 	}
 	t := c.Theme()
+	// 行多选（TableSelection / TableSelectionOf）：选择列 + 行点击共用的谓词与操作。
+	multi := cfg.selection != nil || cfg.keySel != nil
+	selHas := func(idx int) bool {
+		if cfg.keySel != nil {
+			return idx < len(cfg.keys) && cfg.keySel.Has(cfg.keys[idx])
+		}
+		return cfg.selection.Has(idx)
+	}
+	selClear := func() {
+		if cfg.keySel != nil {
+			cfg.keySel.Clear()
+			return
+		}
+		cfg.selection.Clear()
+	}
+	selAdd := func(idx int) {
+		if cfg.keySel != nil {
+			cfg.keySel.Add(cfg.keys[idx])
+			return
+		}
+		cfg.selection.Add(idx)
+	}
 
 	// 跨帧状态：排序方向与排序后的行下标，绑定在宿主元素上持久化。
 	host := ui.Column(c).FillWidth()
@@ -204,6 +226,31 @@ func Table(c *ui.Context, columns []TableColumn, rows [][]string, opts ...TableO
 				header.Radius(t.Radius, t.Radius, 0, 0).BorderWidth(1, 1, 1, 1)
 			}
 			header.Children(func() {
+				if multi {
+					// 选择列（antd rowSelection 表头全选框）：全选 / 半选 / 未选。
+					all, some := len(rows) > 0, false
+					for i := range rows {
+						if selHas(i) {
+							some = true
+						} else {
+							all = false
+						}
+					}
+					hc := ui.ButtonBase(c).Width(t.Space(8)).Center().Label(Loc().SelectAll)
+					hc.Children(func() {
+						checkboxFace(c, t, &controlConfig{}, all, !all && some, hc.Hovered())
+					})
+					if hc.Clicked() {
+						if all {
+							selClear()
+						} else {
+							selClear()
+							for i := range rows {
+								selAdd(i)
+							}
+						}
+					}
+				}
 				for _, col := range columns {
 					col := col
 					id := col.ID
@@ -226,15 +273,20 @@ func Table(c *ui.Context, columns []TableColumn, rows [][]string, opts ...TableO
 							FontWeight(600).
 							FontSize(t.FontSize)
 						if col.Sortable {
-							caret := Up
-							color := t.TextMuted
+							// antd 排序指示：上下双箭头叠放，激活方向高亮（useSorter）。
+							up, down := t.TextMuted, t.TextMuted
 							if sortOrder.Column == id {
 								if sortOrder.Descending {
-									caret = Down
+									down = t.Accent
+								} else {
+									up = t.Accent
 								}
-								color = t.Accent
 							}
-							Icon(c, caret, IconSize(internal.Rem(t, 0.6)), IconColor(color))
+							col2 := ui.Column(c).AlignItems(ui.Center).Shrink(0)
+							col2.Children(func() {
+								Icon(c, Up, IconSize(internal.Rem(t, 0.5)), IconColor(up))
+								Icon(c, Down, IconSize(internal.Rem(t, 0.5)), IconColor(down))
+							})
 						}
 					})
 					if col.Sortable && cell.Clicked() {
@@ -380,7 +432,7 @@ func Table(c *ui.Context, columns []TableColumn, rows [][]string, opts ...TableO
 				for r, idx := range view {
 					last := r == len(view)-1
 					var rowEl ui.Element
-					if cfg.selection != nil {
+					if cfg.selection != nil || cfg.keySel != nil {
 						rowEl = ui.ButtonBase(c).FillWidth()
 					} else {
 						rowEl = ui.Row(c).FillWidth()
@@ -394,8 +446,33 @@ func Table(c *ui.Context, columns []TableColumn, rows [][]string, opts ...TableO
 					case rowEl.Hovered():
 						rowEl.Background(internal.FillSecondary(t))
 					}
+					var cb ui.Element
+					hasCB := false
+					if multi {
+						// 行首复选框（antd rowSelection 列）：在行内构建，点击只切换本行，
+						// 不触发行点击。
+						rowEl.Children(func() {
+							cb = ui.ButtonBase(c).Width(t.Space(8)).Height(internal.ControlHeight(t, cfg.size)).
+								Center().Label(Loc().SelectAll)
+							cb.Children(func() {
+								checkboxFace(c, t, &controlConfig{}, selected, false, cb.Hovered())
+							})
+						})
+						if cb.Clicked() {
+							hasCB = true
+							if selected {
+								if cfg.keySel != nil {
+									cfg.keySel.Remove(cfg.keys[idx])
+								} else {
+									cfg.selection.Remove(idx)
+								}
+							} else {
+								selAdd(idx)
+							}
+						}
+					}
 					buildCells(idx, rowEl)
-					if multi && rowEl.Clicked() {
+					if multi && rowEl.Clicked() && !hasCB {
 						// antd rowSelection：普通单击替换选择；Cmd/Shift 单击切换
 						// 该行（web 网格习惯用 Shift，macOS 用 Cmd）。
 						if rowEl.ClickModifiers()&(ui.Cmd|ui.Shift) != 0 {

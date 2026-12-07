@@ -56,10 +56,14 @@ func TestProgressCircle(t *testing.T) {
 	}
 	tt := ui.NewTester(view, 420, 180)
 	tt.Frame()
-	for _, want := range []string{"68%", "100%", "30%"} {
+	// success / error 态以图标代替百分比（antd）；只有 68% 仍显示百分比文字。
+	for _, want := range []string{"68%"} {
 		if !tt.HasText(want) {
 			t.Errorf("环形进度未渲染 %q", want)
 		}
+	}
+	if tt.HasText("100%") || tt.HasText("30%") {
+		t.Error("success / error 态的环形进度应以图标代替百分比文字")
 	}
 }
 

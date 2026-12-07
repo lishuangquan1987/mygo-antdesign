@@ -27,7 +27,9 @@ func Apply(c *ui.Context, t *AntToken) {
 //	left := Sub(c, Light())   // 亮色列
 //	right := Sub(c, Dark())   // 暗色列
 func Sub(c *ui.Context, t *AntToken) ui.Element {
-	return ui.Themed(c, t.build(c))
+	// ui.Themed 默认带主题 Background（桥接后为容器白），放在页面灰底上会出现
+	// 一条通栏白带；局部主题容器本身透明，需要面板底色时由调用方给。
+	return ui.Themed(c, t.build(c)).Background(ui.Transparent)
 }
 
 // build 把 token 转成 ui.Theme；followSystem 时叠加桌面偏好。

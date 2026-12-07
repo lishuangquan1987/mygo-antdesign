@@ -109,7 +109,7 @@ func TestNotificationAndFloatButton(t *testing.T) {
 }
 
 func TestAnchorSelects(t *testing.T) {
-	active := 0
+	active := "intro"
 	selected := ""
 	view := func(c *ui.Context) {
 		ant.Apply(c, ant.Light())
@@ -124,8 +124,8 @@ func TestAnchorSelects(t *testing.T) {
 		t.Fatalf("点击锚点失败: %v", err)
 	}
 	tt.Frame()
-	if active != 1 || selected != "usage" {
-		t.Errorf("active=%d selected=%q, want 1/usage", active, selected)
+	if active != "usage" || selected != "usage" {
+		t.Errorf("active=%q selected=%q, want usage/usage", active, selected)
 	}
 }
 

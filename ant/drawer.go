@@ -85,7 +85,7 @@ func Drawer(c *ui.Context, open *bool, title string, body func(), opts ...Drawer
 							closeBtn.Background(internal.FillSecondary(t))
 						}
 						closeBtn.Children(func() {
-							Icon(c, Close, IconSize(t.Space(3)), IconColor(internal.TextTertiary(t)))
+							Icon(c, Close, IconSizeDIP(t.Space(3)), IconColor(internal.TextTertiary(t)))
 						})
 						if closeBtn.Clicked() {
 							*open = false

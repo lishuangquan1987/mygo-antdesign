@@ -293,6 +293,20 @@ func Demo() samples.WidgetDemo {
 				View:        SelectOfDemo,
 				Page:        "Select",
 			},
+			{
+				Title:       "范围滑块禁用",
+				Description: "Disabled(true)：轨道与手柄变灰，不可拖动。",
+				Code:        samples.Extract(demoSrc, "rangesliderdisabled"),
+				View:        RangeSliderDisabledDemo,
+				Page:        "RangeSlider",
+			},
+			{
+				Title:       "复选框组禁用",
+				Description: "Disabled(true) 作用于组内全部复选框：主框与子项一并禁用，整组不可切换。",
+				Code:        samples.Extract(demoSrc, "checkboxgroupdisabled"),
+				View:        CheckboxGroupDisabledDemo,
+				Page:        "CheckboxGroup",
+			},
 		},
 	}
 }
@@ -841,6 +855,34 @@ func SelectOfDemo(c *ui.Context) {
 			{Label: "生产", Value: prod},
 		}, ant.OnChange(func() { ant.Message(c, "切换到"+names[*sel]+"环境") }))
 		ui.Text(c, "当前环境："+names[*sel]).TextColor(c.Theme().TextMuted)
+	})
+}
+
+// /sample
+
+// sample:rangesliderdisabled
+func RangeSliderDisabledDemo(c *ui.Context) {
+	col := ui.Column(c).FillWidth()
+	lo := ui.Local(col, "ant.sample.select.rsdislo", func() float64 { return 20 })
+	hi := ui.Local(col, "ant.sample.select.rsdishi", func() float64 { return 60 })
+	col.Children(func() {
+		ant.RangeSlider(c, lo, hi, ant.NumberRange(0, 100), ant.Disabled(true)).FillWidth()
+	})
+}
+
+// /sample
+
+// sample:checkboxgroupdisabled
+func CheckboxGroupDisabledDemo(c *ui.Context) {
+	col := ui.Column(c).Gap(c.Theme().Space(1.5))
+	a := ui.Local(col, "ant.sample.select.cgdis1", func() bool { return true })
+	b := ui.Local(col, "ant.sample.select.cgdis2", func() bool { return false })
+	col.Children(func() {
+		// 组级 Disabled(true) 对子项一并生效（antd Checkbox.Group disabled）。
+		ant.CheckboxGroup(c, "通知方式", func() {
+			ant.Checkbox(c, a, "邮件")
+			ant.Checkbox(c, b, "短信")
+		}, ant.Disabled(true))
 	})
 }
 

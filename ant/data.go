@@ -49,7 +49,7 @@ func Empty(c *ui.Context, opts ...EmptyOption) ui.Element {
 			cfg.image()
 		} else {
 			// 默认插画：64px 的浅灰线性图标（antd Empty.PRESENTED_IMAGE_SIMPLE 的观感）。
-			Icon(c, Folder, IconSize(t.Space(16)), IconColor(internal.TextQuaternary(t)))
+			Icon(c, Folder, IconSizeDIP(t.Space(16)), IconColor(internal.TextQuaternary(t)))
 		}
 		// antd：描述 14px colorTextDescription。
 		ui.Text(c, cfg.description).TextColor(internal.TextTertiary(t)).FontSize(t.FontSize)
@@ -138,7 +138,7 @@ func Result(c *ui.Context, status Status, title string, opts ...ResultOption) ui
 				})
 				g.Children(func() {})
 			default:
-				Icon(c, tip, IconSize(t.Space(10)), IconColor(t.AccentText))
+				Icon(c, tip, IconSizeDIP(t.Space(10)), IconColor(t.AccentText))
 			}
 		})
 		ui.Text(c, title).FontSize(internal.Rem(t, 1.71)).LineHeight(1.4).TextColor(t.Text).SingleLine()
@@ -336,9 +336,9 @@ func Statistic(c *ui.Context, title string, value float64, opts ...StatisticOpti
 			}
 			switch cfg.trend {
 			case 1:
-				Icon(c, Up, IconSize(internal.Rem(t, 1.29)), IconColor(t.Danger))
+				Icon(c, Up, IconSizeDIP(internal.Rem(t, 1.29)), IconColor(t.Danger))
 			case -1:
-				Icon(c, Down, IconSize(internal.Rem(t, 1.29)), IconColor(t.Success))
+				Icon(c, Down, IconSizeDIP(internal.Rem(t, 1.29)), IconColor(t.Success))
 			}
 		})
 	})

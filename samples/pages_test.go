@@ -96,14 +96,14 @@ func TestPagesSampleCounts(t *testing.T) {
 	if counts["TextArea"] != 6 {
 		t.Errorf("TextArea 片段数 = %d, want 6", counts["TextArea"])
 	}
-	// Table：基础表格 + 自定义排序（比较器）等 14 个片段。
-	if counts["Table"] != 14 {
-		t.Errorf("Table 片段数 = %d, want 14", counts["Table"])
+	// Table：基础表格 + 自定义排序（比较器）等 16 个片段。
+	if counts["Table"] != 16 {
+		t.Errorf("Table 片段数 = %d, want 16", counts["Table"])
 	}
-	// 单片段控件页。
+	// 双片段控件页（Meter：电平条 + 仪表量程）。
 	for _, name := range []string{"Meter"} {
-		if counts[name] != 1 {
-			t.Errorf("%s 片段数 = %d, want 1", name, counts[name])
+		if counts[name] != 2 {
+			t.Errorf("%s 片段数 = %d, want 2", name, counts[name])
 		}
 	}
 	// 片段总数（去重）= 注册表片段总数。

@@ -366,24 +366,28 @@ func Demo() samples.WidgetDemo {
 				Description: "AvatarImage 传入 *ui.Bitmap 显示图片头像（示例用 image.Image 现生成一张），不传时显示姓名首字母。",
 				Code:        samples.Extract(demoSrc, "avatarimage"),
 				View:        AvatarImageDemo,
+				Page:        "Avatar",
 			},
 			{
 				Title:       "徽标颜色与封顶",
 				Description: "BadgeColor 自定义徽标底色（取主题语义色），BadgeOverflow 设置超过多少显示「N+」。",
 				Code:        samples.Extract(demoSrc, "badgecolor"),
 				View:        BadgeColorDemo,
+				Page:        "Badge",
 			},
 			{
 				Title:       "骨架动画",
 				Description: "SkeletonActive 开启呼吸动画（系统「减少动态效果」时自动保持静态）。",
 				Code:        samples.Extract(demoSrc, "skeletonactive"),
 				View:        SkeletonActiveDemo,
+				Page:        "Skeleton",
 			},
 			{
 				Title:       "折叠面板受控展开",
 				Description: "CollapseActiveKeys 把展开项绑定到调用方的 Key 列表（可做「全部展开 / 收起」），CollapseOnChange 报告变化。",
 				Code:        samples.Extract(demoSrc, "collapseactive"),
 				View:        CollapseActiveKeysDemo,
+				Page:        "Collapse",
 			},
 		},
 	}
@@ -641,7 +645,7 @@ func AccordionDemo(c *ui.Context) {
 // sample:masonry
 func MasonryDemo(c *ui.Context) {
 	host := ui.Column(c).FillWidth().Gap(c.Theme().Space(3))
-	active := ui.Local(host, "ant.sample.display.anchor", func() int { return 0 })
+	active := ui.Local(host, "ant.sample.display.anchor", func() string { return "intro" })
 	host.Children(func() {
 		row := ui.Row(c).FillWidth().Gap(c.Theme().Space(4)).AlignItems(ui.Start)
 		row.Children(func() {
@@ -1043,7 +1047,7 @@ func EmptyDefaultDemo(c *ui.Context) {
 	col.Children(func() {
 		// EmptyImage：自定义插画（替换默认 SVG，此处用 Folder 图标代替）。
 		ant.Empty(c, ant.EmptyImage(func() {
-			ant.Icon(c, ant.Folder, ant.IconSize(48), ant.IconColor(c.Theme().TextMuted))
+			ant.Icon(c, ant.Folder, ant.IconSizeDIP(48), ant.IconColor(c.Theme().TextMuted))
 		}))
 	})
 }
@@ -1106,7 +1110,7 @@ func ListMultiDemo(c *ui.Context) {
 // sample:anchorwidth
 func AnchorWidthDemo(c *ui.Context) {
 	row := ui.Row(c).FillWidth().Gap(c.Theme().Space(4)).AlignItems(ui.Start)
-	active := ui.Local(row, "ant.sample.display.anchorw", func() int { return 0 })
+	active := ui.Local(row, "ant.sample.display.anchorw", func() string { return "a1" })
 	row.Children(func() {
 		ant.Anchor(c, active, []ant.AnchorItem{
 			{ID: "a1", Label: "概览"},

@@ -20,14 +20,15 @@ type TokenEntry struct {
 	Value string
 }
 
-// Export 返回一套 Token 的有序键值。顺序固定（不依赖 map 迭代），便于
+// ExportTokens 返回一套 Token 的有序键值。顺序固定（不依赖 map 迭代），便于
 // diff 与逐条断言；颜色按 CSS 习惯输出 `#rrggbb`，带透明度时输出 `rgba()`。
+// 名字带 Tokens 是为了与同族的 ExportCSS / ThemeName / PresetName 区分动词对象。
 //
 // 组合式导出：前 13 条是 AntToken 的基础字段，其余为派生层——交互色阶
 // （colorXxxHover/Active/Bg/Border，与控件运行时经 palette.go 取的值同源）、
 // 度量派生（controlHeight 系、borderRadius 系、fontSizeSM/LG）与填充/文字
 // 辅助色，设计师对齐 Figma 时可拿到完整中间层。
-func Export(t *AntToken) []TokenEntry {
+func ExportTokens(t *AntToken) []TokenEntry {
 	out := []TokenEntry{
 		{"colorPrimary", cssColor(t.Primary)},
 		{"colorSuccess", cssColor(t.Success)},
@@ -92,7 +93,7 @@ func ExportCSS(selector string, t *AntToken) string {
 	var b strings.Builder
 	b.WriteString(selector)
 	b.WriteString(" {\n")
-	for _, e := range Export(t) {
+	for _, e := range ExportTokens(t) {
 		fmt.Fprintf(&b, "  %s: %s;\n", cssVarName(e.Name), e.Value)
 	}
 	b.WriteString("}\n")

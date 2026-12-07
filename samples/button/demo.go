@@ -96,7 +96,7 @@ func Demo() samples.WidgetDemo {
 			},
 			{
 				Title:       "自动插入空格",
-				Description: "两个汉字的按钮文案之间默认留出空隙（antd autoInsertSpace），可用 AutoInsertSpace(false) 关闭。",
+				Description: "两个汉字的按钮文案之间默认留出空隙（antd autoInsertSpace），可用 ButtonAutoInsertSpace(false) 关闭。",
 				Code:        samples.Extract(demoSrc, "autoInsertSpace"),
 				View:        AutoInsertSpace,
 			},
@@ -346,7 +346,7 @@ func Block(c *ui.Context) {
 // sample:autoInsertSpace
 func AutoInsertSpace(c *ui.Context) {
 	ui.Row(c).Gap(c.Theme().Space(2)).Children(func() {
-		ant.Button(c, "确定", ant.Primary(), ant.AutoInsertSpace(false))
+		ant.Button(c, "确定", ant.Primary(), ant.ButtonAutoInsertSpace(false))
 		ant.Button(c, "确定", ant.Primary())
 		ant.Button(c, "取消")
 		ant.Button(c, "提交", ant.ButtonIcon(ant.Check)) // 带图标时不插入空格

@@ -175,7 +175,7 @@ func tabsLabel(c *ui.Context, it TabItem, font float32, color ui.Color) {
 	row := ui.Row(c).Gap(c.Theme().Space(2)).AlignItems(ui.Center)
 	row.Children(func() {
 		if it.Icon != "" {
-			Icon(c, it.Icon, IconSize(internal.FontText(c.Theme(), 1.0)), IconColor(color))
+			Icon(c, it.Icon, IconSizeDIP(internal.FontText(c.Theme(), 1.0)), IconColor(color))
 		}
 		ui.Text(c, it.Label).TextColor(color).FontSize(font).SingleLine()
 	})

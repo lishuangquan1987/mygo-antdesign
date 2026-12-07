@@ -24,7 +24,7 @@ MyGo 是纯 Go、无 cgo 的桌面 UI 框架（即时模式，`view = f(state)`�
 
 ![Gallery 示例应用：侧栏 + 实时预览 + 真实代码 + 主题切换](docs/images/gallery.png)
 
-*控件页：左侧按分类列出 108 个控件页（每控件一页），中间实时预览，下方是可复制的真实示例代码（`ui/editor` 语法高亮）；顶部切换亮/暗、密度、尺寸、字号与品牌色，并支持同屏对比。*
+*控件页：左侧按分类列出 103 个控件页（每控件一页），中间实时预览，下方是可复制的真实示例代码（`ui/editor` 语法高亮）；顶部切换亮/暗、密度、尺寸、字号与品牌色，并支持同屏对比。*
 
 ![Gallery 暗色主题](docs/images/gallery-dark.png)
 
@@ -56,8 +56,8 @@ MyGo 是纯 Go、无 cgo 的桌面 UI 框架（即时模式，`view = f(state)`�
 - **运行时换肤**：`theme.Apply` 全局、`theme.Sub` 局部；亮/暗、品牌色、密度可任意组合，弹层/菜单/Tooltip 自动跟随。
 - **国际化**：`ant.SetLocale` 统一替换全部默认文案（确定 / 取消 / 暂无数据…），默认简体中文。
 - **可选跟随系统**：`theme.WithFollowSystem()` 叠加系统强调色、高对比与文字缩放（默认关闭，保证品牌色忠实）。
-- **示例即交付物**：**108 个控件示例页**（14 个源分组 / 341 个片段聚合，每控件一页，对照 [docs/10 checklist](docs/design/10-checklist.md) 全覆盖），全部是可编译的真实代码；`go:embed` 提取后与 Gallery 预览一一对应。
-- **视觉回归**：3 张 Gallery 级 + 1344 张逐示例截图基线（亮/暗 × 标准/紧凑），基线平台逐字节比对；CI 另在 Linux / macOS 用像素容差做跨平台粗粒度守卫。
+- **示例即交付物**：**103 个控件示例页**（14 个源分组 / 349 个片段聚合，每控件一页，对照 [docs/10 checklist](docs/design/10-checklist.md) 全覆盖），全部是可编译的真实代码；`go:embed` 提取后与 Gallery 预览一一对应。
+- **视觉回归**：3 张 Gallery 级 + 1376 张逐示例截图基线（亮/暗 × 标准/紧凑），基线平台逐字节比对；CI 另在 Linux / macOS 用像素容差做跨平台粗粒度守卫。
 - **细节对齐 antd v5**：表格、页签、输入焦点环、进度、卡片、弹窗等按 antd Token 校准（见 [docs/09](docs/design/09-antd-parity.md)）。
 - **纯 Go、零第三方依赖**：无 cgo，可交叉编译到 Windows / macOS / Linux（amd64、arm64）；二维码生成已内化到 `internal/qrcode`（MIT）。
 
@@ -150,7 +150,7 @@ import (
 | 主题 | `ant.Apply(c, ant.Dark())`、`ant.Light(ant.WithDensity(ant.Compact))`、`ant.Sub(c, ant.Dark())` |
 | 控件 | `ant.Button(c, "保存", ant.Primary())`、`ant.Table(c, cols, rows)`、`ant.Form` |
 | 缺口控件 | `ant.Tree(c, nodes, ant.TreeDefaultExpand())`、`ant.Upload(c, ant.UploadMultiple())` |
-| 图标 | `ant.Icon(c, ant.Close, ant.IconSize(t.Space(2.5)), ant.IconColor(t.TextMuted))` |
+| 图标 | `ant.Icon(c, ant.Close, ant.IconSizeDIP(t.Space(2.5)), ant.IconColor(t.TextMuted))` |
 
 > 版本号以 [Releases](https://github.com/lishuangquan1987/mygo-antdesign/releases) 为准；锁定版本时把 `@latest` 换成 `@v0.6.0` 这样的 tag。
 > 控件、主题、缺口控件与图标都在 `ant` 这一个包里（目录 `ant/` 按职责分文件，没有生成代码或转发层）；`internal/` 下只保留共享 helper。为避开跨包重名，图标常量与控件同名时加了 `Icon` 前缀（`ant.IconCalendar`、`ant.IconUpload`），原 `widgets.Icon`（收 `*ui.SVG`）改名为 `ant.SVGIcon`。

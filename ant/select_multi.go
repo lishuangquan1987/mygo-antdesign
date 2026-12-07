@@ -69,7 +69,7 @@ func SelectMulti(c *ui.Context, selected *[]string, options []string, opts ...Co
 						x.Background(t.Text.Alpha(0.08))
 					}
 					x.Children(func() {
-						Icon(c, Close, IconSize(t.Space(2)), IconColor(t.TextMuted))
+						Icon(c, Close, IconSizeDIP(t.Space(2)), IconColor(t.TextMuted))
 					})
 					if x.Clicked() && !cfg.disabled {
 						*selected = slices.DeleteFunc(*selected, func(s string) bool { return s == v })
@@ -82,13 +82,13 @@ func SelectMulti(c *ui.Context, selected *[]string, options []string, opts ...Co
 			x := ui.ButtonBase(c).Size(t.Space(4), t.Space(4)).Radius(t.Space(2)).
 				Center().Label(Loc().ClearSelect)
 			x.Children(func() {
-				Icon(c, Close, IconSize(t.Space(2.5)), IconColor(internal.TextQuaternary(t)))
+				Icon(c, Close, IconSizeDIP(t.Space(2.5)), IconColor(internal.TextQuaternary(t)))
 			})
 			if x.Clicked() {
 				*selected = nil
 			}
 		} else {
-			Icon(c, Down, IconSize(t.Space(3)), IconColor(t.TextMuted))
+			Icon(c, Down, IconSizeDIP(t.Space(3)), IconColor(t.TextMuted))
 		}
 	})
 	if trigger.Clicked() && !cfg.disabled {
@@ -120,7 +120,7 @@ func SelectMulti(c *ui.Context, selected *[]string, options []string, opts ...Co
 						box.Background(t.Accent)
 						box.Border(1, t.Accent)
 						box.Children(func() {
-							Icon(c, Check, IconSize(t.Space(2.5)), IconColor(t.AccentText))
+							Icon(c, Check, IconSizeDIP(t.Space(2.5)), IconColor(t.AccentText))
 						})
 					} else {
 						box.Children(func() {})

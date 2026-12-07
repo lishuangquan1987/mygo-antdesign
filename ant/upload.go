@@ -99,7 +99,7 @@ func Upload(c *ui.Context, files *[]UploadFile, opts ...UploadOption) ui.Element
 					cell.Children(func() {
 						body := ui.Column(c).AlignItems(ui.Center).Gap(t.Space(1)).Padding(t.Space(1))
 						body.Children(func() {
-							Icon(c, File, IconSize(t.Space(6)), IconColor(t.TextMuted))
+							Icon(c, File, IconSizeDIP(t.Space(6)), IconColor(t.TextMuted))
 							ui.Text(c, trimName(f.Name, 7)).TextColor(t.TextMuted).
 								FontSize(internal.FontText(t, 0.86)).SingleLine()
 							if cell.Hovered() {
@@ -123,7 +123,7 @@ func Upload(c *ui.Context, files *[]UploadFile, opts ...UploadOption) ui.Element
 				add.Children(func() {
 					body := ui.Column(c).AlignItems(ui.Center).Gap(t.Space(1))
 					body.Children(func() {
-						Icon(c, IconUpload, IconSize(t.Space(7.5)), IconColor(t.Accent))
+						Icon(c, IconUpload, IconSizeDIP(t.Space(7.5)), IconColor(t.Accent))
 						ui.Text(c, Loc().UploadText).TextColor(t.Text).FontSize(internal.FontText(t, 0.86))
 					})
 				})
@@ -146,7 +146,7 @@ func Upload(c *ui.Context, files *[]UploadFile, opts ...UploadOption) ui.Element
 		zone.Children(func() {
 			body := ui.Column(c).Gap(t.Space(2)).AlignItems(ui.Center)
 			body.Children(func() {
-				Icon(c, IconUpload, IconSize(t.Space(12)), IconColor(t.Accent)) // antd 拖放图标 48px 主色
+				Icon(c, IconUpload, IconSizeDIP(t.Space(12)), IconColor(t.Accent)) // antd 拖放图标 48px 主色
 				ui.Text(c, cfg.hint).TextColor(t.Text).FontSize(internal.ControlFont(t, Large))
 				if cfg.accept != "" {
 					ui.Text(c, Sprintf(Loc().UploadAcceptFormat, cfg.accept)).TextColor(internal.TextTertiary(t)).FontSize(t.FontSize)
@@ -187,7 +187,7 @@ func Upload(c *ui.Context, files *[]UploadFile, opts ...UploadOption) ui.Element
 				row.Background(t.SurfaceHover)
 			}
 			row.Children(func() {
-				Icon(c, File, IconSize(t.Space(4)), IconColor(t.TextMuted))
+				Icon(c, File, IconSizeDIP(t.Space(4)), IconColor(t.TextMuted))
 				// 名称占满剩余宽度，操作按钮靠右（antd .ant-upload-list-item-actions）。
 				ui.Text(c, f.Name).TextColor(t.Text).FontSize(t.FontSize).Grow(1).SingleLine()
 				x := ui.ButtonBase(c).Size(t.Space(5), t.Space(5)).Radius(t.Radius * 0.67).Center().Label(Sprintf(Loc().UploadRemoveFormat, f.Name))
@@ -195,7 +195,7 @@ func Upload(c *ui.Context, files *[]UploadFile, opts ...UploadOption) ui.Element
 					x.Background(t.Danger.Mix(t.Surface, 0.86))
 				}
 				x.Children(func() {
-					Icon(c, Close, IconSize(t.Space(2.5)), IconColor(t.TextMuted))
+					Icon(c, Close, IconSizeDIP(t.Space(2.5)), IconColor(t.TextMuted))
 				})
 				if x.Clicked() {
 					removeFile(files, i)

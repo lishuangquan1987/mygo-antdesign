@@ -59,7 +59,7 @@
     `CollapseOnChange`、`SidebarSVGIcon`、`DropdownDelay`、`StepsError`、`CarouselCurrent` /
     `CarouselOnChange`、`TableOf` + `TableSelectionOf`、`TableOnSort`、`RowJustify` / `RowAlign` / `RowWrap`、
     `FlexGrow` / `GridGap`、`DividerTextCenter`、`TextType`、`BackButton` / `ForwardButton`、`DiffView`、
-    `ScrollBoth`、`MarkdownSyntax`、`MeterRange`、`SelectOf` 等），控件页 102 → 108、示例 317 → 341。新增示例覆盖守卫
+    `ScrollBoth`、`MarkdownSyntax`、`MeterRange`、`SelectOf` 等），控件页 102 → 103、示例 317 → 349。新增示例覆盖守卫
     `tools/docsite/coverage_test.go`：每个导出构造函数与 Option 型导出都必须在示例或 Gallery 中有用法，
     白名单仅平台资源控件（`Video` / `WebView` / `NativeView`）与 `MarkdownLinkMenu`。
   - **删除重复控件（一个概念只留一个入口）**：`SearchField`（原生搜索框薄封装，与 `SearchInput`
@@ -95,7 +95,8 @@
       容器透明；`SpaceVertical` 子项默认交叉轴拉伸。
     - 表格与上传：行多选（`TableSelection` / `TableSelectionOf`）补表头全选框与行首复选框列
       （`Locale.SelectAll`），`TableSelectionOf` 的行此前不可点击；排序指示改为上下双箭头、激活
-      方向高亮；上传图片卡片 104px 虚线上传格，文件列表的删除按钮靠右。
+      方向高亮；上传图片卡片 104px 虚线上传格，文件列表的删除按钮靠右；
+      `CheckboxGroup` 的 `Disabled(true)` 此前只禁用主框，现对组内子项一并生效。
     - 栅格：`ColOffset` 此前被 `FillWidth` 子项挤成 0（偏移不生效），现以最小宽度锁定；示例加
       `RowGutter` 消除相邻列之间的 1px 白缝。
     - 示例与基线：逐示例截图画布改为容器白底 + 16px 内边距（页面灰与 colorFillTertiary /
@@ -143,6 +144,27 @@
     改为通用的「搜索选择」。
   - Gallery / 示例同步改用新 API，并修正非推荐用法（仅亮色常量、裸字符串状态、
     空回调、合并式分页、示例中的 `internal.*` 引用与裸像素间距）。
+  - **第三轮命名收敛（Gallery 审查后）**：按 R1（控件专属选项带控件前缀）、R5（裸 DIP
+    的选项带 `DIP` 后缀、参数名 `dip`）、死导出与「状态 / 回调类型一致」再做一轮改名
+    （旧名 → 新名；迁移表见 `docs/design/08-migration.md` §6.2 末尾，台账见
+    `docs/design/14-api-review-1.0.md` §5.1）：
+    - R5 裸 DIP 加后缀：`IconSize(dip)` → `IconSizeDIP(dip)`、`AffixTop` / `AffixBottom` →
+      `AffixTopDIP` / `AffixBottomDIP`、`TooltipMaxWidth` → `TooltipMaxWidthDIP`、
+      `GridViewMinWidth` / `GridViewHeight` → `GridViewMinWidthDIP` / `GridViewHeightDIP`、
+      `TableVirtual(h)` → `TableVirtualHeightDIP(dip)`、`QRCodeSize(px)` → `QRCodeSizeDIP(dip)`。
+    - R1 控件前缀：`AutoInsertSpace(b)` → `ButtonAutoInsertSpace(b)`；分割线变体
+      `DashedDivider()` / `DottedDivider()` → `DividerDashed()` / `DividerDotted()`。
+    - 取消导出：`ButtonType` 类型与 `TypeDefault` / `TypePrimary` / `TypeDashed` / `TypeText` /
+      `TypeLink`、`DividerVariant` 类型与 `DividerSolid` / `DividerDashed` / `DividerDotted`
+      没有任何公开选项接收（type / variant 只经 `Primary` / `ButtonText` / `DividerDashed` 等
+      语法糖设置），改为未导出。
+    - 改名：`Dismiss(c, key)` / `DismissAll(c)` → `MessageDismiss(c, key)` / `MessageDismissAll(c)`
+      （动词带上作用对象，与 `MessageKey` 同族）；`BreadcrumbCrumb(title)` → `Breadcrumb(title)`
+      （与 `Tab(label)` / `Step(title)` 的条目便捷构造一致）；`Export(t)` → `ExportTokens(t)`
+      （与 `ExportCSS` / `ThemeName` / `PresetName` 同族，动词带上对象）。
+    - Anchor 状态类型与回调一致：`Anchor(c, active *int, …)` → `Anchor(c, active *string, …)`，
+      `active` 为当前锚点的 `AnchorItem.ID`（此前是下标，而 `AnchorOnSelect(fn func(id string))`
+      回调是 ID）；点击时先写回 `*active` 再回调。
 - **控件命名与签名全面对齐 MyGo 原生 `package ui`**（决策与逐控件依据见
   `docs/design/13-api-audit-mygo-alignment.md`，完整迁移表见
   `docs/design/08-migration.md` §6）：

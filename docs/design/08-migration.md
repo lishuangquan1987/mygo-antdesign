@@ -40,7 +40,7 @@ func (app *App) view(c *ui.Context) {
 | `ui.Button` / `ui.PrimaryButton` / `ui.ButtonBase` | `ant.Button(c, label, opts...)` | `ant.Primary()` / `Danger()` / `Dashed()` / `Text()` / `Link()` / `Size(ant.Large)` / `Loading(true)` / `Disabled(true)` / `Block(true)` / `OnClick(fn)` |
 | `ui.Text` / `ui.Textf` | `ant.Title(c, s, ant.H1)` / `ant.Paragraph(c, s, opts...)` / `ant.Code(c, s)` / `ant.TextMuted(c, s)` | `Paragraph` 选项：`Secondary()` / `Delete()` / `Strong()` / `Underline()` / `Italic()` / `Marked()` |
 | `ui.Row` / `ui.Column` / `ui.Grid` | `ant.Space(c, opts...)` / `ant.Flex(c, opts...)` / `ant.Grid(c, cols)` | 间距经 `t.Space` 随密度缩放；`Space` 选项：`Gap` / `GapUnits` / `SpaceVertical` / `SpaceAlign` / `SpaceFillWidth`；`Flex`：`FlexColumn` / `FlexJustify` / `FlexAlign` / `FlexGap` / `FlexWrap` / `FlexGrow` / `FlexFill` |
-| `ui.Divider` | `ant.Divider(c, opts...)` / `ant.VerticalDivider(c)` / `ant.DashedVerticalDivider(c)` | 选项：`DashedDivider()` / `WithText(s)` / `TextLeft()` / `TextCenter()` / `TextRight()` |
+| `ui.Divider` | `ant.Divider(c, opts...)` / `ant.VerticalDivider(c)` | 选项：`DividerDashed()` / `DividerText(s)` / `DividerTextLeft()` / `DividerTextCenter()` / `DividerTextRight()` |
 | `ui.Icon`（`ui.ParseSVG` + `ui.Image`） | `ant.Icon(c, ant.Search, ant.IconColor(t.Accent))` | 44 个 outlined 常量；默认跟随文本色 |
 
 ### 数据录入
@@ -91,7 +91,7 @@ func (app *App) view(c *ui.Context) {
 | --- | --- | --- |
 | `Row` 组合 | `ant.Alert(c, title string, opts...)` | `AlertTypeOpt(typ)` / `AlertDescription(s)` / `AlertClosable(fn)`；四级别 |
 | `ui.Modal` / `ui.AlertDialog` | `ant.Modal(c, open *bool, title string, body func(), opts...)` / `ant.Confirm(c, open *bool, title, message string, opts ...ModalOption)` | Modal 选项：`OkText` / `CancelText` / `OnOk` / `OnCancel` / `HideCancel`；**Confirm 无返回值**，确定行为传 `OnOk(fn)` |
-| `c.Toast` / `c.AddToast` | `ant.Message(c, text, ant.MessageType(ant.StatusError))` / `ant.Notify(c, title, description, opts...)`（两者均返回 key，可 `Dismiss`） | 操作按钮走 `NotifyAction(text, fn)`；复用 MyGo 底部 toast viewport |
+| `c.Toast` / `c.AddToast` | `ant.Message(c, text, ant.MessageType(ant.StatusError))` / `ant.Notify(c, title, description, opts...)`（两者均返回 key，可 `ant.MessageDismiss(c, key)` 关闭） | 操作按钮走 `NotifyAction(text, fn)`；复用 MyGo 底部 toast viewport |
 | `ui.Progress` | `ant.Progress(c, value float64, opts...)` / `ant.ProgressCircle(c, value, opts...)` | 线形/环形；`ProgressHideText()`、`ProgressStatusOpt(ProgressSuccess/Error)` |
 | `ui.DialogBase` + 右侧锚定 | `ant.Drawer(c, *bool, title, body, opts...)` | `DrawerWidth(units)` / `DrawerClosable(b)` |
 | `ui.Spinner` | `ant.Spinner(c, opts...)` | 指示器 + 提示文字；Button 的 Loading 内部也使用它 |
@@ -103,7 +103,7 @@ func (app *App) view(c *ui.Context) {
 
 | MyGo 原生 | antd 风格 | 说明 |
 | --- | --- | --- |
-| `ui.Breadcrumbs` | `ant.Breadcrumbs(c, []BreadcrumbItem, opts...)` | 纯文字项用 `ant.BreadcrumbCrumb("…")`；最后一项是当前页 |
+| `ui.Breadcrumbs` | `ant.Breadcrumbs(c, []BreadcrumbItem, opts...)` | 纯文字项用 `ant.Breadcrumb("…")`；最后一项是当前页 |
 | `ui.Tabs` | `ant.Tabs(c, selected *int, labels ...string)` | — |
 | `ui.MenuButton` / `Menu` | `ant.Dropdown(c, label string, items []ant.MenuItemData, opts...)` | `MenuItemData` 声明菜单；`DropdownDisabled(bool)` |
 | 自建 | `ant.Pagination(c, current *int, total int, opts...)` | 页码窗口折叠，`OnPageChange(func(page int))` |
@@ -177,9 +177,9 @@ MyGo 原语是帧内查询（`el.Clicked()` / `el.Changed()`）；antd 包装层
 | `ant.AutoComplete` | `ant.Autocomplete` | 原生拼写 |
 | `ant.CheckboxIndeterminate` | `ant.CheckboxState` | 原生名（`*ui.CheckState` 三态指针） |
 | `ant.FormGroup` | `ant.Fieldset` | 原生名 |
-| `ant.Breadcrumb` + `BreadcrumbOption` / `BreadcrumbSeparator` / `BreadcrumbOnClick` | `ant.Breadcrumbs` + `BreadcrumbsOption` / `BreadcrumbsSeparator` / `BreadcrumbsOnClick` | 原生复数；`BreadcrumbItem` / `BreadcrumbCrumb` 不变 |
+| `ant.Breadcrumb` + `BreadcrumbOption` / `BreadcrumbSeparator` / `BreadcrumbOnClick` | `ant.Breadcrumbs` + `BreadcrumbsOption` / `BreadcrumbsSeparator` / `BreadcrumbsOnClick` | 原生复数；`BreadcrumbItem` 不变，便捷构造 `BreadcrumbCrumb` 后于第三轮改名 `Breadcrumb` |
 | `ant.SidebarItemWithIcon(c, id, label, svg)` | `ant.SidebarItem(c, id, label, ant.SidebarIcon(ant.Home))` | 单入口 + Option；`SidebarIcon` 收图标常量名，自定义 SVG 用 `SidebarSVGIcon(*ui.SVG)` |
-| `ant.DashedVerticalDivider(c)` / `DottedVerticalDivider(c)` | `ant.VerticalDivider(c, ant.DashedDivider())` / `ant.DottedDivider()` | 冗余变体构造函数 |
+| `ant.DashedVerticalDivider(c)` / `DottedVerticalDivider(c)` | `ant.VerticalDivider(c, ant.DividerDashed())` / `ant.DividerDotted()` | 冗余变体构造函数；变体选项 `DashedDivider()` / `DottedDivider()` 后于第三轮改名 `DividerDashed()` / `DividerDotted()` |
 | `ant.Affix(c, top, fn)` / `ant.AffixBottom(c, bottom, fn)` | `ant.Affix(c, fn, ant.AffixTop(top))` / `ant.Affix(c, fn, ant.AffixBottom(bottom))` | 偏移量进 Option |
 | `ant.Anchor(c, items, &active, onSelect)` | `ant.Anchor(c, &active, items, ant.AnchorOnSelect(onSelect))` | 事件回调进 Option；状态指针按公约放在首位 |
 | `ant.BackTop(c, onClick)` | `ant.BackTop(c, ant.FloatOnClick(onClick))` | 同上 |
@@ -187,7 +187,7 @@ MyGo 原语是帧内查询（`el.Clicked()` / `el.Changed()`）；antd 包装层
 | `ant.MessageTypeTyped(c, typ, text)` | `ant.Message(c, text, ant.MessageType(ant.StatusError))` | 冗余糖 |
 | `ant.Markdown(c, src, opts)`（`*MarkdownOptions`） | `ant.Markdown(c, src, ant.MarkdownOnLink(fn))` | Option 风格；逐字段 Option 持续补充 |
 
-新增能力：`Message` / `Notify` 现返回 key（配合 `Dismiss` 精确关闭）；`DismissAll(c)` 关闭全部提示。
+新增能力：`Message` / `Notify` 现返回 key（配合 `MessageDismiss` 精确关闭）；`MessageDismissAll(c)` 关闭全部提示（二者原名 `Dismiss` / `DismissAll`，第三轮改名）。
 
 ### 6.2 逐控件审核后的改名（1.0 定稿第二轮）
 
@@ -219,7 +219,7 @@ MyGo 原语是帧内查询（`el.Clicked()` / `el.Changed()`）；antd 包装层
 | `ant.CardSmall()` | `ant.CardSize(ant.Small)` | 尺寸统一 `XxxSize(SizeKind)` |
 | `ant.TagClosable(fn)` | `ant.TagClosable(), ant.TagOnClose(fn)` | 开关与回调拆分；`TagColor` 类型取消导出 |
 | 排版选项 `ant.Secondary()` / `Type(k)` / `Delete()` / `Strong()` / `Underline()` / `Italic()` / `Marked()` / `Copyable()` / `CopyText(s)` / `Ellipsis(n)`；类型 `TextOption` | `ant.TextSecondary()` / `TextType(k)` / `TextDelete()` / `TextStrong()` / `TextUnderline()` / `TextItalic()` / `TextMarked()` / `TextCopyable()` / `TextCopyContent(s)` / `TextEllipsis(n)`；`TypographyOption` | 裸名（`ant.Type` / `ant.Delete`）污染包命名空间 |
-| 分割线 `ant.Plain()` / `TextLeft()` / `TextCenter()` / `TextRight()`；`DividerVariantOf(v)` | `ant.DividerPlain()` / `DividerTextLeft()` / `DividerTextCenter()` / `DividerTextRight()`；（删除，用 `DashedDivider()` / `DottedDivider()`） | 带控件前缀 |
+| 分割线 `ant.Plain()` / `TextLeft()` / `TextCenter()` / `TextRight()`；`DividerVariantOf(v)` | `ant.DividerPlain()` / `DividerTextLeft()` / `DividerTextCenter()` / `DividerTextRight()`；（删除，用 `DividerDashed()` / `DividerDotted()`，当时名为 `DashedDivider()` / `DottedDivider()`，第三轮改名） | 带控件前缀 |
 | `ant.Space(c, ant.Gap(ant.SpaceSmall))`；类型 `SpaceSize` 及常量；`ant.GapUnits(n)` | `ant.SpaceSize(ant.Small)`；`ant.SpaceGap(n)` | 复用 `SizeKind`（零值即默认） |
 | `ant.FlexColumn()` | `ant.FlexVertical()` | 与 `SpaceVertical` 同词 |
 | `ant.Grid(c, 3)` | `ant.Grid(c, ant.GridColumns(3))`（可选 `ant.GridGap(units)`） | 对齐原生 `ui.Grid(c)`，列数进 Option |
@@ -247,3 +247,19 @@ MyGo 原语是帧内查询（`el.Clicked()` / `el.Changed()`）；antd 包装层
 | `ant.Carousel(c, []func(*ui.Context){…}, ant.CarouselArrows(true), ant.CarouselHeight(80))` | `ant.Carousel(c, []func(){…}, ant.CarouselArrows(), ant.CarouselHeight(units))`；新增 `CarouselCurrent(*int)` / `CarouselOnChange(fn)` | 闭包 `func()`、开关无参、高度改主题单位、页码可绑定 |
 | `Collapse` 无状态绑定 | 新增 `CollapseActiveKeys(*[]string)`（受控展开集）与 `CollapseOnChange(fn)` | antd activeKey / onChange |
 | `Tooltip` / `Popover` 的 anchor、`ContextMenu` 的 target、`InputPrefix` / `InputSuffix`、`CardExtra` / `CardActions`、`EmptyImage` / `EmptyFooter`、`ResultExtra`、`TableSummary`、`Masonry` / `Carousel` 的子项 | 闭包由 `func(c *ui.Context)` 改为 `func()`（直接使用外层 `c`） | 无返回值的 children 统一 `func()`（R4） |
+
+**第三轮命名收敛（Gallery 审查后）**：按 R1（控件专属选项带控件前缀）、R5（裸 DIP 的选项带
+`DIP` 后缀、参数名 `dip`）、死导出与「状态 / 回调类型一致」再做一轮改名，从上一轮之后的 main
+升级按末尾各行替换（台账见 `docs/design/14-api-review-1.0.md` §5.1）：
+
+| 旧 | 新 | 说明 |
+| --- | --- | --- |
+| `ant.IconSize(n)` / `AffixTop(n)` / `AffixBottom(n)` / `TooltipMaxWidth(n)` / `GridViewMinWidth(n)` / `GridViewHeight(n)` / `TableVirtual(n)` / `QRCodeSize(n)` | `ant.IconSizeDIP(n)` / `AffixTopDIP(n)` / `AffixBottomDIP(n)` / `TooltipMaxWidthDIP(n)` / `GridViewMinWidthDIP(n)` / `GridViewHeightDIP(n)` / `TableVirtualHeightDIP(n)` / `QRCodeSizeDIP(n)` | 裸 DIP 的选项带 `DIP` 后缀（R5），参数名统一 `dip`；`TableVirtual` 同时补上 `Height` 说明是主体限高 |
+| `ant.AutoInsertSpace(b)` | `ant.ButtonAutoInsertSpace(b)` | 按钮专属选项带控件前缀（R1） |
+| `ant.DashedDivider()` / `ant.DottedDivider()` | `ant.DividerDashed()` / `ant.DividerDotted()` | 分割线专属选项带控件前缀（R1） |
+| 常量 `ant.TypeDefault` / `TypePrimary` / `TypeDashed` / `TypeText` / `TypeLink`；类型 `ButtonType` | 取消导出（包内 `typeDefault` 等） | 没有任何公开选项接收，type 只经 `Primary` / `Dashed` / `ButtonText` / `ButtonLink` 语法糖设置（死导出） |
+| 常量 `ant.DividerSolid` / `DividerDashed` / `DividerDotted`；类型 `DividerVariant` | 取消导出（包内 `dividerSolid` 等） | 同上；变体只经 `DividerDashed()` / `DividerDotted()` 设置 |
+| `ant.Dismiss(c, key)` / `ant.DismissAll(c)` | `ant.MessageDismiss(c, key)` / `ant.MessageDismissAll(c)` | 动词带上作用对象，与 `MessageKey` 同族 |
+| `ant.BreadcrumbCrumb(title)` | `ant.Breadcrumb(title)` | 与 `Tab(label)` / `Step(title)` 的条目便捷构造一致 |
+| `ant.Export(t)` | `ant.ExportTokens(t)` | 与 `ExportCSS` / `ThemeName` / `PresetName` 同族，动词带上对象 |
+| `ant.Anchor(c, &active, items, …)`（`active *int` 下标） | `ant.Anchor(c, &active, items, …)`（`active *string`，为当前锚点的 `AnchorItem.ID`） | 状态与 `AnchorOnSelect(fn func(id string))` 回调同一类型；`ui.Local(host, key, func() string { return "intro" })` |

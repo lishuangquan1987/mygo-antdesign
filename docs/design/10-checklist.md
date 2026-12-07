@@ -21,7 +21,7 @@
 - [x] `ui.Scroll` / `ui.ScrollBoth` / `ui.ScrollHorizontal` → `ant.Scroll` / `ScrollBoth` / `ScrollHorizontal`
 - [x] `ui.Split` / `ui.SplitPercent` / `ui.SplitVertical` / `ui.SplitVerticalPercent` → `ant.Split*` 系列
 - [x] `ui.Toolbar` → `ant.Toolbar`
-- [x] `ui.Breadcrumbs` → `ant.Breadcrumbs(c, []BreadcrumbItem, opts...)`（纯文字项 `ant.BreadcrumbCrumb`）
+- [x] `ui.Breadcrumbs` → `ant.Breadcrumbs(c, []BreadcrumbItem, opts...)`（纯文字项 `ant.Breadcrumb`）
 - [x] `ui.MenuButton` / `ui.PopoverMenuButton` → `ant.Dropdown` / `ant.DropdownButton`
 - [x] `ui.SplitButton` / `ui.PrimarySplitButton` → `ant.Dropdown(c, label, items, ant.DropdownButtonStyle(ant.Primary()))`
 - [x] `ui.BackButton` / `ui.ForwardButton` → `ant.BackButton` / `ForwardButton`

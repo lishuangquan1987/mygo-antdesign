@@ -30,7 +30,7 @@ Gallery 在编译层面使用最新 API（旧符号已删除），但作为调�
 
 | # | 规则 | 解决的系统性问题 |
 | --- | --- | --- |
-| R1 | 控件专属选项必须 `<控件><属性>`；禁止 `With*` / `Opt` / `Option` 前后缀；选项不得与构造函数同名。例外：共享 `ControlOption` 与按钮 type 语法糖 | 按钮的 `Text/Color/Variant/Shape/WithIcon`、Modal 的 `OkText/OnOk…`、Paragraph 的 `Type/Delete/Strong…`、Divider 的 `Plain/TextLeft…`、`AlertTypeOpt`、选项 `PasswordInput()` |
+| R1 | 控件专属选项必须 `<控件><属性>`；禁止 `With*` / `Opt` / `Option` 前后缀；选项不得与构造函数同名。例外：共享 `ControlOption`、按钮语法糖（type 语法糖与 `Danger` / `Ghost` / `Block`）与 `ThemeOption` 的 `With*` 系列 | 按钮的 `Text/Color/Variant/Shape/WithIcon`、Modal 的 `OkText/OnOk…`、Paragraph 的 `Type/Delete/Strong…`、Divider 的 `Plain/TextLeft…`、`AlertTypeOpt`、选项 `PasswordInput()` |
 | R2 | 选项与枚举类型撞名时类型加 `Kind`；语义状态一律 `ant.Status` | `ButtonColor` 类型 vs 选项；`ResultStatus` / `AlertType` / `ProgressStatus` 与 `Status` 重复 |
 | R3 | 默认关 → 无参；默认开 → `(b bool)` | `Ghost()` vs `Block(b)`、`UploadMultiple(true)` vs `UploadPictureCard()` |
 | R4 | 无返回值的 children 一律 `func()` | 15 处 `func(*ui.Context)` 与 MyGo 式 `func()` 并存 |
@@ -66,7 +66,7 @@ Gallery 在编译层面使用最新 API（旧符号已删除），但作为调�
 | `Text()`（按钮） | `ButtonText()` | ✅ |
 | `Color` / `Variant` / `Shape` 选项；类型 `ButtonColor` / `ButtonVariant` / `ButtonShape` / `ButtonIconPlacement` | 选项 `ButtonColor` / `ButtonVariant` / `ButtonShape` / `ButtonIconPlacement`；类型加 `Kind` 后缀 | ✅ |
 | `WithIcon` | `ButtonIcon` | ✅ |
-| 常量 `DefaultButton` / `PrimaryType` / `DashedType` / `TextType` / `LinkType` | `TypeDefault` / `TypePrimary` / `TypeDashed` / `TypeText` / `TypeLink` | ✅ |
+| 常量 `DefaultButton` / `PrimaryType` / `DashedType` / `TextType` / `LinkType` | `TypeDefault` / `TypePrimary` / `TypeDashed` / `TypeText` / `TypeLink`（第三轮取消导出，见本表末尾） | ✅ |
 | `Block(b)` | `Block()` | ✅ |
 | 选项 `PasswordInput()` | 构造函数 `PasswordInput(c, &v, opts...)` | ✅ |
 | `Rows` / `ShowCount` / `MaxLengthText` | `TextAreaRows` / `TextAreaShowCount` / `InputMaxLength` | ✅ |
@@ -93,7 +93,7 @@ Gallery 在编译层面使用最新 API（旧符号已删除），但作为调�
 | `CopyText(s)` | `TextCopyContent(s)` | ✅ |
 | `TextOption` | `TypographyOption` | ✅ |
 | `Plain` / `TextLeft` / `TextCenter` / `TextRight` | `DividerPlain` / `DividerTextLeft` / `DividerTextCenter` / `DividerTextRight` | ✅ |
-| `DividerVariantOf` | 删除（`DashedDivider` / `DottedDivider` 已覆盖） | ✅ |
+| `DividerVariantOf` | 删除（`DashedDivider` / `DottedDivider` 已覆盖；二者第三轮改名 `DividerDashed` / `DividerDotted`） | ✅ |
 | 类型 `SpaceSize`；`Gap(SpaceSize)` / `GapUnits` | 删除类型；`SpaceSize(SizeKind)` / `SpaceGap(units)` | ✅ |
 | `FlexColumn()` | `FlexVertical()` | ✅ |
 | `Grid(c, cols)` | `Grid(c, opts ...GridOption)` + `GridColumns(n)` | ✅ |
@@ -121,6 +121,16 @@ Gallery 在编译层面使用最新 API（旧符号已删除），但作为调�
 | 死导出 `BlueHover…GoldActive`、`PurpleColor` / `CyanColor`、`YellowColor`、`ErrorBgFilledHover`、`CSSVarName` / `CSSColor` / `CSSNumber` | 取消导出 | ✅ |
 | `Locale = internal.Locale` | 迁入 `ant/locale.go` | ✅ |
 | `SearchField` / `Stepper`（与 `SearchInput` / `NumberInput` 重复） | 删除（Gallery 审查后用户决定：无用的重复控件不保留） | ✅ |
+| **第三轮命名收敛（Gallery 审查后）** | — | — |
+| `IconSize` / `AffixTop` / `AffixBottom` / `TooltipMaxWidth` / `GridViewMinWidth` / `GridViewHeight` / `TableVirtual` / `QRCodeSize` | `IconSizeDIP` / `AffixTopDIP` / `AffixBottomDIP` / `TooltipMaxWidthDIP` / `GridViewMinWidthDIP` / `GridViewHeightDIP` / `TableVirtualHeightDIP` / `QRCodeSizeDIP`（参数名 `dip`） | ✅ R5：裸 DIP 的选项带 `DIP` 后缀 |
+| `AutoInsertSpace` | `ButtonAutoInsertSpace` | ✅ R1：按钮专属选项带控件前缀 |
+| `DashedDivider` / `DottedDivider` | `DividerDashed` / `DividerDotted` | ✅ R1：分割线专属选项带控件前缀 |
+| 类型 `ButtonType` 与常量 `TypeDefault` / `TypePrimary` / `TypeDashed` / `TypeText` / `TypeLink` | 取消导出（包内 `buttonType` / `typeDefault` …） | ✅ 死导出：没有任何公开选项接收（上面一行「常量统一 `Type<值>`」的定名随之作废） |
+| 类型 `DividerVariant` 与常量 `DividerSolid` / `DividerDashed` / `DividerDotted` | 取消导出（包内 `dividerVariant` / `dividerSolid` …） | ✅ 死导出：变体只经 `DividerDashed()` / `DividerDotted()` 设置 |
+| `Dismiss` / `DismissAll` | `MessageDismiss` / `MessageDismissAll` | ✅ 动词带上作用对象，与 `MessageKey` 同族 |
+| `BreadcrumbCrumb` | `Breadcrumb` | ✅ 与 `Tab(label)` / `Step(title)` 的条目便捷构造一致 |
+| `Export` | `ExportTokens` | ✅ 与 `ExportCSS` / `ThemeName` / `PresetName` 同族 |
+| `Anchor(c, active *int, items, opts...)` | `Anchor(c, active *string, items, opts...)`（当前锚点的 `AnchorItem.ID`） | ✅ 状态与 `AnchorOnSelect(fn func(id string))` 回调同一类型（此前状态是下标、回调是 ID） |
 | `RemoteImageOptions` / `RichTextEditorOptions` 改单数 | — | ↩ 复核撤回：是 MyGo 子包结构体选项别名，复数正确 |
 | `SwitchWithLabel` 的 `AriaLabel` 语义 | — | ↩ 复核撤回：`AriaLabel` 仍作用于轨道朗读名，与 `Switch` 一致 |
 
@@ -153,5 +163,5 @@ Gallery 在编译层面使用最新 API（旧符号已删除），但作为调�
 | 修正非推荐用法（仅亮色常量、裸字符串状态、`InputError`、空回调、合并式分页、`internal.*`、裸像素间距） | ✅ |
 | Gallery 改用 `ant.Segmented`；`ui.Hex` 改主题色 | ✅（`ant.Segmented`；品牌色块与强调底上的纯白图标保留 `ui.Hex`，它们不是主题色） |
 | 补齐新 API 示例（反馈 key/关闭、TableOf、拆分分页、TableOnSort、主题页、原生补充、FormItemDepends、DropdownDelay、StepsError 等） | ✅（新增「主题与本地化」分组：Sub / HighContrast / WithFollowSystem / PresetColor / SetLocale / WithoutFocusRing / WithTextInverse；其余分组补 MessageKey / Dismiss / NotifyKey / FloatType / AvatarImage / BadgeColor / SkeletonActive / CollapseActiveKeys / SidebarSVGIcon / DropdownDelay / StepsError / CarouselCurrent / TableOf + TableSelectionOf / TableOnSort / RowAlign / FlexGrow / GridGap / DividerTextCenter / TextType / BackButton / ForwardButton / DiffView / ScrollBoth / MarkdownSyntax / MeterRange 等） |
-| 示例覆盖守卫测试 | ✅（`tools/docsite/coverage_test.go`：解析 ant/ 导出面，构造函数与 Option 型导出必须在 samples/ 或 gallery/ 有用法；白名单仅 Video / WebView / NativeView 与 MarkdownLinkMenu；控件页 102 → 108、示例 317 → 341） |
+| 示例覆盖守卫测试 | ✅（`tools/docsite/coverage_test.go`：解析 ant/ 导出面，构造函数与 Option 型导出必须在 samples/ 或 gallery/ 有用法；白名单仅 Video / WebView / NativeView 与 MarkdownLinkMenu；控件页 102 → 103、示例 317 → 349） |
 | 重新生成截图基线（含此前过期的 24 张） | ✅ 24 张过期基线已于 2026-12-04 重生成（`01ab14d`） |

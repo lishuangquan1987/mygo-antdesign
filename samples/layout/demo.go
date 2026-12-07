@@ -107,7 +107,7 @@ func Demo() samples.WidgetDemo {
 			},
 			{
 				Title:       "虚线分割",
-				Description: "DashedDivider 虚线样式，用于弱分隔。",
+				Description: "DividerDashed 虚线样式，用于弱分隔。",
 				Code:        samples.Extract(demoSrc, "dasheddivider"),
 				View:        DashedDividerDemo,
 				Page:        "Divider",
@@ -156,7 +156,7 @@ func Demo() samples.WidgetDemo {
 			},
 			{
 				Title:       "垂直虚线",
-				Description: "VerticalDivider + DashedDivider 竖向虚线分隔。",
+				Description: "VerticalDivider + DividerDashed 竖向虚线分隔。",
 				Code:        samples.Extract(demoSrc, "dashedvert"),
 				View:        DashedVertDemo,
 				Page:        "Divider",
@@ -219,7 +219,7 @@ func Demo() samples.WidgetDemo {
 			},
 			{
 				Title:       "固定底部",
-				Description: "AffixBottom 把操作栏钉在滚动容器底部（antd offsetBottom）。",
+				Description: "AffixBottomDIP 把操作栏钉在滚动容器底部（antd offsetBottom）。",
 				Code:        samples.Extract(demoSrc, "affixbottom"),
 				View:        AffixBottomDemo,
 				Page:        "Affix",
@@ -229,12 +229,14 @@ func Demo() samples.WidgetDemo {
 				Description: "RowJustify 主轴对齐、RowAlign 交叉轴对齐、RowWrap 超出换行（antd Flex 对齐属性）。",
 				Code:        samples.Extract(demoSrc, "rowalign"),
 				View:        RowAlignDemo,
+				Page:        "Flex",
 			},
 			{
 				Title:       "FlexGrow 与 GridGap",
 				Description: "FlexGrow 选项让子项占满剩余宽度（原生 .Grow 的 Option 形式）；GridGap 设置 Grid 的列 / 行间距。",
 				Code:        samples.Extract(demoSrc, "flexgrowopt"),
 				View:        FlexGrowOptionDemo,
+				Page:        "Flex",
 			},
 		},
 	}
@@ -519,7 +521,7 @@ func DashedDividerDemo(c *ui.Context) {
 	col := ui.Column(c).FillWidth().Gap(c.Theme().Space(3))
 	col.Children(func() {
 		ui.Text(c, "上半区").TextColor(c.Theme().Text)
-		ant.Divider(c, ant.DashedDivider())
+		ant.Divider(c, ant.DividerDashed())
 		ui.Text(c, "下半区").TextColor(c.Theme().TextMuted)
 	})
 }
@@ -551,7 +553,7 @@ func AffixOffsetDemo(c *ui.Context) {
 			inner.Children(func() {
 				ant.Affix(c, func() {
 					ant.Button(c, "已固钉的标题", ant.Size(ant.Small), ant.Primary())
-				}, ant.AffixTop(2))
+				}, ant.AffixTopDIP(2))
 				for _, s := range []string{"内容一", "内容二", "内容三", "内容四", "内容五", "内容六"} {
 					ui.Text(c, s).TextColor(c.Theme().TextMuted)
 				}
@@ -652,7 +654,7 @@ func DashedVertDemo(c *ui.Context) {
 		row := ui.Row(c).Gap(c.Theme().Space(4)).AlignItems(ui.Center)
 		row.Children(func() {
 			ui.Text(c, "左区").TextColor(c.Theme().Text)
-			ant.VerticalDivider(c, ant.DashedDivider())
+			ant.VerticalDivider(c, ant.DividerDashed())
 			ui.Text(c, "右区").TextColor(c.Theme().TextMuted)
 		})
 	})
@@ -822,7 +824,7 @@ func AffixBottomDemo(c *ui.Context) {
 						ant.Button(c, "取消")
 						ant.Button(c, "保存", ant.Primary())
 					})
-				}, ant.AffixBottom(0))
+				}, ant.AffixBottomDIP(0))
 			})
 		})
 	})

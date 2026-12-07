@@ -24,8 +24,9 @@ type BreadcrumbItem struct {
 	OnClick func()
 }
 
-// BreadcrumbCrumb 纯文字面包屑项的便捷构造（等价 BreadcrumbItem{Title: title}）。
-func BreadcrumbCrumb(title string) BreadcrumbItem { return BreadcrumbItem{Title: title} }
+// Breadcrumb 纯文字面包屑项的便捷构造（等价 BreadcrumbItem{Title: title}），
+// 与 `Tab(label)` / `Step(title)` 的条目便捷构造同一命名。
+func Breadcrumb(title string) BreadcrumbItem { return BreadcrumbItem{Title: title} }
 
 // BreadcrumbsOption 定制 Breadcrumb。
 type BreadcrumbsOption func(*breadcrumbConfig)
@@ -50,7 +51,7 @@ func BreadcrumbsOnClick(fn func(index int)) BreadcrumbsOption {
 // 非末项为 45% 文字色的链接（悬停变正文色并出浅底），末项为正文色当前页，
 // 分隔符「/」两侧各留 8px。与原生 ui.Breadcrumbs(c, items []string, chosen *int)
 // 不同：ant 没有 chosen 状态指针，末项即当前页，点击走 Href / OnClick；条目为
-// []BreadcrumbItem（纯文字项用 BreadcrumbCrumb）：
+// []BreadcrumbItem（纯文字项用 Breadcrumb）：
 //
 //	ant.Breadcrumbs(c, []ant.BreadcrumbItem{
 //	    {Title: "首页", Icon: ant.Home, Href: "/"},
@@ -90,7 +91,7 @@ func Breadcrumbs(c *ui.Context, items []BreadcrumbItem, opts ...BreadcrumbsOptio
 				if len(it.Menu) > 0 {
 					// 下拉箭头（antd dropdownIcon），12px、与文字间隔 4px。
 					ui.Box(c).Width(t.Space(1))
-					Icon(c, Down, IconSize(internal.FontText(t, 0.86)), IconColor(fg))
+					Icon(c, Down, IconSizeDIP(internal.FontText(t, 0.86)), IconColor(fg))
 				}
 			})
 			if len(it.Menu) > 0 {
@@ -141,7 +142,7 @@ func bcItem(c *ui.Context, title, icon string, iconSize float32, color ui.Color)
 	}
 	row := ui.Row(c).Gap(c.Theme().Space(1)).AlignItems(ui.Center)
 	row.Children(func() {
-		Icon(c, icon, IconSize(iconSize), IconColor(color))
+		Icon(c, icon, IconSizeDIP(iconSize), IconColor(color))
 		ui.Text(c, title).TextColor(color).FontSize(c.Theme().FontSize)
 	})
 }
@@ -364,7 +365,7 @@ func Dropdown(c *ui.Context, label string, items []MenuItem, opts ...DropdownOpt
 				}
 				row.Children(func() {
 					if it.Icon != "" {
-						Icon(c, it.Icon, IconSize(t.FontSize), IconColor(fg))
+						Icon(c, it.Icon, IconSizeDIP(t.FontSize), IconColor(fg))
 					}
 					ui.Text(c, it.Label).TextColor(fg).FontSize(t.FontSize).SingleLine()
 				})
@@ -522,7 +523,7 @@ func Pagination(c *ui.Context, current *int, total int, opts ...PaginationOption
 			}
 		}
 		btn.Children(func() {
-			Icon(c, svg, IconSize(t.Space(3)), IconColor(fg))
+			Icon(c, svg, IconSizeDIP(t.Space(3)), IconColor(fg))
 		})
 		if !disabled && btn.Clicked() && onClick != nil {
 			onClick()
@@ -858,7 +859,7 @@ func SidebarSection(c *ui.Context, title string, open *bool, fn func()) ui.Eleme
 				if *open {
 					arrow = Up
 				}
-				Icon(c, arrow, IconSize(t.Space(3)), IconColor(internal.TextTertiary(t)))
+				Icon(c, arrow, IconSizeDIP(t.Space(3)), IconColor(internal.TextTertiary(t)))
 			})
 			if head.Clicked() {
 				*open = !*open

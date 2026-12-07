@@ -25,7 +25,7 @@ func Demo() samples.WidgetDemo {
 		Samples: []samples.Sample{
 			{
 				Title:       "基础表格",
-				Description: "可排序列表头；TableVirtual 限高，滚动看全部行。",
+				Description: "可排序列表头；TableVirtualHeightDIP 限高，滚动看全部行。",
 				Code:        samples.Extract(demoSrc, "basic"),
 				View:        Basic,
 				Page:        "Table",
@@ -49,12 +49,14 @@ func Demo() samples.WidgetDemo {
 				Description: "TableOf 携带行 Key 与原始数据，TableSelectionOf 的选中集按 Key 标识——数据行数变化时不会错位。",
 				Code:        samples.Extract(demoSrc, "tableof"),
 				View:        TableOfDemo,
+				Page:        "Table",
 			},
 			{
 				Title:       "排序变化回调",
 				Description: "TableOnSort 在点击表头切换升降序时回调（首帧不触发），可据此请求服务端排序。",
 				Code:        samples.Extract(demoSrc, "tableonsort"),
 				View:        TableOnSortDemo,
+				Page:        "Table",
 			},
 		},
 	}
@@ -74,7 +76,7 @@ func Basic(c *ui.Context) {
 			{Title: "姓名", Sortable: true},
 			{Title: "部门", Sortable: true},
 			{Title: "年龄", Sortable: true},
-		}, rows, ant.TableVirtual(c.Theme().Space(30)))
+		}, rows, ant.TableVirtualHeightDIP(c.Theme().Space(30)))
 	})
 }
 

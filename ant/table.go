@@ -111,11 +111,11 @@ func TableOnPageChange(fn func(page int)) TableOption {
 	return func(c *tableConfig) { c.onPageChange = fn }
 }
 
-// TableVirtual 虚拟滚动（行数多时只构建可见行）：height 为表格主体最大
-// 高度，超出后滚动。启用行多选时自动退回全量渲染（多选需要全部行的
-// 命中区）。
-func TableVirtual(height float32) TableOption {
-	return func(c *tableConfig) { c.virtualH = height }
+// TableVirtualHeightDIP 虚拟滚动（行数多时只构建可见行）：dip 为表格主体
+// 最大高度（裸 DIP，常用 `c.Theme().Space(n)` 换算），超出后滚动。启用行多选
+// 时自动退回全量渲染（多选需要全部行的命中区）。
+func TableVirtualHeightDIP(dip float32) TableOption {
+	return func(c *tableConfig) { c.virtualH = dip }
 }
 
 // TableSelection 启用行多选（antd rowSelection），选中集由调用方持有，
@@ -146,7 +146,7 @@ func TableOnSort(fn func(col string, descending bool)) TableOption {
 // 与原生 ui.Table 的差异：原生是 List 虚拟化 + cell 回调构建（ui.Table(c, state,
 // columns, n, cell)），ant.Table 直接接收字符串二维切片并自绘 antd 样式；列定义
 // TableColumn 比 ui.TableColumn 多 Comparator（排序），暂无 MinWidth / MaxWidth /
-// Fixed；需要数十万行虚拟化时用 TableVirtual 或原生 ui.Table。
+// Fixed；需要数十万行虚拟化时用 TableVirtualHeightDIP 或原生 ui.Table。
 // 排序默认「数字列按数值比较（「9」排在「10」前），其余按字符串比较」；
 // 需要自定义顺序时给 TableColumn.Comparator 传比较器（antd sorter 的
 // compare）。排序状态由库内持久化，点击 Sortable 列表头升序/降序切换，
@@ -284,8 +284,8 @@ func Table(c *ui.Context, columns []TableColumn, rows [][]string, opts ...TableO
 							}
 							col2 := ui.Column(c).AlignItems(ui.Center).Shrink(0)
 							col2.Children(func() {
-								Icon(c, Up, IconSize(internal.Rem(t, 0.5)), IconColor(up))
-								Icon(c, Down, IconSize(internal.Rem(t, 0.5)), IconColor(down))
+								Icon(c, Up, IconSizeDIP(internal.Rem(t, 0.5)), IconColor(up))
+								Icon(c, Down, IconSizeDIP(internal.Rem(t, 0.5)), IconColor(down))
 							})
 						}
 					})
@@ -410,7 +410,7 @@ func Table(c *ui.Context, columns []TableColumn, rows [][]string, opts ...TableO
 				}
 			}
 
-			// 限高滚动：设置了 TableVirtual 且未启用多选时只构建可见行
+			// 限高滚动：设置了 TableVirtualHeightDIP 且未启用多选时只构建可见行
 			// （antd scroll.y）。行数很少时同样走这条路——此时等价于给
 			// 表格加一个固定高度的滚动区，不会带来额外开销。
 			if cfg.virtualH > 0 && cfg.selection == nil && cfg.keySel == nil {

@@ -34,7 +34,7 @@ func View(c *ui.Context) {
 
     ant.Button(c, "保存", ant.Primary(), ant.OnClick(app.save))
     ant.TextInput(c, &app.name, ant.Placeholder("项目名称"))
-    ant.Table(c, columns, app.rows, ant.TableVirtual(400))
+    ant.Table(c, columns, app.rows, ant.TableVirtualHeightDIP(400))
 }
 ```
 
@@ -64,7 +64,7 @@ hover / pressed / disabled / selected / focus 的色值映射统一放在 `ant/v
 
 ## 三、Gallery 就是文档
 
-108 个控件页、341 个可运行示例，每个示例都是**真实源码**（`go:embed` 从 `samples/` 提取，编译不过就构建失败），在应用里可以：
+103 个控件页、349 个可运行示例，每个示例都是**真实源码**（`go:embed` 从 `samples/` 提取，编译不过就构建失败），在应用里可以：
 
 - 实时切亮/暗、标准/紧凑、三档尺寸、全局字号；
 - 并排对比两套主题或两种密度；

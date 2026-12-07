@@ -20,6 +20,10 @@ func Checkbox(c *ui.Context, checked *bool, label string, opts ...ControlOption)
 			o(cfg)
 		}
 	}
+	if checkboxGroupDisabled > 0 {
+		// antd Checkbox.Group disabled：整组生效，子项无需再传 Disabled。
+		cfg.disabled = true
+	}
 	t := c.Theme()
 
 	// 自绘方块 + 文字（间距 8px）；CheckboxBase 负责点击 / 空格切换与 Changed。
@@ -78,7 +82,7 @@ func checkboxFace(c *ui.Context, t *ui.Theme, cfg *controlConfig, checked, mixed
 	box.Children(func() {
 		switch {
 		case checked:
-			Icon(c, Check, IconSize(t.Space(2.5)), IconColor(fg))
+			Icon(c, Check, IconSizeDIP(t.Space(2.5)), IconColor(fg))
 		case mixed:
 			dot := t.Accent
 			if cfg.disabled {
@@ -186,8 +190,14 @@ func CheckboxGroup(c *ui.Context, label string, fn func(), opts ...ControlOption
 				cfg.onChg()
 			}
 		}
-		// 子项列：Checkbox 会把状态指针登记到栈顶。
-		ui.Column(c).Padding(0, 0, 0, t.Space(4)).Gap(t.Space(1)).Children(fn)
+		// 子项列：Checkbox 会把状态指针登记到栈顶；组禁用时子项一并禁用。
+		ui.Column(c).Padding(0, 0, 0, t.Space(4)).Gap(t.Space(1)).Children(func() {
+			if cfg.disabled {
+				checkboxGroupDisabled++
+				defer func() { checkboxGroupDisabled-- }()
+			}
+			fn()
+		})
 	})
 	checkboxGroup.mu.Lock()
 	*stored = checkboxGroup.items[slot]
@@ -195,6 +205,10 @@ func CheckboxGroup(c *ui.Context, label string, fn func(), opts ...ControlOption
 	checkboxGroup.mu.Unlock()
 	return wrap
 }
+
+// checkboxGroupDisabled 当前是否正在构建一个禁用的 CheckboxGroup 的子项
+// （构建期同步计数，子项 Checkbox 据此自动禁用）。
+var checkboxGroupDisabled int
 
 // checkboxGroupRegister 把一个子复选框的状态指针登记到当前组。
 func checkboxGroupRegister(p *bool) {

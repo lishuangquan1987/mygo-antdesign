@@ -17,7 +17,7 @@ func TestExtraOptionsSmoke(t *testing.T) {
 	}{
 		{"qrcode-size", func(c *ui.Context) {
 			ant.Apply(c, ant.Light())
-			ant.QRCode(c, "https://example.com", ant.QRCodeSize(96))
+			ant.QRCode(c, "https://example.com", ant.QRCodeSizeDIP(96))
 		}},
 		{"carousel-no-dots", func(c *ui.Context) {
 			ant.Apply(c, ant.Light())

@@ -27,7 +27,7 @@ import (
 //	│ RichText    多段落富文本片段渲染（ui.Span 列表）。antd 用 Typography.Text 嵌套│
 //	│             实现，结构不同；排印类需求请用 Title / Paragraph。                 │
 //	│ SVGIcon     渲染调用方自己解析的 *ui.SVG（antd Icon 的「自定义 SVG 组件」）。 │
-//	│             内置图标请用 ant.Icon(c, ant.IconXxx, ant.IconSize(size))。     │
+//	│             内置图标请用 ant.Icon(c, ant.IconXxx, ant.IconSizeDIP(size))。     │
 //	├ 数据录入 ──────────────────────────────────────────────────────────────────┤
 //	│ TextInputBuffer /  百万行级大文本输入，绑定 *ui.TextBuffer 而非 *string；    │
 //	│ TextAreaBuffer     外观复用 Input / TextArea 的外框、悬停与焦点环。           │
@@ -61,21 +61,21 @@ type GridViewOption func(*gridConfig)
 
 type gridConfig struct{ minWidth, height float32 }
 
-// GridViewMinWidth 网格项最小宽度（小于它时自动降列数）。
-func GridViewMinWidth(w float32) GridViewOption {
-	return func(c *gridConfig) { c.minWidth = w }
+// GridViewMinWidthDIP 网格项最小宽度（裸 DIP；小于它时自动降列数）。
+func GridViewMinWidthDIP(dip float32) GridViewOption {
+	return func(c *gridConfig) { c.minWidth = dip }
 }
 
-// GridViewHeight 网格项固定高度（0 表示随内容）。
-func GridViewHeight(h float32) GridViewOption {
-	return func(c *gridConfig) { c.height = h }
+// GridViewHeightDIP 网格项固定高度（裸 DIP；0 表示随内容）。
+func GridViewHeightDIP(dip float32) GridViewOption {
+	return func(c *gridConfig) { c.height = dip }
 }
 
 // GridView 网格视图（无 antd 对应物）：等宽网格 + 虚拟滚动；antd 的 List grid
-// 是按行列断点的另一种结构。列数由 n 与 GridViewMinWidth 决定：
+// 是按行列断点的另一种结构。列数由 n 与 GridViewMinWidthDIP 决定：
 //
 //	ant.GridView(c, &state, 200, func(i int) { ant.Card(c, "项", func() {}) },
-//	    ant.GridViewMinWidth(160), ant.GridViewHeight(120))
+//	    ant.GridViewMinWidthDIP(160), ant.GridViewHeightDIP(120))
 func GridView(c *ui.Context, s *ui.GridState, n int, item func(i int), opts ...GridViewOption) ui.Element {
 	cfg := &gridConfig{}
 	for _, o := range opts {
@@ -141,7 +141,7 @@ func RichText(c *ui.Context, spans ...ui.Span) ui.Element {
 }
 
 // SVGIcon 渲染调用方自己解析的 *ui.SVG（antd Icon 的「自定义 SVG 组件」场景，
-// 无独立 antd 控件）。内置图标请用 ant.Icon(c, ant.IconXxx, ant.IconSize(size))。
+// 无独立 antd 控件）。内置图标请用 ant.Icon(c, ant.IconXxx, ant.IconSizeDIP(size))。
 func SVGIcon(c *ui.Context, svg *ui.SVG) ui.Element {
 	return ui.Icon(c, svg)
 }

@@ -6,34 +6,35 @@ import (
 	"github.com/lishuangquan1987/mygo-antdesign/internal"
 )
 
-// DividerVariant 分割线变体（antd variant）：实线 / 虚线 / 点线。
-type DividerVariant string
+// dividerVariant 分割线变体（antd variant）：实线 / 虚线 / 点线。没有公开选项
+// 直接接收它（变体经 DividerDashed / DividerDotted 设置），故不导出。
+type dividerVariant string
 
 const (
-	DividerSolid  DividerVariant = "solid"
-	DividerDashed DividerVariant = "dashed"
-	DividerDotted DividerVariant = "dotted"
+	dividerSolid  dividerVariant = "solid"
+	dividerDashed dividerVariant = "dashed"
+	dividerDotted dividerVariant = "dotted"
 )
 
 // DividerOption 定制 Divider。
 type DividerOption func(*dividerConfig)
 
 type dividerConfig struct {
-	variant DividerVariant
+	variant dividerVariant
 	text    string
 	plain   bool
 	place   ui.Align // 带文字时的文字位置（antd titlePlacement）
 	size    SizeKind // 间距大小：small 8 / middle 16 / large 24（antd size）
 }
 
-// DashedDivider 虚线分割线（antd dashed / variant="dashed"）。
-func DashedDivider() DividerOption {
-	return func(c *dividerConfig) { c.variant = DividerDashed }
+// DividerDashed 虚线分割线（antd dashed / variant="dashed"）。
+func DividerDashed() DividerOption {
+	return func(c *dividerConfig) { c.variant = dividerDashed }
 }
 
-// DottedDivider 点线分割线（antd variant="dotted"）。
-func DottedDivider() DividerOption {
-	return func(c *dividerConfig) { c.variant = DividerDotted }
+// DividerDotted 点线分割线（antd variant="dotted"）。
+func DividerDotted() DividerOption {
+	return func(c *dividerConfig) { c.variant = dividerDotted }
 }
 
 // DividerText 带文字的分割线（antd Divider 的 children）。不再使用裸名
@@ -78,7 +79,7 @@ func dividerMargin(t *ui.Theme, size SizeKind, withText bool) float32 {
 //
 //	ant.Divider(c)
 //	ant.Divider(c, ant.DividerText("分组"), ant.TextLeft())
-//	ant.Divider(c, ant.DottedDivider(), ant.DividerSize(ant.Small))
+//	ant.Divider(c, ant.DividerDotted(), ant.DividerSize(ant.Small))
 func Divider(c *ui.Context, opts ...DividerOption) ui.Element {
 	cfg := &dividerConfig{place: ui.Center, size: Large}
 	for _, o := range opts {
@@ -142,17 +143,17 @@ func VerticalDivider(c *ui.Context, opts ...DividerOption) ui.Element {
 // dividerRail 一条 1px 分割线（以 t.Space(0.25) 高 / 宽的盒子 + 单侧描边表达）：
 // 实线与虚线用描边，点线用 Draw 逐点绘制（MyGo 没有 dotted 描边样式）。
 // vertical 决定线的方向。
-func dividerRail(c *ui.Context, t *ui.Theme, color ui.Color, variant DividerVariant, vertical bool) ui.Element {
+func dividerRail(c *ui.Context, t *ui.Theme, color ui.Color, variant dividerVariant, vertical bool) ui.Element {
 	if vertical {
 		line := ui.Box(c).Width(t.Space(0.25))
 		switch variant {
-		case DividerDotted:
+		case dividerDotted:
 			line.Draw(func(p *ui.Painter, r ui.Rect) {
 				for y := r.Y; y < r.Y+r.H; y += 3 {
 					p.Fill(ui.Rect{X: r.X, Y: y, W: 1, H: 1}, color, 0.5)
 				}
 			})
-		case DividerDashed:
+		case dividerDashed:
 			line.Border(1, color).BorderStyle(ui.BorderDashed).BorderWidth(0, 1, 0, 0)
 		default:
 			line.Border(1, color).BorderWidth(0, 1, 0, 0)
@@ -161,13 +162,13 @@ func dividerRail(c *ui.Context, t *ui.Theme, color ui.Color, variant DividerVari
 	}
 	line := ui.Box(c).Height(t.Space(0.25))
 	switch variant {
-	case DividerDotted:
+	case dividerDotted:
 		line.Draw(func(p *ui.Painter, r ui.Rect) {
 			for x := r.X; x < r.X+r.W; x += 3 {
 				p.Fill(ui.Rect{X: x, Y: r.Y, W: 1, H: 1}, color, 0.5)
 			}
 		})
-	case DividerDashed:
+	case dividerDashed:
 		line.Border(1, color).BorderStyle(ui.BorderDashed).BorderWidth(0, 0, 1, 0)
 	default:
 		line.Border(1, color).BorderWidth(0, 0, 1, 0)

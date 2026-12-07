@@ -65,7 +65,7 @@ func TestExportMatchesPreset(t *testing.T) {
 	}
 	for _, c := range cases {
 		got := map[string]string{}
-		for _, e := range ant.Export(c.tok) {
+		for _, e := range ant.ExportTokens(c.tok) {
 			got[e.Name] = e.Value
 		}
 		for k, want := range c.want {
@@ -107,7 +107,7 @@ func TestExportCSS(t *testing.T) {
 		}
 	}
 	// 选择器行 + 每条 token 一行 + 收尾的右花括号。
-	if strings.Count(css, "\n") != len(ant.Export(ant.Light()))+2 {
+	if strings.Count(css, "\n") != len(ant.ExportTokens(ant.Light()))+2 {
 		t.Errorf("CSS 行数应为 token 数 + 2，实际：\n%s", css)
 	}
 }
@@ -127,11 +127,11 @@ func TestExportCSSVarNames(t *testing.T) {
 }
 
 func TestExportCSSColorAlpha(t *testing.T) {
-	light := ant.Export(ant.Light())
+	light := ant.ExportTokens(ant.Light())
 	if light[9].Name != "colorBorder" || light[9].Value != "#d9d9d9" {
 		t.Errorf("不透明色应输出 #rrggbb，实际 %s=%s", light[9].Name, light[9].Value)
 	}
-	dark := ant.Export(ant.Dark())
+	dark := ant.ExportTokens(ant.Dark())
 	if dark[5].Name != "colorText" || dark[5].Value != "rgba(255, 255, 255, 0.85)" {
 		t.Errorf("带透明度应输出 rgba()，实际 %s=%s", dark[5].Name, dark[5].Value)
 	}

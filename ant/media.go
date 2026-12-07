@@ -77,7 +77,7 @@ func Image(c *ui.Context, src ui.ImageSource, opts ...ImageOption) ui.Element {
 						btn := ui.ButtonBase(c).Size(t.Space(7), t.Space(7)).Radius(t.Space(3.5)).
 							Center().Label(label)
 						btn.Children(func() {
-							Icon(c, svg, IconSize(t.Space(3)), IconColor(t.Text))
+							Icon(c, svg, IconSizeDIP(t.Space(3)), IconColor(t.Text))
 						})
 						if btn.Hovered() {
 							btn.Background(t.SurfaceHover)

@@ -172,7 +172,7 @@ ant.Sub(c *ui.Context, t *AntToken) ui.Element // 内部 ui.Themed(c, t.toTheme(
 
 ## 设计 Token 导出（CSS Variables / JSON）
 
-`ant.Export` 把 `AntToken` 转成 antd v5 命名的有序键值对，`ant.ExportCSS` 再渲染为 CSS 自定义属性；`tools/tokens` 用它们生成四套预设，供设计与前端直接使用（不必从 Go 代码里抄数值）：
+`ant.ExportTokens` 把 `AntToken` 转成 antd v5 命名的有序键值对，`ant.ExportCSS` 再渲染为 CSS 自定义属性；`tools/tokens` 用它们生成四套预设，供设计与前端直接使用（不必从 Go 代码里抄数值）：
 
 | 文件 | 内容 |
 | --- | --- |
@@ -183,8 +183,8 @@ ant.Sub(c *ui.Context, t *AntToken) ui.Element // 内部 ui.Themed(c, t.toTheme(
 
 ```go
 // 在 Go 里直接取同一份数据（例如生成设计稿说明或自定义样式表）
-for _, e := range ant.Export(ant.Dark()) {
-	fmt.Println(ant.CSSVarName(e.Name), "=", e.Value) // --ant-color-primary = #1668dc
+for _, e := range ant.ExportTokens(ant.Dark()) {
+	fmt.Println(e.Name, "=", e.Value) // colorPrimary = #1668dc
 }
 ```
 

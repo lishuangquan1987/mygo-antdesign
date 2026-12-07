@@ -367,19 +367,20 @@ type affixConfig struct {
 	atBottom bool
 }
 
-// AffixTop 距离顶部 top（DIP）处吸顶（默认 top=0）。
-func AffixTop(top float32) AffixOption { return func(c *affixConfig) { c.top = top } }
+// AffixTopDIP 距离顶部 dip（裸 DIP）处吸顶（默认 0）。吸顶偏移没有
+// SizeKind 档位，按 R5 直接以 DIP 给值并带 DIP 后缀。
+func AffixTopDIP(dip float32) AffixOption { return func(c *affixConfig) { c.top = dip } }
 
-// AffixBottom 固钉到底部（antd Affix offsetBottom）：滚动容器内让内容在距离
-// 底部 bottom 处吸底，常用于底部操作栏。
-func AffixBottom(bottom float32) AffixOption {
-	return func(c *affixConfig) { c.bottom, c.atBottom = bottom, true }
+// AffixBottomDIP 固钉到底部（antd Affix offsetBottom）：滚动容器内让内容在距离
+// 底部 dip（裸 DIP）处吸底，常用于底部操作栏。
+func AffixBottomDIP(dip float32) AffixOption {
+	return func(c *affixConfig) { c.bottom, c.atBottom = dip, true }
 }
 
-// Affix 固钉（antd Affix）：滚动容器内让内容吸顶（默认）或经 AffixBottom
+// Affix 固钉（antd Affix）：滚动容器内让内容吸顶（默认）或经 AffixBottomDIP
 // 吸底。元素方法 el.Sticky() 提供能力，无需额外状态：
 //
-//	ant.Affix(c, func() { ant.Title(c, "日志", ant.H4) }, ant.AffixTop(8))
+//	ant.Affix(c, func() { ant.Title(c, "日志", ant.H4) }, ant.AffixTopDIP(8))
 func Affix(c *ui.Context, fn func(), opts ...AffixOption) ui.Element {
 	cfg := &affixConfig{}
 	for _, o := range opts {

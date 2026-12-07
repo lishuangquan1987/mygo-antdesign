@@ -55,7 +55,7 @@ func triggerBox(c *ui.Context, t *ui.Theme, text string, isPlaceholder bool, cfg
 		if cfg.allowClear && !isPlaceholder && el.Hovered() {
 			x := ui.ButtonBase(c).Size(t.Space(4), t.Space(4)).Radius(t.Radius).Center().Label(Loc().ClearSelect)
 			x.Children(func() {
-				Icon(c, Close, IconSize(t.Space(2.5)), IconColor(t.TextMuted))
+				Icon(c, Close, IconSizeDIP(t.Space(2.5)), IconColor(t.TextMuted))
 			})
 			if x.Hovered() {
 				x.Background(t.SurfaceHover)
@@ -70,7 +70,7 @@ func triggerBox(c *ui.Context, t *ui.Theme, text string, isPlaceholder bool, cfg
 		if disabled {
 			arrowColor = internal.TextDisabled(t)
 		}
-		Icon(c, Down, IconSize(t.Space(3)), IconColor(arrowColor))
+		Icon(c, Down, IconSizeDIP(t.Space(3)), IconColor(arrowColor))
 	})
 	return el
 }

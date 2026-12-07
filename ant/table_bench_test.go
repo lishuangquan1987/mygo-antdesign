@@ -9,7 +9,7 @@ import (
 	"github.com/lishuangquan1987/mygo-antdesign/ant"
 )
 
-// BenchmarkTable1k 测千行表格整帧构建成本；虚拟滚动（TableVirtual）应
+// BenchmarkTable1k 测千行表格整帧构建成本；虚拟滚动（TableVirtualHeightDIP）应
 // 显著低于全量渲染。运行：
 //
 //	go test ./widgets -bench BenchmarkTable1k -benchmem
@@ -48,7 +48,7 @@ func BenchmarkTable1kVirtual(b *testing.B) {
 	cols := []ant.TableColumn{{Title: "名称"}, {Title: "金额"}, {Title: "状态"}}
 	view := func(c *ui.Context) {
 		ant.Apply(c, ant.Light())
-		ant.Table(c, cols, rows, ant.TableVirtual(420))
+		ant.Table(c, cols, rows, ant.TableVirtualHeightDIP(420))
 	}
 	tt := ui.NewTester(view, 900, 600)
 	tt.Frame()

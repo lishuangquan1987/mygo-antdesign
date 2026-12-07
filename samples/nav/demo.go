@@ -254,18 +254,21 @@ func Demo() samples.WidgetDemo {
 				Description: "SidebarIcon 收内置图标常量名，SidebarSVGIcon 收自定义 *ui.SVG。",
 				Code:        samples.Extract(demoSrc, "sidebarsvg"),
 				View:        SidebarSVGIconDemo,
+				Page:        "Sidebar",
 			},
 			{
 				Title:       "下拉悬停延迟",
 				Description: "DropdownDelay 设置悬停多久后弹出（antd mouseEnterDelay）。",
 				Code:        samples.Extract(demoSrc, "dropdowndelay"),
 				View:        DropdownDelayDemo,
+				Page:        "Dropdown",
 			},
 			{
 				Title:       "指定出错步骤",
 				Description: "StepsError(i) 把某一步标为出错；当前步出错见「步骤运行错误」（StepsStatus）。",
 				Code:        samples.Extract(demoSrc, "stepserroridx"),
 				View:        StepsErrorIndexDemo,
+				Page:        "Steps",
 			},
 		},
 	}
@@ -277,7 +280,7 @@ func BreadcrumbDemo(c *ui.Context) {
 	level := ui.Local(col, "ant.sample.nav.level", func() int { return -1 })
 	tab := ui.Local(col, "ant.sample.nav.tab", func() int { return 0 })
 	col.Children(func() {
-		ant.Breadcrumbs(c, []ant.BreadcrumbItem{ant.BreadcrumbCrumb("首页"), ant.BreadcrumbCrumb("列表"), ant.BreadcrumbCrumb("详情")},
+		ant.Breadcrumbs(c, []ant.BreadcrumbItem{ant.Breadcrumb("首页"), ant.Breadcrumb("列表"), ant.Breadcrumb("详情")},
 			ant.BreadcrumbsOnClick(func(i int) { *level = i }))
 		ant.Tabs(c, tab, []ant.TabItem{ant.Tab("常规"), ant.Tab("外观"), ant.Tab("高级")})
 	})

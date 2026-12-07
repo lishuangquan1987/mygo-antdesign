@@ -24,7 +24,7 @@ func TestNativeSkins(t *testing.T) {
 		ant.Apply(c, ant.Light())
 		t := c.Theme()
 		ui.Column(c).Padding(t.Space(8)).Gap(t.Space(3)).Children(func() {
-			ant.Breadcrumbs(c, []ant.BreadcrumbItem{ant.BreadcrumbCrumb("首页"), ant.BreadcrumbCrumb("列表"), ant.BreadcrumbCrumb("详情")},
+			ant.Breadcrumbs(c, []ant.BreadcrumbItem{ant.Breadcrumb("首页"), ant.Breadcrumb("列表"), ant.Breadcrumb("详情")},
 				ant.BreadcrumbsOnClick(func(i int) { level = i }))
 			ant.Avatar(c, name)
 			ant.NumberInput(c, &number)
@@ -58,7 +58,7 @@ func TestMygoNamedGridView(t *testing.T) {
 		ui.Column(c).Padding(24).Width(560).Children(func() {
 			ant.GridView(c, &st, 8, func(i int) {
 				ui.Textf(c, "项目 %d", i)
-			}, ant.GridViewMinWidth(120), ant.GridViewHeight(80))
+			}, ant.GridViewMinWidthDIP(120), ant.GridViewHeightDIP(80))
 		})
 	}
 	tt := ui.NewTester(view, 600, 320)

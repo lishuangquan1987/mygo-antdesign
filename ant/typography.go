@@ -232,7 +232,7 @@ func withCopyAction(c *ui.Context, text ui.Element, cfg *paraConfig, s string) u
 			} else if btn.Hovered() {
 				color = t.Text
 			}
-			btn.Children(func() { Icon(c, svg, IconSize(t.Space(3.5)), IconColor(color)) })
+			btn.Children(func() { Icon(c, svg, IconSizeDIP(t.Space(3.5)), IconColor(color)) })
 			if btn.Clicked() {
 				if cfg.copyText != "" {
 					c.WriteClipboard(cfg.copyText)

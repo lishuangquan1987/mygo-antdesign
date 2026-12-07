@@ -291,7 +291,7 @@ func Notification(c *ui.Context, open *bool, title, description string, opts ...
 				if closeBtn.Hovered() {
 					iconColor = t.Text
 				}
-				closeBtn.Children(func() { Icon(c, Close, IconSize(t.Space(3)), IconColor(iconColor)) })
+				closeBtn.Children(func() { Icon(c, Close, IconSizeDIP(t.Space(3)), IconColor(iconColor)) })
 				if closeBtn.Clicked() {
 					*open = false
 				}
@@ -421,7 +421,7 @@ func FloatButton(c *ui.Context, opts ...FloatButtonOption) ui.Element {
 			btn.Shadow(0, t.Space(1.5), t.Space(4), 0, internal.PanelShadow(t))
 			btn.Children(func() {
 				// 图标 = fontSizeIcon × 1.5 = 18px（antd floatButtonIconSize）。
-				Icon(c, cfg.icon, IconSize(internal.Rem(t, 1.29)), IconColor(fg))
+				Icon(c, cfg.icon, IconSizeDIP(internal.Rem(t, 1.29)), IconColor(fg))
 				if cfg.content != "" {
 					ui.Text(c, cfg.content).TextColor(fg).FontSize(internal.FontText(t, 0.86)).SingleLine()
 				}
@@ -482,16 +482,20 @@ type anchorConfig struct {
 func AnchorWidth(units float32) AnchorOption { return func(c *anchorConfig) { c.width = units } }
 
 // AnchorOnSelect 点击锚点回调，参数为 AnchorItem.ID（由调用方滚动到对应位置）。
+// 回调触发前已把 active 更新为该 ID，回调里读到的即是新值。
 func AnchorOnSelect(fn func(id string)) AnchorOption {
 	return func(c *anchorConfig) { c.onSelect = fn }
 }
 
 // Anchor 锚点导航（antd Anchor 的目录部分）：高亮当前项，点击回调经
-// AnchorOnSelect 设置：
+// AnchorOnSelect 设置。active 为当前锚点的 AnchorItem.ID（与 AnchorOnSelect
+// 的参数同一类型）：点击某项时先写回 *active 再触发回调；ID 不匹配任何项
+// 时不高亮。
 //
-//	ant.Anchor(c, &app.active, []ant.AnchorItem{{ID: "intro", Label: "介绍"}},
+//	active := ui.Local(host, "app.anchor", func() string { return "intro" })
+//	ant.Anchor(c, active, []ant.AnchorItem{{ID: "intro", Label: "介绍"}},
 //	    ant.AnchorOnSelect(app.scrollTo))
-func Anchor(c *ui.Context, active *int, items []AnchorItem, opts ...AnchorOption) ui.Element {
+func Anchor(c *ui.Context, active *string, items []AnchorItem, opts ...AnchorOption) ui.Element {
 	cfg := &anchorConfig{width: 40}
 	for _, o := range opts {
 		if o != nil {
@@ -501,7 +505,7 @@ func Anchor(c *ui.Context, active *int, items []AnchorItem, opts ...AnchorOption
 	t := c.Theme()
 	col := ui.Column(c).Width(t.Space(cfg.width)).Gap(t.Space(1))
 	col.Children(func() {
-		for i, it := range items {
+		for _, it := range items {
 			// antd 垂直 Anchor 条目左对齐 + 左侧指示条：ButtonBase 默认居中，
 			// 不定 Justify(Start) 时文字会在整列里水平居中、左边缘与
 			// 卡片标题对不齐，标签长短不同时还会参差。
@@ -510,18 +514,19 @@ func Anchor(c *ui.Context, active *int, items []AnchorItem, opts ...AnchorOption
 				Padding(0, t.Space(2)).
 				Radius(t.Radius * 0.67).
 				Justify(ui.Start)
-			if i == *active {
+			current := it.ID == *active
+			if current {
 				item.Background(SelectionBg(t))
 			}
 			item.Children(func() {
 				fg := t.TextMuted
-				if i == *active {
+				if current {
 					fg = t.Accent
 				}
 				ui.Text(c, it.Label).TextColor(fg).FontSize(internal.FontText(t, 0.9)).SingleLine()
 			})
 			if item.Clicked() {
-				*active = i
+				*active = it.ID
 				if cfg.onSelect != nil {
 					cfg.onSelect(it.ID)
 				}

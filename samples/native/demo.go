@@ -103,30 +103,35 @@ func Demo() samples.WidgetDemo {
 				Description: "BackButton / ForwardButton 配合 ui.Router 的历史栈；示例用 ui.Local 持有路由并预置两条记录。",
 				Code:        samples.Extract(demoSrc, "backforward"),
 				View:        BackForwardDemo,
+				Page:        "BackButton",
 			},
 			{
 				Title:       "差异视图 DiffView",
 				Description: "DiffView 对照两段文本（无 antd 对应物）；状态 DiffViewState 持有两个 editor.Buffer。",
 				Code:        samples.Extract(demoSrc, "diffview"),
 				View:        DiffViewDemo,
+				Page:        "DiffView",
 			},
 			{
 				Title:       "双向滚动 ScrollBoth",
 				Description: "ScrollBoth 横向与纵向都可滚动（antd 靠 CSS overflow，无对应组件）。",
 				Code:        samples.Extract(demoSrc, "scrollboth"),
 				View:        ScrollBothDemo,
+				Page:        "Scroll",
 			},
 			{
 				Title:       "Markdown 语法扩展",
 				Description: "MarkdownSyntax 开启 GFM 扩展（如表格），类型 MarkdownExtensions 是 parser.Extensions 的别名。",
 				Code:        samples.Extract(demoSrc, "markdownsyntax"),
 				View:        MarkdownSyntaxDemo,
+				Page:        "Markdown",
 			},
 			{
 				Title:       "仪表量程 MeterRange",
 				Description: "MeterRange 设定仪表的量程（默认 0–100），超出 100 的取值需要显式放宽。",
 				Code:        samples.Extract(demoSrc, "meterrange"),
 				View:        MeterRangeDemo,
+				Page:        "Meter",
 			},
 		},
 	}
@@ -188,7 +193,7 @@ func RichTextDemo(c *ui.Context) {
 func SVGIconDemo(c *ui.Context) {
 	t := c.Theme()
 	// 调用方自己解析的 SVG（例如来自资源文件），交给 ant.SVGIcon 渲染；
-	// 内置 antd 图标请直接用 ant.Icon(c, ant.IconCalendar, ant.IconSize(size))。
+	// 内置 antd 图标请直接用 ant.Icon(c, ant.IconCalendar, ant.IconSizeDIP(size))。
 	svg, err := ui.ParseSVG([]byte(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="24" height="24"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2"/></svg>`))
 	if err != nil {
 		return
@@ -246,7 +251,7 @@ func GridViewDemo(c *ui.Context) {
 				// 避免瓦片高度参差。
 				ui.Textf(c, "%02d", i+1).TextColor(t.TextMuted).SingleLine()
 			})
-		}, ant.GridViewMinWidth(t.Space(24)), ant.GridViewHeight(t.Space(20))).FillWidth().Height(t.Space(40))
+		}, ant.GridViewMinWidthDIP(t.Space(24)), ant.GridViewHeightDIP(t.Space(20))).FillWidth().Height(t.Space(40))
 	})
 }
 

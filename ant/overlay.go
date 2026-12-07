@@ -15,9 +15,10 @@ type tooltipConfig struct {
 	color    *ui.Color
 }
 
-// TooltipMaxWidth 气泡最大宽度（DIP）；超出时文字换行（默认单行）。
-func TooltipMaxWidth(w float32) TooltipOption {
-	return func(c *tooltipConfig) { c.maxWidth = w }
+// TooltipMaxWidthDIP 气泡最大宽度（裸 DIP）；超出时文字换行（默认单行）。
+// 气泡宽度没有 SizeKind 档位，按 R5 直接以 DIP 给值并带 DIP 后缀。
+func TooltipMaxWidthDIP(dip float32) TooltipOption {
+	return func(c *tooltipConfig) { c.maxWidth = dip }
 }
 
 // TooltipColor 自定义气泡底色（antd color 预设，如深蓝、红色）；文字自动

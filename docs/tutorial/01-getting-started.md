@@ -178,7 +178,7 @@ func main() {
 						{Title: "部门", Sortable: true},
 						{Title: "年龄", Sortable: true, Align: ui.End},
 					}, people,
-						ant.TableVirtual(240),
+						ant.TableVirtualHeightDIP(240),
 						ant.TableBordered(true),
 						ant.TableSummary(func() {
 							row := ui.Row(c).FillWidth().Justify(ui.SpaceBetween)
@@ -201,7 +201,7 @@ func main() {
 要点：
 
 - `TableColumn.Sortable` 打开表头排序；需要自定义顺序时给 `Comparator`。
-- `TableVirtual(height)` 限高滚动（等价 antd 的 `scroll.y`）；`TableSummary` 画 antd 的汇总行（summary）。
+- `TableVirtualHeightDIP(height)` 限高滚动（等价 antd 的 `scroll.y`）；`TableSummary` 画 antd 的汇总行（summary）。
 - 行多选用 `ant.TableSelection(&ui.Selection[int]{...})`，自定义单元格用 `ant.TableRender`，示例见 [控件文档 · Table](https://lishuangquan1987.github.io/mygo-antdesign/controls/table.html)。
 
 ## 接下来

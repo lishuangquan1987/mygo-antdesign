@@ -103,7 +103,7 @@ func TestOptionsSmoke(t *testing.T) {
 		{"float-anchor", func(c *ui.Context) {
 			ant.Apply(c, ant.Light())
 			ant.FloatButton(c, ant.FloatOnClick(func() {}), ant.FloatTooltip("帮助"), ant.FloatOffset(4, 4))
-			active := 0
+			active := "a"
 			ant.Anchor(c, &active, []ant.AnchorItem{{ID: "a", Label: "第一节"}},
 				ant.AnchorOnSelect(func(string) {}), ant.AnchorWidth(20))
 		}},

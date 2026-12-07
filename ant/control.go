@@ -30,7 +30,7 @@ type controlConfig struct {
 	allowClear bool
 
 	// —— 按钮专用（antd Button）——
-	typ      ButtonType
+	typ      buttonType
 	variant  ButtonVariantKind
 	color    ButtonColorKind
 	danger   bool

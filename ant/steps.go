@@ -198,11 +198,11 @@ func stepsIcon(c *ui.Context, t *ui.Theme, it StepItem, st StepStatus, cfg *step
 	icon.Children(func() {
 		switch {
 		case it.Icon != "":
-			Icon(c, it.Icon, IconSize(t.FontSize), IconColor(fg))
+			Icon(c, it.Icon, IconSizeDIP(t.FontSize), IconColor(fg))
 		case st == StepFinish:
-			Icon(c, Check, IconSize(t.FontSize), IconColor(fg))
+			Icon(c, Check, IconSizeDIP(t.FontSize), IconColor(fg))
 		case st == StepError:
-			Icon(c, Close, IconSize(t.FontSize), IconColor(fg))
+			Icon(c, Close, IconSizeDIP(t.FontSize), IconColor(fg))
 		default:
 			ui.Textf(c, "%d", index+1).TextColor(fg).FontSize(t.FontSize)
 		}

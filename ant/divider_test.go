@@ -14,7 +14,7 @@ func TestDividerVariants(t *testing.T) {
 		col := ui.Column(c).Gap(8)
 		col.Children(func() {
 			ant.Divider(c)
-			ant.Divider(c, ant.DashedDivider())
+			ant.Divider(c, ant.DividerDashed())
 			ant.Divider(c, ant.DividerText("居中"), ant.DividerTextCenter())
 			ant.Divider(c, ant.DividerText("靠左"))
 			ant.Divider(c, ant.DividerText("靠右"), ant.DividerTextRight())
@@ -37,7 +37,7 @@ func TestVerticalDivider(t *testing.T) {
 			ant.Paragraph(c, "左侧")
 			ant.VerticalDivider(c)
 			ant.Paragraph(c, "右侧")
-			ant.VerticalDivider(c, ant.DashedDivider())
+			ant.VerticalDivider(c, ant.DividerDashed())
 			ant.Paragraph(c, "末尾")
 		})
 	}
@@ -59,7 +59,7 @@ func TestDividerFollowsThemeAndDensity(t *testing.T) {
 		view := func(c *ui.Context) {
 			ant.Apply(c, token)
 			ant.Divider(c, ant.DividerText("分组"), ant.DividerTextLeft())
-			ant.Divider(c, ant.DashedDivider())
+			ant.Divider(c, ant.DividerDashed())
 		}
 		tt := ui.NewTester(view, 280, 160)
 		tt.Frame()

@@ -13,7 +13,7 @@
 4. 提供标准与紧凑两套密度（上位机 / IDE 场景）。
 5. 每个控件配可运行示例（不同主题/尺寸/密度/状态），由 Gallery 展示。
 
-当前状态：**v0.7.1 已发布，1.0 API 定稿进行中（逐控件审核与改名台账见 `docs/design/14-api-review-1.0.md`）**——`ant`（唯一包，控件 / 主题 / 缺口控件 / 图标的实现都在其中）、`samples/`、`gallery/` 均已落地并持续扩展（139 个控件构造函数、14 个示例分组 / 341 个示例片段）。先读 `AGENTS.md` 本文件、`docs/design/06-development-plan.md`（含 WBS 状态与进度章节）与现有控件实现风格再动手；文档中的「状态」列必须与代码一致，不要写成已完成。
+当前状态：**v0.7.1 已发布，1.0 API 定稿进行中（逐控件审核与改名台账见 `docs/design/14-api-review-1.0.md`）**——`ant`（唯一包，控件 / 主题 / 缺口控件 / 图标的实现都在其中）、`samples/`、`gallery/` 均已落地并持续扩展（139 个控件构造函数、14 个示例分组 / 349 个示例片段）。先读 `AGENTS.md` 本文件、`docs/design/06-development-plan.md`（含 WBS 状态与进度章节）与现有控件实现风格再动手；文档中的「状态」列必须与代码一致，不要写成已完成。
 
 ## 2. 必须遵守的硬规则
 
@@ -80,8 +80,10 @@
 - **选项与 API 细则（1.0 定稿审核后增补，逐控件审核见 `docs/design/14-api-review-1.0.md`）**：
   1. **前缀**：控件专属选项必须 `<控件><属性>`（`DividerText` / `ModalOkText` /
      `TextAreaRows`），禁止 `With*` / `Opt` / `Option` 这类无信息前后缀，选项不得与
-     构造函数同名（`PasswordInput()` 曾是选项）。例外：共享 `ControlOption` 与按钮
-     type 语法糖 `Primary` / `Dashed` / `ButtonText` / `ButtonLink`。
+     构造函数同名（`PasswordInput()` 曾是选项）。例外：共享 `ControlOption`；按钮
+     type 语法糖 `Primary` / `Dashed` / `ButtonText` / `ButtonLink` 与按钮语法糖
+     `Danger` / `Ghost` / `Block`；`ThemeOption` 的 `With*` 系列（`WithDensity` /
+     `WithPrimary` …，主题级修饰选项，不是控件选项）。
   2. **枚举**：选项名与枚举类型撞车时，类型加 `Kind` 后缀（`ButtonColorKind`，沿用
      `SizeKind` / `TextKind` 先例）；语义状态一律 `ant.Status`，不得另起 `XxxStatus`。
   3. **开关型选项**：默认关 → 无参 `Xxx()`；默认开 → `Xxx(b bool)`；共享的
@@ -89,7 +91,9 @@
   4. **内容闭包**：无返回值的 children 一律 `func()`（MyGo 惯例）；返回 `ui.Element`
      的构建闭包保持 `func(*ui.Context) ui.Element`。
   5. **尺寸与单位**：尺寸一律 `XxxSize(SizeKind)`；`*Width` / `*Height` / `*Size` /
-     `*Gap` 类选项一律主题单位（`t.Space` 倍数），裸 DIP 须加 `DIP` 后缀。
+     `*Gap` 类选项一律主题单位（`t.Space` 倍数），裸 DIP 须加 `DIP` 后缀。图标 /
+     二维码 / 虚拟滚动等必须用 DIP 的选项带 `DIP` 后缀（`IconSizeDIP` /
+     `QRCodeSizeDIP` / `TableVirtualHeightDIP`）。
   6. **共享选项承诺**：收 `ControlOption` 的控件，`Size` / `Disabled` / `Loading` /
      `OnChange` / `Placeholder` / `AllowClear` / `AriaLabel` / `Invalid` 必须生效；
      确不支持的须在 godoc 标注并登记到 `ant/option_matrix_test.go` 的适用矩阵；

@@ -22,7 +22,7 @@ func TestIconRender(t *testing.T) {
 			row.Children(func() {
 				ant.Icon(c, ant.Search)
 				ant.Icon(c, ant.Setting, ant.IconColor(c.Theme().Accent))
-				ant.Icon(c, ant.User, ant.IconSize(24))
+				ant.Icon(c, ant.User, ant.IconSizeDIP(24))
 				ant.Icon(c, ant.Cloud)
 			})
 		}

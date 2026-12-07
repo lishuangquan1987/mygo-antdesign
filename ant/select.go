@@ -88,7 +88,7 @@ func selectCore(c *ui.Context, selected *string, groups []SelectGroup, opts ...C
 				iconColor = internal.TextTertiary(t)
 			}
 			x.Children(func() {
-				Icon(c, Close, IconSize(t.Space(2.5)), IconColor(iconColor))
+				Icon(c, Close, IconSizeDIP(t.Space(2.5)), IconColor(iconColor))
 			})
 			if x.Clicked() {
 				*selected = ""
@@ -107,7 +107,7 @@ func selectCore(c *ui.Context, selected *string, groups []SelectGroup, opts ...C
 		} else if sel.Trigger.Hovered() {
 			arrowColor = internal.TextTertiary(t)
 		}
-		Icon(c, Down, IconSize(t.Space(3)), IconColor(arrowColor))
+		Icon(c, Down, IconSizeDIP(t.Space(3)), IconColor(arrowColor))
 	})
 
 	// 下拉面板：4px 内边距、8px 圆角、32px 选项高、选项内边距 0 12。

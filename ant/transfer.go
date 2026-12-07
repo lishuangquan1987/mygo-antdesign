@@ -209,7 +209,7 @@ func Transfer(c *ui.Context, right *[]string, items []TransferItem, opts ...Cont
 					if btn.Hovered() {
 						color = t.Accent
 					}
-					Icon(c, svg, IconSize(t.Space(3)), IconColor(color))
+					Icon(c, svg, IconSizeDIP(t.Space(3)), IconColor(color))
 				})
 				if btn.Clicked() {
 					move(toRight)

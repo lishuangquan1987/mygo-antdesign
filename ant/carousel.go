@@ -148,7 +148,7 @@ func Carousel(c *ui.Context, pages []func(), opts ...CarouselOption) ui.Element 
 						Background(t.Surface.Alpha(0.9)).
 						Border(1, t.Border).Center().Label(label)
 					btn.Children(func() {
-						Icon(c, svg, IconSize(t.Space(3)), IconColor(t.Text))
+						Icon(c, svg, IconSizeDIP(t.Space(3)), IconColor(t.Text))
 					})
 					if btn.Clicked() {
 						*index = (*index + delta + len(pages)) % len(pages)

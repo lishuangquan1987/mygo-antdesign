@@ -89,7 +89,7 @@ func Tag(c *ui.Context, text string, opts ...TagOption) ui.Element {
 				iconColor = t.Text
 			}
 			x.Children(func() {
-				Icon(c, Close, IconSize(t.Space(2.5)), IconColor(iconColor))
+				Icon(c, Close, IconSizeDIP(t.Space(2.5)), IconColor(iconColor))
 			})
 			if x.Clicked() && cfg.onClose != nil {
 				cfg.onClose()

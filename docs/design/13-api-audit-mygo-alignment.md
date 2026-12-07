@@ -231,7 +231,7 @@ ant 在原生之上引入了 Option 层与 antd 语义，不可能也不应该 1
 | `BackTop` 参数 | `onClick` → 复用 `FloatOnClick` | 同上 | 无 |
 | `Tour` 参数 | `current *int` → `TourCurrent` Option | AGENTS ≤3 | 无 |
 | `SidebarItemWithIcon` | 删除 → `SidebarItem(c, id, label, opts...)` + `SidebarIcon(*ui.SVG)` | 原生单入口 R5 + P1 | 无 |
-| `DashedVerticalDivider` / `DottedVerticalDivider` | 删除 → `VerticalDivider(c, ant.DashedDivider())` / `ant.DottedDivider()` | 《建议》N9 | 无 |
+| `DashedVerticalDivider` / `DottedVerticalDivider` | 删除 → `VerticalDivider(c, ant.DashedDivider())` / `ant.DottedDivider()`（二者后于第三轮改名 `DividerDashed()` / `DividerDotted()`） | 《建议》N9 | 无 |
 | `AffixBottom(c, bottom, fn)` | 改为 `Affix(c, fn, opts...)` + `AffixTop(top)` / `AffixBottom(bottom)` Option（实施定名，与原生 `AffixBottom` 名义一致） | 《建议》N9 | 无 |
 | `MessageTypeTyped` | 删除（`MessageType(Status)` 已存在） | 《建议》§2.5 | 无 |
 | `Markdown` 参数 | `*MarkdownOptions` → `opts ...MarkdownOption` | 《建议》§1.2 | 无 |
@@ -263,4 +263,4 @@ ant 在原生之上引入了 Option 层与 antd 语义，不可能也不应该 1
 
 **拍板结果（2026-12-04）**：Q1 = A（全部改名）；Q2 = 改名 `Breadcrumbs`；Q3 = A（`ToggleGroup` 保留 + godoc 声明）；Q4 = 同步改 `TextInputOption`；Q5 = 保留 Option 化。全部按此实施。
 
-**实施时与清单的两处差异**：`Affix` 的吸底 Option 定名 `AffixBottom`（清单原写 `Bottom`）；分割线变体用既有 `DashedDivider()` / `DottedDivider()`（清单原写 `DividerVariantOf`）。`Markdown` 的 Options 含 `sync.Map` 不可按值拷贝，故未提供整份覆盖入口，只提供 `MarkdownOnLink` / `MarkdownLinkMenu` / `MarkdownExtensions` 逐字段 Option。
+**实施时与清单的两处差异**：`Affix` 的吸底 Option 定名 `AffixBottom`（清单原写 `Bottom`）；分割线变体用既有 `DashedDivider()` / `DottedDivider()`（清单原写 `DividerVariantOf`；二者后于第三轮改名 `DividerDashed()` / `DividerDotted()`）。`Markdown` 的 Options 含 `sync.Map` 不可按值拷贝，故未提供整份覆盖入口，只提供 `MarkdownOnLink` / `MarkdownLinkMenu` / `MarkdownExtensions` 逐字段 Option。

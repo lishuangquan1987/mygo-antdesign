@@ -169,7 +169,7 @@ func Demo() samples.WidgetDemo {
 			},
 			{
 				Title:       "长文提示",
-				Description: "TooltipMaxWidth 限制气泡宽度并自动换行。",
+				Description: "TooltipMaxWidthDIP(160) 把气泡最大宽度限制为 160 DIP，超出后自动换行。",
 				Code:        samples.Extract(demoSrc, "tooltiplong"),
 				View:        TooltipLongDemo,
 				Page:        "Tooltip",
@@ -246,21 +246,24 @@ func Demo() samples.WidgetDemo {
 			},
 			{
 				Title:       "消息 key 与手动关闭",
-				Description: "相同 MessageKey 的提示就地更新（上传中 → 完成），负时长常驻；Dismiss 按 key 关闭，DismissAll 关闭全部。",
+				Description: "相同 MessageKey 的提示就地更新（上传中 → 完成），负时长常驻；MessageDismiss 按 key 关闭，MessageDismissAll 关闭全部。",
 				Code:        samples.Extract(demoSrc, "messagekey"),
 				View:        MessageKeyDemo,
+				Page:        "Message",
 			},
 			{
 				Title:       "通知 key",
 				Description: "相同 NotifyKey 的通知在原位刷新，而不是堆叠多条。",
 				Code:        samples.Extract(demoSrc, "notifykey"),
 				View:        NotifyKeyDemo,
+				Page:        "Notification",
 			},
 			{
 				Title:       "悬浮按钮类型与禁用",
 				Description: "FloatType 切换默认 / 主色实底；FloatDisabled 禁用；FloatOffset 调整距窗口角落的距离。默认图标为 File。",
 				Code:        samples.Extract(demoSrc, "floattype"),
 				View:        FloatTypeDemo,
+				Page:        "FloatButton",
 			},
 		},
 	}
@@ -373,7 +376,7 @@ func OverlayDemo(c *ui.Context) {
 		ant.Tooltip(c, "这是一段较长的提示文案，超过最大宽度后会自动换行展示。",
 			func() {
 				ant.Button(c, "长文案提示")
-			}, ant.TooltipMaxWidth(160))
+			}, ant.TooltipMaxWidthDIP(160))
 		ant.Tooltip(c, "自定义底色", func() {
 			ant.Button(c, "主色气泡")
 		}, ant.TooltipColor(t.Accent))
@@ -736,7 +739,7 @@ func TooltipLongDemo(c *ui.Context) {
 	row.Children(func() {
 		ant.Tooltip(c, "这是一段较长的提示文案，超过最大宽度后会自动换行显示，避免气泡变得过宽遮挡内容。",
 			func() { ant.Button(c, "悬停查看", ant.Size(ant.Small)) },
-			ant.TooltipMaxWidth(48))
+			ant.TooltipMaxWidthDIP(160))
 	})
 }
 
@@ -918,7 +921,7 @@ func MessageKeyDemo(c *ui.Context) {
 	col := ui.Column(c).FillWidth()
 	step := ui.Local(col, "ant.sample.feedback.msgkey", func() int { return 0 })
 	col.Children(func() {
-		// 相同 key 的提示就地更新（上传进度），完成后用 Dismiss 按 key 关闭。
+		// 相同 key 的提示就地更新（上传进度），完成后用 MessageDismiss 按 key 关闭。
 		ant.Button(c, "推进上传状态", ant.OnClick(func() {
 			switch *step {
 			case 0:
@@ -929,10 +932,10 @@ func MessageKeyDemo(c *ui.Context) {
 				ant.Message(c, "上传完成", ant.MessageKey("upload"), ant.MessageType(ant.StatusSuccess))
 			default:
 				*step = 0
-				ant.Dismiss(c, "upload")
+				ant.MessageDismiss(c, "upload")
 			}
 		}))
-		ant.Button(c, "关闭全部提示", ant.OnClick(func() { ant.DismissAll(c) }))
+		ant.Button(c, "关闭全部提示", ant.OnClick(func() { ant.MessageDismissAll(c) }))
 	})
 }
 

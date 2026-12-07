@@ -25,7 +25,7 @@ func Demo() samples.WidgetDemo {
 		Samples: []samples.Sample{
 			{
 				Title:       "水平分割线",
-				Description: "默认为水平实线分割线，上下留白 24px；DashedDivider 切换为虚线。",
+				Description: "默认为水平实线分割线，上下留白 24px；DividerDashed 切换为虚线。",
 				Code:        samples.Extract(demoSrc, "horizontal"),
 				View:        Horizontal,
 			},
@@ -70,7 +70,7 @@ func Horizontal(c *ui.Context) {
 		ant.Paragraph(c, "Lorem ipsum dolor sit amet, consectetur adipiscing elit. Sed nonne merninisti licere mihi ista probare, quae sunt a te dicta? Refert tamen, quo modo.")
 		ant.Divider(c)
 		ant.Paragraph(c, "Lorem ipsum dolor sit amet, consectetur adipiscing elit. Sed nonne merninisti licere mihi ista probare, quae sunt a te dicta? Refert tamen, quo modo.")
-		ant.Divider(c, ant.DashedDivider())
+		ant.Divider(c, ant.DividerDashed())
 		ant.Paragraph(c, "Lorem ipsum dolor sit amet, consectetur adipiscing elit. Sed nonne merninisti licere mihi ista probare, quae sunt a te dicta? Refert tamen, quo modo.")
 	})
 }
@@ -131,7 +131,7 @@ func Vertical(c *ui.Context) {
 		ant.Button(c, "新增", ant.ButtonText())
 		ant.VerticalDivider(c)
 		ant.Button(c, "编辑", ant.ButtonText())
-		ant.VerticalDivider(c, ant.DashedDivider())
+		ant.VerticalDivider(c, ant.DividerDashed())
 		ant.Button(c, "删除", ant.ButtonText(), ant.Danger())
 	})
 }
@@ -143,8 +143,8 @@ func Variant(c *ui.Context) {
 	col := ui.Column(c).FillWidth()
 	col.Children(func() {
 		ant.Divider(c, ant.DividerText("实线 Solid"))
-		ant.Divider(c, ant.DividerText("点线 Dotted"), ant.DottedDivider())
-		ant.Divider(c, ant.DividerText("虚线 Dashed"), ant.DashedDivider())
+		ant.Divider(c, ant.DividerText("点线 Dotted"), ant.DividerDotted())
+		ant.Divider(c, ant.DividerText("虚线 Dashed"), ant.DividerDashed())
 	})
 }
 

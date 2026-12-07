@@ -8,7 +8,7 @@ import (
 	"github.com/lishuangquan1987/mygo-antdesign/ant"
 )
 
-// 1.0 契约：Message / Notify 返回该条提示的 key，可用于 Dismiss 精确关闭；
+// 1.0 契约：Message / Notify 返回该条提示的 key，可用于 MessageDismiss 精确关闭；
 // 指定 MessageKey / NotifyKey 时原样返回；未指定时自动分配的 key 非空且互不相同。
 func TestMessageNotifyReturnKey(t *testing.T) {
 	var a, b, keyed, notify string
@@ -19,10 +19,10 @@ func TestMessageNotifyReturnKey(t *testing.T) {
 		keyed = ant.Message(c, "三", ant.MessageKey("upload"), ant.MessageDuration(0))
 		notify = ant.Notify(c, "标题", "描述", ant.NotifyKey("deploy"), ant.NotifyDuration(0))
 
-		ant.Dismiss(c, a)
-		ant.Dismiss(c, "no-such-key") // 不存在的 key 不应 panic
-		ant.Dismiss(c, "")            // 空串 = 关闭全部
-		ant.DismissAll(c)
+		ant.MessageDismiss(c, a)
+		ant.MessageDismiss(c, "no-such-key") // 不存在的 key 不应 panic
+		ant.MessageDismiss(c, "")            // 空串 = 关闭全部
+		ant.MessageDismissAll(c)
 	}
 	tt := ui.NewTester(view, 720, 480)
 	tt.Frame()

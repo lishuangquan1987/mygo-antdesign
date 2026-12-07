@@ -94,7 +94,7 @@ func render() (map[string][]byte, error) {
 
 	for i, p := range presets() {
 		tokens := map[string]string{}
-		for _, e := range ant.Export(p.token) {
+		for _, e := range ant.ExportTokens(p.token) {
 			tokens[e.Name] = e.Value
 		}
 		data, err := json.MarshalIndent(jsonPreset{

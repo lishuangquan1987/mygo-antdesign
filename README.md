@@ -1,6 +1,6 @@
 # mygo-antdesign
 
-**Ant Design for Go desktop applications.** A themed widget library for [MyGo](https://github.com/egoist/mygo)'s native UI — visual and interaction specs are aligned with **Ant Design v6.7.2** (parity audit in [docs/design/11-antd-audit.md](docs/design/11-antd-audit.md)), with design tokens, runtime theming, and 108 documented control pages, built on pure Go with no cgo.
+**Ant Design for Go desktop applications.** A themed widget library for [MyGo](https://github.com/egoist/mygo)'s native UI — visual and interaction specs are aligned with **Ant Design v6.7.2** (parity audit in [docs/design/11-antd-audit.md](docs/design/11-antd-audit.md)), with design tokens, runtime theming, and 103 documented control pages, built on pure Go with no cgo.
 
 [![CI](https://github.com/lishuangquan1987/mygo-antdesign/actions/workflows/ci.yml/badge.svg)](https://github.com/lishuangquan1987/mygo-antdesign/actions/workflows/ci.yml)
 [![Release](https://img.shields.io/github/v/release/lishuangquan1987/mygo-antdesign?display_name=tag&logo=go)](https://github.com/lishuangquan1987/mygo-antdesign/releases)
@@ -19,8 +19,8 @@
 - **Token-driven visuals.** Colors, radii, spacing, type scale, focus ring and disabled states come from a single design-token source — never hard-coded per widget (`go run ./internal/check` enforces this in CI).
 - **Runtime theming.** Light/dark, brand color, and standard/compact density can be switched while the app runs; `theme.Sub` themes a subtree (side-by-side previews, embedded panels).
 - **139 control constructors** (121 themed / complementary widgets plus Typography extras such as keyboard / code blocks, all in `ant/`), covering MyGo's `package ui` surface plus the antd widgets MyGo does not ship.
-- **108 widget pages** with **341 runnable examples** — every snippet is real, compilable source extracted with `go:embed`, and rendered live in the Gallery.
-- **Pixel regression in CI.** 3 Gallery baselines + **1344 per-sample screenshot baselines** (light/dark × standard/compact). Byte-exact on the baseline platform; pixel-tolerance on Linux/macOS.
+- **103 widget pages** with **349 runnable examples** — every snippet is real, compilable source extracted with `go:embed`, and rendered live in the Gallery.
+- **Pixel regression in CI.** 3 Gallery baselines + **1376 per-sample screenshot baselines** (light/dark × standard/compact). Byte-exact on the baseline platform; pixel-tolerance on Linux/macOS.
 - **Design tokens for designers.** Four presets exported as JSON and CSS custom properties (`make tokens`), shipped as a release asset.
 - **Pure Go, zero third-party runtime deps.** No cgo; cross-compiles to Windows, macOS and Linux (amd64/arm64).
 - **i18n built in.** `ant.SetLocale` replaces every default string (OK/cancel/no data/page counts).
@@ -62,7 +62,7 @@ Requires **Go 1.27.3+** (floor set by the pinned MyGo v0.11.1) and a desktop ses
 | Theming | `ant.Apply(c, ant.Dark())`, `ant.Light(ant.WithDensity(ant.Compact))`, `ant.Sub(c, ant.Dark())` |
 | Widgets | `ant.Button(c, "Save", ant.Primary())`, `ant.Table(c, cols, rows)` |
 | Gap widgets | `ant.Tree(c, nodes, ant.TreeDefaultExpand())`, `ant.Upload(c, ant.UploadMultiple())` |
-| Icons | `ant.Icon(c, ant.Close, ant.IconSize(t.Space(2.5)), ant.IconColor(t.TextMuted))` |
+| Icons | `ant.Icon(c, ant.Close, ant.IconSizeDIP(t.Space(2.5)), ant.IconColor(t.TextMuted))` |
 
 > Widgets, theming, gap widgets and icons all live in the one `ant` package (files are grouped by role). Names that would collide are resolved explicitly: icon constants sharing a widget name gain an `Icon` prefix (`ant.IconCalendar`, `ant.IconUpload`), and the old `widgets.Icon` (which takes `*ui.SVG`) is exposed as `ant.SVGIcon`.
 

@@ -34,7 +34,7 @@ func parseSVG(svgData string) (*ui.SVG, bool) {
 // 即主题色自动生效；也可显式指定：
 //
 //	Icon(c, Search)                      // 16 DIP，跟随文本色
-//	Icon(c, Search, IconSize(20))        // 指定尺寸
+//	Icon(c, Search, IconSizeDIP(20))   // 指定尺寸
 //	Icon(c, Search, IconColor(t.Accent)) // 指定色
 func Icon(c *ui.Context, svgData string, opts ...IconOption) ui.Element {
 	cfg := &iconConfig{}
@@ -69,5 +69,6 @@ type iconConfig struct {
 // IconColor 显式指定图标颜色（默认跟随文本色）。
 func IconColor(c ui.Color) IconOption { return func(cfg *iconConfig) { cfg.color = &c } }
 
-// IconSize 设置图标尺寸（DIP，默认 16）。
-func IconSize(dip float32) IconOption { return func(cfg *iconConfig) { cfg.size = dip } }
+// IconSizeDIP 设置图标尺寸（裸 DIP，默认 16）。图标跟随文字的 1em 尺寸，
+// 没有对应的 SizeKind 档位，因此按 R5 直接以 DIP 给值并带 DIP 后缀。
+func IconSizeDIP(dip float32) IconOption { return func(cfg *iconConfig) { cfg.size = dip } }

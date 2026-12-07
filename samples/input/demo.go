@@ -364,6 +364,48 @@ func Demo() samples.WidgetDemo {
 				View:        DateRangeDemo,
 				Page:        "DateInput",
 			},
+			{
+				Title:       "搜索框禁用",
+				Description: "Disabled(true)：浅灰底、不可输入、搜索按钮同时禁用。",
+				Code:        samples.Extract(demoSrc, "searchdisabled"),
+				View:        SearchInputDisabledDemo,
+				Page:        "SearchInput",
+			},
+			{
+				Title:       "提及禁用",
+				Description: "Disabled(true) 后不可输入，也不弹出候选。",
+				Code:        samples.Extract(demoSrc, "mentionsdisabled"),
+				View:        MentionsDisabledDemo,
+				Page:        "Mentions",
+			},
+			{
+				Title:       "标签输入禁用",
+				Description: "Disabled(true)：已有标签仍显示，但不能新增或删除。",
+				Code:        samples.Extract(demoSrc, "tokenfielddisabled"),
+				View:        TokenFieldDisabledDemo,
+				Page:        "TokenField",
+			},
+			{
+				Title:       "就地编辑禁用",
+				Description: "Disabled(true) 后点击不再进入编辑态。",
+				Code:        samples.Extract(demoSrc, "editabledisabled"),
+				View:        EditableTextDisabledDemo,
+				Page:        "EditableText",
+			},
+			{
+				Title:       "金额输入禁用",
+				Description: "Disabled(true)：保持精度显示，不可编辑。",
+				Code:        samples.Extract(demoSrc, "decimaldisabled"),
+				View:        DecimalInputDisabledDemo,
+				Page:        "DecimalInput",
+			},
+			{
+				Title:       "取色器禁用",
+				Description: "Disabled(true)：色块变灰且不可打开取色面板。",
+				Code:        samples.Extract(demoSrc, "colorpickerdisabled"),
+				View:        ColorPickerDisabledDemo,
+				Page:        "ColorPicker",
+			},
 		},
 	}
 }
@@ -1176,6 +1218,77 @@ func ColorWellDemo(c *ui.Context) {
 	ui.Row(c).Gap(t.Space(3)).AlignItems(ui.Center).Children(func() {
 		ant.ColorPicker(c, &color)
 		ui.Text(c, "点击色块打开取色器").TextColor(t.TextMuted).FontSize(t.FontSize)
+	})
+}
+
+// /sample
+
+// sample:searchdisabled
+func SearchInputDisabledDemo(c *ui.Context) {
+	col := ui.Column(c).FillWidth().Gap(c.Theme().Space(2))
+	q := ui.Local(col, "ant.sample.input.searchdis", func() string { return "" })
+	ok := ui.Local(col, "ant.sample.input.searchdis.ok", func() string { return "" })
+	col.Children(func() {
+		// 禁用：浅灰底、不可输入，右侧搜索按钮同步禁用（禁用配色、不可点击）。
+		ant.SearchInput(c, q, ant.Disabled(true), ant.Placeholder("搜索…"))
+		// 对照：正常态。
+		ant.SearchInput(c, ok, ant.Placeholder("搜索…"))
+	})
+}
+
+// /sample
+
+// sample:mentionsdisabled
+func MentionsDisabledDemo(c *ui.Context) {
+	col := ui.Column(c).FillWidth()
+	reply := ui.Local(col, "ant.sample.input.mentionsdis", func() string { return "" })
+	col.Children(func() {
+		ant.Mentions(c, reply, []string{"张三", "李四"}, ant.Disabled(true))
+	})
+}
+
+// /sample
+
+// sample:tokenfielddisabled
+func TokenFieldDisabledDemo(c *ui.Context) {
+	col := ui.Column(c).FillWidth()
+	tokens := ui.Local(col, "ant.sample.input.tokendis", func() []string { return []string{"mygo"} })
+	col.Children(func() {
+		ant.TokenField(c, tokens, []string{"mygo", "antd"}, ant.Disabled(true))
+	})
+}
+
+// /sample
+
+// sample:editabledisabled
+func EditableTextDisabledDemo(c *ui.Context) {
+	col := ui.Column(c).FillWidth()
+	name := ui.Local(col, "ant.sample.input.editdis", func() string { return "不可编辑的标题" })
+	col.Children(func() {
+		ant.EditableText(c, name, ant.Disabled(true))
+	})
+}
+
+// /sample
+
+// sample:decimaldisabled
+func DecimalInputDisabledDemo(c *ui.Context) {
+	col := ui.Column(c).FillWidth()
+	amount := ui.Local(col, "ant.sample.input.decdis", func() string { return "12.30" })
+	col.Children(func() {
+		ant.DecimalInput(c, amount, ant.DecimalBounds("0", "1000", "0.01"), ant.Disabled(true))
+	})
+}
+
+// /sample
+
+// sample:colorpickerdisabled
+func ColorPickerDisabledDemo(c *ui.Context) {
+	host := ui.Column(c).FillWidth()
+	// 初始值取主题主色，避免暗色下演示硬编码的亮色品牌色。
+	color := ui.Local(host, "ant.sample.input.colordis", func() ui.Color { return c.Theme().Accent })
+	host.Children(func() {
+		ant.ColorPicker(c, color, ant.Disabled(true))
 	})
 }
 

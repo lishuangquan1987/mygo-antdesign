@@ -8,15 +8,17 @@ import (
 	"github.com/lishuangquan1987/mygo-antdesign/internal"
 )
 
-// ButtonType 对齐 antd Button 的 type（语法糖：type 映射到 color × variant）。
-type ButtonType string
+// buttonType 对齐 antd Button 的 type（语法糖：type 映射到 color × variant）。
+// 没有公开选项直接接收它（type 由 Primary / Dashed / ButtonText / ButtonLink
+// 语法糖设置），故不导出。
+type buttonType string
 
 const (
-	TypeDefault ButtonType = "default"
-	TypePrimary ButtonType = "primary"
-	TypeDashed  ButtonType = "dashed"
-	TypeText    ButtonType = "text"
-	TypeLink    ButtonType = "link"
+	typeDefault buttonType = "default"
+	typePrimary buttonType = "primary"
+	typeDashed  buttonType = "dashed"
+	typeText    buttonType = "text"
+	typeLink    buttonType = "link"
 )
 
 // SizeKind 控件尺寸档（antd size）。提供 Small / Middle / Large 常量
@@ -72,22 +74,22 @@ const (
 
 // Primary 主按钮（antd type="primary"，等价 VariantSolid + ColorPrimary）。
 func Primary() ControlOption {
-	return func(c *controlConfig) { c.typ = TypePrimary; c.variant = VariantSolid; c.color = ColorPrimary }
+	return func(c *controlConfig) { c.typ = typePrimary; c.variant = VariantSolid; c.color = ColorPrimary }
 }
 
 // Dashed 虚线按钮（antd type="dashed"，等价 VariantDashed）。
 func Dashed() ControlOption {
-	return func(c *controlConfig) { c.typ = TypeDashed; c.variant = VariantDashed }
+	return func(c *controlConfig) { c.typ = typeDashed; c.variant = VariantDashed }
 }
 
 // ButtonText 文字按钮（antd type="text"，等价 VariantText）。
 func ButtonText() ControlOption {
-	return func(c *controlConfig) { c.typ = TypeText; c.variant = VariantText }
+	return func(c *controlConfig) { c.typ = typeText; c.variant = VariantText }
 }
 
 // ButtonLink 链接按钮（antd type="link"，等价 VariantLink + ColorPrimary）。
 func ButtonLink() ControlOption {
-	return func(c *controlConfig) { c.typ = TypeLink; c.variant = VariantLink; c.color = ColorPrimary }
+	return func(c *controlConfig) { c.typ = typeLink; c.variant = VariantLink; c.color = ColorPrimary }
 }
 
 // ButtonColor 设置按钮色彩（antd color 属性）。与 ButtonVariant 组合可派生
@@ -139,9 +141,9 @@ func ButtonIconPlacement(p ButtonIconPlacementKind) ControlOption {
 	return func(c *controlConfig) { c.iconPos = p }
 }
 
-// AutoInsertSpace 两个汉字的按钮文案之间是否插入空格（antd autoInsertSpace，
-// 默认 true）。只对无图标的描边 / 实底 / 填充按钮生效。
-func AutoInsertSpace(b bool) ControlOption { return func(c *controlConfig) { c.insertSp = b } }
+// ButtonAutoInsertSpace 两个汉字的按钮文案之间是否插入空格（antd
+// autoInsertSpace，默认 true）。只对无图标的描边 / 实底 / 填充按钮生效。
+func ButtonAutoInsertSpace(b bool) ControlOption { return func(c *controlConfig) { c.insertSp = b } }
 
 // OnClick 点击回调。MyGo v0.10.0 的 Element 只有 Clicked() 帧内查询，
 // 这里用 ui.Local 记录上一帧状态、以上升沿触发，语义对齐 React 的
@@ -162,7 +164,7 @@ var rxTwoCNChar = regexp.MustCompile(`^[\x{4e00}-\x{9fa5}]{2}$`)
 // type → shape → size → loading → disabled 的顺序设置选项（同 antd）。
 func Button(c *ui.Context, label string, opts ...ControlOption) ui.Element {
 	cfg := &controlConfig{
-		typ: TypeDefault, variant: VariantOutlined, color: ColorDefault,
+		typ: typeDefault, variant: VariantOutlined, color: ColorDefault,
 		size: internal.SizeMiddle, insertSp: true, iconPos: IconPlacementStart,
 	}
 	for _, o := range opts {
@@ -249,7 +251,7 @@ func Button(c *ui.Context, label string, opts ...ControlOption) ui.Element {
 				// 加载指示与文字同色（antd .ant-btn-loading-icon color: inherit）。
 				ui.Spinner(c).Size(font, font).TextColor(fg)
 			} else if cfg.icon != "" {
-				Icon(c, cfg.icon, IconSize(font), IconColor(fg))
+				Icon(c, cfg.icon, IconSizeDIP(font), IconColor(fg))
 			}
 		}
 		if cfg.iconPos == IconPlacementEnd {

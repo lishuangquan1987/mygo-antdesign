@@ -95,7 +95,7 @@ func renderCascaderColumns(c *ui.Context, t *ui.Theme, nodes []CascaderNode, idx
 					ui.Text(c, n.Label).TextColor(t.Text).
 						FontSize(internal.ControlFont(t, internal.SizeMiddle)).Grow(1)
 					if hasChild {
-						Icon(c, Right, IconSize(t.Space(2.5)), IconColor(t.TextMuted))
+						Icon(c, Right, IconSizeDIP(t.Space(2.5)), IconColor(t.TextMuted))
 					}
 				})
 				// 悬停高亮：antd menu-item-hover。

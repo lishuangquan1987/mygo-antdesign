@@ -49,9 +49,9 @@ func alertGlyph(c *ui.Context, typ Status, fg ui.Color, size float32) {
 	g.Children(func() {
 		switch typ {
 		case StatusSuccess:
-			Icon(c, Check, IconSize(size*0.5), IconColor(fg))
+			Icon(c, Check, IconSizeDIP(size*0.5), IconColor(fg))
 		case StatusError:
-			Icon(c, Close, IconSize(size*0.45), IconColor(fg))
+			Icon(c, Close, IconSizeDIP(size*0.45), IconColor(fg))
 		case StatusWarning:
 			g2 := ui.Box(c).Fill().Draw(func(p *ui.Painter, r ui.Rect) {
 				w := r.W * 0.16
@@ -172,7 +172,7 @@ func Alert(c *ui.Context, title string, opts ...AlertOption) ui.Element {
 					iconColor = t.Text
 				}
 				x.Children(func() {
-					Icon(c, Close, IconSize(t.Space(3)), IconColor(iconColor))
+					Icon(c, Close, IconSizeDIP(t.Space(3)), IconColor(iconColor))
 				})
 				if x.Clicked() {
 					*closed = true
@@ -267,7 +267,7 @@ func Modal(c *ui.Context, open *bool, title string, body func(), opts ...ModalOp
 						x.Background(internal.FillSecondary(t))
 					}
 					x.Children(func() {
-						Icon(c, Close, IconSize(t.Space(3)), IconColor(internal.TextTertiary(t)))
+						Icon(c, Close, IconSizeDIP(t.Space(3)), IconColor(internal.TextTertiary(t)))
 					})
 					if x.Clicked() {
 						*open = false
@@ -319,7 +319,7 @@ func MessageType(typ Status) MessageOption {
 }
 
 // MessageKey 消息标识（antd message 的 key）：相同 key 的消息会就地更新
-// 而不是叠加；配合 Dismiss 可手动关闭，配合再次 Message 可实现
+// 而不是叠加；配合 MessageDismiss 可手动关闭，配合再次 Message 可实现
 // 「上传中 → 上传完成」的就地更新。缺省时用单调递增序号。
 func MessageKey(key string) MessageOption {
 	return func(c *messageConfig) { c.key = key }
@@ -338,9 +338,9 @@ var toastSeq uint64
 // 语义色图标（success / warning / error / info）：
 //
 //	ant.Message(c, "已保存", ant.MessageType(ant.StatusSuccess))
-//	ant.Message(c, "上传中…", ant.MessageKey("upload")) // 就地更新 / Dismiss
+//	ant.Message(c, "上传中…", ant.MessageKey("upload")) // 就地更新 / MessageDismiss
 //
-// 返回该条提示的 key（发送后可用于 Dismiss 精确关闭；未指定 MessageKey 时
+// 返回该条提示的 key（发送后可用于 MessageDismiss 精确关闭；未指定 MessageKey 时
 // 为自动分配的单调序号）。
 func Message(c *ui.Context, text string, opts ...MessageOption) string {
 	cfg := &messageConfig{}
@@ -358,15 +358,15 @@ func Message(c *ui.Context, text string, opts ...MessageOption) string {
 	return id
 }
 
-// Dismiss 手动关闭一条 Message / Notify（antd message.destroy(key)）；
+// MessageDismiss 手动关闭一条 Message / Notify（antd message.destroy(key)）；
 // key 为发送时的 MessageKey / NotifyKey 或 Message / Notify 的返回值。
-// 空串等价于 DismissAll（关闭全部提示）。
-func Dismiss(c *ui.Context, key string) {
+// 空串等价于 MessageDismissAll（关闭全部提示）。
+func MessageDismiss(c *ui.Context, key string) {
 	c.CloseToast(key)
 }
 
-// DismissAll 关闭全部 Message / Notify 并触发其 OnClose。
-func DismissAll(c *ui.Context) { c.CloseToast("") }
+// MessageDismissAll 关闭全部 Message / Notify 并触发其 OnClose。
+func MessageDismissAll(c *ui.Context) { c.CloseToast("") }
 
 // antToastViewport 渲染窗口内的 MyGo 轻提示（AddToast），外观对齐 antd message：
 // 顶部居中、白底、圆角 8、二级阴影、内边距 9px 12px、16px 语义色图标 + 8px 间距、
@@ -440,7 +440,7 @@ func NotifyAction(text string, fn func()) NotifyOption {
 //	ant.Notify(c, "部署完成", "v0.3.1 已上线",
 //	    ant.NotifyAction("查看", app.openLog), ant.NotifyType(ant.StatusSuccess))
 //
-// 返回该条通知的 key（语义同 Message：可用于 Dismiss / NotifyKey 就地更新）。
+// 返回该条通知的 key（语义同 Message：可用于 MessageDismiss / NotifyKey 就地更新）。
 func Notify(c *ui.Context, title, description string, opts ...NotifyOption) string {
 	cfg := &notifyConfig{}
 	for _, o := range opts {
@@ -494,7 +494,7 @@ func statusBadge(c *ui.Context, ok bool, color ui.Color) {
 		if !ok {
 			glyph = Close
 		}
-		Icon(c, glyph, IconSize(t.Space(2)), IconColor(t.Surface))
+		Icon(c, glyph, IconSizeDIP(t.Space(2)), IconColor(t.Surface))
 	})
 }
 

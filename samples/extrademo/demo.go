@@ -237,7 +237,7 @@ func Demo() samples.WidgetDemo {
 			},
 			{
 				Title:       "固定表头",
-				Description: "TableVirtual 固定表头，表体独立滚动。",
+				Description: "TableVirtualHeightDIP 固定表头，表体独立滚动。",
 				Code:        samples.Extract(demoSrc, "tablefixed"),
 				View:        TableFixedDemo,
 				Page:        "Table",
@@ -296,6 +296,7 @@ func Demo() samples.WidgetDemo {
 				Description: "CarouselCurrent 把当前页绑定到调用方的 *int（程序切页），CarouselOnChange 报告用户切页。",
 				Code:        samples.Extract(demoSrc, "carouselcurrent"),
 				View:        CarouselCurrentDemo,
+				Page:        "Carousel",
 			},
 		},
 	}
@@ -424,7 +425,7 @@ func CarouselDemo(c *ui.Context) {
 			ant.CarouselAutoplay(3*time.Second))
 		row := ui.Row(c).Gap(t.Space(5)).AlignItems(ui.Center)
 		row.Children(func() {
-			ant.QRCode(c, "https://github.com/lishuangquan1987/mygo-antdesign", ant.QRCodeSize(88))
+			ant.QRCode(c, "https://github.com/lishuangquan1987/mygo-antdesign", ant.QRCodeSizeDIP(88))
 			info := ui.Column(c).Gap(t.Space(1))
 			info.Children(func() {
 				ant.Title(c, "扫码访问项目仓库", ant.H5)
@@ -834,7 +835,7 @@ func TableFixedDemo(c *ui.Context) {
 	col := ui.Column(c).FillWidth()
 	col.Children(func() {
 		// 表体高度至少 3 行：40px 比一行还矮，首行文字会被表体视口裁掉半行。
-		ant.Table(c, cols, rows, ant.TableVirtual(c.Theme().Space(30)))
+		ant.Table(c, cols, rows, ant.TableVirtualHeightDIP(c.Theme().Space(30)))
 	})
 }
 
@@ -921,7 +922,7 @@ func TableTreeDemo(c *ui.Context) {
 			}
 			box.Children(func() {
 				if isBranch {
-					ant.Icon(c, ant.Down, ant.IconSize(c.Theme().Space(3)), ant.IconColor(c.Theme().TextMuted))
+					ant.Icon(c, ant.Down, ant.IconSizeDIP(c.Theme().Space(3)), ant.IconColor(c.Theme().TextMuted))
 				}
 				ui.Text(c, name).TextColor(c.Theme().Text).FontSize(c.Theme().FontSize)
 			})

@@ -81,7 +81,7 @@ func inputFrame(c *ui.Context, t *ui.Theme, cfg *controlConfig) ui.Element {
 func clearIcon(c *ui.Context, color ui.Color) {
 	ui.Box(c).Size(c.Theme().Space(3), c.Theme().Space(3)).Radius(c.Theme().Space(1.5)).
 		Background(color).Center().Children(func() {
-		Icon(c, Close, IconSize(c.Theme().Space(1.5)), IconColor(c.Theme().Surface))
+		Icon(c, Close, IconSizeDIP(c.Theme().Space(1.5)), IconColor(c.Theme().Surface))
 	})
 }
 
@@ -285,7 +285,7 @@ func PasswordInput(c *ui.Context, value *string, opts ...ControlOption) ui.Eleme
 			if *shown {
 				col = tOf(c).Accent
 			}
-			Icon(c, Eye, IconSize(tSpace(c, 3.5)), IconColor(col))
+			Icon(c, Eye, IconSizeDIP(tSpace(c, 3.5)), IconColor(col))
 		})
 		if eye.Clicked() {
 			*shown = !*shown
@@ -448,7 +448,7 @@ func SearchInput(c *ui.Context, query *string, opts ...ControlOption) ui.Element
 		}
 		btn.Background(bg).Border(1, border)
 		btn.Children(func() {
-			Icon(c, Search, IconSize(internal.Rem(t, 1.0)), IconColor(fg))
+			Icon(c, Search, IconSizeDIP(internal.Rem(t, 1.0)), IconColor(fg))
 		})
 		if cfg.disabled {
 			btn.Disabled(true)
@@ -583,7 +583,7 @@ func NumberInput(c *ui.Context, value *float64, opts ...ControlOption) ui.Elemen
 		if cfg.allowClear && !cfg.disabled && !cfg.readonly && *value != 0 && frame.Hovered() {
 			x := ui.ButtonBase(c).Size(t.Space(4), t.Space(4)).Radius(t.Space(2)).Center().Label(Loc().Clear)
 			x.Children(func() {
-				Icon(c, Close, IconSize(t.Space(2.5)), IconColor(internal.TextQuaternary(t)))
+				Icon(c, Close, IconSizeDIP(t.Space(2.5)), IconColor(internal.TextQuaternary(t)))
 			})
 			if x.Clicked() {
 				*value = 0
@@ -620,7 +620,7 @@ func NumberInput(c *ui.Context, value *float64, opts ...ControlOption) ui.Elemen
 						col = t.Text
 					}
 					btn.Children(func() {
-						Icon(c, ar.icon, IconSize(internal.Rem(t, 0.55)), IconColor(col))
+						Icon(c, ar.icon, IconSizeDIP(internal.Rem(t, 0.55)), IconColor(col))
 					})
 					if !cfg.disabled && !exhausted && btn.Clicked() {
 						stepBy(ar.dir)

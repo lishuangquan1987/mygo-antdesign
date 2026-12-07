@@ -73,7 +73,7 @@ func Layout(c *ui.Context) {
 								row.Background(t.Selection)
 							}
 							row.Children(func() {
-								ant.Icon(c, f.icon, ant.IconSize(t.Space(3)), ant.IconColor(t.TextMuted))
+								ant.Icon(c, f.icon, ant.IconSizeDIP(t.Space(3)), ant.IconColor(t.TextMuted))
 								ui.Text(c, f.name).TextColor(t.Text).FontSize(t.Rem(0.92))
 							})
 						}

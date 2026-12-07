@@ -111,7 +111,7 @@ func buildTreeNodes(c *ui.Context, nodes []TreeNode, cfg *treeConfig, opens map[
 				if *branchOpen(opens, key, cfg.defaultExpand, cfg.controlled) {
 					arrow = Down
 				}
-				Icon(c, arrow, IconSize(t.Space(3)), IconColor(internal.TextTertiary(t)))
+				Icon(c, arrow, IconSizeDIP(t.Space(3)), IconColor(internal.TextTertiary(t)))
 			} else {
 				ui.Box(c).Width(t.Space(3))
 			}

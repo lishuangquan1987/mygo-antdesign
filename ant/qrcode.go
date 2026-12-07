@@ -15,13 +15,13 @@ type qrcodeConfig struct {
 	size float32 // 显示尺寸（DIP）；默认 96
 }
 
-// QRCodeSize 显示尺寸（DIP，正方形）。
-func QRCodeSize(px float32) QRCodeOption { return func(c *qrcodeConfig) { c.size = px } }
+// QRCodeSizeDIP 显示尺寸（裸 DIP，正方形；默认 96）。
+func QRCodeSizeDIP(dip float32) QRCodeOption { return func(c *qrcodeConfig) { c.size = dip } }
 
 // QRCode 二维码（antd QRCode）。码色与底色取自主题（亮色黑码白底、
 // 暗色白码深底，对齐 antd dark 模式），内容为空时显示占位文字：
 //
-//	ant.QRCode(c, "https://example.com", ant.QRCodeSize(128))
+//	ant.QRCode(c, "https://example.com", ant.QRCodeSizeDIP(128))
 func QRCode(c *ui.Context, content string, opts ...QRCodeOption) ui.Element {
 	cfg := &qrcodeConfig{size: 96}
 	for _, o := range opts {

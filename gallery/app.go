@@ -308,7 +308,7 @@ func (g *Gallery) tools(c *ui.Context, withCompare bool) {
 						}
 						sw.Children(func() {
 							if on {
-								ant.Icon(c, ant.Check, ant.IconSize(t.Space(2.5)), ant.IconColor(ui.Hex("#fff")))
+								ant.Icon(c, ant.Check, ant.IconSizeDIP(t.Space(2.5)), ant.IconColor(ui.Hex("#fff")))
 							}
 						})
 						if sw.Clicked() {
@@ -477,7 +477,7 @@ func (g *Gallery) demoCard(c *ui.Context, page string, index int, s samples.Samp
 				}
 				g.expanded[key] = !open
 			}
-			ant.Icon(c, arrow, ant.IconSize(t.Space(3)), ant.IconColor(t.TextMuted))
+			ant.Icon(c, arrow, ant.IconSizeDIP(t.Space(3)), ant.IconColor(t.TextMuted))
 		})
 	})
 }

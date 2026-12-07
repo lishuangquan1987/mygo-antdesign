@@ -335,7 +335,9 @@ func MessageDemo(c *ui.Context) {
 			ant.Message(c, "操作失败", ant.MessageType(ant.StatusError), ant.MessageDuration(6*time.Second))
 		}))
 		ant.Button(c, "通知", ant.OnClick(func() {
-			ant.Notify(c, "部署完成", "v0.3.1 已上线", ant.NotifyAction("查看日志", func() {}))
+			ant.Notify(c, "部署完成", "v0.3.1 已上线", ant.NotifyAction("查看日志", func() {
+				ant.Message(c, "正在打开部署日志…")
+			}))
 		}))
 	})
 }
@@ -679,7 +681,9 @@ func PopconfirmTextsDemo(c *ui.Context) {
 		ant.Popconfirm(c, "删除后不可恢复", func(c *ui.Context) ui.Element {
 			return ant.Button(c, "删除记录")
 		},
-			ant.PopconfirmOnConfirm(func() {}),
+			ant.PopconfirmOnConfirm(func() {
+				ant.Message(c, "记录已删除", ant.MessageType(ant.StatusSuccess))
+			}),
 			ant.PopconfirmTitle("确认删除？"),
 			ant.PopconfirmOkText("删除"),
 			ant.PopconfirmCancelText("取消"),

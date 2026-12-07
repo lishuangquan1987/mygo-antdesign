@@ -149,8 +149,8 @@ func main() {
 
 ## 七、现状与坦白
 
-- **0.x**：公开 API 在 1.0 前仍会调整。最近一次是统一参数风格 —— 位置参数最多 3 个，取值范围/步长/外观全部走 Option（`NumberInput(c, &v, ant.NumberRange(0, 100))`），迁移对照写在 CHANGELOG。
-- 测试覆盖率 85.6%，`gofmt` / `vet` / `golangci-lint` / 样式铁律 / 截图基线 / 竞态检测全部在 CI 里。
+- **1.0**：公开 API 已冻结，遵循语义化版本——只增不删，签名与语义不变；废弃以 `Deprecated:` 注释标记并至少保留两个次版本。导出面由 apidiff 基线在 CI 中守卫，0.x → 1.0 的改名对照见迁移指南。
+- 测试覆盖率约 92%（`ant` + `internal`，计入示例渲染测试），`gofmt` / `vet` / `golangci-lint` / 样式铁律 / 截图基线 / 竞态检测全部在 CI 里。
 - 短板：英文文档还在补（README 有英文版，Godoc 注释以中文为主）；跨平台基线目前是容差守卫，不是逐字节。
 - 不做的事：不 Fork MyGo、不引入 cgo、不伪造 Web 概念的同名控件（App / ConfigProvider）。
 

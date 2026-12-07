@@ -13,7 +13,7 @@ Go 1.27.3+（下限由依赖 MyGo v0.11.1 的 `go.mod` 决定）。CI 同时测�
 **Q：要导入几个包？**
 一个就够：`import "github.com/lishuangquan1987/mygo-antdesign/ant"`。控件（`ant.Button`）、主题（`ant.Apply` / `ant.Light`）、缺口控件（`ant.Tree` / `ant.Upload`）、图标（`ant.Close` / `ant.Icon`）都在这个包里，`go get …/ant@latest` 一条命令即可。
 
-实现包（`widgets` / `theme` / `extra` / `icon`）全部位于 `internal/` 下，Go 的 internal 规则保证**外部模块无法直接导入**——对外只有 `ant` 一个包。跨包重名的图标常量加了 `Icon` 前缀（`ant.IconCalendar`、`ant.IconUpload`），原 `ant.Icon`（收 `*ui.SVG`）改名为 `ant.SVGIcon`。
+实现与控件同在 `ant/` 一个包里（文件按职责分组：主题、换肤控件、缺口控件、图标），没有生成代码或转发层；只有度量、截图比对等共享 helper 位于 `internal/`，Go 的 internal 规则保证**外部模块无法直接导入**——对外只有 `ant` 一个包。跨包重名的图标常量加了 `Icon` 前缀（`ant.IconCalendar`、`ant.IconUpload`），接收 `*ui.SVG` 的图标构造函数名为 `ant.SVGIcon`（`ant.Icon` 留给内置图标常量）。
 
 **Q：和 `github.com/egoist/mygo` 的版本有什么关系？**
 本库基于 MyGo 的 `ui` 包 API，`go.mod` 锁定了经过验证的 MyGo 版本（当前 v0.11.1）。如果你的项目依赖了更老或更新的 MyGo，请以本库 `go.mod` 为准（`go mod tidy` 会取两者中较高的版本）；跨大版本可能出现 API 不兼容，欢迎提 Issue。
@@ -45,7 +45,7 @@ Linux 上 MyGo 原生窗口需要系统图形库。Debian/Ubuntu：`sudo apt ins
 `ant.AntToken` 的字段都可直接改（见 [docs/04](../design/04-theme-system.md) 的 Token → `ui.Theme` 映射表），再用 `ant.Apply` 应用。
 
 **Q：文案能换成英文吗？**
-可以。`ant.SetLocale(...)` 替换全部默认文案（确定 / 取消 / 暂无数据 / 共 N 条…），见 `internal.Locale`。
+可以。`ant.SetLocale(ant.Locale{...})` 替换全部默认文案（确定 / 取消 / 暂无数据 / 共 N 条…）：先 `l := ant.DefaultLocale()` 取默认值、局部修改后再设回；`ant.CurrentLocale()` 返回当前生效的副本。
 
 ## 状态与 API
 
@@ -53,13 +53,13 @@ Linux 上 MyGo 原生窗口需要系统图形库。Debian/Ubuntu：`sudo apt ins
 你把状态变量定义在 `ui.View` 回调里面了。即时模式每帧重新调用 `View`，局部变量会被重建。把状态放到 `View` 外（闭包变量或结构体字段），组件内部的小状态用 `ui.Local(el, key, init)`。详见 [教程 §0](../tutorial/01-getting-started.md#0-核心概念view--fstate)。
 
 **Q：构造函数为什么有的用位置参数、有的用 `Option`？**
-约定：**必要状态**（如 `&value`、`label`、`columns`）走位置参数，**可选外观/行为**走 `Option`（`ant.Primary()`、`ant.OnClick(...)`）。0.x 期间可能调整，破坏性变更记录在 CHANGELOG「变更」小节。
+约定：**必要状态**（如 `&value`、`label`、`columns`）走位置参数（最多 3 个，顺序：状态指针 → 必填数据 → 内容闭包），**可选外观 / 行为一律走 `Option`**（`ant.Primary()`、`ant.OnClick(...)`）；按钮、选择类、输入类共用同一个 `ControlOption`，同义选项（`Size` / `Disabled` / `Loading` / `OnChange` / `Placeholder` / `AllowClear` / `AriaLabel` / `Invalid`）在所有这些控件上同名可用。
 
-**Q：0.x 版本能用于生产吗？**
-可以，但请锁定版本（`@v0.x.y`）并在升级前看 CHANGELOG。补丁版本不改公开 API；`internal/` 不承诺兼容。
+**Q：API 稳定吗？能用于生产吗？**
+能。自 **v1.0 起公开 API 冻结**，遵循语义化版本：只增不删，签名与语义不变；确需废弃的符号以 `Deprecated:` 注释标记并至少保留两个次版本，破坏性变更只在主版本发生。导出面由 `api/ant.txt` 基线与 apidiff（`make api-check`）在 CI 中守卫。`internal/` 不承诺兼容。
 
 **Q：有性能基准吗？**
-有。`go test -bench . ./widgets ./extra ./icon` 包含 Select 1k 行、Input、Skeleton、图标解析等基准。
+有。`go test -bench . ./ant` 包含 Select 1k 行、Table 1k 行（含虚拟滚动）、Input、Skeleton、图标 SVG 解析等基准。
 
 ## 在线预览与文档
 
@@ -70,10 +70,10 @@ wasm 以 gzip 分发并在浏览器端用 `DecompressionStream` 解压：Chrome 
 它们依赖系统对话框、托盘等桌面能力，wasm 无法运行。构建时用 `WEB_EXCLUDE_NATIVE=true`（Release 默认）排除：gzip 7.0 MB → 5.3 MB（-24%）。这些控件的截图与示例代码在[静态文档页](https://lishuangquan1987.github.io/mygo-antdesign/controls/)里完整可查。
 
 **Q：还能再减小 wasm 吗？**
-已实测：`-ldflags "-s -w"` 无变化（MyGo 的 web 构建已剥离符号，29.98 MB → 29.98 MB）；TinyGo 暂不可行（Go 运行时/反射与 MyGo 的渲染管线依赖标准库行为，编译通过也无法保证渲染一致）。剩下的体积主要是 Go 运行时与全部 99 页示例代码，进一步缩减需按页拆包，收益与复杂度不划算。
+已实测：`-ldflags "-s -w"` 无变化（MyGo 的 web 构建已剥离符号，29.98 MB → 29.98 MB）；TinyGo 暂不可行（Go 运行时/反射与 MyGo 的渲染管线依赖标准库行为，编译通过也无法保证渲染一致）。剩下的体积主要是 Go 运行时与全部 100 页示例代码，进一步缩减需按页拆包，收益与复杂度不划算。
 
-**Q：页面左下角的 `v0.x.y` 是什么？**
-当前部署的构建版本，用来确认线上是不是刚发布的版本。发布 Release 或手动触发部署后会同步更新。
+**Q：页面左下角的版本号是什么？**
+当前部署的构建版本（Release 的 tag），用来确认线上是不是刚发布的版本。发布 Release 或手动触发部署后会同步更新。
 
 **Q：预览和安装包会版本不一致吗？**
 不会。同一个 Release 工作流既上传安装包也重新部署预览站，且都基于同一个 tag 的代码。

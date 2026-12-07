@@ -22,4 +22,4 @@ This repository is a **desktop / wasm UI widget library** and does not run a net
 
 - Dependency supply chain (`go.sum` is pinned; the library has zero third-party runtime dependencies — QR generation is vendored into `internal/qrcode`, see that directory for origin and license).
 - The wasm Gallery preview (XSS / supply-chain risk).
-- SVG parsing for icons (`icon/`, which only parses constants bundled in this repository).
+- SVG parsing for icons (`ant/icons_gen.go` constants, parsed by `ant/icon.go`; only the SVG strings bundled in this repository are parsed, plus `ant.SVGIcon` for caller-supplied `*ui.SVG`).

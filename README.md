@@ -17,7 +17,7 @@
 - **One import.** Everything lives in `ant`: widgets, theming, gap widgets, and icons. No alias, no multi-package setup.
 - **Ant Design v6.7.2 parity.** Widget visuals, sizes and interaction states follow antd v6.7.2; every control is tracked in the [parity audit](docs/design/11-antd-audit.md).
 - **Token-driven visuals.** Colors, radii, spacing, type scale, focus ring and disabled states come from a single design-token source — never hard-coded per widget (`go run ./internal/check` enforces this in CI).
-- **Runtime theming.** Light/dark, brand color, and standard/compact density can be switched while the app runs; `theme.Sub` themes a subtree (side-by-side previews, embedded panels).
+- **Runtime theming.** Light/dark, brand color, and standard/compact density can be switched while the app runs; `ant.Sub` themes a subtree (side-by-side previews, embedded panels).
 - **139 control constructors** (121 themed / complementary widgets plus Typography extras such as keyboard / code blocks, all in `ant/`), covering MyGo's `package ui` surface plus the antd widgets MyGo does not ship.
 - **100 widget pages** with **352 runnable examples** — every snippet is real, compilable source extracted with `go:embed`, and rendered live in the Gallery.
 - **Pixel regression in CI.** 4 Gallery baselines + **1388 per-sample screenshot baselines** (light/dark × standard/compact). Byte-exact on the baseline platform; pixel-tolerance on Linux/macOS.
@@ -55,13 +55,13 @@ import (
 )
 ```
 
-Requires **Go 1.27.3+** (floor set by the pinned MyGo v0.11.1) and a desktop session for the app itself. Pin a tag (`@v0.6.0`) for reproducible builds.
+Requires **Go 1.27.3+** (floor set by the pinned MyGo v0.11.1) and a desktop session for the app itself. Pin a tag (`@v1.0.0`) for reproducible builds.
 
 | Capability | Example |
 | --- | --- |
 | Theming | `ant.Apply(c, ant.Dark())`, `ant.Light(ant.WithDensity(ant.Compact))`, `ant.Sub(c, ant.Dark())` |
 | Widgets | `ant.Button(c, "Save", ant.Primary())`, `ant.Table(c, cols, rows)` |
-| Gap widgets | `ant.Tree(c, nodes, ant.TreeDefaultExpand())`, `ant.Upload(c, ant.UploadMultiple())` |
+| Gap widgets | `ant.Tree(c, nodes, ant.TreeDefaultExpand())`, `ant.Upload(c, &files, ant.UploadMultiple())` |
 | Icons | `ant.Icon(c, ant.Close, ant.IconSizeDIP(t.Space(2.5)), ant.IconColor(t.TextMuted))` |
 
 > Widgets, theming, gap widgets and icons all live in the one `ant` package (files are grouped by role). Names that would collide are resolved explicitly: icon constants sharing a widget name gain an `Icon` prefix (`ant.IconCalendar`, `ant.IconUpload`), and the old `widgets.Icon` (which takes `*ui.SVG`) is exposed as `ant.SVGIcon`.
@@ -211,7 +211,7 @@ Screenshot baselines are generated on Windows and compared byte-exactly there; o
 
 ## Versioning and stability
 
-- Current line: **0.x**. Public API may change before 1.0; breaking changes are listed under “变更” in [CHANGELOG.md](CHANGELOG.md), with migration notes in [docs/design/08](docs/design/08-migration.md).
+- Since **v1.0** the public API of `ant` is **frozen** and follows semantic versioning: additions only, no removals, no signature or behavior changes; deprecated symbols keep a `Deprecated:` note for at least two minor releases, and breaking changes happen only in a major version. The export surface is guarded by the `api/ant.txt` baseline and apidiff (`make api-check` in CI). The 0.x → 1.0 renames and migration notes are in [docs/design/08](docs/design/08-migration.md) §6.
 - Patch releases do not change public API. `internal/` is not covered by any compatibility promise.
 - Archival decisions are recorded as ADRs in [docs/decisions](docs/decisions/).
 

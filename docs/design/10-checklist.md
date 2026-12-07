@@ -22,7 +22,7 @@
 - [x] `ui.Split` / `ui.SplitPercent` / `ui.SplitVertical` / `ui.SplitVerticalPercent` → `ant.Split*` 系列
 - [x] `ui.Toolbar` → `ant.Toolbar`
 - [x] `ui.Breadcrumbs` → `ant.Breadcrumbs(c, []BreadcrumbItem, opts...)`（纯文字项 `ant.Breadcrumb`）
-- [x] `ui.MenuButton` / `ui.PopoverMenuButton` → `ant.Dropdown` / `ant.DropdownButton`
+- [x] `ui.MenuButton` / `ui.PopoverMenuButton` → `ant.Dropdown` / `ant.DropdownButtonStyle`
 - [x] `ui.SplitButton` / `ui.PrimarySplitButton` → `ant.Dropdown(c, label, items, ant.DropdownButtonStyle(ant.Primary()))`
 - [x] `ui.BackButton` / `ui.ForwardButton` → `ant.BackButton` / `ForwardButton`
 - [x] `ui.AlertDialog` → `ant.Modal` / `ant.Confirm`
@@ -49,7 +49,7 @@
 - [x] `ui.RadioGroup` → `ant.RadioGroup` / `ant.Radio[T]`
 - [x] `ui.Switch` → `ant.Switch` / `SwitchWithLabel`（自绘 44×22）
 - [x] `ui.Slider` → `ant.Slider`
-- [x] `ui.StepSlider` → `ant.StepSlider`
+- [x] `ui.StepSlider` → `ant.Slider(c, &v, lo, hi, ant.NumberStep(n), ant.NumberMarks(…))`（带刻度由 NumberStep / NumberMarks 组合）
 - [x] `ui.RangeSlider` → `ant.RangeSlider`
 - [x] `ui.Stepper` → 不包装（与 `ant.NumberInput` 重复，1.0 定稿删除）
 - [x] `ui.Rating` → `ant.Rating`

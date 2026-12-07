@@ -53,7 +53,7 @@
 | `ui.CheckboxState` | Checkbox（indeterminate） | `CheckboxStateBase` | `ant.CheckboxState` | ✅ | 全选/半选三态 |
 | `ui.Radio` / `ui.RadioGroup` | Radio / Radio.Group | `RadioBase` | `ant.Radio` / `ant.RadioGroup` | ✅ | 单项 `ant.Radio[T]` 与容器 `RadioGroup` 均已包装 |
 | `ui.Switch` | Switch | 链式 | `ant.Switch` / `SwitchWithLabel` | ✅ | 轨道色 `t.Accent` |
-| `ui.Slider` / `RangeSlider` | Slider | 链式 | `ant.Slider` / `ant.RangeSlider` / `StepSlider` | ✅ | 双端区间 + 带刻度 |
+| `ui.Slider` / `RangeSlider` | Slider | 链式 | `ant.Slider` / `ant.RangeSlider`（带刻度用 `NumberStep` / `NumberMarks`） | ✅ | 双端区间 + 带刻度 |
 | `ui.Stepper` | InputNumber（步进器） | — | — | ❌ 已删除 | 与 `ant.NumberInput` 重复（1.0 定稿：数值步进统一用 `NumberInput` + `NumberStep`）；**不是** antd Steps |
 | `ui.Rating` | Rate | 链式 | `ant.Rating` | ✅ | 选中色 `t.Warning`（antd 星色） |
 | `ui.ColorWell` / `ui.ColorPicker` | ColorPicker | 链式 | `ant.ColorPicker` / `ColorPanel` | ✅ | 色块展开面板 / 常驻面板（`ui.ColorWell` 场景同样用 `ant.ColorPicker`） |
@@ -252,7 +252,7 @@ func Button(c *ui.Context, label string, opts ...ButtonOption) ui.Element {
 | `RadioGroup` / `Radio` | `ant.RadioGroup` / `Radio[T]` | ✅ | 泛型受控值 |
 | `Switch` / `SwitchBase` | `ant.Switch` / `SwitchBase` | ✅/🧱 | 自绘 44×22 轨道 |
 | `Slider` / `SliderBase` | `ant.Slider` / `SliderBase` | ✅/🧱 | 主题化滑块 |
-| `StepSlider` | `ant.StepSlider` | ✅ | 本轮补齐（带刻度） |
+| `StepSlider` | `ant.Slider` + `ant.NumberStep` / `ant.NumberMarks` | ✅ | 带刻度滑块由 NumberStep / NumberMarks 组合（`StepSlider` 入口已删除） |
 | `RangeSlider` | `ant.RangeSlider` | ✅ | 双端滑块，区间 / 步长走 NumberRange / NumberStep |
 | `Stepper` | — | ❌ 已删除 | 与 NumberInput 重复，用 `ant.NumberInput` + `NumberStep`；不是 antd Steps |
 | `Rating` | `ant.Rating` | ✅ | 自绘 antd 星级 |

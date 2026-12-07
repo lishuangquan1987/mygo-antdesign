@@ -53,12 +53,12 @@ MyGo 是纯 Go、无 cgo 的桌面 UI 框架（即时模式，`view = f(state)`�
 - **139 个控件构造函数**（按 `func X(c *ui.Context, …)` 统计）：121 个换肤/补全控件 + Typography / Divider / 栅格等补充构件，全部在 `ant/` 包内；每个控件只保留一个 antd 命名的入口，不设兼容别名。
 - **MyGo 全量覆盖**：`package ui` 111 个构造函数逐项审计，同类型控件按 MyGo 命名；覆盖矩阵见 [docs/02 §九](docs/design/02-widget-mapping.md)。
 - **双密度**：标准（antd 默认）与紧凑（`Spacing` 4→3、`Radius` 6→4、`FontSize` 14→13），一套代码运行时切换。
-- **运行时换肤**：`theme.Apply` 全局、`theme.Sub` 局部；亮/暗、品牌色、密度可任意组合，弹层/菜单/Tooltip 自动跟随。
+- **运行时换肤**：`ant.Apply` 全局、`ant.Sub` 局部；亮/暗、品牌色、密度可任意组合，弹层/菜单/Tooltip 自动跟随。
 - **国际化**：`ant.SetLocale` 统一替换全部默认文案（确定 / 取消 / 暂无数据…），默认简体中文。
-- **可选跟随系统**：`theme.WithFollowSystem()` 叠加系统强调色、高对比与文字缩放（默认关闭，保证品牌色忠实）。
+- **可选跟随系统**：`ant.WithFollowSystem()` 叠加系统强调色、高对比与文字缩放（默认关闭，保证品牌色忠实）。
 - **示例即交付物**：**100 个控件示例页**（14 个源分组 / 352 个片段聚合，每控件一页，对照 [docs/10 checklist](docs/design/10-checklist.md) 全覆盖），全部是可编译的真实代码；`go:embed` 提取后与 Gallery 预览一一对应。
 - **视觉回归**：4 张 Gallery 级 + 1388 张逐示例截图基线（亮/暗 × 标准/紧凑），基线平台逐字节比对；CI 另在 Linux / macOS 用像素容差做跨平台粗粒度守卫。
-- **细节对齐 antd v5**：表格、页签、输入焦点环、进度、卡片、弹窗等按 antd Token 校准（见 [docs/09](docs/design/09-antd-parity.md)）。
+- **细节对齐 antd 6.7.2**：表格、页签、输入焦点环、进度、卡片、弹窗等按 antd Token 校准（见 [docs/09](docs/design/09-antd-parity.md) 与 [docs/11 审核台账](docs/design/11-antd-audit.md)）。
 - **纯 Go、零第三方依赖**：无 cgo，可交叉编译到 Windows / macOS / Linux（amd64、arm64）；二维码生成已内化到 `internal/qrcode`（MIT）。
 
 ## 在线预览
@@ -149,10 +149,10 @@ import (
 | --- | --- |
 | 主题 | `ant.Apply(c, ant.Dark())`、`ant.Light(ant.WithDensity(ant.Compact))`、`ant.Sub(c, ant.Dark())` |
 | 控件 | `ant.Button(c, "保存", ant.Primary())`、`ant.Table(c, cols, rows)`、`ant.Form` |
-| 缺口控件 | `ant.Tree(c, nodes, ant.TreeDefaultExpand())`、`ant.Upload(c, ant.UploadMultiple())` |
+| 缺口控件 | `ant.Tree(c, nodes, ant.TreeDefaultExpand())`、`ant.Upload(c, &files, ant.UploadMultiple())` |
 | 图标 | `ant.Icon(c, ant.Close, ant.IconSizeDIP(t.Space(2.5)), ant.IconColor(t.TextMuted))` |
 
-> 版本号以 [Releases](https://github.com/lishuangquan1987/mygo-antdesign/releases) 为准；锁定版本时把 `@latest` 换成 `@v0.6.0` 这样的 tag。
+> 版本号以 [Releases](https://github.com/lishuangquan1987/mygo-antdesign/releases) 为准；锁定版本时把 `@latest` 换成 `@v1.0.0` 这样的 tag。
 > 控件、主题、缺口控件与图标都在 `ant` 这一个包里（目录 `ant/` 按职责分文件，没有生成代码或转发层）；`internal/` 下只保留共享 helper。为避开跨包重名，图标常量与控件同名时加了 `Icon` 前缀（`ant.IconCalendar`、`ant.IconUpload`），原 `widgets.Icon`（收 `*ui.SVG`）改名为 `ant.SVGIcon`。
 
 ## 快速开始
@@ -225,14 +225,14 @@ func main() {
 
 ```go
 // 全局：亮色 + 品牌色 + 紧凑密度
-theme.Apply(c, theme.Light(
-	theme.WithPrimary(ui.Hex("#1677ff")),
-	theme.WithDensity(theme.Compact),
+ant.Apply(c, ant.Light(
+	ant.WithPrimary(ui.Hex("#1677ff")),
+	ant.WithDensity(ant.Compact),
 ))
 
 // 局部：同一窗口内并排演示亮/暗
-left := theme.Sub(c, theme.Light())
-right := theme.Sub(c, theme.Dark())
+left := ant.Sub(c, ant.Light())
+right := ant.Sub(c, ant.Dark())
 ```
 
 - Token → `ui.Theme` 的完整映射见 [docs/04](docs/design/04-theme-system.md)。
@@ -315,12 +315,12 @@ go run ./tools/visualcheck -group 反馈 -theme dark -out .visualcheck
 - 遵循 [语义化版本](https://semver.org/lang/zh-CN/)；**当前版本以 [Releases](https://github.com/lishuangquan1987/mygo-antdesign/releases) 为准**（右上角徽章即最新 tag），文档不再手写版本号。
 - 发布流程：创建 Release → [Release 工作流](.github/workflows/release.yml) 自动为 5 个平台构建 Gallery 安装包并上传到该 Release 附件，同时重新部署在线预览与静态控件文档。Actions 页面只有它一个按钮（填 tag 可重传安装包 / 重新部署预览），直接 push 到 main 不触发发布；[CI 工作流](.github/workflows/ci.yml) 在 Pull Request 与 push 到 main 时运行（格式 / vet / lint / 测试 / 竞态 / 样式铁律）。
 - 每个 Release 附带 `SHA256SUMS`，下载后可用 `sha256sum -c SHA256SUMS --ignore-missing` 校验归档完整性。
-- Release notes 取自 [CHANGELOG.md](CHANGELOG.md) 对应版本小节：`go run ./tools/releasenotes -tag v0.6.0 -out notes.md && gh release create v0.6.0 --notes-file notes.md`，请勿手写与 CHANGELOG 不一致的说明。
+- Release notes 取自 [CHANGELOG.md](CHANGELOG.md) 对应版本小节：`go run ./tools/releasenotes -tag v1.0.0 -out notes.md && gh release create v1.0.0 --notes-file notes.md`，请勿手写与 CHANGELOG 不一致的说明。
 - 每个安装包附带 SLSA 构建来源证明：`gh attestation verify <归档文件> --repo lishuangquan1987/mygo-antdesign`。
 
 ## 稳定性
 
-- 当前为 **0.x**：`ant` 的公开 API 在 1.0 之前**可能发生破坏性调整**，所有破坏性变更都会记录在 CHANGELOG 的「变更」小节并给出迁移方法；补丁版本只修 bug，不改公开 API。
+- 自 **v1.0** 起 `ant` 的公开 API **冻结**，遵循语义化版本：只增不删，已有签名与语义不变；确需废弃的符号以 `Deprecated:` 注释标记并至少保留两个次版本，破坏性变更只在主版本发生。导出面由 `api/ant.txt` 基线与 apidiff 守卫（CI 的 `make api-check`）。0.x → 1.0 的改名与迁移方法见 [docs/design/08](docs/design/08-migration.md) §6。
 - `internal/` 下的包不承诺任何兼容性，请勿导入。
 - 第三方来源代码（`internal/qrcode`、`ant/icons_gen.go`）保留原始许可，汇总见 [NOTICE.md](NOTICE.md)。
 - **注意**：`release` 事件使用的是 **tag 内的 workflow 文件**。如果某个旧 tag 的工作流版本较老（例如 v0.2.0 之前），它的 Release 构建可能失败；此时基于最新 main 重新打 tag 发布即可。

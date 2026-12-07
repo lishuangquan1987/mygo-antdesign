@@ -234,6 +234,7 @@ func TestGalleryBaselines(t *testing.T) {
 		g.brand = "" // 基线用默认品牌色
 		g.selected = "Button"
 		tt := ui.NewTester(g.View, 960, cb.height)
+		tt.SetLocale("zh-Hans") // 与 main.go 一致：原生控件文案随 MyGo 的 zh-Hans
 		tt.Frame()
 		if tt.Image() == nil {
 			t.Fatalf("%s: 无渲染帧", cb.name)

@@ -36,7 +36,7 @@ func Demo() samples.WidgetDemo {
 			},
 			{
 				Title:       "开关",
-				Description: "Switch 无文字开关与带文字开关。",
+				Description: "裸开关与 SwitchWithLabel 带标签开关。",
 				Code:        samples.Extract(demoSrc, "switch"),
 				View:        SwitchDemo,
 			},
@@ -196,8 +196,8 @@ func Demo() samples.WidgetDemo {
 				Page:        "Switch",
 			},
 			{
-				Title:       "范围滑动",
-				Description: "RangeSlider 双端滑动选择区间。",
+				Title:       "范围刻度与步长",
+				Description: "NumberStep 让两端按 10 吸附，SliderMarks 在轨道下方标出刻度。",
 				Code:        samples.Extract(demoSrc, "rangeslider"),
 				View:        RangeSliderDemo2,
 				Page:        "RangeSlider",
@@ -210,8 +210,8 @@ func Demo() samples.WidgetDemo {
 				Page:        "Rating",
 			},
 			{
-				Title:       "四段控制",
-				Description: "Segmented 四段选项切换。",
+				Title:       "日 周 月 年切换",
+				Description: "Segmented 四个选项（日 / 周 / 月 / 年）互斥切换，常用于切换时间粒度。",
 				Code:        samples.Extract(demoSrc, "segmented4"),
 				View:        Segmented4Demo,
 				Page:        "Segmented",
@@ -343,13 +343,16 @@ func RadioDemo(c *ui.Context) {
 
 // sample:switch
 func SwitchDemo(c *ui.Context) {
-	row := ui.Row(c).Gap(c.Theme().Space(4)).AlignItems(ui.Center)
-	// 两个开关各自独立状态：第一个初始开启，演示页一眼能同时看到
-	// 开启（主色轨道）与关闭（灰轨道）两态。
-	on := ui.Local(row, "ant.sample.switch.on", func() bool { return true })
-	save := ui.Local(row, "ant.sample.switch.save", func() bool { return false })
-	row.Children(func() {
-		ant.Switch(c, on)
+	// 上下两行：第一行裸开关、第二行带标签开关，两种形态各自独立状态
+	// （裸开关初始开启，演示页一眼能同时看到开启与关闭两态）。
+	col := ui.Column(c).FillWidth().Gap(c.Theme().Space(2))
+	on := ui.Local(col, "ant.sample.switch.on", func() bool { return true })
+	save := ui.Local(col, "ant.sample.switch.save", func() bool { return false })
+	col.Children(func() {
+		row := ui.Row(c)
+		row.Children(func() {
+			ant.Switch(c, on)
+		})
 		ant.SwitchWithLabel(c, save, "自动保存")
 	})
 }
@@ -675,11 +678,15 @@ func SwitchChildrenDemo(c *ui.Context) {
 
 // sample:rangeslider
 func RangeSliderDemo2(c *ui.Context) {
-	col := ui.Column(c).FillWidth()
+	col := ui.Column(c).FillWidth().Gap(c.Theme().Space(1))
 	lo := ui.Local(col, "ant.sample.select.rslo", func() float64 { return 20 })
 	hi := ui.Local(col, "ant.sample.select.rshi", func() float64 { return 60 })
 	col.Children(func() {
-		ant.RangeSlider(c, lo, hi, ant.NumberRange(0, 100)).FillWidth()
+		// NumberStep 让两端按步长吸附，SliderMarks 在轨道下方标出刻度
+		// （步进吸附与刻度是两件事，需分别声明）。
+		ant.RangeSlider(c, lo, hi, ant.NumberRange(0, 100), ant.NumberStep(10),
+			ant.SliderMarks(map[float64]string{0: "0", 50: "50", 100: "100"})).FillWidth()
+		ui.Textf(c, "%v ~ %v", *lo, *hi).TextColor(c.Theme().TextMuted)
 	})
 }
 

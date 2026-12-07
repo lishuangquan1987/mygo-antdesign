@@ -518,7 +518,7 @@ func Timeline(c *ui.Context, items []TimelineItem, opts ...TimelineOption) ui.El
 				rail := ui.Column(c).Width(t.Space(3)).AlignItems(ui.Center)
 				rail.Children(func() {
 					dotColor := it.Color
-					if dotColor == TimelineDefault {
+					if dotColor == "" || dotColor == TimelineDefault {
 						// antd：未指定颜色的节点为灰色，最后一项（最新）为主色。
 						if i == len(items)-1 {
 							dotColor = TimelineBlue

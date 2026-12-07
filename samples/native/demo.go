@@ -28,7 +28,7 @@ func Demo() samples.WidgetDemo {
 		Samples: []samples.Sample{
 			{
 				Title:       "Toolbar 工具条",
-				Description: "无 antd 对应物：antd 没有 Toolbar 组件（官网用 Space / Flex 排按钮），这里封装间距 + 圆角 + 描边 + 容器色。",
+				Description: "无 antd 对应物：把一组操作按钮排成一条工具栏，次要操作用 Spacer 推到右侧。",
 				Code:        samples.Extract(demoSrc, "toolbar"),
 				View:        ToolbarDemo,
 			},
@@ -46,7 +46,7 @@ func Demo() samples.WidgetDemo {
 			},
 			{
 				Title:       "RichText 富文本片段",
-				Description: "无 antd 对应物：把 ui.Span 列表渲染为一段统一字号 / 正文色的文字（antd 用 Typography.Text 嵌套实现）。",
+				Description: "无 antd 对应物：多段 Span 拼成一行不同字重 / 颜色的文字。",
 				Code:        samples.Extract(demoSrc, "richtext"),
 				View:        RichTextDemo,
 			},
@@ -88,13 +88,13 @@ func Demo() samples.WidgetDemo {
 			},
 			{
 				Title:       "RichTextEditor 富文本",
-				Description: "无 antd 对应物：MyGo ui/richtext 子包适配——段落、加粗。",
+				Description: "无 antd 对应物：富文本编辑器，支持段落与加粗，可设为只读浏览。",
 				Code:        samples.Extract(demoSrc, "richtexteditor"),
 				View:        RichTextEditorDemo,
 			},
 			{
 				Title:       "RemoteImage 网络图片",
-				Description: "无 antd 对应物：MyGo ui/netimage 子包适配——占位图加载完成后淡入（依赖网络，不纳入逐字节基线）。",
+				Description: "无 antd 对应物：网络图片先显示占位图，加载完成后淡入。",
 				Code:        samples.Extract(demoSrc, "remoteimage"),
 				View:        RemoteImageDemo,
 			},
@@ -140,14 +140,16 @@ func Demo() samples.WidgetDemo {
 // sample:toolbar
 func ToolbarDemo(c *ui.Context) {
 	t := c.Theme()
-	ui.Column(c).Gap(t.Space(2)).Children(func() {
+	col := ui.Column(c).FillWidth().Gap(t.Space(2))
+	col.Children(func() {
+		// FillWidth：工具条铺满一行，Spacer 才有剩余宽度可占，「设置」才会被推到右端。
 		ant.Toolbar(c, func() {
 			ant.Button(c, "新建", ant.ButtonText())
 			ant.Button(c, "打开", ant.ButtonText())
 			ant.Button(c, "保存", ant.ButtonText())
 			ui.Spacer(c)
 			ant.Button(c, "设置", ant.ButtonText())
-		})
+		}).FillWidth()
 		ui.Text(c, "工具条内的按钮以文字按钮呈现，悬停才显示底色。").TextColor(t.TextMuted).FontSize(t.Rem(0.86))
 	})
 }
@@ -157,8 +159,10 @@ func ToolbarDemo(c *ui.Context) {
 // sample:scroll
 func ScrollDemo(c *ui.Context) {
 	t := c.Theme()
-	row := ui.Row(c).Gap(t.Space(3))
-	row.Children(func() {
+	// 上下排列并各加小标题：并排时两个容器挤在一行，分不清哪种滚动对应哪个。
+	col := ui.Column(c).FillWidth().Gap(t.Space(1))
+	col.Children(func() {
+		ui.Text(c, "纵向滚动").TextColor(t.TextMuted).FontSize(t.FontSize)
 		// 纵向滚动：固定高度容器内放 12 行。
 		ant.Scroll(c).Height(t.Space(30)).Width(t.Space(40)).Children(func() {
 			ui.Column(c).Padding(t.Space(2)).Gap(t.Space(1)).Children(func() {
@@ -167,6 +171,7 @@ func ScrollDemo(c *ui.Context) {
 				}
 			})
 		})
+		ui.Text(c, "横向滚动").TextColor(t.TextMuted).FontSize(t.FontSize).Padding(0, t.Space(1))
 		// 横向滚动：一行超宽内容。
 		ant.ScrollHorizontal(c).Width(t.Space(40)).Children(func() {
 			ui.Text(c, "→ 这是一段很长的横向内容，容器宽度不足时出现横向滚动条 →").FontSize(t.FontSize)
@@ -198,9 +203,32 @@ func SVGIconDemo(c *ui.Context) {
 	if err != nil {
 		return
 	}
-	ui.Row(c).Gap(t.Space(2)).AlignItems(ui.Center).Children(func() {
-		ant.SVGIcon(c, svg)
-		ui.Text(c, "自定义 SVG 图标").FontSize(t.FontSize)
+	col := ui.Column(c).FillWidth().Gap(t.Space(3))
+	col.Children(func() {
+		// 尺寸：SVGIcon 返回 ui.Element，用 Width / Height（DIP）指定；默认跟随字号（1em）。
+		// 4 / 6 / 8 单位在标准密度下即 16 / 24 / 32 DIP，标签按实际尺寸显示。
+		sizes := []float32{t.Space(4), t.Space(6), t.Space(8)}
+		ui.Row(c).Gap(t.Space(4)).AlignItems(ui.End).Children(func() {
+			for _, size := range sizes {
+				ui.Column(c).AlignItems(ui.Center).Gap(t.Space(1)).Children(func() {
+					ant.SVGIcon(c, svg).Width(size).Height(size)
+					ui.Textf(c, "%v DIP", size).TextColor(t.TextMuted).FontSize(t.Rem(0.86))
+				})
+			}
+		})
+		// 颜色：SVG 内 stroke="currentColor"，跟随元素的 TextColor（默认正文色）。
+		colors := []struct {
+			label string
+			color ui.Color
+		}{{"正文色", t.Text}, {"主色", t.Accent}, {"危险色", t.Danger}}
+		ui.Row(c).Gap(t.Space(4)).AlignItems(ui.End).Children(func() {
+			for _, cl := range colors {
+				ui.Column(c).AlignItems(ui.Center).Gap(t.Space(1)).Children(func() {
+					ant.SVGIcon(c, svg).Width(t.Space(6)).Height(t.Space(6)).TextColor(cl.color)
+					ui.Text(c, cl.label).TextColor(t.TextMuted).FontSize(t.Rem(0.86))
+				})
+			}
+		})
 	})
 }
 
@@ -241,7 +269,8 @@ func GridViewDemo(c *ui.Context) {
 	// FillWidth：不给容器定宽时网格按内容宽（333px）硬分 12 列，瓦片会被
 	// 压成 17px 的细竖条、整行只占预览区 36%；铺满后由 minWidth 决定列数。
 	ui.Column(c).FillWidth().Gap(t.Space(2)).Children(func() {
-		ant.GridView(c, &st, 8, func(i int) {
+		// 60 项：超过视口高度（40 单位）后出现纵向滚动条，才能看出虚拟滚动。
+		ant.GridView(c, &st, 60, func(i int) {
 			box := ui.Column(c).FillWidth().FillHeight().
 				Background(t.SurfaceHover).
 				Radius(t.Radius).
@@ -298,9 +327,10 @@ func ChartPlotDemo(c *ui.Context) {
 			{At: 1.0, Value: 100, Label: "100"},
 		},
 		Bottom: []ant.ChartTick{
+			// 刻度落在第 1 / 3 / 6 个数据点上（横坐标 0 / 0.4 / 1），标签与点对齐。
 			{At: 0.0, Value: 0, Label: "周一"},
-			{At: 0.5, Value: 3, Label: "周三"},
-			{At: 1.0, Value: 6, Label: "周六"},
+			{At: 0.4, Value: 2, Label: "周三"},
+			{At: 1.0, Value: 5, Label: "周六"},
 		},
 	}
 	ant.ChartPlot(c, axes, func(area ui.Element) {
@@ -421,7 +451,8 @@ func MarkdownSyntaxDemo(c *ui.Context) {
 
 // sample:meterrange
 func MeterRangeDemo(c *ui.Context) {
-	col := ui.Column(c).FillWidth().Padding(c.Theme().Space(2))
+	// 不加水平内边距：电平条左右边缘与同页其它示例的边线对齐；Gap 让数值说明与条拉开。
+	col := ui.Column(c).FillWidth().Gap(c.Theme().Space(1))
 	v := ui.Local(col, "ant.sample.native.meterrange", func() float64 { return 160 })
 	col.Children(func() {
 		ant.Meter(c, *v, ant.MeterRange(0, 200), ant.MeterLevels(&ui.MeterLevels{Warning: 120, Critical: 180}))

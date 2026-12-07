@@ -231,7 +231,7 @@ func Rating(c *ui.Context, value *int, max int, opts ...ControlOption) ui.Elemen
 				if filled {
 					p.FillPath(path, color)
 				} else {
-					p.StrokePath(path, 1.2, internal.FillSecondary(t))
+					p.FillPath(path, internal.FillSecondary(t)) // antd 未选中星：colorFillContent 实心
 				}
 			})
 		}

@@ -24,8 +24,7 @@ var pageIcon = map[string]string{
 	"Button": ant.Appstore, "FloatButton": ant.Plus, "Title": ant.File,
 	"Paragraph": ant.File, "Code": ant.File,
 	"Link": ant.IconExport, "Divider": ant.Minus,
-	"Split": ant.Menu, "SplitPercent": ant.Menu,
-	"SplitVerticalPercent": ant.Menu, "SplitVertical": ant.Menu,
+	"Split": ant.Menu,
 	"Affix": ant.Lock, "BorderBeam": ant.Star, "IDE 风格": ant.Setting,
 	"Anchor": ant.IconExport, "Breadcrumb": ant.Right, "Dropdown": ant.Down,
 	"Pagination": ant.Left, "Steps": ant.Right, "Tabs": ant.Folder,
@@ -55,6 +54,8 @@ var pageIcon = map[string]string{
 	"Popconfirm": ant.QuestionCircle, "ContextMenu": ant.More,
 	"Confirm": ant.QuestionCircle, "Progress": ant.IconLoading, "Spinner": ant.IconLoading,
 	"Result": ant.Check, "Skeleton": ant.Picture, "Watermark": ant.Picture,
+	"Theme": ant.Setting, "BackButton": ant.Left, "DiffView": ant.File,
+	"Scroll": ant.Menu, "Toolbar": ant.Menu, "FindBar": ant.Search,
 	"EditableText": ant.Edit,
 }
 

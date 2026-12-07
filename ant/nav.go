@@ -717,8 +717,9 @@ func Sidebar(c *ui.Context, selected *string, fn func(), opts ...SidebarOption) 
 	sidebarDepthPush(0)
 	defer sidebarDepthPop()
 	col := ui.Column(c).FillHeight().Shrink(0).Width(t.Space(cfg.width)).
-		Padding(t.Space(1), 0).
-		Border(1, internal.SplitColor(t)).BorderWidth(0, 1, 0, 0)
+		// 水平留白由条目自身的 Margin(0, Space(1)) 提供：Column 的水平 Padding 不参与
+		// 子项 FillWidth 的宽度计算，叠加会让选中高亮越过右侧分割线。
+		Padding(t.Space(1), 0, t.Space(1), 0).Border(1, internal.SplitColor(t)).BorderWidth(0, 1, 0, 0)
 	col.Children(fn)
 	return col
 }

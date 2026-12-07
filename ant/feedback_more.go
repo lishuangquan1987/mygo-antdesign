@@ -513,16 +513,19 @@ func Anchor(c *ui.Context, active *string, items []AnchorItem, opts ...AnchorOpt
 				Height(t.Space(7)).
 				Padding(0, t.Space(2)).
 				Radius(t.Radius * 0.67).
-				Justify(ui.Start)
+				Justify(ui.Start).Gap(t.Space(1))
 			current := it.ID == *active
-			if current {
-				item.Background(SelectionBg(t))
+			if !current && item.Hovered() {
+				item.Background(internal.FillSecondary(t))
 			}
 			item.Children(func() {
 				fg := t.TextMuted
 				if current {
 					fg = t.Accent
 				}
+				// antd Anchor：左侧 2px 墨线指示当前项（标题前），文字取主色。
+				ui.Box(c).Width(t.Space(0.5)).Height(t.Space(3.5)).
+					Background(fg).Radius(t.Space(0.25))
 				ui.Text(c, it.Label).TextColor(fg).FontSize(internal.FontText(t, 0.9)).SingleLine()
 			})
 			if item.Clicked() {

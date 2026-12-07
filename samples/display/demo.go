@@ -68,7 +68,7 @@ func Demo() samples.WidgetDemo {
 			},
 			{
 				Title:       "描述列表与时间轴",
-				Description: "Descriptions 标签/值成对布局（可带外框）；Timeline 节点与连接线。",
+				Description: "Descriptions 标签/值成对布局（默认无边框，边框见「带边框描述列表」）；Timeline 节点与连接线。",
 				Code:        samples.Extract(demoSrc, "desctimeline"),
 				View:        DescTimelineDemo,
 			},
@@ -81,7 +81,7 @@ func Demo() samples.WidgetDemo {
 			},
 			{
 				Title:       "数值格式化",
-				Description: "StatisticFormatter 接管数值渲染（字节单位）。",
+				Description: "字节单位与千分位格式，趋势箭头。",
 				Code:        samples.Extract(demoSrc, "statisticformat"),
 				View:        StatisticFormatDemo,
 				Page:        "Statistic",
@@ -100,7 +100,7 @@ func Demo() samples.WidgetDemo {
 			},
 			{
 				Title:       "图片",
-				Description: "ImageEl 可指定宽度，点击后在模态框中放大预览。",
+				Description: "Image 可指定宽度，点击后在模态框中放大预览。",
 				Code:        samples.Extract(demoSrc, "image"),
 				View:        ImageDemo,
 			},
@@ -464,8 +464,9 @@ func CardDemo(c *ui.Context) {
 			ant.Button(c, "更多", ant.ButtonText())
 		}),
 		ant.CardActions(func() {
-			ant.Button(c, "取消")
-			ant.Button(c, "确定", ant.Primary())
+			// 底部操作区对齐 antd：两个小号文字按钮（取消 / 确定）。
+			ant.Button(c, "取消", ant.ButtonText(), ant.Size(ant.Small))
+			ant.Button(c, "确定", ant.ButtonText(), ant.Size(ant.Small))
 		}))
 }
 
@@ -523,8 +524,7 @@ func DescTimelineDemo(c *ui.Context) {
 			{Label: "用户名", Value: "张三"},
 			{Label: "手机号", Value: "13800000000"},
 			{Label: "状态", Value: "已启用"},
-		}, ant.DescriptionsColumns(3),
-			ant.DescriptionsBordered())
+		}, ant.DescriptionsColumns(3))
 		ant.Timeline(c, []ant.TimelineItem{
 			{Title: "创建订单", Description: "2026-11-27 09:00"},
 			{Title: "已支付", Description: "2026-11-27 09:05", Color: ant.TimelineGreen},
@@ -757,7 +757,9 @@ func ResultTypesDemo(c *ui.Context) {
 
 // sample:skeletoncombo
 func SkeletonComboDemo(c *ui.Context) {
-	col := ui.Column(c).FillWidth().Gap(c.Theme().Space(6))
+	// 宿主限宽（80 单位 = 320px）：骨架条铺满整卡（约 900px）时会变成几道
+	// 横贯页面的灰杠，看不出「头像 + 标题 + 段落」的组合形态。
+	col := ui.Column(c).Width(c.Theme().Space(80)).Gap(c.Theme().Space(6))
 	col.Children(func() {
 		ant.Skeleton(c, ant.SkeletonAvatar(), ant.SkeletonTitle(true), ant.SkeletonRows(2))
 		ant.Skeleton(c, ant.SkeletonRows(4))
@@ -786,8 +788,10 @@ func FloatOffsetDemo(c *ui.Context) {
 		ant.Paragraph(c, "页面滚动超过一屏后显示回到顶部按钮；这里用一个开关模拟「已滚动」状态。", ant.TextSecondary())
 		ant.SwitchWithLabel(c, scrolled, "已滚动")
 		if *scrolled {
-			// 默认位置右 24 / 下 48；点击行为经 FloatOnClick 由调用方滚回顶部。
-			ant.BackTop(c, ant.FloatOnClick(func() { *scrolled = false }))
+			// 默认位置右 24 / 下 48；这里右移 18 单位，给同页反馈组悬浮按钮
+			// （右 6 单位）让出位置，避免两枚按钮叠在同一角。点击行为经 FloatOnClick
+			// 由调用方滚回顶部。
+			ant.BackTop(c, ant.FloatOffset(18, 12), ant.FloatOnClick(func() { *scrolled = false }))
 		}
 	})
 }

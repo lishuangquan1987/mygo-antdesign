@@ -163,5 +163,5 @@ Gallery 在编译层面使用最新 API（旧符号已删除），但作为调�
 | 修正非推荐用法（仅亮色常量、裸字符串状态、`InputError`、空回调、合并式分页、`internal.*`、裸像素间距） | ✅ |
 | Gallery 改用 `ant.Segmented`；`ui.Hex` 改主题色 | ✅（`ant.Segmented`；品牌色块与强调底上的纯白图标保留 `ui.Hex`，它们不是主题色） |
 | 补齐新 API 示例（反馈 key/关闭、TableOf、拆分分页、TableOnSort、主题页、原生补充、FormItemDepends、DropdownDelay、StepsError 等） | ✅（新增「主题与本地化」分组：Sub / HighContrast / WithFollowSystem / PresetColor / SetLocale / WithoutFocusRing / WithTextInverse；其余分组补 MessageKey / Dismiss / NotifyKey / FloatType / AvatarImage / BadgeColor / SkeletonActive / CollapseActiveKeys / SidebarSVGIcon / DropdownDelay / StepsError / CarouselCurrent / TableOf + TableSelectionOf / TableOnSort / RowAlign / FlexGrow / GridGap / DividerTextCenter / TextType / BackButton / ForwardButton / DiffView / ScrollBoth / MarkdownSyntax / MeterRange 等） |
-| 示例覆盖守卫测试 | ✅（`tools/docsite/coverage_test.go`：解析 ant/ 导出面，构造函数与 Option 型导出必须在 samples/ 或 gallery/ 有用法；白名单仅 Video / WebView / NativeView 与 MarkdownLinkMenu；控件页 102 → 103、示例 317 → 349） |
+| 示例覆盖守卫测试 | ✅（`tools/docsite/coverage_test.go`：解析 ant/ 导出面，构造函数与 Option 型导出必须在 samples/ 或 gallery/ 有用法；白名单仅 Video / WebView / NativeView 与 MarkdownLinkMenu；控件页 102 → 100、示例 317 → 351） |
 | 重新生成截图基线（含此前过期的 24 张） | ✅ 24 张过期基线已于 2026-12-04 重生成（`01ab14d`） |

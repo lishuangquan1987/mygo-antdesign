@@ -203,11 +203,7 @@ func ToggleGroup(c *ui.Context, selected *int, labels []string, opts ...ControlO
 			// 前一项的右边框就是接缝分隔线，组内无间隙（Gap(0)），接缝始终 1px；
 			// 选中项在左接缝画 1px 主色阴影盖住前一项的灰边，四边等宽无双线。
 			if i > 0 {
-				if *selected == i-1 {
-					it.BorderWidth(1, 1, 1, 0)
-				} else {
-					it.BorderWidth(1, 1, 1, 0)
-				}
+				it.BorderWidth(1, 1, 1, 0)
 			}
 			if picked && i > 0 && !cfg.disabled {
 				it.Shadow(-1, 0, 0, 0, t.Accent)

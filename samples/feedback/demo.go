@@ -43,7 +43,7 @@ func Demo() samples.WidgetDemo {
 			},
 			{
 				Title:       "进度条",
-				Description: "线形与环形进度条，百分比文本；环形演示默认 / 成功 / 异常三态。",
+				Description: "线形与环形进度条，百分比文本；拖动滑块联动进度，环形演示默认 / 成功 / 异常三态。",
 				Code:        samples.Extract(demoSrc, "progress"),
 				View:        ProgressDemo,
 			},
@@ -76,8 +76,15 @@ func Demo() samples.WidgetDemo {
 				Page:        "Modal",
 			},
 			{
+				Title:       "抽屉",
+				Description: "Drawer 从右侧滑入的面板，带遮罩、标题栏与滚动内容区。",
+				Code:        samples.Extract(demoSrc, "drawer"),
+				View:        DrawerDemo,
+				Page:        "Drawer",
+			},
+			{
 				Title:       "抽屉宽度",
-				Description: "DrawerWidth 按间距单位控制抽屉宽度。",
+				Description: "DrawerWidth 按间距单位控制抽屉宽度：20 单位的窄抽屉与默认宽度对比。",
 				Code:        samples.Extract(demoSrc, "drawerwidth"),
 				View:        DrawerWidthDemo,
 				Page:        "Drawer",
@@ -116,16 +123,11 @@ func Demo() samples.WidgetDemo {
 				View:        OverlayDemo,
 			},
 			{
-				Title:       "抽屉",
-				Description: "Drawer 从右侧滑入的面板，带遮罩、标题栏与滚动内容区。",
-				Code:        samples.Extract(demoSrc, "drawer"),
-				View:        DrawerDemo,
-			},
-			{
-				Title:       "气泡与右键菜单",
-				Description: "Popover 锚定气泡；ContextMenu 右键/菜单键弹出菜单。",
+				Title:       "气泡卡片",
+				Description: "Popover 点击触发按钮弹出气泡，点击外部或按 Esc 关闭。",
 				Code:        samples.Extract(demoSrc, "popover"),
 				View:        PopoverDemo,
+				Page:        "Popover",
 			},
 			{
 				Title:       "水印、引导与通知",
@@ -176,7 +178,7 @@ func Demo() samples.WidgetDemo {
 			},
 			{
 				Title:       "居中加载",
-				Description: "SpinnerCenter + SpinnerTip 在容器内居中显示加载态。",
+				Description: "SpinnerCenter + SpinnerTip 在高面板正中显示加载态，适合整块内容区加载。",
 				Code:        samples.Extract(demoSrc, "spincenter"),
 				View:        SpinCenterDemo,
 				Page:        "Spinner",
@@ -265,6 +267,20 @@ func Demo() samples.WidgetDemo {
 				View:        FloatTypeDemo,
 				Page:        "FloatButton",
 			},
+			{
+				Title:       "右键菜单",
+				Description: "ContextMenu 在右键 / 菜单键处弹出菜单，选中后回调菜单项 ID。",
+				Code:        samples.Extract(demoSrc, "contextmenu"),
+				View:        ContextMenuDemo,
+				Page:        "ContextMenu",
+			},
+			{
+				Title:       "基础水印",
+				Description: "Watermark 在内容之上平铺半透明文字，不拦截点击与输入。",
+				Code:        samples.Extract(demoSrc, "watermarkbasic"),
+				View:        WatermarkBasicDemo,
+				Page:        "Watermark",
+			},
 		},
 	}
 }
@@ -334,7 +350,6 @@ func ProgressDemo(c *ui.Context) {
 		ant.Progress(c, *value).FillWidth()
 		ant.Slider(c, value, 0, 100).FillWidth()
 		ant.Progress(c, 100, ant.ProgressHideText()).FillWidth()
-		ant.Progress(c, 0).FillWidth()
 		row := ui.Row(c).Gap(c.Theme().Space(4)).AlignItems(ui.Center)
 		row.Children(func() {
 			ant.ProgressCircle(c, *value)
@@ -355,7 +370,7 @@ func SpinDemo(c *ui.Context) {
 		// 容器显式居中：SpinnerCenter 让图标+文字在容器内水平居中，
 		// Box.Center() 补垂直居中（此前内容顶置在容器上缘）。
 		box := ui.Box(c).FillWidth().Height(t.Space(20)).
-			Radius(t.Radius).Background(t.SurfaceHover).Center()
+			Radius(t.Radius).Background(t.SurfaceHover).Border(1, t.Border).Center()
 		box.Children(func() {
 			ant.Spinner(c, ant.SpinnerCenter(), ant.SpinnerTip("正在保存"))
 		})
@@ -366,20 +381,14 @@ func SpinDemo(c *ui.Context) {
 
 // sample:overlay
 func OverlayDemo(c *ui.Context) {
-	t := c.Theme()
-	row := ui.Row(c).Gap(t.Space(3)).AlignItems(ui.Center).Wrap()
+	row := ui.Row(c).Gap(c.Theme().Space(3)).AlignItems(ui.Center).Wrap()
 	removed := ui.Local(row, "ant.sample.feedback.removed", func() bool { return false })
+	// 只放一个最基本的 Tooltip：长文案换行与自定义底色各有专属示例
+	// （「长文提示」「彩色提示」），混在这里会让本示例焦点从 Popconfirm 偏移。
 	row.Children(func() {
 		ant.Tooltip(c, "删除后不可恢复", func() {
 			ant.Button(c, "悬停提示")
 		})
-		ant.Tooltip(c, "这是一段较长的提示文案，超过最大宽度后会自动换行展示。",
-			func() {
-				ant.Button(c, "长文案提示")
-			}, ant.TooltipMaxWidthDIP(160))
-		ant.Tooltip(c, "自定义底色", func() {
-			ant.Button(c, "主色气泡")
-		}, ant.TooltipColor(t.Accent))
 		ant.Popconfirm(c, "确定删除这一项？", func(c *ui.Context) ui.Element {
 			return ant.Button(c, "删除", ant.Danger())
 		},
@@ -413,9 +422,8 @@ func DrawerDemo(c *ui.Context) {
 
 // sample:popover
 func PopoverDemo(c *ui.Context) {
-	host := ui.Column(c).FillWidth().Gap(c.Theme().Space(3))
+	host := ui.Column(c).FillWidth()
 	open := ui.Local(host, "ant.sample.feedback.popover", func() bool { return false })
-	chosen := ui.Local(host, "ant.sample.feedback.menu", func() string { return "" })
 	host.Children(func() {
 		ant.Popover(c, func() {
 			if ant.Button(c, "显示气泡").Clicked() {
@@ -423,9 +431,21 @@ func PopoverDemo(c *ui.Context) {
 			}
 		}, open, func() {
 			ant.Paragraph(c, "这是 Popover 的气泡内容。")
+			ant.Paragraph(c, "点击气泡外部或按 Esc 关闭。", ant.TextSecondary())
 		})
+	})
+}
+
+// /sample
+
+// sample:contextmenu
+func ContextMenuDemo(c *ui.Context) {
+	host := ui.Column(c).FillWidth().Gap(c.Theme().Space(3))
+	chosen := ui.Local(host, "ant.sample.feedback.menu", func() string { return "" })
+	host.Children(func() {
+		// 右键（或菜单键）目标行：铺满宽度，整行都可触发。
 		ant.ContextMenu(c, func() {
-			box := ui.Box(c).Padding(c.Theme().Space(3)).Radius(c.Theme().Radius).
+			box := ui.Box(c).FillWidth().Padding(c.Theme().Space(3)).Radius(c.Theme().Radius).
 				Background(c.Theme().SurfaceHover)
 			box.Children(func() { ui.Text(c, "右键这一行打开菜单") })
 		}, []ant.ContextMenuItem{
@@ -595,15 +615,21 @@ func DrawerWidthDemo(c *ui.Context) {
 	// FillWidth + Row 包裹：与首个抽屉示例一致（按钮左对齐、自然宽度），
 	// 否则 Column 直接子级按钮会被拉满整卡或整块居中。
 	col := ui.Column(c).FillWidth()
-	open := ui.Local(col, "ant.sample.feedback.drawerwidth", func() bool { return false })
+	narrow := ui.Local(col, "ant.sample.feedback.drawernarrow", func() bool { return false })
+	wide := ui.Local(col, "ant.sample.feedback.drawerwide", func() bool { return false })
 	col.Children(func() {
-		row := ui.Row(c)
+		row := ui.Row(c).Gap(c.Theme().Space(2))
 		row.Children(func() {
-			ant.Button(c, "打开抽屉", ant.Primary(), ant.OnClick(func() { *open = true }))
+			ant.Button(c, "窄抽屉（20）", ant.Primary(), ant.OnClick(func() { *narrow = true }))
+			ant.Button(c, "默认宽度", ant.OnClick(func() { *wide = true }))
 		})
-		ant.Drawer(c, open, "详情", func() {
-			ui.Text(c, "宽抽屉内容区").TextColor(c.Theme().Text)
-		}, ant.DrawerWidth(80))
+		// DrawerWidth 以间距单位计：20 单位（80px）的窄抽屉；不传则取默认宽度（约 378px）。
+		ant.Drawer(c, narrow, "窄抽屉", func() {
+			ui.Text(c, "DrawerWidth(20)：适合放筛选条件或简要信息。").TextColor(c.Theme().Text)
+		}, ant.DrawerWidth(20))
+		ant.Drawer(c, wide, "默认宽度", func() {
+			ui.Text(c, "未传 DrawerWidth 时使用默认宽度。").TextColor(c.Theme().Text)
+		})
 	})
 }
 
@@ -747,9 +773,13 @@ func TooltipLongDemo(c *ui.Context) {
 
 // sample:spincenter
 func SpinCenterDemo(c *ui.Context) {
-	col := ui.Column(c).FillWidth().Height(c.Theme().Space(30)).
-		AlignItems(ui.Center).Justify(ui.Center)
-	col.Children(func() {
+	t := c.Theme()
+	// 与「加载中」的矮容器拉开差异：这里是一块占满预览区大半高度的面板，
+	// 模拟整块内容区（表格 / 列表）加载时的居中加载态。
+	panel := ui.Column(c).FillWidth().Height(t.Space(50)).
+		AlignItems(ui.Center).Justify(ui.Center).
+		Radius(t.Radius).Background(t.SurfaceHover).Border(1, t.Border)
+	panel.Children(func() {
 		ant.Spinner(c, ant.SpinnerCenter(), ant.SpinnerTip("加载中…"))
 	})
 }
@@ -921,21 +951,25 @@ func MessageKeyDemo(c *ui.Context) {
 	col := ui.Column(c).FillWidth()
 	step := ui.Local(col, "ant.sample.feedback.msgkey", func() int { return 0 })
 	col.Children(func() {
-		// 相同 key 的提示就地更新（上传进度），完成后用 MessageDismiss 按 key 关闭。
-		ant.Button(c, "推进上传状态", ant.OnClick(func() {
-			switch *step {
-			case 0:
-				*step = 1
-				ant.Message(c, "上传中…", ant.MessageKey("upload"), ant.MessageDuration(-1))
-			case 1:
-				*step = 2
-				ant.Message(c, "上传完成", ant.MessageKey("upload"), ant.MessageType(ant.StatusSuccess))
-			default:
-				*step = 0
-				ant.MessageDismiss(c, "upload")
-			}
-		}))
-		ant.Button(c, "关闭全部提示", ant.OnClick(func() { ant.MessageDismissAll(c) }))
+		// 两个按钮横排：与同页其它示例的左对齐行一致，上下堆叠会让这一卡显得散。
+		row := ui.Row(c).Gap(c.Theme().Space(2))
+		row.Children(func() {
+			// 相同 key 的提示就地更新（上传进度），完成后用 MessageDismiss 按 key 关闭。
+			ant.Button(c, "推进上传状态", ant.OnClick(func() {
+				switch *step {
+				case 0:
+					*step = 1
+					ant.Message(c, "上传中…", ant.MessageKey("upload"), ant.MessageDuration(-1))
+				case 1:
+					*step = 2
+					ant.Message(c, "上传完成", ant.MessageKey("upload"), ant.MessageType(ant.StatusSuccess))
+				default:
+					*step = 0
+					ant.MessageDismiss(c, "upload")
+				}
+			}))
+			ant.Button(c, "关闭全部提示", ant.OnClick(func() { ant.MessageDismissAll(c) }))
+		})
 	})
 }
 
@@ -961,6 +995,24 @@ func FloatTypeDemo(c *ui.Context) {
 	ant.FloatButton(c, ant.FloatType(ant.FloatTypePrimary), ant.FloatIcon(ant.QuestionCircle),
 		ant.FloatTooltip("主色实底"), ant.FloatOffset(6, 24))
 	ant.FloatButton(c, ant.FloatDisabled(), ant.FloatTooltip("禁用状态"))
+}
+
+// /sample
+
+// sample:watermarkbasic
+func WatermarkBasicDemo(c *ui.Context) {
+	// 水印只覆盖内容自身的矩形：内容区给定高度（24 单位）并留内边距，
+	// 才能看到多行交错平铺；只包一张卡片时水印只能落一行。
+	ant.Watermark(c, "内部资料", func() {
+		host := ui.Column(c).FillWidth().Height(c.Theme().Space(24)).
+			Padding(c.Theme().Space(2)).Justify(ui.Center)
+		host.Children(func() {
+			ant.Card(c, "季度报告", func() {
+				ant.Paragraph(c, "水印平铺在内容上方，不拦截点击与输入。", ant.TextSecondary())
+				ant.Button(c, "下载报告", ant.Primary(), ant.Size(ant.Small))
+			})
+		})
+	})
 }
 
 // /sample

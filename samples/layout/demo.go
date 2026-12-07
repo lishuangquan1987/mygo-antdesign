@@ -30,7 +30,7 @@ func Demo() samples.WidgetDemo {
 			},
 			{
 				Title:       "Flex 弹性布局",
-				Description: "主轴对齐、交叉轴对齐、间距与换行。",
+				Description: "SpaceBetween 页头 + 带间距的筛选行。",
 				Code:        samples.Extract(demoSrc, "flex"),
 				View:        FlexDemo,
 			},
@@ -287,10 +287,14 @@ func FlexDemo(c *ui.Context) {
 
 // sample:grid
 func GridDemo(c *ui.Context) {
+	t := c.Theme()
 	grid := ant.Grid(c, ant.GridColumns(3))
 	grid.Children(func() {
 		for _, name := range []string{"概览", "明细", "统计"} {
-			ant.Title(c, name, ant.H5)
+			// 每格加浅底色块：Grid 自身不画边框，只有三段标题时看不出三等分的格子。
+			cell := ui.Box(c).FillWidth().Padding(t.Space(3)).Radius(t.Radius).
+				Background(t.SurfaceHover).Center()
+			cell.Children(func() { ant.Title(c, name, ant.H5) })
 		}
 	})
 }
@@ -324,17 +328,20 @@ func FloatButtonDemo(c *ui.Context) {
 	host := ui.Column(c).FillWidth()
 	count := ui.Local(host, "ant.sample.layout.float", func() int { return 0 })
 	host.Children(func() {
-		ant.Paragraph(c, "悬浮按钮固定在窗口右下角（右 24 / 下 48），默认白底描边 + File 图标。")
+		ant.Paragraph(c, "悬浮按钮固定在窗口右下角（默认右 24 / 下 48），默认白底描边 + File 图标。")
 		ant.Paragraph(c, "点击次数："+strconv.Itoa(*count), ant.TextSecondary())
+		// 三枚按钮在同一列纵向错开。悬浮按钮是窗口级浮层：同一页里其它示例的
+		// 悬浮按钮（反馈组的右 6 / 下 12 与下 24、回到顶部的右 18 / 下 12）也
+		// 落在右下角，这里从下 36 起每 12 单位（48px > 40px 按钮高）一枚，互不重叠。
 		// 基本：默认类型 + 气泡提示；点击计数。
 		ant.FloatButton(c, ant.FloatOnClick(func() { *count++ }), ant.FloatTooltip("帮助"),
-			ant.FloatOffset(14, 12))
+			ant.FloatOffset(6, 36))
 		// 类型：primary 主色实底。
 		ant.FloatButton(c, ant.FloatPrimary(), ant.FloatIcon(ant.QuestionCircle), ant.FloatOnClick(func() { *count++ }),
-			ant.FloatOffset(24, 12))
+			ant.FloatOffset(6, 48))
 		// 形状：square + 文字内容（仅 square 支持 content）。
 		ant.FloatButton(c, ant.FloatShape(ant.FloatShapeSquare), ant.FloatContent("HELP"), ant.FloatOnClick(func() { *count++ }),
-			ant.FloatOffset(34, 12))
+			ant.FloatOffset(6, 60))
 	})
 }
 

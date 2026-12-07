@@ -37,6 +37,13 @@ func Demo() samples.WidgetDemo {
 				Page:        "Tabs",
 			},
 			{
+				Title:       "下拉菜单",
+				Description: "Dropdown 菜单项、分隔线与危险项。",
+				Code:        samples.Extract(demoSrc, "dropdown"),
+				View:        DropdownDemo,
+				Page:        "Dropdown",
+			},
+			{
 				Title:       "下拉禁用",
 				Description: "禁用的下拉触发器，菜单不可唤出。",
 				Code:        samples.Extract(demoSrc, "dropdowndisabled"),
@@ -44,14 +51,8 @@ func Demo() samples.WidgetDemo {
 				Page:        "Dropdown",
 			},
 			{
-				Title:       "下拉菜单",
-				Description: "Dropdown 菜单项、分隔线与危险项。",
-				Code:        samples.Extract(demoSrc, "dropdown"),
-				View:        DropdownDemo,
-			},
-			{
 				Title:       "分页器",
-				Description: "超过 7 页自动折叠为「1 2 3 4 … N」窗口。",
+				Description: "页码窗口折叠为 1 2 3 4 5 … N。",
 				Code:        samples.Extract(demoSrc, "pagination"),
 				View:        PaginationDemo,
 			},
@@ -311,7 +312,8 @@ func TabsCardDemo(c *ui.Context) {
 
 // sample:dropdown
 func DropdownDemo(c *ui.Context) {
-	row := ui.Row(c).Gap(c.Theme().Space(2))
+	// FillWidth：触发器靠左起排（Row 不再按内容宽度被卡片居中）。
+	row := ui.Row(c).FillWidth().Gap(c.Theme().Space(2))
 	picked := ui.Local(row, "ant.sample.nav.picked", func() string { return "" })
 	row.Children(func() {
 		// 基本：默认悬停弹出；触发按钮为 default 型 + 下拉箭头；菜单项可带图标。
@@ -434,7 +436,7 @@ func SidebarIconsDemo(c *ui.Context) {
 
 // sample:dropdowndisabled
 func DropdownDisabledDemo(c *ui.Context) {
-	row := ui.Row(c).Gap(c.Theme().Space(2))
+	row := ui.Row(c).FillWidth().Gap(c.Theme().Space(2))
 	row.Children(func() {
 		ant.Dropdown(c, "更多操作", []ant.MenuItem{
 			{Label: "编辑"},
@@ -522,7 +524,7 @@ func PaginationDisabledDemo(c *ui.Context) {
 
 // sample:dropdowndisableditem
 func DropdownDisabledItemDemo(c *ui.Context) {
-	row := ui.Row(c).Gap(c.Theme().Space(2))
+	row := ui.Row(c).FillWidth().Gap(c.Theme().Space(2))
 	row.Children(func() {
 		ant.Dropdown(c, "更多操作", []ant.MenuItem{
 			{Label: "编辑"},
@@ -834,9 +836,13 @@ func SidebarSVGIconDemo(c *ui.Context) {
 // sample:dropdowndelay
 func DropdownDelayDemo(c *ui.Context) {
 	// 悬停 600ms 后才弹出（antd mouseEnterDelay），避免快速划过时频繁弹出。
-	ant.Dropdown(c, "悬停 600ms 后弹出", []ant.MenuItem{
-		{Label: "编辑"}, {Separator: true}, {Label: "删除", Danger: true},
-	}, ant.DropdownDelay(600*time.Millisecond))
+	// 根为 FillWidth 的 Row：与其它下拉示例一致，触发器靠左。
+	row := ui.Row(c).FillWidth()
+	row.Children(func() {
+		ant.Dropdown(c, "悬停 600ms 后弹出", []ant.MenuItem{
+			{Label: "编辑"}, {Separator: true}, {Label: "删除", Danger: true},
+		}, ant.DropdownDelay(600*time.Millisecond))
+	})
 }
 
 // /sample

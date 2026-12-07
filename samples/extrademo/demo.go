@@ -44,17 +44,18 @@ func Demo() samples.WidgetDemo {
 				Page:        "Cascader",
 			},
 			{
+				Title:       "树形下拉选择",
+				Description: "TreeSelect 触发器展开树形浮层，选中节点后收起。",
+				Code:        samples.Extract(demoSrc, "treeselect"),
+				View:        TreeSelectDemo,
+				Page:        "TreeSelect",
+			},
+			{
 				Title:       "树选择禁用",
 				Description: "禁用的树形下拉，选中部门保持可见。",
 				Code:        samples.Extract(demoSrc, "treeselectdisabled"),
 				View:        TreeSelectDisabledDemo,
 				Page:        "TreeSelect",
-			},
-			{
-				Title:       "树形下拉选择",
-				Description: "TreeSelect 触发器展开树形浮层，选中节点后收起。",
-				Code:        samples.Extract(demoSrc, "treeselect"),
-				View:        TreeSelectDemo,
 			},
 			{
 				Title:       "上传",
@@ -82,7 +83,7 @@ func Demo() samples.WidgetDemo {
 				Page:        "Tag",
 			},
 			{
-				Title:       "只读评分",
+				Title:       "禁用评分",
 				Description: "Rating 禁用后展示评分但不响应点击。",
 				Code:        samples.Extract(demoSrc, "ratereadonly"),
 				View:        RateReadonlyDemo,
@@ -188,7 +189,7 @@ func Demo() samples.WidgetDemo {
 			},
 			{
 				Title:       "默认展开树",
-				Description: "TreeDefaultExpand 初始展开全部层级。",
+				Description: "TreeDefaultExpand 初始展开全部层级，并演示选中态（TreeSelected 高亮当前节点）。",
 				Code:        samples.Extract(demoSrc, "treedefault"),
 				View:        TreeDefaultDemo,
 				Page:        "Tree",
@@ -202,7 +203,7 @@ func Demo() samples.WidgetDemo {
 			},
 			{
 				Title:       "多文件上传",
-				Description: "UploadMultiple + UploadMaxCount 限制数量与类型；UploadOpenDialog 注入文件选择（示例中直接返回假路径）。",
+				Description: "UploadMultiple + UploadMaxCount 限制数量与类型；UploadOpenDialog 注入文件选择。",
 				Code:        samples.Extract(demoSrc, "uploadmulti"),
 				View:        UploadMultiDemo,
 				Page:        "Upload",
@@ -554,9 +555,8 @@ func ColorPanelDemo(c *ui.Context) {
 	col := ui.Column(c).FillWidth()
 	colr := ui.Local(col, "ant.sample.ant.colorpanel", func() ui.Color { return ui.Hex("#722ed1") })
 	col.Children(func() {
-		// 面板宽度固定（240px）：与同页「颜色选择器」示例一致做水平居中，
-		// 否则贴左会留下约 690px 单边空白、两张卡片视觉重心左右跳。
-		row := ui.Row(c).FillWidth().Justify(ui.Center)
+		// 面板宽度固定（240px），靠左放置：与同页其它示例共用左对齐基准。
+		row := ui.Row(c).FillWidth()
 		row.Children(func() { ant.ColorPanel(c, colr) })
 	})
 }
@@ -749,10 +749,10 @@ func UploadMultiDemo(c *ui.Context) {
 		ant.Upload(c, files,
 			ant.UploadMultiple(),
 			ant.UploadMaxCount(3),
-			ant.UploadAcceptHint("PNG / JPG"),
+			// AcceptHint 同时充当类型与数量提示，不再另传 UploadHint 重复一遍。
+			ant.UploadAcceptHint("支持 PNG / JPG，最多 3 张"),
 			ant.UploadExtensions([]string{".png", ".jpg"}),
-			ant.UploadHint("最多 3 张，PNG / JPG"),
-			// UploadOpenDialog：注入文件选择（示例中直接返回假路径，不打开系统对话框）。
+			// UploadOpenDialog：注入文件选择（示例里不打开系统对话框，直接返回示例路径）。
 			ant.UploadOpenDialog(func() []string { return []string{"/tmp/demo.png", "/tmp/demo2.png"} }),
 		)
 	})

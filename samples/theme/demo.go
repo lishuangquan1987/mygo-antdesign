@@ -69,20 +69,21 @@ func Demo() samples.WidgetDemo {
 
 // sample:sub
 func SubDemo(c *ui.Context) {
-	row := ui.Row(c).FillWidth().Gap(c.Theme().Space(3)).AlignItems(ui.Start)
+	// 左：固定亮色 + 标准密度；右：局部暗色 + 紧凑密度。
+	// Stretch + FillHeight：两张卡片等高，右卡内容多时不会出现一高一低。
+	row := ui.Row(c).FillWidth().Gap(c.Theme().Space(3)).AlignItems(ui.Stretch)
 	row.Children(func() {
-		// 左：窗口主题（亮 / 标准）；右：局部暗色 + 紧凑密度。
 		ant.Sub(c, ant.Light()).FillWidth().Grow(1).Children(func() {
-			ant.Card(c, "窗口主题", func() {
-				ant.Paragraph(c, "这一列沿用 Apply 设定的主题。")
+			ant.Card(c, "亮色主题", func() {
+				ant.Paragraph(c, "这一列固定为亮色主题。")
 				ant.Button(c, "确定", ant.Primary())
-			})
+			}).FillHeight()
 		})
 		ant.Sub(c, ant.Dark(ant.WithDensity(ant.Compact))).FillWidth().Grow(1).Children(func() {
 			ant.Card(c, "局部主题", func() {
 				ant.Paragraph(c, "这一列用 Sub 指定暗色 + 紧凑密度。")
 				ant.Button(c, "确定", ant.Primary())
-			})
+			}).FillHeight()
 		})
 	})
 }

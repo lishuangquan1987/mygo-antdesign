@@ -99,7 +99,19 @@ func Calendar(c *ui.Context, date *time.Time, opts ...ControlOption) ui.Element 
 //
 //	ant.TokenField(c, &app.tags, []string{"Go", "GUI", "Ant Design"})
 func TokenField(c *ui.Context, tokens *[]string, suggestions []string, opts ...ControlOption) ui.Element {
-	return applyControlOpts(ui.TokenField(c, tokens, suggestions), opts)
+	cfg := &controlConfig{}
+	for _, o := range opts {
+		if o != nil {
+			o(cfg)
+		}
+	}
+	el := ui.TokenField(c, tokens, suggestions)
+	applyControl(el, cfg)
+	if cfg.disabled {
+		// antd Select tags 禁用：浅灰底 + colorTextDisabled（原生只做元素级禁用）。
+		el.Background(internal.FillDisabled(c.Theme())).TextColor(internal.TextDisabled(c.Theme()))
+	}
+	return el
 }
 
 // EditableText 原位重命名文本（antd Typography editable）：

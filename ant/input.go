@@ -65,6 +65,7 @@ func inputFrame(c *ui.Context, t *ui.Theme, cfg *controlConfig) ui.Element {
 		Background(t.Surface).
 		AlignItems(ui.Center).
 		Gap(t.Space(1))
+	joinRadius(el, t.Radius)
 	if cfg.disabled {
 		el.Background(internal.FillDisabled(t)).Border(1, t.Border)
 	} else {
@@ -322,6 +323,7 @@ func TextArea(c *ui.Context, value *string, opts ...ControlOption) ui.Element {
 			Radius(t.Radius).
 			Background(t.Surface).
 			AlignItems(ui.Start)
+		joinRadius(el, t.Radius)
 		if cfg.disabled {
 			el.Background(internal.FillDisabled(t)).Border(1, t.Border)
 		} else {
@@ -503,6 +505,7 @@ func NumberInput(c *ui.Context, value *float64, opts ...ControlOption) ui.Elemen
 		Padding(0, t.Space(1), 0, internal.InputPaddingX(t, cfg.size)).
 		Radius(t.Radius).Background(t.Surface).
 		AlignItems(ui.Center).Gap(t.Space(1))
+	joinRadius(frame, t.Radius)
 	if cfg.disabled {
 		frame.Background(internal.FillDisabled(t)).Border(1, t.Border)
 	} else {

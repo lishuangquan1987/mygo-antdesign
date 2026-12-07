@@ -84,11 +84,13 @@ func checkboxFace(c *ui.Context, t *ui.Theme, cfg *controlConfig, checked, mixed
 		case checked:
 			Icon(c, Check, IconSizeDIP(t.Space(2.5)), IconColor(fg))
 		case mixed:
+			// antd indeterminate：主色描边 + 中央 8×8 圆角主色方块（::after scale(1)）。
+			box.Border(1, t.Accent)
 			dot := t.Accent
 			if cfg.disabled {
 				dot = internal.TextDisabled(t)
 			}
-			ui.Box(c).Size(t.Space(2), t.Space(2)).Background(dot)
+			ui.Box(c).Size(t.Space(2), t.Space(2)).Radius(t.Space(0.5)).Background(dot)
 		}
 	})
 	return box

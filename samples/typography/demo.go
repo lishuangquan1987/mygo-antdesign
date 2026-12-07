@@ -25,7 +25,7 @@ func Demo() samples.WidgetDemo {
 		Samples: []samples.Sample{
 			{
 				Title:       "基本",
-				Description: "文档样例：标题、段落、行内代码、键盘样式与超链接混排。",
+				Description: "文档样例：标题、段落与键盘样式混排。",
 				Code:        samples.Extract(demoSrc, "basic"),
 				View:        Basic,
 				Page:        "Paragraph",
@@ -89,7 +89,9 @@ func Basic(c *ui.Context) {
 
 // sample:titles
 func Titles(c *ui.Context) {
-	col := ui.Column(c).FillWidth().Gap(c.Theme().Space(1))
+	// Gap(3)：对齐 antd 标题的 0.5em 下边距（16px 字号 → 8px；38px → 19px），
+	// 各级标题之间比默认 1 单位更接近 antd 文档的疏密。
+	col := ui.Column(c).FillWidth().Gap(c.Theme().Space(3))
 	col.Children(func() {
 		ant.Title(c, "h1. Ant Design", ant.H1)
 		ant.Title(c, "h2. Ant Design", ant.H2)

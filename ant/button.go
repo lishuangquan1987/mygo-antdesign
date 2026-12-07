@@ -216,6 +216,7 @@ func Button(c *ui.Context, label string, opts ...ControlOption) ui.Element {
 	case ShapeRound:
 		el.Radius(h / 2)
 	}
+	joinRadius(el, internal.ControlRadius(t, cfg.size))
 
 	// 即时模式状态：每帧查询 hover / pressed 后取对应颜色。
 	bg, fg, border := pal.Bg, pal.Fg, pal.Border

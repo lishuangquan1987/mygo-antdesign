@@ -24,7 +24,8 @@ func triggerBox(c *ui.Context, t *ui.Theme, text string, isPlaceholder bool, cfg
 		// antd 的下拉触发器是行内控件（约 200–240px），这里取内容宽 + 最小 200px。
 		AlignSelf(ui.Start).
 		Gap(t.Space(2)).
-		Justify(ui.SpaceBetween).
+		Justify(ui.SpaceBetween)
+	joinRadius(el, t.Radius).
 		AlignItems(ui.Center)
 	if cfg.label != "" {
 		el.Label(cfg.label)

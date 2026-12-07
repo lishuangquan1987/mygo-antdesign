@@ -108,6 +108,33 @@ type compactCell struct {
 	grow bool
 }
 
+// compactJoin 记录正在构建的紧凑组合子项的位置（构建期同步设置），让 Button /
+// 输入框 / 选择类触发器把接缝一侧的圆角改为直角——只靠外层裁切无法去掉子项自身
+// 的圆角描边，否则接缝处会露出两个圆角形成的缺口。
+type joinPos uint8
+
+const (
+	joinNone joinPos = iota
+	joinFirst
+	joinMiddle
+	joinLast
+)
+
+var compactJoin joinPos
+
+// joinRadius 按紧凑组合位置收口圆角：首项只留左侧圆角、末项只留右侧、中间项直角。
+func joinRadius(el ui.Element, r float32) ui.Element {
+	switch compactJoin {
+	case joinFirst:
+		return el.Radius(r, 0, 0, r)
+	case joinLast:
+		return el.Radius(0, r, r, 0)
+	case joinMiddle:
+		return el.Radius(0)
+	}
+	return el
+}
+
 func compactGroup(c *ui.Context, cells []compactCell) ui.Element {
 	t := c.Theme()
 	row := ui.Row(c).AlignItems(ui.Stretch)
@@ -129,7 +156,18 @@ func compactGroup(c *ui.Context, cells []compactCell) ui.Element {
 			default:
 				box.Radius(0).Clip()
 			}
+			switch {
+			case i == 0 && i == len(cells)-1:
+				compactJoin = joinNone
+			case i == 0:
+				compactJoin = joinFirst
+			case i == len(cells)-1:
+				compactJoin = joinLast
+			default:
+				compactJoin = joinMiddle
+			}
 			box.Children(cell.fn)
+			compactJoin = joinNone
 		}
 	})
 	return row

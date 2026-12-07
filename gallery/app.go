@@ -43,6 +43,7 @@ type Gallery struct {
 	fontSize  float32 // 0 表示跟随密度（标准 14 / 紧凑 13）
 	size      gallerySize
 	selected  string                     // 当前展示的控件名
+	revealed  string                     // 已滚入视野的侧栏项（切页帧 ScrollIntoView 用）
 	codeTab   int                        // 对比模式下当前展示的示例下标
 	query     string                     // 侧栏搜索词
 	collapsed map[samples.Category]bool  // 侧栏分类折叠状态（nil 表示全部展开）
@@ -439,7 +440,10 @@ func (g *Gallery) demoCard(c *ui.Context, page string, index int, s samples.Samp
 					// 不能用 Column.Center()/MinHeight 固定高度——内容更高时
 					// justify 给负偏移，内容溢出卡片而卡片高度不增长，
 					// 表现为滚动到极限仍有半张卡片看不见。
-					host := ui.Column(c).FillWidth().Shrink(0).AlignItems(ui.Center)
+					// 预览宿主左对齐（对齐 antd demo 预览区：内容从左上开始排布，
+					// 窄示例不居中），高度完全由内容决定；不能用 Column.Center() /
+					// MinHeight 固定高度——内容更高时 justify 给负偏移，内容溢出卡片。
+					host := ui.Column(c).FillWidth().Shrink(0).AlignItems(ui.Start)
 					host.Children(func() {
 						s.View(c)
 					})

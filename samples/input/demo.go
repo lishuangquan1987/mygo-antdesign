@@ -32,7 +32,7 @@ func Demo() samples.WidgetDemo {
 			},
 			{
 				Title:       "多行文本",
-				Description: "TextArea 指定行数，带占位提示。",
+				Description: "默认行数与占位提示。",
 				Code:        samples.Extract(demoSrc, "textarea"),
 				View:        TextAreaDemo,
 			},
@@ -56,7 +56,7 @@ func Demo() samples.WidgetDemo {
 			},
 			{
 				Title:       "表单",
-				Description: "Form 标签列对齐，带必填星号、帮助与错误文字。",
+				Description: "纵向标签 + 必填星号 + 错误文字。",
 				Code:        samples.Extract(demoSrc, "form"),
 				View:        FormDemo,
 			},
@@ -429,7 +429,8 @@ func TextAreaDemo(c *ui.Context) {
 	col := ui.Column(c).FillWidth()
 	bio := ui.Local(col, "ant.sample.input.bio", func() string { return "" })
 	col.Children(func() {
-		ant.TextArea(c, bio, ant.TextAreaRows(3), ant.Placeholder("介绍一下自己"))
+		// 不传 TextAreaRows：使用默认的 3 行高度（行数见「多行行数」示例）。
+		ant.TextArea(c, bio, ant.Placeholder("介绍一下自己"))
 	})
 }
 
@@ -563,8 +564,8 @@ func ColorDemo(c *ui.Context) {
 	host.Children(func() {
 		ant.ColorPicker(c, col)
 		ant.Paragraph(c, "色块可展开取色面板；也可直接使用常驻面板：", ant.TextSecondary())
-		// 面板宽度固定，居中放置避免偏左、右侧留白失衡。
-		panel := ui.Row(c).FillWidth().Justify(ui.Center)
+		// 常驻面板靠左：与同页其它示例共用左对齐基准。
+		panel := ui.Row(c).FillWidth()
 		panel.Children(func() { ant.ColorPanel(c, col) })
 	})
 }
@@ -843,8 +844,9 @@ func SearchSizeDemo(c *ui.Context) {
 	a := ui.Local(col, "ant.sample.input.ss1", func() string { return "" })
 	b := ui.Local(col, "ant.sample.input.ss2", func() string { return "" })
 	col.Children(func() {
-		ant.SearchInput(c, a, ant.Size(ant.Small), ant.Placeholder("小搜索框"))
-		ant.SearchInput(c, b, ant.Size(ant.Large), ant.Placeholder("大搜索框"))
+		// 固定宽度（40 单位）：两档尺寸只比高度差不比宽度，并排时一眼可辨。
+		ant.SearchInput(c, a, ant.Size(ant.Small), ant.Placeholder("小搜索框")).Width(c.Theme().Space(40))
+		ant.SearchInput(c, b, ant.Size(ant.Large), ant.Placeholder("大搜索框")).Width(c.Theme().Space(40))
 	})
 }
 

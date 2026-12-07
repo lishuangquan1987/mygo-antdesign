@@ -11,6 +11,7 @@ import (
 	"strings"
 	"testing"
 
+	_ "github.com/egoist/mygo/locales/zh-Hans"
 	"github.com/egoist/mygo/ui"
 
 	"github.com/lishuangquan1987/mygo-antdesign/ant"
@@ -88,6 +89,8 @@ func TestControlScreenshots(t *testing.T) {
 			page.Children(func() { s(c) })
 		}
 		tt := ui.NewTester(view, 480, 360)
+		// 与 Gallery 一致：原生控件文案 / 日期格式随 MyGo 的 zh-Hans。
+		tt.SetLocale("zh-Hans")
 		tt.Frame()
 		img := tt.Image()
 		if img == nil {

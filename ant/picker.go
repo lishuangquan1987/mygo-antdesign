@@ -80,7 +80,8 @@ func wrapPicker(c *ui.Context, build func() ui.Element, opts []ControlOption) ui
 		el.Label(cfg.label)
 	}
 	if cfg.disabled {
-		el.Disabled(true)
+		// antd 禁用：浅灰底（colorBgContainerDisabled）+ colorTextDisabled，与 TextInput 一致。
+		el.Disabled(true).Background(internal.FillDisabled(t)).TextColor(internal.TextDisabled(t))
 	}
 	if cfg.readonly {
 		el.ReadOnly(true)

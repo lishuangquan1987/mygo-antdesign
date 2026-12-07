@@ -164,6 +164,12 @@ func (g *Gallery) navItem(c *ui.Context, name string, selected bool) {
 		// antd Menu 选中底 controlItemBgActive = colorPrimaryBg（主色浅底），
 		// 比 MyGo 默认 Selection（25% 主色）更浅，主色文字对比度更高。
 		item.Background(ant.SelectionBg(t))
+		// 切页后的那一帧把选中项滚入视野（搜索 / 深链 / 上一页下一页导航时
+		// 选中项可能在目录首屏之外）；只在切换帧调用，否则用户无法手动滚离。
+		if g.revealed != name {
+			item.ScrollIntoView()
+			g.revealed = name
+		}
 	} else if item.Hovered() {
 		item.Background(t.SurfaceHover)
 	}

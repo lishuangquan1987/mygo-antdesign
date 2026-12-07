@@ -54,6 +54,7 @@ func selectCore(c *ui.Context, selected *string, groups []SelectGroup, opts ...C
 		AlignItems(ui.Center).
 		Justify(ui.SpaceBetween).
 		Gap(t.Space(1))
+	joinRadius(sel.Trigger, t.Radius)
 	// 聚焦（含展开中）：主色描边 + 2px 10% 光环（antd activeOutlineColor）。
 	if !cfg.disabled && sel.Trigger.Focused() {
 		col := inputStatusColor(t, controlStatus(cfg))

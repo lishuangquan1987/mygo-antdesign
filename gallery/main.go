@@ -5,6 +5,7 @@ import (
 	"log"
 
 	"github.com/egoist/mygo"
+	_ "github.com/egoist/mygo/locales/zh-Hans"
 	"github.com/egoist/mygo/ui"
 
 	samples "github.com/lishuangquan1987/mygo-antdesign/samples"
@@ -29,6 +30,10 @@ var version = "dev"
 
 func main() {
 	log.Printf("mygo-antdesign Gallery %s", version)
+
+	// 原生控件（日期 / 时间 / 月历 / 查找栏 / 编辑器）的文案与格式随 MyGo 的
+	// App Locale；ant 包自身的文案走 ant.Locale（默认已是中文）。
+	mygo.App.SetLocale("zh-Hans")
 
 	// 注册控件示例：新增控件时在此追加一行。
 	samples.Register(button.Demo())

@@ -59,7 +59,7 @@
     `CollapseOnChange`、`SidebarSVGIcon`、`DropdownDelay`、`StepsError`、`CarouselCurrent` /
     `CarouselOnChange`、`TableOf` + `TableSelectionOf`、`TableOnSort`、`RowJustify` / `RowAlign` / `RowWrap`、
     `FlexGrow` / `GridGap`、`DividerTextCenter`、`TextType`、`BackButton` / `ForwardButton`、`DiffView`、
-    `ScrollBoth`、`MarkdownSyntax`、`MeterRange`、`SelectOf` 等），控件页 102 → 103、示例 317 → 349。新增示例覆盖守卫
+    `ScrollBoth`、`MarkdownSyntax`、`MeterRange`、`SelectOf` 等），控件页 102 → 100、示例 317 → 351。新增示例覆盖守卫
     `tools/docsite/coverage_test.go`：每个导出构造函数与 Option 型导出都必须在示例或 Gallery 中有用法，
     白名单仅平台资源控件（`Video` / `WebView` / `NativeView`）与 `MarkdownLinkMenu`。
   - **删除重复控件（一个概念只留一个入口）**：`SearchField`（原生搜索框薄封装，与 `SearchInput`
@@ -103,6 +103,18 @@
       colorBgContainerDisabled 同色会让禁用 / 填充态在基线里「隐形」，贴边会裁掉首字）；
       「主题与本地化」分组补齐基线；修正 30 余处示例文案与演示不符、重复的 `sample:` 标记、
       备注复用姓名状态、文件树两条同名同时高亮等问题；分栏示例窗格改为白底面板。
+    - **Gallery 真实渲染路径逐页审查后的修正**：紧凑组合（`SpaceCompact` / `SearchInput` /
+      前置后置标签 / 选择类触发器）内子项按位置收口接缝侧圆角，不再在接缝处露出两个圆角
+      形成的缺口；`Alert` 图标改为 antd 默认的实心圆 + 白色字形；`Anchor` 改为左侧 2px 墨线 +
+      主色文字、无整行底色；`Timeline` 未指定颜色的节点此前因零值比较落空仍为主色，现为
+      灰色、末项主色；`Steps` 当前步之后的连接线为灰色（已完成步之后才为主色）；`Rating`
+      未选中星改为 colorFillContent 实心；环形 `Progress` 的 success / error 态用状态色勾 /
+      叉图标；`DateInput` / `TimeInput` / `TokenField` 禁用态补浅灰底与 colorTextDisabled；
+      `SplitPercent` / `SplitVerticalPercent` / `SplitVertical` 三个示例页并入「Split 分割面板」；
+      Gallery 预览区统一左对齐（对齐 antd demo），切页后侧栏自动滚动到当前项，示例页内专属
+      示例排在多控件组合片段之前；Gallery 与截图基线设置 MyGo Locale 为 zh-Hans（原生控件的
+      日期 / 时间 / 查找栏文案与格式随之为中文）；修正 30 余处示例文案与编排（基础示例排首位、
+      组合示例拆分、重复示例改为演示差异点、过期符号名等）。
   - **文档与契约**：godoc 修正幽灵名（`RadioGroupItem` / `RangeSliderDouble` / `ImageEl`）与
     失实描述（Table「antd v5」、Masonry 分配算法、BackTop 重复段、`Combobox` 误写「输入过滤」、
     `Autocomplete` 重复示例）；`Table` / `Badge` / `Combobox` / `Tree` / `Breadcrumbs` / `RangeSlider` /

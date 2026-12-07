@@ -245,11 +245,13 @@ func stepsIcon(c *ui.Context, t *ui.Theme, it StepItem, st StepStatus, cfg *step
 	return icon
 }
 
-// stepsRail 连接线（antd rail）：1px（点状 2px），已完成 / 当前为主色，等待为禁用色。
+// stepsRail 连接线（antd rail）：1px（点状 2px）；颜色按所在步的状态：
+// 已完成步之后的连接线为主色（已走过），当前步之后为 colorTextDisabled（尚未发生），
+// 出错步之后为 colorError。
 func stepsRail(c *ui.Context, t *ui.Theme, st StepStatus, cfg *stepsConfig, vertical bool) ui.Element {
 	color := internal.TextDisabled(t)
 	switch st {
-	case StepFinish, StepProcess:
+	case StepFinish:
 		color = t.Accent
 	case StepError:
 		color = t.Danger

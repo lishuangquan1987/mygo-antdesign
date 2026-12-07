@@ -519,14 +519,11 @@ func Timeline(c *ui.Context, items []TimelineItem, opts ...TimelineOption) ui.El
 				// 左列：节点 + 向下连接线（最后一项不画线）。
 				rail := ui.Column(c).Width(t.Space(3)).AlignItems(ui.Center)
 				rail.Children(func() {
+					// antd 6：Timeline 是 type="dot" 的 Steps 且 current 指向最后一项，
+					// 未指定颜色的节点一律 finish（主色）；灰色等语义色须显式指定。
 					dotColor := it.Color
-					if dotColor == "" || dotColor == TimelineDefault {
-						// antd：未指定颜色的节点为灰色，最后一项（最新）为主色。
-						if i == len(items)-1 {
-							dotColor = TimelineBlue
-						} else {
-							dotColor = TimelineGray
-						}
+					if dotColor == "" {
+						dotColor = TimelineDefault
 					}
 					dot := ui.Box(c).Size(t.Space(2.5), t.Space(2.5)).
 						Radius(t.Space(1.25)).

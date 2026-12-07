@@ -258,7 +258,7 @@ func Demo() samples.WidgetDemo {
 			},
 			{
 				Title:       "金色与青色标签",
-				Description: "TagGold / TagCyan 扩展色系。",
+				Description: "TagGold / TagCyan / TagMagenta 扩展色系（淡底 + 深字 + 淡描边）。",
 				Code:        samples.Extract(demoSrc, "taggold"),
 				View:        TagGoldDemo,
 				Page:        "Tag",

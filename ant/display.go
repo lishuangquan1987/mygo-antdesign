@@ -42,8 +42,9 @@ func tagPal(t *ui.Theme, col tagColor) tagPalette {
 	case tagColorPrimary:
 		return tagPalette{BgColor(t, t.Accent), t.Accent, BorderColor(t, t.Accent)}
 	case tagColorMagenta:
-		// antd magenta-6 / -1；从 Danger 与 Warning 混出洋红调。
-		m := t.Danger.Mix(t.Accent, 0.45) // 洋红 = 红 + 蓝（antd magenta-6 #eb2f96）
+		// antd magenta-6（#eb2f96）≈ 洋红 = 紫 + 红；直接用 Danger 混 Accent 会得到
+		// 灰紫（#96609e），不像洋红。以预设紫为主、混入危险色得到品红调。
+		m := PresetColor(t, PresetPurple).Mix(t.Danger, 0.55)
 		return tagPalette{m.Mix(t.Surface, 0.85), m, m.Mix(t.Surface, 0.6)}
 	case tagColorCyan:
 		// antd cyan-6 / -1；从 Success 与 Accent 混出青色调。

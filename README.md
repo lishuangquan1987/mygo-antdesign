@@ -39,7 +39,7 @@ your app (state + View)
    MyGo ui.Theme  →  DirectWrite / CoreText / X11 / wasm
 ```
 
-`ant` is a single real package (about 590 exported symbols) — no generated facade, no re-export step; what you read in `ant/` is the implementation. Only shared helpers (`internal/`) stay outside it, so `ant` is the only package you can import.
+`ant` is a single real package (about 650 exported symbols) — no generated facade, no re-export step; what you read in `ant/` is the implementation. Only shared helpers (`internal/`) stay outside it, so `ant` is the only package you can import.
 
 ## Install
 

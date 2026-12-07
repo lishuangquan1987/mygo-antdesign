@@ -16,6 +16,10 @@
 | [08 迁移指南](design/08-migration.md) | 从 MyGo 原生控件迁移的对照表与限制 |
 | [09 antd 细节对齐](design/09-antd-parity.md) | 尺寸/间距/状态/交互的逐项审计与仍存在的差异 |
 | [10 控件改造清单](design/10-checklist.md) | 原生控件 + antd 缺口控件的双清单 |
+| [11 antd 一致性审核](design/11-antd-audit.md) | 对照 antd 6.7.2 的全局 Token 结论、v6 API 命名与逐控件审核台账 |
+| [12 API 易用性建议](design/12-api-usability-1.0.md) | 1.0 冻结前的 API 易用性建议与实施记录（已全部落地） |
+| [13 逐控件 API 审核](design/13-api-audit-mygo-alignment.md) | 对照 MyGo v0.11.1 原生 111 个构造函数的逐控件判定与冻结公约 |
+| [14 1.0 API 定稿审核](design/14-api-review-1.0.md) | 发版前逐控件通读审核、由此增补的规则 R1–R9 与改名 / 修复台账 |
 | [antd 缺口分析](design/antd-demo-gap.md) / [补齐计划](design/antd-demo-plan.md) | 对 antd 官方示例的差距盘点与排期 |
 
 ## 指南与教程
@@ -37,7 +41,7 @@
 
 ```
 docs/
-├── design/     设计文档（编号 01–10 + antd 差距分析）
+├── design/     设计文档（编号 01–14 + antd 差距分析）
 ├── guides/     面向使用者的排障与指南
 ├── tutorial/   渐进式教程（含编译测试）
 ├── articles/   对外文章

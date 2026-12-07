@@ -80,26 +80,28 @@ func All() []WidgetDemo
 
 尚未覆盖：文字 + 图标按钮、与 Popconfirm 组合的危险操作确认、标准/紧凑并排（当前只做了亮/暗并排）。
 
-### 4.1 示例分组 → 控件页（108 页）
+### 4.1 示例分组 → 控件页（100 页）
 
-源分组 14 个、片段 352 个；`samples/pages.go` 按「分组|片段标题 → 控件页名」映射表聚合为 **每控件一页**（同控件的多个片段合并，一个片段演示多个控件时展开为多页、共享同一代码与预览）。页名对齐 antd 官网英文控件名，MyGo 命名优先（DateInput/TimeInput/Autocomplete/Rating…）。
+源分组 14 个、片段 352 个；`samples/pages.go` 按「分组|片段标题 → 控件页名」映射表聚合为 **每控件一页**（同控件的多个片段合并，一个片段演示多个控件时展开为多页、共享同一代码与预览）。页名对齐 antd 官网英文控件名，MyGo 命名优先（TextInput / DateInput / TimeInput / Autocomplete / Rating …）。
 
 | 源分组 | 片段 | 展开的控件页 |
 | --- | --- | --- |
-| `samples/button` | 4 | Button（4 片段） |
+| `samples/button` | 12 | Button（基础 / 类型 / 颜色与变体 / 图标 / 图标位置 / 尺寸 / 禁用 / 加载中 / 危险 / 幽灵 / Block / 自动插入空格） |
 | `samples/theme` | 6 | 主题与本地化：Sub / HighContrast / WithFollowSystem / PresetColor / SetLocale / WithoutFocusRing（1.0 新增分组） |
-| `samples/typography` | 3 | Title / Paragraph / Code |
-| `samples/divider` | 4 | Divider（4 片段） |
-| `samples/layout` | 8 | Space / Flex / Grid / Splitter / SplitterPercent / SplitterVerticalPercent / SplitterVertical / FloatButton / Affix |
-| `samples/input` | 10 | Input（2 片段）/ TextArea / SearchInput / NumberInput / DateInput / TimeInput / Form / Autocomplete / ColorPicker / Mentions / Link / DecimalInput / TokenField / EditableText / Calendar |
-| `samples/selectdemo` | 9 | Checkbox / Radio / Switch / Slider / Rating / Segmented / Select / Toggle / RangeSlider / ToggleGroup |
-| `samples/display` | 12 | Tag / Badge / Avatar / Card / Empty / Result / Skeleton / Statistic / Descriptions / Timeline / Collapse / List / Image / Collapsible / Accordion / Meter / Anchor / Masonry / BorderBeam |
-| `samples/table` | 1 | Table |
-| `samples/feedback` | 10 | Alert / Modal / Message / Progress / Spin / Tooltip / Popconfirm / Drawer / Popover / ContextMenu / Watermark / Tour / Notification / Confirm |
-| `samples/nav` | 6 | Breadcrumb / Tabs / Dropdown / Pagination / Steps / Sidebar（2 片段） |
-| `samples/extrademo` | 6 | Tree / Cascader / TreeSelect / Upload / Transfer / Carousel / QRCode |
-| `samples/native` | 15 | 原生补充（无 antd 对应物）：Toolbar / GridView / Scroll / RichText / SVGIcon / TextInputBuffer / FindBar，以及 Markdown / CodeEditor / ChartPlot / RichTextEditor / RemoteImage 子包适配 |
+| `samples/typography` | 6 | Title / Paragraph / Code / CodeBlock / Keyboard / TextMuted |
+| `samples/divider` | 6 | Divider / VerticalDivider（水平 / 垂直 / 虚线 / 点线 / 带文字 / 对齐） |
+| `samples/layout` | 32 | Space / SpaceCompact / Flex / Grid / Row·Col / Split 四兄弟 / Affix |
+| `samples/input` | 56 | TextInput / TextArea / PasswordInput / SearchInput / NumberInput / DecimalInput / DateInput / TimeInput / Form / Autocomplete / Combobox / ColorPicker / ColorPanel / Mentions / Link / TokenField / EditableText / Calendar / TextInputBuffer / TextAreaBuffer |
+| `samples/selectdemo` | 42 | Checkbox / CheckboxGroup / Radio / Switch / Slider / RangeSlider / Rating / Segmented / Select 家族 / Toggle / ToggleGroup |
+| `samples/display` | 54 | Tag / Badge / Avatar / Card / Empty / Result / Skeleton / Statistic / Descriptions / Timeline / Collapse / List / Image / Collapsible / Accordion / Anchor / Masonry / BorderBeam |
+| `samples/table` | 5 | Table / TableOf（行选择 / 排序 / 分页 / 自定义单元格 / 虚拟化） |
+| `samples/feedback` | 38 | Alert / Modal / Confirm / Message / Notify / Notification / Progress / ProgressCircle / Spinner / Tooltip / Popconfirm / Popover / ContextMenu / Watermark / Tour / Drawer |
+| `samples/nav` | 36 | Breadcrumbs / Tabs / Dropdown / Pagination / Steps / Sidebar / Affix |
+| `samples/extrademo` | 41 | Tree / Cascader / TreeSelect / Upload / Transfer / Carousel / QRCode（含 Table / Tag / Badge 等控件的缺口用法片段） |
+| `samples/native` | 17 | 原生补充（无 antd 对应物）：Toolbar / GridView / Scroll 三兄弟 / RichText / SVGIcon / FindBar / BackButton / ForwardButton / DiffView / Markdown / Meter |
 | `samples/ide` | 1 | IDE 风格（应用级示例） |
+
+> 片段数按各分组 `demo.go` 的 `Code:` 字段统计；控件页聚合关系以 `samples/pages.go` 为准。
 
 ## 5. Gallery 应用的界面结构
 

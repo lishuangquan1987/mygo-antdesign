@@ -15,6 +15,14 @@
 
 ### 变更（破坏性）
 
+- **发版前第四轮复核（导出面逐条重跑 R1 / R3 后的收尾）**：上一轮漏检的 3 个
+  默认关的 `bool` 开关改为无参——`InputReadOnly(true)` → `InputReadOnly()`、
+  `DropdownDisabled(true)` → `DropdownDisabled()`、`PaginationDisabled(true)` →
+  `PaginationDisabled()`（与 `FloatDisabled()` 同形）；输入框前置 / 后置标签选项
+  补上控件前缀：`AddonBefore` / `AddonAfter` → `InputAddonBefore` / `InputAddonAfter`
+  （与 `InputPrefix` / `InputSuffix` 同族）；取消导出两个 godoc 自述「包内使用」的
+  helper `Loc()` / `Sprintf()`（调用方用 `CurrentLocale()` / `DefaultLocale()`）。
+  对照表见 `docs/design/08-migration.md` §6 末尾，台账见 `docs/design/14` §5.5。
 - **1.0 定稿收尾审核（第三轮，冻结前最后一轮改名）**：按 AGENTS.md 2.3 的 R1–R9
   对导出面做自动化复核（选项命名、位置参数 ≤3、开关选项形态、godoc 完整性与
   同名异义声明），修正 4 处开关型选项形态（R3：默认关的开关应为无参）：
@@ -301,6 +309,10 @@
 
 ### 修复
 
+- **`Notify` 的描述与操作按钮此前不会渲染**：`ant.Apply` 安装的 toast viewport 覆盖了
+  MyGo 默认外观，但只画标题，`Notify(c, title, description, NotifyAction(...))` 的
+  描述与按钮被静默丢弃（截图基线只含触发按钮，未暴露）。现补画描述（标题加粗、
+  描述次要文字色）与文字按钮（点击执行回调并关闭该条），并新增渲染契约测试。
 - **Gallery 100 页逐页截图审查（亮 / 暗）后的修正**：
   - `Switch` 暗色主题下滑块把手与深色轨道同为 Surface 色、看起来像「镂空」；antd
     `switch.handleBg` 默认是固定的 `#fff`，现改为白色。
@@ -350,6 +362,13 @@
 
 ### 说明
 
+- **文档跟随 API（发版前复核）**：`docs/design/08-migration.md` §1–5 仍是 v0.1 时代的
+  用法（`Text()` / `Block(true)` / `Gap` / `AlertTypeOpt` / `OkText` / `Upload(c, opts...)` /
+  `MenuItemData` / `OnPageChange` / 「Confirm 无返回值」等 60 余处），已按 1.0 API 重写；
+  `01` / `02` / `06` / `07` / `10` / 文章页 / `antd-demo-*` 的过期计数与旧名
+  （`NumberMarks` → `SliderMarks`、`DropdownButton` → `DropdownButtonStyle`、
+  「11 个示例分组」「108 页」「324 张基线」等）同步；`docs/README.md` 与两份 README
+  的文档索引补齐 11–14。
 - **截图基线**：Popconfirm 默认确认色、Avatar 小档、ColorPicker 触发器
   高度的像素变化需要在基线平台（Windows）重新生成基线；重生成前 CI 的
   跨平台容差比对（GOLDEN_TOLERANCE=1，阈值 32 / 25%）已验证通过。

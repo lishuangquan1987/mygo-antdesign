@@ -49,7 +49,7 @@
 - [x] `ui.RadioGroup` → `ant.RadioGroup` / `ant.Radio[T]`
 - [x] `ui.Switch` → `ant.Switch` / `SwitchWithLabel`（自绘 44×22）
 - [x] `ui.Slider` → `ant.Slider`
-- [x] `ui.StepSlider` → `ant.Slider(c, &v, lo, hi, ant.NumberStep(n), ant.NumberMarks(…))`（带刻度由 NumberStep / NumberMarks 组合）
+- [x] `ui.StepSlider` → `ant.Slider(c, &v, lo, hi, ant.NumberStep(n), ant.SliderMarks(…))`（带刻度由 NumberStep / SliderMarks 组合）
 - [x] `ui.RangeSlider` → `ant.RangeSlider`
 - [x] `ui.Stepper` → 不包装（与 `ant.NumberInput` 重复，1.0 定稿删除）
 - [x] `ui.Rating` → `ant.Rating`

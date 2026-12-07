@@ -295,15 +295,17 @@ go run ./tools/visualcheck -group 反馈 -theme dark -out .visualcheck
 | 文档 | 内容 |
 | --- | --- |
 | [01 可行性分析](docs/design/01-feasibility.md) | 技术契合度、架构分层、工作量与风险 |
-| [02 控件换肤映射](docs/design/02-widget-mapping.md) | MyGo v0.10.0 原生控件 → antd 皮肤的逐项映射与状态 |
+| [02 控件换肤映射](docs/design/02-widget-mapping.md) | MyGo 原生控件 → antd 皮肤的逐项映射与状态（含 v0.11.1 全量覆盖审计） |
 | [03 缺口控件](docs/design/03-gap-widgets.md) | antd 有而 MyGo 无的控件：已交付与不移植项 |
 | [04 主题系统](docs/design/04-theme-system.md) | Token 映射、运行时切换、全局/局部主题 |
 | [05 紧凑密度](docs/design/05-compact-density.md) | 标准/紧凑密度规范与数值表 |
 | [06 开发计划](docs/design/06-development-plan.md) | WBS、里程碑、DoD、风险与当前进度 |
 | [07 示例与 Gallery](docs/design/07-samples-gallery.md) | 示例结构、覆盖矩阵、截图回归、如何新增示例 |
-| [08 迁移指南](docs/design/08-migration.md) | 从 MyGo 原生控件迁移的对照表与限制 |
+| [08 迁移指南](docs/design/08-migration.md) | 从 MyGo 原生控件迁移的对照表、0.x → 1.0 改名对照与限制 |
 | [09 antd 细节对齐](docs/design/09-antd-parity.md) | 尺寸/间距/状态/交互的逐项审计与仍存在的差异 |
 | [10 控件改造清单](docs/design/10-checklist.md) | MyGo 原生控件 + antd 缺口控件的双清单打勾总览 |
+| [11 antd 一致性审核](docs/design/11-antd-audit.md) | 对照 antd 6.7.2 的逐控件审核台账 |
+| [12 API 易用性建议](docs/design/12-api-usability-1.0.md) / [13 逐控件 API 审核](docs/design/13-api-audit-mygo-alignment.md) / [14 1.0 API 定稿审核](docs/design/14-api-review-1.0.md) | 1.0 冻结前的三轮 API 审核与定稿台账 |
 | [FAQ 与排障](docs/guides/faq.md) | 常见问题：平台依赖、字体、Wayland、Gatekeeper、wasm 浏览器要求、状态管理 |
 | [教程](docs/tutorial/01-getting-started.md) | 从零写一个带主题的桌面窗口，逐步加入布局、表单与表格 |
 | [介绍文章](docs/articles/ant-design-for-go.md) | 「用 Go 写桌面应用，为什么还需要一套 Ant Design」——可直接发布 |

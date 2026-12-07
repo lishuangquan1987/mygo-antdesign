@@ -65,49 +65,43 @@
 
 **已完成的前置动作**：`go.mod`、`docs/decisions/`（ADR 0001/0002）、`.github/workflows/`（CI + Release）。
 
-## 3. 仓库与包结构（实际）
+## 3. 仓库与包结构（实际，1.0 定稿）
 
 ```
 mygo-antdesign/
-├── go.mod / go.sum                 # Go 1.27.4，mygo v0.10.0，skip2/go-qrcode
-├── theme/                          # 主题层：唯一视觉真源
-│   ├── token.go                    # AntToken / Density / Option
-│   ├── preset.go                   # Light() / Dark() 与 antd 色板
-│   ├── bridge.go                   # AntToken → ui.Theme
-│   ├── theme.go                    # Apply / Sub
-│   └── theme_test.go
+├── go.mod / go.sum                 # Go 1.27.3，mygo v0.11.1，内化 skip2/go-qrcode（internal/qrcode）
+├── ant/                            # 唯一公开包：控件、主题、缺口控件、图标都在此（ADR 0001）
+│   ├── theme.go token.go preset.go bridge.go export.go   # 主题层：AntToken → ui.Theme、预设、Token 导出
+│   ├── button.go input.go select*.go picker.go table.go form.go   # 换肤控件（与原生一一对应）
+│   ├── layout.go display.go data.go feedback.go feedback_more.go nav.go typography.go …
+│   ├── tree.go upload.go transfer.go carousel.go qrcode.go cascader.go treeselect.go …  # 缺口控件
+│   ├── native.go native_skins.go subpackages.go media.go   # 原生补充 / 子包控件别名
+│   ├── icon.go icons_gen.go        # 图标渲染 + 44 个 outlined SVG 常量（tools/genicons 生成）
+│   ├── locale.go variant.go control.go doc.go             # 文案 / 状态样式 / 共享 ControlOption / 包文档
+│   └── *_test.go                   # 单测、antd 对齐、选项矩阵、示例覆盖
 ├── internal/
-│   ├── metrics.go                  # SizeKind / ControlHeight / ControlPaddingX / ControlFont
-│   ├── variant.go                  # 按钮状态色集中映射
-│   └── check/main.go               # 样式铁律静态检查（可执行）
-├── widgets/                        # 包名 ant：换肤控件
-│   ├── button.go        typography.go   divider.go    layout.go
-│   ├── input.go         select.go       picker.go     table.go
-│   ├── display.go       feedback.go     nav.go        data.go
-│   └── *_test.go                   # 每个源文件对应一套测试
-├── extra/                          # 包名 extra：缺口控件
-│   ├── tree.go          treeselect.go   cascader.go   trigger.go
-│   ├── upload.go        transfer.go     carousel.go    qrcode.go
-│   └── extra_test.go
-├── icon/
-│   ├── icon.go                     # Icon 渲染
-│   ├── icons_gen.go                # 44 个 outlined SVG 常量（生成）
-│   └── icon_test.go
-├── tools/genicons/main.go        # 图标生成器（go:generate 入口在 icon/）
-├── samples/                        # 示例源码：真实可编译
-│   ├── registry.go  extract.go     # 注册表 + // sample: 标记提取
-│   ├── button/ typography/ divider/ layout/ input/ selectdemo/
-│   ├── display/ table/ feedback/ nav/ extrademo/   # 11 个示例分组
-│   └── golden/                     # gallery-*.png 截图基线（3 张）+ manifest.json（生成平台）
+│   ├── metrics.go style.go popup.go golden/   # 度量 / 样式 helper / 弹层 / 截图比对（不得依赖 ant）
+│   ├── check/main.go               # 样式铁律静态检查（可执行）
+│   └── qrcode/                     # 内化的第三方二维码库（MIT，原样保留）
+├── samples/                        # 示例源码：真实可编译，go:embed 提取片段
+│   ├── registry.go extract.go pages.go   # 注册表 + // sample: 标记提取 + 聚合为控件页
+│   ├── button/ typography/ divider/ layout/ input/ selectdemo/ ide/ native/ theme/
+│   ├── display/ table/ feedback/ nav/ extrademo/   # 共 14 个示例分组 / 352 个片段 / 100 个控件页
+│   └── testdata/golden/            # gallery-*.png（4 张）+ controls/（1388 张，4 组合）+ manifest.json
 ├── gallery/
 │   ├── main.go                     # 入口 + 显式注册示例
 │   ├── app.go                      # 侧栏 + 卡片流 + 控制条
-│   └── app_test.go                 # 交互测试 + 截图基线比对
-├── docs/                           # 本文档集 + decisions/ + images/
+│   └── *_test.go                   # 交互测试 + 截图基线比对
+├── tools/                          # genicons / tokens / docsite / package / pkgmeta / releasenotes / visualcheck / statecapture
+├── tokens/                         # 导出的设计 Token（JSON + CSS 变量）
+├── api/                            # 导出 API 基线（apidiff）：ant.txt / internal.txt
+├── packaging/                      # Homebrew formula / Scoop manifest 模板
+├── docs/                           # 本文档集 + decisions/ + tutorial/ + guides/ + images/
 └── .github/workflows/{ci.yml,release.yml}
 ```
 
-**依赖规则**：`widgets/` 和 `extra/` 只能依赖 `theme/`、`internal/` 与 MyGo `ui`，禁止跨控件硬编码颜色/间距；`gallery/` 是演示应用，允许少量展示用 `ui.Hex`（不在静态检查范围）。
+**依赖规则**：其他模块只能导入 `ant`；`ant` 只依赖 `internal/` 与 MyGo `ui`，`internal/` 不得依赖 `ant`；
+禁止跨控件硬编码颜色 / 间距；`gallery/` 是演示应用，允许少量展示用 `ui.Hex`（不在静态检查范围）。
 
 ## 4. 统一开发规范（所有任务必须遵守）
 

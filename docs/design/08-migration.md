@@ -4,8 +4,8 @@
 `mygo-antdesign`。控件是 `ui` 原语的换肤包装或组合，即时模式语义
 （view = f(state)、`*T` 受控绑定、`ui.Local`）完全一致。
 
-> 基线：MyGo **v0.10.0**、本库 **v0.1.0**（v0.2 开发中）、Go 1.27.4。
-> 文中 API 名均已与代码核对；早期版本里写错的 `ant.Radio[T]`、`ui.Dialog` 等已修正。
+> 基线：MyGo **v0.11.1**、本库 **v1.0.0**（API 已冻结）、Go 1.27.3。
+> 文中 API 名均已与代码核对（1.0 前的改名对照见 §6）。
 
 ## 1. 安装与主题接入
 
@@ -27,9 +27,14 @@ func (app *App) view(c *ui.Context) {
 - **局部切换**：`ant.Sub(c, token)` 返回 `ui.Themed` 容器，适合亮暗并排预览、独立主题面板。
 - **紧凑密度（上位机 / IDE）**：`ant.WithDensity(ant.Compact)`。
 - **主题 API 一览**：
-  `ant.Light(opts...)` / `ant.Dark(opts...)`、`ant.Apply(c, *AntToken)`、`ant.Sub(c, *AntToken) ui.Element`；
-  Option：`WithPrimary(ui.Color)`、`WithDensity(ant.Density)`、`WithFontSize(float32)`、`WithRadius(float32)`、`WithSpacing(float32)`。
+  `ant.Light(opts...)` / `ant.Dark(opts...)` / `ant.HighContrast(opts...)`（`ant.Default` 是 `Light` 的别名）、
+  `ant.Apply(c, *AntToken)`、`ant.Sub(c, *AntToken) ui.Element`；
+  Option（类型 `ThemeOption`）：`WithPrimary(ui.Color)`、`WithDensity(ant.Density)`、`WithFontSize(px)`、
+  `WithRadius(px)`、`WithSpacing(px)`、`WithFollowSystem()`（跟随系统品牌色 / 高对比 / 字号）、
+  `WithTextInverse(ui.Color)`、`WithoutFocusRing()`。
   `WithDensity` 会重置度量，应放在细调 Option **之前**。
+- **本地化**：`ant.SetLocale(l)` 整体替换默认文案（取 `ant.DefaultLocale()` 局部修改后再设回），
+  `ant.CurrentLocale()` 返回当前生效的副本。
 
 ## 2. 控件对照表
 
@@ -37,91 +42,99 @@ func (app *App) view(c *ui.Context) {
 
 | MyGo 原生 | antd 风格 | 说明 |
 | --- | --- | --- |
-| `ui.Button` / `ui.PrimaryButton` / `ui.ButtonBase` | `ant.Button(c, label, opts...)` | `ant.Primary()` / `Danger()` / `Dashed()` / `Text()` / `Link()` / `Size(ant.Large)` / `Loading(true)` / `Disabled(true)` / `Block(true)` / `OnClick(fn)` |
-| `ui.Text` / `ui.Textf` | `ant.Title(c, s, ant.H1)` / `ant.Paragraph(c, s, opts...)` / `ant.Code(c, s)` / `ant.TextMuted(c, s)` | `Paragraph` 选项：`Secondary()` / `Delete()` / `Strong()` / `Underline()` / `Italic()` / `Marked()` |
-| `ui.Row` / `ui.Column` / `ui.Grid` | `ant.Space(c, opts...)` / `ant.Flex(c, opts...)` / `ant.Grid(c, cols)` | 间距经 `t.Space` 随密度缩放；`Space` 选项：`Gap` / `GapUnits` / `SpaceVertical` / `SpaceAlign` / `SpaceFillWidth`；`Flex`：`FlexColumn` / `FlexJustify` / `FlexAlign` / `FlexGap` / `FlexWrap` / `FlexGrow` / `FlexFill` |
-| `ui.Divider` | `ant.Divider(c, opts...)` / `ant.VerticalDivider(c)` | 选项：`DividerDashed()` / `DividerText(s)` / `DividerTextLeft()` / `DividerTextCenter()` / `DividerTextRight()` |
-| `ui.Icon`（`ui.ParseSVG` + `ui.Image`） | `ant.Icon(c, ant.Search, ant.IconColor(t.Accent))` | 44 个 outlined 常量；默认跟随文本色 |
+| `ui.Button` / `ui.PrimaryButton` / `ui.ButtonBase` | `ant.Button(c, label, opts...)` | 共享 `Disabled(true)` / `Loading(true)` / `Size(ant.Large)` / `OnClick(fn)`；按钮语法糖 `Primary()` / `Dashed()` / `ButtonText()` / `ButtonLink()` / `Danger()` / `Ghost()` / `Block()`；外观 `ButtonColor` / `ButtonVariant` / `ButtonShape` / `ButtonIcon` / `ButtonIconPlacement` |
+| `ui.Text` / `ui.Textf` | `ant.Title(c, s, ant.H2)` / `ant.Paragraph(c, s, opts...)` / `ant.Code(c, s)` / `ant.CodeBlock(c, src)` / `ant.Keyboard(c, s)` / `ant.TextMuted(c, s)` | `Paragraph` 选项（`TypographyOption`）：`TextSecondary()` / `TextDelete()` / `TextStrong()` / `TextUnderline()` / `TextItalic()` / `TextMarked()` / `TextCopyable()` / `TextEllipsis(n)` / `TextType(k)` / `TextDanger()` … |
+| `ui.Row` / `ui.Column` / `ui.Grid` | `ant.Space(c, opts...)` / `ant.Flex(c, opts...)` / `ant.Grid(c, ant.GridColumns(n))` / `ant.Row(c)` + `ant.Col(c, span)` | 间距经 `t.Space` 随密度缩放；`Space` 选项：`SpaceSize` / `SpaceGap` / `SpaceVertical()` / `SpaceAlign` / `SpaceFillWidth()` / `SpaceWrap()`，连体输入组用 `ant.SpaceCompact(c, a, b)`；`Flex`：`FlexVertical()` / `FlexJustify` / `FlexAlign` / `FlexGap` / `FlexWrap()` / `FlexGrow` / `FlexFill()` |
+| `ui.Divider` | `ant.Divider(c, opts...)` / `ant.VerticalDivider(c, opts...)` | 选项：`DividerDashed()` / `DividerDotted()` / `DividerText(s)` / `DividerPlain()` / `DividerTextLeft()` / `DividerTextCenter()` / `DividerTextRight()` / `DividerSize` |
+| `ui.Icon`（`ui.ParseSVG` + `ui.Image`） | `ant.Icon(c, ant.Search, ant.IconColor(t.Accent))` / `ant.SVGIcon(c, svg)` | 44 个 outlined 常量（与控件同名的加 `Icon` 前缀，如 `IconCalendar`）；自备 `*ui.SVG` 用 `SVGIcon`；尺寸 `IconSizeDIP(dip)` |
 
 ### 数据录入
 
 | MyGo 原生 | antd 风格 | 说明 |
 | --- | --- | --- |
-| `ui.TextInput` / `ui.TextArea` | `ant.TextInput(c, *string, opts...)` / `ant.TextArea(c, *string, opts...)` | `Placeholder` / `AriaLabel` / `PasswordInput` / `Disabled` / `InputReadOnly` / `MaxLengthText` / `Rows` / `InputPrefix` / `InputSuffix` / `Size` / `OnChange` / `OnSubmit` |
-| `ui.TextInput` 组合 | `ant.SearchInput(c, *string, opts...)` | 回车提交（antd Input.Search） |
-| `ui.NumberInput` | `ant.NumberInput(c, *float64, opts...)` | v0.10.0 原语要求 `*float64`；区间/步长走 `NumberRange(lo, hi)` / `NumberStep(step)`（不传为 0–100、步长 1） |
-| `ui.Select` | `ant.Select(c, *string, options []string, opts ...ant.ControlOption)` | 高度/字号/圆角对齐 antd |
-| `ui.Combobox` | `ant.Combobox(c, *string, options []string, opts ...)` | 输入过滤 + 候选 |
-| `ui.Autocomplete` | `ant.Autocomplete(c, *string, suggestions []string, opts ...)` | 保留键入内容 + 候选建议 |
-| `ui.DateInput` / `ui.TimeInput` | `ant.DateInput(c, *time.Time, opts...)` / `ant.TimeInput(c, *time.Time, opts...)` | `*time.Time` 受控 |
-| `ui.Checkbox` / `ui.CheckboxState` | `ant.Checkbox(c, *bool, label, opts...)` / `ant.CheckboxState(c, *ui.CheckState, label, opts...)` | 三态全选框 |
+| `ui.TextInput` / `ui.TextArea` | `ant.TextInput(c, *string, opts...)` / `ant.TextArea(c, *string, opts...)` / `ant.PasswordInput(c, *string, opts...)` | 共享 `Placeholder` / `AriaLabel` / `Disabled` / `OnChange` / `OnSubmit` / `AllowClear()` / `Invalid(true)` / `Size`；专属 `InputReadOnly()` / `InputMaxLength(n)` / `InputWarning()` / `InputPrefix(fn)` / `InputSuffix(fn)` / `InputAddonBefore(s)` / `InputAddonAfter(s)`；TextArea 另有 `TextAreaRows(n)` / `TextAreaShowCount()`。大文本用 `TextInputBuffer` / `TextAreaBuffer`（`*ui.TextBuffer`） |
+| `ui.TextInput` 组合 | `ant.SearchInput(c, *string, opts...)` | 回车提交（antd Input.Search），可用 `OnSubmit` |
+| `ui.NumberInput` | `ant.NumberInput(c, *float64, opts...)` / `ant.DecimalInput(c, *string, opts...)` | 区间 / 步长走 `NumberRange(lo, hi)` / `NumberStep(step)`（不传区间则不限制）；`DecimalInput` 用 `DecimalBounds(lo, hi, step)` |
+| `ui.Select` | `ant.Select(c, *string, options []string, opts ...ControlOption)` | 同族：`SelectMulti`（`*[]string`，`SelectMaxCount(n)`）/ `SelectSearch` / `SelectGrouped`（`[]SelectGroup`）/ `SelectOf[T]`（`[]SelectItem[T]`）；共享 `Disabled` / `Placeholder` / `OnChange` / `AriaLabel` / `Invalid` 全部生效 |
+| `ui.Combobox` | `ant.Combobox(c, *string, options []string, opts ...ControlOption)` | 可输入 + 候选（**不**按键入过滤，要过滤用 `Autocomplete`） |
+| `ui.Autocomplete` | `ant.Autocomplete(c, *string, suggestions []string, opts ...)` | 保留键入内容 + 按输入过滤的候选建议（包含即命中，不区分大小写） |
+| `ui.Mentions` / `ui.TokenField` | `ant.Mentions(c, *string, options []string, opts...)` / `ant.TokenField(c, *[]string, suggestions, opts...)` | `@` 提及 / 标签输入 |
+| `ui.DateInput` / `ui.TimeInput` | `ant.DateInput(c, *time.Time, opts...)` / `ant.TimeInput(c, *time.Time, opts...)` / `ant.DateRangePicker(c, &start, &end, opts...)` | `*time.Time` 受控 |
+| `ui.Checkbox` / `ui.CheckboxState` | `ant.Checkbox(c, *bool, label, opts...)` / `ant.CheckboxState(c, *ui.CheckState, label, opts...)` / `ant.CheckboxGroup(c, label, fn, opts...)` | 三态全选框 / 多选组 |
 | `ui.RadioGroup` / `ui.Radio[T]` | `ant.RadioGroup(c, func())` / `ant.Radio(c, *T, value, label, opts...)` | 泛型受控值，选项共用 `ControlOption` |
-| `ui.Switch` | `ant.Switch(c, *bool, opts...)` / `ant.SwitchWithLabel(c, *bool, label, opts...)` | — |
-| `ui.Slider` / `ui.RangeSlider` | `ant.Slider(c, *float64, lo, hi, opts...)` / `ant.RangeSlider(c, low, high *float64, opts...)` | 双端滑块区间/步长走 `NumberRange(lo, hi)` / `NumberStep(step)` |
-| `ui.Rating` | `ant.Rating(c, *int, max int, opts...)` | — |
-| `ui.Segmented` | `ant.Segmented(c, *int, labels []string, opts ...ant.ControlOption)` | 支持 `Disabled` / `OnChange` |
-| `ui.Toggle` / `ui.ToggleGroup` | `ant.Toggle(c, *bool, label, opts...)` / `ant.ToggleGroup(c, *int, labels, opts...)` | 保持按下的按钮 / 连体状态按钮组，共用 `ControlOption` |
+| `ui.Switch` | `ant.Switch(c, *bool, opts...)` / `ant.SwitchWithLabel(c, *bool, label, opts...)` | `SwitchCheckedChildren(s)` / `SwitchUncheckedChildren(s)` |
+| `ui.Slider` / `ui.RangeSlider` / `ui.StepSlider` | `ant.Slider(c, *float64, lo, hi, opts...)` / `ant.RangeSlider(c, &low, &high, opts...)` | 步长 / 刻度走 `NumberStep(step)` / `SliderMarks(map[float64]string)` |
+| `ui.Rating` | `ant.Rating(c, *int, max, opts...)` | — |
+| `ui.Segmented` | `ant.Segmented(c, *int, labels []string, opts ...ControlOption)` | 支持 `Disabled` / `OnChange` / `Size` |
+| `ui.Toggle` / `ui.ToggleGroup` | `ant.Toggle(c, *bool, label, opts...)` / `ant.ToggleGroup(c, *int, labels, opts...)` | `Toggle` 是保持按下的按钮；**`ToggleGroup` 与原生语义不同**：原生是无选中态的开关按钮组，ant 是 antd `Radio.Button` 式的单选组 |
 | `ui.ColorWell` / `ui.ColorPicker` | `ant.ColorPicker(c, *ui.Color, opts...)` / `ant.ColorPanel(c, *ui.Color, opts...)` | 色块展开面板 / 常驻面板 |
-| `ui.Calendar` / `ui.Form` / `ui.TokenField` | — | 未包装，直接用原生 |
+| `ui.Calendar` / `ui.Form` | `ant.Calendar(c, *time.Time, opts...)` / `ant.Form(c, fn, opts...)` + `ant.FormItem(c, label, fn, opts...)` | 表单布局 `FormLayout(ant.FormLayoutHorizontal)` / `FormLabelWidth(units)`；校验 `FormItemRules` / `FormItemRequired()` / `FormItemErrorText` / `FormItemHelp` / `FormItemDepends` |
+| —（antd Typography editable） | `ant.EditableText(c, *string, opts...)` | 原位编辑文本 |
 
 > `ant.ControlOption` 是按钮、选择类与输入类共用的选项类型：`Size` / `Disabled` / `Loading` /
-> `OnChange` / `Placeholder` / `AllowClear` 在 Button、Checkbox、Switch、Slider、Rating、Segmented、
-> Select、Combobox、TextInput、TextArea 等所有这些控件上同名可用。
+> `OnChange` / `Placeholder` / `AllowClear` / `AriaLabel` / `Invalid` 在 Button、Checkbox、Switch、Slider、Rating、Segmented、
+> Select、Combobox、TextInput、TextArea 等所有这些控件上同名可用（适用矩阵见 `ant/option_matrix_test.go`）。
+> 位置参数最多 3 个，顺序：状态指针 → 必填数据 → 内容闭包；事件回调一律走 Option。
 
 ### 数据展示
 
 | MyGo 原生 | antd 风格 | 说明 |
 | --- | --- | --- |
-| `ui.Table` | `ant.Table(c, columns []ant.TableColumn, rows [][]string, opts...)` | `TableSelection(*ui.Selection[int])` 行多选、`TableOnSort(func())` 表头排序 |
-| `ui.Tree` / `TreeItem` | `ant.Tree(c, nodes []ant.TreeNode, opts...)` | `ant.OnTreeNodeSelect(func(key string))` |
-| `ui.Badge` 组合 | `ant.Badge(c, count int, fn func())` / `ant.BadgeDot(c, fn func())` | 右上角骑角定位（`ui.Overlay` + `AttachTo`） |
-| `ui.Avatar` | `ant.Avatar(c, name string, opts...)` | 未传 `AvatarImage(img)` 时显示姓名首字母；`AvatarSize / AvatarSquare / AvatarColor` |
-| `Row` / `Column` 组合 | `ant.Card(c, title string, body func(), opts...)` | 选项：`CardExtra(func(*ui.Context))` / `CardActions(func(*ui.Context))` |
-| `ui.Image` + 自绘 | `ant.QRCode(c, content string, opts...)` | 码色随主题；`ant.QRCodeSize(px)` |
-| `ui.Image` | `ant.Image(c, src, ant.ImageWidth(units), ant.ImagePreview(b))` | 圆角显示 + 点击模态预览 |
-| `ui.List` | `ant.List(c, *ui.ListState, n, row, opts...)` | `ListSelected` / `ListSelection` 绑定选中态 |
-| `ui.Collapsible` / `ui.Accordion` | `ant.Collapsible(c, label, *bool, fn)` / `ant.Accordion` / `ant.AccordionItem` | 原生折叠动画；antd 风格面板用 `ant.Collapse` |
+| `ui.Table` | `ant.Table(c, columns []ant.TableColumn, rows [][]string, opts...)` / `ant.TableOf[T](c, cols, rows []ant.TableRow[T], opts...)` | 与原生 `ui.Table` 的差异：原生是虚拟化 + 单元格回调，`ant.Table` 直接接收字符串二维切片并自绘 antd 样式。`TableSelection(*ui.Selection[int])` 行多选、`TableSelectionOf`（`TableOf` 用）、`TableOnSort(func(col string, desc bool))` 表头排序、`TableCurrent` / `TablePageSize` / `TableOnPageChange` 分页、`TableBordered()` / `TableSize` / `TableSummary` / `TableRender`；`TableVirtualHeightDIP(dip)` 大数据虚拟化 |
+| `ui.Tree` / `TreeItem` | `ant.Tree(c, nodes []ant.TreeNode, opts...)` | `ant.TreeOnSelect(func(key string))`、`TreeSelected(*string)`、`TreeDefaultExpand()`、`TreeAllExpanded(*bool)` |
+| `ui.Badge` 组合 | `ant.Badge(c, count, fn func(), opts...)` / `ant.BadgeDot(c, fn)` / `ant.BadgeStatus(c, kind, text)` | 右上角骑角定位；`BadgeOverflow(n)` / `BadgeColor` |
+| `ui.Avatar` | `ant.Avatar(c, name string, opts...)` | 未传 `AvatarImage(img)` 时显示姓名首字母；`AvatarSize` / `AvatarSquare()` / `AvatarColor` |
+| `Row` / `Column` 组合 | `ant.Card(c, title string, body func(), opts...)` | 选项：`CardExtra(func())` / `CardActions(func())` / `CardBordered(b)` / `CardHoverable()` / `CardSize(ant.Small)` |
+| `ui.Image` + 自绘 | `ant.QRCode(c, content string, opts...)` | 码色随主题；`ant.QRCodeSizeDIP(dip)` |
+| `ui.Image` | `ant.Image(c, src, ant.ImageWidth(units), ant.ImagePreview(b))` / `ant.RemoteImage(c, url, opts...)` | 圆角显示 + 点击模态预览；网络图走 `RemoteImage` |
+| `ui.List` | `ant.List(c, *ui.ListState, n, row func(int), opts...)` | `ListSelected(*int)` / `ListSelection(*ui.Selection[int])` 绑定选中态 |
+| `ui.Collapsible` / `ui.Accordion` | `ant.Collapsible(c, label, *bool, fn)` / `ant.Accordion(c, fn)` + `ant.AccordionItem(c, title, *bool, fn)` | 原生折叠动画；antd 风格面板用 `ant.Collapse(c, []CollapseItem, opts...)`（`CollapseActiveKeys(*[]string)` / `CollapseOnChange` / `CollapseAccordion()` / `CollapseGhost()` / `CollapseDefaultOpen(keys)`） |
 | `ui.Meter` | `ant.Meter(c, value, opts...)` | 量程 `MeterRange(lo, hi)`，阈值 `MeterLevels(*ui.MeterLevels)` |
-| 自建 | `ant.Masonry(c, cols, items)` | 多列瀑布流（按列轮转分配） |
+| 自建 | `ant.Descriptions(c, []DescriptionItem, opts...)` / `ant.Statistic(c, title, value, opts...)` / `ant.Timeline(c, []TimelineItem, opts...)` / `ant.Tag(c, text, opts...)` / `ant.Empty(c, opts...)` / `ant.Result(c, ant.Status, title, opts...)` / `ant.Skeleton(c, opts...)` | antd 数据展示族：`DescriptionsBordered()` / `DescriptionsColumns(n)`；`StatisticPrecision` / `StatisticPrefix` / `StatisticSuffix` / `StatisticFormatter` / `StatisticTrendUp()`；`TagClosable()` + `TagOnClose(fn)`、`TagPrimary()` 等预设色；`SkeletonAvatar()` / `SkeletonActive()` / `SkeletonRows(n)` |
+| 自建 | `ant.Masonry(c, cols, items []func())` | 多列瀑布流（按列轮转分配） |
 | 自建 | `ant.BorderBeam(c, content)` | 主题色渐变边框（静态） |
 
 ### 反馈
 
 | MyGo 原生 | antd 风格 | 说明 |
 | --- | --- | --- |
-| `Row` 组合 | `ant.Alert(c, title string, opts...)` | `AlertTypeOpt(typ)` / `AlertDescription(s)` / `AlertClosable(fn)`；四级别 |
-| `ui.Modal` / `ui.AlertDialog` | `ant.Modal(c, open *bool, title string, body func(), opts...)` / `ant.Confirm(c, open *bool, title, message string, opts ...ModalOption)` | Modal 选项：`OkText` / `CancelText` / `OnOk` / `OnCancel` / `HideCancel`；**Confirm 无返回值**，确定行为传 `OnOk(fn)` |
-| `c.Toast` / `c.AddToast` | `ant.Message(c, text, ant.MessageType(ant.StatusError))` / `ant.Notify(c, title, description, opts...)`（两者均返回 key，可 `ant.MessageDismiss(c, key)` 关闭） | 操作按钮走 `NotifyAction(text, fn)`；复用 MyGo 底部 toast viewport |
-| `ui.Progress` | `ant.Progress(c, value float64, opts...)` / `ant.ProgressCircle(c, value, opts...)` | 线形/环形；`ProgressHideText()`、`ProgressStatusOpt(ProgressSuccess/Error)` |
-| `ui.DialogBase` + 右侧锚定 | `ant.Drawer(c, *bool, title, body, opts...)` | `DrawerWidth(units)` / `DrawerClosable(b)` |
-| `ui.Spinner` | `ant.Spinner(c, opts...)` | 指示器 + 提示文字；Button 的 Loading 内部也使用它 |
-| `ui.Popover` | `ant.Popover(c, anchor, *bool, body)` | 通用锚定气泡（调用方控制开关） |
-| `el.ContextMenu(fn)` | `ant.ContextMenu(c, target, items, onSelect)` | 右键/菜单键触发；`ContextMenuItem{Danger}` 危险项 |
-| — | `ant.Upload(c, opts...)` | 系统文件对话框 + 原生拖放 + 列表；选项：`UploadMultiple` / `UploadAccept` / `UploadHint` / `UploadOnChange` |
+| `Row` 组合 | `ant.Alert(c, title string, opts...)` | `AlertType(ant.StatusWarning)` / `AlertDescription(s)` / `AlertClosable()` + `AlertOnClose(fn)` / `AlertShowIcon(b)`（默认显示）/ `AlertBanner()`；语义状态统一用 `ant.Status` |
+| `ui.Modal` / `ui.AlertDialog` | `ant.Modal(c, *bool, title, body func(), opts...)` / `ant.Confirm(c, *bool, title, message, opts ...ModalOption)` | Modal 选项：`ModalOkText` / `ModalCancelText` / `ModalOnOk` / `ModalOnCancel` / `ModalHideCancel()`；`Confirm` 返回 `ui.Element`，确定行为传 `ModalOnOk(fn)` |
+| `c.Toast` / `c.AddToast` | `ant.Message(c, text, ant.MessageType(ant.StatusError))` / `ant.Notify(c, title, description, opts...)` / `ant.Notification(c, *bool, title, description, opts...)` | `Message` 与 `Notify` 都在窗口顶部居中自动消失（`Notify` 可带描述与 `NotifyAction(text, fn)` 操作按钮），二者均返回 key，可 `ant.MessageDismiss(c, key)` 精确关闭、`MessageKey` / `NotifyKey` 就地更新、`MessageDismissAll(c)` 全关；`Notification` 是右上角常驻卡片（受控开关） |
+| `ui.Progress` | `ant.Progress(c, value, opts...)` / `ant.ProgressCircle(c, value, opts...)` | 线形 / 环形；`ProgressHideText()`、`ProgressStatus(ant.StatusSuccess)` |
+| `ui.DialogBase` + 右侧锚定 | `ant.Drawer(c, *bool, title, body, opts...)` | `DrawerWidth(units)` / `DrawerClosable(b)`（默认可关闭） |
+| `ui.Spinner` | `ant.Spinner(c, opts...)` | 指示器 + 提示文字（`SpinnerTip` / `SpinnerCenter()`）；Button 的 Loading 内部也使用它 |
+| `ui.Popover` | `ant.Popover(c, anchor func(), *bool, body func())` / `ant.Tooltip(c, text, anchor func(), opts...)` / `ant.Popconfirm(c, message, trigger, opts...)` | 通用锚定气泡（调用方控制开关）/ 文字提示 / 确认气泡；`PopconfirmTitle` / `PopconfirmOkText` / `PopconfirmCancelText` / `PopconfirmOnConfirm(fn)` / `PopconfirmDanger()` |
+| `el.ContextMenu(fn)` | `ant.ContextMenu(c, target func(), items []ant.ContextMenuItem, opts...)` | 右键 / 菜单键触发；`ant.ContextMenuOnSelect(fn)`；`ContextMenuItem{Danger}` 危险项 |
+| — | `ant.Tour(c, *bool, steps []ant.TourStep, opts...)` / `ant.Watermark(c, text, content)` / `ant.FloatButton(c, opts...)` / `ant.BackTop(c, opts...)` | 漫游指引（`TourCurrent(*int)` / `TourOkText` / `TourSkipText`）、水印、悬浮按钮（`FloatIcon` / `FloatType` / `FloatShape` / `FloatDescription` / `FloatTooltip` / `FloatOnClick(fn)` / `FloatOffset` / `FloatPrimary()` / `FloatDisabled()` / `FloatInline()`） |
+| — | `ant.Upload(c, &files, opts...)` | 系统文件对话框 + 原生拖放 + 列表；`files []ant.UploadFile` 由调用方持有；选项：`UploadMultiple()` / `UploadExtensions([]string)` / `UploadAcceptHint(s)` / `UploadMaxCount(n)` / `UploadHint(s)` / `UploadOnChange(fn)` / `UploadOpenDialog(fn)` / `UploadPictureCard()` |
 
 ### 导航与布局
 
 | MyGo 原生 | antd 风格 | 说明 |
 | --- | --- | --- |
-| `ui.Breadcrumbs` | `ant.Breadcrumbs(c, []BreadcrumbItem, opts...)` | 纯文字项用 `ant.Breadcrumb("…")`；最后一项是当前页 |
-| `ui.Tabs` | `ant.Tabs(c, selected *int, labels ...string)` | — |
-| `ui.MenuButton` / `Menu` | `ant.Dropdown(c, label string, items []ant.MenuItemData, opts...)` | `MenuItemData` 声明菜单；`DropdownDisabled(bool)` |
-| 自建 | `ant.Pagination(c, current *int, total int, opts...)` | 页码窗口折叠，`OnPageChange(func(page int))` |
-| 自建 | `ant.Steps(c, current *int, labels []string)` | 完成/进行/等待三态 |
-| `ui.Split` / `SplitPercent` / `SplitVertical*` | `ant.Split` / `SplitterVertical` / `SplitterPercent` / `SplitterVerticalPercent` | 分隔条可拖拽 |
-| `ui.Sidebar` / `SidebarItem` / `SidebarSection` | `ant.Sidebar(c, *string, fn, opts...)` / `ant.SidebarItem(c, id, label, ant.SidebarIcon(svg))` / `ant.SidebarSection` | `SidebarWidth(units)` 控宽 |
+| `ui.Breadcrumbs` | `ant.Breadcrumbs(c, []BreadcrumbItem, opts...)` | 纯文字项用 `ant.Breadcrumb("…")`；最后一项是当前页；`BreadcrumbsSeparator` / `BreadcrumbsOnClick(fn)` |
+| `ui.Tabs` | `ant.Tabs(c, selected *int, items []ant.TabItem, opts...)` | 纯文字页签用 `ant.Tab("…")`；`TabsCard()` / `TabsCentered()` / `TabsVertical()` / `TabsSize` / `TabsOnChange(fn)` |
+| `ui.MenuButton` / `Menu` | `ant.Dropdown(c, label string, items []ant.MenuItem, opts...)` | `MenuItem{Label, Icon, Danger, Disabled, Separator, OnSelect}` 声明菜单；`DropdownDisabled()` / `DropdownTrigger(ant.TriggerClick)` / `DropdownDelay(d)` / `DropdownButtonStyle(opts...)`（分裂按钮：按钮部分外观） |
+| 自建 | `ant.Pagination(c, current *int, total int, opts...)` | 页码窗口折叠；`PaginationOnChange(func(page int))` / `PaginationPageSize(*int)` / `PaginationShowTotal()` / `PaginationQuickJumper()` / `PaginationDisabled()` |
+| 自建 | `ant.Steps(c, current *int, items []ant.StepItem, opts...)` | 纯文字步骤用 `ant.Step("…")`；完成 / 进行 / 等待三态；`StepsVertical()` / `StepsSize` / `StepsDot()` / `StepsError(i)` / `StepsStatus` / `StepsOnChange(fn)` / `StepsClickable()` / `StepsPercent(p)` |
+| 自建 | `ant.Anchor(c, active *string, items []ant.AnchorItem, opts...)` | 锚点导航；`AnchorOnSelect(fn func(id string))`、`AnchorWidth(units)` |
+| 自建 | `ant.Affix(c, fn, ant.AffixTopDIP(dip))` / `ant.FloatButton(c, opts...)` | 固钉 / 悬浮按钮（`BackTop` 是 `FloatButton` 的回到顶部预设） |
+| `ui.Split` / `SplitPercent` / `SplitVertical*` | `ant.Split` / `SplitVertical` / `SplitPercent` / `SplitVerticalPercent` | 分隔条可拖拽（原生同名同参） |
+| `ui.Sidebar` / `SidebarItem` / `SidebarSection` | `ant.Sidebar(c, *string, fn, opts...)` / `ant.SidebarItem(c, id, label, ant.SidebarIcon(ant.Home))` / `ant.SidebarSection` | `SidebarWidth(units)` 控宽；自定义 SVG 用 `SidebarSVGIcon(*ui.SVG)` |
 
-### 缺口控件（extra/）
+### 缺口控件（antd 有、MyGo 无）
 
 | antd 组件 | 本库 API |
 | --- | --- |
-| Tree | `ant.Tree(c, nodes, ant.TreeOnSelect(fn))` |
+| Tree | `ant.Tree(c, nodes, ant.TreeOnSelect(fn))`；`TreeSelected(*string)` / `TreeDefaultExpand()` / `TreeAllExpanded(*bool)` |
 | TreeSelect | `ant.TreeSelect(c, *string, nodes, opts ...ant.ControlOption)`（`Placeholder` / `Disabled` / `AllowClear` / `AriaLabel` / `Invalid` / `OnChange`） |
 | Cascader | `ant.Cascader(c, *[]string, nodes, opts ...ant.ControlOption)`（同上；`CascaderNode.Value` 可把路径值与显示文字分离） |
 | Transfer | `ant.Transfer(c, right *[]string, items []ant.TransferItem, ant.TransferTitles(l, r), ant.TransferSearchable(), ant.Disabled(true), ant.OnChange(fn))` |
-| Carousel | `ant.Carousel(c, pages []func(*ui.Context), ant.CarouselHeight(h))` |
-| Upload | `ant.Upload(c, opts...)` |
-| QRCode | `ant.QRCode(c, content, ant.QRCodeSize(px))` |
+| Carousel | `ant.Carousel(c, pages []func(), ant.CarouselHeight(units))`；`CarouselArrows()` / `CarouselAutoplay(d)` / `CarouselCurrent(*int)` / `CarouselDots(b)` / `CarouselOnChange(fn)` |
+| Upload | `ant.Upload(c, &files, opts...)`（见「反馈」表） |
+| QRCode | `ant.QRCode(c, content, ant.QRCodeSizeDIP(dip))` |
+| Collapse / Descriptions / Statistic / Timeline / Result / Empty / Skeleton / Tag / Segmented / FloatButton / Tour / Watermark | 见「数据展示」「反馈」表 |
 
 ## 3. 事件回调差异
 
@@ -129,24 +142,36 @@ MyGo 原语是帧内查询（`el.Clicked()` / `el.Changed()`）；antd 包装层
 
 - `ant.Button(..., ant.OnClick(fn))`：内部用 `ui.Local` 上升沿实现，一次点击只触发一次。
 - `ant.OnChange(fn)`（按钮 / 选择类 / 输入类通用）与输入框的 `ant.OnSubmit(fn)`：语义是「本帧发生变化」/ 按下 Enter。
-- 有状态值仍由调用方持有（`*string` / `*bool` / `*time.Time` / `*[]string`），与 MyGo 的受控绑定一致。
-- **没有** 通用 `onClick` 属性：`ui.Modal` 的确定/取消用 `ModalOption`，`ant.Pagination` / `ant.Steps` 用各自的回调。
+- 控件专属回调一律走 Option（1.0 冻结公约）：`PaginationOnChange` / `TableOnSort` / `TableOnPageChange` /
+  `TreeOnSelect` / `AnchorOnSelect` / `TabsOnChange` / `StepsOnChange` / `CollapseOnChange` / `CarouselOnChange` /
+  `ContextMenuOnSelect` / `ModalOnOk` / `ModalOnCancel` / `PopconfirmOnConfirm` / `TagOnClose` / `AlertOnClose` /
+  `UploadOnChange` / `FloatOnClick` …；回调签名与状态指针同型（如 `Anchor` 的 `*string` 与 `AnchorOnSelect(func(id string))`）。
+- 有状态值仍由调用方持有（`*string` / `*bool` / `*time.Time` / `*[]string`），与 MyGo 的受控绑定一致；
+  状态指针不可为 nil（构建时 panic）。
+- **没有** 通用 `onClick` 属性：`ant.Modal` 的确定 / 取消用 `ModalOnOk` / `ModalOnCancel`。
 
 ## 4. 已知差异与限制
 
-- `ant.Table` 以 `[][]string` 持有全部行数据，但内部走 `ui.Table` 的可见行回调，虚拟滚动仍由 MyGo 提供；排序对数字列（含千分位逗号与 `%` 后缀）按数值比较，其余按字符串比较。
-- `ant.Upload` 的文件对话框调用 `mygo.Dialog.Open`，会阻塞至对话框关闭；无窗口（Tester）环境下不要点击拖放区。
-- `ant.Confirm` 基于 `ui.AlertDialog`，**返回被点按钮下标（0 起），`ant.Confirm` 本身不返回值**，只回调 `onOk`。
-- `ant.Message` / `Notify` 复用 MyGo 底部 toast viewport，无法做到 antd 的顶部居中 / 右上角独立浮层。
+- `ant.Table` 以 `[][]string` 持有全部行数据并自绘 antd 样式（泛型行用 `TableOf[T]`）；需要数十万行虚拟化时用
+  `TableVirtualHeightDIP` 或原生 `ui.Table`。排序对数字列（含千分位逗号与 `%` 后缀）按数值比较，其余按字符串比较，
+  `TableColumn.Comparator` 可自定义。
+- `ant.Upload` 的文件对话框调用 `mygo.Dialog.Open`，会阻塞至对话框关闭；无窗口（Tester）环境下不要点击拖放区，
+  测试可经 `UploadOpenDialog(fn)` 注入文件名。
+- `ant.Confirm` 与 `ant.Modal` 同一套自绘样式，返回 `ui.Element`，确定行为经 `ModalOnOk(fn)` 回调。
+- `ant.Message` / `ant.Notify` 复用 MyGo 的 toast 通道，由 `ant.Apply` 安装的 viewport 渲染为 antd message 样式
+  （顶部居中）；`ant.Notification` 是独立的右上角常驻卡片。
 - 颜色/间距铁律：包装层所有取值来自 `c.Theme()` 与 `t.Space/Rem`，运行时换肤自动生效；应用侧不要对 antd 控件硬编码颜色。
-- 缺口控件已全部落地（见 03）；`Outline` / `GridView` 维持原生，分裂按钮由 `Dropdown` + `DropdownButton` 组合、带刻度滑块由 `Slider` + `NumberStep` / `NumberMarks` 组合。语义简化：`Tour` 不高亮目标、`Watermark` 为窗口级、`Masonry` 无高度测量、`BorderBeam` 无旋转动画。
+- 缺口控件已全部落地（见 03）；`Outline` / `GridView` 维持原生，分裂按钮由 `Dropdown` + `DropdownButtonStyle` 组合、
+  带刻度滑块由 `Slider` + `NumberStep` / `SliderMarks` 组合。语义简化：`Tour` 不高亮目标、`Watermark` 为窗口级、
+  `Masonry` 无高度测量、`BorderBeam` 无旋转动画。
+- `Video` / `WebView` / `NativeView` 需要平台资源，Gallery 的 wasm 在线预览不含这些示例（静态文档页仍有代码与截图）。
 
 ## 5. 迁移步骤建议
 
-1. `go get github.com/lishuangquan1987/mygo-antdesign@v0.1.0`（v0.2 发布后可用 `@v0.2.0`）。
+1. `go get github.com/lishuangquan1987/mygo-antdesign/ant@latest`（或固定 `@v1.0.0`）。
 2. 在根视图首行加 `ant.Apply(c, ant.Light())`。
 3. 逐控件替换（对照第 2 节）：先静态展示类（Title/Paragraph/Card），
-   再交互类（Button/Input），最后容器类（Space/Flex/Grid）。
+   再交互类（Button/TextInput），最后容器类（Space/Flex/Grid）。
 4. 需要紧凑密度时给 token 加 `ant.WithDensity(ant.Compact)`，其余代码零改动。
 5. 用 Gallery（`go run ./gallery`）核对目标控件的视觉与交互，并参考 `samples/` 下的可编译示例。
 
@@ -274,3 +299,14 @@ MyGo 原语是帧内查询（`el.Clicked()` / `el.Changed()`）；antd 包装层
 | `ant.PaginationQuickJumper(true)` | `ant.PaginationQuickJumper()` | antd `showQuickJumper` 默认 false（R3） |
 | `ant.TransferSearchable(true)` | `ant.TransferSearchable()` | antd `showSearch` 默认 false（R3） |
 | `ant.FloatContent(s)` | `ant.FloatDescription(s)` | 对齐 antd 6 FloatButton 的 `description`（v5 曾叫 content） |
+
+**冻结前第四轮复核（2026-12-07，发版前最后一次自动化对照）**：补齐上一轮漏检的 3 个默认关的
+`bool` 开关与 1 组无控件前缀的输入选项，并取消 2 个「包内使用」却导出的 helper（台账见
+`docs/design/14-api-review-1.0.md` §5.5）：
+
+| 旧 | 新 | 说明 |
+| --- | --- | --- |
+| `ant.InputReadOnly(true)` | `ant.InputReadOnly()` | antd `readOnly` 默认 false（R3） |
+| `ant.DropdownDisabled(true)` / `ant.PaginationDisabled(true)` | `ant.DropdownDisabled()` / `ant.PaginationDisabled()` | 默认 false 的开关一律无参，与 `FloatDisabled()` 同形（R3） |
+| `ant.AddonBefore(s)` / `ant.AddonAfter(s)` | `ant.InputAddonBefore(s)` / `ant.InputAddonAfter(s)` | 输入框专属选项带控件前缀，与 `InputPrefix` / `InputSuffix` 同族（R1） |
+| `ant.Loc()` / `ant.Sprintf(...)` | 取消导出（包内 `loc()` / `sprintf()`） | godoc 自述「包内使用」；调用方用 `CurrentLocale()` / `DefaultLocale()` |

@@ -185,6 +185,19 @@ Gallery 在编译层面使用最新 API（旧符号已删除），但作为调�
 | 包级 godoc | 示例 `Disabled()` 编译不过；未写稳定性承诺 | 改为 `Disabled(true)`；补共享选项一览与 1.0 稳定性承诺 | ✅ |
 | apidiff 基线 | 与代码同步 | 本轮改名后 `make api-baseline` 重生成 | ✅ |
 
+### 5.5 发版前第四轮复核（2026-12-07）
+
+以 `go doc -all` 的完整导出面（438 函数 / 105 类型）逐条重跑 R1 / R3，并通读用户面文档
+（`08-migration.md` §1–5 仍停留在 v0.1 的 API）与 `Notify` 的实际渲染路径：
+
+| 检查项 | 结果 | 处理 | 状态 |
+| --- | --- | --- | --- |
+| R3 开关形态（全部单 `bool` 参数的选项） | 上一轮只查了「所有调用处都传 true」的 4 个；按「默认值」逐个复核后仍有 3 个默认关却为 `(b bool)`：`InputReadOnly` / `DropdownDisabled` / `PaginationDisabled` | 改为无参；示例 / 测试 / 文档同步 | ✅ |
+| R1 选项前缀（`ControlOption` 内的控件专属选项） | `AddonBefore` / `AddonAfter` 是唯一一组无控件前缀的输入专属选项（同族的 `InputPrefix` / `InputSuffix` / `InputMaxLength` 均有前缀） | 改名 `InputAddonBefore` / `InputAddonAfter` | ✅ |
+| 导出面噪音 | `Loc()` godoc 自述「包内使用」且返回全局指针（可绕过 `SetLocale` 的线程契约）；`Sprintf` 是 `fmt.Sprintf` 的无意义包装 | 取消导出（包内 `loc()` / `sprintf()`） | ✅ |
+| `Notify` 的描述与操作按钮 | `antToastViewport` 覆盖 MyGo 默认 toast 外观时只画 `Title`，`Notify(c, title, description, NotifyAction(...))` 的描述与按钮被静默丢弃（截图基线只含按钮，未暴露） | viewport 补画描述（次要文字色）与文字按钮（点击执行 `OnAction` 并关闭）；新增渲染测试 `TestNotifyRendersDescriptionAndAction` | ✅ |
+| 文档跟随 API | `08-migration.md` §1–5 为 v0.1 时代的用法（`Text()` / `Block(true)` / `Gap` / `AlertTypeOpt` / `OkText` / `Upload(c, opts...)` / `MenuItemData` / `OnPageChange` / `Confirm 无返回值` 等 60 余处）；`01` / `02` / `06` / `07` / `10` / 文章页 / `antd-demo-*` 的计数与名称过期 | §1–5 按当前 API 重写，§6 补第四轮对照；各处计数与名称同步 | ✅ |
+
 **MyGo 版本决策**：v1.0 发布基于 MyGo **v0.11.1**（Go 模块代理 `@latest` 的解析结果，
 即最新稳定版）。MyGo 于 2026-12-07 发布 `v1.0.0-beta.1~3`，其 1.0 把 `ui` 引擎从立即
 模式整体替换为「保留模式 + 信号」（`ui.Button(c, …)` → `ui.Button(…)`、`*T` 指针绑定 →

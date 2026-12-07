@@ -53,7 +53,7 @@
 | `ui.CheckboxState` | Checkbox（indeterminate） | `CheckboxStateBase` | `ant.CheckboxState` | ✅ | 全选/半选三态 |
 | `ui.Radio` / `ui.RadioGroup` | Radio / Radio.Group | `RadioBase` | `ant.Radio` / `ant.RadioGroup` | ✅ | 单项 `ant.Radio[T]` 与容器 `RadioGroup` 均已包装 |
 | `ui.Switch` | Switch | 链式 | `ant.Switch` / `SwitchWithLabel` | ✅ | 轨道色 `t.Accent` |
-| `ui.Slider` / `RangeSlider` | Slider | 链式 | `ant.Slider` / `ant.RangeSlider`（带刻度用 `NumberStep` / `NumberMarks`） | ✅ | 双端区间 + 带刻度 |
+| `ui.Slider` / `RangeSlider` | Slider | 链式 | `ant.Slider` / `ant.RangeSlider`（带刻度用 `NumberStep` / `SliderMarks`） | ✅ | 双端区间 + 带刻度 |
 | `ui.Stepper` | InputNumber（步进器） | — | — | ❌ 已删除 | 与 `ant.NumberInput` 重复（1.0 定稿：数值步进统一用 `NumberInput` + `NumberStep`）；**不是** antd Steps |
 | `ui.Rating` | Rate | 链式 | `ant.Rating` | ✅ | 选中色 `t.Warning`（antd 星色） |
 | `ui.ColorWell` / `ui.ColorPicker` | ColorPicker | 链式 | `ant.ColorPicker` / `ColorPanel` | ✅ | 色块展开面板 / 常驻面板（`ui.ColorWell` 场景同样用 `ant.ColorPicker`） |
@@ -155,10 +155,14 @@ func Button(c *ui.Context, label string, opts ...ButtonOption) ui.Element {
 3. **状态集中映射**：hover / pressed / disabled 在 `ant/variant.go` 统一派生，不在每个控件里各写分支。
 4. **签名贴近原生**：`ant.Button(c, "保存", ant.Primary())`，降低迁移成本；有状态值仍用 `*T`。
 
-## 七、覆盖度小结（2026-11-27）
+## 七、覆盖度小结（2026-11-27 快照）
+
+> 本节是 1.0 定稿前的历史快照，控件名与计数（144 / 99 / 102）均为当时状态；**当前**导出面以 §九 与
+> `docs/design/14-api-review-1.0.md` 为准：139 个控件构造函数（`func X(c *ui.Context, …)` 口径），
+> 旧名 → 1.0 名的对照见 `08-migration.md` §6。
 
 - MyGo v0.10.0 的 `ui` 包共 **102 个返回 `Element` 的构造函数**（含 `Base` 与布局原语），`docs/ui/` 下 **88 篇** 组件/主题文档。
-- 本库当前**已包装绝大多数原生控件与 Base 原语**，提供 **144 个控件构造函数**：
+- 当时本库已包装绝大多数原生控件与 Base 原语，提供 **144 个控件构造函数**：
   - 换肤 / 补全控件 99 个（`ant/`）：Button / Typography（4）/ Divider（3）/ Space·Flex·Grid / Input·TextArea·SearchInput·NumberInputV / Checkbox·CheckboxAll·RadioGroup·Switch·SwitchWithLabel·Slider·RangeSliderDouble·Rate·Segmented / Select·Combobox / DatePicker·TimePicker / Table / Tag·Badge·BadgeDot·AvatarEl·Card / Empty·Result·Skeleton·Statistic·Descriptions·Timeline·List·Drawer·ImageEl·ColorPicker·ColorPanel / Breadcrumb·Tabs·Dropdown·Pagination·Steps·Sidebar·SidebarItem·SidebarItemWithIcon·SidebarSection / Alert·Modal·Message·MessageTypeTyped·Notify·ProgressLine·Confirm·Spin·Tooltip·Popconfirm·Collapse·Form·FormItem·FormGroup·Splitter·SplitterVertical·SplitterPercent·SplitterVerticalPercent·AutoComplete·ProgressCircle·Toggle·ToggleGroup·Affix·Hyperlink·DecimalInput·SearchField·Stepper·Calendar·TokenField·EditableText·Meter·Collapsible·Accordion·AccordionItem·Popover·ContextMenu / Watermark·Mentions·Tour·Notification·FloatButton·Anchor·BorderBeam·Masonry；
   - 缺口控件 7 个（`ant/`）：Tree / Upload / Transfer / Carousel / QRCode / Cascader / TreeSelect；
   - 另有 `ant.Icon` + 44 个图标常量。
@@ -199,7 +203,7 @@ func Button(c *ui.Context, label string, opts ...ButtonOption) ui.Element {
 ### 9.1 命名约定（本项目强制）
 
 1. **同类型控件以 MyGo 原生命名为准，只保留一个入口（1.0 冻结公约，见 AGENTS.md 2.3）**：`ui.TextInput` → `ant.TextInput(c, &v, opts...)`、`ui.Breadcrumbs` → `ant.Breadcrumbs(c, []BreadcrumbItem, opts...)`、`ui.Rating` → `ant.Rating(c, &n, max)`、`ui.Spinner` → `ant.Spinner(c)`、`ui.DateInput` / `ui.TimeInput` → `ant.DateInput` / `ant.TimeInput`、`ui.Split*` → `ant.Split*`、`ui.Link` → `ant.Link(c, label, url)`、`ui.Autocomplete` → `ant.Autocomplete`、`ui.CheckboxState` → `ant.CheckboxState`、`ui.Fieldset` → `ant.Fieldset`。可选数据 / 行为降为 Option（原生无 Option）。原生无对应、仅 antd 有的控件沿用 antd 命名：`ui.Avatar` → `ant.Avatar`、`ui.NumberInput` → `ant.NumberInput`、`ui.Progress` → `ant.Progress`、`ui.RangeSlider` → `ant.RangeSlider`。
-2. **不保留兼容别名**：1.0 定稿移除了 0.x 的 antd 命名入口——`Input` / `InputOption`、`DatePicker` / `TimePicker`、`Rate`、`Spin*`、`Hyperlink`、`AutoComplete`、`CheckboxIndeterminate`、`FormGroup`、`Breadcrumb*`、`Splitter*`、`SidebarItemWithIcon`、`DashedVerticalDivider` / `DottedVerticalDivider`、`MessageTypeTyped`、`Affix(c, top, fn)` 旧签名、`Tour` 的 `current` 位置参数、`Markdown` 的 `*MarkdownOptions` 参数（完整对照见 `08-migration.md` §6）；更早（0.7 起）移除的 MyGo 旧别名：`TabsItems`、`StepsItems`、`AvatarEl` / `AvatarStyled`、`NumberInputV`、`ProgressLine`、`PrimaryButton`、`CheckboxAll`、`RangeSliderDouble`、`ImageEl`、`ColorWell`、`MenuButton` / `PopoverMenuButton`、`AlertDialog`、`ToggleBase`、`SplitButton` / `PrimarySplitButton`、`StepSlider`；纯文字项用便捷构造 `ant.Tab("…")` / `ant.Step("…")` / `ant.Breadcrumb("…")`，分裂按钮用 `Dropdown` + `DropdownButton`，带刻度滑块用 `Slider` + `NumberStep` / `NumberMarks`。
+2. **不保留兼容别名**：1.0 定稿移除了 0.x 的 antd 命名入口——`Input` / `InputOption`、`DatePicker` / `TimePicker`、`Rate`、`Spin*`、`Hyperlink`、`AutoComplete`、`CheckboxIndeterminate`、`FormGroup`、`Breadcrumb*`、`Splitter*`、`SidebarItemWithIcon`、`DashedVerticalDivider` / `DottedVerticalDivider`、`MessageTypeTyped`、`Affix(c, top, fn)` 旧签名、`Tour` 的 `current` 位置参数、`Markdown` 的 `*MarkdownOptions` 参数（完整对照见 `08-migration.md` §6）；更早（0.7 起）移除的 MyGo 旧别名：`TabsItems`、`StepsItems`、`AvatarEl` / `AvatarStyled`、`NumberInputV`、`ProgressLine`、`PrimaryButton`、`CheckboxAll`、`RangeSliderDouble`、`ImageEl`、`ColorWell`、`MenuButton` / `PopoverMenuButton`、`AlertDialog`、`ToggleBase`、`SplitButton` / `PrimarySplitButton`、`StepSlider`；纯文字项用便捷构造 `ant.Tab("…")` / `ant.Step("…")` / `ant.Breadcrumb("…")`，分裂按钮用 `Dropdown` + `DropdownButtonStyle`，带刻度滑块用 `Slider` + `NumberStep` / `SliderMarks`。
 3. 仅 antd 有、MyGo 没有的缺口控件（`Tabs` 以外的 `Collapse`、`Carousel`、`QRCode`、`Transfer`…）保持 antd 命名（见 `ant/`）。
 4. `XxxBase` 是「无外观底座」，本项目一般不重复包装；需要自绘时直接使用 `ui.XxxBase` 并套主题（见 🧱 行）。
 
@@ -252,7 +256,7 @@ func Button(c *ui.Context, label string, opts ...ButtonOption) ui.Element {
 | `RadioGroup` / `Radio` | `ant.RadioGroup` / `Radio[T]` | ✅ | 泛型受控值 |
 | `Switch` / `SwitchBase` | `ant.Switch` / `SwitchBase` | ✅/🧱 | 自绘 44×22 轨道 |
 | `Slider` / `SliderBase` | `ant.Slider` / `SliderBase` | ✅/🧱 | 主题化滑块 |
-| `StepSlider` | `ant.Slider` + `ant.NumberStep` / `ant.NumberMarks` | ✅ | 带刻度滑块由 NumberStep / NumberMarks 组合（`StepSlider` 入口已删除） |
+| `StepSlider` | `ant.Slider` + `ant.NumberStep` / `ant.SliderMarks` | ✅ | 带刻度滑块由 NumberStep / SliderMarks 组合（`StepSlider` 入口已删除） |
 | `RangeSlider` | `ant.RangeSlider` | ✅ | 双端滑块，区间 / 步长走 NumberRange / NumberStep |
 | `Stepper` | — | ❌ 已删除 | 与 NumberInput 重复，用 `ant.NumberInput` + `NumberStep`；不是 antd Steps |
 | `Rating` | `ant.Rating` | ✅ | 自绘 antd 星级 |

@@ -89,14 +89,14 @@ Ant Design 有而 MyGo 无的控件（分页、级联选择、穿梭框、上传
 | 维度 | 现状 |
 | --- | --- |
 | 主题层 | ✅ `AntToken` + `Light()` / `Dark()` + `Apply` / `Sub`，单测覆盖映射与密度 |
-| 换肤控件 | ✅ `ant/` 137 个构造函数，覆盖 MyGo 绝大多数原生控件与 Base 原语 |
-| 缺口控件 | ✅ `ant/` 7 个（Tree / Upload / Transfer / Carousel / QRCode / Cascader / TreeSelect）+ 同包内自建（Pagination / Steps / Alert / Card / Tag / Badge / Empty / Result / Skeleton / Statistic / Descriptions / Timeline / Spin 等） |
+| 换肤控件 | ✅ `ant/` 139 个构造函数，覆盖 MyGo 全部原生控件与 Base 原语（对照见 `02-widget-mapping.md` §九） |
+| 缺口控件 | ✅ `ant/` 7 个（Tree / Upload / Transfer / Carousel / QRCode / Cascader / TreeSelect）+ 同包内自建（Pagination / Steps / Alert / Card / Tag / Badge / Empty / Result / Skeleton / Statistic / Descriptions / Timeline / Spinner 等） |
 | 图标 | ✅ 44 个 antd outlined 常量 + `ant.Icon` |
-| 示例 | ◐ 13 个示例分组 / 84 个示例片段；按全覆盖矩阵继续补齐 |
+| 示例 | ✅ 14 个示例分组 / 352 个示例片段，聚合为 100 个控件页（每控件一页，`tools/docsite/coverage_test.go` 守卫） |
 | Gallery | ✅ 侧栏 + 搜索 + 分类目录 + 卡片流 + 主题/密度/字号/全局尺寸/品牌色切换 + 亮暗/密度并排对比 + `ui/editor` 只读代码视图 |
-| 视觉回归 | ✅ 3 张 Gallery 级 + 324 张逐示例截图基线（4 组合 × 81 示例，`samples/testdata/golden/`，按平台生效） |
+| 视觉回归 | ✅ 4 张 Gallery 级 + 1388 张逐示例截图基线（4 组合 × 347 示例，`samples/testdata/golden/`，按平台生效） |
 | 静态检查 | ✅ `go run ./internal/check` 禁裸颜色/裸间距 |
-| 版本 | v0.3.1 tag 已推送（含最新 Release 工作流），Release 待创建 |
+| 版本 | v1.0.0 待打 tag（API 已冻结，决策见 `docs/decisions/0003`） |
 
 > 详细任务状态见 [06 开发计划 §5](06-development-plan.md#5-wbs-详细任务分解与状态)。
 

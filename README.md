@@ -223,7 +223,7 @@ Contributions are welcome. Start with a [`good first issue`](https://github.com/
 
 | Document | Contents |
 | --- | --- |
-| [docs/design/01–10](docs/design/) | Feasibility, widget mapping, gap widgets, theming, density, plan, samples, migration, antd parity, checklist |
+| [docs/design/01–14](docs/design/) | Feasibility, widget mapping, gap widgets, theming, density, plan, samples, migration, antd parity, checklist, antd audit, API usability notes, MyGo alignment audit, 1.0 API review |
 | [docs/guides/faq.md](docs/guides/faq.md) | Platform setup, fonts, Wayland, Gatekeeper, wasm requirements, state management |
 | [docs/tutorial](docs/tutorial/01-getting-started.md) | Build a themed window from scratch, step by step (compiled in CI) |
 | [docs/articles](docs/articles/ant-design-for-go.md) | “Why Go desktop apps need Ant Design” — long-form article |

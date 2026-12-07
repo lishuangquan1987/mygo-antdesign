@@ -1,7 +1,7 @@
 # mygo-antdesign design tokens
 
 由 `go run ./tools/tokens` 生成。CSS Variables 见 `tokens.css`，
-单套预设见同名 JSON；键名对齐 antd 的 design token（colorPrimary / colorBgContainer …，v5 起引入、v6 沿用）。
+单套预设见同名 JSON；键名对齐 antd 的 design token（v5 起引入、v6 沿用）。
 
 | 文件 | 说明 |
 | --- | --- |

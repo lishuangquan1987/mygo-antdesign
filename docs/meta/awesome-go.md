@@ -11,10 +11,10 @@
 | --- | --- | --- |
 | 开源许可（OSI） | MIT | ✅ |
 | 仓库根有 `go.mod` | 有 | ✅ |
-| 至少一个 SemVer Release（`vX.Y.Z`） | v0.6.0（及 0.3.1–0.5.4） | ✅ |
+| 至少一个 SemVer Release（`vX.Y.Z`） | v1.0.0（及 0.3.1–0.7.1） | ✅ |
 | **首提交距今 ≥ 5 个月** | 首提交 2026-11-26 → 满 5 个月为 **2027-04-26** | ❌ 需等待 |
 | **英文文档（README + pkg.go.dev 注释）** | `README.md` 已是英文主文档（2026-12-02 调整），中文作为 `README.zh-CN.md` 补充；公开 API 的 Godoc 仍以中文为主 | ◐ README 已达标，Godoc 待补齐 |
-| 测试覆盖率 ≥ 80%（非数据类） | **85.6%**（`go test -cover -coverpkg=./widgets,./extra,./theme,./icon,./internal`） | ✅ |
+| 测试覆盖率 ≥ 80%（非数据类） | **92.0%**（CI 口径：`go test -coverpkg=./ant,./internal ./ant ./internal ./samples ./gallery`，含示例渲染测试） | ✅ |
 | 持续维护、2 周内响应 | 单人维护，Issue 有标签与模板 | ✅（保持） |
 | pkg.go.dev 可访问 | `.../ant` 门面包有包注释与 14 个 Example | ✅ |
 | 单 PR 只加一条、分类正确、按字母序 | 见下方条目文本 | ✅（待执行） |
@@ -84,7 +84,7 @@ It brings Ant Design's design tokens and widget semantics to Go desktop UI
 standard/compact density, 99 documented widget pages with runnable examples,
 and pixel-regression baselines in CI.
 
-Latest release: v0.6.0. License: MIT.
+Latest release: v1.0.0. License: MIT.
 ```
 
 ## 四、其它渠道（按性价比排序）

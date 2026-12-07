@@ -205,7 +205,7 @@ make docsite    # build the static widget docs
 make tokens     # regenerate tokens/ after theme changes
 ```
 
-What CI enforces: `gofmt`, `go vet`, `golangci-lint`, `actionlint`, unit tests, `-race` on core packages, coverage (currently **85.6%**), the style rule checker (no raw colors/spacing in `ant/`), design-token freshness, a cross-platform visual job (Linux with Noto CJK + macOS, pixel tolerance), and cross-builds for Windows/macOS.
+What CI enforces: `gofmt`, `go vet`, `golangci-lint`, `actionlint`, unit tests, `-race` on core packages, coverage (currently **92%** of `ant` + `internal`, counting the sample-rendering tests), the style rule checker (no raw colors/spacing in `ant/`), design-token freshness, a cross-platform visual job (Linux with Noto CJK + macOS, pixel tolerance), and cross-builds for Windows/macOS.
 
 Screenshot baselines are generated on Windows and compared byte-exactly there; other platforms use a pixel-tolerance guard (`GOLDEN_TOLERANCE=1`, `GOLDEN_DIFF_DELTA` / `GOLDEN_DIFF_RATIO`). See [docs/design/07 §8](docs/design/07-samples-gallery.md).
 

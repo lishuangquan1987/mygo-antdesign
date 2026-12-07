@@ -1,5 +1,5 @@
 /* mygo-antdesign design tokens（由 go run ./tools/tokens 生成，勿手改）。
-   与 Gallery 的 theme.AntToken 逐字段一致；键名对齐 antd v5。 */
+   与 Gallery 的 theme.AntToken 逐字段一致；键名对齐 antd design token（v5 起引入、v6 沿用）。 */
 
 :root,
 .ant-light-standard {

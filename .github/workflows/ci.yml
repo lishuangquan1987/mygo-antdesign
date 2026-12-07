@@ -65,8 +65,10 @@ jobs:
       - name: 覆盖率
         run: |
           set -euo pipefail
-          # 口径：ant 包（控件 / 主题 / 缺口控件 / 图标）+ internal 核心（不含内化的第三方 qrcode 与工具目录）
-          go test -coverprofile=coverage.out -coverpkg=./ant,./internal ./ant ./internal
+          # 口径：ant 包（控件 / 主题 / 缺口控件 / 图标）+ internal 核心（不含内化的第三方 qrcode 与工具目录）。
+          # 计入 ant / internal 单测与 samples / gallery 的示例渲染测试——后者经由公开 API 渲染全部
+          # 示例，是库最真实的使用路径（当前约 92%）。
+          go test -coverprofile=coverage.out -coverpkg=./ant,./internal ./ant ./internal ./samples ./gallery
           go tool cover -func=coverage.out | tail -1
 
       - name: 样式铁律静态检查

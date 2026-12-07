@@ -23,7 +23,7 @@ go build ./...
 go vet ./...
 go test -count=1 ./...
 golangci-lint run       # config in .golangci.yml
-go run ./internal/check # style rule: no raw colors/spacing in ant and ant
+go run ./internal/check # style rule: no raw colors/spacing in ant/
 go run ./tools/tokens -out tokens -check
 ```
 
@@ -40,19 +40,20 @@ make baselines
 3. Light/dark and standard/compact screenshots look correct.
 4. Keyboard accessible; interactive elements without visible text need a `Label`.
 5. Add the example to `samples/<group>/demo.go`, register it in `gallery/main.go`, and let the baseline be generated on the baseline platform.
-6. User-visible default strings belong in `internal.Locale`, never hard-coded in a widget.
+6. User-visible default strings belong in `ant.Locale` (`ant/locale.go`), never hard-coded in a widget.
 
 ## API stability and deprecation
 
-The project is pre-1.0. The public API may still change, under these rules:
+Since v1.0 the public API of `ant` is frozen (semantic versioning). Changes follow these rules:
 
-1. **Breaking changes** are listed under “变更” in [CHANGELOG.md](CHANGELOG.md) with a migration snippet, and [docs/design/08](docs/design/08-migration.md) is updated when needed.
-2. **Deprecation before removal**: mark the old API with `// Deprecated: use xxx`, keep it for at least one minor release; `go vet` reports deprecated calls.
-3. New parameters on exported constructors are added as **functional options** — existing signatures are not changed.
+1. **No breaking changes in 1.x**: exported symbols are never removed and existing signatures or semantics do not change. Additions are always welcome; new widgets follow the same conventions in `AGENTS.md` §2.3.
+2. **Deprecation before removal**: mark the old API with `// Deprecated: use xxx` and keep it for at least two minor releases; removal happens only in a major version. `go vet` reports deprecated calls.
+3. New parameters on exported constructors are added as **functional options** — existing signatures are not changed. The `api/ant.txt` baseline and `make api-check` (apidiff) guard the export surface in CI.
+4. The 0.x → 1.0 renames are documented in [docs/design/08](docs/design/08-migration.md) §6.
 
 ## Commit messages
 
-[Conventional Commits](https://www.conventionalcommits.org/), one topic per commit, e.g. `feat(widgets): …`, `fix(theme): …`, `docs: …`. Chinese or English is fine.
+[Conventional Commits](https://www.conventionalcommits.org/), one topic per commit, e.g. `feat(ant): …`, `fix(gallery): …`, `docs: …`. Chinese or English is fine.
 
 ## Reporting issues
 

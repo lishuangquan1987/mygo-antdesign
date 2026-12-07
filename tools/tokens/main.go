@@ -1,7 +1,7 @@
 // Command tokens 把 theme 的四套预设（亮/暗 × 标准/紧凑）导出为可供设计与
 // 前端使用的 Token 文件：
 //
-//	tokens/light-standard.json   每套预设一个 JSON（键名对齐 antd v5 token）
+//	tokens/light-standard.json   每套预设一个 JSON（键名对齐 antd design token，v5 起引入、v6 沿用）
 //	tokens/tokens.css            CSS Variables（:root 为亮色标准，另有 4 个类）
 //
 //	go run ./tools/tokens -out tokens          # 生成/覆盖
@@ -90,7 +90,7 @@ func render() (map[string][]byte, error) {
 	files := map[string][]byte{}
 	var css strings.Builder
 	css.WriteString("/* mygo-antdesign design tokens（由 go run ./tools/tokens 生成，勿手改）。\n")
-	css.WriteString("   与 Gallery 的 theme.AntToken 逐字段一致；键名对齐 antd v5。 */\n")
+	css.WriteString("   与 Gallery 的 theme.AntToken 逐字段一致；键名对齐 antd design token（v5 起引入、v6 沿用）。 */\n")
 
 	for i, p := range presets() {
 		tokens := map[string]string{}
@@ -121,7 +121,7 @@ func render() (map[string][]byte, error) {
 	var index bytes.Buffer
 	index.WriteString("# mygo-antdesign design tokens\n\n")
 	index.WriteString("由 `go run ./tools/tokens` 生成。CSS Variables 见 `tokens.css`，\n")
-	index.WriteString("单套预设见同名 JSON；键名对齐 antd v5 的 design token。\n\n")
+	index.WriteString("单套预设见同名 JSON；键名对齐 antd 的 design token（v5 起引入、v6 沿用）。\n\n")
 	index.WriteString("| 文件 | 说明 |\n| --- | --- |\n")
 	for _, p := range presets() {
 		fmt.Fprintf(&index, "| `%s.json` | %s |\n", p.name, p.label)

@@ -21,8 +21,8 @@ scoop install mygo-ant-design-gallery
 [`tools/pkgmeta`](../tools/pkgmeta/main.go) 读取 Release 上的 `SHA256SUMS` 渲染出最终清单：
 
 ```bash
-gh release download v0.6.1 --pattern SHA256SUMS
-go run ./tools/pkgmeta -version 0.6.1 -sums SHA256SUMS -out dist/packaging
+gh release download v1.0.0 --pattern SHA256SUMS
+go run ./tools/pkgmeta -version 1.0.0 -sums SHA256SUMS -out dist/packaging
 ```
 
 Release 工作流的 `packaging` 任务会自动做这一步，并把 `mygo-ant-design-gallery.rb` 与

@@ -27,7 +27,9 @@
 | v0.2.0 | ✅ 已打 tag | README 快速开始重写、Release 流水线、Cascader / TreeSelect |
 | v0.3.x | ✅ 已打 tag | P1/P2/P3 缺口控件全部 + 原生控件补全包装 + 覆盖矩阵 |
 | v0.4.0 / v0.5.0 | ✅ 已打 tag | UI 细节对齐 antd v5（自绘 Table/Tabs/Segmented/Switch/Tag…）+ Gallery 重构 |
-| v0.6.0 | ✅ 内容已完成（待打 tag） | 对齐 ant.design/components 复刻 + 示例补全（291 片段 / 99 页）+ 逐示例 4 组合基线 |
+| v0.6.0 | ✅ 已打 tag | 对齐 ant.design/components 复刻 + 示例补全（291 片段 / 99 页）+ 逐示例 4 组合基线 |
+| v0.7.x | ✅ 已发布（v0.7.1） | 单一入口包 `ant`（实现全部并入 `ant/`）、apidiff 导出面守卫、包管理器分发、在线预览首屏优化 |
+| v1.0.0 | ✅ 内容已完成（待打 tag） | API 定稿：三轮逐控件审核与改名（`docs/design/13`、`14`）、1.0 冻结公约并入 AGENTS.md 2.3、Gallery 逐页审查对齐 antd 6.7.2、文档与示例同步、基于 MyGo v0.11.1 冻结（ADR 0003） |
 
 ### 1.2 范围边界
 
@@ -240,6 +242,7 @@ ant.Apply(c, ant.Light(ant.WithPrimary(ui.Hex("#1677ff")), ant.WithDensity(ant.C
 | **M2 常用控件** | W6–W10 | B7–B12 | ✅ | v0.3 补齐 Form/Collapse/Tooltip/Sidebar/Drawer/List 等 |
 | **M3 密度适配** | W11–W12 | 全控件紧凑审计 + F2/F6 + E3 | ✅ | 3 组合基线 + IDE 风格示例 + 密度并排对比 |
 | **M4 缺口与发布** | W13–W18 | C 全部 + D + E4 | ✅ | 缺口控件、Gallery/IDE 示例、CHANGELOG 与三个 tag 全部完成 |
+| **M5 1.0 定稿** | W19– | 三轮 API 审核 + 文档 / Gallery 同步 + 发版准备 | ✅ | 导出面按 R1–R9 复核通过、apidiff 基线同步、文档无过期引用、Gallery 100 页逐页审查（见 §11.5） |
 
 ## 7. 时间线（历史基线）
 
@@ -338,6 +341,21 @@ WBS A–F 全部完成（见 §11），v0.3.0 已发布。以下为后续可选�
 - `ui.AlertDialog` 返回被点按钮下标（0 起）；`ant.Confirm` 只回调 `onOk`，不返回值。
 - Tag 色系全部由主题语义色 `Mix` 派生（暗色自动成立）。
 - **排坑**：触发器文本 `Grow(1).SingleLine()` 在 Row 布局下高度会塌陷（紧凑密度时为 0，命中区消失）——去掉该修饰即可；`ui.Popover` 的 anchor 必须传触发器元素本身，传空宿主容器会导致浮层定位错误。
+
+### 11.5 v1.0.0（内容已完成，待打 tag）
+
+| 范围 | 交付物 | 验证 |
+| --- | --- | --- |
+| API 定稿 | 三轮逐控件审核（`docs/design/14`）：改名与签名收敛、共享 `ControlOption`、九条选项规则 R1–R9 并入 AGENTS.md 2.3；`option_matrix_test.go` 登记共享选项 × 控件适用矩阵 | `go test ./ant`（含矩阵逐格构建、nil 选项、朗读名定位） |
+| 导出面守卫 | `api/ant.txt` / `api/internal.txt` 基线 + CI `make api-check`（apidiff） | 基线与代码零差异 |
+| 示例覆盖 | `tools/docsite/coverage_test.go`：每个构造函数与 Option 型导出必须在 samples/ 或 gallery/ 有用法；`stats_test.go` 守卫文档计数 | `go test ./tools/docsite` |
+| 文档同步 | README（中英）/ 教程 / 设计文档的过期 API 引用与 0.x 表述修正；`08-migration` §6 给出 0.x → 1.0 改名对照 | 自动化扫描 `ant.*` 引用均存在于导出面 |
+| Gallery | 100 页逐页截图审查（亮 / 暗），对齐 antd 6.7.2；修正项见 CHANGELOG「Gallery 真实渲染逐页审查」各条 | 1388 张逐示例基线 + 4 张 Gallery 级基线 |
+| 版本决策 | ADR 0003：基于 MyGo v0.11.1 冻结，不跟随 MyGo 1.0 beta 的新引擎 | — |
+
+发版步骤（手动）：把 CHANGELOG 的 `[Unreleased]` 小节改名为 `[1.0.0] - <日期>` →
+`go run ./tools/releasenotes -tag v1.0.0 -out notes.md` → 打 tag 并推送 →
+`gh release create v1.0.0 --notes-file notes.md`（Release 工作流自动构建安装包、Token 附件并部署在线预览）。
 
 ## 12. 已知限制
 

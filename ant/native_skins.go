@@ -215,7 +215,7 @@ func TextAreaBuffer(c *ui.Context, value *ui.TextBuffer, opts ...ControlOption) 
 	}
 	var inp ui.Element
 	el.Children(func() {
-		inp = ui.TextAreaBuffer(c, value).Grow(1).FillWidth().Background(t.Surface).
+		inp = ui.TextAreaBuffer(c, value).Grow(1).FillWidth().MinHeight(0).Background(t.Surface).
 			Border(0, ui.Transparent).Padding(0).Radius(0).
 			FontSize(internal.ControlFont(t, cfg.size))
 		if cfg.disabled {

@@ -268,6 +268,10 @@ func ContextMenu(c *ui.Context, target func(),
 				fg = t.Danger
 			}
 			item := m.Item().Padding(t.Space(1), t.Space(2)).Radius(t.Radius * 0.67)
+			// antd 菜单项悬停：colorBgTextHover 浅底（危险项同样浅底、文字保持 colorError）。
+			if item.Hovered() {
+				item.Background(internal.FillSecondary(t))
+			}
 			item.Children(func() {
 				ui.Text(c, it.Label).TextColor(fg).FontSize(internal.FontText(t, 0.9)).SingleLine()
 			})

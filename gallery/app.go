@@ -157,6 +157,24 @@ func (g *Gallery) current() (samples.ControlPage, bool) {
 	return list[0], true
 }
 
+// pageHasOverlay 页面内是否有窗口固定定位（ui.Overlay）的示例——悬浮按钮钉在窗口
+// 右下角，会盖住卡片底部操作条的「复制代码 / 展开代码」，这类页面的操作条右侧
+// 预留出按钮宽度。
+func pageHasOverlay(page string) bool {
+	for _, p := range samples.Pages() {
+		if p.Name != page {
+			continue
+		}
+		for _, s := range p.Samples {
+			code := s.Code
+			if strings.Contains(code, "ant.FloatButton(") || strings.Contains(code, "ant.BackTop(") {
+				return true
+			}
+		}
+	}
+	return false
+}
+
 // View 是 Gallery 的根视图。
 func (g *Gallery) View(c *ui.Context) {
 	ant.Apply(c, g.token())
@@ -458,8 +476,12 @@ func (g *Gallery) demoCard(c *ui.Context, page string, index int, s samples.Samp
 		}
 
 		// 底部操作条：右对齐「复制代码 / 展开代码」。
+		footPadEnd := t.Space(6)
+		if pageHasOverlay(page) {
+			footPadEnd = t.Space(28) // 让出窗口右下角悬浮按钮（右 6 + 宽 10 + 间距）
+		}
 		foot := ui.Row(c).FillWidth().
-			Padding(t.Space(2), t.Space(6)).
+			Padding(t.Space(2), t.Space(6), t.Space(2), footPadEnd).
 			Justify(ui.End).
 			AlignItems(ui.Center).
 			Gap(t.Space(3)).

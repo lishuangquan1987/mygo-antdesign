@@ -240,11 +240,9 @@ func Modal(c *ui.Context, open *bool, title string, body func(), opts ...ModalOp
 				MaxWidth(t.Space(160)).
 				Radius(t.Radius + t.Space(0.5)). // antd modal 圆角 8
 				Background(t.Surface)
-			// 阴影按矩形绘制、不跟随圆角：暗色下会形成一圈方角黑块，
-			// 而 antd 暗色对话框本身几乎无阴影，故暗色不画。
-			if !internal.IsDark(t) {
-				panel.Shadow(0, 6, 16, 0, internal.PanelShadow(t))
-			}
+			// 阴影按矩形绘制、不跟随圆角与缩放动画：暗色下会形成一圈方角黑块，
+			// 且开场缩放（0.92 → 1）期间阴影比面板大一圈、看起来像多出一层边框，
+			// 故暗色不画、缩放动画结束后再画。
 			if !*opened {
 				panel.Jump("ant.modal.scale", 0.92)
 				panel.Jump("ant.modal.opacity", 0)
@@ -254,6 +252,9 @@ func Modal(c *ui.Context, open *bool, title string, body func(), opts ...ModalOp
 			fade := panel.AnimateTo("ant.modal.opacity", 1,
 				ui.Animation{Duration: 200 * time.Millisecond, NonMotion: true})
 			panel.Scale(scale, scale).Opacity(fade)
+			if !internal.IsDark(t) && scale > 0.995 {
+				panel.Shadow(0, 6, 16, 0, internal.PanelShadow(t))
+			}
 			panel.Children(func() {
 				// antd Modal：内容区内边距 20px 24px；头部下留 16px、底部操作区上留 12px；
 				// 关闭按钮 32px 见方、悬停出浅底、图标 colorTextTertiary。

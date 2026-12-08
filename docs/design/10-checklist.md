@@ -14,9 +14,9 @@
 - [x] `ui.PrimaryButton` → `ant.Button(c, label, ant.Primary())`
 - [x] `ui.Text` / `ui.Textf` → `ant.Title` / `Paragraph` / `Code` / `TextMuted`
 - [x] `ui.RichText` → `ant.RichText`
-- [x] `ui.Icon` → `ant.Icon`（44 个 antd 图标）/ `ant.Icon`
+- [x] `ui.Icon` → `ant.Icon`（44 个 antd 图标）/ `ant.SVGIcon`（预解析 `*ui.SVG`）
 - [x] `ui.Link` → `ant.Link`
-- [x] `ui.Divider` → `ant.Divider` / `VerticalDivider` / `DashedVerticalDivider`
+- [x] `ui.Divider` → `ant.Divider` / `ant.VerticalDivider`（虚线 / 点线用 `ant.DividerDashed()` / `ant.DividerDotted()`）
 - [x] `ui.Row` / `ui.Column` / `ui.Grid` / `ui.Box` / `ui.Spacer` → `ant.Space` / `Flex` / `Grid`
 - [x] `ui.Scroll` / `ui.ScrollBoth` / `ui.ScrollHorizontal` → `ant.Scroll` / `ScrollBoth` / `ScrollHorizontal`
 - [x] `ui.Split` / `ui.SplitPercent` / `ui.SplitVertical` / `ui.SplitVerticalPercent` → `ant.Split*` 系列
@@ -57,7 +57,7 @@
 - [x] `ui.Calendar` → `ant.Calendar`
 - [x] `ui.DateInput` → `ant.DateInput`
 - [x] `ui.TimeInput` → `ant.TimeInput`
-- [x] `ui.Form` / `ui.Field` / `ui.Fieldset` → `ant.Form` / `FormItem` / `FormGroup`
+- [x] `ui.Form` / `ui.Field` / `ui.Fieldset` → `ant.Form` / `FormItem` / `ant.Fieldset`
 - [x] `ui.TokenField` → `ant.TokenField`
 - [x] `ui.EditableText` → `ant.EditableText`
 - [x] `ui.Segmented` → `ant.Segmented`

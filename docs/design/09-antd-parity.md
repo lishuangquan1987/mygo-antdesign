@@ -114,8 +114,8 @@ README 截图已重新生成。
 | --- | --- |
 | Drawer / Modal 动画 | 打开动效已实现（Drawer 220ms 滑入、Modal 200ms 缩放淡入，尊重 ReduceMotion）；关闭仍为即时（MyGo `DialogBase` 关闭即卸载面板，无退场钩子） |
 | Tooltip 箭头 | 反色气泡已对齐；箭头在无头 Tester 中无法稳定绘制（原生 tooltip 层不参与 `Tester.Image()`），未纳入视觉核对 |
-| Dropdown 触发按钮 | 使用原生 `ui.MenuButton`（尺寸/字号/描边无法完全覆盖），下拉项样式由原生菜单绘制 |
-| Select / Combobox / AutoComplete | ✅ 全部自绘：Select/Combobox/AutoComplete 统一走自绘触发器与候选面板；AutoComplete 按输入过滤候选（antd 默认 filterOption），自由文本保留 |
+| Dropdown 触发按钮 | ✅ 已自绘——触发器为 `ant.Button` + 下拉箭头、菜单走浮层自绘（见 11 号台账 Dropdown 行）；早期「原生 `ui.MenuButton` 样式无法覆盖」的限制已消除 |
+| Select / Combobox / Autocomplete | ✅ 全部自绘：Select/Combobox/Autocomplete 统一走自绘触发器与候选面板；Autocomplete 按输入过滤候选（antd 默认 filterOption），自由文本保留 |
 | Gallery 控件尺寸切换 | ✅ 已实现——顶部「尺寸 小/中/大」通过 `ant.WithSpacing/WithRadius/WithFontSize` 全局缩放（示例内部的三档尺寸演示仍保留） |
 | 系统亮暗自动跟随 | MyGo `ui` 未暴露系统外观 API（见 ADR 0002） |
 

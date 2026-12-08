@@ -69,6 +69,10 @@ Go API 的命名尽量贴 antd 6.7.2 的属性名，减少熟悉 antd 的使用�
 
 状态：⏳ 待审核 · 🔧 已修复（本轮）· ✅ 审核通过 · 📝 有记录的差异（不修或待后续）
 
+> 行内「发现 / 修复」列记录的是**审核当时**（1.0 定稿改名前）的控件页名与选项名
+> （如 `Splitter*`、`Hyperlink`、`AvatarEl`、`MenuItemData`、`WithIcon`）；现行名对照见
+> `docs/design/08-migration.md` §6，已删除的控件（`SearchField` / `Stepper`）见对应 ❌ 行。
+
 | 分类 | 控件页 | 片段 | 状态 | 发现（规范 / 示例 / API / 样式） | 修复 |
 | --- | --- | --- | --- | --- | --- |
 | 通用 | Title | 2 | 🔧 | 规范：H2 字号 29（antd fontSizeHeading2 = 30）；无行高（MyGo 默认 1.33，antd 标题 1.4 / H5 1.5）。示例：与 Paragraph 页重复的「标题」「标题级别」两卡内容相同。API：`Title(c, s, level)` 简洁 ✅ | H2 → 2.14rem（30px）；按级别设行高；示例去重，标题页改为 antd「标题组件」（h1–h5 Ant Design） |

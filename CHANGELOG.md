@@ -381,6 +381,17 @@
   （`NumberMarks` → `SliderMarks`、`DropdownButton` → `DropdownButtonStyle`、
   「11 个示例分组」「108 页」「324 张基线」等）同步；`docs/README.md` 与两份 README
   的文档索引补齐 11–14。
+- **文档跟随 API（第二轮补漏，2026-12-08）**：当面文档仍残留的旧 API 名修正——
+  `02` §九覆盖矩阵（`FormGroup` → `Fieldset`、`EditorDiffState` → `DiffViewState`、
+  `Icon` 行重复写为 `ant.Icon` / `ant.SVGIcon`）；`03` §一已交付清单
+  （`OnPageChange` → `PaginationOnChange` 且页长可配 `PaginationPageSize`、删除
+  `MessageTypeTyped` / `DashedVerticalDivider` / `SidebarItemWithIcon` 旧入口、
+  `SkeletonActive()` 无参、`Splitter*` → `Split*`、`TreeOnSelect`、二维码内化）；`06`
+  §1.3 与 WBS 行（`StepsSizeSmall` / `CardSmall` / `Spin` / 旧包路径 `extra/`+`widgets/`
+  / `DatePicker` / `CheckboxIndeterminate` 等）；`10` 清单三行（Divider 变体 / Icon /
+  Fieldset）；`09` §4 的 Dropdown 行改为已自绘（早期「原生 `ui.MenuButton` 样式无法
+  覆盖」的限制已消除）。历史台账（`11` §4、`antd-demo-plan` / `antd-demo-gap` 头部）
+  补「行内控件名为审核 / 编制当时的旧名」声明，现行名对照指向 `08` §6。
 - **截图基线**：Popconfirm 默认确认色、Avatar 小档、ColorPicker 触发器
   高度的像素变化需要在基线平台（Windows）重新生成基线；重生成前 CI 的
   跨平台容差比对（GOLDEN_TOLERANCE=1，阈值 32 / 25%）已验证通过。

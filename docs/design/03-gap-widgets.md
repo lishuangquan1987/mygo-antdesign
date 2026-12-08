@@ -26,21 +26,21 @@
 | Card | `ant.Card` | ant | `Column` + `Radius` + `Surface` + 头/体/操作区 | 低 | 头部 extra、底部 actions |
 | Tag | `ant.Tag` | ant | `Box` + 小圆角 + 语义色派生（7 色系） | 低 | 可关闭；暗色由 `Mix` 自动成立 |
 | Badge（计数/红点） | `ant.Badge` / `BadgeDot` | ant | `ui.Overlay` + `AttachTo` 骑角 | 低 | 原生 `ui.Badge` 只是文本胶囊 |
-| Pagination | `ant.Pagination` | ant | `Row` + `ButtonBase` 页码 + 窗口折叠 | 中 | `OnPageChange`；当前固定每页 10 条 |
+| Pagination | `ant.Pagination` | ant | `Row` + `ButtonBase` 页码 + 窗口折叠 | 中 | `PaginationOnChange`；`PaginationPageSize` 启用每页条数（10/20/50/100） |
 | Steps | `ant.Steps` | ant | `Row` + 圆点 + 连接线 | 中 | 完成/进行/等待三态 |
-| Message / Notification | `ant.Message` / `MessageTypeTyped` / `Notify` | ant | `c.Toast` / `c.AddToast` | 低 | 复用 MyGo 底部 toast viewport，不是独立浮层 |
+| Message / Notification | `ant.Message` / `ant.Notify`（`MessageType(Status)`） | ant | `c.Toast` / `c.AddToast` | 低 | 复用 MyGo 底部 toast viewport，不是独立浮层 |
 | Modal.confirm / Popconfirm | `ant.Confirm` / `ant.Popconfirm` | ant | `ui.AlertDialog` / `ui.Popover` + `ButtonBase` | 低 | `Confirm` 只回调 `onOk`；`Popconfirm` 气泡确认已实现 |
-| Divider（虚线/带文字/竖线） | `ant.Divider` / `VerticalDivider` / `DashedVerticalDivider` | ant | `Box` + `BorderWidth` | 低 | 实线可直接用原生 `ui.Divider` |
-| Tree | `ant.Tree` | ant | `ui.Tree` + `TreeItem` 递归 | 中 | 声明式节点 + 展开状态 + `OnTreeNodeSelect` |
+| Divider（虚线/带文字/竖线） | `ant.Divider` / `ant.VerticalDivider`（变体 `DividerDashed()` / `DividerDotted()`） | ant | `Box` + `BorderWidth` | 低 | 实线可直接用原生 `ui.Divider` |
+| Tree | `ant.Tree` | ant | `ui.Tree` + `TreeItem` 递归 | 中 | 声明式节点 + 展开状态 + `TreeOnSelect` |
 | Upload | `ant.Upload` | ant | 系统文件对话框 + `ui.Drop` / `DragOver` + 列表 | 高 | 桌面语义；Tester 无窗口环境不能点 |
 | Transfer | `ant.Transfer` | ant | 两列 `Column` + 行 `ButtonBase` + 中间移动按钮 | 中 | 右列选中 Key 由调用方持有 |
 | Carousel | `ant.Carousel` | ant | 当前页容器 + `ButtonBase` 指示点 | 中 | ✅ 切页滑入动效已实现（250ms，ReduceMotion 直接就位） |
-| QRCode | `ant.QRCode` | ant | `skip2/go-qrcode` → `ui.NewBitmap` → `ui.Image` | 中 | 码色随主题（前景=Text，背景=Surface） |
+| QRCode | `ant.QRCode` | ant | `internal/qrcode`（内化 skip2/go-qrcode）→ `ui.NewBitmap` → `ui.Image` | 中 | 码色随主题（前景=Text，背景=Surface） |
 | Cascader | `ant.Cascader` | ant | `ui.Popover` + 多列 `Column` | 高 | 逐级下钻，叶子写回路径 |
 | TreeSelect | `ant.TreeSelect` | ant | `ui.Popover` + `ant.Tree` | 高 | 选中后收起 |
 | Empty | `ant.Empty` | ant | `Column` + 虚线框 + 图标 + 描述 + 操作区 | 低 | 默认插画由图标 + 主题色生成，支持自定义 image/footer |
 | Result | `ant.Result` | ant | 状态图标 + 标题 + 副标题 + 操作区 | 低 | success/info/warning/error 四态 |
-| Skeleton | `ant.Skeleton` | ant | `Box` + `SurfaceHover` + `Radius` | 低 | ✅ `SkeletonActive(true)` 呼吸动画；默认静态保证基线稳定 |
+| Skeleton | `ant.Skeleton` | ant | `Box` + `SurfaceHover` + `Radius` | 低 | ✅ `SkeletonActive()` 呼吸动画；默认静态保证基线稳定 |
 | Statistic | `ant.Statistic` | ant | `Text` 大字号 + 趋势色 | 低 | 前缀/后缀/精度/涨跌（红涨绿跌） |
 | Descriptions | `ant.Descriptions` | ant | `Grid` 键值成对布局 | 低 | 列数/标题/外框（简化：外框 + 内边距） |
 | Timeline（antd） | `ant.Timeline` | ant | `Column` + 圆点 + 连接线 | 中 | 节点色（蓝/绿/红/灰）、标题 + 描述 |
@@ -48,10 +48,10 @@
 | Tooltip | `ant.Tooltip` | ant | `ui.TooltipBase` 反色气泡 | 低 | 悬停 0.6s / 键盘聚焦立即显示，Esc 关闭 |
 | Popconfirm | `ant.Popconfirm` | ant | `ui.Popover` + `ButtonBase` | 中 | 触发器点击弹出，确认/取消回调 |
 | Collapse | `ant.Collapse` | ant | `ButtonBase` 头部 + 图标箭头 + 内容区 | 中 | 手风琴模式、默认展开、按 Key 记忆 |
-| Form | `ant.Form` / `FormItem` / `FormGroup` | ant | `ui.Form` 语义 + 自绘纵向标签 | 低 | 纵向标签 + 红色必填星号 + 24px 项距 + 帮助/错误文字 |
+| Form | `ant.Form` / `FormItem` / `Fieldset` | ant | `ui.Form` 语义 + 自绘纵向标签 | 低 | 纵向标签 + 红色必填星号 + 24px 项距 + 帮助/错误文字 |
 | List | `ant.List` | ant | `ui.List`（虚拟滚动）+ 行内边距与分隔线 | 低 | 行选中/多选由 `ListState` 提供 |
-| Sidebar / Menu | `ant.Sidebar` / `SidebarItem` / `SidebarItemWithIcon` / `SidebarSection` | ant | `ui.Sidebar` 系列 | 低 | 分区 + 条目 + 选中态，键盘可导航 |
-| Splitter | `ant.Split` / `SplitterVertical` / `SplitterPercent` / `SplitterVerticalPercent` | ant | `ui.Split` 系列 | 低 | 分隔条可拖拽，尺寸/百分比两种模式 |
+| Sidebar / Menu | `ant.Sidebar` / `SidebarItem`（图标走 `SidebarIcon`）/ `SidebarSection` | ant | `ui.Sidebar` 系列 | 低 | 分区 + 条目 + 选中态，键盘可导航 |
+| Splitter | `ant.Split` / `SplitPercent` / `SplitVertical` / `SplitVerticalPercent` | ant | `ui.Split` 系列 | 低 | 1.0 起与原生同名（原 `Splitter*`）；分隔条可拖拽，尺寸/百分比两种模式 |
 | AutoComplete | `ant.Autocomplete` | ant | `ui.Autocomplete` | 低 | 保留键入内容 + 候选建议 |
 | Drawer | `ant.Drawer` | ant | `ui.DialogBase` + 右侧锚定 + `Scroll` 内容区 | 中 | 遮罩/标题栏/关闭按钮，点遮罩或 Esc 关闭；打开 220ms 滑入 |
 | Image | `ant.Image` | ant | `ui.Image` + `ButtonBase` + `ui.Modal` | 中 | 可指定宽度，点击放大预览 |

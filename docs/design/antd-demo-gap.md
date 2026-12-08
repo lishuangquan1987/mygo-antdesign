@@ -3,6 +3,8 @@
 > 数据来源：`ant-design/ant-design` 仓库 `master` 分支 `components/<组件>/demo/*.tsx`（2026-11-29 拉取，共 2255 个 demo 条目）；
 > 我方数据：`samples.Pages()` 的 99 个控件页、313 个示例片段（跨页复用后按页聚合为 330 处；2026-12-03 重算）。
 > 对照方式：按组件目录逐页映射，`_semantic`/`*-debug`/`style-class` 等非演示性文件已剔除。
+> **本文为编制时的快照**：表中「我方页」用当时的页名（`Splitter*` / `Hyperlink` / `Input` 等），
+> 1.0 定稿改名（Split* / Link / TextInput…）后的现行名见 `docs/design/08-migration.md` §6。
 
 ## 汇总（缺口降序）
 

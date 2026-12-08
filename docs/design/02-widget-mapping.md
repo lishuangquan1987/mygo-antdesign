@@ -219,7 +219,7 @@ func Button(c *ui.Context, label string, opts ...ButtonOption) ui.Element {
 | `PrimaryButton` | `ant.Button(c, label, ant.Primary())` | ✅ | 无独立入口，等价 Primary() 选项 |
 | `Text` / `Textf` | `ant.Title` / `Paragraph` / `Code` / `TextMuted` | ✅ | 排版族 |
 | `RichText` | `ant.RichText` | ✅ | 本轮补齐，统一字号/正文色 |
-| `Icon` | `ant.Icon` / `ant.Icon` | ✅ | 44 个 antd 图标 + 原生 SVG |
+| `Icon` | `ant.Icon` / `ant.SVGIcon` | ✅ | 44 个 antd 图标常量；预解析 `*ui.SVG` 走 `ant.SVGIcon` |
 | `Link` | `ant.Link(c, label, url)` | ✅ | 1.0 起与原生同名；链接按钮变体改 `ButtonLink()` |
 | `Divider` | `ant.Divider` / `VerticalDivider` | ✅ | 含虚线/带文字变体 |
 | `Row` / `Column` / `Grid` / `Box` / `Spacer` | `ant.Space` / `Flex` / `Grid` | ✅ | 布局原语，按 antd 语义包装 |
@@ -263,7 +263,7 @@ func Button(c *ui.Context, label string, opts ...ButtonOption) ui.Element {
 | `ColorWell` / `ColorPicker` | `ant.ColorPicker` / `ColorPanel` | ✅ | 统一用 antd 触发器形态的 ColorPicker |
 | `Calendar` | `ant.Calendar` | ✅ | 月历浏览/选择 |
 | `DateInput` / `TimeInput` | `ant.DateInput` / `ant.TimeInput` | ✅ | 1.0 起与原生同名（原 `DatePicker` / `TimePicker`） |
-| `Form` / `Field` / `Fieldset` | `ant.Form` / `FormItem` / `FormGroup` | ✅ | 纵向标签 + 必填星号 |
+| `Form` / `Field` / `Fieldset` | `ant.Form` / `FormItem` / `ant.Fieldset` | ✅ | 纵向标签 + 必填星号 |
 | `TokenField` | `ant.TokenField` | ✅ | 标签输入 + 候选 |
 | `EditableText` | `ant.EditableText` | ✅ | 原位重命名 |
 | `Segmented` / `SegmentedBase` | `ant.Segmented` / `SegmentedBase` | ✅/🧱 | 主题化分段 |
@@ -285,7 +285,7 @@ func Button(c *ui.Context, label string, opts ...ButtonOption) ui.Element {
 | `Meter` | `ant.Meter` | ✅ | 阈值变色电平条 |
 | `Image` | `ant.Image` | ✅ | 圆角 + 点击模态预览 |
 | `RichText` | `ant.RichText` | ✅ | 见通用 |
-| `Icon` | `ant.Icon` / `ant.Icon` | ✅ | 见通用 |
+| `Icon` | `ant.Icon` / `ant.SVGIcon` | ✅ | 见通用 |
 | `Video` / `WebView` / `NativeView` | `ant.Video` / `WebView` / `NativeView` | ✅ | 本轮补齐；按主题圆角裁切 |
 | `Sidebar` / `SidebarItem` / `SidebarSection` | `ant.Sidebar` 系列 | ✅ | 菜单导航 |
 | `ToastBase` / `ToastViewportBase` | — | 🧱 | 由 `ant.Message` / `Notify` 覆盖 |
@@ -296,7 +296,7 @@ func Button(c *ui.Context, label string, opts ...ButtonOption) ui.Element {
 | 项 | 状态 | 说明 |
 | --- | --- | --- |
 | `ui/markdown` | ✅ | `ant.Markdown`（`MarkdownOptions` 别名） |
-| `ui/editor` | ✅ | `ant.CodeEditor` / `DiffView`（`CodeEditorState` / `EditorDiffState` 别名） |
+| `ui/editor` | ✅ | `ant.CodeEditor` / `DiffView`（`CodeEditorState` / `DiffViewState` 别名） |
 | `ui/chart` | ✅ | `ant.ChartPlot`（`ChartAxes` / `ChartTick` 别名） |
 | `ui/richtext` | ✅ | `ant.RichTextEditor`（`RichTextDocument` / `RichTextEditorOptions` 别名） |
 | `ui/netimage` | ✅ | `ant.RemoteImage`（`RemoteImageOptions` 别名） |

@@ -46,7 +46,7 @@
 | 指标 | 目标 | 现状（2026-11-29） |
 | --- | --- | --- |
 | 换肤 + 缺口控件构造函数 | ≥ 55 | **139 个导出构造函数**（按「首个参数为 `*ui.Context`」口径，含主题 `Apply`、反馈 `Message` / `Notify` 等 c 入口函数；逐控件清单见 `docs/design/13-api-audit-mygo-alignment.md`） |
-| 缺口控件 | ≥ 12 | `extra/` **7** + `widgets/` 内 **40+**（Pagination / Steps / Alert / Card / Tag / Badge / Empty / Result / Skeleton / Statistic / Descriptions / Timeline / List / Spin / Confirm / Tooltip / Popconfirm / Collapse / Form / Drawer / Image / ColorPicker / ColorPanel / 环形 Progress / Toggle / ToggleGroup / Affix / StepsDot / StepsSizeSmall / TableSummary / SelectGrouped / CardSmall / AlertBanner 等） |
+| 缺口控件 | ≥ 12 | `ant/` 内 **40+**（Pagination / Steps / Alert / Card / Tag / Badge / Empty / Result / Skeleton / Statistic / Descriptions / Timeline / List / Spinner / Confirm / Tooltip / Popconfirm / Collapse / Form / Drawer / Image / ColorPicker / ColorPanel / ProgressCircle / Toggle / ToggleGroup / Affix / StepsDot / StepsSize / TableSummary / SelectGrouped / CardSize / AlertBanner 等） |
 | 主题预设 | 4 套（亮/暗 × 标准/紧凑） | ✅ 通过 `Light/Dark × Comfortable/Compact` 组合得到 |
 | 示例覆盖率 | 每个控件 ≥ 1 个示例页 | ✅ **14 个示例分组 / 352 个示例片段 / 100 个控件页**，每个控件独立成页；`tools/docsite/coverage_test.go` 守卫每个构造函数与 Option 型导出都有用法 |
 | 视觉回归 | 每个示例 × 主题组合 | ✅ **4 张 Gallery 级基线** + **1388 张逐示例基线**（4 组合：亮/暗 × 标准/紧凑，按平台生效） |
@@ -170,17 +170,17 @@ ant.Apply(c, ant.Light(ant.WithPrimary(ui.Hex("#1677ff")), ant.WithDensity(ant.C
 | ID | 任务包 | 覆盖控件 | 估算 | 状态 | 备注 |
 | --- | --- | --- | --- | --- | --- |
 | B1 | 按钮与排版 | Button、Typography、Divider、Space/Flex/Grid | 4 | ✅ | 五型 × danger × 三档尺寸 |
-| B2 | 文本录入 | Input、TextArea、SearchInput、NumberInput、DecimalInput、SearchField、TokenField、EditableText | 4 | ✅ | Mentions 归 P2（C5） |
-| B3 | 选择类 | Select、Combobox、AutoComplete | 5 | ✅ | Cascader/TreeSelect 在 extra |
-| B4 | 选择控件 | Checkbox、CheckboxIndeterminate、RadioGroup、Switch、Slider、RangeSlider、Rate、Segmented | 4 | ✅ | Toggle/ToggleGroup 已包装（v0.3） |
-| B5 | 日期时间 | DatePicker、TimePicker、Calendar | 4 | ✅ | 基于 `ui.DateInput` / `ui.TimeInput` / `ui.Calendar` |
-| B6 | 表单 | Form（标签/必填/校验） | 2 | ✅ | `ant.Form` / `FormItem` / `FormGroup`（v0.3） |
+| B2 | 文本录入 | Input、TextArea、SearchInput、NumberInput、DecimalInput、TokenField、EditableText | 4 | ✅ | Mentions 归 P2（C5）；`SearchField` 1.0 定稿删除（与 SearchInput 重复） |
+| B3 | 选择类 | Select、Combobox、Autocomplete | 5 | ✅ | Cascader/TreeSelect 在 extra |
+| B4 | 选择控件 | Checkbox、CheckboxState、RadioGroup、Switch、Slider、RangeSlider、Rating、Segmented | 4 | ✅ | Toggle/ToggleGroup 已包装（v0.3） |
+| B5 | 日期时间 | DateInput、TimeInput、Calendar | 4 | ✅ | 基于 `ui.DateInput` / `ui.TimeInput` / `ui.Calendar`（1.0 起与原生同名，原 DatePicker / TimePicker） |
+| B6 | 表单 | Form（标签/必填/校验） | 2 | ✅ | `ant.Form` / `FormItem` / `ant.Fieldset`（v0.3，原 `FormGroup`） |
 | B7 | 数据展示-基础 | Table、Tree、Card、List、Descriptions、Statistic | 6 | ✅ | List 已包装（v0.3） |
 | B8 | 数据展示-辅助 | Avatar、Badge、Tag、Progress、Timeline、Empty、Result、Skeleton | 5 | ✅ | 全部完成（Timeline/Empty/Result/Skeleton 在 v0.3） |
 | B9 | 导航 | Tabs、Segmented、Steps、Breadcrumb、Dropdown、Sidebar | 5 | ✅ | Sidebar 已包装；Menu 复用 Dropdown |
 | B10 | 折叠/浮层 | Collapse/Accordion、Popover、Tooltip | 3 | ✅ | v0.3 全部完成 |
 | B11 | 反馈 | Modal、Confirm、Message/Notify、Spin、Watermark | 5 | ✅ | v0.3 全部完成 |
-| B12 | 其他 | Splitter、Affix、Drawer | 2 | ✅ | 全部完成（v0.3） |
+| B12 | 其他 | Split、Affix、Drawer | 2 | ✅ | 全部完成（v0.3；1.0 起与原生同名 `Split`，原 `Splitter`） |
 | | **小计** | | **44** | | |
 
 ### WS-C · 缺口控件（extra/ 与 widgets/ 内的自建控件）

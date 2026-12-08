@@ -256,7 +256,7 @@ go run ./tools/visualcheck -group 数据展示 -theme compact
    `light-standard`、`dark-standard`、`light-compact`、`dark-compact-compare`（960×640 / 960×900）。
 2. 输出到 `samples/testdata/golden/gallery-<组合>.png`，与基线**逐字节**比对；不一致即失败（预期改动需删文件重建）。
 3. **跨平台策略**：`samples/testdata/golden/manifest.json` 记录基线生成平台（`goos`/`goarch`）。基线平台逐字节比对；其它平台默认只渲染不比对，设置 `GOLDEN_TOLERANCE=1` 时改用**像素容差**比对（`internal/golden`）：单通道差 > `GOLDEN_DIFF_DELTA`（默认 32）才算「不同像素」，不同像素占比 ≤ `GOLDEN_DIFF_RATIO`（默认 0.25）即通过。它发现的是布局坍塌 / 空白渲染 / 控件丢失这类粗粒度回归；像素级回归仍以基线平台的逐字节比对为准。CI 的 `visual` 任务在 Ubuntu（预装 `fonts-noto-cjk`）与 macOS 上开启该模式，差异占比会打印在日志里，便于按平台校准阈值。
-4. 文档引用真实截图：`docs/images/gallery.png`（Gallery 首图）、`docs/images/quickstart.png`（README 最小示例）。
+4. 文档引用真实截图：`docs/images/home.png`（组件总览）、`gallery.png`（Button 页，亮色，展开代码）、`gallery-dark.png`（Alert 页，暗色）、`quickstart.png`（README 最小示例），由 `gallery/screenshot_test.go` 的 `TestWriteDocsScreenshots` 生成（`WRITE_DOCS_SCREENSHOTS=1`），**不进 CI**：每张图用独立的 `Gallery`（避免上一张的侧栏选中 / 滚动 / 展开状态带到下一张），注册清单复用 `registerAllDemos`，与 `main.go` 一致；用 `Tester.SetScale(2)` 以 2 倍像素密度渲染（1280×800 DIP → 2560×1600 PNG），README 在高分屏上缩放显示时文字仍清晰。`tools/docsite` 会把 `gallery.png` 复制为在线预览站的 `og-image.png`。
 5. CI 中跑 `go test ./gallery`，示例或主题一变，截图 diff 立即暴露（基线平台逐字节；Linux / macOS 由 `visual` 任务做容差守卫）。
 
 > 早期文档写的 `docs/screenshots/<widget>-<variant>-<theme>-<density>.png` 与「每个示例 × 组合」**尚未实现**；当前只有 Gallery 级 3 张基线，且基线带平台属性。并排对比模式包含加载动画（`ui.Spinner`），逐帧像素不稳定，由交互测试覆盖。彻底解决需要固定字体（`ui.RegisterFont`）或按平台提交多套基线。

@@ -65,7 +65,7 @@
 | 顶部工具条 | 亮/暗、密度、色块、对比挤在一行，窄窗口下「品牌色」竖排折行 | 面包屑 + 标题 + Tag + 简介独立成行；工具条独占一行，分组标签 + 分段控制器（antd Segmented 外观），并加入「无/亮暗对比/密度对比」 |
 | 卡片 | 标题 + 描述 + 预览 + 纯文本代码 | 序号 + 标题 + 描述 + 复制代码；预览区浅灰承托（最小高度 96）；代码区独立头部（Go 语言标识 + 展开/收起），代码用 Scroll 承载避免溢出卡片 |
 | 空状态 | 一行文本 | `ant.Empty` + 引导文案（搜索无结果时） |
-| 截图 | 960×640 旧版 | `docs/images/gallery.png`（1280×800 亮色）、`gallery-dark.png`（暗色）、`quickstart.png`（最小示例） |
+| 截图 | 960×640 旧版 | `docs/images/home.png`（组件总览）、`gallery.png`（Button 页，亮色，展开代码）、`gallery-dark.png`（Alert 页，暗色）均为 1280×800 DIP 以 2 倍像素密度渲染（2560×1600 PNG），`quickstart.png`（最小示例，1280×480）；由 `TestWriteDocsScreenshots` 生成，注册清单与 main.go 一致 |
 
 ## 3.1 第二轮 Gallery 打磨（antd 视觉复审）
 

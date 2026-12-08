@@ -4,7 +4,9 @@
 
 ## [Unreleased]
 
-（暂无）
+### 文档
+
+- **README 截图重拍（2 倍像素密度）**：`docs/images/` 四张图全部按当前 Gallery 重新生成——`home.png`（组件总览）、`gallery.png`（Button 页，亮色，展开第一张卡片的代码）、`gallery-dark.png`（Alert 页，暗色）、`quickstart.png`（最小示例）。此前的截图是旧版 Gallery（99 个控件 / 无工具条），且暗色图出现「内容是 Alert、侧栏高亮 Button」的错位。`TestWriteDocsScreenshots` 改为：每张图独立 `Gallery`（状态不串图）、注册清单复用 `registerAllDemos`（与 `main.go` 一致，含 Theme 分组）、`Tester.SetScale(2)` 以 2 倍像素密度渲染（1280×800 DIP → 2560×1600 PNG，`WRITE_DOCS_SCALE` 可覆盖）、`png.BestCompression` 压缩。英文 README 新增 Screenshots 一节，中英文图注按实际内容改写。
 
 ## [1.0.0] - 2026-12-07
 

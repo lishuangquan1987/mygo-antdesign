@@ -25,6 +25,22 @@
 - **Pure Go, zero third-party runtime deps.** No cgo; cross-compiles to Windows, macOS and Linux (amd64/arm64).
 - **i18n built in.** `ant.SetLocale` replaces every default string (OK/cancel/no data/page counts).
 
+## Screenshots
+
+![Gallery overview: sidebar with every control page, theme toolbar, control cards grouped by category](docs/images/home.png)
+
+*Component overview: the sidebar lists all 100 control pages by category; the toolbar switches light/dark, size and brand color; cards follow antd's component gallery, with a `MyGo` badge on controls antd does not have.*
+
+![Gallery control page (Button): sidebar, live preview and syntax-highlighted example code](docs/images/gallery.png)
+
+*A control page (Button): the sidebar highlights the current control, each card holds a live preview, and "展开代码" expands the exact source that produced it (`ui/editor` syntax highlighting, one-click copy). The toolbar switches light/dark, size and brand color, with side-by-side light/dark and density compare modes.*
+
+![Gallery in dark mode (Alert control page)](docs/images/gallery-dark.png)
+
+*The same catalog and cards in dark mode (Alert page): one click switches the theme, and popups and code areas follow.*
+
+> Screenshots are rendered by the headless `ui.Tester` at 2× pixel density (`WRITE_DOCS_SCREENSHOTS=1 go test ./gallery -run TestWriteDocsScreenshots`), so they always match the current Gallery.
+
 ## Architecture
 
 ```

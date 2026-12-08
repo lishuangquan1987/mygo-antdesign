@@ -646,6 +646,7 @@ func AccordionDemo(c *ui.Context) {
 func MasonryDemo(c *ui.Context) {
 	host := ui.Column(c).FillWidth().Gap(c.Theme().Space(3))
 	active := ui.Local(host, "ant.sample.display.anchor", func() string { return "intro" })
+	picked := ui.Local(host, "ant.sample.display.anchor.picked", func() string { return "" })
 	host.Children(func() {
 		row := ui.Row(c).FillWidth().Gap(c.Theme().Space(4)).AlignItems(ui.Start)
 		row.Children(func() {
@@ -653,15 +654,33 @@ func MasonryDemo(c *ui.Context) {
 				{ID: "intro", Label: "介绍"},
 				{ID: "usage", Label: "用法"},
 				{ID: "api", Label: "API"},
-			}, ant.AnchorOnSelect(func(id string) {}))
+			}, ant.AnchorOnSelect(func(id string) { *picked = id }))
 			ant.BorderBeam(c, func() {
+				// 卡片高度各不相同，才能看出瀑布流「按列均衡分配」的效果。
 				ant.Masonry(c, 2, []func(){
-					func() { ant.Card(c, "卡片一", func() { ant.Paragraph(c, "瀑布流内容") }) },
-					func() { ant.Card(c, "卡片二", func() { ant.Paragraph(c, "瀑布流内容") }) },
-					func() { ant.Card(c, "卡片三", func() { ant.Paragraph(c, "瀑布流内容") }) },
+					func() {
+						ant.Card(c, "介绍", func() {
+							ant.Paragraph(c, "瀑布流把高度不一的卡片按列轮流分配，短卡片不会在下方留出大块空白。")
+						})
+					},
+					func() {
+						ant.Card(c, "用法", func() {
+							ant.Paragraph(c, "传入列数与卡片闭包切片。")
+							ant.Paragraph(c, "每个闭包就是一张卡片，内容高度由自己决定。", ant.TextSecondary())
+							ant.Paragraph(c, "列数改变时重新分配，不需要额外状态。", ant.TextSecondary())
+						})
+					},
+					func() {
+						ant.Card(c, "API", func() {
+							ant.Paragraph(c, "Masonry(c, cols, items)")
+						})
+					},
 				})
 			}).Grow(1)
 		})
+		if *picked != "" {
+			ant.TextMuted(c, "已点击锚点："+*picked)
+		}
 	})
 }
 

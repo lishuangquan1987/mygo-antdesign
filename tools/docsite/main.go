@@ -17,6 +17,7 @@ import (
 	"flag"
 	"fmt"
 	"html/template"
+	"image/png"
 	"log"
 	"os"
 	"path/filepath"
@@ -94,6 +95,7 @@ type sampleView struct {
 	Title string
 	Code  string
 	Shot  string // 相对 controls/<page>.html 的截图路径；无截图时为空
+	W, H  int    // 截图像素尺寸（画布按示例内容自适应，不再固定 480×360）
 }
 
 type navItem struct {
@@ -230,7 +232,7 @@ const pageTmpl = `{{.Head}}
 <h2>{{$s.Title}}</h2>
 <pre><code>{{$s.Code}}</code></pre>
 {{- if $s.Shot}}
-<img class="shot" loading="lazy" src="{{$s.Shot}}" alt="{{$.Zh}} {{$.Name}} · {{$s.Title}} 示例截图" width="480" height="360">
+<img class="shot" loading="lazy" src="{{$s.Shot}}" alt="{{$.Zh}} {{$.Name}} · {{$s.Title}} 示例截图" width="{{$s.W}}" height="{{$s.H}}">
 {{- end}}
 </section>
 {{- end}}
@@ -403,11 +405,18 @@ func generate() {
 			sv := sampleView{Title: sm.Title, Code: sm.Code}
 			if f, ok := shots[sm.Title+"\x00"+sm.Code]; ok {
 				dst := fmt.Sprintf("%s-%02d.png", s, j+1)
+				path := filepath.Join(shotDir, dst)
 				if !copied[dst] {
 					if data, err := os.ReadFile(filepath.Join(*flagGolden, f)); err == nil {
-						_ = os.WriteFile(filepath.Join(shotDir, dst), data, 0o644)
+						_ = os.WriteFile(path, data, 0o644)
 						copied[dst] = true
 					}
+				}
+				if fp, err := os.Open(path); err == nil {
+					if cfg, err := png.DecodeConfig(fp); err == nil {
+						sv.W, sv.H = cfg.Width, cfg.Height
+					}
+					_ = fp.Close()
 				}
 				sv.Shot = "shots/" + dst
 			}

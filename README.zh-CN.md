@@ -57,7 +57,7 @@ MyGo 是纯 Go、无 cgo 的桌面 UI 框架（即时模式，`view = f(state)`�
 - **国际化**：`ant.SetLocale` 统一替换全部默认文案（确定 / 取消 / 暂无数据…），默认简体中文。
 - **可选跟随系统**：`ant.WithFollowSystem()` 叠加系统强调色、高对比与文字缩放（默认关闭，保证品牌色忠实）。
 - **示例即交付物**：**100 个控件示例页**（14 个源分组 / 352 个片段聚合，每控件一页，对照 [docs/10 checklist](docs/design/10-checklist.md) 全覆盖），全部是可编译的真实代码；`go:embed` 提取后与 Gallery 预览一一对应。
-- **视觉回归**：4 张 Gallery 级 + 1388 张逐示例截图基线（亮/暗 × 标准/紧凑），基线平台逐字节比对；CI 另在 Linux / macOS 用像素容差做跨平台粗粒度守卫。
+- **视觉回归**：4 张 Gallery 级 + 1408 张逐示例截图基线（亮/暗 × 标准/紧凑；弹出类示例先点开触发器，画布按内容自适应），基线平台逐字节比对；CI 另在 Linux / macOS 用像素容差做跨平台粗粒度守卫。
 - **细节对齐 antd 6.7.2**：表格、页签、输入焦点环、进度、卡片、弹窗等按 antd Token 校准（见 [docs/09](docs/design/09-antd-parity.md) 与 [docs/11 审核台账](docs/design/11-antd-audit.md)）。
 - **纯 Go、零第三方依赖**：无 cgo，可交叉编译到 Windows / macOS / Linux（amd64、arm64）；二维码生成已内化到 `internal/qrcode`（MIT）。
 

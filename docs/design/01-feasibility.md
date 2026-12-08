@@ -94,7 +94,7 @@ Ant Design 有而 MyGo 无的控件（分页、级联选择、穿梭框、上传
 | 图标 | ✅ 44 个 antd outlined 常量 + `ant.Icon` |
 | 示例 | ✅ 14 个示例分组 / 352 个示例片段，聚合为 100 个控件页（每控件一页，`tools/docsite/coverage_test.go` 守卫） |
 | Gallery | ✅ 侧栏 + 搜索 + 分类目录 + 卡片流 + 主题/密度/字号/全局尺寸/品牌色切换 + 亮暗/密度并排对比 + `ui/editor` 只读代码视图 |
-| 视觉回归 | ✅ 4 张 Gallery 级 + 1388 张逐示例截图基线（4 组合 × 347 示例，`samples/testdata/golden/`，按平台生效） |
+| 视觉回归 | ✅ 4 张 Gallery 级 + 1408 张逐示例截图基线（4 组合 × 352 示例，`samples/testdata/golden/`，按平台生效） |
 | 静态检查 | ✅ `go run ./internal/check` 禁裸颜色/裸间距 |
 | 版本 | v1.0.0 待打 tag（API 已冻结，决策见 `docs/decisions/0003`） |
 

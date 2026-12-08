@@ -388,7 +388,8 @@
   `MessageTypeTyped` / `DashedVerticalDivider` / `SidebarItemWithIcon` 旧入口、
   `SkeletonActive()` 无参、`Splitter*` → `Split*`、`TreeOnSelect`、二维码内化）；`06`
   §1.3 与 WBS 行（`StepsSizeSmall` / `CardSmall` / `Spin` / 旧包路径 `extra/`+`widgets/`
-  / `DatePicker` / `CheckboxIndeterminate` 等）；`10` 清单三行（Divider 变体 / Icon /
+  / `DatePicker` / `CheckboxIndeterminate` 等）与 §12 已知限制（`UploadPicker` →
+  `UploadOpenDialog`）；`10` 清单三行（Divider 变体 / Icon /
   Fieldset）；`09` §4 的 Dropdown 行改为已自绘（早期「原生 `ui.MenuButton` 样式无法
   覆盖」的限制已消除）。历史台账（`11` §4、`antd-demo-plan` / `antd-demo-gap` 头部）
   补「行内控件名为审核 / 编制当时的旧名」声明，现行名对照指向 `08` §6。

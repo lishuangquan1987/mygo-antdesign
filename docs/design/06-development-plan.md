@@ -353,7 +353,7 @@ WBS A–F 全部完成（见 §11），v0.3.0 已发布。以下为后续可选�
 
 ## 12. 已知限制
 
-- `ant.Upload` 的系统文件对话框阻塞调用（Tester 不可触发）；测试与自动化用 `UploadPicker` 注入文件选择器绕开。
+- `ant.Upload` 的系统文件对话框阻塞调用（Tester 不可触发）；测试与自动化用 `UploadOpenDialog` 注入文件选择器绕开。
 - `ant.Message` / `Notify` 复用 MyGo 底部 toast viewport，无法做到 antd 的顶部居中 / 右上角独立浮层。
 - 含加载动画或网络依赖的示例（Button 状态、反馈 加载中、RemoteImage 网络图片）不纳入逐字节比对；其余示例覆盖亮/暗 × 标准/紧凑 4 组合。
 - `ant.Collapse` 用自建头部（无展开/收起动画）；`Skeleton` 呼吸与 `Carousel` 切页动效已实现（SkeletonActive / 内置，ReduceMotion 自动停用）。

@@ -16,6 +16,10 @@
 >
 > **免责声明**：本项目是社区驱动的独立开源项目，与 Ant Design 团队、蚂蚁集团及 MyGo 作者无隶属或背书关系。"Ant Design" 名称仅用于说明视觉规范来源；图标来自 `@ant-design/icons`（MIT），许可见 [NOTICE.md](NOTICE.md)。
 
+> ### 版本对标
+>
+> **v1.0 对标 MyGo v0.11.1 与 Ant Design v6.7.2**——`go.mod` 锁定 [MyGo](https://github.com/egoist/mygo) **v0.11.1**（立即模式 `ui` 引擎，Go 1.27.3 下限由此决定），控件视觉与交互规范对齐 **antd v6.7.2**；**v2.0 计划对标 MyGo v1.0**（保留模式 + 信号的新引擎），详见 [ADR 0003](docs/decisions/0003-v1-freezes-on-mygo-v0.11.1.md)。v2 立项前，1.x 有意停留在 v0.11.1 的编程模型上，不跟随任何 `v1.0.0-beta*`。
+
 MyGo 是纯 Go、无 cgo 的桌面 UI 框架（即时模式，`view = f(state)`）。本库在它的 `Theme` / `Base` 之上做「外观与交互」的一层：一套 Token 驱动全部控件，支持**运行时**切换亮/暗、品牌色与**标准/紧凑**双密度；所有控件都带**可运行示例**、**单元测试**与**截图基线**，示例由 Gallery 应用统一展示。
 
 ![Gallery 组件总览：侧栏目录 + 主题工具条 + 按类别分组的控件卡片](docs/images/home.png)
@@ -49,6 +53,7 @@ MyGo 是纯 Go、无 cgo 的桌面 UI 框架（即时模式，`view = f(state)`�
 
 ## 特性
 
+- **版本对标**：**v1.0 基于 MyGo v0.11.1**（`go.mod` 锁定，决策见 [ADR 0003](docs/decisions/0003-v1-freezes-on-mygo-v0.11.1.md)），视觉与交互规范对齐 **Ant Design v6.7.2**；**v2.0 计划对标 MyGo v1.0**。
 - **Ant Design 视觉规范**：颜色、圆角、间距、字号、焦点环、禁用态全部走 Token，不做零散硬编码。
 - **139 个控件构造函数**（按 `func X(c *ui.Context, …)` 统计）：121 个换肤/补全控件 + Typography / Divider / 栅格等补充构件，全部在 `ant/` 包内；每个控件只保留一个 antd 命名的入口，不设兼容别名。
 - **MyGo 全量覆盖**：`package ui` 111 个构造函数逐项审计，同类型控件按 MyGo 命名；覆盖矩阵见 [docs/02 §九](docs/design/02-widget-mapping.md)。
@@ -322,6 +327,7 @@ go run ./tools/visualcheck -group 反馈 -theme dark -out .visualcheck
 
 ## 稳定性
 
+- **版本对标**：本库 **v1.0 对标 MyGo v0.11.1 与 Ant Design v6.7.2**——`go.mod` 锁定 MyGo v0.11.1（立即模式 `ui` 引擎，Go 1.27.3 下限由此决定），控件视觉与交互规范对齐 antd v6.7.2。**v2.0 计划对标 MyGo v1.0**（保留模式 + 信号的新引擎），见 [ADR 0003](docs/decisions/0003-v1-freezes-on-mygo-v0.11.1.md)；在 v2 立项前，1.x 的 API 形态有意保留在 v0.11.1 的编程模型上，不跟随任何 `v1.0.0-beta*`。
 - 自 **v1.0** 起 `ant` 的公开 API **冻结**，遵循语义化版本：只增不删，已有签名与语义不变；确需废弃的符号以 `Deprecated:` 注释标记并至少保留两个次版本，破坏性变更只在主版本发生。导出面由 `api/ant.txt` 基线与 apidiff 守卫（CI 的 `make api-check`）。0.x → 1.0 的改名与迁移方法见 [docs/design/08](docs/design/08-migration.md) §6。
 - `internal/` 下的包不承诺任何兼容性，请勿导入。
 - 第三方来源代码（`internal/qrcode`、`ant/icons_gen.go`）保留原始许可，汇总见 [NOTICE.md](NOTICE.md)。

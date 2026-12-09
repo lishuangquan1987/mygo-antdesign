@@ -1,6 +1,6 @@
 # mygo-antdesign
 
-**Ant Design for Go desktop applications.** A themed widget library for [MyGo](https://github.com/egoist/mygo)'s native UI — visual and interaction specs are aligned with **Ant Design v6.7.2** (parity audit in [docs/design/11-antd-audit.md](docs/design/11-antd-audit.md)), with design tokens, runtime theming, and 100 documented control pages, built on pure Go with no cgo.
+**Ant Design for Go desktop applications.** A themed widget library for [MyGo](https://github.com/egoist/mygo)'s native UI, built on **MyGo v0.11.1** — visual and interaction specs are aligned with **Ant Design v6.7.2** (parity audit in [docs/design/11-antd-audit.md](docs/design/11-antd-audit.md)), with design tokens, runtime theming, and 100 documented control pages, built on pure Go with no cgo.
 
 [![CI](https://github.com/lishuangquan1987/mygo-antdesign/actions/workflows/ci.yml/badge.svg)](https://github.com/lishuangquan1987/mygo-antdesign/actions/workflows/ci.yml)
 [![Release](https://img.shields.io/github/v/release/lishuangquan1987/mygo-antdesign?display_name=tag&logo=go)](https://github.com/lishuangquan1987/mygo-antdesign/releases)
@@ -10,10 +10,15 @@
 
 **English** · [中文说明](README.zh-CN.md) · [Live demo](https://lishuangquan1987.github.io/mygo-antdesign/) · [Widget docs](https://lishuangquan1987.github.io/mygo-antdesign/controls/) · [FAQ](docs/guides/faq.md) · [Discussions](https://github.com/lishuangquan1987/mygo-antdesign/discussions)
 
+> ### Version alignment
+>
+> **v1.0 targets MyGo v0.11.1 and Ant Design v6.7.2** — `go.mod` pins [MyGo](https://github.com/egoist/mygo) **v0.11.1** (immediate-mode `ui` engine; the Go 1.27.3 floor comes from that pin), and widget visuals/interaction specs follow **antd v6.7.2**. **v2.0 is planned to target MyGo v1.0** (the retained-mode + signals engine) — see [ADR 0003](docs/decisions/0003-v1-freezes-on-mygo-v0.11.1.md). Until v2 starts, 1.x deliberately stays on the v0.11.1 programming model and does not track any `v1.0.0-beta*`.
+
 ---
 
 ## Highlights
 
+- **Version alignment.** **v1.0 is built on MyGo v0.11.1** (pinned in `go.mod`, per [ADR 0003](docs/decisions/0003-v1-freezes-on-mygo-v0.11.1.md)) with visual and interaction specs following **Ant Design v6.7.2**; the planned **v2.0 will target MyGo v1.0**.
 - **One import.** Everything lives in `ant`: widgets, theming, gap widgets, and icons. No alias, no multi-package setup.
 - **Ant Design v6.7.2 parity.** Widget visuals, sizes and interaction states follow antd v6.7.2; every control is tracked in the [parity audit](docs/design/11-antd-audit.md).
 - **Token-driven visuals.** Colors, radii, spacing, type scale, focus ring and disabled states come from a single design-token source — never hard-coded per widget (`go run ./internal/check` enforces this in CI).
@@ -227,6 +232,7 @@ Screenshot baselines are generated on Windows and compared byte-exactly there; o
 
 ## Versioning and stability
 
+- **Version alignment:** **v1.0 targets MyGo v0.11.1 and Ant Design v6.7.2** — `go.mod` pins MyGo v0.11.1 (immediate-mode `ui` engine; the Go 1.27.3 floor comes from that pin) and widget visuals/interaction specs follow antd v6.7.2. **v2.0 is planned to target MyGo v1.0** (the new retained-mode + signals engine) — see [ADR 0003](docs/decisions/0003-v1-freezes-on-mygo-v0.11.1.md). Until v2 starts, 1.x deliberately stays on the v0.11.1 programming model and does not track any `v1.0.0-beta*`.
 - Since **v1.0** the public API of `ant` is **frozen** and follows semantic versioning: additions only, no removals, no signature or behavior changes; deprecated symbols keep a `Deprecated:` note for at least two minor releases, and breaking changes happen only in a major version. The export surface is guarded by the `api/ant.txt` baseline and apidiff (`make api-check` in CI). The 0.x → 1.0 renames and migration notes are in [docs/design/08](docs/design/08-migration.md) §6.
 - Patch releases do not change public API. `internal/` is not covered by any compatibility promise.
 - Archival decisions are recorded as ADRs in [docs/decisions](docs/decisions/).

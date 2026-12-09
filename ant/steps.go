@@ -177,7 +177,7 @@ func stepsIcon(c *ui.Context, t *ui.Theme, it StepItem, st StepStatus, cfg *step
 			bg, border = t.Surface, t.Danger
 		}
 	default:
-		bg, border, fg = internal.FillTertiary(t), ui.Transparent, t.TextMuted
+		bg, border, fg = internal.FillTertiary(t), ui.Transparent, internal.PlaceholderColor(t) // antd filled wait：colorTextLabel
 		if cfg.outlined {
 			bg, border, fg = t.Surface, internal.TextDisabled(t), internal.TextDisabled(t)
 		}
@@ -201,7 +201,7 @@ func stepsIcon(c *ui.Context, t *ui.Theme, it StepItem, st StepStatus, cfg *step
 	icon.Children(func() {
 		switch {
 		case it.Icon != "":
-			Icon(c, it.Icon, IconSizeDIP(t.FontSize), IconColor(fg))
+			Icon(c, it.Icon, IconSizeDIP(internal.ControlHeight(t, Small)), IconColor(fg)) // antd customIconFontSize = controlHeightSM（24px）
 		case st == StepFinish:
 			Icon(c, Check, IconSizeDIP(t.FontSize), IconColor(fg))
 		case st == StepError:
@@ -248,18 +248,30 @@ func stepsIcon(c *ui.Context, t *ui.Theme, it StepItem, st StepStatus, cfg *step
 	return icon
 }
 
-// stepsRail 连接线（antd rail）：1px（点状 2px）；颜色按所在步的状态：
-// 已完成步之后的连接线为主色（已走过），当前步之后为 colorTextDisabled（尚未发生），
-// 出错步之后为 colorError。
+// stepsRailStatus 第 i 步之后那段连接线的状态：antd 默认按「下一步」的状态
+// 着色（railFollowPrevStatus 为 false 时取 nextStatus）——出错步之前的线为
+// 红色、之后的线为灰色；按本步状态着色会把红色线放到出错步之后。
+func stepsRailStatus(items []StepItem, current *int, cfg *stepsConfig, i int) StepStatus {
+	if i+1 < len(items) {
+		return stepsStatusOf(items, current, cfg, i+1)
+	}
+	return stepsStatusOf(items, current, cfg, i)
+}
+
+// stepsRail 连接线（antd rail）：1px（点状 2px）；颜色按该段线「到达的步」的状态
+// （stepsRailStatus 取下一步）：通向已完成 / 当前步的线为主色，通向等待步的为
+// colorTextDisabled，通向出错步的为 colorError。
 func stepsRail(c *ui.Context, t *ui.Theme, st StepStatus, cfg *stepsConfig, vertical bool) ui.Element {
 	color := internal.TextDisabled(t)
 	switch st {
-	case StepFinish:
+	case StepFinish, StepProcess:
+		// rail-process / rail-finish 都为主色（连接线按「下一步」状态取色，通向当前步
+		// 的那段即 process）。
 		color = t.Accent
 	case StepError:
 		color = t.Danger
 	}
-	w := t.Space(0.25)
+	w := internal.LineWidth // antd rail lineWidth 1px，不随密度缩放（Space(0.25) 在紧凑档只有 0.75px，会被舍入成 0 而消失）
 	if cfg.dot {
 		w = t.Space(0.5)
 	}
@@ -310,7 +322,7 @@ func stepsSection(c *ui.Context, t *ui.Theme, it StepItem, st StepStatus, below 
 	}
 	sub := func() {
 		ui.Text(c, it.SubTitle).FontSize(t.FontSize).LineHeight(bodyLineHeight).
-			TextColor(t.TextMuted).SingleLine()
+			TextColor(internal.TextTertiary(t)).SingleLine() // antd 副标题：colorTextDescription
 	}
 	content := func(align ui.Align) {
 		ui.Text(c, it.Content).FontSize(t.FontSize).LineHeight(bodyLineHeight).
@@ -378,7 +390,7 @@ func stepsHorizontal(c *ui.Context, t *ui.Theme, current *int, items []StepItem,
 							LeftPercent(50).Right(0).AlignItems(ui.Center)
 						railWrap.Children(func() {
 							ui.Box(c).Width(iconSize/2 + t.Space(1)).Shrink(0)
-							rail := stepsRail(c, t, st, cfg, false)
+							rail := stepsRail(c, t, stepsRailStatus(items, current, cfg, i), cfg, false)
 							rail.Grow(1).MarginEnd(-t.Space(1))
 						})
 					}
@@ -397,10 +409,10 @@ func stepsHorizontal(c *ui.Context, t *ui.Theme, current *int, items []StepItem,
 					stepsTitle(c, t, it, st)
 					if it.SubTitle != "" {
 						ui.Text(c, it.SubTitle).FontSize(t.FontSize).LineHeight(bodyLineHeight).
-							TextColor(t.TextMuted).SingleLine()
+							TextColor(internal.TextTertiary(t)).SingleLine() // antd 副标题：colorTextDescription
 					}
 					if !last {
-						rail := stepsRail(c, t, st, cfg, false)
+						rail := stepsRail(c, t, stepsRailStatus(items, current, cfg, i), cfg, false)
 						rail.Grow(1).MarginStart(t.Space(4))
 					}
 				})
@@ -433,7 +445,7 @@ func stepsVertical(c *ui.Context, t *ui.Theme, current *int, items []StepItem, c
 						ic.MarginTop(t.Space(3))
 					}
 					if !last {
-						stepsRail(c, t, st, cfg, true)
+						stepsRail(c, t, stepsRailStatus(items, current, cfg, i), cfg, true)
 					}
 				})
 				body := ui.Column(c).Gap(t.Space(0.5))
@@ -448,7 +460,7 @@ func stepsVertical(c *ui.Context, t *ui.Theme, current *int, items []StepItem, c
 							LineHeight(1.4).TextColor(stepsTitleColor(t, st)).SingleLine()
 						if it.SubTitle != "" {
 							ui.Text(c, it.SubTitle).FontSize(t.FontSize).LineHeight(bodyLineHeight).
-								TextColor(t.TextMuted).SingleLine()
+								TextColor(internal.TextTertiary(t)).SingleLine() // antd 副标题：colorTextDescription
 						}
 					})
 					if it.Content != "" {

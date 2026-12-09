@@ -28,7 +28,9 @@ func SelectMulti(c *ui.Context, selected *[]string, options []string, opts ...Co
 	has := func(v string) bool { return slices.Contains(*selected, v) }
 
 	trigger := ui.ButtonBase(c).
-		MinHeight(internal.ControlHeight(t, cfg.controlSize())).
+		// MinHeight 不含描边（单选 Select 的 Height 含描边）：减去上下 1px 描边，
+		// 两者的总高才一致（中档 32、小档 24）。
+		MinHeight(internal.ControlHeight(t, cfg.controlSize())-2).
 		Padding(t.Space(1), t.Space(2)).
 		Radius(t.Radius).
 		Border(1, controlBorder(t, cfg)).
@@ -55,20 +57,34 @@ func SelectMulti(c *ui.Context, selected *[]string, options []string, opts ...Co
 				return
 			}
 			for _, v := range *selected {
-				chip := ui.Row(c).Height(t.Space(5)).
-					Padding(0, t.Space(1.5)).
+				// antd 标签高度 multipleItemHeight：small 16 / middle 24 / large 32，
+				// 文字继承 14px；内边距 inline-start 8 / inline-end 4，移除图标 colorTextQuaternary。
+				chipH := t.Space(6)
+				switch cfg.controlSize() {
+				case internal.SizeSmall:
+					chipH = t.Space(4)
+				case internal.SizeLarge:
+					chipH = t.Space(8)
+				}
+				chip := ui.Row(c).Height(chipH).
+					Padding(0, t.Space(1)).
 					Radius(t.Radius * 0.67).
 					Background(internal.FillSecondary(t)).
 					AlignItems(ui.Center).Gap(t.Space(1))
 				chip.Children(func() {
-					ui.Text(c, v).TextColor(t.Text).FontSize(internal.FontText(t, 0.86)).SingleLine()
+					// 小档标签 16px 高，文字用 12px（antd small 标签字号）；其余档继承 14px。
+					tagFont := t.FontSize
+					if cfg.controlSize() == internal.SizeSmall {
+						tagFont = internal.FontText(t, 0.86)
+					}
+					ui.Text(c, v).TextColor(t.Text).FontSize(tagFont).PaddingStart(t.Space(1)).SingleLine()
 					x := ui.ButtonBase(c).Size(t.Space(3.5), t.Space(3.5)).
 						Radius(t.Space(1.75)).Center().Label(sprintf(loc().RemoveTagFormat, v))
 					if x.Hovered() {
 						x.Background(t.Text.Alpha(0.08))
 					}
 					x.Children(func() {
-						Icon(c, Close, IconSizeDIP(t.Space(2)), IconColor(t.TextMuted))
+						Icon(c, Close, IconSizeDIP(t.Space(2)), IconColor(internal.TextQuaternary(t)))
 					})
 					if x.Clicked() && !cfg.disabled {
 						*selected = slices.DeleteFunc(*selected, func(s string) bool { return s == v })
@@ -87,7 +103,7 @@ func SelectMulti(c *ui.Context, selected *[]string, options []string, opts ...Co
 				*selected = nil
 			}
 		} else {
-			Icon(c, Down, IconSizeDIP(t.Space(3)), IconColor(t.TextMuted))
+			Icon(c, Down, IconSizeDIP(t.Space(3)), IconColor(internal.TextQuaternary(t))) // antd 箭头 colorTextQuaternary（与单选 Select 一致）
 		}
 	})
 	if trigger.Clicked() && !cfg.disabled {

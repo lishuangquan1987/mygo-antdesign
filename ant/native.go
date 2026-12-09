@@ -76,6 +76,9 @@ func DecimalInput(c *ui.Context, value *string, opts ...ControlOption) ui.Elemen
 	applyOptions(cfg, opts)
 	lo, hi, step := cfg.decimalBounds()
 	el := ui.DecimalInput(c, value, lo, hi, step)
+	// 禁用态沿用原生 ui.DecimalInput 的外观：试图在外层铺 colorBgContainerDisabled
+	// 会落到容器上（输入框内仍是白底、按钮右侧多出通栏灰条），原生结构不可控，
+	// 作为已知差异登记（docs/design/14 §5.8）。
 	applyControlOpts(el, opts)
 	return el
 }
@@ -104,8 +107,9 @@ func TokenField(c *ui.Context, tokens *[]string, suggestions []string, opts ...C
 	el := ui.TokenField(c, tokens, suggestions)
 	applyControlOpts(el, opts)
 	if cfg.disabled {
-		// antd Select tags 禁用：浅灰底 + colorTextDisabled（原生只做元素级禁用）。
-		el.Background(internal.FillDisabled(c.Theme())).TextColor(internal.TextDisabled(c.Theme()))
+		// antd Select tags 禁用：浅灰底 + colorTextDisabled（原生只做元素级禁用）；
+		// 关闭自动淡出，否则禁用色被再洗一层、标签文字几乎不可辨。
+		el.DimDisabled(false).Background(internal.FillDisabled(c.Theme())).TextColor(internal.TextDisabled(c.Theme()))
 	}
 	return el
 }
@@ -154,7 +158,7 @@ func Meter(c *ui.Context, value float64, opts ...MeterOption) ui.Element {
 //	})
 func Collapsible(c *ui.Context, label string, open *bool, fn func()) ui.Element {
 	t := c.Theme()
-	col := ui.Column(c).FillWidth().Radius(t.Radius).Border(1, t.Border).Background(t.Surface).Clip()
+	col := ui.Column(c).FillWidth().Radius(internal.ControlRadius(t, Large)).Border(1, t.Border).Background(t.Surface).Clip() // antd collapsePanelBorderRadius = borderRadiusLG（8）
 	col.Children(func() {
 		item := ui.CollapsibleBase(c, open)
 		collapsibleHead(c, t, item, label)
@@ -183,7 +187,8 @@ func collapsibleHead(c *ui.Context, t *ui.Theme, item ui.CollapsibleParts, title
 // collapsiblePanel 展开后的内容区（antd contentPadding 16px）。
 func collapsiblePanel(c *ui.Context, t *ui.Theme, item ui.CollapsibleParts, fn func()) {
 	item.Panel(func() {
-		ui.Box(c).FillWidth().Padding(t.Space(4)).Children(fn)
+		// antd .ant-collapse-content：与头部之间 1px colorBorder 顶边线（border-top）。
+		ui.Box(c).FillWidth().Padding(t.Space(4)).Border(1, t.Border).BorderWidth(1, 0, 0, 0).Children(fn)
 	})
 }
 
@@ -209,7 +214,7 @@ var accordionStack struct {
 func Accordion(c *ui.Context, fn func()) ui.Element {
 	t := c.Theme()
 	acc := ui.AccordionBase(c)
-	root := acc.Root.FillWidth().Radius(t.Radius).Border(1, t.Border).Background(t.Surface).Clip()
+	root := acc.Root.FillWidth().Radius(internal.ControlRadius(t, Large)).Border(1, t.Border).Background(t.Surface).Clip() // antd 手风琴外框圆角 8
 	accordionStack.mu.Lock()
 	accordionStack.frames = append(accordionStack.frames, accordionFrame{acc: acc})
 	accordionStack.mu.Unlock()

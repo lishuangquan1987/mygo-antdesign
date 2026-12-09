@@ -187,7 +187,7 @@ func RichTextDemo(c *ui.Context) {
 		ui.Span{Text: "共 "},
 		ui.Span{Text: "128", Weight: 600},
 		ui.Span{Text: " 项，其中 "},
-		ui.Span{Text: "3", Weight: 600},
+		ui.Span{Text: "3", Weight: 600, Color: c.Theme().Danger}, // 待处理数用危险色，与描述「不同字重 / 颜色」一致
 		ui.Span{Text: " 项待处理"},
 	)
 }
@@ -298,21 +298,22 @@ func MarkdownDemo(c *ui.Context) {
 
 // sample:codeeditor
 func CodeEditorDemo(c *ui.Context) {
-	t := c.Theme()
 	host := ui.Column(c).FillWidth()
 	st := ui.Local(host, "sample.codeeditor.state", func() editor.State {
 		buf := editor.NewBuffer("package main\n\nimport \"fmt\"\n\nfunc main() {\n\tfmt.Println(\"hello mygo\")\n}\n")
 		// 开启 Go 语法高亮（页面简介与示例描述都写了「语法高亮」）。
 		buf.SetLanguage(editor.LanguageNamed("go"))
 		return editor.State{
-			Buffer:   buf,
-			ReadOnly: true,
-			SoftWrap: true,
+			Buffer:     buf,
+			ReadOnly:   true,
+			SoftWrap:   true,
+			FitContent: true,
 		}
 	})
 	host.Children(func() {
-		// 高度容纳全部 7 行（7×20px=140）：120px 会把收尾的 "}" 整行裁掉。
-		ant.CodeEditor(c, st).Height(t.Space(35)).FillWidth()
+		// 高度随内容自适应（FitContent）：写死高度在紧凑密度下会缩小而行高不变，
+		// 把收尾的 "}" 整行裁掉。
+		ant.CodeEditor(c, st).FillWidth()
 	})
 }
 

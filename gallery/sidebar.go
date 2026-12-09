@@ -9,7 +9,13 @@ import (
 // sidebar 左侧：品牌、搜索、分类目录与统计。
 func (g *Gallery) sidebar(c *ui.Context) {
 	t := c.Theme()
-	side := ui.Column(c).Width(t.Space(64)).FillHeight().
+	// 侧栏宽度随密度缩放，但不低于 232 DIP：紧凑档（Space = 3）下 192px 会把
+	// 「大文本缓冲输入 TextInputBuffer」这类长条目截成省略号。
+	sideW := t.Space(64)
+	if sideW < 232 {
+		sideW = 232
+	}
+	side := ui.Column(c).Width(sideW).FillHeight().
 		Background(t.Surface).
 		Border(1, t.Border).BorderWidth(0, 1, 0, 0)
 
@@ -59,7 +65,7 @@ func (g *Gallery) sidebar(c *ui.Context) {
 			}),
 			ant.Placeholder("搜索控件 / 分类"),
 			ant.AriaLabel("搜索控件"),
-		).Width(t.Space(56)).Margin(0, t.Space(4))
+		).Width(sideW-t.Space(8)).Margin(0, t.Space(4)) // 侧栏宽 - 左右各 Space(4)
 
 		// 目录。顶部留白 Space(2)：搜索框与「组件总览」之间需要呼吸空间，
 		// 否则首条目贴着输入框下沿。底部留白（Padding 第四参即下边距）：
@@ -125,7 +131,8 @@ func (g *Gallery) categoryHead(c *ui.Context, cat samples.Category, n int) {
 		Height(t.Space(7)).
 		Padding(0, t.Space(3)).
 		Radius(t.Radius + t.Space(0.5)).
-		AlignItems(ui.Center)
+		AlignItems(ui.Center).
+		Gap(t.Space(1)) // 折叠箭头与标题文字之间留 4px（此前贴在一起）
 	if head.Hovered() {
 		head.Background(t.SurfaceHover)
 	}
@@ -167,7 +174,9 @@ func (g *Gallery) navItem(c *ui.Context, name string, selected bool) {
 		// 切页后的那一帧把选中项滚入视野（搜索 / 深链 / 上一页下一页导航时
 		// 选中项可能在目录首屏之外）；只在切换帧调用，否则用户无法手动滚离。
 		if g.revealed != name {
-			item.ScrollIntoView()
+			// 居中滚入：默认的「最小滚动」会把选中项贴到搜索框下沿（上方的
+			// 顶部留白被滚走、上一条目露出半行残影）。
+			item.ScrollIntoView(ui.ScrollIntoViewOptions{Block: ui.ScrollCenter, Inline: ui.ScrollNearest})
 			g.revealed = name
 		}
 	} else if item.Hovered() {

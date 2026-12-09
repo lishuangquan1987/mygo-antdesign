@@ -5,7 +5,7 @@
 > 结论与实施台账；由此增补的规则已并入 `AGENTS.md` 2.3「选项与 API 细则」（R1–R9）。
 >
 > 状态：✅ 已完成（2026-12-04 起，12-07 收尾；12-09 第五轮独立复审见 §5.6，
-> 同日第六轮并行分组全检见 §5.7）。「状态」列与代码一致，未实施的条目不得写成已完成。
+> 同日第六轮并行分组全检见 §5.7、Gallery 逐页视觉全检见 §5.8）。「状态」列与代码一致，未实施的条目不得写成已完成。
 
 ## 一、范围与方法
 
@@ -346,3 +346,61 @@ toggle、Modal Esc 触发 OnCancel、Copyable 按钮与文本同行、Carousel �
 恢复、SelectSearch 的 OnSubmit、禁用淡出关闭的控件可断言）；两处 Select
 清除测试补悬停前置。`make api-check` 的两处有意删除（`SelectionBgHover` /
 `CodeEditorBuffer`）已重生成基线。
+
+### 5.8 Gallery 逐页视觉全检（2026-12-09，1:1 全覆盖）
+
+第六轮 API 复核之后对 Gallery 做**逐页视觉审查**：目标是每个页面、每种主题都按
+1:1 原图单独审读（上一轮台账里的「4 项缩略图误判」说明缩略图不可靠），找出瑕疵并
+对照 antd 6.7.2 判断对齐情况。
+
+**方法**：新增 `gallery/audit_full_test.go`（visual-audit 工作流 C-2 的全覆盖模式），
+每页输出亮 / 暗逐屏滚动（步进 = 视口高 − 粘性页头 183px − 40px 重叠，共 1053 张）
++ 紧凑档顶部 + 展开代码区（顶部与滚到操作条两张）+ 900×600 窄窗口顶 / 底；
+101 页分 20 组并行审读，每张图单独打开；可疑处裁剪放大 4–8 倍留证据。
+子代理的每条发现都由主审看证据图 / 查 antd 源码复核后才动手；修复后再按
+「应已修复」清单分组独立复验一遍（46 个改动页面），复验抓到 8 处修复引入的
+回归并当场修正。
+
+| 类别 | 发现（已核实） | 处理 | 状态 |
+| --- | --- | --- | --- |
+| 布局 | Badge / BadgeDot 用窗口级 `ui.Overlay`，不随滚动容器裁剪：滚出视口的徽标浮在粘性页头上、被边缘避让钳到视口底边叠在一起 | 改画在锚点的 DrawOver 里（随滚动裁剪、无边缘避让），另留一个透明的绝对定位文本节点供朗读 / 测试定位 | ✅ |
+| 布局 | 行内表单每个字段独占一行且多出空行：`FormItem` 的字段容器建在 inline 分支之前，空的 FillWidth 列留在 Wrap 行里 | 容器移到 inline 分支之后 | ✅ |
+| 布局 | `ant.SidebarItem` 的选中 / 悬停底色越过右缘分割线 4px（FillWidth 按父容器全宽解析，Margin 约束不住） | 去掉 FillWidth，由 Column 交叉轴拉伸取宽 | ✅ |
+| 布局 | Gallery：代码区长行被右缘硬裁切；代码区灰带里再嵌一块编辑器白块；侧栏自动滚动把选中项贴到搜索框下沿；分类头箭头与文字贴在一起；紧凑档侧栏把长条目截成省略号；滚到底时悬浮按钮压住最后一张卡的操作条 | 代码视图开 SoftWrap、底色与编辑器统一；选中项居中滚入；分类头加 Gap；侧栏最小宽 232；底部安全区 96px | ✅ |
+| antd 不对齐 | Table：表头内边距不随 `TableSize` 变化（小 / 大档表头与表体错位 8px）；空数据占位靠左且为正文色；带边框线用 colorBorder（antd 为 colorBorderSecondary）；非带边框表头缺 `th::before` 分隔线；排序箭头只有 antd 一半大 | 逐项对齐 | ✅ |
+| antd 不对齐 | QRCode：暗色反色（antd 固定白底黑码，反色码部分软件无法识别）、无面板描边 / 圆角、默认 96、码点因非整数缩放发虚 | antd 面板样式、黑白固定、默认 160、按模块整数像素 2× 超采样生成位图 | ✅ |
+| antd 不对齐 | Anchor：左侧不是连续轨道而是每项一段深灰短条；非激活标题偏灰；字号 12.6 | 列级 DrawOver 画连续 colorSplit 轨道 + 激活墨条；标题 colorText 14px；链接高 36 / 内边距 16 | ✅ |
+| antd 不对齐 | Tree：选中文字主色（antd 6 为 colorText）、胶囊只有文字高、根节点缩进 17px（antd 36） | 按源码修正（台账 11 第 144 行的旧结论作废） | ✅ |
+| antd 不对齐 | Steps：自定义图标 14px（antd 24）；出错步连接线位置相反（antd 按下一步状态着色）；等待态数字 / 副标题偏深；紧凑档连接线消失（0.75px） | 逐项修正 | ✅ |
+| antd 不对齐 | Slider / RangeSlider 带刻度时轨道上没有刻度圆点，刻度文字 12px 偏深 | 补 `.ant-slider-dot`（8px、激活描边 colorPrimaryBorder）；文字 14px、已激活为正文色 | ✅ |
+| antd 不对齐 | 禁用态被 MyGo 50% 自动淡出再洗一层：Combobox / Autocomplete / SelectSearch / SearchInput 按钮 / Toggle；Radio 禁用选中误用白底；Toggle 未选中禁用底为白 | 关闭自动淡出、按 antd 禁用 token 取色 | ✅ |
+| antd 不对齐 | SelectMulti 标签 20px / 12px（antd 24 / 14，小档 16 / 12）、箭头与移除图标 65% 灰、触发器比单选高 2px；SelectSearch 占位 65% 灰 | 逐项对齐 | ✅ |
+| antd 不对齐 | Card：头部高度随 extra 变化、小号内边距 16（antd 12）、extra 与标题不居中 | min-height 56 / 38、内边距 12、extra 包居中 Row | ✅ |
+| antd 不对齐 | Collapse / Collapsible / Accordion：展开的内容区缺 1px 顶边线、圆角 6（antd 8） | 对齐 | ✅ |
+| antd 不对齐 | Descriptions：标签无冒号、带边框标签色浅、格线 colorBorder、单元格内边距按 small 档 | colon、colorTextSecondary、colorSplit、16/24 | ✅ |
+| antd 不对齐 | Tag 预设色（cyan / gold）用混色近似、偏灰；Rating 星距 4（antd 8）；NumberInput 步进按钮常驻（antd 悬停 / 聚焦才显示）；Pagination 选项间距 / 快跳宽度 / 总数色；Statistic 前后缀 14（antd 24）；Spinner 横向 + 次要色（antd 纵向 + 主色）；Alert 带描述内边距 8/12（antd 12/16）；Upload 移除按钮常驻、圆角 6、缩略图图标灰；Transfer 操作按钮无激活态、面板 176×160、头部样式、空态位置、禁用底；Skeleton 条高 12 / 头像 32 / 宽度规则；Tabs 竖向分隔线偏深；Segmented 容器圆角 8、选中块描边 / 加粗；Timeline 待办节点断线、灰色节点过深；FloatButton 方形带文字为横向胶囊；Switch 禁用把手带阴影；Avatar 强制顶边对齐；Paragraph 复制图标被推到行尾且双重减淡；ContextMenu 触发行不撑满 | 逐项对齐 antd 6.7.2 源码 | ✅ |
+| 示例 | ColorPicker 示例硬编码亮色主色；Sidebar 示例高度不足 / 居中不一致；Tabs 卡片示例描述与画面不符；RichText 描述「不同颜色」但无颜色；CodeEditor 紧凑档裁掉末行；Empty「默认形态」实为自定义插画；Accordion 无展开态；Collapse 按钮组贴面板；DropdownDelay / StepsError 描述失实 | 逐项修正示例 | ✅ |
+
+**子代理结论经复核被驳回的项**（避免下一轮重复提出）：暗色选中底 #15325B
+（4 个审查组都报「偏亮」）——antd 6.7.2 暗色主题明确把 `colorPrimaryBg` 覆盖为
+`colorPrimaryBorder`，本库正确；Radio 内点 6px（antd 6 为 `radioSize − (4+1)×2`）；
+Image 圆角（02 / 08 文档记录的设计）；GridGap 默认 12、Space 默认 middle、
+SearchInput 主色按钮、Watermark 不旋转、SVGIcon 示例底边对齐（标签成行）均属
+有意设计。
+
+**复验抓到并已修正的回归**：Steps 连接线改按下一步取色后缺 process 分支（通向
+当前步的线变灰）；Skeleton 百分比宽度用了 `BasisPercent`（Column 内作用于高度、
+宽度塌缩）；Card extra 贴顶、分隔线盒多 3px；SelectMulti 触发器偏高 2px、小档
+标签字太挤；Transfer 空态未居中；Toggle 未选中禁用底色；Accordion 内容区缺
+顶边线。**回退**：DecimalInput 禁用态套 antd 配色的尝试落在原生容器上（通栏灰条），
+恢复原生外观。
+
+**登记为已知差异（本轮不改）**：Watermark 不旋转 / 字号 12.6（antd −22°、16px）；
+TimeInput 无时钟后缀图标（原生自绘）；TextArea 行高按 1.7rem 偏高；DecimalInput /
+TokenField / BackButton 的几何沿用原生；GridView / Scroll / Calendar 示例的
+预览区比例；Theme 示例 06 固定亮色；BorderBeam 渐变过渡色。NumberInput 步进
+按钮改为悬停 / 聚焦显示后，逐示例基线曾出现一次与悬停态相关的抖动，重生成后连续
+两次稳定，后续若再抖动优先排查 Tester 的指针 / 焦点残留。
+
+**验证**：全部 101 页截图重生成后复验通过；受影响的 549 张逐示例基线与 4 张
+Gallery 级基线重生成；`gofmt` / `go vet` / `go test ./...` / `internal/check` 全绿。

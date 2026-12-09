@@ -481,10 +481,10 @@ func Pagination(c *ui.Context, current *int, total int, opts ...PaginationOption
 	row.Children(func() {
 		if cfg.showTotal {
 			if itemTotal > 0 {
-				ui.Text(c, sprintf(loc().PaginationTotalItemsFormat, itemTotal)).TextColor(t.TextMuted).
-					FontSize(t.FontSize).Shrink(0).SingleLine()
+				ui.Text(c, sprintf(loc().PaginationTotalItemsFormat, itemTotal)).TextColor(t.Text). // antd total-text 继承 colorText
+															FontSize(t.FontSize).Shrink(0).SingleLine()
 			} else {
-				ui.Text(c, sprintf(loc().PaginationTotalPagesFormat, pageCount)).TextColor(t.TextMuted).
+				ui.Text(c, sprintf(loc().PaginationTotalPagesFormat, pageCount)).TextColor(t.Text).
 					FontSize(t.FontSize).SingleLine()
 			}
 		}
@@ -526,7 +526,8 @@ func Pagination(c *ui.Context, current *int, total int, opts ...PaginationOption
 				labels[i] = sprintf(loc().PaginationPerPageFormat, n)
 			}
 			cur := sprintf(loc().PaginationPerPageFormat, *cfg.pageSize)
-			Select(c, &cur, labels)
+			// antd .ant-pagination-options：marginInlineStart 16px（与前面的页码项间距合计 24px）。
+			Select(c, &cur, labels).MarginStart(t.Space(4))
 			if i := slices.Index(labels, cur); i >= 0 {
 				if n := presets[i]; n != *cfg.pageSize {
 					*cfg.pageSize = n
@@ -542,13 +543,13 @@ func Pagination(c *ui.Context, current *int, total int, opts ...PaginationOption
 			jump := ui.Local(row, "ant.pagination.jump", func() string { return "" })
 			// antd 的快跳是「跳至 [50px 输入框] 页」：输入框定宽、与页码项同高，
 			// 不能 FillWidth（否则会拉成整行大空框）。
-			jumpHost := ui.Row(c).AlignItems(ui.Center).Gap(t.Space(1))
+			jumpHost := ui.Row(c).AlignItems(ui.Center).Gap(t.Space(1)).MarginStart(t.Space(4)) // 同 options：左外边距 16px
 			jumpHost.Children(func() {
 				// 可见文案与无障碍名分开：可见「跳至 … 页」（对齐 antd zh-CN），
 				// 无障碍名仍用 loc().PaginationJumpLabel，避免与可见文本同字
 				// 造成定位歧义。
 				ui.Text(c, loc().PaginationJumpTo).TextColor(t.Text).FontSize(t.FontSize).SingleLine()
-				box := ui.Row(c).Width(t.Space(12))
+				box := ui.Row(c).Width(t.Space(12.5)) // antd quickJumperInputWidth = 50px
 				box.Children(func() {
 					TextInput(c, jump, Size(Middle), AriaLabel(loc().PaginationJumpLabel), OnSubmit(func() {
 						if n, err := strconv.Atoi(strings.TrimSpace(*jump)); err == nil {
@@ -738,7 +739,10 @@ func sidebarItem(c *ui.Context, id, label string, svg *ui.SVG) ui.Element {
 	if sidebarDepthCurrent() > 0 {
 		padX = internal.Rem(t, 2)
 	}
-	el := ui.ButtonBase(c).FillWidth().
+	// 不用 FillWidth：它按父容器全宽解析、Margin 约束不住，选中 / 悬停底色会
+	// 越过右缘 4px 盖住分割线；Sidebar 的条目都在 Column 里，交叉轴默认拉伸，
+	// 宽度自然是「列宽 − 左右外边距」（antd 条目 width: calc(100% - 8px)）。
+	el := ui.ButtonBase(c).
 		Height(internal.ControlHeight(t, Large)).
 		Margin(0, t.Space(1)).
 		Padding(0, padX).

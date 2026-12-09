@@ -41,9 +41,16 @@ func FillTertiary(t *ui.Theme) ui.Color { return t.Surface.Mix(Ink(t), fillAlpha
 // FillDisabled antd colorBgContainerDisabled：禁用控件的底色（= colorFillTertiary）。
 func FillDisabled(t *ui.Theme) ui.Color { return FillTertiary(t) }
 
-// FillSecondary antd colorFillSecondary：亮 0.06、暗 0.12（colorFillContent /
-// colorBgTextHover：文字按钮与表格行的悬浮底）。
+// FillSecondary antd colorFillSecondary：亮 0.06、暗 0.12（colorBgTextHover：
+// 文字按钮与表格行的悬浮底）。
 func FillSecondary(t *ui.Theme) ui.Color { return t.Surface.Mix(Ink(t), fillAlpha(t, 0.06, 0.12)) }
+
+// LineWidth 1px 线宽（描边、分隔线、步骤条连接线的视觉基准）：不随密度缩放，
+// 也不写作裸字面量（样式铁律要求间距 / 尺寸经主题或 internal 取值）。
+const LineWidth float32 = 1
+
+// FillContent antd colorFillContent：亮 0.06、暗 0.08（Skeleton 骨架条的填充）。
+func FillContent(t *ui.Theme) ui.Color { return t.Surface.Mix(Ink(t), fillAlpha(t, 0.06, 0.08)) }
 
 // Fill antd colorFill：亮 0.15、暗 0.18（colorFillContentHover / colorBgTextActive：
 // 最深的一级填充，默认填充按钮的按下底色）。

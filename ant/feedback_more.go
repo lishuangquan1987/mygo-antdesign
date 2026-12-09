@@ -401,7 +401,7 @@ func FloatButton(c *ui.Context, opts ...FloatButtonOption) ui.Element {
 		var btn ui.Element
 		build := func() {
 			btn = ui.ButtonBase(c).
-				Height(internal.ControlHeight(t, Large)).
+				MinHeight(internal.ControlHeight(t, Large)). // 带文字的方形按钮高度随内容（antd height: auto）
 				MinWidth(internal.ControlHeight(t, Large)).
 				Padding(t.Space(1), 0).
 				Gap(t.Space(0.5)).
@@ -409,7 +409,7 @@ func FloatButton(c *ui.Context, opts ...FloatButtonOption) ui.Element {
 			if cfg.shape == FloatShapeSquare {
 				btn.Radius(internal.ControlRadius(t, Large))
 				if cfg.description != "" {
-					btn.MinWidth(t.Space(14)) // antd square + content：最小宽 56
+					btn.Width(t.Space(10)) // antd square + description：宽 40，图标在上、文字在下
 				}
 			} else {
 				btn.Radius(internal.ControlHeight(t, Large) / 2)
@@ -438,6 +438,14 @@ func FloatButton(c *ui.Context, opts ...FloatButtonOption) ui.Element {
 			btn.Shadow(0, t.Space(1.5), t.Space(4), 0, internal.PanelShadow(t))
 			btn.Children(func() {
 				// 图标 = fontSizeIcon × 1.5 = 18px（antd floatButtonIconSize）。
+				if cfg.description != "" {
+					// antd .ant-float-btn：flex-direction column、gap 2px、文字 fontSizeSM。
+					ui.Column(c).AlignItems(ui.Center).Gap(t.Space(0.5)).Children(func() {
+						Icon(c, cfg.icon, IconSizeDIP(internal.Rem(t, 1.29)), IconColor(fg))
+						ui.Text(c, cfg.description).TextColor(fg).FontSize(internal.FontText(t, 0.86)).SingleLine()
+					})
+					return
+				}
 				Icon(c, cfg.icon, IconSizeDIP(internal.Rem(t, 1.29)), IconColor(fg))
 				if cfg.description != "" {
 					ui.Text(c, cfg.description).TextColor(fg).FontSize(internal.FontText(t, 0.86)).SingleLine()
@@ -527,15 +535,30 @@ func Anchor(c *ui.Context, active *string, items []AnchorItem, opts ...AnchorOpt
 		}
 	}
 	t := c.Theme()
-	col := ui.Column(c).Width(t.Space(cfg.width)).Gap(t.Space(1))
+	col := ui.Column(c).Width(t.Space(cfg.width))
+	// antd Anchor：左侧一条贯穿整个目录的 2px colorSplit 轨道（.ant-anchor::before，
+	// height:100%），激活项处叠加 2px 主色墨条。此前每项各画一段深灰短条、项间留空，
+	// 看起来像三枚短划而不是轨道。墨条与轨道都画在列的 DrawOver 里，位置随条目
+	// 高度推算，条目自身不再画指示条。
+	itemH, inkH := t.Space(9), t.Space(7)
+	col.DrawOver(func(p *ui.Painter, r ui.Rect) {
+		p.Fill(ui.Rect{X: r.X, Y: r.Y, W: 2, H: r.H}, internal.SplitColor(t), 0)
+		for i := range items {
+			if items[i].ID == *active {
+				p.Fill(ui.Rect{X: r.X, Y: r.Y + itemH*float32(i) + (itemH-inkH)/2, W: 2, H: inkH}, t.Accent, 0)
+			}
+		}
+	})
 	col.Children(func() {
 		for _, it := range items {
 			// antd 垂直 Anchor 条目左对齐 + 左侧指示条：ButtonBase 默认居中，
 			// 不定 Justify(Start) 时文字会在整列里水平居中、左边缘与
 			// 卡片标题对不齐，标签长短不同时还会参差。
 			item := ui.ButtonBase(c).FillWidth().
-				Height(t.Space(7)).
-				Padding(0, t.Space(2)).
+				// antd .ant-anchor-link：padding 7px 0 7px 16px，高 36；轨道占最左 2px，
+				// 文字从 16px 起。
+				Height(itemH).
+				Padding(0, 0, 0, t.Space(4)).
 				Radius(t.Radius * 0.67).
 				Justify(ui.Start).Gap(t.Space(1))
 			current := it.ID == *active
@@ -543,14 +566,14 @@ func Anchor(c *ui.Context, active *string, items []AnchorItem, opts ...AnchorOpt
 				item.Background(internal.FillSecondary(t))
 			}
 			item.Children(func() {
-				fg := t.TextMuted
+				fg := t.Text // antd link-title 为 colorText，仅激活项为 colorPrimary
 				if current {
 					fg = t.Accent
 				}
 				// antd Anchor：左侧 2px 墨线指示当前项（标题前），文字取主色。
-				ui.Box(c).Width(t.Space(0.5)).Height(t.Space(3.5)).
-					Background(fg).Radius(t.Space(0.25))
-				ui.Text(c, it.Label).TextColor(fg).FontSize(internal.FontText(t, 0.9)).SingleLine()
+				ui.Box(c).Width(0).Height(0). // 占位：指示条改由列的 DrawOver 统一绘制（连续轨道 + 激活墨条）
+								Background(fg).Radius(t.Space(0.25))
+				ui.Text(c, it.Label).TextColor(fg).FontSize(t.FontSize).SingleLine()
 			})
 			if item.Clicked() {
 				*active = it.ID

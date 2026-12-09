@@ -262,10 +262,6 @@ func FormItem(c *ui.Context, label string, fn func(), opts ...FormItemOption) ui
 
 	fc := currentForm()
 
-	item := ui.Column(c).FillWidth().
-		Gap(t.Space(1)).
-		Margin(0, 0, t.Space(3), 0) // 与 ui.Form 的 Gap(12) 合计 24px（antd marginBottom LG）
-
 	// 标签行：水平表单右对齐并定宽；纵向表单靠左、占满一行。
 	labelRow := func(c *ui.Context) ui.Element {
 		row := ui.Row(c).AlignItems(ui.Center).Gap(t.Space(1))
@@ -315,6 +311,12 @@ func FormItem(c *ui.Context, label string, fn func(), opts ...FormItemOption) ui
 		})
 		return field
 	}
+
+	// 纵向 / 水平布局的字段容器（行内布局不用它——此前它建在 inline 分支之前，
+	// 空的 FillWidth 列留在 Form 的 Wrap 行里，把每个字段挤成独占一行并多出空行）。
+	item := ui.Column(c).FillWidth().
+		Gap(t.Space(1)).
+		Margin(0, 0, t.Space(3), 0) // 与 ui.Form 的 Gap(12) 合计 24px（antd marginBottom LG）
 
 	if fc.layout == FormLayoutHorizontal {
 		// 水平：左标签 + 右侧控件列；标签行高 = 控件高度并垂直居中（antd label

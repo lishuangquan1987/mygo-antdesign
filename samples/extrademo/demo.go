@@ -549,7 +549,7 @@ func ToggleDisabledDemo(c *ui.Context) {
 // sample:colorwell
 func ColorWellDemo(c *ui.Context) {
 	col := ui.Column(c)
-	colr := ui.Local(col, "ant.sample.ant.colorwell", func() ui.Color { return ui.Hex("#1677ff") })
+	colr := ui.Local(col, "ant.sample.ant.colorwell", func() ui.Color { return c.Theme().Accent }) // 初始值取主题主色：暗色 / 切换品牌色时跟随
 	col.Children(func() {
 		ant.ColorPicker(c, colr)
 	})

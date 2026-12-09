@@ -120,25 +120,30 @@ func Transfer(c *ui.Context, right *[]string, items []TransferItem, opts ...Cont
 	}
 
 	panel := func(title string, list []TransferItem, query *string) ui.Element {
-		col := ui.Column(c).Width(t.Space(44)).
-			Radius(t.Radius).
-			Background(t.Surface).
-			Border(1, t.Border)
+		// 禁用时整列铺 colorBgContainerDisabled（antd .ant-transfer-disabled）。
+		bg := t.Surface
+		if cfg.disabled {
+			bg = internal.FillDisabled(t)
+		}
+		col := ui.Column(c).Width(t.Space(45)). // antd listWidth 180
+							Radius(t.Radius).
+							Background(bg).
+							Border(1, t.Border)
 		// 双栏等高：antd Transfer 左右两栏高度一致，否则一侧有 3 条、另一侧
 		// 只有 1 条时底边参差，中间的箭头看起来也没对齐。
-		col.MinHeight(t.Space(40))
+		col.MinHeight(t.Space(50)) // antd listHeight 200
 		col.Children(func() {
 			// antd Transfer 头部：40px 高、浅灰底、14px 标题 + 12px 计数。
 			head := ui.Row(c).FillWidth().
 				Height(t.Space(10)).
 				Padding(0, t.Space(4)).
-				Background(internal.FillAlter(t)).
+				Background(ui.Transparent). // antd 头部 colorBgContainer（随面板底色；禁用时为禁用灰）
 				Justify(ui.SpaceBetween).AlignItems(ui.Center)
-			head.Border(1, t.Border)
+			head.Border(1, internal.SplitColor(t)) // antd 头部底线 colorSplit
 			head.BorderWidth(0, 0, 1, 0)
 			head.Children(func() {
-				ui.Text(c, title).FontWeight(600).FontSize(t.FontSize).TextColor(t.Text)
-				ui.Textf(c, "%s", sprintf(loc().ItemCountFormat, len(list))).TextColor(t.TextMuted).FontSize(internal.FontText(t, 0.86))
+				ui.Text(c, title).FontSize(t.FontSize).TextColor(t.Text)                                            // antd 标题常规字重
+				ui.Textf(c, "%s", sprintf(loc().ItemCountFormat, len(list))).TextColor(t.Text).FontSize(t.FontSize) // antd 计数同标题：常规 14px 正文色
 			})
 			if cfg.transferSearchable {
 				// 面板宽 Space(44)=176；输入框用显式宽度（176-2 边框-16 左右留白），
@@ -194,9 +199,9 @@ func Transfer(c *ui.Context, right *[]string, items []TransferItem, opts ...Cont
 				}
 			}
 			if len(shown) == 0 {
-				empty := ui.Row(c).FillWidth().Height(t.Space(12)).Center()
+				empty := ui.Row(c).FillWidth().MinHeight(t.Space(30)).Grow(1).Center() // 填满列表体剩余高度并垂直居中（antd margin: auto 0）
 				empty.Children(func() {
-					ui.Text(c, loc().Empty).TextColor(t.TextMuted).FontSize(internal.FontText(t, 0.86))
+					ui.Text(c, loc().Empty).TextColor(internal.TextDisabled(t)).FontSize(t.FontSize) // antd not-found：colorTextDisabled
 				})
 			}
 		})
@@ -211,24 +216,41 @@ func Transfer(c *ui.Context, right *[]string, items []TransferItem, opts ...Cont
 		mid.Children(func() {
 			// antd Transfer 中间操作：32×32 描边按钮 + 箭头。
 			arrow := func(svg string, toRight bool) {
-				btn := ui.ButtonBase(c).Size(t.Space(8), t.Space(8)).
-					Radius(t.Radius).Border(1, t.Border).
-					Background(t.Surface).Center()
+				// antd 操作按钮：primary small（24×24、圆角 6）；所在列表有选中行时为
+				// 主色实底 + 白色箭头，否则为禁用态（colorBgContainerDisabled 底 +
+				// colorTextDisabled 箭头）——此前始终是描边按钮，看不出能否移动。
+				active := false
+				src := leftItems
+				if !toRight {
+					src = rightItems
+				}
+				for _, it := range src {
+					if (*picked)[it.Key] && !cfg.disabled {
+						active = true
+					}
+				}
+				bg := internal.FillDisabled(t)
+				if active {
+					bg = t.Accent
+				}
+				btn := ui.ButtonBase(c).Size(t.Space(6), t.Space(6)).
+					Radius(t.Radius).Border(0, ui.Transparent).
+					Background(bg).Center()
 				if toRight {
 					btn.Label(loc().TransferMoveRight)
 				} else {
 					btn.Label(loc().TransferMoveLeft)
 				}
-				if !cfg.disabled && btn.Hovered() {
-					btn.Border(1, t.Accent)
+				if active && btn.Hovered() {
+					btn.Background(HoverColor(t, t.Accent))
 				}
 				btn.Children(func() {
-					color := t.TextMuted
+					color := internal.TextDisabled(t) // 禁用态箭头 colorTextDisabled
 					switch {
 					case cfg.disabled:
 						color = internal.TextDisabled(t)
-					case btn.Hovered():
-						color = t.Accent
+					case active:
+						color = t.AccentText
 					}
 					Icon(c, svg, IconSizeDIP(t.Space(3)), IconColor(color))
 				})

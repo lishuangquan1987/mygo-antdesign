@@ -49,8 +49,11 @@ func comboboxCore(c *ui.Context, selected *string, options []string, opts []Cont
 		cb.Input.Label(cfg.label)
 	}
 	if cfg.disabled {
-		cb.Input.Disabled(true)
-		cb.Input.Background(internal.FillDisabled(t))
+		// 关闭 MyGo 的 50% 自动淡出：antd 禁用态靠 colorBgContainerDisabled / colorTextDisabled /
+		// colorBorder 表达，不整体变淡（此前 #F5F5F5 / #D9D9D9 被洗成 #FAFAFA / #EAEAEA，
+		// 与并排的禁用 Select 不一致）。
+		cb.Input.Disabled(true).DimDisabled(false)
+		cb.Input.Background(internal.FillDisabled(t)).TextColor(internal.TextDisabled(t))
 	}
 
 	// 候选面板与 Select 相同：8px 圆角、32px 选项、选中/悬停浅底。

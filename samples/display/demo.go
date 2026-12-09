@@ -106,7 +106,7 @@ func Demo() samples.WidgetDemo {
 			},
 			{
 				Title:       "折叠块与电平条",
-				Description: "Collapsible / Accordion 原生折叠动画；Meter 按阈值变色。",
+				Description: "Collapsible 单个折叠块带展开 / 收起动画；Accordion 各项独立开合；Meter 按阈值变色。",
 				Code:        samples.Extract(demoSrc, "accordion"),
 				View:        AccordionDemo,
 			},
@@ -619,7 +619,8 @@ func ImageDemo(c *ui.Context) {
 func AccordionDemo(c *ui.Context) {
 	host := ui.Column(c).FillWidth().Gap(c.Theme().Space(3))
 	open := ui.Local(host, "ant.sample.display.collapsible", func() bool { return true })
-	general := ui.Local(host, "ant.sample.display.accordion", func() bool { return false })
+	// 第一项默认展开：折叠态看不出展开后的内容区样式。
+	general := ui.Local(host, "ant.sample.display.accordion", func() bool { return true })
 	host.Children(func() {
 		ant.Collapsible(c, "高级设置（单个折叠块）", open, func() {
 			ant.Paragraph(c, "带展开/收起动画，状态由调用方持有。")
@@ -632,7 +633,8 @@ func AccordionDemo(c *ui.Context) {
 				ant.Paragraph(c, "隐私设置内容")
 			})
 		})
-		// 电平条不加水平内边距：左右边缘与上方折叠面板的边线对齐。
+		// 电平条不加水平内边距：左右边缘与上方折叠面板的边线对齐。本示例经
+		// pages.go 的「折叠块与电平条」映射同时作为 Meter 页的示例，不能移除。
 		meterRow := ui.Column(c).FillWidth()
 		meterRow.Children(func() {
 			ant.Meter(c, 72, ant.MeterLevels(&ui.MeterLevels{Warning: 60, Critical: 85}))
@@ -1064,12 +1066,15 @@ func Desc4Demo(c *ui.Context) {
 
 // sample:emptydefault
 func EmptyDefaultDemo(c *ui.Context) {
-	col := ui.Column(c).FillWidth().AlignItems(ui.Center)
-	col.Children(func() {
-		// EmptyImage：自定义插画（替换默认 SVG，此处用 Folder 图标代替）。
-		ant.Empty(c, ant.EmptyImage(func() {
-			ant.Icon(c, ant.Folder, ant.IconSizeDIP(48), ant.IconColor(c.Theme().TextMuted))
-		}))
+	// 左：默认插画；右：EmptyImage 自定义插画（此处用 Folder 图标代替）。
+	// 两者并排才能看出「默认形态」与「自定义」的差别。
+	ui.Row(c).FillWidth().Gap(c.Theme().Space(4)).Children(func() {
+		ui.Column(c).Grow(1).Children(func() { ant.Empty(c) })
+		ui.Column(c).Grow(1).Children(func() {
+			ant.Empty(c, ant.EmptyImage(func() {
+				ant.Icon(c, ant.Folder, ant.IconSizeDIP(48), ant.IconColor(c.Theme().TextMuted))
+			}))
+		})
 	})
 }
 
@@ -1247,7 +1252,7 @@ func SkeletonActiveDemo(c *ui.Context) {
 
 // sample:collapseactive
 func CollapseActiveKeysDemo(c *ui.Context) {
-	col := ui.Column(c).FillWidth()
+	col := ui.Column(c).FillWidth().Gap(c.Theme().Space(2)) // 按钮组与折叠面板之间留 8px
 	keys := ui.Local(col, "ant.sample.display.collapse", func() []string { return []string{"basic"} })
 	items := []ant.CollapseItem{
 		{Key: "basic", Header: "基础设置", Content: func() { ant.Paragraph(c, "名称、描述等基础信息。") }},

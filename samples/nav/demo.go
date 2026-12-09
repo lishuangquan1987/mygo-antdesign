@@ -133,7 +133,7 @@ func Demo() samples.WidgetDemo {
 			},
 			{
 				Title:       "多页签卡片",
-				Description: "TabsCard 承载四个页签，激活页与内容连通。",
+				Description: "TabsCard 承载四个页签；卡片页签带描边与浅底，选中项白底。",
 				Code:        samples.Extract(demoSrc, "tabscard4"),
 				View:        TabsCard4Demo,
 				Page:        "Tabs",
@@ -400,8 +400,9 @@ func SidebarDemo(c *ui.Context) {
 	host := ui.Column(c).FillWidth().Height(c.Theme().Space(44))
 	chosen := ui.Local(host, "ant.sample.nav.sidebar", func() string { return "inbox" })
 	host.Children(func() {
-		// 侧栏宽 192px，居中摆放避免贴左、右侧大面积空白。
-		row := ui.Row(c).FillWidth().FillHeight().Justify(ui.Center)
+		// 侧栏宽 192px，与本页其它示例一样靠左（下方「当前选择」文字也靠左，
+		// 之前侧栏居中、文字靠左，同一卡片内两种对齐）。
+		row := ui.Row(c).FillWidth().FillHeight()
 		row.Children(func() {
 			ant.Sidebar(c, chosen, func() {
 				ant.SidebarSection(c, "邮件", nil, func() {
@@ -496,7 +497,7 @@ func BreadcrumbNavDemo(c *ui.Context) {
 func SidebarWidthDemo(c *ui.Context) {
 	// 高度按内容给（分组头 + 两个条目 ≈ 100px）：写死 240px 会让侧栏只占
 	// 上沿一小条、卡片下方留下整片空白，看起来像没渲染完。
-	row := ui.Row(c).FillWidth().Height(c.Theme().Space(26))
+	row := ui.Row(c).FillWidth().Height(c.Theme().Space(33)) // 分组头 40 + 两个条目 80 + 上下内边距 8 = 128px（Space(32)），再多留 4px
 	sel := ui.Local(row, "ant.sample.nav.sbw", func() string { return "inbox" })
 	row.Children(func() {
 		open := ui.Local(row, "ant.sample.nav.sbwopen", func() bool { return true })
@@ -576,7 +577,7 @@ func TabsCard4Demo(c *ui.Context) {
 
 // sample:sidebarnarrow
 func SidebarNarrowDemo(c *ui.Context) {
-	row := ui.Row(c).FillWidth().Height(c.Theme().Space(26))
+	row := ui.Row(c).FillWidth().Height(c.Theme().Space(33)) // 分组头 40 + 两个条目 80 + 上下内边距 8 = 128px（Space(32)），再多留 4px
 	sel := ui.Local(row, "ant.sample.nav.sbnarrow", func() string { return "a" })
 	open := ui.Local(row, "ant.sample.nav.sbnopen", func() bool { return true })
 	row.Children(func() {

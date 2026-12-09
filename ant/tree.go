@@ -35,7 +35,7 @@ func TreeOnSelect(fn func(key string)) TreeOption {
 	return func(c *treeConfig) { c.onSelect = fn }
 }
 
-// TreeSelected 绑定当前选中节点的 Key（antd selectedKeys），选中项为主色浅底 + 主色文字。
+// TreeSelected 绑定当前选中节点的 Key（antd selectedKeys），选中项为主色浅底 + 正文色文字。
 func TreeSelected(key *string) TreeOption { return func(c *treeConfig) { c.selected = key } }
 
 // TreeDefaultExpand 分支默认展开（antd Tree 的 defaultExpandAll）。
@@ -55,7 +55,7 @@ func TreeAllExpanded(open *bool) TreeOption {
 // Tree 树形控件（antd Tree，自绘）。与原生 ui.Tree(c, func()) + TreeItem(label,
 // open, children) 的闭包构建方式不同：ant 以 []TreeNode 数据驱动，展开状态按
 // Key 记忆，选中经 TreeSelected 绑定。节点高 28、每层缩进 24、分支带 12px 展开
-// 箭头、标题内边距 0 4px 圆角 6；悬停 colorBgTextHover，选中 colorPrimaryBg + 主色：
+// 箭头、标题胶囊最小高 24 内边距 0 8px 圆角 6；悬停 colorBgTextHover，选中 colorPrimaryBg + colorText：
 //
 //	ant.Tree(c, []ant.TreeNode{
 //	    {Label: "src", Children: []ant.TreeNode{{Label: "main.go"}}},
@@ -105,7 +105,9 @@ func buildTreeNodes(c *ui.Context, nodes []TreeNode, cfg *treeConfig, opens map[
 			row.Background(internal.FillSecondary(t))
 		}
 		if chosen {
-			fg = t.Accent
+			// antd 6.7.2：选中节点文字为 colorText（nodeSelectedColor），不是主色；
+			// 主色文字 + 浅底是 antd 4 的样式。
+			fg = t.Text
 		}
 		row.Children(func() {
 			// 展开箭头：分支有，叶子留空占位对齐。
@@ -114,15 +116,23 @@ func buildTreeNodes(c *ui.Context, nodes []TreeNode, cfg *treeConfig, opens map[
 				if *branchOpen(opens, key, cfg.defaultExpand, cfg.controlled) {
 					arrow = Down
 				}
-				Icon(c, arrow, IconSizeDIP(t.Space(3)), IconColor(internal.TextTertiary(t)))
+				// switcher 占位 24px（antd switcherSize = controlHeightSM），根节点标题因此
+				// 从 24 + 4（间距）+ 8（标题内边距）= 36px 起，与 antd 一致。
+				ui.Box(c).Width(t.Space(6)).Children(func() {
+					Icon(c, arrow, IconSizeDIP(t.Space(3)), IconColor(internal.TextTertiary(t)))
+				})
 			} else {
-				ui.Box(c).Width(t.Space(3))
+				ui.Box(c).Width(t.Space(6)) // 叶子的 switcher 占位，与分支同宽
 			}
 			// antd 默认（非 blockNode）：选中底色只包住标题（padding 0 4px、圆角 6 的胶囊），
 			// 整行只做悬停提亮。
-			title := ui.Text(c, n.Label).TextColor(fg).FontSize(t.FontSize).SingleLine()
+			title := ui.Row(c).MinHeight(t.Space(6)).Padding(0, t.Space(2)).Radius(t.Radius).AlignItems(ui.Center).Children(func() {
+				// antd node-content-wrapper：minHeight 24、paddingInline 8（此前胶囊只有
+				// 文字高、内边距 4，又瘦又贴字）。
+				ui.Text(c, n.Label).TextColor(fg).FontSize(t.FontSize).SingleLine()
+			})
 			if chosen {
-				title.Padding(0, t.Space(1)).Radius(t.Radius).Background(SelectionBg(t))
+				title.Background(SelectionBg(t))
 			}
 		})
 		// 点击：分支切换展开（受控模式除外），并触发选中回调。

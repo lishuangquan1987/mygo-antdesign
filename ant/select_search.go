@@ -58,12 +58,13 @@ func SelectSearch(c *ui.Context, selected *string, options []string, opts ...Con
 			cb = ui.ComboboxBase(c, query)
 			cb.Input.
 				Placeholder(cfg.placeholder()).
+				PlaceholderColor(internal.PlaceholderColor(t)). // antd 占位 colorTextPlaceholder（此前落到原生默认的 65% 灰，像已输入的值）
 				Label(label).
 				FontSize(internal.ControlFont(t, cfg.controlSize())).
 				Border(0, ui.Transparent).Padding(0).Radius(0).Grow(1).
 				Background(t.Surface)
 			if cfg.disabled {
-				cb.Input.Disabled(true).TextColor(internal.TextDisabled(t))
+				cb.Input.Disabled(true).DimDisabled(false).TextColor(internal.TextDisabled(t)) // 关闭自动淡出（同 Combobox）
 				cb.Input.Background(internal.FillDisabled(t))
 			}
 		})

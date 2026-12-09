@@ -86,7 +86,7 @@ func Collapse(c *ui.Context, items []CollapseItem, opts ...CollapseOption) ui.El
 
 	// 圆角用 antd radiusLG（8px）并裁掉子项的方形底色：面板首/末项的
 	// 头部与内容区各自画 Surface 底色，不裁剪会把外框圆角吃掉、四角变直角。
-	radius := t.Radius + t.Space(0.5)
+	radius := internal.ControlRadius(t, Large) // antd collapsePanelBorderRadius = borderRadiusLG（8）
 	host := ui.Column(c).FillWidth().
 		Border(1, t.Border).Radius(radius).Background(t.Surface).
 		ClipInset(0, 0, 0, 0, radius)
@@ -184,9 +184,12 @@ func Collapse(c *ui.Context, items []CollapseItem, opts ...CollapseOption) ui.El
 				}
 			}
 			if opened && it.Content != nil {
-				body := ui.Column(c).FillWidth().Padding(t.Space(4)).
-					Background(t.Surface)
+				body := ui.Column(c).FillWidth().Padding(t.Space(4)).Border(1, t.Border).BorderWidth(1, 0, 0, 0). // antd .ant-collapse-panel：内容区顶部 1px colorBorder 与头部分隔
+																	Background(t.Surface)
 				body.Children(it.Content)
+				if cfg.ghost {
+					body.BorderWidth(0, 0, 0, 0) // ghost 无边框
+				}
 			}
 		}
 	})

@@ -257,10 +257,12 @@ func ContextMenu(c *ui.Context, target func(),
 		}
 	}
 	t := c.Theme()
-	host := ui.Row(c)
+	// 宿主与目标行都撑满宽度：右键菜单的目标通常是一整行（列表行、卡片），
+	// 不撑满时子元素的 FillWidth 失效、可右键区域缩成内容宽。
+	host := ui.Row(c).FillWidth()
 	var targetEl ui.Element
 	host.Children(func() {
-		targetEl = ui.Row(c)
+		targetEl = ui.Row(c).FillWidth()
 		targetEl.Children(target)
 	})
 	open := ui.Local(host, "ant.contextmenu.open", func() bool { return false })

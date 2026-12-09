@@ -21,11 +21,13 @@ func Slider(c *ui.Context, value *float64, lo, hi float64, opts ...ControlOption
 	cfg := &controlConfig{}
 	applyOptions(cfg, opts)
 	el := antSlider(c, value, lo, hi, cfg)
+	// 刻度激活判定：手柄已到（含）的刻度为已激活。
+	cfg.markActive = func(k float64) bool { return k <= *value }
 	if len(cfg.marks) == 0 {
 		return el
 	}
 	// 刻度行（antd Slider marks）：滑轨下方按取值比例排布标注。
-	return sliderWithMarks(c, el, cfg, lo, hi)
+	return sliderWithMarks(c, el, cfg, lo, hi, cfg.markActive)
 }
 
 // antSlider 自绘 antd Slider（6.7.2 slider/style）：4px 轨道 colorFillTertiary、
@@ -89,6 +91,9 @@ func antSlider(c *ui.Context, value *float64, lo, hi float64, cfg *controlConfig
 		if x > start {
 			p.Fill(ui.Rect{X: start, Y: cy - rail/2, W: x - start, H: rail}, fill, rail/2)
 		}
+		if len(cfg.marks) > 0 {
+			sliderMarkDots(p, t, cfg, lo, hi, start, r.W-thumb, cy, func(f float32) bool { return f <= frac })
+		}
 		k := ui.Rect{X: x - size/2, Y: cy - size/2, W: size, H: size}
 		p.Fill(k, t.Surface, size/2)
 		p.Stroke(k, ring, size/2, ringW)
@@ -99,7 +104,7 @@ func antSlider(c *ui.Context, value *float64, lo, hi float64, cfg *controlConfig
 // sliderWithMarks 在滑轨下方拼一行刻度标注：标注按取值比例定位（antd Slider
 // marks 的 left: percent%），第 k 个标注落在 (k-lo)/(hi-lo) 处——用按取值差
 // 分配伸缩量的间隔块实现，标注本身不伸缩。
-func sliderWithMarks(c *ui.Context, el ui.Element, cfg *controlConfig, lo, hi float64) ui.Element {
+func sliderWithMarks(c *ui.Context, el ui.Element, cfg *controlConfig, lo, hi float64, active func(k float64) bool) ui.Element {
 	t := c.Theme()
 	col := ui.Column(c).FillWidth().Gap(t.Space(1.5))
 	col.Children(func() {
@@ -127,8 +132,8 @@ func sliderWithMarks(c *ui.Context, el ui.Element, cfg *controlConfig, lo, hi fl
 				gap(prev, k)
 				prev = k
 				ui.Text(c, cfg.marks[k]).
-					TextColor(t.TextMuted).
-					FontSize(internal.FontText(t, 0.86)).
+					TextColor(markColor(k, t, active)).
+					FontSize(t.FontSize). // antd 刻度文字 14px（colorTextDescription；已激活为正文色）
 					SingleLine().
 					Shrink(0)
 			}
@@ -136,6 +141,45 @@ func sliderWithMarks(c *ui.Context, el ui.Element, cfg *controlConfig, lo, hi fl
 		})
 	})
 	return col
+}
+
+// markColor 刻度文字颜色：antd 为 colorTextDescription，已激活为 colorText。
+func markColor(k float64, t *ui.Theme, active func(float64) bool) ui.Color {
+	if active != nil && active(k) {
+		return t.Text
+	}
+	return internal.TextTertiary(t)
+}
+
+// sliderMarkDots 在轨道上每个刻度处画 antd 的刻度圆点（.ant-slider-dot）：
+// 8px、容器色填充 + 2px colorBorderSecondary 描边，与 4px 轨道垂直居中；
+// 已激活（active 返回 true）的圆点描边为 colorPrimaryBorder。须在画手柄之前
+// 调用，手柄经过刻度时盖在圆点上。start / width 为轨道（扣掉手柄宽度后）
+// 的起点与长度。
+func sliderMarkDots(p *ui.Painter, t *ui.Theme, cfg *controlConfig, lo, hi float64, start, width, cy float32, active func(f float32) bool) {
+	span := hi - lo
+	if span <= 0 {
+		span = 1
+	}
+	d := t.Space(2)
+	idle, live := internal.BorderSecondary(t), BorderColor(t, t.Accent)
+	if cfg.disabled {
+		idle, live = internal.FillDisabled(t), internal.FillDisabled(t)
+	}
+	for k := range cfg.marks {
+		f := float32((k - lo) / span)
+		if f < 0 || f > 1 {
+			continue
+		}
+		x := start + width*f
+		dot := ui.Rect{X: x - d/2, Y: cy - d/2, W: d, H: d}
+		p.Fill(dot, t.Surface, d/2)
+		ring := idle
+		if active(f) {
+			ring = live
+		}
+		p.Stroke(dot, ring, d/2, 2)
+	}
 }
 
 // RangeSlider 范围滑动条（antd Slider range）。区间与步长走 NumberRange /
@@ -165,11 +209,13 @@ func RangeSlider(c *ui.Context, low, high *float64, opts ...ControlOption) ui.El
 	}
 	t := c.Theme()
 	el = rangeSliderTrack(c, el, cfg, t, low, high, lo, hi)
+	// 刻度激活判定：落在当前区间内的刻度为已激活。
+	cfg.markActive = func(k float64) bool { return k >= *low && k <= *high }
 	if len(cfg.marks) == 0 {
 		return el
 	}
 	// 刻度行（antd Slider marks）：与 Slider 相同，滑轨下方按取值比例排布标注。
-	return sliderWithMarks(c, el, cfg, lo, hi)
+	return sliderWithMarks(c, el, cfg, lo, hi, cfg.markActive)
 }
 
 // rangeSliderTrack 用 DrawOver 按 antd 重绘原生范围滑块的外观。
@@ -206,6 +252,11 @@ func rangeSliderTrack(c *ui.Context, el ui.Element, cfg *controlConfig, t *ui.Th
 		if x1 > x0 {
 			p.Fill(ui.Rect{X: x0, Y: cy - rail/2, W: x1 - x0, H: rail}, fill, rail/2)
 		}
+		if len(cfg.marks) > 0 {
+			sliderMarkDots(p, t, cfg, lo, hi, start, width, cy, func(f float32) bool {
+				return f >= frac(*low) && f <= frac(*high)
+			})
+		}
 		for _, x := range []float32{x0, x1} {
 			k := ui.Rect{X: x - thumb/2, Y: cy - thumb/2, W: thumb, H: thumb}
 			p.Fill(k, t.Surface, thumb/2)
@@ -227,7 +278,7 @@ func Rating(c *ui.Context, value *int, max int, opts ...ControlOption) ui.Elemen
 	applyOptions(cfg, opts)
 	t := c.Theme()
 	size := t.Space(5) // antd starSize = controlHeight × 0.625 = 20
-	row := ui.Row(c).AlignSelf(ui.Start).Gap(t.Space(1)).Role(ui.RoleSlider)
+	row := ui.Row(c).AlignSelf(ui.Start).Gap(t.Space(2)).Role(ui.RoleSlider)
 	if cfg.label != "" {
 		row.Label(cfg.label)
 	} else {

@@ -95,12 +95,12 @@ func Upload(c *ui.Context, files *[]UploadFile, opts ...UploadOption) ui.Element
 			grid.Children(func() {
 				for i, f := range *files {
 					cell := ui.ButtonBase(c).Size(t.Space(26), t.Space(26)).
-						Radius(t.Radius).Border(1, t.Border).
+						Radius(internal.ControlRadius(t, Large)).Border(1, t.Border). // antd 拖放区 / 图片卡片格圆角 borderRadiusLG
 						Background(t.Surface).Center().Label(sprintf(loc().UploadRemoveFormat, f.Name))
 					cell.Children(func() {
 						body := ui.Column(c).AlignItems(ui.Center).Gap(t.Space(1)).Padding(t.Space(1))
 						body.Children(func() {
-							Icon(c, File, IconSizeDIP(t.Space(6)), IconColor(t.TextMuted))
+							Icon(c, File, IconSizeDIP(internal.Rem(t, 2.14)), IconColor(t.Accent)) // antd 缩略图图标 30px 主色
 							ui.Text(c, trimName(f.Name, 7)).TextColor(t.TextMuted).
 								FontSize(internal.FontText(t, 0.86)).SingleLine()
 							if cell.Hovered() {
@@ -119,7 +119,7 @@ func Upload(c *ui.Context, files *[]UploadFile, opts ...UploadOption) ui.Element
 				}
 				// antd picture-card 上传格：1px 虚线描边 + colorFillAlter 底、主色上传图标。
 				add := ui.ButtonBase(c).Size(t.Space(26), t.Space(26)).
-					Radius(t.Radius).Border(1, t.Border).BorderStyle(ui.BorderDashed).
+					Radius(internal.ControlRadius(t, Large)).Border(1, t.Border). // antd 拖放区 / 图片卡片格圆角 borderRadiusLGBorderStyle(ui.BorderDashed).
 					Background(internal.FillAlter(t)).Center().Label(loc().UploadClick)
 				add.Children(func() {
 					body := ui.Column(c).AlignItems(ui.Center).Gap(t.Space(1))
@@ -142,7 +142,7 @@ func Upload(c *ui.Context, files *[]UploadFile, opts ...UploadOption) ui.Element
 		zone := ui.ButtonBase(c).FillWidth().
 			MinHeight(t.Space(24)).
 			Padding(t.Space(6)).
-			Radius(t.Radius).
+			Radius(internal.ControlRadius(t, Large)). // antd Dragger 圆角 borderRadiusLG
 			Justify(ui.Center).AlignItems(ui.Center)
 		zone.Children(func() {
 			body := ui.Column(c).Gap(t.Space(2)).AlignItems(ui.Center)
@@ -190,7 +190,9 @@ func Upload(c *ui.Context, files *[]UploadFile, opts ...UploadOption) ui.Element
 				Icon(c, File, IconSizeDIP(t.Space(4)), IconColor(t.TextMuted))
 				// 名称占满剩余宽度，操作按钮靠右（antd .ant-upload-list-item-actions）。
 				ui.Text(c, f.Name).TextColor(t.Text).FontSize(t.FontSize).Grow(1).SingleLine()
-				x := ui.ButtonBase(c).Size(t.Space(5), t.Space(5)).Radius(t.Radius * 0.67).Center().Label(sprintf(loc().UploadRemoveFormat, f.Name))
+				// antd 列表项的移除按钮默认隐藏，悬停该行时才出现（opacity 0 → 1）。
+				x := ui.ButtonBase(c).Size(t.Space(5), t.Space(5)).Radius(t.Radius * 0.67).Center().Label(sprintf(loc().UploadRemoveFormat, f.Name)).
+					Opacity(map[bool]float32{true: 1, false: 0}[row.Hovered()]).Disabled(!row.Hovered())
 				if x.Hovered() {
 					x.Background(t.Danger.Mix(t.Surface, 0.86))
 				}

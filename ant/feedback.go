@@ -128,7 +128,7 @@ func Alert(c *ui.Context, title string, opts ...AlertOption) ui.Element {
 	}
 
 	host.Children(func() {
-		padV := t.Space(2)
+		padV, padH := t.Space(2), t.Space(3) // antd 默认内边距 8px 12px
 		radius := t.Radius + t.Space(0.5)
 		borderW := float32(1)
 		if cfg.banner {
@@ -142,9 +142,10 @@ func Alert(c *ui.Context, title string, opts ...AlertOption) ui.Element {
 		align, titleSize, iconSize := ui.Center, t.FontSize, t.Space(4)
 		if cfg.description != "" {
 			align, titleSize, iconSize = ui.Start, internal.Rem(t, 1.14), t.Space(5)
+			padV, padH = t.Space(3), t.Space(4) // antd withDescriptionPadding 12px 16px
 		}
 		el := ui.Row(c).FillWidth().
-			Padding(padV, t.Space(3)).
+			Padding(padV, padH).
 			Gap(t.Space(2)).
 			Radius(radius).
 			Background(BgColor(t, color)).
@@ -158,7 +159,7 @@ func Alert(c *ui.Context, title string, opts ...AlertOption) ui.Element {
 					alertGlyph(c, cfg.typ, color, iconSize)
 				})
 			}
-			body := ui.Column(c).Grow(1).Gap(t.Space(1))
+			body := ui.Column(c).Grow(1).Gap(t.Space(2)) // antd 带描述时标题与描述间距 8px
 			body.Children(func() {
 				ui.Text(c, title).TextColor(t.Text).FontSize(titleSize)
 				if cfg.description != "" {
@@ -634,17 +635,19 @@ func Spinner(c *ui.Context, opts ...SpinnerOption) ui.Element {
 	}
 	t := c.Theme()
 
-	row := ui.Row(c).Gap(t.Space(2)).AlignItems(ui.Center)
+	// antd Spin：指示器在上、提示文字在下（纵向排布，间距 12px），文字 14px 且
+	// 与指示器同为主色（此前横向排布 + 次要色小字）。
+	col := ui.Column(c).Gap(t.Space(3)).AlignItems(ui.Center)
 	if cfg.center {
-		row.FillWidth().Justify(ui.Center)
+		col.FillWidth()
 	}
-	row.Children(func() {
+	col.Children(func() {
 		ui.Spinner(c).TextColor(t.Accent)
 		if cfg.tip != "" {
-			ui.Text(c, cfg.tip).TextColor(t.TextMuted).FontSize(internal.FontText(t, 0.9))
+			ui.Text(c, cfg.tip).TextColor(t.Accent).FontSize(t.FontSize).SingleLine()
 		}
 	})
-	return row
+	return col
 }
 
 // ProgressStatus 设置进度条状态（antd status）：StatusSuccess / StatusError 使用

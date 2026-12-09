@@ -182,7 +182,7 @@ func tabsVertical(c *ui.Context, selected *int, items []TabItem, cfg *tabsConfig
 	// 导航宽度随最宽页签（最小 40 = controlHeight × 1.25）且不参与收缩（antd flex: none）；
 	// 右侧 1px colorBorderSecondary。
 	col := ui.Column(c).Shrink(0).
-		Border(1, t.Border).BorderWidth(0, 1, 0, 0).
+		Border(1, internal.SplitColor(t)).BorderWidth(0, 1, 0, 0). // antd .ant-tabs-nav::before：各方位统一 colorSplit（此前误用 colorBorder）
 		MinWidth(t.Space(10))
 	col.Children(func() {
 		for i, it := range items {

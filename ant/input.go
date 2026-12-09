@@ -457,7 +457,10 @@ func SearchInput(c *ui.Context, query *string, opts ...ControlOption) ui.Element
 			Icon(c, Search, IconSizeDIP(internal.Rem(t, 1.0)), IconColor(fg))
 		})
 		if cfg.disabled {
-			btn.Disabled(true)
+			// 禁用配色已由 buttonDisabled 显式给出，关闭 MyGo 的 50% 自动淡出
+			// （否则 #F5F5F5 / #D9D9D9 被洗成 #FAFAFA / #EAEAEA，与紧邻的
+			// 禁用输入框颜色不一致）。
+			btn.Disabled(true).DimDisabled(false)
 		} else if btn.Clicked() && cfg.onSub != nil {
 			cfg.onSub()
 		}
@@ -617,9 +620,10 @@ func NumberInput(c *ui.Context, value *float64, opts ...ControlOption) ui.Elemen
 			cfg.suffix()
 		}
 
-		// antd InputNumber：禁用 / 只读时隐藏步进按钮列（display:none）。
-		if !cfg.disabled && !cfg.readonly {
-			handlers := ui.Column(c).Height(h - t.Space(0.5)).Width(handlerW)
+		// antd InputNumber：禁用 / 只读时隐藏步进按钮列（display:none）；默认态也不显示
+		// （handleOpacity 0），悬停或聚焦时才展开——此前步进箭头常驻显示。
+		if showHandlers := !cfg.disabled && !cfg.readonly && (frame.Hovered() || inp.Focused()); showHandlers {
+			handlers := ui.Column(c).Height(h-t.Space(0.5)).Width(handlerW).Border(1, t.Border).BorderWidth(0, 0, 0, 1) // 与输入区之间的 1px 分隔线（antd action 的左边框）
 			handlers.Children(func() {
 				half := (h - t.Space(0.5)) / 2
 				for _, ar := range []struct {
@@ -632,6 +636,10 @@ func NumberInput(c *ui.Context, value *float64, opts ...ControlOption) ui.Elemen
 					exhausted := ar.dir > 0 && *value >= hi || ar.dir < 0 && *value <= lo
 					btn := ui.ButtonBase(c).FillWidth().Height(half).Center().
 						Radius(t.Radius * 0.5)
+					if ar.dir < 0 {
+						// antd action-down 的上边框：上下两个步进按钮之间的分隔线。
+						btn.Border(1, t.Border).BorderWidth(1, 0, 0, 0)
+					}
 					col := t.TextMuted
 					if !exhausted && btn.Hovered() {
 						btn.Background(t.SurfaceHover)

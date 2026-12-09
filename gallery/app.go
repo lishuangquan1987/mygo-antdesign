@@ -372,7 +372,7 @@ func (g *Gallery) content(c *ui.Context) {
 			// 底部多留 Space(8)：FloatButton 这类固定浮层会压住最后一张卡的
 			// 操作条，滚到底时留出安全区。
 			col := ui.Column(c).FillWidth().Shrink(0).
-				Padding(t.Space(4), t.Space(4), t.Space(8), t.Space(4)).Gap(t.Space(4))
+				Padding(t.Space(4), t.Space(4), t.Space(24), t.Space(4)).Gap(t.Space(4)) // 底部安全区 96px：固定的悬浮按钮占底部 48 + 40 = 88px，留少了会压住最后一张卡的操作条
 			col.Children(func() {
 				// 对比模式：一次只展示当前示例（亮暗/密度上下分栏），
 				// 示例用页签切换。
@@ -524,20 +524,23 @@ func (g *Gallery) codeView(c *ui.Context, host ui.Element, page string, s sample
 				ReadOnly:     true,
 				NoActiveLine: true,
 				FitContent:   true,
+				// 长行（如内联 SVG 字符串）在编辑器宽度处换行，而不是被右缘硬裁切。
+				SoftWrap: true,
 			}
 		})
+		// 编辑器原语绘制主题 Background（桥接后为容器色）。代码区底色与编辑器
+		// 底色保持同一色：亮色把局部主题的容器色提到页面底色（灰底代码块），
+		// 暗色把页面底色提到容器色（此前灰带里再嵌一块白 / 深色矩形，双层底色）。
+		// 不能拷贝 ui.Theme 结构体——会使编辑器渲染异常，必须走 AntToken →
+		// ant.Sub 正规通道。
+		etk := g.token()
 		if t.Dark {
-			// 编辑器原语绘制主题 Background（暗色=页面底 #000），
-			// 代码区属于容器层级：用局部主题把 BgLayout 提到容器色
-			// #141414（不能拷贝 ui.Theme 结构体——会使编辑器渲染
-			// 异常，必须走 AntToken → ant.Sub 正规通道）。
-			etk := g.token()
 			etk.BgLayout = etk.BgContainer
-			ant.Sub(c, etk).FillWidth().Children(func() {
-				ant.CodeEditor(c, st).FillWidth()
-			})
 		} else {
-			ant.CodeEditor(c, st).FillWidth()
+			etk.BgContainer = etk.BgLayout
 		}
+		ant.Sub(c, etk).FillWidth().Children(func() {
+			ant.CodeEditor(c, st).FillWidth()
+		})
 	})
 }

@@ -47,6 +47,9 @@ type controlConfig struct {
 	maxCount int
 	// marks 滑块的刻度标注（antd Slider marks），键为取值、值为文案。
 	marks map[float64]string
+	// markActive 刻度是否已激活（Slider / RangeSlider 渲染刻度文字前注入；
+	// 已激活的刻度文字与圆点用主色系）。
+	markActive func(k float64) bool
 	// checkedText / uncheckedText 开关轨道内的文字（antd checkedChildren /
 	// unCheckedChildren），12px 反色。
 	checkedText, uncheckedText string

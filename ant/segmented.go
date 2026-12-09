@@ -29,7 +29,7 @@ func Segmented(c *ui.Context, selected *int, labels []string, opts ...ControlOpt
 	group := ui.Row(c).
 		AlignSelf(ui.Start). // antd Segmented 默认行内宽度（block 属性才撑满）
 		Padding(t.Space(0.5)).
-		Radius(t.Radius + t.Space(0.5)).
+		Radius(internal.ControlRadius(t, size)). // antd 容器圆角 = borderRadius（6；large 为 8）
 		Background(internal.LayoutBg(t)).
 		AlignItems(ui.Center)
 	group.Children(func() {
@@ -55,10 +55,10 @@ func Segmented(c *ui.Context, selected *int, labels []string, opts ...ControlOpt
 					ui.Text(c, lb).TextColor(textColor).FontSize(font)
 				})
 			} else if *selected == i {
-				it.Background(t.Surface)
+				it.Background(internal.BgElevated(t)) // antd itemSelectedBg = colorBgElevated（亮 #FFF / 暗 #1F1F1F），无描边
 				it.Shadow(0, t.Space(0.5), t.Space(2), -t.Space(0.5), t.Text.Alpha(0.05))
 				it.Children(func() {
-					ui.Text(c, lb).TextColor(t.Text).FontSize(font).FontWeight(500)
+					ui.Text(c, lb).TextColor(t.Text).FontSize(font) // antd 选中项只改底色不改字重
 				})
 			} else {
 				it.Children(func() {
@@ -106,11 +106,11 @@ func Toggle(c *ui.Context, on *bool, label string, opts ...ControlOption) ui.Ele
 		if cfg.disabled {
 			// 禁用 + 选中若继续用主色，会被引擎的 50% 淡出洗成「浅蓝描边」，
 			// 比旁边完全灰化的未选项更抢眼，看起来仍可点；这里显式灰化。
-			bg := t.Surface
+			bg := internal.FillDisabled(t) // antd 禁用未选中：底 colorBgContainerDisabled（不是容器白）
 			if *on {
 				// antd Radio.Button checked+disabled：controlItemBgActiveDisabled（colorFill）
 				// + colorTextDisabled，按下态仍可辨识。
-				bg = internal.FillSecondary(t)
+				bg = internal.Fill(t) // antd 选中且禁用：controlItemBgActiveDisabled = colorFill
 			}
 			el.Background(bg).Border(1, t.Border)
 			el.Children(func() {
@@ -137,6 +137,10 @@ func Toggle(c *ui.Context, on *bool, label string, opts ...ControlOption) ui.Ele
 			})
 		}
 		applyControl(el, cfg)
+		if cfg.disabled {
+			// 禁用配色已显式给出，关闭 MyGo 的 50% 自动淡出（同 Segmented / ToggleGroup）。
+			el.DimDisabled(false)
+		}
 	})
 	return host
 }
@@ -182,9 +186,9 @@ func ToggleGroup(c *ui.Context, selected *int, labels []string, opts ...ControlO
 			}
 			if cfg.disabled {
 				// 禁用组整体降级：灰底灰字，选中项也不再出主色（否则看起来仍可点）。
-				bg := t.Surface
+				bg := internal.FillDisabled(t) // antd 禁用未选中：底 colorBgContainerDisabled（不是容器白）
 				if picked {
-					bg = internal.FillSecondary(t)
+					bg = internal.Fill(t) // antd 选中且禁用：controlItemBgActiveDisabled = colorFill
 				}
 				it.Background(bg).Border(1, t.Border)
 				it.Children(func() {

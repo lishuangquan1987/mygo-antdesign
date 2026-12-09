@@ -47,12 +47,13 @@ func tagPal(t *ui.Theme, col tagColor) tagPalette {
 		m := PresetColor(t, PresetPurple).Mix(t.Danger, 0.55)
 		return tagPalette{m.Mix(t.Surface, 0.85), m, m.Mix(t.Surface, 0.6)}
 	case tagColorCyan:
-		// antd cyan-6 / -1；从 Success 与 Accent 混出青色调。
-		m := t.Success.Mix(t.Accent, 0.5)
-		return tagPalette{m.Mix(t.Surface, 0.85), m, m.Mix(t.Surface, 0.6)}
+		// antd 预设色标签 = 色板 1 底 / 3 描边 / 7 文字（genPresetColor.js）；
+		// cyan 走 palette.go 的官方色板（此前用 Success 混 Accent 近似，偏灰偏淡）。
+		c := PresetColor(t, PresetCyan)
+		return tagPalette{BgColor(t, c), ActiveColor(t, c), BorderColor(t, c)}
 	case tagColorGold:
-		m := t.Warning
-		return tagPalette{m.Mix(t.Surface, 0.88), m.Mix(t.Text, 0.15), m.Mix(t.Surface, 0.65)}
+		g := PresetColor(t, PresetGold)
+		return tagPalette{BgColor(t, g), ActiveColor(t, g), BorderColor(t, g)}
 	default:
 		return tagPalette{internal.FillTertiary(t), t.Text, t.Border}
 	}
@@ -157,6 +158,18 @@ func BadgeOverflow(n int) BadgeOption { return func(c *badgeConfig) { c.overflow
 //
 //	ant.Badge(c, 5, func() { ant.Button(c, "消息") })
 //	ant.Badge(c, 120, func() { ant.Button(c, "消息") }, ant.BadgeOverflow(999))
+//
+// badgeAnchor 徽标的内容容器：外层 Row 收缩为内容宽并作为绘制宿主，
+// 内层 anchor 承载调用方内容；徽标骑在 anchor 的右上角。
+func badgeAnchor(c *ui.Context, fn func()) (host, anchor ui.Element) {
+	host = ui.Row(c).AlignItems(ui.Start)
+	host.Children(func() {
+		anchor = ui.Row(c)
+		anchor.Children(fn)
+	})
+	return host, anchor
+}
+
 func Badge(c *ui.Context, count int, fn func(), opts ...BadgeOption) ui.Element {
 	cfg := &badgeConfig{overflow: 99}
 	for _, o := range opts {
@@ -165,57 +178,69 @@ func Badge(c *ui.Context, count int, fn func(), opts ...BadgeOption) ui.Element 
 		}
 	}
 	t := c.Theme()
-	// 外层 Row 内的内容容器收缩为内容宽度，作为徽标定位锚点
-	// （先于 Overlay 构建，同帧有效）。
+	text := ""
+	bg := t.Danger
+	var bw, bh float32
+	if count > 0 {
+		text = strconv.Itoa(count)
+		if count > cfg.overflow {
+			text = strconv.Itoa(cfg.overflow) + "+"
+		}
+		if cfg.color != nil {
+			bg = *cfg.color
+		}
+		bh = t.Space(5)
+		bw = badgeWidth(c, t, text, bh)
+	}
 	host := ui.Row(c).AlignItems(ui.Start)
 	var anchor ui.Element
 	host.Children(func() {
 		anchor = ui.Row(c)
 		anchor.Children(fn)
+		if text != "" {
+			// 透明文本节点：徽标本体由 DrawOver 绘制（见下），不在文本树里；
+			// 这里补一个绝对定位（不占布局）的透明文本，供朗读与测试按文字定位。
+			ui.Text(c, text).Absolute().Top(-bh / 2).Right(-bw / 2).
+				FontSize(internal.FontText(t, 0.86)).TextColor(ui.Transparent).SingleLine()
+		}
 	})
 	if count > 0 {
-		ui.Overlay(c, func() {
-			text := strconv.Itoa(count)
-			if count > cfg.overflow {
-				text = strconv.Itoa(cfg.overflow) + "+"
-			}
-			bg := t.Danger
-			if cfg.color != nil {
-				bg = *cfg.color
-			}
-			// antd .ant-badge-count：高 20、内边距 8、白字、1px colorBgContainer 描边。
-			badge := ui.Box(c).
-				MinHeight(t.Space(5)).
-				Padding(0, t.Space(2)).
-				Radius(t.Space(2.5)).
-				Background(bg).
-				Shadow(0, 0, 0, 1, t.Surface).
-				AlignItems(ui.Center)
-			badge.Children(func() {
-				ui.Text(c, text).TextColor(t.AccentText).FontSize(internal.FontText(t, 0.86)).SingleLine()
-			})
-			// 徽标中心骑在内容右上角上；骑角元素不参与 MyGo AttachTo 的窗口边缘
-			// 避让（否则贴近视口顶部时会被翻到右下角，antd 不会翻转）。
-			badge.AttachTo(anchor, ui.AnchorTopRight, ui.AnchorCenter).AttachEdgeMargin(0)
+		// antd .ant-badge-count：高 20、内边距 8、白字、1px colorBgContainer 描边，
+		// 中心骑在内容右上角上。画在 anchor 的 DrawOver 里而不是窗口级
+		// ui.Overlay：Overlay 不随滚动容器裁剪——滚出视口的徽标会浮到粘性
+		// 页头上，还会被 AttachTo 的窗口边缘避让钳到视口边、叠在无关内容上。
+		font := internal.FontText(t, 0.86)
+		tw, th := c.MeasureText(1e9, ui.Span{Text: text, Size: font})
+		anchor.DrawOver(func(p *ui.Painter, r ui.Rect) {
+			b := ui.Rect{X: r.X + r.W - bw/2, Y: r.Y - bh/2, W: bw, H: bh}
+			p.Fill(b, bg, bh/2)
+			p.Stroke(b, t.Surface, bh/2, 1)
+			p.Text(b.X+(bw-tw)/2, b.Y+(bh-th)/2, text, font, t.AccentText)
 		})
 	}
 	return host
 }
 
+// badgeWidth 徽标宽度：文字宽 + 左右各 8px 内边距，不小于高度（圆形）。
+func badgeWidth(c *ui.Context, t *ui.Theme, text string, h float32) float32 {
+	tw, _ := c.MeasureText(1e9, ui.Span{Text: text, Size: internal.FontText(t, 0.86)})
+	w := tw + t.Space(2)*2
+	if w < h {
+		w = h
+	}
+	return w
+}
+
 // BadgeDot 红点徽标（antd Badge dot）：6px 红点、1px 容器色描边，叠在内容右上角。
+// 与 Badge 同样画在 anchor 的 DrawOver 里（随滚动容器裁剪，见 Badge）。
 func BadgeDot(c *ui.Context, fn func()) ui.Element {
 	t := c.Theme()
-	host := ui.Row(c).AlignItems(ui.Start)
-	var anchor ui.Element
-	host.Children(func() {
-		anchor = ui.Row(c)
-		anchor.Children(fn)
-	})
-	ui.Overlay(c, func() {
-		dot := ui.Box(c).Size(t.Space(1.5), t.Space(1.5)).Radius(t.Space(0.75)).
-			Background(t.Danger).Shadow(0, 0, 0, 1, t.Surface)
-		dot.Children(func() {})
-		dot.AttachTo(anchor, ui.AnchorTopRight, ui.AnchorCenter).AttachEdgeMargin(0)
+	host, anchor := badgeAnchor(c, fn)
+	d := t.Space(1.5)
+	anchor.DrawOver(func(p *ui.Painter, r ui.Rect) {
+		b := ui.Rect{X: r.X + r.W - d/2, Y: r.Y - d/2, W: d, H: d}
+		p.Fill(b, t.Danger, d/2)
+		p.Stroke(b, t.Surface, d/2, 1)
 	})
 	return host
 }
@@ -243,7 +268,9 @@ func badgeStatusColor(t *ui.Theme, k BadgeStatusKind) ui.Color {
 	case BadgeStatusWarning:
 		return t.Warning
 	default:
-		return t.TextMuted
+		// antd .ant-badge-status-default 的底色是 colorTextPlaceholder（.25 浅灰），
+		// 不是次要文字色——浅灰才能表达「非活跃」。
+		return internal.PlaceholderColor(t)
 	}
 }
 
@@ -253,7 +280,8 @@ func badgeStatusColor(t *ui.Theme, k BadgeStatusKind) ui.Color {
 //	ant.BadgeStatus(c, ant.BadgeStatusSuccess, "运行中")
 func BadgeStatus(c *ui.Context, kind BadgeStatusKind, text string) ui.Element {
 	t := c.Theme()
-	row := ui.Row(c).Gap(t.Space(1.5)).AlignItems(ui.Center)
+	// 圆点与文字的间距为 marginXS = 8px（antd .ant-badge-status-text）。
+	row := ui.Row(c).Gap(t.Space(2)).AlignItems(ui.Center)
 	row.Children(func() {
 		dot := ui.Box(c).Size(t.Space(1.5), t.Space(1.5)).Radius(t.Space(0.75)).
 			Background(badgeStatusColor(t, kind))
@@ -317,7 +345,10 @@ func avatarBuild(c *ui.Context, name string, img *ui.Bitmap, cfg *avatarConfig) 
 	if cfg.color != nil {
 		bg = *cfg.color
 	}
-	el := ui.Box(c).Size(size, size).AlignSelf(ui.Start).Center().Radius(radius).Background(bg).Clip()
+	// 不设 AlignSelf(Start)：它会覆盖父容器的交叉轴对齐（Row 的 AlignItems(Center)
+	// 对头像失效，不同尺寸并排时顶边对齐）；antd Avatar 在 flex 行里随 align-items
+	// 居中。Box 的宽高已显式给定，Column 的交叉轴拉伸不会把它拉宽。
+	el := ui.Box(c).Size(size, size).Center().Radius(radius).Background(bg).Clip()
 	font := t.FontSize
 	if cfg.size == internal.SizeLarge {
 		font = internal.ControlFont(t, internal.SizeLarge)
@@ -362,11 +393,15 @@ func Card(c *ui.Context, title string, body func(), opts ...CardOption) ui.Eleme
 	}
 	el.Children(func() {
 		if title != "" || cfg.extra != nil {
-			headPadV, headPadH := t.Space(4), t.Space(6)
+			// antd Card 头部：内边距 0 24px、min-height 56（小号 0 12px / 38），
+			// 标题与 extra 垂直居中——头部高度不随 extra 的高度变化（此前
+			// 头部按内容撑高，带小号按钮与中号按钮的两个示例头部高度不一致）。
+			headPadV, headPadH, headMinH := float32(0), t.Space(6), t.Space(14)
 			if cfg.size == Small {
-				headPadV, headPadH = t.Space(2), t.Space(4)
+				headPadV, headPadH, headMinH = 0, t.Space(3), t.Space(9.5)
 			}
 			head := ui.Row(c).FillWidth().
+				MinHeight(headMinH).
 				Padding(headPadV, headPadH).
 				Justify(ui.SpaceBetween).
 				AlignItems(ui.Center)
@@ -380,22 +415,25 @@ func Card(c *ui.Context, title string, body func(), opts ...CardOption) ui.Eleme
 					}
 				}
 				if cfg.extra != nil {
-					cfg.extra()
+					// 包一层居中的 Row：Button 自带 AlignSelf(Start)，直接放在头部
+					// Row 里会贴到头部顶部，与垂直居中的标题错位。
+					extra := ui.Row(c).AlignItems(ui.Center)
+					extra.Children(cfg.extra)
 				}
 			})
 			// 头部与内容之间的一条分隔线。
-			line := ui.Box(c).FillWidth().Height(t.Space(1)).Border(1, internal.BorderSecondary(t))
+			line := ui.Box(c).FillWidth().Height(internal.LineWidth).Border(1, internal.BorderSecondary(t)) // 1px 分隔线（此前盒子 4px 高，头部多出 3px）
 			line.BorderWidth(0, 0, 1, 0)
 			line.Children(func() {})
 		}
 		contentPad := t.Space(6)
 		if cfg.size == Small {
-			contentPad = t.Space(4)
+			contentPad = t.Space(3) // antd 小号 Card 内容内边距 12px
 		}
 		content := ui.Column(c).FillWidth().Padding(contentPad).Gap(t.Space(2))
 		content.Children(body)
 		if cfg.actions != nil {
-			line := ui.Box(c).FillWidth().Height(t.Space(1)).Border(1, internal.BorderSecondary(t))
+			line := ui.Box(c).FillWidth().Height(internal.LineWidth).Border(1, internal.BorderSecondary(t)) // 1px 分隔线（此前盒子 4px 高，头部多出 3px）
 			line.BorderWidth(1, 0, 0, 0)
 			line.Children(func() {})
 			// 底部操作栏：每项上下外边距 12px（antd actionsLiMargin），均分宽度，

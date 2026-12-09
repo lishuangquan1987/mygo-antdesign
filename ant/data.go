@@ -146,7 +146,7 @@ func Result(c *ui.Context, status Status, title string, opts ...ResultOption) ui
 			ui.Text(c, cfg.subTitle).TextColor(internal.TextTertiary(t)).FontSize(t.FontSize).SingleLine()
 		}
 		if cfg.extra != nil {
-			row := ui.Row(c).Gap(t.Space(2)).Padding(t.Space(4), 0, 0, 0)
+			row := ui.Row(c).Gap(t.Space(2)).Padding(t.Space(6), 0, 0, 0) // antd extra：margin 24px 0 0
 			row.Children(cfg.extra)
 		}
 	})
@@ -191,14 +191,22 @@ func Skeleton(c *ui.Context, opts ...SkeletonOption) ui.Element {
 		}
 	}
 	t := c.Theme()
-	fill := internal.FillSecondary(t) // antd Skeleton 渐变起点 colorFillSecondary
+	fill := internal.FillContent(t) // antd Skeleton 骨架条填充 colorFillContent（亮 0.06 / 暗 0.08）
 
-	bar := func(w float32) {
-		b := ui.Box(c).Height(t.Space(3)).Width(w).
-			Radius(t.Radius * 0.5).Background(fill)
-		b.Children(func() {})
+	// barPct 按容器百分比宽度的骨架条（antd 标题 / 末行按百分比取宽）。百分比
+	// 必须在 Row 的主轴上按 Grow 比例分配：BasisPercent 作用于父容器主轴，
+	// 放在 Column 里会作用到高度上、宽度塌缩为 0。
+	barPct := func(pct float32) {
+		row := ui.Row(c).FillWidth()
+		row.Children(func() {
+			b := ui.Box(c).Height(t.Space(4)).Grow(pct).
+				Radius(t.Radius * 0.5).Background(fill)
+			b.Children(func() {})
+			if pct < 100 {
+				ui.Box(c).Grow(100 - pct).Children(func() {})
+			}
+		})
 	}
-
 	el := ui.Row(c).FillWidth().Gap(t.Space(3)).AlignItems(ui.Start)
 
 	// 呼吸动画：透明度在 0.4–1 之间往复（到达端点后翻转目标）。
@@ -220,21 +228,39 @@ func Skeleton(c *ui.Context, opts ...SkeletonOption) ui.Element {
 
 	el.Children(func() {
 		if cfg.avatar {
-			av := ui.Box(c).Size(t.Space(8), t.Space(8)).
-				Radius(t.Space(4)).Background(fill)
+			av := ui.Box(c).Size(t.Space(10), t.Space(10)). // antd 默认头像 large = 40px
+									Radius(t.Space(5)).Background(fill)
 			av.Children(func() {})
 		}
-		body := ui.Column(c).Gap(t.Space(2)).Grow(1).AlignItems(ui.Start)
+		// 标题→段落间距：antd 无头像 12px、有头像 28px。
+		bodyGap := t.Space(3)
+		if cfg.avatar {
+			bodyGap = t.Space(7)
+		}
+		body := ui.Column(c).Gap(bodyGap).Grow(1).AlignItems(ui.Start)
 		body.Children(func() {
 			if cfg.title {
-				bar(t.Space(30))
+				// antd getTitleBasicProps：有头像 + 段落 50%、无头像有段落 38%、仅标题 100%。
+				titlePct := float32(38)
+				switch {
+				case cfg.rows == 0:
+					titlePct = 100
+				case cfg.avatar:
+					titlePct = 50
+				}
+				barPct(titlePct)
 			}
 			for i := 0; i < cfg.rows; i++ {
 				if i == cfg.rows-1 {
-					bar(t.Space(24))
+					// antd：三行及以上时段落末行宽 61%，其余满宽。
+					lastPct := float32(100)
+					if cfg.rows >= 3 {
+						lastPct = 61
+					}
+					barPct(lastPct)
 				} else {
-					line := ui.Box(c).Height(t.Space(3)).FillWidth().
-						Radius(t.Radius * 0.5).Background(fill)
+					line := ui.Box(c).Height(t.Space(4)).FillWidth(). // antd 骨架条高 16px
+												Radius(t.Radius * 0.5).Background(fill)
 					line.Children(func() {})
 				}
 			}
@@ -321,7 +347,7 @@ func Statistic(c *ui.Context, title string, value float64, opts ...StatisticOpti
 		row := ui.Row(c).AlignItems(ui.Center).Gap(t.Space(1))
 		row.Children(func() {
 			if cfg.prefix != "" {
-				ui.Text(c, cfg.prefix).TextColor(t.Text).FontSize(t.FontSize)
+				ui.Text(c, cfg.prefix).TextColor(t.Text).FontSize(internal.Rem(t, 1.71)) // antd 前后缀继承数值字号（24px）
 			}
 			var text string
 			if cfg.formatter != nil {
@@ -332,7 +358,7 @@ func Statistic(c *ui.Context, title string, value float64, opts ...StatisticOpti
 			ui.Text(c, text).
 				TextColor(t.Text).FontSize(internal.Rem(t, 1.71)).FontWeight(600)
 			if cfg.suffix != "" {
-				ui.Text(c, cfg.suffix).TextColor(t.Text).FontSize(t.FontSize)
+				ui.Text(c, cfg.suffix).TextColor(t.Text).FontSize(internal.Rem(t, 1.71))
 			}
 			switch cfg.trend {
 			case 1:
@@ -378,6 +404,16 @@ func DescriptionsBordered() DescriptionsOption {
 	return func(c *descriptionsConfig) { c.bordered = true }
 }
 
+// descriptionsLabel 描述列表的标签：默认带冒号（antd colon 默认 true）；带边框
+// 时为 colorTextSecondary，否则 colorTextTertiary。
+func descriptionsLabel(c *ui.Context, label string, t *ui.Theme, bordered bool) ui.Element {
+	col := internal.TextTertiary(t)
+	if bordered {
+		col = t.TextMuted
+	}
+	return ui.Textf(c, "%s:", label).TextColor(col).FontSize(t.FontSize)
+}
+
 // Descriptions 描述列表（antd Descriptions）：标签 / 值成对布局，支持列数与标题。
 //
 //	ant.Descriptions(c, []ant.DescriptionItem{
@@ -407,7 +443,7 @@ func Descriptions(c *ui.Context, items []DescriptionItem, opts ...DescriptionsOp
 			// 首行与最左列的线由外框补齐），标签列浅灰底。
 			grid = ui.Grid(c).Columns(cfg.columns).Gap(0).FillWidth().
 				Radius(internal.ControlRadius(t, Large)).
-				Border(1, t.Border).
+				Border(1, internal.SplitColor(t)).
 				Background(t.Surface)
 		}
 		grid.Children(func() {
@@ -417,15 +453,15 @@ func Descriptions(c *ui.Context, items []DescriptionItem, opts ...DescriptionsOp
 					cell.Children(func() {
 						// 标签列最小 72px、随内容增宽（antd 标签列宽随内容）：内边距 8px 16px。
 						label := ui.Box(c).MinWidth(t.Space(18)).Shrink(0).
-							Padding(t.Space(2), t.Space(4)).
+							Padding(t.Space(4), t.Space(6)). // antd 默认档单元格内边距 16px 24px（medium 12/24、small 8/16）
 							Background(internal.FillAlter(t)).
-							Border(1, t.Border).BorderWidth(0, 1, 1, 0)
+							Border(1, internal.SplitColor(t)).BorderWidth(0, 1, 1, 0)
 						label.Children(func() {
-							ui.Text(c, it.Label).TextColor(internal.TextTertiary(t)).FontSize(t.FontSize)
+							descriptionsLabel(c, it.Label, t, cfg.bordered)
 						})
 						val := ui.Box(c).Grow(1).
-							Padding(t.Space(2), t.Space(4)).
-							Border(1, t.Border).BorderWidth(0, 1, 1, 0)
+							Padding(t.Space(4), t.Space(6)). // antd 默认档单元格内边距 16px 24px（medium 12/24、small 8/16）
+							Border(1, internal.SplitColor(t)).BorderWidth(0, 1, 1, 0)
 						val.Children(func() {
 							ui.Text(c, it.Value).TextColor(t.Text).FontSize(t.FontSize)
 						})
@@ -436,7 +472,7 @@ func Descriptions(c *ui.Context, items []DescriptionItem, opts ...DescriptionsOp
 				// colorTextTertiary；上下堆叠是需显式开启的 vertical，这里不提供。
 				cell := ui.Row(c).Gap(t.Space(2)).AlignItems(ui.Center)
 				cell.Children(func() {
-					ui.Text(c, it.Label).TextColor(internal.TextTertiary(t)).FontSize(t.FontSize).SingleLine()
+					descriptionsLabel(c, it.Label, t, cfg.bordered).SingleLine()
 					ui.Text(c, it.Value).TextColor(t.Text).FontSize(t.FontSize).SingleLine()
 				})
 			}
@@ -488,7 +524,8 @@ func timelineDotColor(t *ui.Theme, c TimelineColor) ui.Color {
 	case TimelineRed:
 		return t.Danger
 	case TimelineGray:
-		return t.TextMuted
+		// antd 灰色节点 = colorTextDisabled（.25 浅灰），不是次要文字色。
+		return internal.PlaceholderColor(t)
 	case TimelineDefault, TimelineBlue:
 		return t.Accent
 	default:
@@ -532,7 +569,7 @@ func Timeline(c *ui.Context, items []TimelineItem, opts ...TimelineOption) ui.El
 						Background(t.Surface).
 						Border(2, timelineDotColor(t, dotColor))
 					dot.Children(func() {})
-					if i < len(items)-1 {
+					if i < len(items)-1 || cfg.pending != "" {
 						line := ui.Box(c).Width(tail).Grow(1).Background(internal.SplitColor(t))
 						line.Children(func() {})
 					}
@@ -556,7 +593,7 @@ func Timeline(c *ui.Context, items []TimelineItem, opts ...TimelineOption) ui.El
 				rail.Children(func() {
 					dot := ui.Box(c).Size(t.Space(2.5), t.Space(2.5)).
 						Radius(t.Space(1.25)).
-						Border(2, internal.SplitColor(t)).
+						Border(2, internal.PlaceholderColor(t)). // antd pending 点描边为 colorTextDisabled（此前用分割线色，几乎看不见）
 						Background(t.Surface)
 					dot.Children(func() {})
 				})

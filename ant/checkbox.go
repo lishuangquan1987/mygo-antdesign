@@ -250,8 +250,10 @@ func Radio[T comparable](c *ui.Context, selected *T, value T, label string, opts
 		inner := white
 		switch {
 		case cfg.disabled && on:
-			// antd：禁用选中为白底灰环 + 禁用色内点。
-			dot.Background(t.Surface).Border(1, t.Border)
+			// antd：禁用态（无论是否选中）圆内底都是 colorBgContainerDisabled、描边
+			// colorBorder，选中时内点为 colorTextDisabled（此前禁用选中误用白底，
+			// 与紧邻的禁用未选中底色不一致）。
+			dot.Background(internal.FillDisabled(t)).Border(1, t.Border)
 			inner = internal.TextDisabled(t)
 		case cfg.disabled:
 			dot.Background(internal.FillDisabled(t)).Border(1, t.Border)

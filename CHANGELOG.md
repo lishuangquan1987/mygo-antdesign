@@ -4,6 +4,35 @@
 
 ## [Unreleased]
 
+### 修复
+
+- **Gallery 101 页逐页 1:1 视觉全检后的修正**（亮 / 暗 / 紧凑 / 窄窗口全覆盖截图，
+  对照 antd 6.7.2 源码；台账见 `docs/design/14-api-review-1.0.md` §5.8）：
+  - **Badge / BadgeDot** 改画在锚点的 DrawOver 里：此前走窗口级 Overlay，不随
+    滚动容器裁剪，滚出视口的徽标会浮在粘性页头上、被边缘避让钳到视口底边叠在一起。
+  - **行内表单**的各字段回到同一行（`FormItem` 的字段容器此前建在 inline 分支
+    之前，空的 FillWidth 列把每个字段挤成独占一行并多出空行）。
+  - **`SidebarItem`** 的选中 / 悬停底色不再越过右侧分割线。
+  - 对照 antd 6.7.2 源码对齐：Table 表头内边距随尺寸档、空数据占位居中、带边框线
+    色、表头分隔线、排序箭头；QRCode 白底黑码 + 面板样式 + 默认 160 + 整数模块位图；
+    Anchor 连续轨道与标题色；Tree 选中文字色与胶囊；Steps 自定义图标、连接线取色
+    （按下一步状态）与紧凑档 1px 连接线；Slider 刻度圆点与刻度文字；Rating 星距；
+    NumberInput 步进按钮悬停 / 聚焦才显示；禁用态配色（Combobox / Autocomplete /
+    SelectSearch / SearchInput / Toggle / Radio）；SelectMulti 标签尺寸与图标色；
+    Card 头部高度与小号内边距；Collapse 族内容区顶边线与圆角 8；Descriptions 冒号 /
+    标签色 / 线色 / 内边距；Tag 预设色；Pagination 选项间距与快跳宽度；Statistic
+    前后缀字号；Spinner 纵向排布；Alert 带描述内边距；Upload 悬停显示移除、圆角与
+    缩略图图标；Transfer 操作按钮状态、面板尺寸、头部与空态；Skeleton 度量与
+    宽度规则；Tabs 竖向分隔线；Segmented 圆角与选中块；Timeline 待办尾线；
+    FloatButton 方形带文字纵排；Switch 禁用把手阴影；Avatar 对齐；Paragraph
+    复制图标紧跟文本；ContextMenu 触发行撑满。
+  - Gallery：代码区长行自动换行、去掉双层底色；侧栏选中项居中滚入、分类头间距、
+    紧凑档最小宽度；底部安全区避免悬浮按钮压住操作条。新增
+    `gallery/audit_full_test.go` 全覆盖截图执行器（逐屏滚动扣掉粘性页头）。
+  - 示例修正：ColorPicker 硬编码亮色主色、Sidebar 高度与对齐、Tabs / RichText /
+    Empty / Accordion / CodeEditor / Collapse 示例内容与描述。
+  - 受影响的 549 张逐示例基线与 4 张 Gallery 级基线重生成。
+
 ### 变更（破坏性，1.0 冻结前第六轮 API 全检收口）
 
 - **死导出取消导出（apidiff 确认仅此 2 处不兼容）**：`SelectionBgHover`（全仓库

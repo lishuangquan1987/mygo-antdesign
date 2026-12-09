@@ -222,8 +222,9 @@ func withCopyAction(c *ui.Context, build func() ui.Element, cfg *paraConfig, s s
 		c.After(time.Until(*until))
 	}
 	row.Children(func() {
-		text := build()
-		text.Grow(1)
+		// 文本不 Grow：antd 的复制图标是行内操作，紧跟文本末尾（margin-inline-start
+		// 4px），撑满会把图标推到容器最右端、与文本相隔大半行。
+		build()
 		tip := loc().Copy
 		svg, color := Copy, internal.TextTertiary(t)
 		if *copied {
@@ -232,10 +233,9 @@ func withCopyAction(c *ui.Context, build func() ui.Element, cfg *paraConfig, s s
 		Tooltip(c, tip, func() {
 			btn := ui.ButtonBase(c).Size(t.Space(4), t.Space(4)).Radius(t.Radius).Center().
 				Label(tip)
-			if !row.Hovered() && !*copied {
-				// antd copy 操作常显（colorIcon），悬停变深；不再默认隐藏。
-				btn.Opacity(0.45)
-			} else if btn.Hovered() {
+			// 图标常显、颜色 colorIcon（.45，已由 TextTertiary 给出）；悬停加深为
+			// colorTextHeading。不再叠加 Opacity（.45 × .45 ≈ .2，几乎看不见）。
+			if btn.Hovered() {
 				color = t.Text
 			}
 			btn.Children(func() { Icon(c, svg, IconSizeDIP(t.Space(3.5)), IconColor(color)) })

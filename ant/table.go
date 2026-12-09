@@ -260,16 +260,22 @@ func Table(c *ui.Context, columns []TableColumn, rows [][]string, opts ...TableO
 	}
 
 	host.Children(func() {
-		// 外框：antd 表格默认圆角 8（主题 Radius 6 + 2），1px 描边。
+		// 外框：antd 表格默认圆角 8（主题 Radius 6 + 2）。带边框模式的外框与
+		// 单元格线用 colorBorderSecondary（antd tableBorderColor）；默认模式
+		// 的 1px colorBorder 外框是本库的有意外框（docs/design/09）。
+		frame := t.Border
+		if cfg.bordered {
+			frame = internal.BorderSecondary(t)
+		}
 		table := ui.Column(c).FillWidth().
 			Background(t.Surface).
 			Radius(t.Radius+t.Space(0.5)).
-			Border(1, t.Border)
+			Border(1, frame)
 		table.Children(func() {
 			// 表头：浅灰底 + 底部分隔线 + 600 字重。
 			header := ui.Row(c).FillWidth().
 				Background(internal.FillAlter(t)).
-				Border(1, t.Border).
+				Border(1, frame).
 				BorderWidth(0, 0, 1, 0)
 			if cfg.bordered {
 				header.Radius(t.Radius, t.Radius, 0, 0).BorderWidth(1, 1, 1, 1)
@@ -306,14 +312,14 @@ func Table(c *ui.Context, columns []TableColumn, rows [][]string, opts ...TableO
 						id = col.Title
 					}
 					cell := ui.ButtonBase(c).
-						Padding(t.Space(4), t.Space(4)).
+						Padding(cellPad(t, cfg.size)).
 						AlignItems(ui.Center).
 						Gap(t.Space(1))
 					if cfg.bordered && ci > 0 {
 						// 表头单元格间的竖线与表体一致（antd bordered 表头格有
 						// border-inline-end；此前仅表体画、表头与表体的列分隔断裂）。
 						// 首列的左侧竖线由 header 外框提供。
-						cell.Border(1, t.Border).BorderWidth(0, 0, 0, 1)
+						cell.Border(1, frame).BorderWidth(0, 0, 0, 1)
 					}
 					if col.Width > 0 {
 						cell.Width(col.Width)
@@ -321,6 +327,14 @@ func Table(c *ui.Context, columns []TableColumn, rows [][]string, opts ...TableO
 						cell.Grow(1)
 					}
 					applyCellAlign(cell, col.Align)
+					if !cfg.bordered && ci < len(columns)-1 {
+						// antd 表头单元格分隔线（th::before）：1px × 1.6em 的短竖线、
+						// 垂直居中、colorBorderSecondary；末列不画（此前表头连成一片）。
+						cell.DrawOver(func(p *ui.Painter, r ui.Rect) {
+							h := internal.Rem(t, 1.6)
+							p.Fill(ui.Rect{X: r.X + r.W - 1, Y: r.Y + (r.H-h)/2, W: 1, H: h}, internal.BorderSecondary(t), 0)
+						})
+					}
 					cell.Children(func() {
 						ui.Text(c, col.Title).
 							TextColor(t.Text).
@@ -338,8 +352,8 @@ func Table(c *ui.Context, columns []TableColumn, rows [][]string, opts ...TableO
 							}
 							col2 := ui.Column(c).AlignItems(ui.Center).Shrink(0)
 							col2.Children(func() {
-								Icon(c, Up, IconSizeDIP(internal.Rem(t, 0.5)), IconColor(up))
-								Icon(c, Down, IconSizeDIP(internal.Rem(t, 0.5)), IconColor(down))
+								Icon(c, Up, IconSizeDIP(internal.Rem(t, 0.79)), IconColor(up))
+								Icon(c, Down, IconSizeDIP(internal.Rem(t, 0.79)), IconColor(down))
 							})
 						}
 					})
@@ -401,7 +415,7 @@ func Table(c *ui.Context, columns []TableColumn, rows [][]string, opts ...TableO
 							applyCellAlign(cell, columns[col].Align)
 							// 单元格间竖线对自定义渲染同样生效（TableBordered 的承诺）。
 							if cfg.bordered && col > 0 {
-								cell.Border(1, t.Border).BorderWidth(0, 0, 0, 1)
+								cell.Border(1, frame).BorderWidth(0, 0, 0, 1)
 							}
 							cell.Children(func() { cfg.render(c, idx, col) })
 							continue
@@ -414,7 +428,7 @@ func Table(c *ui.Context, columns []TableColumn, rows [][]string, opts ...TableO
 							Padding(cellPad(t, cfg.size)).
 							AlignItems(ui.Center)
 						if cfg.bordered && col > 0 {
-							cell.Border(1, t.Border).BorderWidth(0, 0, 0, 1)
+							cell.Border(1, frame).BorderWidth(0, 0, 0, 1)
 						}
 						if columns[col].Width > 0 {
 							cell.Width(columns[col].Width)
@@ -509,7 +523,7 @@ func Table(c *ui.Context, columns []TableColumn, rows [][]string, opts ...TableO
 				row := ui.Row(c).FillWidth().
 					Padding(cellPad(t, cfg.size)).
 					AlignItems(ui.Center).
-					Border(1, t.Border).BorderWidth(1, 0, 0, 0).
+					Border(1, frame).BorderWidth(1, 0, 0, 0).
 					Background(internal.FillAlter(t))
 				row.Children(cfg.summary)
 			}
@@ -518,11 +532,11 @@ func Table(c *ui.Context, columns []TableColumn, rows [][]string, opts ...TableO
 				if empty == "" {
 					empty = loc().Empty
 				}
-				ui.Text(c, empty).
-					TextColor(t.TextMuted).
-					FontSize(t.FontSize).
-					Padding(t.Space(6)).
-					Center()
+				// antd 占位行：文案居中、颜色 colorTextDisabled（此前靠左且为
+				// 正文次要色，看起来像一行普通数据）。
+				ui.Row(c).FillWidth().Justify(ui.Center).Padding(t.Space(6), 0).Children(func() {
+					ui.Text(c, empty).TextColor(internal.TextDisabled(t)).FontSize(t.FontSize)
+				})
 			}
 		})
 

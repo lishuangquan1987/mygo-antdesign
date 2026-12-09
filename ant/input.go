@@ -245,7 +245,9 @@ func TextInput(c *ui.Context, value *string, opts ...ControlOption) ui.Element {
 			if cfg.suffix != nil {
 				cfg.suffix()
 			}
-			if cfg.allowClear && !cfg.disabled && !cfg.readonly && *value != "" {
+			// 清除按钮（antd allowClear）：有值且悬停时出现（godoc 契约；
+			// 与 NumberInput / SelectMulti / Cascader 的悬停门控一致）。
+			if cfg.allowClear && !cfg.disabled && !cfg.readonly && *value != "" && el.Hovered() {
 				clearControl(c, t, func() {
 					*value = ""
 					if cfg.onChg != nil {
@@ -314,7 +316,9 @@ func PasswordInput(c *ui.Context, value *string, opts ...ControlOption) ui.Eleme
 	return host
 }
 
-// TextArea 多行文本输入框（antd Input.TextArea）：
+// TextArea 多行文本输入框（antd Input.TextArea）：共享选项的生效范围同
+// TextInput（Size / Disabled / OnChange / OnSubmit / Placeholder / AllowClear /
+// AriaLabel / Invalid 与 Warning 可用；Loading / OnClick 暂不支持）：
 //
 //	var bio string
 //	ant.TextArea(c, &bio, ant.TextAreaRows(4), ant.Placeholder("介绍一下自己"))
@@ -364,8 +368,9 @@ func TextArea(c *ui.Context, value *string, opts ...ControlOption) ui.Element {
 				inp.MaxLength(cfg.maxLen)
 			}
 			// 清除按钮（antd allowClear）：TextArea 与 Input 同样支持，此前
-			// 实现缺失，示例写着「同样支持清除」却看不到按钮。
-			if cfg.allowClear && !cfg.disabled && !cfg.readonly && *value != "" {
+			// 实现缺失，示例写着「同样支持清除」却看不到按钮。有值且悬停时
+			// 出现（godoc 契约，与 TextInput 一致）。
+			if cfg.allowClear && !cfg.disabled && !cfg.readonly && *value != "" && el.Hovered() {
 				clearControl(c, t, func() {
 					*value = ""
 					if cfg.onChg != nil {
@@ -413,6 +418,7 @@ func TextArea(c *ui.Context, value *string, opts ...ControlOption) ui.Element {
 
 // SearchInput 搜索框（antd Input.Search）：输入框 + 右侧附着的主色
 // 搜索按钮（antd 的 .ant-input-search-button），Enter 提交触发 OnSubmit。
+// 共享选项的生效范围同 TextInput（Loading / OnClick 暂不支持）：
 //
 //	var q string
 //	ant.SearchInput(c, &q, ant.Placeholder("搜索…"), ant.OnSubmit(app.search))
@@ -472,7 +478,10 @@ const (
 )
 
 // NumberInput 数字输入（antd InputNumber）。值必须传 *float64；取值区间与
-// 步长走 Option（不传 NumberRange 时不限制取值，步长默认 1）：
+// 步长走 Option（不传 NumberRange 时不限制取值，步长默认 1）。共享选项的
+// 生效范围同 TextInput（Size / Disabled / OnChange / OnSubmit / Placeholder /
+// AllowClear / AriaLabel / Invalid 与 Warning 可用；Loading / OnClick
+// 暂不支持）：
 //
 //	var port float64 = 8080
 //	ant.NumberInput(c, &port,

@@ -381,7 +381,9 @@ func FloatInline() FloatButtonOption { return func(c *floatButtonConfig) { c.inl
 
 // FloatButton 悬浮按钮（antd FloatButton）：固定在窗口右下角，40px 见方，默认白底
 // 描边 + 二级阴影、File 图标；FloatPrimary 为主色实底。square 形状可带文字。
-// 文档 / Gallery 这类演示场景用 FloatInline() 让按钮就地渲染：
+// 无障碍建议配 FloatTooltip（或 FloatDescription）提供朗读名——纯图标形态
+// 默认没有可朗读的文字。文档 / Gallery 这类演示场景用 FloatInline() 让按钮
+// 就地渲染：
 //
 //	ant.FloatButton(c, ant.FloatOnClick(app.help), ant.FloatIcon(ant.QuestionCircle))
 //	ant.FloatButton(c, ant.FloatPrimary(), ant.FloatShape(ant.FloatShapeSquare), ant.FloatDescription("HELP"))

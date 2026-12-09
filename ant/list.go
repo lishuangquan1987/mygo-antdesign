@@ -26,8 +26,9 @@ func ListSelection(sel *ui.Selection[int]) ListOption {
 }
 
 // List 列表（antd List）：虚拟滚动由 MyGo 的 ui.List 提供，行内容由
-// row 构建，统一加 antd 风格的横向内边距。与原生 ui.List 的映射：row 变参
-// 收敛为单个 func(int)：
+// row 构建，统一加 antd 风格的行内边距（垂直 12px、水平 0，行分隔线与
+// 文字同缘——antd List.Item 同为 padding: 12px 0）。与原生 ui.List 的映射：
+// row 变参收敛为单个 func(int)：
 //
 //	ant.List(c, &app.list, len(rows), func(i int) {
 //	    ant.Paragraph(c, rows[i])

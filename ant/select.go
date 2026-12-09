@@ -26,7 +26,8 @@ func Select(c *ui.Context, selected *string, options []string, opts ...ControlOp
 	return selectCore(c, selected, []SelectGroup{{Options: options}}, opts...)
 }
 
-// SelectGrouped 带分组标题的下拉（antd 分组选择）。
+// SelectGrouped 带分组标题的下拉（antd 分组选择）。共享选项的生效范围同
+// Select（Loading / OnClick 不生效）。
 func SelectGrouped(c *ui.Context, selected *string, groups []SelectGroup, opts ...ControlOption) ui.Element {
 	return selectCore(c, selected, groups, opts...)
 }
@@ -79,8 +80,9 @@ func selectCore(c *ui.Context, selected *string, groups []SelectGroup, opts ...C
 		// 会把箭头挤出触发器可视区）。
 		ui.Text(c, label).TextColor(color).
 			FontSize(internal.ControlFont(t, cfg.controlSize())).SingleLine().Grow(1)
-		if cfg.allowClear && *selected != "" && !cfg.disabled {
+		if cfg.allowClear && *selected != "" && !cfg.disabled && sel.Trigger.Hovered() {
 			// 清除图标（antd allowClear）：colorTextQuaternary，悬停 colorIcon。
+			// 有选中项且悬停时出现（与 SelectMulti / Cascader 的门控一致）。
 			x := ui.ButtonBase(c).Size(t.Space(4), t.Space(4)).Radius(t.Space(2)).
 				Center().Label(loc().ClearSelect)
 			iconColor := internal.TextQuaternary(t)
@@ -166,7 +168,8 @@ type SelectItem[T any] struct {
 }
 
 // SelectOf 泛型下拉选择（antd Select 的 labelInValue / {label, value}）：
-// 值与显示文案解耦，枚举等类型无需先转字符串：
+// 值与显示文案解耦，枚举等类型无需先转字符串。共享选项的生效范围同
+// Select（Loading / OnClick 不生效）：
 //
 //	type env struct{ name string }
 //	var sel env

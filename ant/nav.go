@@ -146,72 +146,6 @@ func bcItem(c *ui.Context, title, icon string, iconSize float32, color ui.Color)
 	})
 }
 
-// TabsOption 定制 Tabs。
-type TabsOption func(*tabsConfig)
-
-type tabsConfig struct {
-	onChange func(index int)
-	card     bool
-	centered bool
-	vertical bool
-	size     internal.SizeKind
-}
-
-// TabsOnChange 页签切换回调（antd Tabs onChange）。
-func TabsOnChange(fn func(index int)) TabsOption {
-	return func(c *tabsConfig) { c.onChange = fn }
-}
-
-// TabsCard 卡片式页签（antd Tabs type="card"）：页签带描边与浅底，
-// 选中项白底并盖住下边线。与 TabsVertical 同传时卡片样式优先（竖向被忽略）。
-func TabsCard() TabsOption { return func(c *tabsConfig) { c.card = true } }
-
-// TabsCentered 页签居中排列（antd centered）。竖向页签（TabsVertical）下被忽略。
-func TabsCentered() TabsOption { return func(c *tabsConfig) { c.centered = true } }
-
-// TabsVertical 左侧竖向页签（antd tabPosition="left"）：导航在左、页签纵向排列。
-// 与 TabsCard 同传时 TabsCard 优先（竖向被忽略）。
-func TabsVertical() TabsOption { return func(c *tabsConfig) { c.vertical = true } }
-
-// TabsSize 页签尺寸档（antd size）：小档矮一点、大档高一点且字号 16。
-func TabsSize(s SizeKind) TabsOption { return func(c *tabsConfig) { c.size = s } }
-
-// tabsOf 把 Tabs 的实现委托给 tabs.go（同包内拆文件，避免 nav.go 过长）。
-func tabsOf(c *ui.Context, selected *int, items []TabItem, cfg *tabsConfig) ui.Element {
-	return tabsBuild(c, selected, items, cfg)
-}
-
-// TabItem 页签项（antd items）：Label 必填，Icon 为包内图标常量（文字前），
-// Disabled 为禁用项。
-type TabItem struct {
-	Label    string
-	Icon     string
-	Disabled bool
-}
-
-// Tab 纯文字页签的便捷构造（等价 TabItem{Label: label}）。
-func Tab(label string) TabItem { return TabItem{Label: label} }
-
-// Tabs 页签（antd Tabs）。selected 为选中下标，TabsOnChange 报告切换。与原生
-// ui.Tabs(c, &sel, labels...) 的映射：变参标签收敛为 []TabItem（ant.Tab("…")），
-// 位置参数顺序不变。只渲染导航条，不渲染内容面板——请按 *selected 自行
-// 切换内容（switch *tab { case 0: … }）：
-//
-//	ant.Tabs(c, &tab, []ant.TabItem{ant.Tab("常规"), ant.Tab("外观"), {Label: "日历", Icon: ant.IconCalendar}})
-//
-// 样式对齐 antd 6.7.2：页签内边距 12px 0（小 8 / 大 16）、间距 32px、选中项主色 +
-// 2px 下划线、悬停 colorPrimaryHover、按下 colorPrimaryActive，导航底线为
-// colorBorderSecondary。
-func Tabs(c *ui.Context, selected *int, items []TabItem, opts ...TabsOption) ui.Element {
-	cfg := &tabsConfig{}
-	for _, o := range opts {
-		if o != nil {
-			o(cfg)
-		}
-	}
-	return tabsOf(c, selected, items, cfg)
-}
-
 // DropdownOption 定制 Dropdown。
 type DropdownOption func(*dropdownConfig)
 
@@ -249,7 +183,9 @@ func DropdownDelay(d time.Duration) DropdownOption {
 	return func(c *dropdownConfig) { c.leaveDelay = d }
 }
 
-// DropdownButtonStyle 自定义触发按钮外观（在默认的「default 型 + 下拉箭头」之上叠加）：
+// DropdownButtonStyle 自定义触发按钮外观（在默认的「default 型 + 下拉箭头」
+// 之上叠加）。禁用触发器请用 DropdownDisabled()：经本选项传 Disabled 只改
+// 按钮外观，悬停模式下菜单仍会弹出。
 //
 //	ant.Dropdown(c, "更多操作", items, ant.DropdownButtonStyle(ant.ButtonText()))
 func DropdownButtonStyle(opts ...ControlOption) DropdownOption {
@@ -843,8 +779,9 @@ func sidebarSelPtr() *string {
 	return nil
 }
 
-// SidebarSection 侧栏分区（antd Menu.ItemGroup）：标题 14px、45% 文字色、
-// 内边距 8px 16px；open 为 nil 时始终展开，否则点击标题可折叠。
+// SidebarSection 侧栏分区（antd Menu.ItemGroup）：不可折叠分组标题 14px、
+// 45% 文字色；open 非 nil 时是可折叠分区（antd SubMenu 标题），标题取
+// colorText、点击折叠。内边距 8px 16px；open 为 nil 时始终展开。
 func SidebarSection(c *ui.Context, title string, open *bool, fn func()) ui.Element {
 	t := c.Theme()
 	col := ui.Column(c).FillWidth()

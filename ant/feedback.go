@@ -84,7 +84,8 @@ type alertConfig struct {
 	banner      bool
 }
 
-// AlertBanner 横幅样式（antd banner）：去圆角、上下内边距收紧，适合贴容器顶边。
+// AlertBanner 横幅样式（antd banner）：去圆角与描边（内边距与常规 Alert 一致，
+// 可无缝堆叠），适合贴容器顶边。
 func AlertBanner() AlertOption { return func(c *alertConfig) { c.banner = true } }
 
 // AlertShowIcon 是否显示语义图标（antd showIcon）。本库默认显示；antd 的默认值
@@ -238,7 +239,7 @@ func Modal(c *ui.Context, open *bool, title string, body func(), opts ...ModalOp
 		*opened = false
 	}
 	host.Children(func() {
-		ui.Modal(c, open, func() {
+		dialog := ui.Modal(c, open, func() {
 			panel := ui.Column(c).
 				Width(t.Space(130)).
 				MaxWidth(t.Space(160)).
@@ -305,6 +306,13 @@ func Modal(c *ui.Context, open *bool, title string, body func(), opts ...ModalOp
 				})
 			})
 		})
+		// 遮罩点击与 Esc 由原生置 *open=false 并标记 Dismissed；这里补上
+		// ModalOnCancel 的回调（此前只有取消按钮与关闭按钮两条路径触发，
+		// godoc 声称的四条路径有一半静默失效）。未打开时 Modal 返回零值
+		// Element，Dismissed 恒为 false，无需判空。
+		if dialog.Dismissed() && cfg.onCancel != nil {
+			cfg.onCancel()
+		}
 	})
 	return host
 }
@@ -512,7 +520,8 @@ func progressStatus(cfg *progressConfig, value float64) Status {
 }
 
 // statusBadge 线形进度条的状态图标：实心圆 + 白色勾 / 叉（CheckCircleFilled /
-// CloseCircleFilled），14px。
+// CloseCircleFilled），14px。图标固定白色（与 alertGlyph 一致）：暗色主题下
+// t.Surface 是深色，用它会在语义色底上画出深色勾叉。
 func statusBadge(c *ui.Context, ok bool, color ui.Color) {
 	t := c.Theme()
 	ui.Box(c).Size(t.Space(3.5), t.Space(3.5)).Radius(t.Space(1.75)).Background(color).Center().Children(func() {
@@ -520,7 +529,7 @@ func statusBadge(c *ui.Context, ok bool, color ui.Color) {
 		if !ok {
 			glyph = Close
 		}
-		Icon(c, glyph, IconSizeDIP(t.Space(2)), IconColor(t.Surface))
+		Icon(c, glyph, IconSizeDIP(t.Space(2)), IconColor(white))
 	})
 }
 
@@ -571,7 +580,15 @@ func Progress(c *ui.Context, value float64, opts ...ProgressOption) ui.Element {
 			case StatusError:
 				statusBadge(c, false, t.Danger)
 			default:
+				// 百分比文字与条形填充同样钳制 0–100（此前 value=150 会显示
+				//「150%」，与 godoc 的截断声称不符）。
 				pct := int(value + 0.5)
+				if pct < 0 {
+					pct = 0
+				}
+				if pct > 100 {
+					pct = 100
+				}
 				ui.Textf(c, "%d%%", pct).TextColor(t.Text).FontSize(t.FontSize).SingleLine()
 			}
 		}
@@ -705,7 +722,15 @@ func ProgressCircle(c *ui.Context, value float64, opts ...ProgressOption) ui.Ele
 			case StatusError:
 				Icon(c, Close, IconSizeDIP(t.Space(6)), IconColor(t.Danger))
 			default:
-				ui.Textf(c, "%d%%", int(value+0.5)).
+				// 与线形 Progress 一致：文字同样钳制 0–100。
+				pct := int(value + 0.5)
+				if pct < 0 {
+					pct = 0
+				}
+				if pct > 100 {
+					pct = 100
+				}
+				ui.Textf(c, "%d%%", pct).
 					TextColor(t.Text).FontSize(internal.Rem(t, 1.7))
 			}
 		}

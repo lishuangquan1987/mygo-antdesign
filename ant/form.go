@@ -180,6 +180,8 @@ func FormItemHelp(s string) FormItemOption {
 }
 
 // FormItemErrorText 控件下方的错误文字（antd validateStatus="error"）。
+// 优先级最高：设置了它时 FormItemRules 的失败文案与「必填」默认文案都不
+// 再显示（值为空且 Required 时同样被本选项覆盖）。
 func FormItemErrorText(s string) FormItemOption {
 	return func(c *formItemConfig) { c.err = s }
 }
@@ -195,6 +197,8 @@ func FormItemValue(get func() string) FormItemOption {
 }
 
 // FormItemRules 逐帧校验规则（按顺序取第一条失败文案，替代 help 显示）。
+// 需同时提供 FormItemValue 提供当前值，否则规则不执行（仅 Required 星号
+// 的必填校验不受此限制）。
 func FormItemRules(rules ...FormRule) FormItemOption {
 	return func(c *formItemConfig) { c.rules = append(c.rules, rules...) }
 }
@@ -202,7 +206,7 @@ func FormItemRules(rules ...FormRule) FormItemOption {
 // FormItemDepends 跨字段校验（antd dependencies + validator）：deps 为
 // 「字段名 → 取值函数」，fn 在当前值与依赖值下返回错误文案（空串通过）。
 // 在必填与 Rules 之后执行，适合「结束日期 ≥ 开始日期」「两次密码一致」
-// 这类联动判定：
+// 这类联动判定。需同时提供 FormItemValue 提供当前值，否则不执行：
 //
 //	ant.FormItem(c, "结束日期", func() { … },
 //	    ant.FormItemValue(func() string { return app.end }),

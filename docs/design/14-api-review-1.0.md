@@ -4,7 +4,8 @@
 > API 设计是否合理，并核对 Gallery / 示例是否体现了最新、最推荐的用法。本文是审核
 > 结论与实施台账；由此增补的规则已并入 `AGENTS.md` 2.3「选项与 API 细则」（R1–R9）。
 >
-> 状态：✅ 已完成（2026-12-04 起，12-07 收尾；12-09 第五轮独立复审见 §5.6）。「状态」列与代码一致，未实施的条目不得写成已完成。
+> 状态：✅ 已完成（2026-12-04 起，12-07 收尾；12-09 第五轮独立复审见 §5.6，
+> 同日第六轮并行分组全检见 §5.7）。「状态」列与代码一致，未实施的条目不得写成已完成。
 
 ## 一、范围与方法
 
@@ -263,4 +264,85 @@ Gallery、示例与截图基线，且 beta 仍可能变动。经确认：**v1.0 
 `Skeleton` 的 `loading` 包装形态、`BadgeShowZero`、`TableDefaultSort`、
 `TableColumn.WidthDIP`（现为裸 DIP 字段，改名属破坏性变更）、`EnLocale()`、
 `Carousel` 独立的上一张 / 下一张文案、`SVGIcon` 接收 `IconOption`、
-`ButtonSVGIcon(*ui.SVG)`、`applyOptions` 泛型化。
+`ButtonSVGIcon(*ui.SVG)`、`applyOptions` 泛型化、`ant.Locale` 的
+`FloatButtonLabel` 默认朗读名与 `SelectRow` 行复选朗读键、`ContextMenuItem`
+补 `Icon` / `Disabled` / `Separator` 字段（统一菜单条目模型）、
+`MarkdownExtensions` 转发常用常量。
+
+### 5.7 发版前第六轮全量复核（2026-12-09，并行分组复审）
+
+第五轮之后、打 tag 之前再做一次全量「全检」：8 个并行审核分组覆盖 `ant/`
+全部 51 个非测试文件（约 10,500 行），每条结论经主审读源码二次验证后才实施；
+重点视角是**调用者易学性（godoc 是否可照抄）、冗余 API（同一件事双入口、
+死导出）、行为缺陷（godoc 声称与实现相反）**。本轮判定为合理的条目同样
+记录在案，避免下一轮重复提出。
+
+| 类别 | 发现 | 处理 | 状态 |
+| --- | --- | --- | --- |
+| 行为缺陷 | `Cascader` / `TreeSelect` 触发器点击只置开浮层、永不收起（`SelectMulti` / `Popconfirm` / `ColorPicker` 均 toggle） | 改为 `*open = !*open`，补 toggle 回归测试 | ✅ |
+| 行为缺陷 | `ModalOnCancel` 的 godoc 声称四条路径（取消按钮 / 关闭按钮 / 遮罩 / Esc），后两条实际不触发：原生只置 `*open=false`，ant 层未读 `Dismissed()` | 补 `dialog.Dismissed()` 分支；`Esc` 回归测试验证 | ✅ |
+| 行为缺陷 | `TextCopyable` 的复制按钮渲染在文本**下一行行首**（build 在 row 外创建文本，MyGo 元素创建即挂父节点）；每个 Copyable 用户都会遇到 | `withCopyAction` 改收构建闭包，文本在 row 内创建、按钮同行末尾；回归测试断言同行 | ✅ |
+| 行为缺陷 | `CarouselAutoplay`「悬停暂停」实为挂起截止期：移出后第一帧立即补翻一页 | 悬停时清空截止期，移出后重新起算；回归测试（悬停 30 帧不翻页 + 移出不立即翻） | ✅ |
+| 行为缺陷 | `AllowClear` godoc 声称「悬停出现」，`TextInput` / `TextArea` / `Select` 家族实为有值即常显（`SelectMulti` / `NumberInput` / `Cascader` 又有门控）——同一共享选项在家族内行为分裂 | `TextInput` / `TextArea` / `Select` 家族补 `Hovered()` 门控，对齐 godoc 与多数派；两处测试补悬停步骤 | ✅ |
+| 行为缺陷 | 禁用态视觉：MyGo 对 `flagDisabled` 元素默认叠 50% 淡出（paint.go:396）；`Checkbox` 族 / `Slider` / `RangeSlider` / `Segmented` / `ToggleGroup` / `Rating` 星级未关，显式 antd 禁用色被再洗一层（Rating 与自身注释「不整体淡出」相反） | 六处补 `DimDisabled(false)`（对齐同文件 `Radio` / `Button` 先例） | ✅ |
+| 行为缺陷 | `TableBordered` 表头单元格间无竖线（仅表体画），bordered 模式表头与表体列分隔断裂 | 表头 cell 补 `ci > 0` 左竖线（首列由 header 外框补齐） | ✅ |
+| 行为缺陷 | Table 虚拟滚动路径的行分隔线用 `t.Border`，全量路径用 `colorSplit`——开关限高后分隔线变色 | 虚拟路径统一 `internal.SplitColor(t)` | ✅ |
+| 行为缺陷 | `TableSelectionOf` 误配 `Table` 且 rows 为空时 `len(nil)==0==len(rows)`，校验漏网不 panic（数据变非空后才炸或静默失效） | 判据改 `cfg.keys == nil`（TableOf 注入非 nil keys，Table 永不注入），空表当场报错 | ✅ |
+| 行为缺陷 | `Progress` / `ProgressCircle` 百分比文字不钳制：value=150 显示「150%」（godoc 称按 0/100 截断） | 两处文字补 min/max 钳制 | ✅ |
+| 行为缺陷 | `SpaceCompact` 单子项被裁成「只留左侧圆角」 | 补单子项分支保持完整圆角（与 joinPos switch 对齐） | ✅ |
+| 行为缺陷 | `OnSubmit` 传给 `Combobox` / `Autocomplete` / `SelectSearch` 被静默忽略（三者都是可键入控件；原生 Enter 未命中候选时仍有 Submitted 边沿） | `comboboxCore` / `SelectSearch` 接通（choose 路径的原生清零保证互斥不双发）；回归测试 + godoc 标注 | ✅ |
+| 行为缺陷 | `TextInputBuffer` 的 `Placeholder`：godoc 与矩阵声称生效、实现未接线（`TextAreaBuffer` 已接） | 补同款接线；godoc / 矩阵同步 | ✅ |
+| 视觉缺陷 | `Progress` 线形 success/error 徽标的勾叉色用 `t.Surface`——暗色下是深色、与 `alertGlyph` 的 white 画法不一致 | 改为固定 `white` | ✅ |
+| 无障碍 | 表格行复选框朗读名与表头全选框共用「全选」，读屏无法区分行与表头、也无法区分不同行 | 试以行首单元格内容作朗读名会让 Tester 的「按文字定位」与行文本歧义（TestTableSelection 退化），回滚；改为登记 1.0 后经 `ant.Locale` 增加独立的行复选朗读键 | ✅（登记） |
+| godoc 失实 | `StepsPercent` 仍描述被替换的旧实现（图标底部横条），实为外圈环形进度 | 改为环形进度描述 | ✅ |
+| godoc 失实 | `SidebarSection`「标题 45% 文字色」只对不可折叠分组成立，可折叠分区实为 colorText | 补两种形态的区分说明 | ✅ |
+| godoc 失实 | `DateInput` / `TimeInput` 把 `InputReadOnly` / `OnSubmit` 列入「生效」——实为空操作（原生日期框是 coreButton：ReadOnly 只影响朗读、Enter 无 Submitted） | 从「生效」清单移入「暂不生效」，注明原因 | ✅ |
+| godoc 失实 | `AlertBanner`「上下内边距收紧」与实现（内边距不变，只清圆角描边）矛盾 | 对齐实现 | ✅ |
+| godoc 失实 | `List` godoc「统一加横向内边距」与实现（只有垂直 12px 0）矛盾 | 改为「垂直 12、水平 0」 | ✅ |
+| godoc 失实 | `cellPad` 注释「antd middle 12/16」与默认档实际 16/16 对不上 | 更正为 antd 无 size 的 16/16 | ✅ |
+| godoc 失实 | `TableColumn.ID` 声称用于「布局」（ant 无按 ID 布局） | 删「/ 布局」，只留排序语义 | ✅ |
+| godoc 失实 | `avatarBuild`「字号 = 尺寸档字号」实为仅 Large 换大号 | 对齐实现 | ✅ |
+| godoc 失实 | `OnClick` godoc 以「v0.10.0 只有 Clicked()」为由解释上升沿实现（v0.11.1 已有 `Element.OnClick`） | 更新陈述为「沿用 v0.10.0 时代引入的方案，行为与原生等价」 | ✅ |
+| godoc 失实 | `ButtonAutoInsertSpace`「描边 / 实底 / 填充」漏了 dashed（`isUnBorderedVariant` 只排除 text/link） | 改为「非文字 / 链接变体」 | ✅ |
+| godoc 失实 | `controlConfig` 字段注释把 Slider 列入 numberBounds 使用者（其区间是位置参数） | 修正并注明 | ✅ |
+| godoc 失实 | `cssColor` godoc「alpha 三位小数」与实现（两位）自相矛盾 | 改为两位 | ✅ |
+| godoc 失实 | `ExportTokens`「与运行时严格一致」在 WithFollowSystem 下不成立（导出不叠加桌面偏好） | 补括号说明 | ✅ |
+| godoc 失实 | `MarkdownSyntax`「默认 CommonMark」失实（parser.Default = GFM + 脚注 + 数学 + 告示 + 提及 + 引用），且引用的常量名 `ExtGFM` / `ExtFootnote` 不存在（实为 `GFM` / `ExtFootnotes`）；「无需另导入 parser」也未兑现（常量留在 parser 包） | godoc 如实改写；samples/native 的「默认只有 CommonMark」注释同步修正 | ✅ |
+| godoc 失实 | `GridViewHeightDIP`「0 表示随内容」不成立（原生把 0 直传 `cell.Height`，格子钉成 0 高） | 如实写「0 会钉成 0 高」 | ✅ |
+| godoc 失实 | `Calendar` 注释把原生方法名 `Grow` 误写 `Grou` | 更正 | ✅ |
+| godoc 失实 | `VerticalDivider` 接收全部 `DividerOption` 但 6 个选项静默忽略且无标注；`Divider` 与原生同名异义（原生按父容器自动横/竖）未声明 | 补生效范围标注 + R9 差异声明 | ✅ |
+| godoc 失实 | `FormItemRules` / `FormItemDepends` 需同时传 `FormItemValue` 才执行（否则静默不校验）未标注；`FormItemErrorText` 会覆盖 Rules 文案的优先级未声明 | 三处补优先级 / 前置条件说明 | ✅ |
+| godoc 失实 | `ColorPanel` 未按 R6 标注共享选项生效面（矩阵已登记） | 补标注 | ✅ |
+| godoc 失实 | `TextArea` / `SearchInput` / `NumberInput` / `SelectGrouped` / `SelectOf` 五个构造函数未按 R6 标注不支持的共享选项 | 补「Loading / OnClick 不生效」 | ✅ |
+| godoc 失实 | `control.go` 的 `ControlOption` godoc 声称含 `Warning`，但 `Warning` 的适用范围（仅输入类 / 选择类）无处可查，多数控件 godoc 的不生效清单漏列 | 各控件 godoc 的生效清单改为显式列出含 Warning 与否 | ✅（部分：受影响的构造函数 godoc 已列） |
+| 样例失实 | samples/nav 的 DropdownDelay 示例把「关闭延迟」说成「弹出延迟」且标错 antd prop 名（mouseEnterDelay）；StepsError 示例漏了「仅当前步生效」约束 | 描述 / 注释 / 按钮文案修正 | ✅ |
+| 冗余 | `SelectionBgHover` 全仓库零调用（映射体系唯一只写不读的导出，`SelectionBg` 有 9 处调用） | 取消导出（1.0 前死导出清理先例）；api 基线重生成 | ✅ |
+| 冗余 | `CodeEditorBuffer` 死导出：不出现在任何 ant 函数签名、无调用场景 | 取消导出；api 基线重生成 | ✅ |
+| 冗余 | `DropdownDisabled()` 与 `DropdownButtonStyle(Disabled(true))` 双入口且后者不抑制弹出（只改外观） | godoc 声明正确入口（禁用请用 DropdownDisabled） | ✅ |
+| 易学性 | Tabs 的公开 API 在 nav.go、实现拆在 tabs.go（读者找不到 API 所在） | API 块平移进 tabs.go（同包移动，导出面不变） | ✅ |
+| 易学性 | `TableSelection` 与 `TableSelectionOf` 同传时 keySel 恒优先、TableSelection 静默失效且无文档 | 两侧 godoc 声明「同传以 TableSelectionOf 为准」 | ✅ |
+| 易学性 | Table 排序缓存在「行数不变而内容更新」时不失效（同长度数据替换不重排） | godoc 声明该限制与触发方式 | ✅ |
+| 易学性 | `ContextMenuItem`（ID + 汇总回调）与 `MenuItem`（Label + 逐项 OnSelect）两套菜单条目模型不能互通 | 登记 1.0 后统一候选（ContextMenuItem 补字段属只增） | ✅（登记） |
+| 易学性 | `AnchorItem` / `ContextMenuItem` 的标识字段叫 `ID` 而非公约的 `Key`（改名属破坏性变更） | 登记 v2 统一；1.0 后新增条目统一用 Key | ✅（登记） |
+| 易学性 | FloatButton 默认纯图标形态无朗读名 | godoc 补「建议配 FloatTooltip」；`Locale.FloatButtonLabel` 列入 1.0 后候选 | ✅（godoc） |
+| 命名 | `PaginationQuickJumper`（丢 Show）与 `PaginationShowTotal`（保留 Show）、`PaginationPageSize`（语义化）三种处理并存 | 冻结前不改名（改名属破坏性变更且三选项各有理据）；登记 v2 检讨 | ✅（登记） |
+| 命名 | `TreeOnSelect(fn func(key string))` 参数名与「回调参数叫 id」的公约表述冲突（仓库实际按「参数名镜像数据字段名」：Key 字段→key、ID 字段→id） | 以镜像规则为准，在公约表述中澄清（doc.go 的条目字段约定不变） | ✅（裁定） |
+
+**判定为合理、保留不改的条目**（避免为改而改）：
+
+- `Default()` 是 `Light` 的显式别名：CHANGELOG 已记载其动机（与 Go 零值习惯
+  区分），保留；1.0 后可在文档中自证场景。
+- `PresetName` 便捷拼接在 tools/tokens 有可替代写法但自有其「文件名 / CSS
+  类名」场景并有测试守卫，保留。
+- `DropdownButtonStyle(Disabled(true))` 只改按钮外观不抑制弹出——经 godoc
+  声明正确入口后视为已解释行为，不改实现（从按钮样式提取 Disabled 同步到
+  cfg.disabled 会引入隐式联动，两个语义明确分开更可学）。
+- `Float*` 双入口（`FloatPrimary` 语法糖与 `FloatType` 枚举）维持第三轮判定。
+- Markdown 的「别名只完成签名的一半」现状如实文档化：常量转发列入 1.0 后
+  候选，冻结前不再扩导出面。
+
+**验证**：新增 `ant/review6_regression_test.go`（Cascader / TreeSelect 触发器
+toggle、Modal Esc 触发 OnCancel、Copyable 按钮与文本同行、Carousel 悬停暂停
+恢复、SelectSearch 的 OnSubmit、禁用淡出关闭的控件可断言）；两处 Select
+清除测试补悬停前置。`make api-check` 的两处有意删除（`SelectionBgHover` /
+`CodeEditorBuffer`）已重生成基线。

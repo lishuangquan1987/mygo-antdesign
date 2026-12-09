@@ -66,7 +66,8 @@ func GridViewMinWidthDIP(dip float32) GridViewOption {
 	return func(c *gridConfig) { c.minWidth = dip }
 }
 
-// GridViewHeightDIP 网格项固定高度（裸 DIP；0 表示随内容）。
+// GridViewHeightDIP 网格项固定高度（裸 DIP）。原生把高度直传单元格：0 会把
+// 项钉成 0 高（非「随内容」），需要内容自适应时不要传本选项。
 func GridViewHeightDIP(dip float32) GridViewOption {
 	return func(c *gridConfig) { c.height = dip }
 }
@@ -149,8 +150,8 @@ func SVGIcon(c *ui.Context, svg *ui.SVG) ui.Element {
 
 // TextInputBuffer 大文本单行输入（无 antd 对应物）：绑定索引化的 *ui.TextBuffer，
 // 适合百万行级文档的局部编辑；外观复用 Input 的外框、悬停与焦点环。
-// 共享选项中 Size / Disabled / OnChange / AriaLabel / Invalid（含 Warning）
-// 生效；Placeholder / AllowClear / Loading / OnClick 与 InputMaxLength /
+// 共享选项中 Size / Disabled / OnChange / OnSubmit / AriaLabel / Invalid（含
+// Warning）与 Placeholder 生效；AllowClear / Loading / OnClick 与 InputMaxLength /
 // InputPrefix / InputSuffix / InputAddon* 暂不支持：
 //
 //	buf := ui.NewTextBuffer("…")
@@ -174,6 +175,11 @@ func TextInputBuffer(c *ui.Context, value *ui.TextBuffer, opts ...ControlOption)
 			if cfg.label != "" {
 				inp.Label(cfg.label)
 			}
+			if cfg.ph != "" {
+				// Placeholder 与 TextAreaBuffer 同款接线（此前 godoc 与矩阵
+				// 声称生效、实现漏接）。
+				inp.Placeholder(cfg.ph).PlaceholderColor(inputPlaceholderColor(t, cfg))
+			}
 		})
 		el.Disabled(cfg.disabled).DimDisabled(false)
 		if cfg.readonly {
@@ -190,7 +196,7 @@ func TextInputBuffer(c *ui.Context, value *ui.TextBuffer, opts ...ControlOption)
 
 // TextAreaBuffer 大文本多行输入（无 antd 对应物）：绑定 *ui.TextBuffer，
 // 外观复用 TextArea 的外框、悬停与焦点环；antd 没有这种性能变体。共享选项
-// 的生效范围同 TextInputBuffer，另支持 TextAreaRows。
+// 的生效范围同 TextInputBuffer，另支持 TextAreaRows 与 Placeholder。
 func TextAreaBuffer(c *ui.Context, value *ui.TextBuffer, opts ...ControlOption) ui.Element {
 	cfg := &controlConfig{size: internal.SizeMiddle}
 	applyOptions(cfg, opts)

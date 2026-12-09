@@ -9,9 +9,10 @@ import (
 )
 
 // DateInput 日期选择框（antd DateInput）。date 由调用方持有（即时模式），
-// 选项复用 ControlOption（Size / Disabled / InputReadOnly / OnChange / OnSubmit /
-// AriaLabel 生效；Loading / Invalid / Warning / Placeholder / AllowClear 对原生
-// 自绘的日期框暂不生效）：
+// 选项复用 ControlOption（Size / Disabled / OnChange / AriaLabel 生效；
+// Loading / Invalid / Warning / Placeholder / AllowClear / InputReadOnly /
+// OnSubmit 对原生自绘的日期框暂不生效——原生弹层不受 ReadOnly 拦截、
+// Enter 不产生 Submitted）：
 //
 //	var birthday time.Time
 //	ant.DateInput(c, &birthday, ant.OnChange(app.validate))

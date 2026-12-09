@@ -300,8 +300,9 @@ func Avatar(c *ui.Context, name string, opts ...AvatarOption) ui.Element {
 	return avatarBuild(c, name, cfg.image, cfg)
 }
 
-// avatarBuild 自绘 antd Avatar：colorTextQuaternary 底 + 白色首字（字号 = 尺寸档字号），
-// 圆形（方形圆角 4）；有图片时用图片填充并按形状裁切。
+// avatarBuild 自绘 antd Avatar：colorTextQuaternary 底 + 白色首字（大档用
+// 大号字体，小 / 中档用默认字号——与 antd 一致），圆形（方形圆角 4）；
+// 有图片时用图片填充并按形状裁切。
 func avatarBuild(c *ui.Context, name string, img *ui.Bitmap, cfg *avatarConfig) ui.Element {
 	t := c.Theme()
 	size := internal.ControlHeight(t, cfg.size)

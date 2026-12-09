@@ -175,7 +175,7 @@ func Paragraph(c *ui.Context, s string, opts ...TypographyOption) ui.Element {
 	}
 	switch {
 	case cfg.copyable:
-		return withCopyAction(c, build(), cfg, s)
+		return withCopyAction(c, build, cfg, s)
 	case cfg.marked:
 		// mark 高亮只包裹文字（antd <mark> 行内样式）：块级 Text 会撑满
 		// 交叉轴，背景随之拉满整行，用 Row 收敛到内容宽度。
@@ -207,7 +207,10 @@ func textColorOf(t *ui.Theme, typ TextKind) ui.Color {
 
 // withCopyAction 在文本后挂复制按钮（antd 的操作区：默认隐藏、悬停文本时出现，
 // 占位保持布局稳定）。复制内容取 cfg.copyText，为空时复制文案本身。
-func withCopyAction(c *ui.Context, text ui.Element, cfg *paraConfig, s string) ui.Element {
+// build 必须是构建闭包而非已建好的元素：MyGo 元素在创建时即挂到当前父节点，
+// 在 row 之外创建文本会让文本与按钮成为兄弟节点（按钮掉到下一行行首）；
+// 闭包保证文本在 row.Children 内创建、与按钮同行且在末尾。
+func withCopyAction(c *ui.Context, build func() ui.Element, cfg *paraConfig, s string) ui.Element {
 	t := c.Theme()
 	row := ui.Row(c).Gap(t.Space(1)).AlignItems(ui.Center)
 	copied := ui.Local(row, "ant.paragraph.copied", func() bool { return false })
@@ -219,6 +222,7 @@ func withCopyAction(c *ui.Context, text ui.Element, cfg *paraConfig, s string) u
 		c.After(time.Until(*until))
 	}
 	row.Children(func() {
+		text := build()
 		text.Grow(1)
 		tip := loc().Copy
 		svg, color := Copy, internal.TextTertiary(t)

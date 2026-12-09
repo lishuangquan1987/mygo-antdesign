@@ -90,9 +90,14 @@ func Carousel(c *ui.Context, pages []func(), opts ...CarouselOption) ui.Element 
 	*last = *index
 
 	// 自动播放：到点切下一页，并用 After 安排下一次重绘（悬停或减少动效时暂停）。
-	if cfg.autoplay > 0 && len(pages) > 1 && !host.Hovered() && !c.Preferences().ReduceMotion {
+	if cfg.autoplay > 0 && len(pages) > 1 && !c.Preferences().ReduceMotion {
 		now := c.Now()
-		if next.IsZero() {
+		if host.Hovered() {
+			// 暂停：清空截止期（真·暂停）。否则移出后的第一帧因 now ≥ 旧
+			// 截止期立即补翻一页（悬停多久都与未暂停一样翻页，antd/slick
+			// 的恢复是重新起算满间隔）。
+			*next = time.Time{}
+		} else if next.IsZero() {
 			*next = now.Add(cfg.autoplay)
 			c.After(cfg.autoplay)
 		} else if !now.Before(*next) {

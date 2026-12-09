@@ -84,7 +84,7 @@ func DecimalInput(c *ui.Context, value *string, opts ...ControlOption) ui.Elemen
 //
 //	ant.Calendar(c, &app.date)
 func Calendar(c *ui.Context, date *time.Time, opts ...ControlOption) ui.Element {
-	// MyGo 原生月历的标题文本带 Grou(1)，在 Shrink(0) 的月历容器里会把
+	// MyGo 原生月历的标题文本带 Grow(1)，在 Shrink(0) 的月历容器里会把
 	// 整行撑到父容器可用宽度，而日期格子是固定宽 —— 标题、翻月箭头与网格
 	// 错位。用一个内容宽度的 Row 收拢，使标题居中在网格上方。
 	row := ui.Row(c)

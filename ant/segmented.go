@@ -74,6 +74,11 @@ func Segmented(c *ui.Context, selected *int, labels []string, opts ...ControlOpt
 		}
 	})
 	applyControl(group, cfg)
+	if cfg.disabled {
+		// 关闭 MyGo 的 50% 自动淡出：禁用态的显式配色（禁用文字、0.45 选中
+		// 文字、白色 thumb）已按 antd 绘制，级联淡出会把 0.45 洗成约 0.225。
+		group.DimDisabled(false)
+	}
 	return group
 }
 
@@ -153,7 +158,8 @@ func ToggleGroup(c *ui.Context, selected *int, labels []string, opts ...ControlO
 	// 按下为灰底且随父容器撑满宽度，与 antd 的连体按钮组不一致。
 	group := ui.Row(c).Shrink(0).AlignSelf(ui.Start).Gap(0).Radius(t.Radius).AlignItems(ui.Center)
 	if cfg.disabled {
-		group.Disabled(true)
+		// 关闭自动淡出：禁用配色已显式绘制（理由同 Segmented）。
+		group.Disabled(true).DimDisabled(false)
 	}
 	group.Children(func() {
 		for i, lb := range labels {

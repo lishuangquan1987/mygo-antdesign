@@ -36,7 +36,10 @@ func Checkbox(c *ui.Context, checked *bool, label string, opts ...ControlOption)
 		ui.Text(c, label).TextColor(checkboxLabelColor(t, cfg)).FontSize(t.FontSize)
 	})
 	if cfg.disabled {
-		row.Disabled(true)
+		// 关闭 MyGo 的 50% 自动淡出：禁用配色已按 antd 显式绘制（灰底 +
+		// 25% 勾 + 禁用色文字），再叠一层淡出会把 25% 洗成约 12.5%（与
+		// 同文件 Radio 的处理一致）。
+		row.Disabled(true).DimDisabled(false)
 	}
 	if cfg.onChg != nil && row.Changed() {
 		cfg.onChg()
@@ -112,7 +115,8 @@ func CheckboxState(c *ui.Context, state *ui.CheckState, label string, opts ...Co
 		ui.Text(c, label).TextColor(checkboxLabelColor(t, cfg)).FontSize(t.FontSize)
 	})
 	if cfg.disabled {
-		row.Disabled(true)
+		// 关闭自动淡出（理由同 Checkbox：禁用配色已显式绘制）。
+		row.Disabled(true).DimDisabled(false)
 	}
 	if cfg.onChg != nil && row.Changed() {
 		cfg.onChg()
@@ -179,7 +183,8 @@ func CheckboxGroup(c *ui.Context, label string, fn func(), opts ...ControlOption
 			ui.Text(c, label).TextColor(checkboxLabelColor(t, cfg)).FontSize(t.FontSize)
 		})
 		if cfg.disabled {
-			all.Disabled(true)
+			// 关闭自动淡出（理由同 Checkbox：禁用配色已显式绘制）。
+			all.Disabled(true).DimDisabled(false)
 		}
 		if all.Changed() {
 			set := state == ui.CheckOn

@@ -42,6 +42,11 @@ func antSlider(c *ui.Context, value *float64, lo, hi float64, cfg *controlConfig
 		FocusRing(false)
 	// 禁用与 OnChange 统一走 applyControl（SliderBase 的 Changed 由它转回调）。
 	applyControl(el, cfg)
+	if cfg.disabled {
+		// 关闭 MyGo 的 50% 自动淡出：禁用配色已在 Draw 里按 antd token 显式
+		// 绘制（FillDisabled 轨道 / 0.25 手柄环），再叠淡出会比 antd 淡一档。
+		el.DimDisabled(false)
+	}
 	// AriaLabel：显式朗读名（此前被静默忽略，矩阵却标为支持）。
 	if cfg.label != "" {
 		el.Label(cfg.label)
@@ -151,6 +156,10 @@ func RangeSlider(c *ui.Context, low, high *float64, opts ...ControlOption) ui.El
 	lo, hi, step := cfg.numberBounds()
 	el := ui.RangeSlider(c, low, high, lo, hi, step)
 	applyControl(el, cfg)
+	if cfg.disabled {
+		// 同 Slider：禁用配色已显式绘制，关闭自动淡出。
+		el.DimDisabled(false)
+	}
 	if cfg.label != "" {
 		el.Label(cfg.label)
 	}
@@ -230,7 +239,10 @@ func Rating(c *ui.Context, value *int, max int, opts ...ControlOption) ui.Elemen
 		for i := 0; i < max; i++ {
 			star := ui.ButtonBase(c).Size(size, size).Center()
 			if cfg.disabled {
-				star.Disabled(true)
+				// antd Rate 禁用只禁交互（实星仍是 yellow-6）；星级的 flagDisabled
+				// 会触发 MyGo 的 50% 自动淡出、把实星整体洗淡（与注释宣称的
+				// 「不整体淡出」相反），这里关掉（外层 row 的处理救不到星层）。
+				star.Disabled(true).DimDisabled(false)
 			} else if star.Hovered() {
 				hover = i
 				star.Scale(1.1, 1.1)

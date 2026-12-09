@@ -4,6 +4,54 @@
 
 ## [Unreleased]
 
+### 变更（破坏性，1.0 冻结前第六轮 API 全检收口）
+
+- **死导出取消导出（apidiff 确认仅此 2 处不兼容）**：`SelectionBgHover`（全仓库
+  零调用，色阶映射体系里唯一「只写不读」的导出，选中项悬停底色可由
+  `BgHoverColor(t, t.Accent)` 等价取得）；`CodeEditorBuffer`（不出现在任何
+  ant 函数签名、无调用场景的别名导出）。api/ant.txt 基线已重生成。
+- 其余本轮修复均为行为与文档修正，不触碰导出面；逐条台账见
+  `docs/design/14-api-review-1.0.md` §5.7。
+
+### 修复
+
+- **第六轮全检的行为缺陷修复**（8 组并行复核，逐条经主审源码验证）：
+  - `Cascader` / `TreeSelect` 触发器再点击可收起浮层（此前只开不关，
+    与 SelectMulti / Popconfirm / ColorPicker 的 toggle 不一致）。
+  - `ModalOnCancel` 在点遮罩与按 Esc 时也会触发（此前 godoc 声称四条路径、
+    实际只有按钮两条生效——原生 Dismissed 边沿此前未被读取）。
+  - `TextCopyable` 的复制按钮回到文本同行末尾（此前因 MyGo 元素创建即挂
+    父节点，按钮掉到下一行行首；`withCopyAction` 改收构建闭包）。
+  - `CarouselAutoplay` 悬停是真暂停（此前截止期挂起，移出立即补翻一页；
+    现在移出后重新起算满间隔）。
+  - `AllowClear` 的清除按钮统一为「有值且悬停时出现」（godoc 契约；此前
+    TextInput / TextArea / Select 家族有值即常显，与 SelectMulti / NumberInput /
+    Cascader 的门控分裂）。
+  - 禁用态视觉：Checkbox 族 / Slider / RangeSlider / Segmented / ToggleGroup /
+    Rating 星级补关 MyGo 的 50% 自动淡出（显式 antd 禁用色不再被再洗一层；
+    Rating 此前与自身「不整体淡出」的注释相反）。
+  - `TableBordered` 表头单元格间补竖线（此前仅表体画，表头表体列分隔断裂）；
+    虚拟滚动路径的行分隔线统一 colorSplit（此前与全量路径不同色）；
+    `TableSelectionOf` 误配 `Table` 的校验改为空表也能当场报错（此前
+    `len(keys)==len(rows)` 在空表漏网）。
+  - `Progress` / `ProgressCircle` 百分比文字钳制到 0–100（此前 150 显示
+    「150%」，与 godoc 的截断声称不符）；线形 success / error 徽标的勾叉
+    色改固定白（暗色下 t.Surface 是深色，与 alertGlyph 画法不一致）。
+  - `SpaceCompact` 单子项保持完整圆角（此前被裁成只有左侧圆角）。
+  - `Combobox` / `Autocomplete` / `SelectSearch` 接通 `OnSubmit`（Enter 未
+    命中候选时触发；此前静默忽略且无标注）。`TextInputBuffer` 补接
+    `Placeholder`（godoc 与矩阵此前已声称生效）。
+  - godoc 失实修正约 30 处（StepsPercent 环形进度、SidebarSection 标题色、
+    DateInput / TimeInput 的 InputReadOnly / OnSubmit 实为不生效、AlertBanner
+    内边距、List 内边距、cellPad 注释、TableColumn.ID 用途、Avatar 字号、
+    OnClick 的 v0.10.0 陈述、ButtonAutoInsertSpace 变体清单、MarkdownSyntax
+    的默认值与常量名、GridViewHeightDIP 的 0 高语义、cssColor 位数、
+    VerticalDivider 生效范围、FormItem 三处前置条件 / 优先级等）。
+  - 示例修正：DropdownDelay 示例的标题 / 文案把「关闭延迟」错写成「弹出延迟」
+    且标错 antd prop 名；StepsError 示例漏「仅当前步生效」约束。
+- 76 张受影响截图基线重生成（禁用态、带边框表格表头、可清除输入悬停门控、
+  可复制文本布局、线形进度徽标、下拉延迟示例改名）。
+
 ### 变更（破坏性，1.0 冻结前第五轮 API 复核定稿）
 
 - **共享选项适用矩阵补全**（`ant/option_matrix_test.go`）：此前只登记 20 个控件，补齐

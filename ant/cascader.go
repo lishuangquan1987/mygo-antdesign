@@ -62,7 +62,9 @@ func Cascader(c *ui.Context, path *[]string, nodes []CascaderNode, opts ...Contr
 		}
 	})
 	if trigger.Clicked() && !cfg.disabled {
-		*open = true
+		// 与 SelectMulti / Popconfirm / ColorPicker 同款 toggle：再点触发器收起
+		// 浮层（此前只置开、只能靠选中叶子 / Esc / 点外关闭）。
+		*open = !*open
 	}
 	ui.PopoverBase(c, trigger, open, func(panel ui.Element) {
 		internal.PopupPanel(t, panel)

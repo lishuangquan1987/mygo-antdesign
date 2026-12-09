@@ -201,6 +201,3 @@ func errorBgFilledHover(t *ui.Theme, danger ui.Color) ui.Color {
 // SelectionBg 选中项底色（antd controlItemBgActive = colorPrimaryBg）：
 // Menu / Select / Table / Tree 选中行与选中项的浅底，亮 #e6f4ff、暗 #15325b。
 func SelectionBg(t *ui.Theme) ui.Color { return BgColor(t, t.Accent) }
-
-// SelectionBgHover 选中项的悬浮底色（antd controlItemBgActiveHover = colorPrimaryBgHover）。
-func SelectionBgHover(t *ui.Theme) ui.Color { return BgHoverColor(t, t.Accent) }

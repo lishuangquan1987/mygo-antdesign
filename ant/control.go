@@ -51,8 +51,9 @@ type controlConfig struct {
 	// unCheckedChildren），12px 反色。
 	checkedText, uncheckedText string
 
-	// —— 数值类（NumberInput / Slider / RangeSlider）的区间与步长；
-	// 未显式设置时 numberBounds() 回退到 0–100、步长 1。——
+	// —— 数值类（NumberInput / RangeSlider）的区间与步长；Slider 的区间是
+	// 位置参数、步长固定连续，不经此字段（NumberRange / NumberStep 的 godoc
+	// 已注明）。未显式设置时 numberBounds() 回退到 0–100、步长 1。——
 	numRange bool
 	lo, hi   float64
 	step     float64

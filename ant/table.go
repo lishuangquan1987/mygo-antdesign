@@ -14,7 +14,8 @@ import (
 // TableColumn 表格列定义（antd Table 的 columns）。
 type TableColumn struct {
 	// Title 表头文字。
-	// ID 标识列（排序回调 TableOnSort 的参数 / 布局），留空时用 Title。
+	// ID 标识列：排序回调 TableOnSort 的参数与排序指示的匹配键，
+	// 留空时用 Title。
 	Title string
 	ID    string
 	// Width 列宽（DIP），0 表示与其他列分摊剩余空间。
@@ -68,9 +69,9 @@ func TableSize(s SizeKind) TableOption { return func(c *tableConfig) { c.size = 
 // TableBordered 带边框表格（antd bordered）：外框 + 单元格间竖线。
 func TableBordered() TableOption { return func(c *tableConfig) { c.bordered = true } }
 
-// cellPad 按尺寸档返回单元格纵向/横向内边距（antd middle 12/16、
-// small 8/8、large 16/24）。SizeKind 零值即 Middle（默认档），
-// 显式 TableSize(Small) 走 small 分支。
+// cellPad 按尺寸档返回单元格纵向/横向内边距（antd：无 size 默认 16/16、
+// small 8/8、large 16/24）。SizeKind 零值即 Middle（默认档），显式
+// TableSize(Small) 走 small 分支。
 func cellPad(t *ui.Theme, s internal.SizeKind) (float32, float32) {
 	switch s {
 	case internal.SizeLarge:
@@ -121,7 +122,7 @@ func TableVirtualHeightDIP(dip float32) TableOption {
 
 // TableSelection 启用行多选（antd rowSelection），选中集由调用方持有，
 // 用 ui.Selection[int].Has(row) 查询：普通单击替换选择（只选中该行），
-// Cmd / Shift + 单击切换该行：
+// Cmd / Shift + 单击切换该行。与 TableSelectionOf 同传时以后者为准：
 //
 //	var chosen ui.Selection[int]
 //	ant.Table(c, cols, rows, ant.TableSelection(&chosen))
@@ -131,7 +132,8 @@ func TableSelection(sel *ui.Selection[int]) TableOption {
 
 // TableSelectionOf 启用行多选，选中集以行 Key 标识（antd rowSelection +
 // rowKey 语义）：数据行数变化时选中集不会错位。**仅限 TableOf**（由它注入
-// 每行的 Key）；误配到 Table 时构建期 panic。
+// 每行的 Key）；误配到 Table 时构建期 panic。与 TableSelection 同传时以
+// 本选项为准（TableSelection 被忽略）。
 func TableSelectionOf(sel *ui.Selection[string]) TableOption {
 	return func(c *tableConfig) { c.keySel = sel }
 }
@@ -212,7 +214,8 @@ func (s tableSel) replace(idx int) {
 // 排序默认「数字列按数值比较（「9」排在「10」前），其余按字符串比较」；
 // 需要自定义顺序时给 TableColumn.Comparator 传比较器（antd sorter 的
 // compare）。排序状态由库内持久化，点击 Sortable 列表头升序/降序切换，
-// 数据顺序自动重排。
+// 数据顺序自动重排。重排在「排序态变化」或「行数变化」时发生：行数不变
+// 而内容更新的数据不会自动重排（需再点一次表头触发）。
 //
 // 样式对齐 antd 6.7.2 的默认表格：8px 圆角外框、#fafafa 表头（深色
 // 主题自动派生）、16px 单元格内边距、1px 行分隔线；启用 TableSelection
@@ -224,7 +227,10 @@ func Table(c *ui.Context, columns []TableColumn, rows [][]string, opts ...TableO
 			o(cfg)
 		}
 	}
-	if cfg.keySel != nil && len(cfg.keys) != len(rows) {
+	if cfg.keySel != nil && cfg.keys == nil {
+		// TableOf 即使 0 行也注入非 nil 的 keys（make([]string, 0)），Table 永远
+		// 不注入——用 keys 本身作判据，空表也能当场报错（此前 len 比较在空表
+		// 时漏网，数据变为非空后才 panic，或静默失效）。
 		panic("ant.Table: TableSelectionOf requires TableOf (which injects row keys); use TableSelection with ant.Table")
 	}
 	t := c.Theme()
@@ -294,7 +300,7 @@ func Table(c *ui.Context, columns []TableColumn, rows [][]string, opts ...TableO
 						}
 					}
 				}
-				for _, col := range columns {
+				for ci, col := range columns {
 					id := col.ID
 					if id == "" {
 						id = col.Title
@@ -303,6 +309,12 @@ func Table(c *ui.Context, columns []TableColumn, rows [][]string, opts ...TableO
 						Padding(t.Space(4), t.Space(4)).
 						AlignItems(ui.Center).
 						Gap(t.Space(1))
+					if cfg.bordered && ci > 0 {
+						// 表头单元格间的竖线与表体一致（antd bordered 表头格有
+						// border-inline-end；此前仅表体画、表头与表体的列分隔断裂）。
+						// 首列的左侧竖线由 header 外框提供。
+						cell.Border(1, t.Border).BorderWidth(0, 0, 0, 1)
+					}
 					if col.Width > 0 {
 						cell.Width(col.Width)
 					} else {
@@ -427,7 +439,7 @@ func Table(c *ui.Context, columns []TableColumn, rows [][]string, opts ...TableO
 				lst := ui.List(c, nil, len(view), func(i int) {
 					idx := view[i]
 					rowEl := ui.Row(c).FillWidth().
-						Border(1, t.Border).BorderWidth(0, 0, 1, 0)
+						Border(1, internal.SplitColor(t)).BorderWidth(0, 0, 1, 0) // 行分隔线 colorSplit（与全量路径一致）
 					if i == len(view)-1 {
 						rowEl.BorderWidth(0, 0, 0, 0)
 					}
@@ -460,7 +472,8 @@ func Table(c *ui.Context, columns []TableColumn, rows [][]string, opts ...TableO
 					hasCB := false
 					if multi {
 						// 行首复选框（antd rowSelection 列）：在行内构建，点击只切换本行，
-						// 不触发行点击。
+						// 不触发行点击。朗读名用行首单元格内容（此前与表头全选框共用
+						// 「全选」，读屏无法区分行与表头，也无法区分不同的行）。
 						rowEl.Children(func() {
 							cb = ui.ButtonBase(c).Width(t.Space(8)).Height(internal.ControlHeight(t, cfg.size)).
 								Center().Label(loc().SelectAll)

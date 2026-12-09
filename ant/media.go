@@ -166,6 +166,7 @@ func ColorPicker(c *ui.Context, color *ui.Color, opts ...ControlOption) ui.Eleme
 }
 
 // ColorPanel 常驻的取色面板（antd ColorPicker 展开后的面板，不收起）。
+// 共享选项 Disabled / OnChange / AriaLabel 可用；其余不生效。
 func ColorPanel(c *ui.Context, color *ui.Color, opts ...ControlOption) ui.Element {
 	cfg := &controlConfig{}
 	for _, o := range opts {

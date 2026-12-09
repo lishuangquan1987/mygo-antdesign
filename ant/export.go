@@ -46,7 +46,8 @@ func ExportTokens(t *AntToken) []TokenEntry {
 	}
 
 	// —— 派生层：与控件同一套派生函数（palette.go / internal），保证
-	// 导出值与运行时渲染严格一致 ——
+	// 导出值与运行时渲染严格一致（WithFollowSystem 叠加的桌面偏好除外：
+	// 导出不读取桌面偏好，运行时渲染会）——
 	th := t.toTheme()
 	for _, sem := range []struct {
 		name  string
@@ -119,7 +120,7 @@ func cssVarName(name string) string {
 }
 
 // CSSColor 把 ui.Color 输出为 CSS 字面量：不透明用 #rrggbb，带透明度用
-// rgba(r, g, b, a)（alpha 保留三位小数，与 antd 的写法一致）。
+// rgba(r, g, b, a)（alpha 保留两位小数，与 antd 的写法一致）。
 func cssColor(c ui.Color) string {
 	if c.A == 255 {
 		return fmt.Sprintf("#%02x%02x%02x", c.R, c.G, c.B)

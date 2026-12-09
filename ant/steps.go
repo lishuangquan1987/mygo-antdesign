@@ -81,7 +81,8 @@ func StepsClickable() StepsOption { return func(c *stepsConfig) { c.onChange = f
 // StepsOutlined 描边变体（antd variant="outlined"）：图标白底描边而非浅底填充。
 func StepsOutlined() StepsOption { return func(c *stepsConfig) { c.outlined = true } }
 
-// StepsPercent 当前步骤的进度（antd percent，0–100）：在当前步骤图标底部显示进度条。
+// StepsPercent 当前步骤的进度（antd percent，0–100）：在当前步骤图标外圈
+// 显示环形进度（底环 colorSplit、进度主色，取代图标内的进度横条）。
 func StepsPercent(p float64) StepsOption {
 	return func(c *stepsConfig) { c.percent, c.hasPercent = p, true }
 }

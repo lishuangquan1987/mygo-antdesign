@@ -19,8 +19,9 @@ import (
 //	var q string
 //	ant.Combobox(c, &q, []string{"重启服务", "重启网关"}, ant.OnChange(app.picked))
 //
-// 共享选项 Size / Disabled / OnChange / Placeholder / AriaLabel / Invalid（含
-// Warning）可用；Loading / AllowClear / OnClick 不生效。
+// 共享选项 Size / Disabled / OnChange / OnSubmit / Placeholder / AriaLabel /
+// Invalid（含 Warning）可用；Loading / AllowClear / OnClick 不生效。
+// OnSubmit 只在 Enter 未命中候选时触发（选中候选走 OnChange）。
 func Combobox(c *ui.Context, selected *string, options []string, opts ...ControlOption) ui.Element {
 	return comboboxCore(c, selected, options, opts)
 }
@@ -77,12 +78,17 @@ func comboboxCore(c *ui.Context, selected *string, options []string, opts []Cont
 		}
 	})
 
-	// ComboboxBase 只报告 Chosen，需由调用方写回输入文本。
+	// ComboboxBase 只报告 Chosen，需由调用方写回输入文本。Enter 未命中任何
+	// 候选时 Input 的 Submitted 仍为真（choose 路径会把它清零，二者互斥），
+	// 这里接通 OnSubmit（antd onPressEnter）——此前传给三个可键入下拉会被
+	// 静默忽略且无标注。
 	if chosen, ok := cb.Chosen(); ok {
 		*selected = chosen
 		if chosen != before && cfg.onChg != nil {
 			cfg.onChg()
 		}
+	} else if cfg.onSub != nil && cb.Input.Submitted() {
+		cfg.onSub()
 	}
 	return cb.Input
 }

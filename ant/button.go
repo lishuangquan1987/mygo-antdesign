@@ -130,13 +130,14 @@ func ButtonIconPlacement(p ButtonIconPlacementKind) ControlOption {
 }
 
 // ButtonAutoInsertSpace 两个汉字的按钮文案之间是否插入空格（antd
-// autoInsertSpace，默认 true）。只对无图标的描边 / 实底 / 填充按钮生效。
+// autoInsertSpace，默认 true）。只对无图标的非文字 / 链接变体（描边 /
+// 虚线 / 实底 / 填充）按钮生效。
 func ButtonAutoInsertSpace(b bool) ControlOption { return func(c *controlConfig) { c.insertSp = b } }
 
 // OnClick 点击回调，目前仅 Button 与 Link 读取（其余收 ControlOption 的控件
-// 暂不支持，见 option_matrix_test.go）。MyGo v0.10.0 的 Element 只有
-// Clicked() 帧内查询，这里用 ui.Local 记录上一帧状态、以上升沿触发，语义
-// 对齐 React 的 onClick：一次点击只触发一次。
+// 暂不支持，见 option_matrix_test.go）。MyGo v0.11.1 已提供 Element.OnClick；
+// 本实现沿用 v0.10.0 时代引入的上升沿方案（ui.Local 记录上一帧状态），
+// 语义对齐 React 的 onClick：一次点击只触发一次，行为与原生等价。
 func OnClick(fn func()) ControlOption { return func(c *controlConfig) { c.onClick = fn } }
 
 // rxTwoCNChar 与 antd 一致：恰好两个 CJK 统一表意文字。

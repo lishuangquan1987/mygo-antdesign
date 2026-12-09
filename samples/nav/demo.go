@@ -258,15 +258,15 @@ func Demo() samples.WidgetDemo {
 				Page:        "Sidebar",
 			},
 			{
-				Title:       "下拉悬停延迟",
-				Description: "DropdownDelay 设置悬停多久后弹出（antd mouseEnterDelay）。",
+				Title:       "下拉关闭延迟",
+				Description: "DropdownDelay 设置指针移开多久后关闭（antd mouseLeaveDelay）。",
 				Code:        samples.Extract(demoSrc, "dropdowndelay"),
 				View:        DropdownDelayDemo,
 				Page:        "Dropdown",
 			},
 			{
 				Title:       "指定出错步骤",
-				Description: "StepsError(i) 把某一步标为出错；当前步出错见「步骤运行错误」（StepsStatus）。",
+				Description: "StepsError(i) 把第 i 步标为出错（仅当 i 等于当前步时生效；任意一步的状态用 StepItem.Status）。",
 				Code:        samples.Extract(demoSrc, "stepserroridx"),
 				View:        StepsErrorIndexDemo,
 				Page:        "Steps",
@@ -835,11 +835,12 @@ func SidebarSVGIconDemo(c *ui.Context) {
 
 // sample:dropdowndelay
 func DropdownDelayDemo(c *ui.Context) {
-	// 悬停 600ms 后才弹出（antd mouseEnterDelay），避免快速划过时频繁弹出。
+	// 指针移开 600ms 后才关闭（antd mouseLeaveDelay），跨过触发器与菜单
+	// 之间的缝隙时不易误关。悬停是立即弹出的。
 	// 根为 FillWidth 的 Row：与其它下拉示例一致，触发器靠左。
 	row := ui.Row(c).FillWidth()
 	row.Children(func() {
-		ant.Dropdown(c, "悬停 600ms 后弹出", []ant.MenuItem{
+		ant.Dropdown(c, "移开 600ms 后关闭", []ant.MenuItem{
 			{Label: "编辑"}, {Separator: true}, {Label: "删除", Danger: true},
 		}, ant.DropdownDelay(600*time.Millisecond))
 	})

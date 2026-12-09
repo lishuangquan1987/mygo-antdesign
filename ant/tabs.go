@@ -6,6 +6,67 @@ import (
 	"github.com/lishuangquan1987/mygo-antdesign/internal"
 )
 
+// TabsOption 定制 Tabs。
+type TabsOption func(*tabsConfig)
+
+type tabsConfig struct {
+	onChange func(index int)
+	card     bool
+	centered bool
+	vertical bool
+	size     internal.SizeKind
+}
+
+// TabsOnChange 页签切换回调（antd Tabs onChange）。
+func TabsOnChange(fn func(index int)) TabsOption {
+	return func(c *tabsConfig) { c.onChange = fn }
+}
+
+// TabsCard 卡片式页签（antd Tabs type="card"）：页签带描边与浅底，
+// 选中项白底并盖住下边线。与 TabsVertical 同传时卡片样式优先（竖向被忽略）。
+func TabsCard() TabsOption { return func(c *tabsConfig) { c.card = true } }
+
+// TabsCentered 页签居中排列（antd centered）。竖向页签（TabsVertical）下被忽略。
+func TabsCentered() TabsOption { return func(c *tabsConfig) { c.centered = true } }
+
+// TabsVertical 左侧竖向页签（antd tabPosition="left"）：导航在左、页签纵向排列。
+// 与 TabsCard 同传时 TabsCard 优先（竖向被忽略）。
+func TabsVertical() TabsOption { return func(c *tabsConfig) { c.vertical = true } }
+
+// TabsSize 页签尺寸档（antd size）：小档矮一点、大档高一点且字号 16。
+func TabsSize(s SizeKind) TabsOption { return func(c *tabsConfig) { c.size = s } }
+
+// TabItem 页签项（antd items）：Label 必填，Icon 为包内图标常量（文字前），
+// Disabled 为禁用项。
+type TabItem struct {
+	Label    string
+	Icon     string
+	Disabled bool
+}
+
+// Tab 纯文字页签的便捷构造（等价 TabItem{Label: label}）。
+func Tab(label string) TabItem { return TabItem{Label: label} }
+
+// Tabs 页签（antd Tabs）。selected 为选中下标，TabsOnChange 报告切换。与原生
+// ui.Tabs(c, &sel, labels...) 的映射：变参标签收敛为 []TabItem（ant.Tab("…")），
+// 位置参数顺序不变。只渲染导航条，不渲染内容面板——请按 *selected 自行
+// 切换内容（switch *tab { case 0: … }）：
+//
+//	ant.Tabs(c, &tab, []ant.TabItem{ant.Tab("常规"), ant.Tab("外观"), {Label: "日历", Icon: ant.IconCalendar}})
+//
+// 样式对齐 antd 6.7.2：页签内边距 12px 0（小 8 / 大 16）、间距 32px、选中项主色 +
+// 2px 下划线、悬停 colorPrimaryHover、按下 colorPrimaryActive，导航底线为
+// colorBorderSecondary。
+func Tabs(c *ui.Context, selected *int, items []TabItem, opts ...TabsOption) ui.Element {
+	cfg := &tabsConfig{}
+	for _, o := range opts {
+		if o != nil {
+			o(cfg)
+		}
+	}
+	return tabsBuild(c, selected, items, cfg)
+}
+
 // tabsBuild 实现 Tabs（antd 6.7.2 components/tabs/style）：横向线型 / 卡片型与左侧
 // 竖向三种导航；内容面板由调用方按 *selected 自行渲染。
 func tabsBuild(c *ui.Context, selected *int, items []TabItem, cfg *tabsConfig) ui.Element {

@@ -45,8 +45,10 @@ func MarkdownLinkMenu(fn func(m *ui.Menu, url string)) MarkdownOption {
 // MarkdownExtensions 是 markdown/parser.Extensions 的别名（语法扩展位标志）。
 type MarkdownExtensions = parser.Extensions
 
-// MarkdownSyntax 设置语法扩展（默认 CommonMark；取值见 parser 包的
-// parser.ExtGFM / ExtFootnote 等常量，经本别名无需另导入 parser 包）。
+// MarkdownSyntax 设置语法扩展（不传时为 parser.Default：GFM + 脚注 + 数学 +
+// 告示 + 提及 + 引用）。取值常量在 MyGo 的 parser 包（parser.GFM /
+// parser.ExtFootnotes / parser.ExtTables 等），构造非零值需导入该包；本别名
+// 让签名与文档中的扩展类型不必直接引用 parser。
 func MarkdownSyntax(e MarkdownExtensions) MarkdownOption {
 	return func(o *MarkdownOptions) { o.Extensions = e }
 }
@@ -71,9 +73,6 @@ func Markdown(c *ui.Context, src string, opts ...MarkdownOption) ui.Element {
 
 // CodeEditorState 是 editor.State 的别名。
 type CodeEditorState = editor.State
-
-// CodeEditorBuffer 是 editor.Buffer 的别名。
-type CodeEditorBuffer = editor.Buffer
 
 // CodeEditor 代码编辑器（MyGo ui/editor，无 antd 对应物）：语法高亮、多光标、
 // 查找替换、折叠与补全由原语提供，外层按主题圆角裁切。

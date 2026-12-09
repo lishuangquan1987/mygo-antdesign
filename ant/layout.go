@@ -141,6 +141,10 @@ func compactGroup(c *ui.Context, cells []compactCell) ui.Element {
 				box.MarginStart(-1)
 			}
 			switch {
+			case i == 0 && i == len(cells)-1:
+				// 单子项：保持完整圆角（antd 单子项 Compact 不改圆角；此前
+				// 只留左侧圆角，右侧被裁成直角）。
+				box.Radius(t.Radius).Clip()
 			case i == 0:
 				box.Radius(t.Radius, 0, 0, t.Radius).Clip()
 			case i == len(cells)-1:

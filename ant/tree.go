@@ -10,7 +10,8 @@ import (
 type TreeNode struct {
 	// Label 节点文字。
 	Label string
-	// Key 节点标识（OnSelect 回调参数），留空时用 Label。
+	// Key 节点标识（TreeOnSelect 回调的参数、TreeSelected 绑定的值），留空时
+	// 用 Label。同一棵树内须唯一：展开状态按 Key 记忆，重复的 Key 会共享展开状态。
 	Key string
 	// Children 子节点；非空时渲染为可展开分支，空时为叶子。
 	Children []TreeNode
@@ -23,8 +24,9 @@ type treeConfig struct {
 	onSelect      func(key string)
 	selected      *string // 当前选中节点（antd selectedKeys）
 	defaultExpand bool
-	// controlled 非 nil 时由调用方统一控制全部分支的展开状态
-	// （antd Tree 的 expandedKeys 受控模式）。
+	// controlled 非 nil 时由调用方用一个布尔值统一控制全部分支的展开状态
+	// （「全部展开 / 全部折叠」开关；antd 的 expandedKeys 是逐节点 Key 列表，
+	// 这里是简化形态）。
 	controlled *bool
 }
 
@@ -42,9 +44,10 @@ func TreeDefaultExpand() TreeOption {
 	return func(c *treeConfig) { c.defaultExpand = true }
 }
 
-// TreeAllExpanded 受控展开：由调用方持有布尔值统一控制全部分支的
-// 展开/折叠状态（antd Tree 的 expandedKeys 受控模式），用户点击分支
-// 不再单独切换，适合「展开全部 / 折叠全部」工具按钮场景。
+// TreeAllExpanded 受控的「全部展开 / 折叠」开关：由调用方持有一个布尔值统一
+// 控制全部分支的展开状态，用户点击分支不再单独切换，适合「展开全部 / 折叠
+// 全部」工具按钮场景。注意它是单一布尔（antd 的 expandedKeys 是逐节点 Key
+// 列表，这里做了简化）；与 TreeDefaultExpand 同传时以本选项为准。
 func TreeAllExpanded(open *bool) TreeOption {
 	return func(c *treeConfig) { c.controlled = open }
 }

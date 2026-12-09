@@ -4,8 +4,60 @@
 
 ## [Unreleased]
 
+### 变更（破坏性，1.0 冻结前第五轮 API 复核定稿）
+
+- **共享选项适用矩阵补全**（`ant/option_matrix_test.go`）：此前只登记 20 个控件，补齐
+  其余 17 个收 `ControlOption` 的构造函数（Checkbox / CheckboxState / CheckboxGroup /
+  Radio / Toggle / ToggleGroup / Link / DecimalInput / TextInputBuffer / TextAreaBuffer /
+  DateRangePicker / Calendar / ColorPanel / EditableText / TokenField / RangeSlider /
+  SwitchWithLabel），新增 `OnClick` 列，并修正 6 个与实现相反的格子（Switch 的
+  Loading、SearchInput 的 AllowClear、ColorPicker 的 OnChange 实为生效；Slider 的
+  AriaLabel、Rating 的 Size 实为不生效，Rating 的 AriaLabel 实为生效）。新增守卫：
+  解析 `ant/` 源码，收 `...ControlOption` 的导出构造函数漏登记即测试失败；每个收
+  `ControlOption` 的构造函数 godoc 现在都写明生效 / 不生效的共享选项。
+- **改名（R1 / R3 对齐，apidiff 确认仅此 5 处不兼容）**：
+  `InputWarning()` → `Warning()`（对 Select / Cascader / TreeSelect 触发器同样生效，
+  `Input` 前缀误导，与 `Invalid(true)` 配对）；`SelectMaxCount` → `SelectMultiMaxCount`
+  （只对 SelectMulti 生效）；`TourOkText` → `TourFinishText`（antd Tour 最后一步是
+  finish 按钮）；`ModalHideCancel()` → `ModalShowCancel(b bool)`、
+  `ProgressHideText()` → `ProgressShowText(b bool)`（默认开的属性统一为 bool 形态，
+  不再使用倒置的 Hide 形态）。
+- 新增导出 `TextKindDisabled`（此前 `TextType` 无法表达禁用态）。
+
 ### 修复
 
+- **发版前第五轮 API 全检的行为缺陷修复**（逐控件通读 + Tester 探针复现）：
+  - **内存泄漏**：`palette.go` 的 `scaleCache` 以 `*ui.Theme` 指针为键，而 `Apply` /
+    `Sub` 每帧经 `toTheme` 生成新的主题指针，缓存每帧新增条目且永不回收。改为按
+    亮 / 暗预建的两张静态索引表（同时去掉热路径上的互斥锁）；上一条日志里
+    「`scaleCache` 有界」的说法有误，以本条为准。
+  - `DecimalInput` 不传 `DecimalBounds` 必然 panic（原生要求步长为正小数）：缺省
+    步长改为 1，`lo` / `hi` 空串仍表示不限制。
+  - `Select` 的清除按钮在同一帧触发两次 `OnChange`；`SelectOf` 清除后泛型值不归零、
+    下一帧触发器回弹旧选项。
+  - `TreeSelect` 点击分支节点会「选中分支 + 关闭浮层」，二级节点很难点到：现在点击
+    分支只展开 / 折叠，叶子才选中。
+  - `SelectSearch` 的 `*selected` 只在首帧读取，程序化改值不生效：现在它是唯一真源；
+    `Transfer` 的 `*right` 同样只在首帧读取，调用方的「清空 / 重置」被忽略——现在每帧
+    以调用方的值为准。
+  - `Dropdown` 在点击触发模式下用内部 `OnClick` 开合菜单，调用方经 `DropdownButtonStyle`
+    传入的 `OnClick` 会覆盖它，菜单永远打不开：开合改为直接读取触发器的点击边沿。
+  - `Link` 收 `ControlOption` 却忽略 `OnClick`；`SwitchWithLabel` 在 Loading 态点击文字
+    仍会切换；`Slider` / `RangeSlider` 忽略 `AriaLabel`；`DecimalInput` / `Calendar` /
+    `TokenField` / `EditableText` 忽略 `AriaLabel`；`TextInputBuffer` / `TextAreaBuffer`
+    忽略 `Placeholder`。
+  - `NumberInput`：清除按钮把值置为 0，`NumberRange` 不含 0 时清出越界值（现在清到
+    区间内最近边界）；`Invalid` / `Warning` 只在悬停或聚焦时可见（现在静态可见，与
+    TextInput 一致）；补 `OnSubmit`。Buffer 两个输入框同样补齐静态校验描边。
+  - `Markdown` 不跳过 nil 选项（违反包级 nil 契约）。
+  - `StepsStatus` 的 `StepWait` / `StepProcess` / `StepFinish` 曾是静默空操作，现在都
+    作用于当前步；`StepsError(i)` 的 godoc 写明只在该步为当前步时生效。
+  - `PasswordInput` 的 godoc 承诺「后传的 InputSuffix 生效」，实际内置眼睛按钮永远
+    覆盖调用方的后缀：现在调用方的 `InputSuffix` 可以替换眼睛按钮。
+  - `TableBordered` 与 `TableRender` 同用时单元格竖线丢失。
+  - 图标 `More` 的子元素带硬编码 `fill="#333"`，暗色主题下几乎不可见：修正常量，
+    `tools/genicons` 改为剥离子元素填充色，并修正其写错的 `package icon` 包名；
+    新增守卫测试断言所有图标常量不含硬编码填充色。
 - **发版前全仓逐文件复核（1.0 冻结前的最后一轮代码质量修复）**：对 `ant/` 全部
   51 个非测试源文件及 `internal/` 逐个通读复核，修复项：
   - 构建期全局状态残留：`ant.Form` 的 `formItemInvalid`、`Accordion` 弹栈、
@@ -32,11 +84,26 @@
     `CloseCircleFilled`（与其余输入类控件一致），对应截图基线需 `make baselines`
     重拍后方可通过像素回归。
   - 记录但未修（避免行为/基线变化，v2 处理）：`qrcode.go` 的 `qrCache` 按
-    内容字符串无上限增长，动态内容场景存在内存增长风险（`svgCache` /
-    `scaleCache` 有界，可接受）。
+    内容字符串无上限增长，动态内容场景存在内存增长风险（`svgCache` 以进程内
+    不可变的图标常量为键，有界）。
 
 ### 文档
 
+- **第五轮 API 复核的 godoc 修正**（约 40 处，均为注释与实现不符）：`Card` 示例
+  实参顺序错误、`TableRender` / `TableOf` 示例调用了不存在的 `ant.Text`、
+  `Popover` / `Drawer` / `Tour` 示例用 view 函数内的局部变量保存 open（即时模式下
+  每帧重置）、`ModalOnOk` 的关闭顺序、`TextCopyable` 的出现时机、`BorderBeam` /
+  `Masonry` 冒称 antd 组件、`ColorPicker` / `Row` / `Spinner` / `DecimalInput` 补与
+  原生同名控件的差异声明、`Combobox` / `Autocomplete` / `SelectSearch` 的分工与
+  `OnChange` 触发时机、`Tabs` 不渲染内容面板与互斥选项、`FlexWrap` 纵向无效、
+  `Pagination` 的 `total` 随 `PageSize` 改变含义、`TablePageSize` 须与 `TableCurrent`
+  成对、`TreeNode.Key` 唯一性、`TreeAllExpanded` 的简化语义、`NumberRange` /
+  `NumberStep` 对 Slider 不适用、`Icon` 接收的是常量值而非名字符串、
+  `FormItem` 不存在的「三档尺寸」、`SpaceVertical` 重复注释、`FormItemRequired`
+  同时是校验规则、`TimelineColor` / `StepStatus` 为何不复用 `ant.Status`、
+  `PresetName` 与 `Preset` 无关、`Apply` 的根背景与 toast 视口说明等。
+  `ant/doc.go` 约定段补记：事件选项名跟随 antd prop、条目字段跟随 antd、返回值
+  可能是包裹容器、枚举常量前缀的例外。
 - **逐示例截图补全（1408 张）**：此前固定 480×360 画布，12 个示例被裁掉一部分（「四种结果页」只看得到第一张、「按钮颜色与变体」缺最后几行、「日期范围」「总数与页长」右侧被切），54 个弹出类示例的截图里只有触发按钮（对话框 / 抽屉 / 轻提示 / 通知 / 气泡 / 引导 / 下拉 / 日期 / 取色 / 自动补全 / 提及 / 图片预览 / 折叠展开），5 个含加载动画的示例没有截图。`TestControlScreenshots` 改为：画布按内容自适应（宽 480 起、高 360 起，放不下时加宽 / 加高，铺满与固定定位的示例除外）；弹出类示例按 `controlInteractions` 表先点开触发器（找不到目标直接失败）；用 `ui.TesterOptions{Now}` 固定时钟，动画示例进基线。顺带修正 `animated` 表里 RemoteImage 的分组名笔误（「原生补全」→「原生补充」，此前从未生效，其占位态截图一直在基线里）。`tools/docsite` 改为从 PNG 读实际尺寸写 `<img width height>`；各文档的基线计数同步为 1408。
 - **README 截图重拍（2 倍像素密度）**：`docs/images/` 四张图全部按当前 Gallery 重新生成——`home.png`（组件总览）、`gallery.png`（Button 页，亮色，展开第一张卡片的代码）、`gallery-dark.png`（Alert 页，暗色）、`quickstart.png`（最小示例）。此前的截图是旧版 Gallery（99 个控件 / 无工具条），且暗色图出现「内容是 Alert、侧栏高亮 Button」的错位。`TestWriteDocsScreenshots` 改为：每张图独立 `Gallery`（状态不串图）、注册清单复用 `registerAllDemos`（与 `main.go` 一致，含 Theme 分组）、`Tester.SetScale(2)` 以 2 倍像素密度渲染（1280×800 DIP → 2560×1600 PNG，`WRITE_DOCS_SCALE` 可覆盖）、`png.BestCompression` 压缩。英文 README 新增 Screenshots 一节，中英文图注按实际内容改写。
 

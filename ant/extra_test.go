@@ -107,6 +107,20 @@ func TestTransferMoveItems(t *testing.T) {
 	if !hasA {
 		t.Errorf("右列缺少 a：%v", saved)
 	}
+	// 调用方程序化重置 *right：下一帧应以此为准（此前只在首帧读取，重置被忽略）。
+	right = nil
+	tt.Frame()
+	if err := tt.Click("选项 A"); err != nil {
+		t.Fatalf("重置后点击左列行失败: %v", err)
+	}
+	tt.Frame()
+	if err := tt.Click("移到右侧"); err != nil {
+		t.Fatalf("点击移动按钮失败: %v", err)
+	}
+	tt.Frame()
+	if len(saved) != 1 || saved[0] != "a" {
+		t.Errorf("重置后再移入 a：右列 = %v, want [a]", saved)
+	}
 }
 
 func TestCarouselSwitchPage(t *testing.T) {
@@ -302,6 +316,44 @@ func TestTreeSelectChoose(t *testing.T) {
 	}
 	if !tt.HasText("北京") {
 		t.Error("触发器未显示选中节点")
+	}
+}
+
+// TestTreeSelectBranchExpandsWithoutSelecting 点击分支只展开、不选中也不关闭
+// 浮层（曾把分支选中并立即收起，二级节点无法点到）。
+func TestTreeSelectBranchExpandsWithoutSelecting(t *testing.T) {
+	selected := ""
+	nodes := []ant.TreeNode{
+		{Label: "研发部", Key: "rd", Children: []ant.TreeNode{
+			{Label: "前端组", Key: "fe"},
+		}},
+	}
+	view := func(c *ui.Context) {
+		ant.Apply(c, ant.Light())
+		ant.TreeSelect(c, &selected, nodes, ant.Placeholder("选择部门"))
+	}
+	tt := ui.NewTester(view, 400, 240)
+	tt.Frame()
+	if err := tt.Click("选择部门"); err != nil {
+		t.Fatalf("点击触发器失败: %v", err)
+	}
+	tt.Frame()
+	if err := tt.Click("研发部"); err != nil {
+		t.Fatalf("点击分支失败: %v", err)
+	}
+	tt.Frame()
+	if selected != "" {
+		t.Fatalf("点击分支不应选中：selected = %q", selected)
+	}
+	if !tt.HasText("前端组") {
+		t.Fatal("点击分支后应展开子节点并保持浮层打开")
+	}
+	if err := tt.Click("前端组"); err != nil {
+		t.Fatalf("点击子节点失败: %v", err)
+	}
+	tt.Frame()
+	if selected != "fe" {
+		t.Errorf("selected = %q, want fe", selected)
 	}
 }
 

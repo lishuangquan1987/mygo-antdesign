@@ -9,21 +9,27 @@ import (
 )
 
 // SelectSearch 可搜索下拉（antd Select showSearch）：键入关键字过滤候选，
-// 只能选中候选之一（与 Combobox 的差别是值受限）：
+// 只能选中候选之一（与 Combobox 的差别是值受限）。*selected 是唯一真源：调用方
+// 程序化改值会同步到触发器与过滤关键字。共享选项 Size / Disabled / OnChange /
+// Placeholder / AriaLabel / Invalid（含 Warning）可用；Loading / AllowClear /
+// OnClick 不生效：
 //
 //	var city string
 //	ant.SelectSearch(c, &city, []string{"北京", "上海", "广州"})
 func SelectSearch(c *ui.Context, selected *string, options []string, opts ...ControlOption) ui.Element {
 	cfg := &controlConfig{}
-	for _, o := range opts {
-		if o != nil {
-			o(cfg)
-		}
-	}
+	applyOptions(cfg, opts)
 	t := c.Theme()
 
 	host := ui.Row(c)
 	query := ui.Local(host, "ant.selectsearch.query", func() string { return *selected })
+	// *selected 是唯一真源：调用方程序化改值（与上一帧记录不同）时同步到
+	// 输入框，否则首帧之后再也不会读取 *selected。
+	lastSel := ui.Local(host, "ant.selectsearch.last", func() string { return *selected })
+	if *selected != *lastSel {
+		*query = *selected
+		*lastSel = *selected
+	}
 	before := *selected
 
 	label := loc().SelectSearchLabel
@@ -119,6 +125,7 @@ func SelectSearch(c *ui.Context, selected *string, options []string, opts ...Con
 	if chosen, ok := cb.Chosen(); ok {
 		*selected = chosen
 		*query = chosen
+		*lastSel = chosen
 		if chosen != before && cfg.onChg != nil {
 			cfg.onChg()
 		}

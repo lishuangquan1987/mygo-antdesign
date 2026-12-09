@@ -48,6 +48,69 @@ func TestNativeWrappersRender(t *testing.T) {
 	}
 }
 
+// TestLinkOnClick Link 收 ControlOption，OnClick 须在跳转前生效（曾被静默忽略）。
+func TestLinkOnClick(t *testing.T) {
+	fired := 0
+	view := func(c *ui.Context) {
+		ant.Apply(c, ant.Light())
+		ant.Link(c, "查看文档", "https://example.com", ant.OnClick(func() { fired++ }))
+	}
+	tt := ui.NewTester(view, 320, 80)
+	tt.Frame()
+	if err := tt.Click("查看文档"); err != nil {
+		t.Fatalf("点击链接失败: %v", err)
+	}
+	tt.Frame()
+	if fired != 1 {
+		t.Errorf("OnClick 触发 %d 次, want 1", fired)
+	}
+}
+
+// TestNativeWrapperOnChange 原生薄包装（DecimalInput / TokenField / EditableText）
+// 的 OnChange 经 applyControl 的 Changed() 边沿触发——登记到适用矩阵前先验证。
+func TestNativeWrapperOnChange(t *testing.T) {
+	type probe struct {
+		name  string
+		build func(c *ui.Context, fired *int) ui.Element
+		typed string
+	}
+	amount, tokens, name := "1.00", []string{}, ""
+	probes := []probe{
+		{"DecimalInput", func(c *ui.Context, f *int) ui.Element {
+			return ant.DecimalInput(c, &amount, ant.OnChange(func() { *f++ }))
+		}, "5"},
+		{"TokenField", func(c *ui.Context, f *int) ui.Element {
+			return ant.TokenField(c, &tokens, nil, ant.OnChange(func() { *f++ }))
+		}, "go"},
+		{"EditableText", func(c *ui.Context, f *int) ui.Element {
+			return ant.EditableText(c, &name, ant.OnChange(func() { *f++ }))
+		}, "x"},
+	}
+	for _, p := range probes {
+		t.Run(p.name, func(t *testing.T) {
+			fired := 0
+			view := func(c *ui.Context) {
+				ant.Apply(c, ant.Light())
+				ui.Column(c).Children(func() { p.build(c, &fired) })
+			}
+			tt := ui.NewTester(view, 320, 80)
+			tt.Frame()
+			tt.ClickAt(40, 16)
+			if p.name == "EditableText" {
+				// 原生 ui.EditableText：聚焦后按 Enter 才进入编辑。
+				tt.Key(0, ui.KeyEnter)
+			}
+			tt.Type(p.typed)
+			// TokenField / EditableText 的值在按 Enter 时提交。
+			tt.Key(0, ui.KeyEnter)
+			tt.Frame()
+			if fired == 0 {
+				t.Errorf("%s: 键入后 OnChange 未触发", p.name)
+			}
+		})
+	}
+}
+
 func TestPopoverOpens(t *testing.T) {
 	open := false
 	view := func(c *ui.Context) {

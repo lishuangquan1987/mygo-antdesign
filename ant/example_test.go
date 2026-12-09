@@ -143,7 +143,7 @@ func ExampleSelect() {
 }
 
 // 多选下拉：选中项以标签形式排在触发器内，点标签上的 × 单独移除，
-// SelectMaxCount 可限制上限。
+// SelectMultiMaxCount 可限制上限。
 func ExampleSelectMulti() {
 	tags := []string{}
 	calls := 0
@@ -151,7 +151,7 @@ func ExampleSelectMulti() {
 		ant.Apply(c, ant.Light())
 		ant.SelectMulti(c, &tags, []string{"前端", "后端", "设计"},
 			ant.Placeholder("选择岗位"),
-			ant.SelectMaxCount(2),
+			ant.SelectMultiMaxCount(2),
 			ant.OnChange(func() { calls++ }))
 	}
 	tt := ui.NewTester(view, 360, 320)

@@ -141,27 +141,31 @@ func RichText(c *ui.Context, spans ...ui.Span) ui.Element {
 }
 
 // SVGIcon 渲染调用方自己解析的 *ui.SVG（antd Icon 的「自定义 SVG 组件」场景，
-// 无独立 antd 控件）。内置图标请用 ant.Icon(c, ant.IconXxx, ant.IconSizeDIP(size))。
+// 无独立 antd 控件）。与原生 ui.Icon(c, *ui.SVG) 等价，仅因包内 Icon 留给
+// antd 内置图标常量而另名。内置图标请用 Icon(c, Search, IconSizeDIP(20))。
 func SVGIcon(c *ui.Context, svg *ui.SVG) ui.Element {
 	return ui.Icon(c, svg)
 }
 
 // TextInputBuffer 大文本单行输入（无 antd 对应物）：绑定索引化的 *ui.TextBuffer，
-// 适合百万行级文档的局部编辑；外观复用 Input 的外框、悬停与焦点环：
+// 适合百万行级文档的局部编辑；外观复用 Input 的外框、悬停与焦点环。
+// 共享选项中 Size / Disabled / OnChange / AriaLabel / Invalid（含 Warning）
+// 生效；Placeholder / AllowClear / Loading / OnClick 与 InputMaxLength /
+// InputPrefix / InputSuffix / InputAddon* 暂不支持：
 //
 //	buf := ui.NewTextBuffer("…")
 //	ant.TextInputBuffer(c, buf)
 func TextInputBuffer(c *ui.Context, value *ui.TextBuffer, opts ...ControlOption) ui.Element {
 	cfg := &controlConfig{size: internal.SizeMiddle}
-	for _, o := range opts {
-		if o != nil {
-			o(cfg)
-		}
-	}
+	applyOptions(cfg, opts)
 	t := c.Theme()
 
 	build := func(c *ui.Context) ui.Element {
 		el := inputFrame(c, t, cfg)
+		if st := inputEffectiveStatus(cfg.inputStatus()); st != "" && !cfg.disabled && !el.Hovered() {
+			// 校验态静态描边，与 TextInput 一致。
+			el.Border(1, inputStatusBase(t, st))
+		}
 		var inp ui.Element
 		el.Children(func() {
 			inp = ui.TextInputBuffer(c, value).Grow(1).Background(t.Surface).
@@ -185,14 +189,11 @@ func TextInputBuffer(c *ui.Context, value *ui.TextBuffer, opts ...ControlOption)
 }
 
 // TextAreaBuffer 大文本多行输入（无 antd 对应物）：绑定 *ui.TextBuffer，
-// 外观复用 TextArea 的外框、悬停与焦点环；antd 没有这种性能变体。
+// 外观复用 TextArea 的外框、悬停与焦点环；antd 没有这种性能变体。共享选项
+// 的生效范围同 TextInputBuffer，另支持 TextAreaRows。
 func TextAreaBuffer(c *ui.Context, value *ui.TextBuffer, opts ...ControlOption) ui.Element {
 	cfg := &controlConfig{size: internal.SizeMiddle}
-	for _, o := range opts {
-		if o != nil {
-			o(cfg)
-		}
-	}
+	applyOptions(cfg, opts)
 	t := c.Theme()
 
 	rows := cfg.rows
@@ -224,10 +225,16 @@ func TextAreaBuffer(c *ui.Context, value *ui.TextBuffer, opts ...ControlOption) 
 		if cfg.label != "" {
 			inp.Label(cfg.label)
 		}
+		if cfg.ph != "" {
+			inp.Placeholder(cfg.ph).PlaceholderColor(inputPlaceholderColor(t, cfg))
+		}
 	})
 	el.Disabled(cfg.disabled).DimDisabled(false)
 	if cfg.readonly {
 		el.ReadOnly(true)
+	}
+	if st := inputEffectiveStatus(cfg.inputStatus()); st != "" && !cfg.disabled && !el.Hovered() {
+		el.Border(1, inputStatusBase(t, st))
 	}
 	if !cfg.disabled && inp.Focused() {
 		inputFocusRing(el, t, cfg)

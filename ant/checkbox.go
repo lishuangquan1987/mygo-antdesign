@@ -14,13 +14,13 @@ import (
 //
 //	var agree bool
 //	ant.Checkbox(c, &agree, "同意协议", ant.OnChange(app.validate))
+//
+// 共享选项中 Disabled / OnChange 生效；Checkbox 无尺寸档与独立朗读名（文字即
+// 朗读名），Size / Loading / Placeholder / AllowClear / AriaLabel / Invalid / OnClick
+// 不生效。CheckboxState / CheckboxGroup / Radio 同此。
 func Checkbox(c *ui.Context, checked *bool, label string, opts ...ControlOption) ui.Element {
 	cfg := &controlConfig{}
-	for _, o := range opts {
-		if o != nil {
-			o(cfg)
-		}
-	}
+	applyOptions(cfg, opts)
 	if checkboxGroupDisabled.Load() > 0 {
 		// antd Checkbox.Group disabled：整组生效，子项无需再传 Disabled。
 		cfg.disabled = true
@@ -104,11 +104,7 @@ func checkboxFace(c *ui.Context, t *ui.Theme, cfg *controlConfig, checked, mixed
 //	ant.CheckboxState(c, &all, "全选")
 func CheckboxState(c *ui.Context, state *ui.CheckState, label string, opts ...ControlOption) ui.Element {
 	cfg := &controlConfig{}
-	for _, o := range opts {
-		if o != nil {
-			o(cfg)
-		}
-	}
+	applyOptions(cfg, opts)
 	t := c.Theme()
 	row := ui.CheckboxStateBase(c, state).Gap(t.Space(2)).AlignItems(ui.Center)
 	row.Children(func() {
@@ -140,11 +136,7 @@ var checkboxGroup struct {
 //	})
 func CheckboxGroup(c *ui.Context, label string, fn func(), opts ...ControlOption) ui.Element {
 	cfg := &controlConfig{}
-	for _, o := range opts {
-		if o != nil {
-			o(cfg)
-		}
-	}
+	applyOptions(cfg, opts)
 	t := c.Theme()
 	wrap := ui.Column(c).FillWidth().Gap(t.Space(1)).Padding(t.Space(1), 0, 0, 0)
 	// 子项状态指针跨帧稳定：上一帧登记的指针与本帧相同，主框按其绘制，
@@ -243,11 +235,7 @@ func RadioGroup(c *ui.Context, fn func()) ui.Element {
 // 禁用色文字），可交互性仍由 Disabled 保证。
 func Radio[T comparable](c *ui.Context, selected *T, value T, label string, opts ...ControlOption) ui.Element {
 	cfg := &controlConfig{}
-	for _, o := range opts {
-		if o != nil {
-			o(cfg)
-		}
-	}
+	applyOptions(cfg, opts)
 	t := c.Theme()
 
 	on := *selected == value

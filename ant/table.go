@@ -13,7 +13,8 @@ import (
 
 // TableColumn 表格列定义（antd Table 的 columns）。
 type TableColumn struct {
-	// Title 表头文字；ID 标识列（排序/布局），留空时用 Title。
+	// Title 表头文字。
+	// ID 标识列（排序回调 TableOnSort 的参数 / 布局），留空时用 Title。
 	Title string
 	ID    string
 	// Width 列宽（DIP），0 表示与其他列分摊剩余空间。
@@ -46,7 +47,6 @@ type tableConfig struct {
 	size         internal.SizeKind
 	bordered     bool
 	emptyText    string
-	emptySet     bool
 	summary      func()
 }
 
@@ -59,7 +59,7 @@ func TableSummary(fn func()) TableOption {
 // TableEmpty 无数据时的占位文案（antd locale.emptyText / custom-empty）；
 // 传空串表示用默认「暂无数据」。
 func TableEmpty(text string) TableOption {
-	return func(c *tableConfig) { c.emptyText, c.emptySet = text, true }
+	return func(c *tableConfig) { c.emptyText = text }
 }
 
 // TableSize 表格尺寸档（antd size）：小档收紧单元格内边距，大档放宽。
@@ -89,14 +89,15 @@ func cellPad(t *ui.Theme, s internal.SizeKind) (float32, float32) {
 //	    if col == 1 {
 //	        return ant.Tag(c, rows[row][col], ant.TagSuccess())
 //	    }
-//	    return ant.Text(c, rows[row][col])
+//	    return ui.Text(c, rows[row][col])
 //	}))
 func TableRender(fn func(c *ui.Context, row, col int) ui.Element) TableOption {
 	return func(c *tableConfig) { c.render = fn }
 }
 
-// TablePageSize 每页行数（antd pagination.pageSize）；需与 TableCurrent 同用，
-// 未传 TableCurrent 时不分页（全部行直接展示）。
+// TablePageSize 每页行数（antd pagination.pageSize）。必须与 TableCurrent 成对
+// 使用：只传本选项而不传 TableCurrent 时不会分页（全部行直接展示），分页器
+// 也不出现。
 func TablePageSize(pageSize int) TableOption {
 	return func(c *tableConfig) { c.pageSize = pageSize }
 }
@@ -386,6 +387,10 @@ func Table(c *ui.Context, columns []TableColumn, rows [][]string, opts ...TableO
 								cell.Grow(1)
 							}
 							applyCellAlign(cell, columns[col].Align)
+							// 单元格间竖线对自定义渲染同样生效（TableBordered 的承诺）。
+							if cfg.bordered && col > 0 {
+								cell.Border(1, t.Border).BorderWidth(0, 0, 0, 1)
+							}
 							cell.Children(func() { cfg.render(c, idx, col) })
 							continue
 						}
@@ -623,7 +628,7 @@ type TableRow[T any] struct {
 //	    {Key: "u1", Cells: []string{"张三", "北京"}, Value: user{"张三", "北京"}},
 //	}
 //	ant.TableOf(c, cols, rows, ant.TableRender(func(c *ui.Context, row, col int) ui.Element {
-//	    return ant.Text(c, rows[row].Value.city)
+//	    return ui.Text(c, rows[row].Value.city)
 //	}), ant.TableSelectionOf(&chosen))
 func TableOf[T any](c *ui.Context, columns []TableColumn, rows []TableRow[T], opts ...TableOption) ui.Element {
 	strs := make([][]string, len(rows))

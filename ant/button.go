@@ -8,19 +8,6 @@ import (
 	"github.com/lishuangquan1987/mygo-antdesign/internal"
 )
 
-// buttonType 对齐 antd Button 的 type（语法糖：type 映射到 color × variant）。
-// 没有公开选项直接接收它（type 由 Primary / Dashed / ButtonText / ButtonLink
-// 语法糖设置），故不导出。
-type buttonType string
-
-const (
-	typeDefault buttonType = "default"
-	typePrimary buttonType = "primary"
-	typeDashed  buttonType = "dashed"
-	typeText    buttonType = "text"
-	typeLink    buttonType = "link"
-)
-
 // SizeKind 控件尺寸档（antd size）。提供 Small / Middle / Large 常量
 // （antd 6.3 起把 middle 更名为 medium，取值含义不变）。
 type SizeKind = internal.SizeKind
@@ -74,22 +61,22 @@ const (
 
 // Primary 主按钮（antd type="primary"，等价 VariantSolid + ColorPrimary）。
 func Primary() ControlOption {
-	return func(c *controlConfig) { c.typ = typePrimary; c.variant = VariantSolid; c.color = ColorPrimary }
+	return func(c *controlConfig) { c.variant = VariantSolid; c.color = ColorPrimary }
 }
 
 // Dashed 虚线按钮（antd type="dashed"，等价 VariantDashed）。
 func Dashed() ControlOption {
-	return func(c *controlConfig) { c.typ = typeDashed; c.variant = VariantDashed }
+	return func(c *controlConfig) { c.variant = VariantDashed }
 }
 
 // ButtonText 文字按钮（antd type="text"，等价 VariantText）。
 func ButtonText() ControlOption {
-	return func(c *controlConfig) { c.typ = typeText; c.variant = VariantText }
+	return func(c *controlConfig) { c.variant = VariantText }
 }
 
 // ButtonLink 链接按钮（antd type="link"，等价 VariantLink + ColorPrimary）。
 func ButtonLink() ControlOption {
-	return func(c *controlConfig) { c.typ = typeLink; c.variant = VariantLink; c.color = ColorPrimary }
+	return func(c *controlConfig) { c.variant = VariantLink; c.color = ColorPrimary }
 }
 
 // ButtonColor 设置按钮色彩（antd color 属性）。与 ButtonVariant 组合可派生
@@ -110,11 +97,12 @@ func Danger() ControlOption { return func(c *controlConfig) { c.danger = true } 
 // Size 设置尺寸档。
 func Size(s SizeKind) ControlOption { return func(c *controlConfig) { c.size = s } }
 
-// Loading 加载态：禁点、整颗按钮 65% 不透明度并在文字前显示加载指示
-// （antd loading）。
+// Loading 加载态（antd loading）：禁点。Button 整颗按钮 65% 不透明度并在文字前
+// 显示加载指示；Switch 在滑块内显示旋转指示。其余收 ControlOption 的控件暂不支持。
 func Loading(b bool) ControlOption { return func(c *controlConfig) { c.loading = b } }
 
-// Disabled 禁用（antd 禁用配色：浅灰底、25% 文字、灰描边）。
+// Disabled 禁用（antd disabled）。按钮为 antd 禁用配色（浅灰底、25% 文字、
+// 灰描边），其余控件各自按 antd 的禁用态绘制。
 func Disabled(b bool) ControlOption { return func(c *controlConfig) { c.disabled = b } }
 
 // Block 宽度撑满父容器（antd block）。
@@ -145,9 +133,10 @@ func ButtonIconPlacement(p ButtonIconPlacementKind) ControlOption {
 // autoInsertSpace，默认 true）。只对无图标的描边 / 实底 / 填充按钮生效。
 func ButtonAutoInsertSpace(b bool) ControlOption { return func(c *controlConfig) { c.insertSp = b } }
 
-// OnClick 点击回调。MyGo v0.10.0 的 Element 只有 Clicked() 帧内查询，
-// 这里用 ui.Local 记录上一帧状态、以上升沿触发，语义对齐 React 的
-// onClick：一次点击只触发一次。
+// OnClick 点击回调，目前仅 Button 与 Link 读取（其余收 ControlOption 的控件
+// 暂不支持，见 option_matrix_test.go）。MyGo v0.10.0 的 Element 只有
+// Clicked() 帧内查询，这里用 ui.Local 记录上一帧状态、以上升沿触发，语义
+// 对齐 React 的 onClick：一次点击只触发一次。
 func OnClick(fn func()) ControlOption { return func(c *controlConfig) { c.onClick = fn } }
 
 // rxTwoCNChar 与 antd 一致：恰好两个 CJK 统一表意文字。
@@ -162,16 +151,14 @@ var rxTwoCNChar = regexp.MustCompile(`^[\x{4e00}-\x{9fa5}]{2}$`)
 //
 // 默认 type=default / variant=outlined / size=middle；推荐按
 // type → shape → size → loading → disabled 的顺序设置选项（同 antd）。
+// 共享选项中 Size / Disabled / Loading / AriaLabel 与 OnClick 生效；
+// OnChange 不是按钮语义（用 OnClick），Placeholder / AllowClear / Invalid 不生效。
 func Button(c *ui.Context, label string, opts ...ControlOption) ui.Element {
 	cfg := &controlConfig{
-		typ: typeDefault, variant: VariantOutlined, color: ColorDefault,
+		variant: VariantOutlined, color: ColorDefault,
 		size: internal.SizeMiddle, insertSp: true, iconPos: IconPlacementStart,
 	}
-	for _, o := range opts {
-		if o != nil {
-			o(cfg)
-		}
-	}
+	applyOptions(cfg, opts)
 
 	t := c.Theme()
 	// danger 优先于 color（antd：danger 标志使按钮呈红色语义）。

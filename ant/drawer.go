@@ -28,8 +28,8 @@ func DrawerClosable(b bool) DrawerOption {
 // Drawer 抽屉（antd Drawer）：从窗口右侧滑入的面板，带遮罩、标题栏与
 // 可滚动内容区。open 由调用方持有，点遮罩或 Esc 关闭：
 //
-//	var open bool
-//	ant.Drawer(c, &open, "设置", func() {
+//	app.drawerOpen = false // 跨帧存活的状态（App 字段）
+//	ant.Drawer(c, &app.drawerOpen, "设置", func() {
 //	    ant.Paragraph(c, "抽屉内容")
 //	}, ant.DrawerWidth(80))
 func Drawer(c *ui.Context, open *bool, title string, body func(), opts ...DrawerOption) ui.Element {

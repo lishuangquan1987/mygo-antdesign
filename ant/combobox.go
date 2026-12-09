@@ -11,10 +11,16 @@ import (
 // Combobox 可输入下拉（antd Combobox）：点击触发器展开全部候选，候选按原顺序
 // 列出、不过滤；键入的自由文本保留在 *selected，值不限于候选之一。与原生
 // ui.Combobox 的差异：原生按输入前缀过滤候选并在失焦时回退到已选项，ant 不过滤、
-// 不回退；需要按输入过滤候选请用 Autocomplete。
+// 不回退；需要按输入过滤候选请用 Autocomplete。三个可键入的下拉的分工：
+// SelectSearch 值限于候选、按输入过滤；Combobox 值不限、不过滤；Autocomplete
+// 值不限、按输入过滤。三者的 OnChange 都只在候选被选中（点选或回车）时触发，
+// 键入自由文本不触发。
 //
 //	var q string
-//	ant.Combobox(c, &q, []string{"重启服务", "重启网关"}, ant.OnChange(app.suggest))
+//	ant.Combobox(c, &q, []string{"重启服务", "重启网关"}, ant.OnChange(app.picked))
+//
+// 共享选项 Size / Disabled / OnChange / Placeholder / AriaLabel / Invalid（含
+// Warning）可用；Loading / AllowClear / OnClick 不生效。
 func Combobox(c *ui.Context, selected *string, options []string, opts ...ControlOption) ui.Element {
 	return comboboxCore(c, selected, options, opts)
 }
@@ -23,11 +29,7 @@ func Combobox(c *ui.Context, selected *string, options []string, opts ...Control
 // 候选面板（Select 同款观感），键入文本保留在 *selected。
 func comboboxCore(c *ui.Context, selected *string, options []string, opts []ControlOption) ui.Element {
 	cfg := &controlConfig{}
-	for _, o := range opts {
-		if o != nil {
-			o(cfg)
-		}
-	}
+	applyOptions(cfg, opts)
 	t := c.Theme()
 
 	before := *selected
@@ -91,7 +93,9 @@ func comboboxCore(c *ui.Context, selected *string, options []string, opts []Cont
 //	ant.Autocomplete(c, &app.city, []string{"北京", "上海", "广州"})
 //
 // 基于自绘的 Combobox 触发器与候选面板（与 Select 同款观感）；键入的
-// 自由文本保留在 *value，不限于候选之一。
+// 自由文本保留在 *value，不限于候选之一。OnChange 只在候选被选中时触发，
+// 键入自由文本不触发；需要按输入动态给建议，请在每帧按 *value 重新计算
+// suggestions 切片。共享选项生效范围同 Combobox。
 func Autocomplete(c *ui.Context, value *string, suggestions []string, opts ...ControlOption) ui.Element {
 	q := strings.ToLower(strings.TrimSpace(*value))
 	filtered := suggestions

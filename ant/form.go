@@ -167,7 +167,9 @@ func (r FormRule) validate(v string) string {
 	return ""
 }
 
-// FormItemRequired 显示必填标记「*」（antd required，红色）。
+// FormItemRequired 显示必填标记「*」（antd required，红色）。同时提供
+// FormItemValue 时还执行必填校验：值为空显示「必填」错误文案（antd 中
+// required 属于 rules）。
 func FormItemRequired() FormItemOption {
 	return func(c *formItemConfig) { c.required = true }
 }
@@ -217,7 +219,7 @@ func FormItemDepends(deps map[string]func() string, fn func(cur string, deps map
 }
 
 // FormItem 表单项（antd Form.Item，纵向布局）：标签（+ 红色必填星号）+
-// 控件（+ 帮助/错误文字），项间距 24px，支持三档尺寸下的字号与间距：
+// 控件（+ 帮助/错误文字），项间距 24px：
 //
 //	ant.FormItem(c, "用户名", func() { ant.TextInput(c, &app.name) })
 func FormItem(c *ui.Context, label string, fn func(), opts ...FormItemOption) ui.Element {

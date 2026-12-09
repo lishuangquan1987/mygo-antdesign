@@ -331,7 +331,7 @@ func Demo() samples.WidgetDemo {
 			},
 			{
 				Title:       "校验状态",
-				Description: "Invalid(true) / InputWarning 把描边与焦点环切换为错误 / 警告色（antd status）。",
+				Description: "Invalid(true) / Warning 把描边与焦点环切换为错误 / 警告色（antd status）。",
 				Code:        samples.Extract(demoSrc, "inputstatus"),
 				View:        InputStatusDemo,
 				Page:        "TextInput",
@@ -1154,7 +1154,7 @@ func InputStatusDemo(c *ui.Context) {
 	warn := ui.Local(col, "ant.sample.input.status.warn", func() string { return "Warning" })
 	col.Children(func() {
 		ant.TextInput(c, err, ant.Placeholder("请输入邮箱"), ant.Invalid(true))
-		ant.TextInput(c, warn, ant.InputWarning())
+		ant.TextInput(c, warn, ant.Warning())
 	})
 }
 

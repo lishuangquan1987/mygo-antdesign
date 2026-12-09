@@ -10,7 +10,8 @@ import (
 
 // DateInput 日期选择框（antd DateInput）。date 由调用方持有（即时模式），
 // 选项复用 ControlOption（Size / Disabled / InputReadOnly / OnChange / OnSubmit /
-// AriaLabel 生效；Invalid / InputWarning / AllowClear 对原生自绘的日期框暂不生效）：
+// AriaLabel 生效；Loading / Invalid / Warning / Placeholder / AllowClear 对原生
+// 自绘的日期框暂不生效）：
 //
 //	var birthday time.Time
 //	ant.DateInput(c, &birthday, ant.OnChange(app.validate))
@@ -29,7 +30,8 @@ func TimeInput(c *ui.Context, tm *time.Time, opts ...ControlOption) ui.Element {
 
 // DateRangePicker 日期范围选择（antd RangePicker 的轻量实现）：两个日期
 // 输入框并排、中缝箭头分隔，start > end 时自动交换起止。opts 同时作用于两端
-// （AriaLabel / Placeholder 两端相同，任一端变化都触发 OnChange）：
+// （AriaLabel / Size / Disabled / OnChange 两端相同，任一端变化都触发 OnChange；
+// Placeholder 暂不生效）：
 //
 //	var from, to time.Time
 //	ant.DateRangePicker(c, &from, &to, ant.OnChange(app.query))

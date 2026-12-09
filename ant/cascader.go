@@ -41,7 +41,8 @@ func (n CascaderNode) cascaderValue() string {
 //	    {Label: "广东", Children: []ant.CascaderNode{{Label: "广州"}}},
 //	}, ant.OnChange(func() { app.load(app.region) }))
 //
-// 共享选项 Size / Disabled / Placeholder / AllowClear / AriaLabel / Invalid 均可用。
+// 共享选项 Size / Disabled / OnChange / Placeholder / AllowClear / AriaLabel /
+// Invalid（含 Warning）可用；Loading / OnClick 不生效。
 func Cascader(c *ui.Context, path *[]string, nodes []CascaderNode, opts ...ControlOption) ui.Element {
 	cfg := &controlConfig{}
 	applyOptions(cfg, opts)
@@ -53,7 +54,7 @@ func Cascader(c *ui.Context, path *[]string, nodes []CascaderNode, opts ...Contr
 	idx := ui.Local(host, "ant.extra.cascader.idx", func() []int { return nil })
 
 	// 触发器本身作为浮层的 anchor（保证浮层紧贴触发器下方）。
-	trigger := triggerBox(c, t, triggerPathText(*path, nodes, cfg.controlPlaceholder()), len(*path) == 0, cfg, func() {
+	trigger := triggerBox(c, t, triggerPathText(*path, nodes, cfg.placeholder()), len(*path) == 0, cfg, func() {
 		*path = nil
 		*idx = nil
 		if cfg.onChg != nil {

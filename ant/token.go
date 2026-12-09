@@ -85,8 +85,9 @@ const (
 // 请一律用工厂。
 func Default(opts ...ThemeOption) *AntToken { return Light(opts...) }
 
-// WithPrimary 设置品牌主色（antd colorPrimary）。色阶（hover、pressed、
-// 选中、焦点环）由桥接层的 WithAccent 自动派生。
+// WithPrimary 设置品牌主色（antd colorPrimary）。交互色阶（hover、pressed、
+// 选中底色、焦点环）在桥接时由 palette.go 派生：主色是 antd 官方预设色时取
+// 官方色板，否则按明暗混合兜底。
 func WithPrimary(c ui.Color) ThemeOption {
 	return func(t *AntToken) { t.Primary = c }
 }

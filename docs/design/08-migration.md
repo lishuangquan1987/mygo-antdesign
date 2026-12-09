@@ -52,10 +52,10 @@ func (app *App) view(c *ui.Context) {
 
 | MyGo 原生 | antd 风格 | 说明 |
 | --- | --- | --- |
-| `ui.TextInput` / `ui.TextArea` | `ant.TextInput(c, *string, opts...)` / `ant.TextArea(c, *string, opts...)` / `ant.PasswordInput(c, *string, opts...)` | 共享 `Placeholder` / `AriaLabel` / `Disabled` / `OnChange` / `OnSubmit` / `AllowClear()` / `Invalid(true)` / `Size`；专属 `InputReadOnly()` / `InputMaxLength(n)` / `InputWarning()` / `InputPrefix(fn)` / `InputSuffix(fn)` / `InputAddonBefore(s)` / `InputAddonAfter(s)`；TextArea 另有 `TextAreaRows(n)` / `TextAreaShowCount()`。大文本用 `TextInputBuffer` / `TextAreaBuffer`（`*ui.TextBuffer`） |
+| `ui.TextInput` / `ui.TextArea` | `ant.TextInput(c, *string, opts...)` / `ant.TextArea(c, *string, opts...)` / `ant.PasswordInput(c, *string, opts...)` | 共享 `Placeholder` / `AriaLabel` / `Disabled` / `OnChange` / `OnSubmit` / `AllowClear()` / `Invalid(true)` / `Size`；专属 `InputReadOnly()` / `InputMaxLength(n)` / `Warning()`（输入类与选择类通用的警告态） / `InputPrefix(fn)` / `InputSuffix(fn)` / `InputAddonBefore(s)` / `InputAddonAfter(s)`；TextArea 另有 `TextAreaRows(n)` / `TextAreaShowCount()`。大文本用 `TextInputBuffer` / `TextAreaBuffer`（`*ui.TextBuffer`） |
 | `ui.TextInput` 组合 | `ant.SearchInput(c, *string, opts...)` | 回车提交（antd Input.Search），可用 `OnSubmit` |
 | `ui.NumberInput` | `ant.NumberInput(c, *float64, opts...)` / `ant.DecimalInput(c, *string, opts...)` | 区间 / 步长走 `NumberRange(lo, hi)` / `NumberStep(step)`（不传区间则不限制）；`DecimalInput` 用 `DecimalBounds(lo, hi, step)` |
-| `ui.Select` | `ant.Select(c, *string, options []string, opts ...ControlOption)` | 同族：`SelectMulti`（`*[]string`，`SelectMaxCount(n)`）/ `SelectSearch` / `SelectGrouped`（`[]SelectGroup`）/ `SelectOf[T]`（`[]SelectItem[T]`）；共享 `Disabled` / `Placeholder` / `OnChange` / `AriaLabel` / `Invalid` 全部生效 |
+| `ui.Select` | `ant.Select(c, *string, options []string, opts ...ControlOption)` | 同族：`SelectMulti`（`*[]string`，`SelectMultiMaxCount(n)`）/ `SelectSearch` / `SelectGrouped`（`[]SelectGroup`）/ `SelectOf[T]`（`[]SelectItem[T]`）；共享 `Disabled` / `Placeholder` / `OnChange` / `AriaLabel` / `Invalid` 全部生效 |
 | `ui.Combobox` | `ant.Combobox(c, *string, options []string, opts ...ControlOption)` | 可输入 + 候选（**不**按键入过滤，要过滤用 `Autocomplete`） |
 | `ui.Autocomplete` | `ant.Autocomplete(c, *string, suggestions []string, opts ...)` | 保留键入内容 + 按输入过滤的候选建议（包含即命中，不区分大小写） |
 | `ui.Mentions` / `ui.TokenField` | `ant.Mentions(c, *string, options []string, opts...)` / `ant.TokenField(c, *[]string, suggestions, opts...)` | `@` 提及 / 标签输入 |
@@ -99,14 +99,14 @@ func (app *App) view(c *ui.Context) {
 | MyGo 原生 | antd 风格 | 说明 |
 | --- | --- | --- |
 | `Row` 组合 | `ant.Alert(c, title string, opts...)` | `AlertType(ant.StatusWarning)` / `AlertDescription(s)` / `AlertClosable()` + `AlertOnClose(fn)` / `AlertShowIcon(b)`（默认显示）/ `AlertBanner()`；语义状态统一用 `ant.Status` |
-| `ui.Modal` / `ui.AlertDialog` | `ant.Modal(c, *bool, title, body func(), opts...)` / `ant.Confirm(c, *bool, title, message, opts ...ModalOption)` | Modal 选项：`ModalOkText` / `ModalCancelText` / `ModalOnOk` / `ModalOnCancel` / `ModalHideCancel()`；`Confirm` 返回 `ui.Element`，确定行为传 `ModalOnOk(fn)` |
+| `ui.Modal` / `ui.AlertDialog` | `ant.Modal(c, *bool, title, body func(), opts...)` / `ant.Confirm(c, *bool, title, message, opts ...ModalOption)` | Modal 选项：`ModalOkText` / `ModalCancelText` / `ModalOnOk` / `ModalOnCancel` / `ModalShowCancel(false)`；`Confirm` 返回 `ui.Element`，确定行为传 `ModalOnOk(fn)` |
 | `c.Toast` / `c.AddToast` | `ant.Message(c, text, ant.MessageType(ant.StatusError))` / `ant.Notify(c, title, description, opts...)` / `ant.Notification(c, *bool, title, description, opts...)` | `Message` 与 `Notify` 都在窗口顶部居中自动消失（`Notify` 可带描述与 `NotifyAction(text, fn)` 操作按钮），二者均返回 key，可 `ant.MessageDismiss(c, key)` 精确关闭、`MessageKey` / `NotifyKey` 就地更新、`MessageDismissAll(c)` 全关；`Notification` 是右上角常驻卡片（受控开关） |
-| `ui.Progress` | `ant.Progress(c, value, opts...)` / `ant.ProgressCircle(c, value, opts...)` | 线形 / 环形；`ProgressHideText()`、`ProgressStatus(ant.StatusSuccess)` |
+| `ui.Progress` | `ant.Progress(c, value, opts...)` / `ant.ProgressCircle(c, value, opts...)` | 线形 / 环形；`ProgressShowText(false)`、`ProgressStatus(ant.StatusSuccess)` |
 | `ui.DialogBase` + 右侧锚定 | `ant.Drawer(c, *bool, title, body, opts...)` | `DrawerWidth(units)` / `DrawerClosable(b)`（默认可关闭） |
 | `ui.Spinner` | `ant.Spinner(c, opts...)` | 指示器 + 提示文字（`SpinnerTip` / `SpinnerCenter()`）；Button 的 Loading 内部也使用它 |
 | `ui.Popover` | `ant.Popover(c, anchor func(), *bool, body func())` / `ant.Tooltip(c, text, anchor func(), opts...)` / `ant.Popconfirm(c, message, trigger, opts...)` | 通用锚定气泡（调用方控制开关）/ 文字提示 / 确认气泡；`PopconfirmTitle` / `PopconfirmOkText` / `PopconfirmCancelText` / `PopconfirmOnConfirm(fn)` / `PopconfirmDanger()` |
 | `el.ContextMenu(fn)` | `ant.ContextMenu(c, target func(), items []ant.ContextMenuItem, opts...)` | 右键 / 菜单键触发；`ant.ContextMenuOnSelect(fn)`；`ContextMenuItem{Danger}` 危险项 |
-| — | `ant.Tour(c, *bool, steps []ant.TourStep, opts...)` / `ant.Watermark(c, text, content)` / `ant.FloatButton(c, opts...)` / `ant.BackTop(c, opts...)` | 漫游指引（`TourCurrent(*int)` / `TourOkText` / `TourSkipText`）、水印、悬浮按钮（`FloatIcon` / `FloatType` / `FloatShape` / `FloatDescription` / `FloatTooltip` / `FloatOnClick(fn)` / `FloatOffset` / `FloatPrimary()` / `FloatDisabled()` / `FloatInline()`） |
+| — | `ant.Tour(c, *bool, steps []ant.TourStep, opts...)` / `ant.Watermark(c, text, content)` / `ant.FloatButton(c, opts...)` / `ant.BackTop(c, opts...)` | 漫游指引（`TourCurrent(*int)` / `TourFinishText` / `TourSkipText`）、水印、悬浮按钮（`FloatIcon` / `FloatType` / `FloatShape` / `FloatDescription` / `FloatTooltip` / `FloatOnClick(fn)` / `FloatOffset` / `FloatPrimary()` / `FloatDisabled()` / `FloatInline()`） |
 | — | `ant.Upload(c, &files, opts...)` | 系统文件对话框 + 原生拖放 + 列表；`files []ant.UploadFile` 由调用方持有；选项：`UploadMultiple()` / `UploadExtensions([]string)` / `UploadAcceptHint(s)` / `UploadMaxCount(n)` / `UploadHint(s)` / `UploadOnChange(fn)` / `UploadOpenDialog(fn)` / `UploadPictureCard()` |
 
 ### 导航与布局
@@ -193,7 +193,7 @@ MyGo 原语是帧内查询（`el.Clicked()` / `el.Changed()`）；antd 包装层
 | `ant.ControlAllowClear` / `ant.InputAllowClear` | `ant.AllowClear()` | 同上 |
 | `ant.InputNumberRange` / `ant.InputNumberStep` | `ant.NumberRange` / `ant.NumberStep` | 同上 |
 | `ant.ControlLabel` / `ant.InputLabel` | `ant.AriaLabel` | 本就是无障碍标签 |
-| `ant.ControlInvalid` / `ant.ControlMaxCount` | `ant.Invalid` / `ant.SelectMaxCount` | `Control` 前缀在统一后失去区分作用；多选上限加控件前缀 |
+| `ant.ControlInvalid` / `ant.ControlMaxCount` | `ant.Invalid` / `ant.SelectMultiMaxCount` | `Control` 前缀在统一后失去区分作用；多选上限加控件前缀 |
 | `ant.DatePicker` / `ant.TimePicker` | `ant.DateInput` / `ant.TimeInput` | 原生名 |
 | `ant.Rate` | `ant.Rating` | 原生名 |
 | `ant.Spin` / `SpinTip` / `SpinCenter` / `SpinOption` | `ant.Spinner` / `SpinnerTip` / `SpinnerCenter` / `SpinnerOption` | 原生名 |
@@ -229,11 +229,11 @@ MyGo 原语是帧内查询（`el.Clicked()` / `el.Changed()`）；antd 包装层
 | `ant.TextInput(c, &v, ant.PasswordInput())` | `ant.PasswordInput(c, &v, opts...)` | 读作构造函数的选项升格为构造函数 |
 | `ant.Rows(n)` / `ant.ShowCount()` / `ant.MaxLengthText(n)` | `ant.TextAreaRows(n)` / `ant.TextAreaShowCount()` / `ant.InputMaxLength(n)` | 带控件前缀 |
 | `ant.InputError()` | `ant.Invalid(true)` | 重复入口删除 |
-| `ant.MaxCount(n)` | `ant.SelectMaxCount(n)` | 带控件前缀 |
+| `ant.MaxCount(n)` | `ant.SelectMultiMaxCount(n)` | 带控件前缀（第五轮定稿：只对 SelectMulti 生效，前缀写全） |
 | `ant.AlertTypeOpt(t)`；`ant.AlertInfo` / `AlertSuccess` / `AlertWarning` / `AlertError` | `ant.AlertType(t)`；`ant.StatusInfo` / `StatusSuccess` / `StatusWarning` / `StatusError` | 去掉 `Opt` 后缀；状态枚举统一 `Status` |
 | `ant.AlertClosable(fn)` | `ant.AlertClosable(), ant.AlertOnClose(fn)` | 开关与回调拆分 |
 | `ant.ProgressStatusOpt(s)`；`ant.ProgressNormal` / `ProgressSuccess` / `ProgressError`；`ant.ProgressShowText()` | `ant.ProgressStatus(s)`；`ant.StatusInfo` / `StatusSuccess` / `StatusError`；（删除，默认即显示） | 同上 |
-| `ant.OkText` / `CancelText` / `OnOk` / `OnCancel` / `HideCancel` | `ant.ModalOkText` / `ModalCancelText` / `ModalOnOk` / `ModalOnCancel` / `ModalHideCancel` | 带控件前缀 |
+| `ant.OkText` / `CancelText` / `OnOk` / `OnCancel` / `HideCancel` | `ant.ModalOkText` / `ModalCancelText` / `ModalOnOk` / `ModalOnCancel` / `ModalShowCancel(false)` | 带控件前缀（`HideCancel()` 于第五轮改为 bool 形态） |
 | `ant.NotificationType(ant.AlertSuccess)` | `ant.NotificationType(ant.StatusSuccess)` | 状态枚举统一 |
 | `ant.Popconfirm(c, trigger, ant.PopconfirmMessage("…"), …)` | `ant.Popconfirm(c, "…", trigger, …)` | 必填正文回到位置参数（与 `Tooltip(c, text, anchor)` 同序） |
 | `ant.ContextMenu(c, target, items, fn)` | `ant.ContextMenu(c, target, items, ant.ContextMenuOnSelect(fn))` | 事件回调进 Option |

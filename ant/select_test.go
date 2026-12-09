@@ -231,6 +231,55 @@ func TestAutoCompleteFilters(t *testing.T) {
 	}
 }
 
+// TestSelectAllowClearFiresOnChangeOnce 点清除按钮只触发一次 OnChange
+// （曾在同一帧触发两次）。
+func TestSelectAllowClearFiresOnChangeOnce(t *testing.T) {
+	city, fired := "北京", 0
+	view := func(c *ui.Context) {
+		ant.Apply(c, ant.Light())
+		ant.Select(c, &city, []string{"北京", "上海"}, ant.AllowClear(), ant.OnChange(func() { fired++ }))
+	}
+	tt := ui.NewTester(view, 320, 120)
+	tt.Frame()
+	if err := tt.Click(ant.CurrentLocale().ClearSelect); err != nil {
+		t.Fatalf("点击清除失败: %v", err)
+	}
+	tt.Frame()
+	if city != "" {
+		t.Errorf("清除后 selected = %q, want 空", city)
+	}
+	if fired != 1 {
+		t.Errorf("OnChange 触发 %d 次, want 1", fired)
+	}
+}
+
+// TestSelectOfAllowClearResetsValue SelectOf 清除后泛型值回到零值
+// （曾停留在旧值、下一帧触发器又显示旧选项）。
+func TestSelectOfAllowClearResetsValue(t *testing.T) {
+	type env struct{ name string }
+	sel := env{"prod"}
+	view := func(c *ui.Context) {
+		ant.Apply(c, ant.Light())
+		ant.SelectOf(c, &sel, []ant.SelectItem[env]{
+			{Label: "测试", Value: env{"test"}},
+			{Label: "生产", Value: env{"prod"}},
+		}, ant.AllowClear())
+	}
+	tt := ui.NewTester(view, 320, 120)
+	tt.Frame()
+	if err := tt.Click(ant.CurrentLocale().ClearSelect); err != nil {
+		t.Fatalf("点击清除失败: %v", err)
+	}
+	tt.Frame()
+	tt.Frame()
+	if sel != (env{}) {
+		t.Errorf("清除后值 = %+v, want 零值", sel)
+	}
+	if _, ok := tt.Find("生产"); ok {
+		t.Error("清除后触发器不应再显示旧选项")
+	}
+}
+
 func BenchmarkSelect1k(b *testing.B) {
 	opts := make([]string, 1000)
 	for i := range opts {

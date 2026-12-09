@@ -30,6 +30,7 @@ func spaceUnits(s SizeKind) float32 {
 }
 
 // SpaceSize 设置间距档（antd size）：Small 8 / Middle 16（默认）/ Large 24px。
+// antd 的默认值是 small（8px），本库默认 middle——有意的差异。
 func SpaceSize(s SizeKind) SpaceOption { return func(c *spaceConfig) { c.size = s } }
 
 // SpaceGap 覆盖间距（单位数，经 t.Space 换算，随密度缩放；antd size 传数字）。
@@ -37,7 +38,6 @@ func SpaceGap(units float32) SpaceOption {
 	return func(c *spaceConfig) { c.custom = true; c.gapUnits = units }
 }
 
-// SpaceVertical 纵向排列（antd orientation="vertical"）。
 // SpaceVertical 纵向排列（antd orientation="vertical"）；纵向时子项默认交叉轴
 // 拉伸（antd 仅横向 Space 默认 align-items: center），需要居中请在其后传 SpaceAlign。
 func SpaceVertical() SpaceOption {
@@ -93,16 +93,9 @@ func Space(c *ui.Context, opts ...SpaceOption) ui.Element {
 	return el
 }
 
-// SpaceCompact 紧密组合（antd Space.Compact）：一组控件首尾相接——仅首项保留左侧圆角、
-// 末项保留右侧圆角，相邻项以 -1px 重叠描边，看起来是一体的组合：
-//
-//	ant.SpaceCompact(c,
-//	    func() { ant.Button(c, "操作") },
-//	    func() { ant.Button(c, "", ant.ButtonIcon(ant.Down)) },
-//	)
-//
-// compactCell 紧密组合的一个子项：grow 为 true 时占满剩余宽度（输入类），
-// 否则按内容宽（按钮 / 标签块）。
+// compactCell 紧密组合（SpaceCompact）的一个子项：grow 为 true 时占满剩余宽度
+// （输入类），否则按内容宽（按钮 / 标签块）。相邻项以 -1px 重叠描边，看起来
+// 是一体的组合。
 type compactCell struct {
 	fn   func()
 	grow bool
@@ -209,10 +202,13 @@ func RowJustify(a ui.Align) RowOption { return func(c *rowConfig) { c.justify = 
 // RowAlign 交叉轴对齐（Start / Center / End / Stretch）。
 func RowAlign(a ui.Align) RowOption { return func(c *rowConfig) { c.align = a } }
 
-// RowWrap 允许换行（antd wrap；默认不换行）。
+// RowWrap 允许换行（antd wrap）。antd 的默认值是换行，本库默认不换行
+// （窄窗口下栅格不会意外折行），需要换行时显式传入——这是有意的差异。
 func RowWrap() RowOption { return func(c *rowConfig) { c.wrap = true } }
 
-// Row 24 栅格行（antd Row）：子元素用 Col 声明占比；默认不换行、顶对齐：
+// Row 24 栅格行（antd Row）：子元素用 Col 声明占比；默认不换行、顶对齐。
+// 与原生 ui.Row(c) 同名不同义：原生是普通的 flex 行，这里是 antd 的 24 栅格
+// （子项用 Col 的 span 占比）；只要横排请直接用 ui.Row：
 //
 //	ant.Row(c, ant.RowGutter(4)).Children(func() {
 //	    ant.Col(c, 12).Children(func() { ... })
@@ -297,7 +293,7 @@ func FlexAlign(a ui.Align) FlexOption { return func(c *flexConfig) { c.align = a
 // FlexGap 间距（单位数，经 t.Space 换算）。
 func FlexGap(units float32) FlexOption { return func(c *flexConfig) { c.gapUnits = units } }
 
-// FlexWrap 允许换行（antd wrap）。
+// FlexWrap 允许换行（antd wrap）。仅横向 Flex 生效；FlexVertical 时被忽略。
 func FlexWrap() FlexOption { return func(c *flexConfig) { c.wrap = true } }
 
 // FlexGrow 拉伸比例。
@@ -357,13 +353,13 @@ func GridColumns(n int) GridOption { return func(c *gridLayoutConfig) { c.column
 // GridGap 列间距 / 行间距（主题单位数，默认 3 即标准密度 12px）。
 func GridGap(units float32) GridOption { return func(c *gridLayoutConfig) { c.gap = units } }
 
-// Grid 等宽网格布局（antd Row/Col 的简化版）：cols 列等宽；需要 24 栅格
-// 占比 / 偏移时用 Row + Col。与原生 ui.Grid(c) 同名：ant 把列数与间距做成
-// Option，其余行为一致：
+// Grid 等宽网格布局（antd Row/Col 的简化版）：默认 3 列等宽，列数用 GridColumns(n)
+// 指定、间距用 GridGap；需要 24 栅格占比 / 偏移时用 Row + Col。与原生
+// ui.Grid(c) 同名：ant 把列数与间距做成 Option（原生由布局属性设置），其余一致：
 //
 //	ant.Grid(c, ant.GridColumns(3)).Children(func() {
-//	    ant.Card(c, "卡片一", ...)
-//	    ant.Card(c, "卡片二", ...)
+//	    ant.Card(c, "卡片一", func() { ant.Paragraph(c, "内容") })
+//	    ant.Card(c, "卡片二", func() { ant.Paragraph(c, "内容") })
 //	})
 func Grid(c *ui.Context, opts ...GridOption) ui.Element {
 	cfg := &gridLayoutConfig{columns: 3, gap: 3}

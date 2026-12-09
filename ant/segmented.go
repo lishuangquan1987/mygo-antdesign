@@ -10,13 +10,12 @@ import (
 // ui.Segmented(c, &sel, labels...) 的映射：变参标签收敛为 []string，位置参数顺序不变：
 //
 //	ant.Segmented(c, &tab, []string{"全部", "进行中", "已完成"}, ant.OnChange(app.filter))
+//
+// 共享选项中 Size / Disabled / OnChange 生效；Loading / Placeholder / AllowClear /
+// AriaLabel / Invalid / OnClick 不生效。
 func Segmented(c *ui.Context, selected *int, labels []string, opts ...ControlOption) ui.Element {
 	cfg := &controlConfig{}
-	for _, o := range opts {
-		if o != nil {
-			o(cfg)
-		}
-	}
+	applyOptions(cfg, opts)
 	// 自绘 antd Segmented：灰底承托容器、选中项白底 + 描边 + 轻阴影
 	// （MyGo 原生 Segmented 为系统样式：白底容器、选中灰底，与 antd 相反）。
 	// 尺寸档按 antd controlHeight 缩放：large 40 / middle 32 / small 24，
@@ -79,16 +78,16 @@ func Segmented(c *ui.Context, selected *int, labels []string, opts ...ControlOpt
 }
 
 // Toggle 保持按下的按钮（antd 编辑器工具条场景，例如加粗、斜体）：按下时
-// 主色浅底 + 主色文字，未按下为常规描边按钮：
+// 主色浅底 + 主色文字，未按下为常规描边按钮。它就是单个 antd Radio.Button
+// 风格的开关；多个互斥的请用 ToggleGroup。与原生 ui.Toggle(c, on, label) 的
+// 位置参数一致：
 //
 //	ant.Toggle(c, &app.bold, "B", ant.OnChange(app.save))
+//
+// 共享选项中 Size / Disabled / OnChange 生效；其余共享选项不生效。
 func Toggle(c *ui.Context, on *bool, label string, opts ...ControlOption) ui.Element {
 	cfg := &controlConfig{}
-	for _, o := range opts {
-		if o != nil {
-			o(cfg)
-		}
-	}
+	applyOptions(cfg, opts)
 	t := c.Theme()
 	// 自绘 antd 外观（MyGo 原生 Toggle 按下为 SurfacePressed 灰底，
 	// 与 antd 的主色高亮不一致），用 ToggleBase 保留点击/键盘语义。
@@ -144,13 +143,11 @@ func Toggle(c *ui.Context, on *bool, label string, opts ...ControlOption) ui.Ele
 // 本控件是 antd Radio.Button 单选语义，*selected 指向选中项下标。
 //
 //	ant.ToggleGroup(c, &app.align, []string{"左", "中", "右"}, ant.OnChange(app.save))
+//
+// 共享选项中 Size / Disabled / OnChange 生效；其余共享选项不生效。
 func ToggleGroup(c *ui.Context, selected *int, labels []string, opts ...ControlOption) ui.Element {
 	cfg := &controlConfig{}
-	for _, o := range opts {
-		if o != nil {
-			o(cfg)
-		}
-	}
+	applyOptions(cfg, opts)
 	t := c.Theme()
 	// 自绘 antd Radio.Button：MyGo 原生 ToggleGroup 的槽为浅灰承托容器、
 	// 按下为灰底且随父容器撑满宽度，与 antd 的连体按钮组不一致。

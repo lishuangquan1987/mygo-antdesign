@@ -14,10 +14,13 @@ type listConfig struct {
 	selection *ui.Selection[int]
 }
 
-// ListSelected 绑定选中行（antd List 的选中态；-1 表示未选）。
+// ListSelected 绑定选中行（antd List 的选中态；-1 表示未选）。等价于直接设置
+// 位置参数 state.Selected——选项只是便捷入口。
 func ListSelected(p *int) ListOption { return func(c *listConfig) { c.selected = p } }
 
 // ListSelection 启用多选（按行下标记录；Ctrl/Cmd-click 加选，Shift-click 连选）。
+// 等价于直接设置 state.Selection；不要与 state.Key 同用（原生要求 Selection
+// 的元素类型与行 Key 一致）。
 func ListSelection(sel *ui.Selection[int]) ListOption {
 	return func(c *listConfig) { c.selection = sel }
 }

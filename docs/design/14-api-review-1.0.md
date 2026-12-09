@@ -4,7 +4,7 @@
 > API 设计是否合理，并核对 Gallery / 示例是否体现了最新、最推荐的用法。本文是审核
 > 结论与实施台账；由此增补的规则已并入 `AGENTS.md` 2.3「选项与 API 细则」（R1–R9）。
 >
-> 状态：✅ 已完成（2026-12-04 起，12-07 收尾）。「状态」列与代码一致，未实施的条目不得写成已完成。
+> 状态：✅ 已完成（2026-12-04 起，12-07 收尾；12-09 第五轮独立复审见 §5.6）。「状态」列与代码一致，未实施的条目不得写成已完成。
 
 ## 一、范围与方法
 
@@ -206,3 +206,61 @@ Gallery 在编译层面使用最新 API（旧符号已删除），但作为调�
 约 700 处样式属性、67 处 `Hovered()`、36 处依赖状态的 `if`），等于重写全部控件、
 Gallery、示例与截图基线，且 beta 仍可能变动。经确认：**v1.0 先在 v0.11.1 上冻结 API，
 待 MyGo 1.0 正式版发布后再评估基于新引擎的 v2**。
+
+### 5.6 发版前第五轮全量复核（2026-12-09，独立复审）
+
+前四轮之后再做一次独立的全量复核：`go doc -all` 导出面（约 440 函数 / 105 类型）
+逐条对照 R1–R9，`ant/` 51 个非测试文件按 5 组逐行通读，行为类结论用 `ui.Tester`
+探针复现后才动手。每条结论都经主审读源码二次确认；未采纳的建议与理由一并记录。
+
+| 类别 | 发现 | 处理 | 状态 |
+| --- | --- | --- | --- |
+| 内存泄漏 | `palette.go` 的 `scaleCache` 以 `*ui.Theme` 指针为键，`Apply` / `Sub` 每帧生成新主题指针，缓存每帧新增条目且永不回收 | 改为按亮 / 暗预建的两张静态索引表（去掉热路径互斥锁）；`TestScaleOfIsThemeInstanceIndependent` 守卫 | ✅ |
+| 必然 panic | `DecimalInput` 不传 `DecimalBounds` 时步长为空，原生 `ui.DecimalInput` 要求正小数 | 缺省步长 1；godoc 写明 lo / hi 空串才表示不限制 | ✅ |
+| 行为缺陷 | `Select` 清除按钮同帧触发两次 `OnChange`；`SelectOf` 清除后泛型值不归零、触发器回弹旧选项 | 清除只清值，回调统一走末尾的值变化块；`sync` 对空 Label 写回零值 | ✅ |
+| 行为缺陷 | `TreeSelect` 点击分支 = 选中分支 + 关闭浮层，godoc 示例中的二级节点难以点到 | 分支点击只展开 / 折叠，叶子才选中（高亮改用内部状态） | ✅ |
+| 行为缺陷 | `SelectSearch` 的 `*selected` 只在首帧读取，程序化改值不生效；`Transfer` 的 `*right` 同样只在首帧读取 | 记录上一帧的值，外部改值即同步 | ✅ |
+| 行为缺陷 | `Dropdown` 点击触发模式用内部 `OnClick` 开合，调用方经 `DropdownButtonStyle` 传入的 `OnClick` 会覆盖它（菜单永远打不开） | 直接读取触发器的点击边沿，不占用 `OnClick` | ✅ |
+| 行为缺陷 | `SwitchWithLabel` 在 Loading 态点击文字仍切换；`NumberInput` 清除把值置 0（区间不含 0 时越界）、校验态只在悬停可见、不响应 `OnSubmit`；`PasswordInput` 的内置眼睛按钮恒覆盖调用方的 `InputSuffix`；`TableBordered` + `TableRender` 丢单元格竖线；`Markdown` 不跳过 nil 选项；`StepsStatus` 的三个取值是静默空操作 | 逐项修正并补回归测试 | ✅ |
+| 共享选项静默失效 | `Link` 忽略 `OnClick`；`Slider` / `RangeSlider` / `DecimalInput` / `Calendar` / `TokenField` / `EditableText` 忽略 `AriaLabel`；两个 Buffer 输入框忽略 `Placeholder`、校验态只在悬停可见 | 全部接通（原生元素支持 `Label` / `Placeholder`） | ✅ |
+| R6 矩阵 | 适用矩阵只登记 20 / 37 个收 `ControlOption` 的构造函数，且 6 格与实现相反（Switch·Loading、SearchInput·AllowClear、ColorPicker·OnChange 实为生效；Slider·AriaLabel、Rating·Size 实为不生效；Rating·AriaLabel 实为生效）；约 30 个控件的 godoc 未标注不生效的共享选项 | 矩阵补齐 37 行、增加 `OnClick` 列、修正 6 格；新增「漏登记即失败」守卫（解析源码比对）；每个构造函数 godoc 写明生效范围 | ✅ |
+| R3 形态 | `ModalHideCancel()` / `ProgressHideText()` 是默认开属性的倒置形态 | `ModalShowCancel(b bool)` / `ProgressShowText(b bool)`；AGENTS.md R3 增补「不得写成倒置的 Hide / Without 形态」 | ✅ |
+| R3 判定 | `Invalid(b bool)` 默认关却带 bool | **保留**：它与 `Disabled` / `Loading` 同为由状态变量驱动的开关，`Invalid(app.hasErr)` 比条件传参更顺手；R3 文本改为明文豁免 | ✅（规则） |
+| R1 前缀 | `InputWarning` 带 `Input` 前缀，但 Select / Cascader / TreeSelect 触发器同样读取 | 改名 `Warning()`，与 `Invalid(true)` 配对 | ✅ |
+| R1 前缀 | `SelectMaxCount` 只被 `SelectMulti` 读取，`Select` 的 godoc 却把它列为专属选项 | 改名 `SelectMultiMaxCount`，godoc 移到 `SelectMulti` | ✅ |
+| 命名 | `TourOkText` 设置的是最后一步的「完成」按钮（antd Tour 没有 ok 按钮） | 改名 `TourFinishText` | ✅ |
+| 枚举完整性 | `TextKind` 的 `disabled` 取值未导出，`TextType` 无法表达禁用态 | 导出 `TextKindDisabled` | ✅ |
+| 死代码 | `controlConfig.typ` / `buttonType` 及 5 个常量只写不读；`controlPlaceholder()` 与 `placeholder()` 逐字相同；`tableConfig.emptySet` 只写不读 | 删除 | ✅ |
+| 内部重复 | 27 处收 `ControlOption` 的构造函数手写 nil 跳过循环而未走 `applyOptions` | 已迁移 input / select / checkbox / segmented / switch / slider / combobox / media 等 20 余处；其余 `XxxOption` 类型因 `applyOptions` 只服务 `controlConfig` 暂保持（泛型化留待 v2 纯重构） | ✅（部分） |
+| 图标 | `More` 的子元素带硬编码 `fill="#333"`（暗色下几乎不可见）；`tools/genicons` 写出 `package icon`（按文档命令重新生成会得到无法编译的文件），且不剥离子元素填充色 | 修正常量；生成器改为 `package ant` 并剥离 `fill="#…"`；新增守卫测试断言所有图标常量不含硬编码填充色 | ✅ |
+| godoc 失实 | 约 40 处：`Card` 示例实参顺序错、`TableRender` / `TableOf` 示例调用不存在的 `ant.Text`、`Popover` / `Drawer` / `Tour` 示例用局部变量保存 open、`ModalOnOk` 关闭顺序、`TextCopyable` 出现时机、`BorderBeam` / `Masonry` 冒称 antd 组件、`ColorPicker` / `Row` / `Spinner` / `DecimalInput` 未声明与原生同名的差异、`Combobox` 族 `OnChange` 只在选中候选时触发、`Tabs` 不渲染内容面板、`Pagination` 的 `total` 含义、`NumberRange` / `NumberStep` 对 Slider 不适用、`FormItem` 不存在的「三档尺寸」等 | 逐条修正；`doc.go` 补记事件命名 / 条目字段 / 返回值形态 / 枚举前缀例外的约定 | ✅ |
+| apidiff | 本轮 5 处改名 + 1 处常量值修正为有意的不兼容变更 | `make api-baseline` 同步；与旧基线比对确认不兼容项仅此 6 条 | ✅ |
+
+**判定为合理、保留不改的条目**（避免为改而改）：
+
+- `Notify`（顶部居中、自动消失、可带描述与操作按钮）与 `Notification`（右上角、受控、
+  静态卡片）分工不同：前者是「丰富的 Message」，后者对应 antd notification 的受控形态；
+  只在 godoc 写明各自不支持的能力。`Message` 只有命令式与 antd 一致。
+- `StatisticTrendUp()` / `StatisticTrendDown()`、`DividerTextLeft / Center / Right` 这类
+  互斥的无参开关与 `TextType` + `Text*()` 语法糖并存，是既有的渐进式入口，不再收敛为枚举。
+- `Float*` 选项前缀（控件名为 `FloatButton`）是第三轮的有意决定；`StepStatus`
+  （wait / process / finish / error 是生命周期状态）与 `TimelineColor`（颜色预设）
+  不并入 `ant.Status`，只在 godoc 写明理由。
+- `CollapseDefaultOpen` / `CollapseActiveKeys`、`TreeDefaultExpand` / `TreeAllExpanded`
+  分别是非受控初值与受控绑定（对应 antd `defaultActiveKey` / `activeKey`），不冗余；
+  后者的简化语义（单一布尔而非逐节点 Key）已在 godoc 写明。
+- `ListSelected` / `ListSelection` 等价于直接设置 `ui.ListState` 字段，作为便捷入口保留并注明。
+- `Popconfirm` 的 trigger 须返回 `ui.Element`（与 `Tooltip` 的 `func()` 不同）：MyGo 的
+  `Clicked()` 不冒泡到包裹容器，实现必须拿到触发器元素本身；godoc 已写明原因与约束。
+- `RowWrap()` 保持默认不换行（antd 默认换行）：改默认值会影响既有布局与基线，
+  作为有意差异写入 godoc；`AlertShowIcon` 同理（本库默认显示图标）。
+- `RowGutter` / `SpaceGap` / `FlexGap` / `GridGap` 四种叫法各自跟随 antd 的 prop 名
+  （Row 用 `gutter`），规律写入 `doc.go`。
+
+**留给 1.0 后「只增不删」的候选项**（本轮不做，避免冻结前继续扩张导出面）：
+`TagColor(ui.Color)` 自定义标签色、`BadgeDot` 收选项、`PopconfirmOnCancel` /
+`PopconfirmOpen(*bool)`、`DrawerOnClose` / `DrawerPlacement`、`Alert` 的关闭状态绑定、
+`Skeleton` 的 `loading` 包装形态、`BadgeShowZero`、`TableDefaultSort`、
+`TableColumn.WidthDIP`（现为裸 DIP 字段，改名属破坏性变更）、`EnLocale()`、
+`Carousel` 独立的上一张 / 下一张文案、`SVGIcon` 接收 `IconOption`、
+`ButtonSVGIcon(*ui.SVG)`、`applyOptions` 泛型化。

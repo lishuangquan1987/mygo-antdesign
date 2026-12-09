@@ -10,9 +10,10 @@ import (
 	"github.com/lishuangquan1987/mygo-antdesign/internal"
 )
 
-// InputWarning 校验警告态（antd status="warning"）：描边与焦点环为警告色。
-// 错误态请用共享选项 Invalid(true)。
-func InputWarning() ControlOption { return func(c *controlConfig) { c.status = StatusWarning } }
+// Warning 校验警告态（antd status="warning"）：描边与焦点环为警告色。输入类
+// （TextInput / TextArea / NumberInput …）与选择类（Select / Cascader /
+// TreeSelect …）的触发器通用；错误态请用 Invalid(true)。
+func Warning() ControlOption { return func(c *controlConfig) { c.status = StatusWarning } }
 
 // InputAddonBefore 前置标签（antd addonBefore）：与输入框首尾相接的灰色标签块。
 func InputAddonBefore(s string) ControlOption { return func(c *controlConfig) { c.addonB = s } }
@@ -131,7 +132,7 @@ func inputStatusColor(t *ui.Theme, status Status) ui.Color {
 }
 
 // inputStatus 输入类的校验态：Invalid(true) 为 error（antd status="error"），
-// 否则取 InputWarning 设置的 status（可能为空）。
+// 否则取 Warning 设置的 status（可能为空）。
 func (cfg *controlConfig) inputStatus() Status {
 	if cfg.invalid {
 		return StatusError
@@ -145,7 +146,7 @@ func inputEffectiveStatus(status Status) Status {
 		return status
 	}
 	if formItemInvalidGet() {
-		return "error"
+		return StatusError
 	}
 	return status
 }
@@ -198,16 +199,13 @@ func fireInputEvents(el ui.Element, cfg *controlConfig) {
 //	var name string
 //	ant.TextInput(c, &name, ant.Placeholder("请输入姓名"), ant.OnChange(app.save))
 //
-// 共享选项 Size / Disabled / Loading / OnChange / Placeholder / AllowClear / AriaLabel /
-// Invalid 可用；专属选项 InputPrefix / InputSuffix / InputAddonBefore / InputAddonAfter /
-// InputMaxLength / InputReadOnly / InputWarning / OnSubmit 见本文件与 control.go。
+// 共享选项 Size / Disabled / OnChange / Placeholder / AllowClear / AriaLabel /
+// Invalid 与 Warning 可用；Loading / OnClick 暂不支持。专属选项 InputPrefix /
+// InputSuffix / InputAddonBefore / InputAddonAfter / InputMaxLength /
+// InputReadOnly / OnSubmit 见本文件与 control.go。
 func TextInput(c *ui.Context, value *string, opts ...ControlOption) ui.Element {
 	cfg := &controlConfig{size: internal.SizeMiddle}
-	for _, o := range opts {
-		if o != nil {
-			o(cfg)
-		}
-	}
+	applyOptions(cfg, opts)
 	t := c.Theme()
 
 	build := func(c *ui.Context) ui.Element {
@@ -288,8 +286,9 @@ func TextInput(c *ui.Context, value *string, opts ...ControlOption) ui.Element {
 func PasswordInput(c *ui.Context, value *string, opts ...ControlOption) ui.Element {
 	host := ui.Row(c).FillWidth()
 	shown := ui.Local(host, "ant.password.shown", func() bool { return false })
+	// 内置的眼睛按钮放在调用方选项之前：调用方若传 InputSuffix，按 godoc
+	// 所述以后传入的为准（覆盖眼睛按钮）。
 	all := make([]ControlOption, 0, len(opts)+2)
-	all = append(all, opts...)
 	all = append(all, func(cfg *controlConfig) { cfg.password = !*shown })
 	all = append(all, InputSuffix(func() {
 		eye := ui.ButtonBase(c).Size(c.Theme().Space(4), c.Theme().Space(4)).Center()
@@ -310,6 +309,7 @@ func PasswordInput(c *ui.Context, value *string, opts ...ControlOption) ui.Eleme
 			*shown = !*shown
 		}
 	}))
+	all = append(all, opts...)
 	host.Children(func() { TextInput(c, value, all...) })
 	return host
 }
@@ -320,11 +320,7 @@ func PasswordInput(c *ui.Context, value *string, opts ...ControlOption) ui.Eleme
 //	ant.TextArea(c, &bio, ant.TextAreaRows(4), ant.Placeholder("介绍一下自己"))
 func TextArea(c *ui.Context, value *string, opts ...ControlOption) ui.Element {
 	cfg := &controlConfig{size: internal.SizeMiddle, rows: 3}
-	for _, o := range opts {
-		if o != nil {
-			o(cfg)
-		}
-	}
+	applyOptions(cfg, opts)
 	t := c.Theme()
 
 	rows := cfg.rows
@@ -422,11 +418,7 @@ func TextArea(c *ui.Context, value *string, opts ...ControlOption) ui.Element {
 //	ant.SearchInput(c, &q, ant.Placeholder("搜索…"), ant.OnSubmit(app.search))
 func SearchInput(c *ui.Context, query *string, opts ...ControlOption) ui.Element {
 	cfg := &controlConfig{size: internal.SizeMiddle}
-	for _, o := range opts {
-		if o != nil {
-			o(cfg)
-		}
-	}
+	applyOptions(cfg, opts)
 	t := c.Theme()
 	size := cfg.size
 
@@ -493,11 +485,7 @@ const (
 // 用 TextInput 与步进按钮自行拼装。
 func NumberInput(c *ui.Context, value *float64, opts ...ControlOption) ui.Element {
 	cfg := &controlConfig{size: internal.SizeMiddle}
-	for _, o := range opts {
-		if o != nil {
-			o(cfg)
-		}
-	}
+	applyOptions(cfg, opts)
 	lo, hi, step := cfg.numberBounds()
 	if !cfg.numRange {
 		// antd InputNumber 没有默认上下限：未传 NumberRange 时不截断
@@ -597,15 +585,19 @@ func NumberInput(c *ui.Context, value *float64, opts ...ControlOption) ui.Elemen
 		if inp.Shortcut(0, ui.KeyDown) {
 			stepBy(-step)
 		}
+		// OnSubmit（antd onPressEnter）：与 TextInput 一致。
+		if cfg.onSub != nil && inp.Submitted() {
+			cfg.onSub()
+		}
 		if !inp.Focused() {
 			*text = format(*value)
 		}
-		// 清除按钮（antd allowClear）：有值且悬停时出现，点击归零（图标与
-		// Input 的 allowClear 一致：CloseCircleFilled，而非裸 Close 轮廓）。
+		// 清除按钮（antd allowClear）：有值且悬停时出现，点击回到区间内的
+		// 「零」（NumberRange 不含 0 时取最近的边界，否则会清出一个越界值）。
 		if cfg.allowClear && !cfg.disabled && !cfg.readonly && *value != 0 && frame.Hovered() {
 			clearControl(c, t, func() {
-				*value = 0
-				*text = format(0)
+				*value = math.Max(lo, math.Min(hi, 0))
+				*text = format(*value)
 				if cfg.onChg != nil {
 					cfg.onChg()
 				}
@@ -654,6 +646,10 @@ func NumberInput(c *ui.Context, value *float64, opts ...ControlOption) ui.Elemen
 		frame.Background(internal.FillDisabled(t)).Border(1, t.Border)
 	} else if frame.Hovered() {
 		frame.Border(1, inputStatusColor(t, cfg.inputStatus()))
+	} else if st := inputEffectiveStatus(cfg.inputStatus()); st != "" {
+		// 校验态（Invalid / Warning / 所在 FormItem 校验失败）静态可见，
+		// 与 TextInput 一致（此前只在悬停或聚焦时才变色）。
+		frame.Border(1, inputStatusBase(t, st))
 	}
 	// 聚焦描边与 Input 一致：1px 状态色 + 2px 10% 光环（不改布局）。
 	if !cfg.disabled && inp.Focused() {

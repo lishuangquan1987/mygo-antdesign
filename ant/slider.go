@@ -10,16 +10,16 @@ import (
 )
 
 // Slider 滑动条（antd Slider）。宽度默认随父容器，可用返回值链式
-// .FillWidth() / .Width() 调整：
+// .FillWidth() / .Width() 调整。与原生 ui.Slider(c, value, lo, hi) 的位置参数
+// 一致；区间就是位置参数，不读取 NumberRange / NumberStep：
 //
 //	ant.Slider(c, &volume, 0, 100, ant.OnChange(app.setVolume)).FillWidth()
+//
+// 共享选项中 Disabled / OnChange / AriaLabel 生效（专属选项 SliderMarks）；
+// Size / Loading / Placeholder / AllowClear / Invalid / OnClick 不生效。
 func Slider(c *ui.Context, value *float64, lo, hi float64, opts ...ControlOption) ui.Element {
 	cfg := &controlConfig{}
-	for _, o := range opts {
-		if o != nil {
-			o(cfg)
-		}
-	}
+	applyOptions(cfg, opts)
 	el := antSlider(c, value, lo, hi, cfg)
 	if len(cfg.marks) == 0 {
 		return el
@@ -42,6 +42,10 @@ func antSlider(c *ui.Context, value *float64, lo, hi float64, cfg *controlConfig
 		FocusRing(false)
 	// 禁用与 OnChange 统一走 applyControl（SliderBase 的 Changed 由它转回调）。
 	applyControl(el, cfg)
+	// AriaLabel：显式朗读名（此前被静默忽略，矩阵却标为支持）。
+	if cfg.label != "" {
+		el.Label(cfg.label)
+	}
 	el.Draw(func(p *ui.Painter, r ui.Rect) {
 		frac := float32(0)
 		if hi > lo {
@@ -137,16 +141,19 @@ func sliderWithMarks(c *ui.Context, el ui.Element, cfg *controlConfig, lo, hi fl
 // Slider 一样在轨道下方按取值比例排布刻度。
 //
 //	ant.RangeSlider(c, &lo, &hi, ant.NumberRange(0, 100), ant.NumberStep(10), ant.SliderMarks(map[float64]string{0: "0", 100: "100"}))
+//
+// 共享选项中 Disabled / OnChange / AriaLabel 生效（专属选项 NumberRange /
+// NumberStep / SliderMarks）；Size / Loading / Placeholder / AllowClear /
+// Invalid / OnClick 不生效。
 func RangeSlider(c *ui.Context, low, high *float64, opts ...ControlOption) ui.Element {
 	cfg := &controlConfig{}
-	for _, o := range opts {
-		if o != nil {
-			o(cfg)
-		}
-	}
+	applyOptions(cfg, opts)
 	lo, hi, step := cfg.numberBounds()
 	el := ui.RangeSlider(c, low, high, lo, hi, step)
 	applyControl(el, cfg)
+	if cfg.label != "" {
+		el.Label(cfg.label)
+	}
 	t := c.Theme()
 	el = rangeSliderTrack(c, el, cfg, t, low, high, lo, hi)
 	if len(cfg.marks) == 0 {
@@ -203,13 +210,12 @@ func rangeSliderTrack(c *ui.Context, el ui.Element, cfg *controlConfig, t *ui.Th
 // 悬停预览并放大 1.1；再次点击当前分值清零：
 //
 //	ant.Rating(c, &score, 5, ant.OnChange(app.submit))
+//
+// 与原生 ui.Rating(c, value, max) 的位置参数一致。共享选项中 Disabled /
+// OnChange / AriaLabel 生效；Size 暂不支持（antd Rate 无尺寸档，星标固定 20px）。
 func Rating(c *ui.Context, value *int, max int, opts ...ControlOption) ui.Element {
 	cfg := &controlConfig{}
-	for _, o := range opts {
-		if o != nil {
-			o(cfg)
-		}
-	}
+	applyOptions(cfg, opts)
 	t := c.Theme()
 	size := t.Space(5) // antd starSize = controlHeight × 0.625 = 20
 	row := ui.Row(c).AlignSelf(ui.Start).Gap(t.Space(1)).Role(ui.RoleSlider)

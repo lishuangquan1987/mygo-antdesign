@@ -12,8 +12,8 @@ import (
 
 // Link 文字链接（antd Typography.Link）：主色文字、无下划线；悬停提亮一档
 // （colorLinkHover，色板 4）、按下加深（colorLinkActive，色板 7）。url 不带 scheme
-// 时视为应用内路径，在 Router 页面内跳转，否则用系统浏览器打开。禁用用共享
-// 选项 Disabled(true)：
+// 时视为应用内路径，在 Router 页面内跳转，否则用系统浏览器打开。共享选项
+// Disabled(true) 与 OnClick 可用（OnClick 在跳转之前触发）：
 //
 //	ant.Link(c, "查看文档", "https://ant.design")
 //	ant.Link(c, "设置", "/settings")
@@ -34,6 +34,9 @@ func Link(c *ui.Context, label, url string, opts ...ControlOption) ui.Element {
 	}
 	el.TextColor(fg)
 	if el.Clicked() && !cfg.disabled {
+		if cfg.onClick != nil {
+			cfg.onClick()
+		}
 		if r := c.Router(); r != nil && isLinkPath(url) {
 			r.Push(url)
 		} else {
@@ -53,11 +56,19 @@ func applyControlOpts(el ui.Element, opts []ControlOption) ui.Element {
 	cfg := &controlConfig{}
 	applyOptions(cfg, opts)
 	applyControl(el, cfg)
+	if cfg.label != "" {
+		el.Label(cfg.label)
+	}
 	return el
 }
 
 // DecimalInput 精确金额输入（antd InputNumber 的金额场景）：值以字符串
-// 受控，绝不经过浮点舍入。区间与步长走 DecimalBounds（空串表示不限制）：
+// 受控，绝不经过浮点舍入。区间与步长走 DecimalBounds（lo / hi 空串表示
+// 不限制；不传时步长为 1）。与原生 ui.DecimalInput(c, value, lo, hi, step) 的
+// 映射：三个区间参数收敛为一个 Option，位置参数不变。
+// 共享选项中 Disabled / OnChange / AriaLabel 生效；Size / Placeholder / AllowClear /
+// Invalid / Loading / OnClick 暂不支持（原生 ui.DecimalInput 没有对应入口，
+// 见 option_matrix_test.go）：
 //
 //	ant.DecimalInput(c, &app.amount, ant.DecimalBounds("0", "1000000", "0.01"))
 func DecimalInput(c *ui.Context, value *string, opts ...ControlOption) ui.Element {
@@ -65,7 +76,7 @@ func DecimalInput(c *ui.Context, value *string, opts ...ControlOption) ui.Elemen
 	applyOptions(cfg, opts)
 	lo, hi, step := cfg.decimalBounds()
 	el := ui.DecimalInput(c, value, lo, hi, step)
-	applyControl(el, cfg)
+	applyControlOpts(el, opts)
 	return el
 }
 
@@ -91,7 +102,7 @@ func TokenField(c *ui.Context, tokens *[]string, suggestions []string, opts ...C
 	cfg := &controlConfig{}
 	applyOptions(cfg, opts)
 	el := ui.TokenField(c, tokens, suggestions)
-	applyControl(el, cfg)
+	applyControlOpts(el, opts)
 	if cfg.disabled {
 		// antd Select tags 禁用：浅灰底 + colorTextDisabled（原生只做元素级禁用）。
 		el.Background(internal.FillDisabled(c.Theme())).TextColor(internal.TextDisabled(c.Theme()))

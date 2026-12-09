@@ -260,7 +260,7 @@ func Demo() samples.WidgetDemo {
 			},
 			{
 				Title:       "多选上限",
-				Description: "SelectMaxCount 限定最多选两项，超出不再接受。",
+				Description: "SelectMultiMaxCount 限定最多选两项，超出不再接受。",
 				Code:        samples.Extract(demoSrc, "maxcount"),
 				View:        MaxCountDemo,
 				Page:        "Select",
@@ -794,7 +794,7 @@ func MaxCountDemo(c *ui.Context) {
 	col := ui.Column(c).FillWidth().Gap(c.Theme().Space(1))
 	tags := ui.Local(col, "ant.sample.select.maxcount", func() []string { return []string{"北京"} })
 	col.Children(func() {
-		ant.SelectMulti(c, tags, []string{"北京", "上海", "广州", "深圳"}, ant.SelectMaxCount(2))
+		ant.SelectMulti(c, tags, []string{"北京", "上海", "广州", "深圳"}, ant.SelectMultiMaxCount(2))
 		ui.Textf(c, "已选 %d / 2", len(*tags)).TextColor(c.Theme().TextMuted)
 	})
 }

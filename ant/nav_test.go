@@ -64,6 +64,29 @@ func TestDropdownMenu(t *testing.T) {
 	}
 }
 
+// TestDropdownClickTriggerKeepsUserOnClick 点击触发模式下，调用方经
+// DropdownButtonStyle 传入的 OnClick 不能覆盖内部的开合逻辑（曾导致菜单打不开）。
+func TestDropdownClickTriggerKeepsUserOnClick(t *testing.T) {
+	clicked := 0
+	view := func(c *ui.Context) {
+		ant.Apply(c, ant.Light())
+		ant.Dropdown(c, "操作", []ant.MenuItem{{Label: "编辑"}}, ant.DropdownTrigger(ant.TriggerClick),
+			ant.DropdownButtonStyle(ant.OnClick(func() { clicked++ })))
+	}
+	tt := ui.NewTester(view, 320, 200)
+	tt.Frame()
+	if err := tt.Click("操作"); err != nil {
+		t.Fatalf("点击菜单按钮失败: %v", err)
+	}
+	tt.Frame()
+	if clicked != 1 {
+		t.Errorf("调用方 OnClick 触发 %d 次, want 1", clicked)
+	}
+	if !tt.HasText("编辑") {
+		t.Error("点击后菜单未打开")
+	}
+}
+
 func TestPagination(t *testing.T) {
 	page, changed := 1, 0
 	view := func(c *ui.Context) {

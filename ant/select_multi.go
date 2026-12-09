@@ -13,13 +13,13 @@ import (
 //
 //	var tags []string
 //	ant.SelectMulti(c, &tags, []string{"前端", "后端", "设计"}, ant.OnChange(app.save))
+//
+// 共享选项 Size / Disabled / OnChange / Placeholder / AllowClear / AriaLabel /
+// Invalid（含 Warning）可用；Loading / OnClick 不生效。专属选项
+// SelectMultiMaxCount 限定最多可选几项。
 func SelectMulti(c *ui.Context, selected *[]string, options []string, opts ...ControlOption) ui.Element {
 	cfg := &controlConfig{}
-	for _, o := range opts {
-		if o != nil {
-			o(cfg)
-		}
-	}
+	applyOptions(cfg, opts)
 	t := c.Theme()
 	before := slices.Clone(*selected)
 

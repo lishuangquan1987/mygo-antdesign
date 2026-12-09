@@ -62,7 +62,9 @@ func Markdown(c *ui.Context, src string, opts ...MarkdownOption) ui.Element {
 	}
 	o := &MarkdownOptions{}
 	for _, f := range opts {
-		f(o)
+		if f != nil { // nil 选项一律跳过（包级契约）
+			f(o)
+		}
 	}
 	return markdown.View(c, src, o)
 }
@@ -94,16 +96,19 @@ type ChartAxes = chart.Axes
 type ChartTick = chart.Tick
 
 // ChartPlot 坐标图（MyGo ui/chart，无 antd 对应物）：轴刻度与绘图区由原语排布，
-// build 负责绘制网格线与数据标记（配色请取主题语义色）。
+// build 在绘图区 area 内绘制网格线与数据标记（配色请取主题语义色）。签名由
+// 原生 chart.Plot 决定：build 不接收 *ui.Context、也不返回元素。
 func ChartPlot(c *ui.Context, axes ChartAxes, build func(area ui.Element)) ui.Element {
 	return chart.Plot(c, axes, build).Radius(c.Theme().Radius)
 }
 
-// RemoteImageOptions 是 netimage.Options 的别名。
+// RemoteImageOptions 是 netimage.Options 的别名（结构体选项，不是函数式选项）。
 type RemoteImageOptions = netimage.Options
 
-// RemoteImage 网络图片（MyGo ui/netimage，无 antd 对应物）：占位图 → 加载完成淡入，
-// 支持 Fit / MaxSide / NoFade 等选项；本地图片请用 ant.Image。
+// RemoteImage 网络图片（MyGo ui/netimage，无 antd 对应物）：占位图 → 加载完成淡入；
+// 本地图片请用 ant.Image。选项以结构体字面量给出，只取第一个：
+//
+//	ant.RemoteImage(c, url, ant.RemoteImageOptions{Fit: ui.Contain, NoFade: true})
 func RemoteImage(c *ui.Context, url string, o ...RemoteImageOptions) ui.Element {
 	return netimage.Image(c, url, o...).Radius(c.Theme().Radius)
 }

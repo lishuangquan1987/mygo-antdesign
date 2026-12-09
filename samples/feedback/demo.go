@@ -98,7 +98,7 @@ func Demo() samples.WidgetDemo {
 			},
 			{
 				Title:       "引导文案",
-				Description: "TourOkText / TourSkipText 自定义引导按钮文案。",
+				Description: "TourFinishText / TourSkipText 自定义引导按钮文案。",
 				Code:        samples.Extract(demoSrc, "tourtexts"),
 				View:        TourTextsDemo,
 				Page:        "Tour",
@@ -150,7 +150,7 @@ func Demo() samples.WidgetDemo {
 			},
 			{
 				Title:       "单按钮对话框",
-				Description: "ModalHideCancel 隐藏取消按钮，只保留确认。",
+				Description: "ModalShowCancel(false) 隐藏取消按钮，只保留确认。",
 				Code:        samples.Extract(demoSrc, "modalonlyok"),
 				View:        ModalOnlyOkDemo,
 				Page:        "Modal",
@@ -192,9 +192,9 @@ func Demo() samples.WidgetDemo {
 			},
 			{
 				Title:       "隐藏百分比",
-				Description: "ProgressHideText 只显示进度条不显示数字。",
+				Description: "ProgressShowText(false) 只显示进度条不显示数字。",
 				Code:        samples.Extract(demoSrc, "progresshidetext"),
-				View:        ProgressHideTextDemo,
+				View:        ProgressShowTextDemo,
 				Page:        "Progress",
 			},
 			{
@@ -351,7 +351,7 @@ func ProgressDemo(c *ui.Context) {
 	col.Children(func() {
 		ant.Progress(c, *value).FillWidth()
 		ant.Slider(c, value, 0, 100).FillWidth()
-		ant.Progress(c, 100, ant.ProgressHideText()).FillWidth()
+		ant.Progress(c, 100, ant.ProgressShowText(false)).FillWidth()
 		row := ui.Row(c).Gap(c.Theme().Space(4)).AlignItems(ui.Center)
 		row.Children(func() {
 			ant.ProgressCircle(c, *value)
@@ -666,7 +666,7 @@ func TourTextsDemo(c *ui.Context) {
 		ant.Tour(c, open, []ant.TourStep{
 			{Title: "第一步", Description: "这是引导的第一步。"},
 			{Title: "第二步", Description: "点「我知道了」结束。"},
-		}, ant.TourCurrent(step), ant.TourOkText("我知道了"), ant.TourSkipText("跳过"))
+		}, ant.TourCurrent(step), ant.TourFinishText("我知道了"), ant.TourSkipText("跳过"))
 	})
 }
 
@@ -701,7 +701,7 @@ func ModalOnlyOkDemo(c *ui.Context) {
 		ant.Button(c, "打开提示框", ant.Primary(), ant.OnClick(func() { *open = true }))
 		ant.Modal(c, open, "提示", func() {
 			ui.Text(c, "只有一个确认按钮。").TextColor(c.Theme().Text)
-		}, ant.ModalHideCancel(), ant.ModalOkText("知道了"))
+		}, ant.ModalShowCancel(false), ant.ModalOkText("知道了"))
 	})
 }
 
@@ -810,10 +810,10 @@ func ModalCallbacksDemo(c *ui.Context) {
 // /sample
 
 // sample:progresshidetext
-func ProgressHideTextDemo(c *ui.Context) {
+func ProgressShowTextDemo(c *ui.Context) {
 	col := ui.Column(c).FillWidth().Gap(c.Theme().Space(2))
 	col.Children(func() {
-		ant.Progress(c, 62, ant.ProgressHideText()).FillWidth()
+		ant.Progress(c, 62, ant.ProgressShowText(false)).FillWidth()
 	})
 }
 
@@ -835,7 +835,7 @@ func TooltipColorDemo(c *ui.Context) {
 func CircleHideTextDemo(c *ui.Context) {
 	row := ui.Row(c).Gap(c.Theme().Space(4)).AlignItems(ui.Center)
 	row.Children(func() {
-		ant.ProgressCircle(c, 72, ant.ProgressHideText())
+		ant.ProgressCircle(c, 72, ant.ProgressShowText(false))
 		ant.ProgressCircle(c, 72)
 	})
 }

@@ -97,7 +97,7 @@ func Divider(c *ui.Context, opts ...DividerOption) ui.Element {
 		return line
 	}
 
-	// 带文字：线 - 文字 - 文字。文字左右各 1em 内边距（antd textPaddingInline），
+	// 带文字：线 - 文字 - 线。文字左右各 1em 内边距（antd textPaddingInline），
 	// 靠左 / 靠右时近端线只占 5%（antd orientationMargin 0.05）。
 	font, weight, color := internal.Rem(t, 1.14), 500, t.Text
 	if cfg.plain {

@@ -63,11 +63,7 @@ func Watermark(c *ui.Context, text string, content func()) ui.Element {
 //	ant.Mentions(c, &app.reply, []string{"张三", "李四"})
 func Mentions(c *ui.Context, value *string, options []string, opts ...ControlOption) ui.Element {
 	cfg := &controlConfig{}
-	for _, o := range opts {
-		if o != nil {
-			o(cfg)
-		}
-	}
+	applyOptions(cfg, opts)
 	t := c.Theme()
 
 	host := ui.Column(c).FillWidth()
@@ -155,8 +151,9 @@ type tourConfig struct {
 	current *int
 }
 
-// TourOkText 完成按钮文字（默认「完成」）。
-func TourOkText(s string) TourOption { return func(c *tourConfig) { c.okText = s } }
+// TourFinishText 最后一步「完成」按钮的文字（默认「完成」；antd Tour 的最后
+// 一步没有 ok 按钮，故不叫 OkText）。上一步 / 下一步文案走 Locale。
+func TourFinishText(s string) TourOption { return func(c *tourConfig) { c.okText = s } }
 
 // TourSkipText 跳过按钮文字（默认「跳过」）。
 func TourSkipText(s string) TourOption { return func(c *tourConfig) { c.skipText = s } }
@@ -168,10 +165,9 @@ func TourCurrent(cur *int) TourOption { return func(c *tourConfig) { c.current =
 // 高亮锚定目标由应用自行处理；open 为开关，当前步骤下标经 TourCurrent
 // 设置（不设置时组件内部自持状态）：
 //
-//	var open bool
-//	var step int
-//	ant.Tour(c, &open, []ant.TourStep{{Title: "欢迎", Description: "..."}},
-//	    ant.TourCurrent(&step))
+//	app.tourOpen, app.tourStep = true, 0 // 跨帧存活的状态（App 字段）
+//	ant.Tour(c, &app.tourOpen, []ant.TourStep{{Title: "欢迎", Description: "..."}},
+//	    ant.TourCurrent(&app.tourStep))
 func Tour(c *ui.Context, open *bool, steps []TourStep, opts ...TourOption) ui.Element {
 	cfg := &tourConfig{okText: loc().TourDone, skipText: loc().TourSkip}
 	for _, o := range opts {
@@ -255,8 +251,10 @@ func NotificationType(typ Status) NotificationOption {
 
 // Notification 通知卡片（antd Notification）：右上角常驻卡片，带标题、描述与
 // 关闭按钮，由 *open 控制显示；与顶部自动消失的轻提示 ant.Notify 的区别是
-// 位置、常驻与是否受控：
+// 位置、常驻与是否受控。本控件是受控的静态卡片，只有 NotificationType 一个
+// 选项（不支持自动消失、操作按钮与 key 就地更新——需要这些请用 Notify）：
 //
+//	app.showNotice = true // 跨帧存活的状态（App 字段）
 //	ant.Notification(c, &app.showNotice, "部署完成", "v0.3.0 已上线")
 func Notification(c *ui.Context, open *bool, title, description string, opts ...NotificationOption) ui.Element {
 	cfg := &notificationConfig{}
@@ -565,7 +563,7 @@ func Anchor(c *ui.Context, active *string, items []AnchorItem, opts ...AnchorOpt
 
 // ---------- BorderBeam ----------
 
-// BorderBeam 边框流光（antd BorderBeam）：用主题色渐变做一圈流光边框，
+// BorderBeam 边框流光（本库自建的装饰效果，非 antd 组件）：用主题色渐变做一圈流光边框，
 // 内容由 content 构建（简化：静态渐变，未做旋转动画）：
 //
 //	ant.BorderBeam(c, func() { ant.Card(c, "卡片", func() { ... }) })
@@ -589,7 +587,7 @@ func BorderBeam(c *ui.Context, content func()) ui.Element {
 
 // ---------- Masonry ----------
 
-// Masonry 瀑布流（antd Masonry 的简化版）：条目按列轮流分配（第 i 项放进
+// Masonry 瀑布流（本库自建的布局，非 antd 组件）：条目按列轮流分配（第 i 项放进
 // 第 i % cols 列），各列等宽、顶部对齐；不做虚拟滚动：
 //
 //	ant.Masonry(c, 3, []func(){ card1, card2, card3 })

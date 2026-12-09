@@ -87,7 +87,8 @@ type alertConfig struct {
 // AlertBanner 横幅样式（antd banner）：去圆角、上下内边距收紧，适合贴容器顶边。
 func AlertBanner() AlertOption { return func(c *alertConfig) { c.banner = true } }
 
-// AlertShowIcon 是否显示语义图标（antd showIcon）。默认显示。
+// AlertShowIcon 是否显示语义图标（antd showIcon）。本库默认显示；antd 的默认值
+// 是不显示（banner 模式才显示），这是有意的差异。
 func AlertShowIcon(b bool) AlertOption { return func(c *alertConfig) { c.showIcon = b } }
 
 // AlertType 设置级别（antd type）：StatusInfo（默认）/ StatusSuccess /
@@ -150,7 +151,7 @@ func Alert(c *ui.Context, title string, opts ...AlertOption) ui.Element {
 			AlignItems(align)
 		el.Children(func() {
 			if cfg.showIcon {
-				// 语义色字形（antd 默认 outlined 图标）。
+				// 语义色字形（实心圆内的白色勾 / 叉 / 感叹号 / 信息点）。
 				badge := ui.Box(c).Size(iconSize, iconSize).Shrink(0).Center()
 				badge.Children(func() {
 					alertGlyph(c, cfg.typ, color, iconSize)
@@ -194,7 +195,7 @@ type modalConfig struct {
 	cancelText string
 	onOk       func()
 	onCancel   func()
-	hideCancel bool
+	showCancel bool // 默认 true（取消按钮默认显示）
 }
 
 // ModalOkText 确认按钮文字（默认「确定」）。
@@ -203,14 +204,16 @@ func ModalOkText(s string) ModalOption { return func(c *modalConfig) { c.okText 
 // ModalCancelText 取消按钮文字（默认「取消」）。
 func ModalCancelText(s string) ModalOption { return func(c *modalConfig) { c.cancelText = s } }
 
-// ModalOnOk 点击确认回调（之后自动关闭）。
+// ModalOnOk 点击确认回调。先关闭对话框（*open 置 false）再回调；回调里把
+// *open 置回 true 可保持打开（antd onOk 的受控语义）。
 func ModalOnOk(fn func()) ModalOption { return func(c *modalConfig) { c.onOk = fn } }
 
-// ModalOnCancel 点击取消 / 遮罩 / Esc 回调。
+// ModalOnCancel 取消回调：点击取消按钮、右上角关闭按钮、遮罩或按 Esc 都会触发。
 func ModalOnCancel(fn func()) ModalOption { return func(c *modalConfig) { c.onCancel = fn } }
 
-// ModalHideCancel 隐藏取消按钮（确认对话框）。
-func ModalHideCancel() ModalOption { return func(c *modalConfig) { c.hideCancel = true } }
+// ModalShowCancel 是否显示取消按钮（默认显示）；只要确认按钮的对话框传
+// ModalShowCancel(false)。
+func ModalShowCancel(b bool) ModalOption { return func(c *modalConfig) { c.showCancel = b } }
 
 // Modal 模态对话框（antd Modal）。open 由调用方持有；点击遮罩或 Esc 由
 // MyGo 原语自动关闭（*open 置 false 并触发 ModalOnCancel）。与原生
@@ -220,7 +223,7 @@ func ModalHideCancel() ModalOption { return func(c *modalConfig) { c.hideCancel 
 //	    ant.Paragraph(c, "删除后不可恢复。")
 //	}, ant.ModalOnOk(app.doRemove), ant.ModalOkText("删除"))
 func Modal(c *ui.Context, open *bool, title string, body func(), opts ...ModalOption) ui.Element {
-	cfg := &modalConfig{okText: loc().Ok, cancelText: loc().Cancel}
+	cfg := &modalConfig{okText: loc().Ok, cancelText: loc().Cancel, showCancel: true}
 	for _, o := range opts {
 		if o != nil {
 			o(cfg)
@@ -285,7 +288,7 @@ func Modal(c *ui.Context, open *bool, title string, body func(), opts ...ModalOp
 				foot := ui.Row(c).FillWidth().Padding(t.Space(3), t.Space(6), t.Space(5), t.Space(6)).
 					Gap(t.Space(2)).Justify(ui.End)
 				foot.Children(func() {
-					if !cfg.hideCancel {
+					if cfg.showCancel {
 						Button(c, cfg.cancelText, OnClick(func() {
 							*open = false
 							if cfg.onCancel != nil {
@@ -343,7 +346,8 @@ var toastSeq uint64
 //	ant.Message(c, "上传中…", ant.MessageKey("upload")) // 就地更新 / MessageDismiss
 //
 // 返回该条提示的 key（发送后可用于 MessageDismiss 精确关闭；未指定 MessageKey 时
-// 为自动分配的单调序号）。
+// 为自动分配的单调序号）。Message 是命令式的「发送一次」：请在事件回调里调用，
+// 不要在 view 顶层每帧调用（否则每帧都会弹一条）。
 func Message(c *ui.Context, text string, opts ...MessageOption) string {
 	cfg := &messageConfig{}
 	for _, o := range opts {
@@ -367,7 +371,7 @@ func MessageDismiss(c *ui.Context, key string) {
 	c.CloseToast(key)
 }
 
-// MessageDismissAll 关闭全部 Message / Notify 并触发其 OnClose。
+// MessageDismissAll 关闭全部 Message / Notify。
 func MessageDismissAll(c *ui.Context) { c.CloseToast("") }
 
 // antToastViewport 渲染窗口内的 MyGo 轻提示（AddToast），外观对齐 antd message /
@@ -495,8 +499,9 @@ type progressConfig struct {
 	statusSet bool // 显式设置过状态；否则 value ≥ 100 自动进入 success（antd）
 }
 
-// ProgressHideText 隐藏条尾百分比（antd showInfo={false}；默认显示）。
-func ProgressHideText() ProgressOption { return func(c *progressConfig) { c.showText = false } }
+// ProgressShowText 是否显示条尾百分比（antd showInfo，默认显示）；Progress 与
+// ProgressCircle 共用。
+func ProgressShowText(b bool) ProgressOption { return func(c *progressConfig) { c.showText = b } }
 
 // progressStatus 生效的状态：未显式设置时 value ≥ 100 自动为 success（antd）。
 func progressStatus(cfg *progressConfig, value float64) Status {
@@ -598,7 +603,8 @@ func SpinnerTip(s string) SpinnerOption { return func(c *spinConfig) { c.tip = s
 // SpinnerCenter 在容器内居中（antd 的居中加载态）。
 func SpinnerCenter() SpinnerOption { return func(c *spinConfig) { c.center = true } }
 
-// Spinner 加载中（antd Spinner）：旋转指示器 + 可选提示文字。
+// Spinner 加载中（antd Spin）。与原生 ui.Spinner(c) 同义，按 antd 外观绘制：
+// 旋转指示器 + 可选提示文字。
 //
 //	ant.Spinner(c, ant.SpinnerTip("加载中…"))
 //	ant.Spinner(c, ant.SpinnerCenter(), ant.SpinnerTip("正在保存"))

@@ -8,7 +8,8 @@ import (
 	"github.com/lishuangquan1987/mygo-antdesign/internal"
 )
 
-// StepStatus 步骤状态（antd items[].status）。零值 StepAuto 表示由 current 推导。
+// StepStatus 步骤的生命周期状态（antd items[].status：wait / process / finish /
+// error），不是语义状态，故不复用 ant.Status。零值 StepAuto 表示由 current 推导。
 type StepStatus string
 
 const (
@@ -19,9 +20,9 @@ const (
 	StepError   StepStatus = "error"
 )
 
-// StepItem 步骤项（antd StepItem）：Title 必填；Content 为详情描述；SubTitle 为
-// 副标题；Icon 为自定义图标（包内图标常量）；Status 显式指定状态（默认按 current
-// 推导）；Disabled 禁止点击切换。
+// StepItem 步骤项（antd StepItem）：Title 必填；Content 为详情描述（antd
+// description）；SubTitle 为副标题；Icon 为自定义图标（包内图标常量）；Status
+// 显式指定状态（默认按 current 推导，优先于 StepsStatus）；Disabled 禁止点击切换。
 type StepItem struct {
 	Title    string
 	Content  string
@@ -36,11 +37,12 @@ type StepsOption func(*stepsConfig)
 
 type stepsConfig struct {
 	vertical   bool
-	titleBelow bool     // antd titlePlacement="vertical"：标题放图标下方
-	dot        bool     // antd type="dot"
-	outlined   bool     // antd variant="outlined"（默认 filled）
-	size       SizeKind // antd size（零值 Middle；Small 为小号）
-	errorAt    int      // 出错步骤下标，-1 表示无，-2 表示当前步骤出错（antd status="error"）
+	titleBelow bool       // antd titlePlacement="vertical"：标题放图标下方
+	dot        bool       // antd type="dot"
+	outlined   bool       // antd variant="outlined"（默认 filled）
+	size       SizeKind   // antd size（零值 Middle；Small 为小号）
+	errorAt    int        // 出错步骤下标，-1 表示无（antd status="error" 作用于指定步）
+	curStatus  StepStatus // StepsStatus 为当前步骤显式指定的状态；StepAuto 表示未指定
 	percent    float64
 	hasPercent bool
 	onChange   func(index int)
@@ -56,27 +58,24 @@ func StepsVertical() StepsOption { return func(c *stepsConfig) { c.vertical = tr
 func StepsTitleVertical() StepsOption { return func(c *stepsConfig) { c.titleBelow = true } }
 
 // StepsSize 设置尺寸档（antd size）：Small 为小号（图标 24px），默认中档。
+// antd Steps 只有 small / medium 两档，Large 为本库扩展（图标 40px）。
 func StepsSize(s SizeKind) StepsOption { return func(c *stepsConfig) { c.size = s } }
 
 // StepsDot 点状步骤条（antd type="dot"）：以 8px 圆点代替编号图标，标题放下方。
 func StepsDot() StepsOption { return func(c *stepsConfig) { c.dot = true } }
 
-// StepsError 指定出错的步骤下标（antd status="error" 作用于指定步）。
+// StepsError 指定出错的步骤下标（antd status="error"）。只有该步恰好是当前步
+// （*current == i）时才显示错误态；要给任意一步指定状态，用 StepItem 的
+// Status 字段（优先级最高）。
 func StepsError(i int) StepsOption { return func(c *stepsConfig) { c.errorAt = i } }
 
-// StepsStatus 设置当前步骤的状态（antd status）：StepError 时当前步骤显示为
-// 错误态；其余取值保持默认（当前步为 StepProcess）。需要指定某一步出错用
-// StepsError(i)。
-func StepsStatus(st StepStatus) StepsOption {
-	return func(c *stepsConfig) {
-		if st == StepError {
-			c.errorAt = -2
-		}
-	}
-}
+// StepsStatus 设置当前步骤的状态（antd status）：StepError / StepProcess /
+// StepFinish / StepWait 都对当前步生效（StepAuto 恢复按 current 推导）。
+// StepItem 的 Status 字段优先于本选项。
+func StepsStatus(st StepStatus) StepsOption { return func(c *stepsConfig) { c.curStatus = st } }
 
 // StepsClickable 允许点击切换步骤但不关心回调（等价于传入空实现的
-// StepsOnChange）。
+// StepsOnChange；与 StepsOnChange 同传时以后传入的为准）。
 func StepsClickable() StepsOption { return func(c *stepsConfig) { c.onChange = func(int) {} } }
 
 // StepsOutlined 描边变体（antd variant="outlined"）：图标白底描边而非浅底填充。
@@ -128,7 +127,10 @@ func stepsStatusOf(items []StepItem, current *int, cfg *stepsConfig, i int) Step
 	case i < *current:
 		return StepFinish
 	case i == *current:
-		if cfg.errorAt == -2 || cfg.errorAt == i {
+		if cfg.curStatus != StepAuto {
+			return cfg.curStatus
+		}
+		if cfg.errorAt == i {
 			return StepError
 		}
 		return StepProcess

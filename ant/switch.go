@@ -11,13 +11,11 @@ import (
 //	ant.Switch(c, &app.enabled, ant.OnChange(app.toggle))
 //
 // 尺寸对齐 antd：44×22 轨道、18px 圆形滑块、2px 内边距；选中为主色。
+// 共享选项中 Size / Disabled / Loading / OnChange / AriaLabel 生效（Size 只
+// 区分 Small 与其余两档）；Placeholder / AllowClear / Invalid / OnClick 不生效。
 func Switch(c *ui.Context, on *bool, opts ...ControlOption) ui.Element {
 	cfg := &controlConfig{}
-	for _, o := range opts {
-		if o != nil {
-			o(cfg)
-		}
-	}
+	applyOptions(cfg, opts)
 	return switchControl(c, on, cfg)
 }
 
@@ -107,14 +105,12 @@ func switchControl(c *ui.Context, on *bool, cfg *controlConfig) ui.Element {
 	return track
 }
 
-// SwitchWithLabel 带旁边文字的开关（组合 Switch + 标签文本）。
+// SwitchWithLabel 带旁边文字的开关（组合 Switch + 标签文本）：点击文字与点击
+// 轨道等效。共享选项中 Size / Disabled / Loading / OnChange / AriaLabel 生效
+// （Loading 与 Disabled 时文字同样不可点）；Size 只区分 Small 与其余两档。
 func SwitchWithLabel(c *ui.Context, on *bool, label string, opts ...ControlOption) ui.Element {
 	cfg := &controlConfig{}
-	for _, o := range opts {
-		if o != nil {
-			o(cfg)
-		}
-	}
+	applyOptions(cfg, opts)
 	t := c.Theme()
 	row := ui.Row(c).Gap(t.Space(2)).AlignItems(ui.Center)
 	row.Children(func() {
@@ -122,7 +118,7 @@ func SwitchWithLabel(c *ui.Context, on *bool, label string, opts ...ControlOptio
 		// antd：禁用控件的标签为 colorTextDisabled。
 		lblColor := checkboxLabelColor(t, cfg)
 		lbl := ui.Text(c, label).TextColor(lblColor).FontSize(t.FontSize)
-		if !cfg.disabled && lbl.Clicked() {
+		if !cfg.disabled && !cfg.loading && lbl.Clicked() {
 			*on = !*on
 			if cfg.onChg != nil {
 				cfg.onChg()

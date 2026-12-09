@@ -163,13 +163,14 @@ func TabsOnChange(fn func(index int)) TabsOption {
 }
 
 // TabsCard 卡片式页签（antd Tabs type="card"）：页签带描边与浅底，
-// 选中项白底并盖住下边线。
+// 选中项白底并盖住下边线。与 TabsVertical 同传时卡片样式优先（竖向被忽略）。
 func TabsCard() TabsOption { return func(c *tabsConfig) { c.card = true } }
 
-// TabsCentered 页签居中排列（antd centered）。
+// TabsCentered 页签居中排列（antd centered）。竖向页签（TabsVertical）下被忽略。
 func TabsCentered() TabsOption { return func(c *tabsConfig) { c.centered = true } }
 
 // TabsVertical 左侧竖向页签（antd tabPosition="left"）：导航在左、页签纵向排列。
+// 与 TabsCard 同传时 TabsCard 优先（竖向被忽略）。
 func TabsVertical() TabsOption { return func(c *tabsConfig) { c.vertical = true } }
 
 // TabsSize 页签尺寸档（antd size）：小档矮一点、大档高一点且字号 16。
@@ -193,7 +194,8 @@ func Tab(label string) TabItem { return TabItem{Label: label} }
 
 // Tabs 页签（antd Tabs）。selected 为选中下标，TabsOnChange 报告切换。与原生
 // ui.Tabs(c, &sel, labels...) 的映射：变参标签收敛为 []TabItem（ant.Tab("…")），
-// 位置参数顺序不变：
+// 位置参数顺序不变。只渲染导航条，不渲染内容面板——请按 *selected 自行
+// 切换内容（switch *tab { case 0: … }）：
 //
 //	ant.Tabs(c, &tab, []ant.TabItem{ant.Tab("常规"), ant.Tab("外观"), {Label: "日历", Icon: ant.IconCalendar}})
 //
@@ -285,6 +287,8 @@ func Dropdown(c *ui.Context, label string, items []MenuItem, opts ...DropdownOpt
 	host := ui.Row(c)
 	open := ui.Local(host, "ant.dropdown.open", func() bool { return false })
 	leftAt := ui.Local(host, "ant.dropdown.leftAt", func() time.Time { return time.Time{} })
+	// 触发器点击的上一帧状态（点击触发模式的开合用上升沿），须在 Children 之前取。
+	clicked := ui.Local(host, "ant.dropdown.clicked", func() bool { return false })
 	var anchor, trig ui.Element
 	host.Children(func() {
 		anchor = ui.Row(c)
@@ -293,11 +297,16 @@ func Dropdown(c *ui.Context, label string, items []MenuItem, opts ...DropdownOpt
 			if cfg.disabled {
 				btnOpts = append(btnOpts, Disabled(true))
 			}
-			if cfg.trigger == TriggerClick {
-				btnOpts = append(btnOpts, OnClick(func() { *open = !*open }))
-			}
 			btnOpts = append(btnOpts, cfg.button...)
 			trig = Button(c, label, btnOpts...)
+			if cfg.trigger == TriggerClick && !cfg.disabled {
+				// 点击开合不占用 OnClick：经 DropdownButtonStyle 传入的 OnClick 要留给
+				// 调用方（此前内部 OnClick 会被调用方的覆盖，菜单永远打不开）。
+				if trig.Clicked() && !*clicked {
+					*open = !*open
+				}
+				*clicked = trig.Clicked()
+			}
 			if cfg.disabled {
 				trig.Disabled(true)
 			} else if cfg.trigger != TriggerClick && trig.Hovered() {
@@ -417,9 +426,13 @@ func PaginationQuickJumper() PaginationOption {
 	return func(c *paginationConfig) { c.quickJump = true }
 }
 
-// Pagination 分页器（antd Pagination）。current 由调用方持有（1 起）：
+// Pagination 分页器（antd Pagination）。current 由调用方持有（1 起）。total
+// 的含义随 PaginationPageSize 变化：不传时 total 是总页数；传了
+// PaginationPageSize 后 total 是条目总数，页数由 total / pageSize 推算
+// （与 antd 的 total 一致）：
 //
-//	ant.Pagination(c, &page, 42, ant.PaginationOnChange(app.loadPage))
+//	ant.Pagination(c, &page, 42, ant.PaginationOnChange(app.loadPage)) // 共 42 页
+//	ant.Pagination(c, &page, 420, ant.PaginationPageSize(&size))        // 共 420 条
 //
 // 样式对齐 antd 6.7.2：32×32 页码项、6px 圆角；选中页白底 + 主色描边 + 主色文字
 // （600 字重），非选中项悬停 / 按下出灰底，首尾带上一页/下一页箭头。

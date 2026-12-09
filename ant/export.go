@@ -157,7 +157,8 @@ func ThemeName(t *AntToken) string {
 	return "light"
 }
 
-// PresetName 返回预设名，例如 "light-standard" / "dark-compact"。
+// PresetName 返回主题预设名（明暗-密度），例如 "light-standard" / "dark-compact"。
+// 与颜色预设枚举 Preset（PresetBlue …）无关；颜色预设的取值用 PresetColor。
 func PresetName(t *AntToken) string {
 	return ThemeName(t) + "-" + DensityName(t.Density)
 }

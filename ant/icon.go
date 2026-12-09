@@ -29,8 +29,9 @@ func parseSVG(svgData string) (*ui.SVG, bool) {
 	return s, true
 }
 
-// Icon 渲染一个图标（默认 16 DIP）。svgData 为包内图标常量之一。与原生
-// ui.Icon(c, *ui.SVG) 不同：这里收 antd 图标常量名（string），自定义 SVG 请用
+// Icon 渲染一个图标（默认 16 DIP）。svgData 为包内图标常量的值（SVG 源码，
+// 如 Search / Home / IconCalendar），不是图标名字符串。与原生
+// ui.Icon(c, *ui.SVG) 不同：这里直接收内置图标常量，自定义 SVG 请用
 // SVGIcon。颜色跟随文本色（ui.Image 对 SVG 以其 TextColor 作为 currentColor），
 // 即主题色自动生效；也可显式指定：
 //
@@ -71,5 +72,5 @@ type iconConfig struct {
 func IconColor(c ui.Color) IconOption { return func(cfg *iconConfig) { cfg.color = &c } }
 
 // IconSizeDIP 设置图标尺寸（裸 DIP，默认 16）。图标跟随文字的 1em 尺寸，
-// 没有对应的 SizeKind 档位，因此按 R5 直接以 DIP 给值并带 DIP 后缀。
+// 没有对应的 SizeKind 档位，因此直接以 DIP 给值并以 DIP 后缀标明单位。
 func IconSizeDIP(dip float32) IconOption { return func(cfg *iconConfig) { cfg.size = dip } }

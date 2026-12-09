@@ -11,9 +11,10 @@ import (
 // ControlOption 按钮、选择类与输入类控件共用的选项类型（Button / Checkbox /
 // Radio / Switch / Slider / Rating / Segmented / Select / TextInput / TextArea /
 // NumberInput / DateInput / TimeInput / Cascader / TreeSelect / Transfer …）。
-// 同一语义的选项在所有这些控件上同名可用：Size / Disabled / Loading / OnChange /
-// Placeholder / AllowClear / AriaLabel / Invalid。各控件的生效范围见
-// option_matrix_test.go 的适用矩阵；暂不支持的组合在对应控件的 godoc 中注明。
+// 同一语义的选项在所有这些控件上同名：Size / Disabled / Loading / OnChange /
+// OnClick / Placeholder / AllowClear / AriaLabel / Invalid（另有 Warning）。
+// 类型共用不等于处处生效：各控件实际支持的组合见其 godoc 与
+// option_matrix_test.go 的适用矩阵，暂不支持的组合传入了会被静默忽略。
 // nil 选项会被跳过。
 type ControlOption func(*controlConfig)
 
@@ -30,7 +31,6 @@ type controlConfig struct {
 	allowClear bool
 
 	// —— 按钮专用（antd Button）——
-	typ      buttonType
 	variant  ButtonVariantKind
 	color    ButtonColorKind
 	danger   bool
@@ -84,18 +84,22 @@ type controlConfig struct {
 }
 
 // NumberRange 数值类控件的取值区间（antd InputNumber / Slider 的 min / max）。
-// 不传时默认 0–100。
+// NumberInput 不传时不限制取值；RangeSlider 不传时默认 0–100。Slider 的区间
+// 是位置参数（与原生一致），不读取本选项。
 func NumberRange(lo, hi float64) ControlOption {
 	return func(c *controlConfig) { c.lo, c.hi, c.numRange = lo, hi, true }
 }
 
-// NumberStep 数值类控件的步长（antd step）。不传时默认 1。
+// NumberStep 数值类控件的步长（antd step）：NumberInput / RangeSlider 不传时
+// 默认 1。Slider 的步长固定连续，不读取本选项。
 func NumberStep(step float64) ControlOption {
 	return func(c *controlConfig) { c.step = step }
 }
 
 // DecimalBounds 金额输入（DecimalInput）的取值区间与步长。用字符串传参是
-// 为了不经过浮点舍入；空串表示该侧不限制（与 MyGo 原语一致）。
+// 为了不经过浮点舍入；lo / hi 空串表示该侧不限制（与 MyGo 原语一致）。
+// 步长必须是正小数：step 留空或整个选项不传时取 1（原生 ui.DecimalInput
+// 的 step 不允许为空）。
 func DecimalBounds(lo, hi, step string) ControlOption {
 	return func(c *controlConfig) { c.decLo, c.decHi, c.decStep, c.decSet = lo, hi, step, true }
 }
@@ -113,12 +117,15 @@ func (cfg *controlConfig) numberBounds() (lo, hi, step float64) {
 }
 
 // decimalBounds 金额输入实际使用的区间与步长：未显式设置时两侧不限制、
-// 不吸附步长。
+// 步长 1；显式设置但步长留空时同样取 1。
 func (cfg *controlConfig) decimalBounds() (lo, hi, step string) {
 	if cfg.decSet {
-		return cfg.decLo, cfg.decHi, cfg.decStep
+		if cfg.decStep != "" {
+			return cfg.decLo, cfg.decHi, cfg.decStep
+		}
+		return cfg.decLo, cfg.decHi, "1"
 	}
-	return "", "", ""
+	return "", "", "1"
 }
 
 // controlSize 尺寸档：SizeKind 的零值即 SizeMiddle（默认档），未指定与
@@ -133,10 +140,14 @@ func SliderMarks(m map[float64]string) ControlOption {
 	return func(c *controlConfig) { c.marks = m }
 }
 
-// SelectMaxCount 多选上限（antd maxCount）：达到上限后不再接受新增。
-func SelectMaxCount(n int) ControlOption { return func(c *controlConfig) { c.maxCount = n } }
+// SelectMultiMaxCount 多选上限（antd maxCount）：达到上限后不再接受新增。
+// 仅 SelectMulti 读取；传给 Select / SelectOf / SelectGrouped 会被忽略。
+func SelectMultiMaxCount(n int) ControlOption {
+	return func(c *controlConfig) { c.maxCount = n }
+}
 
-// Invalid 校验失败态（antd status="error"）：触发器描边转错误色。
+// Invalid 校验失败态（antd status="error"）：描边转错误色。与 Disabled /
+// Loading 同为由状态变量驱动的开关，保持 bool 形式；警告态用 Warning()。
 func Invalid(b bool) ControlOption { return func(c *controlConfig) { c.invalid = b } }
 
 // controlBorder 触发器描边色：错误态用语义红、警告态用语义黄，否则常规描边。
@@ -170,7 +181,7 @@ func formItemInvalidSet(v bool) {
 	formItemState.mu.Unlock()
 }
 
-// controlStatus 把 invalid、InputWarning 设置的 status 或所在 FormItem 的校验
+// controlStatus 把 invalid、Warning 设置的 status 或所在 FormItem 的校验
 // 失败映射为语义状态（供 inputStatusColor 取 hover 色）。
 func controlStatus(cfg *controlConfig) Status {
 	if cfg.invalid || formItemInvalidGet() {
@@ -188,19 +199,11 @@ func applyOptions(cfg *controlConfig, opts []ControlOption) {
 	}
 }
 
-// controlPlaceholder 选择类控件的占位：未显式设置时取 Locale 的「请选择」。
-func (cfg *controlConfig) controlPlaceholder() string {
-	if cfg.ph != "" {
-		return cfg.ph
-	}
-	return loc().SelectPlaceholder
-}
-
 // OnChange 值变化回调（antd onChange；Changed 为本帧变化语义）。
 func OnChange(fn func()) ControlOption { return func(c *controlConfig) { c.onChg = fn } }
 
 // Placeholder 空值时的占位文字（antd placeholder）：输入框与选择类控件的
-// 触发器共用；留空时按控件默认（「请选择」）。
+// 触发器共用；留空时按控件默认（选择类为「请选择」，文本类为空）。
 func Placeholder(s string) ControlOption { return func(c *controlConfig) { c.ph = s } }
 
 // AllowClear 显示清除按钮（antd allowClear）：输入框有值 / 选择类有选中项时悬停出现。

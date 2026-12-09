@@ -43,8 +43,9 @@ func CarouselCurrent(index *int) CarouselOption {
 	return func(c *carouselConfig) { c.current = index }
 }
 
-// CarouselOnChange 页码变化回调（antd onChange）：用户点击箭头 / 指示点或
-// 自动播放切页时触发；首帧不触发。
+// CarouselOnChange 页码变化回调（antd onChange）：当前页相对上一帧变化时触发
+// （用户点击箭头 / 指示点、自动播放，或程序修改 CarouselCurrent 绑定的值）；
+// 首帧不触发。
 func CarouselOnChange(fn func(index int)) CarouselOption {
 	return func(c *carouselConfig) { c.onChange = fn }
 }

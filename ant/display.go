@@ -337,9 +337,9 @@ func avatarBuild(c *ui.Context, name string, img *ui.Bitmap, cfg *avatarConfig) 
 
 // Card 卡片（antd Card）：头部（可选）、内容区、底部操作区（可选）。
 //
-//	ant.Card(c, "卡片标题", ant.CardExtra(func() { ... }), func() {
+//	ant.Card(c, "卡片标题", func() {
 //	    ant.Paragraph(c, "卡片内容")
-//	})
+//	}, ant.CardExtra(func() { ant.Button(c, "更多", ant.ButtonText()) }))
 func Card(c *ui.Context, title string, body func(), opts ...CardOption) ui.Element {
 	// antd 默认带边框（bordered=true），零值需显式归一。
 	cfg := &cardConfig{bordered: true}

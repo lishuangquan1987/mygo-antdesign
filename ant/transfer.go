@@ -1,6 +1,7 @@
 package ant
 
 import (
+	"slices"
 	"strings"
 
 	"github.com/egoist/mygo/ui"
@@ -35,6 +36,7 @@ func TransferSearchable() ControlOption {
 //
 // 共享选项 Disabled / OnChange / AriaLabel 与专属选项 TransferTitles /
 // TransferSearchable 可用；Disabled 禁用整个穿梭框（行、搜索框与移动按钮）。
+// Size / Loading / Placeholder / AllowClear / Invalid / OnClick 不生效。
 func Transfer(c *ui.Context, right *[]string, items []TransferItem, opts ...ControlOption) ui.Element {
 	cfg := &controlConfig{}
 	applyOptions(cfg, opts)
@@ -61,16 +63,19 @@ func Transfer(c *ui.Context, right *[]string, items []TransferItem, opts ...Cont
 	picked := ui.Local(host, "ant.extra.transfer.picked", func() map[string]bool {
 		return map[string]bool{}
 	})
-	initialized := ui.Local(host, "ant.extra.transfer.init", func() bool { return false })
 	queryLeft := ui.Local(host, "ant.extra.transfer.q.left", func() string { return "" })
 	queryRight := ui.Local(host, "ant.extra.transfer.q.right", func() string { return "" })
 
-	// 首帧：以调用方传入的 right 初始化已选集合。
-	if !*initialized {
+	// lastRight 记录上一帧写回 *right 的内容：每帧与之不同即视为调用方程序化修改
+	// 了 *right（首帧或「清空 / 重置」），以调用方的值为准重建已选集合——否则
+	// *right 只在首帧被读取，之后调用方再改它会被静默忽略。
+	lastRight := ui.Local(host, "ant.extra.transfer.last", func() []string { return nil })
+	if !slices.Equal(*right, *lastRight) {
+		*chosen = map[string]bool{}
 		for _, k := range *right {
 			(*chosen)[k] = true
 		}
-		*initialized = true
+		*lastRight = slices.Clone(*right)
 	}
 
 	sync := func() {
@@ -81,6 +86,7 @@ func Transfer(c *ui.Context, right *[]string, items []TransferItem, opts ...Cont
 			}
 		}
 		*right = out
+		*lastRight = slices.Clone(out)
 		if cfg.onChg != nil {
 			cfg.onChg()
 		}

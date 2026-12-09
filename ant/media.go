@@ -116,16 +116,16 @@ func Image(c *ui.Context, src ui.ImageSource, opts ...ImageOption) ui.Element {
 }
 
 // ColorPicker 颜色选择（antd ColorPicker）：32px 描边触发器内嵌 24px 色块，
-// 点击展开取色面板（面板复用 MyGo 的 ColorPicker；Esc / 点外关闭）：
+// 点击展开取色面板（面板复用 MyGo 的 ColorPicker；Esc / 点外关闭）。与原生
+// ui.ColorPicker(c, color) 同名不同义：原生是常驻的取色面板（对应 ant.ColorPanel），
+// 本控件是「色块触发器 + 弹出面板」，对应原生 ui.ColorWell。共享选项中 Size /
+// Disabled / OnChange / AriaLabel / Invalid（含 Warning）可用；Loading /
+// Placeholder / AllowClear / OnClick 不生效：
 //
 //	ant.ColorPicker(c, &app.accent)
 func ColorPicker(c *ui.Context, color *ui.Color, opts ...ControlOption) ui.Element {
 	cfg := &controlConfig{}
-	for _, o := range opts {
-		if o != nil {
-			o(cfg)
-		}
-	}
+	applyOptions(cfg, opts)
 	t := c.Theme()
 	host := ui.Row(c).AlignItems(ui.Center)
 	open := ui.Local(host, "ant.colorpicker.open", func() bool { return false })

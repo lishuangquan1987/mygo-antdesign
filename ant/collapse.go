@@ -62,7 +62,8 @@ func CollapseActiveKeys(keys *[]string) CollapseOption {
 }
 
 // CollapseOnChange 展开集变化回调（antd onChange），参数为当前展开项的 Key
-// 列表（按 items 顺序）；用户点击头部导致变化时触发，首帧不触发。
+// 列表（按 items 顺序）；展开集相对上一帧有变化时触发（用户点击头部或程序
+// 修改 CollapseActiveKeys 绑定的值），首帧不触发。
 func CollapseOnChange(fn func(open []string)) CollapseOption {
 	return func(c *collapseConfig) { c.onChange = fn }
 }

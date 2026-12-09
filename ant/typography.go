@@ -83,13 +83,15 @@ const (
 	TextKindSuccess   TextKind = "success"
 	TextKindWarning   TextKind = "warning"
 	TextKindDanger    TextKind = "danger"
-	textKindDisabled  TextKind = "disabled"
+	TextKindDisabled  TextKind = "disabled"
 )
 
 // TextSecondary 次要文本色（antd type="secondary"，colorTextDescription 0.45）。
+// 注意与 AntToken 的同名字段不同：token.TextSecondary 是 colorTextSecondary
+// （0.65），本选项是更浅的 description 色（与 TextMuted 控件同色）。
 func TextSecondary() TypographyOption { return func(c *paraConfig) { c.typ = TextKindSecondary } }
 
-// TextType 设置文本类型：secondary / success / warning / danger。
+// TextType 设置文本类型：secondary / success / warning / danger / disabled。
 func TextType(typ TextKind) TypographyOption { return func(c *paraConfig) { c.typ = typ } }
 
 // TextSuccess 成功色文本（antd type="success"）。
@@ -102,7 +104,7 @@ func TextWarning() TypographyOption { return TextType(TextKindWarning) }
 func TextDanger() TypographyOption { return TextType(TextKindDanger) }
 
 // TextDisabled 禁用文本（antd disabled，colorTextDisabled 0.25）。
-func TextDisabled() TypographyOption { return func(c *paraConfig) { c.typ = textKindDisabled } }
+func TextDisabled() TypographyOption { return func(c *paraConfig) { c.typ = TextKindDisabled } }
 
 // TextDelete 删除线（antd delete）。
 func TextDelete() TypographyOption { return func(c *paraConfig) { c.delete = true } }
@@ -119,8 +121,8 @@ func TextItalic() TypographyOption { return func(c *paraConfig) { c.italic = tru
 // TextMarked 高亮背景（antd mark，底色 gold-2）。
 func TextMarked() TypographyOption { return func(c *paraConfig) { c.marked = true } }
 
-// TextCopyable 在文本末尾显示复制按钮：悬停时出现，点击把文案（或
-// TextCopyContent 指定的内容）写入剪贴板，3 秒内图标变为对勾并以提示
+// TextCopyable 在文本末尾显示复制按钮（常显的次要色图标，悬停加深），点击把
+// 文案（或 TextCopyContent 指定的内容）写入剪贴板，3 秒内图标变为对勾并以提示
 // 「复制成功」反馈（antd copyable）。
 func TextCopyable() TypographyOption { return func(c *paraConfig) { c.copyable = true } }
 
@@ -197,7 +199,7 @@ func textColorOf(t *ui.Theme, typ TextKind) ui.Color {
 		return t.Warning
 	case TextKindDanger:
 		return t.Danger
-	case textKindDisabled:
+	case TextKindDisabled:
 		return internal.TextDisabled(t)
 	}
 	return t.Text

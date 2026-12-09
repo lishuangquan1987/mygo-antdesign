@@ -85,7 +85,8 @@ func apply(t *AntToken, opts []ThemeOption) {
 }
 
 // HighContrast 返回高对比预设：亮色底 + 纯黑正文 + 加深的次要文字与描边，
-// 用于无障碍/强光场景（docs/04）。密度/品牌色等 ThemeOption 在预设之后套用。
+// 用于无障碍/强光场景（见 docs/design/04-theme-system.md）。只有亮色版本；
+// 密度/品牌色等 ThemeOption 在预设之后套用。
 func HighContrast(opts ...ThemeOption) *AntToken {
 	t := Light()
 	t.Text = black

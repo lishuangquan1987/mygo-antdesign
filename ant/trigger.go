@@ -8,7 +8,7 @@ import (
 
 // triggerBox Cascader / TreeSelect 共用的下拉触发器，对齐 antd Select
 // 触发器样式：按尺寸档取高度、11px 水平内边距、6px 圆角、右端下拉箭头，
-// 占位文字弱化，悬停时描边转品牌色；Invalid / InputWarning 为错误 / 警告
+// 占位文字弱化，悬停时描边转品牌色；Invalid / Warning 为错误 / 警告
 // 描边；AriaLabel 为朗读名；AllowClear 在有值且悬停时以清除按钮替代箭头。
 // isPlaceholder 为 true 时显示占位文字，onClear 在点击清除按钮时调用。
 func triggerBox(c *ui.Context, t *ui.Theme, text string, isPlaceholder bool, cfg *controlConfig, onClear func()) ui.Element {

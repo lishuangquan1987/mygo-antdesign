@@ -86,8 +86,9 @@
      `WithPrimary` …，主题级修饰选项，不是控件选项）。
   2. **枚举**：选项名与枚举类型撞车时，类型加 `Kind` 后缀（`ButtonColorKind`，沿用
      `SizeKind` / `TextKind` 先例）；语义状态一律 `ant.Status`，不得另起 `XxxStatus`。
-  3. **开关型选项**：默认关 → 无参 `Xxx()`；默认开 → `Xxx(b bool)`；共享的
-     `Disabled` / `Loading` 保持 bool 形式。
+  3. **开关型选项**：默认关 → 无参 `Xxx()`；默认开 → `Xxx(b bool)`；由状态变量驱动、
+     与 `Disabled` / `Loading` / `Invalid` 同级的开关保持 bool 形式，不得写成倒置的
+     `HideXxx()` / `WithoutXxx()`。
   4. **内容闭包**：无返回值的 children 一律 `func()`（MyGo 惯例）；返回 `ui.Element`
      的构建闭包保持 `func(*ui.Context) ui.Element`。
   5. **尺寸与单位**：尺寸一律 `XxxSize(SizeKind)`；`*Width` / `*Height` / `*Size` /

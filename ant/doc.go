@@ -32,6 +32,17 @@
 //     违规由 go run ./internal/check 在 CI 中报错。
 //   - 图标常量与控件同名时加 Icon 前缀（IconCalendar、IconUpload）；接收 *ui.SVG 的图标
 //     构造函数名为 SVGIcon，Icon 留给最常用的 antd 内置图标。
+//   - 事件选项名跟随 antd 的 prop 名：值切换用 XxxOnChange（Tabs / Steps / Collapse /
+//     Carousel）、选中项用 XxxOnSelect（Anchor / Tree / ContextMenu）、点击用 OnClick /
+//     XxxOnClick（Button / FloatButton / 面包屑项）、关闭用 XxxOnClose（Alert / Tag）。
+//   - 数据驱动条目的字段也跟随 antd：标题按控件分别叫 Title（面包屑 / 步骤）、
+//     Label（页签 / 菜单）、Header（折叠面板）；树 / 表格行的标识叫 Key，回调参数叫 id。
+//   - 构造函数返回 ui.Element，但部分控件（PasswordInput / SearchInput / SelectMulti /
+//     Cascader / TreeSelect / SwitchWithLabel 等）返回的是包裹容器：链式的 FillWidth /
+//     Width 作用于整体，Focus 等不会落到内部的输入框上。
+//   - 枚举常量默认带类型前缀（StatusError / TriggerClick / TextKindDanger），例外是
+//     SizeKind（Small / Middle / Large）、Density（Comfortable / Compact）与 TitleLevel
+//     （H1–H5）；SizeKind / TextKind 的零值即默认档。
 //   - 稳定性：自 v1.0 起导出 API 冻结，遵循语义化版本——只增不删，签名与语义不变；
 //     确需废弃的符号以 Deprecated 注释标记并至少保留两个次版本。导出面由
 //     api/ant.txt 基线与 apidiff 守卫（make api-check）。

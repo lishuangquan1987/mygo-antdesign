@@ -39,7 +39,8 @@ func UploadPictureCard() UploadOption { return func(c *uploadConfig) { c.picture
 func UploadMultiple() UploadOption { return func(c *uploadConfig) { c.multiple = true } }
 
 // UploadAcceptHint 文件类型的说明文字（如 "图片或 PDF"，antd accept 的提示
-// 形式）。真正限制可选类型请用 UploadExtensions。
+// 形式），显示为拖放区的第二行。真正限制可选类型请用 UploadExtensions；
+// UploadPictureCard 样式下不显示本提示。
 func UploadAcceptHint(desc string) UploadOption { return func(c *uploadConfig) { c.accept = desc } }
 
 // UploadExtensions 限定可选文件类型（antd accept）：扩展名可带点（".png"）
@@ -51,7 +52,8 @@ func UploadExtensions(exts []string) UploadOption {
 // UploadMaxCount 最多文件数（antd maxCount）：达到上限后新增文件被忽略。
 func UploadMaxCount(n int) UploadOption { return func(c *uploadConfig) { c.maxCount = n } }
 
-// UploadHint 拖放区的提示文字（默认「点击选择或拖拽文件到此处」）。
+// UploadHint 拖放区的主提示文字（默认「点击选择或拖拽文件到此处」）；
+// 文件类型的第二行说明用 UploadAcceptHint。
 func UploadHint(s string) UploadOption { return func(c *uploadConfig) { c.hint = s } }
 
 // UploadOpenDialog 替换「打开系统文件对话框」的注入点：设置后点击拖放区不再

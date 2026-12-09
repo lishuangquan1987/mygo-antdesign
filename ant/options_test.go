@@ -92,13 +92,13 @@ func TestOptionsSmoke(t *testing.T) {
 			ant.Apply(c, ant.Light())
 			// 文本默认显示；ProgressShowText 已删除（默认即显示）。
 			ant.Progress(c, 40)
-			ant.Progress(c, 60, ant.ProgressHideText())
+			ant.Progress(c, 60, ant.ProgressShowText(false))
 		}},
 		{"tour-texts", func(c *ui.Context) {
 			ant.Apply(c, ant.Light())
 			open, cur := true, 0
 			ant.Tour(c, &open, []ant.TourStep{{Title: "第一步", Description: "说明"}},
-				ant.TourCurrent(&cur), ant.TourOkText("知道了"), ant.TourSkipText("不用了"))
+				ant.TourCurrent(&cur), ant.TourFinishText("知道了"), ant.TourSkipText("不用了"))
 		}},
 		{"float-anchor", func(c *ui.Context) {
 			ant.Apply(c, ant.Light())
@@ -134,7 +134,7 @@ func TestOptionsSmoke(t *testing.T) {
 			ant.Apply(c, ant.Light())
 			open := true
 			ant.Modal(c, &open, "标题", func() { ui.Text(c, "正文") },
-				ant.ModalOkText("好的"), ant.ModalCancelText("算了"), ant.ModalHideCancel())
+				ant.ModalOkText("好的"), ant.ModalCancelText("算了"), ant.ModalShowCancel(false))
 		}},
 		{"drawer-closable", func(c *ui.Context) {
 			ant.Apply(c, ant.Light())

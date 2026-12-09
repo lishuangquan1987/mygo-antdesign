@@ -4,7 +4,10 @@ import "github.com/egoist/mygo/ui"
 
 // Apply 把 token 转为 ui.Theme 并设为整个窗口的主题：窗口根、根背景
 // 与之后构建的控件全部生效。在 view 内每帧调用是安全的，也是用户切换
-// 主题的标准入口：
+// 主题的标准入口。两点说明：窗口根背景是容器色（colorBgContainer），
+// antd 的页面灰底（colorBgLayout）不会自动铺设，需要时由应用自己用
+// tok.BgLayout 绘制；Apply 同时安装 antd 外观的轻提示视口（Message / Notify），
+// 不要再调用 ui.ToastViewport：
 //
 //	func (app *App) view(c *ui.Context) {
 //	    Apply(c, app.token) // app.token 可在运行时替换
@@ -20,8 +23,8 @@ func Apply(c *ui.Context, t *AntToken) {
 }
 
 // Sub 返回一个局部主题容器：Children 内的控件用 t 构建，弹出层、菜单、
-// Tooltip 同样跟随；容器之外的控件保持窗口主题。适合亮/暗并排预览、
-// 独立主题面板等场景：
+// Tooltip 同样跟随；容器之外的控件保持窗口主题。容器本身透明（不铺面板
+// 底色），需要底色时由调用方给。适合亮/暗并排预览、独立主题面板等场景：
 //
 //	row := ui.Row(c).Gap(8).Fill()
 //	left := Sub(c, Light())   // 亮色列

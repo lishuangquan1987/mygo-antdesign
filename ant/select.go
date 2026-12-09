@@ -20,7 +20,8 @@ type SelectGroup struct {
 //	ant.Select(c, &city, []string{"北京", "上海", "广州"}, ant.OnChange(app.reload))
 //
 // 共享选项 Size / Disabled / OnChange / Placeholder / AllowClear / AriaLabel /
-// Invalid 可用；专属选项 SelectMaxCount（多选标签数上限）。
+// Invalid（含 Warning）可用；Loading / OnClick 不生效。多选上限 SelectMultiMaxCount
+// 只对 SelectMulti 生效，传给本控件会被忽略。
 func Select(c *ui.Context, selected *string, options []string, opts ...ControlOption) ui.Element {
 	return selectCore(c, selected, []SelectGroup{{Options: options}}, opts...)
 }
@@ -32,11 +33,7 @@ func SelectGrouped(c *ui.Context, selected *string, groups []SelectGroup, opts .
 
 func selectCore(c *ui.Context, selected *string, groups []SelectGroup, opts ...ControlOption) ui.Element {
 	cfg := &controlConfig{}
-	for _, o := range opts {
-		if o != nil {
-			o(cfg)
-		}
-	}
+	applyOptions(cfg, opts)
 	t := c.Theme()
 
 	before := *selected
@@ -94,13 +91,10 @@ func selectCore(c *ui.Context, selected *string, groups []SelectGroup, opts ...C
 				Icon(c, Close, IconSizeDIP(t.Space(2.5)), IconColor(iconColor))
 			})
 			if x.Clicked() {
+				// 只清值：泛型值同步与 OnChange 统一交给函数末尾的「值变化」
+				// 块（与 SelectMulti / Cascader 的清除路径一致），这里不再单独
+				// 触发，否则同一帧会回调两次。
 				*selected = ""
-				if cfg.syncFn != nil {
-					cfg.syncFn()
-				}
-				if cfg.onChg != nil {
-					cfg.onChg()
-				}
 			}
 		}
 		// 箭头（antd .ant-select-arrow）：colorTextQuaternary，悬停 colorTextTertiary。
@@ -194,6 +188,13 @@ func SelectOf[T comparable](c *ui.Context, selected *T, items []SelectItem[T], o
 		}
 	}
 	sync := func() {
+		// 清除后 Label 为空：查不到对应项，此时须显式写回零值，否则泛型值
+		// 停留在旧值、下一帧又由旧值反查出旧文案（AllowClear 失效）。
+		if cur == "" {
+			var zero T
+			*selected = zero
+			return
+		}
 		if v, ok := byLabel[cur]; ok {
 			*selected = v
 		}

@@ -447,7 +447,9 @@ func Descriptions(c *ui.Context, items []DescriptionItem, opts ...DescriptionsOp
 
 // ---------- Timeline ----------
 
-// TimelineColor 时间轴节点颜色（antd Timeline color）。
+// TimelineColor 时间轴节点的颜色预设（antd Timeline color：blue / green / red /
+// gray / default）。它是颜色预设而非语义状态（default / gray 在 Status 中没有
+// 对应），故不复用 ant.Status；TimelineDefault 与 TimelineBlue 等价，均为品牌色。
 type TimelineColor string
 
 const (

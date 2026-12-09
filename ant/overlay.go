@@ -16,7 +16,7 @@ type tooltipConfig struct {
 }
 
 // TooltipMaxWidthDIP 气泡最大宽度（裸 DIP）；超出时文字换行（默认单行）。
-// 气泡宽度没有 SizeKind 档位，按 R5 直接以 DIP 给值并带 DIP 后缀。
+// 气泡宽度没有 SizeKind 档位，因此直接以 DIP 给值并以 DIP 后缀标明单位。
 func TooltipMaxWidthDIP(dip float32) TooltipOption {
 	return func(c *tooltipConfig) { c.maxWidth = dip }
 }
@@ -118,9 +118,11 @@ func PopconfirmCancelText(s string) PopconfirmOption {
 }
 
 // Popconfirm 气泡确认（antd Popconfirm）：点击触发器弹出确认气泡，
-// 确认后执行 PopconfirmOnConfirm。message 为必填正文（antd content），
+// 确认后执行 PopconfirmOnConfirm。message 为必填正文（antd description），
 // 位置参数顺序与 Tooltip(c, text, anchor) 一致；确认按钮默认主色，
-// PopconfirmDanger 显式开红色：
+// PopconfirmDanger 显式开红色。trigger 与 Tooltip 的 anchor（func()）不同，
+// 必须返回触发器元素本身：实现靠读取它的 Clicked() 开合气泡，因此触发器须是
+// 可点击元素（Button / ButtonBase），返回纯文本或图片时气泡不会打开：
 //
 //	ant.Popconfirm(c, "确定删除这一项？", func(c *ui.Context) ui.Element {
 //	    return ant.Button(c, "删除")
@@ -183,13 +185,17 @@ func Popconfirm(c *ui.Context, message string, trigger func(*ui.Context) ui.Elem
 	return host
 }
 
-// Popover 通用气泡卡片（antd Popover）：点击/由调用方控制 open 的锚定浮层，
-// 内容与触发器都可由调用方构建：
+// Popover 通用气泡卡片（antd Popover）：完全由 *open 控制的锚定浮层（本控件
+// 不处理点击，点击开合请在 anchor 闭包里自己置位），内容与触发器都可由调用方
+// 构建。open 须是跨帧存活的状态（App 字段或 ui.Local），不要用 view 函数内的
+// 局部变量（即时模式下每帧重置）：
 //
-//	var open bool
+//	app.detailOpen = false // App 字段
 //	ant.Popover(c, func() {
-//	    if ant.Button(c, "详情").Clicked() { open = true }
-//	}, &open, func() {
+//	    if ant.Button(c, "详情").Clicked() {
+//	        app.detailOpen = !app.detailOpen
+//	    }
+//	}, &app.detailOpen, func() {
 //	    ant.Paragraph(c, "气泡内容")
 //	})
 //

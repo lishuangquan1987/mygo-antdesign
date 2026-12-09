@@ -1,10 +1,6 @@
 package ant
 
-import (
-	"sync"
-
-	"github.com/egoist/mygo/ui"
-)
+import "github.com/egoist/mygo/ui"
 
 // antd 6.7.2 预设色板的语义色阶（本文件是 Token 真源之一，与 preset.go 同为
 // 裸色值的唯一豁免）。数值取自 antd 的派生算法（themes/shared/genColorMapToken）：
@@ -96,27 +92,35 @@ func PresetColor(t *ui.Theme, p Preset) ui.Color {
 	return presetScales[p].scale(t).Base
 }
 
-// scaleCache 按主题缓存「基色 → 官方色板」查表：scaleOf 被
-// HoverColor / ActiveColor 等在每帧每个控件里调用，线性扫描换成 map
-// 查找；主题实例在进程内稳定，缓存键用主题指针（互斥量保护，与
-// 竞态检测兼容）。
-var scaleCache = struct {
-	sync.Mutex
-	m map[*ui.Theme]map[ui.Color]colorScale
-}{m: map[*ui.Theme]map[ui.Color]colorScale{}}
+// 亮 / 暗两张「基色 → 官方色板」索引表，进程内只读。scaleOf 被
+// HoverColor / ActiveColor 等在每帧每个控件里调用，用 map 查找替代线性
+// 扫描。索引只取决于主题的明暗（色板的取值与主题实例无关），所以按
+// 明暗各建一张静态表即可——不能以 *ui.Theme 指针为键：Apply / Sub 每帧
+// 都经 toTheme 生成新的主题指针，以指针为键的缓存会每帧新增条目且
+// 永不回收（TestScaleOfIsThemeInstanceIndependent 守卫）。
+var (
+	lightScaleByBase = scaleIndex(false)
+	darkScaleByBase  = scaleIndex(true)
+)
+
+// scaleIndex 为指定明暗建立「基色 → 色板」索引。
+func scaleIndex(dark bool) map[ui.Color]colorScale {
+	m := make(map[ui.Color]colorScale, len(presetScales))
+	for _, p := range presetScales {
+		s := p.Light
+		if dark {
+			s = p.Dark
+		}
+		m[s.Base] = s
+	}
+	return m
+}
 
 // scaleOf 返回 base 命中的官方色板；非官方色返回 ok=false。
 func scaleOf(t *ui.Theme, base ui.Color) (colorScale, bool) {
-	scaleCache.Lock()
-	defer scaleCache.Unlock()
-	m := scaleCache.m[t]
-	if m == nil {
-		m = make(map[ui.Color]colorScale, len(presetScales))
-		for _, p := range presetScales {
-			s := p.scale(t)
-			m[s.Base] = s
-		}
-		scaleCache.m[t] = m
+	m := lightScaleByBase
+	if t.Dark {
+		m = darkScaleByBase
 	}
 	s, ok := m[base]
 	return s, ok

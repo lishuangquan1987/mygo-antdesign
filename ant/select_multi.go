@@ -55,7 +55,6 @@ func SelectMulti(c *ui.Context, selected *[]string, options []string, opts ...Co
 				return
 			}
 			for _, v := range *selected {
-				v := v
 				chip := ui.Row(c).Height(t.Space(5)).
 					Padding(0, t.Space(1.5)).
 					Radius(t.Radius * 0.67).
@@ -101,7 +100,6 @@ func SelectMulti(c *ui.Context, selected *[]string, options []string, opts ...Co
 			Padding(t.Space(1))
 		box.Children(func() {
 			for _, opt := range options {
-				opt := opt
 				item := ui.ButtonBase(c).FillWidth().
 					Height(internal.ControlHeight(t, internal.SizeSmall)).
 					Padding(0, t.Space(2)).

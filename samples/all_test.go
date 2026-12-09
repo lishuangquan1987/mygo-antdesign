@@ -46,7 +46,6 @@ func TestAllDemoSamplesRender(t *testing.T) {
 			t.Fatalf("%s 没有示例", d.Name)
 		}
 		for _, s := range d.Samples {
-			s := s
 			if s.Title == "" || s.Description == "" {
 				t.Errorf("%s 的示例缺少标题/描述", d.Name)
 			}

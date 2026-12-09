@@ -35,7 +35,6 @@ func Segmented(c *ui.Context, selected *int, labels []string, opts ...ControlOpt
 		AlignItems(ui.Center)
 	group.Children(func() {
 		for i, lb := range labels {
-			i, lb := i, lb
 			it := ui.ButtonBase(c).
 				Height(h-t.Space(1)).
 				Padding(0, padX).
@@ -161,7 +160,6 @@ func ToggleGroup(c *ui.Context, selected *int, labels []string, opts ...ControlO
 	}
 	group.Children(func() {
 		for i, lb := range labels {
-			i, lb := i, lb
 			last := i == len(labels)-1
 			picked := *selected == i
 			it := ui.ToggleBase(c, new(bool)).

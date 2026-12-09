@@ -129,7 +129,6 @@ func selectCore(c *ui.Context, selected *string, groups []SelectGroup, opts ...C
 				})
 			}
 			for _, opt := range grp.Options {
-				opt := opt
 				item := sel.Item(opt).
 					Height(internal.ControlHeight(t, internal.SizeMiddle)).
 					Padding(0, t.Space(3)).

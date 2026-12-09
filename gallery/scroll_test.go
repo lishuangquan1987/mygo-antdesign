@@ -11,7 +11,6 @@ import (
 // （若内容被裁切，底部一行会残留卡片边框或文字像素）。
 func TestPreviewScrollReachesCardBottom(t *testing.T) {
 	for _, page := range []string{"Button", "Card", "Alert", "Table", "Descriptions"} {
-		page := page
 		t.Run(page, func(t *testing.T) { scrollToBottomCase(t, page) })
 	}
 }

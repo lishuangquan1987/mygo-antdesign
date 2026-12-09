@@ -78,10 +78,8 @@ func renderCascaderColumns(c *ui.Context, t *ui.Theme, nodes []CascaderNode, idx
 	cur := nodes
 	for level := 0; ; level++ {
 		column := ui.Column(c).MinHeight(t.Space(16)).MinWidth(t.Space(24))
-		level := level
 		column.Children(func() {
 			for i, n := range cur {
-				i := i
 				hasChild := len(n.Children) > 0
 				// ButtonBase 让每个选项可聚焦：Tab 移动、Enter/Space 选择
 				// （纯 Row 只有鼠标命中区，键盘无法操作）。

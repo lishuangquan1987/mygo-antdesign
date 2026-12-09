@@ -323,7 +323,7 @@ func Statistic(c *ui.Context, title string, value float64, opts ...StatisticOpti
 			if cfg.prefix != "" {
 				ui.Text(c, cfg.prefix).TextColor(t.Text).FontSize(t.FontSize)
 			}
-			text := ""
+			var text string
 			if cfg.formatter != nil {
 				text = cfg.formatter(value)
 			} else {

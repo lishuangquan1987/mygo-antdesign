@@ -131,7 +131,6 @@ func PresetDemo(c *ui.Context) {
 	}
 	row.Children(func() {
 		for _, pr := range presets {
-			pr := pr
 			ui.Column(c).AlignItems(ui.Center).Children(func() {
 				ui.Box(c).Size(t.Space(6), t.Space(6)).Radius(t.Radius).
 					Background(ant.PresetColor(t, pr.p)).Children(func() {})

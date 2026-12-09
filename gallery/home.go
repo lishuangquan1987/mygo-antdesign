@@ -103,7 +103,6 @@ func (g *Gallery) homePage(c *ui.Context) {
 			if len(group) == 0 {
 				continue
 			}
-			cat := cat
 			col.Children(func() {
 				secHead := ui.Row(c).AlignItems(ui.Center).Gap(t.Space(2))
 				secHead.Children(func() {

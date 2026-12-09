@@ -92,7 +92,6 @@ func Upload(c *ui.Context, files *[]UploadFile, opts ...UploadOption) ui.Element
 			grid := ui.Row(c).FillWidth().Gap(t.Space(2)).Wrap()
 			grid.Children(func() {
 				for i, f := range *files {
-					i := i
 					cell := ui.ButtonBase(c).Size(t.Space(26), t.Space(26)).
 						Radius(t.Radius).Border(1, t.Border).
 						Background(t.Surface).Center().Label(sprintf(loc().UploadRemoveFormat, f.Name))
@@ -179,7 +178,6 @@ func Upload(c *ui.Context, files *[]UploadFile, opts ...UploadOption) ui.Element
 
 		// 文件列表。
 		for i, f := range *files {
-			i := i
 			row := ui.Row(c).FillWidth().Gap(t.Space(2)).AlignItems(ui.Center).
 				Padding(t.Space(1), t.Space(2)).
 				Radius(t.Radius * 0.67)

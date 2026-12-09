@@ -20,11 +20,7 @@ import (
 //	ant.Link(c, "不可用", "/x", ant.Disabled(true))
 func Link(c *ui.Context, label, url string, opts ...ControlOption) ui.Element {
 	cfg := &controlConfig{}
-	for _, o := range opts {
-		if o != nil {
-			o(cfg)
-		}
-	}
+	applyOptions(cfg, opts)
 	t := c.Theme()
 	el := ui.Text(c, label).Role(ui.RoleLink).Focusable().Cursor(ui.CursorPointer).LineHeight(bodyLineHeight)
 	fg := t.Accent
@@ -55,11 +51,7 @@ func isLinkPath(target string) bool {
 
 func applyControlOpts(el ui.Element, opts []ControlOption) ui.Element {
 	cfg := &controlConfig{}
-	for _, o := range opts {
-		if o != nil {
-			o(cfg)
-		}
-	}
+	applyOptions(cfg, opts)
 	applyControl(el, cfg)
 	return el
 }
@@ -70,11 +62,7 @@ func applyControlOpts(el ui.Element, opts []ControlOption) ui.Element {
 //	ant.DecimalInput(c, &app.amount, ant.DecimalBounds("0", "1000000", "0.01"))
 func DecimalInput(c *ui.Context, value *string, opts ...ControlOption) ui.Element {
 	cfg := &controlConfig{}
-	for _, o := range opts {
-		if o != nil {
-			o(cfg)
-		}
-	}
+	applyOptions(cfg, opts)
 	lo, hi, step := cfg.decimalBounds()
 	el := ui.DecimalInput(c, value, lo, hi, step)
 	applyControl(el, cfg)
@@ -101,11 +89,7 @@ func Calendar(c *ui.Context, date *time.Time, opts ...ControlOption) ui.Element 
 //	ant.TokenField(c, &app.tags, []string{"Go", "GUI", "Ant Design"})
 func TokenField(c *ui.Context, tokens *[]string, suggestions []string, opts ...ControlOption) ui.Element {
 	cfg := &controlConfig{}
-	for _, o := range opts {
-		if o != nil {
-			o(cfg)
-		}
-	}
+	applyOptions(cfg, opts)
 	el := ui.TokenField(c, tokens, suggestions)
 	applyControl(el, cfg)
 	if cfg.disabled {
@@ -218,10 +202,13 @@ func Accordion(c *ui.Context, fn func()) ui.Element {
 	accordionStack.mu.Lock()
 	accordionStack.frames = append(accordionStack.frames, accordionFrame{acc: acc})
 	accordionStack.mu.Unlock()
+	// defer 弹栈：子项构建闭包 panic 时手风琴栈不残留（与 Form 的 formLayouts 同一契约）。
+	defer func() {
+		accordionStack.mu.Lock()
+		accordionStack.frames = accordionStack.frames[:len(accordionStack.frames)-1]
+		accordionStack.mu.Unlock()
+	}()
 	root.Children(fn)
-	accordionStack.mu.Lock()
-	accordionStack.frames = accordionStack.frames[:len(accordionStack.frames)-1]
-	accordionStack.mu.Unlock()
 	return root
 }
 

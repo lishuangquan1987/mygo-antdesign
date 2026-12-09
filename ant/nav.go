@@ -69,7 +69,6 @@ func Breadcrumbs(c *ui.Context, items []BreadcrumbItem, opts ...BreadcrumbsOptio
 	row := ui.Row(c).AlignItems(ui.Center).Wrap().Role(ui.RoleNavigation)
 	row.Children(func() {
 		for i, it := range items {
-			i, it := i, it
 			if i > 0 {
 				ui.Text(c, cfg.separator).TextColor(internal.TextTertiary(t)).
 					Margin(0, t.Space(2)).FontSize(t.FontSize)
@@ -329,7 +328,6 @@ func Dropdown(c *ui.Context, label string, items []MenuItem, opts ...DropdownOpt
 		menu := ui.Column(c).MinWidth(t.Space(30)).Padding(t.Space(1))
 		menu.Children(func() {
 			for _, it := range items {
-				it := it
 				if it.Separator {
 					ui.Box(c).FillWidth().Height(t.Space(0.25)).Background(internal.SplitColor(t)).
 						Margin(t.Space(1), 0)
@@ -541,15 +539,13 @@ func Pagination(c *ui.Context, current *int, total int, opts ...PaginationOption
 					FontSize(t.FontSize).SingleLine()
 			}
 		}
-		row.Children(func() {
-			itemIcon(Left, loc().PaginationPrev, *current <= 1, func() {
-				*current--
-				fire()
-			})
+		// 上一页箭头：与其余页码项同级直接构建（无需再包一层 Children）。
+		itemIcon(Left, loc().PaginationPrev, *current <= 1, func() {
+			*current--
+			fire()
 		})
 		pages := pageWindow(*current, pageCount)
 		for _, p := range pages {
-			p := p
 			if p == 0 { // 省略号（antd jump-prev/next 的 •••，禁用色）
 				box := ui.Box(c).Size(t.Space(8), t.Space(8)).Center()
 				box.Children(func() {

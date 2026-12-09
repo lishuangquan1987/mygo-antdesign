@@ -120,7 +120,6 @@ var ariaProbeSkip = map[string]bool{"Slider": true}
 // 并对 AriaLabel ✓ 的控件用朗读名定位元素，证明选项确实生效。
 func TestOptionMatrixSupportedCellsBuild(t *testing.T) {
 	for _, row := range optionMatrix() {
-		row := row
 		t.Run(row.control, func(t *testing.T) {
 			cells := []struct {
 				name string

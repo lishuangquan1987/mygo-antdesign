@@ -256,7 +256,6 @@ func Disabled(c *ui.Context) {
 	col := ui.Column(c).Gap(c.Theme().Space(2))
 	col.Children(func() {
 		for _, opts := range rows {
-			opts := opts
 			ui.Row(c).Gap(c.Theme().Space(2)).Children(func() {
 				ant.Button(c, "按钮", opts...)
 				ant.Button(c, "按钮（禁用）", append(opts, ant.Disabled(true))...)

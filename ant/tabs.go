@@ -29,7 +29,6 @@ func tabsBuild(c *ui.Context, selected *int, items []TabItem, cfg *tabsConfig) u
 	}
 	nav.Children(func() {
 		for i, it := range items {
-			i, it := i, it
 			active := i == *selected
 			var tab ui.Element
 			if cfg.card {
@@ -126,7 +125,6 @@ func tabsVertical(c *ui.Context, selected *int, items []TabItem, cfg *tabsConfig
 		MinWidth(t.Space(10))
 	col.Children(func() {
 		for i, it := range items {
-			i, it := i, it
 			active := i == *selected
 			tab := ui.ButtonBase(c).FillWidth().Padding(t.Space(2), t.Space(4))
 			if i > 0 {

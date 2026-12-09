@@ -118,7 +118,12 @@ func Compare(want, got []byte, opt Options) (Report, error) {
 		}
 	}
 
-	rep := Report{Different: diff, Total: total, Ratio: float64(diff) / float64(total), Bounds: box}
+	// total 为 0（空图）时 ratio 固定为 0，避免 0/0 得 NaN 导致容差比对误判失败。
+	ratio := 0.0
+	if total > 0 {
+		ratio = float64(diff) / float64(total)
+	}
+	rep := Report{Different: diff, Total: total, Ratio: ratio, Bounds: box}
 	if opt.MaxRatio == 0 {
 		rep.OK = diff == 0
 	} else {

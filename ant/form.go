@@ -281,8 +281,9 @@ func FormItem(c *ui.Context, label string, fn func(), opts ...FormItemOption) ui
 	run := func() {
 		prev := formItemInvalidGet()
 		formItemInvalidSet(errText != "")
+		// defer 恢复：用户内容闭包 panic 时错误标志不得残留到同帧 / 后续帧。
+		defer formItemInvalidSet(prev)
 		fn()
-		formItemInvalidSet(prev)
 	}
 
 	messages := func(c *ui.Context) {

@@ -510,7 +510,6 @@ func NotificationTypeDemo(c *ui.Context) {
 		row := ui.Row(c).Gap(c.Theme().Space(2)).Wrap()
 		row.Children(func() {
 			for _, k := range kinds {
-				k := k
 				ant.Button(c, titles[k], ant.OnClick(func() {
 					*kind = k
 					*open = true

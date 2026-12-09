@@ -86,6 +86,24 @@ func clearIcon(c *ui.Context, color ui.Color) {
 	})
 }
 
+// clearControl antd allowClear 的清除按钮（输入类 / 数值类控件共用）：外观
+// 为 clearIcon 的圆形按钮，点击后执行 onClear（各控件决定清空动作：文本类
+// 清空字符串，数值类归零并重置编辑缓冲）。
+func clearControl(c *ui.Context, t *ui.Theme, onClear func()) {
+	x := ui.ButtonBase(c).Size(t.Space(4), t.Space(4)).Radius(t.Space(2)).
+		Center().Label(loc().Clear)
+	iconColor := internal.TextQuaternary(t) // antd colorTextQuaternary
+	if x.Hovered() {
+		iconColor = t.Text // antd colorIconHover
+	}
+	x.Children(func() {
+		clearIcon(c, iconColor)
+	})
+	if x.Clicked() {
+		onClear()
+	}
+}
+
 // inputStatusBase 返回 status 的本色（antd outlined 变体的静态描边与聚焦描边：
 // error → colorError，warning → colorWarning；无 status 时为主色）。
 func inputStatusBase(t *ui.Theme, status Status) ui.Color {
@@ -230,21 +248,12 @@ func TextInput(c *ui.Context, value *string, opts ...ControlOption) ui.Element {
 				cfg.suffix()
 			}
 			if cfg.allowClear && !cfg.disabled && !cfg.readonly && *value != "" {
-				x := ui.ButtonBase(c).Size(t.Space(4), t.Space(4)).Radius(t.Space(2)).
-					Center().Label(loc().Clear)
-				iconColor := internal.TextQuaternary(t) // antd colorTextQuaternary
-				if x.Hovered() {
-					iconColor = t.Text // antd colorIconHover
-				}
-				x.Children(func() {
-					clearIcon(c, iconColor)
-				})
-				if x.Clicked() {
+				clearControl(c, t, func() {
 					*value = ""
 					if cfg.onChg != nil {
 						cfg.onChg()
 					}
-				}
+				})
 			}
 		})
 		el.Disabled(cfg.disabled).DimDisabled(false)
@@ -283,7 +292,7 @@ func PasswordInput(c *ui.Context, value *string, opts ...ControlOption) ui.Eleme
 	all = append(all, opts...)
 	all = append(all, func(cfg *controlConfig) { cfg.password = !*shown })
 	all = append(all, InputSuffix(func() {
-		eye := ui.ButtonBase(c).Size(tSpace(c, 4), tSpace(c, 4)).Center()
+		eye := ui.ButtonBase(c).Size(c.Theme().Space(4), c.Theme().Space(4)).Center()
 		if *shown {
 			eye.Label(loc().PasswordHide)
 		} else {
@@ -291,11 +300,11 @@ func PasswordInput(c *ui.Context, value *string, opts ...ControlOption) ui.Eleme
 		}
 		eye.Children(func() {
 			// 内置图标集只有 Eye：隐藏态用灰色眼睛，显示态用主色眼睛表示「明文已显示」。
-			col := internal.TextTertiary(tOf(c))
+			col := internal.TextTertiary(c.Theme())
 			if *shown {
-				col = tOf(c).Accent
+				col = c.Theme().Accent
 			}
-			Icon(c, Eye, IconSizeDIP(tSpace(c, 3.5)), IconColor(col))
+			Icon(c, Eye, IconSizeDIP(c.Theme().Space(3.5)), IconColor(col))
 		})
 		if eye.Clicked() {
 			*shown = !*shown
@@ -304,9 +313,6 @@ func PasswordInput(c *ui.Context, value *string, opts ...ControlOption) ui.Eleme
 	host.Children(func() { TextInput(c, value, all...) })
 	return host
 }
-
-func tOf(c *ui.Context) *ui.Theme             { return c.Theme() }
-func tSpace(c *ui.Context, n float32) float32 { return c.Theme().Space(n) }
 
 // TextArea 多行文本输入框（antd Input.TextArea）：
 //
@@ -364,21 +370,12 @@ func TextArea(c *ui.Context, value *string, opts ...ControlOption) ui.Element {
 			// 清除按钮（antd allowClear）：TextArea 与 Input 同样支持，此前
 			// 实现缺失，示例写着「同样支持清除」却看不到按钮。
 			if cfg.allowClear && !cfg.disabled && !cfg.readonly && *value != "" {
-				x := ui.ButtonBase(c).Size(t.Space(4), t.Space(4)).Radius(t.Space(2)).
-					Center().Label(loc().Clear)
-				iconColor := internal.TextQuaternary(t)
-				if x.Hovered() {
-					iconColor = t.Text
-				}
-				x.Children(func() {
-					clearIcon(c, iconColor)
-				})
-				if x.Clicked() {
+				clearControl(c, t, func() {
 					*value = ""
 					if cfg.onChg != nil {
 						cfg.onChg()
 					}
-				}
+				})
 			}
 		})
 		el.Disabled(cfg.disabled).DimDisabled(false)
@@ -474,6 +471,14 @@ func SearchInput(c *ui.Context, query *string, opts ...ControlOption) ui.Element
 	}).FillWidth()
 }
 
+// numberInputWidthUnits / numberInputWidthAffixUnits NumberInput 的默认宽度
+// （主题单位）：antd InputNumber 默认 90px、带前后缀约 128px，按 4px 留白单位
+// 折算为 22.5 / 32 单位。
+const (
+	numberInputWidthUnits      = 22.5
+	numberInputWidthAffixUnits = 32
+)
+
 // NumberInput 数字输入（antd InputNumber）。值必须传 *float64；取值区间与
 // 步长走 Option（不传 NumberRange 时不限制取值，步长默认 1）：
 //
@@ -506,9 +511,9 @@ func NumberInput(c *ui.Context, value *float64, opts ...ControlOption) ui.Elemen
 	// 输入框与按钮列之间留 4px，避免数字贴住按钮。
 	// antd InputNumber 默认宽度 90px（不随父容器拉满）；带前缀 / 后缀时按内容加宽，
 	// 避免数值被截断。需要满宽时由调用方在返回值上 .FillWidth()。
-	width := t.Space(22.5)
+	width := t.Space(numberInputWidthUnits)
 	if cfg.prefix != nil || cfg.suffix != nil {
-		width = t.Space(32)
+		width = t.Space(numberInputWidthAffixUnits)
 	}
 	frame := ui.Row(c).Width(width).Height(h).
 		Padding(0, t.Space(1), 0, internal.InputPaddingX(t, cfg.size)).
@@ -595,19 +600,16 @@ func NumberInput(c *ui.Context, value *float64, opts ...ControlOption) ui.Elemen
 		if !inp.Focused() {
 			*text = format(*value)
 		}
-		// 清除按钮（antd allowClear）：有值且悬停时出现，点击归零。
+		// 清除按钮（antd allowClear）：有值且悬停时出现，点击归零（图标与
+		// Input 的 allowClear 一致：CloseCircleFilled，而非裸 Close 轮廓）。
 		if cfg.allowClear && !cfg.disabled && !cfg.readonly && *value != 0 && frame.Hovered() {
-			x := ui.ButtonBase(c).Size(t.Space(4), t.Space(4)).Radius(t.Space(2)).Center().Label(loc().Clear)
-			x.Children(func() {
-				Icon(c, Close, IconSizeDIP(t.Space(2.5)), IconColor(internal.TextQuaternary(t)))
-			})
-			if x.Clicked() {
+			clearControl(c, t, func() {
 				*value = 0
 				*text = format(0)
 				if cfg.onChg != nil {
 					cfg.onChg()
 				}
-			}
+			})
 		}
 		// 后缀（单位/图标）：与 Input 一致，紧贴输入区右侧、步进列之前。
 		if cfg.suffix != nil {
@@ -626,7 +628,6 @@ func NumberInput(c *ui.Context, value *float64, opts ...ControlOption) ui.Elemen
 					{Up, step},
 					{Down, -step},
 				} {
-					ar := ar
 					exhausted := ar.dir > 0 && *value >= hi || ar.dir < 0 && *value <= lo
 					btn := ui.ButtonBase(c).FillWidth().Height(half).Center().
 						Radius(t.Radius * 0.5)

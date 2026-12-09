@@ -142,6 +142,67 @@ func TableOnSort(fn func(col string, descending bool)) TableOption {
 	return func(c *tableConfig) { c.onSort = fn }
 }
 
+// tableSel 行多选的统一谓词与操作：TableSelection（按下标）与
+// TableSelectionOf（按行 Key）双轨在此收拢，表头全选与行点击共用同一套，
+// 避免同一语义散落成多个闭包。
+type tableSel struct {
+	selection *ui.Selection[int]
+	keySel    *ui.Selection[string]
+	keys      []string
+}
+
+func (s tableSel) has(idx int) bool {
+	if s.keySel != nil {
+		return idx < len(s.keys) && s.keySel.Has(s.keys[idx])
+	}
+	return s.selection.Has(idx)
+}
+
+func (s tableSel) clear() {
+	if s.keySel != nil {
+		s.keySel.Clear()
+		return
+	}
+	s.selection.Clear()
+}
+
+func (s tableSel) add(idx int) {
+	if s.keySel != nil {
+		s.keySel.Add(s.keys[idx])
+		return
+	}
+	s.selection.Add(idx)
+}
+
+func (s tableSel) remove(idx int) {
+	if s.keySel != nil {
+		s.keySel.Remove(s.keys[idx])
+		return
+	}
+	s.selection.Remove(idx)
+}
+
+func (s tableSel) toggle(idx int) {
+	if s.keySel != nil {
+		if s.keySel.Has(s.keys[idx]) {
+			s.keySel.Remove(s.keys[idx])
+		} else {
+			s.keySel.Add(s.keys[idx])
+		}
+		return
+	}
+	if s.selection.Has(idx) {
+		s.selection.Remove(idx)
+	} else {
+		s.selection.Add(idx)
+	}
+}
+
+func (s tableSel) replace(idx int) {
+	s.clear()
+	s.add(idx)
+}
+
 // Table 数据表格（antd Table）。rows 为字符串单元格（行为主序）。
 // 与原生 ui.Table 的差异：原生是 List 虚拟化 + cell 回调构建（ui.Table(c, state,
 // columns, n, cell)），ant.Table 直接接收字符串二维切片并自绘 antd 样式；列定义
@@ -168,26 +229,7 @@ func Table(c *ui.Context, columns []TableColumn, rows [][]string, opts ...TableO
 	t := c.Theme()
 	// 行多选（TableSelection / TableSelectionOf）：选择列 + 行点击共用的谓词与操作。
 	multi := cfg.selection != nil || cfg.keySel != nil
-	selHas := func(idx int) bool {
-		if cfg.keySel != nil {
-			return idx < len(cfg.keys) && cfg.keySel.Has(cfg.keys[idx])
-		}
-		return cfg.selection.Has(idx)
-	}
-	selClear := func() {
-		if cfg.keySel != nil {
-			cfg.keySel.Clear()
-			return
-		}
-		cfg.selection.Clear()
-	}
-	selAdd := func(idx int) {
-		if cfg.keySel != nil {
-			cfg.keySel.Add(cfg.keys[idx])
-			return
-		}
-		cfg.selection.Add(idx)
-	}
+	sel := tableSel{selection: cfg.selection, keySel: cfg.keySel, keys: cfg.keys}
 
 	// 跨帧状态：排序方向与排序后的行下标，绑定在宿主元素上持久化。
 	host := ui.Column(c).FillWidth()
@@ -230,7 +272,7 @@ func Table(c *ui.Context, columns []TableColumn, rows [][]string, opts ...TableO
 					// 选择列（antd rowSelection 表头全选框）：全选 / 半选 / 未选。
 					all, some := len(rows) > 0, false
 					for i := range rows {
-						if selHas(i) {
+						if sel.has(i) {
 							some = true
 						} else {
 							all = false
@@ -242,17 +284,16 @@ func Table(c *ui.Context, columns []TableColumn, rows [][]string, opts ...TableO
 					})
 					if hc.Clicked() {
 						if all {
-							selClear()
+							sel.clear()
 						} else {
-							selClear()
+							sel.clear()
 							for i := range rows {
-								selAdd(i)
+								sel.add(i)
 							}
 						}
 					}
 				}
 				for _, col := range columns {
-					col := col
 					id := col.ID
 					if id == "" {
 						id = col.Title
@@ -313,18 +354,13 @@ func Table(c *ui.Context, columns []TableColumn, rows [][]string, opts ...TableO
 				if pages < 1 {
 					pages = 1
 				}
-				if cfg.current != nil {
-					if *cfg.current < 1 {
-						*cfg.current = 1
-					}
-					if *cfg.current > pages {
-						*cfg.current = pages
-					}
+				if *cfg.current < 1 {
+					*cfg.current = 1
 				}
-				page := 1
-				if cfg.current != nil {
-					page = *cfg.current
+				if *cfg.current > pages {
+					*cfg.current = pages
 				}
+				page := *cfg.current
 				start := (page - 1) * cfg.pageSize
 				end := start + cfg.pageSize
 				if start > len(view) {
@@ -340,7 +376,6 @@ func Table(c *ui.Context, columns []TableColumn, rows [][]string, opts ...TableO
 			buildCells := func(idx int, rowEl ui.Element) {
 				rowEl.Children(func() {
 					for col := range columns {
-						col := col
 						if cfg.render != nil {
 							cell := ui.Row(c).
 								Padding(cellPad(t, cfg.size)).
@@ -364,7 +399,7 @@ func Table(c *ui.Context, columns []TableColumn, rows [][]string, opts ...TableO
 						if cfg.bordered && col > 0 {
 							cell.Border(1, t.Border).BorderWidth(0, 0, 0, 1)
 						}
-						if col < len(columns) && columns[col].Width > 0 {
+						if columns[col].Width > 0 {
 							cell.Width(columns[col].Width)
 						} else {
 							cell.Grow(1)
@@ -378,37 +413,7 @@ func Table(c *ui.Context, columns []TableColumn, rows [][]string, opts ...TableO
 			}
 
 			// 选中集谓词：TableSelection 按原始行下标，TableSelectionOf 按
-			// 行 Key（数据行数变化时选中集不错位）。
-			selHas := func(idx int) bool {
-				if cfg.keySel != nil {
-					return idx < len(cfg.keys) && cfg.keySel.Has(cfg.keys[idx])
-				}
-				return cfg.selection.Has(idx)
-			}
-			selReplace := func(idx int) {
-				if cfg.keySel != nil {
-					cfg.keySel.Clear()
-					cfg.keySel.Add(cfg.keys[idx])
-					return
-				}
-				cfg.selection.Clear()
-				cfg.selection.Add(idx)
-			}
-			selToggle := func(idx int) {
-				if cfg.keySel != nil {
-					if cfg.keySel.Has(cfg.keys[idx]) {
-						cfg.keySel.Remove(cfg.keys[idx])
-					} else {
-						cfg.keySel.Add(cfg.keys[idx])
-					}
-					return
-				}
-				if cfg.selection.Has(idx) {
-					cfg.selection.Remove(idx)
-				} else {
-					cfg.selection.Add(idx)
-				}
-			}
+			// 行 Key（数据行数变化时选中集不错位）——统一走 sel（tableSel）。
 
 			// 限高滚动：设置了 TableVirtualHeightDIP 且未启用多选时只构建可见行
 			// （antd scroll.y）。行数很少时同样走这条路——此时等价于给
@@ -439,7 +444,7 @@ func Table(c *ui.Context, columns []TableColumn, rows [][]string, opts ...TableO
 					}
 					rowEl.Border(1, internal.SplitColor(t)).BorderWidth(0, 0, 1, 0) // 行分隔线 colorSplit
 					multi := cfg.selection != nil || cfg.keySel != nil
-					selected := multi && selHas(idx)
+					selected := multi && sel.has(idx)
 					switch {
 					case selected:
 						rowEl.Background(SelectionBg(t))
@@ -461,13 +466,9 @@ func Table(c *ui.Context, columns []TableColumn, rows [][]string, opts ...TableO
 						if cb.Clicked() {
 							hasCB = true
 							if selected {
-								if cfg.keySel != nil {
-									cfg.keySel.Remove(cfg.keys[idx])
-								} else {
-									cfg.selection.Remove(idx)
-								}
+								sel.remove(idx)
 							} else {
-								selAdd(idx)
+								sel.add(idx)
 							}
 						}
 					}
@@ -476,9 +477,9 @@ func Table(c *ui.Context, columns []TableColumn, rows [][]string, opts ...TableO
 						// antd rowSelection：普通单击替换选择；Cmd/Shift 单击切换
 						// 该行（web 网格习惯用 Shift，macOS 用 Cmd）。
 						if rowEl.ClickModifiers()&(ui.Cmd|ui.Shift) != 0 {
-							selToggle(idx)
+							sel.toggle(idx)
 						} else {
-							selReplace(idx)
+							sel.replace(idx)
 						}
 					}
 					if last {

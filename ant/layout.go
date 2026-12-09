@@ -140,7 +140,6 @@ func compactGroup(c *ui.Context, cells []compactCell) ui.Element {
 	row := ui.Row(c).AlignItems(ui.Stretch)
 	row.Children(func() {
 		for i, cell := range cells {
-			i := i
 			box := ui.Box(c)
 			if cell.grow {
 				box.Grow(1)
@@ -166,8 +165,9 @@ func compactGroup(c *ui.Context, cells []compactCell) ui.Element {
 			default:
 				compactJoin = joinMiddle
 			}
+			// defer 复位：子项构建闭包 panic 时 compactJoin 不残留到后续构建。
+			defer func() { compactJoin = joinNone }()
 			box.Children(cell.fn)
-			compactJoin = joinNone
 		}
 	})
 	return row

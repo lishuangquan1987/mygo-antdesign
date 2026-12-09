@@ -222,7 +222,6 @@ func Rating(c *ui.Context, value *int, max int, opts ...ControlOption) ui.Elemen
 	hover := -1
 	row.Children(func() {
 		for i := 0; i < max; i++ {
-			i := i
 			star := ui.ButtonBase(c).Size(size, size).Center()
 			if cfg.disabled {
 				star.Disabled(true)

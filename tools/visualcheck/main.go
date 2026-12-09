@@ -170,7 +170,6 @@ func main() {
 			continue
 		}
 		for i, s := range d.Samples {
-			s := s
 			view := func(c *ui.Context) {
 				ant.Apply(c, tk)
 				// 示例本身不带页面留白（Gallery 由外层补白），截图时包一层

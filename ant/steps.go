@@ -269,20 +269,21 @@ func stepsRail(c *ui.Context, t *ui.Theme, st StepStatus, cfg *stepsConfig, vert
 	return rail
 }
 
-// stepsSection 标题 / 副标题 / 详情。标题 16px（antd fontSizeLG），行高 32；
-// 副标题与详情 14px、colorTextDescription。below 为 true 时居中放在图标下方。
-func stepsTitle(c *ui.Context, t *ui.Theme, it StepItem, st StepStatus) {
-	var titleColor ui.Color
+// stepsTitleColor 标题色：等待 colorTextTertiary、出错 colorError、其余 colorText。
+func stepsTitleColor(t *ui.Theme, st StepStatus) ui.Color {
 	switch st {
 	case StepWait:
-		titleColor = internal.TextTertiary(t)
+		return internal.TextTertiary(t)
 	case StepError:
-		titleColor = t.Danger
-	default:
-		titleColor = t.Text
+		return t.Danger
 	}
+	return t.Text
+}
+
+// stepsTitle 横向布局的标题（图标右侧）。
+func stepsTitle(c *ui.Context, t *ui.Theme, it StepItem, st StepStatus) {
 	ui.Text(c, it.Title).FontSize(internal.ControlFont(t, Large)).FontWeight(600).
-		LineHeight(1.4).TextColor(titleColor).SingleLine()
+		LineHeight(1.4).TextColor(stepsTitleColor(t, st)).SingleLine()
 }
 
 // stepsContentColor 步骤描述色：错误项 colorError、当前项 colorText，其余 colorTextDescription
@@ -297,19 +298,12 @@ func stepsContentColor(t *ui.Theme, st StepStatus) ui.Color {
 	return internal.TextTertiary(t)
 }
 
+// stepsSection 标题 / 副标题 / 详情（titleBelow / 竖向布局共用）。标题 16px
+// （antd fontSizeLG）、600 字重；副标题与详情 14px。below 为 true 时居中放在图标下方。
 func stepsSection(c *ui.Context, t *ui.Theme, it StepItem, st StepStatus, below bool) {
-	var titleColor ui.Color
-	switch st {
-	case StepWait:
-		titleColor = internal.TextTertiary(t)
-	case StepError:
-		titleColor = t.Danger
-	default:
-		titleColor = t.Text
-	}
 	title := func() {
 		ui.Text(c, it.Title).FontSize(internal.ControlFont(t, Large)).FontWeight(600).
-			LineHeight(1.4).TextColor(titleColor).SingleLine()
+			LineHeight(1.4).TextColor(stepsTitleColor(t, st)).SingleLine()
 	}
 	sub := func() {
 		ui.Text(c, it.SubTitle).FontSize(t.FontSize).LineHeight(bodyLineHeight).
@@ -361,16 +355,12 @@ func stepsClickable(el ui.Element, it StepItem, cfg *stepsConfig, current *int, 
 // stepsHorizontal 横向步骤条：图标在左、标题在右（或下方），连接线在图标中线高度。
 func stepsHorizontal(c *ui.Context, t *ui.Theme, current *int, items []StepItem, cfg *stepsConfig) ui.Element {
 	row := ui.Row(c).FillWidth().AlignItems(ui.Start)
-	if cfg.titleBelow {
-		row.Padding(0, 0)
-	}
 	row.Children(func() {
 		iconSize := internal.ControlHeight(t, cfg.size)
 		if cfg.dot {
 			iconSize = internal.ControlHeight(t, Middle)
 		}
 		for i, it := range items {
-			i, it := i, it
 			st := stepsStatusOf(items, current, cfg, i)
 			last := i == len(items)-1
 			if cfg.titleBelow {
@@ -427,7 +417,6 @@ func stepsVertical(c *ui.Context, t *ui.Theme, current *int, items []StepItem, c
 	col := ui.Column(c).FillWidth()
 	col.Children(func() {
 		for i, it := range items {
-			i, it := i, it
 			st := stepsStatusOf(items, current, cfg, i)
 			last := i == len(items)-1
 			row := ui.Row(c).FillWidth().AlignItems(ui.Stretch).Gap(t.Space(3))
@@ -448,23 +437,12 @@ func stepsVertical(c *ui.Context, t *ui.Theme, current *int, items []StepItem, c
 				if cfg.dot {
 					// 点状竖向：标题与详情左对齐、顶部与圆点对齐。
 					body.Padding(t.Space(1), 0, 0, 0)
-				} else {
-					body.Padding(0, 0, 0, 0)
 				}
 				body.Children(func() {
-					var titleColor ui.Color
-					switch st {
-					case StepWait:
-						titleColor = internal.TextTertiary(t)
-					case StepError:
-						titleColor = t.Danger
-					default:
-						titleColor = t.Text
-					}
 					head := ui.Row(c).Gap(t.Space(2)).AlignItems(ui.End)
 					head.Children(func() {
 						ui.Text(c, it.Title).FontSize(internal.ControlFont(t, Large)).FontWeight(600).
-							LineHeight(1.4).TextColor(titleColor).SingleLine()
+							LineHeight(1.4).TextColor(stepsTitleColor(t, st)).SingleLine()
 						if it.SubTitle != "" {
 							ui.Text(c, it.SubTitle).FontSize(t.FontSize).LineHeight(bodyLineHeight).
 								TextColor(t.TextMuted).SingleLine()

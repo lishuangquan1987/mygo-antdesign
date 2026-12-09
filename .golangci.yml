@@ -6,6 +6,18 @@ run:
 linters:
   # 默认集合：errcheck / govet / ineffassign / staticcheck / unused。
   default: standard
+  # 在默认集之上追加零行为影响的静态规则（1.0 冻结前的代码质量收口）：
+  # copyloopvar  —— Go 1.22+ 已不需要的循环变量手工拷贝；
+  # wastedassign —— 赋值后从未读取的无效赋值；
+  # usestdlibvars —— 错误码 / HTTP 方法等应使用标准库常量；
+  # misspell     —— 注释拼写错误；
+  # nolintlint   —— //nolint 指令必须带解释且确有对应告警。
+  enable:
+    - copyloopvar
+    - wastedassign
+    - usestdlibvars
+    - misspell
+    - nolintlint
   exclusions:
     # 内化到 internal/qrcode 的第三方代码（skip2/go-qrcode，MIT）保持
     # 上游原样，不重写；整体排除。

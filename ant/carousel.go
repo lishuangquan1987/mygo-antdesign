@@ -168,7 +168,6 @@ func Carousel(c *ui.Context, pages []func(), opts ...CarouselOption) ui.Element 
 			dots := ui.Row(c).Gap(t.Space(2)).Justify(ui.Center).FillWidth()
 			dots.Children(func() {
 				for i := range pages {
-					i := i
 					dot := ui.ButtonBase(c).Size(t.Space(4), t.Space(3)).Center().Label(sprintf(loc().CarouselPageFormat, i+1))
 					dot.Children(func() {
 						// antd Carousel 指示点：16×3 圆角胶囊，当前为主色，其余 colorTextQuaternary。

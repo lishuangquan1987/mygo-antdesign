@@ -35,6 +35,8 @@
 //   - 稳定性：自 v1.0 起导出 API 冻结，遵循语义化版本——只增不删，签名与语义不变；
 //     确需废弃的符号以 Deprecated 注释标记并至少保留两个次版本。导出面由
 //     api/ant.txt 基线与 apidiff 守卫（make api-check）。
+//   - 已知瑕疵：`SizeKind` 等少量类型别名（如 `type SizeKind = internal.SizeKind`）
+//     定义落在 internal 包再转发导出；v1.0 冻结在即，不再挪动，待 v2 收敛为包内定义。
 //
 // 全部控件都有可运行示例（samples/，Gallery 中展示）、单元测试与截图基线；
 // 在线预览与静态文档：https://lishuangquan1987.github.io/mygo-antdesign/

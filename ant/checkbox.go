@@ -2,6 +2,7 @@ package ant
 
 import (
 	"sync"
+	"sync/atomic"
 
 	"github.com/egoist/mygo/ui"
 
@@ -20,7 +21,7 @@ func Checkbox(c *ui.Context, checked *bool, label string, opts ...ControlOption)
 			o(cfg)
 		}
 	}
-	if checkboxGroupDisabled > 0 {
+	if checkboxGroupDisabled.Load() > 0 {
 		// antd Checkbox.Group disabled：整组生效，子项无需再传 Disabled。
 		cfg.disabled = true
 	}
@@ -155,6 +156,13 @@ func CheckboxGroup(c *ui.Context, label string, fn func(), opts ...ControlOption
 	checkboxGroup.items = append(checkboxGroup.items, (*stored)[:0])
 	slot := len(checkboxGroup.items) - 1
 	checkboxGroup.mu.Unlock()
+	// defer 弹栈：子项构建闭包 panic 时组栈不残留（与 Form 的 formLayouts 同一契约）。
+	defer func() {
+		checkboxGroup.mu.Lock()
+		*stored = checkboxGroup.items[slot]
+		checkboxGroup.items = checkboxGroup.items[:slot]
+		checkboxGroup.mu.Unlock()
+	}()
 	wrap.Children(func() {
 		// 主框：由子项状态推导 全选 / 半选 / 未选；点击时整组切换。
 		state := ui.CheckOff
@@ -195,22 +203,20 @@ func CheckboxGroup(c *ui.Context, label string, fn func(), opts ...ControlOption
 		// 子项列：Checkbox 会把状态指针登记到栈顶；组禁用时子项一并禁用。
 		ui.Column(c).Padding(0, 0, 0, t.Space(4)).Gap(t.Space(1)).Children(func() {
 			if cfg.disabled {
-				checkboxGroupDisabled++
-				defer func() { checkboxGroupDisabled-- }()
+				checkboxGroupDisabled.Add(1)
+				defer func() { checkboxGroupDisabled.Add(-1) }()
 			}
 			fn()
 		})
 	})
-	checkboxGroup.mu.Lock()
-	*stored = checkboxGroup.items[slot]
-	checkboxGroup.items = checkboxGroup.items[:slot]
-	checkboxGroup.mu.Unlock()
 	return wrap
 }
 
 // checkboxGroupDisabled 当前是否正在构建一个禁用的 CheckboxGroup 的子项
-// （构建期同步计数，子项 Checkbox 据此自动禁用）。
-var checkboxGroupDisabled int
+// （构建期同步计数，子项 Checkbox 据此自动禁用）。用原子计数而非裸 int，
+// 与其余构建期全局状态「同一类语义一律带并发防护」的公约一致（见
+// form.go formLayouts 的注释）。
+var checkboxGroupDisabled atomic.Int32
 
 // checkboxGroupRegister 把一个子复选框的状态指针登记到当前组。
 func checkboxGroupRegister(p *bool) {

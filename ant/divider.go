@@ -78,7 +78,7 @@ func dividerMargin(t *ui.Theme, size SizeKind, withText bool) float32 {
 // 默认上下留白 24px：
 //
 //	ant.Divider(c)
-//	ant.Divider(c, ant.DividerText("分组"), ant.TextLeft())
+//	ant.Divider(c, ant.DividerText("分组"), ant.DividerTextLeft())
 //	ant.Divider(c, ant.DividerDotted(), ant.DividerSize(ant.Small))
 func Divider(c *ui.Context, opts ...DividerOption) ui.Element {
 	cfg := &dividerConfig{place: ui.Center, size: Large}

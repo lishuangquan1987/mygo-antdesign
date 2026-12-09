@@ -380,7 +380,6 @@ func antToastViewport(c *ui.Context) {
 	ui.ToastViewportBase(c, func(viewport ui.Element, toasts []ui.Toast) {
 		viewport.Padding(t.Space(2), 0).AlignItems(ui.Center).Justify(ui.Start).Gap(t.Space(2))
 		for _, msg := range toasts {
-			msg := msg
 			toast := ui.ToastBase(c, msg)
 			toast.Root.Row().Gap(t.Space(2)).
 				Padding(t.Space(2.25), t.Space(3)).

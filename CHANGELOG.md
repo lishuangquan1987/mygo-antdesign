@@ -4,6 +4,37 @@
 
 ## [Unreleased]
 
+### 修复
+
+- **发版前全仓逐文件复核（1.0 冻结前的最后一轮代码质量修复）**：对 `ant/` 全部
+  51 个非测试源文件及 `internal/` 逐个通读复核，修复项：
+  - 构建期全局状态残留：`ant.Form` 的 `formItemInvalid`、`Accordion` 弹栈、
+    `CheckboxGroup` 组栈、`compactJoin` 复位共 4 处改为 `defer` 恢复（用户内容
+    闭包 panic 时不再把构建栈/标志泄漏到后续帧）；`checkboxGroupDisabled` 由裸
+    `int` 改 `atomic.Int32`，与其他构建期全局态的并发防护公约对齐。
+  - 重复实现收敛：TextInput / TextArea / NumberInput 三处清除按钮收敛为共享
+    `clearControl`；`Table` 表头全选与行点击两套选择谓词统一为内部 `tableSel`
+    （6 个方法）；`Steps` 标题色三处 switch 提取为 `stepsTitleColor`。
+  - 冗余代码清理：全仓 26 处 Go 1.22+ 已无必要的循环变量拷贝（`x := x`）
+    移除；`Table` 死条件与三重判空收敛；`nav.go` Pagination 冗余嵌套
+    `row.Children` 包装移除；`input.go` 一次性 helper `tOf` / `tSpace` 内联、
+    数字输入框宽度魔法数提取为命名常量（22.5 / 32 units）；`data.go` 一处
+    `wastedassign`。
+  - 文档笔误：`divider.go` godoc 示例 `ant.TextLeft()` 更正为
+    `ant.DividerTextLeft()`；`stepsSection` 补文档注释；`ant/doc.go` 约定段补记
+    `SizeKind` 等类型别名经 internal 转发的已知瑕疵（v1.0 不动，v2 收敛）。
+  - `internal/golden`：空图（0×0）比对时 `0/0` 产生 NaN 导致容差比对误判
+    失败的边界修复。
+  - `.golangci.yml`：在 `standard` 之上启用 `copyloopvar` / `wastedassign` /
+    `usestdlibvars` / `misspell` / `nolintlint`；以上修复后全仓 `gcl run`
+    0 issues。
+  - **视觉变化提示**：NumberInput 的清除图标由裸 `Close` 轮廓统一为实心
+    `CloseCircleFilled`（与其余输入类控件一致），对应截图基线需 `make baselines`
+    重拍后方可通过像素回归。
+  - 记录但未修（避免行为/基线变化，v2 处理）：`qrcode.go` 的 `qrCache` 按
+    内容字符串无上限增长，动态内容场景存在内存增长风险（`svgCache` /
+    `scaleCache` 有界，可接受）。
+
 ### 文档
 
 - **逐示例截图补全（1408 张）**：此前固定 480×360 画布，12 个示例被裁掉一部分（「四种结果页」只看得到第一张、「按钮颜色与变体」缺最后几行、「日期范围」「总数与页长」右侧被切），54 个弹出类示例的截图里只有触发按钮（对话框 / 抽屉 / 轻提示 / 通知 / 气泡 / 引导 / 下拉 / 日期 / 取色 / 自动补全 / 提及 / 图片预览 / 折叠展开），5 个含加载动画的示例没有截图。`TestControlScreenshots` 改为：画布按内容自适应（宽 480 起、高 360 起，放不下时加宽 / 加高，铺满与固定定位的示例除外）；弹出类示例按 `controlInteractions` 表先点开触发器（找不到目标直接失败）；用 `ui.TesterOptions{Now}` 固定时钟，动画示例进基线。顺带修正 `animated` 表里 RemoteImage 的分组名笔误（「原生补全」→「原生补充」，此前从未生效，其占位态截图一直在基线里）。`tools/docsite` 改为从 PNG 读实际尺寸写 `<img width height>`；各文档的基线计数同步为 1408。

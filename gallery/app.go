@@ -311,7 +311,6 @@ func (g *Gallery) tools(c *ui.Context, withCompare bool) {
 				swatches := ui.Row(c).AlignItems(ui.Center).Gap(t.Space(1))
 				swatches.Children(func() {
 					for i, bc := range brandColors {
-						bc := bc
 						sw := ui.ButtonBase(c).
 							Size(t.Space(5), t.Space(5)).
 							Radius(t.Space(2.5)).

@@ -211,6 +211,9 @@ func Badge(c *ui.Context, count int, fn func(), opts ...BadgeOption) ui.Element 
 		// 页头上，还会被 AttachTo 的窗口边缘避让钳到视口边、叠在无关内容上。
 		font := internal.FontText(t, 0.86)
 		tw, th := c.MeasureText(1e9, ui.Span{Text: text, Size: font})
+		// 徽标伸到宿主布局框之外：宿主提到兄弟之上绘制（ZIndex），否则间距很小时
+		// 会被后绘制的相邻控件盖住（antd 徽标 z-index 高于同级内容）。
+		host.ZIndex(1)
 		anchor.DrawOver(func(p *ui.Painter, r ui.Rect) {
 			b := ui.Rect{X: r.X + r.W - bw/2, Y: r.Y - bh/2, W: bw, H: bh}
 			p.Fill(b, bg, bh/2)
@@ -236,6 +239,7 @@ func badgeWidth(c *ui.Context, t *ui.Theme, text string, h float32) float32 {
 func BadgeDot(c *ui.Context, fn func()) ui.Element {
 	t := c.Theme()
 	host, anchor := badgeAnchor(c, fn)
+	host.ZIndex(1) // 红点伸到宿主布局框之外：在兄弟之上绘制（同 Badge）
 	d := t.Space(1.5)
 	anchor.DrawOver(func(p *ui.Painter, r ui.Rect) {
 		b := ui.Rect{X: r.X + r.W - d/2, Y: r.Y - d/2, W: d, H: d}

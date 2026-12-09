@@ -1,6 +1,8 @@
 package ant_test
 
 import (
+	"fmt"
+	"strings"
 	"testing"
 	"time"
 
@@ -198,5 +200,47 @@ func TestSelectSearchOnSubmitWithoutCandidate(t *testing.T) {
 	}
 	if city != "北京" {
 		t.Errorf("SelectSearch 值限于候选之一, 自由文本不应写回（got %q）", city)
+	}
+}
+
+// TestBadgePaintsAboveLaterSibling 徽标改画在宿主的 DrawOver 里后，伸到布局框
+// 外的部分若与后面的兄弟控件重叠，必须仍画在兄弟之上（宿主 ZIndex(1)）：
+// 两个间距 4px 的按钮，第一个的徽标右半压在第二个按钮上，取样点必须是徽标红。
+func TestBadgePaintsAboveLaterSibling(t *testing.T) {
+	view := func(c *ui.Context) {
+		ant.Apply(c, ant.Light())
+		ui.Row(c).Padding(20).Gap(c.Theme().Space(1)).Children(func() {
+			ant.Badge(c, 5, func() { ant.Button(c, "消息") })
+			ant.Button(c, "通知")
+		})
+	}
+	tt := ui.NewTester(view, 320, 120)
+	tt.Frame()
+	// 相邻按钮的布局框：文字左缘左推 16px（15px 内边距 + 1px 描边）为按钮左缘；
+	// 取样点取按钮左缘 +4px、文字顶边上方 6px（徽标下半部与相邻按钮顶部的重叠区
+	// 中央，避开徽标底边的抗锯齿带）。
+	next, ok := tt.Find("通知")
+	if !ok {
+		t.Fatal("相邻按钮未找到")
+	}
+	img := tt.Image()
+	if img == nil {
+		t.Fatal("无渲染帧")
+	}
+	x, y := int(next.X-12), int(next.Y-6)
+	col := img.RGBAAt(x, y)
+	danger := ant.Light().Error
+	if int(col.R) < int(danger.R)-40 || col.G > 120 || col.B > 120 {
+		var grid []string
+		for dy := -12; dy <= 6; dy += 3 {
+			var row []string
+			for dx := -16; dx <= 0; dx += 2 {
+				p := img.RGBAAt(int(next.X)+dx, int(next.Y)+dy)
+				row = append(row, fmt.Sprintf("%02x%02x%02x", p.R, p.G, p.B))
+			}
+			grid = append(grid, fmt.Sprintf("y%+d: %s", dy, strings.Join(row, " ")))
+		}
+		t.Errorf("徽标被相邻控件盖住：像素 (%d,%d) = %v，应为徽标红 %v；相邻按钮文字左上角附近取样（x -16..0 步 2）\n%s",
+			x, y, col, danger, strings.Join(grid, "\n"))
 	}
 }

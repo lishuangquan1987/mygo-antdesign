@@ -4,6 +4,20 @@
 
 ## [Unreleased]
 
+### 变更（破坏性，打 tag 前提示类 API 一行化）
+
+- **提示类构造函数的可选文案从位置参数降为 Option**（用户反馈：弹提示应一行
+  调用，不应把细节暴露给调用者拼凑；台账见 `docs/design/14-api-review-1.0.md` §5.9）：
+  - `Notify(c, title, description string, opts...)` → `Notify(c, title string, opts...)`，
+    新增 `NotifyDescription(s)`；一行错误提示即 `ant.Notify(c, "这是一个错误", ant.NotifyType(ant.StatusError))`。
+  - `Notification(c, open, title, description string, opts...)` → `Notification(c, open, title string, opts...)`，
+    新增 `NotificationDescription(s)`。
+  - `Confirm(c, open, title, message string, opts...)` → `Confirm(c, open, title string, opts...)`，
+    新增 `ConfirmContent(s)`；只给标题即可弹出确认框。
+  - 形态与 `Alert(c, title, opts...) + AlertDescription` 统一，符合 AGENTS.md 2.3
+    「可选数据一律走 Option」公约。迁移：第二个文案参数包一层对应 `XxxDescription` /
+    `ConfirmContent` 即可；samples、godoc 示例与迁移文档已同步，API 基线已重生成。
+
 ### 修复
 
 - **Gallery 101 页逐页 1:1 视觉全检后的修正**（亮 / 暗 / 紧凑 / 窄窗口全覆盖截图，

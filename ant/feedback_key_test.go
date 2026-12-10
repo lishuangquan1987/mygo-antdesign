@@ -17,7 +17,7 @@ func TestMessageNotifyReturnKey(t *testing.T) {
 		a = ant.Message(c, "一", ant.MessageDuration(0))
 		b = ant.Message(c, "二", ant.MessageDuration(0))
 		keyed = ant.Message(c, "三", ant.MessageKey("upload"), ant.MessageDuration(0))
-		notify = ant.Notify(c, "标题", "描述", ant.NotifyKey("deploy"), ant.NotifyDuration(0))
+		notify = ant.Notify(c, "标题", ant.NotifyDescription("描述"), ant.NotifyKey("deploy"), ant.NotifyDuration(0))
 
 		ant.MessageDismiss(c, a)
 		ant.MessageDismiss(c, "no-such-key") // 不存在的 key 不应 panic
@@ -43,12 +43,12 @@ func TestMessageNotifyReturnKey(t *testing.T) {
 }
 
 // Notify 的描述与操作按钮必须真的渲染出来：antToastViewport 覆盖了 MyGo 默认的
-// toast 外观，若只画 Title，ant.Notify(c, title, description, NotifyAction(...))
+// toast 外观，若只画 Title，ant.Notify(c, title, NotifyDescription(...), NotifyAction(...))
 // 的 description / action 会被静默丢弃。
 func TestNotifyRendersDescriptionAndAction(t *testing.T) {
 	view := func(c *ui.Context) {
 		ant.Apply(c, ant.Light())
-		ant.Notify(c, "部署完成", "v1.0.0 已上线", ant.NotifyAction("查看日志", func() {}), ant.NotifyDuration(0))
+		ant.Notify(c, "部署完成", ant.NotifyDescription("v1.0.0 已上线"), ant.NotifyAction("查看日志", func() {}), ant.NotifyDuration(0))
 	}
 	tt := ui.NewTester(view, 720, 480)
 	tt.Frame()

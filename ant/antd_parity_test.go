@@ -218,7 +218,7 @@ func TestNotificationTypeRenders(t *testing.T) {
 	open := true
 	view := func(c *ui.Context) {
 		ant.Apply(c, ant.Light())
-		ant.Notification(c, &open, "部署完成", "v0.6.0 已上线",
+		ant.Notification(c, &open, "部署完成", ant.NotificationDescription("v0.6.0 已上线"),
 			ant.NotificationType(ant.StatusSuccess))
 	}
 	tt := ui.NewTester(view, 520, 260)

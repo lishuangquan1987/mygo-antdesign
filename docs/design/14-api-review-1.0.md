@@ -404,3 +404,30 @@ TokenField / BackButton 的几何沿用原生；GridView / Scroll / Calendar 示
 
 **验证**：全部 101 页截图重生成后复验通过；受影响的 549 张逐示例基线与 4 张
 Gallery 级基线重生成；`gofmt` / `go vet` / `go test ./...` / `internal/check` 全绿。
+
+### 5.9 提示类 API 一行化（2026-12-10，打 tag 前最后一轮）
+
+> 用户反馈：弹提示的 API 太复杂，应该一行弹出（`ant.Notify(c, "这是一个错误")`），
+> 不应把可选细节做成必填位置参数逼调用者拼凑。逐构造函数全量排查后，提示家族有
+> 3 处违反项目自身公约「可选数据一律走 Option」（对照 `Alert` 的正确形态
+> `Alert(c, title, opts...) + AlertDescription`），已统一修正（破坏性变更，
+> 赶在 v1.0.0 打 tag 之前）：
+
+| 构造函数 | 旧签名 | 新签名 | 新 Option | 状态 |
+| --- | --- | --- | --- | --- |
+| `Notify` | `Notify(c, title, description string, opts...)` | `Notify(c, title string, opts...)` | `NotifyDescription(s)` | ✅ |
+| `Notification` | `Notification(c, open *bool, title, description string, opts...)` | `Notification(c, open *bool, title string, opts...)` | `NotificationDescription(s)` | ✅ |
+| `Confirm` | `Confirm(c, open *bool, title, message string, opts...ModalOption)` | `Confirm(c, open *bool, title string, opts...ModalOption)` | `ConfirmContent(s)`（复用 `modalConfig.content` 字段，`Modal` 不使用） | ✅ |
+
+- 现在三种提示都支持最小一行调用：`ant.Notify(c, "这是一个错误", ant.NotifyType(ant.StatusError))`、
+  `ant.Confirm(c, &open, "确定删除？")`、`ant.Notification(c, &app.showNotice, "部署完成")`。
+- `Message`（本就只收 text）、`Modal`（body 闭包是内容本体）、`Tooltip` / `Popconfirm`
+  （单文案 + 触发器）、`Alert`（已是 Option 形态）无需改动。
+- 其余全部构造函数按「状态指针 → 必填数据 → 内容闭收尾，可选数据走 Option」复核一遍：
+  `Title(c, s, level)` 的 level 是变体选择符（`ant.H1…H5`，一行即可）、`Rating` / `Meter`
+  等与原生位置参数对齐（R1 冻结公约），均判定合规不改。
+- 迁移：`Notify(c, a, b, ...)` → `Notify(c, a, ant.NotifyDescription(b), ...)`；
+  `Confirm(c, open, t, m, ...)` → `Confirm(c, open, t, ant.ConfirmContent(m), ...)`；
+  `Notification(c, open, t, d, ...)` → `Notification(c, open, t, ant.NotificationDescription(d), ...)`。
+  已同步：samples、ant 测试与 godoc 示例、`08-migration.md` §反馈表、API 基线
+  （`make api-baseline`）。

@@ -239,7 +239,7 @@ func ExampleNotification() {
 	open := true
 	view := func(c *ui.Context) {
 		ant.Apply(c, ant.Light())
-		ant.Notification(c, &open, "部署完成", "v0.6.1 已上线到生产环境",
+		ant.Notification(c, &open, "部署完成", ant.NotificationDescription("v0.6.1 已上线到生产环境"),
 			ant.NotificationType(ant.StatusSuccess))
 	}
 	tt := ui.NewTester(view, 720, 300)

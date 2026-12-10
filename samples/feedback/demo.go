@@ -335,7 +335,7 @@ func MessageDemo(c *ui.Context) {
 			ant.Message(c, "操作失败", ant.MessageType(ant.StatusError), ant.MessageDuration(6*time.Second))
 		}))
 		ant.Button(c, "通知", ant.OnClick(func() {
-			ant.Notify(c, "部署完成", "v0.3.1 已上线", ant.NotifyAction("查看日志", func() {
+			ant.Notify(c, "部署完成", ant.NotifyDescription("v0.3.1 已上线"), ant.NotifyAction("查看日志", func() {
 				ant.Message(c, "正在打开部署日志…")
 			}))
 		}))
@@ -486,7 +486,7 @@ func GuideDemo(c *ui.Context) {
 			{Title: "欢迎", Description: "这是漫游引导的第一步。"},
 			{Title: "继续", Description: "点「下一步」继续。"},
 		}, ant.TourCurrent(step))
-		ant.Notification(c, notice, "部署完成", "v0.3.0 已上线")
+		ant.Notification(c, notice, "部署完成", ant.NotificationDescription("v0.3.0 已上线"))
 	})
 }
 
@@ -516,7 +516,7 @@ func NotificationTypeDemo(c *ui.Context) {
 				}))
 			}
 		})
-		ant.Notification(c, open, titles[*kind], "点击上方不同按钮查看图标与色调变化。",
+		ant.Notification(c, open, titles[*kind], ant.NotificationDescription("点击上方不同按钮查看图标与色调变化。"),
 			ant.NotificationType(*kind))
 	})
 }
@@ -536,7 +536,7 @@ func ConfirmDemo(c *ui.Context) {
 				ant.Tag(c, *result)
 			}
 		})
-		ant.Confirm(c, open, "删除项目", "此操作不可撤销，是否继续？",
+		ant.Confirm(c, open, "删除项目", ant.ConfirmContent("此操作不可撤销，是否继续？"),
 			ant.ModalOnOk(func() { *result = "已删除" }))
 		if *result != "" {
 			ant.Alert(c, *result, ant.AlertType(ant.StatusSuccess))
@@ -754,7 +754,7 @@ func NotifyDurDemo(c *ui.Context) {
 			*show = true
 		}
 		if *show {
-			ant.Notify(c, "已保存", "两秒后自动消失。", ant.NotifyDuration(2*time.Second))
+			ant.Notify(c, "已保存", ant.NotifyDescription("两秒后自动消失。"), ant.NotifyDuration(2*time.Second))
 			*show = false
 		}
 	})
@@ -899,7 +899,7 @@ func NotifyTypesDemo(c *ui.Context) {
 			}
 		})
 		if *show {
-			ant.Notify(c, "任务状态", "当前类型："+*label, ant.NotifyType(*kind))
+			ant.Notify(c, "任务状态", ant.NotifyDescription("当前类型："+*label), ant.NotifyType(*kind))
 			*show = false
 		}
 	})
@@ -985,7 +985,7 @@ func NotifyKeyDemo(c *ui.Context) {
 	col.Children(func() {
 		ant.Button(c, "刷新同步状态", ant.OnClick(func() {
 			*n++
-			ant.Notify(c, "同步状态", fmt.Sprintf("已刷新 %d 次", *n), ant.NotifyKey("sync"))
+			ant.Notify(c, "同步状态", ant.NotifyDescription(fmt.Sprintf("已刷新 %d 次", *n)), ant.NotifyKey("sync"))
 		}))
 	})
 }

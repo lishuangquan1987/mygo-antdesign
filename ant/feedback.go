@@ -197,7 +197,8 @@ type modalConfig struct {
 	cancelText string
 	onOk       func()
 	onCancel   func()
-	showCancel bool // 默认 true（取消按钮默认显示）
+	showCancel bool   // 默认 true（取消按钮默认显示）
+	content    string // Confirm 的正文（ConfirmContent）；Modal 不使用
 }
 
 // ModalOkText 确认按钮文字（默认「确定」）。
@@ -216,6 +217,10 @@ func ModalOnCancel(fn func()) ModalOption { return func(c *modalConfig) { c.onCa
 // ModalShowCancel 是否显示取消按钮（默认显示）；只要确认按钮的对话框传
 // ModalShowCancel(false)。
 func ModalShowCancel(b bool) ModalOption { return func(c *modalConfig) { c.showCancel = b } }
+
+// ConfirmContent 确认框的补充说明文字（次要正文，antd Modal.confirm 的
+// content，可省略——只有一句话时直接放在 title 里）。
+func ConfirmContent(s string) ModalOption { return func(c *modalConfig) { c.content = s } }
 
 // Modal 模态对话框（antd Modal）。open 由调用方持有；点击遮罩或 Esc 由
 // MyGo 原语自动关闭（*open 置 false 并触发 ModalOnCancel）。与原生
@@ -449,16 +454,22 @@ func antToastViewport(c *ui.Context) {
 type NotifyOption func(*notifyConfig)
 
 type notifyConfig struct {
-	typ      Status
-	key      string
-	timeout  time.Duration
-	action   string
-	onAction func()
+	typ         Status
+	key         string
+	timeout     time.Duration
+	description string
+	action      string
+	onAction    func()
 }
 
 // NotifyType 通知类型（语义常量见 Status）。
 func NotifyType(typ Status) NotifyOption {
 	return func(c *notifyConfig) { c.typ = typ }
+}
+
+// NotifyDescription 通知的补充描述（次要文字色，可省略——一行提示不要传它）。
+func NotifyDescription(s string) NotifyOption {
+	return func(c *notifyConfig) { c.description = s }
 }
 
 // NotifyKey 通知标识（antd notification 的 key）：相同 key 的通知就地更新；
@@ -478,14 +489,17 @@ func NotifyAction(text string, fn func()) NotifyOption {
 }
 
 // Notify 通知（antd notification 的轻量形态）：与 Message 同在窗口顶部居中自动消失，
-// 但可带描述与操作按钮（描述用次要文字色，按钮点击后执行回调并关闭该条）。
+// 可带描述与操作按钮（描述用次要文字色，按钮点击后执行回调并关闭该条）。
+// 一行提示直接给文案，需要补充说明再加 NotifyDescription：
+//
+//	ant.Notify(c, "这是一个错误", ant.NotifyType(ant.StatusError))
+//	ant.Notify(c, "部署完成", ant.NotifyDescription("v0.3.1 已上线"),
+//	    ant.NotifyAction("查看", app.openLog))
+//
 // 需要右上角常驻、受控关闭的通知卡片请用 Notification。
 //
-//	ant.Notify(c, "部署完成", "v0.3.1 已上线",
-//	    ant.NotifyAction("查看", app.openLog), ant.NotifyType(ant.StatusSuccess))
-//
 // 返回该条通知的 key（语义同 Message：可用于 MessageDismiss / NotifyKey 就地更新）。
-func Notify(c *ui.Context, title, description string, opts ...NotifyOption) string {
+func Notify(c *ui.Context, title string, opts ...NotifyOption) string {
 	cfg := &notifyConfig{}
 	for _, o := range opts {
 		if o != nil {
@@ -500,7 +514,7 @@ func Notify(c *ui.Context, title, description string, opts ...NotifyOption) stri
 	c.AddToast(ui.Toast{
 		ID:          id,
 		Title:       title,
-		Description: description,
+		Description: cfg.description,
 		Action:      cfg.action,
 		OnAction:    cfg.onAction,
 		Type:        string(cfg.typ),
@@ -608,12 +622,23 @@ func Progress(c *ui.Context, value float64, opts ...ProgressOption) ui.Element {
 }
 
 // Confirm 确认对话框的便捷封装（antd Modal.confirm 观感，与 ant.Modal
-// 同一套自绘样式）：取消 + 确认两个按钮。返回 Modal 的元素，便于调用方继续
-// 组合（不需要时可忽略返回值）。
-func Confirm(c *ui.Context, open *bool, title, message string, opts ...ModalOption) ui.Element {
+// 同一套自绘样式）：取消 + 确认两个按钮。只给标题即可弹出；补充说明用
+// ConfirmContent。返回 Modal 的元素，便于调用方继续组合（不需要时可忽略返回值）：
+//
+//	ant.Confirm(c, &open, "确定删除？", ant.ConfirmContent("此操作不可撤销"),
+//	    ant.ModalOnOk(app.doDelete))
+func Confirm(c *ui.Context, open *bool, title string, opts ...ModalOption) ui.Element {
+	cfg := &modalConfig{}
+	for _, o := range opts {
+		if o != nil {
+			o(cfg)
+		}
+	}
 	t := c.Theme()
 	return Modal(c, open, title, func() {
-		ui.Text(c, message).TextColor(t.Text).FontSize(t.FontSize)
+		if cfg.content != "" {
+			ui.Text(c, cfg.content).TextColor(t.Text).FontSize(t.FontSize)
+		}
 	}, opts...)
 }
 

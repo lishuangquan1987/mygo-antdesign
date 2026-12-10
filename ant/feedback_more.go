@@ -241,7 +241,10 @@ func Tour(c *ui.Context, open *bool, steps []TourStep, opts ...TourOption) ui.El
 // NotificationOption 定制 Notification。
 type NotificationOption func(*notificationConfig)
 
-type notificationConfig struct{ typ Status }
+type notificationConfig struct {
+	typ         Status
+	description string
+}
 
 // NotificationType 通知类型（antd notification type）：显示语义色图标，取值
 // 同 Alert（StatusSuccess / StatusInfo / StatusWarning / StatusError）。
@@ -249,14 +252,21 @@ func NotificationType(typ Status) NotificationOption {
 	return func(c *notificationConfig) { c.typ = typ }
 }
 
-// Notification 通知卡片（antd Notification）：右上角常驻卡片，带标题、描述与
+// NotificationDescription 通知卡片的补充描述（次要文字色，可省略）。
+func NotificationDescription(s string) NotificationOption {
+	return func(c *notificationConfig) { c.description = s }
+}
+
+// Notification 通知卡片（antd Notification）：右上角常驻卡片，带标题与
 // 关闭按钮，由 *open 控制显示；与顶部自动消失的轻提示 ant.Notify 的区别是
-// 位置、常驻与是否受控。本控件是受控的静态卡片，只有 NotificationType 一个
-// 选项（不支持自动消失、操作按钮与 key 就地更新——需要这些请用 Notify）：
+// 位置、常驻与是否受控。只有标题时直接给 title，补充说明用
+// NotificationDescription（不支持自动消失、操作按钮与 key 就地更新——需要
+// 这些请用 Notify）：
 //
 //	app.showNotice = true // 跨帧存活的状态（App 字段）
-//	ant.Notification(c, &app.showNotice, "部署完成", "v0.3.0 已上线")
-func Notification(c *ui.Context, open *bool, title, description string, opts ...NotificationOption) ui.Element {
+//	ant.Notification(c, &app.showNotice, "部署完成",
+//	    ant.NotificationDescription("v0.3.0 已上线"))
+func Notification(c *ui.Context, open *bool, title string, opts ...NotificationOption) ui.Element {
 	cfg := &notificationConfig{}
 	for _, o := range opts {
 		if o != nil {
@@ -288,7 +298,9 @@ func Notification(c *ui.Context, open *bool, title, description string, opts ...
 				body := ui.Column(c).Grow(1).Gap(t.Space(1))
 				body.Children(func() {
 					ui.Text(c, title).TextColor(t.Text).FontSize(t.FontSize).FontWeight(600)
-					ui.Text(c, description).TextColor(internal.TextTertiary(t)).FontSize(t.FontSize)
+					if cfg.description != "" {
+						ui.Text(c, cfg.description).TextColor(internal.TextTertiary(t)).FontSize(t.FontSize)
+					}
 				})
 				closeBtn := ui.ButtonBase(c).Size(t.Space(5), t.Space(5)).Center().Label(loc().Close)
 				iconColor := internal.TextTertiary(t)

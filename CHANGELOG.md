@@ -4,6 +4,28 @@
 
 ## [Unreleased]
 
+### 变更（破坏性，打 tag 前可选参数降为 Option）
+
+- **可选参数不再要求调用方提供，未指定即用默认值**（用户反馈：API 要对调用者
+  简洁，特殊需求用 Option 定制；台账见 `docs/design/14-api-review-1.0.md` §5.11）：
+  - `Slider(c, value, lo, hi, opts...)` → `Slider(c, value, opts...)`：取值区间默认
+    0–100，用共享选项 `NumberRange(lo, hi)` 调整。
+  - `Rating(c, value, max, opts...)` → `Rating(c, value, opts...)`：满分默认 5，
+    用 `RatingMax(n)` 调整。
+  - `Collapsible(c, label, open, fn)` → `Collapsible(c, label, fn, opts...)`；
+    `AccordionItem(c, title, open, fn)` → `AccordionItem(c, title, fn, opts...)`：
+    展开状态默认由控件自己保存，调用方不必再声明状态字段；初始展开用
+    `CollapsibleDefaultOpen()`，需要程序控制时用 `CollapsibleOpen(*bool)`。
+  - `SidebarSection(c, title, open, fn)` → `SidebarSection(c, title, fn, opts...)`：
+    默认是不可折叠的分组（原 `open` 传 `nil` 的含义）；可折叠用
+    `SidebarSectionCollapsible()`（状态由控件保存）或 `SidebarSectionOpen(*bool)`
+    （受控）。
+  - `Split` / `SplitVertical` / `SplitPercent` / `SplitVerticalPercent` 的位置指针
+    从第二个位置参数移除：分隔条位置默认由控件自己保存；需要程序控制时用
+    `SplitSize(*float32)`（尺寸）或 `SplitRatio(*float32)`（百分比）绑定。
+- **修复 `NumberStep` 对 Slider 不生效**：此前该选项被静默忽略（Gallery 的
+  「固定步长」示例声称吸附但实际连续），现在取值按步长吸附。
+
 ### 变更（全量 API 终检：简洁性与可定制性）
 
 - **数据条目 Key/ID 留空回退 Label**：`TransferItem.Key` 与 `AnchorItem.ID` 不再

@@ -86,7 +86,7 @@ func TestOptionsSmoke(t *testing.T) {
 				ant.Size(ant.Large), ant.AllowClear(),
 				ant.Invalid(true), ant.AriaLabel("选择项"))
 			v := 1.0
-			ant.Slider(c, &v, 0, 10, ant.NumberStep(2))
+			ant.Slider(c, &v, ant.NumberRange(0, 10), ant.NumberStep(2))
 		}},
 		{"progress-text", func(c *ui.Context) {
 			ant.Apply(c, ant.Light())
@@ -110,8 +110,8 @@ func TestOptionsSmoke(t *testing.T) {
 		{"split-aliases", func(c *ui.Context) {
 			ant.Apply(c, ant.Light())
 			size := float32(50)
-			ant.Split(c, &size, func() { ui.Text(c, "左") }, func() { ui.Text(c, "右") })
-			ant.SplitVertical(c, &size, func() { ui.Text(c, "上") }, func() { ui.Text(c, "下") })
+			ant.Split(c, func() { ui.Text(c, "左") }, func() { ui.Text(c, "右") }, ant.SplitSize(&size))
+			ant.SplitVertical(c, func() { ui.Text(c, "上") }, func() { ui.Text(c, "下") }, ant.SplitSize(&size))
 		}},
 		{"mygo-aliases", func(c *ui.Context) {
 			ant.Apply(c, ant.Light())

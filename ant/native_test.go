@@ -26,13 +26,13 @@ func TestNativeWrappersRender(t *testing.T) {
 			ant.TokenField(c, &tokens, []string{"Go", "GUI"})
 			ant.EditableText(c, &name)
 			ant.Meter(c, 72, ant.MeterLevels(&ui.MeterLevels{Warning: 60, Critical: 85}))
-			ant.Collapsible(c, "折叠项", &open, func() {
+			ant.Collapsible(c, "折叠项", func() {
 				ant.Paragraph(c, "折叠内容")
-			})
+			}, ant.CollapsibleOpen(&open))
 			ant.Accordion(c, func() {
-				ant.AccordionItem(c, "常规", &general, func() {
+				ant.AccordionItem(c, "常规", func() {
 					ant.Paragraph(c, "常规内容")
-				})
+				}, ant.CollapsibleOpen(&general))
 			})
 		})
 	}

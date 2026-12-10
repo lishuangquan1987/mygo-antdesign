@@ -169,7 +169,7 @@ func TestDisabledControlsRenderUnDimmed(t *testing.T) {
 		ant.Checkbox(c, new(bool), "禁用复选", ant.Disabled(true))
 		ant.Segmented(c, new(int), []string{"甲", "乙"}, ant.Disabled(true))
 		ant.ToggleGroup(c, new(int), []string{"左", "右"}, ant.Disabled(true))
-		ant.Rating(c, new(int), 5, ant.Disabled(true))
+		ant.Rating(c, new(int), ant.Disabled(true))
 	}
 	tt := ui.NewTester(view, 420, 200)
 	tt.Frame()

@@ -78,12 +78,14 @@ func optionMatrix() []matrixRow {
 			[9]optionSupport{yes, yes, no, yes, yes, yes, yes, yes, no}},
 		{"DecimalInput", func(c *ui.Context, o ...ant.ControlOption) ui.Element { return ant.DecimalInput(c, &str, o...) },
 			[9]optionSupport{no, yes, no, yes, no, no, yes, no, no}},
-		{"Slider", func(c *ui.Context, o ...ant.ControlOption) ui.Element { return ant.Slider(c, &num, 0, 10, o...) },
+		{"Slider", func(c *ui.Context, o ...ant.ControlOption) ui.Element {
+			return ant.Slider(c, &num, o...)
+		},
 			[9]optionSupport{no, yes, no, yes, no, no, yes, no, no}},
 		{"RangeSlider", func(c *ui.Context, o ...ant.ControlOption) ui.Element {
 			return ant.RangeSlider(c, &rng[0], &rng[1], o...)
 		}, [9]optionSupport{no, yes, no, yes, no, no, yes, no, no}},
-		{"Rating", func(c *ui.Context, o ...ant.ControlOption) ui.Element { return ant.Rating(c, &n, 5, o...) },
+		{"Rating", func(c *ui.Context, o ...ant.ControlOption) ui.Element { return ant.Rating(c, &n, o...) },
 			[9]optionSupport{no, yes, no, yes, no, no, yes, no, no}},
 		{"DateInput", func(c *ui.Context, o ...ant.ControlOption) ui.Element { return ant.DateInput(c, &now, o...) },
 			[9]optionSupport{yes, yes, no, yes, no, no, yes, no, no}},

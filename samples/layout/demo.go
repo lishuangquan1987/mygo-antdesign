@@ -304,7 +304,6 @@ func GridDemo(c *ui.Context) {
 // sample:splitter
 func SplitterDemo(c *ui.Context) {
 	host := ui.Column(c).FillWidth().Height(c.Theme().Space(32))
-	size := ui.Local(host, "ant.sample.layout.split", func() float32 { return 200 })
 	// 窗格放白底描边面板并撑满，分栏线才看得清。
 	pane := func(text string) ui.Element {
 		t := c.Theme()
@@ -313,7 +312,8 @@ func SplitterDemo(c *ui.Context) {
 		return p
 	}
 	host.Children(func() {
-		ant.Split(c, size, func() {
+		// 分隔条位置默认由控件自己保存（初始左栏 200 DIP），调用方不必声明状态。
+		ant.Split(c, func() {
 			pane("左侧面板")
 		}, func() {
 			pane("右侧面板")
@@ -382,7 +382,6 @@ func SplitterDemo2(c *ui.Context) {
 	t := c.Theme()
 	host := ui.Column(c).FillWidth().Height(t.Space(56)).Gap(t.Space(2))
 	percent := ui.Local(host, "ant.sample.layout.splitpercent", func() float32 { return 30 })
-	verticalPercent := ui.Local(host, "ant.sample.layout.splitverticalpercent", func() float32 { return 50 })
 	// 窗格面板：容器白底 + 描边 + 圆角，撑满分栏区域，让分隔线贯穿整个面板高度。
 	pane := func(text string) ui.Element {
 		p := ui.Column(c).Fill().Padding(c.Theme().Space(3)).Radius(c.Theme().Radius).
@@ -395,14 +394,15 @@ func SplitterDemo2(c *ui.Context) {
 		// 两个最小窗格（每格 40 DIP）加分隔条，否则分隔条没有可拖区间。
 		row := ui.Row(c).FillWidth().Grow(1).AlignItems(ui.Stretch)
 		row.Children(func() {
-			ant.SplitPercent(c, percent, func() {
+			// SplitRatio 绑定分隔条位置（受控）：需要程序移动分隔条时用。
+			ant.SplitPercent(c, func() {
 				// 窗格放面板（容器白底 + 描边）并撑满：分栏线贯穿整个面板高度，左右两栏一目了然。
 				pane("左栏 30%")
 			}, func() {
 				pane("右栏：拖动中间分隔条调整比例")
-			}).Fill()
+			}, ant.SplitRatio(percent)).Fill()
 		})
-		ant.SplitVerticalPercent(c, verticalPercent, func() {
+		ant.SplitVerticalPercent(c, func() {
 			pane("上栏（50%）")
 		}, func() {
 			pane("下栏")
@@ -415,6 +415,8 @@ func SplitterDemo2(c *ui.Context) {
 // sample:verticalsplit
 func VerticalSplitDemo(c *ui.Context) {
 	host := ui.Column(c).FillWidth().Height(c.Theme().Space(38))
+	// 分隔条位置默认由控件自己保存（初始上栏 100 DIP）；需要程序移动分隔条
+	// 时用 SplitSize 绑定自己的状态。
 	size := ui.Local(host, "ant.sample.layout.splitvertical", func() float32 { return 100 })
 	pane := func(text string) ui.Element {
 		t := c.Theme()
@@ -423,11 +425,11 @@ func VerticalSplitDemo(c *ui.Context) {
 		return p
 	}
 	host.Children(func() {
-		ant.SplitVertical(c, size, func() {
+		ant.SplitVertical(c, func() {
 			pane("上栏（固定 100 DIP）")
 		}, func() {
 			pane("下栏")
-		}).Fill()
+		}, ant.SplitSize(size)).Fill()
 	})
 }
 
@@ -576,7 +578,6 @@ func AffixOffsetDemo(c *ui.Context) {
 func Splitter3Demo(c *ui.Context) {
 	col := ui.Column(c).FillWidth()
 	p := ui.Local(col, "ant.sample.layout.split3", func() float32 { return 30 })
-	p2 := ui.Local(col, "ant.sample.layout.split3b", func() float32 { return 50 })
 	pane := func(text string) ui.Element {
 		t := c.Theme()
 		p := ui.Column(c).Fill().Padding(t.Space(3)).Background(t.Surface).Border(1, t.Border).Center()
@@ -589,15 +590,15 @@ func Splitter3Demo(c *ui.Context) {
 			// 外层划出左栏，内层在剩余空间再分中/右栏，组成三栏。
 			// 外层必须 .Fill()：否则分栏整体只取一行文字高度、分隔条在外框里
 			// 变成一截悬空的残桩，外框下方留下大片空白。
-			ant.SplitPercent(c, p, func() {
+			ant.SplitPercent(c, func() {
 				pane("左栏")
 			}, func() {
-				ant.SplitPercent(c, p2, func() {
+				ant.SplitPercent(c, func() {
 					pane("中栏")
 				}, func() {
 					pane("右栏")
 				}).Fill()
-			}).Fill()
+			}, ant.SplitRatio(p)).Fill()
 		})
 	})
 }

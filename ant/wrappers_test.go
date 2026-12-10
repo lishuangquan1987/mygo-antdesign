@@ -1,7 +1,9 @@
 package ant_test
 
 import (
+	"math"
 	"testing"
+	"time"
 
 	"github.com/egoist/mygo/ui"
 
@@ -39,7 +41,7 @@ func TestSidebarChooses(t *testing.T) {
 	view := func(c *ui.Context) {
 		ant.Apply(c, ant.Light())
 		ant.Sidebar(c, &chosen, func() {
-			ant.SidebarSection(c, "邮件", nil, func() {
+			ant.SidebarSection(c, "邮件", func() {
 				ant.SidebarItem(c, "inbox", "收件箱")
 				ant.SidebarItem(c, "sent", "已发送")
 			})
@@ -63,7 +65,25 @@ func TestSplitterRendersBothPanes(t *testing.T) {
 	left := float32(160)
 	view := func(c *ui.Context) {
 		ant.Apply(c, ant.Light())
-		ant.Split(c, &left, func() {
+		ant.Split(c, func() {
+			ant.Paragraph(c, "左栏内容")
+		}, func() {
+			ant.Paragraph(c, "右栏内容")
+		}, ant.SplitSize(&left)).Fill()
+	}
+	tt := ui.NewTester(view, 640, 320)
+	tt.Frame()
+	if !tt.HasText("左栏内容") || !tt.HasText("右栏内容") {
+		t.Error("分隔面板两栏未渲染")
+	}
+}
+
+// 不传 SplitSize / SplitRatio 时，分隔条位置由控件自己保存：调用方不必声明
+// 状态，拖动后下一帧仍停留在拖到的位置（状态没有随帧重置）。
+func TestSplitterKeepsOwnState(t *testing.T) {
+	view := func(c *ui.Context) {
+		ant.Apply(c, ant.Light())
+		ant.Split(c, func() {
 			ant.Paragraph(c, "左栏内容")
 		}, func() {
 			ant.Paragraph(c, "右栏内容")
@@ -72,7 +92,28 @@ func TestSplitterRendersBothPanes(t *testing.T) {
 	tt := ui.NewTester(view, 640, 320)
 	tt.Frame()
 	if !tt.HasText("左栏内容") || !tt.HasText("右栏内容") {
-		t.Error("分隔面板两栏未渲染")
+		t.Fatal("分隔面板两栏未渲染")
+	}
+	before, ok := tt.Find("右栏内容")
+	if !ok {
+		t.Fatal("未找到右栏")
+	}
+	// 默认左栏 200 DIP：右栏内容起点应在其右侧（而不是从窗口左边开始）。
+	if before.X < 180 {
+		t.Errorf("默认左栏宽度下右栏起点 x=%v, want ≥180", before.X)
+	}
+	// 拖动分隔条（默认在左栏 200 DIP 处）：按住并向右移动 120px。
+	tt.Move(200, before.Y)
+	tt.Press(200, before.Y)
+	for x := 200; x <= 320; x += 8 {
+		tt.Move(float32(x), before.Y)
+	}
+	tt.Release(320, before.Y)
+	tt.Frame()
+	tt.Frame()
+	after, _ := tt.Find("右栏内容")
+	if after.X < before.X+80 {
+		t.Errorf("拖动后右栏起点 x=%v, want ≥%v（库内状态应记住分隔条位置）", after.X, before.X+80)
 	}
 }
 
@@ -113,13 +154,13 @@ func TestWrappersFollowThemeAndDensity(t *testing.T) {
 					ui.Textf(c, "第 %d 行", i+1)
 				})
 				ant.Sidebar(c, &chosen, func() {
-					ant.SidebarSection(c, "分组", nil, func() {
+					ant.SidebarSection(c, "分组", func() {
 						ant.SidebarItem(c, "a", "条目 A")
 						ant.SidebarItem(c, "b", "条目 B")
 					})
 				})
 				ant.Autocomplete(c, new(string), []string{"候选一"})
-				ant.SplitPercent(c, new(float32), func() {
+				ant.SplitPercent(c, func() {
 					ant.Paragraph(c, "上")
 				}, func() {
 					ant.Paragraph(c, "下")
@@ -131,5 +172,171 @@ func TestWrappersFollowThemeAndDensity(t *testing.T) {
 		if tt.FramePending() {
 			t.Errorf("密度 %v 下包装控件持续请求帧", token.Density)
 		}
+	}
+}
+
+// 不传任何选项的控件必须直接可用，并给出合理默认值：Slider 的区间默认
+// 0–100、Rating 的满分默认 5、折叠类默认由控件自己保存展开状态。
+// 调用方不必为了达到示例效果去声明状态或重复填默认值。
+func TestSliderDefaultsAndOptions(t *testing.T) {
+	v := 0.0
+	narrow := false
+	steps := false
+	view := func(c *ui.Context) {
+		ant.Apply(c, ant.Light())
+		// 固定内边距，滑轨从 x=40 延伸到 x=280，中心 y≈50。
+		ui.Column(c).Padding(40).Children(func() {
+			opts := []ant.ControlOption{}
+			if narrow {
+				opts = append(opts, ant.NumberRange(0, 10))
+			}
+			if steps {
+				opts = append(opts, ant.NumberRange(0, 100), ant.NumberStep(4))
+			}
+			ant.Slider(c, &v, opts...).FillWidth()
+		})
+	}
+	clickMiddle := func() {
+		v = 0
+		tt := ui.NewTester(view, 320, 100)
+		tt.Frame()
+		tt.ClickAt(160, 50) // 滑轨中点
+		tt.Frame()
+	}
+	clickMiddle()
+	if v < 40 || v > 60 {
+		t.Errorf("Slider 默认区间的中点取值 = %v, want ≈50（默认区间应为 0–100）", v)
+	}
+	narrow = true
+	clickMiddle()
+	if v < 4 || v > 6 {
+		t.Errorf("NumberRange(0, 10) 的中点取值 = %v, want ≈5", v)
+	}
+	steps = true
+	clickMiddle()
+	if math.Abs(v-math.Round(v/4)*4) > 1e-6 {
+		t.Errorf("NumberStep(4) 后取值 = %v, 应为 4 的整数倍（此前该选项被静默忽略）", v)
+	}
+}
+
+func TestRatingDefaultMax(t *testing.T) {
+	score := 0
+	limited := false
+	view := func(c *ui.Context) {
+		ant.Apply(c, ant.Light())
+		ui.Column(c).Padding(40).Children(func() {
+			if limited {
+				ant.Rating(c, &score, ant.RatingMax(3))
+			} else {
+				ant.Rating(c, &score)
+			}
+		})
+	}
+	// 星标 20px 见方、间距 8px：第 n 颗星的中心在 x = 40 + (n-1)×28 + 10。
+	tt := ui.NewTester(view, 360, 120)
+	tt.Frame()
+	tt.ClickAt(162, 50) // 第 5 颗
+	tt.Frame()
+	if score != 5 {
+		t.Errorf("默认满分下点第 5 颗星 = %d, want 5", score)
+	}
+	score = 0
+	limited = true
+	tt.Frame()
+	tt.ClickAt(162, 50) // 第 4 颗的位置：满分 3 颗时这里没有星
+	tt.Frame()
+	if score != 0 {
+		t.Errorf("RatingMax(3) 时点第 4 颗的位置 = %d, want 0（不应超出满分）", score)
+	}
+}
+
+func TestCollapsibleOwnState(t *testing.T) {
+	view := func(c *ui.Context) {
+		ant.Apply(c, ant.Light())
+		ant.Collapsible(c, "高级设置", func() {
+			ant.Paragraph(c, "库内状态内容")
+		})
+	}
+	tt := ui.NewTester(view, 320, 240)
+	tt.Frame()
+	if tt.HasText("库内状态内容") {
+		t.Fatal("不传选项时应初始收起")
+	}
+	if err := tt.Click("高级设置"); err != nil {
+		t.Fatalf("点击头部失败: %v", err)
+	}
+	tt.Advance(600 * time.Millisecond)
+	tt.Frame()
+	if !tt.HasText("库内状态内容") {
+		t.Fatal("点击后未展开（展开状态没有由控件自己保存）")
+	}
+	if err := tt.Click("高级设置"); err != nil {
+		t.Fatalf("再次点击头部失败: %v", err)
+	}
+	tt.Advance(600 * time.Millisecond)
+	tt.Frame()
+	if tt.HasText("库内状态内容") {
+		t.Error("再次点击后未收起")
+	}
+}
+
+func TestAccordionItemsOwnState(t *testing.T) {
+	view := func(c *ui.Context) {
+		ant.Apply(c, ant.Light())
+		ant.Accordion(c, func() {
+			ant.AccordionItem(c, "甲", func() {
+				ant.Paragraph(c, "甲内容")
+			}, ant.CollapsibleDefaultOpen())
+			ant.AccordionItem(c, "乙", func() {
+				ant.Paragraph(c, "乙内容")
+			})
+		})
+	}
+	tt := ui.NewTester(view, 320, 240)
+	tt.Frame()
+	if !tt.HasText("甲内容") {
+		t.Error("CollapsibleDefaultOpen 的项首帧应展开")
+	}
+	if tt.HasText("乙内容") {
+		t.Error("不传选项的项应初始收起")
+	}
+	if err := tt.Click("乙"); err != nil {
+		t.Fatalf("点击「乙」失败: %v", err)
+	}
+	tt.Advance(600 * time.Millisecond)
+	tt.Frame()
+	// 各项的状态各自独立：展开「乙」不应影响「甲」，两项的内容同时可见。
+	if !tt.HasText("甲内容") || !tt.HasText("乙内容") {
+		t.Errorf("展开「乙」后甲=%v 乙=%v, want 两者都可见", tt.HasText("甲内容"), tt.HasText("乙内容"))
+	}
+}
+
+func TestSidebarSectionCollapsible(t *testing.T) {
+	sel := ""
+	view := func(c *ui.Context) {
+		ant.Apply(c, ant.Light())
+		ant.Sidebar(c, &sel, func() {
+			ant.SidebarSection(c, "归档", func() {
+				ant.SidebarItem(c, "a1", "归档条目")
+			}, ant.SidebarSectionCollapsible())
+			ant.SidebarSection(c, "邮件", func() {
+				ant.SidebarItem(c, "inbox", "收件箱")
+			})
+		})
+	}
+	tt := ui.NewTester(view, 320, 260)
+	tt.Frame()
+	if tt.HasText("归档条目") {
+		t.Fatal("SidebarSectionCollapsible 应初始收起")
+	}
+	if !tt.HasText("收件箱") {
+		t.Fatal("不传选项的分区应始终展开")
+	}
+	if err := tt.Click("归档"); err != nil {
+		t.Fatalf("点击分区标题失败: %v", err)
+	}
+	tt.Frame()
+	if !tt.HasText("归档条目") {
+		t.Error("点击后分区未展开")
 	}
 }

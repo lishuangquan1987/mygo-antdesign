@@ -481,3 +481,54 @@ Gallery 级基线重生成；`gofmt` / `go vet` / `go test ./...` / `internal/ch
 
 另补 `TestConfirmContentAndDanger`（正文渲染 + 默认确定按钮为主色 + `ConfirmDanger` 后为危险色），
 此前这两个选项只有 samples 在用、没有专门断言。
+
+### 5.11 可选参数一律降为 Option（2026-12-10，打 tag 前）
+
+> 用户要求：把可选的参数弄成 Option，未指定就用默认值，让调用者觉得简单；
+> 特殊与定制需求通过 Option 表达。判定标准：**调用者不传也有合理默认值的参数，
+> 不应做成必填位置参数**。逐个复核 131 个控件构造函数后改造 7 个（破坏性变更，
+> 赶在 v1.0.0 打 tag 之前）：
+
+| 构造函数 | 旧签名 | 新签名 | 默认值 | 定制选项 |
+| --- | --- | --- | --- | --- |
+| `Slider` | `Slider(c, value, lo, hi, opts...)` | `Slider(c, value, opts...)` | 区间 0–100（antd min / max 默认值） | `NumberRange(lo, hi)`（共享选项，原已存在） |
+| `Rating` | `Rating(c, value, max, opts...)` | `Rating(c, value, opts...)` | 满分 5（antd count 默认值） | `RatingMax(n)` |
+| `Collapsible` | `Collapsible(c, label, open, fn)` | `Collapsible(c, label, fn, opts...)` | 展开状态由控件自己保存，初始收起 | `CollapsibleDefaultOpen()` / `CollapsibleOpen(*bool)`（受控） |
+| `AccordionItem` | `AccordionItem(c, title, open, fn)` | `AccordionItem(c, title, fn, opts...)` | 同上，各项独立 | 同 `Collapsible` |
+| `SidebarSection` | `SidebarSection(c, title, open *bool, fn)`（`nil` 表示不可折叠） | `SidebarSection(c, title, fn, opts...)` | 不可折叠的分组标题（原 `nil` 的含义） | `SidebarSectionCollapsible()`（可折叠，状态由控件保存）/ `SidebarSectionOpen(*bool)`（受控） |
+| `Split` / `SplitVertical` | `(c, size *float32, first, second)` | `(c, first, second, opts...)` | 分隔条位置由控件自己保存（初始左栏 200 DIP / 上栏 100 DIP） | `SplitSize(*float32)` |
+| `SplitPercent` / `SplitVerticalPercent` | `(c, p *float32, first, second)` | `(c, first, second, opts...)` | 分隔条位置由控件自己保存（初始 50%） | `SplitRatio(*float32)` |
+
+依据与判定：
+
+- 改造前 `Slider` 的全部 9 处调用都要重复写区间（多为 `0, 100`），`Rating` 的 5 处都要写 `5`；
+  折叠类与分隔面板则要求调用方先声明一个状态字段再传指针——这些都是「为了达到示例
+  效果而做的拼凑」。形态向 `Collapse` 看齐（不传 `CollapseActiveKeys` 时展开状态由
+  库内保存，需要时再受控）。
+- **顺带修复 `NumberStep` 对 `Slider` 不生效**：godoc 此前声明「Slider 的步长固定连续，
+  不读取本选项」，而 Gallery 的「固定步长」示例却传了 `ant.NumberStep(10)` 并声称
+  「按 step 吸附」——典型的「传了被静默忽略」。框架提供了公开的 `Element.Step(n)`
+  （输入阶段吸附，回调读到的是吸附后的值），现已在 Slider 中接上，示例所述成立。
+- `AccordionItem` 与 `Collapsible` 共用 `CollapsibleOption`：`AccordionItem` 不在
+  `Accordion` 内时本就退化为 `Collapsible`，共用选项比再加一组同义选项更简单；
+  这是 R1（选项带控件前缀）的一处有意例外。
+- 分隔面板非受控时外包一层同向容器来承载库内状态（框架要求位置指针非 nil，且只有
+  `ui.Local(元素, key, 初始值)` 一种跨帧状态机制）。受控时仍直接返回分隔面板本身。
+  100 个 Gallery 页面改造前后的像素对比：Split / Slider / Rating / Layout 页完全一致，
+  多出的容器没有改变任何布局。
+
+**复核后不改的项**（可选参数降为 Option 会让调用更啰嗦，或本就是调用方的状态）：
+
+- `Title(c, s, level)`、`Result(c, status, title)`：级别 / 状态是用哪个控件的「变体
+  选择符」，且默认值并非主流用法（36 处 `Title` 调用中只有 2 处用 H1），改为 Option
+  后每处都要多包一层，调用者并没有更简单。
+- `Modal` / `Drawer` / `Confirm` / `Notification` / `Popover` / `Tour` / `FindBar` 的
+  `open`、`Checkbox` / `Switch` / `Select` 等的值指针：必须由调用方读写（按钮打开
+  对话框、读取选中值），属于调用方的状态。
+- `List` / `GridView` 的 state：MyGo 原生同名同参的转发，保持零改动迁移。
+
+新增回归测试：`TestSliderDefaultsAndOptions`、`TestRatingDefaultMax`、
+`TestCollapsibleOwnState`、`TestAccordionItemsOwnState`、`TestSidebarSectionCollapsible`、
+`TestSplitterKeepsOwnState`（覆盖默认值、库内状态跨帧保存、受控绑定与各项状态互不干扰）。
+受影响的逐示例基线（Slider / Rating / Collapsible / Accordion / Sidebar / Split 系列）
+需在基线平台（Windows）重新生成。

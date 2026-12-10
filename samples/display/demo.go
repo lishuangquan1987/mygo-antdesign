@@ -618,18 +618,21 @@ func ImageDemo(c *ui.Context) {
 // sample:accordion
 func AccordionDemo(c *ui.Context) {
 	host := ui.Column(c).FillWidth().Gap(c.Theme().Space(3))
-	open := ui.Local(host, "ant.sample.display.collapsible", func() bool { return true })
-	// 第一项默认展开：折叠态看不出展开后的内容区样式。
-	general := ui.Local(host, "ant.sample.display.accordion", func() bool { return true })
+	// 展开状态默认由控件自己保存，调用方不必声明。需要程序控制（如「全部
+	// 展开」按钮）时用 CollapsibleOpen 绑定自己的状态；只要初始展开，用
+	// CollapsibleDefaultOpen 即可。
+	appAdvanced := ui.Local(host, "ant.sample.display.collapsible", func() bool { return true })
 	host.Children(func() {
-		ant.Collapsible(c, "高级设置（单个折叠块）", open, func() {
-			ant.Paragraph(c, "带展开/收起动画，状态由调用方持有。")
-		})
+		ant.Collapsible(c, "高级设置（单个折叠块）", func() {
+			ant.Paragraph(c, "带展开/收起动画，展开状态用 CollapsibleOpen 绑定后可由程序控制。")
+		}, ant.CollapsibleOpen(appAdvanced))
 		ant.Accordion(c, func() {
-			ant.AccordionItem(c, "常规", general, func() {
+			// 第一项默认展开：折叠态看不出展开后的内容区样式。
+			ant.AccordionItem(c, "常规", func() {
 				ant.Paragraph(c, "常规设置内容")
-			})
-			ant.AccordionItem(c, "隐私", new(bool), func() {
+			}, ant.CollapsibleDefaultOpen())
+			// 不传选项：展开状态由控件自己保存（初始收起）。
+			ant.AccordionItem(c, "隐私", func() {
 				ant.Paragraph(c, "隐私设置内容")
 			})
 		})

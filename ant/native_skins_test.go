@@ -30,7 +30,7 @@ func TestNativeSkins(t *testing.T) {
 			ant.NumberInput(c, &number)
 			ant.Progress(c, progress)
 			ant.RangeSlider(c, &low, &high)
-			ant.Rating(c, &rating, 5)
+			ant.Rating(c, &rating)
 			ant.Spinner(c)
 			ant.RichText(c, ui.Span{Text: "富文本"}, ui.Span{Text: "片段", Weight: 600})
 			ant.Button(c, "保存", ant.Primary())

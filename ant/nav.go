@@ -645,7 +645,7 @@ func sidebarSelChosen(id string) bool {
 //
 //	var chosen string
 //	ant.Sidebar(c, &chosen, func() {
-//	    ant.SidebarSection(c, "收件箱", nil, func() {
+//	    ant.SidebarSection(c, "收件箱", func() {
 //	        ant.SidebarItem(c, "inbox", "收件箱")
 //	        ant.SidebarItem(c, "sent", "已发送")
 //	    })
@@ -783,13 +783,54 @@ func sidebarSelPtr() *string {
 	return nil
 }
 
-// SidebarSection 侧栏分区（antd Menu.ItemGroup）：不可折叠分组标题 14px、
-// 45% 文字色；open 非 nil 时是可折叠分区（antd SubMenu 标题），标题取
-// colorText、点击折叠。内边距 8px 16px；open 为 nil 时始终展开。
-func SidebarSection(c *ui.Context, title string, open *bool, fn func()) ui.Element {
+// SidebarSectionOption 定制 SidebarSection：默认是不可折叠的分组标题，用
+// 选项把它变成可折叠分区（antd SubMenu）。
+type SidebarSectionOption func(*sidebarSectionConfig)
+
+type sidebarSectionConfig struct {
+	// open 非 nil：可折叠分区，展开状态由调用方持有（受控）。
+	open *bool
+	// collapsible：可折叠分区，展开状态由控件自己保存（初始收起）。
+	collapsible bool
+}
+
+// SidebarSectionOpen 可折叠分区，展开状态由调用方持有（受控）：程序修改即可
+// 展开 / 收起。
+func SidebarSectionOpen(open *bool) SidebarSectionOption {
+	return func(c *sidebarSectionConfig) { c.open = open }
+}
+
+// SidebarSectionCollapsible 可折叠分区，展开状态由控件自己保存（初始收起），
+// 调用方无需为它声明状态。
+func SidebarSectionCollapsible() SidebarSectionOption {
+	return func(c *sidebarSectionConfig) { c.collapsible = true }
+}
+
+// SidebarSection 侧栏分区（antd Menu.ItemGroup）：默认是不可折叠的分组标题，
+// 14px、45% 文字色、始终展开。可折叠分区（antd SubMenu 标题）用
+// SidebarSectionCollapsible（状态由控件保存）或 SidebarSectionOpen（受控）
+// 开启：标题取 colorText、点击折叠。内边距 8px 16px：
+//
+//	ant.SidebarSection(c, "邮件", func() {
+//	    ant.SidebarItem(c, "inbox", "收件箱")
+//	})
+//	ant.SidebarSection(c, "导航", func() { ... }, ant.SidebarSectionCollapsible())
+//	ant.SidebarSection(c, "导航", func() { ... }, ant.SidebarSectionOpen(&app.navOpen))
+func SidebarSection(c *ui.Context, title string, fn func(), opts ...SidebarSectionOption) ui.Element {
+	cfg := &sidebarSectionConfig{}
+	for _, o := range opts {
+		if o != nil {
+			o(cfg)
+		}
+	}
 	t := c.Theme()
 	col := ui.Column(c).FillWidth()
 	col.Children(func() {
+		open := cfg.open
+		if open == nil && cfg.collapsible {
+			// 非受控的可折叠分区：展开状态存元素局部。
+			open = ui.Local(col, "ant.sidebar.section.open", func() bool { return false })
+		}
 		if open == nil {
 			head := ui.Row(c).FillWidth().Padding(t.Space(2), t.Space(4)).AlignItems(ui.Center)
 			head.Children(func() {

@@ -10,16 +10,22 @@ import (
 )
 
 // Slider 滑动条（antd Slider）。宽度默认随父容器，可用返回值链式
-// .FillWidth() / .Width() 调整。与原生 ui.Slider(c, value, lo, hi) 的位置参数
-// 一致；区间就是位置参数，不读取 NumberRange / NumberStep：
+// .FillWidth() / .Width() 调整。取值区间默认 0–100（antd 的 min / max
+// 默认值），需要别的区间用共享选项 NumberRange(lo, hi)：
 //
-//	ant.Slider(c, &volume, 0, 100, ant.OnChange(app.setVolume)).FillWidth()
+//	ant.Slider(c, &volume, ant.OnChange(app.setVolume)).FillWidth()
+//	ant.Slider(c, &level, ant.NumberRange(0, 3), ant.SliderMarks(map[float64]string{…}))
 //
-// 共享选项中 Disabled / OnChange / AriaLabel 生效（专属选项 SliderMarks）；
-// Size / Loading / Placeholder / AllowClear / Invalid / OnClick 不生效。
-func Slider(c *ui.Context, value *float64, lo, hi float64, opts ...ControlOption) ui.Element {
+// 共享选项中 Disabled / OnChange / AriaLabel / NumberRange / NumberStep 生效
+// （专属选项 SliderMarks）；Size / Loading / Placeholder / AllowClear /
+// Invalid / OnClick 不生效。
+func Slider(c *ui.Context, value *float64, opts ...ControlOption) ui.Element {
 	cfg := &controlConfig{}
 	applyOptions(cfg, opts)
+	lo, hi := cfg.lo, cfg.hi
+	if !cfg.numRange {
+		lo, hi = 0, 100
+	}
 	el := antSlider(c, value, lo, hi, cfg)
 	// 刻度激活判定：手柄已到（含）的刻度为已激活。
 	cfg.markActive = func(k float64) bool { return k <= *value }
@@ -44,6 +50,11 @@ func antSlider(c *ui.Context, value *float64, lo, hi float64, cfg *controlConfig
 		FocusRing(false)
 	// 禁用与 OnChange 统一走 applyControl（SliderBase 的 Changed 由它转回调）。
 	applyControl(el, cfg)
+	// NumberStep：取值吸附到步长网格（antd step；相对区间下限的整数倍），由框架
+	// 在输入阶段吸附，回调读到的是吸附后的值。不传时连续取值。
+	if cfg.step > 0 {
+		el.Step(cfg.step)
+	}
 	if cfg.disabled {
 		// 关闭 MyGo 的 50% 自动淡出：禁用配色已在 Draw 里按 antd token 显式
 		// 绘制（FillDisabled 轨道 / 0.25 手柄环），再叠淡出会比 antd 淡一档。
@@ -266,16 +277,27 @@ func rangeSliderTrack(c *ui.Context, el ui.Element, cfg *controlConfig, t *ui.Th
 	return el
 }
 
+// RatingMax 评分的满分（星标个数，antd Rate 的 count）；不传时为 5。
+func RatingMax(max int) ControlOption {
+	return func(c *controlConfig) { c.ratingMax = max }
+}
+
 // Rating 评分（antd Rate）：20px 五角星，选中为 yellow-6 实心，未选中为浅灰描边；
-// 悬停预览并放大 1.1；再次点击当前分值清零：
+// 悬停预览并放大 1.1；再次点击当前分值清零。满分默认 5（antd count 默认值），
+// 用 RatingMax(n) 调整：
 //
-//	ant.Rating(c, &score, 5, ant.OnChange(app.submit))
+//	ant.Rating(c, &score, ant.OnChange(app.submit))
+//	ant.Rating(c, &score, ant.RatingMax(10))
 //
-// 与原生 ui.Rating(c, value, max) 的位置参数一致。共享选项中 Disabled /
-// OnChange / AriaLabel 生效；Size 暂不支持（antd Rate 无尺寸档，星标固定 20px）。
-func Rating(c *ui.Context, value *int, max int, opts ...ControlOption) ui.Element {
+// 共享选项中 Disabled / OnChange / AriaLabel 生效；Size 暂不支持（antd Rate
+// 无尺寸档，星标固定 20px）。
+func Rating(c *ui.Context, value *int, opts ...ControlOption) ui.Element {
 	cfg := &controlConfig{}
 	applyOptions(cfg, opts)
+	max := cfg.ratingMax
+	if max <= 0 {
+		max = 5
+	}
 	t := c.Theme()
 	size := t.Space(5) // antd starSize = controlHeight × 0.625 = 20
 	row := ui.Row(c).AlignSelf(ui.Start).Gap(t.Space(2)).Role(ui.RoleSlider)

@@ -54,12 +54,14 @@ type controlConfig struct {
 	// unCheckedChildren），12px 反色。
 	checkedText, uncheckedText string
 
-	// —— 数值类（NumberInput / RangeSlider）的区间与步长；Slider 的区间是
-	// 位置参数、步长固定连续，不经此字段（NumberRange / NumberStep 的 godoc
-	// 已注明）。未显式设置时 numberBounds() 回退到 0–100、步长 1。——
+	// —— 数值类（NumberInput / RangeSlider / Slider）的区间与步长。Slider 不传
+	// NumberRange 时默认 0–100，不传 NumberStep 时连续取值。未显式设置时
+	// numberBounds() 回退到 0–100、步长 1。——
 	numRange bool
 	lo, hi   float64
 	step     float64
+	// ratingMax 评分的满分（星标个数）；0 表示默认 5。
+	ratingMax int
 	// 金额输入（DecimalInput）的区间与步长，以字符串给出（不经过浮点）。
 	decSet       bool
 	decLo, decHi string
@@ -88,14 +90,13 @@ type controlConfig struct {
 }
 
 // NumberRange 数值类控件的取值区间（antd InputNumber / Slider 的 min / max）。
-// NumberInput 不传时不限制取值；RangeSlider 不传时默认 0–100。Slider 的区间
-// 是位置参数（与原生一致），不读取本选项。
+// Slider 与 RangeSlider 不传时默认 0–100；NumberInput 不传时不限制取值。
 func NumberRange(lo, hi float64) ControlOption {
 	return func(c *controlConfig) { c.lo, c.hi, c.numRange = lo, hi, true }
 }
 
 // NumberStep 数值类控件的步长（antd step）：NumberInput / RangeSlider 不传时
-// 默认 1。Slider 的步长固定连续，不读取本选项。
+// 默认 1；Slider 不传时连续取值，传了则吸附到步长网格。
 func NumberStep(step float64) ControlOption {
 	return func(c *controlConfig) { c.step = step }
 }

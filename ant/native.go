@@ -2,6 +2,7 @@ package ant
 
 import (
 	"net/url"
+	"strconv"
 	"sync"
 	"time"
 
@@ -150,16 +151,50 @@ func Meter(c *ui.Context, value float64, opts ...MeterOption) ui.Element {
 	return ui.Meter(c, value, cfg.lo, cfg.hi, cfg.levels)
 }
 
+// CollapsibleOption 定制 Collapsible 与 AccordionItem 的展开状态。
+type CollapsibleOption func(*collapsibleConfig)
+
+type collapsibleConfig struct {
+	open        *bool // 受控展开状态；nil 表示库内状态
+	defaultOpen bool  // 库内状态的初始值（CollapsibleDefaultOpen）
+}
+
+// CollapsibleOpen 绑定展开状态（受控）：由调用方持有，程序修改即可展开 /
+// 收起（如「全部展开」按钮）。不传时展开状态由控件自己保存，调用方无需
+// 为它声明状态。
+func CollapsibleOpen(open *bool) CollapsibleOption {
+	return func(c *collapsibleConfig) { c.open = open }
+}
+
+// CollapsibleDefaultOpen 初始为展开状态（不传 CollapsibleOpen 时有效）。
+func CollapsibleDefaultOpen() CollapsibleOption {
+	return func(c *collapsibleConfig) { c.defaultOpen = true }
+}
+
 // Collapsible 单个折叠块（antd Collapse 单项；带展开 / 收起动画）：头部
-// colorFillAlter 底色、12px 16px 内边距、左侧箭头随动画从「>」转到「∨」：
+// colorFillAlter 底色、12px 16px 内边距、左侧箭头随动画从「>」转到「∨」。
+// 展开状态默认由控件自己保存，需要程序控制或初始展开时用选项：
 //
-//	ant.Collapsible(c, "高级设置", &app.advanced, func() {
+//	ant.Collapsible(c, "高级设置", func() {
 //	    ant.Paragraph(c, "内容")
 //	})
-func Collapsible(c *ui.Context, label string, open *bool, fn func()) ui.Element {
+//	ant.Collapsible(c, "高级设置", func() { ... }, ant.CollapsibleDefaultOpen())
+//	ant.Collapsible(c, "高级设置", func() { ... }, ant.CollapsibleOpen(&app.advanced))
+func Collapsible(c *ui.Context, label string, fn func(), opts ...CollapsibleOption) ui.Element {
+	cfg := &collapsibleConfig{}
+	for _, o := range opts {
+		if o != nil {
+			o(cfg)
+		}
+	}
 	t := c.Theme()
 	col := ui.Column(c).FillWidth().Radius(internal.ControlRadius(t, Large)).Border(1, t.Border).Background(t.Surface).Clip() // antd collapsePanelBorderRadius = borderRadiusLG（8）
 	col.Children(func() {
+		open := cfg.open
+		if open == nil {
+			// 非受控：展开状态存元素局部。
+			open = ui.Local(col, "ant.collapsible.open", func() bool { return cfg.defaultOpen })
+		}
 		item := ui.CollapsibleBase(c, open)
 		collapsibleHead(c, t, item, label)
 		collapsiblePanel(c, t, item, fn)
@@ -192,11 +227,13 @@ func collapsiblePanel(c *ui.Context, t *ui.Theme, item ui.CollapsibleParts, fn f
 	})
 }
 
-// accordionStack 构建期栈：Accordion 构建期间压入当前的 AccordionBase 部件与
-// 已创建的项数，AccordionItem 据此创建项并在项间画分隔线（同 checkboxGroup 栈）。
+// accordionStack 构建期栈：Accordion 构建期间压入当前的 AccordionBase 部件、
+// 外框元素与已创建的项数，AccordionItem 据此创建项并在项间画分隔线（同
+// checkboxGroup 栈）。外框元素是各项库内展开状态的宿主，项号是各项的键。
 type accordionFrame struct {
-	acc ui.AccordionParts
-	n   int
+	acc  ui.AccordionParts
+	host ui.Element
+	n    int
 }
 
 var accordionStack struct {
@@ -209,14 +246,14 @@ var accordionStack struct {
 // 上下方向键在头部间移动：
 //
 //	ant.Accordion(c, func() {
-//	    ant.AccordionItem(c, "常规", &app.general, func() { ... })
+//	    ant.AccordionItem(c, "常规", func() { ... })
 //	})
 func Accordion(c *ui.Context, fn func()) ui.Element {
 	t := c.Theme()
 	acc := ui.AccordionBase(c)
 	root := acc.Root.FillWidth().Radius(internal.ControlRadius(t, Large)).Border(1, t.Border).Background(t.Surface).Clip() // antd 手风琴外框圆角 8
 	accordionStack.mu.Lock()
-	accordionStack.frames = append(accordionStack.frames, accordionFrame{acc: acc})
+	accordionStack.frames = append(accordionStack.frames, accordionFrame{acc: acc, host: root})
 	accordionStack.mu.Unlock()
 	// defer 弹栈：子项构建闭包 panic 时手风琴栈不残留（与 Form 的 formLayouts 同一契约）。
 	defer func() {
@@ -228,8 +265,19 @@ func Accordion(c *ui.Context, fn func()) ui.Element {
 	return root
 }
 
-// AccordionItem 手风琴的一项（须在 Accordion 的闭包内调用）。
-func AccordionItem(c *ui.Context, title string, open *bool, fn func()) ui.Element {
+// AccordionItem 手风琴的一项（须在 Accordion 的闭包内调用）。展开状态的
+// 约定与选项同 Collapsible（CollapsibleOpen / CollapsibleDefaultOpen），默认
+// 由控件自己保存：
+//
+//	ant.AccordionItem(c, "常规", func() { ... })
+//	ant.AccordionItem(c, "常规", func() { ... }, ant.CollapsibleDefaultOpen())
+func AccordionItem(c *ui.Context, title string, fn func(), opts ...CollapsibleOption) ui.Element {
+	cfg := &collapsibleConfig{}
+	for _, o := range opts {
+		if o != nil {
+			o(cfg)
+		}
+	}
 	t := c.Theme()
 	accordionStack.mu.Lock()
 	n := len(accordionStack.frames)
@@ -241,11 +289,16 @@ func AccordionItem(c *ui.Context, title string, open *bool, fn func()) ui.Elemen
 	accordionStack.mu.Unlock()
 	if n == 0 {
 		// 不在 Accordion 内：退化为单个折叠块。
-		return Collapsible(c, title, open, fn)
+		return Collapsible(c, title, fn, opts...)
 	}
 	if frame.n > 0 {
 		line := ui.Box(c).FillWidth().Height(t.Space(1) / 4).Background(t.Border)
 		line.Children(func() {})
+	}
+	open := cfg.open
+	if open == nil {
+		// 非受控：展开状态存外框元素的局部状态，按项号区分（每项各开各的）。
+		open = ui.Local(frame.host, "ant.accordion.item."+strconv.Itoa(frame.n), func() bool { return cfg.defaultOpen })
 	}
 	item := frame.acc.Item(open)
 	collapsibleHead(c, t, item, title)

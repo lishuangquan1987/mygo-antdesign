@@ -500,7 +500,7 @@ func RateReadonlyDemo(c *ui.Context) {
 	col := ui.Column(c).FillWidth()
 	score := ui.Local(col, "ant.sample.ant.ratereadonly", func() int { return 3 })
 	col.Children(func() {
-		ant.Rating(c, score, 5, ant.Disabled(true))
+		ant.Rating(c, score, ant.Disabled(true))
 	})
 }
 
@@ -511,8 +511,9 @@ func SliderStepDemo(c *ui.Context) {
 	col := ui.Column(c).FillWidth()
 	v := ui.Local(col, "ant.sample.ant.sliderstep", func() float64 { return 30 })
 	col.Children(func() {
-		// SliderMarks：在滑轨下方标出刻度（步进吸附与刻度是两件事，需分别声明）。
-		ant.Slider(c, v, 0, 100, ant.NumberStep(10),
+		// NumberStep：取值按步长吸附；SliderMarks：在滑轨下方标出刻度
+		// （吸附与刻度是两件事，需分别声明）。
+		ant.Slider(c, v, ant.NumberStep(10),
 			ant.SliderMarks(map[float64]string{0: "0", 30: "30", 100: "100"})).FillWidth()
 	})
 }

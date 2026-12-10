@@ -365,8 +365,8 @@ func SliderDemo(c *ui.Context) {
 	vol := ui.Local(col, "ant.sample.slider.vol", func() float64 { return 30 })
 	score := ui.Local(col, "ant.sample.slider.score", func() int { return 3 })
 	col.Children(func() {
-		ant.Slider(c, vol, 0, 100).FillWidth()
-		ant.Rating(c, score, 5)
+		ant.Slider(c, vol).FillWidth()
+		ant.Rating(c, score)
 	})
 }
 
@@ -523,7 +523,7 @@ func SliderMarksDemo(c *ui.Context) {
 	col := ui.Column(c).FillWidth().Gap(c.Theme().Space(3))
 	level := ui.Local(col, "ant.sample.select.marks", func() float64 { return 2 })
 	col.Children(func() {
-		ant.Slider(c, level, 0, 3, ant.SliderMarks(map[float64]string{
+		ant.Slider(c, level, ant.NumberRange(0, 3), ant.SliderMarks(map[float64]string{
 			0: "低", 1: "中", 2: "高", 3: "极高",
 		})).FillWidth()
 	})
@@ -537,8 +537,8 @@ func SliderDisabledDemo(c *ui.Context) {
 	vol := ui.Local(col, "ant.sample.select.dis.vol", func() float64 { return 30 })
 	score := ui.Local(col, "ant.sample.select.dis.score", func() int { return 3 })
 	col.Children(func() {
-		ant.Slider(c, vol, 0, 100, ant.Disabled(true)).FillWidth()
-		ant.Rating(c, score, 5, ant.Disabled(true))
+		ant.Slider(c, vol, ant.Disabled(true)).FillWidth()
+		ant.Rating(c, score, ant.Disabled(true))
 	})
 }
 
@@ -698,7 +698,7 @@ func RateSixDemo(c *ui.Context) {
 	col := ui.Column(c).FillWidth()
 	v := ui.Local(col, "ant.sample.select.rate6", func() int { return 4 })
 	col.Children(func() {
-		ant.Rating(c, v, 6)
+		ant.Rating(c, v, ant.RatingMax(6))
 	})
 }
 

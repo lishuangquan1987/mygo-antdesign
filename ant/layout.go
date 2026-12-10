@@ -376,31 +376,110 @@ func Grid(c *ui.Context, opts ...GridOption) ui.Element {
 	return ui.Grid(c).Columns(cfg.columns).Gap(t.Space(cfg.gap)).FillWidth()
 }
 
-// Split 水平分隔面板（antd Split）：左右两栏，中间分隔条拖拽调整。
-// size 为左栏宽度（DIP），由调用方持有：
+// SplitOption 定制分隔面板（Split / SplitVertical / SplitPercent /
+// SplitVerticalPercent 共用）的首栏位置。
+type SplitOption func(*splitConfig)
+
+type splitConfig struct {
+	size  *float32 // Split / SplitVertical 的首栏尺寸（DIP），受控
+	ratio *float32 // SplitPercent / SplitVerticalPercent 的首栏百分比，受控
+}
+
+// SplitSize 绑定首栏尺寸（DIP；Split 与 SplitVertical 读取）：由调用方持有，
+// 程序修改即可移动分隔条。不传时位置由控件自己保存。
+func SplitSize(size *float32) SplitOption {
+	return func(c *splitConfig) { c.size = size }
+}
+
+// SplitRatio 绑定首栏所占的百分比（0–100；SplitPercent 与 SplitVerticalPercent
+// 读取）：由调用方持有，程序修改即可移动分隔条。不传时位置由控件自己保存。
+func SplitRatio(p *float32) SplitOption {
+	return func(c *splitConfig) { c.ratio = p }
+}
+
+func applySplitOptions(cfg *splitConfig, opts []SplitOption) {
+	for _, o := range opts {
+		if o != nil {
+			o(cfg)
+		}
+	}
+}
+
+// splitHost 非受控分隔面板的容器：分隔条位置存在这个元素的局部状态里，
+// 调用方不必为它声明状态。返回值作为 ant.Split* 的元素，调用方照常链式
+// 设置 .Fill() / .FillWidth().Height()，内部分隔面板撑满它。
+// initial 是库内状态的初始值：inUnits 时是主题单位数（经 t.Space 换算），
+// 否则是百分比。
+func splitHost(c *ui.Context, bound *float32, initial float32, inUnits, vertical bool, split func(size *float32) ui.Element) ui.Element {
+	if bound != nil {
+		// 受控：直接是分隔面板本身。
+		return split(bound)
+	}
+	var host ui.Element
+	if vertical {
+		host = ui.Column(c)
+	} else {
+		host = ui.Row(c)
+	}
+	size := ui.Local(host, "ant.split.size", func() float32 {
+		if inUnits {
+			return c.Theme().Space(initial)
+		}
+		return initial
+	})
+	host.Children(func() { split(size).Fill() })
+	return host
+}
+
+// Split 水平分隔面板（antd Split）：左右两栏，中间分隔条拖拽调整。分隔条的
+// 位置默认由控件自己保存（初始左栏 200 DIP），需要程序控制或记住它时用
+// SplitSize 绑定：
 //
-//	ant.Split(c, &app.leftWidth, func() {
+//	ant.Split(c, func() {
 //	    ant.Sidebar(...)
 //	}, func() {
 //	    ant.Card(...)
 //	}).Fill()
-func Split(c *ui.Context, size *float32, first, second func()) ui.Element {
-	return ui.Split(c, size, first, second)
+//	ant.Split(c, app.files, app.editor, ant.SplitSize(&app.leftWidth)).Fill()
+func Split(c *ui.Context, first, second func(), opts ...SplitOption) ui.Element {
+	cfg := &splitConfig{}
+	applySplitOptions(cfg, opts)
+	return splitHost(c, cfg.size, 50, true, false, func(size *float32) ui.Element {
+		return ui.Split(c, size, first, second)
+	})
 }
 
-// SplitVertical 垂直分隔面板（上下两栏，size 为上栏高度）。
-func SplitVertical(c *ui.Context, size *float32, first, second func()) ui.Element {
-	return ui.SplitVertical(c, size, first, second)
+// SplitVertical 垂直分隔面板（上下两栏，分隔条位置默认由控件自己保存，
+// 初始上栏 100 DIP；SplitSize 绑定它）。
+func SplitVertical(c *ui.Context, first, second func(), opts ...SplitOption) ui.Element {
+	cfg := &splitConfig{}
+	applySplitOptions(cfg, opts)
+	return splitHost(c, cfg.size, 25, true, true, func(size *float32) ui.Element {
+		return ui.SplitVertical(c, size, first, second)
+	})
 }
 
-// SplitPercent 水平分隔面板（百分比 0–100，两栏随容器等比缩放）。
-func SplitPercent(c *ui.Context, p *float32, first, second func()) ui.Element {
-	return ui.SplitPercent(c, p, first, second)
+// SplitPercent 水平分隔面板（百分比 0–100，两栏随容器等比缩放）。分隔条的
+// 位置默认由控件自己保存（初始左栏 50%），SplitRatio 绑定它：
+//
+//	ant.SplitPercent(c, func() { ... }, func() { ... }).Fill()
+//	ant.SplitPercent(c, app.files, app.editor, ant.SplitRatio(&app.sidebarPercent)).Fill()
+func SplitPercent(c *ui.Context, first, second func(), opts ...SplitOption) ui.Element {
+	cfg := &splitConfig{}
+	applySplitOptions(cfg, opts)
+	return splitHost(c, cfg.ratio, 50, false, false, func(p *float32) ui.Element {
+		return ui.SplitPercent(c, p, first, second)
+	})
 }
 
-// SplitVerticalPercent 垂直分隔面板（百分比）。
-func SplitVerticalPercent(c *ui.Context, p *float32, first, second func()) ui.Element {
-	return ui.SplitVerticalPercent(c, p, first, second)
+// SplitVerticalPercent 垂直分隔面板（百分比；分隔条位置默认由控件自己保存，
+// 初始上栏 50%，SplitRatio 绑定它）。
+func SplitVerticalPercent(c *ui.Context, first, second func(), opts ...SplitOption) ui.Element {
+	cfg := &splitConfig{}
+	applySplitOptions(cfg, opts)
+	return splitHost(c, cfg.ratio, 50, false, true, func(p *float32) ui.Element {
+		return ui.SplitVerticalPercent(c, p, first, second)
+	})
 }
 
 // AffixOption 定制 Affix。

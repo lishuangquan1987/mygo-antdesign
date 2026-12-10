@@ -63,8 +63,8 @@ func (app *App) view(c *ui.Context) {
 | `ui.Checkbox` / `ui.CheckboxState` | `ant.Checkbox(c, *bool, label, opts...)` / `ant.CheckboxState(c, *ui.CheckState, label, opts...)` / `ant.CheckboxGroup(c, label, fn, opts...)` | 三态全选框 / 多选组 |
 | `ui.RadioGroup` / `ui.Radio[T]` | `ant.RadioGroup(c, func())` / `ant.Radio(c, *T, value, label, opts...)` | 泛型受控值，选项共用 `ControlOption` |
 | `ui.Switch` | `ant.Switch(c, *bool, opts...)` / `ant.SwitchWithLabel(c, *bool, label, opts...)` | `SwitchCheckedChildren(s)` / `SwitchUncheckedChildren(s)` |
-| `ui.Slider` / `ui.RangeSlider` / `ui.StepSlider` | `ant.Slider(c, *float64, lo, hi, opts...)` / `ant.RangeSlider(c, &low, &high, opts...)` | 步长 / 刻度走 `NumberStep(step)` / `SliderMarks(map[float64]string)` |
-| `ui.Rating` | `ant.Rating(c, *int, max, opts...)` | — |
+| `ui.Slider` / `ui.RangeSlider` / `ui.StepSlider` | `ant.Slider(c, *float64, opts...)` / `ant.RangeSlider(c, &low, &high, opts...)` | 取值区间默认 0–100，改用 `NumberRange(lo, hi)`；步长 / 刻度走 `NumberStep(step)` / `SliderMarks(map[float64]string)` |
+| `ui.Rating` | `ant.Rating(c, *int, opts...)` | 满分默认 5，改用 `RatingMax(n)` |
 | `ui.Segmented` | `ant.Segmented(c, *int, labels []string, opts ...ControlOption)` | 支持 `Disabled` / `OnChange` / `Size` |
 | `ui.Toggle` / `ui.ToggleGroup` | `ant.Toggle(c, *bool, label, opts...)` / `ant.ToggleGroup(c, *int, labels, opts...)` | `Toggle` 是保持按下的按钮；**`ToggleGroup` 与原生语义不同**：原生是无选中态的开关按钮组，ant 是 antd `Radio.Button` 式的单选组 |
 | `ui.ColorWell` / `ui.ColorPicker` | `ant.ColorPicker(c, *ui.Color, opts...)` / `ant.ColorPanel(c, *ui.Color, opts...)` | 色块展开面板 / 常驻面板 |
@@ -88,7 +88,7 @@ func (app *App) view(c *ui.Context) {
 | `ui.Image` + 自绘 | `ant.QRCode(c, content string, opts...)` | 码色随主题；`ant.QRCodeSizeDIP(dip)` |
 | `ui.Image` | `ant.Image(c, src, ant.ImageWidth(units), ant.ImagePreview(b))` / `ant.RemoteImage(c, url, opts...)` | 圆角显示 + 点击模态预览；网络图走 `RemoteImage` |
 | `ui.List` | `ant.List(c, *ui.ListState, n, row func(int), opts...)` | `ListSelected(*int)` / `ListSelection(*ui.Selection[int])` 绑定选中态 |
-| `ui.Collapsible` / `ui.Accordion` | `ant.Collapsible(c, label, *bool, fn)` / `ant.Accordion(c, fn)` + `ant.AccordionItem(c, title, *bool, fn)` | 原生折叠动画；antd 风格面板用 `ant.Collapse(c, []CollapseItem, opts...)`（`CollapseActiveKeys(*[]string)` / `CollapseOnChange` / `CollapseAccordion()` / `CollapseGhost()` / `CollapseDefaultOpen(keys)`） |
+| `ui.Collapsible` / `ui.Accordion` | `ant.Collapsible(c, label, fn, opts...)` / `ant.Accordion(c, fn)` + `ant.AccordionItem(c, title, fn, opts...)` | 展开状态默认由控件自己保存，初始展开用 `CollapsibleDefaultOpen()`，受控用 `CollapsibleOpen(*bool)`；原生折叠动画；antd 风格面板用 `ant.Collapse(c, []CollapseItem, opts...)`（`CollapseActiveKeys(*[]string)` / `CollapseOnChange` / `CollapseAccordion()` / `CollapseGhost()` / `CollapseDefaultOpen(keys)`） |
 | `ui.Meter` | `ant.Meter(c, value, opts...)` | 量程 `MeterRange(lo, hi)`，阈值 `MeterLevels(*ui.MeterLevels)` |
 | 自建 | `ant.Descriptions(c, []DescriptionItem, opts...)` / `ant.Statistic(c, title, value, opts...)` / `ant.Timeline(c, []TimelineItem, opts...)` / `ant.Tag(c, text, opts...)` / `ant.Empty(c, opts...)` / `ant.Result(c, ant.Status, title, opts...)` / `ant.Skeleton(c, opts...)` | antd 数据展示族：`DescriptionsBordered()` / `DescriptionsColumns(n)`；`StatisticPrecision` / `StatisticPrefix` / `StatisticSuffix` / `StatisticFormatter` / `StatisticTrendUp()`；`TagClosable()` + `TagOnClose(fn)`、`TagPrimary()` 等预设色；`SkeletonAvatar()` / `SkeletonActive()` / `SkeletonRows(n)` |
 | 自建 | `ant.Masonry(c, cols, items []func())` | 多列瀑布流（按列轮转分配） |
@@ -120,8 +120,8 @@ func (app *App) view(c *ui.Context) {
 | 自建 | `ant.Steps(c, current *int, items []ant.StepItem, opts...)` | 纯文字步骤用 `ant.Step("…")`；完成 / 进行 / 等待三态；`StepsVertical()` / `StepsSize` / `StepsDot()` / `StepsError(i)` / `StepsStatus` / `StepsOnChange(fn)` / `StepsClickable()` / `StepsPercent(p)` |
 | 自建 | `ant.Anchor(c, active *string, items []ant.AnchorItem, opts...)` | 锚点导航；`AnchorOnSelect(fn func(id string))`、`AnchorWidth(units)` |
 | 自建 | `ant.Affix(c, fn, ant.AffixTopDIP(dip))` / `ant.FloatButton(c, opts...)` | 固钉 / 悬浮按钮（`BackTop` 是 `FloatButton` 的回到顶部预设） |
-| `ui.Split` / `SplitPercent` / `SplitVertical*` | `ant.Split` / `SplitVertical` / `SplitPercent` / `SplitVerticalPercent` | 分隔条可拖拽（原生同名同参） |
-| `ui.Sidebar` / `SidebarItem` / `SidebarSection` | `ant.Sidebar(c, *string, fn, opts...)` / `ant.SidebarItem(c, id, label, ant.SidebarIcon(ant.Home))` / `ant.SidebarSection` | `SidebarWidth(units)` 控宽；自定义 SVG 用 `SidebarSVGIcon(*ui.SVG)` |
+| `ui.Split` / `SplitPercent` / `SplitVertical*` | `ant.Split(c, first, second, opts...)` / `SplitVertical` / `SplitPercent` / `SplitVerticalPercent` | 分隔条可拖拽；位置默认由控件自己保存，受控用 `SplitSize(*float32)`（尺寸）/ `SplitRatio(*float32)`（百分比） |
+| `ui.Sidebar` / `SidebarItem` / `SidebarSection` | `ant.Sidebar(c, *string, fn, opts...)` / `ant.SidebarItem(c, id, label, ant.SidebarIcon(ant.Home))` / `ant.SidebarSection` | `SidebarWidth(units)` 控宽；分区默认是不可折叠的分组，可折叠用 `SidebarSectionCollapsible()`（状态由控件保存）或 `SidebarSectionOpen(*bool)`（受控）；自定义 SVG 用 `SidebarSVGIcon(*ui.SVG)` |
 
 ### 缺口控件（antd 有、MyGo 无）
 

@@ -99,7 +99,7 @@ func TestRateAndSegmented(t *testing.T) {
 		ant.Apply(c, ant.Light())
 		col := ui.Column(c).Gap(8)
 		col.Children(func() {
-			ant.Rating(c, &score, 5, ant.OnChange(func() { fired++ }))
+			ant.Rating(c, &score, ant.OnChange(func() { fired++ }))
 			ant.Segmented(c, &tab, []string{"全部", "进行中", "已完成"})
 		})
 	}
@@ -121,7 +121,7 @@ func TestSliderSetValue(t *testing.T) {
 		ant.Apply(c, ant.Light())
 		// 固定内边距，滑轨从 x=40 延伸到 x=280，中心 y≈50。
 		ui.Column(c).Padding(40).Children(func() {
-			ant.Slider(c, &v, 0, 100, ant.OnChange(func() { fired++ })).FillWidth()
+			ant.Slider(c, &v, ant.OnChange(func() { fired++ })).FillWidth()
 		})
 	}
 	tt := ui.NewTester(view, 320, 100)
@@ -156,7 +156,7 @@ func TestSliderMarksRenders(t *testing.T) {
 	v := 1.0
 	view := func(c *ui.Context) {
 		ant.Apply(c, ant.Light())
-		ant.Slider(c, &v, 0, 3, ant.SliderMarks(map[float64]string{
+		ant.Slider(c, &v, ant.NumberRange(0, 3), ant.SliderMarks(map[float64]string{
 			0: "低", 1: "中", 2: "高", 3: "极高",
 		})).FillWidth()
 	}
@@ -191,9 +191,9 @@ func TestSelectFollowsThemeAndDensity(t *testing.T) {
 				})
 				ant.Switch(c, &on)
 				ant.SwitchWithLabel(c, &on, "启用")
-				ant.Slider(c, &low, 0, 100)
+				ant.Slider(c, &low)
 				ant.RangeSlider(c, &low, &high, ant.NumberRange(0, 100))
-				ant.Rating(c, &score, 5)
+				ant.Rating(c, &score)
 				ant.Segmented(c, &tab, []string{"一", "二"})
 			})
 		}

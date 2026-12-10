@@ -405,7 +405,7 @@ func SidebarDemo(c *ui.Context) {
 		row := ui.Row(c).FillWidth().FillHeight()
 		row.Children(func() {
 			ant.Sidebar(c, chosen, func() {
-				ant.SidebarSection(c, "邮件", nil, func() {
+				ant.SidebarSection(c, "邮件", func() {
 					ant.SidebarItem(c, "inbox", "收件箱")
 					ant.SidebarItem(c, "sent", "已发送")
 					ant.SidebarItem(c, "draft", "草稿箱")
@@ -425,10 +425,10 @@ func SidebarIconsDemo(c *ui.Context) {
 	openSection := ui.Local(host, "ant.sample.nav.sidebarsection", func() bool { return true })
 	host.Children(func() {
 		ant.Sidebar(c, selected, func() {
-			ant.SidebarSection(c, "导航", openSection, func() {
+			ant.SidebarSection(c, "导航", func() {
 				ant.SidebarItem(c, "home", "首页", ant.SidebarIcon(ant.Home))
 				ant.SidebarItem(c, "settings", "设置", ant.SidebarIcon(ant.Setting))
-			})
+			}, ant.SidebarSectionOpen(openSection))
 		})
 	})
 }
@@ -502,10 +502,10 @@ func SidebarWidthDemo(c *ui.Context) {
 	row.Children(func() {
 		open := ui.Local(row, "ant.sample.nav.sbwopen", func() bool { return true })
 		ant.Sidebar(c, sel, func() {
-			ant.SidebarSection(c, "收件箱", open, func() {
+			ant.SidebarSection(c, "收件箱", func() {
 				ant.SidebarItem(c, "inbox", "未读")
 				ant.SidebarItem(c, "done", "已处理")
-			})
+			}, ant.SidebarSectionOpen(open))
 		}, ant.SidebarWidth(42))
 	})
 }
@@ -582,10 +582,10 @@ func SidebarNarrowDemo(c *ui.Context) {
 	open := ui.Local(row, "ant.sample.nav.sbnopen", func() bool { return true })
 	row.Children(func() {
 		ant.Sidebar(c, sel, func() {
-			ant.SidebarSection(c, "导航", open, func() {
+			ant.SidebarSection(c, "导航", func() {
 				ant.SidebarItem(c, "a", "概览")
 				ant.SidebarItem(c, "b", "明细")
-			})
+			}, ant.SidebarSectionOpen(open))
 		}, ant.SidebarWidth(32))
 	})
 }
@@ -652,17 +652,18 @@ func Breadcrumb1Demo(c *ui.Context) {
 func SidebarTwoDemo(c *ui.Context) {
 	row := ui.Row(c).FillWidth().Height(c.Theme().Space(52))
 	sel := ui.Local(row, "ant.sample.nav.sbtwo", func() string { return "p1" })
+	// openA 由调用方持有（SidebarSectionOpen 绑定，初始展开）；「归档」分区不
+	// 绑定状态，由控件自己保存（SidebarSectionCollapsible，初始收起）。
 	openA := ui.Local(row, "ant.sample.nav.sbta", func() bool { return true })
-	openB := ui.Local(row, "ant.sample.nav.sbtb", func() bool { return true })
 	row.Children(func() {
 		ant.Sidebar(c, sel, func() {
-			ant.SidebarSection(c, "我的项目", openA, func() {
+			ant.SidebarSection(c, "我的项目", func() {
 				ant.SidebarItem(c, "p1", "项目甲")
 				ant.SidebarItem(c, "p2", "项目乙")
-			})
-			ant.SidebarSection(c, "归档", openB, func() {
+			}, ant.SidebarSectionOpen(openA))
+			ant.SidebarSection(c, "归档", func() {
 				ant.SidebarItem(c, "a1", "2025 年")
-			})
+			}, ant.SidebarSectionCollapsible())
 		})
 	})
 }

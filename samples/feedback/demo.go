@@ -358,7 +358,7 @@ func ProgressDemo(c *ui.Context) {
 	value := ui.Local(col, "ant.sample.progress.value", func() float64 { return 68 })
 	col.Children(func() {
 		ant.Progress(c, *value).FillWidth()
-		ant.Slider(c, value, 0, 100).FillWidth()
+		ant.Slider(c, value).FillWidth()
 		ant.Progress(c, 100, ant.ProgressShowText(false)).FillWidth()
 		row := ui.Row(c).Gap(c.Theme().Space(4)).AlignItems(ui.Center)
 		row.Children(func() {

@@ -44,6 +44,11 @@ func TreeSelect(c *ui.Context, selected *string, nodes []TreeNode, opts ...Contr
 	}
 	ui.PopoverBase(c, trigger, open, func(panel ui.Element) {
 		internal.PopupPanel(t, panel)
+		// 与 Select / Cascader 一致：下拉最小宽度对齐触发器（antd
+		// popupMatchSelectWidth 默认开启）。
+		if w := trigger.Bounds().W; w > 0 {
+			panel.MinWidth(w)
+		}
 		box := ui.Column(c).
 			Width(t.Space(56)).
 			MaxHeight(t.Space(40)).

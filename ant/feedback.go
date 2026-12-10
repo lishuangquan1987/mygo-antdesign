@@ -240,15 +240,23 @@ func Modal(c *ui.Context, open *bool, title string, body func(), opts ...ModalOp
 		*opened = false
 	}
 	host.Children(func() {
-		dialog := ui.Modal(c, open, func() {
-			panel := ui.Column(c).
-				Width(t.Space(130)).
+		// 直接用 DialogBase 的 panel 作对话框面板：此前在 ui.Modal 的原生面板
+		// 里再套一层 Column，原生面板自带的 20px 内边距与更重的阴影会露在
+		// 内层面板外，形成「对话框外还有一圈底色」的接缝（圆角也一大一小）。
+		// DialogBase 的面板无预设外观，这里按 antd Modal 一次性画全。
+		dialog := ui.DialogBase(c, open, func(backdrop, panel ui.Element) {
+			backdrop.Background(internal.Mask())
+
+			// 面板：宽 520（130×4）、圆角 8、colorBgElevated；内容区内边距由
+			// 头 / 身 / 脚各自给（20px 24px），面板本身不留 padding。
+			panel.Width(t.Space(130)).
 				MaxWidth(t.Space(160)).
-				Radius(t.Radius + t.Space(0.5)). // antd modal 圆角 8
+				MaxHeightPercent(90).
+				Padding(0).
+				Gap(0).
+				Radius(t.Radius + t.Space(0.5)).
 				Background(t.Surface)
-			// 阴影按矩形绘制、不跟随圆角与缩放动画：暗色下会形成一圈方角黑块，
-			// 且开场缩放（0.92 → 1）期间阴影比面板大一圈、看起来像多出一层边框，
-			// 故暗色不画、缩放动画结束后再画。
+
 			if !*opened {
 				panel.Jump("ant.modal.scale", 0.92)
 				panel.Jump("ant.modal.opacity", 0)
@@ -258,6 +266,8 @@ func Modal(c *ui.Context, open *bool, title string, body func(), opts ...ModalOp
 			fade := panel.AnimateTo("ant.modal.opacity", 1,
 				ui.Animation{Duration: 200 * time.Millisecond, NonMotion: true})
 			panel.Scale(scale, scale).Opacity(fade)
+			// 阴影按矩形绘制、不跟随圆角：暗色下会留方角黑块（PanelShadow 在暗色
+			// 返回全透明），且开场缩放期间阴影比面板大一圈，故缩放结束后再画。
 			if !internal.IsDark(t) && scale > 0.995 {
 				panel.Shadow(0, 6, 16, 0, internal.PanelShadow(t))
 			}
@@ -307,10 +317,10 @@ func Modal(c *ui.Context, open *bool, title string, body func(), opts ...ModalOp
 				})
 			})
 		})
-		// 遮罩点击与 Esc 由原生置 *open=false 并标记 Dismissed；这里补上
+		// 遮罩点击与 Esc 由 DialogBase 置 *open=false 并标记 Dismissed；这里补上
 		// ModalOnCancel 的回调（此前只有取消按钮与关闭按钮两条路径触发，
-		// godoc 声称的四条路径有一半静默失效）。未打开时 Modal 返回零值
-		// Element，Dismissed 恒为 false，无需判空。
+		// godoc 声称的四条路径有一半静默失效）。未打开时返回零值 Element，
+		// Dismissed 恒为 false，无需判空。
 		if dialog.Dismissed() && cfg.onCancel != nil {
 			cfg.onCancel()
 		}

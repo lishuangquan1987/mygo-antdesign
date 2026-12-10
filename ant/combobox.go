@@ -65,7 +65,7 @@ func comboboxCore(c *ui.Context, selected *string, options []string, opts []Cont
 			Shadow(0, 6, 16, 0, internal.PanelShadow(t))
 		for _, opt := range options {
 			item := cb.Item(opt).
-				Height(internal.ControlHeight(t, internal.SizeSmall)).
+				Height(internal.ControlHeight(t, cfg.controlSize())).
 				Padding(0, t.Space(2)).
 				Radius(t.Radius * 0.67).
 				AlignItems(ui.Center)

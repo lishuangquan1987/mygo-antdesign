@@ -68,6 +68,11 @@ func Cascader(c *ui.Context, path *[]string, nodes []CascaderNode, opts ...Contr
 	}
 	ui.PopoverBase(c, trigger, open, func(panel ui.Element) {
 		internal.PopupPanel(t, panel)
+		// 面板最小宽度对齐触发器（antd popupMatchSelectWidth 默认开启）：
+		// 否则单列时比触发器窄一截，看起来像缩水的菜单。
+		if w := trigger.Bounds().W; w > 0 {
+			panel.MinWidth(w)
+		}
 		box := ui.Row(c).Padding(t.Space(1))
 		box.Children(func() {
 			renderCascaderColumns(c, t, nodes, idx, open, path, cfg)

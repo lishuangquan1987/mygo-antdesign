@@ -112,12 +112,22 @@ func SelectMulti(c *ui.Context, selected *[]string, options []string, opts ...Co
 
 	ui.PopoverBase(c, trigger, open, func(panel ui.Element) {
 		internal.PopupPanel(t, panel)
+		// 下拉宽度对齐触发器：antd 的 Select 下拉最小宽度等于选择框宽度（多选
+		// 全宽时尤其明显，此前固定 224 会缩成一条窄菜单）。触发器已在上一帧
+		// 完成布局，取它的宽度扣掉面板内边距与描边即为内容宽度。
+		w := trigger.Bounds().W
+		if w > 0 {
+			w -= 2*t.Space(1) + 2
+		}
 		box := ui.Column(c).Width(t.Space(56)).Gap(t.Space(1)).
 			Padding(t.Space(1))
+		if w > t.Space(56) {
+			box.Width(w)
+		}
 		box.Children(func() {
 			for _, opt := range options {
 				item := ui.ButtonBase(c).FillWidth().
-					Height(internal.ControlHeight(t, internal.SizeSmall)).
+					Height(internal.ControlHeight(t, cfg.controlSize())).
 					Padding(0, t.Space(2)).
 					Radius(t.Radius * 0.67).
 					// ButtonBase 默认居中：选项要像菜单项一样左对齐，

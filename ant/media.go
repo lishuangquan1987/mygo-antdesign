@@ -62,53 +62,78 @@ func Image(c *ui.Context, src ui.ImageSource, opts ...ImageOption) ui.Element {
 			}
 			img.Radius(t.Radius)
 		}
-		ui.Modal(c, open, func() {
-			// 预览工具条（antd Image preview 的 toolbar）：缩放 / 旋转 /
-			// 重置。状态由 ui.Local 持有，关闭预览不重置（对齐 antd）。
+		// 预览：antd Image preview 是「全屏黑色遮罩 + 居中大图 + 底部工具条 +
+		// 右上角关闭」，没有白色面板。此前用 ui.Modal 会在图外裹一层白底
+		// 对话框，既不符合 antd，也看不出来是预览。
+		ui.DialogBase(c, open, func(backdrop, panel ui.Element) {
+			backdrop.Background(internal.Mask())
+			panel.Background(internal.Transparent()).Padding(0).Gap(t.Space(3)).AlignItems(ui.Center)
+			// 缩放 / 旋转 / 重置。状态由 ui.Local 持有，关闭预览不重置（对齐 antd）。
 			zoom := ui.Local(host, "ant.image.zoom", func() float32 { return 1 })
 			rotate := ui.Local(host, "ant.image.rotate", func() float32 { return 0 })
-			panel := ui.Column(c).Gap(t.Space(3)).AlignItems(ui.Center)
+
+			// 关闭按钮固定在遮罩右上角（antd 的 closeIcon 位置）。
+			closeBtn := ui.ButtonBase(c).Size(t.Space(8), t.Space(8)).Radius(t.Space(4)).Center().Label(loc().Close)
+			closeBtn.AttachTo(backdrop, ui.AnchorTopRight, ui.AnchorTopRight)
+			closeBtn.Margin(t.Space(4), t.Space(5), 0, 0)
+			if closeBtn.Hovered() {
+				closeBtn.Background(internal.OnMaskHover())
+			}
+			closeBtn.Children(func() {
+				Icon(c, Close, IconSizeDIP(t.Space(3.5)), IconColor(internal.OnMask()))
+			})
+			if closeBtn.Clicked() {
+				*open = false
+			}
+
 			panel.Children(func() {
-				ui.Image(c, src).MaxWidth(t.Space(cfg.maxWidth)).
+				ui.Image(c, src).MaxWidth(t.Space(cfg.maxWidth)).MaxHeight(t.Space(150)).
 					Scale(*zoom, *zoom).Rotate(*rotate)
-				tools := ui.Row(c).Gap(t.Space(2)).AlignItems(ui.Center)
-				tools.Children(func() {
-					tool := func(svg string, label string, fn func()) {
-						btn := ui.ButtonBase(c).Size(t.Space(7), t.Space(7)).Radius(t.Space(3.5)).
-							Center().Label(label)
-						btn.Children(func() {
-							Icon(c, svg, IconSizeDIP(t.Space(3)), IconColor(t.Text))
-						})
-						if btn.Hovered() {
-							btn.Background(t.SurfaceHover)
-						}
-						if btn.Clicked() {
-							fn()
-						}
+			})
+
+			// 底部工具条：半透明黑底 + 白色图标（antd preview 的 toolbar 固定在
+			// 视口底部居中，不随图片大小浮动）。
+			tools := ui.Row(c).Gap(t.Space(1)).AlignItems(ui.Center).
+				Padding(t.Space(1), t.Space(2)).
+				Radius(t.Radius).Background(internal.Mask())
+			tools.AttachTo(backdrop, ui.AnchorBottom, ui.AnchorBottom)
+			tools.Margin(0, 0, t.Space(8), 0)
+			tools.Children(func() {
+				tool := func(svg string, label string, fn func()) {
+					btn := ui.ButtonBase(c).Size(t.Space(8), t.Space(8)).Radius(t.Radius).
+						Center().Label(label)
+					btn.Children(func() {
+						Icon(c, svg, IconSizeDIP(t.Space(3.5)), IconColor(internal.OnMask()))
+					})
+					if btn.Hovered() {
+						btn.Background(internal.OnMaskHover())
 					}
-					tool(Minus, loc().PreviewZoomOut, func() {
-						if z := *zoom - 0.25; z >= 0.25 {
-							*zoom = z
-						}
-					})
-					tool(Plus, loc().PreviewZoomIn, func() {
-						if z := *zoom + 0.25; z <= 4 {
-							*zoom = z
-						}
-					})
-					tool(Reload, loc().PreviewRotate, func() { *rotate += 90 })
-					reset := ui.ButtonBase(c).Height(t.Space(7)).Padding(0, t.Space(3)).
-						Radius(t.Space(3.5)).Center().Label(loc().PreviewReset)
-					reset.Children(func() {
-						ui.Text(c, "1:1").TextColor(t.Text).FontSize(internal.ControlFont(t, internal.SizeSmall))
-					})
-					if reset.Hovered() {
-						reset.Background(t.SurfaceHover)
+					if btn.Clicked() {
+						fn()
 					}
-					if reset.Clicked() {
-						*zoom, *rotate = 1, 0
+				}
+				tool(Minus, loc().PreviewZoomOut, func() {
+					if z := *zoom - 0.25; z >= 0.25 {
+						*zoom = z
 					}
 				})
+				tool(Plus, loc().PreviewZoomIn, func() {
+					if z := *zoom + 0.25; z <= 4 {
+						*zoom = z
+					}
+				})
+				tool(Reload, loc().PreviewRotate, func() { *rotate += 90 })
+				reset := ui.ButtonBase(c).Height(t.Space(8)).Padding(0, t.Space(2)).
+					Radius(t.Radius).Center().Label(loc().PreviewReset)
+				reset.Children(func() {
+					ui.Text(c, "1:1").TextColor(internal.OnMask()).FontSize(internal.ControlFont(t, internal.SizeSmall))
+				})
+				if reset.Hovered() {
+					reset.Background(internal.OnMaskHover())
+				}
+				if reset.Clicked() {
+					*zoom, *rotate = 1, 0
+				}
 			})
 		})
 	})

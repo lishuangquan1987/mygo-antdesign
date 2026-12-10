@@ -103,7 +103,7 @@ func SelectSearch(c *ui.Context, selected *string, options []string, opts ...Con
 			Shadow(0, 6, 16, 0, internal.PanelShadow(t))
 		for _, opt := range matched {
 			item := cb.Item(opt).
-				Height(internal.ControlHeight(t, internal.SizeSmall)).
+				Height(internal.ControlHeight(t, cfg.controlSize())).
 				Padding(0, t.Space(2)).
 				Radius(t.Radius * 0.67).
 				AlignItems(ui.Center)

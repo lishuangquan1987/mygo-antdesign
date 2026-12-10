@@ -23,7 +23,11 @@ func LayoutBg(t *ui.Theme) ui.Color {
 // PopupPanel 给浮层面板套上 antd 面板外观（容器色 + 1px 描边 + 圆角 +
 // 轻阴影）。ui.PopoverBase 不做默认样式，浮层必须显式套这层。
 func PopupPanel(t *ui.Theme, panel ui.Element) ui.Element {
+	// MyGo 的 stylePanel 自带 4px 内边距；这里清零后由各控件的内容容器自己
+	// 给内边距（12px / 4px 等），否则每个浮层都会多出一圈 4px 的「白边」，
+	// 尺寸也比 antd 大一圈。外边距（与锚点的 4px 间距）保留。
 	return panel.
+		Padding(0).
 		Radius(t.Radius+t.Space(0.5)).
 		Background(t.Surface).
 		Border(1, t.Border).
@@ -36,6 +40,25 @@ func PopupPanel(t *ui.Theme, panel ui.Element) ui.Element {
 // 弹窗后面的内容反而变亮。
 func Mask() ui.Color {
 	return ui.RGB(0, 0, 0).Alpha(0.45)
+}
+
+// OnMask 遮罩之上的前景色（图片预览的关闭 / 工具图标）。antd 的预览控件
+// 在亮暗两套主题下都画白，不能用 t.Text / t.Background 派生（暗色主题的
+// Background 是近黑色，图标会消失）。
+func OnMask() ui.Color {
+	return ui.RGB(255, 255, 255)
+}
+
+// OnMaskHover 遮罩之上图标按钮的悬停底色（白色低透明，antd 预览工具条
+// 的 hover 态）。与 OnMask 同理，亮暗两套主题都画白。
+func OnMaskHover() ui.Color {
+	return ui.RGB(255, 255, 255).Alpha(0.16)
+}
+
+// Transparent 完全透明：预览的 panel 只做容器（放大 / 旋转的载体），
+// 不画任何底色。
+func Transparent() ui.Color {
+	return ui.RGB(0, 0, 0).Alpha(0)
 }
 
 // InverseFill 反色浮层（Tooltip / Toast）的底色。

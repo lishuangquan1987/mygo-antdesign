@@ -331,7 +331,7 @@ type paginationConfig struct {
 	onChange  func(page int)
 	disabled  bool
 	showTotal bool
-	pageSize  *int
+	pageSize  int // 初始每页条数；0 表示不启用每页条数选择
 	quickJump bool
 }
 
@@ -351,8 +351,9 @@ func PaginationShowTotal() PaginationOption {
 }
 
 // PaginationPageSize 启用每页条数（antd showSizeChanger）：此时 total 视为
-// 条目总数（而非页数），页数按 *pageSize 折算，并提供 10/20/50/100 的选择。
-func PaginationPageSize(size *int) PaginationOption {
+// 条目总数（而非页数），页数按每页条数折算，并给出 10/20/50/100 的选择。传入的
+// 是初始值，之后由控件自己保存（与 TablePageSize 一致），调用方无需声明状态。
+func PaginationPageSize(size int) PaginationOption {
 	return func(c *paginationConfig) { c.pageSize = size }
 }
 
@@ -368,7 +369,7 @@ func PaginationQuickJumper() PaginationOption {
 // （与 antd 的 total 一致）：
 //
 //	ant.Pagination(c, &page, 42, ant.PaginationOnChange(app.loadPage)) // 共 42 页
-//	ant.Pagination(c, &page, 420, ant.PaginationPageSize(&size))        // 共 420 条
+//	ant.Pagination(c, &page, 420, ant.PaginationPageSize(10))           // 共 420 条
 //
 // 样式对齐 antd 6.7.2：32×32 页码项、6px 圆角；选中页白底 + 主色描边 + 主色文字
 // （600 字重），非选中项悬停 / 按下出灰底，首尾带上一页/下一页箭头。
@@ -381,12 +382,20 @@ func Pagination(c *ui.Context, current *int, total int, opts ...PaginationOption
 	}
 	t := c.Theme()
 
+	row := ui.Row(c).Gap(t.Space(2)).AlignItems(ui.Center)
+	// 每页条数：调用方给初始值，之后由控件自己保存（同 TablePageSize 的约定）。
+	size := ui.Local(row, "ant.pagination.pageSize", func() int { return cfg.pageSize })
+	if cfg.pageSize > 0 && *size <= 0 {
+		// 首帧之后才打开每页条数（选项动态变化）时补齐初始值。
+		*size = cfg.pageSize
+	}
+
 	// 页数：默认 total 即页数；启用每页条数时 total 视为条目总数。
 	pageCount := total
 	itemTotal := 0
-	if cfg.pageSize != nil && *cfg.pageSize > 0 {
+	if *size > 0 {
 		itemTotal = total
-		pageCount = (total + *cfg.pageSize - 1) / *cfg.pageSize
+		pageCount = (total + *size - 1) / *size
 	}
 	if pageCount < 1 {
 		pageCount = 1
@@ -477,7 +486,6 @@ func Pagination(c *ui.Context, current *int, total int, opts ...PaginationOption
 		}
 	}
 
-	row := ui.Row(c).Gap(t.Space(2)).AlignItems(ui.Center)
 	row.Children(func() {
 		if cfg.showTotal {
 			if itemTotal > 0 {
@@ -514,23 +522,23 @@ func Pagination(c *ui.Context, current *int, total int, opts ...PaginationOption
 		// 每页条数选择（antd showSizeChanger）：选项与选中值都由
 		// PaginationPerPageFormat 现场格式化，选中后按下标映射回整数，
 		// 不做任何字符串解析（换 Locale / 改语序均不影响）。
-		if cfg.pageSize != nil && *cfg.pageSize > 0 {
+		if *size > 0 {
 			presets := []int{10, 20, 50, 100}
 			// 当前值不在预设内时追加为一个选项（antd 同样会把当前值列出）。
-			if !slices.Contains(presets, *cfg.pageSize) {
-				presets = append(presets, *cfg.pageSize)
+			if !slices.Contains(presets, *size) {
+				presets = append(presets, *size)
 				slices.Sort(presets)
 			}
 			labels := make([]string, len(presets))
 			for i, n := range presets {
 				labels[i] = sprintf(loc().PaginationPerPageFormat, n)
 			}
-			cur := sprintf(loc().PaginationPerPageFormat, *cfg.pageSize)
+			cur := sprintf(loc().PaginationPerPageFormat, *size)
 			// antd .ant-pagination-options：marginInlineStart 16px（与前面的页码项间距合计 24px）。
 			Select(c, &cur, labels).MarginStart(t.Space(4))
 			if i := slices.Index(labels, cur); i >= 0 {
-				if n := presets[i]; n != *cfg.pageSize {
-					*cfg.pageSize = n
+				if n := presets[i]; n != *size {
+					*size = n
 					*current = 1
 					fire()
 				}
@@ -720,8 +728,15 @@ func SidebarSVGIcon(svg *ui.SVG) SidebarItemOption {
 
 // SidebarItem 侧栏条目，图标经 SidebarIcon 设置（对齐原生 SidebarItem 的
 // 可选图标）。选中态对齐 antd Menu：colorPrimaryBg 浅底 + 主色文字；
-// 悬停 colorBgTextHover。
+// 悬停 colorBgTextHover。id 是写回 Sidebar 的选中值，留空时用 label（与
+// AnchorItem.ID / TransferItem.Key / TreeNode.Key 同一约定）：
+//
+//	ant.SidebarItem(c, "inbox", "收件箱")
+//	ant.SidebarItem(c, "", "已发送") // 等价于 id = "已发送"
 func SidebarItem(c *ui.Context, id, label string, opts ...SidebarItemOption) ui.Element {
+	if id == "" {
+		id = label
+	}
 	cfg := &sidebarItemConfig{}
 	for _, o := range opts {
 		if o != nil {

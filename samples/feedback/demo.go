@@ -442,7 +442,7 @@ func PopoverDemo(c *ui.Context) {
 		}, open, func() {
 			ant.Paragraph(c, "这是 Popover 的气泡内容。")
 			ant.Paragraph(c, "点击气泡外部或按 Esc 关闭。", ant.TextSecondary())
-		})
+		}, ant.PopoverTitle("气泡标题"))
 	})
 }
 

@@ -76,6 +76,9 @@ func Tag(c *ui.Context, text string, opts ...TagOption) ui.Element {
 	if cfg.custom != nil {
 		// antd 自定义色标签（.ant-tag-has-color）：实底该色 + 白字，描边同底色。
 		pal = tagPalette{*cfg.custom, white, *cfg.custom}
+	} else if cfg.preset != nil {
+		c := PresetColor(t, *cfg.preset)
+		pal = tagPalette{BgColor(t, c), ActiveColor(t, c), BorderColor(t, c)}
 	}
 
 	// Row：文字与关闭按钮横向排列（ui.Box 是纵向容器，会把关闭按钮堆到下一行）。
@@ -113,17 +116,30 @@ type TagOption func(*tagConfig)
 
 type tagConfig struct {
 	color    tagColor
-	custom   *ui.Color // 自定义实底色（TagColor）；设置后优先于预设色
+	custom   *ui.Color // 自定义实底色（TagColor）
+	preset   *Preset   // 预设色板（TagPreset）
 	closable bool
 	onClose  func()
 }
 
 // TagColor 自定义实底标签（antd color 传任意色值）：底色与描边为该色、文字与
-// 关闭图标为白色。antd 预设色（success / processing …）请用 TagSuccess /
-// TagPrimary 等选项，它们是「淡底 + 深字 + 淡描边」：
+// 关闭图标为白色。语义色用 TagSuccess / TagPrimary 等，色板预设色（antd 的
+// color="purple"）用 TagPreset，两者都是「淡底 + 深字 + 淡描边」：
 //
 //	ant.Tag(c, "自定义", ant.TagColor(ui.Hex("#87d068")))
-func TagColor(col ui.Color) TagOption { return func(c *tagConfig) { c.custom = &col } }
+func TagColor(col ui.Color) TagOption {
+	return func(c *tagConfig) { c.custom = &col; c.preset = nil }
+}
+
+// TagPreset 预设色板标签（antd color="purple" 这类预设色名）：底色取色板 1 阶、
+// 文字 7 阶、描边 3 阶（与 antd genPresetColor 一致），暗色主题自动换表。可用的
+// 预设见 Preset 常量（PresetBlue / PresetRed / PresetGreen / PresetGold /
+// PresetPurple / PresetGeekblue / PresetCyan）；任意色值请用 TagColor：
+//
+//	ant.Tag(c, "紫色", ant.TagPreset(ant.PresetPurple))
+func TagPreset(p Preset) TagOption {
+	return func(c *tagConfig) { c.preset = &p; c.custom = nil }
+}
 
 // TagSuccess 成功色标签。
 func TagSuccess() TagOption { return func(c *tagConfig) { c.color = tagColorSuccess } }
@@ -250,15 +266,29 @@ func badgeWidth(c *ui.Context, t *ui.Theme, text string, h float32) float32 {
 }
 
 // BadgeDot 红点徽标（antd Badge dot）：6px 红点、1px 容器色描边，叠在内容右上角。
-// 与 Badge 同样画在 anchor 的 DrawOver 里（随滚动容器裁剪，见 Badge）。
-func BadgeDot(c *ui.Context, fn func()) ui.Element {
+// 与 Badge 同样画在 anchor 的 DrawOver 里（随滚动容器裁剪，见 Badge）。颜色默认
+// 为危险色，可用 BadgeColor 覆盖（如「在线」用成功色）：
+//
+//	ant.BadgeDot(c, func() { ant.Avatar(c, "李") })
+//	ant.BadgeDot(c, func() { ant.Avatar(c, "李") }, ant.BadgeColor(c.Theme().Success))
+func BadgeDot(c *ui.Context, fn func(), opts ...BadgeOption) ui.Element {
+	cfg := &badgeConfig{}
+	for _, o := range opts {
+		if o != nil {
+			o(cfg)
+		}
+	}
 	t := c.Theme()
+	fill := t.Danger
+	if cfg.color != nil {
+		fill = *cfg.color
+	}
 	host, anchor := badgeAnchor(c, fn)
 	host.ZIndex(1) // 红点伸到宿主布局框之外：在兄弟之上绘制（同 Badge）
 	d := t.Space(1.5)
 	anchor.DrawOver(func(p *ui.Painter, r ui.Rect) {
 		b := ui.Rect{X: r.X + r.W - d/2, Y: r.Y - d/2, W: d, H: d}
-		p.Fill(b, t.Danger, d/2)
+		p.Fill(b, fill, d/2)
 		p.Stroke(b, t.Surface, d/2, 1)
 	})
 	return host

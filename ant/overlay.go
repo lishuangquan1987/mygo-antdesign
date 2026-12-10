@@ -185,6 +185,21 @@ func Popconfirm(c *ui.Context, message string, trigger func(*ui.Context) ui.Elem
 	return host
 }
 
+// PopoverOption 定制 Popover。
+type PopoverOption func(*popoverConfig)
+
+type popoverConfig struct{ title string }
+
+// PopoverTitle 气泡标题（antd Popover 的 title）：600 字重，标题与内容之间以 1px
+// 分隔线断开；不传时只有内容（与 antd 省略 title 时一致）：
+//
+//	ant.Popover(c, func() { ant.Button(c, "详情") }, &open, func() {
+//	    ant.Paragraph(c, "内容")
+//	}, ant.PopoverTitle("标题"))
+func PopoverTitle(s string) PopoverOption {
+	return func(c *popoverConfig) { c.title = s }
+}
+
 // Popover 通用气泡卡片（antd Popover）：完全由 *open 控制的锚定浮层（本控件
 // 不处理点击，点击开合请在 anchor 闭包里自己置位），内容与触发器都可由调用方
 // 构建。open 须是跨帧存活的状态（App 字段或 ui.Local），不要用 view 函数内的
@@ -197,11 +212,17 @@ func Popconfirm(c *ui.Context, message string, trigger func(*ui.Context) ui.Elem
 //	    }
 //	}, &app.detailOpen, func() {
 //	    ant.Paragraph(c, "气泡内容")
-//	})
+//	}, ant.PopoverTitle("标题"))
 //
 // anchor 用闭包而非原生 ui.Popover 的静态 Element：即时模式下触发器每帧
 // 重建，闭包保证浮层始终锚定当前帧的元素。
-func Popover(c *ui.Context, anchor func(), open *bool, body func()) ui.Element {
+func Popover(c *ui.Context, anchor func(), open *bool, body func(), opts ...PopoverOption) ui.Element {
+	cfg := &popoverConfig{}
+	for _, o := range opts {
+		if o != nil {
+			o(cfg)
+		}
+	}
 	t := c.Theme()
 	host := ui.Row(c)
 	var anchorEl ui.Element
@@ -213,7 +234,16 @@ func Popover(c *ui.Context, anchor func(), open *bool, body func()) ui.Element {
 		internal.PopupPanel(t, panel)
 		box := ui.Column(c).MinWidth(t.Space(44)).Gap(t.Space(2)).
 			Padding(t.Space(3))
-		box.Children(body)
+		box.Children(func() {
+			if cfg.title != "" {
+				head := ui.Row(c).FillWidth().Padding(0, 0, t.Space(2), 0)
+				head.Border(1, internal.SplitColor(t)).BorderWidth(0, 0, 1, 0)
+				head.Children(func() {
+					ui.Text(c, cfg.title).TextColor(t.Text).FontWeight(600).FontSize(t.FontSize).SingleLine()
+				})
+			}
+			body()
+		})
 	})
 	return host
 }

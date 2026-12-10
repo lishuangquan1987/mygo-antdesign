@@ -50,16 +50,25 @@ func titleLineHeight(level TitleLevel) float32 {
 const bodyLineHeight = 1.5715
 
 // Title 标题（antd Typography.Title）。字重 600（fontWeightStrong），颜色为主文本；
-// 下间距 0.5em 由调用方的布局间距决定：
+// 下间距 0.5em 由调用方的布局间距决定。文本属性与 Paragraph 共用
+// TypographyOption（语义色 / 复制 / 省略等，antd 的 Title 同样继承 Text 的属性）：
 //
 //	ant.Title(c, "表单配置", ant.H3)
-func Title(c *ui.Context, s string, level TitleLevel) ui.Element {
+//	ant.Title(c, "发布说明", ant.H4, ant.TextCopyable())
+//	ant.Title(c, "很长的一级标题…", ant.H1, ant.TextEllipsis(1))
+func Title(c *ui.Context, s string, level TitleLevel, opts ...TypographyOption) ui.Element {
+	cfg := &paraConfig{}
+	for _, o := range opts {
+		if o != nil {
+			o(cfg)
+		}
+	}
 	t := c.Theme()
-	size := internal.Rem(t, titleSize(level))
-	return ui.Text(c, s).FontSize(size).LineHeight(titleLineHeight(level)).FontWeight(600).TextColor(t.Text)
+	return typographyBox(c, s, cfg, internal.Rem(t, titleSize(level)), titleLineHeight(level), 600)
 }
 
-// TypographyOption 定制 Paragraph 的文本样式（antd Typography.Text 的属性）。
+// TypographyOption 定制文本样式（antd Typography.Text 的属性）：Paragraph 与
+// Title 共用（Title 只额外固定字号 / 行高 / 600 字重）。
 type TypographyOption func(*paraConfig)
 
 type paraConfig struct {
@@ -145,34 +154,14 @@ func Paragraph(c *ui.Context, s string, opts ...TypographyOption) ui.Element {
 			o(cfg)
 		}
 	}
-	t := c.Theme()
+	return typographyBox(c, s, cfg, 0, bodyLineHeight, 0)
+}
 
-	build := func() ui.Element {
-		el := ui.Text(c, s).TextColor(textColorOf(t, cfg.typ)).LineHeight(bodyLineHeight)
-		if cfg.strong {
-			el.FontWeight(600)
-		}
-		if cfg.underline {
-			el.Underline()
-		}
-		if cfg.italic {
-			el.Italic()
-		}
-		if cfg.delete {
-			el.Strikethrough()
-		}
-		if cfg.marked {
-			// antd <mark> 底色是色板 gold-2（亮色 #ffe58f），暗色取 colorWarningBgHover。
-			el.Background(BgHoverColor(t, t.Warning))
-		}
-		switch {
-		case cfg.ellipsis == 1:
-			el.SingleLine()
-		case cfg.ellipsis >= 2:
-			el.MaxLines(cfg.ellipsis)
-		}
-		return el
-	}
+// typographyBox 按 antd Typography 的文本属性绘制 s。size / lineHeight / weight
+// 为 0 时沿用主题默认（Paragraph）；Title 传入各级标题的字号、行高与 600 字重。
+// 复制与 mark 需要外层容器，其余情况直接返回文本。
+func typographyBox(c *ui.Context, s string, cfg *paraConfig, size, lineHeight float32, weight int) ui.Element {
+	build := func() ui.Element { return typographyText(c, s, cfg, size, lineHeight, weight) }
 	switch {
 	case cfg.copyable:
 		return withCopyAction(c, build, cfg, s)
@@ -184,6 +173,40 @@ func Paragraph(c *ui.Context, s string, opts ...TypographyOption) ui.Element {
 		return row
 	}
 	return build()
+}
+
+func typographyText(c *ui.Context, s string, cfg *paraConfig, size, lineHeight float32, weight int) ui.Element {
+	t := c.Theme()
+	el := ui.Text(c, s).TextColor(textColorOf(t, cfg.typ)).LineHeight(lineHeight)
+	if size > 0 {
+		el.FontSize(size)
+	}
+	if weight > 0 {
+		el.FontWeight(weight)
+	}
+	if cfg.strong {
+		el.FontWeight(600)
+	}
+	if cfg.underline {
+		el.Underline()
+	}
+	if cfg.italic {
+		el.Italic()
+	}
+	if cfg.delete {
+		el.Strikethrough()
+	}
+	if cfg.marked {
+		// antd <mark> 底色是色板 gold-2（亮色 #ffe58f），暗色取 colorWarningBgHover。
+		el.Background(BgHoverColor(t, t.Warning))
+	}
+	switch {
+	case cfg.ellipsis == 1:
+		el.SingleLine()
+	case cfg.ellipsis >= 2:
+		el.MaxLines(cfg.ellipsis)
+	}
+	return el
 }
 
 // textColorOf 文本类型到主题色的映射：success / warning / danger 取语义色基色

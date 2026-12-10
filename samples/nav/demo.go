@@ -183,8 +183,8 @@ func Demo() samples.WidgetDemo {
 			{
 				Title:       "步骤运行错误",
 				Description: "StepsStatus(StepError) 把当前步骤标为错误态（红圈叉号、标题红色）。",
-				Code:        samples.Extract(demoSrc, "stepserror"),
-				View:        StepsErrorDemo,
+				Code:        samples.Extract(demoSrc, "stepsstatus"),
+				View:        StepsStatusDemo,
 				Page:        "Steps",
 			},
 			{
@@ -267,8 +267,8 @@ func Demo() samples.WidgetDemo {
 			{
 				Title:       "指定出错步骤",
 				Description: "StepItem 的 Status 字段把任意一步标为出错（不限于当前步）；当前步出错可用 StepsStatus(ant.StepError)",
-				Code:        samples.Extract(demoSrc, "stepserroridx"),
-				View:        StepsErrorIndexDemo,
+				Code:        samples.Extract(demoSrc, "stepsitemstatus"),
+				View:        StepsItemStatusDemo,
 				Page:        "Steps",
 			},
 		},
@@ -354,11 +354,11 @@ func PaginationDemo(c *ui.Context) {
 func PaginationOptionsDemo(c *ui.Context) {
 	col := ui.Column(c).FillWidth().Gap(c.Theme().Space(3))
 	page := ui.Local(col, "ant.sample.nav.optpage", func() int { return 1 })
-	size := ui.Local(col, "ant.sample.nav.optsize", func() int { return 20 })
 	col.Children(func() {
 		// 三个分页器各演示一项能力，避免单行内容过宽被卡片裁切。
 		ant.Pagination(c, page, 28, ant.PaginationShowTotal())
-		ant.Pagination(c, page, 28, ant.PaginationPageSize(size))
+		// 每页条数给初始值即可，之后的切换由控件自己保存。
+		ant.Pagination(c, page, 28, ant.PaginationPageSize(20))
 		ant.Pagination(c, page, 8, ant.PaginationDisabled())
 	})
 }
@@ -465,9 +465,9 @@ func PaginationJumpDemo(c *ui.Context) {
 func PaginationTotalDemo(c *ui.Context) {
 	col := ui.Column(c).FillWidth()
 	page := ui.Local(col, "ant.sample.nav.pagetotal", func() int { return 1 })
-	size := ui.Local(col, "ant.sample.nav.pagesize", func() int { return 20 })
 	col.Children(func() {
-		ant.Pagination(c, page, 240, ant.PaginationShowTotal(), ant.PaginationPageSize(size))
+		// total 是条目总数：240 条 + 每页 20 条 = 12 页。
+		ant.Pagination(c, page, 240, ant.PaginationShowTotal(), ant.PaginationPageSize(20))
 	})
 }
 
@@ -688,8 +688,8 @@ func StepsVerticalDemo(c *ui.Context) {
 
 // /sample
 
-// sample:stepserror
-func StepsErrorDemo(c *ui.Context) {
+// sample:stepsstatus
+func StepsStatusDemo(c *ui.Context) {
 	col := ui.Column(c).FillWidth()
 	cur := ui.Local(col, "ant.sample.nav.stepserr", func() int { return 1 })
 	col.Children(func() {
@@ -850,13 +850,16 @@ func DropdownDelayDemo(c *ui.Context) {
 
 // /sample
 
-// sample:stepserroridx
-func StepsErrorIndexDemo(c *ui.Context) {
-	cur := ui.Local(ui.Column(c), "ant.sample.nav.stepserr", func() int { return 1 })
-	// 任意一步的状态用 StepItem.Status 指定（不限于当前步）；当前步出错用
-	// ant.StepsStatus(ant.StepError)。
-	items := []ant.StepItem{{Title: "第一步"}, {Title: "第二步", Status: ant.StepError}, {Title: "第三步"}}
-	ant.Steps(c, cur, items)
+// sample:stepsitemstatus
+func StepsItemStatusDemo(c *ui.Context) {
+	col := ui.Column(c).FillWidth()
+	cur := ui.Local(col, "ant.sample.nav.stepserr", func() int { return 1 })
+	col.Children(func() {
+		// 任意一步的状态用 StepItem.Status 指定（不限于当前步）；当前步出错用
+		// ant.StepsStatus(ant.StepError)。
+		items := []ant.StepItem{{Title: "第一步"}, {Title: "第二步", Status: ant.StepError}, {Title: "第三步"}}
+		ant.Steps(c, cur, items)
+	})
 }
 
 // /sample

@@ -26,7 +26,7 @@ func Demo() samples.WidgetDemo {
 		Samples: []samples.Sample{
 			{
 				Title:       "标签",
-				Description: "七种预设色系（从主题语义色派生），支持关闭。",
+				Description: "语义色系从主题派生；TagPreset 取色板预设色，TagColor 传任意色值。",
 				Code:        samples.Extract(demoSrc, "tags"),
 				View:        Tags,
 			},
@@ -160,7 +160,7 @@ func Demo() samples.WidgetDemo {
 			},
 			{
 				Title:       "圆点徽标",
-				Description: "BadgeDot 只显示小红点，适合有新内容提示。",
+				Description: "BadgeDot 显示小红点，颜色可用 BadgeColor 覆盖（第三个为成功色）。",
 				Code:        samples.Extract(demoSrc, "badgedot"),
 				View:        BadgeDotDemo,
 				Page:        "Badge",
@@ -258,7 +258,7 @@ func Demo() samples.WidgetDemo {
 			},
 			{
 				Title:       "金色与青色标签",
-				Description: "TagGold / TagCyan / TagMagenta 扩展色系（淡底 + 深字 + 淡描边）。",
+				Description: "TagGold / TagCyan / TagMagenta 扩展色系；TagPreset 取色板预设色，TagColor 传任意色值。",
 				Code:        samples.Extract(demoSrc, "taggold"),
 				View:        TagGoldDemo,
 				Page:        "Tag",
@@ -405,7 +405,8 @@ func Tags(c *ui.Context) {
 		ant.Tag(c, "洋红", ant.TagMagenta())
 		ant.Tag(c, "青色", ant.TagCyan())
 		ant.Tag(c, "金色", ant.TagGold())
-		ant.Tag(c, "自定义", ant.TagColor(ant.PresetColor(c.Theme(), ant.PresetPurple)), ant.TagClosable())
+		ant.Tag(c, "紫色", ant.TagPreset(ant.PresetPurple), ant.TagClosable())
+		ant.Tag(c, "自定义色", ant.TagColor(ui.Hex("#87d068")))
 	})
 }
 
@@ -787,6 +788,8 @@ func BadgeDotDemo(c *ui.Context) {
 	row.Children(func() {
 		ant.BadgeDot(c, func() { ant.Button(c, "消息") })
 		ant.BadgeDot(c, func() { ant.Tag(c, "新版本") })
+		// BadgeColor：红点默认危险色，可用主题色覆盖（如「在线」用成功色）。
+		ant.BadgeDot(c, func() { ant.Avatar(c, "王") }, ant.BadgeColor(c.Theme().Success))
 	})
 }
 

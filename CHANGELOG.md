@@ -4,6 +4,23 @@
 
 ## [Unreleased]
 
+### 变更（破坏性，API 易用性第七轮）
+
+- **`PaginationPageSize(*int)` → `PaginationPageSize(n int)`**：每页条数改为调用方
+  只给初值、之后由控件自己保存（与 `TablePageSize` 同一约定），常规用法不再需要
+  为页码大小声明一个状态变量。台账见 `docs/design/14-api-review-1.0.md` §5.13。
+
+### 新增（API 易用性第七轮）
+
+- `Title(c, s, level, opts ...TypographyOption)`：标题与 `Paragraph` 共用文本属性
+  （`TextCopyable` / `TextEllipsis` / 语义色等，antd 的 Title 同样继承 Text 的属性）。
+- `PopoverTitle(s)`：气泡标题（600 字重 + 1px 分隔线），不必在内容里手写加粗标题。
+- `TagPreset(ant.PresetPurple)`：一行取色板预设色标签（`TagColor` 继续用于任意色值）。
+- `BadgeDot(c, fn, opts ...BadgeOption)`：红点颜色可用 `BadgeColor` 覆盖（如「在线」
+  用成功色）。
+- `SidebarItem` 的 `id` 留空时回退 `label`（与 `AnchorItem.ID` / `TransferItem.Key` /
+  `TreeNode.Key` 同一约定）。
+
 ### 变更（破坏性，冗余选项移除）
 
 - **移除 `StepsError(i)`**：它只在「第 i 步恰好是当前步」时生效，等于

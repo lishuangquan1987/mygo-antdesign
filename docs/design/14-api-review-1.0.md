@@ -259,9 +259,9 @@ Gallery、示例与截图基线，且 beta 仍可能变动。经确认：**v1.0 
   （Row 用 `gutter`），规律写入 `doc.go`。
 
 **留给 1.0 后「只增不删」的候选项**（本轮不做，避免冻结前继续扩张导出面）：
-`TagColor(ui.Color)` 自定义标签色、`BadgeDot` 收选项、`PopconfirmOnCancel` /
-`PopconfirmOpen(*bool)`、`DrawerOnClose` / `DrawerPlacement`、`Alert` 的关闭状态绑定、
-`Skeleton` 的 `loading` 包装形态、`BadgeShowZero`、`TableDefaultSort`、
+`PopconfirmOnCancel` / `PopconfirmOpen(*bool)`、`DrawerOnClose` / `DrawerPlacement`、
+`Alert` 的关闭状态绑定、`Skeleton` 的 `loading` 包装形态、`BadgeShowZero`、
+`TableDefaultSort`、
 `TableColumn.WidthDIP`（现为裸 DIP 字段，改名属破坏性变更）、`EnLocale()`、
 `Carousel` 独立的上一张 / 下一张文案、`SVGIcon` 接收 `IconOption`、
 `ButtonSVGIcon(*ui.SVG)`、`applyOptions` 泛型化、`ant.Locale` 的
@@ -582,4 +582,49 @@ Gallery 级基线重生成；`gofmt` / `go vet` / `go test ./...` / `internal/ch
 
 **仍待基线平台处理**：新增的「日期校验态」等示例的逐示例截图基线需在 Windows
 基线平台 `make baselines` 生成（Linux 按 manifest 跳过比对）。
+
+### 5.13 第七轮：API 易用性逐控件复审（2026-12-10，打 tag 前）
+
+**方法**（全部可复现）：
+
+1. `go doc -all ./ant` 导出全部 **142 个构造函数**（补上此前脚本漏掉的 3 个泛型
+   构造函数 `Radio` / `SelectOf` / `TableOf`）与 **281 个选项函数**，按 Option 类型
+   分组逐条核对签名与 godoc。
+2. 每个控件按五个维度过一遍：位置参数是否 ≤3 且符合「状态指针 → 必填数据 →
+   内容闭包」、可选数据是否已降为 Option、同族控件签名是否一致、默认值是否符合
+   antd、选项名是否为 `<控件><属性>`。
+3. 反查上一轮 19 处「补齐」是否真的落地（`grep` 调用点 + 全量测试 + 矩阵逐格）。
+4. 100 个 Gallery 页面改动前后像素对比，确认只有有意修改的示例发生变化。
+
+**发现并修复**（共同特征仍是「调用方要为常规效果多做一步」）：
+
+| 问题 | 控件 | 处理 |
+| --- | --- | --- |
+| 标题不能设置文本属性（复制 / 省略 / 语义色），而 Paragraph 可以 | Title | 接受 `...TypographyOption`，与 Paragraph 共用同一构建函数 |
+| 气泡没有标题位，调用方要在内容里手写加粗标题 + 分隔线 | Popover | 新增 `PopoverTitle(s)`（600 字重 + 1px 分隔线） |
+| 预设色标签要两步拼装：`TagColor(PresetColor(t, PresetPurple))` | Tag | 新增 `TagPreset(Preset)`，一行取色板预设色（`TagColor` 继续用于任意色值） |
+| 红点不能换色（「在线」只能显示危险色） | BadgeDot | 接受 `...BadgeOption`，`BadgeColor` 生效 |
+| 同一个概念两种签名：`TablePageSize(int)` 自管，`PaginationPageSize(*int)` 要调用方持有状态 | Pagination | 改为 `PaginationPageSize(int)`（初值，之后控件自管），与 `TablePageSize` 一致 |
+| `id` 必填且不回流，与 `AnchorItem.ID` / `TransferItem.Key` / `TreeNode.Key` 的约定不一致 | SidebarItem | `id` 留空回退 `label` |
+
+**复核后不改**：
+
+- `Popover(c, anchor, open, body)` 的参数顺序：`AGENTS.md` 的参数规则明确把
+  「内容闭包」保留在位置参数末尾，`Popover` 是其中列出的既有形态；改动收益小于
+  迁移成本。
+- `Accordion` 仍只有一种外观：antd 的 `ghost` / 无边框由 `Collapse` 的选项覆盖，
+  不为闭包形态重复加一套选项。
+- `Loading` 仍只对 Button / Switch 生效：原生 Select / 输入类没有加载指示入口，
+  godoc 与适用矩阵继续声明「不生效」。
+- `TagPreset` 覆盖 7 组色板（蓝 / 红 / 绿 / 金 / 紫 / 幻蓝 / 青）；antd 其余预设
+  （orange / lime / volcano）不在本库色板内，需要时用 `TagColor` 给色值。
+- `BadgeDot` 不并入 `Badge`：合并要引入 `BadgeAsDot` 变体并破坏现有调用（4 处示例 +
+  外部代码），改为让它接受 `BadgeOption`（`BadgeColor` 生效）即可覆盖「状态点」用法。
+- `Masonry` / `Watermark` / `Toolbar` / `Fieldset` 不加选项：薄封装，现有参数已够用。
+
+**新增回归测试**（`ant/api_audit_test.go`）：`TestPaginationPageSizeOwnState`、
+`TestTitleTypographyOptions`、`TestPopoverTitle`、`TestTagPresetFill`、
+`TestBadgeDotColor`、`TestSidebarItemIDFallback`；同时把
+`TestTypingDropdownsAllowClear` 扩为多帧检查（可键入控件的输入缓冲可能把清除后的
+值写回），`TestDateInputsInvalidBorder` 补上 `Warning` 的警告色断言。
 

@@ -98,6 +98,13 @@ func Titles(c *ui.Context) {
 		ant.Title(c, "h3. Ant Design", ant.H3)
 		ant.Title(c, "h4. Ant Design", ant.H4)
 		ant.Title(c, "h5. Ant Design", ant.H5)
+		// 标题与 Paragraph 共用文本属性：可复制、可单行省略（antd Title 同样支持）。
+		ant.Title(c, "可复制的标题", ant.H4, ant.TextCopyable())
+		// 省略需要容器限宽：放进 240px 宽的列，标题按单行截断并显示省略号。
+		narrow := ui.Column(c).Width(c.Theme().Space(60))
+		narrow.Children(func() {
+			ant.Title(c, "超出容器宽度时单行省略的长标题，用于演示 TextEllipsis", ant.H4, ant.TextEllipsis(1))
+		})
 	})
 }
 

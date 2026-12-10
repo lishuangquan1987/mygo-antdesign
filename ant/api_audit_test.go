@@ -80,9 +80,12 @@ func TestTypingDropdownsAllowClear(t *testing.T) {
 				t.Fatalf("悬停后应出现清除按钮")
 			}
 			tt.ClickAt(cr.X+cr.W/2, cr.Y+cr.H/2)
-			tt.Frame()
-			if v != "" {
-				t.Fatalf("点击清除后值应为空，实际 %q", v)
+			// 多帧确认：可键入控件的输入缓冲可能把旧值写回 *value。
+			for i := 0; i < 4; i++ {
+				tt.Frame()
+				if v != "" {
+					t.Fatalf("点击清除后第 %d 帧值回弹为 %q", i+1, v)
+				}
 			}
 			if !changed {
 				t.Fatalf("清除应触发 OnChange")
@@ -136,10 +139,25 @@ func reddish(col color.Color) bool {
 	return r>>8 > 200 && g>>8 < 130 && b>>8 < 130
 }
 
+// rgbaOf 把主题色转成与 image 取样可比的 16 位 RGBA（ui.Color 不带 RGBA 方法）。
+func rgbaOf(col ui.Color) (uint32, uint32, uint32, uint32) {
+	a := col.A
+	if a == 0 {
+		a = 0xff
+	}
+	return color.NRGBA{R: col.R, G: col.G, B: col.B, A: a}.RGBA()
+}
+
+// goldish 判断像素是否为警告黄（colorWarning #faad14，容差吸收抗锯齿）。
+func goldish(col color.Color) bool {
+	r, g, b, _ := col.RGBA()
+	return r>>8 > 200 && g>>8 > 140 && b>>8 < 100
+}
+
 // TestDateInputsInvalidBorder 日期 / 时间 / 范围选择器的 Invalid 与 Warning：
 // 静态描边取语义色（此前这两个选项被静默忽略）。
 func TestDateInputsInvalidBorder(t *testing.T) {
-	probe := func(build func(c *ui.Context)) bool {
+	probe := func(build func(c *ui.Context), hit func(color.Color) bool) bool {
 		view := func(c *ui.Context) {
 			ant.Apply(c, ant.Light())
 			ui.Column(c).Padding(20).Children(func() { build(c) })
@@ -150,7 +168,7 @@ func TestDateInputsInvalidBorder(t *testing.T) {
 		// 左边缘中点附近的像素：描边为 1px，逐像素扫过左缘 4px。
 		for dx := 0; dx < 5; dx++ {
 			for dy := 14; dy < 20; dy++ {
-				if reddish(img.RGBAAt(20+dx, 20+dy)) {
+				if hit(img.RGBAAt(20+dx, 20+dy)) {
 					return true
 				}
 			}
@@ -158,14 +176,166 @@ func TestDateInputsInvalidBorder(t *testing.T) {
 		return false
 	}
 	var d time.Time
-	if probe(func(c *ui.Context) { ant.DateInput(c, &d) }) {
+	if probe(func(c *ui.Context) { ant.DateInput(c, &d) }, reddish) {
 		t.Fatalf("未传 Invalid 时日期框不应是错误色描边")
 	}
-	if !probe(func(c *ui.Context) { ant.DateInput(c, &d, ant.Invalid(true)) }) {
+	if !probe(func(c *ui.Context) { ant.DateInput(c, &d, ant.Invalid(true)) }, reddish) {
 		t.Fatalf("DateInput 的 Invalid(true) 应显示错误色描边")
 	}
-	if !probe(func(c *ui.Context) { ant.TimeInput(c, &d, ant.Invalid(true)) }) {
+	if !probe(func(c *ui.Context) { ant.TimeInput(c, &d, ant.Invalid(true)) }, reddish) {
 		t.Fatalf("TimeInput 的 Invalid(true) 应显示错误色描边")
+	}
+	if !probe(func(c *ui.Context) { ant.DateRangePicker(c, &d, &d, ant.Warning()) }, goldish) {
+		t.Fatalf("DateRangePicker 的 Warning() 应显示警告色描边")
+	}
+}
+
+// TestPaginationPageSizeOwnState PaginationPageSize 传初始值即可：每页条数由
+// 控件自己保存，调用方不再需要声明 *int 状态（与 TablePageSize 一致）。
+func TestPaginationPageSizeOwnState(t *testing.T) {
+	page := 1
+	view := func(c *ui.Context) {
+		ant.Apply(c, ant.Light())
+		ant.Pagination(c, &page, 30, ant.PaginationPageSize(20), ant.PaginationShowTotal())
+	}
+	tt := ui.NewTester(view, 720, 120)
+	tt.Frame()
+	if !tt.HasText("共 30 条") {
+		t.Fatalf("应显示条目总数「共 30 条」")
+	}
+	// 30 条 / 每页 20 条 = 2 页：只应有 1、2 两个页码（按元素文案精确查找，
+	// HasText 是子串匹配，「共 30 条」会误命中「3」）。
+	if _, ok := tt.Find("2"); !ok {
+		t.Fatalf("应出现第 2 页页码")
+	}
+	if _, ok := tt.Find("3"); ok {
+		t.Fatalf("每页 20 条时 30 条数据应只有 2 页")
+	}
+	if err := tt.Click("2"); err != nil {
+		t.Fatalf("点击第 2 页: %v", err)
+	}
+	if page != 2 {
+		t.Fatalf("翻页后 current = %d，应为 2", page)
+	}
+}
+
+// TestTitleTypographyOptions 标题与正文共用文本属性：可复制、可省略。
+func TestTitleTypographyOptions(t *testing.T) {
+	render := func(opts ...ant.TypographyOption) bool {
+		view := func(c *ui.Context) {
+			ant.Apply(c, ant.Light())
+			ui.Column(c).Padding(20).Children(func() {
+				ant.Title(c, "可复制的标题", ant.H4, opts...)
+			})
+		}
+		tt := ui.NewTester(view, 360, 120)
+		tt.Frame()
+		_, ok := tt.Find(ant.DefaultLocale().Copy)
+		return ok
+	}
+	if render() {
+		t.Fatalf("未传 TextCopyable 时标题不应出现复制按钮")
+	}
+	if !render(ant.TextCopyable()) {
+		t.Fatalf("TextCopyable 应让标题出现复制按钮")
+	}
+}
+
+// TestPopoverTitle 气泡标题（antd Popover 的 title）。
+func TestPopoverTitle(t *testing.T) {
+	render := func(opts ...ant.PopoverOption) bool {
+		open := true
+		view := func(c *ui.Context) {
+			ant.Apply(c, ant.Light())
+			ui.Column(c).Padding(20).Children(func() {
+				ant.Popover(c, func() { ant.Button(c, "详情") }, &open, func() {
+					ant.Paragraph(c, "气泡内容")
+				}, opts...)
+			})
+		}
+		tt := ui.NewTester(view, 480, 240)
+		tt.Frame()
+		tt.Frame()
+		return tt.HasText("气泡标题")
+	}
+	if render() {
+		t.Fatalf("未传 PopoverTitle 时不应出现标题")
+	}
+	if !render(ant.PopoverTitle("气泡标题")) {
+		t.Fatalf("PopoverTitle 应渲染标题")
+	}
+}
+
+// TestTagPresetFill TagPreset 取色板预设色：底色为该预设的 1 阶淡底。
+func TestTagPresetFill(t *testing.T) {
+	var theme *ui.Theme
+	view := func(c *ui.Context) {
+		ant.Apply(c, ant.Light())
+		theme = c.Theme()
+		ui.Column(c).Padding(20).Children(func() {
+			ant.Tag(c, "紫色", ant.TagPreset(ant.PresetPurple))
+		})
+	}
+	tt := ui.NewTester(view, 240, 80)
+	tt.Frame()
+	r, ok := tt.Find("紫色")
+	if !ok {
+		t.Fatalf("未找到标签")
+	}
+	want := ant.BgColor(theme, ant.PresetColor(theme, ant.PresetPurple))
+	wr, wg, wb, _ := rgbaOf(want)
+	gr, gg, gb, _ := tt.Image().RGBAAt(int(r.X)-6, int(r.Y+r.H/2)).RGBA()
+	if gr != wr || gg != wg || gb != wb {
+		t.Fatalf("TagPreset 底色 = (%d,%d,%d)，应为 (%d,%d,%d)", gr>>8, gg>>8, gb>>8, wr>>8, wg>>8, wb>>8)
+	}
+}
+
+// TestBadgeDotColor 红点颜色可用 BadgeColor 覆盖。
+func TestBadgeDotColor(t *testing.T) {
+	var want ui.Color
+	view := func(c *ui.Context) {
+		ant.Apply(c, ant.Light())
+		want = c.Theme().Success
+		ui.Column(c).Padding(20).Children(func() {
+			ant.BadgeDot(c, func() { ui.Box(c).Size(40, 40) }, ant.BadgeColor(want))
+		})
+	}
+	tt := ui.NewTester(view, 200, 120)
+	tt.Frame()
+	wr, wg, wb, _ := rgbaOf(want)
+	img := tt.Image()
+	found := false
+	for y := 10; y < 30 && !found; y++ {
+		for x := 50; x < 75; x++ {
+			r, g, b, _ := img.RGBAAt(x, y).RGBA()
+			if r == wr && g == wg && b == wb {
+				found = true
+				break
+			}
+		}
+	}
+	if !found {
+		t.Fatalf("未在右上角找到成功色的圆点")
+	}
+}
+
+// TestSidebarItemIDFallback 侧栏条目 id 留空时用 label 作为选中值。
+func TestSidebarItemIDFallback(t *testing.T) {
+	selected := ""
+	view := func(c *ui.Context) {
+		ant.Apply(c, ant.Light())
+		ant.Sidebar(c, &selected, func() {
+			ant.SidebarItem(c, "", "收件箱")
+		})
+	}
+	tt := ui.NewTester(view, 240, 120)
+	tt.Frame()
+	if err := tt.Click("收件箱"); err != nil {
+		t.Fatalf("点击条目: %v", err)
+	}
+	tt.Frame()
+	if selected != "收件箱" {
+		t.Fatalf("selected = %q，应为「收件箱」", selected)
 	}
 }
 

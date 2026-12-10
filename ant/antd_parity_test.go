@@ -150,11 +150,10 @@ func TestTabsOnChange(t *testing.T) {
 // TestPaginationOptions 禁用、总数文案与每页条数。
 func TestPaginationOptions(t *testing.T) {
 	page := 1
-	size := 10
 	view := func(c *ui.Context) {
 		ant.Apply(c, ant.Light())
 		ant.Pagination(c, &page, 45,
-			ant.PaginationShowTotal(), ant.PaginationPageSize(&size))
+			ant.PaginationShowTotal(), ant.PaginationPageSize(10))
 	}
 	tt := ui.NewTester(view, 720, 120)
 	tt.Frame()

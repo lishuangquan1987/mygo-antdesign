@@ -691,7 +691,7 @@ func StepsVerticalDemo(c *ui.Context) {
 // sample:stepsstatus
 func StepsStatusDemo(c *ui.Context) {
 	col := ui.Column(c).FillWidth()
-	cur := ui.Local(col, "ant.sample.nav.stepserr", func() int { return 1 })
+	cur := ui.Local(col, "ant.sample.nav.stepsstatus", func() int { return 1 })
 	col.Children(func() {
 		// 步骤运行错误：当前步骤标红为失败态。
 		ant.Steps(c, cur, []ant.StepItem{
@@ -853,7 +853,7 @@ func DropdownDelayDemo(c *ui.Context) {
 // sample:stepsitemstatus
 func StepsItemStatusDemo(c *ui.Context) {
 	col := ui.Column(c).FillWidth()
-	cur := ui.Local(col, "ant.sample.nav.stepserr", func() int { return 1 })
+	cur := ui.Local(col, "ant.sample.nav.stepsitemstatus", func() int { return 1 })
 	col.Children(func() {
 		// 任意一步的状态用 StepItem.Status 指定（不限于当前步）；当前步出错用
 		// ant.StepsStatus(ant.StepError)。

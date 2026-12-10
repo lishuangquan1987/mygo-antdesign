@@ -393,3 +393,50 @@ func TestTokenFieldPlaceholder(t *testing.T) {
 		t.Fatalf("占位文字的差异像素应出现在输入框内部")
 	}
 }
+
+// TestUncontrolledStateIsolation 同页放两个自管状态控件时，操作一个不应影响另一个。
+// ui.Local 状态挂在各自新建的宿主元素上，本测试固化这一隔离契约。
+func TestUncontrolledStateIsolation(t *testing.T) {
+	t.Run("Collapsible", func(t *testing.T) {
+		view := func(c *ui.Context) {
+			ant.Apply(c, ant.Light())
+			ui.Column(c).Padding(20).Gap(10).Children(func() {
+				ant.Collapsible(c, "第一个", func() { ui.Text(c, "甲内容") })
+				ant.Collapsible(c, "第二个", func() { ui.Text(c, "乙内容") })
+			})
+		}
+		tt := ui.NewTester(view, 320, 240)
+		tt.Frame()
+		if err := tt.Click("第一个"); err != nil {
+			t.Fatal(err)
+		}
+		tt.Frame()
+		tt.Frame()
+		if tt.HasText("乙内容") {
+			t.Fatalf("展开第一个折叠块后，第二个的内容也显示了——状态串台")
+		}
+	})
+	t.Run("Accordion", func(t *testing.T) {
+		view := func(c *ui.Context) {
+			ant.Apply(c, ant.Light())
+			ui.Column(c).Padding(20).Gap(10).Children(func() {
+				ant.Accordion(c, func() {
+					ant.AccordionItem(c, "甲项", func() { ui.Text(c, "甲内容") })
+				})
+				ant.Accordion(c, func() {
+					ant.AccordionItem(c, "乙项", func() { ui.Text(c, "乙内容") })
+				})
+			})
+		}
+		tt := ui.NewTester(view, 320, 240)
+		tt.Frame()
+		if err := tt.Click("甲项"); err != nil {
+			t.Fatal(err)
+		}
+		tt.Frame()
+		tt.Frame()
+		if tt.HasText("乙内容") {
+			t.Fatalf("展开第一个手风琴项后，第二个的内容也显示了——状态串台")
+		}
+	})
+}

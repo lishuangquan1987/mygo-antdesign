@@ -4,6 +4,12 @@
 
 ## [Unreleased]
 
+### 修复
+
+- Gallery 两个独立的步骤条示例（当前步状态 / 条目状态）此前共用同一个
+  `ui.Local` 状态键，点击其中一个会同步改动另一个的当前步；已改用各自的键。
+  同时新增 `TestUncontrolledStateIsolation`，固化「库内自管状态在多实例间隔离」这一契约。
+
 ### 变更（破坏性，API 易用性第七轮）
 
 - **`PaginationPageSize(*int)` → `PaginationPageSize(n int)`**：每页条数改为调用方

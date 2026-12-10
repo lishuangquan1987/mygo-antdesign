@@ -628,3 +628,30 @@ Gallery 级基线重生成；`gofmt` / `go vet` / `go test ./...` / `internal/ch
 `TestTypingDropdownsAllowClear` 扩为多帧检查（可键入控件的输入缓冲可能把清除后的
 值写回），`TestDateInputsInvalidBorder` 补上 `Warning` 的警告色断言。
 
+### 5.14 第八轮：回归复查与状态键审计（2026-12-11，打 tag 前）
+
+**方法**：
+
+1. 机械扫描 Gallery 与 `ant/` 中全部 347 个 `ui.Local` 状态键，查重复键。
+2. 扫描所有 Option 应用循环，确认 nil 防护完整（4 处遍历「候选项字符串」的非
+   Option 循环为误报）。
+3. 用探针实测「同页两个自管状态控件」是否串台（Collapsible / Accordion / Table）。
+4. 统计 16 个 Example 函数的输出断言情况。
+5. 扫描 README / 设计文档中文稿片段里的 `ant.X(...)` 调用。
+
+**发现并修复**：
+
+- 上一轮（§5.13）重命名步骤条示例时，`StepsStatusDemo` 与 `StepsItemStatusDemo`
+  两个独立示例都用了 `ant.sample.nav.stepserr` 作为当前步状态键——点击一个会同步
+  改动另一个。已分别改为 `ant.sample.nav.stepsstatus` /
+  `ant.sample.nav.stepsitemstatus`。全仓库其余 346 个状态键无重复。
+- 新增 `TestUncontrolledStateIsolation`：同页两个 Collapsible / Accordion 各自开合，
+  验证库内自管状态按宿主元素隔离（探针实测 Table 分页同样隔离）。
+
+**复核后不改**：
+
+- 16 个 `Example*` 函数无 `// Output:` 注释：UI 控件绘制到画布、没有 stdout，
+  这些 Example 用于编译校验与 godoc 展示，`go test` 执行它们验证不 panic 即可。
+- 文档稿中出现的 `ant.Xxx`（如迁移对照表的旧 API 名、已删除符号）是刻意记录的
+  历史，不是过期签名；现行 API 的文档片段参数个数全部匹配。
+

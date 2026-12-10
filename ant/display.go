@@ -73,6 +73,10 @@ func Tag(c *ui.Context, text string, opts ...TagOption) ui.Element {
 	}
 	t := c.Theme()
 	pal := tagPal(t, cfg.color)
+	if cfg.custom != nil {
+		// antd 自定义色标签（.ant-tag-has-color）：实底该色 + 白字，描边同底色。
+		pal = tagPalette{*cfg.custom, white, *cfg.custom}
+	}
 
 	// Row：文字与关闭按钮横向排列（ui.Box 是纵向容器，会把关闭按钮堆到下一行）。
 	el := ui.Row(c).Height(t.Space(5.5)).AlignSelf(ui.Start).
@@ -87,7 +91,10 @@ func Tag(c *ui.Context, text string, opts ...TagOption) ui.Element {
 				Radius(t.Space(2)).Center().MarginStart(t.Space(1)).Label(loc().Close)
 			// antd 关闭图标 colorIcon（0.45），悬停 colorTextHeading。
 			iconColor := internal.TextTertiary(t)
-			if x.Hovered() {
+			if cfg.custom != nil {
+				// 实底标签上的关闭图标跟随白字（antd .ant-tag-has-color .ant-tag-close-icon）。
+				iconColor = white
+			} else if x.Hovered() {
 				iconColor = t.Text
 			}
 			x.Children(func() {
@@ -106,9 +113,17 @@ type TagOption func(*tagConfig)
 
 type tagConfig struct {
 	color    tagColor
+	custom   *ui.Color // 自定义实底色（TagColor）；设置后优先于预设色
 	closable bool
 	onClose  func()
 }
+
+// TagColor 自定义实底标签（antd color 传任意色值）：底色与描边为该色、文字与
+// 关闭图标为白色。antd 预设色（success / processing …）请用 TagSuccess /
+// TagPrimary 等选项，它们是「淡底 + 深字 + 淡描边」：
+//
+//	ant.Tag(c, "自定义", ant.TagColor(ui.Hex("#87d068")))
+func TagColor(col ui.Color) TagOption { return func(c *tagConfig) { c.custom = &col } }
 
 // TagSuccess 成功色标签。
 func TagSuccess() TagOption { return func(c *tagConfig) { c.color = tagColorSuccess } }

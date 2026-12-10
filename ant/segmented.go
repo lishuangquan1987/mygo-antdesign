@@ -11,8 +11,8 @@ import (
 //
 //	ant.Segmented(c, &tab, []string{"全部", "进行中", "已完成"}, ant.OnChange(app.filter))
 //
-// 共享选项中 Size / Disabled / OnChange 生效；Loading / Placeholder / AllowClear /
-// AriaLabel / Invalid / OnClick 不生效。
+// 共享选项中 Size / Disabled / OnChange / AriaLabel 生效；Loading / Placeholder /
+// AllowClear / Invalid / OnClick 不生效。
 func Segmented(c *ui.Context, selected *int, labels []string, opts ...ControlOption) ui.Element {
 	cfg := &controlConfig{}
 	applyOptions(cfg, opts)
@@ -73,6 +73,9 @@ func Segmented(c *ui.Context, selected *int, labels []string, opts ...ControlOpt
 			}
 		}
 	})
+	if cfg.label != "" {
+		group.Label(cfg.label)
+	}
 	applyControl(group, cfg)
 	if cfg.disabled {
 		// 关闭 MyGo 的 50% 自动淡出：禁用态的显式配色（禁用文字、0.45 选中
@@ -89,7 +92,8 @@ func Segmented(c *ui.Context, selected *int, labels []string, opts ...ControlOpt
 //
 //	ant.Toggle(c, &app.bold, "B", ant.OnChange(app.save))
 //
-// 共享选项中 Size / Disabled / OnChange 生效；其余共享选项不生效。
+// 共享选项中 Size / Disabled / OnChange / AriaLabel 生效（如只用图标作文案时
+// 给出朗读名）；其余共享选项不生效。
 func Toggle(c *ui.Context, on *bool, label string, opts ...ControlOption) ui.Element {
 	cfg := &controlConfig{}
 	applyOptions(cfg, opts)
@@ -103,6 +107,9 @@ func Toggle(c *ui.Context, on *bool, label string, opts ...ControlOption) ui.Ele
 			Padding(0, t.Space(3)).
 			Radius(t.Radius).
 			Center()
+		if cfg.label != "" {
+			el.Label(cfg.label)
+		}
 		if cfg.disabled {
 			// 禁用 + 选中若继续用主色，会被引擎的 50% 淡出洗成「浅蓝描边」，
 			// 比旁边完全灰化的未选项更抢眼，看起来仍可点；这里显式灰化。
@@ -153,7 +160,7 @@ func Toggle(c *ui.Context, on *bool, label string, opts ...ControlOption) ui.Ele
 //
 //	ant.ToggleGroup(c, &app.align, []string{"左", "中", "右"}, ant.OnChange(app.save))
 //
-// 共享选项中 Size / Disabled / OnChange 生效；其余共享选项不生效。
+// 共享选项中 Size / Disabled / OnChange / AriaLabel 生效；其余共享选项不生效。
 func ToggleGroup(c *ui.Context, selected *int, labels []string, opts ...ControlOption) ui.Element {
 	cfg := &controlConfig{}
 	applyOptions(cfg, opts)
@@ -161,6 +168,9 @@ func ToggleGroup(c *ui.Context, selected *int, labels []string, opts ...ControlO
 	// 自绘 antd Radio.Button：MyGo 原生 ToggleGroup 的槽为浅灰承托容器、
 	// 按下为灰底且随父容器撑满宽度，与 antd 的连体按钮组不一致。
 	group := ui.Row(c).Shrink(0).AlignSelf(ui.Start).Gap(0).Radius(t.Radius).AlignItems(ui.Center)
+	if cfg.label != "" {
+		group.Label(cfg.label)
+	}
 	if cfg.disabled {
 		// 关闭自动淡出：禁用配色已显式绘制（理由同 Segmented）。
 		group.Disabled(true).DimDisabled(false)

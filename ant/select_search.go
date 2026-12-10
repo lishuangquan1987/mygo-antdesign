@@ -11,8 +11,8 @@ import (
 // SelectSearch 可搜索下拉（antd Select showSearch）：键入关键字过滤候选，
 // 只能选中候选之一（与 Combobox 的差别是值受限）。*selected 是唯一真源：调用方
 // 程序化改值会同步到触发器与过滤关键字。共享选项 Size / Disabled / OnChange /
-// OnSubmit / Placeholder / AriaLabel / Invalid（含 Warning）可用（OnSubmit 只在
-// Enter 未命中候选时触发）；Loading / AllowClear / OnClick 不生效：
+// OnSubmit / Placeholder / AllowClear / AriaLabel / Invalid（含 Warning）可用
+// （OnSubmit 只在 Enter 未命中候选时触发）；Loading / OnClick 不生效：
 //
 //	var city string
 //	ant.SelectSearch(c, &city, []string{"北京", "上海", "广州"})
@@ -83,6 +83,18 @@ func SelectSearch(c *ui.Context, selected *string, options []string, opts ...Con
 			}
 		} else {
 			arrowColor = internal.TextDisabled(t)
+		}
+		// 清除按钮（antd allowClear）：有选中项且悬停时出现，替代下拉箭头。
+		if cfg.allowClear && *selected != "" && !cfg.disabled && frame.Hovered() {
+			clearControl(c, t, func() {
+				*selected = ""
+				*query = ""
+				*lastSel = ""
+				if cfg.onChg != nil {
+					cfg.onChg()
+				}
+			})
+			return
 		}
 		Icon(c, Down, IconSizeDIP(t.Space(3)), IconColor(arrowColor))
 	})

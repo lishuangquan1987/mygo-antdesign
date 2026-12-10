@@ -15,9 +15,9 @@ import (
 //	var agree bool
 //	ant.Checkbox(c, &agree, "同意协议", ant.OnChange(app.validate))
 //
-// 共享选项中 Disabled / OnChange 生效；Checkbox 无尺寸档与独立朗读名（文字即
-// 朗读名），Size / Loading / Placeholder / AllowClear / AriaLabel / Invalid / OnClick
-// 不生效。CheckboxState / CheckboxGroup / Radio 同此。
+// 共享选项中 Disabled / OnChange / AriaLabel 生效（默认文字即朗读名，AriaLabel
+// 用于覆盖它，如图标复选框）；Checkbox 无尺寸档，Size / Loading / Placeholder /
+// AllowClear / Invalid / OnClick 不生效。CheckboxState / CheckboxGroup / Radio 同此。
 func Checkbox(c *ui.Context, checked *bool, label string, opts ...ControlOption) ui.Element {
 	cfg := &controlConfig{}
 	applyOptions(cfg, opts)
@@ -31,6 +31,9 @@ func Checkbox(c *ui.Context, checked *bool, label string, opts ...ControlOption)
 	// 位于 CheckboxGroup 内时把状态指针登记给组，供主框推导全选 / 半选。
 	checkboxGroupRegister(checked)
 	row := ui.CheckboxBase(c, checked).Gap(t.Space(2)).AlignItems(ui.Center)
+	if cfg.label != "" {
+		row.Label(cfg.label)
+	}
 	row.Children(func() {
 		checkboxFace(c, t, cfg, *checked, false, row.Hovered())
 		ui.Text(c, label).TextColor(checkboxLabelColor(t, cfg)).FontSize(t.FontSize)
@@ -105,11 +108,16 @@ func checkboxFace(c *ui.Context, t *ui.Theme, cfg *controlConfig, checked, mixed
 //
 //	var all ui.CheckState
 //	ant.CheckboxState(c, &all, "全选")
+//
+// 共享选项中 Disabled / OnChange / AriaLabel 生效，其余不生效（同 Checkbox）。
 func CheckboxState(c *ui.Context, state *ui.CheckState, label string, opts ...ControlOption) ui.Element {
 	cfg := &controlConfig{}
 	applyOptions(cfg, opts)
 	t := c.Theme()
 	row := ui.CheckboxStateBase(c, state).Gap(t.Space(2)).AlignItems(ui.Center)
+	if cfg.label != "" {
+		row.Label(cfg.label)
+	}
 	row.Children(func() {
 		checkboxFace(c, t, cfg, *state == ui.CheckOn, *state == ui.CheckMixed, row.Hovered())
 		ui.Text(c, label).TextColor(checkboxLabelColor(t, cfg)).FontSize(t.FontSize)
@@ -138,6 +146,8 @@ var checkboxGroup struct {
 //	    ant.Checkbox(c, &app.mail, "邮件")
 //	    ant.Checkbox(c, &app.sms, "短信")
 //	})
+//
+// 共享选项中 Disabled / OnChange（主框切换时）/ AriaLabel 生效，其余不生效。
 func CheckboxGroup(c *ui.Context, label string, fn func(), opts ...ControlOption) ui.Element {
 	cfg := &controlConfig{}
 	applyOptions(cfg, opts)
@@ -178,6 +188,9 @@ func CheckboxGroup(c *ui.Context, label string, fn func(), opts ...ControlOption
 			state = ui.CheckMixed
 		}
 		all := ui.CheckboxStateBase(c, &state).Gap(t.Space(2)).AlignItems(ui.Center)
+		if cfg.label != "" {
+			all.Label(cfg.label)
+		}
 		all.Children(func() {
 			checkboxFace(c, t, cfg, state == ui.CheckOn, state == ui.CheckMixed, all.Hovered())
 			ui.Text(c, label).TextColor(checkboxLabelColor(t, cfg)).FontSize(t.FontSize)
@@ -238,6 +251,10 @@ func RadioGroup(c *ui.Context, fn func()) ui.Element {
 // 变淡」会把选中内点一起洗掉，「禁用选中」与「禁用未选」看起来完全相同；
 // 这里在禁用态关闭自动变淡，显式给出 antd 的禁用色（灰环 + 灰点 +
 // 禁用色文字），可交互性仍由 Disabled 保证。
+//
+// 共享选项中 Disabled / OnChange / AriaLabel 生效，其余不生效（同 Checkbox）。
+//
+//	ant.Radio(c, &size, "small", "小")
 func Radio[T comparable](c *ui.Context, selected *T, value T, label string, opts ...ControlOption) ui.Element {
 	cfg := &controlConfig{}
 	applyOptions(cfg, opts)
@@ -245,6 +262,9 @@ func Radio[T comparable](c *ui.Context, selected *T, value T, label string, opts
 
 	on := *selected == value
 	row := ui.RadioBase(c, selected, value).Gap(t.Space(2)).AlignItems(ui.Center)
+	if cfg.label != "" {
+		row.Label(cfg.label)
+	}
 	row.Children(func() {
 		dot := ui.Box(c).Size(t.Space(4), t.Space(4)).Radius(t.Space(2)).Shrink(0)
 		inner := white

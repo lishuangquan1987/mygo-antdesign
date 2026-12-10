@@ -281,7 +281,8 @@ func TextInput(c *ui.Context, value *string, opts ...ControlOption) ui.Element {
 
 // PasswordInput 密码输入框（antd Input.Password）：以圆点显示，右侧默认带
 // 「显示 / 隐藏」眼睛按钮（点击切换明文）；其余选项与 TextInput 相同（若同时
-// 传 InputSuffix，以后传入的为准）。
+// 传 InputSuffix，以后传入的为准）。共享选项的生效范围同 TextInput
+// （Loading / OnClick 不生效）：
 //
 //	var pwd string
 //	ant.PasswordInput(c, &pwd, ant.Placeholder("请输入密码"))

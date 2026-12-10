@@ -148,6 +148,13 @@ func Demo() samples.WidgetDemo {
 				Page:        "DateInput",
 			},
 			{
+				Title:       "日期校验态",
+				Description: "Invalid(true) 显示错误描边；TimeInput / DateRangePicker 同样支持，Warning() 为警告色。",
+				Code:        samples.Extract(demoSrc, "dateinvalid"),
+				View:        DateInvalidDemo,
+				Page:        "DateInput",
+			},
+			{
 				Title:       "时间禁用",
 				Description: "禁用的时间选择器，选中时间保持可见。",
 				Code:        samples.Extract(demoSrc, "timedisabled"),
@@ -240,7 +247,7 @@ func Demo() samples.WidgetDemo {
 			},
 			{
 				Title:       "标签输入",
-				Description: "TokenField 输入后回车成标签，带候选。",
+				Description: "TokenField 输入后回车成标签，带候选与占位文案。",
 				Code:        samples.Extract(demoSrc, "tokenfield"),
 				View:        TokenFieldDemo,
 				Page:        "TokenField",
@@ -642,6 +649,23 @@ func DateDisabledDemo(c *ui.Context) {
 
 // /sample
 
+// sample:dateinvalid
+func DateInvalidDemo(c *ui.Context) {
+	col := ui.Column(c).FillWidth()
+	date := ui.Local(col, "ant.sample.input.invalid.date", func() time.Time {
+		return time.Date(2026, 11, 27, 0, 0, 0, 0, time.Local)
+	})
+	tm := ui.Local(col, "ant.sample.input.invalid.time", func() time.Time {
+		return time.Date(2026, 11, 27, 14, 30, 0, 0, time.Local)
+	})
+	col.Children(func() {
+		ant.DateInput(c, date, ant.Invalid(true))
+		ant.TimeInput(c, tm, ant.Warning())
+	})
+}
+
+// /sample
+
 // sample:timedisabled
 func TimeDisabledDemo(c *ui.Context) {
 	col := ui.Column(c).FillWidth()
@@ -909,7 +933,7 @@ func TokenFieldDemo(c *ui.Context) {
 	col := ui.Column(c).FillWidth()
 	tokens := ui.Local(col, "ant.sample.input.tokens", func() []string { return []string{"mygo"} })
 	col.Children(func() {
-		ant.TokenField(c, tokens, []string{"mygo", "antd", "golang"})
+		ant.TokenField(c, tokens, []string{"mygo", "antd", "golang"}, ant.Placeholder("输入后回车添加标签"))
 	})
 }
 

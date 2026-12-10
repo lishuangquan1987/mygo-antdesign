@@ -19,8 +19,8 @@ import (
 //	var q string
 //	ant.Combobox(c, &q, []string{"重启服务", "重启网关"}, ant.OnChange(app.picked))
 //
-// 共享选项 Size / Disabled / OnChange / OnSubmit / Placeholder / AriaLabel /
-// Invalid（含 Warning）可用；Loading / AllowClear / OnClick 不生效。
+// 共享选项 Size / Disabled / OnChange / OnSubmit / Placeholder / AllowClear /
+// AriaLabel / Invalid（含 Warning）可用；Loading / OnClick 不生效。
 // OnSubmit 只在 Enter 未命中候选时触发（选中候选走 OnChange）。
 func Combobox(c *ui.Context, selected *string, options []string, opts ...ControlOption) ui.Element {
 	return comboboxCore(c, selected, options, opts)
@@ -34,27 +34,65 @@ func comboboxCore(c *ui.Context, selected *string, options []string, opts []Cont
 	t := c.Theme()
 
 	before := *selected
-	cb := ui.ComboboxBase(c, selected)
-	// 输入框对齐 antd：32px 高、11px 水平内边距、6px 圆角、1px 描边。
-	cb.Input.
+	var cb ui.ComboboxParts
+	// 触发器外框与 Select / TextInput 同款：内层输入在闭包内创建并去掉自带的
+	// 边框 / 内边距 / 圆角，外框统一描边（与 SelectSearch 同一结构），
+	// 右端可放 allowClear 的清除按钮。
+	frame := ui.Row(c).FillWidth().
 		Height(internal.ControlHeight(t, cfg.controlSize())).
 		Padding(0, internal.InputPaddingX(t, cfg.controlSize())).
 		Radius(t.Radius).
-		Border(1, controlBorder(t, cfg)).
 		Background(t.Surface).
-		Placeholder(cfg.placeholder()).
-		PlaceholderColor(internal.PlaceholderColor(t)).
-		FontSize(internal.ControlFont(t, cfg.controlSize()))
-	if cfg.label != "" {
-		cb.Input.Label(cfg.label)
-	}
-	if cfg.disabled {
-		// 关闭 MyGo 的 50% 自动淡出：antd 禁用态靠 colorBgContainerDisabled / colorTextDisabled /
-		// colorBorder 表达，不整体变淡（此前 #F5F5F5 / #D9D9D9 被洗成 #FAFAFA / #EAEAEA，
-		// 与并排的禁用 Select 不一致）。
-		cb.Input.Disabled(true).DimDisabled(false)
-		cb.Input.Background(internal.FillDisabled(t)).TextColor(internal.TextDisabled(t))
-	}
+		AlignItems(ui.Center).
+		Gap(t.Space(1))
+	joinRadius(frame, t.Radius)
+	frame.Children(func() {
+		// 包一层 Box：避免与上一页同位置的 TextArea 节点复用编辑器状态（同 TextInput）。
+		ui.Box(c).Grow(1).Children(func() {
+			// ComboboxBase 必须在闭包内创建：构造时即把输入节点挂到当前父容器。
+			cb = ui.ComboboxBase(c, selected)
+			cb.Input.
+				Placeholder(cfg.placeholder()).
+				PlaceholderColor(internal.PlaceholderColor(t)).
+				FontSize(internal.ControlFont(t, cfg.controlSize())).
+				Border(0, ui.Transparent).Padding(0).Radius(0).Grow(1).
+				Background(t.Surface)
+			if cfg.label != "" {
+				cb.Input.Label(cfg.label)
+			}
+			if cfg.disabled {
+				// 关闭 MyGo 的 50% 自动淡出：antd 禁用态靠 colorBgContainerDisabled /
+				// colorTextDisabled / colorBorder 表达，不整体变淡（此前 #F5F5F5 /
+				// #D9D9D9 被洗成 #FAFAFA / #EAEAEA，与并排的禁用 Select 不一致）。
+				cb.Input.Disabled(true).DimDisabled(false)
+				cb.Input.Background(internal.FillDisabled(t)).TextColor(internal.TextDisabled(t))
+			}
+		})
+		if cfg.disabled {
+			frame.Background(internal.FillDisabled(t))
+		}
+		frame.Border(1, controlBorder(t, cfg))
+		if !cfg.disabled {
+			switch {
+			case cb.Input.Focused():
+				inputFocusRing(frame, t, cfg)
+			case cb.Input.Hovered():
+				frame.Border(1, inputStatusColor(t, controlStatus(cfg)))
+			case inputEffectiveStatus(cfg.inputStatus()) != "":
+				frame.Border(1, inputStatusBase(t, cfg.inputStatus()))
+			}
+		}
+		// 清除按钮（antd allowClear）：有内容且悬停时出现（与 Select 一致），
+		// 点击清空输入并触发 OnChange。
+		if cfg.allowClear && *selected != "" && !cfg.disabled && frame.Hovered() {
+			clearControl(c, t, func() {
+				*selected = ""
+				if cfg.onChg != nil {
+					cfg.onChg()
+				}
+			})
+		}
+	})
 
 	// 候选面板与 Select 相同：8px 圆角、32px 选项、选中/悬停浅底。
 	cb.Popup(func(panel ui.Element) {
@@ -93,7 +131,7 @@ func comboboxCore(c *ui.Context, selected *string, options []string, opts []Cont
 	} else if cfg.onSub != nil && cb.Input.Submitted() {
 		cfg.onSub()
 	}
-	return cb.Input
+	return frame
 }
 
 // Autocomplete 自动补全（antd Autocomplete）：保留用户键入内容，同时给出
@@ -104,7 +142,7 @@ func comboboxCore(c *ui.Context, selected *string, options []string, opts []Cont
 // 基于自绘的 Combobox 触发器与候选面板（与 Select 同款观感）；键入的
 // 自由文本保留在 *value，不限于候选之一。OnChange 只在候选被选中时触发，
 // 键入自由文本不触发；需要按输入动态给建议，请在每帧按 *value 重新计算
-// suggestions 切片。共享选项生效范围同 Combobox。
+// suggestions 切片。共享选项生效范围同 Combobox（含 Placeholder / AllowClear）。
 func Autocomplete(c *ui.Context, value *string, suggestions []string, opts ...ControlOption) ui.Element {
 	q := strings.ToLower(strings.TrimSpace(*value))
 	filtered := suggestions

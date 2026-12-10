@@ -210,6 +210,10 @@ func ColorPanel(c *ui.Context, color *ui.Color, opts ...ControlOption) ui.Elemen
 			Shadow(0, 6, 16, 0, internal.PanelShadow(t))
 		panel.Children(func() {
 			el := ui.ColorPicker(c, color)
+			// AriaLabel：godoc 一直声明可用，实现漏接（矩阵测试现在逐格验证）。
+			if cfg.label != "" {
+				el.Label(cfg.label)
+			}
 			applyControl(el, cfg)
 		})
 	})

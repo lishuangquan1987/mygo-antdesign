@@ -96,14 +96,15 @@ func TableRender(fn func(c *ui.Context, row, col int) ui.Element) TableOption {
 	return func(c *tableConfig) { c.render = fn }
 }
 
-// TablePageSize 每页行数（antd pagination.pageSize）。必须与 TableCurrent 成对
-// 使用：只传本选项而不传 TableCurrent 时不会分页（全部行直接展示），分页器
-// 也不出现。
+// TablePageSize 每页行数（antd pagination.pageSize）。传入即分页：不传
+// TableCurrent 时当前页由控件自己保存（初始第 1 页）；需要程序控制或记住
+// 页码时再用 TableCurrent 绑定。
 func TablePageSize(pageSize int) TableOption {
 	return func(c *tableConfig) { c.pageSize = pageSize }
 }
 
-// TableCurrent 当前页（1 起，由调用方持有）。
+// TableCurrent 当前页（1 起，由调用方持有）。需同时传 TablePageSize 指定每页
+// 行数；不传时页码为库内状态。
 func TableCurrent(current *int) TableOption {
 	return func(c *tableConfig) { c.current = current }
 }
@@ -211,6 +212,8 @@ func (s tableSel) replace(idx int) {
 // columns, n, cell)），ant.Table 直接接收字符串二维切片并自绘 antd 样式；列定义
 // TableColumn 比 ui.TableColumn 多 Comparator（排序），暂无 MinWidth / MaxWidth /
 // Fixed；需要数十万行虚拟化时用 TableVirtualHeightDIP 或原生 ui.Table。
+// 分页：传入 TablePageSize(n) 即分页，页码默认由控件自己保存（初始第 1 页），
+// 需要程序控制时再用 TableCurrent 绑定；翻页回调用 TableOnPageChange。
 // 排序默认「数字列按数值比较（「9」排在「10」前），其余按字符串比较」；
 // 需要自定义顺序时给 TableColumn.Comparator 传比较器（antd sorter 的
 // compare）。排序状态由库内持久化，点击 Sortable 列表头升序/降序切换，
@@ -245,6 +248,12 @@ func Table(c *ui.Context, columns []TableColumn, rows [][]string, opts ...TableO
 		return ui.SortOrder{Column: "\x00initial\x00"}
 	})
 	order := ui.Local(host, "ant.table.order", func() []int { return nil })
+	// 分页页码：TableCurrent 绑定时用调用方的，否则由控件自己保存
+	// （TablePageSize 单独传入即分页，不再要求成对传 TableCurrent）。
+	page := cfg.current
+	if page == nil {
+		page = ui.Local(host, "ant.table.page", func() int { return 1 })
+	}
 
 	// 排序变化（点击表头）或行数变化时重排；onSort 只在排序态真正变化时
 	// 触发，首帧（sortedFor 仍为初始哨兵）与行数变化不触发。
@@ -376,19 +385,18 @@ func Table(c *ui.Context, columns []TableColumn, rows [][]string, opts ...TableO
 				}
 				view = append(view, idx)
 			}
-			if cfg.pageSize > 0 && cfg.current != nil {
+			if cfg.pageSize > 0 {
 				pages := (len(rows) + cfg.pageSize - 1) / cfg.pageSize
 				if pages < 1 {
 					pages = 1
 				}
-				if *cfg.current < 1 {
-					*cfg.current = 1
+				if *page < 1 {
+					*page = 1
 				}
-				if *cfg.current > pages {
-					*cfg.current = pages
+				if *page > pages {
+					*page = pages
 				}
-				page := *cfg.current
-				start := (page - 1) * cfg.pageSize
+				start := (*page - 1) * cfg.pageSize
 				end := start + cfg.pageSize
 				if start > len(view) {
 					start = len(view)
@@ -541,12 +549,12 @@ func Table(c *ui.Context, columns []TableColumn, rows [][]string, opts ...TableO
 		})
 
 		// 分页器：表格外框下方（antd Table pagination 位置）。
-		if cfg.pageSize > 0 && cfg.current != nil && len(rows) > cfg.pageSize {
+		if cfg.pageSize > 0 && len(rows) > cfg.pageSize {
 			pages := (len(rows) + cfg.pageSize - 1) / cfg.pageSize
 			ui.Row(c).FillWidth().Justify(ui.End).
 				Padding(t.Space(3), 0, 0, 0).
 				Children(func() {
-					Pagination(c, cfg.current, pages, PaginationOnChange(func(page int) {
+					Pagination(c, page, pages, PaginationOnChange(func(page int) {
 						if cfg.onPageChange != nil {
 							cfg.onPageChange(page)
 						}

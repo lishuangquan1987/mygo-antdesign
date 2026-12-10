@@ -58,7 +58,7 @@ func Demo() samples.WidgetDemo {
 			},
 			{
 				Title:       "大文本缓冲输入",
-				Description: "无 antd 对应物：绑定 *ui.TextBuffer 的单行 / 多行输入，适合百万行级文档的局部编辑；外观复用 Input / TextArea。",
+				Description: "无 antd 对应物：绑定 *ui.TextBuffer 的单行 / 多行输入，适合百万行级文档的局部编辑；外观复用 Input / TextArea，支持 AllowClear。",
 				Code:        samples.Extract(demoSrc, "bufferinput"),
 				View:        BufferInputDemo,
 			},
@@ -241,8 +241,8 @@ func BufferInputDemo(c *ui.Context) {
 	buf := ui.NewTextBuffer("package main\n\nfunc main() {}\n")
 	area := ui.NewTextBuffer("第一行\n第二行\n第三行\n")
 	ui.Column(c).FillWidth().Gap(t.Space(2)).Children(func() {
-		ant.TextInputBuffer(c, buf).FillWidth()
-		ant.TextAreaBuffer(c, area).FillWidth().Height(t.Space(20))
+		ant.TextInputBuffer(c, buf, ant.AllowClear()).FillWidth()
+		ant.TextAreaBuffer(c, area, ant.AllowClear()).FillWidth().Height(t.Space(20))
 	})
 }
 

@@ -48,7 +48,7 @@ func optionMatrix() []matrixRow {
 			[9]optionSupport{yes, yes, yes, no, no, no, yes, no, yes}},
 		{"Link", func(c *ui.Context, o ...ant.ControlOption) ui.Element {
 			return ant.Link(c, "查看", "https://example.com", o...)
-		}, [9]optionSupport{no, yes, no, no, no, no, no, no, yes}},
+		}, [9]optionSupport{no, yes, no, no, no, no, yes, no, yes}},
 		// —— 文本输入 ——
 		{"TextInput", func(c *ui.Context, o ...ant.ControlOption) ui.Element { return ant.TextInput(c, &str, o...) },
 			[9]optionSupport{yes, yes, no, yes, yes, yes, yes, yes, no}},
@@ -60,10 +60,10 @@ func optionMatrix() []matrixRow {
 			[9]optionSupport{yes, yes, no, yes, yes, yes, yes, yes, no}},
 		{"TextInputBuffer", func(c *ui.Context, o ...ant.ControlOption) ui.Element {
 			return ant.TextInputBuffer(c, buf, o...)
-		}, [9]optionSupport{yes, yes, no, yes, yes, no, yes, yes, no}},
+		}, [9]optionSupport{yes, yes, no, yes, yes, yes, yes, yes, no}},
 		{"TextAreaBuffer", func(c *ui.Context, o ...ant.ControlOption) ui.Element {
 			return ant.TextAreaBuffer(c, buf, o...)
-		}, [9]optionSupport{yes, yes, no, yes, yes, no, yes, yes, no}},
+		}, [9]optionSupport{yes, yes, no, yes, yes, yes, yes, yes, no}},
 		{"Mentions", func(c *ui.Context, o ...ant.ControlOption) ui.Element {
 			return ant.Mentions(c, &str, []string{"a"}, o...)
 		}, [9]optionSupport{yes, yes, no, yes, yes, yes, yes, yes, no}},
@@ -72,7 +72,7 @@ func optionMatrix() []matrixRow {
 		}, [9]optionSupport{no, yes, no, yes, no, no, yes, no, no}},
 		{"TokenField", func(c *ui.Context, o ...ant.ControlOption) ui.Element {
 			return ant.TokenField(c, &strs, []string{"a"}, o...)
-		}, [9]optionSupport{no, yes, no, yes, no, no, yes, no, no}},
+		}, [9]optionSupport{no, yes, no, yes, yes, no, yes, no, no}},
 		// —— 数值 / 日期 ——
 		{"NumberInput", func(c *ui.Context, o ...ant.ControlOption) ui.Element { return ant.NumberInput(c, &num, o...) },
 			[9]optionSupport{yes, yes, no, yes, yes, yes, yes, yes, no}},
@@ -88,12 +88,12 @@ func optionMatrix() []matrixRow {
 		{"Rating", func(c *ui.Context, o ...ant.ControlOption) ui.Element { return ant.Rating(c, &n, o...) },
 			[9]optionSupport{no, yes, no, yes, no, no, yes, no, no}},
 		{"DateInput", func(c *ui.Context, o ...ant.ControlOption) ui.Element { return ant.DateInput(c, &now, o...) },
-			[9]optionSupport{yes, yes, no, yes, no, no, yes, no, no}},
+			[9]optionSupport{yes, yes, no, yes, no, no, yes, yes, no}},
 		{"TimeInput", func(c *ui.Context, o ...ant.ControlOption) ui.Element { return ant.TimeInput(c, &now, o...) },
-			[9]optionSupport{yes, yes, no, yes, no, no, yes, no, no}},
+			[9]optionSupport{yes, yes, no, yes, no, no, yes, yes, no}},
 		{"DateRangePicker", func(c *ui.Context, o ...ant.ControlOption) ui.Element {
 			return ant.DateRangePicker(c, &now, &now, o...)
-		}, [9]optionSupport{yes, yes, no, yes, no, no, yes, no, no}},
+		}, [9]optionSupport{yes, yes, no, yes, no, no, yes, yes, no}},
 		{"Calendar", func(c *ui.Context, o ...ant.ControlOption) ui.Element { return ant.Calendar(c, &now, o...) },
 			[9]optionSupport{no, yes, no, yes, no, no, yes, no, no}},
 		// —— 选择 ——
@@ -111,13 +111,13 @@ func optionMatrix() []matrixRow {
 		}, [9]optionSupport{yes, yes, no, yes, yes, yes, yes, yes, no}},
 		{"SelectSearch", func(c *ui.Context, o ...ant.ControlOption) ui.Element {
 			return ant.SelectSearch(c, &str, []string{"a"}, o...)
-		}, [9]optionSupport{yes, yes, no, yes, yes, no, yes, yes, no}},
+		}, [9]optionSupport{yes, yes, no, yes, yes, yes, yes, yes, no}},
 		{"Combobox", func(c *ui.Context, o ...ant.ControlOption) ui.Element {
 			return ant.Combobox(c, &str, []string{"a"}, o...)
-		}, [9]optionSupport{yes, yes, no, yes, yes, no, yes, yes, no}}, // OnChange 仅在选中候选时
+		}, [9]optionSupport{yes, yes, no, yes, yes, yes, yes, yes, no}}, // OnChange 仅在选中候选时
 		{"Autocomplete", func(c *ui.Context, o ...ant.ControlOption) ui.Element {
 			return ant.Autocomplete(c, &str, []string{"a"}, o...)
-		}, [9]optionSupport{yes, yes, no, yes, yes, no, yes, yes, no}}, // OnChange 仅在选中候选时
+		}, [9]optionSupport{yes, yes, no, yes, yes, yes, yes, yes, no}}, // OnChange 仅在选中候选时
 		{"Cascader", func(c *ui.Context, o ...ant.ControlOption) ui.Element {
 			return ant.Cascader(c, &strs, []ant.CascaderNode{{Label: "a"}}, o...)
 		}, [9]optionSupport{yes, yes, no, yes, yes, yes, yes, yes, no}},
@@ -134,29 +134,29 @@ func optionMatrix() []matrixRow {
 			return ant.SwitchWithLabel(c, &on, "开关", o...)
 		}, [9]optionSupport{yes, yes, yes, yes, no, no, yes, no, no}},
 		{"Checkbox", func(c *ui.Context, o ...ant.ControlOption) ui.Element { return ant.Checkbox(c, &on, "复选", o...) },
-			[9]optionSupport{no, yes, no, yes, no, no, no, no, no}},
+			[9]optionSupport{no, yes, no, yes, no, no, yes, no, no}},
 		{"CheckboxState", func(c *ui.Context, o ...ant.ControlOption) ui.Element {
 			return ant.CheckboxState(c, new(ui.CheckState), "三态", o...)
-		}, [9]optionSupport{no, yes, no, yes, no, no, no, no, no}},
+		}, [9]optionSupport{no, yes, no, yes, no, no, yes, no, no}},
 		{"CheckboxGroup", func(c *ui.Context, o ...ant.ControlOption) ui.Element {
 			return ant.CheckboxGroup(c, "组", func() { ant.Checkbox(c, &on, "子项") }, o...)
-		}, [9]optionSupport{no, yes, no, yes, no, no, no, no, no}}, // OnChange 仅主框切换时
+		}, [9]optionSupport{no, yes, no, yes, no, no, yes, no, no}}, // OnChange 仅主框切换时
 		{"Radio", func(c *ui.Context, o ...ant.ControlOption) ui.Element {
 			return ant.Radio(c, &str, "a", "单选", o...)
-		}, [9]optionSupport{no, yes, no, yes, no, no, no, no, no}},
+		}, [9]optionSupport{no, yes, no, yes, no, no, yes, no, no}},
 		{"Segmented", func(c *ui.Context, o ...ant.ControlOption) ui.Element {
 			return ant.Segmented(c, &n, []string{"a"}, o...)
-		}, [9]optionSupport{yes, yes, no, yes, no, no, no, no, no}},
+		}, [9]optionSupport{yes, yes, no, yes, no, no, yes, no, no}},
 		{"Toggle", func(c *ui.Context, o ...ant.ControlOption) ui.Element { return ant.Toggle(c, &on, "B", o...) },
-			[9]optionSupport{yes, yes, no, yes, no, no, no, no, no}},
+			[9]optionSupport{yes, yes, no, yes, no, no, yes, no, no}},
 		{"ToggleGroup", func(c *ui.Context, o ...ant.ControlOption) ui.Element {
 			return ant.ToggleGroup(c, &n, []string{"a"}, o...)
-		}, [9]optionSupport{yes, yes, no, yes, no, no, no, no, no}},
+		}, [9]optionSupport{yes, yes, no, yes, no, no, yes, no, no}},
 		// —— 颜色 ——
 		{"ColorPicker", func(c *ui.Context, o ...ant.ControlOption) ui.Element { return ant.ColorPicker(c, &col, o...) },
 			[9]optionSupport{yes, yes, no, yes, no, no, yes, yes, no}},
 		{"ColorPanel", func(c *ui.Context, o ...ant.ControlOption) ui.Element { return ant.ColorPanel(c, &col, o...) },
-			[9]optionSupport{no, yes, no, yes, no, no, no, no, no}},
+			[9]optionSupport{no, yes, no, yes, no, no, yes, no, no}},
 	}
 }
 

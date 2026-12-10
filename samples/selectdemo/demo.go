@@ -225,7 +225,7 @@ func Demo() samples.WidgetDemo {
 			},
 			{
 				Title:       "自定义候选",
-				Description: "Combobox 候选来自业务数据。",
+				Description: "Combobox 候选来自业务数据；AllowClear 悬停显示清除按钮。",
 				Code:        samples.Extract(demoSrc, "comboboxcustom"),
 				View:        ComboboxCustomDemo,
 				Page:        "Select",
@@ -731,7 +731,8 @@ func ComboboxCustomDemo(c *ui.Context) {
 	col := ui.Column(c).FillWidth()
 	v := ui.Local(col, "ant.sample.select.cbcustom", func() string { return "" })
 	col.Children(func() {
-		ant.Combobox(c, v, []string{"产品-研发", "产品-设计", "产品-运营"}, ant.Placeholder("选择业务线"))
+		ant.Combobox(c, v, []string{"产品-研发", "产品-设计", "产品-运营"},
+			ant.Placeholder("选择业务线"), ant.AllowClear())
 	})
 }
 

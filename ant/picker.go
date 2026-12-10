@@ -8,11 +8,11 @@ import (
 	"github.com/lishuangquan1987/mygo-antdesign/internal"
 )
 
-// DateInput 日期选择框（antd DateInput）。date 由调用方持有（即时模式），
-// 选项复用 ControlOption（Size / Disabled / OnChange / AriaLabel 生效；
-// Loading / Invalid / Warning / Placeholder / AllowClear / InputReadOnly /
-// OnSubmit 对原生自绘的日期框暂不生效——原生弹层不受 ReadOnly 拦截、
-// Enter 不产生 Submitted）：
+// DateInput 日期选择框（antd DatePicker）。date 由调用方持有（即时模式），
+// 选项复用 ControlOption（Size / Disabled / OnChange / AriaLabel / Invalid 与
+// Warning 生效；Loading / Placeholder / AllowClear / InputReadOnly / OnSubmit
+// 对原生自绘的日期框暂不生效——原生弹层不受 ReadOnly 拦截、Enter 不产生
+// Submitted，占位文字由原生按日期格式绘制）：
 //
 //	var birthday time.Time
 //	ant.DateInput(c, &birthday, ant.OnChange(app.validate))
@@ -20,8 +20,8 @@ func DateInput(c *ui.Context, date *time.Time, opts ...ControlOption) ui.Element
 	return wrapPicker(c, func() ui.Element { return ui.DateInput(c, date) }, opts)
 }
 
-// TimeInput 时间选择框（antd TimeInput）。tm 由调用方持有；共享选项的生效
-// 范围同 DateInput：
+// TimeInput 时间选择框（antd TimePicker）。tm 由调用方持有；共享选项的生效
+// 范围同 DateInput（Size / Disabled / OnChange / AriaLabel / Invalid 与 Warning）：
 //
 //	var start time.Time
 //	ant.TimeInput(c, &start, ant.Disabled(true))
@@ -31,8 +31,8 @@ func TimeInput(c *ui.Context, tm *time.Time, opts ...ControlOption) ui.Element {
 
 // DateRangePicker 日期范围选择（antd RangePicker 的轻量实现）：两个日期
 // 输入框并排、中缝箭头分隔，start > end 时自动交换起止。opts 同时作用于两端
-// （AriaLabel / Size / Disabled / OnChange 两端相同，任一端变化都触发 OnChange；
-// Placeholder 暂不生效）：
+// （AriaLabel / Size / Disabled / OnChange / Invalid 与 Warning 两端相同，任一端
+// 变化都触发 OnChange；Placeholder 暂不生效）：
 //
 //	var from, to time.Time
 //	ant.DateRangePicker(c, &from, &to, ant.OnChange(app.query))
@@ -79,6 +79,11 @@ func wrapPicker(c *ui.Context, build func() ui.Element, opts []ControlOption) ui
 		Height(internal.ControlHeight(t, cfg.size)).
 		FontSize(internal.ControlFont(t, cfg.size)).
 		Radius(t.Radius)
+	// 校验态（antd status="error" / "warning"）：静态描边取语义色，与
+	// TextInput 一致；所在 FormItem 校验失败时同样变红。
+	if st := inputEffectiveStatus(cfg.inputStatus()); st != "" && !cfg.disabled {
+		el.Border(1, inputStatusBase(t, st))
+	}
 	if cfg.label != "" {
 		el.Label(cfg.label)
 	}

@@ -255,8 +255,8 @@ func ExampleNotification() {
 	// open: false
 }
 
-// 步骤条：current 为进行中的下标，之前的步骤显示对勾；StepsError 可把
-// 某一步标为失败态。
+// 步骤条：current 为进行中的下标，之前的步骤显示对勾；StepItem 的 Status
+// 或 StepsStatus 可把某一步标为失败态。
 func ExampleSteps() {
 	step := 1
 	view := func(c *ui.Context) {

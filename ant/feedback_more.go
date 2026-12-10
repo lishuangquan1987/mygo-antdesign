@@ -61,6 +61,8 @@ func Watermark(c *ui.Context, text string, content func()) ui.Element {
 // 值仍以 *string 受控：
 //
 //	ant.Mentions(c, &app.reply, []string{"张三", "李四"})
+//
+// 共享选项的生效范围同 TextInput（Loading / OnClick 不生效）。
 func Mentions(c *ui.Context, value *string, options []string, opts ...ControlOption) ui.Element {
 	cfg := &controlConfig{}
 	applyOptions(cfg, opts)

@@ -14,7 +14,7 @@ import (
 // Link 文字链接（antd Typography.Link）：主色文字、无下划线；悬停提亮一档
 // （colorLinkHover，色板 4）、按下加深（colorLinkActive，色板 7）。url 不带 scheme
 // 时视为应用内路径，在 Router 页面内跳转，否则用系统浏览器打开。共享选项
-// Disabled(true) 与 OnClick 可用（OnClick 在跳转之前触发）：
+// Disabled(true) / OnClick（跳转之前触发）/ AriaLabel 可用：
 //
 //	ant.Link(c, "查看文档", "https://ant.design")
 //	ant.Link(c, "设置", "/settings")
@@ -34,6 +34,9 @@ func Link(c *ui.Context, label, url string, opts ...ControlOption) ui.Element {
 		fg = HoverLightColor(t, t.Accent)
 	}
 	el.TextColor(fg)
+	if cfg.label != "" {
+		el.Label(cfg.label)
+	}
 	if el.Clicked() && !cfg.disabled {
 		if cfg.onClick != nil {
 			cfg.onClick()
@@ -87,6 +90,9 @@ func DecimalInput(c *ui.Context, value *string, opts ...ControlOption) ui.Elemen
 // Calendar 月历（antd Calendar）：浏览 + 选择日期：
 //
 //	ant.Calendar(c, &app.date)
+//
+// 共享选项中 Disabled / OnChange / AriaLabel 生效；其余不生效（antd Calendar
+// 没有尺寸档与校验态）。
 func Calendar(c *ui.Context, date *time.Time, opts ...ControlOption) ui.Element {
 	// MyGo 原生月历的标题文本带 Grow(1)，在 Shrink(0) 的月历容器里会把
 	// 整行撑到父容器可用宽度，而日期格子是固定宽 —— 标题、翻月箭头与网格
@@ -102,10 +108,18 @@ func Calendar(c *ui.Context, date *time.Time, opts ...ControlOption) ui.Element 
 // 支持候选建议：
 //
 //	ant.TokenField(c, &app.tags, []string{"Go", "GUI", "Ant Design"})
+//
+// 共享选项中 Disabled / OnChange / AriaLabel / Placeholder 生效（占位文字显示在
+// 标签后的输入位，默认没有占位文字）；Size / Loading /
+// AllowClear / Invalid / OnClick 暂不支持（原生 ui.TokenField 没有对应入口，见
+// option_matrix_test.go）。
 func TokenField(c *ui.Context, tokens *[]string, suggestions []string, opts ...ControlOption) ui.Element {
 	cfg := &controlConfig{}
 	applyOptions(cfg, opts)
 	el := ui.TokenField(c, tokens, suggestions)
+	if cfg.ph != "" {
+		el.Placeholder(cfg.ph)
+	}
 	applyControlOpts(el, opts)
 	if cfg.disabled {
 		// antd Select tags 禁用：浅灰底 + colorTextDisabled（原生只做元素级禁用）；
@@ -118,6 +132,9 @@ func TokenField(c *ui.Context, tokens *[]string, suggestions []string, opts ...C
 // EditableText 原位重命名文本（antd Typography editable）：
 //
 //	ant.EditableText(c, &app.name)
+//
+// 共享选项中 Disabled / OnChange / AriaLabel 生效；其余不生效（antd 没有
+// 行内编辑的尺寸档与占位文案）。
 func EditableText(c *ui.Context, value *string, opts ...ControlOption) ui.Element {
 	return applyControlOpts(ui.EditableText(c, value), opts)
 }

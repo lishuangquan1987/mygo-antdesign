@@ -41,7 +41,6 @@ type stepsConfig struct {
 	dot        bool       // antd type="dot"
 	outlined   bool       // antd variant="outlined"（默认 filled）
 	size       SizeKind   // antd size（零值 Middle；Small 为小号）
-	errorAt    int        // 出错步骤下标，-1 表示无（antd status="error" 作用于指定步）
 	curStatus  StepStatus // StepsStatus 为当前步骤显式指定的状态；StepAuto 表示未指定
 	percent    float64
 	hasPercent bool
@@ -64,14 +63,10 @@ func StepsSize(s SizeKind) StepsOption { return func(c *stepsConfig) { c.size = 
 // StepsDot 点状步骤条（antd type="dot"）：以 8px 圆点代替编号图标，标题放下方。
 func StepsDot() StepsOption { return func(c *stepsConfig) { c.dot = true } }
 
-// StepsError 指定出错的步骤下标（antd status="error"）。只有该步恰好是当前步
-// （*current == i）时才显示错误态；要给任意一步指定状态，用 StepItem 的
-// Status 字段（优先级最高）。
-func StepsError(i int) StepsOption { return func(c *stepsConfig) { c.errorAt = i } }
-
 // StepsStatus 设置当前步骤的状态（antd status）：StepError / StepProcess /
 // StepFinish / StepWait 都对当前步生效（StepAuto 恢复按 current 推导）。
-// StepItem 的 Status 字段优先于本选项。
+// 给任意一步（不限于当前步）指定状态，用 StepItem 的 Status 字段
+// （如 {Title: "第二步", Status: ant.StepError}），它优先于本选项。
 func StepsStatus(st StepStatus) StepsOption { return func(c *stepsConfig) { c.curStatus = st } }
 
 // StepsClickable 允许点击切换步骤但不关心回调（等价于传入空实现的
@@ -101,7 +96,7 @@ func Step(title string) StepItem { return StepItem{Title: title} }
 //
 // 默认标题在图标右侧、详情在标题下方（antd 6 的 titlePlacement="horizontal"）。
 func Steps(c *ui.Context, current *int, items []StepItem, opts ...StepsOption) ui.Element {
-	cfg := &stepsConfig{errorAt: -1}
+	cfg := &stepsConfig{}
 	for _, o := range opts {
 		if o != nil {
 			o(cfg)
@@ -119,7 +114,7 @@ func Steps(c *ui.Context, current *int, items []StepItem, opts ...StepsOption) u
 }
 
 // stepsStatusOf 推导第 i 步的状态：显式 Status 优先；否则 i < current 为 finish、
-// i == current 为 process（errorAt 命中时为 error）、其余为 wait。
+// i == current 为 process（或 StepsStatus 指定的状态）、其余为 wait。
 func stepsStatusOf(items []StepItem, current *int, cfg *stepsConfig, i int) StepStatus {
 	if st := items[i].Status; st != StepAuto {
 		return st
@@ -130,9 +125,6 @@ func stepsStatusOf(items []StepItem, current *int, cfg *stepsConfig, i int) Step
 	case i == *current:
 		if cfg.curStatus != StepAuto {
 			return cfg.curStatus
-		}
-		if cfg.errorAt == i {
-			return StepError
 		}
 		return StepProcess
 	}

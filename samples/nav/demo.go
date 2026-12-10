@@ -266,7 +266,7 @@ func Demo() samples.WidgetDemo {
 			},
 			{
 				Title:       "指定出错步骤",
-				Description: "StepsError(i) 把第 i 步标为出错（仅当 i 等于当前步时生效；任意一步的状态用 StepItem.Status）。",
+				Description: "StepItem 的 Status 字段把任意一步标为出错（不限于当前步）；当前步出错可用 StepsStatus(ant.StepError)",
 				Code:        samples.Extract(demoSrc, "stepserroridx"),
 				View:        StepsErrorIndexDemo,
 				Page:        "Steps",
@@ -853,9 +853,10 @@ func DropdownDelayDemo(c *ui.Context) {
 // sample:stepserroridx
 func StepsErrorIndexDemo(c *ui.Context) {
 	cur := ui.Local(ui.Column(c), "ant.sample.nav.stepserr", func() int { return 1 })
-	items := []ant.StepItem{{Title: "第一步"}, {Title: "第二步"}, {Title: "第三步"}}
-	// 第二步出错（StepsError 指定下标）；当前步出错可用 StepsStatus(ant.StepError)。
-	ant.Steps(c, cur, items, ant.StepsError(1))
+	// 任意一步的状态用 StepItem.Status 指定（不限于当前步）；当前步出错用
+	// ant.StepsStatus(ant.StepError)。
+	items := []ant.StepItem{{Title: "第一步"}, {Title: "第二步", Status: ant.StepError}, {Title: "第三步"}}
+	ant.Steps(c, cur, items)
 }
 
 // /sample

@@ -151,7 +151,7 @@ func SVGIcon(c *ui.Context, svg *ui.SVG) ui.Element {
 // TextInputBuffer 大文本单行输入（无 antd 对应物）：绑定索引化的 *ui.TextBuffer，
 // 适合百万行级文档的局部编辑；外观复用 Input 的外框、悬停与焦点环。
 // 共享选项中 Size / Disabled / OnChange / OnSubmit / AriaLabel / Invalid（含
-// Warning）与 Placeholder 生效；AllowClear / Loading / OnClick 与 InputMaxLength /
+// Warning）与 Placeholder / AllowClear 生效；Loading / OnClick 与 InputMaxLength /
 // InputPrefix / InputSuffix / InputAddon* 暂不支持：
 //
 //	buf := ui.NewTextBuffer("…")
@@ -179,6 +179,15 @@ func TextInputBuffer(c *ui.Context, value *ui.TextBuffer, opts ...ControlOption)
 				// Placeholder 与 TextAreaBuffer 同款接线（此前 godoc 与矩阵
 				// 声称生效、实现漏接）。
 				inp.Placeholder(cfg.ph).PlaceholderColor(inputPlaceholderColor(t, cfg))
+			}
+			// 清除按钮（antd allowClear）：有内容且悬停时出现（同 TextInput）。
+			if cfg.allowClear && !cfg.disabled && !cfg.readonly && value.Len() > 0 && el.Hovered() {
+				clearControl(c, t, func() {
+					value.Replace(0, value.Len(), "")
+					if cfg.onChg != nil {
+						cfg.onChg()
+					}
+				})
 			}
 		})
 		el.Disabled(cfg.disabled).DimDisabled(false)
@@ -233,6 +242,15 @@ func TextAreaBuffer(c *ui.Context, value *ui.TextBuffer, opts ...ControlOption) 
 		}
 		if cfg.ph != "" {
 			inp.Placeholder(cfg.ph).PlaceholderColor(inputPlaceholderColor(t, cfg))
+		}
+		// 清除按钮（antd allowClear）：有内容且悬停时出现（同 TextArea）。
+		if cfg.allowClear && !cfg.disabled && !cfg.readonly && value.Len() > 0 && el.Hovered() {
+			clearControl(c, t, func() {
+				value.Replace(0, value.Len(), "")
+				if cfg.onChg != nil {
+					cfg.onChg()
+				}
+			})
 		}
 	})
 	el.Disabled(cfg.disabled).DimDisabled(false)

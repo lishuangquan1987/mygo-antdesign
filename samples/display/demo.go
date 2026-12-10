@@ -405,6 +405,7 @@ func Tags(c *ui.Context) {
 		ant.Tag(c, "洋红", ant.TagMagenta())
 		ant.Tag(c, "青色", ant.TagCyan())
 		ant.Tag(c, "金色", ant.TagGold())
+		ant.Tag(c, "自定义", ant.TagColor(ant.PresetColor(c.Theme(), ant.PresetPurple)), ant.TagClosable())
 	})
 }
 
@@ -531,17 +532,6 @@ func DescTimelineDemo(c *ui.Context) {
 			{Title: "已完成", Color: ant.TimelineGray},
 		})
 	})
-}
-
-// /sample
-
-// sample:timelinepending
-func TimelinePendingDemo(c *ui.Context) {
-	ant.Timeline(c, []ant.TimelineItem{
-		{Title: "提交订单", Description: "09:00"},
-		{Title: "支付完成", Description: "09:05", Color: ant.TimelineGreen},
-		{Title: "仓库拣货", Description: "10:20", Color: ant.TimelineBlue},
-	}, ant.TimelinePending("待收货"))
 }
 
 // /sample

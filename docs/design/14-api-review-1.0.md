@@ -532,3 +532,54 @@ Gallery 级基线重生成；`gofmt` / `go vet` / `go test ./...` / `internal/ch
 `TestSplitterKeepsOwnState`（覆盖默认值、库内状态跨帧保存、受控绑定与各项状态互不干扰）。
 受影响的逐示例基线（Slider / Rating / Collapsible / Accordion / Sidebar / Split 系列）
 需在基线平台（Windows）重新生成。
+
+### 5.12 全量 API 复审：共享选项逐格对账（2026-12-10，打 tag 前）
+
+**方法**（不凭印象，全部可复现）：
+
+1. 导出全部 139 个构造函数与 308 个选项的签名，逐个核对位置参数个数、顺序
+   （状态指针 → 必填数据 → 内容闭包）与「可选数据是否已降为 Option」。
+2. 脚本扫描全部配置结构体，查找「有选项写入、渲染从不读取」的死字段：0 个。
+3. 适用矩阵（`option_matrix_test.go`）的 41 行 × 9 列逐格与实现、godoc 对账，
+   共更正 19 个 ✗ 格（AriaLabel ×10、AllowClear ×5、Invalid ×3、Placeholder ×1）。
+4. README / 设计文档 / 快速上手中的 `ant.X(...)` 调用逐个比对参数个数：无过期签名。
+5. 全部构造函数与选项在 Gallery 中的覆盖：139 / 139、308 / 308。
+6. 100 个 Gallery 页面改动前后像素对比：除有意新增 / 修改的示例外逐页一致。
+
+**发现并修复**（共同特征：选项传了被静默忽略，调用者需要记住「哪个选项对哪个
+控件无效」——正是「让调用者拼凑」）：
+
+| 类别 | 控件 | 处理 |
+| --- | --- | --- |
+| `AriaLabel` 被忽略 | Link、Checkbox、CheckboxState、CheckboxGroup、Radio、Segmented、Toggle、ToggleGroup | 接上朗读名 |
+| `AriaLabel` 声明可用但实现漏接 | ColorPanel | 补接（矩阵测试逐格验证时发现） |
+| `AllowClear` 被忽略 | SelectSearch、Combobox、Autocomplete、TextInputBuffer、TextAreaBuffer | 悬停出清除按钮；可键入下拉的触发器外框统一为 Select 同款结构 |
+| `Placeholder` 被忽略 | TokenField | 补接（显示在标签后的输入位） |
+| `Invalid` / `Warning` 被忽略 | DateInput、TimeInput、DateRangePicker | 语义色静态描边 |
+| 必须成对传的选项 | `TablePageSize` 不配 `TableCurrent` 时静默不分页 | 单独传入即分页，页码库内保存 |
+| 冗余且易踩空的选项 | `StepsError(i)` 仅当 i 为当前步时生效 | 移除，统一为 `StepsStatus` + `StepItem.Status` |
+| 缺可定制项 | Tag 只支持 7 个预设色 | 新增 `TagColor(ui.Color)` |
+| godoc 未声明生效范围 | Mentions、PasswordInput、CheckboxState、CheckboxGroup、Radio、Calendar、EditableText | 补齐 |
+| Gallery 从未展示 | `timelinepending` / `stepperrange` 两个片段写了但未注册 | 清理重复片段，相关示例改写 |
+
+新增回归测试（`ant/api_audit_test.go`）：`TestTablePageSizeAlonePaginates`、
+`TestTypingDropdownsAllowClear`、`TestBufferInputsAllowClear`、
+`TestDateInputsInvalidBorder`、`TestTagColorCustomFill`、`TestTokenFieldPlaceholder`。
+
+**复核后不改的项**：
+
+- `Popconfirm(c, message, trigger func(*ui.Context) ui.Element)` 与 `Tooltip` / `Popover`
+  的 `anchor func()` 形态不同：实现需要读取触发器自身的 `Clicked()`，而框架的容器
+  元素不会感知子元素的点击（已实测），`func()` 形态无法开合气泡；godoc 已写明原因。
+- `RemoteImage` / `RichTextEditor` 的结构体选项（`RemoteImageOptions`）：MyGo 原生
+  同名同参的转发，按「原生同名控件用原生签名」的冻结公约保留。
+- `DecimalInput` 的 Size / Placeholder / Invalid、日期类的 Placeholder / AllowClear、
+  Calendar 的 Size：原生 `ui.DecimalInput` / `ui.DateInput` 没有对应入口（日期框的
+  文字由原生按日期格式绘制），保持 godoc 与矩阵的「不生效」声明。
+- `Notify`（顶部自动消失）与 `Notification`（右上角、受控关闭）并存：分别对应
+  「命令式一行提示」与「受控常驻卡片」两种调用形态，位置与生命周期都不同，
+  合并会让其中一个场景变复杂；godoc 互相指明了分工。
+
+**仍待基线平台处理**：新增的「日期校验态」等示例的逐示例截图基线需在 Windows
+基线平台 `make baselines` 生成（Linux 按 manifest 跳过比对）。
+

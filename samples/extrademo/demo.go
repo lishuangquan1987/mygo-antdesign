@@ -259,7 +259,7 @@ func Demo() samples.WidgetDemo {
 			},
 			{
 				Title:       "表格分页",
-				Description: "TablePageSize + TableCurrent 每页 3 行，页码切换；TableOnPageChange 监听翻页。",
+				Description: "TablePageSize(3) 即分页：页码默认由控件自己保存，TableOnPageChange 监听翻页。",
 				Code:        samples.Extract(demoSrc, "tablepage"),
 				View:        TablePageDemo,
 				Page:        "Table",
@@ -566,17 +566,6 @@ func ColorPanelDemo(c *ui.Context) {
 		// 面板宽度固定（240px），靠左放置：与同页其它示例共用左对齐基准。
 		row := ui.Row(c).FillWidth()
 		row.Children(func() { ant.ColorPanel(c, colr) })
-	})
-}
-
-// /sample
-
-// sample:stepperrange
-func StepperDemo2(c *ui.Context) {
-	col := ui.Column(c)
-	v := ui.Local(col, "ant.sample.ant.stepper2", func() float64 { return 5 })
-	col.Children(func() {
-		ant.NumberInput(c, v, ant.NumberRange(0, 10), ant.NumberStep(1))
 	})
 }
 
@@ -909,10 +898,10 @@ func TablePageDemo(c *ui.Context) {
 		})
 	}
 	col := ui.Column(c).FillWidth()
-	page := ui.Local(col, "ant.sample.ant.tablepage", func() int { return 1 })
 	col.Children(func() {
-		// TableOnPageChange：点击页码时回调（示例中弹 Message 提示当前页）。
-		ant.Table(c, cols, rows, ant.TablePageSize(3), ant.TableCurrent(page),
+		// 只传 TablePageSize 即分页：当前页由控件自己保存，调用方无需声明页码状态
+		// （需要程序控制页码时再传 TableCurrent 绑定）。
+		ant.Table(c, cols, rows, ant.TablePageSize(3),
 			ant.TableOnPageChange(func(p int) { ant.Message(c, fmt.Sprintf("翻到第 %d 页", p)) }))
 	})
 }

@@ -4,6 +4,39 @@
 
 ## [Unreleased]
 
+### 变更（破坏性，冗余选项移除）
+
+- **移除 `StepsError(i)`**：它只在「第 i 步恰好是当前步」时生效，等于
+  `StepsStatus(ant.StepError)` 的一个更弱、更容易踩空的重复写法。步骤状态统一为
+  两种表达——当前步用 `StepsStatus(...)`，任意一步用 `StepItem{Status: ...}`。
+  台账见 `docs/design/14-api-review-1.0.md` §5.12。
+
+### 补齐（共享选项不再被静默忽略）
+
+以下选项此前传给对应控件会被静默忽略，现已生效（`ControlOption` 的「同一语义、
+处处同名」承诺又少了 19 个例外）：
+
+- `AriaLabel`：Link / Checkbox / CheckboxState / CheckboxGroup / Radio / Segmented /
+  Toggle / ToggleGroup；并修复 ColorPanel（godoc 一直声明可用，实现漏接）。
+- `AllowClear`：SelectSearch / Combobox / Autocomplete（悬停时出现清除按钮，
+  SelectSearch 按 antd 以清除按钮替代下拉箭头）、TextInputBuffer / TextAreaBuffer。
+- `Placeholder`：TokenField（显示在标签后的输入位）。
+- `Invalid` / `Warning`：DateInput / TimeInput / DateRangePicker 显示语义色描边。
+- `TablePageSize(n)` 单独传入即分页：页码默认由控件自己保存，不再要求与
+  `TableCurrent` 成对使用（此前只传它会被静默忽略）。
+
+### 新增
+
+- `TagColor(ui.Color)`：自定义实底标签（antd `color` 传任意色值），预设色仍用
+  `TagSuccess` / `TagPrimary` 等。
+
+### 修复（Gallery）
+
+- 两个写了却从未注册的示例片段（`timelinepending`、`stepperrange`）已清理；
+  「指定出错步骤」示例改用 `StepItem.Status`；新增「日期校验态」示例；
+  标签 / 标签输入 / 缓冲输入 / 表格分页 / 自定义候选示例展示上述新行为。
+  适用矩阵与各控件 godoc 的生效范围声明已逐格对账。
+
 ### 变更（破坏性，打 tag 前可选参数降为 Option）
 
 - **可选参数不再要求调用方提供，未指定即用默认值**（用户反馈：API 要对调用者

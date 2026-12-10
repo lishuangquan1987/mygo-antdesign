@@ -303,9 +303,11 @@ func AlertDemo(c *ui.Context) {
 func ModalDemo(c *ui.Context) {
 	row := ui.Row(c).Gap(c.Theme().Space(2)).AlignItems(ui.Center)
 	open := ui.Local(row, "ant.sample.modal.open", func() bool { return false })
+	wide := ui.Local(row, "ant.sample.modal.wide", func() bool { return false })
 	result := ui.Local(row, "ant.sample.modal.result", func() string { return "" })
 	row.Children(func() {
 		ant.Button(c, "打开对话框", ant.Primary(), ant.OnClick(func() { *open = true }))
+		ant.Button(c, "宽对话框", ant.OnClick(func() { *wide = true }))
 		if *result != "" {
 			ant.Tag(c, *result)
 		}
@@ -315,6 +317,12 @@ func ModalDemo(c *ui.Context) {
 			},
 			ant.ModalOnOk(func() { *result = "已确认" }),
 			ant.ModalOnCancel(func() { *result = "已取消" }))
+		// ModalWidth：面板宽度可调（默认 130 单位 = antd 520px）。
+		ant.Modal(c, wide, "宽对话框（ModalWidth 180）",
+			func() {
+				ant.Paragraph(c, "面板宽度由 ModalWidth 控制，适合表单、详情等更宽的内容。")
+			},
+			ant.ModalWidth(180), ant.ModalShowCancel(false))
 	})
 }
 
@@ -537,7 +545,7 @@ func ConfirmDemo(c *ui.Context) {
 			}
 		})
 		ant.Confirm(c, open, "删除项目", ant.ConfirmContent("此操作不可撤销，是否继续？"),
-			ant.ModalOnOk(func() { *result = "已删除" }))
+			ant.ConfirmDanger(), ant.ModalOnOk(func() { *result = "已删除" }))
 		if *result != "" {
 			ant.Alert(c, *result, ant.AlertType(ant.StatusSuccess))
 		}

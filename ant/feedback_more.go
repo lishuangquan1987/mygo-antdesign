@@ -510,7 +510,10 @@ func BackTop(c *ui.Context, opts ...FloatButtonOption) ui.Element {
 
 // AnchorItem 锚点项。
 type AnchorItem struct {
-	ID    string
+	// ID 选中回调的标识（AnchorOnSelect 的参数、*active 的匹配值），
+	// 留空时用 Label。
+	ID string
+	// Label 显示文字。
 	Label string
 }
 
@@ -537,7 +540,7 @@ func AnchorOnSelect(fn func(id string)) AnchorOption {
 // 时不高亮。
 //
 //	active := ui.Local(host, "app.anchor", func() string { return "intro" })
-//	ant.Anchor(c, active, []ant.AnchorItem{{ID: "intro", Label: "介绍"}},
+//	ant.Anchor(c, active, []ant.AnchorItem{{Label: "介绍"}},
 //	    ant.AnchorOnSelect(app.scrollTo))
 func Anchor(c *ui.Context, active *string, items []AnchorItem, opts ...AnchorOption) ui.Element {
 	cfg := &anchorConfig{width: 40}
@@ -547,6 +550,15 @@ func Anchor(c *ui.Context, active *string, items []AnchorItem, opts ...AnchorOpt
 		}
 	}
 	t := c.Theme()
+	// ID 留空回退到 Label（与 ContextMenuItem.ID / TableColumn.ID 同一约定）。
+	ids := make([]AnchorItem, len(items))
+	for i, it := range items {
+		if it.ID == "" {
+			it.ID = it.Label
+		}
+		ids[i] = it
+	}
+	items = ids
 	col := ui.Column(c).Width(t.Space(cfg.width))
 	// antd Anchor：左侧一条贯穿整个目录的 2px colorSplit 轨道（.ant-anchor::before，
 	// height:100%），激活项处叠加 2px 主色墨条。此前每项各画一段深灰短条、项间留空，

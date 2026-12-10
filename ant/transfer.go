@@ -11,9 +11,10 @@ import (
 
 // TransferItem 穿梭框的一项。
 type TransferItem struct {
-	// Key 唯一标识。
+	// Key 唯一标识（已选列表 *right 写的是 Key）；留空时用 Label。
+	// 同一列表内须唯一，与 TreeNode.Key / CollapseItem.Key 同一约定。
 	Key string
-	// Label 显示文字。
+	// Label 显示文字（搜索也按它过滤）。
 	Label string
 }
 
@@ -41,6 +42,15 @@ func Transfer(c *ui.Context, right *[]string, items []TransferItem, opts ...Cont
 	cfg := &controlConfig{}
 	applyOptions(cfg, opts)
 	t := c.Theme()
+	// Key 留空回退到 Label（拷贝一份，不改调用方的切片）。
+	keys := make([]TransferItem, len(items))
+	for i, it := range items {
+		if it.Key == "" {
+			it.Key = it.Label
+		}
+		keys[i] = it
+	}
+	items = keys
 	leftTitle, rightTitle := cfg.transferTitles[0], cfg.transferTitles[1]
 	if leftTitle == "" {
 		leftTitle = loc().TransferLeftTitle

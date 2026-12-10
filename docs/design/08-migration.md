@@ -99,7 +99,7 @@ func (app *App) view(c *ui.Context) {
 | MyGo 原生 | antd 风格 | 说明 |
 | --- | --- | --- |
 | `Row` 组合 | `ant.Alert(c, title string, opts...)` | `AlertType(ant.StatusWarning)` / `AlertDescription(s)` / `AlertClosable()` + `AlertOnClose(fn)` / `AlertShowIcon(b)`（默认显示）/ `AlertBanner()`；语义状态统一用 `ant.Status` |
-| `ui.Modal` / `ui.AlertDialog` | `ant.Modal(c, *bool, title, body func(), opts...)` / `ant.Confirm(c, *bool, title, opts ...ModalOption)` | Modal 选项：`ModalOkText` / `ModalCancelText` / `ModalOnOk` / `ModalOnCancel` / `ModalShowCancel(false)`；`Confirm` 只给标题即可弹出，补充说明用 `ConfirmContent(s)`，确定行为传 `ModalOnOk(fn)` |
+| `ui.Modal` / `ui.AlertDialog` | `ant.Modal(c, *bool, title, body func(), opts...)` / `ant.Confirm(c, *bool, title, opts ...ModalOption)` | Modal 选项：`ModalOkText` / `ModalCancelText` / `ModalOnOk` / `ModalOnCancel` / `ModalShowCancel(false)` / `ModalWidth(units)`；`Confirm` 只给标题即可弹出，补充说明用 `ConfirmContent(s)`、危险确认按钮用 `ConfirmDanger()`，确定行为传 `ModalOnOk(fn)` |
 | `c.Toast` / `c.AddToast` | `ant.Message(c, text, ant.MessageType(ant.StatusError))` / `ant.Notify(c, title, opts...)` / `ant.Notification(c, *bool, title, opts...)` | `Message` 与 `Notify` 都在窗口顶部居中自动消失（`Notify` 一行提示直接给文案；补充说明 `NotifyDescription(s)`、操作按钮 `NotifyAction(text, fn)`），二者均返回 key，可 `ant.MessageDismiss(c, key)` 精确关闭、`MessageKey` / `NotifyKey` 就地更新、`MessageDismissAll(c)` 全关；`Notification` 是右上角常驻卡片（受控开关，描述用 `NotificationDescription(s)`） |
 | `ui.Progress` | `ant.Progress(c, value, opts...)` / `ant.ProgressCircle(c, value, opts...)` | 线形 / 环形；`ProgressShowText(false)`、`ProgressStatus(ant.StatusSuccess)` |
 | `ui.DialogBase` + 右侧锚定 | `ant.Drawer(c, *bool, title, body, opts...)` | `DrawerWidth(units)` / `DrawerClosable(b)`（默认可关闭） |

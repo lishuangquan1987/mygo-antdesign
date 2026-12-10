@@ -431,3 +431,41 @@ Gallery 级基线重生成；`gofmt` / `go vet` / `go test ./...` / `internal/ch
   `Notification(c, open, t, d, ...)` → `Notification(c, open, t, ant.NotificationDescription(d), ...)`。
   已同步：samples、ant 测试与 godoc 示例、`08-migration.md` §反馈表、API 基线
   （`make api-baseline`）。
+
+### 5.10 全量 API 终检：简洁性与可定制性（2026-12-10）
+
+> 用户要求：所有控件 API 全检——对调用者简洁（隐藏细节、一行达到示例效果），
+> 同时保留灵活可定制。方法：重新通读 139 个构造函数签名 + 全部数据结构体 +
+> 选项清单，按「状态指针 → 必填数据 → 内容闭包收尾；可选数据走 Option；数据
+> 结构体字段留空给合理默认」逐项判定。
+
+**已修复（4 处）**：
+
+| 问题 | 修复 | 依据 |
+| --- | --- | --- |
+| `TransferItem.Key` 必填，否则选中集合 key 冲突 | `Transfer` 入口把留空的 Key 回退为 Label（拷贝，不改调用方切片）；godoc 补充约定说明 | 与 `TreeNode.Key` / `CollapseItem.Key` / `TableColumn.ID` 的既有约定对齐 |
+| `AnchorItem.ID` 必填，最简目录也要写 ID | `Anchor` 入口把留空的 ID 回退为 Label | 与 `ContextMenuItem.ID` 的既有约定对齐 |
+| `Modal` 面板宽度写死 130 单位，antd `width` 无法表达 | 新增 `ModalWidth(units)`；最大宽度取 `max(width, 160)`，传大宽度不被钳回 | antd Modal width prop；R5 主题单位 |
+| `Confirm` 确认按钮恒为主色，删除类确认框无危险色 | 新增 `ConfirmDanger()`（OK 按钮 Danger 变体）；示例（删除项目）与 godoc 同步 | antd Modal.confirm okButtonProps danger；与 `PopconfirmDanger()` 命名一致 |
+
+**复核后判定合规、不改的项**：
+
+- 数据结构体（`TreeNode` / `CascaderNode` / `TableColumn` / `CollapseItem` /
+  `ContextMenuItem` / `StepItem` / `TabItem` / `BreadcrumbItem` / `TimelineItem` /
+  `DescriptionItem` / `MenuItem` / `UploadFile`）均带字段默认回退 + 便捷构造
+  （`Tab` / `Breadcrumb` / `Step`），符合 P4 数据驱动公约。
+- 裸 DIP 选项（`TooltipMaxWidthDIP` / `QRCodeSizeDIP` / `TableVirtualHeightDIP` /
+  `GridViewMinWidthDIP` / `GridViewHeightDIP` / `AffixTopDIP` / `AffixBottomDIP` /
+  `IconSizeDIP`）均有「该量无 SizeKind 档位」的豁免说明，符合 R5。
+- `Popconfirm` 的 trigger 为 `func(*ui.Context) ui.Element`（其余 anchor 为
+  `func()`）：实现须读取触发器元素的 `Clicked()` 开合气泡，属必要约束，godoc
+  已声明差异，保留。
+- `Title(c, s, level)` 的 level 是变体选择符（`ant.H1…H5` 一行即可）；`Rating` /
+  `Meter` 等位置参数与 MyGo 原生冻结公约对齐；`Result` 的 status 是语义数据。
+- `Message` / `Notify` / `Notification` / `Confirm` / `Alert` 经 §5.9 一行化后
+  全部满足「一行达到示例效果 + Option 定制」。
+
+**记录**：本轮样例视觉变化（modal 示例新增「宽对话框」按钮、confirm 示例确认
+按钮转危险色）影响的 8 张逐示例基线（反馈-02-模态对话框 / 反馈-19-确认对话，
+各 4 组亮暗密度）需在基线平台（Windows）重新生成；Linux 端按 manifest 平台
+跳过比对，`make baselines` 在 Windows 执行即可。

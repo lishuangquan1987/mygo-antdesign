@@ -197,8 +197,10 @@ type modalConfig struct {
 	cancelText string
 	onOk       func()
 	onCancel   func()
-	showCancel bool   // 默认 true（取消按钮默认显示）
-	content    string // Confirm 的正文（ConfirmContent）；Modal 不使用
+	showCancel bool    // 默认 true（取消按钮默认显示）
+	content    string  // Confirm 的正文（ConfirmContent）；Modal 不使用
+	width      float32 // 面板宽度（主题单位数，默认 130 = antd 520px）
+	dangerOk   bool    // 确认按钮用危险色（ConfirmDanger）
 }
 
 // ModalOkText 确认按钮文字（默认「确定」）。
@@ -222,13 +224,22 @@ func ModalShowCancel(b bool) ModalOption { return func(c *modalConfig) { c.showC
 // content，可省略——只有一句话时直接放在 title 里）。
 func ConfirmContent(s string) ModalOption { return func(c *modalConfig) { c.content = s } }
 
+// ModalWidth 对话框面板宽度（主题单位数，默认 130 = antd 520px；数值换算见
+// package godoc）。最大宽度取宽度本身与默认上限（160）的较大者，传大宽度
+// 不会被钳回默认上限。
+func ModalWidth(units float32) ModalOption { return func(c *modalConfig) { c.width = units } }
+
+// ConfirmDanger 确认按钮用危险色（antd Modal.confirm 的
+// okButtonProps danger）：删除等破坏性操作的确认框请开它。
+func ConfirmDanger() ModalOption { return func(c *modalConfig) { c.dangerOk = true } }
+
 // Modal 模态对话框（antd Modal）。open 由调用方持有；点击遮罩或 Esc 由
 // MyGo 原语自动关闭（*open 置 false 并触发 ModalOnCancel）。与原生
 // ui.Modal(c, &open, fn) 的差异：标题为位置参数（antd title），内容闭包在其后：
 //
 //	ant.Modal(c, &app.confirmOpen, "确认删除", func() {
 //	    ant.Paragraph(c, "删除后不可恢复。")
-//	}, ant.ModalOnOk(app.doRemove), ant.ModalOkText("删除"))
+//	}, ant.ModalOnOk(app.doRemove), ant.ModalOkText("删除"), ant.ModalWidth(160))
 func Modal(c *ui.Context, open *bool, title string, body func(), opts ...ModalOption) ui.Element {
 	cfg := &modalConfig{okText: loc().Ok, cancelText: loc().Cancel, showCancel: true}
 	for _, o := range opts {
@@ -254,8 +265,16 @@ func Modal(c *ui.Context, open *bool, title string, body func(), opts ...ModalOp
 
 			// 面板：宽 520（130×4）、圆角 8、colorBgElevated；内容区内边距由
 			// 头 / 身 / 脚各自给（20px 24px），面板本身不留 padding。
-			panel.Width(t.Space(130)).
-				MaxWidth(t.Space(160)).
+			width := t.Space(130)
+			if cfg.width > 0 {
+				width = cfg.width
+			}
+			maxWidth := t.Space(160)
+			if width > maxWidth {
+				maxWidth = width
+			}
+			panel.Width(width).
+				MaxWidth(maxWidth).
 				MaxHeightPercent(90).
 				Padding(0).
 				Gap(0).
@@ -313,12 +332,21 @@ func Modal(c *ui.Context, open *bool, title string, body func(), opts ...ModalOp
 							}
 						}))
 					}
-					Button(c, cfg.okText, Primary(), OnClick(func() {
-						*open = false
-						if cfg.onOk != nil {
-							cfg.onOk()
-						}
-					}))
+					if cfg.dangerOk {
+						Button(c, cfg.okText, Primary(), Danger(), OnClick(func() {
+							*open = false
+							if cfg.onOk != nil {
+								cfg.onOk()
+							}
+						}))
+					} else {
+						Button(c, cfg.okText, Primary(), OnClick(func() {
+							*open = false
+							if cfg.onOk != nil {
+								cfg.onOk()
+							}
+						}))
+					}
 				})
 			})
 		})
@@ -626,7 +654,7 @@ func Progress(c *ui.Context, value float64, opts ...ProgressOption) ui.Element {
 // ConfirmContent。返回 Modal 的元素，便于调用方继续组合（不需要时可忽略返回值）：
 //
 //	ant.Confirm(c, &open, "确定删除？", ant.ConfirmContent("此操作不可撤销"),
-//	    ant.ModalOnOk(app.doDelete))
+//	    ant.ConfirmDanger(), ant.ModalOnOk(app.doDelete))
 func Confirm(c *ui.Context, open *bool, title string, opts ...ModalOption) ui.Element {
 	cfg := &modalConfig{}
 	for _, o := range opts {

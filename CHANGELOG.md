@@ -4,6 +4,19 @@
 
 ## [Unreleased]
 
+### 变更（全量 API 终检：简洁性与可定制性）
+
+- **数据条目 Key/ID 留空回退 Label**：`TransferItem.Key` 与 `AnchorItem.ID` 不再
+  必填——`Transfer` / `Anchor` 入口把留空的 Key/ID 回退为 Label（不改调用方切片），
+  与 `TreeNode.Key` / `CollapseItem.Key` / `ContextMenuItem.ID` / `TableColumn.ID`
+  的既有约定对齐；最简用法 `ant.Anchor(c, active, []ant.AnchorItem{{Label: "介绍"}})`。
+- **Modal 补齐 antd 可定制项**：新增 `ModalWidth(units)`（面板宽度，默认 130 单位
+  = antd 520px，传大宽度不会被默认上限钳回）；新增 `ConfirmDanger()`（确认框的
+  确定按钮转危险色，删除类操作用；与 `PopconfirmDanger()` 命名一致）。
+  台账见 `docs/design/14-api-review-1.0.md` §5.10。
+- 受视觉变化影响的 8 张逐示例基线（反馈-02 / 反馈-19）需在基线平台（Windows）
+  `make baselines` 重新生成；非基线平台按 manifest 跳过比对。
+
 ### 变更（破坏性，打 tag 前提示类 API 一行化）
 
 - **提示类构造函数的可选文案从位置参数降为 Option**（用户反馈：弹提示应一行

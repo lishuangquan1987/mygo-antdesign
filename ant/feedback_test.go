@@ -85,6 +85,86 @@ func TestModalCancel(t *testing.T) {
 	}
 }
 
+// ModalWidth 的参数是主题单位（须经 t.Space 换算），不能当成 DIP 直接用：
+// 180 单位 = 720px，应比默认的 520px 更宽，居中面板的标题左移 100px。
+// 回归：曾把 180 当成 180px，传了 ModalWidth 反而比默认更窄。
+func TestModalWidthUsesThemeUnits(t *testing.T) {
+	const title = "宽度换算测试"
+	titleX := func(opts ...ant.ModalOption) float32 {
+		open := true
+		view := func(c *ui.Context) {
+			ant.Apply(c, ant.Light())
+			ant.Modal(c, &open, title, func() {}, opts...)
+		}
+		tt := ui.NewTester(view, 1280, 800)
+		tt.Frame()
+		tt.Advance(600 * time.Millisecond)
+		tt.Frame()
+		r, ok := tt.Find(title)
+		if !ok {
+			t.Fatalf("未找到标题 %q", title)
+		}
+		return r.X
+	}
+	defX, wideX := titleX(), titleX(ant.ModalWidth(180))
+	if d := defX - wideX; d < 95 || d > 105 {
+		t.Errorf("ModalWidth(180) 标题左移 %.1fpx, want 100（180 单位应比默认 130 单位宽 200px）", d)
+	}
+}
+
+// ConfirmContent 的正文必须真的渲染出来；ConfirmDanger 让确定按钮用危险色
+// （默认是主色）。两者都是只给标题即可弹出的 Confirm 的定制项。
+func TestConfirmContentAndDanger(t *testing.T) {
+	const (
+		title   = "删除项目"
+		content = "此操作不可撤销"
+	)
+	render := func(opts ...ant.ModalOption) *ui.Tester {
+		open := true
+		view := func(c *ui.Context) {
+			ant.Apply(c, ant.Light())
+			ant.Confirm(c, &open, title, opts...)
+		}
+		tt := ui.NewTester(view, 800, 480)
+		tt.Frame()
+		tt.Advance(600 * time.Millisecond)
+		tt.Frame()
+		return tt
+	}
+	okColor := func(tt *ui.Tester) (R, G, B uint8) {
+		btn, ok := tt.Find(ant.CurrentLocale().Ok)
+		if !ok {
+			t.Fatalf("未找到确定按钮 %q", ant.CurrentLocale().Ok)
+		}
+		// Find 返回的是文字矩形：向左 10px 取按钮内边距处的底色（避开白色文字
+		// 及其抗锯齿过渡）。
+		col := tt.Image().RGBAAt(int(btn.X-10), int(btn.Y+btn.H/2))
+		return col.R, col.G, col.B
+	}
+
+	plain := render()
+	if plain.HasText(content) {
+		t.Error("未传 ConfirmContent 却渲染了正文")
+	}
+	if R, G, B := okColor(plain); R > 120 || G > 120 {
+		t.Errorf("默认确定按钮应为蓝色主色，实际 rgb(%d,%d,%d)", R, G, B)
+	}
+
+	withText := render(ant.ConfirmContent(content))
+	if !withText.HasText(content) {
+		t.Error("ConfirmContent 的正文未渲染")
+	}
+	if R, G, B := okColor(withText); R > 120 || G > 120 {
+		t.Errorf("带正文时确定按钮应仍为主色，实际 rgb(%d,%d,%d)", R, G, B)
+	}
+
+	danger := render(ant.ConfirmDanger())
+	want := ant.Light().Error
+	if R, G, B := okColor(danger); int(R) < int(want.R)-40 || G > 120 || B > 120 {
+		t.Errorf("ConfirmDanger 后确定按钮应为危险色，实际 rgb(%d,%d,%d)", R, G, B)
+	}
+}
+
 func TestProgressLine(t *testing.T) {
 	view := func(c *ui.Context) {
 		ant.Apply(c, ant.Light())

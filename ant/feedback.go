@@ -224,8 +224,8 @@ func ModalShowCancel(b bool) ModalOption { return func(c *modalConfig) { c.showC
 // content，可省略——只有一句话时直接放在 title 里）。
 func ConfirmContent(s string) ModalOption { return func(c *modalConfig) { c.content = s } }
 
-// ModalWidth 对话框面板宽度（主题单位数，默认 130 = antd 520px；数值换算见
-// package godoc）。最大宽度取宽度本身与默认上限（160）的较大者，传大宽度
+// ModalWidth 对话框面板宽度（主题单位数，默认 130 = antd 520px；随密度缩放，
+// 用法同 DrawerWidth）。最大宽度取宽度本身与默认上限（160）的较大者，传大宽度
 // 不会被钳回默认上限。
 func ModalWidth(units float32) ModalOption { return func(c *modalConfig) { c.width = units } }
 
@@ -267,7 +267,7 @@ func Modal(c *ui.Context, open *bool, title string, body func(), opts ...ModalOp
 			// 头 / 身 / 脚各自给（20px 24px），面板本身不留 padding。
 			width := t.Space(130)
 			if cfg.width > 0 {
-				width = cfg.width
+				width = t.Space(cfg.width) // ModalWidth 与默认值同为主题单位，须走 t.Space 换算
 			}
 			maxWidth := t.Space(160)
 			if width > maxWidth {
@@ -332,21 +332,17 @@ func Modal(c *ui.Context, open *bool, title string, body func(), opts ...ModalOp
 							}
 						}))
 					}
+					okOpts := []ControlOption{Primary()}
 					if cfg.dangerOk {
-						Button(c, cfg.okText, Primary(), Danger(), OnClick(func() {
-							*open = false
-							if cfg.onOk != nil {
-								cfg.onOk()
-							}
-						}))
-					} else {
-						Button(c, cfg.okText, Primary(), OnClick(func() {
-							*open = false
-							if cfg.onOk != nil {
-								cfg.onOk()
-							}
-						}))
+						okOpts = append(okOpts, Danger())
 					}
+					okOpts = append(okOpts, OnClick(func() {
+						*open = false
+						if cfg.onOk != nil {
+							cfg.onOk()
+						}
+					}))
+					Button(c, cfg.okText, okOpts...)
 				})
 			})
 		})

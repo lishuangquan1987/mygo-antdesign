@@ -469,3 +469,15 @@ Gallery 级基线重生成；`gofmt` / `go vet` / `go test ./...` / `internal/ch
 按钮转危险色）影响的 8 张逐示例基线（反馈-02-模态对话框 / 反馈-19-确认对话，
 各 4 组亮暗密度）需在基线平台（Windows）重新生成；Linux 端按 manifest 平台
 跳过比对，`make baselines` 在 Windows 执行即可。
+
+#### 5.10.1 复查补记（同日）
+
+用户要求复查本轮改动，逐文件审 diff 后发现并修正 2 个问题：
+
+| 问题 | 修正 |
+| --- | --- |
+| **`ModalWidth` 单位换算缺陷**：实现把参数当成 DIP 直接使用（`width = cfg.width`），而文档与 `DrawerWidth` 的约定是主题单位。结果 `ModalWidth(180)` 实际只有 180px，比默认的 520px 还窄（示例标题却写着「宽对话框」） | 改为 `t.Space(cfg.width)`，与 `DrawerWidth` 同一换算；新增回归测试 `TestModalWidthUsesThemeUnits`（断言 180 单位比默认宽 200px、标题左移 100px；还原旧代码实测该测试失败） |
+| **API 基线漏收新符号**：`api/ant.txt` 未收录 `ModalWidth` / `ConfirmDanger`（`api-check` 只拦破坏性变更，新增漏收不会报错） | 重新 `make api-baseline`，并逐符号确认 5 个新导出（`ModalWidth` / `ConfirmDanger` / `ConfirmContent` / `NotifyDescription` / `NotificationDescription`）均已收录 |
+
+另补 `TestConfirmContentAndDanger`（正文渲染 + 默认确定按钮为主色 + `ConfirmDanger` 后为危险色），
+此前这两个选项只有 samples 在用、没有专门断言。

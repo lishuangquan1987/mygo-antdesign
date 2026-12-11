@@ -92,7 +92,7 @@ func (g *Gallery) homePage(c *ui.Context) {
 
 		// 按类别分区：类别名 + 数量 + 卡片栅格（antd 组件总览形制）。
 		pages := g.filtered()
-		cardW := overviewCardWidth(c, t)
+		cardW := g.overviewCardWidth(c, t)
 		for _, cat := range samples.CategoryOrder {
 			var group []samples.ControlPage
 			for _, p := range pages {
@@ -123,9 +123,15 @@ func (g *Gallery) homePage(c *ui.Context) {
 
 // overviewCardWidth 计算总览卡片宽度：按窗口可用宽度选列数（每列不小于
 // 210px），让卡片正好铺满一行，右侧不留大片空白。
-func overviewCardWidth(c *ui.Context, t *ui.Theme) float32 {
+// 窄屏没有固定侧栏，不能预留侧栏宽度——否则手机上卡片被挤成只剩图标的
+// 一条，中文名/英文名全部裁掉。
+func (g *Gallery) overviewCardWidth(c *ui.Context, t *ui.Theme) float32 {
 	w, _ := c.Size()
-	avail := w - t.Space(64) - 2*t.Space(10)
+	side := t.Space(64)
+	if g.narrow(c) {
+		side = 0
+	}
+	avail := w - side - 2*t.Space(10)
 	gap := t.Space(3)
 	for cols := 5; cols >= 2; cols-- {
 		cw := (avail - float32(cols-1)*gap) / float32(cols)

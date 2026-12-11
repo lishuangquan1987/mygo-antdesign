@@ -6,119 +6,148 @@ import (
 	samples "github.com/lishuangquan1987/mygo-antdesign/samples"
 )
 
-// sidebar 左侧：品牌、搜索、分类目录与统计。
+// sidebarWidth 侧栏内容宽度：随密度缩放但不低于 232 DIP（紧凑档 Space=3 下
+// 192px 会把「大文本缓冲输入 TextInputBuffer」这类长条目截成省略号）。
+func sidebarWidth(t *ui.Theme) float32 {
+	w := t.Space(64)
+	if w < 232 {
+		w = 232
+	}
+	return w
+}
+
+// sidebar 宽屏左侧栏：品牌 + 搜索 + 分类目录（自身滚动）+ 统计。
 func (g *Gallery) sidebar(c *ui.Context) {
 	t := c.Theme()
-	// 侧栏宽度随密度缩放，但不低于 232 DIP：紧凑档（Space = 3）下 192px 会把
-	// 「大文本缓冲输入 TextInputBuffer」这类长条目截成省略号。
-	sideW := t.Space(64)
-	if sideW < 232 {
-		sideW = 232
-	}
+	sideW := sidebarWidth(t)
 	side := ui.Column(c).Width(sideW).FillHeight().
 		Background(t.Surface).
 		Border(1, t.Border).BorderWidth(0, 1, 0, 0)
 
 	side.Children(func() {
-		// 品牌区：Logo 标 + 双色字标 + 副标语。
-		brand := ui.Column(c).FillWidth().
-			Padding(t.Space(5), t.Space(4), t.Space(4), t.Space(4)).
-			Gap(t.Space(2))
-		brand.Children(func() {
-			row := ui.Row(c).AlignItems(ui.Center).Gap(t.Space(2))
-			row.Children(func() {
-				logo := ui.Column(c).Size(t.Space(7), t.Space(7)).
-					Radius(t.Radius + t.Space(0.5)).
-					Background(t.Accent).
-					Center()
-				logo.Children(func() {
-					ant.Icon(c, ant.Appstore, ant.IconSizeDIP(t.Space(4)), ant.IconColor(ui.Hex("#fff")))
-				})
-				ui.Text(c, "mygo").FontWeight(700).FontSize(t.Rem(1.21)).TextColor(t.Text)
-				ui.Text(c, "antdesign").FontWeight(700).FontSize(t.Rem(1.21)).TextColor(t.Accent)
-			})
-			ui.Text(c, "Ant Design · MyGo 原生 UI").TextColor(t.TextMuted).FontSize(fontAt(t, 0.72))
-		})
-
-		// 搜索框：复用库自身的 Input（antd Input 规范：容器底描边、
-		// 聚焦主色描边 + 2px 焦点环），前缀搜索图标，后缀 allowClear。
-		// 宽度用显式值（侧栏 Space(64) - 左右各 Space(4)）：
-		// FillWidth 百分比按父容器全宽解析，Margin/Padding 都约束不住，
-		// 会右侧溢出、边框压到分隔线。
-		ant.TextInput(c, &g.query,
-			ant.InputPrefix(func() {
-				ant.Icon(c, ant.Search, ant.IconSizeDIP(t.Space(4)), ant.IconColor(t.TextMuted))
-				pad := ui.Box(c).Width(t.Space(1))
-				pad.Children(func() {})
-			}),
-			ant.InputSuffix(func() {
-				if g.query == "" {
-					return
-				}
-				clr := ui.ButtonBase(c).Size(t.Space(4), t.Space(4)).Center().Radius(t.Space(2)).Label("清空搜索")
-				clr.Children(func() {
-					ant.Icon(c, ant.Close, ant.IconSizeDIP(t.Space(2.5)), ant.IconColor(t.TextMuted))
-				})
-				if clr.Clicked() {
-					g.query = ""
-				}
-			}),
-			ant.Placeholder("搜索控件 / 分类"),
-			ant.AriaLabel("搜索控件"),
-		).Width(sideW-t.Space(8)).Margin(0, t.Space(4)) // 侧栏宽 - 左右各 Space(4)
-
-		// 目录。顶部留白 Space(2)：搜索框与「组件总览」之间需要呼吸空间，
-		// 否则首条目贴着输入框下沿。底部留白（Padding 第四参即下边距）：
-		// 滚到底时最后一项与统计区分隔线之间留出呼吸空间。
+		g.sidebarBrand(c)
+		g.sidebarSearch(c, sideW)
+		// 目录独占剩余高度并自身滚动；抽屉版不套这层 Scroll，避免双滚动条。
 		ui.Scroll(c).Fill().Grow(1).Children(func() {
-			nav := ui.Column(c).FillWidth().
-				Padding(t.Space(2), t.Space(1), t.Space(3), t.Space(1)).
-				Gap(t.Space(0.5))
-			nav.Children(func() {
-				filtered := g.filtered()
+			g.sidebarNavItems(c, nil)
+		})
+		g.sidebarFooter(c)
+	})
+}
 
-				// 「组件总览」入口固定在目录最上方。
-				g.navItem(c, homeName, homeName == g.selected)
+// drawerSidebarBody 窄屏抽屉里的侧栏内容：与宽屏侧栏共用品牌/搜索/目录/统计，
+// 但不套内层 Scroll——抽屉自身已提供滚动容器。width 为抽屉内容区可用宽度
+// （已扣掉抽屉内边距）。点任意导航项后自动关抽屉（afterPick）。
+func (g *Gallery) drawerSidebarBody(c *ui.Context, width float32) {
+	g.sidebarBrand(c)
+	g.sidebarSearch(c, width)
+	g.sidebarNavItems(c, func() { g.navOpen = false })
+	g.sidebarFooter(c)
+}
 
-				if len(filtered) == 0 {
-					empty := ui.Column(c).FillWidth().Padding(t.Space(4), t.Space(2)).Gap(t.Space(1))
-					empty.Children(func() {
-						ui.Text(c, "未找到匹配的控件").TextColor(t.TextMuted).FontSize(fontAt(t, 0.86))
-						ui.Text(c, "试试「Button」「表格」「反馈」").TextColor(t.TextMuted).FontSize(fontAt(t, 0.72))
-					})
-					return
-				}
-				for _, cat := range samples.CategoryOrder {
-					var group []samples.ControlPage
-					for _, p := range filtered {
-						if p.Category == cat {
-							group = append(group, p)
-						}
-					}
-					if len(group) == 0 {
-						continue
-					}
-					g.categoryHead(c, cat, len(group))
-					if g.collapsed[cat] {
-						continue
-					}
-					for _, p := range group {
-						g.navItem(c, p.Name, p.Name == g.selected)
-					}
-				}
+// sidebarBrand 品牌区：Logo 标 + 双色字标 + 副标语。
+func (g *Gallery) sidebarBrand(c *ui.Context) {
+	t := c.Theme()
+	brand := ui.Column(c).FillWidth().
+		Padding(t.Space(5), t.Space(4), t.Space(4), t.Space(4)).
+		Gap(t.Space(2))
+	brand.Children(func() {
+		row := ui.Row(c).AlignItems(ui.Center).Gap(t.Space(2))
+		row.Children(func() {
+			logo := ui.Column(c).Size(t.Space(7), t.Space(7)).
+				Radius(t.Radius + t.Space(0.5)).
+				Background(t.Accent).
+				Center()
+			logo.Children(func() {
+				ant.Icon(c, ant.Appstore, ant.IconSizeDIP(t.Space(4)), ant.IconColor(ui.Hex("#fff")))
 			})
+			ui.Text(c, "mygo").FontWeight(700).FontSize(t.Rem(1.21)).TextColor(t.Text)
+			ui.Text(c, "antdesign").FontWeight(700).FontSize(t.Rem(1.21)).TextColor(t.Accent)
 		})
+		ui.Text(c, "Ant Design · MyGo 原生 UI").TextColor(t.TextMuted).FontSize(fontAt(t, 0.72))
+	})
+}
 
-		// 底部统计。
-		footer := ui.Column(c).FillWidth().
-			Padding(t.Space(3), t.Space(5)).
-			Gap(t.Space(0.5)).
-			Border(1, t.Border).BorderWidth(1, 0, 0, 0)
-		footer.Children(func() {
-			ui.Textf(c, "%d 个控件 · %d 个示例", len(samples.Pages()), samples.FragmentCount()).
-				TextColor(t.TextMuted).FontSize(fontAt(t, 0.7))
-			ui.Text(c, "MIT License · "+version).TextColor(t.TextMuted).FontSize(fontAt(t, 0.7))
-		})
+// sidebarSearch 侧栏搜索框。width 为可用宽度：MyGo 的 FillWidth 按父容器全宽
+// 解析，Margin/Padding 都约束不住，会右侧溢出、边框压到分隔线，故用显式值。
+func (g *Gallery) sidebarSearch(c *ui.Context, width float32) {
+	t := c.Theme()
+	ant.TextInput(c, &g.query,
+		ant.InputPrefix(func() {
+			ant.Icon(c, ant.Search, ant.IconSizeDIP(t.Space(4)), ant.IconColor(t.TextMuted))
+			pad := ui.Box(c).Width(t.Space(1))
+			pad.Children(func() {})
+		}),
+		ant.InputSuffix(func() {
+			if g.query == "" {
+				return
+			}
+			clr := ui.ButtonBase(c).Size(t.Space(4), t.Space(4)).Center().Radius(t.Space(2)).Label("清空搜索")
+			clr.Children(func() {
+				ant.Icon(c, ant.Close, ant.IconSizeDIP(t.Space(2.5)), ant.IconColor(t.TextMuted))
+			})
+			if clr.Clicked() {
+				g.query = ""
+			}
+		}),
+		ant.Placeholder("搜索控件 / 分类"),
+		ant.AriaLabel("搜索控件"),
+	).Width(width-t.Space(8)).Margin(0, t.Space(4)) // 侧栏宽 - 左右各 Space(4)
+}
+
+// sidebarNavItems 分类目录：顶部「组件总览」固定项 + 按类别分组的控件项。
+// 不含滚动容器，宽屏侧栏与窄屏抽屉共用。afterPick 非 nil 时点选后回调（关抽屉）。
+func (g *Gallery) sidebarNavItems(c *ui.Context, afterPick func()) {
+	t := c.Theme()
+	nav := ui.Column(c).FillWidth().
+		Padding(t.Space(2), t.Space(1), t.Space(3), t.Space(1)).
+		Gap(t.Space(0.5))
+	nav.Children(func() {
+		filtered := g.filtered()
+
+		// 「组件总览」入口固定在目录最上方。
+		g.navItem(c, homeName, homeName == g.selected, afterPick)
+
+		if len(filtered) == 0 {
+			empty := ui.Column(c).FillWidth().Padding(t.Space(4), t.Space(2)).Gap(t.Space(1))
+			empty.Children(func() {
+				ui.Text(c, "未找到匹配的控件").TextColor(t.TextMuted).FontSize(fontAt(t, 0.86))
+				ui.Text(c, "试试「Button」「表格」「反馈」").TextColor(t.TextMuted).FontSize(fontAt(t, 0.72))
+			})
+			return
+		}
+		for _, cat := range samples.CategoryOrder {
+			var group []samples.ControlPage
+			for _, p := range filtered {
+				if p.Category == cat {
+					group = append(group, p)
+				}
+			}
+			if len(group) == 0 {
+				continue
+			}
+			g.categoryHead(c, cat, len(group))
+			if g.collapsed[cat] {
+				continue
+			}
+			for _, p := range group {
+				g.navItem(c, p.Name, p.Name == g.selected, afterPick)
+			}
+		}
+	})
+}
+
+// sidebarFooter 底部统计。
+func (g *Gallery) sidebarFooter(c *ui.Context) {
+	t := c.Theme()
+	footer := ui.Column(c).FillWidth().
+		Padding(t.Space(3), t.Space(5)).
+		Gap(t.Space(0.5)).
+		Border(1, t.Border).BorderWidth(1, 0, 0, 0)
+	footer.Children(func() {
+		ui.Textf(c, "%d 个控件 · %d 个示例", len(samples.Pages()), samples.FragmentCount()).
+			TextColor(t.TextMuted).FontSize(fontAt(t, 0.7))
+		ui.Text(c, "MIT License · "+version).TextColor(t.TextMuted).FontSize(fontAt(t, 0.7))
 	})
 }
 
@@ -156,7 +185,8 @@ func (g *Gallery) categoryHead(c *ui.Context, cat samples.Category, n int) {
 
 // navItem 侧栏目录里的一项（对齐 antd Menu：40px 项高、8px 圆角、
 // 选中浅主色底 + 主色文字，hover 出浅填充；文案「中文名 英文名」）。
-func (g *Gallery) navItem(c *ui.Context, name string, selected bool) {
+// after 非 nil 时点选后回调（窄屏抽屉用它关闭自己）。
+func (g *Gallery) navItem(c *ui.Context, name string, selected bool, after func()) {
 	t := c.Theme()
 	item := ui.ButtonBase(c).FillWidth().
 		Height(t.Space(10)).
@@ -198,5 +228,8 @@ func (g *Gallery) navItem(c *ui.Context, name string, selected bool) {
 		g.selected = name
 		g.codeTab = 0
 		writeHashPage(name) // wasm 在线预览：深链同步（桌面为 no-op）
+		if after != nil {
+			after()
+		}
 	}
 }

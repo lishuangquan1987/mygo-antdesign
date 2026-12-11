@@ -304,3 +304,25 @@ go run ./tools/visualcheck -group 数据展示 -theme compact
 | **小计** | **约 33 人日** | |
 
 > 这部分工作并入 `06-development-plan.md` 的 WS-F，并计入每个控件的 DoD。示例不必等控件全部完成才写——**每个控件完成时立即配示例**，避免后期补写遗漏。
+
+## 12. wasm 窄屏适配（手机浏览）
+
+Gallery 编译为 wasm 后在手机浏览器浏览时自动切换到窄屏布局，桌面与宽窗口的
+视觉和交互**完全不变**。
+
+- **断点**：`gallery/app.go` 的 `narrowBreakpoint = 768`（antd `md`）。由
+  `c.Size()` 取 DIP 视口宽度判断；MyGo 浏览器后端已按 DPR 缩放 canvas 并监听
+  resize，浏览器也忽略 `WindowOptions.MinWidth/MinHeight`，因此后端无需改动。
+  桌面窗口 `MinWidth=960`，永远走宽屏分支。
+- **布局**：窄屏不渲染固定侧栏，内容占满宽度；顶栏左侧汉堡按钮（`ant.Menu`
+  图标）唤出 `ant.Drawer`，抽屉从右侧滑入、遮罩关闭、点导航项后自动收起。
+  抽屉内容由 `drawerSidebarBody` 复用宽屏侧栏的品牌/搜索/分类目录/统计，
+  不套内层滚动容器（抽屉自身已有 Scroll，避免双滚动条）。
+- **工具条**：宽屏固定两行 `Row`；窄屏改为每组（主题/尺寸/对比/品牌色）
+  独占一行，避免标签与分段控件争宽被压成省略号、后续整组被裁掉。
+- **总览卡片**：`overviewCardWidth` 在窄屏不再预留固定侧栏的 `Space(64)`，
+  否则手机上卡片会被挤成只剩图标的一条，中文名/英文名全部裁掉。
+- **状态**：抽屉开关 `Gallery.navOpen`；搜索词、分类折叠、选中页等状态仍
+  存在 `Gallery` 上，宽窄屏切换不丢失。
+- **测试**：`gallery/narrow_test.go` 覆盖窄屏顶栏、抽屉开关与导航切页、
+  宽屏布局不变以及 767/768 断点边界。

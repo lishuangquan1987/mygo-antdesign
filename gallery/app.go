@@ -49,6 +49,7 @@ type Gallery struct {
 	collapsed map[samples.Category]bool  // 侧栏分类折叠状态（nil 表示全部展开）
 	expanded  map[string]bool            // demo 代码展开状态（key = 页名|示例标题）
 	scrolls   map[string]*ui.ScrollState // 各控件页预览滚动位置（测试可断言 MaxY）
+	navOpen   bool                       // 窄屏导航抽屉开关（宽屏恒不渲染）
 }
 
 // gallerySize Gallery 的全局尺寸档（docs/06 §10：控件尺寸统一注入）。
@@ -175,23 +176,102 @@ func pageHasOverlay(page string) bool {
 	return false
 }
 
+// narrowBreakpoint 窄屏断点取 antd 的 md（768px）：桌面窗口 MinWidth=960，
+// 永远走宽屏布局，故改动只影响 wasm 在线预览的窄浏览器窗口 / 手机。
+const narrowBreakpoint = 768
+
+// narrow 当前窗口是否为窄屏。wasm 浏览器后端由 canvas 按 DPR 缩放，
+// c.Size() 返回的是 DIP 视口尺寸，可直接与 CSS 断点比较。
+func (g *Gallery) narrow(c *ui.Context) bool {
+	w, _ := c.Size()
+	return w > 0 && w < narrowBreakpoint
+}
+
 // View 是 Gallery 的根视图。
 func (g *Gallery) View(c *ui.Context) {
 	ant.Apply(c, g.token())
+	if g.narrow(c) {
+		// 窄屏：内容占满宽度，侧栏收进顶栏汉堡按钮唤出的抽屉。
+		ui.Column(c).Fill().Children(func() {
+			g.mobileTopBar(c)
+			g.pageColumn(c)
+		})
+		g.navDrawer(c)
+		return
+	}
+	// 宽屏：保持原「固定侧栏 + 内容区」布局，像素级不变。
 	ui.Row(c).Fill().Children(func() {
 		g.sidebar(c)
-		// 内容区显式用页面底色（antd colorBgLayout：亮 #f5f5f5 / 暗 #000）。
-		// MyGo 的 Theme.Background 已是容器色（浮层/面板用它），页面底色
-		// 只能从 AntToken 取，否则卡片与页面同色、层级消失。
-		ui.Column(c).Fill().Grow(1).Background(g.token().BgLayout).Children(func() {
-			if g.selected == homeName {
-				g.homePage(c)
-				return
-			}
-			g.header(c)
-			g.content(c)
-		})
+		g.pageColumn(c)
 	})
+}
+
+// pageColumn 右侧内容区：总览页或「页头 + 示例流」，宽屏/窄屏共用。
+func (g *Gallery) pageColumn(c *ui.Context) {
+	// 内容区显式用页面底色（antd colorBgLayout：亮 #f5f5f5 / 暗 #000）。
+	// MyGo 的 Theme.Background 已是容器色（浮层/面板用它），页面底色
+	// 只能从 AntToken 取，否则卡片与页面同色、层级消失。
+	ui.Column(c).Fill().Grow(1).Background(g.token().BgLayout).Children(func() {
+		if g.selected == homeName {
+			g.homePage(c)
+			return
+		}
+		g.header(c)
+		g.content(c)
+	})
+}
+
+// mobileTopBar 窄屏顶栏：汉堡按钮打开导航抽屉，右侧显示当前页名。
+func (g *Gallery) mobileTopBar(c *ui.Context) {
+	t := c.Theme()
+	bar := ui.Row(c).FillWidth().Height(t.Space(12)).
+		Padding(0, t.Space(3)).
+		Background(t.Surface).
+		AlignItems(ui.Center).
+		Gap(t.Space(2)).
+		Border(1, t.Border).BorderWidth(0, 0, 1, 0)
+	bar.Children(func() {
+		menu := ui.ButtonBase(c).Size(t.Space(8), t.Space(8)).
+			Radius(t.Radius).Center().Label("打开导航")
+		menu.Children(func() {
+			ant.Icon(c, ant.Menu, ant.IconSizeDIP(t.Space(4)), ant.IconColor(t.Text))
+		})
+		if menu.Clicked() {
+			g.navOpen = true
+		}
+		name := "mygo-antdesign"
+		if g.selected != homeName {
+			name = samples.PageZh(g.selected)
+			if name == "" {
+				name = g.selected
+			}
+		}
+		ui.Text(c, name).FontSize(fontAt(t, 0.95)).FontWeight(600).
+			TextColor(t.Text).SingleLine().Grow(1)
+	})
+}
+
+// navDrawer 窄屏导航抽屉：复用侧栏内容，宽度取视口 85%（上限 320、下限 232
+// DIP），点任意导航项后自动关闭。关闭时 Drawer 不构建内容（coreDialogBase
+// 在 !open 时直接返回），宽屏/关闭态零额外开销。
+func (g *Gallery) navDrawer(c *ui.Context) {
+	if !g.navOpen {
+		return
+	}
+	t := c.Theme()
+	w, _ := c.Size()
+	dw := w * 0.85
+	if dw > 320 {
+		dw = 320
+	}
+	if dw < 232 {
+		dw = 232
+	}
+	// Drawer 内容区左右各 Padding(Space(6))；换算成 DrawerWidth 的主题单位数。
+	inner := dw - t.Space(12)
+	ant.Drawer(c, &g.navOpen, "控件导航", func() {
+		g.drawerSidebarBody(c, inner)
+	}, ant.DrawerWidth(dw/t.Space(1)))
 }
 
 // fontAt 相对字号（t.Rem），不低于 12px（antd fontSizeSM）：只用公开 API，
@@ -272,6 +352,10 @@ func truncateCode(code string, maxLines int, hint string) string {
 // withCompare 为 false 时省略「对比」：总览页没有示例卡片可对比。
 func (g *Gallery) tools(c *ui.Context, withCompare bool) {
 	t := c.Theme()
+	if g.narrow(c) {
+		g.toolsNarrow(c, t, withCompare)
+		return
+	}
 	tools := ui.Column(c).FillWidth().
 		Gap(t.Space(2)).
 		Margin(t.Space(1), 0, 0, 0)
@@ -307,39 +391,72 @@ func (g *Gallery) tools(c *ui.Context, withCompare bool) {
 		})
 		row2 := ui.Row(c).AlignItems(ui.Center).Gap(t.Space(3))
 		row2.Children(func() {
-			toolGroup(c, "品牌色", func() {
-				swatches := ui.Row(c).AlignItems(ui.Center).Gap(t.Space(1))
-				swatches.Children(func() {
-					for i, bc := range brandColors {
-						sw := ui.ButtonBase(c).
-							Size(t.Space(5), t.Space(5)).
-							Radius(t.Space(2.5)).
-							Background(ui.Hex(bc.hex)).
-							Center().
-							Label("品牌色·" + bc.name)
-						// 第一个色板（拂晓蓝）即 antd 默认：选中它等于清空
-						// 覆盖，跟随主题预设（暗色自动切 #1668dc）。
-						on := (i == 0 && g.brand == "") || g.brand == bc.hex
-						if on {
-							// 选中态对齐 antd ColorPicker：白色对勾 + 1px 描边环。
-							sw.Shadow(0, 0, 0, 1, t.Border)
-						}
-						sw.Children(func() {
-							if on {
-								ant.Icon(c, ant.Check, ant.IconSizeDIP(t.Space(2.5)), ant.IconColor(ui.Hex("#fff")))
-							}
-						})
-						if sw.Clicked() {
-							if i == 0 {
-								g.brand = ""
-							} else {
-								g.brand = bc.hex
-							}
-						}
-					}
-				})
+			toolGroup(c, "品牌色", func() { g.brandSwatches(c) })
+		})
+	})
+}
+
+// toolsNarrow 窄屏工具条：每组独占一行。宽屏的双行 Row 在手机上会让标签
+// 与分段控件争宽，把「主题 / 尺寸 / 对比」压成省略号并裁掉后面的整组。
+func (g *Gallery) toolsNarrow(c *ui.Context, t *ui.Theme, withCompare bool) {
+	tools := ui.Column(c).FillWidth().
+		Gap(t.Space(2)).
+		Margin(t.Space(1), 0, 0, 0)
+	tools.Children(func() {
+		toolGroup(c, "主题", func() {
+			themeIdx := 0
+			if g.dark {
+				themeIdx = 1
+			}
+			seg(c, tools, "theme", themeIdx, []string{"亮", "暗"}, func(sel int) { g.dark = sel == 1 })
+		})
+		toolGroup(c, "尺寸", func() {
+			sizeIdx := map[gallerySize]int{sizeSmall: 0, sizeMedium: 1, sizeLarge: 2}[g.size]
+			seg(c, tools, "size", sizeIdx, []string{"小", "中", "大"}, func(sel int) {
+				g.size = []gallerySize{sizeSmall, sizeMedium, sizeLarge}[sel]
 			})
 		})
+		if withCompare {
+			toolGroup(c, "对比", func() {
+				seg(c, tools, "compare", g.compare, []string{"单栏", "亮暗", "密度"}, func(sel int) { g.compare = sel })
+			})
+		}
+		toolGroup(c, "品牌色", func() { g.brandSwatches(c) })
+	})
+}
+
+// brandSwatches 品牌色色板（宽屏/窄屏工具条共用）。
+func (g *Gallery) brandSwatches(c *ui.Context) {
+	t := c.Theme()
+	swatches := ui.Row(c).AlignItems(ui.Center).Gap(t.Space(1))
+	swatches.Children(func() {
+		for i, bc := range brandColors {
+			sw := ui.ButtonBase(c).
+				Size(t.Space(5), t.Space(5)).
+				Radius(t.Space(2.5)).
+				Background(ui.Hex(bc.hex)).
+				Center().
+				Label("品牌色·" + bc.name)
+			// 第一个色板（拂晓蓝）即 antd 默认：选中它等于清空覆盖，
+			// 跟随主题预设（暗色自动切 #1668dc）。
+			on := (i == 0 && g.brand == "") || g.brand == bc.hex
+			if on {
+				// 选中态对齐 antd ColorPicker：白色对勾 + 1px 描边环。
+				sw.Shadow(0, 0, 0, 1, t.Border)
+			}
+			sw.Children(func() {
+				if on {
+					ant.Icon(c, ant.Check, ant.IconSizeDIP(t.Space(2.5)), ant.IconColor(ui.Hex("#fff")))
+				}
+			})
+			if sw.Clicked() {
+				if i == 0 {
+					g.brand = ""
+				} else {
+					g.brand = bc.hex
+				}
+			}
+		}
 	})
 }
 

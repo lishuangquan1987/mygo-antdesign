@@ -125,8 +125,10 @@ func (g *Gallery) homePage(c *ui.Context) {
 	})
 }
 
-// overviewCardWidth 计算总览卡片宽度：按窗口可用宽度选列数（每列不小于
-// 210px），让卡片正好铺满一行，右侧不留大片空白。
+// overviewCardWidth 计算总览卡片宽度：按窗口可用宽度选列数，让卡片正好
+// 铺满一行，右侧不留大片空白。
+// 宽屏每列不小于 210px；窄屏（手机）降到 160px 走两列——一列时每张卡片
+// 独占一行、120px 高，7 张「通用」卡片就占掉一整屏，滚动成本过高。
 // 窄屏没有固定侧栏，不能预留侧栏宽度——否则手机上卡片被挤成只剩图标的
 // 一条，中文名/英文名全部裁掉。窄屏同时按收紧后的页面内边距（Space(4)）
 // 计算可用宽度。
@@ -134,15 +136,17 @@ func (g *Gallery) overviewCardWidth(c *ui.Context, t *ui.Theme) float32 {
 	w, _ := c.Size()
 	side := t.Space(64)
 	pad := t.Space(10)
+	minCol := float32(210)
 	if g.narrow(c) {
 		side = 0
 		pad = t.Space(4)
+		minCol = 160
 	}
 	avail := w - side - 2*pad
 	gap := t.Space(3)
 	for cols := 5; cols >= 2; cols-- {
 		cw := (avail - float32(cols-1)*gap) / float32(cols)
-		if cw >= 210 {
+		if cw >= minCol {
 			return cw
 		}
 	}
@@ -151,16 +155,22 @@ func (g *Gallery) overviewCardWidth(c *ui.Context, t *ui.Theme) float32 {
 
 // overviewCard 组件总览的一张卡片：图标 + 中文名 + 英文名（+ MyGo 角标）。
 // hover 浮起（主色描边 + 阴影），点击进入控件页。
+// 窄屏卡片矮一档（72px，宽屏 120px）、图标与内边距同步收紧，两列排布下
+// 一屏能看全一个分类。
 func (g *Gallery) overviewCard(c *ui.Context, p samples.ControlPage, cat samples.Category, width float32) {
 	t := c.Theme()
+	cardH, cardPad, iconSize := t.Space(30), t.Space(4), t.Space(6)
+	if g.narrow(c) {
+		cardH, cardPad, iconSize = t.Space(18), t.Space(3), t.Space(5)
+	}
 	card := ui.ButtonBase(c).Width(width).
-		Height(t.Space(30)).
-		Padding(t.Space(4)).
+		Height(cardH).
+		Padding(cardPad).
 		Radius(t.Radius+t.Space(0.5)).
 		Background(t.Surface).
 		Border(1, t.Border).
 		AlignItems(ui.Center).
-		Gap(t.Space(3))
+		Gap(t.Space(2))
 	if p.Name == g.selected {
 		card.Border(1, t.Accent)
 		card.Shadow(0, 2, 8, 0, t.Accent.Alpha(0.15))
@@ -174,14 +184,15 @@ func (g *Gallery) overviewCard(c *ui.Context, p samples.ControlPage, cat samples
 		if ic == "" {
 			ic = catIcon[cat]
 		}
-		ant.Icon(c, ic, ant.IconSizeDIP(t.Space(6)), ant.IconColor(t.Accent))
+		ant.Icon(c, ic, ant.IconSizeDIP(iconSize), ant.IconColor(t.Accent))
 		name := ui.Column(c).Gap(0).Grow(1)
 		name.Children(func() {
 			title := ui.Row(c).AlignItems(ui.Center).Gap(t.Space(1))
 			title.Children(func() {
 				ui.Text(c, samples.PageZh(p.Name)).
 					FontSize(fontAt(t, 0.9)).FontWeight(600).TextColor(t.Text).SingleLine()
-				if samples.IsMyGoOnly(p.Name) {
+				// MyGo 角标在窄卡片里会挤掉中文名，两列排布下只保留中文名 + 英文名。
+				if samples.IsMyGoOnly(p.Name) && !g.narrow(c) {
 					ant.Tag(c, "MyGo", ant.TagPrimary())
 				}
 			})

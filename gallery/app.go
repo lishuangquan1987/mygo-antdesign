@@ -55,6 +55,36 @@ type Gallery struct {
 	// 「页名|序号」；宽屏不渲染该容器。
 	previewScrolls map[string]*ui.ScrollState
 	navOpen        bool // 窄屏导航抽屉开关（宽屏恒不渲染）
+	// invalidate 由 View 捕获（ui.Context.Invalidate 可在任意 goroutine 调用）：
+	// wasm 深链变化（浏览器返回 / 前进改 hash）时请求重绘。
+	invalidate func()
+}
+
+// applyHashPage 应用 URL hash 指定的控件页：wasm 在线预览的深链、浏览器
+// 返回 / 前进都走这里。未知页名回退总览；页面没有变化时返回 false（避免
+// 自己写入 hash 触发的 hashchange 造成多余重绘与死循环）。
+func (g *Gallery) applyHashPage(page string) bool {
+	if page == "" {
+		page = homeName
+	}
+	if page == g.selected {
+		return false
+	}
+	if page != homeName {
+		found := false
+		for _, p := range samples.Pages() {
+			if p.Name == page {
+				found = true
+				break
+			}
+		}
+		if !found {
+			page = homeName
+		}
+	}
+	g.selected = page
+	g.codeTab = 0
+	return true
 }
 
 // gallerySize Gallery 的全局尺寸档（docs/06 §10：控件尺寸统一注入）。
@@ -71,10 +101,15 @@ func NewGallery() *Gallery {
 	// brand 为空表示跟随 antd 预设主色（亮 #1677ff / 暗 #1668dc），
 	// 不固定为拂晓蓝，否则暗色下主色无法切换到规范值。
 	g := &Gallery{density: ant.Comfortable, selected: homeName}
-	// wasm 在线预览：从 URL hash 恢复控件页（深链直达）。
-	if page := readHashPage(); page != "" && page != homeName {
-		g.selected = page
-	}
+	// wasm 在线预览：从 URL hash 恢复控件页（深链直达），并监听后续变化——
+	// 浏览器返回 / 前进只改 hash、不重载页面，不监听的话手机上返回手势
+	// 看起来「没反应」。
+	g.applyHashPage(readHashPage())
+	watchHashPage(func(page string) {
+		if g.applyHashPage(page) && g.invalidate != nil {
+			g.invalidate()
+		}
+	})
 	return g
 }
 
@@ -195,6 +230,9 @@ func (g *Gallery) narrow(c *ui.Context) bool {
 // View 是 Gallery 的根视图。
 func (g *Gallery) View(c *ui.Context) {
 	ant.Apply(c, g.token())
+	// 记住重绘入口：wasm 的 hashchange（浏览器返回 / 前进）在帧之外发生，
+	// 需要主动请求一帧才能把新页画出来。
+	g.invalidate = c.Invalidate
 	if g.narrow(c) {
 		// 窄屏：内容占满宽度，侧栏收进顶栏汉堡按钮唤出的抽屉。
 		// 顶部避开刘海 / 状态栏，底部避开手势条（wasm 手机浏览器的

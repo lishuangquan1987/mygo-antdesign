@@ -295,3 +295,29 @@ func TestNarrowPreviewMargins(t *testing.T) {
 		t.Errorf("卡片标题起点距左缘 %.0fpx，内边距未收紧（应 ≤34）", start)
 	}
 }
+
+// TestApplyHashPage wasm 深链 / 浏览器返回键走的页名解析：合法页名生效、
+// 未知页名回退总览、与当前页相同时不触发重绘（避免 hashchange 自触发死循环）。
+func TestApplyHashPage(t *testing.T) {
+	ensureDemoGroup("Table", table.Demo())
+	g := newTestGallery()
+	if g.selected != homeName {
+		t.Fatalf("初始应为总览，实际 %q", g.selected)
+	}
+	if changed := g.applyHashPage("Table"); !changed || g.selected != "Table" {
+		t.Fatalf("合法页名应生效：changed=%v selected=%q", changed, g.selected)
+	}
+	// 同一个页面再次应用：不重绘。
+	if changed := g.applyHashPage("Table"); changed {
+		t.Error("页面未变化时应返回 false（否则 hashchange 会自触发重绘）")
+	}
+	// 未知页名回退总览。
+	if changed := g.applyHashPage("不存在的控件"); !changed || g.selected != homeName {
+		t.Errorf("未知页名应回退总览：changed=%v selected=%q", changed, g.selected)
+	}
+	// 空 hash 即总览。
+	g.selected = "Table"
+	if changed := g.applyHashPage(""); !changed || g.selected != homeName {
+		t.Errorf("空 hash 应回到总览：changed=%v selected=%q", changed, g.selected)
+	}
+}

@@ -9,3 +9,6 @@ func readHashPage() string { return "" }
 
 // writeHashPage 桌面端为 no-op。
 func writeHashPage(page string) {}
+
+// watchHashPage 桌面端为 no-op（没有 URL hash）。
+func watchHashPage(fn func(page string)) {}

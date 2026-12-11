@@ -62,12 +62,16 @@ var pageIcon = map[string]string{
 // homePage 组件总览（对齐 ant.design/components）：标题 + 说明 +
 // 按类别分区的组件卡片栅格（图标 + 中文名 + 英文名，点击进入控件页）。
 // 本项目有而 antd 没有的控件卡片带「MyGo」角标（对齐 antd 给新组件
-// 标版本号的形制）。
+// 标版本号的形制）。窄屏收紧页面内边距（水平 16px，桌面 40px）。
 func (g *Gallery) homePage(c *ui.Context) {
 	t := c.Theme()
+	padY, padX := t.Space(8), t.Space(10)
+	if g.narrow(c) {
+		padY, padX = t.Space(4), t.Space(4)
+	}
 
 	ui.Scroll(c).Fill().Children(func() {
-		col := ui.Column(c).FillWidth().Padding(t.Space(8), t.Space(10)).Gap(t.Space(6))
+		col := ui.Column(c).FillWidth().Padding(padY, padX).Gap(t.Space(6))
 
 		// 页头：标题 + 说明。
 		col.Children(func() {
@@ -124,14 +128,17 @@ func (g *Gallery) homePage(c *ui.Context) {
 // overviewCardWidth 计算总览卡片宽度：按窗口可用宽度选列数（每列不小于
 // 210px），让卡片正好铺满一行，右侧不留大片空白。
 // 窄屏没有固定侧栏，不能预留侧栏宽度——否则手机上卡片被挤成只剩图标的
-// 一条，中文名/英文名全部裁掉。
+// 一条，中文名/英文名全部裁掉。窄屏同时按收紧后的页面内边距（Space(4)）
+// 计算可用宽度。
 func (g *Gallery) overviewCardWidth(c *ui.Context, t *ui.Theme) float32 {
 	w, _ := c.Size()
 	side := t.Space(64)
+	pad := t.Space(10)
 	if g.narrow(c) {
 		side = 0
+		pad = t.Space(4)
 	}
-	avail := w - side - 2*t.Space(10)
+	avail := w - side - 2*pad
 	gap := t.Space(3)
 	for cols := 5; cols >= 2; cols-- {
 		cw := (avail - float32(cols-1)*gap) / float32(cols)

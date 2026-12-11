@@ -1,6 +1,7 @@
 package main
 
 import (
+	"strings"
 	"testing"
 	"time"
 
@@ -23,7 +24,7 @@ func ensureDemoGroup(page string, d samples.WidgetDemo) {
 }
 
 // TestNarrowLayout wasm 窄屏（手机 / 窄浏览器窗口）不渲染固定侧栏，
-// 改由顶栏汉堡按钮承载导航。
+// 改由顶栏汉堡按钮承载导航；亮暗切换收进顶栏。
 func TestNarrowLayout(t *testing.T) {
 	g := newTestGallery()
 	tt := ui.NewTester(g.View, 390, 780)
@@ -173,5 +174,124 @@ func TestNarrowPreviewKeepsFullWidth(t *testing.T) {
 	// 两列平分约 292px 的预览宽度时相邻表头相距约 180px；被压成内容宽时只有约 78px。
 	if gap := dept.X - name.X; gap < 140 {
 		t.Errorf("表格在预览容器里被压窄：表头间距 %.0fpx", gap)
+	}
+}
+
+// TestNarrowTouchTargets 窄屏触控目标尺寸（Apple HIG / Material 的 44px 标准，
+// antd mobile 文档控件 36–44px）：
+//   - 汉堡按钮 ≥44px；
+//   - 工具条分段项（Large 档）≥36px；
+//   - 品牌色色板 ≥36px；
+//   - 卡片操作按钮（Middle 档）≥32px。
+func TestNarrowTouchTargets(t *testing.T) {
+	ensureDemoGroup("Table", table.Demo())
+	g := newTestGallery()
+	g.selected = "Table"
+	tt := ui.NewTester(g.View, 390, 844)
+	tt.SetLocale("zh-Hans")
+	tt.Frame()
+	tt.Frame()
+	targets := map[string]float32{ // 朗读名 -> 最低高度
+		"打开导航": 44,
+		"小":    36,
+		"中":    36,
+		"大":    36,
+		"复制代码": 32,
+		"展开代码": 32,
+	}
+	seen := map[string]bool{}
+	for _, a := range tt.AccessAll() {
+		if min, ok := targets[a.Name]; ok && a.Bounds.H > 0 {
+			seen[a.Name] = true
+			if a.Bounds.H < min {
+				t.Errorf("触控目标 %q 高度 %.0fpx，低于 %.0fpx", a.Name, a.Bounds.H, min)
+			}
+		}
+	}
+	for name := range targets {
+		if !seen[name] {
+			t.Errorf("触控目标 %q 未渲染", name)
+		}
+	}
+	// 品牌色色板（朗读名含「品牌色」前缀）36px± 浮点容差。
+	for _, a := range tt.AccessAll() {
+		if strings.HasPrefix(a.Name, "品牌色·") && a.Bounds.H > 0 && a.Bounds.H < 35.5 {
+			t.Errorf("品牌色色板 %q 高度 %.1fpx，低于 36px", a.Name, a.Bounds.H)
+		}
+	}
+}
+
+// TestNarrowTopBarThemeToggle 顶栏的亮暗切换（收进顶栏的分段控件）可用。
+func TestNarrowTopBarThemeToggle(t *testing.T) {
+	g := newTestGallery()
+	tt := ui.NewTester(g.View, 390, 844)
+	tt.SetLocale("zh-Hans")
+	tt.Frame()
+	if g.dark {
+		t.Fatal("初始应为亮色")
+	}
+	if err := tt.Click("暗"); err != nil {
+		t.Fatalf("点击顶栏「暗」失败: %v", err)
+	}
+	tt.Frame()
+	if !g.dark {
+		t.Error("顶栏亮暗切换未生效")
+	}
+	if err := tt.Click("亮"); err != nil {
+		t.Fatalf("点击顶栏「亮」失败: %v", err)
+	}
+	tt.Frame()
+	if g.dark {
+		t.Error("顶栏亮暗切换回亮色未生效")
+	}
+}
+
+// TestNarrowToolsCompact 窄屏工具条为两行（尺寸+对比 / 品牌色），比原先的
+// 每组一行少约 2 行；首张示例卡片比此前提前至少 40px 进入视野。
+func TestNarrowToolsCompact(t *testing.T) {
+	ensureDemoGroup("Table", table.Demo())
+	g := newTestGallery()
+	g.selected = "Table"
+	tt := ui.NewTester(g.View, 390, 844)
+	tt.SetLocale("zh-Hans")
+	tt.Frame()
+	tt.Frame()
+	// 工具条标签的 y：尺寸与对比同一行（y 差 < 30），品牌色在下一行。
+	size, ok1 := tt.Find("尺寸")
+	compare, ok2 := tt.Find("对比")
+	brand, ok3 := tt.Find("品牌色")
+	if !ok1 || !ok2 || !ok3 {
+		t.Fatal("找不到工具条标签")
+	}
+	if d := compare.Y - size.Y; d > 30 {
+		t.Errorf("尺寸与对比应在同一行：y 差 %.0fpx", d)
+	}
+	if brand.Y <= compare.Y {
+		t.Errorf("品牌色应在下一行：品牌色 y=%.0f 对比 y=%.0f", brand.Y, compare.Y)
+	}
+	// 首张卡片的标题 y 应早于工具条优化前（此前实测约 446px）。
+	if title, ok := tt.Find("01. 可排序表格"); ok && title.Y > 420 {
+		t.Errorf("首张卡片进入视野过晚：y=%.0fpx（应 <420）", title.Y)
+	}
+}
+
+// TestNarrowPreviewMargins 窄屏收紧卡片内边距：标题区与预览区水平各 16px
+// （桌面 32px）。以卡片标题文字起点为准（表格首列文字还带自身的单元格
+// 内边距，不是 Gallery 的边距）。
+func TestNarrowPreviewMargins(t *testing.T) {
+	ensureDemoGroup("Table", table.Demo())
+	g := newTestGallery()
+	g.selected = "Table"
+	tt := ui.NewTester(g.View, 390, 844)
+	tt.SetLocale("zh-Hans")
+	tt.Frame()
+	tt.Frame()
+	title, ok := tt.Find("01. 可排序表格")
+	if !ok {
+		t.Fatal("找不到首张卡片标题")
+	}
+	// 页面内边距 16 + 卡片边框 1 + 标题区内边距 16 ≈ 33px。
+	if start := title.X; start > 34 {
+		t.Errorf("卡片标题起点距左缘 %.0fpx，内边距未收紧（应 ≤34）", start)
 	}
 }

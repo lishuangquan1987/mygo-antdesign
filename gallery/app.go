@@ -197,7 +197,10 @@ func (g *Gallery) View(c *ui.Context) {
 	ant.Apply(c, g.token())
 	if g.narrow(c) {
 		// 窄屏：内容占满宽度，侧栏收进顶栏汉堡按钮唤出的抽屉。
-		ui.Column(c).Fill().Children(func() {
+		// 顶部避开刘海 / 状态栏，底部避开手势条（wasm 手机浏览器的
+		// SafeArea 由 MyGo 的 web 后端提供）。
+		top, right, bottom, left := c.SafeArea()
+		ui.Column(c).Fill().Padding(top, right, bottom, left).Children(func() {
 			g.mobileTopBar(c)
 			g.pageColumn(c)
 		})
@@ -226,7 +229,9 @@ func (g *Gallery) pageColumn(c *ui.Context) {
 	})
 }
 
-// mobileTopBar 窄屏顶栏：汉堡按钮打开导航抽屉，右侧显示当前页名。
+// mobileTopBar 窄屏顶栏：汉堡按钮打开导航抽屉，右侧亮暗一键切换，
+// 中间显示当前页名。汉堡按钮 44×44（Apple HIG / Material 触控目标标准）；
+// 亮暗切换提到顶栏：手机上最常用的操作一键直达，不再占用工具条一行。
 func (g *Gallery) mobileTopBar(c *ui.Context) {
 	t := c.Theme()
 	bar := ui.Row(c).FillWidth().Height(t.Space(12)).
@@ -236,13 +241,17 @@ func (g *Gallery) mobileTopBar(c *ui.Context) {
 		Gap(t.Space(2)).
 		Border(1, t.Border).BorderWidth(0, 0, 1, 0)
 	bar.Children(func() {
-		menu := ui.ButtonBase(c).Size(t.Space(8), t.Space(8)).
+		menu := ui.ButtonBase(c).Size(t.Space(11), t.Space(11)).
 			Radius(t.Radius).Center().Label("打开导航")
 		menu.Children(func() {
-			ant.Icon(c, ant.Menu, ant.IconSizeDIP(t.Space(4)), ant.IconColor(t.Text))
+			ant.Icon(c, ant.Menu, ant.IconSizeDIP(t.Space(4.5)), ant.IconColor(t.Text))
 		})
 		if menu.Clicked() {
 			g.navOpen = true
+		}
+		themeIdx := 0
+		if g.dark {
+			themeIdx = 1
 		}
 		name := "mygo-antdesign"
 		if g.selected != homeName {
@@ -253,6 +262,13 @@ func (g *Gallery) mobileTopBar(c *ui.Context) {
 		}
 		ui.Text(c, name).FontSize(fontAt(t, 0.95)).FontWeight(600).
 			TextColor(t.Text).SingleLine().Grow(1)
+
+		// 亮暗切换收进顶栏（手机上最常用的操作一键直达，且不再占用工具条
+		// 一行）：默认档 32px 高的触控目标，48px 的顶栏容得下。
+		themeSel := ui.Local(bar, "gallery.seg.toptheme", func() int { return 0 })
+		*themeSel = themeIdx
+		ant.Segmented(c, themeSel, []string{"亮", "暗"},
+			ant.OnChange(func() { g.dark = *themeSel == 1 }))
 	})
 }
 
@@ -290,11 +306,12 @@ func fontAt(t *ui.Theme, ratio float32) float32 {
 
 // seg 渲染工具条上的分段控制器：Gallery 吃自己的狗粮，直接用 ant.Segmented。
 // index 为当前选中下标（每帧由 Gallery 状态推导，受控），用户切换时经 onChange
-// 写回状态；sel 挂在工具条元素的局部状态上。
-func seg(c *ui.Context, host ui.Element, key string, index int, labels []string, onChange func(sel int)) {
+// 写回状态；sel 挂在工具条元素的局部状态上。opts 追加选项（窄屏传
+// ant.Size(ant.Large) 保证触控目标 ≥40px）。
+func seg(c *ui.Context, host ui.Element, key string, index int, labels []string, onChange func(sel int), opts ...ant.ControlOption) {
 	sel := ui.Local(host, "gallery.seg."+key, func() int { return 0 })
 	*sel = index
-	ant.Segmented(c, sel, labels, ant.OnChange(func() { onChange(*sel) }))
+	ant.Segmented(c, sel, labels, append(opts, ant.OnChange(func() { onChange(*sel) }))...)
 }
 
 // toolGroup 控制条上的一组「标签 + 控件」。
@@ -401,44 +418,54 @@ func (g *Gallery) tools(c *ui.Context, withCompare bool) {
 	})
 }
 
-// toolsNarrow 窄屏工具条：每组独占一行。宽屏的双行 Row 在手机上会让标签
-// 与分段控件争宽，把「主题 / 尺寸 / 对比」压成省略号并裁掉后面的整组。
+// toolsNarrow 窄屏工具条：两行排布（尺寸+对比 / 品牌色），分段控件一律用
+// Large 档（40px 高）——触屏上 24–28px 的分段项几乎点不中，且触摸误触率高；
+// 颜色色板同样加大到 36px 并拉开间距。亮暗切换已收进顶栏（mobileTopBar），
+// 不再占用工具条。
 func (g *Gallery) toolsNarrow(c *ui.Context, t *ui.Theme, withCompare bool) {
 	tools := ui.Column(c).FillWidth().
 		Gap(t.Space(2)).
 		Margin(t.Space(1), 0, 0, 0)
 	tools.Children(func() {
-		toolGroup(c, "主题", func() {
-			themeIdx := 0
-			if g.dark {
-				themeIdx = 1
+		row1 := ui.Row(c).AlignItems(ui.Center).Gap(t.Space(4)).Wrap()
+		row1.Children(func() {
+			toolGroup(c, "尺寸", func() {
+				sizeIdx := map[gallerySize]int{sizeSmall: 0, sizeMedium: 1, sizeLarge: 2}[g.size]
+				seg(c, tools, "size", sizeIdx, []string{"小", "中", "大"}, func(sel int) {
+					g.size = []gallerySize{sizeSmall, sizeMedium, sizeLarge}[sel]
+				}, ant.Size(ant.Large))
+			})
+			if withCompare {
+				toolGroup(c, "对比", func() {
+					seg(c, tools, "compare", g.compare, []string{"单栏", "亮暗", "密度"}, func(sel int) { g.compare = sel }, ant.Size(ant.Large))
+				})
 			}
-			seg(c, tools, "theme", themeIdx, []string{"亮", "暗"}, func(sel int) { g.dark = sel == 1 })
 		})
-		toolGroup(c, "尺寸", func() {
-			sizeIdx := map[gallerySize]int{sizeSmall: 0, sizeMedium: 1, sizeLarge: 2}[g.size]
-			seg(c, tools, "size", sizeIdx, []string{"小", "中", "大"}, func(sel int) {
-				g.size = []gallerySize{sizeSmall, sizeMedium, sizeLarge}[sel]
-			})
+		row2 := ui.Row(c).AlignItems(ui.Center).Gap(t.Space(4)).Wrap()
+		row2.Children(func() {
+			toolGroup(c, "品牌色", func() { g.brandSwatches(c) })
 		})
-		if withCompare {
-			toolGroup(c, "对比", func() {
-				seg(c, tools, "compare", g.compare, []string{"单栏", "亮暗", "密度"}, func(sel int) { g.compare = sel })
-			})
-		}
-		toolGroup(c, "品牌色", func() { g.brandSwatches(c) })
 	})
 }
 
-// brandSwatches 品牌色色板（宽屏/窄屏工具条共用）。
+// brandSwatches 品牌色色板（宽屏/窄屏工具条共用）。窄屏（触屏）加大到
+// 36px 并把间距拉开到 8px：20px 的色块手指几乎点不中，36px+8px 间距达到
+// 44px 的触控间距标准。
 func (g *Gallery) brandSwatches(c *ui.Context) {
 	t := c.Theme()
-	swatches := ui.Row(c).AlignItems(ui.Center).Gap(t.Space(1))
+	touch := g.narrow(c)
+	gap := t.Space(1)
+	swatch := t.Space(5)
+	if touch {
+		gap = t.Space(2)
+		swatch = t.Space(9)
+	}
+	swatches := ui.Row(c).AlignItems(ui.Center).Gap(gap)
 	swatches.Children(func() {
 		for i, bc := range brandColors {
 			sw := ui.ButtonBase(c).
-				Size(t.Space(5), t.Space(5)).
-				Radius(t.Space(2.5)).
+				Size(swatch, swatch).
+				Radius(swatch / 2).
 				Background(ui.Hex(bc.hex)).
 				Center().
 				Label("品牌色·" + bc.name)
@@ -523,8 +550,12 @@ func (g *Gallery) content(c *ui.Context) {
 // demoCard 一张示例卡片（对齐 antd demo-block）：标题 + 描述 + 居中
 // 实时预览 + 底部操作条（复制代码 / 展开代码）。代码区懒加载：展开时
 // 才构建编辑器，收起时不保留任何状态（性能）。
+// 窄屏（手机）收紧水平内边距（标题区 / 预览区各 16px，桌面 32px）并放大
+// 操作条按钮（Middle 32px，桌面 Small 24px）——手机宽度金贵，且触屏上
+// 24px 的按钮点不中。
 func (g *Gallery) demoCard(c *ui.Context, page string, index int, s samples.Sample) {
 	t := c.Theme()
+	narrow := g.narrow(c)
 	key := page + "|" + s.Title
 	panel := ui.Column(c).FillWidth().Shrink(0).
 		Background(t.Surface).
@@ -533,8 +564,12 @@ func (g *Gallery) demoCard(c *ui.Context, page string, index int, s samples.Samp
 		Shadow(0, 1, 2, 0, t.Text.Alpha(0.04))
 	panel.Children(func() {
 		// 标题 + 描述（antd demo 卡片头部，左对齐）。
+		headPad := t.Space(8)
+		if narrow {
+			headPad = t.Space(4)
+		}
 		head := ui.Column(c).FillWidth().
-			Padding(t.Space(5), t.Space(8), 0, t.Space(8)).
+			Padding(t.Space(5), headPad, 0, headPad).
 			Gap(t.Space(1))
 		head.Children(func() {
 			ui.Textf(c, "%02d. %s", index+1, s.Title).
@@ -546,8 +581,12 @@ func (g *Gallery) demoCard(c *ui.Context, page string, index int, s samples.Samp
 
 		// 实时预览：内边距 + 内容自身高度（antd demo 预览区同为内容自适应，
 		// 不设固定高度，否则高内容会溢出卡片、滚动到底也看不到卡片底部）。
+		bodyPad := t.Space(8)
+		if narrow {
+			bodyPad = t.Space(4)
+		}
 		body := ui.Column(c).FillWidth().
-			Padding(t.Space(6), t.Space(8))
+			Padding(t.Space(6), bodyPad)
 		body.Children(func() {
 			switch g.compare {
 			case compareTheme:
@@ -586,19 +625,28 @@ func (g *Gallery) demoCard(c *ui.Context, page string, index int, s samples.Samp
 			g.codeView(c, panel, page, s)
 		}
 
-		// 底部操作条：右对齐「复制代码 / 展开代码」。
+		// 底部操作条：右对齐「复制代码 / 展开代码」。窄屏用默认档按钮
+		// （32px，触屏可点；桌面 Small 24px 够用且省高）。
 		footPadEnd := t.Space(6)
 		if pageHasOverlay(page) {
 			footPadEnd = t.Space(28) // 让出窗口右下角悬浮按钮（右 6 + 宽 10 + 间距）
 		}
+		footPadX := t.Space(6)
+		if narrow {
+			footPadX = t.Space(4)
+		}
 		foot := ui.Row(c).FillWidth().
-			Padding(t.Space(2), t.Space(6), t.Space(2), footPadEnd).
+			Padding(t.Space(2), footPadX, t.Space(2), footPadEnd).
 			Justify(ui.End).
 			AlignItems(ui.Center).
 			Gap(t.Space(3)).
 			Border(1, t.Border).BorderWidth(1, 0, 0, 0)
+		btnSize := ant.Size(ant.Small)
+		if narrow {
+			btnSize = ant.Size(ant.Middle)
+		}
 		foot.Children(func() {
-			if ant.Button(c, "复制代码", ant.Size(ant.Small), ant.ButtonText()).Clicked() {
+			if ant.Button(c, "复制代码", btnSize, ant.ButtonText()).Clicked() {
 				c.WriteClipboard(s.Code)
 				c.Toast("代码已复制")
 			}
@@ -608,7 +656,7 @@ func (g *Gallery) demoCard(c *ui.Context, page string, index int, s samples.Samp
 				label = "收起代码"
 				arrow = ant.Up
 			}
-			if ant.Button(c, label, ant.Size(ant.Small), ant.ButtonText()).Clicked() {
+			if ant.Button(c, label, btnSize, ant.ButtonText()).Clicked() {
 				if g.expanded == nil {
 					g.expanded = make(map[string]bool)
 				}
@@ -649,10 +697,11 @@ func (g *Gallery) demoHost(c *ui.Context, s samples.Sample, inPane bool) {
 }
 
 // previewMinWidth 窄屏预览视口的宽度：窗口宽 − 页面左右内边距 − 卡片边框 −
-// 预览区左右内边距（与 demoCard / content 中的取值一一对应）。
+// 预览区左右内边距（与 demoCard 窄屏分支的取值一一对应：页面 Space(4) +
+// 预览 Space(4)）。
 func previewMinWidth(c *ui.Context, t *ui.Theme) float32 {
 	w, _ := c.Size()
-	return w - 2*(t.Space(4)+t.Space(8)) - 2
+	return w - 2*(t.Space(4)+t.Space(4)) - 2
 }
 
 // previewScrollFor 返回窄屏下某页第 index 个示例的预览（双向滚动容器）滚动
@@ -673,10 +722,15 @@ func (g *Gallery) previewScrollFor(page string, index int) *ui.ScrollState {
 
 // codeView 展开的示例代码区：完整源码（FitContent 自适应行数），
 // 编辑器状态按 页名+示例标题 缓存——收起时不构建、不保留（懒加载）。
+// 窄屏收紧水平内边距（16px，桌面 24px）。
 func (g *Gallery) codeView(c *ui.Context, host ui.Element, page string, s samples.Sample) {
 	t := c.Theme()
+	codePadX := t.Space(6)
+	if g.narrow(c) {
+		codePadX = t.Space(4)
+	}
 	area := ui.Column(c).FillWidth().
-		Padding(t.Space(4), t.Space(6)).
+		Padding(t.Space(4), codePadX).
 		Background(g.token().BgLayout)
 	area.Children(func() {
 		st := ui.Local(host, "gallery.code."+page+"."+s.Title, func() editor.State {

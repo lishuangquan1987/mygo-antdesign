@@ -29,7 +29,7 @@ func (g *Gallery) sidebar(c *ui.Context) {
 		g.sidebarSearch(c, sideW)
 		// 目录独占剩余高度并自身滚动；抽屉版不套这层 Scroll，避免双滚动条。
 		ui.Scroll(c).Fill().Grow(1).Children(func() {
-			g.sidebarNavItems(c, nil)
+			g.sidebarNavItems(c, nil, false)
 		})
 		g.sidebarFooter(c)
 	})
@@ -38,10 +38,12 @@ func (g *Gallery) sidebar(c *ui.Context) {
 // drawerSidebarBody 窄屏抽屉里的侧栏内容：与宽屏侧栏共用品牌/搜索/目录/统计，
 // 但不套内层 Scroll——抽屉自身已提供滚动容器。width 为抽屉内容区可用宽度
 // （已扣掉抽屉内边距）。点任意导航项后自动关抽屉（afterPick）。
+// 触屏版（touch=true）：导航项与分类头的触控高度加大到 44 / 36px——抽屉只
+// 在手机上出现，桌面侧栏不受影响。
 func (g *Gallery) drawerSidebarBody(c *ui.Context, width float32) {
 	g.sidebarBrand(c)
 	g.sidebarSearch(c, width)
-	g.sidebarNavItems(c, func() { g.navOpen = false })
+	g.sidebarNavItems(c, func() { g.navOpen = false }, true)
 	g.sidebarFooter(c)
 }
 
@@ -97,7 +99,8 @@ func (g *Gallery) sidebarSearch(c *ui.Context, width float32) {
 
 // sidebarNavItems 分类目录：顶部「组件总览」固定项 + 按类别分组的控件项。
 // 不含滚动容器，宽屏侧栏与窄屏抽屉共用。afterPick 非 nil 时点选后回调（关抽屉）。
-func (g *Gallery) sidebarNavItems(c *ui.Context, afterPick func()) {
+// touch 为 true（抽屉）时分类头与导航项按触屏尺寸渲染。
+func (g *Gallery) sidebarNavItems(c *ui.Context, afterPick func(), touch bool) {
 	t := c.Theme()
 	nav := ui.Column(c).FillWidth().
 		Padding(t.Space(2), t.Space(1), t.Space(3), t.Space(1)).
@@ -106,7 +109,7 @@ func (g *Gallery) sidebarNavItems(c *ui.Context, afterPick func()) {
 		filtered := g.filtered()
 
 		// 「组件总览」入口固定在目录最上方。
-		g.navItem(c, homeName, homeName == g.selected, afterPick)
+		g.navItem(c, homeName, homeName == g.selected, afterPick, touch)
 
 		if len(filtered) == 0 {
 			empty := ui.Column(c).FillWidth().Padding(t.Space(4), t.Space(2)).Gap(t.Space(1))
@@ -126,12 +129,12 @@ func (g *Gallery) sidebarNavItems(c *ui.Context, afterPick func()) {
 			if len(group) == 0 {
 				continue
 			}
-			g.categoryHead(c, cat, len(group))
+			g.categoryHead(c, cat, len(group), touch)
 			if g.collapsed[cat] {
 				continue
 			}
 			for _, p := range group {
-				g.navItem(c, p.Name, p.Name == g.selected, afterPick)
+				g.navItem(c, p.Name, p.Name == g.selected, afterPick, touch)
 			}
 		}
 	})
@@ -152,12 +155,17 @@ func (g *Gallery) sidebarFooter(c *ui.Context) {
 }
 
 // categoryHead 侧栏分类标题：可点击折叠/展开（antd Menu 子菜单样式，
-// 箭头指示状态，hover 浅底）。
-func (g *Gallery) categoryHead(c *ui.Context, cat samples.Category, n int) {
+// 箭头指示状态，hover 浅底）。touch 为 true（抽屉）时高度 36px（桌面 28px）
+// ——分类头也是触控目标，28px 在手机上点不中。
+func (g *Gallery) categoryHead(c *ui.Context, cat samples.Category, n int, touch bool) {
 	t := c.Theme()
 	folded := g.collapsed[cat]
+	h := t.Space(7)
+	if touch {
+		h = t.Space(9)
+	}
 	head := ui.ButtonBase(c).FillWidth().
-		Height(t.Space(7)).
+		Height(h).
 		Padding(0, t.Space(3)).
 		Radius(t.Radius + t.Space(0.5)).
 		AlignItems(ui.Center).
@@ -185,11 +193,16 @@ func (g *Gallery) categoryHead(c *ui.Context, cat samples.Category, n int) {
 
 // navItem 侧栏目录里的一项（对齐 antd Menu：40px 项高、8px 圆角、
 // 选中浅主色底 + 主色文字，hover 出浅填充；文案「中文名 英文名」）。
-// after 非 nil 时点选后回调（窄屏抽屉用它关闭自己）。
-func (g *Gallery) navItem(c *ui.Context, name string, selected bool, after func()) {
+// after 非 nil 时点选后回调（窄屏抽屉用它关闭自己）。touch 为 true（抽屉）
+// 时项高 44px（Apple HIG / Material 触控标准；桌面鼠标 40px 够用）。
+func (g *Gallery) navItem(c *ui.Context, name string, selected bool, after func(), touch bool) {
 	t := c.Theme()
+	h := t.Space(10)
+	if touch {
+		h = t.Space(11)
+	}
 	item := ui.ButtonBase(c).FillWidth().
-		Height(t.Space(10)).
+		Height(h).
 		Padding(0, t.Space(3)).
 		Radius(t.Radius + t.Space(0.5)).
 		AlignItems(ui.Center).

@@ -160,10 +160,13 @@ func optionMatrix() []matrixRow {
 	}
 }
 
+// matrixColumns 矩阵的列名，顺序与每行 cells 的 9 格一一对应（也是
+// opts 数组的顺序）：失败报告里指出具体是哪个共享选项。
 var matrixColumns = [9]string{"Size", "Disabled", "Loading", "OnChange", "Placeholder", "AllowClear", "AriaLabel", "Invalid", "OnClick"}
 
 // TestOptionMatrixSupportedCellsBuild 逐格构建矩阵中标 ✓ 的组合（不得 panic），
-// 并对 AriaLabel ✓ 的控件用朗读名定位元素，证明选项确实生效。
+// 并对 AriaLabel ✓ 的控件用朗读名定位元素，证明选项确实生效。某一格 panic 时
+// 报告出具体选项列名，而不是只让整个控件的子测试失败。
 func TestOptionMatrixSupportedCellsBuild(t *testing.T) {
 	for _, row := range optionMatrix() {
 		t.Run(row.control, func(t *testing.T) {
@@ -182,12 +185,20 @@ func TestOptionMatrixSupportedCellsBuild(t *testing.T) {
 				if ok != yes {
 					continue
 				}
-				view := func(c *ui.Context) {
-					ant.Apply(c, ant.Light())
-					row.build(c, opts[i]())
-				}
-				tt := ui.NewTester(view, 320, 200)
-				tt.Frame()
+				func() {
+					defer func() {
+						if r := recover(); r != nil {
+							t.Errorf("%s + %s：矩阵标为支持，构建时却 panic: %v",
+								row.control, matrixColumns[i], r)
+						}
+					}()
+					view := func(c *ui.Context) {
+						ant.Apply(c, ant.Light())
+						row.build(c, opts[i]())
+					}
+					tt := ui.NewTester(view, 320, 200)
+					tt.Frame()
+				}()
 			}
 			if row.cells[6] == yes {
 				view := func(c *ui.Context) {

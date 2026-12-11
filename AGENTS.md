@@ -170,10 +170,18 @@ make api-baseline
 ```bash
 gofmt -l .                    # 输出为空，否则先 gofmt -w
 go vet ./...                  # 无报错
+golangci-lint run             # 0 issues（版本必须与 CI 一致：v2.15.0，见 .github/workflows/ci.yml）
 go test ./...                 # 全部通过
 go run ./internal/check       # 样式铁律静态检查通过
 go test ./gallery -run TestGalleryBaselines # 示例截图 diff 通过（改控件/主题/示例时必跑）
 ```
+
+> `golangci-lint` 版本要与 CI 严格一致（当前 v2.15.0）：不同版本的默认规则集与
+> 分析器实现不同，本地宽松/严格的假绿会让 CI 打回。装法（Windows）：
+> 下载 GitHub Release 的 `golangci-lint-<版本>-windows-amd64.zip`，把其中的
+> `golangci-lint.exe` 放进 `%GOPATH%\bin`（已在 PATH 上）；macOS/Linux 用
+> `brew install golangci-lint` 或同样解压到 `$(go env GOPATH)/bin`。
+> 也可用 `make lint`（等价于 `golangci-lint run ./...`）。
 
 补充人工确认（按需）：
 

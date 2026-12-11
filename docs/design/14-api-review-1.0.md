@@ -6,6 +6,7 @@
 >
 > 状态：✅ 已完成（2026-12-04 起，12-07 收尾；12-09 第五轮独立复审见 §5.6，
 > 同日第六轮并行分组全检见 §5.7、Gallery 逐页视觉全检见 §5.8）。「状态」列与代码一致，未实施的条目不得写成已完成。
+> 12-11 打 tag 前最终摸查见 §5.15（触屏可达性 / R5 漏网 / 色板补全）。
 
 ## 一、范围与方法
 
@@ -496,7 +497,7 @@ Gallery 级基线重生成；`gofmt` / `go vet` / `go test ./...` / `internal/ch
 | `Collapsible` | `Collapsible(c, label, open, fn)` | `Collapsible(c, label, fn, opts...)` | 展开状态由控件自己保存，初始收起 | `CollapsibleDefaultOpen()` / `CollapsibleOpen(*bool)`（受控） |
 | `AccordionItem` | `AccordionItem(c, title, open, fn)` | `AccordionItem(c, title, fn, opts...)` | 同上，各项独立 | 同 `Collapsible` |
 | `SidebarSection` | `SidebarSection(c, title, open *bool, fn)`（`nil` 表示不可折叠） | `SidebarSection(c, title, fn, opts...)` | 不可折叠的分组标题（原 `nil` 的含义） | `SidebarSectionCollapsible()`（可折叠，状态由控件保存）/ `SidebarSectionOpen(*bool)`（受控） |
-| `Split` / `SplitVertical` | `(c, size *float32, first, second)` | `(c, first, second, opts...)` | 分隔条位置由控件自己保存（初始左栏 200 DIP / 上栏 100 DIP） | `SplitSize(*float32)` |
+| `Split` / `SplitVertical` | `(c, size *float32, first, second)` | `(c, first, second, opts...)` | 分隔条位置由控件自己保存（初始左栏 50 主题单位 = 标准密度 200 DIP / 上栏 25 主题单位 = 100 DIP） | `SplitSizeDIP(*float32)`（初名 `SplitSize`，§5.15 按 R5 补 `DIP` 后缀） |
 | `SplitPercent` / `SplitVerticalPercent` | `(c, p *float32, first, second)` | `(c, first, second, opts...)` | 分隔条位置由控件自己保存（初始 50%） | `SplitRatio(*float32)` |
 
 依据与判定：
@@ -654,4 +655,41 @@ Gallery 级基线重生成；`gofmt` / `go vet` / `go test ./...` / `internal/ch
   这些 Example 用于编译校验与 godoc 展示，`go test` 执行它们验证不 panic 即可。
 - 文档稿中出现的 `ant.Xxx`（如迁移对照表的旧 API 名、已删除符号）是刻意记录的
   历史，不是过期签名；现行 API 的文档片段参数个数全部匹配。
+
+### 5.15 打 tag 前最终摸查（2026-12-11）
+
+**方法**：机械扫描 + 人工复核，全部可复现。
+
+1. AST 解析 `ant/` 全部导出符号与签名，按 R1–R9 逐条跑规则检查（选项前缀 /
+   位置参数个数 / 单 bool 开关 / 裸 DIP 后缀 / 回调签名）。
+2. 对 antd 6.7.2 的 Input / Select / InputNumber / DatePicker 源码逐个核对
+   `allowClear` 的显示条件（`genAllowClearStyle` 与 Select 样式的
+   `&:hover, &:focus-within` + `@media(hover:none)`）。
+3. 用官方色板算法（`@ant-design/colors@7.2.1` 的 `generate`）重算 7 组预设色，
+   与 `ant/palette.go` 逐值对照。
+4. 390×844（iPhone 视口）逐页渲染 Gallery 全部 101 页，检测示例卡片内容是否被
+   右缘裁切（卡片右内缘 6px 内出现内容、左内缘同行为底色）。
+5. `GOOS=js GOARCH=wasm` 交叉编译 Gallery 验证构建（31.5 MB 未压缩，gzip 后
+   与文档口径一致）。
+6. MyGo v0.11.1 源码级核对触屏路径：`TouchGesture`（移动即 pan，不点击）、
+   web 后端 `Preferences().NoHover = matchMedia("(hover: none)")`。
+
+| 类别 | 发现 | 处理 | 状态 |
+| --- | --- | --- | --- |
+| 触屏可达性 | `AllowClear` 的清除按钮被悬停门控：手机（MyGo 在触屏上不产生悬停态）上永远不出现；键盘 Tab 聚焦时也不显示 | 输入类（TextInput / TextArea / NumberInput / 两个缓冲输入）改为有值即显示（antd `genAllowClearStyle` 本就无悬停门控）；选择类（Select / SelectMulti / SelectSearch / Combobox / Autocomplete / Cascader / TreeSelect）改为「悬停 ∨ 持有焦点 ∨ 设备不能悬停」三条件之一（对齐 antd Select 样式的 `&:hover, &:focus-within` + `@media(hover:none)`），新增 `selectClearVisible`；`ant/allowclear_test.go` 三个回归测试（输入类恒显 + 触屏可见 + 键盘焦点可见） | ✅ |
+| R5 漏网 | `SplitSize(*float32)` 的单位是裸 DIP，违反「裸 DIP 须带 DIP 后缀」（与 AffixTopDIP / IconSizeDIP 同类）；初始值也以 DIP 硬编码，紧凑密度下偏大 | 改名 `SplitSizeDIP`，同步示例 / 测试 / 迁移表 / CHANGELOG；初始值改用主题单位（50 / 25 单位：标准密度 200 / 100 DIP，紧凑 150 / 75 DIP） | ✅ |
+| 色板缺失 | `TagMagenta` 用「预设紫 + 危险色」混色近似洋红（此前台账 11 已记录该近似）；`ButtonColorKind` 缺 antd 6.7.2 Button color 枚举中的 `magenta` | `palette.go` 新增官方洋红色板（`generate("#EB2F96")` 亮暗两套；已先用官方算法逐值验证既有 blue / gold / cyan 色板，再以同法生成洋红）；`PresetMagenta` 常量、`ColorMagenta` 按钮色、`TagMagenta` 改走官方色板；预设色示例补「洋红」色块 | ✅ |
+| wasm 手机端 | 390px 宽下 9/101 页首屏有内容被卡片右缘裁切（Transfer 双栏、宽表格、Flex 按钮行等固有宽度超出屏宽），手机上无法看到完整内容；此前「wasm 窄屏适配」只做了导航布局 | 窄屏（<768px）时示例预览套 `ui.ScrollBoth`（antd 文档 demo 预览区同为 overflow: auto）：宿主 `MinWidth` 取预览视口宽防压窄（表格等靠 Grow 分配宽度的示例布局不变，实测表头间距不缩），超出部分横向滚动；预览滚动位置按「页名 \| 序号」保存在 Gallery 上（同页同名示例的 ScrollState 句柄冲突已避开）；`TestNarrowPreviewScrolls`（横向拖动滚预览、竖向拖动仍滚页面）与 `TestNarrowPreviewKeepsFullWidth`（表格不被压窄）固化行为 | ✅ |
+| wasm 深链 | 总览页卡片点击进入控件页不更新 URL hash（wasm 分享出去的链接落在总览而非该控件页） | `overviewCard` 点击时同步 `writeHashPage`（与侧栏导航项一致，桌面为 no-op） | ✅ |
+| godoc 示例守卫 | `Example*` 的输出断言此前靠人工保证（§5.14 第 4 条只是统计） | 新增 `TestGodocExamplesRun`：解析 example_test.go，断言每个 Example 的函数体内带 `// Output:` 注释（go/doc 识别的正是体内末尾位置），防止新示例退化为无断言的空壳 | ✅ |
+| 文档符号校验 | 机械扫描 30 个 Markdown 中全部 `ant.Xxx` 引用（存在性 + 参数个数） | 命中项均为刻意的旧名历史记录（迁移对照表、冻结前提案稿 12 / 13、台账引用 Gallery 旧用法作反例、CHANGELOG 的「已更正」记录）；现行 API 的文档片段无过期签名 | ✅ |
+| 基线核对 | 本轮改动前遗留的 21 个失配基线逐张人工比对（并排 2× 放大图） | 均为此前几轮 API 改动的预期变化（模态宽度 / 确认危险色 / 标题文本选项 / 气泡标题 / 标签预设色 / 分隔面板改造 / 侧栏图标回退 / Markdown 语法 / 自动补全 / 多选 / 徽标色 / 图片预览 / 级联选择 / 输入校验态），加上本轮洋红色板与 AllowClear 显示条件的视觉变化；全部重生成后连续两次全量通过 | ✅ |
+| 时序噪声 | `输入框-20-日期校验态` 的 dark-compact 组合曾出现单像素抖动（#272738 vs #272727），复现 6 次中 0 次 | 视为一次性渲染噪声（本机偶发，非代码路径）；重生成后全量两跑无复发。若 CI 再现，优先排查 Tester 的指针 / 焦点残留（台账 §5.8 已有同类记录） | ✅（观察） |
+
+**复核后不改**：
+
+- 基线文件名按「分组-序号-标题」命名，`输入框` 分组新增「日期校验态」等示例后，
+  序号后移产生的是新命名的基线文件（git 状态与磁盘完全对账：152 个新文件、
+  0 个丢失 / 0 个悬空），不需要任何清理。
+- `08-migration.md` 中的 `ant.Home` 是概念性示意（「首页」面包屑），非导出符号。
 

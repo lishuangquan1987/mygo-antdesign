@@ -60,8 +60,12 @@ var (
 		Light: cs("#13c2c2", "#36cfc9", "#08979c", "#5cdbd3", "#e6fffb", "#b5f5ec", "#87e8de"),
 		Dark:  cs("#13a8a8", "#33bcb7", "#138585", "#146262", "#112123", "#113536", "#144848"),
 	}
-	// presetScales 查表顺序即 ButtonColorKind 的解析顺序。
-	presetScales = []presetScale{scaleBlue, scaleRed, scaleGreen, scaleGold, scalePurple, scaleGeekblue, scaleCyan}
+	scaleMagenta = presetScale{ // 官方洋红色板（generate("#EB2F96")）
+		Light: cs("#eb2f96", "#f759ab", "#c41d7f", "#ff85c0", "#fff0f6", "#ffd6e7", "#ffadd2"),
+		Dark:  cs("#cb2b83", "#e0529c", "#a02669", "#75204f", "#291321", "#40162f", "#551c3b"),
+	}
+	// presetScales 查表顺序即 Preset 枚举的取值顺序。
+	presetScales = []presetScale{scaleBlue, scaleRed, scaleGreen, scaleGold, scalePurple, scaleGeekblue, scaleCyan, scaleMagenta}
 )
 
 // Preset 预设色名（与 antd 的 color 属性值一一对应）。
@@ -75,6 +79,7 @@ const (
 	PresetPurple
 	PresetGeekblue
 	PresetCyan
+	PresetMagenta
 )
 
 func (p presetScale) scale(t *ui.Theme) colorScale {

@@ -9,11 +9,13 @@
 package main
 
 import (
+	"fmt"
+	"strings"
+
 	"github.com/egoist/mygo/ui"
 	"github.com/egoist/mygo/ui/editor"
 	"github.com/lishuangquan1987/mygo-antdesign/ant"
 	samples "github.com/lishuangquan1987/mygo-antdesign/samples"
-	"strings"
 )
 
 // 品牌色候选（antd 常用色系演示）。
@@ -49,7 +51,10 @@ type Gallery struct {
 	collapsed map[samples.Category]bool  // 侧栏分类折叠状态（nil 表示全部展开）
 	expanded  map[string]bool            // demo 代码展开状态（key = 页名|示例标题）
 	scrolls   map[string]*ui.ScrollState // 各控件页预览滚动位置（测试可断言 MaxY）
-	navOpen   bool                       // 窄屏导航抽屉开关（宽屏恒不渲染）
+	// previewScrolls 窄屏下各示例预览（双向滚动容器）的滚动位置，键为
+	// 「页名|序号」；宽屏不渲染该容器。
+	previewScrolls map[string]*ui.ScrollState
+	navOpen        bool // 窄屏导航抽屉开关（宽屏恒不渲染）
 }
 
 // gallerySize Gallery 的全局尺寸档（docs/06 §10：控件尺寸统一注入）。
@@ -560,28 +565,18 @@ func (g *Gallery) demoCard(c *ui.Context, page string, index int, s samples.Samp
 					g.comparePane(c, "紧凑密度", g.dark, ant.Compact, s.View)
 				})
 			default:
-				if s.Fill {
-					// Fill 示例需要一块有确定高度的画布：预览区高度由内容
-					// 决定时，子级的 .Fill() 只能拿到内容高度，IDE 这类
-					// 布局示例会被压成一条（代码区被裁掉、状态栏不可见）。
-					host := ui.Column(c).FillWidth().Height(t.Space(100)).Shrink(0)
-					host.Children(func() {
-						s.View(c)
-					})
-				} else {
-					// 预览宿主只做水平居中、高度完全由内容决定（对齐 antd
-					// demo 预览区：24px 内边距 + 内容自身高度）。
-					// 不能用 Column.Center()/MinHeight 固定高度——内容更高时
-					// justify 给负偏移，内容溢出卡片而卡片高度不增长，
-					// 表现为滚动到极限仍有半张卡片看不见。
-					// 预览宿主左对齐（对齐 antd demo 预览区：内容从左上开始排布，
-					// 窄示例不居中），高度完全由内容决定；不能用 Column.Center() /
-					// MinHeight 固定高度——内容更高时 justify 给负偏移，内容溢出卡片。
-					host := ui.Column(c).FillWidth().Shrink(0).AlignItems(ui.Start)
-					host.Children(func() {
-						s.View(c)
-					})
+				if g.narrow(c) {
+					// 窄屏：预览放进双向滚动容器（antd 文档的 demo 预览区同为
+					// overflow: auto）。Transfer、宽表格这类内容超出手机屏宽
+					// 的示例不再被卡片右缘裁掉：手指左右拖动即可看到其余部分；
+					// 预览的高度就是内容的高度（没有竖向滚动范围），竖向拖动
+					// 仍由外层页面滚动接管。
+					pane := ui.ScrollBoth(c).FillWidth().Shrink(0)
+					pane.TrackScroll(g.previewScrollFor(page, index))
+					pane.Children(func() { g.demoHost(c, s, true) })
+					return
 				}
+				g.demoHost(c, s, false)
 			}
 		})
 
@@ -622,6 +617,58 @@ func (g *Gallery) demoCard(c *ui.Context, page string, index int, s samples.Samp
 			ant.Icon(c, arrow, ant.IconSizeDIP(t.Space(3)), ant.IconColor(t.TextMuted))
 		})
 	})
+}
+
+// demoHost 示例预览的宿主：高度完全由内容决定，对齐 antd demo 预览区
+// （内容从左上开始排布，窄示例不居中）。
+//
+// 不能用 Column.Center() / MinHeight 固定高度——内容更高时 justify 给负
+// 偏移，内容溢出卡片而卡片高度不增长，表现为滚动到极限仍有半张卡片看不见。
+//
+// inPane 为 true 时宿主在双向滚动容器里（窄屏）：滚动容器的横轴没有边界，
+// FillWidth 的行在里面按内容宽排布，表格 / 表单这类靠 Grow 分配宽度的示例
+// 会被压窄；宿主因此至少取视口宽度（previewMinWidth），内容更宽时才横向
+// 滚动。
+func (g *Gallery) demoHost(c *ui.Context, s samples.Sample, inPane bool) {
+	t := c.Theme()
+	var host ui.Element
+	if s.Fill {
+		// Fill 示例需要一块有确定高度的画布：预览区高度由内容决定时，
+		// 子级的 .Fill() 只能拿到内容高度，IDE 这类布局示例会被压成一条
+		// （代码区被裁掉、状态栏不可见）。
+		host = ui.Column(c).FillWidth().Height(t.Space(100)).Shrink(0)
+	} else {
+		host = ui.Column(c).FillWidth().Shrink(0).AlignItems(ui.Start)
+	}
+	if inPane {
+		host.MinWidth(previewMinWidth(c, t))
+	}
+	host.Children(func() {
+		s.View(c)
+	})
+}
+
+// previewMinWidth 窄屏预览视口的宽度：窗口宽 − 页面左右内边距 − 卡片边框 −
+// 预览区左右内边距（与 demoCard / content 中的取值一一对应）。
+func previewMinWidth(c *ui.Context, t *ui.Theme) float32 {
+	w, _ := c.Size()
+	return w - 2*(t.Space(4)+t.Space(8)) - 2
+}
+
+// previewScrollFor 返回窄屏下某页第 index 个示例的预览（双向滚动容器）滚动
+// 状态。宽屏不渲染该容器，不产生条目。按页名 + 序号区分：同一页可以有
+// 同名的示例，ScrollState 的句柄一帧只能绑定一个控件。
+func (g *Gallery) previewScrollFor(page string, index int) *ui.ScrollState {
+	key := fmt.Sprintf("%s|%d", page, index)
+	if g.previewScrolls == nil {
+		g.previewScrolls = map[string]*ui.ScrollState{}
+	}
+	if st, ok := g.previewScrolls[key]; ok {
+		return st
+	}
+	st := &ui.ScrollState{}
+	g.previewScrolls[key] = st
+	return st
 }
 
 // codeView 展开的示例代码区：完整源码（FitContent 自适应行数），

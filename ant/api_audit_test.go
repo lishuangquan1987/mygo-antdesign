@@ -41,7 +41,7 @@ func TestTablePageSizeAlonePaginates(t *testing.T) {
 }
 
 // TestTypingDropdownsAllowClear SelectSearch / Combobox / Autocomplete 的
-// AllowClear：有值且悬停时出现清除按钮，点击后清空并触发 OnChange。
+// AllowClear：有值且悬停 / 聚焦 / 触屏上出现清除按钮（选择类），点击后清空并触发 OnChange。
 // 无头测试器的文字表不含输入框里的值，悬停位置按固定内边距推算（首个控件
 // 占 x 20–300、y 20–52）。
 func TestTypingDropdownsAllowClear(t *testing.T) {

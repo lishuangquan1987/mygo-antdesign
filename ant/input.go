@@ -245,9 +245,11 @@ func TextInput(c *ui.Context, value *string, opts ...ControlOption) ui.Element {
 			if cfg.suffix != nil {
 				cfg.suffix()
 			}
-			// 清除按钮（antd allowClear）：有值且悬停时出现（godoc 契约；
-			// 与 NumberInput / SelectMulti / Cascader 的悬停门控一致）。
-			if cfg.allowClear && !cfg.disabled && !cfg.readonly && *value != "" && el.Hovered() {
+			// 清除按钮（antd allowClear）：输入类有值即显示，不依赖悬停——对齐
+			// antd 6.7.2 的 genAllowClearStyle（clear-icon 只在没有值时
+			// visibility:hidden，没有悬停门控）。触屏没有悬停态，键盘 Tab 进来
+			// 输入时鼠标也不在控件上，按悬停门控会让清除按钮无法用到。
+			if cfg.allowClear && !cfg.disabled && !cfg.readonly && *value != "" {
 				clearControl(c, t, func() {
 					*value = ""
 					if cfg.onChg != nil {
@@ -368,10 +370,9 @@ func TextArea(c *ui.Context, value *string, opts ...ControlOption) ui.Element {
 			if cfg.maxLen > 0 {
 				inp.MaxLength(cfg.maxLen)
 			}
-			// 清除按钮（antd allowClear）：TextArea 与 Input 同样支持，此前
-			// 实现缺失，示例写着「同样支持清除」却看不到按钮。有值且悬停时
-			// 出现（godoc 契约，与 TextInput 一致）。
-			if cfg.allowClear && !cfg.disabled && !cfg.readonly && *value != "" && el.Hovered() {
+			// 清除按钮（antd allowClear）：TextArea 与 Input 同样支持。有值即
+			// 显示，不依赖悬停（同 TextInput，见其注释）。
+			if cfg.allowClear && !cfg.disabled && !cfg.readonly && *value != "" {
 				clearControl(c, t, func() {
 					*value = ""
 					if cfg.onChg != nil {
@@ -605,9 +606,10 @@ func NumberInput(c *ui.Context, value *float64, opts ...ControlOption) ui.Elemen
 		if !inp.Focused() {
 			*text = format(*value)
 		}
-		// 清除按钮（antd allowClear）：有值且悬停时出现，点击回到区间内的
-		// 「零」（NumberRange 不含 0 时取最近的边界，否则会清出一个越界值）。
-		if cfg.allowClear && !cfg.disabled && !cfg.readonly && *value != 0 && frame.Hovered() {
+		// 清除按钮（antd allowClear）：InputNumber 与 Input 同款（genAllowClearStyle），
+		// 有值即显示，不依赖悬停；点击回到区间内的「零」（NumberRange 不含 0 时
+		// 取最近的边界，否则会清出一个越界值）。
+		if cfg.allowClear && !cfg.disabled && !cfg.readonly && *value != 0 {
 			clearControl(c, t, func() {
 				*value = math.Max(lo, math.Min(hi, 0))
 				*text = format(*value)

@@ -69,7 +69,7 @@ func TestSplitterRendersBothPanes(t *testing.T) {
 			ant.Paragraph(c, "左栏内容")
 		}, func() {
 			ant.Paragraph(c, "右栏内容")
-		}, ant.SplitSize(&left)).Fill()
+		}, ant.SplitSizeDIP(&left)).Fill()
 	}
 	tt := ui.NewTester(view, 640, 320)
 	tt.Frame()
@@ -78,7 +78,7 @@ func TestSplitterRendersBothPanes(t *testing.T) {
 	}
 }
 
-// 不传 SplitSize / SplitRatio 时，分隔条位置由控件自己保存：调用方不必声明
+// 不传 SplitSizeDIP / SplitRatio 时，分隔条位置由控件自己保存：调用方不必声明
 // 状态，拖动后下一帧仍停留在拖到的位置（状态没有随帧重置）。
 func TestSplitterKeepsOwnState(t *testing.T) {
 	view := func(c *ui.Context) {

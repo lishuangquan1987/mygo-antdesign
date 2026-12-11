@@ -33,6 +33,8 @@ func buttonBaseColor(t *ui.Theme, color string) (base ui.Color, hasBase bool) {
 		return PresetColor(t, PresetGeekblue), true
 	case "cyan":
 		return PresetColor(t, PresetCyan), true
+	case "magenta":
+		return PresetColor(t, PresetMagenta), true
 	}
 	return ui.Color{}, false
 }

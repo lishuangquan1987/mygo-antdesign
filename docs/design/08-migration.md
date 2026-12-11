@@ -120,7 +120,7 @@ func (app *App) view(c *ui.Context) {
 | 自建 | `ant.Steps(c, current *int, items []ant.StepItem, opts...)` | 纯文字步骤用 `ant.Step("…")`；完成 / 进行 / 等待三态；`StepsVertical()` / `StepsSize` / `StepsDot()` / `StepsStatus`（任意一步的状态用 `StepItem.Status`）/ `StepsOnChange(fn)` / `StepsClickable()` / `StepsPercent(p)` |
 | 自建 | `ant.Anchor(c, active *string, items []ant.AnchorItem, opts...)` | 锚点导航；`AnchorOnSelect(fn func(id string))`、`AnchorWidth(units)` |
 | 自建 | `ant.Affix(c, fn, ant.AffixTopDIP(dip))` / `ant.FloatButton(c, opts...)` | 固钉 / 悬浮按钮（`BackTop` 是 `FloatButton` 的回到顶部预设） |
-| `ui.Split` / `SplitPercent` / `SplitVertical*` | `ant.Split(c, first, second, opts...)` / `SplitVertical` / `SplitPercent` / `SplitVerticalPercent` | 分隔条可拖拽；位置默认由控件自己保存，受控用 `SplitSize(*float32)`（尺寸）/ `SplitRatio(*float32)`（百分比） |
+| `ui.Split` / `SplitPercent` / `SplitVertical*` | `ant.Split(c, first, second, opts...)` / `SplitVertical` / `SplitPercent` / `SplitVerticalPercent` | 分隔条可拖拽；位置默认由控件自己保存，受控用 `SplitSizeDIP(*float32)`（尺寸，裸 DIP）/ `SplitRatio(*float32)`（百分比） |
 | `ui.Sidebar` / `SidebarItem` / `SidebarSection` | `ant.Sidebar(c, *string, fn, opts...)` / `ant.SidebarItem(c, id, label, ant.SidebarIcon(ant.Home))` / `ant.SidebarSection` | `SidebarWidth(units)` 控宽；分区默认是不可折叠的分组，可折叠用 `SidebarSectionCollapsible()`（状态由控件保存）或 `SidebarSectionOpen(*bool)`（受控）；自定义 SVG 用 `SidebarSVGIcon(*ui.SVG)` |
 
 ### 缺口控件（antd 有、MyGo 无）

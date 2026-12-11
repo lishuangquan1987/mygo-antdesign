@@ -42,10 +42,10 @@ func tagPal(t *ui.Theme, col tagColor) tagPalette {
 	case tagColorPrimary:
 		return tagPalette{BgColor(t, t.Accent), t.Accent, BorderColor(t, t.Accent)}
 	case tagColorMagenta:
-		// antd magenta-6（#eb2f96）≈ 洋红 = 紫 + 红；直接用 Danger 混 Accent 会得到
-		// 灰紫（#96609e），不像洋红。以预设紫为主、混入危险色得到品红调。
-		m := PresetColor(t, PresetPurple).Mix(t.Danger, 0.55)
-		return tagPalette{m.Mix(t.Surface, 0.85), m, m.Mix(t.Surface, 0.6)}
+		// antd magenta 官方色板（generate("#EB2F96")）：此前用「预设紫 + 危险色」
+		// 混出的品红调近似，现在与 cyan / gold 一样走 palette.go 的官方色板。
+		m := PresetColor(t, PresetMagenta)
+		return tagPalette{BgColor(t, m), m, BorderColor(t, m)}
 	case tagColorCyan:
 		// antd 预设色标签 = 色板 1 底 / 3 描边 / 7 文字（genPresetColor.js）；
 		// cyan 走 palette.go 的官方色板（此前用 Success 混 Accent 近似，偏灰偏淡）。
@@ -134,7 +134,8 @@ func TagColor(col ui.Color) TagOption {
 // TagPreset 预设色板标签（antd color="purple" 这类预设色名）：底色取色板 1 阶、
 // 文字 7 阶、描边 3 阶（与 antd genPresetColor 一致），暗色主题自动换表。可用的
 // 预设见 Preset 常量（PresetBlue / PresetRed / PresetGreen / PresetGold /
-// PresetPurple / PresetGeekblue / PresetCyan）；任意色值请用 TagColor：
+// PresetPurple / PresetGeekblue / PresetCyan / PresetMagenta）；任意色值请用
+// TagColor：
 //
 //	ant.Tag(c, "紫色", ant.TagPreset(ant.PresetPurple))
 func TagPreset(p Preset) TagOption {

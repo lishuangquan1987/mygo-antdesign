@@ -180,8 +180,8 @@ func TextInputBuffer(c *ui.Context, value *ui.TextBuffer, opts ...ControlOption)
 				// 声称生效、实现漏接）。
 				inp.Placeholder(cfg.ph).PlaceholderColor(inputPlaceholderColor(t, cfg))
 			}
-			// 清除按钮（antd allowClear）：有内容且悬停时出现（同 TextInput）。
-			if cfg.allowClear && !cfg.disabled && !cfg.readonly && value.Len() > 0 && el.Hovered() {
+			// 清除按钮（antd allowClear）：有内容即显示，不依赖悬停（同 TextInput）。
+			if cfg.allowClear && !cfg.disabled && !cfg.readonly && value.Len() > 0 {
 				clearControl(c, t, func() {
 					value.Replace(0, value.Len(), "")
 					if cfg.onChg != nil {
@@ -243,8 +243,8 @@ func TextAreaBuffer(c *ui.Context, value *ui.TextBuffer, opts ...ControlOption) 
 		if cfg.ph != "" {
 			inp.Placeholder(cfg.ph).PlaceholderColor(inputPlaceholderColor(t, cfg))
 		}
-		// 清除按钮（antd allowClear）：有内容且悬停时出现（同 TextArea）。
-		if cfg.allowClear && !cfg.disabled && !cfg.readonly && value.Len() > 0 && el.Hovered() {
+		// 清除按钮（antd allowClear）：有内容即显示，不依赖悬停（同 TextArea）。
+		if cfg.allowClear && !cfg.disabled && !cfg.readonly && value.Len() > 0 {
 			clearControl(c, t, func() {
 				value.Replace(0, value.Len(), "")
 				if cfg.onChg != nil {

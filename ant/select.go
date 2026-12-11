@@ -80,9 +80,9 @@ func selectCore(c *ui.Context, selected *string, groups []SelectGroup, opts ...C
 		// 会把箭头挤出触发器可视区）。
 		ui.Text(c, label).TextColor(color).
 			FontSize(internal.ControlFont(t, cfg.controlSize())).SingleLine().Grow(1)
-		if cfg.allowClear && *selected != "" && !cfg.disabled && sel.Trigger.Hovered() {
+		if cfg.allowClear && *selected != "" && !cfg.disabled && selectClearVisible(c, sel.Trigger) {
 			// 清除图标（antd allowClear）：colorTextQuaternary，悬停 colorIcon。
-			// 有选中项且悬停时出现（与 SelectMulti / Cascader 的门控一致）。
+			// 有选中项且悬停 / 聚焦 / 触屏上出现（与 SelectMulti / Cascader 的门控一致）。
 			x := ui.ButtonBase(c).Size(t.Space(4), t.Space(4)).Radius(t.Space(2)).
 				Center().Label(loc().ClearSelect)
 			iconColor := internal.TextQuaternary(t)

@@ -110,8 +110,8 @@ func TestOptionsSmoke(t *testing.T) {
 		{"split-aliases", func(c *ui.Context) {
 			ant.Apply(c, ant.Light())
 			size := float32(50)
-			ant.Split(c, func() { ui.Text(c, "左") }, func() { ui.Text(c, "右") }, ant.SplitSize(&size))
-			ant.SplitVertical(c, func() { ui.Text(c, "上") }, func() { ui.Text(c, "下") }, ant.SplitSize(&size))
+			ant.Split(c, func() { ui.Text(c, "左") }, func() { ui.Text(c, "右") }, ant.SplitSizeDIP(&size))
+			ant.SplitVertical(c, func() { ui.Text(c, "上") }, func() { ui.Text(c, "下") }, ant.SplitSizeDIP(&size))
 		}},
 		{"mygo-aliases", func(c *ui.Context) {
 			ant.Apply(c, ant.Light())

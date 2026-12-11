@@ -28,6 +28,7 @@ const (
 	ColorPurple   ButtonColorKind = "purple"
 	ColorGeekblue ButtonColorKind = "geekblue"
 	ColorCyan     ButtonColorKind = "cyan"
+	ColorMagenta  ButtonColorKind = "magenta"
 )
 
 // ButtonVariantKind 对齐 antd Button 的 variant 属性（选项 ButtonVariant 的取值类型）。

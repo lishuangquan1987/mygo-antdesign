@@ -10,6 +10,36 @@
   到手机布局：隐藏固定侧栏，顶栏汉堡按钮唤出 `ant.Drawer` 承载导航（点项自动
   关闭）；工具条在窄屏改为每组独占一行；总览卡片不再预留侧栏宽度。桌面因
   `MinWidth=960` 永远走原布局，视觉零变化。详见 `docs/design/07-samples-gallery.md` §12。
+- 窄屏下超宽示例（Transfer 双栏、宽表格等固有宽度超出屏宽的内容）不再被卡片
+  右缘裁切：示例预览套双向滚动容器（antd 文档 demo 预览区同为 overflow: auto），
+  手指左右拖动可见全部内容；竖向拖动仍由页面滚动接管；滚动位置按页保存。
+- 总览卡片点击进入控件页时同步 wasm 深链的 URL hash（此前分享链接落在总览）。
+
+### 修复（触屏与键盘可达性）
+
+- `AllowClear` 的清除按钮不再依赖悬停：输入类（TextInput / TextArea /
+  NumberInput / 大文本缓冲输入）有值即显示（对齐 antd 6.7.2 genAllowClearStyle，
+  本就没有悬停门控）；选择类（Select / SelectMulti / SelectSearch / Combobox /
+  Autocomplete / Cascader / TreeSelect）改为「悬停或持有焦点或设备不能悬停」
+  三条件之一（对齐 antd Select 样式的 `&:hover, &:focus-within` +
+  `@media(hover:none)`）。此前手机（触屏无悬停态）上清除按钮永远无法出现，
+  键盘 Tab 聚焦时也不显示。新增 `ant/allowclear_test.go` 三个回归测试。
+
+### 新增（第九轮 API 终检，打 tag 前）
+
+- `PresetMagenta` / `ColorMagenta`：官方洋红色板（`generate("#EB2F96")` 亮暗
+  两套，先用官方算法逐值验证既有色板后同法生成）；`TagMagenta` 从「紫 + 红」
+  混色近似改为官方色板。`ButtonColorKind` 补齐 antd 6.7.2 Button color 枚举
+  中的 magenta（其余 9 个取值因本库色板未收录暂不导出，godoc 已注明）。
+- godoc 示例守卫 `TestGodocExamplesRun`：解析 example_test.go，断言每个
+  Example 的函数体内带 `// Output:` 注释（go/doc 识别的正是这个位置）。
+
+### 变更（破坏性）
+
+- **`SplitSize(*float32)` → `SplitSizeDIP(*float32)`**：分隔面板首栏尺寸是裸
+  DIP，按 R5 补 `DIP` 后缀（同 `AffixTopDIP` / `IconSizeDIP`）；初始值改用
+  主题单位（50 / 25 单位），紧凑密度下自动缩小。台账见
+  `docs/design/14-api-review-1.0.md` §5.15。
 
 ### 修复
 
@@ -85,7 +115,7 @@
     （受控）。
   - `Split` / `SplitVertical` / `SplitPercent` / `SplitVerticalPercent` 的位置指针
     从第二个位置参数移除：分隔条位置默认由控件自己保存；需要程序控制时用
-    `SplitSize(*float32)`（尺寸）或 `SplitRatio(*float32)`（百分比）绑定。
+    `SplitSizeDIP(*float32)`（尺寸，裸 DIP）或 `SplitRatio(*float32)`（百分比）绑定。
 - **修复 `NumberStep` 对 Slider 不生效**：此前该选项被静默忽略（Gallery 的
   「固定步长」示例声称吸附但实际连续），现在取值按步长吸附。
 

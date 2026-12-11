@@ -232,8 +232,8 @@ func TestAutoCompleteFilters(t *testing.T) {
 }
 
 // TestSelectAllowClearFiresOnChangeOnce 点清除按钮只触发一次 OnChange
-// （曾在同一帧触发两次）。清除按钮悬停触发器时出现（antd allowClear 的
-// 悬停门控），点击前先把指针移到触发器上。
+// （曾在同一帧触发两次）。清除按钮在悬停 / 聚焦 / 触屏上出现（antd allowClear
+// 的门控），点击前先把指针移到触发器上。
 func TestSelectAllowClearFiresOnChangeOnce(t *testing.T) {
 	city, fired := "北京", 0
 	view := func(c *ui.Context) {

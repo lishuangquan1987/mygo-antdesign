@@ -385,9 +385,11 @@ type splitConfig struct {
 	ratio *float32 // SplitPercent / SplitVerticalPercent 的首栏百分比，受控
 }
 
-// SplitSize 绑定首栏尺寸（DIP；Split 与 SplitVertical 读取）：由调用方持有，
-// 程序修改即可移动分隔条。不传时位置由控件自己保存。
-func SplitSize(size *float32) SplitOption {
+// SplitSizeDIP 绑定首栏尺寸（裸 DIP，与原生 ui.Split / ui.SplitVertical 的
+// size 同一单位；二者读取）：由调用方持有，程序修改即可移动分隔条。不传时
+// 位置由控件自己保存。首栏尺寸没有 SizeKind 档位，按 R5 以 DIP 给值并带
+// DIP 后缀（同 AffixTopDIP / IconSizeDIP）。
+func SplitSizeDIP(size *float32) SplitOption {
 	return func(c *splitConfig) { c.size = size }
 }
 
@@ -432,15 +434,15 @@ func splitHost(c *ui.Context, bound *float32, initial float32, inUnits, vertical
 }
 
 // Split 水平分隔面板（antd Split）：左右两栏，中间分隔条拖拽调整。分隔条的
-// 位置默认由控件自己保存（初始左栏 200 DIP），需要程序控制或记住它时用
-// SplitSize 绑定：
+// 位置默认由控件自己保存（初始左栏 50 个主题单位，标准密度下 200 DIP、
+// 紧凑密度下 150 DIP），需要程序控制或记住它时用 SplitSizeDIP 绑定：
 //
 //	ant.Split(c, func() {
 //	    ant.Sidebar(...)
 //	}, func() {
 //	    ant.Card(...)
 //	}).Fill()
-//	ant.Split(c, app.files, app.editor, ant.SplitSize(&app.leftWidth)).Fill()
+//	ant.Split(c, app.files, app.editor, ant.SplitSizeDIP(&app.leftWidth)).Fill()
 func Split(c *ui.Context, first, second func(), opts ...SplitOption) ui.Element {
 	cfg := &splitConfig{}
 	applySplitOptions(cfg, opts)
@@ -450,7 +452,7 @@ func Split(c *ui.Context, first, second func(), opts ...SplitOption) ui.Element 
 }
 
 // SplitVertical 垂直分隔面板（上下两栏，分隔条位置默认由控件自己保存，
-// 初始上栏 100 DIP；SplitSize 绑定它）。
+// 初始上栏 25 个主题单位，标准密度下 100 DIP；SplitSizeDIP 绑定它）。
 func SplitVertical(c *ui.Context, first, second func(), opts ...SplitOption) ui.Element {
 	cfg := &splitConfig{}
 	applySplitOptions(cfg, opts)

@@ -184,5 +184,6 @@ func (g *Gallery) overviewCard(c *ui.Context, p samples.ControlPage, cat samples
 	if card.Clicked() {
 		g.selected = p.Name
 		g.codeTab = 0
+		writeHashPage(p.Name) // wasm 在线预览：深链同步（与侧栏导航项一致，桌面为 no-op）
 	}
 }

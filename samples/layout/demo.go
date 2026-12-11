@@ -416,7 +416,7 @@ func SplitterDemo2(c *ui.Context) {
 func VerticalSplitDemo(c *ui.Context) {
 	host := ui.Column(c).FillWidth().Height(c.Theme().Space(38))
 	// 分隔条位置默认由控件自己保存（初始上栏 100 DIP）；需要程序移动分隔条
-	// 时用 SplitSize 绑定自己的状态。
+	// 时用 SplitSizeDIP 绑定自己的状态。
 	size := ui.Local(host, "ant.sample.layout.splitvertical", func() float32 { return 100 })
 	pane := func(text string) ui.Element {
 		t := c.Theme()
@@ -429,7 +429,7 @@ func VerticalSplitDemo(c *ui.Context) {
 			pane("上栏（固定 100 DIP）")
 		}, func() {
 			pane("下栏")
-		}, ant.SplitSize(size)).Fill()
+		}, ant.SplitSizeDIP(size)).Fill()
 	})
 }
 

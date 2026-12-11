@@ -211,8 +211,22 @@ func OnChange(fn func()) ControlOption { return func(c *controlConfig) { c.onChg
 // 触发器共用；留空时按控件默认（选择类为「请选择」，文本类为空）。
 func Placeholder(s string) ControlOption { return func(c *controlConfig) { c.ph = s } }
 
-// AllowClear 显示清除按钮（antd allowClear）：输入框有值 / 选择类有选中项时悬停出现。
+// AllowClear 显示清除按钮（antd allowClear），有值 / 有选中项时出现：
+//   - 输入类（TextInput / TextArea / NumberInput / 大文本缓冲输入）：有值即
+//     显示，不依赖悬停；
+//   - 选择类（Select / SelectMulti / SelectSearch / Combobox / Autocomplete /
+//     Cascader / TreeSelect）：指针悬停、控件持有键盘焦点，或设备不能悬停
+//     （手机 / 触屏）时显示，见 selectClearVisible。
 func AllowClear() ControlOption { return func(c *controlConfig) { c.allowClear = true } }
+
+// selectClearVisible 选择类清除按钮的显示条件，对齐 antd 6.7.2 Select 样式的
+// '&:hover, &:focus-within' 与 '@media(hover:none)'：指针悬停在触发器上、
+// 触发器内持有键盘焦点，或设备本就不能悬停（手机 / 触屏，即 CSS 的
+// hover: none）时显示。MyGo 在触屏上不产生悬停态，只看 Hovered() 会让清除
+// 按钮在手机上永远无法点到。
+func selectClearVisible(c *ui.Context, trigger ui.Element) bool {
+	return trigger.Hovered() || trigger.FocusWithin() || !c.Preferences().Hover()
+}
 
 // AriaLabel 无障碍标签（antd aria-label）：输入框与无文字控件（Switch 等）的朗读名。
 func AriaLabel(s string) ControlOption { return func(c *controlConfig) { c.label = s } }

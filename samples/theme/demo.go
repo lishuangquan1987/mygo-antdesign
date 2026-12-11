@@ -44,10 +44,9 @@ func Demo() samples.WidgetDemo {
 			},
 			{
 				Title:       "预设色板 PresetColor",
-				Description: "PresetColor 按当前主题返回预设色基色（暗色主题下紫 / 幻蓝 / 青的基色与亮色不同）。",
-				Code:        samples.Extract(demoSrc, "preset"),
-				View:        PresetDemo,
-				Page:        "Theme",
+				Description: "PresetColor 按当前主题返回预设色基色（暗色主题下紫 / 幻蓝 / 青的基色与亮色不同）。", Code: samples.Extract(demoSrc, "preset"),
+				View: PresetDemo,
+				Page: "Theme",
 			},
 			{
 				Title:       "Locale 文案替换",
@@ -127,7 +126,8 @@ func PresetDemo(c *ui.Context) {
 		p    ant.Preset
 	}{
 		{"蓝", ant.PresetBlue}, {"红", ant.PresetRed}, {"绿", ant.PresetGreen},
-		{"金", ant.PresetGold}, {"紫", ant.PresetPurple}, {"幻蓝", ant.PresetGeekblue}, {"青", ant.PresetCyan},
+		{"金", ant.PresetGold}, {"紫", ant.PresetPurple}, {"幻蓝", ant.PresetGeekblue},
+		{"青", ant.PresetCyan}, {"洋红", ant.PresetMagenta},
 	}
 	row.Children(func() {
 		for _, pr := range presets {

@@ -84,8 +84,8 @@ func SelectSearch(c *ui.Context, selected *string, options []string, opts ...Con
 		} else {
 			arrowColor = internal.TextDisabled(t)
 		}
-		// 清除按钮（antd allowClear）：有选中项且悬停时出现，替代下拉箭头。
-		if cfg.allowClear && *selected != "" && !cfg.disabled && frame.Hovered() {
+		// 清除按钮（antd allowClear）：有选中项且悬停 / 聚焦 / 触屏上出现，替代下拉箭头。
+		if cfg.allowClear && *selected != "" && !cfg.disabled && selectClearVisible(c, frame) {
 			clearControl(c, t, func() {
 				*selected = ""
 				*query = ""

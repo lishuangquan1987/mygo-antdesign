@@ -28,3 +28,4 @@ packaging/out/
 # visual-audit 审查截图（.workbuddy/skills/visual-audit）
 images/
 .audit/
+.mygopreview/

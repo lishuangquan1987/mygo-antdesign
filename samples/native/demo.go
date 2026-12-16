@@ -446,7 +446,7 @@ func ScrollBothDemo(c *ui.Context) {
 func MarkdownSyntaxDemo(c *ui.Context) {
 	// 显式指定扩展：只开表格与删除线。默认 parser.Default 已含 GFM（表格、
 	// 任务列表等）+ 脚注 + 数学 + 告示 + 提及 + 引用，比这里更宽。
-	ant.Markdown(c, "| 控件 | 状态 |\n| --- | --- |\n| Button | ✅ |\n| Table | ✅ |\n\n~~已废弃~~",
+	ant.Markdown(c, "| 控件 | 状态 |\n| --- | --- |\n| Button | 完成 |\n| Table | 完成 |\n\n~~已废弃~~",
 		ant.MarkdownSyntax(parser.ExtTables|parser.ExtStrikethrough))
 }
 

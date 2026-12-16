@@ -4,7 +4,7 @@
 > 官方 1291 个可对照 demo，本仓库现有 106 个示例，缺口 1085。本文件把缺口排成可执行的批次。
 >
 > **状态（1.0 定稿）**：本计划已执行完毕；文中「99 个控件页 / N 个示例」是编制时的快照，
-> 1.0 发布时为 100 个控件页 / 14 个分组 / 352 个片段（以 `docs/design/07-samples-gallery.md` 为准）。
+> 1.0 发布时为 100 个控件页 / 14 个分组 / 353 个片段（以 `docs/design/07-samples-gallery.md` 为准）。
 > 表中的控件页名亦为编制时的旧名（`Splitter*` / `Hyperlink` / `AutoComplete` / `DatePicker` 等），
 > 1.0 定稿改名后的对照见 `docs/design/08-migration.md` §6。
 

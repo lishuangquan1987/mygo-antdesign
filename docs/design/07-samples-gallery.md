@@ -2,7 +2,7 @@
 
 > 对应需求：为**每一个控件**写示例，告诉别人怎么用，并展示不同主题、不同 size 的效果——像 WPF 的 MaterialDesignInXamlToolkit 示例程序那样，让人一眼看到每个控件的全部样子。
 >
-> 本文区分「已实现」与「规划」。当前实现：**100 个控件示例页**（14 个源分组 / 353 个片段聚合，每控件一页）+ 首页 + Gallery 侧栏（开始入口 / 分类 / 搜索 / 计数）+ 卡片流（代码复制 + `ui/editor` 只读代码视图）+ 控制条（主题/密度/尺寸/字号/品牌色/对比）+ 4 张 Gallery 级基线 + 1560 张逐示例基线（4 组合）。
+> 本文区分「已实现」与「规划」。当前实现：**100 个控件示例页**（14 个源分组 / 353 个片段聚合，每控件一页）+ 首页 + Gallery 侧栏（开始入口 / 分类 / 搜索 / 计数）+ 卡片流（代码复制 + `ui/editor` 只读代码视图）+ 控制条（主题/密度/尺寸/字号/品牌色/对比）+ 4 张 Gallery 级基线 + 1412 张逐示例基线（4 组合）。
 
 ## 1. 目标与体验参照
 
@@ -172,7 +172,7 @@ go run ./tools/visualcheck -group 反馈 -theme dark -out .visualcheck
 go test ./gallery ./samples -count=1 -run 'TestGalleryBaselines|TestControlScreenshots'
 ```
 
-前置：Go 1.27.4+、桌面环境（Windows 10+/macOS 11+/X11 或 Wayland）；无需 cgo。发布时 CI 会为 5 个平台构建 Gallery 安装包并附加到对应 Release（见 `.github/workflows/release.yml`）。
+前置：Go 1.27.3+、桌面环境（Windows 10+/macOS 11+/X11 或 Wayland）；无需 cgo。发布时 CI 会为 5 个平台构建 Gallery 安装包并附加到对应 Release（见 `.github/workflows/release.yml`）。
 
 ## 6. 代码片段如何保证「真实不过时」
 
@@ -265,7 +265,7 @@ go run ./tools/visualcheck -group 数据展示 -theme compact
    - **固定时钟**（`ui.TesterOptions{Now}`）：加载指示器、骨架呼吸在固定时刻的像素是确定的，含动画的示例不再排除；MyGo 轻提示同屏最多 3 条（`toastLimit`），「Notify 通知样式」先点「信息」让它被挤出。
    - `tools/docsite` 从 PNG 头读实际尺寸写进 `<img width height>`，不再写死 480×360。
 
-> 早期文档写的 `docs/screenshots/<widget>-<variant>-<theme>-<density>.png` 与「每个示例 × 组合」**尚未实现**；当前只有 Gallery 级 3 张基线，且基线带平台属性。并排对比模式包含加载动画（`ui.Spinner`），逐帧像素不稳定，由交互测试覆盖。彻底解决需要固定字体（`ui.RegisterFont`）或按平台提交多套基线。
+> 早期文档写的 `docs/screenshots/<widget>-<variant>-<theme>-<density>.png` 形式已被逐示例基线取代；当前是 4 张 Gallery 级基线 + 1412 张逐示例基线，均带平台属性。并排对比模式包含加载动画（`ui.Spinner`），不进逐字节基线，由交互测试覆盖。
 >
 > 重建基线：删除 `samples/testdata/golden/*.png` 与 `manifest.json` 后跑 `go test ./gallery -run TestGalleryBaselines`（会在当前平台生成新基线）。
 >
@@ -290,7 +290,7 @@ go run ./tools/visualcheck -group 数据展示 -theme compact
 | --- | --- | --- |
 | M1 | Gallery 框架（侧栏/控制条/并排对比/代码视图）+ 基础控件示例 | ✅ |
 | M2 | 随控件开发同步补齐全部换肤控件的示例 | ✅ 100 个控件页（14 组 / 353 片段聚合），每控件一页 |
-| M3 | 全控件示例的四维覆盖审计 + 紧凑并排 + 截图基线全量生成 | ✅ 四维全局开关齐备（主题/密度/尺寸/字号）、密度并排、1560 张逐示例基线 |
+| M3 | 全控件示例的四维覆盖审计 + 紧凑并排 + 截图基线全量生成 | ✅ 四维全局开关齐备（主题/密度/尺寸/字号）、密度并排、1412 张逐示例基线 |
 | M4 | 缺口控件示例 + 文档嵌图 + 发布 | ✅ 缺口示例齐备；文档嵌图自动化见 docs/06 §10 |
 
 ## 11. 工作量补充估算
@@ -300,7 +300,7 @@ go run ./tools/visualcheck -group 数据展示 -theme compact
 | Gallery 框架（侧栏、控制条、并排对比、代码视图、搜索） | 6 | ✅ 全部完成 |
 | 示例注册表 + `go:embed` 片段提取工具 | 2 | ✅ |
 | 全控件示例编写（约 70 个控件 × 0.3） | 21 | ✅ 100 个控件页（14 组 / 353 片段聚合），对照 docs/10 checklist 全覆盖 |
-| 截图生成与文档嵌图联动 | 4 | ✅ Gallery 级 4 张 + 逐示例 1560 张基线 + README / 文档嵌图 |
+| 截图生成与文档嵌图联动 | 4 | ✅ Gallery 级 4 张 + 逐示例 1412 张基线 + README / 文档嵌图 |
 | **小计** | **约 33 人日** | |
 
 > 这部分工作并入 `06-development-plan.md` 的 WS-F，并计入每个控件的 DoD。示例不必等控件全部完成才写——**每个控件完成时立即配示例**，避免后期补写遗漏。

@@ -86,12 +86,14 @@ func TestDocsStatsUpToDate(t *testing.T) {
 	}
 }
 
-// countConstructors 统计「首参为 *ui.Context 的导出函数」——文档里「N 个控件
-// 构造函数」的口径（见 docs/design/02）。
+// countConstructors 统计 v2 的「N 个控件构造函数」：返回 ui.Element（List 为
+// *ui.ListElement[T, K]）的导出函数，另加 Message / Notify 消息系列（返回 string
+// 句柄，v1 口径即计入）；v1「首参为 *ui.Context」的口径在 v2 已不适用。
+// 详见 isConstructor（constructors_test.go）与 docs/design/15。
 // ant/ 包里不属于控件构造函数口径的文件：主题、图标与包内 helper。
 var nonWidgetFiles = map[string]bool{
 	"theme.go": true, "token.go": true, "preset.go": true, "bridge.go": true, "export.go": true,
-	"icon.go": true, "icons_gen.go": true, "variant.go": true, "doc.go": true,
+	"icon.go": true, "icons_gen.go": true, "variant.go": true, "palette.go": true, "doc.go": true,
 }
 
 func countConstructors(t *testing.T, dir string, skip map[string]bool) int {
@@ -112,19 +114,7 @@ func countConstructors(t *testing.T, dir string, skip map[string]bool) int {
 		}
 		for _, d := range f.Decls {
 			fn, ok := d.(*ast.FuncDecl)
-			if !ok || fn.Recv != nil || !fn.Name.IsExported() {
-				continue
-			}
-			if fn.Type.Params == nil || len(fn.Type.Params.List) == 0 {
-				continue
-			}
-			first := fn.Type.Params.List[0]
-			star, ok := first.Type.(*ast.StarExpr)
-			if !ok {
-				continue
-			}
-			sel, ok := star.X.(*ast.SelectorExpr)
-			if !ok || sel.Sel.Name != "Context" {
+			if !ok || !isConstructor(fn) {
 				continue
 			}
 			n++

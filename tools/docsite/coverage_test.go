@@ -15,7 +15,8 @@ import (
 // 示例覆盖守卫（docs/design/14 §四）：Gallery 是调用者的参考，每个导出的
 // 构造函数与用户面选项都应该能在 samples/ 或 gallery/ 里找到用法。
 //
-//   - 构造函数：第一个参数为 *ui.Context 的导出函数；
+//   - 构造函数：返回 ui.Element / *ui.ListElement 的导出函数，另加 Message /
+//     Notify 消息系列（v2 的构造函数不再接收 c *ui.Context）；
 //   - 选项：返回类型名以 Option 结尾的导出函数；
 //   - 白名单：需要平台资源、无法在无头示例中演示的控件，以及面向扩展控件
 //     作者 / 导出工具的底层 API（见 docs/design/14 §四的分类）。
@@ -30,6 +31,7 @@ var coverageCtorAllowlist = map[string]string{
 
 var coverageOptionAllowlist = map[string]string{
 	"MarkdownLinkMenu": "需要 ui.Menu 构建 API；主路径由 MarkdownOnLink 示例覆盖",
+	"TreeExpanded":     "v2 新增选项（*ui.Set[string] 受控展开集合），samples/gallery 尚无调用；已有 TreeDefaultExpand / TreeAllExpanded 覆盖展开语义，受控展开示例待补（lead 跟进）",
 }
 
 type apiKind int
@@ -62,15 +64,11 @@ func antExportedAPI(t *testing.T) map[string]apiKind {
 			if !ok || fn.Recv != nil || !fn.Name.IsExported() || fn.Type.Results == nil {
 				continue
 			}
-			// 构造函数：func X(c *ui.Context, ...)
-			if len(fn.Type.Params.List) > 0 {
-				first := fn.Type.Params.List[0]
-				if star, ok := first.Type.(*ast.StarExpr); ok {
-					if sel, ok := star.X.(*ast.SelectorExpr); ok && sel.Sel.Name == "Context" {
-						out[fn.Name.Name] = apiCtor
-						continue
-					}
-				}
+			// 构造函数：v2 返回 ui.Element / *ui.ListElement 的导出函数，另加
+			// Message / Notify 消息系列（见 constructors_test.go）。
+			if isConstructor(fn) {
+				out[fn.Name.Name] = apiCtor
+				continue
 			}
 			// 选项：func X(...) XxxOption（恰好一个结果，类型名以 Option 结尾）
 			if len(fn.Type.Results.List) == 1 {

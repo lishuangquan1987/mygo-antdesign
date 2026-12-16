@@ -9,6 +9,8 @@ import (
 	"testing"
 )
 
+// goBlock 匹配教程正文里的 ```go 围栏代码块；「v1.x 对照」小节的旧写法用
+// ```go-v1 围栏，不在这里编译（v1.x 依赖 MyGo v0.11.1，与 v2 的 MyGo 1.x 不兼容）。
 var goBlock = regexp.MustCompile("(?s)```go\n(.*?)```")
 
 // TestCodeBlocksCompile 把教程里每个 go 代码块放进独立的临时 module 编译，

@@ -128,7 +128,6 @@ func PlainDemo() {
 func Vertical() {
 	c := ui.Current()
 	t := c.Theme()
-	// TODO(mygo 1.0): .Gap(t.Space(1)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 	row := ui.Row().Style(s.Gap(t.Space(1)), s.Align(s.Center))
 	row.Children(func() {
 		ant.Button("新增", ant.ButtonText())

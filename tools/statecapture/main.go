@@ -95,12 +95,12 @@ func buttonSpecs() []spec {
 // inputSpecs Input：默认、禁用（label 作为布局锚点，placeholder 作为交互探针）。
 func inputSpecs() []spec {
 	view := func() {
-		v := ""
-		ant.TextInput(&v, ant.AriaLabel("邮箱"), ant.Placeholder("请输入邮箱"))
+		v := ui.NewSignal("")
+		ant.TextInput(v, ant.AriaLabel("邮箱"), ant.Placeholder("请输入邮箱"))
 	}
 	disabled := func() {
-		v := ""
-		ant.TextInput(&v, ant.AriaLabel("邮箱"), ant.Placeholder("禁用状态"), ant.Disabled(true))
+		v := ui.NewSignal("")
+		ant.TextInput(v, ant.AriaLabel("邮箱"), ant.Placeholder("禁用状态"), ant.Disabled(true))
 	}
 	return []spec{
 		{file: "input-default", label: "请输入邮箱", view: view},
@@ -152,20 +152,20 @@ func capture(s spec, tk *ant.AntToken, out string) int {
 		log.Printf("[跳过交互态] %s: 未找到文本 %q", s.file, s.label)
 		return n
 	}
-	x, y := r.X+r.W/2, r.Y+r.H/2
+	p := ui.Point{X: r.X + r.W/2, Y: r.Y + r.H/2}
 
-	tt.Move(x, y)
+	tt.MoveTo(p)
 	tt.Frame()
 	save(tt, filepath.Join(out, s.file+"-hover.png"))
 	n++
 
-	tt.Press(x, y)
+	tt.Press(p, 0)
 	tt.Frame()
 	save(tt, filepath.Join(out, s.file+"-pressed.png"))
 	n++
 	tt.CancelPress()
 
-	tt.ClickAt(x, y)
+	tt.ClickAt(p)
 	tt.Frame()
 	save(tt, filepath.Join(out, s.file+"-focus.png"))
 	n++

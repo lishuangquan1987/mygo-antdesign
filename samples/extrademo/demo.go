@@ -4,6 +4,7 @@ package extrademo
 import (
 	_ "embed"
 	"fmt"
+	"slices"
 	"strings"
 	"time"
 
@@ -314,8 +315,7 @@ func Demo() samples.WidgetDemo {
 // sample:tree
 func TreeDemo() {
 	col := ui.Column().Style(s.Width(s.Fill))
-	// TODO(mygo 1.0): ui.Local is gone: make the state in the component with ui.NewSignal, and clean up with ui.OnCleanup
-	picked := ui.Local(col, "ant.sample.ant.tree", func() string { return "" })
+	picked := ui.NewSignal("")
 	col.Children(func() {
 		nodes := []ant.TreeNode{
 			{Label: "src", Children: []ant.TreeNode{
@@ -332,10 +332,12 @@ func TreeDemo() {
 			{Label: "go.mod", Key: "gomod"},
 		}
 		ant.Tree(nodes, ant.TreeDefaultExpand(),
-			ant.TreeOnSelect(func(key string) { *picked = key }))
-		if *picked != "" {
-			ant.Tag("已选 "+*picked, ant.TagSuccess())
-		}
+			ant.TreeOnSelect(func(key string) { picked.Set(key) }))
+		ui.Dynamic(func() {
+			if key := picked.Get(); key != "" {
+				ant.Tag("已选 "+key, ant.TagSuccess())
+			}
+		})
 	})
 }
 
@@ -344,8 +346,7 @@ func TreeDemo() {
 // sample:cascader
 func CascaderDemo() {
 	col := ui.Column().Style(s.Width(s.Fill))
-	// TODO(mygo 1.0): ui.Local is gone: make the state in the component with ui.NewSignal, and clean up with ui.OnCleanup
-	region := ui.Local(col, "ant.sample.ant.cascader", func() []string { return nil })
+	region := ui.NewSignalFunc([]string(nil), slices.Equal)
 	col.Children(func() {
 		ant.Cascader(region, []ant.CascaderNode{
 			{Label: "浙江", Children: []ant.CascaderNode{
@@ -354,9 +355,11 @@ func CascaderDemo() {
 			}},
 			{Label: "广东", Children: []ant.CascaderNode{{Label: "广州"}}},
 		}, ant.Placeholder("请选择地区"))
-		if len(*region) > 0 {
-			ant.Tag(strings.Join(*region, " / "), ant.TagSuccess())
-		}
+		ui.Dynamic(func() {
+			if path := region.Get(); len(path) > 0 {
+				ant.Tag(strings.Join(path, " / "), ant.TagSuccess())
+			}
+		})
 	})
 }
 
@@ -365,8 +368,7 @@ func CascaderDemo() {
 // sample:treeselect
 func TreeSelectDemo() {
 	col := ui.Column().Style(s.Width(s.Fill))
-	// TODO(mygo 1.0): ui.Local is gone: make the state in the component with ui.NewSignal, and clean up with ui.OnCleanup
-	org := ui.Local(col, "ant.sample.ant.treeselect", func() string { return "" })
+	org := ui.NewSignal("")
 	col.Children(func() {
 		ant.TreeSelect(org, []ant.TreeNode{
 			{Label: "研发部", Key: "rd", Children: []ant.TreeNode{
@@ -375,9 +377,11 @@ func TreeSelectDemo() {
 			}},
 			{Label: "产品部", Key: "pm"},
 		}, ant.Placeholder("选择部门"))
-		if *org != "" {
-			ant.Tag("已选择："+*org, ant.TagSuccess())
-		}
+		ui.Dynamic(func() {
+			if v := org.Get(); v != "" {
+				ant.Tag("已选择："+v, ant.TagSuccess())
+			}
+		})
 	})
 }
 
@@ -386,19 +390,20 @@ func TreeSelectDemo() {
 // sample:upload
 func UploadDemo() {
 	col := ui.Column().Style(s.Width(s.Fill))
-	// TODO(mygo 1.0): ui.Local is gone: make the state in the component with ui.NewSignal, and clean up with ui.OnCleanup
-	count := ui.Local(col, "ant.sample.ant.upload", func() int { return 0 })
-	files := ui.Local(col, "ant.sample.ant.upload.files", func() []ant.UploadFile { return nil })
+	count := ui.NewSignal(0)
+	files := ui.NewSignalFunc([]ant.UploadFile(nil), slices.Equal)
 	col.Children(func() {
 		// 只接受图片与 PDF，最多 3 个（超出部分被忽略）。
 		ant.Upload(files, ant.UploadMultiple(),
 			ant.UploadAcceptHint("PNG / JPG / PDF"),
 			ant.UploadExtensions([]string{"png", "jpg", "pdf"}),
 			ant.UploadMaxCount(3),
-			ant.UploadOnChange(func(files []ant.UploadFile) { *count = len(files) }))
-		if *count > 0 {
-			ant.TextMuted("已选择文件（见列表）")
-		}
+			ant.UploadOnChange(func(files []ant.UploadFile) { count.Set(len(files)) }))
+		ui.Dynamic(func() {
+			if count.Get() > 0 {
+				ant.TextMuted("已选择文件（见列表）")
+			}
+		})
 	})
 }
 
@@ -407,8 +412,7 @@ func UploadDemo() {
 // sample:transfer
 func TransferDemo() {
 	col := ui.Column().Style(s.Width(s.Fill))
-	// TODO(mygo 1.0): ui.Local is gone: make the state in the component with ui.NewSignal, and clean up with ui.OnCleanup
-	right := ui.Local(col, "ant.sample.ant.transfer", func() []string { return []string{"b"} })
+	right := ui.NewSignalFunc([]string{"b"}, slices.Equal)
 	col.Children(func() {
 		items := []ant.TransferItem{
 			{Key: "a", Label: "列表项 A"},
@@ -427,7 +431,6 @@ func TransferDemo() {
 func CarouselDemo() {
 	c := ui.Current()
 	t := c.Theme()
-	// TODO(mygo 1.0): .Gap(t.Space(5)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 	col := ui.Column().Style(s.Width(s.Fill), s.Gap(t.Space(5)))
 	col.Children(func() {
 		// 箭头 + 圆点 + 3 秒自动播放（系统偏好「减少动态」时自动暂停）。
@@ -439,11 +442,9 @@ func CarouselDemo() {
 			ant.CarouselArrows(),
 			ant.CarouselDots(true),
 			ant.CarouselAutoplay(3*time.Second))
-		// TODO(mygo 1.0): .Gap(t.Space(5)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 		row := ui.Row().Style(s.Gap(t.Space(5)), s.Align(s.Center))
 		row.Children(func() {
 			ant.QRCode("https://github.com/lishuangquan1987/mygo-antdesign", ant.QRCodeSizeDIP(88))
-			// TODO(mygo 1.0): .Gap(t.Space(1)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 			info := ui.Column().Style(s.Gap(t.Space(1)))
 			info.Children(func() {
 				ant.Title("扫码访问项目仓库", ant.H5)
@@ -458,10 +459,7 @@ func CarouselDemo() {
 // sample:cascaderdisabled
 func CascaderDisabledDemo() {
 	col := ui.Column().Style(s.Width(s.Fill))
-	// TODO(mygo 1.0): ui.Local is gone: make the state in the component with ui.NewSignal, and clean up with ui.OnCleanup
-	region := ui.Local(col, "ant.sample.ant.dis.cascader", func() []string {
-		return []string{"浙江", "杭州"}
-	})
+	region := ui.NewSignalFunc([]string{"浙江", "杭州"}, slices.Equal)
 	col.Children(func() {
 		ant.Cascader(region, []ant.CascaderNode{
 			{Label: "浙江", Children: []ant.CascaderNode{
@@ -478,8 +476,7 @@ func CascaderDisabledDemo() {
 // sample:treeselectdisabled
 func TreeSelectDisabledDemo() {
 	col := ui.Column().Style(s.Width(s.Fill))
-	// TODO(mygo 1.0): ui.Local is gone: make the state in the component with ui.NewSignal, and clean up with ui.OnCleanup
-	org := ui.Local(col, "ant.sample.ant.dis.treeselect", func() string { return "fe" })
+	org := ui.NewSignal("fe")
 	col.Children(func() {
 		ant.TreeSelect(org, []ant.TreeNode{
 			{Label: "研发部", Key: "rd", Children: []ant.TreeNode{
@@ -496,7 +493,6 @@ func TreeSelectDisabledDemo() {
 // sample:tagstatus
 func TagStatusDemo() {
 	c := ui.Current()
-	// TODO(mygo 1.0): .Gap(c.Theme().Space(2)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 	row := ui.Row().Style(s.Gap(c.Theme().Space(2)), s.Wrap(true))
 	row.Children(func() {
 		ant.Tag("成功", ant.TagSuccess())
@@ -512,8 +508,7 @@ func TagStatusDemo() {
 func RateReadonlyDemo() {
 	// FillWidth 与评分页首个示例对齐（星级左对齐，不居中）。
 	col := ui.Column().Style(s.Width(s.Fill))
-	// TODO(mygo 1.0): ui.Local is gone: make the state in the component with ui.NewSignal, and clean up with ui.OnCleanup
-	score := ui.Local(col, "ant.sample.ant.ratereadonly", func() int { return 3 })
+	score := ui.NewSignal(3)
 	col.Children(func() {
 		ant.Rating(score, ant.Disabled(true))
 	})
@@ -524,13 +519,12 @@ func RateReadonlyDemo() {
 // sample:sliderstep
 func SliderStepDemo() {
 	col := ui.Column().Style(s.Width(s.Fill))
-	// TODO(mygo 1.0): ui.Local is gone: make the state in the component with ui.NewSignal, and clean up with ui.OnCleanup
-	v := ui.Local(col, "ant.sample.ant.sliderstep", func() float64 { return 30 })
+	v := ui.NewSignal(30.0)
 	col.Children(func() {
 		// NumberStep：取值按步长吸附；SliderMarks：在滑轨下方标出刻度
 		// （吸附与刻度是两件事，需分别声明）。
 		ant.Slider(v, ant.NumberStep(10),
-			ant.SliderMarks(map[float64]string{0: "0", 30: "30", 100: "100"})).FillWidth()
+			ant.SliderMarks(map[float64]string{0: "0", 30: "30", 100: "100"})).Style(s.Width(s.Fill))
 	})
 }
 
@@ -539,8 +533,7 @@ func SliderStepDemo() {
 // sample:togglegroupdisabled
 func ToggleGroupDisabledDemo() {
 	col := ui.Column()
-	// TODO(mygo 1.0): ui.Local is gone: make the state in the component with ui.NewSignal, and clean up with ui.OnCleanup
-	sel := ui.Local(col, "ant.sample.ant.tgdis", func() int { return 1 })
+	sel := ui.NewSignal(1)
 	col.Children(func() {
 		ant.ToggleGroup(sel, []string{"左", "中", "右"}, ant.Disabled(true))
 	})
@@ -552,11 +545,9 @@ func ToggleGroupDisabledDemo() {
 func ToggleDisabledDemo() {
 	c := ui.Current()
 	col := ui.Column()
-	// TODO(mygo 1.0): ui.Local is gone: make the state in the component with ui.NewSignal, and clean up with ui.OnCleanup
-	on := ui.Local(col, "ant.sample.ant.tgdon", func() bool { return true })
-	off := ui.Local(col, "ant.sample.ant.tgdoff", func() bool { return false })
+	on := ui.NewSignal(true)
+	off := ui.NewSignal(false)
 	col.Children(func() {
-		// TODO(mygo 1.0): .Gap(c.Theme().Space(2)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 		row := ui.Row().Style(s.Gap(c.Theme().Space(2)))
 		row.Children(func() {
 			ant.Toggle(on, "B", ant.Disabled(true))
@@ -570,8 +561,7 @@ func ToggleDisabledDemo() {
 // sample:colorwell
 func ColorWellDemo() {
 	col := ui.Column()
-	// TODO(mygo 1.0): ui.Local is gone: make the state in the component with ui.NewSignal, and clean up with ui.OnCleanup
-	colr := ui.Local(col, "ant.sample.ant.colorwell", func() s.Color { return s.Palette.Accent }) // 初始值取主题主色：暗色 / 切换品牌色时跟随
+	colr := ui.NewSignal(s.Palette.Accent) // 初始值取主题主色：暗色 / 切换品牌色时跟随
 	col.Children(func() {
 		ant.ColorPicker(colr)
 	})
@@ -582,8 +572,7 @@ func ColorWellDemo() {
 // sample:colorpanel
 func ColorPanelDemo() {
 	col := ui.Column().Style(s.Width(s.Fill))
-	// TODO(mygo 1.0): ui.Local is gone: make the state in the component with ui.NewSignal, and clean up with ui.OnCleanup
-	colr := ui.Local(col, "ant.sample.ant.colorpanel", func() s.Color { return s.Hex("#722ed1") })
+	colr := ui.NewSignal(s.Hex("#722ed1"))
 	col.Children(func() {
 		// 面板宽度固定（240px），靠左放置：与同页其它示例共用左对齐基准。
 		row := ui.Row().Style(s.Width(s.Fill))
@@ -596,8 +585,7 @@ func ColorPanelDemo() {
 // sample:decimalrange
 func DecimalDemo() {
 	col := ui.Column().Style(s.Width(s.Fill))
-	// TODO(mygo 1.0): ui.Local is gone: make the state in the component with ui.NewSignal, and clean up with ui.OnCleanup
-	v := ui.Local(col, "ant.sample.ant.decimal", func() string { return "1.50" })
+	v := ui.NewSignal("1.50")
 	col.Children(func() {
 		ant.DecimalInput(v, ant.DecimalBounds("0", "9.99", "0.01"))
 	})
@@ -627,7 +615,6 @@ func TableSortDemo() {
 // sample:qrlong
 func QRCodeLongDemo() {
 	c := ui.Current()
-	// TODO(mygo 1.0): .Gap(c.Theme().Space(6)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 	row := ui.Row().Style(s.Gap(c.Theme().Space(6)), s.Wrap(true), s.Align(s.Center))
 	row.Children(func() {
 		ant.QRCode("https://ant.design/components/qr-code-cn")
@@ -640,15 +627,13 @@ func QRCodeLongDemo() {
 // sample:tableselect
 func TableSelectDemo() {
 	col := ui.Column().Style(s.Width(s.Fill))
-	// TODO(mygo 1.0): ui.Local is gone: make the state in the component with ui.NewSignal, and clean up with ui.OnCleanup
-	// TODO(mygo 1.0): ui.Selection is gone: a multiple selection is a *ui.Set[K] (ui.NewSet[K]()) given to the collection's .SelectMany, one row a *ui.Signal[K] given to .Select
-	sel := ui.Local(col, "ant.sample.ant.tablesel", func() ui.Selection[int] { return ui.Selection[int]{} })
+	sel := ui.NewSet[int]()
 	col.Children(func() {
 		ant.Table(
 			[]ant.TableColumn{{Title: "部门"}, {Title: "人数", Width: 96}},
 			[][]string{{"平台研发", "32"}, {"产品设计", "12"}, {"质量保障", "8"}},
 			ant.TableSelection(sel))
-		ui.Textf("已选 %d 行", sel.Len()).Style(s.TextColor(s.Palette.TextMuted))
+		ui.Text(func() string { return fmt.Sprintf("已选 %d 行", sel.Len()) }).Style(s.TextColor(s.Palette.TextMuted))
 	})
 }
 
@@ -657,7 +642,6 @@ func TableSelectDemo() {
 // sample:badgenum
 func BadgeNumDemo() {
 	c := ui.Current()
-	// TODO(mygo 1.0): .Gap(c.Theme().Space(6)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 	row := ui.Row().Style(s.Gap(c.Theme().Space(6)), s.Align(s.Center))
 	row.Children(func() {
 		ant.Badge(5, func() { ant.Button("收件箱") })
@@ -683,8 +667,7 @@ func Carousel2Demo() {
 // sample:transfer2
 func Transfer2Demo() {
 	col := ui.Column().Style(s.Width(s.Fill))
-	// TODO(mygo 1.0): ui.Local is gone: make the state in the component with ui.NewSignal, and clean up with ui.OnCleanup
-	right := ui.Local(col, "ant.sample.ant.transfer2", func() []string { return nil })
+	right := ui.NewSignalFunc([]string(nil), slices.Equal)
 	col.Children(func() {
 		ant.Transfer(right, []ant.TransferItem{
 			{Key: "x", Label: "候选项 X"},
@@ -701,7 +684,6 @@ func TableSizeDemo() {
 	c := ui.Current()
 	cols := []ant.TableColumn{{Title: "部门"}, {Title: "人数", Width: 88}}
 	rows := [][]string{{"平台研发", "32"}, {"产品设计", "12"}}
-	// TODO(mygo 1.0): .Gap(c.Theme().Space(3)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 	col := ui.Column().Style(s.Width(s.Fill), s.Gap(c.Theme().Space(3)))
 	col.Children(func() {
 		ant.Table(cols, rows, ant.TableSize(ant.Small))
@@ -730,8 +712,7 @@ func TableBorderedDemo() {
 func TreeDefaultDemo() {
 	col := ui.Column().Style(s.Width(s.Fill))
 	// TreeSelected 绑定选中节点：点击即高亮（主色浅底 + 主色文字）。
-	// TODO(mygo 1.0): ui.Local is gone: make the state in the component with ui.NewSignal, and clean up with ui.OnCleanup
-	sel := ui.Local(col, "ant.sample.tree.selected", func() string { return "fe" })
+	sel := ui.NewSignal("fe")
 	col.Children(func() {
 		ant.Tree([]ant.TreeNode{
 			{Label: "研发中心", Key: "rd", Children: []ant.TreeNode{
@@ -748,16 +729,13 @@ func TreeDefaultDemo() {
 // sample:treecontrolled
 func TreeControlledDemo() {
 	c := ui.Current()
-	// TODO(mygo 1.0): .Gap(c.Theme().Space(3)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 	col := ui.Column().Style(s.Width(s.Fill), s.Gap(c.Theme().Space(3)))
-	// TODO(mygo 1.0): ui.Local is gone: make the state in the component with ui.NewSignal, and clean up with ui.OnCleanup
-	allOpen := ui.Local(col, "ant.sample.ant.treeopen", func() bool { return false })
+	allOpen := ui.NewSignal(false)
 	col.Children(func() {
-		// TODO(mygo 1.0): .Gap(c.Theme().Space(2)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 		row := ui.Row().Style(s.Gap(c.Theme().Space(2)), s.Align(s.Center))
 		row.Children(func() {
-			ant.Button("展开全部", ant.OnClick(func() { *allOpen = true }))
-			ant.Button("折叠全部", ant.OnClick(func() { *allOpen = false }))
+			ant.Button("展开全部", ant.OnClick(func() { allOpen.Set(true) }))
+			ant.Button("折叠全部", ant.OnClick(func() { allOpen.Set(false) }))
 		})
 		ant.Tree([]ant.TreeNode{
 			{Label: "后端服务", Key: "svc", Children: []ant.TreeNode{
@@ -778,8 +756,7 @@ func TreeControlledDemo() {
 // sample:uploadmulti
 func UploadMultiDemo() {
 	col := ui.Column().Style(s.Width(s.Fill))
-	// TODO(mygo 1.0): ui.Local is gone: make the state in the component with ui.NewSignal, and clean up with ui.OnCleanup
-	files := ui.Local(col, "ant.sample.ant.uploadmulti", func() []ant.UploadFile { return nil })
+	files := ui.NewSignalFunc([]ant.UploadFile(nil), slices.Equal)
 	col.Children(func() {
 		ant.Upload(files,
 			ant.UploadMultiple(),
@@ -799,8 +776,7 @@ func UploadMultiDemo() {
 // sample:uploadhint
 func UploadHintDemo() {
 	col := ui.Column().Style(s.Width(s.Fill))
-	// TODO(mygo 1.0): ui.Local is gone: make the state in the component with ui.NewSignal, and clean up with ui.OnCleanup
-	files := ui.Local(col, "ant.sample.ant.uploadhint", func() []ant.UploadFile { return nil })
+	files := ui.NewSignalFunc([]ant.UploadFile(nil), slices.Equal)
 	col.Children(func() {
 		ant.Upload(files,
 			ant.UploadAcceptHint("PDF"),
@@ -815,8 +791,7 @@ func UploadHintDemo() {
 // sample:transfersearch
 func TransferSearchDemo() {
 	col := ui.Column().Style(s.Width(s.Fill))
-	// TODO(mygo 1.0): ui.Local is gone: make the state in the component with ui.NewSignal, and clean up with ui.OnCleanup
-	right := ui.Local(col, "ant.sample.ant.trsearch", func() []string { return []string{"b"} })
+	right := ui.NewSignalFunc([]string{"b"}, slices.Equal)
 	col.Children(func() {
 		ant.Transfer(right, []ant.TransferItem{
 			{Key: "a", Label: "权限 A"},
@@ -832,8 +807,7 @@ func TransferSearchDemo() {
 // sample:transfertitles
 func TransferTitlesDemo() {
 	col := ui.Column().Style(s.Width(s.Fill))
-	// TODO(mygo 1.0): ui.Local is gone: make the state in the component with ui.NewSignal, and clean up with ui.OnCleanup
-	right := ui.Local(col, "ant.sample.ant.trtitles", func() []string { return nil })
+	right := ui.NewSignalFunc([]string(nil), slices.Equal)
 	col.Children(func() {
 		ant.Transfer(right, []ant.TransferItem{
 			{Key: "a", Label: "候选人 A"},
@@ -847,8 +821,7 @@ func TransferTitlesDemo() {
 // sample:transferdisabled
 func TransferDisabledDemo() {
 	col := ui.Column().Style(s.Width(s.Fill))
-	// TODO(mygo 1.0): ui.Local is gone: make the state in the component with ui.NewSignal, and clean up with ui.OnCleanup
-	right := ui.Local(col, "ant.sample.ant.trdisabled", func() []string { return []string{"b"} })
+	right := ui.NewSignalFunc([]string{"b"}, slices.Equal)
 	col.Children(func() {
 		// Disabled 禁用整个穿梭框：行、搜索框与移动按钮都不可操作（antd disabled）。
 		ant.Transfer(right, []ant.TransferItem{
@@ -865,10 +838,7 @@ func TransferDisabledDemo() {
 func UploadInitialDemo() {
 	col := ui.Column().Style(s.Width(s.Fill))
 	// 文件列表由调用方持有：预置初始值只需给切片一个初值（antd defaultFileList）。
-	// TODO(mygo 1.0): ui.Local is gone: make the state in the component with ui.NewSignal, and clean up with ui.OnCleanup
-	files := ui.Local(col, "ant.sample.ant.uploadinitial", func() []ant.UploadFile {
-		return []ant.UploadFile{{Name: "设计规范.pdf"}, {Name: "封面图.png"}}
-	})
+	files := ui.NewSignalFunc([]ant.UploadFile{{Name: "设计规范.pdf"}, {Name: "封面图.png"}}, slices.Equal)
 	col.Children(func() {
 		ant.Upload(files,
 			ant.UploadHint("拖拽或点击继续添加"),
@@ -902,10 +872,7 @@ func TableFixedDemo() {
 // sample:uploadpicture
 func UploadPictureDemo() {
 	col := ui.Column().Style(s.Width(s.Fill))
-	// TODO(mygo 1.0): ui.Local is gone: make the state in the component with ui.NewSignal, and clean up with ui.OnCleanup
-	files := ui.Local(col, "ant.sample.ant.uploadpicture", func() []ant.UploadFile {
-		return []ant.UploadFile{{Name: "封面.png"}, {Name: "详情.jpg"}}
-	})
+	files := ui.NewSignalFunc([]ant.UploadFile{{Name: "封面.png"}, {Name: "详情.jpg"}}, slices.Equal)
 	col.Children(func() {
 		ant.Upload(files,
 			ant.UploadPictureCard(),
@@ -955,7 +922,6 @@ func TablePageDemo() {
 
 // sample:tabletree
 func TableTreeDemo() {
-	c := ui.Current()
 	cols := []ant.TableColumn{{Title: "名称"}, {Title: "大小", Width: 90, Align: s.End}}
 	rows := [][]string{
 		{"src", ""},
@@ -969,27 +935,23 @@ func TableTreeDemo() {
 		ant.Table(cols, rows, ant.TableRender(func(row, col int) ui.Element {
 			c := ui.Current()
 			if col != 0 {
-				// TODO(mygo 1.0): .FontSize(c.Theme().FontSize) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.FontSize(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 				return ui.Text(rows[row][col]).Style(s.TextColor(s.Palette.Text), s.FontSize(c.Theme().FontSize))
 			}
 			isBranch := rows[row][1] == ""
 			name := strings.TrimLeft(rows[row][0], " ")
 			indent := len(rows[row][0]) - len(name)
-			// TODO(mygo 1.0): .Gap(c.Theme().Space(1)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-			box := ui.Row().Style(s.Align(s.Center), s.Gap(c.Theme().Space(1)))
+			attrs := []s.Attr{s.Align(s.Center), s.Gap(c.Theme().Space(1))}
 			// 子项按层级缩进（每级 24px），父项留出箭头位让名称左边缘对齐。
 			if indent > 0 {
-				// TODO(mygo 1.0): .Padding is an attribute now: put s.Padding(…) in the element's Style, given a signal or a function of the state
-				box.Padding(0, 0, 0, c.Theme().Space(6))
+				attrs = append(attrs, s.Padding(0, 0, 0, c.Theme().Space(6)))
 			} else {
-				// TODO(mygo 1.0): .Padding is an attribute now: put s.Padding(…) in the element's Style, given a signal or a function of the state
-				box.Padding(0, 0, 0, c.Theme().Space(0.5))
+				attrs = append(attrs, s.Padding(0, 0, 0, c.Theme().Space(0.5)))
 			}
+			box := ui.Row().Style(attrs...)
 			box.Children(func() {
 				if isBranch {
 					ant.Icon(ant.Down, ant.IconSizeDIP(c.Theme().Space(3)), ant.IconColor(s.Palette.TextMuted))
 				}
-				// TODO(mygo 1.0): .FontSize(c.Theme().FontSize) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.FontSize(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 				ui.Text(name).Style(s.TextColor(s.Palette.Text), s.FontSize(c.Theme().FontSize))
 			})
 			return box
@@ -1033,9 +995,7 @@ func TableSummaryDemo() {
 		ant.Table(cols, rows, ant.TableSummary(func() {
 			row := ui.Row().Style(s.Width(s.Fill), s.Justify(s.SpaceBetween))
 			row.Children(func() {
-				// TODO(mygo 1.0): .FontSize(c.Theme().FontSize) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.FontSize(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 				ui.Text("合计").Style(s.TextColor(s.Palette.Text), s.FontWeight(600), s.FontSize(c.Theme().FontSize))
-				// TODO(mygo 1.0): .FontSize(c.Theme().FontSize) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.FontSize(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 				ui.Text("17,600").Style(s.TextColor(s.Palette.Text), s.FontWeight(600), s.FontSize(c.Theme().FontSize))
 			})
 		}))
@@ -1056,17 +1016,14 @@ func TableSelPageDemo() {
 			"在职",
 		})
 	}
-	// TODO(mygo 1.0): .Gap(c.Theme().Space(1)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 	col := ui.Column().Style(s.Width(s.Fill), s.Gap(c.Theme().Space(1)))
-	// TODO(mygo 1.0): ui.Local is gone: make the state in the component with ui.NewSignal, and clean up with ui.OnCleanup
-	// TODO(mygo 1.0): ui.Selection is gone: a multiple selection is a *ui.Set[K] (ui.NewSet[K]()) given to the collection's .SelectMany, one row a *ui.Signal[K] given to .Select
-	sel := ui.Local(col, "ant.sample.ant.tableselp.sel", func() ui.Selection[int] { return ui.Selection[int]{} })
-	page := ui.Local(col, "ant.sample.ant.tableselp.page", func() int { return 1 })
+	sel := ui.NewSet[int]()
+	page := ui.NewSignal(1)
 	col.Children(func() {
 		ant.Table(cols, rows,
 			ant.TableSelection(sel),
 			ant.TablePageSize(3), ant.TableCurrent(page))
-		ui.Textf("已选 %d 人", sel.Len()).Style(s.TextColor(s.Palette.TextMuted))
+		ui.Text(func() string { return fmt.Sprintf("已选 %d 人", sel.Len()) }).Style(s.TextColor(s.Palette.TextMuted))
 	})
 }
 
@@ -1076,36 +1033,43 @@ func TableSelPageDemo() {
 func CarouselCurrentDemo() {
 	c := ui.Current()
 	col := ui.Column().Style(s.Width(s.Fill))
-	// TODO(mygo 1.0): ui.Local is gone: make the state in the component with ui.NewSignal, and clean up with ui.OnCleanup
-	cur := ui.Local(col, "ant.sample.ant.carouselcur", func() int { return 0 })
+	cur := ui.NewSignal(0)
 	pages := []func(){
 		func() { ant.Title("第一页", ant.H4) },
 		func() { ant.Title("第二页", ant.H4) },
 		func() { ant.Title("第三页", ant.H4) },
 	}
 	col.Children(func() {
-		// 页码由调用方持有：按钮直接改 *cur 即可切页；CarouselOnChange 报告用户切页。
+		// 页码由调用方持有：按钮直接改 cur 即可切页；CarouselOnChange 报告用户切页。
 		// 已在首页 / 末页时对应按钮置灰，避免点了没有反应。
-		prev := []ant.ControlOption{ant.OnClick(func() {
-			if *cur > 0 {
-				*cur--
+		// 禁用态由当前页决定，用 ui.Dynamic 随页码信号重建这一行按钮。
+		ui.Dynamic(func() {
+			prev := []ant.ControlOption{ant.OnClick(func() {
+				cur.Update(func(n int) int {
+					if n > 0 {
+						return n - 1
+					}
+					return n
+				})
+			})}
+			if cur.Get() == 0 {
+				prev = append(prev, ant.Disabled(true))
 			}
-		})}
-		if *cur == 0 {
-			prev = append(prev, ant.Disabled(true))
-		}
-		next := []ant.ControlOption{ant.OnClick(func() {
-			if *cur < len(pages)-1 {
-				*cur++
+			next := []ant.ControlOption{ant.OnClick(func() {
+				cur.Update(func(n int) int {
+					if n < len(pages)-1 {
+						return n + 1
+					}
+					return n
+				})
+			})}
+			if cur.Get() == len(pages)-1 {
+				next = append(next, ant.Disabled(true))
 			}
-		})}
-		if *cur == len(pages)-1 {
-			next = append(next, ant.Disabled(true))
-		}
-		// TODO(mygo 1.0): .Gap(c.Theme().Space(2)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-		ui.Row().Style(s.Gap(c.Theme().Space(2))).Children(func() {
-			ant.Button("上一页", prev...)
-			ant.Button("下一页", next...)
+			ui.Row().Style(s.Gap(c.Theme().Space(2))).Children(func() {
+				ant.Button("上一页", prev...)
+				ant.Button("下一页", next...)
+			})
 		})
 		ant.Carousel(pages, ant.CarouselCurrent(cur), ant.CarouselHeight(16),
 			ant.CarouselOnChange(func(i int) { ant.Message(fmt.Sprintf("切到第 %d 页", i+1)) }))

@@ -1,6 +1,6 @@
 // Package typography 提供 Typography 控件的示例。
 // 示例清单对齐 antd 6.7.2 Typography 文档：基本 / 标题组件 / 文本与超链接组件 /
-// 可复制 / 省略号。
+// 可复制 / 省略号 / 行内代码与代码块。
 package typography
 
 import (
@@ -47,7 +47,7 @@ func Demo() samples.WidgetDemo {
 			},
 			{
 				Title:       "可复制",
-				Description: "TextCopyable 在文本末尾提供复制按钮：悬停出现，点击复制并提示「复制成功」；TextCopyContent 可替换复制内容。",
+				Description: "TextCopyable 在文本末尾显示复制按钮（常显的次要色图标，悬停加深），点击复制并提示「复制成功」；TextCopyContent 可替换复制内容。",
 				Code:        samples.Extract(demoSrc, "copyable"),
 				View:        Copyable,
 				Page:        "Paragraph",
@@ -73,13 +73,11 @@ func Demo() samples.WidgetDemo {
 // sample:basic
 func Basic() {
 	c := ui.Current()
-	// TODO(mygo 1.0): .Gap(c.Theme().Space(4)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 	col := ui.Column().Style(s.Width(s.Fill), s.Gap(c.Theme().Space(4)))
 	col.Children(func() {
 		ant.Title("介绍", ant.H2)
 		ant.Paragraph("蚂蚁的企业级产品是一个庞大且复杂的体系，这类产品不仅量级巨大且功能复杂，而且变动和并发频繁。")
 		ant.Paragraph("我们提供设计资源文件（Sketch 与 Axure），来帮助业务快速设计出高质量的产品原型。", ant.TextStrong())
-		// TODO(mygo 1.0): .Gap(c.Theme().Space(1)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 		row := ui.Row().Style(s.Gap(c.Theme().Space(1)), s.Align(s.Center))
 		row.Children(func() {
 			ant.Paragraph("按")
@@ -96,7 +94,6 @@ func Titles() {
 	// Gap(3)：对齐 antd 标题的 0.5em 下边距（16px 字号 → 8px；38px → 19px），
 	// 各级标题之间比默认 1 单位更接近 antd 文档的疏密。
 	c := ui.Current()
-	// TODO(mygo 1.0): .Gap(c.Theme().Space(3)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 	col := ui.Column().Style(s.Width(s.Fill), s.Gap(c.Theme().Space(3)))
 	col.Children(func() {
 		ant.Title("h1. Ant Design", ant.H1)
@@ -107,7 +104,6 @@ func Titles() {
 		// 标题与 Paragraph 共用文本属性：可复制、可单行省略（antd Title 同样支持）。
 		ant.Title("可复制的标题", ant.H4, ant.TextCopyable())
 		// 省略需要容器限宽：放进 240px 宽的列，标题按单行截断并显示省略号。
-		// TODO(mygo 1.0): .Width(c.Theme().Space(60)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Width(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 		narrow := ui.Column().Style(s.Width(c.Theme().Space(60)))
 		narrow.Children(func() {
 			ant.Title("超出容器宽度时单行省略的长标题，用于演示 TextEllipsis", ant.H4, ant.TextEllipsis(1))
@@ -120,7 +116,6 @@ func Titles() {
 // sample:texts
 func Texts() {
 	c := ui.Current()
-	// TODO(mygo 1.0): .Gap(c.Theme().Space(1)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 	col := ui.Column().Style(s.Width(s.Fill), s.Gap(c.Theme().Space(1)))
 	col.Children(func() {
 		ant.Paragraph("Ant Design（默认）")
@@ -132,13 +127,11 @@ func Texts() {
 		ant.Paragraph("Ant Design（危险）", ant.TextDanger())
 		ant.Paragraph("Ant Design（禁用）", ant.TextDisabled())
 		ant.Paragraph("Ant Design（标记）", ant.TextMarked())
-		// TODO(mygo 1.0): .Gap(c.Theme().Space(0.5)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 		row := ui.Row().Style(s.Gap(c.Theme().Space(0.5)), s.Align(s.Center))
 		row.Children(func() {
 			ant.Paragraph("Ant Design")
 			ant.Code("code")
 		})
-		// TODO(mygo 1.0): .Gap(c.Theme().Space(0.5)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 		row2 := ui.Row().Style(s.Gap(c.Theme().Space(0.5)), s.Align(s.Center))
 		row2.Children(func() {
 			ant.Paragraph("Ant Design")
@@ -157,7 +150,6 @@ func Texts() {
 // sample:copyable
 func Copyable() {
 	c := ui.Current()
-	// TODO(mygo 1.0): .Gap(c.Theme().Space(1)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 	col := ui.Column().Style(s.Width(s.Fill), s.Gap(c.Theme().Space(1)))
 	col.Children(func() {
 		ant.Paragraph("这是一段可复制的文本。", ant.TextCopyable())
@@ -172,7 +164,6 @@ func EllipsisDemo() {
 	c := ui.Current()
 	long := "Ant Design, a design language for background applications, is refined by Ant UED Team. " +
 		"Ant Design, a design language for background applications, is refined by Ant UED Team."
-	// TODO(mygo 1.0): .Gap(c.Theme().Space(2)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 	col := ui.Column().Style(s.Width(s.Fill), s.Gap(c.Theme().Space(2)))
 	col.Children(func() {
 		ant.Paragraph(long, ant.TextEllipsis(1))
@@ -187,16 +178,14 @@ func EllipsisDemo() {
 func CodeDemo() {
 	c := ui.Current()
 	t := c.Theme()
-	// TODO(mygo 1.0): .Gap(t.Space(2)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 	col := ui.Column().Style(s.Width(s.Fill), s.Gap(t.Space(2)))
 	col.Children(func() {
-		// TODO(mygo 1.0): .Gap(t.Space(1)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 		row := ui.Row().Style(s.Gap(t.Space(1)), s.Align(s.Center))
 		row.Children(func() {
 			ant.Paragraph("安装命令：")
 			ant.Code("go get github.com/lishuangquan1987/mygo-antdesign")
 		})
-		ant.CodeBlock("ant.Apply(c, ant.Light())\nant.Button(c, \"保存\", ant.Primary())")
+		ant.CodeBlock("ant.Apply(ant.Light())\nant.Button(\"保存\", ant.Primary())")
 	})
 }
 

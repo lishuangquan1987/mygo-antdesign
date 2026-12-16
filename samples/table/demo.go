@@ -113,13 +113,8 @@ func ComparatorDemo() {
 // sample:render
 func Render() {
 	col := ui.Column().Style(s.Width(s.Fill))
-	// TODO(mygo 1.0): ui.Local is gone: make the state in the component with ui.NewSignal, and clean up with ui.OnCleanup
-	// TODO(mygo 1.0): ui.Selection is gone: a multiple selection is a *ui.Set[K] (ui.NewSet[K]()) given to the collection's .SelectMany, one row a *ui.Signal[K] given to .Select
-	chosen := ui.Local(col, "ant.sample.table.render.chosen", func() ui.Selection[int] {
-		var sel ui.Selection[int]
-		sel.Add(0) // 初始选中首行，示例一进来就能看到选中态
-		return sel
-	})
+	chosen := ui.NewSet[int]()
+	chosen.Add(0) // 初始选中首行，示例一进来就能看到选中态
 	col.Children(func() {
 		rows := [][]string{
 			{"张三", "研发部", "在职"},
@@ -161,14 +156,10 @@ func TableOfDemo() {
 	}
 	cols := []ant.TableColumn{{Title: "姓名"}, {Title: "城市"}}
 	col := ui.Column().Style(s.Width(s.Fill))
-	// TODO(mygo 1.0): ui.Local is gone: make the state in the component with ui.NewSignal, and clean up with ui.OnCleanup
-	// TODO(mygo 1.0): ui.Selection is gone: a multiple selection is a *ui.Set[K] (ui.NewSet[K]()) given to the collection's .SelectMany, one row a *ui.Signal[K] given to .Select
-	chosen := ui.Local(col, "ant.sample.table.of", func() *ui.Selection[string] {
-		return new(ui.Selection[string])
-	})
+	chosen := ui.NewSet[string]()
 	col.Children(func() {
-		ant.TableOf(cols, rows, ant.TableSelectionOf(*chosen))
-		ui.Textf("已选 %d 行", (*chosen).Len()).Style(s.TextColor(s.Palette.TextMuted))
+		ant.TableOf(cols, rows, ant.TableSelectionOf(chosen))
+		ui.Text(func() string { return "已选 " + strconv.Itoa(chosen.Len()) + " 行" }).Style(s.TextColor(s.Palette.TextMuted))
 	})
 }
 

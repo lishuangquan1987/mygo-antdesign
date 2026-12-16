@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"image"
 	"image/color"
+	"slices"
 
 	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
@@ -397,7 +398,6 @@ func Demo() samples.WidgetDemo {
 // sample:tags
 func Tags() {
 	c := ui.Current()
-	// TODO(mygo 1.0): .Gap(c.Theme().Space(2)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 	row := ui.Row().Style(s.Gap(c.Theme().Space(2)), s.Wrap(true))
 	row.Children(func() {
 		ant.Tag("默认")
@@ -420,8 +420,6 @@ func BadgeDemo() {
 	// 顶部留出徽标一半高度的空隙：徽标是 Overlay 骑角绘制，
 	// 不留空隙会溢出卡片、叠到页头文字上。
 	c := ui.Current()
-	// TODO(mygo 1.0): .Gap(c.Theme().Space(6)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-	// TODO(mygo 1.0): .PaddingY(c.Theme().Space(3)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Padding(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 	row := ui.Row().Style(s.Gap(c.Theme().Space(6)), s.Align(s.Center), s.Padding(c.Theme().Space(3), 0, c.Theme().Space(3), 0))
 	row.Children(func() {
 		ant.Badge(5, func() { ant.Button("消息") })
@@ -435,7 +433,6 @@ func BadgeDemo() {
 // sample:badgestatus
 func BadgeStatusDemo() {
 	c := ui.Current()
-	// TODO(mygo 1.0): .Gap(c.Theme().Space(2)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 	col := ui.Column().Style(s.Gap(c.Theme().Space(2)))
 	col.Children(func() {
 		ant.BadgeStatus(ant.BadgeStatusSuccess, "运行中")
@@ -451,7 +448,6 @@ func BadgeStatusDemo() {
 // sample:avatar
 func AvatarDemo() {
 	c := ui.Current()
-	// TODO(mygo 1.0): .Gap(c.Theme().Space(3)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 	row := ui.Row().Style(s.Gap(c.Theme().Space(3)), s.Align(s.Center))
 	row.Children(func() {
 		// 三档尺寸（24 / 32 / 40）与圆 / 方形；默认灰底白字。
@@ -490,7 +486,6 @@ func EmptyResultDemo() {
 	t := c.Theme()
 	// 纵向堆叠：Row 内百分比宽度子元素会被压缩，标题被迫截断；
 	// 堆叠后每个 Result 占满整行宽度。
-	// TODO(mygo 1.0): .Gap(t.Space(4)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 	col := ui.Column().Style(s.Width(s.Fill), s.Gap(t.Space(4)))
 	col.Children(func() {
 		ant.Empty(ant.EmptyFooter(func() {
@@ -511,11 +506,9 @@ func EmptyResultDemo() {
 func SkeletonStatDemo() {
 	c := ui.Current()
 	t := c.Theme()
-	// TODO(mygo 1.0): .Gap(t.Space(4)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 	col := ui.Column().Style(s.Gap(t.Space(4)))
 	col.Children(func() {
 		ant.Skeleton(ant.SkeletonAvatar(), ant.SkeletonRows(3))
-		// TODO(mygo 1.0): .Gap(t.Space(6)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 		row := ui.Row().Style(s.Gap(t.Space(6)))
 		row.Children(func() {
 			ant.Statistic("销售额", 126560,
@@ -536,7 +529,6 @@ func DescTimelineDemo() {
 	// 紧凑间距：Descriptions + Timeline 合计高度需在预览面板内完整
 	// 展示（含末项），不留被底边截断的半行。描述 3 列压成单行，
 	// 时间轴 3 项，保证 800px 视口下完整收尾。
-	// TODO(mygo 1.0): .Gap(t.Space(1)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 	col := ui.Column().Style(s.Width(s.Fill), s.Gap(t.Space(1)))
 	col.Children(func() {
 		ant.Descriptions([]ant.DescriptionItem{
@@ -568,7 +560,6 @@ func StatisticFormatDemo() {
 		}
 		return fmt.Sprintf("%.1f %s", v, units[i])
 	}
-	// TODO(mygo 1.0): .Gap(t.Space(6)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 	row := ui.Row().Style(s.Gap(t.Space(6)))
 	row.Children(func() {
 		ant.Statistic("磁盘占用", 3565158.4, ant.StatisticFormatter(humanBytes))
@@ -596,13 +587,11 @@ func CollapseDemo() {
 func ListDemo() {
 	items := []string{"苹果", "香蕉", "橙子", "葡萄"}
 	host := ui.Column().Style(s.Width(s.Fill))
-	// TODO(mygo 1.0): ui.Local is gone: make the state in the component with ui.NewSignal, and clean up with ui.OnCleanup
-	// TODO(mygo 1.0): ui.ListState is gone: List takes items, a key and a row function; selection is a *ui.Signal[K] or a *ui.Set[K]
-	state := ui.Local(host, "ant.sample.display.list", func() ui.ListState { return ui.ListState{} })
-	chosen := ui.Local(host, "ant.sample.display.chosen", func() int { return -1 })
+	// 选中行由调用方的信号持有；空键不在列表里，表示初始未选。
+	chosen := ui.NewSignal("")
 	host.Children(func() {
-		ant.List(state, len(items), func(i int) {
-			ant.Paragraph(items[i])
+		ant.List(items, func(item string) string { return item }, func(item string, _ ui.ListRow) {
+			ant.Paragraph(item)
 		}, ant.ListSelected(chosen))
 	})
 }
@@ -619,7 +608,6 @@ func ImageDemo() {
 	if err != nil {
 		return
 	}
-	// TODO(mygo 1.0): .Gap(c.Theme().Space(4)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 	row := ui.Row().Style(s.Gap(c.Theme().Space(4)), s.Align(s.Center))
 	row.Children(func() {
 		ant.Image(svg, ant.ImageWidth(14))
@@ -632,13 +620,11 @@ func ImageDemo() {
 // sample:accordion
 func AccordionDemo() {
 	c := ui.Current()
-	// TODO(mygo 1.0): .Gap(c.Theme().Space(3)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 	host := ui.Column().Style(s.Width(s.Fill), s.Gap(c.Theme().Space(3)))
 	// 展开状态默认由控件自己保存，调用方不必声明。需要程序控制（如「全部
 	// 展开」按钮）时用 CollapsibleOpen 绑定自己的状态；只要初始展开，用
 	// CollapsibleDefaultOpen 即可。
-	// TODO(mygo 1.0): ui.Local is gone: make the state in the component with ui.NewSignal, and clean up with ui.OnCleanup
-	appAdvanced := ui.Local(host, "ant.sample.display.collapsible", func() bool { return true })
+	appAdvanced := ui.NewSignal(true)
 	host.Children(func() {
 		ant.Collapsible("高级设置（单个折叠块）", func() {
 			ant.Paragraph("带展开/收起动画，展开状态用 CollapsibleOpen 绑定后可由程序控制。")
@@ -667,20 +653,17 @@ func AccordionDemo() {
 // sample:masonry
 func MasonryDemo() {
 	c := ui.Current()
-	// TODO(mygo 1.0): .Gap(c.Theme().Space(3)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 	host := ui.Column().Style(s.Width(s.Fill), s.Gap(c.Theme().Space(3)))
-	// TODO(mygo 1.0): ui.Local is gone: make the state in the component with ui.NewSignal, and clean up with ui.OnCleanup
-	active := ui.Local(host, "ant.sample.display.anchor", func() string { return "intro" })
-	picked := ui.Local(host, "ant.sample.display.anchor.picked", func() string { return "" })
+	active := ui.NewSignal("intro")
+	picked := ui.NewSignal("")
 	host.Children(func() {
-		// TODO(mygo 1.0): .Gap(c.Theme().Space(4)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 		row := ui.Row().Style(s.Width(s.Fill), s.Gap(c.Theme().Space(4)), s.Align(s.Start))
 		row.Children(func() {
 			ant.Anchor(active, []ant.AnchorItem{
 				{ID: "intro", Label: "介绍"},
 				{ID: "usage", Label: "用法"},
 				{ID: "api", Label: "API"},
-			}, ant.AnchorOnSelect(func(id string) { *picked = id }))
+			}, ant.AnchorOnSelect(func(id string) { picked.Set(id) }))
 			ant.BorderBeam(func() {
 				// 卡片高度各不相同，才能看出瀑布流「按列均衡分配」的效果。
 				ant.Masonry(2, []func(){
@@ -702,11 +685,13 @@ func MasonryDemo() {
 						})
 					},
 				})
-			}).Grow(1)
+			}).Style(s.Grow(1))
 		})
-		if *picked != "" {
-			ant.TextMuted("已点击锚点：" + *picked)
-		}
+		ui.Dynamic(func() {
+			if picked.Get() != "" {
+				ant.TextMuted("已点击锚点：" + picked.Get())
+			}
+		})
 	})
 }
 
@@ -733,7 +718,6 @@ func CardExtraDemo() {
 // sample:statisticrich
 func StatisticRichDemo() {
 	c := ui.Current()
-	// TODO(mygo 1.0): .Gap(c.Theme().Space(10)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 	row := ui.Row().Style(s.Gap(c.Theme().Space(10)), s.Wrap(true))
 	row.Children(func() {
 		ant.Statistic("销售额", 126560, ant.StatisticPrefix("¥"), ant.StatisticPrecision(0))
@@ -790,7 +774,6 @@ func EmptyCustomDemo() {
 // sample:resulttypes
 func ResultTypesDemo() {
 	c := ui.Current()
-	// TODO(mygo 1.0): .Gap(c.Theme().Space(4)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 	col := ui.Column().Style(s.Width(s.Fill), s.Gap(c.Theme().Space(4)))
 	col.Children(func() {
 		ant.Result(ant.StatusSuccess, "提交成功", ant.ResultSubTitle("审批已通过"))
@@ -807,8 +790,6 @@ func SkeletonComboDemo() {
 	// 宿主限宽（80 单位 = 320px）：骨架条铺满整卡（约 900px）时会变成几道
 	// 横贯页面的灰杠，看不出「头像 + 标题 + 段落」的组合形态。
 	c := ui.Current()
-	// TODO(mygo 1.0): .Width(c.Theme().Space(80)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Width(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-	// TODO(mygo 1.0): .Gap(c.Theme().Space(6)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 	col := ui.Column().Style(s.Width(c.Theme().Space(80)), s.Gap(c.Theme().Space(6)))
 	col.Children(func() {
 		ant.Skeleton(ant.SkeletonAvatar(), ant.SkeletonTitle(true), ant.SkeletonRows(2))
@@ -822,8 +803,6 @@ func SkeletonComboDemo() {
 func BadgeDotDemo() {
 	// 红点同为 Overlay 骑角绘制，顶部留出空隙避免溢出卡片。
 	c := ui.Current()
-	// TODO(mygo 1.0): .Gap(c.Theme().Space(6)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-	// TODO(mygo 1.0): .PaddingY(c.Theme().Space(3)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Padding(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 	row := ui.Row().Style(s.Gap(c.Theme().Space(6)), s.Align(s.Center), s.Padding(c.Theme().Space(3), 0, c.Theme().Space(3), 0))
 	row.Children(func() {
 		ant.BadgeDot(func() { ant.Button("消息") })
@@ -838,19 +817,17 @@ func BadgeDotDemo() {
 // sample:floatoffset
 func FloatOffsetDemo() {
 	c := ui.Current()
-	// TODO(mygo 1.0): .Height(c.Theme().Space(40)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Height(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 	col := ui.Column().Style(s.Width(s.Fill), s.Height(c.Theme().Space(40)))
-	// TODO(mygo 1.0): ui.Local is gone: make the state in the component with ui.NewSignal, and clean up with ui.OnCleanup
-	scrolled := ui.Local(col, "ant.sample.float.backtop", func() bool { return true })
+	scrolled := ui.NewSignal(true)
 	col.Children(func() {
 		ant.Paragraph("页面滚动超过一屏后显示回到顶部按钮；这里用一个开关模拟「已滚动」状态。", ant.TextSecondary())
 		ant.SwitchWithLabel(scrolled, "已滚动")
-		if *scrolled {
+		ui.Show(scrolled, func() {
 			// 默认位置右 24 / 下 48；这里右移 18 单位，给同页反馈组悬浮按钮
 			// （右 6 单位）让出位置，避免两枚按钮叠在同一角。点击行为经 FloatOnClick
 			// 由调用方滚回顶部。
-			ant.BackTop(ant.FloatOffset(18, 12), ant.FloatOnClick(func() { *scrolled = false }))
-		}
+			ant.BackTop(ant.FloatOffset(18, 12), ant.FloatOnClick(func() { scrolled.Set(false) }))
+		})
 	})
 }
 
@@ -877,7 +854,6 @@ func ImagePreviewDemo() {
 	if err != nil {
 		return
 	}
-	// TODO(mygo 1.0): .Gap(c.Theme().Space(4)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 	row := ui.Row().Style(s.Gap(c.Theme().Space(4)), s.Align(s.Center))
 	row.Children(func() {
 		// ImageMaxWidth 限制的是点击后「预览大图」的最大宽度（主题单位），不是缩略图：
@@ -894,12 +870,9 @@ func ImagePreviewDemo() {
 func ListPlainDemo() {
 	items := []string{"设计评审", "接口联调", "回归测试"}
 	host := ui.Column().Style(s.Width(s.Fill))
-	// TODO(mygo 1.0): ui.Local is gone: make the state in the component with ui.NewSignal, and clean up with ui.OnCleanup
-	// TODO(mygo 1.0): ui.ListState is gone: List takes items, a key and a row function; selection is a *ui.Signal[K] or a *ui.Set[K]
-	state := ui.Local(host, "ant.sample.display.listplain", func() ui.ListState { return ui.ListState{} })
 	host.Children(func() {
-		ant.List(state, len(items), func(i int) {
-			ant.Paragraph(items[i])
+		ant.List(items, func(item string) string { return item }, func(item string, _ ui.ListRow) {
+			ant.Paragraph(item)
 		})
 	})
 }
@@ -909,7 +882,6 @@ func ListPlainDemo() {
 // sample:statfmt
 func StatFormatterDemo() {
 	c := ui.Current()
-	// TODO(mygo 1.0): .Gap(c.Theme().Space(10)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 	row := ui.Row().Style(s.Gap(c.Theme().Space(10)), s.Wrap(true))
 	row.Children(func() {
 		formatter := func(v float64) string { return fmt.Sprintf("%.0f 万", v/10000) }
@@ -923,18 +895,25 @@ func StatFormatterDemo() {
 func TagClosableDemo() {
 	c := ui.Current()
 	col := ui.Column()
-	// TODO(mygo 1.0): ui.Local is gone: make the state in the component with ui.NewSignal, and clean up with ui.OnCleanup
-	tags := ui.Local(col, "ant.sample.display.tagclose", func() []string { return []string{"北京", "上海", "广州"} })
+	tags := ui.NewSignalFunc([]string{"北京", "上海", "广州"}, slices.Equal)
 	col.Children(func() {
-		// TODO(mygo 1.0): .Gap(c.Theme().Space(2)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 		row := ui.Row().Style(s.Gap(c.Theme().Space(2)), s.Wrap(true))
 		row.Children(func() {
-			for i := len(*tags) - 1; i >= 0; i-- {
-				idx := i
-				ant.Tag((*tags)[idx], ant.TagPrimary(), ant.TagClosable(), ant.TagOnClose(func() {
-					*tags = append((*tags)[:idx], (*tags)[idx+1:]...)
-				}))
-			}
+			// Dynamic 随标签信号重建行：删除后下标会变，静态循环留下的旧闭包会删错项。
+			ui.Dynamic(func() {
+				list := tags.Get()
+				for i := len(list) - 1; i >= 0; i-- {
+					idx := i
+					ant.Tag(list[idx], ant.TagPrimary(), ant.TagClosable(), ant.TagOnClose(func() {
+						tags.Update(func(v []string) []string {
+							out := make([]string, 0, len(v)-1)
+							out = append(out, v[:idx]...)
+							out = append(out, v[idx+1:]...)
+							return out
+						})
+					}))
+				}
+			})
 		})
 	})
 }
@@ -945,8 +924,6 @@ func TagClosableDemo() {
 func BadgeOverflowDemo() {
 	// 顶部留出徽标一半高度的空隙，避免 99+ 徽标溢出卡片。
 	c := ui.Current()
-	// TODO(mygo 1.0): .Gap(c.Theme().Space(6)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-	// TODO(mygo 1.0): .PaddingY(c.Theme().Space(3)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Padding(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 	row := ui.Row().Style(s.Gap(c.Theme().Space(6)), s.Align(s.Center), s.Padding(c.Theme().Space(3), 0, c.Theme().Space(3), 0))
 	row.Children(func() {
 		ant.Badge(128, func() { ant.Button("评论") })
@@ -987,23 +964,30 @@ func CollapseDefaultDemo() {
 func TagCloseMagentaDemo() {
 	c := ui.Current()
 	col := ui.Column()
-	// TODO(mygo 1.0): ui.Local is gone: make the state in the component with ui.NewSignal, and clean up with ui.OnCleanup
-	items := ui.Local(col, "ant.sample.display.tagm", func() []string { return []string{"紧急", "待评审", "已上线"} })
+	items := ui.NewSignalFunc([]string{"紧急", "待评审", "已上线"}, slices.Equal)
 	col.Children(func() {
-		// TODO(mygo 1.0): .Gap(c.Theme().Space(2)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 		row := ui.Row().Style(s.Gap(c.Theme().Space(2)), s.Wrap(true))
 		row.Children(func() {
-			for i := len(*items) - 1; i >= 0; i-- {
-				idx := i
-				label := (*items)[idx]
-				opt := ant.TagMagenta()
-				if idx == len(*items)-1 {
-					opt = ant.TagSuccess()
+			// 与 v1 一致：倒序渲染，序列末尾项（最先显示）用成功色；删除后重建下标与配色。
+			ui.Dynamic(func() {
+				list := items.Get()
+				for i := len(list) - 1; i >= 0; i-- {
+					idx := i
+					label := list[idx]
+					opt := ant.TagMagenta()
+					if idx == len(list)-1 {
+						opt = ant.TagSuccess()
+					}
+					ant.Tag(label, opt, ant.TagClosable(), ant.TagOnClose(func() {
+						items.Update(func(v []string) []string {
+							out := make([]string, 0, len(v)-1)
+							out = append(out, v[:idx]...)
+							out = append(out, v[idx+1:]...)
+							return out
+						})
+					}))
 				}
-				ant.Tag(label, opt, ant.TagClosable(), ant.TagOnClose(func() {
-					*items = append((*items)[:idx], (*items)[idx+1:]...)
-				}))
-			}
+			})
 		})
 	})
 }
@@ -1013,7 +997,6 @@ func TagCloseMagentaDemo() {
 // sample:statprec
 func StatPrecisionDemo() {
 	c := ui.Current()
-	// TODO(mygo 1.0): .Gap(c.Theme().Space(10)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 	row := ui.Row().Style(s.Gap(c.Theme().Space(10)), s.Wrap(true))
 	row.Children(func() {
 		ant.Statistic("转化率", 12.3456, ant.StatisticSuffix("%"), ant.StatisticPrecision(2))
@@ -1039,7 +1022,6 @@ func DescTitleDemo() {
 // sample:skeletonrows
 func SkeletonRowsDemo() {
 	c := ui.Current()
-	// TODO(mygo 1.0): .Gap(c.Theme().Space(4)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 	col := ui.Column().Style(s.Width(s.Fill), s.Gap(c.Theme().Space(4)))
 	col.Children(func() {
 		ant.Skeleton(ant.SkeletonRows(3))
@@ -1051,7 +1033,6 @@ func SkeletonRowsDemo() {
 // sample:taggold
 func TagGoldDemo() {
 	c := ui.Current()
-	// TODO(mygo 1.0): .Gap(c.Theme().Space(2)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 	row := ui.Row().Style(s.Gap(c.Theme().Space(2)), s.Wrap(true))
 	row.Children(func() {
 		ant.Tag("待审核", ant.TagGold())
@@ -1078,13 +1059,11 @@ func SkelTitleDemo() {
 func HyperlinkDemo() {
 	c := ui.Current()
 	t := c.Theme()
-	// TODO(mygo 1.0): .Gap(t.Space(1)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 	col := ui.Column().Style(s.Gap(t.Space(1)))
 	col.Children(func() {
 		ant.Link("Ant Design 官网", "https://ant.design")
 		ant.TextMuted("外链点击后由系统浏览器打开；不带 scheme 的路径在应用内路由跳转")
 		// 行内链接与垂直分割线：悬停提亮、按下加深，禁用链接为 25% 文字色。
-		// TODO(mygo 1.0): .Gap(t.Space(1)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 		row := ui.Row().Style(s.Gap(t.Space(1)), s.Align(s.Center))
 		row.Children(func() {
 			ant.Paragraph("文本")
@@ -1132,7 +1111,6 @@ func EmptyDefaultDemo() {
 	// 左：默认插画；右：EmptyImage 自定义插画（此处用 Folder 图标代替）。
 	// 两者并排才能看出「默认形态」与「自定义」的差别。
 	c := ui.Current()
-	// TODO(mygo 1.0): .Gap(c.Theme().Space(4)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 	ui.Row().Style(s.Width(s.Fill), s.Gap(c.Theme().Space(4))).Children(func() {
 		ui.Column().Style(s.Grow(1)).Children(func() { ant.Empty() })
 		ui.Column().Style(s.Grow(1)).Children(func() {
@@ -1186,18 +1164,14 @@ func CollapseGhostDemo() {
 func ListMultiDemo() {
 	c := ui.Current()
 	items := []string{"设计稿评审", "接口联调", "回归测试", "发布上线"}
-	// TODO(mygo 1.0): .Gap(c.Theme().Space(1)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 	host := ui.Column().Style(s.Width(s.Fill), s.Gap(c.Theme().Space(1)))
-	// TODO(mygo 1.0): ui.Local is gone: make the state in the component with ui.NewSignal, and clean up with ui.OnCleanup
-	// TODO(mygo 1.0): ui.ListState is gone: List takes items, a key and a row function; selection is a *ui.Signal[K] or a *ui.Set[K]
-	state := ui.Local(host, "ant.sample.display.listmulti.state", func() ui.ListState { return ui.ListState{} })
-	// TODO(mygo 1.0): ui.Selection is gone: a multiple selection is a *ui.Set[K] (ui.NewSet[K]()) given to the collection's .SelectMany, one row a *ui.Signal[K] given to .Select
-	sel := ui.Local(host, "ant.sample.display.listmulti.sel", func() ui.Selection[int] { return ui.Selection[int]{} })
+	// 多选集合按条目的 key 记录（这里直接用文本作 key）。
+	sel := ui.NewSet[string]()
 	host.Children(func() {
-		ant.List(state, len(items), func(i int) {
-			ant.Paragraph(items[i])
+		ant.List(items, func(item string) string { return item }, func(item string, _ ui.ListRow) {
+			ant.Paragraph(item)
 		}, ant.ListSelection(sel))
-		ui.Textf("已选 %d 项", sel.Len()).Style(s.TextColor(s.Palette.TextMuted))
+		ui.Text(func() string { return fmt.Sprintf("已选 %d 项", sel.Len()) }).Style(s.TextColor(s.Palette.TextMuted))
 	})
 }
 
@@ -1206,17 +1180,14 @@ func ListMultiDemo() {
 // sample:anchorwidth
 func AnchorWidthDemo() {
 	c := ui.Current()
-	// TODO(mygo 1.0): .Gap(c.Theme().Space(4)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 	row := ui.Row().Style(s.Width(s.Fill), s.Gap(c.Theme().Space(4)), s.Align(s.Start))
-	// TODO(mygo 1.0): ui.Local is gone: make the state in the component with ui.NewSignal, and clean up with ui.OnCleanup
-	active := ui.Local(row, "ant.sample.display.anchorw", func() string { return "a1" })
+	active := ui.NewSignal("a1")
 	row.Children(func() {
 		ant.Anchor(active, []ant.AnchorItem{
 			{ID: "a1", Label: "概览"},
 			{ID: "a2", Label: "明细"},
 			{ID: "a3", Label: "设置"},
 		}, ant.AnchorWidth(20))
-		// TODO(mygo 1.0): .Gap(c.Theme().Space(2)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 		box := ui.Column().Style(s.Grow(1), s.Gap(c.Theme().Space(2)))
 		box.Children(func() {
 			ui.Text("右侧内容区").Style(s.TextColor(s.Palette.Text))
@@ -1230,7 +1201,6 @@ func AnchorWidthDemo() {
 // sample:cardsmall
 func CardSmallDemo() {
 	c := ui.Current()
-	// TODO(mygo 1.0): .Gap(c.Theme().Space(2)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 	col := ui.Column().Style(s.Width(s.Fill), s.Gap(c.Theme().Space(2)))
 	col.Children(func() {
 		ant.Card("紧凑卡片", func() {
@@ -1276,7 +1246,6 @@ func DescComboDemo() {
 // sample:cardbodyonly
 func CardBodyOnlyDemo() {
 	c := ui.Current()
-	// TODO(mygo 1.0): .Gap(c.Theme().Space(2)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 	col := ui.Column().Style(s.Width(s.Fill), s.Gap(c.Theme().Space(2)))
 	col.Children(func() {
 		g := ant.Grid(ant.GridColumns(2))
@@ -1300,13 +1269,9 @@ func AvatarImageDemo() {
 			img.Set(x, y, color.RGBA{R: 255, G: uint8(x * 4), B: uint8(y * 4), A: 255})
 		}
 	}
-	// TODO(mygo 1.0): ui.Local is gone: make the state in the component with ui.NewSignal, and clean up with ui.OnCleanup
-	avatar := ui.Local(ui.Column(), "ant.sample.display.avatarbitmap", func() *ui.Bitmap {
-		return ui.NewBitmap(img)
-	})
-	// TODO(mygo 1.0): .Gap(c.Theme().Space(3)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+	avatar := ui.NewBitmap(img)
 	ui.Row().Style(s.Gap(c.Theme().Space(3))).Children(func() {
-		ant.Avatar("图", ant.AvatarImage(*avatar))
+		ant.Avatar("图", ant.AvatarImage(avatar))
 		ant.Avatar("李双全")
 	})
 }
@@ -1317,7 +1282,6 @@ func AvatarImageDemo() {
 func BadgeColorDemo() {
 	c := ui.Current()
 	t := c.Theme()
-	// TODO(mygo 1.0): .Gap(t.Space(4)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 	ui.Row().Style(s.Gap(t.Space(4))).Children(func() {
 		ant.Badge(5, func() { ant.Button("消息") }, ant.BadgeColor(s.Palette.Success))
 		ant.Badge(120, func() { ant.Button("通知") }, ant.BadgeOverflow(999))
@@ -1336,19 +1300,16 @@ func SkeletonActiveDemo() {
 // sample:collapseactive
 func CollapseActiveKeysDemo() {
 	c := ui.Current()
-	// TODO(mygo 1.0): .Gap(c.Theme().Space(2)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 	col := ui.Column().Style(s.Width(s.Fill), s.Gap(c.Theme().Space(2))) // 按钮组与折叠面板之间留 8px
-	// TODO(mygo 1.0): ui.Local is gone: make the state in the component with ui.NewSignal, and clean up with ui.OnCleanup
-	keys := ui.Local(col, "ant.sample.display.collapse", func() []string { return []string{"basic"} })
+	keys := ui.NewSignalFunc([]string{"basic"}, slices.Equal)
 	items := []ant.CollapseItem{
 		{Key: "basic", Header: "基础设置", Content: func() { ant.Paragraph("名称、描述等基础信息。") }},
 		{Key: "advanced", Header: "高级设置", Content: func() { ant.Paragraph("阈值、告警等高级选项。") }},
 	}
 	col.Children(func() {
-		// TODO(mygo 1.0): .Gap(c.Theme().Space(2)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 		ui.Row().Style(s.Gap(c.Theme().Space(2))).Children(func() {
-			ant.Button("全部展开", ant.OnClick(func() { *keys = []string{"basic", "advanced"} }))
-			ant.Button("全部收起", ant.OnClick(func() { *keys = nil }))
+			ant.Button("全部展开", ant.OnClick(func() { keys.Set([]string{"basic", "advanced"}) }))
+			ant.Button("全部收起", ant.OnClick(func() { keys.Set(nil) }))
 		})
 		ant.Collapse(items, ant.CollapseActiveKeys(keys), ant.CollapseOnChange(func(open []string) {
 			ant.Message(fmt.Sprintf("当前展开 %d 项", len(open)))

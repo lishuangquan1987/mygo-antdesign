@@ -421,10 +421,8 @@ func Demo() samples.WidgetDemo {
 // sample:basic
 func Basic() {
 	c := ui.Current()
-	// TODO(mygo 1.0): .Gap(c.Theme().Space(2)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-	col := ui.Column().Style(s.Width(s.Fill), s.Gap(c.Theme().Space(2)))
-	// TODO(mygo 1.0): ui.Local is gone: make the state in the component with ui.NewSignal, and clean up with ui.OnCleanup
-	name := ui.Local(col, "ant.sample.input.name", func() string { return "" })
+	col := ui.Column().Style(s.Width(s.Fill), s.Gap(func() float32 { return c.Theme().Space(2) }))
+	name := ui.NewSignal("")
 	col.Children(func() {
 		ant.TextInput(name,
 			ant.Placeholder("请输入姓名"),
@@ -438,8 +436,7 @@ func Basic() {
 // sample:textarea
 func TextAreaDemo() {
 	col := ui.Column().Style(s.Width(s.Fill))
-	// TODO(mygo 1.0): ui.Local is gone: make the state in the component with ui.NewSignal, and clean up with ui.OnCleanup
-	bio := ui.Local(col, "ant.sample.input.bio", func() string { return "" })
+	bio := ui.NewSignal("")
 	col.Children(func() {
 		// 不传 TextAreaRows：使用默认的 3 行高度（行数见「多行行数」示例）。
 		ant.TextArea(bio, ant.Placeholder("介绍一下自己"))
@@ -451,14 +448,12 @@ func TextAreaDemo() {
 // sample:search
 func SearchDemo() {
 	c := ui.Current()
-	// TODO(mygo 1.0): .Gap(c.Theme().Space(2)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-	col := ui.Column().Style(s.Width(s.Fill), s.Gap(c.Theme().Space(2)))
-	// TODO(mygo 1.0): ui.Local is gone: make the state in the component with ui.NewSignal, and clean up with ui.OnCleanup
-	q := ui.Local(col, "ant.sample.input.q", func() string { return "" })
-	port := ui.Local(col, "ant.sample.input.port", func() float64 { return 8080 })
+	col := ui.Column().Style(s.Width(s.Fill), s.Gap(func() float32 { return c.Theme().Space(2) }))
+	q := ui.NewSignal("")
+	port := ui.NewSignal(float64(8080))
 	col.Children(func() {
 		ant.SearchInput(q, ant.Placeholder("搜索…"), ant.OnSubmit(func() {
-			ant.Message("搜索：" + *q)
+			ant.Message("搜索：" + q.Get())
 		}))
 		ant.NumberInput(port, ant.NumberRange(1, 65535), ant.InputPrefix(func() {
 			ui.Text("端口").Style(s.TextColor(s.Palette.TextMuted), s.NoShrink(true))
@@ -471,12 +466,10 @@ func SearchDemo() {
 // sample:states
 func States() {
 	c := ui.Current()
-	// TODO(mygo 1.0): .Gap(c.Theme().Space(2)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-	col := ui.Column().Style(s.Width(s.Fill), s.Gap(c.Theme().Space(2)))
-	// TODO(mygo 1.0): ui.Local is gone: make the state in the component with ui.NewSignal, and clean up with ui.OnCleanup
-	v := ui.Local(col, "ant.sample.input.states", func() string { return "" })
+	col := ui.Column().Style(s.Width(s.Fill), s.Gap(func() float32 { return c.Theme().Space(2) }))
+	v := ui.NewSignal("")
 	// 禁用态单独绑定一个空值：占位文字「禁用状态」不会与其他框共享的内容冲突。
-	disabled := ui.Local(col, "ant.sample.input.states.disabled", func() string { return "" })
+	disabled := ui.NewSignal("")
 	col.Children(func() {
 		ant.TextInput(v, ant.Size(ant.Large), ant.Placeholder("大号"))
 		ant.TextInput(v, ant.Placeholder("默认"))
@@ -493,15 +486,9 @@ func States() {
 // sample:picker
 func PickerDemo() {
 	c := ui.Current()
-	// TODO(mygo 1.0): .Gap(c.Theme().Space(2)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-	col := ui.Column().Style(s.Width(s.Fill), s.Gap(c.Theme().Space(2)))
-	// TODO(mygo 1.0): ui.Local is gone: make the state in the component with ui.NewSignal, and clean up with ui.OnCleanup
-	date := ui.Local(col, "ant.sample.input.date", func() time.Time {
-		return time.Date(2026, 11, 27, 0, 0, 0, 0, time.Local)
-	})
-	start := ui.Local(col, "ant.sample.input.time", func() time.Time {
-		return time.Date(2026, 11, 27, 14, 30, 0, 0, time.Local)
-	})
+	col := ui.Column().Style(s.Width(s.Fill), s.Gap(func() float32 { return c.Theme().Space(2) }))
+	date := ui.NewSignal(time.Date(2026, 11, 27, 0, 0, 0, 0, time.Local))
+	start := ui.NewSignal(time.Date(2026, 11, 27, 14, 30, 0, 0, time.Local))
 	col.Children(func() {
 		ant.DateInput(date, ant.AriaLabel("日期"))
 		ant.TimeInput(start, ant.AriaLabel("开始时间"))
@@ -513,10 +500,9 @@ func PickerDemo() {
 // sample:form
 func FormDemo() {
 	host := ui.Column().Style(s.Width(s.Fill))
-	// 输入值放在 Local 里跨帧保存：函数内的局部变量每帧重建，输入会被清空。
-	// TODO(mygo 1.0): ui.Local is gone: make the state in the component with ui.NewSignal, and clean up with ui.OnCleanup
-	name := ui.Local(host, "ant.sample.input.form.name", func() string { return "" })
-	email := ui.Local(host, "ant.sample.input.form.email", func() string { return "" })
+	// 输入值放在信号里：视图只运行一次，信号让输入内容在更新之间保持。
+	name := ui.NewSignal("")
+	email := ui.NewSignal("")
 	host.Children(func() {
 		ant.Form(func() {
 			ant.FormItem("用户名", func() {
@@ -534,9 +520,8 @@ func FormDemo() {
 // sample:formrules
 func FormRulesDemo() {
 	host := ui.Column().Style(s.Width(s.Fill))
-	// TODO(mygo 1.0): ui.Local is gone: make the state in the component with ui.NewSignal, and clean up with ui.OnCleanup
-	user := ui.Local(host, "ant.sample.input.rules.user", func() string { return "" })
-	mail := ui.Local(host, "ant.sample.input.rules.mail", func() string { return "" })
+	user := ui.NewSignal("")
+	mail := ui.NewSignal("")
 	mailRe := regexp.MustCompile(`^[^@\s]+@[^@\s]+\.[^@\s]+$`)
 	host.Children(func() {
 		ant.Form(func() {
@@ -544,14 +529,14 @@ func FormRulesDemo() {
 				ant.TextInput(user, ant.Placeholder("3–12 个字符"))
 			},
 				ant.FormItemRequired(),
-				ant.FormItemValue(func() string { return *user }),
+				ant.FormItemValue(func() string { return user.Get() }),
 				ant.FormItemRules(ant.FormRule{MinLen: 3, MaxLen: 12, Message: "用户名需 3–12 个字符"}),
 			)
 			ant.FormItem("邮箱", func() {
 				ant.TextInput(mail, ant.Placeholder("name@example.com"))
 			},
 				ant.FormItemRequired(),
-				ant.FormItemValue(func() string { return *mail }),
+				ant.FormItemValue(func() string { return mail.Get() }),
 				ant.FormItemRules(ant.FormRule{Pattern: mailRe, Message: "邮箱格式不正确"}),
 				ant.FormItemHelp("校验通过时显示这段帮助文字"),
 			)
@@ -564,18 +549,19 @@ func FormRulesDemo() {
 // sample:autocomplete
 func AutoCompleteDemo() {
 	c := ui.Current()
-	// TODO(mygo 1.0): .Gap(c.Theme().Space(2)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-	host := ui.Column().Style(s.Width(s.Fill), s.Gap(c.Theme().Space(2)))
-	// TODO(mygo 1.0): ui.Local is gone: make the state in the component with ui.NewSignal, and clean up with ui.OnCleanup
-	city := ui.Local(host, "ant.sample.input.city", func() string { return "" })
+	host := ui.Column().Style(s.Width(s.Fill), s.Gap(func() float32 { return c.Theme().Space(2) }))
+	city := ui.NewSignal("")
 	host.Children(func() {
 		ant.Autocomplete(city, []string{"北京", "上海", "广州", "深圳"})
 		// 空值不能渲染成「当前值：」这种悬空冒号，看起来像文字被裁掉。
-		val := *city
-		if val == "" {
-			val = "—"
-		}
-		ant.Paragraph("当前值："+val, ant.TextSecondary())
+		// 当前值随输入实时刷新：ant.Paragraph 只收静态文案，交给 ui.Dynamic 按信号重建。
+		ui.Dynamic(func() {
+			val := city.Get()
+			if val == "" {
+				val = "—"
+			}
+			ant.Paragraph("当前值："+val, ant.TextSecondary())
+		})
 	})
 }
 
@@ -584,12 +570,12 @@ func AutoCompleteDemo() {
 // sample:color
 func ColorDemo() {
 	c := ui.Current()
-	// TODO(mygo 1.0): .Gap(c.Theme().Space(3)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-	host := ui.Column().Style(s.Width(s.Fill), s.Gap(c.Theme().Space(3)))
+	host := ui.Column().Style(s.Width(s.Fill), s.Gap(func() float32 { return c.Theme().Space(3) }))
 	// 初始值取主题主色：亮色 #1677ff、暗色 #1668dc，避免暗色下演示
 	// 硬编码亮色品牌色。
-	// TODO(mygo 1.0): ui.Local is gone: make the state in the component with ui.NewSignal, and clean up with ui.OnCleanup
-	col := ui.Local(host, "ant.sample.input.color", func() s.Color { return s.Palette.Accent })
+	// 取色面板按具体 RGB 工作，不认色板占位（s.Palette.Accent 直接放进信号会显示为黑色），
+	// 初始化时解析成当前主题的主色；用 Untrack 做一次性快照读取。
+	col := ui.NewSignal(ui.Untrack(func() s.Color { return c.Theme().Resolve(s.Palette.Accent) }))
 	host.Children(func() {
 		ant.ColorPicker(col)
 		ant.Paragraph("色块可展开取色面板；也可直接使用常驻面板：", ant.TextSecondary())
@@ -604,18 +590,19 @@ func ColorDemo() {
 // sample:mentions
 func MentionsDemo() {
 	c := ui.Current()
-	// TODO(mygo 1.0): .Gap(c.Theme().Space(2)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-	host := ui.Column().Style(s.Width(s.Fill), s.Gap(c.Theme().Space(2)))
-	// TODO(mygo 1.0): ui.Local is gone: make the state in the component with ui.NewSignal, and clean up with ui.OnCleanup
-	reply := ui.Local(host, "ant.sample.input.mentions", func() string { return "" })
+	host := ui.Column().Style(s.Width(s.Fill), s.Gap(func() float32 { return c.Theme().Space(2) }))
+	reply := ui.NewSignal("")
 	host.Children(func() {
 		ant.Mentions(reply, []string{"张三", "李四", "王五"})
 		// 空值显示「—」，避免出现「当前值：」这种悬空冒号。
-		val := *reply
-		if val == "" {
-			val = "—"
-		}
-		ant.Paragraph("输入 @ 触发候选；当前值："+val, ant.TextSecondary())
+		// 当前值随输入实时刷新：ant.Paragraph 只收静态文案，交给 ui.Dynamic 按信号重建。
+		ui.Dynamic(func() {
+			val := reply.Get()
+			if val == "" {
+				val = "—"
+			}
+			ant.Paragraph("输入 @ 触发候选；当前值："+val, ant.TextSecondary())
+		})
 	})
 }
 
@@ -624,8 +611,7 @@ func MentionsDemo() {
 // sample:textareadisabled
 func TextAreaDisabledDemo() {
 	col := ui.Column().Style(s.Width(s.Fill))
-	// TODO(mygo 1.0): ui.Local is gone: make the state in the component with ui.NewSignal, and clean up with ui.OnCleanup
-	bio := ui.Local(col, "ant.sample.input.dis.bio", func() string { return "这是一段禁用的自我介绍。" })
+	bio := ui.NewSignal("这是一段禁用的自我介绍。")
 	col.Children(func() {
 		ant.TextArea(bio, ant.TextAreaRows(3), ant.Disabled(true))
 	})
@@ -636,8 +622,7 @@ func TextAreaDisabledDemo() {
 // sample:numberdisabled
 func NumberDisabledDemo() {
 	col := ui.Column().Style(s.Width(s.Fill))
-	// TODO(mygo 1.0): ui.Local is gone: make the state in the component with ui.NewSignal, and clean up with ui.OnCleanup
-	v := ui.Local(col, "ant.sample.input.dis.num", func() float64 { return 42 })
+	v := ui.NewSignal(float64(42))
 	col.Children(func() {
 		ant.NumberInput(v, ant.Disabled(true))
 	})
@@ -648,19 +633,14 @@ func NumberDisabledDemo() {
 // sample:daterange
 func DateRangeDemo() {
 	c := ui.Current()
-	// TODO(mygo 1.0): .Gap(c.Theme().Space(2)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-	col := ui.Column().Style(s.Width(s.Fill), s.Gap(c.Theme().Space(2)))
-	// TODO(mygo 1.0): ui.Local is gone: make the state in the component with ui.NewSignal, and clean up with ui.OnCleanup
-	from := ui.Local(col, "ant.sample.input.daterange.from", func() time.Time {
-		return time.Date(2026, 11, 1, 0, 0, 0, 0, time.Local)
-	})
-	to := ui.Local(col, "ant.sample.input.daterange.to", func() time.Time {
-		return time.Date(2026, 11, 30, 0, 0, 0, 0, time.Local)
-	})
+	col := ui.Column().Style(s.Width(s.Fill), s.Gap(func() float32 { return c.Theme().Space(2) }))
+	from := ui.NewSignal(time.Date(2026, 11, 1, 0, 0, 0, 0, time.Local))
+	to := ui.NewSignal(time.Date(2026, 11, 30, 0, 0, 0, 0, time.Local))
 	col.Children(func() {
 		ant.DateRangePicker(from, to, ant.AriaLabel("日期范围"))
-		ui.Textf("查询区间：%s ~ %s", from.Format("2006-01-02"), to.Format("2006-01-02")).
-			Style(s.TextColor(s.Palette.TextMuted))
+		ui.Text(func() string {
+			return fmt.Sprintf("查询区间：%s ~ %s", from.Get().Format("2006-01-02"), to.Get().Format("2006-01-02"))
+		}).Style(s.TextColor(s.Palette.TextMuted))
 	})
 }
 
@@ -669,10 +649,7 @@ func DateRangeDemo() {
 // sample:datedisabled
 func DateDisabledDemo() {
 	col := ui.Column().Style(s.Width(s.Fill))
-	// TODO(mygo 1.0): ui.Local is gone: make the state in the component with ui.NewSignal, and clean up with ui.OnCleanup
-	date := ui.Local(col, "ant.sample.input.dis.date", func() time.Time {
-		return time.Date(2026, 11, 27, 0, 0, 0, 0, time.Local)
-	})
+	date := ui.NewSignal(time.Date(2026, 11, 27, 0, 0, 0, 0, time.Local))
 	col.Children(func() {
 		ant.DateInput(date, ant.Disabled(true))
 	})
@@ -683,13 +660,8 @@ func DateDisabledDemo() {
 // sample:dateinvalid
 func DateInvalidDemo() {
 	col := ui.Column().Style(s.Width(s.Fill))
-	// TODO(mygo 1.0): ui.Local is gone: make the state in the component with ui.NewSignal, and clean up with ui.OnCleanup
-	date := ui.Local(col, "ant.sample.input.invalid.date", func() time.Time {
-		return time.Date(2026, 11, 27, 0, 0, 0, 0, time.Local)
-	})
-	tm := ui.Local(col, "ant.sample.input.invalid.time", func() time.Time {
-		return time.Date(2026, 11, 27, 14, 30, 0, 0, time.Local)
-	})
+	date := ui.NewSignal(time.Date(2026, 11, 27, 0, 0, 0, 0, time.Local))
+	tm := ui.NewSignal(time.Date(2026, 11, 27, 14, 30, 0, 0, time.Local))
 	col.Children(func() {
 		ant.DateInput(date, ant.Invalid(true))
 		ant.TimeInput(tm, ant.Warning())
@@ -701,10 +673,7 @@ func DateInvalidDemo() {
 // sample:timedisabled
 func TimeDisabledDemo() {
 	col := ui.Column().Style(s.Width(s.Fill))
-	// TODO(mygo 1.0): ui.Local is gone: make the state in the component with ui.NewSignal, and clean up with ui.OnCleanup
-	tm := ui.Local(col, "ant.sample.input.dis.time", func() time.Time {
-		return time.Date(2026, 11, 27, 14, 30, 0, 0, time.Local)
-	})
+	tm := ui.NewSignal(time.Date(2026, 11, 27, 14, 30, 0, 0, time.Local))
 	col.Children(func() {
 		ant.TimeInput(tm, ant.Disabled(true))
 	})
@@ -715,8 +684,7 @@ func TimeDisabledDemo() {
 // sample:autocompletedisabled
 func AutoCompleteDisabledDemo() {
 	col := ui.Column().Style(s.Width(s.Fill))
-	// TODO(mygo 1.0): ui.Local is gone: make the state in the component with ui.NewSignal, and clean up with ui.OnCleanup
-	v := ui.Local(col, "ant.sample.input.dis.ac", func() string { return "上海" })
+	v := ui.NewSignal("上海")
 	col.Children(func() {
 		ant.Autocomplete(v, []string{"北京", "上海", "广州"}, ant.Disabled(true))
 	})
@@ -727,11 +695,9 @@ func AutoCompleteDisabledDemo() {
 // sample:presuffix
 func PreSuffixDemo() {
 	c := ui.Current()
-	// TODO(mygo 1.0): .Gap(c.Theme().Space(2)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-	col := ui.Column().Style(s.Width(s.Fill), s.Gap(c.Theme().Space(2)))
-	// TODO(mygo 1.0): ui.Local is gone: make the state in the component with ui.NewSignal, and clean up with ui.OnCleanup
-	site := ui.Local(col, "ant.sample.input.site", func() string { return "mygo.dev" })
-	price := ui.Local(col, "ant.sample.input.price", func() string { return "128" })
+	col := ui.Column().Style(s.Width(s.Fill), s.Gap(func() float32 { return c.Theme().Space(2) }))
+	site := ui.NewSignal("mygo.dev")
+	price := ui.NewSignal("128")
 	col.Children(func() {
 		ant.TextInput(site,
 			ant.InputPrefix(func() {
@@ -757,8 +723,7 @@ func PreSuffixDemo() {
 // sample:password
 func PasswordDemo() {
 	col := ui.Column().Style(s.Width(s.Fill))
-	// TODO(mygo 1.0): ui.Local is gone: make the state in the component with ui.NewSignal, and clean up with ui.OnCleanup
-	pwd := ui.Local(col, "ant.sample.input.pwd", func() string { return "mygo-2026" })
+	pwd := ui.NewSignal("mygo-2026")
 	col.Children(func() {
 		ant.PasswordInput(pwd, ant.Placeholder("请输入密码"))
 	})
@@ -769,10 +734,8 @@ func PasswordDemo() {
 // sample:maxlength
 func MaxLengthDemo() {
 	c := ui.Current()
-	// TODO(mygo 1.0): .Gap(c.Theme().Space(2)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-	col := ui.Column().Style(s.Width(s.Fill), s.Gap(c.Theme().Space(2)))
-	// TODO(mygo 1.0): ui.Local is gone: make the state in the component with ui.NewSignal, and clean up with ui.OnCleanup
-	bio := ui.Local(col, "ant.sample.input.maxbio", func() string { return "" })
+	col := ui.Column().Style(s.Width(s.Fill), s.Gap(func() float32 { return c.Theme().Space(2) }))
+	bio := ui.NewSignal("")
 	col.Children(func() {
 		ant.TextArea(bio, ant.TextAreaRows(3), ant.InputMaxLength(120), ant.Placeholder("最多 120 字"))
 	})
@@ -783,12 +746,10 @@ func MaxLengthDemo() {
 // sample:inputsize
 func InputSizeDemo() {
 	c := ui.Current()
-	// TODO(mygo 1.0): .Gap(c.Theme().Space(2)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-	col := ui.Column().Style(s.Width(s.Fill), s.Gap(c.Theme().Space(2)))
-	// TODO(mygo 1.0): ui.Local is gone: make the state in the component with ui.NewSignal, and clean up with ui.OnCleanup
-	a := ui.Local(col, "ant.sample.input.size1", func() string { return "小" })
-	b := ui.Local(col, "ant.sample.input.size2", func() string { return "中" })
-	d := ui.Local(col, "ant.sample.input.size3", func() string { return "大" })
+	col := ui.Column().Style(s.Width(s.Fill), s.Gap(func() float32 { return c.Theme().Space(2) }))
+	a := ui.NewSignal("小")
+	b := ui.NewSignal("中")
+	d := ui.NewSignal("大")
 	col.Children(func() {
 		ant.TextInput(a, ant.Size(ant.Small))
 		ant.TextInput(b, ant.Size(ant.Middle))
@@ -801,8 +762,7 @@ func InputSizeDemo() {
 // sample:readonly
 func ReadOnlyDemo() {
 	col := ui.Column().Style(s.Width(s.Fill))
-	// TODO(mygo 1.0): ui.Local is gone: make the state in the component with ui.NewSignal, and clean up with ui.OnCleanup
-	v := ui.Local(col, "ant.sample.input.ro", func() string { return "只读内容，可选中复制" })
+	v := ui.NewSignal("只读内容，可选中复制")
 	col.Children(func() {
 		ant.TextInput(v, ant.InputReadOnly(), ant.AriaLabel("只读"))
 	})
@@ -813,8 +773,7 @@ func ReadOnlyDemo() {
 // sample:maxlen1
 func MaxLenInputDemo() {
 	col := ui.Column().Style(s.Width(s.Fill))
-	// TODO(mygo 1.0): ui.Local is gone: make the state in the component with ui.NewSignal, and clean up with ui.OnCleanup
-	v := ui.Local(col, "ant.sample.input.ml1", func() string { return "" })
+	v := ui.NewSignal("")
 	col.Children(func() {
 		ant.TextInput(v, ant.InputMaxLength(12), ant.Placeholder("最多 12 个字符"))
 	})
@@ -825,11 +784,9 @@ func MaxLenInputDemo() {
 // sample:rows
 func RowsDemo() {
 	c := ui.Current()
-	// TODO(mygo 1.0): .Gap(c.Theme().Space(2)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-	col := ui.Column().Style(s.Width(s.Fill), s.Gap(c.Theme().Space(2)))
-	// TODO(mygo 1.0): ui.Local is gone: make the state in the component with ui.NewSignal, and clean up with ui.OnCleanup
-	a := ui.Local(col, "ant.sample.input.rows2", func() string { return "" })
-	b := ui.Local(col, "ant.sample.input.rows6", func() string { return "" })
+	col := ui.Column().Style(s.Width(s.Fill), s.Gap(func() float32 { return c.Theme().Space(2) }))
+	a := ui.NewSignal("")
+	b := ui.NewSignal("")
 	col.Children(func() {
 		ant.TextArea(a, ant.TextAreaRows(2), ant.Placeholder("两行"))
 		ant.TextArea(b, ant.TextAreaRows(6), ant.Placeholder("六行"))
@@ -841,9 +798,8 @@ func RowsDemo() {
 // sample:formhelp
 func FormHelpDemo() {
 	host := ui.Column().Style(s.Width(s.Fill))
-	// TODO(mygo 1.0): ui.Local is gone: make the state in the component with ui.NewSignal, and clean up with ui.OnCleanup
-	name := ui.Local(host, "ant.sample.input.fh.name", func() string { return "" })
-	mail := ui.Local(host, "ant.sample.input.fh.mail", func() string { return "" })
+	name := ui.NewSignal("")
+	mail := ui.NewSignal("")
 	host.Children(func() {
 		ant.Form(func() {
 			ant.FormItem("用户名", func() {
@@ -861,11 +817,9 @@ func FormHelpDemo() {
 // sample:numsize
 func NumSizeDemo() {
 	c := ui.Current()
-	// TODO(mygo 1.0): .Gap(c.Theme().Space(2)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-	col := ui.Column().Style(s.Width(s.Fill), s.Gap(c.Theme().Space(2)))
-	// TODO(mygo 1.0): ui.Local is gone: make the state in the component with ui.NewSignal, and clean up with ui.OnCleanup
-	a := ui.Local(col, "ant.sample.input.ns1", func() float64 { return 12 })
-	b := ui.Local(col, "ant.sample.input.ns2", func() float64 { return 24 })
+	col := ui.Column().Style(s.Width(s.Fill), s.Gap(func() float32 { return c.Theme().Space(2) }))
+	a := ui.NewSignal(float64(12))
+	b := ui.NewSignal(float64(24))
 	col.Children(func() {
 		ant.NumberInput(a, ant.Size(ant.Small))
 		ant.NumberInput(b, ant.Size(ant.Large), ant.Disabled(true))
@@ -879,10 +833,7 @@ func CalendarBasicDemo() {
 	col := ui.Column().Style(s.Width(s.Fill))
 	// 日期取一个固定且不在「今天」附近的过去月份：Calendar 会给今天描边，
 	// 若示例展示当前月份，截图基线会随日期漂移（每天都要重拍）。
-	// TODO(mygo 1.0): ui.Local is gone: make the state in the component with ui.NewSignal, and clean up with ui.OnCleanup
-	date := ui.Local(col, "ant.sample.input.calro", func() time.Time {
-		return time.Date(2026, 6, 15, 0, 0, 0, 0, time.Local)
-	})
+	date := ui.NewSignal(time.Date(2026, 6, 15, 0, 0, 0, 0, time.Local))
 	col.Children(func() {
 		ant.Calendar(date)
 	})
@@ -893,11 +844,9 @@ func CalendarBasicDemo() {
 // sample:datesize
 func DateSizeDemo() {
 	c := ui.Current()
-	// TODO(mygo 1.0): .Gap(c.Theme().Space(2)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-	col := ui.Column().Style(s.Width(s.Fill), s.Gap(c.Theme().Space(2)))
-	// TODO(mygo 1.0): ui.Local is gone: make the state in the component with ui.NewSignal, and clean up with ui.OnCleanup
-	a := ui.Local(col, "ant.sample.input.ds1", func() time.Time { return time.Date(2026, 11, 27, 0, 0, 0, 0, time.Local) })
-	b := ui.Local(col, "ant.sample.input.ds2", func() time.Time { return time.Date(2026, 11, 28, 0, 0, 0, 0, time.Local) })
+	col := ui.Column().Style(s.Width(s.Fill), s.Gap(func() float32 { return c.Theme().Space(2) }))
+	a := ui.NewSignal(time.Date(2026, 11, 27, 0, 0, 0, 0, time.Local))
+	b := ui.NewSignal(time.Date(2026, 11, 28, 0, 0, 0, 0, time.Local))
 	col.Children(func() {
 		ant.DateInput(a, ant.Size(ant.Small))
 		ant.DateInput(b, ant.Size(ant.Large))
@@ -909,11 +858,9 @@ func DateSizeDemo() {
 // sample:timesize
 func TimeSizeDemo() {
 	c := ui.Current()
-	// TODO(mygo 1.0): .Gap(c.Theme().Space(2)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-	col := ui.Column().Style(s.Width(s.Fill), s.Gap(c.Theme().Space(2)))
-	// TODO(mygo 1.0): ui.Local is gone: make the state in the component with ui.NewSignal, and clean up with ui.OnCleanup
-	a := ui.Local(col, "ant.sample.input.ts1", func() time.Time { return time.Date(2026, 11, 27, 9, 0, 0, 0, time.Local) })
-	b := ui.Local(col, "ant.sample.input.ts2", func() time.Time { return time.Date(2026, 11, 27, 18, 30, 0, 0, time.Local) })
+	col := ui.Column().Style(s.Width(s.Fill), s.Gap(func() float32 { return c.Theme().Space(2) }))
+	a := ui.NewSignal(time.Date(2026, 11, 27, 9, 0, 0, 0, time.Local))
+	b := ui.NewSignal(time.Date(2026, 11, 27, 18, 30, 0, 0, time.Local))
 	col.Children(func() {
 		ant.TimeInput(a, ant.Size(ant.Small))
 		ant.TimeInput(b, ant.Size(ant.Large))
@@ -925,15 +872,13 @@ func TimeSizeDemo() {
 // sample:searchsize
 func SearchSizeDemo() {
 	c := ui.Current()
-	// TODO(mygo 1.0): .Gap(c.Theme().Space(2)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-	col := ui.Column().Style(s.Width(s.Fill), s.Gap(c.Theme().Space(2)))
-	// TODO(mygo 1.0): ui.Local is gone: make the state in the component with ui.NewSignal, and clean up with ui.OnCleanup
-	a := ui.Local(col, "ant.sample.input.ss1", func() string { return "" })
-	b := ui.Local(col, "ant.sample.input.ss2", func() string { return "" })
+	col := ui.Column().Style(s.Width(s.Fill), s.Gap(func() float32 { return c.Theme().Space(2) }))
+	a := ui.NewSignal("")
+	b := ui.NewSignal("")
 	col.Children(func() {
 		// 固定宽度（40 单位）：两档尺寸只比高度差不比宽度，并排时一眼可辨。
-		ant.SearchInput(a, ant.Size(ant.Small), ant.Placeholder("小搜索框")).Width(c.Theme().Space(40))
-		ant.SearchInput(b, ant.Size(ant.Large), ant.Placeholder("大搜索框")).Width(c.Theme().Space(40))
+		ant.SearchInput(a, ant.Size(ant.Small), ant.Placeholder("小搜索框")).Style(s.Width(func() float32 { return c.Theme().Space(40) }))
+		ant.SearchInput(b, ant.Size(ant.Large), ant.Placeholder("大搜索框")).Style(s.Width(func() float32 { return c.Theme().Space(40) }))
 	})
 }
 
@@ -942,17 +887,14 @@ func SearchSizeDemo() {
 // sample:inputlabel
 func InputLabelDemo() {
 	c := ui.Current()
-	t := c.Theme()
 	col := ui.Column().Style(s.Width(s.Fill))
-	// TODO(mygo 1.0): ui.Local is gone: make the state in the component with ui.NewSignal, and clean up with ui.OnCleanup
-	v := ui.Local(col, "ant.sample.input.inlabel", func() string { return "" })
+	v := ui.NewSignal("")
 	col.Children(func() {
-		// TODO(mygo 1.0): .Gap(t.Space(2)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-		row := ui.Row().Style(s.Width(s.Fill), s.Align(s.Center), s.Gap(t.Space(2)))
+		row := ui.Row().Style(s.Width(s.Fill), s.Align(s.Center), s.Gap(func() float32 { return c.Theme().Space(2) }))
 		row.Children(func() {
 			// AriaLabel 只提供给屏幕阅读器；可见标签用 Text 显式绘制。
-			ui.Text("用户名").Style(s.TextColor(s.Palette.Text), s.FontSize(t.FontSize), s.NoShrink(true))
-			ant.TextInput(v, ant.AriaLabel("用户名"), ant.Placeholder("请输入")).Grow(1)
+			ui.Text("用户名").Style(s.TextColor(s.Palette.Text), s.FontSize(func() float32 { return c.Theme().FontSize }), s.NoShrink(true))
+			ant.TextInput(v, ant.AriaLabel("用户名"), ant.Placeholder("请输入")).Style(s.Grow(1))
 		})
 	})
 }
@@ -962,14 +904,14 @@ func InputLabelDemo() {
 // sample:onchanged
 func OnChangedDemo() {
 	c := ui.Current()
-	// TODO(mygo 1.0): .Gap(c.Theme().Space(1)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-	col := ui.Column().Style(s.Width(s.Fill), s.Gap(c.Theme().Space(1)))
-	// TODO(mygo 1.0): ui.Local is gone: make the state in the component with ui.NewSignal, and clean up with ui.OnCleanup
-	v := ui.Local(col, "ant.sample.input.onchanged", func() string { return "" })
-	hits := ui.Local(col, "ant.sample.input.onchanged.n", func() int { return 0 })
+	col := ui.Column().Style(s.Width(s.Fill), s.Gap(func() float32 { return c.Theme().Space(1) }))
+	v := ui.NewSignal("")
+	hits := ui.NewSignal(0)
 	col.Children(func() {
-		ant.TextInput(v, ant.Placeholder("输入试试"), ant.OnChange(func() { *hits++ }))
-		ui.Textf("变更 %d 次", *hits).Style(s.TextColor(s.Palette.TextMuted))
+		ant.TextInput(v, ant.Placeholder("输入试试"), ant.OnChange(func() {
+			hits.Update(func(n int) int { return n + 1 })
+		}))
+		ui.Textf("变更 %d 次", hits).Style(s.TextColor(s.Palette.TextMuted))
 	})
 }
 
@@ -979,8 +921,7 @@ func OnChangedDemo() {
 func NumberStepperDemo() {
 	// 不 FillWidth：数字输入框保持自然宽度。
 	col := ui.Column()
-	// TODO(mygo 1.0): ui.Local is gone: make the state in the component with ui.NewSignal, and clean up with ui.OnCleanup
-	n := ui.Local(col, "ant.sample.input.stepper.n", func() float64 { return 3 })
+	n := ui.NewSignal(float64(3))
 	col.Children(func() {
 		ant.NumberInput(n, ant.NumberRange(0, 10), ant.NumberStep(1))
 	})
@@ -1001,8 +942,7 @@ func HyperlinkDemo2() {
 // sample:tokenfield
 func TokenFieldDemo() {
 	col := ui.Column().Style(s.Width(s.Fill))
-	// TODO(mygo 1.0): ui.Local is gone: make the state in the component with ui.NewSignal, and clean up with ui.OnCleanup
-	tokens := ui.Local(col, "ant.sample.input.tokens", func() []string { return []string{"mygo"} })
+	tokens := ui.NewSignalFunc([]string{"mygo"}, nil)
 	col.Children(func() {
 		ant.TokenField(tokens, []string{"mygo", "antd", "golang"}, ant.Placeholder("输入后回车添加标签"))
 	})
@@ -1013,8 +953,7 @@ func TokenFieldDemo() {
 // sample:editable
 func EditableDemo() {
 	col := ui.Column().Style(s.Width(s.Fill))
-	// TODO(mygo 1.0): ui.Local is gone: make the state in the component with ui.NewSignal, and clean up with ui.OnCleanup
-	v := ui.Local(col, "ant.sample.input.editable", func() string { return "点击编辑这段文字" })
+	v := ui.NewSignal("点击编辑这段文字")
 	col.Children(func() {
 		ant.EditableText(v)
 	})
@@ -1025,8 +964,7 @@ func EditableDemo() {
 // sample:decimalstep
 func DecimalStepDemo() {
 	col := ui.Column().Style(s.Width(s.Fill))
-	// TODO(mygo 1.0): ui.Local is gone: make the state in the component with ui.NewSignal, and clean up with ui.OnCleanup
-	v := ui.Local(col, "ant.sample.input.decstep", func() string { return "1.00" })
+	v := ui.NewSignal("1.00")
 	col.Children(func() {
 		ant.DecimalInput(v, ant.DecimalBounds("0.0", "9.5", "0.5"))
 	})
@@ -1038,10 +976,7 @@ func DecimalStepDemo() {
 func CalendarDisabledDemo() {
 	col := ui.Column().Style(s.Width(s.Fill))
 	// 同 CalendarBasicDemo：固定在过去月份，避免「今天」描边导致基线随日期变化。
-	// TODO(mygo 1.0): ui.Local is gone: make the state in the component with ui.NewSignal, and clean up with ui.OnCleanup
-	date := ui.Local(col, "ant.sample.input.caldis", func() time.Time {
-		return time.Date(2026, 6, 18, 0, 0, 0, 0, time.Local)
-	})
+	date := ui.NewSignal(time.Date(2026, 6, 18, 0, 0, 0, 0, time.Local))
 	col.Children(func() {
 		ant.Calendar(date, ant.Disabled(true))
 	})
@@ -1052,10 +987,9 @@ func CalendarDisabledDemo() {
 // sample:formhorizontal
 func FormHorizontalDemo() {
 	host := ui.Column().Style(s.Width(s.Fill))
-	// TODO(mygo 1.0): ui.Local is gone: make the state in the component with ui.NewSignal, and clean up with ui.OnCleanup
-	name := ui.Local(host, "ant.sample.input.fh2.name", func() string { return "" })
-	mail := ui.Local(host, "ant.sample.input.fh2.mail", func() string { return "" })
-	dept := ui.Local(host, "ant.sample.input.fh2.dept", func() string { return "研发" })
+	name := ui.NewSignal("")
+	mail := ui.NewSignal("")
+	dept := ui.NewSignal("研发")
 	host.Children(func() {
 		ant.Form(func() {
 			ant.FormItem("用户名", func() {
@@ -1076,9 +1010,8 @@ func FormHorizontalDemo() {
 // sample:forminline
 func FormInlineDemo() {
 	host := ui.Column().Style(s.Width(s.Fill))
-	// TODO(mygo 1.0): ui.Local is gone: make the state in the component with ui.NewSignal, and clean up with ui.OnCleanup
-	kw := ui.Local(host, "ant.sample.input.inline.kw", func() string { return "" })
-	st := ui.Local(host, "ant.sample.input.inline.st", func() string { return "全部" })
+	kw := ui.NewSignal("")
+	st := ui.NewSignal("全部")
 	host.Children(func() {
 		ant.Form(func() {
 			ant.FormItem("关键字", func() {
@@ -1097,15 +1030,14 @@ func FormInlineDemo() {
 // sample:formrules2
 func FormRulesDemo2() {
 	host := ui.Column().Style(s.Width(s.Fill))
-	// TODO(mygo 1.0): ui.Local is gone: make the state in the component with ui.NewSignal, and clean up with ui.OnCleanup
-	mail := ui.Local(host, "ant.sample.input.rules2.mail", func() string { return "" })
-	pwd := ui.Local(host, "ant.sample.input.rules2.pwd", func() string { return "" })
-	confirm := ui.Local(host, "ant.sample.input.rules2.confirm", func() string { return "" })
+	mail := ui.NewSignal("")
+	pwd := ui.NewSignal("")
+	confirm := ui.NewSignal("")
 	host.Children(func() {
 		ant.Form(func() {
 			ant.FormItem("邮箱", func() {
 				ant.TextInput(mail, ant.Placeholder("name@example.com"))
-			}, ant.FormItemValue(func() string { return *mail }),
+			}, ant.FormItemValue(func() string { return mail.Get() }),
 				ant.FormItemRules(ant.FormRule{
 					Required: true,
 					Pattern:  regexp.MustCompile(`^[^@\s]+@[^@\s]+\.[A-Za-z]{2,}$`),
@@ -1113,14 +1045,14 @@ func FormRulesDemo2() {
 				}))
 			ant.FormItem("密码", func() {
 				ant.PasswordInput(pwd, ant.Placeholder("8-20 位"))
-			}, ant.FormItemValue(func() string { return *pwd }),
+			}, ant.FormItemValue(func() string { return pwd.Get() }),
 				ant.FormItemRules(ant.FormRule{MinLen: 8, MaxLen: 20, Message: "密码需 8-20 位"}))
 			// FormItemDepends：跨字段联动校验，deps 以「字段名 → 取值函数」声明依赖，
 			// 回调拿到当前值与依赖值，返回错误文案（空串通过）。
 			ant.FormItem("确认密码", func() {
 				ant.PasswordInput(confirm, ant.Placeholder("再次输入密码"))
-			}, ant.FormItemValue(func() string { return *confirm }),
-				ant.FormItemDepends(map[string]func() string{"pwd": func() string { return *pwd }},
+			}, ant.FormItemValue(func() string { return confirm.Get() }),
+				ant.FormItemDepends(map[string]func() string{"pwd": func() string { return pwd.Get() }},
 					func(cur string, deps map[string]string) string {
 						if cur != deps["pwd"] {
 							return "两次输入的密码不一致"
@@ -1136,11 +1068,10 @@ func FormRulesDemo2() {
 // sample:formgroups
 func FormGroupsDemo() {
 	host := ui.Column().Style(s.Width(s.Fill))
-	// TODO(mygo 1.0): ui.Local is gone: make the state in the component with ui.NewSignal, and clean up with ui.OnCleanup
-	name := ui.Local(host, "ant.sample.input.fg.name", func() string { return "" })
-	city := ui.Local(host, "ant.sample.input.fg.city", func() string { return "上海" })
-	// 备注单独一个 Local：与姓名共用时，两处输入会互相同步。
-	note := ui.Local(host, "ant.sample.input.fg.note", func() string { return "" })
+	name := ui.NewSignal("")
+	city := ui.NewSignal("上海")
+	// 备注单独一个信号：与姓名共用时，两处输入会互相同步。
+	note := ui.NewSignal("")
 	host.Children(func() {
 		ant.Form(func() {
 			ant.Fieldset("基本信息", func() {
@@ -1166,33 +1097,37 @@ func FormGroupsDemo() {
 func FormDynamicDemo() {
 	c := ui.Current()
 	host := ui.Column().Style(s.Width(s.Fill))
-	// TODO(mygo 1.0): ui.Local is gone: make the state in the component with ui.NewSignal, and clean up with ui.OnCleanup
-	names := ui.Local(host, "ant.sample.input.dyn.names", func() []string { return []string{"张三", "李四"} })
-	pendingDel := ui.Local(host, "ant.sample.input.dyn.del", func() int { return -1 })
+	// 每行姓名各有一个信号；行列表变化时由 ui.Dynamic 重建表单，已输入的内容保存在行信号里。
+	names := ui.NewSignalFunc([]*ui.Signal[string]{ui.NewSignal("张三"), ui.NewSignal("李四")}, nil)
 	host.Children(func() {
-		ant.Form(func() {
-			for i := range *names {
-				idx := i
-				ant.FormItem(fmt.Sprintf("成员 %d", i+1), func() {
-					ant.TextInput(&(*names)[idx], ant.Placeholder("姓名"))
+		ui.Dynamic(func() {
+			rows := names.Get()
+			ant.Form(func() {
+				for i, name := range rows {
+					ant.FormItem(fmt.Sprintf("成员 %d", i+1), func() {
+						ant.TextInput(name, ant.Placeholder("姓名"))
+					})
+				}
+				row := ui.Row().Style(s.Gap(func() float32 { return c.Theme().Space(2) }))
+				row.Children(func() {
+					ant.Button("添加成员", ant.Dashed(), ant.OnClick(func() {
+						names.Update(func(cur []*ui.Signal[string]) []*ui.Signal[string] {
+							return append(cur, ui.NewSignal(""))
+						})
+					}))
+					if len(rows) > 1 {
+						ant.Button("删除末项", ant.Danger(), ant.ButtonText(), ant.OnClick(func() {
+							names.Update(func(cur []*ui.Signal[string]) []*ui.Signal[string] {
+								if len(cur) <= 1 {
+									return cur
+								}
+								return cur[:len(cur)-1]
+							})
+						}))
+					}
 				})
-			}
-			// TODO(mygo 1.0): .Gap(c.Theme().Space(2)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-			row := ui.Row().Style(s.Gap(c.Theme().Space(2)))
-			row.Children(func() {
-				if ant.Button("添加成员", ant.Dashed()).Clicked() {
-					*names = append(*names, "")
-				}
-				if len(*names) > 1 && ant.Button("删除末项", ant.Danger(), ant.ButtonText()).Clicked() {
-					*pendingDel = len(*names) - 1
-				}
-			})
-			if *pendingDel >= 0 {
-				i := *pendingDel
-				*names = append((*names)[:i], (*names)[i+1:]...)
-				*pendingDel = -1
-			}
-		}, ant.FormLayout(ant.FormLayoutHorizontal), ant.FormLabelWidth(18))
+			}, ant.FormLayout(ant.FormLayoutHorizontal), ant.FormLabelWidth(18))
+		})
 	})
 }
 
@@ -1201,11 +1136,9 @@ func FormDynamicDemo() {
 // sample:inputclear
 func InputClearDemo() {
 	c := ui.Current()
-	// TODO(mygo 1.0): .Gap(c.Theme().Space(2)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-	col := ui.Column().Style(s.Width(s.Fill), s.Gap(c.Theme().Space(2)))
-	// TODO(mygo 1.0): ui.Local is gone: make the state in the component with ui.NewSignal, and clean up with ui.OnCleanup
-	a := ui.Local(col, "ant.sample.input.clear1", func() string { return "带内容的输入框" })
-	b := ui.Local(col, "ant.sample.input.clear2", func() string { return "" })
+	col := ui.Column().Style(s.Width(s.Fill), s.Gap(func() float32 { return c.Theme().Space(2) }))
+	a := ui.NewSignal("带内容的输入框")
+	b := ui.NewSignal("")
 	col.Children(func() {
 		ant.TextInput(a, ant.AllowClear(), ant.Placeholder("输入后右侧出现清除按钮"))
 		ant.TextInput(b, ant.AllowClear(), ant.Placeholder("空值时不显示"))
@@ -1217,8 +1150,7 @@ func InputClearDemo() {
 // sample:textareaclear
 func TextAreaClearDemo() {
 	col := ui.Column().Style(s.Width(s.Fill))
-	// TODO(mygo 1.0): ui.Local is gone: make the state in the component with ui.NewSignal, and clean up with ui.OnCleanup
-	v := ui.Local(col, "ant.sample.input.taclear", func() string { return "多行文本也可以清除" })
+	v := ui.NewSignal("多行文本也可以清除")
 	col.Children(func() {
 		ant.TextArea(v, ant.TextAreaRows(3), ant.AllowClear())
 	})
@@ -1229,11 +1161,9 @@ func TextAreaClearDemo() {
 // sample:numunit
 func NumUnitDemo() {
 	c := ui.Current()
-	// TODO(mygo 1.0): .Gap(c.Theme().Space(2)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-	col := ui.Column().Style(s.Width(s.Fill), s.Gap(c.Theme().Space(2)))
-	// TODO(mygo 1.0): ui.Local is gone: make the state in the component with ui.NewSignal, and clean up with ui.OnCleanup
-	a := ui.Local(col, "ant.sample.input.numunit1", func() float64 { return 80 })
-	b := ui.Local(col, "ant.sample.input.numunit2", func() float64 { return 500 })
+	col := ui.Column().Style(s.Width(s.Fill), s.Gap(func() float32 { return c.Theme().Space(2) }))
+	a := ui.NewSignal(float64(80))
+	b := ui.NewSignal(float64(500))
 	col.Children(func() {
 		ant.NumberInput(a, ant.InputSuffix(func() {
 			ui.Text("%").Style(s.TextColor(s.Palette.TextMuted))
@@ -1249,11 +1179,9 @@ func NumUnitDemo() {
 // sample:inputaddon
 func InputAddonDemo() {
 	c := ui.Current()
-	// TODO(mygo 1.0): .Gap(c.Theme().Space(2)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-	col := ui.Column().Style(s.Width(s.Fill), s.Gap(c.Theme().Space(2)))
-	// TODO(mygo 1.0): ui.Local is gone: make the state in the component with ui.NewSignal, and clean up with ui.OnCleanup
-	host := ui.Local(col, "ant.sample.input.addon.host", func() string { return "mygo-antdesign" })
-	path := ui.Local(col, "ant.sample.input.addon.path", func() string { return "docs" })
+	col := ui.Column().Style(s.Width(s.Fill), s.Gap(func() float32 { return c.Theme().Space(2) }))
+	host := ui.NewSignal("mygo-antdesign")
+	path := ui.NewSignal("docs")
 	col.Children(func() {
 		ant.TextInput(host, ant.InputAddonBefore("https://"), ant.InputAddonAfter(".com"))
 		ant.TextInput(path, ant.InputAddonBefore("仓库 /"))
@@ -1265,11 +1193,9 @@ func InputAddonDemo() {
 // sample:inputstatus
 func InputStatusDemo() {
 	c := ui.Current()
-	// TODO(mygo 1.0): .Gap(c.Theme().Space(2)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-	col := ui.Column().Style(s.Width(s.Fill), s.Gap(c.Theme().Space(2)))
-	// TODO(mygo 1.0): ui.Local is gone: make the state in the component with ui.NewSignal, and clean up with ui.OnCleanup
-	err := ui.Local(col, "ant.sample.input.status.err", func() string { return "无效的邮箱" })
-	warn := ui.Local(col, "ant.sample.input.status.warn", func() string { return "Warning" })
+	col := ui.Column().Style(s.Width(s.Fill), s.Gap(func() float32 { return c.Theme().Space(2) }))
+	err := ui.NewSignal("无效的邮箱")
+	warn := ui.NewSignal("Warning")
 	col.Children(func() {
 		ant.TextInput(err, ant.Placeholder("请输入邮箱"), ant.Invalid(true))
 		ant.TextInput(warn, ant.Warning())
@@ -1281,8 +1207,7 @@ func InputStatusDemo() {
 // sample:textareacount
 func TextAreaCountDemo() {
 	col := ui.Column().Style(s.Width(s.Fill))
-	// TODO(mygo 1.0): ui.Local is gone: make the state in the component with ui.NewSignal, and clean up with ui.OnCleanup
-	v := ui.Local(col, "ant.sample.input.tacount", func() string { return "介绍一下自己" })
+	v := ui.NewSignal("介绍一下自己")
 	col.Children(func() {
 		ant.TextArea(v, ant.TextAreaRows(3), ant.InputMaxLength(50), ant.TextAreaShowCount())
 	})
@@ -1293,8 +1218,8 @@ func TextAreaCountDemo() {
 // sample:formupload
 func FormUploadDemo() {
 	host := ui.Column().Style(s.Width(s.Fill))
-	// TODO(mygo 1.0): ui.Local is gone: make the state in the component with ui.NewSignal, and clean up with ui.OnCleanup
-	files := ui.Local(host, "ant.sample.input.upload", func() []ant.UploadFile { return nil })
+	// 切片信号不可比较，用 ui.NewSignalFunc 创建（nil 相等函数：每次 Set 都通知）。
+	files := ui.NewSignalFunc([]ant.UploadFile(nil), nil)
 	host.Children(func() {
 		ant.Form(func() {
 			ant.FormItem("附件", func() {
@@ -1313,13 +1238,8 @@ func FormUploadDemo() {
 // sample:formdate
 func FormDateDemo() {
 	host := ui.Column().Style(s.Width(s.Fill))
-	// TODO(mygo 1.0): ui.Local is gone: make the state in the component with ui.NewSignal, and clean up with ui.OnCleanup
-	day := ui.Local(host, "ant.sample.input.fd.day", func() time.Time {
-		return time.Date(2026, 12, 1, 0, 0, 0, 0, time.Local)
-	})
-	at := ui.Local(host, "ant.sample.input.fd.at", func() time.Time {
-		return time.Date(2026, 12, 1, 9, 30, 0, 0, time.Local)
-	})
+	day := ui.NewSignal(time.Date(2026, 12, 1, 0, 0, 0, 0, time.Local))
+	at := ui.NewSignal(time.Date(2026, 12, 1, 9, 30, 0, 0, time.Local))
 	host.Children(func() {
 		ant.Form(func() {
 			ant.FormItem("开始日期", func() {
@@ -1337,12 +1257,11 @@ func FormDateDemo() {
 // sample:colorwell
 func ColorWellDemo() {
 	c := ui.Current()
-	t := c.Theme()
-	color := s.Palette.Accent
-	// TODO(mygo 1.0): .Gap(t.Space(3)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-	ui.Row().Style(s.Gap(t.Space(3)), s.Align(s.Center)).Children(func() {
-		ant.ColorPicker(&color)
-		ui.Text("点击色块打开取色器").Style(s.TextColor(s.Palette.TextMuted), s.FontSize(t.FontSize))
+	// 取色面板按具体 RGB 工作：初始值解析当前主题主色，不能把色板占位直接放进信号（会显示为黑色）。
+	color := ui.NewSignal(ui.Untrack(func() s.Color { return c.Theme().Resolve(s.Palette.Accent) }))
+	ui.Row().Style(s.Gap(func() float32 { return c.Theme().Space(3) }), s.Align(s.Center)).Children(func() {
+		ant.ColorPicker(color)
+		ui.Text("点击色块打开取色器").Style(s.TextColor(s.Palette.TextMuted), s.FontSize(func() float32 { return c.Theme().FontSize }))
 	})
 }
 
@@ -1351,11 +1270,9 @@ func ColorWellDemo() {
 // sample:searchdisabled
 func SearchInputDisabledDemo() {
 	c := ui.Current()
-	// TODO(mygo 1.0): .Gap(c.Theme().Space(2)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-	col := ui.Column().Style(s.Width(s.Fill), s.Gap(c.Theme().Space(2)))
-	// TODO(mygo 1.0): ui.Local is gone: make the state in the component with ui.NewSignal, and clean up with ui.OnCleanup
-	q := ui.Local(col, "ant.sample.input.searchdis", func() string { return "" })
-	ok := ui.Local(col, "ant.sample.input.searchdis.ok", func() string { return "" })
+	col := ui.Column().Style(s.Width(s.Fill), s.Gap(func() float32 { return c.Theme().Space(2) }))
+	q := ui.NewSignal("")
+	ok := ui.NewSignal("")
 	col.Children(func() {
 		// 禁用：浅灰底、不可输入，右侧搜索按钮同步禁用（禁用配色、不可点击）。
 		ant.SearchInput(q, ant.Disabled(true), ant.Placeholder("搜索…"))
@@ -1369,8 +1286,7 @@ func SearchInputDisabledDemo() {
 // sample:mentionsdisabled
 func MentionsDisabledDemo() {
 	col := ui.Column().Style(s.Width(s.Fill))
-	// TODO(mygo 1.0): ui.Local is gone: make the state in the component with ui.NewSignal, and clean up with ui.OnCleanup
-	reply := ui.Local(col, "ant.sample.input.mentionsdis", func() string { return "" })
+	reply := ui.NewSignal("")
 	col.Children(func() {
 		ant.Mentions(reply, []string{"张三", "李四"}, ant.Disabled(true))
 	})
@@ -1381,8 +1297,7 @@ func MentionsDisabledDemo() {
 // sample:tokenfielddisabled
 func TokenFieldDisabledDemo() {
 	col := ui.Column().Style(s.Width(s.Fill))
-	// TODO(mygo 1.0): ui.Local is gone: make the state in the component with ui.NewSignal, and clean up with ui.OnCleanup
-	tokens := ui.Local(col, "ant.sample.input.tokendis", func() []string { return []string{"mygo"} })
+	tokens := ui.NewSignalFunc([]string{"mygo"}, nil)
 	col.Children(func() {
 		ant.TokenField(tokens, []string{"mygo", "antd"}, ant.Disabled(true))
 	})
@@ -1393,8 +1308,7 @@ func TokenFieldDisabledDemo() {
 // sample:editabledisabled
 func EditableTextDisabledDemo() {
 	col := ui.Column().Style(s.Width(s.Fill))
-	// TODO(mygo 1.0): ui.Local is gone: make the state in the component with ui.NewSignal, and clean up with ui.OnCleanup
-	name := ui.Local(col, "ant.sample.input.editdis", func() string { return "不可编辑的标题" })
+	name := ui.NewSignal("不可编辑的标题")
 	col.Children(func() {
 		ant.EditableText(name, ant.Disabled(true))
 	})
@@ -1405,8 +1319,7 @@ func EditableTextDisabledDemo() {
 // sample:decimaldisabled
 func DecimalInputDisabledDemo() {
 	col := ui.Column().Style(s.Width(s.Fill))
-	// TODO(mygo 1.0): ui.Local is gone: make the state in the component with ui.NewSignal, and clean up with ui.OnCleanup
-	amount := ui.Local(col, "ant.sample.input.decdis", func() string { return "12.30" })
+	amount := ui.NewSignal("12.30")
 	col.Children(func() {
 		ant.DecimalInput(amount, ant.DecimalBounds("0", "1000", "0.01"), ant.Disabled(true))
 	})
@@ -1416,10 +1329,10 @@ func DecimalInputDisabledDemo() {
 
 // sample:colorpickerdisabled
 func ColorPickerDisabledDemo() {
+	c := ui.Current()
 	host := ui.Column().Style(s.Width(s.Fill))
-	// 初始值取主题主色，避免暗色下演示硬编码的亮色品牌色。
-	// TODO(mygo 1.0): ui.Local is gone: make the state in the component with ui.NewSignal, and clean up with ui.OnCleanup
-	color := ui.Local(host, "ant.sample.input.colordis", func() s.Color { return s.Palette.Accent })
+	// 初始值取当前主题主色（解析成具体色值），避免暗色下演示硬编码的亮色品牌色。
+	color := ui.NewSignal(ui.Untrack(func() s.Color { return c.Theme().Resolve(s.Palette.Accent) }))
 	host.Children(func() {
 		ant.ColorPicker(color, ant.Disabled(true))
 	})

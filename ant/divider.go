@@ -79,9 +79,9 @@ func dividerMargin(t *ui.Theme, size SizeKind, withText bool) float32 {
 // 默认上下留白 24px。与原生 ui.Divider 同名异义：原生按父容器自动取横 /
 // 竖向且无留白，ant.Divider 恒为水平并带留白，垂直分割线用 VerticalDivider：
 //
-//	ant.Divider(c)
-//	ant.Divider(c, ant.DividerText("分组"), ant.DividerTextLeft())
-//	ant.Divider(c, ant.DividerDotted(), ant.DividerSize(ant.Small))
+//	ant.Divider()
+//	ant.Divider(ant.DividerText("分组"), ant.DividerTextLeft())
+//	ant.Divider(ant.DividerDotted(), ant.DividerSize(ant.Small))
 func Divider(opts ...DividerOption) ui.Element {
 	c := ui.Current()
 	cfg := &dividerConfig{place: s.Center, size: Large}
@@ -127,7 +127,7 @@ func Divider(opts ...DividerOption) ui.Element {
 // 其余水平分割线选项（DividerText / DividerPlain / DividerTextLeft… /
 // DividerSize）被忽略：
 //
-//	ant.Paragraph(c, "文本"), ant.VerticalDivider(c), ant.Link(c, "链接", url)
+//	ant.Paragraph("文本"), ant.VerticalDivider(), ant.Link("链接", url)
 func VerticalDivider(opts ...DividerOption) ui.Element {
 	c := ui.Current()
 	cfg := &dividerConfig{size: Large}

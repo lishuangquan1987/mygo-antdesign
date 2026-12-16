@@ -9,12 +9,12 @@ import (
 )
 
 func TestFormItemDepends(t *testing.T) {
-	start, end := "2026-11-01", "2026-10-01"
+	start, end := ui.NewSignal("2026-11-01"), ui.NewSignal("2026-10-01")
 	view := func() {
 		ant.Apply(ant.Light())
-		ant.FormItem("结束日期", func() {}, ant.FormItemValue(func() string { return end }),
+		ant.FormItem("结束日期", func() {}, ant.FormItemValue(end.Get),
 			ant.FormItemDepends(
-				map[string]func() string{"start": func() string { return start }},
+				map[string]func() string{"start": start.Get},
 				func(cur string, deps map[string]string) string {
 					if deps["start"] > cur {
 						return "结束日期不能早于开始日期"
@@ -28,10 +28,9 @@ func TestFormItemDepends(t *testing.T) {
 		t.Error("跨字段校验错误未显示")
 	}
 	// 修正后错误消失。
-	end = "2026-12-01"
+	end.Set("2026-12-01")
 	tt.Frame()
 	if tt.HasText("结束日期不能早于开始日期") {
 		t.Error("依赖值修正后错误仍显示")
 	}
-	_ = start
 }

@@ -50,9 +50,9 @@ func Tab(label string) TabItem { return TabItem{Label: label} }
 
 // Tabs 页签（antd Tabs）。selected 为选中下标的信号（*ui.Signal[int]，
 // 由调用方 ui.NewSignal 创建并持有），TabsOnChange 报告切换。与原生
-// ui.Tabs(c, &sel, labels...) 的映射：变参标签收敛为 []TabItem（ant.Tab("…")），
-// 选中状态改为信号。只渲染导航条，不渲染内容面板——请按 selected 自行切换
-// 内容（例如在 ui.Dynamic / ui.Show 中读 selected.Get()）：
+// ui.Tabs（v1 为 &sel 指针 + 变参标签，v2 收选中信号）的映射：变参标签收敛
+// 为 []TabItem（ant.Tab("…")），选中状态改为信号。只渲染导航条，不渲染内容
+// 面板——请按 selected 自行切换内容（例如在 ui.Dynamic / ui.Show 中读 selected.Get()）：
 //
 //	tab := ui.NewSignal(0)
 //	ant.Tabs(tab, []ant.TabItem{ant.Tab("常规"), ant.Tab("外观"), {Label: "日历", Icon: ant.IconCalendar}})

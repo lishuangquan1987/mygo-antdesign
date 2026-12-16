@@ -19,7 +19,7 @@ func Example() {
 			ant.WithPrimary(s.Hex("#1677ff")),
 			ant.WithDensity(ant.Compact),
 		))
-		a := s.Palette.Accent
+		a := ui.Current().Theme().Accent
 		accent = fmt.Sprintf("#%02x%02x%02x", a.R, a.G, a.B)
 
 		// 局部：左右并排两套主题（Sub 返回一棵子树，用 Children 填内容）

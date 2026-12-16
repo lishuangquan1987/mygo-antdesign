@@ -10,7 +10,7 @@ import (
 )
 
 func TestTreeSelectLeaf(t *testing.T) {
-	selected := ""
+	selected := ui.NewSignal("")
 	nodes := []ant.TreeNode{
 		{Label: "src", Children: []ant.TreeNode{
 			{Label: "main.go", Key: "main"},
@@ -19,7 +19,7 @@ func TestTreeSelectLeaf(t *testing.T) {
 	}
 	view := func() {
 		ant.Apply(ant.Light())
-		ant.Tree(nodes, ant.TreeOnSelect(func(key string) { selected = key }))
+		ant.Tree(nodes, ant.TreeOnSelect(func(key string) { selected.Set(key) }))
 	}
 	tt := ui.NewTester(view, 320, 200)
 	tt.Frame()
@@ -39,14 +39,14 @@ func TestTreeSelectLeaf(t *testing.T) {
 		t.Fatalf("点击叶子失败: %v", err)
 	}
 	tt.Frame()
-	if selected != "main" {
-		t.Errorf("选中 = %q, want main", selected)
+	if got := selected.Get(); got != "main" {
+		t.Errorf("选中 = %q, want main", got)
 	}
 }
 
 // TestTreeAllExpanded 受控展开：外部布尔值统一控制全部分支。
 func TestTreeAllExpanded(t *testing.T) {
-	allOpen := true
+	allOpen := ui.NewSignal(true)
 	nodes := []ant.TreeNode{
 		{Label: "svc", Children: []ant.TreeNode{
 			{Label: "gw", Children: []ant.TreeNode{{Label: "auth"}}},
@@ -55,7 +55,7 @@ func TestTreeAllExpanded(t *testing.T) {
 	}
 	view := func() {
 		ant.Apply(ant.Light())
-		ant.Tree(nodes, ant.TreeAllExpanded(&allOpen))
+		ant.Tree(nodes, ant.TreeAllExpanded(allOpen))
 	}
 	tt := ui.NewTester(view, 320, 240)
 	tt.Frame()
@@ -63,7 +63,7 @@ func TestTreeAllExpanded(t *testing.T) {
 	if !tt.HasText("auth") {
 		t.Fatal("受控展开为真时深层叶子未渲染")
 	}
-	allOpen = false
+	allOpen.Set(false)
 	tt.Frame()
 	if tt.HasText("auth") {
 		t.Error("受控展开为假时深层叶子仍可见")
@@ -71,7 +71,7 @@ func TestTreeAllExpanded(t *testing.T) {
 }
 
 func TestTransferMoveItems(t *testing.T) {
-	right := []string{"b"}
+	right := ui.NewSignalFunc([]string{"b"}, nil)
 	items := []ant.TransferItem{
 		{Key: "a", Label: "选项 A"},
 		{Key: "b", Label: "选项 B"},
@@ -80,7 +80,9 @@ func TestTransferMoveItems(t *testing.T) {
 	var saved []string
 	view := func() {
 		ant.Apply(ant.Light())
-		ant.Transfer(&right, items, ant.OnChange(func() { saved = right }))
+		ant.Transfer(right, items, ant.OnChange(func() {
+			saved = append([]string(nil), right.Peek()...)
+		}))
 	}
 	tt := ui.NewTester(view, 560, 240)
 	tt.Frame()
@@ -109,7 +111,7 @@ func TestTransferMoveItems(t *testing.T) {
 		t.Errorf("右列缺少 a：%v", saved)
 	}
 	// 调用方程序化重置 *right：下一帧应以此为准（此前只在首帧读取，重置被忽略）。
-	right = nil
+	right.Set(nil)
 	tt.Frame()
 	if err := tt.Click("选项 A"); err != nil {
 		t.Fatalf("重置后点击左列行失败: %v", err)
@@ -140,7 +142,7 @@ func TestCarouselSwitchPage(t *testing.T) {
 	}
 	// 指示点无文字：页面区高 80 + 间距 8 → 点中心 y≈96；
 	// 两点总宽 24 居中于 360，第二点中心 x≈188。
-	tt.ClickAt(188, 96)
+	tt.ClickAt(ui.Point{X: 188, Y: 96})
 	tt.Frame()
 	if !tt.HasText("第二页") {
 		t.Error("点击指示点未切换到第二页")
@@ -158,7 +160,7 @@ func TestQRCodeRender(t *testing.T) {
 	}
 	tt := ui.NewTester(view, 320, 320)
 	tt.Frame()
-	if tt.FramePending() {
+	if tt.FrameRequested() {
 		t.Error("二维码持续请求帧")
 	}
 	if !tt.HasText("无内容") {
@@ -168,10 +170,10 @@ func TestQRCodeRender(t *testing.T) {
 
 func TestUploadRender(t *testing.T) {
 	var listed []string
-	var files []ant.UploadFile
+	files := ui.NewSignalFunc([]ant.UploadFile(nil), nil)
 	view := func() {
 		ant.Apply(ant.Light())
-		ant.Upload(&files, ant.UploadMultiple(),
+		ant.Upload(files, ant.UploadMultiple(),
 			ant.UploadOnChange(func(files []ant.UploadFile) {
 				listed = nil
 				for _, f := range files {
@@ -181,7 +183,7 @@ func TestUploadRender(t *testing.T) {
 	}
 	tt := ui.NewTester(view, 400, 240)
 	tt.Frame()
-	if tt.FramePending() {
+	if tt.FrameRequested() {
 		t.Error("上传控件持续请求帧")
 	}
 	if !tt.HasText("点击选择或拖拽文件到此处") {
@@ -200,11 +202,8 @@ func TestExtraFollowsThemeAndDensity(t *testing.T) {
 		ant.Dark(ant.WithDensity(ant.Compact), ant.WithPrimary(s.Hex("#7c3aed"))),
 	} {
 		token := tk
-		right := []string{}
-		files := []ant.UploadFile{}
-		// TODO(mygo 1.0): ui.Selection is gone: a multiple selection is a *ui.Set[K] (ui.NewSet[K]()) given to the collection's .SelectMany, one row a *ui.Signal[K] given to .Select
-		var chosen ui.Selection[int]
-		_ = chosen
+		right := ui.NewSignalFunc([]string{}, nil)
+		files := ui.NewSignalFunc([]ant.UploadFile{}, nil)
 		view := func() {
 			ant.Apply(token)
 			col := ui.Column().Style(s.Gap(8))
@@ -212,29 +211,29 @@ func TestExtraFollowsThemeAndDensity(t *testing.T) {
 				ant.Tree([]ant.TreeNode{{Label: "根", Children: []ant.TreeNode{{Label: "叶"}}}})
 				ant.Carousel([]func(){func() { ant.Title("页", ant.H4) }})
 				ant.QRCode("hello")
-				ant.Upload(&files)
-				ant.Transfer(&right, []ant.TransferItem{{Key: "a", Label: "A"}})
+				ant.Upload(files)
+				ant.Transfer(right, []ant.TransferItem{{Key: "a", Label: "A"}})
 			})
 		}
 		tt := ui.NewTester(view, 560, 620)
 		tt.Frame()
-		if tt.FramePending() {
+		if tt.FrameRequested() {
 			t.Errorf("密度 %v 下缺口控件持续请求帧", token.Density)
 		}
 	}
 }
 
 func TestCascaderChoose(t *testing.T) {
-	path := []string{}
+	path := ui.NewSignalFunc([]string{}, nil)
 	nodes := []ant.CascaderNode{
 		{Label: "浙江", Children: []ant.CascaderNode{{Label: "杭州"}, {Label: "宁波"}}},
 		{Label: "广东", Children: []ant.CascaderNode{{Label: "广州"}}},
 	}
 	view := func() {
 		ant.Apply(ant.Light())
-		ant.Cascader(&path, nodes,
+		ant.Cascader(path, nodes,
 			ant.Placeholder("请选择地区"),
-			ant.OnChange(func() { t.Logf("选中: %v", path) }),
+			ant.OnChange(func() { t.Logf("选中: %v", path.Get()) }),
 		)
 	}
 	tt := ui.NewTester(view, 400, 240)
@@ -261,8 +260,8 @@ func TestCascaderChoose(t *testing.T) {
 		t.Fatalf("点击叶子失败: %v", err)
 	}
 	tt.Frame()
-	if len(path) != 2 || path[0] != "浙江" || path[1] != "杭州" {
-		t.Errorf("path = %v, want [浙江 杭州]", path)
+	if got := path.Get(); len(got) != 2 || got[0] != "浙江" || got[1] != "杭州" {
+		t.Errorf("path = %v, want [浙江 杭州]", got)
 	}
 	if !tt.HasText("浙江 / 杭州") {
 		t.Error("触发器未显示选中路径")
@@ -270,11 +269,11 @@ func TestCascaderChoose(t *testing.T) {
 }
 
 func TestCascaderDisabled(t *testing.T) {
-	path := []string{}
+	path := ui.NewSignalFunc([]string{}, nil)
 	nodes := []ant.CascaderNode{{Label: "浙江"}}
 	view := func() {
 		ant.Apply(ant.Light())
-		ant.Cascader(&path, nodes, ant.Disabled(true))
+		ant.Cascader(path, nodes, ant.Disabled(true))
 	}
 	tt := ui.NewTester(view, 400, 200)
 	tt.Frame()
@@ -288,7 +287,7 @@ func TestCascaderDisabled(t *testing.T) {
 }
 
 func TestTreeSelectChoose(t *testing.T) {
-	selected := ""
+	selected := ui.NewSignal("")
 	nodes := []ant.TreeNode{
 		{Label: "北京", Key: "bj"},
 		{Label: "研发部", Key: "rd", Children: []ant.TreeNode{
@@ -297,7 +296,7 @@ func TestTreeSelectChoose(t *testing.T) {
 	}
 	view := func() {
 		ant.Apply(ant.Light())
-		ant.TreeSelect(&selected, nodes, ant.Placeholder("选择部门"))
+		ant.TreeSelect(selected, nodes, ant.Placeholder("选择部门"))
 	}
 	tt := ui.NewTester(view, 400, 240)
 	tt.Frame()
@@ -313,8 +312,8 @@ func TestTreeSelectChoose(t *testing.T) {
 		t.Fatalf("点击节点失败: %v", err)
 	}
 	tt.Frame()
-	if selected != "bj" {
-		t.Errorf("selected = %q, want bj", selected)
+	if got := selected.Get(); got != "bj" {
+		t.Errorf("selected = %q, want bj", got)
 	}
 	if !tt.HasText("北京") {
 		t.Error("触发器未显示选中节点")
@@ -324,7 +323,7 @@ func TestTreeSelectChoose(t *testing.T) {
 // TestTreeSelectBranchExpandsWithoutSelecting 点击分支只展开、不选中也不关闭
 // 浮层（曾把分支选中并立即收起，二级节点无法点到）。
 func TestTreeSelectBranchExpandsWithoutSelecting(t *testing.T) {
-	selected := ""
+	selected := ui.NewSignal("")
 	nodes := []ant.TreeNode{
 		{Label: "研发部", Key: "rd", Children: []ant.TreeNode{
 			{Label: "前端组", Key: "fe"},
@@ -332,7 +331,7 @@ func TestTreeSelectBranchExpandsWithoutSelecting(t *testing.T) {
 	}
 	view := func() {
 		ant.Apply(ant.Light())
-		ant.TreeSelect(&selected, nodes, ant.Placeholder("选择部门"))
+		ant.TreeSelect(selected, nodes, ant.Placeholder("选择部门"))
 	}
 	tt := ui.NewTester(view, 400, 240)
 	tt.Frame()
@@ -344,8 +343,8 @@ func TestTreeSelectBranchExpandsWithoutSelecting(t *testing.T) {
 		t.Fatalf("点击分支失败: %v", err)
 	}
 	tt.Frame()
-	if selected != "" {
-		t.Fatalf("点击分支不应选中：selected = %q", selected)
+	if got := selected.Get(); got != "" {
+		t.Fatalf("点击分支不应选中：selected = %q", got)
 	}
 	if !tt.HasText("前端组") {
 		t.Fatal("点击分支后应展开子节点并保持浮层打开")
@@ -354,8 +353,8 @@ func TestTreeSelectBranchExpandsWithoutSelecting(t *testing.T) {
 		t.Fatalf("点击子节点失败: %v", err)
 	}
 	tt.Frame()
-	if selected != "fe" {
-		t.Errorf("selected = %q, want fe", selected)
+	if got := selected.Get(); got != "fe" {
+		t.Errorf("selected = %q, want fe", got)
 	}
 }
 
@@ -367,20 +366,20 @@ func TestCascaderTreeSelectThemes(t *testing.T) {
 		ant.Dark(ant.WithDensity(ant.Compact)),
 	} {
 		token := tk
-		path := []string{}
-		selected := ""
+		path := ui.NewSignalFunc([]string{}, nil)
+		selected := ui.NewSignal("")
 		nodes := []ant.CascaderNode{
 			{Label: "浙江", Children: []ant.CascaderNode{{Label: "杭州"}}},
 		}
 		tree := []ant.TreeNode{{Label: "北京", Key: "bj"}}
 		view := func() {
 			ant.Apply(token)
-			ant.Cascader(&path, nodes)
-			ant.TreeSelect(&selected, tree, ant.Placeholder("选择节点"))
+			ant.Cascader(path, nodes)
+			ant.TreeSelect(selected, tree, ant.Placeholder("选择节点"))
 		}
 		tt := ui.NewTester(view, 640, 160)
 		tt.Frame()
-		if tt.FramePending() {
+		if tt.FrameRequested() {
 			t.Errorf("密度 %v 下持续请求帧", token.Density)
 		}
 		// 打开浮层并选中，验证交互在 4 主题下都正常。
@@ -396,8 +395,8 @@ func TestCascaderTreeSelectThemes(t *testing.T) {
 			t.Fatalf("密度 %v: 点击叶子失败: %v", token.Density, err)
 		}
 		tt.Frame()
-		if len(path) != 2 {
-			t.Errorf("密度 %v: path = %v", token.Density, path)
+		if got := path.Get(); len(got) != 2 {
+			t.Errorf("密度 %v: path = %v", token.Density, got)
 		}
 		if err := tt.Click("选择节点"); err != nil {
 			t.Fatalf("密度 %v: 点击 TreeSelect 失败: %v", token.Density, err)
@@ -407,8 +406,8 @@ func TestCascaderTreeSelectThemes(t *testing.T) {
 			t.Fatalf("密度 %v: 点击树节点失败: %v", token.Density, err)
 		}
 		tt.Frame()
-		if selected != "bj" {
-			t.Errorf("密度 %v: selected = %q", token.Density, selected)
+		if got := selected.Get(); got != "bj" {
+			t.Errorf("密度 %v: selected = %q", token.Density, got)
 		}
 	}
 }

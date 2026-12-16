@@ -106,10 +106,10 @@ func TestCollapseAccordion(t *testing.T) {
 	if err := tt.Click("第二项"); err != nil {
 		t.Fatalf("点击第二项失败: %v", err)
 	}
-	// 手风琴的关闭在展开帧之后生效，折叠动画需要多帧；推进到稳定。
+	// v2 用 ui.Show 随展开信号切换；推进到稳定后断言。
 	for i := 0; i < 40; i++ {
 		tt.Frame()
-		if !tt.FramePending() {
+		if !tt.FrameRequested() {
 			break
 		}
 	}
@@ -122,18 +122,19 @@ func TestCollapseAccordion(t *testing.T) {
 }
 
 func TestFormItems(t *testing.T) {
-	name := ""
-	email := ""
+	name := ui.NewSignal("")
+	email := ui.NewSignal("")
+	note := ui.NewSignal("")
 	view := func() {
 		ant.Apply(ant.Light())
 		ant.Form(func() {
-			ant.FormItem("用户名", func() { ant.TextInput(&name) },
+			ant.FormItem("用户名", func() { ant.TextInput(name) },
 				ant.FormItemRequired())
-			ant.FormItem("邮箱", func() { ant.TextInput(&email) },
+			ant.FormItem("邮箱", func() { ant.TextInput(email) },
 				ant.FormItemHelp("用于接收通知"),
 				ant.FormItemErrorText("邮箱格式不正确"))
 			ant.Fieldset("其他", func() {
-				ant.FormItem("备注", func() { ant.TextInput(new(string)) })
+				ant.FormItem("备注", func() { ant.TextInput(note) })
 			})
 		})
 	}
@@ -158,6 +159,7 @@ func TestOverlayFollowsThemeAndDensity(t *testing.T) {
 		ant.Dark(ant.WithDensity(ant.Compact), ant.WithPrimary(s.Hex("#7c3aed"))),
 	} {
 		token := tk
+		field := ui.NewSignal("")
 		view := func() {
 			ant.Apply(token)
 			col := ui.Column().Style(s.Gap(8))
@@ -170,13 +172,13 @@ func TestOverlayFollowsThemeAndDensity(t *testing.T) {
 					{Header: "分组", Content: func() { ant.Paragraph("内容") }},
 				}, ant.CollapseDefaultOpen([]string{"分组"}))
 				ant.Form(func() {
-					ant.FormItem("字段", func() { ant.TextInput(new(string)) })
+					ant.FormItem("字段", func() { ant.TextInput(field) })
 				})
 			})
 		}
 		tt := ui.NewTester(view, 480, 420)
 		tt.Frame()
-		if tt.FramePending() {
+		if tt.FrameRequested() {
 			t.Errorf("密度 %v 下浮层/表控件持续请求帧", token.Density)
 		}
 	}
@@ -187,7 +189,6 @@ func TestTooltipShowsOnHover(t *testing.T) {
 		c := ui.Current()
 		ant.Apply(ant.Light())
 		t := c.Theme()
-		// TODO(mygo 1.0): .Padding(t.Space(16)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Padding(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 		ui.Column().Style(s.Padding(t.Space(16))).Children(func() {
 			ant.Tooltip("提示内容", func() {
 				ant.Button("悬停我")
@@ -200,7 +201,7 @@ func TestTooltipShowsOnHover(t *testing.T) {
 	if !ok {
 		t.Fatal("找不到锚点")
 	}
-	tt.Move(r.X+r.W/2, r.Y+r.H/2)
+	tt.MoveTo(r.Center())
 	tt.Advance(2 * time.Second)
 	tt.Frame()
 	if !tt.HasText("提示内容") {

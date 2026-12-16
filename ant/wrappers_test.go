@@ -12,37 +12,40 @@ import (
 )
 
 func TestListRendersAndSelects(t *testing.T) {
-	rows := []string{"苹果", "香蕉", "橙子"}
-	// TODO(mygo 1.0): ui.ListState is gone: List takes items, a key and a row function; selection is a *ui.Signal[K] or a *ui.Set[K]
-	state := &ui.ListState{}
-	chosen := -1
+	// v2：List 改为数据驱动（items + key + row），选中绑定改为 *ui.Signal[K]。
+	type listItem struct {
+		id   int
+		name string
+	}
+	rows := []listItem{{0, "苹果"}, {1, "香蕉"}, {2, "橙子"}}
+	chosen := ui.NewSignal(-1)
 	view := func() {
 		ant.Apply(ant.Light())
-		ant.List(state, len(rows), func(i int) {
-			ant.Paragraph(rows[i])
-		}, ant.ListSelected(&chosen))
+		ant.List(rows, func(it listItem) int { return it.id }, func(it listItem, _ ui.ListRow) {
+			ant.Paragraph(it.name)
+		}, ant.ListSelected(chosen))
 	}
 	tt := ui.NewTester(view, 400, 220)
 	tt.Frame()
 	for _, want := range rows {
-		if !tt.HasText(want) {
-			t.Errorf("列表行 %q 未渲染", want)
+		if !tt.HasText(want.name) {
+			t.Errorf("列表行 %q 未渲染", want.name)
 		}
 	}
 	if err := tt.Click("香蕉"); err != nil {
 		t.Fatalf("点击列表行失败: %v", err)
 	}
 	tt.Frame()
-	if chosen != 1 {
-		t.Errorf("选中行 = %d, want 1", chosen)
+	if got := chosen.Get(); got != 1 {
+		t.Errorf("选中行 = %d, want 1", got)
 	}
 }
 
 func TestSidebarChooses(t *testing.T) {
-	chosen := "inbox"
+	chosen := ui.NewSignal("inbox")
 	view := func() {
 		ant.Apply(ant.Light())
-		ant.Sidebar(&chosen, func() {
+		ant.Sidebar(chosen, func() {
 			ant.SidebarSection("邮件", func() {
 				ant.SidebarItem("inbox", "收件箱")
 				ant.SidebarItem("sent", "已发送")
@@ -58,20 +61,20 @@ func TestSidebarChooses(t *testing.T) {
 		t.Fatalf("点击侧栏条目失败: %v", err)
 	}
 	tt.Frame()
-	if chosen != "sent" {
-		t.Errorf("选中项 = %q, want sent", chosen)
+	if got := chosen.Get(); got != "sent" {
+		t.Errorf("选中项 = %q, want sent", got)
 	}
 }
 
 func TestSplitterRendersBothPanes(t *testing.T) {
-	left := float32(160)
+	left := ui.NewSignal(float32(160))
 	view := func() {
 		ant.Apply(ant.Light())
 		ant.Split(func() {
 			ant.Paragraph("左栏内容")
 		}, func() {
 			ant.Paragraph("右栏内容")
-		}, ant.SplitSizeDIP(&left)).Fill()
+		}, ant.SplitSizeDIP(left))
 	}
 	tt := ui.NewTester(view, 640, 320)
 	tt.Frame()
@@ -89,7 +92,7 @@ func TestSplitterKeepsOwnState(t *testing.T) {
 			ant.Paragraph("左栏内容")
 		}, func() {
 			ant.Paragraph("右栏内容")
-		}).Fill()
+		})
 	}
 	tt := ui.NewTester(view, 640, 320)
 	tt.Frame()
@@ -105,12 +108,12 @@ func TestSplitterKeepsOwnState(t *testing.T) {
 		t.Errorf("默认左栏宽度下右栏起点 x=%v, want ≥180", before.X)
 	}
 	// 拖动分隔条（默认在左栏 200 DIP 处）：按住并向右移动 120px。
-	tt.Move(200, before.Y)
-	tt.Press(200, before.Y)
+	tt.MoveTo(ui.Point{X: 200, Y: before.Y})
+	tt.Press(ui.Point{X: 200, Y: before.Y}, 0)
 	for x := 200; x <= 320; x += 8 {
-		tt.Move(float32(x), before.Y)
+		tt.MoveTo(ui.Point{X: float32(x), Y: before.Y})
 	}
-	tt.Release(320, before.Y)
+	tt.Release(ui.Point{X: 320, Y: before.Y})
 	tt.Frame()
 	tt.Frame()
 	after, _ := tt.Find("右栏内容")
@@ -120,21 +123,21 @@ func TestSplitterKeepsOwnState(t *testing.T) {
 }
 
 func TestAutoCompleteSuggests(t *testing.T) {
-	city := ""
+	city := ui.NewSignal("")
 	view := func() {
 		ant.Apply(ant.Light())
-		ant.Autocomplete(&city, []string{"北京", "上海", "广州"})
+		ant.Autocomplete(city, []string{"北京", "上海", "广州"})
 	}
 	tt := ui.NewTester(view, 360, 240)
 	tt.Frame()
-	tt.ClickAt(100, 16)
+	tt.ClickAt(ui.Point{X: 100, Y: 16})
 	tt.Type("北")
 	tt.Frame()
 	if !tt.HasText("北京") {
 		t.Error("自动补全建议未显示")
 	}
-	if city != "北" {
-		t.Errorf("键入值 = %q, want 北", city)
+	if got := city.Get(); got != "北" {
+		t.Errorf("键入值 = %q, want 北", got)
 	}
 }
 
@@ -146,33 +149,33 @@ func TestWrappersFollowThemeAndDensity(t *testing.T) {
 		ant.Dark(ant.WithDensity(ant.Compact), ant.WithPrimary(s.Hex("#7c3aed"))),
 	} {
 		token := tk
-		// TODO(mygo 1.0): ui.ListState is gone: List takes items, a key and a row function; selection is a *ui.Signal[K] or a *ui.Set[K]
-		state := &ui.ListState{}
-		chosen := "a"
+		rows := []int{1, 2, 3}
+		chosen := ui.NewSignal("a")
+		city := ui.NewSignal("")
 		view := func() {
 			ant.Apply(token)
 			col := ui.Column().Style(s.Gap(8), s.Width(s.Fill))
 			col.Children(func() {
-				ant.List(state, 3, func(i int) {
-					ui.Textf("第 %d 行", i+1)
+				ant.List(rows, func(v int) int { return v }, func(v int, _ ui.ListRow) {
+					ui.Textf("第 %d 行", v)
 				})
-				ant.Sidebar(&chosen, func() {
+				ant.Sidebar(chosen, func() {
 					ant.SidebarSection("分组", func() {
 						ant.SidebarItem("a", "条目 A")
 						ant.SidebarItem("b", "条目 B")
 					})
 				})
-				ant.Autocomplete(new(string), []string{"候选一"})
+				ant.Autocomplete(city, []string{"候选一"})
 				ant.SplitPercent(func() {
 					ant.Paragraph("上")
 				}, func() {
 					ant.Paragraph("下")
-				}).Height(120)
+				}).Style(s.Height(120))
 			})
 		}
 		tt := ui.NewTester(view, 560, 520)
 		tt.Frame()
-		if tt.FramePending() {
+		if tt.FrameRequested() {
 			t.Errorf("密度 %v 下包装控件持续请求帧", token.Density)
 		}
 	}
@@ -182,7 +185,7 @@ func TestWrappersFollowThemeAndDensity(t *testing.T) {
 // 0–100、Rating 的满分默认 5、折叠类默认由控件自己保存展开状态。
 // 调用方不必为了达到示例效果去声明状态或重复填默认值。
 func TestSliderDefaultsAndOptions(t *testing.T) {
-	v := 0.0
+	v := ui.NewSignal(0.0)
 	narrow := false
 	steps := false
 	view := func() {
@@ -196,60 +199,63 @@ func TestSliderDefaultsAndOptions(t *testing.T) {
 			if steps {
 				opts = append(opts, ant.NumberRange(0, 100), ant.NumberStep(4))
 			}
-			ant.Slider(&v, opts...).FillWidth()
+			ant.Slider(v, opts...).Style(s.Width(s.Fill))
 		})
 	}
 	clickMiddle := func() {
-		v = 0
+		v.Set(0)
 		tt := ui.NewTester(view, 320, 100)
 		tt.Frame()
-		tt.ClickAt(160, 50) // 滑轨中点
+		tt.ClickAt(ui.Point{X: 160, Y: 50}) // 滑轨中点
 		tt.Frame()
 	}
 	clickMiddle()
-	if v < 40 || v > 60 {
-		t.Errorf("Slider 默认区间的中点取值 = %v, want ≈50（默认区间应为 0–100）", v)
+	if got := v.Get(); got < 40 || got > 60 {
+		t.Errorf("Slider 默认区间的中点取值 = %v, want ≈50（默认区间应为 0–100）", got)
 	}
 	narrow = true
 	clickMiddle()
-	if v < 4 || v > 6 {
-		t.Errorf("NumberRange(0, 10) 的中点取值 = %v, want ≈5", v)
+	if got := v.Get(); got < 4 || got > 6 {
+		t.Errorf("NumberRange(0, 10) 的中点取值 = %v, want ≈5", got)
 	}
 	steps = true
 	clickMiddle()
-	if math.Abs(v-math.Round(v/4)*4) > 1e-6 {
-		t.Errorf("NumberStep(4) 后取值 = %v, 应为 4 的整数倍（此前该选项被静默忽略）", v)
+	if got := v.Get(); math.Abs(got-math.Round(got/4)*4) > 1e-6 {
+		t.Errorf("NumberStep(4) 后取值 = %v, 应为 4 的整数倍（此前该选项被静默忽略）", got)
 	}
 }
 
 func TestRatingDefaultMax(t *testing.T) {
-	score := 0
+	score := ui.NewSignal(0)
 	limited := false
 	view := func() {
 		ant.Apply(ant.Light())
 		ui.Column().Style(s.Padding(40)).Children(func() {
 			if limited {
-				ant.Rating(&score, ant.RatingMax(3))
+				ant.Rating(score, ant.RatingMax(3))
 			} else {
-				ant.Rating(&score)
+				ant.Rating(score)
 			}
 		})
 	}
 	// 星标 20px 见方、间距 8px：第 n 颗星的中心在 x = 40 + (n-1)×28 + 10。
 	tt := ui.NewTester(view, 360, 120)
 	tt.Frame()
-	tt.ClickAt(162, 50) // 第 5 颗
+	tt.ClickAt(ui.Point{X: 162, Y: 50}) // 第 5 颗
 	tt.Frame()
-	if score != 5 {
-		t.Errorf("默认满分下点第 5 颗星 = %d, want 5", score)
+	if got := score.Get(); got != 5 {
+		t.Errorf("默认满分下点第 5 颗星 = %d, want 5", got)
 	}
-	score = 0
+	// 保留模式下视图只运行一次，不会再因普通变量变化而重建；改满分后用新的
+	// Tester 重新挂载视图（信号仍由调用方持有，跨 Tester 复用）。
+	score.Set(0)
 	limited = true
-	tt.Frame()
-	tt.ClickAt(162, 50) // 第 4 颗的位置：满分 3 颗时这里没有星
-	tt.Frame()
-	if score != 0 {
-		t.Errorf("RatingMax(3) 时点第 4 颗的位置 = %d, want 0（不应超出满分）", score)
+	tt2 := ui.NewTester(view, 360, 120)
+	tt2.Frame()
+	tt2.ClickAt(ui.Point{X: 162, Y: 50}) // 第 4 颗的位置：满分 3 颗时这里没有星
+	tt2.Frame()
+	if got := score.Get(); got != 0 {
+		t.Errorf("RatingMax(3) 时点第 4 颗的位置 = %d, want 0（不应超出满分）", got)
 	}
 }
 
@@ -315,10 +321,10 @@ func TestAccordionItemsOwnState(t *testing.T) {
 }
 
 func TestSidebarSectionCollapsible(t *testing.T) {
-	sel := ""
+	sel := ui.NewSignal("")
 	view := func() {
 		ant.Apply(ant.Light())
-		ant.Sidebar(&sel, func() {
+		ant.Sidebar(sel, func() {
 			ant.SidebarSection("归档", func() {
 				ant.SidebarItem("a1", "归档条目")
 			}, ant.SidebarSectionCollapsible())

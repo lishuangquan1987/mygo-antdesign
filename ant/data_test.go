@@ -126,7 +126,7 @@ func TestDataGapsFollowThemeAndDensity(t *testing.T) {
 		}
 		tt := ui.NewTester(view, 480, 760)
 		tt.Frame()
-		if tt.FramePending() {
+		if tt.FrameRequested() {
 			t.Errorf("密度 %v 下数据展示缺口控件持续请求帧", token.Density)
 		}
 	}
@@ -142,7 +142,7 @@ func TestSkeletonActiveRenders(t *testing.T) {
 	tt.Frame()
 	tt.Advance(600 * 1e6)
 	tt.Frame()
-	if tt.FramePending() {
+	if tt.FrameRequested() {
 		t.Error("呼吸动画骨架持续请求帧（应随动画推进收敛）")
 	}
 }

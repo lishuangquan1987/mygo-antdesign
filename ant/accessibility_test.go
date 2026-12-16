@@ -11,12 +11,12 @@ import (
 // TestAccessibilityRoles 关键纯组合控件的可访问语义：Switch 应有 Switch
 // 角色，分页箭头应有朗读名。
 func TestAccessibilityRoles(t *testing.T) {
-	on := true
-	page := 1
+	on := ui.NewSignal(true)
+	page := ui.NewSignal(1)
 	view := func() {
 		ant.Apply(ant.Light())
-		ant.Switch(&on)
-		ant.Pagination(&page, 42, ant.PaginationQuickJumper())
+		ant.Switch(on)
+		ant.Pagination(page, 42, ant.PaginationQuickJumper())
 	}
 	tt := ui.NewTester(view, 640, 200)
 	tt.Frame()

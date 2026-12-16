@@ -101,7 +101,8 @@ func TestApplySetsWindowTheme(t *testing.T) {
 	tk := Light(WithPrimary(s.Hex("#7c3aed")))
 	view := func() {
 		Apply(tk)
-		if got := s.Palette.Accent; got != s.Hex("#7c3aed") {
+		// s.Palette.* 是绘制时解析的符号令牌；测试要核对的是已应用到窗口的具体主题值。
+		if got := ui.Current().Theme().Accent; got != s.Hex("#7c3aed") {
 			t.Errorf("Apply 后 Accent = %v, want #7c3aed", got)
 		}
 	}
@@ -137,8 +138,10 @@ func TestWithFollowSystem(t *testing.T) {
 		Apply(Light(WithFollowSystem()))
 		got = c.Theme()
 	}
-	tt := ui.NewTester(view, 320, 200)
-	tt.SetPreferences(ui.Preferences{HighContrast: true, TextScale: 1.5})
+	// 保留模式下视图只在窗口打开时运行一次，偏好要在首帧之前就绪。
+	tt := ui.NewTesterWith(view, 320, 200, ui.TesterOptions{
+		Preferences: ui.Preferences{HighContrast: true, TextScale: 1.5},
+	})
 	tt.Frame()
 	if got == nil {
 		t.Fatal("未渲染")

@@ -14,10 +14,11 @@ import (
 // Form 表单（antd Form）：标签在上、控件在下的纵向表单容器，内部用
 // FormItem 排布：
 //
-//	ant.Form(c, func() {
-//	    ant.FormItem(c, "用户名", func() { ant.TextInput(c, &app.name) },
+//	name, email := ui.NewSignal(""), ui.NewSignal("")
+//	ant.Form(func() {
+//	    ant.FormItem("用户名", func() { ant.TextInput(name) },
 //	        ant.FormItemRequired())
-//	    ant.FormItem(c, "邮箱", func() { ant.TextInput(c, &app.email) },
+//	    ant.FormItem("邮箱", func() { ant.TextInput(email) },
 //	        ant.FormItemHelp("用于接收通知"))
 //	})
 func Form(fn func(), opts ...FormOption) ui.Element {
@@ -115,7 +116,8 @@ type formItemConfig struct {
 }
 
 // FormRule 一条校验规则（antd Form rules 的轻量模型）：各字段可组合，
-// 按声明顺序取第一条不通过的规则作为错误文案。即时模式下每帧校验。
+// 按声明顺序取第一条不通过的规则作为错误文案。提供 FormItemValue 时随其
+// 读取的信号即时校验（v2 用 ui.NewMemo + ui.Show 刷新错误文案）。
 type FormRule struct {
 	// Required 必填（去掉首尾空白后非空）。
 	Required bool
@@ -188,17 +190,20 @@ func FormItemErrorText(s string) FormItemOption {
 	return func(c *formItemConfig) { c.err = s }
 }
 
-// FormItemValue 提供该字段当前值，用于按 FormItemRules 即时校验：
+// FormItemValue 提供该字段当前值，用于按 FormItemRules 即时校验。v2 传入
+// 读取信号的函数即可让校验实时跟随（如 sig.Get）；FormItem 用 ui.NewMemo
+// 跟随它读到的信号，错误文案经 ui.Show 实时刷新：
 //
-//	ant.FormItem(c, "邮箱", func() { ant.TextInput(c, &app.email) },
+//	ant.FormItem("邮箱", func() { ant.TextInput(email) },
 //	    ant.FormItemRequired(),
-//	    ant.FormItemValue(func() string { return app.email }),
+//	    ant.FormItemValue(email.Get),
 //	    ant.FormItemRules(ant.FormRule{Pattern: emailRe, Message: "邮箱格式不正确"}))
 func FormItemValue(get func() string) FormItemOption {
 	return func(c *formItemConfig) { c.value = get }
 }
 
-// FormItemRules 逐帧校验规则（按顺序取第一条失败文案，替代 help 显示）。
+// FormItemRules 即时校验规则（按顺序取第一条失败文案，替代 help 显示；
+// 随 FormItemValue 读取的信号刷新）。
 // 需同时提供 FormItemValue 提供当前值，否则规则不执行（仅 Required 星号
 // 的必填校验不受此限制）。
 func FormItemRules(rules ...FormRule) FormItemOption {
@@ -210,10 +215,10 @@ func FormItemRules(rules ...FormRule) FormItemOption {
 // 在必填与 Rules 之后执行，适合「结束日期 ≥ 开始日期」「两次密码一致」
 // 这类联动判定。需同时提供 FormItemValue 提供当前值，否则不执行：
 //
-//	ant.FormItem(c, "结束日期", func() { … },
-//	    ant.FormItemValue(func() string { return app.end }),
+//	ant.FormItem("结束日期", func() { ant.TextInput(end) },
+//	    ant.FormItemValue(end.Get),
 //	    ant.FormItemDepends(
-//	        map[string]func() string{"start": func() string { return app.start }},
+//	        map[string]func() string{"start": start.Get},
 //	        func(cur string, deps map[string]string) string {
 //	            if deps["start"] > cur {
 //	                return "结束日期不能早于开始日期"
@@ -227,7 +232,7 @@ func FormItemDepends(deps map[string]func() string, fn func(cur string, deps map
 // FormItem 表单项（antd Form.Item，纵向布局）：标签（+ 红色必填星号）+
 // 控件（+ 帮助/错误文字），项间距 24px：
 //
-//	ant.FormItem(c, "用户名", func() { ant.TextInput(c, &app.name) })
+//	ant.FormItem("用户名", func() { ant.TextInput(name) })
 func FormItem(label string, fn func(), opts ...FormItemOption) ui.Element {
 	c := ui.Current()
 	cfg := &formItemConfig{}

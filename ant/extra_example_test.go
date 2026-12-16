@@ -2,6 +2,7 @@ package ant_test
 
 import (
 	"fmt"
+	"slices"
 
 	"github.com/egoist/mygo/ui"
 
@@ -43,10 +44,10 @@ func ExampleTree() {
 // 上传：文件列表由调用方持有（预置初值即回填）；真实选择文件用
 // UploadOpenDialog 注入（Tester 环境无法打开系统对话框）。
 func ExampleUpload() {
-	files := []ant.UploadFile{{Name: "季度报告.pdf"}}
+	files := ui.NewSignalFunc([]ant.UploadFile{{Name: "季度报告.pdf"}}, slices.Equal)
 	view := func() {
 		ant.Apply(ant.Light())
-		ant.Upload(&files,
+		ant.Upload(files,
 			ant.UploadMultiple(),
 			ant.UploadAcceptHint("PDF / 图片"),
 			ant.UploadHint("点击选择或拖拽文件到此处"),

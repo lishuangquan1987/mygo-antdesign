@@ -28,22 +28,22 @@ func TestExtraOptionsSmoke(t *testing.T) {
 		}},
 		{"transfer-options", func() {
 			ant.Apply(ant.Light())
-			right := []string{"b"}
-			ant.Transfer(&right, []ant.TransferItem{{Key: "a", Label: "甲"}, {Key: "b", Label: "乙"}},
+			right := ui.NewSignalFunc([]string{"b"}, nil)
+			ant.Transfer(right, []ant.TransferItem{{Key: "a", Label: "甲"}, {Key: "b", Label: "乙"}},
 				ant.TransferTitles("待选", "已选"), ant.TransferSearchable())
 		}},
 		{"treeselect-options", func() {
 			ant.Apply(ant.Light())
-			sel := ""
-			ant.TreeSelect(&sel, []ant.TreeNode{
+			sel := ui.NewSignal("")
+			ant.TreeSelect(sel, []ant.TreeNode{
 				{Label: "根", Children: []ant.TreeNode{{Label: "叶", Key: "leaf"}}},
 			}, ant.Disabled(false), ant.OnChange(func() {}))
 		}},
 		{"upload-options", func() {
 			ant.Apply(ant.Light())
 			// 超长文件名走 trimName 的截断分支：文件列表由调用方持有，预置即可。
-			files := []ant.UploadFile{{Name: "2026 年第三季度财务报告最终版.pdf"}}
-			ant.Upload(&files,
+			files := ui.NewSignalFunc([]ant.UploadFile{{Name: "2026 年第三季度财务报告最终版.pdf"}}, nil)
+			ant.Upload(files,
 				ant.UploadPictureCard(),
 				ant.UploadExtensions([]string{"pdf", "png"}),
 				ant.UploadMaxCount(3),

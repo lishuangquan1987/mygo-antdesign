@@ -12,12 +12,12 @@ import (
 )
 
 func TestDrawerOpensAndCloses(t *testing.T) {
-	open := false
+	open := ui.NewSignal(false)
 	view := func() {
 		ant.Apply(ant.Light())
 		ant.Button("打开抽屉", ant.Primary(),
-			ant.OnClick(func() { open = true }))
-		ant.Drawer(&open, "设置", func() {
+			ant.OnClick(func() { open.Set(true) }))
+		ant.Drawer(open, "设置", func() {
 			ant.Paragraph("抽屉内容")
 		})
 	}
@@ -40,7 +40,7 @@ func TestDrawerOpensAndCloses(t *testing.T) {
 		t.Fatalf("点击关闭失败: %v", err)
 	}
 	tt.Frame()
-	if open {
+	if open.Get() {
 		t.Error("点击关闭后 open 仍为 true")
 	}
 }
@@ -70,15 +70,16 @@ func TestProgressCircle(t *testing.T) {
 
 func TestImageAndColorPickerRender(t *testing.T) {
 	img := ui.NewBitmap(image.NewRGBA(image.Rect(0, 0, 8, 8)))
-	color := s.Hex("#1677ff")
+	color := ui.NewSignal(s.Hex("#1677ff"))
+	toggled := ui.NewSignal(false)
 	view := func() {
 		ant.Apply(ant.Light())
 		row := ui.Row().Style(s.Gap(16), s.Align(s.Center))
 		row.Children(func() {
 			ant.Image(img, ant.ImageWidth(8))
-			ant.ColorPicker(&color)
-			ant.ColorPanel(&color)
-			ant.Toggle(new(bool), "B")
+			ant.ColorPicker(color)
+			ant.ColorPanel(color)
+			ant.Toggle(toggled, "B")
 			ant.Affix(func() {
 				ant.Paragraph("固钉内容")
 			}, ant.AffixTopDIP(4))
@@ -89,7 +90,7 @@ func TestImageAndColorPickerRender(t *testing.T) {
 	if !tt.HasText("固钉内容") {
 		t.Error("Affix 内容未渲染")
 	}
-	if tt.FramePending() {
+	if tt.FrameRequested() {
 		t.Error("图片/取色器持续请求帧")
 	}
 }
@@ -105,7 +106,7 @@ func TestIconImageSourcePreview(t *testing.T) {
 	}
 	tt := ui.NewTester(view, 320, 200)
 	tt.Frame()
-	if tt.FramePending() {
+	if tt.FrameRequested() {
 		t.Error("SVG 图片持续请求帧")
 	}
 }
@@ -121,7 +122,7 @@ func TestImagePreviewToolbar(t *testing.T) {
 	tt.Frame()
 	// 若预览未打开则点击图片打开（预览默认关闭）。
 	if !tt.HasText("重置") {
-		tt.ClickAt(32, 32)
+		tt.ClickAt(ui.Point{X: 32, Y: 32})
 		tt.Frame()
 	}
 	for _, want := range []string{"缩小", "放大", "旋转", "重置"} {

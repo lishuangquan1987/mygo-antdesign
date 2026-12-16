@@ -42,50 +42,44 @@ func TestTablePageSizeAlonePaginates(t *testing.T) {
 }
 
 // TestTypingDropdownsAllowClear SelectSearch / Combobox / Autocomplete 的
-// AllowClear：有值且悬停 / 聚焦 / 触屏上出现清除按钮（选择类），点击后清空并触发 OnChange。
-// 无头测试器的文字表不含输入框里的值，悬停位置按固定内边距推算（首个控件
-// 占 x 20–300、y 20–52）。
+// AllowClear：v2 起有值即显示清除按钮（selectClearVisible 恒 true，不再由
+// 悬停 / 焦点门控），点击后清空并触发 OnChange。
 func TestTypingDropdownsAllowClear(t *testing.T) {
 	clearText := ant.DefaultLocale().Clear
-	builds := map[string]func(v *string, opts ...ant.ControlOption) ui.Element{
-		"SelectSearch": func(v *string, o ...ant.ControlOption) ui.Element {
+	builds := map[string]func(v *ui.Signal[string], opts ...ant.ControlOption) ui.Element{
+		"SelectSearch": func(v *ui.Signal[string], o ...ant.ControlOption) ui.Element {
 			return ant.SelectSearch(v, []string{"北京", "上海"}, o...)
 		},
-		"Combobox": func(v *string, o ...ant.ControlOption) ui.Element {
+		"Combobox": func(v *ui.Signal[string], o ...ant.ControlOption) ui.Element {
 			return ant.Combobox(v, []string{"北京", "上海"}, o...)
 		},
-		"Autocomplete": func(v *string, o ...ant.ControlOption) ui.Element {
+		"Autocomplete": func(v *ui.Signal[string], o ...ant.ControlOption) ui.Element {
 			return ant.Autocomplete(v, []string{"北京", "上海"}, o...)
 		},
 	}
 	for name, build := range builds {
 		t.Run(name, func(t *testing.T) {
-			v := "北京"
+			v := ui.NewSignal("北京")
 			changed := false
 			view := func() {
 				ant.Apply(ant.Light())
 				ui.Column().Style(s.Padding(20)).Children(func() {
-					build(&v, ant.AllowClear(), ant.OnChange(func() { changed = true }))
+					build(v, ant.AllowClear(), ant.OnChange(func() { changed = true }))
 				})
 			}
 			tt := ui.NewTester(view, 320, 100)
 			tt.Frame()
-			if _, ok := tt.Find(clearText); ok {
-				t.Fatalf("未悬停时不应出现清除按钮")
-			}
-			tt.Move(150, 36)
-			tt.Frame()
-			tt.Frame()
+			// v2 语义：有值时清除按钮即出现，无需先悬停。
 			cr, ok := tt.Find(clearText)
 			if !ok {
-				t.Fatalf("悬停后应出现清除按钮")
+				t.Fatalf("有值时即应出现清除按钮")
 			}
-			tt.ClickAt(cr.X+cr.W/2, cr.Y+cr.H/2)
+			tt.ClickAt(cr.Center())
 			// 多帧确认：可键入控件的输入缓冲可能把旧值写回 *value。
 			for i := 0; i < 4; i++ {
 				tt.Frame()
-				if v != "" {
-					t.Fatalf("点击清除后第 %d 帧值回弹为 %q", i+1, v)
+				if v.Peek() != "" {
+					t.Fatalf("点击清除后第 %d 帧值回弹为 %q", i+1, v.Peek())
 				}
 			}
 			if !changed {
@@ -95,7 +89,8 @@ func TestTypingDropdownsAllowClear(t *testing.T) {
 	}
 }
 
-// TestBufferInputsAllowClear 大文本缓冲输入的 AllowClear：点击后缓冲区被清空。
+// TestBufferInputsAllowClear 大文本缓冲输入的 AllowClear：v2 起有内容即显示
+// 清除按钮（不依赖悬停），点击后缓冲区被清空。
 func TestBufferInputsAllowClear(t *testing.T) {
 	clearText := ant.DefaultLocale().Clear
 	buf := ui.NewTextBuffer("package main")
@@ -103,31 +98,28 @@ func TestBufferInputsAllowClear(t *testing.T) {
 	view := func() {
 		ant.Apply(ant.Light())
 		ui.Column().Style(s.Padding(20)).Children(func() {
-			ant.TextInputBuffer(buf, ant.AllowClear()).FillWidth()
-			ant.TextAreaBuffer(area, ant.AllowClear()).FillWidth()
+			ant.TextInputBuffer(buf, ant.AllowClear()).Style(s.Width(s.Fill))
+			ant.TextAreaBuffer(area, ant.AllowClear()).Style(s.Width(s.Fill))
 		})
 	}
 	tt := ui.NewTester(view, 320, 160)
 	tt.Frame()
-	tt.Move(150, 36) // 单行输入框中部
-	tt.Frame()
+	// v2 语义：有内容即显示清除按钮，无需先悬停。
 	cr, ok := tt.Find(clearText)
 	if !ok {
-		t.Fatalf("悬停单行缓冲输入后应出现清除按钮")
+		t.Fatalf("有内容时单行缓冲输入即应出现清除按钮")
 	}
-	tt.ClickAt(cr.X+cr.W/2, cr.Y+cr.H/2)
+	tt.ClickAt(cr.Center())
 	tt.Frame()
 	if buf.Len() != 0 {
 		t.Fatalf("点击清除后缓冲区应为空，长度 %d", buf.Len())
 	}
-	// 多行输入框紧随单行框之后（间距为 0）：悬停其首行所在的下半区域。
-	tt.Move(150, 70)
-	tt.Frame()
+	// 单行缓冲清空后其清除按钮隐藏，此时页面上只剩多行缓冲输入的清除按钮。
 	cr, ok = tt.Find(clearText)
 	if !ok {
-		t.Fatalf("悬停多行缓冲输入后应出现清除按钮")
+		t.Fatalf("多行缓冲输入有内容时应出现清除按钮")
 	}
-	tt.ClickAt(cr.X+cr.W/2, cr.Y+cr.H/2)
+	tt.ClickAt(cr.Center())
 	tt.Frame()
 	if area.Len() != 0 {
 		t.Fatalf("点击清除后多行缓冲区应为空，长度 %d", area.Len())
@@ -176,28 +168,30 @@ func TestDateInputsInvalidBorder(t *testing.T) {
 		}
 		return false
 	}
-	var d time.Time
-	if probe(func() { ant.DateInput(&d) }, reddish) {
+	date := ui.NewSignal(time.Time{})
+	end := ui.NewSignal(time.Time{})
+	if probe(func() { ant.DateInput(date) }, reddish) {
 		t.Fatalf("未传 Invalid 时日期框不应是错误色描边")
 	}
-	if !probe(func() { ant.DateInput(&d, ant.Invalid(true)) }, reddish) {
+	if !probe(func() { ant.DateInput(date, ant.Invalid(true)) }, reddish) {
 		t.Fatalf("DateInput 的 Invalid(true) 应显示错误色描边")
 	}
-	if !probe(func() { ant.TimeInput(&d, ant.Invalid(true)) }, reddish) {
+	if !probe(func() { ant.TimeInput(date, ant.Invalid(true)) }, reddish) {
 		t.Fatalf("TimeInput 的 Invalid(true) 应显示错误色描边")
 	}
-	if !probe(func() { ant.DateRangePicker(&d, &d, ant.Warning()) }, goldish) {
+	if !probe(func() { ant.DateRangePicker(date, end, ant.Warning()) }, goldish) {
 		t.Fatalf("DateRangePicker 的 Warning() 应显示警告色描边")
 	}
 }
 
 // TestPaginationPageSizeOwnState PaginationPageSize 传初始值即可：每页条数由
-// 控件自己保存，调用方不再需要声明 *int 状态（与 TablePageSize 一致）。
+// 控件自己保存（与 TablePageSize 一致）；v2 起当前页由调用方用 *ui.Signal[int]
+// 持有，翻页写回该信号。
 func TestPaginationPageSizeOwnState(t *testing.T) {
-	page := 1
+	page := ui.NewSignal(1)
 	view := func() {
 		ant.Apply(ant.Light())
-		ant.Pagination(&page, 30, ant.PaginationPageSize(20), ant.PaginationShowTotal())
+		ant.Pagination(page, 30, ant.PaginationPageSize(20), ant.PaginationShowTotal())
 	}
 	tt := ui.NewTester(view, 720, 120)
 	tt.Frame()
@@ -215,8 +209,8 @@ func TestPaginationPageSizeOwnState(t *testing.T) {
 	if err := tt.Click("2"); err != nil {
 		t.Fatalf("点击第 2 页: %v", err)
 	}
-	if page != 2 {
-		t.Fatalf("翻页后 current = %d，应为 2", page)
+	if page.Peek() != 2 {
+		t.Fatalf("翻页后 current = %d，应为 2", page.Peek())
 	}
 }
 
@@ -245,17 +239,18 @@ func TestTitleTypographyOptions(t *testing.T) {
 // TestPopoverTitle 气泡标题（antd Popover 的 title）。
 func TestPopoverTitle(t *testing.T) {
 	render := func(opts ...ant.PopoverOption) bool {
-		open := true
+		open := ui.NewSignal(true)
 		view := func() {
 			ant.Apply(ant.Light())
 			ui.Column().Style(s.Padding(20)).Children(func() {
-				ant.Popover(func() { ant.Button("详情") }, &open, func() {
+				ant.Popover(func() { ant.Button("详情") }, open, func() {
 					ant.Paragraph("气泡内容")
 				}, opts...)
 			})
 		}
 		tt := ui.NewTester(view, 480, 240)
 		tt.Frame()
+		tt.Advance(300 * time.Millisecond) // 等气泡进入动效结束
 		tt.Frame()
 		return tt.HasText("气泡标题")
 	}
@@ -296,8 +291,10 @@ func TestTagPresetFill(t *testing.T) {
 func TestBadgeDotColor(t *testing.T) {
 	var want s.Color
 	view := func() {
+		c := ui.Current()
 		ant.Apply(ant.Light())
-		want = s.Palette.Success
+		// v2：s.Palette.* 是动态色板引用（静态取值为占位），像素比对取主题解析后的实色。
+		want = c.Theme().Success
 		ui.Column().Style(s.Padding(20)).Children(func() {
 			ant.BadgeDot(func() { ui.Box().Style(s.Width(40), s.Height(40)) }, ant.BadgeColor(want))
 		})
@@ -323,10 +320,10 @@ func TestBadgeDotColor(t *testing.T) {
 
 // TestSidebarItemIDFallback 侧栏条目 id 留空时用 label 作为选中值。
 func TestSidebarItemIDFallback(t *testing.T) {
-	selected := ""
+	selected := ui.NewSignal("")
 	view := func() {
 		ant.Apply(ant.Light())
-		ant.Sidebar(&selected, func() {
+		ant.Sidebar(selected, func() {
 			ant.SidebarItem("", "收件箱")
 		})
 	}
@@ -336,8 +333,8 @@ func TestSidebarItemIDFallback(t *testing.T) {
 		t.Fatalf("点击条目: %v", err)
 	}
 	tt.Frame()
-	if selected != "收件箱" {
-		t.Fatalf("selected = %q，应为「收件箱」", selected)
+	if selected.Peek() != "收件箱" {
+		t.Fatalf("selected = %q，应为「收件箱」", selected.Peek())
 	}
 }
 
@@ -369,11 +366,11 @@ func TestTagColorCustomFill(t *testing.T) {
 // （占位文字不进无头测试器的文字表，用「有无占位文字的像素差」判断）。
 func TestTokenFieldPlaceholder(t *testing.T) {
 	render := func(ph string) *image.RGBA {
-		tokens := []string{}
+		tokens := ui.NewSignalFunc([]string{}, nil)
 		view := func() {
 			ant.Apply(ant.Light())
 			ui.Column().Style(s.Padding(20)).Children(func() {
-				ant.TokenField(&tokens, []string{"a"}, ant.Placeholder(ph))
+				ant.TokenField(tokens, []string{"a"}, ant.Placeholder(ph))
 			})
 		}
 		tt := ui.NewTester(view, 320, 80)

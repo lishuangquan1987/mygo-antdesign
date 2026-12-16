@@ -45,10 +45,10 @@ func TestAlertVariantsAndClose(t *testing.T) {
 }
 
 func TestModalOpenAndActions(t *testing.T) {
-	open, okCount, cancelCount := true, 0, 0
+	open, okCount, cancelCount := ui.NewSignal(true), 0, 0
 	view := func() {
 		ant.Apply(ant.Light())
-		ant.Modal(&open, "确认操作",
+		ant.Modal(open, "确认操作",
 			func() {
 				ant.Paragraph("此操作不可撤销，是否继续？")
 			},
@@ -57,6 +57,7 @@ func TestModalOpenAndActions(t *testing.T) {
 	}
 	tt := ui.NewTester(view, 640, 400)
 	tt.Frame()
+	tt.Advance(300 * time.Millisecond) // 等弹窗进入动效结束，按钮就位后再点
 	if !tt.HasText("此操作不可撤销，是否继续？") {
 		t.Fatal("弹窗内容未渲染")
 	}
@@ -64,25 +65,26 @@ func TestModalOpenAndActions(t *testing.T) {
 		t.Fatalf("点击确定失败: %v", err)
 	}
 	tt.Frame()
-	if okCount != 1 || open {
-		t.Errorf("OnOk=%d open=%v, want OnOk=1 open=false", okCount, open)
+	if okCount != 1 || open.Peek() {
+		t.Errorf("OnOk=%d open=%v, want OnOk=1 open=false", okCount, open.Peek())
 	}
 }
 
 func TestModalCancel(t *testing.T) {
-	open, cancelCount := true, 0
+	open, cancelCount := ui.NewSignal(true), 0
 	view := func() {
 		ant.Apply(ant.Light())
-		ant.Modal(&open, "取消测试", func() {}, ant.ModalOnCancel(func() { cancelCount++ }))
+		ant.Modal(open, "取消测试", func() {}, ant.ModalOnCancel(func() { cancelCount++ }))
 	}
 	tt := ui.NewTester(view, 480, 320)
 	tt.Frame()
+	tt.Advance(300 * time.Millisecond) // 等弹窗进入动效结束，按钮就位后再点
 	if err := tt.Click("取消"); err != nil {
 		t.Fatalf("点击取消失败: %v", err)
 	}
 	tt.Frame()
-	if cancelCount != 1 || open {
-		t.Errorf("OnCancel=%d open=%v, want 1/false", cancelCount, open)
+	if cancelCount != 1 || open.Peek() {
+		t.Errorf("OnCancel=%d open=%v, want 1/false", cancelCount, open.Peek())
 	}
 }
 
@@ -92,10 +94,10 @@ func TestModalCancel(t *testing.T) {
 func TestModalWidthUsesThemeUnits(t *testing.T) {
 	const title = "宽度换算测试"
 	titleX := func(opts ...ant.ModalOption) float32 {
-		open := true
+		open := ui.NewSignal(true)
 		view := func() {
 			ant.Apply(ant.Light())
-			ant.Modal(&open, title, func() {}, opts...)
+			ant.Modal(open, title, func() {}, opts...)
 		}
 		tt := ui.NewTester(view, 1280, 800)
 		tt.Frame()
@@ -121,10 +123,10 @@ func TestConfirmContentAndDanger(t *testing.T) {
 		content = "此操作不可撤销"
 	)
 	render := func(opts ...ant.ModalOption) *ui.Tester {
-		open := true
+		open := ui.NewSignal(true)
 		view := func() {
 			ant.Apply(ant.Light())
-			ant.Confirm(&open, title, opts...)
+			ant.Confirm(open, title, opts...)
 		}
 		tt := ui.NewTester(view, 800, 480)
 		tt.Frame()
@@ -212,7 +214,7 @@ func TestFeedbackFollowsThemeAndDensity(t *testing.T) {
 		ant.Dark(ant.WithDensity(ant.Compact), ant.WithPrimary(s.Hex("#7c3aed"))),
 	} {
 		token := tk
-		open := true
+		open := ui.NewSignal(true)
 		view := func() {
 			ant.Apply(token)
 			col := ui.Column().Style(s.Gap(8), s.Width(s.Fill))
@@ -220,7 +222,7 @@ func TestFeedbackFollowsThemeAndDensity(t *testing.T) {
 				ant.Alert("提示", ant.AlertType(ant.StatusWarning))
 				ant.Progress(42)
 				ant.Spinner(ant.SpinnerTip("加载中"))
-				ant.Modal(&open, "弹窗", func() { ant.Paragraph("内容") })
+				ant.Modal(open, "弹窗", func() { ant.Paragraph("内容") })
 			})
 		}
 		tt := ui.NewTester(view, 400, 320)
@@ -228,7 +230,7 @@ func TestFeedbackFollowsThemeAndDensity(t *testing.T) {
 		// 等待 Modal 开场动画（200ms）结束，之后不应再持续请求帧。
 		tt.Advance(300 * time.Millisecond)
 		tt.Frame()
-		if tt.FramePending() {
+		if tt.FrameRequested() {
 			t.Errorf("密度 %v 下反馈控件持续请求帧", token.Density)
 		}
 	}

@@ -19,7 +19,6 @@ func ExampleButton() {
 	view := func() {
 		c := ui.Current()
 		ant.Apply(ant.Light())
-		// TODO(mygo 1.0): .Gap(c.Theme().Space(2)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 		col := ui.Column().Style(s.Gap(c.Theme().Space(2)))
 		col.Children(func() {
 			ant.Button("默认")
@@ -47,20 +46,20 @@ func ExampleButton() {
 
 // 输入框绑定到 View 外部的状态；占位文字、禁用与变更回调都是 Option。
 func ExampleTextInput() {
-	name := ""
+	name := ui.NewSignal("")
 	changed := 0
 	view := func() {
 		ant.Apply(ant.Light())
-		ant.TextInput(&name, ant.Placeholder("用户名"),
+		ant.TextInput(name, ant.Placeholder("用户名"),
 			ant.OnChange(func() { changed++ }))
-		ant.TextInput(&name, ant.Disabled(true), ant.Placeholder("禁用"))
+		ant.TextInput(name, ant.Disabled(true), ant.Placeholder("禁用"))
 	}
 	tt := ui.NewTester(view, 240, 100)
 	tt.Frame()
-	tt.ClickAt(120, 16) // 点击第一个输入框聚焦
+	tt.ClickAt(ui.Point{X: 120, Y: 16}) // 点击第一个输入框聚焦
 	tt.Type("Alice")
 	tt.Frame()
-	fmt.Println("state:", name)
+	fmt.Println("state:", name.Peek())
 	fmt.Println("changed:", changed > 0)
 	// Output:
 	// state: Alice
@@ -70,21 +69,21 @@ func ExampleTextInput() {
 // 表单项即时校验：FormItemValue 提供当前值，FormItemRules 声明规则，
 // 错误文案由控件画在输入框下方；值变化时下一帧自动重新校验。
 func ExampleForm() {
-	name := ""
+	name := ui.NewSignal("")
 	view := func() {
 		ant.Apply(ant.Light())
 		ant.Form(func() {
 			ant.FormItem("用户名", func() {
-				ant.TextInput(&name)
+				ant.TextInput(name)
 			},
-				ant.FormItemValue(func() string { return name }),
+				ant.FormItemValue(name.Get),
 				ant.FormItemRules(ant.FormRule{Required: true, MinLen: 2, Message: "至少 2 个字符"}))
 		})
 	}
 	tt := ui.NewTester(view, 240, 120)
 	tt.Frame()
 	fmt.Println("error when empty:", tt.HasText("至少 2 个字符"))
-	name = "Bob"
+	name.Set("Bob")
 	tt.Frame()
 	fmt.Println("error when valid:", tt.HasText("至少 2 个字符"))
 	// Output:
@@ -116,27 +115,27 @@ func ExampleTable() {
 	// 合计 2 人 true
 }
 
-// 下拉选择：候选是字符串切片，选中值写回调用方的 *string；OnChange 在值
+// 下拉选择：候选是字符串切片，选中值写回调用方的信号；OnChange 在值
 // 真正变化时触发。这里走键盘路径（↓ 高亮、Enter 确认），鼠标点击同理。
 func ExampleSelect() {
-	city, changed := "", 0
+	city, changed := ui.NewSignal(""), 0
 	view := func() {
 		ant.Apply(ant.Light())
-		ant.Select(&city, []string{"北京", "上海", "广州"},
+		ant.Select(city, []string{"北京", "上海", "广州"},
 			ant.OnChange(func() { changed++ }))
 	}
 	tt := ui.NewTester(view, 240, 240)
 	tt.Frame()
 	rect, ok := tt.Find("请选择")
 	fmt.Println("placeholder:", ok)
-	tt.ClickAt(rect.X+rect.W/2, rect.Y+rect.H/2) // 点触发器展开候选面板
+	tt.ClickAt(rect.Center()) // 点触发器展开候选面板
 	tt.Frame()
 	fmt.Println("opened:", tt.HasText("广州"))
 	tt.Key(0, ui.KeyDown)
 	tt.Frame()
 	tt.Key(0, ui.KeyEnter)
 	tt.Frame()
-	fmt.Println("value:", city)
+	fmt.Println("value:", city.Peek())
 	fmt.Println("changed:", changed)
 	// Output:
 	// placeholder: true
@@ -148,11 +147,11 @@ func ExampleSelect() {
 // 多选下拉：选中项以标签形式排在触发器内，点标签上的 × 单独移除，
 // SelectMultiMaxCount 可限制上限。
 func ExampleSelectMulti() {
-	tags := []string{}
+	tags := ui.NewSignalFunc([]string{}, nil)
 	calls := 0
 	view := func() {
 		ant.Apply(ant.Light())
-		ant.SelectMulti(&tags, []string{"前端", "后端", "设计"},
+		ant.SelectMulti(tags, []string{"前端", "后端", "设计"},
 			ant.Placeholder("选择岗位"),
 			ant.SelectMultiMaxCount(2),
 			ant.OnChange(func() { calls++ }))
@@ -163,7 +162,7 @@ func ExampleSelectMulti() {
 	tt.Frame()
 	_ = tt.Click("前端")
 	tt.Frame()
-	fmt.Println("selected:", tags)
+	fmt.Println("selected:", tags.Peek())
 	fmt.Println("changed:", calls)
 	// Output:
 	// selected: [前端]
@@ -172,10 +171,10 @@ func ExampleSelectMulti() {
 
 // 页签：selected 为选中下标，TabsOnChange 报告新下标；文案与样式都跟随主题。
 func ExampleTabs() {
-	tab, changed := 0, -1
+	tab, changed := ui.NewSignal(0), -1
 	view := func() {
 		ant.Apply(ant.Light())
-		ant.Tabs(&tab, []ant.TabItem{ant.Tab("常规"), ant.Tab("外观"), ant.Tab("高级")},
+		ant.Tabs(tab, []ant.TabItem{ant.Tab("常规"), ant.Tab("外观"), ant.Tab("高级")},
 			ant.TabsOnChange(func(i int) { changed = i }))
 	}
 	tt := ui.NewTester(view, 420, 120)
@@ -184,7 +183,7 @@ func ExampleTabs() {
 		fmt.Println("click:", err)
 	}
 	tt.Frame()
-	fmt.Println("selected:", tab)
+	fmt.Println("selected:", tab.Peek())
 	fmt.Println("changed:", changed)
 	// Output:
 	// selected: 1
@@ -193,15 +192,16 @@ func ExampleTabs() {
 
 // 弹窗：open 由调用方持有；ModalOnOk / ModalOnCancel 里改状态即关闭（控件自身不改 open）。
 func ExampleModal() {
-	open, clickedOk := true, 0
+	open, clickedOk := ui.NewSignal(true), 0
 	view := func() {
 		ant.Apply(ant.Light())
-		ant.Modal(&open, "确认删除", func() {
+		ant.Modal(open, "确认删除", func() {
 			ui.Text("删除后不可恢复，是否继续？")
 		}, ant.ModalOnOk(func() { clickedOk++ }))
 	}
 	tt := ui.NewTester(view, 640, 400)
 	tt.Frame()
+	tt.Advance(300 * time.Millisecond) // 等弹窗进入动效结束，按钮就位后再点
 	fmt.Println("body:", tt.HasText("删除后不可恢复，是否继续？"))
 	_ = tt.Click("确定")
 	tt.Frame()
@@ -214,10 +214,10 @@ func ExampleModal() {
 // 抽屉：从右侧滑入的面板，内容区可滚动；DrawerWidth 以主题单位指定宽度，
 // 点标题栏关闭按钮或遮罩都会把 open 置为 false。
 func ExampleDrawer() {
-	open := true
+	open := ui.NewSignal(true)
 	view := func() {
 		ant.Apply(ant.Light())
-		ant.Drawer(&open, "筛选条件", func() {
+		ant.Drawer(open, "筛选条件", func() {
 			ui.Text("按状态、时间范围过滤列表")
 		}, ant.DrawerWidth(40))
 	}
@@ -230,7 +230,7 @@ func ExampleDrawer() {
 	tt.Frame()
 	_ = tt.Click("关闭")
 	tt.Frame()
-	fmt.Println("open after close:", open)
+	fmt.Println("open after close:", open.Peek())
 	// Output:
 	// title: true
 	// body: true
@@ -239,10 +239,10 @@ func ExampleDrawer() {
 
 // 通知卡片：右上角浮层，带类型图标、标题与描述；关闭按钮写回 open。
 func ExampleNotification() {
-	open := true
+	open := ui.NewSignal(true)
 	view := func() {
 		ant.Apply(ant.Light())
-		ant.Notification(&open, "部署完成", ant.NotificationDescription("v0.6.1 已上线到生产环境"),
+		ant.Notification(open, "部署完成", ant.NotificationDescription("v0.6.1 已上线到生产环境"),
 			ant.NotificationType(ant.StatusSuccess))
 	}
 	tt := ui.NewTester(view, 720, 300)
@@ -251,7 +251,7 @@ func ExampleNotification() {
 	fmt.Println("desc:", tt.HasText("v0.6.1 已上线到生产环境"))
 	_ = tt.Click("关闭")
 	tt.Frame()
-	fmt.Println("open:", open)
+	fmt.Println("open:", open.Peek())
 	// Output:
 	// title: true
 	// desc: true
@@ -261,10 +261,10 @@ func ExampleNotification() {
 // 步骤条：current 为进行中的下标，之前的步骤显示对勾；StepItem 的 Status
 // 或 StepsStatus 可把某一步标为失败态。
 func ExampleSteps() {
-	step := 1
+	step := ui.NewSignal(1)
 	view := func() {
 		ant.Apply(ant.Light())
-		ant.Steps(&step, []ant.StepItem{ant.Step("填写信息"), ant.Step("确认订单"), ant.Step("支付")})
+		ant.Steps(step, []ant.StepItem{ant.Step("填写信息"), ant.Step("确认订单"), ant.Step("支付")})
 	}
 	tt := ui.NewTester(view, 480, 140)
 	tt.Frame()
@@ -282,17 +282,17 @@ func ExampleSteps() {
 // 分页：total 为数据总条数（不是页数），页码窗口自动省略；点页码写回
 // current 并触发 PaginationOnChange。
 func ExamplePagination() {
-	page, changed := 1, 0
+	page, changed := ui.NewSignal(1), 0
 	view := func() {
 		ant.Apply(ant.Light())
-		ant.Pagination(&page, 42, ant.PaginationOnChange(func(p int) { changed++ }))
+		ant.Pagination(page, 42, ant.PaginationOnChange(func(p int) { changed++ }))
 	}
 	tt := ui.NewTester(view, 480, 120)
 	tt.Frame()
 	fmt.Println("ellipsis:", tt.HasText("•••"))
 	_ = tt.Click("42")
 	tt.Frame()
-	fmt.Println("page:", page)
+	fmt.Println("page:", page.Peek())
 	fmt.Println("changed:", changed)
 	// Output:
 	// ellipsis: true

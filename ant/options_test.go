@@ -50,21 +50,21 @@ func TestOptionsSmoke(t *testing.T) {
 		}},
 		{"form-layouts", func() {
 			ant.Apply(ant.Light())
-			name := ""
+			name := ui.NewSignal("")
 			ant.Form(func() {
-				ant.FormItem("名称", func() { ant.TextInput(&name) })
+				ant.FormItem("名称", func() { ant.TextInput(name) })
 			}, ant.FormLayout(ant.FormLayoutInline))
 			ant.Form(func() {
-				ant.FormItem("名称", func() { ant.TextInput(&name) })
+				ant.FormItem("名称", func() { ant.TextInput(name) })
 			}, ant.FormLayout(ant.FormLayoutHorizontal), ant.FormLabelWidth(80))
 		}},
 		{"input-options", func() {
 			ant.Apply(ant.Light())
-			v := "只读值"
-			ant.TextInput(&v, ant.InputReadOnly(), ant.InputMaxLength(12),
+			v := ui.NewSignal("只读值")
+			ant.TextInput(v, ant.InputReadOnly(), ant.InputMaxLength(12),
 				ant.InputPrefix(func() { ui.Text("¥") }),
 				ant.InputSuffix(func() { ui.Text("元") }))
-			ant.SearchInput(&v, ant.AllowClear())
+			ant.SearchInput(v, ant.AllowClear())
 		}},
 		{"space-flex", func() {
 			ant.Apply(ant.Light())
@@ -76,20 +76,26 @@ func TestOptionsSmoke(t *testing.T) {
 		}},
 		{"list-selection", func() {
 			ant.Apply(ant.Light())
-			// TODO(mygo 1.0): ui.ListState is gone: List takes items, a key and a row function; selection is a *ui.Signal[K] or a *ui.Set[K]
-			var st ui.ListState
-			// TODO(mygo 1.0): ui.Selection is gone: a multiple selection is a *ui.Set[K] (ui.NewSet[K]()) given to the collection's .SelectMany, one row a *ui.Signal[K] given to .Select
-			ant.List(&st, 3, func(i int) { ui.Textf("行 %d", i) },
-				ant.ListSelection(new(ui.Selection[int])))
+			// v2：List 改为 MyGo 1.0 数据驱动签名（items + key + row），多选用
+			// *ui.Set[K] 记录；单选则用 ui.NewSignal[K]() + ant.ListSelected。
+			rows := []string{"甲", "乙", "丙"}
+			picked := ui.NewSet[string]()
+			chosen := ui.NewSignal("甲")
+			ant.List(rows, func(r string) string { return r }, func(r string, _ ui.ListRow) {
+				ui.Text(r)
+			}, ant.ListSelection(picked))
+			ant.List(rows, func(r string) string { return r }, func(r string, _ ui.ListRow) {
+				ui.Text(r)
+			}, ant.ListSelected(chosen))
 		}},
 		{"control-options", func() {
 			ant.Apply(ant.Light())
-			sel := ""
-			ant.Select(&sel, []string{"甲", "乙"},
+			sel := ui.NewSignal("")
+			ant.Select(sel, []string{"甲", "乙"},
 				ant.Size(ant.Large), ant.AllowClear(),
 				ant.Invalid(true), ant.AriaLabel("选择项"))
-			v := 1.0
-			ant.Slider(&v, ant.NumberRange(0, 10), ant.NumberStep(2))
+			v := ui.NewSignal(1.0)
+			ant.Slider(v, ant.NumberRange(0, 10), ant.NumberStep(2))
 		}},
 		{"progress-text", func() {
 			ant.Apply(ant.Light())
@@ -99,35 +105,35 @@ func TestOptionsSmoke(t *testing.T) {
 		}},
 		{"tour-texts", func() {
 			ant.Apply(ant.Light())
-			open, cur := true, 0
-			ant.Tour(&open, []ant.TourStep{{Title: "第一步", Description: "说明"}},
-				ant.TourCurrent(&cur), ant.TourFinishText("知道了"), ant.TourSkipText("不用了"))
+			open, cur := ui.NewSignal(true), ui.NewSignal(0)
+			ant.Tour(open, []ant.TourStep{{Title: "第一步", Description: "说明"}},
+				ant.TourCurrent(cur), ant.TourFinishText("知道了"), ant.TourSkipText("不用了"))
 		}},
 		{"float-anchor", func() {
 			ant.Apply(ant.Light())
 			ant.FloatButton(ant.FloatOnClick(func() {}), ant.FloatTooltip("帮助"), ant.FloatOffset(4, 4))
-			active := "a"
-			ant.Anchor(&active, []ant.AnchorItem{{ID: "a", Label: "第一节"}},
+			active := ui.NewSignal("a")
+			ant.Anchor(active, []ant.AnchorItem{{ID: "a", Label: "第一节"}},
 				ant.AnchorOnSelect(func(string) {}), ant.AnchorWidth(20))
 		}},
 		{"split-aliases", func() {
 			ant.Apply(ant.Light())
-			size := float32(50)
-			ant.Split(func() { ui.Text("左") }, func() { ui.Text("右") }, ant.SplitSizeDIP(&size))
-			ant.SplitVertical(func() { ui.Text("上") }, func() { ui.Text("下") }, ant.SplitSizeDIP(&size))
+			size, vsize := ui.NewSignal(float32(50)), ui.NewSignal(float32(50))
+			ant.Split(func() { ui.Text("左") }, func() { ui.Text("右") }, ant.SplitSizeDIP(size))
+			ant.SplitVertical(func() { ui.Text("上") }, func() { ui.Text("下") }, ant.SplitSizeDIP(vsize))
 		}},
 		{"mygo-aliases", func() {
 			ant.Apply(ant.Light())
-			s := ""
-			ant.Autocomplete(&s, []string{"北京"})
-			// TODO(mygo 1.0): this if runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
+			s := ui.NewSignal("")
+			ant.Autocomplete(s, []string{"北京"})
+			// 仅依赖字面量（SVG 常量）的 if 保持原样：一个视图只会构建一次。
 			if svg, err := ui.ParseSVG([]byte(ant.Close)); err == nil {
 				ant.SVGIcon(svg)
 			}
-			var state ui.CheckState
-			ant.CheckboxState(&state, "全选")
-			col := style.Hex("#1677ff")
-			ant.ColorPicker(&col)
+			state := ui.NewSignal(ui.CheckOff)
+			ant.CheckboxState(state, "全选")
+			col := ui.NewSignal(style.Hex("#1677ff"))
+			ant.ColorPicker(col)
 			ant.Scroll().Children(func() { ui.Text("可滚动") })
 			ant.Message("已保存", ant.MessageType(ant.StatusSuccess), ant.MessageDuration(0))
 			ant.Message("失败", ant.MessageType(ant.StatusError))
@@ -136,14 +142,14 @@ func TestOptionsSmoke(t *testing.T) {
 		}},
 		{"modal-texts", func() {
 			ant.Apply(ant.Light())
-			open := true
-			ant.Modal(&open, "标题", func() { ui.Text("正文") },
+			open := ui.NewSignal(true)
+			ant.Modal(open, "标题", func() { ui.Text("正文") },
 				ant.ModalOkText("好的"), ant.ModalCancelText("算了"), ant.ModalShowCancel(false))
 		}},
 		{"drawer-closable", func() {
 			ant.Apply(ant.Light())
-			open := true
-			ant.Drawer(&open, "抽屉", func() { ui.Text("内容") }, ant.DrawerClosable(false))
+			open := ui.NewSignal(true)
+			ant.Drawer(open, "抽屉", func() { ui.Text("内容") }, ant.DrawerClosable(false))
 		}},
 	}
 	for _, tc := range cases {

@@ -10,12 +10,12 @@ import (
 
 // 验证 CheckWithLabel 回调是否恰好触发一次（点标签 / 点复选框两种路径）。
 func TestCheckWithLabelSingleCallback(t *testing.T) {
-	checked := false
+	checked := ui.NewSignal(false)
 	calls := 0
 
 	view := func() {
 		ant.Apply(ant.Light())
-		ant.Checkbox(&checked, "同步", ant.OnChange(func() { calls++ }))
+		ant.Checkbox(checked, "同步", ant.OnChange(func() { calls++ }))
 	}
 	tt := ui.NewTester(view, 240, 60)
 	tt.Frame()
@@ -26,7 +26,7 @@ func TestCheckWithLabelSingleCallback(t *testing.T) {
 		t.Fatalf("点标签失败: %v", err)
 	}
 	tt.Frame()
-	t.Logf("点标签: checked=%v calls=%d", checked, calls)
+	t.Logf("点标签: checked=%v calls=%d", checked.Get(), calls)
 	if calls != 1 {
 		t.Errorf("点标签触发回调 %d 次, want 1", calls)
 	}
@@ -37,7 +37,7 @@ func TestCheckWithLabelSingleCallback(t *testing.T) {
 		t.Fatalf("第二次点击失败: %v", err)
 	}
 	tt.Frame()
-	t.Logf("再点标签: checked=%v calls=%d", checked, calls)
+	t.Logf("再点标签: checked=%v calls=%d", checked.Get(), calls)
 	if calls != 1 {
 		t.Errorf("第二次点击触发回调 %d 次, want 1", calls)
 	}

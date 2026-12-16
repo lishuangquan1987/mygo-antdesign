@@ -72,20 +72,20 @@ func TestUploadExtensions(t *testing.T) {
 	if allowedExt(cfg, "/tmp/c.txt") {
 		t.Error(".txt 不应通过")
 	}
-	files := []UploadFile{}
-	addPaths(cfg, &files, []string{"/tmp/a.png", "/tmp/b.pdf", "/tmp/c.png", "/tmp/d.png"})
-	if len(files) != 2 {
-		t.Fatalf("maxCount=2 应只收 2 个，实收 %d", len(files))
+	files := ui.NewSignalFunc([]UploadFile(nil), nil)
+	addPaths(cfg, files, []string{"/tmp/a.png", "/tmp/b.pdf", "/tmp/c.png", "/tmp/d.png"})
+	if got := files.Peek(); len(got) != 2 {
+		t.Fatalf("maxCount=2 应只收 2 个，实收 %d", len(got))
 	}
-	for _, f := range files {
+	for _, f := range files.Peek() {
 		if strings.HasSuffix(f.Name, ".txt") {
 			t.Errorf("不应收 %s", f.Name)
 		}
 	}
 	// 去重：同一路径重复传入不新增。
-	addPaths(cfg, &files, []string{"/tmp/a.png"})
-	if len(files) != 2 {
-		t.Errorf("重复路径不应新增，现有 %d", len(files))
+	addPaths(cfg, files, []string{"/tmp/a.png"})
+	if len(files.Peek()) != 2 {
+		t.Errorf("重复路径不应新增，现有 %d", len(files.Peek()))
 	}
 }
 
@@ -94,10 +94,10 @@ func TestUploadExtensions(t *testing.T) {
 func TestUploadOpenDialog(t *testing.T) {
 	picked := 0
 	var got []UploadFile
-	var files []UploadFile
+	files := ui.NewSignalFunc([]UploadFile(nil), nil)
 	view := func() {
 		Apply(Light())
-		Upload(&files,
+		Upload(files,
 			UploadOpenDialog(func() []string { picked++; return []string{"/tmp/a.png"} }),
 			UploadOnChange(func(fs []UploadFile) { got = fs }))
 	}
@@ -107,7 +107,7 @@ func TestUploadOpenDialog(t *testing.T) {
 	if !ok {
 		t.Fatal("未找到拖放区")
 	}
-	tt.ClickAt(rect.X+rect.W/2, rect.Y+rect.H/2)
+	tt.ClickAt(rect.Center())
 	tt.Frame()
 	if picked != 1 {
 		t.Fatalf("注入选择器被调用 %d 次, want 1", picked)

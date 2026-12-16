@@ -103,11 +103,11 @@ func TestTableNumericSort(t *testing.T) {
 }
 
 func TestTableSelection(t *testing.T) {
-	// TODO(mygo 1.0): ui.Selection is gone: a multiple selection is a *ui.Set[K] (ui.NewSet[K]()) given to the collection's .SelectMany, one row a *ui.Signal[K] given to .Select
-	var chosen ui.Selection[int]
+	// v2：多选集合是 *ui.Set[int]（ui.NewSet[int]()），交给 TableSelection。
+	chosen := ui.NewSet[int]()
 	view := func() {
 		ant.Apply(ant.Light())
-		ant.Table(tableCols, tableRows, ant.TableSelection(&chosen))
+		ant.Table(tableCols, tableRows, ant.TableSelection(chosen))
 	}
 	tt := ui.NewTester(view, 400, 200)
 	tt.Frame()
@@ -115,7 +115,7 @@ func TestTableSelection(t *testing.T) {
 		t.Fatalf("点击行失败: %v", err)
 	}
 	tt.Frame()
-	if !chosen.Has(1) {
+	if !chosen.PeekHas(1) {
 		t.Error("点击行后未选中 row 1")
 	}
 	// 单击替换选择；Cmd-click（Linux 为 Ctrl-click）添加/移除。
@@ -123,22 +123,24 @@ func TestTableSelection(t *testing.T) {
 		t.Fatalf("点击第二行失败: %v", err)
 	}
 	tt.Frame()
-	if !chosen.Has(2) || chosen.Has(1) {
+	if !chosen.PeekHas(2) || chosen.PeekHas(1) {
 		t.Error("单击应替换选择为 row 2")
 	}
-	if err := tt.ClickWith(ui.Cmd, "李四"); err != nil {
-		t.Fatalf("Cmd 点击失败: %v", err)
+	r, ok := tt.Find("李四")
+	if !ok {
+		t.Fatal("未找到行 李四")
 	}
+	tt.Press(r.Center(), ui.Cmd)
+	tt.Release(r.Center())
 	tt.Frame()
-	if !chosen.Has(1) || !chosen.Has(2) || chosen.Len() != 2 {
-		t.Errorf("Cmd-click 未添加 row 1，len=%d", chosen.Len())
+	if !chosen.PeekHas(1) || !chosen.PeekHas(2) || chosen.PeekLen() != 2 {
+		t.Errorf("Cmd-click 未添加 row 1，len=%d", chosen.PeekLen())
 	}
-	if err := tt.ClickWith(ui.Cmd, "李四"); err != nil {
-		t.Fatalf("Cmd 再次点击失败: %v", err)
-	}
+	tt.Press(r.Center(), ui.Cmd)
+	tt.Release(r.Center())
 	tt.Frame()
-	if chosen.Has(1) || chosen.Len() != 1 {
-		t.Errorf("Cmd-click 未取消 row 1，len=%d", chosen.Len())
+	if chosen.PeekHas(1) || chosen.PeekLen() != 1 {
+		t.Errorf("Cmd-click 未取消 row 1，len=%d", chosen.PeekLen())
 	}
 }
 
@@ -150,15 +152,14 @@ func TestTableFollowsThemeAndDensity(t *testing.T) {
 		ant.Dark(ant.WithDensity(ant.Compact), ant.WithPrimary(style.Hex("#7c3aed"))),
 	} {
 		token := tk
-		// TODO(mygo 1.0): ui.Selection is gone: a multiple selection is a *ui.Set[K] (ui.NewSet[K]()) given to the collection's .SelectMany, one row a *ui.Signal[K] given to .Select
-		var chosen ui.Selection[int]
+		chosen := ui.NewSet[int]()
 		view := func() {
 			ant.Apply(token)
-			ant.Table(tableCols, tableRows, ant.TableSelection(&chosen))
+			ant.Table(tableCols, tableRows, ant.TableSelection(chosen))
 		}
 		tt := ui.NewTester(view, 360, 200)
 		tt.Frame()
-		if tt.FramePending() {
+		if tt.FrameRequested() {
 			t.Errorf("密度 %v 下表格持续请求帧", token.Density)
 		}
 		if !tt.HasText("张三") {

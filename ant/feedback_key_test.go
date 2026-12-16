@@ -60,22 +60,33 @@ func TestNotifyRendersDescriptionAndAction(t *testing.T) {
 	}
 }
 
-// Tour 不设置 TourCurrent 时用组件内部状态（ui.Local），上一步/下一步修改
+// Tour 不设置 TourCurrent 时用组件内部状态（内部 ui.Signal），上一步/下一步修改
 // 的是内部状态；连续两帧不应崩溃且步骤下标在范围内。
 func TestTourInternalCurrent(t *testing.T) {
-	open := true
+	open := ui.NewSignal(true)
 	steps := []ant.TourStep{
 		{Title: "一", Description: "d1"},
 		{Title: "二", Description: "d2"},
 	}
 	view := func() {
 		ant.Apply(ant.Light())
-		ant.Tour(&open, steps)
+		ant.Tour(open, steps)
 	}
 	tt := ui.NewTester(view, 720, 480)
 	tt.Frame()
 	tt.Frame()
-	if !open {
+	if !open.Get() {
 		t.Fatal("内部状态不应影响 open")
+	}
+	// 点「下一步」只推进组件内部信号：卡片切到第二步，open 保持 true。
+	if err := tt.Click(ant.CurrentLocale().TourNext); err != nil {
+		t.Fatalf("点击下一步失败: %v", err)
+	}
+	tt.Frame()
+	if !tt.HasText("二") || !tt.HasText("2 / 2") {
+		t.Fatalf("下一步未推进内部步骤：texts=%v", tt.Texts())
+	}
+	if !open.Get() {
+		t.Fatal("内部步骤推进不应改变 open")
 	}
 }

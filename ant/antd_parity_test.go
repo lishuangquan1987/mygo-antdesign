@@ -2,6 +2,7 @@ package ant_test
 
 import (
 	"regexp"
+	"slices"
 	"testing"
 
 	"github.com/egoist/mygo/ui"
@@ -11,17 +12,17 @@ import (
 
 // TestSelectMultiToggle 多选下拉：打开浮层后点选项切换选中，回调触发一次。
 func TestSelectMultiToggle(t *testing.T) {
-	tags := []string{"后端"}
+	tags := ui.NewSignalFunc([]string{"后端"}, slices.Equal)
 	calls := 0
 	view := func() {
 		ant.Apply(ant.Light())
-		ant.SelectMulti(&tags, []string{"前端", "后端", "设计"},
+		ant.SelectMulti(tags, []string{"前端", "后端", "设计"},
 			ant.OnChange(func() { calls++ }))
 	}
 	tt := ui.NewTester(view, 360, 320)
 	tt.Frame()
-	if len(tags) != 1 || tags[0] != "后端" {
-		t.Fatalf("初值 = %v, want [后端]", tags)
+	if got := tags.Get(); len(got) != 1 || got[0] != "后端" {
+		t.Fatalf("初值 = %v, want [后端]", got)
 	}
 	if err := tt.Click("多选下拉"); err != nil {
 		t.Fatalf("打开浮层失败: %v", err)
@@ -31,8 +32,8 @@ func TestSelectMultiToggle(t *testing.T) {
 		t.Fatalf("点选项失败: %v", err)
 	}
 	tt.Frame()
-	if len(tags) != 2 {
-		t.Fatalf("选中后 tags = %v, want 2 项", tags)
+	if got := tags.Get(); len(got) != 2 {
+		t.Fatalf("选中后 tags = %v, want 2 项", got)
 	}
 	if calls != 1 {
 		t.Errorf("OnChange 触发 %d 次, want 1", calls)
@@ -41,10 +42,10 @@ func TestSelectMultiToggle(t *testing.T) {
 
 // TestSelectSearchFilters 可搜索下拉：键入关键字后只显示匹配候选。
 func TestSelectSearchFilters(t *testing.T) {
-	city := ""
+	city := ui.NewSignal("")
 	view := func() {
 		ant.Apply(ant.Light())
-		ant.SelectSearch(&city, []string{"北京", "上海", "广州"})
+		ant.SelectSearch(city, []string{"北京", "上海", "广州"})
 	}
 	tt := ui.NewTester(view, 320, 280)
 	tt.Frame()
@@ -63,13 +64,13 @@ func TestSelectSearchFilters(t *testing.T) {
 
 // TestFormRulesLive 即时校验：必填为空时显示错误，填入后错误消失。
 func TestFormRulesLive(t *testing.T) {
-	name := ""
+	name := ui.NewSignal("")
 	re := regexp.MustCompile(`^[a-z]+$`)
 	view := func() {
 		ant.Apply(ant.Light())
 		ant.Form(func() {
-			ant.FormItem("用户名", func() { ant.TextInput(&name) },
-				ant.FormItemValue(func() string { return name }),
+			ant.FormItem("用户名", func() { ant.TextInput(name) },
+				ant.FormItemValue(name.Get),
 				ant.FormItemRules(
 					ant.FormRule{Required: true},
 					ant.FormRule{Pattern: re, Message: "只允许小写字母"},
@@ -81,12 +82,12 @@ func TestFormRulesLive(t *testing.T) {
 	if !tt.HasText("此项为必填项") {
 		t.Fatal("空值应显示必填错误")
 	}
-	name = "abc123"
+	name.Set("abc123")
 	tt.Frame()
 	if !tt.HasText("只允许小写字母") {
 		t.Fatal("不合格式应显示正则错误")
 	}
-	name = "abc"
+	name.Set("abc")
 	tt.Frame()
 	if tt.HasText("只允许小写字母") || tt.HasText("此项为必填项") {
 		t.Fatal("合法值不应显示错误")
@@ -98,7 +99,7 @@ func TestTableRenderPagination(t *testing.T) {
 	rows := [][]string{
 		{"A1", "v1"}, {"A2", "v2"}, {"A3", "v3"}, {"A4", "v4"}, {"A5", "v5"},
 	}
-	page := 1
+	page := ui.NewSignal(1)
 	cols := []ant.TableColumn{{Title: "名称"}, {Title: "值"}}
 	view := func() {
 		ant.Apply(ant.Light())
@@ -109,7 +110,7 @@ func TestTableRenderPagination(t *testing.T) {
 				}
 				return ui.Text(rows[row][col])
 			}),
-			ant.TablePageSize(2), ant.TableCurrent(&page), ant.TableOnPageChange(func(p int) {}))
+			ant.TablePageSize(2), ant.TableCurrent(page), ant.TableOnPageChange(func(p int) {}))
 	}
 	tt := ui.NewTester(view, 640, 520)
 	tt.Frame()
@@ -130,11 +131,11 @@ func TestTableRenderPagination(t *testing.T) {
 
 // TestTabsOnChange 页签切换回调。
 func TestTabsOnChange(t *testing.T) {
-	tab := 0
+	tab := ui.NewSignal(0)
 	got := -1
 	view := func() {
 		ant.Apply(ant.Light())
-		ant.Tabs(&tab, []ant.TabItem{ant.Tab("一"), ant.Tab("二")}, ant.TabsOnChange(func(i int) { got = i }))
+		ant.Tabs(tab, []ant.TabItem{ant.Tab("一"), ant.Tab("二")}, ant.TabsOnChange(func(i int) { got = i }))
 	}
 	tt := ui.NewTester(view, 320, 120)
 	tt.Frame()
@@ -142,17 +143,17 @@ func TestTabsOnChange(t *testing.T) {
 		t.Fatalf("点页签失败: %v", err)
 	}
 	tt.Frame()
-	if tab != 1 || got != 1 {
-		t.Fatalf("tab=%d onChange=%d, want 1/1", tab, got)
+	if tab.Get() != 1 || got != 1 {
+		t.Fatalf("tab=%d onChange=%d, want 1/1", tab.Get(), got)
 	}
 }
 
 // TestPaginationOptions 禁用、总数文案与每页条数。
 func TestPaginationOptions(t *testing.T) {
-	page := 1
+	page := ui.NewSignal(1)
 	view := func() {
 		ant.Apply(ant.Light())
-		ant.Pagination(&page, 45,
+		ant.Pagination(page, 45,
 			ant.PaginationShowTotal(), ant.PaginationPageSize(10))
 	}
 	tt := ui.NewTester(view, 720, 120)
@@ -165,18 +166,18 @@ func TestPaginationOptions(t *testing.T) {
 	}
 
 	// 禁用态：点下一页不变。
-	page = 1
+	page2 := ui.NewSignal(1)
 	view2 := func() {
 		ant.Apply(ant.Light())
-		ant.Pagination(&page, 3, ant.PaginationDisabled())
+		ant.Pagination(page2, 3, ant.PaginationDisabled())
 	}
 	tt2 := ui.NewTester(view2, 480, 120)
 	tt2.Frame()
 	// 点第 2 页（禁用时按钮仍显示，但点击不生效）。
 	_ = tt2.Click("2")
 	tt2.Frame()
-	if page != 1 {
-		t.Errorf("禁用分页器被点击后 page=%d, want 1", page)
+	if page2.Get() != 1 {
+		t.Errorf("禁用分页器被点击后 page=%d, want 1", page2.Get())
 	}
 }
 
@@ -214,10 +215,10 @@ func TestStatisticFormatter(t *testing.T) {
 
 // TestNotificationTypeRenders 带类型图标的通知渲染标题与描述。
 func TestNotificationTypeRenders(t *testing.T) {
-	open := true
+	open := ui.NewSignal(true)
 	view := func() {
 		ant.Apply(ant.Light())
-		ant.Notification(&open, "部署完成", ant.NotificationDescription("v0.6.0 已上线"),
+		ant.Notification(open, "部署完成", ant.NotificationDescription("v0.6.0 已上线"),
 			ant.NotificationType(ant.StatusSuccess))
 	}
 	tt := ui.NewTester(view, 520, 260)
@@ -230,13 +231,13 @@ func TestNotificationTypeRenders(t *testing.T) {
 // TestFormItemRequiredValidates 守护「星号即校验」：只设 FormItemRequired
 // （不写 FormRule.Required）时，空值也要出必填错误——否则标了必填却放行。
 func TestFormItemRequiredValidates(t *testing.T) {
-	name := ""
+	name := ui.NewSignal("")
 	view := func() {
 		ant.Apply(ant.Light())
 		ant.Form(func() {
-			ant.FormItem("用户名", func() { ant.TextInput(&name) },
+			ant.FormItem("用户名", func() { ant.TextInput(name) },
 				ant.FormItemRequired(),
-				ant.FormItemValue(func() string { return name }),
+				ant.FormItemValue(name.Get),
 				ant.FormItemRules(ant.FormRule{MinLen: 3, Message: "至少 3 个字符"}))
 		})
 	}
@@ -245,7 +246,7 @@ func TestFormItemRequiredValidates(t *testing.T) {
 	if !tt.HasText("此项为必填项") {
 		t.Fatal("标了必填但没有必填错误")
 	}
-	name = "ab"
+	name.Set("ab")
 	tt.Frame()
 	if !tt.HasText("至少 3 个字符") {
 		t.Fatal("长度不足没有提示")

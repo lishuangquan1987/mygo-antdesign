@@ -53,7 +53,7 @@ func TestMygoNamedChartPlot(t *testing.T) {
 			area.Children(func() {
 				ui.Text("绘图区")
 			})
-		}).Height(200).Width(360)
+		}).Style(s.Height(200), s.Width(360))
 	}
 	tt := ui.NewTester(view, 420, 260)
 	tt.Frame()

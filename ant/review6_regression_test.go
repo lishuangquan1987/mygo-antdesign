@@ -19,10 +19,10 @@ import (
 // OnSubmit 在 Enter 未命中候选时触发。
 
 func TestCascaderTriggerTogglesPanel(t *testing.T) {
-	region := []string{}
+	region := ui.NewSignalFunc([]string{}, nil)
 	view := func() {
 		ant.Apply(ant.Light())
-		ant.Cascader(&region, []ant.CascaderNode{
+		ant.Cascader(region, []ant.CascaderNode{
 			{Label: "浙江", Children: []ant.CascaderNode{{Label: "杭州"}}},
 		}, ant.Placeholder("请选择地区"))
 	}
@@ -42,7 +42,7 @@ func TestCascaderTriggerTogglesPanel(t *testing.T) {
 	}
 	for i := 0; i < 10; i++ {
 		tt.Frame()
-		if !tt.FramePending() {
+		if !tt.FrameRequested() {
 			break
 		}
 	}
@@ -52,10 +52,10 @@ func TestCascaderTriggerTogglesPanel(t *testing.T) {
 }
 
 func TestTreeSelectTriggerTogglesPanel(t *testing.T) {
-	key := ""
+	key := ui.NewSignal("")
 	view := func() {
 		ant.Apply(ant.Light())
-		ant.TreeSelect(&key, []ant.TreeNode{
+		ant.TreeSelect(key, []ant.TreeNode{
 			{Label: "src", Children: []ant.TreeNode{{Label: "main.go"}}},
 		}, ant.Placeholder("选择节点"))
 	}
@@ -73,7 +73,7 @@ func TestTreeSelectTriggerTogglesPanel(t *testing.T) {
 	}
 	for i := 0; i < 10; i++ {
 		tt.Frame()
-		if !tt.FramePending() {
+		if !tt.FrameRequested() {
 			break
 		}
 	}
@@ -83,21 +83,22 @@ func TestTreeSelectTriggerTogglesPanel(t *testing.T) {
 }
 
 func TestModalOnCancelOnEscape(t *testing.T) {
-	open, canceled := true, 0
+	open, canceled := ui.NewSignal(true), 0
 	view := func() {
 		ant.Apply(ant.Light())
-		ant.Modal(&open, "确认删除", func() { ant.Paragraph("内容") },
+		ant.Modal(open, "确认删除", func() { ant.Paragraph("内容") },
 			ant.ModalOnCancel(func() { canceled++ }))
 	}
 	tt := ui.NewTester(view, 360, 240)
 	tt.Frame()
-	if !open {
+	tt.Advance(300 * time.Millisecond) // 等弹窗进入动效结束
+	if !open.Peek() {
 		t.Fatal("初始应为打开")
 	}
 	// Esc 关闭并触发 ModalOnCancel（此前遮罩 / Esc 只关不回调）。
 	tt.Key(0, ui.KeyEscape)
 	tt.Frame()
-	if open {
+	if open.Peek() {
 		t.Error("Esc 后 Modal 应关闭")
 	}
 	if canceled != 1 {
@@ -125,52 +126,56 @@ func TestCopyableButtonInlineWithText(t *testing.T) {
 
 func TestCarouselHoverPausesAutoplay(t *testing.T) {
 	const cfgInterval = 200 * time.Millisecond
-	idx := 0
+	idx := ui.NewSignal(0)
 	view := func() {
 		ant.Apply(ant.Light())
 		ant.Carousel([]func(){
 			func() { ant.Title("第一页", ant.H3) },
 			func() { ant.Title("第二页", ant.H3) },
-		}, ant.CarouselAutoplay(cfgInterval), ant.CarouselCurrent(&idx))
+		}, ant.CarouselAutoplay(cfgInterval), ant.CarouselCurrent(idx))
 	}
 	tt := ui.NewTester(view, 360, 200)
 	tt.Frame()
-	// 悬停在走马灯上 3 个周期：不应翻页。
+	// 悬停在走马灯上并推进超过两个自动播放周期：不应翻页。
 	r, _ := tt.Find("第一页")
-	tt.Move(r.X+r.W/2, r.Y+r.H/2)
+	tt.MoveTo(r.Center())
 	tt.Frame()
 	for i := 0; i < 30; i++ {
 		tt.Frame()
 	}
-	if idx != 0 {
-		t.Fatalf("悬停期间翻页到 %d, want 0", idx)
+	if idx.Peek() != 0 {
+		t.Fatalf("悬停期间翻页到 %d, want 0", idx.Peek())
 	}
 	// 移出（指针挪到走马灯宿主之外）：重新起算满间隔才翻页，
 	// 而不是立即补翻一页。
-	tt.Move(2, 190)
+	tt.MoveTo(ui.Point{X: 2, Y: 190})
 	tt.Frame()
-	if idx != 0 {
-		t.Fatalf("移出后立即翻页到 %d（应重新起算满间隔）", idx)
+	if idx.Peek() != 0 {
+		t.Fatalf("移出后立即翻页到 %d（应重新起算满间隔）", idx.Peek())
 	}
 	// 走满一个间隔（虚拟时钟经 Advance 推进）后翻页。
 	tt.Advance(cfgInterval + 50*time.Millisecond)
 	for i := 0; i < 3; i++ {
 		tt.Frame()
 	}
-	if idx != 1 {
-		t.Errorf("满间隔后页码 = %d, want 1", idx)
+	if idx.Peek() != 1 {
+		t.Errorf("满间隔后页码 = %d, want 1", idx.Peek())
 	}
 }
 
 func TestDisabledControlsRenderUnDimmed(t *testing.T) {
 	// 禁用态关闭了 MyGo 的 50% 自动淡出、由显式 antd 配色表达：
 	// 至少保证这些控件构建不回归且文字可寻（朗读名 / 文字仍在树中）。
+	checked := ui.NewSignal(false)
+	seg := ui.NewSignal(0)
+	toggle := ui.NewSignal(0)
+	rating := ui.NewSignal(0)
 	view := func() {
 		ant.Apply(ant.Light())
-		ant.Checkbox(new(bool), "禁用复选", ant.Disabled(true))
-		ant.Segmented(new(int), []string{"甲", "乙"}, ant.Disabled(true))
-		ant.ToggleGroup(new(int), []string{"左", "右"}, ant.Disabled(true))
-		ant.Rating(new(int), ant.Disabled(true))
+		ant.Checkbox(checked, "禁用复选", ant.Disabled(true))
+		ant.Segmented(seg, []string{"甲", "乙"}, ant.Disabled(true))
+		ant.ToggleGroup(toggle, []string{"左", "右"}, ant.Disabled(true))
+		ant.Rating(rating, ant.Disabled(true))
 	}
 	tt := ui.NewTester(view, 420, 200)
 	tt.Frame()
@@ -180,10 +185,10 @@ func TestDisabledControlsRenderUnDimmed(t *testing.T) {
 }
 
 func TestSelectSearchOnSubmitWithoutCandidate(t *testing.T) {
-	city, submitted := "北京", 0
+	city, submitted := ui.NewSignal("北京"), 0
 	view := func() {
 		ant.Apply(ant.Light())
-		ant.SelectSearch(&city, []string{"北京", "上海"},
+		ant.SelectSearch(city, []string{"北京", "上海"},
 			ant.OnSubmit(func() { submitted++ }))
 	}
 	tt := ui.NewTester(view, 360, 200)
@@ -199,8 +204,8 @@ func TestSelectSearchOnSubmitWithoutCandidate(t *testing.T) {
 	if submitted != 1 {
 		t.Errorf("Enter 未命中候选时 OnSubmit 触发 %d 次, want 1", submitted)
 	}
-	if city != "北京" {
-		t.Errorf("SelectSearch 值限于候选之一, 自由文本不应写回（got %q）", city)
+	if city.Peek() != "北京" {
+		t.Errorf("SelectSearch 值限于候选之一, 自由文本不应写回（got %q）", city.Peek())
 	}
 }
 
@@ -211,7 +216,6 @@ func TestBadgePaintsAboveLaterSibling(t *testing.T) {
 	view := func() {
 		c := ui.Current()
 		ant.Apply(ant.Light())
-		// TODO(mygo 1.0): .Gap(c.Theme().Space(1)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 		ui.Row().Style(s.Padding(20), s.Gap(c.Theme().Space(1))).Children(func() {
 			ant.Badge(5, func() { ant.Button("消息") })
 			ant.Button("通知")

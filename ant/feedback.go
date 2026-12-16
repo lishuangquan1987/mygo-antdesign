@@ -212,8 +212,8 @@ func ModalOkText(s string) ModalOption { return func(c *modalConfig) { c.okText 
 // ModalCancelText 取消按钮文字（默认「取消」）。
 func ModalCancelText(s string) ModalOption { return func(c *modalConfig) { c.cancelText = s } }
 
-// ModalOnOk 点击确认回调。先关闭对话框（*open 置 false）再回调；回调里把
-// *open 置回 true 可保持打开（antd onOk 的受控语义）。
+// ModalOnOk 点击确认回调。先关闭对话框（open 信号置 false）再回调；回调里把
+// open 置回 true 可保持打开（antd onOk 的受控语义）。
 func ModalOnOk(fn func()) ModalOption { return func(c *modalConfig) { c.onOk = fn } }
 
 // ModalOnCancel 取消回调：点击取消按钮、右上角关闭按钮、遮罩或按 Esc 都会触发。

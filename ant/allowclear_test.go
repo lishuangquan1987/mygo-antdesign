@@ -1,6 +1,7 @@
 package ant_test
 
 import (
+	"slices"
 	"testing"
 
 	s "github.com/egoist/mygo/style"
@@ -15,13 +16,13 @@ import (
 // 键盘 Tab 进来输入时鼠标也不在控件上，按悬停门控会让清除按钮无法用到。
 func TestInputFamilyClearAlwaysVisible(t *testing.T) {
 	clearText := ant.DefaultLocale().Clear
-	name, bio, num := "张三", "多行内容", 42.0
+	name, bio, num := ui.NewSignal("张三"), ui.NewSignal("多行内容"), ui.NewSignal(42.0)
 	view := func() {
 		ant.Apply(ant.Light())
 		ui.Column().Style(s.Padding(20), s.Gap(12)).Children(func() {
-			ant.TextInput(&name, ant.AllowClear())
-			ant.TextArea(&bio, ant.AllowClear())
-			ant.NumberInput(&num, ant.AllowClear())
+			ant.TextInput(name, ant.AllowClear())
+			ant.TextArea(bio, ant.AllowClear())
+			ant.NumberInput(num, ant.AllowClear())
 		})
 	}
 	tt := ui.NewTester(view, 320, 220)
@@ -41,7 +42,7 @@ func TestInputFamilyClearAlwaysVisible(t *testing.T) {
 		t.Fatalf("未悬停时输入类应显示 3 个清除按钮（有值即显示），实际 %d", got)
 	}
 	// 指针移到控件之外再渲染一帧：仍然显示。
-	tt.Move(2, 2)
+	tt.MoveTo(ui.Point{X: 2, Y: 2})
 	tt.Frame()
 	if got := count(); got != 3 {
 		t.Fatalf("指针移开后输入类清除按钮应仍然显示，实际 %d", got)
@@ -52,14 +53,14 @@ func TestInputFamilyClearAlwaysVisible(t *testing.T) {
 		if a.Name == clearText {
 			first++
 			if first == 1 {
-				tt.ClickAt(a.Bounds.X+a.Bounds.W/2, a.Bounds.Y+a.Bounds.H/2)
+				tt.ClickAt(ui.Point{X: a.Bounds.X + a.Bounds.W/2, Y: a.Bounds.Y + a.Bounds.H/2})
 			}
 		}
 	}
 	tt.Frame()
 	tt.Frame()
-	if name != "" {
-		t.Errorf("点击清除后 TextInput 值 = %q，want 空", name)
+	if got := name.Get(); got != "" {
+		t.Errorf("点击清除后 TextInput 值 = %q，want 空", got)
 	}
 	if got := count(); got != 2 {
 		t.Errorf("清除一个输入框后应剩 2 个清除按钮，实际 %d", got)
@@ -73,34 +74,35 @@ func TestSelectFamilyClearOnTouch(t *testing.T) {
 	loc := ant.DefaultLocale()
 	nodes := []ant.CascaderNode{{Label: "浙江", Value: "zj", Children: []ant.CascaderNode{{Label: "杭州", Value: "hz"}}}}
 	tree := []ant.TreeNode{{Label: "杭州", Key: "hz"}}
+	// 信号在视图闭包外创建并由调用方持有（MyGo 1.0 保留模式下跨 Frame 持久）。
+	selectCity := ui.NewSignal("北京")
+	selectTags := ui.NewSignalFunc([]string{"北京"}, slices.Equal)
+	selectQuery := ui.NewSignal("北京")
+	comboQuery := ui.NewSignal("北京")
+	cascaderRegion := ui.NewSignalFunc([]string{"zj", "hz"}, slices.Equal)
+	treeDept := ui.NewSignal("hz")
 	builds := []struct {
 		name  string
 		clear string
 		build func() ui.Element
 	}{
 		{"Select", loc.ClearSelect, func() ui.Element {
-			city := "北京"
-			return ant.Select(&city, []string{"北京", "上海"}, ant.AllowClear())
+			return ant.Select(selectCity, []string{"北京", "上海"}, ant.AllowClear())
 		}},
 		{"SelectMulti", loc.ClearSelect, func() ui.Element {
-			tags := []string{"北京"}
-			return ant.SelectMulti(&tags, []string{"北京", "上海"}, ant.AllowClear())
+			return ant.SelectMulti(selectTags, []string{"北京", "上海"}, ant.AllowClear())
 		}},
 		{"SelectSearch", loc.Clear, func() ui.Element {
-			query := "北京"
-			return ant.SelectSearch(&query, []string{"北京", "上海"}, ant.AllowClear())
+			return ant.SelectSearch(selectQuery, []string{"北京", "上海"}, ant.AllowClear())
 		}},
 		{"Combobox", loc.Clear, func() ui.Element {
-			query := "北京"
-			return ant.Combobox(&query, []string{"北京", "上海"}, ant.AllowClear())
+			return ant.Combobox(comboQuery, []string{"北京", "上海"}, ant.AllowClear())
 		}},
 		{"Cascader", loc.ClearSelect, func() ui.Element {
-			region := []string{"zj", "hz"}
-			return ant.Cascader(&region, nodes, ant.AllowClear())
+			return ant.Cascader(cascaderRegion, nodes, ant.AllowClear())
 		}},
 		{"TreeSelect", loc.ClearSelect, func() ui.Element {
-			dept := "hz"
-			return ant.TreeSelect(&dept, tree, ant.AllowClear())
+			return ant.TreeSelect(treeDept, tree, ant.AllowClear())
 		}},
 	}
 	for _, b := range builds {
@@ -122,30 +124,31 @@ func TestSelectFamilyClearOnTouch(t *testing.T) {
 	}
 }
 
-// TestSelectFamilyClearNeedsHoverOrFocus 鼠标设备上选择类的清除按钮只在悬停或
-// 持有焦点时显示（antd '&:hover, &:focus-within'）：既未悬停也未聚焦时不显示，
-// 键盘把焦点移到触发器上后显示——不需要把鼠标移过去。
-func TestSelectFamilyClearNeedsHoverOrFocus(t *testing.T) {
+// TestSelectFamilyClearAlwaysVisibleOnMouse 选择类的 AllowClear 在 v2 统一为
+// 「有选中项即显示」：MyGo 1.0 没有每帧轮询的 Hovered()，控件的子元素也不能用
+// 样式按悬停切换显隐（见 ant/control.go selectClearVisible）。鼠标设备上既未悬停
+// 也未聚焦时同样显示，键盘 Tab 聚焦后仍保持显示——桌面端比 antd 少一层悬停门控。
+func TestSelectFamilyClearAlwaysVisibleOnMouse(t *testing.T) {
 	clearText := ant.DefaultLocale().ClearSelect
-	city := "北京"
+	city := ui.NewSignal("北京")
 	view := func() {
 		ant.Apply(ant.Light())
 		ui.Column().Style(s.Padding(20)).Children(func() {
-			ant.Select(&city, []string{"北京", "上海"}, ant.AllowClear())
+			ant.Select(city, []string{"北京", "上海"}, ant.AllowClear())
 		})
 	}
 	tt := ui.NewTester(view, 320, 120)
 	tt.SetLocale("zh-Hans")
 	tt.Frame()
 	tt.Frame()
-	if _, ok := tt.Find(clearText); ok {
-		t.Fatalf("鼠标设备上未悬停、未聚焦时不应显示清除按钮")
+	if _, ok := tt.Find(clearText); !ok {
+		t.Fatalf("鼠标设备上未悬停、未聚焦时选择类有选中项即应显示清除按钮")
 	}
 	// 键盘把焦点移到触发器上（指针仍在窗口外）。
 	tt.Key(0, ui.KeyTab)
 	tt.Frame()
 	tt.Frame()
 	if _, ok := tt.Find(clearText); !ok {
-		t.Fatalf("触发器持有键盘焦点时应显示清除按钮")
+		t.Fatalf("触发器持有键盘焦点时应继续显示清除按钮")
 	}
 }

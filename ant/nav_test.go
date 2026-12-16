@@ -11,14 +11,15 @@ import (
 
 func TestBreadcrumbAndTabs(t *testing.T) {
 	// Breadcrumbs 语义：最后一项是当前页不可点。
-	level, tab := -1, 0
+	level := -1
+	tab := ui.NewSignal(0)
 	view := func() {
 		ant.Apply(ant.Light())
 		col := ui.Column().Style(s.Gap(8))
 		col.Children(func() {
 			ant.Breadcrumbs([]ant.BreadcrumbItem{ant.Breadcrumb("首页"), ant.Breadcrumb("列表"), ant.Breadcrumb("详情")},
 				ant.BreadcrumbsOnClick(func(i int) { level = i }))
-			ant.Tabs(&tab, []ant.TabItem{ant.Tab("常规"), ant.Tab("外观"), ant.Tab("高级")})
+			ant.Tabs(tab, []ant.TabItem{ant.Tab("常规"), ant.Tab("外观"), ant.Tab("高级")})
 		})
 	}
 	tt := ui.NewTester(view, 400, 160)
@@ -34,8 +35,8 @@ func TestBreadcrumbAndTabs(t *testing.T) {
 		t.Fatalf("点击页签失败: %v", err)
 	}
 	tt.Frame()
-	if tab != 1 {
-		t.Errorf("页签 = %d, want 1", tab)
+	if tab.Peek() != 1 {
+		t.Errorf("页签 = %d, want 1", tab.Peek())
 	}
 }
 
@@ -89,10 +90,10 @@ func TestDropdownClickTriggerKeepsUserOnClick(t *testing.T) {
 }
 
 func TestPagination(t *testing.T) {
-	page, changed := 1, 0
+	page, changed := ui.NewSignal(1), 0
 	view := func() {
 		ant.Apply(ant.Light())
-		ant.Pagination(&page, 42, ant.PaginationOnChange(func(p int) { changed++; _ = p }))
+		ant.Pagination(page, 42, ant.PaginationOnChange(func(p int) { changed++; _ = p }))
 	}
 	tt := ui.NewTester(view, 480, 120)
 	tt.Frame()
@@ -104,8 +105,8 @@ func TestPagination(t *testing.T) {
 		t.Fatalf("点击尾页失败: %v", err)
 	}
 	tt.Frame()
-	if page != 42 {
-		t.Errorf("页码 = %d, want 42", page)
+	if page.Peek() != 42 {
+		t.Errorf("页码 = %d, want 42", page.Peek())
 	}
 	if changed != 1 {
 		t.Errorf("PaginationOnChange 触发 %d 次, want 1", changed)
@@ -117,10 +118,10 @@ func TestPagination(t *testing.T) {
 }
 
 func TestStepsStates(t *testing.T) {
-	step := 1
+	step := ui.NewSignal(1)
 	view := func() {
 		ant.Apply(ant.Light())
-		ant.Steps(&step, []ant.StepItem{ant.Step("填写信息"), ant.Step("确认订单"), ant.Step("支付")})
+		ant.Steps(step, []ant.StepItem{ant.Step("填写信息"), ant.Step("确认订单"), ant.Step("支付")})
 	}
 	tt := ui.NewTester(view, 480, 140)
 	tt.Frame()
@@ -142,32 +143,35 @@ func TestNavFollowsThemeAndDensity(t *testing.T) {
 		ant.Dark(ant.WithDensity(ant.Compact), ant.WithPrimary(s.Hex("#7c3aed"))),
 	} {
 		token := tk
-		level, tab, page, step := 0, 0, 5, 1
+		level := 0
 		_ = level
+		tab := ui.NewSignal(0)
+		page := ui.NewSignal(5)
+		step := ui.NewSignal(1)
 		view := func() {
 			ant.Apply(token)
 			col := ui.Column().Style(s.Gap(8), s.Width(s.Fill))
 			col.Children(func() {
 				ant.Breadcrumbs([]ant.BreadcrumbItem{ant.Breadcrumb("首页"), ant.Breadcrumb("设置")}, ant.BreadcrumbsOnClick(func(i int) { level = i }))
-				ant.Tabs(&tab, []ant.TabItem{ant.Tab("一"), ant.Tab("二")})
-				ant.Pagination(&page, 42)
-				ant.Steps(&step, []ant.StepItem{ant.Step("甲"), ant.Step("乙"), ant.Step("丙")})
+				ant.Tabs(tab, []ant.TabItem{ant.Tab("一"), ant.Tab("二")})
+				ant.Pagination(page, 42)
+				ant.Steps(step, []ant.StepItem{ant.Step("甲"), ant.Step("乙"), ant.Step("丙")})
 				ant.Dropdown("菜单", []ant.MenuItem{{Label: "项"}})
 			})
 		}
 		tt := ui.NewTester(view, 480, 320)
 		tt.Frame()
-		if tt.FramePending() {
+		if tt.FrameRequested() {
 			t.Errorf("密度 %v 下导航控件持续请求帧", token.Density)
 		}
 	}
 }
 
 func TestPaginationQuickJumper(t *testing.T) {
-	page, changed := 1, 0
+	page, changed := ui.NewSignal(1), 0
 	view := func() {
 		ant.Apply(ant.Light())
-		ant.Pagination(&page, 42,
+		ant.Pagination(page, 42,
 			ant.PaginationOnChange(func(p int) { changed++; _ = p }),
 			ant.PaginationQuickJumper())
 	}
@@ -178,13 +182,13 @@ func TestPaginationQuickJumper(t *testing.T) {
 	if !ok {
 		t.Fatal("未找到快跳输入框")
 	}
-	tt.ClickAt(rect.X+rect.W/2, rect.Y+rect.H/2)
+	tt.ClickAt(rect.Center())
 	tt.Type("3")
 	tt.Frame()
 	tt.Key(0, ui.KeyEnter)
 	tt.Frame()
-	if page != 3 {
-		t.Errorf("页码 = %d, want 3", page)
+	if page.Peek() != 3 {
+		t.Errorf("页码 = %d, want 3", page.Peek())
 	}
 	if changed != 1 {
 		t.Errorf("PaginationOnChange 触发 %d 次, want 1", changed)

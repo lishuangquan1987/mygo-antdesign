@@ -29,7 +29,7 @@ func TestIconRender(t *testing.T) {
 		}
 		tt := ui.NewTester(view, 200, 80)
 		tt.Frame()
-		if tt.FramePending() {
+		if tt.FrameRequested() {
 			t.Errorf("密度 %v 下图标持续请求帧", token.Density)
 		}
 	}

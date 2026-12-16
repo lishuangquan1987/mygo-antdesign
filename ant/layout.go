@@ -60,9 +60,9 @@ func SpaceWrap() SpaceOption { return func(c *spaceConfig) { c.wrap = true } }
 // Space 间距容器（antd Space）：给一组子元素统一加间距，子元素通过
 // 返回值的 .Children(func() { ... }) 提供：
 //
-//	ant.Space(c, ant.SpaceAlign(ui.Center)).Children(func() {
-//	    ant.Button(c, "取消")
-//	    ant.Button(c, "确定", ant.Primary())
+//	ant.Space(ant.SpaceAlign(s.Center)).Children(func() {
+//	    ant.Button("取消")
+//	    ant.Button("确定", ant.Primary())
 //	})
 func Space(opts ...SpaceOption) ui.Element {
 	c := ui.Current()
@@ -174,7 +174,7 @@ func compactGroup(cells []compactCell) ui.Element {
 // 共用 1px 描边并只保留外侧圆角。首个子项视为输入类、占满剩余宽度，其余按
 // 内容宽（antd Input + Button 的常见组合）：
 //
-//	ant.SpaceCompact(c, func() { ant.TextInput(c, &q) }, func() { ant.Button(c, "搜索", ant.Primary()) })
+//	ant.SpaceCompact(func() { ant.TextInput(q) }, func() { ant.Button("搜索", ant.Primary()) })
 //
 // 子项需自带描边与圆角（TextInput / Button / Select 等均满足）。
 func SpaceCompact(items ...func()) ui.Element {
@@ -211,12 +211,12 @@ func RowAlign(a s.Alignment) RowOption { return func(c *rowConfig) { c.align = a
 func RowWrap() RowOption { return func(c *rowConfig) { c.wrap = true } }
 
 // Row 24 栅格行（antd Row）：子元素用 Col 声明占比；默认不换行、顶对齐。
-// 与原生 ui.Row(c) 同名不同义：原生是普通的 flex 行，这里是 antd 的 24 栅格
+// 与原生 ui.Row() 同名不同义：原生是普通的 flex 行，这里是 antd 的 24 栅格
 // （子项用 Col 的 span 占比）；只要横排请直接用 ui.Row：
 //
-//	ant.Row(c, ant.RowGutter(4)).Children(func() {
-//	    ant.Col(c, 12).Children(func() { ... })
-//	    ant.Col(c, 6, ant.ColOffset(6)).Children(func() { ... })
+//	ant.Row(ant.RowGutter(4)).Children(func() {
+//	    ant.Col(12).Children(func() { ... })
+//	    ant.Col(6, ant.ColOffset(6)).Children(func() { ... })
 //	})
 func Row(opts ...RowOption) ui.Element {
 	c := ui.Current()
@@ -249,7 +249,7 @@ func ColOffset(n int) ColOption { return func(c *colConfig) { c.offset = n } }
 
 // Col 栅格列（antd Col）：span 为 1–24 的占比（24 为整行）：
 //
-//	ant.Col(c, 8).Children(func() { ... })
+//	ant.Col(8).Children(func() { ... })
 func Col(span int, opts ...ColOption) ui.Element {
 	cfg := &colConfig{}
 	for _, o := range opts {
@@ -309,9 +309,9 @@ func FlexFill() FlexOption { return func(c *flexConfig) { c.fill = true } }
 
 // Flex 弹性布局容器（antd Flex）：统一封装主轴方向、对齐与间距：
 //
-//	ant.Flex(c, ant.FlexJustify(ui.SpaceBetween), ant.FlexAlign(ui.Center)).Children(func() {
-//	    ant.Title(c, "标题", ant.H4)
-//	    ant.Button(c, "新建", ant.Primary())
+//	ant.Flex(ant.FlexJustify(s.SpaceBetween), ant.FlexAlign(s.Center)).Children(func() {
+//	    ant.Title("标题", ant.H4)
+//	    ant.Button("新建", ant.Primary())
 //	})
 func Flex(opts ...FlexOption) ui.Element {
 	c := ui.Current()
@@ -358,11 +358,12 @@ func GridGap(units float32) GridOption { return func(c *gridLayoutConfig) { c.ga
 
 // Grid 等宽网格布局（antd Row/Col 的简化版）：默认 3 列等宽，列数用 GridColumns(n)
 // 指定、间距用 GridGap；需要 24 栅格占比 / 偏移时用 Row + Col。与原生
-// ui.Grid(c) 同名：ant 把列数与间距做成 Option（原生由布局属性设置），其余一致：
+// ui.Grid（v1）/ 带 s.Columns 的 ui.Box（v2）同名：ant 把列数与间距做成 Option
+// （原生由样式属性设置），其余一致：
 //
-//	ant.Grid(c, ant.GridColumns(3)).Children(func() {
-//	    ant.Card(c, "卡片一", func() { ant.Paragraph(c, "内容") })
-//	    ant.Card(c, "卡片二", func() { ant.Paragraph(c, "内容") })
+//	ant.Grid(ant.GridColumns(3)).Children(func() {
+//	    ant.Card("卡片一", func() { ant.Paragraph("内容") })
+//	    ant.Card("卡片二", func() { ant.Paragraph("内容") })
 //	})
 func Grid(opts ...GridOption) ui.Element {
 	c := ui.Current()

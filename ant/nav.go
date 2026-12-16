@@ -51,8 +51,8 @@ func BreadcrumbsOnClick(fn func(index int)) BreadcrumbsOption {
 
 // Breadcrumbs 面包屑（antd Breadcrumb）：显示当前页面在层级结构中的位置；
 // 非末项为 45% 文字色的链接（悬停变正文色并出浅底），末项为正文色当前页，
-// 分隔符「/」两侧各留 8px。与原生 ui.Breadcrumbs(c, items []string, chosen *int)
-// 不同：ant 没有选中状态，末项即当前页，点击走 Href / OnClick；条目为
+// 分隔符「/」两侧各留 8px。与原生 ui.Breadcrumbs（v1 为 chosen 指针，v2 为
+// onPick 回调）不同：ant 没有选中状态，末项即当前页，点击走 Href / OnClick；条目为
 // []BreadcrumbItem（纯文字项用 Breadcrumb）：
 //
 //	ant.Breadcrumbs([]ant.BreadcrumbItem{

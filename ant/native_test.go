@@ -11,29 +11,29 @@ import (
 )
 
 func TestNativeWrappersRender(t *testing.T) {
-	date := time.Date(2026, 11, 27, 0, 0, 0, 0, time.Local)
-	tokens := []string{"Go"}
-	amount := "12.30"
-	name := "旧名字"
-	open := true
-	general := false
+	date := ui.NewSignal(time.Date(2026, 11, 27, 0, 0, 0, 0, time.Local))
+	tokens := ui.NewSignalFunc([]string{"Go"}, nil)
+	amount := ui.NewSignal("12.30")
+	name := ui.NewSignal("旧名字")
+	open := ui.NewSignal(true)
+	general := ui.NewSignal(false)
 	view := func() {
 		ant.Apply(ant.Light())
 		col := ui.Column().Style(s.Gap(8), s.Width(s.Fill))
 		col.Children(func() {
 			ant.Link("查看文档", "https://example.com")
-			ant.DecimalInput(&amount, ant.DecimalBounds("0", "1000000", "0.01"))
-			ant.Calendar(&date)
-			ant.TokenField(&tokens, []string{"Go", "GUI"})
-			ant.EditableText(&name)
+			ant.DecimalInput(amount, ant.DecimalBounds("0", "1000000", "0.01"))
+			ant.Calendar(date)
+			ant.TokenField(tokens, []string{"Go", "GUI"})
+			ant.EditableText(name)
 			ant.Meter(72, ant.MeterLevels(&ui.MeterLevels{Warning: 60, Critical: 85}))
 			ant.Collapsible("折叠项", func() {
 				ant.Paragraph("折叠内容")
-			}, ant.CollapsibleOpen(&open))
+			}, ant.CollapsibleOpen(open))
 			ant.Accordion(func() {
 				ant.AccordionItem("常规", func() {
 					ant.Paragraph("常规内容")
-				}, ant.CollapsibleOpen(&general))
+				}, ant.CollapsibleOpen(general))
 			})
 		})
 	}
@@ -44,7 +44,7 @@ func TestNativeWrappersRender(t *testing.T) {
 			t.Errorf("未渲染 %q", want)
 		}
 	}
-	if tt.FramePending() {
+	if tt.FrameRequested() {
 		t.Error("原生包装控件持续请求帧")
 	}
 }
@@ -68,23 +68,26 @@ func TestLinkOnClick(t *testing.T) {
 }
 
 // TestNativeWrapperOnChange 原生薄包装（DecimalInput / TokenField / EditableText）
-// 的 OnChange 经 applyControl 的 Changed() 边沿触发——登记到适用矩阵前先验证。
+// 的 OnChange 由原生控件在用户改动时触发（v2 经 el.OnChange 接线）——登记到
+// 适用矩阵前先验证。
 func TestNativeWrapperOnChange(t *testing.T) {
 	type probe struct {
 		name  string
 		build func(fired *int) ui.Element
 		typed string
 	}
-	amount, tokens, name := "1.00", []string{}, ""
+	amount := ui.NewSignal("1.00")
+	tokens := ui.NewSignalFunc([]string{}, nil)
+	name := ui.NewSignal("")
 	probes := []probe{
 		{"DecimalInput", func(f *int) ui.Element {
-			return ant.DecimalInput(&amount, ant.OnChange(func() { *f++ }))
+			return ant.DecimalInput(amount, ant.OnChange(func() { *f++ }))
 		}, "5"},
 		{"TokenField", func(f *int) ui.Element {
-			return ant.TokenField(&tokens, nil, ant.OnChange(func() { *f++ }))
+			return ant.TokenField(tokens, nil, ant.OnChange(func() { *f++ }))
 		}, "go"},
 		{"EditableText", func(f *int) ui.Element {
-			return ant.EditableText(&name, ant.OnChange(func() { *f++ }))
+			return ant.EditableText(name, ant.OnChange(func() { *f++ }))
 		}, "x"},
 	}
 	for _, p := range probes {
@@ -96,7 +99,7 @@ func TestNativeWrapperOnChange(t *testing.T) {
 			}
 			tt := ui.NewTester(view, 320, 80)
 			tt.Frame()
-			tt.ClickAt(40, 16)
+			tt.ClickAt(ui.Point{X: 40, Y: 16})
 			if p.name == "EditableText" {
 				// 原生 ui.EditableText：聚焦后按 Enter 才进入编辑。
 				tt.Key(0, ui.KeyEnter)
@@ -113,12 +116,12 @@ func TestNativeWrapperOnChange(t *testing.T) {
 }
 
 func TestPopoverOpens(t *testing.T) {
-	open := false
+	open := ui.NewSignal(false)
 	view := func() {
 		ant.Apply(ant.Light())
 		ant.Popover(func() {
-			ant.Button("详情", ant.OnClick(func() { open = true }))
-		}, &open, func() {
+			ant.Button("详情", ant.OnClick(func() { open.Set(true) }))
+		}, open, func() {
 			ant.Paragraph("气泡内容")
 		})
 	}

@@ -17,10 +17,10 @@ func TestLocaleCustomText(t *testing.T) {
 	ant.SetLocale(l)
 	defer ant.SetLocale(ant.DefaultLocale())
 
-	open := true
+	open := ui.NewSignal(true)
 	view := func() {
 		ant.Apply(ant.Light())
-		ant.Confirm(&open, "删除确认", ant.ConfirmContent("该操作不可撤销"), ant.ModalOnOk(func() {}))
+		ant.Confirm(open, "删除确认", ant.ConfirmContent("该操作不可撤销"), ant.ModalOnOk(func() {}))
 		ant.Empty()
 		ant.FormItem("邮箱", func() {}, ant.FormItemRequired(),
 			ant.FormItemValue(func() string { return "" }))

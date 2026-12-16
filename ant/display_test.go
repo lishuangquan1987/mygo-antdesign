@@ -105,7 +105,7 @@ func TestDisplayFollowsThemeAndDensity(t *testing.T) {
 		}
 		tt := ui.NewTester(view, 360, 320)
 		tt.Frame()
-		if tt.FramePending() {
+		if tt.FrameRequested() {
 			t.Errorf("密度 %v 下数据展示控件持续请求帧", token.Density)
 		}
 	}

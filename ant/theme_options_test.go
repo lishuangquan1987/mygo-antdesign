@@ -23,7 +23,7 @@ func TestTokenOptions(t *testing.T) {
 	var focus s.Color
 	view := func() {
 		ant.Apply(tok)
-		focus = s.Palette.Focus
+		focus = ui.Current().Theme().Focus
 		ui.Text("正文")
 	}
 	ui.NewTester(view, 200, 80).Frame()

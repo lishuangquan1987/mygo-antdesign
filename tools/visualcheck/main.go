@@ -183,12 +183,12 @@ func main() {
 					})
 					return
 				}
-				// TODO(mygo 1.0): .Center is an attribute now: put s.Align(s.Center), s.Justify(s.Center) in the element's Style, given a signal or a function of the state
-				host.Center().Children(func() {
+				host = host.Style(style.Align(style.Center), style.Justify(style.Center))
+				host.Children(func() {
 					s.View()
 				})
 			}
-			tt := ui.NewTester(view, *width, *height)
+			tt := ui.NewTester(view, float32(*width), float32(*height))
 			tt.Frame()
 			img := tt.Image()
 			if img == nil {

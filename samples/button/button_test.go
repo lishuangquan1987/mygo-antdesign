@@ -44,7 +44,7 @@ func TestDemoViewsRender(t *testing.T) {
 			v()
 		}, 480, 160)
 		tt.Frame()
-		if tt.FramePending() {
+		if tt.FrameRequested() {
 			t.Errorf("示例 %q 持续请求帧（可能存在每帧变化的状态）", s.Title)
 		}
 	}

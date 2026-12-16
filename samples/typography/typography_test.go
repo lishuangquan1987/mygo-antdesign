@@ -75,7 +75,7 @@ func TestDemoViewsRenderAllThemes(t *testing.T) {
 					v()
 				}, 480, 240)
 				tt.Frame()
-				if tt.FramePending() {
+				if tt.FrameRequested() {
 					t.Errorf("%s 示例 %q 持续请求帧", dc.name, s.Title)
 				}
 			}

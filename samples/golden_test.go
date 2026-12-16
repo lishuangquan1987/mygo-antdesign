@@ -84,7 +84,7 @@ var animated = map[string]bool{
 //	popup:序号    点击第 N 个弹出按钮（日期等 PopUpButton）
 //	field:序号    点击第 N 个文本输入框（提及等多行输入）
 //	type:文本     向焦点控件输入文本
-//	wait:毫秒     推进时钟，等打开动画播完
+//	wait:毫秒     推进虚拟时钟（Advance），等打开动画播完
 var controlInteractions = map[string][]string{
 	// 对话框 / 确认
 	"反馈/模态对话框":           {"click:打开对话框", "wait:300"},
@@ -193,7 +193,8 @@ func controlView(s func(), cb controlCombo, bg style.Color) func() {
 		// 基线画布用容器白底（antd 文档的卡片底）+ 16px 内边距：页面灰 #f5f5f5 与
 		// colorFillTertiary / colorBgContainerDisabled 同色，会让禁用态、填充态、
 		// 进度轨道在基线里「隐形」；贴边则会让首行 / 首列字形被裁。
-		// TODO(mygo 1.0): .Padding(c.Theme().Space(4)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Padding(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+		// v2 视图只运行一次：内边距与底色在构建时取自当前主题和固定的基线组合，
+		// 组合不切换，无需动态样式。
 		page := ui.Column().Style(style.Width(style.Fill), style.Height(style.Fill), style.Padding(c.Theme().Space(4)), style.Background(bg))
 		page.Children(func() { s() })
 	}
@@ -201,6 +202,9 @@ func controlView(s func(), cb controlCombo, bg style.Color) func() {
 
 // controlInteract 在 tt 上执行交互步骤；找不到目标时直接失败（文案改名后
 // 截图会悄悄退回「只有触发器」，必须暴露）。name 只用于报错。
+//
+// v2 的 ui.Tester 每个输入步骤（Click / Hover / RightClick / ClickAt / Type）
+// 都以一帧结束并把虚拟时钟推进 16ms；wait 用 Advance 推进时钟并运行到期的帧。
 func controlInteract(t *testing.T, tt *ui.Tester, name string, steps []string) {
 	t.Helper()
 	for _, step := range steps {
@@ -215,11 +219,10 @@ func controlInteract(t *testing.T, tt *ui.Tester, name string, steps []string) {
 				fail("点击 %q 失败: %v", arg, err)
 			}
 		case "hover":
-			r, ok := tt.Find(arg)
-			if !ok {
-				fail("找不到悬停目标 %q", arg)
+			// Hover 等价于 Find 后把指针移到元素中心（MoveTo）。
+			if err := tt.Hover(arg); err != nil {
+				fail("悬停 %q 失败: %v", arg, err)
 			}
-			tt.Move(r.X+r.W/2, r.Y+r.H/2)
 		case "right":
 			if err := tt.RightClick(arg); err != nil {
 				fail("右键 %q 失败: %v", arg, err)
@@ -245,7 +248,7 @@ func controlInteract(t *testing.T, tt *ui.Tester, name string, steps []string) {
 				fail("只有 %d 个可点击的触发器，点不到第 %d 个", len(boxes), n)
 			}
 			b := boxes[n]
-			tt.ClickAt(b.X+b.W/2, b.Y+b.H/2)
+			tt.ClickAt(ui.Point{X: b.X + b.W/2, Y: b.Y + b.H/2})
 		case "type":
 			tt.Type(arg)
 		case "wait":
@@ -263,7 +266,7 @@ func controlInteract(t *testing.T, tt *ui.Tester, name string, steps []string) {
 // controlFrame 新建 Tester、渲染并执行交互，返回最后一帧。name 只用于报错。
 func controlFrame(t *testing.T, name string, s func(), cb controlCombo, bg style.Color, w, h int, steps []string) *image.RGBA {
 	t.Helper()
-	tt := ui.NewTesterWith(controlView(s, cb, bg), w, h, ui.TesterOptions{Now: controlNow})
+	tt := ui.NewTesterWith(controlView(s, cb, bg), float32(w), float32(h), ui.TesterOptions{Now: controlNow})
 	// 与 Gallery 一致：原生控件文案 / 日期格式随 MyGo 的 zh-Hans。
 	tt.SetLocale("zh-Hans")
 	tt.Frame()

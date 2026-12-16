@@ -2,7 +2,7 @@
 
 本文件记录 mygo-antdesign 的版本变更。格式参考 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，版本号遵循 [语义化版本](https://semver.org/lang/zh-CN/)。**当前版本以 [Releases](https://github.com/lishuangquan1987/mygo-antdesign/releases) 为准**，本文件不手写"当前版本号"，避免与 README / `mygo.json` 漂移。
 
-## [Unreleased]
+## [1.0.1] - 2026-12-16
 
 ### 修复（v1.0.1）
 
@@ -1057,7 +1057,8 @@
 - 44 个 antd 图标常量（`icon/`）。
 - Gallery 示例应用骨架 + 全部设计文档（`docs/01`–`docs/08`、ADR）。
 
-[Unreleased]: https://github.com/lishuangquan1987/mygo-antdesign/compare/v1.0.0...HEAD
+[Unreleased]: https://github.com/lishuangquan1987/mygo-antdesign/compare/v1.0.1...HEAD
+[1.0.1]: https://github.com/lishuangquan1987/mygo-antdesign/compare/v1.0.0...v1.0.1
 [1.0.0]: https://github.com/lishuangquan1987/mygo-antdesign/compare/v0.6.0...v1.0.0
 [0.7.1]: https://github.com/lishuangquan1987/mygo-antdesign/compare/v0.7.0...v0.7.1
 [0.7.0]: https://github.com/lishuangquan1987/mygo-antdesign/compare/v0.6.1...v0.7.0

@@ -96,7 +96,7 @@ Ant Design 有而 MyGo 无的控件（分页、级联选择、穿梭框、上传
 | Gallery | ✅ 侧栏 + 搜索 + 分类目录 + 卡片流 + 主题/密度/字号/全局尺寸/品牌色切换 + 亮暗/密度并排对比 + `ui/editor` 只读代码视图 |
 | 视觉回归 | ✅ 4 张 Gallery 级 + 1412 张逐示例截图基线（4 组合 × 353 示例，`samples/testdata/golden/`，按平台生效） |
 | 静态检查 | ✅ `go run ./internal/check` 禁裸颜色/裸间距 |
-| 版本 | v1.0.0 已发布（2026-12-16，API 已冻结，决策见 `docs/decisions/0003`） |
+| 版本 | v1.0.1 已发布（2026-12-16，API 已冻结，决策见 `docs/decisions/0003`） |
 
 > 详细任务状态见 [06 开发计划 §5](06-development-plan.md#5-wbs-详细任务分解与状态)。
 

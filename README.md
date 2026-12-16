@@ -18,7 +18,7 @@
 > | Line | Go import | MyGo requirement | Status |
 > | --- | --- | --- | --- |
 > | **v1.x** | `github.com/lishuangquan1987/mygo-antdesign/ant` | `github.com/egoist/mygo **v0.11.1**` (immediate mode: `func(c *ui.Context)`, `*T` bindings, `ui.Local`) | **Released** (v1.0.1); public API frozen, maintenance/bug-fix line |
-> | **v2.x** | `github.com/lishuangquan1987/mygo-antdesign/v2/ant` | `github.com/egoist/mygo **v1.x**` (retained mode + signals: `func()`, `*ui.Signal[T]`; currently v1.0.0-beta.13) | **In development** on `next/v2`; pre-release until v2.0.0 |
+> | **v2.x** | `github.com/lishuangquan1987/mygo-antdesign/v2/ant` | `github.com/egoist/mygo **v1.x**` (retained mode + signals: `func()`, `*ui.Signal[T]`; currently v1.0.0-beta.13) | **v2.0.0 tagged** on `next/v2`; pending merge & publish |
 >
 > Both lines align their visuals and interaction specs with **Ant Design v6.7.2**. The
 > decision records are [ADR 0003](docs/decisions/0003-v1-freezes-on-mygo-v0.11.1.md) (v1

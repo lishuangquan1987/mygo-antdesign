@@ -32,7 +32,7 @@
 | v0.7.x | ✅ 已发布（v0.7.1） | 单一入口包 `ant`（实现全部并入 `ant/`）、apidiff 导出面守卫、包管理器分发、在线预览首屏优化 |
 | v1.0.0 | ✅ 已发布（2026-12-16） | API 定稿：多轮逐控件审核与改名（`docs/design/13`、`14`）、1.0 冻结公约并入 AGENTS.md 2.3、Gallery 逐页审查对齐 antd 6.7.2、文档与示例同步、基于 MyGo v0.11.1 冻结（ADR 0003） |
 | v1.0.1 | ✅ 已发布（2026-12-16） | 维护线补丁：Markdown 示例基线稳定化、清理 148 个孤儿基线、文档计数与版本口径对齐 |
-| v2.0.0 | 🚧 `next/v2` 预发布（待 tag） | 迁移到 MyGo v1.x 保留模式 + 信号（官方 `mygo migrate-ui` 工具），模块路径 `/v2`；`ant` 全量 API/测试、samples、Gallery、docs/tutorial 迁移，README 双线说明，v2 基线重生成（见 [15](15-v2-migration.md)、[ADR 0004](../decisions/0004-v2-dual-track-mygo-1.md)） |
+| v2.0.0 | ✅ 已打 tag（`next/v2`；待合并/推送发布） | 迁移到 MyGo v1.x 保留模式 + 信号（官方 `mygo migrate-ui` 工具），模块路径 `/v2`；`ant` 全量 API/测试、samples、Gallery、docs/tutorial 迁移，README 双线说明，v2 基线重生成（见 [15](15-v2-migration.md)、[ADR 0004](../decisions/0004-v2-dual-track-mygo-1.md)） |
 
 ### 1.2 范围边界
 

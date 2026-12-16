@@ -24,7 +24,7 @@
 > | 版本线 | Go import 路径 | MyGo 依赖 | 状态 |
 > | --- | --- | --- | --- |
 > | **v1.x** | `github.com/lishuangquan1987/mygo-antdesign/ant` | `github.com/egoist/mygo **v0.11.1**`（立即模式：`func(c *ui.Context)`、`*T` 指针绑定、`ui.Local`） | **已发布**（v1.0.1）；公开 API 冻结，维护 / 修 bug 线 |
-> | **v2.x** | `github.com/lishuangquan1987/mygo-antdesign/v2/ant` | `github.com/egoist/mygo **v1.x**`（保留模式 + 信号：`func()`、`*ui.Signal[T]`；当前 v1.0.0-beta.13） | **开发中**（`next/v2` 分支）；在 v2.0.0 之前是预发布状态 |
+> | **v2.x** | `github.com/lishuangquan1987/mygo-antdesign/v2/ant` | `github.com/egoist/mygo **v1.x**`（保留模式 + 信号：`func()`、`*ui.Signal[T]`；当前 v1.0.0-beta.13） | **已打 tag v2.0.0**（`next/v2` 分支）；待合并与推送发布 |
 >
 > 两条线的视觉与交互规范都对齐 **Ant Design v6.7.2**。决策记录见
 > [ADR 0003](docs/decisions/0003-v1-freezes-on-mygo-v0.11.1.md)（v1 冻结在 MyGo v0.11.1）

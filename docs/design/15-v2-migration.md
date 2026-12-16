@@ -64,11 +64,27 @@
 - [x] `tools/docsite` 与 `docs/tutorial`：v2 构造器统计口径（139）与 coverage 守卫修正，
   教程示例改 v2；`go test ./tools/docsite ./docs/tutorial` 通过
 - [x] 模块路径 `/v2` 切换（见 §1）；`go build ./...` 通过
-- [ ] `gallery/*_test.go` 迁移（进行中；10 个测试文件，gallery-tests 代理负责）
-- [ ] API 基线 v2（`api/ant.txt`、`api/internal.txt`）与 CHANGELOG/版本号
-- [ ] CI / 发布 / Pages / Homebrew / Scoop 双线改造（ADR 0004 中规划项）
+- [x] `gallery/*_test.go` 迁移（10 个文件）：编译 0 错误；22 项非基线测试 PASS；
+  审计截图/结构测试在临时目录全量跑通；Gallery 4 张基线重生成并二次稳定复跑
+- [x] API 基线 v2（`api/ant.txt`、`api/internal.txt`，固定版 apidiff 重新生成）与
+  CHANGELOG `[2.0.0]`、`mygo.json` 2.0.0
+- [ ] CI / 发布 / Pages / Homebrew / Scoop 双线改造（ADR 0004 规划项，发布流程后续做；
+  本次仅在 `.github/workflows/ci.yml` 的 push 分支加入 `next/v2`、`release/v1`）
 - [x] README（英/中）v1/v2 使用说明与 MyGo 版本对照（含 v2 Quick start、Install、Theming 改造）
-- [ ] 全量视觉基线重生成（v2 基线）与两次稳定复跑
+- [x] 全量视觉基线重生成（v2 基线）与两次稳定复跑：逐示例 1412 张两次独立渲染
+  逐字节一致后替换；Gallery 4 张与 docs/images 重生成；RemoteImage 截图固定为
+  不可达地址的占位图，消除外网/调度时序漂移
+
+### 3.0 收尾自测记录（2026-12-17，next/v2）
+
+- `gofmt -l .`：空；`go vet ./...`：通过；`golangci-lint run`（v2.15.0）：**0 issues**
+- `go run ./internal/check`：样式铁律通过；`go run ./tools/tokens -out tokens -check`：6 个文件最新
+- `go test -count=1 ./...`：**全绿**（ant / docs/tutorial / gallery / internal / samples /
+  samples/button / samples/typography / tools/docsite / tools/package / tools/pkgmeta / tools/tokens）
+- `go build ./...`、`GOOS=js GOARCH=wasm go build ./gallery`：通过
+- 固定版 apidiff 对 `api/ant.txt`、`api/internal.txt`：无不兼容变更
+- 环境限制：本机 `go test -race` 因缺 cgo `stddef.h` 无法运行；Windows 下 Makefile 的
+  `/tmp` 路径不适用（CI Ubuntu 正常），`make api-check` 用等价直接命令验证
 
 ### 3.1 已确认的 v2 行为差异（相对 v1，需写入迁移指南）
 

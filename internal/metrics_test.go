@@ -22,8 +22,9 @@ func TestSizeZeroValueIsMiddle(t *testing.T) {
 // large 40 / middle 32 / small 24（标准密度 Space 单位 = 4）。
 func TestControlHeightMatchesAntd(t *testing.T) {
 	var tk *ui.Theme
-	tt := ui.NewTester(func(c *ui.Context) {
-		ant.Apply(c, ant.Light())
+	tt := ui.NewTester(func() {
+		c := ui.Current()
+		ant.Apply(ant.Light())
 		tk = c.Theme()
 	}, 120, 60)
 	tt.Frame()

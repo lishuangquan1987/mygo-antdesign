@@ -13,9 +13,9 @@ import (
 func TestSelectMultiToggle(t *testing.T) {
 	tags := []string{"后端"}
 	calls := 0
-	view := func(c *ui.Context) {
-		ant.Apply(c, ant.Light())
-		ant.SelectMulti(c, &tags, []string{"前端", "后端", "设计"},
+	view := func() {
+		ant.Apply(ant.Light())
+		ant.SelectMulti(&tags, []string{"前端", "后端", "设计"},
 			ant.OnChange(func() { calls++ }))
 	}
 	tt := ui.NewTester(view, 360, 320)
@@ -42,9 +42,9 @@ func TestSelectMultiToggle(t *testing.T) {
 // TestSelectSearchFilters 可搜索下拉：键入关键字后只显示匹配候选。
 func TestSelectSearchFilters(t *testing.T) {
 	city := ""
-	view := func(c *ui.Context) {
-		ant.Apply(c, ant.Light())
-		ant.SelectSearch(c, &city, []string{"北京", "上海", "广州"})
+	view := func() {
+		ant.Apply(ant.Light())
+		ant.SelectSearch(&city, []string{"北京", "上海", "广州"})
 	}
 	tt := ui.NewTester(view, 320, 280)
 	tt.Frame()
@@ -65,10 +65,10 @@ func TestSelectSearchFilters(t *testing.T) {
 func TestFormRulesLive(t *testing.T) {
 	name := ""
 	re := regexp.MustCompile(`^[a-z]+$`)
-	view := func(c *ui.Context) {
-		ant.Apply(c, ant.Light())
-		ant.Form(c, func() {
-			ant.FormItem(c, "用户名", func() { ant.TextInput(c, &name) },
+	view := func() {
+		ant.Apply(ant.Light())
+		ant.Form(func() {
+			ant.FormItem("用户名", func() { ant.TextInput(&name) },
 				ant.FormItemValue(func() string { return name }),
 				ant.FormItemRules(
 					ant.FormRule{Required: true},
@@ -100,14 +100,14 @@ func TestTableRenderPagination(t *testing.T) {
 	}
 	page := 1
 	cols := []ant.TableColumn{{Title: "名称"}, {Title: "值"}}
-	view := func(c *ui.Context) {
-		ant.Apply(c, ant.Light())
-		ant.Table(c, cols, rows,
-			ant.TableRender(func(c *ui.Context, row, col int) ui.Element {
+	view := func() {
+		ant.Apply(ant.Light())
+		ant.Table(cols, rows,
+			ant.TableRender(func(row, col int) ui.Element {
 				if col == 0 {
-					return ant.Tag(c, "R"+rows[row][0], ant.TagPrimary())
+					return ant.Tag("R"+rows[row][0], ant.TagPrimary())
 				}
-				return ui.Text(c, rows[row][col])
+				return ui.Text(rows[row][col])
 			}),
 			ant.TablePageSize(2), ant.TableCurrent(&page), ant.TableOnPageChange(func(p int) {}))
 	}
@@ -132,9 +132,9 @@ func TestTableRenderPagination(t *testing.T) {
 func TestTabsOnChange(t *testing.T) {
 	tab := 0
 	got := -1
-	view := func(c *ui.Context) {
-		ant.Apply(c, ant.Light())
-		ant.Tabs(c, &tab, []ant.TabItem{ant.Tab("一"), ant.Tab("二")}, ant.TabsOnChange(func(i int) { got = i }))
+	view := func() {
+		ant.Apply(ant.Light())
+		ant.Tabs(&tab, []ant.TabItem{ant.Tab("一"), ant.Tab("二")}, ant.TabsOnChange(func(i int) { got = i }))
 	}
 	tt := ui.NewTester(view, 320, 120)
 	tt.Frame()
@@ -150,9 +150,9 @@ func TestTabsOnChange(t *testing.T) {
 // TestPaginationOptions 禁用、总数文案与每页条数。
 func TestPaginationOptions(t *testing.T) {
 	page := 1
-	view := func(c *ui.Context) {
-		ant.Apply(c, ant.Light())
-		ant.Pagination(c, &page, 45,
+	view := func() {
+		ant.Apply(ant.Light())
+		ant.Pagination(&page, 45,
 			ant.PaginationShowTotal(), ant.PaginationPageSize(10))
 	}
 	tt := ui.NewTester(view, 720, 120)
@@ -166,9 +166,9 @@ func TestPaginationOptions(t *testing.T) {
 
 	// 禁用态：点下一页不变。
 	page = 1
-	view2 := func(c *ui.Context) {
-		ant.Apply(c, ant.Light())
-		ant.Pagination(c, &page, 3, ant.PaginationDisabled())
+	view2 := func() {
+		ant.Apply(ant.Light())
+		ant.Pagination(&page, 3, ant.PaginationDisabled())
 	}
 	tt2 := ui.NewTester(view2, 480, 120)
 	tt2.Frame()
@@ -182,10 +182,10 @@ func TestPaginationOptions(t *testing.T) {
 
 // TestBadgeStatusAndTimelinePending 状态徽标与时间轴待办节点。
 func TestBadgeStatusAndTimelinePending(t *testing.T) {
-	view := func(c *ui.Context) {
-		ant.Apply(c, ant.Light())
-		ant.BadgeStatus(c, ant.BadgeStatusSuccess, "运行中")
-		ant.Timeline(c, []ant.TimelineItem{{Title: "已创建"}},
+	view := func() {
+		ant.Apply(ant.Light())
+		ant.BadgeStatus(ant.BadgeStatusSuccess, "运行中")
+		ant.Timeline([]ant.TimelineItem{{Title: "已创建"}},
 			ant.TimelinePending("等待审核"))
 	}
 	tt := ui.NewTester(view, 400, 240)
@@ -199,9 +199,9 @@ func TestBadgeStatusAndTimelinePending(t *testing.T) {
 
 // TestStatisticFormatter 自定义格式化覆盖默认千分位。
 func TestStatisticFormatter(t *testing.T) {
-	view := func(c *ui.Context) {
-		ant.Apply(c, ant.Light())
-		ant.Statistic(c, "转化", 1234.5, ant.StatisticFormatter(func(v float64) string {
+	view := func() {
+		ant.Apply(ant.Light())
+		ant.Statistic("转化", 1234.5, ant.StatisticFormatter(func(v float64) string {
 			return "约 1.2k"
 		}))
 	}
@@ -215,9 +215,9 @@ func TestStatisticFormatter(t *testing.T) {
 // TestNotificationTypeRenders 带类型图标的通知渲染标题与描述。
 func TestNotificationTypeRenders(t *testing.T) {
 	open := true
-	view := func(c *ui.Context) {
-		ant.Apply(c, ant.Light())
-		ant.Notification(c, &open, "部署完成", ant.NotificationDescription("v0.6.0 已上线"),
+	view := func() {
+		ant.Apply(ant.Light())
+		ant.Notification(&open, "部署完成", ant.NotificationDescription("v0.6.0 已上线"),
 			ant.NotificationType(ant.StatusSuccess))
 	}
 	tt := ui.NewTester(view, 520, 260)
@@ -231,10 +231,10 @@ func TestNotificationTypeRenders(t *testing.T) {
 // （不写 FormRule.Required）时，空值也要出必填错误——否则标了必填却放行。
 func TestFormItemRequiredValidates(t *testing.T) {
 	name := ""
-	view := func(c *ui.Context) {
-		ant.Apply(c, ant.Light())
-		ant.Form(c, func() {
-			ant.FormItem(c, "用户名", func() { ant.TextInput(c, &name) },
+	view := func() {
+		ant.Apply(ant.Light())
+		ant.Form(func() {
+			ant.FormItem("用户名", func() { ant.TextInput(&name) },
 				ant.FormItemRequired(),
 				ant.FormItemValue(func() string { return name }),
 				ant.FormItemRules(ant.FormRule{MinLen: 3, Message: "至少 3 个字符"}))

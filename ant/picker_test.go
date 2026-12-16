@@ -4,6 +4,7 @@ import (
 	"testing"
 	"time"
 
+	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 
 	"github.com/lishuangquan1987/mygo-antdesign/ant"
@@ -12,9 +13,9 @@ import (
 func TestSelectChooseOption(t *testing.T) {
 	var picked int
 	city := "上海"
-	view := func(c *ui.Context) {
-		ant.Apply(c, ant.Light())
-		ant.Select(c, &city, []string{"北京", "上海", "广州"}, ant.OnChange(func() { picked++ }))
+	view := func() {
+		ant.Apply(ant.Light())
+		ant.Select(&city, []string{"北京", "上海", "广州"}, ant.OnChange(func() { picked++ }))
 	}
 	tt := ui.NewTester(view, 320, 160)
 	tt.Frame()
@@ -37,11 +38,11 @@ func TestSelectChooseOption(t *testing.T) {
 
 func TestComboboxTypeAndPick(t *testing.T) {
 	q := ""
-	view := func(c *ui.Context) {
-		ant.Apply(c, ant.Light())
+	view := func() {
+		ant.Apply(ant.Light())
 		// 固定内边距，输入框位于 (40,40) 起的高 32 行内。
-		ui.Column(c).Padding(40).Children(func() {
-			ant.Combobox(c, &q, []string{"重启服务", "重启网关"})
+		ui.Column().Style(s.Padding(40)).Children(func() {
+			ant.Combobox(&q, []string{"重启服务", "重启网关"})
 		})
 	}
 	tt := ui.NewTester(view, 320, 160)
@@ -67,10 +68,10 @@ func TestDatePickerAndTimePicker(t *testing.T) {
 	d := time.Date(2026, 11, 27, 0, 0, 0, 0, time.Local)
 	tm := time.Date(2026, 11, 27, 14, 30, 0, 0, time.Local)
 	changed := 0
-	view := func(c *ui.Context) {
-		ant.Apply(c, ant.Light())
-		ant.DateInput(c, &d, ant.OnChange(func() { changed++ }))
-		ant.TimeInput(c, &tm)
+	view := func() {
+		ant.Apply(ant.Light())
+		ant.DateInput(&d, ant.OnChange(func() { changed++ }))
+		ant.TimeInput(&tm)
 	}
 	tt := ui.NewTester(view, 320, 160)
 	tt.Frame()
@@ -89,9 +90,9 @@ func TestDatePickerAndTimePicker(t *testing.T) {
 
 func TestPickerDisabled(t *testing.T) {
 	d := time.Date(2026, 11, 27, 0, 0, 0, 0, time.Local)
-	view := func(c *ui.Context) {
-		ant.Apply(c, ant.Light())
-		ant.DateInput(c, &d, ant.Disabled(true))
+	view := func() {
+		ant.Apply(ant.Light())
+		ant.DateInput(&d, ant.Disabled(true))
 	}
 	tt := ui.NewTester(view, 320, 120)
 	tt.Frame()
@@ -108,20 +109,20 @@ func TestPickersFollowThemeAndDensity(t *testing.T) {
 		ant.Light(),
 		ant.Dark(),
 		ant.Light(ant.WithDensity(ant.Compact)),
-		ant.Dark(ant.WithDensity(ant.Compact), ant.WithPrimary(ui.Hex("#7c3aed"))),
+		ant.Dark(ant.WithDensity(ant.Compact), ant.WithPrimary(s.Hex("#7c3aed"))),
 	} {
 		token := tk
 		d := time.Date(2026, 1, 2, 0, 0, 0, 0, time.Local)
 		tm := time.Date(2026, 1, 2, 8, 0, 0, 0, time.Local)
 		sel, combo := "甲", "一"
-		view := func(c *ui.Context) {
-			ant.Apply(c, token)
-			col := ui.Column(c).Gap(8)
+		view := func() {
+			ant.Apply(token)
+			col := ui.Column().Style(s.Gap(8))
 			col.Children(func() {
-				ant.DateInput(c, &d)
-				ant.TimeInput(c, &tm)
-				ant.Select(c, &sel, []string{"甲", "乙"})
-				ant.Combobox(c, &combo, []string{"一", "二"})
+				ant.DateInput(&d)
+				ant.TimeInput(&tm)
+				ant.Select(&sel, []string{"甲", "乙"})
+				ant.Combobox(&combo, []string{"一", "二"})
 			})
 		}
 		tt := ui.NewTester(view, 360, 320)
@@ -136,9 +137,9 @@ func TestDateRangePickerAutoSwap(t *testing.T) {
 	start := time.Date(2026, 12, 1, 0, 0, 0, 0, time.Local)
 	end := time.Date(2026, 11, 1, 0, 0, 0, 0, time.Local)
 	changed := 0
-	view := func(c *ui.Context) {
-		ant.Apply(c, ant.Light())
-		ant.DateRangePicker(c, &start, &end, ant.OnChange(func() { changed++ }))
+	view := func() {
+		ant.Apply(ant.Light())
+		ant.DateRangePicker(&start, &end, ant.OnChange(func() { changed++ }))
 	}
 	tt := ui.NewTester(view, 560, 120)
 	tt.Frame()

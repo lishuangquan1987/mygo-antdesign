@@ -3,15 +3,16 @@ package ant
 import (
 	"testing"
 
+	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 )
 
 func TestLightTokenValues(t *testing.T) {
 	tk := Light()
-	if tk.Primary != ui.Hex("#1677ff") {
+	if tk.Primary != s.Hex("#1677ff") {
 		t.Errorf("Primary = %v, want antd #1677ff", tk.Primary)
 	}
-	if tk.Error != ui.Hex("#ff4d4f") {
+	if tk.Error != s.Hex("#ff4d4f") {
 		t.Errorf("Error = %v, want #ff4d4f", tk.Error)
 	}
 	if tk.Text != black.Alpha(0.88) {
@@ -28,10 +29,10 @@ func TestLightTokenValues(t *testing.T) {
 
 func TestDarkTokenValues(t *testing.T) {
 	tk := Dark()
-	if tk.Primary != ui.Hex("#1668dc") {
+	if tk.Primary != s.Hex("#1668dc") {
 		t.Errorf("Primary = %v, want antd dark #1668dc", tk.Primary)
 	}
-	if tk.BgContainer != ui.Hex("#141414") {
+	if tk.BgContainer != s.Hex("#141414") {
 		t.Errorf("BgContainer = %v, want #141414", tk.BgContainer)
 	}
 	if !tk.isDark {
@@ -44,7 +45,7 @@ func TestWithDensity(t *testing.T) {
 	if tk.Spacing != 3 || tk.Radius != 4 || tk.FontSize != 13 {
 		t.Errorf("compact metrics = %v/%v/%v, want 3/4/13", tk.Spacing, tk.Radius, tk.FontSize)
 	}
-	if tk.Primary != ui.Hex("#1677ff") {
+	if tk.Primary != s.Hex("#1677ff") {
 		t.Errorf("WithDensity 不应影响颜色，Primary = %v", tk.Primary)
 	}
 }
@@ -86,7 +87,7 @@ func TestBridge(t *testing.T) {
 	if th.AccentHover == th.Accent {
 		t.Errorf("AccentHover 未派生（与 Accent 相同）")
 	}
-	if th.Selection == ui.Transparent || th.Focus == ui.Transparent {
+	if th.Selection == s.Transparent || th.Focus == s.Transparent {
 		t.Errorf("Selection/Focus 未派生")
 	}
 
@@ -97,10 +98,10 @@ func TestBridge(t *testing.T) {
 }
 
 func TestApplySetsWindowTheme(t *testing.T) {
-	tk := Light(WithPrimary(ui.Hex("#7c3aed")))
-	view := func(c *ui.Context) {
-		Apply(c, tk)
-		if got := c.Theme().Accent; got != ui.Hex("#7c3aed") {
+	tk := Light(WithPrimary(s.Hex("#7c3aed")))
+	view := func() {
+		Apply(tk)
+		if got := s.Palette.Accent; got != s.Hex("#7c3aed") {
 			t.Errorf("Apply 后 Accent = %v, want #7c3aed", got)
 		}
 	}
@@ -110,10 +111,11 @@ func TestApplySetsWindowTheme(t *testing.T) {
 func TestSubThemeSwitchesInside(t *testing.T) {
 	// Sub 内部的控件主题应切换为暗色，外部保持亮色。
 	var inside, outside ui.Theme
-	view := func(c *ui.Context) {
-		Apply(c, Light())
+	view := func() {
+		c := ui.Current()
+		Apply(Light())
 		outside = *c.Theme()
-		Sub(c, Dark(WithPrimary(ui.Hex("#7c3aed")))).Children(func() {
+		Sub(Dark(WithPrimary(s.Hex("#7c3aed")))).Children(func() {
 			inside = *c.Theme()
 		})
 	}
@@ -121,7 +123,7 @@ func TestSubThemeSwitchesInside(t *testing.T) {
 	if !inside.Dark {
 		t.Errorf("Sub 内部主题应为暗色")
 	}
-	if inside.Accent != ui.Hex("#7c3aed") {
+	if inside.Accent != s.Hex("#7c3aed") {
 		t.Errorf("Sub 内部 Accent = %v, want #7c3aed", inside.Accent)
 	}
 	if outside.Dark {
@@ -130,8 +132,9 @@ func TestSubThemeSwitchesInside(t *testing.T) {
 }
 func TestWithFollowSystem(t *testing.T) {
 	var got *ui.Theme
-	view := func(c *ui.Context) {
-		Apply(c, Light(WithFollowSystem()))
+	view := func() {
+		c := ui.Current()
+		Apply(Light(WithFollowSystem()))
 		got = c.Theme()
 	}
 	tt := ui.NewTester(view, 320, 200)
@@ -147,12 +150,13 @@ func TestWithFollowSystem(t *testing.T) {
 
 func TestDefaultDoesNotFollowSystem(t *testing.T) {
 	var got *ui.Theme
-	view := func(c *ui.Context) {
-		Apply(c, Light())
+	view := func() {
+		c := ui.Current()
+		Apply(Light())
 		got = c.Theme()
 	}
 	tt := ui.NewTester(view, 320, 200)
-	tt.SetPreferences(ui.Preferences{TextScale: 1.5, Accent: ui.RGB(255, 0, 255)})
+	tt.SetPreferences(ui.Preferences{TextScale: 1.5, Accent: s.RGB(255, 0, 255)})
 	tt.Frame()
 	if got == nil {
 		t.Fatal("未渲染")
@@ -160,15 +164,16 @@ func TestDefaultDoesNotFollowSystem(t *testing.T) {
 	if got.FontSize != 14 {
 		t.Errorf("默认 FontSize = %v, want 14（不应跟随系统文字缩放）", got.FontSize)
 	}
-	if got.Accent != ui.Hex("#1677ff") {
+	if got.Accent != s.Hex("#1677ff") {
 		t.Errorf("默认 Accent = %v, want #1677ff（不应被系统强调色覆盖）", got.Accent)
 	}
 }
 
 func TestWithFontSize(t *testing.T) {
 	var got *ui.Theme
-	view := func(c *ui.Context) {
-		Apply(c, Light(WithFontSize(16)))
+	view := func() {
+		c := ui.Current()
+		Apply(Light(WithFontSize(16)))
 		got = c.Theme()
 	}
 	tt := ui.NewTester(view, 200, 120)
@@ -186,7 +191,7 @@ func TestHighContrastPreset(t *testing.T) {
 	if tk.Text != black {
 		t.Errorf("高对比 Text = %v, want 纯黑", tk.Text)
 	}
-	if tk.Border != ui.Hex("#8c8c8c") {
+	if tk.Border != s.Hex("#8c8c8c") {
 		t.Errorf("高对比 Border = %v, want #8c8c8c", tk.Border)
 	}
 	if tk.Density != Comfortable || tk.FontSize != 14 {
@@ -200,9 +205,9 @@ func TestHighContrastPreset(t *testing.T) {
 }
 
 func TestTextInverseBridge(t *testing.T) {
-	tk := Light(WithTextInverse(ui.RGB(255, 255, 255)))
+	tk := Light(WithTextInverse(s.RGB(255, 255, 255)))
 	th := tk.toTheme()
-	if th.InverseText != ui.RGB(255, 255, 255) {
+	if th.InverseText != s.RGB(255, 255, 255) {
 		t.Errorf("InverseText = %v, want 白色", th.InverseText)
 	}
 	// 零值保持 MyGo 默认反色行为。

@@ -4,6 +4,7 @@ import (
 	"testing"
 	"time"
 
+	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 
 	"github.com/lishuangquan1987/mygo-antdesign/ant"
@@ -16,22 +17,22 @@ func TestNativeWrappersRender(t *testing.T) {
 	name := "旧名字"
 	open := true
 	general := false
-	view := func(c *ui.Context) {
-		ant.Apply(c, ant.Light())
-		col := ui.Column(c).Gap(8).FillWidth()
+	view := func() {
+		ant.Apply(ant.Light())
+		col := ui.Column().Style(s.Gap(8), s.Width(s.Fill))
 		col.Children(func() {
-			ant.Link(c, "查看文档", "https://example.com")
-			ant.DecimalInput(c, &amount, ant.DecimalBounds("0", "1000000", "0.01"))
-			ant.Calendar(c, &date)
-			ant.TokenField(c, &tokens, []string{"Go", "GUI"})
-			ant.EditableText(c, &name)
-			ant.Meter(c, 72, ant.MeterLevels(&ui.MeterLevels{Warning: 60, Critical: 85}))
-			ant.Collapsible(c, "折叠项", func() {
-				ant.Paragraph(c, "折叠内容")
+			ant.Link("查看文档", "https://example.com")
+			ant.DecimalInput(&amount, ant.DecimalBounds("0", "1000000", "0.01"))
+			ant.Calendar(&date)
+			ant.TokenField(&tokens, []string{"Go", "GUI"})
+			ant.EditableText(&name)
+			ant.Meter(72, ant.MeterLevels(&ui.MeterLevels{Warning: 60, Critical: 85}))
+			ant.Collapsible("折叠项", func() {
+				ant.Paragraph("折叠内容")
 			}, ant.CollapsibleOpen(&open))
-			ant.Accordion(c, func() {
-				ant.AccordionItem(c, "常规", func() {
-					ant.Paragraph(c, "常规内容")
+			ant.Accordion(func() {
+				ant.AccordionItem("常规", func() {
+					ant.Paragraph("常规内容")
 				}, ant.CollapsibleOpen(&general))
 			})
 		})
@@ -51,9 +52,9 @@ func TestNativeWrappersRender(t *testing.T) {
 // TestLinkOnClick Link 收 ControlOption，OnClick 须在跳转前生效（曾被静默忽略）。
 func TestLinkOnClick(t *testing.T) {
 	fired := 0
-	view := func(c *ui.Context) {
-		ant.Apply(c, ant.Light())
-		ant.Link(c, "查看文档", "https://example.com", ant.OnClick(func() { fired++ }))
+	view := func() {
+		ant.Apply(ant.Light())
+		ant.Link("查看文档", "https://example.com", ant.OnClick(func() { fired++ }))
 	}
 	tt := ui.NewTester(view, 320, 80)
 	tt.Frame()
@@ -71,27 +72,27 @@ func TestLinkOnClick(t *testing.T) {
 func TestNativeWrapperOnChange(t *testing.T) {
 	type probe struct {
 		name  string
-		build func(c *ui.Context, fired *int) ui.Element
+		build func(fired *int) ui.Element
 		typed string
 	}
 	amount, tokens, name := "1.00", []string{}, ""
 	probes := []probe{
-		{"DecimalInput", func(c *ui.Context, f *int) ui.Element {
-			return ant.DecimalInput(c, &amount, ant.OnChange(func() { *f++ }))
+		{"DecimalInput", func(f *int) ui.Element {
+			return ant.DecimalInput(&amount, ant.OnChange(func() { *f++ }))
 		}, "5"},
-		{"TokenField", func(c *ui.Context, f *int) ui.Element {
-			return ant.TokenField(c, &tokens, nil, ant.OnChange(func() { *f++ }))
+		{"TokenField", func(f *int) ui.Element {
+			return ant.TokenField(&tokens, nil, ant.OnChange(func() { *f++ }))
 		}, "go"},
-		{"EditableText", func(c *ui.Context, f *int) ui.Element {
-			return ant.EditableText(c, &name, ant.OnChange(func() { *f++ }))
+		{"EditableText", func(f *int) ui.Element {
+			return ant.EditableText(&name, ant.OnChange(func() { *f++ }))
 		}, "x"},
 	}
 	for _, p := range probes {
 		t.Run(p.name, func(t *testing.T) {
 			fired := 0
-			view := func(c *ui.Context) {
-				ant.Apply(c, ant.Light())
-				ui.Column(c).Children(func() { p.build(c, &fired) })
+			view := func() {
+				ant.Apply(ant.Light())
+				ui.Column().Children(func() { p.build(&fired) })
 			}
 			tt := ui.NewTester(view, 320, 80)
 			tt.Frame()
@@ -113,12 +114,12 @@ func TestNativeWrapperOnChange(t *testing.T) {
 
 func TestPopoverOpens(t *testing.T) {
 	open := false
-	view := func(c *ui.Context) {
-		ant.Apply(c, ant.Light())
-		ant.Popover(c, func() {
-			ant.Button(c, "详情", ant.OnClick(func() { open = true }))
+	view := func() {
+		ant.Apply(ant.Light())
+		ant.Popover(func() {
+			ant.Button("详情", ant.OnClick(func() { open = true }))
 		}, &open, func() {
-			ant.Paragraph(c, "气泡内容")
+			ant.Paragraph("气泡内容")
 		})
 	}
 	tt := ui.NewTester(view, 420, 300)
@@ -134,10 +135,10 @@ func TestPopoverOpens(t *testing.T) {
 
 func TestContextMenuChooses(t *testing.T) {
 	chosen := ""
-	view := func(c *ui.Context) {
-		ant.Apply(c, ant.Light())
-		ant.ContextMenu(c, func() {
-			ant.Paragraph(c, "右键这一行")
+	view := func() {
+		ant.Apply(ant.Light())
+		ant.ContextMenu(func() {
+			ant.Paragraph("右键这一行")
 		}, []ant.ContextMenuItem{
 			{ID: "rename", Label: "重命名"},
 			{ID: "delete", Label: "删除", Danger: true},

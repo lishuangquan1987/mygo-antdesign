@@ -5,6 +5,7 @@ import (
 	"strings"
 
 	"github.com/egoist/mygo"
+	"github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/transfer"
 	"github.com/egoist/mygo/ui"
 
@@ -77,7 +78,8 @@ func UploadOnChange(fn func(files []UploadFile)) UploadOption {
 //
 //	var files []ant.UploadFile
 //	ant.Upload(c, &files, ant.UploadMultiple(), ant.UploadOnChange(func(fs []ant.UploadFile) { ... }))
-func Upload(c *ui.Context, files *[]UploadFile, opts ...UploadOption) ui.Element {
+func Upload(files *[]UploadFile, opts ...UploadOption) ui.Element {
+	c := ui.Current()
 	cfg := &uploadConfig{hint: loc().UploadHint}
 	for _, o := range opts {
 		if o != nil {
@@ -86,85 +88,105 @@ func Upload(c *ui.Context, files *[]UploadFile, opts ...UploadOption) ui.Element
 	}
 	t := c.Theme()
 
-	host := ui.Column(c).FillWidth().Gap(t.Space(2))
+	// TODO(mygo 1.0): .Gap(t.Space(2)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+	host := ui.Column().Style(style.Width(style.Fill), style.Gap(t.Space(2)))
 
 	host.Children(func() {
+		// TODO(mygo 1.0): this if runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
 		if cfg.picture {
 			// 图片卡片：方形格子 + 末尾「+」格。
-			grid := ui.Row(c).FillWidth().Gap(t.Space(2)).Wrap()
+			// TODO(mygo 1.0): .Gap(t.Space(2)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+			grid := ui.Row().Style(style.Width(style.Fill), style.Gap(t.Space(2)), style.Wrap(true))
 			grid.Children(func() {
 				for i, f := range *files {
-					cell := ui.ButtonBase(c).Size(t.Space(26), t.Space(26)).
-						Radius(internal.ControlRadius(t, Large)).Border(1, t.Border). // antd 拖放区 / 图片卡片格圆角 borderRadiusLG
-						Background(t.Surface).Center().Label(sprintf(loc().UploadRemoveFormat, f.Name))
+					// TODO(mygo 1.0): .Size(t.Space(26)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Width(func() … {…}), s.Height(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+					cell := ui.ButtonBase().Style(style.Width(t.Space(26)), style.Height(t.Space(26)), style.Radius(internal.ControlRadius(t, Large)), style.BorderWidth(1), style.BorderColor(style.Palette.
+						Border), style.Background(style.Palette.
+						Surface), style.Align(style.Center), style.Justify(style.Center)).Label(sprintf(loc().UploadRemoveFormat, f.Name))
 					cell.Children(func() {
-						body := ui.Column(c).AlignItems(ui.Center).Gap(t.Space(1)).Padding(t.Space(1))
+						// TODO(mygo 1.0): .Gap(t.Space(1)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+						// TODO(mygo 1.0): .Padding(t.Space(1)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Padding(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+						body := ui.Column().Style(style.Align(style.Center), style.Gap(t.Space(1)), style.Padding(t.Space(1)))
 						body.Children(func() {
-							Icon(c, File, IconSizeDIP(internal.Rem(t, 2.14)), IconColor(t.Accent)) // antd 缩略图图标 30px 主色
-							ui.Text(c, trimName(f.Name, 7)).TextColor(t.TextMuted).
-								FontSize(internal.FontText(t, 0.86)).SingleLine()
+							Icon(File, IconSizeDIP(internal.Rem(t, 2.14)), IconColor(style.Palette.Accent)) // antd 缩略图图标 30px 主色
+							ui.Text(trimName(f.Name, 7)).Style(style.TextColor(style.Palette.TextMuted), style.FontSize(internal.FontText(t, 0.86)), style.SingleLine(true))
+							// TODO(mygo 1.0): Hovered() is gone: style the hover with s.Hover(…), or follow it with .OnHover(func(in bool) { … })
 							if cell.Hovered() {
-								ui.Text(c, loc().UploadRemove).TextColor(t.Danger).
-									FontSize(internal.FontText(t, 0.78)).SingleLine()
+								ui.Text(loc().UploadRemove).Style(style.TextColor(style.Palette.Danger), style.FontSize(internal.FontText(t, 0.78)), style.SingleLine(true))
 							}
 						})
 					})
+					// TODO(mygo 1.0): Hovered() is gone: style the hover with s.Hover(…), or follow it with .OnHover(func(in bool) { … })
 					if cell.Hovered() {
-						cell.Border(1, t.Accent)
+						// TODO(mygo 1.0): .Border is an attribute now: put s.BorderWidth(…), s.BorderColor(…) in the element's Style, given a signal or a function of the state
+						cell.Border(1, style.Palette.Accent)
 					}
-					if cell.Clicked() {
+					cell.OnClick(func() {
 						removeFile(files, i)
 						fireUpload(cfg, files)
-					}
+					})
 				}
 				// antd picture-card 上传格：1px 虚线描边 + colorFillAlter 底、主色上传图标。
-				add := ui.ButtonBase(c).Size(t.Space(26), t.Space(26)).
-					Radius(internal.ControlRadius(t, Large)).Border(1, t.Border). // antd 拖放区 / 图片卡片格圆角 borderRadiusLGBorderStyle(ui.BorderDashed).
-					Background(internal.FillAlter(t)).Center().Label(loc().UploadClick)
+				// TODO(mygo 1.0): .Size(t.Space(26)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Width(func() … {…}), s.Height(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+				add := ui.ButtonBase().Style(style.Width(t.Space(26)), style.Height(t.Space(26)), style.Radius(internal.ControlRadius(t, Large)), style.BorderWidth(1), style.BorderColor(style.Palette.
+					Border), style.Background(internal.FillAlter(t)), style.Align(style.Center), style.Justify(style.Center)).Label(loc().UploadClick)
 				add.Children(func() {
-					body := ui.Column(c).AlignItems(ui.Center).Gap(t.Space(1))
+					// TODO(mygo 1.0): .Gap(t.Space(1)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+					body := ui.Column().Style(style.Align(style.Center), style.Gap(t.Space(1)))
 					body.Children(func() {
-						Icon(c, IconUpload, IconSizeDIP(t.Space(7.5)), IconColor(t.Accent))
-						ui.Text(c, loc().UploadText).TextColor(t.Text).FontSize(internal.FontText(t, 0.86))
+						Icon(IconUpload, IconSizeDIP(t.Space(7.5)), IconColor(style.Palette.Accent))
+						ui.Text(loc().UploadText).Style(style.TextColor(style.Palette.Text), style.FontSize(internal.FontText(t, 0.86)))
 					})
 				})
+				// TODO(mygo 1.0): Hovered() is gone: style the hover with s.Hover(…), or follow it with .OnHover(func(in bool) { … })
 				if add.Hovered() {
-					add.Border(1, t.Accent)
+					// TODO(mygo 1.0): .Border is an attribute now: put s.BorderWidth(…), s.BorderColor(…) in the element's Style, given a signal or a function of the state
+					add.Border(1, style.Palette.Accent)
 				}
-				if add.Clicked() {
+				add.OnClick(func() {
 					openDialog(cfg, files)
-				}
+				})
 			})
 			return
 		}
 
 		// 拖放区：ButtonBase 提供点击，同时是原生拖放目的地。
-		zone := ui.ButtonBase(c).FillWidth().
-			MinHeight(t.Space(24)).
-			Padding(t.Space(6)).
-			Radius(internal.ControlRadius(t, Large)). // antd Dragger 圆角 borderRadiusLG
-			Justify(ui.Center).AlignItems(ui.Center)
+		// TODO(mygo 1.0): .MinHeight(t.Space(24)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.MinHeight(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+		// TODO(mygo 1.0): .Padding(t.Space(6)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Padding(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+		zone := ui.ButtonBase().Style(style.Width(style.Fill), style.MinHeight(t.Space(24)), style.Padding(t.Space(6)), style.Radius(internal.ControlRadius(t, Large)), style.Justify(style.Center), style.Align(style.Center))
 		zone.Children(func() {
-			body := ui.Column(c).Gap(t.Space(2)).AlignItems(ui.Center)
+			// TODO(mygo 1.0): .Gap(t.Space(2)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+			body := ui.Column().Style(style.Gap(t.Space(2)), style.Align(style.Center))
 			body.Children(func() {
-				Icon(c, IconUpload, IconSizeDIP(t.Space(12)), IconColor(t.Accent)) // antd 拖放图标 48px 主色
-				ui.Text(c, cfg.hint).TextColor(t.Text).FontSize(internal.ControlFont(t, Large))
+				Icon(IconUpload, IconSizeDIP(t.Space(12)), IconColor(style.Palette.Accent)) // antd 拖放图标 48px 主色
+				ui.Text(cfg.hint).Style(style.TextColor(style.Palette.Text), style.FontSize(internal.ControlFont(t, Large)))
+				// TODO(mygo 1.0): this if runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
 				if cfg.accept != "" {
-					ui.Text(c, sprintf(loc().UploadAcceptFormat, cfg.accept)).TextColor(internal.TextTertiary(t)).FontSize(t.FontSize)
+					ui.Text(sprintf(loc().UploadAcceptFormat, cfg.accept)).Style(style.TextColor(internal.TextTertiary(t)), style.FontSize(t.FontSize))
 				}
 			})
 		})
 		// 悬停高亮：文件拖入时边框与底色切换为品牌色。
+		// TODO(mygo 1.0): FileDragOver() is gone: use .OnFileDragOver(func(over bool) { … })
 		if zone.FileDragOver() {
-			zone.Background(BgColor(t, t.Accent)).Border(1, t.Accent)
+			// TODO(mygo 1.0): .Border is an attribute now: put s.BorderWidth(…), s.BorderColor(…) in the element's Style, given a signal or a function of the state
+			// TODO(mygo 1.0): .Background is an attribute now: put s.Background(…) in the element's Style, given a signal or a function of the state
+			zone.Background(BgColor(t, style.Palette.Accent)).Border(1, style.Palette.Accent)
 		} else {
-			zone.Background(internal.FillAlter(t)).Border(1, t.Border)
+			// TODO(mygo 1.0): .Border is an attribute now: put s.BorderWidth(…), s.BorderColor(…) in the element's Style, given a signal or a function of the state
+			// TODO(mygo 1.0): .Background is an attribute now: put s.Background(…) in the element's Style, given a signal or a function of the state
+			zone.Background(internal.FillAlter(t)).Border(1, style.Palette.Border)
+			// TODO(mygo 1.0): Hovered() is gone: style the hover with s.Hover(…), or follow it with .OnHover(func(in bool) { … })
 			if zone.Hovered() {
-				zone.Border(1, t.Accent) // antd Dragger 悬停描边主色
+				// TODO(mygo 1.0): .Border is an attribute now: put s.BorderWidth(…), s.BorderColor(…) in the element's Style, given a signal or a function of the state
+				zone.Border(1, style.Palette.Accent) // antd Dragger 悬停描边主色
 			}
-			zone.BorderStyle(ui.BorderDashed)
+			// TODO(mygo 1.0): .BorderStyle is an attribute now: put s.BorderStyle(…) in the element's Style, given a signal or a function of the state
+			zone.BorderStyle(style.Dashed)
 		}
 		// 接受系统文件拖入。
+		// TODO(mygo 1.0): ui.DropData is gone: use .OnDataDrop(options, func(d transfer.Drop) { … })
+		// TODO(mygo 1.0): this if runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
 		if drop, ok := ui.DropData(zone, transfer.DropOptions{
 			Formats: []transfer.Format{transfer.FileList, transfer.URIList},
 		}); ok {
@@ -174,35 +196,43 @@ func Upload(c *ui.Context, files *[]UploadFile, opts ...UploadOption) ui.Element
 			}
 		}
 		// 点击打开系统文件对话框（阻塞至对话框关闭）。
-		if zone.Clicked() {
+		zone.OnClick(func() {
 			openDialog(cfg, files)
-		}
+		})
 
 		// 文件列表。
+		// TODO(mygo 1.0): this loop runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
 		for i, f := range *files {
-			row := ui.Row(c).FillWidth().Gap(t.Space(2)).AlignItems(ui.Center).
-				Padding(t.Space(1), t.Space(2)).
-				Radius(t.Radius * 0.67)
+			// TODO(mygo 1.0): .Gap(t.Space(2)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+			// TODO(mygo 1.0): .Padding(t.Space(1)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Padding(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+			row := ui.Row().Style(style.Width(style.Fill), style.Gap(t.Space(2)), style.Align(style.Center), style.Padding(t.Space(1), t.Space(2)), style.Radius(t.Radius*0.67))
+			// TODO(mygo 1.0): Hovered() is gone: style the hover with s.Hover(…), or follow it with .OnHover(func(in bool) { … })
 			if row.Hovered() {
-				row.Background(t.SurfaceHover)
+				// TODO(mygo 1.0): .Background is an attribute now: put s.Background(…) in the element's Style, given a signal or a function of the state
+				row.Background(style.Palette.SurfaceHover)
 			}
 			row.Children(func() {
-				Icon(c, File, IconSizeDIP(t.Space(4)), IconColor(t.TextMuted))
+				Icon(File, IconSizeDIP(t.Space(4)), IconColor(style.Palette.TextMuted))
 				// 名称占满剩余宽度，操作按钮靠右（antd .ant-upload-list-item-actions）。
-				ui.Text(c, f.Name).TextColor(t.Text).FontSize(t.FontSize).Grow(1).SingleLine()
+				ui.Text(f.Name).Style(style.TextColor(style.Palette.Text), style.FontSize(t.FontSize), style.Grow(1), style.SingleLine(true))
 				// antd 列表项的移除按钮默认隐藏，悬停该行时才出现（opacity 0 → 1）。
-				x := ui.ButtonBase(c).Size(t.Space(5), t.Space(5)).Radius(t.Radius * 0.67).Center().Label(sprintf(loc().UploadRemoveFormat, f.Name)).
-					Opacity(map[bool]float32{true: 1, false: 0}[row.Hovered()]).Disabled(!row.Hovered())
+				// TODO(mygo 1.0): .Size(t.Space(5)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Width(func() … {…}), s.Height(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+				// TODO(mygo 1.0): .Opacity(map[bool]float32{true: 1, false: 0}[row.Hovered()]) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Opacity(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+				// TODO(mygo 1.0): Hovered() is gone: style the hover with s.Hover(…), or follow it with .OnHover(func(in bool) { … })
+				x := ui.ButtonBase().Style(style.Width(t.Space(5)), style.Height(t.Space(5)), style.Radius(t.Radius*0.67), style.Align(style.Center), style.Justify(style.Center), style.Opacity(map[bool]float32{true: 1, false: 0}[row.Hovered()])).Label(sprintf(loc().UploadRemoveFormat, f.Name)).
+					Disabled(!row.Hovered())
+				// TODO(mygo 1.0): Hovered() is gone: style the hover with s.Hover(…), or follow it with .OnHover(func(in bool) { … })
 				if x.Hovered() {
+					// TODO(mygo 1.0): .Background is an attribute now: put s.Background(…) in the element's Style, given a signal or a function of the state
 					x.Background(t.Danger.Mix(t.Surface, 0.86))
 				}
 				x.Children(func() {
-					Icon(c, Close, IconSizeDIP(t.Space(2.5)), IconColor(t.TextMuted))
+					Icon(Close, IconSizeDIP(t.Space(2.5)), IconColor(style.Palette.TextMuted))
 				})
-				if x.Clicked() {
+				x.OnClick(func() {
 					removeFile(files, i)
 					fireUpload(cfg, files)
-				}
+				})
 			})
 		}
 	})

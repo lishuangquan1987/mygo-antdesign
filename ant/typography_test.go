@@ -3,21 +3,22 @@ package ant_test
 import (
 	"testing"
 
+	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 
 	"github.com/lishuangquan1987/mygo-antdesign/ant"
 )
 
 func TestTitleRendersAllLevels(t *testing.T) {
-	view := func(c *ui.Context) {
-		ant.Apply(c, ant.Light())
-		col := ui.Column(c).Gap(8)
+	view := func() {
+		ant.Apply(ant.Light())
+		col := ui.Column().Style(s.Gap(8))
 		col.Children(func() {
-			ant.Title(c, "一级标题", ant.H1)
-			ant.Title(c, "二级标题", ant.H2)
-			ant.Title(c, "三级标题", ant.H3)
-			ant.Title(c, "四级标题", ant.H4)
-			ant.Title(c, "五级标题", ant.H5)
+			ant.Title("一级标题", ant.H1)
+			ant.Title("二级标题", ant.H2)
+			ant.Title("三级标题", ant.H3)
+			ant.Title("四级标题", ant.H4)
+			ant.Title("五级标题", ant.H5)
 		})
 	}
 	tt := ui.NewTester(view, 360, 480)
@@ -30,16 +31,16 @@ func TestTitleRendersAllLevels(t *testing.T) {
 }
 
 func TestParagraphVariants(t *testing.T) {
-	view := func(c *ui.Context) {
-		ant.Apply(c, ant.Light())
-		col := ui.Column(c).Gap(4)
+	view := func() {
+		ant.Apply(ant.Light())
+		col := ui.Column().Style(s.Gap(4))
 		col.Children(func() {
-			ant.Paragraph(c, "默认文本")
-			ant.Paragraph(c, "次要文本", ant.TextSecondary())
-			ant.Paragraph(c, "加粗文本", ant.TextStrong())
-			ant.Paragraph(c, "删除文本", ant.TextDelete())
-			ant.Paragraph(c, "下划线", ant.TextUnderline())
-			ant.Code(c, "go run .")
+			ant.Paragraph("默认文本")
+			ant.Paragraph("次要文本", ant.TextSecondary())
+			ant.Paragraph("加粗文本", ant.TextStrong())
+			ant.Paragraph("删除文本", ant.TextDelete())
+			ant.Paragraph("下划线", ant.TextUnderline())
+			ant.Code("go run .")
 		})
 	}
 	tt := ui.NewTester(view, 320, 300)
@@ -60,11 +61,11 @@ func TestTypographyThemeAndDensity(t *testing.T) {
 		ant.Dark(ant.WithDensity(ant.Compact)),
 	} {
 		token := tk
-		view := func(c *ui.Context) {
-			ant.Apply(c, token)
-			ant.Title(c, "标题", ant.H2)
-			ant.Paragraph(c, "正文", ant.TextSecondary())
-			ant.Code(c, "code")
+		view := func() {
+			ant.Apply(token)
+			ant.Title("标题", ant.H2)
+			ant.Paragraph("正文", ant.TextSecondary())
+			ant.Code("code")
 		}
 		tt := ui.NewTester(view, 280, 160)
 		tt.Frame()

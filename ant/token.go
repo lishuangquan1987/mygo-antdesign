@@ -4,7 +4,7 @@
 // 见 docs/design/04-theme-system.md。
 package ant
 
-import "github.com/egoist/mygo/ui"
+import s "github.com/egoist/mygo/style"
 
 // Density 控件密度。
 type Density string
@@ -24,27 +24,27 @@ const (
 // 零值 token 不可用；请用 Light 或 Dark 工厂创建。
 type AntToken struct {
 	// Primary 品牌主色（antd colorPrimary）。
-	Primary ui.Color
+	Primary s.Color
 	// Success / Warning / Error / Info 语义色。
-	Success ui.Color
-	Warning ui.Color
-	Error   ui.Color
-	Info    ui.Color
+	Success s.Color
+	Warning s.Color
+	Error   s.Color
+	Info    s.Color
 
 	// Text 主文本（antd colorText）；TextSecondary 次要文本。
-	Text          ui.Color
-	TextSecondary ui.Color
+	Text          s.Color
+	TextSecondary s.Color
 	// TextInverse 反色文本（Tooltip/Toast 上的文字）。零值表示跟随
 	// MyGo 默认（Inverse = Text、InverseText = Background），antd 的
 	// 反色行为与之一致，预设通常不设。
-	TextInverse ui.Color
+	TextInverse s.Color
 
 	// BgContainer 组件容器背景（antd colorBgContainer，即按钮、输入框的底色）。
-	BgContainer ui.Color
+	BgContainer s.Color
 	// BgLayout 页面底色（antd colorBgLayout）。
-	BgLayout ui.Color
+	BgLayout s.Color
 	// Border 描边（antd colorBorder）。
-	Border ui.Color
+	Border s.Color
 
 	// Radius 全局圆角（antd borderRadius）。
 	Radius float32
@@ -88,7 +88,7 @@ func Default(opts ...ThemeOption) *AntToken { return Light(opts...) }
 // WithPrimary 设置品牌主色（antd colorPrimary）。交互色阶（hover、pressed、
 // 选中底色、焦点环）在桥接时由 palette.go 派生：主色是 antd 官方预设色时取
 // 官方色板，否则按明暗混合兜底。
-func WithPrimary(c ui.Color) ThemeOption {
+func WithPrimary(c s.Color) ThemeOption {
 	return func(t *AntToken) { t.Primary = c }
 }
 
@@ -130,7 +130,7 @@ func WithRadius(px float32) ThemeOption {
 func WithFollowSystem() ThemeOption { return func(t *AntToken) { t.followSystem = true } }
 
 // WithTextInverse 设置反色背景上的文字色（Tooltip/Toast）。
-func WithTextInverse(c ui.Color) ThemeOption {
+func WithTextInverse(c s.Color) ThemeOption {
 	return func(t *AntToken) { t.TextInverse = c }
 }
 

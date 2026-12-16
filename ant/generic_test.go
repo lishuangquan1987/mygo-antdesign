@@ -13,11 +13,11 @@ func TestSelectOfRoundTrip(t *testing.T) {
 	type env struct{ name string }
 	got := ""
 	changed := 0
-	view := func(c *ui.Context) {
-		ant.Apply(c, ant.Light())
+	view := func() {
+		ant.Apply(ant.Light())
 		sel := env{"test"}
 		selPtr := &sel
-		ant.SelectOf(c, selPtr, []ant.SelectItem[env]{
+		ant.SelectOf(selPtr, []ant.SelectItem[env]{
 			{Label: "测试", Value: env{"test"}},
 			{Label: "生产", Value: env{"prod"}},
 		}, ant.OnChange(func() {
@@ -48,19 +48,20 @@ func TestSelectOfRoundTrip(t *testing.T) {
 
 // TestTableOfKeySelection TableOf 的 Key 选中集：按 Key 增删，行数变化不错位。
 func TestTableOfKeySelection(t *testing.T) {
+	// TODO(mygo 1.0): ui.Selection is gone: a multiple selection is a *ui.Set[K] (ui.NewSet[K]()) given to the collection's .SelectMany, one row a *ui.Signal[K] given to .Select
 	var chosen ui.Selection[string]
 	clicked := false
 	rows := []ant.TableRow[struct{ name string }]{
 		{Key: "r1", Cells: []string{"张三"}, Value: struct{ name string }{"张三"}},
 		{Key: "r2", Cells: []string{"李四"}, Value: struct{ name string }{"李四"}},
 	}
-	view := func(c *ui.Context) {
-		ant.Apply(c, ant.Light())
-		ant.TableOf(c, []ant.TableColumn{{Title: "姓名"}}, rows,
+	view := func() {
+		ant.Apply(ant.Light())
+		ant.TableOf([]ant.TableColumn{{Title: "姓名"}}, rows,
 			ant.TableSelectionOf(&chosen),
-			ant.TableRender(func(c *ui.Context, row, col int) ui.Element {
+			ant.TableRender(func(row, col int) ui.Element {
 				// 回调闭包可直接按原始行下标取回整行数据（渲染取数）。
-				return ant.Paragraph(c, rows[row].Value.name)
+				return ant.Paragraph(rows[row].Value.name)
 			}))
 	}
 	tt := ui.NewTester(view, 480, 320)

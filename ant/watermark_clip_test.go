@@ -4,6 +4,7 @@ import (
 	"image"
 	"testing"
 
+	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 
 	"github.com/lishuangquan1987/mygo-antdesign/ant"
@@ -17,15 +18,15 @@ import (
 // 控件问题）。
 func TestWatermarkClipsToHost(t *testing.T) {
 	img := func(withWatermark bool) *image.RGBA {
-		tt := ui.NewTester(func(c *ui.Context) {
-			ui.Column(c).Fill().Padding(40).Children(func() {
+		tt := ui.NewTester(func() {
+			ui.Column().Style(s.Width(s.Fill), s.Height(s.Fill), s.Padding(40)).Children(func() {
 				if withWatermark {
-					ant.Watermark(c, "INTERNAL", func() {
-						ui.Column(c).Width(200).Height(80).Children(func() {})
+					ant.Watermark("INTERNAL", func() {
+						ui.Column().Style(s.Width(200), s.Height(80)).Children(func() {})
 					})
 					return
 				}
-				ui.Column(c).Width(200).Height(80).Children(func() {})
+				ui.Column().Style(s.Width(200), s.Height(80)).Children(func() {})
 			})
 		}, 400, 300)
 		tt.Frame()
@@ -77,17 +78,17 @@ func TestWatermarkClipsToHost(t *testing.T) {
 // 每张卡片内的水印只能铺在自己的宿主矩形内。此前 DrawOver 的画笔在首个绘制
 // 调用前没有同步到宿主位置，字块会按上一张卡片的位置继续平铺到卡片之外。
 func TestWatermarkClipsInScroll(t *testing.T) {
-	view := func(c *ui.Context) {
-		ui.Column(c).Fill().Children(func() {
-			sc := ui.Scroll(c).Fill()
+	view := func() {
+		ui.Column().Style(s.Width(s.Fill), s.Height(s.Fill)).Children(func() {
+			sc := ui.ScrollView().Style(s.Width(s.Fill), s.Height(s.Fill))
 			sc.Children(func() {
-				col := ui.Column(c).FillWidth().Shrink(0).Padding(16).Gap(16)
+				col := ui.Column().Style(s.Width(s.Fill), s.NoShrink(true), s.Padding(16), s.Gap(16))
 				col.Children(func() {
 					for i := 0; i < 2; i++ {
-						card := ui.Column(c).FillWidth().Shrink(0).Background(ui.RGB(255, 255, 255)).Padding(16)
+						card := ui.Column().Style(s.Width(s.Fill), s.NoShrink(true), s.Background(s.RGB(255, 255, 255)), s.Padding(16))
 						card.Children(func() {
-							ant.Watermark(c, "INTERNAL", func() {
-								ui.Column(c).FillWidth().Height(60).Children(func() { ui.Text(c, "body") })
+							ant.Watermark("INTERNAL", func() {
+								ui.Column().Style(s.Width(s.Fill), s.Height(60)).Children(func() { ui.Text("body") })
 							})
 						})
 					}

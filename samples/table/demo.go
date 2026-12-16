@@ -6,6 +6,7 @@ import (
 	"strconv"
 	"strings"
 
+	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 
 	"github.com/lishuangquan1987/mygo-antdesign/ant"
@@ -63,8 +64,9 @@ func Demo() samples.WidgetDemo {
 }
 
 // sample:basic
-func Basic(c *ui.Context) {
-	col := ui.Column(c).FillWidth()
+func Basic() {
+	c := ui.Current()
+	col := ui.Column().Style(s.Width(s.Fill))
 	col.Children(func() {
 		rows := [][]string{
 			{"张三", "研发部", "34"},
@@ -72,7 +74,7 @@ func Basic(c *ui.Context) {
 			{"王五", "运营部", "42"},
 			{"赵六", "研发部", "25"},
 		}
-		ant.Table(c, []ant.TableColumn{
+		ant.Table([]ant.TableColumn{
 			{Title: "姓名", Sortable: true},
 			{Title: "部门", Sortable: true},
 			{Title: "年龄", Sortable: true},
@@ -83,15 +85,15 @@ func Basic(c *ui.Context) {
 // /sample
 
 // sample:comparator
-func ComparatorDemo(c *ui.Context) {
-	col := ui.Column(c).FillWidth()
+func ComparatorDemo() {
+	col := ui.Column().Style(s.Width(s.Fill))
 	col.Children(func() {
 		rows := [][]string{
 			{"20 km", "远"},
 			{"3 km", "近"},
 			{"1 km", "最近"},
 		}
-		ant.Table(c, []ant.TableColumn{
+		ant.Table([]ant.TableColumn{
 			{
 				Title: "里程", Sortable: true,
 				// 「3 km」不是纯数字，自定义比较器按前缀数值排序。
@@ -109,8 +111,10 @@ func ComparatorDemo(c *ui.Context) {
 // /sample
 
 // sample:render
-func Render(c *ui.Context) {
-	col := ui.Column(c).FillWidth()
+func Render() {
+	col := ui.Column().Style(s.Width(s.Fill))
+	// TODO(mygo 1.0): ui.Local is gone: make the state in the component with ui.NewSignal, and clean up with ui.OnCleanup
+	// TODO(mygo 1.0): ui.Selection is gone: a multiple selection is a *ui.Set[K] (ui.NewSet[K]()) given to the collection's .SelectMany, one row a *ui.Signal[K] given to .Select
 	chosen := ui.Local(col, "ant.sample.table.render.chosen", func() ui.Selection[int] {
 		var sel ui.Selection[int]
 		sel.Add(0) // 初始选中首行，示例一进来就能看到选中态
@@ -122,23 +126,23 @@ func Render(c *ui.Context) {
 			{"李四", "产品部", "试用"},
 			{"王五", "运营部", "离职"},
 		}
-		ant.Table(c, []ant.TableColumn{
+		ant.Table([]ant.TableColumn{
 			{Title: "姓名", Sortable: true},
 			{Title: "部门"},
 			{Title: "状态"},
 		}, rows,
 			ant.TableSelection(chosen),
-			ant.TableRender(func(c *ui.Context, row, col int) ui.Element {
+			ant.TableRender(func(row, col int) ui.Element {
 				switch col {
 				case 1:
-					return ant.Tag(c, rows[row][col], ant.TagPrimary())
+					return ant.Tag(rows[row][col], ant.TagPrimary())
 				case 2:
 					if rows[row][col] == "离职" {
-						return ant.Tag(c, rows[row][col], ant.TagError())
+						return ant.Tag(rows[row][col], ant.TagError())
 					}
-					return ant.Tag(c, rows[row][col], ant.TagSuccess())
+					return ant.Tag(rows[row][col], ant.TagSuccess())
 				default:
-					return ui.Text(c, rows[row][col])
+					return ui.Text(rows[row][col])
 				}
 			}),
 		)
@@ -148,7 +152,7 @@ func Render(c *ui.Context) {
 // /sample
 
 // sample:tableof
-func TableOfDemo(c *ui.Context) {
+func TableOfDemo() {
 	type user struct{ name, city string }
 	rows := []ant.TableRow[user]{
 		{Key: "u1", Cells: []string{"张三", "北京"}, Value: user{"张三", "北京"}},
@@ -156,33 +160,35 @@ func TableOfDemo(c *ui.Context) {
 		{Key: "u3", Cells: []string{"王五", "广州"}, Value: user{"王五", "广州"}},
 	}
 	cols := []ant.TableColumn{{Title: "姓名"}, {Title: "城市"}}
-	col := ui.Column(c).FillWidth()
+	col := ui.Column().Style(s.Width(s.Fill))
+	// TODO(mygo 1.0): ui.Local is gone: make the state in the component with ui.NewSignal, and clean up with ui.OnCleanup
+	// TODO(mygo 1.0): ui.Selection is gone: a multiple selection is a *ui.Set[K] (ui.NewSet[K]()) given to the collection's .SelectMany, one row a *ui.Signal[K] given to .Select
 	chosen := ui.Local(col, "ant.sample.table.of", func() *ui.Selection[string] {
 		return new(ui.Selection[string])
 	})
 	col.Children(func() {
-		ant.TableOf(c, cols, rows, ant.TableSelectionOf(*chosen))
-		ui.Textf(c, "已选 %d 行", (*chosen).Len()).TextColor(c.Theme().TextMuted)
+		ant.TableOf(cols, rows, ant.TableSelectionOf(*chosen))
+		ui.Textf("已选 %d 行", (*chosen).Len()).Style(s.TextColor(s.Palette.TextMuted))
 	})
 }
 
 // /sample
 
 // sample:tableonsort
-func TableOnSortDemo(c *ui.Context) {
+func TableOnSortDemo() {
 	cols := []ant.TableColumn{
 		{ID: "name", Title: "姓名", Sortable: true},
 		{ID: "age", Title: "年龄", Sortable: true},
 	}
 	rows := [][]string{{"张三", "30"}, {"李四", "25"}, {"王五", "35"}}
-	col := ui.Column(c).FillWidth()
+	col := ui.Column().Style(s.Width(s.Fill))
 	col.Children(func() {
-		ant.Table(c, cols, rows, ant.TableOnSort(func(col string, desc bool) {
+		ant.Table(cols, rows, ant.TableOnSort(func(col string, desc bool) {
 			order := "升序"
 			if desc {
 				order = "降序"
 			}
-			ant.Message(c, "服务端排序：按 "+col+" "+order)
+			ant.Message("服务端排序：按 " + col + " " + order)
 		}))
 	})
 }

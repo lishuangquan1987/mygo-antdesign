@@ -5,6 +5,7 @@ package native
 import (
 	_ "embed"
 
+	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 	"github.com/egoist/mygo/ui/chart"
 	"github.com/egoist/mygo/ui/editor"
@@ -138,43 +139,51 @@ func Demo() samples.WidgetDemo {
 }
 
 // sample:toolbar
-func ToolbarDemo(c *ui.Context) {
+func ToolbarDemo() {
+	c := ui.Current()
 	t := c.Theme()
-	col := ui.Column(c).FillWidth().Gap(t.Space(2))
+	// TODO(mygo 1.0): .Gap(t.Space(2)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+	col := ui.Column().Style(s.Width(s.Fill), s.Gap(t.Space(2)))
 	col.Children(func() {
 		// FillWidth：工具条铺满一行，Spacer 才有剩余宽度可占，「设置」才会被推到右端。
-		ant.Toolbar(c, func() {
-			ant.Button(c, "新建", ant.ButtonText())
-			ant.Button(c, "打开", ant.ButtonText())
-			ant.Button(c, "保存", ant.ButtonText())
-			ui.Spacer(c)
-			ant.Button(c, "设置", ant.ButtonText())
+		ant.Toolbar(func() {
+			ant.Button("新建", ant.ButtonText())
+			ant.Button("打开", ant.ButtonText())
+			ant.Button("保存", ant.ButtonText())
+			ui.Spacer()
+			ant.Button("设置", ant.ButtonText())
 		}).FillWidth()
-		ui.Text(c, "工具条内的按钮以文字按钮呈现，悬停才显示底色。").TextColor(t.TextMuted).FontSize(t.Rem(0.86))
+		// TODO(mygo 1.0): .FontSize(t.Rem(0.86)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.FontSize(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+		ui.Text("工具条内的按钮以文字按钮呈现，悬停才显示底色。").Style(s.TextColor(s.Palette.TextMuted), s.FontSize(t.Rem(0.86)))
 	})
 }
 
 // /sample
 
 // sample:scroll
-func ScrollDemo(c *ui.Context) {
+func ScrollDemo() {
+	c := ui.Current()
 	t := c.Theme()
 	// 上下排列并各加小标题：并排时两个容器挤在一行，分不清哪种滚动对应哪个。
-	col := ui.Column(c).FillWidth().Gap(t.Space(1))
+	// TODO(mygo 1.0): .Gap(t.Space(1)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+	col := ui.Column().Style(s.Width(s.Fill), s.Gap(t.Space(1)))
 	col.Children(func() {
-		ui.Text(c, "纵向滚动").TextColor(t.TextMuted).FontSize(t.FontSize)
+		ui.Text("纵向滚动").Style(s.TextColor(s.Palette.TextMuted), s.FontSize(t.FontSize))
 		// 纵向滚动：固定高度容器内放 12 行。
-		ant.Scroll(c).Height(t.Space(30)).Width(t.Space(40)).Children(func() {
-			ui.Column(c).Padding(t.Space(2)).Gap(t.Space(1)).Children(func() {
+		ant.Scroll().Height(t.Space(30)).Width(t.Space(40)).Children(func() {
+			// TODO(mygo 1.0): .Padding(t.Space(2)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Padding(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+			// TODO(mygo 1.0): .Gap(t.Space(1)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+			ui.Column().Style(s.Padding(t.Space(2)), s.Gap(t.Space(1))).Children(func() {
 				for i := 1; i <= 12; i++ {
-					ui.Textf(c, "第 %d 行", i).FontSize(t.FontSize)
+					ui.Textf("第 %d 行", i).Style(s.FontSize(t.FontSize))
 				}
 			})
 		})
-		ui.Text(c, "横向滚动").TextColor(t.TextMuted).FontSize(t.FontSize).Padding(0, t.Space(1))
+		// TODO(mygo 1.0): .Padding(t.Space(1)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Padding(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+		ui.Text("横向滚动").Style(s.TextColor(s.Palette.TextMuted), s.FontSize(t.FontSize), s.Padding(0, t.Space(1)))
 		// 横向滚动：一行超宽内容。
-		ant.ScrollHorizontal(c).Width(t.Space(40)).Children(func() {
-			ui.Text(c, "→ 这是一段很长的横向内容，容器宽度不足时出现横向滚动条 →").FontSize(t.FontSize)
+		ant.ScrollHorizontal().Width(t.Space(40)).Children(func() {
+			ui.Text("→ 这是一段很长的横向内容，容器宽度不足时出现横向滚动条 →").Style(s.FontSize(t.FontSize))
 		})
 	})
 }
@@ -182,12 +191,12 @@ func ScrollDemo(c *ui.Context) {
 // /sample
 
 // sample:richtext
-func RichTextDemo(c *ui.Context) {
-	ant.RichText(c,
+func RichTextDemo() {
+	ant.RichText(
 		ui.Span{Text: "共 "},
-		ui.Span{Text: "128", Weight: 600},
+		ui.Span{Text: "128", Style: s.FontWeight(600)},
 		ui.Span{Text: " 项，其中 "},
-		ui.Span{Text: "3", Weight: 600, Color: c.Theme().Danger}, // 待处理数用危险色，与描述「不同字重 / 颜色」一致
+		ui.Span{Text: "3", Style: s.Of(s.FontWeight(600), s.TextColor(s.Palette.Danger))}, // 待处理数用危险色，与描述「不同字重 / 颜色」一致
 		ui.Span{Text: " 项待处理"},
 	)
 }
@@ -195,7 +204,8 @@ func RichTextDemo(c *ui.Context) {
 // /sample
 
 // sample:svgicon
-func SVGIconDemo(c *ui.Context) {
+func SVGIconDemo() {
+	c := ui.Current()
 	t := c.Theme()
 	// 调用方自己解析的 SVG（例如来自资源文件），交给 ant.SVGIcon 渲染；
 	// 内置 antd 图标请直接用 ant.Icon(c, ant.IconCalendar, ant.IconSizeDIP(size))。
@@ -203,29 +213,37 @@ func SVGIconDemo(c *ui.Context) {
 	if err != nil {
 		return
 	}
-	col := ui.Column(c).FillWidth().Gap(t.Space(3))
+	// TODO(mygo 1.0): .Gap(t.Space(3)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+	col := ui.Column().Style(s.Width(s.Fill), s.Gap(t.Space(3)))
 	col.Children(func() {
 		// 尺寸：SVGIcon 返回 ui.Element，用 Width / Height（DIP）指定；默认跟随字号（1em）。
 		// 4 / 6 / 8 单位在标准密度下即 16 / 24 / 32 DIP，标签按实际尺寸显示。
 		sizes := []float32{t.Space(4), t.Space(6), t.Space(8)}
-		ui.Row(c).Gap(t.Space(4)).AlignItems(ui.End).Children(func() {
+		// TODO(mygo 1.0): .Gap(t.Space(4)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+		ui.Row().Style(s.Gap(t.Space(4)), s.Align(s.End)).Children(func() {
+			// TODO(mygo 1.0): this loop runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
 			for _, size := range sizes {
-				ui.Column(c).AlignItems(ui.Center).Gap(t.Space(1)).Children(func() {
-					ant.SVGIcon(c, svg).Width(size).Height(size)
-					ui.Textf(c, "%v DIP", size).TextColor(t.TextMuted).FontSize(t.Rem(0.86))
+				// TODO(mygo 1.0): .Gap(t.Space(1)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+				ui.Column().Style(s.Align(s.Center), s.Gap(t.Space(1))).Children(func() {
+					ant.SVGIcon(svg).Width(size).Height(size)
+					// TODO(mygo 1.0): .FontSize(t.Rem(0.86)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.FontSize(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+					ui.Textf("%v DIP", size).Style(s.TextColor(s.Palette.TextMuted), s.FontSize(t.Rem(0.86)))
 				})
 			}
 		})
 		// 颜色：SVG 内 stroke="currentColor"，跟随元素的 TextColor（默认正文色）。
 		colors := []struct {
 			label string
-			color ui.Color
-		}{{"正文色", t.Text}, {"主色", t.Accent}, {"危险色", t.Danger}}
-		ui.Row(c).Gap(t.Space(4)).AlignItems(ui.End).Children(func() {
+			color s.Color
+		}{{"正文色", s.Palette.Text}, {"主色", s.Palette.Accent}, {"危险色", s.Palette.Danger}}
+		// TODO(mygo 1.0): .Gap(t.Space(4)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+		ui.Row().Style(s.Gap(t.Space(4)), s.Align(s.End)).Children(func() {
 			for _, cl := range colors {
-				ui.Column(c).AlignItems(ui.Center).Gap(t.Space(1)).Children(func() {
-					ant.SVGIcon(c, svg).Width(t.Space(6)).Height(t.Space(6)).TextColor(cl.color)
-					ui.Text(c, cl.label).TextColor(t.TextMuted).FontSize(t.Rem(0.86))
+				// TODO(mygo 1.0): .Gap(t.Space(1)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+				ui.Column().Style(s.Align(s.Center), s.Gap(t.Space(1))).Children(func() {
+					ant.SVGIcon(svg).Width(t.Space(6)).Height(t.Space(6)).TextColor(cl.color)
+					// TODO(mygo 1.0): .FontSize(t.Rem(0.86)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.FontSize(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+					ui.Text(cl.label).Style(s.TextColor(s.Palette.TextMuted), s.FontSize(t.Rem(0.86)))
 				})
 			}
 		})
@@ -235,51 +253,55 @@ func SVGIconDemo(c *ui.Context) {
 // /sample
 
 // sample:bufferinput
-func BufferInputDemo(c *ui.Context) {
+func BufferInputDemo() {
+	c := ui.Current()
 	t := c.Theme()
 	// *ui.TextBuffer 为索引化文本（rope），适合大文档的局部编辑。
 	buf := ui.NewTextBuffer("package main\n\nfunc main() {}\n")
 	area := ui.NewTextBuffer("第一行\n第二行\n第三行\n")
-	ui.Column(c).FillWidth().Gap(t.Space(2)).Children(func() {
-		ant.TextInputBuffer(c, buf, ant.AllowClear()).FillWidth()
-		ant.TextAreaBuffer(c, area, ant.AllowClear()).FillWidth().Height(t.Space(20))
+	// TODO(mygo 1.0): .Gap(t.Space(2)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+	ui.Column().Style(s.Width(s.Fill), s.Gap(t.Space(2))).Children(func() {
+		ant.TextInputBuffer(buf, ant.AllowClear()).FillWidth()
+		ant.TextAreaBuffer(area, ant.AllowClear()).FillWidth().Height(t.Space(20))
 	})
 }
 
 // /sample
 
 // sample:findbar
-func FindBarDemo(c *ui.Context) {
+func FindBarDemo() {
 	// open 为 true 时显示查找栏；query 绑定输入框，匹配数与当前下标由调用方维护。
 	// 查询非空时才显示「当前 / 匹配数」（与原生一致），示例预置一个查询词。
-	host := ui.Column(c).FillWidth()
+	host := ui.Column().Style(s.Width(s.Fill))
+	// TODO(mygo 1.0): ui.Local is gone: make the state in the component with ui.NewSignal, and clean up with ui.OnCleanup
 	open := ui.Local(host, "ant.sample.findbar.open", func() bool { return true })
 	query := ui.Local(host, "ant.sample.findbar.query", func() string { return "report" })
 	cur := 0
 	host.Children(func() {
-		ant.FindBar(c, open, query, ant.FindBarMatches(3), ant.FindBarCurrent(&cur)).FillWidth()
+		ant.FindBar(open, query, ant.FindBarMatches(3), ant.FindBarCurrent(&cur)).FillWidth()
 	})
 }
 
 // /sample
 
 // sample:gridview
-func GridViewDemo(c *ui.Context) {
+func GridViewDemo() {
+	c := ui.Current()
 	t := c.Theme()
+	// TODO(mygo 1.0): ui.GridState is gone: GridView takes items, a key and a cell function; a grid of elements is a Box with s.Columns(…)
 	var st ui.GridState
 	// FillWidth：不给容器定宽时网格按内容宽（333px）硬分 12 列，瓦片会被
 	// 压成 17px 的细竖条、整行只占预览区 36%；铺满后由 minWidth 决定列数。
-	ui.Column(c).FillWidth().Gap(t.Space(2)).Children(func() {
+	// TODO(mygo 1.0): .Gap(t.Space(2)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+	ui.Column().Style(s.Width(s.Fill), s.Gap(t.Space(2))).Children(func() {
 		// 60 项：超过视口高度（40 单位）后出现纵向滚动条，才能看出虚拟滚动。
-		ant.GridView(c, &st, 60, func(i int) {
-			box := ui.Column(c).FillWidth().FillHeight().
-				Background(t.SurfaceHover).
-				Radius(t.Radius).
-				Center()
+		ant.GridView(&st, 60, func(i int) {
+			box := ui.Column().Style(s.Width(s.Fill), s.Height(s.Fill), s.Background(s.Palette.
+				SurfaceHover), s.Radius(t.Radius), s.Align(s.Center), s.Justify(s.Center))
 			box.Children(func() {
 				// 两位编号宽度稳定，不会因 10/11/12 多一位数字而折行，
 				// 避免瓦片高度参差。
-				ui.Textf(c, "%02d", i+1).TextColor(t.TextMuted).SingleLine()
+				ui.Textf("%02d", i+1).Style(s.TextColor(s.Palette.TextMuted), s.SingleLine(true))
 			})
 		}, ant.GridViewMinWidthDIP(t.Space(24)), ant.GridViewHeightDIP(t.Space(20))).FillWidth().Height(t.Space(40))
 	})
@@ -288,17 +310,18 @@ func GridViewDemo(c *ui.Context) {
 // /sample
 
 // sample:markdown
-func MarkdownDemo(c *ui.Context) {
+func MarkdownDemo() {
 	// MarkdownOnLink：点击正文中的链接时回调（示例中弹 Message 提示，不打开外部浏览器）。
-	ant.Markdown(c, "## 版本说明\n\n- 新增 `Toolbar` / `GridView`\n- 修正 **Select** 内边距\n\n> 详见 [MyGo 文档](https://github.com/egoist/mygo)\n",
-		ant.MarkdownOnLink(func(url string) { ant.Message(c, "打开链接："+url) }))
+	ant.Markdown("## 版本说明\n\n- 新增 `Toolbar` / `GridView`\n- 修正 **Select** 内边距\n\n> 详见 [MyGo 文档](https://github.com/egoist/mygo)\n",
+		ant.MarkdownOnLink(func(url string) { ant.Message("打开链接：" + url) }))
 }
 
 // /sample
 
 // sample:codeeditor
-func CodeEditorDemo(c *ui.Context) {
-	host := ui.Column(c).FillWidth()
+func CodeEditorDemo() {
+	host := ui.Column().Style(s.Width(s.Fill))
+	// TODO(mygo 1.0): ui.Local is gone: make the state in the component with ui.NewSignal, and clean up with ui.OnCleanup
 	st := ui.Local(host, "sample.codeeditor.state", func() editor.State {
 		buf := editor.NewBuffer("package main\n\nimport \"fmt\"\n\nfunc main() {\n\tfmt.Println(\"hello mygo\")\n}\n")
 		// 开启 Go 语法高亮（页面简介与示例描述都写了「语法高亮」）。
@@ -313,14 +336,15 @@ func CodeEditorDemo(c *ui.Context) {
 	host.Children(func() {
 		// 高度随内容自适应（FitContent）：写死高度在紧凑密度下会缩小而行高不变，
 		// 把收尾的 "}" 整行裁掉。
-		ant.CodeEditor(c, st).FillWidth()
+		ant.CodeEditor(st).FillWidth()
 	})
 }
 
 // /sample
 
 // sample:chartplot
-func ChartPlotDemo(c *ui.Context) {
+func ChartPlotDemo() {
+	c := ui.Current()
 	t := c.Theme()
 	axes := ant.ChartAxes{
 		Left: []ant.ChartTick{
@@ -335,11 +359,11 @@ func ChartPlotDemo(c *ui.Context) {
 			{At: 1.0, Value: 5, Label: "周六"},
 		},
 	}
-	ant.ChartPlot(c, axes, func(area ui.Element) {
+	ant.ChartPlot(axes, func(area ui.Element) {
 		area.Draw(func(p *ui.Painter, r ui.Rect) {
 			// 网格线（Painter.Line 只画水平/垂直线）。
 			for _, at := range []float32{0, 0.5, 1} {
-				p.Line(r.X, chart.Y(r, at), r.X+r.W, chart.Y(r, at), 1, t.Border)
+				p.Line(r.X, chart.Y(r, at), r.X+r.W, chart.Y(r, at), 1, s.Palette.Border)
 			}
 			// 折线用 StrokePolyline：Painter.Line 不支持斜线，直接连点会被
 			// 画成外接矩形的一条边。
@@ -350,7 +374,7 @@ func ChartPlotDemo(c *ui.Context) {
 				{chart.X(r, 0.6), chart.Y(r, 0.75)},
 				{chart.X(r, 0.8), chart.Y(r, 0.55)},
 				{chart.X(r, 1.0), chart.Y(r, 0.9)},
-			}, 2, t.Accent)
+			}, 2, s.Palette.Accent)
 		})
 	}).Height(t.Space(45)).Width(t.Space(90)).Gap(t.Space(3))
 }
@@ -358,9 +382,11 @@ func ChartPlotDemo(c *ui.Context) {
 // /sample
 
 // sample:richtexteditor
-func RichTextEditorDemo(c *ui.Context) {
+func RichTextEditorDemo() {
+	c := ui.Current()
 	t := c.Theme()
-	host := ui.Column(c).FillWidth()
+	host := ui.Column().Style(s.Width(s.Fill))
+	// TODO(mygo 1.0): ui.Local is gone: make the state in the component with ui.NewSignal, and clean up with ui.OnCleanup
 	doc := ui.Local(host, "sample.richtext.doc", func() richtext.Document {
 		text := richtext.Text{}
 		text = text.Append("富文本示例\n", richtext.Attributes{Weight: 700})
@@ -368,7 +394,7 @@ func RichTextEditorDemo(c *ui.Context) {
 		return *richtext.NewDocument(text)
 	})
 	host.Children(func() {
-		ant.RichTextEditor(c, doc, ant.RichTextEditorOptions{ReadOnly: true}).
+		ant.RichTextEditor(doc, ant.RichTextEditorOptions{ReadOnly: true}).
 			Height(t.Space(24)).FillWidth()
 	})
 }
@@ -376,13 +402,16 @@ func RichTextEditorDemo(c *ui.Context) {
 // /sample
 
 // sample:remoteimage
-func RemoteImageDemo(c *ui.Context) {
+func RemoteImageDemo() {
+	c := ui.Current()
 	t := c.Theme()
-	ui.Row(c).Gap(t.Space(3)).AlignItems(ui.Center).Children(func() {
-		ant.RemoteImage(c, RemoteImageURL,
+	// TODO(mygo 1.0): .Gap(t.Space(3)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+	ui.Row().Style(s.Gap(t.Space(3)), s.Align(s.Center)).Children(func() {
+		ant.RemoteImage(RemoteImageURL,
 			ant.RemoteImageOptions{MaxSide: 128}).
 			Width(t.Space(16)).Height(t.Space(16)).Radius(t.Space(8))
-		ui.Text(c, "网络图片：占位图加载完成后淡入").TextColor(t.TextMuted).FontSize(t.Rem(0.86))
+		// TODO(mygo 1.0): .FontSize(t.Rem(0.86)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.FontSize(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+		ui.Text("网络图片：占位图加载完成后淡入").Style(s.TextColor(s.Palette.TextMuted), s.FontSize(t.Rem(0.86)))
 	})
 }
 
@@ -393,9 +422,11 @@ func RemoteImageDemo(c *ui.Context) {
 var RemoteImageURL = "https://avatars.githubusercontent.com/u/15365329?v=4"
 
 // sample:backforward
-func BackForwardDemo(c *ui.Context) {
-	col := ui.Column(c).FillWidth()
+func BackForwardDemo() {
+	c := ui.Current()
+	col := ui.Column().Style(s.Width(s.Fill))
 	// 路由由调用方持有；BackButton / ForwardButton 操作它的历史栈。
+	// TODO(mygo 1.0): ui.Local is gone: make the state in the component with ui.NewSignal, and clean up with ui.OnCleanup
 	rt := ui.Local(col, "ant.sample.native.router", func() *ui.Router {
 		r := ui.NewRouter("/")
 		r.Push("/inbox")
@@ -403,10 +434,11 @@ func BackForwardDemo(c *ui.Context) {
 		return r
 	})
 	col.Children(func() {
-		ui.Row(c).Gap(c.Theme().Space(2)).AlignItems(ui.Center).Children(func() {
-			ant.BackButton(c, *rt)
-			ant.ForwardButton(c, *rt)
-			ant.TextMuted(c, "当前位置："+(*rt).Location())
+		// TODO(mygo 1.0): .Gap(c.Theme().Space(2)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+		ui.Row().Style(s.Gap(c.Theme().Space(2)), s.Align(s.Center)).Children(func() {
+			ant.BackButton(*rt)
+			ant.ForwardButton(*rt)
+			ant.TextMuted("当前位置：" + (*rt).Location())
 		})
 	})
 }
@@ -414,8 +446,10 @@ func BackForwardDemo(c *ui.Context) {
 // /sample
 
 // sample:diffview
-func DiffViewDemo(c *ui.Context) {
-	col := ui.Column(c).FillWidth()
+func DiffViewDemo() {
+	c := ui.Current()
+	col := ui.Column().Style(s.Width(s.Fill))
+	// TODO(mygo 1.0): ui.Local is gone: make the state in the component with ui.NewSignal, and clean up with ui.OnCleanup
 	st := ui.Local(col, "ant.sample.native.diff", func() *ant.DiffViewState {
 		return &ant.DiffViewState{
 			Old: editor.NewBuffer("const port = 8080\n// TODO: read from env\n"),
@@ -423,19 +457,22 @@ func DiffViewDemo(c *ui.Context) {
 		}
 	})
 	col.Children(func() {
-		ant.DiffView(c, *st).Height(c.Theme().Space(24))
+		ant.DiffView(*st).Height(c.Theme().Space(24))
 	})
 }
 
 // /sample
 
 // sample:scrollboth
-func ScrollBothDemo(c *ui.Context) {
+func ScrollBothDemo() {
+	c := ui.Current()
 	t := c.Theme()
 	// 内容比视口更宽、更高，两个方向都出现滚动条。
-	ant.ScrollBoth(c).Height(t.Space(22)).Children(func() {
-		ui.Box(c).Size(t.Space(80), t.Space(40)).Background(t.SurfaceHover).Children(func() {
-			ui.Text(c, "双向滚动区域").Padding(t.Space(4))
+	ant.ScrollBoth().Height(t.Space(22)).Children(func() {
+		// TODO(mygo 1.0): .Size(t.Space(80)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Width(func() … {…}), s.Height(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+		ui.Box().Style(s.Width(t.Space(80)), s.Height(t.Space(40)), s.Background(s.Palette.SurfaceHover)).Children(func() {
+			// TODO(mygo 1.0): .Padding(t.Space(4)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Padding(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+			ui.Text("双向滚动区域").Style(s.Padding(t.Space(4)))
 		})
 	})
 }
@@ -443,24 +480,27 @@ func ScrollBothDemo(c *ui.Context) {
 // /sample
 
 // sample:markdownsyntax
-func MarkdownSyntaxDemo(c *ui.Context) {
+func MarkdownSyntaxDemo() {
 	// 显式指定扩展：只开表格与删除线。默认 parser.Default 已含 GFM（表格、
 	// 任务列表等）+ 脚注 + 数学 + 告示 + 提及 + 引用，比这里更宽。
-	ant.Markdown(c, "| 控件 | 状态 |\n| --- | --- |\n| Button | 完成 |\n| Table | 完成 |\n\n~~已废弃~~",
+	ant.Markdown("| 控件 | 状态 |\n| --- | --- |\n| Button | 完成 |\n| Table | 完成 |\n\n~~已废弃~~",
 		ant.MarkdownSyntax(parser.ExtTables|parser.ExtStrikethrough))
 }
 
 // /sample
 
 // sample:meterrange
-func MeterRangeDemo(c *ui.Context) {
+func MeterRangeDemo() {
 	// 不加水平内边距：电平条左右边缘与同页其它示例的边线对齐；Gap 让数值说明与条拉开。
-	col := ui.Column(c).FillWidth().Gap(c.Theme().Space(1))
+	c := ui.Current()
+	// TODO(mygo 1.0): .Gap(c.Theme().Space(1)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+	col := ui.Column().Style(s.Width(s.Fill), s.Gap(c.Theme().Space(1)))
+	// TODO(mygo 1.0): ui.Local is gone: make the state in the component with ui.NewSignal, and clean up with ui.OnCleanup
 	v := ui.Local(col, "ant.sample.native.meterrange", func() float64 { return 160 })
 	col.Children(func() {
-		ant.Meter(c, *v, ant.MeterRange(0, 200), ant.MeterLevels(&ui.MeterLevels{Warning: 120, Critical: 180}))
+		ant.Meter(*v, ant.MeterRange(0, 200), ant.MeterLevels(&ui.MeterLevels{Warning: 120, Critical: 180}))
 		// 量程放宽到 200 后，160 落在警告区而非顶满；下方标出当前值 / 量程。
-		ui.Textf(c, "%v / 200", *v).TextColor(c.Theme().TextMuted)
+		ui.Textf("%v / 200", *v).Style(s.TextColor(s.Palette.TextMuted))
 	})
 }
 

@@ -5,6 +5,7 @@ import (
 	"testing"
 	"time"
 
+	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 
 	"github.com/lishuangquan1987/mygo-antdesign/ant"
@@ -12,12 +13,12 @@ import (
 
 func TestDrawerOpensAndCloses(t *testing.T) {
 	open := false
-	view := func(c *ui.Context) {
-		ant.Apply(c, ant.Light())
-		ant.Button(c, "打开抽屉", ant.Primary(),
+	view := func() {
+		ant.Apply(ant.Light())
+		ant.Button("打开抽屉", ant.Primary(),
 			ant.OnClick(func() { open = true }))
-		ant.Drawer(c, &open, "设置", func() {
-			ant.Paragraph(c, "抽屉内容")
+		ant.Drawer(&open, "设置", func() {
+			ant.Paragraph("抽屉内容")
 		})
 	}
 	tt := ui.NewTester(view, 640, 400)
@@ -45,13 +46,13 @@ func TestDrawerOpensAndCloses(t *testing.T) {
 }
 
 func TestProgressCircle(t *testing.T) {
-	view := func(c *ui.Context) {
-		ant.Apply(c, ant.Light())
-		row := ui.Row(c).Gap(16).AlignItems(ui.Center)
+	view := func() {
+		ant.Apply(ant.Light())
+		row := ui.Row().Style(s.Gap(16), s.Align(s.Center))
 		row.Children(func() {
-			ant.ProgressCircle(c, 68)
-			ant.ProgressCircle(c, 100, ant.ProgressStatus(ant.StatusSuccess))
-			ant.ProgressCircle(c, 30, ant.ProgressStatus(ant.StatusError))
+			ant.ProgressCircle(68)
+			ant.ProgressCircle(100, ant.ProgressStatus(ant.StatusSuccess))
+			ant.ProgressCircle(30, ant.ProgressStatus(ant.StatusError))
 		})
 	}
 	tt := ui.NewTester(view, 420, 180)
@@ -69,17 +70,17 @@ func TestProgressCircle(t *testing.T) {
 
 func TestImageAndColorPickerRender(t *testing.T) {
 	img := ui.NewBitmap(image.NewRGBA(image.Rect(0, 0, 8, 8)))
-	color := ui.Hex("#1677ff")
-	view := func(c *ui.Context) {
-		ant.Apply(c, ant.Light())
-		row := ui.Row(c).Gap(16).AlignItems(ui.Center)
+	color := s.Hex("#1677ff")
+	view := func() {
+		ant.Apply(ant.Light())
+		row := ui.Row().Style(s.Gap(16), s.Align(s.Center))
 		row.Children(func() {
-			ant.Image(c, img, ant.ImageWidth(8))
-			ant.ColorPicker(c, &color)
-			ant.ColorPanel(c, &color)
-			ant.Toggle(c, new(bool), "B")
-			ant.Affix(c, func() {
-				ant.Paragraph(c, "固钉内容")
+			ant.Image(img, ant.ImageWidth(8))
+			ant.ColorPicker(&color)
+			ant.ColorPanel(&color)
+			ant.Toggle(new(bool), "B")
+			ant.Affix(func() {
+				ant.Paragraph("固钉内容")
 			}, ant.AffixTopDIP(4))
 		})
 	}
@@ -98,9 +99,9 @@ func TestIconImageSourcePreview(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	view := func(c *ui.Context) {
-		ant.Apply(c, ant.Light())
-		ant.Image(c, svg, ant.ImageWidth(6))
+	view := func() {
+		ant.Apply(ant.Light())
+		ant.Image(svg, ant.ImageWidth(6))
 	}
 	tt := ui.NewTester(view, 320, 200)
 	tt.Frame()
@@ -112,9 +113,9 @@ func TestIconImageSourcePreview(t *testing.T) {
 func TestImagePreviewToolbar(t *testing.T) {
 	// 打开预览后应出现工具条（缩小/放大/旋转/重置），点击工具不 panic。
 	src := ui.NewBitmap(image.NewRGBA(image.Rect(0, 0, 64, 64)))
-	view := func(c *ui.Context) {
-		ant.Apply(c, ant.Light())
-		ant.Image(c, src, ant.ImagePreview(true))
+	view := func() {
+		ant.Apply(ant.Light())
+		ant.Image(src, ant.ImagePreview(true))
 	}
 	tt := ui.NewTester(view, 480, 360)
 	tt.Frame()

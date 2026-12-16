@@ -13,9 +13,9 @@ import (
 func TestKeyboardSelect(t *testing.T) {
 	sel := ""
 	changed := 0
-	view := func(c *ui.Context) {
-		ant.Apply(c, ant.Light())
-		ant.Select(c, &sel, []string{"北京", "上海", "广州"}, ant.OnChange(func() { changed++ }))
+	view := func() {
+		ant.Apply(ant.Light())
+		ant.Select(&sel, []string{"北京", "上海", "广州"}, ant.OnChange(func() { changed++ }))
 	}
 	tt := ui.NewTester(view, 320, 240)
 	tt.Frame()
@@ -55,9 +55,9 @@ func TestKeyboardSelect(t *testing.T) {
 // TestKeyboardCombobox 键入过滤 + Enter 选定候选。
 func TestKeyboardCombobox(t *testing.T) {
 	sel := ""
-	view := func(c *ui.Context) {
-		ant.Apply(c, ant.Light())
-		ant.Combobox(c, &sel, []string{"上海", "北京", "广州"})
+	view := func() {
+		ant.Apply(ant.Light())
+		ant.Combobox(&sel, []string{"上海", "北京", "广州"})
 	}
 	tt := ui.NewTester(view, 320, 240)
 	tt.Frame()

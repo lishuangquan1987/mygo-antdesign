@@ -1,6 +1,7 @@
 package ant
 
 import (
+	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 
 	"github.com/lishuangquan1987/mygo-antdesign/internal"
@@ -75,7 +76,8 @@ func CollapseOnChange(fn func(open []string)) CollapseOption {
 //	    {Header: "基础设置", Content: func() { ... }},
 //	    {Header: "高级设置", Content: func() { ... }},
 //	}, ant.CollapseAccordion())
-func Collapse(c *ui.Context, items []CollapseItem, opts ...CollapseOption) ui.Element {
+func Collapse(items []CollapseItem, opts ...CollapseOption) ui.Element {
+	c := ui.Current()
 	cfg := &collapseConfig{}
 	for _, o := range opts {
 		if o != nil {
@@ -87,13 +89,18 @@ func Collapse(c *ui.Context, items []CollapseItem, opts ...CollapseOption) ui.El
 	// 圆角用 antd radiusLG（8px）并裁掉子项的方形底色：面板首/末项的
 	// 头部与内容区各自画 Surface 底色，不裁剪会把外框圆角吃掉、四角变直角。
 	radius := internal.ControlRadius(t, Large) // antd collapsePanelBorderRadius = borderRadiusLG（8）
-	host := ui.Column(c).FillWidth().
-		Border(1, t.Border).Radius(radius).Background(t.Surface).
+	// TODO(mygo 1.0): ClipInset is an attribute now: s.ClipInset(s.Inset{Top, Right, Bottom, Left})
+	host := ui.Column().Style(s.Width(s.Fill), s.BorderWidth(1), s.BorderColor(s.Palette.
+		Border), s.Radius(radius), s.Background(s.Palette.
+		Surface)).
 		ClipInset(0, 0, 0, 0, radius)
 	if cfg.ghost {
-		host.Border(1, ui.Transparent).Background(ui.Transparent)
+		// TODO(mygo 1.0): .Background is an attribute now: put s.Background(…) in the element's Style, given a signal or a function of the state
+		// TODO(mygo 1.0): .Border is an attribute now: put s.BorderWidth(…), s.BorderColor(…) in the element's Style, given a signal or a function of the state
+		host.Border(1, s.Transparent).Background(s.Transparent)
 	}
 	// 非受控：展开集存元素局部状态；受控：读写调用方的 Key 列表。
+	// TODO(mygo 1.0): ui.Local is gone: make the state in the component with ui.NewSignal, and clean up with ui.OnCleanup
 	local := ui.Local(host, "ant.collapse.open", func() map[string]bool {
 		m := make(map[string]bool, len(items))
 		for _, it := range items {
@@ -147,33 +154,37 @@ func Collapse(c *ui.Context, items []CollapseItem, opts ...CollapseOption) ui.El
 		for i, it := range items {
 			if i > 0 && !cfg.ghost {
 				// 项之间的分隔线（1px，从主题单位派生）；ghost 模式不画。
-				line := ui.Box(c).FillWidth().Height(t.Space(1) / 4).Background(t.Border)
+				// TODO(mygo 1.0): .Height(t.Space(1) / 4) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Height(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+				line := ui.Box().Style(s.Width(s.Fill), s.Height(t.Space(1)/4), s.Background(s.Palette.Border))
 				line.Children(func() {})
 			}
 			opened := isOpen(it.key())
 			// 头部：内边距 12px 16px（antd headerPadding）、colorFillAlter 底色、
 			// 文字常规字重、左侧 12px 展开箭头（antd expandIconPosition="start"）。
-			head := ui.ButtonBase(c).FillWidth().
-				Padding(t.Space(3), t.Space(4)).
-				Background(internal.FillAlter(t))
+			// TODO(mygo 1.0): .Padding(t.Space(3)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Padding(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+			head := ui.ButtonBase().Style(s.Width(s.Fill), s.Padding(t.Space(3), t.Space(4)), s.Background(internal.FillAlter(t)))
 			if cfg.ghost {
-				head.Background(ui.Transparent)
+				// TODO(mygo 1.0): .Background is an attribute now: put s.Background(…) in the element's Style, given a signal or a function of the state
+				head.Background(s.Transparent)
 			}
+			// TODO(mygo 1.0): Hovered() is gone: style the hover with s.Hover(…), or follow it with .OnHover(func(in bool) { … })
 			if head.Hovered() {
+				// TODO(mygo 1.0): .Background is an attribute now: put s.Background(…) in the element's Style, given a signal or a function of the state
 				head.Background(internal.FillSecondary(t))
 			}
 			head.Children(func() {
-				row := ui.Row(c).FillWidth().AlignItems(ui.Center).Gap(t.Space(2))
+				// TODO(mygo 1.0): .Gap(t.Space(2)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+				row := ui.Row().Style(s.Width(s.Fill), s.Align(s.Center), s.Gap(t.Space(2)))
 				row.Children(func() {
 					arrow := Right
 					if opened {
 						arrow = Down
 					}
-					Icon(c, arrow, IconSizeDIP(t.Space(3)), IconColor(t.Text))
-					ui.Text(c, it.Header).TextColor(t.Text).FontSize(t.FontSize)
+					Icon(arrow, IconSizeDIP(t.Space(3)), IconColor(s.Palette.Text))
+					ui.Text(it.Header).Style(s.TextColor(s.Palette.Text), s.FontSize(t.FontSize))
 				})
 			})
-			if head.Clicked() {
+			head.OnClick(func() {
 				setOpen(it.key(), !opened)
 				if !opened && cfg.accordion {
 					for _, other := range items {
@@ -182,12 +193,15 @@ func Collapse(c *ui.Context, items []CollapseItem, opts ...CollapseOption) ui.El
 						}
 					}
 				}
-			}
+			})
+			// TODO(mygo 1.0): this if runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
 			if opened && it.Content != nil {
-				body := ui.Column(c).FillWidth().Padding(t.Space(4)).Border(1, t.Border).BorderWidth(1, 0, 0, 0). // antd .ant-collapse-panel：内容区顶部 1px colorBorder 与头部分隔
-																	Background(t.Surface)
+				// TODO(mygo 1.0): .Padding(t.Space(4)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Padding(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+				body := ui.Column().Style(s.Width(s.Fill), s.Padding(t.Space(4)), s.BorderWidth(1), s.BorderWidth(1, 0, 0, 0), s.BorderColor(s.Palette.Border), s.Background(s.Palette.
+					Surface))
 				body.Children(it.Content)
 				if cfg.ghost {
+					// TODO(mygo 1.0): .BorderWidth is an attribute now: put s.BorderWidth(…) in the element's Style, given a signal or a function of the state
 					body.BorderWidth(0, 0, 0, 0) // ghost 无边框
 				}
 			}

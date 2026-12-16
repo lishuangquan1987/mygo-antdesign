@@ -1,6 +1,7 @@
 package ant
 
 import (
+	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 
 	"github.com/lishuangquan1987/mygo-antdesign/internal"
@@ -12,16 +13,16 @@ import (
 //
 // buttonPalette 是一种按钮形态在各交互状态下的颜色组合。
 type buttonPalette struct {
-	Bg, BgHover, BgPressed             ui.Color
-	Fg, FgHover, FgPressed             ui.Color
-	Border, BorderHover, BorderPressed ui.Color
+	Bg, BgHover, BgPressed             s.Color
+	Fg, FgHover, FgPressed             s.Color
+	Border, BorderHover, BorderPressed s.Color
 	BorderWidth                        float32
 	Dashed                             bool
 }
 
 // buttonBaseColor 解析 antd color 属性：default 无主色（hasBase=false），
 // primary / danger 取主题语义色，预设色取当前主题色板的基色。
-func buttonBaseColor(t *ui.Theme, color string) (base ui.Color, hasBase bool) {
+func buttonBaseColor(t *ui.Theme, color string) (base s.Color, hasBase bool) {
 	switch color {
 	case "primary":
 		return t.Accent, true
@@ -36,7 +37,7 @@ func buttonBaseColor(t *ui.Theme, color string) (base ui.Color, hasBase bool) {
 	case "magenta":
 		return PresetColor(t, PresetMagenta), true
 	}
-	return ui.Color{}, false
+	return s.Color{}, false
 }
 
 // isUnBorderedVariant 文字 / 链接变体（antd isUnBorderedButtonVariant）：
@@ -64,12 +65,12 @@ func buttonPalette2(t *ui.Theme, variant, color string, ghost bool) buttonPalett
 	if hasBase && ghost {
 		// 彩色幽灵：outlined 规则，底色透明。
 		p = buttonPalette2(t, "outlined", color, false)
-		p.Bg, p.BgHover, p.BgPressed = ui.Transparent, ui.Transparent, ui.Transparent
+		p.Bg, p.BgHover, p.BgPressed = s.Transparent, s.Transparent, s.Transparent
 		return p
 	}
 	if ghost {
 		// 默认色幽灵：白字白描边（defaultGhostColor = colorBgContainer）。
-		p.Bg, p.BgHover, p.BgPressed = ui.Transparent, ui.Transparent, ui.Transparent
+		p.Bg, p.BgHover, p.BgPressed = s.Transparent, s.Transparent, s.Transparent
 		p.Fg, p.FgHover, p.FgPressed = t.Surface, t.Surface, t.Surface
 		p.Border, p.BorderHover, p.BorderPressed = t.Surface, t.Surface, t.Surface
 		p.BorderWidth = 1
@@ -107,16 +108,16 @@ func buttonPalette2(t *ui.Theme, variant, color string, ghost bool) buttonPalett
 	case "text":
 		if !hasBase {
 			// 默认文字按钮：悬浮 colorFillTertiary、按下 colorFill，文字不变。
-			p.Bg, p.BgHover, p.BgPressed = ui.Transparent, internal.FillTertiary(t), internal.Fill(t)
+			p.Bg, p.BgHover, p.BgPressed = s.Transparent, internal.FillTertiary(t), internal.Fill(t)
 			p.Fg, p.FgHover, p.FgPressed = t.Text, t.Text, t.Text
 		} else {
-			p.Bg, p.BgHover, p.BgPressed = ui.Transparent, BgColor(t, base), BorderColor(t, base)
+			p.Bg, p.BgHover, p.BgPressed = s.Transparent, BgColor(t, base), BorderColor(t, base)
 			p.Fg, p.FgHover, p.FgPressed = base, HoverColor(t, base), ActiveColor(t, base)
 		}
 		p.BorderWidth = 0
 
 	case "link":
-		p.Bg, p.BgHover, p.BgPressed = ui.Transparent, ui.Transparent, ui.Transparent
+		p.Bg, p.BgHover, p.BgPressed = s.Transparent, s.Transparent, s.Transparent
 		if !hasBase {
 			// 默认链接取 colorLink 三态：colorLink / colorLinkHover（色板 4）/ colorLinkActive。
 			p.Fg, p.FgHover, p.FgPressed = t.Accent, HoverLightColor(t, t.Accent), ActiveColor(t, t.Accent)
@@ -149,7 +150,7 @@ func buttonDisabled(t *ui.Theme, variant string) buttonPalette {
 	bg, fg, border := internal.FillDisabled(t), internal.TextDisabled(t), t.Border
 	switch variant {
 	case "text", "link":
-		bg, border = ui.Transparent, ui.Transparent
+		bg, border = s.Transparent, s.Transparent
 		p.BorderWidth = 0
 	case "filled":
 		border = bg

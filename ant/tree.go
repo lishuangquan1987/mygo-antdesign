@@ -1,6 +1,7 @@
 package ant
 
 import (
+	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 
 	"github.com/lishuangquan1987/mygo-antdesign/internal"
@@ -60,15 +61,16 @@ func TreeAllExpanded(open *bool) TreeOption {
 //	ant.Tree(c, []ant.TreeNode{
 //	    {Label: "src", Children: []ant.TreeNode{{Label: "main.go"}}},
 //	}, ant.TreeSelected(&app.key), ant.TreeOnSelect(func(key string) { app.open(key) }))
-func Tree(c *ui.Context, nodes []TreeNode, opts ...TreeOption) ui.Element {
+func Tree(nodes []TreeNode, opts ...TreeOption) ui.Element {
 	cfg := &treeConfig{}
 	for _, o := range opts {
 		if o != nil {
 			o(cfg)
 		}
 	}
-	host := ui.Column(c).FillWidth()
+	host := ui.Column().Style(s.Width(s.Fill))
 	// 分支展开状态跨帧持久（Key → 展开指针）。
+	// TODO(mygo 1.0): ui.Local is gone: make the state in the component with ui.NewSignal, and clean up with ui.OnCleanup
 	opens := ui.Local(host, "ant.tree.opens", func() map[string]*bool {
 		return map[string]*bool{}
 	})
@@ -76,13 +78,14 @@ func Tree(c *ui.Context, nodes []TreeNode, opts ...TreeOption) ui.Element {
 		cfg.selected = ui.Local(host, "ant.tree.selected", func() string { return "" })
 	}
 	host.Children(func() {
-		buildTreeNodes(c, nodes, cfg, *opens, 0)
+		buildTreeNodes(nodes, cfg, *opens, 0)
 	})
 	return host
 }
 
 // buildTreeNodes 递归构建节点：分支展开状态由 opens 跨帧持有。
-func buildTreeNodes(c *ui.Context, nodes []TreeNode, cfg *treeConfig, opens map[string]*bool, depth int) {
+func buildTreeNodes(nodes []TreeNode, cfg *treeConfig, opens map[string]*bool, depth int) {
+	c := ui.Current()
 	t := c.Theme()
 	for _, n := range nodes {
 		key := n.Key
@@ -90,24 +93,22 @@ func buildTreeNodes(c *ui.Context, nodes []TreeNode, cfg *treeConfig, opens map[
 			key = n.Label
 		}
 		branch := len(n.Children) > 0
-		row := ui.ButtonBase(c).FillWidth().
-			Height(t.Space(7)). // antd 节点高 28
-			Padding(0, internal.InputPaddingX(t, Small)).
-			PaddingStart(t.Space(6) * float32(depth)).
-			Radius(t.Radius).
-			Justify(ui.Start).
-			Gap(t.Space(1)).
-			AlignItems(ui.Center).
+		// TODO(mygo 1.0): .Height(t.Space(7)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Height(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+		// TODO(mygo 1.0): .PaddingStart(t.Space(6) * float32(depth)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.PaddingStart(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+		// TODO(mygo 1.0): .Gap(t.Space(1)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+		row := ui.ButtonBase().Style(s.Width(s.Fill), s.Height(t.Space(7)), s.Padding(0, internal.InputPaddingX(t, Small)), s.PaddingStart(t.Space(6)*float32(depth)), s.Radius(t.Radius), s.Justify(s.Start), s.Gap(t.Space(1)), s.Align(s.Center)).
 			Label(n.Label)
 		chosen := *cfg.selected == key
-		fg := t.Text
+		fg := s.Palette.Text
+		// TODO(mygo 1.0): Hovered() is gone: style the hover with s.Hover(…), or follow it with .OnHover(func(in bool) { … })
 		if row.Hovered() && !chosen {
+			// TODO(mygo 1.0): .Background is an attribute now: put s.Background(…) in the element's Style, given a signal or a function of the state
 			row.Background(internal.FillSecondary(t))
 		}
 		if chosen {
 			// antd 6.7.2：选中节点文字为 colorText（nodeSelectedColor），不是主色；
 			// 主色文字 + 浅底是 antd 4 的样式。
-			fg = t.Text
+			fg = s.Palette.Text
 		}
 		row.Children(func() {
 			// 展开箭头：分支有，叶子留空占位对齐。
@@ -118,25 +119,31 @@ func buildTreeNodes(c *ui.Context, nodes []TreeNode, cfg *treeConfig, opens map[
 				}
 				// switcher 占位 24px（antd switcherSize = controlHeightSM），根节点标题因此
 				// 从 24 + 4（间距）+ 8（标题内边距）= 36px 起，与 antd 一致。
-				ui.Box(c).Width(t.Space(6)).Children(func() {
-					Icon(c, arrow, IconSizeDIP(t.Space(3)), IconColor(internal.TextTertiary(t)))
+				// TODO(mygo 1.0): .Width(t.Space(6)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Width(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+				ui.Box().Style(s.Width(t.Space(6))).Children(func() {
+					Icon(arrow, IconSizeDIP(t.Space(3)), IconColor(internal.TextTertiary(t)))
 				})
 			} else {
-				ui.Box(c).Width(t.Space(6)) // 叶子的 switcher 占位，与分支同宽
+				// TODO(mygo 1.0): .Width(t.Space(6)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Width(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+				ui.Box().Style(s.Width(t.Space(6))) // 叶子的 switcher 占位，与分支同宽
 			}
 			// antd 默认（非 blockNode）：选中底色只包住标题（padding 0 4px、圆角 6 的胶囊），
 			// 整行只做悬停提亮。
-			title := ui.Row(c).MinHeight(t.Space(6)).Padding(0, t.Space(2)).Radius(t.Radius).AlignItems(ui.Center).Children(func() {
+			// TODO(mygo 1.0): .MinHeight(t.Space(6)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.MinHeight(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+			// TODO(mygo 1.0): .Padding(t.Space(2)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Padding(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+			title := ui.Row().Style(s.MinHeight(t.Space(6)), s.Padding(0, t.Space(2)), s.Radius(t.Radius), s.Align(s.Center)).Children(func() {
 				// antd node-content-wrapper：minHeight 24、paddingInline 8（此前胶囊只有
 				// 文字高、内边距 4，又瘦又贴字）。
-				ui.Text(c, n.Label).TextColor(fg).FontSize(t.FontSize).SingleLine()
+				ui.Text(n.Label).Style(s.TextColor(fg), s.FontSize(t.FontSize), s.SingleLine(true))
 			})
 			if chosen {
+				// TODO(mygo 1.0): .Background is an attribute now: put s.Background(…) in the element's Style, given a signal or a function of the state
 				title.Background(SelectionBg(t))
 			}
 		})
 		// 点击：分支切换展开（受控模式除外），并触发选中回调。
-		if row.Clicked() {
+		// TODO(mygo 1.0): this handler changes *cfg.selected, which the view now reads once: keep it in a signal (ui.NewSignal) and give the elements showing it the signal or a function
+		row.OnClick(func() {
 			if branch && cfg.controlled == nil {
 				p := branchOpen(opens, key, cfg.defaultExpand, nil)
 				*p = !*p
@@ -145,9 +152,9 @@ func buildTreeNodes(c *ui.Context, nodes []TreeNode, cfg *treeConfig, opens map[
 			if cfg.onSelect != nil {
 				cfg.onSelect(key)
 			}
-		}
+		})
 		if branch && *branchOpen(opens, key, cfg.defaultExpand, cfg.controlled) {
-			buildTreeNodes(c, n.Children, cfg, opens, depth+1)
+			buildTreeNodes(n.Children, cfg, opens, depth+1)
 		}
 	}
 }

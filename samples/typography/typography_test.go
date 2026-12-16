@@ -70,9 +70,9 @@ func TestDemoViewsRenderAllThemes(t *testing.T) {
 			} {
 				token := tk
 				v := s.View
-				tt := ui.NewTester(func(c *ui.Context) {
-					ant.Apply(c, token)
-					v(c)
+				tt := ui.NewTester(func() {
+					ant.Apply(token)
+					v()
 				}, 480, 240)
 				tt.Frame()
 				if tt.FramePending() {

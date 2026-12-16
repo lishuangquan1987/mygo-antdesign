@@ -3,6 +3,7 @@ package ant
 import (
 	"testing"
 
+	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 )
 
@@ -28,7 +29,7 @@ func TestScaleOfIsThemeInstanceIndependent(t *testing.T) {
 	if d == sa {
 		t.Fatal("暗色主题应查到暗色色板")
 	}
-	if _, ok := scaleOf(a, ui.Hex("#123456")); ok {
+	if _, ok := scaleOf(a, s.Hex("#123456")); ok {
 		t.Fatal("非官方色板的颜色不应命中索引")
 	}
 	if sa.Hover != HoverColor(a, base) {

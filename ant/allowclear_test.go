@@ -3,6 +3,7 @@ package ant_test
 import (
 	"testing"
 
+	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 
 	"github.com/lishuangquan1987/mygo-antdesign/ant"
@@ -15,12 +16,12 @@ import (
 func TestInputFamilyClearAlwaysVisible(t *testing.T) {
 	clearText := ant.DefaultLocale().Clear
 	name, bio, num := "张三", "多行内容", 42.0
-	view := func(c *ui.Context) {
-		ant.Apply(c, ant.Light())
-		ui.Column(c).Padding(20).Gap(12).Children(func() {
-			ant.TextInput(c, &name, ant.AllowClear())
-			ant.TextArea(c, &bio, ant.AllowClear())
-			ant.NumberInput(c, &num, ant.AllowClear())
+	view := func() {
+		ant.Apply(ant.Light())
+		ui.Column().Style(s.Padding(20), s.Gap(12)).Children(func() {
+			ant.TextInput(&name, ant.AllowClear())
+			ant.TextArea(&bio, ant.AllowClear())
+			ant.NumberInput(&num, ant.AllowClear())
 		})
 	}
 	tt := ui.NewTester(view, 320, 220)
@@ -75,38 +76,38 @@ func TestSelectFamilyClearOnTouch(t *testing.T) {
 	builds := []struct {
 		name  string
 		clear string
-		build func(c *ui.Context) ui.Element
+		build func() ui.Element
 	}{
-		{"Select", loc.ClearSelect, func(c *ui.Context) ui.Element {
+		{"Select", loc.ClearSelect, func() ui.Element {
 			city := "北京"
-			return ant.Select(c, &city, []string{"北京", "上海"}, ant.AllowClear())
+			return ant.Select(&city, []string{"北京", "上海"}, ant.AllowClear())
 		}},
-		{"SelectMulti", loc.ClearSelect, func(c *ui.Context) ui.Element {
+		{"SelectMulti", loc.ClearSelect, func() ui.Element {
 			tags := []string{"北京"}
-			return ant.SelectMulti(c, &tags, []string{"北京", "上海"}, ant.AllowClear())
+			return ant.SelectMulti(&tags, []string{"北京", "上海"}, ant.AllowClear())
 		}},
-		{"SelectSearch", loc.Clear, func(c *ui.Context) ui.Element {
+		{"SelectSearch", loc.Clear, func() ui.Element {
 			query := "北京"
-			return ant.SelectSearch(c, &query, []string{"北京", "上海"}, ant.AllowClear())
+			return ant.SelectSearch(&query, []string{"北京", "上海"}, ant.AllowClear())
 		}},
-		{"Combobox", loc.Clear, func(c *ui.Context) ui.Element {
+		{"Combobox", loc.Clear, func() ui.Element {
 			query := "北京"
-			return ant.Combobox(c, &query, []string{"北京", "上海"}, ant.AllowClear())
+			return ant.Combobox(&query, []string{"北京", "上海"}, ant.AllowClear())
 		}},
-		{"Cascader", loc.ClearSelect, func(c *ui.Context) ui.Element {
+		{"Cascader", loc.ClearSelect, func() ui.Element {
 			region := []string{"zj", "hz"}
-			return ant.Cascader(c, &region, nodes, ant.AllowClear())
+			return ant.Cascader(&region, nodes, ant.AllowClear())
 		}},
-		{"TreeSelect", loc.ClearSelect, func(c *ui.Context) ui.Element {
+		{"TreeSelect", loc.ClearSelect, func() ui.Element {
 			dept := "hz"
-			return ant.TreeSelect(c, &dept, tree, ant.AllowClear())
+			return ant.TreeSelect(&dept, tree, ant.AllowClear())
 		}},
 	}
 	for _, b := range builds {
 		t.Run(b.name, func(t *testing.T) {
-			view := func(c *ui.Context) {
-				ant.Apply(c, ant.Light())
-				ui.Column(c).Padding(20).Children(func() { b.build(c) })
+			view := func() {
+				ant.Apply(ant.Light())
+				ui.Column().Style(s.Padding(20)).Children(func() { b.build() })
 			}
 			tt := ui.NewTester(view, 320, 120)
 			tt.SetLocale("zh-Hans")
@@ -127,10 +128,10 @@ func TestSelectFamilyClearOnTouch(t *testing.T) {
 func TestSelectFamilyClearNeedsHoverOrFocus(t *testing.T) {
 	clearText := ant.DefaultLocale().ClearSelect
 	city := "北京"
-	view := func(c *ui.Context) {
-		ant.Apply(c, ant.Light())
-		ui.Column(c).Padding(20).Children(func() {
-			ant.Select(c, &city, []string{"北京", "上海"}, ant.AllowClear())
+	view := func() {
+		ant.Apply(ant.Light())
+		ui.Column().Style(s.Padding(20)).Children(func() {
+			ant.Select(&city, []string{"北京", "上海"}, ant.AllowClear())
 		})
 	}
 	tt := ui.NewTester(view, 320, 120)

@@ -6,6 +6,7 @@ import (
 	"testing"
 	"time"
 
+	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 
 	"github.com/lishuangquan1987/mygo-antdesign/ant"
@@ -19,9 +20,9 @@ import (
 
 func TestCascaderTriggerTogglesPanel(t *testing.T) {
 	region := []string{}
-	view := func(c *ui.Context) {
-		ant.Apply(c, ant.Light())
-		ant.Cascader(c, &region, []ant.CascaderNode{
+	view := func() {
+		ant.Apply(ant.Light())
+		ant.Cascader(&region, []ant.CascaderNode{
 			{Label: "浙江", Children: []ant.CascaderNode{{Label: "杭州"}}},
 		}, ant.Placeholder("请选择地区"))
 	}
@@ -52,9 +53,9 @@ func TestCascaderTriggerTogglesPanel(t *testing.T) {
 
 func TestTreeSelectTriggerTogglesPanel(t *testing.T) {
 	key := ""
-	view := func(c *ui.Context) {
-		ant.Apply(c, ant.Light())
-		ant.TreeSelect(c, &key, []ant.TreeNode{
+	view := func() {
+		ant.Apply(ant.Light())
+		ant.TreeSelect(&key, []ant.TreeNode{
 			{Label: "src", Children: []ant.TreeNode{{Label: "main.go"}}},
 		}, ant.Placeholder("选择节点"))
 	}
@@ -83,9 +84,9 @@ func TestTreeSelectTriggerTogglesPanel(t *testing.T) {
 
 func TestModalOnCancelOnEscape(t *testing.T) {
 	open, canceled := true, 0
-	view := func(c *ui.Context) {
-		ant.Apply(c, ant.Light())
-		ant.Modal(c, &open, "确认删除", func() { ant.Paragraph(c, "内容") },
+	view := func() {
+		ant.Apply(ant.Light())
+		ant.Modal(&open, "确认删除", func() { ant.Paragraph("内容") },
 			ant.ModalOnCancel(func() { canceled++ }))
 	}
 	tt := ui.NewTester(view, 360, 240)
@@ -105,9 +106,9 @@ func TestModalOnCancelOnEscape(t *testing.T) {
 }
 
 func TestCopyableButtonInlineWithText(t *testing.T) {
-	view := func(c *ui.Context) {
-		ant.Apply(c, ant.Light())
-		ant.Paragraph(c, "订单号 202411260001", ant.TextCopyable())
+	view := func() {
+		ant.Apply(ant.Light())
+		ant.Paragraph("订单号 202411260001", ant.TextCopyable())
 	}
 	tt := ui.NewTester(view, 480, 160)
 	tt.Frame()
@@ -125,11 +126,11 @@ func TestCopyableButtonInlineWithText(t *testing.T) {
 func TestCarouselHoverPausesAutoplay(t *testing.T) {
 	const cfgInterval = 200 * time.Millisecond
 	idx := 0
-	view := func(c *ui.Context) {
-		ant.Apply(c, ant.Light())
-		ant.Carousel(c, []func(){
-			func() { ant.Title(c, "第一页", ant.H3) },
-			func() { ant.Title(c, "第二页", ant.H3) },
+	view := func() {
+		ant.Apply(ant.Light())
+		ant.Carousel([]func(){
+			func() { ant.Title("第一页", ant.H3) },
+			func() { ant.Title("第二页", ant.H3) },
 		}, ant.CarouselAutoplay(cfgInterval), ant.CarouselCurrent(&idx))
 	}
 	tt := ui.NewTester(view, 360, 200)
@@ -164,12 +165,12 @@ func TestCarouselHoverPausesAutoplay(t *testing.T) {
 func TestDisabledControlsRenderUnDimmed(t *testing.T) {
 	// 禁用态关闭了 MyGo 的 50% 自动淡出、由显式 antd 配色表达：
 	// 至少保证这些控件构建不回归且文字可寻（朗读名 / 文字仍在树中）。
-	view := func(c *ui.Context) {
-		ant.Apply(c, ant.Light())
-		ant.Checkbox(c, new(bool), "禁用复选", ant.Disabled(true))
-		ant.Segmented(c, new(int), []string{"甲", "乙"}, ant.Disabled(true))
-		ant.ToggleGroup(c, new(int), []string{"左", "右"}, ant.Disabled(true))
-		ant.Rating(c, new(int), ant.Disabled(true))
+	view := func() {
+		ant.Apply(ant.Light())
+		ant.Checkbox(new(bool), "禁用复选", ant.Disabled(true))
+		ant.Segmented(new(int), []string{"甲", "乙"}, ant.Disabled(true))
+		ant.ToggleGroup(new(int), []string{"左", "右"}, ant.Disabled(true))
+		ant.Rating(new(int), ant.Disabled(true))
 	}
 	tt := ui.NewTester(view, 420, 200)
 	tt.Frame()
@@ -180,9 +181,9 @@ func TestDisabledControlsRenderUnDimmed(t *testing.T) {
 
 func TestSelectSearchOnSubmitWithoutCandidate(t *testing.T) {
 	city, submitted := "北京", 0
-	view := func(c *ui.Context) {
-		ant.Apply(c, ant.Light())
-		ant.SelectSearch(c, &city, []string{"北京", "上海"},
+	view := func() {
+		ant.Apply(ant.Light())
+		ant.SelectSearch(&city, []string{"北京", "上海"},
 			ant.OnSubmit(func() { submitted++ }))
 	}
 	tt := ui.NewTester(view, 360, 200)
@@ -207,11 +208,13 @@ func TestSelectSearchOnSubmitWithoutCandidate(t *testing.T) {
 // 外的部分若与后面的兄弟控件重叠，必须仍画在兄弟之上（宿主 ZIndex(1)）：
 // 两个间距 4px 的按钮，第一个的徽标右半压在第二个按钮上，取样点必须是徽标红。
 func TestBadgePaintsAboveLaterSibling(t *testing.T) {
-	view := func(c *ui.Context) {
-		ant.Apply(c, ant.Light())
-		ui.Row(c).Padding(20).Gap(c.Theme().Space(1)).Children(func() {
-			ant.Badge(c, 5, func() { ant.Button(c, "消息") })
-			ant.Button(c, "通知")
+	view := func() {
+		c := ui.Current()
+		ant.Apply(ant.Light())
+		// TODO(mygo 1.0): .Gap(c.Theme().Space(1)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+		ui.Row().Style(s.Padding(20), s.Gap(c.Theme().Space(1))).Children(func() {
+			ant.Badge(5, func() { ant.Button("消息") })
+			ant.Button("通知")
 		})
 	}
 	tt := ui.NewTester(view, 320, 120)

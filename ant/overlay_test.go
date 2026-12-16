@@ -4,16 +4,17 @@ import (
 	"testing"
 	"time"
 
+	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 
 	"github.com/lishuangquan1987/mygo-antdesign/ant"
 )
 
 func TestTooltipRendersAnchor(t *testing.T) {
-	view := func(c *ui.Context) {
-		ant.Apply(c, ant.Light())
-		ant.Tooltip(c, "删除后不可恢复", func() {
-			ant.Button(c, "删除", ant.Danger())
+	view := func() {
+		ant.Apply(ant.Light())
+		ant.Tooltip("删除后不可恢复", func() {
+			ant.Button("删除", ant.Danger())
 		})
 	}
 	tt := ui.NewTester(view, 360, 160)
@@ -25,10 +26,10 @@ func TestTooltipRendersAnchor(t *testing.T) {
 
 func TestPopconfirmConfirmAndCancel(t *testing.T) {
 	confirmed := 0
-	view := func(c *ui.Context) {
-		ant.Apply(c, ant.Light())
-		ant.Popconfirm(c, "确定删除这一项？", func(c *ui.Context) ui.Element {
-			return ant.Button(c, "删除")
+	view := func() {
+		ant.Apply(ant.Light())
+		ant.Popconfirm("确定删除这一项？", func() ui.Element {
+			return ant.Button("删除")
 		},
 			ant.PopconfirmOnConfirm(func() { confirmed++ }),
 			ant.PopconfirmTitle("删除确认"), ant.PopconfirmDanger())
@@ -65,11 +66,11 @@ func TestPopconfirmConfirmAndCancel(t *testing.T) {
 }
 
 func TestCollapseToggle(t *testing.T) {
-	view := func(c *ui.Context) {
-		ant.Apply(c, ant.Light())
-		ant.Collapse(c, []ant.CollapseItem{
-			{Header: "基础设置", Content: func() { ant.Paragraph(c, "基础内容") }},
-			{Header: "高级设置", Content: func() { ant.Paragraph(c, "高级内容") }},
+	view := func() {
+		ant.Apply(ant.Light())
+		ant.Collapse([]ant.CollapseItem{
+			{Header: "基础设置", Content: func() { ant.Paragraph("基础内容") }},
+			{Header: "高级设置", Content: func() { ant.Paragraph("高级内容") }},
 		}, ant.CollapseDefaultOpen([]string{"基础设置"}))
 	}
 	tt := ui.NewTester(view, 480, 320)
@@ -90,11 +91,11 @@ func TestCollapseToggle(t *testing.T) {
 }
 
 func TestCollapseAccordion(t *testing.T) {
-	view := func(c *ui.Context) {
-		ant.Apply(c, ant.Light())
-		ant.Collapse(c, []ant.CollapseItem{
-			{Header: "第一项", Content: func() { ant.Paragraph(c, "内容一") }},
-			{Header: "第二项", Content: func() { ant.Paragraph(c, "内容二") }},
+	view := func() {
+		ant.Apply(ant.Light())
+		ant.Collapse([]ant.CollapseItem{
+			{Header: "第一项", Content: func() { ant.Paragraph("内容一") }},
+			{Header: "第二项", Content: func() { ant.Paragraph("内容二") }},
 		}, ant.CollapseAccordion(), ant.CollapseDefaultOpen([]string{"第一项"}))
 	}
 	tt := ui.NewTester(view, 480, 320)
@@ -123,16 +124,16 @@ func TestCollapseAccordion(t *testing.T) {
 func TestFormItems(t *testing.T) {
 	name := ""
 	email := ""
-	view := func(c *ui.Context) {
-		ant.Apply(c, ant.Light())
-		ant.Form(c, func() {
-			ant.FormItem(c, "用户名", func() { ant.TextInput(c, &name) },
+	view := func() {
+		ant.Apply(ant.Light())
+		ant.Form(func() {
+			ant.FormItem("用户名", func() { ant.TextInput(&name) },
 				ant.FormItemRequired())
-			ant.FormItem(c, "邮箱", func() { ant.TextInput(c, &email) },
+			ant.FormItem("邮箱", func() { ant.TextInput(&email) },
 				ant.FormItemHelp("用于接收通知"),
 				ant.FormItemErrorText("邮箱格式不正确"))
-			ant.Fieldset(c, "其他", func() {
-				ant.FormItem(c, "备注", func() { ant.TextInput(c, new(string)) })
+			ant.Fieldset("其他", func() {
+				ant.FormItem("备注", func() { ant.TextInput(new(string)) })
 			})
 		})
 	}
@@ -154,22 +155,22 @@ func TestOverlayFollowsThemeAndDensity(t *testing.T) {
 		ant.Light(),
 		ant.Dark(),
 		ant.Light(ant.WithDensity(ant.Compact)),
-		ant.Dark(ant.WithDensity(ant.Compact), ant.WithPrimary(ui.Hex("#7c3aed"))),
+		ant.Dark(ant.WithDensity(ant.Compact), ant.WithPrimary(s.Hex("#7c3aed"))),
 	} {
 		token := tk
-		view := func(c *ui.Context) {
-			ant.Apply(c, token)
-			col := ui.Column(c).Gap(8)
+		view := func() {
+			ant.Apply(token)
+			col := ui.Column().Style(s.Gap(8))
 			col.Children(func() {
-				ant.Tooltip(c, "提示", func() { ant.Button(c, "悬停") })
-				ant.Popconfirm(c, "确定？", func(c *ui.Context) ui.Element {
-					return ant.Button(c, "删除")
+				ant.Tooltip("提示", func() { ant.Button("悬停") })
+				ant.Popconfirm("确定？", func() ui.Element {
+					return ant.Button("删除")
 				}, ant.PopconfirmDanger())
-				ant.Collapse(c, []ant.CollapseItem{
-					{Header: "分组", Content: func() { ant.Paragraph(c, "内容") }},
+				ant.Collapse([]ant.CollapseItem{
+					{Header: "分组", Content: func() { ant.Paragraph("内容") }},
 				}, ant.CollapseDefaultOpen([]string{"分组"}))
-				ant.Form(c, func() {
-					ant.FormItem(c, "字段", func() { ant.TextInput(c, new(string)) })
+				ant.Form(func() {
+					ant.FormItem("字段", func() { ant.TextInput(new(string)) })
 				})
 			})
 		}
@@ -182,12 +183,14 @@ func TestOverlayFollowsThemeAndDensity(t *testing.T) {
 }
 
 func TestTooltipShowsOnHover(t *testing.T) {
-	view := func(c *ui.Context) {
-		ant.Apply(c, ant.Light())
+	view := func() {
+		c := ui.Current()
+		ant.Apply(ant.Light())
 		t := c.Theme()
-		ui.Column(c).Padding(t.Space(16)).Children(func() {
-			ant.Tooltip(c, "提示内容", func() {
-				ant.Button(c, "悬停我")
+		// TODO(mygo 1.0): .Padding(t.Space(16)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Padding(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+		ui.Column().Style(s.Padding(t.Space(16))).Children(func() {
+			ant.Tooltip("提示内容", func() {
+				ant.Button("悬停我")
 			})
 		})
 	}

@@ -3,6 +3,7 @@ package ant_test
 import (
 	"testing"
 
+	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 
 	"github.com/lishuangquan1987/mygo-antdesign/ant"
@@ -11,13 +12,13 @@ import (
 func TestBreadcrumbAndTabs(t *testing.T) {
 	// Breadcrumbs 语义：最后一项是当前页不可点。
 	level, tab := -1, 0
-	view := func(c *ui.Context) {
-		ant.Apply(c, ant.Light())
-		col := ui.Column(c).Gap(8)
+	view := func() {
+		ant.Apply(ant.Light())
+		col := ui.Column().Style(s.Gap(8))
 		col.Children(func() {
-			ant.Breadcrumbs(c, []ant.BreadcrumbItem{ant.Breadcrumb("首页"), ant.Breadcrumb("列表"), ant.Breadcrumb("详情")},
+			ant.Breadcrumbs([]ant.BreadcrumbItem{ant.Breadcrumb("首页"), ant.Breadcrumb("列表"), ant.Breadcrumb("详情")},
 				ant.BreadcrumbsOnClick(func(i int) { level = i }))
-			ant.Tabs(c, &tab, []ant.TabItem{ant.Tab("常规"), ant.Tab("外观"), ant.Tab("高级")})
+			ant.Tabs(&tab, []ant.TabItem{ant.Tab("常规"), ant.Tab("外观"), ant.Tab("高级")})
 		})
 	}
 	tt := ui.NewTester(view, 400, 160)
@@ -40,9 +41,9 @@ func TestBreadcrumbAndTabs(t *testing.T) {
 
 func TestDropdownMenu(t *testing.T) {
 	selected := ""
-	view := func(c *ui.Context) {
-		ant.Apply(c, ant.Light())
-		ant.Dropdown(c, "操作", []ant.MenuItem{
+	view := func() {
+		ant.Apply(ant.Light())
+		ant.Dropdown("操作", []ant.MenuItem{
 			{Label: "编辑", OnSelect: func() { selected = "编辑" }},
 			{Separator: true},
 			{Label: "删除", Danger: true, OnSelect: func() { selected = "删除" }},
@@ -68,9 +69,9 @@ func TestDropdownMenu(t *testing.T) {
 // DropdownButtonStyle 传入的 OnClick 不能覆盖内部的开合逻辑（曾导致菜单打不开）。
 func TestDropdownClickTriggerKeepsUserOnClick(t *testing.T) {
 	clicked := 0
-	view := func(c *ui.Context) {
-		ant.Apply(c, ant.Light())
-		ant.Dropdown(c, "操作", []ant.MenuItem{{Label: "编辑"}}, ant.DropdownTrigger(ant.TriggerClick),
+	view := func() {
+		ant.Apply(ant.Light())
+		ant.Dropdown("操作", []ant.MenuItem{{Label: "编辑"}}, ant.DropdownTrigger(ant.TriggerClick),
 			ant.DropdownButtonStyle(ant.OnClick(func() { clicked++ })))
 	}
 	tt := ui.NewTester(view, 320, 200)
@@ -89,9 +90,9 @@ func TestDropdownClickTriggerKeepsUserOnClick(t *testing.T) {
 
 func TestPagination(t *testing.T) {
 	page, changed := 1, 0
-	view := func(c *ui.Context) {
-		ant.Apply(c, ant.Light())
-		ant.Pagination(c, &page, 42, ant.PaginationOnChange(func(p int) { changed++; _ = p }))
+	view := func() {
+		ant.Apply(ant.Light())
+		ant.Pagination(&page, 42, ant.PaginationOnChange(func(p int) { changed++; _ = p }))
 	}
 	tt := ui.NewTester(view, 480, 120)
 	tt.Frame()
@@ -117,9 +118,9 @@ func TestPagination(t *testing.T) {
 
 func TestStepsStates(t *testing.T) {
 	step := 1
-	view := func(c *ui.Context) {
-		ant.Apply(c, ant.Light())
-		ant.Steps(c, &step, []ant.StepItem{ant.Step("填写信息"), ant.Step("确认订单"), ant.Step("支付")})
+	view := func() {
+		ant.Apply(ant.Light())
+		ant.Steps(&step, []ant.StepItem{ant.Step("填写信息"), ant.Step("确认订单"), ant.Step("支付")})
 	}
 	tt := ui.NewTester(view, 480, 140)
 	tt.Frame()
@@ -138,20 +139,20 @@ func TestNavFollowsThemeAndDensity(t *testing.T) {
 		ant.Light(),
 		ant.Dark(),
 		ant.Light(ant.WithDensity(ant.Compact)),
-		ant.Dark(ant.WithDensity(ant.Compact), ant.WithPrimary(ui.Hex("#7c3aed"))),
+		ant.Dark(ant.WithDensity(ant.Compact), ant.WithPrimary(s.Hex("#7c3aed"))),
 	} {
 		token := tk
 		level, tab, page, step := 0, 0, 5, 1
 		_ = level
-		view := func(c *ui.Context) {
-			ant.Apply(c, token)
-			col := ui.Column(c).Gap(8).FillWidth()
+		view := func() {
+			ant.Apply(token)
+			col := ui.Column().Style(s.Gap(8), s.Width(s.Fill))
 			col.Children(func() {
-				ant.Breadcrumbs(c, []ant.BreadcrumbItem{ant.Breadcrumb("首页"), ant.Breadcrumb("设置")}, ant.BreadcrumbsOnClick(func(i int) { level = i }))
-				ant.Tabs(c, &tab, []ant.TabItem{ant.Tab("一"), ant.Tab("二")})
-				ant.Pagination(c, &page, 42)
-				ant.Steps(c, &step, []ant.StepItem{ant.Step("甲"), ant.Step("乙"), ant.Step("丙")})
-				ant.Dropdown(c, "菜单", []ant.MenuItem{{Label: "项"}})
+				ant.Breadcrumbs([]ant.BreadcrumbItem{ant.Breadcrumb("首页"), ant.Breadcrumb("设置")}, ant.BreadcrumbsOnClick(func(i int) { level = i }))
+				ant.Tabs(&tab, []ant.TabItem{ant.Tab("一"), ant.Tab("二")})
+				ant.Pagination(&page, 42)
+				ant.Steps(&step, []ant.StepItem{ant.Step("甲"), ant.Step("乙"), ant.Step("丙")})
+				ant.Dropdown("菜单", []ant.MenuItem{{Label: "项"}})
 			})
 		}
 		tt := ui.NewTester(view, 480, 320)
@@ -164,9 +165,9 @@ func TestNavFollowsThemeAndDensity(t *testing.T) {
 
 func TestPaginationQuickJumper(t *testing.T) {
 	page, changed := 1, 0
-	view := func(c *ui.Context) {
-		ant.Apply(c, ant.Light())
-		ant.Pagination(c, &page, 42,
+	view := func() {
+		ant.Apply(ant.Light())
+		ant.Pagination(&page, 42,
 			ant.PaginationOnChange(func(p int) { changed++; _ = p }),
 			ant.PaginationQuickJumper())
 	}

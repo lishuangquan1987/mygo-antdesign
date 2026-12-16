@@ -3,6 +3,7 @@ package ant_test
 import (
 	"testing"
 
+	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 
 	"github.com/lishuangquan1987/mygo-antdesign/ant"
@@ -12,9 +13,9 @@ func TestInputRendersAndTypes(t *testing.T) {
 	// 渲染不 panic（占位文本是否可见由截图基线覆盖，HasText 不统计
 	// 原语内部占位文本）。
 	v := ""
-	view := func(c *ui.Context) {
-		ant.Apply(c, ant.Light())
-		ant.TextInput(c, &v, ant.Placeholder("请输入姓名"))
+	view := func() {
+		ant.Apply(ant.Light())
+		ant.TextInput(&v, ant.Placeholder("请输入姓名"))
 	}
 	tt := ui.NewTester(view, 320, 120)
 	tt.Frame()
@@ -26,9 +27,9 @@ func TestInputRendersAndTypes(t *testing.T) {
 func TestInputOnChangedAndOnSubmit(t *testing.T) {
 	changed, submitted := 0, 0
 	v := ""
-	view := func(c *ui.Context) {
-		ant.Apply(c, ant.Light())
-		ant.TextInput(c, &v,
+	view := func() {
+		ant.Apply(ant.Light())
+		ant.TextInput(&v,
 			ant.Placeholder("姓名"),
 			ant.OnChange(func() { changed++ }),
 			ant.OnSubmit(func() { submitted++ }))
@@ -55,9 +56,9 @@ func TestInputOnChangedAndOnSubmit(t *testing.T) {
 func TestInputDisabled(t *testing.T) {
 	changed := 0
 	v := ""
-	view := func(c *ui.Context) {
-		ant.Apply(c, ant.Light())
-		ant.TextInput(c, &v, ant.Disabled(true),
+	view := func() {
+		ant.Apply(ant.Light())
+		ant.TextInput(&v, ant.Disabled(true),
 			ant.OnChange(func() { changed++ }))
 	}
 	tt := ui.NewTester(view, 320, 120)
@@ -73,11 +74,11 @@ func TestInputDisabled(t *testing.T) {
 func TestTextAreaAndSearchAndNumber(t *testing.T) {
 	bio, query := "", ""
 	num := 8080.0
-	view := func(c *ui.Context) {
-		ant.Apply(c, ant.Light())
-		ant.TextArea(c, &bio, ant.TextAreaRows(3), ant.Placeholder("介绍一下自己"))
-		ant.SearchInput(c, &query, ant.Placeholder("搜索…"))
-		ant.NumberInput(c, &num, ant.NumberRange(1, 65535))
+	view := func() {
+		ant.Apply(ant.Light())
+		ant.TextArea(&bio, ant.TextAreaRows(3), ant.Placeholder("介绍一下自己"))
+		ant.SearchInput(&query, ant.Placeholder("搜索…"))
+		ant.NumberInput(&num, ant.NumberRange(1, 65535))
 	}
 	tt := ui.NewTester(view, 360, 280)
 	tt.Frame()
@@ -86,9 +87,9 @@ func TestTextAreaAndSearchAndNumber(t *testing.T) {
 	}
 	// 数字输入修改值应回调 OnChange。
 	changed := 0
-	view2 := func(c *ui.Context) {
-		ant.Apply(c, ant.Light())
-		ant.NumberInput(c, &num,
+	view2 := func() {
+		ant.Apply(ant.Light())
+		ant.NumberInput(&num,
 			ant.AriaLabel("端口"), ant.OnChange(func() { changed++ }))
 	}
 	tt2 := ui.NewTester(view2, 240, 100)
@@ -112,18 +113,18 @@ func TestInputFollowsThemeAndDensity(t *testing.T) {
 		ant.Light(),
 		ant.Dark(),
 		ant.Light(ant.WithDensity(ant.Compact)),
-		ant.Dark(ant.WithDensity(ant.Compact), ant.WithPrimary(ui.Hex("#7c3aed"))),
+		ant.Dark(ant.WithDensity(ant.Compact), ant.WithPrimary(s.Hex("#7c3aed"))),
 	} {
 		token := tk
 		v := ""
 		n := 1.0
-		view := func(c *ui.Context) {
-			ant.Apply(c, token)
-			ant.TextInput(c, &v, ant.Placeholder("标准"))
-			ant.PasswordInput(c, &v, ant.Size(ant.Small))
-			ant.TextArea(c, &v, ant.TextAreaRows(2))
-			ant.SearchInput(c, &v)
-			ant.NumberInput(c, &n)
+		view := func() {
+			ant.Apply(token)
+			ant.TextInput(&v, ant.Placeholder("标准"))
+			ant.PasswordInput(&v, ant.Size(ant.Small))
+			ant.TextArea(&v, ant.TextAreaRows(2))
+			ant.SearchInput(&v)
+			ant.NumberInput(&n)
 		}
 		tt := ui.NewTester(view, 360, 300)
 		tt.Frame()

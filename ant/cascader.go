@@ -3,6 +3,7 @@ package ant
 import (
 	"strings"
 
+	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 
 	"github.com/lishuangquan1987/mygo-antdesign/internal"
@@ -43,71 +44,80 @@ func (n CascaderNode) cascaderValue() string {
 //
 // 共享选项 Size / Disabled / OnChange / Placeholder / AllowClear / AriaLabel /
 // Invalid（含 Warning）可用；Loading / OnClick 不生效。
-func Cascader(c *ui.Context, path *[]string, nodes []CascaderNode, opts ...ControlOption) ui.Element {
+func Cascader(path *[]string, nodes []CascaderNode, opts ...ControlOption) ui.Element {
+	c := ui.Current()
 	cfg := &controlConfig{}
 	applyOptions(cfg, opts)
 	t := c.Theme()
 
-	host := ui.Row(c)
+	host := ui.Row()
+	// TODO(mygo 1.0): ui.Local is gone: make the state in the component with ui.NewSignal, and clean up with ui.OnCleanup
 	open := ui.Local(host, "ant.extra.cascader.open", func() bool { return false })
 	// 下钻下标路径：跨帧持有，让浮层在多次开关间保持浏览进度。
 	idx := ui.Local(host, "ant.extra.cascader.idx", func() []int { return nil })
 
 	// 触发器本身作为浮层的 anchor（保证浮层紧贴触发器下方）。
-	trigger := triggerBox(c, t, triggerPathText(*path, nodes, cfg.placeholder()), len(*path) == 0, cfg, func() {
+	trigger := triggerBox(t, triggerPathText(*path, nodes, cfg.placeholder()), len(*path) == 0, cfg, func() {
 		*path = nil
 		*idx = nil
 		if cfg.onChg != nil {
 			cfg.onChg()
 		}
 	})
+	// TODO(mygo 1.0): Clicked() is gone: run the code in .OnClick(func() { … })
 	if trigger.Clicked() && !cfg.disabled {
 		// 与 SelectMulti / Popconfirm / ColorPicker 同款 toggle：再点触发器收起
 		// 浮层（此前只置开、只能靠选中叶子 / Esc / 点外关闭）。
 		*open = !*open
 	}
-	ui.PopoverBase(c, trigger, open, func(panel ui.Element) {
+	ui.PopoverBase(trigger, open, func(panel ui.Element) {
 		internal.PopupPanel(t, panel)
 		// 面板最小宽度对齐触发器（antd popupMatchSelectWidth 默认开启）：
 		// 否则单列时比触发器窄一截，看起来像缩水的菜单。
 		if w := trigger.Bounds().W; w > 0 {
+			// TODO(mygo 1.0): .MinWidth is an attribute now: put s.MinWidth(…) in the element's Style, given a signal or a function of the state
 			panel.MinWidth(w)
 		}
-		box := ui.Row(c).Padding(t.Space(1))
+		// TODO(mygo 1.0): .Padding(t.Space(1)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Padding(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+		box := ui.Row().Style(s.Padding(t.Space(1)))
 		box.Children(func() {
-			renderCascaderColumns(c, t, nodes, idx, open, path, cfg)
+			renderCascaderColumns(t, nodes, idx, open, path, cfg)
 		})
 	})
 	return host
 }
 
 // renderCascaderColumns 按 idx 下钻深度逐级渲染选项列。
-func renderCascaderColumns(c *ui.Context, t *ui.Theme, nodes []CascaderNode, idx *[]int, open *bool, path *[]string, cfg *controlConfig) {
+func renderCascaderColumns(t *ui.Theme, nodes []CascaderNode, idx *[]int, open *bool, path *[]string, cfg *controlConfig) {
 	cur := nodes
 	for level := 0; ; level++ {
-		column := ui.Column(c).MinHeight(t.Space(16)).MinWidth(t.Space(24))
+		// TODO(mygo 1.0): .MinHeight(t.Space(16)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.MinHeight(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+		// TODO(mygo 1.0): .MinWidth(t.Space(24)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.MinWidth(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+		column := ui.Column().Style(s.MinHeight(t.Space(16)), s.MinWidth(t.Space(24)))
 		column.Children(func() {
 			for i, n := range cur {
 				hasChild := len(n.Children) > 0
 				// ButtonBase 让每个选项可聚焦：Tab 移动、Enter/Space 选择
 				// （纯 Row 只有鼠标命中区，键盘无法操作）。
-				item := ui.ButtonBase(c).
-					FillWidth().
-					Padding(t.Space(1), t.Space(2)).
-					Gap(t.Space(2)).
-					AlignItems(ui.Center).
+				// TODO(mygo 1.0): .Padding(t.Space(1)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Padding(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+				// TODO(mygo 1.0): .Gap(t.Space(2)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+				item := ui.ButtonBase().
+					Style(s.Width(s.Fill), s.Padding(t.Space(1), t.Space(2)), s.Gap(t.Space(2)), s.Align(s.Center)).
 					Label(n.Label)
 				item.Children(func() {
-					ui.Text(c, n.Label).TextColor(t.Text).
-						FontSize(internal.ControlFont(t, internal.SizeMiddle)).Grow(1)
+					// TODO(mygo 1.0): .TextColor(t.Text) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+					ui.Text(n.Label).Style(s.TextColor(t.Text), s.FontSize(internal.ControlFont(t, internal.SizeMiddle)), s.Grow(1))
 					if hasChild {
-						Icon(c, Right, IconSizeDIP(t.Space(2.5)), IconColor(t.TextMuted))
+						Icon(Right, IconSizeDIP(t.Space(2.5)), IconColor(t.TextMuted))
 					}
 				})
 				// 悬停高亮：antd menu-item-hover。
+				// TODO(mygo 1.0): Hovered() is gone: style the hover with s.Hover(…), or follow it with .OnHover(func(in bool) { … })
 				if item.Hovered() && !cfg.disabled {
+					// TODO(mygo 1.0): .Background is an attribute now: put s.Background(…) in the element's Style, given a signal or a function of the state
 					item.Background(t.SurfaceHover)
 				}
+				// TODO(mygo 1.0): Clicked() is gone: run the code in .OnClick(func() { … })
 				if item.Clicked() && !cfg.disabled {
 					// 更新下钻路径到本层（截断更深层的旧选择）。
 					next := append(append([]int{}, (*idx)[:min(level, len(*idx))]...), i)

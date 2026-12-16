@@ -3,29 +3,30 @@ package ant_test
 import (
 	"testing"
 
+	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 
 	"github.com/lishuangquan1987/mygo-antdesign/ant"
 )
 
 func TestEmptyAndResult(t *testing.T) {
-	view := func(c *ui.Context) {
-		ant.Apply(c, ant.Light())
-		col := ui.Column(c).Gap(8)
+	view := func() {
+		ant.Apply(ant.Light())
+		col := ui.Column().Style(s.Gap(8))
 		col.Children(func() {
-			ant.Empty(c)
-			ant.Empty(c, ant.EmptyDescription("没有匹配的记录"),
+			ant.Empty()
+			ant.Empty(ant.EmptyDescription("没有匹配的记录"),
 				ant.EmptyFooter(func() {
-					ant.Button(c, "新建", ant.Primary())
+					ant.Button("新建", ant.Primary())
 				}))
-			ant.Result(c, ant.StatusSuccess, "操作成功",
+			ant.Result(ant.StatusSuccess, "操作成功",
 				ant.ResultSubTitle("订单已提交"))
-			ant.Result(c, ant.StatusError, "提交失败",
+			ant.Result(ant.StatusError, "提交失败",
 				ant.ResultExtra(func() {
-					ant.Button(c, "重试", ant.Primary())
+					ant.Button("重试", ant.Primary())
 				}))
-			ant.Result(c, ant.StatusWarning, "存在风险")
-			ant.Result(c, ant.StatusInfo, "处理中")
+			ant.Result(ant.StatusWarning, "存在风险")
+			ant.Result(ant.StatusInfo, "处理中")
 		})
 	}
 	tt := ui.NewTester(view, 560, 900)
@@ -41,20 +42,20 @@ func TestEmptyAndResult(t *testing.T) {
 }
 
 func TestSkeletonAndStatistic(t *testing.T) {
-	view := func(c *ui.Context) {
-		ant.Apply(c, ant.Light())
-		col := ui.Column(c).Gap(12)
+	view := func() {
+		ant.Apply(ant.Light())
+		col := ui.Column().Style(s.Gap(12))
 		col.Children(func() {
-			ant.Skeleton(c)
-			ant.Skeleton(c, ant.SkeletonAvatar(), ant.SkeletonRows(2))
-			row := ui.Row(c).Gap(24)
+			ant.Skeleton()
+			ant.Skeleton(ant.SkeletonAvatar(), ant.SkeletonRows(2))
+			row := ui.Row().Style(s.Gap(24))
 			row.Children(func() {
-				ant.Statistic(c, "销售额", 126560,
+				ant.Statistic("销售额", 126560,
 					ant.StatisticPrefix("¥"), ant.StatisticTrendUp())
-				ant.Statistic(c, "转化率", 12.3,
+				ant.Statistic("转化率", 12.3,
 					ant.StatisticSuffix("%"), ant.StatisticPrecision(1),
 					ant.StatisticTrendDown())
-				ant.Statistic(c, "订单数", 88)
+				ant.Statistic("订单数", 88)
 			})
 		})
 	}
@@ -68,17 +69,17 @@ func TestSkeletonAndStatistic(t *testing.T) {
 }
 
 func TestDescriptionsAndTimeline(t *testing.T) {
-	view := func(c *ui.Context) {
-		ant.Apply(c, ant.Light())
-		col := ui.Column(c).Gap(16)
+	view := func() {
+		ant.Apply(ant.Light())
+		col := ui.Column().Style(s.Gap(16))
 		col.Children(func() {
-			ant.Descriptions(c, []ant.DescriptionItem{
+			ant.Descriptions([]ant.DescriptionItem{
 				{Label: "用户名", Value: "张三"},
 				{Label: "手机号", Value: "13800000000"},
 				{Label: "状态", Value: "已启用"},
 			}, ant.DescriptionsColumns(2), ant.DescriptionsTitle("账号信息"),
 				ant.DescriptionsBordered())
-			ant.Timeline(c, []ant.TimelineItem{
+			ant.Timeline([]ant.TimelineItem{
 				{Title: "创建订单", Description: "09:00"},
 				{Title: "已支付", Description: "09:05", Color: ant.TimelineGreen},
 				{Title: "已发货", Description: "12:30", Color: ant.TimelineRed},
@@ -103,21 +104,21 @@ func TestDataGapsFollowThemeAndDensity(t *testing.T) {
 		ant.Light(),
 		ant.Dark(),
 		ant.Light(ant.WithDensity(ant.Compact)),
-		ant.Dark(ant.WithDensity(ant.Compact), ant.WithPrimary(ui.Hex("#7c3aed"))),
+		ant.Dark(ant.WithDensity(ant.Compact), ant.WithPrimary(s.Hex("#7c3aed"))),
 	} {
 		token := tk
-		view := func(c *ui.Context) {
-			ant.Apply(c, token)
-			col := ui.Column(c).Gap(8)
+		view := func() {
+			ant.Apply(token)
+			col := ui.Column().Style(s.Gap(8))
 			col.Children(func() {
-				ant.Empty(c)
-				ant.Result(c, ant.StatusSuccess, "成功")
-				ant.Skeleton(c, ant.SkeletonAvatar())
-				ant.Statistic(c, "数量", 42, ant.StatisticTrendUp())
-				ant.Descriptions(c, []ant.DescriptionItem{
+				ant.Empty()
+				ant.Result(ant.StatusSuccess, "成功")
+				ant.Skeleton(ant.SkeletonAvatar())
+				ant.Statistic("数量", 42, ant.StatisticTrendUp())
+				ant.Descriptions([]ant.DescriptionItem{
 					{Label: "标签", Value: "值"},
 				}, ant.DescriptionsColumns(1), ant.DescriptionsBordered())
-				ant.Timeline(c, []ant.TimelineItem{
+				ant.Timeline([]ant.TimelineItem{
 					{Title: "节点一"},
 					{Title: "节点二", Color: ant.TimelineGreen},
 				})
@@ -133,9 +134,9 @@ func TestDataGapsFollowThemeAndDensity(t *testing.T) {
 
 func TestSkeletonActiveRenders(t *testing.T) {
 	// 呼吸动画骨架可渲染不 panic；静态骨架仍是默认行为。
-	view := func(c *ui.Context) {
-		ant.Apply(c, ant.Light())
-		ant.Skeleton(c, ant.SkeletonAvatar(), ant.SkeletonActive())
+	view := func() {
+		ant.Apply(ant.Light())
+		ant.Skeleton(ant.SkeletonAvatar(), ant.SkeletonActive())
 	}
 	tt := ui.NewTester(view, 320, 120)
 	tt.Frame()

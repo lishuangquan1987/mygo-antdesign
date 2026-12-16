@@ -23,9 +23,9 @@ func BenchmarkTable1k(b *testing.B) {
 		}
 	}
 	cols := []ant.TableColumn{{Title: "名称"}, {Title: "金额"}, {Title: "状态"}}
-	view := func(c *ui.Context) {
-		ant.Apply(c, ant.Light())
-		ant.Table(c, cols, rows)
+	view := func() {
+		ant.Apply(ant.Light())
+		ant.Table(cols, rows)
 	}
 	tt := ui.NewTester(view, 900, 600)
 	tt.Frame()
@@ -46,9 +46,9 @@ func BenchmarkTable1kVirtual(b *testing.B) {
 		}
 	}
 	cols := []ant.TableColumn{{Title: "名称"}, {Title: "金额"}, {Title: "状态"}}
-	view := func(c *ui.Context) {
-		ant.Apply(c, ant.Light())
-		ant.Table(c, cols, rows, ant.TableVirtualHeightDIP(420))
+	view := func() {
+		ant.Apply(ant.Light())
+		ant.Table(cols, rows, ant.TableVirtualHeightDIP(420))
 	}
 	tt := ui.NewTester(view, 900, 600)
 	tt.Frame()
@@ -59,9 +59,9 @@ func BenchmarkTable1kVirtual(b *testing.B) {
 }
 
 func BenchmarkSkeleton(b *testing.B) {
-	view := func(c *ui.Context) {
-		ant.Apply(c, ant.Light())
-		ant.Skeleton(c, ant.SkeletonAvatar())
+	view := func() {
+		ant.Apply(ant.Light())
+		ant.Skeleton(ant.SkeletonAvatar())
 	}
 	b.ReportAllocs()
 	for i := 0; i < b.N; i++ {

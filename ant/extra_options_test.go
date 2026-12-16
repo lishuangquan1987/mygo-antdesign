@@ -13,37 +13,37 @@ import (
 func TestExtraOptionsSmoke(t *testing.T) {
 	cases := []struct {
 		name string
-		view func(*ui.Context)
+		view func()
 	}{
-		{"qrcode-size", func(c *ui.Context) {
-			ant.Apply(c, ant.Light())
-			ant.QRCode(c, "https://example.com", ant.QRCodeSizeDIP(96))
+		{"qrcode-size", func() {
+			ant.Apply(ant.Light())
+			ant.QRCode("https://example.com", ant.QRCodeSizeDIP(96))
 		}},
-		{"carousel-no-dots", func(c *ui.Context) {
-			ant.Apply(c, ant.Light())
-			ant.Carousel(c, []func(){
-				func() { ui.Text(c, "第一页") },
-				func() { ui.Text(c, "第二页") },
+		{"carousel-no-dots", func() {
+			ant.Apply(ant.Light())
+			ant.Carousel([]func(){
+				func() { ui.Text("第一页") },
+				func() { ui.Text("第二页") },
 			}, ant.CarouselDots(false), ant.CarouselArrows(), ant.CarouselHeight(20))
 		}},
-		{"transfer-options", func(c *ui.Context) {
-			ant.Apply(c, ant.Light())
+		{"transfer-options", func() {
+			ant.Apply(ant.Light())
 			right := []string{"b"}
-			ant.Transfer(c, &right, []ant.TransferItem{{Key: "a", Label: "甲"}, {Key: "b", Label: "乙"}},
+			ant.Transfer(&right, []ant.TransferItem{{Key: "a", Label: "甲"}, {Key: "b", Label: "乙"}},
 				ant.TransferTitles("待选", "已选"), ant.TransferSearchable())
 		}},
-		{"treeselect-options", func(c *ui.Context) {
-			ant.Apply(c, ant.Light())
+		{"treeselect-options", func() {
+			ant.Apply(ant.Light())
 			sel := ""
-			ant.TreeSelect(c, &sel, []ant.TreeNode{
+			ant.TreeSelect(&sel, []ant.TreeNode{
 				{Label: "根", Children: []ant.TreeNode{{Label: "叶", Key: "leaf"}}},
 			}, ant.Disabled(false), ant.OnChange(func() {}))
 		}},
-		{"upload-options", func(c *ui.Context) {
-			ant.Apply(c, ant.Light())
+		{"upload-options", func() {
+			ant.Apply(ant.Light())
 			// 超长文件名走 trimName 的截断分支：文件列表由调用方持有，预置即可。
 			files := []ant.UploadFile{{Name: "2026 年第三季度财务报告最终版.pdf"}}
-			ant.Upload(c, &files,
+			ant.Upload(&files,
 				ant.UploadPictureCard(),
 				ant.UploadExtensions([]string{"pdf", "png"}),
 				ant.UploadMaxCount(3),

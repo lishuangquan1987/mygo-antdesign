@@ -18,11 +18,11 @@ func TestLocaleCustomText(t *testing.T) {
 	defer ant.SetLocale(ant.DefaultLocale())
 
 	open := true
-	view := func(c *ui.Context) {
-		ant.Apply(c, ant.Light())
-		ant.Confirm(c, &open, "删除确认", ant.ConfirmContent("该操作不可撤销"), ant.ModalOnOk(func() {}))
-		ant.Empty(c)
-		ant.FormItem(c, "邮箱", func() {}, ant.FormItemRequired(),
+	view := func() {
+		ant.Apply(ant.Light())
+		ant.Confirm(&open, "删除确认", ant.ConfirmContent("该操作不可撤销"), ant.ModalOnOk(func() {}))
+		ant.Empty()
+		ant.FormItem("邮箱", func() {}, ant.FormItemRequired(),
 			ant.FormItemValue(func() string { return "" }))
 	}
 	tt := ui.NewTester(view, 480, 320)

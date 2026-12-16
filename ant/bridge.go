@@ -3,6 +3,7 @@ package ant
 import (
 	"runtime"
 
+	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 
 	"github.com/lishuangquan1987/mygo-antdesign/internal"
@@ -27,7 +28,7 @@ func (t *AntToken) toTheme() *ui.Theme {
 	th.TextMuted = t.TextSecondary
 	// TextInverse 是 Tooltip/Toast 上的文字；零值保持 MyGo 默认
 	// （Inverse = Text、InverseText = Background）。
-	if t.TextInverse != (ui.Color{}) {
+	if t.TextInverse != (s.Color{}) {
 		th.InverseText = t.TextInverse
 	}
 	// Background 在 MyGo 里既是窗口底，也是浮层面板（stylePanel）、
@@ -75,7 +76,7 @@ func (t *AntToken) toTheme() *ui.Theme {
 	// 静态渲染场景禁用焦点环（见 WithoutFocusRing）。必须在 WithAccent
 	// 之后：它会重算 Focus，先置空会被覆盖（此前的实现因此是无效的）。
 	if t.noFocusRing {
-		out.Focus = ui.Transparent
+		out.Focus = s.Transparent
 	}
 	return out
 }

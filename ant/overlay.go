@@ -1,6 +1,7 @@
 package ant
 
 import (
+	"github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 	"github.com/lishuangquan1987/mygo-antdesign/internal"
 )
@@ -12,7 +13,7 @@ type TooltipOption func(*tooltipConfig)
 
 type tooltipConfig struct {
 	maxWidth float32
-	color    *ui.Color
+	color    *style.Color
 }
 
 // TooltipMaxWidthDIP 气泡最大宽度（裸 DIP）；超出时文字换行（默认单行）。
@@ -23,7 +24,7 @@ func TooltipMaxWidthDIP(dip float32) TooltipOption {
 
 // TooltipColor 自定义气泡底色（antd color 预设，如深蓝、红色）；文字自动
 // 使用主题反差色。
-func TooltipColor(col ui.Color) TooltipOption {
+func TooltipColor(col style.Color) TooltipOption {
 	return func(c *tooltipConfig) { c.color = &col }
 }
 
@@ -34,7 +35,8 @@ func TooltipColor(col ui.Color) TooltipOption {
 //	ant.Tooltip(c, "删除后不可恢复", func() {
 //	    ant.Button(c, "删除", ant.Danger())
 //	})
-func Tooltip(c *ui.Context, text string, anchor func(), opts ...TooltipOption) ui.Element {
+func Tooltip(text string, anchor func(), opts ...TooltipOption) ui.Element {
+	c := ui.Current()
 	cfg := &tooltipConfig{}
 	for _, o := range opts {
 		if o != nil {
@@ -43,14 +45,17 @@ func Tooltip(c *ui.Context, text string, anchor func(), opts ...TooltipOption) u
 	}
 	t := c.Theme()
 
-	host := ui.Row(c)
+	host := ui.Row()
 	var anchorEl ui.Element
 	host.Children(func() {
-		anchorEl = ui.Row(c)
+		anchorEl = ui.Row()
 		anchorEl.Children(anchor)
 	})
-	ui.TooltipBase(c, anchorEl, func(tip ui.Element) {
+	// TODO(mygo 1.0): ui.TooltipBase takes the tip's text in 1.0, which also names the anchor for assistive technology: ui.TooltipBase(anchor, text, fn)
+	ui.TooltipBase(anchorEl, func(tip ui.Element) {
 		// 反色小气泡；箭头在无头 Tester 中无法稳定绘制（见 docs/09），暂不实现。
+		// TODO(mygo 1.0): .Radius is an attribute now: put s.Radius(…) in the element's Style, given a signal or a function of the state
+		// TODO(mygo 1.0): .Padding is an attribute now: put s.Padding(…) in the element's Style, given a signal or a function of the state
 		tip.Padding(t.Space(1.5), t.Space(2)). // antd Tooltip：内边距 6px 8px、圆角 6
 							Radius(t.Radius)
 		bg := internal.InverseFill(t)
@@ -60,16 +65,19 @@ func Tooltip(c *ui.Context, text string, anchor func(), opts ...TooltipOption) u
 			// 自定义底色可能是浅色（如主色浅色阶），此时反色文字会看不清：
 			// 按底色亮度切到正文色，保证对比度。
 			if internal.Luma(bg) > 0.6 {
-				fg = t.Text
+				fg = style.Palette.Text
 			}
 		}
+		// TODO(mygo 1.0): .Background is an attribute now: put s.Background(…) in the element's Style, given a signal or a function of the state
 		tip.Background(bg)
 		if cfg.maxWidth > 0 {
+			// TODO(mygo 1.0): .MaxWidth is an attribute now: put s.MaxWidth(…) in the element's Style, given a signal or a function of the state
 			tip.MaxWidth(cfg.maxWidth)
 		}
 		tip.Children(func() {
-			txt := ui.Text(c, text).TextColor(fg).FontSize(t.FontSize)
+			txt := ui.Text(text).Style(style.TextColor(fg), style.FontSize(t.FontSize))
 			if cfg.maxWidth == 0 {
+				// TODO(mygo 1.0): .SingleLine is an attribute now: put s.SingleLine(true) in the element's Style, given a signal or a function of the state
 				txt.SingleLine()
 			}
 		})
@@ -127,8 +135,9 @@ func PopconfirmCancelText(s string) PopconfirmOption {
 //	ant.Popconfirm(c, "确定删除这一项？", func(c *ui.Context) ui.Element {
 //	    return ant.Button(c, "删除")
 //	}, ant.PopconfirmOnConfirm(app.remove))
-func Popconfirm(c *ui.Context, message string, trigger func(*ui.Context) ui.Element,
+func Popconfirm(message string, trigger func() ui.Element,
 	opts ...PopconfirmOption) ui.Element {
+	c := ui.Current()
 	cfg := &popconfirmConfig{message: message, okText: loc().Ok, canText: loc().Cancel}
 	for _, o := range opts {
 		if o != nil {
@@ -137,37 +146,43 @@ func Popconfirm(c *ui.Context, message string, trigger func(*ui.Context) ui.Elem
 	}
 	t := c.Theme()
 
-	host := ui.Row(c)
+	host := ui.Row()
 	var anchor, trig ui.Element
 	host.Children(func() {
-		anchor = ui.Row(c)
-		anchor.Children(func() { trig = trigger(c) })
+		anchor = ui.Row()
+		anchor.Children(func() { trig = trigger() })
 	})
+	// TODO(mygo 1.0): ui.Local is gone: make the state in the component with ui.NewSignal, and clean up with ui.OnCleanup
 	open := ui.Local(host, "ant.popconfirm.open", func() bool { return false })
-	if trig.Clicked() {
+	// TODO(mygo 1.0): this handler changes *open, which the view now reads once: keep it in a signal (ui.NewSignal) and give the elements showing it the signal or a function
+	trig.OnClick(func() {
 		*open = !*open
-	}
+	})
 
-	ui.PopoverBase(c, anchor, open, func(panel ui.Element) {
+	ui.PopoverBase(anchor, open, func(panel ui.Element) {
 		internal.PopupPanel(t, panel)
 		var cancel, ok bool
-		box := ui.Column(c).MinWidth(t.Space(44)).Gap(t.Space(2)).
-			Padding(t.Space(3))
+		// TODO(mygo 1.0): .MinWidth(t.Space(44)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.MinWidth(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+		// TODO(mygo 1.0): .Gap(t.Space(2)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+		// TODO(mygo 1.0): .Padding(t.Space(3)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Padding(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+		box := ui.Column().Style(style.MinWidth(t.Space(44)), style.Gap(t.Space(2)), style.Padding(t.Space(3)))
 		box.Children(func() {
+			// TODO(mygo 1.0): this if runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
 			if cfg.title != "" {
-				ui.Text(c, cfg.title).TextColor(t.Text).FontSize(t.FontSize).FontWeight(600)
+				ui.Text(cfg.title).Style(style.TextColor(style.Palette.Text), style.FontSize(t.FontSize), style.FontWeight(600))
 			}
 			// antd Popover / Popconfirm：描述 14px colorTextDescription。
-			ui.Text(c, cfg.message).TextColor(internal.TextTertiary(t)).FontSize(t.FontSize)
-			row := ui.Row(c).Gap(t.Space(2)).Justify(ui.End)
+			ui.Text(cfg.message).Style(style.TextColor(internal.TextTertiary(t)), style.FontSize(t.FontSize))
+			// TODO(mygo 1.0): .Gap(t.Space(2)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+			row := ui.Row().Style(style.Gap(t.Space(2)), style.Justify(style.End))
 			row.Children(func() {
-				Button(c, cfg.canText, Size(Small), OnClick(func() { cancel = true }))
+				Button(cfg.canText, Size(Small), OnClick(func() { cancel = true }))
 				// antd okType 默认 primary；danger 由 PopconfirmDanger 显式开启。
 				if cfg.danger {
-					Button(c, cfg.okText, Primary(), Danger(), Size(Small),
+					Button(cfg.okText, Primary(), Danger(), Size(Small),
 						OnClick(func() { ok = true }))
 				} else {
-					Button(c, cfg.okText, Primary(), Size(Small),
+					Button(cfg.okText, Primary(), Size(Small),
 						OnClick(func() { ok = true }))
 				}
 			})
@@ -216,7 +231,8 @@ func PopoverTitle(s string) PopoverOption {
 //
 // anchor 用闭包而非原生 ui.Popover 的静态 Element：即时模式下触发器每帧
 // 重建，闭包保证浮层始终锚定当前帧的元素。
-func Popover(c *ui.Context, anchor func(), open *bool, body func(), opts ...PopoverOption) ui.Element {
+func Popover(anchor func(), open *bool, body func(), opts ...PopoverOption) ui.Element {
+	c := ui.Current()
 	cfg := &popoverConfig{}
 	for _, o := range opts {
 		if o != nil {
@@ -224,22 +240,27 @@ func Popover(c *ui.Context, anchor func(), open *bool, body func(), opts ...Popo
 		}
 	}
 	t := c.Theme()
-	host := ui.Row(c)
+	host := ui.Row()
 	var anchorEl ui.Element
 	host.Children(func() {
-		anchorEl = ui.Row(c)
+		anchorEl = ui.Row()
 		anchorEl.Children(anchor)
 	})
-	ui.PopoverBase(c, anchorEl, open, func(panel ui.Element) {
+	ui.PopoverBase(anchorEl, open, func(panel ui.Element) {
 		internal.PopupPanel(t, panel)
-		box := ui.Column(c).MinWidth(t.Space(44)).Gap(t.Space(2)).
-			Padding(t.Space(3))
+		// TODO(mygo 1.0): .MinWidth(t.Space(44)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.MinWidth(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+		// TODO(mygo 1.0): .Gap(t.Space(2)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+		// TODO(mygo 1.0): .Padding(t.Space(3)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Padding(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+		box := ui.Column().Style(style.MinWidth(t.Space(44)), style.Gap(t.Space(2)), style.Padding(t.Space(3)))
 		box.Children(func() {
 			if cfg.title != "" {
-				head := ui.Row(c).FillWidth().Padding(0, 0, t.Space(2), 0)
+				// TODO(mygo 1.0): .Padding(t.Space(2)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Padding(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+				head := ui.Row().Style(style.Width(style.Fill), style.Padding(0, 0, t.Space(2), 0))
+				// TODO(mygo 1.0): .BorderWidth is an attribute now: put s.BorderWidth(…) in the element's Style, given a signal or a function of the state
+				// TODO(mygo 1.0): .Border is an attribute now: put s.BorderWidth(…), s.BorderColor(…) in the element's Style, given a signal or a function of the state
 				head.Border(1, internal.SplitColor(t)).BorderWidth(0, 0, 1, 0)
 				head.Children(func() {
-					ui.Text(c, cfg.title).TextColor(t.Text).FontWeight(600).FontSize(t.FontSize).SingleLine()
+					ui.Text(cfg.title).Style(style.TextColor(style.Palette.Text), style.FontWeight(600), style.FontSize(t.FontSize), style.SingleLine(true))
 				})
 			}
 			body()
@@ -278,8 +299,9 @@ func ContextMenuOnSelect(fn func(id string)) ContextMenuOption {
 //	    {ID: "rename", Label: "重命名"},
 //	    {ID: "delete", Label: "删除", Danger: true},
 //	}, ant.ContextMenuOnSelect(app.handleMenu))
-func ContextMenu(c *ui.Context, target func(),
+func ContextMenu(target func(),
 	items []ContextMenuItem, opts ...ContextMenuOption) ui.Element {
+	c := ui.Current()
 	cfg := &contextMenuConfig{}
 	for _, o := range opts {
 		if o != nil {
@@ -289,29 +311,36 @@ func ContextMenu(c *ui.Context, target func(),
 	t := c.Theme()
 	// 宿主与目标行都撑满宽度：右键菜单的目标通常是一整行（列表行、卡片），
 	// 不撑满时子元素的 FillWidth 失效、可右键区域缩成内容宽。
-	host := ui.Row(c).FillWidth()
+	host := ui.Row().Style(style.Width(style.Fill))
 	var targetEl ui.Element
 	host.Children(func() {
-		targetEl = ui.Row(c).FillWidth()
+		targetEl = ui.Row().Style(style.Width(style.Fill))
 		targetEl.Children(target)
 	})
+	// TODO(mygo 1.0): ui.Local is gone: make the state in the component with ui.NewSignal, and clean up with ui.OnCleanup
 	open := ui.Local(host, "ant.contextmenu.open", func() bool { return false })
-	m := ui.ContextMenuBase(c, targetEl, open)
+	m := ui.ContextMenuBase(targetEl, open)
 	m.Popup(func(panel ui.Element) {
+		// TODO(mygo 1.0): .Border is an attribute now: put s.BorderWidth(…), s.BorderColor(…) in the element's Style, given a signal or a function of the state
+		// TODO(mygo 1.0): .Background is an attribute now: put s.Background(…) in the element's Style, given a signal or a function of the state
+		// TODO(mygo 1.0): .Radius is an attribute now: put s.Radius(…) in the element's Style, given a signal or a function of the state
+		// TODO(mygo 1.0): .Padding is an attribute now: put s.Padding(…) in the element's Style, given a signal or a function of the state
 		panel.Padding(t.Space(1)).Radius(t.Radius).
-			Background(t.Surface).Border(1, t.Border)
+			Background(style.Palette.Surface).Border(1, style.Palette.Border)
 		for _, it := range items {
-			fg := t.Text
+			fg := style.Palette.Text
 			if it.Danger {
-				fg = t.Danger
+				fg = style.Palette.Danger
 			}
+			// TODO(mygo 1.0): .Radius is an attribute now: put s.Radius(…) in the element's Style, given a signal or a function of the state
+			// TODO(mygo 1.0): .Padding is an attribute now: put s.Padding(…) in the element's Style, given a signal or a function of the state
 			item := m.Item().Padding(t.Space(1), t.Space(2)).Radius(t.Radius * 0.67)
 			// antd 菜单项悬停：colorBgTextHover 浅底（危险项同样浅底、文字保持 colorError）。
 			if item.Hovered() {
 				item.Background(internal.FillSecondary(t))
 			}
 			item.Children(func() {
-				ui.Text(c, it.Label).TextColor(fg).FontSize(internal.FontText(t, 0.9)).SingleLine()
+				ui.Text(it.Label).Style(style.TextColor(fg), style.FontSize(internal.FontText(t, 0.9)), style.SingleLine(true))
 			})
 			if item.Clicked() {
 				*open = false

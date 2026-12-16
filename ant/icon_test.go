@@ -3,6 +3,7 @@ package ant_test
 import (
 	"testing"
 
+	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 
 	"github.com/lishuangquan1987/mygo-antdesign/ant"
@@ -16,14 +17,14 @@ func TestIconRender(t *testing.T) {
 		ant.Dark(ant.WithDensity(ant.Compact)),
 	} {
 		token := tk
-		view := func(c *ui.Context) {
-			ant.Apply(c, token)
-			row := ui.Row(c).Gap(8).AlignItems(ui.Center)
+		view := func() {
+			ant.Apply(token)
+			row := ui.Row().Style(s.Gap(8), s.Align(s.Center))
 			row.Children(func() {
-				ant.Icon(c, ant.Search)
-				ant.Icon(c, ant.Setting, ant.IconColor(c.Theme().Accent))
-				ant.Icon(c, ant.User, ant.IconSizeDIP(24))
-				ant.Icon(c, ant.Cloud)
+				ant.Icon(ant.Search)
+				ant.Icon(ant.Setting, ant.IconColor(s.Palette.Accent))
+				ant.Icon(ant.User, ant.IconSizeDIP(24))
+				ant.Icon(ant.Cloud)
 			})
 		}
 		tt := ui.NewTester(view, 200, 80)
@@ -35,9 +36,9 @@ func TestIconRender(t *testing.T) {
 }
 
 func TestIconInvalidSVG(t *testing.T) {
-	view := func(c *ui.Context) {
-		ant.Apply(c, ant.Light())
-		ant.Icon(c, "<not-svg>")
+	view := func() {
+		ant.Apply(ant.Light())
+		ant.Icon("<not-svg>")
 	}
 	tt := ui.NewTester(view, 120, 60)
 	tt.Frame()

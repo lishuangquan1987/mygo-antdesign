@@ -7,6 +7,7 @@ import (
 	"testing"
 	"time"
 
+	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 
 	"github.com/lishuangquan1987/mygo-antdesign/ant"
@@ -20,10 +21,10 @@ func TestTablePageSizeAlonePaginates(t *testing.T) {
 		rows = append(rows, []string{fmt.Sprintf("r%02d", i)})
 	}
 	cols := []ant.TableColumn{{Title: "名称"}}
-	view := func(c *ui.Context) {
-		ant.Apply(c, ant.Light())
-		ui.Column(c).Padding(20).Children(func() {
-			ant.Table(c, cols, rows, ant.TablePageSize(3))
+	view := func() {
+		ant.Apply(ant.Light())
+		ui.Column().Style(s.Padding(20)).Children(func() {
+			ant.Table(cols, rows, ant.TablePageSize(3))
 		})
 	}
 	tt := ui.NewTester(view, 480, 360)
@@ -46,25 +47,25 @@ func TestTablePageSizeAlonePaginates(t *testing.T) {
 // 占 x 20–300、y 20–52）。
 func TestTypingDropdownsAllowClear(t *testing.T) {
 	clearText := ant.DefaultLocale().Clear
-	builds := map[string]func(c *ui.Context, v *string, opts ...ant.ControlOption) ui.Element{
-		"SelectSearch": func(c *ui.Context, v *string, o ...ant.ControlOption) ui.Element {
-			return ant.SelectSearch(c, v, []string{"北京", "上海"}, o...)
+	builds := map[string]func(v *string, opts ...ant.ControlOption) ui.Element{
+		"SelectSearch": func(v *string, o ...ant.ControlOption) ui.Element {
+			return ant.SelectSearch(v, []string{"北京", "上海"}, o...)
 		},
-		"Combobox": func(c *ui.Context, v *string, o ...ant.ControlOption) ui.Element {
-			return ant.Combobox(c, v, []string{"北京", "上海"}, o...)
+		"Combobox": func(v *string, o ...ant.ControlOption) ui.Element {
+			return ant.Combobox(v, []string{"北京", "上海"}, o...)
 		},
-		"Autocomplete": func(c *ui.Context, v *string, o ...ant.ControlOption) ui.Element {
-			return ant.Autocomplete(c, v, []string{"北京", "上海"}, o...)
+		"Autocomplete": func(v *string, o ...ant.ControlOption) ui.Element {
+			return ant.Autocomplete(v, []string{"北京", "上海"}, o...)
 		},
 	}
 	for name, build := range builds {
 		t.Run(name, func(t *testing.T) {
 			v := "北京"
 			changed := false
-			view := func(c *ui.Context) {
-				ant.Apply(c, ant.Light())
-				ui.Column(c).Padding(20).Children(func() {
-					build(c, &v, ant.AllowClear(), ant.OnChange(func() { changed = true }))
+			view := func() {
+				ant.Apply(ant.Light())
+				ui.Column().Style(s.Padding(20)).Children(func() {
+					build(&v, ant.AllowClear(), ant.OnChange(func() { changed = true }))
 				})
 			}
 			tt := ui.NewTester(view, 320, 100)
@@ -99,11 +100,11 @@ func TestBufferInputsAllowClear(t *testing.T) {
 	clearText := ant.DefaultLocale().Clear
 	buf := ui.NewTextBuffer("package main")
 	area := ui.NewTextBuffer("第一行\n第二行")
-	view := func(c *ui.Context) {
-		ant.Apply(c, ant.Light())
-		ui.Column(c).Padding(20).Children(func() {
-			ant.TextInputBuffer(c, buf, ant.AllowClear()).FillWidth()
-			ant.TextAreaBuffer(c, area, ant.AllowClear()).FillWidth()
+	view := func() {
+		ant.Apply(ant.Light())
+		ui.Column().Style(s.Padding(20)).Children(func() {
+			ant.TextInputBuffer(buf, ant.AllowClear()).FillWidth()
+			ant.TextAreaBuffer(area, ant.AllowClear()).FillWidth()
 		})
 	}
 	tt := ui.NewTester(view, 320, 160)
@@ -140,7 +141,7 @@ func reddish(col color.Color) bool {
 }
 
 // rgbaOf 把主题色转成与 image 取样可比的 16 位 RGBA（ui.Color 不带 RGBA 方法）。
-func rgbaOf(col ui.Color) (uint32, uint32, uint32, uint32) {
+func rgbaOf(col s.Color) (uint32, uint32, uint32, uint32) {
 	a := col.A
 	if a == 0 {
 		a = 0xff
@@ -157,10 +158,10 @@ func goldish(col color.Color) bool {
 // TestDateInputsInvalidBorder 日期 / 时间 / 范围选择器的 Invalid 与 Warning：
 // 静态描边取语义色（此前这两个选项被静默忽略）。
 func TestDateInputsInvalidBorder(t *testing.T) {
-	probe := func(build func(c *ui.Context), hit func(color.Color) bool) bool {
-		view := func(c *ui.Context) {
-			ant.Apply(c, ant.Light())
-			ui.Column(c).Padding(20).Children(func() { build(c) })
+	probe := func(build func(), hit func(color.Color) bool) bool {
+		view := func() {
+			ant.Apply(ant.Light())
+			ui.Column().Style(s.Padding(20)).Children(func() { build() })
 		}
 		tt := ui.NewTester(view, 640, 80)
 		tt.Frame()
@@ -176,16 +177,16 @@ func TestDateInputsInvalidBorder(t *testing.T) {
 		return false
 	}
 	var d time.Time
-	if probe(func(c *ui.Context) { ant.DateInput(c, &d) }, reddish) {
+	if probe(func() { ant.DateInput(&d) }, reddish) {
 		t.Fatalf("未传 Invalid 时日期框不应是错误色描边")
 	}
-	if !probe(func(c *ui.Context) { ant.DateInput(c, &d, ant.Invalid(true)) }, reddish) {
+	if !probe(func() { ant.DateInput(&d, ant.Invalid(true)) }, reddish) {
 		t.Fatalf("DateInput 的 Invalid(true) 应显示错误色描边")
 	}
-	if !probe(func(c *ui.Context) { ant.TimeInput(c, &d, ant.Invalid(true)) }, reddish) {
+	if !probe(func() { ant.TimeInput(&d, ant.Invalid(true)) }, reddish) {
 		t.Fatalf("TimeInput 的 Invalid(true) 应显示错误色描边")
 	}
-	if !probe(func(c *ui.Context) { ant.DateRangePicker(c, &d, &d, ant.Warning()) }, goldish) {
+	if !probe(func() { ant.DateRangePicker(&d, &d, ant.Warning()) }, goldish) {
 		t.Fatalf("DateRangePicker 的 Warning() 应显示警告色描边")
 	}
 }
@@ -194,9 +195,9 @@ func TestDateInputsInvalidBorder(t *testing.T) {
 // 控件自己保存，调用方不再需要声明 *int 状态（与 TablePageSize 一致）。
 func TestPaginationPageSizeOwnState(t *testing.T) {
 	page := 1
-	view := func(c *ui.Context) {
-		ant.Apply(c, ant.Light())
-		ant.Pagination(c, &page, 30, ant.PaginationPageSize(20), ant.PaginationShowTotal())
+	view := func() {
+		ant.Apply(ant.Light())
+		ant.Pagination(&page, 30, ant.PaginationPageSize(20), ant.PaginationShowTotal())
 	}
 	tt := ui.NewTester(view, 720, 120)
 	tt.Frame()
@@ -222,10 +223,10 @@ func TestPaginationPageSizeOwnState(t *testing.T) {
 // TestTitleTypographyOptions 标题与正文共用文本属性：可复制、可省略。
 func TestTitleTypographyOptions(t *testing.T) {
 	render := func(opts ...ant.TypographyOption) bool {
-		view := func(c *ui.Context) {
-			ant.Apply(c, ant.Light())
-			ui.Column(c).Padding(20).Children(func() {
-				ant.Title(c, "可复制的标题", ant.H4, opts...)
+		view := func() {
+			ant.Apply(ant.Light())
+			ui.Column().Style(s.Padding(20)).Children(func() {
+				ant.Title("可复制的标题", ant.H4, opts...)
 			})
 		}
 		tt := ui.NewTester(view, 360, 120)
@@ -245,11 +246,11 @@ func TestTitleTypographyOptions(t *testing.T) {
 func TestPopoverTitle(t *testing.T) {
 	render := func(opts ...ant.PopoverOption) bool {
 		open := true
-		view := func(c *ui.Context) {
-			ant.Apply(c, ant.Light())
-			ui.Column(c).Padding(20).Children(func() {
-				ant.Popover(c, func() { ant.Button(c, "详情") }, &open, func() {
-					ant.Paragraph(c, "气泡内容")
+		view := func() {
+			ant.Apply(ant.Light())
+			ui.Column().Style(s.Padding(20)).Children(func() {
+				ant.Popover(func() { ant.Button("详情") }, &open, func() {
+					ant.Paragraph("气泡内容")
 				}, opts...)
 			})
 		}
@@ -269,11 +270,12 @@ func TestPopoverTitle(t *testing.T) {
 // TestTagPresetFill TagPreset 取色板预设色：底色为该预设的 1 阶淡底。
 func TestTagPresetFill(t *testing.T) {
 	var theme *ui.Theme
-	view := func(c *ui.Context) {
-		ant.Apply(c, ant.Light())
+	view := func() {
+		c := ui.Current()
+		ant.Apply(ant.Light())
 		theme = c.Theme()
-		ui.Column(c).Padding(20).Children(func() {
-			ant.Tag(c, "紫色", ant.TagPreset(ant.PresetPurple))
+		ui.Column().Style(s.Padding(20)).Children(func() {
+			ant.Tag("紫色", ant.TagPreset(ant.PresetPurple))
 		})
 	}
 	tt := ui.NewTester(view, 240, 80)
@@ -292,12 +294,12 @@ func TestTagPresetFill(t *testing.T) {
 
 // TestBadgeDotColor 红点颜色可用 BadgeColor 覆盖。
 func TestBadgeDotColor(t *testing.T) {
-	var want ui.Color
-	view := func(c *ui.Context) {
-		ant.Apply(c, ant.Light())
-		want = c.Theme().Success
-		ui.Column(c).Padding(20).Children(func() {
-			ant.BadgeDot(c, func() { ui.Box(c).Size(40, 40) }, ant.BadgeColor(want))
+	var want s.Color
+	view := func() {
+		ant.Apply(ant.Light())
+		want = s.Palette.Success
+		ui.Column().Style(s.Padding(20)).Children(func() {
+			ant.BadgeDot(func() { ui.Box().Style(s.Width(40), s.Height(40)) }, ant.BadgeColor(want))
 		})
 	}
 	tt := ui.NewTester(view, 200, 120)
@@ -322,10 +324,10 @@ func TestBadgeDotColor(t *testing.T) {
 // TestSidebarItemIDFallback 侧栏条目 id 留空时用 label 作为选中值。
 func TestSidebarItemIDFallback(t *testing.T) {
 	selected := ""
-	view := func(c *ui.Context) {
-		ant.Apply(c, ant.Light())
-		ant.Sidebar(c, &selected, func() {
-			ant.SidebarItem(c, "", "收件箱")
+	view := func() {
+		ant.Apply(ant.Light())
+		ant.Sidebar(&selected, func() {
+			ant.SidebarItem("", "收件箱")
 		})
 	}
 	tt := ui.NewTester(view, 240, 120)
@@ -341,11 +343,11 @@ func TestSidebarItemIDFallback(t *testing.T) {
 
 // TestTagColorCustomFill TagColor 自定义色：实底为该色。
 func TestTagColorCustomFill(t *testing.T) {
-	custom := ui.RGB(0x87, 0xd0, 0x68)
-	view := func(c *ui.Context) {
-		ant.Apply(c, ant.Light())
-		ui.Column(c).Padding(20).Children(func() {
-			ant.Tag(c, "自定义", ant.TagColor(custom))
+	custom := s.RGB(0x87, 0xd0, 0x68)
+	view := func() {
+		ant.Apply(ant.Light())
+		ui.Column().Style(s.Padding(20)).Children(func() {
+			ant.Tag("自定义", ant.TagColor(custom))
 		})
 	}
 	tt := ui.NewTester(view, 200, 80)
@@ -368,10 +370,10 @@ func TestTagColorCustomFill(t *testing.T) {
 func TestTokenFieldPlaceholder(t *testing.T) {
 	render := func(ph string) *image.RGBA {
 		tokens := []string{}
-		view := func(c *ui.Context) {
-			ant.Apply(c, ant.Light())
-			ui.Column(c).Padding(20).Children(func() {
-				ant.TokenField(c, &tokens, []string{"a"}, ant.Placeholder(ph))
+		view := func() {
+			ant.Apply(ant.Light())
+			ui.Column().Style(s.Padding(20)).Children(func() {
+				ant.TokenField(&tokens, []string{"a"}, ant.Placeholder(ph))
 			})
 		}
 		tt := ui.NewTester(view, 320, 80)
@@ -398,11 +400,11 @@ func TestTokenFieldPlaceholder(t *testing.T) {
 // ui.Local 状态挂在各自新建的宿主元素上，本测试固化这一隔离契约。
 func TestUncontrolledStateIsolation(t *testing.T) {
 	t.Run("Collapsible", func(t *testing.T) {
-		view := func(c *ui.Context) {
-			ant.Apply(c, ant.Light())
-			ui.Column(c).Padding(20).Gap(10).Children(func() {
-				ant.Collapsible(c, "第一个", func() { ui.Text(c, "甲内容") })
-				ant.Collapsible(c, "第二个", func() { ui.Text(c, "乙内容") })
+		view := func() {
+			ant.Apply(ant.Light())
+			ui.Column().Style(s.Padding(20), s.Gap(10)).Children(func() {
+				ant.Collapsible("第一个", func() { ui.Text("甲内容") })
+				ant.Collapsible("第二个", func() { ui.Text("乙内容") })
 			})
 		}
 		tt := ui.NewTester(view, 320, 240)
@@ -417,14 +419,14 @@ func TestUncontrolledStateIsolation(t *testing.T) {
 		}
 	})
 	t.Run("Accordion", func(t *testing.T) {
-		view := func(c *ui.Context) {
-			ant.Apply(c, ant.Light())
-			ui.Column(c).Padding(20).Gap(10).Children(func() {
-				ant.Accordion(c, func() {
-					ant.AccordionItem(c, "甲项", func() { ui.Text(c, "甲内容") })
+		view := func() {
+			ant.Apply(ant.Light())
+			ui.Column().Style(s.Padding(20), s.Gap(10)).Children(func() {
+				ant.Accordion(func() {
+					ant.AccordionItem("甲项", func() { ui.Text("甲内容") })
 				})
-				ant.Accordion(c, func() {
-					ant.AccordionItem(c, "乙项", func() { ui.Text(c, "乙内容") })
+				ant.Accordion(func() {
+					ant.AccordionItem("乙项", func() { ui.Text("乙内容") })
 				})
 			})
 		}

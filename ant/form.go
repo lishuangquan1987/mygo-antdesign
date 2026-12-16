@@ -6,6 +6,7 @@ import (
 	"sync"
 	"unicode/utf8"
 
+	"github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 	"github.com/lishuangquan1987/mygo-antdesign/internal"
 )
@@ -19,7 +20,8 @@ import (
 //	    ant.FormItem(c, "邮箱", func() { ant.TextInput(c, &app.email) },
 //	        ant.FormItemHelp("用于接收通知"))
 //	})
-func Form(c *ui.Context, fn func(), opts ...FormOption) ui.Element {
+func Form(fn func(), opts ...FormOption) ui.Element {
+	c := ui.Current()
 	t := c.Theme()
 	cfg := &formConfig{labelWidth: 24}
 	for _, o := range opts {
@@ -30,11 +32,12 @@ func Form(c *ui.Context, fn func(), opts ...FormOption) ui.Element {
 	formLayoutsPush(cfg)
 	defer formLayoutsPop()
 	if cfg.layout == FormLayoutInline {
-		row := ui.Row(c).FillWidth().Wrap().Gap(t.Space(3)).AlignItems(ui.End)
+		// TODO(mygo 1.0): .Gap(t.Space(3)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+		row := ui.Row().Style(style.Width(style.Fill), style.Wrap(true), style.Gap(t.Space(3)), style.Align(style.End))
 		row.Children(fn)
 		return row
 	}
-	return ui.Form(c, fn).FillWidth()
+	return ui.Form(fn).Style(style.Width(style.Fill))
 }
 
 // FormOption 定制表单布局。
@@ -226,7 +229,8 @@ func FormItemDepends(deps map[string]func() string, fn func(cur string, deps map
 // 控件（+ 帮助/错误文字），项间距 24px：
 //
 //	ant.FormItem(c, "用户名", func() { ant.TextInput(c, &app.name) })
-func FormItem(c *ui.Context, label string, fn func(), opts ...FormItemOption) ui.Element {
+func FormItem(label string, fn func(), opts ...FormItemOption) ui.Element {
+	c := ui.Current()
 	cfg := &formItemConfig{}
 	for _, o := range opts {
 		if o != nil {
@@ -263,18 +267,22 @@ func FormItem(c *ui.Context, label string, fn func(), opts ...FormItemOption) ui
 	fc := currentForm()
 
 	// 标签行：水平表单右对齐并定宽；纵向表单靠左、占满一行。
-	labelRow := func(c *ui.Context) ui.Element {
-		row := ui.Row(c).AlignItems(ui.Center).Gap(t.Space(1))
+	labelRow := func() ui.Element {
+		// TODO(mygo 1.0): .Gap(t.Space(1)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+		row := ui.Row().Style(style.Align(style.Center), style.Gap(t.Space(1)))
 		if fc.layout == FormLayoutHorizontal {
-			row.Width(t.Space(fc.labelWidth)).Height(internal.ControlHeight(t, Middle)).Justify(ui.End)
+			// TODO(mygo 1.0): .Justify is an attribute now: put s.Justify(…) in the element's Style, given a signal or a function of the state
+			// TODO(mygo 1.0): .Height is an attribute now: put s.Height(…) in the element's Style, given a signal or a function of the state
+			// TODO(mygo 1.0): .Width is an attribute now: put s.Width(…) in the element's Style, given a signal or a function of the state
+			row.Width(t.Space(fc.labelWidth)).Height(internal.ControlHeight(t, Middle)).Justify(style.End)
 		}
 		row.Children(func() {
 			// antd 必填星号在标签文字之前（label 的 ::before），星号后留
 			// 4px 间距；顺序反了会渲染成「用户名 *」。
 			if cfg.required {
-				ui.Text(c, "*").TextColor(t.Danger).FontSize(t.FontSize).SingleLine()
+				ui.Text("*").Style(style.TextColor(style.Palette.Danger), style.FontSize(t.FontSize), style.SingleLine(true))
 			}
-			ui.Text(c, label).TextColor(t.Text).FontSize(t.FontSize).SingleLine()
+			ui.Text(label).Style(style.TextColor(style.Palette.Text), style.FontSize(t.FontSize), style.SingleLine(true))
 		})
 		return row
 	}
@@ -288,25 +296,29 @@ func FormItem(c *ui.Context, label string, fn func(), opts ...FormItemOption) ui
 		fn()
 	}
 
-	messages := func(c *ui.Context) {
+	messages := func() {
 		// antd help / extra：12px、colorTextDescription。
 		if cfg.help != "" && errText == "" {
-			ui.Text(c, cfg.help).TextColor(internal.TextTertiary(t)).FontSize(internal.FontText(t, 0.86))
+			ui.Text(cfg.help).Style(style.TextColor(internal.TextTertiary(t)), style.FontSize(internal.FontText(t, 0.86)))
 		}
 		if errText != "" {
-			ui.Text(c, errText).TextColor(t.Danger).FontSize(internal.FontText(t, 0.86))
+			ui.Text(errText).Style(style.TextColor(style.Palette.Danger), style.FontSize(internal.FontText(t, 0.86)))
 		}
 	}
 
+	// TODO(mygo 1.0): this if runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
 	if fc.layout == FormLayoutInline {
 		// 行内：每个字段是一个自适应宽度的小行，外层 Form 用 Wrap 排列。
-		field := ui.Row(c).AlignItems(ui.Center).Gap(t.Space(2))
+		// TODO(mygo 1.0): .Gap(t.Space(2)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+		field := ui.Row().Style(style.Align(style.Center), style.Gap(t.Space(2)))
 		field.Children(func() {
-			labelRow(c)
-			ctrl := ui.Column(c).Width(t.Space(40)).Gap(t.Space(1))
+			labelRow()
+			// TODO(mygo 1.0): .Width(t.Space(40)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Width(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+			// TODO(mygo 1.0): .Gap(t.Space(1)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+			ctrl := ui.Column().Style(style.Width(t.Space(40)), style.Gap(t.Space(1)))
 			ctrl.Children(func() {
 				run()
-				messages(c)
+				messages()
 			})
 		})
 		return field
@@ -314,22 +326,26 @@ func FormItem(c *ui.Context, label string, fn func(), opts ...FormItemOption) ui
 
 	// 纵向 / 水平布局的字段容器（行内布局不用它——此前它建在 inline 分支之前，
 	// 空的 FillWidth 列留在 Form 的 Wrap 行里，把每个字段挤成独占一行并多出空行）。
-	item := ui.Column(c).FillWidth().
-		Gap(t.Space(1)).
-		Margin(0, 0, t.Space(3), 0) // 与 ui.Form 的 Gap(12) 合计 24px（antd marginBottom LG）
+	// TODO(mygo 1.0): .Gap(t.Space(1)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+	// TODO(mygo 1.0): .Margin(t.Space(3)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Margin(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+	item := ui.Column().Style(style.Width(style.Fill), style.Gap(t.Space(1)), style.Margin(0, 0, t.Space(3), 0)) // 与 ui.Form 的 Gap(12) 合计 24px（antd marginBottom LG）
 
+	// TODO(mygo 1.0): this if runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
 	if fc.layout == FormLayoutHorizontal {
 		// 水平：左标签 + 右侧控件列；标签行高 = 控件高度并垂直居中（antd label
 		// height: controlHeight），与控件对齐而不随帮助文字下沉。
+		// TODO(mygo 1.0): .Gap is an attribute now: put s.Gap(…) in the element's Style, given a signal or a function of the state
 		item.Gap(t.Space(0))
 		item.Children(func() {
-			row := ui.Row(c).FillWidth().AlignItems(ui.Start).Gap(t.Space(2))
+			// TODO(mygo 1.0): .Gap(t.Space(2)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+			row := ui.Row().Style(style.Width(style.Fill), style.Align(style.Start), style.Gap(t.Space(2)))
 			row.Children(func() {
-				labelRow(c)
-				right := ui.Column(c).Grow(1).Gap(t.Space(1))
+				labelRow()
+				// TODO(mygo 1.0): .Gap(t.Space(1)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+				right := ui.Column().Style(style.Grow(1), style.Gap(t.Space(1)))
 				right.Children(func() {
 					run()
-					messages(c)
+					messages()
 				})
 			})
 		})
@@ -337,14 +353,14 @@ func FormItem(c *ui.Context, label string, fn func(), opts ...FormItemOption) ui
 	}
 
 	item.Children(func() {
-		labelRow(c)
+		labelRow()
 		run()
-		messages(c)
+		messages()
 	})
 	return item
 }
 
 // Fieldset 字段分组（antd Form 内的分组 / Fieldset）。
-func Fieldset(c *ui.Context, legend string, fn func()) ui.Element {
-	return ui.Fieldset(c, legend, fn)
+func Fieldset(legend string, fn func()) ui.Element {
+	return ui.Fieldset(legend, fn)
 }

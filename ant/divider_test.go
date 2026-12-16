@@ -3,21 +3,22 @@ package ant_test
 import (
 	"testing"
 
+	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 
 	"github.com/lishuangquan1987/mygo-antdesign/ant"
 )
 
 func TestDividerVariants(t *testing.T) {
-	view := func(c *ui.Context) {
-		ant.Apply(c, ant.Light())
-		col := ui.Column(c).Gap(8)
+	view := func() {
+		ant.Apply(ant.Light())
+		col := ui.Column().Style(s.Gap(8))
 		col.Children(func() {
-			ant.Divider(c)
-			ant.Divider(c, ant.DividerDashed())
-			ant.Divider(c, ant.DividerText("居中"), ant.DividerTextCenter())
-			ant.Divider(c, ant.DividerText("靠左"))
-			ant.Divider(c, ant.DividerText("靠右"), ant.DividerTextRight())
+			ant.Divider()
+			ant.Divider(ant.DividerDashed())
+			ant.Divider(ant.DividerText("居中"), ant.DividerTextCenter())
+			ant.Divider(ant.DividerText("靠左"))
+			ant.Divider(ant.DividerText("靠右"), ant.DividerTextRight())
 		})
 	}
 	tt := ui.NewTester(view, 360, 400)
@@ -30,15 +31,15 @@ func TestDividerVariants(t *testing.T) {
 }
 
 func TestVerticalDivider(t *testing.T) {
-	view := func(c *ui.Context) {
-		ant.Apply(c, ant.Light())
-		row := ui.Row(c).Gap(8).AlignItems(ui.Center).Height(48)
+	view := func() {
+		ant.Apply(ant.Light())
+		row := ui.Row().Style(s.Gap(8), s.Align(s.Center), s.Height(48))
 		row.Children(func() {
-			ant.Paragraph(c, "左侧")
-			ant.VerticalDivider(c)
-			ant.Paragraph(c, "右侧")
-			ant.VerticalDivider(c, ant.DividerDashed())
-			ant.Paragraph(c, "末尾")
+			ant.Paragraph("左侧")
+			ant.VerticalDivider()
+			ant.Paragraph("右侧")
+			ant.VerticalDivider(ant.DividerDashed())
+			ant.Paragraph("末尾")
 		})
 	}
 	tt := ui.NewTester(view, 320, 120)
@@ -56,10 +57,10 @@ func TestDividerFollowsThemeAndDensity(t *testing.T) {
 		ant.Dark(ant.WithDensity(ant.Compact)),
 	} {
 		token := tk
-		view := func(c *ui.Context) {
-			ant.Apply(c, token)
-			ant.Divider(c, ant.DividerText("分组"), ant.DividerTextLeft())
-			ant.Divider(c, ant.DividerDashed())
+		view := func() {
+			ant.Apply(token)
+			ant.Divider(ant.DividerText("分组"), ant.DividerTextLeft())
+			ant.Divider(ant.DividerDashed())
 		}
 		tt := ui.NewTester(view, 280, 160)
 		tt.Frame()

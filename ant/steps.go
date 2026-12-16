@@ -3,6 +3,7 @@ package ant
 import (
 	"math"
 
+	"github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 
 	"github.com/lishuangquan1987/mygo-antdesign/internal"
@@ -95,7 +96,8 @@ func Step(title string) StepItem { return StepItem{Title: title} }
 //	}, ant.StepsPercent(60))
 //
 // 默认标题在图标右侧、详情在标题下方（antd 6 的 titlePlacement="horizontal"）。
-func Steps(c *ui.Context, current *int, items []StepItem, opts ...StepsOption) ui.Element {
+func Steps(current *int, items []StepItem, opts ...StepsOption) ui.Element {
+	c := ui.Current()
 	cfg := &stepsConfig{}
 	for _, o := range opts {
 		if o != nil {
@@ -108,9 +110,9 @@ func Steps(c *ui.Context, current *int, items []StepItem, opts ...StepsOption) u
 	}
 	t := c.Theme()
 	if cfg.vertical {
-		return stepsVertical(c, t, current, items, cfg)
+		return stepsVertical(t, current, items, cfg)
 	}
-	return stepsHorizontal(c, t, current, items, cfg)
+	return stepsHorizontal(t, current, items, cfg)
 }
 
 // stepsStatusOf 推导第 i 步的状态：显式 Status 优先；否则 i < current 为 finish、
@@ -133,8 +135,9 @@ func stepsStatusOf(items []StepItem, current *int, cfg *stepsConfig, i int) Step
 
 // stepsIcon 绘制步骤图标：编号 / 对勾 / 叉 / 自定义图标；filled 变体为浅底 + 彩色
 // 字，outlined 为白底 + 彩色描边。
-func stepsIcon(c *ui.Context, t *ui.Theme, it StepItem, st StepStatus, cfg *stepsConfig, index int) ui.Element {
+func stepsIcon(t *ui.Theme, it StepItem, st StepStatus, cfg *stepsConfig, index int) ui.Element {
 	size := internal.ControlHeight(t, cfg.size)
+	// TODO(mygo 1.0): this if runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
 	if cfg.dot {
 		// 点状：8px 圆点（当前 10px），放在 32px 见方的占位里保持行高一致。
 		d := t.Space(2)
@@ -148,36 +151,44 @@ func stepsIcon(c *ui.Context, t *ui.Theme, it StepItem, st StepStatus, cfg *step
 		case StepError:
 			color = t.Danger
 		}
-		box := ui.Box(c).Size(internal.ControlHeight(t, Middle), internal.ControlHeight(t, Middle)).Center()
+		box := ui.Box().Style(style.Width(internal.ControlHeight(t, Middle)), style.Height(internal.ControlHeight(t, Middle)), style.Align(style.Center), style.Justify(style.Center))
 		box.Children(func() {
-			ui.Box(c).Size(d, d).Radius(d / 2).Background(color)
+			// TODO(mygo 1.0): .Size(d) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Width(func() … {…}), s.Height(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+			// TODO(mygo 1.0): .Radius(d / 2) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Radius(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+			ui.Box().Style(style.Width(d), style.Height(d), style.Radius(d/2), style.Background(color))
 		})
 		return box
 	}
-	icon := ui.Box(c).Size(size, size).Radius(size / 2).Center()
+	// TODO(mygo 1.0): .Size(size) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Width(func() … {…}), s.Height(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+	// TODO(mygo 1.0): .Radius(size / 2) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Radius(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+	icon := ui.Box().Style(style.Width(size), style.Height(size), style.Radius(size/2), style.Align(style.Center), style.Justify(style.Center))
 	// 文字 / 图标色与底色按状态 × 变体取（antd steps/style/status.js）。
-	var bg, border, fg ui.Color
+	var bg, border, fg style.Color
 	switch st {
 	case StepFinish, StepProcess:
-		bg, border, fg = BgColor(t, t.Accent), ui.Transparent, t.Accent
+		bg, border, fg = BgColor(t, t.Accent), style.Transparent, t.Accent
 		if cfg.outlined {
 			bg, border = t.Surface, t.Accent
 		}
 	case StepError:
-		bg, border, fg = BgColor(t, t.Danger), ui.Transparent, t.Danger
+		bg, border, fg = BgColor(t, t.Danger), style.Transparent, t.Danger
 		if cfg.outlined {
 			bg, border = t.Surface, t.Danger
 		}
 	default:
-		bg, border, fg = internal.FillTertiary(t), ui.Transparent, internal.PlaceholderColor(t) // antd filled wait：colorTextLabel
+		bg, border, fg = internal.FillTertiary(t), style.Transparent, internal.PlaceholderColor(t) // antd filled wait：colorTextLabel
 		if cfg.outlined {
 			bg, border, fg = t.Surface, internal.TextDisabled(t), internal.TextDisabled(t)
 		}
 	}
+	// TODO(mygo 1.0): .Border is an attribute now: put s.BorderWidth(…), s.BorderColor(…) in the element's Style, given a signal or a function of the state
+	// TODO(mygo 1.0): .Background is an attribute now: put s.Background(…) in the element's Style, given a signal or a function of the state
 	icon.Background(bg).Border(1, border)
 	if it.Icon != "" {
 		// 自定义图标（antd item-custom）：不加底色与描边，仅按状态着色。
-		icon.Background(ui.Transparent).Border(0, ui.Transparent)
+		// TODO(mygo 1.0): .Border is an attribute now: put s.BorderWidth(…), s.BorderColor(…) in the element's Style, given a signal or a function of the state
+		// TODO(mygo 1.0): .Background is an attribute now: put s.Background(…) in the element's Style, given a signal or a function of the state
+		icon.Background(style.Transparent).Border(0, style.Transparent)
 	}
 	// 无障碍名称与状态一致（Tester 的 HasText 也能据此定位）。
 	switch st {
@@ -193,13 +204,15 @@ func stepsIcon(c *ui.Context, t *ui.Theme, it StepItem, st StepStatus, cfg *step
 	icon.Children(func() {
 		switch {
 		case it.Icon != "":
-			Icon(c, it.Icon, IconSizeDIP(internal.ControlHeight(t, Small)), IconColor(fg)) // antd customIconFontSize = controlHeightSM（24px）
+			Icon(it.Icon, IconSizeDIP(internal.ControlHeight(t, Small)), IconColor(fg)) // antd customIconFontSize = controlHeightSM（24px）
 		case st == StepFinish:
-			Icon(c, Check, IconSizeDIP(t.FontSize), IconColor(fg))
+			Icon(Check, IconSizeDIP(t.FontSize), IconColor(fg))
 		case st == StepError:
-			Icon(c, Close, IconSizeDIP(t.FontSize), IconColor(fg))
+			Icon(Close, IconSizeDIP(t.FontSize), IconColor(fg))
 		default:
-			ui.Textf(c, "%d", index+1).TextColor(fg).FontSize(t.FontSize)
+			// TODO(mygo 1.0): .TextColor(fg) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+			// TODO(mygo 1.0): .FontSize(t.FontSize) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.FontSize(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+			ui.Textf("%d", index+1).Style(style.TextColor(fg), style.FontSize(t.FontSize))
 		}
 		if st == StepProcess && cfg.hasPercent {
 			// antd 6 percent：图标外圈的环形进度（底环 colorSplit、进度 colorPrimary），
@@ -253,7 +266,7 @@ func stepsRailStatus(items []StepItem, current *int, cfg *stepsConfig, i int) St
 // stepsRail 连接线（antd rail）：1px（点状 2px）；颜色按该段线「到达的步」的状态
 // （stepsRailStatus 取下一步）：通向已完成 / 当前步的线为主色，通向等待步的为
 // colorTextDisabled，通向出错步的为 colorError。
-func stepsRail(c *ui.Context, t *ui.Theme, st StepStatus, cfg *stepsConfig, vertical bool) ui.Element {
+func stepsRail(t *ui.Theme, st StepStatus, cfg *stepsConfig, vertical bool) ui.Element {
 	color := internal.TextDisabled(t)
 	switch st {
 	case StepFinish, StepProcess:
@@ -267,17 +280,23 @@ func stepsRail(c *ui.Context, t *ui.Theme, st StepStatus, cfg *stepsConfig, vert
 	if cfg.dot {
 		w = t.Space(0.5)
 	}
-	rail := ui.Box(c)
+	rail := ui.Box()
 	if vertical {
+		// TODO(mygo 1.0): .Background is an attribute now: put s.Background(…) in the element's Style, given a signal or a function of the state
+		// TODO(mygo 1.0): .Grow is an attribute now: put s.Grow(…) in the element's Style, given a signal or a function of the state
+		// TODO(mygo 1.0): .Width is an attribute now: put s.Width(…) in the element's Style, given a signal or a function of the state
 		rail.Width(w).Grow(1).Background(color)
 	} else {
+		// TODO(mygo 1.0): .Background is an attribute now: put s.Background(…) in the element's Style, given a signal or a function of the state
+		// TODO(mygo 1.0): .Grow is an attribute now: put s.Grow(…) in the element's Style, given a signal or a function of the state
+		// TODO(mygo 1.0): .Height is an attribute now: put s.Height(…) in the element's Style, given a signal or a function of the state
 		rail.Height(w).Grow(1).Background(color)
 	}
 	return rail
 }
 
 // stepsTitleColor 标题色：等待 colorTextTertiary、出错 colorError、其余 colorText。
-func stepsTitleColor(t *ui.Theme, st StepStatus) ui.Color {
+func stepsTitleColor(t *ui.Theme, st StepStatus) style.Color {
 	switch st {
 	case StepWait:
 		return internal.TextTertiary(t)
@@ -288,14 +307,14 @@ func stepsTitleColor(t *ui.Theme, st StepStatus) ui.Color {
 }
 
 // stepsTitle 横向布局的标题（图标右侧）。
-func stepsTitle(c *ui.Context, t *ui.Theme, it StepItem, st StepStatus) {
-	ui.Text(c, it.Title).FontSize(internal.ControlFont(t, Large)).FontWeight(600).
-		LineHeight(1.4).TextColor(stepsTitleColor(t, st)).SingleLine()
+func stepsTitle(t *ui.Theme, it StepItem, st StepStatus) {
+	// TODO(mygo 1.0): .TextColor(stepsTitleColor(t, st)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+	ui.Text(it.Title).Style(style.FontSize(internal.ControlFont(t, Large)), style.FontWeight(600), style.LineHeight(1.4), style.TextColor(stepsTitleColor(t, st)), style.SingleLine(true))
 }
 
 // stepsContentColor 步骤描述色：错误项 colorError、当前项 colorText，其余 colorTextDescription
 // （antd 6.7.2 .ant-steps-item-active / -error .ant-steps-item-content）。
-func stepsContentColor(t *ui.Theme, st StepStatus) ui.Color {
+func stepsContentColor(t *ui.Theme, st StepStatus) style.Color {
 	switch st {
 	case StepError:
 		return t.Danger
@@ -307,35 +326,39 @@ func stepsContentColor(t *ui.Theme, st StepStatus) ui.Color {
 
 // stepsSection 标题 / 副标题 / 详情（titleBelow / 竖向布局共用）。标题 16px
 // （antd fontSizeLG）、600 字重；副标题与详情 14px。below 为 true 时居中放在图标下方。
-func stepsSection(c *ui.Context, t *ui.Theme, it StepItem, st StepStatus, below bool) {
+func stepsSection(t *ui.Theme, it StepItem, st StepStatus, below bool) {
 	title := func() {
-		ui.Text(c, it.Title).FontSize(internal.ControlFont(t, Large)).FontWeight(600).
-			LineHeight(1.4).TextColor(stepsTitleColor(t, st)).SingleLine()
+		// TODO(mygo 1.0): .TextColor(stepsTitleColor(t, st)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+		ui.Text(it.Title).Style(style.FontSize(internal.ControlFont(t, Large)), style.FontWeight(600), style.LineHeight(1.4), style.TextColor(stepsTitleColor(t, st)), style.SingleLine(true))
 	}
 	sub := func() {
-		ui.Text(c, it.SubTitle).FontSize(t.FontSize).LineHeight(bodyLineHeight).
-			TextColor(internal.TextTertiary(t)).SingleLine() // antd 副标题：colorTextDescription
+		// TODO(mygo 1.0): .FontSize(t.FontSize) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.FontSize(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+		ui.Text(it.SubTitle).Style(style.FontSize(t.FontSize), style.LineHeight(bodyLineHeight), style.TextColor(internal.TextTertiary(t)), style.SingleLine(true)) // antd 副标题：colorTextDescription
 	}
-	content := func(align ui.Align) {
-		ui.Text(c, it.Content).FontSize(t.FontSize).LineHeight(bodyLineHeight).
-			TextColor(stepsContentColor(t, st)).TextAlign(align)
+	content := func(align style.Alignment) {
+		// TODO(mygo 1.0): .FontSize(t.FontSize) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.FontSize(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+		// TODO(mygo 1.0): .TextColor(stepsContentColor(t, st)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+		ui.Text(it.Content).Style(style.FontSize(t.FontSize), style.LineHeight(bodyLineHeight), style.TextColor(stepsContentColor(t, st)), style.TextAlign(align))
 	}
 	if below {
-		col := ui.Column(c).AlignItems(ui.Center).Gap(t.Space(0.5))
+		// TODO(mygo 1.0): .Gap(t.Space(0.5)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+		col := ui.Column().Style(style.Align(style.Center), style.Gap(t.Space(0.5)))
 		col.Children(func() {
 			title()
 			if it.SubTitle != "" {
 				sub()
 			}
 			if it.Content != "" {
-				content(ui.Center)
+				content(style.Center)
 			}
 		})
 		return
 	}
-	col := ui.Column(c).Gap(t.Space(0.5))
+	// TODO(mygo 1.0): .Gap(t.Space(0.5)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+	col := ui.Column().Style(style.Gap(t.Space(0.5)))
 	col.Children(func() {
-		row := ui.Row(c).Gap(t.Space(2)).AlignItems(ui.End)
+		// TODO(mygo 1.0): .Gap(t.Space(2)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+		row := ui.Row().Style(style.Gap(t.Space(2)), style.Align(style.End))
 		row.Children(func() {
 			title()
 			if it.SubTitle != "" {
@@ -343,7 +366,7 @@ func stepsSection(c *ui.Context, t *ui.Theme, it StepItem, st StepStatus, below 
 			}
 		})
 		if it.Content != "" {
-			content(ui.Start)
+			content(style.Start)
 		}
 	})
 }
@@ -353,6 +376,7 @@ func stepsClickable(el ui.Element, it StepItem, cfg *stepsConfig, current *int, 
 	if cfg.onChange == nil || it.Disabled {
 		return
 	}
+	// TODO(mygo 1.0): Clicked() is gone: run the code in .OnClick(func() { … })
 	if el.Clicked() && *current != i {
 		*current = i
 		cfg.onChange(i)
@@ -360,8 +384,8 @@ func stepsClickable(el ui.Element, it StepItem, cfg *stepsConfig, current *int, 
 }
 
 // stepsHorizontal 横向步骤条：图标在左、标题在右（或下方），连接线在图标中线高度。
-func stepsHorizontal(c *ui.Context, t *ui.Theme, current *int, items []StepItem, cfg *stepsConfig) ui.Element {
-	row := ui.Row(c).FillWidth().AlignItems(ui.Start)
+func stepsHorizontal(t *ui.Theme, current *int, items []StepItem, cfg *stepsConfig) ui.Element {
+	row := ui.Row().Style(style.Width(style.Fill), style.Align(style.Start))
 	row.Children(func() {
 		iconSize := internal.ControlHeight(t, cfg.size)
 		if cfg.dot {
@@ -370,19 +394,24 @@ func stepsHorizontal(c *ui.Context, t *ui.Theme, current *int, items []StepItem,
 		for i, it := range items {
 			st := stepsStatusOf(items, current, cfg, i)
 			last := i == len(items)-1
+			// TODO(mygo 1.0): this if runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
 			if cfg.titleBelow {
 				// 项等宽（antd flex: 1 1 0%），图标与文字居中；连接线绝对定位，
 				// 从图标右缘 + 4px 延伸到下一项图标左缘 - 4px。
-				item := ui.Column(c).AlignItems(ui.Center).FillWidth()
+				item := ui.Column().Style(style.Align(style.Center), style.Width(style.Fill))
 				item.Children(func() {
-					stepsIcon(c, t, it, st, cfg, i)
-					stepsSection(c, t, it, st, true)
+					stepsIcon(t, it, st, cfg, i)
+					stepsSection(t, it, st, true)
 					if !last {
-						railWrap := ui.Row(c).Absolute().Top(iconSize/2 - t.Space(0.125)).
-							LeftPercent(50).Right(0).AlignItems(ui.Center)
+						// TODO(mygo 1.0): .Top(iconSize/2 - t.Space(0.125)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Top(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+						railWrap := ui.Row().Style(style.Position(style.Absolute), style.Top(iconSize/2-t.Space(0.125)), style.Left(style.Percent(
+							50)), style.Right(0), style.Align(style.Center))
 						railWrap.Children(func() {
-							ui.Box(c).Width(iconSize/2 + t.Space(1)).Shrink(0)
-							rail := stepsRail(c, t, stepsRailStatus(items, current, cfg, i), cfg, false)
+							// TODO(mygo 1.0): .Width(iconSize/2 + t.Space(1)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Width(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+							ui.Box().Style(style.Width(iconSize/2+t.Space(1)), style.NoShrink(true))
+							rail := stepsRail(t, stepsRailStatus(items, current, cfg, i), cfg, false)
+							// TODO(mygo 1.0): .MarginEnd is an attribute now: put s.MarginEnd(…) in the element's Style, given a signal or a function of the state
+							// TODO(mygo 1.0): .Grow is an attribute now: put s.Grow(…) in the element's Style, given a signal or a function of the state
 							rail.Grow(1).MarginEnd(-t.Space(1))
 						})
 					}
@@ -393,24 +422,30 @@ func stepsHorizontal(c *ui.Context, t *ui.Theme, current *int, items []StepItem,
 			// 图标在左、标题在右：项等宽（antd flex: 1 1 auto）；连接线放在标题行内、
 			// 从标题末尾 + 16px 起占满剩余宽度（不与描述争空间）；描述在标题下一行，
 			// 左侧与标题对齐。
-			item := ui.Column(c).FillWidth().Gap(t.Space(0.5))
+			// TODO(mygo 1.0): .Gap(t.Space(0.5)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+			item := ui.Column().Style(style.Width(style.Fill), style.Gap(t.Space(0.5)))
 			item.Children(func() {
-				head := ui.Row(c).FillWidth().AlignItems(ui.Center).Gap(t.Space(2))
+				// TODO(mygo 1.0): .Gap(t.Space(2)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+				head := ui.Row().Style(style.Width(style.Fill), style.Align(style.Center), style.Gap(t.Space(2)))
 				head.Children(func() {
-					stepsIcon(c, t, it, st, cfg, i)
-					stepsTitle(c, t, it, st)
+					stepsIcon(t, it, st, cfg, i)
+					stepsTitle(t, it, st)
 					if it.SubTitle != "" {
-						ui.Text(c, it.SubTitle).FontSize(t.FontSize).LineHeight(bodyLineHeight).
-							TextColor(internal.TextTertiary(t)).SingleLine() // antd 副标题：colorTextDescription
+						// TODO(mygo 1.0): .FontSize(t.FontSize) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.FontSize(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+						ui.Text(it.SubTitle).Style(style.FontSize(t.FontSize), style.LineHeight(bodyLineHeight), style.TextColor(internal.TextTertiary(t)), style.SingleLine(true)) // antd 副标题：colorTextDescription
 					}
 					if !last {
-						rail := stepsRail(c, t, stepsRailStatus(items, current, cfg, i), cfg, false)
+						rail := stepsRail(t, stepsRailStatus(items, current, cfg, i), cfg, false)
+						// TODO(mygo 1.0): .MarginStart is an attribute now: put s.MarginStart(…) in the element's Style, given a signal or a function of the state
+						// TODO(mygo 1.0): .Grow is an attribute now: put s.Grow(…) in the element's Style, given a signal or a function of the state
 						rail.Grow(1).MarginStart(t.Space(4))
 					}
 				})
 				if it.Content != "" {
-					ui.Text(c, it.Content).FontSize(t.FontSize).LineHeight(bodyLineHeight).
-						PaddingStart(iconSize + t.Space(2)).TextColor(stepsContentColor(t, st))
+					// TODO(mygo 1.0): .FontSize(t.FontSize) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.FontSize(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+					// TODO(mygo 1.0): .PaddingStart(iconSize + t.Space(2)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.PaddingStart(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+					// TODO(mygo 1.0): .TextColor(stepsContentColor(t, st)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+					ui.Text(it.Content).Style(style.FontSize(t.FontSize), style.LineHeight(bodyLineHeight), style.PaddingStart(iconSize+t.Space(2)), style.TextColor(stepsContentColor(t, st)))
 				}
 			})
 			stepsClickable(item, it, cfg, current, i)
@@ -420,44 +455,50 @@ func stepsHorizontal(c *ui.Context, t *ui.Theme, current *int, items []StepItem,
 }
 
 // stepsVertical 竖向步骤条：左列图标与向下的连接线，右列标题与详情。
-func stepsVertical(c *ui.Context, t *ui.Theme, current *int, items []StepItem, cfg *stepsConfig) ui.Element {
-	col := ui.Column(c).FillWidth()
+func stepsVertical(t *ui.Theme, current *int, items []StepItem, cfg *stepsConfig) ui.Element {
+	col := ui.Column().Style(style.Width(style.Fill))
 	col.Children(func() {
 		for i, it := range items {
 			st := stepsStatusOf(items, current, cfg, i)
 			last := i == len(items)-1
-			row := ui.Row(c).FillWidth().AlignItems(ui.Stretch).Gap(t.Space(3))
+			// TODO(mygo 1.0): .Gap(t.Space(3)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+			row := ui.Row().Style(style.Width(style.Fill), style.Align(style.Stretch), style.Gap(t.Space(3)))
 			row.Children(func() {
-				left := ui.Column(c).AlignItems(ui.Center)
+				left := ui.Column().Style(style.Align(style.Center))
 				left.Children(func() {
-					ic := stepsIcon(c, t, it, st, cfg, i)
+					ic := stepsIcon(t, it, st, cfg, i)
 					if i > 0 {
 						// 项间距放在图标上方，连接线才能从上一图标底部一直延伸到本图标顶部
 						// （antd 竖向 rail 绝对定位：top 图标底 + 6px、bottom 6px）。
+						// TODO(mygo 1.0): .MarginTop is an attribute now: put s.Margin(…) in the element's Style, given a signal or a function of the state
 						ic.MarginTop(t.Space(3))
 					}
 					if !last {
-						stepsRail(c, t, stepsRailStatus(items, current, cfg, i), cfg, true)
+						stepsRail(t, stepsRailStatus(items, current, cfg, i), cfg, true)
 					}
 				})
-				body := ui.Column(c).Gap(t.Space(0.5))
+				// TODO(mygo 1.0): .Gap(t.Space(0.5)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+				body := ui.Column().Style(style.Gap(t.Space(0.5)))
 				if cfg.dot {
 					// 点状竖向：标题与详情左对齐、顶部与圆点对齐。
+					// TODO(mygo 1.0): .Padding is an attribute now: put s.Padding(…) in the element's Style, given a signal or a function of the state
 					body.Padding(t.Space(1), 0, 0, 0)
 				}
 				body.Children(func() {
-					head := ui.Row(c).Gap(t.Space(2)).AlignItems(ui.End)
+					// TODO(mygo 1.0): .Gap(t.Space(2)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+					head := ui.Row().Style(style.Gap(t.Space(2)), style.Align(style.End))
 					head.Children(func() {
-						ui.Text(c, it.Title).FontSize(internal.ControlFont(t, Large)).FontWeight(600).
-							LineHeight(1.4).TextColor(stepsTitleColor(t, st)).SingleLine()
+						// TODO(mygo 1.0): .TextColor(stepsTitleColor(t, st)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+						ui.Text(it.Title).Style(style.FontSize(internal.ControlFont(t, Large)), style.FontWeight(600), style.LineHeight(1.4), style.TextColor(stepsTitleColor(t, st)), style.SingleLine(true))
 						if it.SubTitle != "" {
-							ui.Text(c, it.SubTitle).FontSize(t.FontSize).LineHeight(bodyLineHeight).
-								TextColor(internal.TextTertiary(t)).SingleLine() // antd 副标题：colorTextDescription
+							// TODO(mygo 1.0): .FontSize(t.FontSize) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.FontSize(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+							ui.Text(it.SubTitle).Style(style.FontSize(t.FontSize), style.LineHeight(bodyLineHeight), style.TextColor(internal.TextTertiary(t)), style.SingleLine(true)) // antd 副标题：colorTextDescription
 						}
 					})
 					if it.Content != "" {
-						ui.Text(c, it.Content).FontSize(t.FontSize).LineHeight(bodyLineHeight).
-							TextColor(stepsContentColor(t, st))
+						// TODO(mygo 1.0): .FontSize(t.FontSize) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.FontSize(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+						// TODO(mygo 1.0): .TextColor(stepsContentColor(t, st)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+						ui.Text(it.Content).Style(style.FontSize(t.FontSize), style.LineHeight(bodyLineHeight), style.TextColor(stepsContentColor(t, st)))
 					}
 				})
 			})

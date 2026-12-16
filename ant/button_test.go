@@ -3,22 +3,23 @@ package ant_test
 import (
 	"testing"
 
+	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 
 	"github.com/lishuangquan1987/mygo-antdesign/ant"
 )
 
 func TestButtonRendersAllVariants(t *testing.T) {
-	view := func(c *ui.Context) {
-		ant.Apply(c, ant.Light())
-		col := ui.Column(c).Gap(8)
+	view := func() {
+		ant.Apply(ant.Light())
+		col := ui.Column().Style(s.Gap(8))
 		col.Children(func() {
-			ant.Button(c, "默认")
-			ant.Button(c, "主要", ant.Primary())
-			ant.Button(c, "虚线", ant.Dashed())
-			ant.Button(c, "文字", ant.ButtonText())
-			ant.Button(c, "链接", ant.ButtonLink())
-			ant.Button(c, "删除", ant.Primary(), ant.Danger())
+			ant.Button("默认")
+			ant.Button("主要", ant.Primary())
+			ant.Button("虚线", ant.Dashed())
+			ant.Button("文字", ant.ButtonText())
+			ant.Button("链接", ant.ButtonLink())
+			ant.Button("删除", ant.Primary(), ant.Danger())
 		})
 	}
 	tt := ui.NewTester(view, 320, 400)
@@ -32,9 +33,9 @@ func TestButtonRendersAllVariants(t *testing.T) {
 
 func TestButtonOnClick(t *testing.T) {
 	n := 0
-	view := func(c *ui.Context) {
-		ant.Apply(c, ant.Light())
-		ant.Button(c, "计数", ant.OnClick(func() { n++ }))
+	view := func() {
+		ant.Apply(ant.Light())
+		ant.Button("计数", ant.OnClick(func() { n++ }))
 	}
 	tt := ui.NewTester(view, 240, 120)
 	if err := tt.Click("计数"); err != nil {
@@ -53,9 +54,9 @@ func TestButtonOnClick(t *testing.T) {
 
 func TestButtonDisabled(t *testing.T) {
 	n := 0
-	view := func(c *ui.Context) {
-		ant.Apply(c, ant.Light())
-		ant.Button(c, "禁用", ant.Disabled(true), ant.OnClick(func() { n++ }))
+	view := func() {
+		ant.Apply(ant.Light())
+		ant.Button("禁用", ant.Disabled(true), ant.OnClick(func() { n++ }))
 	}
 	tt := ui.NewTester(view, 240, 120)
 	_ = tt.Click("禁用")
@@ -66,9 +67,9 @@ func TestButtonDisabled(t *testing.T) {
 
 func TestButtonLoadingBlocksClick(t *testing.T) {
 	n := 0
-	view := func(c *ui.Context) {
-		ant.Apply(c, ant.Light())
-		ant.Button(c, "加载", ant.Loading(true), ant.OnClick(func() { n++ }))
+	view := func() {
+		ant.Apply(ant.Light())
+		ant.Button("加载", ant.Loading(true), ant.OnClick(func() { n++ }))
 	}
 	tt := ui.NewTester(view, 240, 120)
 	tt.Frame()
@@ -88,13 +89,13 @@ func TestButtonFollowsThemeAndDensity(t *testing.T) {
 		ant.Light(),
 		ant.Dark(),
 		ant.Light(ant.WithDensity(ant.Compact)),
-		ant.Dark(ant.WithDensity(ant.Compact), ant.WithPrimary(ui.Hex("#7c3aed"))),
+		ant.Dark(ant.WithDensity(ant.Compact), ant.WithPrimary(s.Hex("#7c3aed"))),
 	} {
 		token := tk
-		view := func(c *ui.Context) {
-			ant.Apply(c, token)
-			ant.Button(c, "保存", ant.Primary(), ant.Size(ant.Large))
-			ant.Button(c, "取消", ant.Size(ant.Small))
+		view := func() {
+			ant.Apply(token)
+			ant.Button("保存", ant.Primary(), ant.Size(ant.Large))
+			ant.Button("取消", ant.Size(ant.Small))
 		}
 		tt := ui.NewTester(view, 320, 200)
 		tt.Frame()

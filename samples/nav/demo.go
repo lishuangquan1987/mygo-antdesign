@@ -6,6 +6,7 @@ import (
 	"strconv"
 	"time"
 
+	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 
 	"github.com/lishuangquan1987/mygo-antdesign/ant"
@@ -276,27 +277,33 @@ func Demo() samples.WidgetDemo {
 }
 
 // sample:breadcrumb
-func BreadcrumbDemo(c *ui.Context) {
-	col := ui.Column(c).FillWidth().Gap(c.Theme().Space(3))
+func BreadcrumbDemo() {
+	c := ui.Current()
+	// TODO(mygo 1.0): .Gap(c.Theme().Space(3)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+	col := ui.Column().Style(s.Width(s.Fill), s.Gap(c.Theme().Space(3)))
+	// TODO(mygo 1.0): ui.Local is gone: make the state in the component with ui.NewSignal, and clean up with ui.OnCleanup
 	level := ui.Local(col, "ant.sample.nav.level", func() int { return -1 })
 	tab := ui.Local(col, "ant.sample.nav.tab", func() int { return 0 })
 	col.Children(func() {
-		ant.Breadcrumbs(c, []ant.BreadcrumbItem{ant.Breadcrumb("首页"), ant.Breadcrumb("列表"), ant.Breadcrumb("详情")},
+		ant.Breadcrumbs([]ant.BreadcrumbItem{ant.Breadcrumb("首页"), ant.Breadcrumb("列表"), ant.Breadcrumb("详情")},
 			ant.BreadcrumbsOnClick(func(i int) { *level = i }))
-		ant.Tabs(c, tab, []ant.TabItem{ant.Tab("常规"), ant.Tab("外观"), ant.Tab("高级")})
+		ant.Tabs(tab, []ant.TabItem{ant.Tab("常规"), ant.Tab("外观"), ant.Tab("高级")})
 	})
 }
 
 // /sample
 
 // sample:tabscard
-func TabsCardDemo(c *ui.Context) {
-	col := ui.Column(c).FillWidth().Gap(c.Theme().Space(3))
+func TabsCardDemo() {
+	c := ui.Current()
+	// TODO(mygo 1.0): .Gap(c.Theme().Space(3)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+	col := ui.Column().Style(s.Width(s.Fill), s.Gap(c.Theme().Space(3)))
 	labels := []ant.TabItem{ant.Tab("常规"), ant.Tab("外观"), ant.Tab("高级")}
+	// TODO(mygo 1.0): ui.Local is gone: make the state in the component with ui.NewSignal, and clean up with ui.OnCleanup
 	tab := ui.Local(col, "ant.sample.nav.cardtab", func() int { return 0 })
 	last := ui.Local(col, "ant.sample.nav.cardlast", func() string { return labels[0].Label })
 	col.Children(func() {
-		ant.Tabs(c, tab, labels,
+		ant.Tabs(tab, labels,
 			ant.TabsCard(),
 			ant.TabsOnChange(func(i int) {
 				if i >= 0 && i < len(labels) {
@@ -304,32 +311,35 @@ func TabsCardDemo(c *ui.Context) {
 				}
 			}),
 		)
-		ant.Paragraph(c, "当前页签："+*last, ant.TextSecondary())
+		ant.Paragraph("当前页签："+*last, ant.TextSecondary())
 	})
 }
 
 // /sample
 
 // sample:dropdown
-func DropdownDemo(c *ui.Context) {
+func DropdownDemo() {
 	// FillWidth：触发器靠左起排（Row 不再按内容宽度被卡片居中）。
-	row := ui.Row(c).FillWidth().Gap(c.Theme().Space(2))
+	c := ui.Current()
+	// TODO(mygo 1.0): .Gap(c.Theme().Space(2)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+	row := ui.Row().Style(s.Width(s.Fill), s.Gap(c.Theme().Space(2)))
+	// TODO(mygo 1.0): ui.Local is gone: make the state in the component with ui.NewSignal, and clean up with ui.OnCleanup
 	picked := ui.Local(row, "ant.sample.nav.picked", func() string { return "" })
 	row.Children(func() {
 		// 基本：默认悬停弹出；触发按钮为 default 型 + 下拉箭头；菜单项可带图标。
-		ant.Dropdown(c, "更多操作", []ant.MenuItem{
+		ant.Dropdown("更多操作", []ant.MenuItem{
 			{Label: "编辑", Icon: ant.Edit, OnSelect: func() { *picked = "已编辑" }},
 			{Label: "复制", Icon: ant.Copy, OnSelect: func() { *picked = "已复制" }},
 			{Separator: true},
 			{Label: "删除", Icon: ant.IconDelete, Danger: true, OnSelect: func() { *picked = "已删除" }},
 		})
 		// 触发方式与按钮外观：点击弹出、文字按钮触发。
-		ant.Dropdown(c, "点击触发", []ant.MenuItem{
+		ant.Dropdown("点击触发", []ant.MenuItem{
 			{Label: "编辑", Icon: ant.Edit, OnSelect: func() { *picked = "已编辑" }},
 			{Label: "删除", Icon: ant.IconDelete, Danger: true, OnSelect: func() { *picked = "已删除" }},
 		}, ant.DropdownTrigger(ant.TriggerClick), ant.DropdownButtonStyle(ant.ButtonText()))
 		if *picked != "" {
-			ant.Tag(c, *picked, ant.TagSuccess())
+			ant.Tag(*picked, ant.TagSuccess())
 		}
 	})
 }
@@ -337,13 +347,14 @@ func DropdownDemo(c *ui.Context) {
 // /sample
 
 // sample:pagination
-func PaginationDemo(c *ui.Context) {
-	col := ui.Column(c).FillWidth()
+func PaginationDemo() {
+	col := ui.Column().Style(s.Width(s.Fill))
+	// TODO(mygo 1.0): ui.Local is gone: make the state in the component with ui.NewSignal, and clean up with ui.OnCleanup
 	page := ui.Local(col, "ant.sample.nav.page", func() int { return 1 })
 	col.Children(func() {
 		// 回调带页码：翻页后给出可见反馈（而不是空函数）。
-		ant.Pagination(c, page, 42, ant.PaginationOnChange(func(p int) {
-			ant.Message(c, "已切换到第 "+strconv.Itoa(p)+" 页")
+		ant.Pagination(page, 42, ant.PaginationOnChange(func(p int) {
+			ant.Message("已切换到第 " + strconv.Itoa(p) + " 页")
 		}))
 	})
 }
@@ -351,23 +362,29 @@ func PaginationDemo(c *ui.Context) {
 // /sample
 
 // sample:paginationoptions
-func PaginationOptionsDemo(c *ui.Context) {
-	col := ui.Column(c).FillWidth().Gap(c.Theme().Space(3))
+func PaginationOptionsDemo() {
+	c := ui.Current()
+	// TODO(mygo 1.0): .Gap(c.Theme().Space(3)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+	col := ui.Column().Style(s.Width(s.Fill), s.Gap(c.Theme().Space(3)))
+	// TODO(mygo 1.0): ui.Local is gone: make the state in the component with ui.NewSignal, and clean up with ui.OnCleanup
 	page := ui.Local(col, "ant.sample.nav.optpage", func() int { return 1 })
 	col.Children(func() {
 		// 三个分页器各演示一项能力，避免单行内容过宽被卡片裁切。
-		ant.Pagination(c, page, 28, ant.PaginationShowTotal())
+		ant.Pagination(page, 28, ant.PaginationShowTotal())
 		// 每页条数给初始值即可，之后的切换由控件自己保存。
-		ant.Pagination(c, page, 28, ant.PaginationPageSize(20))
-		ant.Pagination(c, page, 8, ant.PaginationDisabled())
+		ant.Pagination(page, 28, ant.PaginationPageSize(20))
+		ant.Pagination(page, 8, ant.PaginationDisabled())
 	})
 }
 
 // /sample
 
 // sample:steps
-func StepsDemo(c *ui.Context) {
-	col := ui.Column(c).FillWidth().Gap(c.Theme().Space(3))
+func StepsDemo() {
+	c := ui.Current()
+	// TODO(mygo 1.0): .Gap(c.Theme().Space(3)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+	col := ui.Column().Style(s.Width(s.Fill), s.Gap(c.Theme().Space(3)))
+	// TODO(mygo 1.0): ui.Local is gone: make the state in the component with ui.NewSignal, and clean up with ui.OnCleanup
 	step := ui.Local(col, "ant.sample.nav.step", func() int { return 1 })
 	col.Children(func() {
 		// 基本用法：标题在图标右侧、详情在标题下方；filled（默认）与 outlined 变体、两档尺寸。
@@ -376,15 +393,15 @@ func StepsDemo(c *ui.Context) {
 			{Title: "进行中", Content: "这是描述信息。", SubTitle: "剩余 00:00:08"},
 			{Title: "等待中", Content: "这是描述信息。"},
 		}
-		ant.Steps(c, step, items)
-		ant.Steps(c, step, items, ant.StepsOutlined(), ant.StepsSize(ant.Small))
-		ant.Space(c, ant.SpaceGap(1)).Children(func() {
-			ant.Button(c, "上一步", ant.OnClick(func() {
+		ant.Steps(step, items)
+		ant.Steps(step, items, ant.StepsOutlined(), ant.StepsSize(ant.Small))
+		ant.Space(ant.SpaceGap(1)).Children(func() {
+			ant.Button("上一步", ant.OnClick(func() {
 				if *step > 0 {
 					*step--
 				}
 			}))
-			ant.Button(c, "下一步", ant.Primary(), ant.OnClick(func() {
+			ant.Button("下一步", ant.Primary(), ant.OnClick(func() {
 				if *step < 2 {
 					*step++
 				}
@@ -396,38 +413,44 @@ func StepsDemo(c *ui.Context) {
 // /sample
 
 // sample:sidebar
-func SidebarDemo(c *ui.Context) {
-	host := ui.Column(c).FillWidth().Height(c.Theme().Space(44))
+func SidebarDemo() {
+	c := ui.Current()
+	// TODO(mygo 1.0): .Height(c.Theme().Space(44)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Height(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+	host := ui.Column().Style(s.Width(s.Fill), s.Height(c.Theme().Space(44)))
+	// TODO(mygo 1.0): ui.Local is gone: make the state in the component with ui.NewSignal, and clean up with ui.OnCleanup
 	chosen := ui.Local(host, "ant.sample.nav.sidebar", func() string { return "inbox" })
 	host.Children(func() {
 		// 侧栏宽 192px，与本页其它示例一样靠左（下方「当前选择」文字也靠左，
 		// 之前侧栏居中、文字靠左，同一卡片内两种对齐）。
-		row := ui.Row(c).FillWidth().FillHeight()
+		row := ui.Row().Style(s.Width(s.Fill), s.Height(s.Fill))
 		row.Children(func() {
-			ant.Sidebar(c, chosen, func() {
-				ant.SidebarSection(c, "邮件", func() {
-					ant.SidebarItem(c, "inbox", "收件箱")
-					ant.SidebarItem(c, "sent", "已发送")
-					ant.SidebarItem(c, "draft", "草稿箱")
+			ant.Sidebar(chosen, func() {
+				ant.SidebarSection("邮件", func() {
+					ant.SidebarItem("inbox", "收件箱")
+					ant.SidebarItem("sent", "已发送")
+					ant.SidebarItem("draft", "草稿箱")
 				})
 			})
 		})
 	})
-	ant.Paragraph(c, "当前选择："+*chosen, ant.TextSecondary())
+	ant.Paragraph("当前选择："+*chosen, ant.TextSecondary())
 }
 
 // /sample
 
 // sample:sidebaricons
-func SidebarIconsDemo(c *ui.Context) {
-	host := ui.Column(c).FillWidth().Height(c.Theme().Space(40))
+func SidebarIconsDemo() {
+	c := ui.Current()
+	// TODO(mygo 1.0): .Height(c.Theme().Space(40)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Height(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+	host := ui.Column().Style(s.Width(s.Fill), s.Height(c.Theme().Space(40)))
+	// TODO(mygo 1.0): ui.Local is gone: make the state in the component with ui.NewSignal, and clean up with ui.OnCleanup
 	selected := ui.Local(host, "ant.sample.nav.sidebaricon", func() string { return "home" })
 	openSection := ui.Local(host, "ant.sample.nav.sidebarsection", func() bool { return true })
 	host.Children(func() {
-		ant.Sidebar(c, selected, func() {
-			ant.SidebarSection(c, "导航", func() {
-				ant.SidebarItem(c, "home", "首页", ant.SidebarIcon(ant.Home))
-				ant.SidebarItem(c, "settings", "设置", ant.SidebarIcon(ant.Setting))
+		ant.Sidebar(selected, func() {
+			ant.SidebarSection("导航", func() {
+				ant.SidebarItem("home", "首页", ant.SidebarIcon(ant.Home))
+				ant.SidebarItem("settings", "设置", ant.SidebarIcon(ant.Setting))
 			}, ant.SidebarSectionOpen(openSection))
 		})
 	})
@@ -436,10 +459,12 @@ func SidebarIconsDemo(c *ui.Context) {
 // /sample
 
 // sample:dropdowndisabled
-func DropdownDisabledDemo(c *ui.Context) {
-	row := ui.Row(c).FillWidth().Gap(c.Theme().Space(2))
+func DropdownDisabledDemo() {
+	c := ui.Current()
+	// TODO(mygo 1.0): .Gap(c.Theme().Space(2)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+	row := ui.Row().Style(s.Width(s.Fill), s.Gap(c.Theme().Space(2)))
 	row.Children(func() {
-		ant.Dropdown(c, "更多操作", []ant.MenuItem{
+		ant.Dropdown("更多操作", []ant.MenuItem{
 			{Label: "编辑"},
 			{Label: "复制"},
 		}, ant.DropdownDisabled())
@@ -449,44 +474,48 @@ func DropdownDisabledDemo(c *ui.Context) {
 // /sample
 
 // sample:paginationjump
-func PaginationJumpDemo(c *ui.Context) {
-	col := ui.Column(c).FillWidth()
+func PaginationJumpDemo() {
+	col := ui.Column().Style(s.Width(s.Fill))
+	// TODO(mygo 1.0): ui.Local is gone: make the state in the component with ui.NewSignal, and clean up with ui.OnCleanup
 	page := ui.Local(col, "ant.sample.nav.pagejump", func() int { return 1 })
 	col.Children(func() {
-		ant.Pagination(c, page, 42, ant.PaginationQuickJumper())
-		ui.Textf(c, "当前页：%d（在右侧输入页码按 Enter 跳转）", *page).
-			TextColor(c.Theme().TextMuted)
+		ant.Pagination(page, 42, ant.PaginationQuickJumper())
+		ui.Textf("当前页：%d（在右侧输入页码按 Enter 跳转）", *page).
+			Style(s.TextColor(s.Palette.TextMuted))
 	})
 }
 
 // /sample
 
 // sample:paginationtotal
-func PaginationTotalDemo(c *ui.Context) {
-	col := ui.Column(c).FillWidth()
+func PaginationTotalDemo() {
+	col := ui.Column().Style(s.Width(s.Fill))
+	// TODO(mygo 1.0): ui.Local is gone: make the state in the component with ui.NewSignal, and clean up with ui.OnCleanup
 	page := ui.Local(col, "ant.sample.nav.pagetotal", func() int { return 1 })
 	col.Children(func() {
 		// total 是条目总数：240 条 + 每页 20 条 = 12 页。
-		ant.Pagination(c, page, 240, ant.PaginationShowTotal(), ant.PaginationPageSize(20))
+		ant.Pagination(page, 240, ant.PaginationShowTotal(), ant.PaginationPageSize(20))
 	})
 }
 
 // /sample
 
 // sample:breadcrumbnav
-func BreadcrumbNavDemo(c *ui.Context) {
-	col := ui.Column(c).FillWidth()
+func BreadcrumbNavDemo() {
+	col := ui.Column().Style(s.Width(s.Fill))
+	// TODO(mygo 1.0): ui.Local is gone: make the state in the component with ui.NewSignal, and clean up with ui.OnCleanup
 	clicked := ui.Local(col, "ant.sample.nav.bcnav", func() int { return -1 })
 	col.Children(func() {
 		// 基本：带链接的层级，末项为当前页。
-		ant.Breadcrumbs(c, []ant.BreadcrumbItem{
+		ant.Breadcrumbs([]ant.BreadcrumbItem{
 			{Title: "首页", Href: "/"},
 			{Title: "应用中心", Href: "/apps"},
 			{Title: "应用列表", Href: "/apps/list"},
 			{Title: "某应用"},
 		}, ant.BreadcrumbsOnClick(func(i int) { *clicked = i }))
+		// TODO(mygo 1.0): this if runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
 		if *clicked >= 0 {
-			ui.Textf(c, "点击了第 %d 项", *clicked+1).TextColor(c.Theme().TextMuted)
+			ui.Textf("点击了第 %d 项", *clicked+1).Style(s.TextColor(s.Palette.TextMuted))
 		}
 	})
 }
@@ -494,17 +523,20 @@ func BreadcrumbNavDemo(c *ui.Context) {
 // /sample
 
 // sample:sidebarwidth
-func SidebarWidthDemo(c *ui.Context) {
+func SidebarWidthDemo() {
 	// 高度按内容给（分组头 + 两个条目 ≈ 100px）：写死 240px 会让侧栏只占
 	// 上沿一小条、卡片下方留下整片空白，看起来像没渲染完。
-	row := ui.Row(c).FillWidth().Height(c.Theme().Space(33)) // 分组头 40 + 两个条目 80 + 上下内边距 8 = 128px（Space(32)），再多留 4px
+	c := ui.Current()
+	// TODO(mygo 1.0): .Height(c.Theme().Space(33)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Height(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+	row := ui.Row().Style(s.Width(s.Fill), s.Height(c.Theme().Space(33))) // 分组头 40 + 两个条目 80 + 上下内边距 8 = 128px（Space(32)），再多留 4px
+	// TODO(mygo 1.0): ui.Local is gone: make the state in the component with ui.NewSignal, and clean up with ui.OnCleanup
 	sel := ui.Local(row, "ant.sample.nav.sbw", func() string { return "inbox" })
 	row.Children(func() {
 		open := ui.Local(row, "ant.sample.nav.sbwopen", func() bool { return true })
-		ant.Sidebar(c, sel, func() {
-			ant.SidebarSection(c, "收件箱", func() {
-				ant.SidebarItem(c, "inbox", "未读")
-				ant.SidebarItem(c, "done", "已处理")
+		ant.Sidebar(sel, func() {
+			ant.SidebarSection("收件箱", func() {
+				ant.SidebarItem("inbox", "未读")
+				ant.SidebarItem("done", "已处理")
 			}, ant.SidebarSectionOpen(open))
 		}, ant.SidebarWidth(42))
 	})
@@ -513,21 +545,24 @@ func SidebarWidthDemo(c *ui.Context) {
 // /sample
 
 // sample:paginationdisabled
-func PaginationDisabledDemo(c *ui.Context) {
-	col := ui.Column(c).FillWidth()
+func PaginationDisabledDemo() {
+	col := ui.Column().Style(s.Width(s.Fill))
+	// TODO(mygo 1.0): ui.Local is gone: make the state in the component with ui.NewSignal, and clean up with ui.OnCleanup
 	page := ui.Local(col, "ant.sample.nav.pgdis", func() int { return 2 })
 	col.Children(func() {
-		ant.Pagination(c, page, 100, ant.PaginationDisabled())
+		ant.Pagination(page, 100, ant.PaginationDisabled())
 	})
 }
 
 // /sample
 
 // sample:dropdowndisableditem
-func DropdownDisabledItemDemo(c *ui.Context) {
-	row := ui.Row(c).FillWidth().Gap(c.Theme().Space(2))
+func DropdownDisabledItemDemo() {
+	c := ui.Current()
+	// TODO(mygo 1.0): .Gap(c.Theme().Space(2)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+	row := ui.Row().Style(s.Width(s.Fill), s.Gap(c.Theme().Space(2)))
 	row.Children(func() {
-		ant.Dropdown(c, "更多操作", []ant.MenuItem{
+		ant.Dropdown("更多操作", []ant.MenuItem{
 			{Label: "编辑"},
 			{Label: "归档", Disabled: true},
 			{Label: "删除", Danger: true},
@@ -538,23 +573,24 @@ func DropdownDisabledItemDemo(c *ui.Context) {
 // /sample
 
 // sample:stepsdone
-func StepsDoneDemo(c *ui.Context) {
-	col := ui.Column(c).FillWidth()
+func StepsDoneDemo() {
+	col := ui.Column().Style(s.Width(s.Fill))
 	// 初值 = len(items)：所有步骤均为 finish 态（i < current）。
+	// TODO(mygo 1.0): ui.Local is gone: make the state in the component with ui.NewSignal, and clean up with ui.OnCleanup
 	cur := ui.Local(col, "ant.sample.nav.stepsdone", func() int { return 3 })
 	col.Children(func() {
-		ant.Steps(c, cur, []ant.StepItem{ant.Step("填写信息"), ant.Step("上传材料"), ant.Step("提交审核")})
+		ant.Steps(cur, []ant.StepItem{ant.Step("填写信息"), ant.Step("上传材料"), ant.Step("提交审核")})
 	})
 }
 
 // /sample
 
 // sample:breadcrumb2
-func Breadcrumb2Demo(c *ui.Context) {
-	col := ui.Column(c).FillWidth()
+func Breadcrumb2Demo() {
+	col := ui.Column().Style(s.Width(s.Fill))
 	col.Children(func() {
 		// 图标放在文字前面；下拉菜单项带箭头、悬停弹出。
-		ant.Breadcrumbs(c, []ant.BreadcrumbItem{
+		ant.Breadcrumbs([]ant.BreadcrumbItem{
 			{Title: "", Icon: ant.Home, Href: "/"},
 			{Title: "应用列表", Icon: ant.User, Href: "/apps"},
 			{Title: "仪表盘", Icon: ant.Appstore},
@@ -565,26 +601,30 @@ func Breadcrumb2Demo(c *ui.Context) {
 // /sample
 
 // sample:tabscard4
-func TabsCard4Demo(c *ui.Context) {
-	col := ui.Column(c).FillWidth()
+func TabsCard4Demo() {
+	col := ui.Column().Style(s.Width(s.Fill))
+	// TODO(mygo 1.0): ui.Local is gone: make the state in the component with ui.NewSignal, and clean up with ui.OnCleanup
 	tab := ui.Local(col, "ant.sample.nav.tabs4", func() int { return 0 })
 	col.Children(func() {
-		ant.Tabs(c, tab, []ant.TabItem{ant.Tab("常规"), ant.Tab("外观"), ant.Tab("高级"), ant.Tab("权限")}, ant.TabsCard())
+		ant.Tabs(tab, []ant.TabItem{ant.Tab("常规"), ant.Tab("外观"), ant.Tab("高级"), ant.Tab("权限")}, ant.TabsCard())
 	})
 }
 
 // /sample
 
 // sample:sidebarnarrow
-func SidebarNarrowDemo(c *ui.Context) {
-	row := ui.Row(c).FillWidth().Height(c.Theme().Space(33)) // 分组头 40 + 两个条目 80 + 上下内边距 8 = 128px（Space(32)），再多留 4px
+func SidebarNarrowDemo() {
+	c := ui.Current()
+	// TODO(mygo 1.0): .Height(c.Theme().Space(33)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Height(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+	row := ui.Row().Style(s.Width(s.Fill), s.Height(c.Theme().Space(33))) // 分组头 40 + 两个条目 80 + 上下内边距 8 = 128px（Space(32)），再多留 4px
+	// TODO(mygo 1.0): ui.Local is gone: make the state in the component with ui.NewSignal, and clean up with ui.OnCleanup
 	sel := ui.Local(row, "ant.sample.nav.sbnarrow", func() string { return "a" })
 	open := ui.Local(row, "ant.sample.nav.sbnopen", func() bool { return true })
 	row.Children(func() {
-		ant.Sidebar(c, sel, func() {
-			ant.SidebarSection(c, "导航", func() {
-				ant.SidebarItem(c, "a", "概览")
-				ant.SidebarItem(c, "b", "明细")
+		ant.Sidebar(sel, func() {
+			ant.SidebarSection("导航", func() {
+				ant.SidebarItem("a", "概览")
+				ant.SidebarItem("b", "明细")
 			}, ant.SidebarSectionOpen(open))
 		}, ant.SidebarWidth(32))
 	})
@@ -593,8 +633,9 @@ func SidebarNarrowDemo(c *ui.Context) {
 // /sample
 
 // sample:steps2
-func Steps2Demo(c *ui.Context) {
-	col := ui.Column(c).FillWidth()
+func Steps2Demo() {
+	col := ui.Column().Style(s.Width(s.Fill))
+	// TODO(mygo 1.0): ui.Local is gone: make the state in the component with ui.NewSignal, and clean up with ui.OnCleanup
 	cur := ui.Local(col, "ant.sample.nav.steps2", func() int { return 0 })
 	col.Children(func() {
 		// 可点击：StepsClickable 开启点击切换（不关心回调），点击某一步即切换
@@ -604,40 +645,41 @@ func Steps2Demo(c *ui.Context) {
 			{Title: "第二步", Content: "这是描述信息。"},
 			{Title: "第三步", Content: "这是描述信息。"},
 		}
-		ant.Steps(c, cur, items, ant.StepsClickable())
-		ant.Divider(c)
+		ant.Steps(cur, items, ant.StepsClickable())
+		ant.Divider()
 		// StepsOnChange：点击某一步时回调（切换 current 的同时可做额外处理，如提示）。
-		ant.Steps(c, cur, items, ant.StepsOnChange(func(i int) { ant.Message(c, "切换到第 "+strconv.Itoa(i+1)+" 步") }), ant.StepsVertical())
-		ant.TextMuted(c, "当前："+items[*cur].Title)
+		ant.Steps(cur, items, ant.StepsOnChange(func(i int) { ant.Message("切换到第 " + strconv.Itoa(i+1) + " 步") }), ant.StepsVertical())
+		ant.TextMuted("当前：" + items[*cur].Title)
 	})
 }
 
 // /sample
 
 // sample:page500
-func Page500Demo(c *ui.Context) {
-	col := ui.Column(c).FillWidth()
+func Page500Demo() {
+	col := ui.Column().Style(s.Width(s.Fill))
+	// TODO(mygo 1.0): ui.Local is gone: make the state in the component with ui.NewSignal, and clean up with ui.OnCleanup
 	page := ui.Local(col, "ant.sample.nav.page500", func() int { return 3 })
 	col.Children(func() {
-		ant.Pagination(c, page, 500, ant.PaginationShowTotal())
+		ant.Pagination(page, 500, ant.PaginationShowTotal())
 	})
 }
 
 // /sample
 
 // sample:breadcrumb1
-func Breadcrumb1Demo(c *ui.Context) {
-	col := ui.Column(c).FillWidth()
+func Breadcrumb1Demo() {
+	col := ui.Column().Style(s.Width(s.Fill))
 	col.Children(func() {
 		// 自定义分隔符（antd separator）。
-		ant.Breadcrumbs(c, []ant.BreadcrumbItem{
+		ant.Breadcrumbs([]ant.BreadcrumbItem{
 			{Title: "首页", Href: "/"},
 			{Title: "应用中心", Href: "/apps"},
 			{Title: "应用列表", Href: "/apps/list"},
 			{Title: "某应用"},
 		}, ant.BreadcrumbsSeparator(">"))
 		// 带下拉菜单的面包屑：菜单项悬停弹出。
-		ant.Breadcrumbs(c, []ant.BreadcrumbItem{
+		ant.Breadcrumbs([]ant.BreadcrumbItem{
 			{Title: "Ant Design"},
 			{Title: "组件", Href: "/components"},
 			{Title: "通用", Menu: []ant.MenuItem{{Label: "按钮 Button"}, {Label: "图标 Icon"}, {Label: "排版 Typography"}}},
@@ -649,20 +691,23 @@ func Breadcrumb1Demo(c *ui.Context) {
 // /sample
 
 // sample:sidebartwo
-func SidebarTwoDemo(c *ui.Context) {
-	row := ui.Row(c).FillWidth().Height(c.Theme().Space(52))
+func SidebarTwoDemo() {
+	c := ui.Current()
+	// TODO(mygo 1.0): .Height(c.Theme().Space(52)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Height(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+	row := ui.Row().Style(s.Width(s.Fill), s.Height(c.Theme().Space(52)))
+	// TODO(mygo 1.0): ui.Local is gone: make the state in the component with ui.NewSignal, and clean up with ui.OnCleanup
 	sel := ui.Local(row, "ant.sample.nav.sbtwo", func() string { return "p1" })
 	// openA 由调用方持有（SidebarSectionOpen 绑定，初始展开）；「归档」分区不
 	// 绑定状态，由控件自己保存（SidebarSectionCollapsible，初始收起）。
 	openA := ui.Local(row, "ant.sample.nav.sbta", func() bool { return true })
 	row.Children(func() {
-		ant.Sidebar(c, sel, func() {
-			ant.SidebarSection(c, "我的项目", func() {
-				ant.SidebarItem(c, "p1", "项目甲")
-				ant.SidebarItem(c, "p2", "项目乙")
+		ant.Sidebar(sel, func() {
+			ant.SidebarSection("我的项目", func() {
+				ant.SidebarItem("p1", "项目甲")
+				ant.SidebarItem("p2", "项目乙")
 			}, ant.SidebarSectionOpen(openA))
-			ant.SidebarSection(c, "归档", func() {
-				ant.SidebarItem(c, "a1", "2025 年")
+			ant.SidebarSection("归档", func() {
+				ant.SidebarItem("a1", "2025 年")
 			}, ant.SidebarSectionCollapsible())
 		})
 	})
@@ -671,8 +716,11 @@ func SidebarTwoDemo(c *ui.Context) {
 // /sample
 
 // sample:stepsvertical
-func StepsVerticalDemo(c *ui.Context) {
-	col := ui.Column(c).FillWidth().Gap(c.Theme().Space(3))
+func StepsVerticalDemo() {
+	c := ui.Current()
+	// TODO(mygo 1.0): .Gap(c.Theme().Space(3)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+	col := ui.Column().Style(s.Width(s.Fill), s.Gap(c.Theme().Space(3)))
+	// TODO(mygo 1.0): ui.Local is gone: make the state in the component with ui.NewSignal, and clean up with ui.OnCleanup
 	cur := ui.Local(col, "ant.sample.nav.stepsvert", func() int { return 1 })
 	col.Children(func() {
 		// 竖直方向：标准与小号两档。
@@ -681,20 +729,21 @@ func StepsVerticalDemo(c *ui.Context) {
 			{Title: "进行中", Content: "这是描述信息。"},
 			{Title: "等待中", Content: "这是描述信息。"},
 		}
-		ant.Steps(c, cur, items, ant.StepsVertical())
-		ant.Steps(c, cur, items, ant.StepsVertical(), ant.StepsSize(ant.Small))
+		ant.Steps(cur, items, ant.StepsVertical())
+		ant.Steps(cur, items, ant.StepsVertical(), ant.StepsSize(ant.Small))
 	})
 }
 
 // /sample
 
 // sample:stepsstatus
-func StepsStatusDemo(c *ui.Context) {
-	col := ui.Column(c).FillWidth()
+func StepsStatusDemo() {
+	col := ui.Column().Style(s.Width(s.Fill))
+	// TODO(mygo 1.0): ui.Local is gone: make the state in the component with ui.NewSignal, and clean up with ui.OnCleanup
 	cur := ui.Local(col, "ant.sample.nav.stepsstatus", func() int { return 1 })
 	col.Children(func() {
 		// 步骤运行错误：当前步骤标红为失败态。
-		ant.Steps(c, cur, []ant.StepItem{
+		ant.Steps(cur, []ant.StepItem{
 			{Title: "已完成", Content: "这是描述信息。"},
 			{Title: "进行中", Content: "这是描述信息。"},
 			{Title: "等待中", Content: "这是描述信息。"},
@@ -705,30 +754,35 @@ func StepsStatusDemo(c *ui.Context) {
 // /sample
 
 // sample:tabscenter
-func TabsCenterDemo(c *ui.Context) {
-	col := ui.Column(c).FillWidth()
+func TabsCenterDemo() {
+	col := ui.Column().Style(s.Width(s.Fill))
+	// TODO(mygo 1.0): ui.Local is gone: make the state in the component with ui.NewSignal, and clean up with ui.OnCleanup
 	tab := ui.Local(col, "ant.sample.nav.tabscenter", func() int { return 1 })
 	col.Children(func() {
-		ant.Tabs(c, tab, []ant.TabItem{ant.Tab("概览"), ant.Tab("明细"), ant.Tab("设置")}, ant.TabsCentered())
+		ant.Tabs(tab, []ant.TabItem{ant.Tab("概览"), ant.Tab("明细"), ant.Tab("设置")}, ant.TabsCentered())
 	})
 }
 
 // /sample
 
 // sample:tabssmall
-func TabsSmallDemo(c *ui.Context) {
-	col := ui.Column(c).FillWidth()
+func TabsSmallDemo() {
+	col := ui.Column().Style(s.Width(s.Fill))
+	// TODO(mygo 1.0): ui.Local is gone: make the state in the component with ui.NewSignal, and clean up with ui.OnCleanup
 	tab := ui.Local(col, "ant.sample.nav.tabssmall", func() int { return 0 })
 	col.Children(func() {
-		ant.Tabs(c, tab, []ant.TabItem{ant.Tab("日"), ant.Tab("周"), ant.Tab("月")}, ant.TabsCard(), ant.TabsSize(ant.Small))
+		ant.Tabs(tab, []ant.TabItem{ant.Tab("日"), ant.Tab("周"), ant.Tab("月")}, ant.TabsCard(), ant.TabsSize(ant.Small))
 	})
 }
 
 // /sample
 
 // sample:stepsdot
-func StepsDotDemo(c *ui.Context) {
-	col := ui.Column(c).FillWidth().Gap(c.Theme().Space(3))
+func StepsDotDemo() {
+	c := ui.Current()
+	// TODO(mygo 1.0): .Gap(c.Theme().Space(3)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+	col := ui.Column().Style(s.Width(s.Fill), s.Gap(c.Theme().Space(3)))
+	// TODO(mygo 1.0): ui.Local is gone: make the state in the component with ui.NewSignal, and clean up with ui.OnCleanup
 	cur := ui.Local(col, "ant.sample.nav.stepsdot", func() int { return 1 })
 	col.Children(func() {
 		// 点状步骤条：8px 圆点代替编号，标题放圆点下方；横向与竖向各一组。
@@ -737,22 +791,23 @@ func StepsDotDemo(c *ui.Context) {
 			{Title: "进行中", Content: "这是描述信息。"},
 			{Title: "等待中", Content: "这是描述信息。"},
 		}
-		ant.Steps(c, cur, items, ant.StepsDot())
-		ant.Steps(c, cur, items, ant.StepsDot(), ant.StepsOutlined())
-		ant.Divider(c)
-		ant.Steps(c, cur, items, ant.StepsDot(), ant.StepsVertical())
+		ant.Steps(cur, items, ant.StepsDot())
+		ant.Steps(cur, items, ant.StepsDot(), ant.StepsOutlined())
+		ant.Divider()
+		ant.Steps(cur, items, ant.StepsDot(), ant.StepsVertical())
 	})
 }
 
 // /sample
 
 // sample:stepssmall
-func StepsSmallDemo(c *ui.Context) {
-	col := ui.Column(c).FillWidth()
+func StepsSmallDemo() {
+	col := ui.Column().Style(s.Width(s.Fill))
+	// TODO(mygo 1.0): ui.Local is gone: make the state in the component with ui.NewSignal, and clean up with ui.OnCleanup
 	cur := ui.Local(col, "ant.sample.nav.stepssmall", func() int { return 2 })
 	col.Children(func() {
 		// 带图标：通过 StepItem.Icon 自定义每一步的图标。
-		ant.Steps(c, cur, []ant.StepItem{
+		ant.Steps(cur, []ant.StepItem{
 			{Title: "登录", Icon: ant.User, Status: ant.StepFinish},
 			{Title: "验证", Icon: ant.Lock, Status: ant.StepFinish},
 			{Title: "支付", Icon: ant.Star, Status: ant.StepProcess},
@@ -764,8 +819,11 @@ func StepsSmallDemo(c *ui.Context) {
 // /sample
 
 // sample:stepsverror
-func StepsVErrorDemo(c *ui.Context) {
-	col := ui.Column(c).FillWidth().Gap(c.Theme().Space(3))
+func StepsVErrorDemo() {
+	c := ui.Current()
+	// TODO(mygo 1.0): .Gap(c.Theme().Space(3)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+	col := ui.Column().Style(s.Width(s.Fill), s.Gap(c.Theme().Space(3)))
+	// TODO(mygo 1.0): ui.Local is gone: make the state in the component with ui.NewSignal, and clean up with ui.OnCleanup
 	cur := ui.Local(col, "ant.sample.nav.stepsverr", func() int { return 1 })
 	col.Children(func() {
 		// 标签放置位置与进度：StepsTitleVertical 把标题放到图标下方，StepsPercent 显示当前步骤进度。
@@ -774,19 +832,20 @@ func StepsVErrorDemo(c *ui.Context) {
 			{Title: "进行中", Content: "这是描述信息。"},
 			{Title: "等待中", Content: "这是描述信息。"},
 		}
-		ant.Steps(c, cur, items, ant.StepsTitleVertical(), ant.StepsPercent(60))
-		ant.Steps(c, cur, items, ant.StepsTitleVertical(), ant.StepsPercent(80), ant.StepsSize(ant.Small))
+		ant.Steps(cur, items, ant.StepsTitleVertical(), ant.StepsPercent(60))
+		ant.Steps(cur, items, ant.StepsTitleVertical(), ant.StepsPercent(80), ant.StepsSize(ant.Small))
 	})
 }
 
 // /sample
 
 // sample:tabsitems
-func TabsItemsDemo(c *ui.Context) {
-	col := ui.Column(c).FillWidth()
+func TabsItemsDemo() {
+	col := ui.Column().Style(s.Width(s.Fill))
+	// TODO(mygo 1.0): ui.Local is gone: make the state in the component with ui.NewSignal, and clean up with ui.OnCleanup
 	tab := ui.Local(col, "ant.sample.nav.tabsitems", func() int { return 0 })
 	col.Children(func() {
-		ant.Tabs(c, tab, []ant.TabItem{
+		ant.Tabs(tab, []ant.TabItem{
 			{Label: "日历", Icon: ant.IconCalendar},
 			{Label: "邮件", Icon: ant.Mail},
 			{Label: "禁用项", Disabled: true},
@@ -797,14 +856,18 @@ func TabsItemsDemo(c *ui.Context) {
 // /sample
 
 // sample:tabsvertical
-func TabsVerticalDemo(c *ui.Context) {
-	host := ui.Row(c).FillWidth().Height(c.Theme().Space(36)).AlignItems(ui.Start)
+func TabsVerticalDemo() {
+	c := ui.Current()
+	// TODO(mygo 1.0): .Height(c.Theme().Space(36)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Height(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+	host := ui.Row().Style(s.Width(s.Fill), s.Height(c.Theme().Space(36)), s.Align(s.Start))
+	// TODO(mygo 1.0): ui.Local is gone: make the state in the component with ui.NewSignal, and clean up with ui.OnCleanup
 	tab := ui.Local(host, "ant.sample.nav.tabsvertical", func() int { return 0 })
 	host.Children(func() {
-		ant.Tabs(c, tab, []ant.TabItem{ant.Tab("概览"), ant.Tab("明细"), ant.Tab("设置")}, ant.TabsVertical())
-		body := ui.Column(c).FillWidth().Padding(c.Theme().Space(2))
+		ant.Tabs(tab, []ant.TabItem{ant.Tab("概览"), ant.Tab("明细"), ant.Tab("设置")}, ant.TabsVertical())
+		// TODO(mygo 1.0): .Padding(c.Theme().Space(2)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Padding(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+		body := ui.Column().Style(s.Width(s.Fill), s.Padding(c.Theme().Space(2)))
 		body.Children(func() {
-			ant.Paragraph(c, "左侧页签的内容区由调用方按选中项渲染。", ant.TextSecondary())
+			ant.Paragraph("左侧页签的内容区由调用方按选中项渲染。", ant.TextSecondary())
 		})
 	})
 }
@@ -812,37 +875,39 @@ func TabsVerticalDemo(c *ui.Context) {
 // /sample
 
 // sample:tabslarge
-func TabsLargeDemo(c *ui.Context) {
-	col := ui.Column(c).FillWidth()
+func TabsLargeDemo() {
+	col := ui.Column().Style(s.Width(s.Fill))
+	// TODO(mygo 1.0): ui.Local is gone: make the state in the component with ui.NewSignal, and clean up with ui.OnCleanup
 	tab := ui.Local(col, "ant.sample.nav.tabslarge", func() int { return 0 })
 	col.Children(func() {
-		ant.Tabs(c, tab, []ant.TabItem{ant.Tab("常规"), ant.Tab("外观"), ant.Tab("高级")}, ant.TabsSize(ant.Large))
+		ant.Tabs(tab, []ant.TabItem{ant.Tab("常规"), ant.Tab("外观"), ant.Tab("高级")}, ant.TabsSize(ant.Large))
 	})
 }
 
 // /sample
 
 // sample:sidebarsvg
-func SidebarSVGIconDemo(c *ui.Context) {
-	sel := ui.Local(ui.Column(c), "ant.sample.nav.sidebarsvg", func() string { return "home" })
+func SidebarSVGIconDemo() {
+	// TODO(mygo 1.0): ui.Local is gone: make the state in the component with ui.NewSignal, and clean up with ui.OnCleanup
+	sel := ui.Local(ui.Column(), "ant.sample.nav.sidebarsvg", func() string { return "home" })
 	// 内置图标直接传常量名；自定义 SVG 字符串（这里以内置常量代替）经 SidebarSVGIcon。
 	custom, _ := ui.ParseSVG([]byte(ant.Setting))
-	ant.Sidebar(c, sel, func() {
-		ant.SidebarItem(c, "home", "首页", ant.SidebarIcon(ant.Home))
-		ant.SidebarItem(c, "settings", "设置", ant.SidebarSVGIcon(custom))
+	ant.Sidebar(sel, func() {
+		ant.SidebarItem("home", "首页", ant.SidebarIcon(ant.Home))
+		ant.SidebarItem("settings", "设置", ant.SidebarSVGIcon(custom))
 	}, ant.SidebarWidth(50))
 }
 
 // /sample
 
 // sample:dropdowndelay
-func DropdownDelayDemo(c *ui.Context) {
+func DropdownDelayDemo() {
 	// 指针移开 600ms 后才关闭（antd mouseLeaveDelay），跨过触发器与菜单
 	// 之间的缝隙时不易误关。悬停是立即弹出的。
 	// 根为 FillWidth 的 Row：与其它下拉示例一致，触发器靠左。
-	row := ui.Row(c).FillWidth()
+	row := ui.Row().Style(s.Width(s.Fill))
 	row.Children(func() {
-		ant.Dropdown(c, "移开 600ms 后关闭", []ant.MenuItem{
+		ant.Dropdown("移开 600ms 后关闭", []ant.MenuItem{
 			{Label: "编辑"}, {Separator: true}, {Label: "删除", Danger: true},
 		}, ant.DropdownDelay(600*time.Millisecond))
 	})
@@ -851,14 +916,15 @@ func DropdownDelayDemo(c *ui.Context) {
 // /sample
 
 // sample:stepsitemstatus
-func StepsItemStatusDemo(c *ui.Context) {
-	col := ui.Column(c).FillWidth()
+func StepsItemStatusDemo() {
+	col := ui.Column().Style(s.Width(s.Fill))
+	// TODO(mygo 1.0): ui.Local is gone: make the state in the component with ui.NewSignal, and clean up with ui.OnCleanup
 	cur := ui.Local(col, "ant.sample.nav.stepsitemstatus", func() int { return 1 })
 	col.Children(func() {
 		// 任意一步的状态用 StepItem.Status 指定（不限于当前步）；当前步出错用
 		// ant.StepsStatus(ant.StepError)。
 		items := []ant.StepItem{{Title: "第一步"}, {Title: "第二步", Status: ant.StepError}, {Title: "第三步"}}
-		ant.Steps(c, cur, items)
+		ant.Steps(cur, items)
 	})
 }
 

@@ -4,6 +4,7 @@ import (
 	"math"
 	"sort"
 
+	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 
 	"github.com/lishuangquan1987/mygo-antdesign/internal"
@@ -19,34 +20,36 @@ import (
 // 共享选项中 Disabled / OnChange / AriaLabel / NumberRange / NumberStep 生效
 // （专属选项 SliderMarks）；Size / Loading / Placeholder / AllowClear /
 // Invalid / OnClick 不生效。
-func Slider(c *ui.Context, value *float64, opts ...ControlOption) ui.Element {
+func Slider(value *float64, opts ...ControlOption) ui.Element {
 	cfg := &controlConfig{}
 	applyOptions(cfg, opts)
 	lo, hi := cfg.lo, cfg.hi
 	if !cfg.numRange {
 		lo, hi = 0, 100
 	}
-	el := antSlider(c, value, lo, hi, cfg)
+	el := antSlider(value, lo, hi, cfg)
 	// 刻度激活判定：手柄已到（含）的刻度为已激活。
 	cfg.markActive = func(k float64) bool { return k <= *value }
 	if len(cfg.marks) == 0 {
 		return el
 	}
 	// 刻度行（antd Slider marks）：滑轨下方按取值比例排布标注。
-	return sliderWithMarks(c, el, cfg, lo, hi, cfg.markActive)
+	return sliderWithMarks(el, cfg, lo, hi, cfg.markActive)
 }
 
 // antSlider 自绘 antd Slider（6.7.2 slider/style）：4px 轨道 colorFillTertiary、
 // 已填充段 colorPrimaryBorder、10px 白底手柄 + 2px colorPrimaryBorder 描边；
 // 悬停手柄放大到 12px、描边 3px；按下描边 colorPrimary 并外扩 20% 光环。
-func antSlider(c *ui.Context, value *float64, lo, hi float64, cfg *controlConfig) ui.Element {
+func antSlider(value *float64, lo, hi float64, cfg *controlConfig) ui.Element {
+	c := ui.Current()
 	t := c.Theme()
 	thumb := t.Space(2.5)
 	rail := t.Space(1)
-	el := ui.SliderBase(c, value, lo, hi).
-		Height(t.Space(5)).
-		MinWidth(t.Space(20)).
-		PaddingX(thumb / 2).
+	// TODO(mygo 1.0): .Height(t.Space(5)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Height(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+	// TODO(mygo 1.0): .MinWidth(t.Space(20)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.MinWidth(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+	// TODO(mygo 1.0): .PaddingX(thumb / 2) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Padding(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+	el := ui.SliderBase(value, lo, hi).
+		Style(s.Height(t.Space(5)), s.MinWidth(t.Space(20)), s.Padding(0, thumb/2, 0, thumb/2)).
 		FocusRing(false)
 	// 禁用与 OnChange 统一走 applyControl（SliderBase 的 Changed 由它转回调）。
 	applyControl(el, cfg)
@@ -76,17 +79,19 @@ func antSlider(c *ui.Context, value *float64, lo, hi float64, cfg *controlConfig
 			frac = 1
 		}
 		railBg := internal.FillTertiary(t)
-		fill := BorderColor(t, t.Accent)
-		ring, ringW, size := BorderColor(t, t.Accent), float32(2), thumb
+		fill := BorderColor(t, s.Palette.Accent)
+		ring, ringW, size := BorderColor(t, s.Palette.Accent), float32(2), thumb
+		// TODO(mygo 1.0): Hovered() is gone: style the hover with s.Hover(…), or follow it with .OnHover(func(in bool) { … })
 		if el.Hovered() && !cfg.disabled {
 			// 悬停：轨道 / 手柄描边取 colorPrimaryBorderHover，手柄放大到 12px、描边 3px。
-			fill = HoverLightColor(t, t.Accent)
-			ring, ringW, size = HoverLightColor(t, t.Accent), 3, t.Space(3)
+			fill = HoverLightColor(t, s.Palette.Accent)
+			ring, ringW, size = HoverLightColor(t, s.Palette.Accent), 3, t.Space(3)
+			// TODO(mygo 1.0): Pressed() is gone: style the press with s.Pressed(…), or use .OnPointer
 			if el.Pressed() {
 				// 按下：描边 colorPrimary + 20% 光环。
-				ring = t.Accent
+				ring = s.Palette.Accent
 				p.Fill(ui.Rect{X: r.X + (r.W-thumb)*frac - thumb/2 - 2, Y: r.Y + r.H/2 - thumb/2 - 2, W: thumb + 4, H: thumb + 4},
-					t.Accent.Alpha(0.2), (thumb+4)/2)
+					s.Palette.Accent.Alpha(0.2), (thumb+4)/2)
 			}
 		}
 		if cfg.disabled {
@@ -106,8 +111,8 @@ func antSlider(c *ui.Context, value *float64, lo, hi float64, cfg *controlConfig
 			sliderMarkDots(p, t, cfg, lo, hi, start, r.W-thumb, cy, func(f float32) bool { return f <= frac })
 		}
 		k := ui.Rect{X: x - size/2, Y: cy - size/2, W: size, H: size}
-		p.Fill(k, t.Surface, size/2)
-		p.Stroke(k, ring, size/2, ringW)
+		p.Fill(k, s.Palette.Surface, size/2)
+		p.Border(k, ring, ringW, size/2)
 	})
 	return el
 }
@@ -115,10 +120,13 @@ func antSlider(c *ui.Context, value *float64, lo, hi float64, cfg *controlConfig
 // sliderWithMarks 在滑轨下方拼一行刻度标注：标注按取值比例定位（antd Slider
 // marks 的 left: percent%），第 k 个标注落在 (k-lo)/(hi-lo) 处——用按取值差
 // 分配伸缩量的间隔块实现，标注本身不伸缩。
-func sliderWithMarks(c *ui.Context, el ui.Element, cfg *controlConfig, lo, hi float64, active func(k float64) bool) ui.Element {
+func sliderWithMarks(el ui.Element, cfg *controlConfig, lo, hi float64, active func(k float64) bool) ui.Element {
+	c := ui.Current()
 	t := c.Theme()
-	col := ui.Column(c).FillWidth().Gap(t.Space(1.5))
+	// TODO(mygo 1.0): .Gap(t.Space(1.5)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+	col := ui.Column().Style(s.Width(s.Fill), s.Gap(t.Space(1.5)))
 	col.Children(func() {
+		// TODO(mygo 1.0): .FillWidth is an attribute now: put s.Width(s.Fill) in the element's Style, given a signal or a function of the state
 		el.FillWidth()
 		keys := make([]float64, 0, len(cfg.marks))
 		for k := range cfg.marks {
@@ -129,24 +137,25 @@ func sliderWithMarks(c *ui.Context, el ui.Element, cfg *controlConfig, lo, hi fl
 		if span <= 0 {
 			span = 1
 		}
-		row := ui.Row(c).FillWidth().AlignItems(ui.Center)
+		row := ui.Row().Style(s.Width(s.Fill), s.Align(s.Center))
 		row.Children(func() {
 			// 间隔块：权重 = 相邻刻度的取值差；末尾再补一块，使最后一个标注
 			// 之前的伸缩量只由它前面的间隔决定。
 			gap := func(from, to float64) {
 				if w := (to - from) / span; w > 0 {
-					ui.Box(c).Grow(float32(w))
+					// TODO(mygo 1.0): .Grow(float32(w)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Grow(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+					ui.Box().Style(s.Grow(float32(w)))
 				}
 			}
 			prev := lo
+			// TODO(mygo 1.0): this loop runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
 			for _, k := range keys {
 				gap(prev, k)
 				prev = k
-				ui.Text(c, cfg.marks[k]).
-					TextColor(markColor(k, t, active)).
-					FontSize(t.FontSize). // antd 刻度文字 14px（colorTextDescription；已激活为正文色）
-					SingleLine().
-					Shrink(0)
+				// TODO(mygo 1.0): .TextColor(markColor(k, t, active)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+				ui.Text(cfg.marks[k]).
+					Style(s.TextColor(markColor(k, t, active)), s.FontSize(t.FontSize), s.SingleLine(true), s.NoShrink(true)) // antd 刻度文字 14px（colorTextDescription；已激活为正文色）
+
 			}
 			gap(prev, hi)
 		})
@@ -155,7 +164,7 @@ func sliderWithMarks(c *ui.Context, el ui.Element, cfg *controlConfig, lo, hi fl
 }
 
 // markColor 刻度文字颜色：antd 为 colorTextDescription，已激活为 colorText。
-func markColor(k float64, t *ui.Theme, active func(float64) bool) ui.Color {
+func markColor(k float64, t *ui.Theme, active func(float64) bool) s.Color {
 	if active != nil && active(k) {
 		return t.Text
 	}
@@ -189,7 +198,7 @@ func sliderMarkDots(p *ui.Painter, t *ui.Theme, cfg *controlConfig, lo, hi float
 		if active(f) {
 			ring = live
 		}
-		p.Stroke(dot, ring, d/2, 2)
+		p.Border(dot, ring, 2, d/2)
 	}
 }
 
@@ -205,11 +214,12 @@ func sliderMarkDots(p *ui.Painter, t *ui.Theme, cfg *controlConfig, lo, hi float
 // 共享选项中 Disabled / OnChange / AriaLabel 生效（专属选项 NumberRange /
 // NumberStep / SliderMarks）；Size / Loading / Placeholder / AllowClear /
 // Invalid / OnClick 不生效。
-func RangeSlider(c *ui.Context, low, high *float64, opts ...ControlOption) ui.Element {
+func RangeSlider(low, high *float64, opts ...ControlOption) ui.Element {
+	c := ui.Current()
 	cfg := &controlConfig{}
 	applyOptions(cfg, opts)
 	lo, hi, step := cfg.numberBounds()
-	el := ui.RangeSlider(c, low, high, lo, hi, step)
+	el := ui.RangeSlider(low, high, lo, hi, step)
 	applyControl(el, cfg)
 	if cfg.disabled {
 		// 同 Slider：禁用配色已显式绘制，关闭自动淡出。
@@ -219,18 +229,18 @@ func RangeSlider(c *ui.Context, low, high *float64, opts ...ControlOption) ui.El
 		el.Label(cfg.label)
 	}
 	t := c.Theme()
-	el = rangeSliderTrack(c, el, cfg, t, low, high, lo, hi)
+	el = rangeSliderTrack(el, cfg, t, low, high, lo, hi)
 	// 刻度激活判定：落在当前区间内的刻度为已激活。
 	cfg.markActive = func(k float64) bool { return k >= *low && k <= *high }
 	if len(cfg.marks) == 0 {
 		return el
 	}
 	// 刻度行（antd Slider marks）：与 Slider 相同，滑轨下方按取值比例排布标注。
-	return sliderWithMarks(c, el, cfg, lo, hi, cfg.markActive)
+	return sliderWithMarks(el, cfg, lo, hi, cfg.markActive)
 }
 
 // rangeSliderTrack 用 DrawOver 按 antd 重绘原生范围滑块的外观。
-func rangeSliderTrack(c *ui.Context, el ui.Element, cfg *controlConfig, t *ui.Theme, low, high *float64, lo, hi float64) ui.Element {
+func rangeSliderTrack(el ui.Element, cfg *controlConfig, t *ui.Theme, low, high *float64, lo, hi float64) ui.Element {
 	thumb := t.Space(2.5)
 	rail := t.Space(1)
 	el.DrawOver(func(p *ui.Painter, r ui.Rect) {
@@ -254,6 +264,7 @@ func rangeSliderTrack(c *ui.Context, el ui.Element, cfg *controlConfig, t *ui.Th
 		start, width := r.X+thumb/2, r.W-thumb
 		x0, x1 := start+width*frac(*low), start+width*frac(*high)
 		railBg, fill, ring := internal.FillTertiary(t), BorderColor(t, t.Accent), BorderColor(t, t.Accent)
+		// TODO(mygo 1.0): Hovered() is gone: style the hover with s.Hover(…), or follow it with .OnHover(func(in bool) { … })
 		if cfg.disabled {
 			railBg, fill, ring = internal.FillDisabled(t), internal.FillDisabled(t), t.Surface.Mix(internal.Ink(t), 0.25)
 		} else if el.Hovered() {
@@ -271,7 +282,7 @@ func rangeSliderTrack(c *ui.Context, el ui.Element, cfg *controlConfig, t *ui.Th
 		for _, x := range []float32{x0, x1} {
 			k := ui.Rect{X: x - thumb/2, Y: cy - thumb/2, W: thumb, H: thumb}
 			p.Fill(k, t.Surface, thumb/2)
-			p.Stroke(k, ring, thumb/2, 2)
+			p.Border(k, ring, 2, thumb/2)
 		}
 	})
 	return el
@@ -291,7 +302,8 @@ func RatingMax(max int) ControlOption {
 //
 // 共享选项中 Disabled / OnChange / AriaLabel 生效；Size 暂不支持（antd Rate
 // 无尺寸档，星标固定 20px）。
-func Rating(c *ui.Context, value *int, opts ...ControlOption) ui.Element {
+func Rating(value *int, opts ...ControlOption) ui.Element {
+	c := ui.Current()
 	cfg := &controlConfig{}
 	applyOptions(cfg, opts)
 	max := cfg.ratingMax
@@ -300,7 +312,8 @@ func Rating(c *ui.Context, value *int, opts ...ControlOption) ui.Element {
 	}
 	t := c.Theme()
 	size := t.Space(5) // antd starSize = controlHeight × 0.625 = 20
-	row := ui.Row(c).AlignSelf(ui.Start).Gap(t.Space(2)).Role(ui.RoleSlider)
+	// TODO(mygo 1.0): .Gap(t.Space(2)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+	row := ui.Row().Style(s.AlignSelf(s.Start), s.Gap(t.Space(2))).Role(ui.RoleSlider)
 	if cfg.label != "" {
 		row.Label(cfg.label)
 	} else {
@@ -310,7 +323,9 @@ func Rating(c *ui.Context, value *int, opts ...ControlOption) ui.Element {
 	hover := -1
 	row.Children(func() {
 		for i := 0; i < max; i++ {
-			star := ui.ButtonBase(c).Size(size, size).Center()
+			// TODO(mygo 1.0): .Size(size) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Width(func() … {…}), s.Height(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+			star := ui.ButtonBase().Style(s.Width(size), s.Height(size), s.Align(s.Center), s.Justify(s.Center))
+			// TODO(mygo 1.0): Hovered() is gone: style the hover with s.Hover(…), or follow it with .OnHover(func(in bool) { … })
 			if cfg.disabled {
 				// antd Rate 禁用只禁交互（实星仍是 yellow-6）；星级的 flagDisabled
 				// 会触发 MyGo 的 50% 自动淡出、把实星整体洗淡（与注释宣称的
@@ -318,8 +333,10 @@ func Rating(c *ui.Context, value *int, opts ...ControlOption) ui.Element {
 				star.Disabled(true).DimDisabled(false)
 			} else if star.Hovered() {
 				hover = i
+				// TODO(mygo 1.0): transforms are attributes in 1.0 (s.X, s.Y, s.Scale, s.Rotate…, or s.Pose(s.Transform{…})), animated with ui.Animate(…); ui.Transforms([]s.Transform{…}) composes them in the order given, as the calls did
 				star.Scale(1.1, 1.1)
 			}
+			// TODO(mygo 1.0): Clicked() is gone: run the code in .OnClick(func() { … })
 			if star.Clicked() && !cfg.disabled {
 				if *value == i+1 {
 					*value = 0

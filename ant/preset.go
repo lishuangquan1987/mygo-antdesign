@@ -1,31 +1,31 @@
 package ant
 
-import "github.com/egoist/mygo/ui"
+import s "github.com/egoist/mygo/style"
 
 // antd 6.7.2 默认色板（v6 与 v5 视觉默认 Token 一致；docs/design/04-theme-system.md 的映射表）。
 // 语义色阶的完整表（浅底 / 描边 / 悬浮 / 激活，亮暗各一套）在 palette.go。
 var (
-	antdBlue      = ui.Hex("#1677ff") // colorPrimary（亮）
-	antdBlueDark  = ui.Hex("#1668dc") // colorPrimary（暗）
-	antdGreen     = ui.Hex("#52c41a") // colorSuccess（亮）
-	antdGreenDark = ui.Hex("#49aa19") // colorSuccess（暗）
-	antdGold      = ui.Hex("#faad14") // colorWarning（亮）
-	antdGoldDark  = ui.Hex("#d89614") // colorWarning（暗）
-	antdRed       = ui.Hex("#ff4d4f") // colorError（亮）
-	antdRedDark   = ui.Hex("#dc4446") // colorError（暗）
-	antdYellow    = ui.Hex("#fadb14") // yellow-6，antd Rating 选中星色
+	antdBlue      = s.Hex("#1677ff") // colorPrimary（亮）
+	antdBlueDark  = s.Hex("#1668dc") // colorPrimary（暗）
+	antdGreen     = s.Hex("#52c41a") // colorSuccess（亮）
+	antdGreenDark = s.Hex("#49aa19") // colorSuccess（暗）
+	antdGold      = s.Hex("#faad14") // colorWarning（亮）
+	antdGoldDark  = s.Hex("#d89614") // colorWarning（暗）
+	antdRed       = s.Hex("#ff4d4f") // colorError（亮）
+	antdRedDark   = s.Hex("#dc4446") // colorError（暗）
+	antdYellow    = s.Hex("#fadb14") // yellow-6，antd Rating 选中星色
 
 	// 预设色的交互色阶一律经 palette.go 的 HoverColor / ActiveColor / PresetColor
 	// 按当前主题取用，不导出「仅亮色」的便捷常量（暗色主题下会取错基色）。
 	// 中性色（themes/default|dark/colors.js）：亮色 colorBorder = 白色加深 15%，
 	// colorBgLayout = 白色加深 4%；暗色 colorBorder = 黑色提亮 26%（实色，非透明白）。
-	antdGrayBorder = ui.Hex("#d9d9d9") // colorBorder（亮）
-	antdLayout     = ui.Hex("#f5f5f5") // colorBgLayout（亮）
-	antdDarkBorder = ui.Hex("#424242") // colorBorder（暗）
-	antdDarkBg     = ui.Hex("#000000") // colorBgLayout（暗）
-	antdDarkPanel  = ui.Hex("#141414") // colorBgContainer（暗）
-	white          = ui.RGB(255, 255, 255)
-	black          = ui.RGB(0, 0, 0)
+	antdGrayBorder = s.Hex("#d9d9d9") // colorBorder（亮）
+	antdLayout     = s.Hex("#f5f5f5") // colorBgLayout（亮）
+	antdDarkBorder = s.Hex("#424242") // colorBorder（暗）
+	antdDarkBg     = s.Hex("#000000") // colorBgLayout（暗）
+	antdDarkPanel  = s.Hex("#141414") // colorBgContainer（暗）
+	white          = s.RGB(255, 255, 255)
+	black          = s.RGB(0, 0, 0)
 )
 
 // Light 返回 Ant Design 亮色主题（标准密度）。
@@ -90,9 +90,9 @@ func apply(t *AntToken, opts []ThemeOption) {
 func HighContrast(opts ...ThemeOption) *AntToken {
 	t := Light()
 	t.Text = black
-	t.TextSecondary = ui.Hex("#4d4d4d")
-	t.Border = ui.Hex("#8c8c8c")
-	t.BgLayout = ui.Hex("#f0f0f0")
+	t.TextSecondary = s.Hex("#4d4d4d")
+	t.Border = s.Hex("#8c8c8c")
+	t.BgLayout = s.Hex("#f0f0f0")
 	t.BgContainer = white
 	apply(t, opts)
 	return t

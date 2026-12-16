@@ -61,9 +61,9 @@ func TestAllDemoSamplesRender(t *testing.T) {
 			}
 			for _, tk := range []*ant.AntToken{ant.Light(), ant.Dark()} {
 				token := tk
-				view := func(c *ui.Context) {
-					ant.Apply(c, token)
-					s.View(c)
+				view := func() {
+					ant.Apply(token)
+					s.View()
 				}
 				tt := ui.NewTester(view, 720, 520)
 				tt.Frame()

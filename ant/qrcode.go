@@ -8,6 +8,7 @@ import (
 
 	qrcode "github.com/lishuangquan1987/mygo-antdesign/internal/qrcode"
 
+	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 
 	"github.com/lishuangquan1987/mygo-antdesign/internal"
@@ -28,7 +29,8 @@ func QRCodeSizeDIP(dip float32) QRCodeOption { return func(c *qrcodeConfig) { c.
 // 部分扫码软件无法识别）。内容为空时显示占位文字：
 //
 //	ant.QRCode(c, "https://example.com", ant.QRCodeSizeDIP(128))
-func QRCode(c *ui.Context, content string, opts ...QRCodeOption) ui.Element {
+func QRCode(content string, opts ...QRCodeOption) ui.Element {
+	c := ui.Current()
 	cfg := &qrcodeConfig{size: 160}
 	for _, o := range opts {
 		if o != nil {
@@ -37,19 +39,21 @@ func QRCode(c *ui.Context, content string, opts ...QRCodeOption) ui.Element {
 	}
 	t := c.Theme()
 
-	panel := ui.Box(c).Padding(t.Space(3), t.Space(3)).
-		Radius(internal.ControlRadius(t, Large)).
-		Background(white).Border(1, internal.SplitColor(t))
+	// TODO(mygo 1.0): .Padding(t.Space(3)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Padding(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+	panel := ui.Box().Style(s.Padding(t.Space(3), t.Space(3)), s.Radius(internal.ControlRadius(t, Large)), s.Background(white), s.BorderWidth(1), s.BorderColor(internal.SplitColor(t)))
 	panel.Children(func() {
 		if content == "" {
-			ui.Text(c, loc().QRCodeEmpty).TextColor(black.Alpha(0.45))
+			ui.Text(loc().QRCodeEmpty).Style(s.TextColor(black.Alpha(0.45)))
 			return
 		}
+		// TODO(mygo 1.0): this if runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
 		if bmp := qrBitmap(content, cfg.size); bmp != nil {
-			ui.Image(c, bmp).Width(cfg.size).Height(cfg.size)
+			// TODO(mygo 1.0): .Width(cfg.size) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Width(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+			// TODO(mygo 1.0): .Height(cfg.size) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Height(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+			ui.Image(bmp).Style(s.Width(cfg.size), s.Height(cfg.size))
 			return
 		}
-		ui.Text(c, loc().QRCodeError).TextColor(black.Alpha(0.45))
+		ui.Text(loc().QRCodeError).Style(s.TextColor(black.Alpha(0.45)))
 	})
 	return panel
 }

@@ -1,6 +1,7 @@
 package ant
 
 import (
+	"github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 )
 
@@ -12,7 +13,7 @@ type spaceConfig struct {
 	custom    bool
 	gapUnits  float32
 	vertical  bool
-	align     ui.Align
+	align     style.Alignment
 	fillWidth bool
 	wrap      bool
 }
@@ -43,12 +44,12 @@ func SpaceGap(units float32) SpaceOption {
 func SpaceVertical() SpaceOption {
 	return func(c *spaceConfig) {
 		c.vertical = true
-		c.align = ui.Stretch
+		c.align = style.Stretch
 	}
 }
 
 // SpaceAlign 对齐方式（默认 ui.Center，对齐 antd align="center"）。
-func SpaceAlign(a ui.Align) SpaceOption { return func(c *spaceConfig) { c.align = a } }
+func SpaceAlign(a style.Alignment) SpaceOption { return func(c *spaceConfig) { c.align = a } }
 
 // SpaceFillWidth 宽度撑满。
 func SpaceFillWidth() SpaceOption { return func(c *spaceConfig) { c.fillWidth = true } }
@@ -63,8 +64,9 @@ func SpaceWrap() SpaceOption { return func(c *spaceConfig) { c.wrap = true } }
 //	    ant.Button(c, "取消")
 //	    ant.Button(c, "确定", ant.Primary())
 //	})
-func Space(c *ui.Context, opts ...SpaceOption) ui.Element {
-	cfg := &spaceConfig{size: Middle, align: ui.Center}
+func Space(opts ...SpaceOption) ui.Element {
+	c := ui.Current()
+	cfg := &spaceConfig{size: Middle, align: style.Center}
 	for _, o := range opts {
 		if o != nil {
 			o(cfg)
@@ -76,18 +78,26 @@ func Space(c *ui.Context, opts ...SpaceOption) ui.Element {
 		gap = cfg.gapUnits
 	}
 
+	// TODO(mygo 1.0): this if runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
 	if cfg.vertical {
-		el := ui.Column(c).Gap(t.Space(gap)).AlignItems(cfg.align)
+		// TODO(mygo 1.0): .Gap(t.Space(gap)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+		// TODO(mygo 1.0): .AlignItems(cfg.align) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Align(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+		el := ui.Column().Style(style.Gap(t.Space(gap)), style.Align(cfg.align))
 		if cfg.fillWidth {
+			// TODO(mygo 1.0): .FillWidth is an attribute now: put s.Width(s.Fill) in the element's Style, given a signal or a function of the state
 			el.FillWidth()
 		}
 		return el
 	}
-	el := ui.Row(c).Gap(t.Space(gap)).AlignItems(cfg.align)
+	// TODO(mygo 1.0): .Gap(t.Space(gap)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+	// TODO(mygo 1.0): .AlignItems(cfg.align) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Align(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+	el := ui.Row().Style(style.Gap(t.Space(gap)), style.Align(cfg.align))
 	if cfg.wrap {
+		// TODO(mygo 1.0): .Wrap is an attribute now: put s.Wrap(true) in the element's Style, given a signal or a function of the state
 		el.Wrap()
 	}
 	if cfg.fillWidth {
+		// TODO(mygo 1.0): .FillWidth is an attribute now: put s.Width(s.Fill) in the element's Style, given a signal or a function of the state
 		el.FillWidth()
 	}
 	return el
@@ -119,37 +129,51 @@ var compactJoin joinPos
 func joinRadius(el ui.Element, r float32) ui.Element {
 	switch compactJoin {
 	case joinFirst:
+		// TODO(mygo 1.0): .Radius is an attribute now: put s.Radius(…) in the element's Style, given a signal or a function of the state
 		return el.Radius(r, 0, 0, r)
 	case joinLast:
+		// TODO(mygo 1.0): .Radius is an attribute now: put s.Radius(…) in the element's Style, given a signal or a function of the state
 		return el.Radius(0, r, r, 0)
 	case joinMiddle:
+		// TODO(mygo 1.0): .Radius is an attribute now: put s.Radius(…) in the element's Style, given a signal or a function of the state
 		return el.Radius(0)
 	}
 	return el
 }
 
-func compactGroup(c *ui.Context, cells []compactCell) ui.Element {
+func compactGroup(cells []compactCell) ui.Element {
+	c := ui.Current()
 	t := c.Theme()
-	row := ui.Row(c).AlignItems(ui.Stretch)
+	row := ui.Row().Style(style.Align(style.Stretch))
 	row.Children(func() {
 		for i, cell := range cells {
-			box := ui.Box(c)
+			box := ui.Box()
 			if cell.grow {
+				// TODO(mygo 1.0): .Grow is an attribute now: put s.Grow(…) in the element's Style, given a signal or a function of the state
 				box.Grow(1)
 			}
 			if i > 0 {
+				// TODO(mygo 1.0): .MarginStart is an attribute now: put s.MarginStart(…) in the element's Style, given a signal or a function of the state
 				box.MarginStart(-1)
 			}
 			switch {
 			case i == 0 && i == len(cells)-1:
 				// 单子项：保持完整圆角（antd 单子项 Compact 不改圆角；此前
 				// 只留左侧圆角，右侧被裁成直角）。
+				// TODO(mygo 1.0): .Clip is an attribute now: put s.Overflow(s.Clip) in the element's Style, given a signal or a function of the state
+				// TODO(mygo 1.0): .Radius is an attribute now: put s.Radius(…) in the element's Style, given a signal or a function of the state
 				box.Radius(t.Radius).Clip()
 			case i == 0:
+				// TODO(mygo 1.0): .Clip is an attribute now: put s.Overflow(s.Clip) in the element's Style, given a signal or a function of the state
+				// TODO(mygo 1.0): .Radius is an attribute now: put s.Radius(…) in the element's Style, given a signal or a function of the state
 				box.Radius(t.Radius, 0, 0, t.Radius).Clip()
 			case i == len(cells)-1:
+				// TODO(mygo 1.0): .Clip is an attribute now: put s.Overflow(s.Clip) in the element's Style, given a signal or a function of the state
+				// TODO(mygo 1.0): .Radius is an attribute now: put s.Radius(…) in the element's Style, given a signal or a function of the state
 				box.Radius(0, t.Radius, t.Radius, 0).Clip()
 			default:
+				// TODO(mygo 1.0): .Clip is an attribute now: put s.Overflow(s.Clip) in the element's Style, given a signal or a function of the state
+				// TODO(mygo 1.0): .Radius is an attribute now: put s.Radius(…) in the element's Style, given a signal or a function of the state
 				box.Radius(0).Clip()
 			}
 			switch {
@@ -177,14 +201,14 @@ func compactGroup(c *ui.Context, cells []compactCell) ui.Element {
 //	ant.SpaceCompact(c, func() { ant.TextInput(c, &q) }, func() { ant.Button(c, "搜索", ant.Primary()) })
 //
 // 子项需自带描边与圆角（TextInput / Button / Select 等均满足）。
-func SpaceCompact(c *ui.Context, items ...func()) ui.Element {
+func SpaceCompact(items ...func()) ui.Element {
 	// 公共入口：首个子项视为输入类占满剩余宽度，其余按内容宽（antd Input + Button
 	// 的紧凑组合）；需要别的伸缩分配时用 withAddons 等内部组合。
 	cells := make([]compactCell, len(items))
 	for i, it := range items {
 		cells[i] = compactCell{fn: it, grow: i == 0 && len(items) > 1}
 	}
-	return compactGroup(c, cells)
+	return compactGroup(cells)
 }
 
 // RowOption 定制 Row。
@@ -192,8 +216,8 @@ type RowOption func(*rowConfig)
 
 type rowConfig struct {
 	gutter  float32 // 主题单位数（antd gutter，0 表示无间距）
-	justify ui.Align
-	align   ui.Align
+	justify style.Alignment
+	align   style.Alignment
 	wrap    bool
 }
 
@@ -201,10 +225,10 @@ type rowConfig struct {
 func RowGutter(units float32) RowOption { return func(c *rowConfig) { c.gutter = units } }
 
 // RowJustify 主轴对齐（Start / Center / End / SpaceBetween / SpaceAround）。
-func RowJustify(a ui.Align) RowOption { return func(c *rowConfig) { c.justify = a } }
+func RowJustify(a style.Alignment) RowOption { return func(c *rowConfig) { c.justify = a } }
 
 // RowAlign 交叉轴对齐（Start / Center / End / Stretch）。
-func RowAlign(a ui.Align) RowOption { return func(c *rowConfig) { c.align = a } }
+func RowAlign(a style.Alignment) RowOption { return func(c *rowConfig) { c.align = a } }
 
 // RowWrap 允许换行（antd wrap）。antd 的默认值是换行，本库默认不换行
 // （窄窗口下栅格不会意外折行），需要换行时显式传入——这是有意的差异。
@@ -218,19 +242,24 @@ func RowWrap() RowOption { return func(c *rowConfig) { c.wrap = true } }
 //	    ant.Col(c, 12).Children(func() { ... })
 //	    ant.Col(c, 6, ant.ColOffset(6)).Children(func() { ... })
 //	})
-func Row(c *ui.Context, opts ...RowOption) ui.Element {
-	cfg := &rowConfig{align: ui.Start}
+func Row(opts ...RowOption) ui.Element {
+	c := ui.Current()
+	cfg := &rowConfig{align: style.Start}
 	for _, o := range opts {
 		if o != nil {
 			o(cfg)
 		}
 	}
 	t := c.Theme()
-	row := ui.Row(c).FillWidth().AlignItems(cfg.align).Justify(cfg.justify)
+	// TODO(mygo 1.0): .AlignItems(cfg.align) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Align(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+	// TODO(mygo 1.0): .Justify(cfg.justify) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Justify(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+	row := ui.Row().Style(style.Width(style.Fill), style.Align(cfg.align), style.Justify(cfg.justify))
 	if cfg.gutter > 0 {
+		// TODO(mygo 1.0): .Gap is an attribute now: put s.Gap(…) in the element's Style, given a signal or a function of the state
 		row.Gap(t.Space(cfg.gutter))
 	}
 	if cfg.wrap {
+		// TODO(mygo 1.0): .Wrap is an attribute now: put s.Wrap(true) in the element's Style, given a signal or a function of the state
 		row.Wrap()
 	}
 	return row
@@ -249,7 +278,7 @@ func ColOffset(n int) ColOption { return func(c *colConfig) { c.offset = n } }
 // Col 栅格列（antd Col）：span 为 1–24 的占比（24 为整行）：
 //
 //	ant.Col(c, 8).Children(func() { ... })
-func Col(c *ui.Context, span int, opts ...ColOption) ui.Element {
+func Col(span int, opts ...ColOption) ui.Element {
 	cfg := &colConfig{}
 	for _, o := range opts {
 		if o != nil {
@@ -259,13 +288,15 @@ func Col(c *ui.Context, span int, opts ...ColOption) ui.Element {
 	if span < 1 {
 		span = 1
 	}
-	col := ui.Row(c).Grow(float32(span + cfg.offset)).Shrink(0)
+	// TODO(mygo 1.0): .Grow(float32(span + cfg.offset)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Grow(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+	col := ui.Row().Style(style.Grow(float32(span+cfg.offset)), style.NoShrink(true))
 	if cfg.offset > 0 {
 		// 偏移用一段按格数加权的空白占位；以最小宽度（占本列的 offset/(span+offset)）
 		// 锁定，避免子项的 FillWidth（100%）把占位挤成 0 而让 offset 失效。
 		total := float32(span + cfg.offset)
 		col.Children(func() {
-			ui.Box(c).MinWidthPercent(float32(cfg.offset) / total * 100).Shrink(0)
+			// TODO(mygo 1.0): .MinWidthPercent(float32(cfg.offset) / total * 100) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.MinWidth(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+			ui.Box().Style(style.MinWidth(style.Percent(float32(cfg.offset)/total*100)), style.NoShrink(true))
 		})
 	}
 	return col
@@ -276,8 +307,8 @@ type FlexOption func(*flexConfig)
 
 type flexConfig struct {
 	vertical bool
-	justify  ui.Align
-	align    ui.Align
+	justify  style.Alignment
+	align    style.Alignment
 	gapUnits float32
 	wrap     bool
 	grow     float32
@@ -289,10 +320,10 @@ type flexConfig struct {
 func FlexVertical() FlexOption { return func(c *flexConfig) { c.vertical = true } }
 
 // FlexJustify 主轴对齐（Start/Center/End/SpaceBetween…）。
-func FlexJustify(a ui.Align) FlexOption { return func(c *flexConfig) { c.justify = a } }
+func FlexJustify(a style.Alignment) FlexOption { return func(c *flexConfig) { c.justify = a } }
 
 // FlexAlign 交叉轴对齐。
-func FlexAlign(a ui.Align) FlexOption { return func(c *flexConfig) { c.align = a } }
+func FlexAlign(a style.Alignment) FlexOption { return func(c *flexConfig) { c.align = a } }
 
 // FlexGap 间距（单位数，经 t.Space 换算）。
 func FlexGap(units float32) FlexOption { return func(c *flexConfig) { c.gapUnits = units } }
@@ -312,8 +343,9 @@ func FlexFill() FlexOption { return func(c *flexConfig) { c.fill = true } }
 //	    ant.Title(c, "标题", ant.H4)
 //	    ant.Button(c, "新建", ant.Primary())
 //	})
-func Flex(c *ui.Context, opts ...FlexOption) ui.Element {
-	cfg := &flexConfig{align: ui.Stretch}
+func Flex(opts ...FlexOption) ui.Element {
+	c := ui.Current()
+	cfg := &flexConfig{align: style.Stretch}
 	for _, o := range opts {
 		if o != nil {
 			o(cfg)
@@ -323,21 +355,27 @@ func Flex(c *ui.Context, opts ...FlexOption) ui.Element {
 
 	var el ui.Element
 	if cfg.vertical {
-		el = ui.Column(c)
+		el = ui.Column()
 	} else {
-		el = ui.Row(c)
+		el = ui.Row()
 	}
+	// TODO(mygo 1.0): .AlignItems is an attribute now: put s.Align(…) in the element's Style, given a signal or a function of the state
+	// TODO(mygo 1.0): .Justify is an attribute now: put s.Justify(…) in the element's Style, given a signal or a function of the state
 	el.Justify(cfg.justify).AlignItems(cfg.align)
 	if cfg.gapUnits > 0 {
+		// TODO(mygo 1.0): .Gap is an attribute now: put s.Gap(…) in the element's Style, given a signal or a function of the state
 		el.Gap(t.Space(cfg.gapUnits))
 	}
 	if cfg.wrap && !cfg.vertical {
+		// TODO(mygo 1.0): .Wrap is an attribute now: put s.Wrap(true) in the element's Style, given a signal or a function of the state
 		el.Wrap()
 	}
 	if cfg.hasGrow {
+		// TODO(mygo 1.0): .Grow is an attribute now: put s.Grow(…) in the element's Style, given a signal or a function of the state
 		el.Grow(cfg.grow)
 	}
 	if cfg.fill {
+		// TODO(mygo 1.0): .Fill is an attribute now: put s.Width(s.Fill), s.Height(s.Fill) in the element's Style, given a signal or a function of the state
 		el.Fill()
 	}
 	return el
@@ -365,7 +403,8 @@ func GridGap(units float32) GridOption { return func(c *gridLayoutConfig) { c.ga
 //	    ant.Card(c, "卡片一", func() { ant.Paragraph(c, "内容") })
 //	    ant.Card(c, "卡片二", func() { ant.Paragraph(c, "内容") })
 //	})
-func Grid(c *ui.Context, opts ...GridOption) ui.Element {
+func Grid(opts ...GridOption) ui.Element {
+	c := ui.Current()
 	cfg := &gridLayoutConfig{columns: 3, gap: 3}
 	for _, o := range opts {
 		if o != nil {
@@ -373,7 +412,9 @@ func Grid(c *ui.Context, opts ...GridOption) ui.Element {
 		}
 	}
 	t := c.Theme()
-	return ui.Grid(c).Columns(cfg.columns).Gap(t.Space(cfg.gap)).FillWidth()
+	// TODO(mygo 1.0): .Columns(cfg.columns) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Columns(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+	// TODO(mygo 1.0): .Gap(t.Space(cfg.gap)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+	return ui.Box().Style(style.Columns(style.Repeat(cfg.columns, style.Fr(1))), style.Gap(t.Space(cfg.gap)), style.Width(style.Fill))
 }
 
 // SplitOption 定制分隔面板（Split / SplitVertical / SplitPercent /
@@ -412,17 +453,19 @@ func applySplitOptions(cfg *splitConfig, opts []SplitOption) {
 // 设置 .Fill() / .FillWidth().Height()，内部分隔面板撑满它。
 // initial 是库内状态的初始值：inUnits 时是主题单位数（经 t.Space 换算），
 // 否则是百分比。
-func splitHost(c *ui.Context, bound *float32, initial float32, inUnits, vertical bool, split func(size *float32) ui.Element) ui.Element {
+func splitHost(bound *float32, initial float32, inUnits, vertical bool, split func(size *float32) ui.Element) ui.Element {
+	c := ui.Current()
 	if bound != nil {
 		// 受控：直接是分隔面板本身。
 		return split(bound)
 	}
 	var host ui.Element
 	if vertical {
-		host = ui.Column(c)
+		host = ui.Column()
 	} else {
-		host = ui.Row(c)
+		host = ui.Row()
 	}
+	// TODO(mygo 1.0): ui.Local is gone: make the state in the component with ui.NewSignal, and clean up with ui.OnCleanup
 	size := ui.Local(host, "ant.split.size", func() float32 {
 		if inUnits {
 			return c.Theme().Space(initial)
@@ -443,21 +486,21 @@ func splitHost(c *ui.Context, bound *float32, initial float32, inUnits, vertical
 //	    ant.Card(...)
 //	}).Fill()
 //	ant.Split(c, app.files, app.editor, ant.SplitSizeDIP(&app.leftWidth)).Fill()
-func Split(c *ui.Context, first, second func(), opts ...SplitOption) ui.Element {
+func Split(first, second func(), opts ...SplitOption) ui.Element {
 	cfg := &splitConfig{}
 	applySplitOptions(cfg, opts)
-	return splitHost(c, cfg.size, 50, true, false, func(size *float32) ui.Element {
-		return ui.Split(c, size, first, second)
+	return splitHost(cfg.size, 50, true, false, func(size *float32) ui.Element {
+		return ui.Split(size, first, second)
 	})
 }
 
 // SplitVertical 垂直分隔面板（上下两栏，分隔条位置默认由控件自己保存，
 // 初始上栏 25 个主题单位，标准密度下 100 DIP；SplitSizeDIP 绑定它）。
-func SplitVertical(c *ui.Context, first, second func(), opts ...SplitOption) ui.Element {
+func SplitVertical(first, second func(), opts ...SplitOption) ui.Element {
 	cfg := &splitConfig{}
 	applySplitOptions(cfg, opts)
-	return splitHost(c, cfg.size, 25, true, true, func(size *float32) ui.Element {
-		return ui.SplitVertical(c, size, first, second)
+	return splitHost(cfg.size, 25, true, true, func(size *float32) ui.Element {
+		return ui.SplitVertical(size, first, second)
 	})
 }
 
@@ -466,21 +509,21 @@ func SplitVertical(c *ui.Context, first, second func(), opts ...SplitOption) ui.
 //
 //	ant.SplitPercent(c, func() { ... }, func() { ... }).Fill()
 //	ant.SplitPercent(c, app.files, app.editor, ant.SplitRatio(&app.sidebarPercent)).Fill()
-func SplitPercent(c *ui.Context, first, second func(), opts ...SplitOption) ui.Element {
+func SplitPercent(first, second func(), opts ...SplitOption) ui.Element {
 	cfg := &splitConfig{}
 	applySplitOptions(cfg, opts)
-	return splitHost(c, cfg.ratio, 50, false, false, func(p *float32) ui.Element {
-		return ui.SplitPercent(c, p, first, second)
+	return splitHost(cfg.ratio, 50, false, false, func(p *float32) ui.Element {
+		return ui.SplitPercent(p, first, second)
 	})
 }
 
 // SplitVerticalPercent 垂直分隔面板（百分比；分隔条位置默认由控件自己保存，
 // 初始上栏 50%，SplitRatio 绑定它）。
-func SplitVerticalPercent(c *ui.Context, first, second func(), opts ...SplitOption) ui.Element {
+func SplitVerticalPercent(first, second func(), opts ...SplitOption) ui.Element {
 	cfg := &splitConfig{}
 	applySplitOptions(cfg, opts)
-	return splitHost(c, cfg.ratio, 50, false, true, func(p *float32) ui.Element {
-		return ui.SplitVerticalPercent(c, p, first, second)
+	return splitHost(cfg.ratio, 50, false, true, func(p *float32) ui.Element {
+		return ui.SplitVerticalPercent(p, first, second)
 	})
 }
 
@@ -507,17 +550,21 @@ func AffixBottomDIP(dip float32) AffixOption {
 // 吸底。元素方法 el.Sticky() 提供能力，无需额外状态：
 //
 //	ant.Affix(c, func() { ant.Title(c, "日志", ant.H4) }, ant.AffixTopDIP(8))
-func Affix(c *ui.Context, fn func(), opts ...AffixOption) ui.Element {
+func Affix(fn func(), opts ...AffixOption) ui.Element {
 	cfg := &affixConfig{}
 	for _, o := range opts {
 		if o != nil {
 			o(cfg)
 		}
 	}
-	el := ui.Row(c).FillWidth()
+	el := ui.Row().Style(style.Width(style.Fill))
 	if cfg.atBottom {
+		// TODO(mygo 1.0): .Bottom is an attribute now: put s.Bottom(…) in the element's Style, given a signal or a function of the state
+		// TODO(mygo 1.0): .Sticky is an attribute now: put s.Position(s.Sticky) in the element's Style, given a signal or a function of the state
 		el.Sticky().Bottom(cfg.bottom)
 	} else {
+		// TODO(mygo 1.0): .Top is an attribute now: put s.Top(…) in the element's Style, given a signal or a function of the state
+		// TODO(mygo 1.0): .Sticky is an attribute now: put s.Position(s.Sticky) in the element's Style, given a signal or a function of the state
 		el.Sticky().Top(cfg.top)
 	}
 	el.Children(fn)

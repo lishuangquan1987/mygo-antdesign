@@ -5,6 +5,7 @@ import (
 	_ "embed"
 	"strconv"
 
+	"github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 
 	"github.com/lishuangquan1987/mygo-antdesign/ant"
@@ -243,19 +244,21 @@ func Demo() samples.WidgetDemo {
 }
 
 // sample:space
-func SpaceDemo(c *ui.Context) {
-	col := ui.Column(c).FillWidth().Gap(c.Theme().Space(3))
+func SpaceDemo() {
+	c := ui.Current()
+	// TODO(mygo 1.0): .Gap(c.Theme().Space(3)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+	col := ui.Column().Style(style.Width(style.Fill), style.Gap(c.Theme().Space(3)))
 	col.Children(func() {
-		ant.Space(c).Children(func() {
-			ant.Button(c, "取消")
-			ant.Button(c, "默认")
-			ant.Button(c, "确定", ant.Primary())
+		ant.Space().Children(func() {
+			ant.Button("取消")
+			ant.Button("默认")
+			ant.Button("确定", ant.Primary())
 		})
-		small := ant.Space(c, ant.SpaceSize(ant.Small), ant.SpaceVertical(),
-			ant.SpaceAlign(ui.Start), ant.SpaceFillWidth())
+		small := ant.Space(ant.SpaceSize(ant.Small), ant.SpaceVertical(),
+			ant.SpaceAlign(style.Start), ant.SpaceFillWidth())
 		small.Children(func() {
-			ant.Paragraph(c, "纵向小间距一")
-			ant.Paragraph(c, "纵向小间距二")
+			ant.Paragraph("纵向小间距一")
+			ant.Paragraph("纵向小间距二")
 		})
 	})
 }
@@ -263,22 +266,24 @@ func SpaceDemo(c *ui.Context) {
 // /sample
 
 // sample:flex
-func FlexDemo(c *ui.Context) {
-	col := ui.Column(c).FillWidth().Gap(c.Theme().Space(3))
+func FlexDemo() {
+	c := ui.Current()
+	// TODO(mygo 1.0): .Gap(c.Theme().Space(3)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+	col := ui.Column().Style(style.Width(style.Fill), style.Gap(c.Theme().Space(3)))
 	col.Children(func() {
-		head := ant.Flex(c, ant.FlexJustify(ui.SpaceBetween), ant.FlexAlign(ui.Center), ant.FlexFill())
+		head := ant.Flex(ant.FlexJustify(style.SpaceBetween), ant.FlexAlign(style.Center), ant.FlexFill())
 		head.Children(func() {
-			ant.Title(c, "用户管理", ant.H4)
-			ant.Space(c, ant.SpaceGap(1)).Children(func() {
-				ant.Button(c, "刷新", ant.ButtonText())
-				ant.Button(c, "新建", ant.Primary())
+			ant.Title("用户管理", ant.H4)
+			ant.Space(ant.SpaceGap(1)).Children(func() {
+				ant.Button("刷新", ant.ButtonText())
+				ant.Button("新建", ant.Primary())
 			})
 		})
-		wrap := ant.Flex(c, ant.FlexWrap(), ant.FlexGap(2), ant.FlexFill())
+		wrap := ant.Flex(ant.FlexWrap(), ant.FlexGap(2), ant.FlexFill())
 		wrap.Children(func() {
-			ant.Button(c, "筛选条件一", ant.ButtonText())
-			ant.Button(c, "筛选条件二", ant.ButtonText())
-			ant.Button(c, "筛选条件三", ant.ButtonText())
+			ant.Button("筛选条件一", ant.ButtonText())
+			ant.Button("筛选条件二", ant.ButtonText())
+			ant.Button("筛选条件三", ant.ButtonText())
 		})
 	})
 }
@@ -286,15 +291,17 @@ func FlexDemo(c *ui.Context) {
 // /sample
 
 // sample:grid
-func GridDemo(c *ui.Context) {
+func GridDemo() {
+	c := ui.Current()
 	t := c.Theme()
-	grid := ant.Grid(c, ant.GridColumns(3))
+	grid := ant.Grid(ant.GridColumns(3))
 	grid.Children(func() {
 		for _, name := range []string{"概览", "明细", "统计"} {
 			// 每格加浅底色块：Grid 自身不画边框，只有三段标题时看不出三等分的格子。
-			cell := ui.Box(c).FillWidth().Padding(t.Space(3)).Radius(t.Radius).
-				Background(t.SurfaceHover).Center()
-			cell.Children(func() { ant.Title(c, name, ant.H5) })
+			// TODO(mygo 1.0): .Padding(t.Space(3)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Padding(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+			cell := ui.Box().Style(style.Width(style.Fill), style.Padding(t.Space(3)), style.Radius(t.Radius), style.Background(style.Palette.
+				SurfaceHover), style.Align(style.Center), style.Justify(style.Center))
+			cell.Children(func() { ant.Title(name, ant.H5) })
 		}
 	})
 }
@@ -302,18 +309,21 @@ func GridDemo(c *ui.Context) {
 // /sample
 
 // sample:splitter
-func SplitterDemo(c *ui.Context) {
-	host := ui.Column(c).FillWidth().Height(c.Theme().Space(32))
+func SplitterDemo() {
+	c := ui.Current()
+	// TODO(mygo 1.0): .Height(c.Theme().Space(32)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Height(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+	host := ui.Column().Style(style.Width(style.Fill), style.Height(c.Theme().Space(32)))
 	// 窗格放白底描边面板并撑满，分栏线才看得清。
 	pane := func(text string) ui.Element {
 		t := c.Theme()
-		p := ui.Column(c).Fill().Padding(t.Space(3)).Radius(t.Radius).Background(t.Surface).Border(1, t.Border).Center()
-		p.Children(func() { ui.Text(c, text).TextColor(t.Text) })
+		// TODO(mygo 1.0): .Padding(t.Space(3)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Padding(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+		p := ui.Column().Style(style.Width(style.Fill), style.Height(style.Fill), style.Padding(t.Space(3)), style.Radius(t.Radius), style.Background(style.Palette.Surface), style.BorderWidth(1), style.BorderColor(style.Palette.Border), style.Align(style.Center), style.Justify(style.Center))
+		p.Children(func() { ui.Text(text).Style(style.TextColor(style.Palette.Text)) })
 		return p
 	}
 	host.Children(func() {
 		// 分隔条位置默认由控件自己保存（初始左栏 200 DIP），调用方不必声明状态。
-		ant.Split(c, func() {
+		ant.Split(func() {
 			pane("左侧面板")
 		}, func() {
 			pane("右侧面板")
@@ -324,23 +334,26 @@ func SplitterDemo(c *ui.Context) {
 // /sample
 
 // sample:floatbutton
-func FloatButtonDemo(c *ui.Context) {
-	host := ui.Column(c).FillWidth()
+func FloatButtonDemo() {
+	c := ui.Current()
+	host := ui.Column().Style(style.Width(style.Fill))
+	// TODO(mygo 1.0): ui.Local is gone: make the state in the component with ui.NewSignal, and clean up with ui.OnCleanup
 	count := ui.Local(host, "ant.sample.layout.float", func() int { return 0 })
 	host.Children(func() {
-		ant.Paragraph(c, "悬浮按钮默认固定在窗口右下角（右 24 / 下 48），白底描边 + File 图标；演示里用 FloatInline() 让按钮就地显示。")
-		ant.Paragraph(c, "点击次数："+strconv.Itoa(*count), ant.TextSecondary())
+		ant.Paragraph("悬浮按钮默认固定在窗口右下角（右 24 / 下 48），白底描边 + File 图标；演示里用 FloatInline() 让按钮就地显示。")
+		ant.Paragraph("点击次数："+strconv.Itoa(*count), ant.TextSecondary())
 		// FloatInline：按钮在父容器内渲染（文档 / Gallery 演示用）；实际应用去掉
 		// 这个选项即为窗口级固定定位，FloatOffset 调整距右下角的距离。
-		row := ui.Row(c).Gap(c.Theme().Space(4)).AlignItems(ui.Center)
+		// TODO(mygo 1.0): .Gap(c.Theme().Space(4)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+		row := ui.Row().Style(style.Gap(c.Theme().Space(4)), style.Align(style.Center))
 		row.Children(func() {
 			// 基本：默认类型 + 气泡提示；点击计数。
-			ant.FloatButton(c, ant.FloatInline(), ant.FloatOnClick(func() { *count++ }), ant.FloatTooltip("帮助"))
+			ant.FloatButton(ant.FloatInline(), ant.FloatOnClick(func() { *count++ }), ant.FloatTooltip("帮助"))
 			// 类型：primary 主色实底。
-			ant.FloatButton(c, ant.FloatInline(), ant.FloatPrimary(), ant.FloatIcon(ant.QuestionCircle),
+			ant.FloatButton(ant.FloatInline(), ant.FloatPrimary(), ant.FloatIcon(ant.QuestionCircle),
 				ant.FloatOnClick(func() { *count++ }))
 			// 形状：square + 按钮内文字（仅 square 支持 description）。
-			ant.FloatButton(c, ant.FloatInline(), ant.FloatShape(ant.FloatShapeSquare), ant.FloatDescription("HELP"),
+			ant.FloatButton(ant.FloatInline(), ant.FloatShape(ant.FloatShapeSquare), ant.FloatDescription("HELP"),
 				ant.FloatOnClick(func() { *count++ }))
 		})
 	})
@@ -349,26 +362,32 @@ func FloatButtonDemo(c *ui.Context) {
 // /sample
 
 // sample:affix
-func AffixDemo(c *ui.Context) {
+func AffixDemo() {
+	c := ui.Current()
 	t := c.Theme()
-	host := ui.Column(c).FillWidth()
+	host := ui.Column().Style(style.Width(style.Fill))
 	// 滚动位置跨帧保存；容器定高，固钉在其中吸顶。
+	// TODO(mygo 1.0): ui.Local is gone: make the state in the component with ui.NewSignal, and clean up with ui.OnCleanup
+	// TODO(mygo 1.0): a ui.ScrollState is made with ui.NewScrollState() and bound with .TrackScroll(state); read its X(), Y(), MaxX() and MaxY(), and scroll with state.ScrollTo(x, y) (math.MaxFloat32 is the end)
 	st := ui.Local(host, "ant.sample.layout.affix.scroll", func() ui.ScrollState {
 		return ui.ScrollState{}
 	})
 	host.Children(func() {
-		sc := ui.Scroll(c).FillWidth().Height(t.Space(40)).TrackScroll(st).
+		// TODO(mygo 1.0): .Height(t.Space(40)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Height(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+		sc := ui.ScrollView().Style(style.Width(style.Fill), style.Height(t.Space(40))).TrackScroll(st).
 			KeepScrollbars(true)
 		sc.Children(func() {
-			col := ui.Column(c).FillWidth()
+			col := ui.Column().Style(style.Width(style.Fill))
 			col.Children(func() {
-				ant.Affix(c, func() {
-					box := ui.Box(c).FillWidth().Padding(t.Space(2)).
-						Background(t.Surface).Border(1, t.Border)
-					box.Children(func() { ui.Text(c, "吸顶工具条（滚动时保持顶部）") })
+				ant.Affix(func() {
+					// TODO(mygo 1.0): .Padding(t.Space(2)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Padding(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+					box := ui.Box().Style(style.Width(style.Fill), style.Padding(t.Space(2)), style.Background(style.Palette.
+						Surface), style.BorderWidth(1), style.BorderColor(style.Palette.
+						Border))
+					box.Children(func() { ui.Text("吸顶工具条（滚动时保持顶部）") })
 				})
 				for i := 0; i < 12; i++ {
-					ant.Paragraph(c, "可滚动内容行")
+					ant.Paragraph("可滚动内容行")
 				}
 			})
 		})
@@ -378,31 +397,41 @@ func AffixDemo(c *ui.Context) {
 // /sample
 
 // sample:splitterpercent
-func SplitterDemo2(c *ui.Context) {
+func SplitterDemo2() {
+	c := ui.Current()
 	t := c.Theme()
-	host := ui.Column(c).FillWidth().Height(t.Space(56)).Gap(t.Space(2))
+	// TODO(mygo 1.0): .Height(t.Space(56)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Height(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+	// TODO(mygo 1.0): .Gap(t.Space(2)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+	host := ui.Column().Style(style.Width(style.Fill), style.Height(t.Space(56)), style.Gap(t.Space(2)))
+	// TODO(mygo 1.0): ui.Local is gone: make the state in the component with ui.NewSignal, and clean up with ui.OnCleanup
 	percent := ui.Local(host, "ant.sample.layout.splitpercent", func() float32 { return 30 })
 	// 窗格面板：容器白底 + 描边 + 圆角，撑满分栏区域，让分隔线贯穿整个面板高度。
 	pane := func(text string) ui.Element {
-		p := ui.Column(c).Fill().Padding(c.Theme().Space(3)).Radius(c.Theme().Radius).
-			Background(c.Theme().Surface).Border(1, c.Theme().Border).Center()
-		p.Children(func() { ui.Text(c, text).TextColor(c.Theme().Text).FontSize(c.Theme().FontSize) })
+		// TODO(mygo 1.0): .Padding(c.Theme().Space(3)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Padding(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+		// TODO(mygo 1.0): .Radius(c.Theme().Radius) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Radius(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+		p := ui.Column().Style(style.Width(style.Fill), style.Height(style.Fill), style.Padding(c.Theme().Space(3)), style.Radius(c.Theme().Radius), style.Background(style.Palette.
+			Surface), style.BorderWidth(1), style.BorderColor(style.Palette.
+			Border), style.Align(style.Center), style.Justify(style.Center))
+		p.Children(func() {
+			// TODO(mygo 1.0): .FontSize(c.Theme().FontSize) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.FontSize(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+			ui.Text(text).Style(style.TextColor(style.Palette.Text), style.FontSize(c.Theme().FontSize))
+		})
 		return p
 	}
 	host.Children(func() {
 		// 横向分栏占上部（Grow 撑满剩余高度），竖向分栏固定高度且不低于
 		// 两个最小窗格（每格 40 DIP）加分隔条，否则分隔条没有可拖区间。
-		row := ui.Row(c).FillWidth().Grow(1).AlignItems(ui.Stretch)
+		row := ui.Row().Style(style.Width(style.Fill), style.Grow(1), style.Align(style.Stretch))
 		row.Children(func() {
 			// SplitRatio 绑定分隔条位置（受控）：需要程序移动分隔条时用。
-			ant.SplitPercent(c, func() {
+			ant.SplitPercent(func() {
 				// 窗格放面板（容器白底 + 描边）并撑满：分栏线贯穿整个面板高度，左右两栏一目了然。
 				pane("左栏 30%")
 			}, func() {
 				pane("右栏：拖动中间分隔条调整比例")
 			}, ant.SplitRatio(percent)).Fill()
 		})
-		ant.SplitVerticalPercent(c, func() {
+		ant.SplitVerticalPercent(func() {
 			pane("上栏（50%）")
 		}, func() {
 			pane("下栏")
@@ -413,19 +442,23 @@ func SplitterDemo2(c *ui.Context) {
 // /sample
 
 // sample:verticalsplit
-func VerticalSplitDemo(c *ui.Context) {
-	host := ui.Column(c).FillWidth().Height(c.Theme().Space(38))
+func VerticalSplitDemo() {
+	c := ui.Current()
+	// TODO(mygo 1.0): .Height(c.Theme().Space(38)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Height(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+	host := ui.Column().Style(style.Width(style.Fill), style.Height(c.Theme().Space(38)))
 	// 分隔条位置默认由控件自己保存（初始上栏 100 DIP）；需要程序移动分隔条
 	// 时用 SplitSizeDIP 绑定自己的状态。
+	// TODO(mygo 1.0): ui.Local is gone: make the state in the component with ui.NewSignal, and clean up with ui.OnCleanup
 	size := ui.Local(host, "ant.sample.layout.splitvertical", func() float32 { return 100 })
 	pane := func(text string) ui.Element {
 		t := c.Theme()
-		p := ui.Column(c).Fill().Padding(t.Space(3)).Radius(t.Radius).Background(t.Surface).Border(1, t.Border).Center()
-		p.Children(func() { ui.Text(c, text).TextColor(t.Text) })
+		// TODO(mygo 1.0): .Padding(t.Space(3)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Padding(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+		p := ui.Column().Style(style.Width(style.Fill), style.Height(style.Fill), style.Padding(t.Space(3)), style.Radius(t.Radius), style.Background(style.Palette.Surface), style.BorderWidth(1), style.BorderColor(style.Palette.Border), style.Align(style.Center), style.Justify(style.Center))
+		p.Children(func() { ui.Text(text).Style(style.TextColor(style.Palette.Text)) })
 		return p
 	}
 	host.Children(func() {
-		ant.SplitVertical(c, func() {
+		ant.SplitVertical(func() {
 			pane("上栏（固定 100 DIP）")
 		}, func() {
 			pane("下栏")
@@ -436,22 +469,24 @@ func VerticalSplitDemo(c *ui.Context) {
 // /sample
 
 // sample:flexalign
-func FlexAlignDemo(c *ui.Context) {
-	col := ui.Column(c).FillWidth().Gap(c.Theme().Space(4))
+func FlexAlignDemo() {
+	c := ui.Current()
+	// TODO(mygo 1.0): .Gap(c.Theme().Space(4)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+	col := ui.Column().Style(style.Width(style.Fill), style.Gap(c.Theme().Space(4)))
 	col.Children(func() {
 		// 容器限定宽度（440px）：预览区约 900px 宽，10 个小按钮一行放得下，
 		// 限定宽度后才能看到 FlexWrap 换行效果。
-		row := ant.Flex(c, ant.FlexWrap(), ant.FlexGap(2), ant.FlexAlign(ui.Center)).Width(c.Theme().Space(110))
+		row := ant.Flex(ant.FlexWrap(), ant.FlexGap(2), ant.FlexAlign(style.Center)).Width(c.Theme().Space(110))
 		row.Children(func() {
 			for _, s := range []string{"标签一", "标签二", "标签三", "标签四", "标签五",
 				"标签六", "标签七", "标签八", "标签九", "标签十"} {
-				ant.Button(c, s, ant.Size(ant.Small))
+				ant.Button(s, ant.Size(ant.Small))
 			}
 		})
-		between := ant.Flex(c, ant.FlexJustify(ui.SpaceBetween), ant.FlexAlign(ui.Center), ant.FlexFill())
+		between := ant.Flex(ant.FlexJustify(style.SpaceBetween), ant.FlexAlign(style.Center), ant.FlexFill())
 		between.Children(func() {
-			ui.Text(c, "两端对齐").TextColor(c.Theme().TextMuted)
-			ant.Button(c, "操作", ant.Size(ant.Small), ant.Primary())
+			ui.Text("两端对齐").Style(style.TextColor(style.Palette.TextMuted))
+			ant.Button("操作", ant.Size(ant.Small), ant.Primary())
 		})
 	})
 }
@@ -459,14 +494,14 @@ func FlexAlignDemo(c *ui.Context) {
 // /sample
 
 // sample:spacevertical
-func SpaceVerticalDemo(c *ui.Context) {
-	col := ui.Column(c).FillWidth()
+func SpaceVerticalDemo() {
+	col := ui.Column().Style(style.Width(style.Fill))
 	col.Children(func() {
-		sp := ant.Space(c, ant.SpaceVertical(), ant.SpaceGap(2))
+		sp := ant.Space(ant.SpaceVertical(), ant.SpaceGap(2))
 		sp.Children(func() {
-			ui.Text(c, "第一行").TextColor(c.Theme().Text)
-			ui.Text(c, "第二行").TextColor(c.Theme().TextMuted)
-			ui.Text(c, "第三行").TextColor(c.Theme().TextMuted)
+			ui.Text("第一行").Style(style.TextColor(style.Palette.Text))
+			ui.Text("第二行").Style(style.TextColor(style.Palette.TextMuted))
+			ui.Text("第三行").Style(style.TextColor(style.Palette.TextMuted))
 		})
 	})
 }
@@ -474,14 +509,16 @@ func SpaceVerticalDemo(c *ui.Context) {
 // /sample
 
 // sample:spacealign
-func SpaceAlignDemo(c *ui.Context) {
-	col := ui.Column(c).FillWidth().Gap(c.Theme().Space(2))
+func SpaceAlignDemo() {
+	c := ui.Current()
+	// TODO(mygo 1.0): .Gap(c.Theme().Space(2)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+	col := ui.Column().Style(style.Width(style.Fill), style.Gap(c.Theme().Space(2)))
 	col.Children(func() {
-		sp := ant.Space(c, ant.SpaceGap(2), ant.SpaceAlign(ui.Center))
+		sp := ant.Space(ant.SpaceGap(2), ant.SpaceAlign(style.Center))
 		sp.Children(func() {
-			ant.Button(c, "按钮", ant.Size(ant.Small))
-			ui.Text(c, "居中标签").TextColor(c.Theme().Text)
-			ant.Tag(c, "标签")
+			ant.Button("按钮", ant.Size(ant.Small))
+			ui.Text("居中标签").Style(style.TextColor(style.Palette.Text))
+			ant.Tag("标签")
 		})
 	})
 }
@@ -489,20 +526,21 @@ func SpaceAlignDemo(c *ui.Context) {
 // /sample
 
 // sample:flexcolumn
-func FlexColumnDemo(c *ui.Context) {
+func FlexColumnDemo() {
+	c := ui.Current()
 	t := c.Theme()
-	col := ui.Column(c).FillWidth()
+	col := ui.Column().Style(style.Width(style.Fill))
 	col.Children(func() {
 		// 容器定高：FlexGrow(1) 的子项才有「剩余高度」可占。
-		f := ant.Flex(c, ant.FlexVertical(), ant.FlexGap(2), ant.FlexAlign(ui.Start)).Height(t.Space(30))
+		f := ant.Flex(ant.FlexVertical(), ant.FlexGap(2), ant.FlexAlign(style.Start)).Height(t.Space(30))
 		f.Children(func() {
-			ant.Button(c, "顶部", ant.Size(ant.Small))
-			ant.Button(c, "中间", ant.Size(ant.Small), ant.Primary())
+			ant.Button("顶部", ant.Size(ant.Small))
+			ant.Button("中间", ant.Size(ant.Small), ant.Primary())
 			// FlexGrow(1)：占满纵向剩余高度。
-			grow := ant.Flex(c, ant.FlexGrow(1), ant.FlexJustify(ui.Center), ant.FlexAlign(ui.Center)).
-				Padding(0, t.Space(2)).Radius(t.Radius).Background(t.SurfaceHover)
-			grow.Children(func() { ui.Text(c, "FlexGrow(1)") })
-			ant.Button(c, "底部", ant.Size(ant.Small))
+			grow := ant.Flex(ant.FlexGrow(1), ant.FlexJustify(style.Center), ant.FlexAlign(style.Center)).
+				Padding(0, t.Space(2)).Radius(t.Radius).Background(style.Palette.SurfaceHover)
+			grow.Children(func() { ui.Text("FlexGrow(1)") })
+			ant.Button("底部", ant.Size(ant.Small))
 		})
 	})
 }
@@ -510,14 +548,14 @@ func FlexColumnDemo(c *ui.Context) {
 // /sample
 
 // sample:gridcols
-func GridColsDemo(c *ui.Context) {
-	col := ui.Column(c).FillWidth()
+func GridColsDemo() {
+	col := ui.Column().Style(style.Width(style.Fill))
 	col.Children(func() {
-		g := ant.Grid(c, ant.GridColumns(3))
+		g := ant.Grid(ant.GridColumns(3))
 		g.Children(func() {
 			for _, s := range []string{"卡片一", "卡片二", "卡片三", "卡片四", "卡片五"} {
-				ant.Card(c, s, func() {
-					ant.Paragraph(c, "栅格卡片内容", ant.TextSecondary())
+				ant.Card(s, func() {
+					ant.Paragraph("栅格卡片内容", ant.TextSecondary())
 				})
 			}
 		})
@@ -527,25 +565,27 @@ func GridColsDemo(c *ui.Context) {
 // /sample
 
 // sample:dasheddivider
-func DashedDividerDemo(c *ui.Context) {
-	col := ui.Column(c).FillWidth().Gap(c.Theme().Space(3))
+func DashedDividerDemo() {
+	c := ui.Current()
+	// TODO(mygo 1.0): .Gap(c.Theme().Space(3)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+	col := ui.Column().Style(style.Width(style.Fill), style.Gap(c.Theme().Space(3)))
 	col.Children(func() {
-		ui.Text(c, "上半区").TextColor(c.Theme().Text)
-		ant.Divider(c, ant.DividerDashed())
-		ui.Text(c, "下半区").TextColor(c.Theme().TextMuted)
+		ui.Text("上半区").Style(style.TextColor(style.Palette.Text))
+		ant.Divider(ant.DividerDashed())
+		ui.Text("下半区").Style(style.TextColor(style.Palette.TextMuted))
 	})
 }
 
 // /sample
 
 // sample:spacefill
-func SpaceFillDemo(c *ui.Context) {
-	col := ui.Column(c).FillWidth()
+func SpaceFillDemo() {
+	col := ui.Column().Style(style.Width(style.Fill))
 	col.Children(func() {
-		sp := ant.Space(c, ant.SpaceGap(2), ant.SpaceFillWidth(), ant.SpaceAlign(ui.Center))
+		sp := ant.Space(ant.SpaceGap(2), ant.SpaceFillWidth(), ant.SpaceAlign(style.Center))
 		sp.Children(func() {
-			ui.Text(c, "占满宽度的行").TextColor(c.Theme().Text)
-			ant.Button(c, "操作", ant.Size(ant.Small), ant.Primary())
+			ui.Text("占满宽度的行").Style(style.TextColor(style.Palette.Text))
+			ant.Button("操作", ant.Size(ant.Small), ant.Primary())
 		})
 	})
 }
@@ -553,19 +593,24 @@ func SpaceFillDemo(c *ui.Context) {
 // /sample
 
 // sample:affixoffset
-func AffixOffsetDemo(c *ui.Context) {
-	col := ui.Column(c).FillWidth()
+func AffixOffsetDemo() {
+	c := ui.Current()
+	col := ui.Column().Style(style.Width(style.Fill))
 	col.Children(func() {
+		// TODO(mygo 1.0): ui.Local is gone: make the state in the component with ui.NewSignal, and clean up with ui.OnCleanup
+		// TODO(mygo 1.0): a ui.ScrollState is made with ui.NewScrollState() and bound with .TrackScroll(state); read its X(), Y(), MaxX() and MaxY(), and scroll with state.ScrollTo(x, y) (math.MaxFloat32 is the end)
 		scroll := ui.Local(col, "ant.sample.layout.affixscroll", func() ui.ScrollState { return ui.ScrollState{} })
-		box := ui.Scroll(c).FillWidth().Height(c.Theme().Space(40)).TrackScroll(scroll)
+		// TODO(mygo 1.0): .Height(c.Theme().Space(40)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Height(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+		box := ui.ScrollView().Style(style.Width(style.Fill), style.Height(c.Theme().Space(40))).TrackScroll(scroll)
 		box.Children(func() {
-			inner := ui.Column(c).FillWidth().Gap(c.Theme().Space(2))
+			// TODO(mygo 1.0): .Gap(c.Theme().Space(2)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+			inner := ui.Column().Style(style.Width(style.Fill), style.Gap(c.Theme().Space(2)))
 			inner.Children(func() {
-				ant.Affix(c, func() {
-					ant.Button(c, "已固钉的标题", ant.Size(ant.Small), ant.Primary())
+				ant.Affix(func() {
+					ant.Button("已固钉的标题", ant.Size(ant.Small), ant.Primary())
 				}, ant.AffixTopDIP(2))
 				for _, s := range []string{"内容一", "内容二", "内容三", "内容四", "内容五", "内容六"} {
-					ui.Text(c, s).TextColor(c.Theme().TextMuted)
+					ui.Text(s).Style(style.TextColor(style.Palette.TextMuted))
 				}
 			})
 		})
@@ -575,25 +620,29 @@ func AffixOffsetDemo(c *ui.Context) {
 // /sample
 
 // sample:splitter3
-func Splitter3Demo(c *ui.Context) {
-	col := ui.Column(c).FillWidth()
+func Splitter3Demo() {
+	c := ui.Current()
+	col := ui.Column().Style(style.Width(style.Fill))
+	// TODO(mygo 1.0): ui.Local is gone: make the state in the component with ui.NewSignal, and clean up with ui.OnCleanup
 	p := ui.Local(col, "ant.sample.layout.split3", func() float32 { return 30 })
 	pane := func(text string) ui.Element {
 		t := c.Theme()
-		p := ui.Column(c).Fill().Padding(t.Space(3)).Background(t.Surface).Border(1, t.Border).Center()
-		p.Children(func() { ui.Text(c, text).TextColor(t.Text) })
+		// TODO(mygo 1.0): .Padding(t.Space(3)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Padding(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+		p := ui.Column().Style(style.Width(style.Fill), style.Height(style.Fill), style.Padding(t.Space(3)), style.Background(style.Palette.Surface), style.BorderWidth(1), style.BorderColor(style.Palette.Border), style.Align(style.Center), style.Justify(style.Center))
+		p.Children(func() { ui.Text(text).Style(style.TextColor(style.Palette.Text)) })
 		return p
 	}
 	col.Children(func() {
-		box := ui.Column(c).FillWidth().Height(c.Theme().Space(24))
+		// TODO(mygo 1.0): .Height(c.Theme().Space(24)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Height(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+		box := ui.Column().Style(style.Width(style.Fill), style.Height(c.Theme().Space(24)))
 		box.Children(func() {
 			// 外层划出左栏，内层在剩余空间再分中/右栏，组成三栏。
 			// 外层必须 .Fill()：否则分栏整体只取一行文字高度、分隔条在外框里
 			// 变成一截悬空的残桩，外框下方留下大片空白。
-			ant.SplitPercent(c, func() {
+			ant.SplitPercent(func() {
 				pane("左栏")
 			}, func() {
-				ant.SplitPercent(c, func() {
+				ant.SplitPercent(func() {
 					pane("中栏")
 				}, func() {
 					pane("右栏")
@@ -606,20 +655,25 @@ func Splitter3Demo(c *ui.Context) {
 // /sample
 
 // sample:flexgrow
-func FlexGrowDemo(c *ui.Context) {
-	col := ui.Column(c).FillWidth()
+func FlexGrowDemo() {
+	c := ui.Current()
+	col := ui.Column().Style(style.Width(style.Fill))
 	col.Children(func() {
-		f := ant.Flex(c, ant.FlexGap(2), ant.FlexAlign(ui.Center))
+		f := ant.Flex(ant.FlexGap(2), ant.FlexAlign(style.Center))
 		f.Children(func() {
-			ant.Button(c, "固定", ant.Size(ant.Small))
+			ant.Button("固定", ant.Size(ant.Small))
 			// Basis(0) + Grow 才能按 1:2 分配剩余宽度（FillWidth 会
 			// 让两者都取满宽，比例失效）。
-			a := ui.Column(c).Basis(0).Grow(1).Height(c.Theme().Space(6)).
-				Padding(0, c.Theme().Space(2)).Background(c.Theme().SurfaceHover)
-			a.Children(func() { ui.Text(c, "占比 1") })
-			b := ui.Column(c).Basis(0).Grow(2).Height(c.Theme().Space(6)).
-				Padding(0, c.Theme().Space(2)).Background(c.Theme().SurfaceHover)
-			b.Children(func() { ui.Text(c, "占比 2") })
+			// TODO(mygo 1.0): .Height(c.Theme().Space(6)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Height(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+			// TODO(mygo 1.0): .Padding(c.Theme().Space(2)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Padding(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+			a := ui.Column().Style(style.Basis(0), style.Grow(1), style.Height(c.Theme().Space(6)), style.Padding(0, c.Theme().Space(2)), style.Background(style.Palette.
+				SurfaceHover))
+			a.Children(func() { ui.Text("占比 1") })
+			// TODO(mygo 1.0): .Height(c.Theme().Space(6)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Height(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+			// TODO(mygo 1.0): .Padding(c.Theme().Space(2)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Padding(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+			b := ui.Column().Style(style.Basis(0), style.Grow(2), style.Height(c.Theme().Space(6)), style.Padding(0, c.Theme().Space(2)), style.Background(style.Palette.
+				SurfaceHover))
+			b.Children(func() { ui.Text("占比 2") })
 		})
 	})
 }
@@ -627,13 +681,13 @@ func FlexGrowDemo(c *ui.Context) {
 // /sample
 
 // sample:grid2
-func Grid2Demo(c *ui.Context) {
-	col := ui.Column(c).FillWidth()
+func Grid2Demo() {
+	col := ui.Column().Style(style.Width(style.Fill))
 	col.Children(func() {
-		g := ant.Grid(c, ant.GridColumns(2))
+		g := ant.Grid(ant.GridColumns(2))
 		g.Children(func() {
 			for _, s := range []string{"统计", "报表", "日志", "配置"} {
-				ant.Card(c, s, func() { ant.Paragraph(c, "两列栅格内容", ant.TextSecondary()) })
+				ant.Card(s, func() { ant.Paragraph("两列栅格内容", ant.TextSecondary()) })
 			}
 		})
 	})
@@ -642,14 +696,14 @@ func Grid2Demo(c *ui.Context) {
 // /sample
 
 // sample:spacegap4
-func SpaceGap4Demo(c *ui.Context) {
-	col := ui.Column(c).FillWidth()
+func SpaceGap4Demo() {
+	col := ui.Column().Style(style.Width(style.Fill))
 	col.Children(func() {
-		sp := ant.Space(c, ant.SpaceGap(4), ant.SpaceAlign(ui.Center))
+		sp := ant.Space(ant.SpaceGap(4), ant.SpaceAlign(style.Center))
 		sp.Children(func() {
-			ant.Button(c, "一")
-			ant.Button(c, "二")
-			ant.Button(c, "三")
+			ant.Button("一")
+			ant.Button("二")
+			ant.Button("三")
 		})
 	})
 }
@@ -657,14 +711,16 @@ func SpaceGap4Demo(c *ui.Context) {
 // /sample
 
 // sample:dashedvert
-func DashedVertDemo(c *ui.Context) {
-	col := ui.Column(c).FillWidth()
+func DashedVertDemo() {
+	c := ui.Current()
+	col := ui.Column().Style(style.Width(style.Fill))
 	col.Children(func() {
-		row := ui.Row(c).Gap(c.Theme().Space(4)).AlignItems(ui.Center)
+		// TODO(mygo 1.0): .Gap(c.Theme().Space(4)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+		row := ui.Row().Style(style.Gap(c.Theme().Space(4)), style.Align(style.Center))
 		row.Children(func() {
-			ui.Text(c, "左区").TextColor(c.Theme().Text)
-			ant.VerticalDivider(c, ant.DividerDashed())
-			ui.Text(c, "右区").TextColor(c.Theme().TextMuted)
+			ui.Text("左区").Style(style.TextColor(style.Palette.Text))
+			ant.VerticalDivider(ant.DividerDashed())
+			ui.Text("右区").Style(style.TextColor(style.Palette.TextMuted))
 		})
 	})
 }
@@ -672,13 +728,13 @@ func DashedVertDemo(c *ui.Context) {
 // /sample
 
 // sample:grid4
-func Grid4Demo(c *ui.Context) {
-	col := ui.Column(c).FillWidth()
+func Grid4Demo() {
+	col := ui.Column().Style(style.Width(style.Fill))
 	col.Children(func() {
-		g := ant.Grid(c, ant.GridColumns(4))
+		g := ant.Grid(ant.GridColumns(4))
 		g.Children(func() {
 			for _, s := range []string{"CPU", "内存", "磁盘", "网络"} {
-				ant.Card(c, s, func() { ant.Paragraph(c, "指标", ant.TextSecondary()) })
+				ant.Card(s, func() { ant.Paragraph("指标", ant.TextSecondary()) })
 			}
 		})
 	})
@@ -687,13 +743,13 @@ func Grid4Demo(c *ui.Context) {
 // /sample
 
 // sample:flexcenter
-func FlexCenterDemo(c *ui.Context) {
-	col := ui.Column(c).FillWidth()
+func FlexCenterDemo() {
+	col := ui.Column().Style(style.Width(style.Fill))
 	col.Children(func() {
-		f := ant.Flex(c, ant.FlexJustify(ui.Center), ant.FlexAlign(ui.Center), ant.FlexFill(), ant.FlexGap(2))
+		f := ant.Flex(ant.FlexJustify(style.Center), ant.FlexAlign(style.Center), ant.FlexFill(), ant.FlexGap(2))
 		f.Children(func() {
-			ant.Button(c, "居中一", ant.Size(ant.Small))
-			ant.Button(c, "居中二", ant.Size(ant.Small), ant.Primary())
+			ant.Button("居中一", ant.Size(ant.Small))
+			ant.Button("居中二", ant.Size(ant.Small), ant.Primary())
 		})
 	})
 }
@@ -701,14 +757,16 @@ func FlexCenterDemo(c *ui.Context) {
 // /sample
 
 // sample:spacebasic
-func SpaceBasicDemo(c *ui.Context) {
-	col := ui.Column(c).FillWidth().Gap(c.Theme().Space(4))
+func SpaceBasicDemo() {
+	c := ui.Current()
+	// TODO(mygo 1.0): .Gap(c.Theme().Space(4)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+	col := ui.Column().Style(style.Width(style.Fill), style.Gap(c.Theme().Space(4)))
 	col.Children(func() {
 		for _, size := range []ant.SizeKind{ant.Small, ant.Middle, ant.Large} {
-			ant.Space(c, ant.SpaceSize(size)).Children(func() {
-				ant.Button(c, "按钮")
-				ant.Button(c, "按钮")
-				ant.Button(c, "按钮")
+			ant.Space(ant.SpaceSize(size)).Children(func() {
+				ant.Button("按钮")
+				ant.Button("按钮")
+				ant.Button("按钮")
 			})
 		}
 	})
@@ -717,11 +775,11 @@ func SpaceBasicDemo(c *ui.Context) {
 // /sample
 
 // sample:spacewrap
-func SpaceWrapDemo(c *ui.Context) {
-	sp := ant.Space(c, ant.SpaceWrap(), ant.SpaceFillWidth())
+func SpaceWrapDemo() {
+	sp := ant.Space(ant.SpaceWrap(), ant.SpaceFillWidth())
 	sp.Children(func() {
 		for _, s := range []string{"标签一", "标签二", "标签三", "标签四", "标签五", "标签六"} {
-			ant.Button(c, s)
+			ant.Button(s)
 		}
 	})
 }
@@ -729,19 +787,21 @@ func SpaceWrapDemo(c *ui.Context) {
 // /sample
 
 // sample:compact
-func CompactDemo(c *ui.Context) {
+func CompactDemo() {
+	c := ui.Current()
 	v := ""
-	col := ui.Column(c).FillWidth().Gap(c.Theme().Space(2))
+	// TODO(mygo 1.0): .Gap(c.Theme().Space(2)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+	col := ui.Column().Style(style.Width(style.Fill), style.Gap(c.Theme().Space(2)))
 	col.Children(func() {
 		// 按钮 + 图标按钮：操作 + 更多。
-		ant.SpaceCompact(c,
-			func() { ant.Button(c, "操作") },
-			func() { ant.Button(c, "", ant.ButtonIcon(ant.Down)) },
+		ant.SpaceCompact(
+			func() { ant.Button("操作") },
+			func() { ant.Button("", ant.ButtonIcon(ant.Down)) },
 		)
 		// 输入框 + 按钮：搜索。
-		ant.SpaceCompact(c,
-			func() { ant.TextInput(c, &v, ant.Placeholder("请输入关键词")) },
-			func() { ant.Button(c, "搜索", ant.Primary()) },
+		ant.SpaceCompact(
+			func() { ant.TextInput(&v, ant.Placeholder("请输入关键词")) },
+			func() { ant.Button("搜索", ant.Primary()) },
 		)
 	})
 }
@@ -749,31 +809,36 @@ func CompactDemo(c *ui.Context) {
 // /sample
 
 // gridBox 栅格演示块（antd .col-demo：主色底、白字、上下 16 内边距、4 圆角）。
-func gridBox(c *ui.Context, text string) {
+func gridBox(text string) {
+	c := ui.Current()
 	t := c.Theme()
-	box := ui.Box(c).FillWidth().Padding(t.Space(4), 0).Radius(t.Radius * 0.5).
-		Background(t.Accent).Center()
+	// TODO(mygo 1.0): .Padding(t.Space(4)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Padding(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+	box := ui.Box().Style(style.Width(style.Fill), style.Padding(t.Space(4), 0), style.Radius(t.Radius*0.5), style.Background(style.Palette.
+		Accent), style.Align(style.Center), style.Justify(style.Center))
 	box.Children(func() {
-		ui.Text(c, text).TextColor(t.AccentText).FontSize(t.Rem(0.93))
+		// TODO(mygo 1.0): .FontSize(t.Rem(0.93)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.FontSize(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+		ui.Text(text).Style(style.TextColor(style.Palette.AccentText), style.FontSize(t.Rem(0.93)))
 	})
 }
 
 // sample:rowcol
-func RowColDemo(c *ui.Context) {
-	col := ui.Column(c).FillWidth().Gap(c.Theme().Space(2))
+func RowColDemo() {
+	c := ui.Current()
+	// TODO(mygo 1.0): .Gap(c.Theme().Space(2)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+	col := ui.Column().Style(style.Width(style.Fill), style.Gap(c.Theme().Space(2)))
 	col.Children(func() {
-		ant.Row(c, ant.RowGutter(2)).Children(func() {
-			ant.Col(c, 12).Children(func() { gridBox(c, "col-12") })
-			ant.Col(c, 12).Children(func() { gridBox(c, "col-12") })
+		ant.Row(ant.RowGutter(2)).Children(func() {
+			ant.Col(12).Children(func() { gridBox("col-12") })
+			ant.Col(12).Children(func() { gridBox("col-12") })
 		})
-		ant.Row(c, ant.RowGutter(2)).Children(func() {
+		ant.Row(ant.RowGutter(2)).Children(func() {
 			for range 3 {
-				ant.Col(c, 8).Children(func() { gridBox(c, "col-8") })
+				ant.Col(8).Children(func() { gridBox("col-8") })
 			}
 		})
-		ant.Row(c, ant.RowGutter(2)).Children(func() {
+		ant.Row(ant.RowGutter(2)).Children(func() {
 			for range 4 {
-				ant.Col(c, 6).Children(func() { gridBox(c, "col-6") })
+				ant.Col(6).Children(func() { gridBox("col-6") })
 			}
 		})
 	})
@@ -782,12 +847,12 @@ func RowColDemo(c *ui.Context) {
 // /sample
 
 // sample:rowgutter
-func RowGutterDemo(c *ui.Context) {
-	col := ui.Column(c).FillWidth()
+func RowGutterDemo() {
+	col := ui.Column().Style(style.Width(style.Fill))
 	col.Children(func() {
-		ant.Row(c, ant.RowGutter(4)).Children(func() {
+		ant.Row(ant.RowGutter(4)).Children(func() {
 			for _, span := range []int{6, 6, 6, 6} {
-				ant.Col(c, span).Children(func() { gridBox(c, "col-6") })
+				ant.Col(span).Children(func() { gridBox("col-6") })
 			}
 		})
 	})
@@ -796,16 +861,18 @@ func RowGutterDemo(c *ui.Context) {
 // /sample
 
 // sample:coloffset
-func ColOffsetDemo(c *ui.Context) {
-	col := ui.Column(c).FillWidth().Gap(c.Theme().Space(2))
+func ColOffsetDemo() {
+	c := ui.Current()
+	// TODO(mygo 1.0): .Gap(c.Theme().Space(2)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+	col := ui.Column().Style(style.Width(style.Fill), style.Gap(c.Theme().Space(2)))
 	col.Children(func() {
-		ant.Row(c, ant.RowGutter(2)).Children(func() {
-			ant.Col(c, 8).Children(func() { gridBox(c, "col-8") })
-			ant.Col(c, 8, ant.ColOffset(8)).Children(func() { gridBox(c, "col-8 offset-8") })
+		ant.Row(ant.RowGutter(2)).Children(func() {
+			ant.Col(8).Children(func() { gridBox("col-8") })
+			ant.Col(8, ant.ColOffset(8)).Children(func() { gridBox("col-8 offset-8") })
 		})
-		ant.Row(c, ant.RowGutter(2)).Children(func() {
-			ant.Col(c, 6, ant.ColOffset(6)).Children(func() { gridBox(c, "col-6 offset-6") })
-			ant.Col(c, 6, ant.ColOffset(6)).Children(func() { gridBox(c, "col-6 offset-6") })
+		ant.Row(ant.RowGutter(2)).Children(func() {
+			ant.Col(6, ant.ColOffset(6)).Children(func() { gridBox("col-6 offset-6") })
+			ant.Col(6, ant.ColOffset(6)).Children(func() { gridBox("col-6 offset-6") })
 		})
 	})
 }
@@ -813,25 +880,32 @@ func ColOffsetDemo(c *ui.Context) {
 // /sample
 
 // sample:affixbottom
-func AffixBottomDemo(c *ui.Context) {
+func AffixBottomDemo() {
+	c := ui.Current()
 	t := c.Theme()
-	host := ui.Column(c).FillWidth()
+	host := ui.Column().Style(style.Width(style.Fill))
+	// TODO(mygo 1.0): ui.Local is gone: make the state in the component with ui.NewSignal, and clean up with ui.OnCleanup
+	// TODO(mygo 1.0): a ui.ScrollState is made with ui.NewScrollState() and bound with .TrackScroll(state); read its X(), Y(), MaxX() and MaxY(), and scroll with state.ScrollTo(x, y) (math.MaxFloat32 is the end)
 	st := ui.Local(host, "ant.sample.layout.affixbottom", func() ui.ScrollState { return ui.ScrollState{} })
 	host.Children(func() {
-		sc := ui.Scroll(c).FillWidth().Height(t.Space(30)).TrackScroll(st)
+		// TODO(mygo 1.0): .Height(t.Space(30)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Height(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+		sc := ui.ScrollView().Style(style.Width(style.Fill), style.Height(t.Space(30))).TrackScroll(st)
 		sc.Children(func() {
-			col := ui.Column(c).FillWidth().Gap(t.Space(2))
+			// TODO(mygo 1.0): .Gap(t.Space(2)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+			col := ui.Column().Style(style.Width(style.Fill), style.Gap(t.Space(2)))
 			col.Children(func() {
 				for _, s := range []string{"条目一", "条目二", "条目三", "条目四", "条目五", "条目六", "条目七", "条目八"} {
-					ui.Text(c, s).TextColor(t.TextMuted)
+					ui.Text(s).Style(style.TextColor(style.Palette.TextMuted))
 				}
 				// 底部操作栏吸底：滚到底前始终可见。
-				ant.Affix(c, func() {
-					bar := ui.Row(c).FillWidth().Gap(t.Space(2)).Justify(ui.End).
-						Padding(t.Space(2), 0).Background(t.Surface)
+				ant.Affix(func() {
+					// TODO(mygo 1.0): .Gap(t.Space(2)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+					// TODO(mygo 1.0): .Padding(t.Space(2)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Padding(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+					bar := ui.Row().Style(style.Width(style.Fill), style.Gap(t.Space(2)), style.Justify(style.End), style.Padding(t.Space(2), 0), style.Background(style.Palette.
+						Surface))
 					bar.Children(func() {
-						ant.Button(c, "取消")
-						ant.Button(c, "保存", ant.Primary())
+						ant.Button("取消")
+						ant.Button("保存", ant.Primary())
 					})
 				}, ant.AffixBottomDIP(0))
 			})
@@ -842,20 +916,23 @@ func AffixBottomDemo(c *ui.Context) {
 // /sample
 
 // sample:rowalign
-func RowAlignDemo(c *ui.Context) {
+func RowAlignDemo() {
+	c := ui.Current()
 	t := c.Theme()
 	box := func(text string) {
-		ui.Box(c).Padding(t.Space(2), t.Space(4)).Radius(t.Radius).Background(t.SurfaceHover).
-			Children(func() { ui.Text(c, text) })
+		// TODO(mygo 1.0): .Padding(t.Space(2)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Padding(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+		ui.Box().Style(style.Padding(t.Space(2), t.Space(4)), style.Radius(t.Radius), style.Background(style.Palette.SurfaceHover)).
+			Children(func() { ui.Text(text) })
 	}
-	col := ui.Column(c).FillWidth().Gap(t.Space(3))
+	// TODO(mygo 1.0): .Gap(t.Space(3)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+	col := ui.Column().Style(style.Width(style.Fill), style.Gap(t.Space(3)))
 	col.Children(func() {
-		ant.Row(c, ant.RowJustify(ui.SpaceBetween), ant.RowAlign(ui.Center)).FillWidth().Children(func() {
+		ant.Row(ant.RowJustify(style.SpaceBetween), ant.RowAlign(style.Center)).FillWidth().Children(func() {
 			box("左")
 			box("中")
 			box("右")
 		})
-		ant.Row(c, ant.RowWrap(), ant.RowGutter(2)).FillWidth().Children(func() {
+		ant.Row(ant.RowWrap(), ant.RowGutter(2)).FillWidth().Children(func() {
 			for i := 0; i < 6; i++ {
 				box("项 " + strconv.Itoa(i+1))
 			}
@@ -866,23 +943,26 @@ func RowAlignDemo(c *ui.Context) {
 // /sample
 
 // sample:flexgrowopt
-func FlexGrowOptionDemo(c *ui.Context) {
+func FlexGrowOptionDemo() {
+	c := ui.Current()
 	t := c.Theme()
 	cell := func(text string, grow bool) {
-		opts := []ant.FlexOption{ant.FlexAlign(ui.Center)}
+		opts := []ant.FlexOption{ant.FlexAlign(style.Center)}
 		if grow {
 			opts = append(opts, ant.FlexGrow(1))
 		}
-		ant.Flex(c, opts...).Height(t.Space(8)).Radius(t.Radius).Background(t.SurfaceHover).
-			Children(func() { ui.Text(c, text) })
+		ant.Flex(opts...).Height(t.Space(8)).Radius(t.Radius).Background(style.Palette.SurfaceHover).
+			Children(func() { ui.Text(text) })
 	}
-	col := ui.Column(c).FillWidth().Gap(t.Space(3))
+	// TODO(mygo 1.0): .Gap(t.Space(3)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+	col := ui.Column().Style(style.Width(style.Fill), style.Gap(t.Space(3)))
 	col.Children(func() {
-		ui.Row(c).FillWidth().Gap(t.Space(2)).Children(func() {
+		// TODO(mygo 1.0): .Gap(t.Space(2)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+		ui.Row().Style(style.Width(style.Fill), style.Gap(t.Space(2))).Children(func() {
 			cell("固定", false)
 			cell("占满剩余宽度（FlexGrow）", true)
 		})
-		ant.Grid(c, ant.GridColumns(3), ant.GridGap(1)).Children(func() {
+		ant.Grid(ant.GridColumns(3), ant.GridGap(1)).Children(func() {
 			for i := 0; i < 3; i++ {
 				cell("网格 "+strconv.Itoa(i+1), false)
 			}

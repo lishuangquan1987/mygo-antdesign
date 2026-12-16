@@ -5,6 +5,7 @@ import (
 	"testing"
 	"time"
 
+	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 
 	"github.com/lishuangquan1987/mygo-antdesign/ant"
@@ -12,12 +13,13 @@ import (
 
 func TestListRendersAndSelects(t *testing.T) {
 	rows := []string{"苹果", "香蕉", "橙子"}
+	// TODO(mygo 1.0): ui.ListState is gone: List takes items, a key and a row function; selection is a *ui.Signal[K] or a *ui.Set[K]
 	state := &ui.ListState{}
 	chosen := -1
-	view := func(c *ui.Context) {
-		ant.Apply(c, ant.Light())
-		ant.List(c, state, len(rows), func(i int) {
-			ant.Paragraph(c, rows[i])
+	view := func() {
+		ant.Apply(ant.Light())
+		ant.List(state, len(rows), func(i int) {
+			ant.Paragraph(rows[i])
 		}, ant.ListSelected(&chosen))
 	}
 	tt := ui.NewTester(view, 400, 220)
@@ -38,12 +40,12 @@ func TestListRendersAndSelects(t *testing.T) {
 
 func TestSidebarChooses(t *testing.T) {
 	chosen := "inbox"
-	view := func(c *ui.Context) {
-		ant.Apply(c, ant.Light())
-		ant.Sidebar(c, &chosen, func() {
-			ant.SidebarSection(c, "邮件", func() {
-				ant.SidebarItem(c, "inbox", "收件箱")
-				ant.SidebarItem(c, "sent", "已发送")
+	view := func() {
+		ant.Apply(ant.Light())
+		ant.Sidebar(&chosen, func() {
+			ant.SidebarSection("邮件", func() {
+				ant.SidebarItem("inbox", "收件箱")
+				ant.SidebarItem("sent", "已发送")
 			})
 		})
 	}
@@ -63,12 +65,12 @@ func TestSidebarChooses(t *testing.T) {
 
 func TestSplitterRendersBothPanes(t *testing.T) {
 	left := float32(160)
-	view := func(c *ui.Context) {
-		ant.Apply(c, ant.Light())
-		ant.Split(c, func() {
-			ant.Paragraph(c, "左栏内容")
+	view := func() {
+		ant.Apply(ant.Light())
+		ant.Split(func() {
+			ant.Paragraph("左栏内容")
 		}, func() {
-			ant.Paragraph(c, "右栏内容")
+			ant.Paragraph("右栏内容")
 		}, ant.SplitSizeDIP(&left)).Fill()
 	}
 	tt := ui.NewTester(view, 640, 320)
@@ -81,12 +83,12 @@ func TestSplitterRendersBothPanes(t *testing.T) {
 // 不传 SplitSizeDIP / SplitRatio 时，分隔条位置由控件自己保存：调用方不必声明
 // 状态，拖动后下一帧仍停留在拖到的位置（状态没有随帧重置）。
 func TestSplitterKeepsOwnState(t *testing.T) {
-	view := func(c *ui.Context) {
-		ant.Apply(c, ant.Light())
-		ant.Split(c, func() {
-			ant.Paragraph(c, "左栏内容")
+	view := func() {
+		ant.Apply(ant.Light())
+		ant.Split(func() {
+			ant.Paragraph("左栏内容")
 		}, func() {
-			ant.Paragraph(c, "右栏内容")
+			ant.Paragraph("右栏内容")
 		}).Fill()
 	}
 	tt := ui.NewTester(view, 640, 320)
@@ -119,9 +121,9 @@ func TestSplitterKeepsOwnState(t *testing.T) {
 
 func TestAutoCompleteSuggests(t *testing.T) {
 	city := ""
-	view := func(c *ui.Context) {
-		ant.Apply(c, ant.Light())
-		ant.Autocomplete(c, &city, []string{"北京", "上海", "广州"})
+	view := func() {
+		ant.Apply(ant.Light())
+		ant.Autocomplete(&city, []string{"北京", "上海", "广州"})
 	}
 	tt := ui.NewTester(view, 360, 240)
 	tt.Frame()
@@ -141,29 +143,30 @@ func TestWrappersFollowThemeAndDensity(t *testing.T) {
 		ant.Light(),
 		ant.Dark(),
 		ant.Light(ant.WithDensity(ant.Compact)),
-		ant.Dark(ant.WithDensity(ant.Compact), ant.WithPrimary(ui.Hex("#7c3aed"))),
+		ant.Dark(ant.WithDensity(ant.Compact), ant.WithPrimary(s.Hex("#7c3aed"))),
 	} {
 		token := tk
+		// TODO(mygo 1.0): ui.ListState is gone: List takes items, a key and a row function; selection is a *ui.Signal[K] or a *ui.Set[K]
 		state := &ui.ListState{}
 		chosen := "a"
-		view := func(c *ui.Context) {
-			ant.Apply(c, token)
-			col := ui.Column(c).Gap(8).FillWidth()
+		view := func() {
+			ant.Apply(token)
+			col := ui.Column().Style(s.Gap(8), s.Width(s.Fill))
 			col.Children(func() {
-				ant.List(c, state, 3, func(i int) {
-					ui.Textf(c, "第 %d 行", i+1)
+				ant.List(state, 3, func(i int) {
+					ui.Textf("第 %d 行", i+1)
 				})
-				ant.Sidebar(c, &chosen, func() {
-					ant.SidebarSection(c, "分组", func() {
-						ant.SidebarItem(c, "a", "条目 A")
-						ant.SidebarItem(c, "b", "条目 B")
+				ant.Sidebar(&chosen, func() {
+					ant.SidebarSection("分组", func() {
+						ant.SidebarItem("a", "条目 A")
+						ant.SidebarItem("b", "条目 B")
 					})
 				})
-				ant.Autocomplete(c, new(string), []string{"候选一"})
-				ant.SplitPercent(c, func() {
-					ant.Paragraph(c, "上")
+				ant.Autocomplete(new(string), []string{"候选一"})
+				ant.SplitPercent(func() {
+					ant.Paragraph("上")
 				}, func() {
-					ant.Paragraph(c, "下")
+					ant.Paragraph("下")
 				}).Height(120)
 			})
 		}
@@ -182,10 +185,10 @@ func TestSliderDefaultsAndOptions(t *testing.T) {
 	v := 0.0
 	narrow := false
 	steps := false
-	view := func(c *ui.Context) {
-		ant.Apply(c, ant.Light())
+	view := func() {
+		ant.Apply(ant.Light())
 		// 固定内边距，滑轨从 x=40 延伸到 x=280，中心 y≈50。
-		ui.Column(c).Padding(40).Children(func() {
+		ui.Column().Style(s.Padding(40)).Children(func() {
 			opts := []ant.ControlOption{}
 			if narrow {
 				opts = append(opts, ant.NumberRange(0, 10))
@@ -193,7 +196,7 @@ func TestSliderDefaultsAndOptions(t *testing.T) {
 			if steps {
 				opts = append(opts, ant.NumberRange(0, 100), ant.NumberStep(4))
 			}
-			ant.Slider(c, &v, opts...).FillWidth()
+			ant.Slider(&v, opts...).FillWidth()
 		})
 	}
 	clickMiddle := func() {
@@ -222,13 +225,13 @@ func TestSliderDefaultsAndOptions(t *testing.T) {
 func TestRatingDefaultMax(t *testing.T) {
 	score := 0
 	limited := false
-	view := func(c *ui.Context) {
-		ant.Apply(c, ant.Light())
-		ui.Column(c).Padding(40).Children(func() {
+	view := func() {
+		ant.Apply(ant.Light())
+		ui.Column().Style(s.Padding(40)).Children(func() {
 			if limited {
-				ant.Rating(c, &score, ant.RatingMax(3))
+				ant.Rating(&score, ant.RatingMax(3))
 			} else {
-				ant.Rating(c, &score)
+				ant.Rating(&score)
 			}
 		})
 	}
@@ -251,10 +254,10 @@ func TestRatingDefaultMax(t *testing.T) {
 }
 
 func TestCollapsibleOwnState(t *testing.T) {
-	view := func(c *ui.Context) {
-		ant.Apply(c, ant.Light())
-		ant.Collapsible(c, "高级设置", func() {
-			ant.Paragraph(c, "库内状态内容")
+	view := func() {
+		ant.Apply(ant.Light())
+		ant.Collapsible("高级设置", func() {
+			ant.Paragraph("库内状态内容")
 		})
 	}
 	tt := ui.NewTester(view, 320, 240)
@@ -281,14 +284,14 @@ func TestCollapsibleOwnState(t *testing.T) {
 }
 
 func TestAccordionItemsOwnState(t *testing.T) {
-	view := func(c *ui.Context) {
-		ant.Apply(c, ant.Light())
-		ant.Accordion(c, func() {
-			ant.AccordionItem(c, "甲", func() {
-				ant.Paragraph(c, "甲内容")
+	view := func() {
+		ant.Apply(ant.Light())
+		ant.Accordion(func() {
+			ant.AccordionItem("甲", func() {
+				ant.Paragraph("甲内容")
 			}, ant.CollapsibleDefaultOpen())
-			ant.AccordionItem(c, "乙", func() {
-				ant.Paragraph(c, "乙内容")
+			ant.AccordionItem("乙", func() {
+				ant.Paragraph("乙内容")
 			})
 		})
 	}
@@ -313,14 +316,14 @@ func TestAccordionItemsOwnState(t *testing.T) {
 
 func TestSidebarSectionCollapsible(t *testing.T) {
 	sel := ""
-	view := func(c *ui.Context) {
-		ant.Apply(c, ant.Light())
-		ant.Sidebar(c, &sel, func() {
-			ant.SidebarSection(c, "归档", func() {
-				ant.SidebarItem(c, "a1", "归档条目")
+	view := func() {
+		ant.Apply(ant.Light())
+		ant.Sidebar(&sel, func() {
+			ant.SidebarSection("归档", func() {
+				ant.SidebarItem("a1", "归档条目")
 			}, ant.SidebarSectionCollapsible())
-			ant.SidebarSection(c, "邮件", func() {
-				ant.SidebarItem(c, "inbox", "收件箱")
+			ant.SidebarSection("邮件", func() {
+				ant.SidebarItem("inbox", "收件箱")
 			})
 		})
 	}

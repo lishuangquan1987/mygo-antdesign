@@ -5,7 +5,7 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/egoist/mygo/ui"
+	s "github.com/egoist/mygo/style"
 
 	"github.com/lishuangquan1987/mygo-antdesign/internal"
 )
@@ -51,7 +51,7 @@ func ExportTokens(t *AntToken) []TokenEntry {
 	th := t.toTheme()
 	for _, sem := range []struct {
 		name  string
-		color ui.Color
+		color s.Color
 	}{
 		{"Primary", t.Primary},
 		{"Success", t.Success},
@@ -121,7 +121,7 @@ func cssVarName(name string) string {
 
 // CSSColor 把 ui.Color 输出为 CSS 字面量：不透明用 #rrggbb，带透明度用
 // rgba(r, g, b, a)（alpha 保留两位小数，与 antd 的写法一致）。
-func cssColor(c ui.Color) string {
+func cssColor(c s.Color) string {
 	if c.A == 255 {
 		return fmt.Sprintf("#%02x%02x%02x", c.R, c.G, c.B)
 	}

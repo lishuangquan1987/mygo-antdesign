@@ -10,9 +10,9 @@ import (
 
 func TestFormItemDepends(t *testing.T) {
 	start, end := "2026-11-01", "2026-10-01"
-	view := func(c *ui.Context) {
-		ant.Apply(c, ant.Light())
-		ant.FormItem(c, "结束日期", func() {}, ant.FormItemValue(func() string { return end }),
+	view := func() {
+		ant.Apply(ant.Light())
+		ant.FormItem("结束日期", func() {}, ant.FormItemValue(func() string { return end }),
 			ant.FormItemDepends(
 				map[string]func() string{"start": func() string { return start }},
 				func(cur string, deps map[string]string) string {

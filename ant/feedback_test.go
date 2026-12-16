@@ -4,6 +4,7 @@ import (
 	"testing"
 	"time"
 
+	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 
 	"github.com/lishuangquan1987/mygo-antdesign/ant"
@@ -11,16 +12,16 @@ import (
 
 func TestAlertVariantsAndClose(t *testing.T) {
 	closed := 0
-	view := func(c *ui.Context) {
-		ant.Apply(c, ant.Light())
-		col := ui.Column(c).Gap(8).FillWidth()
+	view := func() {
+		ant.Apply(ant.Light())
+		col := ui.Column().Style(s.Gap(8), s.Width(s.Fill))
 		col.Children(func() {
-			ant.Alert(c, "信息提示", ant.AlertType(ant.StatusInfo),
+			ant.Alert("信息提示", ant.AlertType(ant.StatusInfo),
 				ant.AlertDescription("这是一条信息"))
-			ant.Alert(c, "保存成功", ant.AlertType(ant.StatusSuccess))
-			ant.Alert(c, "磁盘空间不足", ant.AlertType(ant.StatusWarning))
-			ant.Alert(c, "连接失败", ant.AlertType(ant.StatusError))
-			ant.Alert(c, "可关闭的提示", ant.AlertClosable(), ant.AlertOnClose(func() { closed++ }))
+			ant.Alert("保存成功", ant.AlertType(ant.StatusSuccess))
+			ant.Alert("磁盘空间不足", ant.AlertType(ant.StatusWarning))
+			ant.Alert("连接失败", ant.AlertType(ant.StatusError))
+			ant.Alert("可关闭的提示", ant.AlertClosable(), ant.AlertOnClose(func() { closed++ }))
 		})
 	}
 	tt := ui.NewTester(view, 480, 400)
@@ -45,11 +46,11 @@ func TestAlertVariantsAndClose(t *testing.T) {
 
 func TestModalOpenAndActions(t *testing.T) {
 	open, okCount, cancelCount := true, 0, 0
-	view := func(c *ui.Context) {
-		ant.Apply(c, ant.Light())
-		ant.Modal(c, &open, "确认操作",
+	view := func() {
+		ant.Apply(ant.Light())
+		ant.Modal(&open, "确认操作",
 			func() {
-				ant.Paragraph(c, "此操作不可撤销，是否继续？")
+				ant.Paragraph("此操作不可撤销，是否继续？")
 			},
 			ant.ModalOnOk(func() { okCount++ }),
 			ant.ModalOnCancel(func() { cancelCount++ }))
@@ -70,9 +71,9 @@ func TestModalOpenAndActions(t *testing.T) {
 
 func TestModalCancel(t *testing.T) {
 	open, cancelCount := true, 0
-	view := func(c *ui.Context) {
-		ant.Apply(c, ant.Light())
-		ant.Modal(c, &open, "取消测试", func() {}, ant.ModalOnCancel(func() { cancelCount++ }))
+	view := func() {
+		ant.Apply(ant.Light())
+		ant.Modal(&open, "取消测试", func() {}, ant.ModalOnCancel(func() { cancelCount++ }))
 	}
 	tt := ui.NewTester(view, 480, 320)
 	tt.Frame()
@@ -92,9 +93,9 @@ func TestModalWidthUsesThemeUnits(t *testing.T) {
 	const title = "宽度换算测试"
 	titleX := func(opts ...ant.ModalOption) float32 {
 		open := true
-		view := func(c *ui.Context) {
-			ant.Apply(c, ant.Light())
-			ant.Modal(c, &open, title, func() {}, opts...)
+		view := func() {
+			ant.Apply(ant.Light())
+			ant.Modal(&open, title, func() {}, opts...)
 		}
 		tt := ui.NewTester(view, 1280, 800)
 		tt.Frame()
@@ -121,9 +122,9 @@ func TestConfirmContentAndDanger(t *testing.T) {
 	)
 	render := func(opts ...ant.ModalOption) *ui.Tester {
 		open := true
-		view := func(c *ui.Context) {
-			ant.Apply(c, ant.Light())
-			ant.Confirm(c, &open, title, opts...)
+		view := func() {
+			ant.Apply(ant.Light())
+			ant.Confirm(&open, title, opts...)
 		}
 		tt := ui.NewTester(view, 800, 480)
 		tt.Frame()
@@ -166,13 +167,13 @@ func TestConfirmContentAndDanger(t *testing.T) {
 }
 
 func TestProgressLine(t *testing.T) {
-	view := func(c *ui.Context) {
-		ant.Apply(c, ant.Light())
-		col := ui.Column(c).Gap(8).FillWidth()
+	view := func() {
+		ant.Apply(ant.Light())
+		col := ui.Column().Style(s.Gap(8), s.Width(s.Fill))
 		col.Children(func() {
-			ant.Progress(c, 0)
-			ant.Progress(c, 68)
-			ant.Progress(c, 100)
+			ant.Progress(0)
+			ant.Progress(68)
+			ant.Progress(100)
 		})
 	}
 	tt := ui.NewTester(view, 400, 200)
@@ -187,13 +188,13 @@ func TestProgressLine(t *testing.T) {
 }
 
 func TestSpinRenders(t *testing.T) {
-	view := func(c *ui.Context) {
-		ant.Apply(c, ant.Light())
-		col := ui.Column(c).Gap(12).Padding(16)
+	view := func() {
+		ant.Apply(ant.Light())
+		col := ui.Column().Style(s.Gap(12), s.Padding(16))
 		col.Children(func() {
-			ant.Spinner(c, ant.SpinnerTip("加载中…"))
-			ant.Spinner(c, ant.SpinnerCenter(), ant.SpinnerTip("正在保存"))
-			ant.Spinner(c)
+			ant.Spinner(ant.SpinnerTip("加载中…"))
+			ant.Spinner(ant.SpinnerCenter(), ant.SpinnerTip("正在保存"))
+			ant.Spinner()
 		})
 	}
 	tt := ui.NewTester(view, 360, 220)
@@ -208,18 +209,18 @@ func TestFeedbackFollowsThemeAndDensity(t *testing.T) {
 		ant.Light(),
 		ant.Dark(),
 		ant.Light(ant.WithDensity(ant.Compact)),
-		ant.Dark(ant.WithDensity(ant.Compact), ant.WithPrimary(ui.Hex("#7c3aed"))),
+		ant.Dark(ant.WithDensity(ant.Compact), ant.WithPrimary(s.Hex("#7c3aed"))),
 	} {
 		token := tk
 		open := true
-		view := func(c *ui.Context) {
-			ant.Apply(c, token)
-			col := ui.Column(c).Gap(8).FillWidth()
+		view := func() {
+			ant.Apply(token)
+			col := ui.Column().Style(s.Gap(8), s.Width(s.Fill))
 			col.Children(func() {
-				ant.Alert(c, "提示", ant.AlertType(ant.StatusWarning))
-				ant.Progress(c, 42)
-				ant.Spinner(c, ant.SpinnerTip("加载中"))
-				ant.Modal(c, &open, "弹窗", func() { ant.Paragraph(c, "内容") })
+				ant.Alert("提示", ant.AlertType(ant.StatusWarning))
+				ant.Progress(42)
+				ant.Spinner(ant.SpinnerTip("加载中"))
+				ant.Modal(&open, "弹窗", func() { ant.Paragraph("内容") })
 			})
 		}
 		tt := ui.NewTester(view, 400, 320)

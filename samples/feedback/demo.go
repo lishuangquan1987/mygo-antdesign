@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"time"
 
+	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 
 	"github.com/lishuangquan1987/mygo-antdesign/ant"
@@ -286,41 +287,46 @@ func Demo() samples.WidgetDemo {
 }
 
 // sample:alert
-func AlertDemo(c *ui.Context) {
-	col := ui.Column(c).FillWidth().Gap(c.Theme().Space(2))
+func AlertDemo() {
+	c := ui.Current()
+	// TODO(mygo 1.0): .Gap(c.Theme().Space(2)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+	col := ui.Column().Style(s.Width(s.Fill), s.Gap(c.Theme().Space(2)))
 	col.Children(func() {
-		ant.Alert(c, "信息提示", ant.AlertType(ant.StatusInfo),
+		ant.Alert("信息提示", ant.AlertType(ant.StatusInfo),
 			ant.AlertDescription("这是一条补充说明文字。"))
-		ant.Alert(c, "保存成功", ant.AlertType(ant.StatusSuccess))
-		ant.Alert(c, "磁盘空间不足", ant.AlertType(ant.StatusWarning))
-		ant.Alert(c, "网络连接失败", ant.AlertType(ant.StatusError))
+		ant.Alert("保存成功", ant.AlertType(ant.StatusSuccess))
+		ant.Alert("磁盘空间不足", ant.AlertType(ant.StatusWarning))
+		ant.Alert("网络连接失败", ant.AlertType(ant.StatusError))
 	})
 }
 
 // /sample
 
 // sample:modal
-func ModalDemo(c *ui.Context) {
-	row := ui.Row(c).Gap(c.Theme().Space(2)).AlignItems(ui.Center)
+func ModalDemo() {
+	c := ui.Current()
+	// TODO(mygo 1.0): .Gap(c.Theme().Space(2)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+	row := ui.Row().Style(s.Gap(c.Theme().Space(2)), s.Align(s.Center))
+	// TODO(mygo 1.0): ui.Local is gone: make the state in the component with ui.NewSignal, and clean up with ui.OnCleanup
 	open := ui.Local(row, "ant.sample.modal.open", func() bool { return false })
 	wide := ui.Local(row, "ant.sample.modal.wide", func() bool { return false })
 	result := ui.Local(row, "ant.sample.modal.result", func() string { return "" })
 	row.Children(func() {
-		ant.Button(c, "打开对话框", ant.Primary(), ant.OnClick(func() { *open = true }))
-		ant.Button(c, "宽对话框", ant.OnClick(func() { *wide = true }))
+		ant.Button("打开对话框", ant.Primary(), ant.OnClick(func() { *open = true }))
+		ant.Button("宽对话框", ant.OnClick(func() { *wide = true }))
 		if *result != "" {
-			ant.Tag(c, *result)
+			ant.Tag(*result)
 		}
-		ant.Modal(c, open, "确认操作",
+		ant.Modal(open, "确认操作",
 			func() {
-				ant.Paragraph(c, "此操作不可撤销，是否继续？")
+				ant.Paragraph("此操作不可撤销，是否继续？")
 			},
 			ant.ModalOnOk(func() { *result = "已确认" }),
 			ant.ModalOnCancel(func() { *result = "已取消" }))
 		// ModalWidth：面板宽度可调（默认 130 单位 = antd 520px）。
-		ant.Modal(c, wide, "宽对话框（ModalWidth 180）",
+		ant.Modal(wide, "宽对话框（ModalWidth 180）",
 			func() {
-				ant.Paragraph(c, "面板宽度由 ModalWidth 控制，适合表单、详情等更宽的内容。")
+				ant.Paragraph("面板宽度由 ModalWidth 控制，适合表单、详情等更宽的内容。")
 			},
 			ant.ModalWidth(180), ant.ModalShowCancel(false))
 	})
@@ -329,22 +335,24 @@ func ModalDemo(c *ui.Context) {
 // /sample
 
 // sample:message
-func MessageDemo(c *ui.Context) {
+func MessageDemo() {
 	// FillWidth：与同页「轻提示类型」示例同为左对齐基准（Row 内按钮不拉伸）。
-	row := ui.Row(c).FillWidth().Gap(c.Theme().Space(2)).Wrap()
+	c := ui.Current()
+	// TODO(mygo 1.0): .Gap(c.Theme().Space(2)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+	row := ui.Row().Style(s.Width(s.Fill), s.Gap(c.Theme().Space(2)), s.Wrap(true))
 	row.Children(func() {
-		ant.Button(c, "普通消息", ant.OnClick(func() {
-			ant.Message(c, "已保存")
+		ant.Button("普通消息", ant.OnClick(func() {
+			ant.Message("已保存")
 		}))
-		ant.Button(c, "成功消息", ant.OnClick(func() {
-			ant.Message(c, "操作成功", ant.MessageType(ant.StatusSuccess))
+		ant.Button("成功消息", ant.OnClick(func() {
+			ant.Message("操作成功", ant.MessageType(ant.StatusSuccess))
 		}))
-		ant.Button(c, "错误消息", ant.OnClick(func() {
-			ant.Message(c, "操作失败", ant.MessageType(ant.StatusError), ant.MessageDuration(6*time.Second))
+		ant.Button("错误消息", ant.OnClick(func() {
+			ant.Message("操作失败", ant.MessageType(ant.StatusError), ant.MessageDuration(6*time.Second))
 		}))
-		ant.Button(c, "通知", ant.OnClick(func() {
-			ant.Notify(c, "部署完成", ant.NotifyDescription("v0.3.1 已上线"), ant.NotifyAction("查看日志", func() {
-				ant.Message(c, "正在打开部署日志…")
+		ant.Button("通知", ant.OnClick(func() {
+			ant.Notify("部署完成", ant.NotifyDescription("v0.3.1 已上线"), ant.NotifyAction("查看日志", func() {
+				ant.Message("正在打开部署日志…")
 			}))
 		}))
 	})
@@ -353,18 +361,22 @@ func MessageDemo(c *ui.Context) {
 // /sample
 
 // sample:progress
-func ProgressDemo(c *ui.Context) {
-	col := ui.Column(c).FillWidth().Gap(c.Theme().Space(2))
+func ProgressDemo() {
+	c := ui.Current()
+	// TODO(mygo 1.0): .Gap(c.Theme().Space(2)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+	col := ui.Column().Style(s.Width(s.Fill), s.Gap(c.Theme().Space(2)))
+	// TODO(mygo 1.0): ui.Local is gone: make the state in the component with ui.NewSignal, and clean up with ui.OnCleanup
 	value := ui.Local(col, "ant.sample.progress.value", func() float64 { return 68 })
 	col.Children(func() {
-		ant.Progress(c, *value).FillWidth()
-		ant.Slider(c, value).FillWidth()
-		ant.Progress(c, 100, ant.ProgressShowText(false)).FillWidth()
-		row := ui.Row(c).Gap(c.Theme().Space(4)).AlignItems(ui.Center)
+		ant.Progress(*value).FillWidth()
+		ant.Slider(value).FillWidth()
+		ant.Progress(100, ant.ProgressShowText(false)).FillWidth()
+		// TODO(mygo 1.0): .Gap(c.Theme().Space(4)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+		row := ui.Row().Style(s.Gap(c.Theme().Space(4)), s.Align(s.Center))
 		row.Children(func() {
-			ant.ProgressCircle(c, *value)
-			ant.ProgressCircle(c, 100, ant.ProgressStatus(ant.StatusSuccess))
-			ant.ProgressCircle(c, 30, ant.ProgressStatus(ant.StatusError))
+			ant.ProgressCircle(*value)
+			ant.ProgressCircle(100, ant.ProgressStatus(ant.StatusSuccess))
+			ant.ProgressCircle(30, ant.ProgressStatus(ant.StatusError))
 		})
 	})
 }
@@ -372,17 +384,21 @@ func ProgressDemo(c *ui.Context) {
 // /sample
 
 // sample:spin
-func SpinDemo(c *ui.Context) {
+func SpinDemo() {
+	c := ui.Current()
 	t := c.Theme()
-	col := ui.Column(c).FillWidth().Gap(t.Space(4))
+	// TODO(mygo 1.0): .Gap(t.Space(4)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+	col := ui.Column().Style(s.Width(s.Fill), s.Gap(t.Space(4)))
 	col.Children(func() {
-		ant.Spinner(c, ant.SpinnerCenter(), ant.SpinnerTip("加载中…"))
+		ant.Spinner(ant.SpinnerCenter(), ant.SpinnerTip("加载中…"))
 		// 容器显式居中：SpinnerCenter 让图标+文字在容器内水平居中，
 		// Box.Center() 补垂直居中（此前内容顶置在容器上缘）。
-		box := ui.Box(c).FillWidth().Height(t.Space(20)).
-			Radius(t.Radius).Background(t.SurfaceHover).Border(1, t.Border).Center()
+		// TODO(mygo 1.0): .Height(t.Space(20)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Height(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+		box := ui.Box().Style(s.Width(s.Fill), s.Height(t.Space(20)), s.Radius(t.Radius), s.Background(s.Palette.
+			SurfaceHover), s.BorderWidth(1), s.BorderColor(s.Palette.
+			Border), s.Align(s.Center), s.Justify(s.Center))
 		box.Children(func() {
-			ant.Spinner(c, ant.SpinnerCenter(), ant.SpinnerTip("正在保存"))
+			ant.Spinner(ant.SpinnerCenter(), ant.SpinnerTip("正在保存"))
 		})
 	})
 }
@@ -390,22 +406,25 @@ func SpinDemo(c *ui.Context) {
 // /sample
 
 // sample:overlay
-func OverlayDemo(c *ui.Context) {
-	row := ui.Row(c).Gap(c.Theme().Space(3)).AlignItems(ui.Center).Wrap()
+func OverlayDemo() {
+	c := ui.Current()
+	// TODO(mygo 1.0): .Gap(c.Theme().Space(3)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+	row := ui.Row().Style(s.Gap(c.Theme().Space(3)), s.Align(s.Center), s.Wrap(true))
+	// TODO(mygo 1.0): ui.Local is gone: make the state in the component with ui.NewSignal, and clean up with ui.OnCleanup
 	removed := ui.Local(row, "ant.sample.feedback.removed", func() bool { return false })
 	// 只放一个最基本的 Tooltip：长文案换行与自定义底色各有专属示例
 	// （「长文提示」「彩色提示」），混在这里会让本示例焦点从 Popconfirm 偏移。
 	row.Children(func() {
-		ant.Tooltip(c, "删除后不可恢复", func() {
-			ant.Button(c, "悬停提示")
+		ant.Tooltip("删除后不可恢复", func() {
+			ant.Button("悬停提示")
 		})
-		ant.Popconfirm(c, "确定删除这一项？", func(c *ui.Context) ui.Element {
-			return ant.Button(c, "删除", ant.Danger())
+		ant.Popconfirm("确定删除这一项？", func() ui.Element {
+			return ant.Button("删除", ant.Danger())
 		},
 			ant.PopconfirmOnConfirm(func() { *removed = true }),
 			ant.PopconfirmTitle("删除确认"), ant.PopconfirmDanger())
 		if *removed {
-			ant.Tag(c, "已删除", ant.TagError())
+			ant.Tag("已删除", ant.TagError())
 		}
 	})
 }
@@ -413,17 +432,20 @@ func OverlayDemo(c *ui.Context) {
 // /sample
 
 // sample:drawer
-func DrawerDemo(c *ui.Context) {
-	host := ui.Column(c).FillWidth()
+func DrawerDemo() {
+	c := ui.Current()
+	host := ui.Column().Style(s.Width(s.Fill))
+	// TODO(mygo 1.0): ui.Local is gone: make the state in the component with ui.NewSignal, and clean up with ui.OnCleanup
 	open := ui.Local(host, "ant.sample.feedback.drawer", func() bool { return false })
 	host.Children(func() {
-		row := ui.Row(c).Gap(c.Theme().Space(2))
+		// TODO(mygo 1.0): .Gap(c.Theme().Space(2)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+		row := ui.Row().Style(s.Gap(c.Theme().Space(2)))
 		row.Children(func() {
-			ant.Button(c, "打开抽屉", ant.Primary(), ant.OnClick(func() { *open = true }))
+			ant.Button("打开抽屉", ant.Primary(), ant.OnClick(func() { *open = true }))
 		})
-		ant.Drawer(c, open, "设置", func() {
-			ant.Paragraph(c, "抽屉内容：可以放任意控件。")
-			ant.Paragraph(c, "点遮罩、Esc 或右上角 ✕ 关闭。", ant.TextSecondary())
+		ant.Drawer(open, "设置", func() {
+			ant.Paragraph("抽屉内容：可以放任意控件。")
+			ant.Paragraph("点遮罩、Esc 或右上角 ✕ 关闭。", ant.TextSecondary())
 		}, ant.DrawerWidth(80))
 	})
 }
@@ -431,17 +453,18 @@ func DrawerDemo(c *ui.Context) {
 // /sample
 
 // sample:popover
-func PopoverDemo(c *ui.Context) {
-	host := ui.Column(c).FillWidth()
+func PopoverDemo() {
+	host := ui.Column().Style(s.Width(s.Fill))
+	// TODO(mygo 1.0): ui.Local is gone: make the state in the component with ui.NewSignal, and clean up with ui.OnCleanup
 	open := ui.Local(host, "ant.sample.feedback.popover", func() bool { return false })
 	host.Children(func() {
-		ant.Popover(c, func() {
-			if ant.Button(c, "显示气泡").Clicked() {
+		ant.Popover(func() {
+			if ant.Button("显示气泡").Clicked() {
 				*open = true
 			}
 		}, open, func() {
-			ant.Paragraph(c, "这是 Popover 的气泡内容。")
-			ant.Paragraph(c, "点击气泡外部或按 Esc 关闭。", ant.TextSecondary())
+			ant.Paragraph("这是 Popover 的气泡内容。")
+			ant.Paragraph("点击气泡外部或按 Esc 关闭。", ant.TextSecondary())
 		}, ant.PopoverTitle("气泡标题"))
 	})
 }
@@ -449,21 +472,26 @@ func PopoverDemo(c *ui.Context) {
 // /sample
 
 // sample:contextmenu
-func ContextMenuDemo(c *ui.Context) {
-	host := ui.Column(c).FillWidth().Gap(c.Theme().Space(3))
+func ContextMenuDemo() {
+	c := ui.Current()
+	// TODO(mygo 1.0): .Gap(c.Theme().Space(3)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+	host := ui.Column().Style(s.Width(s.Fill), s.Gap(c.Theme().Space(3)))
+	// TODO(mygo 1.0): ui.Local is gone: make the state in the component with ui.NewSignal, and clean up with ui.OnCleanup
 	chosen := ui.Local(host, "ant.sample.feedback.menu", func() string { return "" })
 	host.Children(func() {
 		// 右键（或菜单键）目标行：铺满宽度，整行都可触发。
-		ant.ContextMenu(c, func() {
-			box := ui.Box(c).FillWidth().Padding(c.Theme().Space(3)).Radius(c.Theme().Radius).
-				Background(c.Theme().SurfaceHover)
-			box.Children(func() { ui.Text(c, "右键这一行打开菜单") })
+		ant.ContextMenu(func() {
+			// TODO(mygo 1.0): .Padding(c.Theme().Space(3)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Padding(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+			// TODO(mygo 1.0): .Radius(c.Theme().Radius) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Radius(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+			box := ui.Box().Style(s.Width(s.Fill), s.Padding(c.Theme().Space(3)), s.Radius(c.Theme().Radius), s.Background(s.Palette.
+				SurfaceHover))
+			box.Children(func() { ui.Text("右键这一行打开菜单") })
 		}, []ant.ContextMenuItem{
 			{ID: "rename", Label: "重命名"},
 			{ID: "delete", Label: "删除", Danger: true},
 		}, ant.ContextMenuOnSelect(func(id string) { *chosen = id }))
 		if *chosen != "" {
-			ant.Tag(c, "菜单选择："+*chosen, ant.TagPrimary())
+			ant.Tag("菜单选择："+*chosen, ant.TagPrimary())
 		}
 	})
 }
@@ -471,38 +499,47 @@ func ContextMenuDemo(c *ui.Context) {
 // /sample
 
 // sample:guide
-func GuideDemo(c *ui.Context) {
-	host := ui.Column(c).FillWidth().Gap(c.Theme().Space(3))
+func GuideDemo() {
+	c := ui.Current()
+	// TODO(mygo 1.0): .Gap(c.Theme().Space(3)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+	host := ui.Column().Style(s.Width(s.Fill), s.Gap(c.Theme().Space(3)))
+	// TODO(mygo 1.0): ui.Local is gone: make the state in the component with ui.NewSignal, and clean up with ui.OnCleanup
 	open := ui.Local(host, "ant.sample.feedback.tour", func() bool { return false })
 	step := ui.Local(host, "ant.sample.feedback.tour.step", func() int { return 0 })
 	notice := ui.Local(host, "ant.sample.feedback.notice", func() bool { return false })
 	host.Children(func() {
-		row := ui.Row(c).Gap(c.Theme().Space(2))
+		// TODO(mygo 1.0): .Gap(c.Theme().Space(2)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+		row := ui.Row().Style(s.Gap(c.Theme().Space(2)))
 		row.Children(func() {
-			ant.Button(c, "开始引导", ant.Primary(), ant.OnClick(func() { *open = true }))
-			ant.Button(c, "显示通知", ant.OnClick(func() { *notice = true }))
+			ant.Button("开始引导", ant.Primary(), ant.OnClick(func() { *open = true }))
+			ant.Button("显示通知", ant.OnClick(func() { *notice = true }))
 		})
-		ant.Watermark(c, "内部资料", func() {
+		ant.Watermark("内部资料", func() {
 			// 固定高度宿主：水印按宿主矩形平铺，只包一行文字时面积太小、
 			// 看不出「平铺」效果（22px 高只能落一行字）。
-			host := ui.Column(c).FillWidth().Height(c.Theme().Space(20)).Padding(c.Theme().Space(2))
+			// TODO(mygo 1.0): .Height(c.Theme().Space(20)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Height(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+			// TODO(mygo 1.0): .Padding(c.Theme().Space(2)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Padding(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+			host := ui.Column().Style(s.Width(s.Fill), s.Height(c.Theme().Space(20)), s.Padding(c.Theme().Space(2)))
 			host.Children(func() {
-				ant.Paragraph(c, "这段文字上会平铺半透明水印，且不拦截输入。")
+				ant.Paragraph("这段文字上会平铺半透明水印，且不拦截输入。")
 			})
 		})
-		ant.Tour(c, open, []ant.TourStep{
+		ant.Tour(open, []ant.TourStep{
 			{Title: "欢迎", Description: "这是漫游引导的第一步。"},
 			{Title: "继续", Description: "点「下一步」继续。"},
 		}, ant.TourCurrent(step))
-		ant.Notification(c, notice, "部署完成", ant.NotificationDescription("v0.3.0 已上线"))
+		ant.Notification(notice, "部署完成", ant.NotificationDescription("v0.3.0 已上线"))
 	})
 }
 
 // /sample
 
 // sample:notificationtype
-func NotificationTypeDemo(c *ui.Context) {
-	host := ui.Column(c).FillWidth().Gap(c.Theme().Space(3))
+func NotificationTypeDemo() {
+	c := ui.Current()
+	// TODO(mygo 1.0): .Gap(c.Theme().Space(3)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+	host := ui.Column().Style(s.Width(s.Fill), s.Gap(c.Theme().Space(3)))
+	// TODO(mygo 1.0): ui.Local is gone: make the state in the component with ui.NewSignal, and clean up with ui.OnCleanup
 	open := ui.Local(host, "ant.sample.feedback.ntopen", func() bool { return false })
 	kind := ui.Local(host, "ant.sample.feedback.ntkind", func() ant.Status { return ant.StatusSuccess })
 	kinds := []ant.Status{
@@ -515,16 +552,17 @@ func NotificationTypeDemo(c *ui.Context) {
 		ant.StatusError:   "构建失败",
 	}
 	host.Children(func() {
-		row := ui.Row(c).Gap(c.Theme().Space(2)).Wrap()
+		// TODO(mygo 1.0): .Gap(c.Theme().Space(2)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+		row := ui.Row().Style(s.Gap(c.Theme().Space(2)), s.Wrap(true))
 		row.Children(func() {
 			for _, k := range kinds {
-				ant.Button(c, titles[k], ant.OnClick(func() {
+				ant.Button(titles[k], ant.OnClick(func() {
 					*kind = k
 					*open = true
 				}))
 			}
 		})
-		ant.Notification(c, open, titles[*kind], ant.NotificationDescription("点击上方不同按钮查看图标与色调变化。"),
+		ant.Notification(open, titles[*kind], ant.NotificationDescription("点击上方不同按钮查看图标与色调变化。"),
 			ant.NotificationType(*kind))
 	})
 }
@@ -532,22 +570,25 @@ func NotificationTypeDemo(c *ui.Context) {
 // /sample
 
 // sample:confirm
-func ConfirmDemo(c *ui.Context) {
-	host := ui.Column(c).FillWidth()
+func ConfirmDemo() {
+	c := ui.Current()
+	host := ui.Column().Style(s.Width(s.Fill))
+	// TODO(mygo 1.0): ui.Local is gone: make the state in the component with ui.NewSignal, and clean up with ui.OnCleanup
 	open := ui.Local(host, "ant.sample.feedback.confirmopen", func() bool { return false })
 	result := ui.Local(host, "ant.sample.feedback.confirmresult", func() string { return "" })
 	host.Children(func() {
-		row := ui.Row(c).Gap(c.Theme().Space(2))
+		// TODO(mygo 1.0): .Gap(c.Theme().Space(2)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+		row := ui.Row().Style(s.Gap(c.Theme().Space(2)))
 		row.Children(func() {
-			ant.Button(c, "删除项目", ant.Danger(), ant.OnClick(func() { *open = true }))
+			ant.Button("删除项目", ant.Danger(), ant.OnClick(func() { *open = true }))
 			if *result != "" {
-				ant.Tag(c, *result)
+				ant.Tag(*result)
 			}
 		})
-		ant.Confirm(c, open, "删除项目", ant.ConfirmContent("此操作不可撤销，是否继续？"),
+		ant.Confirm(open, "删除项目", ant.ConfirmContent("此操作不可撤销，是否继续？"),
 			ant.ConfirmDanger(), ant.ModalOnOk(func() { *result = "已删除" }))
 		if *result != "" {
-			ant.Alert(c, *result, ant.AlertType(ant.StatusSuccess))
+			ant.Alert(*result, ant.AlertType(ant.StatusSuccess))
 		}
 	})
 }
@@ -555,17 +596,20 @@ func ConfirmDemo(c *ui.Context) {
 // /sample
 
 // sample:progressstatus
-func ProgressStatusDemo(c *ui.Context) {
-	col := ui.Column(c).FillWidth().Gap(c.Theme().Space(3))
+func ProgressStatusDemo() {
+	c := ui.Current()
+	// TODO(mygo 1.0): .Gap(c.Theme().Space(3)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+	col := ui.Column().Style(s.Width(s.Fill), s.Gap(c.Theme().Space(3)))
 	col.Children(func() {
-		ant.Progress(c, 45).FillWidth()
-		ant.Progress(c, 100, ant.ProgressStatus(ant.StatusSuccess)).FillWidth()
-		ant.Progress(c, 68, ant.ProgressStatus(ant.StatusError)).FillWidth()
-		row := ui.Row(c).Gap(c.Theme().Space(4)).AlignItems(ui.Center)
+		ant.Progress(45).FillWidth()
+		ant.Progress(100, ant.ProgressStatus(ant.StatusSuccess)).FillWidth()
+		ant.Progress(68, ant.ProgressStatus(ant.StatusError)).FillWidth()
+		// TODO(mygo 1.0): .Gap(c.Theme().Space(4)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+		row := ui.Row().Style(s.Gap(c.Theme().Space(4)), s.Align(s.Center))
 		row.Children(func() {
-			ant.ProgressCircle(c, 68)
-			ant.ProgressCircle(c, 100, ant.ProgressStatus(ant.StatusSuccess))
-			ant.ProgressCircle(c, 45, ant.ProgressStatus(ant.StatusError))
+			ant.ProgressCircle(68)
+			ant.ProgressCircle(100, ant.ProgressStatus(ant.StatusSuccess))
+			ant.ProgressCircle(45, ant.ProgressStatus(ant.StatusError))
 		})
 	})
 }
@@ -573,15 +617,19 @@ func ProgressStatusDemo(c *ui.Context) {
 // /sample
 
 // sample:alertdesc
-func AlertDescDemo(c *ui.Context) {
-	col := ui.Column(c).FillWidth().Gap(c.Theme().Space(3))
+func AlertDescDemo() {
+	c := ui.Current()
+	// TODO(mygo 1.0): .Gap(c.Theme().Space(3)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+	col := ui.Column().Style(s.Width(s.Fill), s.Gap(c.Theme().Space(3)))
+	// TODO(mygo 1.0): ui.Local is gone: make the state in the component with ui.NewSignal, and clean up with ui.OnCleanup
 	hidden := ui.Local(col, "ant.sample.feedback.alerthidden", func() bool { return false })
 	col.Children(func() {
+		// TODO(mygo 1.0): this if runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
 		if *hidden {
-			ui.Text(c, "提示已关闭").TextColor(c.Theme().TextMuted)
+			ui.Text("提示已关闭").Style(s.TextColor(s.Palette.TextMuted))
 			return
 		}
-		ant.Alert(c, "部署已完成",
+		ant.Alert("部署已完成",
 			ant.AlertType(ant.StatusSuccess),
 			ant.AlertDescription("v0.3.0 已上线到生产环境，回滚请使用上一版本号。"),
 			ant.AlertClosable(), ant.AlertOnClose(func() { *hidden = true }),
@@ -592,27 +640,32 @@ func AlertDescDemo(c *ui.Context) {
 // /sample
 
 // sample:alerttypes
-func AlertTypesDemo(c *ui.Context) {
-	col := ui.Column(c).FillWidth().Gap(c.Theme().Space(2))
+func AlertTypesDemo() {
+	c := ui.Current()
+	// TODO(mygo 1.0): .Gap(c.Theme().Space(2)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+	col := ui.Column().Style(s.Width(s.Fill), s.Gap(c.Theme().Space(2)))
 	col.Children(func() {
-		ant.Alert(c, "这是一条信息提示", ant.AlertType(ant.StatusInfo))
-		ant.Alert(c, "操作成功", ant.AlertType(ant.StatusSuccess))
-		ant.Alert(c, "注意网络抖动", ant.AlertType(ant.StatusWarning))
-		ant.Alert(c, "提交失败，请重试", ant.AlertType(ant.StatusError))
+		ant.Alert("这是一条信息提示", ant.AlertType(ant.StatusInfo))
+		ant.Alert("操作成功", ant.AlertType(ant.StatusSuccess))
+		ant.Alert("注意网络抖动", ant.AlertType(ant.StatusWarning))
+		ant.Alert("提交失败，请重试", ant.AlertType(ant.StatusError))
 	})
 }
 
 // /sample
 
 // sample:modaltexts
-func ModalTextsDemo(c *ui.Context) {
+func ModalTextsDemo() {
 	// 不 FillWidth：Column 会把直接子级的按钮横向拉满整卡。
-	col := ui.Column(c).Gap(c.Theme().Space(2))
+	c := ui.Current()
+	// TODO(mygo 1.0): .Gap(c.Theme().Space(2)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+	col := ui.Column().Style(s.Gap(c.Theme().Space(2)))
+	// TODO(mygo 1.0): ui.Local is gone: make the state in the component with ui.NewSignal, and clean up with ui.OnCleanup
 	open := ui.Local(col, "ant.sample.feedback.modaltexts", func() bool { return false })
 	col.Children(func() {
-		ant.Button(c, "打开对话框", ant.Primary(), ant.OnClick(func() { *open = true }))
-		ant.Modal(c, open, "删除确认", func() {
-			ui.Text(c, "删除后不可恢复，确定继续吗？").TextColor(c.Theme().Text)
+		ant.Button("打开对话框", ant.Primary(), ant.OnClick(func() { *open = true }))
+		ant.Modal(open, "删除确认", func() {
+			ui.Text("删除后不可恢复，确定继续吗？").Style(s.TextColor(s.Palette.Text))
 		}, ant.ModalOkText("确定删除"), ant.ModalCancelText("再想想"))
 	})
 }
@@ -620,24 +673,27 @@ func ModalTextsDemo(c *ui.Context) {
 // /sample
 
 // sample:drawerwidth
-func DrawerWidthDemo(c *ui.Context) {
+func DrawerWidthDemo() {
 	// FillWidth + Row 包裹：与首个抽屉示例一致（按钮左对齐、自然宽度），
 	// 否则 Column 直接子级按钮会被拉满整卡或整块居中。
-	col := ui.Column(c).FillWidth()
+	c := ui.Current()
+	col := ui.Column().Style(s.Width(s.Fill))
+	// TODO(mygo 1.0): ui.Local is gone: make the state in the component with ui.NewSignal, and clean up with ui.OnCleanup
 	narrow := ui.Local(col, "ant.sample.feedback.drawernarrow", func() bool { return false })
 	wide := ui.Local(col, "ant.sample.feedback.drawerwide", func() bool { return false })
 	col.Children(func() {
-		row := ui.Row(c).Gap(c.Theme().Space(2))
+		// TODO(mygo 1.0): .Gap(c.Theme().Space(2)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+		row := ui.Row().Style(s.Gap(c.Theme().Space(2)))
 		row.Children(func() {
-			ant.Button(c, "窄抽屉（20）", ant.Primary(), ant.OnClick(func() { *narrow = true }))
-			ant.Button(c, "默认宽度", ant.OnClick(func() { *wide = true }))
+			ant.Button("窄抽屉（20）", ant.Primary(), ant.OnClick(func() { *narrow = true }))
+			ant.Button("默认宽度", ant.OnClick(func() { *wide = true }))
 		})
 		// DrawerWidth 以间距单位计：20 单位（80px）的窄抽屉；不传则取默认宽度（约 378px）。
-		ant.Drawer(c, narrow, "窄抽屉", func() {
-			ui.Text(c, "DrawerWidth(20)：适合放筛选条件或简要信息。").TextColor(c.Theme().Text)
+		ant.Drawer(narrow, "窄抽屉", func() {
+			ui.Text("DrawerWidth(20)：适合放筛选条件或简要信息。").Style(s.TextColor(s.Palette.Text))
 		}, ant.DrawerWidth(20))
-		ant.Drawer(c, wide, "默认宽度", func() {
-			ui.Text(c, "未传 DrawerWidth 时使用默认宽度。").TextColor(c.Theme().Text)
+		ant.Drawer(wide, "默认宽度", func() {
+			ui.Text("未传 DrawerWidth 时使用默认宽度。").Style(s.TextColor(s.Palette.Text))
 		})
 	})
 }
@@ -645,17 +701,18 @@ func DrawerWidthDemo(c *ui.Context) {
 // /sample
 
 // sample:drawerclose
-func DrawerCloseDemo(c *ui.Context) {
+func DrawerCloseDemo() {
 	// FillWidth + Row 包裹：与首个抽屉示例一致（按钮左对齐、自然宽度）。
-	col := ui.Column(c).FillWidth()
+	col := ui.Column().Style(s.Width(s.Fill))
+	// TODO(mygo 1.0): ui.Local is gone: make the state in the component with ui.NewSignal, and clean up with ui.OnCleanup
 	open := ui.Local(col, "ant.sample.feedback.drawerclose", func() bool { return false })
 	col.Children(func() {
-		row := ui.Row(c)
+		row := ui.Row()
 		row.Children(func() {
-			ant.Button(c, "打开可关闭抽屉", ant.Primary(), ant.OnClick(func() { *open = true }))
+			ant.Button("打开可关闭抽屉", ant.Primary(), ant.OnClick(func() { *open = true }))
 		})
-		ant.Drawer(c, open, "设置", func() {
-			ui.Text(c, "右上角带关闭按钮").TextColor(c.Theme().Text)
+		ant.Drawer(open, "设置", func() {
+			ui.Text("右上角带关闭按钮").Style(s.TextColor(s.Palette.Text))
 		}, ant.DrawerClosable(true))
 	})
 }
@@ -663,15 +720,16 @@ func DrawerCloseDemo(c *ui.Context) {
 // /sample
 
 // sample:tourtexts
-func TourTextsDemo(c *ui.Context) {
+func TourTextsDemo() {
 	// FillWidth + AlignItems(Start)：按钮保持自然宽度，同时与同页其它示例
 	// 共用左对齐基准（否则这一卡居中、隔壁左对齐，整页左基线跳动）。
-	col := ui.Column(c).FillWidth().AlignItems(ui.Start)
+	col := ui.Column().Style(s.Width(s.Fill), s.Align(s.Start))
+	// TODO(mygo 1.0): ui.Local is gone: make the state in the component with ui.NewSignal, and clean up with ui.OnCleanup
 	open := ui.Local(col, "ant.sample.feedback.tourtexts", func() bool { return false })
 	step := ui.Local(col, "ant.sample.feedback.tourstep", func() int { return 0 })
 	col.Children(func() {
-		ant.Button(c, "开始引导", ant.Primary(), ant.OnClick(func() { *open = true }))
-		ant.Tour(c, open, []ant.TourStep{
+		ant.Button("开始引导", ant.Primary(), ant.OnClick(func() { *open = true }))
+		ant.Tour(open, []ant.TourStep{
 			{Title: "第一步", Description: "这是引导的第一步。"},
 			{Title: "第二步", Description: "点「我知道了」结束。"},
 		}, ant.TourCurrent(step), ant.TourFinishText("我知道了"), ant.TourSkipText("跳过"))
@@ -681,15 +739,15 @@ func TourTextsDemo(c *ui.Context) {
 // /sample
 
 // sample:popconfirmtexts
-func PopconfirmTextsDemo(c *ui.Context) {
+func PopconfirmTextsDemo() {
 	// 不 FillWidth：触发按钮保持自然宽度，与其他 Popconfirm 示例一致。
-	col := ui.Column(c)
+	col := ui.Column()
 	col.Children(func() {
-		ant.Popconfirm(c, "删除后不可恢复", func(c *ui.Context) ui.Element {
-			return ant.Button(c, "删除记录")
+		ant.Popconfirm("删除后不可恢复", func() ui.Element {
+			return ant.Button("删除记录")
 		},
 			ant.PopconfirmOnConfirm(func() {
-				ant.Message(c, "记录已删除", ant.MessageType(ant.StatusSuccess))
+				ant.Message("记录已删除", ant.MessageType(ant.StatusSuccess))
 			}),
 			ant.PopconfirmTitle("确认删除？"),
 			ant.PopconfirmOkText("删除"),
@@ -701,14 +759,15 @@ func PopconfirmTextsDemo(c *ui.Context) {
 // /sample
 
 // sample:modalonlyok
-func ModalOnlyOkDemo(c *ui.Context) {
+func ModalOnlyOkDemo() {
 	// 不 FillWidth：Column 会把直接子级的按钮横向拉满整卡。
-	col := ui.Column(c)
+	col := ui.Column()
+	// TODO(mygo 1.0): ui.Local is gone: make the state in the component with ui.NewSignal, and clean up with ui.OnCleanup
 	open := ui.Local(col, "ant.sample.feedback.onlyok", func() bool { return false })
 	col.Children(func() {
-		ant.Button(c, "打开提示框", ant.Primary(), ant.OnClick(func() { *open = true }))
-		ant.Modal(c, open, "提示", func() {
-			ui.Text(c, "只有一个确认按钮。").TextColor(c.Theme().Text)
+		ant.Button("打开提示框", ant.Primary(), ant.OnClick(func() { *open = true }))
+		ant.Modal(open, "提示", func() {
+			ui.Text("只有一个确认按钮。").Style(s.TextColor(s.Palette.Text))
 		}, ant.ModalShowCancel(false), ant.ModalOkText("知道了"))
 	})
 }
@@ -716,8 +775,10 @@ func ModalOnlyOkDemo(c *ui.Context) {
 // /sample
 
 // sample:msgtypes
-func MsgTypesDemo(c *ui.Context) {
-	col := ui.Column(c).FillWidth()
+func MsgTypesDemo() {
+	c := ui.Current()
+	col := ui.Column().Style(s.Width(s.Fill))
+	// TODO(mygo 1.0): ui.Local is gone: make the state in the component with ui.NewSignal, and clean up with ui.OnCleanup
 	kind := ui.Local(col, "ant.sample.feedback.msgkind", func() ant.Status { return "" })
 	label := ui.Local(col, "ant.sample.feedback.msgkindlabel", func() string { return "" })
 	show := ui.Local(col, "ant.sample.feedback.msgshow", func() bool { return false })
@@ -732,18 +793,19 @@ func MsgTypesDemo(c *ui.Context) {
 		{ant.StatusInfo, "信息"},
 	}
 	col.Children(func() {
-		row := ui.Row(c).Gap(c.Theme().Space(2))
+		// TODO(mygo 1.0): .Gap(c.Theme().Space(2)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+		row := ui.Row().Style(s.Gap(c.Theme().Space(2)))
 		row.Children(func() {
 			// 类型标签用中文、尺寸与同页首个示例一致（都取默认 32px）。
 			for _, k := range types {
 				kk := k
-				if ant.Button(c, kk.label).Clicked() {
+				if ant.Button(kk.label).Clicked() {
 					*kind, *label, *show = kk.status, kk.label, true
 				}
 			}
 		})
 		if *show {
-			ant.Message(c, "这是一条"+*label+"提示", ant.MessageType(*kind))
+			ant.Message("这是一条"+*label+"提示", ant.MessageType(*kind))
 			*show = false
 		}
 	})
@@ -752,17 +814,18 @@ func MsgTypesDemo(c *ui.Context) {
 // /sample
 
 // sample:notifydur
-func NotifyDurDemo(c *ui.Context) {
+func NotifyDurDemo() {
 	// FillWidth + AlignItems(Start)：与同页其它示例的左对齐基准一致
 	// （只 FillWidth 会被 Column 的交叉轴拉伸，把按钮拉满整卡）。
-	col := ui.Column(c).FillWidth().AlignItems(ui.Start)
+	col := ui.Column().Style(s.Width(s.Fill), s.Align(s.Start))
+	// TODO(mygo 1.0): ui.Local is gone: make the state in the component with ui.NewSignal, and clean up with ui.OnCleanup
 	show := ui.Local(col, "ant.sample.feedback.notifydur", func() bool { return false })
 	col.Children(func() {
-		if ant.Button(c, "短时通知", ant.Size(ant.Small)).Clicked() {
+		if ant.Button("短时通知", ant.Size(ant.Small)).Clicked() {
 			*show = true
 		}
 		if *show {
-			ant.Notify(c, "已保存", ant.NotifyDescription("两秒后自动消失。"), ant.NotifyDuration(2*time.Second))
+			ant.Notify("已保存", ant.NotifyDescription("两秒后自动消失。"), ant.NotifyDuration(2*time.Second))
 			*show = false
 		}
 	})
@@ -771,11 +834,13 @@ func NotifyDurDemo(c *ui.Context) {
 // /sample
 
 // sample:tooltiplong
-func TooltipLongDemo(c *ui.Context) {
-	row := ui.Row(c).Gap(c.Theme().Space(3)).AlignItems(ui.Center)
+func TooltipLongDemo() {
+	c := ui.Current()
+	// TODO(mygo 1.0): .Gap(c.Theme().Space(3)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+	row := ui.Row().Style(s.Gap(c.Theme().Space(3)), s.Align(s.Center))
 	row.Children(func() {
-		ant.Tooltip(c, "这是一段较长的提示文案，超过最大宽度后会自动换行显示，避免气泡变得过宽遮挡内容。",
-			func() { ant.Button(c, "悬停查看", ant.Size(ant.Small)) },
+		ant.Tooltip("这是一段较长的提示文案，超过最大宽度后会自动换行显示，避免气泡变得过宽遮挡内容。",
+			func() { ant.Button("悬停查看", ant.Size(ant.Small)) },
 			ant.TooltipMaxWidthDIP(160))
 	})
 }
@@ -783,31 +848,36 @@ func TooltipLongDemo(c *ui.Context) {
 // /sample
 
 // sample:spincenter
-func SpinCenterDemo(c *ui.Context) {
+func SpinCenterDemo() {
+	c := ui.Current()
 	t := c.Theme()
 	// 与「加载中」的矮容器拉开差异：这里是一块占满预览区大半高度的面板，
 	// 模拟整块内容区（表格 / 列表）加载时的居中加载态。
-	panel := ui.Column(c).FillWidth().Height(t.Space(50)).
-		AlignItems(ui.Center).Justify(ui.Center).
-		Radius(t.Radius).Background(t.SurfaceHover).Border(1, t.Border)
+	// TODO(mygo 1.0): .Height(t.Space(50)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Height(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+	panel := ui.Column().Style(s.Width(s.Fill), s.Height(t.Space(50)), s.Align(s.Center), s.Justify(s.Center), s.Radius(t.Radius), s.Background(s.Palette.
+		SurfaceHover), s.BorderWidth(1), s.BorderColor(s.Palette.
+		Border))
 	panel.Children(func() {
-		ant.Spinner(c, ant.SpinnerCenter(), ant.SpinnerTip("加载中…"))
+		ant.Spinner(ant.SpinnerCenter(), ant.SpinnerTip("加载中…"))
 	})
 }
 
 // /sample
 
 // sample:modalcallbacks
-func ModalCallbacksDemo(c *ui.Context) {
+func ModalCallbacksDemo() {
 	// 不 FillWidth：Column 会把直接子级的按钮横向拉满整卡。
-	col := ui.Column(c).Gap(c.Theme().Space(1))
+	c := ui.Current()
+	// TODO(mygo 1.0): .Gap(c.Theme().Space(1)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+	col := ui.Column().Style(s.Gap(c.Theme().Space(1)))
+	// TODO(mygo 1.0): ui.Local is gone: make the state in the component with ui.NewSignal, and clean up with ui.OnCleanup
 	open := ui.Local(col, "ant.sample.feedback.mcb", func() bool { return false })
 	last := ui.Local(col, "ant.sample.feedback.mcb.last", func() string { return "尚未操作" })
 	col.Children(func() {
-		ant.Button(c, "打开", ant.Primary(), ant.OnClick(func() { *open = true }))
-		ui.Text(c, *last).TextColor(c.Theme().TextMuted)
-		ant.Modal(c, open, "确认操作", func() {
-			ui.Text(c, "点击后观察下方状态。").TextColor(c.Theme().Text)
+		ant.Button("打开", ant.Primary(), ant.OnClick(func() { *open = true }))
+		ui.Text(*last).Style(s.TextColor(s.Palette.TextMuted))
+		ant.Modal(open, "确认操作", func() {
+			ui.Text("点击后观察下方状态。").Style(s.TextColor(s.Palette.Text))
 		},
 			ant.ModalOnOk(func() { *last = "已确认" }),
 			ant.ModalOnCancel(func() { *last = "已取消" }),
@@ -818,59 +888,69 @@ func ModalCallbacksDemo(c *ui.Context) {
 // /sample
 
 // sample:progresshidetext
-func ProgressShowTextDemo(c *ui.Context) {
-	col := ui.Column(c).FillWidth().Gap(c.Theme().Space(2))
+func ProgressShowTextDemo() {
+	c := ui.Current()
+	// TODO(mygo 1.0): .Gap(c.Theme().Space(2)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+	col := ui.Column().Style(s.Width(s.Fill), s.Gap(c.Theme().Space(2)))
 	col.Children(func() {
-		ant.Progress(c, 62, ant.ProgressShowText(false)).FillWidth()
+		ant.Progress(62, ant.ProgressShowText(false)).FillWidth()
 	})
 }
 
 // /sample
 
 // sample:tooltipcolor
-func TooltipColorDemo(c *ui.Context) {
-	row := ui.Row(c).Gap(c.Theme().Space(3)).AlignItems(ui.Center)
+func TooltipColorDemo() {
+	c := ui.Current()
+	// TODO(mygo 1.0): .Gap(c.Theme().Space(3)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+	row := ui.Row().Style(s.Gap(c.Theme().Space(3)), s.Align(s.Center))
 	row.Children(func() {
-		ant.Tooltip(c, "自定义配色的提示", func() {
-			ant.Button(c, "彩色气泡", ant.Size(ant.Small))
-		}, ant.TooltipColor(c.Theme().Accent))
+		ant.Tooltip("自定义配色的提示", func() {
+			ant.Button("彩色气泡", ant.Size(ant.Small))
+		}, ant.TooltipColor(s.Palette.Accent))
 	})
 }
 
 // /sample
 
 // sample:circlehidetext
-func CircleHideTextDemo(c *ui.Context) {
-	row := ui.Row(c).Gap(c.Theme().Space(4)).AlignItems(ui.Center)
+func CircleHideTextDemo() {
+	c := ui.Current()
+	// TODO(mygo 1.0): .Gap(c.Theme().Space(4)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+	row := ui.Row().Style(s.Gap(c.Theme().Space(4)), s.Align(s.Center))
 	row.Children(func() {
-		ant.ProgressCircle(c, 72, ant.ProgressShowText(false))
-		ant.ProgressCircle(c, 72)
+		ant.ProgressCircle(72, ant.ProgressShowText(false))
+		ant.ProgressCircle(72)
 	})
 }
 
 // /sample
 
 // sample:alertnoicon
-func AlertNoIconDemo(c *ui.Context) {
-	col := ui.Column(c).FillWidth().Gap(c.Theme().Space(2))
+func AlertNoIconDemo() {
+	c := ui.Current()
+	// TODO(mygo 1.0): .Gap(c.Theme().Space(2)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+	col := ui.Column().Style(s.Width(s.Fill), s.Gap(c.Theme().Space(2)))
 	col.Children(func() {
-		ant.Alert(c, "本周五 18:00 系统维护", ant.AlertShowIcon(false))
-		ant.Alert(c, "密码将在 7 天后过期", ant.AlertType(ant.StatusWarning), ant.AlertShowIcon(false))
+		ant.Alert("本周五 18:00 系统维护", ant.AlertShowIcon(false))
+		ant.Alert("密码将在 7 天后过期", ant.AlertType(ant.StatusWarning), ant.AlertShowIcon(false))
 	})
 }
 
 // /sample
 
 // sample:alertnoiconclose
-func AlertNoIconCloseDemo(c *ui.Context) {
-	col := ui.Column(c).FillWidth()
+func AlertNoIconCloseDemo() {
+	col := ui.Column().Style(s.Width(s.Fill))
+	// TODO(mygo 1.0): ui.Local is gone: make the state in the component with ui.NewSignal, and clean up with ui.OnCleanup
 	hidden := ui.Local(col, "ant.sample.feedback.anic", func() bool { return false })
 	col.Children(func() {
+		// TODO(mygo 1.0): this if runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
 		if *hidden {
-			ui.Text(c, "提示已关闭").TextColor(c.Theme().TextMuted)
+			ui.Text("提示已关闭").Style(s.TextColor(s.Palette.TextMuted))
 			return
 		}
-		ant.Alert(c, "新版本可用",
+		ant.Alert("新版本可用",
 			ant.AlertShowIcon(false),
 			ant.AlertDescription("点击右侧关闭后不再提示。"),
 			ant.AlertClosable(), ant.AlertOnClose(func() { *hidden = true }),
@@ -881,8 +961,10 @@ func AlertNoIconCloseDemo(c *ui.Context) {
 // /sample
 
 // sample:notifytypes
-func NotifyTypesDemo(c *ui.Context) {
-	col := ui.Column(c).FillWidth()
+func NotifyTypesDemo() {
+	c := ui.Current()
+	col := ui.Column().Style(s.Width(s.Fill))
+	// TODO(mygo 1.0): ui.Local is gone: make the state in the component with ui.NewSignal, and clean up with ui.OnCleanup
 	kind := ui.Local(col, "ant.sample.feedback.ntype", func() ant.Status { return "" })
 	label := ui.Local(col, "ant.sample.feedback.ntypelabel", func() string { return "" })
 	show := ui.Local(col, "ant.sample.feedback.nshow", func() bool { return false })
@@ -897,17 +979,18 @@ func NotifyTypesDemo(c *ui.Context) {
 		{ant.StatusInfo, "信息"},
 	}
 	col.Children(func() {
-		row := ui.Row(c).Gap(c.Theme().Space(2))
+		// TODO(mygo 1.0): .Gap(c.Theme().Space(2)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+		row := ui.Row().Style(s.Gap(c.Theme().Space(2)))
 		row.Children(func() {
 			for _, k := range types {
 				kk := k
-				if ant.Button(c, kk.label, ant.Size(ant.Small)).Clicked() {
+				if ant.Button(kk.label, ant.Size(ant.Small)).Clicked() {
 					*kind, *label, *show = kk.status, kk.label, true
 				}
 			}
 		})
 		if *show {
-			ant.Notify(c, "任务状态", ant.NotifyDescription("当前类型："+*label), ant.NotifyType(*kind))
+			ant.Notify("任务状态", ant.NotifyDescription("当前类型："+*label), ant.NotifyType(*kind))
 			*show = false
 		}
 	})
@@ -916,40 +999,44 @@ func NotifyTypesDemo(c *ui.Context) {
 // /sample
 
 // sample:alertbanner
-func AlertBannerDemo(c *ui.Context) {
+func AlertBannerDemo() {
 	// Gap(0)：antd banner 之间无缝堆叠。
-	col := ui.Column(c).FillWidth().Gap(0)
+	col := ui.Column().Style(s.Width(s.Fill), s.Gap(0))
 	col.Children(func() {
-		ant.Alert(c, "系统将于 22:00 进行维护，预计 30 分钟", ant.AlertBanner())
-		ant.Alert(c, "你的账号存在异地登录", ant.AlertType(ant.StatusWarning), ant.AlertBanner())
+		ant.Alert("系统将于 22:00 进行维护，预计 30 分钟", ant.AlertBanner())
+		ant.Alert("你的账号存在异地登录", ant.AlertType(ant.StatusWarning), ant.AlertBanner())
 	})
 }
 
 // /sample
 
 // sample:popoverrich
-func PopoverRichDemo(c *ui.Context) {
-	host := ui.Column(c).FillWidth()
+func PopoverRichDemo() {
+	c := ui.Current()
+	host := ui.Column().Style(s.Width(s.Fill))
+	// TODO(mygo 1.0): ui.Local is gone: make the state in the component with ui.NewSignal, and clean up with ui.OnCleanup
 	open := ui.Local(host, "ant.sample.feedback.poprich", func() bool { return false })
 	host.Children(func() {
-		ant.Popover(c, func() {
-			if ant.Button(c, "查看负责人", ant.Primary()).Clicked() {
+		ant.Popover(func() {
+			if ant.Button("查看负责人", ant.Primary()).Clicked() {
 				*open = true
 			}
 		}, open, func() {
-			body := ui.Column(c).Gap(c.Theme().Space(2))
+			// TODO(mygo 1.0): .Gap(c.Theme().Space(2)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+			body := ui.Column().Style(s.Gap(c.Theme().Space(2)))
 			body.Children(func() {
-				row := ui.Row(c).Gap(c.Theme().Space(2)).AlignItems(ui.Center)
+				// TODO(mygo 1.0): .Gap(c.Theme().Space(2)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+				row := ui.Row().Style(s.Gap(c.Theme().Space(2)), s.Align(s.Center))
 				row.Children(func() {
-					ant.Avatar(c, "李双全")
-					col := ui.Column(c)
+					ant.Avatar("李双全")
+					col := ui.Column()
 					col.Children(func() {
-						ui.Text(c, "李双全").TextColor(c.Theme().Text).FontWeight(600)
-						ui.Text(c, "平台研发 · 负责人").TextColor(c.Theme().TextMuted)
+						ui.Text("李双全").Style(s.TextColor(s.Palette.Text), s.FontWeight(600))
+						ui.Text("平台研发 · 负责人").Style(s.TextColor(s.Palette.TextMuted))
 					})
 				})
-				ant.Paragraph(c, "负责本项目的前端与控件库维护。", ant.TextSecondary())
-				ant.Button(c, "发消息", ant.Size(ant.Small), ant.Primary())
+				ant.Paragraph("负责本项目的前端与控件库维护。", ant.TextSecondary())
+				ant.Button("发消息", ant.Size(ant.Small), ant.Primary())
 			})
 		})
 	})
@@ -958,28 +1045,31 @@ func PopoverRichDemo(c *ui.Context) {
 // /sample
 
 // sample:messagekey
-func MessageKeyDemo(c *ui.Context) {
-	col := ui.Column(c).FillWidth()
+func MessageKeyDemo() {
+	c := ui.Current()
+	col := ui.Column().Style(s.Width(s.Fill))
+	// TODO(mygo 1.0): ui.Local is gone: make the state in the component with ui.NewSignal, and clean up with ui.OnCleanup
 	step := ui.Local(col, "ant.sample.feedback.msgkey", func() int { return 0 })
 	col.Children(func() {
 		// 两个按钮横排：与同页其它示例的左对齐行一致，上下堆叠会让这一卡显得散。
-		row := ui.Row(c).Gap(c.Theme().Space(2))
+		// TODO(mygo 1.0): .Gap(c.Theme().Space(2)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+		row := ui.Row().Style(s.Gap(c.Theme().Space(2)))
 		row.Children(func() {
 			// 相同 key 的提示就地更新（上传进度），完成后用 MessageDismiss 按 key 关闭。
-			ant.Button(c, "推进上传状态", ant.OnClick(func() {
+			ant.Button("推进上传状态", ant.OnClick(func() {
 				switch *step {
 				case 0:
 					*step = 1
-					ant.Message(c, "上传中…", ant.MessageKey("upload"), ant.MessageDuration(-1))
+					ant.Message("上传中…", ant.MessageKey("upload"), ant.MessageDuration(-1))
 				case 1:
 					*step = 2
-					ant.Message(c, "上传完成", ant.MessageKey("upload"), ant.MessageType(ant.StatusSuccess))
+					ant.Message("上传完成", ant.MessageKey("upload"), ant.MessageType(ant.StatusSuccess))
 				default:
 					*step = 0
-					ant.MessageDismiss(c, "upload")
+					ant.MessageDismiss("upload")
 				}
 			}))
-			ant.Button(c, "关闭全部提示", ant.OnClick(func() { ant.MessageDismissAll(c) }))
+			ant.Button("关闭全部提示", ant.OnClick(func() { ant.MessageDismissAll() }))
 		})
 	})
 }
@@ -987,13 +1077,14 @@ func MessageKeyDemo(c *ui.Context) {
 // /sample
 
 // sample:notifykey
-func NotifyKeyDemo(c *ui.Context) {
-	col := ui.Column(c).FillWidth()
+func NotifyKeyDemo() {
+	col := ui.Column().Style(s.Width(s.Fill))
+	// TODO(mygo 1.0): ui.Local is gone: make the state in the component with ui.NewSignal, and clean up with ui.OnCleanup
 	n := ui.Local(col, "ant.sample.feedback.notifykey", func() int { return 0 })
 	col.Children(func() {
-		ant.Button(c, "刷新同步状态", ant.OnClick(func() {
+		ant.Button("刷新同步状态", ant.OnClick(func() {
 			*n++
-			ant.Notify(c, "同步状态", ant.NotifyDescription(fmt.Sprintf("已刷新 %d 次", *n)), ant.NotifyKey("sync"))
+			ant.Notify("同步状态", ant.NotifyDescription(fmt.Sprintf("已刷新 %d 次", *n)), ant.NotifyKey("sync"))
 		}))
 	})
 }
@@ -1001,30 +1092,34 @@ func NotifyKeyDemo(c *ui.Context) {
 // /sample
 
 // sample:floattype
-func FloatTypeDemo(c *ui.Context) {
+func FloatTypeDemo() {
 	// FloatInline 让两枚按钮在演示区域内并排显示；实际应用去掉它即为窗口右下角的固定定位。
-	row := ui.Row(c).Gap(c.Theme().Space(4)).AlignItems(ui.Center)
+	c := ui.Current()
+	// TODO(mygo 1.0): .Gap(c.Theme().Space(4)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+	row := ui.Row().Style(s.Gap(c.Theme().Space(4)), s.Align(s.Center))
 	row.Children(func() {
-		ant.FloatButton(c, ant.FloatInline(), ant.FloatType(ant.FloatTypePrimary), ant.FloatIcon(ant.QuestionCircle),
+		ant.FloatButton(ant.FloatInline(), ant.FloatType(ant.FloatTypePrimary), ant.FloatIcon(ant.QuestionCircle),
 			ant.FloatTooltip("主色实底"))
-		ant.FloatButton(c, ant.FloatInline(), ant.FloatDisabled(), ant.FloatTooltip("禁用状态"))
+		ant.FloatButton(ant.FloatInline(), ant.FloatDisabled(), ant.FloatTooltip("禁用状态"))
 	})
 }
 
 // /sample
 
 // sample:watermarkbasic
-func WatermarkBasicDemo(c *ui.Context) {
+func WatermarkBasicDemo() {
 	// 水印只覆盖内容自身的矩形：内容区给定最小高度（24 单位）并留内边距，
 	// 才能看到多行交错平铺；用 MinHeight 而非 Height，内容（卡片）更高时
 	// 宿主随之撑开，水印才能盖住全部内容而不是只盖住顶部一截。
-	ant.Watermark(c, "内部资料", func() {
-		host := ui.Column(c).FillWidth().MinHeight(c.Theme().Space(24)).
-			Padding(c.Theme().Space(2)).Justify(ui.Center)
+	c := ui.Current()
+	ant.Watermark("内部资料", func() {
+		// TODO(mygo 1.0): .MinHeight(c.Theme().Space(24)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.MinHeight(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+		// TODO(mygo 1.0): .Padding(c.Theme().Space(2)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Padding(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+		host := ui.Column().Style(s.Width(s.Fill), s.MinHeight(c.Theme().Space(24)), s.Padding(c.Theme().Space(2)), s.Justify(s.Center))
 		host.Children(func() {
-			ant.Card(c, "季度报告", func() {
-				ant.Paragraph(c, "水印平铺在内容上方，不拦截点击与输入。", ant.TextSecondary())
-				ant.Button(c, "下载报告", ant.Primary(), ant.Size(ant.Small))
+			ant.Card("季度报告", func() {
+				ant.Paragraph("水印平铺在内容上方，不拦截点击与输入。", ant.TextSecondary())
+				ant.Button("下载报告", ant.Primary(), ant.Size(ant.Small))
 			})
 		})
 	})

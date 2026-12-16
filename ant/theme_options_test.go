@@ -3,6 +3,7 @@ package ant_test
 import (
 	"testing"
 
+	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 
 	"github.com/lishuangquan1987/mygo-antdesign/ant"
@@ -19,14 +20,14 @@ func TestTokenOptions(t *testing.T) {
 		t.Errorf("WithSpacing: Spacing = %v, want 5", tok.Spacing)
 	}
 
-	var focus ui.Color
-	view := func(c *ui.Context) {
-		ant.Apply(c, tok)
-		focus = c.Theme().Focus
-		ui.Text(c, "正文")
+	var focus s.Color
+	view := func() {
+		ant.Apply(tok)
+		focus = s.Palette.Focus
+		ui.Text("正文")
 	}
 	ui.NewTester(view, 200, 80).Frame()
-	if focus != ui.Transparent {
+	if focus != s.Transparent {
 		t.Errorf("WithoutFocusRing: Focus = %+v, want 透明", focus)
 	}
 }

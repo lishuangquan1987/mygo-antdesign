@@ -3,6 +3,7 @@ package ant_test
 import (
 	"testing"
 
+	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 
 	"github.com/lishuangquan1987/mygo-antdesign/ant"
@@ -20,25 +21,28 @@ func TestNativeSkins(t *testing.T) {
 	query := ""
 	findOpen := false
 
-	view := func(c *ui.Context) {
-		ant.Apply(c, ant.Light())
+	view := func() {
+		c := ui.Current()
+		ant.Apply(ant.Light())
 		t := c.Theme()
-		ui.Column(c).Padding(t.Space(8)).Gap(t.Space(3)).Children(func() {
-			ant.Breadcrumbs(c, []ant.BreadcrumbItem{ant.Breadcrumb("首页"), ant.Breadcrumb("列表"), ant.Breadcrumb("详情")},
+		// TODO(mygo 1.0): .Padding(t.Space(8)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Padding(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+		// TODO(mygo 1.0): .Gap(t.Space(3)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+		ui.Column().Style(s.Padding(t.Space(8)), s.Gap(t.Space(3))).Children(func() {
+			ant.Breadcrumbs([]ant.BreadcrumbItem{ant.Breadcrumb("首页"), ant.Breadcrumb("列表"), ant.Breadcrumb("详情")},
 				ant.BreadcrumbsOnClick(func(i int) { level = i }))
-			ant.Avatar(c, name)
-			ant.NumberInput(c, &number)
-			ant.Progress(c, progress)
-			ant.RangeSlider(c, &low, &high)
-			ant.Rating(c, &rating)
-			ant.Spinner(c)
-			ant.RichText(c, ui.Span{Text: "富文本"}, ui.Span{Text: "片段", Weight: 600})
-			ant.Button(c, "保存", ant.Primary())
-			ant.Toolbar(c, func() {
-				ant.Button(c, "加粗")
-				ant.Button(c, "斜体")
+			ant.Avatar(name)
+			ant.NumberInput(&number)
+			ant.Progress(progress)
+			ant.RangeSlider(&low, &high)
+			ant.Rating(&rating)
+			ant.Spinner()
+			ant.RichText(ui.Span{Text: "富文本"}, ui.Span{Text: "片段", Style: s.FontWeight(600)})
+			ant.Button("保存", ant.Primary())
+			ant.Toolbar(func() {
+				ant.Button("加粗")
+				ant.Button("斜体")
 			})
-			ant.FindBar(c, &findOpen, &query, ant.FindBarMatches(0), ant.FindBarCurrent(new(int)))
+			ant.FindBar(&findOpen, &query, ant.FindBarMatches(0), ant.FindBarCurrent(new(int)))
 		})
 	}
 	tt := ui.NewTester(view, 640, 520)
@@ -52,12 +56,13 @@ func TestNativeSkins(t *testing.T) {
 
 // TestMygoNamedGridView 验证网格视图入口可渲染惰性项。
 func TestMygoNamedGridView(t *testing.T) {
+	// TODO(mygo 1.0): ui.GridState is gone: GridView takes items, a key and a cell function; a grid of elements is a Box with s.Columns(…)
 	var st ui.GridState
-	view := func(c *ui.Context) {
-		ant.Apply(c, ant.Light())
-		ui.Column(c).Padding(24).Width(560).Children(func() {
-			ant.GridView(c, &st, 8, func(i int) {
-				ui.Textf(c, "项目 %d", i)
+	view := func() {
+		ant.Apply(ant.Light())
+		ui.Column().Style(s.Padding(24), s.Width(560)).Children(func() {
+			ant.GridView(&st, 8, func(i int) {
+				ui.Textf("项目 %d", i)
 			}, ant.GridViewMinWidthDIP(120), ant.GridViewHeightDIP(80))
 		})
 	}
@@ -71,11 +76,11 @@ func TestMygoNamedGridView(t *testing.T) {
 // TestMygoNamedCheckboxGroup 验证复选组入口渲染标签。
 func TestMygoNamedCheckboxGroup(t *testing.T) {
 	var mail, chat bool
-	view := func(c *ui.Context) {
-		ant.Apply(c, ant.Light())
-		ant.CheckboxGroup(c, "通知", func() {
-			ant.Checkbox(c, &mail, "邮件")
-			ant.Checkbox(c, &chat, "聊天")
+	view := func() {
+		ant.Apply(ant.Light())
+		ant.CheckboxGroup("通知", func() {
+			ant.Checkbox(&mail, "邮件")
+			ant.Checkbox(&chat, "聊天")
 		})
 	}
 	tt := ui.NewTester(view, 360, 200)

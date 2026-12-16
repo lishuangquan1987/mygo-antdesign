@@ -3,6 +3,7 @@ package ant_test
 import (
 	"testing"
 
+	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 
 	"github.com/lishuangquan1987/mygo-antdesign/ant"
@@ -16,9 +17,9 @@ func TestTreeSelectLeaf(t *testing.T) {
 			{Label: "go.mod"},
 		}},
 	}
-	view := func(c *ui.Context) {
-		ant.Apply(c, ant.Light())
-		ant.Tree(c, nodes, ant.TreeOnSelect(func(key string) { selected = key }))
+	view := func() {
+		ant.Apply(ant.Light())
+		ant.Tree(nodes, ant.TreeOnSelect(func(key string) { selected = key }))
 	}
 	tt := ui.NewTester(view, 320, 200)
 	tt.Frame()
@@ -52,9 +53,9 @@ func TestTreeAllExpanded(t *testing.T) {
 			{Label: "cache"},
 		}},
 	}
-	view := func(c *ui.Context) {
-		ant.Apply(c, ant.Light())
-		ant.Tree(c, nodes, ant.TreeAllExpanded(&allOpen))
+	view := func() {
+		ant.Apply(ant.Light())
+		ant.Tree(nodes, ant.TreeAllExpanded(&allOpen))
 	}
 	tt := ui.NewTester(view, 320, 240)
 	tt.Frame()
@@ -77,9 +78,9 @@ func TestTransferMoveItems(t *testing.T) {
 		{Key: "c", Label: "选项 C"},
 	}
 	var saved []string
-	view := func(c *ui.Context) {
-		ant.Apply(c, ant.Light())
-		ant.Transfer(c, &right, items, ant.OnChange(func() { saved = right }))
+	view := func() {
+		ant.Apply(ant.Light())
+		ant.Transfer(&right, items, ant.OnChange(func() { saved = right }))
 	}
 	tt := ui.NewTester(view, 560, 240)
 	tt.Frame()
@@ -124,13 +125,13 @@ func TestTransferMoveItems(t *testing.T) {
 }
 
 func TestCarouselSwitchPage(t *testing.T) {
-	view := func(c *ui.Context) {
-		ant.Apply(c, ant.Light())
+	view := func() {
+		ant.Apply(ant.Light())
 		pages := []func(){
-			func() { ant.Title(c, "第一页", ant.H3) },
-			func() { ant.Title(c, "第二页", ant.H3) },
+			func() { ant.Title("第一页", ant.H3) },
+			func() { ant.Title("第二页", ant.H3) },
 		}
-		ant.Carousel(c, pages)
+		ant.Carousel(pages)
 	}
 	tt := ui.NewTester(view, 360, 200)
 	tt.Frame()
@@ -147,12 +148,12 @@ func TestCarouselSwitchPage(t *testing.T) {
 }
 
 func TestQRCodeRender(t *testing.T) {
-	view := func(c *ui.Context) {
-		ant.Apply(c, ant.Light())
-		col := ui.Column(c).Gap(8)
+	view := func() {
+		ant.Apply(ant.Light())
+		col := ui.Column().Style(s.Gap(8))
 		col.Children(func() {
-			ant.QRCode(c, "https://example.com/mygo-antdesign")
-			ant.QRCode(c, "")
+			ant.QRCode("https://example.com/mygo-antdesign")
+			ant.QRCode("")
 		})
 	}
 	tt := ui.NewTester(view, 320, 320)
@@ -168,9 +169,9 @@ func TestQRCodeRender(t *testing.T) {
 func TestUploadRender(t *testing.T) {
 	var listed []string
 	var files []ant.UploadFile
-	view := func(c *ui.Context) {
-		ant.Apply(c, ant.Light())
-		ant.Upload(c, &files, ant.UploadMultiple(),
+	view := func() {
+		ant.Apply(ant.Light())
+		ant.Upload(&files, ant.UploadMultiple(),
 			ant.UploadOnChange(func(files []ant.UploadFile) {
 				listed = nil
 				for _, f := range files {
@@ -196,22 +197,23 @@ func TestExtraFollowsThemeAndDensity(t *testing.T) {
 		ant.Light(),
 		ant.Dark(),
 		ant.Light(ant.WithDensity(ant.Compact)),
-		ant.Dark(ant.WithDensity(ant.Compact), ant.WithPrimary(ui.Hex("#7c3aed"))),
+		ant.Dark(ant.WithDensity(ant.Compact), ant.WithPrimary(s.Hex("#7c3aed"))),
 	} {
 		token := tk
 		right := []string{}
 		files := []ant.UploadFile{}
+		// TODO(mygo 1.0): ui.Selection is gone: a multiple selection is a *ui.Set[K] (ui.NewSet[K]()) given to the collection's .SelectMany, one row a *ui.Signal[K] given to .Select
 		var chosen ui.Selection[int]
 		_ = chosen
-		view := func(c *ui.Context) {
-			ant.Apply(c, token)
-			col := ui.Column(c).Gap(8)
+		view := func() {
+			ant.Apply(token)
+			col := ui.Column().Style(s.Gap(8))
 			col.Children(func() {
-				ant.Tree(c, []ant.TreeNode{{Label: "根", Children: []ant.TreeNode{{Label: "叶"}}}})
-				ant.Carousel(c, []func(){func() { ant.Title(c, "页", ant.H4) }})
-				ant.QRCode(c, "hello")
-				ant.Upload(c, &files)
-				ant.Transfer(c, &right, []ant.TransferItem{{Key: "a", Label: "A"}})
+				ant.Tree([]ant.TreeNode{{Label: "根", Children: []ant.TreeNode{{Label: "叶"}}}})
+				ant.Carousel([]func(){func() { ant.Title("页", ant.H4) }})
+				ant.QRCode("hello")
+				ant.Upload(&files)
+				ant.Transfer(&right, []ant.TransferItem{{Key: "a", Label: "A"}})
 			})
 		}
 		tt := ui.NewTester(view, 560, 620)
@@ -228,9 +230,9 @@ func TestCascaderChoose(t *testing.T) {
 		{Label: "浙江", Children: []ant.CascaderNode{{Label: "杭州"}, {Label: "宁波"}}},
 		{Label: "广东", Children: []ant.CascaderNode{{Label: "广州"}}},
 	}
-	view := func(c *ui.Context) {
-		ant.Apply(c, ant.Light())
-		ant.Cascader(c, &path, nodes,
+	view := func() {
+		ant.Apply(ant.Light())
+		ant.Cascader(&path, nodes,
 			ant.Placeholder("请选择地区"),
 			ant.OnChange(func() { t.Logf("选中: %v", path) }),
 		)
@@ -270,9 +272,9 @@ func TestCascaderChoose(t *testing.T) {
 func TestCascaderDisabled(t *testing.T) {
 	path := []string{}
 	nodes := []ant.CascaderNode{{Label: "浙江"}}
-	view := func(c *ui.Context) {
-		ant.Apply(c, ant.Light())
-		ant.Cascader(c, &path, nodes, ant.Disabled(true))
+	view := func() {
+		ant.Apply(ant.Light())
+		ant.Cascader(&path, nodes, ant.Disabled(true))
 	}
 	tt := ui.NewTester(view, 400, 200)
 	tt.Frame()
@@ -293,9 +295,9 @@ func TestTreeSelectChoose(t *testing.T) {
 			{Label: "前端组", Key: "fe"},
 		}},
 	}
-	view := func(c *ui.Context) {
-		ant.Apply(c, ant.Light())
-		ant.TreeSelect(c, &selected, nodes, ant.Placeholder("选择部门"))
+	view := func() {
+		ant.Apply(ant.Light())
+		ant.TreeSelect(&selected, nodes, ant.Placeholder("选择部门"))
 	}
 	tt := ui.NewTester(view, 400, 240)
 	tt.Frame()
@@ -328,9 +330,9 @@ func TestTreeSelectBranchExpandsWithoutSelecting(t *testing.T) {
 			{Label: "前端组", Key: "fe"},
 		}},
 	}
-	view := func(c *ui.Context) {
-		ant.Apply(c, ant.Light())
-		ant.TreeSelect(c, &selected, nodes, ant.Placeholder("选择部门"))
+	view := func() {
+		ant.Apply(ant.Light())
+		ant.TreeSelect(&selected, nodes, ant.Placeholder("选择部门"))
 	}
 	tt := ui.NewTester(view, 400, 240)
 	tt.Frame()
@@ -371,10 +373,10 @@ func TestCascaderTreeSelectThemes(t *testing.T) {
 			{Label: "浙江", Children: []ant.CascaderNode{{Label: "杭州"}}},
 		}
 		tree := []ant.TreeNode{{Label: "北京", Key: "bj"}}
-		view := func(c *ui.Context) {
-			ant.Apply(c, token)
-			ant.Cascader(c, &path, nodes)
-			ant.TreeSelect(c, &selected, tree, ant.Placeholder("选择节点"))
+		view := func() {
+			ant.Apply(token)
+			ant.Cascader(&path, nodes)
+			ant.TreeSelect(&selected, tree, ant.Placeholder("选择节点"))
 		}
 		tt := ui.NewTester(view, 640, 160)
 		tt.Frame()

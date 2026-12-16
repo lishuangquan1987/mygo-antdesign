@@ -6,6 +6,7 @@ package divider
 import (
 	_ "embed"
 
+	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 
 	"github.com/lishuangquan1987/mygo-antdesign/ant"
@@ -64,87 +65,89 @@ func Demo() samples.WidgetDemo {
 }
 
 // sample:horizontal
-func Horizontal(c *ui.Context) {
-	col := ui.Column(c).FillWidth()
+func Horizontal() {
+	col := ui.Column().Style(s.Width(s.Fill))
 	col.Children(func() {
-		ant.Paragraph(c, "Lorem ipsum dolor sit amet, consectetur adipiscing elit. Sed nonne merninisti licere mihi ista probare, quae sunt a te dicta? Refert tamen, quo modo.")
-		ant.Divider(c)
-		ant.Paragraph(c, "Lorem ipsum dolor sit amet, consectetur adipiscing elit. Sed nonne merninisti licere mihi ista probare, quae sunt a te dicta? Refert tamen, quo modo.")
-		ant.Divider(c, ant.DividerDashed())
-		ant.Paragraph(c, "Lorem ipsum dolor sit amet, consectetur adipiscing elit. Sed nonne merninisti licere mihi ista probare, quae sunt a te dicta? Refert tamen, quo modo.")
+		ant.Paragraph("Lorem ipsum dolor sit amet, consectetur adipiscing elit. Sed nonne merninisti licere mihi ista probare, quae sunt a te dicta? Refert tamen, quo modo.")
+		ant.Divider()
+		ant.Paragraph("Lorem ipsum dolor sit amet, consectetur adipiscing elit. Sed nonne merninisti licere mihi ista probare, quae sunt a te dicta? Refert tamen, quo modo.")
+		ant.Divider(ant.DividerDashed())
+		ant.Paragraph("Lorem ipsum dolor sit amet, consectetur adipiscing elit. Sed nonne merninisti licere mihi ista probare, quae sunt a te dicta? Refert tamen, quo modo.")
 	})
 }
 
 // /sample
 
 // sample:text
-func WithTextDemo(c *ui.Context) {
-	col := ui.Column(c).FillWidth()
+func WithTextDemo() {
+	col := ui.Column().Style(s.Width(s.Fill))
 	col.Children(func() {
-		ant.Divider(c, ant.DividerText("居中文字（默认）"), ant.DividerTextCenter())
-		ant.Paragraph(c, "Lorem ipsum dolor sit amet, consectetur adipiscing elit.")
-		ant.Divider(c, ant.DividerText("靠左文字"), ant.DividerTextLeft())
-		ant.Paragraph(c, "Lorem ipsum dolor sit amet, consectetur adipiscing elit.")
-		ant.Divider(c, ant.DividerText("靠右文字"), ant.DividerTextRight())
-		ant.Paragraph(c, "Lorem ipsum dolor sit amet, consectetur adipiscing elit.")
+		ant.Divider(ant.DividerText("居中文字（默认）"), ant.DividerTextCenter())
+		ant.Paragraph("Lorem ipsum dolor sit amet, consectetur adipiscing elit.")
+		ant.Divider(ant.DividerText("靠左文字"), ant.DividerTextLeft())
+		ant.Paragraph("Lorem ipsum dolor sit amet, consectetur adipiscing elit.")
+		ant.Divider(ant.DividerText("靠右文字"), ant.DividerTextRight())
+		ant.Paragraph("Lorem ipsum dolor sit amet, consectetur adipiscing elit.")
 	})
 }
 
 // /sample
 
 // sample:size
-func SizeDemo(c *ui.Context) {
-	col := ui.Column(c).FillWidth()
+func SizeDemo() {
+	col := ui.Column().Style(s.Width(s.Fill))
 	col.Children(func() {
-		ant.Paragraph(c, "小间距（上）")
-		ant.Divider(c, ant.DividerSize(ant.Small))
-		ant.Paragraph(c, "中间距（上）")
-		ant.Divider(c, ant.DividerSize(ant.Middle))
-		ant.Paragraph(c, "大间距（上，默认）")
-		ant.Divider(c)
-		ant.Paragraph(c, "Lorem ipsum dolor sit amet.")
+		ant.Paragraph("小间距（上）")
+		ant.Divider(ant.DividerSize(ant.Small))
+		ant.Paragraph("中间距（上）")
+		ant.Divider(ant.DividerSize(ant.Middle))
+		ant.Paragraph("大间距（上，默认）")
+		ant.Divider()
+		ant.Paragraph("Lorem ipsum dolor sit amet.")
 	})
 }
 
 // /sample
 
 // sample:plain
-func PlainDemo(c *ui.Context) {
-	col := ui.Column(c).FillWidth()
+func PlainDemo() {
+	col := ui.Column().Style(s.Width(s.Fill))
 	col.Children(func() {
-		ant.Divider(c, ant.DividerText("正文样式"), ant.DividerPlain())
-		ant.Paragraph(c, "Lorem ipsum dolor sit amet, consectetur adipiscing elit.")
-		ant.Divider(c, ant.DividerText("靠左正文"), ant.DividerTextLeft(), ant.DividerPlain())
-		ant.Paragraph(c, "Lorem ipsum dolor sit amet, consectetur adipiscing elit.")
-		ant.Divider(c, ant.DividerText("靠右正文"), ant.DividerTextRight(), ant.DividerPlain())
-		ant.Paragraph(c, "Lorem ipsum dolor sit amet, consectetur adipiscing elit.")
+		ant.Divider(ant.DividerText("正文样式"), ant.DividerPlain())
+		ant.Paragraph("Lorem ipsum dolor sit amet, consectetur adipiscing elit.")
+		ant.Divider(ant.DividerText("靠左正文"), ant.DividerTextLeft(), ant.DividerPlain())
+		ant.Paragraph("Lorem ipsum dolor sit amet, consectetur adipiscing elit.")
+		ant.Divider(ant.DividerText("靠右正文"), ant.DividerTextRight(), ant.DividerPlain())
+		ant.Paragraph("Lorem ipsum dolor sit amet, consectetur adipiscing elit.")
 	})
 }
 
 // /sample
 
 // sample:vertical
-func Vertical(c *ui.Context) {
+func Vertical() {
+	c := ui.Current()
 	t := c.Theme()
-	row := ui.Row(c).Gap(t.Space(1)).AlignItems(ui.Center)
+	// TODO(mygo 1.0): .Gap(t.Space(1)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+	row := ui.Row().Style(s.Gap(t.Space(1)), s.Align(s.Center))
 	row.Children(func() {
-		ant.Button(c, "新增", ant.ButtonText())
-		ant.VerticalDivider(c)
-		ant.Button(c, "编辑", ant.ButtonText())
-		ant.VerticalDivider(c, ant.DividerDashed())
-		ant.Button(c, "删除", ant.ButtonText(), ant.Danger())
+		ant.Button("新增", ant.ButtonText())
+		ant.VerticalDivider()
+		ant.Button("编辑", ant.ButtonText())
+		ant.VerticalDivider(ant.DividerDashed())
+		ant.Button("删除", ant.ButtonText(), ant.Danger())
 	})
 }
 
 // /sample
 
 // sample:variant
-func Variant(c *ui.Context) {
-	col := ui.Column(c).FillWidth()
+func Variant() {
+	col := ui.Column().Style(s.Width(s.Fill))
 	col.Children(func() {
-		ant.Divider(c, ant.DividerText("实线 Solid"))
-		ant.Divider(c, ant.DividerText("点线 Dotted"), ant.DividerDotted())
-		ant.Divider(c, ant.DividerText("虚线 Dashed"), ant.DividerDashed())
+		ant.Divider(ant.DividerText("实线 Solid"))
+		ant.Divider(ant.DividerText("点线 Dotted"), ant.DividerDotted())
+		ant.Divider(ant.DividerText("虚线 Dashed"), ant.DividerDashed())
 	})
 }
 

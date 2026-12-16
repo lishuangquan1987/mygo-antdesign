@@ -3,6 +3,7 @@ package ant_test
 import (
 	"testing"
 
+	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 
 	"github.com/lishuangquan1987/mygo-antdesign/ant"
@@ -10,16 +11,16 @@ import (
 
 func TestTagVariants(t *testing.T) {
 	closed := 0
-	view := func(c *ui.Context) {
-		ant.Apply(c, ant.Light())
-		row := ui.Row(c).Gap(8).Wrap()
+	view := func() {
+		ant.Apply(ant.Light())
+		row := ui.Row().Style(s.Gap(8), s.Wrap(true))
 		row.Children(func() {
-			ant.Tag(c, "默认")
-			ant.Tag(c, "成功", ant.TagSuccess())
-			ant.Tag(c, "警告", ant.TagWarning())
-			ant.Tag(c, "错误", ant.TagError())
-			ant.Tag(c, "品牌", ant.TagPrimary())
-			ant.Tag(c, "可关闭", ant.TagClosable(), ant.TagOnClose(func() { closed++ }))
+			ant.Tag("默认")
+			ant.Tag("成功", ant.TagSuccess())
+			ant.Tag("警告", ant.TagWarning())
+			ant.Tag("错误", ant.TagError())
+			ant.Tag("品牌", ant.TagPrimary())
+			ant.Tag("可关闭", ant.TagClosable(), ant.TagOnClose(func() { closed++ }))
 		})
 	}
 	tt := ui.NewTester(view, 480, 160)
@@ -38,14 +39,14 @@ func TestTagVariants(t *testing.T) {
 }
 
 func TestBadgeAndAvatar(t *testing.T) {
-	view := func(c *ui.Context) {
-		ant.Apply(c, ant.Light())
-		row := ui.Row(c).Gap(16).AlignItems(ui.Center)
+	view := func() {
+		ant.Apply(ant.Light())
+		row := ui.Row().Style(s.Gap(16), s.Align(s.Center))
 		row.Children(func() {
-			ant.Badge(c, 5, func() { ant.Button(c, "消息") })
-			ant.Badge(c, 120, func() { ant.Button(c, "通知") })
-			ant.BadgeDot(c, func() { ant.Avatar(c, "李") })
-			ant.Avatar(c, "Wang")
+			ant.Badge(5, func() { ant.Button("消息") })
+			ant.Badge(120, func() { ant.Button("通知") })
+			ant.BadgeDot(func() { ant.Avatar("李") })
+			ant.Avatar("Wang")
 		})
 	}
 	tt := ui.NewTester(view, 480, 160)
@@ -59,19 +60,19 @@ func TestBadgeAndAvatar(t *testing.T) {
 }
 
 func TestCardLayout(t *testing.T) {
-	view := func(c *ui.Context) {
-		ant.Apply(c, ant.Light())
-		ant.Card(c, "卡片标题",
+	view := func() {
+		ant.Apply(ant.Light())
+		ant.Card("卡片标题",
 			func() {
-				ant.Paragraph(c, "卡片内容第一行")
-				ant.Paragraph(c, "卡片内容第二行", ant.TextSecondary())
+				ant.Paragraph("卡片内容第一行")
+				ant.Paragraph("卡片内容第二行", ant.TextSecondary())
 			},
 			ant.CardExtra(func() {
-				ant.Button(c, "更多", ant.ButtonText())
+				ant.Button("更多", ant.ButtonText())
 			}),
 			ant.CardActions(func() {
-				ant.Button(c, "取消")
-				ant.Button(c, "确定", ant.Primary())
+				ant.Button("取消")
+				ant.Button("确定", ant.Primary())
 			}))
 	}
 	tt := ui.NewTester(view, 400, 260)
@@ -88,18 +89,18 @@ func TestDisplayFollowsThemeAndDensity(t *testing.T) {
 		ant.Light(),
 		ant.Dark(),
 		ant.Light(ant.WithDensity(ant.Compact)),
-		ant.Dark(ant.WithDensity(ant.Compact), ant.WithPrimary(ui.Hex("#7c3aed"))),
+		ant.Dark(ant.WithDensity(ant.Compact), ant.WithPrimary(s.Hex("#7c3aed"))),
 	} {
 		token := tk
-		view := func(c *ui.Context) {
-			ant.Apply(c, token)
-			col := ui.Column(c).Gap(8)
+		view := func() {
+			ant.Apply(token)
+			col := ui.Column().Style(s.Gap(8))
 			col.Children(func() {
-				ant.Tag(c, "标签", ant.TagPrimary())
-				ant.Tag(c, "青色", ant.TagCyan())
-				ant.Tag(c, "金色", ant.TagGold())
-				ant.Badge(c, 3, func() { ant.Avatar(c, "王") })
-				ant.Card(c, "标题", func() { ant.Paragraph(c, "内容") })
+				ant.Tag("标签", ant.TagPrimary())
+				ant.Tag("青色", ant.TagCyan())
+				ant.Tag("金色", ant.TagGold())
+				ant.Badge(3, func() { ant.Avatar("王") })
+				ant.Card("标题", func() { ant.Paragraph("内容") })
 			})
 		}
 		tt := ui.NewTester(view, 360, 320)

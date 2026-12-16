@@ -39,9 +39,9 @@ func TestDemoViewsRender(t *testing.T) {
 	d := button.Demo()
 	for _, s := range d.Samples {
 		v := s.View
-		tt := ui.NewTester(func(c *ui.Context) {
-			ant.Apply(c, ant.Light())
-			v(c)
+		tt := ui.NewTester(func() {
+			ant.Apply(ant.Light())
+			v()
 		}, 480, 160)
 		tt.Frame()
 		if tt.FramePending() {
@@ -54,9 +54,9 @@ func TestDemoInteractive(t *testing.T) {
 	// 基础用法示例应可交互：点击「保存」出现「已保存」。
 	d := button.Demo()
 	basic := d.Samples[0]
-	tt := ui.NewTester(func(c *ui.Context) {
-		ant.Apply(c, ant.Light())
-		basic.View(c)
+	tt := ui.NewTester(func() {
+		ant.Apply(ant.Light())
+		basic.View()
 	}, 320, 120)
 	if err := tt.Click("保存"); err != nil {
 		t.Fatalf("点击失败: %v", err)

@@ -12,17 +12,17 @@ import (
 // 指定 MessageKey / NotifyKey 时原样返回；未指定时自动分配的 key 非空且互不相同。
 func TestMessageNotifyReturnKey(t *testing.T) {
 	var a, b, keyed, notify string
-	view := func(c *ui.Context) {
-		ant.Apply(c, ant.Light())
-		a = ant.Message(c, "一", ant.MessageDuration(0))
-		b = ant.Message(c, "二", ant.MessageDuration(0))
-		keyed = ant.Message(c, "三", ant.MessageKey("upload"), ant.MessageDuration(0))
-		notify = ant.Notify(c, "标题", ant.NotifyDescription("描述"), ant.NotifyKey("deploy"), ant.NotifyDuration(0))
+	view := func() {
+		ant.Apply(ant.Light())
+		a = ant.Message("一", ant.MessageDuration(0))
+		b = ant.Message("二", ant.MessageDuration(0))
+		keyed = ant.Message("三", ant.MessageKey("upload"), ant.MessageDuration(0))
+		notify = ant.Notify("标题", ant.NotifyDescription("描述"), ant.NotifyKey("deploy"), ant.NotifyDuration(0))
 
-		ant.MessageDismiss(c, a)
-		ant.MessageDismiss(c, "no-such-key") // 不存在的 key 不应 panic
-		ant.MessageDismiss(c, "")            // 空串 = 关闭全部
-		ant.MessageDismissAll(c)
+		ant.MessageDismiss(a)
+		ant.MessageDismiss("no-such-key") // 不存在的 key 不应 panic
+		ant.MessageDismiss("")            // 空串 = 关闭全部
+		ant.MessageDismissAll()
 	}
 	tt := ui.NewTester(view, 720, 480)
 	tt.Frame()
@@ -46,9 +46,9 @@ func TestMessageNotifyReturnKey(t *testing.T) {
 // toast 外观，若只画 Title，ant.Notify(c, title, NotifyDescription(...), NotifyAction(...))
 // 的 description / action 会被静默丢弃。
 func TestNotifyRendersDescriptionAndAction(t *testing.T) {
-	view := func(c *ui.Context) {
-		ant.Apply(c, ant.Light())
-		ant.Notify(c, "部署完成", ant.NotifyDescription("v1.0.0 已上线"), ant.NotifyAction("查看日志", func() {}), ant.NotifyDuration(0))
+	view := func() {
+		ant.Apply(ant.Light())
+		ant.Notify("部署完成", ant.NotifyDescription("v1.0.0 已上线"), ant.NotifyAction("查看日志", func() {}), ant.NotifyDuration(0))
 	}
 	tt := ui.NewTester(view, 720, 480)
 	tt.Frame()
@@ -68,9 +68,9 @@ func TestTourInternalCurrent(t *testing.T) {
 		{Title: "一", Description: "d1"},
 		{Title: "二", Description: "d2"},
 	}
-	view := func(c *ui.Context) {
-		ant.Apply(c, ant.Light())
-		ant.Tour(c, &open, steps)
+	view := func() {
+		ant.Apply(ant.Light())
+		ant.Tour(&open, steps)
 	}
 	tt := ui.NewTester(view, 720, 480)
 	tt.Frame()

@@ -13,10 +13,10 @@ import (
 func TestAccessibilityRoles(t *testing.T) {
 	on := true
 	page := 1
-	view := func(c *ui.Context) {
-		ant.Apply(c, ant.Light())
-		ant.Switch(c, &on)
-		ant.Pagination(c, &page, 42, ant.PaginationQuickJumper())
+	view := func() {
+		ant.Apply(ant.Light())
+		ant.Switch(&on)
+		ant.Pagination(&page, 42, ant.PaginationQuickJumper())
 	}
 	tt := ui.NewTester(view, 640, 200)
 	tt.Frame()

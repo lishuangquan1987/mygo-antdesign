@@ -3,6 +3,7 @@ package ant_test
 import (
 	"testing"
 
+	"github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 
 	"github.com/lishuangquan1987/mygo-antdesign/ant"
@@ -16,130 +17,133 @@ import (
 func TestOptionsSmoke(t *testing.T) {
 	cases := []struct {
 		name string
-		view func(*ui.Context)
+		view func()
 	}{
-		{"button-color-variant", func(c *ui.Context) {
-			ant.Apply(c, ant.Light())
-			ant.Button(c, "紫", ant.ButtonColor(ant.ColorPurple), ant.ButtonVariant(ant.VariantOutlined))
-			ant.Button(c, "块", ant.Block())
+		{"button-color-variant", func() {
+			ant.Apply(ant.Light())
+			ant.Button("紫", ant.ButtonColor(ant.ColorPurple), ant.ButtonVariant(ant.VariantOutlined))
+			ant.Button("块", ant.Block())
 		}},
-		{"tag-magenta", func(c *ui.Context) {
-			ant.Apply(c, ant.Light())
-			ant.Tag(c, "新品", ant.TagMagenta())
+		{"tag-magenta", func() {
+			ant.Apply(ant.Light())
+			ant.Tag("新品", ant.TagMagenta())
 		}},
-		{"card-variants", func(c *ui.Context) {
-			ant.Apply(c, ant.Light())
-			ant.Card(c, "卡片", func() { ui.Text(c, "内容") },
+		{"card-variants", func() {
+			ant.Apply(ant.Light())
+			ant.Card("卡片", func() { ui.Text("内容") },
 				ant.CardBordered(false), ant.CardHoverable(), ant.CardSize(ant.Small))
 		}},
-		{"alert-options", func(c *ui.Context) {
-			ant.Apply(c, ant.Light())
-			ant.Alert(c, "提示条", ant.AlertBanner(), ant.AlertShowIcon(true), ant.AlertDescription("说明文字"))
+		{"alert-options", func() {
+			ant.Apply(ant.Light())
+			ant.Alert("提示条", ant.AlertBanner(), ant.AlertShowIcon(true), ant.AlertDescription("说明文字"))
 		}},
-		{"collapse-ghost", func(c *ui.Context) {
-			ant.Apply(c, ant.Light())
-			ant.Collapse(c, []ant.CollapseItem{{Key: "k", Header: "分组", Content: func() {
-				ui.Text(c, "内容")
+		{"collapse-ghost", func() {
+			ant.Apply(ant.Light())
+			ant.Collapse([]ant.CollapseItem{{Key: "k", Header: "分组", Content: func() {
+				ui.Text("内容")
 			}}}, ant.CollapseGhost())
 		}},
-		{"empty-skeleton", func(c *ui.Context) {
-			ant.Apply(c, ant.Light())
-			ant.Empty(c, ant.EmptyImage(func() { ui.Text(c, "插图") }))
-			ant.Skeleton(c, ant.SkeletonRows(3), ant.SkeletonTitle(false))
+		{"empty-skeleton", func() {
+			ant.Apply(ant.Light())
+			ant.Empty(ant.EmptyImage(func() { ui.Text("插图") }))
+			ant.Skeleton(ant.SkeletonRows(3), ant.SkeletonTitle(false))
 		}},
-		{"form-layouts", func(c *ui.Context) {
-			ant.Apply(c, ant.Light())
+		{"form-layouts", func() {
+			ant.Apply(ant.Light())
 			name := ""
-			ant.Form(c, func() {
-				ant.FormItem(c, "名称", func() { ant.TextInput(c, &name) })
+			ant.Form(func() {
+				ant.FormItem("名称", func() { ant.TextInput(&name) })
 			}, ant.FormLayout(ant.FormLayoutInline))
-			ant.Form(c, func() {
-				ant.FormItem(c, "名称", func() { ant.TextInput(c, &name) })
+			ant.Form(func() {
+				ant.FormItem("名称", func() { ant.TextInput(&name) })
 			}, ant.FormLayout(ant.FormLayoutHorizontal), ant.FormLabelWidth(80))
 		}},
-		{"input-options", func(c *ui.Context) {
-			ant.Apply(c, ant.Light())
+		{"input-options", func() {
+			ant.Apply(ant.Light())
 			v := "只读值"
-			ant.TextInput(c, &v, ant.InputReadOnly(), ant.InputMaxLength(12),
-				ant.InputPrefix(func() { ui.Text(c, "¥") }),
-				ant.InputSuffix(func() { ui.Text(c, "元") }))
-			ant.SearchInput(c, &v, ant.AllowClear())
+			ant.TextInput(&v, ant.InputReadOnly(), ant.InputMaxLength(12),
+				ant.InputPrefix(func() { ui.Text("¥") }),
+				ant.InputSuffix(func() { ui.Text("元") }))
+			ant.SearchInput(&v, ant.AllowClear())
 		}},
-		{"space-flex", func(c *ui.Context) {
-			ant.Apply(c, ant.Light())
-			ant.Space(c, ant.SpaceGap(3), ant.SpaceAlign(ui.Center)).Children(func() {
-				ui.Text(c, "甲")
-				ui.Text(c, "乙")
+		{"space-flex", func() {
+			ant.Apply(ant.Light())
+			ant.Space(ant.SpaceGap(3), ant.SpaceAlign(style.Center)).Children(func() {
+				ui.Text("甲")
+				ui.Text("乙")
 			})
-			ant.Flex(c, ant.FlexGrow(1)).Children(func() { ui.Text(c, "伸缩") })
+			ant.Flex(ant.FlexGrow(1)).Children(func() { ui.Text("伸缩") })
 		}},
-		{"list-selection", func(c *ui.Context) {
-			ant.Apply(c, ant.Light())
+		{"list-selection", func() {
+			ant.Apply(ant.Light())
+			// TODO(mygo 1.0): ui.ListState is gone: List takes items, a key and a row function; selection is a *ui.Signal[K] or a *ui.Set[K]
 			var st ui.ListState
-			ant.List(c, &st, 3, func(i int) { ui.Textf(c, "行 %d", i) },
+			// TODO(mygo 1.0): ui.Selection is gone: a multiple selection is a *ui.Set[K] (ui.NewSet[K]()) given to the collection's .SelectMany, one row a *ui.Signal[K] given to .Select
+			ant.List(&st, 3, func(i int) { ui.Textf("行 %d", i) },
 				ant.ListSelection(new(ui.Selection[int])))
 		}},
-		{"control-options", func(c *ui.Context) {
-			ant.Apply(c, ant.Light())
+		{"control-options", func() {
+			ant.Apply(ant.Light())
 			sel := ""
-			ant.Select(c, &sel, []string{"甲", "乙"},
+			ant.Select(&sel, []string{"甲", "乙"},
 				ant.Size(ant.Large), ant.AllowClear(),
 				ant.Invalid(true), ant.AriaLabel("选择项"))
 			v := 1.0
-			ant.Slider(c, &v, ant.NumberRange(0, 10), ant.NumberStep(2))
+			ant.Slider(&v, ant.NumberRange(0, 10), ant.NumberStep(2))
 		}},
-		{"progress-text", func(c *ui.Context) {
-			ant.Apply(c, ant.Light())
+		{"progress-text", func() {
+			ant.Apply(ant.Light())
 			// 文本默认显示；ProgressShowText 已删除（默认即显示）。
-			ant.Progress(c, 40)
-			ant.Progress(c, 60, ant.ProgressShowText(false))
+			ant.Progress(40)
+			ant.Progress(60, ant.ProgressShowText(false))
 		}},
-		{"tour-texts", func(c *ui.Context) {
-			ant.Apply(c, ant.Light())
+		{"tour-texts", func() {
+			ant.Apply(ant.Light())
 			open, cur := true, 0
-			ant.Tour(c, &open, []ant.TourStep{{Title: "第一步", Description: "说明"}},
+			ant.Tour(&open, []ant.TourStep{{Title: "第一步", Description: "说明"}},
 				ant.TourCurrent(&cur), ant.TourFinishText("知道了"), ant.TourSkipText("不用了"))
 		}},
-		{"float-anchor", func(c *ui.Context) {
-			ant.Apply(c, ant.Light())
-			ant.FloatButton(c, ant.FloatOnClick(func() {}), ant.FloatTooltip("帮助"), ant.FloatOffset(4, 4))
+		{"float-anchor", func() {
+			ant.Apply(ant.Light())
+			ant.FloatButton(ant.FloatOnClick(func() {}), ant.FloatTooltip("帮助"), ant.FloatOffset(4, 4))
 			active := "a"
-			ant.Anchor(c, &active, []ant.AnchorItem{{ID: "a", Label: "第一节"}},
+			ant.Anchor(&active, []ant.AnchorItem{{ID: "a", Label: "第一节"}},
 				ant.AnchorOnSelect(func(string) {}), ant.AnchorWidth(20))
 		}},
-		{"split-aliases", func(c *ui.Context) {
-			ant.Apply(c, ant.Light())
+		{"split-aliases", func() {
+			ant.Apply(ant.Light())
 			size := float32(50)
-			ant.Split(c, func() { ui.Text(c, "左") }, func() { ui.Text(c, "右") }, ant.SplitSizeDIP(&size))
-			ant.SplitVertical(c, func() { ui.Text(c, "上") }, func() { ui.Text(c, "下") }, ant.SplitSizeDIP(&size))
+			ant.Split(func() { ui.Text("左") }, func() { ui.Text("右") }, ant.SplitSizeDIP(&size))
+			ant.SplitVertical(func() { ui.Text("上") }, func() { ui.Text("下") }, ant.SplitSizeDIP(&size))
 		}},
-		{"mygo-aliases", func(c *ui.Context) {
-			ant.Apply(c, ant.Light())
+		{"mygo-aliases", func() {
+			ant.Apply(ant.Light())
 			s := ""
-			ant.Autocomplete(c, &s, []string{"北京"})
+			ant.Autocomplete(&s, []string{"北京"})
+			// TODO(mygo 1.0): this if runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
 			if svg, err := ui.ParseSVG([]byte(ant.Close)); err == nil {
-				ant.SVGIcon(c, svg)
+				ant.SVGIcon(svg)
 			}
 			var state ui.CheckState
-			ant.CheckboxState(c, &state, "全选")
-			col := ui.Hex("#1677ff")
-			ant.ColorPicker(c, &col)
-			ant.Scroll(c).Children(func() { ui.Text(c, "可滚动") })
-			ant.Message(c, "已保存", ant.MessageType(ant.StatusSuccess), ant.MessageDuration(0))
-			ant.Message(c, "失败", ant.MessageType(ant.StatusError))
-			ant.Notify(c, "标题", ant.NotifyDescription("描述"), ant.NotifyType(ant.StatusInfo), ant.NotifyDuration(0),
+			ant.CheckboxState(&state, "全选")
+			col := style.Hex("#1677ff")
+			ant.ColorPicker(&col)
+			ant.Scroll().Children(func() { ui.Text("可滚动") })
+			ant.Message("已保存", ant.MessageType(ant.StatusSuccess), ant.MessageDuration(0))
+			ant.Message("失败", ant.MessageType(ant.StatusError))
+			ant.Notify("标题", ant.NotifyDescription("描述"), ant.NotifyType(ant.StatusInfo), ant.NotifyDuration(0),
 				ant.NotifyAction("查看", func() {}))
 		}},
-		{"modal-texts", func(c *ui.Context) {
-			ant.Apply(c, ant.Light())
+		{"modal-texts", func() {
+			ant.Apply(ant.Light())
 			open := true
-			ant.Modal(c, &open, "标题", func() { ui.Text(c, "正文") },
+			ant.Modal(&open, "标题", func() { ui.Text("正文") },
 				ant.ModalOkText("好的"), ant.ModalCancelText("算了"), ant.ModalShowCancel(false))
 		}},
-		{"drawer-closable", func(c *ui.Context) {
-			ant.Apply(c, ant.Light())
+		{"drawer-closable", func() {
+			ant.Apply(ant.Light())
 			open := true
-			ant.Drawer(c, &open, "抽屉", func() { ui.Text(c, "内容") }, ant.DrawerClosable(false))
+			ant.Drawer(&open, "抽屉", func() { ui.Text("内容") }, ant.DrawerClosable(false))
 		}},
 	}
 	for _, tc := range cases {

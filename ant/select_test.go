@@ -4,6 +4,7 @@ import (
 	"strconv"
 	"testing"
 
+	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 
 	"github.com/lishuangquan1987/mygo-antdesign/ant"
@@ -11,9 +12,9 @@ import (
 
 func TestCheckboxToggleAndChange(t *testing.T) {
 	agree, fired := false, 0
-	view := func(c *ui.Context) {
-		ant.Apply(c, ant.Light())
-		ant.Checkbox(c, &agree, "同意协议", ant.OnChange(func() { fired++ }))
+	view := func() {
+		ant.Apply(ant.Light())
+		ant.Checkbox(&agree, "同意协议", ant.OnChange(func() { fired++ }))
 	}
 	tt := ui.NewTester(view, 320, 120)
 	tt.Frame()
@@ -38,9 +39,9 @@ func TestCheckboxToggleAndChange(t *testing.T) {
 
 func TestCheckboxDisabled(t *testing.T) {
 	agree, fired := false, 0
-	view := func(c *ui.Context) {
-		ant.Apply(c, ant.Light())
-		ant.Checkbox(c, &agree, "锁定", ant.Disabled(true), ant.OnChange(func() { fired++ }))
+	view := func() {
+		ant.Apply(ant.Light())
+		ant.Checkbox(&agree, "锁定", ant.Disabled(true), ant.OnChange(func() { fired++ }))
 	}
 	tt := ui.NewTester(view, 320, 120)
 	tt.Frame()
@@ -53,12 +54,12 @@ func TestCheckboxDisabled(t *testing.T) {
 
 func TestRadioGroupSelection(t *testing.T) {
 	size := "middle"
-	view := func(c *ui.Context) {
-		ant.Apply(c, ant.Light())
-		ant.RadioGroup(c, func() {
-			ant.Radio(c, &size, "small", "小")
-			ant.Radio(c, &size, "middle", "中")
-			ant.Radio(c, &size, "large", "大")
+	view := func() {
+		ant.Apply(ant.Light())
+		ant.RadioGroup(func() {
+			ant.Radio(&size, "small", "小")
+			ant.Radio(&size, "middle", "中")
+			ant.Radio(&size, "large", "大")
 		})
 	}
 	tt := ui.NewTester(view, 320, 160)
@@ -74,11 +75,11 @@ func TestRadioGroupSelection(t *testing.T) {
 
 func TestSwitchToggle(t *testing.T) {
 	on, fired := false, 0
-	view := func(c *ui.Context) {
-		ant.Apply(c, ant.Light())
+	view := func() {
+		ant.Apply(ant.Light())
 		// 固定内边距，让开关位置可预测（中心约 62, 51）。
-		ui.Column(c).Padding(40).Children(func() {
-			ant.Switch(c, &on, ant.OnChange(func() { fired++ }))
+		ui.Column().Style(s.Padding(40)).Children(func() {
+			ant.Switch(&on, ant.OnChange(func() { fired++ }))
 		})
 	}
 	tt := ui.NewTester(view, 200, 140)
@@ -95,12 +96,12 @@ func TestSwitchToggle(t *testing.T) {
 
 func TestRateAndSegmented(t *testing.T) {
 	score, tab, fired := 0, 1, 0
-	view := func(c *ui.Context) {
-		ant.Apply(c, ant.Light())
-		col := ui.Column(c).Gap(8)
+	view := func() {
+		ant.Apply(ant.Light())
+		col := ui.Column().Style(s.Gap(8))
 		col.Children(func() {
-			ant.Rating(c, &score, ant.OnChange(func() { fired++ }))
-			ant.Segmented(c, &tab, []string{"全部", "进行中", "已完成"})
+			ant.Rating(&score, ant.OnChange(func() { fired++ }))
+			ant.Segmented(&tab, []string{"全部", "进行中", "已完成"})
 		})
 	}
 	tt := ui.NewTester(view, 360, 160)
@@ -117,11 +118,11 @@ func TestRateAndSegmented(t *testing.T) {
 
 func TestSliderSetValue(t *testing.T) {
 	v, fired := 20.0, 0
-	view := func(c *ui.Context) {
-		ant.Apply(c, ant.Light())
+	view := func() {
+		ant.Apply(ant.Light())
 		// 固定内边距，滑轨从 x=40 延伸到 x=280，中心 y≈50。
-		ui.Column(c).Padding(40).Children(func() {
-			ant.Slider(c, &v, ant.OnChange(func() { fired++ })).FillWidth()
+		ui.Column().Style(s.Padding(40)).Children(func() {
+			ant.Slider(&v, ant.OnChange(func() { fired++ })).FillWidth()
 		})
 	}
 	tt := ui.NewTester(view, 320, 100)
@@ -136,10 +137,10 @@ func TestSliderSetValue(t *testing.T) {
 // TestSwitchLoading 加载中的开关不响应点击（antd loading 语义）。
 func TestSwitchLoading(t *testing.T) {
 	on, fired := false, 0
-	view := func(c *ui.Context) {
-		ant.Apply(c, ant.Light())
-		ui.Column(c).Padding(40).Children(func() {
-			ant.Switch(c, &on, ant.Loading(true), ant.OnChange(func() { fired++ }))
+	view := func() {
+		ant.Apply(ant.Light())
+		ui.Column().Style(s.Padding(40)).Children(func() {
+			ant.Switch(&on, ant.Loading(true), ant.OnChange(func() { fired++ }))
 		})
 	}
 	tt := ui.NewTester(view, 200, 140)
@@ -154,9 +155,9 @@ func TestSwitchLoading(t *testing.T) {
 // TestSliderMarksRenders 刻度标注文本出现在渲染帧中。
 func TestSliderMarksRenders(t *testing.T) {
 	v := 1.0
-	view := func(c *ui.Context) {
-		ant.Apply(c, ant.Light())
-		ant.Slider(c, &v, ant.NumberRange(0, 3), ant.SliderMarks(map[float64]string{
+	view := func() {
+		ant.Apply(ant.Light())
+		ant.Slider(&v, ant.NumberRange(0, 3), ant.SliderMarks(map[float64]string{
 			0: "低", 1: "中", 2: "高", 3: "极高",
 		})).FillWidth()
 	}
@@ -174,27 +175,27 @@ func TestSelectFollowsThemeAndDensity(t *testing.T) {
 		ant.Light(),
 		ant.Dark(),
 		ant.Light(ant.WithDensity(ant.Compact)),
-		ant.Dark(ant.WithDensity(ant.Compact), ant.WithPrimary(ui.Hex("#7c3aed"))),
+		ant.Dark(ant.WithDensity(ant.Compact), ant.WithPrimary(s.Hex("#7c3aed"))),
 	} {
 		token := tk
 		checked, on, score, tab := false, false, 0, 0
 		low, high := 10.0, 90.0
-		view := func(c *ui.Context) {
-			ant.Apply(c, token)
-			col := ui.Column(c).Gap(8)
+		view := func() {
+			ant.Apply(token)
+			col := ui.Column().Style(s.Gap(8))
 			col.Children(func() {
-				ant.Checkbox(c, &checked, "复选")
-				ant.CheckboxState(c, new(ui.CheckState), "全选")
-				ant.RadioGroup(c, func() {
-					ant.Radio(c, &tab, 0, "甲")
-					ant.Radio(c, &tab, 1, "乙")
+				ant.Checkbox(&checked, "复选")
+				ant.CheckboxState(new(ui.CheckState), "全选")
+				ant.RadioGroup(func() {
+					ant.Radio(&tab, 0, "甲")
+					ant.Radio(&tab, 1, "乙")
 				})
-				ant.Switch(c, &on)
-				ant.SwitchWithLabel(c, &on, "启用")
-				ant.Slider(c, &low)
-				ant.RangeSlider(c, &low, &high, ant.NumberRange(0, 100))
-				ant.Rating(c, &score)
-				ant.Segmented(c, &tab, []string{"一", "二"})
+				ant.Switch(&on)
+				ant.SwitchWithLabel(&on, "启用")
+				ant.Slider(&low)
+				ant.RangeSlider(&low, &high, ant.NumberRange(0, 100))
+				ant.Rating(&score)
+				ant.Segmented(&tab, []string{"一", "二"})
 			})
 		}
 		tt := ui.NewTester(view, 400, 400)
@@ -208,9 +209,9 @@ func TestSelectFollowsThemeAndDensity(t *testing.T) {
 func TestAutoCompleteFilters(t *testing.T) {
 	// 输入文本后候选按包含关系过滤（不区分大小写），自由文本保留。
 	city := "上"
-	view := func(c *ui.Context) {
-		ant.Apply(c, ant.Light())
-		ant.Autocomplete(c, &city, []string{"上海", "北京", "广州", "shanghai"})
+	view := func() {
+		ant.Apply(ant.Light())
+		ant.Autocomplete(&city, []string{"上海", "北京", "广州", "shanghai"})
 	}
 	tt := ui.NewTester(view, 320, 240)
 	tt.Frame()
@@ -236,9 +237,9 @@ func TestAutoCompleteFilters(t *testing.T) {
 // 的门控），点击前先把指针移到触发器上。
 func TestSelectAllowClearFiresOnChangeOnce(t *testing.T) {
 	city, fired := "北京", 0
-	view := func(c *ui.Context) {
-		ant.Apply(c, ant.Light())
-		ant.Select(c, &city, []string{"北京", "上海"}, ant.AllowClear(), ant.OnChange(func() { fired++ }))
+	view := func() {
+		ant.Apply(ant.Light())
+		ant.Select(&city, []string{"北京", "上海"}, ant.AllowClear(), ant.OnChange(func() { fired++ }))
 	}
 	tt := ui.NewTester(view, 320, 120)
 	tt.Frame()
@@ -263,9 +264,9 @@ func TestSelectAllowClearFiresOnChangeOnce(t *testing.T) {
 func TestSelectOfAllowClearResetsValue(t *testing.T) {
 	type env struct{ name string }
 	sel := env{"prod"}
-	view := func(c *ui.Context) {
-		ant.Apply(c, ant.Light())
-		ant.SelectOf(c, &sel, []ant.SelectItem[env]{
+	view := func() {
+		ant.Apply(ant.Light())
+		ant.SelectOf(&sel, []ant.SelectItem[env]{
 			{Label: "测试", Value: env{"test"}},
 			{Label: "生产", Value: env{"prod"}},
 		}, ant.AllowClear())
@@ -295,9 +296,9 @@ func BenchmarkSelect1k(b *testing.B) {
 		opts[i] = "选项-" + strconv.Itoa(i)
 	}
 	sel := "选项-0"
-	view := func(c *ui.Context) {
-		ant.Apply(c, ant.Light())
-		ant.Select(c, &sel, opts)
+	view := func() {
+		ant.Apply(ant.Light())
+		ant.Select(&sel, opts)
 	}
 	b.ReportAllocs()
 	for i := 0; i < b.N; i++ {
@@ -308,9 +309,9 @@ func BenchmarkSelect1k(b *testing.B) {
 
 func BenchmarkInput(b *testing.B) {
 	v := "性能基准文本"
-	view := func(c *ui.Context) {
-		ant.Apply(c, ant.Light())
-		ant.TextInput(c, &v, ant.Placeholder("输入"))
+	view := func() {
+		ant.Apply(ant.Light())
+		ant.TextInput(&v, ant.Placeholder("输入"))
 	}
 	b.ReportAllocs()
 	for i := 0; i < b.N; i++ {

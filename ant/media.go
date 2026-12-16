@@ -1,6 +1,7 @@
 package ant
 
 import (
+	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 
 	"github.com/lishuangquan1987/mygo-antdesign/internal"
@@ -31,7 +32,8 @@ func ImageMaxWidth(units float32) ImageOption {
 //
 //	ant.Image(c, img, ant.ImageWidth(40))
 //	ant.Image(c, svg, ant.ImageWidth(8), ant.ImagePreview(false))
-func Image(c *ui.Context, src ui.ImageSource, opts ...ImageOption) ui.Element {
+func Image(src ui.ImageSource, opts ...ImageOption) ui.Element {
+	c := ui.Current()
 	cfg := &imageConfig{preview: true, maxWidth: 200}
 	for _, o := range opts {
 		if o != nil {
@@ -40,77 +42,101 @@ func Image(c *ui.Context, src ui.ImageSource, opts ...ImageOption) ui.Element {
 	}
 	t := c.Theme()
 
-	host := ui.Column(c).AlignItems(ui.Start).Gap(t.Space(1))
+	// TODO(mygo 1.0): .Gap(t.Space(1)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+	host := ui.Column().Style(s.Align(s.Start), s.Gap(t.Space(1)))
+	// TODO(mygo 1.0): ui.Local is gone: make the state in the component with ui.NewSignal, and clean up with ui.OnCleanup
 	open := ui.Local(host, "ant.image.open", func() bool { return false })
 	host.Children(func() {
 		if cfg.preview {
-			box := ui.ButtonBase(c).Padding(0).Radius(t.Radius).Label(loc().PreviewLabel)
+			box := ui.ButtonBase().Style(s.Padding(0), s.Radius(t.Radius)).Label(loc().PreviewLabel)
 			box.Children(func() {
-				img := ui.Image(c, src)
+				img := ui.Image(src)
 				if cfg.width > 0 {
+					// TODO(mygo 1.0): .Width is an attribute now: put s.Width(…) in the element's Style, given a signal or a function of the state
 					img.Width(t.Space(cfg.width))
 				}
+				// TODO(mygo 1.0): .Radius is an attribute now: put s.Radius(…) in the element's Style, given a signal or a function of the state
 				img.Radius(t.Radius)
 			})
-			if box.Clicked() {
+			// TODO(mygo 1.0): this handler changes *open, which the view now reads once: keep it in a signal (ui.NewSignal) and give the elements showing it the signal or a function
+			box.OnClick(func() {
 				*open = true
-			}
+			})
 		} else {
-			img := ui.Image(c, src)
+			img := ui.Image(src)
 			if cfg.width > 0 {
+				// TODO(mygo 1.0): .Width is an attribute now: put s.Width(…) in the element's Style, given a signal or a function of the state
 				img.Width(t.Space(cfg.width))
 			}
+			// TODO(mygo 1.0): .Radius is an attribute now: put s.Radius(…) in the element's Style, given a signal or a function of the state
 			img.Radius(t.Radius)
 		}
 		// 预览：antd Image preview 是「全屏黑色遮罩 + 居中大图 + 底部工具条 +
 		// 右上角关闭」，没有白色面板。此前用 ui.Modal 会在图外裹一层白底
 		// 对话框，既不符合 antd，也看不出来是预览。
-		ui.DialogBase(c, open, func(backdrop, panel ui.Element) {
+		ui.DialogBase(open, func(backdrop, panel ui.Element) {
+			// TODO(mygo 1.0): .Background is an attribute now: put s.Background(…) in the element's Style, given a signal or a function of the state
 			backdrop.Background(internal.Mask())
-			panel.Background(internal.Transparent()).Padding(0).Gap(t.Space(3)).AlignItems(ui.Center)
+			// TODO(mygo 1.0): .AlignItems is an attribute now: put s.Align(…) in the element's Style, given a signal or a function of the state
+			// TODO(mygo 1.0): .Gap is an attribute now: put s.Gap(…) in the element's Style, given a signal or a function of the state
+			// TODO(mygo 1.0): .Padding is an attribute now: put s.Padding(…) in the element's Style, given a signal or a function of the state
+			// TODO(mygo 1.0): .Background is an attribute now: put s.Background(…) in the element's Style, given a signal or a function of the state
+			panel.Background(internal.Transparent()).Padding(0).Gap(t.Space(3)).AlignItems(s.Center)
 			// 缩放 / 旋转 / 重置。状态由 ui.Local 持有，关闭预览不重置（对齐 antd）。
 			zoom := ui.Local(host, "ant.image.zoom", func() float32 { return 1 })
 			rotate := ui.Local(host, "ant.image.rotate", func() float32 { return 0 })
 
 			// 关闭按钮固定在遮罩右上角（antd 的 closeIcon 位置）。
-			closeBtn := ui.ButtonBase(c).Size(t.Space(8), t.Space(8)).Radius(t.Space(4)).Center().Label(loc().Close)
-			closeBtn.AttachTo(backdrop, ui.AnchorTopRight, ui.AnchorTopRight)
+			// TODO(mygo 1.0): .Size(t.Space(8)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Width(func() … {…}), s.Height(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+			// TODO(mygo 1.0): .Radius(t.Space(4)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Radius(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+			closeBtn := ui.ButtonBase().Style(s.Width(t.Space(8)), s.Height(t.Space(8)), s.Radius(t.Space(4)), s.Align(s.Center), s.Justify(s.Center)).Label(loc().Close)
+			// TODO(mygo 1.0): .AttachTo is not in 1.0: see docs/ui/migration.md
+			closeBtn.AttachTo(backdrop, s.AnchorTopRight, s.AnchorTopRight)
+			// TODO(mygo 1.0): .Margin is an attribute now: put s.Margin(…) in the element's Style, given a signal or a function of the state
 			closeBtn.Margin(t.Space(4), t.Space(5), 0, 0)
+			// TODO(mygo 1.0): Hovered() is gone: style the hover with s.Hover(…), or follow it with .OnHover(func(in bool) { … })
 			if closeBtn.Hovered() {
+				// TODO(mygo 1.0): .Background is an attribute now: put s.Background(…) in the element's Style, given a signal or a function of the state
 				closeBtn.Background(internal.OnMaskHover())
 			}
 			closeBtn.Children(func() {
-				Icon(c, Close, IconSizeDIP(t.Space(3.5)), IconColor(internal.OnMask()))
+				Icon(Close, IconSizeDIP(t.Space(3.5)), IconColor(internal.OnMask()))
 			})
-			if closeBtn.Clicked() {
+			closeBtn.OnClick(func() {
 				*open = false
-			}
+			})
 
 			panel.Children(func() {
-				ui.Image(c, src).MaxWidth(t.Space(cfg.maxWidth)).MaxHeight(t.Space(150)).
+				// TODO(mygo 1.0): .MaxWidth(t.Space(cfg.maxWidth)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.MaxWidth(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+				// TODO(mygo 1.0): .MaxHeight(t.Space(150)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.MaxHeight(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+				// TODO(mygo 1.0): transforms are attributes in 1.0 (s.X, s.Y, s.Scale, s.Rotate…, or s.Pose(s.Transform{…})), animated with ui.Animate(…); ui.Transforms([]s.Transform{…}) composes them in the order given, as the calls did
+				ui.Image(src).Style(s.MaxWidth(t.Space(cfg.maxWidth)), s.MaxHeight(t.Space(150))).
 					Scale(*zoom, *zoom).Rotate(*rotate)
 			})
 
 			// 底部工具条：半透明黑底 + 白色图标（antd preview 的 toolbar 固定在
 			// 视口底部居中，不随图片大小浮动）。
-			tools := ui.Row(c).Gap(t.Space(1)).AlignItems(ui.Center).
-				Padding(t.Space(1), t.Space(2)).
-				Radius(t.Radius).Background(internal.Mask())
-			tools.AttachTo(backdrop, ui.AnchorBottom, ui.AnchorBottom)
+			// TODO(mygo 1.0): .Gap(t.Space(1)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+			// TODO(mygo 1.0): .Padding(t.Space(1)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Padding(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+			tools := ui.Row().Style(s.Gap(t.Space(1)), s.Align(s.Center), s.Padding(t.Space(1), t.Space(2)), s.Radius(t.Radius), s.Background(internal.Mask()))
+			tools.AttachTo(backdrop, s.AnchorBottom, s.AnchorBottom)
+			// TODO(mygo 1.0): .Margin is an attribute now: put s.Margin(…) in the element's Style, given a signal or a function of the state
 			tools.Margin(0, 0, t.Space(8), 0)
 			tools.Children(func() {
 				tool := func(svg string, label string, fn func()) {
-					btn := ui.ButtonBase(c).Size(t.Space(8), t.Space(8)).Radius(t.Radius).
-						Center().Label(label)
+					// TODO(mygo 1.0): .Size(t.Space(8)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Width(func() … {…}), s.Height(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+					btn := ui.ButtonBase().Style(s.Width(t.Space(8)), s.Height(t.Space(8)), s.Radius(t.Radius), s.Align(s.Center), s.Justify(s.Center)).Label(label)
 					btn.Children(func() {
-						Icon(c, svg, IconSizeDIP(t.Space(3.5)), IconColor(internal.OnMask()))
+						Icon(svg, IconSizeDIP(t.Space(3.5)), IconColor(internal.OnMask()))
 					})
+					// TODO(mygo 1.0): Hovered() is gone: style the hover with s.Hover(…), or follow it with .OnHover(func(in bool) { … })
 					if btn.Hovered() {
+						// TODO(mygo 1.0): .Background is an attribute now: put s.Background(…) in the element's Style, given a signal or a function of the state
 						btn.Background(internal.OnMaskHover())
 					}
-					if btn.Clicked() {
+					btn.OnClick(func() {
 						fn()
-					}
+					})
 				}
 				tool(Minus, loc().PreviewZoomOut, func() {
 					if z := *zoom - 0.25; z >= 0.25 {
@@ -123,17 +149,21 @@ func Image(c *ui.Context, src ui.ImageSource, opts ...ImageOption) ui.Element {
 					}
 				})
 				tool(Reload, loc().PreviewRotate, func() { *rotate += 90 })
-				reset := ui.ButtonBase(c).Height(t.Space(8)).Padding(0, t.Space(2)).
-					Radius(t.Radius).Center().Label(loc().PreviewReset)
+				// TODO(mygo 1.0): .Height(t.Space(8)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Height(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+				// TODO(mygo 1.0): .Padding(t.Space(2)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Padding(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+				reset := ui.ButtonBase().Style(s.Height(t.Space(8)), s.Padding(0, t.Space(2)), s.Radius(t.Radius), s.Align(s.Center), s.Justify(s.Center)).Label(loc().PreviewReset)
 				reset.Children(func() {
-					ui.Text(c, "1:1").TextColor(internal.OnMask()).FontSize(internal.ControlFont(t, internal.SizeSmall))
+					ui.Text("1:1").Style(s.TextColor(internal.OnMask()), s.FontSize(internal.ControlFont(t, internal.SizeSmall)))
 				})
+				// TODO(mygo 1.0): Hovered() is gone: style the hover with s.Hover(…), or follow it with .OnHover(func(in bool) { … })
 				if reset.Hovered() {
+					// TODO(mygo 1.0): .Background is an attribute now: put s.Background(…) in the element's Style, given a signal or a function of the state
 					reset.Background(internal.OnMaskHover())
 				}
-				if reset.Clicked() {
+				// TODO(mygo 1.0): this handler changes *zoom, *rotate, which the view now reads once: keep it in a signal (ui.NewSignal) and give the elements showing it the signal or a function
+				reset.OnClick(func() {
 					*zoom, *rotate = 1, 0
-				}
+				})
 			})
 		})
 	})
@@ -148,23 +178,29 @@ func Image(c *ui.Context, src ui.ImageSource, opts ...ImageOption) ui.Element {
 // Placeholder / AllowClear / OnClick 不生效：
 //
 //	ant.ColorPicker(c, &app.accent)
-func ColorPicker(c *ui.Context, color *ui.Color, opts ...ControlOption) ui.Element {
+func ColorPicker(color *s.Color, opts ...ControlOption) ui.Element {
+	c := ui.Current()
 	cfg := &controlConfig{}
 	applyOptions(cfg, opts)
 	t := c.Theme()
-	host := ui.Row(c).AlignItems(ui.Center)
+	host := ui.Row().Style(s.Align(s.Center))
+	// TODO(mygo 1.0): ui.Local is gone: make the state in the component with ui.NewSignal, and clean up with ui.OnCleanup
 	open := ui.Local(host, "ant.colorpicker.open", func() bool { return false })
 	var trig ui.Element
 	host.Children(func() {
 		size := internal.ControlHeight(t, cfg.size)
-		trig = ui.ButtonBase(c).Size(size, size).Center().Radius(t.Radius).
-			Border(1, controlBorder(t, cfg)).Background(t.Surface).Label(loc().ColorPickerLabel)
+		// TODO(mygo 1.0): .Size(size) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Width(func() … {…}), s.Height(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+		trig = ui.ButtonBase().Style(s.Width(size), s.Height(size), s.Align(s.Center), s.Justify(s.Center), s.Radius(t.Radius), s.BorderWidth(1), s.BorderColor(controlBorder(t, cfg)), s.Background(s.Palette.
+			Surface)).Label(loc().ColorPickerLabel)
 		if cfg.label != "" {
 			trig.Label(cfg.label)
 		}
+		// TODO(mygo 1.0): Hovered() is gone: style the hover with s.Hover(…), or follow it with .OnHover(func(in bool) { … })
 		if cfg.disabled {
+			// TODO(mygo 1.0): .Background is an attribute now: put s.Background(…) in the element's Style, given a signal or a function of the state
 			trig.Disabled(true).DimDisabled(false).Background(internal.FillDisabled(t))
 		} else if trig.Hovered() {
+			// TODO(mygo 1.0): .Border is an attribute now: put s.BorderWidth(…), s.BorderColor(…) in the element's Style, given a signal or a function of the state
 			trig.Border(1, inputStatusColor(t, cfg.inputStatus()))
 		}
 		trig.Children(func() {
@@ -172,19 +208,21 @@ func ColorPicker(c *ui.Context, color *ui.Color, opts ...ControlOption) ui.Eleme
 			if cfg.size == internal.SizeSmall {
 				inner = t.Space(4)
 			}
-			ui.Box(c).Size(inner, inner).Radius(internal.ControlRadius(t, Small)).
-				Background(*color).Border(1, internal.SplitColor(t))
+			// TODO(mygo 1.0): .Size(inner) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Width(func() … {…}), s.Height(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+			// TODO(mygo 1.0): .Background(*color) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Background(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+			ui.Box().Style(s.Width(inner), s.Height(inner), s.Radius(internal.ControlRadius(t, Small)), s.Background(*color), s.BorderWidth(1), s.BorderColor(internal.SplitColor(t)))
 		})
-		if trig.Clicked() {
+		// TODO(mygo 1.0): this handler changes *open, which the view now reads once: keep it in a signal (ui.NewSignal) and give the elements showing it the signal or a function
+		trig.OnClick(func() {
 			*open = !*open
-		}
+		})
 	})
 	if cfg.disabled {
 		*open = false
 	}
-	ui.PopoverBase(c, trig, open, func(panel ui.Element) {
+	ui.PopoverBase(trig, open, func(panel ui.Element) {
 		internal.PopupPanel(t, panel)
-		el := ui.ColorPicker(c, color)
+		el := ui.ColorPicker(color)
 		applyControl(el, cfg)
 	})
 	return host
@@ -192,7 +230,8 @@ func ColorPicker(c *ui.Context, color *ui.Color, opts ...ControlOption) ui.Eleme
 
 // ColorPanel 常驻的取色面板（antd ColorPicker 展开后的面板，不收起）。
 // 共享选项 Disabled / OnChange / AriaLabel 可用；其余不生效。
-func ColorPanel(c *ui.Context, color *ui.Color, opts ...ControlOption) ui.Element {
+func ColorPanel(color *s.Color, opts ...ControlOption) ui.Element {
+	c := ui.Current()
 	cfg := &controlConfig{}
 	for _, o := range opts {
 		if o != nil {
@@ -202,14 +241,15 @@ func ColorPanel(c *ui.Context, color *ui.Color, opts ...ControlOption) ui.Elemen
 	// 常驻色板套 antd 浮层面板：容器白底、12px 内边距、圆角、描边与阴影，
 	// 不直接铺在页面灰底上。
 	t := c.Theme()
-	host := ui.Row(c).AlignItems(ui.Start)
+	host := ui.Row().Style(s.Align(s.Start))
 	host.Children(func() {
-		panel := ui.Column(c).Padding(t.Space(3)).
-			Radius(t.Radius+t.Space(0.5)).
-			Background(t.Surface).Border(1, t.Border).
-			Shadow(0, 6, 16, 0, internal.PanelShadow(t))
+		// TODO(mygo 1.0): .Padding(t.Space(3)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Padding(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+		// TODO(mygo 1.0): .Radius(t.Radius + t.Space(0.5)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Radius(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+		panel := ui.Column().Style(s.Padding(t.Space(3)), s.Radius(t.Radius+t.Space(0.5)), s.Background(s.Palette.
+			Surface), s.BorderWidth(1), s.BorderColor(s.Palette.
+			Border), s.Shadow(s.BoxShadow{X: 0, Y: 6, Blur: 16, Spread: 0, Color: internal.PanelShadow(t)}))
 		panel.Children(func() {
-			el := ui.ColorPicker(c, color)
+			el := ui.ColorPicker(color)
 			// AriaLabel：godoc 一直声明可用，实现漏接（矩阵测试现在逐格验证）。
 			if cfg.label != "" {
 				el.Label(cfg.label)

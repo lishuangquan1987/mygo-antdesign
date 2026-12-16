@@ -5,6 +5,7 @@ import (
 	_ "embed"
 	"strconv"
 
+	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 
 	"github.com/lishuangquan1987/mygo-antdesign/ant"
@@ -312,29 +313,33 @@ func Demo() samples.WidgetDemo {
 }
 
 // sample:checkbox
-func CheckboxDemo(c *ui.Context) {
-	col := ui.Column(c).Gap(c.Theme().Space(1.5))
+func CheckboxDemo() {
+	c := ui.Current()
+	// TODO(mygo 1.0): .Gap(c.Theme().Space(1.5)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+	col := ui.Column().Style(s.Gap(c.Theme().Space(1.5)))
 	// 初始即展示三种状态：选中（协议）、禁用选中（隐私政策）、半选（全选）。
+	// TODO(mygo 1.0): ui.Local is gone: make the state in the component with ui.NewSignal, and clean up with ui.OnCleanup
 	agree := ui.Local(col, "ant.sample.select.agree", func() bool { return true })
 	all := ui.Local(col, "ant.sample.select.all", func() ui.CheckState { return ui.CheckMixed })
 	col.Children(func() {
-		ant.Checkbox(c, agree, "同意用户协议")
-		ant.Checkbox(c, agree, "同意隐私政策", ant.Disabled(true))
-		ant.CheckboxState(c, all, "全选（三态）")
+		ant.Checkbox(agree, "同意用户协议")
+		ant.Checkbox(agree, "同意隐私政策", ant.Disabled(true))
+		ant.CheckboxState(all, "全选（三态）")
 	})
 }
 
 // /sample
 
 // sample:radio
-func RadioDemo(c *ui.Context) {
-	col := ui.Column(c)
+func RadioDemo() {
+	col := ui.Column()
+	// TODO(mygo 1.0): ui.Local is gone: make the state in the component with ui.NewSignal, and clean up with ui.OnCleanup
 	size := ui.Local(col, "ant.sample.select.size", func() string { return "middle" })
 	col.Children(func() {
-		ant.RadioGroup(c, func() {
-			ant.Radio(c, size, "small", "小")
-			ant.Radio(c, size, "middle", "中")
-			ant.Radio(c, size, "large", "大")
+		ant.RadioGroup(func() {
+			ant.Radio(size, "small", "小")
+			ant.Radio(size, "middle", "中")
+			ant.Radio(size, "large", "大")
 		})
 	})
 }
@@ -342,60 +347,70 @@ func RadioDemo(c *ui.Context) {
 // /sample
 
 // sample:switch
-func SwitchDemo(c *ui.Context) {
+func SwitchDemo() {
 	// 上下两行：第一行裸开关、第二行带标签开关，两种形态各自独立状态
 	// （裸开关初始开启，演示页一眼能同时看到开启与关闭两态）。
-	col := ui.Column(c).FillWidth().Gap(c.Theme().Space(2))
+	c := ui.Current()
+	// TODO(mygo 1.0): .Gap(c.Theme().Space(2)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+	col := ui.Column().Style(s.Width(s.Fill), s.Gap(c.Theme().Space(2)))
+	// TODO(mygo 1.0): ui.Local is gone: make the state in the component with ui.NewSignal, and clean up with ui.OnCleanup
 	on := ui.Local(col, "ant.sample.switch.on", func() bool { return true })
 	save := ui.Local(col, "ant.sample.switch.save", func() bool { return false })
 	col.Children(func() {
-		row := ui.Row(c)
+		row := ui.Row()
 		row.Children(func() {
-			ant.Switch(c, on)
+			ant.Switch(on)
 		})
-		ant.SwitchWithLabel(c, save, "自动保存")
+		ant.SwitchWithLabel(save, "自动保存")
 	})
 }
 
 // /sample
 
 // sample:slider
-func SliderDemo(c *ui.Context) {
-	col := ui.Column(c).FillWidth().Gap(c.Theme().Space(3))
+func SliderDemo() {
+	c := ui.Current()
+	// TODO(mygo 1.0): .Gap(c.Theme().Space(3)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+	col := ui.Column().Style(s.Width(s.Fill), s.Gap(c.Theme().Space(3)))
+	// TODO(mygo 1.0): ui.Local is gone: make the state in the component with ui.NewSignal, and clean up with ui.OnCleanup
 	vol := ui.Local(col, "ant.sample.slider.vol", func() float64 { return 30 })
 	score := ui.Local(col, "ant.sample.slider.score", func() int { return 3 })
 	col.Children(func() {
-		ant.Slider(c, vol).FillWidth()
-		ant.Rating(c, score)
+		ant.Slider(vol).FillWidth()
+		ant.Rating(score)
 	})
 }
 
 // /sample
 
 // sample:segmented
-func SegmentedDemo(c *ui.Context) {
-	row := ui.Row(c)
+func SegmentedDemo() {
+	row := ui.Row()
+	// TODO(mygo 1.0): ui.Local is gone: make the state in the component with ui.NewSignal, and clean up with ui.OnCleanup
 	tab := ui.Local(row, "ant.sample.segmented.tab", func() int { return 0 })
 	row.Children(func() {
-		ant.Segmented(c, tab, []string{"全部", "进行中", "已完成"})
+		ant.Segmented(tab, []string{"全部", "进行中", "已完成"})
 	})
 }
 
 // /sample
 
 // sample:selectdemo
-func SelectDemo(c *ui.Context) {
-	col := ui.Column(c).FillWidth().Gap(c.Theme().Space(2))
+func SelectDemo() {
+	c := ui.Current()
+	// TODO(mygo 1.0): .Gap(c.Theme().Space(2)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+	col := ui.Column().Style(s.Width(s.Fill), s.Gap(c.Theme().Space(2)))
+	// TODO(mygo 1.0): ui.Local is gone: make the state in the component with ui.NewSignal, and clean up with ui.OnCleanup
 	city := ui.Local(col, "ant.sample.select.city", func() string { return "上海" })
 	cmd := ui.Local(col, "ant.sample.select.cmd", func() string { return "" })
 	col.Children(func() {
 		// OnChange 里读状态指针即是新值：这里用轻提示给出反馈。
-		ant.Select(c, city, []string{"北京", "上海", "广州", "深圳"}, ant.OnChange(func() {
-			ant.Message(c, "已选择 "+*city)
+		ant.Select(city, []string{"北京", "上海", "广州", "深圳"}, ant.OnChange(func() {
+			ant.Message("已选择 " + *city)
 		}))
-		ant.Combobox(c, cmd, []string{"重启服务", "重启网关", "重启集群"},
+		ant.Combobox(cmd, []string{"重启服务", "重启网关", "重启集群"},
 			ant.Placeholder("输入或选择命令"), ant.OnChange(func() {
-				ant.Message(c, "命令："+*cmd)
+				ant.Message("命令：" + *cmd)
 			}))
 	})
 }
@@ -403,17 +418,20 @@ func SelectDemo(c *ui.Context) {
 // /sample
 
 // sample:selectadvanced
-func SelectAdvancedDemo(c *ui.Context) {
-	col := ui.Column(c).FillWidth().Gap(c.Theme().Space(3))
+func SelectAdvancedDemo() {
+	c := ui.Current()
+	// TODO(mygo 1.0): .Gap(c.Theme().Space(3)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+	col := ui.Column().Style(s.Width(s.Fill), s.Gap(c.Theme().Space(3)))
 	cities := []string{"北京", "上海", "广州", "深圳", "杭州"}
+	// TODO(mygo 1.0): ui.Local is gone: make the state in the component with ui.NewSignal, and clean up with ui.OnCleanup
 	tags := ui.Local(col, "ant.sample.select.tags", func() []string { return []string{"北京", "上海"} })
 	city := ui.Local(col, "ant.sample.select.search", func() string { return "" })
 	col.Children(func() {
-		ant.SelectMulti(c, tags, cities, ant.OnChange(func() {
-			ant.Message(c, "已选 "+strconv.Itoa(len(*tags))+" 个城市")
+		ant.SelectMulti(tags, cities, ant.OnChange(func() {
+			ant.Message("已选 " + strconv.Itoa(len(*tags)) + " 个城市")
 		}))
-		ant.SelectSearch(c, city, cities, ant.OnChange(func() {
-			ant.Message(c, "搜索选择："+*city)
+		ant.SelectSearch(city, cities, ant.OnChange(func() {
+			ant.Message("搜索选择：" + *city)
 		}))
 	})
 }
@@ -421,17 +439,21 @@ func SelectAdvancedDemo(c *ui.Context) {
 // /sample
 
 // sample:toggle
-func ToggleDemo(c *ui.Context) {
+func ToggleDemo() {
 	// 不 FillWidth：预览宿主会把内容宽度居中，与同页其它示例一致。
-	host := ui.Column(c).Gap(c.Theme().Space(2))
+	c := ui.Current()
+	// TODO(mygo 1.0): .Gap(c.Theme().Space(2)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+	host := ui.Column().Style(s.Gap(c.Theme().Space(2)))
 	// 加粗初始按下：演示「保持按下」的选中态（antd Toggle 默认按下为浅灰底）。
+	// TODO(mygo 1.0): ui.Local is gone: make the state in the component with ui.NewSignal, and clean up with ui.OnCleanup
 	bold := ui.Local(host, "ant.sample.select.bold", func() bool { return true })
 	italic := ui.Local(host, "ant.sample.select.italic", func() bool { return false })
 	host.Children(func() {
-		row := ui.Row(c).Gap(c.Theme().Space(2)).AlignItems(ui.Center)
+		// TODO(mygo 1.0): .Gap(c.Theme().Space(2)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+		row := ui.Row().Style(s.Gap(c.Theme().Space(2)), s.Align(s.Center))
 		row.Children(func() {
-			ant.Toggle(c, bold, "B")
-			ant.Toggle(c, italic, "I")
+			ant.Toggle(bold, "B")
+			ant.Toggle(italic, "I")
 		})
 	})
 }
@@ -439,54 +461,66 @@ func ToggleDemo(c *ui.Context) {
 // /sample
 
 // sample:rangedouble
-func RangeDoubleDemo(c *ui.Context) {
-	host := ui.Column(c).FillWidth().Gap(c.Theme().Space(2))
+func RangeDoubleDemo() {
+	c := ui.Current()
+	// TODO(mygo 1.0): .Gap(c.Theme().Space(2)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+	host := ui.Column().Style(s.Width(s.Fill), s.Gap(c.Theme().Space(2)))
+	// TODO(mygo 1.0): ui.Local is gone: make the state in the component with ui.NewSignal, and clean up with ui.OnCleanup
 	lo := ui.Local(host, "ant.sample.select.rangelo", func() float64 { return 20 })
 	hi := ui.Local(host, "ant.sample.select.rangehi", func() float64 { return 80 })
 	host.Children(func() {
-		ant.RangeSlider(c, lo, hi, ant.NumberRange(0, 100))
-		ant.Paragraph(c, "双滑块范围选择", ant.TextSecondary())
+		ant.RangeSlider(lo, hi, ant.NumberRange(0, 100))
+		ant.Paragraph("双滑块范围选择", ant.TextSecondary())
 	})
 }
 
 // /sample
 
 // sample:togglegroup
-func ToggleGroupDemo(c *ui.Context) {
-	host := ui.Column(c).Gap(c.Theme().Space(2))
+func ToggleGroupDemo() {
+	c := ui.Current()
+	// TODO(mygo 1.0): .Gap(c.Theme().Space(2)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+	host := ui.Column().Style(s.Gap(c.Theme().Space(2)))
+	// TODO(mygo 1.0): ui.Local is gone: make the state in the component with ui.NewSignal, and clean up with ui.OnCleanup
 	align := ui.Local(host, "ant.sample.select.togglegroup", func() int { return 0 })
 	host.Children(func() {
-		ant.ToggleGroup(c, align, []string{"左", "中", "右"})
+		ant.ToggleGroup(align, []string{"左", "中", "右"})
 	})
 }
 
 // /sample
 
 // sample:radiobutton
-func RadioButtonDemo(c *ui.Context) {
-	col := ui.Column(c).Gap(c.Theme().Space(3))
+func RadioButtonDemo() {
+	c := ui.Current()
+	// TODO(mygo 1.0): .Gap(c.Theme().Space(3)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+	col := ui.Column().Style(s.Gap(c.Theme().Space(3)))
+	// TODO(mygo 1.0): ui.Local is gone: make the state in the component with ui.NewSignal, and clean up with ui.OnCleanup
 	pick := ui.Local(col, "ant.sample.select.rdbtn", func() int { return 1 })
 	col.Children(func() {
-		ant.ToggleGroup(c, pick, []string{"日", "周", "月"})
+		ant.ToggleGroup(pick, []string{"日", "周", "月"})
 	})
 }
 
 // /sample
 
 // sample:disabled
-func DisabledDemo(c *ui.Context) {
-	col := ui.Column(c).Gap(c.Theme().Space(2))
+func DisabledDemo() {
+	c := ui.Current()
+	// TODO(mygo 1.0): .Gap(c.Theme().Space(2)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+	col := ui.Column().Style(s.Gap(c.Theme().Space(2)))
+	// TODO(mygo 1.0): ui.Local is gone: make the state in the component with ui.NewSignal, and clean up with ui.OnCleanup
 	pick := ui.Local(col, "ant.sample.select.dis.pick", func() string { return "A" })
 	// 禁用组用独立选中值：与启用组共用一个 Local 时，选中 "A" 会让
 	// 「禁用选中」这一项永远处于未选态，示例就看不到「禁用 + 选中」外观。
 	pickDis := ui.Local(col, "ant.sample.select.dis.pickdis", func() string { return "C" })
 	col.Children(func() {
-		ant.RadioGroup(c, func() {
-			ant.Radio(c, pick, "A", "正常选项")
+		ant.RadioGroup(func() {
+			ant.Radio(pick, "A", "正常选项")
 		})
-		ant.RadioGroup(c, func() {
-			ant.Radio(c, pickDis, "C", "禁用选中", ant.Disabled(true))
-			ant.Radio(c, pickDis, "D", "禁用未选", ant.Disabled(true))
+		ant.RadioGroup(func() {
+			ant.Radio(pickDis, "C", "禁用选中", ant.Disabled(true))
+			ant.Radio(pickDis, "D", "禁用未选", ant.Disabled(true))
 		})
 	})
 }
@@ -494,36 +528,45 @@ func DisabledDemo(c *ui.Context) {
 // /sample
 
 // sample:switchdisabled
-func SwitchDisabledDemo(c *ui.Context) {
-	row := ui.Row(c).Gap(c.Theme().Space(4)).AlignItems(ui.Center)
+func SwitchDisabledDemo() {
+	c := ui.Current()
+	// TODO(mygo 1.0): .Gap(c.Theme().Space(4)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+	row := ui.Row().Style(s.Gap(c.Theme().Space(4)), s.Align(s.Center))
+	// TODO(mygo 1.0): ui.Local is gone: make the state in the component with ui.NewSignal, and clean up with ui.OnCleanup
 	on := ui.Local(row, "ant.sample.select.dis.on", func() bool { return true })
 	off := ui.Local(row, "ant.sample.select.dis.off", func() bool { return false })
 	row.Children(func() {
-		ant.Switch(c, on, ant.Disabled(true))
-		ant.Switch(c, off, ant.Disabled(true))
-		ant.SwitchWithLabel(c, on, "自动保存", ant.Disabled(true))
+		ant.Switch(on, ant.Disabled(true))
+		ant.Switch(off, ant.Disabled(true))
+		ant.SwitchWithLabel(on, "自动保存", ant.Disabled(true))
 	})
 }
 
 // /sample
 
 // sample:switchloading
-func SwitchLoadingDemo(c *ui.Context) {
-	row := ui.Row(c).Gap(c.Theme().Space(4)).AlignItems(ui.Center)
+func SwitchLoadingDemo() {
+	c := ui.Current()
+	// TODO(mygo 1.0): .Gap(c.Theme().Space(4)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+	row := ui.Row().Style(s.Gap(c.Theme().Space(4)), s.Align(s.Center))
+	// TODO(mygo 1.0): ui.Local is gone: make the state in the component with ui.NewSignal, and clean up with ui.OnCleanup
 	busy := ui.Local(row, "ant.sample.select.swload", func() bool { return true })
 	row.Children(func() {
-		ant.SwitchWithLabel(c, busy, "同步中…", ant.Loading(true))
+		ant.SwitchWithLabel(busy, "同步中…", ant.Loading(true))
 	})
 }
 
 // /sample
 
 // sample:slidermarks
-func SliderMarksDemo(c *ui.Context) {
-	col := ui.Column(c).FillWidth().Gap(c.Theme().Space(3))
+func SliderMarksDemo() {
+	c := ui.Current()
+	// TODO(mygo 1.0): .Gap(c.Theme().Space(3)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+	col := ui.Column().Style(s.Width(s.Fill), s.Gap(c.Theme().Space(3)))
+	// TODO(mygo 1.0): ui.Local is gone: make the state in the component with ui.NewSignal, and clean up with ui.OnCleanup
 	level := ui.Local(col, "ant.sample.select.marks", func() float64 { return 2 })
 	col.Children(func() {
-		ant.Slider(c, level, ant.NumberRange(0, 3), ant.SliderMarks(map[float64]string{
+		ant.Slider(level, ant.NumberRange(0, 3), ant.SliderMarks(map[float64]string{
 			0: "低", 1: "中", 2: "高", 3: "极高",
 		})).FillWidth()
 	})
@@ -532,64 +575,77 @@ func SliderMarksDemo(c *ui.Context) {
 // /sample
 
 // sample:sliderdisabled
-func SliderDisabledDemo(c *ui.Context) {
-	col := ui.Column(c).FillWidth().Gap(c.Theme().Space(3))
+func SliderDisabledDemo() {
+	c := ui.Current()
+	// TODO(mygo 1.0): .Gap(c.Theme().Space(3)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+	col := ui.Column().Style(s.Width(s.Fill), s.Gap(c.Theme().Space(3)))
+	// TODO(mygo 1.0): ui.Local is gone: make the state in the component with ui.NewSignal, and clean up with ui.OnCleanup
 	vol := ui.Local(col, "ant.sample.select.dis.vol", func() float64 { return 30 })
 	score := ui.Local(col, "ant.sample.select.dis.score", func() int { return 3 })
 	col.Children(func() {
-		ant.Slider(c, vol, ant.Disabled(true)).FillWidth()
-		ant.Rating(c, score, ant.Disabled(true))
+		ant.Slider(vol, ant.Disabled(true)).FillWidth()
+		ant.Rating(score, ant.Disabled(true))
 	})
 }
 
 // /sample
 
 // sample:segmenteddisabled
-func SegmentedDisabledDemo(c *ui.Context) {
-	row := ui.Row(c)
+func SegmentedDisabledDemo() {
+	row := ui.Row()
+	// TODO(mygo 1.0): ui.Local is gone: make the state in the component with ui.NewSignal, and clean up with ui.OnCleanup
 	tab := ui.Local(row, "ant.sample.select.dis.tab", func() int { return 1 })
 	row.Children(func() {
-		ant.Segmented(c, tab, []string{"全部", "进行中", "已完成"}, ant.Disabled(true))
+		ant.Segmented(tab, []string{"全部", "进行中", "已完成"}, ant.Disabled(true))
 	})
 }
 
 // /sample
 
 // sample:selectdisabled
-func SelectDisabledDemo(c *ui.Context) {
-	col := ui.Column(c).FillWidth().Gap(c.Theme().Space(2))
+func SelectDisabledDemo() {
+	c := ui.Current()
+	// TODO(mygo 1.0): .Gap(c.Theme().Space(2)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+	col := ui.Column().Style(s.Width(s.Fill), s.Gap(c.Theme().Space(2)))
+	// TODO(mygo 1.0): ui.Local is gone: make the state in the component with ui.NewSignal, and clean up with ui.OnCleanup
 	city := ui.Local(col, "ant.sample.select.dis.city", func() string { return "上海" })
 	cmd := ui.Local(col, "ant.sample.select.dis.cmd", func() string { return "" })
 	col.Children(func() {
-		ant.Select(c, city, []string{"北京", "上海", "广州", "深圳"}, ant.Disabled(true))
-		ant.Combobox(c, cmd, []string{"重启服务", "重启网关"}, ant.Disabled(true))
+		ant.Select(city, []string{"北京", "上海", "广州", "深圳"}, ant.Disabled(true))
+		ant.Combobox(cmd, []string{"重启服务", "重启网关"}, ant.Disabled(true))
 	})
 }
 
 // /sample
 
 // sample:checkboxdisabled
-func CheckboxDisabledDemo(c *ui.Context) {
-	col := ui.Column(c).Gap(c.Theme().Space(1.5))
+func CheckboxDisabledDemo() {
+	c := ui.Current()
+	// TODO(mygo 1.0): .Gap(c.Theme().Space(1.5)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+	col := ui.Column().Style(s.Gap(c.Theme().Space(1.5)))
+	// TODO(mygo 1.0): ui.Local is gone: make the state in the component with ui.NewSignal, and clean up with ui.OnCleanup
 	on := ui.Local(col, "ant.sample.select.dis.cb1", func() bool { return true })
 	off := ui.Local(col, "ant.sample.select.dis.cb2", func() bool { return false })
 	col.Children(func() {
-		ant.Checkbox(c, on, "已勾选（禁用）", ant.Disabled(true))
-		ant.Checkbox(c, off, "未勾选（禁用）", ant.Disabled(true))
+		ant.Checkbox(on, "已勾选（禁用）", ant.Disabled(true))
+		ant.Checkbox(off, "未勾选（禁用）", ant.Disabled(true))
 	})
 }
 
 // /sample
 
 // sample:checkboxgroup
-func CheckboxGroupDemo(c *ui.Context) {
-	col := ui.Column(c).Gap(c.Theme().Space(1.5))
+func CheckboxGroupDemo() {
+	c := ui.Current()
+	// TODO(mygo 1.0): .Gap(c.Theme().Space(1.5)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+	col := ui.Column().Style(s.Gap(c.Theme().Space(1.5)))
+	// TODO(mygo 1.0): ui.Local is gone: make the state in the component with ui.NewSignal, and clean up with ui.OnCleanup
 	a := ui.Local(col, "ant.sample.select.cg1", func() bool { return true })
 	b := ui.Local(col, "ant.sample.select.cg2", func() bool { return false })
 	col.Children(func() {
-		ant.CheckboxGroup(c, "通知方式", func() {
-			ant.Checkbox(c, a, "邮件")
-			ant.Checkbox(c, b, "短信")
+		ant.CheckboxGroup("通知方式", func() {
+			ant.Checkbox(a, "邮件")
+			ant.Checkbox(b, "短信")
 		})
 	})
 }
@@ -597,79 +653,89 @@ func CheckboxGroupDemo(c *ui.Context) {
 // /sample
 
 // sample:mentionsopts
-func MentionsOptsDemo(c *ui.Context) {
-	col := ui.Column(c).FillWidth()
+func MentionsOptsDemo() {
+	col := ui.Column().Style(s.Width(s.Fill))
+	// TODO(mygo 1.0): ui.Local is gone: make the state in the component with ui.NewSignal, and clean up with ui.OnCleanup
 	v := ui.Local(col, "ant.sample.select.mentions2", func() string { return "" })
 	col.Children(func() {
-		ant.Mentions(c, v, []string{"张三", "李四", "王五"}, ant.Placeholder("输入 @ 召唤成员"))
+		ant.Mentions(v, []string{"张三", "李四", "王五"}, ant.Placeholder("输入 @ 召唤成员"))
 	})
 }
 
 // /sample
 
 // sample:multidisabled
-func MultiDisabledDemo(c *ui.Context) {
-	col := ui.Column(c).FillWidth()
+func MultiDisabledDemo() {
+	col := ui.Column().Style(s.Width(s.Fill))
+	// TODO(mygo 1.0): ui.Local is gone: make the state in the component with ui.NewSignal, and clean up with ui.OnCleanup
 	tags := ui.Local(col, "ant.sample.select.mdis", func() []string { return []string{"北京", "上海"} })
 	col.Children(func() {
-		ant.SelectMulti(c, tags, []string{"北京", "上海", "广州", "深圳"}, ant.Disabled(true))
+		ant.SelectMulti(tags, []string{"北京", "上海", "广州", "深圳"}, ant.Disabled(true))
 	})
 }
 
 // /sample
 
 // sample:autosuggest
-func AutoSuggestDemo(c *ui.Context) {
-	col := ui.Column(c).FillWidth()
+func AutoSuggestDemo() {
+	col := ui.Column().Style(s.Width(s.Fill))
+	// TODO(mygo 1.0): ui.Local is gone: make the state in the component with ui.NewSignal, and clean up with ui.OnCleanup
 	v := ui.Local(col, "ant.sample.select.autosug", func() string { return "" })
 	col.Children(func() {
-		ant.Autocomplete(c, v, []string{"北京", "上海", "广州", "深圳"}, ant.Placeholder("输入城市名"))
+		ant.Autocomplete(v, []string{"北京", "上海", "广州", "深圳"}, ant.Placeholder("输入城市名"))
 	})
 }
 
 // /sample
 
 // sample:selectsearch2
-func SelectSearchDemo2(c *ui.Context) {
-	col := ui.Column(c).FillWidth()
+func SelectSearchDemo2() {
+	col := ui.Column().Style(s.Width(s.Fill))
+	// TODO(mygo 1.0): ui.Local is gone: make the state in the component with ui.NewSignal, and clean up with ui.OnCleanup
 	v := ui.Local(col, "ant.sample.select.ss2", func() string { return "" })
 	col.Children(func() {
-		ant.SelectSearch(c, v, []string{"北京", "上海", "广州", "深圳", "杭州", "成都"}, ant.Placeholder("输入关键字"))
+		ant.SelectSearch(v, []string{"北京", "上海", "广州", "深圳", "杭州", "成都"}, ant.Placeholder("输入关键字"))
 	})
 }
 
 // /sample
 
 // sample:switchlabel
-func SwitchLabelDemo(c *ui.Context) {
-	row := ui.Row(c).Gap(c.Theme().Space(4)).AlignItems(ui.Center)
+func SwitchLabelDemo() {
+	c := ui.Current()
+	// TODO(mygo 1.0): .Gap(c.Theme().Space(4)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+	row := ui.Row().Style(s.Gap(c.Theme().Space(4)), s.Align(s.Center))
+	// TODO(mygo 1.0): ui.Local is gone: make the state in the component with ui.NewSignal, and clean up with ui.OnCleanup
 	on := ui.Local(row, "ant.sample.select.swl1", func() bool { return true })
 	off := ui.Local(row, "ant.sample.select.swl2", func() bool { return false })
 	row.Children(func() {
-		ant.SwitchWithLabel(c, on, "已启用（禁用）", ant.Disabled(true))
-		ant.SwitchWithLabel(c, off, "已停用（禁用）", ant.Disabled(true))
+		ant.SwitchWithLabel(on, "已启用（禁用）", ant.Disabled(true))
+		ant.SwitchWithLabel(off, "已停用（禁用）", ant.Disabled(true))
 	})
 }
 
 // /sample
 
 // sample:switchchildren
-func SwitchChildrenDemo(c *ui.Context) {
-	col := ui.Column(c).FillWidth().Gap(c.Theme().Space(2))
+func SwitchChildrenDemo() {
+	c := ui.Current()
+	// TODO(mygo 1.0): .Gap(c.Theme().Space(2)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+	col := ui.Column().Style(s.Width(s.Fill), s.Gap(c.Theme().Space(2)))
+	// TODO(mygo 1.0): ui.Local is gone: make the state in the component with ui.NewSignal, and clean up with ui.OnCleanup
 	a := ui.Local(col, "ant.sample.select.swc1", func() bool { return true })
 	b := ui.Local(col, "ant.sample.select.swc2", func() bool { return false })
 	s1 := ui.Local(col, "ant.sample.select.swc3", func() bool { return true })
 	s2 := ui.Local(col, "ant.sample.select.swc4", func() bool { return false })
 	col.Children(func() {
 		// 轨道内文字（antd checkedChildren / unCheckedChildren）。
-		ant.Space(c, ant.SpaceGap(2)).Children(func() {
-			ant.Switch(c, a, ant.SwitchCheckedChildren("开"), ant.SwitchUncheckedChildren("关"))
-			ant.Switch(c, b, ant.SwitchCheckedChildren("开"), ant.SwitchUncheckedChildren("关"))
+		ant.Space(ant.SpaceGap(2)).Children(func() {
+			ant.Switch(a, ant.SwitchCheckedChildren("开"), ant.SwitchUncheckedChildren("关"))
+			ant.Switch(b, ant.SwitchCheckedChildren("开"), ant.SwitchUncheckedChildren("关"))
 		})
 		// 小号开关（antd size="small"）。
-		ant.Space(c, ant.SpaceGap(2)).Children(func() {
-			ant.Switch(c, s1, ant.Size(ant.Small))
-			ant.Switch(c, s2, ant.Size(ant.Small))
+		ant.Space(ant.SpaceGap(2)).Children(func() {
+			ant.Switch(s1, ant.Size(ant.Small))
+			ant.Switch(s2, ant.Size(ant.Small))
 		})
 	})
 }
@@ -677,61 +743,70 @@ func SwitchChildrenDemo(c *ui.Context) {
 // /sample
 
 // sample:rangeslider
-func RangeSliderDemo2(c *ui.Context) {
-	col := ui.Column(c).FillWidth().Gap(c.Theme().Space(1))
+func RangeSliderDemo2() {
+	c := ui.Current()
+	// TODO(mygo 1.0): .Gap(c.Theme().Space(1)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+	col := ui.Column().Style(s.Width(s.Fill), s.Gap(c.Theme().Space(1)))
+	// TODO(mygo 1.0): ui.Local is gone: make the state in the component with ui.NewSignal, and clean up with ui.OnCleanup
 	lo := ui.Local(col, "ant.sample.select.rslo", func() float64 { return 20 })
 	hi := ui.Local(col, "ant.sample.select.rshi", func() float64 { return 60 })
 	col.Children(func() {
 		// NumberStep 让两端按步长吸附，SliderMarks 在轨道下方标出刻度
 		// （步进吸附与刻度是两件事，需分别声明）。
-		ant.RangeSlider(c, lo, hi, ant.NumberRange(0, 100), ant.NumberStep(10),
+		ant.RangeSlider(lo, hi, ant.NumberRange(0, 100), ant.NumberStep(10),
 			ant.SliderMarks(map[float64]string{0: "0", 50: "50", 100: "100"})).FillWidth()
-		ui.Textf(c, "%v ~ %v", *lo, *hi).TextColor(c.Theme().TextMuted)
+		ui.Textf("%v ~ %v", *lo, *hi).Style(s.TextColor(s.Palette.TextMuted))
 	})
 }
 
 // /sample
 
 // sample:ratesix
-func RateSixDemo(c *ui.Context) {
+func RateSixDemo() {
 	// FillWidth 与评分页首个示例对齐（星级左对齐，不居中）。
-	col := ui.Column(c).FillWidth()
+	col := ui.Column().Style(s.Width(s.Fill))
+	// TODO(mygo 1.0): ui.Local is gone: make the state in the component with ui.NewSignal, and clean up with ui.OnCleanup
 	v := ui.Local(col, "ant.sample.select.rate6", func() int { return 4 })
 	col.Children(func() {
-		ant.Rating(c, v, ant.RatingMax(6))
+		ant.Rating(v, ant.RatingMax(6))
 	})
 }
 
 // /sample
 
 // sample:segmented4
-func Segmented4Demo(c *ui.Context) {
-	col := ui.Column(c)
+func Segmented4Demo() {
+	col := ui.Column()
+	// TODO(mygo 1.0): ui.Local is gone: make the state in the component with ui.NewSignal, and clean up with ui.OnCleanup
 	v := ui.Local(col, "ant.sample.select.seg4", func() int { return 2 })
 	col.Children(func() {
-		ant.Segmented(c, v, []string{"日", "周", "月", "年"})
+		ant.Segmented(v, []string{"日", "周", "月", "年"})
 	})
 }
 
 // /sample
 
 // sample:checkboxmixed
-func CheckboxMixedDemo(c *ui.Context) {
-	col := ui.Column(c).Gap(c.Theme().Space(1.5))
+func CheckboxMixedDemo() {
+	c := ui.Current()
+	// TODO(mygo 1.0): .Gap(c.Theme().Space(1.5)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+	col := ui.Column().Style(s.Gap(c.Theme().Space(1.5)))
+	// TODO(mygo 1.0): ui.Local is gone: make the state in the component with ui.NewSignal, and clean up with ui.OnCleanup
 	st := ui.Local(col, "ant.sample.select.mixed", func() ui.CheckState { return ui.CheckMixed })
 	col.Children(func() {
-		ant.CheckboxState(c, st, "半选（部分子项已选）")
+		ant.CheckboxState(st, "半选（部分子项已选）")
 	})
 }
 
 // /sample
 
 // sample:comboboxcustom
-func ComboboxCustomDemo(c *ui.Context) {
-	col := ui.Column(c).FillWidth()
+func ComboboxCustomDemo() {
+	col := ui.Column().Style(s.Width(s.Fill))
+	// TODO(mygo 1.0): ui.Local is gone: make the state in the component with ui.NewSignal, and clean up with ui.OnCleanup
 	v := ui.Local(col, "ant.sample.select.cbcustom", func() string { return "" })
 	col.Children(func() {
-		ant.Combobox(c, v, []string{"产品-研发", "产品-设计", "产品-运营"},
+		ant.Combobox(v, []string{"产品-研发", "产品-设计", "产品-运营"},
 			ant.Placeholder("选择业务线"), ant.AllowClear())
 	})
 }
@@ -739,114 +814,140 @@ func ComboboxCustomDemo(c *ui.Context) {
 // /sample
 
 // sample:selectsize
-func SelectSizeDemo(c *ui.Context) {
-	col := ui.Column(c).FillWidth().Gap(c.Theme().Space(2))
+func SelectSizeDemo() {
+	c := ui.Current()
+	// TODO(mygo 1.0): .Gap(c.Theme().Space(2)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+	col := ui.Column().Style(s.Width(s.Fill), s.Gap(c.Theme().Space(2)))
+	// TODO(mygo 1.0): ui.Local is gone: make the state in the component with ui.NewSignal, and clean up with ui.OnCleanup
 	a := ui.Local(col, "ant.sample.select.sz1", func() string { return "北京" })
 	b := ui.Local(col, "ant.sample.select.sz2", func() string { return "北京" })
 	d := ui.Local(col, "ant.sample.select.sz3", func() string { return "北京" })
 	opts := []string{"北京", "上海", "广州"}
 	col.Children(func() {
-		ant.Select(c, a, opts, ant.Size(ant.Small))
-		ant.Select(c, b, opts, ant.Size(ant.Middle))
-		ant.Select(c, d, opts, ant.Size(ant.Large))
+		ant.Select(a, opts, ant.Size(ant.Small))
+		ant.Select(b, opts, ant.Size(ant.Middle))
+		ant.Select(d, opts, ant.Size(ant.Large))
 	})
 }
 
 // /sample
 
 // sample:multisize
-func MultiSizeDemo(c *ui.Context) {
-	col := ui.Column(c).FillWidth().Gap(c.Theme().Space(2))
+func MultiSizeDemo() {
+	c := ui.Current()
+	// TODO(mygo 1.0): .Gap(c.Theme().Space(2)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+	col := ui.Column().Style(s.Width(s.Fill), s.Gap(c.Theme().Space(2)))
+	// TODO(mygo 1.0): ui.Local is gone: make the state in the component with ui.NewSignal, and clean up with ui.OnCleanup
 	tags := ui.Local(col, "ant.sample.select.msz", func() []string { return []string{"北京", "上海"} })
 	col.Children(func() {
-		ant.SelectMulti(c, tags, []string{"北京", "上海", "广州"}, ant.Size(ant.Small))
+		ant.SelectMulti(tags, []string{"北京", "上海", "广州"}, ant.Size(ant.Small))
 	})
 }
 
 // /sample
 
 // sample:segsize
-func SegSizeDemo(c *ui.Context) {
-	col := ui.Column(c).Gap(c.Theme().Space(2))
+func SegSizeDemo() {
+	c := ui.Current()
+	// TODO(mygo 1.0): .Gap(c.Theme().Space(2)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+	col := ui.Column().Style(s.Gap(c.Theme().Space(2)))
+	// TODO(mygo 1.0): ui.Local is gone: make the state in the component with ui.NewSignal, and clean up with ui.OnCleanup
 	a := ui.Local(col, "ant.sample.select.segsz1", func() int { return 0 })
 	b := ui.Local(col, "ant.sample.select.segsz2", func() int { return 0 })
 	col.Children(func() {
-		ant.Segmented(c, a, []string{"全部", "进行中"}, ant.Size(ant.Small))
-		ant.Segmented(c, b, []string{"全部", "进行中"}, ant.Size(ant.Large))
+		ant.Segmented(a, []string{"全部", "进行中"}, ant.Size(ant.Small))
+		ant.Segmented(b, []string{"全部", "进行中"}, ant.Size(ant.Large))
 	})
 }
 
 // /sample
 
 // sample:selectinvalid
-func SelectInvalidDemo(c *ui.Context) {
-	col := ui.Column(c).FillWidth().Gap(c.Theme().Space(1))
+func SelectInvalidDemo() {
+	c := ui.Current()
+	// TODO(mygo 1.0): .Gap(c.Theme().Space(1)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+	col := ui.Column().Style(s.Width(s.Fill), s.Gap(c.Theme().Space(1)))
+	// TODO(mygo 1.0): ui.Local is gone: make the state in the component with ui.NewSignal, and clean up with ui.OnCleanup
 	v := ui.Local(col, "ant.sample.select.invalid", func() string { return "" })
 	col.Children(func() {
-		ant.Select(c, v, []string{"北京", "上海"}, ant.Invalid(true), ant.Placeholder("请选择城市"))
-		ui.Text(c, "请选择一个城市").TextColor(c.Theme().Danger).FontSize(c.Theme().Rem(0.86))
+		ant.Select(v, []string{"北京", "上海"}, ant.Invalid(true), ant.Placeholder("请选择城市"))
+		// TODO(mygo 1.0): .FontSize(c.Theme().Rem(0.86)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.FontSize(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+		ui.Text("请选择一个城市").Style(s.TextColor(s.Palette.Danger), s.FontSize(c.Theme().Rem(0.86)))
 	})
 }
 
 // /sample
 
 // sample:maxcount
-func MaxCountDemo(c *ui.Context) {
-	col := ui.Column(c).FillWidth().Gap(c.Theme().Space(1))
+func MaxCountDemo() {
+	c := ui.Current()
+	// TODO(mygo 1.0): .Gap(c.Theme().Space(1)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+	col := ui.Column().Style(s.Width(s.Fill), s.Gap(c.Theme().Space(1)))
+	// TODO(mygo 1.0): ui.Local is gone: make the state in the component with ui.NewSignal, and clean up with ui.OnCleanup
 	tags := ui.Local(col, "ant.sample.select.maxcount", func() []string { return []string{"北京"} })
 	col.Children(func() {
-		ant.SelectMulti(c, tags, []string{"北京", "上海", "广州", "深圳"}, ant.SelectMultiMaxCount(2))
-		ui.Textf(c, "已选 %d / 2", len(*tags)).TextColor(c.Theme().TextMuted)
+		ant.SelectMulti(tags, []string{"北京", "上海", "广州", "深圳"}, ant.SelectMultiMaxCount(2))
+		ui.Textf("已选 %d / 2", len(*tags)).Style(s.TextColor(s.Palette.TextMuted))
 	})
 }
 
 // /sample
 
 // sample:selectgroup
-func SelectGroupDemo(c *ui.Context) {
-	col := ui.Column(c).FillWidth().Gap(c.Theme().Space(1))
+func SelectGroupDemo() {
+	c := ui.Current()
+	// TODO(mygo 1.0): .Gap(c.Theme().Space(1)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+	col := ui.Column().Style(s.Width(s.Fill), s.Gap(c.Theme().Space(1)))
+	// TODO(mygo 1.0): ui.Local is gone: make the state in the component with ui.NewSignal, and clean up with ui.OnCleanup
 	v := ui.Local(col, "ant.sample.select.group", func() string { return "上海" })
 	col.Children(func() {
-		ant.SelectGrouped(c, v, []ant.SelectGroup{
+		ant.SelectGrouped(v, []ant.SelectGroup{
 			{Label: "热门城市", Options: []string{"北京", "上海", "广州"}},
 			{Label: "其他城市", Options: []string{"杭州", "成都", "西安"}},
 		}, ant.Placeholder("选择城市"))
-		ui.Text(c, "展开后可见「热门城市 / 其他城市」两个分组标题").TextColor(c.Theme().TextMuted)
+		ui.Text("展开后可见「热门城市 / 其他城市」两个分组标题").Style(s.TextColor(s.Palette.TextMuted))
 	})
 }
 
 // /sample
 
 // sample:selectclear
-func SelectClearDemo(c *ui.Context) {
-	col := ui.Column(c).FillWidth().Gap(c.Theme().Space(1))
+func SelectClearDemo() {
+	c := ui.Current()
+	// TODO(mygo 1.0): .Gap(c.Theme().Space(1)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+	col := ui.Column().Style(s.Width(s.Fill), s.Gap(c.Theme().Space(1)))
+	// TODO(mygo 1.0): ui.Local is gone: make the state in the component with ui.NewSignal, and clean up with ui.OnCleanup
 	v := ui.Local(col, "ant.sample.select.clear", func() string { return "上海" })
 	col.Children(func() {
-		ant.Select(c, v, []string{"北京", "上海", "广州"}, ant.AllowClear())
-		ui.Text(c, "点击右侧 × 清空选择，箭头仍在右侧").TextColor(c.Theme().TextMuted)
+		ant.Select(v, []string{"北京", "上海", "广州"}, ant.AllowClear())
+		ui.Text("点击右侧 × 清空选择，箭头仍在右侧").Style(s.TextColor(s.Palette.TextMuted))
 	})
 }
 
 // /sample
 
 // sample:selectgroupclear
-func SelectGroupClearDemo(c *ui.Context) {
-	col := ui.Column(c).FillWidth().Gap(c.Theme().Space(1))
+func SelectGroupClearDemo() {
+	c := ui.Current()
+	// TODO(mygo 1.0): .Gap(c.Theme().Space(1)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+	col := ui.Column().Style(s.Width(s.Fill), s.Gap(c.Theme().Space(1)))
+	// TODO(mygo 1.0): ui.Local is gone: make the state in the component with ui.NewSignal, and clean up with ui.OnCleanup
 	v := ui.Local(col, "ant.sample.select.gclear", func() string { return "成都" })
 	col.Children(func() {
-		ant.SelectGrouped(c, v, []ant.SelectGroup{
+		ant.SelectGrouped(v, []ant.SelectGroup{
 			{Label: "热门", Options: []string{"北京", "上海", "广州"}},
 			{Label: "其他", Options: []string{"成都", "西安"}},
 		}, ant.AllowClear())
-		ui.Text(c, "分组候选 + 右侧 × 可清空").TextColor(c.Theme().TextMuted)
+		ui.Text("分组候选 + 右侧 × 可清空").Style(s.TextColor(s.Palette.TextMuted))
 	})
 }
 
 // /sample
 
 // sample:selectof
-func SelectOfDemo(c *ui.Context) {
+func SelectOfDemo() {
 	// 值与文案解耦：选中「测试」写回的是 env 枚举值，无需先转成字符串再反查。
+	c := ui.Current()
 	type env int
 	const (
 		dev env = iota
@@ -854,42 +955,48 @@ func SelectOfDemo(c *ui.Context) {
 		prod
 	)
 	names := map[env]string{dev: "开发", test: "测试", prod: "生产"}
-	col := ui.Column(c).FillWidth().Gap(c.Theme().Space(1))
+	// TODO(mygo 1.0): .Gap(c.Theme().Space(1)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+	col := ui.Column().Style(s.Width(s.Fill), s.Gap(c.Theme().Space(1)))
+	// TODO(mygo 1.0): ui.Local is gone: make the state in the component with ui.NewSignal, and clean up with ui.OnCleanup
 	sel := ui.Local(col, "ant.sample.select.selectof", func() env { return test })
 	col.Children(func() {
-		ant.SelectOf(c, sel, []ant.SelectItem[env]{
+		ant.SelectOf(sel, []ant.SelectItem[env]{
 			{Label: "开发", Value: dev},
 			{Label: "测试", Value: test},
 			{Label: "生产", Value: prod},
-		}, ant.OnChange(func() { ant.Message(c, "切换到"+names[*sel]+"环境") }))
-		ui.Text(c, "当前环境："+names[*sel]).TextColor(c.Theme().TextMuted)
+		}, ant.OnChange(func() { ant.Message("切换到" + names[*sel] + "环境") }))
+		ui.Text("当前环境：" + names[*sel]).Style(s.TextColor(s.Palette.TextMuted))
 	})
 }
 
 // /sample
 
 // sample:rangesliderdisabled
-func RangeSliderDisabledDemo(c *ui.Context) {
-	col := ui.Column(c).FillWidth()
+func RangeSliderDisabledDemo() {
+	col := ui.Column().Style(s.Width(s.Fill))
+	// TODO(mygo 1.0): ui.Local is gone: make the state in the component with ui.NewSignal, and clean up with ui.OnCleanup
 	lo := ui.Local(col, "ant.sample.select.rsdislo", func() float64 { return 20 })
 	hi := ui.Local(col, "ant.sample.select.rsdishi", func() float64 { return 60 })
 	col.Children(func() {
-		ant.RangeSlider(c, lo, hi, ant.NumberRange(0, 100), ant.Disabled(true)).FillWidth()
+		ant.RangeSlider(lo, hi, ant.NumberRange(0, 100), ant.Disabled(true)).FillWidth()
 	})
 }
 
 // /sample
 
 // sample:checkboxgroupdisabled
-func CheckboxGroupDisabledDemo(c *ui.Context) {
-	col := ui.Column(c).Gap(c.Theme().Space(1.5))
+func CheckboxGroupDisabledDemo() {
+	c := ui.Current()
+	// TODO(mygo 1.0): .Gap(c.Theme().Space(1.5)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+	col := ui.Column().Style(s.Gap(c.Theme().Space(1.5)))
+	// TODO(mygo 1.0): ui.Local is gone: make the state in the component with ui.NewSignal, and clean up with ui.OnCleanup
 	a := ui.Local(col, "ant.sample.select.cgdis1", func() bool { return true })
 	b := ui.Local(col, "ant.sample.select.cgdis2", func() bool { return false })
 	col.Children(func() {
 		// 组级 Disabled(true) 对子项一并生效（antd Checkbox.Group disabled）。
-		ant.CheckboxGroup(c, "通知方式", func() {
-			ant.Checkbox(c, a, "邮件")
-			ant.Checkbox(c, b, "短信")
+		ant.CheckboxGroup("通知方式", func() {
+			ant.Checkbox(a, "邮件")
+			ant.Checkbox(b, "短信")
 		}, ant.Disabled(true))
 	})
 }

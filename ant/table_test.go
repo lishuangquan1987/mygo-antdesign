@@ -5,6 +5,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 
 	"github.com/lishuangquan1987/mygo-antdesign/ant"
@@ -22,9 +23,9 @@ var tableRows = [][]string{
 }
 
 func TestTableRendersHeadersAndCells(t *testing.T) {
-	view := func(c *ui.Context) {
-		ant.Apply(c, ant.Light())
-		ant.Table(c, tableCols, tableRows)
+	view := func() {
+		ant.Apply(ant.Light())
+		ant.Table(tableCols, tableRows)
 	}
 	tt := ui.NewTester(view, 400, 200)
 	tt.Frame()
@@ -38,9 +39,9 @@ func TestTableRendersHeadersAndCells(t *testing.T) {
 func TestTableSortByHeader(t *testing.T) {
 	rows := [][]string{{"3", "c"}, {"1", "a"}, {"2", "b"}}
 	cols := []ant.TableColumn{{Title: "编号", Sortable: true}, {Title: "字母"}}
-	view := func(c *ui.Context) {
-		ant.Apply(c, ant.Light())
-		ant.Table(c, cols, rows)
+	view := func() {
+		ant.Apply(ant.Light())
+		ant.Table(cols, rows)
 	}
 	tt := ui.NewTester(view, 320, 220)
 	tt.Frame()
@@ -76,9 +77,9 @@ func TestTableSortByHeader(t *testing.T) {
 func TestTableNumericSort(t *testing.T) {
 	rows := [][]string{{"10", "x"}, {"9", "y"}, {"2", "z"}}
 	cols := []ant.TableColumn{{Title: "数量", Sortable: true}, {Title: "备注"}}
-	view := func(c *ui.Context) {
-		ant.Apply(c, ant.Light())
-		ant.Table(c, cols, rows)
+	view := func() {
+		ant.Apply(ant.Light())
+		ant.Table(cols, rows)
 	}
 	tt := ui.NewTester(view, 320, 220)
 	tt.Frame()
@@ -102,10 +103,11 @@ func TestTableNumericSort(t *testing.T) {
 }
 
 func TestTableSelection(t *testing.T) {
+	// TODO(mygo 1.0): ui.Selection is gone: a multiple selection is a *ui.Set[K] (ui.NewSet[K]()) given to the collection's .SelectMany, one row a *ui.Signal[K] given to .Select
 	var chosen ui.Selection[int]
-	view := func(c *ui.Context) {
-		ant.Apply(c, ant.Light())
-		ant.Table(c, tableCols, tableRows, ant.TableSelection(&chosen))
+	view := func() {
+		ant.Apply(ant.Light())
+		ant.Table(tableCols, tableRows, ant.TableSelection(&chosen))
 	}
 	tt := ui.NewTester(view, 400, 200)
 	tt.Frame()
@@ -145,13 +147,14 @@ func TestTableFollowsThemeAndDensity(t *testing.T) {
 		ant.Light(),
 		ant.Dark(),
 		ant.Light(ant.WithDensity(ant.Compact)),
-		ant.Dark(ant.WithDensity(ant.Compact), ant.WithPrimary(ui.Hex("#7c3aed"))),
+		ant.Dark(ant.WithDensity(ant.Compact), ant.WithPrimary(style.Hex("#7c3aed"))),
 	} {
 		token := tk
+		// TODO(mygo 1.0): ui.Selection is gone: a multiple selection is a *ui.Set[K] (ui.NewSet[K]()) given to the collection's .SelectMany, one row a *ui.Signal[K] given to .Select
 		var chosen ui.Selection[int]
-		view := func(c *ui.Context) {
-			ant.Apply(c, token)
-			ant.Table(c, tableCols, tableRows, ant.TableSelection(&chosen))
+		view := func() {
+			ant.Apply(token)
+			ant.Table(tableCols, tableRows, ant.TableSelection(&chosen))
 		}
 		tt := ui.NewTester(view, 360, 200)
 		tt.Frame()
@@ -184,9 +187,9 @@ func TestTableComparatorSort(t *testing.T) {
 			return na - nb
 		},
 	}}
-	view := func(c *ui.Context) {
-		ant.Apply(c, ant.Light())
-		ant.Table(c, cols, rows)
+	view := func() {
+		ant.Apply(ant.Light())
+		ant.Table(cols, rows)
 	}
 	tt := ui.NewTester(view, 320, 220)
 	tt.Frame()

@@ -6,6 +6,7 @@ package typography
 import (
 	_ "embed"
 
+	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 
 	"github.com/lishuangquan1987/mygo-antdesign/ant"
@@ -70,17 +71,20 @@ func Demo() samples.WidgetDemo {
 }
 
 // sample:basic
-func Basic(c *ui.Context) {
-	col := ui.Column(c).FillWidth().Gap(c.Theme().Space(4))
+func Basic() {
+	c := ui.Current()
+	// TODO(mygo 1.0): .Gap(c.Theme().Space(4)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+	col := ui.Column().Style(s.Width(s.Fill), s.Gap(c.Theme().Space(4)))
 	col.Children(func() {
-		ant.Title(c, "介绍", ant.H2)
-		ant.Paragraph(c, "蚂蚁的企业级产品是一个庞大且复杂的体系，这类产品不仅量级巨大且功能复杂，而且变动和并发频繁。")
-		ant.Paragraph(c, "我们提供设计资源文件（Sketch 与 Axure），来帮助业务快速设计出高质量的产品原型。", ant.TextStrong())
-		row := ui.Row(c).Gap(c.Theme().Space(1)).AlignItems(ui.Center)
+		ant.Title("介绍", ant.H2)
+		ant.Paragraph("蚂蚁的企业级产品是一个庞大且复杂的体系，这类产品不仅量级巨大且功能复杂，而且变动和并发频繁。")
+		ant.Paragraph("我们提供设计资源文件（Sketch 与 Axure），来帮助业务快速设计出高质量的产品原型。", ant.TextStrong())
+		// TODO(mygo 1.0): .Gap(c.Theme().Space(1)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+		row := ui.Row().Style(s.Gap(c.Theme().Space(1)), s.Align(s.Center))
 		row.Children(func() {
-			ant.Paragraph(c, "按")
-			ant.Keyboard(c, "Esc")
-			ant.Paragraph(c, "键退出编辑……")
+			ant.Paragraph("按")
+			ant.Keyboard("Esc")
+			ant.Paragraph("键退出编辑……")
 		})
 	})
 }
@@ -88,22 +92,25 @@ func Basic(c *ui.Context) {
 // /sample
 
 // sample:titles
-func Titles(c *ui.Context) {
+func Titles() {
 	// Gap(3)：对齐 antd 标题的 0.5em 下边距（16px 字号 → 8px；38px → 19px），
 	// 各级标题之间比默认 1 单位更接近 antd 文档的疏密。
-	col := ui.Column(c).FillWidth().Gap(c.Theme().Space(3))
+	c := ui.Current()
+	// TODO(mygo 1.0): .Gap(c.Theme().Space(3)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+	col := ui.Column().Style(s.Width(s.Fill), s.Gap(c.Theme().Space(3)))
 	col.Children(func() {
-		ant.Title(c, "h1. Ant Design", ant.H1)
-		ant.Title(c, "h2. Ant Design", ant.H2)
-		ant.Title(c, "h3. Ant Design", ant.H3)
-		ant.Title(c, "h4. Ant Design", ant.H4)
-		ant.Title(c, "h5. Ant Design", ant.H5)
+		ant.Title("h1. Ant Design", ant.H1)
+		ant.Title("h2. Ant Design", ant.H2)
+		ant.Title("h3. Ant Design", ant.H3)
+		ant.Title("h4. Ant Design", ant.H4)
+		ant.Title("h5. Ant Design", ant.H5)
 		// 标题与 Paragraph 共用文本属性：可复制、可单行省略（antd Title 同样支持）。
-		ant.Title(c, "可复制的标题", ant.H4, ant.TextCopyable())
+		ant.Title("可复制的标题", ant.H4, ant.TextCopyable())
 		// 省略需要容器限宽：放进 240px 宽的列，标题按单行截断并显示省略号。
-		narrow := ui.Column(c).Width(c.Theme().Space(60))
+		// TODO(mygo 1.0): .Width(c.Theme().Space(60)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Width(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+		narrow := ui.Column().Style(s.Width(c.Theme().Space(60)))
 		narrow.Children(func() {
-			ant.Title(c, "超出容器宽度时单行省略的长标题，用于演示 TextEllipsis", ant.H4, ant.TextEllipsis(1))
+			ant.Title("超出容器宽度时单行省略的长标题，用于演示 TextEllipsis", ant.H4, ant.TextEllipsis(1))
 		})
 	})
 }
@@ -111,74 +118,85 @@ func Titles(c *ui.Context) {
 // /sample
 
 // sample:texts
-func Texts(c *ui.Context) {
-	col := ui.Column(c).FillWidth().Gap(c.Theme().Space(1))
+func Texts() {
+	c := ui.Current()
+	// TODO(mygo 1.0): .Gap(c.Theme().Space(1)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+	col := ui.Column().Style(s.Width(s.Fill), s.Gap(c.Theme().Space(1)))
 	col.Children(func() {
-		ant.Paragraph(c, "Ant Design（默认）")
-		ant.Paragraph(c, "Ant Design（次要）", ant.TextSecondary())
+		ant.Paragraph("Ant Design（默认）")
+		ant.Paragraph("Ant Design（次要）", ant.TextSecondary())
 		// TextType 直接指定类型（antd Typography type），与上面的便捷选项等价。
-		ant.Paragraph(c, "Ant Design（次要，TextType）", ant.TextType(ant.TextKindSecondary))
-		ant.Paragraph(c, "Ant Design（成功）", ant.TextSuccess())
-		ant.Paragraph(c, "Ant Design（警告）", ant.TextWarning())
-		ant.Paragraph(c, "Ant Design（危险）", ant.TextDanger())
-		ant.Paragraph(c, "Ant Design（禁用）", ant.TextDisabled())
-		ant.Paragraph(c, "Ant Design（标记）", ant.TextMarked())
-		row := ui.Row(c).Gap(c.Theme().Space(0.5)).AlignItems(ui.Center)
+		ant.Paragraph("Ant Design（次要，TextType）", ant.TextType(ant.TextKindSecondary))
+		ant.Paragraph("Ant Design（成功）", ant.TextSuccess())
+		ant.Paragraph("Ant Design（警告）", ant.TextWarning())
+		ant.Paragraph("Ant Design（危险）", ant.TextDanger())
+		ant.Paragraph("Ant Design（禁用）", ant.TextDisabled())
+		ant.Paragraph("Ant Design（标记）", ant.TextMarked())
+		// TODO(mygo 1.0): .Gap(c.Theme().Space(0.5)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+		row := ui.Row().Style(s.Gap(c.Theme().Space(0.5)), s.Align(s.Center))
 		row.Children(func() {
-			ant.Paragraph(c, "Ant Design")
-			ant.Code(c, "code")
+			ant.Paragraph("Ant Design")
+			ant.Code("code")
 		})
-		row2 := ui.Row(c).Gap(c.Theme().Space(0.5)).AlignItems(ui.Center)
+		// TODO(mygo 1.0): .Gap(c.Theme().Space(0.5)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+		row2 := ui.Row().Style(s.Gap(c.Theme().Space(0.5)), s.Align(s.Center))
 		row2.Children(func() {
-			ant.Paragraph(c, "Ant Design")
-			ant.Keyboard(c, "keyboard")
+			ant.Paragraph("Ant Design")
+			ant.Keyboard("keyboard")
 		})
-		ant.Paragraph(c, "Ant Design（下划线）", ant.TextUnderline())
-		ant.Paragraph(c, "Ant Design（删除线）", ant.TextDelete())
-		ant.Paragraph(c, "Ant Design（加粗）", ant.TextStrong())
-		ant.Paragraph(c, "Ant Design（斜体）", ant.TextItalic())
-		ant.Link(c, "Ant Design（链接）", "https://ant.design")
+		ant.Paragraph("Ant Design（下划线）", ant.TextUnderline())
+		ant.Paragraph("Ant Design（删除线）", ant.TextDelete())
+		ant.Paragraph("Ant Design（加粗）", ant.TextStrong())
+		ant.Paragraph("Ant Design（斜体）", ant.TextItalic())
+		ant.Link("Ant Design（链接）", "https://ant.design")
 	})
 }
 
 // /sample
 
 // sample:copyable
-func Copyable(c *ui.Context) {
-	col := ui.Column(c).FillWidth().Gap(c.Theme().Space(1))
+func Copyable() {
+	c := ui.Current()
+	// TODO(mygo 1.0): .Gap(c.Theme().Space(1)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+	col := ui.Column().Style(s.Width(s.Fill), s.Gap(c.Theme().Space(1)))
 	col.Children(func() {
-		ant.Paragraph(c, "这是一段可复制的文本。", ant.TextCopyable())
-		ant.Paragraph(c, "订单号", ant.TextCopyable(), ant.TextCopyContent("202411260001"))
+		ant.Paragraph("这是一段可复制的文本。", ant.TextCopyable())
+		ant.Paragraph("订单号", ant.TextCopyable(), ant.TextCopyContent("202411260001"))
 	})
 }
 
 // /sample
 
 // sample:ellipsis
-func EllipsisDemo(c *ui.Context) {
+func EllipsisDemo() {
+	c := ui.Current()
 	long := "Ant Design, a design language for background applications, is refined by Ant UED Team. " +
 		"Ant Design, a design language for background applications, is refined by Ant UED Team."
-	col := ui.Column(c).FillWidth().Gap(c.Theme().Space(2))
+	// TODO(mygo 1.0): .Gap(c.Theme().Space(2)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+	col := ui.Column().Style(s.Width(s.Fill), s.Gap(c.Theme().Space(2)))
 	col.Children(func() {
-		ant.Paragraph(c, long, ant.TextEllipsis(1))
-		ant.Paragraph(c, long, ant.TextEllipsis(2))
-		ant.Paragraph(c, long)
+		ant.Paragraph(long, ant.TextEllipsis(1))
+		ant.Paragraph(long, ant.TextEllipsis(2))
+		ant.Paragraph(long)
 	})
 }
 
 // /sample
 
 // sample:code
-func CodeDemo(c *ui.Context) {
+func CodeDemo() {
+	c := ui.Current()
 	t := c.Theme()
-	col := ui.Column(c).FillWidth().Gap(t.Space(2))
+	// TODO(mygo 1.0): .Gap(t.Space(2)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+	col := ui.Column().Style(s.Width(s.Fill), s.Gap(t.Space(2)))
 	col.Children(func() {
-		row := ui.Row(c).Gap(t.Space(1)).AlignItems(ui.Center)
+		// TODO(mygo 1.0): .Gap(t.Space(1)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+		row := ui.Row().Style(s.Gap(t.Space(1)), s.Align(s.Center))
 		row.Children(func() {
-			ant.Paragraph(c, "安装命令：")
-			ant.Code(c, "go get github.com/lishuangquan1987/mygo-antdesign")
+			ant.Paragraph("安装命令：")
+			ant.Code("go get github.com/lishuangquan1987/mygo-antdesign")
 		})
-		ant.CodeBlock(c, "ant.Apply(c, ant.Light())\nant.Button(c, \"保存\", ant.Primary())")
+		ant.CodeBlock("ant.Apply(c, ant.Light())\nant.Button(c, \"保存\", ant.Primary())")
 	})
 }
 

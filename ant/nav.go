@@ -8,6 +8,7 @@ import (
 	"sync"
 	"time"
 
+	"github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 
 	"github.com/lishuangquan1987/mygo-antdesign/internal"
@@ -58,7 +59,8 @@ func BreadcrumbsOnClick(fn func(index int)) BreadcrumbsOption {
 //	    {Title: "组件", Menu: []ant.MenuItem{{Label: "通用"}, {Label: "布局"}}},
 //	    {Title: "按钮"},
 //	})
-func Breadcrumbs(c *ui.Context, items []BreadcrumbItem, opts ...BreadcrumbsOption) ui.Element {
+func Breadcrumbs(items []BreadcrumbItem, opts ...BreadcrumbsOption) ui.Element {
+	c := ui.Current()
 	cfg := &breadcrumbConfig{separator: "/"}
 	for _, o := range opts {
 		if o != nil {
@@ -66,31 +68,34 @@ func Breadcrumbs(c *ui.Context, items []BreadcrumbItem, opts ...BreadcrumbsOptio
 		}
 	}
 	t := c.Theme()
-	row := ui.Row(c).AlignItems(ui.Center).Wrap().Role(ui.RoleNavigation)
+	row := ui.Row().Style(style.Align(style.Center), style.Wrap(true)).Role(ui.RoleNavigation)
 	row.Children(func() {
 		for i, it := range items {
 			if i > 0 {
-				ui.Text(c, cfg.separator).TextColor(internal.TextTertiary(t)).
-					Margin(0, t.Space(2)).FontSize(t.FontSize)
+				// TODO(mygo 1.0): .Margin(t.Space(2)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Margin(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+				ui.Text(cfg.separator).Style(style.TextColor(internal.TextTertiary(t)), style.Margin(0, t.Space(2)), style.FontSize(t.FontSize))
 			}
 			last := i == len(items)-1
 			if last {
-				bcItem(c, it.Title, it.Icon, internal.Rem(t, 1), t.Text)
+				bcItem(it.Title, it.Icon, internal.Rem(t, 1), style.Palette.Text)
 				continue
 			}
-			link := ui.ButtonBase(c).Padding(0, t.Space(1)).
-				Radius(internal.ControlRadius(t, Small)).Center()
+			// TODO(mygo 1.0): .Padding(t.Space(1)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Padding(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+			link := ui.ButtonBase().Style(style.Padding(0, t.Space(1)), style.Radius(internal.ControlRadius(t, Small)), style.Align(style.Center), style.Justify(style.Center))
 			fg := internal.TextTertiary(t)
+			// TODO(mygo 1.0): Hovered() is gone: style the hover with s.Hover(…), or follow it with .OnHover(func(in bool) { … })
 			if link.Hovered() {
-				fg = t.Text
+				fg = style.Palette.Text
+				// TODO(mygo 1.0): .Background is an attribute now: put s.Background(…) in the element's Style, given a signal or a function of the state
 				link.Background(internal.FillSecondary(t))
 			}
 			link.Children(func() {
-				bcItem(c, it.Title, it.Icon, internal.Rem(t, 1), fg)
+				bcItem(it.Title, it.Icon, internal.Rem(t, 1), fg)
 				if len(it.Menu) > 0 {
 					// 下拉箭头（antd dropdownIcon），12px、与文字间隔 4px。
-					ui.Box(c).Width(t.Space(1))
-					Icon(c, Down, IconSizeDIP(internal.FontText(t, 0.86)), IconColor(fg))
+					// TODO(mygo 1.0): .Width(t.Space(1)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Width(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+					ui.Box().Style(style.Width(t.Space(1)))
+					Icon(Down, IconSizeDIP(internal.FontText(t, 0.86)), IconColor(fg))
 				}
 			})
 			if len(it.Menu) > 0 {
@@ -113,8 +118,9 @@ func Breadcrumbs(c *ui.Context, items []BreadcrumbItem, opts ...BreadcrumbsOptio
 					}
 				})
 			}
-			if link.Clicked() {
+			link.OnClick(func() {
 				if it.Href != "" {
+					// TODO(mygo 1.0): c.Router is gone: keep the *ui.Router you made, or use the *ui.Route a page's function gets
 					if r := c.Router(); r != nil && isLinkPath(it.Href) {
 						r.Push(it.Href)
 					} else {
@@ -127,22 +133,26 @@ func Breadcrumbs(c *ui.Context, items []BreadcrumbItem, opts ...BreadcrumbsOptio
 				if cfg.onClick != nil {
 					cfg.onClick(i)
 				}
-			}
+			})
 		}
 	})
 	return row
 }
 
 // bcItem 渲染「图标 + 文字」：图标 14px（antd iconFontSize = fontSize），与文字间隔 4px。
-func bcItem(c *ui.Context, title, icon string, iconSize float32, color ui.Color) {
+func bcItem(title, icon string, iconSize float32, color style.Color) {
+	c := ui.Current()
 	if icon == "" {
-		ui.Text(c, title).TextColor(color).FontSize(c.Theme().FontSize)
+		// TODO(mygo 1.0): .FontSize(c.Theme().FontSize) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.FontSize(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+		ui.Text(title).Style(style.TextColor(color), style.FontSize(c.Theme().FontSize))
 		return
 	}
-	row := ui.Row(c).Gap(c.Theme().Space(1)).AlignItems(ui.Center)
+	// TODO(mygo 1.0): .Gap(c.Theme().Space(1)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+	row := ui.Row().Style(style.Gap(c.Theme().Space(1)), style.Align(style.Center))
 	row.Children(func() {
-		Icon(c, icon, IconSizeDIP(iconSize), IconColor(color))
-		ui.Text(c, title).TextColor(color).FontSize(c.Theme().FontSize)
+		Icon(icon, IconSizeDIP(iconSize), IconColor(color))
+		// TODO(mygo 1.0): .FontSize(c.Theme().FontSize) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.FontSize(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+		ui.Text(title).Style(style.TextColor(color), style.FontSize(c.Theme().FontSize))
 	})
 }
 
@@ -211,7 +221,8 @@ type MenuItem struct {
 //	    {Separator: true},
 //	    {Label: "删除", Danger: true, OnSelect: app.remove},
 //	})
-func Dropdown(c *ui.Context, label string, items []MenuItem, opts ...DropdownOption) ui.Element {
+func Dropdown(label string, items []MenuItem, opts ...DropdownOption) ui.Element {
+	c := ui.Current()
 	cfg := &dropdownConfig{trigger: TriggerHover, leaveDelay: 150 * time.Millisecond}
 	for _, o := range opts {
 		if o != nil {
@@ -220,29 +231,33 @@ func Dropdown(c *ui.Context, label string, items []MenuItem, opts ...DropdownOpt
 	}
 	t := c.Theme()
 
-	host := ui.Row(c)
+	host := ui.Row()
+	// TODO(mygo 1.0): ui.Local is gone: make the state in the component with ui.NewSignal, and clean up with ui.OnCleanup
 	open := ui.Local(host, "ant.dropdown.open", func() bool { return false })
 	leftAt := ui.Local(host, "ant.dropdown.leftAt", func() time.Time { return time.Time{} })
 	// 触发器点击的上一帧状态（点击触发模式的开合用上升沿），须在 Children 之前取。
 	clicked := ui.Local(host, "ant.dropdown.clicked", func() bool { return false })
 	var anchor, trig ui.Element
 	host.Children(func() {
-		anchor = ui.Row(c)
+		anchor = ui.Row()
 		anchor.Children(func() {
 			btnOpts := []ControlOption{ButtonIcon(Down), ButtonIconPlacement(IconPlacementEnd)}
 			if cfg.disabled {
 				btnOpts = append(btnOpts, Disabled(true))
 			}
 			btnOpts = append(btnOpts, cfg.button...)
-			trig = Button(c, label, btnOpts...)
+			trig = Button(label, btnOpts...)
 			if cfg.trigger == TriggerClick && !cfg.disabled {
 				// 点击开合不占用 OnClick：经 DropdownButtonStyle 传入的 OnClick 要留给
 				// 调用方（此前内部 OnClick 会被调用方的覆盖，菜单永远打不开）。
+				// TODO(mygo 1.0): Clicked() is gone: run the code in .OnClick(func() { … })
 				if trig.Clicked() && !*clicked {
 					*open = !*open
 				}
+				// TODO(mygo 1.0): Clicked() is gone: run the code in .OnClick(func() { … })
 				*clicked = trig.Clicked()
 			}
+			// TODO(mygo 1.0): Hovered() is gone: style the hover with s.Hover(…), or follow it with .OnHover(func(in bool) { … })
 			if cfg.disabled {
 				trig.Disabled(true)
 			} else if cfg.trigger != TriggerClick && trig.Hovered() {
@@ -254,7 +269,8 @@ func Dropdown(c *ui.Context, label string, items []MenuItem, opts ...DropdownOpt
 	if *open && cfg.disabled {
 		*open = false
 	}
-	ui.PopoverBase(c, anchor, open, func(panel ui.Element) {
+	ui.PopoverBase(anchor, open, func(panel ui.Element) {
+		// TODO(mygo 1.0): Hovered() is gone: style the hover with s.Hover(…), or follow it with .OnHover(func(in bool) { … })
 		if cfg.trigger != TriggerClick && !anchor.Hovered() && !panel.Hovered() {
 			// 悬停模式：指针离开触发器与菜单 leaveDelay（默认 150ms，antd 的
 			// mouseLeaveDelay）后再关闭，避免跨过锚点与面板之间的缝隙时立即消失。
@@ -264,54 +280,61 @@ func Dropdown(c *ui.Context, label string, items []MenuItem, opts ...DropdownOpt
 			if c.Now().Sub(*leftAt) >= cfg.leaveDelay {
 				*open = false
 			} else {
+				// TODO(mygo 1.0): c.After(d) asked for a frame later; c.After(d, fn) runs fn then (returning a cancel func): change state in fn
 				c.After(20 * time.Millisecond)
 			}
 		} else {
 			*leftAt = time.Time{}
 		}
 		internal.PopupPanel(t, panel)
-		menu := ui.Column(c).MinWidth(t.Space(30)).Padding(t.Space(1))
+		// TODO(mygo 1.0): .MinWidth(t.Space(30)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.MinWidth(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+		// TODO(mygo 1.0): .Padding(t.Space(1)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Padding(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+		menu := ui.Column().Style(style.MinWidth(t.Space(30)), style.Padding(t.Space(1)))
 		menu.Children(func() {
 			for _, it := range items {
 				if it.Separator {
-					ui.Box(c).FillWidth().Height(t.Space(0.25)).Background(internal.SplitColor(t)).
-						Margin(t.Space(1), 0)
+					// TODO(mygo 1.0): .Height(t.Space(0.25)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Height(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+					// TODO(mygo 1.0): .Margin(t.Space(1)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Margin(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+					ui.Box().Style(style.Width(style.Fill), style.Height(t.Space(0.25)), style.Background(internal.SplitColor(t)), style.Margin(t.Space(1), 0))
 					continue
 				}
-				row := ui.ButtonBase(c).FillWidth().
-					Height(internal.ControlHeight(t, Small)).
-					Padding(0, t.Space(3)).
-					Radius(internal.ControlRadius(t, Small)).
-					Gap(t.Space(2))
-				fg := t.Text
+				// TODO(mygo 1.0): .Padding(t.Space(3)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Padding(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+				// TODO(mygo 1.0): .Gap(t.Space(2)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+				row := ui.ButtonBase().Style(style.Width(style.Fill), style.Height(internal.ControlHeight(t, Small)), style.Padding(0, t.Space(3)), style.Radius(internal.ControlRadius(t, Small)), style.Gap(t.Space(2)))
+				fg := style.Palette.Text
 				switch {
 				case it.Disabled:
 					fg = internal.TextDisabled(t)
 				case it.Danger:
-					fg = t.Danger
+					fg = style.Palette.Danger
 				}
 				if !it.Disabled {
+					// TODO(mygo 1.0): Pressed() is gone: style the press with s.Pressed(…), or use .OnPointer
+					// TODO(mygo 1.0): Hovered() is gone: style the hover with s.Hover(…), or follow it with .OnHover(func(in bool) { … })
 					switch {
 					case row.Pressed():
 						bg := internal.FillSecondary(t)
 						if it.Danger {
-							bg = BgHoverColor(t, t.Danger)
+							bg = BgHoverColor(t, style.Palette.Danger)
 						}
+						// TODO(mygo 1.0): .Background is an attribute now: put s.Background(…) in the element's Style, given a signal or a function of the state
 						row.Background(bg)
 					case row.Hovered():
 						bg := internal.FillTertiary(t)
 						if it.Danger {
-							bg = BgColor(t, t.Danger)
+							bg = BgColor(t, style.Palette.Danger)
 						}
+						// TODO(mygo 1.0): .Background is an attribute now: put s.Background(…) in the element's Style, given a signal or a function of the state
 						row.Background(bg)
 					}
 				}
 				row.Children(func() {
 					if it.Icon != "" {
-						Icon(c, it.Icon, IconSizeDIP(t.FontSize), IconColor(fg))
+						Icon(it.Icon, IconSizeDIP(t.FontSize), IconColor(fg))
 					}
-					ui.Text(c, it.Label).TextColor(fg).FontSize(t.FontSize).SingleLine()
+					ui.Text(it.Label).Style(style.TextColor(fg), style.FontSize(t.FontSize), style.SingleLine(true))
 				})
+				// TODO(mygo 1.0): Clicked() is gone: run the code in .OnClick(func() { … })
 				if row.Clicked() && !it.Disabled {
 					*open = false
 					if it.OnSelect != nil {
@@ -373,7 +396,8 @@ func PaginationQuickJumper() PaginationOption {
 //
 // 样式对齐 antd 6.7.2：32×32 页码项、6px 圆角；选中页白底 + 主色描边 + 主色文字
 // （600 字重），非选中项悬停 / 按下出灰底，首尾带上一页/下一页箭头。
-func Pagination(c *ui.Context, current *int, total int, opts ...PaginationOption) ui.Element {
+func Pagination(current *int, total int, opts ...PaginationOption) ui.Element {
+	c := ui.Current()
 	cfg := &paginationConfig{}
 	for _, o := range opts {
 		if o != nil {
@@ -382,8 +406,10 @@ func Pagination(c *ui.Context, current *int, total int, opts ...PaginationOption
 	}
 	t := c.Theme()
 
-	row := ui.Row(c).Gap(t.Space(2)).AlignItems(ui.Center)
+	// TODO(mygo 1.0): .Gap(t.Space(2)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+	row := ui.Row().Style(style.Gap(t.Space(2)), style.Align(style.Center))
 	// 每页条数：调用方给初始值，之后由控件自己保存（同 TablePageSize 的约定）。
+	// TODO(mygo 1.0): ui.Local is gone: make the state in the component with ui.NewSignal, and clean up with ui.OnCleanup
 	size := ui.Local(row, "ant.pagination.pageSize", func() int { return cfg.pageSize })
 	if cfg.pageSize > 0 && *size <= 0 {
 		// 首帧之后才打开每页条数（选项动态变化）时补齐初始值。
@@ -415,45 +441,54 @@ func Pagination(c *ui.Context, current *int, total int, opts ...PaginationOption
 	item := func(label string, active, disabled bool, onClick func()) ui.Element {
 		disabled = disabled || cfg.disabled
 		// antd 页码项：32×32、圆角 6、容器底色 + 透明描边；内边距 6px（marginXXS×1.5）。
-		btn := ui.ButtonBase(c).
-			Height(t.Space(8)).
-			MinWidth(t.Space(8)).
-			Padding(0, t.Space(1.5)).
-			Radius(t.Radius).
-			Border(1, ui.Transparent).
-			Background(t.Surface).
-			Center()
-		fg, weight := t.Text, 400
+		// TODO(mygo 1.0): .Height(t.Space(8)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Height(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+		// TODO(mygo 1.0): .MinWidth(t.Space(8)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.MinWidth(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+		// TODO(mygo 1.0): .Padding(t.Space(1.5)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Padding(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+		btn := ui.ButtonBase().
+			Style(style.Height(t.Space(8)), style.MinWidth(t.Space(8)), style.Padding(0, t.Space(1.5)), style.Radius(t.Radius), style.BorderWidth(1), style.BorderColor(style.Transparent), style.Background(style.Palette.
+				Surface), style.Align(style.Center), style.Justify(style.Center))
+		fg, weight := style.Palette.Text, 400
 		switch {
 		case disabled:
 			// antd disabled：项透明、文字禁用色；选中页描边 colorBorder、
 			// 底色 controlItemBgActiveDisabled（colorFill）、文字禁用色。
 			fg = internal.TextDisabled(t)
-			btn.Background(ui.Transparent)
+			// TODO(mygo 1.0): .Background is an attribute now: put s.Background(…) in the element's Style, given a signal or a function of the state
+			btn.Background(style.Transparent)
 			if active {
-				btn.Background(internal.Fill(t)).Border(1, t.Border)
+				// TODO(mygo 1.0): .Border is an attribute now: put s.BorderWidth(…), s.BorderColor(…) in the element's Style, given a signal or a function of the state
+				// TODO(mygo 1.0): .Background is an attribute now: put s.Background(…) in the element's Style, given a signal or a function of the state
+				btn.Background(internal.Fill(t)).Border(1, style.Palette.Border)
 			}
 		case active:
 			// antd 选中页：容器底色 + 主色描边 + 主色文字 + 600 字重；悬停描边 / 文字取 hover 阶。
-			hover := HoverColor(t, t.Accent)
-			btn.Border(1, t.Accent)
-			fg, weight = t.Accent, 600
+			hover := HoverColor(t, style.Palette.Accent)
+			// TODO(mygo 1.0): .Border is an attribute now: put s.BorderWidth(…), s.BorderColor(…) in the element's Style, given a signal or a function of the state
+			btn.Border(1, style.Palette.Accent)
+			fg, weight = style.Palette.Accent, 600
+			// TODO(mygo 1.0): Hovered() is gone: style the hover with s.Hover(…), or follow it with .OnHover(func(in bool) { … })
 			if btn.Hovered() {
+				// TODO(mygo 1.0): .Border is an attribute now: put s.BorderWidth(…), s.BorderColor(…) in the element's Style, given a signal or a function of the state
 				btn.Border(1, hover)
 				fg = hover
 			}
 		default:
 			// 非选中页：悬停 colorBgTextHover、按下 colorBgTextActive。
+			// TODO(mygo 1.0): Pressed() is gone: style the press with s.Pressed(…), or use .OnPointer
+			// TODO(mygo 1.0): Hovered() is gone: style the hover with s.Hover(…), or follow it with .OnHover(func(in bool) { … })
 			switch {
 			case btn.Pressed():
+				// TODO(mygo 1.0): .Background is an attribute now: put s.Background(…) in the element's Style, given a signal or a function of the state
 				btn.Background(internal.Fill(t))
 			case btn.Hovered():
+				// TODO(mygo 1.0): .Background is an attribute now: put s.Background(…) in the element's Style, given a signal or a function of the state
 				btn.Background(internal.FillSecondary(t))
 			}
 		}
 		btn.Children(func() {
-			ui.Text(c, label).TextColor(fg).FontSize(t.FontSize).FontWeight(weight).SingleLine()
+			ui.Text(label).Style(style.TextColor(fg), style.FontSize(t.FontSize), style.FontWeight(style.Weight(weight)), style.SingleLine(true))
 		})
+		// TODO(mygo 1.0): Clicked() is gone: run the code in .OnClick(func() { … })
 		if !disabled && btn.Clicked() && onClick != nil {
 			onClick()
 		}
@@ -463,24 +498,27 @@ func Pagination(c *ui.Context, current *int, total int, opts ...PaginationOption
 	// 箭头页（‹ ›）：透明底、无描边，悬停 / 按下出灰底；图标 12px（fontSizeSM）。
 	itemIcon := func(svg string, label string, disabled bool, onClick func()) {
 		disabled = disabled || cfg.disabled
-		btn := ui.ButtonBase(c).Size(t.Space(8), t.Space(8)).
-			Padding(0).
-			Radius(t.Radius).
-			Center().Label(label)
-		fg := t.Text
+		// TODO(mygo 1.0): .Size(t.Space(8)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Width(func() … {…}), s.Height(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+		btn := ui.ButtonBase().Style(style.Width(t.Space(8)), style.Height(t.Space(8)), style.Padding(0), style.Radius(t.Radius), style.Align(style.Center), style.Justify(style.Center)).Label(label)
+		fg := style.Palette.Text
 		if disabled {
 			fg = internal.TextDisabled(t)
 		} else {
+			// TODO(mygo 1.0): Pressed() is gone: style the press with s.Pressed(…), or use .OnPointer
+			// TODO(mygo 1.0): Hovered() is gone: style the hover with s.Hover(…), or follow it with .OnHover(func(in bool) { … })
 			switch {
 			case btn.Pressed():
+				// TODO(mygo 1.0): .Background is an attribute now: put s.Background(…) in the element's Style, given a signal or a function of the state
 				btn.Background(internal.Fill(t))
 			case btn.Hovered():
+				// TODO(mygo 1.0): .Background is an attribute now: put s.Background(…) in the element's Style, given a signal or a function of the state
 				btn.Background(internal.FillSecondary(t))
 			}
 		}
 		btn.Children(func() {
-			Icon(c, svg, IconSizeDIP(t.Space(3)), IconColor(fg))
+			Icon(svg, IconSizeDIP(t.Space(3)), IconColor(fg))
 		})
+		// TODO(mygo 1.0): Clicked() is gone: run the code in .OnClick(func() { … })
 		if !disabled && btn.Clicked() && onClick != nil {
 			onClick()
 		}
@@ -489,11 +527,9 @@ func Pagination(c *ui.Context, current *int, total int, opts ...PaginationOption
 	row.Children(func() {
 		if cfg.showTotal {
 			if itemTotal > 0 {
-				ui.Text(c, sprintf(loc().PaginationTotalItemsFormat, itemTotal)).TextColor(t.Text). // antd total-text 继承 colorText
-															FontSize(t.FontSize).Shrink(0).SingleLine()
+				ui.Text(sprintf(loc().PaginationTotalItemsFormat, itemTotal)).Style(style.TextColor(style.Palette.Text), style.FontSize(t.FontSize), style.NoShrink(true), style.SingleLine(true))
 			} else {
-				ui.Text(c, sprintf(loc().PaginationTotalPagesFormat, pageCount)).TextColor(t.Text).
-					FontSize(t.FontSize).SingleLine()
+				ui.Text(sprintf(loc().PaginationTotalPagesFormat, pageCount)).Style(style.TextColor(style.Palette.Text), style.FontSize(t.FontSize), style.SingleLine(true))
 			}
 		}
 		// 上一页箭头：与其余页码项同级直接构建（无需再包一层 Children）。
@@ -502,11 +538,13 @@ func Pagination(c *ui.Context, current *int, total int, opts ...PaginationOption
 			fire()
 		})
 		pages := pageWindow(*current, pageCount)
+		// TODO(mygo 1.0): this loop runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
 		for _, p := range pages {
 			if p == 0 { // 省略号（antd jump-prev/next 的 •••，禁用色）
-				box := ui.Box(c).Size(t.Space(8), t.Space(8)).Center()
+				// TODO(mygo 1.0): .Size(t.Space(8)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Width(func() … {…}), s.Height(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+				box := ui.Box().Style(style.Width(t.Space(8)), style.Height(t.Space(8)), style.Align(style.Center), style.Justify(style.Center))
 				box.Children(func() {
-					ui.Text(c, "•••").TextColor(internal.TextDisabled(t)).FontSize(t.FontSize)
+					ui.Text("•••").Style(style.TextColor(internal.TextDisabled(t)), style.FontSize(t.FontSize))
 				})
 				continue
 			}
@@ -535,7 +573,8 @@ func Pagination(c *ui.Context, current *int, total int, opts ...PaginationOption
 			}
 			cur := sprintf(loc().PaginationPerPageFormat, *size)
 			// antd .ant-pagination-options：marginInlineStart 16px（与前面的页码项间距合计 24px）。
-			Select(c, &cur, labels).MarginStart(t.Space(4))
+			// TODO(mygo 1.0): .MarginStart(t.Space(4)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.MarginStart(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+			Select(&cur, labels).Style(style.MarginStart(t.Space(4)))
 			if i := slices.Index(labels, cur); i >= 0 {
 				if n := presets[i]; n != *size {
 					*size = n
@@ -551,15 +590,18 @@ func Pagination(c *ui.Context, current *int, total int, opts ...PaginationOption
 			jump := ui.Local(row, "ant.pagination.jump", func() string { return "" })
 			// antd 的快跳是「跳至 [50px 输入框] 页」：输入框定宽、与页码项同高，
 			// 不能 FillWidth（否则会拉成整行大空框）。
-			jumpHost := ui.Row(c).AlignItems(ui.Center).Gap(t.Space(1)).MarginStart(t.Space(4)) // 同 options：左外边距 16px
+			// TODO(mygo 1.0): .Gap(t.Space(1)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+			// TODO(mygo 1.0): .MarginStart(t.Space(4)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.MarginStart(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+			jumpHost := ui.Row().Style(style.Align(style.Center), style.Gap(t.Space(1)), style.MarginStart(t.Space(4))) // 同 options：左外边距 16px
 			jumpHost.Children(func() {
 				// 可见文案与无障碍名分开：可见「跳至 … 页」（对齐 antd zh-CN），
 				// 无障碍名仍用 loc().PaginationJumpLabel，避免与可见文本同字
 				// 造成定位歧义。
-				ui.Text(c, loc().PaginationJumpTo).TextColor(t.Text).FontSize(t.FontSize).SingleLine()
-				box := ui.Row(c).Width(t.Space(12.5)) // antd quickJumperInputWidth = 50px
+				ui.Text(loc().PaginationJumpTo).Style(style.TextColor(style.Palette.Text), style.FontSize(t.FontSize), style.SingleLine(true))
+				// TODO(mygo 1.0): .Width(t.Space(12.5)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Width(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+				box := ui.Row().Style(style.Width(t.Space(12.5))) // antd quickJumperInputWidth = 50px
 				box.Children(func() {
-					TextInput(c, jump, Size(Middle), AriaLabel(loc().PaginationJumpLabel), OnSubmit(func() {
+					TextInput(jump, Size(Middle), AriaLabel(loc().PaginationJumpLabel), OnSubmit(func() {
 						if n, err := strconv.Atoi(strings.TrimSpace(*jump)); err == nil {
 							if n < 1 {
 								n = 1
@@ -575,7 +617,7 @@ func Pagination(c *ui.Context, current *int, total int, opts ...PaginationOption
 						*jump = ""
 					}))
 				})
-				ui.Text(c, loc().PaginationPageUnit).TextColor(t.Text).FontSize(t.FontSize).SingleLine()
+				ui.Text(loc().PaginationPageUnit).Style(style.TextColor(style.Palette.Text), style.FontSize(t.FontSize), style.SingleLine(true))
 			})
 		}
 	})
@@ -658,7 +700,8 @@ func sidebarSelChosen(id string) bool {
 //	        ant.SidebarItem(c, "sent", "已发送")
 //	    })
 //	})
-func Sidebar(c *ui.Context, selected *string, fn func(), opts ...SidebarOption) ui.Element {
+func Sidebar(selected *string, fn func(), opts ...SidebarOption) ui.Element {
+	c := ui.Current()
 	cfg := &sidebarConfig{width: 48}
 	for _, o := range opts {
 		if o != nil {
@@ -670,10 +713,9 @@ func Sidebar(c *ui.Context, selected *string, fn func(), opts ...SidebarOption) 
 	defer sidebarSelPop()
 	sidebarDepthPush(0)
 	defer sidebarDepthPop()
-	col := ui.Column(c).FillHeight().Shrink(0).Width(t.Space(cfg.width)).
-		// 水平留白由条目自身的 Margin(0, Space(1)) 提供：Column 的水平 Padding 不参与
-		// 子项 FillWidth 的宽度计算，叠加会让选中高亮越过右侧分割线。
-		Padding(t.Space(1), 0, t.Space(1), 0).Border(1, internal.SplitColor(t)).BorderWidth(0, 1, 0, 0)
+	// TODO(mygo 1.0): .Width(t.Space(cfg.width)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Width(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+	// TODO(mygo 1.0): .Padding(t.Space(1)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Padding(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+	col := ui.Column().Style(style.Height(style.Fill), style.NoShrink(true), style.Width(t.Space(cfg.width)), style.Padding(t.Space(1), 0, t.Space(1), 0), style.BorderWidth(1), style.BorderWidth(0, 1, 0, 0), style.BorderColor(internal.SplitColor(t)))
 	col.Children(fn)
 	return col
 }
@@ -733,7 +775,7 @@ func SidebarSVGIcon(svg *ui.SVG) SidebarItemOption {
 //
 //	ant.SidebarItem(c, "inbox", "收件箱")
 //	ant.SidebarItem(c, "", "已发送") // 等价于 id = "已发送"
-func SidebarItem(c *ui.Context, id, label string, opts ...SidebarItemOption) ui.Element {
+func SidebarItem(id, label string, opts ...SidebarItemOption) ui.Element {
 	if id == "" {
 		id = label
 	}
@@ -743,12 +785,13 @@ func SidebarItem(c *ui.Context, id, label string, opts ...SidebarItemOption) ui.
 			o(cfg)
 		}
 	}
-	return sidebarItem(c, id, label, cfg.icon)
+	return sidebarItem(id, label, cfg.icon)
 }
 
 // sidebarItem 自绘 antd Menu 条目：40px 高、左右各 4px 外边距、圆角 8、内边距 16
 // （分区内 28），点击写回 selected。
-func sidebarItem(c *ui.Context, id, label string, svg *ui.SVG) ui.Element {
+func sidebarItem(id, label string, svg *ui.SVG) ui.Element {
+	c := ui.Current()
 	t := c.Theme()
 	padX := t.Space(4)
 	if sidebarDepthCurrent() > 0 {
@@ -757,29 +800,30 @@ func sidebarItem(c *ui.Context, id, label string, svg *ui.SVG) ui.Element {
 	// 不用 FillWidth：它按父容器全宽解析、Margin 约束不住，选中 / 悬停底色会
 	// 越过右缘 4px 盖住分割线；Sidebar 的条目都在 Column 里，交叉轴默认拉伸，
 	// 宽度自然是「列宽 − 左右外边距」（antd 条目 width: calc(100% - 8px)）。
-	el := ui.ButtonBase(c).
-		Height(internal.ControlHeight(t, Large)).
-		Margin(0, t.Space(1)).
-		Padding(0, padX).
-		Radius(internal.ControlRadius(t, Large)).
-		Gap(internal.Rem(t, 0.71)).
-		Justify(ui.Start).
-		AlignItems(ui.Center).Label(label)
+	// TODO(mygo 1.0): .Margin(t.Space(1)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Margin(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+	// TODO(mygo 1.0): .Padding(padX) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Padding(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+	el := ui.ButtonBase().
+		Style(style.Height(internal.ControlHeight(t, Large)), style.Margin(0, t.Space(1)), style.Padding(0, padX), style.Radius(internal.ControlRadius(t, Large)), style.Gap(internal.Rem(t, 0.71)), style.Justify(style.Start), style.Align(style.Center)).Label(label)
 	chosen := sidebarSelChosen(id)
-	fg := t.Text
+	fg := style.Palette.Text
+	// TODO(mygo 1.0): Hovered() is gone: style the hover with s.Hover(…), or follow it with .OnHover(func(in bool) { … })
 	switch {
 	case chosen:
+		// TODO(mygo 1.0): .Background is an attribute now: put s.Background(…) in the element's Style, given a signal or a function of the state
 		el.Background(SelectionBg(t))
-		fg = t.Accent
+		fg = style.Palette.Accent
 	case el.Hovered():
+		// TODO(mygo 1.0): .Background is an attribute now: put s.Background(…) in the element's Style, given a signal or a function of the state
 		el.Background(internal.FillSecondary(t))
 	}
 	el.Children(func() {
+		// TODO(mygo 1.0): this if runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
 		if svg != nil {
-			ui.Icon(c, svg).Width(t.FontSize).Height(t.FontSize).TextColor(fg)
+			ui.Icon(svg).Style(style.Width(t.FontSize), style.Height(t.FontSize), style.TextColor(fg))
 		}
-		ui.Text(c, label).TextColor(fg).FontSize(t.FontSize).SingleLine()
+		ui.Text(label).Style(style.TextColor(fg), style.FontSize(t.FontSize), style.SingleLine(true))
 	})
+	// TODO(mygo 1.0): Clicked() is gone: run the code in .OnClick(func() { … })
 	if el.Clicked() && !chosen {
 		if p := sidebarSelPtr(); p != nil {
 			*p = id
@@ -831,7 +875,8 @@ func SidebarSectionCollapsible() SidebarSectionOption {
 //	})
 //	ant.SidebarSection(c, "导航", func() { ... }, ant.SidebarSectionCollapsible())
 //	ant.SidebarSection(c, "导航", func() { ... }, ant.SidebarSectionOpen(&app.navOpen))
-func SidebarSection(c *ui.Context, title string, fn func(), opts ...SidebarSectionOption) ui.Element {
+func SidebarSection(title string, fn func(), opts ...SidebarSectionOption) ui.Element {
+	c := ui.Current()
 	cfg := &sidebarSectionConfig{}
 	for _, o := range opts {
 		if o != nil {
@@ -839,38 +884,42 @@ func SidebarSection(c *ui.Context, title string, fn func(), opts ...SidebarSecti
 		}
 	}
 	t := c.Theme()
-	col := ui.Column(c).FillWidth()
+	col := ui.Column().Style(style.Width(style.Fill))
 	col.Children(func() {
 		open := cfg.open
 		if open == nil && cfg.collapsible {
 			// 非受控的可折叠分区：展开状态存元素局部。
+			// TODO(mygo 1.0): ui.Local is gone: make the state in the component with ui.NewSignal, and clean up with ui.OnCleanup
 			open = ui.Local(col, "ant.sidebar.section.open", func() bool { return false })
 		}
 		if open == nil {
-			head := ui.Row(c).FillWidth().Padding(t.Space(2), t.Space(4)).AlignItems(ui.Center)
+			// TODO(mygo 1.0): .Padding(t.Space(2)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Padding(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+			head := ui.Row().Style(style.Width(style.Fill), style.Padding(t.Space(2), t.Space(4)), style.Align(style.Center))
 			head.Children(func() {
-				ui.Text(c, title).TextColor(internal.TextTertiary(t)).FontSize(t.FontSize).
-					LineHeight(bodyLineHeight).SingleLine()
+				ui.Text(title).Style(style.TextColor(internal.TextTertiary(t)), style.FontSize(t.FontSize), style.LineHeight(bodyLineHeight), style.SingleLine(true))
 			})
 		} else {
-			head := ui.ButtonBase(c).FillWidth().Height(internal.ControlHeight(t, Large)).
-				Margin(0, t.Space(1)).Padding(0, t.Space(4)).Radius(internal.ControlRadius(t, Large)).
-				Justify(ui.SpaceBetween).Label(title)
+			// TODO(mygo 1.0): .Margin(t.Space(1)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Margin(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+			// TODO(mygo 1.0): .Padding(t.Space(4)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Padding(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+			head := ui.ButtonBase().Style(style.Width(style.Fill), style.Height(internal.ControlHeight(t, Large)), style.Margin(0, t.Space(1)), style.Padding(0, t.Space(4)), style.Radius(internal.ControlRadius(t, Large)), style.Justify(style.SpaceBetween)).Label(title)
+			// TODO(mygo 1.0): Hovered() is gone: style the hover with s.Hover(…), or follow it with .OnHover(func(in bool) { … })
 			if head.Hovered() {
+				// TODO(mygo 1.0): .Background is an attribute now: put s.Background(…) in the element's Style, given a signal or a function of the state
 				head.Background(internal.FillSecondary(t))
 			}
 			head.Children(func() {
 				// 可折叠分区标题（antd SubMenu 标题）取 colorText；仅不可折叠分组才是灰色。
-				ui.Text(c, title).TextColor(t.Text).FontSize(t.FontSize).SingleLine()
+				ui.Text(title).Style(style.TextColor(style.Palette.Text), style.FontSize(t.FontSize), style.SingleLine(true))
 				arrow := Down
 				if *open {
 					arrow = Up
 				}
-				Icon(c, arrow, IconSizeDIP(t.Space(3)), IconColor(internal.TextTertiary(t)))
+				Icon(arrow, IconSizeDIP(t.Space(3)), IconColor(internal.TextTertiary(t)))
 			})
-			if head.Clicked() {
+			// TODO(mygo 1.0): this handler changes *open, which the view now reads once: keep it in a signal (ui.NewSignal) and give the elements showing it the signal or a function
+			head.OnClick(func() {
 				*open = !*open
-			}
+			})
 			if !*open {
 				return
 			}

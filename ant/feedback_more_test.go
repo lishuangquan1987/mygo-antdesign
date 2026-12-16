@@ -9,13 +9,13 @@ import (
 )
 
 func TestWatermarkAndMasonryRender(t *testing.T) {
-	view := func(c *ui.Context) {
-		ant.Apply(c, ant.Light())
-		ant.Watermark(c, "内部资料", func() {
-			ant.Masonry(c, 2, []func(){
-				func() { ant.Card(c, "A", func() { ant.Paragraph(c, "卡片 A") }) },
-				func() { ant.Card(c, "B", func() { ant.Paragraph(c, "卡片 B") }) },
-				func() { ant.Card(c, "C", func() { ant.Paragraph(c, "卡片 C") }) },
+	view := func() {
+		ant.Apply(ant.Light())
+		ant.Watermark("内部资料", func() {
+			ant.Masonry(2, []func(){
+				func() { ant.Card("A", func() { ant.Paragraph("卡片 A") }) },
+				func() { ant.Card("B", func() { ant.Paragraph("卡片 B") }) },
+				func() { ant.Card("C", func() { ant.Paragraph("卡片 C") }) },
 			})
 		})
 	}
@@ -33,9 +33,9 @@ func TestWatermarkAndMasonryRender(t *testing.T) {
 
 func TestMentionsInserts(t *testing.T) {
 	reply := ""
-	view := func(c *ui.Context) {
-		ant.Apply(c, ant.Light())
-		ant.Mentions(c, &reply, []string{"张三", "李四"})
+	view := func() {
+		ant.Apply(ant.Light())
+		ant.Mentions(&reply, []string{"张三", "李四"})
 	}
 	tt := ui.NewTester(view, 480, 260)
 	tt.Frame()
@@ -61,9 +61,9 @@ func TestTourSteps(t *testing.T) {
 		{Title: "第一步", Description: "欢迎使用"},
 		{Title: "第二步", Description: "继续"},
 	}
-	view := func(c *ui.Context) {
-		ant.Apply(c, ant.Light())
-		ant.Tour(c, &open, steps, ant.TourCurrent(&current))
+	view := func() {
+		ant.Apply(ant.Light())
+		ant.Tour(&open, steps, ant.TourCurrent(&current))
 	}
 	tt := ui.NewTester(view, 640, 480)
 	tt.Frame()
@@ -89,10 +89,10 @@ func TestTourSteps(t *testing.T) {
 func TestNotificationAndFloatButton(t *testing.T) {
 	open := true
 	clicked := 0
-	view := func(c *ui.Context) {
-		ant.Apply(c, ant.Light())
-		ant.Notification(c, &open, "部署完成", ant.NotificationDescription("v0.3.0 已上线"))
-		ant.FloatButton(c, ant.FloatOnClick(func() { clicked++ }),
+	view := func() {
+		ant.Apply(ant.Light())
+		ant.Notification(&open, "部署完成", ant.NotificationDescription("v0.3.0 已上线"))
+		ant.FloatButton(ant.FloatOnClick(func() { clicked++ }),
 			ant.FloatShape(ant.FloatShapeSquare), ant.FloatDescription("↑"), ant.FloatTooltip("回到顶部"))
 	}
 	tt := ui.NewTester(view, 640, 400)
@@ -111,9 +111,9 @@ func TestNotificationAndFloatButton(t *testing.T) {
 func TestAnchorSelects(t *testing.T) {
 	active := "intro"
 	selected := ""
-	view := func(c *ui.Context) {
-		ant.Apply(c, ant.Light())
-		ant.Anchor(c, &active, []ant.AnchorItem{
+	view := func() {
+		ant.Apply(ant.Light())
+		ant.Anchor(&active, []ant.AnchorItem{
 			{ID: "intro", Label: "介绍"},
 			{ID: "usage", Label: "用法"},
 		}, ant.AnchorOnSelect(func(id string) { selected = id }))
@@ -130,10 +130,10 @@ func TestAnchorSelects(t *testing.T) {
 }
 
 func TestBorderBeamRenders(t *testing.T) {
-	view := func(c *ui.Context) {
-		ant.Apply(c, ant.Dark())
-		ant.BorderBeam(c, func() {
-			ant.Paragraph(c, "流光边框内容")
+	view := func() {
+		ant.Apply(ant.Dark())
+		ant.BorderBeam(func() {
+			ant.Paragraph("流光边框内容")
 		})
 	}
 	tt := ui.NewTester(view, 420, 240)

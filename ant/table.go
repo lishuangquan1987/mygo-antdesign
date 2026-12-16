@@ -6,6 +6,7 @@ import (
 	"strconv"
 	"strings"
 
+	"github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 
 	"github.com/lishuangquan1987/mygo-antdesign/internal"
@@ -27,12 +28,13 @@ type TableColumn struct {
 	// 比较」规则。升序按返回值，降序自动取反。
 	Comparator func(a, b string) int
 	// Align 单元格内容对齐。
-	Align ui.Align
+	Align style.Alignment
 }
 
 // TableOption 定制 Table。
 type TableOption func(*tableConfig)
 
+// TODO(mygo 1.0): ui.Selection is gone: a multiple selection is a *ui.Set[K] (ui.NewSet[K]()) given to the collection's .SelectMany, one row a *ui.Signal[K] given to .Select
 type tableConfig struct {
 	selection *ui.Selection[int]
 	// keySel 与 keys 搭配：选中集以行 Key（antd rowKey）标识，数据行数
@@ -40,7 +42,7 @@ type tableConfig struct {
 	keySel       *ui.Selection[string]
 	keys         []string
 	onSort       func(col string, descending bool)
-	render       func(c *ui.Context, row, col int) ui.Element
+	render       func(row, col int) ui.Element
 	pageSize     int
 	current      *int
 	onPageChange func(page int)
@@ -92,7 +94,7 @@ func cellPad(t *ui.Theme, s internal.SizeKind) (float32, float32) {
 //	    }
 //	    return ui.Text(c, rows[row][col])
 //	}))
-func TableRender(fn func(c *ui.Context, row, col int) ui.Element) TableOption {
+func TableRender(fn func(row, col int) ui.Element) TableOption {
 	return func(c *tableConfig) { c.render = fn }
 }
 
@@ -121,6 +123,7 @@ func TableVirtualHeightDIP(dip float32) TableOption {
 	return func(c *tableConfig) { c.virtualH = dip }
 }
 
+// TODO(mygo 1.0): ui.Selection is gone: a multiple selection is a *ui.Set[K] (ui.NewSet[K]()) given to the collection's .SelectMany, one row a *ui.Signal[K] given to .Select
 // TableSelection 启用行多选（antd rowSelection），选中集由调用方持有，
 // 用 ui.Selection[int].Has(row) 查询：普通单击替换选择（只选中该行），
 // Cmd / Shift + 单击切换该行。与 TableSelectionOf 同传时以后者为准：
@@ -131,6 +134,7 @@ func TableSelection(sel *ui.Selection[int]) TableOption {
 	return func(c *tableConfig) { c.selection = sel }
 }
 
+// TODO(mygo 1.0): ui.Selection is gone: a multiple selection is a *ui.Set[K] (ui.NewSet[K]()) given to the collection's .SelectMany, one row a *ui.Signal[K] given to .Select
 // TableSelectionOf 启用行多选，选中集以行 Key 标识（antd rowSelection +
 // rowKey 语义）：数据行数变化时选中集不会错位。**仅限 TableOf**（由它注入
 // 每行的 Key）；误配到 Table 时构建期 panic。与 TableSelection 同传时以
@@ -146,6 +150,7 @@ func TableOnSort(fn func(col string, descending bool)) TableOption {
 	return func(c *tableConfig) { c.onSort = fn }
 }
 
+// TODO(mygo 1.0): ui.Selection is gone: a multiple selection is a *ui.Set[K] (ui.NewSet[K]()) given to the collection's .SelectMany, one row a *ui.Signal[K] given to .Select
 // tableSel 行多选的统一谓词与操作：TableSelection（按下标）与
 // TableSelectionOf（按行 Key）双轨在此收拢，表头全选与行点击共用同一套，
 // 避免同一语义散落成多个闭包。
@@ -223,7 +228,8 @@ func (s tableSel) replace(idx int) {
 // 样式对齐 antd 6.7.2 的默认表格：8px 圆角外框、#fafafa 表头（深色
 // 主题自动派生）、16px 单元格内边距、1px 行分隔线；启用 TableSelection
 // 时行可点击并显示选中/悬停底色。
-func Table(c *ui.Context, columns []TableColumn, rows [][]string, opts ...TableOption) ui.Element {
+func Table(columns []TableColumn, rows [][]string, opts ...TableOption) ui.Element {
+	c := ui.Current()
 	cfg := &tableConfig{}
 	for _, o := range opts {
 		if o != nil {
@@ -242,7 +248,8 @@ func Table(c *ui.Context, columns []TableColumn, rows [][]string, opts ...TableO
 	sel := tableSel{selection: cfg.selection, keySel: cfg.keySel, keys: cfg.keys}
 
 	// 跨帧状态：排序方向与排序后的行下标，绑定在宿主元素上持久化。
-	host := ui.Column(c).FillWidth()
+	host := ui.Column().Style(style.Width(style.Fill))
+	// TODO(mygo 1.0): ui.Local is gone: make the state in the component with ui.NewSignal, and clean up with ui.OnCleanup
 	sortOrder := ui.Local(host, "ant.table.sort", func() ui.SortOrder { return ui.SortOrder{} })
 	sortedFor := ui.Local(host, "ant.table.sortedFor", func() ui.SortOrder {
 		return ui.SortOrder{Column: "\x00initial\x00"}
@@ -272,21 +279,19 @@ func Table(c *ui.Context, columns []TableColumn, rows [][]string, opts ...TableO
 		// 外框：antd 表格默认圆角 8（主题 Radius 6 + 2）。带边框模式的外框与
 		// 单元格线用 colorBorderSecondary（antd tableBorderColor）；默认模式
 		// 的 1px colorBorder 外框是本库的有意外框（docs/design/09）。
-		frame := t.Border
+		frame := style.Palette.Border
 		if cfg.bordered {
 			frame = internal.BorderSecondary(t)
 		}
-		table := ui.Column(c).FillWidth().
-			Background(t.Surface).
-			Radius(t.Radius+t.Space(0.5)).
-			Border(1, frame)
+		// TODO(mygo 1.0): .Radius(t.Radius + t.Space(0.5)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Radius(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+		table := ui.Column().Style(style.Width(style.Fill), style.Background(style.Palette.
+			Surface), style.Radius(t.Radius+t.Space(0.5)), style.BorderWidth(1), style.BorderColor(frame))
 		table.Children(func() {
 			// 表头：浅灰底 + 底部分隔线 + 600 字重。
-			header := ui.Row(c).FillWidth().
-				Background(internal.FillAlter(t)).
-				Border(1, frame).
-				BorderWidth(0, 0, 1, 0)
+			header := ui.Row().Style(style.Width(style.Fill), style.Background(internal.FillAlter(t)), style.BorderWidth(1), style.BorderWidth(0, 0, 1, 0), style.BorderColor(frame))
 			if cfg.bordered {
+				// TODO(mygo 1.0): .BorderWidth is an attribute now: put s.BorderWidth(…) in the element's Style, given a signal or a function of the state
+				// TODO(mygo 1.0): .Radius is an attribute now: put s.Radius(…) in the element's Style, given a signal or a function of the state
 				header.Radius(t.Radius, t.Radius, 0, 0).BorderWidth(1, 1, 1, 1)
 			}
 			header.Children(func() {
@@ -300,11 +305,13 @@ func Table(c *ui.Context, columns []TableColumn, rows [][]string, opts ...TableO
 							all = false
 						}
 					}
-					hc := ui.ButtonBase(c).Width(t.Space(8)).Center().Label(loc().SelectAll)
+					// TODO(mygo 1.0): .Width(t.Space(8)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Width(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+					hc := ui.ButtonBase().Style(style.Width(t.Space(8)), style.Align(style.Center), style.Justify(style.Center)).Label(loc().SelectAll)
 					hc.Children(func() {
-						checkboxFace(c, t, &controlConfig{}, all, !all && some, hc.Hovered())
+						// TODO(mygo 1.0): Hovered() is gone: style the hover with s.Hover(…), or follow it with .OnHover(func(in bool) { … })
+						checkboxFace(t, &controlConfig{}, all, !all && some, hc.Hovered())
 					})
-					if hc.Clicked() {
+					hc.OnClick(func() {
 						if all {
 							sel.clear()
 						} else {
@@ -313,26 +320,30 @@ func Table(c *ui.Context, columns []TableColumn, rows [][]string, opts ...TableO
 								sel.add(i)
 							}
 						}
-					}
+					})
 				}
 				for ci, col := range columns {
 					id := col.ID
 					if id == "" {
 						id = col.Title
 					}
-					cell := ui.ButtonBase(c).
-						Padding(cellPad(t, cfg.size)).
-						AlignItems(ui.Center).
-						Gap(t.Space(1))
+					// TODO(mygo 1.0): .Padding(cellPad(t, cfg.size)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Padding(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+					// TODO(mygo 1.0): .Gap(t.Space(1)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+					cell := ui.ButtonBase().
+						Style(style.Padding(cellPad(t, cfg.size)), style.Align(style.Center), style.Gap(t.Space(1)))
 					if cfg.bordered && ci > 0 {
 						// 表头单元格间的竖线与表体一致（antd bordered 表头格有
 						// border-inline-end；此前仅表体画、表头与表体的列分隔断裂）。
 						// 首列的左侧竖线由 header 外框提供。
+						// TODO(mygo 1.0): .BorderWidth is an attribute now: put s.BorderWidth(…) in the element's Style, given a signal or a function of the state
+						// TODO(mygo 1.0): .Border is an attribute now: put s.BorderWidth(…), s.BorderColor(…) in the element's Style, given a signal or a function of the state
 						cell.Border(1, frame).BorderWidth(0, 0, 0, 1)
 					}
 					if col.Width > 0 {
+						// TODO(mygo 1.0): .Width is an attribute now: put s.Width(…) in the element's Style, given a signal or a function of the state
 						cell.Width(col.Width)
 					} else {
+						// TODO(mygo 1.0): .Grow is an attribute now: put s.Grow(…) in the element's Style, given a signal or a function of the state
 						cell.Grow(1)
 					}
 					applyCellAlign(cell, col.Align)
@@ -345,27 +356,26 @@ func Table(c *ui.Context, columns []TableColumn, rows [][]string, opts ...TableO
 						})
 					}
 					cell.Children(func() {
-						ui.Text(c, col.Title).
-							TextColor(t.Text).
-							FontWeight(600).
-							FontSize(t.FontSize)
+						ui.Text(col.Title).
+							Style(style.TextColor(style.Palette.Text), style.FontWeight(600), style.FontSize(t.FontSize))
 						if col.Sortable {
 							// antd 排序指示：上下双箭头叠放，激活方向高亮（useSorter）。
-							up, down := t.TextMuted, t.TextMuted
+							up, down := style.Palette.TextMuted, style.Palette.TextMuted
 							if sortOrder.Column == id {
 								if sortOrder.Descending {
-									down = t.Accent
+									down = style.Palette.Accent
 								} else {
-									up = t.Accent
+									up = style.Palette.Accent
 								}
 							}
-							col2 := ui.Column(c).AlignItems(ui.Center).Shrink(0)
+							col2 := ui.Column().Style(style.Align(style.Center), style.NoShrink(true))
 							col2.Children(func() {
-								Icon(c, Up, IconSizeDIP(internal.Rem(t, 0.79)), IconColor(up))
-								Icon(c, Down, IconSizeDIP(internal.Rem(t, 0.79)), IconColor(down))
+								Icon(Up, IconSizeDIP(internal.Rem(t, 0.79)), IconColor(up))
+								Icon(Down, IconSizeDIP(internal.Rem(t, 0.79)), IconColor(down))
 							})
 						}
 					})
+					// TODO(mygo 1.0): Clicked() is gone: run the code in .OnClick(func() { … })
 					if col.Sortable && cell.Clicked() {
 						if sortOrder.Column == id {
 							sortOrder.Descending = !sortOrder.Descending
@@ -412,40 +422,48 @@ func Table(c *ui.Context, columns []TableColumn, rows [][]string, opts ...TableO
 				rowEl.Children(func() {
 					for col := range columns {
 						if cfg.render != nil {
-							cell := ui.Row(c).
-								Padding(cellPad(t, cfg.size)).
-								AlignItems(ui.Center)
+							// TODO(mygo 1.0): .Padding(cellPad(t, cfg.size)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Padding(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+							cell := ui.Row().
+								Style(style.Padding(cellPad(t, cfg.size)), style.Align(style.Center))
 							if columns[col].Width > 0 {
+								// TODO(mygo 1.0): .Width is an attribute now: put s.Width(…) in the element's Style, given a signal or a function of the state
 								cell.Width(columns[col].Width)
 							} else {
+								// TODO(mygo 1.0): .Grow is an attribute now: put s.Grow(…) in the element's Style, given a signal or a function of the state
 								cell.Grow(1)
 							}
 							applyCellAlign(cell, columns[col].Align)
 							// 单元格间竖线对自定义渲染同样生效（TableBordered 的承诺）。
 							if cfg.bordered && col > 0 {
+								// TODO(mygo 1.0): .BorderWidth is an attribute now: put s.BorderWidth(…) in the element's Style, given a signal or a function of the state
+								// TODO(mygo 1.0): .Border is an attribute now: put s.BorderWidth(…), s.BorderColor(…) in the element's Style, given a signal or a function of the state
 								cell.Border(1, frame).BorderWidth(0, 0, 0, 1)
 							}
-							cell.Children(func() { cfg.render(c, idx, col) })
+							cell.Children(func() { cfg.render(idx, col) })
 							continue
 						}
 						value := ""
 						if col < len(rows[idx]) {
 							value = rows[idx][col]
 						}
-						cell := ui.Row(c).
-							Padding(cellPad(t, cfg.size)).
-							AlignItems(ui.Center)
+						// TODO(mygo 1.0): .Padding(cellPad(t, cfg.size)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Padding(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+						cell := ui.Row().
+							Style(style.Padding(cellPad(t, cfg.size)), style.Align(style.Center))
 						if cfg.bordered && col > 0 {
+							// TODO(mygo 1.0): .BorderWidth is an attribute now: put s.BorderWidth(…) in the element's Style, given a signal or a function of the state
+							// TODO(mygo 1.0): .Border is an attribute now: put s.BorderWidth(…), s.BorderColor(…) in the element's Style, given a signal or a function of the state
 							cell.Border(1, frame).BorderWidth(0, 0, 0, 1)
 						}
 						if columns[col].Width > 0 {
+							// TODO(mygo 1.0): .Width is an attribute now: put s.Width(…) in the element's Style, given a signal or a function of the state
 							cell.Width(columns[col].Width)
 						} else {
+							// TODO(mygo 1.0): .Grow is an attribute now: put s.Grow(…) in the element's Style, given a signal or a function of the state
 							cell.Grow(1)
 						}
 						applyCellAlign(cell, columns[col].Align)
 						cell.Children(func() {
-							ui.Text(c, value).TextColor(t.Text).FontSize(t.FontSize)
+							ui.Text(value).Style(style.TextColor(style.Palette.Text), style.FontSize(t.FontSize))
 						})
 					}
 				})
@@ -458,36 +476,46 @@ func Table(c *ui.Context, columns []TableColumn, rows [][]string, opts ...TableO
 			// （antd scroll.y）。行数很少时同样走这条路——此时等价于给
 			// 表格加一个固定高度的滚动区，不会带来额外开销。
 			if cfg.virtualH > 0 && cfg.selection == nil && cfg.keySel == nil {
-				lst := ui.List(c, nil, len(view), func(i int) {
+				// TODO(mygo 1.0): .Height(cfg.virtualH) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Height(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+				lst := ui.List(nil, len(view), func(i int) {
 					idx := view[i]
-					rowEl := ui.Row(c).FillWidth().
-						Border(1, internal.SplitColor(t)).BorderWidth(0, 0, 1, 0) // 行分隔线 colorSplit（与全量路径一致）
+					rowEl := ui.Row().Style(style.Width(style.Fill), style.BorderWidth(1), style.BorderWidth(0, 0, 1, 0), style.BorderColor(internal.SplitColor(t))) // 行分隔线 colorSplit（与全量路径一致）
 					if i == len(view)-1 {
+						// TODO(mygo 1.0): .BorderWidth is an attribute now: put s.BorderWidth(…) in the element's Style, given a signal or a function of the state
 						rowEl.BorderWidth(0, 0, 0, 0)
 					}
+					// TODO(mygo 1.0): Hovered() is gone: style the hover with s.Hover(…), or follow it with .OnHover(func(in bool) { … })
 					if rowEl.Hovered() {
+						// TODO(mygo 1.0): .Background is an attribute now: put s.Background(…) in the element's Style, given a signal or a function of the state
 						rowEl.Background(internal.FillSecondary(t))
 					}
 					buildCells(idx, rowEl)
-				}).Height(cfg.virtualH)
+				}).Style(style.Height(cfg.virtualH))
+				// TODO(mygo 1.0): .FillWidth is an attribute now: put s.Width(s.Fill) in the element's Style, given a signal or a function of the state
 				lst.FillWidth()
 			} else {
 				// 数据行：1px 底部分隔线（最后一行不画），可选选中/悬停底色。
+				// TODO(mygo 1.0): this loop runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
 				for r, idx := range view {
 					last := r == len(view)-1
 					var rowEl ui.Element
 					if cfg.selection != nil || cfg.keySel != nil {
-						rowEl = ui.ButtonBase(c).FillWidth()
+						rowEl = ui.ButtonBase().Style(style.Width(style.Fill))
 					} else {
-						rowEl = ui.Row(c).FillWidth()
+						rowEl = ui.Row().Style(style.Width(style.Fill))
 					}
+					// TODO(mygo 1.0): .BorderWidth is an attribute now: put s.BorderWidth(…) in the element's Style, given a signal or a function of the state
+					// TODO(mygo 1.0): .Border is an attribute now: put s.BorderWidth(…), s.BorderColor(…) in the element's Style, given a signal or a function of the state
 					rowEl.Border(1, internal.SplitColor(t)).BorderWidth(0, 0, 1, 0) // 行分隔线 colorSplit
 					multi := cfg.selection != nil || cfg.keySel != nil
 					selected := multi && sel.has(idx)
+					// TODO(mygo 1.0): Hovered() is gone: style the hover with s.Hover(…), or follow it with .OnHover(func(in bool) { … })
 					switch {
 					case selected:
+						// TODO(mygo 1.0): .Background is an attribute now: put s.Background(…) in the element's Style, given a signal or a function of the state
 						rowEl.Background(SelectionBg(t))
 					case rowEl.Hovered():
+						// TODO(mygo 1.0): .Background is an attribute now: put s.Background(…) in the element's Style, given a signal or a function of the state
 						rowEl.Background(internal.FillSecondary(t))
 					}
 					var cb ui.Element
@@ -497,25 +525,30 @@ func Table(c *ui.Context, columns []TableColumn, rows [][]string, opts ...TableO
 						// 不触发行点击。朗读名用行首单元格内容（此前与表头全选框共用
 						// 「全选」，读屏无法区分行与表头，也无法区分不同的行）。
 						rowEl.Children(func() {
-							cb = ui.ButtonBase(c).Width(t.Space(8)).Height(internal.ControlHeight(t, cfg.size)).
-								Center().Label(loc().SelectAll)
+							// TODO(mygo 1.0): .Width(t.Space(8)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Width(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+							// TODO(mygo 1.0): .Height(internal.ControlHeight(t, cfg.size)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Height(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+							cb = ui.ButtonBase().Style(style.Width(t.Space(8)), style.Height(internal.ControlHeight(t, cfg.size)), style.Align(style.Center), style.Justify(style.Center)).Label(loc().SelectAll)
 							cb.Children(func() {
-								checkboxFace(c, t, &controlConfig{}, selected, false, cb.Hovered())
+								// TODO(mygo 1.0): Hovered() is gone: style the hover with s.Hover(…), or follow it with .OnHover(func(in bool) { … })
+								checkboxFace(t, &controlConfig{}, selected, false, cb.Hovered())
 							})
 						})
-						if cb.Clicked() {
+						// TODO(mygo 1.0): this handler changes hasCB, which the view now reads once: keep it in a signal (ui.NewSignal) and give the elements showing it the signal or a function
+						cb.OnClick(func() {
 							hasCB = true
 							if selected {
 								sel.remove(idx)
 							} else {
 								sel.add(idx)
 							}
-						}
+						})
 					}
 					buildCells(idx, rowEl)
+					// TODO(mygo 1.0): Clicked() is gone: run the code in .OnClick(func() { … })
 					if multi && rowEl.Clicked() && !hasCB {
 						// antd rowSelection：普通单击替换选择；Cmd/Shift 单击切换
 						// 该行（web 网格习惯用 Shift，macOS 用 Cmd）。
+						// TODO(mygo 1.0): ClickModifiers is gone: in the element's .OnClick, ui.Current().Modifiers() returns the keys its click was made with
 						if rowEl.ClickModifiers()&(ui.Cmd|ui.Shift) != 0 {
 							sel.toggle(idx)
 						} else {
@@ -523,16 +556,14 @@ func Table(c *ui.Context, columns []TableColumn, rows [][]string, opts ...TableO
 						}
 					}
 					if last {
+						// TODO(mygo 1.0): .BorderWidth is an attribute now: put s.BorderWidth(…) in the element's Style, given a signal or a function of the state
 						rowEl.BorderWidth(0, 0, 0, 0)
 					}
 				}
 			}
 			if cfg.summary != nil {
-				row := ui.Row(c).FillWidth().
-					Padding(cellPad(t, cfg.size)).
-					AlignItems(ui.Center).
-					Border(1, frame).BorderWidth(1, 0, 0, 0).
-					Background(internal.FillAlter(t))
+				// TODO(mygo 1.0): .Padding(cellPad(t, cfg.size)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Padding(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+				row := ui.Row().Style(style.Width(style.Fill), style.Padding(cellPad(t, cfg.size)), style.Align(style.Center), style.BorderWidth(1), style.BorderWidth(1, 0, 0, 0), style.BorderColor(frame), style.Background(internal.FillAlter(t)))
 				row.Children(cfg.summary)
 			}
 			if len(rows) == 0 {
@@ -542,8 +573,9 @@ func Table(c *ui.Context, columns []TableColumn, rows [][]string, opts ...TableO
 				}
 				// antd 占位行：文案居中、颜色 colorTextDisabled（此前靠左且为
 				// 正文次要色，看起来像一行普通数据）。
-				ui.Row(c).FillWidth().Justify(ui.Center).Padding(t.Space(6), 0).Children(func() {
-					ui.Text(c, empty).TextColor(internal.TextDisabled(t)).FontSize(t.FontSize)
+				// TODO(mygo 1.0): .Padding(t.Space(6)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Padding(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+				ui.Row().Style(style.Width(style.Fill), style.Justify(style.Center), style.Padding(t.Space(6), 0)).Children(func() {
+					ui.Text(empty).Style(style.TextColor(internal.TextDisabled(t)), style.FontSize(t.FontSize))
 				})
 			}
 		})
@@ -551,10 +583,10 @@ func Table(c *ui.Context, columns []TableColumn, rows [][]string, opts ...TableO
 		// 分页器：表格外框下方（antd Table pagination 位置）。
 		if cfg.pageSize > 0 && len(rows) > cfg.pageSize {
 			pages := (len(rows) + cfg.pageSize - 1) / cfg.pageSize
-			ui.Row(c).FillWidth().Justify(ui.End).
-				Padding(t.Space(3), 0, 0, 0).
+			// TODO(mygo 1.0): .Padding(t.Space(3)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Padding(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+			ui.Row().Style(style.Width(style.Fill), style.Justify(style.End), style.Padding(t.Space(3), 0, 0, 0)).
 				Children(func() {
-					Pagination(c, page, pages, PaginationOnChange(func(page int) {
+					Pagination(page, pages, PaginationOnChange(func(page int) {
 						if cfg.onPageChange != nil {
 							cfg.onPageChange(page)
 						}
@@ -566,14 +598,17 @@ func Table(c *ui.Context, columns []TableColumn, rows [][]string, opts ...TableO
 }
 
 // applyCellAlign 设置单元格内容对齐（antd column.align）。
-func applyCellAlign(el ui.Element, align ui.Align) {
+func applyCellAlign(el ui.Element, align style.Alignment) {
 	switch align {
-	case ui.Center:
-		el.Justify(ui.Center)
-	case ui.End:
-		el.Justify(ui.End)
+	case style.Center:
+		// TODO(mygo 1.0): .Justify is an attribute now: put s.Justify(…) in the element's Style, given a signal or a function of the state
+		el.Justify(style.Center)
+	case style.End:
+		// TODO(mygo 1.0): .Justify is an attribute now: put s.Justify(…) in the element's Style, given a signal or a function of the state
+		el.Justify(style.End)
 	default:
-		el.Justify(ui.Start)
+		// TODO(mygo 1.0): .Justify is an attribute now: put s.Justify(…) in the element's Style, given a signal or a function of the state
+		el.Justify(style.Start)
 	}
 }
 
@@ -665,11 +700,11 @@ type TableRow[T any] struct {
 //	ant.TableOf(c, cols, rows, ant.TableRender(func(c *ui.Context, row, col int) ui.Element {
 //	    return ui.Text(c, rows[row].Value.city)
 //	}), ant.TableSelectionOf(&chosen))
-func TableOf[T any](c *ui.Context, columns []TableColumn, rows []TableRow[T], opts ...TableOption) ui.Element {
+func TableOf[T any](columns []TableColumn, rows []TableRow[T], opts ...TableOption) ui.Element {
 	strs := make([][]string, len(rows))
 	keys := make([]string, len(rows))
 	for i, r := range rows {
 		strs[i], keys[i] = r.Cells, r.Key
 	}
-	return Table(c, columns, strs, append(opts, func(cfg *tableConfig) { cfg.keys = keys })...)
+	return Table(columns, strs, append(opts, func(cfg *tableConfig) { cfg.keys = keys })...)
 }

@@ -6,6 +6,7 @@ package ant
 import (
 	"sync"
 
+	"github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 )
 
@@ -38,7 +39,7 @@ func parseSVG(svgData string) (*ui.SVG, bool) {
 //	Icon(c, Search)                      // 16 DIP，跟随文本色
 //	Icon(c, Search, IconSizeDIP(20))   // 指定尺寸
 //	Icon(c, Search, IconColor(t.Accent)) // 指定色
-func Icon(c *ui.Context, svgData string, opts ...IconOption) ui.Element {
+func Icon(svgData string, opts ...IconOption) ui.Element {
 	cfg := &iconConfig{}
 	for _, o := range opts {
 		if o != nil {
@@ -50,11 +51,15 @@ func Icon(c *ui.Context, svgData string, opts ...IconOption) ui.Element {
 		size = 16
 	}
 	svg, ok := parseSVG(svgData)
+	// TODO(mygo 1.0): this if runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
 	if !ok {
-		return ui.Text(c, "?").FontSize(10)
+		return ui.Text("?").Style(style.FontSize(10))
 	}
-	el := ui.Image(c, svg).Width(size).Height(size)
+	// TODO(mygo 1.0): .Width(size) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Width(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+	// TODO(mygo 1.0): .Height(size) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Height(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+	el := ui.Image(svg).Style(style.Width(size), style.Height(size))
 	if cfg.color != nil {
+		// TODO(mygo 1.0): .TextColor is an attribute now: put s.TextColor(…) in the element's Style, given a signal or a function of the state
 		el.TextColor(*cfg.color)
 	}
 	return el
@@ -64,12 +69,12 @@ func Icon(c *ui.Context, svgData string, opts ...IconOption) ui.Element {
 type IconOption func(*iconConfig)
 
 type iconConfig struct {
-	color *ui.Color
+	color *style.Color
 	size  float32 // DIP；0 表示默认 16
 }
 
 // IconColor 显式指定图标颜色（默认跟随文本色）。
-func IconColor(c ui.Color) IconOption { return func(cfg *iconConfig) { cfg.color = &c } }
+func IconColor(c style.Color) IconOption { return func(cfg *iconConfig) { cfg.color = &c } }
 
 // IconSizeDIP 设置图标尺寸（裸 DIP，默认 16）。图标跟随文字的 1em 尺寸，
 // 没有对应的 SizeKind 档位，因此直接以 DIP 给值并以 DIP 后缀标明单位。

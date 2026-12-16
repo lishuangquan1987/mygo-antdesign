@@ -13,9 +13,9 @@ func TestCheckWithLabelSingleCallback(t *testing.T) {
 	checked := false
 	calls := 0
 
-	view := func(c *ui.Context) {
-		ant.Apply(c, ant.Light())
-		ant.Checkbox(c, &checked, "同步", ant.OnChange(func() { calls++ }))
+	view := func() {
+		ant.Apply(ant.Light())
+		ant.Checkbox(&checked, "同步", ant.OnChange(func() { calls++ }))
 	}
 	tt := ui.NewTester(view, 240, 60)
 	tt.Frame()

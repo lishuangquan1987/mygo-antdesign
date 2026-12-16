@@ -1,25 +1,29 @@
 package ant
 
-import "github.com/egoist/mygo/ui"
+import (
+	s "github.com/egoist/mygo/style"
+	"github.com/egoist/mygo/ui"
+	// Apply 把 token 转为 ui.Theme 并设为整个窗口的主题：窗口根、根背景
+	// 与之后构建的控件全部生效。在 view 内每帧调用是安全的，也是用户切换
+	// 主题的标准入口。两点说明：窗口根背景是容器色（colorBgContainer），
+	// antd 的页面灰底（colorBgLayout）不会自动铺设，需要时由应用自己用
+	// tok.BgLayout 绘制；Apply 同时安装 antd 外观的轻提示视口（Message / Notify），
+	// 不要再调用 ui.ToastViewport：
+	//
+	//	func (app *App) view(c *ui.Context) {
+	//	    Apply(c, app.token) // app.token 可在运行时替换
+	//	    // ... 之后的控件全部拿到 antd 主题
+	//	}
+	//
+	// 默认不跟随桌面强调色与无障碍偏好；需要时给 token 加
+	// WithFollowSystem()（见 ADR 0002）。
+)
 
-// Apply 把 token 转为 ui.Theme 并设为整个窗口的主题：窗口根、根背景
-// 与之后构建的控件全部生效。在 view 内每帧调用是安全的，也是用户切换
-// 主题的标准入口。两点说明：窗口根背景是容器色（colorBgContainer），
-// antd 的页面灰底（colorBgLayout）不会自动铺设，需要时由应用自己用
-// tok.BgLayout 绘制；Apply 同时安装 antd 外观的轻提示视口（Message / Notify），
-// 不要再调用 ui.ToastViewport：
-//
-//	func (app *App) view(c *ui.Context) {
-//	    Apply(c, app.token) // app.token 可在运行时替换
-//	    // ... 之后的控件全部拿到 antd 主题
-//	}
-//
-// 默认不跟随桌面强调色与无障碍偏好；需要时给 token 加
-// WithFollowSystem()（见 ADR 0002）。
-func Apply(c *ui.Context, t *AntToken) {
-	c.SetTheme(t.build(c))
+func Apply(t *AntToken) {
+	c := ui.Current()
+	c.SetTheme(t.build())
 	// 轻提示视口：antd message 外观（每帧调用一次，与 MyGo 的默认视口互斥）。
-	antToastViewport(c)
+	antToastViewport()
 }
 
 // Sub 返回一个局部主题容器：Children 内的控件用 t 构建，弹出层、菜单、
@@ -29,14 +33,15 @@ func Apply(c *ui.Context, t *AntToken) {
 //	row := ui.Row(c).Gap(8).Fill()
 //	left := Sub(c, Light())   // 亮色列
 //	right := Sub(c, Dark())   // 暗色列
-func Sub(c *ui.Context, t *AntToken) ui.Element {
+func Sub(t *AntToken) ui.Element {
 	// ui.Themed 默认带主题 Background（桥接后为容器白），放在页面灰底上会出现
 	// 一条通栏白带；局部主题容器本身透明，需要面板底色时由调用方给。
-	return ui.Themed(c, t.build(c)).Background(ui.Transparent)
+	return ui.Themed(t.build()).Style(s.Background(s.Transparent))
 }
 
 // build 把 token 转成 ui.Theme；followSystem 时叠加桌面偏好。
-func (t *AntToken) build(c *ui.Context) *ui.Theme {
+func (t *AntToken) build() *ui.Theme {
+	c := ui.Current()
 	th := t.toTheme()
 	if t.followSystem {
 		th = th.WithPreferences(c.Preferences())

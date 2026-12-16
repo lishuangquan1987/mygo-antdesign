@@ -9,15 +9,15 @@ import (
 )
 
 // pageOf 返回一页的构建函数（闭包捕获当前上下文 c）。
-func pageOf(c *ui.Context, title string) func() {
-	return func() { ui.Text(c, title) }
+func pageOf(title string) func() {
+	return func() { ui.Text(title) }
 }
 
 // TestCarouselArrows 左右箭头切换页面。
 func TestCarouselArrows(t *testing.T) {
-	view := func(c *ui.Context) {
-		Apply(c, Light())
-		Carousel(c, []func(){pageOf(c, "第一页"), pageOf(c, "第二页"), pageOf(c, "第三页")},
+	view := func() {
+		Apply(Light())
+		Carousel([]func(){pageOf("第一页"), pageOf("第二页"), pageOf("第三页")},
 			CarouselArrows())
 	}
 	tt := ui.NewTester(view, 480, 260)
@@ -43,9 +43,9 @@ func TestCarouselArrows(t *testing.T) {
 
 // TestCarouselAutoplay 自动播放：时间推进后切到下一页。
 func TestCarouselAutoplay(t *testing.T) {
-	view := func(c *ui.Context) {
-		Apply(c, Light())
-		Carousel(c, []func(){pageOf(c, "甲"), pageOf(c, "乙")},
+	view := func() {
+		Apply(Light())
+		Carousel([]func(){pageOf("甲"), pageOf("乙")},
 			CarouselAutoplay(time.Second))
 	}
 	tt := ui.NewTester(view, 400, 220)
@@ -95,9 +95,9 @@ func TestUploadOpenDialog(t *testing.T) {
 	picked := 0
 	var got []UploadFile
 	var files []UploadFile
-	view := func(c *ui.Context) {
-		Apply(c, Light())
-		Upload(c, &files,
+	view := func() {
+		Apply(Light())
+		Upload(&files,
 			UploadOpenDialog(func() []string { picked++; return []string{"/tmp/a.png"} }),
 			UploadOnChange(func(fs []UploadFile) { got = fs }))
 	}

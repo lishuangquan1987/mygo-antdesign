@@ -5,8 +5,6 @@ package sample
 
 import (
 	"slices"
-
-	"github.com/egoist/mygo/ui"
 )
 
 // Category 示例的分类（Gallery 侧栏按此分组）。
@@ -29,7 +27,7 @@ type Sample struct {
 	// Code 是从真实源码提取的片段（// sample:xxx 标记段），非手写字符串。
 	Code string
 	// View 是实时预览的构建函数，由 Gallery 在主题子树内调用。
-	View func(c *ui.Context)
+	View func()
 	// Fill 标记布局型示例（如 IDE 风格）：Gallery 与截图工具中
 	// 撑满可用区域而非居中，避免四周留白。
 	Fill bool

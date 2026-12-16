@@ -47,9 +47,9 @@ func TestAnimatedSamplesSmoke(t *testing.T) {
 			}
 			name := demo.Name + "/" + s.Title
 			t.Run(name, func(t *testing.T) {
-				tt := ui.NewTester(func(c *ui.Context) {
-					ant.Apply(c, ant.Light())
-					s.View(c)
+				tt := ui.NewTester(func() {
+					ant.Apply(ant.Light())
+					s.View()
 				}, 480, 360)
 				tt.Frame()
 				// 推进 1.5s：覆盖加载动画/自动播放的时间相关路径。

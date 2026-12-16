@@ -5,6 +5,7 @@ import (
 	"strconv"
 	"strings"
 
+	"github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 
 	"github.com/lishuangquan1987/mygo-antdesign/internal"
@@ -48,7 +49,7 @@ func OnSubmit(fn func()) ControlOption { return func(c *controlConfig) { c.onSub
 
 // inputPlaceholderColor 占位文字色：禁用态用 colorTextDisabled（antd），其余为
 // colorTextPlaceholder。
-func inputPlaceholderColor(t *ui.Theme, cfg *controlConfig) ui.Color {
+func inputPlaceholderColor(t *ui.Theme, cfg *controlConfig) style.Color {
 	if cfg.disabled {
 		return internal.TextDisabled(t)
 	}
@@ -58,20 +59,24 @@ func inputPlaceholderColor(t *ui.Theme, cfg *controlConfig) ui.Color {
 // inputFrame 统一的输入框容器：高度、底色、圆角、内边距与状态描边
 // （默认 1px colorBorder；悬停 colorPrimaryHover；禁用灰底——对齐 antd）。
 // 聚焦描边由各 Input 函数在内层原语 Focused() 后追加（容器不可聚焦）。
-func inputFrame(c *ui.Context, t *ui.Theme, cfg *controlConfig) ui.Element {
-	el := ui.Row(c).FillWidth().
-		Height(internal.ControlHeight(t, cfg.size)).
-		Padding(0, internal.InputPaddingX(t, cfg.size)).
-		Radius(t.Radius).
-		Background(t.Surface).
-		AlignItems(ui.Center).
-		Gap(t.Space(1))
+func inputFrame(t *ui.Theme, cfg *controlConfig) ui.Element {
+	// TODO(mygo 1.0): .Height(internal.ControlHeight(t, cfg.size)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Height(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+	// TODO(mygo 1.0): .Padding(internal.InputPaddingX(t, cfg.size)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Padding(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+	// TODO(mygo 1.0): .Radius(t.Radius) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Radius(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+	// TODO(mygo 1.0): .Background(t.Surface) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Background(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+	// TODO(mygo 1.0): .Gap(t.Space(1)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+	el := ui.Row().Style(style.Width(style.Fill), style.Height(internal.ControlHeight(t, cfg.size)), style.Padding(0, internal.InputPaddingX(t, cfg.size)), style.Radius(t.Radius), style.Background(t.Surface), style.Align(style.Center), style.Gap(t.Space(1)))
 	joinRadius(el, t.Radius)
 	if cfg.disabled {
+		// TODO(mygo 1.0): .Border is an attribute now: put s.BorderWidth(…), s.BorderColor(…) in the element's Style, given a signal or a function of the state
+		// TODO(mygo 1.0): .Background is an attribute now: put s.Background(…) in the element's Style, given a signal or a function of the state
 		el.Background(internal.FillDisabled(t)).Border(1, t.Border)
 	} else {
+		// TODO(mygo 1.0): .Border is an attribute now: put s.BorderWidth(…), s.BorderColor(…) in the element's Style, given a signal or a function of the state
 		el.Border(1, t.Border)
+		// TODO(mygo 1.0): Hovered() is gone: style the hover with s.Hover(…), or follow it with .OnHover(func(in bool) { … })
 		if el.Hovered() {
+			// TODO(mygo 1.0): .Border is an attribute now: put s.BorderWidth(…), s.BorderColor(…) in the element's Style, given a signal or a function of the state
 			el.Border(1, inputStatusColor(t, cfg.inputStatus()))
 		}
 	}
@@ -80,34 +85,38 @@ func inputFrame(c *ui.Context, t *ui.Theme, cfg *controlConfig) ui.Element {
 
 // clearIcon antd allowClear 的清除图标：实心圆叉（CloseCircleFilled，12px），
 // 底色随悬停加深（colorTextQuaternary → colorText）。
-func clearIcon(c *ui.Context, color ui.Color) {
-	ui.Box(c).Size(c.Theme().Space(3), c.Theme().Space(3)).Radius(c.Theme().Space(1.5)).
-		Background(color).Center().Children(func() {
-		Icon(c, Close, IconSizeDIP(c.Theme().Space(1.5)), IconColor(c.Theme().Surface))
+func clearIcon(color style.Color) {
+	c := ui.Current()
+	// TODO(mygo 1.0): .Size(c.Theme().Space(3)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Width(func() … {…}), s.Height(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+	// TODO(mygo 1.0): .Radius(c.Theme().Space(1.5)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Radius(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+	ui.Box().Style(style.Width(c.Theme().Space(3)), style.Height(c.Theme().Space(3)), style.Radius(c.Theme().Space(1.5)), style.Background(color), style.Align(style.Center), style.Justify(style.Center)).Children(func() {
+		Icon(Close, IconSizeDIP(c.Theme().Space(1.5)), IconColor(style.Palette.Surface))
 	})
 }
 
 // clearControl antd allowClear 的清除按钮（输入类 / 数值类控件共用）：外观
 // 为 clearIcon 的圆形按钮，点击后执行 onClear（各控件决定清空动作：文本类
 // 清空字符串，数值类归零并重置编辑缓冲）。
-func clearControl(c *ui.Context, t *ui.Theme, onClear func()) {
-	x := ui.ButtonBase(c).Size(t.Space(4), t.Space(4)).Radius(t.Space(2)).
-		Center().Label(loc().Clear)
+func clearControl(t *ui.Theme, onClear func()) {
+	// TODO(mygo 1.0): .Size(t.Space(4)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Width(func() … {…}), s.Height(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+	// TODO(mygo 1.0): .Radius(t.Space(2)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Radius(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+	x := ui.ButtonBase().Style(style.Width(t.Space(4)), style.Height(t.Space(4)), style.Radius(t.Space(2)), style.Align(style.Center), style.Justify(style.Center)).Label(loc().Clear)
 	iconColor := internal.TextQuaternary(t) // antd colorTextQuaternary
+	// TODO(mygo 1.0): Hovered() is gone: style the hover with s.Hover(…), or follow it with .OnHover(func(in bool) { … })
 	if x.Hovered() {
 		iconColor = t.Text // antd colorIconHover
 	}
 	x.Children(func() {
-		clearIcon(c, iconColor)
+		clearIcon(iconColor)
 	})
-	if x.Clicked() {
+	x.OnClick(func() {
 		onClear()
-	}
+	})
 }
 
 // inputStatusBase 返回 status 的本色（antd outlined 变体的静态描边与聚焦描边：
 // error → colorError，warning → colorWarning；无 status 时为主色）。
-func inputStatusBase(t *ui.Theme, status Status) ui.Color {
+func inputStatusBase(t *ui.Theme, status Status) style.Color {
 	switch inputEffectiveStatus(status) {
 	case StatusError:
 		return t.Danger
@@ -121,7 +130,7 @@ func inputStatusBase(t *ui.Theme, status Status) ui.Color {
 // colorErrorBorderHover、warning → colorWarningBorderHover、默认 colorPrimaryHover）。
 // 仅用于悬停态；静态 / 聚焦描边用 inputStatusBase。
 // 所在 FormItem 校验失败时视同 error（antd validateStatus 传递给控件）。
-func inputStatusColor(t *ui.Theme, status Status) ui.Color {
+func inputStatusColor(t *ui.Theme, status Status) style.Color {
 	switch inputEffectiveStatus(status) {
 	case StatusError:
 		return HoverColor(t, t.Danger)
@@ -155,40 +164,47 @@ func inputEffectiveStatus(status Status) Status {
 // controlOutline），不改变布局尺寸。
 func inputFocusRing(el ui.Element, t *ui.Theme, cfg *controlConfig) {
 	col := inputStatusBase(t, cfg.inputStatus())
+	// TODO(mygo 1.0): .Shadow is an attribute now: put s.Shadow(s.BoxShadow{X, Y, Blur, Spread, Color}) in the element's Style, given a signal or a function of the state; an element's shadows, outer and inset, are one s.Shadow(first, more…), in their order
+	// TODO(mygo 1.0): .Border is an attribute now: put s.BorderWidth(…), s.BorderColor(…) in the element's Style, given a signal or a function of the state
 	el.Border(1, col).Shadow(0, 0, 0, 2, col.Alpha(0.1))
 }
 
 // addonBox 前置 / 后置标签块（antd addon）：colorFillAlter 底、colorBorder 描边、
 // 与输入框同高同内边距。
-func addonBox(c *ui.Context, t *ui.Theme, cfg *controlConfig, label string) ui.Element {
-	box := ui.Box(c).Height(internal.ControlHeight(t, cfg.size)).
-		Padding(0, internal.InputPaddingX(t, cfg.size)).
-		Background(internal.FillAlter(t)).Border(1, t.Border).Center()
+func addonBox(t *ui.Theme, cfg *controlConfig, label string) ui.Element {
+	// TODO(mygo 1.0): .Height(internal.ControlHeight(t, cfg.size)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Height(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+	// TODO(mygo 1.0): .Padding(internal.InputPaddingX(t, cfg.size)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Padding(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+	// TODO(mygo 1.0): .Border(t.Border) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.BorderWidth(func() … {…}), s.BorderColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+	box := ui.Box().Style(style.Height(internal.ControlHeight(t, cfg.size)), style.Padding(0, internal.InputPaddingX(t, cfg.size)), style.Background(internal.FillAlter(t)), style.BorderWidth(1), style.BorderColor(t.Border), style.Align(style.Center), style.Justify(style.Center))
 	box.Children(func() {
-		ui.Text(c, label).TextColor(t.Text).FontSize(internal.ControlFont(t, cfg.size)).SingleLine()
+		// TODO(mygo 1.0): .TextColor(t.Text) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+		// TODO(mygo 1.0): .FontSize(internal.ControlFont(t, cfg.size)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.FontSize(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+		ui.Text(label).Style(style.TextColor(t.Text), style.FontSize(internal.ControlFont(t, cfg.size)), style.SingleLine(true))
 	})
 	return box
 }
 
 // withAddons 有前置 / 后置标签时把输入框包成紧凑组合（首尾圆角、相邻描边重叠）。
 // build 在组合单元内部构建输入框，保证元素挂在正确的父节点下。
-func withAddons(c *ui.Context, t *ui.Theme, cfg *controlConfig, build func(*ui.Context) ui.Element) ui.Element {
-	cells := []compactCell{{fn: func() { build(c) }, grow: true}}
+func withAddons(t *ui.Theme, cfg *controlConfig, build func() ui.Element) ui.Element {
+	cells := []compactCell{{fn: func() { build() }, grow: true}}
 	if cfg.addonA != "" {
-		cells = append(cells, compactCell{fn: func() { addonBox(c, t, cfg, cfg.addonA) }})
+		cells = append(cells, compactCell{fn: func() { addonBox(t, cfg, cfg.addonA) }})
 	}
 	if cfg.addonB != "" {
-		cells = append([]compactCell{{fn: func() { addonBox(c, t, cfg, cfg.addonB) }}}, cells...)
+		cells = append([]compactCell{{fn: func() { addonBox(t, cfg, cfg.addonB) }}}, cells...)
 	}
-	return compactGroup(c, cells)
+	return compactGroup(cells)
 }
 
 // fireInputEvents Changed/Submitted 的边沿回调（Changed 本身是「本帧是否
 // 变化」语义，天然是边沿）。
 func fireInputEvents(el ui.Element, cfg *controlConfig) {
+	// TODO(mygo 1.0): Changed() is gone: .OnChange(fn) runs after the user changes the widget's value; ui.Watch or ui.Effect on its signal follow the app's writes too
 	if cfg.onChg != nil && el.Changed() {
 		cfg.onChg()
 	}
+	// TODO(mygo 1.0): Submitted() is gone: run the code in .OnSubmit(func() { … })
 	if cfg.onSub != nil && el.Submitted() {
 		cfg.onSub()
 	}
@@ -203,13 +219,14 @@ func fireInputEvents(el ui.Element, cfg *controlConfig) {
 // Invalid 与 Warning 可用；Loading / OnClick 暂不支持。专属选项 InputPrefix /
 // InputSuffix / InputAddonBefore / InputAddonAfter / InputMaxLength /
 // InputReadOnly / OnSubmit 见本文件与 control.go。
-func TextInput(c *ui.Context, value *string, opts ...ControlOption) ui.Element {
+func TextInput(value *string, opts ...ControlOption) ui.Element {
+	c := ui.Current()
 	cfg := &controlConfig{size: internal.SizeMiddle}
 	applyOptions(cfg, opts)
 	t := c.Theme()
 
-	build := func(c *ui.Context) ui.Element {
-		el := inputFrame(c, t, cfg)
+	build := func() ui.Element {
+		el := inputFrame(t, cfg)
 		var inp ui.Element
 		el.Children(func() {
 			if cfg.prefix != nil {
@@ -219,21 +236,24 @@ func TextInput(c *ui.Context, value *string, opts ...ControlOption) ui.Element {
 			// 这里清空避免出现双边框与额外的右端圆角。
 			// 包一层 Box：MyGo 按树位置复用节点状态，单行输入若与上一页同位置的
 			// TextArea 节点匹配，会继承多行编辑器的纵向滚动偏移（文字上移一行）。
-			wrap := ui.Box(c).Grow(1)
+			wrap := ui.Box().Style(style.Grow(1))
 			wrap.Children(func() {
-				inp = ui.TextInput(c, value).FillWidth().
-					FontSize(internal.ControlFont(t, cfg.size)).
-					Border(0, ui.Transparent).Padding(0).Radius(0).Background(t.Surface)
+				// TODO(mygo 1.0): .FontSize(internal.ControlFont(t, cfg.size)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.FontSize(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+				inp = ui.TextInput(value).Style(style.Width(style.Fill), style.FontSize(internal.ControlFont(t, cfg.size)), style.BorderWidth(0), style.BorderColor(style.Transparent), style.Padding(0), style.Radius(0), style.Background(style.Palette.
+					Surface))
 			})
 			if cfg.disabled {
 				// antd 禁用：文字 colorTextDisabled；外层关闭 MyGo 的半透明置灰，
 				// 由配色本身表达禁用。
+				// TODO(mygo 1.0): .TextColor is an attribute now: put s.TextColor(…) in the element's Style, given a signal or a function of the state
+				// TODO(mygo 1.0): .Background is an attribute now: put s.Background(…) in the element's Style, given a signal or a function of the state
 				inp.Background(internal.FillDisabled(t)).TextColor(internal.TextDisabled(t))
 			}
 			if cfg.label != "" {
 				inp.Label(cfg.label)
 			}
 			if cfg.ph != "" {
+				// TODO(mygo 1.0): .PlaceholderColor is an attribute now: put s.PlaceholderColor(…) in the element's Style, given a signal or a function of the state
 				inp.Placeholder(cfg.ph).PlaceholderColor(inputPlaceholderColor(t, cfg))
 			}
 			if cfg.password {
@@ -250,7 +270,7 @@ func TextInput(c *ui.Context, value *string, opts ...ControlOption) ui.Element {
 			// visibility:hidden，没有悬停门控）。触屏没有悬停态，键盘 Tab 进来
 			// 输入时鼠标也不在控件上，按悬停门控会让清除按钮无法用到。
 			if cfg.allowClear && !cfg.disabled && !cfg.readonly && *value != "" {
-				clearControl(c, t, func() {
+				clearControl(t, func() {
 					*value = ""
 					if cfg.onChg != nil {
 						cfg.onChg()
@@ -269,6 +289,7 @@ func TextInput(c *ui.Context, value *string, opts ...ControlOption) ui.Element {
 			case inp.Focused():
 				inputFocusRing(el, t, cfg)
 			case inputEffectiveStatus(cfg.inputStatus()) != "":
+				// TODO(mygo 1.0): .Border is an attribute now: put s.BorderWidth(…), s.BorderColor(…) in the element's Style, given a signal or a function of the state
 				el.Border(1, inputStatusBase(t, cfg.inputStatus()))
 			}
 		}
@@ -276,9 +297,9 @@ func TextInput(c *ui.Context, value *string, opts ...ControlOption) ui.Element {
 		return el
 	}
 	if cfg.addonB != "" || cfg.addonA != "" {
-		return withAddons(c, t, cfg, build)
+		return withAddons(t, cfg, build)
 	}
-	return build(c)
+	return build()
 }
 
 // PasswordInput 密码输入框（antd Input.Password）：以圆点显示，右侧默认带
@@ -288,15 +309,18 @@ func TextInput(c *ui.Context, value *string, opts ...ControlOption) ui.Element {
 //
 //	var pwd string
 //	ant.PasswordInput(c, &pwd, ant.Placeholder("请输入密码"))
-func PasswordInput(c *ui.Context, value *string, opts ...ControlOption) ui.Element {
-	host := ui.Row(c).FillWidth()
+func PasswordInput(value *string, opts ...ControlOption) ui.Element {
+	c := ui.Current()
+	host := ui.Row().Style(style.Width(style.Fill))
+	// TODO(mygo 1.0): ui.Local is gone: make the state in the component with ui.NewSignal, and clean up with ui.OnCleanup
 	shown := ui.Local(host, "ant.password.shown", func() bool { return false })
 	// 内置的眼睛按钮放在调用方选项之前：调用方若传 InputSuffix，按 godoc
 	// 所述以后传入的为准（覆盖眼睛按钮）。
 	all := make([]ControlOption, 0, len(opts)+2)
 	all = append(all, func(cfg *controlConfig) { cfg.password = !*shown })
 	all = append(all, InputSuffix(func() {
-		eye := ui.ButtonBase(c).Size(c.Theme().Space(4), c.Theme().Space(4)).Center()
+		// TODO(mygo 1.0): .Size(c.Theme().Space(4)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Width(func() … {…}), s.Height(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+		eye := ui.ButtonBase().Style(style.Width(c.Theme().Space(4)), style.Height(c.Theme().Space(4)), style.Align(style.Center), style.Justify(style.Center))
 		if *shown {
 			eye.Label(loc().PasswordHide)
 		} else {
@@ -306,16 +330,17 @@ func PasswordInput(c *ui.Context, value *string, opts ...ControlOption) ui.Eleme
 			// 内置图标集只有 Eye：隐藏态用灰色眼睛，显示态用主色眼睛表示「明文已显示」。
 			col := internal.TextTertiary(c.Theme())
 			if *shown {
-				col = c.Theme().Accent
+				col = style.Palette.Accent
 			}
-			Icon(c, Eye, IconSizeDIP(c.Theme().Space(3.5)), IconColor(col))
+			Icon(Eye, IconSizeDIP(c.Theme().Space(3.5)), IconColor(col))
 		})
-		if eye.Clicked() {
+		// TODO(mygo 1.0): this handler changes *shown, which the view now reads once: keep it in a signal (ui.NewSignal) and give the elements showing it the signal or a function
+		eye.OnClick(func() {
 			*shown = !*shown
-		}
+		})
 	}))
 	all = append(all, opts...)
-	host.Children(func() { TextInput(c, value, all...) })
+	host.Children(func() { TextInput(value, all...) })
 	return host
 }
 
@@ -325,7 +350,8 @@ func PasswordInput(c *ui.Context, value *string, opts ...ControlOption) ui.Eleme
 //
 //	var bio string
 //	ant.TextArea(c, &bio, ant.TextAreaRows(4), ant.Placeholder("介绍一下自己"))
-func TextArea(c *ui.Context, value *string, opts ...ControlOption) ui.Element {
+func TextArea(value *string, opts ...ControlOption) ui.Element {
+	c := ui.Current()
 	cfg := &controlConfig{size: internal.SizeMiddle, rows: 3}
 	applyOptions(cfg, opts)
 	t := c.Theme()
@@ -334,37 +360,45 @@ func TextArea(c *ui.Context, value *string, opts ...ControlOption) ui.Element {
 	if rows < 2 {
 		rows = 2
 	}
-	build := func(c *ui.Context) ui.Element {
-		el := ui.Row(c).
-			MinHeight(t.Space(2)+internal.Rem(t, 1.7)*float32(rows)).
-			Padding(t.Space(1), internal.InputPaddingX(t, cfg.size)).
-			Radius(t.Radius).
-			Background(t.Surface).
-			AlignItems(ui.Start)
+	build := func() ui.Element {
+		// TODO(mygo 1.0): .MinHeight(t.Space(2) + internal.Rem(t, 1.7)*float32(rows)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.MinHeight(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+		// TODO(mygo 1.0): .Padding(t.Space(1)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Padding(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+		el := ui.Row().
+			Style(style.MinHeight(t.Space(2)+internal.Rem(t, 1.7)*float32(rows)), style.Padding(t.Space(1), internal.InputPaddingX(t, cfg.size)), style.Radius(t.Radius), style.Background(style.Palette.
+				Surface), style.Align(style.Start))
 		joinRadius(el, t.Radius)
 		if cfg.disabled {
-			el.Background(internal.FillDisabled(t)).Border(1, t.Border)
+			// TODO(mygo 1.0): .Border is an attribute now: put s.BorderWidth(…), s.BorderColor(…) in the element's Style, given a signal or a function of the state
+			// TODO(mygo 1.0): .Background is an attribute now: put s.Background(…) in the element's Style, given a signal or a function of the state
+			el.Background(internal.FillDisabled(t)).Border(1, style.Palette.Border)
 		} else {
-			el.Border(1, t.Border)
+			// TODO(mygo 1.0): .Border is an attribute now: put s.BorderWidth(…), s.BorderColor(…) in the element's Style, given a signal or a function of the state
+			el.Border(1, style.Palette.Border)
+			// TODO(mygo 1.0): Hovered() is gone: style the hover with s.Hover(…), or follow it with .OnHover(func(in bool) { … })
 			if inputEffectiveStatus(cfg.inputStatus()) != "" {
+				// TODO(mygo 1.0): .Border is an attribute now: put s.BorderWidth(…), s.BorderColor(…) in the element's Style, given a signal or a function of the state
 				el.Border(1, inputStatusBase(t, cfg.inputStatus()))
 			} else if el.Hovered() {
+				// TODO(mygo 1.0): .Border is an attribute now: put s.BorderWidth(…), s.BorderColor(…) in the element's Style, given a signal or a function of the state
 				el.Border(1, inputStatusColor(t, cfg.inputStatus()))
 			}
 		}
 		var inp ui.Element
 		el.Children(func() {
 			// 外层 TextArea 容器负责边框与内边距。
-			inp = ui.TextArea(c, value).Grow(1).FillWidth().MinHeight(0).
-				Border(0, ui.Transparent).Padding(0).Radius(0).Background(t.Surface).
-				FontSize(internal.ControlFont(t, cfg.size))
+			// TODO(mygo 1.0): .FontSize(internal.ControlFont(t, cfg.size)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.FontSize(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+			inp = ui.TextArea(value).Style(style.Grow(1), style.Width(style.Fill), style.MinHeight(0), style.BorderWidth(0), style.BorderColor(style.Transparent), style.Padding(0), style.Radius(0), style.Background(style.Palette.
+				Surface), style.FontSize(internal.ControlFont(t, cfg.size)))
 			if cfg.disabled {
+				// TODO(mygo 1.0): .TextColor is an attribute now: put s.TextColor(…) in the element's Style, given a signal or a function of the state
+				// TODO(mygo 1.0): .Background is an attribute now: put s.Background(…) in the element's Style, given a signal or a function of the state
 				inp.Background(internal.FillDisabled(t)).TextColor(internal.TextDisabled(t))
 			}
 			if cfg.label != "" {
 				inp.Label(cfg.label)
 			}
 			if cfg.ph != "" {
+				// TODO(mygo 1.0): .PlaceholderColor is an attribute now: put s.PlaceholderColor(…) in the element's Style, given a signal or a function of the state
 				inp.Placeholder(cfg.ph).PlaceholderColor(inputPlaceholderColor(t, cfg))
 			}
 			if cfg.maxLen > 0 {
@@ -373,7 +407,7 @@ func TextArea(c *ui.Context, value *string, opts ...ControlOption) ui.Element {
 			// 清除按钮（antd allowClear）：TextArea 与 Input 同样支持。有值即
 			// 显示，不依赖悬停（同 TextInput，见其注释）。
 			if cfg.allowClear && !cfg.disabled && !cfg.readonly && *value != "" {
-				clearControl(c, t, func() {
+				clearControl(t, func() {
 					*value = ""
 					if cfg.onChg != nil {
 						cfg.onChg()
@@ -392,6 +426,7 @@ func TextArea(c *ui.Context, value *string, opts ...ControlOption) ui.Element {
 			case inp.Focused():
 				inputFocusRing(el, t, cfg)
 			case inputEffectiveStatus(cfg.inputStatus()) != "":
+				// TODO(mygo 1.0): .Border is an attribute now: put s.BorderWidth(…), s.BorderColor(…) in the element's Style, given a signal or a function of the state
 				el.Border(1, inputStatusBase(t, cfg.inputStatus()))
 			}
 		}
@@ -400,22 +435,22 @@ func TextArea(c *ui.Context, value *string, opts ...ControlOption) ui.Element {
 	}
 	if cfg.showCount {
 		// antd showCount：右下角「当前 / 上限」统计，45% 文字色。
-		col := ui.Column(c).FillWidth().Gap(t.Space(1))
+		// TODO(mygo 1.0): .Gap(t.Space(1)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+		col := ui.Column().Style(style.Width(style.Fill), style.Gap(t.Space(1)))
 		col.Children(func() {
-			build(c)
+			build()
 			limit := ""
 			if cfg.maxLen > 0 {
 				limit = " / " + strconv.Itoa(cfg.maxLen)
 			}
-			cnt := ui.Row(c).FillWidth().Justify(ui.End)
+			cnt := ui.Row().Style(style.Width(style.Fill), style.Justify(style.End))
 			cnt.Children(func() {
-				ui.Textf(c, "%d%s", len([]rune(*value)), limit).TextColor(internal.TextTertiary(t)).
-					FontSize(t.FontSize).SingleLine()
+				ui.Textf("%d%s", len([]rune(*value)), limit).Style(style.TextColor(internal.TextTertiary(t)), style.FontSize(t.FontSize), style.SingleLine(true))
 			})
 		})
 		return col
 	}
-	return build(c)
+	return build()
 }
 
 // SearchInput 搜索框（antd Input.Search）：输入框 + 右侧附着的主色
@@ -424,7 +459,8 @@ func TextArea(c *ui.Context, value *string, opts ...ControlOption) ui.Element {
 //
 //	var q string
 //	ant.SearchInput(c, &q, ant.Placeholder("搜索…"), ant.OnSubmit(app.search))
-func SearchInput(c *ui.Context, query *string, opts ...ControlOption) ui.Element {
+func SearchInput(query *string, opts ...ControlOption) ui.Element {
+	c := ui.Current()
 	cfg := &controlConfig{size: internal.SizeMiddle}
 	applyOptions(cfg, opts)
 	t := c.Theme()
@@ -432,8 +468,9 @@ func SearchInput(c *ui.Context, query *string, opts ...ControlOption) ui.Element
 
 	// 与右侧主色按钮首尾相接（antd Input.Search + Space.Compact）：
 	// 按钮复用 Button 的 solid 色板（悬停提亮、按下加深、禁用配色）。
-	build := func(c *ui.Context) ui.Element {
-		inp := TextInput(c, query, opts...)
+	build := func() ui.Element {
+		inp := TextInput(query, opts...)
+		// TODO(mygo 1.0): .Grow is an attribute now: put s.Grow(…) in the element's Style, given a signal or a function of the state
 		inp.Grow(1)
 		return inp
 	}
@@ -444,9 +481,13 @@ func SearchInput(c *ui.Context, query *string, opts ...ControlOption) ui.Element
 			pal = buttonDisabled(t, "solid")
 		}
 		bg, fg, border := pal.Bg, pal.Fg, pal.Border
-		btn := ui.ButtonBase(c).Height(h).MinWidth(h+t.Space(2)).Center().
-			Radius(0).Padding(0, t.Space(2)).Label(loc().Search)
+		// TODO(mygo 1.0): .Height(h) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Height(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+		// TODO(mygo 1.0): .MinWidth(h + t.Space(2)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.MinWidth(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+		// TODO(mygo 1.0): .Padding(t.Space(2)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Padding(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+		btn := ui.ButtonBase().Style(style.Height(h), style.MinWidth(h+t.Space(2)), style.Align(style.Center), style.Justify(style.Center), style.Radius(0), style.Padding(0, t.Space(2))).Label(loc().Search)
 		if !cfg.disabled {
+			// TODO(mygo 1.0): Pressed() is gone: style the press with s.Pressed(…), or use .OnPointer
+			// TODO(mygo 1.0): Hovered() is gone: style the hover with s.Hover(…), or follow it with .OnHover(func(in bool) { … })
 			switch {
 			case btn.Pressed():
 				bg, fg, border = pal.BgPressed, pal.FgPressed, pal.BorderPressed
@@ -454,10 +495,13 @@ func SearchInput(c *ui.Context, query *string, opts ...ControlOption) ui.Element
 				bg, fg, border = pal.BgHover, pal.FgHover, pal.BorderHover
 			}
 		}
+		// TODO(mygo 1.0): .Border is an attribute now: put s.BorderWidth(…), s.BorderColor(…) in the element's Style, given a signal or a function of the state
+		// TODO(mygo 1.0): .Background is an attribute now: put s.Background(…) in the element's Style, given a signal or a function of the state
 		btn.Background(bg).Border(1, border)
 		btn.Children(func() {
-			Icon(c, Search, IconSizeDIP(internal.Rem(t, 1.0)), IconColor(fg))
+			Icon(Search, IconSizeDIP(internal.Rem(t, 1.0)), IconColor(fg))
 		})
+		// TODO(mygo 1.0): Clicked() is gone: run the code in .OnClick(func() { … })
 		if cfg.disabled {
 			// 禁用配色已由 buttonDisabled 显式给出，关闭 MyGo 的 50% 自动淡出
 			// （否则 #F5F5F5 / #D9D9D9 被洗成 #FAFAFA / #EAEAEA，与紧邻的
@@ -468,10 +512,10 @@ func SearchInput(c *ui.Context, query *string, opts ...ControlOption) ui.Element
 		}
 	}
 	// antd Input.Search 默认 width:100%：输入框占满剩余宽度，按钮贴右端。
-	return compactGroup(c, []compactCell{
-		{fn: func() { build(c) }, grow: true},
+	return compactGroup([]compactCell{
+		{fn: func() { build() }, grow: true},
 		{fn: search},
-	}).FillWidth()
+	}).Style(style.Width(style.Fill))
 }
 
 // numberInputWidthUnits / numberInputWidthAffixUnits NumberInput 的默认宽度
@@ -497,7 +541,8 @@ const (
 // 的 NumberInput 是「文本输入框 + 两个独立描边按钮」的组合，套进带边框的
 // inputFrame 后会盖住外框上下边、行尾只剩一段圆角残片，所以这里改为
 // 用 TextInput 与步进按钮自行拼装。
-func NumberInput(c *ui.Context, value *float64, opts ...ControlOption) ui.Element {
+func NumberInput(value *float64, opts ...ControlOption) ui.Element {
+	c := ui.Current()
 	cfg := &controlConfig{size: internal.SizeMiddle}
 	applyOptions(cfg, opts)
 	lo, hi, step := cfg.numberBounds()
@@ -517,15 +562,20 @@ func NumberInput(c *ui.Context, value *float64, opts ...ControlOption) ui.Elemen
 	if cfg.prefix != nil || cfg.suffix != nil {
 		width = t.Space(numberInputWidthAffixUnits)
 	}
-	frame := ui.Row(c).Width(width).Height(h).
-		Padding(0, t.Space(1), 0, internal.InputPaddingX(t, cfg.size)).
-		Radius(t.Radius).Background(t.Surface).
-		AlignItems(ui.Center).Gap(t.Space(1))
+	// TODO(mygo 1.0): .Width(width) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Width(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+	// TODO(mygo 1.0): .Height(h) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Height(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+	// TODO(mygo 1.0): .Padding(t.Space(1)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Padding(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+	// TODO(mygo 1.0): .Gap(t.Space(1)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+	frame := ui.Row().Style(style.Width(width), style.Height(h), style.Padding(0, t.Space(1), 0, internal.InputPaddingX(t, cfg.size)), style.Radius(t.Radius), style.Background(style.Palette.
+		Surface), style.Align(style.Center), style.Gap(t.Space(1)))
 	joinRadius(frame, t.Radius)
 	if cfg.disabled {
-		frame.Background(internal.FillDisabled(t)).Border(1, t.Border)
+		// TODO(mygo 1.0): .Border is an attribute now: put s.BorderWidth(…), s.BorderColor(…) in the element's Style, given a signal or a function of the state
+		// TODO(mygo 1.0): .Background is an attribute now: put s.Background(…) in the element's Style, given a signal or a function of the state
+		frame.Background(internal.FillDisabled(t)).Border(1, style.Palette.Border)
 	} else {
-		frame.Border(1, t.Border)
+		// TODO(mygo 1.0): .Border is an attribute now: put s.BorderWidth(…), s.BorderColor(…) in the element's Style, given a signal or a function of the state
+		frame.Border(1, style.Palette.Border)
 	}
 
 	decimals := stepDecimals(step)
@@ -546,18 +596,22 @@ func NumberInput(c *ui.Context, value *float64, opts ...ControlOption) ui.Elemen
 		}
 		// 编辑缓冲：用户键入的原文保留到失焦，不做逐帧格式化（否则输入
 		// “1.” 会被改写成 “1”）。
+		// TODO(mygo 1.0): ui.Local is gone: make the state in the component with ui.NewSignal, and clean up with ui.OnCleanup
 		text := ui.Local(frame, "ant.number.text", func() string { return format(*value) })
 		// 同 TextInput：包一层 Box，避免与上一页同位置的 TextArea 节点复用编辑器状态。
-		numWrap := ui.Box(c).Grow(1)
+		numWrap := ui.Box().Style(style.Grow(1))
 		numWrap.Children(func() {
-			inp = ui.TextInput(c, text).FillWidth().
-				Border(0, ui.Transparent).Padding(0).Radius(0).Background(t.Surface).
-				FontSize(internal.ControlFont(t, cfg.size))
+			// TODO(mygo 1.0): .FontSize(internal.ControlFont(t, cfg.size)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.FontSize(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+			inp = ui.TextInput(text).Style(style.Width(style.Fill), style.BorderWidth(0), style.BorderColor(style.Transparent), style.Padding(0), style.Radius(0), style.Background(style.Palette.
+				Surface), style.FontSize(internal.ControlFont(t, cfg.size)))
 		})
 		if cfg.disabled {
+			// TODO(mygo 1.0): .TextColor is an attribute now: put s.TextColor(…) in the element's Style, given a signal or a function of the state
+			// TODO(mygo 1.0): .Background is an attribute now: put s.Background(…) in the element's Style, given a signal or a function of the state
 			inp.Background(internal.FillDisabled(t)).TextColor(internal.TextDisabled(t))
 		} else {
-			inp.Background(t.Surface)
+			// TODO(mygo 1.0): .Background is an attribute now: put s.Background(…) in the element's Style, given a signal or a function of the state
+			inp.Background(style.Palette.Surface)
 		}
 		if cfg.label != "" {
 			inp.Label(cfg.label)
@@ -567,6 +621,7 @@ func NumberInput(c *ui.Context, value *float64, opts ...ControlOption) ui.Elemen
 			if cfg.disabled {
 				phColor = internal.TextDisabled(t)
 			}
+			// TODO(mygo 1.0): .PlaceholderColor is an attribute now: put s.PlaceholderColor(…) in the element's Style, given a signal or a function of the state
 			inp.Placeholder(cfg.ph).PlaceholderColor(phColor)
 		}
 		if cfg.readonly {
@@ -582,6 +637,7 @@ func NumberInput(c *ui.Context, value *float64, opts ...ControlOption) ui.Elemen
 			}
 			*text = format(*value)
 		}
+		// TODO(mygo 1.0): Changed() is gone: .OnChange(fn) runs after the user changes the widget's value; ui.Watch or ui.Effect on its signal follow the app's writes too
 		if inp.Changed() {
 			if v, err := strconv.ParseFloat(strings.TrimSpace(*text), 64); err == nil && v >= lo && v <= hi {
 				v = clamp(v)
@@ -593,6 +649,7 @@ func NumberInput(c *ui.Context, value *float64, opts ...ControlOption) ui.Elemen
 				}
 			}
 		}
+		// TODO(mygo 1.0): an element's shortcuts are .OnShortcut(mods, key, fn) in 1.0, or .OnKey(func(ev ui.KeyEvent) bool { … }) returning whether it took the key; window-wide, ui.Shortcut(mods, key, fn)
 		if inp.Shortcut(0, ui.KeyUp) {
 			stepBy(step)
 		}
@@ -600,6 +657,7 @@ func NumberInput(c *ui.Context, value *float64, opts ...ControlOption) ui.Elemen
 			stepBy(-step)
 		}
 		// OnSubmit（antd onPressEnter）：与 TextInput 一致。
+		// TODO(mygo 1.0): Submitted() is gone: run the code in .OnSubmit(func() { … })
 		if cfg.onSub != nil && inp.Submitted() {
 			cfg.onSub()
 		}
@@ -610,7 +668,7 @@ func NumberInput(c *ui.Context, value *float64, opts ...ControlOption) ui.Elemen
 		// 有值即显示，不依赖悬停；点击回到区间内的「零」（NumberRange 不含 0 时
 		// 取最近的边界，否则会清出一个越界值）。
 		if cfg.allowClear && !cfg.disabled && !cfg.readonly && *value != 0 {
-			clearControl(c, t, func() {
+			clearControl(t, func() {
 				*value = math.Max(lo, math.Min(hi, 0))
 				*text = format(*value)
 				if cfg.onChg != nil {
@@ -625,8 +683,12 @@ func NumberInput(c *ui.Context, value *float64, opts ...ControlOption) ui.Elemen
 
 		// antd InputNumber：禁用 / 只读时隐藏步进按钮列（display:none）；默认态也不显示
 		// （handleOpacity 0），悬停或聚焦时才展开——此前步进箭头常驻显示。
+		// TODO(mygo 1.0): Hovered() is gone: style the hover with s.Hover(…), or follow it with .OnHover(func(in bool) { … })
+		// TODO(mygo 1.0): this if runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
 		if showHandlers := !cfg.disabled && !cfg.readonly && (frame.Hovered() || inp.Focused()); showHandlers {
-			handlers := ui.Column(c).Height(h-t.Space(0.5)).Width(handlerW).Border(1, t.Border).BorderWidth(0, 0, 0, 1) // 与输入区之间的 1px 分隔线（antd action 的左边框）
+			// TODO(mygo 1.0): .Height(h - t.Space(0.5)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Height(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+			// TODO(mygo 1.0): .Width(handlerW) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Width(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+			handlers := ui.Column().Style(style.Height(h-t.Space(0.5)), style.Width(handlerW), style.BorderWidth(1), style.BorderWidth(0, 0, 0, 1), style.BorderColor(style.Palette.Border)) // 与输入区之间的 1px 分隔线（antd action 的左边框）
 			handlers.Children(func() {
 				half := (h - t.Space(0.5)) / 2
 				for _, ar := range []struct {
@@ -637,20 +699,25 @@ func NumberInput(c *ui.Context, value *float64, opts ...ControlOption) ui.Elemen
 					{Down, -step},
 				} {
 					exhausted := ar.dir > 0 && *value >= hi || ar.dir < 0 && *value <= lo
-					btn := ui.ButtonBase(c).FillWidth().Height(half).Center().
-						Radius(t.Radius * 0.5)
+					// TODO(mygo 1.0): .Height(half) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Height(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+					btn := ui.ButtonBase().Style(style.Width(style.Fill), style.Height(half), style.Align(style.Center), style.Justify(style.Center), style.Radius(t.Radius*0.5))
 					if ar.dir < 0 {
 						// antd action-down 的上边框：上下两个步进按钮之间的分隔线。
-						btn.Border(1, t.Border).BorderWidth(1, 0, 0, 0)
+						// TODO(mygo 1.0): .BorderWidth is an attribute now: put s.BorderWidth(…) in the element's Style, given a signal or a function of the state
+						// TODO(mygo 1.0): .Border is an attribute now: put s.BorderWidth(…), s.BorderColor(…) in the element's Style, given a signal or a function of the state
+						btn.Border(1, style.Palette.Border).BorderWidth(1, 0, 0, 0)
 					}
-					col := t.TextMuted
+					col := style.Palette.TextMuted
+					// TODO(mygo 1.0): Hovered() is gone: style the hover with s.Hover(…), or follow it with .OnHover(func(in bool) { … })
 					if !exhausted && btn.Hovered() {
-						btn.Background(t.SurfaceHover)
-						col = t.Text
+						// TODO(mygo 1.0): .Background is an attribute now: put s.Background(…) in the element's Style, given a signal or a function of the state
+						btn.Background(style.Palette.SurfaceHover)
+						col = style.Palette.Text
 					}
 					btn.Children(func() {
-						Icon(c, ar.icon, IconSizeDIP(internal.Rem(t, 0.55)), IconColor(col))
+						Icon(ar.icon, IconSizeDIP(internal.Rem(t, 0.55)), IconColor(col))
 					})
+					// TODO(mygo 1.0): Clicked() is gone: run the code in .OnClick(func() { … })
 					if !cfg.disabled && !exhausted && btn.Clicked() {
 						stepBy(ar.dir)
 					}
@@ -662,13 +729,18 @@ func NumberInput(c *ui.Context, value *float64, opts ...ControlOption) ui.Elemen
 	if cfg.readonly {
 		frame.ReadOnly(true)
 	}
+	// TODO(mygo 1.0): Hovered() is gone: style the hover with s.Hover(…), or follow it with .OnHover(func(in bool) { … })
 	if cfg.disabled {
-		frame.Background(internal.FillDisabled(t)).Border(1, t.Border)
+		// TODO(mygo 1.0): .Border is an attribute now: put s.BorderWidth(…), s.BorderColor(…) in the element's Style, given a signal or a function of the state
+		// TODO(mygo 1.0): .Background is an attribute now: put s.Background(…) in the element's Style, given a signal or a function of the state
+		frame.Background(internal.FillDisabled(t)).Border(1, style.Palette.Border)
 	} else if frame.Hovered() {
+		// TODO(mygo 1.0): .Border is an attribute now: put s.BorderWidth(…), s.BorderColor(…) in the element's Style, given a signal or a function of the state
 		frame.Border(1, inputStatusColor(t, cfg.inputStatus()))
 	} else if st := inputEffectiveStatus(cfg.inputStatus()); st != "" {
 		// 校验态（Invalid / Warning / 所在 FormItem 校验失败）静态可见，
 		// 与 TextInput 一致（此前只在悬停或聚焦时才变色）。
+		// TODO(mygo 1.0): .Border is an attribute now: put s.BorderWidth(…), s.BorderColor(…) in the element's Style, given a signal or a function of the state
 		frame.Border(1, inputStatusBase(t, st))
 	}
 	// 聚焦描边与 Input 一致：1px 状态色 + 2px 10% 光环（不改布局）。

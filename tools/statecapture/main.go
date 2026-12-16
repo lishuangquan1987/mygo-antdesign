@@ -23,6 +23,7 @@ import (
 	"os"
 	"path/filepath"
 
+	"github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 
 	"github.com/lishuangquan1987/mygo-antdesign/ant"
@@ -30,9 +31,9 @@ import (
 
 // spec 描述一个「控件变体」的截图任务。
 type spec struct {
-	file  string            // 文件名主干，如 button-primary
-	label string            // 交互定位文本（hover/pressed/focus 用）；空串表示只截默认态
-	view  func(*ui.Context) // 构造该变体（创建即挂载，与 samples 写法一致）
+	file  string // 文件名主干，如 button-primary
+	label string // 交互定位文本（hover/pressed/focus 用）；空串表示只截默认态
+	view  func() // 构造该变体（创建即挂载，与 samples 写法一致）
 }
 
 // specs 当前覆盖的控件清单。新增控件时在此追加。
@@ -50,8 +51,8 @@ func buttonSpecs() []spec {
 		return spec{
 			file:  "button-" + name,
 			label: label,
-			view: func(c *ui.Context) {
-				ant.Button(c, label, opts...)
+			view: func() {
+				ant.Button(label, opts...)
 			},
 		}
 	}
@@ -85,21 +86,21 @@ func buttonSpecs() []spec {
 		static("text-disabled", ant.ButtonText(), ant.Disabled(true)),
 		static("filled-primary-disabled", ant.ButtonVariant(ant.VariantFilled), ant.ButtonColor(ant.ColorPrimary), ant.Disabled(true)),
 		static("icon-circle", ant.Primary(), ant.ButtonIcon(ant.Search), ant.ButtonShape(ant.ShapeCircle)),
-		{file: "button-icon-only", label: "", view: func(c *ui.Context) {
-			ant.Button(c, "", ant.Primary(), ant.ButtonIcon(ant.Search))
+		{file: "button-icon-only", label: "", view: func() {
+			ant.Button("", ant.Primary(), ant.ButtonIcon(ant.Search))
 		}},
 	}
 }
 
 // inputSpecs Input：默认、禁用（label 作为布局锚点，placeholder 作为交互探针）。
 func inputSpecs() []spec {
-	view := func(c *ui.Context) {
+	view := func() {
 		v := ""
-		ant.TextInput(c, &v, ant.AriaLabel("邮箱"), ant.Placeholder("请输入邮箱"))
+		ant.TextInput(&v, ant.AriaLabel("邮箱"), ant.Placeholder("请输入邮箱"))
 	}
-	disabled := func(c *ui.Context) {
+	disabled := func() {
 		v := ""
-		ant.TextInput(c, &v, ant.AriaLabel("邮箱"), ant.Placeholder("禁用状态"), ant.Disabled(true))
+		ant.TextInput(&v, ant.AriaLabel("邮箱"), ant.Placeholder("禁用状态"), ant.Disabled(true))
 	}
 	return []spec{
 		{file: "input-default", label: "请输入邮箱", view: view},
@@ -129,10 +130,10 @@ func main() {
 
 // capture 渲染一个变体：默认态必出；label 非空时模拟 hover/pressed/focus。
 func capture(s spec, tk *ant.AntToken, out string) int {
-	view := func(c *ui.Context) {
-		ant.Apply(c, tk)
-		ui.Row(c).Padding(48).AlignItems(ui.Center).Children(func() {
-			s.view(c)
+	view := func() {
+		ant.Apply(tk)
+		ui.Row().Style(style.Padding(48), style.Align(style.Center)).Children(func() {
+			s.view()
 		})
 	}
 	tt := ui.NewTester(view, 480, 240)

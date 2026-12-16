@@ -19,6 +19,7 @@ import (
 	"os"
 	"path/filepath"
 
+	"github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 
 	"github.com/lishuangquan1987/mygo-antdesign/ant"
@@ -170,20 +171,21 @@ func main() {
 			continue
 		}
 		for i, s := range d.Samples {
-			view := func(c *ui.Context) {
-				ant.Apply(c, tk)
+			view := func() {
+				ant.Apply(tk)
 				// 示例本身不带页面留白（Gallery 由外层补白），截图时包一层
 				// 16px 内边距，避免内容顶到画布边缘、被误判为裁切。
-				host := ui.Column(c).Fill().Padding(16)
+				host := ui.Column().Style(style.Width(style.Fill), style.Height(style.Fill), style.Padding(16))
 				if s.Fill {
 					// 布局型示例：撑满画布而非居中。
 					host.Children(func() {
-						s.View(c)
+						s.View()
 					})
 					return
 				}
+				// TODO(mygo 1.0): .Center is an attribute now: put s.Align(s.Center), s.Justify(s.Center) in the element's Style, given a signal or a function of the state
 				host.Center().Children(func() {
-					s.View(c)
+					s.View()
 				})
 			}
 			tt := ui.NewTester(view, *width, *height)

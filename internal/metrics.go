@@ -5,6 +5,7 @@ package internal
 import (
 	"math"
 
+	"github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 )
 
@@ -23,7 +24,7 @@ const (
 // PanelShadow 浮层阴影参数（y 偏移 6 / 模糊 16 / 不透明度 8%）。
 // 暗色主题返回全透明：MyGo 的阴影按矩形绘制、不跟随圆角，暗色下会在
 // 圆角面板外侧留下方角黑块；antd 暗色的浮层本身也几乎无阴影。
-func PanelShadow(t *ui.Theme) ui.Color {
+func PanelShadow(t *ui.Theme) style.Color {
 	if IsDark(t) {
 		return t.Text.Alpha(0)
 	}
@@ -33,7 +34,7 @@ func PanelShadow(t *ui.Theme) ui.Color {
 // Luma 返回颜色的感知亮度（0 黑 ~ 1 白）。R/G/B 为 0-255 的字节，按
 // Rec.709 权重换算——IsDark 与控件的反差文字色共用这一个实现，避免
 // 两套亮度公式并存。
-func Luma(c ui.Color) float64 {
+func Luma(c style.Color) float64 {
 	return (0.2126*float64(c.R) + 0.7152*float64(c.G) + 0.0722*float64(c.B)) / 255
 }
 

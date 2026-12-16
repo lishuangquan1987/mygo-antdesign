@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"time"
 
+	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 
 	"github.com/lishuangquan1987/mygo-antdesign/ant"
@@ -15,15 +16,17 @@ import (
 // 一行接入主题后，按钮的五种类型与主要按钮的点击回调。
 func ExampleButton() {
 	clicks := 0
-	view := func(c *ui.Context) {
-		ant.Apply(c, ant.Light())
-		col := ui.Column(c).Gap(c.Theme().Space(2))
+	view := func() {
+		c := ui.Current()
+		ant.Apply(ant.Light())
+		// TODO(mygo 1.0): .Gap(c.Theme().Space(2)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+		col := ui.Column().Style(s.Gap(c.Theme().Space(2)))
 		col.Children(func() {
-			ant.Button(c, "默认")
-			ant.Button(c, "主要", ant.Primary(), ant.OnClick(func() { clicks++ }))
-			ant.Button(c, "虚线", ant.Dashed())
-			ant.Button(c, "文字", ant.ButtonText())
-			ant.Button(c, "链接", ant.ButtonLink())
+			ant.Button("默认")
+			ant.Button("主要", ant.Primary(), ant.OnClick(func() { clicks++ }))
+			ant.Button("虚线", ant.Dashed())
+			ant.Button("文字", ant.ButtonText())
+			ant.Button("链接", ant.ButtonLink())
 		})
 	}
 	tt := ui.NewTester(view, 240, 200)
@@ -46,11 +49,11 @@ func ExampleButton() {
 func ExampleTextInput() {
 	name := ""
 	changed := 0
-	view := func(c *ui.Context) {
-		ant.Apply(c, ant.Light())
-		ant.TextInput(c, &name, ant.Placeholder("用户名"),
+	view := func() {
+		ant.Apply(ant.Light())
+		ant.TextInput(&name, ant.Placeholder("用户名"),
 			ant.OnChange(func() { changed++ }))
-		ant.TextInput(c, &name, ant.Disabled(true), ant.Placeholder("禁用"))
+		ant.TextInput(&name, ant.Disabled(true), ant.Placeholder("禁用"))
 	}
 	tt := ui.NewTester(view, 240, 100)
 	tt.Frame()
@@ -68,11 +71,11 @@ func ExampleTextInput() {
 // 错误文案由控件画在输入框下方；值变化时下一帧自动重新校验。
 func ExampleForm() {
 	name := ""
-	view := func(c *ui.Context) {
-		ant.Apply(c, ant.Light())
-		ant.Form(c, func() {
-			ant.FormItem(c, "用户名", func() {
-				ant.TextInput(c, &name)
+	view := func() {
+		ant.Apply(ant.Light())
+		ant.Form(func() {
+			ant.FormItem("用户名", func() {
+				ant.TextInput(&name)
 			},
 				ant.FormItemValue(func() string { return name }),
 				ant.FormItemRules(ant.FormRule{Required: true, MinLen: 2, Message: "至少 2 个字符"}))
@@ -92,13 +95,13 @@ func ExampleForm() {
 // 表格：表头排序、右对齐列、限高滚动与汇总行。
 func ExampleTable() {
 	rows := [][]string{{"张三", "34"}, {"李四", "28"}}
-	view := func(c *ui.Context) {
-		ant.Apply(c, ant.Light())
-		ant.Table(c, []ant.TableColumn{
+	view := func() {
+		ant.Apply(ant.Light())
+		ant.Table([]ant.TableColumn{
 			{Title: "姓名", Sortable: true},
-			{Title: "年龄", Sortable: true, Align: ui.End},
+			{Title: "年龄", Sortable: true, Align: s.End},
 		}, rows, ant.TableVirtualHeightDIP(200), ant.TableSummary(func() {
-			ui.Text(c, "合计 2 人")
+			ui.Text("合计 2 人")
 		}))
 	}
 	tt := ui.NewTester(view, 320, 240)
@@ -117,9 +120,9 @@ func ExampleTable() {
 // 真正变化时触发。这里走键盘路径（↓ 高亮、Enter 确认），鼠标点击同理。
 func ExampleSelect() {
 	city, changed := "", 0
-	view := func(c *ui.Context) {
-		ant.Apply(c, ant.Light())
-		ant.Select(c, &city, []string{"北京", "上海", "广州"},
+	view := func() {
+		ant.Apply(ant.Light())
+		ant.Select(&city, []string{"北京", "上海", "广州"},
 			ant.OnChange(func() { changed++ }))
 	}
 	tt := ui.NewTester(view, 240, 240)
@@ -147,9 +150,9 @@ func ExampleSelect() {
 func ExampleSelectMulti() {
 	tags := []string{}
 	calls := 0
-	view := func(c *ui.Context) {
-		ant.Apply(c, ant.Light())
-		ant.SelectMulti(c, &tags, []string{"前端", "后端", "设计"},
+	view := func() {
+		ant.Apply(ant.Light())
+		ant.SelectMulti(&tags, []string{"前端", "后端", "设计"},
 			ant.Placeholder("选择岗位"),
 			ant.SelectMultiMaxCount(2),
 			ant.OnChange(func() { calls++ }))
@@ -170,9 +173,9 @@ func ExampleSelectMulti() {
 // 页签：selected 为选中下标，TabsOnChange 报告新下标；文案与样式都跟随主题。
 func ExampleTabs() {
 	tab, changed := 0, -1
-	view := func(c *ui.Context) {
-		ant.Apply(c, ant.Light())
-		ant.Tabs(c, &tab, []ant.TabItem{ant.Tab("常规"), ant.Tab("外观"), ant.Tab("高级")},
+	view := func() {
+		ant.Apply(ant.Light())
+		ant.Tabs(&tab, []ant.TabItem{ant.Tab("常规"), ant.Tab("外观"), ant.Tab("高级")},
 			ant.TabsOnChange(func(i int) { changed = i }))
 	}
 	tt := ui.NewTester(view, 420, 120)
@@ -191,10 +194,10 @@ func ExampleTabs() {
 // 弹窗：open 由调用方持有；ModalOnOk / ModalOnCancel 里改状态即关闭（控件自身不改 open）。
 func ExampleModal() {
 	open, clickedOk := true, 0
-	view := func(c *ui.Context) {
-		ant.Apply(c, ant.Light())
-		ant.Modal(c, &open, "确认删除", func() {
-			ui.Text(c, "删除后不可恢复，是否继续？")
+	view := func() {
+		ant.Apply(ant.Light())
+		ant.Modal(&open, "确认删除", func() {
+			ui.Text("删除后不可恢复，是否继续？")
 		}, ant.ModalOnOk(func() { clickedOk++ }))
 	}
 	tt := ui.NewTester(view, 640, 400)
@@ -212,10 +215,10 @@ func ExampleModal() {
 // 点标题栏关闭按钮或遮罩都会把 open 置为 false。
 func ExampleDrawer() {
 	open := true
-	view := func(c *ui.Context) {
-		ant.Apply(c, ant.Light())
-		ant.Drawer(c, &open, "筛选条件", func() {
-			ui.Text(c, "按状态、时间范围过滤列表")
+	view := func() {
+		ant.Apply(ant.Light())
+		ant.Drawer(&open, "筛选条件", func() {
+			ui.Text("按状态、时间范围过滤列表")
 		}, ant.DrawerWidth(40))
 	}
 	tt := ui.NewTester(view, 720, 400)
@@ -237,9 +240,9 @@ func ExampleDrawer() {
 // 通知卡片：右上角浮层，带类型图标、标题与描述；关闭按钮写回 open。
 func ExampleNotification() {
 	open := true
-	view := func(c *ui.Context) {
-		ant.Apply(c, ant.Light())
-		ant.Notification(c, &open, "部署完成", ant.NotificationDescription("v0.6.1 已上线到生产环境"),
+	view := func() {
+		ant.Apply(ant.Light())
+		ant.Notification(&open, "部署完成", ant.NotificationDescription("v0.6.1 已上线到生产环境"),
 			ant.NotificationType(ant.StatusSuccess))
 	}
 	tt := ui.NewTester(view, 720, 300)
@@ -259,9 +262,9 @@ func ExampleNotification() {
 // 或 StepsStatus 可把某一步标为失败态。
 func ExampleSteps() {
 	step := 1
-	view := func(c *ui.Context) {
-		ant.Apply(c, ant.Light())
-		ant.Steps(c, &step, []ant.StepItem{ant.Step("填写信息"), ant.Step("确认订单"), ant.Step("支付")})
+	view := func() {
+		ant.Apply(ant.Light())
+		ant.Steps(&step, []ant.StepItem{ant.Step("填写信息"), ant.Step("确认订单"), ant.Step("支付")})
 	}
 	tt := ui.NewTester(view, 480, 140)
 	tt.Frame()
@@ -280,9 +283,9 @@ func ExampleSteps() {
 // current 并触发 PaginationOnChange。
 func ExamplePagination() {
 	page, changed := 1, 0
-	view := func(c *ui.Context) {
-		ant.Apply(c, ant.Light())
-		ant.Pagination(c, &page, 42, ant.PaginationOnChange(func(p int) { changed++ }))
+	view := func() {
+		ant.Apply(ant.Light())
+		ant.Pagination(&page, 42, ant.PaginationOnChange(func(p int) { changed++ }))
 	}
 	tt := ui.NewTester(view, 480, 120)
 	tt.Frame()

@@ -15,6 +15,7 @@ import (
 	"time"
 
 	_ "github.com/egoist/mygo/locales/zh-Hans"
+	"github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 
 	"github.com/lishuangquan1987/mygo-antdesign/ant"
@@ -181,18 +182,20 @@ func controlSteps(group, title string) []string {
 }
 
 // controlView 包一层与基线画布一致的宿主：内边距 Space(4)，底色 bg。
-func controlView(s func(*ui.Context), cb controlCombo, bg ui.Color) func(*ui.Context) {
-	return func(c *ui.Context) {
+func controlView(s func(), cb controlCombo, bg style.Color) func() {
+	return func() {
+		c := ui.Current()
 		token := ant.Light(ant.WithDensity(cb.density))
 		if cb.dark {
 			token = ant.Dark(ant.WithDensity(cb.density))
 		}
-		ant.Apply(c, token)
+		ant.Apply(token)
 		// 基线画布用容器白底（antd 文档的卡片底）+ 16px 内边距：页面灰 #f5f5f5 与
 		// colorFillTertiary / colorBgContainerDisabled 同色，会让禁用态、填充态、
 		// 进度轨道在基线里「隐形」；贴边则会让首行 / 首列字形被裁。
-		page := ui.Column(c).Fill().Padding(c.Theme().Space(4)).Background(bg)
-		page.Children(func() { s(c) })
+		// TODO(mygo 1.0): .Padding(c.Theme().Space(4)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Padding(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+		page := ui.Column().Style(style.Width(style.Fill), style.Height(style.Fill), style.Padding(c.Theme().Space(4)), style.Background(bg))
+		page.Children(func() { s() })
 	}
 }
 
@@ -228,9 +231,9 @@ func controlInteract(t *testing.T, tt *ui.Tester, name string, steps []string) {
 			}
 			// combo 与 popup 等价：下拉 / 日期等「点击弹出面板」的触发器，
 			// 有值时是 PopUpButton、无值时可搜索的是 ComboBox，按出现顺序取第 N 个。
-			roles := map[ui.Role]bool{ui.RoleComboBox: true, ui.RolePopUpButton: true}
+			roles := map[ui.AccessRole]bool{ui.RoleComboBox: true, ui.RolePopUpButton: true}
 			if kind == "field" {
-				roles = map[ui.Role]bool{ui.RoleTextField: true}
+				roles = map[ui.AccessRole]bool{ui.RoleTextField: true}
 			}
 			var boxes []ui.Rect
 			for _, a := range tt.AccessAll() {
@@ -258,7 +261,7 @@ func controlInteract(t *testing.T, tt *ui.Tester, name string, steps []string) {
 }
 
 // controlFrame 新建 Tester、渲染并执行交互，返回最后一帧。name 只用于报错。
-func controlFrame(t *testing.T, name string, s func(*ui.Context), cb controlCombo, bg ui.Color, w, h int, steps []string) *image.RGBA {
+func controlFrame(t *testing.T, name string, s func(), cb controlCombo, bg style.Color, w, h int, steps []string) *image.RGBA {
 	t.Helper()
 	tt := ui.NewTesterWith(controlView(s, cb, bg), w, h, ui.TesterOptions{Now: controlNow})
 	// 与 Gallery 一致：原生控件文案 / 日期格式随 MyGo 的 zh-Hans。
@@ -288,7 +291,7 @@ func controlCanvas(t *testing.T, name string, s sample.Sample, steps []string) (
 		start = fixed[0]
 	}
 	for w := start; ; w += controlStepW {
-		img := controlFrame(t, name, s.View, controlCombos[0], ui.RGB(0xff, 0x00, 0xff), w, controlProbeH, steps)
+		img := controlFrame(t, name, s.View, controlCombos[0], style.RGB(0xff, 0x00, 0xff), w, controlProbeH, steps)
 		_, minY, maxX, maxY, ok := contentBounds(img)
 		if !ok {
 			return controlW, controlH
@@ -317,7 +320,7 @@ func controlCanvas(t *testing.T, name string, s sample.Sample, steps []string) (
 func pinnedToBottom(t *testing.T, name string, s sample.Sample, steps []string, w, maxY int) bool {
 	t.Helper()
 	half := controlProbeH / 2
-	img := controlFrame(t, name, s.View, controlCombos[0], ui.RGB(0xff, 0x00, 0xff), w, half, steps)
+	img := controlFrame(t, name, s.View, controlCombos[0], style.RGB(0xff, 0x00, 0xff), w, half, steps)
 	_, _, _, maxYHalf, ok := contentBounds(img)
 	return ok && maxY-maxYHalf >= controlProbeH-half-2
 }

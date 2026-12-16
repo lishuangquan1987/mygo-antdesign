@@ -3,6 +3,7 @@ package ant
 import (
 	"sync"
 
+	"github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 
 	"github.com/lishuangquan1987/mygo-antdesign/internal"
@@ -156,7 +157,7 @@ func SelectMultiMaxCount(n int) ControlOption {
 func Invalid(b bool) ControlOption { return func(c *controlConfig) { c.invalid = b } }
 
 // controlBorder 触发器描边色：错误态用语义红、警告态用语义黄，否则常规描边。
-func controlBorder(t *ui.Theme, cfg *controlConfig) ui.Color {
+func controlBorder(t *ui.Theme, cfg *controlConfig) style.Color {
 	switch controlStatus(cfg) {
 	case StatusError:
 		return t.Danger
@@ -224,7 +225,9 @@ func AllowClear() ControlOption { return func(c *controlConfig) { c.allowClear =
 // 触发器内持有键盘焦点，或设备本就不能悬停（手机 / 触屏，即 CSS 的
 // hover: none）时显示。MyGo 在触屏上不产生悬停态，只看 Hovered() 会让清除
 // 按钮在手机上永远无法点到。
-func selectClearVisible(c *ui.Context, trigger ui.Element) bool {
+func selectClearVisible(trigger ui.Element) bool {
+	c := ui.Current()
+	// TODO(mygo 1.0): Hovered() is gone: style the hover with s.Hover(…), or follow it with .OnHover(func(in bool) { … })
 	return trigger.Hovered() || trigger.FocusWithin() || !c.Preferences().Hover()
 }
 
@@ -254,6 +257,7 @@ func applyControl(el ui.Element, cfg *controlConfig) {
 	if cfg.disabled {
 		el.Disabled(true)
 	}
+	// TODO(mygo 1.0): Changed() is gone: .OnChange(fn) runs after the user changes the widget's value; ui.Watch or ui.Effect on its signal follow the app's writes too
 	if cfg.onChg != nil && el.Changed() {
 		cfg.onChg()
 	}

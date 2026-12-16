@@ -8,6 +8,7 @@ import (
 	"strconv"
 	"testing"
 
+	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 
 	"github.com/lishuangquan1987/mygo-antdesign/ant"
@@ -21,7 +22,7 @@ import (
 const docsScale = 2
 
 // savePNG 用无窗口 Tester 渲染一帧并写 PNG（像素密度见 docsScale）。
-func savePNG(t *testing.T, path string, view func(*ui.Context), w, h int) {
+func savePNG(t *testing.T, path string, view func(), w, h int) {
 	t.Helper()
 	scale := float32(docsScale)
 	if v := os.Getenv("WRITE_DOCS_SCALE"); v != "" {
@@ -104,15 +105,18 @@ func TestWriteDocsScreenshots(t *testing.T) {
 	// 画布按内容高度收紧（内容到登录按钮约 190 DIP），不留大片空白。
 	name := ""
 	remember := false
-	quickstart := func(c *ui.Context) {
-		ant.Apply(c, ant.Light(ant.WithPrimary(ui.RGB(0x16, 0x77, 0xff))))
+	quickstart := func() {
+		c := ui.Current()
+		ant.Apply(ant.Light(ant.WithPrimary(s.RGB(0x16, 0x77, 0xff))))
 		t := c.Theme()
-		col := ui.Column(c).Gap(t.Space(3)).Padding(t.Space(6)).FillWidth()
+		// TODO(mygo 1.0): .Gap(t.Space(3)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+		// TODO(mygo 1.0): .Padding(t.Space(6)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Padding(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+		col := ui.Column().Style(s.Gap(t.Space(3)), s.Padding(t.Space(6)), s.Width(s.Fill))
 		col.Children(func() {
-			ant.Title(c, "登录", ant.H2)
-			ant.TextInput(c, &name, ant.Placeholder("用户名"))
-			ant.Checkbox(c, &remember, "记住我")
-			ant.Button(c, "登录", ant.Primary())
+			ant.Title("登录", ant.H2)
+			ant.TextInput(&name, ant.Placeholder("用户名"))
+			ant.Checkbox(&remember, "记住我")
+			ant.Button("登录", ant.Primary())
 		})
 	}
 	savePNG(t, filepath.Join(dir, "quickstart.png"), quickstart, 640, 240)

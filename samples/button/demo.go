@@ -9,6 +9,7 @@ import (
 	_ "embed"
 	"time"
 
+	"github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 
 	"github.com/lishuangquan1987/mygo-antdesign/ant"
@@ -105,13 +106,17 @@ func Demo() samples.WidgetDemo {
 }
 
 // sample:basic
-func Basic(c *ui.Context) {
-	row := ui.Row(c).Gap(c.Theme().Space(2)).AlignItems(ui.Center)
+func Basic() {
+	c := ui.Current()
+	// TODO(mygo 1.0): .Gap(c.Theme().Space(2)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+	row := ui.Row().Style(style.Gap(c.Theme().Space(2)), style.Align(style.Center))
+	// TODO(mygo 1.0): ui.Local is gone: make the state in the component with ui.NewSignal, and clean up with ui.OnCleanup
 	saved := ui.Local(row, "ant.sample.button.saved", func() bool { return false })
 	row.Children(func() {
-		ant.Button(c, "保存", ant.Primary(), ant.OnClick(func() { *saved = true }))
+		ant.Button("保存", ant.Primary(), ant.OnClick(func() { *saved = true }))
+		// TODO(mygo 1.0): this if runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
 		if *saved {
-			ui.Text(c, "已保存").TextColor(c.Theme().Success)
+			ui.Text("已保存").Style(style.TextColor(style.Palette.Success))
 		}
 	})
 }
@@ -119,13 +124,15 @@ func Basic(c *ui.Context) {
 // /sample
 
 // sample:variants
-func Variants(c *ui.Context) {
-	ui.Row(c).Gap(c.Theme().Space(2)).Wrap().Children(func() {
-		ant.Button(c, "默认按钮")
-		ant.Button(c, "主要按钮", ant.Primary())
-		ant.Button(c, "虚线按钮", ant.Dashed())
-		ant.Button(c, "文字按钮", ant.ButtonText())
-		ant.Button(c, "链接按钮", ant.ButtonLink())
+func Variants() {
+	c := ui.Current()
+	// TODO(mygo 1.0): .Gap(c.Theme().Space(2)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+	ui.Row().Style(style.Gap(c.Theme().Space(2)), style.Wrap(true)).Children(func() {
+		ant.Button("默认按钮")
+		ant.Button("主要按钮", ant.Primary())
+		ant.Button("虚线按钮", ant.Dashed())
+		ant.Button("文字按钮", ant.ButtonText())
+		ant.Button("链接按钮", ant.ButtonLink())
 	})
 }
 
@@ -135,7 +142,8 @@ func Variants(c *ui.Context) {
 // ColorVariant 对齐 antd Button 文档的 Color & Variant 矩阵：
 // 六种变体（实心/描边/虚线/填充/文字/链接）× 六种色彩
 // （默认/主要/危险/紫/幽蓝/青），color 与 variant 组合派生全部变体。
-func ColorVariant(c *ui.Context) {
+func ColorVariant() {
+	c := ui.Current()
 	variants := []struct {
 		label string
 		opt   ant.ControlOption
@@ -159,26 +167,28 @@ func ColorVariant(c *ui.Context) {
 		{"青", ant.ColorCyan},
 	}
 
-	col := ui.Column(c).Gap(c.Theme().Space(3))
+	// TODO(mygo 1.0): .Gap(c.Theme().Space(3)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+	col := ui.Column().Style(style.Gap(c.Theme().Space(3)))
 	col.Children(func() {
 		for _, v := range variants {
 			// Wrap：画布不够宽时整列换行，避免第 6 列（青）被裁掉。
-			row := ui.Row(c).Gap(c.Theme().Space(2)).AlignItems(ui.Center).Wrap()
+			// TODO(mygo 1.0): .Gap(c.Theme().Space(2)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+			row := ui.Row().Style(style.Gap(c.Theme().Space(2)), style.Align(style.Center), style.Wrap(true))
 			row.Children(func() {
 				// 标签列定宽右对齐：各变体名称长短不一，不定宽会让每行首列
 				// 按钮左边缘左右跳动，矩阵看起来是歪的。
-				label := ui.Row(c).Width(c.Theme().Space(30)).Justify(ui.End)
+				// TODO(mygo 1.0): .Width(c.Theme().Space(30)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Width(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+				label := ui.Row().Style(style.Width(c.Theme().Space(30)), style.Justify(style.End))
 				label.Children(func() {
-					ui.Text(c, v.label).
-						TextColor(c.Theme().TextMuted).
-						SingleLine()
+					ui.Text(v.label).
+						Style(style.TextColor(style.Palette.TextMuted), style.SingleLine(true))
 				})
 				for _, cl := range colors {
 					opts := []ant.ControlOption{ant.ButtonColor(cl.color)}
 					if v.opt != nil {
 						opts = append(opts, v.opt)
 					}
-					ant.Button(c, cl.label, opts...)
+					ant.Button(cl.label, opts...)
 				}
 			})
 		}
@@ -188,51 +198,59 @@ func ColorVariant(c *ui.Context) {
 // /sample
 
 // sample:icon
-func Icon(c *ui.Context) {
-	ui.Row(c).Gap(c.Theme().Space(2)).Wrap().AlignItems(ui.Center).Children(func() {
+func Icon() {
+	c := ui.Current()
+	// TODO(mygo 1.0): .Gap(c.Theme().Space(2)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+	ui.Row().Style(style.Gap(c.Theme().Space(2)), style.Wrap(true), style.Align(style.Center)).Children(func() {
 		// 仅图标：正方形；圆形图标按钮配 Tooltip 说明用途。
-		ant.Tooltip(c, "搜索", func() {
-			ant.Button(c, "", ant.Primary(), ant.ButtonIcon(ant.Search), ant.ButtonShape(ant.ShapeCircle))
+		ant.Tooltip("搜索", func() {
+			ant.Button("", ant.Primary(), ant.ButtonIcon(ant.Search), ant.ButtonShape(ant.ShapeCircle))
 		})
-		ant.Button(c, "A", ant.Primary(), ant.ButtonShape(ant.ShapeCircle))
-		ant.Button(c, "搜索", ant.Primary(), ant.ButtonIcon(ant.Search))
-		ant.Tooltip(c, "搜索", func() {
-			ant.Button(c, "", ant.ButtonIcon(ant.Search), ant.ButtonShape(ant.ShapeCircle))
+		ant.Button("A", ant.Primary(), ant.ButtonShape(ant.ShapeCircle))
+		ant.Button("搜索", ant.Primary(), ant.ButtonIcon(ant.Search))
+		ant.Tooltip("搜索", func() {
+			ant.Button("", ant.ButtonIcon(ant.Search), ant.ButtonShape(ant.ShapeCircle))
 		})
-		ant.Button(c, "搜索", ant.ButtonIcon(ant.Search))
-		ant.Button(c, "下载", ant.Dashed(), ant.ButtonIcon(ant.Download), ant.ButtonShape(ant.ShapeRound))
+		ant.Button("搜索", ant.ButtonIcon(ant.Search))
+		ant.Button("下载", ant.Dashed(), ant.ButtonIcon(ant.Download), ant.ButtonShape(ant.ShapeRound))
 	})
 }
 
 // /sample
 
 // sample:iconPlacement
-func IconPlacement(c *ui.Context) {
-	ui.Row(c).Gap(c.Theme().Space(2)).Wrap().AlignItems(ui.Center).Children(func() {
-		ant.Button(c, "搜索", ant.Primary(), ant.ButtonIcon(ant.Search))
-		ant.Button(c, "搜索", ant.Primary(), ant.ButtonIcon(ant.Search), ant.ButtonIconPlacement(ant.IconPlacementEnd))
-		ant.Button(c, "搜索", ant.ButtonText(), ant.ButtonIcon(ant.Search), ant.ButtonIconPlacement(ant.IconPlacementEnd))
-		ant.Button(c, "下一步", ant.ButtonIcon(ant.Right), ant.ButtonIconPlacement(ant.IconPlacementEnd))
+func IconPlacement() {
+	c := ui.Current()
+	// TODO(mygo 1.0): .Gap(c.Theme().Space(2)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+	ui.Row().Style(style.Gap(c.Theme().Space(2)), style.Wrap(true), style.Align(style.Center)).Children(func() {
+		ant.Button("搜索", ant.Primary(), ant.ButtonIcon(ant.Search))
+		ant.Button("搜索", ant.Primary(), ant.ButtonIcon(ant.Search), ant.ButtonIconPlacement(ant.IconPlacementEnd))
+		ant.Button("搜索", ant.ButtonText(), ant.ButtonIcon(ant.Search), ant.ButtonIconPlacement(ant.IconPlacementEnd))
+		ant.Button("下一步", ant.ButtonIcon(ant.Right), ant.ButtonIconPlacement(ant.IconPlacementEnd))
 	})
 }
 
 // /sample
 
 // sample:sizes
-func Sizes(c *ui.Context) {
-	col := ui.Column(c).Gap(c.Theme().Space(2))
+func Sizes() {
+	c := ui.Current()
+	// TODO(mygo 1.0): .Gap(c.Theme().Space(2)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+	col := ui.Column().Style(style.Gap(c.Theme().Space(2)))
 	col.Children(func() {
-		ui.Row(c).Gap(c.Theme().Space(2)).AlignItems(ui.Center).Children(func() {
-			ant.Button(c, "大按钮", ant.Size(ant.Large))
-			ant.Button(c, "中按钮")
-			ant.Button(c, "小按钮", ant.Size(ant.Small))
-			ant.Button(c, "链接", ant.ButtonLink(), ant.Size(ant.Small))
+		// TODO(mygo 1.0): .Gap(c.Theme().Space(2)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+		ui.Row().Style(style.Gap(c.Theme().Space(2)), style.Align(style.Center)).Children(func() {
+			ant.Button("大按钮", ant.Size(ant.Large))
+			ant.Button("中按钮")
+			ant.Button("小按钮", ant.Size(ant.Small))
+			ant.Button("链接", ant.ButtonLink(), ant.Size(ant.Small))
 		})
-		ui.Row(c).Gap(c.Theme().Space(2)).Wrap().AlignItems(ui.Center).Children(func() {
+		// TODO(mygo 1.0): .Gap(c.Theme().Space(2)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+		ui.Row().Style(style.Gap(c.Theme().Space(2)), style.Wrap(true), style.Align(style.Center)).Children(func() {
 			// 图标按钮随尺寸缩放：圆形仅图标 + 胶囊带文字，三档各一组。
 			for _, s := range []ant.SizeKind{ant.Large, ant.Middle, ant.Small} {
-				ant.Button(c, "", ant.Primary(), ant.ButtonIcon(ant.Download), ant.Size(s), ant.ButtonShape(ant.ShapeCircle))
-				ant.Button(c, "下载", ant.Primary(), ant.ButtonIcon(ant.Download), ant.Size(s), ant.ButtonShape(ant.ShapeRound))
+				ant.Button("", ant.Primary(), ant.ButtonIcon(ant.Download), ant.Size(s), ant.ButtonShape(ant.ShapeCircle))
+				ant.Button("下载", ant.Primary(), ant.ButtonIcon(ant.Download), ant.Size(s), ant.ButtonShape(ant.ShapeRound))
 			}
 		})
 	})
@@ -241,8 +259,9 @@ func Sizes(c *ui.Context) {
 // /sample
 
 // sample:disabled
-func Disabled(c *ui.Context) {
+func Disabled() {
 	// 每行一对：正常态 + 禁用态；nil 表示默认 type。
+	c := ui.Current()
 	rows := [][]ant.ControlOption{
 		{ant.Primary()},
 		{},
@@ -253,12 +272,14 @@ func Disabled(c *ui.Context) {
 		{ant.ButtonText(), ant.Danger()},
 		{ant.ButtonLink(), ant.Danger()},
 	}
-	col := ui.Column(c).Gap(c.Theme().Space(2))
+	// TODO(mygo 1.0): .Gap(c.Theme().Space(2)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+	col := ui.Column().Style(style.Gap(c.Theme().Space(2)))
 	col.Children(func() {
 		for _, opts := range rows {
-			ui.Row(c).Gap(c.Theme().Space(2)).Children(func() {
-				ant.Button(c, "按钮", opts...)
-				ant.Button(c, "按钮（禁用）", append(opts, ant.Disabled(true))...)
+			// TODO(mygo 1.0): .Gap(c.Theme().Space(2)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+			ui.Row().Style(style.Gap(c.Theme().Space(2))).Children(func() {
+				ant.Button("按钮", opts...)
+				ant.Button("按钮（禁用）", append(opts, ant.Disabled(true))...)
 			})
 		}
 	})
@@ -267,30 +288,36 @@ func Disabled(c *ui.Context) {
 // /sample
 
 // sample:loading
-func Loading(c *ui.Context) {
-	col := ui.Column(c).Gap(c.Theme().Space(2))
+func Loading() {
+	c := ui.Current()
+	// TODO(mygo 1.0): .Gap(c.Theme().Space(2)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+	col := ui.Column().Style(style.Gap(c.Theme().Space(2)))
 	// 点击后进入加载 3 秒：loading 与恢复时刻都放在视图本地状态里。
+	// TODO(mygo 1.0): ui.Local is gone: make the state in the component with ui.NewSignal, and clean up with ui.OnCleanup
 	loading := ui.Local(col, "ant.sample.button.loading", func() bool { return false })
 	until := ui.Local(col, "ant.sample.button.until", func() time.Time { return time.Time{} })
 	if *loading && !c.Now().Before(*until) {
 		*loading = false
 	}
 	if *loading {
+		// TODO(mygo 1.0): c.After(d) asked for a frame later; c.After(d, fn) runs fn then (returning a cancel func): change state in fn
 		c.After(time.Until(*until))
 	}
 	col.Children(func() {
-		ui.Row(c).Gap(c.Theme().Space(2)).AlignItems(ui.Center).Children(func() {
-			ant.Button(c, "加载中", ant.Primary(), ant.Loading(true))
-			ant.Button(c, "加载中", ant.Primary(), ant.Size(ant.Small), ant.Loading(true))
-			ant.Button(c, "", ant.Primary(), ant.ButtonIcon(ant.Download), ant.Loading(true))
+		// TODO(mygo 1.0): .Gap(c.Theme().Space(2)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+		ui.Row().Style(style.Gap(c.Theme().Space(2)), style.Align(style.Center)).Children(func() {
+			ant.Button("加载中", ant.Primary(), ant.Loading(true))
+			ant.Button("加载中", ant.Primary(), ant.Size(ant.Small), ant.Loading(true))
+			ant.Button("", ant.Primary(), ant.ButtonIcon(ant.Download), ant.Loading(true))
 		})
-		ui.Row(c).Gap(c.Theme().Space(2)).Children(func() {
-			ant.Button(c, "点击加载", ant.Primary(), ant.ButtonIcon(ant.Download), ant.Loading(*loading),
+		// TODO(mygo 1.0): .Gap(c.Theme().Space(2)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+		ui.Row().Style(style.Gap(c.Theme().Space(2))).Children(func() {
+			ant.Button("点击加载", ant.Primary(), ant.ButtonIcon(ant.Download), ant.Loading(*loading),
 				ant.OnClick(func() {
 					*loading = true
 					*until = c.Now().Add(3 * time.Second)
 				}))
-			ant.Button(c, "图标在后", ant.Primary(), ant.ButtonIcon(ant.Download), ant.Loading(*loading),
+			ant.Button("图标在后", ant.Primary(), ant.ButtonIcon(ant.Download), ant.Loading(*loading),
 				ant.ButtonIconPlacement(ant.IconPlacementEnd))
 		})
 	})
@@ -299,56 +326,65 @@ func Loading(c *ui.Context) {
 // /sample
 
 // sample:danger
-func Danger(c *ui.Context) {
-	ui.Row(c).Gap(c.Theme().Space(2)).Wrap().Children(func() {
-		ant.Button(c, "危险", ant.Primary(), ant.Danger())
-		ant.Button(c, "危险", ant.Danger())
-		ant.Button(c, "危险", ant.Dashed(), ant.Danger())
-		ant.Button(c, "危险", ant.ButtonText(), ant.Danger())
-		ant.Button(c, "危险", ant.ButtonLink(), ant.Danger())
+func Danger() {
+	c := ui.Current()
+	// TODO(mygo 1.0): .Gap(c.Theme().Space(2)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+	ui.Row().Style(style.Gap(c.Theme().Space(2)), style.Wrap(true)).Children(func() {
+		ant.Button("危险", ant.Primary(), ant.Danger())
+		ant.Button("危险", ant.Danger())
+		ant.Button("危险", ant.Dashed(), ant.Danger())
+		ant.Button("危险", ant.ButtonText(), ant.Danger())
+		ant.Button("危险", ant.ButtonLink(), ant.Danger())
 	})
 }
 
 // /sample
 
 // sample:ghost
-func Ghost(c *ui.Context) {
+func Ghost() {
+	c := ui.Current()
 	t := c.Theme()
 	// 幽灵按钮用于有色背景：示例用中性灰底承托（antd 官网同为灰色底）。
-	ui.Row(c).Gap(c.Theme().Space(2)).Padding(t.Space(4)).Radius(t.Radius).
-		Background(t.Border.Mix(t.Text, 0.2)).
+	// TODO(mygo 1.0): .Gap(c.Theme().Space(2)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+	// TODO(mygo 1.0): .Padding(t.Space(4)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Padding(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+	// TODO(mygo 1.0): .Background(t.Border.Mix(t.Text, 0.2)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Background(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+	ui.Row().Style(style.Gap(c.Theme().Space(2)), style.Padding(t.Space(4)), style.Radius(t.Radius), style.Background(t.Border.Mix(t.Text, 0.2))).
 		Children(func() {
-			ant.Button(c, "主要", ant.Primary(), ant.Ghost())
-			ant.Button(c, "默认", ant.Ghost())
-			ant.Button(c, "虚线", ant.Dashed(), ant.Ghost())
-			ant.Button(c, "危险", ant.Primary(), ant.Danger(), ant.Ghost())
+			ant.Button("主要", ant.Primary(), ant.Ghost())
+			ant.Button("默认", ant.Ghost())
+			ant.Button("虚线", ant.Dashed(), ant.Ghost())
+			ant.Button("危险", ant.Primary(), ant.Danger(), ant.Ghost())
 		})
 }
 
 // /sample
 
 // sample:block
-func Block(c *ui.Context) {
-	col := ui.Column(c).Gap(c.Theme().Space(2)).FillWidth()
+func Block() {
+	c := ui.Current()
+	// TODO(mygo 1.0): .Gap(c.Theme().Space(2)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+	col := ui.Column().Style(style.Gap(c.Theme().Space(2)), style.Width(style.Fill))
 	col.Children(func() {
-		ant.Button(c, "主要", ant.Primary(), ant.Block())
-		ant.Button(c, "默认", ant.Block())
-		ant.Button(c, "虚线", ant.Dashed(), ant.Block())
-		ant.Button(c, "禁用", ant.Disabled(true), ant.Block())
-		ant.Button(c, "文字", ant.ButtonText(), ant.Block())
-		ant.Button(c, "链接", ant.ButtonLink(), ant.Block())
+		ant.Button("主要", ant.Primary(), ant.Block())
+		ant.Button("默认", ant.Block())
+		ant.Button("虚线", ant.Dashed(), ant.Block())
+		ant.Button("禁用", ant.Disabled(true), ant.Block())
+		ant.Button("文字", ant.ButtonText(), ant.Block())
+		ant.Button("链接", ant.ButtonLink(), ant.Block())
 	})
 }
 
 // /sample
 
 // sample:autoInsertSpace
-func AutoInsertSpace(c *ui.Context) {
-	ui.Row(c).Gap(c.Theme().Space(2)).Children(func() {
-		ant.Button(c, "确定", ant.Primary(), ant.ButtonAutoInsertSpace(false))
-		ant.Button(c, "确定", ant.Primary())
-		ant.Button(c, "取消")
-		ant.Button(c, "提交", ant.ButtonIcon(ant.Check)) // 带图标时不插入空格
+func AutoInsertSpace() {
+	c := ui.Current()
+	// TODO(mygo 1.0): .Gap(c.Theme().Space(2)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+	ui.Row().Style(style.Gap(c.Theme().Space(2))).Children(func() {
+		ant.Button("确定", ant.Primary(), ant.ButtonAutoInsertSpace(false))
+		ant.Button("确定", ant.Primary())
+		ant.Button("取消")
+		ant.Button("提交", ant.ButtonIcon(ant.Check)) // 带图标时不插入空格
 	})
 }
 

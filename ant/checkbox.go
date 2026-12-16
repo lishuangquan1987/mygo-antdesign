@@ -4,6 +4,7 @@ import (
 	"sync"
 	"sync/atomic"
 
+	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 
 	"github.com/lishuangquan1987/mygo-antdesign/internal"
@@ -18,7 +19,8 @@ import (
 // 共享选项中 Disabled / OnChange / AriaLabel 生效（默认文字即朗读名，AriaLabel
 // 用于覆盖它，如图标复选框）；Checkbox 无尺寸档，Size / Loading / Placeholder /
 // AllowClear / Invalid / OnClick 不生效。CheckboxState / CheckboxGroup / Radio 同此。
-func Checkbox(c *ui.Context, checked *bool, label string, opts ...ControlOption) ui.Element {
+func Checkbox(checked *bool, label string, opts ...ControlOption) ui.Element {
+	c := ui.Current()
 	cfg := &controlConfig{}
 	applyOptions(cfg, opts)
 	if checkboxGroupDisabled.Load() > 0 {
@@ -30,13 +32,16 @@ func Checkbox(c *ui.Context, checked *bool, label string, opts ...ControlOption)
 	// 自绘方块 + 文字（间距 8px）；CheckboxBase 负责点击 / 空格切换与 Changed。
 	// 位于 CheckboxGroup 内时把状态指针登记给组，供主框推导全选 / 半选。
 	checkboxGroupRegister(checked)
-	row := ui.CheckboxBase(c, checked).Gap(t.Space(2)).AlignItems(ui.Center)
+	// TODO(mygo 1.0): .Gap(t.Space(2)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+	row := ui.CheckboxBase(checked).Style(s.Gap(t.Space(2)), s.Align(s.Center))
 	if cfg.label != "" {
 		row.Label(cfg.label)
 	}
 	row.Children(func() {
-		checkboxFace(c, t, cfg, *checked, false, row.Hovered())
-		ui.Text(c, label).TextColor(checkboxLabelColor(t, cfg)).FontSize(t.FontSize)
+		// TODO(mygo 1.0): Hovered() is gone: style the hover with s.Hover(…), or follow it with .OnHover(func(in bool) { … })
+		checkboxFace(t, cfg, *checked, false, row.Hovered())
+		// TODO(mygo 1.0): .TextColor(checkboxLabelColor(t, cfg)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+		ui.Text(label).Style(s.TextColor(checkboxLabelColor(t, cfg)), s.FontSize(t.FontSize))
 	})
 	if cfg.disabled {
 		// 关闭 MyGo 的 50% 自动淡出：禁用配色已按 antd 显式绘制（灰底 +
@@ -44,6 +49,7 @@ func Checkbox(c *ui.Context, checked *bool, label string, opts ...ControlOption)
 		// 同文件 Radio 的处理一致）。
 		row.Disabled(true).DimDisabled(false)
 	}
+	// TODO(mygo 1.0): Changed() is gone: .OnChange(fn) runs after the user changes the widget's value; ui.Watch or ui.Effect on its signal follow the app's writes too
 	if cfg.onChg != nil && row.Changed() {
 		cfg.onChg()
 	}
@@ -51,7 +57,7 @@ func Checkbox(c *ui.Context, checked *bool, label string, opts ...ControlOption)
 }
 
 // checkboxLabelColor 复选框 / 单选框文字色：默认 colorText，禁用 colorTextDisabled。
-func checkboxLabelColor(t *ui.Theme, cfg *controlConfig) ui.Color {
+func checkboxLabelColor(t *ui.Theme, cfg *controlConfig) s.Color {
 	if cfg.disabled {
 		return internal.TextDisabled(t)
 	}
@@ -60,12 +66,14 @@ func checkboxLabelColor(t *ui.Theme, cfg *controlConfig) ui.Color {
 
 // checkboxFace 绘制 16px 复选方块（antd checkbox）：checked 实底 + 白勾；mixed 为
 // 白底灰描边 + 8px 主色方块点；未选中白底灰描边，悬停描边主色；禁用浅灰底。
-func checkboxFace(c *ui.Context, t *ui.Theme, cfg *controlConfig, checked, mixed, hovered bool) ui.Element {
-	box := ui.Box(c).Size(t.Space(4), t.Space(4)).
-		Radius(internal.ControlRadius(t, Small)).Center().Shrink(0)
-	var fg ui.Color
+func checkboxFace(t *ui.Theme, cfg *controlConfig, checked, mixed, hovered bool) ui.Element {
+	// TODO(mygo 1.0): .Size(t.Space(4)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Width(func() … {…}), s.Height(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+	box := ui.Box().Style(s.Width(t.Space(4)), s.Height(t.Space(4)), s.Radius(internal.ControlRadius(t, Small)), s.Align(s.Center), s.Justify(s.Center), s.NoShrink(true))
+	var fg s.Color
 	switch {
 	case cfg.disabled:
+		// TODO(mygo 1.0): .Border is an attribute now: put s.BorderWidth(…), s.BorderColor(…) in the element's Style, given a signal or a function of the state
+		// TODO(mygo 1.0): .Background is an attribute now: put s.Background(…) in the element's Style, given a signal or a function of the state
 		box.Background(internal.FillDisabled(t)).Border(1, t.Border)
 		fg = internal.TextDisabled(t)
 	case checked:
@@ -73,23 +81,31 @@ func checkboxFace(c *ui.Context, t *ui.Theme, cfg *controlConfig, checked, mixed
 		if hovered {
 			bg = HoverColor(t, t.Accent)
 		}
+		// TODO(mygo 1.0): .Border is an attribute now: put s.BorderWidth(…), s.BorderColor(…) in the element's Style, given a signal or a function of the state
+		// TODO(mygo 1.0): .Background is an attribute now: put s.Background(…) in the element's Style, given a signal or a function of the state
 		box.Background(bg).Border(1, bg)
 		fg = white
 	case mixed:
+		// TODO(mygo 1.0): .Border is an attribute now: put s.BorderWidth(…), s.BorderColor(…) in the element's Style, given a signal or a function of the state
+		// TODO(mygo 1.0): .Background is an attribute now: put s.Background(…) in the element's Style, given a signal or a function of the state
 		box.Background(t.Surface).Border(1, t.Border)
 		if hovered {
+			// TODO(mygo 1.0): .Border is an attribute now: put s.BorderWidth(…), s.BorderColor(…) in the element's Style, given a signal or a function of the state
 			box.Border(1, t.Accent)
 		}
 	default:
+		// TODO(mygo 1.0): .Border is an attribute now: put s.BorderWidth(…), s.BorderColor(…) in the element's Style, given a signal or a function of the state
+		// TODO(mygo 1.0): .Background is an attribute now: put s.Background(…) in the element's Style, given a signal or a function of the state
 		box.Background(t.Surface).Border(1, t.Border)
 		if hovered {
+			// TODO(mygo 1.0): .Border is an attribute now: put s.BorderWidth(…), s.BorderColor(…) in the element's Style, given a signal or a function of the state
 			box.Border(1, t.Accent)
 		}
 	}
 	box.Children(func() {
 		switch {
 		case checked:
-			Icon(c, Check, IconSizeDIP(t.Space(2.5)), IconColor(fg))
+			Icon(Check, IconSizeDIP(t.Space(2.5)), IconColor(fg))
 		case mixed:
 			// antd 6 indeterminate：底色 colorBgContainer、描边 colorBorder（悬停才变主色，
 			// 已由上方 hovered 分支处理），中央 8×8 主色方块（::after scale(1)，无圆角）。
@@ -97,7 +113,9 @@ func checkboxFace(c *ui.Context, t *ui.Theme, cfg *controlConfig, checked, mixed
 			if cfg.disabled {
 				dot = internal.TextDisabled(t)
 			}
-			ui.Box(c).Size(t.Space(2), t.Space(2)).Background(dot)
+			// TODO(mygo 1.0): .Size(t.Space(2)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Width(func() … {…}), s.Height(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+			// TODO(mygo 1.0): .Background(dot) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Background(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+			ui.Box().Style(s.Width(t.Space(2)), s.Height(t.Space(2)), s.Background(dot))
 		}
 	})
 	return box
@@ -110,22 +128,27 @@ func checkboxFace(c *ui.Context, t *ui.Theme, cfg *controlConfig, checked, mixed
 //	ant.CheckboxState(c, &all, "全选")
 //
 // 共享选项中 Disabled / OnChange / AriaLabel 生效，其余不生效（同 Checkbox）。
-func CheckboxState(c *ui.Context, state *ui.CheckState, label string, opts ...ControlOption) ui.Element {
+func CheckboxState(state *ui.CheckState, label string, opts ...ControlOption) ui.Element {
+	c := ui.Current()
 	cfg := &controlConfig{}
 	applyOptions(cfg, opts)
 	t := c.Theme()
-	row := ui.CheckboxStateBase(c, state).Gap(t.Space(2)).AlignItems(ui.Center)
+	// TODO(mygo 1.0): .Gap(t.Space(2)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+	row := ui.CheckboxStateBase(state).Style(s.Gap(t.Space(2)), s.Align(s.Center))
 	if cfg.label != "" {
 		row.Label(cfg.label)
 	}
 	row.Children(func() {
-		checkboxFace(c, t, cfg, *state == ui.CheckOn, *state == ui.CheckMixed, row.Hovered())
-		ui.Text(c, label).TextColor(checkboxLabelColor(t, cfg)).FontSize(t.FontSize)
+		// TODO(mygo 1.0): Hovered() is gone: style the hover with s.Hover(…), or follow it with .OnHover(func(in bool) { … })
+		checkboxFace(t, cfg, *state == ui.CheckOn, *state == ui.CheckMixed, row.Hovered())
+		// TODO(mygo 1.0): .TextColor(checkboxLabelColor(t, cfg)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+		ui.Text(label).Style(s.TextColor(checkboxLabelColor(t, cfg)), s.FontSize(t.FontSize))
 	})
 	if cfg.disabled {
 		// 关闭自动淡出（理由同 Checkbox：禁用配色已显式绘制）。
 		row.Disabled(true).DimDisabled(false)
 	}
+	// TODO(mygo 1.0): Changed() is gone: .OnChange(fn) runs after the user changes the widget's value; ui.Watch or ui.Effect on its signal follow the app's writes too
 	if cfg.onChg != nil && row.Changed() {
 		cfg.onChg()
 	}
@@ -148,13 +171,17 @@ var checkboxGroup struct {
 //	})
 //
 // 共享选项中 Disabled / OnChange（主框切换时）/ AriaLabel 生效，其余不生效。
-func CheckboxGroup(c *ui.Context, label string, fn func(), opts ...ControlOption) ui.Element {
+func CheckboxGroup(label string, fn func(), opts ...ControlOption) ui.Element {
+	c := ui.Current()
 	cfg := &controlConfig{}
 	applyOptions(cfg, opts)
 	t := c.Theme()
-	wrap := ui.Column(c).FillWidth().Gap(t.Space(1)).Padding(t.Space(1), 0, 0, 0)
+	// TODO(mygo 1.0): .Gap(t.Space(1)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+	// TODO(mygo 1.0): .Padding(t.Space(1)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Padding(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+	wrap := ui.Column().Style(s.Width(s.Fill), s.Gap(t.Space(1)), s.Padding(t.Space(1), 0, 0, 0))
 	// 子项状态指针跨帧稳定：上一帧登记的指针与本帧相同，主框按其绘制，
 	// 子项紧随其后构建并刷新登记（首帧主框可能晚一帧更新，settle 后一致）。
+	// TODO(mygo 1.0): ui.Local is gone: make the state in the component with ui.NewSignal, and clean up with ui.OnCleanup
 	stored := ui.Local(wrap, "ant.checkboxgroup.items", func() []*bool { return nil })
 	items := *stored
 	*stored = nil
@@ -187,18 +214,23 @@ func CheckboxGroup(c *ui.Context, label string, fn func(), opts ...ControlOption
 		case on > 0:
 			state = ui.CheckMixed
 		}
-		all := ui.CheckboxStateBase(c, &state).Gap(t.Space(2)).AlignItems(ui.Center)
+		// TODO(mygo 1.0): ui.CheckboxStateBase takes a signal in 1.0, not a pointer: keep state in a *ui.Signal and pass it
+		// TODO(mygo 1.0): .Gap(t.Space(2)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+		all := ui.CheckboxStateBase(&state).Style(s.Gap(t.Space(2)), s.Align(s.Center))
 		if cfg.label != "" {
 			all.Label(cfg.label)
 		}
 		all.Children(func() {
-			checkboxFace(c, t, cfg, state == ui.CheckOn, state == ui.CheckMixed, all.Hovered())
-			ui.Text(c, label).TextColor(checkboxLabelColor(t, cfg)).FontSize(t.FontSize)
+			// TODO(mygo 1.0): Hovered() is gone: style the hover with s.Hover(…), or follow it with .OnHover(func(in bool) { … })
+			checkboxFace(t, cfg, state == ui.CheckOn, state == ui.CheckMixed, all.Hovered())
+			// TODO(mygo 1.0): .TextColor(checkboxLabelColor(t, cfg)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+			ui.Text(label).Style(s.TextColor(checkboxLabelColor(t, cfg)), s.FontSize(t.FontSize))
 		})
 		if cfg.disabled {
 			// 关闭自动淡出（理由同 Checkbox：禁用配色已显式绘制）。
 			all.Disabled(true).DimDisabled(false)
 		}
+		// TODO(mygo 1.0): Changed() is gone: .OnChange(fn) runs after the user changes the widget's value; ui.Watch or ui.Effect on its signal follow the app's writes too
 		if all.Changed() {
 			set := state == ui.CheckOn
 			for _, p := range items {
@@ -211,7 +243,9 @@ func CheckboxGroup(c *ui.Context, label string, fn func(), opts ...ControlOption
 			}
 		}
 		// 子项列：Checkbox 会把状态指针登记到栈顶；组禁用时子项一并禁用。
-		ui.Column(c).Padding(0, 0, 0, t.Space(4)).Gap(t.Space(1)).Children(func() {
+		// TODO(mygo 1.0): .Padding(t.Space(4)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Padding(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+		// TODO(mygo 1.0): .Gap(t.Space(1)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+		ui.Column().Style(s.Padding(0, 0, 0, t.Space(4)), s.Gap(t.Space(1))).Children(func() {
 			if cfg.disabled {
 				checkboxGroupDisabled.Add(1)
 				defer func() { checkboxGroupDisabled.Add(-1) }()
@@ -243,8 +277,8 @@ func checkboxGroupRegister(p *bool) {
 //	    ant.Radio(c, &size, "small", "小")
 //	    ant.Radio(c, &size, "large", "大")
 //	})
-func RadioGroup(c *ui.Context, fn func()) ui.Element {
-	return ui.RadioGroup(c, fn)
+func RadioGroup(fn func()) ui.Element {
+	return ui.RadioGroup(fn)
 }
 
 // Radio 单选项（antd Radio）。自绘 16px 圆环与内点：MyGo 原语的「禁用自动
@@ -255,38 +289,53 @@ func RadioGroup(c *ui.Context, fn func()) ui.Element {
 // 共享选项中 Disabled / OnChange / AriaLabel 生效，其余不生效（同 Checkbox）。
 //
 //	ant.Radio(c, &size, "small", "小")
-func Radio[T comparable](c *ui.Context, selected *T, value T, label string, opts ...ControlOption) ui.Element {
+func Radio[T comparable](selected *T, value T, label string, opts ...ControlOption) ui.Element {
+	c := ui.Current()
 	cfg := &controlConfig{}
 	applyOptions(cfg, opts)
 	t := c.Theme()
 
 	on := *selected == value
-	row := ui.RadioBase(c, selected, value).Gap(t.Space(2)).AlignItems(ui.Center)
+	// TODO(mygo 1.0): .Gap(t.Space(2)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+	row := ui.RadioBase(selected, value).Style(s.Gap(t.Space(2)), s.Align(s.Center))
 	if cfg.label != "" {
 		row.Label(cfg.label)
 	}
 	row.Children(func() {
-		dot := ui.Box(c).Size(t.Space(4), t.Space(4)).Radius(t.Space(2)).Shrink(0)
+		// TODO(mygo 1.0): .Size(t.Space(4)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Width(func() … {…}), s.Height(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+		// TODO(mygo 1.0): .Radius(t.Space(2)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Radius(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+		dot := ui.Box().Style(s.Width(t.Space(4)), s.Height(t.Space(4)), s.Radius(t.Space(2)), s.NoShrink(true))
 		inner := white
 		switch {
 		case cfg.disabled && on:
 			// antd：禁用态（无论是否选中）圆内底都是 colorBgContainerDisabled、描边
 			// colorBorder，选中时内点为 colorTextDisabled（此前禁用选中误用白底，
 			// 与紧邻的禁用未选中底色不一致）。
-			dot.Background(internal.FillDisabled(t)).Border(1, t.Border)
+			// TODO(mygo 1.0): .Border is an attribute now: put s.BorderWidth(…), s.BorderColor(…) in the element's Style, given a signal or a function of the state
+			// TODO(mygo 1.0): .Background is an attribute now: put s.Background(…) in the element's Style, given a signal or a function of the state
+			dot.Background(internal.FillDisabled(t)).Border(1, s.Palette.Border)
 			inner = internal.TextDisabled(t)
 		case cfg.disabled:
-			dot.Background(internal.FillDisabled(t)).Border(1, t.Border)
+			// TODO(mygo 1.0): .Border is an attribute now: put s.BorderWidth(…), s.BorderColor(…) in the element's Style, given a signal or a function of the state
+			// TODO(mygo 1.0): .Background is an attribute now: put s.Background(…) in the element's Style, given a signal or a function of the state
+			dot.Background(internal.FillDisabled(t)).Border(1, s.Palette.Border)
 		case on:
-			bg := t.Accent
+			bg := s.Palette.Accent
+			// TODO(mygo 1.0): Hovered() is gone: style the hover with s.Hover(…), or follow it with .OnHover(func(in bool) { … })
 			if row.Hovered() {
-				bg = HoverColor(t, t.Accent)
+				bg = HoverColor(t, s.Palette.Accent)
 			}
+			// TODO(mygo 1.0): .Border is an attribute now: put s.BorderWidth(…), s.BorderColor(…) in the element's Style, given a signal or a function of the state
+			// TODO(mygo 1.0): .Background is an attribute now: put s.Background(…) in the element's Style, given a signal or a function of the state
 			dot.Background(bg).Border(1, bg)
 		default:
-			dot.Background(t.Surface).Border(1, t.Border)
+			// TODO(mygo 1.0): .Border is an attribute now: put s.BorderWidth(…), s.BorderColor(…) in the element's Style, given a signal or a function of the state
+			// TODO(mygo 1.0): .Background is an attribute now: put s.Background(…) in the element's Style, given a signal or a function of the state
+			dot.Background(s.Palette.Surface).Border(1, s.Palette.Border)
+			// TODO(mygo 1.0): Hovered() is gone: style the hover with s.Hover(…), or follow it with .OnHover(func(in bool) { … })
 			if row.Hovered() {
-				dot.Border(1, t.Accent)
+				// TODO(mygo 1.0): .Border is an attribute now: put s.BorderWidth(…), s.BorderColor(…) in the element's Style, given a signal or a function of the state
+				dot.Border(1, s.Palette.Accent)
 			}
 		}
 		dot.DrawOver(func(p *ui.Painter, r ui.Rect) {
@@ -295,7 +344,8 @@ func Radio[T comparable](c *ui.Context, selected *T, value T, label string, opts
 				p.Fill(ui.Rect{X: r.X + (r.W-d)/2, Y: r.Y + (r.H-d)/2, W: d, H: d}, inner, d/2)
 			}
 		})
-		ui.Text(c, label).TextColor(checkboxLabelColor(t, cfg)).FontSize(t.FontSize)
+		// TODO(mygo 1.0): .TextColor(checkboxLabelColor(t, cfg)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+		ui.Text(label).Style(s.TextColor(checkboxLabelColor(t, cfg)), s.FontSize(t.FontSize))
 	})
 	if cfg.disabled {
 		row.Disabled(true)
@@ -304,6 +354,7 @@ func Radio[T comparable](c *ui.Context, selected *T, value T, label string, opts
 		// 所以关掉自动变淡（只影响这一个单选项）。
 		row.DimDisabled(false)
 	}
+	// TODO(mygo 1.0): Changed() is gone: .OnChange(fn) runs after the user changes the widget's value; ui.Watch or ui.Effect on its signal follow the app's writes too
 	if cfg.onChg != nil && row.Changed() {
 		cfg.onChg()
 	}

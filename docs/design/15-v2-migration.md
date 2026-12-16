@@ -8,8 +8,9 @@
 
 - 依赖：`github.com/egoist/mygo v1.0.0-beta.13`（目前模块代理上最新的 1.x 预发布；
   v1.0 正式版发布后只需升级 `go.mod` 并复跑全量回归）。
-- 模块路径：v2 发布前需改为 `github.com/lishuangquan1987/mygo-antdesign/v2`
-  （Go 的语义化版本规则要求）；开发期暂保留旧路径，切换时统一更新仓库内 import 与文档。
+- 模块路径：`github.com/lishuangquan1987/mygo-antdesign/v2`（Go 的语义化版本规则要求；
+  2026-12-17 已切换：全仓 142 个 Go/go.mod 文件的模块路径与 docs/tutorial 示例统一改为 `/v2`，
+  v1.x 仍是旧路径）。v2.0.0 发布前版本号仍是待发布状态。
 - 官方工具：`mygo migrate-ui -write .`（MyGo v1.0.0-beta.13）。
   - 已对全仓 124 个 Go 文件执行，机械改写 1 处，剩余手工 TODO 1858 条（迁移后）。
   - **上游工具 bug（已绕开）**：`Theme.Space(n)` 与项目自有的 `ant.Space(c, …)` 同名，
@@ -48,13 +49,66 @@
 ## 3. 进度（非测试源码）
 
 - [x] `internal/popup.go`（`PopupPanel` 改为 `Style(s.Padding… s.Shadow…)`）
-- [x] `ant/icon.go`、`ant/control.go`（静态配置部分与 `applyControl`）、`ant/trigger.go`
-- [ ] `ant/theme.go` / `ant/button.go`（lead 负责）
-- [ ] 其余 `ant/*.go`（分组并行改写，见下）
-- [ ] `ant/*_test.go`、`samples/`、`gallery/`、`tools/`、`docs/tutorial/` 的编译与交互适配
-- [ ] 模块路径 `/v2` 切换、API 基线 v2、CI / 发布 / Pages 双线改造
-- [ ] README（英/中）v1/v2 使用说明与 MyGo 版本对照
-- [ ] 全量视觉基线重生成与两次稳定复跑
+- [x] `ant/` 全部 51 个非测试源码文件（含 `theme.go` / `button.go` / `control.go` /
+  `trigger.go` / `icon.go` 与 5 个并行分组）：**`go build ./ant` 通过，非测试源码
+  `TODO(mygo 1.0)` 计数 0**（2026-12-17）
+- [x] `samples/` 14 个 `demo.go`：逐一改写为 `func()` 视图 + `ui.NewSignal`/`ui.NewSet`；
+  全部示例包 `go build` 通过，`samples/*/demo.go` 的 `TODO(mygo 1.0)` 为 0（2026-12-17）
+- [x] `ant/*_test.go`（4 组并行迁移）：全部测试编译通过；`go test ./ant -count=1` **全绿**
+  （含 4 个 theme/form 测试按 v2 语义改为 `c.Theme()` 具体值、`NewTesterWith` 偏好、信号依赖）
+- [x] `samples/` 根测试（`golden_test.go` / `all_test.go` / `animated_test.go` / `pages_test.go`）
+  与 `samples/button`、`samples/typography`、`tools/visualcheck`：编译通过，非截图测试全过；
+  骨架动画改为断言持续动画（v2 的 `SkeletonActive` 真正运行无限呼吸）
+- [x] `gallery/` 源码迁移：`go build ./gallery`、`GOOS=js GOARCH=wasm go build ./gallery` 通过；
+  状态信号化、主题/密度/品牌/字号通过 `ui.Watch + themeRev + DynamicOn` 重建根生效；25 项仓外冒烟全过
+- [x] `tools/docsite` 与 `docs/tutorial`：v2 构造器统计口径（139）与 coverage 守卫修正，
+  教程示例改 v2；`go test ./tools/docsite ./docs/tutorial` 通过
+- [x] 模块路径 `/v2` 切换（见 §1）；`go build ./...` 通过
+- [ ] `gallery/*_test.go` 迁移（进行中；10 个测试文件，gallery-tests 代理负责）
+- [ ] API 基线 v2（`api/ant.txt`、`api/internal.txt`）与 CHANGELOG/版本号
+- [ ] CI / 发布 / Pages / Homebrew / Scoop 双线改造（ADR 0004 中规划项）
+- [x] README（英/中）v1/v2 使用说明与 MyGo 版本对照（含 v2 Quick start、Install、Theming 改造）
+- [ ] 全量视觉基线重生成（v2 基线）与两次稳定复跑
+
+### 3.1 已确认的 v2 行为差异（相对 v1，需写入迁移指南）
+
+- 选择类 `AllowClear` 恒为「有值即显示清除按钮」（不再依赖悬停/焦点轮询；
+  `selectClearVisible` 恒 true），触屏同样可达。
+- 控件的 `options / groups / nodes / suggestions / items` 等切片参数是创建时静态数据；
+  调用方原地改切片不会刷新控件，需要 `ui.Dynamic` 重建或后续改为信号入参。
+- `OnChange` 只在值真正变化时触发；`Segmented` / `ToggleGroup` 重复点击已选项不再回调。
+- `FormItem` 错误/帮助文案由 `ui.NewMemo` + `ui.Show` 实时更新；子控件描边的
+  `Invalid` 状态目前只在创建时生效（后续增强）。
+- `Breadcrumbs` 的 `Href` 统一经 `c.OpenURL`（`c.Router()` 已移除）；站内跳转由调用方
+  在条目 `OnClick` 中使用自己的 router；`BreadcrumbItem.Menu` 改为真正的悬停菜单。
+- `Link` 同样 `OnClick → cfg.onClick → c.OpenURL(url)`；站内路由请用原生 `ui.Link` 或自建。
+- `Table`/`List`/`Tree` 改为 MyGo 1.0 数据驱动；Table 私有分页器不依赖 nav 的 Pagination。
+- `GridView` 改为泛型数据驱动（旧 `ui.GridState` 选择能力不保留）；`FindBar` 自绘 ant 外观；
+  `Modal` 的 `OnCancel` 通过 `ui.Watch(open.Get)` 识别非 OK 关闭（程序化 `open.Set(false)` 也会触发）。
+- `Carousel` 箭头贴齐页面内缘（原半出边缘在新 Tester 下中心不可点）；`CollapseActiveKeys`
+  需整个替换切片信号；`Tabs/Steps/Pagination/Sidebar/Split` 等受控状态改收 `*ui.Signal`。
+
+### 3.2 视觉基线与已知差异（v2 相对 v1）
+
+迁移后 v2 渲染与 v1 基线的差异（2026-12-17 全量 1412 张对比）按根因归类：
+
+- **已修复到逐字节/接近一致**：Alert/Tour/Notification/FindBar 的 `ui.Show` 父级挂载
+  （此前留下空 host 子项导致 Column 多出 gap/顶部偏移）、Pagination 快跳输入被原生最小宽度
+  撑宽（480→640px）、小档 TextInput 上下描边被内层遮住、SelectMulti 禁用态灰底、
+  Drawer 面板缺少 4px 外围内距、List 行 `RowStyle` 被 `SelectionColor` 重置（行高 22→antd 46）。
+- **MyGo 1.0 原生控件/渲染差异（上层不改依赖）**：`Calendar` / `DatePicker` 弹层高度（+7px 与行高微差）、
+  `ColorPicker` 面板高度（+8px）、`Image`/SVG 预览缩略图栅格化、`GridView` 默认布局、
+  `Tooltip` 阴影/文字度量、弹层阴影绘制、`Markdown`/`ChartPlot`/`RichTextEditor`/`CodeEditor`
+  的光栅化微差。这些随 MyGo 1.0 正式版可能再收敛；v2 基线以当前锁定版本为准。
+- **交互/步骤差异**：`选择控件/多选与可搜索` 的 v1 基线呈现的位置与 v2 Tester 的
+  `combo:0` 命中选择器/弹层阴影范围不同（v2 弹层宽度仍与触发器对齐，见 Tester 探针）；
+  `Button/加载中`、`反馈/进度条` 等状态截图因 v2 输入步骤推进 16ms 与动画时钟语义略变。
+- **v2 有意行为差异**：选择/输入类 AllowClear 有值恒显（部分旧示例无 hover 时多出 ×）、
+  骨架动画真正运行、Carousel 箭头贴内缘、Modal 确认态等。
+
+基线重生成规则：`samples/testdata/golden/controls` 按新代码全量重渲染（GOLDEN_OUT），两次
+独立渲染逐字节比对一致后替换并保留 `manifest.json`；Gallery 级 4 张基线在 `samples/golden`。
+旧基线只在 `release/v1` 保留，两分支各自比对各自基线。
 
 ## 4. 并行分组的负责范围（仅非测试源码，写入前同步）
 

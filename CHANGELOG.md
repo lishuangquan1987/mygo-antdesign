@@ -2,6 +2,79 @@
 
 本文件记录 mygo-antdesign 的版本变更。格式参考 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，版本号遵循 [语义化版本](https://semver.org/lang/zh-CN/)。**当前版本以 [Releases](https://github.com/lishuangquan1987/mygo-antdesign/releases) 为准**，本文件不手写"当前版本号"，避免与 README / `mygo.json` 漂移。
 
+## [2.0.0] - 2026-12-17
+
+### 迁移（MyGo 1.0 保留模式 + 信号）
+
+- **`next/v2` 成为独立主版本，模块路径切换为
+  `github.com/lishuangquan1987/mygo-antdesign/v2`**；v1.x 继续留在 `release/v1`
+  （模块路径 `github.com/lishuangquan1987/mygo-antdesign`，依赖 MyGo **v0.11.1**），
+  两条线不能混进同一个二进制。选择依据见
+  [ADR 0004](docs/decisions/0004-v2-dual-track-mygo-1.md) 与 README 顶部的
+  「Two release lines」/「v1.x / v2.x 双线」。
+- 依赖升级为 **`github.com/egoist/mygo v1.0.0-beta.13`**（MyGo 1.x 预发布；正式
+  v1.0.0 发布后可升级并重跑视觉回归）。使用官方 `mygo migrate-ui` 完成机械改写
+  （上游 `Theme.Space(n)` 与 `ant.Space` 同名的工具 bug 以修补后的临时工具副本
+  绕过，不改 MyGo 依赖源码；过程见 [docs/design/15](docs/design/15-v2-migration.md)）。
+- **`ant` 全量 API 改写为保留模式**：构造函数不再接收 `c *ui.Context`；
+  有状态绑定由 `*T` 改为 `*ui.Signal[T]`（切片用 `ui.NewSignalFunc`，多选用
+  `ui.NewSet`）；`open` 等布尔状态为 `*ui.Signal[bool]`；事件走 `OnClick` /
+  `OnChange` / `OnSubmit` 回调；样式改 `el.Style(s.X(...))` 与状态属性
+  （`s.Hover` / `s.Pressed` / `s.Disabled` / `s.FocusWithin`）；内部状态用
+  `ui.NewSignal` 替代 `ui.Local` 与每帧轮询。
+- **数据驱动控件**：`List` 改为泛型 `List[T,K,V](items, key, row, opts...)
+  *ui.ListElement[T,K]`（`ListSelected(*ui.Signal[K])` / `ListSelection(*ui.Set[K])`）；
+  `Table` 保留数据参数与 `TableCurrent(*ui.Signal[int])`、`TableSelection(*ui.Set[int])`、
+  `TableSelectionOf(*ui.Set[string])`；`Tree` 新增 `TreeExpanded(*ui.Set[string])`，
+  `TreeSelected`/`TreeAllExpanded` 改收信号；`GridView` 改泛型数据驱动；
+  `Upload` 收 `*ui.Signal[[]UploadFile]`；`Transfer` 右列收 `*ui.Signal[[]string]`。
+  `Modal`/`Drawer`/`Popover`/`Notification`/`Tour`/`Confirm`/`FindBar` 的 `open` 改收信号。
+- **v2 行为调整**（逐项见 [docs/design/15](docs/design/15-v2-migration.md) §3.1）：
+  选择/输入类 `AllowClear` 有值即显示清除按钮（不再悬停/聚焦门控，触屏可用）；
+  `OnChange` 只在值真正变化时触发；`FormItem` 错误/帮助文案实时更新（子控件描边的
+  `Invalid` 目前仍是创建时快照，后续增强）；`Breadcrumbs` 的 `Href` 走 `c.OpenURL`
+  （`c.Router()` 已移除），站内跳转由调用方 router 在 `OnClick` 处理；
+  `ModalOnCancel` 经 `ui.Watch(open)` 识别非 OK 关闭；`Carousel` 箭头贴齐内缘、
+  自动播放用 `c.After`；`SkeletonActive` 在 v2 Tester 下真正持续呼吸。
+- **主题**：`ant.Apply(token)` / `ant.Sub(token)` 不再收 `c`；视图只运行一次，
+  启动时在视图内 `ant.Apply(ant.Light())`；运行时切换亮暗/密度/品牌色/字号需在
+  事件回调再次 `ant.Apply` 并重建依赖样式的子树（Gallery 用主题修订信号 +
+  `ui.DynamicOn` 重建，详见 README 的 v2 使用节与迁移台账）。控件颜色/间距仍走
+  主题与 `internal` helper，不新增裸色/裸间距。
+- **`ant` 测试全量迁移**：33 个测试文件改用信号与 MyGo 1.0 `ui.Tester` API
+  （`ClickAt(ui.Point)` / `MoveTo` / `Press` / `Advance` / `FrameRequested` 等）；
+  AllowClear 恒显、Segmented 仅变化回调、骨架持续动画等按 v2 语义更新断言；
+  `go test ./ant` 全绿。
+- **samples / Gallery / 文档**：14 个示例分组的 `demo.go` 全部迁移（`View` 为 `func()`，
+  `TODO(mygo 1.0)` 为 0，示例内容与 tag 保留）；Gallery 状态信号化、主题切换重建根视图、
+  窄屏/代码展开/搜索/复制等交互保持；`quickStart`、教程 01、README Quick start /
+  Install / Theming 改为 v2 用法并明确 v1.x 对照。`samples/button`、`samples/typography`、
+  `tools/docsite`、`docs/tutorial`、`internal` 测试与 Gallery 非基线测试通过。
+- **视觉基线 v2 重生成**：`samples/testdata/golden/controls` 1412 张（353 示例×4 组合，
+  两次独立渲染逐字节一致后替换；RemoteImage 基线改由本地 httptest 固定图，消除外网
+  时序漂移）；`samples/golden` 4 张 Gallery 基线与 `docs/images` 截图同步更新。
+  相比 v1：修复 Alert/Tour/Notification/FindBar 的 `ui.Show` 父级挂载、Pagination
+  快跳最小宽度、小档输入描边、SelectMulti 禁用观感、Drawer 4px 外距、List 行
+  `RowStyle` 被 `SelectionColor` 重置等回归，其余差异为 MyGo 1.0 原生控件/渲染
+  变化与有意行为调整（归类见 [docs/design/15](docs/design/15-v2-migration.md) §3.2）。
+- **API 基线**：`api/ant.txt`、`api/internal.txt` 已按 v2 导出面重新生成（`apidiff`
+  固定版本同 Makefile）；v1.x 的 API 兼容基线保留在 `release/v1`。
+- **README**：新增「Two release lines」/「v1.x / v2.x 双线」对照表，详细说明
+  v1.x（MyGo v0.11.1，立即模式）与 v2.x（MyGo v1.x，保留模式+信号）的导入路径、
+  依赖版本、状态/事件/样式写法与已知行为差异；Quick start/Install/Theming 更新为 v2；
+  `docs/tutorial/01-getting-started.md` 全文改 v2 并保留 v1.x 对照小节。
+
+### 已知限制（v2.0.0）
+
+- 依赖 MyGo v1.0 预发布版 `v1.0.0-beta.13`；MyGo 正式版发布后需升级并重跑视觉回归。
+- 控件 `options / groups / nodes / suggestions` 等切片参数为创建时静态数据（需刷新用
+  `ui.Dynamic`）；动态选项（信号）列为后续增强。
+- `FormItem` 子控件 `Invalid` 描边未随校验结果响应式更新；`ModalOnCancel` 对程序化
+  `open.Set(false)` 也触发；`FindBar` 为自绘 ant 外观；`GridView` 收缩旧 `GridState`
+  选择/滚动能力（用原生 `ui.GridView().Select/SelectMany/ScrollTo`）。
+- 主题/密度/字号/品牌色运行时切换需要重建（Gallery 已封装；应用可直接 `ant.Apply` +
+  `ui.DynamicOn`，或事件里重新构建视图）。
+
 ## [1.0.1] - 2026-12-16
 
 ### 修复（v1.0.1）
@@ -1057,7 +1130,8 @@
 - 44 个 antd 图标常量（`icon/`）。
 - Gallery 示例应用骨架 + 全部设计文档（`docs/01`–`docs/08`、ADR）。
 
-[Unreleased]: https://github.com/lishuangquan1987/mygo-antdesign/compare/v1.0.1...HEAD
+[Unreleased]: https://github.com/lishuangquan1987/mygo-antdesign/compare/v2.0.0...HEAD
+[2.0.0]: https://github.com/lishuangquan1987/mygo-antdesign/compare/v1.0.1...v2.0.0
 [1.0.1]: https://github.com/lishuangquan1987/mygo-antdesign/compare/v1.0.0...v1.0.1
 [1.0.0]: https://github.com/lishuangquan1987/mygo-antdesign/compare/v0.6.0...v1.0.0
 [0.7.1]: https://github.com/lishuangquan1987/mygo-antdesign/compare/v0.7.0...v0.7.1

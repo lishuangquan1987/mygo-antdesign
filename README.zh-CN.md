@@ -71,7 +71,7 @@ go get github.com/lishuangquan1987/mygo-antdesign/v2/ant@v2.0.0   # v2.0.0 发�
 - 构造函数不再接收 `c *ui.Context`；需要窗口服务时在视图/事件处理器里调用 `ui.Current()`；
 - `ant.Apply(ant.Light())` 设置主题一次（运行时切换主题可在事件处理器里再次调用）；
 - 交互状态用 `ui.NewSignal(初始值)` 创建并传给控件（`ant.TextInput(name, ...)`、
-  `ant.Checkbox(checked, "记住我")`、`ant.Switch(on, "同步")`、
+  `ant.Checkbox(checked, "记住我")`、`ant.SwitchWithLabel(on, "同步")`（或 `ant.Switch(on)`）、
   `ant.Select(selected, options)`）；
 - 事件是回调（`ant.OnClick(func() { ... })`、`ant.OnChange(...)`），悬停 / 按下 / 禁用等
   视觉状态是样式属性；
@@ -135,7 +135,7 @@ MyGo 是纯 Go、无 cgo 的桌面 UI 框架（即时模式，`view = f(state)`�
 
 - **版本对标**：**v1.0 基于 MyGo v0.11.1**（`go.mod` 锁定，决策见 [ADR 0003](docs/decisions/0003-v1-freezes-on-mygo-v0.11.1.md)），视觉与交互规范对齐 **Ant Design v6.7.2**；**v2.0 计划对标 MyGo v1.0**。
 - **Ant Design 视觉规范**：颜色、圆角、间距、字号、焦点环、禁用态全部走 Token，不做零散硬编码。
-- **139 个控件构造函数**（按 `func X(c *ui.Context, …)` 统计）：121 个换肤/补全控件 + Typography / Divider / 栅格等补充构件，全部在 `ant/` 包内；每个控件只保留一个 antd 命名的入口，不设兼容别名。
+- **139 个控件构造函数**（按 `ant/` 非测试源码中返回 `ui.Element` / `*ui.ListElement` 的导出函数统计，另加 `Message` / `Notify` 消息系列）：121 个换肤/补全控件 + Typography / Divider / 栅格等补充构件，全部在 `ant/` 包内；每个控件只保留一个 antd 命名的入口，不设兼容别名。
 - **MyGo 全量覆盖**：`package ui` 111 个构造函数逐项审计，同类型控件按 MyGo 命名；覆盖矩阵见 [docs/02 §九](docs/design/02-widget-mapping.md)。
 - **双密度**：标准（antd 默认）与紧凑（`Spacing` 4→3、`Radius` 6→4、`FontSize` 14→13），一套代码运行时切换。
 - **运行时换肤**：`ant.Apply` 全局、`ant.Sub` 局部；亮/暗、品牌色、密度可任意组合，弹层/菜单/Tooltip 自动跟随。
@@ -219,25 +219,30 @@ scoop install mygo-ant-design-gallery
 本库是普通的 Go module，**只导入一个包**就能用全部能力——控件、主题、缺口控件与图标都在 `ant` 里，无需 cgo，可直接交叉编译：
 
 ```bash
-go get github.com/lishuangquan1987/mygo-antdesign/ant@latest
+go get github.com/lishuangquan1987/mygo-antdesign/v2/ant@v2.0.0   # v2.0.0 发布后
 ```
 
 ```go
 import (
+	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 
-	"github.com/lishuangquan1987/mygo-antdesign/ant"
+	"github.com/lishuangquan1987/mygo-antdesign/v2/ant"
 )
 ```
 
-| 能力 | 示例 |
-| --- | --- |
-| 主题 | `ant.Apply(c, ant.Dark())`、`ant.Light(ant.WithDensity(ant.Compact))`、`ant.Sub(c, ant.Dark())` |
-| 控件 | `ant.Button(c, "保存", ant.Primary())`、`ant.Table(c, cols, rows)`、`ant.Form` |
-| 缺口控件 | `ant.Tree(c, nodes, ant.TreeDefaultExpand())`、`ant.Upload(c, &files, ant.UploadMultiple())` |
-| 图标 | `ant.Icon(c, ant.Close, ant.IconSizeDIP(t.Space(2.5)), ant.IconColor(t.TextMuted))` |
+需要 **Go 1.27.3+** 与 **MyGo v1.x**（当前为 `github.com/egoist/mygo v1.0.0-beta.13`，正式 v1.0.0 发布后可升级并重跑视觉检查）。如果项目仍在 MyGo **v0.11.1**，请改用 v1.x 线：`go get github.com/lishuangquan1987/mygo-antdesign/ant@v1.0.1`（详见上方「v1.x / v2.x 双线」说明）；两条线不能混进同一个二进制。
 
-> 版本号以 [Releases](https://github.com/lishuangquan1987/mygo-antdesign/releases) 为准；锁定版本时把 `@latest` 换成 `@v1.0.0` 这样的 tag。
+| 能力 | v2 示例 |
+| --- | --- |
+| 主题 | `ant.Apply(ant.Dark())`、`ant.Light(ant.WithDensity(ant.Compact))`、`ant.Sub(ant.Dark())` |
+| 控件 | `ant.Button("保存", ant.Primary())`、`ant.Table(cols, rows)`、`ant.Form` |
+| 缺口控件 | `ant.Tree(nodes, ant.TreeDefaultExpand())`、`ant.Upload(files, ant.UploadMultiple())` |
+| 图标 | `ant.Icon(ant.Close, ant.IconSizeDIP(t.Space(2.5)), ant.IconColor(t.TextMuted))` |
+
+> v1.x 的等价写法以 `c *ui.Context` 为第一个参数，状态用指针绑定（`&name`、`&files`）；v1.x 冻结在 MyGo v0.11.1，API 见上方 v1.x 使用节与 v1 发布线文档。除非特别标注，本文档其余内容介绍当前 v2 API。
+
+> 版本号以 [Releases](https://github.com/lishuangquan1987/mygo-antdesign/releases) 为准；锁定版本时把 tag 固定为 `@v2.x.y` 这样的值。
 > 控件、主题、缺口控件与图标都在 `ant` 这一个包里（目录 `ant/` 按职责分文件，没有生成代码或转发层）；`internal/` 下只保留共享 helper。为避开跨包重名，图标常量与控件同名时加了 `Icon` 前缀（`ant.IconCalendar`、`ant.IconUpload`），原 `widgets.Icon`（收 `*ui.SVG`）改名为 `ant.SVGIcon`。
 
 ## 快速开始
@@ -250,31 +255,32 @@ import (
 	"log"
 
 	"github.com/egoist/mygo"
+	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 
-	"github.com/lishuangquan1987/mygo-antdesign/ant"
+	"github.com/lishuangquan1987/mygo-antdesign/v2/ant"
 )
 
 func main() {
-	name := ""
-	remember := false
+	name := ui.NewSignal("")
+	remember := ui.NewSignal(false)
 
 	mygo.App.WhenReady(func() {
 		mygo.NewWindow(mygo.WindowOptions{
 			Title: "Hello mygo-antdesign",
-			Content: ui.View(func(c *ui.Context) {
+			Content: ui.View(func() {
 				// One line to apply the theme: light preset + custom brand color.
-				ant.Apply(c, ant.Light(ant.WithPrimary(ui.RGB(0x16, 0x77, 0xff))))
+				ant.Apply(ant.Light(ant.WithPrimary(s.RGB(0x16, 0x77, 0xff))))
 
 				// Spacing always comes from theme metrics, so density scales everything.
-				t := c.Theme()
-				col := ui.Column(c).Gap(t.Space(3)).Padding(t.Space(6))
+				t := ui.Current().Theme()
+				col := ui.Column().Style(s.Gap(t.Space(3)), s.Padding(t.Space(6)))
 				col.Children(func() {
-					ant.Title(c, "登录", ant.H2)
-					ant.TextInput(c, &name, ant.Placeholder("用户名"))
-					ant.Checkbox(c, &remember, "记住我")
-					ant.Button(c, "登录", ant.Primary(), ant.OnClick(func() {
-						fmt.Println("登录：", name, remember)
+					ant.Title("登录", ant.H2)
+					ant.TextInput(name, ant.Placeholder("用户名"))
+					ant.Checkbox(remember, "记住我")
+					ant.Button("登录", ant.Primary(), ant.OnClick(func() {
+						fmt.Println("登录：", name.Peek(), remember.Peek())
 					}))
 				})
 			}),
@@ -310,16 +316,17 @@ func main() {
 
 ```go
 // 全局：亮色 + 品牌色 + 紧凑密度
-ant.Apply(c, ant.Light(
-	ant.WithPrimary(ui.Hex("#1677ff")),
+ant.Apply(ant.Light(
+	ant.WithPrimary(s.Hex("#1677ff")),
 	ant.WithDensity(ant.Compact),
 ))
 
 // 局部：同一窗口内并排演示亮/暗
-left := ant.Sub(c, ant.Light())
-right := ant.Sub(c, ant.Dark())
+left := ant.Sub(ant.Light())
+right := ant.Sub(ant.Dark())
 ```
 
+- **v2 提示——运行时切换主题**：v2 的视图只运行一次，视图里的 `ant.Apply` 只设定初始主题。要在运行时切换亮/暗、密度、品牌色或字号，请在事件回调里再次 `ant.Apply(...)` 并重建依赖样式的子树（Gallery 用主题修订信号重建根视图）；完整模式见迁移台账 [docs/design/15](docs/design/15-v2-migration.md)。
 - Token → `ui.Theme` 的完整映射见 [docs/04](docs/design/04-theme-system.md)。
 - 标准/紧凑的数值规范见 [docs/05](docs/design/05-compact-density.md)。
 - 控件内部禁止裸颜色/裸间距，由 `go run ./internal/check` 静态把关。

@@ -69,7 +69,7 @@ In v2 a view runs **once**, state lives in signals, and widgets are event-driven
 - `ant.Apply(ant.Light())` sets the theme once (or from a handler when switching themes);
 - interactive state is `ui.NewSignal(initial)` and is passed to widgets
   (`ant.TextInput(name, ...)`, `ant.Checkbox(checked, "Remember me")`,
-  `ant.Switch(on, "Sync")`, `ant.Select(selected, options)`);
+  `ant.SwitchWithLabel(on, "Sync")` (or `ant.Switch(on)`), `ant.Select(selected, options)`);
 - events are callbacks (`ant.OnClick(func() { ... })`, `ant.OnChange(...)`), and visual
   states are style attributes (`hover`, `pressed`, `disabled`);
 - use `ui.Show` / `ui.For` / `ui.Dynamic` for content that depends on signals.
@@ -109,7 +109,7 @@ the `v2.0.0` release**; until then use v1.x.
 - **Ant Design v6.7.2 parity.** Widget visuals, sizes and interaction states follow antd v6.7.2; every control is tracked in the [parity audit](docs/design/11-antd-audit.md).
 - **Token-driven visuals.** Colors, radii, spacing, type scale, focus ring and disabled states come from a single design-token source — never hard-coded per widget (`go run ./internal/check` enforces this in CI).
 - **Runtime theming.** Light/dark, brand color, and standard/compact density can be switched while the app runs; `ant.Sub` themes a subtree (side-by-side previews, embedded panels).
-- **139 control constructors** (121 themed / complementary widgets plus Typography extras such as keyboard / code blocks, all in `ant/`), covering MyGo's `package ui` surface plus the antd widgets MyGo does not ship.
+- **139 control constructors** (counted as exported functions in `ant/` returning `ui.Element` / `*ui.ListElement`, plus the `Message` / `Notify` family; 121 themed / complementary widgets plus Typography extras such as keyboard / code blocks, all in `ant/`), covering MyGo's `package ui` surface plus the antd widgets MyGo does not ship.
 - **100 widget pages** with **353 runnable examples** — every snippet is real, compilable source extracted with `go:embed`, and rendered live in the Gallery.
 - **Pixel regression in CI.** 4 Gallery baselines + **1412 per-sample screenshot baselines** (light/dark × standard/compact; popups opened, canvas fitted to the sample). Byte-exact on the baseline platform; pixel-tolerance on Linux/macOS.
 - **Design tokens for designers.** Four presets exported as JSON and CSS custom properties (`make tokens`), shipped as a release asset.
@@ -151,25 +151,28 @@ your app (state + View)
 ## Install
 
 ```bash
-go get github.com/lishuangquan1987/mygo-antdesign/ant@latest
+go get github.com/lishuangquan1987/mygo-antdesign/v2/ant@v2.0.0   # after v2.0.0 is released
 ```
 
 ```go
 import (
+	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 
-	"github.com/lishuangquan1987/mygo-antdesign/ant"
+	"github.com/lishuangquan1987/mygo-antdesign/v2/ant"
 )
 ```
 
-Requires **Go 1.27.3+** (floor set by the pinned MyGo v0.11.1) and a desktop session for the app itself. Pin a tag (`@v1.0.0`) for reproducible builds.
+Requires **Go 1.27.3+** and **MyGo v1.x** (currently `github.com/egoist/mygo v1.0.0-beta.13`; bump to `v1.0.0` when published) plus a desktop session for the app itself. Pin a tag for reproducible builds. If your app is still on MyGo **v0.11.1**, use the v1.x line instead: `go get github.com/lishuangquan1987/mygo-antdesign/ant@v1.0.1` (see *Using v1.x* above). The two lines cannot be mixed in one binary.
 
-| Capability | Example |
+| Capability | v2 Example |
 | --- | --- |
-| Theming | `ant.Apply(c, ant.Dark())`, `ant.Light(ant.WithDensity(ant.Compact))`, `ant.Sub(c, ant.Dark())` |
-| Widgets | `ant.Button(c, "Save", ant.Primary())`, `ant.Table(c, cols, rows)` |
-| Gap widgets | `ant.Tree(c, nodes, ant.TreeDefaultExpand())`, `ant.Upload(c, &files, ant.UploadMultiple())` |
-| Icons | `ant.Icon(c, ant.Close, ant.IconSizeDIP(t.Space(2.5)), ant.IconColor(t.TextMuted))` |
+| Theming | `ant.Apply(ant.Dark())`, `ant.Light(ant.WithDensity(ant.Compact))`, `ant.Sub(ant.Dark())` |
+| Widgets | `ant.Button("Save", ant.Primary())`, `ant.Table(cols, rows)` |
+| Gap widgets | `ant.Tree(nodes, ant.TreeDefaultExpand())`, `ant.Upload(files, ant.UploadMultiple())` |
+| Icons | `ant.Icon(ant.Close, ant.IconSizeDIP(t.Space(2.5)), ant.IconColor(t.TextMuted))` |
+
+> v1.x equivalents take `c *ui.Context` as the first argument and bind state with pointers (`&name`, `&files`); they are frozen on MyGo v0.11.1 and documented in the v1 release line. Everything else in this README (covered below) uses the current v2 API unless marked otherwise.
 
 > Widgets, theming, gap widgets and icons all live in the one `ant` package (files are grouped by role). Names that would collide are resolved explicitly: icon constants sharing a widget name gain an `Icon` prefix (`ant.IconCalendar`, `ant.IconUpload`), and the old `widgets.Icon` (which takes `*ui.SVG`) is exposed as `ant.SVGIcon`.
 
@@ -183,31 +186,32 @@ import (
 	"log"
 
 	"github.com/egoist/mygo"
+	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 
-	"github.com/lishuangquan1987/mygo-antdesign/ant"
+	"github.com/lishuangquan1987/mygo-antdesign/v2/ant"
 )
 
 func main() {
-	name := ""
-	remember := false
+	name := ui.NewSignal("")
+	remember := ui.NewSignal(false)
 
 	mygo.App.WhenReady(func() {
 		mygo.NewWindow(mygo.WindowOptions{
 			Title: "Hello mygo-antdesign",
-			Content: ui.View(func(c *ui.Context) {
+			Content: ui.View(func() {
 				// One line to apply the theme: light preset + custom brand color.
-				ant.Apply(c, ant.Light(ant.WithPrimary(ui.RGB(0x16, 0x77, 0xff))))
+				ant.Apply(ant.Light(ant.WithPrimary(s.RGB(0x16, 0x77, 0xff))))
 
 				// Spacing always comes from theme metrics, so density scales everything.
-				t := c.Theme()
-				col := ui.Column(c).Gap(t.Space(3)).Padding(t.Space(6))
+				t := ui.Current().Theme()
+				col := ui.Column().Style(s.Gap(t.Space(3)), s.Padding(t.Space(6)))
 				col.Children(func() {
-					ant.Title(c, "登录", ant.H2)
-					ant.TextInput(c, &name, ant.Placeholder("用户名"))
-					ant.Checkbox(c, &remember, "记住我")
-					ant.Button(c, "登录", ant.Primary(), ant.OnClick(func() {
-						fmt.Println("登录：", name, remember)
+					ant.Title("登录", ant.H2)
+					ant.TextInput(name, ant.Placeholder("用户名"))
+					ant.Checkbox(remember, "记住我")
+					ant.Button("登录", ant.Primary(), ant.OnClick(func() {
+						fmt.Println("登录：", name.Peek(), remember.Peek())
 					}))
 				})
 			}),
@@ -226,19 +230,20 @@ func main() {
 
 ```go
 // Global: light + brand color + compact density.
-ant.Apply(c, ant.Light(
-	ant.WithPrimary(ui.Hex("#1677ff")),
+ant.Apply(ant.Light(
+	ant.WithPrimary(s.Hex("#1677ff")),
 	ant.WithDensity(ant.Compact),
 ))
 
 // Local: two themes side by side in one window.
-left := ant.Sub(c, ant.Light())
-right := ant.Sub(c, ant.Dark())
+left := ant.Sub(ant.Light())
+right := ant.Sub(ant.Dark())
 ```
 
 - Presets: `Light()`, `Dark()`, `HighContrast()`, and `WithDensity(Compact)` (spacing 4→3, radius 6→4, font size 14→13).
 - `ant.SetLocale(...)` replaces all built-in strings.
 - `WithFollowSystem()` opts into OS accent color, high contrast and text scaling (off by default so the antd palette stays faithful).
+- **v2 note — runtime theme changes:** a v2 view runs once, so `ant.Apply` inside the view sets the starting theme. To switch light/dark, density, brand color or font size at runtime, call `ant.Apply(...)` from the event handler and rebuild the styled subtree (the Gallery increments a revision signal and rebuilds its root); see the migration ledger for the pattern.
 - Full token → `ui.Theme` mapping: [docs/design/04](docs/design/04-theme-system.md); density spec: [docs/design/05](docs/design/05-compact-density.md).
 
 ## Design tokens

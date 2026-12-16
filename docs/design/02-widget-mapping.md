@@ -158,7 +158,8 @@ func Button(c *ui.Context, label string, opts ...ButtonOption) ui.Element {
 ## 七、覆盖度小结（2026-11-27 快照）
 
 > 本节是 1.0 定稿前的历史快照，控件名与计数（144 / 99 / 102）均为当时状态；**当前**导出面以 §九 与
-> `docs/design/14-api-review-1.0.md` 为准：139 个控件构造函数（`func X(c *ui.Context, …)` 口径），
+> `docs/design/14-api-review-1.0.md` 为准：139 个控件构造函数（v2 口径：返回 `ui.Element` /
+> `*ui.ListElement` 的导出函数 + `Message` / `Notify` 消息系列；见 `tools/docsite/constructors_test.go`），
 > 旧名 → 1.0 名的对照见 `08-migration.md` §6。
 
 - MyGo v0.10.0 的 `ui` 包共 **102 个返回 `Element` 的构造函数**（含 `Base` 与布局原语），`docs/ui/` 下 **88 篇** 组件/主题文档。

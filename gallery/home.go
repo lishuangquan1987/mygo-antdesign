@@ -64,73 +64,70 @@ var pageIcon = map[string]string{
 // 按类别分区的组件卡片栅格（图标 + 中文名 + 英文名，点击进入控件页）。
 // 本项目有而 antd 没有的控件卡片带「MyGo」角标（对齐 antd 给新组件
 // 标版本号的形制）。窄屏收紧页面内边距（水平 16px，桌面 40px）。
-func (g *Gallery) homePage() {
+//
+// query 是触发本次构建的搜索词（pageKey 已随搜索词重建本页）；窗口宽度
+// 经内层 ui.DynamicOn 跟随：宽屏拖拽窗口时卡片列数 / 宽度重新铺满，不必
+// 切主题。滚动位置存 homeScroll，主题重建根视图后仍停在原处。
+func (g *Gallery) homePage(query string) {
 	c := ui.Current()
-	t := c.Theme()
-	padY, padX := t.Space(8), t.Space(10)
-	if g.narrow() {
-		padY, padX = t.Space(4), t.Space(4)
-	}
-
-	ui.ScrollView().Style(s.Width(s.Fill), s.Height(s.Fill)).Children(func() {
-		// TODO(mygo 1.0): .Padding(padY) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Padding(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-		// TODO(mygo 1.0): .Gap(t.Space(6)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-		col := ui.Column().Style(s.Width(s.Fill), s.Padding(padY, padX), s.Gap(t.Space(6)))
-
-		// 页头：标题 + 说明。
-		col.Children(func() {
-			// TODO(mygo 1.0): .Gap(t.Space(2)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-			head := ui.Column().Style(s.Width(s.Fill), s.Gap(t.Space(2)))
-			head.Children(func() {
-				// TODO(mygo 1.0): .FontSize(t.Rem(1.71)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.FontSize(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-				ui.Text("组件总览").Style(s.FontSize(t.Rem(1.71)), s.FontWeight(600), s.TextColor(s.Palette.Text))
-				ui.Text("mygo-antdesign 为 MyGo 原生 UI 提供 Ant Design 风格控件：换肤 MyGo 原生控件、补齐 antd 有而 MyGo 无的控件；全部控件亮暗双主题、标准/紧凑双密度，配真实代码示例。").
-					Style(s.TextColor(s.Palette.TextMuted), s.FontSize(fontAt(t, 0.9)))
-			})
-		})
-
-		// 全局工具条：总览页与控件页共用同一套主题/尺寸/对比开关，
-		// 否则从总览页无法切换亮暗或进入并排对比（必须先点进某个控件）。
-		col.Children(func() {
-			// TODO(mygo 1.0): .Padding(t.Space(3)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Padding(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-			// TODO(mygo 1.0): .Radius(t.Radius + t.Space(0.5)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Radius(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-			strip := ui.Column().Style(s.Width(s.Fill), s.Padding(t.Space(3), t.Space(4)), s.Background(s.Palette.
-				Surface), s.Radius(t.Radius+t.Space(0.5)), s.BorderWidth(1), s.BorderColor(s.Palette.
-				Border))
-			strip.Children(func() { g.tools(false) })
-		})
-
-		// 按类别分区：类别名 + 数量 + 卡片栅格（antd 组件总览形制）。
-		pages := g.filtered()
-		cardW := g.overviewCardWidth(t)
-		for _, cat := range samples.CategoryOrder {
-			var group []samples.ControlPage
-			for _, p := range pages {
-				if p.Category == cat {
-					group = append(group, p)
-				}
-			}
-			if len(group) == 0 {
-				continue
-			}
-			col.Children(func() {
-				// TODO(mygo 1.0): .Gap(t.Space(2)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-				secHead := ui.Row().Style(s.Align(s.Center), s.Gap(t.Space(2)))
-				secHead.Children(func() {
-					// TODO(mygo 1.0): .FontSize(t.Rem(1.29)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.FontSize(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-					ui.Text(string(cat)).Style(s.FontSize(t.Rem(1.29)), s.FontWeight(600), s.TextColor(s.Palette.Text))
-					ui.Textf("%d", len(group)).Style(s.TextColor(s.Palette.TextMuted), s.FontSize(fontAt(t, 0.78)))
-				})
-
-				// TODO(mygo 1.0): .Gap(t.Space(3)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-				row := ui.Row().Style(s.Width(s.Fill), s.Gap(t.Space(3)), s.Wrap(true))
-				row.Children(func() {
-					for _, p := range group {
-						g.overviewCard(p, cat, cardW)
-					}
-				})
-			})
+	ui.DynamicOn(func() int { return int(c.Size().Get().Width) }, func(width int) {
+		c := ui.Current()
+		t := c.Theme()
+		narrow := width > 0 && width < narrowBreakpoint
+		padY, padX := t.Space(8), t.Space(10)
+		if narrow {
+			padY, padX = t.Space(4), t.Space(4)
 		}
+
+		ui.ScrollView().Style(s.Width(s.Fill), s.Height(s.Fill)).TrackScroll(g.homeScroll).Children(func() {
+			col := ui.Column().Style(s.Width(s.Fill), s.Padding(padY, padX), s.Gap(t.Space(6)))
+
+			col.Children(func() {
+				// 页头：标题 + 说明。
+				head := ui.Column().Style(s.Width(s.Fill), s.Gap(t.Space(2)))
+				head.Children(func() {
+					ui.Text("组件总览").Style(s.FontSize(t.Rem(1.71)), s.FontWeight(600), s.TextColor(s.Palette.Text))
+					ui.Text("mygo-antdesign 为 MyGo 原生 UI 提供 Ant Design 风格控件：换肤 MyGo 原生控件、补齐 antd 有而 MyGo 无的控件；全部控件亮暗双主题、标准/紧凑双密度，配真实代码示例。").
+						Style(s.TextColor(s.Palette.TextMuted), s.FontSize(fontAt(t, 0.9)))
+				})
+			})
+
+			col.Children(func() {
+				// 全局工具条：总览页与控件页共用同一套主题/尺寸/对比开关，
+				// 否则从总览页无法切换亮暗或进入并排对比（必须先点进某个控件）。
+				strip := ui.Column().Style(s.Width(s.Fill), s.Padding(t.Space(3), t.Space(4)), s.Background(s.Palette.Surface), s.Radius(t.Radius+t.Space(0.5)), s.BorderWidth(1), s.BorderColor(s.Palette.Border))
+				strip.Children(func() { g.tools(false) })
+			})
+
+			// 按类别分区：类别名 + 数量 + 卡片栅格（antd 组件总览形制）。
+			pages := g.filtered(query)
+			cardW := g.overviewCardWidth(t, float32(width))
+			for _, cat := range samples.CategoryOrder {
+				var group []samples.ControlPage
+				for _, p := range pages {
+					if p.Category == cat {
+						group = append(group, p)
+					}
+				}
+				if len(group) == 0 {
+					continue
+				}
+				col.Children(func() {
+					secHead := ui.Row().Style(s.Align(s.Center), s.Gap(t.Space(2)))
+					secHead.Children(func() {
+						ui.Text(string(cat)).Style(s.FontSize(t.Rem(1.29)), s.FontWeight(600), s.TextColor(s.Palette.Text))
+						ui.Textf("%d", len(group)).Style(s.TextColor(s.Palette.TextMuted), s.FontSize(fontAt(t, 0.78)))
+					})
+
+					row := ui.Row().Style(s.Width(s.Fill), s.Gap(t.Space(3)), s.Wrap(true))
+					row.Children(func() {
+						for _, p := range group {
+							g.overviewCard(p, cat, cardW)
+						}
+					})
+				})
+			}
+		})
 	})
 }
 
@@ -140,11 +137,9 @@ func (g *Gallery) homePage() {
 // 独占一行、120px 高，7 张「通用」卡片就占掉一整屏，滚动成本过高。
 // 窄屏没有固定侧栏，不能预留侧栏宽度——否则手机上卡片被挤成只剩图标的
 // 一条，中文名/英文名全部裁掉。窄屏同时按收紧后的页面内边距（Space(4)）
-// 计算可用宽度。
-func (g *Gallery) overviewCardWidth(t *ui.Theme) float32 {
-	c := ui.Current()
-	// TODO(mygo 1.0): c.Size() returns a ui.Reader[ui.Size] (.Get().Width, .Get().Height) in 1.0: read it with Get in a binding to follow it
-	w, _ := c.Size()
+// 计算可用宽度。winW 是本次构建时的窗口宽度（DIP）。
+func (g *Gallery) overviewCardWidth(t *ui.Theme, winW float32) float32 {
+	w := winW
 	side := t.Space(64)
 	pad := t.Space(10)
 	minCol := float32(210)
@@ -175,26 +170,17 @@ func (g *Gallery) overviewCard(p samples.ControlPage, cat samples.Category, widt
 	if g.narrow() {
 		cardH, cardPad, iconSize = t.Space(18), t.Space(3), t.Space(5)
 	}
-	// TODO(mygo 1.0): .Height(cardH) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Height(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-	// TODO(mygo 1.0): .Padding(cardPad) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Padding(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-	// TODO(mygo 1.0): .Radius(t.Radius + t.Space(0.5)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Radius(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-	// TODO(mygo 1.0): .Gap(t.Space(2)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-	card := ui.ButtonBase().Style(s.Width(width), s.Height(cardH), s.Padding(cardPad), s.Radius(t.Radius+t.Space(0.5)), s.Background(s.Palette.
-		Surface), s.BorderWidth(1), s.BorderColor(s.Palette.
-		Border), s.Align(s.Center), s.Gap(t.Space(2)))
-	if p.Name == g.selected {
-		// TODO(mygo 1.0): .Border is an attribute now: put s.BorderWidth(…), s.BorderColor(…) in the element's Style, given a signal or a function of the state
-		card.Border(1, s.Palette.Accent)
-		// TODO(mygo 1.0): .Shadow is an attribute now: put s.Shadow(s.BoxShadow{X, Y, Blur, Spread, Color}) in the element's Style, given a signal or a function of the state; an element's shadows, outer and inset, are one s.Shadow(first, more…), in their order
-		card.Shadow(0, 2, 8, 0, s.Palette.Accent.Alpha(0.15))
-	}
-	// TODO(mygo 1.0): Hovered() is gone: style the hover with s.Hover(…), or follow it with .OnHover(func(in bool) { … })
-	if card.Hovered() {
-		// TODO(mygo 1.0): .Border is an attribute now: put s.BorderWidth(…), s.BorderColor(…) in the element's Style, given a signal or a function of the state
-		card.Border(1, s.Palette.Accent.Alpha(0.6))
-		// TODO(mygo 1.0): .Shadow is an attribute now: put s.Shadow(s.BoxShadow{X, Y, Blur, Spread, Color}) in the element's Style, given a signal or a function of the state; an element's shadows, outer and inset, are one s.Shadow(first, more…), in their order
-		card.Shadow(0, 2, 8, 0, s.Palette.Text.Alpha(0.10))
-	}
+	// hover 浮起（主色描边 + 阴影）交给 s.Hover，移入 / 移出由引擎处理，
+	// 不再轮询 Hovered()。
+	card := ui.ButtonBase().Style(
+		s.Width(width), s.Height(cardH), s.Padding(cardPad), s.Radius(t.Radius+t.Space(0.5)),
+		s.Background(s.Palette.Surface), s.BorderWidth(1), s.BorderColor(s.Palette.Border),
+		s.Align(s.Center), s.Gap(t.Space(2)),
+		s.Hover(
+			s.BorderColor(s.Palette.Accent.Alpha(0.6)),
+			s.Shadow(s.BoxShadow{X: 0, Y: 2, Blur: 8, Spread: 0, Color: s.Palette.Text.Alpha(0.10)}),
+		),
+	)
 	card.Children(func() {
 		ic := pageIcon[p.Name]
 		if ic == "" {
@@ -203,7 +189,6 @@ func (g *Gallery) overviewCard(p samples.ControlPage, cat samples.Category, widt
 		ant.Icon(ic, ant.IconSizeDIP(iconSize), ant.IconColor(s.Palette.Accent))
 		name := ui.Column().Style(s.Gap(0), s.Grow(1))
 		name.Children(func() {
-			// TODO(mygo 1.0): .Gap(t.Space(1)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 			title := ui.Row().Style(s.Align(s.Center), s.Gap(t.Space(1)))
 			title.Children(func() {
 				ui.Text(samples.PageZh(p.Name)).
@@ -216,10 +201,9 @@ func (g *Gallery) overviewCard(p samples.ControlPage, cat samples.Category, widt
 			ui.Text(p.Name).Style(s.TextColor(s.Palette.TextMuted), s.FontSize(fontAt(t, 0.72)), s.SingleLine(true))
 		})
 	})
-	// TODO(mygo 1.0): this handler changes g.selected, g.codeTab, which the view now reads once: keep it in a signal (ui.NewSignal) and give the elements showing it the signal or a function
 	card.OnClick(func() {
-		g.selected = p.Name
-		g.codeTab = 0
+		g.selected.Set(p.Name)
+		g.codeTab.Set(0)
 		writeHashPage(p.Name) // wasm 在线预览：深链同步（与侧栏导航项一致，桌面为 no-op）
 	})
 }

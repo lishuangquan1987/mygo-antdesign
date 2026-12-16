@@ -22,16 +22,14 @@ func (g *Gallery) sidebar() {
 	c := ui.Current()
 	t := c.Theme()
 	sideW := sidebarWidth(t)
-	// TODO(mygo 1.0): .Width(sideW) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Width(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-	side := ui.Column().Style(s.Width(sideW), s.Height(s.Fill), s.Background(s.Palette.
-		Surface), s.BorderWidth(1), s.BorderWidth(0, 1, 0, 0), s.BorderColor(s.Palette.
-		Border))
+	side := ui.Column().Style(s.Width(sideW), s.Height(s.Fill), s.Background(s.Palette.Surface), s.BorderWidth(1), s.BorderWidth(0, 1, 0, 0), s.BorderColor(s.Palette.Border))
 
 	side.Children(func() {
 		g.sidebarBrand()
 		g.sidebarSearch(sideW)
 		// 目录独占剩余高度并自身滚动；抽屉版不套这层 Scroll，避免双滚动条。
-		ui.ScrollView().Style(s.Width(s.Fill), s.Height(s.Fill), s.Grow(1)).Children(func() {
+		// 滚动位置存 navScroll：主题切换重建根视图后目录仍停在原处。
+		ui.ScrollView().Style(s.Width(s.Fill), s.Height(s.Fill), s.Grow(1)).TrackScroll(g.navScroll).Children(func() {
 			g.sidebarNavItems(nil, false)
 		})
 		g.sidebarFooter()
@@ -46,7 +44,7 @@ func (g *Gallery) sidebar() {
 func (g *Gallery) drawerSidebarBody(width float32) {
 	g.sidebarBrand()
 	g.sidebarSearch(width)
-	g.sidebarNavItems(func() { g.navOpen = false }, true)
+	g.sidebarNavItems(func() { g.navOpen.Set(false) }, true)
 	g.sidebarFooter()
 }
 
@@ -54,23 +52,15 @@ func (g *Gallery) drawerSidebarBody(width float32) {
 func (g *Gallery) sidebarBrand() {
 	c := ui.Current()
 	t := c.Theme()
-	// TODO(mygo 1.0): .Padding(t.Space(5)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Padding(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-	// TODO(mygo 1.0): .Gap(t.Space(2)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 	brand := ui.Column().Style(s.Width(s.Fill), s.Padding(t.Space(5), t.Space(4), t.Space(4), t.Space(4)), s.Gap(t.Space(2)))
 	brand.Children(func() {
-		// TODO(mygo 1.0): .Gap(t.Space(2)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 		row := ui.Row().Style(s.Align(s.Center), s.Gap(t.Space(2)))
 		row.Children(func() {
-			// TODO(mygo 1.0): .Size(t.Space(7)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Width(func() … {…}), s.Height(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-			// TODO(mygo 1.0): .Radius(t.Radius + t.Space(0.5)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Radius(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-			logo := ui.Column().Style(s.Width(t.Space(7)), s.Height(t.Space(7)), s.Radius(t.Radius+t.Space(0.5)), s.Background(s.Palette.
-				Accent), s.Align(s.Center), s.Justify(s.Center))
+			logo := ui.Column().Style(s.Width(t.Space(7)), s.Height(t.Space(7)), s.Radius(t.Radius+t.Space(0.5)), s.Background(s.Palette.Accent), s.Align(s.Center), s.Justify(s.Center))
 			logo.Children(func() {
 				ant.Icon(ant.Appstore, ant.IconSizeDIP(t.Space(4)), ant.IconColor(s.Hex("#fff")))
 			})
-			// TODO(mygo 1.0): .FontSize(t.Rem(1.21)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.FontSize(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 			ui.Text("mygo").Style(s.FontWeight(700), s.FontSize(t.Rem(1.21)), s.TextColor(s.Palette.Text))
-			// TODO(mygo 1.0): .FontSize(t.Rem(1.21)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.FontSize(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 			ui.Text("antdesign").Style(s.FontWeight(700), s.FontSize(t.Rem(1.21)), s.TextColor(s.Palette.Accent))
 		})
 		ui.Text("Ant Design · MyGo 原生 UI").Style(s.TextColor(s.Palette.TextMuted), s.FontSize(fontAt(t, 0.72)))
@@ -79,80 +69,88 @@ func (g *Gallery) sidebarBrand() {
 
 // sidebarSearch 侧栏搜索框。width 为可用宽度：MyGo 的 FillWidth 按父容器全宽
 // 解析，Margin/Padding 都约束不住，会右侧溢出、边框压到分隔线，故用显式值。
+// 输入值绑定 query 信号；清空按钮按 query 是否有值经 ui.Show 显隐。
 func (g *Gallery) sidebarSearch(width float32) {
 	c := ui.Current()
 	t := c.Theme()
-	ant.TextInput(&g.query,
+	ant.TextInput(g.query,
 		ant.InputPrefix(func() {
 			ant.Icon(ant.Search, ant.IconSizeDIP(t.Space(4)), ant.IconColor(s.Palette.TextMuted))
-			// TODO(mygo 1.0): .Width(t.Space(1)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Width(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 			pad := ui.Box().Style(s.Width(t.Space(1)))
 			pad.Children(func() {})
 		}),
 		ant.InputSuffix(func() {
-			if g.query == "" {
-				return
-			}
-			// TODO(mygo 1.0): .Size(t.Space(4)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Width(func() … {…}), s.Height(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-			// TODO(mygo 1.0): .Radius(t.Space(2)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Radius(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-			clr := ui.ButtonBase().Style(s.Width(t.Space(4)), s.Height(t.Space(4)), s.Align(s.Center), s.Justify(s.Center), s.Radius(t.Space(2))).Label("清空搜索")
-			clr.Children(func() {
-				ant.Icon(ant.Close, ant.IconSizeDIP(t.Space(2.5)), ant.IconColor(s.Palette.TextMuted))
-			})
-			// TODO(mygo 1.0): this handler changes g.query, which the view now reads once: keep it in a signal (ui.NewSignal) and give the elements showing it the signal or a function
-			clr.OnClick(func() {
-				g.query = ""
+			ui.Show(func() bool { return g.query.Get() != "" }, func() {
+				clr := ui.ButtonBase().Style(s.Width(t.Space(4)), s.Height(t.Space(4)), s.Align(s.Center), s.Justify(s.Center), s.Radius(t.Space(2))).Label("清空搜索")
+				clr.Children(func() {
+					ant.Icon(ant.Close, ant.IconSizeDIP(t.Space(2.5)), ant.IconColor(s.Palette.TextMuted))
+				})
+				clr.OnClick(func() {
+					g.query.Set("")
+				})
 			})
 		}),
 		ant.Placeholder("搜索控件 / 分类"),
 		ant.AriaLabel("搜索控件"),
-	).Width(width-t.Space(8)).Margin(0, t.Space(4)) // 侧栏宽 - 左右各 Space(4)
+	).Style(s.Width(width-t.Space(8)), s.Margin(0, t.Space(4))) // 侧栏宽 - 左右各 Space(4)
+}
+
+// navKey 决定侧栏目录列表何时重建：搜索词变化（条目集合）或当前页变化
+// （选中高亮与滚入视野）。分类折叠由每个分类自己的 ui.Dynamic 跟随
+// collapsed 集合，不必重建整个目录。
+type navKey struct {
+	query    string
+	selected string
 }
 
 // sidebarNavItems 分类目录：顶部「组件总览」固定项 + 按类别分组的控件项。
 // 不含滚动容器，宽屏侧栏与窄屏抽屉共用。afterPick 非 nil 时点选后回调（关抽屉）。
 // touch 为 true（抽屉）时分类头与导航项按触屏尺寸渲染。
 func (g *Gallery) sidebarNavItems(afterPick func(), touch bool) {
-	c := ui.Current()
-	t := c.Theme()
-	// TODO(mygo 1.0): .Padding(t.Space(2)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Padding(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-	// TODO(mygo 1.0): .Gap(t.Space(0.5)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-	nav := ui.Column().Style(s.Width(s.Fill), s.Padding(t.Space(2), t.Space(1), t.Space(3), t.Space(1)), s.Gap(t.Space(0.5)))
-	nav.Children(func() {
-		filtered := g.filtered()
+	ui.DynamicOn(func() navKey {
+		return navKey{query: g.query.Get(), selected: g.selected.Get()}
+	}, func(k navKey) {
+		c := ui.Current()
+		t := c.Theme()
+		nav := ui.Column().Style(s.Width(s.Fill), s.Padding(t.Space(2), t.Space(1), t.Space(3), t.Space(1)), s.Gap(t.Space(0.5)))
+		nav.Children(func() {
+			filtered := g.filtered(k.query)
 
-		// 「组件总览」入口固定在目录最上方。
-		g.navItem(homeName, homeName == g.selected, afterPick, touch)
+			// 「组件总览」入口固定在目录最上方。
+			g.navItem(homeName, homeName == k.selected, afterPick, touch)
 
-		// TODO(mygo 1.0): this if runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
-		if len(filtered) == 0 {
-			// TODO(mygo 1.0): .Padding(t.Space(4)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Padding(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-			// TODO(mygo 1.0): .Gap(t.Space(1)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-			empty := ui.Column().Style(s.Width(s.Fill), s.Padding(t.Space(4), t.Space(2)), s.Gap(t.Space(1)))
-			empty.Children(func() {
-				ui.Text("未找到匹配的控件").Style(s.TextColor(s.Palette.TextMuted), s.FontSize(fontAt(t, 0.86)))
-				ui.Text("试试「Button」「表格」「反馈」").Style(s.TextColor(s.Palette.TextMuted), s.FontSize(fontAt(t, 0.72)))
-			})
-			return
-		}
-		for _, cat := range samples.CategoryOrder {
-			var group []samples.ControlPage
-			for _, p := range filtered {
-				if p.Category == cat {
-					group = append(group, p)
+			if len(filtered) == 0 {
+				empty := ui.Column().Style(s.Width(s.Fill), s.Padding(t.Space(4), t.Space(2)), s.Gap(t.Space(1)))
+				empty.Children(func() {
+					ui.Text("未找到匹配的控件").Style(s.TextColor(s.Palette.TextMuted), s.FontSize(fontAt(t, 0.86)))
+					ui.Text("试试「Button」「表格」「反馈」").Style(s.TextColor(s.Palette.TextMuted), s.FontSize(fontAt(t, 0.72)))
+				})
+				return
+			}
+			for _, cat := range samples.CategoryOrder {
+				var group []samples.ControlPage
+				for _, p := range filtered {
+					if p.Category == cat {
+						group = append(group, p)
+					}
 				}
+				if len(group) == 0 {
+					continue
+				}
+				// 分类头（箭头方向）与子项显隐跟随 collapsed 集合：折叠 / 展开只
+				// 重建这一分类的子树，不重建整个目录。
+				ui.Dynamic(func() {
+					folded := g.collapsed.Has(cat)
+					g.categoryHead(cat, len(group), touch, folded)
+					if folded {
+						return
+					}
+					for _, p := range group {
+						g.navItem(p.Name, p.Name == k.selected, afterPick, touch)
+					}
+				})
 			}
-			if len(group) == 0 {
-				continue
-			}
-			g.categoryHead(cat, len(group), touch)
-			if g.collapsed[cat] {
-				continue
-			}
-			for _, p := range group {
-				g.navItem(p.Name, p.Name == g.selected, afterPick, touch)
-			}
-		}
+		})
 	})
 }
 
@@ -160,10 +158,7 @@ func (g *Gallery) sidebarNavItems(afterPick func(), touch bool) {
 func (g *Gallery) sidebarFooter() {
 	c := ui.Current()
 	t := c.Theme()
-	// TODO(mygo 1.0): .Padding(t.Space(3)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Padding(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-	// TODO(mygo 1.0): .Gap(t.Space(0.5)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-	footer := ui.Column().Style(s.Width(s.Fill), s.Padding(t.Space(3), t.Space(5)), s.Gap(t.Space(0.5)), s.BorderWidth(1), s.BorderWidth(1, 0, 0, 0), s.BorderColor(s.Palette.
-		Border))
+	footer := ui.Column().Style(s.Width(s.Fill), s.Padding(t.Space(3), t.Space(5)), s.Gap(t.Space(0.5)), s.BorderWidth(1), s.BorderWidth(1, 0, 0, 0), s.BorderColor(s.Palette.Border))
 	footer.Children(func() {
 		ui.Textf("%d 个控件 · %d 个示例", len(samples.Pages()), samples.FragmentCount()).
 			Style(s.TextColor(s.Palette.TextMuted), s.FontSize(fontAt(t, 0.7)))
@@ -173,25 +168,16 @@ func (g *Gallery) sidebarFooter() {
 
 // categoryHead 侧栏分类标题：可点击折叠/展开（antd Menu 子菜单样式，
 // 箭头指示状态，hover 浅底）。touch 为 true（抽屉）时高度 36px（桌面 28px）
-// ——分类头也是触控目标，28px 在手机上点不中。
-func (g *Gallery) categoryHead(cat samples.Category, n int, touch bool) {
+// ——分类头也是触控目标，28px 在手机上点不中。folded 为本次构建时的折叠
+// 状态（由外层 ui.Dynamic 绑定 collapsed 集合重建）；点击写集合。
+func (g *Gallery) categoryHead(cat samples.Category, n int, touch bool, folded bool) {
 	c := ui.Current()
 	t := c.Theme()
-	folded := g.collapsed[cat]
 	h := t.Space(7)
 	if touch {
 		h = t.Space(9)
 	}
-	// TODO(mygo 1.0): .Height(h) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Height(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-	// TODO(mygo 1.0): .Padding(t.Space(3)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Padding(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-	// TODO(mygo 1.0): .Radius(t.Radius + t.Space(0.5)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Radius(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-	// TODO(mygo 1.0): .Gap(t.Space(1)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-	head := ui.ButtonBase().Style(s.Width(s.Fill), s.Height(h), s.Padding(0, t.Space(3)), s.Radius(t.Radius+t.Space(0.5)), s.Align(s.Center), s.Gap(t.Space(1))) // 折叠箭头与标题文字之间留 4px（此前贴在一起）
-	// TODO(mygo 1.0): Hovered() is gone: style the hover with s.Hover(…), or follow it with .OnHover(func(in bool) { … })
-	if head.Hovered() {
-		// TODO(mygo 1.0): .Background is an attribute now: put s.Background(…) in the element's Style, given a signal or a function of the state
-		head.Background(s.Palette.SurfaceHover)
-	}
+	head := ui.ButtonBase().Style(s.Width(s.Fill), s.Height(h), s.Padding(0, t.Space(3)), s.Radius(t.Radius+t.Space(0.5)), s.Align(s.Center), s.Gap(t.Space(1)), s.Hover(s.Background(s.Palette.SurfaceHover))) // 折叠箭头与标题文字之间留 4px（此前贴在一起）
 	head.Children(func() {
 		arrow := ant.Down
 		if folded {
@@ -201,12 +187,8 @@ func (g *Gallery) categoryHead(cat samples.Category, n int, touch bool) {
 		ui.Textf("%s %d", string(cat), n).
 			Style(s.TextColor(s.Palette.TextMuted), s.FontSize(fontAt(t, 0.75)), s.FontWeight(600), s.SingleLine(true), s.Grow(1))
 	})
-	// TODO(mygo 1.0): this handler changes g.collapsed, g.collapsed[cat], which the view now reads once: keep it in a signal (ui.NewSignal) and give the elements showing it the signal or a function
 	head.OnClick(func() {
-		if g.collapsed == nil {
-			g.collapsed = make(map[samples.Category]bool)
-		}
-		g.collapsed[cat] = !g.collapsed[cat]
+		g.collapsed.Toggle(cat)
 	})
 }
 
@@ -214,6 +196,7 @@ func (g *Gallery) categoryHead(cat samples.Category, n int, touch bool) {
 // 选中浅主色底 + 主色文字，hover 出浅填充；文案「中文名 英文名」）。
 // after 非 nil 时点选后回调（窄屏抽屉用它关闭自己）。touch 为 true（抽屉）
 // 时项高 44px（Apple HIG / Material 触控标准；桌面鼠标 40px 够用）。
+// 列表由 navKey 的 selected 变化重建，因此 selected 在构建期读取一次即可。
 func (g *Gallery) navItem(name string, selected bool, after func(), touch bool) {
 	c := ui.Current()
 	t := c.Theme()
@@ -221,45 +204,45 @@ func (g *Gallery) navItem(name string, selected bool, after func(), touch bool) 
 	if touch {
 		h = t.Space(11)
 	}
-	// TODO(mygo 1.0): .Height(h) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Height(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-	// TODO(mygo 1.0): .Padding(t.Space(3)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Padding(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-	// TODO(mygo 1.0): .Radius(t.Radius + t.Space(0.5)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Radius(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-	// TODO(mygo 1.0): .Gap(t.Space(1)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-	item := ui.ButtonBase().Style(s.Width(s.Fill), s.Height(h), s.Padding(0, t.Space(3)), s.Radius(t.Radius+t.Space(0.5)), s.Align(s.Center), s.Justify(s.Start), s.Gap(t.Space(1)))
-	// TODO(mygo 1.0): Hovered() is gone: style the hover with s.Hover(…), or follow it with .OnHover(func(in bool) { … })
+	attrs := []s.Attr{
+		s.Width(s.Fill), s.Height(h), s.Padding(0, t.Space(3)), s.Radius(t.Radius + t.Space(0.5)),
+		s.Align(s.Center), s.Justify(s.Start), s.Gap(t.Space(1)),
+	}
 	if selected {
 		// antd Menu 选中底 controlItemBgActive = colorPrimaryBg（主色浅底），
 		// 比 MyGo 默认 Selection（25% 主色）更浅，主色文字对比度更高。
-		// TODO(mygo 1.0): .Background is an attribute now: put s.Background(…) in the element's Style, given a signal or a function of the state
-		item.Background(ant.SelectionBg(t))
-		// 切页后的那一帧把选中项滚入视野（搜索 / 深链 / 上一页下一页导航时
-		// 选中项可能在目录首屏之外）；只在切换帧调用，否则用户无法手动滚离。
-		if g.revealed != name {
-			// 居中滚入：默认的「最小滚动」会把选中项贴到搜索框下沿（上方的
-			// 顶部留白被滚走、上一条目露出半行残影）。
-			// TODO(mygo 1.0): ScrollIntoViewOptions has one Align for both axes in 1.0 (zero: as little as shows it): Inline was left out
-			item.ScrollIntoView(ui.ScrollIntoViewOptions{Align: s.Center})
-			g.revealed = name
-		}
-	} else if item.Hovered() {
-		// TODO(mygo 1.0): .Background is an attribute now: put s.Background(…) in the element's Style, given a signal or a function of the state
-		item.Background(s.Palette.SurfaceHover)
+		attrs = append(attrs, s.Background(ant.SelectionBg(t)))
+	} else {
+		attrs = append(attrs, s.Hover(s.Background(s.Palette.SurfaceHover)))
+	}
+	item := ui.ButtonBase().Style(attrs...)
+	if selected && g.revealed != name {
+		// 切页后的首次构建把选中项滚入视野（搜索 / 深链 / 上一页下一页导航时
+		// 选中项可能在目录首屏之外）；只在切页时调用一次。
+		// 居中滚入：默认的「最小滚动」会把选中项贴到搜索框下沿（上方的
+		// 顶部留白被滚走、上一条目露出半行残影）。
+		item.ScrollIntoView(ui.ScrollIntoViewOptions{Align: s.Center})
+		g.revealed = name
 	}
 	item.Children(func() {
-		// TODO(mygo 1.0): .TextColor(map[bool]s.Color{true: s.Palette.Accent, false: s.Palette.Text}[selected]) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+		textColor := s.Palette.Text
+		if selected {
+			textColor = s.Palette.Accent
+		}
 		ui.Text(samples.PageZh(name)).
-			Style(s.TextColor(map[bool]s.Color{true: s.Palette.Accent, false: s.Palette.Text}[selected]), s.FontSize(fontAt(t, 0.9)), s.SingleLine(true))
-		// TODO(mygo 1.0): this if runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
+			Style(s.TextColor(textColor), s.FontSize(fontAt(t, 0.9)), s.SingleLine(true))
 		if name != homeName {
-			// TODO(mygo 1.0): .TextColor(map[bool]s.Color{true: s.Palette.Accent, false: s.Palette.TextMuted}[selected]) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+			subColor := s.Palette.TextMuted
+			if selected {
+				subColor = s.Palette.Accent
+			}
 			ui.Text(name).
-				Style(s.TextColor(map[bool]s.Color{true: s.Palette.Accent, false: s.Palette.TextMuted}[selected]), s.FontSize(fontAt(t, 0.72)), s.SingleLine(true), s.Grow(1))
+				Style(s.TextColor(subColor), s.FontSize(fontAt(t, 0.72)), s.SingleLine(true), s.Grow(1))
 		}
 	})
-	// TODO(mygo 1.0): this handler changes g.selected, g.codeTab, which the view now reads once: keep it in a signal (ui.NewSignal) and give the elements showing it the signal or a function
 	item.OnClick(func() {
-		g.selected = name
-		g.codeTab = 0
+		g.selected.Set(name)
+		g.codeTab.Set(0)
 		writeHashPage(name) // wasm 在线预览：深链同步（桌面为 no-op）
 		if after != nil {
 			after()

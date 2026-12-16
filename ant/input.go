@@ -302,6 +302,12 @@ func textInput(value *ui.Signal[string], opts []ControlOption, password func() b
 				}
 				attrs := []s.Attr{
 					s.Width(s.Fill),
+					s.Height(s.Fill),
+					// MyGo 1.0 原生输入框默认有最小宽度；置于固定宽容器（如分页快跳）
+					// 时要允许收窄到容器宽度（同 v1 行为）。
+					s.MinWidth(0),
+					// 小档外框仅 24px 高，去掉原生最小高度限制，避免内层盖住上下描边。
+					s.MinHeight(0),
 					s.FontSize(internal.ControlFont(t, cfg.size)),
 					s.BorderWidth(0),
 					s.BorderColor(s.Transparent),

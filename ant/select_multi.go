@@ -41,7 +41,9 @@ func SelectMulti(selected *ui.Signal[[]string], options []string, opts ...Contro
 		s.Dynamic(func() s.Attr {
 			switch {
 			case cfg.disabled:
-				return s.Of(s.Background(internal.FillDisabled(t)), s.BorderColor(t.Border))
+				// v1 的禁用多选框保留容器白底 + 常规描边，只把内容整体减淡（与 antd 的
+				// 禁用选择框一致）；不要铺 colorFillDisabled 灰底。
+				return s.Of(s.Background(s.Palette.Surface), s.BorderColor(t.Border))
 			case hover.Get():
 				// antd hoverBorderColor（悬停描边取主色 / 语义色）
 				return s.Of(s.Background(s.Palette.Surface), s.BorderColor(inputStatusColor(t, controlStatus(cfg))))
@@ -57,7 +59,7 @@ func SelectMulti(selected *ui.Signal[[]string], options []string, opts ...Contro
 		trigger.Label(loc().SelectMultiLabel)
 	}
 	if cfg.disabled {
-		trigger.Disabled(true).DimDisabled(false)
+		trigger.Disabled(true)
 	}
 	// 选项切换由 SelectBaseMultiple 经 setByUser(userChanged(trigger)) 报告；
 	// 标签移除 / 清除按钮走 trigger.SetChanged()，统一在这里触发 OnChange。

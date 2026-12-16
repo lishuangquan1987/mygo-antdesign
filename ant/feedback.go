@@ -123,70 +123,72 @@ func Alert(title string, opts ...AlertOption) ui.Element {
 	// 组件内关闭状态：关闭后整条提示从树上移除（ui.Show 跟随信号）。
 	host := ui.Column().Style(style.Width(style.Fill))
 	visible := ui.NewSignal(true)
-	ui.Show(visible, func() {
-		padV, padH := t.Space(2), t.Space(3) // antd 默认内边距 8px 12px
-		radius := t.Radius + t.Space(0.5)
-		borderW := float32(1)
-		if cfg.banner {
-			// antd banner：无描边、无圆角，内边距与常规 Alert 一致（可无缝堆叠）。
-			radius, borderW = 0, 0
-		}
-		// antd Alert：内边距 8px 12px、圆角 8、底色 colorXxxBg（色板 1 号）、
-		// 描边 colorXxxBorder（色板 3 号）、16px outlined 语义色图标。
-		// 带描述时（with-description）：图标与关闭按钮顶对齐（flex-start），
-		// 标题 fontSizeLG 16px、图标 20px。
-		align, titleSize, iconSize := style.Center, t.FontSize, t.Space(4)
-		if cfg.description != "" {
-			align, titleSize, iconSize = style.Start, internal.Rem(t, 1.14), t.Space(5)
-			padV, padH = t.Space(3), t.Space(4) // antd withDescriptionPadding 12px 16px
-		}
-		el := ui.Row().Style(
-			style.Width(style.Fill),
-			style.Padding(padV, padH),
-			style.Gap(t.Space(2)),
-			style.Radius(radius),
-			style.Background(BgColor(t, color)),
-			style.BorderWidth(borderW),
-			style.BorderColor(BorderColor(t, color)),
-			style.Align(align),
-		)
-		el.Children(func() {
-			if cfg.showIcon {
-				// 语义色字形（实心圆内的白色勾 / 叉 / 感叹号 / 信息点）。
-				badge := ui.Box().Style(style.Width(iconSize), style.Height(iconSize), style.NoShrink(true), style.Align(style.Center), style.Justify(style.Center))
-				badge.Children(func() {
-					alertGlyph(cfg.typ, color, iconSize)
-				})
+	host.Children(func() {
+		ui.Show(visible, func() {
+			padV, padH := t.Space(2), t.Space(3) // antd 默认内边距 8px 12px
+			radius := t.Radius + t.Space(0.5)
+			borderW := float32(1)
+			if cfg.banner {
+				// antd banner：无描边、无圆角，内边距与常规 Alert 一致（可无缝堆叠）。
+				radius, borderW = 0, 0
 			}
-			body := ui.Column().Style(style.Grow(1), style.Gap(t.Space(2))) // antd 带描述时标题与描述间距 8px
-			body.Children(func() {
-				ui.Text(title).Style(style.TextColor(style.Palette.Text), style.FontSize(titleSize))
-				if cfg.description != "" {
-					// antd：描述 14px colorTextDescription。
-					ui.Text(cfg.description).Style(style.TextColor(internal.TextTertiary(t)), style.FontSize(t.FontSize))
+			// antd Alert：内边距 8px 12px、圆角 8、底色 colorXxxBg（色板 1 号）、
+			// 描边 colorXxxBorder（色板 3 号）、16px outlined 语义色图标。
+			// 带描述时（with-description）：图标与关闭按钮顶对齐（flex-start），
+			// 标题 fontSizeLG 16px、图标 20px。
+			align, titleSize, iconSize := style.Center, t.FontSize, t.Space(4)
+			if cfg.description != "" {
+				align, titleSize, iconSize = style.Start, internal.Rem(t, 1.14), t.Space(5)
+				padV, padH = t.Space(3), t.Space(4) // antd withDescriptionPadding 12px 16px
+			}
+			el := ui.Row().Style(
+				style.Width(style.Fill),
+				style.Padding(padV, padH),
+				style.Gap(t.Space(2)),
+				style.Radius(radius),
+				style.Background(BgColor(t, color)),
+				style.BorderWidth(borderW),
+				style.BorderColor(BorderColor(t, color)),
+				style.Align(align),
+			)
+			el.Children(func() {
+				if cfg.showIcon {
+					// 语义色字形（实心圆内的白色勾 / 叉 / 感叹号 / 信息点）。
+					badge := ui.Box().Style(style.Width(iconSize), style.Height(iconSize), style.NoShrink(true), style.Align(style.Center), style.Justify(style.Center))
+					badge.Children(func() {
+						alertGlyph(cfg.typ, color, iconSize)
+					})
 				}
-			})
-			if cfg.closable {
-				// antd 关闭图标 colorIcon，悬停 colorTextHeading。Icon 不显式给
-				// IconColor 时跟随父级文字色，所以悬停改父级 TextColor 即可。
-				x := ui.ButtonBase().Style(
-					style.Width(t.Space(4)),
-					style.Height(t.Space(4)),
-					style.Align(style.Center),
-					style.Justify(style.Center),
-					style.TextColor(internal.TextTertiary(t)),
-					style.Hover(style.TextColor(style.Palette.Text)),
-				).Label(loc().Close)
-				x.Children(func() {
-					Icon(Close, IconSizeDIP(t.Space(3)))
-				})
-				x.OnClick(func() {
-					visible.Set(false)
-					if cfg.onClose != nil {
-						cfg.onClose()
+				body := ui.Column().Style(style.Grow(1), style.Gap(t.Space(2))) // antd 带描述时标题与描述间距 8px
+				body.Children(func() {
+					ui.Text(title).Style(style.TextColor(style.Palette.Text), style.FontSize(titleSize))
+					if cfg.description != "" {
+						// antd：描述 14px colorTextDescription。
+						ui.Text(cfg.description).Style(style.TextColor(internal.TextTertiary(t)), style.FontSize(t.FontSize))
 					}
 				})
-			}
+				if cfg.closable {
+					// antd 关闭图标 colorIcon，悬停 colorTextHeading。Icon 不显式给
+					// IconColor 时跟随父级文字色，所以悬停改父级 TextColor 即可。
+					x := ui.ButtonBase().Style(
+						style.Width(t.Space(4)),
+						style.Height(t.Space(4)),
+						style.Align(style.Center),
+						style.Justify(style.Center),
+						style.TextColor(internal.TextTertiary(t)),
+						style.Hover(style.TextColor(style.Palette.Text)),
+					).Label(loc().Close)
+					x.Children(func() {
+						Icon(Close, IconSizeDIP(t.Space(3)))
+					})
+					x.OnClick(func() {
+						visible.Set(false)
+						if cfg.onClose != nil {
+							cfg.onClose()
+						}
+					})
+				}
+			})
 		})
 	})
 	return host

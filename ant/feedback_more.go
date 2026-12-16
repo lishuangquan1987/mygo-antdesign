@@ -221,56 +221,58 @@ func Tour(open *ui.Signal[bool], steps []TourStep, opts ...TourOption) ui.Elemen
 		}
 	})
 
-	ui.Show(open, func() {
-		ui.Overlay(func() {
-			// 遮罩：antd Tour 默认把整页压暗，引导卡片才「浮」得出来；
-			// 没有遮罩时卡片只是贴在右下角的一张普通卡片，看起来不像引导。
-			ui.Box().Style(style.Position(style.Absolute), style.Left(0), style.Top(0), style.Right(0), style.Bottom(0), style.Background(internal.Mask()))
-			card := ui.Box().Style(
-				style.Position(style.Absolute),
-				style.Right(t.Space(6)),
-				style.Bottom(t.Space(6)),
-				style.Width(t.Space(70)),
-				style.Padding(t.Space(3)),
-				style.Radius(t.Radius+t.Space(0.5)),
-				style.Background(style.Palette.Surface),
-				style.BorderWidth(1),
-				style.BorderColor(style.Palette.Border),
-				style.Shadow(style.BoxShadow{X: 0, Y: 6, Blur: 16, Spread: 0, Color: internal.PanelShadow(t)}),
-			)
-			card.Children(func() {
-				ui.Text(func() string {
-					return steps[clamp(current.Get())].Title
-				}).Style(style.TextColor(style.Palette.Text), style.FontSize(internal.Rem(t, 1.05)), style.FontWeight(600))
-				ui.Text(func() string {
-					return steps[clamp(current.Get())].Description
-				}).Style(style.TextColor(style.Palette.TextMuted), style.FontSize(internal.FontText(t, 0.9)))
-				row := ui.Row().Style(style.Gap(t.Space(2)), style.Justify(style.End))
-				row.Children(func() {
-					count := ui.NewMemo(func() int { return clamp(current.Get()) + 1 })
-					ui.Textf("%d / %d", count, len(steps)).
-						Style(style.TextColor(style.Palette.TextMuted), style.FontSize(internal.FontText(t, 0.8)))
-					Button(cfg.skipText, Size(Small)).OnClick(func() {
-						open.Set(false)
-					})
-					Button(loc().TourPrev, Size(Small)).OnClick(func() {
-						if cur := clamp(current.Peek()); cur > 0 {
-							current.Set(cur - 1)
-						}
-					})
-					// 最后一步按钮文字换成「完成」：an.Button 只收静态 string，用
-					// ui.Show 按当前步骤切换两个按钮（文案仍走 Locale / 选项）。
-					ui.Show(func() bool { return clamp(current.Get()) < len(steps)-1 }, func() {
-						Button(loc().TourNext, Primary(), Size(Small), OnClick(func() {
-							cur := clamp(current.Peek())
-							if cur < len(steps)-1 {
-								current.Set(cur + 1)
-							}
-						}))
-					}, func() {
-						Button(cfg.okText, Primary(), Size(Small), OnClick(func() {
+	host.Children(func() {
+		ui.Show(open, func() {
+			ui.Overlay(func() {
+				// 遮罩：antd Tour 默认把整页压暗，引导卡片才「浮」得出来；
+				// 没有遮罩时卡片只是贴在右下角的一张普通卡片，看起来不像引导。
+				ui.Box().Style(style.Position(style.Absolute), style.Left(0), style.Top(0), style.Right(0), style.Bottom(0), style.Background(internal.Mask()))
+				card := ui.Box().Style(
+					style.Position(style.Absolute),
+					style.Right(t.Space(6)),
+					style.Bottom(t.Space(6)),
+					style.Width(t.Space(70)),
+					style.Padding(t.Space(3)),
+					style.Radius(t.Radius+t.Space(0.5)),
+					style.Background(style.Palette.Surface),
+					style.BorderWidth(1),
+					style.BorderColor(style.Palette.Border),
+					style.Shadow(style.BoxShadow{X: 0, Y: 6, Blur: 16, Spread: 0, Color: internal.PanelShadow(t)}),
+				)
+				card.Children(func() {
+					ui.Text(func() string {
+						return steps[clamp(current.Get())].Title
+					}).Style(style.TextColor(style.Palette.Text), style.FontSize(internal.Rem(t, 1.05)), style.FontWeight(600))
+					ui.Text(func() string {
+						return steps[clamp(current.Get())].Description
+					}).Style(style.TextColor(style.Palette.TextMuted), style.FontSize(internal.FontText(t, 0.9)))
+					row := ui.Row().Style(style.Gap(t.Space(2)), style.Justify(style.End))
+					row.Children(func() {
+						count := ui.NewMemo(func() int { return clamp(current.Get()) + 1 })
+						ui.Textf("%d / %d", count, len(steps)).
+							Style(style.TextColor(style.Palette.TextMuted), style.FontSize(internal.FontText(t, 0.8)))
+						Button(cfg.skipText, Size(Small)).OnClick(func() {
 							open.Set(false)
-						}))
+						})
+						Button(loc().TourPrev, Size(Small)).OnClick(func() {
+							if cur := clamp(current.Peek()); cur > 0 {
+								current.Set(cur - 1)
+							}
+						})
+						// 最后一步按钮文字换成「完成」：an.Button 只收静态 string，用
+						// ui.Show 按当前步骤切换两个按钮（文案仍走 Locale / 选项）。
+						ui.Show(func() bool { return clamp(current.Get()) < len(steps)-1 }, func() {
+							Button(loc().TourNext, Primary(), Size(Small), OnClick(func() {
+								cur := clamp(current.Peek())
+								if cur < len(steps)-1 {
+									current.Set(cur + 1)
+								}
+							}))
+						}, func() {
+							Button(cfg.okText, Primary(), Size(Small), OnClick(func() {
+								open.Set(false)
+							}))
+						})
 					})
 				})
 			})
@@ -319,48 +321,50 @@ func Notification(open *ui.Signal[bool], title string, opts ...NotificationOptio
 	}
 	t := c.Theme()
 	host := ui.Row()
-	ui.Show(open, func() {
-		ui.Overlay(func() {
-			// antd Notification：宽 384、内边距 16px 24px、圆角 8、二级阴影；
-			// 标题 14px/600、描述 14px colorTextDescription、22px outlined 语义色图标、
-			// 关闭图标 colorTextTertiary（右上角）。
-			card := ui.Box().Style(
-				style.Position(style.Absolute),
-				style.Right(t.Space(6)),
-				style.Top(t.Space(6)),
-				style.Width(t.Space(96)),
-				style.Padding(t.Space(4), t.Space(6)),
-				style.Radius(internal.ControlRadius(t, Large)),
-				style.Background(style.Palette.Surface),
-				style.Shadow(style.BoxShadow{X: 0, Y: t.Space(1.5), Blur: t.Space(4), Spread: 0, Color: internal.PanelShadow(t)}),
-			)
-			card.Children(func() {
-				row := ui.Row().Style(style.Width(style.Fill), style.Gap(t.Space(4)), style.Align(style.Start))
-				row.Children(func() {
-					// 类型图标：语义色圆环 + 字形（与 Alert 同一套画法）。
-					if cfg.typ != "" {
-						alertGlyph(cfg.typ, alertColor(t, cfg.typ), t.Space(4))
-					}
-					body := ui.Column().Style(style.Grow(1), style.Gap(t.Space(1)))
-					body.Children(func() {
-						ui.Text(title).Style(style.TextColor(style.Palette.Text), style.FontSize(t.FontSize), style.FontWeight(600))
-						if cfg.description != "" {
-							ui.Text(cfg.description).Style(style.TextColor(internal.TextTertiary(t)), style.FontSize(t.FontSize))
+	host.Children(func() {
+		ui.Show(open, func() {
+			ui.Overlay(func() {
+				// antd Notification：宽 384、内边距 16px 24px、圆角 8、二级阴影；
+				// 标题 14px/600、描述 14px colorTextDescription、22px outlined 语义色图标、
+				// 关闭图标 colorTextTertiary（右上角）。
+				card := ui.Box().Style(
+					style.Position(style.Absolute),
+					style.Right(t.Space(6)),
+					style.Top(t.Space(6)),
+					style.Width(t.Space(96)),
+					style.Padding(t.Space(4), t.Space(6)),
+					style.Radius(internal.ControlRadius(t, Large)),
+					style.Background(style.Palette.Surface),
+					style.Shadow(style.BoxShadow{X: 0, Y: t.Space(1.5), Blur: t.Space(4), Spread: 0, Color: internal.PanelShadow(t)}),
+				)
+				card.Children(func() {
+					row := ui.Row().Style(style.Width(style.Fill), style.Gap(t.Space(4)), style.Align(style.Start))
+					row.Children(func() {
+						// 类型图标：语义色圆环 + 字形（与 Alert 同一套画法）。
+						if cfg.typ != "" {
+							alertGlyph(cfg.typ, alertColor(t, cfg.typ), t.Space(4))
 						}
-					})
-					// 关闭图标 colorTextTertiary，悬停 colorTextHeading：Icon 不给显式
-					// IconColor 时跟随父级文字色，悬停改父级 TextColor 即可。
-					closeBtn := ui.ButtonBase().Style(
-						style.Width(t.Space(5)),
-						style.Height(t.Space(5)),
-						style.Align(style.Center),
-						style.Justify(style.Center),
-						style.TextColor(internal.TextTertiary(t)),
-						style.Hover(style.TextColor(style.Palette.Text)),
-					).Label(loc().Close)
-					closeBtn.Children(func() { Icon(Close, IconSizeDIP(t.Space(3))) })
-					closeBtn.OnClick(func() {
-						open.Set(false)
+						body := ui.Column().Style(style.Grow(1), style.Gap(t.Space(1)))
+						body.Children(func() {
+							ui.Text(title).Style(style.TextColor(style.Palette.Text), style.FontSize(t.FontSize), style.FontWeight(600))
+							if cfg.description != "" {
+								ui.Text(cfg.description).Style(style.TextColor(internal.TextTertiary(t)), style.FontSize(t.FontSize))
+							}
+						})
+						// 关闭图标 colorTextTertiary，悬停 colorTextHeading：Icon 不给显式
+						// IconColor 时跟随父级文字色，悬停改父级 TextColor 即可。
+						closeBtn := ui.ButtonBase().Style(
+							style.Width(t.Space(5)),
+							style.Height(t.Space(5)),
+							style.Align(style.Center),
+							style.Justify(style.Center),
+							style.TextColor(internal.TextTertiary(t)),
+							style.Hover(style.TextColor(style.Palette.Text)),
+						).Label(loc().Close)
+						closeBtn.Children(func() { Icon(Close, IconSizeDIP(t.Space(3))) })
+						closeBtn.OnClick(func() {
+							open.Set(false)
+						})
 					})
 				})
 			})

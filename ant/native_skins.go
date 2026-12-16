@@ -175,84 +175,86 @@ func FindBar(open *ui.Signal[bool], query *ui.Signal[string], opts ...FindBarOpt
 	}
 
 	host := ui.Row()
-	ui.Show(open, func() {
-		bar := ui.Row().Style(
-			style.Padding(t.Space(1)),
-			style.Radius(t.Radius),
-			style.Background(style.Palette.Surface),
-			style.BorderWidth(1),
-			style.BorderColor(style.Palette.Border),
-			style.Gap(t.Space(2)),
-			style.Align(style.Center),
-		)
-		bar.OnKey(func(k ui.KeyEvent) bool {
-			if k.Key == ui.KeyEscape && k.Mods == 0 {
-				open.Set(false)
-				return true
-			}
-			return false
-		})
-		bar.Children(func() {
-			Icon(Search, IconSizeDIP(t.Space(4)), IconColor(internal.TextTertiary(t)))
-			inp := ui.TextInput(query)
-			inp.Placeholder(loc().Search)
-			inp.OnSubmit(func() {
-				if ui.Current().Modifiers()&ui.Shift != 0 {
-					step(-1)
-				} else {
-					step(1)
+	host.Children(func() {
+		ui.Show(open, func() {
+			bar := ui.Row().Style(
+				style.Padding(t.Space(1)),
+				style.Radius(t.Radius),
+				style.Background(style.Palette.Surface),
+				style.BorderWidth(1),
+				style.BorderColor(style.Palette.Border),
+				style.Gap(t.Space(2)),
+				style.Align(style.Center),
+			)
+			bar.OnKey(func(k ui.KeyEvent) bool {
+				if k.Key == ui.KeyEscape && k.Mods == 0 {
+					open.Set(false)
+					return true
 				}
+				return false
 			})
-			inp.Style(
-				style.Width(t.Space(50)),
-				style.Background(style.Transparent),
-				style.BorderWidth(0),
-				style.Padding(0, t.Space(1)),
-				style.FontSize(t.FontSize),
-			)
-			inp.Label(loc().Search)
-			inp.AutoFocus()
-			ui.Text(func() string {
-				if query.Get() == "" {
-					return ""
-				}
+			bar.Children(func() {
+				Icon(Search, IconSizeDIP(t.Space(4)), IconColor(internal.TextTertiary(t)))
+				inp := ui.TextInput(query)
+				inp.Placeholder(loc().Search)
+				inp.OnSubmit(func() {
+					if ui.Current().Modifiers()&ui.Shift != 0 {
+						step(-1)
+					} else {
+						step(1)
+					}
+				})
+				inp.Style(
+					style.Width(t.Space(50)),
+					style.Background(style.Transparent),
+					style.BorderWidth(0),
+					style.Padding(0, t.Space(1)),
+					style.FontSize(t.FontSize),
+				)
+				inp.Label(loc().Search)
+				inp.AutoFocus()
+				ui.Text(func() string {
+					if query.Get() == "" {
+						return ""
+					}
+					if total == 0 {
+						return loc().NoMatches
+					}
+					return fmt.Sprintf("%d / %d", clamp(current.Get())+1, total)
+				}).Style(
+					style.MinWidth(t.Space(18)),
+					style.TextColor(internal.TextTertiary(t)),
+					style.FontSize(t.FontSize),
+					style.SingleLine(true),
+				)
+				prev := ui.ButtonBase().Style(
+					style.Width(t.Space(6)),
+					style.Height(t.Space(6)),
+					style.Radius(t.Radius),
+					style.Align(style.Center),
+					style.Justify(style.Center),
+					style.Hover(style.Background(internal.FillSecondary(t))),
+				).Label(loc().PaginationPrev)
+				prev.Children(func() { Icon(Up, IconSizeDIP(t.Space(3)), IconColor(internal.TextTertiary(t))) })
+				prev.OnClick(func() { step(-1) })
+				next := ui.ButtonBase().Style(
+					style.Width(t.Space(6)),
+					style.Height(t.Space(6)),
+					style.Radius(t.Radius),
+					style.Align(style.Center),
+					style.Justify(style.Center),
+					style.Hover(style.Background(internal.FillSecondary(t))),
+				).Label(loc().PaginationNext)
+				next.Children(func() { Icon(Down, IconSizeDIP(t.Space(3)), IconColor(internal.TextTertiary(t))) })
+				next.OnClick(func() { step(1) })
 				if total == 0 {
-					return loc().NoMatches
+					prev.Disabled(true)
+					next.Disabled(true)
 				}
-				return fmt.Sprintf("%d / %d", clamp(current.Get())+1, total)
-			}).Style(
-				style.MinWidth(t.Space(18)),
-				style.TextColor(internal.TextTertiary(t)),
-				style.FontSize(t.FontSize),
-				style.SingleLine(true),
-			)
-			prev := ui.ButtonBase().Style(
-				style.Width(t.Space(6)),
-				style.Height(t.Space(6)),
-				style.Radius(t.Radius),
-				style.Align(style.Center),
-				style.Justify(style.Center),
-				style.Hover(style.Background(internal.FillSecondary(t))),
-			).Label(loc().PaginationPrev)
-			prev.Children(func() { Icon(Up, IconSizeDIP(t.Space(3)), IconColor(internal.TextTertiary(t))) })
-			prev.OnClick(func() { step(-1) })
-			next := ui.ButtonBase().Style(
-				style.Width(t.Space(6)),
-				style.Height(t.Space(6)),
-				style.Radius(t.Radius),
-				style.Align(style.Center),
-				style.Justify(style.Center),
-				style.Hover(style.Background(internal.FillSecondary(t))),
-			).Label(loc().PaginationNext)
-			next.Children(func() { Icon(Down, IconSizeDIP(t.Space(3)), IconColor(internal.TextTertiary(t))) })
-			next.OnClick(func() { step(1) })
-			if total == 0 {
-				prev.Disabled(true)
-				next.Disabled(true)
-			}
-			Button(loc().Ok, ButtonText(), Size(Small), OnClick(func() {
-				open.Set(false)
-			}))
+				Button(loc().Ok, ButtonText(), Size(Small), OnClick(func() {
+					open.Set(false)
+				}))
+			})
 		})
 	})
 	return host

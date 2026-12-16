@@ -7,7 +7,7 @@ import (
 	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 
-	"github.com/lishuangquan1987/mygo-antdesign/internal"
+	"github.com/lishuangquan1987/mygo-antdesign/v2/internal"
 )
 
 // Checkbox 复选框（antd Checkbox）。16px 方块、圆角 4，选中为主色实底 + 白勾，

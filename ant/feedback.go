@@ -8,7 +8,7 @@ import (
 	"github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 
-	"github.com/lishuangquan1987/mygo-antdesign/internal"
+	"github.com/lishuangquan1987/mygo-antdesign/v2/internal"
 )
 
 // Status 共享的语义状态（antd 的 type / status：info / success / warning /

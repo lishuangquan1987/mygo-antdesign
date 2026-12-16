@@ -6,7 +6,7 @@ import (
 	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 
-	"github.com/lishuangquan1987/mygo-antdesign/ant"
+	"github.com/lishuangquan1987/mygo-antdesign/v2/ant"
 )
 
 // TestMygoNamedBuffers 验证 TextBuffer 输入入口复用 Input/TextArea 外框。

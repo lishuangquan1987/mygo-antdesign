@@ -5,7 +5,7 @@ import (
 
 	"github.com/egoist/mygo/ui"
 
-	"github.com/lishuangquan1987/mygo-antdesign/ant"
+	"github.com/lishuangquan1987/mygo-antdesign/v2/ant"
 )
 
 // TestKeyboardSelect 选择类控件的键盘导航：↓ 移动候选、Enter 确认、

@@ -1,6 +1,7 @@
 package main
 
 import (
+	"math"
 	"testing"
 
 	"github.com/egoist/mygo/ui"
@@ -17,19 +18,19 @@ func TestPreviewScrollReachesCardBottom(t *testing.T) {
 
 func scrollToBottomCase(t *testing.T, page string) {
 	g := newTestGallery()
-	g.selected = page
+	g.selected.Set(page)
 	tt := ui.NewTester(g.View, 1280, 800)
 	tt.Frame()
 
 	st := g.scrollFor(page)
-	t.Logf("首帧 MaxY=%.1f", st.MaxY)
-	if st.MaxY <= 0 {
+	t.Logf("首帧 MaxY=%.1f", st.MaxY())
+	if st.MaxY() <= 0 {
 		return // 内容不足一屏，无需滚动
 	}
 
-	st.Y = 1e9 // 由 TrackScroll 夹到上限
+	st.ScrollTo(0, math.MaxFloat32) // 夹到上限
 	tt.Frame()
-	t.Logf("滚到底 MaxY=%.1f Y=%.1f", st.MaxY, st.Y)
+	t.Logf("滚到底 MaxY=%.1f Y=%.1f", st.MaxY(), st.Y())
 
 	img := tt.Image()
 	if img == nil {

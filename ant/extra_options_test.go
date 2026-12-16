@@ -5,7 +5,7 @@ import (
 
 	"github.com/egoist/mygo/ui"
 
-	"github.com/lishuangquan1987/mygo-antdesign/ant"
+	"github.com/lishuangquan1987/mygo-antdesign/v2/ant"
 )
 
 // TestExtraOptionsSmoke 覆盖缺口控件里「只设置配置字段」的 Option：

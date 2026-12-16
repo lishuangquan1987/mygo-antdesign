@@ -6,7 +6,7 @@ import (
 	"github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 
-	"github.com/lishuangquan1987/mygo-antdesign/internal"
+	"github.com/lishuangquan1987/mygo-antdesign/v2/internal"
 )
 
 // SizeKind 控件尺寸档（antd size）。提供 Small / Middle / Large 常量
@@ -284,6 +284,6 @@ func buttonLabel(label string, font float32, fg style.Color, cfg *controlConfig)
 	txt := ui.Text(label).Style(style.TextColor(fg), style.FontSize(font), style.SingleLine(true))
 	if cfg.insertSp && cfg.icon == "" && !cfg.loading && !isUnBorderedVariant(string(cfg.variant)) && rxTwoCNChar.MatchString(label) {
 		sp := font * 0.34
-		txt = txt.Style(style.LetterSpacing(sp), style.MarginEnd(-sp))
+		txt.Style(style.LetterSpacing(sp), style.MarginEnd(-sp))
 	}
 }

@@ -11,8 +11,8 @@ import (
 	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 
-	"github.com/lishuangquan1987/mygo-antdesign/ant"
-	samples "github.com/lishuangquan1987/mygo-antdesign/samples"
+	"github.com/lishuangquan1987/mygo-antdesign/v2/ant"
+	samples "github.com/lishuangquan1987/mygo-antdesign/v2/samples"
 )
 
 // docsScale 是 docs/images 截图的像素密度（每 DIP 的设备像素数）：1280×800
@@ -32,7 +32,7 @@ func savePNG(t *testing.T, path string, view func(), w, h int) {
 		}
 		scale = float32(f)
 	}
-	tt := ui.NewTester(view, w, h)
+	tt := ui.NewTester(view, float32(w), float32(h))
 	// 与真实 Gallery（main.go 的 mygo.App.SetLocale）一致：原生控件文案为中文。
 	tt.SetLocale("zh-Hans")
 	tt.SetScale(scale)
@@ -61,8 +61,8 @@ func savePNG(t *testing.T, path string, view func(), w, h int) {
 // docsPage 新建一个停在指定控件页的 Gallery（亮 / 暗）。
 func docsPage(page string, dark bool) *Gallery {
 	g := NewGallery()
-	g.selected = page
-	g.dark = dark
+	g.selected.Set(page)
+	g.dark.Set(dark)
 	return g
 }
 
@@ -92,7 +92,7 @@ func TestWriteDocsScreenshots(t *testing.T) {
 	light := docsPage("Button", false)
 	for _, p := range samples.Pages() {
 		if p.Name == "Button" && len(p.Samples) > 0 {
-			light.expanded = map[string]bool{"Button|" + p.Samples[0].Title: true}
+			light.expanded.Add("Button|" + p.Samples[0].Title)
 			break
 		}
 	}
@@ -103,19 +103,16 @@ func TestWriteDocsScreenshots(t *testing.T) {
 
 	// 最小示例（README 快速开始，与 quickstart.go 逐字同步的代码）。
 	// 画布按内容高度收紧（内容到登录按钮约 190 DIP），不留大片空白。
-	name := ""
-	remember := false
 	quickstart := func() {
-		c := ui.Current()
+		name := ui.NewSignal("")
+		remember := ui.NewSignal(false)
 		ant.Apply(ant.Light(ant.WithPrimary(s.RGB(0x16, 0x77, 0xff))))
-		t := c.Theme()
-		// TODO(mygo 1.0): .Gap(t.Space(3)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-		// TODO(mygo 1.0): .Padding(t.Space(6)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Padding(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+		t := ui.Current().Theme()
 		col := ui.Column().Style(s.Gap(t.Space(3)), s.Padding(t.Space(6)), s.Width(s.Fill))
 		col.Children(func() {
 			ant.Title("登录", ant.H2)
-			ant.TextInput(&name, ant.Placeholder("用户名"))
-			ant.Checkbox(&remember, "记住我")
+			ant.TextInput(name, ant.Placeholder("用户名"))
+			ant.Checkbox(remember, "记住我")
 			ant.Button("登录", ant.Primary())
 		})
 	}

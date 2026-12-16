@@ -10,21 +10,21 @@ import (
 
 	"github.com/egoist/mygo/ui"
 
-	samples "github.com/lishuangquan1987/mygo-antdesign/samples"
-	"github.com/lishuangquan1987/mygo-antdesign/samples/button"
-	"github.com/lishuangquan1987/mygo-antdesign/samples/display"
-	"github.com/lishuangquan1987/mygo-antdesign/samples/divider"
-	extrademo "github.com/lishuangquan1987/mygo-antdesign/samples/extrademo"
-	"github.com/lishuangquan1987/mygo-antdesign/samples/feedback"
-	"github.com/lishuangquan1987/mygo-antdesign/samples/ide"
-	"github.com/lishuangquan1987/mygo-antdesign/samples/input"
-	"github.com/lishuangquan1987/mygo-antdesign/samples/layout"
-	"github.com/lishuangquan1987/mygo-antdesign/samples/native"
-	"github.com/lishuangquan1987/mygo-antdesign/samples/nav"
-	"github.com/lishuangquan1987/mygo-antdesign/samples/selectdemo"
-	"github.com/lishuangquan1987/mygo-antdesign/samples/table"
-	"github.com/lishuangquan1987/mygo-antdesign/samples/theme"
-	"github.com/lishuangquan1987/mygo-antdesign/samples/typography"
+	samples "github.com/lishuangquan1987/mygo-antdesign/v2/samples"
+	"github.com/lishuangquan1987/mygo-antdesign/v2/samples/button"
+	"github.com/lishuangquan1987/mygo-antdesign/v2/samples/display"
+	"github.com/lishuangquan1987/mygo-antdesign/v2/samples/divider"
+	extrademo "github.com/lishuangquan1987/mygo-antdesign/v2/samples/extrademo"
+	"github.com/lishuangquan1987/mygo-antdesign/v2/samples/feedback"
+	"github.com/lishuangquan1987/mygo-antdesign/v2/samples/ide"
+	"github.com/lishuangquan1987/mygo-antdesign/v2/samples/input"
+	"github.com/lishuangquan1987/mygo-antdesign/v2/samples/layout"
+	"github.com/lishuangquan1987/mygo-antdesign/v2/samples/native"
+	"github.com/lishuangquan1987/mygo-antdesign/v2/samples/nav"
+	"github.com/lishuangquan1987/mygo-antdesign/v2/samples/selectdemo"
+	"github.com/lishuangquan1987/mygo-antdesign/v2/samples/table"
+	"github.com/lishuangquan1987/mygo-antdesign/v2/samples/theme"
+	"github.com/lishuangquan1987/mygo-antdesign/v2/samples/typography"
 )
 
 // registerAllDemos 与 gallery/main.go 的注册清单保持一致（新增控件时同步追加）。
@@ -84,8 +84,8 @@ func TestGalleryAuditScreenshots(t *testing.T) {
 	for _, cb := range combos {
 		// 首页（未选中任何控件）。
 		g := NewGallery()
-		g.dark = cb.dark
-		g.brand = ""
+		g.dark.Set(cb.dark)
+		g.brand.Set("")
 		pages += capturePage(t, g, "gallery-home-"+cb.name, out, width, height)
 
 		// 每个控件页（samples.Pages 展开后的全部页面）。
@@ -103,9 +103,9 @@ func TestGalleryAuditScreenshots(t *testing.T) {
 				}
 			}
 			g := NewGallery()
-			g.dark = cb.dark
-			g.brand = ""
-			g.selected = d.Name
+			g.dark.Set(cb.dark)
+			g.brand.Set("")
+			g.selected.Set(d.Name)
 			pages += capturePage(t, g, "gallery-"+d.Name+"-"+cb.name, out, width, height)
 		}
 	}
@@ -114,7 +114,7 @@ func TestGalleryAuditScreenshots(t *testing.T) {
 
 func capturePage(t *testing.T, g *Gallery, name, out string, w, h int) int {
 	t.Helper()
-	tt := ui.NewTester(g.View, w, h)
+	tt := ui.NewTester(g.View, float32(w), float32(h))
 	// 与真实 Gallery（main.go 的 mygo.App.SetLocale）及 samples 基线一致：
 	// 原生控件文案 / 日期格式随 MyGo 的 zh-Hans，否则 Calendar / DateInput /
 	// FindBar 的截图会是英文，与用户实际看到的不符。

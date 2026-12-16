@@ -6,7 +6,7 @@ import (
 	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 
-	"github.com/lishuangquan1987/mygo-antdesign/internal"
+	"github.com/lishuangquan1987/mygo-antdesign/v2/internal"
 )
 
 // Combobox 可输入下拉（antd Combobox）：点击触发器展开全部候选，候选按原顺序

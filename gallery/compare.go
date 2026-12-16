@@ -3,7 +3,7 @@ package main
 import (
 	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
-	"github.com/lishuangquan1987/mygo-antdesign/ant"
+	"github.com/lishuangquan1987/mygo-antdesign/v2/ant"
 )
 
 // comparePane 并排对比中的一栏：小标题 + 局部主题容器。

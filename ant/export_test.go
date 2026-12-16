@@ -4,7 +4,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/lishuangquan1987/mygo-antdesign/ant"
+	"github.com/lishuangquan1987/mygo-antdesign/v2/ant"
 )
 
 // TestExportMatchesPreset 导出的每个 token 都必须与预设字段逐条一致

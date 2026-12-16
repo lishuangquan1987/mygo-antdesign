@@ -7,7 +7,7 @@ import (
 	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 
-	"github.com/lishuangquan1987/mygo-antdesign/ant"
+	"github.com/lishuangquan1987/mygo-antdesign/v2/ant"
 )
 
 // optionMatrix 是「共享 ControlOption × 控件」的适用矩阵（AGENTS.md 2.3 R6）：

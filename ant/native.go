@@ -7,7 +7,7 @@ import (
 	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 
-	"github.com/lishuangquan1987/mygo-antdesign/internal"
+	"github.com/lishuangquan1987/mygo-antdesign/v2/internal"
 )
 
 // Link 文字链接（antd Typography.Link）：主色文字、无下划线；悬停提亮一档

@@ -4,7 +4,7 @@ import (
 	"strings"
 	"testing"
 
-	sample "github.com/lishuangquan1987/mygo-antdesign/samples"
+	sample "github.com/lishuangquan1987/mygo-antdesign/v2/samples"
 )
 
 // pagesBuilt 防止重复注册（registry 是包级全局）。

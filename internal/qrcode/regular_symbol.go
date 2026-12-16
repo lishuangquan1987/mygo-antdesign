@@ -4,7 +4,7 @@
 package qrcode
 
 import (
-	bitset "github.com/lishuangquan1987/mygo-antdesign/internal/qrcode/bitset"
+	bitset "github.com/lishuangquan1987/mygo-antdesign/v2/internal/qrcode/bitset"
 )
 
 type regularSymbol struct {

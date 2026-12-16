@@ -3,6 +3,7 @@ package main
 import (
 	"bytes"
 	"image/png"
+	"math"
 	"os"
 	"path/filepath"
 	"strconv"
@@ -11,7 +12,7 @@ import (
 
 	"github.com/egoist/mygo/ui"
 
-	samples "github.com/lishuangquan1987/mygo-antdesign/samples"
+	samples "github.com/lishuangquan1987/mygo-antdesign/v2/samples"
 )
 
 // TestGalleryAuditFull 全覆盖审查截图（visual-audit 工作流 C-2 的完整模式）。
@@ -67,26 +68,32 @@ func TestGalleryAuditFull(t *testing.T) {
 			dark bool
 		}{{"light", false}, {"dark", true}} {
 			g := NewGallery()
-			g.dark, g.brand, g.selected = cb.dark, "", page
+			g.dark.Set(cb.dark)
+			g.brand.Set("")
+			g.selected.Set(page)
 			n += captureStepped(t, g, page, "gallery-"+page+"-"+cb.name, out, w, h, step)
 		}
 		// 紧凑（「小」档）：顶部一屏。
 		g := NewGallery()
-		g.brand, g.selected, g.size = "", page, sizeSmall
+		g.brand.Set("")
+		g.selected.Set(page)
+		g.size.Set(sizeSmall)
 		n += captureStepped(t, g, page, "gallery-"+page+"-compact", out, w, h, topOnly)
 
 		// 展开第一个示例的代码区（代码视图懒构建，多给一帧）。
 		if d := auditPageDemo(page); d != nil && len(d.Samples) > 0 {
 			g := NewGallery()
-			g.brand, g.selected = "", page
-			g.expanded = map[string]bool{page + "|" + d.Samples[0].Title: true}
+			g.brand.Set("")
+			g.selected.Set(page)
+			g.expanded.Add(page + "|" + d.Samples[0].Title)
 			n += captureStepped(t, g, page, "gallery-"+page+"-code", out, w, h, topOnly)
 			// 再滚到代码区：预览区高的页面（如 Result）展开后代码区与操作条都在
 			// 首屏之下，顶部一张看不到。把「收起代码」操作条滚到视口底部之上。
 			g2 := NewGallery()
-			g2.brand, g2.selected = "", page
-			g2.expanded = map[string]bool{page + "|" + d.Samples[0].Title: true}
-			tt := ui.NewTester(g2.View, w, h)
+			g2.brand.Set("")
+			g2.selected.Set(page)
+			g2.expanded.Add(page + "|" + d.Samples[0].Title)
+			tt := ui.NewTester(g2.View, float32(w), float32(h))
 			tt.SetLocale("zh-Hans")
 			tt.Frame()
 			tt.Frame()
@@ -94,7 +101,7 @@ func TestGalleryAuditFull(t *testing.T) {
 			if st := g2.scrollFor(page); st != nil {
 				if r, ok := tt.Find("收起代码"); ok {
 					if target := r.Y + r.H - float32(h) + 24; target > 0 {
-						st.Y = target
+						st.ScrollTo(0, target)
 					}
 					tt.Frame()
 				}
@@ -105,22 +112,24 @@ func TestGalleryAuditFull(t *testing.T) {
 
 		// 窄窗口 900×600：顶部与滚到底（溢出 / 折行 / 遮挡）。
 		g = NewGallery()
-		g.brand, g.selected = "", page
+		g.brand.Set("")
+		g.selected.Set(page)
 		n += captureStepped(t, g, page, "gallery-"+page+"-narrowtop-light", out, 900, 600, topOnly)
 		g = NewGallery()
-		g.brand, g.selected = "", page
+		g.brand.Set("")
+		g.selected.Set(page)
 		tt := ui.NewTester(g.View, 900, 600)
 		tt.SetLocale("zh-Hans")
 		tt.Frame()
 		tt.Frame()
 		if page != homeName {
 			if st := g.scrollFor(page); st != nil {
-				st.Y = 1e9
+				st.ScrollTo(0, math.MaxFloat32)
 				tt.Frame()
 			}
 		} else {
 			for i := 0; i < 40; i++ {
-				tt.Scroll(450, 300, 0, 2000)
+				tt.Scroll(ui.Point{X: 450, Y: 300}, 0, 2000)
 				tt.Frame()
 			}
 		}
@@ -161,7 +170,7 @@ func auditPageDemo(page string) *samples.ControlPage {
 // 返回截图张数。
 func captureStepped(t *testing.T, g *Gallery, page, prefix, out string, w, h int, step float32) int {
 	t.Helper()
-	tt := ui.NewTester(g.View, w, h)
+	tt := ui.NewTester(g.View, float32(w), float32(h))
 	// 与真实 Gallery（main.go 的 SetLocale）及 samples 基线一致：原生控件文案为中文。
 	tt.SetLocale("zh-Hans")
 	tt.Frame()
@@ -181,10 +190,10 @@ func captureStepped(t *testing.T, g *Gallery, page, prefix, out string, w, h int
 		if st == nil {
 			t.Fatalf("%s: 无滚动状态", page)
 		}
-		st.Y = 1e9
+		st.ScrollTo(0, math.MaxFloat32)
 		tt.Frame()
-		maxY := st.MaxY
-		st.Y = 0
+		maxY := st.MaxY()
+		st.ScrollTo(0, 0)
 		tt.Frame()
 		saveFrame(t, tt, path(n))
 		n++
@@ -195,7 +204,7 @@ func captureStepped(t *testing.T, g *Gallery, page, prefix, out string, w, h int
 			if y >= maxY {
 				y = maxY
 			}
-			st.Y = y
+			st.ScrollTo(0, y)
 			tt.Frame()
 			saveFrame(t, tt, path(n))
 			n++
@@ -218,7 +227,7 @@ func captureStepped(t *testing.T, g *Gallery, page, prefix, out string, w, h int
 		if topOnly {
 			return n
 		}
-		tt.Scroll(float32(w)/2, float32(h)/2, 0, step)
+		tt.Scroll(ui.Point{X: float32(w) / 2, Y: float32(h) / 2}, 0, step)
 		tt.Frame()
 	}
 	return n

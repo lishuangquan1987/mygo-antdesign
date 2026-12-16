@@ -9,7 +9,7 @@ import (
 
 	"github.com/egoist/mygo/ui"
 
-	samples "github.com/lishuangquan1987/mygo-antdesign/samples"
+	samples "github.com/lishuangquan1987/mygo-antdesign/v2/samples"
 )
 
 // TestGalleryStructureDump 在 GALLERY_STRUCTURE=1 时把每一页的可访问元素树
@@ -70,7 +70,7 @@ func TestGalleryStructureDump(t *testing.T) {
 	dump(homeName, NewGallery())
 	for _, d := range samples.Pages() {
 		g := NewGallery()
-		g.selected = d.Name
+		g.selected.Set(d.Name)
 		dump(d.Name, g)
 	}
 

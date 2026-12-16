@@ -12,8 +12,8 @@ import (
 	"github.com/egoist/mygo/ui"
 	"github.com/egoist/mygo/ui/netimage"
 
-	"github.com/lishuangquan1987/mygo-antdesign/ant"
-	"github.com/lishuangquan1987/mygo-antdesign/samples/native"
+	"github.com/lishuangquan1987/mygo-antdesign/v2/ant"
+	"github.com/lishuangquan1987/mygo-antdesign/v2/samples/native"
 )
 
 // TestAnimatedSamplesSmoke 覆盖 animated 表列出的动画/网络示例：推进时间

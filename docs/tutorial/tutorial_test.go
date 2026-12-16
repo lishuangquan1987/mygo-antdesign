@@ -33,7 +33,7 @@ func TestCodeBlocksCompile(t *testing.T) {
 		if err := os.WriteFile(filepath.Join(dir, "main.go"), []byte(b[1]), 0o644); err != nil {
 			t.Fatal(err)
 		}
-		mod := "module tutorial\n\ngo 1.27\n\nrequire github.com/lishuangquan1987/mygo-antdesign v0.0.0\n\nreplace github.com/lishuangquan1987/mygo-antdesign => " + root + "\n"
+		mod := "module tutorial\n\ngo 1.27\n\nrequire github.com/lishuangquan1987/mygo-antdesign/v2 v2.0.0\n\nreplace github.com/lishuangquan1987/mygo-antdesign/v2 => " + root + "\n"
 		if err := os.WriteFile(filepath.Join(dir, "go.mod"), []byte(mod), 0o644); err != nil {
 			t.Fatal(err)
 		}

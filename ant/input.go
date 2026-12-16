@@ -8,7 +8,7 @@ import (
 	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 
-	"github.com/lishuangquan1987/mygo-antdesign/internal"
+	"github.com/lishuangquan1987/mygo-antdesign/v2/internal"
 )
 
 // Warning 校验警告态（antd status="warning"）：描边与焦点环为警告色。输入类
@@ -853,7 +853,6 @@ func NumberInput(value *ui.Signal[float64], opts ...ControlOption) ui.Element {
 					{Up, step},
 					{Down, -step},
 				} {
-					ar := ar
 					exhausted := func() bool {
 						// 用 Get：在 Disabled 绑定里读取时跟随 value 变化。
 						return ar.dir > 0 && value.Get() >= hi || ar.dir < 0 && value.Get() <= lo

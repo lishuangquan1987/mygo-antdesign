@@ -5,7 +5,7 @@ import (
 
 	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
-	"github.com/lishuangquan1987/mygo-antdesign/internal"
+	"github.com/lishuangquan1987/mygo-antdesign/v2/internal"
 )
 
 // DrawerOption 定制 Drawer。
@@ -62,6 +62,9 @@ func Drawer(open *ui.Signal[bool], title string, body func(), opts ...DrawerOpti
 			s.Background(s.Palette.Surface),
 			s.BorderWidth(0, 0, 0, 1),
 			s.BorderColor(s.Palette.Border),
+			// v1 的 AttachTo 默认给浮层四边留 4px 内距；DialogBase 面板贴边，
+			// 这里显式补回，保持抽屉与外框之间的呼吸缝一致。
+			s.Margin(t.Space(1)),
 			s.Padding(0),
 			s.Gap(0),
 			ui.Animate(&ui.Transition{Animation: ui.Animation{Duration: 220 * time.Millisecond}, Pose: true, Opacity: true}),

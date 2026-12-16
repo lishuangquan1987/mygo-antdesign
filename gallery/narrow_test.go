@@ -7,9 +7,9 @@ import (
 
 	"github.com/egoist/mygo/ui"
 
-	samples "github.com/lishuangquan1987/mygo-antdesign/samples"
-	"github.com/lishuangquan1987/mygo-antdesign/samples/extrademo"
-	"github.com/lishuangquan1987/mygo-antdesign/samples/table"
+	samples "github.com/lishuangquan1987/mygo-antdesign/v2/samples"
+	"github.com/lishuangquan1987/mygo-antdesign/v2/samples/extrademo"
+	"github.com/lishuangquan1987/mygo-antdesign/v2/samples/table"
 )
 
 // ensureDemoGroup 注册示例分组 d，除非控件页 page 已经存在：其他 gallery
@@ -61,10 +61,10 @@ func TestNarrowDrawerNavigation(t *testing.T) {
 		t.Fatalf("点击抽屉导航项失败: %v", err)
 	}
 	tt.Frame()
-	if g.selected != "Button" {
-		t.Errorf("导航未切页: selected=%q", g.selected)
+	if g.selected.Peek() != "Button" {
+		t.Errorf("导航未切页: selected=%q", g.selected.Peek())
 	}
-	if g.navOpen {
+	if g.navOpen.Peek() {
 		t.Error("点导航项后抽屉应自动关闭")
 	}
 	if tt.HasText("Ant Design · MyGo 原生 UI") {
@@ -96,7 +96,7 @@ func TestNarrowBreakpoint(t *testing.T) {
 		{768, false},
 	} {
 		g := newTestGallery()
-		tt := ui.NewTester(g.View, tc.w, 800)
+		tt := ui.NewTester(g.View, float32(tc.w), 800)
 		tt.Frame()
 		if got := tt.HasText("打开导航"); got != tc.wantNav {
 			t.Errorf("宽度 %d: 汉堡按钮=%v，期望 %v", tc.w, got, tc.wantNav)
@@ -110,15 +110,15 @@ func TestNarrowBreakpoint(t *testing.T) {
 func TestNarrowPreviewScrolls(t *testing.T) {
 	ensureDemoGroup("Transfer", extrademo.Demo())
 	g := newTestGallery()
-	g.selected = "Transfer"
+	g.selected.Set("Transfer")
 	tt := ui.NewTester(g.View, 390, 780)
 	tt.SetLocale("zh-Hans")
 	tt.Frame()
 	tt.Frame()
 	tt.Frame()
 	st := g.previewScrollFor("Transfer", 0)
-	if st == nil || st.MaxX <= 0 {
-		t.Fatalf("Transfer 预览应有横向滚动范围，MaxX=%v", st.MaxX)
+	if st == nil || st.MaxX() <= 0 {
+		t.Fatalf("Transfer 预览应有横向滚动范围，MaxX=%v", st.MaxX())
 	}
 	item, ok := tt.Find("候选项 X")
 	if !ok {
@@ -127,31 +127,31 @@ func TestNarrowPreviewScrolls(t *testing.T) {
 	x, y := item.X+item.W/2, item.Y+item.H/2
 
 	// 手指左右拖动：预览横向滚动。
-	tt.FingerDown(x, y)
+	tt.FingerDown(ui.Point{X: x, Y: y})
 	tt.Advance(16 * time.Millisecond)
 	for dx := float32(4); dx <= 72; dx += 8 {
-		tt.FingerMove(x-dx, y)
+		tt.FingerMove(ui.Point{X: x - dx, Y: y})
 		tt.Advance(16 * time.Millisecond)
 	}
-	tt.FingerUp(x-72, y)
-	if st.X <= 0 {
-		t.Fatalf("横向拖动后预览未滚动：X=%v", st.X)
+	tt.FingerUp(ui.Point{X: x - 72, Y: y})
+	if st.X() <= 0 {
+		t.Fatalf("横向拖动后预览未滚动：X=%v", st.X())
 	}
 	tt.Advance(3 * time.Second)
 	tt.Frame()
 
 	// 手指上下拖动：预览没有竖向滚动范围，页面滚动。
 	page := g.scrollFor("Transfer")
-	before := page.Y
-	tt.FingerDown(x, y)
+	before := page.Y()
+	tt.FingerDown(ui.Point{X: x, Y: y})
 	tt.Advance(16 * time.Millisecond)
 	for dy := float32(5); dy <= 90; dy += 10 {
-		tt.FingerMove(x, y-dy)
+		tt.FingerMove(ui.Point{X: x, Y: y - dy})
 		tt.Advance(16 * time.Millisecond)
 	}
-	tt.FingerUp(x, y-90)
-	if page.Y <= before {
-		t.Errorf("竖向拖动后页面未滚动：Y=%v（此前 %v）", page.Y, before)
+	tt.FingerUp(ui.Point{X: x, Y: y - 90})
+	if page.Y() <= before {
+		t.Errorf("竖向拖动后页面未滚动：Y=%v（此前 %v）", page.Y(), before)
 	}
 }
 
@@ -160,7 +160,7 @@ func TestNarrowPreviewScrolls(t *testing.T) {
 func TestNarrowPreviewKeepsFullWidth(t *testing.T) {
 	ensureDemoGroup("Table", table.Demo())
 	g := newTestGallery()
-	g.selected = "Table"
+	g.selected.Set("Table")
 	tt := ui.NewTester(g.View, 390, 780)
 	tt.SetLocale("zh-Hans")
 	tt.Frame()
@@ -186,7 +186,7 @@ func TestNarrowPreviewKeepsFullWidth(t *testing.T) {
 func TestNarrowTouchTargets(t *testing.T) {
 	ensureDemoGroup("Table", table.Demo())
 	g := newTestGallery()
-	g.selected = "Table"
+	g.selected.Set("Table")
 	tt := ui.NewTester(g.View, 390, 844)
 	tt.SetLocale("zh-Hans")
 	tt.Frame()
@@ -227,21 +227,21 @@ func TestNarrowTopBarThemeToggle(t *testing.T) {
 	tt := ui.NewTester(g.View, 390, 844)
 	tt.SetLocale("zh-Hans")
 	tt.Frame()
-	if g.dark {
+	if g.dark.Peek() {
 		t.Fatal("初始应为亮色")
 	}
 	if err := tt.Click("暗"); err != nil {
 		t.Fatalf("点击顶栏「暗」失败: %v", err)
 	}
 	tt.Frame()
-	if !g.dark {
+	if !g.dark.Peek() {
 		t.Error("顶栏亮暗切换未生效")
 	}
 	if err := tt.Click("亮"); err != nil {
 		t.Fatalf("点击顶栏「亮」失败: %v", err)
 	}
 	tt.Frame()
-	if g.dark {
+	if g.dark.Peek() {
 		t.Error("顶栏亮暗切换回亮色未生效")
 	}
 }
@@ -251,7 +251,7 @@ func TestNarrowTopBarThemeToggle(t *testing.T) {
 func TestNarrowToolsCompact(t *testing.T) {
 	ensureDemoGroup("Table", table.Demo())
 	g := newTestGallery()
-	g.selected = "Table"
+	g.selected.Set("Table")
 	tt := ui.NewTester(g.View, 390, 844)
 	tt.SetLocale("zh-Hans")
 	tt.Frame()
@@ -281,7 +281,7 @@ func TestNarrowToolsCompact(t *testing.T) {
 func TestNarrowPreviewMargins(t *testing.T) {
 	ensureDemoGroup("Table", table.Demo())
 	g := newTestGallery()
-	g.selected = "Table"
+	g.selected.Set("Table")
 	tt := ui.NewTester(g.View, 390, 844)
 	tt.SetLocale("zh-Hans")
 	tt.Frame()
@@ -301,23 +301,23 @@ func TestNarrowPreviewMargins(t *testing.T) {
 func TestApplyHashPage(t *testing.T) {
 	ensureDemoGroup("Table", table.Demo())
 	g := newTestGallery()
-	if g.selected != homeName {
-		t.Fatalf("初始应为总览，实际 %q", g.selected)
+	if g.selected.Peek() != homeName {
+		t.Fatalf("初始应为总览，实际 %q", g.selected.Peek())
 	}
-	if changed := g.applyHashPage("Table"); !changed || g.selected != "Table" {
-		t.Fatalf("合法页名应生效：changed=%v selected=%q", changed, g.selected)
+	if changed := g.applyHashPage("Table"); !changed || g.selected.Peek() != "Table" {
+		t.Fatalf("合法页名应生效：changed=%v selected=%q", changed, g.selected.Peek())
 	}
 	// 同一个页面再次应用：不重绘。
 	if changed := g.applyHashPage("Table"); changed {
 		t.Error("页面未变化时应返回 false（否则 hashchange 会自触发重绘）")
 	}
 	// 未知页名回退总览。
-	if changed := g.applyHashPage("不存在的控件"); !changed || g.selected != homeName {
-		t.Errorf("未知页名应回退总览：changed=%v selected=%q", changed, g.selected)
+	if changed := g.applyHashPage("不存在的控件"); !changed || g.selected.Peek() != homeName {
+		t.Errorf("未知页名应回退总览：changed=%v selected=%q", changed, g.selected.Peek())
 	}
 	// 空 hash 即总览。
-	g.selected = "Table"
-	if changed := g.applyHashPage(""); !changed || g.selected != homeName {
-		t.Errorf("空 hash 应回到总览：changed=%v selected=%q", changed, g.selected)
+	g.selected.Set("Table")
+	if changed := g.applyHashPage(""); !changed || g.selected.Peek() != homeName {
+		t.Errorf("空 hash 应回到总览：changed=%v selected=%q", changed, g.selected.Peek())
 	}
 }

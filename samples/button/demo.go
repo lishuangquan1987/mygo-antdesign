@@ -12,8 +12,8 @@ import (
 	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 
-	"github.com/lishuangquan1987/mygo-antdesign/ant"
-	samples "github.com/lishuangquan1987/mygo-antdesign/samples"
+	"github.com/lishuangquan1987/mygo-antdesign/v2/ant"
+	samples "github.com/lishuangquan1987/mygo-antdesign/v2/samples"
 )
 
 // 包名约定：目录 samples/ 的包名是 sample，本文件统一以别名 samples 引用。

@@ -8,7 +8,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/lishuangquan1987/mygo-antdesign/internal/golden"
+	"github.com/lishuangquan1987/mygo-antdesign/v2/internal/golden"
 )
 
 func pngBytes(t *testing.T, img image.Image) []byte {

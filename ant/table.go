@@ -9,7 +9,7 @@ import (
 	"github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 
-	"github.com/lishuangquan1987/mygo-antdesign/internal"
+	"github.com/lishuangquan1987/mygo-antdesign/v2/internal"
 )
 
 // TableColumn 表格列定义（antd Table 的 columns）。
@@ -317,7 +317,6 @@ func Table(columns []TableColumn, rows [][]string, opts ...TableOption) ui.Eleme
 	buildCells := func(idx int, rowEl ui.Element) {
 		rowEl.Children(func() {
 			for col := range columns {
-				col := col
 				cellStyle := []style.Attr{
 					style.Padding(cellPad(t, cfg.size)),
 					style.Align(style.Center),
@@ -389,7 +388,6 @@ func Table(columns []TableColumn, rows [][]string, opts ...TableOption) ui.Eleme
 					})
 				}
 				for ci, col := range columns {
-					ci, col := ci, col
 					id := col.ID
 					if id == "" {
 						id = col.Title
@@ -499,7 +497,6 @@ func Table(columns []TableColumn, rows [][]string, opts ...TableOption) ui.Eleme
 				} else {
 					// 数据行：1px 底部分隔线（最后一行不画），选中 / 悬停底色。
 					for r, idx := range view {
-						r, idx := r, idx
 						last := r == len(view)-1
 						var rowEl ui.Element
 						rowStyle := []style.Attr{style.Width(style.Fill)}
@@ -761,7 +758,6 @@ func tablePager(t *ui.Theme, page *ui.Signal[int], pageCount int, onChange func(
 		// 页码窗口随当前页变化（ui.Dynamic 跟随 page 信号重建页码项）。
 		ui.Dynamic(func() {
 			for _, p := range tablePageWindow(eff(), pageCount) {
-				p := p
 				if p == 0 {
 					// 省略号：灰字占位，不响应点击。
 					box := ui.Box().Style(style.Width(t.Space(8)), style.Height(t.Space(8)), style.Align(style.Center), style.Justify(style.Center))

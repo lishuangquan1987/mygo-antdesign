@@ -6,12 +6,12 @@ import (
 	"math"
 	"sync"
 
-	qrcode "github.com/lishuangquan1987/mygo-antdesign/internal/qrcode"
+	qrcode "github.com/lishuangquan1987/mygo-antdesign/v2/internal/qrcode"
 
 	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 
-	"github.com/lishuangquan1987/mygo-antdesign/internal"
+	"github.com/lishuangquan1987/mygo-antdesign/v2/internal"
 )
 
 // QRCodeOption 定制 QRCode。

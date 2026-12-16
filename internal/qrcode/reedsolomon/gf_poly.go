@@ -7,7 +7,7 @@ import (
 	"fmt"
 	"log"
 
-	bitset "github.com/lishuangquan1987/mygo-antdesign/internal/qrcode/bitset"
+	bitset "github.com/lishuangquan1987/mygo-antdesign/v2/internal/qrcode/bitset"
 )
 
 // gfPoly is a polynomial over GF(2^8).

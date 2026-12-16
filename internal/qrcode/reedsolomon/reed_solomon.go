@@ -13,7 +13,7 @@ package reedsolomon
 import (
 	"log"
 
-	bitset "github.com/lishuangquan1987/mygo-antdesign/internal/qrcode/bitset"
+	bitset "github.com/lishuangquan1987/mygo-antdesign/v2/internal/qrcode/bitset"
 )
 
 // Encode data for QR Code 2005 using the appropriate Reed-Solomon code.

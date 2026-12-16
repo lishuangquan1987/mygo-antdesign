@@ -7,7 +7,7 @@ import (
 	"fmt"
 	"testing"
 
-	bitset "github.com/lishuangquan1987/mygo-antdesign/internal/qrcode/bitset"
+	bitset "github.com/lishuangquan1987/mygo-antdesign/v2/internal/qrcode/bitset"
 )
 
 func TestBuildRegularSymbol(t *testing.T) {

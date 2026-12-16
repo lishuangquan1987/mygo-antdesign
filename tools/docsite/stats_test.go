@@ -11,7 +11,7 @@ import (
 	"strings"
 	"testing"
 
-	sample "github.com/lishuangquan1987/mygo-antdesign/samples"
+	sample "github.com/lishuangquan1987/mygo-antdesign/v2/samples"
 )
 
 // TestDocsStatsUpToDate 守卫文档里手写的统计数字（控件页数 / 示例片段数 /

@@ -10,31 +10,32 @@ import (
 	"log"
 
 	"github.com/egoist/mygo"
+	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 
-	"github.com/lishuangquan1987/mygo-antdesign/ant"
+	"github.com/lishuangquan1987/mygo-antdesign/v2/ant"
 )
 
 func main() {
-	name := ""
-	remember := false
+	name := ui.NewSignal("")
+	remember := ui.NewSignal(false)
 
 	mygo.App.WhenReady(func() {
 		mygo.NewWindow(mygo.WindowOptions{
 			Title: "Hello mygo-antdesign",
-			Content: ui.View(func(c *ui.Context) {
+			Content: ui.View(func() {
 				// One line to apply the theme: light preset + custom brand color.
-				ant.Apply(c, ant.Light(ant.WithPrimary(ui.RGB(0x16, 0x77, 0xff))))
+				ant.Apply(ant.Light(ant.WithPrimary(s.RGB(0x16, 0x77, 0xff))))
 
 				// Spacing always comes from theme metrics, so density scales everything.
-				t := c.Theme()
-				col := ui.Column(c).Gap(t.Space(3)).Padding(t.Space(6))
+				t := ui.Current().Theme()
+				col := ui.Column().Style(s.Gap(t.Space(3)), s.Padding(t.Space(6)))
 				col.Children(func() {
-					ant.Title(c, "登录", ant.H2)
-					ant.TextInput(c, &name, ant.Placeholder("用户名"))
-					ant.Checkbox(c, &remember, "记住我")
-					ant.Button(c, "登录", ant.Primary(), ant.OnClick(func() {
-						fmt.Println("登录：", name, remember)
+					ant.Title("登录", ant.H2)
+					ant.TextInput(name, ant.Placeholder("用户名"))
+					ant.Checkbox(remember, "记住我")
+					ant.Button("登录", ant.Primary(), ant.OnClick(func() {
+						fmt.Println("登录：", name.Peek(), remember.Peek())
 					}))
 				})
 			}),

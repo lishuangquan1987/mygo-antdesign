@@ -3,8 +3,8 @@ package main
 import (
 	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
-	"github.com/lishuangquan1987/mygo-antdesign/ant"
-	samples "github.com/lishuangquan1987/mygo-antdesign/samples"
+	"github.com/lishuangquan1987/mygo-antdesign/v2/ant"
+	samples "github.com/lishuangquan1987/mygo-antdesign/v2/samples"
 )
 
 // sidebarWidth 侧栏内容宽度：随密度缩放但不低于 232 DIP（紧凑档 Space=3 下

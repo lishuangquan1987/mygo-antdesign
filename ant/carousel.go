@@ -6,7 +6,7 @@ import (
 	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 
-	"github.com/lishuangquan1987/mygo-antdesign/internal"
+	"github.com/lishuangquan1987/mygo-antdesign/v2/internal"
 )
 
 // CarouselOption 定制 Carousel。
@@ -210,7 +210,6 @@ func Carousel(pages []func(), opts ...CarouselOption) ui.Element {
 			dots := ui.Row().Style(s.Gap(t.Space(2)), s.Justify(s.Center), s.Width(s.Fill))
 			dots.Children(func() {
 				for i := 0; i < n; i++ {
-					i := i
 					dot := ui.ButtonBase().Style(s.Width(t.Space(4)), s.Height(t.Space(3)), s.Align(s.Center), s.Justify(s.Center)).Label(sprintf(loc().CarouselPageFormat, i+1))
 					dot.Children(func() {
 						// antd Carousel 指示点：16×3 圆角胶囊，当前为主色，其余 colorTextQuaternary。

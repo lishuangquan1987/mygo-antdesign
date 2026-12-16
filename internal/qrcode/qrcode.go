@@ -60,8 +60,8 @@ import (
 	"log"
 	"os"
 
-	bitset "github.com/lishuangquan1987/mygo-antdesign/internal/qrcode/bitset"
-	reedsolomon "github.com/lishuangquan1987/mygo-antdesign/internal/qrcode/reedsolomon"
+	bitset "github.com/lishuangquan1987/mygo-antdesign/v2/internal/qrcode/bitset"
+	reedsolomon "github.com/lishuangquan1987/mygo-antdesign/v2/internal/qrcode/reedsolomon"
 )
 
 // Encode a QR Code and return a raw PNG image.

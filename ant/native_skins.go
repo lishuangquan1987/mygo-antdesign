@@ -6,7 +6,7 @@ import (
 	"github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 
-	"github.com/lishuangquan1987/mygo-antdesign/internal"
+	"github.com/lishuangquan1987/mygo-antdesign/v2/internal"
 )
 
 // native_skins.go —— 「原生补充」控件：MyGo 有、antd 没有的控件，统一放在 ant 包内

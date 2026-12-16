@@ -5,8 +5,8 @@ import (
 
 	"github.com/egoist/mygo/ui"
 
-	samples "github.com/lishuangquan1987/mygo-antdesign/samples"
-	"github.com/lishuangquan1987/mygo-antdesign/samples/input"
+	samples "github.com/lishuangquan1987/mygo-antdesign/v2/samples"
+	"github.com/lishuangquan1987/mygo-antdesign/v2/samples/input"
 )
 
 // TestPageSwitchKeepsInputTextInFrame 回归：经由多行文本页再切回单行输入页后，
@@ -27,11 +27,11 @@ func TestPageSwitchKeepsInputTextInFrame(t *testing.T) {
 	g := newTestGallery()
 	tt := ui.NewTester(g.View, 1264, 761)
 	tt.SetLocale("zh-Hans")
-	g.selected = "TextInput"
+	g.selected.Set("TextInput")
 	tt.Frame()
-	g.selected = "TextArea"
+	g.selected.Set("TextArea")
 	tt.Frame()
-	g.selected = "TextInput"
+	g.selected.Set("TextInput")
 	tt.Frame()
 	tt.Frame()
 	desc, ok := tt.Find("InputReadOnly 只读态，内容可选中不可编辑。")

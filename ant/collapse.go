@@ -4,7 +4,7 @@ import (
 	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 
-	"github.com/lishuangquan1987/mygo-antdesign/internal"
+	"github.com/lishuangquan1987/mygo-antdesign/v2/internal"
 )
 
 // CollapseItem 折叠面板的一项（antd Collapse.Panel）。
@@ -145,7 +145,7 @@ func Collapse(items []CollapseItem, opts ...CollapseOption) ui.Element {
 				}
 				continue
 			}
-			if openPeek(k) && !(v && cfg.accordion) {
+			if openPeek(k) && (!v || !cfg.accordion) {
 				next = append(next, k)
 			}
 		}

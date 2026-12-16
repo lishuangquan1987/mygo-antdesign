@@ -15,8 +15,8 @@ import (
 	"github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 	"github.com/egoist/mygo/ui/editor"
-	"github.com/lishuangquan1987/mygo-antdesign/ant"
-	samples "github.com/lishuangquan1987/mygo-antdesign/samples"
+	"github.com/lishuangquan1987/mygo-antdesign/v2/ant"
+	samples "github.com/lishuangquan1987/mygo-antdesign/v2/samples"
 )
 
 // 品牌色候选（antd 常用色系演示）。

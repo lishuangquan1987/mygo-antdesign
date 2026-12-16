@@ -1,4 +1,4 @@
-module github.com/lishuangquan1987/mygo-antdesign
+module github.com/lishuangquan1987/mygo-antdesign/v2
 
 go 1.27.3
 

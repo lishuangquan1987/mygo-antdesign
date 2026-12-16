@@ -23,7 +23,7 @@ var (
 	flagVersion = flag.String("version", "", "版本号（不带 v 前缀）")
 	flagSums    = flag.String("sums", "", "SHA256SUMS 文件路径")
 	flagOut     = flag.String("out", "packaging/out", "输出目录")
-	flagRepo    = flag.String("repo", "https://github.com/lishuangquan1987/mygo-antdesign", "仓库地址")
+	flagRepo    = flag.String("repo", "https://github.com/lishuangquan1987/mygo-antdesign/v2", "仓库地址")
 	flagBrew    = flag.String("brew-tmpl", "packaging/homebrew/mygo-ant-design-gallery.rb.tmpl", "Homebrew formula 模板")
 	flagScoop   = flag.String("scoop-tmpl", "packaging/scoop/mygo-ant-design-gallery.json.tmpl", "Scoop manifest 模板")
 )

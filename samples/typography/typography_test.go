@@ -8,16 +8,16 @@ import (
 
 	"github.com/egoist/mygo/ui"
 
-	"github.com/lishuangquan1987/mygo-antdesign/ant"
-	samples "github.com/lishuangquan1987/mygo-antdesign/samples"
-	"github.com/lishuangquan1987/mygo-antdesign/samples/display"
-	"github.com/lishuangquan1987/mygo-antdesign/samples/divider"
-	"github.com/lishuangquan1987/mygo-antdesign/samples/feedback"
-	"github.com/lishuangquan1987/mygo-antdesign/samples/input"
-	"github.com/lishuangquan1987/mygo-antdesign/samples/layout"
-	"github.com/lishuangquan1987/mygo-antdesign/samples/nav"
-	selectdemo "github.com/lishuangquan1987/mygo-antdesign/samples/selectdemo"
-	"github.com/lishuangquan1987/mygo-antdesign/samples/typography"
+	"github.com/lishuangquan1987/mygo-antdesign/v2/ant"
+	samples "github.com/lishuangquan1987/mygo-antdesign/v2/samples"
+	"github.com/lishuangquan1987/mygo-antdesign/v2/samples/display"
+	"github.com/lishuangquan1987/mygo-antdesign/v2/samples/divider"
+	"github.com/lishuangquan1987/mygo-antdesign/v2/samples/feedback"
+	"github.com/lishuangquan1987/mygo-antdesign/v2/samples/input"
+	"github.com/lishuangquan1987/mygo-antdesign/v2/samples/layout"
+	"github.com/lishuangquan1987/mygo-antdesign/v2/samples/nav"
+	selectdemo "github.com/lishuangquan1987/mygo-antdesign/v2/samples/selectdemo"
+	"github.com/lishuangquan1987/mygo-antdesign/v2/samples/typography"
 )
 
 var demos = []struct {

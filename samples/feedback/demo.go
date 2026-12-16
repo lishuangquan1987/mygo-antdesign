@@ -9,8 +9,8 @@ import (
 	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 
-	"github.com/lishuangquan1987/mygo-antdesign/ant"
-	samples "github.com/lishuangquan1987/mygo-antdesign/samples"
+	"github.com/lishuangquan1987/mygo-antdesign/v2/ant"
+	samples "github.com/lishuangquan1987/mygo-antdesign/v2/samples"
 )
 
 //go:embed demo.go
@@ -537,7 +537,6 @@ func NotificationTypeDemo() {
 		row := ui.Row().Style(s.Gap(c.Theme().Space(2)), s.Wrap(true))
 		row.Children(func() {
 			for _, k := range kinds {
-				k := k
 				ant.Button(titles[k], ant.OnClick(func() {
 					kind.Set(k)
 					open.Set(true)

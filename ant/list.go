@@ -4,7 +4,7 @@ import (
 	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 
-	"github.com/lishuangquan1987/mygo-antdesign/internal"
+	"github.com/lishuangquan1987/mygo-antdesign/v2/internal"
 )
 
 // ListOption 定制 List。
@@ -70,10 +70,12 @@ func List[T any, K comparable, V ui.ListValue[T]](items V, key func(T) K, row fu
 		ui.Row().Style(s.Width(s.Fill), s.Align(s.Center)).Children(func() {
 			row(it, r)
 		})
-	}).RowStyle(rowStyle).
+	}).SelectionColor(SelectionBg(t)).
+		SelectionTextColor(t.Text).
 		// 选中态：浅主色底 + 正文色（antd 的浅底，而不是原生强调色实底）。
-		SelectionColor(SelectionBg(t)).
-		SelectionTextColor(t.Text)
+		// 注意顺序：MyGo 1.0 的 SelectionColor/SelectionTextColor 会以基础行样式重置
+		// 行样式（不会保留先前的 RowStyle），所以自定义 RowStyle 必须放在最后。
+		RowStyle(rowStyle)
 	if sig, ok := cfg.selected.(*ui.Signal[K]); ok {
 		lst.Select(sig)
 	}

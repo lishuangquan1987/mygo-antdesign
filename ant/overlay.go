@@ -3,7 +3,7 @@ package ant
 import (
 	"github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
-	"github.com/lishuangquan1987/mygo-antdesign/internal"
+	"github.com/lishuangquan1987/mygo-antdesign/v2/internal"
 )
 
 // ---------- Tooltip ----------
@@ -161,7 +161,7 @@ func Popconfirm(message string, trigger func() ui.Element,
 	})
 
 	ui.PopoverBase(anchor, open, func(panel ui.Element) {
-		panel = internal.PopupPanel(t, panel)
+		internal.PopupPanel(t, panel)
 		box := ui.Column().Style(style.MinWidth(t.Space(44)), style.Gap(t.Space(2)), style.Padding(t.Space(3)))
 		box.Children(func() {
 			if cfg.title != "" {
@@ -239,7 +239,7 @@ func Popover(anchor func(), open *ui.Signal[bool], body func(), opts ...PopoverO
 		anchorEl.Children(anchor)
 	})
 	ui.PopoverBase(anchorEl, open, func(panel ui.Element) {
-		panel = internal.PopupPanel(t, panel)
+		internal.PopupPanel(t, panel)
 		box := ui.Column().Style(style.MinWidth(t.Space(44)), style.Gap(t.Space(2)), style.Padding(t.Space(3)))
 		box.Children(func() {
 			if cfg.title != "" {
@@ -318,7 +318,6 @@ func ContextMenu(target func(),
 			style.BorderColor(style.Palette.Border),
 		)
 		for _, it := range items {
-			it := it
 			fg := style.Palette.Text
 			if it.Danger {
 				fg = style.Palette.Danger

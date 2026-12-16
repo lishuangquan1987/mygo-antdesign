@@ -6,7 +6,7 @@ import (
 	"github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 
-	"github.com/lishuangquan1987/mygo-antdesign/internal"
+	"github.com/lishuangquan1987/mygo-antdesign/v2/internal"
 )
 
 // ---------- Watermark ----------
@@ -107,7 +107,7 @@ func Mentions(value *ui.Signal[string], options []string, opts ...ControlOption)
 	})
 
 	ui.PopoverBase(field, open, func(panel ui.Element) {
-		panel = internal.PopupPanel(t, panel)
+		internal.PopupPanel(t, panel)
 		box := ui.Column().Style(style.Width(t.Space(40)), style.Gap(t.Space(1)), style.Padding(t.Space(1)))
 		box.Children(func() {
 			ui.For(matches, func(m string) string { return m }, func(m string) {
@@ -544,7 +544,7 @@ func FloatButton(opts ...FloatButtonOption) ui.Element {
 			el = btn
 		}
 		if fixed {
-			el = el.Style(
+			el.Style(
 				style.Position(style.Absolute),
 				style.Right(t.Space(cfg.right)),
 				style.Bottom(t.Space(cfg.bottom)),
@@ -646,7 +646,6 @@ func Anchor(active *ui.Signal[string], items []AnchorItem, opts ...AnchorOption)
 	})
 	col.Children(func() {
 		for _, it := range items {
-			it := it
 			// antd 垂直 Anchor 条目左对齐 + 左侧指示条：ButtonBase 默认居中，
 			// 不定 Justify(Start) 时文字会在整列里水平居中、左边缘与
 			// 卡片标题对不齐，标签长短不同时还会参差。

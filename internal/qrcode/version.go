@@ -6,7 +6,7 @@ package qrcode
 import (
 	"log"
 
-	bitset "github.com/lishuangquan1987/mygo-antdesign/internal/qrcode/bitset"
+	bitset "github.com/lishuangquan1987/mygo-antdesign/v2/internal/qrcode/bitset"
 )
 
 // Error detection/recovery capacity.

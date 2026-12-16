@@ -18,9 +18,10 @@ import (
 	"github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 
-	"github.com/lishuangquan1987/mygo-antdesign/ant"
-	"github.com/lishuangquan1987/mygo-antdesign/internal/golden"
-	sample "github.com/lishuangquan1987/mygo-antdesign/samples"
+	"github.com/lishuangquan1987/mygo-antdesign/v2/ant"
+	"github.com/lishuangquan1987/mygo-antdesign/v2/internal/golden"
+	sample "github.com/lishuangquan1987/mygo-antdesign/v2/samples"
+	"github.com/lishuangquan1987/mygo-antdesign/v2/samples/native"
 )
 
 // controlManifest 记录逐示例基线的生成平台（字体栈不同会导致跨平台像素差异）。
@@ -363,6 +364,13 @@ func contentBounds(img *image.RGBA) (minX, minY, maxX, maxY int, ok bool) {
 //
 // 调试：GOLDEN_OUT 换输出目录，GOLDEN_ONLY 只跑「分组/标题」含该子串的示例。
 func TestControlScreenshots(t *testing.T) {
+	// RemoteImage 示例的真实地址依赖网络；截图基线固定到不可达的本地端口
+	// （下载不会完成，稳定呈现占位图），否则下载完成的时机不同会让基线在
+	// 两次渲染间漂移。加载完成的路径由 animated_test 用本地 httptest 覆盖。
+	t.Setenv("XDG_CACHE_HOME", t.TempDir())
+	t.Setenv("HOME", t.TempDir())
+	native.RemoteImageURL = "http://127.0.0.1:1/never.png"
+
 	dir := filepath.Join("testdata", "golden", "controls")
 	if v := os.Getenv("GOLDEN_OUT"); v != "" {
 		dir = v

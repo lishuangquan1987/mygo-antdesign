@@ -11,10 +11,10 @@ import (
 
 	"github.com/egoist/mygo/ui"
 
-	"github.com/lishuangquan1987/mygo-antdesign/ant"
-	"github.com/lishuangquan1987/mygo-antdesign/internal/golden"
-	samples "github.com/lishuangquan1987/mygo-antdesign/samples"
-	"github.com/lishuangquan1987/mygo-antdesign/samples/button"
+	"github.com/lishuangquan1987/mygo-antdesign/v2/ant"
+	"github.com/lishuangquan1987/mygo-antdesign/v2/internal/golden"
+	samples "github.com/lishuangquan1987/mygo-antdesign/v2/samples"
+	"github.com/lishuangquan1987/mygo-antdesign/v2/samples/button"
 )
 
 // goldenManifest 记录截图基线由哪个平台生成。
@@ -92,7 +92,7 @@ func TestGalleryRenders(t *testing.T) {
 
 func TestGalleryInteractions(t *testing.T) {
 	g := newTestGallery()
-	g.selected = "Button"
+	g.selected.Set("Button")
 	tt := ui.NewTester(g.View, 1280, 800)
 
 	// 切换暗色 / 全局尺寸（尺寸同时决定密度与字号）：无 panic、无持续帧请求。
@@ -118,12 +118,12 @@ func TestGallerySearch(t *testing.T) {
 	tt := ui.NewTester(g.View, 1280, 800)
 	tt.Frame()
 	// 直接设置搜索词，避免依赖侧栏搜索框的像素坐标。
-	g.query = "不存在的控件"
+	g.query.Set("不存在的控件")
 	tt.Frame()
 	if !tt.HasText("未找到匹配的控件") {
 		t.Error("搜索无结果时未显示空提示")
 	}
-	g.query = ""
+	g.query.Set("")
 	tt.Frame()
 	if !tt.HasText("Button") {
 		t.Error("清空搜索后未恢复列表")
@@ -132,21 +132,21 @@ func TestGallerySearch(t *testing.T) {
 
 func TestGalleryDensityCompare(t *testing.T) {
 	g := newTestGallery()
-	g.selected = "Button"
-	g.compare = compareDensity
+	g.selected.Set("Button")
+	g.compare.Set(compareDensity)
 	tt := ui.NewTester(g.View, 1280, 800)
 	tt.Frame()
 	if !tt.HasText("基础用法") {
 		t.Error("密度对比模式下示例未渲染")
 	}
-	if tt.FramePending() {
+	if tt.FrameRequested() {
 		t.Error("密度对比模式持续请求帧")
 	}
 }
 
 func TestGalleryCopyCode(t *testing.T) {
 	g := newTestGallery()
-	g.selected = "Button"
+	g.selected.Set("Button")
 	tt := ui.NewTester(g.View, 1280, 800)
 	tt.Frame()
 	if err := tt.Click("复制代码"); err != nil {
@@ -164,7 +164,7 @@ func TestGalleryCopyCode(t *testing.T) {
 // 因此通过页脚按钮文案断言状态而非代码内容。
 func TestGalleryExpandCode(t *testing.T) {
 	g := newTestGallery()
-	g.selected = "Button"
+	g.selected.Set("Button")
 	tt := ui.NewTester(g.View, 1280, 800)
 	tt.Frame()
 	if !tt.HasText("展开代码") {
@@ -191,7 +191,7 @@ func TestGalleryExpandCode(t *testing.T) {
 
 func TestGallerySampleInteraction(t *testing.T) {
 	g := newTestGallery()
-	g.selected = "Button"
+	g.selected.Set("Button")
 	tt := ui.NewTester(g.View, 1280, 800)
 	if err := tt.Click("保存"); err != nil {
 		t.Fatalf("点击示例按钮失败: %v", err)
@@ -207,20 +207,35 @@ func TestGalleryBaselines(t *testing.T) {
 	type combo struct {
 		name   string
 		setup  func(*Gallery)
-		height int
+		height float32
 	}
 	combos := []combo{
-		{"light-standard", func(g *Gallery) { g.dark = false; g.density = ant.Comfortable; g.compare = compareNone; g.brand = "" }, 640},
-		{"dark-standard", func(g *Gallery) { g.dark = true; g.density = ant.Comfortable; g.compare = compareNone; g.brand = "" }, 640},
-		{"light-compact", func(g *Gallery) { g.dark = false; g.density = ant.Compact; g.compare = compareNone; g.brand = "" }, 640},
+		{"light-standard", func(g *Gallery) {
+			g.dark.Set(false)
+			g.density.Set(ant.Comfortable)
+			g.compare.Set(compareNone)
+			g.brand.Set("")
+		}, 640},
+		{"dark-standard", func(g *Gallery) {
+			g.dark.Set(true)
+			g.density.Set(ant.Comfortable)
+			g.compare.Set(compareNone)
+			g.brand.Set("")
+		}, 640},
+		{"light-compact", func(g *Gallery) {
+			g.dark.Set(false)
+			g.density.Set(ant.Compact)
+			g.compare.Set(compareNone)
+			g.brand.Set("")
+		}, 640},
 		// 字号维度抽一张暗色 + 紧凑 + 大字号基线：字号切换是全局缩放，
 		// 与亮暗/密度正交，单张即可覆盖回归。
 		{"dark-compact-largefont", func(g *Gallery) {
-			g.dark = true
-			g.density = ant.Compact
-			g.compare = compareNone
-			g.brand = ""
-			g.fontSize = 16
+			g.dark.Set(true)
+			g.density.Set(ant.Compact)
+			g.compare.Set(compareNone)
+			g.brand.Set("")
+			g.fontSize.Set(16)
 		}, 640},
 	}
 	dir := filepath.Join("..", "samples", "golden")
@@ -231,8 +246,8 @@ func TestGalleryBaselines(t *testing.T) {
 	render := func(cb combo) *ui.Tester {
 		g := newTestGallery()
 		cb.setup(g)
-		g.brand = "" // 基线用默认品牌色
-		g.selected = "Button"
+		g.brand.Set("") // 基线用默认品牌色
+		g.selected.Set("Button")
 		tt := ui.NewTester(g.View, 960, cb.height)
 		tt.SetLocale("zh-Hans") // 与 main.go 一致：原生控件文案随 MyGo 的 zh-Hans
 		tt.Frame()

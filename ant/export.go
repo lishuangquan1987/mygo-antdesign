@@ -7,7 +7,7 @@ import (
 
 	s "github.com/egoist/mygo/style"
 
-	"github.com/lishuangquan1987/mygo-antdesign/internal"
+	"github.com/lishuangquan1987/mygo-antdesign/v2/internal"
 )
 
 // TokenEntry 是一条可导出的 design token。Name 对齐 antd v5 的 token 名

@@ -3,6 +3,7 @@ package main
 import (
 	"bytes"
 	"image/png"
+	"math"
 	"os"
 	"path/filepath"
 	"strings"
@@ -11,7 +12,7 @@ import (
 
 	"github.com/egoist/mygo/ui"
 
-	samples "github.com/lishuangquan1987/mygo-antdesign/samples"
+	samples "github.com/lishuangquan1987/mygo-antdesign/v2/samples"
 )
 
 // TestGalleryAuditExtra 补充审查截图：
@@ -51,12 +52,12 @@ func TestGalleryAuditExtra(t *testing.T) {
 	for _, cb := range combos {
 		// 首页滚到底（首页 Scroll 未绑定 TrackScroll，用滚轮事件驱动）。
 		g := NewGallery()
-		g.dark = cb.dark
-		tt := ui.NewTester(g.View, cb.w, cb.h)
+		g.dark.Set(cb.dark)
+		tt := ui.NewTester(g.View, float32(cb.w), float32(cb.h))
 		tt.SetLocale("zh-Hans") // 与 main.go / samples 基线一致，原生控件文案为中文
 		tt.Frame()
 		for i := 0; i < 40; i++ {
-			tt.Scroll(float32(cb.w)/2, float32(cb.h)/2, 0, 2000)
+			tt.Scroll(ui.Point{X: float32(cb.w) / 2, Y: float32(cb.h) / 2}, 0, 2000)
 			tt.Frame()
 		}
 		tt.Advance(time.Second)
@@ -77,8 +78,8 @@ func TestGalleryAuditExtra(t *testing.T) {
 				}
 			}
 			g := NewGallery()
-			g.dark = cb.dark
-			g.selected = d.Name
+			g.dark.Set(cb.dark)
+			g.selected.Set(d.Name)
 			captureScroll(t, g, d.Name, "gallery-"+d.Name+"-"+cb.suffix, out, cb.w, cb.h, cb.scroll)
 		}
 	}
@@ -101,12 +102,12 @@ func saveImg(t *testing.T, tt *ui.Tester, name, out string) {
 
 func captureScroll(t *testing.T, g *Gallery, page, name, out string, w, h int, scroll bool) int {
 	t.Helper()
-	tt := ui.NewTester(g.View, w, h)
+	tt := ui.NewTester(g.View, float32(w), float32(h))
 	tt.SetLocale("zh-Hans") // 与 main.go / samples 基线一致，原生控件文案为中文
 	tt.Frame()
 	if scroll {
 		if st := g.scrollFor(page); st != nil {
-			st.Y = 1e9 // 夹到上限
+			st.ScrollTo(0, math.MaxFloat32) // 夹到上限
 			tt.Frame()
 		}
 	}

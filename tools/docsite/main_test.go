@@ -7,7 +7,7 @@ import (
 	"strings"
 	"testing"
 
-	sample "github.com/lishuangquan1987/mygo-antdesign/samples"
+	sample "github.com/lishuangquan1987/mygo-antdesign/v2/samples"
 )
 
 // TestGenerate 冒烟测试：在仓库根目录运行时能生成全部控件页、目录页、

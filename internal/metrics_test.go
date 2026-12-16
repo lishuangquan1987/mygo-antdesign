@@ -5,8 +5,8 @@ import (
 
 	"github.com/egoist/mygo/ui"
 
-	"github.com/lishuangquan1987/mygo-antdesign/ant"
-	"github.com/lishuangquan1987/mygo-antdesign/internal"
+	"github.com/lishuangquan1987/mygo-antdesign/v2/ant"
+	"github.com/lishuangquan1987/mygo-antdesign/v2/internal"
 )
 
 // TestSizeZeroValueIsMiddle SizeKind 的零值是 SizeMiddle：控件配置里

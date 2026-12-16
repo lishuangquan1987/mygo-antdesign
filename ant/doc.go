@@ -3,7 +3,7 @@
 //
 //	import (
 //	    "github.com/egoist/mygo/ui"
-//	    "github.com/lishuangquan1987/mygo-antdesign/ant"
+//	    "github.com/lishuangquan1987/mygo-antdesign/v2/ant"
 //	)
 //
 //	ant.Apply(c, ant.Light(ant.WithPrimary(ui.Hex("#1677ff")))) // 主题

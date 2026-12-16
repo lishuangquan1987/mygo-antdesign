@@ -5,7 +5,7 @@
 
 > 基于 [01 可行性分析](01-feasibility.md)、[02 控件映射](02-widget-mapping.md)、[03 缺口控件](03-gap-widgets.md)、[04 主题系统](04-theme-system.md)、[05 紧凑密度](05-compact-density.md) 的落地计划。
 >
-> 本文的「状态列」与代码同步，核对日期 **2026-11-27**；基线 MyGo **v0.10.0**、Go **1.27.4**。
+> 本文的「状态列」与代码同步，核对日期 **2026-12-16**；当前基线 MyGo **v0.11.1**、Go **1.27.3**。
 
 ## 1. 计划总览
 
@@ -16,7 +16,7 @@
 1. 一套 Ant Design 风格的 MyGo 原生 UI 控件库（换肤 + 缺口补齐）。
 2. 全部控件共用主题，支持运行时切换亮/暗、品牌色、密度。
 3. 提供标准与紧凑两套密度，覆盖上位机 / IDE 场景。
-4. 每个控件配可运行示例（✅ 已达成：100 个控件页 / 352 个片段，每控件一页）。
+4. 每个控件配可运行示例（✅ 已达成：100 个控件页 / 353 个片段，每控件一页）。
 5. 具备 Gallery 展示应用、截图回归、静态一致性检查。
 
 **版本状态**：
@@ -29,7 +29,7 @@
 | v0.4.0 / v0.5.0 | ✅ 已打 tag | UI 细节对齐 antd v5（自绘 Table/Tabs/Segmented/Switch/Tag…）+ Gallery 重构 |
 | v0.6.0 | ✅ 已打 tag | 对齐 ant.design/components 复刻 + 示例补全（291 片段 / 99 页）+ 逐示例 4 组合基线 |
 | v0.7.x | ✅ 已发布（v0.7.1） | 单一入口包 `ant`（实现全部并入 `ant/`）、apidiff 导出面守卫、包管理器分发、在线预览首屏优化 |
-| v1.0.0 | ✅ 内容已完成（待打 tag） | API 定稿：三轮逐控件审核与改名（`docs/design/13`、`14`）、1.0 冻结公约并入 AGENTS.md 2.3、Gallery 逐页审查对齐 antd 6.7.2、文档与示例同步、基于 MyGo v0.11.1 冻结（ADR 0003） |
+| v1.0.0 | ✅ 已发布（2026-12-16） | API 定稿：多轮逐控件审核与改名（`docs/design/13`、`14`）、1.0 冻结公约并入 AGENTS.md 2.3、Gallery 逐页审查对齐 antd 6.7.2、文档与示例同步、基于 MyGo v0.11.1 冻结（ADR 0003） |
 
 ### 1.2 范围边界
 
@@ -48,8 +48,8 @@
 | 换肤 + 缺口控件构造函数 | ≥ 55 | **139 个导出构造函数**（按「首个参数为 `*ui.Context`」口径，含主题 `Apply`、反馈 `Message` / `Notify` 等 c 入口函数；逐控件清单见 `docs/design/13-api-audit-mygo-alignment.md`） |
 | 缺口控件 | ≥ 12 | `ant/` 内 **40+**（Pagination / Steps / Alert / Card / Tag / Badge / Empty / Result / Skeleton / Statistic / Descriptions / Timeline / List / Spinner / Confirm / Tooltip / Popconfirm / Collapse / Form / Drawer / Image / ColorPicker / ColorPanel / ProgressCircle / Toggle / ToggleGroup / Affix / StepsDot / StepsSize / TableSummary / SelectGrouped / CardSize / AlertBanner 等） |
 | 主题预设 | 4 套（亮/暗 × 标准/紧凑） | ✅ 通过 `Light/Dark × Comfortable/Compact` 组合得到 |
-| 示例覆盖率 | 每个控件 ≥ 1 个示例页 | ✅ **14 个示例分组 / 352 个示例片段 / 100 个控件页**，每个控件独立成页；`tools/docsite/coverage_test.go` 守卫每个构造函数与 Option 型导出都有用法 |
-| 视觉回归 | 每个示例 × 主题组合 | ✅ **4 张 Gallery 级基线** + **1560 张逐示例基线**（4 组合：亮/暗 × 标准/紧凑，按平台生效） |
+| 示例覆盖率 | 每个控件 ≥ 1 个示例页 | ✅ **14 个示例分组 / 353 个示例片段 / 100 个控件页**，每个控件独立成页；`tools/docsite/coverage_test.go` 守卫每个构造函数与 Option 型导出都有用法 |
+| 视觉回归 | 每个示例 × 主题组合 | ✅ **4 张 Gallery 级基线** + **1412 张逐示例基线**（4 组合：亮/暗 × 标准/紧凑，按平台生效） |
 
 > 现状与目标之间的差距已收敛：WBS A–F 全部完成（见 §5、§11），示例与截图基线均达目标。剩余仅为 §12 登记的 MyGo 上游能力限制项与下面 §10 的可选增强。
 
@@ -57,7 +57,7 @@
 
 | 项 | 要求 | 备注 |
 | --- | --- | --- |
-| Go | **1.27.4**（`go.mod` 与 CI 一致） | MyGo native UI 的硬性要求 |
+| Go | **1.27.3**（`go.mod` 与 CI 一致） | MyGo native UI 的硬性要求 |
 | MyGo | **v0.11.1**（`go.mod` 锁定） | 升级需跑全量回归；早期文档写的 `v0.7.x` 已过时 |
 | 依赖 | 仅纯 Go 库、无 cgo | ✅ 零第三方依赖：二维码已内化到 `internal/qrcode`（skip2/go-qrcode，MIT，见该目录 LICENSE） |
 | 工具 | `go run ./gallery`、`go build ./...`、`tools/visualcheck`、`tools/package` | Gallery 用 `ui.NewTester` 无窗口渲染 PNG；发布打包为纯 Go 实现 |
@@ -86,8 +86,8 @@ mygo-antdesign/
 ├── samples/                        # 示例源码：真实可编译，go:embed 提取片段
 │   ├── registry.go extract.go pages.go   # 注册表 + // sample: 标记提取 + 聚合为控件页
 │   ├── button/ typography/ divider/ layout/ input/ selectdemo/ ide/ native/ theme/
-│   ├── display/ table/ feedback/ nav/ extrademo/   # 共 14 个示例分组 / 352 个片段 / 100 个控件页
-│   └── testdata/golden/            # gallery-*.png（4 张）+ controls/（1560 张，4 组合）+ manifest.json
+│   ├── display/ table/ feedback/ nav/ extrademo/   # 共 14 个示例分组 / 353 个片段 / 100 个控件页
+│   └── testdata/golden/            # gallery-*.png（4 张）+ controls/（1412 张，4 组合）+ manifest.json
 ├── gallery/
 │   ├── main.go                     # 入口 + 显式注册示例
 │   ├── app.go                      # 侧栏 + 卡片流 + 控制条
@@ -336,7 +336,7 @@ WBS A–F 全部完成（见 §11），v0.3.0 已发布。以下为后续可选�
 - Tag 色系全部由主题语义色 `Mix` 派生（暗色自动成立）。
 - **排坑**：触发器文本 `Grow(1).SingleLine()` 在 Row 布局下高度会塌陷（紧凑密度时为 0，命中区消失）——去掉该修饰即可；`ui.Popover` 的 anchor 必须传触发器元素本身，传空宿主容器会导致浮层定位错误。
 
-### 11.5 v1.0.0（内容已完成，待打 tag）
+### 11.5 v1.0.0（已发布 2026-12-16）
 
 | 范围 | 交付物 | 验证 |
 | --- | --- | --- |
@@ -344,10 +344,10 @@ WBS A–F 全部完成（见 §11），v0.3.0 已发布。以下为后续可选�
 | 导出面守卫 | `api/ant.txt` / `api/internal.txt` 基线 + CI `make api-check`（apidiff） | 基线与代码零差异 |
 | 示例覆盖 | `tools/docsite/coverage_test.go`：每个构造函数与 Option 型导出必须在 samples/ 或 gallery/ 有用法；`stats_test.go` 守卫文档计数 | `go test ./tools/docsite` |
 | 文档同步 | README（中英）/ 教程 / 设计文档的过期 API 引用与 0.x 表述修正；`08-migration` §6 给出 0.x → 1.0 改名对照 | 自动化扫描 `ant.*` 引用均存在于导出面 |
-| Gallery | 100 页逐页截图审查（亮 / 暗），对齐 antd 6.7.2；修正项见 CHANGELOG「Gallery 真实渲染逐页审查」各条 | 1560 张逐示例基线 + 4 张 Gallery 级基线 |
+| Gallery | 100 页逐页截图审查（亮 / 暗），对齐 antd 6.7.2；修正项见 CHANGELOG「Gallery 真实渲染逐页审查」各条 | 1412 张逐示例基线 + 4 张 Gallery 级基线 |
 | 版本决策 | ADR 0003：基于 MyGo v0.11.1 冻结，不跟随 MyGo 1.0 beta 的新引擎 | — |
 
-发版步骤（手动）：CHANGELOG 已有 `[1.0.0] - 2026-12-07` 小节（日期与实际发布日不同时改这一处）→
+发版步骤（手动）：CHANGELOG 已有 `[1.0.0] - 2026-12-16` 小节（日期与实际发布日不同时改这一处）→
 `go run ./tools/releasenotes -tag v1.0.0 -out notes.md` → 打 tag 并推送 →
 `gh release create v1.0.0 --notes-file notes.md`（Release 工作流自动构建安装包、Token 附件并部署在线预览）。
 

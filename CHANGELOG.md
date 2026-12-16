@@ -4,6 +4,22 @@
 
 ## [Unreleased]
 
+### 修复（v1.0.1）
+
+- **Markdown 示例的 emoji 基线跨机器不稳定**：「Markdown 语法扩展」示例用系统 emoji
+  字体渲染 `✅`，不同 Windows 机器的 Segoe UI Emoji 字体会产出不同字形（白边绿底方框 vs
+  彩色勾选），导致 4 张逐示例基线在基线平台也会失配。示例表格状态改用稳定文字「完成」，
+  并重生成 4 张基线（此前 v1.0.0 的基线提交在本地也复现不一致）。
+- **清理 148 个孤儿截图基线**：`samples/testdata/golden/controls/` 里残留着
+  「输入框」分组序号整体后移前的 37 个旧标题 × 4 组合文件（如 `输入框-20-时间禁用`、
+  `输入框-44-数字带单位` 等）；它们不被任何示例引用。已按当前注册表实际渲染出的
+  文件名集合删除，基线目录从 1560 张回到 **1412 张（353 示例 × 4 组合）**。
+  文档中误写的 1560 / 352 同步改为 1412 / 353。
+- **发版文档口径对齐**：`docs/design/06`、`07` 的 Go 版本 1.27.4 → 1.27.3、版本状态
+  改为 v1.0.0 已发布（2026-12-16）、过期「尚未实现」说明修正。
+
+## [1.0.0] - 2026-12-16
+
 ### 新增（wasm 窄屏适配）
 
 - Gallery 编译为 wasm 后在窄于 768px（antd `md` 断点）的浏览器窗口自动切换
@@ -347,8 +363,6 @@
   可能是包裹容器、枚举常量前缀的例外。
 - **逐示例截图补全（1408 张）**：此前固定 480×360 画布，12 个示例被裁掉一部分（「四种结果页」只看得到第一张、「按钮颜色与变体」缺最后几行、「日期范围」「总数与页长」右侧被切），54 个弹出类示例的截图里只有触发按钮（对话框 / 抽屉 / 轻提示 / 通知 / 气泡 / 引导 / 下拉 / 日期 / 取色 / 自动补全 / 提及 / 图片预览 / 折叠展开），5 个含加载动画的示例没有截图。`TestControlScreenshots` 改为：画布按内容自适应（宽 480 起、高 360 起，放不下时加宽 / 加高，铺满与固定定位的示例除外）；弹出类示例按 `controlInteractions` 表先点开触发器（找不到目标直接失败）；用 `ui.TesterOptions{Now}` 固定时钟，动画示例进基线。顺带修正 `animated` 表里 RemoteImage 的分组名笔误（「原生补全」→「原生补充」，此前从未生效，其占位态截图一直在基线里）。`tools/docsite` 改为从 PNG 读实际尺寸写 `<img width height>`；各文档的基线计数同步为 1408。
 - **README 截图重拍（2 倍像素密度）**：`docs/images/` 四张图全部按当前 Gallery 重新生成——`home.png`（组件总览）、`gallery.png`（Button 页，亮色，展开第一张卡片的代码）、`gallery-dark.png`（Alert 页，暗色）、`quickstart.png`（最小示例）。此前的截图是旧版 Gallery（99 个控件 / 无工具条），且暗色图出现「内容是 Alert、侧栏高亮 Button」的错位。`TestWriteDocsScreenshots` 改为：每张图独立 `Gallery`（状态不串图）、注册清单复用 `registerAllDemos`（与 `main.go` 一致，含 Theme 分组）、`Tester.SetScale(2)` 以 2 倍像素密度渲染（1280×800 DIP → 2560×1600 PNG，`WRITE_DOCS_SCALE` 可覆盖）、`png.BestCompression` 压缩。英文 README 新增 Screenshots 一节，中英文图注按实际内容改写。
-
-## [1.0.0] - 2026-12-07
 
 > 本节汇总自 v0.6.0 之后的全部变更：其中 v0.6.1 / v0.7.0 / v0.7.1 三个已发布版本此前未在
 > 本文件单独建档，要点见下方对应小节；**1.0 起 `ant` 的公开 API 冻结**（只增不删，破坏性
@@ -1043,7 +1057,11 @@
 - 44 个 antd 图标常量（`icon/`）。
 - Gallery 示例应用骨架 + 全部设计文档（`docs/01`–`docs/08`、ADR）。
 
-[Unreleased]: https://github.com/lishuangquan1987/mygo-antdesign/compare/v0.6.0...HEAD
+[Unreleased]: https://github.com/lishuangquan1987/mygo-antdesign/compare/v1.0.0...HEAD
+[1.0.0]: https://github.com/lishuangquan1987/mygo-antdesign/compare/v0.6.0...v1.0.0
+[0.7.1]: https://github.com/lishuangquan1987/mygo-antdesign/compare/v0.7.0...v0.7.1
+[0.7.0]: https://github.com/lishuangquan1987/mygo-antdesign/compare/v0.6.1...v0.7.0
+[0.6.1]: https://github.com/lishuangquan1987/mygo-antdesign/compare/v0.6.0...v0.6.1
 [0.6.0]: https://github.com/lishuangquan1987/mygo-antdesign/compare/v0.5.4...v0.6.0
 [0.5.4]: https://github.com/lishuangquan1987/mygo-antdesign/compare/v0.5.3...v0.5.4
 [0.5.3]: https://github.com/lishuangquan1987/mygo-antdesign/compare/v0.5.2...v0.5.3

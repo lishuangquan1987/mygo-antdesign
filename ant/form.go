@@ -6,7 +6,7 @@ import (
 	"sync"
 	"unicode/utf8"
 
-	"github.com/egoist/mygo/style"
+	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 	"github.com/lishuangquan1987/mygo-antdesign/internal"
 )
@@ -32,12 +32,11 @@ func Form(fn func(), opts ...FormOption) ui.Element {
 	formLayoutsPush(cfg)
 	defer formLayoutsPop()
 	if cfg.layout == FormLayoutInline {
-		// TODO(mygo 1.0): .Gap(t.Space(3)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-		row := ui.Row().Style(style.Width(style.Fill), style.Wrap(true), style.Gap(t.Space(3)), style.Align(style.End))
+		row := ui.Row().Style(s.Width(s.Fill), s.Wrap(true), s.Gap(t.Space(3)), s.Align(s.End))
 		row.Children(fn)
 		return row
 	}
-	return ui.Form(fn).Style(style.Width(style.Fill))
+	return ui.Form(fn).Style(s.Width(s.Fill))
 }
 
 // FormOption 定制表单布局。
@@ -239,83 +238,114 @@ func FormItem(label string, fn func(), opts ...FormItemOption) ui.Element {
 	}
 	t := c.Theme()
 
-	// 即时校验：有取值函数时每帧计算，错误优先于帮助文字。FormItemRequired
-	// 的星号同时也是「必填」校验（对齐 antd：required 是 rules 的一项，
-	// 只显示星号不校验会让「标了必填却放行空值」）。
-	errText := cfg.err
-	if cfg.value != nil {
-		v := cfg.value()
-		if cfg.required && strings.TrimSpace(v) == "" {
-			errText = loc().FormRequired
-		} else if errText == "" {
-			for _, r := range cfg.rules {
-				if msg := r.validate(v); msg != "" {
-					errText = msg
-					break
+	// 即时校验：有取值函数时按当前值计算错误文案——调用方传读取信号的函数
+	// （如 sig.Get）即可让错误实时跟随（v2 用 ui.NewMemo 跟随它读到的信号，
+	// 不再每帧轮询）；错误优先于帮助文字。FormItemRequired 的星号同时也是
+	// 「必填」校验（对齐 antd：required 是 rules 的一项，只显示星号不校验会
+	// 让「标了必填却放行空值」）。
+	errOf := func() string {
+		errText := cfg.err
+		if cfg.value != nil {
+			v := cfg.value()
+			if cfg.required && strings.TrimSpace(v) == "" {
+				errText = loc().FormRequired
+			} else if errText == "" {
+				for _, r := range cfg.rules {
+					if msg := r.validate(v); msg != "" {
+						errText = msg
+						break
+					}
 				}
 			}
-		}
-		if errText == "" && len(cfg.depends) > 0 && cfg.dependFn != nil {
-			deps := make(map[string]string, len(cfg.depends))
-			for k, get := range cfg.depends {
-				deps[k] = get()
+			if errText == "" && len(cfg.depends) > 0 && cfg.dependFn != nil {
+				deps := make(map[string]string, len(cfg.depends))
+				for k, get := range cfg.depends {
+					deps[k] = get()
+				}
+				errText = cfg.dependFn(v, deps)
 			}
-			errText = cfg.dependFn(v, deps)
 		}
+		return errText
+	}
+	// errMemo 只在提供了 FormItemValue 时创建：memo 跟随取值 / 依赖函数读到的
+	// 信号，错误文案经 ui.Show + ui.Text(memo.Get) 响应式刷新。
+	var errMemo *ui.Memo[string]
+	if cfg.value != nil {
+		errMemo = ui.NewMemo(errOf)
 	}
 
 	fc := currentForm()
 
 	// 标签行：水平表单右对齐并定宽；纵向表单靠左、占满一行。
 	labelRow := func() ui.Element {
-		// TODO(mygo 1.0): .Gap(t.Space(1)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-		row := ui.Row().Style(style.Align(style.Center), style.Gap(t.Space(1)))
+		rowAttrs := []s.Attr{s.Align(s.Center), s.Gap(t.Space(1))}
 		if fc.layout == FormLayoutHorizontal {
-			// TODO(mygo 1.0): .Justify is an attribute now: put s.Justify(…) in the element's Style, given a signal or a function of the state
-			// TODO(mygo 1.0): .Height is an attribute now: put s.Height(…) in the element's Style, given a signal or a function of the state
-			// TODO(mygo 1.0): .Width is an attribute now: put s.Width(…) in the element's Style, given a signal or a function of the state
-			row.Width(t.Space(fc.labelWidth)).Height(internal.ControlHeight(t, Middle)).Justify(style.End)
+			// 水平：标签右对齐、定宽且与控件同高。
+			rowAttrs = append(rowAttrs,
+				s.Width(t.Space(fc.labelWidth)),
+				s.Height(internal.ControlHeight(t, Middle)),
+				s.Justify(s.End),
+			)
 		}
+		row := ui.Row().Style(rowAttrs...)
 		row.Children(func() {
 			// antd 必填星号在标签文字之前（label 的 ::before），星号后留
 			// 4px 间距；顺序反了会渲染成「用户名 *」。
 			if cfg.required {
-				ui.Text("*").Style(style.TextColor(style.Palette.Danger), style.FontSize(t.FontSize), style.SingleLine(true))
+				ui.Text("*").Style(s.TextColor(s.Palette.Danger), s.FontSize(t.FontSize), s.SingleLine(true))
 			}
-			ui.Text(label).Style(style.TextColor(style.Palette.Text), style.FontSize(t.FontSize), style.SingleLine(true))
+			ui.Text(label).Style(s.TextColor(s.Palette.Text), s.FontSize(t.FontSize), s.SingleLine(true))
 		})
 		return row
 	}
 
 	// 控件在校验失败的 FormItem 内时自动显示错误描边（antd validateStatus 传递）。
+	// v2 约定：子控件在创建时读取 formItemInvalidGet()，因此这里按创建时的
+	// 校验结果传入（无响应式描边）；错误文案本身由 messages 实时刷新。
 	run := func() {
+		invalid := cfg.err != ""
+		if errMemo != nil {
+			// 创建时快照：Untrack 只读一次，不建立绑定（也不计为未跟踪读取）。
+			invalid = ui.Untrack(errOf) != ""
+		}
 		prev := formItemInvalidGet()
-		formItemInvalidSet(errText != "")
-		// defer 恢复：用户内容闭包 panic 时错误标志不得残留到同帧 / 后续帧。
+		formItemInvalidSet(invalid)
+		// defer 恢复：用户内容闭包 panic 时错误标志不得残留到后续构建。
 		defer formItemInvalidSet(prev)
 		fn()
 	}
 
 	messages := func() {
-		// antd help / extra：12px、colorTextDescription。
-		if cfg.help != "" && errText == "" {
-			ui.Text(cfg.help).Style(style.TextColor(internal.TextTertiary(t)), style.FontSize(internal.FontText(t, 0.86)))
+		// antd help / extra：12px、colorTextDescription；校验失败时错误替代帮助。
+		fontSize := internal.FontText(t, 0.86)
+		if errMemo == nil {
+			if cfg.help != "" && cfg.err == "" {
+				ui.Text(cfg.help).Style(s.TextColor(internal.TextTertiary(t)), s.FontSize(fontSize))
+			}
+			if cfg.err != "" {
+				ui.Text(cfg.err).Style(s.TextColor(s.Palette.Danger), s.FontSize(fontSize))
+			}
+			return
 		}
-		if errText != "" {
-			ui.Text(errText).Style(style.TextColor(style.Palette.Danger), style.FontSize(internal.FontText(t, 0.86)))
-		}
+		ui.Show(
+			func() bool { return errMemo.Get() != "" },
+			func() {
+				ui.Text(errMemo.Get).Style(s.TextColor(s.Palette.Danger), s.FontSize(fontSize))
+			},
+			func() {
+				if cfg.help != "" {
+					ui.Text(cfg.help).Style(s.TextColor(internal.TextTertiary(t)), s.FontSize(fontSize))
+				}
+			},
+		)
 	}
 
-	// TODO(mygo 1.0): this if runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
 	if fc.layout == FormLayoutInline {
 		// 行内：每个字段是一个自适应宽度的小行，外层 Form 用 Wrap 排列。
-		// TODO(mygo 1.0): .Gap(t.Space(2)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-		field := ui.Row().Style(style.Align(style.Center), style.Gap(t.Space(2)))
+		field := ui.Row().Style(s.Align(s.Center), s.Gap(t.Space(2)))
 		field.Children(func() {
 			labelRow()
-			// TODO(mygo 1.0): .Width(t.Space(40)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Width(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-			// TODO(mygo 1.0): .Gap(t.Space(1)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-			ctrl := ui.Column().Style(style.Width(t.Space(40)), style.Gap(t.Space(1)))
+			ctrl := ui.Column().Style(s.Width(t.Space(40)), s.Gap(t.Space(1)))
 			ctrl.Children(func() {
 				run()
 				messages()
@@ -326,23 +356,25 @@ func FormItem(label string, fn func(), opts ...FormItemOption) ui.Element {
 
 	// 纵向 / 水平布局的字段容器（行内布局不用它——此前它建在 inline 分支之前，
 	// 空的 FillWidth 列留在 Form 的 Wrap 行里，把每个字段挤成独占一行并多出空行）。
-	// TODO(mygo 1.0): .Gap(t.Space(1)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-	// TODO(mygo 1.0): .Margin(t.Space(3)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Margin(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-	item := ui.Column().Style(style.Width(style.Fill), style.Gap(t.Space(1)), style.Margin(0, 0, t.Space(3), 0)) // 与 ui.Form 的 Gap(12) 合计 24px（antd marginBottom LG）
-
-	// TODO(mygo 1.0): this if runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
+	itemAttrs := []s.Attr{
+		s.Width(s.Fill),
+		s.Gap(t.Space(1)),
+		s.Margin(0, 0, t.Space(3), 0), // 与 ui.Form 的 Gap(12) 合计 24px（antd marginBottom LG）
+	}
 	if fc.layout == FormLayoutHorizontal {
 		// 水平：左标签 + 右侧控件列；标签行高 = 控件高度并垂直居中（antd label
 		// height: controlHeight），与控件对齐而不随帮助文字下沉。
-		// TODO(mygo 1.0): .Gap is an attribute now: put s.Gap(…) in the element's Style, given a signal or a function of the state
-		item.Gap(t.Space(0))
+		// 字段容器本身不设内间距（v1 item.Gap(0)）。
+		itemAttrs = append(itemAttrs, s.Gap(0))
+	}
+	item := ui.Column().Style(itemAttrs...)
+
+	if fc.layout == FormLayoutHorizontal {
 		item.Children(func() {
-			// TODO(mygo 1.0): .Gap(t.Space(2)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-			row := ui.Row().Style(style.Width(style.Fill), style.Align(style.Start), style.Gap(t.Space(2)))
+			row := ui.Row().Style(s.Width(s.Fill), s.Align(s.Start), s.Gap(t.Space(2)))
 			row.Children(func() {
 				labelRow()
-				// TODO(mygo 1.0): .Gap(t.Space(1)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-				right := ui.Column().Style(style.Grow(1), style.Gap(t.Space(1)))
+				right := ui.Column().Style(s.Grow(1), s.Gap(t.Space(1)))
 				right.Children(func() {
 					run()
 					messages()

@@ -220,15 +220,12 @@ func Placeholder(s string) ControlOption { return func(c *controlConfig) { c.ph 
 //     （手机 / 触屏）时显示，见 selectClearVisible。
 func AllowClear() ControlOption { return func(c *controlConfig) { c.allowClear = true } }
 
-// selectClearVisible 选择类清除按钮的显示条件，对齐 antd 6.7.2 Select 样式的
-// '&:hover, &:focus-within' 与 '@media(hover:none)'：指针悬停在触发器上、
-// 触发器内持有键盘焦点，或设备本就不能悬停（手机 / 触屏，即 CSS 的
-// hover: none）时显示。MyGo 在触屏上不产生悬停态，只看 Hovered() 会让清除
-// 按钮在手机上永远无法点到。
+// selectClearVisible 选择类清除按钮的显示条件。MyGo 1.0 没有每帧轮询的
+// Hovered()，控件的子元素也不能用样式按悬停切换显隐；v2 统一为「有值即
+// 显示清除按钮」，在触屏上同样可达（与 antd 的 @media(hover:none) 行为一致，
+// 桌面端比 antd 少一层悬停门控）。
 func selectClearVisible(trigger ui.Element) bool {
-	c := ui.Current()
-	// TODO(mygo 1.0): Hovered() is gone: style the hover with s.Hover(…), or follow it with .OnHover(func(in bool) { … })
-	return trigger.Hovered() || trigger.FocusWithin() || !c.Preferences().Hover()
+	return true
 }
 
 // AriaLabel 无障碍标签（antd aria-label）：输入框与无文字控件（Switch 等）的朗读名。
@@ -252,13 +249,10 @@ func (c *controlConfig) placeholder() string {
 	return loc().SelectPlaceholder
 }
 
-// applyControl 应用通用选项并在值变化时触发回调。
+// applyControl 应用通用选项的静态部分。值变化回调由具体控件在
+// OnChange 处理器里调用 cfg.onChg（MyGo 1.0 不再每帧轮询 Changed()）。
 func applyControl(el ui.Element, cfg *controlConfig) {
 	if cfg.disabled {
 		el.Disabled(true)
-	}
-	// TODO(mygo 1.0): Changed() is gone: .OnChange(fn) runs after the user changes the widget's value; ui.Watch or ui.Effect on its signal follow the app's writes too
-	if cfg.onChg != nil && el.Changed() {
-		cfg.onChg()
 	}
 }

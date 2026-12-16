@@ -16,9 +16,89 @@
 >
 > **免责声明**：本项目是社区驱动的独立开源项目，与 Ant Design 团队、蚂蚁集团及 MyGo 作者无隶属或背书关系。"Ant Design" 名称仅用于说明视觉规范来源；图标来自 `@ant-design/icons`（MIT），许可见 [NOTICE.md](NOTICE.md)。
 
-> ### 版本对标
+> ### 两条版本线：按你的 MyGo 版本选择
 >
-> **v1.0 对标 MyGo v0.11.1 与 Ant Design v6.7.2**——`go.mod` 锁定 [MyGo](https://github.com/egoist/mygo) **v0.11.1**（立即模式 `ui` 引擎，Go 1.27.3 下限由此决定），控件视觉与交互规范对齐 **antd v6.7.2**；**v2.0 计划对标 MyGo v1.0**（保留模式 + 信号的新引擎），详见 [ADR 0003](docs/decisions/0003-v1-freezes-on-mygo-v0.11.1.md)。v2 立项前，1.x 有意停留在 v0.11.1 的编程模型上，不跟随任何 `v1.0.0-beta*`。
+> 本仓库从同一份代码库并行发布**两条版本线**，分别对应 MyGo 的两代编程模型。按你的
+> 应用已经在用的 MyGo 版本选择即可：
+>
+> | 版本线 | Go import 路径 | MyGo 依赖 | 状态 |
+> | --- | --- | --- | --- |
+> | **v1.x** | `github.com/lishuangquan1987/mygo-antdesign/ant` | `github.com/egoist/mygo **v0.11.1**`（立即模式：`func(c *ui.Context)`、`*T` 指针绑定、`ui.Local`） | **已发布**（v1.0.1）；公开 API 冻结，维护 / 修 bug 线 |
+> | **v2.x** | `github.com/lishuangquan1987/mygo-antdesign/v2/ant` | `github.com/egoist/mygo **v1.x**`（保留模式 + 信号：`func()`、`*ui.Signal[T]`；当前 v1.0.0-beta.13） | **开发中**（`next/v2` 分支）；在 v2.0.0 之前是预发布状态 |
+>
+> 两条线的视觉与交互规范都对齐 **Ant Design v6.7.2**。决策记录见
+> [ADR 0003](docs/decisions/0003-v1-freezes-on-mygo-v0.11.1.md)（v1 冻结在 MyGo v0.11.1）
+> 与 [ADR 0004](docs/decisions/0004-v2-dual-track-mygo-1.md)（v2 迁移到 MyGo v1.x）。
+> v1 与 v2 的 `ant` 依赖不同 MyGo 版本，**不能在同一个二进制里同时导入**，也不提供
+> 兼容适配层。v2 迁移进度与代码约定见 [docs/design/15](docs/design/15-v2-migration.md)。
+
+### 使用 v1.x（MyGo v0.11.1，立即模式）
+
+```bash
+go get github.com/lishuangquan1987/mygo-antdesign/ant@v1.0.1
+```
+
+你的 `go.mod` 保持 `github.com/egoist/mygo v0.11.1`。API 就是本 README 其余部分（v2 说明
+除外）记录的那一套：每个控件接收 `c *ui.Context`，状态用指针，视图每帧重新运行。
+
+```go
+import (
+    "github.com/lishuangquan1987/mygo-antdesign/ant"
+    "github.com/egoist/mygo/ui"
+)
+
+name := ""
+func view(c *ui.Context) {
+    ant.Apply(c, ant.Light())
+    ant.TextInput(c, &name, ant.Placeholder("用户名"))
+    ant.Button(c, "登录", ant.Primary(), ant.OnClick(func() { submit(name) }))
+}
+```
+
+请使用 `@v1`（或锁定具体的 `v1.x.y`）；v1.x 不会升级 MyGo 引擎，也不会引入 v2 的信号
+API。v1 线继续支持 bug 修复与安全修复。
+
+### 使用 v2.x（MyGo v1.x，保留模式 + 信号）
+
+```bash
+go get github.com/lishuangquan1987/mygo-antdesign/v2/ant@v2.0.0   # v2.0.0 发布之后
+```
+
+你的 `go.mod` 需要 `github.com/egoist/mygo v1.x`（当前为 `v1.0.0-beta.13`；MyGo 正式
+发布 v1.0.0 后升级即可，请复跑视觉检查）。v2 的视图**只运行一次**，状态放在信号里，
+控件由事件驱动：
+
+- 构造函数不再接收 `c *ui.Context`；需要窗口服务时在视图/事件处理器里调用 `ui.Current()`；
+- `ant.Apply(ant.Light())` 设置主题一次（运行时切换主题可在事件处理器里再次调用）；
+- 交互状态用 `ui.NewSignal(初始值)` 创建并传给控件（`ant.TextInput(name, ...)`、
+  `ant.Checkbox(checked, "记住我")`、`ant.Switch(on, "同步")`、
+  `ant.Select(selected, options)`）；
+- 事件是回调（`ant.OnClick(func() { ... })`、`ant.OnChange(...)`），悬停 / 按下 / 禁用等
+  视觉状态是样式属性；
+- 依赖信号的动态内容用 `ui.Show` / `ui.For` / `ui.Dynamic`。
+
+```go
+import (
+    "github.com/egoist/mygo/ui"
+    s "github.com/egoist/mygo/style"
+    "github.com/lishuangquan1987/mygo-antdesign/v2/ant"
+)
+
+func view() {
+    name := ui.NewSignal("")
+    ant.Apply(ant.Light())
+    ui.Column().Style(s.Padding(16), s.Gap(8)).Children(func() {
+        ant.TextInput(name, ant.Placeholder("用户名"))
+        ant.Button("登录", ant.Primary(), ant.OnClick(func() {
+            submit(name.Peek())
+        }))
+    })
+}
+```
+
+主题、Token、Locale 与控件选项（尺寸、`ControlOption`、变体、数据条目结构体）在概念上
+与 v1 相同；完整签名变化与已知差异见 v2 迁移台账。**v2.0.0 发布之前请勿在生产环境
+使用 v2**，继续用 v1.x 即可。
 
 MyGo 是纯 Go、无 cgo 的桌面 UI 框架（即时模式，`view = f(state)`）。本库在它的 `Theme` / `Base` 之上做「外观与交互」的一层：一套 Token 驱动全部控件，支持**运行时**切换亮/暗、品牌色与**标准/紧凑**双密度；所有控件都带**可运行示例**、**单元测试**与**截图基线**，示例由 Gallery 应用统一展示。
 

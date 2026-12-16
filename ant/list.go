@@ -10,34 +10,44 @@ import (
 // ListOption 定制 List。
 type ListOption func(*listConfig)
 
-// TODO(mygo 1.0): ui.Selection is gone: a multiple selection is a *ui.Set[K] (ui.NewSet[K]()) given to the collection's .SelectMany, one row a *ui.Signal[K] given to .Select
 type listConfig struct {
-	selected  *int
-	selection *ui.Selection[int]
+	// selected / selection 以 any 保存调用方的泛型绑定，构建 List 时按 K 断言。
+	selected  any // *ui.Signal[K]
+	selection any // *ui.Set[K]
 }
 
-// ListSelected 绑定选中行（antd List 的选中态；-1 表示未选）。等价于直接设置
-// 位置参数 state.Selected——选项只是便捷入口。
-func ListSelected(p *int) ListOption { return func(c *listConfig) { c.selected = p } }
+// ListSelected 绑定选中行（antd List 的选中态）。K 为 key 函数的返回值类型，
+// 信号值为选中行的键（设为列表中不存在的键表示未选）。等价于对返回的列表调用
+// .Select(sig)。
+func ListSelected[K comparable](p *ui.Signal[K]) ListOption {
+	return func(c *listConfig) { c.selected = p }
+}
 
-// TODO(mygo 1.0): ui.Selection is gone: a multiple selection is a *ui.Set[K] (ui.NewSet[K]()) given to the collection's .SelectMany, one row a *ui.Signal[K] given to .Select
-// ListSelection 启用多选（按行下标记录；Ctrl/Cmd-click 加选，Shift-click 连选）。
-// 等价于直接设置 state.Selection；不要与 state.Key 同用（原生要求 Selection
-// 的元素类型与行 Key 一致）。
-func ListSelection(sel *ui.Selection[int]) ListOption {
+// ListSelection 启用多选（按 key 函数的返回值记录；Ctrl/Cmd-click 加选，
+// Shift-click 连选）。等价于对返回的列表调用 .SelectMany(set)。
+func ListSelection[K comparable](sel *ui.Set[K]) ListOption {
 	return func(c *listConfig) { c.selection = sel }
 }
 
-// TODO(mygo 1.0): ui.ListState is gone: List takes items, a key and a row function; selection is a *ui.Signal[K] or a *ui.Set[K]
-// List 列表（antd List）：虚拟滚动由 MyGo 的 ui.List 提供，行内容由
-// row 构建，统一加 antd 风格的行内边距（垂直 12px、水平 0，行分隔线与
-// 文字同缘——antd List.Item 同为 padding: 12px 0）。与原生 ui.List 的映射：
-// row 变参收敛为单个 func(int)：
+// List 列表（antd List）。与原生 ui.List 相同的数据驱动签名：items 是切片，
+// 或返回切片的函数 / 信号 / 记忆值；key 为条目返回唯一可比较键；row 为每个
+// 条目构建内容（拿到条目与 ui.ListRow）。返回原生 *ui.ListElement[T, K]，
+// 可继续调用 .Select / .SelectMany / .RowLabel / .OnActivate 等方法。
 //
-//	ant.List(c, &app.list, len(rows), func(i int) {
-//	    ant.Paragraph(c, rows[i])
-//	}, ant.ListSelected(&app.chosen))
-func List(state *ui.ListState, n int, row func(int), opts ...ListOption) ui.Element {
+// 外观沿用 antd List：每行垂直内边距 12px（t.Space(3)）、行底 1px 分隔线
+// （colorSplit）、悬停浅灰底；选中行用浅主色底 + 正文色（SelectionBg）。
+// 行内内容包在居中的横向 Row 里，再多子项也不会竖排。
+//
+//	chosen := ui.NewSignal(0)
+//	ant.List(files, func(f File) int { return f.ID }, func(f File, r ui.ListRow) {
+//	    ant.Paragraph(f.Name)
+//	}, ant.ListSelected(chosen))
+//
+// 与 v1 的差异：原 `List(state *ui.ListState, n int, row func(int))` 由
+// ui.Selection / ListState 驱动的签名已移除，改用 MyGo 1.0 的 items + key + row；
+// ListSelected / ListSelection 改为泛型选项，绑定分别为 *ui.Signal[K] 与
+// *ui.Set[K]（不再支持按行下标选择）。
+func List[T any, K comparable, V ui.ListValue[T]](items V, key func(T) K, row func(T, ui.ListRow), opts ...ListOption) *ui.ListElement[T, K] {
 	c := ui.Current()
 	cfg := &listConfig{}
 	for _, o := range opts {
@@ -45,35 +55,30 @@ func List(state *ui.ListState, n int, row func(int), opts ...ListOption) ui.Elem
 			o(cfg)
 		}
 	}
-	if cfg.selected != nil {
-		state.Selected = cfg.selected
-	}
-	if cfg.selection != nil {
-		state.Selection = cfg.selection
-	}
 	t := c.Theme()
-
-	return ui.List(state, n, func(i int) {
-		// 只有垂直内边距：行分隔线画在 padding 之外，加水平内边距会让分隔线/
-		// 摘要行比条目文字向左悬出 16px（antd List.Item 也是 padding: 12px 0）。
-		// TODO(mygo 1.0): .Padding(t.Space(3)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Padding(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-		el := ui.Row().Style(s.Width(s.Fill), s.Padding(t.Space(3), 0), s.Align(s.Center), s.BorderWidth(1), s.BorderColor(internal.SplitColor(t))) // antd List 分隔线 = colorSplit
-		// TODO(mygo 1.0): .BorderWidth is an attribute now: put s.BorderWidth(…) in the element's Style, given a signal or a function of the state
-		el.BorderWidth(0, 0, 1, 0) // 行分隔线
-		// antd List.Item：选中/悬停时给整行浅底。
-		// TODO(mygo 1.0): Hovered() is gone: style the hover with s.Hover(…), or follow it with .OnHover(func(in bool) { … })
-		if cfg.selected != nil && *cfg.selected == i {
-			// MyGo 的 ListState.Selected 会用主色实底画整行（文字仍是正文色，
-			// 黑字压主色蓝不可读）；这里用 antd 的浅主色底覆盖，正文色保持可读。
-			// TODO(mygo 1.0): .Background is an attribute now: put s.Background(…) in the element's Style, given a signal or a function of the state
-			el.Background(SelectionBg(t))
-		} else if cfg.selection != nil && cfg.selection.Has(i) {
-			// TODO(mygo 1.0): .Background is an attribute now: put s.Background(…) in the element's Style, given a signal or a function of the state
-			el.Background(SelectionBg(t))
-		} else if el.Hovered() {
-			// TODO(mygo 1.0): .Background is an attribute now: put s.Background(…) in the element's Style, given a signal or a function of the state
-			el.Background(internal.FillAlter(t))
-		}
-		el.Children(func() { row(i) })
-	}).Style(s.Width(s.Fill))
+	// 行样式合并到原生 List 的默认行样式之上：去掉原生圆角、加 antd 的行内边距
+	// 与分隔线，悬停时给浅灰底。
+	rowStyle := s.Of(
+		s.Radius(0),
+		s.Padding(t.Space(3), 0),
+		s.BorderWidth(0, 0, 1, 0),
+		s.BorderColor(internal.SplitColor(t)),
+		s.Hover(s.Background(internal.FillAlter(t))),
+	)
+	lst := ui.List(items, key, func(it T, r ui.ListRow) {
+		// 行内容横向居中排列（antd List.Item 的默认 flex 行）；v1 同样用 Row 包裹。
+		ui.Row().Style(s.Width(s.Fill), s.Align(s.Center)).Children(func() {
+			row(it, r)
+		})
+	}).RowStyle(rowStyle).
+		// 选中态：浅主色底 + 正文色（antd 的浅底，而不是原生强调色实底）。
+		SelectionColor(SelectionBg(t)).
+		SelectionTextColor(t.Text)
+	if sig, ok := cfg.selected.(*ui.Signal[K]); ok {
+		lst.Select(sig)
+	}
+	if set, ok := cfg.selection.(*ui.Set[K]); ok {
+		lst.SelectMany(set)
+	}
+	return lst
 }

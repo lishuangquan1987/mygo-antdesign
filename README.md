@@ -10,9 +10,95 @@
 
 **English** · [中文说明](README.zh-CN.md) · [Live demo](https://lishuangquan1987.github.io/mygo-antdesign/) · [Widget docs](https://lishuangquan1987.github.io/mygo-antdesign/controls/) · [FAQ](docs/guides/faq.md) · [Discussions](https://github.com/lishuangquan1987/mygo-antdesign/discussions)
 
-> ### Version alignment
+> ### Two release lines: choose by MyGo version
 >
-> **v1.0 targets MyGo v0.11.1 and Ant Design v6.7.2** — `go.mod` pins [MyGo](https://github.com/egoist/mygo) **v0.11.1** (immediate-mode `ui` engine; the Go 1.27.3 floor comes from that pin), and widget visuals/interaction specs follow **antd v6.7.2**. **v2.0 is planned to target MyGo v1.0** (the retained-mode + signals engine) — see [ADR 0003](docs/decisions/0003-v1-freezes-on-mygo-v0.11.1.md). Until v2 starts, 1.x deliberately stays on the v0.11.1 programming model and does not track any `v1.0.0-beta*`.
+> This repository ships **two parallel lines** from the same code base, one for each MyGo
+> programming model. Pick the line that matches the MyGo version your app already uses:
+>
+> | Line | Go import | MyGo requirement | Status |
+> | --- | --- | --- | --- |
+> | **v1.x** | `github.com/lishuangquan1987/mygo-antdesign/ant` | `github.com/egoist/mygo **v0.11.1**` (immediate mode: `func(c *ui.Context)`, `*T` bindings, `ui.Local`) | **Released** (v1.0.1); public API frozen, maintenance/bug-fix line |
+> | **v2.x** | `github.com/lishuangquan1987/mygo-antdesign/v2/ant` | `github.com/egoist/mygo **v1.x**` (retained mode + signals: `func()`, `*ui.Signal[T]`; currently v1.0.0-beta.13) | **In development** on `next/v2`; pre-release until v2.0.0 |
+>
+> Both lines align their visuals and interaction specs with **Ant Design v6.7.2**. The
+> decision records are [ADR 0003](docs/decisions/0003-v1-freezes-on-mygo-v0.11.1.md) (v1
+> freezes on MyGo v0.11.1) and [ADR 0004](docs/decisions/0004-v2-dual-track-mygo-1.md)
+> (v2 migrates to MyGo v1.x). The v1 and v2 `ant` packages cannot be imported into one
+> binary because they require different MyGo versions; there is no compatibility shim.
+> v2 migration progress and conventions are tracked in [docs/design/15](docs/design/15-v2-migration.md).
+
+### Using v1.x (MyGo v0.11.1, immediate mode)
+
+```bash
+go get github.com/lishuangquan1987/mygo-antdesign/ant@v1.0.1
+```
+
+`go.mod` of your app keeps `github.com/egoist/mygo v0.11.1`. The API is the one documented
+throughout the rest of this README (except the v2 notes): every widget takes `c *ui.Context`,
+state is a pointer, and the view runs on every frame.
+
+```go
+import (
+    "github.com/lishuangquan1987/mygo-antdesign/ant"
+    "github.com/egoist/mygo/ui"
+)
+
+name := ""
+func view(c *ui.Context) {
+    ant.Apply(c, ant.Light())
+    ant.TextInput(c, &name, ant.Placeholder("Name"))
+    ant.Button(c, "Sign in", ant.Primary(), ant.OnClick(func() { submit(name) }))
+}
+```
+
+Use `@v1` (or a pinned `v1.x.y`) and read the v1 changelog; v1.x never upgrades MyGo and
+never adopts the v2 signal API. v1 remains supported for bug fixes and security fixes.
+
+### Using v2.x (MyGo v1.x, retained mode + signals)
+
+```bash
+go get github.com/lishuangquan1987/mygo-antdesign/v2/ant@v2.0.0   # after v2.0.0 is released
+```
+
+`go.mod` of your app requires `github.com/egoist/mygo v1.x` (currently
+`v1.0.0-beta.13`; bump to `v1.0.0` once MyGo publishes it and re-run your visual checks).
+In v2 a view runs **once**, state lives in signals, and widgets are event-driven:
+
+- constructors no longer take `c *ui.Context`; call `ui.Current()` inside the view/handler
+  when you need the window context;
+- `ant.Apply(ant.Light())` sets the theme once (or from a handler when switching themes);
+- interactive state is `ui.NewSignal(initial)` and is passed to widgets
+  (`ant.TextInput(name, ...)`, `ant.Checkbox(checked, "Remember me")`,
+  `ant.Switch(on, "Sync")`, `ant.Select(selected, options)`);
+- events are callbacks (`ant.OnClick(func() { ... })`, `ant.OnChange(...)`), and visual
+  states are style attributes (`hover`, `pressed`, `disabled`);
+- use `ui.Show` / `ui.For` / `ui.Dynamic` for content that depends on signals.
+
+```go
+import (
+    "github.com/egoist/mygo/ui"
+    s "github.com/egoist/mygo/style"
+    "github.com/lishuangquan1987/mygo-antdesign/v2/ant"
+)
+
+func view() {
+    name := ui.NewSignal("")
+    ant.Apply(ant.Light())
+    ui.Column().Style(s.Padding(16), s.Gap(8)).Children(func() {
+        ant.TextInput(name, ant.Placeholder("Name"))
+        ant.Button("Sign in", ant.Primary(), ant.OnClick(func() {
+            submit(name.Peek())
+        }))
+    })
+}
+```
+
+The theme, token, locale, and control options (sizes, `ControlOption`, variants, data
+item structs) stay conceptually the same as v1; see the v2 migration ledger for the
+complete signature list and known differences. **v2 is not usable in production until
+the `v2.0.0` release**; until then use v1.x.
+
+---
 
 ---
 

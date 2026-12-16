@@ -181,83 +181,67 @@ func Button(label string, opts ...ControlOption) ui.Element {
 	// 控件高度见方的正方形，内边距归零。
 	font := internal.ControlFont(t, cfg.size)
 	h := internal.ControlHeight(t, cfg.size)
-	// TODO(mygo 1.0): .Height(h) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Height(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-	// TODO(mygo 1.0): .Padding(internal.ButtonPaddingX(t, cfg.size)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Padding(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-	// TODO(mygo 1.0): .Radius(internal.ControlRadius(t, cfg.size)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Radius(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-	// TODO(mygo 1.0): .Gap(t.Space(2)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-	el := ui.ButtonBase().
-		Style(style.Height(h), style.Padding(0, internal.ButtonPaddingX(t, cfg.size)), style.Radius(internal.ControlRadius(t, cfg.size)), style.Gap(t.Space(2)), style.Align(style.Center), style.Justify(style.Center))
+	padX := internal.ButtonPaddingX(t, cfg.size)
+	radius := internal.ControlRadius(t, cfg.size)
+	fg := pal.Fg
+
+	bw, borderColor := pal.BorderWidth, pal.Border
+	if bw == 0 {
+		// antd 所有按钮都保留 1px 描边（无描边变体用透明描边），否则 text/link/
+		// filled 会比同文案的描边按钮窄 2px，并排成列时左缘累积错位。
+		bw, borderColor = 1, style.Transparent
+	}
+	attrs := []style.Attr{
+		style.Height(h),
+		style.Padding(0, padX),
+		style.Radius(radius),
+		// 图标与文字的间距，antd iconGap = marginXS = 8。
+		style.Gap(t.Space(2)),
+		style.Align(style.Center),
+		style.Justify(style.Center),
+		style.Background(pal.Bg),
+		style.BorderWidth(bw),
+		style.BorderColor(borderColor),
+	}
+	if pal.Dashed {
+		attrs = append(attrs, style.BorderStyle(style.Dashed))
+	}
 	if cfg.block {
-		// antd block：宽度撑满父容器（Column 中需显式交叉轴拉伸，见下）。
-		// TODO(mygo 1.0): .AlignSelf is an attribute now: put s.AlignSelf(…) in the element's Style, given a signal or a function of the state
-		// TODO(mygo 1.0): .FillWidth is an attribute now: put s.Width(s.Fill) in the element's Style, given a signal or a function of the state
-		el.FillWidth().AlignSelf(style.Stretch)
+		// antd block：宽度撑满父容器（Column 中需显式交叉轴拉伸）。
+		attrs = append(attrs, style.Width(style.Fill), style.AlignSelf(style.Stretch))
 	} else {
 		// antd 按钮是行内元素、按内容取宽：MyGo 的 Column 默认在交叉轴拉伸子级，
 		// 不显式 Start 时竖排按钮会被拉成整列宽。
-		// TODO(mygo 1.0): .AlignSelf is an attribute now: put s.AlignSelf(…) in the element's Style, given a signal or a function of the state
-		el.AlignSelf(style.Start)
+		attrs = append(attrs, style.AlignSelf(style.Start))
 	}
 	if iconOnly {
 		// antd .ant-btn-icon-only：宽度 = 控件高度（正方形），内边距归零。
-		// TODO(mygo 1.0): .Padding is an attribute now: put s.Padding(…) in the element's Style, given a signal or a function of the state
-		// TODO(mygo 1.0): .Size is an attribute now: put s.Width(…), s.Height(…) in the element's Style, given a signal or a function of the state
-		el.Size(h, h).Padding(0)
+		attrs = append(attrs, style.Width(h), style.Height(h), style.Padding(0))
 	}
 	switch cfg.shape {
 	case ShapeCircle:
 		// 圆形：minWidth = 控件高度、无内边距、border-radius 50%。
-		// TODO(mygo 1.0): .Radius is an attribute now: put s.Radius(…) in the element's Style, given a signal or a function of the state
-		// TODO(mygo 1.0): .MinWidth is an attribute now: put s.MinWidth(…) in the element's Style, given a signal or a function of the state
-		// TODO(mygo 1.0): .Padding is an attribute now: put s.Padding(…) in the element's Style, given a signal or a function of the state
-		el.Padding(0).MinWidth(h).Radius(h / 2)
+		attrs = append(attrs, style.Padding(0), style.MinWidth(h), style.Radius(h/2))
 	case ShapeRound:
-		// TODO(mygo 1.0): .Radius is an attribute now: put s.Radius(…) in the element's Style, given a signal or a function of the state
-		el.Radius(h / 2)
+		attrs = append(attrs, style.Radius(h/2))
 	}
-	joinRadius(el, internal.ControlRadius(t, cfg.size))
-
-	// 即时模式状态：每帧查询 hover / pressed 后取对应颜色。
-	bg, fg, border := pal.Bg, pal.Fg, pal.Border
 	if !guard {
-		// TODO(mygo 1.0): Pressed() is gone: style the press with s.Pressed(…), or use .OnPointer
-		// TODO(mygo 1.0): Hovered() is gone: style the hover with s.Hover(…), or follow it with .OnHover(func(in bool) { … })
-		switch {
-		case el.Pressed():
-			bg, fg, border = pal.BgPressed, pal.FgPressed, pal.BorderPressed
-		case el.Hovered():
-			bg, fg, border = pal.BgHover, pal.FgHover, pal.BorderHover
-		}
+		// 交互态交给 MyGo 的样式状态，不再每帧轮询 Hovered()/Pressed()。
+		attrs = append(attrs,
+			style.Hover(style.Background(pal.BgHover), style.BorderColor(pal.BorderHover)),
+			style.Pressed(style.Background(pal.BgPressed), style.BorderColor(pal.BorderPressed)),
+		)
 	}
-
-	// TODO(mygo 1.0): .Background is an attribute now: put s.Background(…) in the element's Style, given a signal or a function of the state
-	el.Background(bg)
-	// antd 所有按钮都保留 1px 描边（无描边变体用透明描边），否则 text/link/
-	// filled 会比同文案的描边按钮窄 2px，并排成列时左缘累积错位。
-	if pal.BorderWidth > 0 {
-		// TODO(mygo 1.0): .Border is an attribute now: put s.BorderWidth(…), s.BorderColor(…) in the element's Style, given a signal or a function of the state
-		el.Border(pal.BorderWidth, border)
-		if pal.Dashed {
-			// TODO(mygo 1.0): .BorderStyle is an attribute now: put s.BorderStyle(…) in the element's Style, given a signal or a function of the state
-			el.BorderStyle(style.Dashed)
-		}
-	} else {
-		// TODO(mygo 1.0): .Border is an attribute now: put s.BorderWidth(…), s.BorderColor(…) in the element's Style, given a signal or a function of the state
-		el.Border(1, style.Transparent)
-	}
-
-	// loading：整颗按钮 65% 不透明度（antd opacityLoading），点击被拦截。
 	if cfg.loading {
-		// TODO(mygo 1.0): .Opacity is an attribute now: put s.Opacity(…) in the element's Style, given a signal or a function of the state
-		el.Style(ui.LiveOpacity(0.65))
+		// loading：整颗按钮 65% 不透明度（antd opacityLoading），点击被拦截。
+		attrs = append(attrs, style.Opacity(0.65))
 	}
-
+	el := ui.ButtonBase().Style(attrs...)
+	el = joinRadius(el, radius)
 	el.Children(func() {
 		icon := func() {
 			if cfg.loading {
 				// 加载指示与文字同色（antd .ant-btn-loading-icon color: inherit）。
-				// TODO(mygo 1.0): .Size(font) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Width(func() … {…}), s.Height(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-				// TODO(mygo 1.0): .TextColor(fg) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 				ui.Spinner().Style(style.Width(font), style.Height(font), style.TextColor(fg))
 			} else if cfg.icon != "" {
 				Icon(cfg.icon, IconSizeDIP(font), IconColor(fg))
@@ -281,14 +265,11 @@ func Button(label string, opts ...ControlOption) ui.Element {
 	}
 
 	if cfg.onClick != nil {
-		// TODO(mygo 1.0): ui.Local is gone: make the state in the component with ui.NewSignal, and clean up with ui.OnCleanup
-		prev := ui.Local(el, "ant.button.clicked", func() bool { return false })
-		// TODO(mygo 1.0): Clicked() is gone: run the code in .OnClick(func() { … })
-		cur := el.Clicked()
-		if cur && !*prev && !guard {
-			cfg.onClick()
-		}
-		*prev = cur
+		el.OnClick(func() {
+			if !guard {
+				cfg.onClick()
+			}
+		})
 	}
 	return el
 }
@@ -303,8 +284,6 @@ func buttonLabel(label string, font float32, fg style.Color, cfg *controlConfig)
 	txt := ui.Text(label).Style(style.TextColor(fg), style.FontSize(font), style.SingleLine(true))
 	if cfg.insertSp && cfg.icon == "" && !cfg.loading && !isUnBorderedVariant(string(cfg.variant)) && rxTwoCNChar.MatchString(label) {
 		sp := font * 0.34
-		// TODO(mygo 1.0): .MarginEnd is an attribute now: put s.MarginEnd(…) in the element's Style, given a signal or a function of the state
-		// TODO(mygo 1.0): .LetterSpacing is an attribute now: put s.LetterSpacing(…) in the element's Style, given a signal or a function of the state
-		txt.LetterSpacing(sp).MarginEnd(-sp)
+		txt = txt.Style(style.LetterSpacing(sp), style.MarginEnd(-sp))
 	}
 }

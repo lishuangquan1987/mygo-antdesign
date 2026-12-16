@@ -3,7 +3,7 @@ package ant
 import (
 	"strings"
 
-	"github.com/egoist/mygo/style"
+	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 
 	"github.com/lishuangquan1987/mygo-antdesign/internal"
@@ -17,162 +17,159 @@ import (
 // 值不限、按输入过滤。三者的 OnChange 都只在候选被选中（点选或回车）时触发，
 // 键入自由文本不触发。
 //
-//	var q string
-//	ant.Combobox(c, &q, []string{"重启服务", "重启网关"}, ant.OnChange(app.picked))
+//	q := ui.NewSignal("")
+//	ant.Combobox(q, []string{"重启服务", "重启网关"}, ant.OnChange(app.picked))
 //
+// 状态绑定为 *ui.Signal[string]（即输入框文本，原生 ui.Combobox 同款）。
 // 共享选项 Size / Disabled / OnChange / OnSubmit / Placeholder / AllowClear /
 // AriaLabel / Invalid（含 Warning）可用；Loading / OnClick 不生效。
 // OnSubmit 只在 Enter 未命中候选时触发（选中候选走 OnChange）。
-func Combobox(selected *string, options []string, opts ...ControlOption) ui.Element {
-	return comboboxCore(selected, options, opts)
+func Combobox(selected *ui.Signal[string], options []string, opts ...ControlOption) ui.Element {
+	return comboboxCore(selected, func() []string { return options }, opts)
 }
 
-// comboboxCore Combobox 的自绘实现：ui.ComboboxBase 触发器输入框 +
-// 候选面板（Select 同款观感），键入文本保留在 *selected。
-func comboboxCore(selected *string, options []string, opts []ControlOption) ui.Element {
+// comboboxCore Combobox / Autocomplete 的自绘实现：ui.ComboboxBase 触发器输入框 +
+// 候选面板（Select 同款观感），键入文本保留在 selected；optionsFn 在 For 的绑定中
+// 读取（可随输入信号动态给出候选）。
+func comboboxCore(selected *ui.Signal[string], optionsFn func() []string, opts []ControlOption) ui.Element {
 	c := ui.Current()
 	cfg := &controlConfig{}
 	applyOptions(cfg, opts)
 	t := c.Theme()
+	size := cfg.controlSize()
 
-	before := *selected
-	var cb ui.ComboboxParts
+	// 记录上一次值：候选被点选 / 回车选中时，值已由 ComboboxBase 写回 selected，
+	// 但只有与上一次值不同才触发 OnChange（与键入的自由文本、程序写值区分）。
+	committed := selected.Peek()
+	if cfg.onChg != nil {
+		ui.Watch(selected.Get, func(v, _ string) { committed = v })
+	}
+
 	// 触发器外框与 Select / TextInput 同款：内层输入在闭包内创建并去掉自带的
 	// 边框 / 内边距 / 圆角，外框统一描边（与 SelectSearch 同一结构），
 	// 右端可放 allowClear 的清除按钮。
-	// TODO(mygo 1.0): .Height(internal.ControlHeight(t, cfg.controlSize())) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Height(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-	// TODO(mygo 1.0): .Padding(internal.InputPaddingX(t, cfg.controlSize())) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Padding(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-	// TODO(mygo 1.0): .Gap(t.Space(1)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-	frame := ui.Row().Style(style.Width(style.Fill), style.Height(internal.ControlHeight(t, cfg.controlSize())), style.Padding(0, internal.InputPaddingX(t, cfg.controlSize())), style.Radius(t.Radius), style.Background(style.Palette.
-		Surface), style.Align(style.Center), style.Gap(t.Space(1)))
-	joinRadius(frame, t.Radius)
+	frame := inputFrame(t, cfg)
+	// FocusWithin 状态描边 + 光环：输入聚焦时由引擎就地切换（v2 不再轮询 Focused）。
+	inputFocusRing(frame, t, cfg)
+	var cb *ui.ComboboxParts
 	frame.Children(func() {
 		// 包一层 Box：避免与上一页同位置的 TextArea 节点复用编辑器状态（同 TextInput）。
-		ui.Box().Style(style.Grow(1)).Children(func() {
+		ui.Box().Style(s.Grow(1)).Children(func() {
 			// ComboboxBase 必须在闭包内创建：构造时即把输入节点挂到当前父容器。
 			cb = ui.ComboboxBase(selected)
-			// TODO(mygo 1.0): .Background is an attribute now: put s.Background(…) in the element's Style, given a signal or a function of the state
-			// TODO(mygo 1.0): .Grow is an attribute now: put s.Grow(…) in the element's Style, given a signal or a function of the state
-			// TODO(mygo 1.0): .Radius is an attribute now: put s.Radius(…) in the element's Style, given a signal or a function of the state
-			// TODO(mygo 1.0): .Padding is an attribute now: put s.Padding(…) in the element's Style, given a signal or a function of the state
-			// TODO(mygo 1.0): .Border is an attribute now: put s.BorderWidth(…), s.BorderColor(…) in the element's Style, given a signal or a function of the state
-			// TODO(mygo 1.0): .FontSize is an attribute now: put s.FontSize(…) in the element's Style, given a signal or a function of the state
-			// TODO(mygo 1.0): .PlaceholderColor is an attribute now: put s.PlaceholderColor(…) in the element's Style, given a signal or a function of the state
-			cb.Input.
-				Placeholder(cfg.placeholder()).
-				PlaceholderColor(internal.PlaceholderColor(t)).
-				FontSize(internal.ControlFont(t, cfg.controlSize())).
-				Border(0, style.Transparent).Padding(0).Radius(0).Grow(1).
-				Background(style.Palette.Surface)
+			inp := cb.Input
+			inp.Placeholder(cfg.placeholder())
 			if cfg.label != "" {
-				cb.Input.Label(cfg.label)
+				inp.Label(cfg.label)
 			}
 			if cfg.disabled {
 				// 关闭 MyGo 的 50% 自动淡出：antd 禁用态靠 colorBgContainerDisabled /
 				// colorTextDisabled / colorBorder 表达，不整体变淡（此前 #F5F5F5 /
 				// #D9D9D9 被洗成 #FAFAFA / #EAEAEA，与并排的禁用 Select 不一致）。
-				cb.Input.Disabled(true).DimDisabled(false)
-				// TODO(mygo 1.0): .TextColor is an attribute now: put s.TextColor(…) in the element's Style, given a signal or a function of the state
-				// TODO(mygo 1.0): .Background is an attribute now: put s.Background(…) in the element's Style, given a signal or a function of the state
-				cb.Input.Background(internal.FillDisabled(t)).TextColor(internal.TextDisabled(t))
+				inp.Disabled(true).DimDisabled(false)
 			}
+			if cfg.onSub != nil {
+				inp.OnSubmit(cfg.onSub)
+			}
+			attrs := []s.Attr{
+				s.Grow(1), s.Padding(0), s.Radius(0), s.BorderWidth(0),
+				s.Background(s.Palette.Surface),
+				s.FontSize(internal.ControlFont(t, size)),
+				s.PlaceholderColor(internal.PlaceholderColor(t)), // antd 占位 colorTextPlaceholder
+				s.TextColor(s.Palette.Text),
+			}
+			if cfg.disabled {
+				attrs = append(attrs,
+					s.Background(internal.FillDisabled(t)),
+					s.TextColor(internal.TextDisabled(t)),
+				)
+			}
+			inp.Style(attrs...)
 		})
-		if cfg.disabled {
-			// TODO(mygo 1.0): .Background is an attribute now: put s.Background(…) in the element's Style, given a signal or a function of the state
-			frame.Background(internal.FillDisabled(t))
+		// 清除按钮（antd allowClear）：有内容即出现，点击清空输入并触发 OnChange。
+		if cfg.allowClear {
+			ui.Show(func() bool {
+				return selected.Get() != "" && !cfg.disabled && selectClearVisible(frame)
+			}, func() {
+				clearControl(t, func() {
+					if selected.Peek() == "" {
+						return
+					}
+					selected.Set("")
+					committed = ""
+					if cfg.onChg != nil {
+						cfg.onChg()
+					}
+				})
+			})
 		}
-		// TODO(mygo 1.0): .Border is an attribute now: put s.BorderWidth(…), s.BorderColor(…) in the element's Style, given a signal or a function of the state
-		frame.Border(1, controlBorder(t, cfg))
-		if !cfg.disabled {
-			// TODO(mygo 1.0): Hovered() is gone: style the hover with s.Hover(…), or follow it with .OnHover(func(in bool) { … })
-			switch {
-			case cb.Input.Focused():
-				inputFocusRing(frame, t, cfg)
-			case cb.Input.Hovered():
-				// TODO(mygo 1.0): .Border is an attribute now: put s.BorderWidth(…), s.BorderColor(…) in the element's Style, given a signal or a function of the state
-				frame.Border(1, inputStatusColor(t, controlStatus(cfg)))
-			case inputEffectiveStatus(cfg.inputStatus()) != "":
-				// TODO(mygo 1.0): .Border is an attribute now: put s.BorderWidth(…), s.BorderColor(…) in the element's Style, given a signal or a function of the state
-				frame.Border(1, inputStatusBase(t, cfg.inputStatus()))
-			}
-		}
-		// 清除按钮（antd allowClear）：有内容且悬停 / 聚焦 / 触屏上出现（与 Select 一致），
-		// 点击清空输入并触发 OnChange。
-		if cfg.allowClear && *selected != "" && !cfg.disabled && selectClearVisible(frame) {
-			clearControl(t, func() {
-				*selected = ""
-				if cfg.onChg != nil {
-					cfg.onChg()
+	})
+
+	// 候选面板与 Select 相同：8px 圆角、选项高随尺寸档、选中/悬停浅底。
+	cb.Popup(func(panel ui.Element) {
+		internal.PopupPanel(t, panel)
+		panel.Style(s.Padding(t.Space(1)))
+		ui.For(optionsFn, func(opt string) string { return opt }, func(opt string) {
+			o := opt
+			item := cb.Item(o).Label(o).Style(
+				s.Height(internal.ControlHeight(t, size)),
+				s.Padding(0, t.Space(2)),
+				s.Radius(t.Radius*0.67),
+				s.Align(s.Center),
+				s.Dynamic(func() s.Attr {
+					if selected.Get() == o {
+						// 已选：强调浅底（且已选优先于高亮）。
+						return s.Of(
+							s.Background(SelectionBg(t)),
+							s.Checked(s.Background(SelectionBg(t))),
+						)
+					}
+					// 高亮（指针悬停 / 方向键）= Checked 状态；悬停浅底。
+					return s.Of(s.Checked(s.Background(s.Palette.SurfaceHover)))
+				}),
+			)
+			item.Children(func() {
+				ui.Text(o).Style(
+					s.TextColor(s.Palette.Text), s.FontSize(internal.ControlFont(t, size)), s.SingleLine(true),
+				)
+			})
+			// 选中候选（点选或回车）时值已写回 selected；只有值真的变化才回调。
+			item.OnClick(func() {
+				if o != committed {
+					committed = o
+					if cfg.onChg != nil {
+						cfg.onChg()
+					}
 				}
 			})
-		}
+		})
 	})
-
-	// 候选面板与 Select 相同：8px 圆角、32px 选项、选中/悬停浅底。
-	cb.Popup(func(panel ui.Element) {
-		// TODO(mygo 1.0): .Shadow is an attribute now: put s.Shadow(s.BoxShadow{X, Y, Blur, Spread, Color}) in the element's Style, given a signal or a function of the state; an element's shadows, outer and inset, are one s.Shadow(first, more…), in their order
-		// TODO(mygo 1.0): .Border is an attribute now: put s.BorderWidth(…), s.BorderColor(…) in the element's Style, given a signal or a function of the state
-		// TODO(mygo 1.0): .Background is an attribute now: put s.Background(…) in the element's Style, given a signal or a function of the state
-		// TODO(mygo 1.0): .Radius is an attribute now: put s.Radius(…) in the element's Style, given a signal or a function of the state
-		// TODO(mygo 1.0): .Padding is an attribute now: put s.Padding(…) in the element's Style, given a signal or a function of the state
-		panel.Padding(t.Space(1)).
-			Radius(t.Radius+t.Space(0.5)).
-			Background(style.Palette.Surface).
-			Border(1, style.Palette.Border).
-			Shadow(0, 6, 16, 0, internal.PanelShadow(t))
-		for _, opt := range options {
-			item := cb.Item(opt).
-				Height(internal.ControlHeight(t, cfg.controlSize())).
-				Padding(0, t.Space(2)).
-				Radius(t.Radius * 0.67).
-				AlignItems(style.Center)
-			if opt == *selected {
-				item.Background(SelectionBg(t))
-			} else if item.Highlighted() {
-				item.Background(style.Palette.SurfaceHover)
-			}
-			item.Children(func() {
-				// TODO(mygo 1.0): .FontSize(internal.ControlFont(t, cfg.controlSize())) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.FontSize(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-				ui.Text(opt).Style(style.TextColor(style.Palette.Text), style.FontSize(internal.ControlFont(t, cfg.controlSize())), style.SingleLine(true))
-			})
-		}
-	})
-
-	// ComboboxBase 只报告 Chosen，需由调用方写回输入文本。Enter 未命中任何
-	// 候选时 Input 的 Submitted 仍为真（choose 路径会把它清零，二者互斥），
-	// 这里接通 OnSubmit（antd onPressEnter）——此前传给三个可键入下拉会被
-	// 静默忽略且无标注。
-	// TODO(mygo 1.0): Submitted() is gone: run the code in .OnSubmit(func() { … })
-	if chosen, ok := cb.Chosen(); ok {
-		*selected = chosen
-		if chosen != before && cfg.onChg != nil {
-			cfg.onChg()
-		}
-	} else if cfg.onSub != nil && cb.Input.Submitted() {
-		cfg.onSub()
-	}
 	return frame
 }
 
 // Autocomplete 自动补全（antd Autocomplete）：保留用户键入内容，同时给出
 // 候选建议；与 ant.Combobox 的差别是候选按输入过滤（包含即命中，不区分大小写）：
 //
-//	ant.Autocomplete(c, &app.city, []string{"北京", "上海", "广州"})
+//	ant.Autocomplete(city, []string{"北京", "上海", "广州"})
 //
 // 基于自绘的 Combobox 触发器与候选面板（与 Select 同款观感）；键入的
-// 自由文本保留在 *value，不限于候选之一。OnChange 只在候选被选中时触发，
-// 键入自由文本不触发；需要按输入动态给建议，请在每帧按 *value 重新计算
-// suggestions 切片。共享选项生效范围同 Combobox（含 Placeholder / AllowClear）。
-func Autocomplete(value *string, suggestions []string, opts ...ControlOption) ui.Element {
-	q := strings.ToLower(strings.TrimSpace(*value))
-	filtered := suggestions
-	if q != "" {
-		filtered = make([]string, 0, len(suggestions))
+// 自由文本保留在 value，不限于候选之一。OnChange 只在候选被选中时触发，
+// 键入自由文本不触发；suggestions 是控件创建时的候选切片，过滤在绑定中按
+// 键入信号实时进行（需要候选随其它状态变化时，把控件放进 ui.Dynamic 重建）。
+// 共享选项生效范围同 Combobox（含 Placeholder / AllowClear）。
+func Autocomplete(value *ui.Signal[string], suggestions []string, opts ...ControlOption) ui.Element {
+	filtered := func() []string {
+		q := strings.ToLower(strings.TrimSpace(value.Get()))
+		if q == "" {
+			return suggestions
+		}
+		out := make([]string, 0, len(suggestions))
 		for _, s := range suggestions {
 			if strings.Contains(strings.ToLower(s), q) {
-				filtered = append(filtered, s)
+				out = append(out, s)
 			}
 		}
+		return out
 	}
 	return comboboxCore(value, filtered, opts)
 }

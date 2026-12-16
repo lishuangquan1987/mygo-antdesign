@@ -44,8 +44,6 @@ func Empty(opts ...EmptyOption) ui.Element {
 	}
 	t := c.Theme()
 
-	// TODO(mygo 1.0): .Padding(t.Space(6)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Padding(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-	// TODO(mygo 1.0): .Gap(t.Space(2)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 	el := ui.Column().Style(style.Width(style.Fill), style.Padding(t.Space(6), t.Space(4)), style.Align(style.Center), style.Gap(t.Space(2)))
 	el.Children(func() {
 		if cfg.image != nil {
@@ -56,10 +54,7 @@ func Empty(opts ...EmptyOption) ui.Element {
 		}
 		// antd：描述 14px colorTextDescription。
 		ui.Text(cfg.description).Style(style.TextColor(internal.TextTertiary(t)), style.FontSize(t.FontSize))
-		// TODO(mygo 1.0): this if runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
 		if cfg.footer != nil {
-			// TODO(mygo 1.0): .Gap(t.Space(2)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-			// TODO(mygo 1.0): .Padding(t.Space(2)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Padding(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 			row := ui.Row().Style(style.Gap(t.Space(2)), style.Padding(t.Space(2), 0, 0, 0))
 			row.Children(cfg.footer)
 		}
@@ -114,22 +109,15 @@ func Result(status Status, title string, opts ...ResultOption) ui.Element {
 		tip, color = InfoCircle, style.Palette.Warning
 	}
 
-	// TODO(mygo 1.0): .Padding(t.Space(8)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Padding(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-	// TODO(mygo 1.0): .Gap(t.Space(2)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 	el := ui.Column().Style(style.Width(style.Fill), style.Padding(t.Space(8), t.Space(4)), style.Align(style.Center), style.Gap(t.Space(2)))
 	el.Children(func() {
 		// antd Result：72px 实心语义色圆 + 白色字形（CheckCircleFilled 观感），
 		// 标题 24px 常规字重，副标题 14px colorTextDescription，操作区上留 24px。
-		// TODO(mygo 1.0): .Size(t.Space(18)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Width(func() … {…}), s.Height(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-		// TODO(mygo 1.0): .Radius(t.Space(9)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Radius(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-		// TODO(mygo 1.0): .Margin(t.Space(4)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Margin(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 		holder := ui.Box().Style(style.Width(t.Space(18)), style.Height(t.Space(18)), style.Radius(t.Space(9)), style.Background(color), style.Margin(0, 0, t.Space(4), 0), style.Align(style.Center), style.Justify(style.Center))
 		holder.Children(func() {
-			// TODO(mygo 1.0): this switch runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
 			switch status {
 			case StatusWarning:
 				// 感叹号（ExclamationCircleFilled）：白色竖条 + 圆点。
-				// TODO(mygo 1.0): .Size(t.Space(10)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Width(func() … {…}), s.Height(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 				g := ui.Box().Style(style.Width(t.Space(10)), style.Height(t.Space(10)))
 				g.Draw(func(p *ui.Painter, r ui.Rect) {
 					w := r.W * 0.14
@@ -139,7 +127,6 @@ func Result(status Status, title string, opts ...ResultOption) ui.Element {
 				g.Children(func() {})
 			case StatusInfo:
 				// 信息（InfoCircleFilled）：白色「i」。
-				// TODO(mygo 1.0): .Size(t.Space(10)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Width(func() … {…}), s.Height(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 				g := ui.Box().Style(style.Width(t.Space(10)), style.Height(t.Space(10)))
 				g.Draw(func(p *ui.Painter, r ui.Rect) {
 					w := r.W * 0.14
@@ -156,8 +143,6 @@ func Result(status Status, title string, opts ...ResultOption) ui.Element {
 			ui.Text(cfg.subTitle).Style(style.TextColor(internal.TextTertiary(t)), style.FontSize(t.FontSize), style.SingleLine(true))
 		}
 		if cfg.extra != nil {
-			// TODO(mygo 1.0): .Gap(t.Space(2)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-			// TODO(mygo 1.0): .Padding(t.Space(6)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Padding(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 			row := ui.Row().Style(style.Gap(t.Space(2)), style.Padding(t.Space(6), 0, 0, 0)) // antd extra：margin 24px 0 0
 			row.Children(cfg.extra)
 		}
@@ -212,7 +197,6 @@ func Skeleton(opts ...SkeletonOption) ui.Element {
 	barPct := func(pct float32) {
 		row := ui.Row().Style(style.Width(style.Fill))
 		row.Children(func() {
-			// TODO(mygo 1.0): .Height(t.Space(4)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Height(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 			b := ui.Box().Style(style.Height(t.Space(4)), style.Grow(pct), style.Radius(t.Radius*0.5), style.Background(fill))
 			b.Children(func() {})
 			if pct < 100 {
@@ -220,35 +204,37 @@ func Skeleton(opts ...SkeletonOption) ui.Element {
 			}
 		})
 	}
-	// TODO(mygo 1.0): .Gap(t.Space(3)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 	el := ui.Row().Style(style.Width(style.Fill), style.Gap(t.Space(3)), style.Align(style.Start))
 
-	// 呼吸动画：透明度在 0.4–1 之间往复（到达端点后翻转目标）。
+	// 呼吸动画：透明度在 0.4–1 之间往复。用 ui.NewSignal 保存当前目标，c.After
+	// 在到达端点后翻转目标；AnimateTo 跟随目标信号并由 LiveOpacity 在绘制时施加。
 	animate := cfg.active && !c.Preferences().ReduceMotion
-	// TODO(mygo 1.0): this if runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
 	if animate {
-		// TODO(mygo 1.0): ui.Local is gone: make the state in the component with ui.NewSignal, and clean up with ui.OnCleanup
-		target := ui.Local(el, "ant.skeleton.pulse.target", func() float32 { return 0.4 })
-		key := "ant.skeleton.pulse"
-		// TODO(mygo 1.0): Arrived is gone: read the animated value's Settled, or a timeline's Playing
-		if el.Arrived(key) {
-			// 到达当前端点后翻转：0.4 ↔ 1.0。
-			if *target < 0.7 {
-				*target = 1
+		target := ui.NewSignal(float32(0.4))
+		var cancel func()
+		var tick func()
+		tick = func() {
+			// 到达当前端点后翻转：0.4 ↔ 1.0（每次 1200ms，与 v1 一致）。
+			if target.Peek() < 0.7 {
+				target.Set(1)
 			} else {
-				*target = 0.4
+				target.Set(0.4)
 			}
+			cancel = c.After(1200*time.Millisecond, tick)
 		}
-		// TODO(mygo 1.0): animations keyed on an element are gone: make an animated value once (ui.AnimateTo, ui.Spring) or animate the element's style with ui.Animate(…)
-		op := el.AnimateTo(key, *target, ui.Animation{Duration: 1200 * time.Millisecond, Ease: ui.EaseInOut, NonMotion: true})
-		// TODO(mygo 1.0): .Opacity is an attribute now: put s.Opacity(…) in the element's Style, given a signal or a function of the state
+		cancel = c.After(1200*time.Millisecond, tick)
+		ui.OnCleanup(func() {
+			if cancel != nil {
+				cancel()
+				cancel = nil
+			}
+		})
+		op := ui.AnimateTo(func() float32 { return target.Get() }, ui.Animation{Duration: 1200 * time.Millisecond, Ease: ui.EaseInOut, NonMotion: true})
 		el.Style(ui.LiveOpacity(op))
 	}
 
 	el.Children(func() {
 		if cfg.avatar {
-			// TODO(mygo 1.0): .Size(t.Space(10)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Width(func() … {…}), s.Height(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-			// TODO(mygo 1.0): .Radius(t.Space(5)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Radius(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 			av := ui.Box().Style(style.Width(t.Space(10)), style.Height(t.Space(10)), style.Radius(t.Space(5)), style.Background(fill))
 			av.Children(func() {})
 		}
@@ -257,7 +243,6 @@ func Skeleton(opts ...SkeletonOption) ui.Element {
 		if cfg.avatar {
 			bodyGap = t.Space(7)
 		}
-		// TODO(mygo 1.0): .Gap(bodyGap) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 		body := ui.Column().Style(style.Gap(bodyGap), style.Grow(1), style.Align(style.Start))
 		body.Children(func() {
 			if cfg.title {
@@ -280,7 +265,6 @@ func Skeleton(opts ...SkeletonOption) ui.Element {
 					}
 					barPct(lastPct)
 				} else {
-					// TODO(mygo 1.0): .Height(t.Space(4)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Height(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 					line := ui.Box().Style(style.Height(t.Space(4)), style.Width(style.Fill), style.Radius(t.Radius*0.5), style.Background(fill))
 					line.Children(func() {})
 				}
@@ -362,12 +346,10 @@ func Statistic(title string, value float64, opts ...StatisticOption) ui.Element 
 	}
 	t := c.Theme()
 
-	// TODO(mygo 1.0): .Gap(t.Space(1)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 	el := ui.Column().Style(style.Gap(t.Space(1)))
 	el.Children(func() {
 		// antd Statistic：标题 14px colorTextDescription；内容 24px/600；前后缀 colorText。
 		ui.Text(title).Style(style.TextColor(internal.TextTertiary(t)), style.FontSize(t.FontSize))
-		// TODO(mygo 1.0): .Gap(t.Space(1)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 		row := ui.Row().Style(style.Align(style.Center), style.Gap(t.Space(1)))
 		row.Children(func() {
 			if cfg.prefix != "" {
@@ -435,7 +417,6 @@ func descriptionsLabel(label string, t *ui.Theme, bordered bool) ui.Element {
 	if bordered {
 		col = t.TextMuted
 	}
-	// TODO(mygo 1.0): .FontSize(t.FontSize) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.FontSize(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 	return ui.Textf("%s:", label).Style(style.TextColor(col), style.FontSize(t.FontSize))
 }
 
@@ -458,19 +439,15 @@ func Descriptions(items []DescriptionItem, opts ...DescriptionsOption) ui.Elemen
 	}
 	t := c.Theme()
 
-	// TODO(mygo 1.0): .Gap(t.Space(2)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 	el := ui.Column().Style(style.Width(style.Fill), style.Gap(t.Space(2)))
 	el.Children(func() {
 		if cfg.title != "" {
 			ui.Text(cfg.title).Style(style.FontSize(internal.Rem(t, 1.14)), style.FontWeight(600), style.TextColor(style.Palette.Text))
 		}
-		// TODO(mygo 1.0): .Columns(cfg.columns) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Columns(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-		// TODO(mygo 1.0): .Gap(t.Space(2)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 		grid := ui.Box().Style(style.Columns(style.Repeat(cfg.columns, style.Fr(1))), style.Gap(t.Space(2)), style.Width(style.Fill))
 		if cfg.bordered {
 			// antd 带边框描述列表：外框 + 内部网格线（单元格右/下边线，
 			// 首行与最左列的线由外框补齐），标签列浅灰底。
-			// TODO(mygo 1.0): .Columns(cfg.columns) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Columns(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 			grid = ui.Box().Style(style.Columns(style.Repeat(cfg.columns, style.Fr(1))), style.Gap(0), style.Width(style.Fill), style.Radius(internal.ControlRadius(t, Large)), style.BorderWidth(1), style.BorderColor(internal.SplitColor(t)), style.Background(style.Palette.
 				Surface))
 		}
@@ -480,13 +457,10 @@ func Descriptions(items []DescriptionItem, opts ...DescriptionsOption) ui.Elemen
 					cell := ui.Row().Style(style.Width(style.Fill), style.Align(style.Stretch))
 					cell.Children(func() {
 						// 标签列最小 72px、随内容增宽（antd 标签列宽随内容）：内边距 8px 16px。
-						// TODO(mygo 1.0): .MinWidth(t.Space(18)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.MinWidth(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-						// TODO(mygo 1.0): .Padding(t.Space(4)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Padding(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 						label := ui.Box().Style(style.MinWidth(t.Space(18)), style.NoShrink(true), style.Padding(t.Space(4), t.Space(6)), style.Background(internal.FillAlter(t)), style.BorderWidth(1), style.BorderWidth(0, 1, 1, 0), style.BorderColor(internal.SplitColor(t)))
 						label.Children(func() {
 							descriptionsLabel(it.Label, t, cfg.bordered)
 						})
-						// TODO(mygo 1.0): .Padding(t.Space(4)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Padding(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 						val := ui.Box().Style(style.Grow(1), style.Padding(t.Space(4), t.Space(6)), style.BorderWidth(1), style.BorderWidth(0, 1, 1, 0), style.BorderColor(internal.SplitColor(t)))
 						val.Children(func() {
 							ui.Text(it.Value).Style(style.TextColor(style.Palette.Text), style.FontSize(t.FontSize))
@@ -496,7 +470,6 @@ func Descriptions(items []DescriptionItem, opts ...DescriptionsOption) ui.Elemen
 				}
 				// 默认水平布局（antd layout="horizontal"）：标签与值同一行，标签
 				// colorTextTertiary；上下堆叠是需显式开启的 vertical，这里不提供。
-				// TODO(mygo 1.0): .Gap(t.Space(2)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 				cell := ui.Row().Style(style.Gap(t.Space(2)), style.Align(style.Center))
 				cell.Children(func() {
 					descriptionsLabel(it.Label, t, cfg.bordered).Style(style.SingleLine(true))
@@ -581,11 +554,9 @@ func Timeline(items []TimelineItem, opts ...TimelineOption) ui.Element {
 	el := ui.Column().Style(style.Width(style.Fill))
 	el.Children(func() {
 		for i, it := range items {
-			// TODO(mygo 1.0): .Gap(t.Space(2)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 			row := ui.Row().Style(style.Width(style.Fill), style.Align(style.Stretch), style.Gap(t.Space(2)))
 			row.Children(func() {
 				// 左列：节点 + 向下连接线（最后一项不画线）。
-				// TODO(mygo 1.0): .Width(t.Space(3)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Width(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 				rail := ui.Column().Style(style.Width(t.Space(3)), style.Align(style.Center))
 				rail.Children(func() {
 					// antd 6：Timeline 是 type="dot" 的 Steps 且 current 指向最后一项，
@@ -594,21 +565,15 @@ func Timeline(items []TimelineItem, opts ...TimelineOption) ui.Element {
 					if dotColor == "" {
 						dotColor = TimelineDefault
 					}
-					// TODO(mygo 1.0): .Size(t.Space(2.5)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Width(func() … {…}), s.Height(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-					// TODO(mygo 1.0): .Radius(t.Space(1.25)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Radius(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-					// TODO(mygo 1.0): .Border(timelineDotColor(t, dotColor)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.BorderWidth(func() … {…}), s.BorderColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 					dot := ui.Box().Style(style.Width(t.Space(2.5)), style.Height(t.Space(2.5)), style.Radius(t.Space(1.25)), style.Background(style.Palette.
 						Surface), style.BorderWidth(2), style.BorderColor(timelineDotColor(t, dotColor)))
 					dot.Children(func() {})
 					if i < len(items)-1 || cfg.pending != "" {
-						// TODO(mygo 1.0): .Width(tail) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Width(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 						line := ui.Box().Style(style.Width(tail), style.Grow(1), style.Background(internal.SplitColor(t)))
 						line.Children(func() {})
 					}
 				})
 				// 右列：标题（colorText）与描述（colorTextDescription）。
-				// TODO(mygo 1.0): .Gap(t.Space(1)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-				// TODO(mygo 1.0): .Padding(t.Space(5)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Padding(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 				body := ui.Column().Style(style.Gap(t.Space(1)), style.Grow(1), style.Padding(0, 0, t.Space(5), t.Space(3)))
 				body.Children(func() {
 					ui.Text(it.Title).Style(style.TextColor(style.Palette.Text), style.FontSize(t.FontSize))
@@ -620,14 +585,10 @@ func Timeline(items []TimelineItem, opts ...TimelineOption) ui.Element {
 		}
 		// 待办节点：白底灰描边空心点 + 描述色文字（antd pending）。
 		if cfg.pending != "" {
-			// TODO(mygo 1.0): .Gap(t.Space(2)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 			row := ui.Row().Style(style.Width(style.Fill), style.Align(style.Start), style.Gap(t.Space(2)))
 			row.Children(func() {
-				// TODO(mygo 1.0): .Width(t.Space(3)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Width(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 				rail := ui.Column().Style(style.Width(t.Space(3)), style.Align(style.Center))
 				rail.Children(func() {
-					// TODO(mygo 1.0): .Size(t.Space(2.5)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Width(func() … {…}), s.Height(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-					// TODO(mygo 1.0): .Radius(t.Space(1.25)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Radius(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 					dot := ui.Box().Style(style.Width(t.Space(2.5)), style.Height(t.Space(2.5)), style.Radius(t.Space(1.25)), style.BorderWidth(2), style.BorderColor(internal.PlaceholderColor(t)), style.Background(style.Palette.
 						Surface))
 					dot.Children(func() {})

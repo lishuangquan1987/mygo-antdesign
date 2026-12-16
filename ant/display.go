@@ -84,35 +84,26 @@ func Tag(text string, opts ...TagOption) ui.Element {
 	}
 
 	// Row：文字与关闭按钮横向排列（ui.Box 是纵向容器，会把关闭按钮堆到下一行）。
-	// TODO(mygo 1.0): .Height(t.Space(5.5)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Height(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-	// TODO(mygo 1.0): .Padding(t.Space(1.5)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Padding(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-	// TODO(mygo 1.0): .Background(pal.Bg) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Background(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-	// TODO(mygo 1.0): .Border(pal.Border) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.BorderWidth(func() … {…}), s.BorderColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 	el := ui.Row().Style(style.Height(t.Space(5.5)), style.AlignSelf(style.Start), style.Padding(0, t.Space(1.5)), style.Radius(internal.ControlRadius(t, Small)), style.Background(pal.Bg), style.BorderWidth(1), style.BorderColor(pal.Border))
 	el.Children(func() {
-		// TODO(mygo 1.0): .TextColor(pal.Fg) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 		ui.Text(text).Style(style.TextColor(pal.Fg), style.FontSize(internal.FontText(t, 0.86)), style.SingleLine(true))
 		if cfg.closable {
-			// TODO(mygo 1.0): .Size(t.Space(4)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Width(func() … {…}), s.Height(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-			// TODO(mygo 1.0): .Radius(t.Space(2)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Radius(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-			// TODO(mygo 1.0): .MarginStart(t.Space(1)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.MarginStart(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-			x := ui.ButtonBase().Style(style.Width(t.Space(4)), style.Height(t.Space(4)), style.Radius(t.Space(2)), style.Align(style.Center), style.Justify(style.Center), style.MarginStart(t.Space(1))).Label(loc().Close)
-			// antd 关闭图标 colorIcon（0.45），悬停 colorTextHeading。
-			iconColor := internal.TextTertiary(t)
-			// TODO(mygo 1.0): Hovered() is gone: style the hover with s.Hover(…), or follow it with .OnHover(func(in bool) { … })
-			if cfg.custom != nil {
-				// 实底标签上的关闭图标跟随白字（antd .ant-tag-has-color .ant-tag-close-icon）。
-				iconColor = white
-			} else if x.Hovered() {
-				iconColor = style.Palette.Text
-			}
+			// Group + GroupHover 让关闭按钮悬停时图标转正文色（无需每帧轮询）。
+			x := ui.ButtonBase().Style(style.Width(t.Space(4)), style.Height(t.Space(4)), style.Radius(t.Space(2)), style.Align(style.Center), style.Justify(style.Center), style.MarginStart(t.Space(1))).Group().Label(loc().Close)
 			x.Children(func() {
-				Icon(Close, IconSizeDIP(t.Space(2.5)), IconColor(iconColor))
+				if cfg.custom != nil {
+					// 实底标签上的关闭图标跟随白字（antd .ant-tag-has-color .ant-tag-close-icon）。
+					Icon(Close, IconSizeDIP(t.Space(2.5)), IconColor(white))
+				} else {
+					// antd 关闭图标 colorIcon（0.45），悬停 colorTextHeading。
+					Icon(Close, IconSizeDIP(t.Space(2.5))).Style(style.TextColor(internal.TextTertiary(t)), style.GroupHover(style.TextColor(style.Palette.Text)))
+				}
 			})
-			// TODO(mygo 1.0): Clicked() is gone: run the code in .OnClick(func() { … })
-			if x.Clicked() && cfg.onClose != nil {
-				cfg.onClose()
-			}
+			x.OnClick(func() {
+				if cfg.onClose != nil {
+					cfg.onClose()
+				}
+			})
 		}
 	})
 	return el
@@ -233,6 +224,11 @@ func Badge(count int, fn func(), opts ...BadgeOption) ui.Element {
 		bw = badgeWidth(t, text, bh)
 	}
 	host := ui.Row().Style(style.Align(style.Start))
+	if count > 0 {
+		// 徽标伸到宿主布局框之外：宿主提到兄弟之上绘制（ZIndex），否则间距很小时
+		// 会被后绘制的相邻控件盖住（antd 徽标 z-index 高于同级内容）。
+		host.Style(style.ZIndex(1))
+	}
 	var anchor ui.Element
 	host.Children(func() {
 		anchor = ui.Row()
@@ -240,8 +236,6 @@ func Badge(count int, fn func(), opts ...BadgeOption) ui.Element {
 		if text != "" {
 			// 透明文本节点：徽标本体由 DrawOver 绘制（见下），不在文本树里；
 			// 这里补一个绝对定位（不占布局）的透明文本，供朗读与测试按文字定位。
-			// TODO(mygo 1.0): .Top(-bh / 2) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Top(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-			// TODO(mygo 1.0): .Right(-bw / 2) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Right(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 			ui.Text(text).Style(style.Position(style.Absolute), style.Top(-bh/2), style.Right(-bw/2), style.FontSize(internal.FontText(t, 0.86)), style.TextColor(style.Transparent), style.SingleLine(true))
 		}
 	})
@@ -251,17 +245,14 @@ func Badge(count int, fn func(), opts ...BadgeOption) ui.Element {
 		// ui.Overlay：Overlay 不随滚动容器裁剪——滚出视口的徽标会浮到粘性
 		// 页头上，还会被 AttachTo 的窗口边缘避让钳到视口边、叠在无关内容上。
 		font := internal.FontText(t, 0.86)
-		// TODO(mygo 1.0): c.MeasureText is gone: lay the text out with ui.ShapeText, or its spans with ui.ShapeRichText, and read its Width and Height
-		tw, th := c.MeasureText(1e9, ui.Span{Text: text, Style: style.FontSize(font)})
-		// 徽标伸到宿主布局框之外：宿主提到兄弟之上绘制（ZIndex），否则间距很小时
-		// 会被后绘制的相邻控件盖住（antd 徽标 z-index 高于同级内容）。
-		// TODO(mygo 1.0): .ZIndex is an attribute now: put s.ZIndex(…) in the element's Style, given a signal or a function of the state
-		host.ZIndex(1)
+		// 用 ui.ShapeText 排版徽标文字，读取 Width / Height 用于居中。
+		layout := ui.ShapeText(text, style.FontSize(font), 1e9)
+		tw, th := layout.Width, layout.Height
 		anchor.DrawOver(func(p *ui.Painter, r ui.Rect) {
 			b := ui.Rect{X: r.X + r.W - bw/2, Y: r.Y - bh/2, W: bw, H: bh}
 			p.Fill(b, bg, bh/2)
 			p.Border(b, style.Palette.Surface, 1, bh/2)
-			p.Text(b.X+(bw-tw)/2, b.Y+(bh-th)/2, text, font, style.Palette.AccentText)
+			p.Text(layout, b.X+(bw-tw)/2, b.Y+(bh-th)/2, style.Palette.AccentText)
 		})
 	}
 	return host
@@ -269,9 +260,7 @@ func Badge(count int, fn func(), opts ...BadgeOption) ui.Element {
 
 // badgeWidth 徽标宽度：文字宽 + 左右各 8px 内边距，不小于高度（圆形）。
 func badgeWidth(t *ui.Theme, text string, h float32) float32 {
-	c := ui.Current()
-	// TODO(mygo 1.0): c.MeasureText is gone: lay the text out with ui.ShapeText, or its spans with ui.ShapeRichText, and read its Width and Height
-	tw, _ := c.MeasureText(1e9, ui.Span{Text: text, Style: style.FontSize(internal.FontText(t, 0.86))})
+	tw := ui.ShapeText(text, style.FontSize(internal.FontText(t, 0.86)), 1e9).Width
 	w := tw + t.Space(2)*2
 	if w < h {
 		w = h
@@ -299,7 +288,7 @@ func BadgeDot(fn func(), opts ...BadgeOption) ui.Element {
 		fill = *cfg.color
 	}
 	host, anchor := badgeAnchor(fn)
-	host.ZIndex(1) // 红点伸到宿主布局框之外：在兄弟之上绘制（同 Badge）
+	host.Style(style.ZIndex(1)) // 红点伸到宿主布局框之外：在兄弟之上绘制（同 Badge）
 	d := t.Space(1.5)
 	anchor.DrawOver(func(p *ui.Painter, r ui.Rect) {
 		b := ui.Rect{X: r.X + r.W - d/2, Y: r.Y - d/2, W: d, H: d}
@@ -346,12 +335,8 @@ func BadgeStatus(kind BadgeStatusKind, text string) ui.Element {
 	c := ui.Current()
 	t := c.Theme()
 	// 圆点与文字的间距为 marginXS = 8px（antd .ant-badge-status-text）。
-	// TODO(mygo 1.0): .Gap(t.Space(2)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 	row := ui.Row().Style(style.Gap(t.Space(2)), style.Align(style.Center))
 	row.Children(func() {
-		// TODO(mygo 1.0): .Size(t.Space(1.5)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Width(func() … {…}), s.Height(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-		// TODO(mygo 1.0): .Radius(t.Space(0.75)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Radius(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-		// TODO(mygo 1.0): .Background(badgeStatusColor(t, kind)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Background(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 		dot := ui.Box().Style(style.Width(t.Space(1.5)), style.Height(t.Space(1.5)), style.Radius(t.Space(0.75)), style.Background(badgeStatusColor(t, kind)))
 		dot.Children(func() {})
 		ui.Text(text).Style(style.TextColor(style.Palette.Text), style.FontSize(t.FontSize), style.SingleLine(true))
@@ -417,19 +402,13 @@ func avatarBuild(name string, img *ui.Bitmap, cfg *avatarConfig) ui.Element {
 	// 不设 AlignSelf(Start)：它会覆盖父容器的交叉轴对齐（Row 的 AlignItems(Center)
 	// 对头像失效，不同尺寸并排时顶边对齐）；antd Avatar 在 flex 行里随 align-items
 	// 居中。Box 的宽高已显式给定，Column 的交叉轴拉伸不会把它拉宽。
-	// TODO(mygo 1.0): .Size(size) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Width(func() … {…}), s.Height(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-	// TODO(mygo 1.0): .Radius(radius) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Radius(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-	// TODO(mygo 1.0): .Background(bg) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Background(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 	el := ui.Box().Style(style.Width(size), style.Height(size), style.Align(style.Center), style.Justify(style.Center), style.Radius(radius), style.Background(bg), style.Overflow(style.Clip))
 	font := t.FontSize
 	if cfg.size == internal.SizeLarge {
 		font = internal.ControlFont(t, internal.SizeLarge)
 	}
 	el.Children(func() {
-		// TODO(mygo 1.0): this if runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
 		if img != nil {
-			// TODO(mygo 1.0): .Width(size) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Width(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-			// TODO(mygo 1.0): .Height(size) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Height(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 			ui.Image(img).Style(style.Width(size), style.Height(size))
 			return
 		}
@@ -458,17 +437,24 @@ func Card(title string, body func(), opts ...CardOption) ui.Element {
 	}
 	t := c.Theme()
 
-	el := ui.Column().Style(style.Width(style.Fill), style.Radius(internal.ControlRadius(t, Large)), style.Background(style.Palette.
-		Surface))
+	elStyle := []style.Attr{
+		style.Width(style.Fill),
+		style.Radius(internal.ControlRadius(t, Large)),
+		style.Background(style.Palette.Surface),
+	}
 	if cfg.bordered {
-		// TODO(mygo 1.0): .Border is an attribute now: put s.BorderWidth(…), s.BorderColor(…) in the element's Style, given a signal or a function of the state
-		el.Border(1, internal.BorderSecondary(t)) // antd colorBorderSecondary
+		// antd colorBorderSecondary 描边。
+		elStyle = append(elStyle, style.BorderWidth(1), style.BorderColor(internal.BorderSecondary(t)))
 	}
-	// TODO(mygo 1.0): Hovered() is gone: style the hover with s.Hover(…), or follow it with .OnHover(func(in bool) { … })
-	if cfg.hoverable && el.Hovered() {
-		// TODO(mygo 1.0): .Shadow is an attribute now: put s.Shadow(s.BoxShadow{X, Y, Blur, Spread, Color}) in the element's Style, given a signal or a function of the state; an element's shadows, outer and inset, are one s.Shadow(first, more…), in their order
-		el.Shadow(0, t.Space(1.5), t.Space(3), 0, style.Palette.Text.Alpha(0.12))
+	if cfg.hoverable {
+		// 悬停时抬起阴影：从「无阴影」到该阴影由状态样式完成，不再轮询 Hovered()。
+		elStyle = append(elStyle, style.Hover(style.Shadow(style.BoxShadow{
+			Y:     t.Space(1.5),
+			Blur:  t.Space(3),
+			Color: style.Palette.Text.Alpha(0.12),
+		})))
 	}
+	el := ui.Column().Style(elStyle...)
 	el.Children(func() {
 		if title != "" || cfg.extra != nil {
 			// antd Card 头部：内边距 0 24px、min-height 56（小号 0 12px / 38），
@@ -478,19 +464,14 @@ func Card(title string, body func(), opts ...CardOption) ui.Element {
 			if cfg.size == Small {
 				headPadV, headPadH, headMinH = 0, t.Space(3), t.Space(9.5)
 			}
-			// TODO(mygo 1.0): .MinHeight(headMinH) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.MinHeight(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-			// TODO(mygo 1.0): .Padding(headPadH) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Padding(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 			head := ui.Row().Style(style.Width(style.Fill), style.MinHeight(headMinH), style.Padding(headPadV, headPadH), style.Justify(style.SpaceBetween), style.Align(style.Center))
 			head.Children(func() {
 				if title != "" {
-					titleEl := ui.Text(title).Style(style.FontWeight(600), style.TextColor(style.Palette.Text))
+					fontSize := internal.ControlFont(t, Large)
 					if cfg.size == Small {
-						// TODO(mygo 1.0): .FontSize is an attribute now: put s.FontSize(…) in the element's Style, given a signal or a function of the state
-						titleEl.FontSize(t.FontSize)
-					} else {
-						// TODO(mygo 1.0): .FontSize is an attribute now: put s.FontSize(…) in the element's Style, given a signal or a function of the state
-						titleEl.FontSize(internal.ControlFont(t, Large))
+						fontSize = t.FontSize
 					}
+					ui.Text(title).Style(style.FontWeight(600), style.TextColor(style.Palette.Text), style.FontSize(fontSize))
 				}
 				if cfg.extra != nil {
 					// 包一层居中的 Row：Button 自带 AlignSelf(Start)，直接放在头部
@@ -500,28 +481,20 @@ func Card(title string, body func(), opts ...CardOption) ui.Element {
 				}
 			})
 			// 头部与内容之间的一条分隔线。
-			line := ui.Box().Style(style.Width(style.Fill), style.Height(internal.LineWidth), style.BorderWidth(1), style.BorderColor(internal.BorderSecondary(t))) // 1px 分隔线（此前盒子 4px 高，头部多出 3px）
-			// TODO(mygo 1.0): .BorderWidth is an attribute now: put s.BorderWidth(…) in the element's Style, given a signal or a function of the state
-			line.BorderWidth(0, 0, 1, 0)
+			line := ui.Box().Style(style.Width(style.Fill), style.Height(internal.LineWidth), style.BorderWidth(0, 0, 1, 0), style.BorderColor(internal.BorderSecondary(t))) // 1px 分隔线（此前盒子 4px 高，头部多出 3px）
 			line.Children(func() {})
 		}
 		contentPad := t.Space(6)
 		if cfg.size == Small {
 			contentPad = t.Space(3) // antd 小号 Card 内容内边距 12px
 		}
-		// TODO(mygo 1.0): .Padding(contentPad) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Padding(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-		// TODO(mygo 1.0): .Gap(t.Space(2)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 		content := ui.Column().Style(style.Width(style.Fill), style.Padding(contentPad), style.Gap(t.Space(2)))
 		content.Children(body)
 		if cfg.actions != nil {
-			line := ui.Box().Style(style.Width(style.Fill), style.Height(internal.LineWidth), style.BorderWidth(1), style.BorderColor(internal.BorderSecondary(t))) // 1px 分隔线（此前盒子 4px 高，头部多出 3px）
-			// TODO(mygo 1.0): .BorderWidth is an attribute now: put s.BorderWidth(…) in the element's Style, given a signal or a function of the state
-			line.BorderWidth(1, 0, 0, 0)
+			line := ui.Box().Style(style.Width(style.Fill), style.Height(internal.LineWidth), style.BorderWidth(1, 0, 0, 0), style.BorderColor(internal.BorderSecondary(t))) // 1px 分隔线（此前盒子 4px 高，头部多出 3px）
 			line.Children(func() {})
 			// 底部操作栏：每项上下外边距 12px（antd actionsLiMargin），均分宽度，
 			// 相邻项之间一条 colorBorderSecondary 竖线（antd li 的 border-inline-start）。
-			// TODO(mygo 1.0): .Padding(t.Space(3)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Padding(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-			// TODO(mygo 1.0): .Gap(t.Space(2)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 			foot := ui.Row().Style(style.Width(style.Fill), style.Padding(t.Space(3), 0), style.Gap(t.Space(2)), style.Justify(style.SpaceAround), style.Align(style.Center)).
 				Dividers(style.Rule{Width: 1, Color: internal.BorderSecondary(t)})
 			foot.Children(cfg.actions)

@@ -1,7 +1,7 @@
 package ant
 
 import (
-	"github.com/egoist/mygo/style"
+	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 
 	"github.com/lishuangquan1987/mygo-antdesign/internal"
@@ -24,8 +24,8 @@ type dividerConfig struct {
 	variant dividerVariant
 	text    string
 	plain   bool
-	place   style.Alignment // 带文字时的文字位置（antd titlePlacement）
-	size    SizeKind        // 间距大小：small 8 / middle 16 / large 24（antd size）
+	place   s.Alignment // 带文字时的文字位置（antd titlePlacement）
+	size    SizeKind    // 间距大小：small 8 / middle 16 / large 24（antd size）
 }
 
 // DividerDashed 虚线分割线（antd dashed / variant="dashed"）。
@@ -48,13 +48,13 @@ func DividerText(s string) DividerOption { return func(c *dividerConfig) { c.tex
 func DividerPlain() DividerOption { return func(c *dividerConfig) { c.plain = true } }
 
 // DividerTextLeft 文字靠左（antd titlePlacement="start"，左侧短线占 5%）。
-func DividerTextLeft() DividerOption { return func(c *dividerConfig) { c.place = style.Start } }
+func DividerTextLeft() DividerOption { return func(c *dividerConfig) { c.place = s.Start } }
 
 // DividerTextCenter 文字居中（antd titlePlacement="center"，默认）。
-func DividerTextCenter() DividerOption { return func(c *dividerConfig) { c.place = style.Center } }
+func DividerTextCenter() DividerOption { return func(c *dividerConfig) { c.place = s.Center } }
 
 // DividerTextRight 文字靠右（antd titlePlacement="end"，右侧短线占 5%）。
-func DividerTextRight() DividerOption { return func(c *dividerConfig) { c.place = style.End } }
+func DividerTextRight() DividerOption { return func(c *dividerConfig) { c.place = s.End } }
 
 // DividerSize 设置水平分割线的上下间距（antd size）：Small 8 / Middle 16 /
 // Large 24（默认）。
@@ -84,7 +84,7 @@ func dividerMargin(t *ui.Theme, size SizeKind, withText bool) float32 {
 //	ant.Divider(c, ant.DividerDotted(), ant.DividerSize(ant.Small))
 func Divider(opts ...DividerOption) ui.Element {
 	c := ui.Current()
-	cfg := &dividerConfig{place: style.Center, size: Large}
+	cfg := &dividerConfig{place: s.Center, size: Large}
 	for _, o := range opts {
 		if o != nil {
 			o(cfg)
@@ -96,35 +96,28 @@ func Divider(opts ...DividerOption) ui.Element {
 	if cfg.text == "" {
 		// 纯线条：1px 线 + 上下外边距。
 		line := dividerRail(t, split, cfg.variant, false)
-		// TODO(mygo 1.0): .Margin is an attribute now: put s.Margin(…) in the element's Style, given a signal or a function of the state
-		// TODO(mygo 1.0): .FillWidth is an attribute now: put s.Width(s.Fill) in the element's Style, given a signal or a function of the state
-		line.FillWidth().Margin(dividerMargin(t, cfg.size, false), 0)
+		line.Style(s.Width(s.Fill), s.Margin(dividerMargin(t, cfg.size, false), 0))
 		return line
 	}
 
 	// 带文字：线 - 文字 - 线。文字左右各 1em 内边距（antd textPaddingInline），
 	// 靠左 / 靠右时近端线只占 5%（antd orientationMargin 0.05）。
-	font, weight, color := internal.Rem(t, 1.14), 500, style.Palette.Text
+	font, weight, color := internal.Rem(t, 1.14), 500, s.Palette.Text
 	if cfg.plain {
 		font, weight = t.FontSize, 400
 	}
-	// TODO(mygo 1.0): .Margin(dividerMargin(t, cfg.size, true)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Margin(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-	row := ui.Row().Style(style.Width(style.Fill), style.Align(style.Center), style.Margin(dividerMargin(t, cfg.size, true), 0))
+	row := ui.Row().Style(s.Width(s.Fill), s.Align(s.Center), s.Margin(dividerMargin(t, cfg.size, true), 0))
 	row.Children(func() {
 		left, right := float32(1), float32(1)
 		switch cfg.place {
-		case style.Start:
+		case s.Start:
 			left, right = 0.05, 0.95
-		case style.End:
+		case s.End:
 			left, right = 0.95, 0.05
 		}
-		l := dividerRail(t, split, cfg.variant, false)
-		// TODO(mygo 1.0): .Grow is an attribute now: put s.Grow(…) in the element's Style, given a signal or a function of the state
-		l.Grow(left)
-		ui.Text(cfg.text).Style(style.FontSize(font), style.FontWeight(style.Weight(weight)), style.TextColor(color), style.LineHeight(bodyLineHeight), style.Padding(0, font), style.NoShrink(true))
-		r := dividerRail(t, split, cfg.variant, false)
-		// TODO(mygo 1.0): .Grow is an attribute now: put s.Grow(…) in the element's Style, given a signal or a function of the state
-		r.Grow(right)
+		dividerRail(t, split, cfg.variant, false).Style(s.Grow(left))
+		ui.Text(cfg.text).Style(s.FontSize(font), s.FontWeight(s.Weight(weight)), s.TextColor(color), s.LineHeight(bodyLineHeight), s.Padding(0, font), s.NoShrink(true))
+		dividerRail(t, split, cfg.variant, false).Style(s.Grow(right))
 	})
 	return row
 }
@@ -145,21 +138,16 @@ func VerticalDivider(opts ...DividerOption) ui.Element {
 	}
 	t := c.Theme()
 	line := dividerRail(t, internal.SplitColor(t), cfg.variant, true)
-	// TODO(mygo 1.0): .Margin is an attribute now: put s.Margin(…) in the element's Style, given a signal or a function of the state
-	// TODO(mygo 1.0): .Shrink is an attribute now: put s.Shrink(…) in the element's Style, given a signal or a function of the state
-	// TODO(mygo 1.0): .AlignSelf is an attribute now: put s.AlignSelf(…) in the element's Style, given a signal or a function of the state
-	// TODO(mygo 1.0): .Height is an attribute now: put s.Height(…) in the element's Style, given a signal or a function of the state
-	line.Height(t.Rem(0.9)).AlignSelf(style.Center).Shrink(0).Margin(0, t.Space(2))
+	line.Style(s.Height(t.Rem(0.9)), s.AlignSelf(s.Center), s.NoShrink(true), s.Margin(0, t.Space(2)))
 	return line
 }
 
 // dividerRail 一条 1px 分割线（以 t.Space(0.25) 高 / 宽的盒子 + 单侧描边表达）：
 // 实线与虚线用描边，点线用 Draw 逐点绘制（MyGo 没有 dotted 描边样式）。
 // vertical 决定线的方向。
-func dividerRail(t *ui.Theme, color style.Color, variant dividerVariant, vertical bool) ui.Element {
+func dividerRail(t *ui.Theme, color s.Color, variant dividerVariant, vertical bool) ui.Element {
 	if vertical {
-		// TODO(mygo 1.0): .Width(t.Space(0.25)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Width(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-		line := ui.Box().Style(style.Width(t.Space(0.25)))
+		line := ui.Box().Style(s.Width(t.Space(0.25)))
 		switch variant {
 		case dividerDotted:
 			line.Draw(func(p *ui.Painter, r ui.Rect) {
@@ -168,19 +156,13 @@ func dividerRail(t *ui.Theme, color style.Color, variant dividerVariant, vertica
 				}
 			})
 		case dividerDashed:
-			// TODO(mygo 1.0): .BorderWidth is an attribute now: put s.BorderWidth(…) in the element's Style, given a signal or a function of the state
-			// TODO(mygo 1.0): .BorderStyle is an attribute now: put s.BorderStyle(…) in the element's Style, given a signal or a function of the state
-			// TODO(mygo 1.0): .Border is an attribute now: put s.BorderWidth(…), s.BorderColor(…) in the element's Style, given a signal or a function of the state
-			line.Border(1, color).BorderStyle(style.Dashed).BorderWidth(0, 1, 0, 0)
+			line.Style(s.BorderWidth(0, 1, 0, 0), s.BorderStyle(s.Dashed), s.BorderColor(color))
 		default:
-			// TODO(mygo 1.0): .BorderWidth is an attribute now: put s.BorderWidth(…) in the element's Style, given a signal or a function of the state
-			// TODO(mygo 1.0): .Border is an attribute now: put s.BorderWidth(…), s.BorderColor(…) in the element's Style, given a signal or a function of the state
-			line.Border(1, color).BorderWidth(0, 1, 0, 0)
+			line.Style(s.BorderWidth(0, 1, 0, 0), s.BorderColor(color))
 		}
 		return line
 	}
-	// TODO(mygo 1.0): .Height(t.Space(0.25)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Height(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-	line := ui.Box().Style(style.Height(t.Space(0.25)))
+	line := ui.Box().Style(s.Height(t.Space(0.25)))
 	switch variant {
 	case dividerDotted:
 		line.Draw(func(p *ui.Painter, r ui.Rect) {
@@ -189,14 +171,9 @@ func dividerRail(t *ui.Theme, color style.Color, variant dividerVariant, vertica
 			}
 		})
 	case dividerDashed:
-		// TODO(mygo 1.0): .BorderWidth is an attribute now: put s.BorderWidth(…) in the element's Style, given a signal or a function of the state
-		// TODO(mygo 1.0): .BorderStyle is an attribute now: put s.BorderStyle(…) in the element's Style, given a signal or a function of the state
-		// TODO(mygo 1.0): .Border is an attribute now: put s.BorderWidth(…), s.BorderColor(…) in the element's Style, given a signal or a function of the state
-		line.Border(1, color).BorderStyle(style.Dashed).BorderWidth(0, 0, 1, 0)
+		line.Style(s.BorderWidth(0, 0, 1, 0), s.BorderStyle(s.Dashed), s.BorderColor(color))
 	default:
-		// TODO(mygo 1.0): .BorderWidth is an attribute now: put s.BorderWidth(…) in the element's Style, given a signal or a function of the state
-		// TODO(mygo 1.0): .Border is an attribute now: put s.BorderWidth(…), s.BorderColor(…) in the element's Style, given a signal or a function of the state
-		line.Border(1, color).BorderWidth(0, 0, 1, 0)
+		line.Style(s.BorderWidth(0, 0, 1, 0), s.BorderColor(color))
 	}
 	return line
 }

@@ -51,18 +51,14 @@ func Icon(svgData string, opts ...IconOption) ui.Element {
 		size = 16
 	}
 	svg, ok := parseSVG(svgData)
-	// TODO(mygo 1.0): this if runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
 	if !ok {
 		return ui.Text("?").Style(style.FontSize(10))
 	}
-	// TODO(mygo 1.0): .Width(size) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Width(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-	// TODO(mygo 1.0): .Height(size) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Height(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-	el := ui.Image(svg).Style(style.Width(size), style.Height(size))
+	attrs := []style.Attr{style.Width(size), style.Height(size)}
 	if cfg.color != nil {
-		// TODO(mygo 1.0): .TextColor is an attribute now: put s.TextColor(…) in the element's Style, given a signal or a function of the state
-		el.TextColor(*cfg.color)
+		attrs = append(attrs, style.TextColor(*cfg.color))
 	}
-	return el
+	return ui.Image(svg).Style(attrs...)
 }
 
 // IconOption 定制图标。

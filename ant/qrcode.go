@@ -39,17 +39,13 @@ func QRCode(content string, opts ...QRCodeOption) ui.Element {
 	}
 	t := c.Theme()
 
-	// TODO(mygo 1.0): .Padding(t.Space(3)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Padding(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 	panel := ui.Box().Style(s.Padding(t.Space(3), t.Space(3)), s.Radius(internal.ControlRadius(t, Large)), s.Background(white), s.BorderWidth(1), s.BorderColor(internal.SplitColor(t)))
 	panel.Children(func() {
 		if content == "" {
 			ui.Text(loc().QRCodeEmpty).Style(s.TextColor(black.Alpha(0.45)))
 			return
 		}
-		// TODO(mygo 1.0): this if runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
 		if bmp := qrBitmap(content, cfg.size); bmp != nil {
-			// TODO(mygo 1.0): .Width(cfg.size) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Width(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-			// TODO(mygo 1.0): .Height(cfg.size) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Height(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 			ui.Image(bmp).Style(s.Width(cfg.size), s.Height(cfg.size))
 			return
 		}

@@ -9,24 +9,24 @@ import (
 	"github.com/lishuangquan1987/mygo-antdesign/internal"
 )
 
-// DateInput 日期选择框（antd DatePicker）。date 由调用方持有（即时模式），
+// DateInput 日期选择框（antd DatePicker）。date 由调用方以信号持有（v2）：
 // 选项复用 ControlOption（Size / Disabled / OnChange / AriaLabel / Invalid 与
 // Warning 生效；Loading / Placeholder / AllowClear / InputReadOnly / OnSubmit
 // 对原生自绘的日期框暂不生效——原生弹层不受 ReadOnly 拦截、Enter 不产生
 // Submitted，占位文字由原生按日期格式绘制）：
 //
-//	var birthday time.Time
-//	ant.DateInput(c, &birthday, ant.OnChange(app.validate))
-func DateInput(date *time.Time, opts ...ControlOption) ui.Element {
+//	birthday := ui.NewSignal(time.Time{})
+//	ant.DateInput(birthday, ant.OnChange(app.validate))
+func DateInput(date *ui.Signal[time.Time], opts ...ControlOption) ui.Element {
 	return wrapPicker(func() ui.Element { return ui.DateInput(date) }, opts)
 }
 
-// TimeInput 时间选择框（antd TimePicker）。tm 由调用方持有；共享选项的生效
-// 范围同 DateInput（Size / Disabled / OnChange / AriaLabel / Invalid 与 Warning）：
+// TimeInput 时间选择框（antd TimePicker）。tm 由调用方以信号持有；共享选项的
+// 生效范围同 DateInput（Size / Disabled / OnChange / AriaLabel / Invalid 与 Warning）：
 //
-//	var start time.Time
-//	ant.TimeInput(c, &start, ant.Disabled(true))
-func TimeInput(tm *time.Time, opts ...ControlOption) ui.Element {
+//	start := ui.NewSignal(time.Time{})
+//	ant.TimeInput(start, ant.Disabled(true))
+func TimeInput(tm *ui.Signal[time.Time], opts ...ControlOption) ui.Element {
 	return wrapPicker(func() ui.Element { return ui.TimeInput(tm) }, opts)
 }
 
@@ -35,35 +35,50 @@ func TimeInput(tm *time.Time, opts ...ControlOption) ui.Element {
 // （AriaLabel / Size / Disabled / OnChange / Invalid 与 Warning 两端相同，任一端
 // 变化都触发 OnChange；Placeholder 暂不生效）：
 //
-//	var from, to time.Time
-//	ant.DateRangePicker(c, &from, &to, ant.OnChange(app.query))
+//	from, to := ui.NewSignal(time.Time{}), ui.NewSignal(time.Time{})
+//	ant.DateRangePicker(from, to, ant.OnChange(app.query))
 //
 // 任一端为零值表示尚未选完，调用方用 time.Time.IsZero() 判断；两端都
-// 非零时 OnChange 回调里即可拿到完整范围。
-func DateRangePicker(start, end *time.Time, opts ...ControlOption) ui.Element {
+// 非零时 OnChange 回调里即可拿到完整范围（回调前已完成起止交换）。
+func DateRangePicker(start, end *ui.Signal[time.Time], opts ...ControlOption) ui.Element {
 	c := ui.Current()
 	cfg := &controlConfig{size: internal.SizeMiddle}
-	for _, o := range opts {
-		if o != nil {
-			o(cfg)
-		}
-	}
+	applyOptions(cfg, opts)
 	t := c.Theme()
-	// TODO(mygo 1.0): .Gap(t.Space(1)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-	// TODO(mygo 1.0): .Height(internal.ControlHeight(t, cfg.size)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Height(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 	row := ui.Row().Style(s.Align(s.Center), s.Gap(t.Space(1)), s.Height(internal.ControlHeight(t, cfg.size)))
-	row.Children(func() {
-		wrapPicker(func() ui.Element { return ui.DateInput(start) }, opts)
-		// TODO(mygo 1.0): .FontSize(internal.ControlFont(t, cfg.size)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.FontSize(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-		ui.Text("→").Style(s.TextColor(s.Palette.TextMuted), s.FontSize(internal.ControlFont(t, cfg.size)))
-		wrapPicker(func() ui.Element { return ui.DateInput(end) }, opts)
+	// 任一端由用户改动后：先保证起止有序，再把（用户传入的）OnChange 包进去。
+	// 这里给两端共同追加最后一个选项，覆盖 cc.onChg 为「排序 + 原回调」。
+	rangeOpts := make([]ControlOption, 0, len(opts)+1)
+	rangeOpts = append(rangeOpts, opts...)
+	rangeOpts = append(rangeOpts, func(cc *controlConfig) {
+		cc.onChg = func() {
+			if cfg.disabled {
+				return
+			}
+			if a, b := start.Peek(), end.Peek(); !a.IsZero() && !b.IsZero() && a.After(b) {
+				start.Set(b)
+				end.Set(a)
+			}
+			if cfg.onChg != nil {
+				cfg.onChg()
+			}
+		}
 	})
-	// 自动交换：任一帧发现起止倒挂就对调并请求重绘。
-	if !start.IsZero() && !end.IsZero() && start.After(*end) {
-		*start, *end = *end, *start
-		// TODO(mygo 1.0): c.Invalidate is gone: change a signal, and what reads it updates (from a goroutine, in c.Post)
-		c.Invalidate()
-	}
+	row.Children(func() {
+		wrapPicker(func() ui.Element { return ui.DateInput(start) }, rangeOpts)
+		ui.Text("→").Style(s.TextColor(s.Palette.TextMuted), s.FontSize(internal.ControlFont(t, cfg.size)))
+		wrapPicker(func() ui.Element { return ui.DateInput(end) }, rangeOpts)
+	})
+	// 程序写入（含初始值）倒挂时也自动交换：Watch 的 apply 允许写信号；
+	// 交换后下一次计算已有序，自然停止。
+	ui.Watch(func() [2]time.Time {
+		return [2]time.Time{start.Get(), end.Get()}
+	}, func(cur, _ [2]time.Time) {
+		if !cur[0].IsZero() && !cur[1].IsZero() && cur[0].After(cur[1]) {
+			start.Set(cur[1])
+			end.Set(cur[0])
+		}
+	})
 	return row
 }
 
@@ -72,34 +87,36 @@ func DateRangePicker(start, end *time.Time, opts ...ControlOption) ui.Element {
 func wrapPicker(build func() ui.Element, opts []ControlOption) ui.Element {
 	c := ui.Current()
 	cfg := &controlConfig{size: internal.SizeMiddle}
-	for _, o := range opts {
-		if o != nil {
-			o(cfg)
-		}
-	}
+	applyOptions(cfg, opts)
 	t := c.Theme()
 	// 日期/时间选择器给一个 antd 常用的自然宽度（224px），不再被父容器
-	// 拉满整卡；需要满宽时调用方再 .FillWidth() 覆盖。
-	el := build().
-		Width(t.Space(56)).
-		Height(internal.ControlHeight(t, cfg.size)).
-		FontSize(internal.ControlFont(t, cfg.size)).
-		Radius(t.Radius)
+	// 拉满整卡；需要满宽时调用方再 .Style(s.Width(s.Fill)) 覆盖。
+	attrs := []s.Attr{
+		s.Width(t.Space(56)),
+		s.Height(internal.ControlHeight(t, cfg.size)),
+		s.FontSize(internal.ControlFont(t, cfg.size)),
+		s.Radius(t.Radius),
+	}
 	// 校验态（antd status="error" / "warning"）：静态描边取语义色，与
 	// TextInput 一致；所在 FormItem 校验失败时同样变红。
 	if st := inputEffectiveStatus(cfg.inputStatus()); st != "" && !cfg.disabled {
-		el.Border(1, inputStatusBase(t, st))
+		attrs = append(attrs, s.BorderWidth(1), s.BorderColor(inputStatusBase(t, cfg.inputStatus())))
 	}
+	if cfg.disabled {
+		// antd 禁用：浅灰底（colorBgContainerDisabled）+ colorTextDisabled，与 TextInput 一致。
+		attrs = append(attrs, s.Background(internal.FillDisabled(t)), s.TextColor(internal.TextDisabled(t)))
+	}
+	el := build().Style(attrs...)
 	if cfg.label != "" {
 		el.Label(cfg.label)
 	}
 	if cfg.disabled {
-		// antd 禁用：浅灰底（colorBgContainerDisabled）+ colorTextDisabled，与 TextInput 一致。
-		el.Disabled(true).Background(internal.FillDisabled(t)).TextColor(internal.TextDisabled(t))
+		el = el.Disabled(true)
 	}
 	if cfg.readonly {
-		el.ReadOnly(true)
+		el = el.ReadOnly(true)
 	}
+	// 日期 / 时间原语在用户改动后触发 OnChange（userChanged）；guard 后调 cfg.onChg。
 	fireInputEvents(el, cfg)
 	return el
 }

@@ -1,6 +1,7 @@
 package ant
 
 import (
+	"slices"
 	"strings"
 
 	s "github.com/egoist/mygo/style"
@@ -32,113 +33,146 @@ func (n CascaderNode) cascaderValue() string {
 // Cascader 级联选择（antd Cascader）。点击触发器展开浮层，浮层按
 // 下钻深度逐级显示选项列，点击叶子项完成选择并把路径（各级节点的
 // Value，未设置时为 Label）写入 path；选中变化经共享选项 OnChange 回调，
-// 读取 *path 即可：
+// 读取 path.Peek() 即可：
 //
-//	ant.Cascader(c, &app.region, []ant.CascaderNode{
+//	ant.Cascader(region, []ant.CascaderNode{
 //	    {Label: "浙江", Children: []ant.CascaderNode{
 //	        {Label: "杭州"},
 //	        {Label: "宁波"},
 //	    }},
 //	    {Label: "广东", Children: []ant.CascaderNode{{Label: "广州"}}},
-//	}, ant.OnChange(func() { app.load(app.region) }))
+//	}, ant.OnChange(func() { app.load(region.Peek()) }))
 //
-// 共享选项 Size / Disabled / OnChange / Placeholder / AllowClear / AriaLabel /
-// Invalid（含 Warning）可用；Loading / OnClick 不生效。
-func Cascader(path *[]string, nodes []CascaderNode, opts ...ControlOption) ui.Element {
+// 状态绑定为 *ui.Signal[[]string]（路径切片，调用方用 ui.NewSignalFunc 配
+// slices.Equal 创建）。共享选项 Size / Disabled / OnChange / Placeholder / AllowClear /
+// AriaLabel / Invalid（含 Warning）可用；Loading / OnClick 不生效。
+// 浮层下钻进度与开关状态是控件内部信号。
+func Cascader(path *ui.Signal[[]string], nodes []CascaderNode, opts ...ControlOption) ui.Element {
 	c := ui.Current()
 	cfg := &controlConfig{}
 	applyOptions(cfg, opts)
 	t := c.Theme()
 
-	host := ui.Row()
-	// TODO(mygo 1.0): ui.Local is gone: make the state in the component with ui.NewSignal, and clean up with ui.OnCleanup
-	open := ui.Local(host, "ant.extra.cascader.open", func() bool { return false })
-	// 下钻下标路径：跨帧持有，让浮层在多次开关间保持浏览进度。
-	idx := ui.Local(host, "ant.extra.cascader.idx", func() []int { return nil })
+	open := ui.NewSignal(false)
+	// 下钻下标路径：控件自管信号（切片比较用 slices.Equal），让浮层在多次开关间
+	// 保持浏览进度。
+	idx := ui.NewSignalFunc([]int(nil), slices.Equal)
 
 	// 触发器本身作为浮层的 anchor（保证浮层紧贴触发器下方）。
-	trigger := triggerBox(t, triggerPathText(*path, nodes, cfg.placeholder()), len(*path) == 0, cfg, func() {
-		*path = nil
-		*idx = nil
-		if cfg.onChg != nil {
-			cfg.onChg()
-		}
-	})
-	// TODO(mygo 1.0): Clicked() is gone: run the code in .OnClick(func() { … })
-	if trigger.Clicked() && !cfg.disabled {
-		// 与 SelectMulti / Popconfirm / ColorPicker 同款 toggle：再点触发器收起
-		// 浮层（此前只置开、只能靠选中叶子 / Esc / 点外关闭）。
-		*open = !*open
+	trigger := triggerBox(t,
+		func() string { return triggerPathText(path.Get(), nodes, cfg.placeholder()) },
+		func() bool { return len(path.Get()) == 0 },
+		cfg,
+		func() {
+			if len(path.Peek()) == 0 {
+				return
+			}
+			path.Set(nil)
+			idx.Set(nil)
+			if cfg.onChg != nil {
+				cfg.onChg()
+			}
+		},
+	)
+	trigger.Role(ui.RolePopUpButton).Focusable().FocusRing(false)
+	if cfg.disabled {
+		trigger.Disabled(true).DimDisabled(false)
+	} else {
+		trigger.OnClick(func() {
+			// 与 SelectMulti / Popconfirm / ColorPicker 同款 toggle：再点触发器收起浮层。
+			open.Set(!open.Peek())
+		})
+		trigger.OnKey(func(k ui.KeyEvent) bool {
+			if k.Mods != 0 {
+				return false
+			}
+			switch k.Key {
+			case ui.KeyEnter, ui.KeySpace:
+				open.Set(!open.Peek())
+				return true
+			case ui.KeyDown:
+				if !open.Peek() {
+					open.Set(true)
+				}
+				return true
+			}
+			return false
+		})
 	}
 	ui.PopoverBase(trigger, open, func(panel ui.Element) {
 		internal.PopupPanel(t, panel)
 		// 面板最小宽度对齐触发器（antd popupMatchSelectWidth 默认开启）：
 		// 否则单列时比触发器窄一截，看起来像缩水的菜单。
 		if w := trigger.Bounds().W; w > 0 {
-			// TODO(mygo 1.0): .MinWidth is an attribute now: put s.MinWidth(…) in the element's Style, given a signal or a function of the state
-			panel.MinWidth(w)
+			panel.Style(s.MinWidth(w))
 		}
-		// TODO(mygo 1.0): .Padding(t.Space(1)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Padding(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 		box := ui.Row().Style(s.Padding(t.Space(1)))
 		box.Children(func() {
-			renderCascaderColumns(t, nodes, idx, open, path, cfg)
+			// 下钻信号变化时整列重建（一级 → 下一级列）。
+			ui.Dynamic(func() {
+				renderCascaderColumns(t, nodes, idx, open, path, cfg)
+			})
 		})
 	})
-	return host
+	return trigger
 }
 
-// renderCascaderColumns 按 idx 下钻深度逐级渲染选项列。
-func renderCascaderColumns(t *ui.Theme, nodes []CascaderNode, idx *[]int, open *bool, path *[]string, cfg *controlConfig) {
+// renderCascaderColumns 按 idx 下钻深度逐级渲染选项列（在 ui.Dynamic 中调用：
+// idx.Get() 的读取让列随下钻信号重建）。
+func renderCascaderColumns(t *ui.Theme, nodes []CascaderNode, idx *ui.Signal[[]int], open *ui.Signal[bool], path *ui.Signal[[]string], cfg *controlConfig) {
+	pathIdx := idx.Get()
 	cur := nodes
 	for level := 0; ; level++ {
-		// TODO(mygo 1.0): .MinHeight(t.Space(16)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.MinHeight(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-		// TODO(mygo 1.0): .MinWidth(t.Space(24)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.MinWidth(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 		column := ui.Column().Style(s.MinHeight(t.Space(16)), s.MinWidth(t.Space(24)))
 		column.Children(func() {
 			for i, n := range cur {
-				hasChild := len(n.Children) > 0
+				lvl, at, node := level, i, n
+				hasChild := len(node.Children) > 0
 				// ButtonBase 让每个选项可聚焦：Tab 移动、Enter/Space 选择
 				// （纯 Row 只有鼠标命中区，键盘无法操作）。
-				// TODO(mygo 1.0): .Padding(t.Space(1)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Padding(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-				// TODO(mygo 1.0): .Gap(t.Space(2)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-				item := ui.ButtonBase().
-					Style(s.Width(s.Fill), s.Padding(t.Space(1), t.Space(2)), s.Gap(t.Space(2)), s.Align(s.Center)).
-					Label(n.Label)
+				attrs := []s.Attr{
+					s.Width(s.Fill), s.Padding(t.Space(1), t.Space(2)),
+					s.Gap(t.Space(2)), s.Align(s.Center), s.Justify(s.Start),
+				}
+				if !cfg.disabled {
+					// 悬停高亮：antd menu-item-hover。
+					attrs = append(attrs, s.Hover(s.Background(t.SurfaceHover)))
+				}
+				item := ui.ButtonBase().Style(attrs...).Label(node.Label)
 				item.Children(func() {
-					// TODO(mygo 1.0): .TextColor(t.Text) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-					ui.Text(n.Label).Style(s.TextColor(t.Text), s.FontSize(internal.ControlFont(t, internal.SizeMiddle)), s.Grow(1))
+					ui.Text(node.Label).Style(
+						s.TextColor(t.Text), s.FontSize(internal.ControlFont(t, internal.SizeMiddle)), s.Grow(1),
+					)
 					if hasChild {
 						Icon(Right, IconSizeDIP(t.Space(2.5)), IconColor(t.TextMuted))
 					}
 				})
-				// 悬停高亮：antd menu-item-hover。
-				// TODO(mygo 1.0): Hovered() is gone: style the hover with s.Hover(…), or follow it with .OnHover(func(in bool) { … })
-				if item.Hovered() && !cfg.disabled {
-					// TODO(mygo 1.0): .Background is an attribute now: put s.Background(…) in the element's Style, given a signal or a function of the state
-					item.Background(t.SurfaceHover)
-				}
-				// TODO(mygo 1.0): Clicked() is gone: run the code in .OnClick(func() { … })
-				if item.Clicked() && !cfg.disabled {
+				item.OnClick(func() {
+					if cfg.disabled {
+						return
+					}
 					// 更新下钻路径到本层（截断更深层的旧选择）。
-					next := append(append([]int{}, (*idx)[:min(level, len(*idx))]...), i)
-					*idx = next
+					prev := idx.Peek()
+					keep := min(lvl, len(prev))
+					next := append(append([]int{}, prev[:keep]...), at)
+					idx.Set(next)
 					if !hasChild {
 						// 叶子：写入选中路径并收起浮层。
-						*path = cascadeValues(nodes, next)
-						*idx = nil
-						*open = false
+						path.Set(cascadeValues(nodes, next))
+						idx.Set(nil)
+						open.Set(false)
 						if cfg.onChg != nil {
 							cfg.onChg()
 						}
 					}
-				}
+				})
 			}
 		})
 		// 下钻到下一级：cur 为选中节点的 children；无则结束。
-		if level >= len(*idx) {
+		if level >= len(pathIdx) {
 			break
 		}
-		next := (*idx)[level]
+		next := pathIdx[level]
 		if next >= len(cur) || len(cur[next].Children) == 0 {
 			break
 		}

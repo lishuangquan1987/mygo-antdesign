@@ -34,17 +34,16 @@ type TableColumn struct {
 // TableOption 定制 Table。
 type TableOption func(*tableConfig)
 
-// TODO(mygo 1.0): ui.Selection is gone: a multiple selection is a *ui.Set[K] (ui.NewSet[K]()) given to the collection's .SelectMany, one row a *ui.Signal[K] given to .Select
 type tableConfig struct {
-	selection *ui.Selection[int]
-	// keySel 与 keys 搭配：选中集以行 Key（antd rowKey）标识，数据行数
-	// 变化时不会错位（TableOf 注入 keys）。
-	keySel       *ui.Selection[string]
+	// selection 按行下标记录多选（TableSelection）；keySel 按行 Key 记录
+	// （TableSelectionOf，由 TableOf 注入 keys）；两者为 *ui.Set 信号集合。
+	selection    *ui.Set[int]
+	keySel       *ui.Set[string]
 	keys         []string
 	onSort       func(col string, descending bool)
 	render       func(row, col int) ui.Element
 	pageSize     int
-	current      *int
+	current      *ui.Signal[int]
 	onPageChange func(page int)
 	virtualH     float32
 	size         internal.SizeKind
@@ -88,11 +87,11 @@ func cellPad(t *ui.Theme, s internal.SizeKind) (float32, float32) {
 // TableRender 自定义单元格内容（antd column.render）：传入原始行下标与
 // 列下标，调用方在 cell 内构建任意元素（图标、标签、按钮等）：
 //
-//	ant.Table(c, cols, rows, ant.TableRender(func(c *ui.Context, row, col int) ui.Element {
+//	ant.Table(cols, rows, ant.TableRender(func(row, col int) ui.Element {
 //	    if col == 1 {
-//	        return ant.Tag(c, rows[row][col], ant.TagSuccess())
+//	        return ant.Tag(rows[row][col], ant.TagSuccess())
 //	    }
-//	    return ui.Text(c, rows[row][col])
+//	    return ui.Text(rows[row][col])
 //	}))
 func TableRender(fn func(row, col int) ui.Element) TableOption {
 	return func(c *tableConfig) { c.render = fn }
@@ -105,129 +104,75 @@ func TablePageSize(pageSize int) TableOption {
 	return func(c *tableConfig) { c.pageSize = pageSize }
 }
 
-// TableCurrent 当前页（1 起，由调用方持有）。需同时传 TablePageSize 指定每页
-// 行数；不传时页码为库内状态。
-func TableCurrent(current *int) TableOption {
+// TableCurrent 当前页（1 起，由调用方持有；v2 起为 *ui.Signal[int]，v1 为
+// *int）。需同时传 TablePageSize 指定每页行数；不传时页码为库内信号。
+// 越界值按最近的有效页显示（不写回调用方信号）。
+func TableCurrent(current *ui.Signal[int]) TableOption {
 	return func(c *tableConfig) { c.current = current }
 }
 
-// TableOnPageChange 页码变化回调。
+// TableOnPageChange 页码变化回调（用户点击分页器换页时触发）。
 func TableOnPageChange(fn func(page int)) TableOption {
 	return func(c *tableConfig) { c.onPageChange = fn }
 }
 
 // TableVirtualHeightDIP 虚拟滚动（行数多时只构建可见行）：dip 为表格主体
 // 最大高度（裸 DIP，常用 `c.Theme().Space(n)` 换算），超出后滚动。启用行多选
-// 时自动退回全量渲染（多选需要全部行的命中区）。
+// 时自动退回全量渲染（多选需要全部行的命中区）。虚拟模式用 MyGo 1.0 的
+// 原生 ui.List 实现。
 func TableVirtualHeightDIP(dip float32) TableOption {
 	return func(c *tableConfig) { c.virtualH = dip }
 }
 
-// TODO(mygo 1.0): ui.Selection is gone: a multiple selection is a *ui.Set[K] (ui.NewSet[K]()) given to the collection's .SelectMany, one row a *ui.Signal[K] given to .Select
-// TableSelection 启用行多选（antd rowSelection），选中集由调用方持有，
-// 用 ui.Selection[int].Has(row) 查询：普通单击替换选择（只选中该行），
-// Cmd / Shift + 单击切换该行。与 TableSelectionOf 同传时以后者为准：
+// TableSelection 启用行多选（antd rowSelection），选中集为调用方持有的
+// `*ui.Set[int]`（`ui.NewSet[int]()` 创建），按行下标记录：普通单击替换选择
+// （只选中该行），Cmd / Shift + 单击切换该行。与 TableSelectionOf 同传时以
+// 后者为准：
 //
-//	var chosen ui.Selection[int]
-//	ant.Table(c, cols, rows, ant.TableSelection(&chosen))
-func TableSelection(sel *ui.Selection[int]) TableOption {
+//	chosen := ui.NewSet[int]()
+//	ant.Table(cols, rows, ant.TableSelection(chosen))
+func TableSelection(sel *ui.Set[int]) TableOption {
 	return func(c *tableConfig) { c.selection = sel }
 }
 
-// TODO(mygo 1.0): ui.Selection is gone: a multiple selection is a *ui.Set[K] (ui.NewSet[K]()) given to the collection's .SelectMany, one row a *ui.Signal[K] given to .Select
-// TableSelectionOf 启用行多选，选中集以行 Key 标识（antd rowSelection +
-// rowKey 语义）：数据行数变化时选中集不会错位。**仅限 TableOf**（由它注入
-// 每行的 Key）；误配到 Table 时构建期 panic。与 TableSelection 同传时以
-// 本选项为准（TableSelection 被忽略）。
-func TableSelectionOf(sel *ui.Selection[string]) TableOption {
+// TableSelectionOf 启用行多选，选中集为 `*ui.Set[string]`，以行 Key 标识
+// （antd rowSelection + rowKey 语义）：数据行数变化时选中集不会错位。
+// **仅限 TableOf**（由它注入每行的 Key）；误配到 Table 时构建期 panic。
+// 与 TableSelection 同传时以本选项为准（TableSelection 被忽略）。
+func TableSelectionOf(sel *ui.Set[string]) TableOption {
 	return func(c *tableConfig) { c.keySel = sel }
 }
 
-// TableOnSort 排序变化回调（点击表头切换升 / 降序时触发；首帧与行数变化
+// TableOnSort 排序变化回调（点击表头切换升 / 降序时触发；首次显示与行数变化
 // 不触发）：col 为列标识（TableColumn.ID，留空时为 Title），descending 为
-// 是否降序。排序状态由库内持久化，调用方无需回写。
+// 是否降序。排序状态由库内信号持久化，调用方无需回写。
 func TableOnSort(fn func(col string, descending bool)) TableOption {
 	return func(c *tableConfig) { c.onSort = fn }
 }
 
-// TODO(mygo 1.0): ui.Selection is gone: a multiple selection is a *ui.Set[K] (ui.NewSet[K]()) given to the collection's .SelectMany, one row a *ui.Signal[K] given to .Select
-// tableSel 行多选的统一谓词与操作：TableSelection（按下标）与
-// TableSelectionOf（按行 Key）双轨在此收拢，表头全选与行点击共用同一套，
-// 避免同一语义散落成多个闭包。
-type tableSel struct {
-	selection *ui.Selection[int]
-	keySel    *ui.Selection[string]
-	keys      []string
-}
-
-func (s tableSel) has(idx int) bool {
-	if s.keySel != nil {
-		return idx < len(s.keys) && s.keySel.Has(s.keys[idx])
-	}
-	return s.selection.Has(idx)
-}
-
-func (s tableSel) clear() {
-	if s.keySel != nil {
-		s.keySel.Clear()
-		return
-	}
-	s.selection.Clear()
-}
-
-func (s tableSel) add(idx int) {
-	if s.keySel != nil {
-		s.keySel.Add(s.keys[idx])
-		return
-	}
-	s.selection.Add(idx)
-}
-
-func (s tableSel) remove(idx int) {
-	if s.keySel != nil {
-		s.keySel.Remove(s.keys[idx])
-		return
-	}
-	s.selection.Remove(idx)
-}
-
-func (s tableSel) toggle(idx int) {
-	if s.keySel != nil {
-		if s.keySel.Has(s.keys[idx]) {
-			s.keySel.Remove(s.keys[idx])
-		} else {
-			s.keySel.Add(s.keys[idx])
-		}
-		return
-	}
-	if s.selection.Has(idx) {
-		s.selection.Remove(idx)
-	} else {
-		s.selection.Add(idx)
-	}
-}
-
-func (s tableSel) replace(idx int) {
-	s.clear()
-	s.add(idx)
-}
-
 // Table 数据表格（antd Table）。rows 为字符串单元格（行为主序）。
-// 与原生 ui.Table 的差异：原生是 List 虚拟化 + cell 回调构建（ui.Table(c, state,
-// columns, n, cell)），ant.Table 直接接收字符串二维切片并自绘 antd 样式；列定义
-// TableColumn 比 ui.TableColumn 多 Comparator（排序），暂无 MinWidth / MaxWidth /
-// Fixed；需要数十万行虚拟化时用 TableVirtualHeightDIP 或原生 ui.Table。
-// 分页：传入 TablePageSize(n) 即分页，页码默认由控件自己保存（初始第 1 页），
-// 需要程序控制时再用 TableCurrent 绑定；翻页回调用 TableOnPageChange。
+// 与原生 ui.Table 的差异：原生是 List 虚拟化 + cell 回调构建（ui.Table(items,
+// key, columns, cell)），ant.Table 直接接收字符串二维切片并自绘 antd 样式；
+// 列定义 TableColumn 比 ui.TableColumn 多 Comparator（排序），暂无 MinWidth /
+// MaxWidth / Fixed；需要数十万行虚拟化时用 TableVirtualHeightDIP（内部走原生
+// ui.List）或原生 ui.Table。
+// 分页：传入 TablePageSize(n) 即分页，页码默认由控件自己的 ui.Signal 保存
+// （初始第 1 页），需要程序控制时再用 TableCurrent(*ui.Signal[int]) 绑定；
+// 翻页回调用 TableOnPageChange。
 // 排序默认「数字列按数值比较（「9」排在「10」前），其余按字符串比较」；
 // 需要自定义顺序时给 TableColumn.Comparator 传比较器（antd sorter 的
-// compare）。排序状态由库内持久化，点击 Sortable 列表头升序/降序切换，
-// 数据顺序自动重排。重排在「排序态变化」或「行数变化」时发生：行数不变
-// 而内容更新的数据不会自动重排（需再点一次表头触发）。
+// compare）。排序状态由控件内部 ui.Signal 持久化，点击 Sortable 列表头
+// 升序/降序切换，数据顺序自动重排（排序下标由 memo 派生，表格主体用
+// ui.Dynamic 跟随排序与页码重建）。重排发生在排序态变化时：rows 是普通切片，
+// 调用方需重新构建 Table 才能更新数据内容。
 //
 // 样式对齐 antd 6.7.2 的默认表格：8px 圆角外框、#fafafa 表头（深色
-// 主题自动派生）、16px 单元格内边距、1px 行分隔线；启用 TableSelection
-// 时行可点击并显示选中/悬停底色。
+// 主题自动派生）、16px 单元格内边距、1px 行分隔线；启用 TableSelection 时
+// 行可点击并显示选中 / 悬停底色。
+//
+// 与 v1 的签名差异：TableSelection 由 *ui.Selection[int] 改为 *ui.Set[int]；
+// TableSelectionOf 由 *ui.Selection[string] 改为 *ui.Set[string]；TableCurrent
+// 由 *int 改为 *ui.Signal[int]。其余选项签名不变。
 func Table(columns []TableColumn, rows [][]string, opts ...TableOption) ui.Element {
 	c := ui.Current()
 	cfg := &tableConfig{}
@@ -238,342 +183,396 @@ func Table(columns []TableColumn, rows [][]string, opts ...TableOption) ui.Eleme
 	}
 	if cfg.keySel != nil && cfg.keys == nil {
 		// TableOf 即使 0 行也注入非 nil 的 keys（make([]string, 0)），Table 永远
-		// 不注入——用 keys 本身作判据，空表也能当场报错（此前 len 比较在空表
-		// 时漏网，数据变为非空后才 panic，或静默失效）。
+		// 不注入——用 keys 本身作判据，空表也能当场报错。
 		panic("ant.Table: TableSelectionOf requires TableOf (which injects row keys); use TableSelection with ant.Table")
 	}
 	t := c.Theme()
-	// 行多选（TableSelection / TableSelectionOf）：选择列 + 行点击共用的谓词与操作。
+	// 行多选（TableSelection / TableSelectionOf）：选择列 + 行点击共用同一套选择集操作。
 	multi := cfg.selection != nil || cfg.keySel != nil
-	sel := tableSel{selection: cfg.selection, keySel: cfg.keySel, keys: cfg.keys}
+	frame := style.Palette.Border
+	if cfg.bordered {
+		frame = internal.BorderSecondary(t)
+	}
 
-	// 跨帧状态：排序方向与排序后的行下标，绑定在宿主元素上持久化。
-	host := ui.Column().Style(style.Width(style.Fill))
-	// TODO(mygo 1.0): ui.Local is gone: make the state in the component with ui.NewSignal, and clean up with ui.OnCleanup
-	sortOrder := ui.Local(host, "ant.table.sort", func() ui.SortOrder { return ui.SortOrder{} })
-	sortedFor := ui.Local(host, "ant.table.sortedFor", func() ui.SortOrder {
-		return ui.SortOrder{Column: "\x00initial\x00"}
-	})
-	order := ui.Local(host, "ant.table.order", func() []int { return nil })
-	// 分页页码：TableCurrent 绑定时用调用方的，否则由控件自己保存
+	// 控件自管状态（构造时创建一次）：排序态、派生排序下标、页码。
+	// 分页页码：TableCurrent 绑定时用调用方的，否则由控件自己的信号保存
 	// （TablePageSize 单独传入即分页，不再要求成对传 TableCurrent）。
+	sortOrder := ui.NewSignal(ui.SortOrder{})
+	order := ui.NewMemoFunc(func() []int {
+		return sortIndexes(columns, rows, sortOrder.Get())
+	}, nil)
 	page := cfg.current
 	if page == nil {
-		page = ui.Local(host, "ant.table.page", func() int { return 1 })
+		page = ui.NewSignal(1)
+	}
+	pageCount := 1
+	if cfg.pageSize > 0 {
+		pageCount = (len(rows) + cfg.pageSize - 1) / cfg.pageSize
+		if pageCount < 1 {
+			pageCount = 1
+		}
+	}
+	// effPage 把页码钳在 [1, pageCount]；只读，不写回调用方信号。
+	effPage := func() int {
+		p := page.Get()
+		if p < 1 {
+			return 1
+		}
+		if p > pageCount {
+			return pageCount
+		}
+		return p
 	}
 
-	// 排序变化（点击表头）或行数变化时重排；onSort 只在排序态真正变化时
-	// 触发，首帧（sortedFor 仍为初始哨兵）与行数变化不触发。
-	sortChanged := *sortOrder != *sortedFor
-	if sortChanged || len(*order) != len(rows) {
-		*order = sortIndexes(columns, rows, sortOrder)
-	}
-	if sortChanged {
-		if cfg.onSort != nil && sortedFor.Column != "\x00initial\x00" {
-			cfg.onSort(sortOrder.Column, sortOrder.Descending)
+	// 选择集操作：TableSelection（行下标）与 TableSelectionOf（行 Key）双轨收拢在此。
+	selHas := func(idx int) bool {
+		if cfg.keySel != nil {
+			return idx < len(cfg.keys) && cfg.keySel.Has(cfg.keys[idx])
 		}
-		*sortedFor = *sortOrder
+		if cfg.selection != nil {
+			return cfg.selection.Has(idx)
+		}
+		return false
 	}
+	selAdd := func(idx int) {
+		if cfg.keySel != nil {
+			if idx < len(cfg.keys) {
+				cfg.keySel.Add(cfg.keys[idx])
+			}
+			return
+		}
+		if cfg.selection != nil {
+			cfg.selection.Add(idx)
+		}
+	}
+	selToggle := func(idx int) {
+		if cfg.keySel != nil {
+			if idx < len(cfg.keys) {
+				cfg.keySel.Toggle(cfg.keys[idx])
+			}
+			return
+		}
+		if cfg.selection != nil {
+			cfg.selection.Toggle(idx)
+		}
+	}
+	selClear := func() {
+		if cfg.keySel != nil {
+			cfg.keySel.Clear()
+			return
+		}
+		if cfg.selection != nil {
+			cfg.selection.Clear()
+		}
+	}
+	selReplace := func(idx int) {
+		selClear()
+		selAdd(idx)
+	}
+	// selSetAll 全选 / 清空（表头全选框）。
+	selSetAll := func(on bool) {
+		if cfg.keySel != nil {
+			if on {
+				cfg.keySel.Replace(cfg.keys...)
+			} else {
+				cfg.keySel.Clear()
+			}
+			return
+		}
+		if cfg.selection != nil {
+			if on {
+				idxs := make([]int, len(rows))
+				for i := range idxs {
+					idxs[i] = i
+				}
+				cfg.selection.Replace(idxs...)
+			} else {
+				cfg.selection.Clear()
+			}
+		}
+	}
+	// 表头全选框：全选 / 半选 / 未选（依赖选择集，响应式）。
+	allSelected := func() bool {
+		if len(rows) == 0 {
+			return false
+		}
+		for i := range rows {
+			if !selHas(i) {
+				return false
+			}
+		}
+		return true
+	}
+	someSelected := func() bool {
+		for i := range rows {
+			if selHas(i) {
+				return true
+			}
+		}
+		return false
+	}
+	mixedSelected := func() bool { return !allSelected() && someSelected() }
+
+	// buildCells 构建一行的单元格（表头共用的列定义、尺寸、边框与对齐）。
+	buildCells := func(idx int, rowEl ui.Element) {
+		rowEl.Children(func() {
+			for col := range columns {
+				col := col
+				cellStyle := []style.Attr{
+					style.Padding(cellPad(t, cfg.size)),
+					style.Align(style.Center),
+					cellJustify(columns[col].Align),
+				}
+				if cfg.bordered && col > 0 {
+					cellStyle = append(cellStyle, style.BorderWidth(0, 0, 0, 1), style.BorderColor(frame))
+				}
+				if columns[col].Width > 0 {
+					cellStyle = append(cellStyle, style.Width(columns[col].Width))
+				} else {
+					cellStyle = append(cellStyle, style.Grow(1))
+				}
+				cell := ui.Row().Style(cellStyle...)
+				if cfg.render != nil {
+					cell.Children(func() { cfg.render(idx, col) })
+					continue
+				}
+				value := ""
+				if col < len(rows[idx]) {
+					value = rows[idx][col]
+				}
+				cell.Children(func() {
+					ui.Text(value).Style(style.TextColor(style.Palette.Text), style.FontSize(t.FontSize))
+				})
+			}
+		})
+	}
+
+	host := ui.Column().Style(style.Width(style.Fill))
 
 	host.Children(func() {
 		// 外框：antd 表格默认圆角 8（主题 Radius 6 + 2）。带边框模式的外框与
 		// 单元格线用 colorBorderSecondary（antd tableBorderColor）；默认模式
 		// 的 1px colorBorder 外框是本库的有意外框（docs/design/09）。
-		frame := style.Palette.Border
-		if cfg.bordered {
-			frame = internal.BorderSecondary(t)
-		}
-		// TODO(mygo 1.0): .Radius(t.Radius + t.Space(0.5)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Radius(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-		table := ui.Column().Style(style.Width(style.Fill), style.Background(style.Palette.
-			Surface), style.Radius(t.Radius+t.Space(0.5)), style.BorderWidth(1), style.BorderColor(frame))
+		table := ui.Column().Style(
+			style.Width(style.Fill),
+			style.Background(style.Palette.Surface),
+			style.Radius(t.Radius+t.Space(0.5)),
+			style.BorderWidth(1),
+			style.BorderColor(frame),
+		)
 		table.Children(func() {
-			// 表头：浅灰底 + 底部分隔线 + 600 字重。
-			header := ui.Row().Style(style.Width(style.Fill), style.Background(internal.FillAlter(t)), style.BorderWidth(1), style.BorderWidth(0, 0, 1, 0), style.BorderColor(frame))
-			if cfg.bordered {
-				// TODO(mygo 1.0): .BorderWidth is an attribute now: put s.BorderWidth(…) in the element's Style, given a signal or a function of the state
-				// TODO(mygo 1.0): .Radius is an attribute now: put s.Radius(…) in the element's Style, given a signal or a function of the state
-				header.Radius(t.Radius, t.Radius, 0, 0).BorderWidth(1, 1, 1, 1)
+			// 表头：浅灰底 + 底部分隔线 + 600 字重；静态构建，排序箭头与全选框
+			// 各自用响应式绑定跟随信号。
+			headerStyle := []style.Attr{
+				style.Width(style.Fill),
+				style.Background(internal.FillAlter(t)),
+				style.BorderWidth(0, 0, 1, 0),
+				style.BorderColor(frame),
 			}
+			if cfg.bordered {
+				headerStyle = append(headerStyle, style.Radius(t.Radius, t.Radius, 0, 0), style.BorderWidth(1, 1, 1, 1))
+			}
+			header := ui.Row().Style(headerStyle...)
 			header.Children(func() {
 				if multi {
 					// 选择列（antd rowSelection 表头全选框）：全选 / 半选 / 未选。
-					all, some := len(rows) > 0, false
-					for i := range rows {
-						if sel.has(i) {
-							some = true
-						} else {
-							all = false
-						}
-					}
-					// TODO(mygo 1.0): .Width(t.Space(8)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Width(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-					hc := ui.ButtonBase().Style(style.Width(t.Space(8)), style.Align(style.Center), style.Justify(style.Center)).Label(loc().SelectAll)
+					hc := ui.ButtonBase().Style(
+						style.Width(t.Space(8)),
+						style.Align(style.Center),
+						style.Justify(style.Center),
+					).Group().Label(loc().SelectAll)
 					hc.Children(func() {
-						// TODO(mygo 1.0): Hovered() is gone: style the hover with s.Hover(…), or follow it with .OnHover(func(in bool) { … })
-						checkboxFace(t, &controlConfig{}, all, !all && some, hc.Hovered())
+						tableCheckboxFace(t, allSelected, mixedSelected)
 					})
 					hc.OnClick(func() {
-						if all {
-							sel.clear()
-						} else {
-							sel.clear()
-							for i := range rows {
-								sel.add(i)
-							}
-						}
+						selSetAll(!allSelected())
 					})
 				}
 				for ci, col := range columns {
+					ci, col := ci, col
 					id := col.ID
 					if id == "" {
 						id = col.Title
 					}
-					// TODO(mygo 1.0): .Padding(cellPad(t, cfg.size)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Padding(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-					// TODO(mygo 1.0): .Gap(t.Space(1)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-					cell := ui.ButtonBase().
-						Style(style.Padding(cellPad(t, cfg.size)), style.Align(style.Center), style.Gap(t.Space(1)))
+					cellStyle := []style.Attr{
+						style.Padding(cellPad(t, cfg.size)),
+						style.Align(style.Center),
+						style.Gap(t.Space(1)),
+						cellJustify(col.Align),
+					}
 					if cfg.bordered && ci > 0 {
 						// 表头单元格间的竖线与表体一致（antd bordered 表头格有
-						// border-inline-end；此前仅表体画、表头与表体的列分隔断裂）。
-						// 首列的左侧竖线由 header 外框提供。
-						// TODO(mygo 1.0): .BorderWidth is an attribute now: put s.BorderWidth(…) in the element's Style, given a signal or a function of the state
-						// TODO(mygo 1.0): .Border is an attribute now: put s.BorderWidth(…), s.BorderColor(…) in the element's Style, given a signal or a function of the state
-						cell.Border(1, frame).BorderWidth(0, 0, 0, 1)
+						// border-inline-end；首列的左侧竖线由 header 外框提供）。
+						cellStyle = append(cellStyle, style.BorderWidth(0, 0, 0, 1), style.BorderColor(frame))
 					}
 					if col.Width > 0 {
-						// TODO(mygo 1.0): .Width is an attribute now: put s.Width(…) in the element's Style, given a signal or a function of the state
-						cell.Width(col.Width)
+						cellStyle = append(cellStyle, style.Width(col.Width))
 					} else {
-						// TODO(mygo 1.0): .Grow is an attribute now: put s.Grow(…) in the element's Style, given a signal or a function of the state
-						cell.Grow(1)
+						cellStyle = append(cellStyle, style.Grow(1))
 					}
-					applyCellAlign(cell, col.Align)
+					cell := ui.ButtonBase().Style(cellStyle...)
 					if !cfg.bordered && ci < len(columns)-1 {
 						// antd 表头单元格分隔线（th::before）：1px × 1.6em 的短竖线、
-						// 垂直居中、colorBorderSecondary；末列不画（此前表头连成一片）。
+						// 垂直居中、colorBorderSecondary；末列不画。
 						cell.DrawOver(func(p *ui.Painter, r ui.Rect) {
 							h := internal.Rem(t, 1.6)
 							p.Fill(ui.Rect{X: r.X + r.W - 1, Y: r.Y + (r.H-h)/2, W: 1, H: h}, internal.BorderSecondary(t), 0)
 						})
 					}
 					cell.Children(func() {
-						ui.Text(col.Title).
-							Style(style.TextColor(style.Palette.Text), style.FontWeight(600), style.FontSize(t.FontSize))
+						ui.Text(col.Title).Style(style.TextColor(style.Palette.Text), style.FontWeight(600), style.FontSize(t.FontSize))
 						if col.Sortable {
 							// antd 排序指示：上下双箭头叠放，激活方向高亮（useSorter）。
-							up, down := style.Palette.TextMuted, style.Palette.TextMuted
-							if sortOrder.Column == id {
-								if sortOrder.Descending {
-									down = style.Palette.Accent
-								} else {
-									up = style.Palette.Accent
+							ui.Dynamic(func() {
+								so := sortOrder.Get()
+								up, down := style.Palette.TextMuted, style.Palette.TextMuted
+								if so.Column == id {
+									if so.Descending {
+										down = style.Palette.Accent
+									} else {
+										up = style.Palette.Accent
+									}
 								}
-							}
-							col2 := ui.Column().Style(style.Align(style.Center), style.NoShrink(true))
-							col2.Children(func() {
-								Icon(Up, IconSizeDIP(internal.Rem(t, 0.79)), IconColor(up))
-								Icon(Down, IconSizeDIP(internal.Rem(t, 0.79)), IconColor(down))
+								col2 := ui.Column().Style(style.Align(style.Center), style.NoShrink(true))
+								col2.Children(func() {
+									Icon(Up, IconSizeDIP(internal.Rem(t, 0.79)), IconColor(up))
+									Icon(Down, IconSizeDIP(internal.Rem(t, 0.79)), IconColor(down))
+								})
 							})
 						}
 					})
-					// TODO(mygo 1.0): Clicked() is gone: run the code in .OnClick(func() { … })
-					if col.Sortable && cell.Clicked() {
-						if sortOrder.Column == id {
-							sortOrder.Descending = !sortOrder.Descending
-						} else {
-							*sortOrder = ui.SortOrder{Column: id, Descending: false}
-						}
+					if col.Sortable {
+						cell.OnClick(func() {
+							prev := sortOrder.Peek()
+							next := ui.SortOrder{Column: id, Descending: false}
+							if prev.Column == id {
+								next.Descending = !prev.Descending
+							}
+							sortOrder.Set(next)
+							if cfg.onSort != nil {
+								cfg.onSort(id, next.Descending)
+							}
+						})
 					}
 				}
 			})
 
-			// 可见行：排序后的原始行下标，按分页切片。
-			view := make([]int, 0, len(rows))
-			for r := range rows {
-				idx := r
-				if r < len(*order) {
-					idx = (*order)[r]
+			// 表格主体：跟随排序（order memo）与当前页（page 信号）重建；行选择
+			// 底色用响应式样式，点击行只更新选择集、不重建行（保留焦点）。
+			ui.Dynamic(func() {
+				ord := order.Get()
+				curPage := effPage()
+				// 可见行：排序后的原始行下标，按分页切片。
+				view := make([]int, 0, len(rows))
+				for r := range rows {
+					idx := r
+					if r < len(ord) {
+						idx = ord[r]
+					}
+					view = append(view, idx)
 				}
-				view = append(view, idx)
-			}
-			if cfg.pageSize > 0 {
-				pages := (len(rows) + cfg.pageSize - 1) / cfg.pageSize
-				if pages < 1 {
-					pages = 1
+				if cfg.pageSize > 0 {
+					start := (curPage - 1) * cfg.pageSize
+					end := start + cfg.pageSize
+					if start > len(view) {
+						start = len(view)
+					}
+					if end > len(view) {
+						end = len(view)
+					}
+					view = view[start:end]
 				}
-				if *page < 1 {
-					*page = 1
-				}
-				if *page > pages {
-					*page = pages
-				}
-				start := (*page - 1) * cfg.pageSize
-				end := start + cfg.pageSize
-				if start > len(view) {
-					start = len(view)
-				}
-				if end > len(view) {
-					end = len(view)
-				}
-				view = view[start:end]
-			}
 
-			// 行内容：普通行与虚拟滚动行共用。
-			buildCells := func(idx int, rowEl ui.Element) {
-				rowEl.Children(func() {
-					for col := range columns {
-						if cfg.render != nil {
-							// TODO(mygo 1.0): .Padding(cellPad(t, cfg.size)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Padding(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-							cell := ui.Row().
-								Style(style.Padding(cellPad(t, cfg.size)), style.Align(style.Center))
-							if columns[col].Width > 0 {
-								// TODO(mygo 1.0): .Width is an attribute now: put s.Width(…) in the element's Style, given a signal or a function of the state
-								cell.Width(columns[col].Width)
-							} else {
-								// TODO(mygo 1.0): .Grow is an attribute now: put s.Grow(…) in the element's Style, given a signal or a function of the state
-								cell.Grow(1)
-							}
-							applyCellAlign(cell, columns[col].Align)
-							// 单元格间竖线对自定义渲染同样生效（TableBordered 的承诺）。
-							if cfg.bordered && col > 0 {
-								// TODO(mygo 1.0): .BorderWidth is an attribute now: put s.BorderWidth(…) in the element's Style, given a signal or a function of the state
-								// TODO(mygo 1.0): .Border is an attribute now: put s.BorderWidth(…), s.BorderColor(…) in the element's Style, given a signal or a function of the state
-								cell.Border(1, frame).BorderWidth(0, 0, 0, 1)
-							}
-							cell.Children(func() { cfg.render(idx, col) })
-							continue
-						}
-						value := ""
-						if col < len(rows[idx]) {
-							value = rows[idx][col]
-						}
-						// TODO(mygo 1.0): .Padding(cellPad(t, cfg.size)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Padding(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-						cell := ui.Row().
-							Style(style.Padding(cellPad(t, cfg.size)), style.Align(style.Center))
-						if cfg.bordered && col > 0 {
-							// TODO(mygo 1.0): .BorderWidth is an attribute now: put s.BorderWidth(…) in the element's Style, given a signal or a function of the state
-							// TODO(mygo 1.0): .Border is an attribute now: put s.BorderWidth(…), s.BorderColor(…) in the element's Style, given a signal or a function of the state
-							cell.Border(1, frame).BorderWidth(0, 0, 0, 1)
-						}
-						if columns[col].Width > 0 {
-							// TODO(mygo 1.0): .Width is an attribute now: put s.Width(…) in the element's Style, given a signal or a function of the state
-							cell.Width(columns[col].Width)
+				if cfg.virtualH > 0 && !multi {
+					// 限高滚动：用 MyGo 1.0 原生 ui.List 虚拟化（只有可见行被构建）。
+					ui.List(view, func(idx int) int { return idx }, func(idx int, r ui.ListRow) {
+						rowEl := ui.Row().Style(
+							style.Width(style.Fill),
+							style.BorderWidth(0, 0, 1, 0),
+							style.BorderColor(internal.SplitColor(t)),
+							style.Hover(style.Background(internal.FillSecondary(t))),
+							// 最后一行不画分隔线。
+							style.When(func() bool { return r.Index() == len(view)-1 }, style.BorderWidth(0)),
+						)
+						buildCells(idx, rowEl)
+					}).Style(style.Height(cfg.virtualH), style.Width(style.Fill))
+				} else {
+					// 数据行：1px 底部分隔线（最后一行不画），选中 / 悬停底色。
+					for r, idx := range view {
+						r, idx := r, idx
+						last := r == len(view)-1
+						var rowEl ui.Element
+						rowStyle := []style.Attr{style.Width(style.Fill)}
+						if multi {
+							rowEl = ui.ButtonBase()
+							// ButtonBase 默认主轴居中：多选行改为左对齐，复选框与单元格从行首排起。
+							rowStyle = append(rowStyle, style.Justify(style.Start))
 						} else {
-							// TODO(mygo 1.0): .Grow is an attribute now: put s.Grow(…) in the element's Style, given a signal or a function of the state
-							cell.Grow(1)
+							rowEl = ui.Row()
 						}
-						applyCellAlign(cell, columns[col].Align)
-						cell.Children(func() {
-							ui.Text(value).Style(style.TextColor(style.Palette.Text), style.FontSize(t.FontSize))
-						})
-					}
-				})
-			}
-
-			// 选中集谓词：TableSelection 按原始行下标，TableSelectionOf 按
-			// 行 Key（数据行数变化时选中集不错位）——统一走 sel（tableSel）。
-
-			// 限高滚动：设置了 TableVirtualHeightDIP 且未启用多选时只构建可见行
-			// （antd scroll.y）。行数很少时同样走这条路——此时等价于给
-			// 表格加一个固定高度的滚动区，不会带来额外开销。
-			if cfg.virtualH > 0 && cfg.selection == nil && cfg.keySel == nil {
-				// TODO(mygo 1.0): .Height(cfg.virtualH) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Height(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-				lst := ui.List(nil, len(view), func(i int) {
-					idx := view[i]
-					rowEl := ui.Row().Style(style.Width(style.Fill), style.BorderWidth(1), style.BorderWidth(0, 0, 1, 0), style.BorderColor(internal.SplitColor(t))) // 行分隔线 colorSplit（与全量路径一致）
-					if i == len(view)-1 {
-						// TODO(mygo 1.0): .BorderWidth is an attribute now: put s.BorderWidth(…) in the element's Style, given a signal or a function of the state
-						rowEl.BorderWidth(0, 0, 0, 0)
-					}
-					// TODO(mygo 1.0): Hovered() is gone: style the hover with s.Hover(…), or follow it with .OnHover(func(in bool) { … })
-					if rowEl.Hovered() {
-						// TODO(mygo 1.0): .Background is an attribute now: put s.Background(…) in the element's Style, given a signal or a function of the state
-						rowEl.Background(internal.FillSecondary(t))
-					}
-					buildCells(idx, rowEl)
-				}).Style(style.Height(cfg.virtualH))
-				// TODO(mygo 1.0): .FillWidth is an attribute now: put s.Width(s.Fill) in the element's Style, given a signal or a function of the state
-				lst.FillWidth()
-			} else {
-				// 数据行：1px 底部分隔线（最后一行不画），可选选中/悬停底色。
-				// TODO(mygo 1.0): this loop runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
-				for r, idx := range view {
-					last := r == len(view)-1
-					var rowEl ui.Element
-					if cfg.selection != nil || cfg.keySel != nil {
-						rowEl = ui.ButtonBase().Style(style.Width(style.Fill))
-					} else {
-						rowEl = ui.Row().Style(style.Width(style.Fill))
-					}
-					// TODO(mygo 1.0): .BorderWidth is an attribute now: put s.BorderWidth(…) in the element's Style, given a signal or a function of the state
-					// TODO(mygo 1.0): .Border is an attribute now: put s.BorderWidth(…), s.BorderColor(…) in the element's Style, given a signal or a function of the state
-					rowEl.Border(1, internal.SplitColor(t)).BorderWidth(0, 0, 1, 0) // 行分隔线 colorSplit
-					multi := cfg.selection != nil || cfg.keySel != nil
-					selected := multi && sel.has(idx)
-					// TODO(mygo 1.0): Hovered() is gone: style the hover with s.Hover(…), or follow it with .OnHover(func(in bool) { … })
-					switch {
-					case selected:
-						// TODO(mygo 1.0): .Background is an attribute now: put s.Background(…) in the element's Style, given a signal or a function of the state
-						rowEl.Background(SelectionBg(t))
-					case rowEl.Hovered():
-						// TODO(mygo 1.0): .Background is an attribute now: put s.Background(…) in the element's Style, given a signal or a function of the state
-						rowEl.Background(internal.FillSecondary(t))
-					}
-					var cb ui.Element
-					hasCB := false
-					if multi {
-						// 行首复选框（antd rowSelection 列）：在行内构建，点击只切换本行，
-						// 不触发行点击。朗读名用行首单元格内容（此前与表头全选框共用
-						// 「全选」，读屏无法区分行与表头，也无法区分不同的行）。
-						rowEl.Children(func() {
-							// TODO(mygo 1.0): .Width(t.Space(8)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Width(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-							// TODO(mygo 1.0): .Height(internal.ControlHeight(t, cfg.size)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Height(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-							cb = ui.ButtonBase().Style(style.Width(t.Space(8)), style.Height(internal.ControlHeight(t, cfg.size)), style.Align(style.Center), style.Justify(style.Center)).Label(loc().SelectAll)
-							cb.Children(func() {
-								// TODO(mygo 1.0): Hovered() is gone: style the hover with s.Hover(…), or follow it with .OnHover(func(in bool) { … })
-								checkboxFace(t, &controlConfig{}, selected, false, cb.Hovered())
+						if !last {
+							rowStyle = append(rowStyle, style.BorderWidth(0, 0, 1, 0), style.BorderColor(internal.SplitColor(t)))
+						}
+						rowStyle = append(rowStyle, style.Hover(style.Background(internal.FillSecondary(t))))
+						if multi {
+							// 选中行：浅主色底 + 正文色（悬停时保持选中底色）。
+							rowStyle = append(rowStyle, style.When(
+								func() bool { return selHas(idx) },
+								style.Background(SelectionBg(t)),
+								style.Hover(style.Background(SelectionBg(t))),
+							))
+						}
+						rowEl.Style(rowStyle...)
+						if multi {
+							idx := idx
+							rowEl.Children(func() {
+								// 行首复选框（antd rowSelection 列）：点击只切换本行，
+								// 不触发行点击（MyGo 只把点击派发给最内层可点元素）。
+								cb := ui.ButtonBase().Style(
+									style.Width(t.Space(8)),
+									style.Height(internal.ControlHeight(t, cfg.size)),
+									style.Align(style.Center),
+									style.Justify(style.Center),
+								).Group().Label(loc().SelectAll)
+								cb.Children(func() {
+									tableCheckboxFace(t, func() bool { return selHas(idx) }, func() bool { return false })
+								})
+								cb.OnClick(func() { selToggle(idx) })
 							})
-						})
-						// TODO(mygo 1.0): this handler changes hasCB, which the view now reads once: keep it in a signal (ui.NewSignal) and give the elements showing it the signal or a function
-						cb.OnClick(func() {
-							hasCB = true
-							if selected {
-								sel.remove(idx)
-							} else {
-								sel.add(idx)
-							}
-						})
-					}
-					buildCells(idx, rowEl)
-					// TODO(mygo 1.0): Clicked() is gone: run the code in .OnClick(func() { … })
-					if multi && rowEl.Clicked() && !hasCB {
-						// antd rowSelection：普通单击替换选择；Cmd/Shift 单击切换
-						// 该行（web 网格习惯用 Shift，macOS 用 Cmd）。
-						// TODO(mygo 1.0): ClickModifiers is gone: in the element's .OnClick, ui.Current().Modifiers() returns the keys its click was made with
-						if rowEl.ClickModifiers()&(ui.Cmd|ui.Shift) != 0 {
-							sel.toggle(idx)
-						} else {
-							sel.replace(idx)
+							// antd rowSelection：普通单击替换选择；Cmd/Shift 单击切换
+							// 该行（web 网格习惯用 Shift，macOS 用 Cmd）。
+							rowEl.OnClick(func() {
+								mods := ui.Current().Modifiers()
+								if mods&(ui.Cmd|ui.Shift) != 0 {
+									selToggle(idx)
+								} else {
+									selReplace(idx)
+								}
+							})
 						}
-					}
-					if last {
-						// TODO(mygo 1.0): .BorderWidth is an attribute now: put s.BorderWidth(…) in the element's Style, given a signal or a function of the state
-						rowEl.BorderWidth(0, 0, 0, 0)
+						buildCells(idx, rowEl)
 					}
 				}
-			}
-			if cfg.summary != nil {
-				// TODO(mygo 1.0): .Padding(cellPad(t, cfg.size)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Padding(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-				row := ui.Row().Style(style.Width(style.Fill), style.Padding(cellPad(t, cfg.size)), style.Align(style.Center), style.BorderWidth(1), style.BorderWidth(1, 0, 0, 0), style.BorderColor(frame), style.Background(internal.FillAlter(t)))
-				row.Children(cfg.summary)
-			}
+
+				if cfg.summary != nil {
+					row := ui.Row().Style(
+						style.Width(style.Fill),
+						style.Padding(cellPad(t, cfg.size)),
+						style.Align(style.Center),
+						style.BorderWidth(1, 0, 0, 0),
+						style.BorderColor(frame),
+						style.Background(internal.FillAlter(t)),
+					)
+					row.Children(cfg.summary)
+				}
+			})
+
 			if len(rows) == 0 {
 				empty := cfg.emptyText
 				if empty == "" {
 					empty = loc().Empty
 				}
-				// antd 占位行：文案居中、颜色 colorTextDisabled（此前靠左且为
-				// 正文次要色，看起来像一行普通数据）。
-				// TODO(mygo 1.0): .Padding(t.Space(6)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Padding(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+				// antd 占位行：文案居中、颜色 colorTextDisabled。
 				ui.Row().Style(style.Width(style.Fill), style.Justify(style.Center), style.Padding(t.Space(6), 0)).Children(func() {
 					ui.Text(empty).Style(style.TextColor(internal.TextDisabled(t)), style.FontSize(t.FontSize))
 				})
@@ -582,43 +581,210 @@ func Table(columns []TableColumn, rows [][]string, opts ...TableOption) ui.Eleme
 
 		// 分页器：表格外框下方（antd Table pagination 位置）。
 		if cfg.pageSize > 0 && len(rows) > cfg.pageSize {
-			pages := (len(rows) + cfg.pageSize - 1) / cfg.pageSize
-			// TODO(mygo 1.0): .Padding(t.Space(3)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Padding(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 			ui.Row().Style(style.Width(style.Fill), style.Justify(style.End), style.Padding(t.Space(3), 0, 0, 0)).
 				Children(func() {
-					Pagination(page, pages, PaginationOnChange(func(page int) {
-						if cfg.onPageChange != nil {
-							cfg.onPageChange(page)
-						}
-					}))
+					tablePager(t, page, pageCount, cfg.onPageChange)
 				})
 		}
 	})
 	return host
 }
 
-// applyCellAlign 设置单元格内容对齐（antd column.align）。
-func applyCellAlign(el ui.Element, align style.Alignment) {
+// cellJustify 返回单元格内容对齐对应的 Justify 属性（antd column.align）。
+func cellJustify(align style.Alignment) style.Attr {
 	switch align {
 	case style.Center:
-		// TODO(mygo 1.0): .Justify is an attribute now: put s.Justify(…) in the element's Style, given a signal or a function of the state
-		el.Justify(style.Center)
+		return style.Justify(style.Center)
 	case style.End:
-		// TODO(mygo 1.0): .Justify is an attribute now: put s.Justify(…) in the element's Style, given a signal or a function of the state
-		el.Justify(style.End)
+		return style.Justify(style.End)
 	default:
-		// TODO(mygo 1.0): .Justify is an attribute now: put s.Justify(…) in the element's Style, given a signal or a function of the state
-		el.Justify(style.Start)
+		return style.Justify(style.Start)
 	}
 }
 
+// tableCheckboxFace 绘制 antd 风格的 16px 复选方框（表头全选 / 半选与行首复选框）。
+// checked / mixed 为响应式谓词（读取选择集），状态与图标随信号更新；不复用
+// checkbox.go 的私有 helper，避免分组间签名互锁。
+func tableCheckboxFace(t *ui.Theme, checked, mixed func() bool) ui.Element {
+	unchecked := func() bool { return !checked() && !mixed() }
+	box := ui.Box().Style(
+		style.Width(t.Space(4)),
+		style.Height(t.Space(4)),
+		style.Radius(internal.ControlRadius(t, Small)),
+		style.Align(style.Center),
+		style.Justify(style.Center),
+		style.NoShrink(true),
+		style.BorderWidth(1),
+		// 未选中：容器色底 + 常规描边，悬停（含所在行 / 按钮悬停）描边转主色。
+		style.When(unchecked,
+			style.Background(t.Surface),
+			style.BorderColor(t.Border),
+			style.Hover(style.BorderColor(t.Accent)),
+			style.GroupHover(style.BorderColor(t.Accent)),
+		),
+		// 半选：容器色底 + 常规描边，中央主色方块（悬停描边转主色）。
+		style.When(mixed,
+			style.Background(t.Surface),
+			style.BorderColor(t.Border),
+			style.Hover(style.BorderColor(t.Accent)),
+			style.GroupHover(style.BorderColor(t.Accent)),
+		),
+		// 全选 / 选中：主色实底 + 白勾。
+		style.When(checked,
+			style.Background(t.Accent),
+			style.BorderColor(t.Accent),
+			style.Hover(style.Background(t.Accent)),
+		),
+	)
+	box.Children(func() {
+		ui.Dynamic(func() {
+			switch {
+			case checked():
+				Icon(Check, IconSizeDIP(t.Space(2.5)), IconColor(white))
+			case mixed():
+				ui.Box().Style(style.Width(t.Space(2)), style.Height(t.Space(2)), style.Background(t.Accent)).Children(func() {})
+			}
+		})
+	})
+	return box
+}
+
+// tablePageWindow 返回分页器显示的页码窗口；0 表示省略号（antd jump-prev/next）。
+func tablePageWindow(cur, total int) []int {
+	if total <= 7 {
+		out := make([]int, 0, total)
+		for i := 1; i <= total; i++ {
+			out = append(out, i)
+		}
+		return out
+	}
+	var out []int
+	add := func(p ...int) { out = append(out, p...) }
+	switch {
+	case cur <= 3:
+		add(1, 2, 3, 4, 5, 0, total)
+	case cur >= total-2:
+		add(1, 0, total-4, total-3, total-2, total-1, total)
+	default:
+		add(1, 0, cur-1, cur, cur+1, 0, total)
+	}
+	return out
+}
+
+// tablePager 是表格内置的 antd 风格分页器（32×32 页码按钮、当前页主色描边与
+// 600 字重、首尾箭头、省略号）。当前页由 page 信号驱动，样式用 s.When 响应式
+// 跟随；点击页码写信号并调用 onChange。不依赖 nav.go 的 Pagination，避免跨
+// 分组签名互锁。
+func tablePager(t *ui.Theme, page *ui.Signal[int], pageCount int, onChange func(int)) ui.Element {
+	row := ui.Row().Style(style.Gap(t.Space(2)), style.Align(style.Center))
+	// eff 把页码钳在 [1, pageCount]；只读。
+	eff := func() int {
+		p := page.Get()
+		if p < 1 {
+			return 1
+		}
+		if p > pageCount {
+			return pageCount
+		}
+		return p
+	}
+	goPage := func(p int) {
+		if p < 1 || p > pageCount || eff() == p {
+			return
+		}
+		page.Set(p)
+		if onChange != nil {
+			onChange(p)
+		}
+	}
+	item := func(label string, p int, isCurrent func() bool) {
+		btn := ui.ButtonBase().Style(
+			style.Height(t.Space(8)),
+			style.MinWidth(t.Space(8)),
+			style.Padding(0, t.Space(1.5)),
+			style.Radius(t.Radius),
+			style.BorderWidth(1),
+			style.BorderColor(style.Transparent),
+			style.Background(style.Palette.Surface),
+			style.Align(style.Center),
+			style.Justify(style.Center),
+			// 未选中：悬停浅灰底、按下更深；选中：主色描边 + 主色文字 + 600 字重，
+			// 悬停描边 / 文字取主色 hover 阶（antd Pagination 项）。
+			style.When(func() bool { return !isCurrent() },
+				style.TextColor(style.Palette.Text),
+				style.Hover(style.Background(internal.FillSecondary(t))),
+				style.Pressed(style.Background(internal.Fill(t))),
+			),
+			style.When(isCurrent,
+				style.BorderColor(style.Palette.Accent),
+				style.TextColor(style.Palette.Accent),
+				style.FontWeight(600),
+				style.Hover(style.BorderColor(HoverColor(t, t.Accent)), style.TextColor(HoverColor(t, t.Accent))),
+			),
+		)
+		btn.Children(func() {
+			ui.Text(label).Style(style.FontSize(t.FontSize), style.SingleLine(true))
+		})
+		btn.OnClick(func() { goPage(p) })
+	}
+	itemIcon := func(svg string, label string, disabled func() bool, onClick func()) {
+		btn := ui.ButtonBase().Style(
+			style.Width(t.Space(8)),
+			style.Height(t.Space(8)),
+			style.Padding(0),
+			style.Radius(t.Radius),
+			style.Align(style.Center),
+			style.Justify(style.Center),
+			style.When(func() bool { return !disabled() },
+				style.Hover(style.Background(internal.FillSecondary(t))),
+				style.Pressed(style.Background(internal.Fill(t))),
+			),
+		).Label(label)
+		btn.Children(func() {
+			ui.Dynamic(func() {
+				fg := style.Palette.Text
+				if disabled() {
+					fg = internal.TextDisabled(t)
+				}
+				Icon(svg, IconSizeDIP(t.Space(3)), IconColor(fg))
+			})
+		})
+		btn.OnClick(func() {
+			if !disabled() {
+				onClick()
+			}
+		})
+	}
+
+	row.Children(func() {
+		itemIcon(Left, loc().PaginationPrev, func() bool { return eff() <= 1 }, func() { goPage(eff() - 1) })
+		// 页码窗口随当前页变化（ui.Dynamic 跟随 page 信号重建页码项）。
+		ui.Dynamic(func() {
+			for _, p := range tablePageWindow(eff(), pageCount) {
+				p := p
+				if p == 0 {
+					// 省略号：灰字占位，不响应点击。
+					box := ui.Box().Style(style.Width(t.Space(8)), style.Height(t.Space(8)), style.Align(style.Center), style.Justify(style.Center))
+					box.Children(func() {
+						ui.Text("•••").Style(style.TextColor(internal.TextDisabled(t)), style.FontSize(t.FontSize))
+					})
+					continue
+				}
+				item(strconv.Itoa(p), p, func() bool { return eff() == p })
+			}
+		})
+		itemIcon(Right, loc().PaginationNext, func() bool { return eff() >= pageCount }, func() { goPage(eff() + 1) })
+	})
+	return row
+}
+
 // sortIndexes 返回按 sortOrder 排好的行下标；无有效排序列时保持原序。
-func sortIndexes(columns []TableColumn, rows [][]string, sortOrder *ui.SortOrder) []int {
+func sortIndexes(columns []TableColumn, rows [][]string, sortOrder ui.SortOrder) []int {
 	order := make([]int, len(rows))
 	for i := range order {
 		order[i] = i
 	}
-	if sortOrder == nil || sortOrder.Column == "" || len(rows) == 0 {
+	if sortOrder.Column == "" || len(rows) == 0 {
 		return order
 	}
 	col := slices.IndexFunc(columns, func(col TableColumn) bool {
@@ -697,14 +863,16 @@ type TableRow[T any] struct {
 //	rows := []ant.TableRow[user]{
 //	    {Key: "u1", Cells: []string{"张三", "北京"}, Value: user{"张三", "北京"}},
 //	}
-//	ant.TableOf(c, cols, rows, ant.TableRender(func(c *ui.Context, row, col int) ui.Element {
-//	    return ui.Text(c, rows[row].Value.city)
-//	}), ant.TableSelectionOf(&chosen))
+//	chosen := ui.NewSet[string]()
+//	ant.TableOf(cols, rows, ant.TableRender(func(row, col int) ui.Element {
+//	    return ui.Text(rows[row].Value.city)
+//	}), ant.TableSelectionOf(chosen))
 func TableOf[T any](columns []TableColumn, rows []TableRow[T], opts ...TableOption) ui.Element {
 	strs := make([][]string, len(rows))
 	keys := make([]string, len(rows))
 	for i, r := range rows {
 		strs[i], keys[i] = r.Cells, r.Key
 	}
-	return Table(columns, strs, append(opts, func(cfg *tableConfig) { cfg.keys = keys })...)
+	all := append(append([]TableOption(nil), opts...), func(cfg *tableConfig) { cfg.keys = keys })
+	return Table(columns, strs, all...)
 }

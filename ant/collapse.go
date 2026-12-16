@@ -31,8 +31,10 @@ type collapseConfig struct {
 	accordion   bool
 	defaultOpen map[string]bool
 	ghost       bool
-	activeKeys  *[]string           // 受控展开集（antd activeKey）；nil 表示库内状态
-	onChange    func(open []string) // 展开集变化回调（antd onChange）
+	// activeKeys 受控展开集（antd activeKey，*ui.Signal[[]string]）；nil 表示
+	// 展开状态由组件内为每项创建的 ui.NewSignal 保存。
+	activeKeys *ui.Signal[[]string]
+	onChange   func(open []string) // 展开集变化回调（antd onChange）
 }
 
 // CollapseGhost 透明背景无边框（antd ghost），适合嵌在容器内。
@@ -55,24 +57,27 @@ func CollapseDefaultOpen(keys []string) CollapseOption {
 	}
 }
 
-// CollapseActiveKeys 绑定展开项的 Key 列表（antd activeKey）：由调用方持有，
-// 程序修改切片即可展开 / 收起（如「全部展开」按钮）；不传时展开状态为库内
-// 状态并按 Key 记忆于元素局部。
-func CollapseActiveKeys(keys *[]string) CollapseOption {
+// CollapseActiveKeys 绑定展开项的 Key 列表（antd activeKey）：由调用方持有
+// *ui.Signal[[]string]，程序 Set 即可展开 / 收起（如「全部展开」按钮）。
+// []string 不可比较，须用 ui.NewSignalFunc([]string(nil), nil) 创建
+// （或传 ui.NewMemo 的切片）；不传时展开状态由组件内为每项创建的
+// ui.NewSignal 保存。
+func CollapseActiveKeys(keys *ui.Signal[[]string]) CollapseOption {
 	return func(c *collapseConfig) { c.activeKeys = keys }
 }
 
 // CollapseOnChange 展开集变化回调（antd onChange），参数为当前展开项的 Key
-// 列表（按 items 顺序）；展开集相对上一帧有变化时触发（用户点击头部或程序
-// 修改 CollapseActiveKeys 绑定的值），首帧不触发。
+// 列表（按 items 顺序）。用户点击头部或程序修改 CollapseActiveKeys 绑定的
+// 信号导致展开集变化时触发；首帧只记录基线，不触发。
 func CollapseOnChange(fn func(open []string)) CollapseOption {
 	return func(c *collapseConfig) { c.onChange = fn }
 }
 
 // Collapse 折叠面板（antd Collapse）：带边框的容器，头部点击展开/收起，
-// 展开状态按 Key 记忆（库内状态），或经 CollapseActiveKeys 由调用方持有：
+// 展开状态按 Key 记忆（组件内 ui.NewSignal），或经 CollapseActiveKeys 由
+// 调用方信号持有：
 //
-//	ant.Collapse(c, []ant.CollapseItem{
+//	ant.Collapse([]ant.CollapseItem{
 //	    {Header: "基础设置", Content: func() { ... }},
 //	    {Header: "高级设置", Content: func() { ... }},
 //	}, ant.CollapseAccordion())
@@ -86,135 +91,161 @@ func Collapse(items []CollapseItem, opts ...CollapseOption) ui.Element {
 	}
 	t := c.Theme()
 
-	// 圆角用 antd radiusLG（8px）并裁掉子项的方形底色：面板首/末项的
-	// 头部与内容区各自画 Surface 底色，不裁剪会把外框圆角吃掉、四角变直角。
-	radius := internal.ControlRadius(t, Large) // antd collapsePanelBorderRadius = borderRadiusLG（8）
-	// TODO(mygo 1.0): ClipInset is an attribute now: s.ClipInset(s.Inset{Top, Right, Bottom, Left})
-	host := ui.Column().Style(s.Width(s.Fill), s.BorderWidth(1), s.BorderColor(s.Palette.
-		Border), s.Radius(radius), s.Background(s.Palette.
-		Surface)).
-		ClipInset(0, 0, 0, 0, radius)
-	if cfg.ghost {
-		// TODO(mygo 1.0): .Background is an attribute now: put s.Background(…) in the element's Style, given a signal or a function of the state
-		// TODO(mygo 1.0): .Border is an attribute now: put s.BorderWidth(…), s.BorderColor(…) in the element's Style, given a signal or a function of the state
-		host.Border(1, s.Transparent).Background(s.Transparent)
-	}
-	// 非受控：展开集存元素局部状态；受控：读写调用方的 Key 列表。
-	// TODO(mygo 1.0): ui.Local is gone: make the state in the component with ui.NewSignal, and clean up with ui.OnCleanup
-	local := ui.Local(host, "ant.collapse.open", func() map[string]bool {
-		m := make(map[string]bool, len(items))
+	// 非受控：为每一项建一个展开信号（与 v1 的 ui.Local 局部状态等价）。
+	// 受控：读写调用方传入的 *ui.Signal[[]string]。
+	local := make(map[string]*ui.Signal[bool], len(items))
+	if cfg.activeKeys == nil {
 		for _, it := range items {
-			m[it.key()] = cfg.defaultOpen[it.key()]
-		}
-		return m
-	})
-	for _, it := range items {
-		if _, ok := (*local)[it.key()]; !ok {
-			(*local)[it.key()] = cfg.defaultOpen[it.key()]
+			local[it.key()] = ui.NewSignal(cfg.defaultOpen[it.key()])
 		}
 	}
-	isOpen := func(key string) bool {
-		if cfg.activeKeys == nil {
-			return (*local)[key]
-		}
-		for _, k := range *cfg.activeKeys {
-			if k == key {
-				return true
+	// openFor 读取展开状态：在绑定（s.When / ui.Show）里调用会跟随信号。
+	openFor := func(key string) bool {
+		if cfg.activeKeys != nil {
+			for _, k := range cfg.activeKeys.Get() {
+				if k == key {
+					return true
+				}
 			}
+			return false
 		}
-		return false
+		return local[key].Get()
 	}
+	// openPeek 在事件处理器里读取展开状态，不建立绑定。
+	openPeek := func(key string) bool {
+		if cfg.activeKeys != nil {
+			for _, k := range cfg.activeKeys.Peek() {
+				if k == key {
+					return true
+				}
+			}
+			return false
+		}
+		return local[key].Peek()
+	}
+	// setOpen 写入展开状态：保持 items 顺序；手风琴模式下同时收起其余项。
 	setOpen := func(key string, v bool) {
 		if cfg.activeKeys == nil {
-			(*local)[key] = v
+			local[key].Set(v)
+			if v && cfg.accordion {
+				for _, other := range items {
+					if other.key() != key {
+						local[other.key()].Set(false)
+					}
+				}
+			}
 			return
 		}
-		out := make([]string, 0, len(*cfg.activeKeys)+1)
-		for _, k := range *cfg.activeKeys {
-			if k != key {
-				out = append(out, k)
+		next := make([]string, 0, len(items))
+		for _, other := range items {
+			k := other.key()
+			if k == key {
+				if v {
+					next = append(next, k)
+				}
+				continue
+			}
+			if openPeek(k) && !(v && cfg.accordion) {
+				next = append(next, k)
 			}
 		}
-		if v {
-			out = append(out, key)
-		}
-		*cfg.activeKeys = out
+		cfg.activeKeys.Set(next)
 	}
+	// openKeys 按 items 顺序汇总当前展开集。
 	openKeys := func() []string {
 		out := make([]string, 0, len(items))
 		for _, it := range items {
-			if isOpen(it.key()) {
+			if openFor(it.key()) {
 				out = append(out, it.key())
 			}
 		}
 		return out
 	}
+	// 展开集变化回调：首帧只记录基线；之后用户点击或程序修改绑定信号导致
+	// 集合变化时触发（与 v1 每帧比较的语义一致，但改由信号驱动）。
+	inited := false
+	ui.WatchFunc(openKeys, func(now, prev []string) {
+		if !inited {
+			inited = true
+			return
+		}
+		if cfg.onChange != nil && !sameKeys(prev, now) {
+			cfg.onChange(now)
+		}
+	}, sameKeys)
+
+	// 圆角用 antd radiusLG（8px）并裁掉子项的方形底色：面板首/末项的
+	// 头部与内容区各自画 Surface 底色，不裁剪会把外框圆角吃掉、四角变直角。
+	radius := internal.ControlRadius(t, Large) // antd collapsePanelBorderRadius = borderRadiusLG（8）
+	hostAttrs := []s.Attr{
+		s.Width(s.Fill),
+		s.BorderWidth(1),
+		s.BorderColor(s.Palette.Border),
+		s.Radius(radius),
+		s.Background(s.Palette.Surface),
+		// ClipInset(top, right, bottom, left, radius) → s.Inset{Radius}。
+		s.ClipInset(s.Inset{Radius: radius}),
+	}
+	if cfg.ghost {
+		hostAttrs = append(hostAttrs, s.BorderColor(s.Transparent), s.Background(s.Transparent))
+	}
+	host := ui.Column().Style(hostAttrs...)
 
 	host.Children(func() {
 		for i, it := range items {
+			key := it.key()
+			isOpen := func() bool { return openFor(key) }
 			if i > 0 && !cfg.ghost {
 				// 项之间的分隔线（1px，从主题单位派生）；ghost 模式不画。
-				// TODO(mygo 1.0): .Height(t.Space(1) / 4) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Height(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-				line := ui.Box().Style(s.Width(s.Fill), s.Height(t.Space(1)/4), s.Background(s.Palette.Border))
-				line.Children(func() {})
+				ui.Box().Style(s.Width(s.Fill), s.Height(t.Space(1)/4), s.Background(s.Palette.Border))
 			}
-			opened := isOpen(it.key())
 			// 头部：内边距 12px 16px（antd headerPadding）、colorFillAlter 底色、
-			// 文字常规字重、左侧 12px 展开箭头（antd expandIconPosition="start"）。
-			// TODO(mygo 1.0): .Padding(t.Space(3)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Padding(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-			head := ui.ButtonBase().Style(s.Width(s.Fill), s.Padding(t.Space(3), t.Space(4)), s.Background(internal.FillAlter(t)))
+			// 文字常规字重、左侧 12px 展开箭头（antd expandIconPosition="start"）；
+			// 悬停换成 colorBgTextHover（ghost 模式同样有悬停反馈）。
+			headAttrs := []s.Attr{
+				s.Width(s.Fill),
+				s.Padding(t.Space(3), t.Space(4)),
+				s.Background(internal.FillAlter(t)),
+				s.Hover(s.Background(internal.FillSecondary(t))),
+			}
 			if cfg.ghost {
-				// TODO(mygo 1.0): .Background is an attribute now: put s.Background(…) in the element's Style, given a signal or a function of the state
-				head.Background(s.Transparent)
+				headAttrs = append(headAttrs, s.Background(s.Transparent))
 			}
-			// TODO(mygo 1.0): Hovered() is gone: style the hover with s.Hover(…), or follow it with .OnHover(func(in bool) { … })
-			if head.Hovered() {
-				// TODO(mygo 1.0): .Background is an attribute now: put s.Background(…) in the element's Style, given a signal or a function of the state
-				head.Background(internal.FillSecondary(t))
-			}
+			head := ui.ButtonBase().Style(headAttrs...)
 			head.Children(func() {
-				// TODO(mygo 1.0): .Gap(t.Space(2)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 				row := ui.Row().Style(s.Width(s.Fill), s.Align(s.Center), s.Gap(t.Space(2)))
 				row.Children(func() {
-					arrow := Right
-					if opened {
-						arrow = Down
-					}
-					Icon(arrow, IconSizeDIP(t.Space(3)), IconColor(s.Palette.Text))
+					// 展开箭头：收起 ▸、展开 ▾（随展开信号切换）。
+					ui.Show(isOpen,
+						func() { Icon(Down, IconSizeDIP(t.Space(3)), IconColor(s.Palette.Text)) },
+						func() { Icon(Right, IconSizeDIP(t.Space(3)), IconColor(s.Palette.Text)) },
+					)
 					ui.Text(it.Header).Style(s.TextColor(s.Palette.Text), s.FontSize(t.FontSize))
 				})
 			})
 			head.OnClick(func() {
-				setOpen(it.key(), !opened)
-				if !opened && cfg.accordion {
-					for _, other := range items {
-						if other.key() != it.key() {
-							setOpen(other.key(), false)
-						}
-					}
-				}
+				setOpen(key, !openPeek(key))
 			})
-			// TODO(mygo 1.0): this if runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
-			if opened && it.Content != nil {
-				// TODO(mygo 1.0): .Padding(t.Space(4)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Padding(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-				body := ui.Column().Style(s.Width(s.Fill), s.Padding(t.Space(4)), s.BorderWidth(1), s.BorderWidth(1, 0, 0, 0), s.BorderColor(s.Palette.Border), s.Background(s.Palette.
-					Surface))
-				body.Children(it.Content)
-				if cfg.ghost {
-					// TODO(mygo 1.0): .BorderWidth is an attribute now: put s.BorderWidth(…) in the element's Style, given a signal or a function of the state
-					body.BorderWidth(0, 0, 0, 0) // ghost 无边框
+			// 内容区只在展开时挂载（ui.Show 随展开信号切换，等价 v1 的
+			// `if opened` 每次重建内容）。
+			if it.Content != nil {
+				bodyAttrs := []s.Attr{
+					s.Width(s.Fill),
+					s.Padding(t.Space(4)),
+					s.BorderWidth(1, 0, 0, 0),
+					s.BorderColor(s.Palette.Border),
+					s.Background(s.Palette.Surface),
 				}
+				if cfg.ghost {
+					bodyAttrs = append(bodyAttrs, s.BorderWidth(0)) // ghost 无边框
+				}
+				ui.Show(isOpen, func() {
+					body := ui.Column().Style(bodyAttrs...)
+					body.Children(it.Content)
+				})
 			}
 		}
 	})
-	// 展开集变化回调：与上一帧比较，首帧只记录基线。
-	now := openKeys()
-	last := ui.Local(host, "ant.collapse.last", func() []string { return nil })
-	inited := ui.Local(host, "ant.collapse.inited", func() bool { return false })
-	if *inited && cfg.onChange != nil && !sameKeys(*last, now) {
-		cfg.onChange(now)
-	}
-	*last, *inited = now, true
 	return host
 }
 

@@ -9,77 +9,112 @@ import (
 
 // TreeSelect 树形下拉选择（antd TreeSelect）：触发器显示当前选中
 // 节点，点击展开含树形结构的浮层，选中节点后浮层收起；选中变化经共享选项
-// OnChange 回调，读取 *selected 即可：
+// OnChange 回调，读取 selected.Peek() 即可：
 //
-//	ant.TreeSelect(c, &app.org, []ant.TreeNode{
+//	ant.TreeSelect(org, []ant.TreeNode{
 //	    {Label: "研发部", Key: "rd", Children: []ant.TreeNode{
 //	        {Label: "前端组", Key: "fe"},
 //	    }},
-//	}, ant.OnChange(func() { app.setOrg(app.org) }))
+//	}, ant.OnChange(func() { app.setOrg(org.Peek()) }))
 //
-// 共享选项 Size / Disabled / OnChange / Placeholder / AllowClear / AriaLabel /
-// Invalid（含 Warning）可用；Loading / OnClick 不生效。
+// 状态绑定为 *ui.Signal[string]（节点 Key）。共享选项 Size / Disabled / OnChange /
+// Placeholder / AllowClear / AriaLabel / Invalid（含 Warning）可用；Loading /
+// OnClick 不生效。
 //
 // 点击分支节点只展开 / 折叠、不选中也不关闭浮层（展开箭头与标题同属一行，
 // 无法像 antd 那样分开命中）；只有叶子节点会被选中。要选中父节点请改用
-// 无子节点的平铺数据。
-func TreeSelect(selected *string, nodes []TreeNode, opts ...ControlOption) ui.Element {
+// 无子节点的平铺数据。浮层展开集是控件内部 *ui.Set 信号，跨开关保留浏览进度。
+func TreeSelect(selected *ui.Signal[string], nodes []TreeNode, opts ...ControlOption) ui.Element {
 	c := ui.Current()
 	cfg := &controlConfig{}
 	applyOptions(cfg, opts)
 	t := c.Theme()
 
-	host := ui.Row()
-	// TODO(mygo 1.0): ui.Local is gone: make the state in the component with ui.NewSignal, and clean up with ui.OnCleanup
-	open := ui.Local(host, "ant.extra.treeselect.open", func() bool { return false })
-
-	// 触发器本身作为浮层的 anchor（保证浮层紧贴触发器下方）。
-	trigger := triggerBox(t, triggerSelectedText(*selected, nodes, cfg.placeholder()), *selected == "", cfg, func() {
-		*selected = ""
-		if cfg.onChg != nil {
-			cfg.onChg()
+	open := ui.NewSignal(false)
+	// 浮层高亮用独立信号：Tree 点击节点会先写 TreeSelected、再回调 TreeOnSelect；
+	// 分支点击时在回调里把高亮回滚为当前选中值（分支只展开、不选中）。
+	treeSel := ui.NewSignal(selected.Peek())
+	ui.Watch(selected.Get, func(v, _ string) {
+		if treeSel.Peek() != v {
+			treeSel.Set(v)
 		}
 	})
-	// TODO(mygo 1.0): Clicked() is gone: run the code in .OnClick(func() { … })
-	if trigger.Clicked() && !cfg.disabled {
-		// 与 SelectMulti / Popconfirm / ColorPicker 同款 toggle：再点触发器收起
-		// 浮层（此前只置开、只能靠选中叶子 / Esc / 点外关闭）。
-		*open = !*open
+	// 逐节点展开集合（控件自管，跨浮层开关保留展开进度）。
+	expanded := ui.NewSet[string]()
+
+	// 触发器本身作为浮层的 anchor（保证浮层紧贴触发器下方）。
+	trigger := triggerBox(t,
+		func() string { return triggerSelectedText(selected.Get(), nodes, cfg.placeholder()) },
+		func() bool { return selected.Get() == "" },
+		cfg,
+		func() {
+			if selected.Peek() == "" {
+				return
+			}
+			selected.Set("")
+			treeSel.Set("")
+			if cfg.onChg != nil {
+				cfg.onChg()
+			}
+		},
+	)
+	trigger.Role(ui.RolePopUpButton).Focusable().FocusRing(false)
+	if cfg.disabled {
+		trigger.Disabled(true).DimDisabled(false)
+	} else {
+		trigger.OnClick(func() {
+			// 与 SelectMulti / Popconfirm / ColorPicker 同款 toggle：再点触发器收起浮层。
+			open.Set(!open.Peek())
+		})
+		trigger.OnKey(func(k ui.KeyEvent) bool {
+			if k.Mods != 0 {
+				return false
+			}
+			switch k.Key {
+			case ui.KeyEnter, ui.KeySpace:
+				open.Set(!open.Peek())
+				return true
+			case ui.KeyDown:
+				if !open.Peek() {
+					open.Set(true)
+				}
+				return true
+			}
+			return false
+		})
 	}
 	ui.PopoverBase(trigger, open, func(panel ui.Element) {
 		internal.PopupPanel(t, panel)
 		// 与 Select / Cascader 一致：下拉最小宽度对齐触发器（antd
 		// popupMatchSelectWidth 默认开启）。
 		if w := trigger.Bounds().W; w > 0 {
-			// TODO(mygo 1.0): .MinWidth is an attribute now: put s.MinWidth(…) in the element's Style, given a signal or a function of the state
-			panel.MinWidth(w)
+			panel.Style(s.MinWidth(w))
 		}
-		// TODO(mygo 1.0): .Width(t.Space(56)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Width(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-		// TODO(mygo 1.0): .MaxHeight(t.Space(40)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.MaxHeight(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-		// TODO(mygo 1.0): .Padding(t.Space(1)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Padding(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 		box := ui.Column().
 			Style(s.Width(t.Space(56)), s.MaxHeight(t.Space(40)), s.Padding(t.Space(1)))
 		box.Children(func() {
-			// TreeSelected 让预设值在浮层里高亮（antd selectedKeys）。高亮用
-			// 内部状态而非 *selected：Tree 在回调前就会把被点的节点写进绑定值，
-			// 分支节点的点击只应切换展开，不选中、不关闭浮层——否则用户无法
-			// 下钻到子节点。
-			treeSel := ui.Local(box, "ant.extra.treeselect.sel", func() string { return *selected })
-			*treeSel = *selected
-			Tree(nodes, TreeSelected(treeSel), TreeOnSelect(func(key string) {
-				if n, ok := findTreeNode(nodes, key); ok && len(n.Children) > 0 {
-					*treeSel = *selected
-					return
-				}
-				*selected = key
-				*open = false
-				if cfg.onChg != nil {
-					cfg.onChg()
-				}
-			}))
+			// TreeSelected 让预设值在浮层里高亮（antd selectedKeys）。分支点击时，
+			// Tree 先写入 treeSel 再回调；这里把它改回 selected 的当前值，避免分支
+			// 被高亮成选中（否则用户无法区分下钻与选中）。
+			Tree(nodes,
+				TreeSelected(treeSel),
+				TreeExpanded(expanded),
+				TreeOnSelect(func(key string) {
+					if n, ok := findTreeNode(nodes, key); ok && len(n.Children) > 0 {
+						treeSel.Set(selected.Peek())
+						return
+					}
+					selected.Set(key)
+					treeSel.Set(key)
+					open.Set(false)
+					if cfg.onChg != nil {
+						cfg.onChg()
+					}
+				}),
+			)
 		})
 	})
-	return host
+	return trigger
 }
 
 // triggerSelectedText 触发器文字：selected 为 key，翻译成节点 Label。

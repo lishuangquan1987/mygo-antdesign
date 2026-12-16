@@ -2,10 +2,9 @@ package ant
 
 import (
 	"runtime"
-
 	"time"
 
-	"github.com/egoist/mygo/style"
+	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 
 	"github.com/lishuangquan1987/mygo-antdesign/internal"
@@ -54,10 +53,10 @@ const bodyLineHeight = 1.5715
 // 下间距 0.5em 由调用方的布局间距决定。文本属性与 Paragraph 共用
 // TypographyOption（语义色 / 复制 / 省略等，antd 的 Title 同样继承 Text 的属性）：
 //
-//	ant.Title(c, "表单配置", ant.H3)
-//	ant.Title(c, "发布说明", ant.H4, ant.TextCopyable())
-//	ant.Title(c, "很长的一级标题…", ant.H1, ant.TextEllipsis(1))
-func Title(s string, level TitleLevel, opts ...TypographyOption) ui.Element {
+//	ant.Title("表单配置", ant.H3)
+//	ant.Title("发布说明", ant.H4, ant.TextCopyable())
+//	ant.Title("很长的一级标题…", ant.H1, ant.TextEllipsis(1))
+func Title(text string, level TitleLevel, opts ...TypographyOption) ui.Element {
 	c := ui.Current()
 	cfg := &paraConfig{}
 	for _, o := range opts {
@@ -66,7 +65,7 @@ func Title(s string, level TitleLevel, opts ...TypographyOption) ui.Element {
 		}
 	}
 	t := c.Theme()
-	return typographyBox(s, cfg, internal.Rem(t, titleSize(level)), titleLineHeight(level), 600)
+	return typographyBox(text, cfg, internal.Rem(t, titleSize(level)), titleLineHeight(level), 600)
 }
 
 // TypographyOption 定制文本样式（antd Typography.Text 的属性）：Paragraph 与
@@ -138,7 +137,7 @@ func TextMarked() TypographyOption { return func(c *paraConfig) { c.marked = tru
 func TextCopyable() TypographyOption { return func(c *paraConfig) { c.copyable = true } }
 
 // TextCopyContent 指定复制到剪贴板的内容（默认复制文案本身，antd copyable.text）。
-func TextCopyContent(s string) TypographyOption { return func(c *paraConfig) { c.copyText = s } }
+func TextCopyContent(text string) TypographyOption { return func(c *paraConfig) { c.copyText = text } }
 
 // TextEllipsis 文本溢出省略（antd ellipsis.rows）：1 为单行省略，≥2 为最多显示
 // rows 行后以「…」结尾。
@@ -147,27 +146,27 @@ func TextEllipsis(rows int) TypographyOption { return func(c *paraConfig) { c.el
 // Paragraph 正文段落 / 行内文本（antd Typography.Paragraph 与 Typography.Text 共用
 // 同一组文本属性）：
 //
-//	ant.Paragraph(c, "说明文字", ant.TextSecondary())
-//	ant.Paragraph(c, "订单号", ant.TextCopyable(), ant.TextCopyContent("202411260001"))
-func Paragraph(s string, opts ...TypographyOption) ui.Element {
+//	ant.Paragraph("说明文字", ant.TextSecondary())
+//	ant.Paragraph("订单号", ant.TextCopyable(), ant.TextCopyContent("202411260001"))
+func Paragraph(text string, opts ...TypographyOption) ui.Element {
 	cfg := &paraConfig{}
 	for _, o := range opts {
 		if o != nil {
 			o(cfg)
 		}
 	}
-	return typographyBox(s, cfg, 0, bodyLineHeight, 0)
+	return typographyBox(text, cfg, 0, bodyLineHeight, 0)
 }
 
-// typographyBox 按 antd Typography 的文本属性绘制 s。size / lineHeight / weight
+// typographyBox 按 antd Typography 的文本属性绘制 text。size / lineHeight / weight
 // 为 0 时沿用主题默认（Paragraph）；Title 传入各级标题的字号、行高与 600 字重。
 // 复制与 mark 需要外层容器，其余情况直接返回文本。
-func typographyBox(s string, cfg *paraConfig, size, lineHeight float32, weight int) ui.Element {
-	build := func() ui.Element { return typographyText(s, cfg, size, lineHeight, weight) }
-	// TODO(mygo 1.0): this switch runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
+func typographyBox(text string, cfg *paraConfig, size, lineHeight float32, weight int) ui.Element {
+	build := func() ui.Element { return typographyText(text, cfg, size, lineHeight, weight) }
+	// cfg 在构建期已固定，这些分支只做一次选择（不随信号变化）。
 	switch {
 	case cfg.copyable:
-		return withCopyAction(build, cfg, s)
+		return withCopyAction(build, cfg, text)
 	case cfg.marked:
 		// mark 高亮只包裹文字（antd <mark> 行内样式）：块级 Text 会撑满
 		// 交叉轴，背景随之拉满整行，用 Row 收敛到内容宽度。
@@ -178,55 +177,49 @@ func typographyBox(s string, cfg *paraConfig, size, lineHeight float32, weight i
 	return build()
 }
 
-func typographyText(s string, cfg *paraConfig, size, lineHeight float32, weight int) ui.Element {
+func typographyText(text string, cfg *paraConfig, size, lineHeight float32, weight int) ui.Element {
 	c := ui.Current()
 	t := c.Theme()
-	// TODO(mygo 1.0): .TextColor(textColorOf(t, cfg.typ)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-	el := ui.Text(s).Style(style.TextColor(textColorOf(t, cfg.typ)), style.LineHeight(lineHeight))
+	attrs := []s.Attr{
+		s.TextColor(textColorOf(t, cfg.typ)),
+		s.LineHeight(lineHeight),
+	}
 	if size > 0 {
-		// TODO(mygo 1.0): .FontSize is an attribute now: put s.FontSize(…) in the element's Style, given a signal or a function of the state
-		el.FontSize(size)
+		attrs = append(attrs, s.FontSize(size))
 	}
 	if weight > 0 {
-		// TODO(mygo 1.0): .FontWeight is an attribute now: put s.FontWeight(…) in the element's Style, given a signal or a function of the state
-		el.FontWeight(weight)
+		attrs = append(attrs, s.FontWeight(weight))
 	}
 	if cfg.strong {
-		// TODO(mygo 1.0): .FontWeight is an attribute now: put s.FontWeight(…) in the element's Style, given a signal or a function of the state
-		el.FontWeight(600)
+		attrs = append(attrs, s.FontWeight(600))
 	}
 	if cfg.underline {
-		// TODO(mygo 1.0): .Underline is an attribute now: put s.Underline(true) in the element's Style, given a signal or a function of the state
-		el.Underline()
+		attrs = append(attrs, s.Underline(true))
 	}
 	if cfg.italic {
-		// TODO(mygo 1.0): .Italic is an attribute now: put s.Italic(true) in the element's Style, given a signal or a function of the state
-		el.Italic()
+		attrs = append(attrs, s.Italic(true))
 	}
 	if cfg.delete {
-		// TODO(mygo 1.0): .Strikethrough is an attribute now: put s.Strikethrough(true) in the element's Style, given a signal or a function of the state
-		el.Strikethrough()
+		attrs = append(attrs, s.Strikethrough(true))
 	}
 	if cfg.marked {
 		// antd <mark> 底色是色板 gold-2（亮色 #ffe58f），暗色取 colorWarningBgHover。
-		// TODO(mygo 1.0): .Background is an attribute now: put s.Background(…) in the element's Style, given a signal or a function of the state
-		el.Background(BgHoverColor(t, style.Palette.Warning))
+		// t.Warning 是主题的具体颜色，色板查找才能命中。
+		attrs = append(attrs, s.Background(BgHoverColor(t, t.Warning)))
 	}
 	switch {
 	case cfg.ellipsis == 1:
-		// TODO(mygo 1.0): .SingleLine is an attribute now: put s.SingleLine(true) in the element's Style, given a signal or a function of the state
-		el.SingleLine()
+		attrs = append(attrs, s.SingleLine(true))
 	case cfg.ellipsis >= 2:
-		// TODO(mygo 1.0): .MaxLines is an attribute now: put s.MaxLines(…) in the element's Style, given a signal or a function of the state
-		el.MaxLines(cfg.ellipsis)
+		attrs = append(attrs, s.MaxLines(cfg.ellipsis))
 	}
-	return el
+	return ui.Text(text).Style(attrs...)
 }
 
 // textColorOf 文本类型到主题色的映射：success / warning / danger 取语义色基色
 // （antd colorXxxText = 色板 6），secondary 取 colorTextDescription，disabled 取
 // colorTextDisabled。
-func textColorOf(t *ui.Theme, typ TextKind) style.Color {
+func textColorOf(t *ui.Theme, typ TextKind) s.Color {
 	switch typ {
 	case TextKindSecondary:
 		return internal.TextTertiary(t)
@@ -242,56 +235,57 @@ func textColorOf(t *ui.Theme, typ TextKind) style.Color {
 	return t.Text
 }
 
-// withCopyAction 在文本后挂复制按钮（antd 的操作区：默认隐藏、悬停文本时出现，
-// 占位保持布局稳定）。复制内容取 cfg.copyText，为空时复制文案本身。
-// build 必须是构建闭包而非已建好的元素：MyGo 元素在创建时即挂到当前父节点，
-// 在 row 之外创建文本会让文本与按钮成为兄弟节点（按钮掉到下一行行首）；
+// withCopyAction 在文本后挂复制按钮（antd 的操作区：常显的次要色图标，悬停加深；
+// 复制后 3 秒内显示对勾与「复制成功」提示）。复制内容取 cfg.copyText，为空时复制
+// 文案本身。build 必须是构建闭包而非已建好的元素：MyGo 元素在创建时即挂到当前
+// 父节点，在 row 之外创建文本会让文本与按钮成为兄弟节点（按钮掉到下一行行首）；
 // 闭包保证文本在 row.Children 内创建、与按钮同行且在末尾。
-func withCopyAction(build func() ui.Element, cfg *paraConfig, s string) ui.Element {
+func withCopyAction(build func() ui.Element, cfg *paraConfig, text string) ui.Element {
 	c := ui.Current()
 	t := c.Theme()
-	// TODO(mygo 1.0): .Gap(t.Space(1)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-	row := ui.Row().Style(style.Gap(t.Space(1)), style.Align(style.Center))
-	// TODO(mygo 1.0): ui.Local is gone: make the state in the component with ui.NewSignal, and clean up with ui.OnCleanup
-	copied := ui.Local(row, "ant.paragraph.copied", func() bool { return false })
-	until := ui.Local(row, "ant.paragraph.copiedUntil", func() time.Time { return time.Time{} })
-	if *copied && !c.Now().Before(*until) {
-		*copied = false
-	}
-	if *copied {
-		// TODO(mygo 1.0): c.After(d) asked for a frame later; c.After(d, fn) runs fn then (returning a cancel func): change state in fn
-		c.After(time.Until(*until))
-	}
+	row := ui.Row().Style(s.Gap(t.Space(1)), s.Align(s.Center))
+	// copied 驱动图标 / 提示在「复制」与「复制成功」两态间切换；until 记录本次
+	// 反馈的截止时刻（普通局部变量，只在处理器与定时回调里读写）。
+	copied := ui.NewSignal(false)
+	var until time.Time
 	row.Children(func() {
 		// 文本不 Grow：antd 的复制图标是行内操作，紧跟文本末尾（margin-inline-start
 		// 4px），撑满会把图标推到容器最右端、与文本相隔大半行。
 		build()
-		tip := loc().Copy
-		svg, color := Copy, internal.TextTertiary(t)
-		if *copied {
-			tip, svg, color = loc().CopySuccess, Check, style.Palette.Success
-		}
-		Tooltip(tip, func() {
-			// TODO(mygo 1.0): .Size(t.Space(4)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Width(func() … {…}), s.Height(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-			btn := ui.ButtonBase().Style(style.Width(t.Space(4)), style.Height(t.Space(4)), style.Radius(t.Radius), style.Align(style.Center), style.Justify(style.Center)).
-				Label(tip)
-			// 图标常显、颜色 colorIcon（.45，已由 TextTertiary 给出）；悬停加深为
-			// colorTextHeading。不再叠加 Opacity（.45 × .45 ≈ .2，几乎看不见）。
-			// TODO(mygo 1.0): Hovered() is gone: style the hover with s.Hover(…), or follow it with .OnHover(func(in bool) { … })
-			if btn.Hovered() {
-				color = style.Palette.Text
-			}
-			btn.Children(func() { Icon(svg, IconSizeDIP(t.Space(3.5)), IconColor(color)) })
-			// TODO(mygo 1.0): this handler changes *copied, *until, which the view now reads once: keep it in a signal (ui.NewSignal) and give the elements showing it the signal or a function
-			btn.OnClick(func() {
-				if cfg.copyText != "" {
-					c.WriteClipboard(cfg.copyText)
-				} else {
-					c.WriteClipboard(s)
-				}
-				*copied = true
-				*until = c.Now().Add(3 * time.Second)
+		copyBtn := func(tip, svg string, base s.Color) {
+			Tooltip(tip, func() {
+				btn := ui.ButtonBase().Style(
+					s.Width(t.Space(4)),
+					s.Height(t.Space(4)),
+					s.Radius(t.Radius),
+					s.Align(s.Center),
+					s.Justify(s.Center),
+					s.TextColor(base),
+					// 图标颜色跟随按钮文字色：悬停加深为 colorTextHeading。
+					s.Hover(s.TextColor(s.Palette.Text)),
+				).Label(tip)
+				btn.Children(func() { Icon(svg, IconSizeDIP(t.Space(3.5))) })
+				// 写入剪贴板并进入「复制成功」态；3 秒后恢复（期间再次点击会顺延）。
+				btn.OnClick(func() {
+					if cfg.copyText != "" {
+						c.Clipboard().SetText(cfg.copyText)
+					} else {
+						c.Clipboard().SetText(text)
+					}
+					until = c.Now().Add(3 * time.Second)
+					copied.Set(true)
+					c.After(3*time.Second, func() {
+						if !c.Now().Before(until) {
+							copied.Set(false)
+						}
+					})
+				})
 			})
+		}
+		ui.Show(copied, func() {
+			copyBtn(loc().CopySuccess, Check, s.Palette.Success)
+		}, func() {
+			copyBtn(loc().Copy, Copy, internal.TextTertiary(t))
 		})
 	})
 	return row
@@ -300,29 +294,36 @@ func withCopyAction(build func() ui.Element, cfg *paraConfig, s string) ui.Eleme
 // Keyboard 键盘按键样式（antd Text keyboard）：等宽小字、浅灰底、灰描边、
 // 底边加粗一档。
 //
-//	ant.Paragraph(c, "按"), ant.Keyboard(c, "Esc"), ant.Paragraph(c, "退出")
-func Keyboard(s string) ui.Element {
-	return kbdStyle(s)
+//	ant.Paragraph("按"), ant.Keyboard("Esc"), ant.Paragraph("退出")
+func Keyboard(text string) ui.Element {
+	return kbdStyle(text)
 }
 
 // Code 行内代码（antd Typography.Text code）：等宽 85% 字号、浅灰底、灰描边、
 // 3px 圆角；纵向内边距与横向对称，避免字形降部压到下描边。
-func Code(s string) ui.Element {
-	return codeStyle(s)
+func Code(text string) ui.Element {
+	return codeStyle(text)
 }
 
 // CodeBlock 代码块（antd Typography 的 pre 样式）：等宽多行文本、浅灰底、
 // 灰描边、3px 圆角，自动换行。
 //
-//	ant.CodeBlock(c, "ant.Apply(c, ant.Light())\nant.Button(c, \"保存\")")
+//	ant.CodeBlock("ant.Apply(ant.Light())\nant.Button(\"保存\")")
 func CodeBlock(src string) ui.Element {
 	c := ui.Current()
 	t := c.Theme()
-	// TODO(mygo 1.0): .Radius(t.Space(0.75)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Radius(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-	// TODO(mygo 1.0): .Padding(t.Space(1)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Padding(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-	return ui.Text(src).
-		Style(style.FontSize(t.FontSize), style.Font(codeFont), style.TextColor(style.Palette.
-			Text), style.LineHeight(1.5), style.Background(internal.CodeBg), style.BorderWidth(1), style.BorderColor(internal.CodeBorder), style.Radius(t.Space(0.75)), style.Padding(t.Space(1), t.Space(1.5)), style.Width(style.Fill))
+	return ui.Text(src).Style(
+		s.FontSize(t.FontSize),
+		s.Font(codeFont),
+		s.TextColor(s.Palette.Text),
+		s.LineHeight(1.5),
+		s.Background(internal.CodeBg),
+		s.BorderWidth(1),
+		s.BorderColor(internal.CodeBorder),
+		s.Radius(t.Space(0.75)),
+		s.Padding(t.Space(1), t.Space(1.5)),
+		s.Width(s.Fill),
+	)
 }
 
 // codeFont 等宽字族（antd fontFamilyCode）：Windows 优先 Consolas；
@@ -338,27 +339,37 @@ var codeFont = func() string {
 // codeStyle / kbdStyle 是 antd typography 的重置样式（mixins.js getResetStyles），
 // 数值为 antd 字面量：code 底 rgba(150,150,150,0.1)、kbd 底 rgba(150,150,150,0.06)，
 // 描边 rgba(100,100,100,0.2)（kbd 底边 2px），圆角 3。
-func codeStyle(s string) ui.Element {
+func codeStyle(text string) ui.Element {
 	c := ui.Current()
 	t := c.Theme()
-	// TODO(mygo 1.0): .Radius(t.Space(0.75)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Radius(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-	// TODO(mygo 1.0): .Padding(t.Space(0.5)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Padding(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-	return ui.Text(s).
-		Style(style.FontSize(internal.FontText(t, 0.85)), style.Font(codeFont), style.TextColor(style.Palette.
-			Text), style.Background(internal.CodeBg), style.BorderWidth(1), style.BorderColor(internal.CodeBorder), style.Radius(t.Space(0.75)), style.Padding(t.Space(0.5), t.Space(1)))
+	return ui.Text(text).Style(
+		s.FontSize(internal.FontText(t, 0.85)),
+		s.Font(codeFont),
+		s.TextColor(s.Palette.Text),
+		s.Background(internal.CodeBg),
+		s.BorderWidth(1),
+		s.BorderColor(internal.CodeBorder),
+		s.Radius(t.Space(0.75)),
+		s.Padding(t.Space(0.5), t.Space(1)),
+	)
 }
 
-func kbdStyle(s string) ui.Element {
+func kbdStyle(text string) ui.Element {
 	c := ui.Current()
 	t := c.Theme()
-	// TODO(mygo 1.0): .Radius(t.Space(0.75)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Radius(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-	// TODO(mygo 1.0): .Padding(t.Space(0.5)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Padding(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-	return ui.Text(s).
-		Style(style.FontSize(internal.FontText(t, 0.9)), style.Font(codeFont), style.TextColor(style.Palette.
-			Text), style.Background(internal.KeyboardBg), style.BorderWidth(1), style.BorderColor(internal.CodeBorder), style.Radius(t.Space(0.75)), style.Padding(t.Space(0.5), t.Space(1)))
+	return ui.Text(text).Style(
+		s.FontSize(internal.FontText(t, 0.9)),
+		s.Font(codeFont),
+		s.TextColor(s.Palette.Text),
+		s.Background(internal.KeyboardBg),
+		s.BorderWidth(1),
+		s.BorderColor(internal.CodeBorder),
+		s.Radius(t.Space(0.75)),
+		s.Padding(t.Space(0.5), t.Space(1)),
+	)
 }
 
 // TextMuted 次要说明文本的便捷别名（等价 Paragraph + TextSecondary）。
-func TextMuted(s string) ui.Element {
-	return Paragraph(s, TextSecondary())
+func TextMuted(text string) ui.Element {
+	return Paragraph(text, TextSecondary())
 }

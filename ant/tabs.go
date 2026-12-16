@@ -1,7 +1,7 @@
 package ant
 
 import (
-	"github.com/egoist/mygo/style"
+	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 
 	"github.com/lishuangquan1987/mygo-antdesign/internal"
@@ -48,17 +48,24 @@ type TabItem struct {
 // Tab 纯文字页签的便捷构造（等价 TabItem{Label: label}）。
 func Tab(label string) TabItem { return TabItem{Label: label} }
 
-// Tabs 页签（antd Tabs）。selected 为选中下标，TabsOnChange 报告切换。与原生
+// Tabs 页签（antd Tabs）。selected 为选中下标的信号（*ui.Signal[int]，
+// 由调用方 ui.NewSignal 创建并持有），TabsOnChange 报告切换。与原生
 // ui.Tabs(c, &sel, labels...) 的映射：变参标签收敛为 []TabItem（ant.Tab("…")），
-// 位置参数顺序不变。只渲染导航条，不渲染内容面板——请按 *selected 自行
-// 切换内容（switch *tab { case 0: … }）：
+// 选中状态改为信号。只渲染导航条，不渲染内容面板——请按 selected 自行切换
+// 内容（例如在 ui.Dynamic / ui.Show 中读 selected.Get()）：
 //
-//	ant.Tabs(c, &tab, []ant.TabItem{ant.Tab("常规"), ant.Tab("外观"), {Label: "日历", Icon: ant.IconCalendar}})
+//	tab := ui.NewSignal(0)
+//	ant.Tabs(tab, []ant.TabItem{ant.Tab("常规"), ant.Tab("外观"), {Label: "日历", Icon: ant.IconCalendar}})
+//	ui.Dynamic(func() {
+//	    switch tab.Get() {
+//	    case 0: ...
+//	    }
+//	})
 //
 // 样式对齐 antd 6.7.2：页签内边距 12px 0（小 8 / 大 16）、间距 32px、选中项主色 +
 // 2px 下划线、悬停 colorPrimaryHover、按下 colorPrimaryActive，导航底线为
 // colorBorderSecondary。
-func Tabs(selected *int, items []TabItem, opts ...TabsOption) ui.Element {
+func Tabs(selected *ui.Signal[int], items []TabItem, opts ...TabsOption) ui.Element {
 	cfg := &tabsConfig{}
 	for _, o := range opts {
 		if o != nil {
@@ -69,8 +76,8 @@ func Tabs(selected *int, items []TabItem, opts ...TabsOption) ui.Element {
 }
 
 // tabsBuild 实现 Tabs（antd 6.7.2 components/tabs/style）：横向线型 / 卡片型与左侧
-// 竖向三种导航；内容面板由调用方按 *selected 自行渲染。
-func tabsBuild(selected *int, items []TabItem, cfg *tabsConfig) ui.Element {
+// 竖向三种导航；内容面板由调用方按 selected 的信号值自行渲染。
+func tabsBuild(selected *ui.Signal[int], items []TabItem, cfg *tabsConfig) ui.Element {
 	c := ui.Current()
 	t := c.Theme()
 	size := cfg.size
@@ -80,34 +87,39 @@ func tabsBuild(selected *int, items []TabItem, cfg *tabsConfig) ui.Element {
 	}
 
 	// 导航：底部 1px colorBorderSecondary；线型页签间距 32，卡片型间距 2（cardGutter）。
-	nav := ui.Row().Style(style.Width(style.Fill), style.Align(style.End), style.BorderWidth(1), style.BorderWidth(0, 0, 1, 0), style.BorderColor(internal.BorderSecondary(t)))
+	navAttrs := []s.Attr{
+		s.Width(s.Fill),
+		s.Align(s.End),
+		s.BorderWidth(0, 0, 1, 0),
+		s.BorderColor(internal.BorderSecondary(t)),
+	}
 	if cfg.card {
-		// TODO(mygo 1.0): .Gap is an attribute now: put s.Gap(…) in the element's Style, given a signal or a function of the state
-		nav.Gap(t.Space(0.5))
+		navAttrs = append(navAttrs, s.Gap(t.Space(0.5)))
 	} else {
-		// TODO(mygo 1.0): .Gap is an attribute now: put s.Gap(…) in the element's Style, given a signal or a function of the state
-		nav.Gap(t.Space(8))
+		navAttrs = append(navAttrs, s.Gap(t.Space(8)))
 	}
 	if cfg.centered {
-		// TODO(mygo 1.0): .Justify is an attribute now: put s.Justify(…) in the element's Style, given a signal or a function of the state
-		nav.Justify(style.Center)
+		navAttrs = append(navAttrs, s.Justify(s.Center))
 	}
+	nav := ui.Row().Style(navAttrs...)
 	nav.Children(func() {
 		for i, it := range items {
-			active := i == *selected
 			var tab ui.Element
 			if cfg.card {
-				tab = tabsCardTab(it, active, size, font)
+				tab = tabsCardTab(it, i, selected, size, font)
 			} else {
-				tab = tabsLineTab(it, active, size, font)
+				tab = tabsLineTab(it, i, selected, size, font)
 			}
-			// TODO(mygo 1.0): Clicked() is gone: run the code in .OnClick(func() { … })
-			if tab.Clicked() && !it.Disabled && *selected != i {
-				*selected = i
+			// 点击切换：禁用项不响应；信号变化后由 s.When / ui.Show 更新外观。
+			tab.OnClick(func() {
+				if it.Disabled || selected.Peek() == i {
+					return
+				}
+				selected.Set(i)
 				if cfg.onChange != nil {
 					cfg.onChange(i)
 				}
-			}
+			})
 		}
 	})
 	return nav
@@ -115,7 +127,8 @@ func tabsBuild(selected *int, items []TabItem, cfg *tabsConfig) ui.Element {
 
 // tabsLineTab 线型页签：内边距 12px 0（小 8 / 大 16），选中项主色 + 2px 下划线，
 // 悬停 colorPrimaryHover、按下 colorPrimaryActive、禁用 colorTextDisabled。
-func tabsLineTab(it TabItem, active bool, size internal.SizeKind, font float32) ui.Element {
+// 文字色设在页签元素上（文本色由后代继承），图标与文字共用同一套状态与选中色。
+func tabsLineTab(it TabItem, index int, selected *ui.Signal[int], size internal.SizeKind, font float32) ui.Element {
 	c := ui.Current()
 	t := c.Theme()
 	padY := t.Space(3)
@@ -125,38 +138,51 @@ func tabsLineTab(it TabItem, active bool, size internal.SizeKind, font float32) 
 	case internal.SizeLarge:
 		padY = t.Space(4)
 	}
-	// TODO(mygo 1.0): .Padding(padY) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Padding(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-	tab := ui.ButtonBase().Style(style.Padding(padY, 0, 0, 0))
-	color := tabColor(t, tab, it, active)
+	active := func() bool { return selected.Get() == index }
+	attrs := []s.Attr{
+		s.Padding(padY, 0, 0, 0),
+		s.TextColor(t.Text),
+	}
+	if it.Disabled {
+		// 禁用项：colorTextDisabled，不响应悬停 / 按下，也不显示选中主色
+		// （对齐 v1 tabColor：disabled 优先于 active）。
+		attrs = append(attrs, s.TextColor(internal.TextDisabled(t)))
+	} else {
+		attrs = append(attrs,
+			s.Hover(s.TextColor(HoverColor(t, t.Accent))),
+			s.Pressed(s.TextColor(ActiveColor(t, t.Accent))),
+			// 选中项：主色文字；悬停 / 按下仍保持主色（与 v1 的 active 优先一致）。
+			s.When(active, s.Of(
+				s.TextColor(s.Palette.Accent),
+				s.Hover(s.TextColor(s.Palette.Accent)),
+				s.Pressed(s.TextColor(s.Palette.Accent)),
+			)),
+		)
+	}
+	tab := ui.ButtonBase().Style(attrs...)
 	tab.Children(func() {
 		col := ui.Column()
 		col.Children(func() {
-			tabsLabel(it, font, color)
+			tabsLabel(it, font)
 			// 墨条（ink-bar）贴导航底线：绝对定位在页签底部，压住导航的 1px 底线
 			// （antd .ant-tabs-ink-bar 位于 nav 底边，而不是文字正下方）。
-			// TODO(mygo 1.0): .Height(t.Space(0.5)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Height(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-			bar := ui.Box().Style(style.Height(t.Space(0.5)))
-			if active {
-				// TODO(mygo 1.0): .Background is an attribute now: put s.Background(…) in the element's Style, given a signal or a function of the state
-				bar.Background(style.Palette.Accent)
-			} else {
-				// TODO(mygo 1.0): .Background is an attribute now: put s.Background(…) in the element's Style, given a signal or a function of the state
-				bar.Background(style.Transparent)
-			}
-			bar.Children(func() {})
-			// TODO(mygo 1.0): .Right is an attribute now: put s.Right(…) in the element's Style, given a signal or a function of the state
-			// TODO(mygo 1.0): .Left is an attribute now: put s.Left(…) in the element's Style, given a signal or a function of the state
-			// TODO(mygo 1.0): .Bottom is an attribute now: put s.Bottom(…) in the element's Style, given a signal or a function of the state
-			// TODO(mygo 1.0): .Absolute is an attribute now: put s.Position(s.Absolute) in the element's Style, given a signal or a function of the state
-			bar.Absolute().Bottom(-1).Left(0).Right(0)
+			ui.Box().Style(
+				s.Height(t.Space(0.5)),
+				s.Position(s.Absolute),
+				s.Bottom(s.Offset(-1)),
+				s.Left(0),
+				s.Right(0),
+				s.Background(s.Transparent),
+				s.When(active, s.Background(s.Palette.Accent)),
+			)
 		})
 	})
 	return tab
 }
 
 // tabsCardTab 卡片型页签：高 40（小 32 / 大 48）、圆角 8、描边 colorBorderSecondary、
-// 底色 colorFillAlter；选中项容器底色 + 主色文字，并以高度补 2px 压住导航底线。
-func tabsCardTab(it TabItem, active bool, size internal.SizeKind, font float32) ui.Element {
+// 底色 colorFillAlter；选中项容器底色 + 主色文字，并以高度补 1px 压住导航底线。
+func tabsCardTab(it TabItem, index int, selected *ui.Signal[int], size internal.SizeKind, font float32) ui.Element {
 	c := ui.Current()
 	t := c.Theme()
 	h := internal.ControlHeight(t, internal.SizeLarge) // controlHeightLG 40
@@ -168,106 +194,127 @@ func tabsCardTab(it TabItem, active bool, size internal.SizeKind, font float32) 
 	case internal.SizeLarge:
 		h = t.Space(12)
 	}
-	// TODO(mygo 1.0): .Padding(padX) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Padding(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-	tab := ui.ButtonBase().Style(style.Height(h), style.Padding(0, padX), style.BorderWidth(1), style.BorderWidth(1, 1, 0, 1), style.BorderColor(internal.BorderSecondary(t)), style.Radius(internal.ControlRadius(t, internal.SizeLarge), internal.ControlRadius(t, internal.SizeLarge), 0, 0))
-	if active {
-		// TODO(mygo 1.0): .Background is an attribute now: put s.Background(…) in the element's Style, given a signal or a function of the state
-		tab.Background(style.Palette.Surface)
-	} else {
-		// TODO(mygo 1.0): .Background is an attribute now: put s.Background(…) in the element's Style, given a signal or a function of the state
-		tab.Background(internal.FillAlter(t))
+	active := func() bool { return selected.Get() == index }
+	r := internal.ControlRadius(t, internal.SizeLarge)
+	attrs := []s.Attr{
+		s.Height(h),
+		s.Padding(0, padX),
+		s.BorderWidth(1, 1, 0, 1),
+		s.BorderColor(internal.BorderSecondary(t)),
+		s.Radius(r, r, 0, 0),
+		s.Background(internal.FillAlter(t)),
+		s.TextColor(t.Text),
 	}
-	color := tabColor(t, tab, it, active)
+	if it.Disabled {
+		attrs = append(attrs, s.TextColor(internal.TextDisabled(t)))
+	} else {
+		attrs = append(attrs,
+			s.Hover(s.TextColor(HoverColor(t, t.Accent))),
+			s.Pressed(s.TextColor(ActiveColor(t, t.Accent))),
+			s.When(active, s.Of(
+				s.Background(s.Palette.Surface),
+				s.TextColor(s.Palette.Accent),
+				s.Hover(s.Background(s.Palette.Surface), s.TextColor(s.Palette.Accent)),
+				s.Pressed(s.Background(s.Palette.Surface), s.TextColor(s.Palette.Accent)),
+			)),
+		)
+	}
+	tab := ui.ButtonBase().Style(attrs...)
 	tab.Children(func() {
-		tabsLabel(it, font, color)
-		if active {
-			// antd 选中卡片页签 border-bottom-color: colorBgContainer：所有页签同高，
-			// 用 1px 容器色盖住导航底线（不再把选中项加高 2px，避免顶边锯齿）。
-			// TODO(mygo 1.0): .Height(t.Space(0.25)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Height(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-			cover := ui.Box().Style(style.Height(t.Space(0.25)), style.Background(style.Palette.Surface))
-			// TODO(mygo 1.0): .Right is an attribute now: put s.Right(…) in the element's Style, given a signal or a function of the state
-			// TODO(mygo 1.0): .Left is an attribute now: put s.Left(…) in the element's Style, given a signal or a function of the state
-			// TODO(mygo 1.0): .Bottom is an attribute now: put s.Bottom(…) in the element's Style, given a signal or a function of the state
-			// TODO(mygo 1.0): .Absolute is an attribute now: put s.Position(s.Absolute) in the element's Style, given a signal or a function of the state
-			cover.Absolute().Bottom(-1).Left(0).Right(0)
-			cover.Children(func() {})
-		}
+		tabsLabel(it, font)
+		// antd 选中卡片页签 border-bottom-color: colorBgContainer：所有页签同高，
+		// 用 1px 容器色盖住导航底线（不再把选中项加高 2px，避免顶边锯齿）。
+		ui.Show(active, func() {
+			ui.Box().Style(
+				s.Height(t.Space(0.25)),
+				s.Background(s.Palette.Surface),
+				s.Position(s.Absolute),
+				s.Bottom(s.Offset(-1)),
+				s.Left(0),
+				s.Right(0),
+			)
+		})
 	})
 	return tab
 }
 
 // tabsVertical 左侧竖向页签（antd tabPosition="left"）：项内边距 8px 16px、居中文字、
 // 项间距 16、右侧 2px 指示条；导航右侧 1px colorBorderSecondary。
-func tabsVertical(selected *int, items []TabItem, cfg *tabsConfig, font float32) ui.Element {
+func tabsVertical(selected *ui.Signal[int], items []TabItem, cfg *tabsConfig, font float32) ui.Element {
 	c := ui.Current()
 	t := c.Theme()
 	// 导航宽度随最宽页签（最小 40 = controlHeight × 1.25）且不参与收缩（antd flex: none）；
 	// 右侧 1px colorBorderSecondary。
-	// TODO(mygo 1.0): .MinWidth(t.Space(10)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.MinWidth(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-	col := ui.Column().Style(style.NoShrink(true), style.BorderWidth(1), style.BorderWidth(0, 1, 0, 0), style.BorderColor(internal.SplitColor(t)), style.MinWidth(t.Space(10)))
+	col := ui.Column().Style(
+		s.NoShrink(true),
+		s.BorderWidth(0, 1, 0, 0),
+		s.BorderColor(internal.SplitColor(t)),
+		s.MinWidth(t.Space(10)),
+	)
 	col.Children(func() {
 		for i, it := range items {
-			active := i == *selected
-			// TODO(mygo 1.0): .Padding(t.Space(2)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Padding(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-			tab := ui.ButtonBase().Style(style.Width(style.Fill), style.Padding(t.Space(2), t.Space(4)))
+			active := func() bool { return selected.Get() == i }
+			attrs := []s.Attr{
+				s.Width(s.Fill),
+				s.Padding(t.Space(2), t.Space(4)),
+				s.TextColor(t.Text),
+			}
 			if i > 0 {
-				// TODO(mygo 1.0): .MarginTop is an attribute now: put s.Margin(…) in the element's Style, given a signal or a function of the state
-				tab.MarginTop(t.Space(4))
+				attrs = append(attrs, s.MarginTop(t.Space(4)))
 			}
-			// TODO(mygo 1.0): Hovered() is gone: style the hover with s.Hover(…), or follow it with .OnHover(func(in bool) { … })
-			if tab.Hovered() && !it.Disabled && !active {
-				// TODO(mygo 1.0): .Background is an attribute now: put s.Background(…) in the element's Style, given a signal or a function of the state
-				tab.Background(internal.FillTertiary(t))
+			if it.Disabled {
+				attrs = append(attrs, s.TextColor(internal.TextDisabled(t)))
+			} else {
+				// 非选中项悬停出浅底（v1: Hovered() && !Disabled && !active → FillTertiary）；
+				// 选中项保持透明底、主色文字，悬停 / 按下不改变。
+				attrs = append(attrs,
+					s.Hover(s.Background(internal.FillTertiary(t)), s.TextColor(HoverColor(t, t.Accent))),
+					s.Pressed(s.TextColor(ActiveColor(t, t.Accent))),
+					s.When(active, s.Of(
+						s.TextColor(s.Palette.Accent),
+						s.Hover(s.Background(s.Transparent), s.TextColor(s.Palette.Accent)),
+						s.Pressed(s.Background(s.Transparent), s.TextColor(s.Palette.Accent)),
+					)),
+				)
 			}
-			color := tabColor(t, tab, it, active)
+			tab := ui.ButtonBase().Style(attrs...)
 			tab.Children(func() {
-				tabsLabel(it, font, color)
-				// TODO(mygo 1.0): this if runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
-				if active {
-					// 右侧 2px 指示条（antd 竖向 ink-bar）。
-					// TODO(mygo 1.0): .Width(t.Space(0.5)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Width(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-					ui.Box().Style(style.Position(style.Absolute), style.Right(0), style.Top(0), style.Bottom(0), style.Width(t.Space(0.5)), style.Background(style.Palette.Accent))
-				}
+				tabsLabel(it, font)
+				// 右侧 2px 指示条（antd 竖向 ink-bar），仅选中项显示。
+				ui.Show(active, func() {
+					ui.Box().Style(
+						s.Position(s.Absolute),
+						s.Right(0),
+						s.Top(0),
+						s.Bottom(0),
+						s.Width(t.Space(0.5)),
+						s.Background(s.Palette.Accent),
+					)
+				})
 			})
-			// TODO(mygo 1.0): Clicked() is gone: run the code in .OnClick(func() { … })
-			if tab.Clicked() && !it.Disabled && *selected != i {
-				*selected = i
+			tab.OnClick(func() {
+				if it.Disabled || selected.Peek() == i {
+					return
+				}
+				selected.Set(i)
 				if cfg.onChange != nil {
 					cfg.onChange(i)
 				}
-			}
+			})
 		}
 	})
 	return col
 }
 
-// tabColor 页签文字在各状态下的颜色（antd itemColor / itemHoverColor /
-// itemActiveColor / itemSelectedColor / colorTextDisabled）。
-func tabColor(t *ui.Theme, tab ui.Element, it TabItem, active bool) style.Color {
-	// TODO(mygo 1.0): Pressed() is gone: style the press with s.Pressed(…), or use .OnPointer
-	// TODO(mygo 1.0): Hovered() is gone: style the hover with s.Hover(…), or follow it with .OnHover(func(in bool) { … })
-	switch {
-	case it.Disabled:
-		return internal.TextDisabled(t)
-	case active:
-		return t.Accent
-	case tab.Pressed():
-		return ActiveColor(t, t.Accent)
-	case tab.Hovered():
-		return HoverColor(t, t.Accent)
-	}
-	return t.Text
-}
-
 // tabsLabel 渲染「图标 + 文字」：图标与文字间距 8px（antd tab-icon marginInlineEnd）。
-func tabsLabel(it TabItem, font float32, color style.Color) {
+// 文字色由外层页签元素设置并被后代继承（含 hover / pressed / 选中 / 禁用状态）。
+func tabsLabel(it TabItem, font float32) {
 	c := ui.Current()
-	// TODO(mygo 1.0): .Gap(c.Theme().Space(2)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-	row := ui.Row().Style(style.Gap(c.Theme().Space(2)), style.Align(style.Center))
+	row := ui.Row().Style(s.Gap(c.Theme().Space(2)), s.Align(s.Center))
 	row.Children(func() {
 		if it.Icon != "" {
-			Icon(it.Icon, IconSizeDIP(internal.FontText(c.Theme(), 1.0)), IconColor(color))
+			Icon(it.Icon, IconSizeDIP(internal.FontText(c.Theme(), 1.0)))
 		}
-		ui.Text(it.Label).Style(style.TextColor(color), style.FontSize(font), style.SingleLine(true))
+		ui.Text(it.Label).Style(s.FontSize(font), s.SingleLine(true))
 	})
 }

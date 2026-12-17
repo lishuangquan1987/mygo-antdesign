@@ -9,7 +9,12 @@
 #
 # 产物：
 #   - mygo-ant-design-gallery-<版本>-<系统>-<架构>.{zip,tar.gz}（Release 附件）
-#   - https://lishuangquan1987.github.io/mygo-antdesign/（在线预览）
+#   - https://lishuangquan1987.github.io/mygo-antdesign/（v2 在线预览，根路径）
+#   - https://lishuangquan1987.github.io/mygo-antdesign/v1/（v1 legacy 预览归档）
+#
+# 双线发布隔离（方案 A）：只有 v2.* tag 的 Release 会执行任何任务。v1.* 是 legacy
+# 维护线，只打 git tag、不建 GitHub Release；即使误建，这里也会因 tag 不匹配 v2.* 而
+# 全部跳过，不会覆盖 v2 的 Pages / Homebrew / Scoop 产物。
 name: Release
 
 on:
@@ -19,7 +24,7 @@ on:
   workflow_dispatch:
     inputs:
       tag:
-        description: "要构建并上传到的 tag（例如 v0.5.3），需已存在对应的 Release"
+        description: "要构建并上传到的 v2.* tag（例如 v2.0.0-rc.1），需已存在对应的 Release"
         required: true
         type: string
 
@@ -41,6 +46,8 @@ env:
 jobs:
   build:
     name: ${{ matrix.goos }}-${{ matrix.goarch }}
+    # 双线隔离：v1.* 为 legacy tag-only 维护线，不构建/发布二进制与站点
+    if: startsWith(github.event.release.tag_name || inputs.tag || '', 'v2.')
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
@@ -211,7 +218,7 @@ jobs:
   packaging:
     name: 包管理器清单（Homebrew / Scoop）
     needs: checksums
-    if: startsWith(github.event.release.tag_name || inputs.tag || '', 'v')
+    if: startsWith(github.event.release.tag_name || inputs.tag || '', 'v2.')
     runs-on: ubuntu-latest
     steps:
       - name: 解析发布 tag
@@ -308,7 +315,7 @@ jobs:
   # （见 docs/design/04-theme-system.md 与 tools/tokens）。
   tokens:
     name: 设计 Token（Release 附件）
-    if: startsWith(github.event.release.tag_name || inputs.tag || '', 'v')
+    if: startsWith(github.event.release.tag_name || inputs.tag || '', 'v2.')
     runs-on: ubuntu-latest
     steps:
       - name: 解析发布 tag
@@ -376,7 +383,7 @@ jobs:
   # 更新为该版本内容，与安装包保持一致。
   pages:
     name: 在线预览（GitHub Pages）
-    if: startsWith(github.event.release.tag_name || inputs.tag || '', 'v')
+    if: startsWith(github.event.release.tag_name || inputs.tag || '', 'v2.')
     runs-on: ubuntu-latest
     environment:
       name: github-pages
@@ -492,14 +499,15 @@ jobs:
           <noscript><div class="noscript"><h1>mygo-antdesign</h1>
           <p>Ant Design 风格的 Go 原生 UI 控件库（基于 MyGo）。在线预览需要启用 JavaScript 与 WebAssembly。</p>
           <p>无需浏览器也能浏览控件：<a href="/controls/">静态控件文档（100 个控件页，含示例代码与截图）</a> ·
+          <a href="/v1/">v1 旧版预览（MyGo v0.11.1，维护模式）</a> ·
           <a href="https://github.com/lishuangquan1987/mygo-antdesign">GitHub 仓库</a></p></div></noscript>
           <div class="boot">
             <div class="brand">mygo-antdesign</div>
             <div class="bar"><i></i></div>
             <div class="stat">正在加载 WebAssembly…</div>
           </div>
-          <div class="ver">v""" + VERSION + """</div>
-          <div class="links"><a href="/controls/">控件文档</a><a href="https://github.com/lishuangquan1987/mygo-antdesign">GitHub</a></div>
+          <div class="ver">v2 · v""" + VERSION + """</div>
+          <div class="links"><a href="/controls/">控件文档</a><a href="/v1/">v1 旧版预览</a><a href="https://github.com/lishuangquan1987/mygo-antdesign">GitHub</a></div>
           <script src="wasm_exec.js"></script>
           <script>
           async function boot() {
@@ -565,6 +573,55 @@ jobs:
           # 生成可索引的静态 HTML 控件文档（见 tools/docsite）。
           go run ./tools/docsite -out gallery/dist/web -version "$VERSION"
           ls gallery/dist/web/controls | wc -l
+
+      # v1 旧版预览归档（/v1/）：v1 是冻结的 legacy 线，线上保留一份由最新 v1.x.y
+      # tag 构建的只读快照，与根路径的 v2 预览并存；v1 只打 tag 不发 Release，
+      # 所以随 v2 发布顺带刷新。用 v1 自己的源码与 mygo v0.11.1 CLI 构建，与 v2
+      # 产物隔离在 /v1/ 子目录。
+      - name: 解析最新 v1.x.y tag
+        id: v1
+        run: |
+          set -euo pipefail
+          tag="$(git ls-remote --tags --refs "https://github.com/${{ github.repository }}.git" 'refs/tags/v1.*' \
+            | awk -F/ '{print $NF}' | grep -E '^v1\.[0-9]+\.[0-9]+$' | sort -V | tail -1 || true)"
+          if [ -z "$tag" ]; then
+            echo "::warning::未找到 v1.x.y tag，跳过 v1 旧版预览归档"
+          fi
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+
+      - name: 检出 v1 源码（最新 v1.x tag）
+        if: steps.v1.outputs.tag != ''
+        uses: actions/checkout@v7
+        with:
+          ref: ${{ steps.v1.outputs.tag }}
+          path: .v1src
+
+      - name: 构建 v1 旧版预览归档（/v1/）
+        if: steps.v1.outputs.tag != ''
+        env:
+          V1_TAG: ${{ steps.v1.outputs.tag }}
+        run: |
+          set -euo pipefail
+          v1ver="${V1_TAG#v}"
+          # 独立 GOBIN，避免覆盖 v2 的 mygo CLI（v1.0.0-beta.13）
+          GOBIN="$RUNNER_TEMP/v1bin" go install github.com/egoist/mygo/cmd/mygo@v0.11.1
+          cd "$GITHUB_WORKSPACE/.v1src"
+          # 去 native 示例（与 v1 自己的 release workflow 同一处理；v1 的 import 无 /v2）
+          sed -i \
+            -e '/samples\.Register(native\.Demo())/d' \
+            -e '\#"github.com/lishuangquan1987/mygo-antdesign/samples/native"#d' \
+            gallery/main.go
+          "$RUNNER_TEMP/v1bin/mygo" build -platform web -o dist ./gallery
+          out="$GITHUB_WORKSPACE/gallery/dist/web/v1"
+          rm -rf "$out" && mkdir -p "$out"
+          cp -R gallery/dist/web/. "$out/"
+          # 带 /v1 前缀与 v1 标识的加载页 + gzip wasm（脚本在 main 上维护）
+          python3 "$GITHUB_WORKSPACE/tools/pages/v1_archive.py" \
+            --web-dir "$out" --version "$v1ver" \
+            --prefix /v1 --site-url "https://lishuangquan1987.github.io/mygo-antdesign/v1"
+          # 静态控件文档：v1 自己的 docsite，canonical 与导航链接都指向 /v1
+          go run ./tools/docsite -out "$out" -version "$v1ver" \
+            -site "https://lishuangquan1987.github.io/mygo-antdesign/v1"
 
       - name: 上传 Pages 产物
         uses: actions/upload-pages-artifact@v5

@@ -11,41 +11,15 @@ import (
 	"github.com/egoist/mygo/ui"
 
 	samples "github.com/lishuangquan1987/mygo-antdesign/v2/samples"
-	"github.com/lishuangquan1987/mygo-antdesign/v2/samples/button"
-	"github.com/lishuangquan1987/mygo-antdesign/v2/samples/display"
-	"github.com/lishuangquan1987/mygo-antdesign/v2/samples/divider"
-	extrademo "github.com/lishuangquan1987/mygo-antdesign/v2/samples/extrademo"
-	"github.com/lishuangquan1987/mygo-antdesign/v2/samples/feedback"
-	"github.com/lishuangquan1987/mygo-antdesign/v2/samples/ide"
-	"github.com/lishuangquan1987/mygo-antdesign/v2/samples/input"
-	"github.com/lishuangquan1987/mygo-antdesign/v2/samples/layout"
-	"github.com/lishuangquan1987/mygo-antdesign/v2/samples/native"
-	"github.com/lishuangquan1987/mygo-antdesign/v2/samples/nav"
-	"github.com/lishuangquan1987/mygo-antdesign/v2/samples/selectdemo"
-	"github.com/lishuangquan1987/mygo-antdesign/v2/samples/table"
-	"github.com/lishuangquan1987/mygo-antdesign/v2/samples/theme"
-	"github.com/lishuangquan1987/mygo-antdesign/v2/samples/typography"
+	"github.com/lishuangquan1987/mygo-antdesign/v2/samples/alldemos"
 )
 
-// registerAllDemos 与 gallery/main.go 的注册清单保持一致（新增控件时同步追加）。
+// registerAllDemos 使用与 gallery/main.go 相同的注册清单。
 func registerAllDemos() {
 	if len(samples.All()) > 0 {
 		return
 	}
-	samples.Register(button.Demo())
-	samples.Register(theme.Demo())
-	samples.Register(typography.Demo())
-	samples.Register(divider.Demo())
-	samples.Register(layout.Demo())
-	samples.Register(input.Demo())
-	samples.Register(selectdemo.Demo())
-	samples.Register(display.Demo())
-	samples.Register(table.Demo())
-	samples.Register(feedback.Demo())
-	samples.Register(nav.Demo())
-	samples.Register(extrademo.Demo())
-	samples.Register(ide.Demo())
-	samples.Register(native.Demo())
+	alldemos.RegisterAll()
 }
 
 // TestGalleryAuditScreenshots 在 GALLERY_CAPTURE=1 时把 Gallery 首页与

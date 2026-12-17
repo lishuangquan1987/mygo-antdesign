@@ -6,10 +6,10 @@
 //	    "github.com/lishuangquan1987/mygo-antdesign/v2/ant"
 //	)
 //
-//	ant.Apply(c, ant.Light(ant.WithPrimary(ui.Hex("#1677ff")))) // 主题
-//	ant.Button(c, "主要按钮", ant.Primary(), ant.OnClick(func() { ... }))
-//	ant.Tree(c, nodes, ant.TreeDefaultExpand())                 // 缺口控件
-//	ant.Icon(c, ant.Close, ant.IconColor(t.Accent))         // 图标；t 为 c.Theme()
+//	ant.Apply(ant.Light(ant.WithPrimary(ui.Hex("#1677ff")))) // 主题
+//	ant.Button("主要按钮", ant.Primary(), ant.OnClick(func() { ... }))
+//	ant.Tree(nodes, ant.TreeDefaultExpand())                 // 缺口控件
+//	ant.Icon(ant.Close, ant.IconColor(ui.Hex("#1677ff")))    // 图标
 //
 // 本包在 MyGo 的 Theme / Base 之上做「外观与交互」的一层：一套 Token（AntToken → ui.Theme）
 // 驱动全部控件，支持运行时切换亮/暗、品牌色与标准/紧凑双密度。文件按职责分组：
@@ -47,7 +47,7 @@
 //     确需废弃的符号以 Deprecated 注释标记并至少保留两个次版本。导出面由
 //     api/ant.txt 基线与 apidiff 守卫（make api-check）。
 //   - 已知瑕疵：`SizeKind` 等少量类型别名（如 `type SizeKind = internal.SizeKind`）
-//     定义落在 internal 包再转发导出；v1.0 冻结在即，不再挪动，待 v2 收敛为包内定义。
+//     定义落在 internal 包再转发导出；v1.0 已冻结，保持现状不再挪动。
 //
 // 全部控件都有可运行示例（samples/，Gallery 中展示）、单元测试与截图基线；
 // 在线预览与静态文档：https://lishuangquan1987.github.io/mygo-antdesign/

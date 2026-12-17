@@ -239,7 +239,8 @@ func SelectOf[T comparable](selected *ui.Signal[T], items []SelectItem[T], opts 
 	})
 	// syncFn 选项放在最后：值变化后、调用方 OnChange 前执行，把选中的 Label
 	// 回写成泛型值，保证回调里读到的是新值（v1 由闭包变量承担，v2 改为信号）。
-	opts = append(opts, func(cfg *controlConfig) {
+	// 先复制调用方传入的 opts：追加到原切片底层数组会污染/竞争调用方的切片。
+	opts = append(append([]ControlOption(nil), opts...), func(cfg *controlConfig) {
 		cfg.syncFn = func() {
 			if v, ok := byLabel[curSig.Peek()]; ok {
 				selected.Set(v)

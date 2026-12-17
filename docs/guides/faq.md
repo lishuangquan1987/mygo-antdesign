@@ -33,7 +33,7 @@ Linux 上 MyGo 原生窗口需要系统图形库。Debian/Ubuntu：`sudo apt ins
 ## 主题与样式
 
 **Q：怎么切换暗色 / 紧凑密度 / 品牌色？**
-根布局前调用 `ant.Apply(c, ant.Light(ant.WithPrimary(ui.Hex("#1677ff")), ant.WithDensity(ant.Compact)))`。同一窗口内并排不同主题用 `ant.Sub(c, ant.Dark())` 得到一棵子树。运行时切换只需换传入的 Token。
+在构建根视图前调用 `ant.Apply(ant.Light(ant.WithPrimary(ui.Hex("#1677ff")), ant.WithDensity(ant.Compact)))`。同一窗口内并排不同主题用 `ant.Sub(ant.Dark())` 得到一棵子树。v2 视图只执行一次，运行时切换主题需要在事件回调里再次 `ant.Apply(...)` 并重建根视图（Gallery 用主题修订信号重建；见 [v2 迁移台账](../design/15-v2-migration.md)）。
 
 **Q：能自动跟随系统亮暗吗？**
 `ant.WithFollowSystem()` 会叠加系统强调色、高对比与文字缩放，**默认关闭**以保证品牌色忠实；系统亮暗的自动切换依赖 MyGo 暴露系统外观 API（见 [ADR 0002](../decisions/0002-apply-does-not-follow-system-accent-by-default.md)），目前请自行读取系统设置后选择 `Light()` / `Dark()`。

@@ -8,20 +8,7 @@ import (
 	_ "github.com/egoist/mygo/locales/zh-Hans"
 	"github.com/egoist/mygo/ui"
 
-	samples "github.com/lishuangquan1987/mygo-antdesign/v2/samples"
-	"github.com/lishuangquan1987/mygo-antdesign/v2/samples/button"
-	"github.com/lishuangquan1987/mygo-antdesign/v2/samples/display"
-	"github.com/lishuangquan1987/mygo-antdesign/v2/samples/divider"
-	extrademo "github.com/lishuangquan1987/mygo-antdesign/v2/samples/extrademo"
-	"github.com/lishuangquan1987/mygo-antdesign/v2/samples/feedback"
-	"github.com/lishuangquan1987/mygo-antdesign/v2/samples/ide"
-	"github.com/lishuangquan1987/mygo-antdesign/v2/samples/input"
-	"github.com/lishuangquan1987/mygo-antdesign/v2/samples/layout"
-	"github.com/lishuangquan1987/mygo-antdesign/v2/samples/nav"
-	"github.com/lishuangquan1987/mygo-antdesign/v2/samples/selectdemo"
-	"github.com/lishuangquan1987/mygo-antdesign/v2/samples/table"
-	"github.com/lishuangquan1987/mygo-antdesign/v2/samples/theme"
-	"github.com/lishuangquan1987/mygo-antdesign/v2/samples/typography"
+	"github.com/lishuangquan1987/mygo-antdesign/v2/samples/alldemos"
 )
 
 // version 由发布流水线注入：go build -ldflags "-X main.version=v0.1.0"。
@@ -34,22 +21,9 @@ func main() {
 	// App Locale；ant 包自身的文案走 ant.Locale（默认已是中文）。
 	mygo.App.SetLocale("zh-Hans")
 
-	// 注册控件示例：新增控件时在此追加一行。native 示例依赖桌面能力，在
-	// Web/WASM 构建中不注册（见 native_samples_web.go 的构建标签）。
-	samples.Register(button.Demo())
-	samples.Register(theme.Demo())
-	samples.Register(typography.Demo())
-	samples.Register(divider.Demo())
-	samples.Register(layout.Demo())
-	samples.Register(input.Demo())
-	samples.Register(selectdemo.Demo())
-	samples.Register(display.Demo())
-	samples.Register(table.Demo())
-	samples.Register(feedback.Demo())
-	samples.Register(nav.Demo())
-	samples.Register(extrademo.Demo())
-	samples.Register(ide.Demo())
-	registerNativeSamples()
+	// 注册控件示例：新增控件时在 samples/alldemos 里追加，native 示例
+	// 依赖桌面能力，在 Web/WASM 构建中自动排除（见该包的构建标签文件）。
+	alldemos.RegisterAll()
 
 	g := NewGallery()
 	mygo.App.WhenReady(func() {

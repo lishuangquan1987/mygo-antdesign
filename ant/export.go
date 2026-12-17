@@ -101,7 +101,7 @@ func ExportCSS(selector string, t *AntToken) string {
 	return b.String()
 }
 
-// CSSVarName 把 antd 的 camelCase token 名转成 CSS 自定义属性名：
+// cssVarName 把 antd 的 camelCase token 名转成 CSS 自定义属性名：
 // colorPrimary → --ant-color-primary。
 func cssVarName(name string) string {
 	var b strings.Builder
@@ -119,7 +119,7 @@ func cssVarName(name string) string {
 	return b.String()
 }
 
-// CSSColor 把 ui.Color 输出为 CSS 字面量：不透明用 #rrggbb，带透明度用
+// cssColor 把 ui.Color 输出为 CSS 字面量：不透明用 #rrggbb，带透明度用
 // rgba(r, g, b, a)（alpha 保留两位小数，与 antd 的写法一致）。
 func cssColor(c s.Color) string {
 	if c.A == 255 {
@@ -135,7 +135,7 @@ func cssColor(c s.Color) string {
 	return fmt.Sprintf("rgba(%d, %d, %d, %s)", c.R, c.G, c.B, a)
 }
 
-// CSSNumber 输出不带多余小数与单位的数值（`6`、`13.5`）。
+// cssNumber 输出不带多余小数与单位的数值（`6`、`13.5`）。
 func cssNumber(v float32) string {
 	return strconv.FormatFloat(float64(v), 'f', -1, 32)
 }

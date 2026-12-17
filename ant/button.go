@@ -121,8 +121,8 @@ func ButtonShape(s ButtonShapeKind) ControlOption { return func(c *controlConfig
 // ButtonIcon 设置图标，svg 为包内图标常量（Search / Download / Plus …），
 // 图标颜色跟随按钮文字：
 //
-//	ant.Button(c, "搜索", ant.Primary(), ant.ButtonIcon(ant.Search))
-//	ant.Button(c, "", ant.Primary(), ant.ButtonIcon(ant.Search), ant.ButtonShape(ant.ShapeCircle))
+//	ant.Button("搜索", ant.Primary(), ant.ButtonIcon(ant.Search))
+//	ant.Button("", ant.Primary(), ant.ButtonIcon(ant.Search), ant.ButtonShape(ant.ShapeCircle))
 func ButtonIcon(svg string) ControlOption { return func(c *controlConfig) { c.icon = svg } }
 
 // ButtonIconPlacement 设置图标位置：IconPlacementStart（默认，在文字前）或
@@ -148,9 +148,9 @@ var rxTwoCNChar = regexp.MustCompile(`^[\x{4e00}-\x{9fa5}]{2}$`)
 // Button 创建 Ant Design 风格的按钮，基于 MyGo 的 ButtonBase（无外观
 // 底座，自带焦点、键盘 Enter/Space 与无障碍支持）：
 //
-//	ant.Button(c, "保存", ant.Primary())
-//	ant.Button(c, "删除", ant.Danger(), ant.OnClick(app.remove))
-//	ant.Button(c, "下载", ant.ButtonIcon(ant.Download), ant.ButtonIconPlacement(ant.IconPlacementEnd))
+//	ant.Button("保存", ant.Primary())
+//	ant.Button("删除", ant.Danger(), ant.OnClick(app.remove))
+//	ant.Button("下载", ant.ButtonIcon(ant.Download), ant.ButtonIconPlacement(ant.IconPlacementEnd))
 //
 // 默认 type=default / variant=outlined / size=middle；推荐按
 // type → shape → size → loading → disabled 的顺序设置选项（同 antd）。

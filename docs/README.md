@@ -13,7 +13,8 @@
 | [05 紧凑密度](design/05-compact-density.md) | 标准/紧凑密度规范与数值表 |
 | [06 开发计划](design/06-development-plan.md) | WBS、里程碑、DoD、风险与当前进度 |
 | [07 示例与 Gallery](design/07-samples-gallery.md) | 示例结构、覆盖矩阵、截图回归、如何新增示例 |
-| [08 迁移指南](design/08-migration.md) | 从 MyGo 原生控件迁移的对照表与限制 |
+| [08 迁移指南（v1 归档）](design/08-migration.md) | v1.x 从 MyGo 原生控件迁移的对照表与限制（v1 归档） |
+| [15 v2 迁移](design/15-v2-migration.md) | v2 迁到 MyGo 1.0（保留模式 + 信号）的约定、进度与遗留项 |
 | [09 antd 细节对齐](design/09-antd-parity.md) | 尺寸/间距/状态/交互的逐项审计与仍存在的差异 |
 | [10 控件改造清单](design/10-checklist.md) | 原生控件 + antd 缺口控件的双清单 |
 | [11 antd 一致性审核](design/11-antd-audit.md) | 对照 antd 6.7.2 的全局 Token 结论、v6 API 命名与逐控件审核台账 |

@@ -28,7 +28,7 @@ func QRCodeSizeDIP(dip float32) QRCodeOption { return func(c *qrcodeConfig) { c.
 // 内边距；码点固定纯黑、底色固定纯白，不随主题反色（与 antd 一致——反色码
 // 部分扫码软件无法识别）。内容为空时显示占位文字：
 //
-//	ant.QRCode(c, "https://example.com", ant.QRCodeSizeDIP(128))
+//	ant.QRCode("https://example.com", ant.QRCodeSizeDIP(128))
 func QRCode(content string, opts ...QRCodeOption) ui.Element {
 	c := ui.Current()
 	cfg := &qrcodeConfig{size: 160}

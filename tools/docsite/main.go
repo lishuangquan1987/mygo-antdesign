@@ -26,30 +26,11 @@ import (
 
 	"github.com/lishuangquan1987/mygo-antdesign/v2/internal/golden"
 	sample "github.com/lishuangquan1987/mygo-antdesign/v2/samples"
-	"github.com/lishuangquan1987/mygo-antdesign/v2/samples/button"
-	"github.com/lishuangquan1987/mygo-antdesign/v2/samples/display"
-	"github.com/lishuangquan1987/mygo-antdesign/v2/samples/divider"
-	"github.com/lishuangquan1987/mygo-antdesign/v2/samples/extrademo"
-	"github.com/lishuangquan1987/mygo-antdesign/v2/samples/feedback"
-	"github.com/lishuangquan1987/mygo-antdesign/v2/samples/ide"
-	"github.com/lishuangquan1987/mygo-antdesign/v2/samples/input"
-	"github.com/lishuangquan1987/mygo-antdesign/v2/samples/layout"
-	"github.com/lishuangquan1987/mygo-antdesign/v2/samples/native"
-	"github.com/lishuangquan1987/mygo-antdesign/v2/samples/nav"
-	"github.com/lishuangquan1987/mygo-antdesign/v2/samples/selectdemo"
-	"github.com/lishuangquan1987/mygo-antdesign/v2/samples/table"
-	"github.com/lishuangquan1987/mygo-antdesign/v2/samples/theme"
-	"github.com/lishuangquan1987/mygo-antdesign/v2/samples/typography"
+	"github.com/lishuangquan1987/mygo-antdesign/v2/samples/alldemos"
 )
 
-// 与 gallery/main.go 保持一致的注册顺序；新增示例分组时两处同步。
-func allDemos() []sample.WidgetDemo {
-	return []sample.WidgetDemo{
-		button.Demo(), theme.Demo(), typography.Demo(), divider.Demo(), layout.Demo(),
-		input.Demo(), selectdemo.Demo(), display.Demo(), table.Demo(),
-		feedback.Demo(), nav.Demo(), extrademo.Demo(), ide.Demo(), native.Demo(),
-	}
-}
+// allDemos 返回全部分组（含 native），与 Gallery 桌面构建一致。
+func allDemos() []sample.WidgetDemo { return alldemos.All() }
 
 var (
 	flagOut     = flag.String("out", "gallery/dist/web", "输出目录（在线预览站点根）")

@@ -49,7 +49,8 @@ func UploadExtensions(exts []string) UploadOption {
 	return func(c *uploadConfig) { c.exts = append(c.exts, exts...) }
 }
 
-// UploadMaxCount 最多文件数（antd maxCount）：达到上限后新增文件被忽略。
+// UploadMaxCount 最多文件数（antd maxCount）：达到上限后新增文件被忽略；
+// 图片卡片样式下最后的上传格在达到上限时隐藏。
 func UploadMaxCount(n int) UploadOption { return func(c *uploadConfig) { c.maxCount = n } }
 
 // UploadHint 拖放区的主提示文字（默认「点击选择或拖拽文件到此处」）；
@@ -154,6 +155,11 @@ func Upload(files *ui.Signal[[]UploadFile], opts ...UploadOption) ui.Element {
 				add.OnClick(func() {
 					openDialog(cfg, files)
 				})
+				// 达到数量上限后隐藏上传格（antd picture-card 行为）：不再弹出
+				// 文件对话框、也不接收拖放新增。
+				add.Hidden(func() bool {
+					return cfg.maxCount > 0 && len(files.Get()) >= cfg.maxCount
+				})
 			})
 			return
 		}
@@ -185,8 +191,9 @@ func Upload(files *ui.Signal[[]UploadFile], opts ...UploadOption) ui.Element {
 			if len(paths) == 0 {
 				return
 			}
-			addPaths(cfg, files, paths)
-			fireUpload(cfg, files)
+			if addPaths(cfg, files, paths) {
+				fireUpload(cfg, files)
+			}
 		})
 		zone.Children(func() {
 			body := ui.Column().Style(s.Gap(t.Space(2)), s.Align(s.Center))
@@ -278,12 +285,14 @@ func openDialog(cfg *uploadConfig, files *ui.Signal[[]UploadFile]) {
 	if len(paths) == 0 {
 		return
 	}
-	addPaths(cfg, files, paths)
-	fireUpload(cfg, files)
+	if addPaths(cfg, files, paths) {
+		fireUpload(cfg, files)
+	}
 }
 
-// addPaths 把路径加入列表（按路径去重，按扩展名与数量上限过滤），写回 files 信号。
-func addPaths(cfg *uploadConfig, files *ui.Signal[[]UploadFile], paths []string) {
+// addPaths 把路径加入列表（按路径去重，按扩展名与数量上限过滤），写回 files 信号；
+// 返回列表是否实际发生变化（用于决定是否触发 UploadOnChange）。
+func addPaths(cfg *uploadConfig, files *ui.Signal[[]UploadFile], paths []string) bool {
 	cur := files.Peek()
 	next := append([]UploadFile(nil), cur...)
 	changed := false
@@ -310,6 +319,7 @@ func addPaths(cfg *uploadConfig, files *ui.Signal[[]UploadFile], paths []string)
 	if changed {
 		files.Set(next)
 	}
+	return changed
 }
 
 // allowedExt 判断扩展名是否在允许列表内（不区分大小写；"png" 与 ".png" 等价）。

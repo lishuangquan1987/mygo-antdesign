@@ -26,20 +26,7 @@ import (
 	"time"
 
 	sample "github.com/lishuangquan1987/mygo-antdesign/v2/samples"
-	"github.com/lishuangquan1987/mygo-antdesign/v2/samples/button"
-	"github.com/lishuangquan1987/mygo-antdesign/v2/samples/display"
-	"github.com/lishuangquan1987/mygo-antdesign/v2/samples/divider"
-	extrademo "github.com/lishuangquan1987/mygo-antdesign/v2/samples/extrademo"
-	"github.com/lishuangquan1987/mygo-antdesign/v2/samples/feedback"
-	"github.com/lishuangquan1987/mygo-antdesign/v2/samples/ide"
-	"github.com/lishuangquan1987/mygo-antdesign/v2/samples/input"
-	"github.com/lishuangquan1987/mygo-antdesign/v2/samples/layout"
-	"github.com/lishuangquan1987/mygo-antdesign/v2/samples/native"
-	"github.com/lishuangquan1987/mygo-antdesign/v2/samples/nav"
-	"github.com/lishuangquan1987/mygo-antdesign/v2/samples/selectdemo"
-	"github.com/lishuangquan1987/mygo-antdesign/v2/samples/table"
-	"github.com/lishuangquan1987/mygo-antdesign/v2/samples/theme"
-	"github.com/lishuangquan1987/mygo-antdesign/v2/samples/typography"
+	"github.com/lishuangquan1987/mygo-antdesign/v2/samples/alldemos"
 )
 
 // indexTmpl 是 v2 根路径加载页模板；占位符由 run 用 samples 注册表与构建参数替换。
@@ -78,7 +65,8 @@ func run(dir, version, site string, maxBytes int64) error {
 			gzSize, maxBytes, gzSize-maxBytes)
 	}
 
-	all := collectDemos()
+	// 发布页展示的是 Web/WASM 预览站实际包含的控件页与示例（不含 native）。
+	all := alldemos.Web()
 	if len(sample.All()) == 0 {
 		for _, d := range all {
 			sample.Register(d)
@@ -159,14 +147,4 @@ func gzipFile(src, dst string) (int64, error) {
 		return 0, err
 	}
 	return st.Size(), nil
-}
-
-// collectDemos 返回全部示例文档，与 gallery/main.go 的注册顺序保持一致。
-func collectDemos() []sample.WidgetDemo {
-	return []sample.WidgetDemo{
-		button.Demo(), theme.Demo(), typography.Demo(), divider.Demo(),
-		layout.Demo(), input.Demo(), selectdemo.Demo(), display.Demo(),
-		table.Demo(), feedback.Demo(), nav.Demo(), extrademo.Demo(),
-		ide.Demo(), native.Demo(),
-	}
 }

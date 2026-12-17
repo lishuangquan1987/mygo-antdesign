@@ -114,22 +114,22 @@ mygo-antdesign/
 函数式选项 + 贴近 MyGo 的签名：
 
 ```go
-// 已实现的 API 形态。
-ant.Button(c, "保存", ant.Primary(), ant.Size(ant.Small), ant.Loading(app.saving))
-ant.Table(c, columns, rows, ant.TableSelection(&sel), ant.TableOnSort(app.sort))
-ant.Pagination(c, &app.page, app.total, ant.PaginationOnChange(app.load))
-ant.Steps(c, &app.step, []ant.StepItem{ant.Step("填写"), ant.Step("确认"), ant.Step("完成")})
-ant.Cascader(c, &app.path, nodes, ant.OnChange(func() { app.apply(app.path) }))
-ant.Apply(c, ant.Light(ant.WithPrimary(ui.Hex("#1677ff")), ant.WithDensity(ant.Compact)))
+// 已实现的 API 形态（v2：构造函数不再接收 context，状态用 *ui.Signal）。
+ant.Button("保存", ant.Primary(), ant.Size(ant.Small), ant.Loading(app.saving))
+ant.Table(columns, rows, ant.TableSelection(sel), ant.TableOnSort(app.sort))
+ant.Pagination(app.page, app.total, ant.PaginationOnChange(app.load))
+ant.Steps(app.step, []ant.StepItem{ant.Step("填写"), ant.Step("确认"), ant.Step("完成")})
+ant.Cascader(app.path, nodes, ant.OnChange(func() { app.apply(app.path) }))
+ant.Apply(ant.Light(ant.WithPrimary(ui.Hex("#1677ff")), ant.WithDensity(ant.Compact)))
 ```
 
 - 控件返回 `ui.Element`，与 MyGo 组合方式一致。
-- 有状态项用 `*T` 绑定 + `ui.Local`，与 MyGo 原生一致。
+- 有状态项用 `*ui.Signal[T]` / `*ui.Set[K]` 绑定，与 MyGo 1.0 一致。
 - 选项类型为 `type XxxOption func(*xxxConfig)`；按钮 / 输入类 / 选择类共用一个
   `ControlOption`（`Size` / `Disabled` / `OnChange` … 同名可用），主题修饰选项为
   `ThemeOption`（`WithPrimary` / `WithDensity` …）；控件级尺寸用 `ant.Size(ant.Small)` 强类型枚举。
   完整公约见 `AGENTS.md` 2.3。
-- `OnClick` 等 React 风格回调用 `ui.Local` 上升沿实现（MyGo v0.10.0 的 Element 没有 `OnClick`）。
+- `OnClick` 等回调直接使用 MyGo 的 `Element.OnClick` 等事件 API；禁用 / 加载中由控件包装层拦截。
 
 ### 4.2 样式铁律（密度/主题可切换的前提）
 

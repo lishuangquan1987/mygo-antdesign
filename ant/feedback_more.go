@@ -308,7 +308,7 @@ func NotificationDescription(s string) NotificationOption {
 
 // NotificationDuration 自动关闭时间（antd notification duration）：大于 0 时
 // 卡片显示到点后自动把 open 写回 false；默认 0 表示常驻，需手动关闭。
-// 悬停不会暂停计时（与 antd 的默认行为一致：antd 悬停暂停，这里是简化实现）。
+// 悬停不会暂停计时（antd 默认悬停暂停，这里是简化实现）。
 func NotificationDuration(d time.Duration) NotificationOption {
 	return func(c *notificationConfig) { c.duration = d }
 }
@@ -704,8 +704,8 @@ func Anchor(active *ui.Signal[string], items []AnchorItem, opts ...AnchorOption)
 					if current {
 						fg = style.Palette.Accent
 					}
-					// antd Anchor：左侧 2px 墨线指示当前项（标题前），文字取主色。
-					ui.Box().Style(style.Width(0), style.Height(0), style.Background(fg), style.Radius(t.Space(0.25)))
+					// 左侧 2px 轨道与激活墨条统一由列上的 DrawOver 绘制（见上），
+					// 条目内不再放指示条占位元素。
 					ui.Text(it.Label).Style(style.TextColor(fg), style.FontSize(t.FontSize), style.SingleLine(true))
 				})
 				item.OnClick(func() {

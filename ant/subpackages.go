@@ -57,8 +57,8 @@ func MarkdownSyntax(e MarkdownExtensions) MarkdownOption {
 // Markdown 渲染 Markdown 文档（MyGo ui/markdown，无 antd 对应物）：锚点、代码块、
 // 复制为 Markdown 等交互由原语提供，主题取自当前窗口：
 //
-//	ant.Markdown(c, "## 标题\n\n- 列表项")
-//	ant.Markdown(c, src, ant.MarkdownOnLink(app.open))
+//	ant.Markdown("## 标题\n\n- 列表项")
+//	ant.Markdown(src, ant.MarkdownOnLink(app.open))
 func Markdown(src string, opts ...MarkdownOption) ui.Element {
 	if len(opts) == 0 {
 		return markdown.View(src, nil).Element
@@ -111,7 +111,7 @@ type RemoteImageOptions = netimage.Options
 // RemoteImage 网络图片（MyGo ui/netimage，无 antd 对应物）：占位图 → 加载完成淡入；
 // 本地图片请用 ant.Image。选项以结构体字面量给出，只取第一个：
 //
-//	ant.RemoteImage(c, url, ant.RemoteImageOptions{Fit: ui.Contain, NoFade: true})
+//	ant.RemoteImage(url, ant.RemoteImageOptions{Fit: ui.Contain, NoFade: true})
 func RemoteImage(url string, o ...RemoteImageOptions) ui.Element {
 	c := ui.Current()
 	return netimage.Image(url, o...).Style(s.Radius(ui.Untrack(c.Theme).Radius))
@@ -133,7 +133,7 @@ func RichTextEditor(doc *RichTextDocument, options ...RichTextEditorOptions) ui.
 // OpenVideo 从文件打开视频（MyGo ui/video），交给 ant.Video 显示：
 //
 //	player, err := ant.OpenVideo("waves.mp4")
-//	ant.Video(c, player).FillWidth()
+//	ant.Video(player).FillWidth()
 func OpenVideo(path string) (*ui.VideoPlayer, error) {
 	return video.Open(path)
 }

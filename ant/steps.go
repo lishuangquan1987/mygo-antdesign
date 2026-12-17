@@ -114,6 +114,23 @@ func Steps(current *ui.Signal[int], items []StepItem, opts ...StepsOption) ui.El
 		// antd：点状步骤条强制标题放下方。
 		cfg.titleBelow = true
 	}
+	// current 越界时收敛到 [0, len(items)-1]（与 Pagination / Tabs 一致），
+	// 避免负数时全部等待、过大时全部完成的出界态。
+	ui.Watch(current.Get, func(cur, _ int) {
+		if len(items) == 0 {
+			return
+		}
+		want := cur
+		if want < 0 {
+			want = 0
+		}
+		if want >= len(items) {
+			want = len(items) - 1
+		}
+		if want != cur {
+			current.Set(want)
+		}
+	})
 	t := ui.Untrack(c.Theme)
 	// 宿主保持 v1 的「宽度撑满」；整段步骤条在 ui.Dynamic 中按 current 重建，
 	// current 信号变化时状态（图标 / 连接线 / 文字色 / 进度环）整体刷新。
@@ -121,6 +138,12 @@ func Steps(current *ui.Signal[int], items []StepItem, opts ...StepsOption) ui.El
 	host.Children(func() {
 		ui.Dynamic(func() {
 			cur := current.Get()
+			if cur < 0 {
+				cur = 0
+			}
+			if len(items) > 0 && cur >= len(items) {
+				cur = len(items) - 1
+			}
 			if cfg.vertical {
 				stepsVertical(t, cur, current, items, cfg)
 			} else {
@@ -166,6 +189,9 @@ func stepsIcon(t *ui.Theme, it StepItem, st StepStatus, cfg *stepsConfig, index 
 		case StepError:
 			color = t.Danger
 		}
+		if it.Disabled {
+			color = internal.TextDisabled(t)
+		}
 		box := ui.Box().Style(s.Width(internal.ControlHeight(t, Middle)), s.Height(internal.ControlHeight(t, Middle)), s.Align(s.Center), s.Justify(s.Center))
 		box.Children(func() {
 			ui.Box().Style(s.Width(d), s.Height(d), s.Radius(d/2), s.Background(color))
@@ -190,6 +216,13 @@ func stepsIcon(t *ui.Theme, it StepItem, st StepStatus, cfg *stepsConfig, index 
 		bg, border, fg = internal.FillTertiary(t), s.Transparent, internal.PlaceholderColor(t) // antd filled wait：colorTextLabel
 		if cfg.outlined {
 			bg, border, fg = t.Surface, internal.TextDisabled(t), internal.TextDisabled(t)
+		}
+	}
+	if it.Disabled {
+		// antd 禁用步骤：图标与文字统一取禁用色（不参与状态高亮）。
+		bg, border, fg = internal.FillDisabled(t), s.Transparent, internal.TextDisabled(t)
+		if cfg.outlined {
+			bg, border = t.Surface, internal.TextDisabled(t)
 		}
 	}
 	icon = icon.Style(s.Background(bg), s.BorderWidth(1), s.BorderColor(border))
@@ -302,9 +335,17 @@ func stepsTitleColor(t *ui.Theme, st StepStatus) s.Color {
 	return t.Text
 }
 
+// stepsTitleColorFor 标题色：禁用项统一 colorTextDisabled，否则按状态取色。
+func stepsTitleColorFor(t *ui.Theme, it StepItem, st StepStatus) s.Color {
+	if it.Disabled {
+		return internal.TextDisabled(t)
+	}
+	return stepsTitleColor(t, st)
+}
+
 // stepsTitle 横向布局的标题（图标右侧）。
 func stepsTitle(t *ui.Theme, it StepItem, st StepStatus) {
-	ui.Text(it.Title).Style(s.FontSize(internal.ControlFont(t, Large)), s.FontWeight(600), s.LineHeight(1.4), s.TextColor(stepsTitleColor(t, st)), s.SingleLine(true))
+	ui.Text(it.Title).Style(s.FontSize(internal.ControlFont(t, Large)), s.FontWeight(600), s.LineHeight(1.4), s.TextColor(stepsTitleColorFor(t, it, st)), s.SingleLine(true))
 }
 
 // stepsContentColor 步骤描述色：错误项 colorError、当前项 colorText，其余 colorTextDescription
@@ -319,17 +360,29 @@ func stepsContentColor(t *ui.Theme, st StepStatus) s.Color {
 	return internal.TextTertiary(t)
 }
 
+// stepsContentColorFor 描述色：禁用项统一 colorTextDisabled，否则按状态取色。
+func stepsContentColorFor(t *ui.Theme, it StepItem, st StepStatus) s.Color {
+	if it.Disabled {
+		return internal.TextDisabled(t)
+	}
+	return stepsContentColor(t, st)
+}
+
 // stepsSection 标题 / 副标题 / 详情（titleBelow / 竖向布局共用）。标题 16px
 // （antd fontSizeLG）、600 字重；副标题与详情 14px。below 为 true 时居中放在图标下方。
 func stepsSection(t *ui.Theme, it StepItem, st StepStatus, below bool) {
 	title := func() {
-		ui.Text(it.Title).Style(s.FontSize(internal.ControlFont(t, Large)), s.FontWeight(600), s.LineHeight(1.4), s.TextColor(stepsTitleColor(t, st)), s.SingleLine(true))
+		ui.Text(it.Title).Style(s.FontSize(internal.ControlFont(t, Large)), s.FontWeight(600), s.LineHeight(1.4), s.TextColor(stepsTitleColorFor(t, it, st)), s.SingleLine(true))
+	}
+	subColor := internal.TextTertiary(t)
+	if it.Disabled {
+		subColor = internal.TextDisabled(t)
 	}
 	sub := func() {
-		ui.Text(it.SubTitle).Style(s.FontSize(t.FontSize), s.LineHeight(bodyLineHeight), s.TextColor(internal.TextTertiary(t)), s.SingleLine(true)) // antd 副标题：colorTextDescription
+		ui.Text(it.SubTitle).Style(s.FontSize(t.FontSize), s.LineHeight(bodyLineHeight), s.TextColor(subColor), s.SingleLine(true)) // antd 副标题：colorTextDescription
 	}
 	content := func(align s.Alignment) {
-		ui.Text(it.Content).Style(s.FontSize(t.FontSize), s.LineHeight(bodyLineHeight), s.TextColor(stepsContentColor(t, st)), s.TextAlign(align))
+		ui.Text(it.Content).Style(s.FontSize(t.FontSize), s.LineHeight(bodyLineHeight), s.TextColor(stepsContentColorFor(t, it, st)), s.TextAlign(align))
 	}
 	if below {
 		col := ui.Column().Style(s.Align(s.Center), s.Gap(t.Space(0.5)))
@@ -362,10 +415,17 @@ func stepsSection(t *ui.Theme, it StepItem, st StepStatus, below bool) {
 // stepsClickable 可点击步骤：非禁用项点击后切换 current 信号（回调在信号写入后
 // 触发；整条步骤条的 ui.Dynamic 已随信号刷新）。
 func stepsClickable(el ui.Element, it StepItem, cfg *stepsConfig, current *ui.Signal[int], i int) {
-	if cfg.onChange == nil || it.Disabled {
+	if cfg.onChange == nil {
 		return
 	}
-	el.OnClick(func() {
+	if it.Disabled {
+		// 禁用步骤：阻断焦点/点击并暴露禁用语义，视觉由标题/图标/描述色表达。
+		el.Disabled(true).DimDisabled(false)
+		return
+	}
+	// 可点击步骤：补焦点与按钮角色，Enter/Space 由 MyGo 的焦点激活逻辑
+	// 转为 OnClick，保证键盘可达。
+	el.Focusable().Role(ui.RoleButton).OnClick(func() {
 		if current.Peek() == i {
 			return
 		}
@@ -423,7 +483,7 @@ func stepsHorizontal(t *ui.Theme, current int, currentSig *ui.Signal[int], items
 					}
 				})
 				if it.Content != "" {
-					ui.Text(it.Content).Style(s.FontSize(t.FontSize), s.LineHeight(bodyLineHeight), s.PaddingStart(iconSize+t.Space(2)), s.TextColor(stepsContentColor(t, st)))
+					ui.Text(it.Content).Style(s.FontSize(t.FontSize), s.LineHeight(bodyLineHeight), s.PaddingStart(iconSize+t.Space(2)), s.TextColor(stepsContentColorFor(t, it, st)))
 				}
 			})
 			stepsClickable(item, it, cfg, currentSig, i)
@@ -463,13 +523,17 @@ func stepsVertical(t *ui.Theme, current int, currentSig *ui.Signal[int], items [
 				body.Children(func() {
 					head := ui.Row().Style(s.Gap(t.Space(2)), s.Align(s.End))
 					head.Children(func() {
-						ui.Text(it.Title).Style(s.FontSize(internal.ControlFont(t, Large)), s.FontWeight(600), s.LineHeight(1.4), s.TextColor(stepsTitleColor(t, st)), s.SingleLine(true))
+						ui.Text(it.Title).Style(s.FontSize(internal.ControlFont(t, Large)), s.FontWeight(600), s.LineHeight(1.4), s.TextColor(stepsTitleColorFor(t, it, st)), s.SingleLine(true))
 						if it.SubTitle != "" {
-							ui.Text(it.SubTitle).Style(s.FontSize(t.FontSize), s.LineHeight(bodyLineHeight), s.TextColor(internal.TextTertiary(t)), s.SingleLine(true)) // antd 副标题：colorTextDescription
+							subColor := internal.TextTertiary(t)
+							if it.Disabled {
+								subColor = internal.TextDisabled(t)
+							}
+							ui.Text(it.SubTitle).Style(s.FontSize(t.FontSize), s.LineHeight(bodyLineHeight), s.TextColor(subColor), s.SingleLine(true)) // antd 副标题：colorTextDescription
 						}
 					})
 					if it.Content != "" {
-						ui.Text(it.Content).Style(s.FontSize(t.FontSize), s.LineHeight(bodyLineHeight), s.TextColor(stepsContentColor(t, st)))
+						ui.Text(it.Content).Style(s.FontSize(t.FontSize), s.LineHeight(bodyLineHeight), s.TextColor(stepsContentColorFor(t, it, st)))
 					}
 				})
 			})

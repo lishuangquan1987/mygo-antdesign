@@ -32,13 +32,13 @@ func parseSVG(svgData string) (*ui.SVG, bool) {
 
 // Icon 渲染一个图标（默认 16 DIP）。svgData 为包内图标常量的值（SVG 源码，
 // 如 Search / Home / IconCalendar），不是图标名字符串。与原生
-// ui.Icon(c, *ui.SVG) 不同：这里直接收内置图标常量，自定义 SVG 请用
+// ui.Icon(svg) 不同：这里直接收内置图标常量，自定义 SVG 请用
 // SVGIcon。颜色跟随文本色（ui.Image 对 SVG 以其 TextColor 作为 currentColor），
 // 即主题色自动生效；也可显式指定：
 //
-//	Icon(c, Search)                      // 16 DIP，跟随文本色
-//	Icon(c, Search, IconSizeDIP(20))   // 指定尺寸
-//	Icon(c, Search, IconColor(t.Accent)) // 指定色
+//	Icon(Search)                      // 16 DIP，跟随文本色
+//	Icon(Search, IconSizeDIP(20))     // 指定尺寸
+//	Icon(Search, IconColor(ui.Hex("#1677ff"))) // 指定色
 func Icon(svgData string, opts ...IconOption) ui.Element {
 	cfg := &iconConfig{}
 	for _, o := range opts {

@@ -376,6 +376,11 @@ func Grid(opts ...GridOption) ui.Element {
 		}
 	}
 	t := ui.Untrack(c.Theme)
+	if cfg.columns < 1 {
+		// 列数至少 1：0 / 负数在 MyGo 的 Repeat 里会折成空轨道，整个网格
+		// 静默失效，退化为普通 Box 布局。
+		cfg.columns = 1
+	}
 	return ui.Box().Style(s.Columns(s.Repeat(cfg.columns, s.Fr(1))), s.Gap(t.Space(cfg.gap)), s.Width(s.Fill))
 }
 

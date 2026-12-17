@@ -1,6 +1,7 @@
 package ant
 
 import (
+	"math"
 	"strconv"
 	"time"
 
@@ -32,8 +33,8 @@ func EmptyFooter(fn func()) EmptyOption { return func(c *emptyConfig) { c.footer
 
 // Empty 空状态（antd Empty）：居中的插画 + 描述 + 可选操作区。
 //
-//	ant.Empty(c, ant.EmptyDescription("暂无数据"))
-//	ant.Empty(c, ant.EmptyFooter(func() { ant.Button(c, "新建", ant.Primary()) }))
+//	ant.Empty(ant.EmptyDescription("暂无数据"))
+//	ant.Empty(ant.EmptyFooter(func() { ant.Button("新建", ant.Primary()) }))
 func Empty(opts ...EmptyOption) ui.Element {
 	c := ui.Current()
 	cfg := &emptyConfig{description: loc().Empty}
@@ -82,9 +83,9 @@ func ResultExtra(fn func()) ResultOption { return func(c *resultConfig) { c.extr
 // 同 ant.Status：StatusSuccess / StatusError / StatusWarning，其余（含零值
 // StatusInfo）为信息蓝：
 //
-//	ant.Result(c, ant.StatusSuccess, "操作成功", ant.ResultSubTitle("订单已提交"))
-//	ant.Result(c, ant.StatusError, "提交失败", ant.ResultExtra(func() {
-//	    ant.Button(c, "重试", ant.Primary())
+//	ant.Result(ant.StatusSuccess, "操作成功", ant.ResultSubTitle("订单已提交"))
+//	ant.Result(ant.StatusError, "提交失败", ant.ResultExtra(func() {
+//	    ant.Button("重试", ant.Primary())
 //	}))
 func Result(status Status, title string, opts ...ResultOption) ui.Element {
 	c := ui.Current()
@@ -179,7 +180,7 @@ func SkeletonActive() SkeletonOption { return func(c *skeletonConfig) { c.active
 // Skeleton 骨架屏（antd Skeleton）。默认静态骨架，SkeletonActive()
 // 开启呼吸动画：
 //
-//	ant.Skeleton(c, ant.SkeletonAvatar(), ant.SkeletonRows(4), ant.SkeletonActive())
+//	ant.Skeleton(ant.SkeletonAvatar(), ant.SkeletonRows(4), ant.SkeletonActive())
 func Skeleton(opts ...SkeletonOption) ui.Element {
 	c := ui.Current()
 	cfg := &skeletonConfig{rows: 3, title: true}
@@ -310,6 +311,11 @@ func StatisticFormatter(fn func(float64) string) StatisticOption {
 
 // formatNumber 千分位格式化（antd Statistic 默认分组），支持负数与小数。
 func formatNumber(v float64, precision int) string {
+	// 非有限值（±Inf / NaN）没有千分位概念，直接返回原样字符串，避免把
+	// "+Inf" 当成普通小数位串插入逗号（此前会输出 "+,Inf"）。
+	if math.IsNaN(v) || math.IsInf(v, 0) {
+		return strconv.FormatFloat(v, 'f', precision, 64)
+	}
 	s := strconv.FormatFloat(v, 'f', precision, 64)
 	neg := ""
 	if len(s) > 0 && s[0] == '-' {
@@ -334,8 +340,8 @@ func formatNumber(v float64, precision int) string {
 
 // Statistic 统计数值（antd Statistic）：标题 + 大字号数值 + 可选前缀/后缀/趋势。
 //
-//	ant.Statistic(c, "销售额", 126560, ant.StatisticPrefix("¥"), ant.StatisticTrendUp())
-//	ant.Statistic(c, "转化率", 12.3, ant.StatisticSuffix("%"), ant.StatisticPrecision(1))
+//	ant.Statistic("销售额", 126560, ant.StatisticPrefix("¥"), ant.StatisticTrendUp())
+//	ant.Statistic("转化率", 12.3, ant.StatisticSuffix("%"), ant.StatisticPrecision(1))
 func Statistic(title string, value float64, opts ...StatisticOption) ui.Element {
 	c := ui.Current()
 	cfg := &statisticConfig{}
@@ -422,7 +428,7 @@ func descriptionsLabel(label string, t *ui.Theme, bordered bool) ui.Element {
 
 // Descriptions 描述列表（antd Descriptions）：标签 / 值成对布局，支持列数与标题。
 //
-//	ant.Descriptions(c, []ant.DescriptionItem{
+//	ant.Descriptions([]ant.DescriptionItem{
 //	    {Label: "用户名", Value: "张三"},
 //	    {Label: "状态", Value: "已启用"},
 //	}, ant.DescriptionsColumns(2), ant.DescriptionsTitle("账号信息"))
@@ -535,7 +541,7 @@ func timelineDotColor(t *ui.Theme, c TimelineColor) style.Color {
 
 // Timeline 时间轴（antd Timeline）：竖向节点 + 连接线。
 //
-//	ant.Timeline(c, []ant.TimelineItem{
+//	ant.Timeline([]ant.TimelineItem{
 //	    {Title: "创建订单", Description: "09:00"},
 //	    {Title: "已发货", Description: "12:30", Color: ant.TimelineGreen},
 //	})

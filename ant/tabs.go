@@ -80,6 +80,22 @@ func Tabs(selected *ui.Signal[int], items []TabItem, opts ...TabsOption) ui.Elem
 func tabsBuild(selected *ui.Signal[int], items []TabItem, cfg *tabsConfig) ui.Element {
 	c := ui.Current()
 	t := ui.Untrack(c.Theme)
+	// 选中项越界时收敛到 [0, len(items)-1]（对齐 Pagination 的处理）。
+	ui.Watch(selected.Get, func(cur, _ int) {
+		if len(items) == 0 {
+			return
+		}
+		want := cur
+		if want < 0 {
+			want = 0
+		}
+		if want >= len(items) {
+			want = len(items) - 1
+		}
+		if want != cur {
+			selected.Set(want)
+		}
+	})
 	size := cfg.size
 	font := internal.ControlFont(t, size)
 	if cfg.vertical && !cfg.card {
@@ -159,7 +175,7 @@ func tabsLineTab(it TabItem, index int, selected *ui.Signal[int], size internal.
 			)),
 		)
 	}
-	tab := ui.ButtonBase().Style(attrs...)
+	tab := ui.ButtonBase().Style(attrs...).Disabled(it.Disabled).DimDisabled(false)
 	tab.Children(func() {
 		col := ui.Column()
 		col.Children(func() {
@@ -219,7 +235,7 @@ func tabsCardTab(it TabItem, index int, selected *ui.Signal[int], size internal.
 			)),
 		)
 	}
-	tab := ui.ButtonBase().Style(attrs...)
+	tab := ui.ButtonBase().Style(attrs...).Disabled(it.Disabled).DimDisabled(false)
 	tab.Children(func() {
 		tabsLabel(it, font)
 		// antd 选中卡片页签 border-bottom-color: colorBgContainer：所有页签同高，
@@ -277,7 +293,7 @@ func tabsVertical(selected *ui.Signal[int], items []TabItem, cfg *tabsConfig, fo
 					)),
 				)
 			}
-			tab := ui.ButtonBase().Style(attrs...)
+			tab := ui.ButtonBase().Style(attrs...).Disabled(it.Disabled).DimDisabled(false)
 			tab.Children(func() {
 				tabsLabel(it, font)
 				// 右侧 2px 指示条（antd 竖向 ink-bar），仅选中项显示。

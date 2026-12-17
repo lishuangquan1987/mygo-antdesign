@@ -8,30 +8,11 @@ import (
 
 	"github.com/lishuangquan1987/mygo-antdesign/v2/ant"
 	sample "github.com/lishuangquan1987/mygo-antdesign/v2/samples"
-	"github.com/lishuangquan1987/mygo-antdesign/v2/samples/button"
-	"github.com/lishuangquan1987/mygo-antdesign/v2/samples/display"
-	"github.com/lishuangquan1987/mygo-antdesign/v2/samples/divider"
-	"github.com/lishuangquan1987/mygo-antdesign/v2/samples/extrademo"
-	"github.com/lishuangquan1987/mygo-antdesign/v2/samples/feedback"
-	"github.com/lishuangquan1987/mygo-antdesign/v2/samples/ide"
-	"github.com/lishuangquan1987/mygo-antdesign/v2/samples/input"
-	"github.com/lishuangquan1987/mygo-antdesign/v2/samples/layout"
-	"github.com/lishuangquan1987/mygo-antdesign/v2/samples/native"
-	"github.com/lishuangquan1987/mygo-antdesign/v2/samples/nav"
-	"github.com/lishuangquan1987/mygo-antdesign/v2/samples/selectdemo"
-	"github.com/lishuangquan1987/mygo-antdesign/v2/samples/table"
-	"github.com/lishuangquan1987/mygo-antdesign/v2/samples/theme"
-	"github.com/lishuangquan1987/mygo-antdesign/v2/samples/typography"
+	"github.com/lishuangquan1987/mygo-antdesign/v2/samples/alldemos"
 )
 
-// allDemos 返回 Gallery 注册的全部示例分组（与 gallery/main.go 保持一致）。
-func allDemos() []sample.WidgetDemo {
-	return []sample.WidgetDemo{
-		button.Demo(), theme.Demo(), typography.Demo(), divider.Demo(), layout.Demo(),
-		input.Demo(), selectdemo.Demo(), display.Demo(), table.Demo(),
-		feedback.Demo(), nav.Demo(), extrademo.Demo(), ide.Demo(), native.Demo(),
-	}
-}
+// allDemos 返回 Gallery 注册的全部示例分组。
+func allDemos() []sample.WidgetDemo { return alldemos.All() }
 
 // TestAllDemoSamplesRender 校验每个示例分组：
 //   - 至少一个示例；

@@ -1,6 +1,7 @@
 package ant
 
 import (
+	"slices"
 	"strings"
 
 	s "github.com/egoist/mygo/style"
@@ -75,13 +76,14 @@ func Transfer(right *ui.Signal[[]string], items []TransferItem, opts ...ControlO
 		host.Label(cfg.label)
 	}
 	if cfg.disabled {
-		host.Disabled(true)
+		host.Disabled(true).DimDisabled(false)
 	}
 
 	// onRight 读取已选集合（订阅 right 信号）；仅在绑定 / 事件处理器中调用。
 	onRight := func() map[string]bool {
-		m := make(map[string]bool, len(right.Get()))
-		for _, k := range right.Get() {
+		vals := right.Get()
+		m := make(map[string]bool, len(vals))
+		for _, k := range vals {
 			m[k] = true
 		}
 		return m
@@ -97,6 +99,10 @@ func Transfer(right *ui.Signal[[]string], items []TransferItem, opts ...ControlO
 		}
 		return out
 	}
+	// 两侧条目按 right 记忆化：计数文本、列表与箭头状态共享结果，避免
+	// 每次绑定/重建都全量扫描 items 并分配 map（大列表 O(n²)）。
+	leftItems := ui.NewMemoFunc(func() []TransferItem { return sideItems(false) }, slices.Equal)
+	rightItems := ui.NewMemoFunc(func() []TransferItem { return sideItems(true) }, slices.Equal)
 
 	// move 把已勾选的条目移到另一侧：按 items 顺序重建已选列表并写回信号。
 	move := func(toRight bool) {
@@ -108,16 +114,8 @@ func Transfer(right *ui.Signal[[]string], items []TransferItem, opts ...ControlO
 			m[k] = true
 		}
 		changed := false
-		pickedKeys := picked.PeekKeys()
 		for _, it := range items {
-			hit := false
-			for _, k := range pickedKeys {
-				if k == it.Key {
-					hit = true
-					break
-				}
-			}
-			if !hit {
+			if !picked.Has(it.Key) {
 				continue
 			}
 			picked.Delete(it.Key)
@@ -142,6 +140,10 @@ func Transfer(right *ui.Signal[[]string], items []TransferItem, opts ...ControlO
 	}
 
 	panel := func(title string, toRight bool, query *ui.Signal[string]) ui.Element {
+		itemsMemo := leftItems
+		if toRight {
+			itemsMemo = rightItems
+		}
 		// 禁用时整列铺 colorBgContainerDisabled（antd .ant-transfer-disabled）。
 		bg := s.Palette.Surface
 		if cfg.disabled {
@@ -171,7 +173,7 @@ func Transfer(right *ui.Signal[[]string], items []TransferItem, opts ...ControlO
 				ui.Text(title).Style(s.FontSize(t.FontSize), s.TextColor(s.Palette.Text))
 				// 计数随 right 信号更新（绑定里读取信号）。
 				ui.Text(func() string {
-					return sprintf(loc().ItemCountFormat, len(sideItems(toRight)))
+					return sprintf(loc().ItemCountFormat, len(itemsMemo.Get()))
 				}).Style(s.TextColor(s.Palette.Text), s.FontSize(t.FontSize))
 			})
 			if cfg.transferSearchable {
@@ -187,13 +189,13 @@ func Transfer(right *ui.Signal[[]string], items []TransferItem, opts ...ControlO
 						s.BorderWidth(1),
 						s.BorderColor(s.Palette.Border),
 						s.FontSize(t.FontSize),
-					).Disabled(cfg.disabled)
+					).Disabled(cfg.disabled).DimDisabled(false).Label(loc().Search)
 				})
 			}
 			// 行列表：依赖 right 与搜索词，用 ui.Dynamic 重建；行的勾选态/悬停态
 			// 走信号绑定与样式的状态，点击不重建行，保留焦点。
 			ui.Dynamic(func() {
-				shown := sideItems(toRight)
+				shown := itemsMemo.Get()
 				if cfg.transferSearchable {
 					q := strings.ToLower(strings.TrimSpace(query.Get()))
 					if q != "" {
@@ -226,7 +228,7 @@ func Transfer(right *ui.Signal[[]string], items []TransferItem, opts ...ControlO
 							s.Of(s.Background(SelectionBg(t)), s.Hover(s.Background(SelectionBg(t)))),
 						))
 					}
-					row.Disabled(cfg.disabled)
+					row.Disabled(cfg.disabled).DimDisabled(false)
 					row.Children(func() {
 						// antd Transfer 行首是方形复选框，选中为主色实心 + 勾。
 						transferCheckbox(t, cfg, picked, key)
@@ -286,7 +288,7 @@ func Transfer(right *ui.Signal[[]string], items []TransferItem, opts ...ControlO
 						s.Background(s.Palette.Accent),
 						s.Hover(s.Background(HoverColor(t, t.Accent))),
 					)),
-				).Disabled(cfg.disabled)
+				).Disabled(cfg.disabled).DimDisabled(false)
 				if toRight {
 					btn.Label(loc().TransferMoveRight)
 				} else {

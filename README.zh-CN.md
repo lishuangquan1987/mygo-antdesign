@@ -335,7 +335,7 @@ func main() {
 
 ![最小示例效果](docs/images/quickstart.png)
 
-更多用法：主题自定义见 [docs/04](docs/design/04-theme-system.md)，紧凑密度见 [docs/05](docs/design/05-compact-density.md)，从 MyGo 原生控件迁移见 [docs/08](docs/design/08-migration.md)。
+更多用法：主题自定义见 [docs/04](docs/design/04-theme-system.md)，紧凑密度见 [docs/05](docs/design/05-compact-density.md)，v2 迁移（MyGo 1.0 保留模式与信号）见 [docs/15](docs/design/15-v2-migration.md)；v1.x 的迁移指南归档于 [docs/08](docs/design/08-migration.md)。
 
 ## 控件覆盖
 
@@ -433,7 +433,8 @@ go run ./tools/visualcheck -group 反馈 -theme dark -out .visualcheck
 | [05 紧凑密度](docs/design/05-compact-density.md) | 标准/紧凑密度规范与数值表 |
 | [06 开发计划](docs/design/06-development-plan.md) | WBS、里程碑、DoD、风险与当前进度 |
 | [07 示例与 Gallery](docs/design/07-samples-gallery.md) | 示例结构、覆盖矩阵、截图回归、如何新增示例 |
-| [08 迁移指南](docs/design/08-migration.md) | 从 MyGo 原生控件迁移的对照表、0.x → 1.0 改名对照与限制 |
+| [08 迁移指南（v1 归档）](docs/design/08-migration.md) | v1.x 从 MyGo 原生控件迁移的对照表、0.x → 1.0 改名对照与限制 |
+| [15 v2 迁移](docs/design/15-v2-migration.md) | v2 迁到 MyGo 1.0（保留模式 + 信号）的约定、进度与遗留项 |
 | [09 antd 细节对齐](docs/design/09-antd-parity.md) | 尺寸/间距/状态/交互的逐项审计与仍存在的差异 |
 | [10 控件改造清单](docs/design/10-checklist.md) | MyGo 原生控件 + antd 缺口控件的双清单打勾总览 |
 | [11 antd 一致性审核](docs/design/11-antd-audit.md) | 对照 antd 6.7.2 的逐控件审核台账 |

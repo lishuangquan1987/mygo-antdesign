@@ -123,11 +123,11 @@ func WithSpacing(px float32) Option   // 高级用法，常规请用 WithDensity
 ant.Light(opts ...Option) *AntToken
 ant.Dark(opts ...Option)  *AntToken
 
-// 全局主题：每帧调用安全，是切换主题的标准入口。
-ant.Apply(c *ui.Context, t *AntToken)          // 内部 c.SetTheme(t.toTheme())
+// 全局主题：在构建根视图时调用；运行时切换需重建根视图再应用（见下方 v2 注意）。
+ant.Apply(t *AntToken)                 // 内部 ui.Current().SetTheme(t.build())
 
 // 局部主题：返回 ui.Themed 容器，只影响子树。
-ant.Sub(c *ui.Context, t *AntToken) ui.Element // 内部 ui.Themed(c, t.toTheme())
+ant.Sub(t *AntToken) ui.Element        // 内部 ui.Themed(t.build())
 ```
 
 `Apply` 内部流程（与 `bridge.go` 一致）：

@@ -248,6 +248,13 @@ func withCopyAction(build func() ui.Element, cfg *paraConfig, text string) ui.El
 	// 反馈的截止时刻（普通局部变量，只在处理器与定时回调里读写）。
 	copied := ui.NewSignal(false)
 	var until time.Time
+	var cancel func()
+	ui.OnCleanup(func() {
+		if cancel != nil {
+			cancel()
+			cancel = nil
+		}
+	})
 	row.Children(func() {
 		// 文本不 Grow：antd 的复制图标是行内操作，紧跟文本末尾（margin-inline-start
 		// 4px），撑满会把图标推到容器最右端、与文本相隔大半行。
@@ -274,7 +281,10 @@ func withCopyAction(build func() ui.Element, cfg *paraConfig, text string) ui.El
 					}
 					until = c.Now().Add(3 * time.Second)
 					copied.Set(true)
-					c.After(3*time.Second, func() {
+					if cancel != nil {
+						cancel()
+					}
+					cancel = c.After(3*time.Second, func() {
 						if !c.Now().Before(until) {
 							copied.Set(false)
 						}

@@ -250,13 +250,19 @@ func ConfirmDanger() ModalOption { return func(c *modalConfig) { c.dangerOk = tr
 //	    ant.Paragraph("删除后不可恢复。")
 //	}, ant.ModalOnOk(app.doRemove), ant.ModalOkText("删除"), ant.ModalWidth(160))
 func Modal(open *ui.Signal[bool], title string, body func(), opts ...ModalOption) ui.Element {
-	c := ui.Current()
 	cfg := &modalConfig{okText: loc().Ok, cancelText: loc().Cancel, showCancel: true}
 	for _, o := range opts {
 		if o != nil {
 			o(cfg)
 		}
 	}
+	return modalElement(open, title, body, cfg)
+}
+
+// modalElement 用已解析的 cfg 构建 Modal 元素。Modal 与 Confirm 共用，避免
+// Confirm 把同一批 ModalOption 应用两次（自定义选项若有副作用会执行两遍）。
+func modalElement(open *ui.Signal[bool], title string, body func(), cfg *modalConfig) ui.Element {
+	c := ui.Current()
 	t := ui.Untrack(c.Theme)
 
 	host := ui.Row()
@@ -706,18 +712,19 @@ func Progress(value float64, opts ...ProgressOption) ui.Element {
 //	    ant.ConfirmDanger(), ant.ModalOnOk(app.doDelete))
 func Confirm(open *ui.Signal[bool], title string, opts ...ModalOption) ui.Element {
 	c := ui.Current()
-	cfg := &modalConfig{}
+	cfg := &modalConfig{okText: loc().Ok, cancelText: loc().Cancel, showCancel: true}
 	for _, o := range opts {
 		if o != nil {
 			o(cfg)
 		}
 	}
 	t := ui.Untrack(c.Theme)
-	return Modal(open, title, func() {
+	body := func() {
 		if cfg.content != "" {
 			ui.Text(cfg.content).Style(style.TextColor(style.Palette.Text), style.FontSize(t.FontSize))
 		}
-	}, opts...)
+	}
+	return modalElement(open, title, body, cfg)
 }
 
 // SpinnerOption 定制 Spinner。

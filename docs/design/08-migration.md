@@ -1,5 +1,9 @@
 # 08 · 迁移指南：从 MyGo 原生到 mygo-antdesign
 
+> **已归档（v1.x / MyGo v0.11 即时模式）**：本文记录 v1.0 的 `*ui.Context` / `*T` 受控绑定 / `ui.Local`
+> 口径，与 v2 代码不再对应。v2（MyGo 1.0 保留模式 + 信号、模块路径 `/v2`）的迁移请见
+> [15 · v2 迁移到 MyGo 1.0](15-v2-migration.md)。
+
 本指南面向已使用 MyGo `package ui` 的应用，逐步迁移到 Ant Design 风格的
 `mygo-antdesign`。控件是 `ui` 原语的换肤包装或组合，即时模式语义
 （view = f(state)、`*T` 受控绑定、`ui.Local`）完全一致。

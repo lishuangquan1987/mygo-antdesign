@@ -26,19 +26,19 @@ Ant Design 把这些答案写成了 Token。这套库做的事，就是把那些
 - **AntToken → ui.Theme** 是唯一的桥接层，控件只读 `c.Theme()`；
 - **ant** 是唯一公开包：控件按职责分文件：与 MyGo 原生控件同名的换肤实现（button.go、input.go…）、antd 有而 MyGo 没有的缺口控件（Transfer、TreeSelect、Cascader、Upload 等）、Token 桥接与图标数据，都在同一个包里，一次 import 即可。
 
-即时模式的心智没有变，还是 `view = f(state)`：
+v2 基于 MyGo 1.0 的保留模式：视图只执行一次，状态放在 `View` 外部的信号里，组件内部状态也由控件自己持有信号；写入信号会驱动依赖它的 `ui.Dynamic` / `ui.Memo` 等局部重建：
 
 ```go
-func View(c *ui.Context) {
-    ant.Apply(c, ant.Light(ant.WithPrimary(ui.Hex("#1677ff"))))
+func View() {
+    ant.Apply(ant.Light(ant.WithPrimary(ui.Hex("#1677ff"))))
 
-    ant.Button(c, "保存", ant.Primary(), ant.OnClick(app.save))
-    ant.TextInput(c, &app.name, ant.Placeholder("项目名称"))
-    ant.Table(c, columns, app.rows, ant.TableVirtualHeightDIP(400))
+    ant.Button("保存", ant.Primary(), ant.OnClick(app.save))
+    ant.TextInput(app.name, ant.Placeholder("项目名称"))
+    ant.Table(columns, app.rows, ant.TableVirtualHeightDIP(400))
 }
 ```
 
-状态放 `View` 外面，组件内部的小状态用 `ui.Local` —— 和 MyGo 原生一致，没有引入第二套状态模型。
+没有引入第二套状态模型：响应式句柄仍是 MyGo 的 `*ui.Signal[T]` / `*ui.Set[K]`。主题在运行时切换需要重建根视图（见 v2 迁移台账）。
 
 ## 二、三条硬约束，比「多写几个控件」重要
 
@@ -95,7 +95,7 @@ make tokens    # tokens/light-standard.json、dark-*.json、tokens.css
 
 | | mygo-antdesign | Fyne | Gio |
 | --- | --- | --- | --- |
-| 范式 | 即时模式（`view = f(state)`） | 保留式（Widget 树 + 绑定） | 即时模式（低层） |
+| 范式 | 保留模式（一次性视图 + 信号驱动重建） | 保留式（Widget 树 + 绑定） | 即时模式（低层） |
 | 视觉基准 | Ant Design Token（antd 6 默认值） | Material 风格 | 自绘，无内置设计系统 |
 | 控件数量 | 144 个构造函数 / 105 页示例（每个控件只有一个 antd 命名的入口；MyGo 独有控件集中在「原生补充」分组） | 较多，Material 语义 | 少，需自建 |
 | 主题能力 | 运行时切亮暗 / 品牌色 / 双密度 + Token 导出 | 主题（Theme 接口） | 自行实现 |
@@ -107,41 +107,46 @@ make tokens    # tokens/light-standard.json、dark-*.json、tokens.css
 ## 六、快速开始
 
 ```bash
-go get github.com/lishuangquan1987/mygo-antdesign/ant@latest
-go get github.com/lishuangquan1987/mygo-antdesign/theme@latest
+go get github.com/lishuangquan1987/mygo-antdesign/v2/ant@latest
 ```
 
 ```go
 package main
 
 import (
+	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 
-	"github.com/lishuangquan1987/mygo-antdesign/ant"
-	"github.com/lishuangquan1987/mygo-antdesign/ant"
+	"github.com/lishuangquan1987/mygo-antdesign/v2/ant"
 )
 
 type App struct {
-	name string
-	saved string
+	name  *ui.Signal[string]
+	saved *ui.Signal[string]
 }
 
-func (a *App) View(c *ui.Context) {
-	ant.Apply(c, ant.Light())
+func (a *App) View() {
+	ant.Apply(ant.Light())
+	c := ui.Current()
 
-	col := ui.Column(c).Padding(c.Theme().Space(6)).Gap(c.Theme().Space(3))
+	col := ui.Column().Style(s.Padding(c.Theme().Space(6)), s.Gap(c.Theme().Space(3)))
 	col.Children(func() {
-		ant.TextInput(c, &a.name, ant.Placeholder("项目名称"))
-		ant.Button(c, "保存", ant.Primary(), ant.OnClick(func() { a.saved = a.name }))
-		if a.saved != "" {
-			ant.Alert(c, "已保存："+a.saved, ant.AlertType(ant.StatusSuccess))
-		}
+		ant.TextInput(a.name, ant.Placeholder("项目名称"))
+		ant.Button("保存", ant.Primary(), ant.OnClick(func() { a.saved.Set(a.name.Get()) }))
+		ui.Dynamic(func() {
+			if v := a.saved.Get(); v != "" {
+				ant.Alert("已保存："+v, ant.AlertType(ant.StatusSuccess))
+			}
+		})
 	})
 }
 
 func main() {
-	app := &App{}
-	ui.Run("mygo-antdesign demo", 640, 400, app.View)
+	app := &App{
+		name:  ui.NewSignal(""),
+		saved: ui.NewSignal(""),
+	}
+	// 创建窗口并挂载 ui.View(app.View)
 }
 ```
 

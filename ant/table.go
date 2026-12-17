@@ -396,6 +396,7 @@ func Table(columns []TableColumn, rows [][]string, opts ...TableOption) ui.Eleme
 						style.Padding(cellPad(t, cfg.size)),
 						style.Align(style.Center),
 						style.Gap(t.Space(1)),
+						style.NoShrink(true),
 						cellJustify(col.Align),
 					}
 					if cfg.bordered && ci > 0 {
@@ -408,7 +409,15 @@ func Table(columns []TableColumn, rows [][]string, opts ...TableOption) ui.Eleme
 					} else {
 						cellStyle = append(cellStyle, style.Grow(1))
 					}
-					cell := ui.ButtonBase().Style(cellStyle...)
+					var cell ui.Element
+					if col.Sortable {
+						// 仅可排序列用按钮底座：让列头可通过键盘聚焦/激活；
+						// 不可排序列用普通行，避免每个表头都进入 Tab 顺序并被
+						// 读屏误报为按钮。
+						cell = ui.ButtonBase().Style(cellStyle...)
+					} else {
+						cell = ui.Row().Style(cellStyle...)
+					}
 					if !cfg.bordered && ci < len(columns)-1 {
 						// antd 表头单元格分隔线（th::before）：1px × 1.6em 的短竖线、
 						// 垂直居中、colorBorderSecondary；末列不画。

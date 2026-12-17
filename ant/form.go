@@ -257,9 +257,10 @@ func FormItem(label string, fn func(), opts ...FormItemOption) ui.Element {
 		errText := cfg.err
 		if cfg.value != nil {
 			v := cfg.value()
-			if cfg.required && strings.TrimSpace(v) == "" {
+			if errText == "" && cfg.required && strings.TrimSpace(v) == "" {
 				errText = loc().FormRequired
-			} else if errText == "" {
+			}
+			if errText == "" {
 				for _, r := range cfg.rules {
 					if msg := r.validate(v); msg != "" {
 						errText = msg

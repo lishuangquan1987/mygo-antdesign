@@ -128,9 +128,9 @@ func PopconfirmCancelText(s string) PopconfirmOption {
 // Popconfirm 气泡确认（antd Popconfirm）：点击触发器弹出确认气泡，
 // 确认后执行 PopconfirmOnConfirm。message 为必填正文（antd description），
 // 位置参数顺序与 Tooltip(text, anchor) 一致；确认按钮默认主色，
-// PopconfirmDanger 显式开红色。trigger 必须返回触发器元素本身：实现把
-// OnClick 挂到该元素上开合气泡，因此触发器须是可点击元素（Button / ButtonBase），
-// 返回纯文本或图片时气泡不会打开：
+// PopconfirmDanger 显式开红色。trigger 必须返回触发器元素本身：触点落在
+// 该元素上时由内部切换气泡开关；触发器自身已有的 OnClick 会被保留并正常
+// 触发（内部通过指针事件与 Enter/Space 键开合，不覆盖 OnClick）：
 //
 //	ant.Popconfirm("确定删除这一项？", func() ui.Element {
 //	    return ant.Button("删除")
@@ -156,8 +156,32 @@ func Popconfirm(message string, trigger func() ui.Element,
 		anchor = ui.Row()
 		anchor.Children(func() { trig = trigger() })
 	})
-	trig.OnClick(func() {
-		open.Set(!open.Peek())
+	// 不用 trig.OnClick 覆盖：MyGo 的 OnClick 是单处理器，直接挂会吃掉调用方
+	// 写在触发器上的回调。改用指针释放（主键按下并在触发器上抬起）与
+	// Enter/Space 键切换气泡，OnClick 保持给调用方。
+	pressed := false
+	trig.OnPointer(func(ev ui.PointerEvent) {
+		if ev.Button != 0 {
+			return
+		}
+		switch ev.Kind {
+		case ui.PointerPress:
+			pressed = true
+		case ui.PointerRelease:
+			if pressed {
+				pressed = false
+				open.Set(!open.Peek())
+			}
+		case ui.PointerCancel:
+			pressed = false
+		}
+	})
+	// OnKey 在 MyGo 中可组合：返回 false 让默认的按钮激活继续触发 OnClick。
+	trig.OnKey(func(k ui.KeyEvent) bool {
+		if k.Mods == 0 && !k.Repeat && (k.Key == ui.KeyEnter || k.Key == ui.KeySpace) {
+			open.Set(!open.Peek())
+		}
+		return false
 	})
 
 	ui.PopoverBase(anchor, open, func(panel ui.Element) {

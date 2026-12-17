@@ -341,17 +341,57 @@ func Rating(value *ui.Signal[int], opts ...ControlOption) ui.Element {
 	size := t.Space(5) // antd starSize = controlHeight × 0.625 = 20
 	// 悬停预览到第几颗（-1 为无）；在绑定中读取，驱动缩放与自绘。
 	hover := ui.NewSignal(-1)
-	row := ui.Row().Style(s.AlignSelf(s.Start), s.Gap(t.Space(2))).Role(ui.RoleSlider)
+	row := ui.Row().Style(s.AlignSelf(s.Start), s.Gap(t.Space(2))).Focusable().Role(ui.RoleSlider).
+		Range(0, float64(max), func() float64 { return float64(value.Get()) }).Step(1)
 	if cfg.label != "" {
 		row.Label(cfg.label)
 	} else {
 		row.Label(loc().RatingLabel)
 	}
+	// setValue 统一改值与回调（键盘 / 点击共用）；越界钳制到 [0, max]。
+	setValue := func(v int) {
+		if cfg.disabled {
+			return
+		}
+		if v < 0 {
+			v = 0
+		}
+		if v > max {
+			v = max
+		}
+		if value.Peek() == v {
+			return
+		}
+		value.Set(v)
+		if cfg.onChg != nil {
+			cfg.onChg()
+		}
+	}
+	// 键盘：方向键 ±1、Home 清零、End 满分（评分整体是一个 slider 角色，
+	// 由行元素持有焦点，星标不再各自进入 Tab 顺序）。
+	row.OnKey(func(k ui.KeyEvent) bool {
+		if k.Mods != 0 {
+			return false
+		}
+		switch k.Key {
+		case ui.KeyLeft, ui.KeyDown:
+			setValue(value.Peek() - 1)
+		case ui.KeyRight, ui.KeyUp:
+			setValue(value.Peek() + 1)
+		case ui.KeyHome:
+			setValue(0)
+		case ui.KeyEnd:
+			setValue(max)
+		default:
+			return false
+		}
+		return true
+	})
 	var stars []ui.Element
 	row.Children(func() {
 		for i := 0; i < max; i++ {
 			idx := i
-			star := ui.ButtonBase().Style(
+			star := ui.Box().Style(
 				s.Width(size), s.Height(size), s.Align(s.Center), s.Justify(s.Center),
 				s.Scale(func() float32 {
 					if !cfg.disabled && hover.Get() == idx {
@@ -360,12 +400,7 @@ func Rating(value *ui.Signal[int], opts ...ControlOption) ui.Element {
 					return 1
 				}),
 			)
-			if cfg.disabled {
-				// antd Rate 禁用只禁交互（实星仍是 yellow-6）；星级的 flagDisabled
-				// 会触发 MyGo 的 50% 自动淡出、把实星整体洗淡（与注释宣称的
-				// 「不整体淡出」相反），这里关掉（外层 row 的处理救不到星层）。
-				star.Disabled(true).DimDisabled(false)
-			} else {
+			if !cfg.disabled {
 				star.OnHover(func(in bool) {
 					if in {
 						hover.Set(idx)
@@ -379,12 +414,9 @@ func Rating(value *ui.Signal[int], opts ...ControlOption) ui.Element {
 					return
 				}
 				if value.Peek() == idx+1 {
-					value.Set(0)
+					setValue(0)
 				} else {
-					value.Set(idx + 1)
-				}
-				if cfg.onChg != nil {
-					cfg.onChg()
+					setValue(idx + 1)
 				}
 			})
 			star.Draw(func(p *ui.Painter, r ui.Rect) {
@@ -415,10 +447,9 @@ func Rating(value *ui.Signal[int], opts ...ControlOption) ui.Element {
 			st.Repaint()
 		}
 	})
-	if cfg.disabled {
-		// antd Rate 禁用不整体淡出（保留 yellow-6 实星），只禁止交互。
-		row.Disabled(true).DimDisabled(false)
-	}
+	// 禁用：行元素整体禁用（阻断点击与焦点并暴露禁用语义），关闭 MyGo 的
+	// 50% 自动淡出以保留 antd 的实星配色。
+	row.Disabled(cfg.disabled).DimDisabled(false)
 	return row
 }
 

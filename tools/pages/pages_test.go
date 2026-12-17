@@ -8,6 +8,7 @@ import (
 	"testing"
 
 	sample "github.com/lishuangquan1987/mygo-antdesign/v2/samples"
+	"github.com/lishuangquan1987/mygo-antdesign/v2/samples/alldemos"
 )
 
 // testWebDir 构造一个最小 web 构建目录（假 wasm），返回目录路径。
@@ -21,17 +22,25 @@ func testWebDir(t *testing.T) string {
 	return dir
 }
 
-// registryCounts 按 run 的口径计算控件页数与示例片段数。
+// registryCounts 按 run 的 Web 口径计算控件页数与示例片段数。
 func registryCounts() (pages, snippets int) {
-	all := collectDemos()
-	for _, d := range all {
-		sample.Register(d)
+	if len(sample.All()) == 0 {
+		for _, d := range alldemos.Web() {
+			sample.Register(d)
+		}
+	}
+	for _, d := range alldemos.Web() {
 		snippets += len(d.Samples)
 	}
 	return len(sample.Pages()), snippets
 }
 
 func TestRunRendersTemplateWithRegistryCounts(t *testing.T) {
+	for _, d := range alldemos.Web() {
+		if d.Name == "原生补充" {
+			t.Fatal("Web 预览统计不应包含依赖桌面能力的 native 示例")
+		}
+	}
 	dir := testWebDir(t)
 	wantPages, wantSnippets := registryCounts()
 	if wantPages == 0 || wantSnippets == 0 {

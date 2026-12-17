@@ -171,7 +171,8 @@ func wrapPickerWidth(build func() ui.Element, opts []ControlOption, widthUnits f
 		el.Label(cfg.label)
 	}
 	if cfg.disabled {
-		el = el.Disabled(true)
+		// 关闭 MyGo 的 50% 自动淡化：禁用配色已在上面按 antd token 显式绘制。
+		el = el.Disabled(true).DimDisabled(false)
 	}
 	if cfg.readonly {
 		el = el.ReadOnly(true)

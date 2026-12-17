@@ -63,8 +63,8 @@ func tagPal(t *ui.Theme, col tagColor) tagPalette {
 // Tag 标签（antd Tag）。TagClosable 时在标签尾部显示关闭按钮并触发
 // TagOnClose：
 //
-//	ant.Tag(c, "进行中", ant.TagSuccess())
-//	ant.Tag(c, "可关闭", ant.TagClosable(), ant.TagOnClose(func() { app.remove(id) }))
+//	ant.Tag("进行中", ant.TagSuccess())
+//	ant.Tag("可关闭", ant.TagClosable(), ant.TagOnClose(func() { app.remove(id) }))
 func Tag(text string, opts ...TagOption) ui.Element {
 	c := ui.Current()
 	cfg := &tagConfig{color: tagColorDefault}
@@ -124,7 +124,7 @@ type tagConfig struct {
 // 关闭图标为白色。语义色用 TagSuccess / TagPrimary 等，色板预设色（antd 的
 // color="purple"）用 TagPreset，两者都是「淡底 + 深字 + 淡描边」：
 //
-//	ant.Tag(c, "自定义", ant.TagColor(ui.Hex("#87d068")))
+//	ant.Tag("自定义", ant.TagColor(ui.Hex("#87d068")))
 func TagColor(col style.Color) TagOption {
 	return func(c *tagConfig) { c.custom = &col; c.preset = nil }
 }
@@ -135,7 +135,7 @@ func TagColor(col style.Color) TagOption {
 // PresetPurple / PresetGeekblue / PresetCyan / PresetMagenta）；任意色值请用
 // TagColor：
 //
-//	ant.Tag(c, "紫色", ant.TagPreset(ant.PresetPurple))
+//	ant.Tag("紫色", ant.TagPreset(ant.PresetPurple))
 func TagPreset(p Preset) TagOption {
 	return func(c *tagConfig) { c.preset = &p; c.custom = nil }
 }
@@ -182,12 +182,12 @@ func BadgeColor(col style.Color) BadgeOption { return func(c *badgeConfig) { c.c
 func BadgeOverflow(n int) BadgeOption { return func(c *badgeConfig) { c.overflow = n } }
 
 // Badge 徽标（antd Badge）：叠在子内容右上角的计数徽标，count <= 0 不显示，
-// 超过封顶（默认 99）显示「99+」。与原生 ui.Badge(c, text) 不同——原生是行内
+// 超过封顶（默认 99）显示「99+」。与原生 ui.Badge(text) 不同——原生是行内
 // 文字药丸，这里是 antd 的骑角计数；文字药丸请用 ui.Badge 或 ant.Tag。
 // 徽标高 20、12px 白字、1px 容器色描边，通过 Overlay + AttachTo 叠在内容右上角：
 //
-//	ant.Badge(c, 5, func() { ant.Button(c, "消息") })
-//	ant.Badge(c, 120, func() { ant.Button(c, "消息") }, ant.BadgeOverflow(999))
+//	ant.Badge(5, func() { ant.Button("消息") })
+//	ant.Badge(120, func() { ant.Button("消息") }, ant.BadgeOverflow(999))
 //
 // badgeAnchor 徽标的内容容器：外层 Row 收缩为内容宽并作为绘制宿主，
 // 内层 anchor 承载调用方内容；徽标骑在 anchor 的右上角。
@@ -272,8 +272,8 @@ func badgeWidth(t *ui.Theme, text string, h float32) float32 {
 // 与 Badge 同样画在 anchor 的 DrawOver 里（随滚动容器裁剪，见 Badge）。颜色默认
 // 为危险色，可用 BadgeColor 覆盖（如「在线」用成功色）：
 //
-//	ant.BadgeDot(c, func() { ant.Avatar(c, "李") })
-//	ant.BadgeDot(c, func() { ant.Avatar(c, "李") }, ant.BadgeColor(c.Theme().Success))
+//	ant.BadgeDot(func() { ant.Avatar("李") })
+//	ant.BadgeDot(func() { ant.Avatar("李") }, ant.BadgeColor(ui.Hex("#52c41a")))
 func BadgeDot(fn func(), opts ...BadgeOption) ui.Element {
 	c := ui.Current()
 	cfg := &badgeConfig{}
@@ -330,7 +330,7 @@ func badgeStatusColor(t *ui.Theme, k BadgeStatusKind) style.Color {
 // BadgeStatus 状态徽标（antd Badge status）：彩色圆点 + 状态文字，用于
 // 列表行的状态展示：
 //
-//	ant.BadgeStatus(c, ant.BadgeStatusSuccess, "运行中")
+//	ant.BadgeStatus(ant.BadgeStatusSuccess, "运行中")
 func BadgeStatus(kind BadgeStatusKind, text string) ui.Element {
 	c := ui.Current()
 	t := ui.Untrack(c.Theme)
@@ -367,10 +367,10 @@ func AvatarSquare() AvatarOption { return func(c *avatarConfig) { c.square = tru
 func AvatarColor(col style.Color) AvatarOption { return func(c *avatarConfig) { c.color = &col } }
 
 // Avatar 头像（antd Avatar）：首字回退、可选图片、三档尺寸、圆 / 方形、自定义底色。
-// 与原生 ui.Avatar(c, name, image) 的差异：可选图片改为 AvatarImage 选项：
+// 与原生 ui.Avatar(name, image) 的差异：可选图片改为 AvatarImage 选项：
 //
-//	ant.Avatar(c, "李")
-//	ant.Avatar(c, "Li", ant.AvatarImage(img), ant.AvatarSize(ant.Large), ant.AvatarSquare())
+//	ant.Avatar("李")
+//	ant.Avatar("Li", ant.AvatarImage(img), ant.AvatarSize(ant.Large), ant.AvatarSquare())
 func Avatar(name string, opts ...AvatarOption) ui.Element {
 	cfg := &avatarConfig{size: internal.SizeMiddle}
 	for _, o := range opts {
@@ -423,9 +423,9 @@ func avatarBuild(name string, img *ui.Bitmap, cfg *avatarConfig) ui.Element {
 
 // Card 卡片（antd Card）：头部（可选）、内容区、底部操作区（可选）。
 //
-//	ant.Card(c, "卡片标题", func() {
-//	    ant.Paragraph(c, "卡片内容")
-//	}, ant.CardExtra(func() { ant.Button(c, "更多", ant.ButtonText()) }))
+//	ant.Card("卡片标题", func() {
+//	    ant.Paragraph("卡片内容")
+//	}, ant.CardExtra(func() { ant.Button("更多", ant.ButtonText()) }))
 func Card(title string, body func(), opts ...CardOption) ui.Element {
 	// antd 默认带边框（bordered=true），零值需显式归一。
 	c := ui.Current()

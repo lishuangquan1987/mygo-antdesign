@@ -649,10 +649,18 @@ func Pagination(current *ui.Signal[int], total int, opts ...PaginationOption) ui
 				current.Set(cur + 1)
 				fire()
 			})
-			// 每页条数选择（antd showSizeChanger）：选项与选中值都由
-			// PaginationPerPageFormat 现场格式化，选中后按下标映射回整数，
-			// 不做任何字符串解析（换 Locale / 改语序均不影响）。
-			if sz > 0 && perPage != nil {
+		})
+		// 每页条数选择与快跳输入框各自独立成块，只依赖 size：
+		// 翻页（current 变化）不会重建它们，输入框焦点与下拉弹层得以保留。
+		if perPage != nil {
+			ui.Dynamic(func() {
+				sz := size.Get()
+				if sz <= 0 {
+					return
+				}
+				// 每页条数选择（antd showSizeChanger）：选项与选中值都由
+				// PaginationPerPageFormat 现场格式化，选中后按下标映射回整数，
+				// 不做任何字符串解析（换 Locale / 改语序均不影响）。
 				presets := []int{10, 20, 50, 100}
 				// 当前值不在预设内时追加为一个选项（antd 同样会把当前值列出）。
 				if !slices.Contains(presets, sz) {
@@ -680,11 +688,17 @@ func Pagination(current *ui.Signal[int], total int, opts ...PaginationOption) ui
 					current.Set(1)
 					fire()
 				})).Style(s.MarginStart(t.Space(4)))
-			}
-			// 页码快跳（antd showQuickJumper）：输入页码按 Enter 跳转。
-			// 用 OnSubmit 回调而非 Submitted() 查询：嵌套在行容器内时
-			// Submitted() 不逐层传播（见 docs/06 §11.4 排坑）。
-			if cfg.quickJump && pageCount > 1 {
+			})
+		}
+		// 页码快跳（antd showQuickJumper）：输入页码按 Enter 跳转。
+		// 用 OnSubmit 回调而非 Submitted() 查询：嵌套在行容器内时
+		// Submitted() 不逐层传播（见 docs/06 §11.4 排坑）。
+		if cfg.quickJump {
+			ui.Dynamic(func() {
+				sz := size.Get()
+				if pageCountOf(sz) <= 1 {
+					return
+				}
 				// antd 的快跳是「跳至 [50px 输入框] 页」：输入框定宽、与页码项同高，
 				// 不能 FillWidth（否则会拉成整行大空框）。
 				jumpHost := ui.Row().Style(s.Align(s.Center), s.Gap(t.Space(1)), s.MarginStart(t.Space(4))) // 同 options：左外边距 16px
@@ -699,6 +713,7 @@ func Pagination(current *ui.Signal[int], total int, opts ...PaginationOption) ui
 							if cfg.disabled {
 								return
 							}
+							pageCount := pageCountOf(size.Peek())
 							if n, err := strconv.Atoi(strings.TrimSpace(jump.Peek())); err == nil {
 								if n < 1 {
 									n = 1
@@ -716,8 +731,8 @@ func Pagination(current *ui.Signal[int], total int, opts ...PaginationOption) ui
 					})
 					ui.Text(loc().PaginationPageUnit).Style(s.TextColor(s.Palette.Text), s.FontSize(t.FontSize), s.SingleLine(true))
 				})
-			}
-		})
+			})
+		}
 	})
 	return row
 }
@@ -1022,11 +1037,11 @@ func SidebarSection(title string, fn func(), opts ...SidebarSectionOption) ui.El
 		// 子项在构建期一次性建好（嵌套分区的缩进依赖构建期深度栈），收起时用
 		// Hidden 隐藏：不占空间、不绘制、不接收输入，同时保留子项状态。
 		sidebarDepthPush(sidebarDepthCurrent() + 1)
+		defer sidebarDepthPop()
 		body := ui.Column().Style(s.Width(s.Fill)).Hidden(func() bool { return !open.Get() })
 		body.Children(func() {
 			fn()
 		})
-		sidebarDepthPop()
 	})
 	return col
 }

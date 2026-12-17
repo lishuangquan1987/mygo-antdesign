@@ -67,14 +67,13 @@ MyGo 官方对 `Spacing` 的定义（`docs/ui/styling.md`）：
 与主题共用同一机制（见 [04 主题系统](04-theme-system.md)）：
 
 ```go
-// 用户在设置里切换密度，下一帧全部控件同步。
-ant.Apply(c, ant.Light(ant.WithDensity(ant.Compact)))
+// 构建根视图时应用紧凑密度；运行时切换同样走「事件里 Apply + 重建根视图」。
+ant.Apply(ant.Light(ant.WithDensity(ant.Compact)))
 ```
 
-- 切换发生在 `Apply` 内部调整 `Spacing` / `Radius` / `FontSize` 后 `SetTheme`；
-- 无需遍历控件、无需手动重排；
+- `Apply` 内部按密度调整 `Spacing` / `Radius` / `FontSize` 后 `SetTheme`；v2 的视图只执行一次，已构建控件在构建期算好的度量不会自动重算，运行时切换需重建根视图（见 [04 主题系统](04-theme-system.md) 与 [15 v2 迁移](15-v2-migration.md)）；
 - 可与亮/暗、品牌色**自由组合**（如「暗色 + 紧凑 + 品牌紫」）；
-- 支持局部：在某个面板内用 `ant.Sub(c, compactToken)` 单独紧凑，其余保持标准。
+- 支持局部：在某个面板内用 `ant.Sub(compactToken)` 单独紧凑，其余保持标准。
 
 > **Option 顺序**：`WithDensity` 会重置度量；需要细调字号时把 `WithFontSize` / `WithRadius` / `WithSpacing` 放在它**之后**。
 

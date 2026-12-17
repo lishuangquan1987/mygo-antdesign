@@ -1,6 +1,6 @@
 # 15 · v2 迁移到 MyGo 1.0（工作台账）
 
-> 目标：`next/v2` 分支把 `ant` 从 MyGo **v0.11.1（立即模式）** 迁移到 **MyGo v1.0
+> 目标：`next/v2`（2026-12-17 已合并入 `main`）把 `ant` 从 MyGo **v0.11.1（立即模式）** 迁移到 **MyGo v1.0
 > （保留模式 + 信号）**；v1 线继续留在 `release/v1`（依赖 MyGo v0.11.1）。
 > 本文记录迁移约定、进度与遗留项，状态必须与代码一致。
 
@@ -14,7 +14,8 @@
   v2 及以上的模块使用 `/vN` 后缀，`/v1` 不是合法模块路径（`go` 报错：*major version
   suffixes … are only allowed for v2 or later*）；因此两条线的导入路径是
   `.../mygo-antdesign/ant`（v1.x）与 `.../mygo-antdesign/v2/ant`（v2.x）。
-  v2.0.0 发布前版本号仍是待发布状态。
+  当前已在 `main` 打预发布 tag **`v2.0.0-rc.1`**（仍依赖 MyGo v1.0.0-beta.13）；正式 `v2.0.0`
+  待 MyGo 1.0 正式版发布、升级依赖并复跑全量回归后再打（预发布 tag 不会被 `@latest` 当作稳定版）。
 - 官方工具：`mygo migrate-ui -write .`（MyGo v1.0.0-beta.13）。
   - 已对全仓 124 个 Go 文件执行，机械改写 1 处，剩余手工 TODO 1858 条（迁移后）。
   - **上游工具 bug（已绕开）**：`Theme.Space(n)` 与项目自有的 `ant.Space(c, …)` 同名，
@@ -73,13 +74,13 @@
 - [x] API 基线 v2（`api/ant.txt`、`api/internal.txt`，固定版 apidiff 重新生成）与
   CHANGELOG `[2.0.0]`、`mygo.json` 2.0.0
 - [ ] CI / 发布 / Pages / Homebrew / Scoop 双线改造（ADR 0004 规划项，发布流程后续做；
-  本次仅在 `.github/workflows/ci.yml` 的 push 分支加入 `next/v2`、`release/v1`）
+  `next/v2` 合并后 CI push 分支为 `main` 与 `release/v1`）
 - [x] README（英/中）v1/v2 使用说明与 MyGo 版本对照（含 v2 Quick start、Install、Theming 改造）
 - [x] 全量视觉基线重生成（v2 基线）与两次稳定复跑：逐示例 1412 张两次独立渲染
   逐字节一致后替换；Gallery 4 张与 docs/images 重生成；RemoteImage 截图固定为
   不可达地址的占位图，消除外网/调度时序漂移
 
-### 3.0 收尾自测记录（2026-12-17，next/v2）
+### 3.0 收尾自测记录（2026-12-17，next/v2；该分支随后合并入 main）
 
 - `gofmt -l .`：空；`go vet ./...`：通过；`golangci-lint run`（v2.15.0）：**0 issues**
 - `go run ./internal/check`：样式铁律通过；`go run ./tools/tokens -out tokens -check`：6 个文件最新
@@ -134,9 +135,9 @@
 
 2026-12-17 确认采用方案 A（替代 ADR 0004 中「双发布线都出 GitHub Release」的早期设想）：
 
-- **`main`（`next/v2` 合并后）是唯一正常发布主线：v2.x**。后续 GitHub Release、Pages 在线
-  预览、Homebrew/Scoop 清单与预构建安装包只发布 v2.x。已有的 v1.0.0 / v1.0.1 tag 与
-  v1.0.0 GitHub Release 作为历史记录保留。
+- **`main`（`next/v2` 已于 2026-12-17 合并并删除远端分支）是唯一正常发布主线：v2.x**。
+  后续 GitHub Release、Pages 在线预览、Homebrew/Scoop 清单与预构建安装包只发布 v2.x；
+  已有的 v1.0.0 / v1.0.1 tag 与 v1.0.0 GitHub Release 作为历史记录保留。
 - **`release/v1` 是冻结的 legacy 维护分支**（MyGo v0.11.1）：只在必要时修关键 bug，仍然
   维护该分支的 CHANGELOG、测试与源码；不再做常规功能发布。
 - **v1 修复的交付方式是「仅打 git tag」**（例如 `v1.0.2`），**不创建 GitHub Release**：
@@ -156,9 +157,13 @@
   滞后，可指定精确 tag 或 `GOPROXY=https://proxy.golang.org,direct`。
 - **只有分支提交、没有 tag 不会被 `@latest` 拉取**；已固定 `v1.0.1` 的项目也不会自动升级，
   需要用户执行 `go get ...@latest` 或 `@v1.0.2` 后 `go mod tidy`。
-- **不要在未做 workflow 隔离前给 v1 创建 GitHub Release**：release 事件会使用默认分支
-  （合并后的 `main` = v2）上的发布 workflow，并可能覆盖 v2 的 Pages / Homebrew / Scoop
-  产物；v1 修复因此保持 tag-only。v1 的变更记录在 `release/v1` 的 CHANGELOG。
+- **发布 workflow 已有硬隔离**：`release.yml` 所有任务限定 `v2.*` tag，其他 tag 的 Release
+  会整体跳过；因此即使误为 v1 创建 GitHub Release，也不会构建/覆盖 v2 的 Pages / Homebrew /
+  Scoop 产物。v1 修复仍保持 tag-only，变更记录在 `release/v1` 的 CHANGELOG。
+- **在线预览区分 v1 / v2**：根路径 `/` 恒为 v2 主线；v1 旧版预览归档在 `/v1/`（含
+  `/v1/controls/` 静态文档），由 Pages 任务在每次 v2 发布时从最新 `v1.x.y` tag 用 v1 源码
+  与 mygo v0.11.1 重建只读快照（加载页由 `tools/pages/v1_archive.py` 生成，带 `/v1` 前缀与
+  `v1 旧版` 标识；v2 加载页标注 `v2` 并链接到 `/v1/`）。
 - v1 模块路径始终是 `github.com/lishuangquan1987/mygo-antdesign`（无 `/v1` 后缀；详见 §1）。
   若未来要允许 v1 也发 GitHub Release，需先补齐 ADR 0004 第 5 条的双线发布 workflow 隔离
   （v1 不部署 Pages/包管理器或使用版本化路径/包名）。

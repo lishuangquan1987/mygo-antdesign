@@ -8,7 +8,7 @@
 [![Go Report Card](https://goreportcard.com/badge/github.com/lishuangquan1987/mygo-antdesign)](https://goreportcard.com/report/github.com/lishuangquan1987/mygo-antdesign)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
-**English** · [中文说明](README.zh-CN.md) · [Live demo](https://lishuangquan1987.github.io/mygo-antdesign/) · [Widget docs](https://lishuangquan1987.github.io/mygo-antdesign/controls/) · [FAQ](docs/guides/faq.md) · [Discussions](https://github.com/lishuangquan1987/mygo-antdesign/discussions)
+**English** · [中文说明](README.zh-CN.md) · [Live demo (v2)](https://lishuangquan1987.github.io/mygo-antdesign/) · [v1 legacy demo](https://lishuangquan1987.github.io/mygo-antdesign/v1/) · [Widget docs](https://lishuangquan1987.github.io/mygo-antdesign/controls/) · [FAQ](docs/guides/faq.md) · [Discussions](https://github.com/lishuangquan1987/mygo-antdesign/discussions)
 
 > ### Two release lines: choose by MyGo version
 >
@@ -20,7 +20,7 @@
 > | Line | Go import | MyGo requirement | Status |
 > | --- | --- | --- | --- |
 > | **v1.x** | `github.com/lishuangquan1987/mygo-antdesign/ant` | `github.com/egoist/mygo **v0.11.1**` (immediate mode: `func(c *ui.Context)`, `*T` bindings, `ui.Local`) | **Legacy maintenance** (v1.0.1); public API frozen; fixes via tag-only `v1.x.y` |
-> | **v2.x** | `github.com/lishuangquan1987/mygo-antdesign/v2/ant` | `github.com/egoist/mygo **v1.x**` (retained mode + signals: `func()`, `*ui.Signal[T]`; currently v1.0.0-beta.13) | **Active release line** (v2.0.0 tagged on `next/v2`; pending merge & publish) |
+> | **v2.x** | `github.com/lishuangquan1987/mygo-antdesign/v2/ant` | `github.com/egoist/mygo **v1.x**` (retained mode + signals: `func()`, `*ui.Signal[T]`; currently v1.0.0-beta.13) | **Active release line** (`v2.0.0-rc.1` pre-release on `main`; final `v2.0.0` after MyGo 1.0 GA) |
 >
 > **Go module paths** follow Go's semantic import versioning: v2 or later carries a `/vN` suffix,
 > v1 does not. The v1.x import is `.../mygo-antdesign/ant` and the v2.x import is
@@ -37,10 +37,16 @@
 
 > ### Release model (Plan A): only v2.x is actively released
 >
-> After `next/v2` is merged, **`main` is the only active release line: v2.x**. New GitHub
-> Releases, the Pages site, Homebrew/Scoop manifests and prebuilt binaries are published for
-> v2.x only. The existing v1.0.0/v1.0.1 tags and the v1.0.0 GitHub Release stay as historical
-> v1 records.
+> **`main` (the merged v2 line; `next/v2` was merged on 2026-12-17 and removed) is the only
+> active release line: v2.x.** New GitHub Releases, the Pages site, Homebrew/Scoop manifests
+> and prebuilt binaries are published for v2.x only; the release workflow only runs for
+> `v2.*` tags, so any GitHub Release created for a v1 tag is a no-op. The existing
+> v1.0.0/v1.0.1 tags and the v1.0.0 GitHub Release stay as historical v1 records.
+>
+> **Online previews:** <https://lishuangquan1987.github.io/mygo-antdesign/> is always the
+> active v2 build; the frozen v1 legacy preview is archived at
+> <https://lishuangquan1987.github.io/mygo-antdesign/v1/> (rebuilt from the latest `v1.x.y`
+> tag on each v2 release, with its own `/v1/controls/` docs).
 >
 > **`release/v1` is a frozen legacy maintenance branch** for MyGo v0.11.1. When a critical
 > v1 bug fix is needed:
@@ -57,9 +63,9 @@
 >    `go get ...@latest` or `@v1.0.2`. If Go proxy briefly returns an older `@latest`, request
 >    the exact tag or use `GOPROXY=https://proxy.golang.org,direct`.
 >
-> Creating a v1 GitHub Release would trigger the release workflow from `main` and could
-> overwrite v2's Pages/Homebrew/Scoop artifacts, so v1 fixes stay **tag-only** until dual-line
-> workflow isolation is implemented. v1 release notes live in the `release/v1` branch
+> As a hard guard, the release workflow only runs on `v2.*` tags and skips every job for any
+> other tag, so a v1 GitHub Release can never overwrite v2's Pages/Homebrew/Scoop artifacts;
+> v1 fixes therefore stay **tag-only**. v1 release notes live in the `release/v1` branch
 > CHANGELOG. Details and maintainer commands: [docs/design/15 §3.4](docs/design/15-v2-migration.md).
 
 ### Using v1.x (MyGo v0.11.1, immediate mode)
@@ -92,7 +98,7 @@ never adopts the v2 signal API. v1 remains supported for bug fixes and security 
 ### Using v2.x (MyGo v1.x, retained mode + signals)
 
 ```bash
-go get github.com/lishuangquan1987/mygo-antdesign/v2/ant@v2.0.0   # after v2.0.0 is released
+go get github.com/lishuangquan1987/mygo-antdesign/v2/ant@v2.0.0-rc.1   # current pre-release (targets MyGo v1.0.0-beta.13)
 ```
 
 `go.mod` of your app requires `github.com/egoist/mygo v1.x` (currently
@@ -130,8 +136,9 @@ func view() {
 
 The theme, token, locale, and control options (sizes, `ControlOption`, variants, data
 item structs) stay conceptually the same as v1; see the v2 migration ledger for the
-complete signature list and known differences. **v2 is not usable in production until
-the `v2.0.0` release**; until then use v1.x.
+complete signature list and known differences. **v2 is currently a pre-release
+(`v2.0.0-rc.1`, targeting MyGo `v1.0.0-beta.13`) and not ready for production until MyGo
+1.0.0 and `v2.0.0` are final**; until then use v1.x.
 
 ---
 
@@ -186,7 +193,7 @@ your app (state + View)
 ## Install
 
 ```bash
-go get github.com/lishuangquan1987/mygo-antdesign/v2/ant@v2.0.0   # after v2.0.0 is released
+go get github.com/lishuangquan1987/mygo-antdesign/v2/ant@v2.0.0-rc.1   # current pre-release
 ```
 
 ```go
@@ -318,8 +325,9 @@ The Gallery (`gallery/`) is a desktop app that renders every example live next t
 
 | | |
 | --- | --- |
-| Live demo (wasm) | <https://lishuangquan1987.github.io/mygo-antdesign/> — ~5.3 MB gzipped, deep links like `/#/Button` |
-| Static widget docs | <https://lishuangquan1987.github.io/mygo-antdesign/controls/> — one indexable page per widget with screenshots and code |
+| Live demo (wasm, v2) | <https://lishuangquan1987.github.io/mygo-antdesign/> — ~5.3 MB gzipped, deep links like `/#/Button` |
+| v1 legacy demo (wasm) | <https://lishuangquan1987.github.io/mygo-antdesign/v1/> — frozen v1 archive (MyGo v0.11.1), rebuilt from the latest `v1.x.y` tag |
+| Static widget docs | <https://lishuangquan1987.github.io/mygo-antdesign/controls/> (v2) / `/v1/controls/` (v1) — one indexable page per widget with screenshots and code |
 | Run locally | `go run ./gallery` (or `make run`) |
 | Prebuilt binaries | [Releases](https://github.com/lishuangquan1987/mygo-antdesign/releases) — 5 platforms, `SHA256SUMS`, SLSA provenance |
 | Package managers | `brew install lishuangquan1987/tap/mygo-ant-design-gallery` / `scoop bucket add mygo …` |
@@ -358,7 +366,7 @@ Screenshot baselines are generated on Windows and compared byte-exactly there; o
 
 ## Versioning and stability
 
-- **Version alignment:** **v1.0 targets MyGo v0.11.1 and Ant Design v6.7.2** — `go.mod` pins MyGo v0.11.1 (immediate-mode `ui` engine; the Go 1.27.3 floor comes from that pin) and widget visuals/interaction specs follow antd v6.7.2. **v2.0 is planned to target MyGo v1.0** (the new retained-mode + signals engine) — see [ADR 0003](docs/decisions/0003-v1-freezes-on-mygo-v0.11.1.md). Until v2 starts, 1.x deliberately stays on the v0.11.1 programming model and does not track any `v1.0.0-beta*`.
+- **Version alignment:** **v1.x targets MyGo v0.11.1** (immediate-mode `ui` engine, module path without `/vN`; `release/v1` maintenance line) and **v2.x targets MyGo v1.x** (retained mode + signals, module path `.../v2`; `main` release line, currently `v2.0.0-rc.1` on MyGo `v1.0.0-beta.13`); both align visuals/interaction specs with **Ant Design v6.7.2** — see [ADR 0003](docs/decisions/0003-v1-freezes-on-mygo-v0.11.1.md) and [ADR 0004](docs/decisions/0004-v2-dual-track-mygo-1.md).
 - Since **v1.0** the public API of `ant` is **frozen** and follows semantic versioning: additions only, no removals, no signature or behavior changes; deprecated symbols keep a `Deprecated:` note for at least two minor releases, and breaking changes happen only in a major version. The export surface is guarded by the `api/ant.txt` baseline and apidiff (`make api-check` in CI). The 0.x → 1.0 renames and migration notes are in [docs/design/08](docs/design/08-migration.md) §6.
 - Patch releases do not change public API. `internal/` is not covered by any compatibility promise.
 - Archival decisions are recorded as ADRs in [docs/decisions](docs/decisions/).

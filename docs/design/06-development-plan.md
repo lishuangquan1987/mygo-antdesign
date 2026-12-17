@@ -5,7 +5,7 @@
 
 > 基于 [01 可行性分析](01-feasibility.md)、[02 控件映射](02-widget-mapping.md)、[03 缺口控件](03-gap-widgets.md)、[04 主题系统](04-theme-system.md)、[05 紧凑密度](05-compact-density.md) 的落地计划。
 >
-> 本文的「状态列」与代码同步，核对日期 **2026-12-17**；`next/v2` 分支基线 MyGo
+> 本文的「状态列」与代码同步，核对日期 **2026-12-17**；`main`（v2，原 `next/v2`）基线 MyGo
 > **v1.0.0-beta.13**、Go **1.27.3**（v1.x 线仍为 MyGo **v0.11.1**，见 `release/v1`）。
 
 ## 1. 计划总览
@@ -33,7 +33,7 @@ Go 的 v1 不带主版本后缀）与 `github.com/lishuangquan1987/mygo-antdesig
 | v0.7.x | ✅ 已发布（v0.7.1） | 单一入口包 `ant`（实现全部并入 `ant/`）、apidiff 导出面守卫、包管理器分发、在线预览首屏优化 |
 | v1.0.0 | ✅ 已发布（2026-12-16） | API 定稿：多轮逐控件审核与改名（`docs/design/13`、`14`）、1.0 冻结公约并入 AGENTS.md 2.3、Gallery 逐页审查对齐 antd 6.7.2、文档与示例同步、基于 MyGo v0.11.1 冻结（ADR 0003） |
 | v1.0.1 | ✅ 已发布（2026-12-16） | 维护线补丁：Markdown 示例基线稳定化、清理 148 个孤儿基线、文档计数与版本口径对齐 |
-| v2.0.0 | ✅ 已打 tag（`next/v2`；待合并/推送发布） | 迁移到 MyGo v1.x 保留模式 + 信号（官方 `mygo migrate-ui` 工具），模块路径 `/v2`；`ant` 全量 API/测试、samples、Gallery、docs/tutorial 迁移，README 双线说明，v2 基线重生成（见 [15](15-v2-migration.md)、[ADR 0004](../decisions/0004-v2-dual-track-mygo-1.md)） |
+| v2.0.0-rc.1 | ✅ 已合并 `main` 并打预发布 tag（正式版 `v2.0.0` 待 MyGo v1.0.0 发布后升级依赖再打） | 迁移到 MyGo v1.x 保留模式 + 信号（官方 `mygo migrate-ui` 工具），模块路径 `/v2`；`ant` 全量 API/测试、samples、Gallery、docs/tutorial 迁移，README 双线说明，v2 基线重生成（见 [15](15-v2-migration.md)、[ADR 0004](../decisions/0004-v2-dual-track-mygo-1.md)） |
 
 ### 1.2 范围边界
 

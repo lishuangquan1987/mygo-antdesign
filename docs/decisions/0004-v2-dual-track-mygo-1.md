@@ -4,7 +4,7 @@
 
 ## 状态
 
-已采纳（实现进行中，见 `docs/design/15-v2-migration.md`）
+已采纳（v2 已合并入 `main` 并打预发布 tag `v2.0.0-rc.1`，实现台账见 `docs/design/15-v2-migration.md`）
 
 ## 背景
 

@@ -10,7 +10,7 @@
 [![Go Report Card](https://goreportcard.com/badge/github.com/lishuangquan1987/mygo-antdesign)](https://goreportcard.com/report/github.com/lishuangquan1987/mygo-antdesign)
 [![License](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
-[English (primary)](README.md) | **中文（补充）** · [在线预览](https://lishuangquan1987.github.io/mygo-antdesign/) · [控件文档](https://lishuangquan1987.github.io/mygo-antdesign/controls/) · [FAQ](docs/guides/faq.md)
+[English (primary)](README.md) | **中文（补充）** · [在线预览（v2）](https://lishuangquan1987.github.io/mygo-antdesign/) · [v1 旧版预览](https://lishuangquan1987.github.io/mygo-antdesign/v1/) · [控件文档](https://lishuangquan1987.github.io/mygo-antdesign/controls/) · [FAQ](docs/guides/faq.md)
 
 > Ant Design 设计风格的 [MyGo](https://github.com/egoist/mygo) 原生 UI 控件库：为 `package ui` 提供完整的 antd 视觉、交互与设计 Token，并补齐 antd 有而 MyGo 暂缺的控件。**视觉与交互规范对齐 antd v6.7.2**（逐控件一致性审核台账见 [docs/design/11-antd-audit.md](docs/design/11-antd-audit.md)）。
 >
@@ -25,7 +25,7 @@
 > | 版本线 | Go import 路径 | MyGo 依赖 | 状态 |
 > | --- | --- | --- | --- |
 > | **v1.x** | `github.com/lishuangquan1987/mygo-antdesign/ant` | `github.com/egoist/mygo **v0.11.1**`（立即模式：`func(c *ui.Context)`、`*T` 指针绑定、`ui.Local`） | **Legacy 维护线**（v1.0.1）；公开 API 冻结；修复通过仅打 tag 的 `v1.x.y` 交付 |
-> | **v2.x** | `github.com/lishuangquan1987/mygo-antdesign/v2/ant` | `github.com/egoist/mygo **v1.x**`（保留模式 + 信号：`func()`、`*ui.Signal[T]`；当前 v1.0.0-beta.13） | **当前发布主线**（`next/v2` 已打 tag v2.0.0；待合并与发布） |
+> | **v2.x** | `github.com/lishuangquan1987/mygo-antdesign/v2/ant` | `github.com/egoist/mygo **v1.x**`（保留模式 + 信号：`func()`、`*ui.Signal[T]`；当前 v1.0.0-beta.13） | **当前发布主线**（`v2.0.0-rc.1` 预发布已在 `main`；MyGo 1.0 正式版发布后再打 `v2.0.0`） |
 >
 > **Go 模块路径规则**：Go 只允许 v2 及以上的模块带 `/vN` 主版本后缀，v1 **不带后缀**。因此
 > v1.x 的导入路径是 `.../mygo-antdesign/ant`，v2.x 是 `.../mygo-antdesign/v2/ant`；
@@ -40,9 +40,15 @@
 
 > ### 发布模型（方案 A）：只有 v2.x 正常对外发布
 >
-> `next/v2` 合并后，**`main` 是唯一正常发布的主线：v2.x**。新的 GitHub Release、Pages
-> 在线预览、Homebrew/Scoop 清单与预构建安装包只发布 v2.x；已有的 v1.0.0 / v1.0.1 tag
-> 与 v1.0.0 GitHub Release 作为历史 v1 记录保留。
+> **`main`（v2 线，`next/v2` 已于 2026-12-17 合并并删除）是唯一正常发布的主线：v2.x**。
+> 新的 GitHub Release、Pages 在线预览、Homebrew/Scoop 清单与预构建安装包只发布 v2.x；
+> 发布 workflow 只对 `v2.*` tag 生效，误为 v1 tag 建 GitHub Release 也不会执行任何任务。
+> 已有的 v1.0.0 / v1.0.1 tag 与 v1.0.0 GitHub Release 作为历史 v1 记录保留。
+>
+> **在线预览区分**：<https://lishuangquan1987.github.io/mygo-antdesign/> 恒为当前 v2 主线；
+> 冻结的 v1 旧版预览归档在 <https://lishuangquan1987.github.io/mygo-antdesign/v1/>
+> （每次 v2 发布由最新 `v1.x.y` tag 重建，自带 `/v1/controls/` 静态文档），页面左下角
+> 分别标注 `v2 · v…` 与 `v1 旧版 · v…`，两边可互相跳转。
 >
 > **`release/v1` 是冻结的 legacy 维护分支**（MyGo v0.11.1）。需要发布关键 v1 bug 修复时：
 >
@@ -58,9 +64,9 @@
 >    若 Go proxy 的 `@latest` 暂时还是旧版本，请直接指定精确 tag，或使用
 >    `GOPROXY=https://proxy.golang.org,direct`。
 >
-> 如果为 v1 创建 GitHub Release，会触发来自 `main` 的发布 workflow，并可能覆盖 v2 的
-> Pages/Homebrew/Scoop 产物；因此 v1 修复保持**仅打 tag**，直到未来完成双线发布 workflow
-> 隔离。v1 的变更记录写在 `release/v1` 分支的 CHANGELOG 中。维护者完整命令见
+> 发布 workflow 已加硬保护：只对 `v2.*` tag 执行，其他 tag 的 Release 全部跳过，因此
+> 即使误为 v1 建 GitHub Release 也不会覆盖 v2 的 Pages/Homebrew/Scoop 产物；v1 修复保持
+> **仅打 tag**。v1 的变更记录写在 `release/v1` 分支的 CHANGELOG 中。维护者完整命令见
 > [docs/design/15 §3.4](docs/design/15-v2-migration.md)。
 
 ### 使用 v1.x（MyGo v0.11.1，立即模式）
@@ -92,7 +98,7 @@ API。v1 线继续支持 bug 修复与安全修复。
 ### 使用 v2.x（MyGo v1.x，保留模式 + 信号）
 
 ```bash
-go get github.com/lishuangquan1987/mygo-antdesign/v2/ant@v2.0.0   # v2.0.0 发布之后
+go get github.com/lishuangquan1987/mygo-antdesign/v2/ant@v2.0.0-rc.1   # 当前预发布（依赖 MyGo v1.0.0-beta.13）
 ```
 
 你的 `go.mod` 需要 `github.com/egoist/mygo v1.x`（当前为 `v1.0.0-beta.13`；MyGo 正式
@@ -128,8 +134,9 @@ func view() {
 ```
 
 主题、Token、Locale 与控件选项（尺寸、`ControlOption`、变体、数据条目结构体）在概念上
-与 v1 相同；完整签名变化与已知差异见 v2 迁移台账。**v2.0.0 发布之前请勿在生产环境
-使用 v2**，继续用 v1.x 即可。
+与 v1 相同；完整签名变化与已知差异见 v2 迁移台账。**v2 目前是预发布（`v2.0.0-rc.1`，依赖
+MyGo `v1.0.0-beta.13`），在 MyGo 1.0.0 与 `v2.0.0` 正式发布前请勿用于生产环境**，继续用
+v1.x 即可。
 
 MyGo 是纯 Go、无 cgo 的桌面 UI 框架（即时模式，`view = f(state)`）。本库在它的 `Theme` / `Base` 之上做「外观与交互」的一层：一套 Token 驱动全部控件，支持**运行时**切换亮/暗、品牌色与**标准/紧凑**双密度；所有控件都带**可运行示例**、**单元测试**与**截图基线**，示例由 Gallery 应用统一展示。
 
@@ -181,7 +188,9 @@ MyGo 是纯 Go、无 cgo 的桌面 UI 框架（即时模式，`view = f(state)`�
 
 Gallery 可编译为 WebAssembly 在浏览器中体验：wasm 以 gzip 分发并在浏览器端解压，首次下载约 5.3 MB（已排除仅桌面可用的 native 示例）；受 WebAssembly 单线程与 Go 运行时限制，交互流畅度略低于桌面版，长列表场景建议使用桌面版。
 
-**👉 [https://lishuangquan1987.github.io/mygo-antdesign/](https://lishuangquan1987.github.io/mygo-antdesign/)** —— 在浏览器中交互体验绝大多数控件（native 示例仅桌面版）
+**👉 [https://lishuangquan1987.github.io/mygo-antdesign/](https://lishuangquan1987.github.io/mygo-antdesign/)** —— **v2 主线在线预览**：在浏览器中交互体验绝大多数控件（native 示例仅桌面版）
+
+**👉 [https://lishuangquan1987.github.io/mygo-antdesign/v1/](https://lishuangquan1987.github.io/mygo-antdesign/v1/)** —— **v1 旧版预览归档**：基于 MyGo v0.11.1 的冻结快照，每次 v2 发布由最新 `v1.x.y` tag 重建，与根路径互不覆盖；页面左下角分别显示 `v2 · v…` 与 `v1 旧版 · v…`
 
 **👉 [控件文档（静态页，可被搜索引擎检索）](https://lishuangquan1987.github.io/mygo-antdesign/controls/)** —— 每个控件一页：中英文名、简介、示例代码与截图，附「在线体验」深链
 
@@ -190,7 +199,7 @@ mygo build -platform web -o dist ./gallery   # 产物在 gallery/dist/web，用�
 go run ./tools/docsite -out gallery/dist/web   # 生成静态控件文档（controls/、sitemap.xml、robots.txt）
 ```
 
-> 由 [release.yml](.github/workflows/release.yml) 的 `pages` 任务自动部署：发布 Release 或在 Actions 页面手动触发（填 tag）时，预览站都会用该 tag 的代码重新构建并上线，与安装包保持同版本。页面左下角会显示当前构建版本，可用来确认线上是否已更新。
+> 由 [release.yml](.github/workflows/release.yml) 的 `pages` 任务自动部署（仅 `v2.*` tag）：发布 Release 或在 Actions 页面手动触发（填 v2.* tag）时，预览站用该 tag 的代码重建 v2 根站点，并把最新 `v1.x.y` tag 构建的 v1 快照放到 `/v1/`。页面左下角会显示当前构建版本与版本线（`v2 · v…` / `v1 旧版 · v…`），可用来确认线上是否已更新。
 
 ## 本地运行 Gallery
 
@@ -198,7 +207,7 @@ Gallery 是 `gallery/` 下的独立可执行程序，直接展示全部控件与
 
 **前置条件**
 
-- Go **1.27.3+**（下限由 `go.mod` 中锁定的 MyGo v0.11.1 决定）
+- Go **1.27.3+**（下限由 `go.mod` 中锁定的 MyGo v1.x 决定）
 - 桌面环境：Windows 10+ / macOS 11+ / Linux（X11 或 Wayland）
 - 无需安装 cgo 工具链；首次运行会自动下载 Go 依赖
 
@@ -250,7 +259,7 @@ scoop install mygo-ant-design-gallery
 本库是普通的 Go module，**只导入一个包**就能用全部能力——控件、主题、缺口控件与图标都在 `ant` 里，无需 cgo，可直接交叉编译：
 
 ```bash
-go get github.com/lishuangquan1987/mygo-antdesign/v2/ant@v2.0.0   # v2.0.0 发布后
+go get github.com/lishuangquan1987/mygo-antdesign/v2/ant@v2.0.0-rc.1   # 当前预发布
 ```
 
 ```go
@@ -438,14 +447,14 @@ go run ./tools/visualcheck -group 反馈 -theme dark -out .visualcheck
 ## 版本与发布
 
 - 遵循 [语义化版本](https://semver.org/lang/zh-CN/)；**当前版本以 [Releases](https://github.com/lishuangquan1987/mygo-antdesign/releases) 为准**（右上角徽章即最新 tag），文档不再手写版本号。
-- 发布流程：创建 Release → [Release 工作流](.github/workflows/release.yml) 自动为 5 个平台构建 Gallery 安装包并上传到该 Release 附件，同时重新部署在线预览与静态控件文档。Actions 页面只有它一个按钮（填 tag 可重传安装包 / 重新部署预览），直接 push 到 main 不触发发布；[CI 工作流](.github/workflows/ci.yml) 在 Pull Request 与 push 到 main 时运行（格式 / vet / lint / 测试 / 竞态 / 样式铁律）。
+- 发布流程：为 `v2.*` tag 创建 Release → [Release 工作流](.github/workflows/release.yml) 自动为 5 个平台构建 Gallery 安装包并上传到该 Release 附件，同时重新部署 v2 在线预览、`/v1/` 旧版预览归档与静态控件文档；其他 tag（如 `v1.*`）的 Release 会被 workflow 的 `v2.*` 条件整体跳过。Actions 页面只有它一个按钮（填 v2.* tag 可重传安装包 / 重新部署预览），直接 push 到 main 不触发发布；[CI 工作流](.github/workflows/ci.yml) 在 Pull Request 与 push 到 main / release/v1 时运行（格式 / vet / lint / 测试 / 竞态 / 样式铁律）。
 - 每个 Release 附带 `SHA256SUMS`，下载后可用 `sha256sum -c SHA256SUMS --ignore-missing` 校验归档完整性。
 - Release notes 取自 [CHANGELOG.md](CHANGELOG.md) 对应版本小节：`go run ./tools/releasenotes -tag v1.0.0 -out notes.md && gh release create v1.0.0 --notes-file notes.md`，请勿手写与 CHANGELOG 不一致的说明。
 - 每个安装包附带 SLSA 构建来源证明：`gh attestation verify <归档文件> --repo lishuangquan1987/mygo-antdesign`。
 
 ## 稳定性
 
-- **版本对标**：本库 **v1.0 对标 MyGo v0.11.1 与 Ant Design v6.7.2**——`go.mod` 锁定 MyGo v0.11.1（立即模式 `ui` 引擎，Go 1.27.3 下限由此决定），控件视觉与交互规范对齐 antd v6.7.2。**v2.0 计划对标 MyGo v1.0**（保留模式 + 信号的新引擎），见 [ADR 0003](docs/decisions/0003-v1-freezes-on-mygo-v0.11.1.md)；在 v2 立项前，1.x 的 API 形态有意保留在 v0.11.1 的编程模型上，不跟随任何 `v1.0.0-beta*`。
+- **版本对标**：**v1.x 对标 MyGo v0.11.1**（立即模式，模块路径无 `/vN`，`release/v1` 维护线）与 **v2.x 对标 MyGo v1.x**（保留模式 + 信号，模块路径 `/v2`，`main` 发布线，当前 `v2.0.0-rc.1` 依赖 MyGo `v1.0.0-beta.13`），两条线的视觉与交互规范都对齐 **Ant Design v6.7.2**；见 [ADR 0003](docs/decisions/0003-v1-freezes-on-mygo-v0.11.1.md) 与 [ADR 0004](docs/decisions/0004-v2-dual-track-mygo-1.md)。
 - 自 **v1.0** 起 `ant` 的公开 API **冻结**，遵循语义化版本：只增不删，已有签名与语义不变；确需废弃的符号以 `Deprecated:` 注释标记并至少保留两个次版本，破坏性变更只在主版本发生。导出面由 `api/ant.txt` 基线与 apidiff 守卫（CI 的 `make api-check`）。0.x → 1.0 的改名与迁移方法见 [docs/design/08](docs/design/08-migration.md) §6。
 - `internal/` 下的包不承诺任何兼容性，请勿导入。
 - 第三方来源代码（`internal/qrcode`、`ant/icons_gen.go`）保留原始许可，汇总见 [NOTICE.md](NOTICE.md)。

@@ -2,7 +2,27 @@
 
 本文件记录 mygo-antdesign 的版本变更。格式参考 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，版本号遵循 [语义化版本](https://semver.org/lang/zh-CN/)。**当前版本以 [Releases](https://github.com/lishuangquan1987/mygo-antdesign/releases) 为准**，本文件不手写"当前版本号"，避免与 README / `mygo.json` 漂移。
 
-## [2.0.0] - 2026-12-17
+## [Unreleased]
+
+### 变更（仓库与发布）
+
+- **`next/v2` 合并入 `main`**（2026-12-17），`main` 成为 v2 主线，`release/v1` 为冻结的
+  v1 legacy 维护分支；远端 `next/v2` 删除，CI push 触发分支收敛为 `main` 与 `release/v1`。
+- **v2 首个发布标签改为 `v2.0.0-rc.1`（预发布）**：当前 `go.mod` 仍依赖
+  `github.com/egoist/mygo v1.0.0-beta.13`，正式版 `v2.0.0` 待 MyGo v1.0.0 发布后升级依赖并
+  重跑全量视觉回归再打；预发布 tag 也不会被 `go get .../v2@latest` 误选为稳定版。
+- **发布 workflow 双线隔离**：`release.yml` 所有任务限定 `v2.*` tag，误为 v1 tag 建
+  GitHub Release 不会构建/发布任何产物，也就不会覆盖 v2 的 Pages、Homebrew、Scoop。
+- **在线预览区分 v1 / v2**：根路径 `/` 恒为 v2 主线，v1 旧版预览归档到 `/v1/`——
+  每次 v2 发布时从最新 `v1.x.y` tag 用 v1 源码与 mygo v0.11.1 构建只读快照（含
+  `/v1/controls/` 静态文档，脚本见 `tools/pages/v1_archive.py`）；两个加载页分别标注
+  `v2 · v…` / `v1 旧版 · v…` 并提供互跳链接。
+- README、ADR 0004 与 `docs/design/01/06/15` 同步合并后的分支 / 标签 / 预览状态。
+
+## [2.0.0-rc.1] - 2026-12-17
+
+> 首个预发布：基于 `github.com/egoist/mygo v1.0.0-beta.13`；MyGo v1.0.0 正式版发布后升级
+> 依赖、重跑全量视觉回归并发布正式版 `v2.0.0`。
 
 ### 迁移（MyGo 1.0 保留模式 + 信号）
 
@@ -72,7 +92,7 @@
   `@latest` 拉取，已固定旧版本需显式升级。详见 [docs/design/15 §3.4](docs/design/15-v2-migration.md)
   与 [ADR 0004](docs/decisions/0004-v2-dual-track-mygo-1.md) 决策 3/5。
 
-### 已知限制（v2.0.0）
+### 已知限制（v2.0.0-rc.1）
 
 - 依赖 MyGo v1.0 预发布版 `v1.0.0-beta.13`；MyGo 正式版发布后需升级并重跑视觉回归。
 - 控件 `options / groups / nodes / suggestions` 等切片参数为创建时静态数据（需刷新用
@@ -1138,8 +1158,8 @@
 - 44 个 antd 图标常量（`icon/`）。
 - Gallery 示例应用骨架 + 全部设计文档（`docs/01`–`docs/08`、ADR）。
 
-[Unreleased]: https://github.com/lishuangquan1987/mygo-antdesign/compare/v2.0.0...HEAD
-[2.0.0]: https://github.com/lishuangquan1987/mygo-antdesign/compare/v1.0.1...v2.0.0
+[Unreleased]: https://github.com/lishuangquan1987/mygo-antdesign/compare/v2.0.0-rc.1...HEAD
+[2.0.0-rc.1]: https://github.com/lishuangquan1987/mygo-antdesign/compare/v1.0.1...v2.0.0-rc.1
 [1.0.1]: https://github.com/lishuangquan1987/mygo-antdesign/compare/v1.0.0...v1.0.1
 [1.0.0]: https://github.com/lishuangquan1987/mygo-antdesign/compare/v0.6.0...v1.0.0
 [0.7.1]: https://github.com/lishuangquan1987/mygo-antdesign/compare/v0.7.0...v0.7.1

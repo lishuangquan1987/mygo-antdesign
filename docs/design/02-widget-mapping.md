@@ -2,7 +2,7 @@
 
 > 对应需求 3：把 MyGo 自带控件加上 Ant Design 设计。
 >
-> **核对基线**：MyGo **v0.10.0**（`go.mod` 锁定）、Go 1.27.4、本库当前代码（v0.1.0 已发布，v0.3 开发中），核对日期 2026-11-27。
+> **核对基线**：MyGo **v1.0.0-beta.13**（`go.mod` 锁定，v2 主线）、Go 1.27.3，核对日期 2026-12-17；MyGo v1.0 新增控件见下表「v1.0 复核」标记。
 > 本表只把 `package ui` **实际存在的导出名**作为映射来源；早期草案里写错的 `ui.Dialog`、`ui.Input`、`ui.Tooltip`、`ui.Chart` 等名字已全部修正（见 §八 勘误表）。
 >
 > **命名规则（1.0 起修订）**：MyGo 与 antd 有同类型控件时，**以 MyGo 原生命名为准，且只保留一个入口**（`TextInput`、`Breadcrumbs`、`Rating`、`Spinner`、`DateInput` / `TimeInput`、`Autocomplete`、`Split*`、`Link`、`CheckboxState`、`Fieldset`；0.x 曾以 antd 命名为准，1.0 定稿时统一改回，决策与逐控件依据见 `13-api-audit-mygo-alignment.md`，迁移表见 `08-migration.md` §6）。无原生对应、仅 antd 有的控件沿用 antd 命名（`Avatar`、`NumberInput`、`Progress`、`RangeSlider`…）。不提供兼容别名（见 §9.1）。
@@ -158,7 +158,7 @@ func Button(c *ui.Context, label string, opts ...ButtonOption) ui.Element {
 ## 七、覆盖度小结（2026-11-27 快照）
 
 > 本节是 1.0 定稿前的历史快照，控件名与计数（144 / 99 / 102）均为当时状态；**当前**导出面以 §九 与
-> `docs/design/14-api-review-1.0.md` 为准：139 个控件构造函数（v2 口径：返回 `ui.Element` /
+> `docs/design/14-api-review-1.0.md` 为准：144 个控件构造函数（v2 口径：返回 `ui.Element` /
 > `*ui.ListElement` 的导出函数 + `Message` / `Notify` 消息系列；见 `tools/docsite/constructors_test.go`），
 > 旧名 → 1.0 名的对照见 `08-migration.md` §6。
 
@@ -263,7 +263,12 @@ func Button(c *ui.Context, label string, opts ...ButtonOption) ui.Element {
 | `Rating` | `ant.Rating` | ✅ | 自绘 antd 星级 |
 | `ColorWell` / `ColorPicker` | `ant.ColorPicker` / `ColorPanel` | ✅ | 统一用 antd 触发器形态的 ColorPicker |
 | `Calendar` | `ant.Calendar` | ✅ | 月历浏览/选择 |
+| `RangeCalendar`（v1.0 新增） | `ant.RangeCalendar` | ✅ | 常驻范围日历（1–3 个月），`RangeCalendarMonths` / `RangeCalendarOnChoose`；v1.0 复核补齐 |
 | `DateInput` / `TimeInput` | `ant.DateInput` / `ant.TimeInput` | ✅ | 1.0 起与原生同名（原 `DatePicker` / `TimePicker`） |
+| `DateRangeInput`（v1.0 新增） | `ant.DateRangeInput` | ✅ | 单框 + 双月范围日历；v1.0 复核补齐 |
+| `OneTimeCodeInput`（v1.0 新增） | `ant.OneTimeCodeInput` | ✅ | 验证码方格输入：分组 / 字母数字 / 掩码 / 完成与提交回调；v1.0 复核补齐 |
+| `ShortcutRecorder`（v1.0 新增） | `ant.ShortcutRecorder` | ✅ | 快捷键录制：占位 / 校验 / 录制状态回调；v1.0 复核补齐 |
+| `MultiSelect`（v1.0 新增） | `ant.SelectMulti` | ✅ | antd 多选标签形态（MyGo 原生多选为常开勾选列表，交互等价按 antd 语义覆盖） |
 | `Form` / `Field` / `Fieldset` | `ant.Form` / `FormItem` / `ant.Fieldset` | ✅ | 纵向标签 + 必填星号 |
 | `TokenField` | `ant.TokenField` | ✅ | 标签输入 + 候选 |
 | `EditableText` | `ant.EditableText` | ✅ | 原位重命名 |
@@ -291,6 +296,7 @@ func Button(c *ui.Context, label string, opts ...ButtonOption) ui.Element {
 | `Sidebar` / `SidebarItem` / `SidebarSection` | `ant.Sidebar` 系列 | ✅ | 菜单导航 |
 | `ToastBase` / `ToastViewportBase` | — | 🧱 | 由 `ant.Message` / `Notify` 覆盖 |
 | `Spinner` | `ant.Spinner` | ✅ | 自绘 antd 指示器 |
+| `PreviewCard`（v1.0 新增） | `ant.PreviewCard` | ✅ | 悬停 / 聚焦延迟弹出的可交互预览卡片；v1.0 复核补齐 |
 
 #### 平台/子包范围
 

@@ -46,6 +46,7 @@ func optionMatrix() []matrixRow {
 	buf := ui.NewTextBuffer("x")
 	rngLo, rngHi := ui.NewSignal(0.0), ui.NewSignal(1.0)
 	now := ui.NewSignal(time.Time{})
+	drange := ui.NewSignal(ui.DateRange{})
 	col := ui.NewSignal(s.Hex("#1677ff"))
 	return []matrixRow{
 		// —— 按钮 / 链接 ——
@@ -98,6 +99,9 @@ func optionMatrix() []matrixRow {
 			[9]optionSupport{yes, yes, no, yes, no, no, yes, yes, no}},
 		{"DateRangePicker", func(o ...ant.ControlOption) ui.Element {
 			return ant.DateRangePicker(now, now, o...)
+		}, [9]optionSupport{yes, yes, no, yes, no, no, yes, yes, no}},
+		{"DateRangeInput", func(o ...ant.ControlOption) ui.Element {
+			return ant.DateRangeInput(drange, o...)
 		}, [9]optionSupport{yes, yes, no, yes, no, no, yes, yes, no}},
 		{"Calendar", func(o ...ant.ControlOption) ui.Element { return ant.Calendar(now, o...) },
 			[9]optionSupport{no, yes, no, yes, no, no, yes, no, no}},

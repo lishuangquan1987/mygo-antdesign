@@ -3,7 +3,7 @@
 > 两个清单：**① MyGo 原生控件**（换肤/包装改造）、**② antd 有而 MyGo 没有的缺口控件**（自建）。
 > 完成改造的打勾（`[x]`）。打勾标准：有实现 + 单元测试 + `samples/` 示例 + 截图基线（或属于 🧱 无需包装的底座/布局原语，已作出结论）。
 >
-> 核对基线：MyGo **v0.10.0**（`go.mod` 锁定）、本库 v0.5.0，核对日期 2026-11-27。
+> 核对基线：MyGo **v1.0.0-beta.13**（v2 主线 `go.mod` 锁定）、本库 v2 主线，核对日期 2026-12-17（v1.x 新增控件见 §1.6）。
 > 详细说明见 [02 映射表 §九](02-widget-mapping.md) 与 [03 缺口控件](03-gap-widgets.md)。
 
 ## 一、MyGo 原生控件清单（换肤/包装改造）
@@ -93,6 +93,20 @@
 - [x] `ui/richtext` → `ant.RichTextEditor`
 - [x] `ui/netimage` → `ant.RemoteImage`
 - [x] `ui/video` → `ant.OpenVideo`（配合 `ant.Video`）
+
+### 1.6 MyGo v1.0 新增控件（2026-12-17 复核补齐）
+
+- [x] `ui.DateRangeInput` → `ant.DateRangeInput`（单框 + 双月范围日历，选项同 DateInput）
+- [x] `ui.RangeCalendar` → `ant.RangeCalendar`（`RangeCalendarMonths` / `RangeCalendarOnChoose`）
+- [x] `ui.OneTimeCodeInput` → `ant.OneTimeCodeInput`（位数 / 分组 / 字母数字 / 掩码 / 自定义字符 / 完成与提交回调）
+- [x] `ui.ShortcutRecorder` → `ant.ShortcutRecorder`（占位 / 无障碍名 / 校验 / 录制状态回调）
+- [x] `ui.PreviewCard` → `ant.PreviewCard`（受控开关 / 延迟 / 关闭延迟 / 方位）
+- [x] `ui.MultiSelect` → `ant.SelectMulti`（多选标签形态；原生常开勾选列表的行为由 `SelectMulti` 覆盖）
+- [x] `ui.ScrollView` → `ant.Scroll` / `ScrollBoth` / `ScrollHorizontal`
+- [x] `ui.ProgressBar` → `ant.Progress`
+- [x] `ui.ToolbarOverflow` → 在 `ant.Toolbar` 闭包内直接调用 `ui.ToolbarOverflow`（`ui.Toolbar` 自动收纳溢出项）
+- [x] `ui.Spans` → `ant.RichText` 内部复用 `ui.Spans`
+- [x] `ui.TabPanels` / `ui.Themed` / `ui.ZStack` → `ant.Tabs`（内容面板由调用方按 selected 切换，godoc 说明）/ `ant.Apply`、`Sub` / 布局直接用 `ui` 原语
 
 ## 二、antd 有而 MyGo 没有的控件清单（缺口控件自建）
 

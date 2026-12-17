@@ -4,7 +4,7 @@
 > 官方 1291 个可对照 demo，本仓库现有 106 个示例，缺口 1085。本文件把缺口排成可执行的批次。
 >
 > **状态（1.0 定稿）**：本计划已执行完毕；文中「99 个控件页 / N 个示例」是编制时的快照，
-> 1.0 发布时为 100 个控件页 / 14 个分组 / 354 个片段（以 `docs/design/07-samples-gallery.md` 为准）。
+> 1.0 发布时为 105 个控件页 / 14 个分组 / 361 个片段（以 `docs/design/07-samples-gallery.md` 为准）。
 > 表中的控件页名亦为编制时的旧名（`Splitter*` / `Hyperlink` / `AutoComplete` / `DatePicker` 等），
 > 1.0 定稿改名后的对照见 `docs/design/08-migration.md` §6。
 
@@ -167,4 +167,4 @@ gofmt -l . && go vet ./... && go run ./internal/check && go test ./...
 | 禁用态描边 | ⚠️ 我们 #EAEAEA，antd #D9D9D9；由 `ui.ButtonBase.Disabled(true)` 自行绘制并覆盖我们的样式，需改「不禁用原语 + 自行拦点击」才能对齐，记为待优化 |
 | 基线孤儿 | ✅ 0（1252 张基线全部被引用） |
 | 示例重复标题 | ✅ 无 |
-| 控件选项覆盖 | ✅ 139/139 全部有示例 |
+| 控件选项覆盖 | ✅ 144/144 全部有示例 |

@@ -57,7 +57,9 @@ var pageIcon = map[string]string{
 	"Result": ant.Check, "Skeleton": ant.Picture, "Watermark": ant.Picture,
 	"Theme": ant.Setting, "BackButton": ant.Left, "DiffView": ant.File,
 	"Scroll": ant.Menu, "Toolbar": ant.Menu, "FindBar": ant.Search,
-	"EditableText": ant.Edit,
+	"EditableText":   ant.Edit,
+	"DateRangeInput": ant.IconCalendar, "RangeCalendar": ant.IconCalendar,
+	"OneTimeCodeInput": ant.Check, "ShortcutRecorder": ant.Setting, "PreviewCard": ant.Eye,
 }
 
 // homePage 组件总览（对齐 ant.design/components）：标题 + 说明 +

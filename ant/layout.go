@@ -1,6 +1,8 @@
 package ant
 
 import (
+	"sync/atomic"
+
 	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 )
@@ -111,11 +113,11 @@ const (
 	joinLast
 )
 
-var compactJoin joinPos
+var compactJoin atomic.Uint32
 
 // joinRadius 按紧凑组合位置收口圆角：首项只留左侧圆角、末项只留右侧、中间项直角。
 func joinRadius(el ui.Element, r float32) ui.Element {
-	switch compactJoin {
+	switch joinPos(compactJoin.Load()) {
 	case joinFirst:
 		return el.Style(s.Radius(r, 0, 0, r))
 	case joinLast:
@@ -154,16 +156,16 @@ func compactGroup(cells []compactCell) ui.Element {
 			box := ui.Box().Style(attrs...)
 			switch {
 			case i == 0 && i == len(cells)-1:
-				compactJoin = joinNone
+				compactJoin.Store(uint32(joinNone))
 			case i == 0:
-				compactJoin = joinFirst
+				compactJoin.Store(uint32(joinFirst))
 			case i == len(cells)-1:
-				compactJoin = joinLast
+				compactJoin.Store(uint32(joinLast))
 			default:
-				compactJoin = joinMiddle
+				compactJoin.Store(uint32(joinMiddle))
 			}
 			// defer 复位：子项构建闭包 panic 时 compactJoin 不残留到后续构建。
-			defer func() { compactJoin = joinNone }()
+			defer compactJoin.Store(uint32(joinNone))
 			box.Children(cell.fn)
 		}
 	})

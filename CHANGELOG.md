@@ -19,6 +19,24 @@
   `v2 · v…` / `v1 旧版 · v…` 并提供互跳链接。
 - README、ADR 0004 与 `docs/design/01/06/15` 同步合并后的分支 / 标签 / 预览状态。
 
+### 新增（MyGo 1.x 全面对齐）
+
+- **补齐 MyGo v1.0 新增控件的封装与示例**（对照 `mygo v1.0.0-beta.13` 导出面）：
+  - `ant.DateRangeInput`：原生单框 + 双月范围日历，复用 `ControlOption`（Size / Disabled /
+    OnChange / AriaLabel / Invalid / Warning）。
+  - `ant.RangeCalendar`：常驻范围日历，`RangeCalendarMonths`、`RangeCalendarOnChoose`。
+  - `ant.OneTimeCodeInput`：验证码方格，`OneTimeCodeLength` / `Groups` / `Masked` /
+    `Alphanumeric` / `Accept` / `OnComplete` / `OnSubmit` / `AriaLabel` / `Disabled`。
+  - `ant.ShortcutRecorder`：快捷键录制，`Placeholder` / `AriaLabel` / `Validate` /
+    `OnRecording`。
+  - `ant.PreviewCard`：悬停 / 聚焦延迟弹出的预览卡片，`Open` / `Delay` / `CloseDelay` /
+    `Placement`，面板采用 antd 浮层外观。
+  - 每个控件均有 godoc、单元测试、Gallery 独立页与 4 组合截图基线（控件页 100 → 105、
+    示例 354 → 361、基线 1416 → 1444、构造函数 139 → 144）；`docs/design/02` / `10` /
+    `15` 与 README 同步更新。
+- **生产健壮性加固**：`Locale` 改原子指针替换；`QRCode` 位图缓存加 64 条 FIFO 上限；
+  `SpaceCompact` 构建期状态改原子读写。
+
 ### 修复（v2 收尾）
 
 - **Gallery 示例覆盖补齐**：`Tree` 页新增「受控展开集合」示例（`TreeExpanded` 绑定

@@ -107,6 +107,8 @@ var controlInteractions = map[string][]string{
 	"反馈/消息 key 与手动关闭": {"click:推进上传状态", "click:推进上传状态", "wait:300"},
 	"反馈/通知 key":       {"click:刷新同步状态", "wait:300"},
 	"反馈/水印、引导与通知":     {"click:显示通知", "wait:300"},
+	// 预览卡片：悬停延迟 200ms（示例显式设置）后弹出，等待超过延迟再截。
+	"原生补充/预览卡片": {"hover:悬停查看用户", "wait:900"},
 	// 气泡 / 引导（Tooltip 复用 MyGo TooltipBase：悬停 0.6s 后才显示，wait 要更长）
 	"反馈/文字提示与气泡确认":    {"click:删除", "wait:300", "hover:悬停提示", "wait:800"},
 	"反馈/气泡卡片":         {"click:显示气泡", "wait:300"},

@@ -54,10 +54,18 @@ func QRCode(content string, opts ...QRCodeOption) ui.Element {
 	return panel
 }
 
-// qrCache 按内容、显示尺寸缓存位图：即时模式每帧都会重建视图，而
-// ui.NewBitmap 的转换与二维码编码都不便宜（文档要求位图只创建一次），
-// 复用同一个 *ui.Bitmap 也让 MyGo 的纹理按稳定对象复用。
-var qrCache sync.Map // string -> *ui.Bitmap
+// qrCacheLimit 缓存上限：二维码内容可能随输入变化，无边界的 map 会让历史内容
+// 与位图常驻内存；按 FIFO 淘汰最旧条目（常见静态二维码仍稳定命中）。
+const qrCacheLimit = 64
+
+// qrCache 按内容、显示尺寸缓存位图（包括编码失败的空结果）：即时模式每帧都会
+// 重建视图，而 ui.NewBitmap 的转换与二维码编码都不便宜（文档要求位图只创建
+// 一次），复用同一个 *ui.Bitmap 也让 MyGo 的纹理按稳定对象复用。
+var qrCache struct {
+	mu      sync.Mutex
+	entries map[string]*ui.Bitmap
+	order   []string
+}
 
 // qrBitmap 返回内容对应的二维码位图（黑码白底）；内容无法编码时返回 nil。
 // 位图按「每模块 k 个整数像素」生成并做 2× 超采样（k ≥ 2×显示尺寸 / 模块数）：
@@ -65,9 +73,35 @@ var qrCache sync.Map // string -> *ui.Bitmap
 // 模块宽度不均。
 func qrBitmap(content string, size float32) *ui.Bitmap {
 	key := fmt.Sprintf("%s|%v", content, size)
-	if v, ok := qrCache.Load(key); ok {
-		return v.(*ui.Bitmap)
+	qrCache.mu.Lock()
+	if qrCache.entries != nil {
+		if b, ok := qrCache.entries[key]; ok {
+			qrCache.mu.Unlock()
+			return b
+		}
 	}
+	qrCache.mu.Unlock()
+
+	bmp := qrEncode(content, size)
+	qrCache.mu.Lock()
+	if qrCache.entries == nil {
+		qrCache.entries = map[string]*ui.Bitmap{}
+	}
+	if _, ok := qrCache.entries[key]; !ok {
+		if len(qrCache.order) >= qrCacheLimit {
+			old := qrCache.order[0]
+			qrCache.order = qrCache.order[1:]
+			delete(qrCache.entries, old)
+		}
+		qrCache.entries[key] = bmp
+		qrCache.order = append(qrCache.order, key)
+	}
+	qrCache.mu.Unlock()
+	return bmp
+}
+
+// qrEncode 生成二维码位图；编码失败返回 nil。
+func qrEncode(content string, size float32) *ui.Bitmap {
 	qr, err := qrcode.New(content, qrcode.Medium)
 	if err != nil {
 		return nil
@@ -80,7 +114,5 @@ func qrBitmap(content string, size float32) *ui.Bitmap {
 	qr.DisableBorder = true
 	qr.ForegroundColor = color.RGBA{A: 255}
 	qr.BackgroundColor = color.RGBA{R: 255, G: 255, B: 255, A: 255}
-	bmp := ui.NewBitmap(qr.Image(-k))
-	qrCache.Store(key, bmp)
-	return bmp
+	return ui.NewBitmap(qr.Image(-k))
 }

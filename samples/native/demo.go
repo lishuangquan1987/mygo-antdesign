@@ -4,6 +4,8 @@ package native
 
 import (
 	_ "embed"
+	"fmt"
+	"time"
 
 	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
@@ -133,6 +135,55 @@ func Demo() samples.WidgetDemo {
 				Code:        samples.Extract(demoSrc, "meterrange"),
 				View:        MeterRangeDemo,
 				Page:        "Meter",
+			},
+			{
+				Title:       "日期范围输入",
+				Description: "MyGo 1.0 原生 DateRangeInput：单框 + 双月范围日历，依次点选起止两天。",
+				Code:        samples.Extract(demoSrc, "daterangeinput"),
+				View:        DateRangeInputDemo,
+				Page:        "DateRangeInput",
+			},
+			{
+				Title:       "范围日历",
+				Description: "MyGo 1.0 原生 RangeCalendar：常驻双月日历选择起止区间，OnChoose 报告选完的范围。",
+				Code:        samples.Extract(demoSrc, "rangecalendar"),
+				View:        RangeCalendarDemo,
+				Page:        "RangeCalendar",
+			},
+			{
+				Title:       "验证码输入",
+				Description: "OneTimeCodeInput：6 位验证码分 3+3 两组，填满触发 OnComplete，Enter 触发 OnSubmit。",
+				Code:        samples.Extract(demoSrc, "otpbasic"),
+				View:        OneTimeCodeBasicDemo,
+				Page:        "OneTimeCodeInput",
+			},
+			{
+				Title:       "字母数字与掩码",
+				Description: "OneTimeCodeAlphanumeric 接受字母与数字，OneTimeCodeMasked 以圆点遮蔽输入内容。",
+				Code:        samples.Extract(demoSrc, "otpmasked"),
+				View:        OneTimeCodeMaskedDemo,
+				Page:        "OneTimeCodeInput",
+			},
+			{
+				Title:       "自定义字符集",
+				Description: "OneTimeCodeAccept 自定义接受的字符与归一化规则（示例只接受 A / B / C）。",
+				Code:        samples.Extract(demoSrc, "otpaccept"),
+				View:        OneTimeCodeAcceptDemo,
+				Page:        "OneTimeCodeInput",
+			},
+			{
+				Title:       "快捷键录制",
+				Description: "ShortcutRecorder 点击后按组合键录制；示例演示占位、无障碍名称、校验与录制状态回调。",
+				Code:        samples.Extract(demoSrc, "shortcutrecorder"),
+				View:        ShortcutRecorderDemo,
+				Page:        "ShortcutRecorder",
+			},
+			{
+				Title:       "预览卡片",
+				Description: "PreviewCard 悬停或聚焦延迟弹出内容预览，支持受控开关、延迟与方位选项。",
+				Code:        samples.Extract(demoSrc, "previewcard"),
+				View:        PreviewCardDemo,
+				Page:        "PreviewCard",
 			},
 		},
 	}
@@ -467,6 +518,168 @@ func MeterRangeDemo() {
 		ant.Meter(v, ant.MeterRange(0, 200), ant.MeterLevels(&ui.MeterLevels{Warning: 120, Critical: 180}))
 		// 量程放宽到 200 后，160 落在警告区而非顶满；下方标出当前值 / 量程。
 		ui.Textf("%v / 200", v).Style(s.TextColor(s.Palette.TextMuted))
+	})
+}
+
+// /sample
+
+// sample:daterangeinput
+func DateRangeInputDemo() {
+	c := ui.Current()
+	t := ui.Untrack(c.Theme)
+	col := ui.Column().Style(s.Width(s.Fill), s.Gap(t.Space(2)))
+	from := time.Date(2026, 12, 1, 0, 0, 0, 0, time.Local)
+	to := time.Date(2026, 12, 15, 0, 0, 0, 0, time.Local)
+	rng := ui.NewSignal(ui.DateRange{Start: from, End: to})
+	col.Children(func() {
+		row := ui.Row().Style(s.Gap(t.Space(3)), s.Align(s.Center))
+		row.Children(func() {
+			ant.DateRangeInput(rng, ant.AriaLabel("订单日期"))
+			ui.Text(func() string {
+				r := rng.Get()
+				if r.IsZero() {
+					return "未选择日期范围"
+				}
+				return "查询区间：" + r.Start.Format("2006-01-02") + " ~ " + r.End.Format("2006-01-02")
+			}).Style(s.TextColor(s.Palette.TextMuted))
+		})
+	})
+}
+
+// /sample
+
+// sample:rangecalendar
+func RangeCalendarDemo() {
+	c := ui.Current()
+	t := ui.Untrack(c.Theme)
+	col := ui.Column().Style(s.Width(s.Fill), s.Gap(t.Space(2)))
+	rng := ui.NewSignal(ui.DateRange{
+		Start: time.Date(2026, 12, 3, 0, 0, 0, 0, time.Local),
+		End:   time.Date(2026, 12, 18, 0, 0, 0, 0, time.Local),
+	})
+	chosen := ui.NewSignal("")
+	col.Children(func() {
+		ant.RangeCalendar(rng,
+			ant.RangeCalendarMonths(2),
+			ant.RangeCalendarOnChoose(func(r ui.DateRange) {
+				chosen.Set(r.Start.Format("2006-01-02") + " ~ " + r.End.Format("2006-01-02"))
+			}),
+		)
+		ui.Text(func() string {
+			if v := chosen.Get(); v != "" {
+				return "已选择：" + v
+			}
+			return "点击日历选择起止两天"
+		}).Style(s.TextColor(s.Palette.TextMuted))
+	})
+}
+
+// /sample
+
+// sample:otpbasic
+func OneTimeCodeBasicDemo() {
+	c := ui.Current()
+	t := ui.Untrack(c.Theme)
+	col := ui.Column().Style(s.Width(s.Fill), s.Gap(t.Space(2)))
+	code := ui.NewSignal("123456")
+	status := ui.NewSignal("等待输入")
+	col.Children(func() {
+		ant.OneTimeCodeInput(code,
+			ant.OneTimeCodeLength(6),
+			ant.OneTimeCodeGroups(3, 3),
+			ant.OneTimeCodeMasked(false),
+			ant.OneTimeCodeDisabled(false),
+			ant.OneTimeCodeAriaLabel("短信验证码"),
+			ant.OneTimeCodeOnComplete(func(v string) { status.Set("已填满：" + v) }),
+			ant.OneTimeCodeOnSubmit(func() { status.Set("已提交：" + code.Peek()) }),
+		)
+		ui.Text(func() string { return status.Get() }).Style(s.TextColor(s.Palette.TextMuted))
+	})
+}
+
+// /sample
+
+// sample:otpmasked
+func OneTimeCodeMaskedDemo() {
+	code := ui.NewSignal("K7Q2PX")
+	ant.OneTimeCodeInput(code,
+		ant.OneTimeCodeLength(6),
+		ant.OneTimeCodeAlphanumeric(),
+		ant.OneTimeCodeMasked(true),
+		ant.OneTimeCodeAriaLabel("字母数字验证码"),
+	)
+}
+
+// /sample
+
+// sample:otpaccept
+func OneTimeCodeAcceptDemo() {
+	code := ui.NewSignal("ABC")
+	ant.OneTimeCodeInput(code,
+		ant.OneTimeCodeLength(3),
+		ant.OneTimeCodeAccept(func(r rune) (rune, bool) {
+			return r, r == 'A' || r == 'B' || r == 'C'
+		}),
+		ant.OneTimeCodeAriaLabel("自定义字符验证码"),
+	)
+}
+
+// /sample
+
+// sample:shortcutrecorder
+func ShortcutRecorderDemo() {
+	c := ui.Current()
+	t := ui.Untrack(c.Theme)
+	col := ui.Column().Style(s.Width(s.Fill), s.Gap(t.Space(2)))
+	keys := ui.NewSignal(ui.KeyShortcut{Mods: ui.Cmd | ui.Shift, Key: ui.KeyK})
+	recording := ui.NewSignal(false)
+	col.Children(func() {
+		ant.ShortcutRecorder(keys,
+			ant.ShortcutRecorderPlaceholder("点击后按下快捷键"),
+			ant.ShortcutRecorderAriaLabel("显示启动器快捷键"),
+			ant.ShortcutRecorderValidate(func(k ui.KeyShortcut) error {
+				if k.Key == ui.KeySpace {
+					return fmt.Errorf("空格键保留给播放器")
+				}
+				return nil
+			}),
+			ant.ShortcutRecorderOnRecording(func(on bool) { recording.Set(on) }),
+		)
+		ui.Text(func() string {
+			if recording.Get() {
+				return "正在录制，按 Esc 取消"
+			}
+			return "当前快捷键：" + keys.Get().String()
+		}).Style(s.TextColor(s.Palette.TextMuted))
+	})
+}
+
+// /sample
+
+// sample:previewcard
+func PreviewCardDemo() {
+	c := ui.Current()
+	t := ui.Untrack(c.Theme)
+	col := ui.Column().Style(s.Width(s.Fill), s.Gap(t.Space(2)))
+	open := ui.NewSignal(false)
+	col.Children(func() {
+		ant.PreviewCard(func() {
+			ant.Button("悬停查看用户")
+		}, func() {
+			ant.Title("Ada Lovelace", ant.H5)
+			ant.Paragraph("分析机笔记作者，这里展示可交互的悬停预览卡片。")
+		},
+			ant.PreviewCardOpen(open),
+			ant.PreviewCardDelay(200*time.Millisecond),
+			ant.PreviewCardCloseDelay(200*time.Millisecond),
+			ant.PreviewCardPlacement(ui.Placement{Side: ui.SideBottom, Offset: 8}),
+		)
+		ui.Text(func() string {
+			if open.Get() {
+				return "预览卡片已打开"
+			}
+			return "将指针移到按钮上查看预览"
+		}).Style(s.TextColor(s.Palette.TextMuted))
 	})
 }
 

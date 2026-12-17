@@ -30,6 +30,57 @@ func TimeInput(tm *ui.Signal[time.Time], opts ...ControlOption) ui.Element {
 	return wrapPicker(func() ui.Element { return ui.TimeInput(tm) }, opts)
 }
 
+// DateRangeInput 日期范围输入（MyGo 1.0 新增原生控件 ui.DateRangeInput）：单输入框
+// + 双月范围日历弹层，点击框展开日历，依次点两天完成选择，选中区间自动写入 r
+// （*ui.Signal[ui.DateRange]）。选项与 DateInput 一致（Size / Disabled / OnChange /
+// AriaLabel / Invalid 与 Warning 生效；Placeholder 由 MyGo 按区域文案绘制）：
+//
+//	range := ui.NewSignal(ui.DateRange{Start: from, End: to})
+//	ant.DateRangeInput(range, ant.AriaLabel("订单日期"))
+func DateRangeInput(r *ui.Signal[ui.DateRange], opts ...ControlOption) ui.Element {
+	return wrapPickerWidth(func() ui.Element { return ui.DateRangeInput(r) }, opts, 76)
+}
+
+// RangeCalendar 日期范围日历（MyGo 1.0 新增原生控件 ui.RangeCalendar）：常驻展示
+// 月历并选择起止两天，写出 r；可选显示月份数（RangeCalendarMonths）与选完回调：
+//
+//	range := ui.NewSignal(ui.DateRange{})
+//	ant.RangeCalendar(range, ant.RangeCalendarMonths(2))
+func RangeCalendar(r *ui.Signal[ui.DateRange], opts ...RangeCalendarOption) ui.Element {
+	cfg := &rangeCalendarConfig{}
+	for _, o := range opts {
+		if o != nil {
+			o(cfg)
+		}
+	}
+	el := ui.RangeCalendar(r)
+	if cfg.months > 0 {
+		el = el.Months(cfg.months)
+	}
+	if cfg.onChoose != nil {
+		el = el.OnChoose(cfg.onChoose)
+	}
+	return el.Element
+}
+
+// RangeCalendarOption 定制 RangeCalendar。
+type RangeCalendarOption func(*rangeCalendarConfig)
+
+type rangeCalendarConfig struct {
+	months   int
+	onChoose func(ui.DateRange)
+}
+
+// RangeCalendarMonths 并排显示的月份数（1–3，默认 1）。
+func RangeCalendarMonths(n int) RangeCalendarOption {
+	return func(c *rangeCalendarConfig) { c.months = n }
+}
+
+// RangeCalendarOnChoose 选完一个完整区间后的回调（收到刚写入 r 的范围）。
+func RangeCalendarOnChoose(fn func(ui.DateRange)) RangeCalendarOption {
+	return func(c *rangeCalendarConfig) { c.onChoose = fn }
+}
+
 // DateRangePicker 日期范围选择（antd RangePicker 的轻量实现）：两个日期
 // 输入框并排、中缝箭头分隔，start > end 时自动交换起止。opts 同时作用于两端
 // （AriaLabel / Size / Disabled / OnChange / Invalid 与 Warning 两端相同，任一端
@@ -85,6 +136,12 @@ func DateRangePicker(start, end *ui.Signal[time.Time], opts ...ControlOption) ui
 // wrapPicker 统一的日期/时间包装：原语自带边框与弹出交互，这里对齐
 // antd 的控件高度、字号与圆角，并接上通用选项。
 func wrapPicker(build func() ui.Element, opts []ControlOption) ui.Element {
+	return wrapPickerWidth(build, opts, 56)
+}
+
+// wrapPickerWidth 同 wrapPicker，widthUnits 为自然宽度（主题单位数；默认 56 即
+// 224px，日期范围单框更长故用 76 即 304px）。
+func wrapPickerWidth(build func() ui.Element, opts []ControlOption, widthUnits float32) ui.Element {
 	c := ui.Current()
 	cfg := &controlConfig{size: internal.SizeMiddle}
 	applyOptions(cfg, opts)
@@ -92,7 +149,7 @@ func wrapPicker(build func() ui.Element, opts []ControlOption) ui.Element {
 	// 日期/时间选择器给一个 antd 常用的自然宽度（224px），不再被父容器
 	// 拉满整卡；需要满宽时调用方再 .Style(s.Width(s.Fill)) 覆盖。
 	attrs := []s.Attr{
-		s.Width(t.Space(56)),
+		s.Width(t.Space(widthUnits)),
 		s.Height(internal.ControlHeight(t, cfg.size)),
 		s.FontSize(internal.ControlFont(t, cfg.size)),
 		s.Radius(t.Radius),

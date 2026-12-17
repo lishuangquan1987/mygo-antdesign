@@ -135,12 +135,20 @@
 
 #### 3.3 控件完整性复核（2026-12-17，v2.0.0-rc.1 之后）
 
-- 导出 API 逐项对照 v1：139 个构造函数、全部 Option 构造函数与示例（14 分组 / 354 片段 /
-  100 控件页）两线一一对应；仅 `GridView` / `List` / 信号绑定等按 MyGo 1.0 数据驱动签名
+- 导出 API 逐项对照 v1：144 个构造函数、全部 Option 构造函数与示例（14 分组 / 361 片段 /
+  105 控件页）两线一一对应；仅 `GridView` / `List` / 信号绑定等按 MyGo 1.0 数据驱动签名
   重构，无缺失控件。
+- **MyGo v1.0 新增控件复核补齐（对照 v1.0.0-beta.13 导出面）**：补齐 5 个 v1.0 才有原生对应物的
+  控件封装与示例——`DateRangeInput`、`RangeCalendar`、`OneTimeCodeInput`、
+  `ShortcutRecorder`、`PreviewCard`（均带 godoc、选项、单测、Gallery 页与 4 组合截图基线）；
+  其余 v1.0 新原语（`MultiSelect` / `ScrollView` / `ProgressBar` / `ToolbarOverflow` / `Spans` /
+  `TabPanels` / `Themed`）已由既有 antd 形态入口或 `ui` 原语覆盖（见 `docs/design/10-checklist.md` §1.6）。
 - 补齐 v2 唯一剩余的校验响应缺口：`FormItem` 配合 `FormItemValue` / `FormItemRules` 时，
   子控件描边随校验结果实时切换（此前仅错误文案实时、描边停留创建时快照），新增回归测试
   `TestFormItemInvalidBorderReactive`（覆盖 TextInput 与 Select 双向切换）。
+- **生产健壮性加固**：`ant.SetLocale` / `CurrentLocale` 改为原子指针整份替换（并发读写无竞争）；
+  `QRCode` 位图缓存从无界 `sync.Map` 改为 64 条 FIFO 上限（含失败结果负缓存，避免动态内容常驻
+  内存）；`SpaceCompact` 的构建期圆角状态改为原子读写，与其余构建期栈同一并发契约。
 - 其余 §3.1 差异均为 v2 保留模式 / MyGo 1.0 的既定 API 语义（静态切片需 `ui.Dynamic`
   重建、`AllowClear` 有值即显、`Href` 走 `c.OpenURL`、`GridView` 选择用原生 `ui.GridView`），
   已在 godoc 与本文说明。

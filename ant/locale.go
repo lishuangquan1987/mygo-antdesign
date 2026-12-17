@@ -1,6 +1,9 @@
 package ant
 
-import "fmt"
+import (
+	"fmt"
+	"sync/atomic"
+)
 
 // Locale 收集所有控件的默认文案（antd ConfigProvider locale 的轻量等价物）。
 // 字段值可含 fmt 占位符（如 %d）。默认文案为简体中文，经 SetLocale 整体替换：
@@ -154,9 +157,14 @@ func DefaultLocale() Locale {
 	}
 }
 
-// current 当前生效文案（包级可变，进程级单例；控件库在 UI 线程使用，
-// SetLocale 与控件构建须在同一线程调用）。
-var current = DefaultLocale()
+// current 当前生效文案（进程级单例）。用原子指针整份替换：SetLocale 写入新
+// 副本、构建期读取快照，二者即使跨线程也不会读到撕裂的 Locale 值。
+var current atomic.Pointer[Locale]
+
+func init() {
+	l := DefaultLocale()
+	current.Store(&l)
+}
 
 // SetLocale 更换全局默认文案（antd ConfigProvider 的 locale 等价物）。
 // 整体替换而非逐字段合并——传 Locale{} 会把文案清空，因此请先取
@@ -166,14 +174,17 @@ var current = DefaultLocale()
 //	l.Ok, l.Cancel = "OK", "Cancel"
 //	ant.SetLocale(l)
 //
-// 须在 UI 线程调用（与控件构建同线程）；切换后下一帧起生效。
-func SetLocale(l Locale) { current = l }
+// 切换后下一帧起生效；可在任意线程调用（整份原子替换，读方拿到完整副本）。
+func SetLocale(l Locale) {
+	lc := l
+	current.Store(&lc)
+}
 
 // CurrentLocale 返回当前生效的文案副本。
-func CurrentLocale() Locale { return current }
+func CurrentLocale() Locale { return *current.Load() }
 
 // loc 返回当前文案（包内使用；调用方请用 CurrentLocale 取副本、SetLocale 整体替换）。
-func loc() *Locale { return &current }
+func loc() *Locale { return current.Load() }
 
 // sprintf 按当前文案格式化带占位符的字段（包内使用）。
 func sprintf(format string, args ...any) string {

@@ -112,15 +112,14 @@ jobs:
   # 这里在 Linux / macOS 上以像素容差比对，发现布局坍塌、空白渲染、
   # 控件丢失这类粗粒度回归；像素级回归仍以基线平台的逐字节比对为准。
   # 阈值见 internal/golden（GOLDEN_DIFF_DELTA / GOLDEN_DIFF_RATIO 可覆盖）。
+  # macOS 视觉回归在 nightly.yml 里跑：托管 macOS runner 时常排队十几分钟
+  # 甚至因容量不足直接失败（"The job was not acquired by Runner"），不能让它
+  # 把每次 push 的 CI 标红。ubuntu 已覆盖跨平台容差比对的主路径。
   visual:
-    name: 视觉回归（${{ matrix.os }}）
-    runs-on: ${{ matrix.os }}
+    name: 视觉回归（ubuntu-latest）
+    runs-on: ubuntu-latest
     env:
       GOLDEN_TOLERANCE: "1"
-    strategy:
-      fail-fast: false
-      matrix:
-        os: [ubuntu-latest, macos-latest]
     steps:
       - name: 检出代码
         uses: actions/checkout@v7

@@ -12,13 +12,15 @@
 
 > ### Version alignment
 >
-> **v1.0 targets MyGo v0.11.1 and Ant Design v6.7.2** — `go.mod` pins [MyGo](https://github.com/egoist/mygo) **v0.11.1** (immediate-mode `ui` engine; the Go 1.27.3 floor comes from that pin), and widget visuals/interaction specs follow **antd v6.7.2**. **v2.0 is planned to target MyGo v1.0** (the retained-mode + signals engine) — see [ADR 0003](docs/decisions/0003-v1-freezes-on-mygo-v0.11.1.md). Until v2 starts, 1.x deliberately stays on the v0.11.1 programming model and does not track any `v1.0.0-beta*`.
+> **v1.x (this `release/v1` line) targets MyGo v0.11.1 and Ant Design v6.7.2** — `go.mod` pins [MyGo](https://github.com/egoist/mygo) **v0.11.1** (immediate-mode `ui` engine; the Go 1.27.3 floor comes from that pin), and widget visuals/interaction specs follow **antd v6.7.2**. **Module import: `github.com/lishuangquan1987/mygo-antdesign/ant`** — v1 has no major-version suffix; Go only allows `/vN` suffixes for v2 and later, so `.../v1/ant` is not a valid Go module/version path (`go` rejects it as a malformed module path). v1.x stays on the v0.11.1 programming model and never adopts the v2 signal API.
+>
+> **v2.x lives on the `next/v2` branch (which becomes `main`)** and targets **MyGo v1.x** (the retained-mode + signals engine), with module path **`github.com/lishuangquan1987/mygo-antdesign/v2/ant`**. The two lines are separate modules and cannot be mixed in one binary; see [ADR 0004](docs/decisions/0004-v2-dual-track-mygo-1.md) and the v2 migration ledger. v1.x is the maintenance/bug-fix line for MyGo v0.11.1.
 
 ---
 
 ## Highlights
 
-- **Version alignment.** **v1.0 is built on MyGo v0.11.1** (pinned in `go.mod`, per [ADR 0003](docs/decisions/0003-v1-freezes-on-mygo-v0.11.1.md)) with visual and interaction specs following **Ant Design v6.7.2**; the planned **v2.0 will target MyGo v1.0**.
+- **Version alignment.** **v1.x is built on MyGo v0.11.1** (pinned in `go.mod`, per [ADR 0003](docs/decisions/0003-v1-freezes-on-mygo-v0.11.1.md)) with visual and interaction specs following **Ant Design v6.7.2**; **v2.x targets MyGo v1.x** (retained mode + signals; branch `next/v2` → `main`, module path `/v2/ant`; see [ADR 0004](docs/decisions/0004-v2-dual-track-mygo-1.md)).
 - **One import.** Everything lives in `ant`: widgets, theming, gap widgets, and icons. No alias, no multi-package setup.
 - **Ant Design v6.7.2 parity.** Widget visuals, sizes and interaction states follow antd v6.7.2; every control is tracked in the [parity audit](docs/design/11-antd-audit.md).
 - **Token-driven visuals.** Colors, radii, spacing, type scale, focus ring and disabled states come from a single design-token source — never hard-coded per widget (`go run ./internal/check` enforces this in CI).
@@ -76,7 +78,7 @@ import (
 )
 ```
 
-Requires **Go 1.27.3+** (floor set by the pinned MyGo v0.11.1) and a desktop session for the app itself. Pin a tag (`@v1.0.0`) for reproducible builds.
+Requires **Go 1.27.3+** (floor set by the pinned MyGo v0.11.1) and a desktop session for the app itself. Pin a tag (`@v1.0.0` or `@v1.0.1`) for reproducible builds.
 
 | Capability | Example |
 | --- | --- |
@@ -232,7 +234,7 @@ Screenshot baselines are generated on Windows and compared byte-exactly there; o
 
 ## Versioning and stability
 
-- **Version alignment:** **v1.0 targets MyGo v0.11.1 and Ant Design v6.7.2** — `go.mod` pins MyGo v0.11.1 (immediate-mode `ui` engine; the Go 1.27.3 floor comes from that pin) and widget visuals/interaction specs follow antd v6.7.2. **v2.0 is planned to target MyGo v1.0** (the new retained-mode + signals engine) — see [ADR 0003](docs/decisions/0003-v1-freezes-on-mygo-v0.11.1.md). Until v2 starts, 1.x deliberately stays on the v0.11.1 programming model and does not track any `v1.0.0-beta*`.
+- **Version alignment:** **v1.x targets MyGo v0.11.1 and Ant Design v6.7.2** — `go.mod` pins MyGo v0.11.1 (immediate-mode `ui` engine; the Go 1.27.3 floor comes from that pin) and widget visuals/interaction specs follow antd v6.7.2. **v2.x targets MyGo v1.x** (retained mode + signals; branch `next/v2` → `main`, module path `/v2/ant`) — see [ADR 0003](docs/decisions/0003-v1-freezes-on-mygo-v0.11.1.md) and [ADR 0004](docs/decisions/0004-v2-dual-track-mygo-1.md).
 - Since **v1.0** the public API of `ant` is **frozen** and follows semantic versioning: additions only, no removals, no signature or behavior changes; deprecated symbols keep a `Deprecated:` note for at least two minor releases, and breaking changes happen only in a major version. The export surface is guarded by the `api/ant.txt` baseline and apidiff (`make api-check` in CI). The 0.x → 1.0 renames and migration notes are in [docs/design/08](docs/design/08-migration.md) §6.
 - Patch releases do not change public API. `internal/` is not covered by any compatibility promise.
 - Archival decisions are recorded as ADRs in [docs/decisions](docs/decisions/).

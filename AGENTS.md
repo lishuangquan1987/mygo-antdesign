@@ -5,7 +5,7 @@
 
 ## 1. 项目是什么
 
-`github.com/lishuangquan1987/mygo-antdesign` 是 [MyGo](https://github.com/egoist/mygo) 原生 UI（`package ui`）的 **Ant Design 风格控件库**。视觉与交互规范**对齐 antd v6.7.2**：改视觉/交互前先核对 antd 6.7.2 的实际行为（一致性审核台账见 `docs/design/11-antd-audit.md`）。目标：
+`github.com/lishuangquan1987/mygo-antdesign` 是 [MyGo](https://github.com/egoist/mygo) 原生 UI（`package ui`）的 **Ant Design 风格控件库**（v1.x 维护线；v2.x 主线在 `next/v2` → `main`，模块路径 `.../v2`。Go 只允许 v2+ 带 `/vN` 主版本后缀，因此 v1.x 的路径是无后缀的 `.../ant`，没有 `.../v1/ant`）。视觉与交互规范**对齐 antd v6.7.2**：改视觉/交互前先核对 antd 6.7.2 的实际行为（一致性审核台账见 `docs/design/11-antd-audit.md`）。目标：
 
 1. 为 MyGo 原生控件提供 Ant Design 视觉与交互（换肤）。
 2. 用 MyGo 的 Base / Element 补齐 antd 有而 mygo 无的控件。
@@ -13,7 +13,7 @@
 4. 提供标准与紧凑两套密度（上位机 / IDE 场景）。
 5. 每个控件配可运行示例（不同主题/尺寸/密度/状态），由 Gallery 展示。
 
-当前状态：**v1.0.0 已就绪（API 已冻结、待打 tag；审核与改名台账见 `docs/design/14-api-review-1.0.md`，版本基线决策见 `docs/decisions/0003`）**——`ant`（唯一包，控件 / 主题 / 缺口控件 / 图标的实现都在其中）、`samples/`、`gallery/` 均已落地（139 个控件构造函数、14 个示例分组 / 353 个示例片段）。**1.0 后导出 API 只增不删**：新增控件同样遵守 2.3 的冻结公约与 R1–R9，破坏性变更只在主版本发生。先读 `AGENTS.md` 本文件、`docs/design/06-development-plan.md`（含 WBS 状态与进度章节）与现有控件实现风格再动手；文档中的「状态」列必须与代码一致，不要写成已完成。
+当前状态：**v1.x 维护线最新为 v1.0.1（API 自 1.0 冻结；审核与改名台账见 `docs/design/14-api-review-1.0.md`，版本基线决策见 `docs/decisions/0003`）**——`ant`（唯一包，控件 / 主题 / 缺口控件 / 图标的实现都在其中）、`samples/`、`gallery/` 均已落地（139 个控件构造函数、14 个示例分组 / 353 个示例片段）。v2.x（MyGo v1.x 保留模式 + 信号，模块路径 `.../v2`）在 `next/v2` 开发、合并后成为 `main` 主线；本分支为 `release/v1` 维护线。**1.0 后导出 API 只增不删**：新增控件同样遵守 2.3 的冻结公约与 R1–R9，破坏性变更只在主版本发生。先读 `AGENTS.md` 本文件、`docs/design/06-development-plan.md`（含 WBS 状态与进度章节）与现有控件实现风格再动手；文档中的「状态」列必须与代码一致，不要写成已完成。
 
 ## 2. 必须遵守的硬规则
 

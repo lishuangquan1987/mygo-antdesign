@@ -5,7 +5,8 @@
 
 > 基于 [01 可行性分析](01-feasibility.md)、[02 控件映射](02-widget-mapping.md)、[03 缺口控件](03-gap-widgets.md)、[04 主题系统](04-theme-system.md)、[05 紧凑密度](05-compact-density.md) 的落地计划。
 >
-> 本文的「状态列」与代码同步，核对日期 **2026-12-16**；当前基线 MyGo **v0.11.1**、Go **1.27.3**。
+> 本文的「状态列」与代码同步，核对日期 **2026-12-17**；v1.x 维护线基线 MyGo **v0.11.1**、Go **1.27.3**、
+> 模块路径 `github.com/lishuangquan1987/mygo-antdesign`（v1 不带主版本后缀；v2.x 在 `next/v2` → `main`，模块路径 `/v2`）。
 
 ## 1. 计划总览
 

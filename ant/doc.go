@@ -2,14 +2,15 @@
 // 也是整套库唯一的包：目录名与包名一致，一次 import 即可拿到控件、主题、缺口控件与图标。
 //
 //	import (
+//	    s "github.com/egoist/mygo/style"
 //	    "github.com/egoist/mygo/ui"
 //	    "github.com/lishuangquan1987/mygo-antdesign/v2/ant"
 //	)
 //
-//	ant.Apply(ant.Light(ant.WithPrimary(ui.Hex("#1677ff")))) // 主题
+//	ant.Apply(ant.Light(ant.WithPrimary(s.Hex("#1677ff")))) // 主题
 //	ant.Button("主要按钮", ant.Primary(), ant.OnClick(func() { ... }))
-//	ant.Tree(nodes, ant.TreeDefaultExpand())                 // 缺口控件
-//	ant.Icon(ant.Close, ant.IconColor(ui.Hex("#1677ff")))    // 图标
+//	ant.Tree(nodes, ant.TreeDefaultExpand())                // 缺口控件
+//	ant.Icon(ant.Close, ant.IconColor(s.Hex("#1677ff")))    // 图标
 //
 // 本包在 MyGo 的 Theme / Base 之上做「外观与交互」的一层：一套 Token（AntToken → ui.Theme）
 // 驱动全部控件，支持运行时切换亮/暗、品牌色与标准/紧凑双密度。文件按职责分组：
@@ -21,12 +22,12 @@
 //   - 状态样式与度量等包内 helper：variant.go 以及 internal/ 下的共享函数
 //
 // 约定：
-//   - 必要状态（&value、label、columns）走位置参数，最多 3 个；可选外观/行为走 Option
+//   - 必要状态（`*ui.Signal[T]` / `*ui.Set[K]`、label、columns）走位置参数，最多 3 个；可选外观/行为走 Option
 //     （Primary()、OnClick(func() { ... })、Disabled(true)…），与 antd 的 props 一一对应。
 //   - 同一语义的选项在所有输入类 / 选择类 / 按钮控件上同名可用（Size / Disabled /
 //     Loading / OnChange / Placeholder / AllowClear / AriaLabel / Invalid 共用一个
 //     ControlOption）；控件专属选项带控件前缀（ModalOkText / TextAreaRows / TableOnSort）。
-//   - nil 契约：选项为 nil 时一律跳过；状态指针（&value / &open / &selected）不可为 nil，
+//   - nil 契约：选项为 nil 时一律跳过；状态信号（*ui.Signal / *ui.Set）不可为 nil，
 //     传 nil 会在构建时 panic（与 MyGo 原生一致）。
 //   - 样式铁律：颜色只读 c.Theme()（或 variant.go 的集中映射），间距只用 t.Space / t.Rem；
 //     违规由 go run ./internal/check 在 CI 中报错。
@@ -38,8 +39,8 @@
 //   - 数据驱动条目的字段也跟随 antd：标题按控件分别叫 Title（面包屑 / 步骤）、
 //     Label（页签 / 菜单）、Header（折叠面板）；树 / 表格行的标识叫 Key，回调参数叫 id。
 //   - 构造函数返回 ui.Element，但部分控件（PasswordInput / SearchInput / SelectMulti /
-//     Cascader / TreeSelect / SwitchWithLabel 等）返回的是包裹容器：链式的 FillWidth /
-//     Width 作用于整体，Focus 等不会落到内部的输入框上。
+//     Cascader / TreeSelect / SwitchWithLabel 等）返回的是包裹容器：`.Style(...)`（如
+//     `s.Width(s.Fill)`）作用于整体，Focus 等不会落到内部的输入框上。
 //   - 枚举常量默认带类型前缀（StatusError / TriggerClick / TextKindDanger），例外是
 //     SizeKind（Small / Middle / Large）、Density（Comfortable / Compact）与 TitleLevel
 //     （H1–H5）；SizeKind / TextKind 的零值即默认档。

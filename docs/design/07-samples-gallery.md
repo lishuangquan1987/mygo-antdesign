@@ -37,14 +37,16 @@ WPF 的 Material Design 示例程序之所以经典，是因为它做到了三�
 type Sample struct {
 	Title       string
 	Description string
-	Code        string                // 由 go:embed + // sample: 标记提取
-	View        func(c *ui.Context)   // 实时预览（无返回值，直接构建控件）
+	Code        string // 由 go:embed + // sample: 标记提取
+	View        func() // 实时预览（v2：无参数，由 Gallery 在主题子树内一次性构建）
+	Fill        bool   // 布局型示例撑满可用区域而非居中
+	Page        string // 目标控件页名；留空沿用所属分组
 }
 
 // WidgetDemo 一个控件的示例集合（或一组控件的示例分组）。
 type WidgetDemo struct {
 	Name     string   // "Button"
-	Package  string   // "widgets" | "extra"
+	Package  string   // 统一入口包名 "ant"
 	Category Category // CatGeneral / CatLayout / CatNav / CatInput / CatDisplay / CatFeedback / CatOther（对齐 antd 官网 7 大类）
 	Summary  string
 	Samples  []Sample
@@ -55,7 +57,7 @@ func Register(d WidgetDemo)
 func All() []WidgetDemo
 ```
 
-> 与早期草案的差异：`View` 不返回 `ui.Element`（即时模式直接构建）；`WidgetDemo` 没有 `Variants` 字段；注册是 `gallery/main.go` 里显式调用 `samples.Register(button.Demo())`，不是每个控件包 `init()` 自动注册。`Category` 已在数据里定义，但 Gallery 侧栏目前是扁平列表，尚未按分类分组。
+> 与早期草案的差异：`View` 为 `func()`（v2 保留模式下由 Gallery 在主题子树内一次性构建）；`WidgetDemo` 没有 `Variants` 字段；注册由 `gallery/main.go` 通过 `samples/alldemos` 显式调用 `Register`，不是每个控件包 `init()` 自动注册。`Category` 决定 Gallery 侧栏的分类分组。
 
 ## 4. 示例覆盖矩阵（Sample DoD）与现状
 
@@ -200,7 +202,7 @@ func Demo() samples.WidgetDemo {
 }
 
 // sample:basic
-func Basic(c *ui.Context) { /* 真实可编译示例 */ }
+func Basic() { /* 真实可编译示例 */ }
 // /sample
 ```
 

@@ -150,7 +150,7 @@ func Button(c *ui.Context, label string, opts ...ButtonOption) ui.Element {
 
 要点（与 `AGENTS.md` 2.1 一致）：
 
-1. **禁止字面颜色**：所有颜色经 `t` 取，不写 `ui.Hex("#...")`（`internal/check` 会失败）。
+1. **禁止字面颜色**：所有颜色经 `t` 取，不写 `style.Hex("#...")`（`internal/check` 会失败）。
 2. **禁止字面间距**：所有 `Padding` / `Gap` / `Margin` / `Size` / `Width` / `Height` 经 `t.Space(n)` / `t.Rem(n)`（0 与 1px 描边豁免）。
 3. **状态集中映射**：hover / pressed / disabled 在 `ant/variant.go` 统一派生，不在每个控件里各写分支。
 4. **签名贴近原生**：`ant.Button(c, "保存", ant.Primary())`，降低迁移成本；有状态值仍用 `*T`。

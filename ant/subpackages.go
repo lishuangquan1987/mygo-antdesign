@@ -133,7 +133,7 @@ func RichTextEditor(doc *RichTextDocument, options ...RichTextEditorOptions) ui.
 // OpenVideo 从文件打开视频（MyGo ui/video），交给 ant.Video 显示：
 //
 //	player, err := ant.OpenVideo("waves.mp4")
-//	ant.Video(player).FillWidth()
+//	ant.Video(player).Style(s.Width(s.Fill))
 func OpenVideo(path string) (*ui.VideoPlayer, error) {
 	return video.Open(path)
 }

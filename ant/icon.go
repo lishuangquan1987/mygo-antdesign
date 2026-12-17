@@ -38,7 +38,7 @@ func parseSVG(svgData string) (*ui.SVG, bool) {
 //
 //	Icon(Search)                      // 16 DIP，跟随文本色
 //	Icon(Search, IconSizeDIP(20))     // 指定尺寸
-//	Icon(Search, IconColor(ui.Hex("#1677ff"))) // 指定色
+//	Icon(Search, IconColor(s.Hex("#1677ff"))) // 指定色
 func Icon(svgData string, opts ...IconOption) ui.Element {
 	cfg := &iconConfig{}
 	for _, o := range opts {

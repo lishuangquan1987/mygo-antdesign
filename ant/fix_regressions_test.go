@@ -90,6 +90,130 @@ func TestPopconfirmPreservesTriggerOnClick(t *testing.T) {
 	}
 }
 
+// TestPopconfirmDragOutDoesNotToggle 在触发器上按下后拖到外部释放不算点击，
+// 不应打开气泡（与 MyGo 的点击命中语义一致）。
+func TestPopconfirmDragOutDoesNotToggle(t *testing.T) {
+	view := func() {
+		Apply(Light())
+		Popconfirm("确认删除？", func() ui.Element { return Button("删除") })
+	}
+	tt := ui.NewTester(view, 480, 260)
+	tt.Frame()
+	rect, ok := tt.Find("删除")
+	if !ok {
+		t.Fatal("未找到触发器")
+	}
+	tt.PressButton(rect.Center(), 0, 1)
+	tt.Frame()
+	tt.MoveTo(ui.Point{X: 450, Y: 240})
+	tt.Frame()
+	tt.ReleaseButton(ui.Point{X: 450, Y: 240}, 0)
+	tt.Frame()
+	if tt.HasText("确认删除？") {
+		t.Error("拖出触发器后释放不应打开 Popconfirm")
+	}
+}
+
+// TestPopconfirmKeyboardToggles 触发器聚焦时按 Enter / Space 切换气泡，
+// 且调用方 OnClick 仍触发一次。
+func TestPopconfirmKeyboardToggles(t *testing.T) {
+	for _, key := range []ui.Key{ui.KeyEnter, ui.KeySpace} {
+		clicks := 0
+		view := func() {
+			Apply(Light())
+			Popconfirm("确认删除？", func() ui.Element {
+				return Button("删除", OnClick(func() { clicks++ }))
+			})
+		}
+		tt := ui.NewTester(view, 480, 260)
+		tt.Frame()
+		if err := tt.Focus("删除"); err != nil {
+			t.Fatalf("聚焦触发器失败: %v", err)
+		}
+		tt.Frame()
+		tt.Key(0, key)
+		tt.Frame()
+		if !tt.HasText("确认删除？") {
+			t.Fatalf("按 %v 后 Popconfirm 应打开", key)
+		}
+		if clicks != 1 {
+			t.Errorf("按 %v 后调用方 OnClick 触发 %d 次, want 1", key, clicks)
+		}
+		tt.Key(0, key)
+		tt.Frame()
+		if tt.HasText("确认删除？") {
+			t.Errorf("再次按 %v 后 Popconfirm 应关闭", key)
+		}
+	}
+}
+
+// TestRatingClickSelectsAndDisabledIgnored 鼠标点击星标设置/清零评分，禁用时不响应。
+func TestRatingClickSelectsAndDisabledIgnored(t *testing.T) {
+	score := ui.NewSignal(0)
+	view := func() {
+		Apply(Light())
+		Rating(score)
+	}
+	tt := ui.NewTester(view, 360, 120)
+	tt.Frame()
+	rect, ok := tt.Find(loc().RatingLabel)
+	if !ok {
+		t.Fatal("未找到评分行")
+	}
+	// 标准密度：每颗星 20 宽、间距 8，第 i 颗中心 = X + 10 + 28*i。
+	starCenter := func(i int) ui.Point {
+		return ui.Point{X: rect.X + 10 + float32(i)*28, Y: rect.Y + rect.H/2}
+	}
+	tt.ClickAt(starCenter(2))
+	tt.Frame()
+	if score.Peek() != 3 {
+		t.Fatalf("点击第三颗星后 = %d, want 3", score.Peek())
+	}
+	tt.ClickAt(starCenter(2))
+	tt.Frame()
+	if score.Peek() != 0 {
+		t.Fatalf("再次点击同一颗星后 = %d, want 0", score.Peek())
+	}
+
+	disabledScore := ui.NewSignal(0)
+	view2 := func() {
+		Apply(Light())
+		Rating(disabledScore, Disabled(true))
+	}
+	tt2 := ui.NewTester(view2, 360, 120)
+	tt2.Frame()
+	rect2, ok := tt2.Find(loc().RatingLabel)
+	if !ok {
+		t.Fatal("未找到禁用评分行")
+	}
+	tt2.ClickAt(ui.Point{X: rect2.X + 10, Y: rect2.Y + rect2.H/2})
+	tt2.Frame()
+	if disabledScore.Peek() != 0 {
+		t.Errorf("禁用评分点击后 = %d, want 0", disabledScore.Peek())
+	}
+}
+
+// TestTableOnlySortableHeaderIsButton 不可排序列的表头不进入 Tab 顺序；
+// 可排序列仍可键盘聚焦并 Enter 触发排序。
+func TestTableOnlySortableHeaderIsButton(t *testing.T) {
+	cols := []TableColumn{{Title: "姓名"}, {Title: "年龄", Sortable: true}}
+	rows := [][]string{{"张三", "20"}}
+	sorted := ""
+	view := func() {
+		Apply(Light())
+		Table(cols, rows, TableOnSort(func(id string, _ bool) { sorted = id }))
+	}
+	tt := ui.NewTester(view, 640, 240)
+	tt.Frame()
+	tt.Key(0, ui.KeyTab)
+	tt.Frame()
+	tt.Key(0, ui.KeyEnter)
+	tt.Frame()
+	if sorted != "年龄" {
+		t.Errorf("第一个 Tab 焦点应为可排序表头「年龄」，Enter 后排序回调 id=%q", sorted)
+	}
+}
+
 // TestPickerDisabledNotDoubleDimmed 禁用日期框只按 antd 禁用色绘制，不再叠加 50% 淡化。
 func TestPickerDisabledNotDoubleDimmed(t *testing.T) {
 	th := Light().toTheme()

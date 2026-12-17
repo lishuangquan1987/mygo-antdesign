@@ -105,7 +105,7 @@ mygo-antdesign/
 ```
 
 **依赖规则**：其他模块只能导入 `ant`；`ant` 只依赖 `internal/` 与 MyGo `ui`，`internal/` 不得依赖 `ant`；
-禁止跨控件硬编码颜色 / 间距；`gallery/` 是演示应用，允许少量展示用 `ui.Hex`（不在静态检查范围）。
+禁止跨控件硬编码颜色 / 间距；`gallery/` 是演示应用，允许少量展示用 `style.Hex`（不在静态检查范围）。
 
 ## 4. 统一开发规范（所有任务必须遵守）
 
@@ -120,7 +120,7 @@ ant.Table(columns, rows, ant.TableSelection(sel), ant.TableOnSort(app.sort))
 ant.Pagination(app.page, app.total, ant.PaginationOnChange(app.load))
 ant.Steps(app.step, []ant.StepItem{ant.Step("填写"), ant.Step("确认"), ant.Step("完成")})
 ant.Cascader(app.path, nodes, ant.OnChange(func() { app.apply(app.path) }))
-ant.Apply(ant.Light(ant.WithPrimary(ui.Hex("#1677ff")), ant.WithDensity(ant.Compact)))
+ant.Apply(ant.Light(ant.WithPrimary(style.Hex("#1677ff")), ant.WithDensity(ant.Compact)))
 ```
 
 - 控件返回 `ui.Element`，与 MyGo 组合方式一致。
@@ -259,7 +259,7 @@ W13-18 M4 缺口控件 + 缺口示例 + 图标 + 文档嵌图 + 发布
 ## 8. 测试策略
 
 1. **单元测试**：每个控件文件对应 `_test.go`，覆盖变体渲染、点击/键入、禁用、主题与密度组合。
-2. **静态一致性检查**：`go run ./internal/check` 扫描 `widgets/`、`extra/`，禁止裸 `ui.Hex/RGB/RGBA/Oklch` 与裸间距字面量（0 与 1px 豁免）。
+2. **静态一致性检查**：`go run ./internal/check` 扫描 `widgets/`、`extra/`，禁止裸 `style.Hex` / `style.RGB` / `style.RGBA` / `style.Oklch` 与裸间距字面量（0 与 1px 豁免）。
 3. **视觉回归**：`gallery` 包用 `ui.NewTester` 渲染 **3 种组合**（亮标准、暗标准、亮紧凑），与 `samples/testdata/golden/gallery-*.png` 逐字节比对；另有 **逐示例基线**（`samples/testdata/golden/controls/`，4 组合亮/暗 × 标准/紧凑）由 `TestControlScreenshots` 比对。基线均带平台清单（`manifest.json`），跨平台只渲染不比对（字体栈不同），详见 [07 §8](07-samples-gallery.md#8-截图生成与文档联动实际)。
 4. **交互测试**：`TestGalleryInteractions` / `TestGallerySampleInteraction` 验证切换与点击反馈；控件级 `_test.go` 覆盖点击/键入/禁用/加载态。
 5. **CI 门禁**：`gofmt` + `go vet` + `go test ./...` + 静态检查全部通过才允许合并。
@@ -331,7 +331,7 @@ WBS A–F 全部完成（见 §11），v0.3.0 已发布。以下为后续可选�
 ### 11.4 关键实现决策（实现期新增）
 
 - 包名 `ant`（目录 `ant/`，目录与包名一致）；示例目录 `samples/<分组>`，包名 `sample`。
-- MyGo v0.10.0 无 `OnClick`：`ant.OnClick` 用 `ui.Local` 上升沿实现，一次点击只触发一次。
+- （v1 实现期记录）MyGo v0.10.0 无 `OnClick`：`ant.OnClick` 用 `ui.Local` 上升沿实现，一次点击只触发一次；v2 已改为直接使用 MyGo 1.0 的 `Element.OnClick`。
 - `Wrap()` 无参（与早期设计文档 `Wrap(true)` 不同）。
 - 品牌色与系统偏好冲突：`Apply` 默认不跟随系统强调色（ADR 0002）。
 - `Changed()` / `Focused()` / `Submitted()` 必须查询内层原语元素（容器不可聚焦，Button 除外）。

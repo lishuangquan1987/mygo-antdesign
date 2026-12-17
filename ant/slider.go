@@ -393,6 +393,7 @@ func Rating(value *ui.Signal[int], opts ...ControlOption) ui.Element {
 			idx := i
 			star := ui.Box().Style(
 				s.Width(size), s.Height(size), s.Align(s.Center), s.Justify(s.Center),
+				s.NoShrink(true), // 与原 ButtonBase 一致：窄容器下星星不被压缩
 				s.Scale(func() float32 {
 					if !cfg.disabled && hover.Get() == idx {
 						return 1.1 // 悬停预览并放大 1.1

@@ -17,8 +17,8 @@ import (
 //	ant.Apply(ant.Light(ant.WithPrimary(...)))
 //	// ... 之后构建的控件全部拿到 antd 主题
 //
-// 默认不跟随桌面强调色与无障碍偏好；需要时给 token 加
-// WithFollowSystem()（见 ADR 0002）。
+// 默认不跟随桌面强调色与无障碍偏好；需要时创建 token 时传入
+// WithFollowSystem()（例如 ant.Light(ant.WithFollowSystem())，见 ADR 0002）。
 func Apply(t *AntToken) {
 	c := ui.Current()
 	c.SetTheme(t.build())

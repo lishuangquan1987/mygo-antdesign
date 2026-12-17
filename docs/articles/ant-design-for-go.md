@@ -30,7 +30,7 @@ v2 基于 MyGo 1.0 的保留模式：视图只执行一次，状态放在 `View`
 
 ```go
 func View() {
-    ant.Apply(ant.Light(ant.WithPrimary(ui.Hex("#1677ff"))))
+    ant.Apply(ant.Light(ant.WithPrimary(s.Hex("#1677ff"))))
 
     ant.Button("保存", ant.Primary(), ant.OnClick(app.save))
     ant.TextInput(app.name, ant.Placeholder("项目名称"))
@@ -44,7 +44,7 @@ func View() {
 
 ### 1. 颜色与间距只有一个来源
 
-控件里禁止出现 `ui.Hex("#1677ff")`、`Padding(12)`。所有颜色来自 `c.Theme()`，所有间距走 `t.Space(n)` / `t.Rem(n)`。这不是洁癖：只要有一个控件写死颜色，切换暗色主题时它就会「漏网」，而漏网往往出现在最不容易注意的禁用态、空状态。
+控件里禁止出现 `style.Hex("#1677ff")`、`Padding(12)`。所有颜色来自 `c.Theme()`，所有间距走 `t.Space(n)` / `t.Rem(n)`。这不是洁癖：只要有一个控件写死颜色，切换暗色主题时它就会「漏网」，而漏网往往出现在最不容易注意的禁用态、空状态。
 
 为了不靠自觉，我把这条做成了静态门禁：
 
@@ -114,6 +114,7 @@ go get github.com/lishuangquan1987/mygo-antdesign/v2/ant@latest
 package main
 
 import (
+	"github.com/egoist/mygo"
 	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 
@@ -146,7 +147,17 @@ func main() {
 		name:  ui.NewSignal(""),
 		saved: ui.NewSignal(""),
 	}
-	// 创建窗口并挂载 ui.View(app.View)
+	mygo.App.WhenReady(func() {
+		mygo.NewWindow(mygo.WindowOptions{
+			Title:   "mygo-antdesign demo",
+			Width:   640,
+			Height:  400,
+			Content: ui.View(app.View),
+		})
+	})
+	if err := mygo.App.Run(); err != nil {
+		panic(err)
+	}
 }
 ```
 

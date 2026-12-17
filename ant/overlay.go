@@ -170,7 +170,11 @@ func Popconfirm(message string, trigger func() ui.Element,
 		case ui.PointerRelease:
 			if pressed {
 				pressed = false
-				open.Set(!open.Peek())
+				// 与 MyGo 的点击语义一致：按下后拖出触发器再释放不算点击，
+				// 不切换气泡（系统取消走 PointerCancel 分支）。
+				if trig.Bounds().Contains(ev.Window) {
+					open.Set(!open.Peek())
+				}
 			}
 		case ui.PointerCancel:
 			pressed = false

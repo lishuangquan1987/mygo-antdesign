@@ -150,7 +150,7 @@ ant.Sub(t *AntToken) ui.Element        // 内部 ui.Themed(t.build())
 | 场景 | 机制 | 效果 |
 | --- | --- | --- |
 | **全局换主题** | 用户操作 → 更新 app 状态 → `ant.Apply(next)` + 重建视图（v2 见下） | `c.SetTheme` 让使用 `s.Palette` 动态 token 的样式立即跟随；ant 控件自身的度量/派生色在构建期求值，需由 app 重建视图（v2 保留模式，视图只运行一次） |
-| **切换品牌色** | `WithPrimary(ui.Hex("#7c3aed"))` 重新生成色阶 → `Apply` | 主按钮、选中态、焦点环同步变色 |
+| **切换品牌色** | `WithPrimary(style.Hex("#7c3aed"))` 重新生成色阶 → `Apply` | 主按钮、选中态、焦点环同步变色 |
 | **切换密度** | `WithDensity(ant.Compact)` → `Apply` | `Spacing` / `Radius` / `FontSize` 变化，全部控件 padding/gap/行高同步 |
 | **单个子树换主题** | `ant.Sub(t)`（内部 `ui.Themed`） | 只影响该子树，弹层/菜单/Tooltip 同样跟随；可做亮暗并排预览 |
 | **跟随系统强调色/高对比/文字缩放** | ✅ `ant.WithFollowSystem()` | 默认关闭以保证 antd 品牌色忠实；开启后 `Apply`/`Sub` 叠加 `c.Preferences()` |
@@ -200,7 +200,7 @@ make tokens-check    # 校验仓库里的 tokens/ 是否与预设一致（CI 门
 ## 一致性校验（防回归）
 
 1. **单测**：`ant/theme_test.go` 验证 Token→Theme 各字段映射、密度数值与 `Apply`/`Sub` 行为。
-2. **静态检查**：`go run ./internal/check` 扫描 `ant/`、`ant/` 的非测试代码，禁止裸 `ui.Hex` / `ui.RGB` / `ui.RGBA` / `ui.Oklch` 与裸间距字面量（0 与 1px 描边豁免）；`ant/`、`ant/`、测试文件不扫描。
+2. **静态检查**：`go run ./internal/check` 扫描 `ant/`、`ant/` 的非测试代码，禁止裸 `style.Hex` / `style.RGB` / `style.RGBA` / `style.Oklch` 与裸间距字面量（0 与 1px 描边豁免）；`ant/`、`ant/`、测试文件不扫描。
 3. **视觉回归**：`gallery` 包用 `ui.NewTester` 无窗口渲染 3 种组合（亮/暗标准 + 亮紧凑），与 `samples/testdata/golden/gallery-*.png` 逐字节比对；并排对比含加载动画，由交互测试覆盖。
 4. **切换测试**：`TestGalleryInteractions` 运行时切换主题/密度，断言无 panic、示例区不丢失。
 5. **Token 导出**：`tokens/` 与四套预设逐字段一致，`make tokens-check`（CI 步骤 + `tools/tokens` 单测）守卫，防止主题改了而导出文件过期。

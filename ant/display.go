@@ -124,7 +124,7 @@ type tagConfig struct {
 // 关闭图标为白色。语义色用 TagSuccess / TagPrimary 等，色板预设色（antd 的
 // color="purple"）用 TagPreset，两者都是「淡底 + 深字 + 淡描边」：
 //
-//	ant.Tag("自定义", ant.TagColor(ui.Hex("#87d068")))
+//	ant.Tag("自定义", ant.TagColor(s.Hex("#87d068")))
 func TagColor(col style.Color) TagOption {
 	return func(c *tagConfig) { c.custom = &col; c.preset = nil }
 }
@@ -273,7 +273,7 @@ func badgeWidth(t *ui.Theme, text string, h float32) float32 {
 // 为危险色，可用 BadgeColor 覆盖（如「在线」用成功色）：
 //
 //	ant.BadgeDot(func() { ant.Avatar("李") })
-//	ant.BadgeDot(func() { ant.Avatar("李") }, ant.BadgeColor(ui.Hex("#52c41a")))
+//	ant.BadgeDot(func() { ant.Avatar("李") }, ant.BadgeColor(s.Hex("#52c41a")))
 func BadgeDot(fn func(), opts ...BadgeOption) ui.Element {
 	c := ui.Current()
 	cfg := &badgeConfig{}

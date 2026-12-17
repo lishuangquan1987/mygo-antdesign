@@ -31,7 +31,6 @@ var coverageCtorAllowlist = map[string]string{
 
 var coverageOptionAllowlist = map[string]string{
 	"MarkdownLinkMenu": "需要 ui.Menu 构建 API；主路径由 MarkdownOnLink 示例覆盖",
-	"TreeExpanded":     "v2 新增选项（*ui.Set[string] 受控展开集合），samples/gallery 尚无调用；已有 TreeDefaultExpand / TreeAllExpanded 覆盖展开语义，受控展开示例待补（lead 跟进）",
 }
 
 type apiKind int

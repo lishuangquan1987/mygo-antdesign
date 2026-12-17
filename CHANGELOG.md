@@ -21,6 +21,9 @@
 
 ### 修复（v2 收尾）
 
+- **Gallery 示例覆盖补齐**：`Tree` 页新增「受控展开集合」示例（`TreeExpanded` 绑定
+  `ui.Set[string]`，按钮增删分支并显示已展开数量），覆盖守卫唯一待补白名单清零；
+  示例片段 353 → 354、逐示例基线 1412 → 1416（4 张新基线）。
 - **`FormItem` 校验错误描边实时跟随**：配合 `FormItemValue` / `FormItemRules` /
   `FormItemDepends` 时，子控件（TextInput / TextArea / NumberInput / Select /
   SelectMulti / Cascader / TreeSelect / DatePicker / ColorPicker / 大文本缓冲输入）

@@ -308,6 +308,13 @@ func Demo() samples.WidgetDemo {
 				View:        TransferDisabledDemo,
 				Page:        "Transfer",
 			},
+			{
+				Title:       "受控展开集合",
+				Description: "TreeExpanded 把逐节点展开状态交给调用方的 ui.Set[string]：按钮增删分支，用户点击分支也会写回集合。",
+				Code:        samples.Extract(demoSrc, "treeexpanded"),
+				View:        TreeExpandedDemo,
+				Page:        "Tree",
+			},
 		},
 	}
 }
@@ -1073,6 +1080,42 @@ func CarouselCurrentDemo() {
 		})
 		ant.Carousel(pages, ant.CarouselCurrent(cur), ant.CarouselHeight(16),
 			ant.CarouselOnChange(func(i int) { ant.Message(fmt.Sprintf("切到第 %d 页", i+1)) }))
+	})
+}
+
+// /sample
+
+// sample:treeexpanded
+func TreeExpandedDemo() {
+	c := ui.Current()
+	t := ui.Untrack(c.Theme)
+	col := ui.Column().Style(s.Width(s.Fill), s.Gap(t.Space(3)))
+	expanded := ui.NewSet("rd")
+	col.Children(func() {
+		row := ui.Row().Style(s.Gap(t.Space(2)), s.Align(s.Center))
+		row.Children(func() {
+			ant.Button("展开前端组", ant.OnClick(func() {
+				expanded.Add("rd")
+				expanded.Add("fe")
+			}))
+			ant.Button("折叠全部", ant.OnClick(func() { expanded.Clear() }))
+		})
+		ant.Tree([]ant.TreeNode{
+			{Label: "研发中心", Key: "rd", Children: []ant.TreeNode{
+				{Label: "前端组", Key: "fe", Children: []ant.TreeNode{
+					{Label: "组件库", Key: "ui"},
+					{Label: "状态管理", Key: "store"},
+				}},
+				{Label: "后端组", Key: "be"},
+			}},
+			{Label: "产品部", Key: "pm", Children: []ant.TreeNode{
+				{Label: "设计组", Key: "design"},
+			}},
+			{Label: "go.mod", Key: "gomod"},
+		}, ant.TreeExpanded(expanded))
+		ui.Dynamic(func() {
+			ant.Tag(fmt.Sprintf("已展开分支：%d", expanded.Len()), ant.TagPrimary())
+		})
 	})
 }
 

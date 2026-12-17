@@ -44,6 +44,9 @@
   - `samples/native` 的返回 / 前进示例改为信号绑定读取 `rt.Location()`，点击后位置
     文本实时更新（此前只读一次）。
   - CI 与 `make mygo-vet` 增加 `mygo vet .` 门禁。
+- **CI 单元测试任务安装中文字体**：`gallery` 的窄屏工具条 / 输入框文字墨迹断言依赖
+  中文字体度量，Ubuntu runner 默认缺少 `fonts-noto-cjk`，导致 `TestNarrowToolsCompact`
+  与 `TestPageSwitchKeepsInputTextInFrame` 失败；与视觉回归任务统一安装。
 
 ## [2.0.0-rc.1] - 2026-12-17
 

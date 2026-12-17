@@ -36,6 +36,14 @@ jobs:
       - name: 下载依赖
         run: go mod download
 
+      # 无 CJK 字体时中文渲染成方块（甚至不绘制），Gallery 中依赖文字度量 /
+      # 文字墨迹的断言会失配；与 visual 任务保持一致。
+      - name: 安装中文字体（Linux）
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends fonts-noto-cjk
+
       - name: gofmt 检查
         run: |
           set -euo pipefail

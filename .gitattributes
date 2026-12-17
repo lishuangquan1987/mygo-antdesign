@@ -20,3 +20,6 @@ Makefile    text eol=lf
 *.zip       binary
 *.gz        binary
 *.exe       binary
+
+# Go 模块 zip 校验不允许路径含全角字符：golden 截图不随模块分发（不影响 git clone 与测试）
+samples/testdata export-ignore

@@ -34,6 +34,7 @@ Go 的 v1 不带主版本后缀）与 `github.com/lishuangquan1987/mygo-antdesig
 | v0.7.x | ✅ 已发布（v0.7.1） | 单一入口包 `ant`（实现全部并入 `ant/`）、apidiff 导出面守卫、包管理器分发、在线预览首屏优化 |
 | v1.0.0 | ✅ 已发布（2026-12-16） | API 定稿：多轮逐控件审核与改名（`docs/design/13`、`14`）、1.0 冻结公约并入 AGENTS.md 2.3、Gallery 逐页审查对齐 antd 6.7.2、文档与示例同步、基于 MyGo v0.11.1 冻结（ADR 0003） |
 | v1.0.1 | ✅ 已发布（2026-12-16） | 维护线补丁：Markdown 示例基线稳定化、清理 148 个孤儿基线、文档计数与版本口径对齐 |
+| v1.0.2 | ✅ 已打 tag（tag-only，不建 Release） | 维护线补丁：截图基线改 ASCII 文件名修复模块代理打包、跨平台视觉容差 |
 | v2.0.0-rc.1 | ✅ 已合并 `main` 并打预发布 tag（正式版 `v2.0.0` 待 MyGo v1.0.0 发布后升级依赖再打） | 迁移到 MyGo v1.x 保留模式 + 信号（官方 `mygo migrate-ui` 工具），模块路径 `/v2`；`ant` 全量 API/测试、samples、Gallery、docs/tutorial 迁移，README 双线说明，v2 基线重生成（见 [15](15-v2-migration.md)、[ADR 0004](../decisions/0004-v2-dual-track-mygo-1.md)） |
 
 ### 1.2 范围边界
@@ -227,7 +228,7 @@ ant.Apply(ant.Light(ant.WithPrimary(style.Hex("#1677ff")), ant.WithDensity(ant.C
 | F3 | 代码视图（真实源码 + 只读展示） | 2 | ✅ | `ui/editor` 只读代码视图（语法高亮 + 行号）+ 复制代码按钮 |
 | F4 | 示例注册表 + 分类 | 1 | ✅ | `samples/registry.go` |
 | F5 | `go:embed` 片段提取 | 2 | ✅ | `samples/extract.go` |
-| F6 | 截图生成与回归 | 3 | ✅ | 3 张 Gallery 级 + 1144 张逐示例基线（4 组合）；README 嵌图自动化（`TestWriteDocsScreenshots`） |
+| F6 | 截图生成与回归 | 3 | ✅ | 4 张 Gallery 级 + 1444 张逐示例基线（361 示例 × 4 组合）；README 嵌图自动化（`TestWriteDocsScreenshots`） |
 | | **小计** | **14** | | |
 
 **总计估算：约 121 人日**（立项估算；示例编写约 21 人日摊入各控件）。单人约 6 个月，2 人并行约 3.5 个月。
@@ -239,9 +240,9 @@ ant.Apply(ant.Light(ant.WithPrimary(style.Hex("#1677ff")), ant.WithDensity(ant.C
 | **M0 基建** | W1 | A1–A8 | ✅ | 仓库、CI、主题层、Gallery 可渲染 |
 | **M1 主题闭环** | W2–W5 | A + B1–B6 + F1–F5 | ✅ | Button/录入/选择/日期与 11 组示例卡片；主题/密度/品牌色可切换 |
 | **M2 常用控件** | W6–W10 | B7–B12 | ✅ | v0.3 补齐 Form/Collapse/Tooltip/Sidebar/Drawer/List 等 |
-| **M3 密度适配** | W11–W12 | 全控件紧凑审计 + F2/F6 + E3 | ✅ | 3 组合基线 + IDE 风格示例 + 密度并排对比 |
+| **M3 密度适配** | W11–W12 | 全控件紧凑审计 + F2/F6 + E3 | ✅ | 4 组合基线 + IDE 风格示例 + 密度并排对比 |
 | **M4 缺口与发布** | W13–W18 | C 全部 + D + E4 | ✅ | 缺口控件、Gallery/IDE 示例、CHANGELOG 与三个 tag 全部完成 |
-| **M5 1.0 定稿** | W19– | 三轮 API 审核 + 文档 / Gallery 同步 + 发版准备 | ✅ | 导出面按 R1–R9 复核通过、apidiff 基线同步、文档无过期引用、Gallery 100 页逐页审查（见 §11.5） |
+| **M5 1.0 定稿** | W19– | 三轮 API 审核 + 文档 / Gallery 同步 + 发版准备 | ✅ | 导出面按 R1–R9 复核通过、apidiff 基线同步、文档无过期引用、Gallery 逐页审查（M5 时为 100 页，现 105 页；见 §11.5） |
 
 ## 7. 时间线（历史基线）
 
@@ -265,14 +266,14 @@ W13-18 M4 缺口控件 + 缺口示例 + 图标 + 文档嵌图 + 发布
 4. **交互测试**：`TestGalleryInteractions` / `TestGallerySampleInteraction` 验证切换与点击反馈；控件级 `_test.go` 覆盖点击/键入/禁用/加载态。
 5. **CI 门禁**：`gofmt` + `go vet` + `go test ./...` + 静态检查全部通过才允许合并。
 
-> 已全部实现：逐控件/逐示例截图基线（1144 张）、文档嵌图自动化（`TestWriteDocsScreenshots`）、表格千行宏基准（`BenchmarkTable1k`）。
+> 已全部实现：逐控件/逐示例截图基线（1444 张，361 示例 × 4 组合）、文档嵌图自动化（`TestWriteDocsScreenshots`）、表格千行宏基准（`BenchmarkTable1k`）。
 ## 9. 风险登记册
 
 | 风险 | 概率/影响 | 应对 |
 | --- | --- | --- |
 | MyGo API 变动 | 中/高 | 锁 `v0.10.0`；换肤层做薄；升级时跑全量回归 |
 | Token 无法 1:1 映射 | 高/中 | 语义收敛的 `AntToken` 子集；细节用 Element 局部样式表达（见 04） |
-| 紧凑档遗漏硬编码间距 | 中/中 | 静态检查 + 3 组合截图 + DoD 检查表 |
+| 紧凑档遗漏硬编码间距 | 中/中 | 静态检查 + 4 组合截图 + DoD 检查表 |
 | 缺口控件工作量超估 | 中/中 | 按 P1→P3 分批评审，必要时推迟 P3 到 v0.3 |
 | 图标版权/一致性 | 低/中 | 用 antd 官方 MIT 许可 SVG，`tools/genicons` 可追溯来源 |
 | 单人周期长 | 高/中 | 优先高频控件；里程碑交付可用版本；社区认领 |

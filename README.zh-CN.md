@@ -10,7 +10,7 @@
 [![Go Report Card](https://goreportcard.com/badge/github.com/lishuangquan1987/mygo-antdesign)](https://goreportcard.com/report/github.com/lishuangquan1987/mygo-antdesign)
 [![License](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
-[English (primary)](README.md) | **中文（补充）** · [在线预览](https://lishuangquan1987.github.io/mygo-antdesign/) · [控件文档](https://lishuangquan1987.github.io/mygo-antdesign/controls/) · [FAQ](docs/guides/faq.md)
+[English (primary)](README.md) | **中文（补充）** · [在线预览（v2）](https://lishuangquan1987.github.io/mygo-antdesign/) · [v1 旧版预览](https://lishuangquan1987.github.io/mygo-antdesign/v1/) · [控件文档](https://lishuangquan1987.github.io/mygo-antdesign/controls/) · [FAQ](docs/guides/faq.md)
 
 > Ant Design 设计风格的 [MyGo](https://github.com/egoist/mygo) 原生 UI 控件库：为 `package ui` 提供完整的 antd 视觉、交互与设计 Token，并补齐 antd 有而 MyGo 暂缺的控件。**视觉与交互规范对齐 antd v6.7.2**（逐控件一致性审核台账见 [docs/design/11-antd-audit.md](docs/design/11-antd-audit.md)）。
 >
@@ -20,20 +20,23 @@
 >
 > **v1.x（本 `release/v1` 线）对标 MyGo v0.11.1 与 Ant Design v6.7.2**——`go.mod` 锁定 [MyGo](https://github.com/egoist/mygo) **v0.11.1**（立即模式 `ui` 引擎，Go 1.27.3 下限由此决定），控件视觉与交互规范对齐 **antd v6.7.2**。**模块导入路径：`github.com/lishuangquan1987/mygo-antdesign/ant`**——v1 不带主版本后缀；Go 只允许 v2 及以上模块使用 `/vN` 后缀，`.../v1/ant` 会被 `go` 判为 malformed module path，不是合法的模块 / 版本组合。v1.x 停留在 v0.11.1 的编程模型上，不跟随 v2 信号 API。
 >
-> **v2.x 在 `next/v2` 分支开发（合并后成为 `main`）**——对标 **MyGo v1.x**（保留模式 + 信号的新引擎），模块路径 **`github.com/lishuangquan1987/mygo-antdesign/v2/ant`**。两条线是独立模块，不能混进同一个二进制；见 [ADR 0004](docs/decisions/0004-v2-dual-track-mygo-1.md) 与 v2 迁移台账。v1.x 继续作为 MyGo v0.11.1 的维护 / 修 bug 线。
+> **v2.x 已在 `main` 分支（原 `next/v2`，2026-12-17 合并）**——对标 **MyGo v1.x**（保留模式 + 信号的新引擎），模块路径 **`github.com/lishuangquan1987/mygo-antdesign/v2/ant`**。两条线是独立模块，不能混进同一个二进制；见 [ADR 0004](docs/decisions/0004-v2-dual-track-mygo-1.md) 与 v2 迁移台账。v1.x 继续作为 MyGo v0.11.1 的维护 / 修 bug 线。
 
 > ### 发布模型（方案 A）：v2.x 正常发布，v1.x legacy 仅打 tag 维护
 >
-> `next/v2` 合并后，**`main` 是唯一正常发布的主线：v2.x**。新的 GitHub Release、Pages
-> 在线预览、Homebrew/Scoop 清单与预构建安装包只发布 v2.x；已有的 v1.0.0 / v1.0.1 tag 与
-> v1.0.0 GitHub Release 作为历史记录保留。**`release/v1` 是冻结的 legacy 维护分支**
-> （MyGo v0.11.1）。
+> **`main`（v2）是唯一正常发布的主线：v2.x**。新的 GitHub Release、Pages 在线预览、
+> Homebrew/Scoop 清单与预构建安装包只发布 v2.x；发布 workflow 只对 `v2.*` tag 生效，
+> 误为 v1 建 GitHub Release 也不会执行任何任务。已有的 v1.0.0 / v1.0.1 tag 与 v1.0.0
+> GitHub Release 作为历史记录保留。**`release/v1` 是冻结的 legacy 维护分支**（MyGo v0.11.1）。
+>
+> **在线预览区分**：<https://lishuangquan1987.github.io/mygo-antdesign/> 恒为 v2 主线；
+> v1 旧版预览归档在 <https://lishuangquan1987.github.io/mygo-antdesign/v1/>。
 >
 > 关键 v1 bug 修复**只通过 git tag 交付**：在 `release/v1` 提交修复 + 更新 CHANGELOG、
 > 跑通该线测试，然后推送新的 **git tag `v1.x.y`**（如 `v1.0.2`：
 > `git tag v1.0.2 && git push origin release/v1 v1.0.2`）。**不要为该 v1 tag 创建 GitHub
-> Release**——它可能触发默认分支 `main`（v2）上的发布 workflow，覆盖 v2 的
-> Pages/Homebrew/Scoop 产物。
+> Release**——v1 只走 tag；`main` 上的发布 workflow 也已硬限定 `v2.*` tag，即便误建
+> 也不会覆盖 v2 的 Pages/Homebrew/Scoop 产物。
 >
 > Go module 按 git tag 解析版本、不依赖 GitHub Release，因此 v1 用户仍能拿到修复：
 > `go get github.com/lishuangquan1987/mygo-antdesign/ant@latest` 会选择最新的 v1.x.y tag

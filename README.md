@@ -8,26 +8,30 @@
 [![Go Report Card](https://goreportcard.com/badge/github.com/lishuangquan1987/mygo-antdesign)](https://goreportcard.com/report/github.com/lishuangquan1987/mygo-antdesign)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
-**English** · [中文说明](README.zh-CN.md) · [Live demo](https://lishuangquan1987.github.io/mygo-antdesign/) · [Widget docs](https://lishuangquan1987.github.io/mygo-antdesign/controls/) · [FAQ](docs/guides/faq.md) · [Discussions](https://github.com/lishuangquan1987/mygo-antdesign/discussions)
+**English** · [中文说明](README.zh-CN.md) · [Live demo (v2)](https://lishuangquan1987.github.io/mygo-antdesign/) · [v1 legacy demo](https://lishuangquan1987.github.io/mygo-antdesign/v1/) · [Widget docs](https://lishuangquan1987.github.io/mygo-antdesign/controls/) · [FAQ](docs/guides/faq.md) · [Discussions](https://github.com/lishuangquan1987/mygo-antdesign/discussions)
 
 > ### Version alignment
 >
 > **v1.x (this `release/v1` line) targets MyGo v0.11.1 and Ant Design v6.7.2** — `go.mod` pins [MyGo](https://github.com/egoist/mygo) **v0.11.1** (immediate-mode `ui` engine; the Go 1.27.3 floor comes from that pin), and widget visuals/interaction specs follow **antd v6.7.2**. **Module import: `github.com/lishuangquan1987/mygo-antdesign/ant`** — v1 has no major-version suffix; Go only allows `/vN` suffixes for v2 and later, so `.../v1/ant` is not a valid Go module/version path (`go` rejects it as a malformed module path). v1.x stays on the v0.11.1 programming model and never adopts the v2 signal API.
 >
-> **v2.x lives on the `next/v2` branch (which becomes `main`)** and targets **MyGo v1.x** (the retained-mode + signals engine), with module path **`github.com/lishuangquan1987/mygo-antdesign/v2/ant`**. The two lines are separate modules and cannot be mixed in one binary; see [ADR 0004](docs/decisions/0004-v2-dual-track-mygo-1.md) and the v2 migration ledger. v1.x is the maintenance/bug-fix line for MyGo v0.11.1.
+> **v2.x lives on `main` (the former `next/v2` branch, merged on 2026-12-17)** and targets **MyGo v1.x** (the retained-mode + signals engine), with module path **`github.com/lishuangquan1987/mygo-antdesign/v2/ant`**. The two lines are separate modules and cannot be mixed in one binary; see [ADR 0004](docs/decisions/0004-v2-dual-track-mygo-1.md) and the v2 migration ledger. v1.x is the maintenance/bug-fix line for MyGo v0.11.1.
 
 > ### Release model (Plan A): v2.x actively released, v1.x legacy tag-only maintenance
 >
-> After `next/v2` is merged, **`main` is the only active release line: v2.x**. New GitHub
-> Releases, the Pages site, Homebrew/Scoop manifests and prebuilt binaries are published for
-> v2.x only. **`release/v1` is a frozen legacy maintenance line** for MyGo v0.11.1; existing
+> **`main` (v2) is the only active release line: v2.x**. New GitHub Releases, the Pages site,
+> Homebrew/Scoop manifests and prebuilt binaries are published for v2.x only; the release
+> workflow only runs for `v2.*` tags, so a GitHub Release on a v1 tag is a no-op.
+> **`release/v1` is a frozen legacy maintenance line** for MyGo v0.11.1; existing
 > v1.0.0 / v1.0.1 tags and the v1.0.0 GitHub Release remain as historical records.
+>
+> **Online previews:** <https://lishuangquan1987.github.io/mygo-antdesign/> is always v2;
+> the v1 legacy preview is archived at <https://lishuangquan1987.github.io/mygo-antdesign/v1/>.
 >
 > Critical v1 bug fixes are delivered as **tag-only** releases: commit the fix + CHANGELOG on
 > `release/v1`, run its tests, then push a new **git tag `v1.x.y`** (e.g. `v1.0.2`:
 > `git tag v1.0.2 && git push origin release/v1 v1.0.2`). **Do not create a GitHub Release for
-> a v1 tag** — it could trigger the release workflow from `main` (v2) and overwrite v2's
-> Pages/Homebrew/Scoop artifacts.
+> a v1 tag** — v1 is delivered tag-only; the release workflow on `main` is also hard-gated to
+> `v2.*` tags so a v1 Release cannot overwrite v2's Pages/Homebrew/Scoop artifacts.
 >
 > Go modules resolve versions from git tags, not GitHub Releases, so v1 users can still get
 > fixes: `go get github.com/lishuangquan1987/mygo-antdesign/ant@latest` selects the newest
@@ -43,7 +47,7 @@
 
 ## Highlights
 
-- **Version alignment.** **v1.x is built on MyGo v0.11.1** (pinned in `go.mod`, per [ADR 0003](docs/decisions/0003-v1-freezes-on-mygo-v0.11.1.md)) with visual and interaction specs following **Ant Design v6.7.2**; **v2.x targets MyGo v1.x** (retained mode + signals; branch `next/v2` → `main`, module path `/v2/ant`; see [ADR 0004](docs/decisions/0004-v2-dual-track-mygo-1.md)).
+- **Version alignment.** **v1.x is built on MyGo v0.11.1** (pinned in `go.mod`, per [ADR 0003](docs/decisions/0003-v1-freezes-on-mygo-v0.11.1.md)) with visual and interaction specs following **Ant Design v6.7.2**; **v2.x targets MyGo v1.x** (retained mode + signals; `main` branch, module path `/v2/ant`; see [ADR 0004](docs/decisions/0004-v2-dual-track-mygo-1.md)).
 - **One import.** Everything lives in `ant`: widgets, theming, gap widgets, and icons. No alias, no multi-package setup.
 - **Ant Design v6.7.2 parity.** Widget visuals, sizes and interaction states follow antd v6.7.2; every control is tracked in the [parity audit](docs/design/11-antd-audit.md).
 - **Token-driven visuals.** Colors, radii, spacing, type scale, focus ring and disabled states come from a single design-token source — never hard-coded per widget (`go run ./internal/check` enforces this in CI).

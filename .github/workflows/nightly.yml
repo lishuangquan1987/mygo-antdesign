@@ -1,0 +1,111 @@
+# 夜间任务：托管 macOS runner 的视觉回归、go benchmark 趋势对比、依赖漏洞扫描。
+#
+# 为什么不放进 ci.yml：
+#   - macos-latest 经常排队（甚至 "not acquired by Runner"），放主 CI 会把
+#     push 标红；这里作为定时任务，失败不阻塞合并。
+#   - benchmark 对比需要「上一次的基准」做参照，按天比较更有意义。
+#   - govulncheck 依赖 vuln.go.dev 的可用性，服务抖动时不阻塞日常开发。
+name: Nightly
+
+on:
+  schedule:
+    - cron: "0 18 * * *" # UTC 18:00 = 北京时间 02:00
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  visual-macos:
+    name: 视觉回归（macos-latest）
+    runs-on: macos-latest
+    env:
+      GOLDEN_TOLERANCE: "1"
+    steps:
+      - name: 检出代码
+        uses: actions/checkout@v7
+
+      - name: 安装 Go
+        uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
+          cache: true
+
+      - name: 跨平台容差比对
+        run: |
+          set -euo pipefail
+          go test ./gallery -count=1 -run TestGalleryBaselines -v
+          go test ./samples -count=1 -run TestControlScreenshots -v 2>&1 | tail -40
+
+  bench:
+    name: 基准（ant / internal）
+    runs-on: ubuntu-latest
+    steps:
+      - name: 检出代码
+        uses: actions/checkout@v7
+
+      - name: 安装 Go
+        uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
+          cache: true
+
+      - name: 运行基准
+        run: |
+          set -euo pipefail
+          go test -run '^$' -bench=. -benchmem -count=3 ./ant ./internal/... > bench.txt
+          cat bench.txt
+
+      # 与上一次成功的 nightly 基准做 benchstat 对比，结果写进 job summary。
+      # 首次运行 / 找不到历史产物时只记录本次结果，不让 job 失败。
+      - name: 对比上次基准
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -uo pipefail
+          prev=$(gh run list --workflow nightly.yml --status success --limit 1 \
+            --json databaseId -q '.[0].databaseId' 2>/dev/null || true)
+          if [ -z "${prev:-}" ] || [ "$prev" = "$GITHUB_RUN_ID" ]; then
+            echo "没有可对比的历史基准，跳过 benchstat"
+            exit 0
+          fi
+          mkdir -p prev
+          if ! gh run download "$prev" -n bench-main -D prev 2>/dev/null; then
+            echo "上一次运行（$prev）没有 bench-main 产物，跳过 benchstat"
+            exit 0
+          fi
+          if [ ! -f prev/bench.txt ]; then
+            echo "历史基准为空，跳过 benchstat"
+            exit 0
+          fi
+          go install golang.org/x/perf/cmd/benchstat@latest
+          {
+            echo "### Benchmark 对比（旧: run $prev → 新: run $GITHUB_RUN_ID）"
+            echo '```'
+            "$(go env GOPATH)/bin/benchstat" prev/bench.txt bench.txt
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY" || echo "benchstat 对比失败，已保留原始结果"
+
+      - name: 上传基准结果
+        uses: actions/upload-artifact@v7
+        with:
+          name: bench-main
+          path: bench.txt
+          retention-days: 30
+
+  vuln:
+    name: 依赖漏洞扫描（govulncheck）
+    runs-on: ubuntu-latest
+    steps:
+      - name: 检出代码
+        uses: actions/checkout@v7
+
+      - name: 安装 Go
+        uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
+          cache: true
+
+      - name: govulncheck
+        run: go run golang.org/x/vuln/cmd/govulncheck@latest ./...

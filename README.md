@@ -1,6 +1,6 @@
 # mygo-antdesign
 
-**Ant Design for Go desktop applications.** A themed widget library for [MyGo](https://github.com/egoist/mygo)'s native UI — **v1.x on MyGo v0.11.1** (immediate mode), **v2.x on MyGo v1.x** (retained mode + signals) — with visual and interaction specs aligned with **Ant Design v6.7.2** (parity audit in [docs/design/11-antd-audit.md](docs/design/11-antd-audit.md)), design tokens, runtime theming, and 100 documented control pages, built on pure Go with no cgo.
+**Ant Design for Go desktop applications.** A themed widget library for [MyGo](https://github.com/egoist/mygo)'s native UI — **v1.x on MyGo v0.11.1** (immediate mode), **v2.x on MyGo v1.x** (retained mode + signals) — with visual and interaction specs aligned with **Ant Design v6.7.2** (parity audit in [docs/design/11-antd-audit.md](docs/design/11-antd-audit.md)), design tokens, runtime theming, and 105 documented control pages, built on pure Go with no cgo.
 
 [![CI](https://github.com/lishuangquan1987/mygo-antdesign/actions/workflows/ci.yml/badge.svg)](https://github.com/lishuangquan1987/mygo-antdesign/actions/workflows/ci.yml)
 [![Release](https://img.shields.io/github/v/release/lishuangquan1987/mygo-antdesign?display_name=tag&logo=go)](https://github.com/lishuangquan1987/mygo-antdesign/releases)
@@ -146,7 +146,7 @@ complete signature list and known differences. **v2 is currently a pre-release
 
 ## Highlights
 
-- **Version alignment.** **v1.0 is built on MyGo v0.11.1** (pinned in `go.mod`, per [ADR 0003](docs/decisions/0003-v1-freezes-on-mygo-v0.11.1.md)) with visual and interaction specs following **Ant Design v6.7.2**; the planned **v2.0 will target MyGo v1.0**.
+- **Version alignment.** **v1.0 is built on MyGo v0.11.1** (pinned in `go.mod`, per [ADR 0003](docs/decisions/0003-v1-freezes-on-mygo-v0.11.1.md)) with visual and interaction specs following **Ant Design v6.7.2**; **v2.0 targets MyGo v1.0** (currently `v1.0.0-beta.13`, upgraded to the final v1.0 release and re-run through the full regression suite before tagging v2.0.0).
 - **One import.** Everything lives in `ant`: widgets, theming, gap widgets, and icons. No alias, no multi-package setup.
 - **Ant Design v6.7.2 parity.** Widget visuals, sizes and interaction states follow antd v6.7.2; every control is tracked in the [parity audit](docs/design/11-antd-audit.md).
 - **Token-driven visuals.** Colors, radii, spacing, type scale, focus ring and disabled states come from a single design-token source — never hard-coded per widget (`go run ./internal/check` enforces this in CI).
@@ -325,7 +325,7 @@ The Gallery (`gallery/`) is a desktop app that renders every example live next t
 
 | | |
 | --- | --- |
-| Live demo (wasm, v2) | <https://lishuangquan1987.github.io/mygo-antdesign/> — ~5.3 MB gzipped, deep links like `/#/Button` |
+| Live demo (wasm, v2) | <https://lishuangquan1987.github.io/mygo-antdesign/> — ~6.6 MB gzipped, deep links like `/#/Button` |
 | v1 legacy demo (wasm) | <https://lishuangquan1987.github.io/mygo-antdesign/v1/> — frozen v1 archive (MyGo v0.11.1), rebuilt from the latest `v1.x.y` tag |
 | Static widget docs | <https://lishuangquan1987.github.io/mygo-antdesign/controls/> (v2) / `/v1/controls/` (v1) — one indexable page per widget with screenshots and code |
 | Run locally | `go run ./gallery` (or `make run`) |

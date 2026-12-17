@@ -76,13 +76,26 @@ jobs:
         run: go test -race -count=1 ./ant/... ./internal/...
 
       - name: 覆盖率
+        if: matrix.go == 'stable'
+        env:
+          # 覆盖率下限（百分比）：当前约 92%，留 2 个点浮动空间，防止悄悄退化。
+          MIN_COVERAGE: "90"
         run: |
           set -euo pipefail
           # 口径：ant 包（控件 / 主题 / 缺口控件 / 图标）+ internal 核心（不含内化的第三方 qrcode 与工具目录）。
           # 计入 ant / internal 单测与 samples / gallery 的示例渲染测试——后者经由公开 API 渲染全部
           # 示例，是库最真实的使用路径（当前约 92%）。
           go test -coverprofile=coverage.out -coverpkg=./ant,./internal ./ant ./internal ./samples ./gallery
-          go tool cover -func=coverage.out | tail -1
+          line="$(go tool cover -func=coverage.out | tail -1)"
+          echo "$line"
+          total="$(echo "$line" | awk '{print $3}' | tr -d '%')"
+          awk -v got="$total" -v min="$MIN_COVERAGE" 'BEGIN {
+            if (got + 0 < min + 0) {
+              printf "覆盖率 %.1f%% 低于下限 %d%%\n", got, min
+              exit 1
+            }
+            printf "覆盖率 %.1f%% ≥ 下限 %d%%\n", got, min
+          }'
 
       - name: 样式铁律静态检查
         run: go run ./internal/check
@@ -124,15 +137,14 @@ jobs:
   # 这里在 Linux / macOS 上以像素容差比对，发现布局坍塌、空白渲染、
   # 控件丢失这类粗粒度回归；像素级回归仍以基线平台的逐字节比对为准。
   # 阈值见 internal/golden（GOLDEN_DIFF_DELTA / GOLDEN_DIFF_RATIO 可覆盖）。
+  # macOS 视觉回归在 nightly.yml 里跑：托管 macOS runner 时常排队十几分钟
+  # 甚至因容量不足直接失败（"The job was not acquired by Runner"），不能让它
+  # 把每次 push 的 CI 标红。ubuntu 已覆盖跨平台容差比对的主路径。
   visual:
-    name: 视觉回归（${{ matrix.os }}）
-    runs-on: ${{ matrix.os }}
+    name: 视觉回归（ubuntu-latest）
+    runs-on: ubuntu-latest
     env:
       GOLDEN_TOLERANCE: "1"
-    strategy:
-      fail-fast: false
-      matrix:
-        os: [ubuntu-latest, macos-latest]
     steps:
       - name: 检出代码
         uses: actions/checkout@v7
@@ -180,7 +192,7 @@ jobs:
         run: make api-check
 
   cross-build:
-    name: Build (${{ matrix.os }})
+    name: Build & test (${{ matrix.os }})
     runs-on: ${{ matrix.os }}
     strategy:
       fail-fast: false
@@ -201,3 +213,9 @@ jobs:
 
       - name: go vet
         run: go vet ./...
+
+      # 之前两个平台只 build + vet，平台相关的输入 / 渲染 / 路径行为只在 Linux
+      # 验证。核心包的单元测试在 Windows 与 macOS 上也跑一遍（截图基线测试在
+      # samples / gallery，依赖 Windows 基线，不在此列）。
+      - name: 核心包单元测试
+        run: go test -count=1 ./ant ./internal

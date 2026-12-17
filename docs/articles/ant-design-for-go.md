@@ -157,6 +157,6 @@ func main() {
 如果你正在用 Go 写「不像玩具」的桌面界面，欢迎试试，也欢迎从 [`good first issue`](https://github.com/lishuangquan1987/mygo-antdesign/labels/good%20first%20issue) 开始。
 
 - 仓库：<https://github.com/lishuangquan1987/mygo-antdesign>
-- 在线体验（wasm，约 5.3 MB）：<https://lishuangquan1987.github.io/mygo-antdesign/>
+- 在线体验（wasm，约 6.6 MB）：<https://lishuangquan1987.github.io/mygo-antdesign/>
 - 静态控件文档：<https://lishuangquan1987.github.io/mygo-antdesign/controls/>
 - pkg.go.dev：<https://pkg.go.dev/github.com/lishuangquan1987/mygo-antdesign/ant>

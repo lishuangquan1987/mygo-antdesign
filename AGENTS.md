@@ -147,7 +147,7 @@ make api-baseline
 
 > 可选：仓库根目录提供 `Makefile`（`make run` / `make build` / `make check` / `make baselines`）；Windows 可用 Git Bash/WSL 或直接执行上面的 go 命令。
 >
-> 前置：Go 1.27.3+（与 go.mod 下限一致）；MyGo 版本在 `go.mod` 中锁定（当前 v0.11.1），勿随意升级，升级需跑全量视觉回归。
+> 前置：Go 1.27.3+（与 go.mod 下限一致）；MyGo 版本在 `go.mod` 中锁定（v2 主线当前 `v1.0.0-beta.13`，`release/v1` 线为 `v0.11.1`），勿随意升级，升级需跑全量视觉回归。
 
 ## 4. 开发工作流
 

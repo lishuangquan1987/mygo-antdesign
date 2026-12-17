@@ -186,7 +186,7 @@ MyGo 是纯 Go、无 cgo 的桌面 UI 框架（即时模式，`view = f(state)`�
 
 ## 在线预览
 
-Gallery 可编译为 WebAssembly 在浏览器中体验：wasm 以 gzip 分发并在浏览器端解压，首次下载约 5.3 MB（已排除仅桌面可用的 native 示例）；受 WebAssembly 单线程与 Go 运行时限制，交互流畅度略低于桌面版，长列表场景建议使用桌面版。
+Gallery 可编译为 WebAssembly 在浏览器中体验：wasm 以 gzip 分发并在浏览器端解压，首次下载约 6.6 MB（已排除仅桌面可用的 native 示例）；受 WebAssembly 单线程与 Go 运行时限制，交互流畅度略低于桌面版，长列表场景建议使用桌面版。
 
 **👉 [https://lishuangquan1987.github.io/mygo-antdesign/](https://lishuangquan1987.github.io/mygo-antdesign/)** —— **v2 主线在线预览**：在浏览器中交互体验绝大多数控件（native 示例仅桌面版）
 

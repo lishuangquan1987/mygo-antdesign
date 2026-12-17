@@ -5,7 +5,7 @@ VERSION ?= dev
 BIN := bin/gallery
 LDFLAGS := -s -w -X main.version=$(VERSION)
 
-.PHONY: all help run build test vet mygo-vet fmt lint check baselines docsite tokens tokens-check api-baseline api-check clean
+.PHONY: all help run build web test vet mygo-vet fmt lint check baselines docsite tokens tokens-check api-baseline api-check clean
 
 # apidiff 固定版本：基线（api/ant.txt）与其生成工具绑定，避免工具漂移造成误报。
 APIDIFF := golang.org/x/exp/cmd/apidiff@v0.0.0-20261201173642-769317750722
@@ -15,6 +15,7 @@ all: check
 help:
 	@echo "make run        运行 Gallery 示例应用（go run ./gallery）"
 	@echo "make build      构建 Gallery 到 $(BIN)"
+	@echo "make web        构建 Web/WASM 预览到 dist/web（含加载页与静态文档）"
 	@echo "make test       运行全部测试（go test -count=1 ./...）"
 	@echo "make vet        go vet ./..."
 	@echo "make mygo-vet   mygo vet .（MyGo 1.x 保留模式静态检查）"
@@ -37,6 +38,13 @@ build:
 	$(GO) build -trimpath -ldflags "$(LDFLAGS)" -o $(BIN) ./gallery
 	@echo "built $(BIN)"
 
+# 本地复现在线预览（不含 native 示例）：构建 wasm、生成加载页与静态控件文档。
+# 需要 mygo CLI（与 go.mod 的 mygo 版本一致）。打开方式：cd dist/web && python3 -m http.server
+web:
+	$(GO) run github.com/egoist/mygo/cmd/mygo@$(MYGO_VERSION) build -platform web -o dist ./gallery
+	$(GO) run ./tools/pages -dir dist/web -version "dev-$$(git rev-parse --short HEAD 2>/dev/null || echo dev)"
+	$(GO) run ./tools/docsite -out dist/web -version dev
+
 test:
 	$(GO) test -count=1 ./...
 
@@ -44,7 +52,8 @@ vet:
 	$(GO) vet ./...
 
 # MyGo 1.x 模型检查（与 CI 同步；固定 CLI 版本）。
-MYGO_CLI := github.com/egoist/mygo/cmd/mygo@v1.0.0-beta.13
+MYGO_VERSION := v1.0.0-beta.13
+MYGO_CLI := github.com/egoist/mygo/cmd/mygo@$(MYGO_VERSION)
 mygo-vet:
 	$(GO) run $(MYGO_CLI) vet .
 

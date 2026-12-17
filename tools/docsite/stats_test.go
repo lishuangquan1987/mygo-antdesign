@@ -63,6 +63,7 @@ func TestDocsStatsUpToDate(t *testing.T) {
 		want               int
 	}{
 		{"README.md", `(\d+) control constructors`, "control constructors", constructors},
+		{"README.md", `(\d+) documented control pages`, "documented control pages", pages},
 		{"README.md", `(\d+) widget pages`, "widget pages", pages},
 		{"README.md", `(\d+) runnable examples`, "runnable examples", snippets},
 		{"README.md", `(\d+) per-sample screenshot baselines`, "screenshot baselines", shots},
@@ -136,4 +137,42 @@ func countPNG(t *testing.T, dir string) int {
 		}
 	}
 	return n
+}
+
+// TestPublishedPageCountsAreInjected 守卫发布站点加载页的计数不走硬编码：
+// 早先 release.yml 内联的 HTML 写着「100 个控件页」，新增控件后无人察觉地过期。
+// 现在页面模板用 {{PAGES}} 占位符，由 tools/pages 从注册表注入；这里禁止
+// workflow 与模板再次出现写死的「N 个控件页」。
+func TestPublishedPageCountsAreInjected(t *testing.T) {
+	hardcoded := regexp.MustCompile(`\d+\s*个控件页|\d+\s*documented control pages|\d+\s*control pages`)
+
+	workflows, err := filepath.Glob(filepath.Join("..", "..", ".github", "workflows", "*.yml"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(workflows) == 0 {
+		t.Fatal("没有找到任何 workflow 文件")
+	}
+	for _, wf := range workflows {
+		data, err := os.ReadFile(wf)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if m := hardcoded.FindString(string(data)); m != "" {
+			t.Errorf("%s 硬编码了控件页数 %q：应改由 tools/pages 从注册表注入", filepath.Base(wf), m)
+		}
+	}
+
+	tmplPath := filepath.Join("..", "pages", "index.html.tmpl")
+	data, err := os.ReadFile(tmplPath)
+	if err != nil {
+		t.Fatal(err)
+	}
+	tmpl := string(data)
+	if !strings.Contains(tmpl, "{{PAGES}}") || !strings.Contains(tmpl, "在线体验 {{PAGES}} 个控件页") {
+		t.Errorf("tools/pages/index.html.tmpl 必须使用 {{PAGES}} 占位符注入控件页数")
+	}
+	if m := hardcoded.FindString(tmpl); m != "" {
+		t.Errorf("tools/pages/index.html.tmpl 出现硬编码页数 %q", m)
+	}
 }

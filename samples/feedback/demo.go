@@ -494,6 +494,7 @@ func GuideDemo() {
 	open := ui.NewSignal(false)
 	step := ui.NewSignal(0)
 	notice := ui.NewSignal(false)
+	acted := ui.NewSignal(false)
 	host.Children(func() {
 		row := ui.Row().Style(s.Gap(ui.Untrack(c.Theme).Space(2)))
 		row.Children(func() {
@@ -512,7 +513,15 @@ func GuideDemo() {
 			{Title: "欢迎", Description: "这是漫游引导的第一步。"},
 			{Title: "继续", Description: "点「下一步」继续。"},
 		}, ant.TourCurrent(step))
-		ant.Notification(notice, "部署完成", ant.NotificationDescription("v0.3.0 已上线"))
+		// 通知卡片支持定时自动关闭与底部操作按钮（点击后关闭并回调）。
+		ant.Notification(notice, "部署完成", ant.NotificationDescription("v0.3.0 已上线"),
+			ant.NotificationDuration(5*time.Second),
+			ant.NotificationAction("知道了", func() { acted.Set(true) }))
+		ui.Dynamic(func() {
+			if acted.Get() {
+				ant.Tag("通知操作已触发", ant.TagSuccess())
+			}
+		})
 	})
 }
 

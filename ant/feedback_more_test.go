@@ -2,6 +2,7 @@ package ant_test
 
 import (
 	"testing"
+	"time"
 
 	"github.com/egoist/mygo/ui"
 
@@ -144,4 +145,51 @@ func TestBorderBeamRenders(t *testing.T) {
 	if tt.FrameRequested() {
 		t.Error("BorderBeam 持续请求帧")
 	}
+}
+
+// TestNotificationDurationAndAction Notification 的自动关闭与操作按钮：
+// NotificationDuration 到点把 open 写回 false；NotificationAction 点击后先关闭
+// 再调用回调。
+func TestNotificationDurationAndAction(t *testing.T) {
+	t.Run("duration", func(t *testing.T) {
+		open := ui.NewSignal(true)
+		tt := ui.NewTester(func() {
+			ant.Apply(ant.Light())
+			ant.Notification(open, "已保存", ant.NotificationDuration(3*time.Second))
+		}, 640, 360)
+		tt.Frame()
+		if !tt.HasText("已保存") || !open.Peek() {
+			t.Fatal("通知未按初始状态显示")
+		}
+		tt.Advance(4 * time.Second)
+		tt.Frame()
+		if open.Peek() {
+			t.Error("到达 duration 后 open 应被写回 false")
+		}
+		if tt.HasText("已保存") {
+			t.Error("自动关闭后卡片仍然可见")
+		}
+	})
+
+	t.Run("action", func(t *testing.T) {
+		open := ui.NewSignal(true)
+		clicked := 0
+		tt := ui.NewTester(func() {
+			ant.Apply(ant.Light())
+			ant.Notification(open, "部署完成",
+				ant.NotificationDescription("v2.0.0 已上线"),
+				ant.NotificationAction("查看日志", func() { clicked++ }))
+		}, 640, 360)
+		tt.Frame()
+		if err := tt.Click("查看日志"); err != nil {
+			t.Fatalf("点击操作按钮失败: %v", err)
+		}
+		tt.Frame()
+		if clicked != 1 {
+			t.Errorf("操作回调调用 %d 次, want 1", clicked)
+		}
+		if open.Peek() {
+			t.Error("点击操作按钮后通知应关闭")
+		}
+	})
 }

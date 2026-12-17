@@ -24,6 +24,7 @@ import (
 	"go/token"
 	"os"
 	"path/filepath"
+	"regexp"
 	"strconv"
 	"strings"
 )
@@ -295,6 +296,7 @@ func main() {
 		}
 	}
 	all = append(all, checkModulePaths()...)
+	all = append(all, checkMygoVersion()...)
 	if len(all) > 0 {
 		fmt.Println("样式铁律违规：")
 		for _, s := range all {
@@ -302,5 +304,51 @@ func main() {
 		}
 		os.Exit(1)
 	}
-	fmt.Println("样式铁律检查通过（ant/ 无裸颜色与裸间距，文案均走 Locale，模块路径均为 ASCII）")
+	fmt.Println("样式铁律检查通过（ant/ 无裸颜色与裸间距，文案均走 Locale，模块路径均为 ASCII，MyGo 版本各处一致）")
+}
+
+// checkMygoVersion 校验「安装 / 调用 MyGo CLI 的版本」与 go.mod 中锁定的
+// github.com/egoist/mygo 版本一致：升级依赖时容易漏改某个 workflow 的
+// `cmd/mygo@vX` 或 Makefile 的 MYGO_VERSION，造成本地与 CI 用的工具版本漂移。
+// 检查范围是 Makefile 与 .github/workflows/*.yml 中的显式版本片段。
+func checkMygoVersion() []string {
+	mod, err := os.ReadFile("go.mod")
+	if err != nil {
+		return nil // 不在仓库根目录时跳过
+	}
+	m := regexp.MustCompile(`(?m)^\s*(?:require\s+)?github\.com/egoist/mygo\s+(v\S+)`).FindSubmatch(mod)
+	if m == nil {
+		return nil
+	}
+	want := string(m[1])
+	// 只查「版本片段」：cmd/mygo@vX 与 MYGO_VERSION := vX。
+	cliRe := regexp.MustCompile(`cmd/mygo@(v[0-9][0-9A-Za-z.\-]*)`)
+	envRe := regexp.MustCompile(`MYGO_VERSION\s*:?=\s*(v[0-9][0-9A-Za-z.\-]*)`)
+
+	files := []string{"Makefile"}
+	if wfs, err := filepath.Glob(filepath.Join(".github", "workflows", "*.yml")); err == nil {
+		files = append(files, wfs...)
+	}
+	var out []string
+	for _, path := range files {
+		data, err := os.ReadFile(path)
+		if err != nil {
+			continue
+		}
+		for i, line := range strings.Split(string(data), "\n") {
+			// v1 旧版归档预览固定用 MyGo v0.11.1 构建（独立 GOBIN=v1bin），
+			// 不跟随 v2 主线的依赖版本。
+			if strings.Contains(line, "v1bin") {
+				continue
+			}
+			for _, re := range []*regexp.Regexp{cliRe, envRe} {
+				for _, mm := range re.FindAllStringSubmatch(line, -1) {
+					if mm[1] != want {
+						out = append(out, fmt.Sprintf("%s:%d 的 MyGo CLI 版本是 %s，但 go.mod 锁定的是 %s：请同步升级", path, i+1, mm[1], want))
+					}
+				}
+			}
+		}
+	}
+	return out
 }

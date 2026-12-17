@@ -2,6 +2,7 @@ package ant
 
 import (
 	"strings"
+	"time"
 
 	"github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
@@ -289,6 +290,9 @@ type NotificationOption func(*notificationConfig)
 type notificationConfig struct {
 	typ         Status
 	description string
+	duration    time.Duration
+	actionText  string
+	actionFn    func()
 }
 
 // NotificationType 通知类型（antd notification type）：显示语义色图标，取值
@@ -302,11 +306,27 @@ func NotificationDescription(s string) NotificationOption {
 	return func(c *notificationConfig) { c.description = s }
 }
 
-// Notification 通知卡片（antd Notification）：右上角常驻卡片，带标题与
-// 关闭按钮，由 *ui.Signal[bool] 控制显示；与顶部自动消失的轻提示 ant.Notify 的区别是
-// 位置、常驻与是否受控。只有标题时直接给 title，补充说明用
-// NotificationDescription（不支持自动消失、操作按钮与 key 就地更新——需要
-// 这些请用 Notify）：
+// NotificationDuration 自动关闭时间（antd notification duration）：大于 0 时
+// 卡片显示到点后自动把 open 写回 false；默认 0 表示常驻，需手动关闭。
+// 悬停不会暂停计时（与 antd 的默认行为一致：antd 悬停暂停，这里是简化实现）。
+func NotificationDuration(d time.Duration) NotificationOption {
+	return func(c *notificationConfig) { c.duration = d }
+}
+
+// NotificationAction 卡片底部的操作按钮（antd notification btn / actions）：
+// 点击后先关闭通知（open 写 false），再执行 fn。
+func NotificationAction(text string, fn func()) NotificationOption {
+	return func(c *notificationConfig) {
+		c.actionText = text
+		c.actionFn = fn
+	}
+}
+
+// Notification 通知卡片（antd Notification）：右上角卡片，带标题与关闭按钮，
+// 由 *ui.Signal[bool] 控制显示；与顶部自动消失的轻提示 ant.Notify 的区别是
+// 位置、卡片形态与是否受控。补充说明用 NotificationDescription，自动关闭用
+// NotificationDuration（默认常驻），底部操作按钮用 NotificationAction：
+// 不支持 key 就地更新（需要请用 Notify）：
 //
 //	showNotice := ui.NewSignal(true)
 //	ant.Notification(showNotice, "部署完成",
@@ -323,6 +343,11 @@ func Notification(open *ui.Signal[bool], title string, opts ...NotificationOptio
 	host := ui.Row()
 	host.Children(func() {
 		ui.Show(open, func() {
+			if cfg.duration > 0 {
+				// 到点自动关闭；卡片提前关闭时 OnCleanup 取消计时器。
+				cancel := c.After(cfg.duration, func() { open.Set(false) })
+				ui.OnCleanup(cancel)
+			}
 			ui.Overlay(func() {
 				// antd Notification：宽 384、内边距 16px 24px、圆角 8、二级阴影；
 				// 标题 14px/600、描述 14px colorTextDescription、22px outlined 语义色图标、
@@ -349,6 +374,17 @@ func Notification(open *ui.Signal[bool], title string, opts ...NotificationOptio
 							ui.Text(title).Style(style.TextColor(style.Palette.Text), style.FontSize(t.FontSize), style.FontWeight(600))
 							if cfg.description != "" {
 								ui.Text(cfg.description).Style(style.TextColor(internal.TextTertiary(t)), style.FontSize(t.FontSize))
+							}
+							if cfg.actionText != "" {
+								row := ui.Row().Style(style.MarginTop(t.Space(1.5)), style.Gap(t.Space(2)))
+								row.Children(func() {
+									Button(cfg.actionText, Size(Small), OnClick(func() {
+										open.Set(false)
+										if cfg.actionFn != nil {
+											cfg.actionFn()
+										}
+									}))
+								})
 							}
 						})
 						// 关闭图标 colorTextTertiary，悬停 colorTextHeading：Icon 不给显式

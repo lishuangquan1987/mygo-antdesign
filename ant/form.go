@@ -71,8 +71,13 @@ func FormLabelWidth(units float32) FormOption {
 }
 
 // formLayouts 表单布局栈：FormItem 在构建期间读取栈顶配置。与
-// sidebarSel / sidebarDepth 一样带锁——虽然构建期约定在 UI 线程，统一
-// 加锁避免「同一种栈语义一边加锁一边不加」的并发契约分歧。
+// sidebarSel / sidebarDepth / checkboxGroup / formItemState 等构建期全局
+// 状态统一带锁，避免「同一种栈语义一边加锁一边不加」的契约分歧。
+//
+// 模型说明：这些栈是进程级、单线程构建模型的一部分——与 MyGo 的 UI/信号图
+// 一致（非窗口线程构建元素会在 ui.Current panic，并行测试需先 ui.TakeTurn）。
+// 锁保护的是 -race 视角的数据竞争与测试并行边界，不提供「多 goroutine 同时
+// 构建不同视图时的会话隔离」；契约测试见 ant/concurrency_contract_test.go。
 var formLayouts struct {
 	mu      sync.Mutex
 	layouts []*formConfig

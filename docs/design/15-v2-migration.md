@@ -26,6 +26,21 @@
     该修补只影响工具、不改 MyGo 模块依赖。
 - 迁移文档：`$(go env GOMODCACHE)/github.com/egoist/mygo@v1.0.0-beta.13/docs-zh/ui/migration.md`。
 
+### 升级 MyGo 依赖的检查清单（正式 v1.0.0 发布后照此执行）
+
+`go.mod`、`go install/run .../cmd/mygo@<版本>`、Makefile 的 `MYGO_VERSION` 等多处
+都写死了 MyGo 版本，漏改任意一处会出现「本地工具版本 ≠ 依赖版本」的漂移
+（`go run ./internal/check` 会校验这些位置一致）：
+
+1. 改 `go.mod` 的 `github.com/egoist/mygo` 版本并 `go mod tidy`；
+2. 同步 `Makefile` 的 `MYGO_VERSION`、`.github/workflows/{ci,preview,release}.yml`
+   中的 `cmd/mygo@v...`；`go run ./internal/check` 通过即表示无遗漏；
+3. `go test ./... -count=1`、`go test -race ./ant ./internal -count=1`、
+   `go run ./internal/check`、`go vet ./...`、`mygo vet .` 全绿；
+4. 重跑视觉回归（`make baselines` 两次稳定复跑）并按需更新基线；
+5. 核对 MyGo 新增导出控件是否已有 ant 封装（见 §1.6 清单的复核方式），
+   运行 `go test ./tools/docsite` 确认统计数字与文档一致。
+
 ## 2. v2 代码约定（所有控件改写必须遵守）
 
 1. 构造函数不再接收 `c *ui.Context`（迁移器已完成）；内部需要窗口服务时用

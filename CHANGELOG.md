@@ -37,6 +37,36 @@
 - **生产健壮性加固**：`Locale` 改原子指针替换；`QRCode` 位图缓存加 64 条 FIFO 上限；
   `SpaceCompact` 构建期状态改原子读写。
 
+### 工程化与 CI（2026-12-17 审查优化）
+
+- **发布站点模板化**：`release.yml` 内联的加载页 HTML（曾硬编码「100 个控件页」）与
+  base64 python 补丁抽取为 `tools/pages`（`index.html.tmpl` + Go 命令）：控件页数 /
+  示例数从 `samples` 注册表注入，wasm gzip 与体积预算（7 MiB）一并校验；`gallery` 的
+  native 示例改由 `//go:build js && wasm` 构建标签自动剔除（`native_samples_desktop.go`
+  / `native_samples_web.go`）。
+- **文档口径修正**：README 的「100 documented control pages」「planned v2.0 will target
+  MyGo v1.0」、AGENTS.md 与 `docs/design/06` 中残留的 MyGo v0.11.1 口径均改为 v2 现状；
+  `tools/docsite` 守卫新增发布页计数不得硬编码的检查（覆盖 workflow 与模板）。
+- **CI 稳定性**：macOS 视觉回归移入新增的 `nightly.yml`（定时 + 手动），主 CI 只跑
+  ubuntu 视觉回归，避免 macOS runner 排队把 main 标红；Windows / macOS 任务从
+  build + vet 升级为额外跑 `go test ./ant ./internal`；覆盖率步骤加 90% 下限门禁；
+  `nightly.yml` 附带 benchstat 趋势对比（与上次产物）与 govulncheck 漏洞扫描。
+- **预览通道**：新增 `preview.yml`，`main` push / PR 构建 Web/WASM 站点（含静态文档）
+  作为 Actions artifact（`gallery-preview-web`，保留 14 天），并新增 `make web` 本地复现。
+- **MyGo 版本一致性检查**：`internal/check` 新增 `checkMygoVersion`，校验 Makefile
+  的 `MYGO_VERSION` 与各 workflow 的 `cmd/mygo@v...` 和 `go.mod` 一致（v1 归档固定
+  v0.11.1 的行豁免）；`docs/design/15` 补升级 MyGo 依赖的检查清单。
+- **主题切换评估**：`docs/design/04` 记录 v2 保留模式下整树重建的原因与「全面动态主题」
+  列入 2.x 的结论。
+- **v1 回流**：`release/v1` 同步 CI 稳定性修复（`69b7426`：macOS 视觉回归移入 nightly）。
+- **测试补强**：`tablePageWindow` 各形态、`inputStatusColor`/构建期校验态分支、Steps
+  点击与副标题/详情及竖向/点状/小号布局、Cascader Esc 关闭与 AllowClear、TreeSelect
+  清空/禁用/未知 key、构建期全局状态的并行契约（`ui.TakeTurn`）、`tools/pages` 工具、
+  `internal/check` 版本漂移检测。
+- **Notification 能力补齐**：新增 `NotificationDuration`（到点自动关闭，默认常驻）与
+  `NotificationAction`（底部操作按钮，点击先关闭再回调），示例与测试同步；仅剩 key
+  就地更新仍由 `Notify` 承担。
+
 ### 修复（v2 收尾）
 
 - **Gallery 示例覆盖补齐**：`Tree` 页新增「受控展开集合」示例（`TreeExpanded` 绑定

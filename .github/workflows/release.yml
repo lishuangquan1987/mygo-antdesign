@@ -388,10 +388,6 @@ jobs:
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url || steps.deployment_retry_1.outputs.page_url || steps.deployment_retry_2.outputs.page_url || steps.deployment_retry_3.outputs.page_url }}
-    env:
-      # web 预览不含 native 示例：实测 gzip 7.0 MB → 5.3 MB（-24%），首屏更快。
-      # native 示例（系统对话框、托盘等）的截图与代码仍在静态文档页里可查。
-      WEB_EXCLUDE_NATIVE: "true"
     steps:
       - name: 解析构建 tag
         id: meta
@@ -427,142 +423,25 @@ jobs:
       - name: 安装 mygo CLI
         run: go install github.com/egoist/mygo/cmd/mygo@v1.0.0-beta.13
 
+      # web 预览不含 native 示例（见 gallery/native_samples_web.go 的构建标签：
+      # js && wasm 下不注册，无需再改源码）。
       - name: 构建 Web/WASM 静态站点
         env:
           MYGO_LDFLAGS: "-X main.version=${{ steps.meta.outputs.version }}"
-          # 去 native 示例的 python 补丁（base64，避免 heredoc 缩进问题）
-          PATCH_B64: "c3JjID0gb3BlbignZ2FsbGVyeS9tYWluLmdvJykucmVhZCgpCnNyYyA9IHNyYy5yZXBsYWNlKGNocig5KSsnc2FtcGxlcy5SZWdpc3RlcihuYXRpdmUuRGVtbygpKScrY2hyKDEwKSwgJycpCnNyYyA9IHNyYy5yZXBsYWNlKGNocig5KSsnImdpdGh1Yi5jb20vbGlzaHVhbmdxdWFuMTk4Ny9teWdvLWFudGRlc2lnbi92Mi9zYW1wbGVzL25hdGl2ZSInK2NocigxMCksICcnKQpvcGVuKCdnYWxsZXJ5L21haW4uZ28nLCAndycpLndyaXRlKHNyYykK"
+        run: mygo build -platform web -o dist ./gallery
+
+      # 加载页模板在 tools/pages/index.html.tmpl，控件页数/示例数由 samples
+      # 注册表计算注入（避免页面文案与注册表脱节）；同时压缩 wasm、写版本标记、
+      # 加 .nojekyll，并校验 wasm gzip 体积预算（当前约 6.6 MB，预算 7 MiB）。
+      - name: gzip 压缩 wasm 并生成加载页
         run: |
           set -euo pipefail
-          if [ "$WEB_EXCLUDE_NATIVE" = "true" ]; then
-            # 生成去掉 native 示例的临时入口，构建后恢复
-            cp gallery/main.go /tmp/main.orig.go
-            echo "$PATCH_B64" | base64 -d > /tmp/patch_native.py
-            python3 /tmp/patch_native.py
-            mygo build -platform web -o dist ./gallery
-            cp /tmp/main.orig.go gallery/main.go
-          else
-            mygo build -platform web -o dist ./gallery
-          fi
-
-      - name: gzip 压缩 wasm 并替换加载页
-        working-directory: gallery/dist/web
-        run: |
-          WASM=$(ls *.wasm)
-          # -n：不写时间戳，内容寻址文件名与产物一一对应，可长期缓存
-          gzip -9 -n -k "$WASM"
-          VERSION="${{ steps.meta.outputs.version }}" python3 - "$WASM.gz" <<'PY'
-          import os, sys
-          gz = sys.argv[1]
-          VERSION = os.environ.get("VERSION", "dev")
-          SITE = "https://lishuangquan1987.github.io/mygo-antdesign"  # canonical / og:url 用时补末尾斜杠（Pages 会 301 到带斜杠的地址）
-          DESC = "mygo-antdesign：Ant Design 风格的 Go 原生 UI 控件库（MyGo），在线体验 100 个控件页，支持亮/暗主题与紧凑密度。"
-          html = """<!doctype html>
-          <html lang="zh-CN">
-          <head>
-          <meta charset="utf-8" />
-          <meta name="viewport" content="width=device-width, initial-scale=1" />
-          <title>mygo-antdesign Gallery · Ant Design 风格 Go UI 控件在线预览</title>
-          <meta name="description" content=\"""" + DESC + """\" />
-          <link rel="canonical" href=\"""" + SITE + """/\" />
-          <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
-          <meta property="og:type" content="website" />
-          <meta property="og:site_name" content="mygo-antdesign" />
-          <meta property="og:title" content="mygo-antdesign Gallery · Ant Design 风格 Go UI 控件在线预览" />
-          <meta property="og:description" content=\"""" + DESC + """\" />
-          <meta property="og:url" content=\"""" + SITE + """/\" />
-          <meta property="og:image" content=\"""" + SITE + """/og-image.png\" />
-          <meta property="og:locale" content="zh_CN" />
-          <meta name="twitter:card" content="summary_large_image" />
-          <style>
-          html, body { margin: 0; height: 100%; }
-          body { display: flex; align-items: center; justify-content: center;
-            color: #8e8e93; font: 13px system-ui, sans-serif; background: #fff; }
-          /* 加载页跟随系统亮暗，避免暗色环境下白屏刺眼 */
-          @media (prefers-color-scheme: dark) { body { background: #141414; color: #a6a6a6; } }
-          .boot { width: 240px; display: flex; flex-direction: column; gap: 10px; align-items: center; }
-          .brand { font-size: 14px; font-weight: 600; color: #1677ff; }
-          .bar { width: 100%; height: 3px; border-radius: 2px; background: rgba(140,140,140,.22); overflow: hidden; }
-          .bar i { display: block; width: 0; height: 100%; border-radius: 2px; background: #1677ff;
-            transition: width .12s linear; }
-          .stat { font-variant-numeric: tabular-nums; }
-          .error { max-width: 80%; white-space: pre-wrap; }
-          .ver { position: fixed; left: 8px; bottom: 6px; font-size: 11px; opacity: .55; }
-          .links { position: fixed; right: 10px; bottom: 8px; font-size: 12px; }
-          .links a { color: inherit; margin-left: 10px; }
-          .noscript { max-width: 560px; margin: 0 auto; padding: 24px; line-height: 1.7; color: #1f1f1f; }
-          @media (prefers-color-scheme: dark) { .noscript { color: #e6e6e6; } }
-          noscript { display: block; }
-          </style>
-          </head>
-          <body>
-          <noscript><div class="noscript"><h1>mygo-antdesign</h1>
-          <p>Ant Design 风格的 Go 原生 UI 控件库（基于 MyGo）。在线预览需要启用 JavaScript 与 WebAssembly。</p>
-          <p>无需浏览器也能浏览控件：<a href="/controls/">静态控件文档（100 个控件页，含示例代码与截图）</a> ·
-          <a href="/v1/">v1 旧版预览（MyGo v0.11.1，维护模式）</a> ·
-          <a href="https://github.com/lishuangquan1987/mygo-antdesign">GitHub 仓库</a></p></div></noscript>
-          <div class="boot">
-            <div class="brand">mygo-antdesign</div>
-            <div class="bar"><i></i></div>
-            <div class="stat">正在加载 WebAssembly…</div>
-          </div>
-          <div class="ver">v2 · v""" + VERSION + """</div>
-          <div class="links"><a href="/controls/">控件文档</a><a href="/v1/">v1 旧版预览</a><a href="https://github.com/lishuangquan1987/mygo-antdesign">GitHub</a></div>
-          <script src="wasm_exec.js"></script>
-          <script>
-          async function boot() {
-            const bar = document.querySelector(".bar i");
-            const stat = document.querySelector(".stat");
-            const mb = n => (n / 1048576).toFixed(1);
-            // 进度按「已下载的 gzip 字节 / Content-Length」计算：解压后的 wasm
-            // 约 21 MB，用它做分母对用户没有意义。
-            const tick = (got, total) => {
-              if (total > 0) {
-                bar.style.width = Math.min(100, got / total * 100) + "%";
-                stat.textContent = "正在下载 " + mb(got) + " / " + mb(total) + " MB";
-              } else {
-                stat.textContent = "已下载 " + mb(got) + " MB";
-              }
-            };
-            const resp = await fetch("__WASM_GZ__");
-            if (!resp.ok) throw new Error("fetch " + resp.status);
-            const total = Number(resp.headers.get("content-length")) || 0;
-            let got = 0;
-            tick(0, total);
-            const counter = new TransformStream({
-              transform(chunk, ctrl) {
-                got += chunk.byteLength;
-                tick(got, total);
-                ctrl.enqueue(chunk);
-              }
-            });
-            // 浏览器端流式解压：不依赖服务器 Content-Encoding 头
-            const ds = resp.body.pipeThrough(counter).pipeThrough(new DecompressionStream("gzip"));
-            const bytes = await new Response(ds).arrayBuffer();
-            stat.textContent = "正在启动…";
-            const go = new Go();
-            const { instance } = await WebAssembly.instantiate(bytes, go.importObject);
-            go.run(instance);
-            document.querySelector(".boot").remove();
-          }
-          boot().catch(e => {
-            const p = document.createElement("p");
-            p.className = "error";
-            p.textContent = "The app did not load: " + e;
-            document.body.replaceChildren(p);
-          });
-          </script>
-          </body></html>
-          """
-          html = html.replace("__WASM_GZ__", gz)
-          open("index.html", "w").write(html)
-          PY
-          # 版本标记：页面加载前先显示构建版本，一眼确认线上是不是刚发布的版本；
-          # 也用于排查「发布后网站还是旧的」。
-          echo "${{ steps.meta.outputs.version }}" > BUILD_VERSION.txt
-          # 关闭 Jekyll：避免以下划线开头的资源被 Pages 忽略。
-          touch .nojekyll
-          ls -lh
+          go run ./tools/pages \
+            -dir gallery/dist/web \
+            -version "${{ steps.meta.outputs.version }}" \
+            -site "https://lishuangquan1987.github.io/mygo-antdesign" \
+            -max-bytes 7340032
+          ls -lh gallery/dist/web
 
       - name: 生成静态控件文档（controls/、sitemap.xml、robots.txt、llms.txt）
         env:

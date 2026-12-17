@@ -62,7 +62,7 @@ Go 的 v1 不带主版本后缀）与 `github.com/lishuangquan1987/mygo-antdesig
 | 项 | 要求 | 备注 |
 | --- | --- | --- |
 | Go | **1.27.3**（`go.mod` 与 CI 一致） | MyGo native UI 的硬性要求 |
-| MyGo | **v0.11.1**（`go.mod` 锁定） | 升级需跑全量回归；早期文档写的 `v0.7.x` 已过时 |
+| MyGo | **v1.0.0-beta.13**（v2 主线 `go.mod` 锁定；v1 线仍为 v0.11.1） | 升级需跑全量回归；早期文档写的 `v0.7.x` / `v0.11.1` 为 v1 线口径 |
 | 依赖 | 仅纯 Go 库、无 cgo | ✅ 零第三方依赖：二维码已内化到 `internal/qrcode`（skip2/go-qrcode，MIT，见该目录 LICENSE） |
 | 工具 | `go run ./gallery`、`go build ./...`、`tools/visualcheck`、`tools/package` | Gallery 用 `ui.NewTester` 无窗口渲染 PNG；发布打包为纯 Go 实现 |
 | CI | GitHub Actions | `gofmt` + `go vet` + `go test` + `internal/check` |
@@ -73,7 +73,7 @@ Go 的 v1 不带主版本后缀）与 `github.com/lishuangquan1987/mygo-antdesig
 
 ```
 mygo-antdesign/
-├── go.mod / go.sum                 # Go 1.27.3，mygo v0.11.1，内化 skip2/go-qrcode（internal/qrcode）
+├── go.mod / go.sum                 # Go 1.27.3，mygo v1.0.0-beta.13，内化 skip2/go-qrcode（internal/qrcode）
 ├── ant/                            # 唯一公开包：控件、主题、缺口控件、图标都在此（ADR 0001）
 │   ├── theme.go token.go preset.go bridge.go export.go   # 主题层：AntToken → ui.Theme、预设、Token 导出
 │   ├── button.go input.go select*.go picker.go table.go form.go   # 换肤控件（与原生一一对应）

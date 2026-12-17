@@ -17,7 +17,6 @@ import (
 	"github.com/lishuangquan1987/mygo-antdesign/v2/samples/ide"
 	"github.com/lishuangquan1987/mygo-antdesign/v2/samples/input"
 	"github.com/lishuangquan1987/mygo-antdesign/v2/samples/layout"
-	"github.com/lishuangquan1987/mygo-antdesign/v2/samples/native"
 	"github.com/lishuangquan1987/mygo-antdesign/v2/samples/nav"
 	"github.com/lishuangquan1987/mygo-antdesign/v2/samples/selectdemo"
 	"github.com/lishuangquan1987/mygo-antdesign/v2/samples/table"
@@ -35,7 +34,8 @@ func main() {
 	// App Locale；ant 包自身的文案走 ant.Locale（默认已是中文）。
 	mygo.App.SetLocale("zh-Hans")
 
-	// 注册控件示例：新增控件时在此追加一行。
+	// 注册控件示例：新增控件时在此追加一行。native 示例依赖桌面能力，在
+	// Web/WASM 构建中不注册（见 native_samples_web.go 的构建标签）。
 	samples.Register(button.Demo())
 	samples.Register(theme.Demo())
 	samples.Register(typography.Demo())
@@ -49,7 +49,7 @@ func main() {
 	samples.Register(nav.Demo())
 	samples.Register(extrademo.Demo())
 	samples.Register(ide.Demo())
-	samples.Register(native.Demo())
+	registerNativeSamples()
 
 	g := NewGallery()
 	mygo.App.WhenReady(func() {

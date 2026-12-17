@@ -149,13 +149,15 @@ ant.Sub(c *ui.Context, t *AntToken) ui.Element // 内部 ui.Themed(c, t.toTheme(
 
 | 场景 | 机制 | 效果 |
 | --- | --- | --- |
-| **全局换主题** | 用户操作 → 更新 app 状态 → `ant.Apply(c, next)` | 下一帧全窗口生效；MyGo 每帧重建 view，无需手动刷新控件 |
+| **全局换主题** | 用户操作 → 更新 app 状态 → `ant.Apply(next)` + 重建视图（v2 见下） | `c.SetTheme` 让使用 `s.Palette` 动态 token 的样式立即跟随；ant 控件自身的度量/派生色在构建期求值，需由 app 重建视图（v2 保留模式，视图只运行一次） |
 | **切换品牌色** | `WithPrimary(ui.Hex("#7c3aed"))` 重新生成色阶 → `Apply` | 主按钮、选中态、焦点环同步变色 |
 | **切换密度** | `WithDensity(ant.Compact)` → `Apply` | `Spacing` / `Radius` / `FontSize` 变化，全部控件 padding/gap/行高同步 |
-| **单个子树换主题** | `ant.Sub(c, t)`（内部 `ui.Themed`） | 只影响该子树，弹层/菜单/Tooltip 同样跟随；可做亮暗并排预览 |
+| **单个子树换主题** | `ant.Sub(t)`（内部 `ui.Themed`） | 只影响该子树，弹层/菜单/Tooltip 同样跟随；可做亮暗并排预览 |
 | **跟随系统强调色/高对比/文字缩放** | ✅ `ant.WithFollowSystem()` | 默认关闭以保证 antd 品牌色忠实；开启后 `Apply`/`Sub` 叠加 `c.Preferences()` |
 
-> 注意：MyGo 的 `SetTheme` 改变的是「调用之后构建的控件」，因此主题切换按钮本身若想立刻变外观，应把主题选择放在 app state，由下一帧统一重建。这是即时模式的正常心智，不是限制。
+> v2 注意：MyGo 1.0 是保留模式，视图只运行一次。`ant.Apply` 之后的 `c.SetTheme` 能让 `s.Palette` 颜色立即跟随，但 ant 控件在构建期按 `t.Space / t.Rem / t.Radius` 算好的度量、以及 `internal.TextTertiary / FillTertiary / HoverColor` 等派生色都是具体值，不会随 `SetTheme` 重算。因此 v2 的应用主题切换采用「`ui.Watch` 监听主题信号 → `ant.Apply` → 递增 revision → `ui.DynamicOn` 重建根」的最小方案（`gallery/app.go` 的 `View`；滚动位置通过 `ui.ScrollState` 在重建间保留）。
+>
+> 评估结论（2026-12-17）：MyGo 的 `style.Palette` 只覆盖 20 个主题字段，而 ant 的派生色 helper 在 `ant/` 中有数百处调用（`TextTertiary` 44、`TextDisabled` 44、`SplitColor` 20 等），全部改为动态 token 需要重写几乎每个控件的取色与度量路径，收益（省一次重建）与 1.0 冻结期的回归风险不成比例；因此暂保持整树重建，把「完全动态主题」列入 2.x 方向。
 
 ## 预设主题
 
@@ -205,6 +207,7 @@ make tokens-check    # 校验仓库里的 tokens/ 是否与预设一致（CI 门
 
 ## 未实现 / TODO
 
+- **主题切换的局部动态更新**：见「运行时切换机制」的评估结论——当前靠重建根视图生效，滚动等状态已用 `ScrollState` 保留；彻底去掉重建需要把派生色/度量改为动态 token，列为 2.x 方向。
 - **系统亮暗切换的自动跟随**：MyGo `ui` 尚未暴露系统外观通知/API（上游限制，本库无法完成；见 ADR 0002）。
 - 跟随系统强调色与无障碍偏好：已提供 `ant.WithFollowSystem()`（默认关闭，避免覆盖 antd 品牌色），如需默认跟随由应用显式开启。
 - `TextInverse` 桥接：✅ 已实现（`ant.WithTextInverse`）。

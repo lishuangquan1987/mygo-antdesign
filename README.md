@@ -16,6 +16,29 @@
 >
 > **v2.x lives on the `next/v2` branch (which becomes `main`)** and targets **MyGo v1.x** (the retained-mode + signals engine), with module path **`github.com/lishuangquan1987/mygo-antdesign/v2/ant`**. The two lines are separate modules and cannot be mixed in one binary; see [ADR 0004](docs/decisions/0004-v2-dual-track-mygo-1.md) and the v2 migration ledger. v1.x is the maintenance/bug-fix line for MyGo v0.11.1.
 
+> ### Release model (Plan A): v2.x actively released, v1.x legacy tag-only maintenance
+>
+> After `next/v2` is merged, **`main` is the only active release line: v2.x**. New GitHub
+> Releases, the Pages site, Homebrew/Scoop manifests and prebuilt binaries are published for
+> v2.x only. **`release/v1` is a frozen legacy maintenance line** for MyGo v0.11.1; existing
+> v1.0.0 / v1.0.1 tags and the v1.0.0 GitHub Release remain as historical records.
+>
+> Critical v1 bug fixes are delivered as **tag-only** releases: commit the fix + CHANGELOG on
+> `release/v1`, run its tests, then push a new **git tag `v1.x.y`** (e.g. `v1.0.2`:
+> `git tag v1.0.2 && git push origin release/v1 v1.0.2`). **Do not create a GitHub Release for
+> a v1 tag** — it could trigger the release workflow from `main` (v2) and overwrite v2's
+> Pages/Homebrew/Scoop artifacts.
+>
+> Go modules resolve versions from git tags, not GitHub Releases, so v1 users can still get
+> fixes: `go get github.com/lishuangquan1987/mygo-antdesign/ant@latest` selects the newest
+> v1.x.y tag (v2 tags live under the separate `/v2` module path and never interfere), or pin
+> `go get github.com/lishuangquan1987/mygo-antdesign/ant@v1.0.2`. Bug fixes that exist only as
+> commits on `release/v1` **without a tag** are not picked up by `@latest`; projects pinned to
+> `v1.0.1` stay pinned until they explicitly run `go get ...@latest` or `@v1.0.2` and
+> `go mod tidy`. If Go proxy's `@latest` is briefly stale, request the exact tag or use
+> `GOPROXY=https://proxy.golang.org,direct`. See [ADR 0004](docs/decisions/0004-v2-dual-track-mygo-1.md)
+> for the full release policy.
+
 ---
 
 ## Highlights

@@ -22,6 +22,28 @@
 >
 > **v2.x 在 `next/v2` 分支开发（合并后成为 `main`）**——对标 **MyGo v1.x**（保留模式 + 信号的新引擎），模块路径 **`github.com/lishuangquan1987/mygo-antdesign/v2/ant`**。两条线是独立模块，不能混进同一个二进制；见 [ADR 0004](docs/decisions/0004-v2-dual-track-mygo-1.md) 与 v2 迁移台账。v1.x 继续作为 MyGo v0.11.1 的维护 / 修 bug 线。
 
+> ### 发布模型（方案 A）：v2.x 正常发布，v1.x legacy 仅打 tag 维护
+>
+> `next/v2` 合并后，**`main` 是唯一正常发布的主线：v2.x**。新的 GitHub Release、Pages
+> 在线预览、Homebrew/Scoop 清单与预构建安装包只发布 v2.x；已有的 v1.0.0 / v1.0.1 tag 与
+> v1.0.0 GitHub Release 作为历史记录保留。**`release/v1` 是冻结的 legacy 维护分支**
+> （MyGo v0.11.1）。
+>
+> 关键 v1 bug 修复**只通过 git tag 交付**：在 `release/v1` 提交修复 + 更新 CHANGELOG、
+> 跑通该线测试，然后推送新的 **git tag `v1.x.y`**（如 `v1.0.2`：
+> `git tag v1.0.2 && git push origin release/v1 v1.0.2`）。**不要为该 v1 tag 创建 GitHub
+> Release**——它可能触发默认分支 `main`（v2）上的发布 workflow，覆盖 v2 的
+> Pages/Homebrew/Scoop 产物。
+>
+> Go module 按 git tag 解析版本、不依赖 GitHub Release，因此 v1 用户仍能拿到修复：
+> `go get github.com/lishuangquan1987/mygo-antdesign/ant@latest` 会选择最新的 v1.x.y tag
+> （v2 的 tag 属于独立的 `/v2` 模块路径，互不干扰），或显式固定
+> `go get github.com/lishuangquan1987/mygo-antdesign/ant@v1.0.2`。只存在于 `release/v1`
+> 分支、**没有打 tag** 的提交不会被 `@latest` 拉取；已固定 `v1.0.1` 的项目也不会自动升级，
+> 需要显式执行 `go get ...@latest` 或 `@v1.0.2` 后 `go mod tidy`。若 Go proxy 的 `@latest`
+> 暂时滞后，请直接指定精确 tag，或使用 `GOPROXY=https://proxy.golang.org,direct`。
+> 完整发布政策见 [ADR 0004](docs/decisions/0004-v2-dual-track-mygo-1.md)。
+
 MyGo 是纯 Go、无 cgo 的桌面 UI 框架（即时模式，`view = f(state)`）。本库在它的 `Theme` / `Base` 之上做「外观与交互」的一层：一套 Token 驱动全部控件，支持**运行时**切换亮/暗、品牌色与**标准/紧凑**双密度；所有控件都带**可运行示例**、**单元测试**与**截图基线**，示例由 Gallery 应用统一展示。
 
 ![Gallery 组件总览：侧栏目录 + 主题工具条 + 按类别分组的控件卡片](docs/images/home.png)

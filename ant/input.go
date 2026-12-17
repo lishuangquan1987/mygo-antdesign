@@ -61,12 +61,14 @@ func inputPlaceholderColor(t *ui.Theme, cfg *controlConfig) s.Color {
 // 聚焦描边由各 Input 函数调用 inputFocusRing 追加（FocusWithin 状态样式，
 // 容器本身不可聚焦，内层原语聚焦时生效）。
 func inputFrame(t *ui.Theme, cfg *controlConfig) ui.Element {
+	inv := formItemInvalidSnapshot()
+	invalid := inv.staticForStyle()
 	bg := t.Surface
 	border := t.Border
-	hover := inputStatusColor(t, cfg.inputStatus())
-	if inputEffectiveStatus(cfg.inputStatus()) != "" {
+	hover := inputStatusColorWith(t, cfg.inputStatus(), invalid)
+	if inputEffectiveStatusWith(cfg.inputStatus(), invalid) != "" {
 		// 校验态常驻描边（Invalid / Warning / 所在 FormItem 校验失败）。
-		border = inputStatusBase(t, cfg.inputStatus())
+		border = inputStatusBaseWith(t, cfg.inputStatus(), invalid)
 		hover = border
 	}
 	if cfg.disabled {
@@ -89,7 +91,7 @@ func inputFrame(t *ui.Theme, cfg *controlConfig) ui.Element {
 	}
 	el := ui.Row().Style(attrs...)
 	el = joinRadius(el, t.Radius)
-	return el
+	return bindFormInvalidInput(el, t, cfg, inv)
 }
 
 // clearIcon antd allowClear 的清除图标：实心圆叉（CloseCircleFilled，12px），
@@ -131,8 +133,8 @@ func clearControl(t *ui.Theme, onClear func()) {
 
 // inputStatusBase 返回 status 的本色（antd outlined 变体的静态描边与聚焦描边：
 // error → colorError，warning → colorWarning；无 status 时为主色）。
-func inputStatusBase(t *ui.Theme, status Status) s.Color {
-	switch inputEffectiveStatus(status) {
+func inputStatusBaseWith(t *ui.Theme, status Status, invalid bool) s.Color {
+	switch inputEffectiveStatusWith(status, invalid) {
 	case StatusError:
 		return t.Danger
 	case StatusWarning:
@@ -146,7 +148,11 @@ func inputStatusBase(t *ui.Theme, status Status) s.Color {
 // 仅用于悬停态；静态 / 聚焦描边用 inputStatusBase。
 // 所在 FormItem 校验失败时视同 error（antd validateStatus 传递给控件）。
 func inputStatusColor(t *ui.Theme, status Status) s.Color {
-	switch inputEffectiveStatus(status) {
+	return inputStatusColorWith(t, status, formItemInvalidGet())
+}
+
+func inputStatusColorWith(t *ui.Theme, status Status, invalid bool) s.Color {
+	switch inputEffectiveStatusWith(status, invalid) {
 	case StatusError:
 		return HoverColor(t, t.Danger)
 	case StatusWarning:
@@ -165,11 +171,11 @@ func (cfg *controlConfig) inputStatus() Status {
 }
 
 // inputEffectiveStatus 把 FormItem 的校验失败映射为 error（控件自身的 status 优先）。
-func inputEffectiveStatus(status Status) Status {
+func inputEffectiveStatusWith(status Status, invalid bool) Status {
 	if status != "" {
 		return status
 	}
-	if formItemInvalidGet() {
+	if invalid {
 		return StatusError
 	}
 	return status
@@ -180,7 +186,7 @@ func inputEffectiveStatus(status Status) Status {
 // 容器上（内层原语聚焦时生效）；调用方应在构建期调用一次，不要放进
 // `if inp.Focused()` 这类一次性判断里。
 func inputFocusRing(el ui.Element, t *ui.Theme, cfg *controlConfig) {
-	col := inputStatusBase(t, cfg.inputStatus())
+	col := inputStatusBaseWith(t, cfg.inputStatus(), formItemInvalidSnapshot().staticForStyle())
 	el.Style(s.FocusWithin(
 		s.BorderColor(col),
 		s.Shadow(s.BoxShadow{X: 0, Y: 0, Blur: 0, Spread: 2, Color: col.Alpha(0.1)}),
@@ -352,7 +358,7 @@ func textInput(value *ui.Signal[string], opts []ControlOption, password func() b
 		if !cfg.disabled {
 			inputFocusRing(el, t, cfg)
 		}
-		return el
+		return bindFormInvalidInput(el, t, cfg, formItemInvalidSnapshot())
 	}
 	if cfg.addonB != "" || cfg.addonA != "" {
 		return withAddons(t, cfg, build)
@@ -426,12 +432,14 @@ func TextArea(value *ui.Signal[string], opts ...ControlOption) ui.Element {
 	if rows < 2 {
 		rows = 2
 	}
+	inv := formItemInvalidSnapshot()
 	build := func() ui.Element {
+		invalid := inv.staticForStyle()
 		bg := t.Surface
 		border := t.Border
-		hover := inputStatusColor(t, cfg.inputStatus())
-		if inputEffectiveStatus(cfg.inputStatus()) != "" {
-			border = inputStatusBase(t, cfg.inputStatus())
+		hover := inputStatusColorWith(t, cfg.inputStatus(), invalid)
+		if inputEffectiveStatusWith(cfg.inputStatus(), invalid) != "" {
+			border = inputStatusBaseWith(t, cfg.inputStatus(), invalid)
 			hover = border
 		}
 		if cfg.disabled {
@@ -515,7 +523,7 @@ func TextArea(value *ui.Signal[string], opts ...ControlOption) ui.Element {
 		if !cfg.disabled {
 			inputFocusRing(el, t, cfg)
 		}
-		return el
+		return bindFormInvalidInput(el, t, cfg, inv)
 	}
 	if cfg.showCount {
 		// antd showCount：右下角「当前 / 上限」统计，45% 文字色（随信号更新）。
@@ -675,11 +683,13 @@ func NumberInput(value *ui.Signal[float64], opts ...ControlOption) ui.Element {
 	// 是否悬停在外框上（含内部子元素）：步进按钮列的显隐门槛。
 	hovered := ui.NewSignal(false)
 
+	inv := formItemInvalidSnapshot()
+	invalid := inv.staticForStyle()
 	bg := t.Surface
 	border := t.Border
-	if st := inputEffectiveStatus(cfg.inputStatus()); st != "" {
+	if st := inputEffectiveStatusWith(cfg.inputStatus(), invalid); st != "" {
 		// 校验态（Invalid / Warning / 所在 FormItem 校验失败）静态可见。
-		border = inputStatusBase(t, cfg.inputStatus())
+		border = inputStatusBaseWith(t, cfg.inputStatus(), invalid)
 	}
 	if cfg.disabled {
 		bg = internal.FillDisabled(t)
@@ -697,7 +707,7 @@ func NumberInput(value *ui.Signal[float64], opts ...ControlOption) ui.Element {
 		s.BorderColor(border),
 	}
 	if !cfg.disabled {
-		frameAttrs = append(frameAttrs, s.Hover(s.BorderColor(inputStatusColor(t, cfg.inputStatus()))))
+		frameAttrs = append(frameAttrs, s.Hover(s.BorderColor(inputStatusColorWith(t, cfg.inputStatus(), invalid))))
 	}
 	frame := ui.Row().Style(frameAttrs...)
 	frame = joinRadius(frame, t.Radius)
@@ -897,7 +907,7 @@ func NumberInput(value *ui.Signal[float64], opts ...ControlOption) ui.Element {
 	if !cfg.disabled {
 		inputFocusRing(frame, t, cfg)
 	}
-	return frame
+	return bindFormInvalidInput(frame, t, cfg, inv)
 }
 
 // stepDecimals 返回步长的小数位数（0.01 → 2）。

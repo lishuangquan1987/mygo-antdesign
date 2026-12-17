@@ -193,8 +193,10 @@ func ColorPicker(color *ui.Signal[s.Color], opts ...ControlOption) ui.Element {
 	host := ui.Row().Style(s.Align(s.Center))
 	open := ui.NewSignal(false)
 	var trig ui.Element
+	inv := formItemInvalidSnapshot()
 	host.Children(func() {
 		size := internal.ControlHeight(t, cfg.size)
+		invalid := inv.staticForStyle()
 		attrs := []s.Attr{
 			s.Width(size),
 			s.Height(size),
@@ -202,15 +204,16 @@ func ColorPicker(color *ui.Signal[s.Color], opts ...ControlOption) ui.Element {
 			s.Justify(s.Center),
 			s.Radius(t.Radius),
 			s.BorderWidth(1),
-			s.BorderColor(controlBorder(t, cfg)),
+			s.BorderColor(controlBorderWith(t, cfg, invalid)),
 			s.Background(s.Palette.Surface),
 		}
 		if cfg.disabled {
 			attrs = append(attrs, s.Background(internal.FillDisabled(t)))
 		} else {
-			attrs = append(attrs, s.Hover(s.BorderColor(inputStatusColor(t, cfg.inputStatus()))))
+			attrs = append(attrs, s.Hover(s.BorderColor(inputStatusColorWith(t, cfg.inputStatus(), invalid))))
 		}
 		trig = ui.ButtonBase().Style(attrs...).Label(loc().ColorPickerLabel)
+		trig = bindFormInvalidControl(trig, t, cfg, inv)
 		if cfg.label != "" {
 			trig.Label(cfg.label)
 		}

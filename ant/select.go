@@ -40,11 +40,8 @@ func selectCore(selected *ui.Signal[string], groups []SelectGroup, opts ...Contr
 	cfg := &controlConfig{}
 	applyOptions(cfg, opts)
 	t := c.Theme()
+	inv := formItemInvalidSnapshot()
 	size := cfg.controlSize()
-	border := controlBorder(t, cfg)
-	hoverBorder := inputStatusColor(t, controlStatus(cfg))
-	// 聚焦（含展开中）：主色描边 + 2px 10% 光环（antd activeOutlineColor）。
-	focusCol := inputStatusColor(t, controlStatus(cfg))
 
 	sel := ui.SelectBase(selected)
 	trigger := sel.Trigger
@@ -64,6 +61,12 @@ func selectCore(selected *ui.Signal[string], groups []SelectGroup, opts ...Contr
 		s.Background(s.Palette.Surface),
 		s.Align(s.Center), s.Justify(s.SpaceBetween), s.Gap(t.Space(1)),
 		s.Dynamic(func() s.Attr {
+			invalid := inv.value()
+			status := controlStatusWith(cfg, invalid)
+			border := controlBorderWith(t, cfg, invalid)
+			// 聚焦（含展开中）：主色描边 + 2px 10% 光环（antd activeOutlineColor）。
+			focusCol := inputStatusColorWith(t, status, false)
+			hoverBorder := focusCol
 			switch {
 			case cfg.disabled:
 				return s.Of(

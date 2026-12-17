@@ -305,18 +305,21 @@ func FormItem(label string, fn func(), opts ...FormItemOption) ui.Element {
 	}
 
 	// 控件在校验失败的 FormItem 内时自动显示错误描边（antd validateStatus 传递）。
-	// v2 约定：子控件在创建时读取 formItemInvalidGet()，因此这里按创建时的
-	// 校验结果传入（无响应式描边）；错误文案本身由 messages 实时刷新。
-	run := func() {
-		invalid := cfg.err != ""
-		if errMemo != nil {
-			// 创建时快照：Untrack 只读一次，不建立绑定（也不计为未跟踪读取）。
-			invalid = ui.Untrack(errOf) != ""
+	// 有 FormItemValue 时同时把实时校验结果以 live 形式挂到构建上下文，子控件
+	// 将其绑定到 Invalid 状态 / 动态样式，错误描边随输入即时更新；无取值函数
+	// 时保持创建期快照。
+	invalidState := formItemInvalidState{static: cfg.err != ""}
+	if errMemo != nil {
+		// 创建时快照：Untrack 只读一次，不建立绑定（也不计为未跟踪读取）。
+		invalidState = formItemInvalidState{
+			static: ui.Untrack(errOf) != "",
+			live:   func() bool { return errMemo.Get() != "" },
 		}
-		prev := formItemInvalidGet()
-		formItemInvalidSet(invalid)
+	}
+	run := func() {
+		prev := formItemInvalidPush(invalidState)
 		// defer 恢复：用户内容闭包 panic 时错误标志不得残留到后续构建。
-		defer formItemInvalidSet(prev)
+		defer formItemInvalidPush(prev)
 		fn()
 	}
 

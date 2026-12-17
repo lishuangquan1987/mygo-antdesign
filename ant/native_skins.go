@@ -398,16 +398,19 @@ func TextAreaBuffer(value *ui.TextBuffer, opts ...ControlOption) ui.Element {
 	} else {
 		// 校验态静态描边，与 TextArea 一致：默认 colorBorder，自定义校验态
 		// 取状态本色；悬停描边取对应 hover 色。
+		inv := formItemInvalidSnapshot()
+		invalid := inv.staticForStyle()
 		border := style.Palette.Border
-		if st := inputEffectiveStatus(cfg.inputStatus()); st != "" {
-			border = inputStatusBase(t, st)
+		if st := inputEffectiveStatusWith(cfg.inputStatus(), invalid); st != "" {
+			border = inputStatusBaseWith(t, st, invalid)
 		}
 		el = el.Style(
 			style.BorderWidth(1),
 			style.BorderColor(border),
-			style.Hover(style.BorderColor(inputStatusColor(t, cfg.inputStatus()))),
+			style.Hover(style.BorderColor(inputStatusColorWith(t, cfg.inputStatus(), invalid))),
 		)
 	}
+	el = bindFormInvalidInput(el, t, cfg, formItemInvalidSnapshot())
 	var inp *ui.TextAreaElement
 	el.Children(func() {
 		wrap := ui.Box().Style(style.Grow(1))

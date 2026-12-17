@@ -16,7 +16,9 @@ import (
 func triggerBox(t *ui.Theme, text func() string, isPlaceholder func() bool, cfg *controlConfig, onClear func()) ui.Element {
 	size := cfg.controlSize()
 	disabled := cfg.disabled
-	bg, border := t.Surface, controlBorder(t, cfg)
+	inv := formItemInvalidSnapshot()
+	invalid := inv.staticForStyle()
+	bg, border := t.Surface, controlBorderWith(t, cfg, invalid)
 	if disabled {
 		// 禁用底色用统一 helper（亮 #F5F5F5 / 暗比容器略亮），不能用
 		// t.Background——那已经是容器色，禁用态会和可点态无法区分。
@@ -37,9 +39,10 @@ func triggerBox(t *ui.Theme, text func() string, isPlaceholder func() bool, cfg 
 	)
 	if !disabled {
 		// antd hoverBorderColor：悬停时描边取主色 / 语义色。
-		el = el.Style(s.Hover(s.BorderColor(inputStatusColor(t, cfg.inputStatus()))))
+		el = el.Style(s.Hover(s.BorderColor(inputStatusColorWith(t, cfg.inputStatus(), invalid))))
 	}
 	joinRadius(el, t.Radius)
+	el = bindFormInvalidControl(el, t, cfg, inv)
 	if cfg.label != "" {
 		el.Label(cfg.label)
 	}

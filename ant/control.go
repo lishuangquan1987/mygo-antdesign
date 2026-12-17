@@ -156,9 +156,9 @@ func SelectMultiMaxCount(n int) ControlOption {
 // Loading 同为由状态变量驱动的开关，保持 bool 形式；警告态用 Warning()。
 func Invalid(b bool) ControlOption { return func(c *controlConfig) { c.invalid = b } }
 
-// controlBorder 触发器描边色：错误态用语义红、警告态用语义黄，否则常规描边。
-func controlBorder(t *ui.Theme, cfg *controlConfig) style.Color {
-	switch controlStatus(cfg) {
+// controlBorderWith 触发器描边色：错误态用语义红、警告态用语义黄，否则常规描边。
+func controlBorderWith(t *ui.Theme, cfg *controlConfig, invalid bool) style.Color {
+	switch controlStatusWith(cfg, invalid) {
 	case StatusError:
 		return t.Danger
 	case StatusWarning:
@@ -167,33 +167,87 @@ func controlBorder(t *ui.Theme, cfg *controlConfig) style.Color {
 	return t.Border
 }
 
-// formItemState 携带「正在构建的控件位于校验失败的 FormItem 内」这一状态
-// （antd validateStatus="error" 会把错误描边传递给内部控件）。带锁统一
-// 构建期状态的并发契约。
-var formItemState struct {
-	mu      sync.Mutex
-	invalid bool
+// formItemInvalidState 携带「正在构建的控件位于 FormItem 内」的校验状态。
+// live 非空表示 FormItem 的校验结果随信号实时变化（v2 的 FormItemValue /
+// FormItemRules）：控件把它绑定到 Invalid 状态或 Dynamic 样式上，错误描边
+// 随输入即时更新；构建期只读 static（初始值），动态求值才调用 live。
+type formItemInvalidState struct {
+	static bool
+	live   func() bool
 }
 
-func formItemInvalidGet() bool {
+// value 求当前校验状态；live 非空时读取其依赖的信号（供绑定中使用）。
+func (s formItemInvalidState) value() bool {
+	if s.live != nil {
+		return s.live()
+	}
+	return s.static
+}
+
+// staticForStyle 返回可烘焙进基础样式的校验态：实时校验（live）时不把错误色
+// 烘焙进基础描边（否则校验通过后无法恢复），改由 Invalid 状态 / Dynamic 切换。
+func (s formItemInvalidState) staticForStyle() bool {
+	if s.live != nil {
+		return false
+	}
+	return s.static
+}
+
+// formItemState 记录当前正在构建的 FormItem 的校验状态（antd
+// validateStatus="error" 会把错误描边传递给内部控件）。带锁统一构建期状态
+// 的并发契约。
+var formItemState struct {
+	mu  sync.Mutex
+	cur formItemInvalidState
+}
+
+func formItemInvalidSnapshot() formItemInvalidState {
 	formItemState.mu.Lock()
 	defer formItemState.mu.Unlock()
-	return formItemState.invalid
+	return formItemState.cur
 }
 
-func formItemInvalidSet(v bool) {
+// formItemInvalidGet 返回构建期的初始校验状态（不读取 live 信号，避免在
+// 视图创建阶段产生未绑定读取）。
+func formItemInvalidGet() bool {
+	return formItemInvalidSnapshot().static
+}
+
+func formItemInvalidPush(next formItemInvalidState) (prev formItemInvalidState) {
 	formItemState.mu.Lock()
-	formItemState.invalid = v
+	prev = formItemState.cur
+	formItemState.cur = next
 	formItemState.mu.Unlock()
+	return prev
 }
 
-// controlStatus 把 invalid、Warning 设置的 status 或所在 FormItem 的校验
+// controlStatusWith 把 invalid、Warning 设置的 status 或所在 FormItem 的校验
 // 失败映射为语义状态（供 inputStatusColor 取 hover 色）。
-func controlStatus(cfg *controlConfig) Status {
-	if cfg.invalid || formItemInvalidGet() {
+func controlStatusWith(cfg *controlConfig, invalid bool) Status {
+	if cfg.invalid || invalid {
 		return StatusError
 	}
 	return cfg.status
+}
+
+// bindFormInvalidInput 给输入类控件绑定所在 FormItem 的实时校验结果：
+// FormItem 校验失败时描边随错误文案即时转错误色；控件自身设置过
+// Invalid / Warning 时以自身状态为准（与 v1 的 inputEffectiveStatus 一致）。
+func bindFormInvalidInput(el ui.Element, t *ui.Theme, cfg *controlConfig, inv formItemInvalidState) ui.Element {
+	if cfg.disabled || inv.live == nil || cfg.inputStatus() != "" {
+		return el
+	}
+	return el.Invalid(inv.live).Style(style.Invalid(style.BorderColor(t.Danger)))
+}
+
+// bindFormInvalidControl 给选择类 / 选择触发器绑定所在 FormItem 的实时校验
+// 结果：控件自身 Invalid(true) 已是错误态时无需重复绑定；Warning 可被
+// FormItem 的校验失败升级为错误色（与 v1 的 controlStatus 一致）。
+func bindFormInvalidControl(el ui.Element, t *ui.Theme, cfg *controlConfig, inv formItemInvalidState) ui.Element {
+	if cfg.disabled || inv.live == nil || cfg.invalid {
+		return el
+	}
+	return el.Invalid(inv.live).Style(style.Invalid(style.BorderColor(t.Danger)))
 }
 
 // applyOptions 依序套用选项，nil 选项跳过（nil 契约见 AGENTS.md 2.3 R8）。

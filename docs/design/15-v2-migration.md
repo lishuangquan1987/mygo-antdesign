@@ -73,8 +73,8 @@
   审计截图/结构测试在临时目录全量跑通；Gallery 4 张基线重生成并二次稳定复跑
 - [x] API 基线 v2（`api/ant.txt`、`api/internal.txt`，固定版 apidiff 重新生成）与
   CHANGELOG `[2.0.0]`、`mygo.json` 2.0.0
-- [ ] CI / 发布 / Pages / Homebrew / Scoop 双线改造（ADR 0004 规划项，发布流程后续做；
-  `next/v2` 合并后 CI push 分支为 `main` 与 `release/v1`）
+- [x] CI / 发布 / Pages / Homebrew / Scoop 双线改造（ADR 0004 方案 A；`release.yml` 硬守卫
+  `v2.*`，v1 归档预览在 `/v1/`，CI push 分支为 `main` 与 `release/v1`）
 - [x] README（英/中）v1/v2 使用说明与 MyGo 版本对照（含 v2 Quick start、Install、Theming 改造）
 - [x] 全量视觉基线重生成（v2 基线）与两次稳定复跑：逐示例 1412 张两次独立渲染
   逐字节一致后替换；Gallery 4 张与 docs/images 重生成；RemoteImage 截图固定为
@@ -98,8 +98,9 @@
 - 控件的 `options / groups / nodes / suggestions / items` 等切片参数是创建时静态数据；
   调用方原地改切片不会刷新控件，需要 `ui.Dynamic` 重建或后续改为信号入参。
 - `OnChange` 只在值真正变化时触发；`Segmented` / `ToggleGroup` 重复点击已选项不再回调。
-- `FormItem` 错误/帮助文案由 `ui.NewMemo` + `ui.Show` 实时更新；子控件描边的
-  `Invalid` 状态目前只在创建时生效（后续增强）。
+- `FormItem` 错误/帮助文案由 `ui.NewMemo` + `ui.Show` 实时更新；子控件（输入 / 选择 /
+  取色 / 日期等）的校验描边通过 `formItemInvalidState.live` + 元素 `Invalid` 状态 /
+  `s.Dynamic` 实时跟随，校验通过后恢复常规描边。
 - `Breadcrumbs` 的 `Href` 统一经 `c.OpenURL`（`c.Router()` 已移除）；站内跳转由调用方
   在条目 `OnClick` 中使用自己的 router；`BreadcrumbItem.Menu` 改为真正的悬停菜单。
 - `Link` 同样 `OnClick → cfg.onClick → c.OpenURL(url)`；站内路由请用原生 `ui.Link` 或自建。
@@ -132,7 +133,19 @@
 统一生成 ASCII 名；Gallery 级 4 张基线在 `samples/golden`。
 旧基线只在 `release/v1` 保留，两分支各自比对各自基线。
 
-### 3.4 发布模型（方案 A：v2.x 唯一正常发布，v1.x legacy tag-only 维护）
+#### 3.3 控件完整性复核（2026-12-17，v2.0.0-rc.1 之后）
+
+- 导出 API 逐项对照 v1：139 个构造函数、全部 Option 构造函数与示例（14 分组 / 353 片段 /
+  100 控件页）两线一一对应；仅 `GridView` / `List` / 信号绑定等按 MyGo 1.0 数据驱动签名
+  重构，无缺失控件。
+- 补齐 v2 唯一剩余的校验响应缺口：`FormItem` 配合 `FormItemValue` / `FormItemRules` 时，
+  子控件描边随校验结果实时切换（此前仅错误文案实时、描边停留创建时快照），新增回归测试
+  `TestFormItemInvalidBorderReactive`（覆盖 TextInput 与 Select 双向切换）。
+- 其余 §3.1 差异均为 v2 保留模式 / MyGo 1.0 的既定 API 语义（静态切片需 `ui.Dynamic`
+  重建、`AllowClear` 有值即显、`Href` 走 `c.OpenURL`、`GridView` 选择用原生 `ui.GridView`），
+  已在 godoc 与本文说明。
+
+## 3.4 发布模型（方案 A：v2.x 唯一正常发布，v1.x legacy tag-only 维护）
 
 2026-12-17 确认采用方案 A（替代 ADR 0004 中「双发布线都出 GitHub Release」的早期设想）：
 
@@ -206,4 +219,4 @@
 - `Tree(nodes []TreeNode, opts ...TreeOption)` 保留数据参数，新增 `TreeSelected(*ui.Signal[string])`、`TreeExpanded(*ui.Set[string])`，`TreeOnSelect(func(key string))`、`TreeAllExpanded(*ui.Signal[bool])` 保留并改收信号。
 - `Pagination(current *ui.Signal[int], total int, opts...)` 内部用 `Select(curSig, labels)` / `TextInput(jumpSig, ...)`（信号首参），`Tabs / Sidebar / Collapse` 签名见上。
 - Breadcrumbs / 链接跳转：`c.Router()` 在 MyGo 1.0 已移除；v2 先以 `c.OpenURL` 打开 Href，条目 `OnClick` 优先；站内路由跳转由调用方自己持有 router 并在 OnClick 里 Push（godoc 注明）。
-- `FormItem` 校验错误文案用 `ui.NewMemo` + `ui.Show` 实时更新；创建时 `Invalid` 静态影响直接子控件描边，子控件边框的响应式 invalid 状态作为后续增强（v2 先保持静态）。
+- `FormItem` 校验错误文案用 `ui.NewMemo` + `ui.Show` 实时更新；`FormItemValue` 提供取值函数时，构建上下文把实时校验结果挂为 `live`，子控件经元素 `Invalid` 状态 / `s.Dynamic` 使描边同步刷新；无取值函数时保持创建期快照（与 v1 一致）。

@@ -21,6 +21,13 @@
 
 ### 修复（v2 收尾）
 
+- **`FormItem` 校验错误描边实时跟随**：配合 `FormItemValue` / `FormItemRules` /
+  `FormItemDepends` 时，子控件（TextInput / TextArea / NumberInput / Select /
+  SelectMulti / Cascader / TreeSelect / DatePicker / ColorPicker / 大文本缓冲输入）
+  的校验错误描边随信号即时出现与消失（此前错误文案实时刷新、描边停留在创建时快照）；
+  新增 `TestFormItemInvalidBorderReactive` 回归测试。
+- **v1.0.2 维护标签**：`release/v1` 反向移植 ASCII 截图基线命名与跨平台视觉容差并打
+  `v1.0.2`（tag-only，不建 GitHub Release）；修复 v1.0.1 无法经 Go 模块代理下载的问题。
 - **修复 `go get .../v2` 无法通过模块代理下载**：`samples/testdata/golden/controls/`
   下 1412 张逐示例截图基线原文件名含中文与全角标点（`、（）`），Go 模块 zip 规则拒绝
   非 ASCII 路径（`malformed file path ... invalid char`），v1.0.1 与 v2.0.0-rc.1 都因此
@@ -80,8 +87,8 @@
   `Modal`/`Drawer`/`Popover`/`Notification`/`Tour`/`Confirm`/`FindBar` 的 `open` 改收信号。
 - **v2 行为调整**（逐项见 [docs/design/15](docs/design/15-v2-migration.md) §3.1）：
   选择/输入类 `AllowClear` 有值即显示清除按钮（不再悬停/聚焦门控，触屏可用）；
-  `OnChange` 只在值真正变化时触发；`FormItem` 错误/帮助文案实时更新（子控件描边的
-  `Invalid` 目前仍是创建时快照，后续增强）；`Breadcrumbs` 的 `Href` 走 `c.OpenURL`
+  `OnChange` 只在值真正变化时触发；`FormItem` 错误/帮助文案实时更新（子控件描边
+  在后续修复中已改为实时跟随）；`Breadcrumbs` 的 `Href` 走 `c.OpenURL`
   （`c.Router()` 已移除），站内跳转由调用方 router 在 `OnClick` 处理；
   `ModalOnCancel` 只在用户取消（按钮 / 遮罩 / Esc）时触发；`Carousel` 箭头贴齐内缘、
   自动播放用 `c.After`；`SkeletonActive` 在 v2 Tester 下真正持续呼吸。
@@ -124,7 +131,7 @@
 - 依赖 MyGo v1.0 预发布版 `v1.0.0-beta.13`；MyGo 正式版发布后需升级并重跑视觉回归。
 - 控件 `options / groups / nodes / suggestions` 等切片参数为创建时静态数据（需刷新用
   `ui.Dynamic`）；动态选项（信号）列为后续增强。
-- `FormItem` 子控件 `Invalid` 描边未随校验结果响应式更新；`FindBar` 为自绘 ant 外观；
+- `FormItem` 子控件 `Invalid` 描边在 v2.0.0-rc.1 时未随校验结果响应式更新（已修复）；`FindBar` 为自绘 ant 外观；
   `GridView` 收缩旧 `GridState` 选择/滚动能力（用原生
   `ui.GridView().Select/SelectMany/ScrollTo`）。
 - 主题/密度/字号/品牌色运行时切换需要重建（Gallery 已封装；应用可直接 `ant.Apply` +

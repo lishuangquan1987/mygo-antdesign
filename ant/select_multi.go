@@ -27,6 +27,7 @@ func SelectMulti(selected *ui.Signal[[]string], options []string, opts ...Contro
 	t := ui.Untrack(c.Theme)
 	size := cfg.controlSize()
 
+	inv := formItemInvalidSnapshot()
 	sel := ui.SelectBaseMultiple(selected)
 	trigger := sel.Trigger
 	hover := ui.NewSignal(false)
@@ -39,6 +40,8 @@ func SelectMulti(selected *ui.Signal[[]string], options []string, opts ...Contro
 		s.Radius(t.Radius), s.BorderWidth(1),
 		s.Align(s.Center), s.Justify(s.Start), s.Gap(t.Space(1)),
 		s.Dynamic(func() s.Attr {
+			invalid := inv.value()
+			status := controlStatusWith(cfg, invalid)
 			switch {
 			case cfg.disabled:
 				// v1 的禁用多选框保留容器白底 + 常规描边，只把内容整体减淡（与 antd 的
@@ -46,9 +49,9 @@ func SelectMulti(selected *ui.Signal[[]string], options []string, opts ...Contro
 				return s.Of(s.Background(s.Palette.Surface), s.BorderColor(t.Border))
 			case hover.Get():
 				// antd hoverBorderColor（悬停描边取主色 / 语义色）
-				return s.Of(s.Background(s.Palette.Surface), s.BorderColor(inputStatusColor(t, controlStatus(cfg))))
+				return s.Of(s.Background(s.Palette.Surface), s.BorderColor(inputStatusColorWith(t, status, false)))
 			default:
-				return s.Of(s.Background(s.Palette.Surface), s.BorderColor(controlBorder(t, cfg)))
+				return s.Of(s.Background(s.Palette.Surface), s.BorderColor(controlBorderWith(t, cfg, invalid)))
 			}
 		}),
 	)

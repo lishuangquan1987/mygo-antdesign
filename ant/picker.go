@@ -98,15 +98,18 @@ func wrapPicker(build func() ui.Element, opts []ControlOption) ui.Element {
 		s.Radius(t.Radius),
 	}
 	// 校验态（antd status="error" / "warning"）：静态描边取语义色，与
-	// TextInput 一致；所在 FormItem 校验失败时同样变红。
-	if st := inputEffectiveStatus(cfg.inputStatus()); st != "" && !cfg.disabled {
-		attrs = append(attrs, s.BorderWidth(1), s.BorderColor(inputStatusBase(t, cfg.inputStatus())))
+	// TextInput 一致；所在 FormItem 校验失败时同样变红（实时校验走 Invalid 绑定）。
+	inv := formItemInvalidSnapshot()
+	invalid := inv.staticForStyle()
+	if st := inputEffectiveStatusWith(cfg.inputStatus(), invalid); st != "" && !cfg.disabled {
+		attrs = append(attrs, s.BorderWidth(1), s.BorderColor(inputStatusBaseWith(t, cfg.inputStatus(), invalid)))
 	}
 	if cfg.disabled {
 		// antd 禁用：浅灰底（colorBgContainerDisabled）+ colorTextDisabled，与 TextInput 一致。
 		attrs = append(attrs, s.Background(internal.FillDisabled(t)), s.TextColor(internal.TextDisabled(t)))
 	}
 	el := build().Style(attrs...)
+	el = bindFormInvalidInput(el, t, cfg, inv)
 	if cfg.label != "" {
 		el.Label(cfg.label)
 	}

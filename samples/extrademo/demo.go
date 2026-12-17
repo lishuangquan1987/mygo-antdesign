@@ -430,7 +430,7 @@ func TransferDemo() {
 // sample:carousel
 func CarouselDemo() {
 	c := ui.Current()
-	t := c.Theme()
+	t := ui.Untrack(c.Theme)
 	col := ui.Column().Style(s.Width(s.Fill), s.Gap(t.Space(5)))
 	col.Children(func() {
 		// 箭头 + 圆点 + 3 秒自动播放（系统偏好「减少动态」时自动暂停）。
@@ -493,7 +493,7 @@ func TreeSelectDisabledDemo() {
 // sample:tagstatus
 func TagStatusDemo() {
 	c := ui.Current()
-	row := ui.Row().Style(s.Gap(c.Theme().Space(2)), s.Wrap(true))
+	row := ui.Row().Style(s.Gap(ui.Untrack(c.Theme).Space(2)), s.Wrap(true))
 	row.Children(func() {
 		ant.Tag("成功", ant.TagSuccess())
 		ant.Tag("警告", ant.TagWarning())
@@ -548,7 +548,7 @@ func ToggleDisabledDemo() {
 	on := ui.NewSignal(true)
 	off := ui.NewSignal(false)
 	col.Children(func() {
-		row := ui.Row().Style(s.Gap(c.Theme().Space(2)))
+		row := ui.Row().Style(s.Gap(ui.Untrack(c.Theme).Space(2)))
 		row.Children(func() {
 			ant.Toggle(on, "B", ant.Disabled(true))
 			ant.Toggle(off, "I", ant.Disabled(true))
@@ -615,7 +615,7 @@ func TableSortDemo() {
 // sample:qrlong
 func QRCodeLongDemo() {
 	c := ui.Current()
-	row := ui.Row().Style(s.Gap(c.Theme().Space(6)), s.Wrap(true), s.Align(s.Center))
+	row := ui.Row().Style(s.Gap(ui.Untrack(c.Theme).Space(6)), s.Wrap(true), s.Align(s.Center))
 	row.Children(func() {
 		ant.QRCode("https://ant.design/components/qr-code-cn")
 		ant.QRCode("MYGO-ANTDESIGN-2026-QR-CODE-LONG-CONTENT-TEST")
@@ -642,7 +642,7 @@ func TableSelectDemo() {
 // sample:badgenum
 func BadgeNumDemo() {
 	c := ui.Current()
-	row := ui.Row().Style(s.Gap(c.Theme().Space(6)), s.Align(s.Center))
+	row := ui.Row().Style(s.Gap(ui.Untrack(c.Theme).Space(6)), s.Align(s.Center))
 	row.Children(func() {
 		ant.Badge(5, func() { ant.Button("收件箱") })
 		ant.Badge(0, func() { ant.Button("已完成") })
@@ -684,7 +684,7 @@ func TableSizeDemo() {
 	c := ui.Current()
 	cols := []ant.TableColumn{{Title: "部门"}, {Title: "人数", Width: 88}}
 	rows := [][]string{{"平台研发", "32"}, {"产品设计", "12"}}
-	col := ui.Column().Style(s.Width(s.Fill), s.Gap(c.Theme().Space(3)))
+	col := ui.Column().Style(s.Width(s.Fill), s.Gap(ui.Untrack(c.Theme).Space(3)))
 	col.Children(func() {
 		ant.Table(cols, rows, ant.TableSize(ant.Small))
 		// 不传 TableSize 即默认（中）档。
@@ -729,10 +729,10 @@ func TreeDefaultDemo() {
 // sample:treecontrolled
 func TreeControlledDemo() {
 	c := ui.Current()
-	col := ui.Column().Style(s.Width(s.Fill), s.Gap(c.Theme().Space(3)))
+	col := ui.Column().Style(s.Width(s.Fill), s.Gap(ui.Untrack(c.Theme).Space(3)))
 	allOpen := ui.NewSignal(false)
 	col.Children(func() {
-		row := ui.Row().Style(s.Gap(c.Theme().Space(2)), s.Align(s.Center))
+		row := ui.Row().Style(s.Gap(ui.Untrack(c.Theme).Space(2)), s.Align(s.Center))
 		row.Children(func() {
 			ant.Button("展开全部", ant.OnClick(func() { allOpen.Set(true) }))
 			ant.Button("折叠全部", ant.OnClick(func() { allOpen.Set(false) }))
@@ -863,7 +863,7 @@ func TableFixedDemo() {
 	col := ui.Column().Style(s.Width(s.Fill))
 	col.Children(func() {
 		// 表体高度至少 3 行：40px 比一行还矮，首行文字会被表体视口裁掉半行。
-		ant.Table(cols, rows, ant.TableVirtualHeightDIP(c.Theme().Space(30)))
+		ant.Table(cols, rows, ant.TableVirtualHeightDIP(ui.Untrack(c.Theme).Space(30)))
 	})
 }
 
@@ -950,9 +950,9 @@ func TableTreeDemo() {
 			box := ui.Row().Style(attrs...)
 			box.Children(func() {
 				if isBranch {
-					ant.Icon(ant.Down, ant.IconSizeDIP(c.Theme().Space(3)), ant.IconColor(s.Palette.TextMuted))
+					ant.Icon(ant.Down, ant.IconSizeDIP(ui.Untrack(c.Theme).Space(3)), ant.IconColor(s.Palette.TextMuted))
 				}
-				ui.Text(name).Style(s.TextColor(s.Palette.Text), s.FontSize(c.Theme().FontSize))
+				ui.Text(name).Style(s.TextColor(s.Palette.Text), s.FontSize(ui.Untrack(c.Theme).FontSize))
 			})
 			return box
 		}))
@@ -995,8 +995,8 @@ func TableSummaryDemo() {
 		ant.Table(cols, rows, ant.TableSummary(func() {
 			row := ui.Row().Style(s.Width(s.Fill), s.Justify(s.SpaceBetween))
 			row.Children(func() {
-				ui.Text("合计").Style(s.TextColor(s.Palette.Text), s.FontWeight(600), s.FontSize(c.Theme().FontSize))
-				ui.Text("17,600").Style(s.TextColor(s.Palette.Text), s.FontWeight(600), s.FontSize(c.Theme().FontSize))
+				ui.Text("合计").Style(s.TextColor(s.Palette.Text), s.FontWeight(600), s.FontSize(ui.Untrack(c.Theme).FontSize))
+				ui.Text("17,600").Style(s.TextColor(s.Palette.Text), s.FontWeight(600), s.FontSize(ui.Untrack(c.Theme).FontSize))
 			})
 		}))
 	})
@@ -1016,7 +1016,7 @@ func TableSelPageDemo() {
 			"在职",
 		})
 	}
-	col := ui.Column().Style(s.Width(s.Fill), s.Gap(c.Theme().Space(1)))
+	col := ui.Column().Style(s.Width(s.Fill), s.Gap(ui.Untrack(c.Theme).Space(1)))
 	sel := ui.NewSet[int]()
 	page := ui.NewSignal(1)
 	col.Children(func() {

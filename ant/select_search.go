@@ -25,7 +25,7 @@ func SelectSearch(selected *ui.Signal[string], options []string, opts ...Control
 	c := ui.Current()
 	cfg := &controlConfig{}
 	applyOptions(cfg, opts)
-	t := c.Theme()
+	t := ui.Untrack(c.Theme)
 	size := cfg.controlSize()
 
 	// query：输入框的过滤关键字（控件自管状态，不对外暴露）。

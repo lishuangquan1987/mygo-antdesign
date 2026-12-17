@@ -105,7 +105,7 @@
 - `Link` 同样 `OnClick → cfg.onClick → c.OpenURL(url)`；站内路由请用原生 `ui.Link` 或自建。
 - `Table`/`List`/`Tree` 改为 MyGo 1.0 数据驱动；Table 私有分页器不依赖 nav 的 Pagination。
 - `GridView` 改为泛型数据驱动（旧 `ui.GridState` 选择能力不保留）；`FindBar` 自绘 ant 外观；
-  `Modal` 的 `OnCancel` 通过 `ui.Watch(open.Get)` 识别非 OK 关闭（程序化 `open.Set(false)` 也会触发）。
+  `Modal` 的 `OnCancel` 只在用户取消（按钮 / 遮罩 / Esc）时触发，程序化 `open.Set(false)` 不触发。
 - `Carousel` 箭头贴齐页面内缘（原半出边缘在新 Tester 下中心不可点）；`CollapseActiveKeys`
   需整个替换切片信号；`Tabs/Steps/Pagination/Sidebar/Split` 等受控状态改收 `*ui.Signal`。
 
@@ -128,7 +128,8 @@
   骨架动画真正运行、Carousel 箭头贴内缘、Modal 确认态等。
 
 基线重生成规则：`samples/testdata/golden/controls` 按新代码全量重渲染（GOLDEN_OUT），两次
-独立渲染逐字节比对一致后替换并保留 `manifest.json`；Gallery 级 4 张基线在 `samples/golden`。
+独立渲染逐字节比对一致后替换并保留 `manifest.json`；文件名由 `internal/golden.ControlFile`
+统一生成 ASCII 名；Gallery 级 4 张基线在 `samples/golden`。
 旧基线只在 `release/v1` 保留，两分支各自比对各自基线。
 
 ### 3.4 发布模型（方案 A：v2.x 唯一正常发布，v1.x legacy tag-only 维护）
@@ -167,6 +168,20 @@
 - v1 模块路径始终是 `github.com/lishuangquan1987/mygo-antdesign`（无 `/v1` 后缀；详见 §1）。
   若未来要允许 v1 也发 GitHub Release，需先补齐 ADR 0004 第 5 条的双线发布 workflow 隔离
   （v1 不部署 Pages/包管理器或使用版本化路径/包名）。
+
+### 3.5 v2.0.0-rc.1 之后的收尾修复
+
+- **模块可下载性**：1412 张逐示例截图基线原为中文文件名，Go 模块 zip 拒绝非 ASCII
+  路径，`proxy.golang.org` 打包 v1.0.1 / v2.0.0-rc.1 均失败。已全部重命名为
+  `internal/golden.ControlFile` 生成的 ASCII 名（`<分组 slug>-<序号>-<组合>.png`），
+  `samples` 测试与 `tools/docsite` 共用该函数；`internal/check` 新增模块路径校验。
+- **跨平台视觉回归**：`internal/golden.CrossPlatformAutoHeight` 允许自适应画布高度差
+  （≤128px，差异按底色补齐计入占比），修复 Linux / macOS 上逐示例截图「尺寸不同」误报。
+- **MyGo 1.x 合规**：`mygo vet .` 351 → 0；一次性 `c.Theme()` / `c.Preferences()` 读取
+  包 `ui.Untrack`；`samples/table` 用 `ui.NewSet(0)`；`samples/native` 返回/前进位置
+  文本改为信号绑定；CI / Makefile 增加 `mygo vet .`。
+- **`ModalOnCancel` 语义**：程序化 `open.Set(false)` 不再触发取消回调（内部代理信号
+  区分用户关闭与受控关闭），有回归测试 `TestModalProgrammaticCloseNoCancel`。
 
 ## 4. 并行分组的负责范围（仅非测试源码，写入前同步）
 

@@ -19,6 +19,32 @@
   `v2 · v…` / `v1 旧版 · v…` 并提供互跳链接。
 - README、ADR 0004 与 `docs/design/01/06/15` 同步合并后的分支 / 标签 / 预览状态。
 
+## [Unreleased]
+
+### 修复（v2 收尾）
+
+- **修复 `go get .../v2` 无法通过模块代理下载**：`samples/testdata/golden/controls/`
+  下 1412 张逐示例截图基线原文件名含中文与全角标点（`、（）`），Go 模块 zip 规则拒绝
+  非 ASCII 路径（`malformed file path ... invalid char`），v1.0.1 与 v2.0.0-rc.1 都因此
+  无法被 `proxy.golang.org` 打包。现改为 ASCII 文件名
+  `<分组 ASCII 标识>-<示例序号>-<组合>.png`（`internal/golden.ControlFile`，测试与
+  `tools/docsite` 共用）；`internal/check` 新增模块路径守卫，禁止再引入非 ASCII 文件名。
+- **修复 CI 视觉回归跨平台误报**：逐示例画布按内容自适应高度，Linux / macOS 字体度量
+  会让部分示例高度差 8–72px，原比对直接判「尺寸不同」。`internal/golden` 新增
+  `CrossPlatformAutoHeight`（固定宽度、允许高度差 ≤128px，超出区域按画布底色补齐后
+  计入像素占比），逐示例测试启用；`Exact` 与固定尺寸的 Gallery 比对语义不变。
+- **修复 `samples/typography` 的「固定底部」持续请求帧失败**：吸底元素在滚动容器内
+  首帧后可能需要一次布局收敛（非持续动画），测试改为允许一帧收敛后再判定。
+- **`ModalOnCancel` 不再被程序化 `open.Set(false)` 触发**：Modal 用内部代理信号驱动
+  `DialogBase`，区分用户取消（取消 / 关闭按钮、遮罩、Esc）与受控关闭；新增回归测试。
+- **MyGo 1.x 合规**：`mygo vet .` 由 351 项降至 **0 项**——
+  - 示例与控件里一次性读取 `c.Theme()` / `c.Preferences()` 的视图主体统一标记为
+    `ui.Untrack(...)`（视图只运行一次，主题切换由 `ant.Apply` + `DynamicOn` 重建）；
+  - `samples/table` 不再在视图主体 `chosen.Add(0)`，改用 `ui.NewSet(0)`；
+  - `samples/native` 的返回 / 前进示例改为信号绑定读取 `rt.Location()`，点击后位置
+    文本实时更新（此前只读一次）。
+  - CI 与 `make mygo-vet` 增加 `mygo vet .` 门禁。
+
 ## [2.0.0-rc.1] - 2026-12-17
 
 > 首个预发布：基于 `github.com/egoist/mygo v1.0.0-beta.13`；MyGo v1.0.0 正式版发布后升级
@@ -56,7 +82,7 @@
   `OnChange` 只在值真正变化时触发；`FormItem` 错误/帮助文案实时更新（子控件描边的
   `Invalid` 目前仍是创建时快照，后续增强）；`Breadcrumbs` 的 `Href` 走 `c.OpenURL`
   （`c.Router()` 已移除），站内跳转由调用方 router 在 `OnClick` 处理；
-  `ModalOnCancel` 经 `ui.Watch(open)` 识别非 OK 关闭；`Carousel` 箭头贴齐内缘、
+  `ModalOnCancel` 只在用户取消（按钮 / 遮罩 / Esc）时触发；`Carousel` 箭头贴齐内缘、
   自动播放用 `c.After`；`SkeletonActive` 在 v2 Tester 下真正持续呼吸。
 - **主题**：`ant.Apply(token)` / `ant.Sub(token)` 不再收 `c`；视图只运行一次，
   启动时在视图内 `ant.Apply(ant.Light())`；运行时切换亮暗/密度/品牌色/字号需在
@@ -97,9 +123,9 @@
 - 依赖 MyGo v1.0 预发布版 `v1.0.0-beta.13`；MyGo 正式版发布后需升级并重跑视觉回归。
 - 控件 `options / groups / nodes / suggestions` 等切片参数为创建时静态数据（需刷新用
   `ui.Dynamic`）；动态选项（信号）列为后续增强。
-- `FormItem` 子控件 `Invalid` 描边未随校验结果响应式更新；`ModalOnCancel` 对程序化
-  `open.Set(false)` 也触发；`FindBar` 为自绘 ant 外观；`GridView` 收缩旧 `GridState`
-  选择/滚动能力（用原生 `ui.GridView().Select/SelectMany/ScrollTo`）。
+- `FormItem` 子控件 `Invalid` 描边未随校验结果响应式更新；`FindBar` 为自绘 ant 外观；
+  `GridView` 收缩旧 `GridState` 选择/滚动能力（用原生
+  `ui.GridView().Select/SelectMany/ScrollTo`）。
 - 主题/密度/字号/品牌色运行时切换需要重建（Gallery 已封装；应用可直接 `ant.Apply` +
   `ui.DynamicOn`，或事件里重新构建视图）。
 

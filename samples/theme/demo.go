@@ -72,7 +72,7 @@ func SubDemo() {
 	// 左：固定亮色 + 标准密度；右：局部暗色 + 紧凑密度。
 	// Stretch + Height(Fill)：两张卡片等高，右卡内容多时不会出现一高一低。
 	c := ui.Current()
-	row := ui.Row().Style(s.Width(s.Fill), s.Gap(c.Theme().Space(3)), s.Align(s.Stretch))
+	row := ui.Row().Style(s.Width(s.Fill), s.Gap(ui.Untrack(c.Theme).Space(3)), s.Align(s.Stretch))
 	row.Children(func() {
 		ant.Sub(ant.Light()).Style(s.Width(s.Fill), s.Grow(1)).Children(func() {
 			ant.Card("亮色主题", func() {
@@ -149,7 +149,7 @@ func PresetDemo() {
 // sample:locale
 func LocaleDemo() {
 	c := ui.Current()
-	col := ui.Column().Style(s.Width(s.Fill), s.Gap(c.Theme().Space(2)))
+	col := ui.Column().Style(s.Width(s.Fill), s.Gap(ui.Untrack(c.Theme).Space(2)))
 	english := ui.NewSignal(false)
 	col.Children(func() {
 		// SetLocale 是进程级状态：开关切换时整体替换文案，关闭后恢复默认。
@@ -178,7 +178,7 @@ func LocaleDemo() {
 // sample:focus
 func FocusDemo() {
 	c := ui.Current()
-	col := ui.Column().Style(s.Width(s.Fill), s.Gap(c.Theme().Space(3)))
+	col := ui.Column().Style(s.Width(s.Fill), s.Gap(ui.Untrack(c.Theme).Space(3)))
 	noFocus := ui.NewSignal("")
 	col.Children(func() {
 		// 无焦点环：截图 / 录屏场景（antd 的焦点环只在键盘导航时出现）。

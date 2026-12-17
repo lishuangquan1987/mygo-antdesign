@@ -24,6 +24,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/lishuangquan1987/mygo-antdesign/v2/internal/golden"
 	sample "github.com/lishuangquan1987/mygo-antdesign/v2/samples"
 	"github.com/lishuangquan1987/mygo-antdesign/v2/samples/button"
 	"github.com/lishuangquan1987/mygo-antdesign/v2/samples/display"
@@ -81,14 +82,6 @@ func slug(name string) string {
 		}
 	}
 	return strings.Trim(b.String(), "-")
-}
-
-// controlFile 与 samples/golden_test.go 的 controlFile 保持一致，
-// 用于查找某个片段的截图基线。
-func controlFile(group string, index int, title, combo string) string {
-	name := fmt.Sprintf("%s-%02d-%s-%s", group, index+1, title, combo)
-	repl := strings.NewReplacer("/", "_", `\`, "_", ":", "_", "*", "_", "?", "_", " ", "_")
-	return repl.Replace(name) + ".png"
 }
 
 type sampleView struct {
@@ -287,7 +280,7 @@ func generate() {
 	shots := map[string]string{}
 	for _, d := range sample.All() {
 		for i, s := range d.Samples {
-			f := controlFile(d.Name, i, s.Title, "light-standard")
+			f := golden.ControlFile(d.Name, i, "light-standard")
 			if _, err := os.Stat(filepath.Join(*flagGolden, f)); err == nil {
 				shots[s.Title+"\x00"+s.Code] = f
 			}

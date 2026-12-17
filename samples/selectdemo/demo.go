@@ -316,7 +316,7 @@ func Demo() samples.WidgetDemo {
 // sample:checkbox
 func CheckboxDemo() {
 	c := ui.Current()
-	col := ui.Column().Style(s.Gap(c.Theme().Space(1.5)))
+	col := ui.Column().Style(s.Gap(ui.Untrack(c.Theme).Space(1.5)))
 	// 初始即展示三种状态：选中（协议）、禁用选中（隐私政策）、半选（全选）。
 	agree := ui.NewSignal(true)
 	all := ui.NewSignal(ui.CheckMixed)
@@ -349,7 +349,7 @@ func SwitchDemo() {
 	// 上下两行：第一行裸开关、第二行带标签开关，两种形态各自独立状态
 	// （裸开关初始开启，演示页一眼能同时看到开启与关闭两态）。
 	c := ui.Current()
-	col := ui.Column().Style(s.Width(s.Fill), s.Gap(c.Theme().Space(2)))
+	col := ui.Column().Style(s.Width(s.Fill), s.Gap(ui.Untrack(c.Theme).Space(2)))
 	on := ui.NewSignal(true)
 	save := ui.NewSignal(false)
 	col.Children(func() {
@@ -366,7 +366,7 @@ func SwitchDemo() {
 // sample:slider
 func SliderDemo() {
 	c := ui.Current()
-	col := ui.Column().Style(s.Width(s.Fill), s.Gap(c.Theme().Space(3)))
+	col := ui.Column().Style(s.Width(s.Fill), s.Gap(ui.Untrack(c.Theme).Space(3)))
 	vol := ui.NewSignal(30.0)
 	score := ui.NewSignal(3)
 	col.Children(func() {
@@ -391,7 +391,7 @@ func SegmentedDemo() {
 // sample:selectdemo
 func SelectDemo() {
 	c := ui.Current()
-	col := ui.Column().Style(s.Width(s.Fill), s.Gap(c.Theme().Space(2)))
+	col := ui.Column().Style(s.Width(s.Fill), s.Gap(ui.Untrack(c.Theme).Space(2)))
 	city := ui.NewSignal("上海")
 	cmd := ui.NewSignal("")
 	col.Children(func() {
@@ -411,7 +411,7 @@ func SelectDemo() {
 // sample:selectadvanced
 func SelectAdvancedDemo() {
 	c := ui.Current()
-	col := ui.Column().Style(s.Width(s.Fill), s.Gap(c.Theme().Space(3)))
+	col := ui.Column().Style(s.Width(s.Fill), s.Gap(ui.Untrack(c.Theme).Space(3)))
 	cities := []string{"北京", "上海", "广州", "深圳", "杭州"}
 	tags := ui.NewSignalFunc([]string{"北京", "上海"}, slices.Equal)
 	city := ui.NewSignal("")
@@ -431,12 +431,12 @@ func SelectAdvancedDemo() {
 func ToggleDemo() {
 	// 不 FillWidth：预览宿主会把内容宽度居中，与同页其它示例一致。
 	c := ui.Current()
-	host := ui.Column().Style(s.Gap(c.Theme().Space(2)))
+	host := ui.Column().Style(s.Gap(ui.Untrack(c.Theme).Space(2)))
 	// 加粗初始按下：演示「保持按下」的选中态（antd Toggle 默认按下为浅灰底）。
 	bold := ui.NewSignal(true)
 	italic := ui.NewSignal(false)
 	host.Children(func() {
-		row := ui.Row().Style(s.Gap(c.Theme().Space(2)), s.Align(s.Center))
+		row := ui.Row().Style(s.Gap(ui.Untrack(c.Theme).Space(2)), s.Align(s.Center))
 		row.Children(func() {
 			ant.Toggle(bold, "B")
 			ant.Toggle(italic, "I")
@@ -449,7 +449,7 @@ func ToggleDemo() {
 // sample:rangedouble
 func RangeDoubleDemo() {
 	c := ui.Current()
-	host := ui.Column().Style(s.Width(s.Fill), s.Gap(c.Theme().Space(2)))
+	host := ui.Column().Style(s.Width(s.Fill), s.Gap(ui.Untrack(c.Theme).Space(2)))
 	lo := ui.NewSignal(20.0)
 	hi := ui.NewSignal(80.0)
 	host.Children(func() {
@@ -463,7 +463,7 @@ func RangeDoubleDemo() {
 // sample:togglegroup
 func ToggleGroupDemo() {
 	c := ui.Current()
-	host := ui.Column().Style(s.Gap(c.Theme().Space(2)))
+	host := ui.Column().Style(s.Gap(ui.Untrack(c.Theme).Space(2)))
 	align := ui.NewSignal(0)
 	host.Children(func() {
 		ant.ToggleGroup(align, []string{"左", "中", "右"})
@@ -475,7 +475,7 @@ func ToggleGroupDemo() {
 // sample:radiobutton
 func RadioButtonDemo() {
 	c := ui.Current()
-	col := ui.Column().Style(s.Gap(c.Theme().Space(3)))
+	col := ui.Column().Style(s.Gap(ui.Untrack(c.Theme).Space(3)))
 	pick := ui.NewSignal(1)
 	col.Children(func() {
 		ant.ToggleGroup(pick, []string{"日", "周", "月"})
@@ -487,7 +487,7 @@ func RadioButtonDemo() {
 // sample:disabled
 func DisabledDemo() {
 	c := ui.Current()
-	col := ui.Column().Style(s.Gap(c.Theme().Space(2)))
+	col := ui.Column().Style(s.Gap(ui.Untrack(c.Theme).Space(2)))
 	pick := ui.NewSignal("A")
 	// 禁用组用独立选中值：与启用组共用一个信号时，选中 "A" 会让
 	// 「禁用选中」这一项永远处于未选态，示例就看不到「禁用 + 选中」外观。
@@ -508,7 +508,7 @@ func DisabledDemo() {
 // sample:switchdisabled
 func SwitchDisabledDemo() {
 	c := ui.Current()
-	row := ui.Row().Style(s.Gap(c.Theme().Space(4)), s.Align(s.Center))
+	row := ui.Row().Style(s.Gap(ui.Untrack(c.Theme).Space(4)), s.Align(s.Center))
 	on := ui.NewSignal(true)
 	off := ui.NewSignal(false)
 	row.Children(func() {
@@ -523,7 +523,7 @@ func SwitchDisabledDemo() {
 // sample:switchloading
 func SwitchLoadingDemo() {
 	c := ui.Current()
-	row := ui.Row().Style(s.Gap(c.Theme().Space(4)), s.Align(s.Center))
+	row := ui.Row().Style(s.Gap(ui.Untrack(c.Theme).Space(4)), s.Align(s.Center))
 	busy := ui.NewSignal(true)
 	row.Children(func() {
 		ant.SwitchWithLabel(busy, "同步中…", ant.Loading(true))
@@ -535,7 +535,7 @@ func SwitchLoadingDemo() {
 // sample:slidermarks
 func SliderMarksDemo() {
 	c := ui.Current()
-	col := ui.Column().Style(s.Width(s.Fill), s.Gap(c.Theme().Space(3)))
+	col := ui.Column().Style(s.Width(s.Fill), s.Gap(ui.Untrack(c.Theme).Space(3)))
 	level := ui.NewSignal(2.0)
 	col.Children(func() {
 		ant.Slider(level, ant.NumberRange(0, 3), ant.SliderMarks(map[float64]string{
@@ -549,7 +549,7 @@ func SliderMarksDemo() {
 // sample:sliderdisabled
 func SliderDisabledDemo() {
 	c := ui.Current()
-	col := ui.Column().Style(s.Width(s.Fill), s.Gap(c.Theme().Space(3)))
+	col := ui.Column().Style(s.Width(s.Fill), s.Gap(ui.Untrack(c.Theme).Space(3)))
 	vol := ui.NewSignal(30.0)
 	score := ui.NewSignal(3)
 	col.Children(func() {
@@ -574,7 +574,7 @@ func SegmentedDisabledDemo() {
 // sample:selectdisabled
 func SelectDisabledDemo() {
 	c := ui.Current()
-	col := ui.Column().Style(s.Width(s.Fill), s.Gap(c.Theme().Space(2)))
+	col := ui.Column().Style(s.Width(s.Fill), s.Gap(ui.Untrack(c.Theme).Space(2)))
 	city := ui.NewSignal("上海")
 	cmd := ui.NewSignal("")
 	col.Children(func() {
@@ -588,7 +588,7 @@ func SelectDisabledDemo() {
 // sample:checkboxdisabled
 func CheckboxDisabledDemo() {
 	c := ui.Current()
-	col := ui.Column().Style(s.Gap(c.Theme().Space(1.5)))
+	col := ui.Column().Style(s.Gap(ui.Untrack(c.Theme).Space(1.5)))
 	on := ui.NewSignal(true)
 	off := ui.NewSignal(false)
 	col.Children(func() {
@@ -602,7 +602,7 @@ func CheckboxDisabledDemo() {
 // sample:checkboxgroup
 func CheckboxGroupDemo() {
 	c := ui.Current()
-	col := ui.Column().Style(s.Gap(c.Theme().Space(1.5)))
+	col := ui.Column().Style(s.Gap(ui.Untrack(c.Theme).Space(1.5)))
 	a := ui.NewSignal(true)
 	b := ui.NewSignal(false)
 	col.Children(func() {
@@ -662,7 +662,7 @@ func SelectSearchDemo2() {
 // sample:switchlabel
 func SwitchLabelDemo() {
 	c := ui.Current()
-	row := ui.Row().Style(s.Gap(c.Theme().Space(4)), s.Align(s.Center))
+	row := ui.Row().Style(s.Gap(ui.Untrack(c.Theme).Space(4)), s.Align(s.Center))
 	on := ui.NewSignal(true)
 	off := ui.NewSignal(false)
 	row.Children(func() {
@@ -676,7 +676,7 @@ func SwitchLabelDemo() {
 // sample:switchchildren
 func SwitchChildrenDemo() {
 	c := ui.Current()
-	col := ui.Column().Style(s.Width(s.Fill), s.Gap(c.Theme().Space(2)))
+	col := ui.Column().Style(s.Width(s.Fill), s.Gap(ui.Untrack(c.Theme).Space(2)))
 	a := ui.NewSignal(true)
 	b := ui.NewSignal(false)
 	s1 := ui.NewSignal(true)
@@ -700,7 +700,7 @@ func SwitchChildrenDemo() {
 // sample:rangeslider
 func RangeSliderDemo2() {
 	c := ui.Current()
-	col := ui.Column().Style(s.Width(s.Fill), s.Gap(c.Theme().Space(1)))
+	col := ui.Column().Style(s.Width(s.Fill), s.Gap(ui.Untrack(c.Theme).Space(1)))
 	lo := ui.NewSignal(20.0)
 	hi := ui.NewSignal(60.0)
 	col.Children(func() {
@@ -740,7 +740,7 @@ func Segmented4Demo() {
 // sample:checkboxmixed
 func CheckboxMixedDemo() {
 	c := ui.Current()
-	col := ui.Column().Style(s.Gap(c.Theme().Space(1.5)))
+	col := ui.Column().Style(s.Gap(ui.Untrack(c.Theme).Space(1.5)))
 	st := ui.NewSignal(ui.CheckMixed)
 	col.Children(func() {
 		ant.CheckboxState(st, "半选（部分子项已选）")
@@ -764,7 +764,7 @@ func ComboboxCustomDemo() {
 // sample:selectsize
 func SelectSizeDemo() {
 	c := ui.Current()
-	col := ui.Column().Style(s.Width(s.Fill), s.Gap(c.Theme().Space(2)))
+	col := ui.Column().Style(s.Width(s.Fill), s.Gap(ui.Untrack(c.Theme).Space(2)))
 	a := ui.NewSignal("北京")
 	b := ui.NewSignal("北京")
 	d := ui.NewSignal("北京")
@@ -781,7 +781,7 @@ func SelectSizeDemo() {
 // sample:multisize
 func MultiSizeDemo() {
 	c := ui.Current()
-	col := ui.Column().Style(s.Width(s.Fill), s.Gap(c.Theme().Space(2)))
+	col := ui.Column().Style(s.Width(s.Fill), s.Gap(ui.Untrack(c.Theme).Space(2)))
 	tags := ui.NewSignalFunc([]string{"北京", "上海"}, slices.Equal)
 	col.Children(func() {
 		ant.SelectMulti(tags, []string{"北京", "上海", "广州"}, ant.Size(ant.Small))
@@ -793,7 +793,7 @@ func MultiSizeDemo() {
 // sample:segsize
 func SegSizeDemo() {
 	c := ui.Current()
-	col := ui.Column().Style(s.Gap(c.Theme().Space(2)))
+	col := ui.Column().Style(s.Gap(ui.Untrack(c.Theme).Space(2)))
 	a := ui.NewSignal(0)
 	b := ui.NewSignal(0)
 	col.Children(func() {
@@ -807,11 +807,11 @@ func SegSizeDemo() {
 // sample:selectinvalid
 func SelectInvalidDemo() {
 	c := ui.Current()
-	col := ui.Column().Style(s.Width(s.Fill), s.Gap(c.Theme().Space(1)))
+	col := ui.Column().Style(s.Width(s.Fill), s.Gap(ui.Untrack(c.Theme).Space(1)))
 	v := ui.NewSignal("")
 	col.Children(func() {
 		ant.Select(v, []string{"北京", "上海"}, ant.Invalid(true), ant.Placeholder("请选择城市"))
-		ui.Text("请选择一个城市").Style(s.TextColor(s.Palette.Danger), s.FontSize(c.Theme().Rem(0.86)))
+		ui.Text("请选择一个城市").Style(s.TextColor(s.Palette.Danger), s.FontSize(ui.Untrack(c.Theme).Rem(0.86)))
 	})
 }
 
@@ -820,7 +820,7 @@ func SelectInvalidDemo() {
 // sample:maxcount
 func MaxCountDemo() {
 	c := ui.Current()
-	col := ui.Column().Style(s.Width(s.Fill), s.Gap(c.Theme().Space(1)))
+	col := ui.Column().Style(s.Width(s.Fill), s.Gap(ui.Untrack(c.Theme).Space(1)))
 	tags := ui.NewSignalFunc([]string{"北京"}, slices.Equal)
 	col.Children(func() {
 		ant.SelectMulti(tags, []string{"北京", "上海", "广州", "深圳"}, ant.SelectMultiMaxCount(2))
@@ -833,7 +833,7 @@ func MaxCountDemo() {
 // sample:selectgroup
 func SelectGroupDemo() {
 	c := ui.Current()
-	col := ui.Column().Style(s.Width(s.Fill), s.Gap(c.Theme().Space(1)))
+	col := ui.Column().Style(s.Width(s.Fill), s.Gap(ui.Untrack(c.Theme).Space(1)))
 	v := ui.NewSignal("上海")
 	col.Children(func() {
 		ant.SelectGrouped(v, []ant.SelectGroup{
@@ -849,7 +849,7 @@ func SelectGroupDemo() {
 // sample:selectclear
 func SelectClearDemo() {
 	c := ui.Current()
-	col := ui.Column().Style(s.Width(s.Fill), s.Gap(c.Theme().Space(1)))
+	col := ui.Column().Style(s.Width(s.Fill), s.Gap(ui.Untrack(c.Theme).Space(1)))
 	v := ui.NewSignal("上海")
 	col.Children(func() {
 		ant.Select(v, []string{"北京", "上海", "广州"}, ant.AllowClear())
@@ -862,7 +862,7 @@ func SelectClearDemo() {
 // sample:selectgroupclear
 func SelectGroupClearDemo() {
 	c := ui.Current()
-	col := ui.Column().Style(s.Width(s.Fill), s.Gap(c.Theme().Space(1)))
+	col := ui.Column().Style(s.Width(s.Fill), s.Gap(ui.Untrack(c.Theme).Space(1)))
 	v := ui.NewSignal("成都")
 	col.Children(func() {
 		ant.SelectGrouped(v, []ant.SelectGroup{
@@ -886,7 +886,7 @@ func SelectOfDemo() {
 		prod
 	)
 	names := map[env]string{dev: "开发", test: "测试", prod: "生产"}
-	col := ui.Column().Style(s.Width(s.Fill), s.Gap(c.Theme().Space(1)))
+	col := ui.Column().Style(s.Width(s.Fill), s.Gap(ui.Untrack(c.Theme).Space(1)))
 	sel := ui.NewSignal(test)
 	col.Children(func() {
 		ant.SelectOf(sel, []ant.SelectItem[env]{
@@ -915,7 +915,7 @@ func RangeSliderDisabledDemo() {
 // sample:checkboxgroupdisabled
 func CheckboxGroupDisabledDemo() {
 	c := ui.Current()
-	col := ui.Column().Style(s.Gap(c.Theme().Space(1.5)))
+	col := ui.Column().Style(s.Gap(ui.Untrack(c.Theme).Space(1.5)))
 	a := ui.NewSignal(true)
 	b := ui.NewSignal(false)
 	col.Children(func() {

@@ -3,7 +3,6 @@ package sample_test
 import (
 	"bytes"
 	"encoding/json"
-	"fmt"
 	"image"
 	"image/png"
 	"os"
@@ -151,13 +150,6 @@ var controlInteractions = map[string][]string{
 	"缺口控件/受控展开树":    {"click:展开全部", "wait:300"},
 	// 表格：点表头出现排序箭头
 	"表格/排序变化回调": {"click:姓名", "wait:200"},
-}
-
-// controlFile 把示例名与组合转成安全文件名。
-func controlFile(group string, index int, title, combo string) string {
-	name := fmt.Sprintf("%s-%02d-%s-%s", group, index+1, title, combo)
-	repl := strings.NewReplacer("/", "_", `\`, "_", ":", "_", "*", "_", "?", "_", " ", "_")
-	return repl.Replace(name) + ".png"
 }
 
 // controlForceCanvas 固定个别示例的画布：内容本身 480 宽放得下，但弹出层会盖住
@@ -408,7 +400,7 @@ func TestControlScreenshots(t *testing.T) {
 			steps := controlSteps(demo.Name, s.Title)
 			w, h := controlCanvas(t, name, s, steps)
 			for _, cb := range controlCombos {
-				path := filepath.Join(dir, controlFile(demo.Name, i, s.Title, cb.name))
+				path := filepath.Join(dir, golden.ControlFile(demo.Name, i, cb.name))
 				got := render(name, s, cb, w, h, steps)
 				if otherPlatform && !crossPlatform {
 					continue
@@ -419,7 +411,7 @@ func TestControlScreenshots(t *testing.T) {
 					if err != nil {
 						continue
 					}
-					rep, err := golden.Compare(want, got, golden.FromEnv())
+					rep, err := golden.Compare(want, got, golden.FromEnvAutoHeight())
 					if err != nil {
 						t.Fatalf("跨平台比对 %s 失败: %v", path, err)
 					}

@@ -147,7 +147,7 @@ func Popconfirm(message string, trigger func() ui.Element,
 			o(cfg)
 		}
 	}
-	t := c.Theme()
+	t := ui.Untrack(c.Theme)
 
 	host := ui.Row()
 	open := ui.NewSignal(false)
@@ -231,7 +231,7 @@ func Popover(anchor func(), open *ui.Signal[bool], body func(), opts ...PopoverO
 			o(cfg)
 		}
 	}
-	t := c.Theme()
+	t := ui.Untrack(c.Theme)
 	host := ui.Row()
 	var anchorEl ui.Element
 	host.Children(func() {
@@ -298,7 +298,7 @@ func ContextMenu(target func(),
 			o(cfg)
 		}
 	}
-	t := c.Theme()
+	t := ui.Untrack(c.Theme)
 	// 宿主与目标行都撑满宽度：右键菜单的目标通常是一整行（列表行、卡片），
 	// 不撑满时子元素的 FillWidth 失效、可右键区域缩成内容宽。
 	host := ui.Row().Style(style.Width(style.Fill))

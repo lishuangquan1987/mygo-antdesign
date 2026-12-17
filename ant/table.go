@@ -186,7 +186,7 @@ func Table(columns []TableColumn, rows [][]string, opts ...TableOption) ui.Eleme
 		// 不注入——用 keys 本身作判据，空表也能当场报错。
 		panic("ant.Table: TableSelectionOf requires TableOf (which injects row keys); use TableSelection with ant.Table")
 	}
-	t := c.Theme()
+	t := ui.Untrack(c.Theme)
 	// 行多选（TableSelection / TableSelectionOf）：选择列 + 行点击共用同一套选择集操作。
 	multi := cfg.selection != nil || cfg.keySel != nil
 	frame := style.Palette.Border

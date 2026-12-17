@@ -96,7 +96,7 @@ func inputFrame(t *ui.Theme, cfg *controlConfig) ui.Element {
 // 底色随悬停加深（colorTextQuaternary → colorText）。
 func clearIcon() {
 	c := ui.Current()
-	t := c.Theme()
+	t := ui.Untrack(c.Theme)
 	ui.Box().Style(
 		s.Width(t.Space(3)),
 		s.Height(t.Space(3)),
@@ -420,7 +420,7 @@ func TextArea(value *ui.Signal[string], opts ...ControlOption) ui.Element {
 	c := ui.Current()
 	cfg := &controlConfig{size: internal.SizeMiddle, rows: 3}
 	applyOptions(cfg, opts)
-	t := c.Theme()
+	t := ui.Untrack(c.Theme)
 
 	rows := cfg.rows
 	if rows < 2 {
@@ -552,7 +552,7 @@ func SearchInput(query *ui.Signal[string], opts ...ControlOption) ui.Element {
 	c := ui.Current()
 	cfg := &controlConfig{size: internal.SizeMiddle}
 	applyOptions(cfg, opts)
-	t := c.Theme()
+	t := ui.Untrack(c.Theme)
 	size := cfg.size
 
 	// 与右侧主色按钮首尾相接（antd Input.Search + Space.Compact）：
@@ -646,7 +646,7 @@ func NumberInput(value *ui.Signal[float64], opts ...ControlOption) ui.Element {
 		// （Slider 的 0–100 默认不在此处，它各自调用 numberBounds）。
 		lo, hi = math.Inf(-1), math.Inf(1)
 	}
-	t := c.Theme()
+	t := ui.Untrack(c.Theme)
 	h := internal.ControlHeight(t, cfg.size)
 	// 步进按钮列宽（antd 约 22px）。
 	handlerW := t.Space(5.5)

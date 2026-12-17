@@ -79,7 +79,7 @@ func Tabs(selected *ui.Signal[int], items []TabItem, opts ...TabsOption) ui.Elem
 // 竖向三种导航；内容面板由调用方按 selected 的信号值自行渲染。
 func tabsBuild(selected *ui.Signal[int], items []TabItem, cfg *tabsConfig) ui.Element {
 	c := ui.Current()
-	t := c.Theme()
+	t := ui.Untrack(c.Theme)
 	size := cfg.size
 	font := internal.ControlFont(t, size)
 	if cfg.vertical && !cfg.card {
@@ -130,7 +130,7 @@ func tabsBuild(selected *ui.Signal[int], items []TabItem, cfg *tabsConfig) ui.El
 // 文字色设在页签元素上（文本色由后代继承），图标与文字共用同一套状态与选中色。
 func tabsLineTab(it TabItem, index int, selected *ui.Signal[int], size internal.SizeKind, font float32) ui.Element {
 	c := ui.Current()
-	t := c.Theme()
+	t := ui.Untrack(c.Theme)
 	padY := t.Space(3)
 	switch size {
 	case internal.SizeSmall:
@@ -184,7 +184,7 @@ func tabsLineTab(it TabItem, index int, selected *ui.Signal[int], size internal.
 // 底色 colorFillAlter；选中项容器底色 + 主色文字，并以高度补 1px 压住导航底线。
 func tabsCardTab(it TabItem, index int, selected *ui.Signal[int], size internal.SizeKind, font float32) ui.Element {
 	c := ui.Current()
-	t := c.Theme()
+	t := ui.Untrack(c.Theme)
 	h := internal.ControlHeight(t, internal.SizeLarge) // controlHeightLG 40
 	padX := t.Space(4)
 	switch size {
@@ -242,7 +242,7 @@ func tabsCardTab(it TabItem, index int, selected *ui.Signal[int], size internal.
 // 项间距 16、右侧 2px 指示条；导航右侧 1px colorBorderSecondary。
 func tabsVertical(selected *ui.Signal[int], items []TabItem, cfg *tabsConfig, font float32) ui.Element {
 	c := ui.Current()
-	t := c.Theme()
+	t := ui.Untrack(c.Theme)
 	// 导航宽度随最宽页签（最小 40 = controlHeight × 1.25）且不参与收缩（antd flex: none）；
 	// 右侧 1px colorBorderSecondary。
 	col := ui.Column().Style(
@@ -310,10 +310,10 @@ func tabsVertical(selected *ui.Signal[int], items []TabItem, cfg *tabsConfig, fo
 // 文字色由外层页签元素设置并被后代继承（含 hover / pressed / 选中 / 禁用状态）。
 func tabsLabel(it TabItem, font float32) {
 	c := ui.Current()
-	row := ui.Row().Style(s.Gap(c.Theme().Space(2)), s.Align(s.Center))
+	row := ui.Row().Style(s.Gap(ui.Untrack(c.Theme).Space(2)), s.Align(s.Center))
 	row.Children(func() {
 		if it.Icon != "" {
-			Icon(it.Icon, IconSizeDIP(internal.FontText(c.Theme(), 1.0)))
+			Icon(it.Icon, IconSizeDIP(internal.FontText(ui.Untrack(c.Theme), 1.0)))
 		}
 		ui.Text(it.Label).Style(s.FontSize(font), s.SingleLine(true))
 	})

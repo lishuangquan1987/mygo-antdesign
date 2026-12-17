@@ -117,7 +117,7 @@ func Alert(title string, opts ...AlertOption) ui.Element {
 			o(cfg)
 		}
 	}
-	t := c.Theme()
+	t := ui.Untrack(c.Theme)
 	color := alertColor(t, cfg.typ)
 
 	// 组件内关闭状态：关闭后整条提示从树上移除（ui.Show 跟随信号）。
@@ -218,7 +218,8 @@ func ModalCancelText(s string) ModalOption { return func(c *modalConfig) { c.can
 // open 置回 true 可保持打开（antd onOk 的受控语义）。
 func ModalOnOk(fn func()) ModalOption { return func(c *modalConfig) { c.onOk = fn } }
 
-// ModalOnCancel 取消回调：点击取消按钮、右上角关闭按钮、遮罩或按 Esc 都会触发。
+// ModalOnCancel 取消回调：点击取消按钮、右上角关闭按钮、遮罩或按 Esc 都会触发；
+// 程序化把 open 置 false（以及点确认关闭）不触发。
 func ModalOnCancel(fn func()) ModalOption { return func(c *modalConfig) { c.onCancel = fn } }
 
 // ModalShowCancel 是否显示取消按钮（默认显示）；只要确认按钮的对话框传
@@ -240,8 +241,8 @@ func ConfirmDanger() ModalOption { return func(c *modalConfig) { c.dangerOk = tr
 
 // Modal 模态对话框（antd Modal）。open 由调用方用 *ui.Signal[bool] 持有；点击
 // 遮罩、按 Esc 或关闭 / 取消按钮都会把 open 置 false 并经 ModalOnCancel 通知；
-// 点确认先置 false 再回调 ModalOnOk（回调里把 open 置回 true 可保持打开，antd
-// onOk 的受控语义）。与原生 ui.Dialog(open, fn) 的差异：标题为位置参数
+// 程序化 open.Set(false) 只关闭不触发 ModalOnCancel。点确认先置 false 再回调
+// ModalOnOk（回调里把 open 置回 true 可保持打开，antd onOk 的受控语义）。与原生 ui.Dialog(open, fn) 的差异：标题为位置参数
 // （antd title），内容闭包在其后：
 //
 //	confirmOpen := ui.NewSignal(false)
@@ -256,19 +257,42 @@ func Modal(open *ui.Signal[bool], title string, body func(), opts ...ModalOption
 			o(cfg)
 		}
 	}
-	t := c.Theme()
+	t := ui.Untrack(c.Theme)
 
 	host := ui.Row()
-	// DialogBase 只负责把 open 置 false（遮罩点击 / Esc）；ModalOnCancel 需要覆盖
-	// 这些路径，而 OK 路径不应触发它。okClosing 标记「这次关闭来自确认按钮」：
-	// ui.Watch 观察到 open true→false 时，非 OK 关闭即取消 / 关闭 / 遮罩 / Esc。
+	// DialogBase 只能直接开关一个信号（遮罩点击 / Esc 会把它置 false），但
+	// ModalOnCancel 只在「用户取消」时触发，程序化 open.Set(false) 不应触发。
+	// 因此给 DialogBase 一个内部代理信号 shown：
+	//   - open → shown：外部打开 / 程序化关闭同步到对话框；
+	//   - shown → open：仅当 open 仍为 true 时把它置 false（DialogBase 的遮罩 /
+	//     Esc 关闭），然后触发 onCancel；
+	//   - 取消 / 关闭按钮先置 userClose 标记再写 open，同样触发 onCancel；
+	//   - 确认按钮置 okClosing 标记，关闭不触发 onCancel。
+	shown := ui.NewSignal(open.Peek())
 	okClosing := ui.NewSignal(false)
-	ui.Watch(open.Get, func(v, prev bool) {
+	userClose := ui.NewSignal(false)
+	ui.Watch(open.Get, func(v, _ bool) {
 		if v {
 			okClosing.Set(false)
+		}
+		if shown.Peek() != v {
+			shown.Set(v)
+		}
+	})
+	ui.Watch(shown.Get, func(v, prev bool) {
+		if v || !prev {
 			return
 		}
-		if prev && !okClosing.Peek() && cfg.onCancel != nil {
+		fireCancel := false
+		if open.Peek() {
+			// DialogBase 的遮罩 / Esc 关闭：open 仍是 true，同步关闭并回调。
+			open.Set(false)
+			fireCancel = !okClosing.Peek()
+		} else if userClose.Peek() {
+			fireCancel = true
+		}
+		userClose.Set(false)
+		if fireCancel && cfg.onCancel != nil {
 			cfg.onCancel()
 		}
 	})
@@ -277,7 +301,7 @@ func Modal(open *ui.Signal[bool], title string, body func(), opts ...ModalOption
 		// 里再套一层 Column，原生面板自带的 20px 内边距与更重的阴影会露在
 		// 内层面板外，形成「对话框外还有一圈底色」的接缝（圆角也一大一小）。
 		// DialogBase 的面板无预设外观，这里按 antd Modal 一次性画全。
-		ui.DialogBase(open, func(backdrop, panel ui.Element) {
+		ui.DialogBase(shown, func(backdrop, panel ui.Element) {
 			backdrop.Style(style.Background(internal.Mask()))
 
 			// 面板：宽 520（130×4）、圆角 8、colorBgElevated；内容区内边距由
@@ -328,6 +352,7 @@ func Modal(open *ui.Signal[bool], title string, body func(), opts ...ModalOption
 						Icon(Close, IconSizeDIP(t.Space(3)), IconColor(internal.TextTertiary(t)))
 					})
 					x.OnClick(func() {
+						userClose.Set(true)
 						open.Set(false)
 					})
 				})
@@ -339,6 +364,7 @@ func Modal(open *ui.Signal[bool], title string, body func(), opts ...ModalOption
 				foot.Children(func() {
 					if cfg.showCancel {
 						Button(cfg.cancelText, OnClick(func() {
+							userClose.Set(true)
 							open.Set(false)
 						}))
 					}
@@ -441,7 +467,7 @@ func MessageDismissAll() { c := ui.Current(); c.CloseToast("") }
 // ant 主题的应用自动获得。
 func antToastViewport() {
 	c := ui.Current()
-	t := c.Theme()
+	t := ui.Untrack(c.Theme)
 	ui.ToastViewportBase(func(viewport ui.Element) {
 		// 提示层的根铺满窗口：视口本身不拦截指针，否则即使没有 toast，顶部
 		// 一段（视口内边距）也会挡住页面首行点击；PassThrough 只让视口自身
@@ -597,7 +623,7 @@ func progressStatus(cfg *progressConfig, value float64) Status {
 // t.Surface 是深色，用它会在语义色底上画出深色勾叉。
 func statusBadge(ok bool, color style.Color) {
 	c := ui.Current()
-	t := c.Theme()
+	t := ui.Untrack(c.Theme)
 	ui.Box().Style(style.Width(t.Space(3.5)), style.Height(t.Space(3.5)), style.Radius(t.Space(1.75)), style.Background(color), style.Align(style.Center), style.Justify(style.Center)).Children(func() {
 		glyph := Check
 		if !ok {
@@ -619,7 +645,7 @@ func Progress(value float64, opts ...ProgressOption) ui.Element {
 			o(cfg)
 		}
 	}
-	t := c.Theme()
+	t := ui.Untrack(c.Theme)
 
 	frac := value / 100
 	if frac < 0 {
@@ -686,7 +712,7 @@ func Confirm(open *ui.Signal[bool], title string, opts ...ModalOption) ui.Elemen
 			o(cfg)
 		}
 	}
-	t := c.Theme()
+	t := ui.Untrack(c.Theme)
 	return Modal(open, title, func() {
 		if cfg.content != "" {
 			ui.Text(cfg.content).Style(style.TextColor(style.Palette.Text), style.FontSize(t.FontSize))
@@ -721,7 +747,7 @@ func Spinner(opts ...SpinnerOption) ui.Element {
 			o(cfg)
 		}
 	}
-	t := c.Theme()
+	t := ui.Untrack(c.Theme)
 
 	// antd Spin：指示器在上、提示文字在下（纵向排布，间距 12px），文字 14px 且
 	// 与指示器同为主色（此前横向排布 + 次要色小字）。
@@ -758,7 +784,7 @@ func ProgressCircle(value float64, opts ...ProgressOption) ui.Element {
 			o(cfg)
 		}
 	}
-	t := c.Theme()
+	t := ui.Untrack(c.Theme)
 	col := style.Palette.Accent
 	switch progressStatus(cfg, value) {
 	case StatusSuccess:

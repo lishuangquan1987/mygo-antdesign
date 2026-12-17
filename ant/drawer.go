@@ -43,7 +43,7 @@ func Drawer(open *ui.Signal[bool], title string, body func(), opts ...DrawerOpti
 			o(cfg)
 		}
 	}
-	t := c.Theme()
+	t := ui.Untrack(c.Theme)
 
 	host := ui.Row()
 	ui.DialogBase(open, func(backdrop, panel ui.Element) {

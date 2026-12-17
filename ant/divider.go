@@ -90,7 +90,7 @@ func Divider(opts ...DividerOption) ui.Element {
 			o(cfg)
 		}
 	}
-	t := c.Theme()
+	t := ui.Untrack(c.Theme)
 	split := internal.SplitColor(t)
 
 	if cfg.text == "" {
@@ -136,7 +136,7 @@ func VerticalDivider(opts ...DividerOption) ui.Element {
 			o(cfg)
 		}
 	}
-	t := c.Theme()
+	t := ui.Untrack(c.Theme)
 	line := dividerRail(t, internal.SplitColor(t), cfg.variant, true)
 	line.Style(s.Height(t.Rem(0.9)), s.AlignSelf(s.Center), s.NoShrink(true), s.Margin(0, t.Space(2)))
 	return line

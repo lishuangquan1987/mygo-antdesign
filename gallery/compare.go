@@ -9,7 +9,7 @@ import (
 // comparePane 并排对比中的一栏：小标题 + 局部主题容器。
 func (g *Gallery) comparePane(label string, dark bool, density ant.Density, view func()) {
 	c := ui.Current()
-	t := c.Theme()
+	t := ui.Untrack(c.Theme)
 	tk := g.tokenOf(dark, density)
 	pane := ui.Column().Style(s.Width(s.Fill), s.Grow(1), s.Gap(t.Space(1)))
 	pane.Children(func() {

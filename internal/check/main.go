@@ -9,6 +9,10 @@
 //   - 非 ASCII 字符串字面量：控件可见文案 / 朗读名必须走 ant.Locale
 //     （SetLocale 才能替换；豁免符号见 allowedLiterals）
 //
+// 此外校验仓库内全部文件路径都符合 Go 模块 zip 的路径字符规则（只能 ASCII
+// 可打印字符、段不以点结尾、不是 Windows 保留名）：非 ASCII 文件名会导致
+// `go get` 时模块代理打包失败（malformed file path / invalid char）。
+//
 // 豁免：preset.go / palette.go（Token 真源）、icons_gen.go / icon.go（图标）、
 // variant.go（派生色）、locale.go（默认文案真源）、*_test.go、goldens，见 exemptFiles。
 package main
@@ -201,6 +205,73 @@ func checkFile(path string) []string {
 	return issues
 }
 
+// fileNameOK 与 golang.org/x/mod/module 对模块 zip 文件名的字符规则一致：
+// ASCII 字母数字与 !#$%&()+,-.=@[]^_{}~ 和空格；其他字符（含中文与全角标点）
+// 会被模块代理拒绝。
+func fileNameOK(r rune) bool {
+	if '0' <= r && r <= '9' || 'A' <= r && r <= 'Z' || 'a' <= r && r <= 'z' {
+		return true
+	}
+	return strings.ContainsRune("!#$%&()+,-.=@[]^_{}~ ", r)
+}
+
+var badWindowsNames = []string{"CON", "PRN", "AUX", "NUL", "COM1", "COM2", "COM3", "LPT1", "LPT2", "LPT3"}
+
+// checkModulePaths 检查仓库内（除 .git）路径是否满足 Go 模块 zip 约束。
+func checkModulePaths() []string {
+	var issues []string
+	err := filepath.Walk(".", func(path string, info os.FileInfo, err error) error {
+		if err != nil {
+			return err
+		}
+		if info.IsDir() {
+			if path == ".git" || strings.HasSuffix(path, string(os.PathSeparator)+".git") {
+				return filepath.SkipDir
+			}
+			return nil
+		}
+		rel := filepath.ToSlash(path)
+		rel = strings.TrimPrefix(rel, "./")
+		for _, elem := range strings.Split(rel, "/") {
+			if elem == "" || elem == "." || elem == ".." || strings.HasSuffix(elem, ".") {
+				issues = append(issues, fmt.Sprintf("%s: 模块路径段 %q 非法", rel, elem))
+				break
+			}
+			bad := false
+			for _, r := range elem {
+				if !fileNameOK(r) {
+					issues = append(issues, fmt.Sprintf("%s: 文件名含模块 zip 不允许的字符 %q（Go 模块只能使用 ASCII 路径）", rel, r))
+					bad = true
+					break
+				}
+			}
+			if bad {
+				break
+			}
+			short := elem
+			if i := strings.Index(short, "."); i >= 0 {
+				short = short[:i]
+			}
+			for _, w := range badWindowsNames {
+				if strings.EqualFold(w, short) {
+					issues = append(issues, fmt.Sprintf("%s: 路径段 %q 是 Windows 保留名", rel, elem))
+					bad = true
+					break
+				}
+			}
+			if bad {
+				break
+			}
+		}
+		return nil
+	})
+	if err != nil {
+		fmt.Fprintln(os.Stderr, err)
+		os.Exit(2)
+	}
+	return issues
+}
+
 func main() {
 	var all []string
 	for _, dir := range targets {
@@ -223,6 +294,7 @@ func main() {
 			os.Exit(2)
 		}
 	}
+	all = append(all, checkModulePaths()...)
 	if len(all) > 0 {
 		fmt.Println("样式铁律违规：")
 		for _, s := range all {
@@ -230,5 +302,5 @@ func main() {
 		}
 		os.Exit(1)
 	}
-	fmt.Println("样式铁律检查通过（ant/ 无裸颜色与裸间距，文案均走 Locale）")
+	fmt.Println("样式铁律检查通过（ant/ 无裸颜色与裸间距，文案均走 Locale，模块路径均为 ASCII）")
 }

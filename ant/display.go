@@ -73,7 +73,7 @@ func Tag(text string, opts ...TagOption) ui.Element {
 			o(cfg)
 		}
 	}
-	t := c.Theme()
+	t := ui.Untrack(c.Theme)
 	pal := tagPal(t, cfg.color)
 	if cfg.custom != nil {
 		// antd 自定义色标签（.ant-tag-has-color）：实底该色 + 白字，描边同底色。
@@ -208,7 +208,7 @@ func Badge(count int, fn func(), opts ...BadgeOption) ui.Element {
 			o(cfg)
 		}
 	}
-	t := c.Theme()
+	t := ui.Untrack(c.Theme)
 	text := ""
 	bg := style.Palette.Danger
 	var bw, bh float32
@@ -282,7 +282,7 @@ func BadgeDot(fn func(), opts ...BadgeOption) ui.Element {
 			o(cfg)
 		}
 	}
-	t := c.Theme()
+	t := ui.Untrack(c.Theme)
 	fill := style.Palette.Danger
 	if cfg.color != nil {
 		fill = *cfg.color
@@ -333,7 +333,7 @@ func badgeStatusColor(t *ui.Theme, k BadgeStatusKind) style.Color {
 //	ant.BadgeStatus(c, ant.BadgeStatusSuccess, "运行中")
 func BadgeStatus(kind BadgeStatusKind, text string) ui.Element {
 	c := ui.Current()
-	t := c.Theme()
+	t := ui.Untrack(c.Theme)
 	// 圆点与文字的间距为 marginXS = 8px（antd .ant-badge-status-text）。
 	row := ui.Row().Style(style.Gap(t.Space(2)), style.Align(style.Center))
 	row.Children(func() {
@@ -386,7 +386,7 @@ func Avatar(name string, opts ...AvatarOption) ui.Element {
 // 有图片时用图片填充并按形状裁切。
 func avatarBuild(name string, img *ui.Bitmap, cfg *avatarConfig) ui.Element {
 	c := ui.Current()
-	t := c.Theme()
+	t := ui.Untrack(c.Theme)
 	size := internal.ControlHeight(t, cfg.size)
 	radius := size / 2
 	if cfg.square {
@@ -435,7 +435,7 @@ func Card(title string, body func(), opts ...CardOption) ui.Element {
 			o(cfg)
 		}
 	}
-	t := c.Theme()
+	t := ui.Untrack(c.Theme)
 
 	elStyle := []style.Attr{
 		style.Width(style.Fill),

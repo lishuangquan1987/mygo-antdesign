@@ -11,6 +11,7 @@
 //
 //	GOLDEN_DIFF_DELTA=48   # 单通道容差（0-255）
 //	GOLDEN_DIFF_RATIO=0.3  # 不同像素占比上限
+//	GOLDEN_DIFF_HEIGHT=160 # 自适应高度画布允许的高度差（像素，仅 AutoHeight 选项）
 package golden
 
 import (
@@ -29,6 +30,10 @@ type Options struct {
 	ChannelDelta int
 	// MaxRatio 不同像素占比上限（0–1）；0 表示必须逐字节一致。
 	MaxRatio float64
+	// MaxHeightDelta 容差模式下允许的高度差（像素）。逐示例截图按内容自适应
+	// 画布高度，不同平台字体度量会让高度略有出入；宽度仍要求一致，且高度差
+	// 超过该值仍判尺寸不匹配。0 表示尺寸必须完全一致。
+	MaxHeightDelta int
 }
 
 // Exact 逐字节级严格比对（同一平台使用）。
@@ -38,9 +43,24 @@ var Exact = Options{ChannelDelta: 0, MaxRatio: 0}
 // 较宽；能拦住「整块空白 / 布局错位 / 控件缺失」这类回归。
 var CrossPlatform = Options{ChannelDelta: 32, MaxRatio: 0.25}
 
+// CrossPlatformAutoHeight 用于高度随内容自适应、宽度固定的跨平台画布
+// （逐示例截图）：在跨平台容差之外允许高度有小幅差异，差异区域按各自
+// 画布底色对齐后参与像素占比计算。
+var CrossPlatformAutoHeight = Options{ChannelDelta: 32, MaxRatio: 0.25, MaxHeightDelta: 128}
+
 // FromEnv 返回带环境变量覆盖的跨平台选项（供测试使用）。
 func FromEnv() Options {
-	opt := CrossPlatform
+	return fromEnv(CrossPlatform, false)
+}
+
+// FromEnvAutoHeight 同 FromEnv，但允许自适应画布的高度差（可用
+// GOLDEN_DIFF_HEIGHT 覆盖上限）。
+func FromEnvAutoHeight() Options {
+	return fromEnv(CrossPlatformAutoHeight, true)
+}
+
+func fromEnv(base Options, autoHeight bool) Options {
+	opt := base
 	if v := os.Getenv("GOLDEN_DIFF_DELTA"); v != "" {
 		if n, err := strconv.Atoi(v); err == nil && n >= 0 {
 			opt.ChannelDelta = n
@@ -49,6 +69,11 @@ func FromEnv() Options {
 	if v := os.Getenv("GOLDEN_DIFF_RATIO"); v != "" {
 		if f, err := strconv.ParseFloat(v, 64); err == nil && f >= 0 && f <= 1 {
 			opt.MaxRatio = f
+		}
+	}
+	if v := os.Getenv("GOLDEN_DIFF_HEIGHT"); v != "" && autoHeight {
+		if n, err := strconv.Atoi(v); err == nil && n >= 0 {
+			opt.MaxHeightDelta = n
 		}
 	}
 	return opt
@@ -82,34 +107,38 @@ func Compare(want, got []byte, opt Options) (Report, error) {
 	if err != nil {
 		return Report{}, fmt.Errorf("解码当前帧失败: %w", err)
 	}
-	if a.Bounds() != b.Bounds() {
-		return Report{Reason: fmt.Sprintf("尺寸不同：基线 %v，当前 %v", a.Bounds(), b.Bounds())}, nil
+	aw, ah := a.Bounds().Dx(), a.Bounds().Dy()
+	bw, bh := b.Bounds().Dx(), b.Bounds().Dy()
+	if aw != bw || ah != bh {
+		if opt.MaxRatio == 0 || aw != bw || opt.MaxHeightDelta <= 0 || absInt(ah-bh) > opt.MaxHeightDelta {
+			return Report{Reason: fmt.Sprintf("尺寸不同：基线 %v，当前 %v", a.Bounds(), b.Bounds())}, nil
+		}
 	}
 
-	total := a.Bounds().Dx() * a.Bounds().Dy()
+	// 容差模式下允许高度差：两张图按各自左上角对齐，超出较短一方的区域
+	// 用该图自己的角落底色补齐（自动高度画布多出的部分就是背景）。
+	w, h := maxInt(aw, bw), maxInt(ah, bh)
+	pixelAt := func(img *image.NRGBA, x, y int) (r, g, bl int) {
+		iw, ih := img.Bounds().Dx(), img.Bounds().Dy()
+		if x >= iw || y >= ih {
+			return int(img.Pix[0]), int(img.Pix[1]), int(img.Pix[2])
+		}
+		i := y*img.Stride + x*4
+		return int(img.Pix[i]), int(img.Pix[i+1]), int(img.Pix[i+2])
+	}
+	total := w * h
 	diff := 0
 	var box image.Rectangle
-	diffAt := func(x, y int) bool {
-		i := y*a.Stride + x*4
-		maxDelta := 0
-		for c := 0; c < 3; c++ { // 忽略 alpha：两张图都是不透明帧
-			d := int(a.Pix[i+c]) - int(b.Pix[i+c])
-			if d < 0 {
-				d = -d
-			}
-			if d > maxDelta {
-				maxDelta = d
-			}
-		}
-		return maxDelta > opt.ChannelDelta
-	}
-	for y := 0; y < a.Bounds().Dy(); y++ {
-		for x := 0; x < a.Bounds().Dx(); x++ {
-			if !diffAt(x, y) {
+	for y := 0; y < h; y++ {
+		for x := 0; x < w; x++ {
+			ar, ag, ab := pixelAt(a, x, y)
+			br, bg, bb := pixelAt(b, x, y)
+			d := maxInt(absInt(ar-br), maxInt(absInt(ag-bg), absInt(ab-bb)))
+			if d <= opt.ChannelDelta {
 				continue
 			}
 			diff++
-			px := image.Pt(a.Bounds().Min.X+x, a.Bounds().Min.Y+y)
+			px := image.Pt(x, y)
 			if box.Empty() {
 				box = image.Rect(px.X, px.Y, px.X+1, px.Y+1)
 			} else {
@@ -142,4 +171,18 @@ func decode(data []byte) (*image.NRGBA, error) {
 	dst := image.NewNRGBA(image.Rect(0, 0, b.Dx(), b.Dy()))
 	draw.Draw(dst, dst.Bounds(), img, b.Min, draw.Src)
 	return dst, nil
+}
+
+func absInt(v int) int {
+	if v < 0 {
+		return -v
+	}
+	return v
+}
+
+func maxInt(a, b int) int {
+	if a > b {
+		return a
+	}
+	return b
 }

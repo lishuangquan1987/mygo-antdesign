@@ -20,7 +20,7 @@ func sidebarWidth(t *ui.Theme) float32 {
 // sidebar 宽屏左侧栏：品牌 + 搜索 + 分类目录（自身滚动）+ 统计。
 func (g *Gallery) sidebar() {
 	c := ui.Current()
-	t := c.Theme()
+	t := ui.Untrack(c.Theme)
 	sideW := sidebarWidth(t)
 	side := ui.Column().Style(s.Width(sideW), s.Height(s.Fill), s.Background(s.Palette.Surface), s.BorderWidth(1), s.BorderWidth(0, 1, 0, 0), s.BorderColor(s.Palette.Border))
 
@@ -111,7 +111,7 @@ func (g *Gallery) sidebarNavItems(afterPick func(), touch bool) {
 		return navKey{query: g.query.Get(), selected: g.selected.Get()}
 	}, func(k navKey) {
 		c := ui.Current()
-		t := c.Theme()
+		t := ui.Untrack(c.Theme)
 		nav := ui.Column().Style(s.Width(s.Fill), s.Padding(t.Space(2), t.Space(1), t.Space(3), t.Space(1)), s.Gap(t.Space(0.5)))
 		nav.Children(func() {
 			filtered := g.filtered(k.query)

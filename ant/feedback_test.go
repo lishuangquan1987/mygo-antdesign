@@ -88,6 +88,48 @@ func TestModalCancel(t *testing.T) {
 	}
 }
 
+// 程序化 open.Set(false) 只是受控关闭，不应触发 ModalOnCancel；再次 open.Set(true)
+// 仍能重新打开（内部代理信号与外部信号保持同步）。
+func TestModalProgrammaticCloseNoCancel(t *testing.T) {
+	open, cancelCount, okCount := ui.NewSignal(true), 0, 0
+	view := func() {
+		ant.Apply(ant.Light())
+		ant.Modal(open, "程序化关闭",
+			func() { ant.Paragraph("正文内容") },
+			ant.ModalOnCancel(func() { cancelCount++ }),
+			ant.ModalOnOk(func() { okCount++ }))
+	}
+	tt := ui.NewTester(view, 480, 320)
+	tt.Frame()
+	tt.Advance(300 * time.Millisecond)
+	if !tt.HasText("正文内容") {
+		t.Fatal("初始应打开")
+	}
+	open.Set(false)
+	tt.Frame()
+	tt.Advance(300 * time.Millisecond)
+	if cancelCount != 0 || okCount != 0 {
+		t.Errorf("程序化关闭触发 OnCancel=%d OnOk=%d, want 0/0", cancelCount, okCount)
+	}
+	if tt.HasText("正文内容") {
+		t.Error("程序化关闭后对话框仍显示")
+	}
+	open.Set(true)
+	tt.Frame()
+	tt.Advance(300 * time.Millisecond)
+	if !tt.HasText("正文内容") {
+		t.Error("再次 open.Set(true) 后对话框未重新显示")
+	}
+	// 重新打开后用户点取消仍应触发回调。
+	if err := tt.Click("取消"); err != nil {
+		t.Fatalf("点击取消失败: %v", err)
+	}
+	tt.Frame()
+	if cancelCount != 1 || open.Peek() {
+		t.Errorf("OnCancel=%d open=%v, want 1/false", cancelCount, open.Peek())
+	}
+}
+
 // ModalWidth 的参数是主题单位（须经 t.Space 换算），不能当成 DIP 直接用：
 // 180 单位 = 720px，应比默认的 520px 更宽，居中面板的标题左移 100px。
 // 回归：曾把 180 当成 180px，传了 ModalWidth 反而比默认更窄。

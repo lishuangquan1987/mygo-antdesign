@@ -89,7 +89,7 @@ func Collapse(items []CollapseItem, opts ...CollapseOption) ui.Element {
 			o(cfg)
 		}
 	}
-	t := c.Theme()
+	t := ui.Untrack(c.Theme)
 
 	// 非受控：为每一项建一个展开信号（与 v1 的 ui.Local 局部状态等价）。
 	// 受控：读写调用方传入的 *ui.Signal[[]string]。

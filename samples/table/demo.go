@@ -78,7 +78,7 @@ func Basic() {
 			{Title: "姓名", Sortable: true},
 			{Title: "部门", Sortable: true},
 			{Title: "年龄", Sortable: true},
-		}, rows, ant.TableVirtualHeightDIP(c.Theme().Space(30)))
+		}, rows, ant.TableVirtualHeightDIP(ui.Untrack(c.Theme).Space(30)))
 	})
 }
 
@@ -113,8 +113,7 @@ func ComparatorDemo() {
 // sample:render
 func Render() {
 	col := ui.Column().Style(s.Width(s.Fill))
-	chosen := ui.NewSet[int]()
-	chosen.Add(0) // 初始选中首行，示例一进来就能看到选中态
+	chosen := ui.NewSet(0) // 初始选中首行，示例一进来就能看到选中态
 	col.Children(func() {
 		rows := [][]string{
 			{"张三", "研发部", "在职"},

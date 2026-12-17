@@ -23,7 +23,7 @@ import (
 //	})
 func Form(fn func(), opts ...FormOption) ui.Element {
 	c := ui.Current()
-	t := c.Theme()
+	t := ui.Untrack(c.Theme)
 	cfg := &formConfig{labelWidth: 24}
 	for _, o := range opts {
 		if o != nil {
@@ -241,7 +241,7 @@ func FormItem(label string, fn func(), opts ...FormItemOption) ui.Element {
 			o(cfg)
 		}
 	}
-	t := c.Theme()
+	t := ui.Untrack(c.Theme)
 
 	// 即时校验：有取值函数时按当前值计算错误文案——调用方传读取信号的函数
 	// （如 sig.Get）即可让错误实时跟随（v2 用 ui.NewMemo 跟随它读到的信号，

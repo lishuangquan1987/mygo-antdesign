@@ -90,7 +90,7 @@ func Upload(files *ui.Signal[[]UploadFile], opts ...UploadOption) ui.Element {
 			o(cfg)
 		}
 	}
-	t := c.Theme()
+	t := ui.Untrack(c.Theme)
 
 	host := ui.Column().Style(s.Width(s.Fill), s.Gap(t.Space(2)))
 	key := func(f UploadFile) string { return f.Path }

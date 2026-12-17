@@ -72,7 +72,7 @@ func Carousel(pages []func(), opts ...CarouselOption) ui.Element {
 			o(cfg)
 		}
 	}
-	t := c.Theme()
+	t := ui.Untrack(c.Theme)
 	n := len(pages)
 
 	// 页面状态：调用方信号或控件自管信号（只在构造时创建一次）。
@@ -115,7 +115,7 @@ func Carousel(pages []func(), opts ...CarouselOption) ui.Element {
 	})
 
 	// 自动播放：到点切下一页；悬停暂停（取消耗时器），移出后重新起算完整间隔。
-	if cfg.autoplay > 0 && n > 1 && !c.Preferences().ReduceMotion {
+	if cfg.autoplay > 0 && n > 1 && !ui.Untrack(c.Preferences).ReduceMotion {
 		var cancel func()
 		var tick func()
 		tick = func() {

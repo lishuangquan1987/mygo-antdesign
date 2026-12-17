@@ -26,7 +26,7 @@ func Switch(on *ui.Signal[bool], opts ...ControlOption) ui.Element {
 // 默认高 22（字号 × 行高）、滑块 18、最小宽 44；小号高 16、滑块 12、最小宽 28。
 func switchControl(on *ui.Signal[bool], cfg *controlConfig) ui.Element {
 	c := ui.Current()
-	t := c.Theme()
+	t := ui.Untrack(c.Theme)
 	h, knob, minW := t.Space(5.5), t.Space(4.5), t.Space(11)
 	if cfg.controlSize() == internal.SizeSmall {
 		h, knob, minW = t.Space(4), t.Space(3), t.Space(7)
@@ -136,7 +136,7 @@ func SwitchWithLabel(on *ui.Signal[bool], label string, opts ...ControlOption) u
 	c := ui.Current()
 	cfg := &controlConfig{}
 	applyOptions(cfg, opts)
-	t := c.Theme()
+	t := ui.Untrack(c.Theme)
 	row := ui.Row().Style(s.Gap(t.Space(2)), s.Align(s.Center))
 	row.Children(func() {
 		switchControl(on, cfg)

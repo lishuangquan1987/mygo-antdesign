@@ -79,7 +79,7 @@ type CodeEditorState = editor.State
 // 查找替换、折叠与补全由原语提供，外层按主题圆角裁切。
 func CodeEditor(st *CodeEditorState) ui.Element {
 	c := ui.Current()
-	return editor.View(st).Style(s.Radius(c.Theme().Radius))
+	return editor.View(st).Style(s.Radius(ui.Untrack(c.Theme).Radius))
 }
 
 // DiffViewState 是 editor.DiffState 的别名。
@@ -88,7 +88,7 @@ type DiffViewState = editor.DiffState
 // DiffView 差异视图（MyGo ui/editor，无 antd 对应物）。
 func DiffView(st *DiffViewState) ui.Element {
 	c := ui.Current()
-	return editor.DiffView(st).Style(s.Radius(c.Theme().Radius))
+	return editor.DiffView(st).Style(s.Radius(ui.Untrack(c.Theme).Radius))
 }
 
 // ChartAxes 是 chart.Axes 的别名。
@@ -102,7 +102,7 @@ type ChartTick = chart.Tick
 // 原生 chart.Plot 决定：build 不接收 *ui.Context、也不返回元素。
 func ChartPlot(axes ChartAxes, build func(area ui.Element)) ui.Element {
 	c := ui.Current()
-	return chart.Plot(axes, build).Style(s.Radius(c.Theme().Radius))
+	return chart.Plot(axes, build).Style(s.Radius(ui.Untrack(c.Theme).Radius))
 }
 
 // RemoteImageOptions 是 netimage.Options 的别名（结构体选项，不是函数式选项）。
@@ -114,7 +114,7 @@ type RemoteImageOptions = netimage.Options
 //	ant.RemoteImage(c, url, ant.RemoteImageOptions{Fit: ui.Contain, NoFade: true})
 func RemoteImage(url string, o ...RemoteImageOptions) ui.Element {
 	c := ui.Current()
-	return netimage.Image(url, o...).Style(s.Radius(c.Theme().Radius))
+	return netimage.Image(url, o...).Style(s.Radius(ui.Untrack(c.Theme).Radius))
 }
 
 // RichTextDocument 是 richtext.Document 的别名。
@@ -127,7 +127,7 @@ type RichTextEditorOptions = richtext.EditorOptions
 // 选区格式化、任务列表等由原语提供。
 func RichTextEditor(doc *RichTextDocument, options ...RichTextEditorOptions) ui.Element {
 	c := ui.Current()
-	return richtext.Editor(doc, options...).Style(s.Radius(c.Theme().Radius))
+	return richtext.Editor(doc, options...).Style(s.Radius(ui.Untrack(c.Theme).Radius))
 }
 
 // OpenVideo 从文件打开视频（MyGo ui/video），交给 ant.Video 显示：

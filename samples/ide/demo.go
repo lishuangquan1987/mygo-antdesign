@@ -40,11 +40,11 @@ func Layout() {
 	// 局部紧凑密度：跟随当前亮暗，只覆盖密度与字号。
 	c := ui.Current()
 	tk := ant.Light(ant.WithDensity(ant.Compact))
-	if c.Theme().Dark {
+	if ui.Untrack(c.Theme).Dark {
 		tk = ant.Dark(ant.WithDensity(ant.Compact))
 	}
 	ant.Sub(tk).Style(s.Width(s.Fill), s.Height(s.Fill)).Children(func() {
-		t := c.Theme()
+		t := ui.Untrack(c.Theme)
 		// 页签、文件树选中项与右侧大纲共用同一个 tab 信号：点树项即切换页签。
 		tab := ui.NewSignal(0)
 		// 三个文件各有一段源码；编辑区与大纲按当前页签取对应文件。

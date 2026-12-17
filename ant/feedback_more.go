@@ -22,7 +22,7 @@ import (
 // 不吃鼠标事件，Clip 保证字块不越出宿主。
 func Watermark(text string, content func()) ui.Element {
 	c := ui.Current()
-	t := c.Theme()
+	t := ui.Untrack(c.Theme)
 	host := ui.Column().Style(style.Width(style.Fill))
 	host.Children(content)
 	host.DrawOver(func(p *ui.Painter, r ui.Rect) {
@@ -72,7 +72,7 @@ func Mentions(value *ui.Signal[string], options []string, opts ...ControlOption)
 	c := ui.Current()
 	cfg := &controlConfig{}
 	applyOptions(cfg, opts)
-	t := c.Theme()
+	t := ui.Untrack(c.Theme)
 
 	host := ui.Column().Style(style.Width(style.Fill))
 	open := ui.NewSignal(false)
@@ -197,7 +197,7 @@ func Tour(open *ui.Signal[bool], steps []TourStep, opts ...TourOption) ui.Elemen
 			o(cfg)
 		}
 	}
-	t := c.Theme()
+	t := ui.Untrack(c.Theme)
 	host := ui.Row()
 	if len(steps) == 0 {
 		return host
@@ -319,7 +319,7 @@ func Notification(open *ui.Signal[bool], title string, opts ...NotificationOptio
 			o(cfg)
 		}
 	}
-	t := c.Theme()
+	t := ui.Untrack(c.Theme)
 	host := ui.Row()
 	host.Children(func() {
 		ui.Show(open, func() {
@@ -464,7 +464,7 @@ func FloatButton(opts ...FloatButtonOption) ui.Element {
 			o(cfg)
 		}
 	}
-	t := c.Theme()
+	t := ui.Untrack(c.Theme)
 	host := ui.Row().Style(style.AlignSelf(style.Start))
 	place := func(fixed bool) {
 		var btn ui.Element
@@ -614,7 +614,7 @@ func Anchor(active *ui.Signal[string], items []AnchorItem, opts ...AnchorOption)
 			o(cfg)
 		}
 	}
-	t := c.Theme()
+	t := ui.Untrack(c.Theme)
 	// ID 留空回退到 Label（与 ContextMenuItem.ID / TableColumn.ID 同一约定）。
 	ids := make([]AnchorItem, len(items))
 	for i, it := range items {
@@ -692,7 +692,7 @@ func Anchor(active *ui.Signal[string], items []AnchorItem, opts ...AnchorOption)
 //	ant.BorderBeam(func() { ant.Card("卡片", func() { ... }) })
 func BorderBeam(content func()) ui.Element {
 	c := ui.Current()
-	t := c.Theme()
+	t := ui.Untrack(c.Theme)
 	// MyGo 1.0 的边框渐变是样式属性 ui.BorderGradient(ui.ConicGradient{…})。
 	box := ui.Box().Style(
 		style.Padding(t.Space(1)/2),
@@ -725,7 +725,7 @@ func Masonry(cols int, items []func()) ui.Element {
 	if cols < 1 {
 		cols = 1
 	}
-	t := c.Theme()
+	t := ui.Untrack(c.Theme)
 	row := ui.Row().Style(style.Width(style.Fill), style.Gap(t.Space(3)), style.Align(style.Start))
 	row.Children(func() {
 		buckets := make([][]func(), cols)

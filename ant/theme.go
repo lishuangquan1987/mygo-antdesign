@@ -44,7 +44,7 @@ func (t *AntToken) build() *ui.Theme {
 	c := ui.Current()
 	th := t.toTheme()
 	if t.followSystem {
-		th = th.WithPreferences(c.Preferences())
+		th = th.WithPreferences(ui.Untrack(c.Preferences))
 	}
 	return th
 }

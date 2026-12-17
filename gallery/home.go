@@ -72,7 +72,7 @@ func (g *Gallery) homePage(query string) {
 	c := ui.Current()
 	ui.DynamicOn(func() int { return int(c.Size().Get().Width) }, func(width int) {
 		c := ui.Current()
-		t := c.Theme()
+		t := ui.Untrack(c.Theme)
 		narrow := width > 0 && width < narrowBreakpoint
 		padY, padX := t.Space(8), t.Space(10)
 		if narrow {
@@ -165,7 +165,7 @@ func (g *Gallery) overviewCardWidth(t *ui.Theme, winW float32) float32 {
 // 一屏能看全一个分类。
 func (g *Gallery) overviewCard(p samples.ControlPage, cat samples.Category, width float32) {
 	c := ui.Current()
-	t := c.Theme()
+	t := ui.Untrack(c.Theme)
 	cardH, cardPad, iconSize := t.Space(30), t.Space(4), t.Space(6)
 	if g.narrow() {
 		cardH, cardPad, iconSize = t.Space(18), t.Space(3), t.Space(5)

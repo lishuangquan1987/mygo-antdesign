@@ -24,7 +24,7 @@ func Segmented(selected *ui.Signal[int], labels []string, opts ...ControlOption)
 	// （MyGo 原生 Segmented 为系统样式：白底容器、选中灰底，与 antd 相反）。
 	// 尺寸档按 antd controlHeight 缩放：large 40 / middle 32 / small 24，
 	// 项高 = 档高 - 2×容器内边距，字号同步（否则 Size 对分段无效）。
-	t := c.Theme()
+	t := ui.Untrack(c.Theme)
 	size := cfg.controlSize()
 	h := internal.ControlHeight(t, size)
 	font := internal.ControlFont(t, size)
@@ -106,7 +106,7 @@ func Toggle(on *ui.Signal[bool], label string, opts ...ControlOption) ui.Element
 	c := ui.Current()
 	cfg := &controlConfig{}
 	applyOptions(cfg, opts)
-	t := c.Theme()
+	t := ui.Untrack(c.Theme)
 	// 自绘 antd 外观（MyGo 原生 Toggle 按下为 SurfacePressed 灰底，
 	// 与 antd 的主色高亮不一致），用 ToggleBase 保留点击/键盘语义。
 	hover := ui.NewSignal(false)
@@ -188,7 +188,7 @@ func ToggleGroup(selected *ui.Signal[int], labels []string, opts ...ControlOptio
 	c := ui.Current()
 	cfg := &controlConfig{}
 	applyOptions(cfg, opts)
-	t := c.Theme()
+	t := ui.Untrack(c.Theme)
 	// 自绘 antd Radio.Button：MyGo 原生 ToggleGroup 的槽为浅灰承托容器、
 	// 按下为灰底且随父容器撑满宽度，与 antd 的连体按钮组不一致。
 	parts := ui.SegmentedBase(selected)

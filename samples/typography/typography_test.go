@@ -75,6 +75,11 @@ func TestDemoViewsRenderAllThemes(t *testing.T) {
 					v()
 				}, 480, 240)
 				tt.Frame()
+				// 首帧后允许再收敛一帧：滚动容器里的吸底元素等布局在部分字体
+				// 度量下需要第二次布局才稳定（非持续动画）。之后仍请求帧才算失控。
+				if tt.FrameRequested() {
+					tt.Frame()
+				}
 				if tt.FrameRequested() {
 					t.Errorf("%s 示例 %q 持续请求帧", dc.name, s.Title)
 				}

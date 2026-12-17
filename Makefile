@@ -5,7 +5,7 @@ VERSION ?= dev
 BIN := bin/gallery
 LDFLAGS := -s -w -X main.version=$(VERSION)
 
-.PHONY: all help run build test vet fmt lint check baselines docsite tokens tokens-check api-baseline api-check clean
+.PHONY: all help run build test vet mygo-vet fmt lint check baselines docsite tokens tokens-check api-baseline api-check clean
 
 # apidiff 固定版本：基线（api/ant.txt）与其生成工具绑定，避免工具漂移造成误报。
 APIDIFF := golang.org/x/exp/cmd/apidiff@v0.0.0-20261201173642-769317750722
@@ -17,6 +17,7 @@ help:
 	@echo "make build      构建 Gallery 到 $(BIN)"
 	@echo "make test       运行全部测试（go test -count=1 ./...）"
 	@echo "make vet        go vet ./..."
+	@echo "make mygo-vet   mygo vet .（MyGo 1.x 保留模式静态检查）"
 	@echo "make fmt        格式化代码（gofmt -w .）"
 	@echo "make check      fmt 检查 + vet + test + 样式铁律"
 	@echo "make baselines  重新生成截图基线（Gallery 级 + 逐示例）"
@@ -42,10 +43,15 @@ test:
 vet:
 	$(GO) vet ./...
 
+# MyGo 1.x 模型检查（与 CI 同步；固定 CLI 版本）。
+MYGO_CLI := github.com/egoist/mygo/cmd/mygo@v1.0.0-beta.13
+mygo-vet:
+	$(GO) run $(MYGO_CLI) vet .
+
 fmt:
 	gofmt -w .
 
-check: fmt-check vet lint test style tokens-check api-check
+check: fmt-check vet mygo-vet lint test style tokens-check api-check
 
 fmt-check:
 	@out="$$(gofmt -l .)"; if [ -n "$$out" ]; then echo "未格式化：$$out"; exit 1; fi

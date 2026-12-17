@@ -72,7 +72,7 @@ func Space(opts ...SpaceOption) ui.Element {
 			o(cfg)
 		}
 	}
-	t := c.Theme()
+	t := ui.Untrack(c.Theme)
 	gap := spaceUnits(cfg.size)
 	if cfg.custom {
 		gap = cfg.gapUnits
@@ -226,7 +226,7 @@ func Row(opts ...RowOption) ui.Element {
 			o(cfg)
 		}
 	}
-	t := c.Theme()
+	t := ui.Untrack(c.Theme)
 	attrs := []s.Attr{s.Width(s.Fill), s.Align(cfg.align), s.Justify(cfg.justify)}
 	if cfg.gutter > 0 {
 		attrs = append(attrs, s.Gap(t.Space(cfg.gutter)))
@@ -321,7 +321,7 @@ func Flex(opts ...FlexOption) ui.Element {
 			o(cfg)
 		}
 	}
-	t := c.Theme()
+	t := ui.Untrack(c.Theme)
 
 	attrs := []s.Attr{s.Justify(cfg.justify), s.Align(cfg.align)}
 	if cfg.gapUnits > 0 {
@@ -373,7 +373,7 @@ func Grid(opts ...GridOption) ui.Element {
 			o(cfg)
 		}
 	}
-	t := c.Theme()
+	t := ui.Untrack(c.Theme)
 	return ui.Box().Style(s.Columns(s.Repeat(cfg.columns, s.Fr(1))), s.Gap(t.Space(cfg.gap)), s.Width(s.Fill))
 }
 
@@ -421,7 +421,7 @@ func splitHost(bound *ui.Signal[float32], initial float32, inUnits, vertical boo
 		// 受控：分隔面板直接读写调用方的信号。
 		return split(bound)
 	}
-	t := c.Theme()
+	t := ui.Untrack(c.Theme)
 	start := initial
 	if inUnits {
 		start = t.Space(initial)

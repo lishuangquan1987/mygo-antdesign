@@ -398,7 +398,7 @@ func Demo() samples.WidgetDemo {
 // sample:tags
 func Tags() {
 	c := ui.Current()
-	row := ui.Row().Style(s.Gap(c.Theme().Space(2)), s.Wrap(true))
+	row := ui.Row().Style(s.Gap(ui.Untrack(c.Theme).Space(2)), s.Wrap(true))
 	row.Children(func() {
 		ant.Tag("默认")
 		ant.Tag("成功", ant.TagSuccess())
@@ -420,7 +420,7 @@ func BadgeDemo() {
 	// 顶部留出徽标一半高度的空隙：徽标是 Overlay 骑角绘制，
 	// 不留空隙会溢出卡片、叠到页头文字上。
 	c := ui.Current()
-	row := ui.Row().Style(s.Gap(c.Theme().Space(6)), s.Align(s.Center), s.Padding(c.Theme().Space(3), 0, c.Theme().Space(3), 0))
+	row := ui.Row().Style(s.Gap(ui.Untrack(c.Theme).Space(6)), s.Align(s.Center), s.Padding(ui.Untrack(c.Theme).Space(3), 0, ui.Untrack(c.Theme).Space(3), 0))
 	row.Children(func() {
 		ant.Badge(5, func() { ant.Button("消息") })
 		ant.Badge(120, func() { ant.Button("通知") })
@@ -433,7 +433,7 @@ func BadgeDemo() {
 // sample:badgestatus
 func BadgeStatusDemo() {
 	c := ui.Current()
-	col := ui.Column().Style(s.Gap(c.Theme().Space(2)))
+	col := ui.Column().Style(s.Gap(ui.Untrack(c.Theme).Space(2)))
 	col.Children(func() {
 		ant.BadgeStatus(ant.BadgeStatusSuccess, "运行中")
 		ant.BadgeStatus(ant.BadgeStatusProcessing, "部署中")
@@ -448,14 +448,14 @@ func BadgeStatusDemo() {
 // sample:avatar
 func AvatarDemo() {
 	c := ui.Current()
-	row := ui.Row().Style(s.Gap(c.Theme().Space(3)), s.Align(s.Center))
+	row := ui.Row().Style(s.Gap(ui.Untrack(c.Theme).Space(3)), s.Align(s.Center))
 	row.Children(func() {
 		// 三档尺寸（24 / 32 / 40）与圆 / 方形；默认灰底白字。
 		ant.Avatar("李", ant.AvatarSize(ant.Small))
 		ant.Avatar("王")
 		ant.Avatar("Chen", ant.AvatarSize(ant.Large))
 		ant.Avatar("方", ant.AvatarSquare())
-		ant.Avatar("彩", ant.AvatarColor(ant.PresetColor(c.Theme(), ant.PresetGeekblue)))
+		ant.Avatar("彩", ant.AvatarColor(ant.PresetColor(ui.Untrack(c.Theme), ant.PresetGeekblue)))
 	})
 }
 
@@ -483,7 +483,7 @@ func CardDemo() {
 // sample:emptyresult
 func EmptyResultDemo() {
 	c := ui.Current()
-	t := c.Theme()
+	t := ui.Untrack(c.Theme)
 	// 纵向堆叠：Row 内百分比宽度子元素会被压缩，标题被迫截断；
 	// 堆叠后每个 Result 占满整行宽度。
 	col := ui.Column().Style(s.Width(s.Fill), s.Gap(t.Space(4)))
@@ -505,7 +505,7 @@ func EmptyResultDemo() {
 // sample:skeletonstat
 func SkeletonStatDemo() {
 	c := ui.Current()
-	t := c.Theme()
+	t := ui.Untrack(c.Theme)
 	col := ui.Column().Style(s.Gap(t.Space(4)))
 	col.Children(func() {
 		ant.Skeleton(ant.SkeletonAvatar(), ant.SkeletonRows(3))
@@ -525,7 +525,7 @@ func SkeletonStatDemo() {
 // sample:desctimeline
 func DescTimelineDemo() {
 	c := ui.Current()
-	t := c.Theme()
+	t := ui.Untrack(c.Theme)
 	// 紧凑间距：Descriptions + Timeline 合计高度需在预览面板内完整
 	// 展示（含末项），不留被底边截断的半行。描述 3 列压成单行，
 	// 时间轴 3 项，保证 800px 视口下完整收尾。
@@ -549,7 +549,7 @@ func DescTimelineDemo() {
 // sample:statisticformat
 func StatisticFormatDemo() {
 	c := ui.Current()
-	t := c.Theme()
+	t := ui.Untrack(c.Theme)
 	// 自定义格式化：字节数按 1024 进位，保留一位小数。
 	humanBytes := func(v float64) string {
 		units := []string{"B", "KB", "MB", "GB"}
@@ -608,7 +608,7 @@ func ImageDemo() {
 	if err != nil {
 		return
 	}
-	row := ui.Row().Style(s.Gap(c.Theme().Space(4)), s.Align(s.Center))
+	row := ui.Row().Style(s.Gap(ui.Untrack(c.Theme).Space(4)), s.Align(s.Center))
 	row.Children(func() {
 		ant.Image(svg, ant.ImageWidth(14))
 		ant.Image(svg, ant.ImageWidth(22), ant.ImagePreview(false))
@@ -620,7 +620,7 @@ func ImageDemo() {
 // sample:accordion
 func AccordionDemo() {
 	c := ui.Current()
-	host := ui.Column().Style(s.Width(s.Fill), s.Gap(c.Theme().Space(3)))
+	host := ui.Column().Style(s.Width(s.Fill), s.Gap(ui.Untrack(c.Theme).Space(3)))
 	// 展开状态默认由控件自己保存，调用方不必声明。需要程序控制（如「全部
 	// 展开」按钮）时用 CollapsibleOpen 绑定自己的状态；只要初始展开，用
 	// CollapsibleDefaultOpen 即可。
@@ -653,11 +653,11 @@ func AccordionDemo() {
 // sample:masonry
 func MasonryDemo() {
 	c := ui.Current()
-	host := ui.Column().Style(s.Width(s.Fill), s.Gap(c.Theme().Space(3)))
+	host := ui.Column().Style(s.Width(s.Fill), s.Gap(ui.Untrack(c.Theme).Space(3)))
 	active := ui.NewSignal("intro")
 	picked := ui.NewSignal("")
 	host.Children(func() {
-		row := ui.Row().Style(s.Width(s.Fill), s.Gap(c.Theme().Space(4)), s.Align(s.Start))
+		row := ui.Row().Style(s.Width(s.Fill), s.Gap(ui.Untrack(c.Theme).Space(4)), s.Align(s.Start))
 		row.Children(func() {
 			ant.Anchor(active, []ant.AnchorItem{
 				{ID: "intro", Label: "介绍"},
@@ -718,7 +718,7 @@ func CardExtraDemo() {
 // sample:statisticrich
 func StatisticRichDemo() {
 	c := ui.Current()
-	row := ui.Row().Style(s.Gap(c.Theme().Space(10)), s.Wrap(true))
+	row := ui.Row().Style(s.Gap(ui.Untrack(c.Theme).Space(10)), s.Wrap(true))
 	row.Children(func() {
 		ant.Statistic("销售额", 126560, ant.StatisticPrefix("¥"), ant.StatisticPrecision(0))
 		ant.Statistic("环比", 12.3, ant.StatisticSuffix("%"), ant.StatisticTrendUp())
@@ -774,7 +774,7 @@ func EmptyCustomDemo() {
 // sample:resulttypes
 func ResultTypesDemo() {
 	c := ui.Current()
-	col := ui.Column().Style(s.Width(s.Fill), s.Gap(c.Theme().Space(4)))
+	col := ui.Column().Style(s.Width(s.Fill), s.Gap(ui.Untrack(c.Theme).Space(4)))
 	col.Children(func() {
 		ant.Result(ant.StatusSuccess, "提交成功", ant.ResultSubTitle("审批已通过"))
 		ant.Result(ant.StatusWarning, "存在风险", ant.ResultSubTitle("请复核后再提交"))
@@ -790,7 +790,7 @@ func SkeletonComboDemo() {
 	// 宿主限宽（80 单位 = 320px）：骨架条铺满整卡（约 900px）时会变成几道
 	// 横贯页面的灰杠，看不出「头像 + 标题 + 段落」的组合形态。
 	c := ui.Current()
-	col := ui.Column().Style(s.Width(c.Theme().Space(80)), s.Gap(c.Theme().Space(6)))
+	col := ui.Column().Style(s.Width(ui.Untrack(c.Theme).Space(80)), s.Gap(ui.Untrack(c.Theme).Space(6)))
 	col.Children(func() {
 		ant.Skeleton(ant.SkeletonAvatar(), ant.SkeletonTitle(true), ant.SkeletonRows(2))
 		ant.Skeleton(ant.SkeletonRows(4))
@@ -803,7 +803,7 @@ func SkeletonComboDemo() {
 func BadgeDotDemo() {
 	// 红点同为 Overlay 骑角绘制，顶部留出空隙避免溢出卡片。
 	c := ui.Current()
-	row := ui.Row().Style(s.Gap(c.Theme().Space(6)), s.Align(s.Center), s.Padding(c.Theme().Space(3), 0, c.Theme().Space(3), 0))
+	row := ui.Row().Style(s.Gap(ui.Untrack(c.Theme).Space(6)), s.Align(s.Center), s.Padding(ui.Untrack(c.Theme).Space(3), 0, ui.Untrack(c.Theme).Space(3), 0))
 	row.Children(func() {
 		ant.BadgeDot(func() { ant.Button("消息") })
 		ant.BadgeDot(func() { ant.Tag("新版本") })
@@ -817,7 +817,7 @@ func BadgeDotDemo() {
 // sample:floatoffset
 func FloatOffsetDemo() {
 	c := ui.Current()
-	col := ui.Column().Style(s.Width(s.Fill), s.Height(c.Theme().Space(40)))
+	col := ui.Column().Style(s.Width(s.Fill), s.Height(ui.Untrack(c.Theme).Space(40)))
 	scrolled := ui.NewSignal(true)
 	col.Children(func() {
 		ant.Paragraph("页面滚动超过一屏后显示回到顶部按钮；这里用一个开关模拟「已滚动」状态。", ant.TextSecondary())
@@ -854,7 +854,7 @@ func ImagePreviewDemo() {
 	if err != nil {
 		return
 	}
-	row := ui.Row().Style(s.Gap(c.Theme().Space(4)), s.Align(s.Center))
+	row := ui.Row().Style(s.Gap(ui.Untrack(c.Theme).Space(4)), s.Align(s.Center))
 	row.Children(func() {
 		// ImageMaxWidth 限制的是点击后「预览大图」的最大宽度（主题单位），不是缩略图：
 		// 第一张预览时大图被压到 12 单位宽，比 16 单位宽的缩略图还小，限宽效果一目了然。
@@ -882,7 +882,7 @@ func ListPlainDemo() {
 // sample:statfmt
 func StatFormatterDemo() {
 	c := ui.Current()
-	row := ui.Row().Style(s.Gap(c.Theme().Space(10)), s.Wrap(true))
+	row := ui.Row().Style(s.Gap(ui.Untrack(c.Theme).Space(10)), s.Wrap(true))
 	row.Children(func() {
 		formatter := func(v float64) string { return fmt.Sprintf("%.0f 万", v/10000) }
 		ant.Statistic("访问量", 1265600, ant.StatisticFormatter(formatter))
@@ -897,7 +897,7 @@ func TagClosableDemo() {
 	col := ui.Column()
 	tags := ui.NewSignalFunc([]string{"北京", "上海", "广州"}, slices.Equal)
 	col.Children(func() {
-		row := ui.Row().Style(s.Gap(c.Theme().Space(2)), s.Wrap(true))
+		row := ui.Row().Style(s.Gap(ui.Untrack(c.Theme).Space(2)), s.Wrap(true))
 		row.Children(func() {
 			// Dynamic 随标签信号重建行：删除后下标会变，静态循环留下的旧闭包会删错项。
 			ui.Dynamic(func() {
@@ -924,7 +924,7 @@ func TagClosableDemo() {
 func BadgeOverflowDemo() {
 	// 顶部留出徽标一半高度的空隙，避免 99+ 徽标溢出卡片。
 	c := ui.Current()
-	row := ui.Row().Style(s.Gap(c.Theme().Space(6)), s.Align(s.Center), s.Padding(c.Theme().Space(3), 0, c.Theme().Space(3), 0))
+	row := ui.Row().Style(s.Gap(ui.Untrack(c.Theme).Space(6)), s.Align(s.Center), s.Padding(ui.Untrack(c.Theme).Space(3), 0, ui.Untrack(c.Theme).Space(3), 0))
 	row.Children(func() {
 		ant.Badge(128, func() { ant.Button("评论") })
 		ant.Badge(9, func() { ant.Button("更新") })
@@ -966,7 +966,7 @@ func TagCloseMagentaDemo() {
 	col := ui.Column()
 	items := ui.NewSignalFunc([]string{"紧急", "待评审", "已上线"}, slices.Equal)
 	col.Children(func() {
-		row := ui.Row().Style(s.Gap(c.Theme().Space(2)), s.Wrap(true))
+		row := ui.Row().Style(s.Gap(ui.Untrack(c.Theme).Space(2)), s.Wrap(true))
 		row.Children(func() {
 			// 与 v1 一致：倒序渲染，序列末尾项（最先显示）用成功色；删除后重建下标与配色。
 			ui.Dynamic(func() {
@@ -997,7 +997,7 @@ func TagCloseMagentaDemo() {
 // sample:statprec
 func StatPrecisionDemo() {
 	c := ui.Current()
-	row := ui.Row().Style(s.Gap(c.Theme().Space(10)), s.Wrap(true))
+	row := ui.Row().Style(s.Gap(ui.Untrack(c.Theme).Space(10)), s.Wrap(true))
 	row.Children(func() {
 		ant.Statistic("转化率", 12.3456, ant.StatisticSuffix("%"), ant.StatisticPrecision(2))
 		ant.Statistic("客单价", 128.5, ant.StatisticPrefix("¥"), ant.StatisticPrecision(2))
@@ -1022,7 +1022,7 @@ func DescTitleDemo() {
 // sample:skeletonrows
 func SkeletonRowsDemo() {
 	c := ui.Current()
-	col := ui.Column().Style(s.Width(s.Fill), s.Gap(c.Theme().Space(4)))
+	col := ui.Column().Style(s.Width(s.Fill), s.Gap(ui.Untrack(c.Theme).Space(4)))
 	col.Children(func() {
 		ant.Skeleton(ant.SkeletonRows(3))
 	})
@@ -1033,7 +1033,7 @@ func SkeletonRowsDemo() {
 // sample:taggold
 func TagGoldDemo() {
 	c := ui.Current()
-	row := ui.Row().Style(s.Gap(c.Theme().Space(2)), s.Wrap(true))
+	row := ui.Row().Style(s.Gap(ui.Untrack(c.Theme).Space(2)), s.Wrap(true))
 	row.Children(func() {
 		ant.Tag("待审核", ant.TagGold())
 		ant.Tag("进行中", ant.TagCyan())
@@ -1058,7 +1058,7 @@ func SkelTitleDemo() {
 // sample:hyperlink
 func HyperlinkDemo() {
 	c := ui.Current()
-	t := c.Theme()
+	t := ui.Untrack(c.Theme)
 	col := ui.Column().Style(s.Gap(t.Space(1)))
 	col.Children(func() {
 		ant.Link("Ant Design 官网", "https://ant.design")
@@ -1111,7 +1111,7 @@ func EmptyDefaultDemo() {
 	// 左：默认插画；右：EmptyImage 自定义插画（此处用 Folder 图标代替）。
 	// 两者并排才能看出「默认形态」与「自定义」的差别。
 	c := ui.Current()
-	ui.Row().Style(s.Width(s.Fill), s.Gap(c.Theme().Space(4))).Children(func() {
+	ui.Row().Style(s.Width(s.Fill), s.Gap(ui.Untrack(c.Theme).Space(4))).Children(func() {
 		ui.Column().Style(s.Grow(1)).Children(func() { ant.Empty() })
 		ui.Column().Style(s.Grow(1)).Children(func() {
 			ant.Empty(ant.EmptyImage(func() {
@@ -1164,7 +1164,7 @@ func CollapseGhostDemo() {
 func ListMultiDemo() {
 	c := ui.Current()
 	items := []string{"设计稿评审", "接口联调", "回归测试", "发布上线"}
-	host := ui.Column().Style(s.Width(s.Fill), s.Gap(c.Theme().Space(1)))
+	host := ui.Column().Style(s.Width(s.Fill), s.Gap(ui.Untrack(c.Theme).Space(1)))
 	// 多选集合按条目的 key 记录（这里直接用文本作 key）。
 	sel := ui.NewSet[string]()
 	host.Children(func() {
@@ -1180,7 +1180,7 @@ func ListMultiDemo() {
 // sample:anchorwidth
 func AnchorWidthDemo() {
 	c := ui.Current()
-	row := ui.Row().Style(s.Width(s.Fill), s.Gap(c.Theme().Space(4)), s.Align(s.Start))
+	row := ui.Row().Style(s.Width(s.Fill), s.Gap(ui.Untrack(c.Theme).Space(4)), s.Align(s.Start))
 	active := ui.NewSignal("a1")
 	row.Children(func() {
 		ant.Anchor(active, []ant.AnchorItem{
@@ -1188,7 +1188,7 @@ func AnchorWidthDemo() {
 			{ID: "a2", Label: "明细"},
 			{ID: "a3", Label: "设置"},
 		}, ant.AnchorWidth(20))
-		box := ui.Column().Style(s.Grow(1), s.Gap(c.Theme().Space(2)))
+		box := ui.Column().Style(s.Grow(1), s.Gap(ui.Untrack(c.Theme).Space(2)))
 		box.Children(func() {
 			ui.Text("右侧内容区").Style(s.TextColor(s.Palette.Text))
 			ant.Paragraph("锚点宽度由 AnchorWidth 控制。", ant.TextSecondary())
@@ -1201,7 +1201,7 @@ func AnchorWidthDemo() {
 // sample:cardsmall
 func CardSmallDemo() {
 	c := ui.Current()
-	col := ui.Column().Style(s.Width(s.Fill), s.Gap(c.Theme().Space(2)))
+	col := ui.Column().Style(s.Width(s.Fill), s.Gap(ui.Untrack(c.Theme).Space(2)))
 	col.Children(func() {
 		ant.Card("紧凑卡片", func() {
 			ant.Paragraph("内边距收紧后，一屏能放下更多信息。", ant.TextSecondary())
@@ -1246,7 +1246,7 @@ func DescComboDemo() {
 // sample:cardbodyonly
 func CardBodyOnlyDemo() {
 	c := ui.Current()
-	col := ui.Column().Style(s.Width(s.Fill), s.Gap(c.Theme().Space(2)))
+	col := ui.Column().Style(s.Width(s.Fill), s.Gap(ui.Untrack(c.Theme).Space(2)))
 	col.Children(func() {
 		g := ant.Grid(ant.GridColumns(2))
 		g.Children(func() {
@@ -1270,7 +1270,7 @@ func AvatarImageDemo() {
 		}
 	}
 	avatar := ui.NewBitmap(img)
-	ui.Row().Style(s.Gap(c.Theme().Space(3))).Children(func() {
+	ui.Row().Style(s.Gap(ui.Untrack(c.Theme).Space(3))).Children(func() {
 		ant.Avatar("图", ant.AvatarImage(avatar))
 		ant.Avatar("李双全")
 	})
@@ -1281,7 +1281,7 @@ func AvatarImageDemo() {
 // sample:badgecolor
 func BadgeColorDemo() {
 	c := ui.Current()
-	t := c.Theme()
+	t := ui.Untrack(c.Theme)
 	ui.Row().Style(s.Gap(t.Space(4))).Children(func() {
 		ant.Badge(5, func() { ant.Button("消息") }, ant.BadgeColor(s.Palette.Success))
 		ant.Badge(120, func() { ant.Button("通知") }, ant.BadgeOverflow(999))
@@ -1300,14 +1300,14 @@ func SkeletonActiveDemo() {
 // sample:collapseactive
 func CollapseActiveKeysDemo() {
 	c := ui.Current()
-	col := ui.Column().Style(s.Width(s.Fill), s.Gap(c.Theme().Space(2))) // 按钮组与折叠面板之间留 8px
+	col := ui.Column().Style(s.Width(s.Fill), s.Gap(ui.Untrack(c.Theme).Space(2))) // 按钮组与折叠面板之间留 8px
 	keys := ui.NewSignalFunc([]string{"basic"}, slices.Equal)
 	items := []ant.CollapseItem{
 		{Key: "basic", Header: "基础设置", Content: func() { ant.Paragraph("名称、描述等基础信息。") }},
 		{Key: "advanced", Header: "高级设置", Content: func() { ant.Paragraph("阈值、告警等高级选项。") }},
 	}
 	col.Children(func() {
-		ui.Row().Style(s.Gap(c.Theme().Space(2))).Children(func() {
+		ui.Row().Style(s.Gap(ui.Untrack(c.Theme).Space(2))).Children(func() {
 			ant.Button("全部展开", ant.OnClick(func() { keys.Set([]string{"basic", "advanced"}) }))
 			ant.Button("全部收起", ant.OnClick(func() { keys.Set(nil) }))
 		})

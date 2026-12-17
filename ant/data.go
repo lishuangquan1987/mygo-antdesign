@@ -42,7 +42,7 @@ func Empty(opts ...EmptyOption) ui.Element {
 			o(cfg)
 		}
 	}
-	t := c.Theme()
+	t := ui.Untrack(c.Theme)
 
 	el := ui.Column().Style(style.Width(style.Fill), style.Padding(t.Space(6), t.Space(4)), style.Align(style.Center), style.Gap(t.Space(2)))
 	el.Children(func() {
@@ -94,7 +94,7 @@ func Result(status Status, title string, opts ...ResultOption) ui.Element {
 			o(cfg)
 		}
 	}
-	t := c.Theme()
+	t := ui.Untrack(c.Theme)
 
 	var (
 		tip   = InfoCircle
@@ -188,7 +188,7 @@ func Skeleton(opts ...SkeletonOption) ui.Element {
 			o(cfg)
 		}
 	}
-	t := c.Theme()
+	t := ui.Untrack(c.Theme)
 	fill := internal.FillContent(t) // antd Skeleton 骨架条填充 colorFillContent（亮 0.06 / 暗 0.08）
 
 	// barPct 按容器百分比宽度的骨架条（antd 标题 / 末行按百分比取宽）。百分比
@@ -208,7 +208,7 @@ func Skeleton(opts ...SkeletonOption) ui.Element {
 
 	// 呼吸动画：透明度在 0.4–1 之间往复。用 ui.NewSignal 保存当前目标，c.After
 	// 在到达端点后翻转目标；AnimateTo 跟随目标信号并由 LiveOpacity 在绘制时施加。
-	animate := cfg.active && !c.Preferences().ReduceMotion
+	animate := cfg.active && !ui.Untrack(c.Preferences).ReduceMotion
 	if animate {
 		target := ui.NewSignal(float32(0.4))
 		var cancel func()
@@ -344,7 +344,7 @@ func Statistic(title string, value float64, opts ...StatisticOption) ui.Element 
 			o(cfg)
 		}
 	}
-	t := c.Theme()
+	t := ui.Untrack(c.Theme)
 
 	el := ui.Column().Style(style.Gap(t.Space(1)))
 	el.Children(func() {
@@ -437,7 +437,7 @@ func Descriptions(items []DescriptionItem, opts ...DescriptionsOption) ui.Elemen
 	if cfg.columns < 1 {
 		cfg.columns = 1
 	}
-	t := c.Theme()
+	t := ui.Untrack(c.Theme)
 
 	el := ui.Column().Style(style.Width(style.Fill), style.Gap(t.Space(2)))
 	el.Children(func() {
@@ -547,7 +547,7 @@ func Timeline(items []TimelineItem, opts ...TimelineOption) ui.Element {
 			o(cfg)
 		}
 	}
-	t := c.Theme()
+	t := ui.Untrack(c.Theme)
 	// antd Timeline：2px 连接线（colorSplit）、10px 节点（白底 + 2px 语义色描边）。
 	tail := t.Space(0.5)
 

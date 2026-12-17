@@ -73,12 +73,12 @@ func Demo() samples.WidgetDemo {
 // sample:basic
 func Basic() {
 	c := ui.Current()
-	col := ui.Column().Style(s.Width(s.Fill), s.Gap(c.Theme().Space(4)))
+	col := ui.Column().Style(s.Width(s.Fill), s.Gap(ui.Untrack(c.Theme).Space(4)))
 	col.Children(func() {
 		ant.Title("介绍", ant.H2)
 		ant.Paragraph("蚂蚁的企业级产品是一个庞大且复杂的体系，这类产品不仅量级巨大且功能复杂，而且变动和并发频繁。")
 		ant.Paragraph("我们提供设计资源文件（Sketch 与 Axure），来帮助业务快速设计出高质量的产品原型。", ant.TextStrong())
-		row := ui.Row().Style(s.Gap(c.Theme().Space(1)), s.Align(s.Center))
+		row := ui.Row().Style(s.Gap(ui.Untrack(c.Theme).Space(1)), s.Align(s.Center))
 		row.Children(func() {
 			ant.Paragraph("按")
 			ant.Keyboard("Esc")
@@ -94,7 +94,7 @@ func Titles() {
 	// Gap(3)：对齐 antd 标题的 0.5em 下边距（16px 字号 → 8px；38px → 19px），
 	// 各级标题之间比默认 1 单位更接近 antd 文档的疏密。
 	c := ui.Current()
-	col := ui.Column().Style(s.Width(s.Fill), s.Gap(c.Theme().Space(3)))
+	col := ui.Column().Style(s.Width(s.Fill), s.Gap(ui.Untrack(c.Theme).Space(3)))
 	col.Children(func() {
 		ant.Title("h1. Ant Design", ant.H1)
 		ant.Title("h2. Ant Design", ant.H2)
@@ -104,7 +104,7 @@ func Titles() {
 		// 标题与 Paragraph 共用文本属性：可复制、可单行省略（antd Title 同样支持）。
 		ant.Title("可复制的标题", ant.H4, ant.TextCopyable())
 		// 省略需要容器限宽：放进 240px 宽的列，标题按单行截断并显示省略号。
-		narrow := ui.Column().Style(s.Width(c.Theme().Space(60)))
+		narrow := ui.Column().Style(s.Width(ui.Untrack(c.Theme).Space(60)))
 		narrow.Children(func() {
 			ant.Title("超出容器宽度时单行省略的长标题，用于演示 TextEllipsis", ant.H4, ant.TextEllipsis(1))
 		})
@@ -116,7 +116,7 @@ func Titles() {
 // sample:texts
 func Texts() {
 	c := ui.Current()
-	col := ui.Column().Style(s.Width(s.Fill), s.Gap(c.Theme().Space(1)))
+	col := ui.Column().Style(s.Width(s.Fill), s.Gap(ui.Untrack(c.Theme).Space(1)))
 	col.Children(func() {
 		ant.Paragraph("Ant Design（默认）")
 		ant.Paragraph("Ant Design（次要）", ant.TextSecondary())
@@ -127,12 +127,12 @@ func Texts() {
 		ant.Paragraph("Ant Design（危险）", ant.TextDanger())
 		ant.Paragraph("Ant Design（禁用）", ant.TextDisabled())
 		ant.Paragraph("Ant Design（标记）", ant.TextMarked())
-		row := ui.Row().Style(s.Gap(c.Theme().Space(0.5)), s.Align(s.Center))
+		row := ui.Row().Style(s.Gap(ui.Untrack(c.Theme).Space(0.5)), s.Align(s.Center))
 		row.Children(func() {
 			ant.Paragraph("Ant Design")
 			ant.Code("code")
 		})
-		row2 := ui.Row().Style(s.Gap(c.Theme().Space(0.5)), s.Align(s.Center))
+		row2 := ui.Row().Style(s.Gap(ui.Untrack(c.Theme).Space(0.5)), s.Align(s.Center))
 		row2.Children(func() {
 			ant.Paragraph("Ant Design")
 			ant.Keyboard("keyboard")
@@ -150,7 +150,7 @@ func Texts() {
 // sample:copyable
 func Copyable() {
 	c := ui.Current()
-	col := ui.Column().Style(s.Width(s.Fill), s.Gap(c.Theme().Space(1)))
+	col := ui.Column().Style(s.Width(s.Fill), s.Gap(ui.Untrack(c.Theme).Space(1)))
 	col.Children(func() {
 		ant.Paragraph("这是一段可复制的文本。", ant.TextCopyable())
 		ant.Paragraph("订单号", ant.TextCopyable(), ant.TextCopyContent("202411260001"))
@@ -164,7 +164,7 @@ func EllipsisDemo() {
 	c := ui.Current()
 	long := "Ant Design, a design language for background applications, is refined by Ant UED Team. " +
 		"Ant Design, a design language for background applications, is refined by Ant UED Team."
-	col := ui.Column().Style(s.Width(s.Fill), s.Gap(c.Theme().Space(2)))
+	col := ui.Column().Style(s.Width(s.Fill), s.Gap(ui.Untrack(c.Theme).Space(2)))
 	col.Children(func() {
 		ant.Paragraph(long, ant.TextEllipsis(1))
 		ant.Paragraph(long, ant.TextEllipsis(2))
@@ -177,7 +177,7 @@ func EllipsisDemo() {
 // sample:code
 func CodeDemo() {
 	c := ui.Current()
-	t := c.Theme()
+	t := ui.Untrack(c.Theme)
 	col := ui.Column().Style(s.Width(s.Fill), s.Gap(t.Space(2)))
 	col.Children(func() {
 		row := ui.Row().Style(s.Gap(t.Space(1)), s.Align(s.Center))

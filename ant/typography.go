@@ -64,7 +64,7 @@ func Title(text string, level TitleLevel, opts ...TypographyOption) ui.Element {
 			o(cfg)
 		}
 	}
-	t := c.Theme()
+	t := ui.Untrack(c.Theme)
 	return typographyBox(text, cfg, internal.Rem(t, titleSize(level)), titleLineHeight(level), 600)
 }
 
@@ -311,7 +311,7 @@ func Code(text string) ui.Element {
 //	ant.CodeBlock("ant.Apply(ant.Light())\nant.Button(\"保存\")")
 func CodeBlock(src string) ui.Element {
 	c := ui.Current()
-	t := c.Theme()
+	t := ui.Untrack(c.Theme)
 	return ui.Text(src).Style(
 		s.FontSize(t.FontSize),
 		s.Font(codeFont),
@@ -341,7 +341,7 @@ var codeFont = func() string {
 // 描边 rgba(100,100,100,0.2)（kbd 底边 2px），圆角 3。
 func codeStyle(text string) ui.Element {
 	c := ui.Current()
-	t := c.Theme()
+	t := ui.Untrack(c.Theme)
 	return ui.Text(text).Style(
 		s.FontSize(internal.FontText(t, 0.85)),
 		s.Font(codeFont),
@@ -356,7 +356,7 @@ func codeStyle(text string) ui.Element {
 
 func kbdStyle(text string) ui.Element {
 	c := ui.Current()
-	t := c.Theme()
+	t := ui.Untrack(c.Theme)
 	return ui.Text(text).Style(
 		s.FontSize(internal.FontText(t, 0.9)),
 		s.Font(codeFont),

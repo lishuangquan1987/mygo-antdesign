@@ -279,7 +279,7 @@ func Demo() samples.WidgetDemo {
 // sample:breadcrumb
 func BreadcrumbDemo() {
 	c := ui.Current()
-	col := ui.Column().Style(s.Width(s.Fill), s.Gap(c.Theme().Space(3)))
+	col := ui.Column().Style(s.Width(s.Fill), s.Gap(ui.Untrack(c.Theme).Space(3)))
 	level := ui.NewSignal(-1)
 	tab := ui.NewSignal(0)
 	col.Children(func() {
@@ -294,7 +294,7 @@ func BreadcrumbDemo() {
 // sample:tabscard
 func TabsCardDemo() {
 	c := ui.Current()
-	col := ui.Column().Style(s.Width(s.Fill), s.Gap(c.Theme().Space(3)))
+	col := ui.Column().Style(s.Width(s.Fill), s.Gap(ui.Untrack(c.Theme).Space(3)))
 	labels := []ant.TabItem{ant.Tab("常规"), ant.Tab("外观"), ant.Tab("高级")}
 	tab := ui.NewSignal(0)
 	last := ui.NewSignal(labels[0].Label)
@@ -319,7 +319,7 @@ func TabsCardDemo() {
 func DropdownDemo() {
 	// FillWidth：触发器靠左起排（Row 不再按内容宽度被卡片居中）。
 	c := ui.Current()
-	row := ui.Row().Style(s.Width(s.Fill), s.Gap(c.Theme().Space(2)))
+	row := ui.Row().Style(s.Width(s.Fill), s.Gap(ui.Untrack(c.Theme).Space(2)))
 	picked := ui.NewSignal("")
 	row.Children(func() {
 		// 基本：默认悬停弹出；触发按钮为 default 型 + 下拉箭头；菜单项可带图标。
@@ -361,7 +361,7 @@ func PaginationDemo() {
 // sample:paginationoptions
 func PaginationOptionsDemo() {
 	c := ui.Current()
-	col := ui.Column().Style(s.Width(s.Fill), s.Gap(c.Theme().Space(3)))
+	col := ui.Column().Style(s.Width(s.Fill), s.Gap(ui.Untrack(c.Theme).Space(3)))
 	page := ui.NewSignal(1)
 	col.Children(func() {
 		// 三个分页器各演示一项能力，避免单行内容过宽被卡片裁切。
@@ -377,7 +377,7 @@ func PaginationOptionsDemo() {
 // sample:steps
 func StepsDemo() {
 	c := ui.Current()
-	col := ui.Column().Style(s.Width(s.Fill), s.Gap(c.Theme().Space(3)))
+	col := ui.Column().Style(s.Width(s.Fill), s.Gap(ui.Untrack(c.Theme).Space(3)))
 	step := ui.NewSignal(1)
 	col.Children(func() {
 		// 基本用法：标题在图标右侧、详情在标题下方；filled（默认）与 outlined 变体、两档尺寸。
@@ -408,7 +408,7 @@ func StepsDemo() {
 // sample:sidebar
 func SidebarDemo() {
 	c := ui.Current()
-	host := ui.Column().Style(s.Width(s.Fill), s.Height(c.Theme().Space(44)))
+	host := ui.Column().Style(s.Width(s.Fill), s.Height(ui.Untrack(c.Theme).Space(44)))
 	chosen := ui.NewSignal("inbox")
 	host.Children(func() {
 		// 侧栏宽 192px，与本页其它示例一样靠左（下方「当前选择」文字也靠左，
@@ -434,7 +434,7 @@ func SidebarDemo() {
 // sample:sidebaricons
 func SidebarIconsDemo() {
 	c := ui.Current()
-	host := ui.Column().Style(s.Width(s.Fill), s.Height(c.Theme().Space(40)))
+	host := ui.Column().Style(s.Width(s.Fill), s.Height(ui.Untrack(c.Theme).Space(40)))
 	selected := ui.NewSignal("home")
 	openSection := ui.NewSignal(true)
 	host.Children(func() {
@@ -452,7 +452,7 @@ func SidebarIconsDemo() {
 // sample:dropdowndisabled
 func DropdownDisabledDemo() {
 	c := ui.Current()
-	row := ui.Row().Style(s.Width(s.Fill), s.Gap(c.Theme().Space(2)))
+	row := ui.Row().Style(s.Width(s.Fill), s.Gap(ui.Untrack(c.Theme).Space(2)))
 	row.Children(func() {
 		ant.Dropdown("更多操作", []ant.MenuItem{
 			{Label: "编辑"},
@@ -515,7 +515,7 @@ func SidebarWidthDemo() {
 	// 高度按内容给（分组头 + 两个条目 ≈ 100px）：写死 240px 会让侧栏只占
 	// 上沿一小条、卡片下方留下整片空白，看起来像没渲染完。
 	c := ui.Current()
-	row := ui.Row().Style(s.Width(s.Fill), s.Height(c.Theme().Space(33))) // 分组头 40 + 两个条目 80 + 上下内边距 8 = 128px（Space(32)），再多留 4px
+	row := ui.Row().Style(s.Width(s.Fill), s.Height(ui.Untrack(c.Theme).Space(33))) // 分组头 40 + 两个条目 80 + 上下内边距 8 = 128px（Space(32)），再多留 4px
 	sel := ui.NewSignal("inbox")
 	open := ui.NewSignal(true)
 	row.Children(func() {
@@ -544,7 +544,7 @@ func PaginationDisabledDemo() {
 // sample:dropdowndisableditem
 func DropdownDisabledItemDemo() {
 	c := ui.Current()
-	row := ui.Row().Style(s.Width(s.Fill), s.Gap(c.Theme().Space(2)))
+	row := ui.Row().Style(s.Width(s.Fill), s.Gap(ui.Untrack(c.Theme).Space(2)))
 	row.Children(func() {
 		ant.Dropdown("更多操作", []ant.MenuItem{
 			{Label: "编辑"},
@@ -597,7 +597,7 @@ func TabsCard4Demo() {
 // sample:sidebarnarrow
 func SidebarNarrowDemo() {
 	c := ui.Current()
-	row := ui.Row().Style(s.Width(s.Fill), s.Height(c.Theme().Space(33))) // 分组头 40 + 两个条目 80 + 上下内边距 8 = 128px（Space(32)），再多留 4px
+	row := ui.Row().Style(s.Width(s.Fill), s.Height(ui.Untrack(c.Theme).Space(33))) // 分组头 40 + 两个条目 80 + 上下内边距 8 = 128px（Space(32)），再多留 4px
 	sel := ui.NewSignal("a")
 	open := ui.NewSignal(true)
 	row.Children(func() {
@@ -673,7 +673,7 @@ func Breadcrumb1Demo() {
 // sample:sidebartwo
 func SidebarTwoDemo() {
 	c := ui.Current()
-	row := ui.Row().Style(s.Width(s.Fill), s.Height(c.Theme().Space(52)))
+	row := ui.Row().Style(s.Width(s.Fill), s.Height(ui.Untrack(c.Theme).Space(52)))
 	sel := ui.NewSignal("p1")
 	// openA 由调用方持有（SidebarSectionOpen 绑定，初始展开）；「归档」分区不
 	// 绑定状态，由控件自己保存（SidebarSectionCollapsible，初始收起）。
@@ -696,7 +696,7 @@ func SidebarTwoDemo() {
 // sample:stepsvertical
 func StepsVerticalDemo() {
 	c := ui.Current()
-	col := ui.Column().Style(s.Width(s.Fill), s.Gap(c.Theme().Space(3)))
+	col := ui.Column().Style(s.Width(s.Fill), s.Gap(ui.Untrack(c.Theme).Space(3)))
 	cur := ui.NewSignal(1)
 	col.Children(func() {
 		// 竖直方向：标准与小号两档。
@@ -753,7 +753,7 @@ func TabsSmallDemo() {
 // sample:stepsdot
 func StepsDotDemo() {
 	c := ui.Current()
-	col := ui.Column().Style(s.Width(s.Fill), s.Gap(c.Theme().Space(3)))
+	col := ui.Column().Style(s.Width(s.Fill), s.Gap(ui.Untrack(c.Theme).Space(3)))
 	cur := ui.NewSignal(1)
 	col.Children(func() {
 		// 点状步骤条：8px 圆点代替编号，标题放圆点下方；横向与竖向各一组。
@@ -791,7 +791,7 @@ func StepsSmallDemo() {
 // sample:stepsverror
 func StepsVErrorDemo() {
 	c := ui.Current()
-	col := ui.Column().Style(s.Width(s.Fill), s.Gap(c.Theme().Space(3)))
+	col := ui.Column().Style(s.Width(s.Fill), s.Gap(ui.Untrack(c.Theme).Space(3)))
 	cur := ui.NewSignal(1)
 	col.Children(func() {
 		// 标签放置位置与进度：StepsTitleVertical 把标题放到图标下方，StepsPercent 显示当前步骤进度。
@@ -825,11 +825,11 @@ func TabsItemsDemo() {
 // sample:tabsvertical
 func TabsVerticalDemo() {
 	c := ui.Current()
-	host := ui.Row().Style(s.Width(s.Fill), s.Height(c.Theme().Space(36)), s.Align(s.Start))
+	host := ui.Row().Style(s.Width(s.Fill), s.Height(ui.Untrack(c.Theme).Space(36)), s.Align(s.Start))
 	tab := ui.NewSignal(0)
 	host.Children(func() {
 		ant.Tabs(tab, []ant.TabItem{ant.Tab("概览"), ant.Tab("明细"), ant.Tab("设置")}, ant.TabsVertical())
-		body := ui.Column().Style(s.Width(s.Fill), s.Padding(c.Theme().Space(2)))
+		body := ui.Column().Style(s.Width(s.Fill), s.Padding(ui.Untrack(c.Theme).Space(2)))
 		body.Children(func() {
 			ant.Paragraph("左侧页签的内容区由调用方按选中项渲染。", ant.TextSecondary())
 		})

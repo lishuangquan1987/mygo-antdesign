@@ -28,7 +28,7 @@ func TreeSelect(selected *ui.Signal[string], nodes []TreeNode, opts ...ControlOp
 	c := ui.Current()
 	cfg := &controlConfig{}
 	applyOptions(cfg, opts)
-	t := c.Theme()
+	t := ui.Untrack(c.Theme)
 
 	open := ui.NewSignal(false)
 	// 浮层高亮用独立信号：Tree 点击节点会先写 TreeSelected、再回调 TreeOnSelect；

@@ -46,7 +46,7 @@ func Transfer(right *ui.Signal[[]string], items []TransferItem, opts ...ControlO
 	c := ui.Current()
 	cfg := &controlConfig{}
 	applyOptions(cfg, opts)
-	t := c.Theme()
+	t := ui.Untrack(c.Theme)
 	// Key 留空回退到 Label（拷贝一份，不改调用方的切片）。
 	keys := make([]TransferItem, len(items))
 	for i, it := range items {

@@ -44,7 +44,7 @@ func DateRangePicker(start, end *ui.Signal[time.Time], opts ...ControlOption) ui
 	c := ui.Current()
 	cfg := &controlConfig{size: internal.SizeMiddle}
 	applyOptions(cfg, opts)
-	t := c.Theme()
+	t := ui.Untrack(c.Theme)
 	row := ui.Row().Style(s.Align(s.Center), s.Gap(t.Space(1)), s.Height(internal.ControlHeight(t, cfg.size)))
 	// 任一端由用户改动后：先保证起止有序，再把（用户传入的）OnChange 包进去。
 	// 这里给两端共同追加最后一个选项，覆盖 cc.onChg 为「排序 + 原回调」。

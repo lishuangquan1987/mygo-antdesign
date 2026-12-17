@@ -91,7 +91,7 @@ func Tree(nodes []TreeNode, opts ...TreeOption) ui.Element {
 			o(cfg)
 		}
 	}
-	t := c.Theme()
+	t := ui.Untrack(c.Theme)
 	selected := cfg.selected
 	if selected == nil {
 		selected = ui.NewSignal("")

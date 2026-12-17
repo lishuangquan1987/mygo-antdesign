@@ -51,7 +51,7 @@ func Cascader(path *ui.Signal[[]string], nodes []CascaderNode, opts ...ControlOp
 	c := ui.Current()
 	cfg := &controlConfig{}
 	applyOptions(cfg, opts)
-	t := c.Theme()
+	t := ui.Untrack(c.Theme)
 
 	open := ui.NewSignal(false)
 	// 下钻下标路径：控件自管信号（切片比较用 slices.Equal），让浮层在多次开关间

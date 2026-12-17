@@ -35,7 +35,7 @@ func comboboxCore(selected *ui.Signal[string], optionsFn func() []string, opts [
 	c := ui.Current()
 	cfg := &controlConfig{}
 	applyOptions(cfg, opts)
-	t := c.Theme()
+	t := ui.Untrack(c.Theme)
 	size := cfg.controlSize()
 
 	// 记录上一次值：候选被点选 / 回车选中时，值已由 ComboboxBase 写回 selected，

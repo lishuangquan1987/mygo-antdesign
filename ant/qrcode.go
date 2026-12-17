@@ -37,7 +37,7 @@ func QRCode(content string, opts ...QRCodeOption) ui.Element {
 			o(cfg)
 		}
 	}
-	t := c.Theme()
+	t := ui.Untrack(c.Theme)
 
 	panel := ui.Box().Style(s.Padding(t.Space(3), t.Space(3)), s.Radius(internal.ControlRadius(t, Large)), s.Background(white), s.BorderWidth(1), s.BorderColor(internal.SplitColor(t)))
 	panel.Children(func() {

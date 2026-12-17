@@ -415,7 +415,7 @@ func (g *Gallery) pageKey() pageKey {
 // 亮暗切换提到顶栏：手机上最常用的操作一键直达，不再占用工具条一行。
 func (g *Gallery) mobileTopBar() {
 	c := ui.Current()
-	t := c.Theme()
+	t := ui.Untrack(c.Theme)
 	bar := ui.Row().Style(style.Width(style.Fill), style.Height(t.Space(12)), style.Padding(0, t.Space(3)), style.Background(style.Palette.Surface), style.Align(style.Center), style.Gap(t.Space(2)), style.BorderWidth(1), style.BorderWidth(0, 0, 1, 0), style.BorderColor(style.Palette.Border))
 	bar.Children(func() {
 		menu := ui.ButtonBase().Style(style.Width(t.Space(11)), style.Height(t.Space(11)), style.Radius(t.Radius), style.Align(style.Center), style.Justify(style.Center)).Label("打开导航")
@@ -454,7 +454,7 @@ func (g *Gallery) mobileTopBar() {
 // 信号为 false 时卸载内容），宽屏/关闭态零额外开销。
 func (g *Gallery) navDrawer() {
 	c := ui.Current()
-	t := c.Theme()
+	t := ui.Untrack(c.Theme)
 	w := c.Size().Peek().Width
 	dw := w * 0.85
 	if dw > 320 {
@@ -491,7 +491,7 @@ func seg(index int, labels []string, onChange func(sel int), opts ...ant.Control
 // toolGroup 控制条上的一组「标签 + 控件」。
 func toolGroup(label string, body func()) ui.Element {
 	c := ui.Current()
-	t := c.Theme()
+	t := ui.Untrack(c.Theme)
 	group := ui.Row().Style(style.Align(style.Center), style.Gap(t.Space(1)))
 	group.Children(func() {
 		ui.Text(label).Style(style.TextColor(style.Palette.TextMuted), style.FontSize(fontAt(t, 0.75)), style.SingleLine(true))
@@ -507,7 +507,7 @@ func (g *Gallery) header(k pageKey) {
 	if !ok {
 		d = samples.ControlPage{Name: "Gallery", Summary: "在 gallery/main.go 中调用 samples.Register 注册示例。"}
 	}
-	t := c.Theme()
+	t := ui.Untrack(c.Theme)
 
 	// 左右内边距与内容区一致（Space(4)）：页头文字与卡片外框左对齐，
 	// 不再相对卡片标题内缩 9px、相对卡片外框外凸 8px。
@@ -546,7 +546,7 @@ func truncateCode(code string, maxLines int, hint string) string {
 // withCompare 为 false 时省略「对比」：总览页没有示例卡片可对比。
 func (g *Gallery) tools(withCompare bool) {
 	c := ui.Current()
-	t := c.Theme()
+	t := ui.Untrack(c.Theme)
 	if g.narrow() {
 		g.toolsNarrow(t, withCompare)
 		return
@@ -626,7 +626,7 @@ func (g *Gallery) toolsNarrow(t *ui.Theme, withCompare bool) {
 // 44px 的触控间距标准。点击后写 brand 信号并刷新主题（重建根视图）。
 func (g *Gallery) brandSwatches() {
 	c := ui.Current()
-	t := c.Theme()
+	t := ui.Untrack(c.Theme)
 	touch := g.narrow()
 	gap := t.Space(1)
 	swatch := t.Space(5)
@@ -680,7 +680,7 @@ func (g *Gallery) content(k pageKey) {
 		return
 	}
 
-	t := c.Theme()
+	t := ui.Untrack(c.Theme)
 	// 注意：不能同时 Width(Fill) + Height(Fill)——Height(Fill) 取父容器「全高」，
 	// 而父列上方还有 header，会让滚动视口向下超出窗口约 header 的高度，导致
 	// 滚动条到极限时最后一张卡片仍被窗口底边裁掉。用 Width(Fill) + Grow 取
@@ -734,7 +734,7 @@ func (g *Gallery) content(k pageKey) {
 // 24px 的按钮点不中。
 func (g *Gallery) demoCard(page string, index int, smp samples.Sample) {
 	c := ui.Current()
-	t := c.Theme()
+	t := ui.Untrack(c.Theme)
 	narrow := g.narrow()
 	key := page + "|" + smp.Title
 	panel := ui.Column().Style(style.Width(style.Fill), style.NoShrink(true), style.Background(style.Palette.Surface), style.Radius(t.Radius+t.Space(0.5)), style.BorderWidth(1), style.BorderColor(style.Palette.Border), style.Shadow(style.BoxShadow{X: 0, Y: 1, Blur: 2, Spread: 0, Color: style.Palette.Text.Alpha(0.04)}))
@@ -846,7 +846,7 @@ func (g *Gallery) demoCard(page string, index int, smp samples.Sample) {
 // 滚动。视口宽度用样式绑定跟随窗口尺寸（窄屏旋转 / 改窗口宽度时仍成立）。
 func (g *Gallery) demoHost(smp samples.Sample, inPane bool) {
 	c := ui.Current()
-	t := c.Theme()
+	t := ui.Untrack(c.Theme)
 	var host ui.Element
 	if smp.Fill {
 		// Fill 示例需要一块有确定高度的画布：预览区高度由内容决定时，
@@ -894,7 +894,7 @@ func (g *Gallery) previewScrollFor(page string, index int) *ui.ScrollState {
 // 窄屏收紧水平内边距（16px，桌面 24px）。
 func (g *Gallery) codeView(smp samples.Sample) {
 	c := ui.Current()
-	t := c.Theme()
+	t := ui.Untrack(c.Theme)
 	codePadX := t.Space(6)
 	if g.narrow() {
 		codePadX = t.Space(4)

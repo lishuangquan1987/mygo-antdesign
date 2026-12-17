@@ -49,6 +49,11 @@ jobs:
       - name: go vet
         run: go vet ./...
 
+      # MyGo 1.x 保留模式静态检查：视图主体未绑定读取、绑定期写信号、样式属性误用等。
+      - name: mygo vet（MyGo 1.x 模型检查）
+        if: matrix.go == '1.27.3'
+        run: go run github.com/egoist/mygo/cmd/mygo@v1.0.0-beta.13 vet .
+
       - name: 构建全部包与 Gallery
         run: |
           set -euo pipefail

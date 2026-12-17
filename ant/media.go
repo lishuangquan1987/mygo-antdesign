@@ -43,7 +43,7 @@ func Image(src ui.ImageSource, opts ...ImageOption) ui.Element {
 			o(cfg)
 		}
 	}
-	t := c.Theme()
+	t := ui.Untrack(c.Theme)
 	// 预览状态在组件（图像）级别创建一次：关闭预览不重置缩放 / 旋转（对齐 antd）。
 	open := ui.NewSignal(false)
 	zoom := ui.NewSignal(float32(1))
@@ -189,7 +189,7 @@ func ColorPicker(color *ui.Signal[s.Color], opts ...ControlOption) ui.Element {
 	c := ui.Current()
 	cfg := &controlConfig{}
 	applyOptions(cfg, opts)
-	t := c.Theme()
+	t := ui.Untrack(c.Theme)
 	host := ui.Row().Style(s.Align(s.Center))
 	open := ui.NewSignal(false)
 	var trig ui.Element
@@ -255,7 +255,7 @@ func ColorPanel(color *ui.Signal[s.Color], opts ...ControlOption) ui.Element {
 	applyOptions(cfg, opts)
 	// 常驻色板套 antd 浮层面板：容器白底、12px 内边距、圆角、描边与阴影，
 	// 不直接铺在页面灰底上。
-	t := c.Theme()
+	t := ui.Untrack(c.Theme)
 	host := ui.Row().Style(s.Align(s.Start))
 	host.Children(func() {
 		panel := ui.Column().Style(

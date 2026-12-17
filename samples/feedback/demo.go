@@ -289,7 +289,7 @@ func Demo() samples.WidgetDemo {
 // sample:alert
 func AlertDemo() {
 	c := ui.Current()
-	col := ui.Column().Style(s.Width(s.Fill), s.Gap(c.Theme().Space(2)))
+	col := ui.Column().Style(s.Width(s.Fill), s.Gap(ui.Untrack(c.Theme).Space(2)))
 	col.Children(func() {
 		ant.Alert("信息提示", ant.AlertType(ant.StatusInfo),
 			ant.AlertDescription("这是一条补充说明文字。"))
@@ -304,7 +304,7 @@ func AlertDemo() {
 // sample:modal
 func ModalDemo() {
 	c := ui.Current()
-	row := ui.Row().Style(s.Gap(c.Theme().Space(2)), s.Align(s.Center))
+	row := ui.Row().Style(s.Gap(ui.Untrack(c.Theme).Space(2)), s.Align(s.Center))
 	open := ui.NewSignal(false)
 	wide := ui.NewSignal(false)
 	result := ui.NewSignal("")
@@ -337,7 +337,7 @@ func ModalDemo() {
 func MessageDemo() {
 	// FillWidth：与同页「轻提示类型」示例同为左对齐基准（Row 内按钮不拉伸）。
 	c := ui.Current()
-	row := ui.Row().Style(s.Width(s.Fill), s.Gap(c.Theme().Space(2)), s.Wrap(true))
+	row := ui.Row().Style(s.Width(s.Fill), s.Gap(ui.Untrack(c.Theme).Space(2)), s.Wrap(true))
 	row.Children(func() {
 		ant.Button("普通消息", ant.OnClick(func() {
 			ant.Message("已保存")
@@ -361,7 +361,7 @@ func MessageDemo() {
 // sample:progress
 func ProgressDemo() {
 	c := ui.Current()
-	col := ui.Column().Style(s.Width(s.Fill), s.Gap(c.Theme().Space(2)))
+	col := ui.Column().Style(s.Width(s.Fill), s.Gap(ui.Untrack(c.Theme).Space(2)))
 	value := ui.NewSignal(float64(68))
 	col.Children(func() {
 		// Progress 的 value 是创建时的静态值：用 ui.Dynamic 跟随滑块信号重建。
@@ -370,7 +370,7 @@ func ProgressDemo() {
 		})
 		ant.Slider(value).Style(s.Width(s.Fill))
 		ant.Progress(100, ant.ProgressShowText(false)).Style(s.Width(s.Fill))
-		row := ui.Row().Style(s.Gap(c.Theme().Space(4)), s.Align(s.Center))
+		row := ui.Row().Style(s.Gap(ui.Untrack(c.Theme).Space(4)), s.Align(s.Center))
 		row.Children(func() {
 			ui.Dynamic(func() {
 				ant.ProgressCircle(value.Get())
@@ -386,7 +386,7 @@ func ProgressDemo() {
 // sample:spin
 func SpinDemo() {
 	c := ui.Current()
-	t := c.Theme()
+	t := ui.Untrack(c.Theme)
 	col := ui.Column().Style(s.Width(s.Fill), s.Gap(t.Space(4)))
 	col.Children(func() {
 		ant.Spinner(ant.SpinnerCenter(), ant.SpinnerTip("加载中…"))
@@ -406,7 +406,7 @@ func SpinDemo() {
 // sample:overlay
 func OverlayDemo() {
 	c := ui.Current()
-	row := ui.Row().Style(s.Gap(c.Theme().Space(3)), s.Align(s.Center), s.Wrap(true))
+	row := ui.Row().Style(s.Gap(ui.Untrack(c.Theme).Space(3)), s.Align(s.Center), s.Wrap(true))
 	removed := ui.NewSignal(false)
 	// 只放一个最基本的 Tooltip：长文案换行与自定义底色各有专属示例
 	// （「长文提示」「彩色提示」），混在这里会让本示例焦点从 Popconfirm 偏移。
@@ -433,7 +433,7 @@ func DrawerDemo() {
 	host := ui.Column().Style(s.Width(s.Fill))
 	open := ui.NewSignal(false)
 	host.Children(func() {
-		row := ui.Row().Style(s.Gap(c.Theme().Space(2)))
+		row := ui.Row().Style(s.Gap(ui.Untrack(c.Theme).Space(2)))
 		row.Children(func() {
 			ant.Button("打开抽屉", ant.Primary(), ant.OnClick(func() { open.Set(true) }))
 		})
@@ -465,7 +465,7 @@ func PopoverDemo() {
 // sample:contextmenu
 func ContextMenuDemo() {
 	c := ui.Current()
-	host := ui.Column().Style(s.Width(s.Fill), s.Gap(c.Theme().Space(3)))
+	host := ui.Column().Style(s.Width(s.Fill), s.Gap(ui.Untrack(c.Theme).Space(3)))
 	chosen := ui.NewSignal("")
 	host.Children(func() {
 		// 右键（或菜单键）目标行：铺满宽度，整行都可触发。
@@ -490,12 +490,12 @@ func ContextMenuDemo() {
 // sample:guide
 func GuideDemo() {
 	c := ui.Current()
-	host := ui.Column().Style(s.Width(s.Fill), s.Gap(c.Theme().Space(3)))
+	host := ui.Column().Style(s.Width(s.Fill), s.Gap(ui.Untrack(c.Theme).Space(3)))
 	open := ui.NewSignal(false)
 	step := ui.NewSignal(0)
 	notice := ui.NewSignal(false)
 	host.Children(func() {
-		row := ui.Row().Style(s.Gap(c.Theme().Space(2)))
+		row := ui.Row().Style(s.Gap(ui.Untrack(c.Theme).Space(2)))
 		row.Children(func() {
 			ant.Button("开始引导", ant.Primary(), ant.OnClick(func() { open.Set(true) }))
 			ant.Button("显示通知", ant.OnClick(func() { notice.Set(true) }))
@@ -521,7 +521,7 @@ func GuideDemo() {
 // sample:notificationtype
 func NotificationTypeDemo() {
 	c := ui.Current()
-	host := ui.Column().Style(s.Width(s.Fill), s.Gap(c.Theme().Space(3)))
+	host := ui.Column().Style(s.Width(s.Fill), s.Gap(ui.Untrack(c.Theme).Space(3)))
 	open := ui.NewSignal(false)
 	kind := ui.NewSignal(ant.StatusSuccess)
 	kinds := []ant.Status{
@@ -534,7 +534,7 @@ func NotificationTypeDemo() {
 		ant.StatusError:   "构建失败",
 	}
 	host.Children(func() {
-		row := ui.Row().Style(s.Gap(c.Theme().Space(2)), s.Wrap(true))
+		row := ui.Row().Style(s.Gap(ui.Untrack(c.Theme).Space(2)), s.Wrap(true))
 		row.Children(func() {
 			for _, k := range kinds {
 				ant.Button(titles[k], ant.OnClick(func() {
@@ -561,7 +561,7 @@ func ConfirmDemo() {
 	open := ui.NewSignal(false)
 	result := ui.NewSignal("")
 	host.Children(func() {
-		row := ui.Row().Style(s.Gap(c.Theme().Space(2)))
+		row := ui.Row().Style(s.Gap(ui.Untrack(c.Theme).Space(2)))
 		row.Children(func() {
 			ant.Button("删除项目", ant.Danger(), ant.OnClick(func() { open.Set(true) }))
 			ui.Dynamic(func() {
@@ -585,12 +585,12 @@ func ConfirmDemo() {
 // sample:progressstatus
 func ProgressStatusDemo() {
 	c := ui.Current()
-	col := ui.Column().Style(s.Width(s.Fill), s.Gap(c.Theme().Space(3)))
+	col := ui.Column().Style(s.Width(s.Fill), s.Gap(ui.Untrack(c.Theme).Space(3)))
 	col.Children(func() {
 		ant.Progress(45).Style(s.Width(s.Fill))
 		ant.Progress(100, ant.ProgressStatus(ant.StatusSuccess)).Style(s.Width(s.Fill))
 		ant.Progress(68, ant.ProgressStatus(ant.StatusError)).Style(s.Width(s.Fill))
-		row := ui.Row().Style(s.Gap(c.Theme().Space(4)), s.Align(s.Center))
+		row := ui.Row().Style(s.Gap(ui.Untrack(c.Theme).Space(4)), s.Align(s.Center))
 		row.Children(func() {
 			ant.ProgressCircle(68)
 			ant.ProgressCircle(100, ant.ProgressStatus(ant.StatusSuccess))
@@ -604,7 +604,7 @@ func ProgressStatusDemo() {
 // sample:alertdesc
 func AlertDescDemo() {
 	c := ui.Current()
-	col := ui.Column().Style(s.Width(s.Fill), s.Gap(c.Theme().Space(3)))
+	col := ui.Column().Style(s.Width(s.Fill), s.Gap(ui.Untrack(c.Theme).Space(3)))
 	hidden := ui.NewSignal(false)
 	col.Children(func() {
 		ui.Show(hidden, func() {
@@ -624,7 +624,7 @@ func AlertDescDemo() {
 // sample:alerttypes
 func AlertTypesDemo() {
 	c := ui.Current()
-	col := ui.Column().Style(s.Width(s.Fill), s.Gap(c.Theme().Space(2)))
+	col := ui.Column().Style(s.Width(s.Fill), s.Gap(ui.Untrack(c.Theme).Space(2)))
 	col.Children(func() {
 		ant.Alert("这是一条信息提示", ant.AlertType(ant.StatusInfo))
 		ant.Alert("操作成功", ant.AlertType(ant.StatusSuccess))
@@ -639,7 +639,7 @@ func AlertTypesDemo() {
 func ModalTextsDemo() {
 	// 不 FillWidth：Column 会把直接子级的按钮横向拉满整卡。
 	c := ui.Current()
-	col := ui.Column().Style(s.Gap(c.Theme().Space(2)))
+	col := ui.Column().Style(s.Gap(ui.Untrack(c.Theme).Space(2)))
 	open := ui.NewSignal(false)
 	col.Children(func() {
 		ant.Button("打开对话框", ant.Primary(), ant.OnClick(func() { open.Set(true) }))
@@ -660,7 +660,7 @@ func DrawerWidthDemo() {
 	narrow := ui.NewSignal(false)
 	wide := ui.NewSignal(false)
 	col.Children(func() {
-		row := ui.Row().Style(s.Gap(c.Theme().Space(2)))
+		row := ui.Row().Style(s.Gap(ui.Untrack(c.Theme).Space(2)))
 		row.Children(func() {
 			ant.Button("窄抽屉（20）", ant.Primary(), ant.OnClick(func() { narrow.Set(true) }))
 			ant.Button("默认宽度", ant.OnClick(func() { wide.Set(true) }))
@@ -763,7 +763,7 @@ func MsgTypesDemo() {
 		{ant.StatusInfo, "信息"},
 	}
 	col.Children(func() {
-		row := ui.Row().Style(s.Gap(c.Theme().Space(2)))
+		row := ui.Row().Style(s.Gap(ui.Untrack(c.Theme).Space(2)))
 		row.Children(func() {
 			// 类型标签用中文、尺寸与同页首个示例一致（都取默认 32px）。
 			for _, k := range types {
@@ -795,7 +795,7 @@ func NotifyDurDemo() {
 // sample:tooltiplong
 func TooltipLongDemo() {
 	c := ui.Current()
-	row := ui.Row().Style(s.Gap(c.Theme().Space(3)), s.Align(s.Center))
+	row := ui.Row().Style(s.Gap(ui.Untrack(c.Theme).Space(3)), s.Align(s.Center))
 	row.Children(func() {
 		ant.Tooltip("这是一段较长的提示文案，超过最大宽度后会自动换行显示，避免气泡变得过宽遮挡内容。",
 			func() { ant.Button("悬停查看", ant.Size(ant.Small)) },
@@ -808,7 +808,7 @@ func TooltipLongDemo() {
 // sample:spincenter
 func SpinCenterDemo() {
 	c := ui.Current()
-	t := c.Theme()
+	t := ui.Untrack(c.Theme)
 	// 与「加载中」的矮容器拉开差异：这里是一块占满预览区大半高度的面板，
 	// 模拟整块内容区（表格 / 列表）加载时的居中加载态。
 	panel := ui.Column().Style(s.Width(s.Fill), s.Height(t.Space(50)), s.Align(s.Center), s.Justify(s.Center), s.Radius(t.Radius), s.Background(s.Palette.
@@ -825,7 +825,7 @@ func SpinCenterDemo() {
 func ModalCallbacksDemo() {
 	// 不 FillWidth：Column 会把直接子级的按钮横向拉满整卡。
 	c := ui.Current()
-	col := ui.Column().Style(s.Gap(c.Theme().Space(1)))
+	col := ui.Column().Style(s.Gap(ui.Untrack(c.Theme).Space(1)))
 	open := ui.NewSignal(false)
 	last := ui.NewSignal("尚未操作")
 	col.Children(func() {
@@ -845,7 +845,7 @@ func ModalCallbacksDemo() {
 // sample:progresshidetext
 func ProgressShowTextDemo() {
 	c := ui.Current()
-	col := ui.Column().Style(s.Width(s.Fill), s.Gap(c.Theme().Space(2)))
+	col := ui.Column().Style(s.Width(s.Fill), s.Gap(ui.Untrack(c.Theme).Space(2)))
 	col.Children(func() {
 		ant.Progress(62, ant.ProgressShowText(false)).Style(s.Width(s.Fill))
 	})
@@ -856,7 +856,7 @@ func ProgressShowTextDemo() {
 // sample:tooltipcolor
 func TooltipColorDemo() {
 	c := ui.Current()
-	row := ui.Row().Style(s.Gap(c.Theme().Space(3)), s.Align(s.Center))
+	row := ui.Row().Style(s.Gap(ui.Untrack(c.Theme).Space(3)), s.Align(s.Center))
 	row.Children(func() {
 		ant.Tooltip("自定义配色的提示", func() {
 			ant.Button("彩色气泡", ant.Size(ant.Small))
@@ -869,7 +869,7 @@ func TooltipColorDemo() {
 // sample:circlehidetext
 func CircleHideTextDemo() {
 	c := ui.Current()
-	row := ui.Row().Style(s.Gap(c.Theme().Space(4)), s.Align(s.Center))
+	row := ui.Row().Style(s.Gap(ui.Untrack(c.Theme).Space(4)), s.Align(s.Center))
 	row.Children(func() {
 		ant.ProgressCircle(72, ant.ProgressShowText(false))
 		ant.ProgressCircle(72)
@@ -881,7 +881,7 @@ func CircleHideTextDemo() {
 // sample:alertnoicon
 func AlertNoIconDemo() {
 	c := ui.Current()
-	col := ui.Column().Style(s.Width(s.Fill), s.Gap(c.Theme().Space(2)))
+	col := ui.Column().Style(s.Width(s.Fill), s.Gap(ui.Untrack(c.Theme).Space(2)))
 	col.Children(func() {
 		ant.Alert("本周五 18:00 系统维护", ant.AlertShowIcon(false))
 		ant.Alert("密码将在 7 天后过期", ant.AlertType(ant.StatusWarning), ant.AlertShowIcon(false))
@@ -924,7 +924,7 @@ func NotifyTypesDemo() {
 		{ant.StatusInfo, "信息"},
 	}
 	col.Children(func() {
-		row := ui.Row().Style(s.Gap(c.Theme().Space(2)))
+		row := ui.Row().Style(s.Gap(ui.Untrack(c.Theme).Space(2)))
 		row.Children(func() {
 			for _, k := range types {
 				kk := k
@@ -961,7 +961,7 @@ func PopoverRichDemo() {
 		}, open, func() {
 			body := ui.Column().Style(s.Gap(c.Theme().Space(2)))
 			body.Children(func() {
-				row := ui.Row().Style(s.Gap(c.Theme().Space(2)), s.Align(s.Center))
+				row := ui.Row().Style(s.Gap(ui.Untrack(c.Theme).Space(2)), s.Align(s.Center))
 				row.Children(func() {
 					ant.Avatar("李双全")
 					col := ui.Column()
@@ -986,7 +986,7 @@ func MessageKeyDemo() {
 	step := ui.NewSignal(0)
 	col.Children(func() {
 		// 两个按钮横排：与同页其它示例的左对齐行一致，上下堆叠会让这一卡显得散。
-		row := ui.Row().Style(s.Gap(c.Theme().Space(2)))
+		row := ui.Row().Style(s.Gap(ui.Untrack(c.Theme).Space(2)))
 		row.Children(func() {
 			// 相同 key 的提示就地更新（上传进度），完成后用 MessageDismiss 按 key 关闭。
 			ant.Button("推进上传状态", ant.OnClick(func() {
@@ -1027,7 +1027,7 @@ func NotifyKeyDemo() {
 func FloatTypeDemo() {
 	// FloatInline 让两枚按钮在演示区域内并排显示；实际应用去掉它即为窗口右下角的固定定位。
 	c := ui.Current()
-	row := ui.Row().Style(s.Gap(c.Theme().Space(4)), s.Align(s.Center))
+	row := ui.Row().Style(s.Gap(ui.Untrack(c.Theme).Space(4)), s.Align(s.Center))
 	row.Children(func() {
 		ant.FloatButton(ant.FloatInline(), ant.FloatType(ant.FloatTypePrimary), ant.FloatIcon(ant.QuestionCircle),
 			ant.FloatTooltip("主色实底"))

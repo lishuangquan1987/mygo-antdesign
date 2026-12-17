@@ -29,7 +29,7 @@ func Checkbox(checked *ui.Signal[bool], label string, opts ...ControlOption) ui.
 		// antd Checkbox.Group disabled：整组生效，子项无需再传 Disabled。
 		cfg.disabled = true
 	}
-	t := c.Theme()
+	t := ui.Untrack(c.Theme)
 
 	// 自绘方块 + 文字（间距 8px）；CheckboxBase 负责点击 / 空格切换与 OnChange。
 	// 位于 CheckboxGroup 内时把状态信号登记给组，供主框推导全选 / 半选。
@@ -131,7 +131,7 @@ func CheckboxState(state *ui.Signal[ui.CheckState], label string, opts ...Contro
 	c := ui.Current()
 	cfg := &controlConfig{}
 	applyOptions(cfg, opts)
-	t := c.Theme()
+	t := ui.Untrack(c.Theme)
 	row := ui.CheckboxStateBase(state).Style(s.Gap(t.Space(2)), s.Align(s.Center))
 	row.Group()
 	if cfg.label != "" {
@@ -172,7 +172,7 @@ func CheckboxGroup(label string, fn func(), opts ...ControlOption) ui.Element {
 	c := ui.Current()
 	cfg := &controlConfig{}
 	applyOptions(cfg, opts)
-	t := c.Theme()
+	t := ui.Untrack(c.Theme)
 	wrap := ui.Column().Style(s.Width(s.Fill), s.Gap(t.Space(1)), s.Padding(t.Space(1), 0, 0, 0))
 
 	// 构建期登记栈：fn() 里的子 Checkbox 把各自的 *ui.Signal[bool] 登记到栈顶。
@@ -297,7 +297,7 @@ func Radio[T comparable](selected *ui.Signal[T], value T, label string, opts ...
 	c := ui.Current()
 	cfg := &controlConfig{}
 	applyOptions(cfg, opts)
-	t := c.Theme()
+	t := ui.Untrack(c.Theme)
 
 	row := ui.RadioBase(selected, value).Style(s.Gap(t.Space(2)), s.Align(s.Center))
 	row.Group()

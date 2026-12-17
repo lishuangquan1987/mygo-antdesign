@@ -72,7 +72,7 @@ func Breadcrumbs(items []BreadcrumbItem, opts ...BreadcrumbsOption) ui.Element {
 			o(cfg)
 		}
 	}
-	t := c.Theme()
+	t := ui.Untrack(c.Theme)
 	row := ui.Row().Style(s.Align(s.Center), s.Wrap(true)).Role(ui.RoleNavigation)
 	row.Children(func() {
 		for i, it := range items {
@@ -174,7 +174,7 @@ func Breadcrumbs(items []BreadcrumbItem, opts ...BreadcrumbsOption) ui.Element {
 // 链接使用；末项当前页传具体颜色。
 func bcItem(title, icon string, iconSize float32, color *s.Color) {
 	c := ui.Current()
-	textAttrs := []s.Attr{s.FontSize(c.Theme().FontSize)}
+	textAttrs := []s.Attr{s.FontSize(ui.Untrack(c.Theme).FontSize)}
 	if color != nil {
 		textAttrs = append(textAttrs, s.TextColor(*color))
 	}
@@ -182,7 +182,7 @@ func bcItem(title, icon string, iconSize float32, color *s.Color) {
 		ui.Text(title).Style(textAttrs...)
 		return
 	}
-	row := ui.Row().Style(s.Gap(c.Theme().Space(1)), s.Align(s.Center))
+	row := ui.Row().Style(s.Gap(ui.Untrack(c.Theme).Space(1)), s.Align(s.Center))
 	row.Children(func() {
 		if color != nil {
 			Icon(icon, IconSizeDIP(iconSize), IconColor(*color))
@@ -266,7 +266,7 @@ func Dropdown(label string, items []MenuItem, opts ...DropdownOption) ui.Element
 			o(cfg)
 		}
 	}
-	t := c.Theme()
+	t := ui.Untrack(c.Theme)
 
 	host := ui.Row()
 	// 弹出状态与悬停跟踪全部由信号 / 事件回调驱动（v2 不再每帧轮询 Hovered）。
@@ -477,7 +477,7 @@ func Pagination(current *ui.Signal[int], total int, opts ...PaginationOption) ui
 			o(cfg)
 		}
 	}
-	t := c.Theme()
+	t := ui.Untrack(c.Theme)
 
 	// 组件内状态：每页条数（初始值由 PaginationPageSize 给出，之后由控件保存）
 	// 与快跳输入框；都在顶层创建一次，不放进 ui.Dynamic 的构建回调。
@@ -796,7 +796,7 @@ func Sidebar(selected *ui.Signal[string], fn func(), opts ...SidebarOption) ui.E
 			o(cfg)
 		}
 	}
-	t := c.Theme()
+	t := ui.Untrack(c.Theme)
 	sidebarSelPush(selected)
 	defer sidebarSelPop()
 	sidebarDepthPush(0)
@@ -885,7 +885,7 @@ func SidebarItem(id, label string, opts ...SidebarItemOption) ui.Element {
 // （分区内 28），点击写回 selected 信号；选中态由 s.When 跟随信号。
 func sidebarItem(id, label string, svg *ui.SVG) ui.Element {
 	c := ui.Current()
-	t := c.Theme()
+	t := ui.Untrack(c.Theme)
 	padX := t.Space(4)
 	if sidebarDepthCurrent() > 0 {
 		padX = internal.Rem(t, 2)
@@ -979,7 +979,7 @@ func SidebarSection(title string, fn func(), opts ...SidebarSectionOption) ui.El
 			o(cfg)
 		}
 	}
-	t := c.Theme()
+	t := ui.Untrack(c.Theme)
 	col := ui.Column().Style(s.Width(s.Fill))
 	col.Children(func() {
 		open := cfg.open

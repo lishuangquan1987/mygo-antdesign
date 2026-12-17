@@ -114,7 +114,7 @@ func Steps(current *ui.Signal[int], items []StepItem, opts ...StepsOption) ui.El
 		// antd：点状步骤条强制标题放下方。
 		cfg.titleBelow = true
 	}
-	t := c.Theme()
+	t := ui.Untrack(c.Theme)
 	// 宿主保持 v1 的「宽度撑满」；整段步骤条在 ui.Dynamic 中按 current 重建，
 	// current 信号变化时状态（图标 / 连接线 / 文字色 / 进度环）整体刷新。
 	host := ui.Box().Style(s.Width(s.Fill))

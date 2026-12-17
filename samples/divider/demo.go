@@ -127,7 +127,7 @@ func PlainDemo() {
 // sample:vertical
 func Vertical() {
 	c := ui.Current()
-	t := c.Theme()
+	t := ui.Untrack(c.Theme)
 	row := ui.Row().Style(s.Gap(t.Space(1)), s.Align(s.Center))
 	row.Children(func() {
 		ant.Button("新增", ant.ButtonText())

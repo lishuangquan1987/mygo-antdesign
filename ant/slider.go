@@ -42,7 +42,7 @@ func Slider(value *ui.Signal[float64], opts ...ControlOption) ui.Element {
 // 悬停手柄放大到 12px、描边 3px；按下描边 colorPrimary 并外扩 20% 光环。
 func antSlider(value *ui.Signal[float64], lo, hi float64, cfg *controlConfig) ui.Element {
 	c := ui.Current()
-	t := c.Theme()
+	t := ui.Untrack(c.Theme)
 	thumb := t.Space(2.5)
 	rail := t.Space(1)
 	hover := ui.NewSignal(false)
@@ -134,7 +134,7 @@ func antSlider(value *ui.Signal[float64], lo, hi float64, cfg *controlConfig) ui
 // 的间隔块实现，标注本身不伸缩。active 在绑定中读取信号，决定刻度文字是否激活。
 func sliderWithMarks(build func() ui.Element, cfg *controlConfig, lo, hi float64, active func(k float64) bool) ui.Element {
 	c := ui.Current()
-	t := c.Theme()
+	t := ui.Untrack(c.Theme)
 	col := ui.Column().Style(s.Width(s.Fill), s.Gap(t.Space(1.5)))
 	col.Children(func() {
 		el := build()
@@ -337,7 +337,7 @@ func Rating(value *ui.Signal[int], opts ...ControlOption) ui.Element {
 	if max <= 0 {
 		max = 5
 	}
-	t := c.Theme()
+	t := ui.Untrack(c.Theme)
 	size := t.Space(5) // antd starSize = controlHeight × 0.625 = 20
 	// 悬停预览到第几颗（-1 为无）；在绑定中读取，驱动缩放与自绘。
 	hover := ui.NewSignal(-1)

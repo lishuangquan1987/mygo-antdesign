@@ -246,7 +246,7 @@ func Demo() samples.WidgetDemo {
 // sample:space
 func SpaceDemo() {
 	c := ui.Current()
-	col := ui.Column().Style(style.Width(style.Fill), style.Gap(c.Theme().Space(3)))
+	col := ui.Column().Style(style.Width(style.Fill), style.Gap(ui.Untrack(c.Theme).Space(3)))
 	col.Children(func() {
 		ant.Space().Children(func() {
 			ant.Button("取消")
@@ -267,7 +267,7 @@ func SpaceDemo() {
 // sample:flex
 func FlexDemo() {
 	c := ui.Current()
-	col := ui.Column().Style(style.Width(style.Fill), style.Gap(c.Theme().Space(3)))
+	col := ui.Column().Style(style.Width(style.Fill), style.Gap(ui.Untrack(c.Theme).Space(3)))
 	col.Children(func() {
 		head := ant.Flex(ant.FlexJustify(style.SpaceBetween), ant.FlexAlign(style.Center), ant.FlexFill())
 		head.Children(func() {
@@ -291,7 +291,7 @@ func FlexDemo() {
 // sample:grid
 func GridDemo() {
 	c := ui.Current()
-	t := c.Theme()
+	t := ui.Untrack(c.Theme)
 	grid := ant.Grid(ant.GridColumns(3))
 	grid.Children(func() {
 		for _, name := range []string{"概览", "明细", "统计"} {
@@ -308,7 +308,7 @@ func GridDemo() {
 // sample:splitter
 func SplitterDemo() {
 	c := ui.Current()
-	host := ui.Column().Style(style.Width(style.Fill), style.Height(c.Theme().Space(32)))
+	host := ui.Column().Style(style.Width(style.Fill), style.Height(ui.Untrack(c.Theme).Space(32)))
 	// 窗格放白底描边面板并撑满，分栏线才看得清。
 	pane := func(text string) ui.Element {
 		t := c.Theme()
@@ -339,7 +339,7 @@ func FloatButtonDemo() {
 		ui.Text(func() string { return "点击次数：" + strconv.Itoa(count.Get()) }).Style(style.TextColor(style.Palette.TextMuted))
 		// FloatInline：按钮在父容器内渲染（文档 / Gallery 演示用）；实际应用去掉
 		// 这个选项即为窗口级固定定位，FloatOffset 调整距右下角的距离。
-		row := ui.Row().Style(style.Gap(c.Theme().Space(4)), style.Align(style.Center))
+		row := ui.Row().Style(style.Gap(ui.Untrack(c.Theme).Space(4)), style.Align(style.Center))
 		row.Children(func() {
 			// 基本：默认类型 + 气泡提示；点击计数。
 			ant.FloatButton(ant.FloatInline(), ant.FloatOnClick(func() { count.Update(func(n int) int { return n + 1 }) }), ant.FloatTooltip("帮助"))
@@ -358,7 +358,7 @@ func FloatButtonDemo() {
 // sample:affix
 func AffixDemo() {
 	c := ui.Current()
-	t := c.Theme()
+	t := ui.Untrack(c.Theme)
 	host := ui.Column().Style(style.Width(style.Fill))
 	// 滚动位置由 ui.NewScrollState 保存；容器定高，固钉在其中吸顶。
 	st := ui.NewScrollState()
@@ -387,7 +387,7 @@ func AffixDemo() {
 // sample:splitterpercent
 func SplitterDemo2() {
 	c := ui.Current()
-	t := c.Theme()
+	t := ui.Untrack(c.Theme)
 	host := ui.Column().Style(style.Width(style.Fill), style.Height(t.Space(56)), style.Gap(t.Space(2)))
 	percent := ui.NewSignal(float32(30))
 	// 窗格面板：容器白底 + 描边 + 圆角，撑满分栏区域，让分隔线贯穿整个面板高度。
@@ -396,7 +396,7 @@ func SplitterDemo2() {
 			Surface), style.BorderWidth(1), style.BorderColor(style.Palette.
 			Border), style.Align(style.Center), style.Justify(style.Center))
 		p.Children(func() {
-			ui.Text(text).Style(style.TextColor(style.Palette.Text), style.FontSize(c.Theme().FontSize))
+			ui.Text(text).Style(style.TextColor(style.Palette.Text), style.FontSize(ui.Untrack(c.Theme).FontSize))
 		})
 		return p
 	}
@@ -426,7 +426,7 @@ func SplitterDemo2() {
 // sample:verticalsplit
 func VerticalSplitDemo() {
 	c := ui.Current()
-	host := ui.Column().Style(style.Width(style.Fill), style.Height(c.Theme().Space(38)))
+	host := ui.Column().Style(style.Width(style.Fill), style.Height(ui.Untrack(c.Theme).Space(38)))
 	// 本示例用 SplitSizeDIP 把分隔条位置绑定到调用方持有的信号（初始上栏 100 DIP）；
 	// 不传该选项时位置由控件自己保存。
 	size := ui.NewSignal(float32(100))
@@ -450,11 +450,11 @@ func VerticalSplitDemo() {
 // sample:flexalign
 func FlexAlignDemo() {
 	c := ui.Current()
-	col := ui.Column().Style(style.Width(style.Fill), style.Gap(c.Theme().Space(4)))
+	col := ui.Column().Style(style.Width(style.Fill), style.Gap(ui.Untrack(c.Theme).Space(4)))
 	col.Children(func() {
 		// 容器限定宽度（440px）：预览区约 900px 宽，10 个小按钮一行放得下，
 		// 限定宽度后才能看到 FlexWrap 换行效果。
-		row := ant.Flex(ant.FlexWrap(), ant.FlexGap(2), ant.FlexAlign(style.Center)).Style(style.Width(c.Theme().Space(110)))
+		row := ant.Flex(ant.FlexWrap(), ant.FlexGap(2), ant.FlexAlign(style.Center)).Style(style.Width(ui.Untrack(c.Theme).Space(110)))
 		row.Children(func() {
 			for _, s := range []string{"标签一", "标签二", "标签三", "标签四", "标签五",
 				"标签六", "标签七", "标签八", "标签九", "标签十"} {
@@ -489,7 +489,7 @@ func SpaceVerticalDemo() {
 // sample:spacealign
 func SpaceAlignDemo() {
 	c := ui.Current()
-	col := ui.Column().Style(style.Width(style.Fill), style.Gap(c.Theme().Space(2)))
+	col := ui.Column().Style(style.Width(style.Fill), style.Gap(ui.Untrack(c.Theme).Space(2)))
 	col.Children(func() {
 		sp := ant.Space(ant.SpaceGap(2), ant.SpaceAlign(style.Center))
 		sp.Children(func() {
@@ -505,7 +505,7 @@ func SpaceAlignDemo() {
 // sample:flexcolumn
 func FlexColumnDemo() {
 	c := ui.Current()
-	t := c.Theme()
+	t := ui.Untrack(c.Theme)
 	col := ui.Column().Style(style.Width(style.Fill))
 	col.Children(func() {
 		// 容器定高：FlexGrow(1) 的子项才有「剩余高度」可占。
@@ -544,7 +544,7 @@ func GridColsDemo() {
 // sample:dasheddivider
 func DashedDividerDemo() {
 	c := ui.Current()
-	col := ui.Column().Style(style.Width(style.Fill), style.Gap(c.Theme().Space(3)))
+	col := ui.Column().Style(style.Width(style.Fill), style.Gap(ui.Untrack(c.Theme).Space(3)))
 	col.Children(func() {
 		ui.Text("上半区").Style(style.TextColor(style.Palette.Text))
 		ant.Divider(ant.DividerDashed())
@@ -574,9 +574,9 @@ func AffixOffsetDemo() {
 	col := ui.Column().Style(style.Width(style.Fill))
 	col.Children(func() {
 		scroll := ui.NewScrollState()
-		box := ui.ScrollView().Style(style.Width(style.Fill), style.Height(c.Theme().Space(40))).TrackScroll(scroll)
+		box := ui.ScrollView().Style(style.Width(style.Fill), style.Height(ui.Untrack(c.Theme).Space(40))).TrackScroll(scroll)
 		box.Children(func() {
-			inner := ui.Column().Style(style.Width(style.Fill), style.Gap(c.Theme().Space(2)))
+			inner := ui.Column().Style(style.Width(style.Fill), style.Gap(ui.Untrack(c.Theme).Space(2)))
 			inner.Children(func() {
 				ant.Affix(func() {
 					ant.Button("已固钉的标题", ant.Size(ant.Small), ant.Primary())
@@ -603,7 +603,7 @@ func Splitter3Demo() {
 		return p
 	}
 	col.Children(func() {
-		box := ui.Column().Style(style.Width(style.Fill), style.Height(c.Theme().Space(24)))
+		box := ui.Column().Style(style.Width(style.Fill), style.Height(ui.Untrack(c.Theme).Space(24)))
 		box.Children(func() {
 			// 外层划出左栏，内层在剩余空间再分中/右栏，组成三栏。
 			// v2 的 SplitPercent 返回的元素默认撑满父容器（宽 + 高），
@@ -633,10 +633,10 @@ func FlexGrowDemo() {
 			ant.Button("固定", ant.Size(ant.Small))
 			// Basis(0) + Grow 才能按 1:2 分配剩余宽度（style.Width(style.Fill) 会
 			// 让两者都取满宽，比例失效）。
-			a := ui.Column().Style(style.Basis(0), style.Grow(1), style.Height(c.Theme().Space(6)), style.Padding(0, c.Theme().Space(2)), style.Background(style.Palette.
+			a := ui.Column().Style(style.Basis(0), style.Grow(1), style.Height(ui.Untrack(c.Theme).Space(6)), style.Padding(0, ui.Untrack(c.Theme).Space(2)), style.Background(style.Palette.
 				SurfaceHover))
 			a.Children(func() { ui.Text("占比 1") })
-			b := ui.Column().Style(style.Basis(0), style.Grow(2), style.Height(c.Theme().Space(6)), style.Padding(0, c.Theme().Space(2)), style.Background(style.Palette.
+			b := ui.Column().Style(style.Basis(0), style.Grow(2), style.Height(ui.Untrack(c.Theme).Space(6)), style.Padding(0, ui.Untrack(c.Theme).Space(2)), style.Background(style.Palette.
 				SurfaceHover))
 			b.Children(func() { ui.Text("占比 2") })
 		})
@@ -680,7 +680,7 @@ func DashedVertDemo() {
 	c := ui.Current()
 	col := ui.Column().Style(style.Width(style.Fill))
 	col.Children(func() {
-		row := ui.Row().Style(style.Gap(c.Theme().Space(4)), style.Align(style.Center))
+		row := ui.Row().Style(style.Gap(ui.Untrack(c.Theme).Space(4)), style.Align(style.Center))
 		row.Children(func() {
 			ui.Text("左区").Style(style.TextColor(style.Palette.Text))
 			ant.VerticalDivider(ant.DividerDashed())
@@ -723,7 +723,7 @@ func FlexCenterDemo() {
 // sample:spacebasic
 func SpaceBasicDemo() {
 	c := ui.Current()
-	col := ui.Column().Style(style.Width(style.Fill), style.Gap(c.Theme().Space(4)))
+	col := ui.Column().Style(style.Width(style.Fill), style.Gap(ui.Untrack(c.Theme).Space(4)))
 	col.Children(func() {
 		for _, size := range []ant.SizeKind{ant.Small, ant.Middle, ant.Large} {
 			ant.Space(ant.SpaceSize(size)).Children(func() {
@@ -753,7 +753,7 @@ func SpaceWrapDemo() {
 func CompactDemo() {
 	c := ui.Current()
 	v := ui.NewSignal("")
-	col := ui.Column().Style(style.Width(style.Fill), style.Gap(c.Theme().Space(2)))
+	col := ui.Column().Style(style.Width(style.Fill), style.Gap(ui.Untrack(c.Theme).Space(2)))
 	col.Children(func() {
 		// 按钮 + 图标按钮：操作 + 更多。
 		ant.SpaceCompact(
@@ -773,7 +773,7 @@ func CompactDemo() {
 // gridBox 栅格演示块（antd .col-demo：主色底、白字、上下 16 内边距、4 圆角）。
 func gridBox(text string) {
 	c := ui.Current()
-	t := c.Theme()
+	t := ui.Untrack(c.Theme)
 	box := ui.Box().Style(style.Width(style.Fill), style.Padding(t.Space(4), 0), style.Radius(t.Radius*0.5), style.Background(style.Palette.
 		Accent), style.Align(style.Center), style.Justify(style.Center))
 	box.Children(func() {
@@ -784,7 +784,7 @@ func gridBox(text string) {
 // sample:rowcol
 func RowColDemo() {
 	c := ui.Current()
-	col := ui.Column().Style(style.Width(style.Fill), style.Gap(c.Theme().Space(2)))
+	col := ui.Column().Style(style.Width(style.Fill), style.Gap(ui.Untrack(c.Theme).Space(2)))
 	col.Children(func() {
 		ant.Row(ant.RowGutter(2)).Children(func() {
 			ant.Col(12).Children(func() { gridBox("col-12") })
@@ -822,7 +822,7 @@ func RowGutterDemo() {
 // sample:coloffset
 func ColOffsetDemo() {
 	c := ui.Current()
-	col := ui.Column().Style(style.Width(style.Fill), style.Gap(c.Theme().Space(2)))
+	col := ui.Column().Style(style.Width(style.Fill), style.Gap(ui.Untrack(c.Theme).Space(2)))
 	col.Children(func() {
 		ant.Row(ant.RowGutter(2)).Children(func() {
 			ant.Col(8).Children(func() { gridBox("col-8") })
@@ -840,7 +840,7 @@ func ColOffsetDemo() {
 // sample:affixbottom
 func AffixBottomDemo() {
 	c := ui.Current()
-	t := c.Theme()
+	t := ui.Untrack(c.Theme)
 	host := ui.Column().Style(style.Width(style.Fill))
 	st := ui.NewScrollState()
 	host.Children(func() {
@@ -870,7 +870,7 @@ func AffixBottomDemo() {
 // sample:rowalign
 func RowAlignDemo() {
 	c := ui.Current()
-	t := c.Theme()
+	t := ui.Untrack(c.Theme)
 	box := func(text string) {
 		ui.Box().Style(style.Padding(t.Space(2), t.Space(4)), style.Radius(t.Radius), style.Background(style.Palette.SurfaceHover)).
 			Children(func() { ui.Text(text) })
@@ -895,7 +895,7 @@ func RowAlignDemo() {
 // sample:flexgrowopt
 func FlexGrowOptionDemo() {
 	c := ui.Current()
-	t := c.Theme()
+	t := ui.Untrack(c.Theme)
 	cell := func(text string, grow bool) {
 		opts := []ant.FlexOption{ant.FlexAlign(style.Center)}
 		if grow {

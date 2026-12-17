@@ -124,6 +124,41 @@ func TestCompareSizeMismatch(t *testing.T) {
 	}
 }
 
+// 自适应高度画布在跨平台下允许小幅高度差：多出的背景行不计差异。
+func TestCompareAutoHeightToleratesBackgroundExtension(t *testing.T) {
+	a := pngBytes(t, solid(40, 40, white, &rect{5, 5, 20, 10, gray}))
+	b := pngBytes(t, solid(40, 48, white, &rect{5, 5, 20, 10, gray}))
+	rep, err := golden.Compare(a, b, golden.CrossPlatformAutoHeight)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !rep.OK || rep.Different != 0 {
+		t.Errorf("仅背景高度不同应通过：%s", rep)
+	}
+	if rep, _ := golden.Compare(a, b, golden.CrossPlatform); rep.OK {
+		t.Error("未开启高度差容差时尺寸不同仍应失败")
+	}
+}
+
+// 高度差超上限、宽度不同或补齐区域有内容差异时仍要拦住。
+func TestCompareAutoHeightGuards(t *testing.T) {
+	base := pngBytes(t, solid(40, 40, white, nil))
+	tall := pngBytes(t, solid(40, 200, white, nil))
+	if rep, _ := golden.Compare(base, tall, golden.CrossPlatformAutoHeight); rep.OK || !strings.Contains(rep.Reason, "尺寸不同") {
+		t.Errorf("高度差超上限应判尺寸不匹配：%+v", rep)
+	}
+	wide := pngBytes(t, solid(48, 40, white, nil))
+	if rep, _ := golden.Compare(base, wide, golden.CrossPlatformAutoHeight); rep.OK || !strings.Contains(rep.Reason, "尺寸不同") {
+		t.Errorf("宽度不同应判尺寸不匹配：%+v", rep)
+	}
+	// 内容差异必须计入：基线在下部多出的 30 行有灰块，当前图是纯白且更矮。
+	a := pngBytes(t, solid(40, 70, white, &rect{0, 40, 40, 30, gray}))
+	b := pngBytes(t, solid(40, 40, white, nil))
+	if rep, _ := golden.Compare(a, b, golden.CrossPlatformAutoHeight); rep.OK {
+		t.Errorf("多出区域的内容差异应判失败：%s", rep)
+	}
+}
+
 func TestFromEnv(t *testing.T) {
 	t.Setenv("GOLDEN_DIFF_DELTA", "48")
 	t.Setenv("GOLDEN_DIFF_RATIO", "0.4")

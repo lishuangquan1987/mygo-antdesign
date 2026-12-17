@@ -51,7 +51,7 @@ import (
 //	})
 func Toolbar(fn func()) ui.Element {
 	c := ui.Current()
-	t := c.Theme()
+	t := ui.Untrack(c.Theme)
 	return ui.Toolbar(fn).Style(
 		style.Gap(t.Space(1)),
 		style.Padding(t.Space(1)),
@@ -100,7 +100,7 @@ func GridView[T any, K comparable, V ui.ListValue[T]](items V, key func(T) K,
 			o(cfg)
 		}
 	}
-	t := c.Theme()
+	t := ui.Untrack(c.Theme)
 	g := ui.GridView(items, key, func(v T, _ ui.ListRow) { item(v) })
 	if cfg.minWidth > 0 || cfg.height > 0 {
 		g.CellSize(cfg.minWidth, cfg.height)
@@ -143,7 +143,7 @@ func FindBar(open *ui.Signal[bool], query *ui.Signal[string], opts ...FindBarOpt
 			o(cfg)
 		}
 	}
-	t := c.Theme()
+	t := ui.Untrack(c.Theme)
 	current := cfg.current
 	if current == nil {
 		current = ui.NewSignal(0)
@@ -278,7 +278,7 @@ func ForwardButton(r *ui.Router) ui.Element {
 //	ant.RichText(ui.Span{Text: "共 "}, ui.Span{Text: "12", Style: style.FontWeight(600)}, ui.Span{Text: " 项"})
 func RichText(spans ...ui.Span) ui.Element {
 	c := ui.Current()
-	t := c.Theme()
+	t := ui.Untrack(c.Theme)
 	return ui.Spans(spans).Style(style.FontSize(t.FontSize), style.TextColor(style.Palette.Text))
 }
 
@@ -301,7 +301,7 @@ func TextInputBuffer(value *ui.TextBuffer, opts ...ControlOption) ui.Element {
 	c := ui.Current()
 	cfg := &controlConfig{size: internal.SizeMiddle}
 	applyOptions(cfg, opts)
-	t := c.Theme()
+	t := ui.Untrack(c.Theme)
 
 	el := inputFrame(t, cfg)
 	var inp *ui.TextInputElement
@@ -376,7 +376,7 @@ func TextAreaBuffer(value *ui.TextBuffer, opts ...ControlOption) ui.Element {
 	c := ui.Current()
 	cfg := &controlConfig{size: internal.SizeMiddle}
 	applyOptions(cfg, opts)
-	t := c.Theme()
+	t := ui.Untrack(c.Theme)
 
 	rows := cfg.rows
 	if rows < 2 {
@@ -486,17 +486,17 @@ func ScrollHorizontal() ui.Element {
 // Video 视频播放器画面（无 antd 对应物）：按主题圆角裁切。
 func Video(p *ui.VideoPlayer) ui.Element {
 	c := ui.Current()
-	return ui.Video(p).Style(style.Radius(c.Theme().Radius))
+	return ui.Video(p).Style(style.Radius(ui.Untrack(c.Theme).Radius))
 }
 
 // WebView 网页视图（无 antd 对应物）：按主题圆角裁切。
 func WebView(v ui.NativeWebView) ui.Element {
 	c := ui.Current()
-	return ui.WebView(v).Style(style.Radius(c.Theme().Radius))
+	return ui.WebView(v).Style(style.Radius(ui.Untrack(c.Theme).Radius))
 }
 
 // NativeView 平台原生视图（无 antd 对应物）：按主题圆角裁切。
 func NativeView(v ui.PlatformView) ui.Element {
 	c := ui.Current()
-	return ui.NativeView(v).Style(style.Radius(c.Theme().Radius))
+	return ui.NativeView(v).Style(style.Radius(ui.Untrack(c.Theme).Radius))
 }

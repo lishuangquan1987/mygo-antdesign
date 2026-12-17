@@ -55,7 +55,7 @@ func List[T any, K comparable, V ui.ListValue[T]](items V, key func(T) K, row fu
 			o(cfg)
 		}
 	}
-	t := c.Theme()
+	t := ui.Untrack(c.Theme)
 	// 行样式合并到原生 List 的默认行样式之上：去掉原生圆角、加 antd 的行内边距
 	// 与分隔线，悬停时给浅灰底。
 	rowStyle := s.Of(

@@ -25,7 +25,7 @@ func Link(label, url string, opts ...ControlOption) ui.Element {
 	c := ui.Current()
 	cfg := &controlConfig{}
 	applyOptions(cfg, opts)
-	t := c.Theme()
+	t := ui.Untrack(c.Theme)
 	attrs := []s.Attr{
 		s.LineHeight(bodyLineHeight),
 		s.Cursor(s.CursorPointer),
@@ -147,8 +147,8 @@ func TokenField(tokens *ui.Signal[[]string], suggestions []string, opts ...Contr
 		// antd Select tags 禁用：浅灰底 + colorTextDisabled（原生只做元素级禁用）；
 		// 关闭自动淡出，否则禁用色被再洗一层、标签文字几乎不可辨。
 		out = out.DimDisabled(false).Style(
-			s.Background(internal.FillDisabled(c.Theme())),
-			s.TextColor(internal.TextDisabled(c.Theme())),
+			s.Background(internal.FillDisabled(ui.Untrack(c.Theme))),
+			s.TextColor(internal.TextDisabled(ui.Untrack(c.Theme))),
 		)
 	}
 	return out
@@ -231,7 +231,7 @@ func Collapsible(label string, fn func(), opts ...CollapsibleOption) ui.Element 
 			o(cfg)
 		}
 	}
-	t := c.Theme()
+	t := ui.Untrack(c.Theme)
 	col := ui.Column().Style(
 		s.Width(s.Fill),
 		s.Radius(internal.ControlRadius(t, Large)),
@@ -314,7 +314,7 @@ var accordionStack struct {
 //	})
 func Accordion(fn func()) ui.Element {
 	c := ui.Current()
-	t := c.Theme()
+	t := ui.Untrack(c.Theme)
 	acc := ui.AccordionBase()
 	root := acc.Root.Style(
 		s.Width(s.Fill),
@@ -351,7 +351,7 @@ func AccordionItem(title string, fn func(), opts ...CollapsibleOption) ui.Elemen
 			o(cfg)
 		}
 	}
-	t := c.Theme()
+	t := ui.Untrack(c.Theme)
 	accordionStack.mu.Lock()
 	n := len(accordionStack.frames)
 	var frame accordionFrame

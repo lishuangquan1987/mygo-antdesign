@@ -24,7 +24,7 @@ func SelectMulti(selected *ui.Signal[[]string], options []string, opts ...Contro
 	c := ui.Current()
 	cfg := &controlConfig{}
 	applyOptions(cfg, opts)
-	t := c.Theme()
+	t := ui.Untrack(c.Theme)
 	size := cfg.controlSize()
 
 	sel := ui.SelectBaseMultiple(selected)

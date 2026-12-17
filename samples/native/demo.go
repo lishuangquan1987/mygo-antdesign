@@ -141,7 +141,7 @@ func Demo() samples.WidgetDemo {
 // sample:toolbar
 func ToolbarDemo() {
 	c := ui.Current()
-	t := c.Theme()
+	t := ui.Untrack(c.Theme)
 	col := ui.Column().Style(s.Width(s.Fill), s.Gap(t.Space(2)))
 	col.Children(func() {
 		// FillWidth：工具条铺满一行，Spacer 才有剩余宽度可占，「设置」才会被推到右端。
@@ -161,7 +161,7 @@ func ToolbarDemo() {
 // sample:scroll
 func ScrollDemo() {
 	c := ui.Current()
-	t := c.Theme()
+	t := ui.Untrack(c.Theme)
 	// 上下排列并各加小标题：并排时两个容器挤在一行，分不清哪种滚动对应哪个。
 	col := ui.Column().Style(s.Width(s.Fill), s.Gap(t.Space(1)))
 	col.Children(func() {
@@ -200,7 +200,7 @@ func RichTextDemo() {
 // sample:svgicon
 func SVGIconDemo() {
 	c := ui.Current()
-	t := c.Theme()
+	t := ui.Untrack(c.Theme)
 	// 调用方自己解析的 SVG（例如来自资源文件），交给 ant.SVGIcon 渲染；
 	// 内置 antd 图标请直接用 ant.Icon(c, ant.IconCalendar, ant.IconSizeDIP(size))。
 	svg, err := ui.ParseSVG([]byte(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="24" height="24"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2"/></svg>`))
@@ -241,7 +241,7 @@ func SVGIconDemo() {
 // sample:bufferinput
 func BufferInputDemo() {
 	c := ui.Current()
-	t := c.Theme()
+	t := ui.Untrack(c.Theme)
 	// *ui.TextBuffer 为索引化文本（rope），适合大文档的局部编辑。
 	buf := ui.NewTextBuffer("package main\n\nfunc main() {}\n")
 	area := ui.NewTextBuffer("第一行\n第二行\n第三行\n")
@@ -271,7 +271,7 @@ func FindBarDemo() {
 // sample:gridview
 func GridViewDemo() {
 	c := ui.Current()
-	t := c.Theme()
+	t := ui.Untrack(c.Theme)
 	items := make([]int, 60)
 	for i := range items {
 		items[i] = i
@@ -366,7 +366,7 @@ func ChartPlotDemo() {
 // sample:richtexteditor
 func RichTextEditorDemo() {
 	c := ui.Current()
-	t := c.Theme()
+	t := ui.Untrack(c.Theme)
 	host := ui.Column().Style(s.Width(s.Fill))
 	text := richtext.Text{}
 	text = text.Append("富文本示例\n", richtext.Attributes{Weight: 700})
@@ -383,7 +383,7 @@ func RichTextEditorDemo() {
 // sample:remoteimage
 func RemoteImageDemo() {
 	c := ui.Current()
-	t := c.Theme()
+	t := ui.Untrack(c.Theme)
 	ui.Row().Style(s.Gap(t.Space(3)), s.Align(s.Center)).Children(func() {
 		ant.RemoteImage(RemoteImageURL,
 			ant.RemoteImageOptions{MaxSide: 128}).
@@ -406,10 +406,12 @@ func BackForwardDemo() {
 	rt.Push("/inbox")
 	rt.Push("/inbox/42")
 	col.Children(func() {
-		ui.Row().Style(s.Gap(ui.Current().Theme().Space(2)), s.Align(s.Center)).Children(func() {
+		ui.Row().Style(s.Gap(ui.Untrack(ui.Current().Theme).Space(2)), s.Align(s.Center)).Children(func() {
 			ant.BackButton(rt)
 			ant.ForwardButton(rt)
-			ant.TextMuted("当前位置：" + rt.Location())
+			// 位置文本用绑定读取路由器位置信号：点击返回 / 前进后随之更新。
+			ui.Text(func() string { return "当前位置：" + rt.Location() }).Style(
+				s.TextColor(s.Palette.Text.Alpha(0.45)), s.LineHeight(1.5715))
 		})
 	})
 }
@@ -425,7 +427,7 @@ func DiffViewDemo() {
 		New: editor.NewBuffer("const port = 8081\n// TODO: read from env\n"),
 	}
 	col.Children(func() {
-		ant.DiffView(st).Style(s.Height(c.Theme().Space(24)))
+		ant.DiffView(st).Style(s.Height(ui.Untrack(c.Theme).Space(24)))
 	})
 }
 
@@ -434,7 +436,7 @@ func DiffViewDemo() {
 // sample:scrollboth
 func ScrollBothDemo() {
 	c := ui.Current()
-	t := c.Theme()
+	t := ui.Untrack(c.Theme)
 	// 内容比视口更宽、更高，两个方向都出现滚动条。
 	ant.ScrollBoth().Style(s.Height(t.Space(22))).Children(func() {
 		ui.Box().Style(s.Width(t.Space(80)), s.Height(t.Space(40)), s.Background(s.Palette.SurfaceHover)).Children(func() {
@@ -458,7 +460,7 @@ func MarkdownSyntaxDemo() {
 // sample:meterrange
 func MeterRangeDemo() {
 	// 不加水平内边距：电平条左右边缘与同页其它示例的边线对齐；Gap 让数值说明与条拉开。
-	t := ui.Current().Theme()
+	t := ui.Untrack(ui.Current().Theme)
 	col := ui.Column().Style(s.Width(s.Fill), s.Gap(t.Space(1)))
 	const v = 160
 	col.Children(func() {

@@ -46,17 +46,17 @@ jobs:
           set -euo pipefail
           mygo build -platform web -o dist ./gallery
           go run ./tools/pages \
-            -dir dist/web \
+            -dir gallery/dist/web \
             -version "preview-${GITHUB_SHA::7}" \
             -site "https://lishuangquan1987.github.io/mygo-antdesign" \
             -max-bytes 7340032
-          go run ./tools/docsite -out dist/web -version "preview-${GITHUB_SHA::7}"
+          go run ./tools/docsite -out gallery/dist/web -version "preview-${GITHUB_SHA::7}"
 
       - name: 上传预览产物
         uses: actions/upload-artifact@v7
         with:
           name: gallery-preview-web
-          path: dist/web
+          path: gallery/dist/web
           retention-days: 14
 
       - name: 使用说明

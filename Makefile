@@ -15,7 +15,7 @@ all: check
 help:
 	@echo "make run        运行 Gallery 示例应用（go run ./gallery）"
 	@echo "make build      构建 Gallery 到 $(BIN)"
-	@echo "make web        构建 Web/WASM 预览到 dist/web（含加载页与静态文档）"
+	@echo "make web        构建 Web/WASM 预览到 gallery/dist/web（含加载页与静态文档）"
 	@echo "make test       运行全部测试（go test -count=1 ./...）"
 	@echo "make vet        go vet ./..."
 	@echo "make mygo-vet   mygo vet .（MyGo 1.x 保留模式静态检查）"
@@ -39,11 +39,11 @@ build:
 	@echo "built $(BIN)"
 
 # 本地复现在线预览（不含 native 示例）：构建 wasm、生成加载页与静态控件文档。
-# 需要 mygo CLI（与 go.mod 的 mygo 版本一致）。打开方式：cd dist/web && python3 -m http.server
+# 需要 mygo CLI（与 go.mod 的 mygo 版本一致）。打开方式：cd gallery/dist/web && python3 -m http.server
 web:
 	$(GO) run github.com/egoist/mygo/cmd/mygo@$(MYGO_VERSION) build -platform web -o dist ./gallery
-	$(GO) run ./tools/pages -dir dist/web -version "dev-$$(git rev-parse --short HEAD 2>/dev/null || echo dev)"
-	$(GO) run ./tools/docsite -out dist/web -version dev
+	$(GO) run ./tools/pages -dir gallery/dist/web -version "dev-$$(git rev-parse --short HEAD 2>/dev/null || echo dev)"
+	$(GO) run ./tools/docsite -out gallery/dist/web -version dev
 
 test:
 	$(GO) test -count=1 ./...

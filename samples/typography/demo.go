@@ -183,7 +183,7 @@ func CodeDemo() {
 		row := ui.Row().Style(s.Gap(t.Space(1)), s.Align(s.Center))
 		row.Children(func() {
 			ant.Paragraph("安装命令：")
-			ant.Code("go get github.com/lishuangquan1987/mygo-antdesign/v2")
+			ant.Code("go get github.com/lishuangquan1987/mygo-antdesign/v2/ant")
 		})
 		ant.CodeBlock("ant.Apply(ant.Light())\nant.Button(\"保存\", ant.Primary())")
 	})

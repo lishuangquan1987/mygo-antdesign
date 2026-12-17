@@ -418,13 +418,13 @@ jobs:
 
       # 版本需与 go.mod 中 github.com/egoist/mygo 保持一致
       - name: 安装 mygo CLI
-        run: go install github.com/egoist/mygo/cmd/mygo@v0.11.1
+        run: go install github.com/egoist/mygo/cmd/mygo@v1.0.0-beta.13
 
       - name: 构建 Web/WASM 静态站点
         env:
           MYGO_LDFLAGS: "-X main.version=${{ steps.meta.outputs.version }}"
           # 去 native 示例的 python 补丁（base64，避免 heredoc 缩进问题）
-          PATCH_B64: "c3JjID0gb3BlbignZ2FsbGVyeS9tYWluLmdvJykucmVhZCgpCnNyYyA9IHNyYy5yZXBsYWNlKGNocig5KSsnc2FtcGxlcy5SZWdpc3RlcihuYXRpdmUuRGVtbygpKScrY2hyKDEwKSwgJycpCnNyYyA9IHNyYy5yZXBsYWNlKGNocig5KSsnImdpdGh1Yi5jb20vbGlzaHVhbmdxdWFuMTk4Ny9teWdvLWFudGRlc2lnbi9zYW1wbGVzL25hdGl2ZSInK2NocigxMCksICcnKQpvcGVuKCdnYWxsZXJ5L21haW4uZ28nLCAndycpLndyaXRlKHNyYykK"
+          PATCH_B64: "c3JjID0gb3BlbignZ2FsbGVyeS9tYWluLmdvJykucmVhZCgpCnNyYyA9IHNyYy5yZXBsYWNlKGNocig5KSsnc2FtcGxlcy5SZWdpc3RlcihuYXRpdmUuRGVtbygpKScrY2hyKDEwKSwgJycpCnNyYyA9IHNyYy5yZXBsYWNlKGNocig5KSsnImdpdGh1Yi5jb20vbGlzaHVhbmdxdWFuMTk4Ny9teWdvLWFudGRlc2lnbi92Mi9zYW1wbGVzL25hdGl2ZSInK2NocigxMCksICcnKQpvcGVuKCdnYWxsZXJ5L21haW4uZ28nLCAndycpLndyaXRlKHNyYykK"
         run: |
           set -euo pipefail
           if [ "$WEB_EXCLUDE_NATIVE" = "true" ]; then

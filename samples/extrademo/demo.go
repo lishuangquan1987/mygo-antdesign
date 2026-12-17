@@ -444,11 +444,11 @@ func CarouselDemo() {
 			ant.CarouselAutoplay(3*time.Second))
 		row := ui.Row().Style(s.Gap(t.Space(5)), s.Align(s.Center))
 		row.Children(func() {
-			ant.QRCode("https://github.com/lishuangquan1987/mygo-antdesign/v2", ant.QRCodeSizeDIP(88))
+			ant.QRCode("https://github.com/lishuangquan1987/mygo-antdesign", ant.QRCodeSizeDIP(88))
 			info := ui.Column().Style(s.Gap(t.Space(1)))
 			info.Children(func() {
 				ant.Title("扫码访问项目仓库", ant.H5)
-				ant.Paragraph("github.com/lishuangquan1987/mygo-antdesign/v2", ant.TextSecondary())
+				ant.Paragraph("github.com/lishuangquan1987/mygo-antdesign", ant.TextSecondary())
 			})
 		})
 	})

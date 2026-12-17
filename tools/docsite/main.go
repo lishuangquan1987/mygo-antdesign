@@ -57,7 +57,7 @@ var (
 	flagVersion = flag.String("version", "dev", "构建版本（写入页脚与 sitemap）")
 	flagOGImage = flag.String("og-image", "docs/images/gallery.png", "复制为 og-image.png 的分享预览图（不存在则跳过）")
 	flagTokens  = flag.String("tokens", "tokens", "设计 Token 目录（由 tools/tokens 生成），整体复制到站点的 /tokens/")
-	flagRepo    = flag.String("repo", "https://github.com/lishuangquan1987/mygo-antdesign/v2", "仓库地址")
+	flagRepo    = flag.String("repo", "https://github.com/lishuangquan1987/mygo-antdesign", "仓库地址")
 )
 
 // pkgDoc 返回页面所属包在 pkg.go.dev 上的地址。示例都通过唯一公开包 ant

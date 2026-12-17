@@ -80,8 +80,8 @@ Ant Design 风格的 MyGo 原生 UI 控件库 · 示例程序
 
 说明：
   - 纯 Go 构建，无 cgo 依赖；需要桌面环境（Windows 10+/macOS 11+/X11 或 Wayland）。
-  - 仓库：https://github.com/lishuangquan1987/mygo-antdesign/v2
-  - 文档：https://github.com/lishuangquan1987/mygo-antdesign/v2/tree/main/docs
+  - 仓库：https://github.com/lishuangquan1987/mygo-antdesign
+  - 文档：https://github.com/lishuangquan1987/mygo-antdesign/tree/main/docs
 `, *version, *app, *app, *app, *app, *app)
 	if err := os.WriteFile(filepath.Join(dir, "RUN.txt"), []byte(runText), 0o644); err != nil {
 		fatalf("写入 RUN.txt 失败：%v", err)

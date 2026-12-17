@@ -6,7 +6,7 @@
 [![Release](https://github.com/lishuangquan1987/mygo-antdesign/actions/workflows/release.yml/badge.svg)](https://github.com/lishuangquan1987/mygo-antdesign/actions/workflows/release.yml)
 [![GitHub Release](https://img.shields.io/github/v/release/lishuangquan1987/mygo-antdesign?display_name=tag&logo=go)](https://github.com/lishuangquan1987/mygo-antdesign/releases)
 [![在线预览](https://img.shields.io/badge/%E5%9C%A8%E7%BA%BF%E9%A2%84%E8%A7%88-GitHub%20Pages-0969DA?logo=github)](https://lishuangquan1987.github.io/mygo-antdesign/)
-[![Go Reference](https://pkg.go.dev/badge/github.com/lishuangquan1987/mygo-antdesign.svg)](https://pkg.go.dev/github.com/lishuangquan1987/mygo-antdesign)
+[![Go Reference](https://pkg.go.dev/badge/github.com/lishuangquan1987/mygo-antdesign/v2/ant.svg)](https://pkg.go.dev/github.com/lishuangquan1987/mygo-antdesign/v2/ant)
 [![Go Report Card](https://goreportcard.com/badge/github.com/lishuangquan1987/mygo-antdesign)](https://goreportcard.com/report/github.com/lishuangquan1987/mygo-antdesign)
 [![License](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
@@ -26,11 +26,16 @@
 > | **v1.x** | `github.com/lishuangquan1987/mygo-antdesign/ant` | `github.com/egoist/mygo **v0.11.1**`（立即模式：`func(c *ui.Context)`、`*T` 指针绑定、`ui.Local`） | **已发布**（v1.0.1）；公开 API 冻结，维护 / 修 bug 线 |
 > | **v2.x** | `github.com/lishuangquan1987/mygo-antdesign/v2/ant` | `github.com/egoist/mygo **v1.x**`（保留模式 + 信号：`func()`、`*ui.Signal[T]`；当前 v1.0.0-beta.13） | **已打 tag v2.0.0**（`next/v2` 分支）；待合并与推送发布 |
 >
+> **Go 模块路径规则**：Go 只允许 v2 及以上的模块带 `/vN` 主版本后缀，v1 **不带后缀**。因此
+> v1.x 的导入路径是 `.../mygo-antdesign/ant`，v2.x 是 `.../mygo-antdesign/v2/ant`；
+> `.../v1/ant` 不是合法的 Go 模块 / 版本组合（`go` 会报错：*major version suffixes …
+> are only allowed for v2 or later*）。两者是两个可以分别 `go get` 的独立模块，但依赖不同
+> MyGo 引擎，**不能混进同一个二进制**，也不提供兼容适配层。
+>
 > 两条线的视觉与交互规范都对齐 **Ant Design v6.7.2**。决策记录见
 > [ADR 0003](docs/decisions/0003-v1-freezes-on-mygo-v0.11.1.md)（v1 冻结在 MyGo v0.11.1）
 > 与 [ADR 0004](docs/decisions/0004-v2-dual-track-mygo-1.md)（v2 迁移到 MyGo v1.x）。
-> v1 与 v2 的 `ant` 依赖不同 MyGo 版本，**不能在同一个二进制里同时导入**，也不提供
-> 兼容适配层。v2 迁移进度与代码约定见 [docs/design/15](docs/design/15-v2-migration.md)。
+> v2 迁移进度与代码约定见 [docs/design/15](docs/design/15-v2-migration.md)。
 
 ### 使用 v1.x（MyGo v0.11.1，立即模式）
 
@@ -193,7 +198,7 @@ go build -trimpath -ldflags "-X main.version=dev" -o bin/gallery.exe ./gallery
 bin\gallery.exe
 ```
 
-> 若使用 Make，可执行 `make run`（直接运行）或 `make build`（输出 `bin/gallery`）。也可不克隆仓库直接安装：`go install github.com/lishuangquan1987/mygo-antdesign/gallery@latest`。
+> 若使用 Make，可执行 `make run`（直接运行）或 `make build`（输出 `bin/gallery`）。也可不克隆仓库直接安装：`go install github.com/lishuangquan1987/mygo-antdesign/v2/gallery@latest`。
 
 **方式三：下载安装包**
 

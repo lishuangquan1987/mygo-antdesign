@@ -31,7 +31,11 @@
      迁移完成并验收后把 `next/v2` 提升为 `main`。
 2. **模块路径隔离**：v2 使用 `/v2` 主版本后缀，v1 保持无后缀；这样 `go get` 能分别
    解析 v1.x / v2.x，`.../ant@latest` 仍只命中 v1 线。模块路径切换在 v2 发布前完成，
-   切换时同步仓库内所有 import 与文档示例。
+   切换时同步仓库内所有 import 与文档示例。**为什么 v1 不能写成 `/v1/ant`**：Go 的
+   major-version suffix 只允许 v2 及以上（`/v2`、`/v3`…）；把模块声明为
+   `.../mygo-antdesign/v1` 或 `require .../v1 v1.x.y` 会被 `go` 判为 malformed module
+   path（`major version suffixes ... are only allowed for v2 or later`）。v1.x 的标准
+   路径只能是仓库根下的 `.../ant`（`.../mygo-antdesign/ant`）。
 3. **Tag 与发布**：`v1.*` 只打在 `release/v1` 的提交上；`v2.*` 只打在 `main`
    （提升后的 v2）上。发布前必须校验 tag 与 `go.mod` 的模块路径 / MyGo 依赖匹配。
 4. **共享与分叉**：控件实现、示例 view、Gallery 逻辑、截图基线不跨线共享（引擎不同，

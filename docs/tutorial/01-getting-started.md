@@ -4,7 +4,7 @@
 
 > 本教程基于 **v2（MyGo 1.x 保留模式 + 信号）**。仍在使用 v1.x（MyGo v0.11.1 即时模式）的项目请参考文末「v1.x 对照」与 README 的 v1 使用节；两套 API 依赖不同 MyGo 版本，不能混用。
 >
-> 模块路径说明：v2 的模块路径带 `/v2` 后缀，`import` 写作 `github.com/lishuangquan1987/mygo-antdesign/v2/ant`；v1.x 仍是 `github.com/lishuangquan1987/mygo-antdesign/ant`。两个主版本可被不同模块同时依赖，但**不能混进同一个二进制**（它们依赖不同 MyGo 引擎）。
+> 模块路径说明：v2 的模块路径带 `/v2` 后缀，`import` 写作 `github.com/lishuangquan1987/mygo-antdesign/v2/ant`；v1.x 是 `github.com/lishuangquan1987/mygo-antdesign/ant`（Go 只允许 v2+ 带 `/vN` 后缀，`/v1` 不是合法模块路径）。两个主版本可被不同模块同时依赖，但**不能混进同一个二进制**（它们依赖不同 MyGo 引擎）。
 
 ## 0. 核心概念：视图只跑一次，状态放进信号
 
@@ -216,7 +216,7 @@ func main() {
 
 ## 附：v1.x 对照
 
-v2 与 v1.x 依赖不同的 MyGo 引擎：v2 用 MyGo 1.x（保留模式 + 信号），v1.x 用 MyGo v0.11.1（即时模式），**不能在同一个二进制里混用**（见 [README](https://github.com/lishuangquan1987/mygo-antdesign/v2#readme) 与 [v2 迁移台账](../design/15-v2-migration.md)）。下面这些是 **v1.x 的旧写法，仅供对照**，不参与本教程的 v2 编译：
+v2 与 v1.x 依赖不同的 MyGo 引擎：v2 用 MyGo 1.x（保留模式 + 信号），v1.x 用 MyGo v0.11.1（即时模式），**不能在同一个二进制里混用**（见 [README](https://github.com/lishuangquan1987/mygo-antdesign#readme) 与 [v2 迁移台账](../design/15-v2-migration.md)）。下面这些是 **v1.x 的旧写法，仅供对照**，不参与本教程的 v2 编译：
 
 | 场景 | v2（本教程正文） | v1.x（旧写法，仅对照） |
 | --- | --- | --- |

@@ -1,10 +1,10 @@
 # mygo-antdesign
 
-**Ant Design for Go desktop applications.** A themed widget library for [MyGo](https://github.com/egoist/mygo)'s native UI, built on **MyGo v0.11.1** — visual and interaction specs are aligned with **Ant Design v6.7.2** (parity audit in [docs/design/11-antd-audit.md](docs/design/11-antd-audit.md)), with design tokens, runtime theming, and 100 documented control pages, built on pure Go with no cgo.
+**Ant Design for Go desktop applications.** A themed widget library for [MyGo](https://github.com/egoist/mygo)'s native UI — **v1.x on MyGo v0.11.1** (immediate mode), **v2.x on MyGo v1.x** (retained mode + signals) — with visual and interaction specs aligned with **Ant Design v6.7.2** (parity audit in [docs/design/11-antd-audit.md](docs/design/11-antd-audit.md)), design tokens, runtime theming, and 100 documented control pages, built on pure Go with no cgo.
 
 [![CI](https://github.com/lishuangquan1987/mygo-antdesign/actions/workflows/ci.yml/badge.svg)](https://github.com/lishuangquan1987/mygo-antdesign/actions/workflows/ci.yml)
 [![Release](https://img.shields.io/github/v/release/lishuangquan1987/mygo-antdesign?display_name=tag&logo=go)](https://github.com/lishuangquan1987/mygo-antdesign/releases)
-[![Go Reference](https://pkg.go.dev/badge/github.com/lishuangquan1987/mygo-antdesign/ant.svg)](https://pkg.go.dev/github.com/lishuangquan1987/mygo-antdesign/ant)
+[![Go Reference](https://pkg.go.dev/badge/github.com/lishuangquan1987/mygo-antdesign/v2/ant.svg)](https://pkg.go.dev/github.com/lishuangquan1987/mygo-antdesign/v2/ant)
 [![Go Report Card](https://goreportcard.com/badge/github.com/lishuangquan1987/mygo-antdesign)](https://goreportcard.com/report/github.com/lishuangquan1987/mygo-antdesign)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
@@ -20,11 +20,17 @@
 > | **v1.x** | `github.com/lishuangquan1987/mygo-antdesign/ant` | `github.com/egoist/mygo **v0.11.1**` (immediate mode: `func(c *ui.Context)`, `*T` bindings, `ui.Local`) | **Released** (v1.0.1); public API frozen, maintenance/bug-fix line |
 > | **v2.x** | `github.com/lishuangquan1987/mygo-antdesign/v2/ant` | `github.com/egoist/mygo **v1.x**` (retained mode + signals: `func()`, `*ui.Signal[T]`; currently v1.0.0-beta.13) | **v2.0.0 tagged** on `next/v2`; pending merge & publish |
 >
+> **Go module paths** follow Go's semantic import versioning: v2 or later carries a `/vN` suffix,
+> v1 does not. The v1.x import is `.../mygo-antdesign/ant` and the v2.x import is
+> `.../mygo-antdesign/v2/ant`; a `.../v1/ant` path is not a valid Go module/version pair
+> (`go` rejects major-version suffixes for v1: *"major version suffixes ... are only allowed
+> for v2 or later"*). Both are separate Go modules that can be required side by side; their
+> `ant` packages still cannot be imported into one binary because they need different MyGo engines.
+>
 > Both lines align their visuals and interaction specs with **Ant Design v6.7.2**. The
 > decision records are [ADR 0003](docs/decisions/0003-v1-freezes-on-mygo-v0.11.1.md) (v1
 > freezes on MyGo v0.11.1) and [ADR 0004](docs/decisions/0004-v2-dual-track-mygo-1.md)
-> (v2 migrates to MyGo v1.x). The v1 and v2 `ant` packages cannot be imported into one
-> binary because they require different MyGo versions; there is no compatibility shim.
+> (v2 migrates to MyGo v1.x). There is no compatibility shim between the two engines.
 > v2 migration progress and conventions are tracked in [docs/design/15](docs/design/15-v2-migration.md).
 
 ### Using v1.x (MyGo v0.11.1, immediate mode)

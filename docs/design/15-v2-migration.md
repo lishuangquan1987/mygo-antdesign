@@ -10,7 +10,11 @@
   v1.0 正式版发布后只需升级 `go.mod` 并复跑全量回归）。
 - 模块路径：`github.com/lishuangquan1987/mygo-antdesign/v2`（Go 的语义化版本规则要求；
   2026-12-17 已切换：全仓 142 个 Go/go.mod 文件的模块路径与 docs/tutorial 示例统一改为 `/v2`，
-  v1.x 仍是旧路径）。v2.0.0 发布前版本号仍是待发布状态。
+  v1.x 保持**无主版本后缀**的 `github.com/lishuangquan1987/mygo-antdesign`）。Go 只允许
+  v2 及以上的模块使用 `/vN` 后缀，`/v1` 不是合法模块路径（`go` 报错：*major version
+  suffixes … are only allowed for v2 or later*）；因此两条线的导入路径是
+  `.../mygo-antdesign/ant`（v1.x）与 `.../mygo-antdesign/v2/ant`（v2.x）。
+  v2.0.0 发布前版本号仍是待发布状态。
 - 官方工具：`mygo migrate-ui -write .`（MyGo v1.0.0-beta.13）。
   - 已对全仓 124 个 Go 文件执行，机械改写 1 处，剩余手工 TODO 1858 条（迁移后）。
   - **上游工具 bug（已绕开）**：`Theme.Space(n)` 与项目自有的 `ant.Space(c, …)` 同名，

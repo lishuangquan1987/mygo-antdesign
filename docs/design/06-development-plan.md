@@ -12,7 +12,8 @@
 
 ### 1.1 目标与当前版本
 
-交付 `github.com/lishuangquan1987/mygo-antdesign`：
+交付两条可并存的模块路径：`github.com/lishuangquan1987/mygo-antdesign`（v1.x 维护线，
+Go 的 v1 不带主版本后缀）与 `github.com/lishuangquan1987/mygo-antdesign/v2`（v2.x 主线）：
 
 1. 一套 Ant Design 风格的 MyGo 原生 UI 控件库（换肤 + 缺口补齐）。
 2. 全部控件共用主题，支持运行时切换亮/暗、品牌色、密度。

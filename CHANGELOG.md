@@ -9,7 +9,9 @@
 - **`next/v2` 成为独立主版本，模块路径切换为
   `github.com/lishuangquan1987/mygo-antdesign/v2`**；v1.x 继续留在 `release/v1`
   （模块路径 `github.com/lishuangquan1987/mygo-antdesign`，依赖 MyGo **v0.11.1**），
-  两条线不能混进同一个二进制。选择依据见
+  两条线不能混进同一个二进制。Go 只允许 v2+ 带 `/vN` 主版本后缀，v1 没有 `/v1` 路径
+  （`/v1` 会被 Go 判为非法模块 / 版本组合），所以两条线的标准路径就是无后缀的 v1 与
+  `/v2` 的 v2。选择依据见
   [ADR 0004](docs/decisions/0004-v2-dual-track-mygo-1.md) 与 README 顶部的
   「Two release lines」/「v1.x / v2.x 双线」。
 - 依赖升级为 **`github.com/egoist/mygo v1.0.0-beta.13`**（MyGo 1.x 预发布；正式

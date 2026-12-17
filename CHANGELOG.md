@@ -19,8 +19,6 @@
   `v2 · v…` / `v1 旧版 · v…` 并提供互跳链接。
 - README、ADR 0004 与 `docs/design/01/06/15` 同步合并后的分支 / 标签 / 预览状态。
 
-## [Unreleased]
-
 ### 修复（v2 收尾）
 
 - **修复 `go get .../v2` 无法通过模块代理下载**：`samples/testdata/golden/controls/`

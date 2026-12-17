@@ -103,7 +103,7 @@ go test ./gallery -run TestGalleryBaselines   # 改了控件/主题/示例时必
 ```
 
 - 截图基线不一致且属预期改动 → 删除 `samples/testdata/golden/` 对应文件重新生成并提交。
-- **插入示例会让 `samples/testdata/golden/controls/` 文件名索引位移而产生孤儿基线**：用一次性测试（`package sample_test`，复用 `allDemos/controlFile/controlCombos/animated`）算出合法文件名集合，删除不在集合内的 png。
+- **插入示例会让 `samples/testdata/golden/controls/` 文件名索引位移而产生孤儿基线**：用一次性测试（`package sample_test`，复用 `allDemos/golden.ControlFile/controlCombos/animated`；函数在 `internal/golden`，文件名均为 ASCII）算出合法文件名集合，删除不在集合内的 png。
 - 一个任务一个提交：`feat(widgets): ...` / `fix(theme): ...` / `chore(scripts): ...`，提交后立即 `git push origin main`。
 - `images/` 已加入 .gitignore，是审查工作产物，**不要提交**。
 

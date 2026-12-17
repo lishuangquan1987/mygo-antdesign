@@ -1,6 +1,6 @@
 name: CI
 
-# 在 Pull Request 与 push 到 main 上运行（发布相关由 release 事件驱动，见 release.yml）。
+# 在 Pull Request 与 push 到 main / release/v1 上运行（发布相关由 release 事件驱动，见 release.yml）。
 on:
   pull_request:
   push:

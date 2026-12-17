@@ -611,6 +611,8 @@ jobs:
             -e '/samples\.Register(native\.Demo())/d' \
             -e '\#"github.com/lishuangquan1987/mygo-antdesign/samples/native"#d' \
             gallery/main.go
+          # 与 v1 原来的 release workflow 一致：把 v1 版本号注入 Gallery 的 version 变量
+          export MYGO_LDFLAGS="-X main.version=$v1ver"
           "$RUNNER_TEMP/v1bin/mygo" build -platform web -o dist ./gallery
           out="$GITHUB_WORKSPACE/gallery/dist/web/v1"
           rm -rf "$out" && mkdir -p "$out"

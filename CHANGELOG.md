@@ -65,6 +65,12 @@
   v1.x（MyGo v0.11.1，立即模式）与 v2.x（MyGo v1.x，保留模式+信号）的导入路径、
   依赖版本、状态/事件/样式写法与已知行为差异；Quick start/Install/Theming 更新为 v2；
   `docs/tutorial/01-getting-started.md` 全文改 v2 并保留 v1.x 对照小节。
+- **发布模型（方案 A）**：合并后 `main` / v2.x 是唯一正常发布主线（GitHub Release、
+  Pages、Homebrew/Scoop、预构建安装包只发 v2.x）；`release/v1` 冻结为 legacy 维护线，
+  v1 关键 bug 修复通过**仅打 git tag `v1.x.y`、不创建 GitHub Release** 交付。Go module
+  按 tag 解析，`go get .../ant@latest` 仍能拿到最新 v1 tag；只有分支提交没有 tag 不会被
+  `@latest` 拉取，已固定旧版本需显式升级。详见 [docs/design/15 §3.4](docs/design/15-v2-migration.md)
+  与 [ADR 0004](docs/decisions/0004-v2-dual-track-mygo-1.md) 决策 3/5。
 
 ### 已知限制（v2.0.0）
 

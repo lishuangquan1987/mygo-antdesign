@@ -130,6 +130,39 @@
 独立渲染逐字节比对一致后替换并保留 `manifest.json`；Gallery 级 4 张基线在 `samples/golden`。
 旧基线只在 `release/v1` 保留，两分支各自比对各自基线。
 
+### 3.4 发布模型（方案 A：v2.x 唯一正常发布，v1.x legacy tag-only 维护）
+
+2026-12-17 确认采用方案 A（替代 ADR 0004 中「双发布线都出 GitHub Release」的早期设想）：
+
+- **`main`（`next/v2` 合并后）是唯一正常发布主线：v2.x**。后续 GitHub Release、Pages 在线
+  预览、Homebrew/Scoop 清单与预构建安装包只发布 v2.x。已有的 v1.0.0 / v1.0.1 tag 与
+  v1.0.0 GitHub Release 作为历史记录保留。
+- **`release/v1` 是冻结的 legacy 维护分支**（MyGo v0.11.1）：只在必要时修关键 bug，仍然
+  维护该分支的 CHANGELOG、测试与源码；不再做常规功能发布。
+- **v1 修复的交付方式是「仅打 git tag」**（例如 `v1.0.2`），**不创建 GitHub Release**：
+
+  ```bash
+  # 维护者：在 release/v1 修复并自测、更新 CHANGELOG 后
+  git checkout release/v1
+  git tag v1.0.2                  # tag 落在 release/v1 的修复提交上
+  git push origin release/v1 v1.0.2
+  # 不要为 v1.0.2 创建 GitHub Release
+  ```
+
+  Go module 按 git tag 解析版本，不依赖 GitHub Release：用户执行
+  `go get github.com/lishuangquan1987/mygo-antdesign/ant@latest` 会选择最新的 v1.x.y tag；
+  也可显式固定 `go get github.com/lishuangquan1987/mygo-antdesign/ant@v1.0.2`。v2 的 tag
+  属于独立的 `/v2` 模块路径，v1 的 `@latest` 不会命中 v2。若 Go proxy 的 `@latest` 短暂
+  滞后，可指定精确 tag 或 `GOPROXY=https://proxy.golang.org,direct`。
+- **只有分支提交、没有 tag 不会被 `@latest` 拉取**；已固定 `v1.0.1` 的项目也不会自动升级，
+  需要用户执行 `go get ...@latest` 或 `@v1.0.2` 后 `go mod tidy`。
+- **不要在未做 workflow 隔离前给 v1 创建 GitHub Release**：release 事件会使用默认分支
+  （合并后的 `main` = v2）上的发布 workflow，并可能覆盖 v2 的 Pages / Homebrew / Scoop
+  产物；v1 修复因此保持 tag-only。v1 的变更记录在 `release/v1` 的 CHANGELOG。
+- v1 模块路径始终是 `github.com/lishuangquan1987/mygo-antdesign`（无 `/v1` 后缀；详见 §1）。
+  若未来要允许 v1 也发 GitHub Release，需先补齐 ADR 0004 第 5 条的双线发布 workflow 隔离
+  （v1 不部署 Pages/包管理器或使用版本化路径/包名）。
+
 ## 4. 并行分组的负责范围（仅非测试源码，写入前同步）
 
 | 分组 | 文件 |

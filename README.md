@@ -12,13 +12,15 @@
 
 > ### Two release lines: choose by MyGo version
 >
-> This repository ships **two parallel lines** from the same code base, one for each MyGo
-> programming model. Pick the line that matches the MyGo version your app already uses:
+> This repository maintains **two parallel lines** from the same code base, one for each MyGo
+> programming model. Pick the line that matches the MyGo version your app already uses;
+> **v2.x is the active release line, v1.x is a frozen legacy maintenance line** (see
+> *Release model* below):
 >
 > | Line | Go import | MyGo requirement | Status |
 > | --- | --- | --- | --- |
-> | **v1.x** | `github.com/lishuangquan1987/mygo-antdesign/ant` | `github.com/egoist/mygo **v0.11.1**` (immediate mode: `func(c *ui.Context)`, `*T` bindings, `ui.Local`) | **Released** (v1.0.1); public API frozen, maintenance/bug-fix line |
-> | **v2.x** | `github.com/lishuangquan1987/mygo-antdesign/v2/ant` | `github.com/egoist/mygo **v1.x**` (retained mode + signals: `func()`, `*ui.Signal[T]`; currently v1.0.0-beta.13) | **v2.0.0 tagged** on `next/v2`; pending merge & publish |
+> | **v1.x** | `github.com/lishuangquan1987/mygo-antdesign/ant` | `github.com/egoist/mygo **v0.11.1**` (immediate mode: `func(c *ui.Context)`, `*T` bindings, `ui.Local`) | **Legacy maintenance** (v1.0.1); public API frozen; fixes via tag-only `v1.x.y` |
+> | **v2.x** | `github.com/lishuangquan1987/mygo-antdesign/v2/ant` | `github.com/egoist/mygo **v1.x**` (retained mode + signals: `func()`, `*ui.Signal[T]`; currently v1.0.0-beta.13) | **Active release line** (v2.0.0 tagged on `next/v2`; pending merge & publish) |
 >
 > **Go module paths** follow Go's semantic import versioning: v2 or later carries a `/vN` suffix,
 > v1 does not. The v1.x import is `.../mygo-antdesign/ant` and the v2.x import is
@@ -32,6 +34,33 @@
 > freezes on MyGo v0.11.1) and [ADR 0004](docs/decisions/0004-v2-dual-track-mygo-1.md)
 > (v2 migrates to MyGo v1.x). There is no compatibility shim between the two engines.
 > v2 migration progress and conventions are tracked in [docs/design/15](docs/design/15-v2-migration.md).
+
+> ### Release model (Plan A): only v2.x is actively released
+>
+> After `next/v2` is merged, **`main` is the only active release line: v2.x**. New GitHub
+> Releases, the Pages site, Homebrew/Scoop manifests and prebuilt binaries are published for
+> v2.x only. The existing v1.0.0/v1.0.1 tags and the v1.0.0 GitHub Release stay as historical
+> v1 records.
+>
+> **`release/v1` is a frozen legacy maintenance branch** for MyGo v0.11.1. When a critical
+> v1 bug fix is needed:
+>
+> 1. Commit the fix and CHANGELOG update on `release/v1`, run its tests, then push a new
+>    **git tag `v1.x.y`** (e.g. `v1.0.2`): `git tag v1.0.2 && git push origin release/v1 v1.0.2`.
+> 2. **Do not create a GitHub Release for the v1 tag.** Go modules resolve versions from git
+>    tags, not GitHub Releases, so Go users still get the fix:
+>    `go get github.com/lishuangquan1987/mygo-antdesign/ant@latest` selects the newest
+>    v1.x.y tag (v2 tags belong to the separate `/v2` module path and never interfere), or
+>    pin it with `go get github.com/lishuangquan1987/mygo-antdesign/ant@v1.0.2`.
+> 3. Bug fixes that exist only as commits on `release/v1` **without a tag** are not picked up
+>    by `@latest`. Projects pinned to `v1.0.1` stay pinned until they explicitly upgrade with
+>    `go get ...@latest` or `@v1.0.2`. If Go proxy briefly returns an older `@latest`, request
+>    the exact tag or use `GOPROXY=https://proxy.golang.org,direct`.
+>
+> Creating a v1 GitHub Release would trigger the release workflow from `main` and could
+> overwrite v2's Pages/Homebrew/Scoop artifacts, so v1 fixes stay **tag-only** until dual-line
+> workflow isolation is implemented. v1 release notes live in the `release/v1` branch
+> CHANGELOG. Details and maintainer commands: [docs/design/15 §3.4](docs/design/15-v2-migration.md).
 
 ### Using v1.x (MyGo v0.11.1, immediate mode)
 

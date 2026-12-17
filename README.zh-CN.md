@@ -18,13 +18,14 @@
 
 > ### 两条版本线：按你的 MyGo 版本选择
 >
-> 本仓库从同一份代码库并行发布**两条版本线**，分别对应 MyGo 的两代编程模型。按你的
-> 应用已经在用的 MyGo 版本选择即可：
+> 本仓库从同一份代码库维护**两条版本线**，分别对应 MyGo 的两代编程模型。按你的应用
+> 已经在用的 MyGo 版本选择即可；**v2.x 是当前唯一正常发布的主线，v1.x 是冻结的 legacy
+> 维护线**（详见下方「发布模型（方案 A）」）：
 >
 > | 版本线 | Go import 路径 | MyGo 依赖 | 状态 |
 > | --- | --- | --- | --- |
-> | **v1.x** | `github.com/lishuangquan1987/mygo-antdesign/ant` | `github.com/egoist/mygo **v0.11.1**`（立即模式：`func(c *ui.Context)`、`*T` 指针绑定、`ui.Local`） | **已发布**（v1.0.1）；公开 API 冻结，维护 / 修 bug 线 |
-> | **v2.x** | `github.com/lishuangquan1987/mygo-antdesign/v2/ant` | `github.com/egoist/mygo **v1.x**`（保留模式 + 信号：`func()`、`*ui.Signal[T]`；当前 v1.0.0-beta.13） | **已打 tag v2.0.0**（`next/v2` 分支）；待合并与推送发布 |
+> | **v1.x** | `github.com/lishuangquan1987/mygo-antdesign/ant` | `github.com/egoist/mygo **v0.11.1**`（立即模式：`func(c *ui.Context)`、`*T` 指针绑定、`ui.Local`） | **Legacy 维护线**（v1.0.1）；公开 API 冻结；修复通过仅打 tag 的 `v1.x.y` 交付 |
+> | **v2.x** | `github.com/lishuangquan1987/mygo-antdesign/v2/ant` | `github.com/egoist/mygo **v1.x**`（保留模式 + 信号：`func()`、`*ui.Signal[T]`；当前 v1.0.0-beta.13） | **当前发布主线**（`next/v2` 已打 tag v2.0.0；待合并与发布） |
 >
 > **Go 模块路径规则**：Go 只允许 v2 及以上的模块带 `/vN` 主版本后缀，v1 **不带后缀**。因此
 > v1.x 的导入路径是 `.../mygo-antdesign/ant`，v2.x 是 `.../mygo-antdesign/v2/ant`；
@@ -36,6 +37,31 @@
 > [ADR 0003](docs/decisions/0003-v1-freezes-on-mygo-v0.11.1.md)（v1 冻结在 MyGo v0.11.1）
 > 与 [ADR 0004](docs/decisions/0004-v2-dual-track-mygo-1.md)（v2 迁移到 MyGo v1.x）。
 > v2 迁移进度与代码约定见 [docs/design/15](docs/design/15-v2-migration.md)。
+
+> ### 发布模型（方案 A）：只有 v2.x 正常对外发布
+>
+> `next/v2` 合并后，**`main` 是唯一正常发布的主线：v2.x**。新的 GitHub Release、Pages
+> 在线预览、Homebrew/Scoop 清单与预构建安装包只发布 v2.x；已有的 v1.0.0 / v1.0.1 tag
+> 与 v1.0.0 GitHub Release 作为历史 v1 记录保留。
+>
+> **`release/v1` 是冻结的 legacy 维护分支**（MyGo v0.11.1）。需要发布关键 v1 bug 修复时：
+>
+> 1. 在 `release/v1` 提交修复并更新 CHANGELOG、跑通该线测试，然后推送新的 **git tag
+>    `v1.x.y`**（例如 `v1.0.2`）：`git tag v1.0.2 && git push origin release/v1 v1.0.2`。
+> 2. **不要为该 v1 tag 创建 GitHub Release。** Go module 按 git tag 解析版本、不依赖
+>    GitHub Release，因此 Go 用户仍能拿到修复：
+>    `go get github.com/lishuangquan1987/mygo-antdesign/ant@latest` 会选择最新的 v1.x.y
+>    tag（v2 的 tag 属于独立的 `/v2` 模块路径，互不干扰），也可以显式固定
+>    `go get github.com/lishuangquan1987/mygo-antdesign/ant@v1.0.2`。
+> 3. 只存在于 `release/v1` 分支、**没有打 tag** 的提交不会被 `@latest` 拉取。已固定
+>    `v1.0.1` 的项目也不会自动升级，需要用户显式执行 `go get ...@latest` 或 `@v1.0.2`。
+>    若 Go proxy 的 `@latest` 暂时还是旧版本，请直接指定精确 tag，或使用
+>    `GOPROXY=https://proxy.golang.org,direct`。
+>
+> 如果为 v1 创建 GitHub Release，会触发来自 `main` 的发布 workflow，并可能覆盖 v2 的
+> Pages/Homebrew/Scoop 产物；因此 v1 修复保持**仅打 tag**，直到未来完成双线发布 workflow
+> 隔离。v1 的变更记录写在 `release/v1` 分支的 CHANGELOG 中。维护者完整命令见
+> [docs/design/15 §3.4](docs/design/15-v2-migration.md)。
 
 ### 使用 v1.x（MyGo v0.11.1，立即模式）
 

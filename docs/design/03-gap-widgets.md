@@ -2,13 +2,13 @@
 
 > 对应需求 4：用 MyGo 实现 Ant Design 有而 MyGo 没有的控件。
 >
-> **核对基线**：MyGo v0.10.0（`go.mod` 锁定）、本库当前代码，核对日期 2026-11-27。
+> **核对基线**：本文为 0.x 时期（原核对 MyGo v0.10.0，2026-11-27）的缺口控件清单快照；当前 v2 主线基线为 MyGo **v1.0.0-beta.13**（2026-12-17），控件清单与状态以 [02](02-widget-mapping.md) / [10](10-checklist.md) 为准。文中早期 API 形态（`c *ui.Context` 等）为 v1 时期说法。
 > 本文同时是**「还剩什么」的清单**：§一 已交付，§二 待实现，§三 明确不移植。
 
 ## 判定方法（已修正）
 
 1. 以 Ant Design 组件总览（通用 / 布局 / 导航 / 数据录入 / 数据展示 / 反馈）为清单。
-2. 与 MyGo v0.10.0 `package ui` 的**实际导出名**逐项比对（不是凭印象写控件名）。
+2. 与 MyGo 当时版本（v0.10.0）`package ui` 的**实际导出名**逐项比对（不是凭印象写控件名）。
 3. 只有「MyGo 既没有同名控件、也没有等价组合原语」才归为缺口；有等价原语的（如 `ui.Divider`、`el.Sticky()`）不算缺口。
 4. 缺口控件与换肤控件同在 `ant/` 包，按文件区分：与原生控件语义同族的（如 `ant.Pagination`、`ant.Steps`）与对应控件同文件，跨原语的复杂组合（如 Tree/Upload/Transfer）各自一个文件。
 
@@ -28,7 +28,7 @@
 | Badge（计数/红点） | `ant.Badge` / `BadgeDot` | ant | `ui.Overlay` + `AttachTo` 骑角 | 低 | 原生 `ui.Badge` 只是文本胶囊 |
 | Pagination | `ant.Pagination` | ant | `Row` + `ButtonBase` 页码 + 窗口折叠 | 中 | `PaginationOnChange`；`PaginationPageSize` 启用每页条数（10/20/50/100） |
 | Steps | `ant.Steps` | ant | `Row` + 圆点 + 连接线 | 中 | 完成/进行/等待三态 |
-| Message / Notification | `ant.Message` / `ant.Notify`（`MessageType(Status)`） | ant | `c.Toast` / `c.AddToast` | 低 | 复用 MyGo 底部 toast viewport，不是独立浮层 |
+| Message / Notification | `ant.Message` / `ant.Notify`（`MessageType(Status)`） | ant | `c.Toast` / `c.AddToast`（`c := ui.Current()`） | 低 | 复用 MyGo 底部 toast viewport，不是独立浮层 |
 | Modal.confirm / Popconfirm | `ant.Confirm` / `ant.Popconfirm` | ant | `ui.AlertDialog` / `ui.Popover` + `ButtonBase` | 低 | `Confirm` 只回调 `onOk`；`Popconfirm` 气泡确认已实现 |
 | Divider（虚线/带文字/竖线） | `ant.Divider` / `ant.VerticalDivider`（变体 `DividerDashed()` / `DividerDotted()`） | ant | `Box` + `BorderWidth` | 低 | 实线可直接用原生 `ui.Divider` |
 | Tree | `ant.Tree` | ant | `ui.Tree` + `TreeItem` 递归 | 中 | 声明式节点 + 展开状态 + `TreeOnSelect` |
@@ -94,11 +94,11 @@ Carousel/QRCode/Cascader/TreeSelect）均已在 `ant/` 落地，并配有
 ## 四、缺口控件统一开发规范
 
 1. **位置**：与原生控件同族的与对应控件同文件（如 Pagination、Steps、Alert）；跨多个原语的复杂组合各自一个文件（如 Tree、Upload、Transfer），都在 `ant/` 下。
-2. **签名**：函数式选项 + 贴近原生，例如 `ant.Pagination(c, &page, total, ant.PaginationOnChange(fn))`、`ant.Cascader(c, &path, nodes, ant.OnChange(fn))`。
+2. **签名**：函数式选项 + 贴近原生，v2 例如 `ant.Pagination(page, total, ant.PaginationOnChange(fn))`、`ant.Cascader(path, nodes, ant.OnChange(fn))`（状态首参为 `*ui.Signal[T]`；v1.x 为 `(c, &state, …)` 指针）。
 3. **主题**：与换肤控件共用同一套 Token，禁止硬编码颜色；`internal/check` 会扫描 `ant/` 的非测试代码。
 4. **密度**：必须同时支持标准/紧凑（间距走 `t.Space` / `t.Rem`，见 [05](05-compact-density.md)）。
 5. **无障碍**：基于 Base 的实现天然带键盘与朗读；纯组合控件需补 `Role` / `Label`。
-6. **示例与回归**：在 `samples/<分类>/` 写可编译示例并注册到 `gallery/main.go`，跑 Gallery 截图基线（见 [07](07-samples-gallery.md)）。
+6. **示例与回归**：在 `samples/<分类>/` 写可编译示例，并在 `samples/alldemos` 注册（通用分组加 `Common()`；桌面专用放 `samples/native`），跑 Gallery 截图基线（见 [07](07-samples-gallery.md)）。
 
 ## 五、实现顺序（更新）
 
@@ -112,6 +112,6 @@ Carousel/QRCode/Cascader/TreeSelect）均已在 `ant/` 落地，并配有
 缺口清单已全部完成；SplitButton 由 ant.Dropdown 覆盖（见 §三）
 ```
 
-每完成一个控件，同步在 `samples/` 添加示例、在 `gallery/main.go` 注册，并生成/更新截图基线。
+每完成一个控件，同步在 `samples/` 添加示例、在 `samples/alldemos` 注册，并生成/更新截图基线。
 可用 `go run ./tools/visualcheck -group 数据展示 -theme light` 把某个示例分组的
 每个示例渲染成 PNG（`ui.NewTester` 无窗口渲染），人工核对效果。

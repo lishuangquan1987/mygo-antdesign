@@ -3,7 +3,7 @@
 > 两个清单：**① MyGo 原生控件**（换肤/包装改造）、**② antd 有而 MyGo 没有的缺口控件**（自建）。
 > 完成改造的打勾（`[x]`）。打勾标准：有实现 + 单元测试 + `samples/` 示例 + 截图基线（或属于 🧱 无需包装的底座/布局原语，已作出结论）。
 >
-> 核对基线：MyGo **v1.0.0-beta.13**（v2 主线 `go.mod` 锁定）、本库 v2 主线，核对日期 2026-12-17（v1.x 新增控件见 §1.6）。
+> 核对基线：MyGo **v1.0.0-beta.13**（v2 主线 `go.mod` 锁定）、本库 v2 主线，核对日期 2026-12-17（MyGo v1.0 新增控件见 §1.6）。
 > 详细说明见 [02 映射表 §九](02-widget-mapping.md) 与 [03 缺口控件](03-gap-widgets.md)。
 
 ## 一、MyGo 原生控件清单（换肤/包装改造）
@@ -11,7 +11,7 @@
 ### 1.1 通用与基础
 
 - [x] `ui.Button` → `ant.Button`（五型 × danger × 三档尺寸 × Loading/Block）
-- [x] `ui.PrimaryButton` → `ant.Button(c, label, ant.Primary())`
+- [x] `ui.PrimaryButton` → `ant.Button(label, ant.Primary())`
 - [x] `ui.Text` / `ui.Textf` → `ant.Title` / `Paragraph` / `Code` / `TextMuted`
 - [x] `ui.RichText` → `ant.RichText`
 - [x] `ui.Icon` → `ant.Icon`（44 个 antd 图标）/ `ant.SVGIcon`（预解析 `*ui.SVG`）
@@ -21,9 +21,9 @@
 - [x] `ui.Scroll` / `ui.ScrollBoth` / `ui.ScrollHorizontal` → `ant.Scroll` / `ScrollBoth` / `ScrollHorizontal`
 - [x] `ui.Split` / `ui.SplitPercent` / `ui.SplitVertical` / `ui.SplitVerticalPercent` → `ant.Split*` 系列
 - [x] `ui.Toolbar` → `ant.Toolbar`
-- [x] `ui.Breadcrumbs` → `ant.Breadcrumbs(c, []BreadcrumbItem, opts...)`（纯文字项 `ant.Breadcrumb`）
+- [x] `ui.Breadcrumbs` → `ant.Breadcrumbs([]BreadcrumbItem, opts...)`（纯文字项 `ant.Breadcrumb`）
 - [x] `ui.MenuButton` / `ui.PopoverMenuButton` → `ant.Dropdown` / `ant.DropdownButtonStyle`
-- [x] `ui.SplitButton` / `ui.PrimarySplitButton` → `ant.Dropdown(c, label, items, ant.DropdownButtonStyle(ant.Primary()))`
+- [x] `ui.SplitButton` / `ui.PrimarySplitButton` → `ant.Dropdown(label, items, ant.DropdownButtonStyle(ant.Primary()))`
 - [x] `ui.BackButton` / `ui.ForwardButton` → `ant.BackButton` / `ForwardButton`
 - [x] `ui.AlertDialog` → `ant.Modal` / `ant.Confirm`
 - [x] `ui.FindBar` → `ant.FindBar`
@@ -49,7 +49,7 @@
 - [x] `ui.RadioGroup` → `ant.RadioGroup` / `ant.Radio[T]`
 - [x] `ui.Switch` → `ant.Switch` / `SwitchWithLabel`（自绘 44×22）
 - [x] `ui.Slider` → `ant.Slider`
-- [x] `ui.StepSlider` → `ant.Slider(c, &v, ant.NumberRange(lo, hi), ant.NumberStep(n), ant.SliderMarks(…))`（区间默认 0–100，由 NumberRange / NumberStep / SliderMarks 组合）
+- [x] `ui.StepSlider` → `ant.Slider(v, ant.NumberRange(lo, hi), ant.NumberStep(n), ant.SliderMarks(…))`（区间默认 0–100，由 NumberRange / NumberStep / SliderMarks 组合）
 - [x] `ui.RangeSlider` → `ant.RangeSlider`
 - [x] `ui.Stepper` → 不包装（与 `ant.NumberInput` 重复，1.0 定稿删除）
 - [x] `ui.Rating` → `ant.Rating`
@@ -69,7 +69,7 @@
 - [x] `ui.List` → `ant.List`
 - [x] `ui.Tree` / `ui.TreeItem` → `ant.Tree`
 - [x] `ui.GridView` → `ant.GridView`
-- [x] `ui.Avatar` → `ant.Avatar(c, name, opts...)`
+- [x] `ui.Avatar` → `ant.Avatar(name, opts...)`
 - [x] `ui.Badge` → `ant.Badge` / `BadgeDot`（计数骑角为自建）
 - [x] `ui.Progress` → `ant.Progress` + `ProgressCircle`
 - [x] `ui.Meter` → `ant.Meter`

@@ -2,7 +2,7 @@
 
 > 对应需求 6：在 Ant Design 标准间距之外，再加一套紧凑风格（padding/margin 调小），用于有限空间显示更多内容——上位机、写代码 IDE、VS2026 等。
 >
-> 核对基线：MyGo v0.10.0、本库当前实现（含 v0.2 未发版改动）。
+> 核对基线：MyGo **v1.0.0-beta.13**（v2 主线 `go.mod` 锁定）、Go **1.27.3**、本库 v2 主线（`v2.0.0-rc.1`），核对日期 2026-12-17；v1.x 线仍基于 MyGo **v0.11.1**（见 `release/v1`）。
 
 ## 目标
 
@@ -93,7 +93,7 @@ ant.Apply(ant.Light(ant.WithDensity(ant.Compact)))
 
 - [x] 标准与紧凑两档下，全部已实现控件切换密度后外观变化（Gallery 控制条可切换）。
 - [x] 紧凑档无低于 12px 的文本（`internal/check` 拦截 `FontSize(Rem(…, <1))`；Gallery 全部页面的无障碍树实测字号 ≥ 12px）。
-- [x] 亮/暗 × 标准/紧凑 3 种组合的 Gallery 截图基线通过（`samples/testdata/golden/`）。
+- [x] 亮/暗 × 标准/紧凑 4 种组合的 Gallery / 逐示例截图基线通过（`samples/testdata/golden/`）。
 - [ ] 表格、树、弹层、表单在紧凑档下逐控件人工核对（当前只有 Gallery 级基线，缺逐控件截图）。
-- [ ] 运行时切换密度无闪烁、无需重启（即时模式已满足，仍缺自动化断言）。
+- [ ] 运行时切换密度无闪烁、无需重启（v2 通过 `ant.Apply` + 重建根视图实现，Gallery 已使用，仍缺自动化断言）。
 - [ ] IDE 风格示例应用（侧栏 / 标签页 / 窄滚动条）落地（E3 任务，未开始）。

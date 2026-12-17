@@ -19,7 +19,7 @@
 >
 > | Line | Go import | MyGo requirement | Status |
 > | --- | --- | --- | --- |
-> | **v1.x** | `github.com/lishuangquan1987/mygo-antdesign/ant` | `github.com/egoist/mygo **v0.11.1**` (immediate mode: `func(c *ui.Context)`, `*T` bindings, `ui.Local`) | **Legacy maintenance** (v1.0.1); public API frozen; fixes via tag-only `v1.x.y` |
+> | **v1.x** | `github.com/lishuangquan1987/mygo-antdesign/ant` | `github.com/egoist/mygo **v0.11.1**` (immediate mode: `func(c *ui.Context)`, `*T` bindings, `ui.Local`) | **Legacy maintenance** (latest `v1.0.2`); public API frozen; fixes via tag-only `v1.x.y` |
 > | **v2.x** | `github.com/lishuangquan1987/mygo-antdesign/v2/ant` | `github.com/egoist/mygo **v1.x**` (retained mode + signals: `func()`, `*ui.Signal[T]`; currently v1.0.0-beta.13) | **Active release line** (`v2.0.0-rc.1` pre-release on `main`; final `v2.0.0` after MyGo 1.0 GA) |
 >
 > **Go module paths** follow Go's semantic import versioning: v2 or later carries a `/vN` suffix,
@@ -41,7 +41,7 @@
 > active release line: v2.x.** New GitHub Releases, the Pages site, Homebrew/Scoop manifests
 > and prebuilt binaries are published for v2.x only; the release workflow only runs for
 > `v2.*` tags, so any GitHub Release created for a v1 tag is a no-op. The existing
-> v1.0.0/v1.0.1 tags and the v1.0.0 GitHub Release stay as historical v1 records.
+> v1.0.0/v1.0.1/v1.0.2 tags and the v1.0.0 GitHub Release stay as historical v1 records.
 >
 > **Online previews:** <https://lishuangquan1987.github.io/mygo-antdesign/> is always the
 > active v2 build; the frozen v1 legacy preview is archived at
@@ -52,15 +52,15 @@
 > v1 bug fix is needed:
 >
 > 1. Commit the fix and CHANGELOG update on `release/v1`, run its tests, then push a new
->    **git tag `v1.x.y`** (e.g. `v1.0.2`): `git tag v1.0.2 && git push origin release/v1 v1.0.2`.
+>    **git tag `v1.x.y`** (e.g. `v1.0.3`): `git tag v1.0.3 && git push origin release/v1 v1.0.3`.
 > 2. **Do not create a GitHub Release for the v1 tag.** Go modules resolve versions from git
 >    tags, not GitHub Releases, so Go users still get the fix:
 >    `go get github.com/lishuangquan1987/mygo-antdesign/ant@latest` selects the newest
 >    v1.x.y tag (v2 tags belong to the separate `/v2` module path and never interfere), or
->    pin it with `go get github.com/lishuangquan1987/mygo-antdesign/ant@v1.0.2`.
+>    pin it with a specific `v1.x.y` tag (currently `v1.0.2`).
 > 3. Bug fixes that exist only as commits on `release/v1` **without a tag** are not picked up
->    by `@latest`. Projects pinned to `v1.0.1` stay pinned until they explicitly upgrade with
->    `go get ...@latest` or `@v1.0.2`. If Go proxy briefly returns an older `@latest`, request
+>    by `@latest`. Projects pinned to an older tag stay pinned until they explicitly upgrade
+>    with `go get ...@latest` or a newer `v1.x.y` tag. If Go proxy briefly returns an older `@latest`, request
 >    the exact tag or use `GOPROXY=https://proxy.golang.org,direct`.
 >
 > As a hard guard, the release workflow only runs on `v2.*` tags and skips every job for any
@@ -71,12 +71,12 @@
 ### Using v1.x (MyGo v0.11.1, immediate mode)
 
 ```bash
-go get github.com/lishuangquan1987/mygo-antdesign/ant@v1.0.1
+go get github.com/lishuangquan1987/mygo-antdesign/ant@v1.0.2
 ```
 
-`go.mod` of your app keeps `github.com/egoist/mygo v0.11.1`. The API is the one documented
-throughout the rest of this README (except the v2 notes): every widget takes `c *ui.Context`,
-state is a pointer, and the view runs on every frame.
+`go.mod` of your app keeps `github.com/egoist/mygo v0.11.1`. The v1.x API is frozen (its full
+documentation lives in the `release/v1` branch README and v1 changelog): every widget takes
+`c *ui.Context`, state is a pointer, and the view runs on every frame.
 
 ```go
 import (
@@ -142,11 +142,9 @@ complete signature list and known differences. **v2 is currently a pre-release
 
 ---
 
----
-
 ## Highlights
 
-- **Version alignment.** **v1.0 is built on MyGo v0.11.1** (pinned in `go.mod`, per [ADR 0003](docs/decisions/0003-v1-freezes-on-mygo-v0.11.1.md)) with visual and interaction specs following **Ant Design v6.7.2**; **v2.0 targets MyGo v1.0** (currently `v1.0.0-beta.13`, upgraded to the final v1.0 release and re-run through the full regression suite before tagging v2.0.0).
+- **Version alignment.** **v2.x targets MyGo v1.x** (currently `v1.0.0-beta.13`, upgraded to the final v1.0 release and re-run through the full regression suite before tagging v2.0.0); the frozen legacy **v1.x** line stays on MyGo v0.11.1 (see [ADR 0003](docs/decisions/0003-v1-freezes-on-mygo-v0.11.1.md) and [ADR 0004](docs/decisions/0004-v2-dual-track-mygo-1.md)). Both lines follow **Ant Design v6.7.2**.
 - **One import.** Everything lives in `ant`: widgets, theming, gap widgets, and icons. No alias, no multi-package setup.
 - **Ant Design v6.7.2 parity.** Widget visuals, sizes and interaction states follow antd v6.7.2; every control is tracked in the [parity audit](docs/design/11-antd-audit.md).
 - **Token-driven visuals.** Colors, radii, spacing, type scale, focus ring and disabled states come from a single design-token source — never hard-coded per widget (`go run ./internal/check` enforces this in CI).
@@ -162,7 +160,7 @@ complete signature list and known differences. **v2 is currently a pre-release
 
 ![Gallery overview: sidebar with every control page, theme toolbar, control cards grouped by category](docs/images/home.png)
 
-*Component overview: the sidebar lists all 100 control pages by category; the toolbar switches light/dark, size and brand color; cards follow antd's component gallery, with a `MyGo` badge on controls antd does not have.*
+*Component overview: the sidebar lists all 105 control pages by category; the toolbar switches light/dark, size and brand color; cards follow antd's component gallery, with a `MyGo` badge on controls antd does not have.*
 
 ![Gallery control page (Button): sidebar, live preview and syntax-highlighted example code](docs/images/gallery.png)
 
@@ -205,7 +203,7 @@ import (
 )
 ```
 
-Requires **Go 1.27.3+** and **MyGo v1.x** (currently `github.com/egoist/mygo v1.0.0-beta.13`; bump to `v1.0.0` when published) plus a desktop session for the app itself. Pin a tag for reproducible builds. If your app is still on MyGo **v0.11.1**, use the v1.x line instead: `go get github.com/lishuangquan1987/mygo-antdesign/ant@v1.0.1` (see *Using v1.x* above). The two lines cannot be mixed in one binary.
+Requires **Go 1.27.3+** and **MyGo v1.x** (currently `github.com/egoist/mygo v1.0.0-beta.13`; bump to `v1.0.0` when published) plus a desktop session for the app itself. Pin a tag for reproducible builds. If your app is still on MyGo **v0.11.1**, use the v1.x line instead: `go get github.com/lishuangquan1987/mygo-antdesign/ant@v1.0.2` (see *Using v1.x* above). The two lines cannot be mixed in one binary.
 
 | Capability | v2 Example |
 | --- | --- |
@@ -214,7 +212,7 @@ Requires **Go 1.27.3+** and **MyGo v1.x** (currently `github.com/egoist/mygo v1.
 | Gap widgets | `ant.Tree(nodes, ant.TreeDefaultExpand())`, `ant.Upload(files, ant.UploadMultiple())` |
 | Icons | `ant.Icon(ant.Close, ant.IconSizeDIP(t.Space(2.5)), ant.IconColor(t.TextMuted))` |
 
-> v1.x equivalents take `c *ui.Context` as the first argument and bind state with pointers (`&name`, `&files`); they are frozen on MyGo v0.11.1 and documented in the v1 release line. Everything else in this README (covered below) uses the current v2 API unless marked otherwise.
+> v1.x equivalents take `c *ui.Context` as the first argument and bind state with pointers (`&name`, `&files`); they are frozen on MyGo v0.11.1 and documented in the v1 release line. Everything from *Quick start* onward uses the current v2 API unless marked otherwise.
 
 > Widgets, theming, gap widgets and icons all live in the one `ant` package (files are grouped by role). Names that would collide are resolved explicitly: icon constants sharing a widget name gain an `Icon` prefix (`ant.IconCalendar`, `ant.IconUpload`), and the old `widgets.Icon` (which takes `*ui.SVG`) is exposed as `ant.SVGIcon`.
 
@@ -332,7 +330,7 @@ The Gallery (`gallery/`) is a desktop app that renders every example live next t
 | Prebuilt binaries | [Releases](https://github.com/lishuangquan1987/mygo-antdesign/releases) — 5 platforms, `SHA256SUMS`, SLSA provenance |
 | Package managers | `brew install lishuangquan1987/tap/mygo-ant-design-gallery` / `scoop bucket add mygo …` |
 
-The wasm build excludes desktop-only (`native`) examples to keep the first load small; their screenshots and code stay available on the static docs site.
+The wasm build excludes desktop-only (`native`) examples to keep the first load small (86 widget pages / 337 examples vs **105 / 361** on desktop); their screenshots and code stay available on the static docs site.
 
 ## Project layout
 
@@ -367,7 +365,7 @@ Screenshot baselines are generated on Windows and compared byte-exactly there; o
 ## Versioning and stability
 
 - **Version alignment:** **v1.x targets MyGo v0.11.1** (immediate-mode `ui` engine, module path without `/vN`; `release/v1` maintenance line) and **v2.x targets MyGo v1.x** (retained mode + signals, module path `.../v2`; `main` release line, currently `v2.0.0-rc.1` on MyGo `v1.0.0-beta.13`); both align visuals/interaction specs with **Ant Design v6.7.2** — see [ADR 0003](docs/decisions/0003-v1-freezes-on-mygo-v0.11.1.md) and [ADR 0004](docs/decisions/0004-v2-dual-track-mygo-1.md).
-- Since **v1.0** the public API of `ant` is **frozen** and follows semantic versioning: additions only, no removals, no signature or behavior changes; deprecated symbols keep a `Deprecated:` note for at least two minor releases, and breaking changes happen only in a major version. The export surface is guarded by the `api/ant.txt` baseline and apidiff (`make api-check` in CI). The 0.x → 1.0 renames and migration notes are in [docs/design/08](docs/design/08-migration.md) §6.
+- **v1.x** (`release/v1`) has had its public API **frozen** since v1.0 and follows semantic versioning: additions only, no removals, no signature or behavior changes; deprecated symbols keep a `Deprecated:` note for at least two minor releases. **v2.x** is currently pre-release (`v2.0.0-rc.1`); signatures may still change before `v2.0.0`, and both lines' export surfaces are guarded by `api/ant.txt` + apidiff (`make api-check` in CI). The 0.x → 1.0 renames are in [docs/design/08](docs/design/08-migration.md) §6 (v1 archive); v2 migration is tracked in [docs/design/15](docs/design/15-v2-migration.md).
 - Patch releases do not change public API. `internal/` is not covered by any compatibility promise.
 - Archival decisions are recorded as ADRs in [docs/decisions](docs/decisions/).
 
@@ -379,7 +377,7 @@ Contributions are welcome. Start with a [`good first issue`](https://github.com/
 
 | Document | Contents |
 | --- | --- |
-| [docs/design/01–14](docs/design/) | Feasibility, widget mapping, gap widgets, theming, density, plan, samples, migration, antd parity, checklist, antd audit, API usability notes, MyGo alignment audit, 1.0 API review |
+| [docs/design](docs/design/) | Design docs 01–15: feasibility, widget mapping, gap widgets, theming, density, plan, samples, antd parity, checklist, audit ledgers, API reviews, and [v2 migration](docs/design/15-v2-migration.md) (v1.0-era records such as 08 and 12–14 are marked as v1 archive) |
 | [docs/guides/faq.md](docs/guides/faq.md) | Platform setup, fonts, Wayland, Gatekeeper, wasm requirements, state management |
 | [docs/tutorial](docs/tutorial/01-getting-started.md) | Build a themed window from scratch, step by step (compiled in CI) |
 | [docs/articles](docs/articles/ant-design-for-go.md) | “Why Go desktop apps need Ant Design” — long-form article |

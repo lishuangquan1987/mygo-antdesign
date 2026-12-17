@@ -11,7 +11,7 @@
 ## 映射图例
 
 - **换肤方式**
-  - `链式` — 直接在原生控件返回的 Element 上做样式调用
+  - `链式` — v0.x/v1 时期在原生控件返回的 Element 上做样式调用；MyGo v1.0 起原生控件改用 style 属性，此列仅记录 v1 时期的换肤方式
   - `Base` — 用对应的 `XxxBase` 重建外观（需要自定义内部结构）
   - `组合` — 用若干基础 Element / 控件拼装
   - `原生` — 不包装，直接使用 MyGo 控件，仅让主题色跟随
@@ -19,7 +19,7 @@
 
 ## 一、通用与基础
 
-| MyGo v0.10.0 控件 | Ant Design 对应 | 换肤方式 | 本库 API | 状态 | 要点 |
+| MyGo 原生控件 | Ant Design 对应 | 换肤方式 | 本库 API | 状态 | 要点 |
 | --- | --- | --- | --- | --- | --- |
 | `ui.Button` / `ui.PrimaryButton` | Button | `ButtonBase` | `ant.Button` | ✅ | 五型（default/primary/dashed/text/link）× danger × 三档尺寸 × Loading/Block/OnClick |
 | `ui.Text` / `ui.Textf` | Typography | 链式 | `ant.Title` / `Paragraph` / `Code` / `TextMuted` | ✅ | H1–H5、Secondary/Delete/Strong/Underline/Italic/Marked |
@@ -34,17 +34,17 @@
 | `ui.Link` | Typography.Link | 链式 | `ant.Link` | ✅ | 主色文字；1.0 起构造函数与原生同名 `Link`，链接按钮变体为 `ButtonLink()` |
 | `ui.Toolbar` | Space（紧凑工具条） | 链式 | `ant.Toolbar` | ✅ | 保留 MyGo 溢出/键盘逻辑，套主题面与间距 |
 | `ui.Toggle` / `ui.ToggleGroup` | Radio.Button / Segmented | 链式 | `ant.Toggle` / `ToggleGroup` | ✅ | 保持按下的按钮 |
-| `ui.SplitButton` / `ui.PrimarySplitButton` | Dropdown.Button | 链式 | `ant.Dropdown(c, label, items, ant.DropdownButtonStyle(ant.Primary()))` | ✅ | 统一走声明式 Dropdown；`ui.SplitButton` 直接用 MyGo 原生 |
+| `ui.SplitButton` / `ui.PrimarySplitButton` | Dropdown.Button | 链式 | `ant.Dropdown(label, items, ant.DropdownButtonStyle(ant.Primary()))` | ✅ | 统一走声明式 Dropdown；`ui.SplitButton` 直接用 MyGo 原生 |
 | `ui.PopoverMenuButton` | Dropdown | 链式 | `ant.Dropdown` | ✅ | 统一走声明式 Dropdown |
 
 ## 二、数据录入
 
-| MyGo v0.10.0 控件 | Ant Design 对应 | 换肤方式 | 本库 API | 状态 | 要点 |
+| MyGo 原生控件 | Ant Design 对应 | 换肤方式 | 本库 API | 状态 | 要点 |
 | --- | --- | --- | --- | --- | --- |
 | `ui.TextInput` / `ui.TextArea` | Input / Input.TextArea | `TextInputBase` | `ant.TextInput` / `TextArea` | ✅ | 描边 `t.Border`、聚焦环 `t.Focus`、占位符 `t.TextMuted`、前后缀、密码、字数 |
 | `ui.TextInput` + 搜索图标 | Input.Search | 组合 | `ant.SearchInput` | ✅ | 回车提交，`OnSubmit` 回调 |
-| `ui.NumberInput` | InputNumber | 组合 | `ant.NumberInput` | ✅ | 收 `*float64` + 范围 + 步进 |
-| `ui.DecimalInput` | InputNumber（金额） | 组合 | `ant.DecimalInput` | ✅ | 收 `*string`，金额/精度场景不被浮点舍入 |
+| `ui.NumberInput` | InputNumber | 组合 | `ant.NumberInput` | ✅ | 绑定 `*ui.Signal[float64]` + 范围 + 步进 |
+| `ui.DecimalInput` | InputNumber（金额） | 组合 | `ant.DecimalInput` | ✅ | 绑定 `*ui.Signal[string]`，金额/精度场景不被浮点舍入 |
 | `ui.SearchField` | Input.Search | — | — | ❌ 已删除 | 与 `ant.SearchInput` 重复（1.0 定稿：一个概念只留一个入口，用 `SearchInput`；原生 SearchField 直接用 `ui.SearchField`） |
 | `ui.Select` | Select | 链式 | `ant.Select` | ✅ | 高度/字号/圆角对齐 antd |
 | `ui.Combobox` | Select（showSearch） | 链式 | `ant.Combobox` | ✅ | 输入过滤 + 候选 |
@@ -58,7 +58,7 @@
 | `ui.Rating` | Rate | 链式 | `ant.Rating` | ✅ | 选中色 `t.Warning`（antd 星色） |
 | `ui.ColorWell` / `ui.ColorPicker` | ColorPicker | 链式 | `ant.ColorPicker` / `ColorPanel` | ✅ | 色块展开面板 / 常驻面板（`ui.ColorWell` 场景同样用 `ant.ColorPicker`） |
 | `ui.Calendar` | Calendar | 组合 | `ant.Calendar` | ✅ | 月历浏览/选择；`ant.DateInput` 覆盖字段场景 |
-| `ui.DateInput` | DatePicker | 组合 | `ant.DateInput` | ✅ | `*time.Time` 受控 |
+| `ui.DateInput` | DatePicker | 组合 | `ant.DateInput` | ✅ | 绑定 `*ui.Signal[time.Time]` |
 | `ui.TimeInput` | TimePicker | 组合 | `ant.TimeInput` | ✅ | 分段输入，12/24h 随区域 |
 | `ui.Form` / `Field` / `Fieldset` | Form | 链式 | `ant.Form` / `FormItem` / `FormGroup` | ✅ | 标签对齐、必填标记、帮助/错误文字 |
 | `ui.TokenField` | Select（tags）/ Mentions 近似 | 组合 | `ant.TokenField` | ✅ | 标签输入 + 候选建议 |
@@ -68,14 +68,14 @@
 
 ## 三、数据展示
 
-| MyGo v0.10.0 控件 | Ant Design 对应 | 换肤方式 | 本库 API | 状态 | 要点 |
+| MyGo 原生控件 | Ant Design 对应 | 换肤方式 | 本库 API | 状态 | 要点 |
 | --- | --- | --- | --- | --- | --- |
 | `ui.Table` | Table | 链式 | `ant.Table` | ✅ | 列定义、表头排序（数字列按数值、其余按字符串）、行多选 |
 | `ui.List` | List（虚拟列表） | 链式 | `ant.List` | ✅ | 虚拟滚动 + 行分隔线 + 选中/多选 |
 | `ui.Tree` / `TreeItem` | Tree | 链式/组合 | `ant.Tree` | ✅ | 声明式节点树 + 展开状态 |
 | `ui.Outline` / `OutlineTable` | Tree / Anchor（近似） | 原生 | — | — | 高级原生用法，不包装；ant.Anchor 覆盖目录场景 |
 | `ui.GridView` | List（grid）/ Image.Preview | 链式 | `ant.GridView` | ✅ | 等宽网格 + 虚拟滚动，间距随主题 |
-| `ui.Avatar` | Avatar | 组合 | `ant.Avatar(c, name, opts...)` | ✅ | 圆形/方形、三档尺寸、`AvatarImage(img)` 可选图片 |
+| `ui.Avatar` | Avatar | 组合 | `ant.Avatar(name, opts...)` | ✅ | 圆形/方形、三档尺寸、`AvatarImage(img)` 可选图片 |
 | `ui.Badge` | Badge（计数/红点） | 组合 | `ant.Badge` / `BadgeDot` | ✅ | ⚠️ 原生 `ui.Badge` 是文本胶囊；计数与右上角骑角是自建（`ui.Overlay` + `AttachTo`） |
 | `ui.Progress` | Progress（线形） | 链式 | `ant.Progress` + `ProgressCircle` | ✅ | 百分比文字可隐藏；环形/仪表盘为 antd 补充 |
 | `ui.Meter` | Progress（仪表/电平） | 链式 | `ant.Meter` | ✅ | 按阈值变色（`ui.MeterLevels`） |
@@ -96,7 +96,7 @@
 
 ## 四、反馈与浮层
 
-| MyGo v0.10.0 控件 | Ant Design 对应 | 换肤方式 | 本库 API | 状态 | 要点 |
+| MyGo 原生控件 | Ant Design 对应 | 换肤方式 | 本库 API | 状态 | 要点 |
 | --- | --- | --- | --- | --- | --- |
 | `ui.Modal` | Modal | `DialogBase` | `ant.Modal` | ✅ | 遮罩、居中卡片、页脚按钮顺序 |
 | `ui.AlertDialog` | Modal.confirm / Popconfirm | `DialogBase` | `ant.Confirm` | ✅ | 返回被点按钮下标；`Confirm` 无返回值，只回调 `onOk` |
@@ -129,21 +129,24 @@
 所有换肤控件遵循同一模板（以 Button 为例，与 `ant/button.go` 一致）：
 
 ```go
-// 真实实现的结构示意：状态色集中在 internal.ButtonColors，
-// 颜色/间距全部来自 c.Theme()。
-func Button(c *ui.Context, label string, opts ...ButtonOption) ui.Element {
-	cfg := applyButton(opts)
-	t := c.Theme()                       // 唯一颜色来源
-	p := internal.ButtonColors(t, cfg.typ, cfg.danger) // 状态集中映射
-	el := ui.ButtonBase(c)               // 复用交互底座（焦点/键盘/无障碍）
-	el.Height(internal.ControlHeight(t, cfg.size)).
-		Padding(0, internal.ControlPaddingX(t, cfg.size)).
-		Radius(t.Radius).
-		Background(p.Bg).
-		Border(p.BorderWidth, p.Border).
-		TextColor(p.Fg)
-	// 内部监听 Hovered()/Pressed()/Disabled()，按 p 的 hover/pressed 槽位切换
-	_ = label
+// 真实实现的结构示意（v2）：状态色集中在 ant/variant.go 的映射函数，
+// 颜色/间距全部来自构建期读取的主题（v1.x 为接收 c *ui.Context + 链式样式）。
+func Button(label string, opts ...ControlOption) ui.Element {
+	cfg := &controlConfig{ /* 默认: outlined / default / middle */ }
+	applyOptions(cfg, opts)
+	t := ui.Current().Theme()                 // 唯一颜色与度量来源
+	p := buttonPalette2(t, variant, color, cfg.ghost) // 状态集中映射
+	el := ui.ButtonBase()                     // 复用交互底座（焦点/键盘/无障碍）
+	el.Style(
+		style.Height(internal.ControlHeight(t, cfg.size)),
+		style.Padding(0, internal.ButtonPaddingX(t, cfg.size)),
+		style.Radius(internal.ControlRadius(t, cfg.size)),
+		style.Background(p.Bg),
+		style.BorderWidth(p.BorderWidth),
+		style.BorderColor(p.Border),
+	)
+	// 交互态交给样式状态（s.Hover / s.Pressed / s.Disabled），不再轮询
+	el.Children(func() { /* 图标 + 文本 label */ })
 	return el
 }
 ```
@@ -153,7 +156,7 @@ func Button(c *ui.Context, label string, opts ...ButtonOption) ui.Element {
 1. **禁止字面颜色**：所有颜色经 `t` 取，不写 `style.Hex("#...")`（`internal/check` 会失败）。
 2. **禁止字面间距**：所有 `Padding` / `Gap` / `Margin` / `Size` / `Width` / `Height` 经 `t.Space(n)` / `t.Rem(n)`（0 与 1px 描边豁免）。
 3. **状态集中映射**：hover / pressed / disabled 在 `ant/variant.go` 统一派生，不在每个控件里各写分支。
-4. **签名贴近原生**：`ant.Button(c, "保存", ant.Primary())`，降低迁移成本；有状态值仍用 `*T`。
+4. **签名贴近原生**：`ant.Button("保存", ant.Primary())`，降低迁移成本；有状态值用 `*ui.Signal[T]` / `*ui.Set[K]`（v1.x 才是 `ant.Button(c, "保存", …)` + `*T`）。
 
 ## 七、覆盖度小结（2026-11-27 快照）
 
@@ -172,7 +175,7 @@ func Button(c *ui.Context, label string, opts ...ButtonOption) ui.Element {
 
 ## 八、勘误表（早期文档 → 正确 API）
 
-| 早期写法 | 正确写法（MyGo v0.10.0） | 说明 |
+| 早期写法 | 正确写法（当前 v2 口径） | 说明 |
 | --- | --- | --- |
 | `ui.Dialog` | `ui.Modal` / `ui.DialogBase` | 对话框原语叫 Modal |
 | `ui.Input` | `ui.TextInput` | 单行输入 |
@@ -194,16 +197,17 @@ func Button(c *ui.Context, label string, opts ...ButtonOption) ui.Element {
 | `ui.Keyboard` | `ui.Key` / `ui.KeyCode` / `ui.Modifiers` | 键盘类型 |
 | `ui.Accessibility` | `ui.AccessInfo` / `ui.Role` / `el.Label(...)` | 无障碍 API |
 | `ant.Pagination` | `ant.Pagination` | 实现于 ant/nav.go |
-| `ant.Radio[T]` | `ant.Radio(c, *T, value, label, opts...)` | 泛型包装已实现（此前误记为未暴露） |
+| `ant.Radio[T]` | `ant.Radio(v, value, label, opts...)`（`v` 为 `*ui.Signal[T]`） | 泛型包装已实现（此前误记为未暴露） |
 
-## 九、全量覆盖审计（MyGo v0.10.0 · `package ui`）
+## 九、全量覆盖审计（MyGo v1.0.0-beta.13 · `package ui`）
 
 > 起因：review 发现「文档只覆盖常用控件，MyGo `package ui` 实际导出 111 个控件构造函数（含 Base 底座与布局原语），存在遗漏」。
+> 本节最初按 MyGo v0.10.0 建立，已随 v1.0 复核补充，当前基线为 MyGo **v1.0.0-beta.13**（v2 主线）；表中的本库入口均为 **v2 签名**（`c *ui.Context` / `*T` 指针属于 v1.x，见 `release/v1`）。
 > 本节以 `go doc`/源码导出名为准逐项核对，作为后续开发的**唯一覆盖清单**；新增/修改控件时必须同步本表状态。
 
 ### 9.1 命名约定（本项目强制）
 
-1. **同类型控件以 MyGo 原生命名为准，只保留一个入口（1.0 冻结公约，见 AGENTS.md 2.3）**：`ui.TextInput` → `ant.TextInput(c, &v, opts...)`、`ui.Breadcrumbs` → `ant.Breadcrumbs(c, []BreadcrumbItem, opts...)`、`ui.Rating` → `ant.Rating(c, &n, max)`、`ui.Spinner` → `ant.Spinner(c)`、`ui.DateInput` / `ui.TimeInput` → `ant.DateInput` / `ant.TimeInput`、`ui.Split*` → `ant.Split*`、`ui.Link` → `ant.Link(c, label, url)`、`ui.Autocomplete` → `ant.Autocomplete`、`ui.CheckboxState` → `ant.CheckboxState`、`ui.Fieldset` → `ant.Fieldset`。可选数据 / 行为降为 Option（原生无 Option）。原生无对应、仅 antd 有的控件沿用 antd 命名：`ui.Avatar` → `ant.Avatar`、`ui.NumberInput` → `ant.NumberInput`、`ui.Progress` → `ant.Progress`、`ui.RangeSlider` → `ant.RangeSlider`。
+1. **同类型控件以 MyGo 原生命名为准，只保留一个入口（1.0 冻结公约，见 AGENTS.md 2.3）**：`ui.TextInput` → `ant.TextInput(v, opts...)`、`ui.Breadcrumbs` → `ant.Breadcrumbs([]BreadcrumbItem, opts...)`、`ui.Rating` → `ant.Rating(v, ant.RatingMax(max))`、`ui.Spinner` → `ant.Spinner()`、`ui.DateInput` / `ui.TimeInput` → `ant.DateInput` / `ant.TimeInput`、`ui.Split*` → `ant.Split*`、`ui.Link` → `ant.Link(label, url)`、`ui.Autocomplete` → `ant.Autocomplete`、`ui.CheckboxState` → `ant.CheckboxState`、`ui.Fieldset` → `ant.Fieldset`。可选数据 / 行为降为 Option（原生无 Option）。原生无对应、仅 antd 有的控件沿用 antd 命名：`ui.Avatar` → `ant.Avatar`、`ui.NumberInput` → `ant.NumberInput`、`ui.Progress` → `ant.Progress`、`ui.RangeSlider` → `ant.RangeSlider`。
 2. **不保留兼容别名**：1.0 定稿移除了 0.x 的 antd 命名入口——`Input` / `InputOption`、`DatePicker` / `TimePicker`、`Rate`、`Spin*`、`Hyperlink`、`AutoComplete`、`CheckboxIndeterminate`、`FormGroup`、`Breadcrumb*`、`Splitter*`、`SidebarItemWithIcon`、`DashedVerticalDivider` / `DottedVerticalDivider`、`MessageTypeTyped`、`Affix(c, top, fn)` 旧签名、`Tour` 的 `current` 位置参数、`Markdown` 的 `*MarkdownOptions` 参数（完整对照见 `08-migration.md` §6）；更早（0.7 起）移除的 MyGo 旧别名：`TabsItems`、`StepsItems`、`AvatarEl` / `AvatarStyled`、`NumberInputV`、`ProgressLine`、`PrimaryButton`、`CheckboxAll`、`RangeSliderDouble`、`ImageEl`、`ColorWell`、`MenuButton` / `PopoverMenuButton`、`AlertDialog`、`ToggleBase`、`SplitButton` / `PrimarySplitButton`、`StepSlider`；纯文字项用便捷构造 `ant.Tab("…")` / `ant.Step("…")` / `ant.Breadcrumb("…")`，分裂按钮用 `Dropdown` + `DropdownButtonStyle`，带刻度滑块用 `Slider` + `NumberStep` / `SliderMarks`。
 3. 仅 antd 有、MyGo 没有的缺口控件（`Tabs` 以外的 `Collapse`、`Carousel`、`QRCode`、`Transfer`…）保持 antd 命名（见 `ant/`）。
 4. `XxxBase` 是「无外观底座」，本项目一般不重复包装；需要自绘时直接使用 `ui.XxxBase` 并套主题（见 🧱 行）。
@@ -217,20 +221,20 @@ func Button(c *ui.Context, label string, opts ...ButtonOption) ui.Element {
 | MyGo 构造函数 | 本库入口 | 状态 | 说明 |
 | --- | --- | --- | --- |
 | `Button` | `ant.Button` | ✅ | 五型 × danger × 三档尺寸 |
-| `PrimaryButton` | `ant.Button(c, label, ant.Primary())` | ✅ | 无独立入口，等价 Primary() 选项 |
+| `PrimaryButton` | `ant.Button(…, ant.Primary())` | ✅ | 无独立入口，等价 Primary() 选项 |
 | `Text` / `Textf` | `ant.Title` / `Paragraph` / `Code` / `TextMuted` | ✅ | 排版族 |
 | `RichText` | `ant.RichText` | ✅ | 本轮补齐，统一字号/正文色 |
 | `Icon` | `ant.Icon` / `ant.SVGIcon` | ✅ | 44 个 antd 图标常量；预解析 `*ui.SVG` 走 `ant.SVGIcon` |
-| `Link` | `ant.Link(c, label, url)` | ✅ | 1.0 起与原生同名；链接按钮变体改 `ButtonLink()` |
+| `Link` | `ant.Link(label, url)` | ✅ | 1.0 起与原生同名；链接按钮变体改 `ButtonLink()` |
 | `Divider` | `ant.Divider` / `VerticalDivider` | ✅ | 含虚线/带文字变体 |
 | `Row` / `Column` / `Grid` / `Box` / `Spacer` | `ant.Space` / `Flex` / `Grid` | ✅ | 布局原语，按 antd 语义包装 |
 | `Scroll` / `ScrollBoth` / `ScrollHorizontal` | `ant.Scroll` / `ScrollBoth` / `ScrollHorizontal` | ✅ | 本轮补齐，直接透传 |
 | `Split` / `SplitPercent` / `SplitVertical` / `SplitVerticalPercent` | `ant.Split` / `ant.SplitPercent` / `ant.SplitVertical` / `ant.SplitVerticalPercent` | ✅ | 1.0 起与原生同名（原 `Splitter*`） |
 | `Toolbar` | `ant.Toolbar` | ✅ | 本轮补齐：主题面 + 间距 |
 | `Overlay` / `Themed` | — | 🧱 | 渲染/主题底座 |
-| `Breadcrumbs` | `ant.Breadcrumbs(c, []BreadcrumbItem, opts...)` | ✅ | 纯文字项用 `ant.Breadcrumb("…")` |
+| `Breadcrumbs` | `ant.Breadcrumbs([]BreadcrumbItem, opts...)` | ✅ | 纯文字项用 `ant.Breadcrumb("…")` |
 | `MenuButton` / `PopoverMenuButton` | `ant.Dropdown` / `ant.DropdownButtonStyle` | ✅ | 统一走声明式 Dropdown，不再保留独立入口 |
-| `SplitButton` / `PrimarySplitButton` | `ant.Dropdown(c, label, items, ant.DropdownButtonStyle(...))` | ✅ | 统一走声明式 Dropdown（antd Dropdown.Button） |
+| `SplitButton` / `PrimarySplitButton` | `ant.Dropdown(label, items, ant.DropdownButtonStyle(...))` | ✅ | 统一走声明式 Dropdown（antd Dropdown.Button） |
 | `ContextMenuBase` / `MenuBase` / `PopoverBase` / `TooltipBase` / `DialogBase` | — | 🧱 | 自绘底座，直接用 `ui.*` + 主题 |
 | `BackButton` / `ForwardButton` | `ant.BackButton` / `ForwardButton` | ✅ | 本轮补齐，配合 `ui.Router` |
 | `AlertDialog` | `ant.Modal` / `ant.Confirm` | ✅ | 无独立入口，统一走 antd Modal |
@@ -244,7 +248,7 @@ func Button(c *ui.Context, label string, opts ...ButtonOption) ui.Element {
 | `TextInput` / `TextArea` | `ant.TextInput` / `TextArea` | ✅ | 自绘外框，聚焦环 1px 主色 + 2px 阴影 |
 | `TextInputBase` / `TextAreaBase` / `TextAreaBufferBase` / `TextInputBufferBase` | — | 🧱 | 无外观底座 |
 | `TextInputBuffer` / `TextAreaBuffer` | `ant.TextInputBuffer` / `TextAreaBuffer` | ✅ | 本轮补齐：复用 Input/TextArea 外框与焦点环，内部索引化编辑 |
-| `NumberInput` | `ant.NumberInput` | ✅ | 收 `*float64`，范围 / 步长走选项 |
+| `NumberInput` | `ant.NumberInput` | ✅ | 绑定 `*ui.Signal[float64]`，范围 / 步长走选项 |
 | `DecimalInput` | `ant.DecimalInput` | ✅ | 金额/精度场景 |
 | `SearchField` | — | ❌ 已删除 | 与 SearchInput 重复，用 `ant.SearchInput` |
 | `Select` | `ant.Select` | ✅ | `SelectBase` 自绘：32px/11px 内边距/箭头/32px 选项 |
@@ -252,7 +256,7 @@ func Button(c *ui.Context, label string, opts ...ButtonOption) ui.Element {
 | `Autocomplete` | `ant.Autocomplete` | ✅ | 透传原生交互 |
 | `Checkbox` | `ant.Checkbox` | ✅ | 8px 间距 + 标签可点 |
 | `CheckboxGroup` | `ant.CheckboxGroup` | ✅ | 本轮补齐 |
-| `CheckboxState` | `ant.CheckboxState(c, *ui.CheckState, label)` | ✅ | 三态复选框（全选 / 半选） |
+| `CheckboxState` | `ant.CheckboxState(state, label)`（`state` 为 `*ui.Signal[ui.CheckState]`） | ✅ | 三态复选框（全选 / 半选） |
 | `CheckboxBase` / `CheckboxStateBase` | — | 🧱 | 无外观底座 |
 | `RadioGroup` / `Radio` | `ant.RadioGroup` / `Radio[T]` | ✅ | 泛型受控值 |
 | `Switch` / `SwitchBase` | `ant.Switch` / `SwitchBase` | ✅/🧱 | 自绘 44×22 轨道 |
@@ -285,7 +289,7 @@ func Button(c *ui.Context, label string, opts ...ButtonOption) ui.Element {
 | `Accordion` / `AccordionItem` / `AccordionBase` | `ant.Accordion` 系列 | ✅/🧱 | 折叠面板 |
 | `Collapsible` / `CollapsibleBase` | `ant.Collapsible` 系列 | ✅/🧱 | 单项折叠 |
 | `GridView` | `ant.GridView` | ✅ | 本轮补齐：等宽网格 + 虚拟滚动 |
-| `Avatar` | `ant.Avatar(c, name, opts...)` | ✅ | 尺寸 / 形状 / 颜色 / 图片走 AvatarOption |
+| `Avatar` | `ant.Avatar(name, opts...)` | ✅ | 尺寸 / 形状 / 颜色 / 图片走 AvatarOption |
 | `Badge` | `ant.Badge` / `BadgeDot`（另有 `ant.Tag`） | ✅ | ⚠️ 原生 `ui.Badge` 是文本胶囊；计数骑角为自建 |
 | `Progress` | `ant.Progress` + `ProgressCircle` | ✅ | 线形；环形为 antd 补充 |
 | `Meter` | `ant.Meter` | ✅ | 阈值变色电平条 |

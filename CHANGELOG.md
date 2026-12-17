@@ -41,9 +41,9 @@
 
 - **发布站点模板化**：`release.yml` 内联的加载页 HTML（曾硬编码「100 个控件页」）与
   base64 python 补丁抽取为 `tools/pages`（`index.html.tmpl` + Go 命令）：控件页数 /
-  示例数从 `samples` 注册表注入，wasm gzip 与体积预算（7 MiB）一并校验；`gallery` 的
-  native 示例改由 `//go:build js && wasm` 构建标签自动剔除（`native_samples_desktop.go`
-  / `native_samples_web.go`）。
+  示例数从注册表注入（Web/WASM 口径 86 页 / 337 示例，桌面口径 105 页 / 361 示例），
+  wasm gzip 与体积预算（7 MiB）一并校验；示例分组注册统一收拢到 `samples/alldemos`，
+  native 分组由 `alldemos_desktop.go` / `alldemos_web.go`（`js && wasm`）按平台自动排除。
 - **文档口径修正**：README 的「100 documented control pages」「planned v2.0 will target
   MyGo v1.0」、AGENTS.md 与 `docs/design/06` 中残留的 MyGo v0.11.1 口径均改为 v2 现状；
   `tools/docsite` 守卫新增发布页计数不得硬编码的检查（覆盖 workflow 与模板）。

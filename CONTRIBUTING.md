@@ -4,7 +4,7 @@ Thanks for your interest in mygo-antdesign! Please read the [README](README.md) 
 
 ## Requirements
 
-- Go **1.27.3+** (`go.mod` pins MyGo v0.11.1).
+- Go **1.27.3+**. `main` (v2.x) pins MyGo **v1.0.0-beta.13**; the frozen `release/v1` branch pins MyGo **v0.11.1**.
 - No cgo toolchain needed.
 - Screenshot baselines are **generated** on the baseline platform (Windows — see `samples/testdata/golden/controls/manifest.json`) and rendered on Linux/macOS; other platforms compare with a pixel-tolerance guard.
 
@@ -39,17 +39,22 @@ make baselines
 2. Colors and spacing come from tokens only — `go run ./internal/check` must pass.
 3. Light/dark and standard/compact screenshots look correct.
 4. Keyboard accessible; interactive elements without visible text need a `Label`.
-5. Add the example to `samples/<group>/demo.go`, register it in `gallery/main.go`, and let the baseline be generated on the baseline platform.
+5. Add the example to `samples/<group>/demo.go`, register it in `samples/alldemos` (shared groups in `alldemos.go`; desktop-only groups are pulled in by `alldemos_desktop.go` only), and let the baseline be generated on the baseline platform.
 6. User-visible default strings belong in `ant.Locale` (`ant/locale.go`), never hard-coded in a widget.
 
 ## API stability and deprecation
 
-Since v1.0 the public API of `ant` is frozen (semantic versioning). Changes follow these rules:
+The repository has two release lines with different stability states:
+
+- **v2.x (`main`, active):** currently pre-release `v2.0.0-rc.1` (MyGo `v1.0.0-beta.13`). Signatures may still change before `v2.0.0`; the export surface is guarded by `api/ant.txt` + `api/internal.txt` and `make api-check` (apidiff). Intentional changes regenerate the baselines with `make api-baseline` and must explain why in the PR.
+- **v1.x (`release/v1`, frozen legacy):** public API frozen since v1.0 — no breaking changes in 1.x, additions only.
+
+Changes follow these rules:
 
 1. **No breaking changes in 1.x**: exported symbols are never removed and existing signatures or semantics do not change. Additions are always welcome; new widgets follow the same conventions in `AGENTS.md` §2.3.
 2. **Deprecation before removal**: mark the old API with `// Deprecated: use xxx` and keep it for at least two minor releases; removal happens only in a major version. `go vet` reports deprecated calls.
 3. New parameters on exported constructors are added as **functional options** — existing signatures are not changed. The `api/ant.txt` baseline and `make api-check` (apidiff) guard the export surface in CI.
-4. The 0.x → 1.0 renames are documented in [docs/design/08](docs/design/08-migration.md) §6.
+4. The 0.x → 1.0 renames are documented in [docs/design/08](docs/design/08-migration.md) §6 (v1 archive; the names still apply in v2). The v2 migration ledger is [docs/design/15](docs/design/15-v2-migration.md).
 
 ## Commit messages
 

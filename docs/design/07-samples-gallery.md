@@ -57,7 +57,7 @@ func Register(d WidgetDemo)
 func All() []WidgetDemo
 ```
 
-> 与早期草案的差异：`View` 为 `func()`（v2 保留模式下由 Gallery 在主题子树内一次性构建）；`WidgetDemo` 没有 `Variants` 字段；注册由 `gallery/main.go` 通过 `samples/alldemos` 显式调用 `Register`，不是每个控件包 `init()` 自动注册。`Category` 决定 Gallery 侧栏的分类分组。
+> 与早期草案的差异：`View` 为 `func()`（v2 保留模式下由 Gallery 在主题子树内一次性构建）；`WidgetDemo` 没有 `Variants` 字段；注册清单集中在 `samples/alldemos`（`gallery/main.go` 调用 `alldemos.RegisterAll()`），不是每个控件包 `init()` 自动注册。`Category` 决定 Gallery 侧栏的分类分组。
 
 ## 4. 示例覆盖矩阵（Sample DoD）与现状
 
@@ -82,7 +82,7 @@ func All() []WidgetDemo
 
 尚未覆盖：文字 + 图标按钮、与 Popconfirm 组合的危险操作确认、标准/紧凑并排（当前只做了亮/暗并排）。
 
-### 4.1 示例分组 → 控件页（100 页）
+### 4.1 示例分组 → 控件页（105 页，桌面口径）
 
 源分组 14 个、片段 361 个；`samples/pages.go` 按「分组|片段标题 → 控件页名」映射表聚合为 **每控件一页**（同控件的多个片段合并，一个片段演示多个控件时展开为多页、共享同一代码与预览）。页名对齐 antd 官网英文控件名，MyGo 命名优先（TextInput / DateInput / TimeInput / Autocomplete / Rating …）。
 
@@ -222,8 +222,12 @@ samples/
     ├── gallery-dark-standard.png
     ├── gallery-light-compact.png
     └── gallery-dark-compact-compare.png
+samples/alldemos/
+├── alldemos.go              # 通用 13 个分组（Common / Web）+ RegisterAll
+├── alldemos_desktop.go      # 桌面构建：通用 + native
+└── alldemos_web.go          # Web/WASM 构建：仅通用（排除 native）
 gallery/
-├── main.go                  # 入口 + 显式注册 11 个 Demo()
+├── main.go                  # 入口 + 调 samples/alldemos 注册全部分组
 ├── app.go                   # 侧栏 + 卡片流 + 控制条 + 并排对比
 └── app_test.go              # 渲染/交互测试 + 基线生成与比对
 tools/
@@ -248,13 +252,13 @@ go run ./tools/visualcheck -group 数据展示 -theme compact
 
 1. 在 `samples/<分组>/demo.go` 写示例函数，用 `// sample:<name>` … `// /sample` 包住需要展示的代码。
 2. 在 `Demo()` 里追加 `samples.Sample{Title, Description, Code: samples.Extract(demoSrc, "<name>"), View: fn}`。
-3. 若是新分组，在 `gallery/main.go` 里 `samples.Register(<pkg>.Demo())`。
+3. 若是新分组：通用分组在 `samples/alldemos/alldemos.go` 的 `Common()` 里追加 `samples.Register` 对应的 `Demo()`（`gallery/main.go` 只调用 `alldemos.RegisterAll()`）；仅桌面可用的放 `samples/native`，由 `alldemos_desktop.go` 纳入、Web 构建自动排除。
 4. 跑 `go test ./gallery -run TestGalleryBaselines`：基线不存在时生成、存在时比对；预期视觉变化则删除旧 PNG 重新生成。
 5. 在 README / 本文档的分组表里补一行。
 
 ## 8. 截图生成与文档联动（实际）
 
-1. `gallery/app_test.go` 的 `TestGalleryBaselines` 用 `ui.NewTester` 渲染 **3 种组合**：
+1. `gallery/app_test.go` 的 `TestGalleryBaselines` 用 `ui.NewTester` 渲染 **4 种组合**：
    `light-standard`、`dark-standard`、`light-compact`、`dark-compact-compare`（960×640 / 960×900）。
 2. 输出到 `samples/testdata/golden/gallery-<组合>.png`，与基线**逐字节**比对；不一致即失败（预期改动需删文件重建）。
 3. **跨平台策略**：`samples/testdata/golden/manifest.json` 记录基线生成平台（`goos`/`goarch`）。基线平台逐字节比对；其它平台默认只渲染不比对，设置 `GOLDEN_TOLERANCE=1` 时改用**像素容差**比对（`internal/golden`）：单通道差 > `GOLDEN_DIFF_DELTA`（默认 32）才算「不同像素」，不同像素占比 ≤ `GOLDEN_DIFF_RATIO`（默认 0.25）即通过。它发现的是布局坍塌 / 空白渲染 / 控件丢失这类粗粒度回归；像素级回归仍以基线平台的逐字节比对为准。CI 的 `visual` 任务在 Ubuntu（预装 `fonts-noto-cjk`）与 macOS 上开启该模式，差异占比会打印在日志里，便于按平台校准阈值。

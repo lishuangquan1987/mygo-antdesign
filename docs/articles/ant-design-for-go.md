@@ -4,7 +4,7 @@
 
 Go 的桌面 GUI 一直是个「能做但不好看」的领域。Fyne、Gio、Wails 都能把窗口跑起来，可一旦要把界面做到产品级，你会发现真正缺的不是布局引擎，而是一套**已经被验证过的视觉规范与组件语义**：主色怎么派生 hover / active，输入框聚焦时描边几像素，禁用态的文字该降多少透明度，紧凑模式下行高与圆角怎么一起缩。
 
-Ant Design 把这些答案写成了 Token。这套库做的事，就是把那些 Token 和语义搬到 Go 的即时模式 GUI 上。
+Ant Design 把这些答案写成了 Token。这套库做的事，就是把那些 Token 和语义搬到 Go 桌面 UI 上：v2 主线基于 MyGo 1.x 的**保留模式 + 信号**（v1.x 则对应 MyGo v0.11.1 的即时模式）。
 
 ## 一、它不是又一个 GUI 框架
 
@@ -13,7 +13,7 @@ Ant Design 把这些答案写成了 Token。这套库做的事，就是把那些
 ```
 你的应用（app state + View）
         │
-   ant                ← 唯一公开包：控件 + 主题 + 图标（实现位于 internal/）
+   ant                ← 唯一公开包：控件 + 主题 + 缺口控件 + 图标（按职责分文件）
         │
    ant.AntToken     ← 唯一真源：颜色 / 圆角 / 字号 / 间距 / 密度
         │
@@ -23,7 +23,7 @@ Ant Design 把这些答案写成了 Token。这套库做的事，就是把那些
 ```
 
 - **MyGo** 负责窗口、绘制、事件、文本排版；
-- **AntToken → ui.Theme** 是唯一的桥接层，控件只读 `c.Theme()`；
+- **AntToken → ui.Theme** 是唯一的桥接层，控件在构建期通过 `ui.Current().Theme()` 只读主题；
 - **ant** 是唯一公开包：控件按职责分文件：与 MyGo 原生控件同名的换肤实现（button.go、input.go…）、antd 有而 MyGo 没有的缺口控件（Transfer、TreeSelect、Cascader、Upload 等）、Token 桥接与图标数据，都在同一个包里，一次 import 即可。
 
 v2 基于 MyGo 1.0 的保留模式：视图只执行一次，状态放在 `View` 外部的信号里，组件内部状态也由控件自己持有信号；写入信号会驱动依赖它的 `ui.Dynamic` / `ui.Memo` 等局部重建：
@@ -44,7 +44,7 @@ func View() {
 
 ### 1. 颜色与间距只有一个来源
 
-控件里禁止出现 `style.Hex("#1677ff")`、`Padding(12)`。所有颜色来自 `c.Theme()`，所有间距走 `t.Space(n)` / `t.Rem(n)`。这不是洁癖：只要有一个控件写死颜色，切换暗色主题时它就会「漏网」，而漏网往往出现在最不容易注意的禁用态、空状态。
+控件里禁止出现 `style.Hex("#1677ff")`、`Padding(12)`。所有颜色来自 `ui.Current().Theme()`（下文记作 `t`），所有间距走 `t.Space(n)` / `t.Rem(n)`。这不是洁癖：只要有一个控件写死颜色，切换暗色主题时它就会「漏网」，而漏网往往出现在最不容易注意的禁用态、空状态。
 
 为了不靠自觉，我把这条做成了静态门禁：
 
@@ -64,7 +64,7 @@ hover / pressed / disabled / selected / focus 的色值映射统一放在 `ant/v
 
 ## 三、Gallery 就是文档
 
-105 个控件页、361 个可运行示例，每个示例都是**真实源码**（`go:embed` 从 `samples/` 提取，编译不过就构建失败），在应用里可以：
+105 个控件页、361 个可运行示例（桌面 Gallery；Web 预览排除仅桌面可用的 native 分组后为 86 页 / 337 示例），每个示例都是**真实源码**（`go:embed` 从 `samples/` 提取，编译不过就构建失败），在应用里可以：
 
 - 实时切亮/暗、标准/紧凑、三档尺寸、全局字号；
 - 并排对比两套主题或两种密度；
@@ -107,7 +107,7 @@ make tokens    # tokens/light-standard.json、dark-*.json、tokens.css
 ## 六、快速开始
 
 ```bash
-go get github.com/lishuangquan1987/mygo-antdesign/v2/ant@latest
+go get github.com/lishuangquan1987/mygo-antdesign/v2/ant@v2.0.0-rc.1  # 预发布期指定 tag；正式版后可 @latest
 ```
 
 ```go
@@ -161,11 +161,11 @@ func main() {
 }
 ```
 
-更多：入门教程（3 个可编译程序）、FAQ（Linux 字体 / Wayland / wasm 浏览器要求）、迁移表（MyGo 原生 → ant 风格）。
+更多：[入门教程](../tutorial/01-getting-started.md)（3 个可编译程序）、[FAQ](../guides/faq.md)（Linux 字体 / Wayland / wasm 浏览器要求）、[v2 迁移台账](../design/15-v2-migration.md)（v1.x 从 MyGo 原生控件迁移的旧指南已归档于 [docs/08](../design/08-migration.md)）。
 
 ## 七、现状与坦白
 
-- **1.0**：公开 API 已冻结，遵循语义化版本——只增不删，签名与语义不变；废弃以 `Deprecated:` 注释标记并至少保留两个次版本。导出面由 apidiff 基线在 CI 中守卫，0.x → 1.0 的改名对照见迁移指南。
+- **稳定性**：v1.x 自 v1.0 起公开 API 已冻结（只增不删，废弃至少保留两个次版本）；v2.x 目前为预发布 `v2.0.0-rc.1`（依赖 MyGo `v1.0.0-beta.13`），在 MyGo 1.0 与 `v2.0.0` 正式发布前签名仍可能调整。两条线的导出面都由 apidiff 基线在 CI 中守卫；v1 的 0.x → 1.0 改名对照见已归档的 [迁移指南](../design/08-migration.md) §6，v2 迁到 MyGo 1.0 的约定见 [v2 迁移台账](../design/15-v2-migration.md)。
 - 测试覆盖率约 92%（`ant` + `internal`，计入示例渲染测试），`gofmt` / `vet` / `golangci-lint` / 样式铁律 / 截图基线 / 竞态检测全部在 CI 里。
 - 短板：英文文档还在补（README 有英文版，Godoc 注释以中文为主）；跨平台基线目前是容差守卫，不是逐字节。
 - 不做的事：不 Fork MyGo、不引入 cgo、不伪造 Web 概念的同名控件（App / ConfigProvider）。
@@ -175,4 +175,4 @@ func main() {
 - 仓库：<https://github.com/lishuangquan1987/mygo-antdesign>
 - 在线体验（wasm，约 6.6 MB）：<https://lishuangquan1987.github.io/mygo-antdesign/>
 - 静态控件文档：<https://lishuangquan1987.github.io/mygo-antdesign/controls/>
-- pkg.go.dev：<https://pkg.go.dev/github.com/lishuangquan1987/mygo-antdesign/ant>
+- pkg.go.dev（v2）：<https://pkg.go.dev/github.com/lishuangquan1987/mygo-antdesign/v2/ant>

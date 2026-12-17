@@ -1,10 +1,14 @@
 # MyGo-AntDesign API 易用性优化建议（1.0 冻结前）
 
+> **版本说明（v1.0 定稿记录，已归档）**：本文记录的是 v1.x（MyGo v0.11.1 即时模式）冻结前的 API 收敛过程，
+> 其中的 `*T` 指针绑定、`c *ui.Context`、`ui.Local` 均为 v1 形态。v2（MyGo 1.0 保留模式 + 信号）的签名
+> 变化见 [15 v2 迁移](15-v2-migration.md)。
+
 > 撰写时间：2026-12-04，基于 commit `9ecf54c` 的完整导出 API 面扫描。
 > 背景：项目即将发布 1.0 并冻结 API，本文列出 Option 体系统一之外的全部 API 改进建议。
 > 每条建议标注：现状（基于实际代码）→ 问题 → 建议 → 改造成本与风险评估。
 > **1.0 冻结后除新增外一切破坏性变更成本都极高，本文所有"收敛/统一"类建议都应在 1.0 前完成。**
-> **实施状态（2026-12-04）**：本文全部建议（含 N1–N12）已随 `52b7fdf` / `ee6552d` 实施，落地形式以 `13-api-audit-mygo-alignment.md` 的定稿为准（§十五记录了与 MyGo 原生风格冲突处的修正）。**开篇拆出的「Option 体系统一」也已实施**：`ButtonOption` / `ControlOption` / `TextInputOption` 合并为一个 `ControlOption`（50 个构造函数共用），`OnChanged` → `OnChange`、`ControlSize` / `InputSize` → `Size` 等 14 个重复入口删除，对照表见 `08-migration.md` §6。至此本文无开放项。
+> **实施状态（2026-12-04）**：本文全部建议（含 N1–N12）已随 `52b7fdf` / `ee6552d` 实施，落地形式以 `13-api-audit-mygo-alignment.md` 的定稿为准（§十五记录了与 MyGo 原生风格冲突处的修正）。**开篇拆出的「Option 体系统一」也已实施**：`ButtonOption` / `ControlOption` / `TextInputOption` 合并为一个 `ControlOption`（50 个构造函数共用），`OnChanged` → `OnChange`、`ControlSize` / `InputSize` → `Size` 等 14 个重复入口删除，对照表见 `08-migration.md` §6（v1 归档）。至此本文无开放项。
 
 ---
 

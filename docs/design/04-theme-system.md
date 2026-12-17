@@ -2,7 +2,7 @@
 
 > 对应需求 5：所有控件共用主题，可运行时切换主题、颜色、间距等。
 >
-> 本文描述**当前已实现**的主题层（`ant/`），并标注尚未实现的能力。核对基线：MyGo v0.10.0、本库 v0.1.0（v0.2 开发中）。
+> 本文描述**当前已实现**的主题层（`ant/`），并标注尚未实现的能力。核对基线：MyGo **v1.0.0-beta.13**（v2 主线 `go.mod` 锁定）、Go **1.27.3**、本库 v2 主线（`v2.0.0-rc.1`），核对日期 2026-12-17；v1.x 线仍基于 MyGo **v0.11.1**（见 `release/v1`）。
 
 ## 设计目标
 
@@ -12,7 +12,7 @@
 4. **可扩展**：允许业务通过 `Option` 追加/覆盖 token，而不破坏内建控件。
 5. **可回归**：主题映射有单测、静态检查与截图基线兜底。
 
-> **默认不跟随系统强调色/高对比度/文字缩放**（决策见 [ADR 0002](../decisions/0002-apply-does-not-follow-system-accent-by-default.md)）；需要时给 token 加 `ant.WithFollowSystem()`，`Apply`/`Sub` 会叠加 `c.Preferences()`（强调色、高对比、文字缩放）。
+> **默认不跟随系统强调色/高对比度/文字缩放**（决策见 [ADR 0002](../decisions/0002-apply-does-not-follow-system-accent-by-default.md)）；需要时给 token 加 `ant.WithFollowSystem()`，`Apply`/`Sub` 构建主题时会读取 `ui.Current().Preferences`（经 `ui.Untrack`）叠加桌面偏好（强调色、高对比、文字缩放）。
 
 ## 与 MyGo Theme 的关系
 
@@ -23,12 +23,12 @@ AntToken（语义层，antd 风格命名）
         │  toTheme() 映射
         ▼
 ui.Theme（物理层，MyGo 原生）
-        │  c.SetTheme(&t) / ui.Themed(c, t)
+        │  ui.Current().SetTheme(t.build()) / ui.Themed(t.build())
         ▼
-全部控件（只从 c.Theme() 取色与度量）
+全部控件（构建期只读主题取色与度量）
 ```
 
-**关键原则**：控件永远只读 `c.Theme()`，不直接读 `AntToken`。这样任何主题切换只要最终落到 `SetTheme`，全部控件自动跟随；局部主题用 `ui.Themed` 也自动生效（含菜单/弹层/Tooltip）。
+**关键原则**：控件永远只读主题（构建期通过 `ui.Current().Theme()` 取得，v1.x 才是 `c.Theme()`），不直接读 `AntToken`。局部主题用 `ui.Themed`（即 `ant.Sub`）自动生效（含菜单/弹层/Tooltip）；v2 视图只构建一次，已按 `t.Space` / `t.Radius` 算好的度量与派生色不会随 `SetTheme` 重算，运行时切换需 `ant.Apply` + 重建根视图（见下文「运行时切换机制」）。
 
 ## 主题对象（`ant/token.go`，已实现）
 
@@ -112,14 +112,14 @@ func WithSpacing(px float32) Option   // 高级用法，常规请用 WithDensity
 | `fontFamily` | `Theme.Font` | 当前留空（走系统字体栈），未开放选项 |
 | `sizeUnit` / `controlHeight` | `Theme.Spacing` + `t.Space(n)` / `t.Rem(n)` | 见 [05 紧凑密度](05-compact-density.md) |
 | `marginXS/SM/M/L/XL` | `t.Space(n)` | n = 1/2/3/4/6（Spacing=4 时即 4/8/12/16/24） |
-| `lineWidth` | 链式 `Border(1, t.Border)` | 固定 1px（静态检查豁免） |
+| `lineWidth` | `.Style(style.BorderWidth(1), style.BorderColor(t.Border))` | 固定 1px（静态检查豁免） |
 | 焦点环宽度/偏移 | `FocusRingWidth` / `FocusRingOffset` | 直接沿用 MyGo 基底 |
 | 运动时长/曲线 | `ui.Animation` / `el.AnimateTo` / `ui.Motion` | 由 MyGo 动效系统表达 |
 
 ## 对外 API（`ant/theme.go`）
 
 ```go
-// 构造预设（返回可继续链式/复用的 token）。
+// 构造预设（返回可继续复用/追加选项的 token）。
 ant.Light(opts ...Option) *AntToken
 ant.Dark(opts ...Option)  *AntToken
 
@@ -137,7 +137,7 @@ ant.Sub(t *AntToken) ui.Element        // 内部 ui.Themed(t.build())
 3. 由 `BgContainer.Mix(Text, …)` 派生 `SurfaceHover` / `SurfacePressed`；
 4. 写入 `Radius` / `FontSize` / `Spacing`；
 5. 调用 `Theme.WithAccent(Primary)` 生成 `AccentHover` / `AccentPressed` / `Selection` / `Focus` / `AccentText`；
-6. `c.SetTheme(&built)`。
+6. `ui.Current().SetTheme(built)`（`Apply` 内部）。
 
 > 系统偏好（强调色、高对比、文字缩放）**不在**上述流程内，见 ADR 0002。
 
@@ -149,15 +149,15 @@ ant.Sub(t *AntToken) ui.Element        // 内部 ui.Themed(t.build())
 
 | 场景 | 机制 | 效果 |
 | --- | --- | --- |
-| **全局换主题** | 用户操作 → 更新 app 状态 → `ant.Apply(next)` + 重建视图（v2 见下） | `c.SetTheme` 让使用 `s.Palette` 动态 token 的样式立即跟随；ant 控件自身的度量/派生色在构建期求值，需由 app 重建视图（v2 保留模式，视图只运行一次） |
+| **全局换主题** | 用户操作 → 更新 app 状态 → `ant.Apply(next)` + 重建视图（v2 见下） | `Apply` 内部调用 `ui.Current().SetTheme`，使用 `s.Palette` 动态 token 的样式立即跟随；ant 控件自身的度量/派生色在构建期求值，需由 app 重建视图（v2 保留模式，视图只运行一次） |
 | **切换品牌色** | `WithPrimary(style.Hex("#7c3aed"))` 重新生成色阶 → `Apply` | 主按钮、选中态、焦点环同步变色 |
 | **切换密度** | `WithDensity(ant.Compact)` → `Apply` | `Spacing` / `Radius` / `FontSize` 变化，全部控件 padding/gap/行高同步 |
 | **单个子树换主题** | `ant.Sub(t)`（内部 `ui.Themed`） | 只影响该子树，弹层/菜单/Tooltip 同样跟随；可做亮暗并排预览 |
-| **跟随系统强调色/高对比/文字缩放** | ✅ `ant.WithFollowSystem()` | 默认关闭以保证 antd 品牌色忠实；开启后 `Apply`/`Sub` 叠加 `c.Preferences()` |
+| **跟随系统强调色/高对比/文字缩放** | ✅ `ant.WithFollowSystem()` | 默认关闭以保证 antd 品牌色忠实；开启后 `Apply`/`Sub` 构建主题时叠加 `ui.Current().Preferences` |
 
-> v2 注意：MyGo 1.0 是保留模式，视图只运行一次。`ant.Apply` 之后的 `c.SetTheme` 能让 `s.Palette` 颜色立即跟随，但 ant 控件在构建期按 `t.Space / t.Rem / t.Radius` 算好的度量、以及 `internal.TextTertiary / FillTertiary / HoverColor` 等派生色都是具体值，不会随 `SetTheme` 重算。因此 v2 的应用主题切换采用「`ui.Watch` 监听主题信号 → `ant.Apply` → 递增 revision → `ui.DynamicOn` 重建根」的最小方案（`gallery/app.go` 的 `View`；滚动位置通过 `ui.ScrollState` 在重建间保留）。
+> v2 注意：MyGo 1.0 是保留模式，视图只运行一次。`ant.Apply` 内部的 `ui.Current().SetTheme` 能让 `s.Palette` 颜色立即跟随，但 ant 控件在构建期按 `t.Space / t.Rem / t.Radius` 算好的度量、以及 `internal.TextTertiary / FillTertiary / HoverColor` 等派生色都是具体值，不会随 `SetTheme` 重算。因此 v2 的应用主题切换采用「`ui.Watch` 监听主题信号 → `ant.Apply` → 递增 revision → `ui.DynamicOn` 重建根」的最小方案（`gallery/app.go` 的 `View`；滚动位置通过 `ui.ScrollState` 在重建间保留）。
 >
-> 评估结论（2026-12-17）：MyGo 的 `style.Palette` 只覆盖 20 个主题字段，而 ant 的派生色 helper 在 `ant/` 中有数百处调用（`TextTertiary` 44、`TextDisabled` 44、`SplitColor` 20 等），全部改为动态 token 需要重写几乎每个控件的取色与度量路径，收益（省一次重建）与 1.0 冻结期的回归风险不成比例；因此暂保持整树重建，把「完全动态主题」列入 2.x 方向。
+> 评估结论（2026-12-17）：MyGo 的 `style.Palette` 只覆盖 20 个主题字段，而 ant 的派生色 helper 在 `ant/` 中有数百处调用（`TextTertiary` 44、`TextDisabled` 44、`SplitColor` 20 等），全部改为动态 token 需要重写几乎每个控件的取色与度量路径，收益（省一次重建）与 v2 正式版冻结前的回归风险不成比例；因此暂保持整树重建，把「完全动态主题」列入后续版本方向。
 
 ## 预设主题
 
@@ -170,7 +170,7 @@ ant.Sub(t *AntToken) ui.Element        // 内部 ui.Themed(t.build())
 | `ant.Dark(ant.WithDensity(ant.Compact))` | 暗色 + 紧凑 | 同上 |
 | 自定义品牌色 | `WithPrimary(...)` | 任意 `ui.Color`，色阶自动派生 |
 
-> 早期草案中的 `PresetLight` / `PresetDark` / `PresetHighContrast` 名称**不存在**；高对比（`WithPreferences`）留待后续版本，见 ADR 0002。
+> 早期草案中的 `PresetLight` / `PresetDark` / `PresetHighContrast` 名称**不存在**；高对比已由 `ant.HighContrast()` 提供，系统偏好叠加需显式 `ant.WithFollowSystem()`（见 ADR 0002）。
 
 ## 设计 Token 导出（CSS Variables / JSON）
 
@@ -201,7 +201,7 @@ make tokens-check    # 校验仓库里的 tokens/ 是否与预设一致（CI 门
 
 1. **单测**：`ant/theme_test.go` 验证 Token→Theme 各字段映射、密度数值与 `Apply`/`Sub` 行为。
 2. **静态检查**：`go run ./internal/check` 扫描 `ant/`、`ant/` 的非测试代码，禁止裸 `style.Hex` / `style.RGB` / `style.RGBA` / `style.Oklch` 与裸间距字面量（0 与 1px 描边豁免）；`ant/`、`ant/`、测试文件不扫描。
-3. **视觉回归**：`gallery` 包用 `ui.NewTester` 无窗口渲染 3 种组合（亮/暗标准 + 亮紧凑），与 `samples/testdata/golden/gallery-*.png` 逐字节比对；并排对比含加载动画，由交互测试覆盖。
+3. **视觉回归**：`gallery` 包用 `ui.NewTester` 无窗口渲染 4 种组合（亮/暗 × 标准/紧凑），与 `samples/testdata/golden/gallery-*.png` 逐字节比对；并排对比含加载动画，由交互测试覆盖。
 4. **切换测试**：`TestGalleryInteractions` 运行时切换主题/密度，断言无 panic、示例区不丢失。
 5. **Token 导出**：`tokens/` 与四套预设逐字段一致，`make tokens-check`（CI 步骤 + `tools/tokens` 单测）守卫，防止主题改了而导出文件过期。
 

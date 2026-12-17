@@ -7,6 +7,7 @@
 >
 > 本文的「状态列」与代码同步，核对日期 **2026-12-17**；`main`（v2，原 `next/v2`）基线 MyGo
 > **v1.0.0-beta.13**、Go **1.27.3**（v1.x 线仍为 MyGo **v0.11.1**，见 `release/v1`）。
+> v2 迁移的详细约定、行为差异与发布模型见 [15 v2 迁移](15-v2-migration.md)；§11 各小节为历史版本记录。
 
 ## 1. 计划总览
 
@@ -147,7 +148,7 @@ ant.Apply(ant.Light(ant.WithPrimary(style.Hex("#1677ff")), ant.WithDensity(ant.C
 - [ ] 键盘可达、有 Role/Label（Base 实现天然满足，纯组合需补）
 - [ ] **示例已编写并注册**（`samples/<分组>/demo.go`，覆盖基础 + 主要变体 + 禁用 + 三档尺寸）
 - [ ] Gallery 侧栏可见该控件
-- [ ] 截图基线通过（✅ 已达成：Gallery 级 3 张 + 逐示例 4 组合基线）
+- [ ] 截图基线通过（✅ 已达成：Gallery 级 4 张 + 逐示例 4 组合基线）
 - [ ] 文档/注释齐全
 
 ## 5. WBS 详细任务分解与状态
@@ -260,7 +261,7 @@ W13-18 M4 缺口控件 + 缺口示例 + 图标 + 文档嵌图 + 发布
 
 1. **单元测试**：每个控件文件对应 `_test.go`，覆盖变体渲染、点击/键入、禁用、主题与密度组合。
 2. **静态一致性检查**：`go run ./internal/check` 扫描 `widgets/`、`extra/`，禁止裸 `style.Hex` / `style.RGB` / `style.RGBA` / `style.Oklch` 与裸间距字面量（0 与 1px 豁免）。
-3. **视觉回归**：`gallery` 包用 `ui.NewTester` 渲染 **3 种组合**（亮标准、暗标准、亮紧凑），与 `samples/testdata/golden/gallery-*.png` 逐字节比对；另有 **逐示例基线**（`samples/testdata/golden/controls/`，4 组合亮/暗 × 标准/紧凑）由 `TestControlScreenshots` 比对。基线均带平台清单（`manifest.json`），跨平台只渲染不比对（字体栈不同），详见 [07 §8](07-samples-gallery.md#8-截图生成与文档联动实际)。
+3. **视觉回归**：`gallery` 包用 `ui.NewTester` 渲染 **4 种组合**（亮/暗 × 标准/紧凑），与 `samples/testdata/golden/gallery-*.png` 逐字节比对；另有 **逐示例基线**（`samples/testdata/golden/controls/`，361 示例 × 4 组合）由 `TestControlScreenshots` 比对。基线均带平台清单（`manifest.json`），跨平台只渲染不比对（字体栈不同），详见 [07 §8](07-samples-gallery.md#8-截图生成与文档联动实际)。
 4. **交互测试**：`TestGalleryInteractions` / `TestGallerySampleInteraction` 验证切换与点击反馈；控件级 `_test.go` 覆盖点击/键入/禁用/加载态。
 5. **CI 门禁**：`gofmt` + `go vet` + `go test ./...` + 静态检查全部通过才允许合并。
 
@@ -288,6 +289,8 @@ WBS A–F 全部完成（见 §11），v0.3.0 已发布。以下为后续可选�
 5. **Pro 组件与更多 antd 高级组件**：超出 v0.x 范围。
 
 ## 11. 当前进度（2026-11-27）
+
+> 以下各小节为各版本的历史记录；早期小节中的 `c *ui.Context`、`ui.Local`、`*T` 绑定与链式样式属于 v1 时期写法，v2 约定见 [15 v2 迁移](15-v2-migration.md)。
 
 ### 11.1 v0.1.0（已打 tag）
 

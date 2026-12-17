@@ -423,7 +423,7 @@ jobs:
       - name: 安装 mygo CLI
         run: go install github.com/egoist/mygo/cmd/mygo@v1.0.0-beta.13
 
-      # web 预览不含 native 示例（见 gallery/native_samples_web.go 的构建标签：
+      # web 预览不含 native 示例（见 samples/alldemos/alldemos_web.go 的构建标签：
       # js && wasm 下不注册，无需再改源码）。
       - name: 构建 Web/WASM 静态站点
         env:

@@ -3,6 +3,10 @@
 日期：2026-11-26
 状态：已采纳（2026-11-27 补充实现状态；`WithFollowSystem` 已实现）
 
+> **v2 更新**：v2 起 `ant.Apply(t *AntToken)` / `ant.Sub(t *AntToken)` 不再接收 context（内部取 `ui.Current()`）；
+> 决策本身（默认不跟随系统强调色 / 高对比 / 文字缩放）在 v2 同样生效。下文「当前实现」中的
+> `Apply(c, t)`、`c.SetTheme(t.toTheme())` 等是 v1.x 时期的记录。
+
 ## 背景
 
 `docs/design/04-theme-system.md` 初稿提出「Apply 默认叠加 `WithPreferences(c.Preferences())` 以跟随系统」。但 MyGo 的 `Theme.WithPreferences` 会把主题的 Accent 换成桌面强调色并派生整套色阶——这与 Ant Design 明确的品牌主色（`colorPrimary`，如 `#1677ff`）直接冲突：叠加后 `WithPrimary` 设置的品牌色会被系统色覆盖，控件不再呈现 antd 观感。

@@ -1,5 +1,9 @@
 # 11 · antd 6.7.2 一致性审核台账
 
+> **版本说明（v1.0 时期记录）**：本文记录 v1.0（MyGo v0.11.1 即时模式）期间对照 antd 6.7.2 的逐控件审核，
+> 视觉/交互结论仍适用；表中「API」列的 `Foo(c, …)`、`&state` 指针绑定为 v1 签名，v2 的构造函数不再接收
+> context、状态改为 `*ui.Signal[T]` / `*ui.Set[K]`（见 [15 v2 迁移](15-v2-migration.md)）。
+
 > 目标：对每一个控件及其 Gallery 示例做四项审核——① 是否符合 antd 6.7.2 规范；
 > ② 示例是否覆盖官网 component 示例的全部状态；③ Go API 是否简单易用；④ 整体样式 / 字号是否一致。
 > 本文件是审核的**唯一进度真源**：每审完一个控件就更新对应行，并追加「轮次记录」。
@@ -61,7 +65,7 @@ Go API 的命名尽量贴 antd 6.7.2 的属性名，减少熟悉 antd 的使用�
 | Progress `size` / `railColor` | `strokeWidth` / `trailColor` | 选项名 `Size` / `RailColor` |
 | Spin `description` | `tip` | `SpinTip` → 增加 `SpinDescription` 别名 |
 | Drawer `size` | `width` / `height` | `DrawerWidth` → 增加 `Size` 别名 |
-| Statistic.Timer | Statistic.Countdown | — | 📝 不单独提供：即时模式下由调用方每帧更新 `value` 即为倒计时，`Statistic` 保持纯展示 |
+| Statistic.Timer | Statistic.Countdown | — | 📝 不单独提供：调用方随计时更新绑定的显示值即为倒计时（v2 用信号），`Statistic` 保持纯展示 |
 | FloatButton `description` | `content` | 选项名 `FloatDescription`（原 `FloatContent`，1.0 定稿时按 v6 改名） | ✅ |
 | Transfer `actions` | `operations` | 内置 ▶ / ◀ 移动按钮，不提供自定义操作列（需要时后续以 `TransferActions` 追加） | 📝 |
 
@@ -114,7 +118,7 @@ Go API 的命名尽量贴 antd 6.7.2 的属性名，减少熟悉 antd 的使用�
 | 数据录入 | Radio | 3 | 🔧 | 规范：禁用未选中为白底（antd colorBgContainerDisabled 灰底）、禁用选中内点 0.30（antd colorTextDisabled 0.25）、选中悬停不变色（antd 取 hover 阶）、文字禁用色用 0.65（antd colorTextDisabled）。示例 ✅。API：`Radio[T]` 泛型 ✅ | 禁用配色与悬停色阶对齐 |
 | 数据录入 | Switch | 5 | 🔧 | 规范：关闭态用 Text 25%（Text 自带 0.88，实际 22%；antd colorTextQuaternary 25%）；无悬停态（antd 关 → colorTextTertiary、开 → colorPrimaryHover）；禁用 / 加载靠 MyGo 50% 置灰（antd opacity 0.65）；滑块无阴影（antd 0 2px 4px #00230b 20%）；无小号尺寸、无轨道内文字。示例：缺 尺寸、文字。API：缺 `SwitchCheckedChildren / SwitchUncheckedChildren`，小号需用 `Size(Small)` | 悬停色阶、0.65 不透明度、滑块阴影；新增 `SwitchCheckedChildren / SwitchUncheckedChildren`（12px 反色文字，关时在滑块右、开时在左）；`Size(Small)` 为 28×16 小号；示例补 轨道文字与尺寸 |
 | 数据录入 | Slider | 4 | 🔧 | 规范：手柄 14px（antd 10px，悬停 12px）、已填充段为主色（antd colorPrimaryBorder 浅蓝）、轨道 0.06（antd colorFillTertiary 0.04）、无悬停 / 按下态、禁用手柄用半透明灰。示例 ✅（基本 / 刻度 / 禁用 / 范围）。API ✅ | 按 slider/style token 重做：浅蓝轨道与描边、悬停放大 + colorPrimaryBorderHover、按下 colorPrimary + 20% 光环、禁用实色灰手柄 |
-| 数据录入 | Rating | 3 | 🔧 | 规范：原实现直接用 MyGo 原生 Rating（17.5px 星、Warning 橙金色、悬停 60% 透明）；antd 为 20px 星、yellow-6 实心、未选中 colorFillContent 浅灰描边、悬停放大 1.1。示例 ✅。API：`Rating / Rate(c, &v, max, opts...)` ✅ | 自绘（`rateStarPath` + FillPath），`YellowColor` 作为 Token 真源加入 preset.go；📝 自绘版不提供方向键调节（MyGo 原生行为） |
+| 数据录入 | Rating | 3 | 🔧 | 规范：原实现直接用 MyGo 原生 Rating（17.5px 星、Warning 橙金色、悬停 60% 透明）；antd 为 20px 星、yellow-6 实心、未选中 colorFillContent 浅灰描边、悬停放大 1.1。示例 ✅。API：`Rating / Rate(c, &v, max, opts...)` ✅ | 自绘（`rateStarPath` + FillPath），`YellowColor` 作为 Token 真源加入 preset.go；📝 自绘版按 slider 语义支持方向键 / Home / End 调节（`role=slider`），星标不各自进入 Tab 顺序 |
 | 数据展示 | Segmented | 4 | 🔧 | 规范：选中项带 1px 描边（antd 无描边、仅轻阴影 boxShadowTertiary）、未选中文字 0.65（antd colorText）、项内边距 12（antd 11）。示例 ✅。API ✅ | 选中项去描边改轻阴影、文字色统一、内边距 11 |
 | 数据录入 | Select | 13 | 🔧 | 规范：触发器内边距 8（antd 11）、无悬停 / 聚焦描边（antd hover colorPrimaryHover、聚焦 colorPrimary + 2px controlOutline）、箭头 0.65 文字色（antd colorTextQuaternary，悬停 colorTextTertiary）、清除图标悬停出灰底（antd 只变色）；下拉项内边距 8（antd 12）、分组标题 0.65（antd 0.45）、选中项不加粗（antd colorText + 600）。示例 ✅ 齐全（基本 / 多选 / 搜索 / 分组 / 可清除 / 尺寸 / 禁用）。API：`Select(c, &v, options, opts...)` ✅ | 触发器与浮层按 select/style token 对齐（展开态用探针程序核对） |
 | 数据录入 | Toggle | 2 | 🔧 | 规范：选中态为主色浅底 + 主色文字（antd Radio.Button 选中态为主色实底 + 白字），未选中无悬停态。示例 ✅（基本 / 禁用）。API ✅ | 选中态改实底 + 白字，悬停取 colorPrimaryHover，未选中悬停主色描边 |
@@ -152,7 +156,7 @@ Go API 的命名尽量贴 antd 6.7.2 的属性名，减少熟悉 antd 的使用�
 | 数据展示 | ColorWell | 2 | ✅ | 规范：取色块为 MyGo 原生（ColorPicker 简化形态），非 antd 独立控件；需要 antd 触发器时用 ColorPicker。示例 ✅。API ✅ | — |
 | 反馈 | Alert | 6 | 🔧 | 规范：图标为实心圆底白字（antd 默认为 outlined 图标：语义色圆环 + 勾 / 叉 / 感叹号 / i）、底 / 描边用语义色混合（antd 为色板 1 号 / 3 号）、标题 500 字重（antd 常规）、描述 12px 0.65（antd 14px colorTextDescription）、关闭图标 10px 次要色（antd colorIcon / 悬停 colorTextHeading）。示例 ✅（四级别 / 可关闭 / 描述 / 无图标 / 横幅）。API ✅ | 底 / 描边改色板精确值、outlined 图标、标题常规字重、描述 14px 0.45、关闭图标色阶 |
 | 反馈 | Modal | 4 | 🔧 | 规范：内容区上下内边距 8 / 16（antd 内容区统一 20px 24px、头部下 16、底部操作区上 12 下 20）、关闭按钮 20px 无悬停态、图标 10px 次要色（antd 32px、悬停浅底、图标 colorTextTertiary）、标题行高不足。示例 ✅（基本 / 自定义按钮 / 确认对话 / 表单）。API ✅ | 内边距与关闭按钮对齐 antd |
-| 反馈 | Message | 2 | 🔧 | 规范：原实现走 MyGo 默认 toast 视口（系统样式、底部）；antd message 为顶部居中白底胶囊（圆角 8、二级阴影、内边距 9px 12px、16px 语义色图标 + 14px 文字）。示例 ✅（基本 / 类型）。API：`Message(c, text, opts...)` ✅ | `Apply` 内每帧渲染 antd 样式的 `ToastViewportBase`（与 MyGo 默认视口互斥），所有 ant 应用自动获得；探针程序核对 |
+| 反馈 | Message | 2 | 🔧 | 规范：原实现走 MyGo 默认 toast 视口（系统样式、底部）；antd message 为顶部居中白底胶囊（圆角 8、二级阴影、内边距 9px 12px、16px 语义色图标 + 14px 文字）。示例 ✅（基本 / 类型）。API：`Message(c, text, opts...)` ✅ | `Apply` 时安装 antd 样式的 `ToastViewportBase`（与 MyGo 默认视口互斥），所有 ant 应用自动获得；探针程序核对 |
 | 反馈 | Progress | 4 | 🔧 | 规范：线形 8px、圆角 100、轨道 colorFillSecondary、文字 14px colorText 均已对齐；status=success / error 时仍显示百分比（antd 以勾 / 叉图标代替）。示例 ✅（线形 / 环形 / 状态）。API ✅ | 状态为 success / error 时显示语义色图标 |
 | 反馈 | Drawer | 3 | 🔧 | 规范：标题栏底线 colorBorder（antd colorSplit）、关闭按钮 24px 无悬停态、图标 0.65（antd 32px、悬停浅底、图标 colorTextTertiary）。示例 ✅（基本 / 宽度 / 表单）。API ✅ | 底线 colorSplit、关闭按钮对齐 antd |
 | 数据展示 | Tour | 2 | ✅ | 规范：引导卡片为 antd 样式（指示器、标题 / 描述、上一步 / 下一步 / 完成、跳过），遮罩高亮已有。示例 ✅（基本 / 自定义文案）。API ✅ | — |

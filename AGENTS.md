@@ -13,16 +13,18 @@
 4. 提供标准与紧凑两套密度（上位机 / IDE 场景）。
 5. 每个控件配可运行示例（不同主题/尺寸/密度/状态），由 Gallery 展示。
 
-当前状态：**v1.0.0 已就绪（API 已冻结、待打 tag；审核与改名台账见 `docs/design/14-api-review-1.0.md`，版本基线决策见 `docs/decisions/0003`）**——`ant`（唯一包，控件 / 主题 / 缺口控件 / 图标的实现都在其中）、`samples/`、`gallery/` 均已落地（144 个控件构造函数、14 个示例分组 / 361 个示例片段）。**1.0 后导出 API 只增不删**：新增控件同样遵守 2.3 的冻结公约与 R1–R9，破坏性变更只在主版本发生。先读 `AGENTS.md` 本文件、`docs/design/06-development-plan.md`（含 WBS 状态与进度章节）与现有控件实现风格再动手；文档中的「状态」列必须与代码一致，不要写成已完成。
+当前状态：**`main` 是 v2 主线（预发布 `v2.0.0-rc.1`，基于 MyGo `v1.0.0-beta.13` 的保留模式 + 信号；模块路径 `…/v2/ant`）**；`release/v1` 是冻结的 legacy 维护线（基于 MyGo v0.11.1 的即时模式；审核与定稿台账见 `docs/design/13`、`14`，版本决策见 ADR 0003/0004）。`ant`（唯一包，控件 / 主题 / 缺口控件 / 图标的实现都在其中）、`samples/`、`gallery/` 均已落地（144 个控件构造函数、14 个示例分组 / 361 个示例片段 / 105 个控件页，桌面；Web/WASM 排除 native 为 86 页 / 337 片段）。**v1.x 导出 API 已冻结只增不删**；v2 在 `v2.0.0` 正式发布前仍可调整签名（需说明原因并重生成 `api/` 基线），正式版发布后遵守同样的冻结公约与 R1–R9。先读本文件、`docs/design/06-development-plan.md`（WBS 与进度）与 `docs/design/15-v2-migration.md`（v2 约定）再动手；文档中的「状态」列必须与代码一致，不要写成已完成。
+
+> **v1/v2 不要混写**：`main` 上的代码与文档一律按 v2（`func()` 视图、`*ui.Signal[T]` / `ui.Set[K]`、`style` 属性、`ui.Current()`）编写；v1 的 `c *ui.Context`、`*T` 指针绑定、`ui.Local`、链式样式只属于 `release/v1` 分支与已明确标注「v1 归档」的历史文档。
 
 ## 2. 必须遵守的硬规则
 
 ### 2.1 样式铁律（违反会导致主题/密度切换失效）
 
-1. **颜色只能来自主题**：控件内部一律用 `c.Theme()` 的字段（`Text`、`TextMuted`、`Surface`、`Border`、`Accent`、`Danger`、`Warning`、`Success`、`Focus`、`Inverse` 等），或 `ant/variant.go` 的映射函数与 `ant/palette.go` 的色阶函数（`HoverColor` / `ActiveColor` / `BgColor` / `SelectionBg` …）。禁止在 `ant/` 的控件代码里写裸 `ui.Hex("#...")`。Token 真源（`ant/preset.go`、`ant/palette.go`）与图标数据（`ant/icons_gen.go`）是仅有的豁免。
-2. **间距只能走主题度量**：所有 `Padding`/`Gap`/`Margin`/`Size` 用 `t.Space(n)` 或 `t.Rem(n)`，禁止裸像素字面量。1px 描边、焦点环宽度等视觉基准例外。
+1. **颜色只能来自主题**：控件内部一律用构建期取得并传入的主题（`t := ui.Current().Theme()` 的 `Text`、`TextMuted`、`Surface`、`Border`、`Accent`、`Danger`、`Warning`、`Success`、`Focus`、`Inverse` 等字段），或 `ant/variant.go` 的映射函数与 `ant/palette.go` 的色阶函数（`HoverColor` / `ActiveColor` / `BgColor` / `SelectionBg` …）。禁止在 `ant/` 的控件代码里写裸 `s.Hex("#...")` / `style.Hex`。Token 真源（`ant/preset.go`、`ant/palette.go`）与图标数据（`ant/icons_gen.go`）是仅有的豁免。
+2. **间距只能走主题度量**：所有 `Padding`/`Gap`/`Margin`/`Size` 用 `t.Space(n)` 或 `t.Rem(n)`，经 `el.Style(s.Padding(...), s.Gap(...))` 这类 `style` 属性传入，禁止裸像素字面量。1px 描边、焦点环宽度等视觉基准例外。
 3. **状态样式集中管理**：hover / pressed / disabled / selected / focus 的颜色映射统一放 `ant/variant.go`，不要在每个控件里各写一套分支。
-4. **主题单一真源**：控件只读 `c.Theme()`，不直接读 `AntToken`，不自行 `SetTheme`（主题切换由应用/theme 层负责）。
+4. **主题单一真源**：控件只读上下文主题（`ui.Current().Theme()`，在构建期读取一次），不直接读 `AntToken`，不自行 `SetTheme`（主题切换由应用/theme 层负责）。
 
 ### 2.2 架构边界
 
@@ -34,13 +36,13 @@
   - 状态样式 `variant.go`（hover / pressed / disabled / selected 的颜色映射）
   - 跨类重名约定：图标常量与控件同名时加 `Icon` 前缀（`IconCalendar`、`IconUpload`）；接收 `*ui.SVG` 的构造函数叫 `SVGIcon`，`Icon` 留给 antd 内置图标。
 - `internal/`：共享私有 helper（度量、填充色派生、静态检查、内化二维码、golden 比对），**不得依赖 `ant`**（否则循环导入）。
-- `samples/`：按分类分组的示例源码（真实可编译代码，`go:embed` 提取片段），在 `registry.go` 定义、由 `gallery/main.go` 显式注册。
+- `samples/`：按分类分组的示例源码（真实可编译代码，`go:embed` 提取片段）；分组注册清单统一在 `samples/alldemos/`（通用分组 `Common()` / `Web()`，桌面构建 `All()` 追加 native，Web/WASM 构建自动排除 native），`gallery/main.go` 调 `alldemos.RegisterAll()`。
 - `gallery/`：示例展示应用，遍历注册表渲染；**不硬编码任何控件示例清单**。
 - **禁止**跨控件硬编码颜色/间距，禁止控件之间循环依赖。
 
 ### 2.3 API 约定
 
-- 函数式选项：`type XxxOption func(*config)`，如 `ant.Button(c, "保存", ant.Primary(), ant.Size(ant.Small))`。
+- 函数式选项：`type XxxOption func(*config)`，如 `ant.Button("保存", ant.Primary(), ant.Size(ant.Small))`。
 - **Option 体系统一（1.0 冻结公约）**：按钮、选择类、输入类共用一个 `ControlOption`（配置为
   `controlConfig`，只增字段不改语义）。同一语义的选项在所有这些控件上**同名可用**：
   `Size` / `Disabled` / `Loading` / `OnChange` / `Placeholder` / `AllowClear` / `AriaLabel` /
@@ -48,28 +50,28 @@
   选项（如 `ControlSize` / `InputSize` 均已删除）；新增控件有专属选项时直接加到 `controlConfig`
   并返回 `ControlOption`。Table / Modal / Drawer 等配置量大、语义独立的控件仍用各自的
   `XxxOption`。
-- **参数规则**：只把「必要状态」（`&value` 指针、`label`、`columns`、`n`、`item` 回调）放位置参数，
-  **最多 3 个**；可选的取值范围、步长、外观、行为一律走 Option（如 `NumberInput(c, &v,
-  ant.NumberRange(0, 100), ant.NumberStep(5))`、`Meter(c, 72, ant.MeterRange(0, 200))`）。
+- **参数规则**：只把「必要状态」（`*ui.Signal[T]` / `*ui.Set[K]` 信号、`label`、`columns`、`n`、`item` 回调）放位置参数，
+  **最多 3 个**；可选的取值范围、步长、外观、行为一律走 Option（如 `NumberInput(v,
+  ant.NumberRange(0, 100), ant.NumberStep(5))`、`Meter(72, ant.MeterRange(0, 200))`）。
   新增构造函数若需要第 4 个位置参数，说明该状态其实可选，应做成 Option。
-- 控件返回 `ui.Element`，与 MyGo 组合方式一致。
-- 有状态项用 `*T` 绑定 + `ui.Local`，与 MyGo 原生一致。
+- 控件返回 `ui.Element`，与 MyGo 1.x 组合方式一致。
+- 有状态项用 `*ui.Signal[T]` / `*ui.Set[K]` 绑定（切片信号用 `ui.NewSignalFunc`，多选用 `ui.NewSet`）；控件内部自管状态也在控件函数内用 `ui.NewSignal` 创建（不能放在会重复执行的绑定/事件路径里）。v2 视图只运行一次，没有 `ui.Local` / 每帧轮询；v1.x（`release/v1`）才是 `*T` 指针绑定 + `ui.Local`。
 - **1.0 冻结公约**（1.0 后新增控件同样遵守；依据 `docs/design/13` §四）：
-  1. **原生同名同义控件用原生名与原生参数顺序**（如 `TextInput(c, &v)`、
-     `Rating(c, &n, max)`、`Breadcrumbs` 复数）；可选数据 / 行为降为 Option——这是
-     ant 对原生唯一的系统性放宽。
+  1. **原生同名同义控件用原生名与原生参数顺序**（如 `TextInput(v)`、
+     `Breadcrumbs` 复数；v1.x 为 `TextInput(c, &v)`、`Rating(c, &n, max)`）；
+     可选数据 / 行为降为 Option——这是 ant 对原生唯一的系统性放宽。
   2. **antd 独有控件用 antd 命名 + Option 风格**；原生无对应物时不硬造"原生味"名字。
   3. **位置参数 ≤3**，顺序：状态指针 → 必填数据 → 内容闭包。
   4. **事件回调一律走 Option**（`AnchorOnSelect` / `FloatOnClick` / `TourCurrent`），
-     不作为位置参数；**内容闭包**（children 语义，如 `Modal(c, &open, title, body)`、
+     不作为位置参数；**内容闭包**（children 语义，如 `Modal(open, title, body)`、
      `Popover(anchor, open, body)`）保留在位置参数末尾。
   5. **标签 / 条目列表统一切片**（`[]string` / `[]XxxItem`），不随原生变参
-     （原生 `Segmented(c, &i, "a", "b")` → ant `Segmented(c, &i, []string{...})`），
+     （原生 `Segmented(c, &i, "a", "b")` → ant `Segmented(v, []string{...})`），
      godoc 标注与原生的映射。
   6. **与原生同名但语义不同，godoc 必须显式声明差异**（如 `ToggleGroup`：原生是无选中态
      的开关按钮组，ant 是 antd Radio.Button 单选组）。
-- 签名贴近 MyGo 原生（如 `Button(c, label)`），降低迁移成本；导出面受 `make api-check`
-  守卫，1.0 后不做破坏性变更（废弃走 `Deprecated:` 注释 + 保留两个版本）。
+- 签名贴近 MyGo 原生（v2 如 `Button(label)`，v1.x 如 `Button(c, label)`），降低迁移成本；导出面受 `make api-check`
+  守卫。v1.x 已冻结不做破坏性变更；v2 在 `v2.0.0` 正式发布前可调整（废弃仍走 `Deprecated:` 注释 + 保留两个版本）。
 - **可见文案 / 朗读名必须走 `ant.Locale`**（默认文案在 `ant/locale.go`，`ant.SetLocale`
   可整体替换；`internal.Locale` 已迁入 `ant`，`internal/` 不再承载任何公开类型）；
   `internal/check` 会拦截控件代码里的非 ASCII 字符串字面量（排版符号
@@ -99,9 +101,9 @@
      `OnChange` / `Placeholder` / `AllowClear` / `AriaLabel` / `Invalid` 必须生效；
      确不支持的须在 godoc 标注并登记到 `ant/option_matrix_test.go` 的适用矩阵；
      选择类控件不得另起平行的 `XxxOption` 复制这些同义项。
-  7. **状态绑定**：有状态控件必须提供 `*T` 绑定（如 `Upload(c, &files, …)`、
-     `CollapseActiveKeys`），位置顺序：状态指针 → 必填数据 → 内容闭包。
-  8. **nil 契约**：nil 选项一律跳过（统一经 `applyOptions`）；状态指针不可为 nil，
+  7. **状态绑定**：有状态控件必须提供信号绑定（如 `Upload(files, …)`、
+     `CollapseActiveKeys(keys)`，类型为 `*ui.Signal[T]` / `*ui.Set[K]`），位置顺序：信号 → 必填数据 → 内容闭包（v1.x 才是 `*T` 指针）。
+  8. **nil 契约**：nil 选项一律跳过（统一经 `applyOptions`）；状态信号不可为 nil，
      在包级 godoc 声明一次。
   9. **同名异义**：与原生 `ui.X` 同名但签名或语义不同的控件（`Table` / `Badge` /
      `Combobox` / `Tree` / `Progress` …），godoc 首段必须声明差异。
@@ -112,10 +114,25 @@
   internal 导出符号——实测 ./ant 比对不覆盖 internal 类型字段，须单独建基线）
   是导出 API 的基线，CI 的 `API compatibility (apidiff)` job 与 `make api-check`
   会检出**不兼容变更**（删除导出 / 改签名 / 改类型 / 改结构字段）。
-  新增导出（函数 / 类型 / 常量）不受影响；有意的破坏性变更（1.0 冻结前允许）：
+  新增导出（函数 / 类型 / 常量）不受影响；有意的破坏性变更（v1.x 已不允许；v2 在 `v2.0.0` 正式发布前允许）：
   运行 `make api-baseline` 重新生成基线，并在 PR 说明中注明变更原因。
   基线由固定版本的 apidiff 生成（版本绑定在 Makefile 的 `APIDIFF`），
   Go 版本必须与 go.mod 一致，否则导出数据格式漂移会误报。
+
+### 2.4 v1.x（`release/v1`）与 v2（`main`）差异速查
+
+| 方面 | v2（`main`，当前主线） | v1.x（`release/v1`，冻结维护） |
+| --- | --- | --- |
+| MyGo 依赖 | v1.x（当前 `v1.0.0-beta.13`，保留模式 + 信号） | v0.11.1（即时模式） |
+| 模块路径 | `github.com/lishuangquan1987/mygo-antdesign/v2/ant` | `github.com/lishuangquan1987/mygo-antdesign/ant` |
+| 视图 | `func()`，只运行一次 | `func(c *ui.Context)`，每帧运行 |
+| 构造函数 | `ant.Button("保存", …)`，不接收 context | `ant.Button(c, "保存", …)` |
+| 主题 | `ant.Apply(ant.Light())` / `ant.Sub(ant.Light())`；运行时切换需重建根视图 | `ant.Apply(c, ant.Light())` / `ant.Sub(c, ant.Light())` |
+| 状态绑定 | `*ui.Signal[T]` / `*ui.Set[K]` | `*T` 指针 + `ui.Local` |
+| 样式 / 事件 | `.Style(s.X(...))`、`OnClick(fn)` / `OnChange(fn)` 回调、`s.Hover` 等状态属性 | 链式样式方法、`Hovered()`/`Clicked()` 轮询 |
+| 文档 | 本文件、README、docs/15 与未标归档的文档 | 已标「v1 归档」的 docs/08 及 docs/12–14 等历史记录 |
+
+> 两条线不能在同一个二进制里混用；v2 的改动只提交到 `main`，v1 的修复只提交到 `release/v1`（并仅打 `v1.x.y` tag）。
 
 ## 3. 常用命令
 
@@ -153,9 +170,9 @@ make api-baseline
 
 1. 对照 `docs/design/02-widget-mapping.md` 或 `docs/design/03-gap-widgets.md` 确认控件归属与复杂度。
 2. 按 `docs/design/06-development-plan.md` 第 4.3 节 DoD 检查表逐项实现。
-3. **立即为该控件写示例**：在 `samples/<分组>/demo.go` 下写真实可编译示例（基础 + 主要变体 + 禁用 + 三档尺寸，见 `docs/design/07-samples-gallery.md` 第 4 节矩阵），并在 `gallery/main.go` 调用 `samples.Register(...)` 注册；不要等到后期补写。
+3. **立即为该控件写示例**：在 `samples/<分组>/demo.go` 下写真实可编译示例（基础 + 主要变体 + 禁用 + 三档尺寸，见 `docs/design/07-samples-gallery.md` 第 4 节矩阵），并在 `samples/alldemos` 注册（通用分组加到 `Common()`；仅桌面可用的归入 `samples/native`，由 `alldemos_desktop.go` 纳入、Web 自动排除）；不要等到后期补写。
 4. 示例本身也遵守样式铁律（2.1），代码片段用 `// sample:xxx` 标记包起来供 `go:embed` 提取。
-5. 生成或更新截图基线 `samples/testdata/golden/`，确保 3 种主题组合（亮标准、暗标准、亮紧凑）通过。
+5. 生成或更新截图基线 `samples/testdata/golden/`，确保 4 种主题组合（亮/暗 × 标准/紧凑）通过。
 6. **按第 5 节完成自测 → 提交 → 推送**；未通过自测不得提交，提交后必须推送。
 
 ## 5. 任务收尾：自测 → 提交 → 推送（强制）
@@ -186,8 +203,8 @@ go test ./gallery -run TestGalleryBaselines # 示例截图 diff 通过（改控�
 补充人工确认（按需）：
 
 - [ ] 改了控件：在 Gallery 里目视该控件，确认侧栏可见、示例可切换主题/密度/尺寸。
-- [ ] 改了主题或度量：跑一遍 3 种主题组合（亮标准、暗标准、亮紧凑）截图，确认无遗漏旧色。
-- [ ] 新增控件：确认 `samples/<分组>/demo.go` 示例已写，并在 `gallery/main.go` 注册。
+- [ ] 改了主题或度量：跑一遍 4 种主题组合（亮/暗 × 标准/紧凑）截图，确认无遗漏旧色。
+- [ ] 新增控件：确认 `samples/<分组>/demo.go` 示例已写，并在 `samples/alldemos` 注册。
 - [ ] 新增依赖：确认为纯 Go、无 cgo，`go.sum` 已更新。
 
 ### 5.2 提交
@@ -222,6 +239,7 @@ git push origin main
 - 不要写死任何颜色或间距（见 2.1）。
 - 不要伪造纯 Web 概念的同名控件（App / ConfigProvider / Util）。
 - 不要跳过截图回归与静态检查直接提交控件代码。
+- 不要在 `main`（v2）里写 v1 API（`c *ui.Context` / `*T` 指针绑定 / `ui.Local` / 链式样式），也不要把 v2 代码或信号 API 写进 `release/v1`。
 - 不要未自测就提交，或提交后不推送（见第 5 节）。
 - 不要在文档中用占位图片 URL（如 example.com）；没有真实资源就用文字说明。
 
@@ -229,18 +247,20 @@ git push origin main
 
 | 文件 | 用途 |
 | --- | --- |
-| `docs/design/01-feasibility.md` | 可行性、架构分层、风险 |
-| `docs/design/02-widget-mapping.md` | 原生控件 → antd 换肤映射表 |
-| `docs/design/03-gap-widgets.md` | 缺口控件实现路径与优先级 |
-| `docs/design/04-theme-system.md` | Token 映射、运行时切换设计 |
+| `docs/design/01-feasibility.md` | 可行性、架构分层、风险（立项快照，v1 时期表述） |
+| `docs/design/02-widget-mapping.md` | 原生控件 → antd 换肤映射表（v2 基线） |
+| `docs/design/03-gap-widgets.md` | 缺口控件实现路径与优先级（0.x 时期清单快照） |
+| `docs/design/04-theme-system.md` | Token 映射、运行时切换设计（v2 保留模式重建说明） |
 | `docs/design/05-compact-density.md` | 双密度规范与数值表 |
-| `docs/design/06-development-plan.md` | WBS、里程碑、时间线、DoD |
+| `docs/design/06-development-plan.md` | WBS、里程碑、时间线、DoD（§11 为历史版本记录） |
 | `docs/design/07-samples-gallery.md` | 每控件示例的四维覆盖、Gallery 结构、代码片段与截图联动 |
+| `docs/design/08-migration.md` | v1.x 迁移指南（已归档，仅 v1 历史参考） |
+| `docs/design/15-v2-migration.md` | **v2 迁移台账**（保留模式 + 信号约定、进度、行为差异、发布模型） |
 | `docs/design/10-checklist.md` | MyGo 原生控件 + antd 缺口控件的双清单打勾总览（新增控件先加 `[ ]` 再打勾） |
-| `docs/design/11-antd-audit.md` | antd 6.7.2 一致性审核台账：全局 Token 结论、v6 API 命名对照、逐控件审核进度（每审完一个控件更新对应行） |
-| `docs/design/12-api-usability-1.0.md` | 1.0 冻结前的 API 易用性优化建议（含逐条代码审核结论与三轮补充建议） |
-| `docs/design/13-api-audit-mygo-alignment.md` | 逐控件 API 审核：对照 MyGo v0.11.1 原生 111 个构造函数，144 个构造函数逐个判定，含 1.0 定稿改名清单与冻结公约 |
-| `docs/design/14-api-review-1.0.md` | 1.0 前逐控件通读审核台账：总体判定、由此增补的选项 / API 规则（R1–R9）、改名与修复清单（含状态列）、Gallery 参考价值结论 |
+| `docs/design/11-antd-audit.md` | antd 6.7.2 一致性审核台账（v1.0 时期记录，视觉结论仍适用；API 示例为 v1 形态） |
+| `docs/design/12-api-usability-1.0.md` | 1.0 冻结前的 API 易用性建议（v1.0 定稿记录，已归档） |
+| `docs/design/13-api-audit-mygo-alignment.md` | 逐控件 API 审核：对照 MyGo v0.11.1 原生 111 个构造函数（v1.0 定稿记录，已归档） |
+| `docs/design/14-api-review-1.0.md` | 1.0 前逐控件通读审核台账（v1.0 定稿记录，已归档；规则 R1–R9 仍适用） |
 
 ## 8. 代码风格
 

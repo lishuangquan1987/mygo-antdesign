@@ -142,7 +142,9 @@ func TestShortcutRecorderRenders(t *testing.T) {
 	}
 	tt := ui.NewTester(view, 360, 120)
 	tt.Frame()
-	if !tt.HasText("Ctrl+Shift+K") && !tt.HasText("⌘⇧K") {
+	// 键名与修饰键顺序随平台格式化：Windows/Linux 为 Ctrl+Shift+K，
+	// macOS 为 ⇧⌘K（修饰键按 Shift→Cmd 排列）。
+	if !tt.HasText("Ctrl+Shift+K") && !tt.HasText("⇧⌘K") && !tt.HasText("⌘⇧K") {
 		t.Fatalf("快捷键录制框未显示当前快捷键，texts=%v", tt.Texts())
 	}
 }

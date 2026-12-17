@@ -26,7 +26,7 @@
 >
 > **`main`（v2）是唯一正常发布的主线：v2.x**。新的 GitHub Release、Pages 在线预览、
 > Homebrew/Scoop 清单与预构建安装包只发布 v2.x；发布 workflow 只对 `v2.*` tag 生效，
-> 误为 v1 建 GitHub Release 也不会执行任何任务。已有的 v1.0.0 / v1.0.1 tag 与 v1.0.0
+> 误为 v1 建 GitHub Release 也不会执行任何任务。已有的 v1.0.0 / v1.0.1 / v1.0.2 tag 与 v1.0.0
 > GitHub Release 作为历史记录保留。**`release/v1` 是冻结的 legacy 维护分支**（MyGo v0.11.1）。
 >
 > **在线预览区分**：<https://lishuangquan1987.github.io/mygo-antdesign/> 恒为 v2 主线；

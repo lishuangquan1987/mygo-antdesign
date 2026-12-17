@@ -22,7 +22,7 @@
 > Homebrew/Scoop manifests and prebuilt binaries are published for v2.x only; the release
 > workflow only runs for `v2.*` tags, so a GitHub Release on a v1 tag is a no-op.
 > **`release/v1` is a frozen legacy maintenance line** for MyGo v0.11.1; existing
-> v1.0.0 / v1.0.1 tags and the v1.0.0 GitHub Release remain as historical records.
+> v1.0.0 / v1.0.1 / v1.0.2 tags and the v1.0.0 GitHub Release remain as historical records.
 >
 > **Online previews:** <https://lishuangquan1987.github.io/mygo-antdesign/> is always v2;
 > the v1 legacy preview is archived at <https://lishuangquan1987.github.io/mygo-antdesign/v1/>.
@@ -105,7 +105,7 @@ import (
 )
 ```
 
-Requires **Go 1.27.3+** (floor set by the pinned MyGo v0.11.1) and a desktop session for the app itself. Pin a tag (`@v1.0.0` or `@v1.0.1`) for reproducible builds.
+Requires **Go 1.27.3+** (floor set by the pinned MyGo v0.11.1) and a desktop session for the app itself. Pin a tag (`@v1.0.1` or `@v1.0.2`) for reproducible builds.
 
 | Capability | Example |
 | --- | --- |

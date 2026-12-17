@@ -2,6 +2,22 @@
 
 本文件记录 mygo-antdesign 的版本变更。格式参考 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，版本号遵循 [语义化版本](https://semver.org/lang/zh-CN/)。**当前版本以 [Releases](https://github.com/lishuangquan1987/mygo-antdesign/releases) 为准**，本文件不手写"当前版本号"，避免与 README / `mygo.json` 漂移。
 
+## [1.0.2] - 2026-12-17
+
+### 修复（v1.0.2）
+
+- **修复 `go get .../ant@v1.0.1` 无法通过模块代理下载**：`samples/testdata/golden/controls/`
+  下 1412 张逐示例截图基线原文件名含中文与全角标点，Go 模块 zip 规则拒绝非 ASCII 路径
+  （`malformed file path ... invalid char`），`proxy.golang.org` 打包失败。现全部改为
+  ASCII 文件名 `<分组标识>-<序号>-<组合>.png`（`internal/golden.ControlFile`，示例测试与
+  `tools/docsite` 共用）；`internal/check` 新增模块路径校验，禁止再引入非 ASCII 文件名 /
+  Windows 保留名 / 段尾点。
+- **修复 Linux / macOS 视觉回归跨平台「尺寸不同」误报**：逐示例画布按内容自适应高度，
+  不同平台字体度量会让部分示例高度差 8–72px。`internal/golden` 新增
+  `CrossPlatformAutoHeight`（固定宽度、允许高度差 ≤128px，超出区域按画布底色补齐后
+  计入像素占比），逐示例测试改用 `FromEnvAutoHeight()`；`Exact` 与固定尺寸的 Gallery
+  比对语义不变。
+
 ## [1.0.1] - 2026-12-16
 
 ### 修复（v1.0.1）
@@ -1057,7 +1073,8 @@
 - 44 个 antd 图标常量（`icon/`）。
 - Gallery 示例应用骨架 + 全部设计文档（`docs/01`–`docs/08`、ADR）。
 
-[Unreleased]: https://github.com/lishuangquan1987/mygo-antdesign/compare/v1.0.1...HEAD
+[Unreleased]: https://github.com/lishuangquan1987/mygo-antdesign/compare/v1.0.2...HEAD
+[1.0.2]: https://github.com/lishuangquan1987/mygo-antdesign/compare/v1.0.1...v1.0.2
 [1.0.1]: https://github.com/lishuangquan1987/mygo-antdesign/compare/v1.0.0...v1.0.1
 [1.0.0]: https://github.com/lishuangquan1987/mygo-antdesign/compare/v0.6.0...v1.0.0
 [0.7.1]: https://github.com/lishuangquan1987/mygo-antdesign/compare/v0.7.0...v0.7.1

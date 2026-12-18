@@ -1,12 +1,8 @@
-# 预览构建：main 每次 push 与 PR 都把 Web/WASM 站点（不含 native 示例）构建成
-# Actions Artifact，供维护者在发版前先行体验 / 评审 PR。
-#
-# 为什么不直接部署到 GitHub Pages 的 /next/ 子路径：Pages 的一次部署是「整站
-# 替换」（upload-pages-artifact 丢一个目录，deploy-pages 整体切换），独立
-# workflow 无法在保留当前线上根目录与 /v1/ 归档的前提下只追加 /next/；而根
-# 路径的语义已约定为「最近一次 Release 的快照」。因此预览以 artifact 形式提供，
-# 解压后用任意静态服务器打开即可（见 job summary 的说明）。
-name: Preview
+# 预览构建：main 每次 push �?PR 都把 Web/WASM 站点（不�?native 示例）构建成
+# Actions Artifact，供维护者在发版前先行体�?/ 评审 PR�?#
+# 为什么不直接部署�?GitHub Pages �?/next/ 子路径：Pages 的一次部署是「整�?# 替换」（upload-pages-artifact 丢一个目录，deploy-pages 整体切换），独立
+# workflow 无法在保留当前线上根目录�?/v1/ 归档的前提下只追�?/next/；而根
+# 路径的语义已约定为「最近一�?Release 的快照」。因此预览以 artifact 形式提供�?# 解压后用任意静态服务器打开即可（见 job summary 的说明）�?name: Preview
 
 on:
   push:
@@ -26,8 +22,7 @@ jobs:
     name: Web 预览构建
     runs-on: ubuntu-latest
     steps:
-      - name: 检出代码
-        uses: actions/checkout@v7
+      - name: 检出代�?        uses: actions/checkout@v7
 
       - name: 安装 Go
         uses: actions/setup-go@v7
@@ -35,9 +30,8 @@ jobs:
           go-version-file: go.mod
           cache: true
 
-      # 版本需与 go.mod 中 github.com/egoist/mygo 保持一致
-      - name: 安装 mygo CLI
-        run: go install github.com/egoist/mygo/cmd/mygo@v1.0.0-beta.13
+      # 版本需�?go.mod �?github.com/egoist/mygo 保持一�?      - name: 安装 mygo CLI
+        run: go install github.com/egoist/mygo/cmd/mygo@v1.0.0-beta.14
 
       - name: 构建 Web/WASM 预览与加载页
         env:
@@ -63,12 +57,12 @@ jobs:
         run: |
           {
             echo "### Web 预览产物"
-            echo "提交 \`${GITHUB_SHA}\` 的站点已作为 artifact \`gallery-preview-web\` 上传（保留 14 天）。"
+            echo "提交 \`${GITHUB_SHA}\` 的站点已作为 artifact \`gallery-preview-web\` 上传（保�?14 天）�?
             echo
-            echo "本地查看："
+            echo "本地查看�?
             echo '```bash'
             echo "gh run download $GITHUB_RUN_ID -n gallery-preview-web -D preview"
             echo "cd preview && python3 -m http.server 8080"
-            echo "# 打开 http://localhost:8080/ （静态文档在 /controls/）"
+            echo "# 打开 http://localhost:8080/ （静态文档在 /controls/�?
             echo '```'
           } >> "$GITHUB_STEP_SUMMARY"

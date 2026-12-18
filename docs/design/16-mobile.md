@@ -1,6 +1,6 @@
 # 16 · 移动端支持：ant-mobile 实现计划
 
-> 状态：**规划中（未写代码）**，核对日期 **2026-12-18**。
+> 状态：**🚧 实施中（M0–M4 已完成，M5 部分完成）**，核对日期 **2026-12-18**。
 > 基线：`main`（v2 主线，Go **1.27.3**，MyGo **v1.0.0-beta.13**，预发布 `v2.0.0-rc.2`）；
 > 移动端设计规范与组件清单对齐 **Ant Design Mobile v5.43.0**（npm 最新版，2026-12-18 核对）。
 > MyGo **v1.0.0-beta.14** 已于 2026-12-17 发布（仓库 `go.mod` 仍为 beta.13），升级评估列入 M0，见 §2.1。
@@ -573,3 +573,64 @@ Picker 滚轮惯性等用 MyGo `ui.Animate` / `ui.AnimateTo`（配合 `Transitio
 
 实现时在本文末尾追加「实施台账」章节：每完成一个阶段记录日期、实际示例/基线数量、与
 antd-mobile 5.43.0 的行为偏差、真机验证结果。
+
+## 12. 实施台账
+
+### 12.1 M0 基础设施（2026-12-18 完成）
+
+- MyGo 升级至 v1.0.0-beta.14（commit db99e4b），160 张桌面基线重新生成。
+- 包骨架：doc / token / bridge（MobileToken → ui.Theme 按 `*ui.Theme` 指针注册查找）/ theme
+  （Apply / Sub）/ locale / variant / control（antd-mobile 共享枚举 ColorKind / FillKind /
+  ShapeKind / SizeKind）。
+- 公共原语：SafeArea（Context.SafeArea 封装）、Mask（主题反相 45%）、Toast 视口宿主
+  （深色胶囊、自绘 success/fail 图标）。
+- 图标：tools/geniconsmobile 从 antd-mobile-icons@0.3.0（npm tgz）React 源码转译 SVG，
+  生成 151 个常量；NOTICE.md 补 MIT 声明。
+- internal/check 扫描 ant-mobile；豁免：theme.go / token.go（Token 真源）；规则补充：
+  ant-mobile 字号档位豁免（antd-mobile 体系含 9–11px 档）、Radius 视觉基准（0/100/1000）、
+  1px 基准线宽、排版符号 "•"（PasscodeInput 密码点）。
+
+### 12.2 M1–M4 控件（2026-12-18 完成，共 55+ 构造函数）
+
+按 antd-mobile v5.43.0 的 less / tsx 源码逐控件核对规格后实现（gh-proxy 拉取 raw 源）：
+
+- 通用/布局：Button、Tag、Badge（独立 / BadgeOn / BadgeCount）、Avatar、Divider、Space、
+  Grid、AutoCenter、SafeArea
+- 导航：NavBar、TabBar、SideBar、Tabs、CapsuleTabs、JumboTabs、IndexBar、Dropdown
+- 数据展示：List、Card 行形态、Collapse、Skeleton、Steps（水平/纵向/错误态）、WaterMark、
+  PageIndicator、Swiper、Footer、Ellipsis（ui.Text SingleLine 基础形态）
+- 数据录入：Input、TextArea、SearchBar、Form/FormItem、Checkbox、Radio/RadioGroup、
+  Switch、Slider、Stepper、Rate、CheckList、Selector、Picker/PickerView、DatePicker/
+  DatePickerView、CascadePickerView、Cascader、PasscodeInput、VirtualInput、ImageUploader
+  （平台接口抽象 + 注入桩）
+- 反馈：ActionSheet、Dialog（+ DialogAlert/DialogConfirm）、Modal（+ ModalShow/Alert/
+  Confirm）、Popup/CenterPopup、Toast（命令式）、Empty、ErrorBlock（四态）、Result、
+  ResultPage、ProgressBar、ProgressCircle、InfiniteScroll、NoticeBar、SwipeAction、
+  PullToRefresh、ImageViewer、FloatingPanel、FloatingBubble
+- 实验性：CalendarPickerView、CalendarPicker、TreeSelect、NumberKeyboard（全部按 §4.6
+  标注 Experimental）
+
+与 antd-mobile 的已知偏差（行为台账）：
+
+1. CSS 变量级定制不复刻——组件级变量映射为 Token 字段或 Option（§5.1）。
+2. Swiper 按当前页驱动单页重建（MyGo 保留模式），翻页手势随 PageView 后续接入。
+3. Picker 为受控形态（滚轮常驻 + 按钮行），「点开即选」的命令式形态由应用包 Popup 组合。
+4. NumberKeyboard 为 3×4 网格基础形态；右侧竖排删除/确认列随 §6.8 后续细化。
+5. ImageViewer 提供遮罩/页码/关闭骨架，捏合缩放由应用配 mobile.Zoomable。
+6. Toast 视口与 ui.ToastViewport / ant.Apply 互斥（一个窗口一个视口）。
+7. Ellipsis 为单行截断基础形态；多行省略/展开收起待后续扩展。
+
+### 12.3 M5（2026-12-18 部分完成）
+
+- 清单守卫：ant-mobile/inventory_test.go 固化 84 项（83 默认导出 + Icon），机制映射
+  （ConfigProvider→Apply/Sub/SetLocale）与别名（CenterPopup→Popup 等）已登记。
+- 亮暗截图基线：ant-mobile/golden_test.go（TestMobileScreenshots），8 例 × 2 组合
+  （light/dark），目录 samples/testdata/golden/mobile/，windows/amd64 基线逐字节比对，
+  连续两次运行一致。
+- 示例：samples/mobile 独立注册表（7 分组 / 24 片段，M-* 页名前缀），桌面统计守卫
+  （105 页 / 361 片段）不受影响；alldemos.Mobile() / RegisterMobile() 提供 Gallery 接入。
+- Gallery 移动端展示区：gallery-mobile 独立入口（左列分组导航 + 390×844 手机外框视口），
+  antmobile.Apply 在根视图构建期调用（MyGo 主题接口需要窗口上下文）。
+- 待完成：api/ant-mobile.txt 基线与 make api-check 接入、docs/README 与指南教程、
+  WASM / iOS / Android 构建冒烟、Gallery 真实窗口逐控件人工测试（computer use 授权
+  等待中）。

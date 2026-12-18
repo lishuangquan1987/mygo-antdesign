@@ -15,20 +15,28 @@ import (
 // （AccentHover / AccentPressed）。
 
 // colorOf 返回 ColorKind 对应的语义色；Default（或未知）返回零色，
-// 由调用方回退中性配色。
-func colorOf(t *MobileToken, k ColorKind) s.Color {
+// 由调用方回退中性配色。tok 为 nil（纯 ui 主题下嵌用）时按亮色预设的
+// 对应语义色返回，保证控件不 panic。
+func colorOf(tok *MobileToken, k ColorKind) s.Color {
+	if tok == nil {
+		tok = fallbackToken
+	}
 	switch k {
 	case ColorPrimary:
-		return t.Primary
+		return tok.Primary
 	case ColorSuccess:
-		return t.Success
+		return tok.Success
 	case ColorWarning:
-		return t.Warning
+		return tok.Warning
 	case ColorDanger:
-		return t.Danger
+		return tok.Danger
 	}
 	return s.Color{}
 }
+
+// fallbackToken 是纯 ui 主题（未走 Apply / Sub）下的兜底 Token（亮色预设
+// 的语义色部分），只用于防 nil；正常应用都应 Apply。
+var fallbackToken = Light()
 
 // fillTertiary / fillSecondary：容器上的浅填充（antd-mobile 用
 // --adm-color-fill-content 或透明度叠加；这里按主题模式向 Ink 叠加，

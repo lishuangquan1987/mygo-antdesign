@@ -16,7 +16,7 @@ Two parallel lines from one code base, matching the two MyGo generations. Pick t
 
 | | v1.x | v2.x |
 | --- | --- | --- |
-| Status | **Frozen legacy maintenance** (latest `v1.0.2`; fixes via tag-only `v1.x.y` tags) | **Active release line** (`v2.0.0-rc.1` pre-release; final `v2.0.0` after MyGo 1.0 GA) |
+| Status | **Frozen legacy maintenance** (latest `v1.0.2`; fixes via tag-only `v1.x.y` tags) | **Active release line** (`v2.0.0-rc.2` pre-release; final `v2.0.0` after MyGo 1.0 GA) |
 | Go import | `github.com/lishuangquan1987/mygo-antdesign/ant` | `github.com/lishuangquan1987/mygo-antdesign/v2/ant` |
 | MyGo requirement | `github.com/egoist/mygo v0.11.1` | `github.com/egoist/mygo v1.x` (currently `v1.0.0-beta.13`) |
 | Programming model | Immediate mode: the view `func(c *ui.Context)` runs every frame; state is `*T` pointers + `ui.Local` | Retained mode + signals: the view `func()` runs once; state is `*ui.Signal[T]` / `ui.Set[K]` |
@@ -31,7 +31,7 @@ Two parallel lines from one code base, matching the two MyGo generations. Pick t
 ### v2.x — MyGo v1.x (recommended for new projects)
 
 ```bash
-go get github.com/lishuangquan1987/mygo-antdesign/v2/ant@v2.0.0-rc.1
+go get github.com/lishuangquan1987/mygo-antdesign/v2/ant@v2.0.0-rc.2
 ```
 
 Requires **Go 1.27.3+** and **MyGo v1.x** (currently `v1.0.0-beta.13`; bump to `v1.0.0` when released), plus a desktop session. A v2 view runs **once**: create signals with `ui.NewSignal` / `ui.NewSet`, pass them to widgets, and use `ui.Show` / `ui.For` / `ui.Dynamic` for signal-dependent content. `ant.Apply(...)` sets the theme; to switch themes at runtime, call `ant.Apply(...)` again and rebuild the styled subtree (see [docs/design/15](docs/design/15-v2-migration.md)).
@@ -230,7 +230,7 @@ What CI enforces: `gofmt`, `go vet`, `golangci-lint`, unit tests, `-race` on cor
 ## Versioning and stability
 
 - **v1.x** (`release/v1`) is API-frozen since v1.0: additions only, no signature or behavior changes; deprecated symbols keep a `Deprecated:` note for at least two minor releases.
-- **v2.x** is currently pre-release (`v2.0.0-rc.1`); signatures may still change before `v2.0.0`. Both lines' export surfaces are guarded by `api/ant.txt` + apidiff (`make api-check`).
+- **v2.x** is currently pre-release (`v2.0.0-rc.2`); signatures may still change before `v2.0.0`. Both lines' export surfaces are guarded by `api/ant.txt` + apidiff (`make api-check`).
 - Patch releases do not change public API; `internal/` is not covered by any compatibility promise. Archival decisions are recorded in [docs/decisions](docs/decisions/).
 
 ## Documentation

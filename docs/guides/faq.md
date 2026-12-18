@@ -10,7 +10,7 @@
 没有。这是一个普通 Go module，当前主线 v2：
 
 ```bash
-go get github.com/lishuangquan1987/mygo-antdesign/v2/ant@v2.0.0-rc.1  # 预发布期需指定 tag；正式版后可 @latest
+go get github.com/lishuangquan1987/mygo-antdesign/v2/ant@v2.0.0-rc.2  # 预发布期需指定 tag；正式版后可 @latest
 ```
 
 只需这一个包。无 cgo，可直接交叉编译到 Windows / macOS / Linux（amd64、arm64）。仍在使用 MyGo v0.11.1 的旧项目请用 v1.x：`go get github.com/lishuangquan1987/mygo-antdesign/ant@v1.0.2`。
@@ -78,7 +78,7 @@ v1.x（即时模式）是另一套模型：视图每帧重新执行，状态放 
 按版本线区分：
 
 - **v1.x（`release/v1`）**：自 v1.0 起公开 API **冻结**，只增不删、签名与语义不变；废弃以 `Deprecated:` 注释标记并至少保留两个次版本；v1 生产可用。
-- **v2.x（`main`，当前主线）**：目前是预发布 `v2.0.0-rc.1`，依赖 MyGo `v1.0.0-beta.13`；在 MyGo 1.0.0 与 `v2.0.0` 正式发布前签名仍可能调整，**暂不建议用于生产**。导出面由 `api/ant.txt` 基线与 apidiff（`make api-check`）在 CI 中守卫；正式版发布后按与 v1 相同的语义化版本规则维护。
+- **v2.x（`main`，当前主线）**：目前是预发布 `v2.0.0-rc.2`，依赖 MyGo `v1.0.0-beta.13`；在 MyGo 1.0.0 与 `v2.0.0` 正式发布前签名仍可能调整，**暂不建议用于生产**。导出面由 `api/ant.txt` 基线与 apidiff（`make api-check`）在 CI 中守卫；正式版发布后按与 v1 相同的语义化版本规则维护。
 
 `internal/` 在任何版本都不承诺兼容。
 

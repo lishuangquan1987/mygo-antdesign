@@ -46,7 +46,7 @@ make baselines
 
 The repository has two release lines with different stability states:
 
-- **v2.x (`main`, active):** currently pre-release `v2.0.0-rc.1` (MyGo `v1.0.0-beta.13`). Signatures may still change before `v2.0.0`; the export surface is guarded by `api/ant.txt` + `api/internal.txt` and `make api-check` (apidiff). Intentional changes regenerate the baselines with `make api-baseline` and must explain why in the PR.
+- **v2.x (`main`, active):** currently pre-release `v2.0.0-rc.2` (MyGo `v1.0.0-beta.13`). Signatures may still change before `v2.0.0`; the export surface is guarded by `api/ant.txt` + `api/internal.txt` and `make api-check` (apidiff). Intentional changes regenerate the baselines with `make api-baseline` and must explain why in the PR.
 - **v1.x (`release/v1`, frozen legacy):** public API frozen since v1.0 — no breaking changes in 1.x, additions only.
 
 Changes follow these rules:

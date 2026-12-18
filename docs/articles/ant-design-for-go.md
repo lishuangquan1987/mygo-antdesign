@@ -107,7 +107,7 @@ make tokens    # tokens/light-standard.json、dark-*.json、tokens.css
 ## 六、快速开始
 
 ```bash
-go get github.com/lishuangquan1987/mygo-antdesign/v2/ant@v2.0.0-rc.1  # 预发布期指定 tag；正式版后可 @latest
+go get github.com/lishuangquan1987/mygo-antdesign/v2/ant@v2.0.0-rc.2  # 预发布期指定 tag；正式版后可 @latest
 ```
 
 ```go
@@ -165,7 +165,7 @@ func main() {
 
 ## 七、现状与坦白
 
-- **稳定性**：v1.x 自 v1.0 起公开 API 已冻结（只增不删，废弃至少保留两个次版本）；v2.x 目前为预发布 `v2.0.0-rc.1`（依赖 MyGo `v1.0.0-beta.13`），在 MyGo 1.0 与 `v2.0.0` 正式发布前签名仍可能调整。两条线的导出面都由 apidiff 基线在 CI 中守卫；v1 的 0.x → 1.0 改名对照见已归档的 [迁移指南](../design/08-migration.md) §6，v2 迁到 MyGo 1.0 的约定见 [v2 迁移台账](../design/15-v2-migration.md)。
+- **稳定性**：v1.x 自 v1.0 起公开 API 已冻结（只增不删，废弃至少保留两个次版本）；v2.x 目前为预发布 `v2.0.0-rc.2`（依赖 MyGo `v1.0.0-beta.13`），在 MyGo 1.0 与 `v2.0.0` 正式发布前签名仍可能调整。两条线的导出面都由 apidiff 基线在 CI 中守卫；v1 的 0.x → 1.0 改名对照见已归档的 [迁移指南](../design/08-migration.md) §6，v2 迁到 MyGo 1.0 的约定见 [v2 迁移台账](../design/15-v2-migration.md)。
 - 测试覆盖率约 92%（`ant` + `internal`，计入示例渲染测试），`gofmt` / `vet` / `golangci-lint` / 样式铁律 / 截图基线 / 竞态检测全部在 CI 里。
 - 短板：英文文档还在补（README 有英文版，Godoc 注释以中文为主）；跨平台基线目前是容差守卫，不是逐字节。
 - 不做的事：不 Fork MyGo、不引入 cgo、不伪造 Web 概念的同名控件（App / ConfigProvider）。

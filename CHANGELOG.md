@@ -4,6 +4,19 @@
 
 ## [Unreleased]
 
+## [2.0.0-rc.2] - 2026-12-18
+
+### 修复（模块可下载性）
+
+- **修复 `v2.0.0-rc.1` 无法经 Go 模块代理下载**：`v2.0.0-rc.1` tag 指向的提交仍含 1412 张
+  中文 / 全角标点文件名的逐示例截图基线，Go 模块 zip 规则拒绝非 ASCII 路径
+  （`malformed file path ... invalid char`），`proxy.golang.org` 与 `goproxy.cn` 打包均
+  返回 404。当前 `main` 已将基线文件名改为 ASCII（`internal/golden.ControlFile`），并
+  在 `.gitattributes` 将 `samples/testdata` 标为 `export-ignore`；以当前 `main` 重新发布
+  **`v2.0.0-rc.2`** 预发布标签，`go get github.com/lishuangquan1987/mygo-antdesign/v2/ant@v2.0.0-rc.2`
+  可正常经模块代理下载。`v2.0.0-rc.1` 保留为历史标签，不再修复。
+- 其他收录自 `v2.0.0-rc.1` 之后的控件、Gallery 与文档修复（见下方各节）。
+
 ### 变更（仓库与发布）
 
 - **`next/v2` 合并入 `main`**（2026-12-17），`main` 成为 v2 主线，`release/v1` 为冻结的
@@ -1243,7 +1256,8 @@
 - 44 个 antd 图标常量（`icon/`）。
 - Gallery 示例应用骨架 + 全部设计文档（`docs/01`–`docs/08`、ADR）。
 
-[Unreleased]: https://github.com/lishuangquan1987/mygo-antdesign/compare/v2.0.0-rc.1...HEAD
+[Unreleased]: https://github.com/lishuangquan1987/mygo-antdesign/compare/v2.0.0-rc.2...HEAD
+[2.0.0-rc.2]: https://github.com/lishuangquan1987/mygo-antdesign/compare/v2.0.0-rc.1...v2.0.0-rc.2
 [2.0.0-rc.1]: https://github.com/lishuangquan1987/mygo-antdesign/compare/v1.0.1...v2.0.0-rc.1
 [1.0.1]: https://github.com/lishuangquan1987/mygo-antdesign/compare/v1.0.0...v1.0.1
 [1.0.0]: https://github.com/lishuangquan1987/mygo-antdesign/compare/v0.6.0...v1.0.0

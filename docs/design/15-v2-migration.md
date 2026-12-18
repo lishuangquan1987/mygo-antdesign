@@ -14,8 +14,10 @@
   v2 及以上的模块使用 `/vN` 后缀，`/v1` 不是合法模块路径（`go` 报错：*major version
   suffixes … are only allowed for v2 or later*）；因此两条线的导入路径是
   `.../mygo-antdesign/ant`（v1.x）与 `.../mygo-antdesign/v2/ant`（v2.x）。
-  当前已在 `main` 打预发布 tag **`v2.0.0-rc.1`**（仍依赖 MyGo v1.0.0-beta.13）；正式 `v2.0.0`
-  待 MyGo 1.0 正式版发布、升级依赖并复跑全量回归后再打（预发布 tag 不会被 `@latest` 当作稳定版）。
+  当前已在 `main` 打预发布 tag **`v2.0.0-rc.2`**（2026-12-18，仍依赖 MyGo v1.0.0-beta.13）；
+  正式 `v2.0.0` 待 MyGo 1.0 正式版发布、升级依赖并复跑全量回归后再打（预发布 tag 不会被
+  `@latest` 当作稳定版）。`v2.0.0-rc.1` 的 tag 树含非 ASCII 基线文件名，无法经模块代理打包，
+  已由 `v2.0.0-rc.2` 取代（见 §3.5）。
 - 官方工具：`mygo migrate-ui -write .`（MyGo v1.0.0-beta.13）。
   - 已对全仓 124 个 Go 文件执行，机械改写 1 处，剩余手工 TODO 1858 条（迁移后）。
   - **上游工具 bug（已绕开）**：`Theme.Space(n)` 与项目自有的 `ant.Space(c, …)` 同名，
@@ -211,6 +213,10 @@
   路径，`proxy.golang.org` 打包 v1.0.1 / v2.0.0-rc.1 均失败。已全部重命名为
   `internal/golden.ControlFile` 生成的 ASCII 名（`<分组 slug>-<序号>-<组合>.png`），
   `samples` 测试与 `tools/docsite` 共用该函数；`internal/check` 新增模块路径校验。
+  由于 `v2.0.0-rc.1` 标签已指向旧的含中文文件名提交（且预发布代理无法打包），
+  改以当前 `main` 重新发布 **`v2.0.0-rc.2`**（并补 `.gitattributes` 将
+  `samples/testdata` 标为 `export-ignore`）；`go get .../v2/ant@v2.0.0-rc.2` 可正常经
+  goproxy.cn / proxy.golang.org 下载，`v2.0.0-rc.1` 保留为历史标签不再修复。
 - **跨平台视觉回归**：`internal/golden.CrossPlatformAutoHeight` 允许自适应画布高度差
   （≤128px，差异按底色补齐计入占比），修复 Linux / macOS 上逐示例截图「尺寸不同」误报。
 - **MyGo 1.x 合规**：`mygo vet .` 351 → 0；一次性 `c.Theme()` / `c.Preferences()` 读取

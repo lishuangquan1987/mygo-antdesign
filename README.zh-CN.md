@@ -20,7 +20,7 @@
 
 | | v1.x | v2.x |
 | --- | --- | --- |
-| 状态 | **冻结的 legacy 维护线**（最新 `v1.0.2`；修复仅打 `v1.x.y` tag） | **当前发布主线**（`v2.0.0-rc.1` 预发布；MyGo 1.0 正式版后发 `v2.0.0`） |
+| 状态 | **冻结的 legacy 维护线**（最新 `v1.0.2`；修复仅打 `v1.x.y` tag） | **当前发布主线**（`v2.0.0-rc.2` 预发布；MyGo 1.0 正式版后发 `v2.0.0`） |
 | Go import | `github.com/lishuangquan1987/mygo-antdesign/ant` | `github.com/lishuangquan1987/mygo-antdesign/v2/ant` |
 | MyGo 依赖 | `github.com/egoist/mygo v0.11.1` | `github.com/egoist/mygo v1.x`（当前 `v1.0.0-beta.13`） |
 | 编程模型 | 立即模式：视图 `func(c *ui.Context)` 每帧执行；状态用 `*T` 指针 + `ui.Local` | 保留模式 + 信号：视图 `func()` 只执行一次；状态用 `*ui.Signal[T]` / `ui.Set[K]` |
@@ -35,7 +35,7 @@
 ### v2.x —— MyGo v1.x（新项目推荐）
 
 ```bash
-go get github.com/lishuangquan1987/mygo-antdesign/v2/ant@v2.0.0-rc.1
+go get github.com/lishuangquan1987/mygo-antdesign/v2/ant@v2.0.0-rc.2
 ```
 
 需要 **Go 1.27.3+** 与 **MyGo v1.x**（当前 `v1.0.0-beta.13`，正式 `v1.0.0` 发布后升级即可），以及桌面环境。v2 的视图**只运行一次**：用 `ui.NewSignal` / `ui.NewSet` 创建信号并传给控件，依赖信号的动态内容用 `ui.Show` / `ui.For` / `ui.Dynamic`；`ant.Apply(...)` 设置主题，运行时切换主题需再次 `ant.Apply(...)` 并重建依赖样式的子树（见 [docs/design/15](docs/design/15-v2-migration.md)）。
@@ -234,7 +234,7 @@ CI 门禁包括：`gofmt`、`go vet`、`golangci-lint`、单元测试、核心�
 ## 稳定性
 
 - **v1.x**（`release/v1`）自 v1.0 起公开 API **冻结**：只增不删，已有签名与语义不变；废弃符号保留 `Deprecated:` 注释至少两个次版本。
-- **v2.x** 当前为预发布（`v2.0.0-rc.1`），`v2.0.0` 正式发布前签名仍可能调整；两条线的导出面均由 `api/ant.txt` 与 apidiff 守卫（`make api-check`）。
+- **v2.x** 当前为预发布（`v2.0.0-rc.2`），`v2.0.0` 正式发布前签名仍可能调整；两条线的导出面均由 `api/ant.txt` 与 apidiff 守卫（`make api-check`）。
 - 补丁版本不改变公开 API；`internal/` 不承诺兼容性。归档决策记录在 [docs/decisions](docs/decisions/)。
 
 ## 文档

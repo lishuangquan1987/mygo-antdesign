@@ -24,7 +24,7 @@ on:
   workflow_dispatch:
     inputs:
       tag:
-        description: "要构建并上传到的 v2.* tag（例如 v2.0.0-rc.1），需已存在对应的 Release"
+        description: "要构建并上传到的 v2.* tag（例如 v2.0.0-rc.2），需已存在对应的 Release"
         required: true
         type: string
 

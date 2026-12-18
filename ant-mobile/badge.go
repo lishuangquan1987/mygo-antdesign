@@ -34,21 +34,29 @@ func BadgeColor(c s.Color) BadgeOption { return func(cfg *badgeConfig) { cfg.col
 // BadgeBordered 徽标加 1px 白描边（badge-bordered，浮在图片上时用）。
 func BadgeBordered(b bool) BadgeOption { return func(cfg *badgeConfig) { cfg.bordered = b } }
 
-// badgeElement 渲染徽标本体（content 为空 = 圆点）。
+// badgeElement 渲染徽标本体（content 为空 = 圆点）。徽标尺寸是 antd-mobile
+// badge.less 的组件级视觉基准（badge-dot 10px、全圆角 100px），不随主题
+// 度量缩放，故以命名常量给出。
+const (
+	badgeDotSize   = float32(10) // badge-dot 的宽高
+	badgeDotRadius = float32(5)  // 圆点半径（宽高一半）
+	badgeFullRound = float32(100) // 全圆角胶囊（同 Radius(1000) 的饱和语义）
+)
+
 func badgeElement(content string, cfg badgeConfig, standalone bool) ui.Element {
 	c := ui.Current()
 	tok := tokenOf(c)
 	if tok == nil {
 		tok = fallbackToken
 	}
-	sp := float32(4)
+	sp := tok.Spacing
 	color := tok.Highlight
 	if cfg.color != (s.Color{}) {
 		color = cfg.color
 	}
 	el := ui.Box().Style(
 		s.Background(color),
-		s.Radius(100),
+		s.Radius(badgeFullRound),
 		s.Align(s.Center),
 		s.Justify(s.Center),
 	)
@@ -57,7 +65,7 @@ func badgeElement(content string, cfg badgeConfig, standalone bool) ui.Element {
 	}
 	if content == "" {
 		// 圆点：10px（badge-dot）。
-		el.Style(s.Width(10), s.Height(10), s.Radius(5))
+		el.Style(s.Width(badgeDotSize), s.Height(badgeDotSize), s.Radius(badgeDotRadius))
 	} else {
 		// 内容：min-width 8、padding 1px 4px、字号 9 行高 12（badge-content）。
 		el.Style(

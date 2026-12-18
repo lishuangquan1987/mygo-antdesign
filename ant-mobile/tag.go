@@ -75,6 +75,7 @@ func Tag(label string, opts ...TagOption) ui.Element {
 		s.AlignSelf(s.Start),
 	)
 	if cfg.round {
+		// tag.less 的 round：border-radius 100px（视觉基准，饱和为胶囊）。
 		el.Style(s.Radius(100))
 	}
 	el.Children(func() {

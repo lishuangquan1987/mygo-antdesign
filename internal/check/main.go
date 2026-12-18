@@ -73,9 +73,9 @@ var spacingMethods = map[string]bool{
 }
 
 // radiusBaseline Radius 的视觉基准字面量：0 = 无圆角（rectangular），
-// 1000 = 全圆角胶囊（antd-mobile 的 --border-radius: 1000px，任意按钮高度
-// 下饱和为半圆）。其余非零字面量仍按裸间距拦截。
-var radiusBaseline = map[string]bool{"0": true, "0.0": true, "1000": true}
+// 100 / 1000 = 全圆角胶囊（antd-mobile 的 round / badge / toast，任意尺寸下
+// 饱和为半圆）。其余非零字面量仍按裸间距拦截。
+var radiusBaseline = map[string]bool{"0": true, "0.0": true, "100": true, "1000": true}
 
 // 间距的合法取值调用前缀：t.Space / t.Rem / internal.* / 内部变量均放行，
 // 只拦截「方法后直接跟非零数字字面量」这一类明显违规。0 豁免——

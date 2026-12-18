@@ -23,7 +23,7 @@
 | [13 逐控件 API 审核](design/13-api-audit-mygo-alignment.md) | 对照 MyGo v0.11.1 原生 111 个构造函数的逐控件判定与冻结公约（v1.0 定稿记录，已归档） |
 | [14 1.0 API 定稿审核](design/14-api-review-1.0.md) | 发版前逐控件通读审核、由此增补的规则 R1–R9 与改名 / 修复台账（v1.0 定稿记录，已归档） |
 | [15 v2 迁移](design/15-v2-migration.md) | **当前主线**：v2 迁到 MyGo 1.0（保留模式 + 信号）的约定、进度与遗留项 |
-| [16 移动端 ant-mobile](design/16-mobile.md) | **规划中（未写代码）**：独立包 `ant-mobile` 按 antd-mobile v5.43.0 规范实现移动端控件、缺口补齐与文档计划 |
+| [16 移动端 ant-mobile](design/16-mobile.md) | **🚧 实施中（M0–M4 完成）**：独立包 `ant-mobile` 按 antd-mobile v5.43.0 规范实现移动端控件、缺口补齐与文档计划 |
 | [antd 缺口分析](design/antd-demo-gap.md) / [补齐计划](design/antd-demo-plan.md) | 对 antd 官方示例的差距盘点与排期（1.0 初期快照） |
 
 ## 指南与教程

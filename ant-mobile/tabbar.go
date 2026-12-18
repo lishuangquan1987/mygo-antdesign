@@ -50,7 +50,7 @@ func TabBarSafeAreaBottom(b bool) TabBarOption { return func(c *tabBarConfig) { 
 //	}, antmobile.TabBarOnChange(func(i int) { /* 切页 */ }))
 func TabBar(selected *ui.Signal[int], items []TabBarItem, opts ...TabBarOption) ui.Element {
 	if selected == nil {
-		panic("antmobile.TabBar: selected 信号不可为 nil")
+		panic("antmobile.TabBar: selected signal must not be nil")
 	}
 	cfg := tabBarConfig{}
 	for _, o := range opts {

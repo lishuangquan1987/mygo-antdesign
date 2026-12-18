@@ -72,10 +72,19 @@ var spacingMethods = map[string]bool{
 	"Radius": true,
 }
 
+// radiusBaseline Radius 的视觉基准字面量：0 = 无圆角（rectangular），
+// 1000 = 全圆角胶囊（antd-mobile 的 --border-radius: 1000px，任意按钮高度
+// 下饱和为半圆）。其余非零字面量仍按裸间距拦截。
+var radiusBaseline = map[string]bool{"0": true, "0.0": true, "1000": true}
+
 // 间距的合法取值调用前缀：t.Space / t.Rem / internal.* / 内部变量均放行，
 // 只拦截「方法后直接跟非零数字字面量」这一类明显违规。0 豁免——
 // Padding(0, …) 的 0 是「无边距」语义，与 1px 描边同属视觉基准例外。
 func isRawSpacing(call *ast.CallExpr) bool {
+	isRadius := false
+	if sel, ok := call.Fun.(*ast.SelectorExpr); ok && sel.Sel.Name == "Radius" {
+		isRadius = true
+	}
 	for _, arg := range call.Args {
 		var lit *ast.BasicLit
 		switch a := arg.(type) {
@@ -88,7 +97,10 @@ func isRawSpacing(call *ast.CallExpr) bool {
 		}
 		if lit != nil && (lit.Kind == token.FLOAT || lit.Kind == token.INT) {
 			if lit.Value == "0" || lit.Value == "0.0" || lit.Value == "0." {
-				continue // 0 = 无边距，豁免
+				continue // 0 = 无边距 / 无圆角，豁免
+			}
+			if isRadius && radiusBaseline[lit.Value] {
+				continue // Radius 视觉基准（见 radiusBaseline）
 			}
 			return true
 		}
@@ -98,7 +110,13 @@ func isRawSpacing(call *ast.CallExpr) bool {
 
 // 字号小于 antd 最小字号 fontSizeSM=12 的文本在 DirectWrite 下笔画发虚，
 // 控件内文本必须走 internal.FontText（自带 12px 下限），不能用 Rem 直降。
+// ant-mobile 豁免：antd-mobile 的字号体系本身就定义了 9–11px 档
+// （--adm-font-size-1..3，如 Badge 数字、辅助说明），其视觉基线在
+// docs/design/16 §5.1 固化；这些档位按规范原样输出，不做 12px 提升。
 const minFont = 12.0
+
+// minFontExemptByDir 按目录豁免小字号检查（键为目录，值是否豁免）。
+var minFontExemptByDir = map[string]bool{"ant-mobile": true}
 
 // rawFontSize 判断一次 FontSize(...) 调用是否把文本压到 12px 以下：
 //   - FontSize(10) 这类字面量 < 12；
@@ -154,6 +172,8 @@ func selectorName(e ast.Expr) string {
 
 func checkFile(path string) []string {
 	var issues []string
+	dir := filepath.Dir(filepath.ToSlash(path))
+	fontExempt := minFontExemptByDir[dir]
 	fset := token.NewFileSet()
 	f, err := parser.ParseFile(fset, path, nil, 0)
 	if err != nil {
@@ -201,8 +221,9 @@ func checkFile(path string) []string {
 						pos.Filename, pos.Line, sel.Sel.Name, call.Args))
 				}
 			}
-			// 文本字号低于 12px
-			if sel, ok := call.Fun.(*ast.SelectorExpr); ok && sel.Sel.Name == "FontSize" {
+			// 文本字号低于 12px（ant-mobile 豁免：antd-mobile 字号体系含
+			// 9–11px 档，见 minFontExemptByDir）
+			if sel, ok := call.Fun.(*ast.SelectorExpr); ok && sel.Sel.Name == "FontSize" && !fontExempt {
 				if v, bad := rawFontSize(call); bad {
 					pos := fset.Position(call.Pos())
 					issues = append(issues, fmt.Sprintf("%s:%d 字号 %s 低于 12px（%s），文本必须走 internal.FontText",

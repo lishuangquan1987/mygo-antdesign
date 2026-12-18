@@ -133,9 +133,11 @@ func Button(label string, opts ...ButtonOption) ui.Element {
 		s.Pressed(s.Background(bg.Mix(s.RGB(0, 0, 0), 0.08))),
 	}
 	if cfg.shape == ShapeRounded {
+		// 全圆角胶囊：1000px 半径在任意按钮高度下都饱和为半圆
+		// （button.less 的 --border-radius: 1000px），属视觉基准值。
 		attrs = append(attrs, s.Radius(1000))
 	} else if cfg.shape == ShapeRectangular {
-		attrs = append(attrs, s.Radius(0))
+		attrs = append(attrs, s.Radius(0)) // 直角：视觉基准（0 = 无圆角）
 	}
 	if cfg.block {
 		attrs = append(attrs, s.Width(s.Fill), s.AlignSelf(s.Stretch))
@@ -212,7 +214,7 @@ func dotPhase() float32 {
 	if ui.Untrack(c.Preferences).ReduceMotion {
 		return 0.25
 	}
-	return float32(c.Now().Sub(c.Now().Truncate(900 * time.Millisecond)).Seconds()) / 0.9
+	return float32(c.Now().Sub(c.Now().Truncate(900*time.Millisecond)).Seconds()) / 0.9
 }
 
 // bounce 把 0–1 相位映射为 0–1–0 的往返波形。

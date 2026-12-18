@@ -38,8 +38,8 @@ func BadgeBordered(b bool) BadgeOption { return func(cfg *badgeConfig) { cfg.bor
 // badge.less 的组件级视觉基准（badge-dot 10px、全圆角 100px），不随主题
 // 度量缩放，故以命名常量给出。
 const (
-	badgeDotSize   = float32(10) // badge-dot 的宽高
-	badgeDotRadius = float32(5)  // 圆点半径（宽高一半）
+	badgeDotSize   = float32(10)  // badge-dot 的宽高
+	badgeDotRadius = float32(5)   // 圆点半径（宽高一半）
 	badgeFullRound = float32(100) // 全圆角胶囊（同 Radius(1000) 的饱和语义）
 )
 

@@ -32,8 +32,8 @@ func main() {
 	log.Printf("mygo-antdesign Gallery Mobile %s", version)
 	mygo.App.SetLocale("zh-Hans")
 
-	// 移动端主题（Apply 同时安装 Toast 视口），再注册移动端示例分组。
-	antmobile.Apply(antmobile.Light())
+	// 注册移动端示例分组（主题在 View 构建期内 Apply——MyGo 的 Apply 需要
+	// 窗口上下文）。
 	for _, d := range mobiledemo.MobileDemos() {
 		samples.Register(d)
 	}
@@ -65,8 +65,9 @@ func NewMobileGallery() *MobileGallery {
 
 // View 渲染根视图。
 func (g *MobileGallery) View() {
-	c := ui.Current()
-	_ = c
+	// 移动端主题：Apply 需要窗口上下文，在根视图构建首行调用（同时安装
+	// Toast 视口）；之后构建的控件全部拿到 antd-mobile 主题。
+	antmobile.Apply(antmobile.Light())
 	root := ui.Row().Style(s.Background(s.Palette.Background), s.Align(s.Start))
 	root.Children(func() {
 		// 左列：分组切换（手机外框之外，桌面预览用）。

@@ -1,6 +1,6 @@
 name: CI
 
-# �?Pull Request �?push �?main / release/v1 上运行（发布相关�?release 事件驱动，见 release.yml）�?on:
+# �?Pull Request �?push �?main / release/v1 上运行（发布相关�?release 事件驱动，见 release.yml）�?on:
   pull_request:
   push:
     branches: [main, release/v1]
@@ -20,9 +20,9 @@ jobs:
       fail-fast: false
       matrix:
         os: [ubuntu-latest]
-        # 最低支持版本（go.mod 下限）与最新稳定版各跑一�?        go: ["1.27.3", "stable"]
+        # 最低支持版本（go.mod 下限）与最新稳定版各跑一�?        go: ["1.27.3", "stable"]
     steps:
-      - name: 检出代�?        uses: actions/checkout@v7
+      - name: 检出代�?        uses: actions/checkout@v7
 
       - name: 安装 Go
         uses: actions/setup-go@v7
@@ -33,17 +33,17 @@ jobs:
       - name: 下载依赖
         run: go mod download
 
-      # �?CJK 字体时中文渲染成方块（甚至不绘制），Gallery 中依赖文字度�?/
-      # 文字墨迹的断言会失配；�?visual 任务保持一致�?      - name: 安装中文字体（Linux�?        if: runner.os == 'Linux'
+      # �?CJK 字体时中文渲染成方块（甚至不绘制），Gallery 中依赖文字度�?/
+      # 文字墨迹的断言会失配；�?visual 任务保持一致�?      - name: 安装中文字体（Linux�?        if: runner.os == 'Linux'
         run: |
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends fonts-noto-cjk
 
-      - name: gofmt 检�?        run: |
+      - name: gofmt 检�?        run: |
           set -euo pipefail
           out="$(gofmt -l .)"
           if [ -n "$out" ]; then
-            echo "以下文件未格式化，请运行 gofmt -w�?
+            echo "以下文件未格式化，请运行 gofmt -w�?
             echo "$out"
             exit 1
           fi
@@ -51,7 +51,7 @@ jobs:
       - name: go vet
         run: go vet ./...
 
-      # MyGo 1.x 保留模式静态检查：视图主体未绑定读取、绑定期写信号、样式属性误用等�?      - name: mygo vet（MyGo 1.x 模型检查）
+      # MyGo 1.x 保留模式静态检查：视图主体未绑定读取、绑定期写信号、样式属性误用等�?      - name: mygo vet（MyGo 1.x 模型检查）
         if: matrix.go == '1.27.3'
         run: go run github.com/egoist/mygo/cmd/mygo@v1.0.0-beta.14 vet .
 
@@ -62,32 +62,32 @@ jobs:
           go build -trimpath -o /tmp/gallery ./gallery
           ls -l /tmp/gallery
 
-      - name: 单元测试（含截图基线�?        run: go test -count=1 ./...
+      - name: 单元测试（含截图基线�?        run: go test -count=1 ./...
 
       - name: 竞态检测（核心包）
-        run: go test -race -count=1 ./ant/... ./internal/...
+        run: go test -race -count=1 ./ant/... ./internal/... ./ant-mobile/...
 
-      - name: 覆盖�?        if: matrix.go == 'stable'
+      - name: 覆盖�?        if: matrix.go == 'stable'
         env:
-          # 覆盖率下限（百分比）：当前约 92%，留 2 个点浮动空间，防止悄悄退化�?          MIN_COVERAGE: "90"
+          # 覆盖率下限（百分比）：当前约 92%，留 2 个点浮动空间，防止悄悄退化�?          MIN_COVERAGE: "90"
         run: |
           set -euo pipefail
-          # 口径：ant 包（控件 / 主题 / 缺口控件 / 图标�? internal 核心（不含内化的第三�?qrcode 与工具目录）�?          # 计入 ant / internal 单测�?samples / gallery 的示例渲染测试——后者经由公开 API 渲染全部
-          # 示例，是库最真实的使用路径（当前�?92%）�?          go test -coverprofile=coverage.out -coverpkg=./ant,./internal ./ant ./internal ./samples ./gallery
+          # 口径：ant 包（控件 / 主题 / 缺口控件 / 图标�? internal 核心（不含内化的第三�?qrcode 与工具目录）�?          # 计入 ant / internal 单测�?samples / gallery 的示例渲染测试——后者经由公开 API 渲染全部
+          # 示例，是库最真实的使用路径（当前�?92%）�?          go test -coverprofile=coverage.out -coverpkg=./ant,./internal,./ant-mobile ./ant ./internal ./samples ./gallery
           line="$(go tool cover -func=coverage.out | tail -1)"
           echo "$line"
           total="$(echo "$line" | awk '{print $3}' | tr -d '%')"
           awk -v got="$total" -v min="$MIN_COVERAGE" 'BEGIN {
             if (got + 0 < min + 0) {
-              printf "覆盖�?%.1f%% 低于下限 %d%%\n", got, min
+              printf "覆盖�?%.1f%% 低于下限 %d%%\n", got, min
               exit 1
             }
-            printf "覆盖�?%.1f%% �?下限 %d%%\n", got, min
+            printf "覆盖�?%.1f%% �?下限 %d%%\n", got, min
           }'
 
-      - name: 样式铁律静态检�?        run: go run ./internal/check
+      - name: 样式铁律静态检�?        run: go run ./internal/check
 
-      - name: 设计 Token 是否为最�?        run: go run ./tools/tokens -out tokens -check
+      - name: 设计 Token 是否为最�?        run: go run ./tools/tokens -out tokens -check
 
   lint:
     name: Lint (golangci-lint)
@@ -95,7 +95,7 @@ jobs:
     permissions:
       contents: read
     steps:
-      - name: 检出代�?        uses: actions/checkout@v7
+      - name: 检出代�?        uses: actions/checkout@v7
 
       - name: 安装 Go
         uses: actions/setup-go@v7
@@ -108,20 +108,20 @@ jobs:
         with:
           version: v2.15.0
 
-      # 工作流文件写错时 GitHub 只会报「Invalid workflow file」，发布当天才发现�?      # actionlint 能在 PR 阶段就指出表达式 / 上下文的错误（如 secrets 不能用于 if）�?      # -shellcheck= 关闭 shellcheck 联动：runner 上预装的 shellcheck 会把既有多行
-      # run 块的历史风格告警当错误，与本步骤「校验工作流语义」的目的无关�?      - name: 校验工作流语法（actionlint�?        run: |
+      # 工作流文件写错时 GitHub 只会报「Invalid workflow file」，发布当天才发现�?      # actionlint 能在 PR 阶段就指出表达式 / 上下文的错误（如 secrets 不能用于 if）�?      # -shellcheck= 关闭 shellcheck 联动：runner 上预装的 shellcheck 会把既有多行
+      # run 块的历史风格告警当错误，与本步骤「校验工作流语义」的目的无关�?      - name: 校验工作流语法（actionlint�?        run: |
           set -euo pipefail
           go install github.com/rhysd/actionlint/cmd/actionlint@v1.7.12
           "$(go env GOPATH)/bin/actionlint" -shellcheck= .github/workflows/*.yml
 
-  # 截图基线�?Windows 生成的（字体栈差异使逐字节比对无法跨平台）�?  # 这里�?Linux / macOS 上以像素容差比对，发现布局坍塌、空白渲染�?  # 控件丢失这类粗粒度回归；像素级回归仍以基线平台的逐字节比对为准�?  # 阈值见 internal/golden（GOLDEN_DIFF_DELTA / GOLDEN_DIFF_RATIO 可覆盖）�?  # macOS 视觉回归�?nightly.yml 里跑：托�?macOS runner 时常排队十几分钟
+  # 截图基线�?Windows 生成的（字体栈差异使逐字节比对无法跨平台）�?  # 这里�?Linux / macOS 上以像素容差比对，发现布局坍塌、空白渲染�?  # 控件丢失这类粗粒度回归；像素级回归仍以基线平台的逐字节比对为准�?  # 阈值见 internal/golden（GOLDEN_DIFF_DELTA / GOLDEN_DIFF_RATIO 可覆盖）�?  # macOS 视觉回归�?nightly.yml 里跑：托�?macOS runner 时常排队十几分钟
   # 甚至因容量不足直接失败（"The job was not acquired by Runner"），不能让它
-  # 把每�?push �?CI 标红。ubuntu 已覆盖跨平台容差比对的主路径�?  visual:
-    name: 视觉回归（ubuntu-latest�?    runs-on: ubuntu-latest
+  # 把每�?push �?CI 标红。ubuntu 已覆盖跨平台容差比对的主路径�?  visual:
+    name: 视觉回归（ubuntu-latest�?    runs-on: ubuntu-latest
     env:
       GOLDEN_TOLERANCE: "1"
     steps:
-      - name: 检出代�?        uses: actions/checkout@v7
+      - name: 检出代�?        uses: actions/checkout@v7
 
       - name: 安装 Go
         uses: actions/setup-go@v7
@@ -129,22 +129,22 @@ jobs:
           go-version-file: go.mod
           cache: true
 
-      # �?CJK 字体时中文渲染成方块，与 Windows 基线的差异会淹没真实回归�?      - name: 安装中文字体（Linux�?        if: runner.os == 'Linux'
+      # �?CJK 字体时中文渲染成方块，与 Windows 基线的差异会淹没真实回归�?      - name: 安装中文字体（Linux�?        if: runner.os == 'Linux'
         run: |
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends fonts-noto-cjk
 
-      - name: 跨平台容差比�?        run: |
+      - name: 跨平台容差比�?        run: |
           set -euo pipefail
           go test ./gallery -count=1 -run TestGalleryBaselines -v
           go test ./samples -count=1 -run TestControlScreenshots -v 2>&1 | tail -40
 
-  # 导出 API 兼容性守卫（apidiff）：对照仓库内基�?api/ant.txt，检�?ant 包的
-  # 不兼容变更（删除/改签�?改类型等）。基线用固定版本�?apidiff 生成�?  # Go 版本必须与基线生成时一致（go.mod），否则导出数据格式漂移会误报�?  # 有意的破坏性变更（1.0 冻结前）：make api-baseline 更新基线并在 PR 说明�?  api-compat:
+  # 导出 API 兼容性守卫（apidiff）：对照仓库内基�?api/ant.txt，检�?ant 包的
+  # 不兼容变更（删除/改签�?改类型等）。基线用固定版本�?apidiff 生成�?  # Go 版本必须与基线生成时一致（go.mod），否则导出数据格式漂移会误报�?  # 有意的破坏性变更（1.0 冻结前）：make api-baseline 更新基线并在 PR 说明�?  api-compat:
     name: API compatibility (apidiff)
     runs-on: ubuntu-latest
     steps:
-      - name: 检出代�?        uses: actions/checkout@v7
+      - name: 检出代�?        uses: actions/checkout@v7
 
       - name: 安装 Go
         uses: actions/setup-go@v7
@@ -155,7 +155,7 @@ jobs:
       - name: 下载依赖
         run: go mod download
 
-      - name: apidiff 兼容性检�?        run: make api-check
+      - name: apidiff 兼容性检�?        run: make api-check
 
   cross-build:
     name: Build & test (${{ matrix.os }})
@@ -165,7 +165,7 @@ jobs:
       matrix:
         os: [windows-latest, macos-latest]
     steps:
-      - name: 检出代�?        uses: actions/checkout@v7
+      - name: 检出代�?        uses: actions/checkout@v7
 
       - name: 安装 Go
         uses: actions/setup-go@v7
@@ -173,10 +173,10 @@ jobs:
           go-version-file: go.mod
           cache: true
 
-      - name: 跨平台构�?        run: go build ./...
+      - name: 跨平台构�?        run: go build ./...
 
       - name: go vet
         run: go vet ./...
 
-      # 之前两个平台�?build + vet，平台相关的输入 / 渲染 / 路径行为只在 Linux
-      # 验证。核心包的单元测试在 Windows �?macOS 上也跑一遍（截图基线测试�?      # samples / gallery，依�?Windows 基线，不在此列）�?      - name: 核心包单元测�?        run: go test -count=1 ./ant ./internal
+      # 之前两个平台�?build + vet，平台相关的输入 / 渲染 / 路径行为只在 Linux
+      # 验证。核心包的单元测试在 Windows �?macOS 上也跑一遍（截图基线测试�?      # samples / gallery，依�?Windows 基线，不在此列）�?      - name: 核心包单元测�?        run: go test -count=1 ./ant ./internal

@@ -1,0 +1,26 @@
+// Package mobiledemo 收集 ant-mobile 控件的示例分组（docs/design/16 §8）。
+// 独立于桌面 samples.All() 的注册表：Gallery 经 alldemos.RegisterMobile()
+// 加载，桌面统计守卫（105 页 / 361 片段）不受影响。
+package mobiledemo
+
+import (
+	sample "github.com/lishuangquan1987/mygo-antdesign/v2/samples"
+)
+
+// mobileDemos 返回移动端示例分组（顺序即 Gallery 移动端侧栏顺序）。
+func mobileDemos() []sample.WidgetDemo {
+	return []sample.WidgetDemo{
+		buttonDemo(), feedbackDemo(), inputDemo(), displayDemo(),
+		navDemo(), selectDemo(), miscDemo(),
+	}
+}
+
+// MobileDemos 是 mobileDemos 的导出形态（alldemos.Mobile 调用）。
+func MobileDemos() []sample.WidgetDemo { return mobileDemos() }
+
+// RegisterMobile 把移动端示例分组注册进 sample 注册表（Gallery 启动时调用）。
+func RegisterMobile() {
+	for _, d := range mobileDemos() {
+		sample.Register(d)
+	}
+}

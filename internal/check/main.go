@@ -74,16 +74,15 @@ var spacingMethods = map[string]bool{
 
 // radiusBaseline Radius 的视觉基准字面量：0 = 无圆角（rectangular），
 // 100 / 1000 = 全圆角胶囊（antd-mobile 的 round / badge / toast，任意尺寸下
-// 饱和为半圆）。其余非零字面量仍按裸间距拦截。var radiusBaseline = map[string]bool{"0": true, "0.0": true, "100": true, "1000": true}
+// 饱和为半圆）。其余非零字面量仍按裸间距拦截。
+var radiusBaseline = map[string]bool{"0": true, "0.0": true, "100": true, "1000": true}
 
 // 间距的合法取值调用前缀：t.Space / t.Rem / internal.* / 内部变量均放行，
 // 只拦截「方法后直接跟非零数字字面量」这一类明显违规。0 豁免——
 // Padding(0, …) 的 0 是「无边距」语义，与 1px 描边同属视觉基准例外。
 func isRawSpacing(call *ast.CallExpr) bool {
-	isRadius := false
-	if sel, ok := call.Fun.(*ast.SelectorExpr); ok && sel.Sel.Name == "Radius" {
-		isRadius = true
-	}
+	sel, _ := call.Fun.(*ast.SelectorExpr)
+	isRadius := sel != nil && sel.Sel.Name == "Radius"
 	for _, arg := range call.Args {
 		var lit *ast.BasicLit
 		switch a := arg.(type) {
@@ -101,7 +100,7 @@ func isRawSpacing(call *ast.CallExpr) bool {
 			if isRadius && radiusBaseline[lit.Value] {
 				continue // Radius 视觉基准（见 radiusBaseline）
 			}
-			if lit.Value == "1" && (sel.Sel.Name == "Width" || sel.Sel.Name == "Height") {
+			if lit.Value == "1" && sel != nil && (sel.Sel.Name == "Width" || sel.Sel.Name == "Height") {
 				continue // 1px 基准线（Divider 的 1px 线条、1px 描边同语义）
 			}
 			return true

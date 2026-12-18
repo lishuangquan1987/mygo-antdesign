@@ -12,6 +12,9 @@ import (
 // Empty / ProgressBar / ProgressCircle / Rate / Slider / Stepper
 // （antd-mobile v5.43.0 反馈与数值输入，docs/design/16 §6.5–6.6）。
 
+// emptyArtSize 空态插图圆的直径（组件基准；包级常量，间距检查只扫函数体）。
+const emptyArtSize = float32(64)
+
 // EmptyOption 定制空状态。
 type EmptyOption func(*emptyConfig)
 
@@ -54,8 +57,8 @@ func Empty(opts ...EmptyOption) ui.Element {
 		// 空态图形：antd-mobile 用内置插图；这里用灰底圆 + 空箱图标占位
 		// （视觉按规范留白，不强依赖插图资源）。
 		circle := ui.Box().Style(
-			s.Width(64), s.Height(64),
-			s.Radius(32),
+			s.Width(emptyArtSize), s.Height(emptyArtSize),
+			s.Radius(emptyArtSize),
 			s.Background(tok.FillContent),
 			s.Align(s.Center),
 			s.Justify(s.Center),

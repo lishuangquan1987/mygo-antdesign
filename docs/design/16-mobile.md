@@ -631,6 +631,7 @@ antd-mobile 5.43.0 的行为偏差、真机验证结果。
   （105 页 / 361 片段）不受影响；alldemos.Mobile() / RegisterMobile() 提供 Gallery 接入。
 - Gallery 移动端展示区：gallery-mobile 独立入口（左列分组导航 + 390×844 手机外框视口），
   antmobile.Apply 在根视图构建期调用（MyGo 主题接口需要窗口上下文）。
-- 待完成：api/ant-mobile.txt 基线与 make api-check 接入、docs/README 与指南教程、
-  WASM / iOS / Android 构建冒烟、Gallery 真实窗口逐控件人工测试（computer use 授权
-  等待中）。
+- 待完成：docs/README 与指南教程、WASM / iOS / Android 构建冒烟、Gallery 真实窗口
+  逐控件人工测试（computer use 授权等待中）。
+- api/ant-mobile.txt 基线已生成（2097 行导出面）并接入 make api-baseline / api-check；
+  apidiff 对当前包比对无变更（2026-12-18）。

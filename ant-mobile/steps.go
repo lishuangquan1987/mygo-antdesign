@@ -84,13 +84,14 @@ func Steps(current *ui.Signal[int], items []Step, opts ...StepsOption) ui.Elemen
 				// 连线 + 圆点行。
 				line := ui.Row().Style(s.Align(s.Center), s.AlignSelf(s.Stretch))
 				line.Children(func() {
+					// 首尾留白：Token 1 倍（4px）。
 					if i > 0 {
 						ui.Box().Style(
 							s.Height(1), s.Grow(1), s.Shrink(1),
 							s.Background(lineColor(state >= stateDone, tok)),
 						)
 					} else {
-						ui.Box().Style(s.Height(1), s.Width(4), s.Background(s.Transparent))
+						ui.Box().Style(s.Height(1), s.Width(sp), s.Background(s.Transparent))
 					}
 					dotColor := tok.Border
 					switch {
@@ -115,7 +116,7 @@ func Steps(current *ui.Signal[int], items []Step, opts ...StepsOption) ui.Elemen
 							s.Background(lineColor(state >= stateDone, tok)),
 						)
 					} else {
-						ui.Box().Style(s.Height(1), s.Width(4), s.Background(s.Transparent))
+						ui.Box().Style(s.Height(1), s.Width(sp), s.Background(s.Transparent))
 					}
 				})
 				titleColor := tok.Text

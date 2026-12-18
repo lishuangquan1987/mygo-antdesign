@@ -318,7 +318,7 @@ var pageSummary = map[string]string{
 	"TextArea":     "多行文本输入，可设行数与最大长度。",
 	"SearchInput":  "搜索框：回车提交触发搜索。",
 	"NumberInput":  "数字输入框：范围与步进约束。",
-	"DateInput":    "日期选择框，受控 *time.Time（antd DatePicker）。",
+	"DateInput":    "日期选择框，受控 *ui.Signal[time.Time]（antd DatePicker）。",
 	"TimeInput":    "时间选择框，12/24 小时制随区域（antd TimePicker）。",
 	"Form":         "表单：纵向标签 + 必填校验 + 帮助/错误文字。",
 	"Autocomplete": "自动补全：保留键入内容并给出候选。",
@@ -338,7 +338,7 @@ var pageSummary = map[string]string{
 	"Select":       "下拉选择：自绘触发器与 32px 选项面板，支持键盘导航。",
 	"Toggle":       "开关按钮：保持按下的状态按钮。",
 	"RangeSlider":  "双端滑动条：区间取值。",
-	"ToggleGroup":  "开关按钮组：连体按钮，选中项主色描边与文字。",
+	"ToggleGroup":  "开关按钮组：连体按钮，选中项主色实底白字（antd Radio.Button 组）。",
 	// 数据展示
 	"Tag":          "标签：7 色系语义色 + 可关闭。",
 	"Badge":        "徽标：计数与红点，右上角骑角展示；另有状态徽标。",
@@ -381,7 +381,7 @@ var pageSummary = map[string]string{
 	"Watermark":    "水印：半透明文字平铺，不拦截输入。",
 	"Tour":         "引导：右下角步骤卡片漫游。",
 	"Notification": "通知：右上角卡片，标题 + 描述 + 关闭。",
-	"Confirm":      "确认对话：基于系统 Alert 的确认回调。",
+	"Confirm":      "确认对话框：标题 + 可选说明，确定 / 取消回调（antd Modal.confirm 风格）。",
 	// 缺口控件
 	"Tree":       "树形控件：声明式节点树 + 展开状态。",
 	"Cascader":   "级联选择：逐级下钻，叶子写回路径。",

@@ -120,8 +120,8 @@ func TestGallerySearch(t *testing.T) {
 	// 直接设置搜索词，避免依赖侧栏搜索框的像素坐标。
 	g.query.Set("不存在的控件")
 	tt.Frame()
-	if !tt.HasText("未找到匹配的控件") {
-		t.Error("搜索无结果时未显示空提示")
+	if !tt.HasText("未找到匹配的控件，试试其他关键词") {
+		t.Error("总览页搜索无结果时未显示空状态提示")
 	}
 	g.query.Set("")
 	tt.Frame()

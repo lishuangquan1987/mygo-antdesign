@@ -345,7 +345,7 @@ func stepsTitleColorFor(t *ui.Theme, it StepItem, st StepStatus) s.Color {
 
 // stepsTitle 横向布局的标题（图标右侧）。
 func stepsTitle(t *ui.Theme, it StepItem, st StepStatus) {
-	ui.Text(it.Title).Style(s.FontSize(internal.ControlFont(t, Large)), s.FontWeight(600), s.LineHeight(1.4), s.TextColor(stepsTitleColorFor(t, it, st)), s.SingleLine(true))
+	ui.Text(it.Title).Style(s.FontSize(internal.ControlFont(t, Large)), s.FontWeight(600), s.LineHeight(1.4), s.TextColor(stepsTitleColorFor(t, it, st)))
 }
 
 // stepsContentColor 步骤描述色：错误项 colorError、当前项 colorText，其余 colorTextDescription
@@ -372,14 +372,14 @@ func stepsContentColorFor(t *ui.Theme, it StepItem, st StepStatus) s.Color {
 // （antd fontSizeLG）、600 字重；副标题与详情 14px。below 为 true 时居中放在图标下方。
 func stepsSection(t *ui.Theme, it StepItem, st StepStatus, below bool) {
 	title := func() {
-		ui.Text(it.Title).Style(s.FontSize(internal.ControlFont(t, Large)), s.FontWeight(600), s.LineHeight(1.4), s.TextColor(stepsTitleColorFor(t, it, st)), s.SingleLine(true))
+		ui.Text(it.Title).Style(s.FontSize(internal.ControlFont(t, Large)), s.FontWeight(600), s.LineHeight(1.4), s.TextColor(stepsTitleColorFor(t, it, st)))
 	}
 	subColor := internal.TextTertiary(t)
 	if it.Disabled {
 		subColor = internal.TextDisabled(t)
 	}
 	sub := func() {
-		ui.Text(it.SubTitle).Style(s.FontSize(t.FontSize), s.LineHeight(bodyLineHeight), s.TextColor(subColor), s.SingleLine(true)) // antd 副标题：colorTextDescription
+		ui.Text(it.SubTitle).Style(s.FontSize(t.FontSize), s.LineHeight(bodyLineHeight), s.TextColor(subColor)) // antd 副标题：colorTextDescription
 	}
 	content := func(align s.Alignment) {
 		ui.Text(it.Content).Style(s.FontSize(t.FontSize), s.LineHeight(bodyLineHeight), s.TextColor(stepsContentColorFor(t, it, st)), s.TextAlign(align))
@@ -475,7 +475,7 @@ func stepsHorizontal(t *ui.Theme, current int, currentSig *ui.Signal[int], items
 					stepsIcon(t, it, st, cfg, i)
 					stepsTitle(t, it, st)
 					if it.SubTitle != "" {
-						ui.Text(it.SubTitle).Style(s.FontSize(t.FontSize), s.LineHeight(bodyLineHeight), s.TextColor(internal.TextTertiary(t)), s.SingleLine(true)) // antd 副标题：colorTextDescription
+						ui.Text(it.SubTitle).Style(s.FontSize(t.FontSize), s.LineHeight(bodyLineHeight), s.TextColor(internal.TextTertiary(t))) // antd 副标题：colorTextDescription
 					}
 					if !last {
 						// v1: rail.Grow(1).MarginStart(t.Space(4))；stepsRail 已带 Grow(1)。
@@ -523,13 +523,13 @@ func stepsVertical(t *ui.Theme, current int, currentSig *ui.Signal[int], items [
 				body.Children(func() {
 					head := ui.Row().Style(s.Gap(t.Space(2)), s.Align(s.End))
 					head.Children(func() {
-						ui.Text(it.Title).Style(s.FontSize(internal.ControlFont(t, Large)), s.FontWeight(600), s.LineHeight(1.4), s.TextColor(stepsTitleColorFor(t, it, st)), s.SingleLine(true))
+						ui.Text(it.Title).Style(s.FontSize(internal.ControlFont(t, Large)), s.FontWeight(600), s.LineHeight(1.4), s.TextColor(stepsTitleColorFor(t, it, st)))
 						if it.SubTitle != "" {
 							subColor := internal.TextTertiary(t)
 							if it.Disabled {
 								subColor = internal.TextDisabled(t)
 							}
-							ui.Text(it.SubTitle).Style(s.FontSize(t.FontSize), s.LineHeight(bodyLineHeight), s.TextColor(subColor), s.SingleLine(true)) // antd 副标题：colorTextDescription
+							ui.Text(it.SubTitle).Style(s.FontSize(t.FontSize), s.LineHeight(bodyLineHeight), s.TextColor(subColor)) // antd 副标题：colorTextDescription
 						}
 					})
 					if it.Content != "" {

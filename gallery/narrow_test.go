@@ -321,3 +321,21 @@ func TestApplyHashPage(t *testing.T) {
 		t.Errorf("空 hash 应回到总览：changed=%v selected=%q", changed, g.selected.Peek())
 	}
 }
+
+// TestNarrowCompareTabsWrap 窄屏对比模式的示例页签：一行放不下时换行，
+// 末尾页签不被卡片右缘裁切，仍可点选切换到对应示例。
+func TestNarrowCompareTabsWrap(t *testing.T) {
+	g := newTestGallery()
+	g.selected.Set("Button")
+	g.compare.Set(compareTheme)
+	tt := ui.NewTester(g.View, 390, 780)
+	tt.SetLocale("zh-Hans")
+	tt.Frame()
+	if err := tt.Click("自动插入空格"); err != nil {
+		t.Fatalf("窄屏对比模式末尾页签不可点击（页签未换行）：%v", err)
+	}
+	tt.Frame()
+	if !tt.HasText("12. 自动插入空格") {
+		t.Errorf("点击末尾页签后未切换到对应示例（codeTab=%d）", g.codeTab.Peek())
+	}
+}

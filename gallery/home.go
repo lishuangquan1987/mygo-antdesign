@@ -103,6 +103,17 @@ func (g *Gallery) homePage(query string) {
 
 			// 按类别分区：类别名 + 数量 + 卡片栅格（antd 组件总览形制）。
 			pages := g.filtered(query)
+			if len(pages) == 0 {
+				// 搜索无结果：总览区给出空状态提示，避免页头与工具条下方
+				// 大片空白（与控件页未命中时的空状态一致）。
+				col.Children(func() {
+					box := ui.Column().Style(s.Width(s.Fill), s.Padding(t.Space(16), 0), s.Align(s.Center))
+					box.Children(func() {
+						ant.Empty(ant.EmptyDescription("未找到匹配的控件，试试其他关键词"))
+					})
+				})
+				return
+			}
 			cardW := g.overviewCardWidth(t, float32(width))
 			for _, cat := range samples.CategoryOrder {
 				var group []samples.ControlPage

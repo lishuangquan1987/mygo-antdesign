@@ -15,6 +15,7 @@ type tabsConfig struct {
 	card     bool
 	centered bool
 	vertical bool
+	wrap     bool
 	size     internal.SizeKind
 }
 
@@ -33,6 +34,10 @@ func TabsCentered() TabsOption { return func(c *tabsConfig) { c.centered = true 
 // TabsVertical 左侧竖向页签（antd tabPosition="left"）：导航在左、页签纵向排列。
 // 与 TabsCard 同传时 TabsCard 优先（竖向被忽略）。
 func TabsVertical() TabsOption { return func(c *tabsConfig) { c.vertical = true } }
+
+// TabsWrap 页签一行放不下时自动换行（窄屏或页签较多时避免被右缘裁切）。
+// 竖向页签（TabsVertical）下被忽略。
+func TabsWrap() TabsOption { return func(c *tabsConfig) { c.wrap = true } }
 
 // TabsSize 页签尺寸档（antd size）：小档矮一点、大档高一点且字号 16。
 func TabsSize(s SizeKind) TabsOption { return func(c *tabsConfig) { c.size = s } }
@@ -110,9 +115,17 @@ func tabsBuild(selected *ui.Signal[int], items []TabItem, cfg *tabsConfig) ui.El
 		s.BorderColor(internal.BorderSecondary(t)),
 	}
 	if cfg.card {
-		navAttrs = append(navAttrs, s.Gap(t.Space(0.5)))
+		if cfg.wrap {
+			navAttrs = append(navAttrs, s.Wrap(true), s.GapX(t.Space(0.5)), s.GapY(t.Space(0.5)))
+		} else {
+			navAttrs = append(navAttrs, s.Gap(t.Space(0.5)))
+		}
 	} else {
-		navAttrs = append(navAttrs, s.Gap(t.Space(8)))
+		if cfg.wrap {
+			navAttrs = append(navAttrs, s.Wrap(true), s.GapX(t.Space(8)), s.GapY(t.Space(2)))
+		} else {
+			navAttrs = append(navAttrs, s.Gap(t.Space(8)))
+		}
 	}
 	if cfg.centered {
 		navAttrs = append(navAttrs, s.Justify(s.Center))

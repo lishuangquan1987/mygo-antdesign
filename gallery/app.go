@@ -712,7 +712,9 @@ func (g *Gallery) content(k pageKey) {
 					for i, smp := range d.Samples {
 						titles[i] = ant.Tab(smp.Title)
 					}
-					ant.Tabs(g.codeTab, titles)
+					// 页签数量多（如 Button 12 个示例）或窄屏时一行放不下：
+					// 换行排布，页签不被右缘裁切、后面的示例仍可点到。
+					ant.Tabs(g.codeTab, titles, ant.TabsWrap())
 					if n > 0 {
 						g.demoCard(d.Name, idx, d.Samples[idx])
 					}
@@ -858,7 +860,16 @@ func (g *Gallery) demoHost(smp samples.Sample, inPane bool) {
 	}
 	if inPane {
 		host = host.Style(style.MinWidth(func() style.Length {
-			return style.Px(previewMinWidth(c.Size().Get().Width, t))
+			minW := previewMinWidth(c.Size().Get().Width, t)
+			// 画布型示例（Fill，如 IDE 布局）内部有固定宽度的侧栏 / 大纲，
+			// 窄屏把宿主压到视口宽会把编辑区挤成一条、右侧大纲被推出卡片：
+			// 保留 560 左右的最小宽度，手机端横向拖动查看完整布局。
+			if smp.Fill {
+				if fillMin := t.Space(140); fillMin > minW {
+					minW = fillMin
+				}
+			}
+			return style.Px(minW)
 		}))
 	}
 	host.Children(func() {

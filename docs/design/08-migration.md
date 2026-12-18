@@ -118,7 +118,7 @@ func (app *App) view(c *ui.Context) {
 | MyGo 原生 | antd 风格 | 说明 |
 | --- | --- | --- |
 | `ui.Breadcrumbs` | `ant.Breadcrumbs(c, []BreadcrumbItem, opts...)` | 纯文字项用 `ant.Breadcrumb("…")`；最后一项是当前页；`BreadcrumbsSeparator` / `BreadcrumbsOnClick(fn)` |
-| `ui.Tabs` | `ant.Tabs(c, selected *int, items []ant.TabItem, opts...)` | 纯文字页签用 `ant.Tab("…")`；`TabsCard()` / `TabsCentered()` / `TabsVertical()` / `TabsSize` / `TabsOnChange(fn)` |
+| `ui.Tabs` | `ant.Tabs(c, selected *int, items []ant.TabItem, opts...)` | 纯文字页签用 `ant.Tab("…")`；`TabsCard()` / `TabsCentered()` / `TabsVertical()` / `TabsWrap()` / `TabsSize` / `TabsOnChange(fn)` |
 | `ui.MenuButton` / `Menu` | `ant.Dropdown(c, label string, items []ant.MenuItem, opts...)` | `MenuItem{Label, Icon, Danger, Disabled, Separator, OnSelect}` 声明菜单；`DropdownDisabled()` / `DropdownTrigger(ant.TriggerClick)` / `DropdownDelay(d)` / `DropdownButtonStyle(opts...)`（分裂按钮：按钮部分外观） |
 | 自建 | `ant.Pagination(c, current *int, total int, opts...)` | 页码窗口折叠；`PaginationOnChange(func(page int))` / `PaginationPageSize(n)`（初值，之后控件自管，同 `TablePageSize`） / `PaginationShowTotal()` / `PaginationQuickJumper()` / `PaginationDisabled()` |
 | 自建 | `ant.Steps(c, current *int, items []ant.StepItem, opts...)` | 纯文字步骤用 `ant.Step("…")`；完成 / 进行 / 等待三态；`StepsVertical()` / `StepsSize` / `StepsDot()` / `StepsStatus`（任意一步的状态用 `StepItem.Status`）/ `StepsOnChange(fn)` / `StepsClickable()` / `StepsPercent(p)` |

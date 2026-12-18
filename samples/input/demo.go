@@ -206,7 +206,7 @@ func Demo() samples.WidgetDemo {
 			},
 			{
 				Title:       "基础日历",
-				Description: "Calendar 月历浏览与选择，受控 *time.Time。",
+				Description: "Calendar 月历浏览与选择，受控 *ui.Signal[time.Time]。",
 				Code:        samples.Extract(demoSrc, "calendarbasic"),
 				View:        CalendarBasicDemo,
 				Page:        "Calendar",

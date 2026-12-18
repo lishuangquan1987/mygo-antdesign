@@ -87,7 +87,7 @@ func Demo() samples.WidgetDemo {
 			},
 			{
 				Title:       "按钮式单选",
-				Description: "ToggleGroup 等价 antd Radio.Button 组：连体按钮，选中项主色描边与文字。",
+				Description: "ToggleGroup 等价 antd Radio.Button 组：连体按钮，选中项主色实底白字。",
 				Code:        samples.Extract(demoSrc, "radiobutton"),
 				View:        RadioButtonDemo,
 				Page:        "Radio",

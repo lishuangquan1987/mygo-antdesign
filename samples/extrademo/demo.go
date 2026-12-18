@@ -296,7 +296,7 @@ func Demo() samples.WidgetDemo {
 			},
 			{
 				Title:       "走马灯受控页码",
-				Description: "CarouselCurrent 把当前页绑定到调用方的 *int（程序切页），CarouselOnChange 报告用户切页。",
+				Description: "CarouselCurrent 把当前页绑定到调用方的 *ui.Signal[int]（程序切页），CarouselOnChange 报告用户切页。",
 				Code:        samples.Extract(demoSrc, "carouselcurrent"),
 				View:        CarouselCurrentDemo,
 				Page:        "Carousel",

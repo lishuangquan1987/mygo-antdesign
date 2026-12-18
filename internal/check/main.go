@@ -58,8 +58,9 @@ var rawColorFns = map[string]bool{
 // 不是可翻译文案）：
 //   - "•••"：Pagination 省略号（antd jump-prev/next）；
 //   - "…"：截断省略号（trimName 等拼接用）；
-//   - "→"：RangePicker 起止分隔符。
-var allowedLiterals = map[string]bool{"•••": true, "…": true, "→": true}
+//   - "→"：RangePicker 起止分隔符；
+//   - "•"：ant-mobile PasscodeInput 密码点。
+var allowedLiterals = map[string]bool{"•••": true, "…": true, "→": true, "•": true}
 
 // 间距方法与最小参数个数：Padding(v ...)、Size(w,h) 全查；
 // Gap 单参数方法由裸数字规则覆盖。

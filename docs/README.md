@@ -30,6 +30,7 @@
 
 - [FAQ 与排障](guides/faq.md)：平台依赖、字体、Wayland、Gatekeeper、wasm 浏览器要求、状态管理、基线平台。
 - [入门教程](tutorial/01-getting-started.md)：从零写一个带主题的桌面窗口，逐步加入布局、表单与表格（代码块在 CI 中逐块编译）。
+- [移动端教程](tutorial/02-mobile.md)：用 ant-mobile 写手机界面——NavBar/List、表单、Dialog/ActionSheet/Toast、TabBar、Picker 与主题切换（代码块在 CI 中逐块编译）。
 
 ## 文章与决策
 

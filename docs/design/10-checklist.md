@@ -161,7 +161,7 @@
 
 - [ ] **App / ConfigProvider / Util** — 纯 Web 概念，桌面原生 UI 无对应物（AGENTS.md §6 禁止伪造）
 - [ ] **Pro 组件**（ProTable / ProForm 等）— 超出 v0.x 范围（docs/06 §10）
-- [ ] **`ui/mobile`** — 移动端专用控件（BottomBar/Sheet/PageView 等），桌面库不包装
+- [ ] **`ui/mobile`** — 移动端专用控件（BottomBar/Sheet/PageView 等），桌面库不包装；规划由独立包 `ant-mobile` 按 antd-mobile 规范封装，见 [16 移动端](16-mobile.md)
 - [ ] **`ui/shader`** — GPU 着色器绘制能力，非控件
 - [ ] **系统亮暗自动跟随** — MyGo `ui` 未暴露系统外观 API（ADR 0002 上游限制）
 

@@ -46,7 +46,7 @@ Go 的 v1 不带主版本后缀）与 `github.com/lishuangquan1987/mygo-antdesig
 | antd 有而 mygo 无的控件补齐 | Web 框架层概念（App/ConfigProvider/Util 同名控件） |
 | 主题 Token 与运行时切换 | 独立设计一套全新视觉语言 |
 | 图标数据、Gallery、文档 | 商业组件 / Pro 组件 |
-| 紧凑密度与 IDE 示例（✅ 已完成） | 移动端适配（MyGo 已原生支持，后续版本） |
+| 紧凑密度与 IDE 示例（✅ 已完成） | 桌面 `ant` 的移动端适配（移动端由独立包 `ant-mobile` 承担，见 [16 移动端](16-mobile.md)） |
 
 ### 1.3 量化目标与现状
 

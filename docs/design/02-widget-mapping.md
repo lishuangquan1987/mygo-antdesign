@@ -312,7 +312,7 @@ func Button(label string, opts ...ControlOption) ui.Element {
 | `ui/richtext` | ✅ | `ant.RichTextEditor`（`RichTextDocument` / `RichTextEditorOptions` 别名） |
 | `ui/netimage` | ✅ | `ant.RemoteImage`（`RemoteImageOptions` 别名） |
 | `ui/video` | ✅ | `ant.OpenVideo` + `ant.Video` |
-| `ui/mobile` | ➖ | 移动端专用（BottomBar/Drawer/Sheet/PageView 等），桌面库不包装 |
+| `ui/mobile` | ➖ | 移动端专用（BottomBar/Drawer/Sheet/PageView 等），桌面包 `ant` 不包装；规划由独立包 `ant-mobile` 按 antd-mobile 规范封装，见 [16 移动端](16-mobile.md) |
 | `ui/shader` | ➖ | 自定义 GPU 着色器绘制，非控件；需要时直接用 `ui/shader` |
 | `ui.Inspector`、`ui.Outline`、`ui.Drawing`、`ui.Diff` 等（文档主题/平台能力） | ➖ | MyGo 平台专属或调试工具，antd 无对应，保留原生 |
 

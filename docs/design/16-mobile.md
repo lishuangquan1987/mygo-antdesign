@@ -1,0 +1,536 @@
+# 16 · 移动端支持：ant-mobile 实现计划
+
+> 状态：**规划中（未写代码）**，核对日期 **2026-12-18**。
+> 基线：`main`（v2 主线，Go **1.27.3**，MyGo **v1.0.0-beta.13**，预发布 `v2.0.0-rc.2`）；
+> 移动端设计规范与组件清单对齐 **Ant Design Mobile v5.43.0**（npm 最新版，2026-12-18 核对）。
+> 本文只描述计划、边界与验收标准；实施时把各阶段状态改为 ✅ / 🚧 并同步代码与文档。
+
+## 1. 目标与范围
+
+### 1.1 要做什么
+
+在仓库根目录新建独立公开包 **`ant-mobile/`**（Go 包名 `antmobile`，导入路径
+`github.com/lishuangquan1987/mygo-antdesign/v2/ant-mobile`），为 MyGo 原生 UI 提供
+**Ant Design Mobile（antd-mobile）v5 规范**的移动端控件：
+
+1. 以 MyGo `ui` 与 `ui/mobile` 为底座，按 antd-mobile v5.43.0 的视觉与交互规范实现
+   全部移动端组件（不是把桌面 `ant` 控件塞进手机，也不是照搬 `ui/mobile` 的
+   Cupertino / Material 外观）。
+2. 补上 **MyGo 没有、antd-mobile 有** 的组件（如 NavBar / TabBar / Picker / ActionSheet
+   风格层、Form、Toast、Skeleton、NoticeBar、IndexBar、PasscodeInput 等），
+   清单见 §6。
+3. 提供可运行的示例、Gallery 移动端展示区、截图回归基线、用户文档与教程。
+4. 与桌面 `ant` 包**并列共存、互不依赖**：桌面库仍是 antd 6.7.2 规范，移动包是
+   antd-mobile v5.43.0 规范，二者不能混用来替代彼此。
+
+### 1.2 明确不做
+
+| 不做 | 原因 |
+| --- | --- |
+| 修改 `ant/` 现有控件或导出 API | 桌面规范与移动规范独立，避免破坏 `ant` 的 105 页 / 361 示例与 1444 张基线口径 |
+| 改动 `release/v1`（v1.x 冻结线） | `ant-mobile` 只进 `main`（`/v2` 模块），v1 线不动 |
+| 1:1 复刻 antd-mobile 的 CSS 变量级定制 | MyGo 是保留模式 + Token，不存在 CSS 级联；只映射全局 Token 与常用组件级选项，其余用 Go Option 表达 |
+| 复刻 `ui/mobile` 的 Cupertino / Material 系统外观 | antd-mobile 是自有设计语言；只复用 `ui/mobile` 的手势/滚轮/分页等能力，不调用 `SetLook` 切系统风格 |
+| 小程序 / React Native / 桌面 antd 的移动版皮肤 | 超出范围；Web/WASM 手机浏览器与 iOS / Android 原生构建是支持目标 |
+| 还原 antd-mobile 的 JS 运行时静态方法（如 `Toast.show`） | Go 以包级函数 + 视口宿主表达，见 §4.4 |
+
+### 1.3 验收总目标（初版量化）
+
+| 指标 | 目标 |
+| --- | --- |
+| 组件覆盖 | antd-mobile v5.43.0 的 82 个默认导出（含 View / 弹层等子变体）全部覆盖或有明确的机制映射；官网 79 个组件文档页（含 Icon、ConfigProvider）逐项登记 |
+| 清单守卫 | `ant-mobile/inventory_test.go` 固化 82 项清单，导出缺失或未登记即失败 |
+| 示例 | 移动端独立注册表；每个组件至少 1 页，高频组件多个示例（初版目标 ≥ 83 页、≥ 150 片段，实施时由统计守卫锁定） |
+| 视觉回归 | 亮 / 暗 2 组合逐示例基线（不含紧凑密度，见 §5.3），单独目录与命名，不影响桌面 4 组合基线 |
+| 文档 | README 双语、`AGENTS.md`、设计文档、移动指南与教程、FAQ、CHANGELOG 同步 |
+| 平台 | iOS / Android 真机或模拟器可运行；Web/WASM 手机浏览器触摸可用；桌面 `ui.Tester` 可交互测试与截图 |
+
+## 2. 事实基线（已核对）
+
+### 2.1 MyGo 1.x 的移动端能力
+
+- **共用底座**：`ui` 包的控件与布局在桌面、iOS、Android、Web/WASM 共用；触摸手势在引擎层
+  内置（`ui/touch.go`、`ui/touch_mobile.go`，仅在 `ios || android || js` 启用）：点按 14 DIP
+  命中容差、滚动锁轴 / 惯性 / 边缘回弹（iOS bounce、Android stretch）、长按 500ms、双指
+  捏合旋转、`PullToRefresh`、软键盘输入类型（`KeyboardEmail` / `ReturnKey` 等）。
+- **手机专属包 `ui/mobile`**（构建在 `ui` 公开 API 上，不导入不增加包体）：`Sheet` /
+  `ActionSheet`（底部面板 + detents）、`Drawer`、`PageView` / `PageDots`、`SwipeRow`、
+  `Wheel` / `DatePicker` / `TimePicker`、`TopBar` / `BottomBar` / `FloatingButton`、
+  `ListRow` / `Section`、`Ink`（Material 水波纹）、`Switch`（系统开关）、`Zoomable`。
+  外观按 Cupertino / Material，带 `SetLook` / `Current`。
+- **系统集成**：`Context.SafeArea()`（刘海 / 状态栏 / 手势条 / 键盘 inset）、`mygo.NewTabs`、
+  `Window.Push` / `Pop`、`Router.SystemStack`、`mygo.PresentSheet`、`mygo.Haptics`、
+  `SetOrientations`，以及 `plugins/imagepicker`、`plugins/camera` 等设备插件。
+- **没有自动响应式**：断点布局仍由应用用 `c.Size()` / `ui.Show` / 信号自己写；桌面窗口
+  不产生触摸事件（仅手机与浏览器 WASM）。
+
+结论：`ant-mobile` 可以直接站在 `ui` + `ui/mobile` 上，不需要 fork MyGo；但 antd-mobile
+的视觉与交互细节（圆角、字号档位、弹层位置、滚轮选择、按压态等）需要自己重做皮肤与 API。
+
+### 2.2 antd-mobile v5.43.0 清单结构
+
+官网组件目录分为 9 组（`config/components.ts`）：
+
+- 通用（2）：Button、Icon
+- 布局（5）：AutoCenter、Divider、Grid、SafeArea、Space
+- 导航（7）：CapsuleTabs、IndexBar、JumboTabs、NavBar、SideBar、TabBar、Tabs
+- 数据展示（16）：Avatar、Card、Collapse、Ellipsis、FloatingPanel、Image、ImageViewer、
+  InfiniteScroll、List、PageIndicator、Segmented、Steps、Swiper、Tag、WaterMark、Footer
+- 数据录入（17 + 日期/级联选择器）：Cascader、CascaderView、CheckList、Checkbox、Form、
+  Input、Picker、PickerView、Radio、Rate、SearchBar、Selector、Slider、Stepper、Switch、
+  TextArea；另有 DatePicker / DatePickerView / CascadePicker / CascadePickerView
+- 反馈（16）：ActionSheet、Dialog、Empty、ErrorBlock、Loading、Mask、Modal、Popover、
+  Popup、ProgressBar、ProgressCircle、PullToRefresh、Result、Skeleton、SwipeAction、Toast
+- 引导（2）：Badge、NoticeBar
+- 其他（1）：ConfigProvider
+- 实验性（11 + ScrollMask）：Calendar、CalendarPicker、CalendarPickerView、Dropdown、
+  FloatingBubble、ImageUploader、NumberKeyboard、PasscodeInput、ResultPage、TreeSelect、
+  VirtualInput；ScrollMask
+
+主题真源（`src/global/theme-default.less` / `theme-dark.less`）：全局颜色变量（primary
+`#1677ff`、success `#00b578`、warning `#ff8f1f`、danger `#ff3141`、text `#333`、weak `#999`、
+light `#ccc`、border `#eee`、box `#f5f5f5`、background `#fff` 等）、10 档字号（9–18px，主字号
+13px）、3 档圆角（4/8/12px）；暗色为独立一套（primary `#3086ff`、background `#1a1a1a` 等），
+官方标注深色模式仍为实验性。
+
+## 3. 包与目录设计
+
+### 3.1 导入方式与命名
+
+```go
+import antmobile "github.com/lishuangquan1987/mygo-antdesign/v2/ant-mobile"
+```
+
+- 目录名按用户约定为 `ant-mobile/`，Go 包名为 `antmobile`（Go 包名不能含连字符）。
+- 与 `ant` 同属 `/v2` 模块；只随 `main` 发布，v1 线不提供。
+- **依赖方向**：`ant-mobile` → `ui` + `ui/mobile` + `internal`（仅通用 helper，如度量/静态
+  检查无关的部分）；**不导入 `ant`**；`ant` 也不导入 `ant-mobile`。两边各有独立的 Token、
+  图标、Locale、variant 样式映射，避免移动包被桌面库拖入或规范互相污染。
+- 可以同时在同一个窗口里用 `ant.Sub` 与 `antmobile.Sub` 做并排预览，但同一页面不混排两套
+  控件；应用只选其一。
+
+### 3.2 目录与文件组织
+
+```
+ant-mobile/                     # package antmobile（独立公开包）
+├── doc.go                      # 包文档、版本基线与 nil 契约
+├── theme.go token.go           # MobileToken → ui.Theme 桥接，Light/Dark/WithPrimary，Apply/Sub
+├── variant.go                  # hover/pressed/disabled/checked 等状态色映射（集中管理）
+├── locale.go                   # 可见文案真源（SetLocale / Locale），默认 zh-Hans
+├── icon.go icons_gen.go        # 图标渲染 + 由 tools/geniconsmobile 生成的 antd-mobile-icons 子集
+├── button.go input.go ...      # 按控件族分文件（对齐 ant/ 的职责拆分方式）
+├── list.go picker.go popup.go ...
+├── inventory_test.go           # 82 项清单守卫（与 docs/design/16 §6 表对应）
+├── golden 相关放 samples/       # 不新增根目录 golden 目录
+└── *_test.go                   # 单测、交互测试、选项矩阵
+```
+
+新增工具/守卫改造：
+
+| 工具 | 改动 |
+| --- | --- |
+| `internal/check` | `targets` 增加 `ant-mobile`；豁免文件改为按目录登记（`theme.go` / `token.go` / `icons_gen.go` / `icon.go` / `variant.go` / `locale.go`），其余控件代码同样禁止裸颜色、裸间距、非 ASCII 字面量 |
+| `api/` + `Makefile` | 新增 `api/ant-mobile.txt` 基线；`make api-baseline` / `make api-check` 同时检查 `ant` 与 `ant-mobile`（apidiff 对两个包分别比对） |
+| `tools/geniconsmobile` | 从 `antd-mobile-icons` 生成 `ant-mobile/icons_gen.go`；只生成 antd-mobile 组件实际用到的图标，生成脚本与来源版本写入文件头 |
+| `tools/docsite` | `coverage_test.go` 扫描 `ant-mobile/`（构造函数与 Option 必须有示例用法，平台型控件走白名单）；`stats_test.go` 单独守卫移动端统计，**不改动**桌面 105 / 361 / 1444 的统计口径 |
+| `samples/` | 增加独立移动端注册表与示例包（如 `samples/mobile/...`），不加入 `samples.All()` 的桌面计数；`samples/alldemos` 增加 `RegisterMobile()` / `Mobile()` |
+| `gallery/` | 增加移动端入口与 390px 手机视口展示，见 §8 |
+
+## 4. API 设计公约
+
+在 `AGENTS.md` §2.3 的 1.0 公约基础上，移动端补充以下约定；实施时把本节并回 `AGENTS.md`。
+
+### 4.1 构造函数与选项
+
+- 沿用 v2 函数式选项：`func Xxx(...) ui.Element`，配置 `type XxxOption func(*xxxConfig)`，
+  nil 选项跳过；状态一律 `*ui.Signal[T]` / `*ui.Set[K]`，**不可为 nil**（包级 godoc 声明）。
+- 位置参数 ≤ 3，顺序：状态信号 → 必填数据 → 内容闭包；回调一律走 Option
+  （`ButtonOnClick`、`PopupOnClose`、`ToastOnClose`）。
+- 与 antd-mobile 属性同名映射：`color` → `Color(ColorKind)`（Default / Primary / Success /
+  Warning / Danger）；`fill` → `Fill(FillKind)`（Solid / Outline / None）；`shape` →
+  `Shape(ShapeKind)`；`size` → `Size(SizeKind)`（Mini / Small / Middle / Large）。
+  这些枚举统一放 `ant-mobile/control.go`，避免各控件各起一套。
+- 选项命名 `<控件><属性>`（`PopupPosition`、`PickerColumns`、`DialogCloseOnMaskClick`），
+  与构造函数同名禁止；语义开关默认关 → 无参，默认开 → `Xxx(b bool)`。
+- 与 `ui` / `ui/mobile` 同名控件语义不同时，godoc 首段显式声明（如 `antmobile.Switch`
+  按 antd-mobile 尺寸与配色，而不是 `ui/mobile.Switch` 的系统开关；`antmobile.Popup`
+  不是 `mobile.Sheet`）。
+
+### 4.2 原生组件优先复用、但以 antd-mobile 外观为准
+
+- 底层交互能力（滚轮滚动、底部弹层拖动、左右分页、滑动行、图片缩放、SafeArea、下拉刷新、
+  软键盘）优先复用 `ui/mobile` 与 `ui`；
+- 外观与默认尺寸必须按 antd-mobile v5.43.0 重做：antd-mobile 的控件按 375–390px 手机宽度、
+  44px 触控目标、13px 主字号、8px 主圆角设计，不能用桌面 `ant` 的 32px 控件密度或
+  `ui/mobile` 的 Cupertino/Material 样式直接顶替。
+- `ui/mobile` 的 `Drawer`、`Ink`、`TopBar` 等若外观差异过大，以自建为主、只借鉴其手势实现
+  思路（参考源码而不是硬套）。
+
+### 4.3 主题读取
+
+- 控件只从上下文取当前 `ui.Theme`（`ui.Current().Theme()`）及桥接的 `MobileToken`；
+  禁止控件内写裸颜色 / 裸像素 / 硬编码字号；字号、圆角、颜色走 `MobileToken` 的
+  `Space(n)` / `FontSize(k)` / `RadiusS/M/L` / 语义色字段。
+- 详见 §5。
+
+### 4.4 命令式 API（Toast / Dialog / Modal）
+
+antd-mobile 的 `Toast.show()`、`Dialog.alert()`、`Dialog.confirm()`、`Modal.alert()` 是
+静态方法；Go 没有静态方法，统一设计为**包级函数 + 视口宿主**（实现参考 `ant.Message`）：
+
+```go
+antmobile.Toast("保存成功")
+antmobile.Toast("保存成功", antmobile.ToastIcon(antmobile.ToastSuccess))
+antmobile.DialogAlert("提示", "确定删除吗？", antmobile.DialogOnConfirm(func() { ... }))
+antmobile.DialogConfirm("确认", "继续操作？", antmobile.DialogOnConfirm(func() { ... }))
+```
+
+- 宿主由 `antmobile.Apply(t)` 安装（类似 `ant.Apply` 安装 message 视口），与 `ui.ToastViewport`
+  互斥；不调用 `Apply` 时惰性安装默认宿主。
+- 同时保留受控组件形态（`Dialog(open, ...)` / `Modal(open, ...)` / `Popup(open, ...)`），
+  方便与信号绑定及测试。
+
+### 4.5 ConfigProvider 的机制映射
+
+antd-mobile 的 `ConfigProvider` / `setDefaultConfig` / `useConfig` 提供全局与局部配置。
+Go 侧无组件树上下文，映射为：
+
+| antd-mobile | ant-mobile |
+| --- | --- |
+| `ConfigProvider` 主题 / 主色 | `antmobile.Apply(antmobile.Light(antmobile.WithPrimary(...)))`；局部 `antmobile.Sub(t)` |
+| `ConfigProvider` locale | `antmobile.SetLocale(...)`（全局，与 `ant` 一致） |
+| `setDefaultConfig` / `useConfig` | `antmobile.SetDefaultConfig(...)` 包级默认（如动画开关、键盘行为），不提供 `useConfig` 读取函数；组件级配置走 Option |
+
+在清单表中 `ConfigProvider` 标记为「机制映射」，不作为控件构造函数计入 82 项中的元素，
+但 `inventory_test.go` 需登记这一项映射。
+
+### 4.6 实验性组件
+
+antd-mobile 将 Calendar、CalendarPicker、CalendarPickerView、Dropdown、FloatingBubble、
+ImageUploader、NumberKeyboard、PasscodeInput、ResultPage、TreeSelect、VirtualInput 标为
+Experimental（官方说明实验性 API 可能变化）。计划仍全部实现，但在：
+
+- godoc 顶部标注 `Experimental — 对齐 antd-mobile v5.43.0 实验性接口，后续可能随上游调整`；
+- 清单 / 文档中单独分组；
+- 优先排在稳定组件之后（M5），不阻塞首个可用版本。
+
+## 5. 主题、图标与样式系统
+
+### 5.1 MobileToken
+
+定义独立于 `ant.AntToken` 的 `MobileToken`，字段对齐 antd-mobile 全局 CSS 变量与度量：
+
+- 颜色：`Primary` / `Success` / `Warning` / `Danger` / `Yellow` / `Orange` / `Wathet` /
+  `Text` / `TextSecondary` / `Weak` / `Light` / `Border` / `Background` / `Box` /
+  `FillContent` / `Highlight` / `TextLightSolid` / `TextDarkSolid`；
+- 字号：`FontSize1`–`FontSize10`（9–18px，对应 `--adm-font-size-1..10`），`FontSizeMain`
+  默认取 `FontSize5`（13px）；
+- 圆角：`RadiusS` / `RadiusM` / `RadiusL`（4 / 8 / 12px）；
+- 字体：`Font`（系统字体栈字符串，默认空 = 系统字体，与 MyGo `Theme.Font` 一致）；
+- 度量：`Spacing`（默认 4，只用标准档；不提供 `Compact` 密度，理由见 §5.3）；
+- 组件级变量：antd-mobile 每个组件文档都列有 CSS 变量（如 `--adm-button-border-radius`）。
+  Go 侧不实现 CSS 变量覆盖协议，只把**最常用**的组件级变量映射为 Token 字段或控件 Option
+  （例如按钮圆角走 `ButtonShape` / 全局 `RadiusM`；需要覆盖的列进 `token.go` 注释清单，
+  实施时逐组件登记「已映射 / 用 Option 替代 / 不支持」）。
+
+工厂与切换：
+
+- `Light(opts ...ThemeOption)`、`Dark(opts ...ThemeOption)`，默认值照抄
+  `theme-default.less` / `theme-dark.less`；
+- `ThemeOption`：`WithPrimary(s.Color)`、`WithFontSize(k, float32)`（谨慎使用）、
+  `WithRadius(...)` 等，命名遵守主题级选项约定（`With*`，与 `ant` 一致）；
+- `Apply(t)`：把 `MobileToken` 桥接为 `ui.Theme`（`Accent=Primary`、`Success` / `Warning` /
+  `Danger` / `Text` / `TextMuted` / `Surface` / `Border` / `Background` / `Radius` / `FontSize` /
+  `Spacing` 等）并 `SetTheme`，同时注册完整 `MobileToken`（`ui.Theme` 没有 10 档字号、
+  `Weak` / `Light` / `Box` 等字段）供控件构建期取回；安装 Toast 视口；
+- `Sub(t)`：返回局部主题容器（`ui.Themed` + 透明底），局部子树与弹出层拿到对应
+  `MobileToken`；实现上按 `*ui.Theme` 指针关联 Token（构建期生成并登记，注意弱引用或缓存
+  清理，避免长期运行泄漏）；
+- `Apply` 不自动跟随系统亮暗 / 强调色（与 `ant` ADR 0002 一致）；需要时由应用监听并重建。
+
+### 5.2 图标
+
+antd-mobile 组件依赖一批线性/面性图标（`antd-mobile-icons`，如 CheckOutline、CloseOutline、
+SearchOutline、LeftOutline、RightOutline、DownOutline、EyeOutline、Loading 等）。
+计划新增 `tools/geniconsmobile` 从固定版本的 `antd-mobile-icons` 生成
+`ant-mobile/icons_gen.go`，命名规则 `IconXxx`（常量 `IconXxx` 挂到 `antmobile.` 命名空间，
+与 `ant` 包不冲突）。生成来源与许可证写入文件头，并更新 `NOTICE.md`。图标颜色只接受主题色
+或文本色，不写死。
+
+### 5.3 暗色与密度
+
+- **亮 / 暗**：Light、Dark 两套预设，支持运行时切换（重建根视图，同 `ant` 用法）；
+  antd-mobile 官方标注深色模式实验性，文档中注明基线版本与限制。
+- **不提供紧凑密度**：antd-mobile v5 没有 compact 算法，强行缩小会破坏其 44px 触控目标与
+  字号档位。Gallery 的移动端展示只切换亮/暗与品牌色，不套用桌面「标准/紧凑」开关；
+  视觉基线为 2 组合。
+
+### 5.4 动效与减弱动态
+
+弹层滑入/淡出、Toast 淡出、SwipeAction 回弹、Tabs 指示条、Skeleton 闪动、NoticeBar 跑马灯、
+Picker 滚轮惯性等用 MyGo `ui.Transition` / `ui.Animate` / `ui.AnimateTo` 实现；遵循系统
+Reduce Motion（`ui.Current().ReduceMotion` 若可用；不可用时在实现检索并登记替代方案），
+减弱模式下直接到位；截图测试按现有 `animated` 机制避开周期性动画。
+
+## 6. 组件清单与实现映射
+
+说明：阶段代号见 §7；「MyGo 底座」中的 `ui` 表示 `package ui`，`mobile` 表示
+`ui/mobile`。实现方式分：**封装**（在 `mobile` 控件上加 antd-mobile 皮肤/API）、
+**换肤**（在 `ui` 基础控件上按 antd-mobile 重绘）、**自建**（基于 `ui` 原语从零实现）、
+**机制映射**（非控件，映射为包级函数/主题）。
+
+### 6.1 通用
+
+| 组件 | MyGo 底座 | 方式 | 阶段 | 要点 |
+| --- | --- | --- | --- | --- |
+| Button | `ui.ButtonBase` | 换肤 | M1 | color（default/primary/success/warning/danger）、fill（solid/outline/none）、shape（default/rounded/rectangular）、size（mini/small/middle/large）、block、loading + loadingText、disabled；按压态用 `s.Pressed`，不用 Material ripple |
+| Icon | `ui.SVG` + 图标数据 | 生成 | M0 | `tools/geniconsmobile` 生成；文档含图标列表与用法 |
+
+### 6.2 布局
+
+| 组件 | MyGo 底座 | 方式 | 阶段 | 要点 |
+| --- | --- | --- | --- | --- |
+| AutoCenter | `ui.Row` / `ui.Column` | 自建 | M1 | 水平/垂直居中包装 |
+| Divider | `ui.Divider` | 换肤 | M1 | 横/竖、文案位置（left/center/right）、虚线 |
+| Grid | `ui.Row` / `ui.Column` + wrap | 自建 | M1 | columns 2–5、gap、`GridItem` span |
+| SafeArea | `Context.SafeArea()` + `ui.Box` | 封装 | M0 | position top/bottom/left/right、占位/固定；无 inset 时零占位 |
+| Space | `ui.Row` / `ui.Column` | 自建 | M1 | direction（横/竖）、align、justify、wrap、block、gap 走 token |
+
+### 6.3 导航
+
+| 组件 | MyGo 底座 | 方式 | 阶段 | 要点 |
+| --- | --- | --- | --- | --- |
+| CapsuleTabs | `ui.ScrollView` + `ui.ButtonBase` | 自建 | M2 | 胶囊页签、横向滚动、受控 activeKey |
+| Tabs | `ui.Tabs` / `TabPanels` + `mobile.PageView` | 换肤/自建 | M2 | 滑动切页、指示条动效、横向滚动页签、禁用项；`Tabs` 与内容面板可组合 |
+| JumboTabs | 同 Tabs + 描述行 | 自建 | M3 | 大号页签（标题 + 描述） |
+| NavBar | `mobile.TopBar` | 封装+换肤 | M1 | 标题、返回箭头/返回文案、左/右内容、SafeArea 顶部、固定/占位 |
+| TabBar | `mobile.BottomBar` | 封装+换肤 | M1 | 图标 + 文案 + Badge、SafeArea 底部、受控 activeKey |
+| SideBar | `ui.Sidebar` / 自建 | 换肤/自建 | M2 | 垂直侧栏、选中高亮、受控 activeKey |
+| IndexBar | `ui.ScrollView` + 手势 | 自建 | M3 | 右侧索引条、触摸定位、索引气泡；长列表虚拟化可选 |
+
+### 6.4 数据展示
+
+| 组件 | MyGo 底座 | 方式 | 阶段 | 要点 |
+| --- | --- | --- | --- | --- |
+| Avatar | `ui.Avatar` | 换肤 | M1 | 图片/文字/图标、尺寸、圆形/方形 |
+| Card | `ui.Box` / `ui.Column` | 自建 | M1 | 标题/副标题/extra/正文/页脚、点击态 |
+| Collapse | `ui.Collapsible` / 自建 | 自建 | M2 | 面板、手风琴、受控展开、箭头旋转 |
+| Ellipsis | 文本测量 + 裁剪 | 自建 | M2 | 单/多行省略、展开收起、tail |
+| FloatingPanel | `ui.Overlay` + 拖拽（参考 `mobile` 的 drag 思路） | 自建 | M3 | 锚点 detents（drag/anchor）、拖动把手、受控高度 |
+| Image | `ui.Image` | 换肤 | M1 | 固定宽高/填充、圆角、加载占位、点击预览 |
+| ImageViewer | `mobile.Zoomable` + `ui.Overlay` | 封装+自建 | M3 | 多图翻页、捏合缩放、页码、关闭 |
+| InfiniteScroll | `ui.ScrollView` 滚动状态 | 自建 | M3 | 触底加载、加载中/完成文案、受控 `hasMore` |
+| List | `mobile.ListRow` / `mobile.Section` | 封装+换肤 | M1 | header/列表项（prefix/children/description/extra/arrow）、点击态；长列表可接 `ui.List` 虚拟滚动 |
+| PageIndicator | `mobile.PageDots` | 封装 | M2 | 圆点/数字样式、总页数 |
+| Segmented | `ui.SegmentedBase` | 换肤 | M1 | 受控选中、disabled |
+| Steps | 自建 | 自建 | M2 | 水平/垂直、当前步、状态、描述 |
+| Swiper | `mobile.PageView` + `mobile.PageDots` | 封装 | M2 | 自动播放/循环/指示器、按需构建页面 |
+| Tag | 自建 | 自建 | M1 | color/fill/round、可关闭、尺寸 |
+| WaterMark | `ui.Overlay` + `Painter.Text` | 自建 | M3 | 平铺水印、旋转、透明、不拦截输入（独立实现，不导入 `ant`） |
+| Footer | `ui.Row` / `ui.Column` | 自建 | M2 | 链接列、版权、SafeArea 底部 |
+
+### 6.5 数据录入与选择
+
+| 组件 | MyGo 底座 | 方式 | 阶段 | 要点 |
+| --- | --- | --- | --- | --- |
+| Checkbox | `ui.Checkbox` / `CheckboxGroup` | 换肤 | M1 | 单个/组、indeterminate、block、禁用 |
+| Radio | `ui.RadioGroup` + 自建圆点 | 换肤 | M1 | 单个/组、横/竖布局 |
+| Form | `ui.Form` / `Fieldset` | 换肤+自建 | M2 | `FormItem`：label/help/required/校验规则/错误态；布局与提交事件 |
+| Input | `ui.TextInput` | 换肤 | M1 | 前后缀、清除按钮、密码可见切换、禁用/只读/错误 |
+| TextArea | `ui.TextArea` | 换肤 | M1 | autoSize、字数统计、清除 |
+| SearchBar | `ui.SearchField` | 换肤 | M1 | 搜索图标、取消按钮、清除、占位 |
+| Picker | `mobile.Wheel` + `mobile.Sheet` | 封装 | M2 | 单/多列滚轮、确定/取消、受控值、禁用项 |
+| PickerView | `mobile.Wheel` | 封装 | M2 | 内嵌滚轮多列、默认值、onChange |
+| DatePicker | `mobile.DatePicker` + Popup | 封装 | M2 | 年/月/日/时/分精度、min/max、格式、受控 |
+| DatePickerView | `mobile.DatePicker` 拆层 | 封装 | M2 | 内嵌日期滚轮 |
+| CascadePicker | `mobile.Wheel` 多列联动 | 自建 | M3 | 级联选项、列联动 |
+| CascadePickerView | `mobile.Wheel` | 自建 | M3 | 级联内嵌滚轮 |
+| Cascader | Popup + 级联列 | 自建 | M3 | 级联选择弹层 |
+| CascaderView | 级联列 | 自建 | M3 | 内嵌级联视图 |
+| CheckList | `ui.CheckboxGroup` + List | 自建 | M2 | 复选列表、单选模式、禁用项 |
+| Rate | `ui.Rating` | 换肤 | M1 | allowHalf、count、clearable、禁用 |
+| Selector | `ui.CheckboxGroup` / 自建 | 自建 | M2 | 可选卡片（单选/多选）、列数、选项图标 |
+| Slider | `ui.Slider` / `ui.RangeSlider` | 换肤 | M1 | 单/双值、步长、刻度、禁用 |
+| Stepper | `ui.Stepper` | 换肤 | M1 | 加减按钮、可输入、min/max、步长、禁用 |
+| Switch | `mobile.Switch` | 封装 | M1 | 受控信号、禁用/加载（antd-mobile 尺寸与颜色，不跟随系统 Look） |
+
+### 6.6 反馈
+
+| 组件 | MyGo 底座 | 方式 | 阶段 | 要点 |
+| --- | --- | --- | --- | --- |
+| ActionSheet | `mobile.ActionSheet` | 封装 | M1 | 动作列表、取消按钮、危险项、关闭回调 |
+| Dialog | `ui.DialogBase` + 自建 | 换肤/自建 | M1 | 受控 `Dialog(open, ...)`；包级 `DialogAlert` / `DialogConfirm`（§4.4） |
+| Modal | `ui.DialogBase` | 自建 | M2 | 居中弹窗、关闭按钮、按钮区、关闭回调 |
+| Mask | `ui.Overlay` / `DialogBase` 遮罩 | 自建 | M0 | 遮罩、透明度、点击关闭、禁止穿透滚动 |
+| Popup | `ui.Overlay` + 自建动画（底部可复用 `mobile.Sheet` 思路） | 自建 | M1 | top/bottom/left/right/center、圆角、关闭图标、closeOnMaskClick |
+| CenterPopup | 同 Popup center | 自建 | M1 | 居中弹出层 |
+| Popover | `ui.PopoverBase` | 换肤/自建 | M2 | 深色气泡、箭头定位、点击外部关闭 |
+| Toast | `ui.ToastViewport` / 自建视口 | 自建 | M1 | 包级 `Toast(...)` 命令式；位置 top/center/bottom；icon success/fail/loading；自动消失、`ToastClear` |
+| Empty | 自建 | 自建 | M1 | 图标/文案/操作 |
+| ErrorBlock | 自建 | 自建 | M2 | status（default/disconnected/empty/busy 等）+ 文案 + 操作 |
+| Result | 自建 | 自建 | M2 | 状态图标/标题/描述/按钮区 |
+| ResultPage | 复用 Result / ErrorBlock | 自建 | M3 | 整页结果布局 |
+| SpinLoading / DotLoading / Loading | `ui.Spinner` + 自建动画 | 换肤 | M1 | 三套加载指示、尺寸/颜色/包裹文案 |
+| ProgressBar | 自建 draw | 自建 | M1 | 进度条、圆角、语义色 |
+| ProgressCircle | `ui.Box.Draw` 圆弧 | 自建 | M1 | 环形进度、中心文案 |
+| PullToRefresh | `ui.ScrollView().PullToRefresh` | 封装 | M2 | 受控 refreshing 信号、状态文案 |
+| Skeleton | 自建 | 自建 | M2 | 头像/标题/段落占位、animated（受 Reduce Motion 控制） |
+| SwipeAction | `mobile.SwipeRow` | 封装 | M2 | 左右滑操作按钮（图标/文案/背景色）、回弹 |
+| ScrollMask | `ui.Overlay` 渐变 | 自建 | M3 | 滚动边缘渐变提示（上游文档已注释，低优先级） |
+
+### 6.7 引导与其他
+
+| 组件 | MyGo 底座 | 方式 | 阶段 | 要点 |
+| --- | --- | --- | --- | --- |
+| Badge | 自建（`ui.Badge` 是文本胶囊，不满足） | 自建 | M1 | 数字/红点/文本、溢出、颜色 |
+| NoticeBar | 自建动画 | 自建 | M2 | 公告栏、图标、关闭、滚动（跑马灯）与静态模式 |
+| ConfigProvider | 无控件实体 | 机制映射 | M0 | 见 §4.5（`Apply` / `Sub` / `SetLocale` / `SetDefaultConfig`） |
+
+### 6.8 实验性组件
+
+| 组件 | MyGo 底座 | 方式 | 阶段 | 要点 |
+| --- | --- | --- | --- | --- |
+| Calendar | `ui.Calendar` 参考 + 自建月视图 | 自建 | M4 | 单日/区间选择、月份切换动画、min/max |
+| CalendarPicker | Calendar + Popup | 自建 | M4 | 弹层日历选择（单日/区间） |
+| CalendarPickerView | Calendar 主体 | 自建 | M4 | 内嵌日历选择视图 |
+| Dropdown | `ui.Popover` / `Overlay` | 自建 | M3 | 下拉菜单、遮罩、方向、受控展开 |
+| FloatingBubble | `ui.Overlay` + 拖拽 | 自建 | M3 | 可拖拽悬浮气泡、磁吸边缘 |
+| ImageUploader | 平台能力接口 + `ui.Grid` | 自建+平台 | M4 | 选图/拍照（`plugins/imagepicker`、桌面回退文件对话框）、预览、删除、上传状态、数量/大小限制；测试用注入桩 |
+| NumberKeyboard | 自建按键网格 + SafeArea | 自建 | M4 | 数字/身份证/自定义键盘、随机键、退格/确认 |
+| PasscodeInput | `ui.OneTimeCodeInput` | 换肤 | M2 | 验证码格、密码点、受控、聚焦、错误态 |
+| TreeSelect | Popup + `ui.Tree` | 自建 | M4 | 树形选择弹层 |
+| VirtualInput | `ui.TextInput` + 自定义键盘联动 | 自建 | M4 | 禁用系统键盘、光标/选区同步（与 NumberKeyboard/VirtualInput 配套） |
+
+## 7. 分阶段实施计划（WBS）
+
+估算为粗略人日（熟悉 MyGo 后的量级），阶段边界以可演示、可测试为准；每完成一个组件立即
+补示例与测试，不后置补写。
+
+| 阶段 | 内容 | 产出 / 退出标准 | 估算 |
+| --- | --- | --- | --- |
+| **M0 基础设施** | 包骨架 `ant-mobile/`；`MobileToken` + 桥接（`Apply`/`Sub`/`tokenOf`）；`locale.go`、`variant.go`；图标生成器与图标表；公共原语（`Mask`、Popup 基础/动画、视口宿主）；工具链改造（`internal/check` targets、`api/ant-mobile.txt`、清单守卫、samples/golden 目录约定、docsite 扫描） | `go build ./ant-mobile`、`go test ./ant-mobile`、`internal/check`、`api-check` 通过；`Light`/`Dark`/`WithPrimary` 单元测试；空壳示例可渲染 | 3–4 |
+| **M1 基础控件** | 通用、布局、基础导航、轻反馈与输入控件：Button、Icon 用法、Tag、Badge、Avatar、Card、List、Divider、Space、Grid、SafeArea、AutoCenter、NavBar、TabBar、Segmented、Checkbox、Radio、Input、TextArea、SearchBar、Slider、Stepper、Switch、Rate、ActionSheet、Dialog、Popup、CenterPopup、Toast、Empty、Loading 系列、ProgressBar/Circle、Mask | 高频页面（登录、列表、表单、弹层）可用；每控件单测 + 示例 + 亮暗基线；桌面 `ui.Tester` 触摸手势（点击/滑动/输入）测试通过 | 8–10 |
+| **M2 常规控件** | Form/FormItem、CheckList、Selector、Picker/PickerView、DatePicker/DatePickerView、PasscodeInput、Tabs/CapsuleTabs、SideBar、Collapse、Ellipsis、Steps、Skeleton、Popover、Modal、ErrorBlock、Result、Footer、NoticeBar、SwipeAction、PullToRefresh、PageIndicator、Swiper | 表单 + 选择器 + 反馈链路完整；手势与键盘交互测试；示例覆盖校验通过 | 9–11 |
+| **M3 复杂交互** | JumboTabs、IndexBar、InfiniteScroll、FloatingPanel、ImageViewer、WaterMark、Dropdown、FloatingBubble、ResultPage、ScrollMask、CascadePicker/CascadePickerView、Cascader/CascaderView | 长列表/滚动/拖拽/多图预览性能与手势稳定；虚拟滚动或按需构建不卡顿；补对应交互测试 | 8–10 |
+| **M4 实验性与平台能力** | Calendar / CalendarPicker / CalendarPickerView、ImageUploader（含插件与测试桩）、NumberKeyboard、VirtualInput、TreeSelect | 设备能力经接口抽象可注入测试；真机/模拟器验证系统键盘、图片选择、权限拒绝路径；godoc 标注 Experimental | 6–8 |
+| **M5 示例、Gallery、文档与发布** | 移动端示例全集与手机视口 Gallery；亮/暗基线生成与两次稳定复跑；wasm 构建与手机浏览器冒烟；iOS/Android 模拟器冒烟；全部文档更新；API 基线、CHANGELOG、发布 tag | §9 文档清单全部完成；§10 门禁全绿；Gallery 手机预览可操作；发布说明与版本号确认 | 5–7 |
+
+合计估算约 **39–50 人日**（含文档与回归；不含真机商店签名发布流程）。实施顺序允许 M2/M3
+内部按示例需求交叉，但 M0 必须先完成，M1 是所有后续控件的基础。
+
+## 8. 示例、Gallery 与视觉回归
+
+### 8.1 示例注册与统计隔离
+
+- 新增独立注册表（`samples/mobile` 或 `samples/mobilealldemos`），`Gallery` 通过
+  `RegisterMobile()` 单独加载，**不加入 `samples.All()`**：现有 `tools/docsite/stats_test.go`
+  守卫的桌面 105 页 / 361 片段 / 1444 张基线保持不变。
+- 新增移动端统计守卫（独立测试）：移动控件页数、示例片段数、基线张数，要求 README 与
+  `docs/design/16`（或后续拆出的移动设计文档）口径一致。
+- `samples/mobile/` 按 antd-mobile 官方 9 组分类组织；每个组件一个控件页（变体如
+  `PickerView` 可独立成页或与 `Picker` 同页，实施时按覆盖清单确定）。
+
+### 8.2 Gallery 展示
+
+- Gallery 顶部或侧栏增加「桌面控件 / 移动端控件」切换（或独立入口 `gallery` 的
+  `?mobile` / 侧栏分区），移动端页面在 **390×844 手机视口** 中渲染：
+  - 视口容器模拟手机尺寸与圆角外框，内部可选模拟 SafeArea（演示刘海/底部手势条避让）；
+  - 背景、字体、主题只跟 `antmobile.Apply/Sub` 的亮/暗与品牌色，**不显示桌面密度切换与
+    字号缩放**（与桌面工具条区分）；
+  - 示例卡片仍保留标题、说明、真实源码代码视图、复制代码、展开/收起；代码区复用现有
+    `ui/editor` 只读视图；
+  - 手机视口内可滚动（`ui.ScrollView`），Gallery 外层页面不横向溢出；窄屏浏览 Gallery
+    与桌面一致。
+- 对比模式：移动端支持亮/暗并排（复用 `antmobile.Sub`），暂不做密度对比。
+- 交互示例要能演示真实手势（如 SwipeAction 左滑、Swiper 翻页、Picker 滚轮、PullToRefresh、
+  Toast/Dialog 弹出），并配交互回归测试（`ui.Tester` 的 `FingerDown/Move/Up`、`SetInsets`）。
+
+### 8.3 截图基线
+
+- 目录：`samples/testdata/golden/mobile/`；文件名沿用 ASCII 规则（分组 slug + 序号 + 组合），
+  由 `internal/golden` 增加移动端命名函数，禁止非 ASCII 路径（`internal/check` 已守卫）。
+- 组合：**2 组合（light / dark）**；不做紧凑组合。基线平台沿用仓库约定（windows/amd64
+  生成与逐字节比对；其他平台默认渲染不比对，容差模式 `GOLDEN_TOLERANCE=1` 沿用）。
+- 归档：按示例 1:1 生成（每个示例 × 2 组合），批次号与数量写入统计文档。
+- `TestControlScreenshots` 的桌面流程保持不变；移动端新增独立测试（如
+  `TestMobileScreenshots`）与交互步骤表。
+
+### 8.4 设备冒烟
+
+- `gallery` 移动端入口支持编译到 Web/WASM（手机浏览器触摸验证）与 iOS / Android：
+  新增轻量 `gallery-mobile`（或 Gallery 的 mobile 模式）示例 App，按 MyGo 文档用
+  `mygo dev -platform ios/android` 在模拟器/真机跑通；把「可构建 + 关键手势冒烟清单」
+  写进 `docs/guides/mobile.md`，并记录结果到本文实施台账。
+
+## 9. 文档更新清单
+
+实施时逐项完成（本计划文档本身先落地）：
+
+| 文档 | 更新内容 | 时机 |
+| --- | --- | --- |
+| `docs/design/16-mobile.md`（本文） | 计划 + 实施台账（阶段状态、组件完成清单、与 antd-mobile 偏差记录） | 现在（计划）；实施中持续更新 |
+| `AGENTS.md` | 项目结构加入 `ant-mobile/`；依赖规则（不导入 `ant`）；样式铁律扩展到 `ant-mobile`（独立 Token、`internal/check` 扫描范围）；移动端 API 公约（枚举、命令式 API、ConfigProvider 映射、实验性标注）；v2-only 说明；发版与守卫流程加入 `api/ant-mobile.txt` 与移动基线 | M0 起，随实现补充 |
+| `README.md` / `README.zh-CN.md` | 新增「移动端（ant-mobile）」章节：安装命令、最小可运行示例（`Apply` + `NavBar` + `Button` + `List`）、与桌面 `ant` 的关系与不可混用说明、平台与构建命令（`mygo build -platform ios/android`、WASM）、文档入口；**保持桌面既有统计数字不变** | M5（首个可运行版本后） |
+| `docs/README.md` | 设计文档表加入 16；指南/教程加入移动指南与移动教程 | 现在（索引一行）；后续补链接 |
+| `docs/design/06-development-plan.md` | §1.2 范围边界把「移动端适配（后续版本）」改为由独立包 `ant-mobile` 承担（见 16）；版本表与 §7 加入移动里程碑；不动桌面 WBS 现状 | M0 / 发布时 |
+| `docs/design/02-widget-mapping.md` | 平台/子包范围表 `ui/mobile` 行由「桌面库不包装」改为「由独立包 `ant-mobile` 封装（见 16）」 | M0 |
+| `docs/design/03-gap-widgets.md` / `10-checklist.md` | 同上口径提示（移动端组件不在 `ant` 包内，见 16） | M0 |
+| `docs/design/07-samples-gallery.md` | 新增移动端示例/Gallery 章节（独立注册表、手机视口、2 组合基线、统计口径不混）；注明与桌面统计分开守卫 | M5 |
+| `docs/design/15-v2-migration.md` | 发布检查清单加入 `ant-mobile` 的 apidiff、基线、文档统计；说明新包只随 `main` 发布 | M5 |
+| `docs/guides/mobile.md`（新） | 面向用户：安装、`Apply`/`Sub` 主题、亮暗/主色、SafeArea 与键盘、平台构建（`mygo dev/build -platform ios/android`）、ImageUploader 权限/插件、桌面预览与 `ui.Tester`、与 antd-mobile CSS 变量的差异、故障排查 | M5 |
+| `docs/tutorial/02-mobile.md`（新） | 渐进式移动端教程（从 NavBar+List 到 Form 校验、Picker、Toast），代码块纳入 `tutorial_test.go` 逐块编译 | M5 |
+| `docs/guides/faq.md` | 移动端 FAQ：为何不能 `import ant-mobile` 当 `ant` 用；WASM 触摸；iOS/Android 工具链；ImageUploader 无插件时的降级；实验性组件说明 | M5 |
+| `docs/design/11-antd-audit.md` | 顶部补一句：移动端视觉以 antd-mobile v5.43.0 为准，见 16（不改桌面审核记录） | M0 |
+| `NOTICE.md` | 若图标数据/样式数值来自 antd-mobile 或 antd-mobile-icons，补 MIT 许可与来源版本声明 | M0 |
+| `CHANGELOG.md` / `mygo.json` | 发布时写移动端条目与版本号；`mygo.json` 只在 Gallery 版本真正变更时调整 | M5 |
+| `docs/articles/ant-design-for-go.md` | 可选：稳定后补一段移动端介绍与链接 | 可选 |
+
+同时更新工具/守卫，让文档不漂移：
+
+- `tools/docsite/stats_test.go`：桌面统计守卫不变；新增移动统计守卫（移动页数 / 片段数 /
+  基线数 / 版本引用）；
+- `tools/docsite/coverage_test.go`：新增 `ant-mobile` 构造函数与 Option 覆盖扫描；
+- `internal/check`：`targets` 包含 `ant-mobile`；文件名 ASCII 规则不变；
+- `Makefile` / CI：`api-check` 同时比对 `api/ant.txt`、`api/internal.txt`、
+  `api/ant-mobile.txt`；CI 增加 `go test ./ant-mobile ./samples ./gallery ./tools/docsite`。
+
+## 10. 测试与门禁
+
+每个控件 DoD（完成定义）：
+
+1. 导出 API 与 godoc 完整，默认值、禁用/加载/错误态、nil 信号约束写清；
+2. 单测覆盖受控状态、回调、禁用拦截、选项组合；交互测试使用 `ui.Tester`（含
+   `FingerDown/FingerMove/FingerUp`、`SetInsets`、`Scroll` 等）；
+3. 颜色/间距/文案全部走 token 与 `Locale`，`go run ./internal/check` 通过；
+4. 触摸目标 ≥ 44px（关键可点区域）；无障碍 `Role`/`Label`/`Checked` 等属性补齐；
+5. 至少 1 个真实示例（高频控件 3–5 个），截图基线亮/暗 2 组合稳定（连续两次生成一致）；
+6. 与 `antd-mobile` 5.43.0 文档行为差异记录到本文实施台账（如 CSS 变量不支持的项）。
+
+全量门禁（M5 与每次合并前）：
+
+- `gofmt -l .`、`go vet ./...`、`go run ./internal/check`、`mygo vet .`；
+- `go test ./... -count=1`（含 `./ant-mobile`、`./samples`、`./gallery`、`./tools/docsite`、
+  `./internal/...`）；`go test -race ./ant-mobile -count=1`；
+- `make api-check`（`ant` 不兼容变更 = 0；`ant-mobile` 基线已生成）；
+- 移动基线：两次稳定复跑 + 与已提交基线比对（在基线平台）；
+- 平台构建：`GOOS=js GOARCH=wasm go build ./ant-mobile`（或项目实际 wasm 构建命令）；
+  `mygo build -platform ios/simulator` / `-platform android` 冒烟 App 可构建；
+- 文档守卫：`go test ./tools/docsite -count=1`、`docs/tutorial/tutorial_test.go`（含新教程）。
+
+## 11. 风险、待决与偏差登记
+
+| 风险 / 待决 | 影响 | 应对 |
+| --- | --- | --- |
+| antd-mobile 与 `ui/mobile` 外观差异大（Cupertino / Material vs antd-mobile） | 不能简单包装 `ui/mobile`，很多控件要重绘 | 只复用其手势/滚轮/分页能力；`ui/mobile` 的 `TopBar`/`BottomBar`/`Switch`/`ListRow` 若差异大则重写皮肤；M1 前先做视觉对照 |
+| 主题 Token 超出 `ui.Theme` 字段（10 档字号、3 档圆角、Weak/Light/Box 等） | 控件可能取不到完整 Token | `MobileToken` 独立承载，按 `*ui.Theme` 指针注册查找（注意并发与生命周期）；`Apply`/`Sub` 都走同一机制；写测试断言局部主题生效 |
+| CSS 变量级定制无法 1:1 复刻 | 依赖特定 `--adm-xxx` 覆盖的使用习惯在 Go 不适用 | 文档声明边界；把常用组件级变量映射为 Token 字段或 Option，并在实施台账登记不支持项 |
+| 手势与滚动冲突（SwipeAction、Swiper、IndexBar、PullToRefresh、FloatingPanel 同时存在） | 手势抢占、误触 | 依赖 MyGo 的滚动锁轴/方向锁定；每个组件写 `ui.Tester` 手势测试；页面级组合示例验证 |
+| 字体与文本度量跨平台差异 | Windows 基线与其他平台/手机实际渲染不同 | 沿用基线平台约定；文本换行/省略测试覆盖 CJK；避免依赖固定图片像素做逻辑判断 |
+| ImageUploader / VirtualInput / NumberKeyboard 依赖设备插件与系统键盘 | 无头环境无法完整验证 | 能力接口抽象 + 测试桩；真机/模拟器冒烟清单；无插件时回退桌面文件对话框/普通输入 |
+| antd-mobile 实验性组件 API 可能变化 | 维护成本 | 标注 Experimental，M4 实施；锁定 5.43.0 基线；升级时先跑清单守卫与差异记录 |
+| 新增示例/基线破坏现有统计守卫 | 桌面 105 页 / 361 片段 / 1444 张守卫失败 | 移动端使用独立注册表与独立基线目录；统计测试分口径守卫 |
+| `ant` 与 `ant-mobile` 被误混用 | 样式与交互不通融 | README/AGENTS/godoc 明确不可混用；依赖规则禁止互相导入；FAQ 说明 |
+| 发布版本节奏（`v2.0.0` 尚未正式发布） | 新包何时对外可见 | `ant-mobile` 随 `main` 下一个 tag 发布（`v2.0.0` 或后续 `v2.x`），完成 M0–M5 前不打移动端相关 tag；`v1.x` 永不包含 |
+
+实现时在本文末尾追加「实施台账」章节：每完成一个阶段记录日期、实际示例/基线数量、与
+antd-mobile 5.43.0 的行为偏差、真机验证结果。

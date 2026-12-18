@@ -15,6 +15,7 @@ type pageIndicatorConfig struct {
 	color      s.Color
 	totalDIP   float32 // 空心圆直径
 	currentDIP float32 // 实心圆直径
+	gap        float32 // 圆点间距（Token 倍数；0 = 默认 1）
 }
 
 // PageIndicatorColor 覆盖圆点色（默认主色）。
@@ -50,8 +51,12 @@ func PageIndicator(page *ui.Signal[int], count int, opts ...PageIndicatorOption)
 	if color == (s.Color{}) {
 		color = tok.Primary
 	}
+	gap := cfg.gap
+	if gap == 0 {
+		gap = 1
+	}
 	row := ui.Row().Style(
-		s.Gap(4),
+		s.Gap(tok.Space(gap)),
 		s.Align(s.Center),
 		s.Justify(s.Center),
 		s.AlignSelf(s.Center),
@@ -150,8 +155,7 @@ func Swiper(page *ui.Signal[int], count int, build func(i int), opts ...SwiperOp
 			sheet.Children(func() { build(cur) })
 		})
 		if cfg.indicator && count > 1 {
-			ind := PageIndicator(page, count)
-			ind.Style(s.MarginBottom(8))
+			PageIndicator(page, count)
 		}
 	})
 	_ = cfg.onChange

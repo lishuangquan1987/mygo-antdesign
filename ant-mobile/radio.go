@@ -87,11 +87,17 @@ func RadioGroupHorizontal(selected *ui.Signal[int], items []string, opts ...Radi
 }
 
 func radioGroup(selected *ui.Signal[int], items []string, horizontal bool, opts []RadioOption) ui.Element {
+	c := ui.Current()
+	tok := tokenOf(c)
+	if tok == nil {
+		tok = fallbackToken
+	}
+	gap := tok.Space(2) // checkbox.less --gap: 8px = Token 2 倍
 	var make func() ui.Element
 	if horizontal {
-		make = func() ui.Element { return ui.Row().Style(s.Gap(8), s.AlignSelf(s.Start)) }
+		make = func() ui.Element { return ui.Row().Style(s.Gap(gap), s.AlignSelf(s.Start)) }
 	} else {
-		make = func() ui.Element { return ui.Column().Style(s.Gap(8), s.AlignSelf(s.Start)) }
+		make = func() ui.Element { return ui.Column().Style(s.Gap(gap), s.AlignSelf(s.Start)) }
 	}
 	el := make()
 	el.Children(func() {

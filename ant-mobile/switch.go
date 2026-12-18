@@ -60,6 +60,7 @@ func Switch(on *ui.Signal[bool], opts ...SwitchOption) ui.Element {
 		trH = float32(31) // --height: 31px
 		bw  = float32(2)  // --border-width: 2px
 	)
+	spinSize := float32(14) // switch.less spin-icon 14×14（组件基准）
 	handle := trH - 2*bw
 	el := ui.ButtonBase().Style(
 		s.Width(trW), s.Height(trH),
@@ -90,7 +91,7 @@ func Switch(on *ui.Signal[bool], opts ...SwitchOption) ui.Element {
 		)
 		if cfg.loading {
 			inner.Children(func() {
-				ui.Spinner().Style(s.Width(14), s.Height(14), s.TextColor(tok.Weak))
+				ui.Spinner().Style(s.Width(spinSize), s.Height(spinSize), s.TextColor(tok.Weak))
 			})
 		}
 	})

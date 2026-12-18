@@ -30,15 +30,24 @@ import (
 )
 
 // 扫描的目录。
-var targets = []string{"ant"}
+var targets = []string{"ant", "ant-mobile"}
 
 // 不检查的文件（按文件名）：
 //   - preset.go：Token 真源（seed 色值）本身就要写颜色；
-//   - palette.go：antd 预设色板的语义色阶（亮 / 暗各一套），与 preset.go 同为 Token 真源；
+//   - palette.go：antd 预设色板的语义色阶（亮 / 暗 各一套），与 preset.go 同为 Token 真源；
 //   - icons_gen.go / icon.go：生成的图标数据；SVG 解析失败时的占位文本字号；
 //   - variant.go：hover/pressed 派生色需把主题色与纯黑 / 纯白混合；
 //   - locale.go：默认文案（简体中文）的唯一真源，控件代码经 Locale 取用。
+//
+// ant-mobile 的豁免按目录登记（docs/design/16 §3.2）：theme.go / token.go /
+// icons_gen.go / icon.go / variant.go / locale.go。
 var exemptFiles = map[string]bool{"preset.go": true, "palette.go": true, "icons_gen.go": true, "icon.go": true, "variant.go": true, "locale.go": true}
+
+// exemptByDir 按目录追加的豁免：键为相对路径前缀（'/' 分隔），值为该目录内
+// 额外豁免的文件名集合（叠加在 exemptFiles 之上）。
+var exemptByDir = map[string]map[string]bool{
+	"ant-mobile": {"theme.go": true, "token.go": true},
+}
 
 // 禁止的裸颜色构造。
 var rawColorFns = map[string]bool{
@@ -279,12 +288,13 @@ func main() {
 		if _, err := os.Stat(dir); err != nil {
 			continue // 目录不存在时跳过
 		}
+		dirExempt := exemptByDir[dir]
 		err := filepath.Walk(dir, func(path string, info os.FileInfo, err error) error {
 			if err != nil {
 				return err
 			}
 			if info.IsDir() || !strings.HasSuffix(path, ".go") || strings.HasSuffix(path, "_test.go") ||
-				exemptFiles[info.Name()] {
+				exemptFiles[info.Name()] || (dirExempt != nil && dirExempt[info.Name()]) {
 				return nil
 			}
 			all = append(all, checkFile(path)...)

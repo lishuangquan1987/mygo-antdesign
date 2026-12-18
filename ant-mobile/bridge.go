@@ -1,0 +1,97 @@
+package antmobile
+
+import (
+	"runtime"
+	"sync"
+
+	s "github.com/egoist/mygo/style"
+	"github.com/egoist/mygo/ui"
+)
+
+// MobileToken → ui.Theme 桥接（docs/design/16 §5.1）：Accent=Primary，
+// 语义色与度量对齐 antd-mobile 的全局变量。ui.Theme 没有 10 档字号与
+// Weak / Light / Box 等字段，完整 MobileToken 按 *ui.Theme 指针注册，
+// 控件构建期经 tokenOf 取回；Apply / Sub 都走同一机制。
+//
+// 注册表只在 Apply / Sub（或 Sub 的 build）时写入，随 ui.Theme 指针存在；
+// ui.Theme 由调用方创建并由 MyGo 持有，无删除钩子——条目数量与主题创建
+// 次数同阶（每窗口、每 Sub 容器一条），不随帧增长，不做弱引用清理。
+
+var (
+	tokenMu   sync.RWMutex
+	tokenOfTh = map[*ui.Theme]*MobileToken{}
+)
+
+// register 记录主题指针 → MobileToken。
+func register(th *ui.Theme, t *MobileToken) {
+	tokenMu.Lock()
+	tokenOfTh[th] = t
+	tokenMu.Unlock()
+}
+
+// tokenOf 返回当前上下文主题对应的 MobileToken；未注册（应用没走 Apply / Sub，
+// 或在纯 ui 主题下嵌用 antmobile 控件）时返回 nil，控件须自行回退到 ui.Theme
+// 的语义色。状态样式一律优先走本包 Token，回退只保底不破坏主题切换。
+func tokenOf(c *ui.Context) *MobileToken {
+	tokenMu.RLock()
+	t := tokenOfTh[c.Theme()]
+	tokenMu.RUnlock()
+	return t
+}
+
+// toTheme 把 MobileToken 映射为 ui.Theme。accent 相关色阶由 WithAccent 派生，
+// 保证 hover / pressed / 焦点环与品牌色成套；antd-mobile 没有独立的 hover
+// 色变量（交互态用透明度叠加），这里用 MyGo 派生即可。
+func (t *MobileToken) toTheme() *ui.Theme {
+	base := ui.LightTheme()
+	if t.isDark {
+		base = ui.DarkTheme()
+	}
+	th := *base
+
+	th.Accent = t.Primary
+	th.Danger = t.Danger
+	th.Warning = t.Warning
+	th.Success = t.Success
+	th.Text = t.Text
+	th.TextMuted = t.TextSecondary
+	// antd-mobile 的反色文字是 TextLightSolid / TextDarkSolid：亮色主题下
+	// 深底（toast / tooltip）配浅色文字，暗色主题下相反。
+	if t.isDark {
+		th.Inverse = t.TextLightSolid
+		th.InverseText = t.TextDarkSolid
+	} else {
+		th.Inverse = t.TextDarkSolid
+		th.InverseText = t.TextLightSolid
+	}
+	// Background 在 MyGo 里是浮层面板底；antd-mobile 的弹层（Popup / Dialog）
+	// 用 Background（白），页面灰底是 Box（--adm-color-box）。MyGo 语义里
+	// Background 同时是窗口底与容器底——移动端页面直接以 Background 铺底，
+	// 灰底场景（List 分组背景）由控件用 Box 自绘。
+	th.Background = t.Background
+	th.Surface = t.Background
+	th.Border = t.Border
+
+	// 度量：antd-mobile 主字号 13px、圆角以 M 档为全局基准（按钮 4px 等组件级
+	// 圆角走各控件的 RadiusS/M/L）。
+	th.Radius = t.RadiusM
+	th.FontSize = t.FontSizeMain
+	th.Spacing = t.Spacing
+	// Windows 默认字族缺中文字形时回退宋体，与 ant 包同一处理。
+	if runtime.GOOS == "windows" {
+		th.Font = "Microsoft YaHei"
+	}
+
+	out := th.WithAccent(t.Primary)
+	if t.noFocusRing {
+		out.Focus = s.Transparent
+	}
+	return out
+}
+
+// build 生成 ui.Theme 并登记 Token 查找。
+func (t *MobileToken) build() *ui.Theme {
+	th := t.toTheme()
+	register(th, t)
+	return th
+}

@@ -1,0 +1,124 @@
+package antmobile
+
+import "sync/atomic"
+
+// Locale 收集所有移动端控件的默认文案（antd-mobile ConfigProvider locale 的
+// 轻量等价物）。字段值可含 fmt 占位符。默认文案为简体中文，经 SetLocale
+// 整体替换：
+//
+//	l := DefaultLocale()
+//	l.Ok, l.Cancel = "OK", "Cancel"
+//	SetLocale(l)
+//
+// 本类型只增字段，不改名、不改类型。
+type Locale struct {
+	// Ok / Cancel 确认类控件（Dialog / Picker / Popup）按钮文字。
+	Ok, Cancel string
+	// Close 关闭按钮朗读名（Dialog / Popup / Toast 等的 ×）。
+	Close string
+	// ConfirmPicker Picker 弹层的确定按钮（antd-mobile locale「确定」，
+	// 与 Ok 分开便于单独定制）。
+	ConfirmPicker string
+	// Empty 空状态默认描述（Empty 组件「暂无数据」）。
+	Empty string
+	// Clear 清除按钮朗读名（Input allowClear / SearchBar 清除）。
+	Clear string
+	// Search 搜索框占位（SearchBar placeholder）。
+	Search string
+	// CancelSearch SearchBar 的取消按钮文字。
+	CancelSearch string
+	// InfiniteScroll 的三态文案与重试按钮。
+	InfLoading string
+	InfNoMore  string
+	InfFailed  string
+	InfRetry   string
+	// PullToRefresh 各状态文案。
+	PullDown    string // 下拉（未达阈值）
+	PullRelease string // 松手即刷新
+	PullLoading string // 刷新中
+	PullDone    string // 刷新完成
+	// Toast / Dialog 默认确认按钮。
+	ToastDefaultOk string
+	// ErrorBlock / Result 各状态默认标题与描述。
+	ErrorDefaultTitle, ErrorDefaultDesc           string
+	ErrorDisconnectedTitle, ErrorDisconnectedDesc string
+	ErrorEmptyTitle, ErrorEmptyDesc               string
+	ErrorBusyTitle, ErrorBusyDesc                 string
+	// SelectAll CheckList 全选文案。
+	SelectAll string
+	// Stepper 减 / 加按钮朗读名。
+	StepDown, StepUp string
+	// Switch 开关朗读名。
+	SwitchOn, SwitchOff string
+	// Rating 星标朗读名格式（fmt：%d = 星数）。
+	RatingStarsFormat string
+	// ImagePreview 页码格式（fmt：%d/%d = 当前/总数）。
+	ImagePreviewPageFormat string
+	// NumberKeyboard 键盘按钮朗读名。
+	KeyboardDelete, KeyboardConfirm string
+	// NoticeBar 展开收起。
+	NoticeExpand, NoticeCollapse string
+	// Collapse 展开收起朗读名。
+	CollapseExpand, CollapseFold string
+}
+
+// DefaultLocale 返回简体中文默认文案（真源；控件代码经 locale() 取用，
+// 不得内嵌文案字面量）。
+func DefaultLocale() *Locale {
+	return &Locale{
+		Ok:                     "确定",
+		Cancel:                 "取消",
+		Close:                  "关闭",
+		ConfirmPicker:          "确定",
+		Empty:                  "暂无数据",
+		Clear:                  "清除",
+		Search:                 "搜索",
+		CancelSearch:           "取消",
+		InfLoading:             "加载中",
+		InfNoMore:              "没有更多了",
+		InfFailed:              "加载失败",
+		InfRetry:               "重新加载",
+		PullDown:               "下拉刷新",
+		PullRelease:            "松手立即刷新",
+		PullLoading:            "加载中",
+		PullDone:               "刷新成功",
+		ToastDefaultOk:         "确定",
+		ErrorDefaultTitle:      "页面遇到一些问题",
+		ErrorDefaultDesc:       "请稍后再试",
+		ErrorDisconnectedTitle: "网络出现异常",
+		ErrorDisconnectedDesc:  "请检查网络后重试",
+		ErrorEmptyTitle:        "暂无数据",
+		ErrorEmptyDesc:         "当前没有内容",
+		ErrorBusyTitle:         "繁忙",
+		ErrorBusyDesc:          "请稍后再试",
+		SelectAll:              "全选",
+		StepDown:               "减少",
+		StepUp:                 "增加",
+		SwitchOn:               "已开启",
+		SwitchOff:              "已关闭",
+		RatingStarsFormat:      "%d 星",
+		ImagePreviewPageFormat: "%d/%d",
+		KeyboardDelete:         "删除",
+		KeyboardConfirm:        "确定",
+		NoticeExpand:           "展开",
+		NoticeCollapse:         "收起",
+		CollapseExpand:         "展开",
+		CollapseFold:           "收起",
+	}
+}
+
+var localeValue atomic.Pointer[Locale]
+
+func init() { localeValue.Store(DefaultLocale()) }
+
+// SetLocale 整体替换默认文案（传入 nil 视为恢复默认）。与 ant 包一致：
+// 全局生效，应在构建根视图前设置。
+func SetLocale(l *Locale) {
+	if l == nil {
+		l = DefaultLocale()
+	}
+	localeValue.Store(l)
+}
+
+// CurrentLocale 返回当前文案（控件内部取用）。
+func CurrentLocale() *Locale { return localeValue.Load() }

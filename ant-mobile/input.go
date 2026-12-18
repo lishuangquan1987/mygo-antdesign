@@ -1,0 +1,376 @@
+package antmobile
+
+import (
+	s "github.com/egoist/mygo/style"
+	"github.com/egoist/mygo/ui"
+)
+
+// Input / TextArea / SearchBar（antd-mobile v5.43.0 Input 换肤，
+// docs/design/16 §6.5）。
+//
+// 视觉规格（input.less）：透明底、文字第 9 档（17px）行高 1.5、min-height
+// 24px；占位 Light 色；清除按钮 Light 色（第 7 档图标）、左间距 8px、
+// 按压变 Weak；禁用整体 40%。输入域外框由 List.Item 或调用方提供
+// （antd-mobile 的 Input 常嵌在 List 行内，本组件只画输入域本体）。
+
+// InputOption 定制输入框。
+type InputOption func(*inputConfig)
+
+type inputConfig struct {
+	placeholder string
+	disabled    bool
+	onChange    func()
+	onSubmit    func()
+	clear       bool
+	password    bool
+	readonly    bool
+	maxLen      int
+	label       string
+}
+
+// InputPlaceholder 占位文案。
+func InputPlaceholder(text string) InputOption { return func(c *inputConfig) { c.placeholder = text } }
+
+// InputDisabled 禁用。
+func InputDisabled(b bool) InputOption { return func(c *inputConfig) { c.disabled = b } }
+
+// InputOnChange 输入变化回调（每次输入边沿）。
+func InputOnChange(fn func()) InputOption { return func(c *inputConfig) { c.onChange = fn } }
+
+// InputOnSubmit 键盘确认（Enter）。
+func InputOnSubmit(fn func()) InputOption { return func(c *inputConfig) { c.onSubmit = fn } }
+
+// InputAllowClear 显示清除按钮（有内容且聚焦时）。
+func InputAllowClear(b bool) InputOption { return func(c *inputConfig) { c.clear = b } }
+
+// InputPassword 密码模式。
+func InputPassword(b bool) InputOption { return func(c *inputConfig) { c.password = b } }
+
+// InputReadOnly 只读。
+func InputReadOnly(b bool) InputOption { return func(c *inputConfig) { c.readonly = b } }
+
+// InputMaxLength 最大长度。
+func InputMaxLength(n int) InputOption { return func(c *inputConfig) { c.maxLen = n } }
+
+// InputAriaLabel 无障碍朗读名。
+func InputAriaLabel(label string) InputOption { return func(c *inputConfig) { c.label = label } }
+
+// Input 受控单行输入框（值由信号绑定）：
+//
+//	text := ui.NewSignal("")
+//	antmobile.Input(text, antmobile.InputPlaceholder("请输入"))
+func Input(value *ui.Signal[string], opts ...InputOption) ui.Element {
+	if value == nil {
+		panic("antmobile.Input: value signal must not be nil")
+	}
+	cfg := inputConfig{}
+	for _, o := range opts {
+		if o != nil {
+			o(&cfg)
+		}
+	}
+	c := ui.Current()
+	tok := tokenOf(c)
+	if tok == nil {
+		tok = fallbackToken
+	}
+	sp := tok.Spacing
+	font17 := tok.FontSize(9)
+
+	field := ui.TextInput(value).
+		Placeholder(cfg.placeholder).
+		Password(cfg.password).
+		ReadOnly(cfg.readonly)
+	if cfg.maxLen > 0 {
+		field.MaxLength(cfg.maxLen)
+	}
+	if cfg.onChange != nil {
+		field.OnChange(cfg.onChange)
+	}
+	if cfg.onSubmit != nil {
+		field.OnSubmit(cfg.onSubmit)
+	}
+	field.Style(
+		s.FontSize(font17),
+		s.TextColor(tok.Text),
+		s.Height(font17*1.5),
+		s.Grow(1),
+		s.Shrink(1),
+	)
+
+	if !cfg.clear {
+		field.Disabled(cfg.disabled).DimDisabled(false)
+		if cfg.disabled {
+			field.Style(s.Opacity(0.4))
+		}
+		if cfg.label != "" {
+			field.Label(cfg.label)
+		}
+		return field.Element
+	}
+
+	// 清除按钮：Light 色圆叉，点击清空信号。
+	row := ui.Row().Style(s.Align(s.Center), s.AlignSelf(s.Stretch), s.MinHeight(24))
+	row.Children(func() {
+		field.Style(
+			s.FontSize(font17),
+			s.TextColor(tok.Text),
+			s.Height(font17*1.5),
+			s.Grow(1),
+			s.Shrink(1),
+		)
+		ui.Dynamic(func() {
+			if value.Get() != "" {
+				clear := ui.ButtonBase().Style(
+					s.Shrink(0),
+					s.MarginStart(sp*2),
+					s.Padding(sp),
+					s.Background(s.Transparent),
+				)
+				clear.Children(func() {
+					Icon(IconCloseCircleFill, IconColor(tok.Light), IconSizeDIP(tok.FontSize(7)))
+				})
+				clear.OnClick(func() { value.Set("") })
+			}
+		})
+	})
+	row.Disabled(cfg.disabled).DimDisabled(false)
+	if cfg.disabled {
+		row.Style(s.Opacity(0.4))
+	}
+	if cfg.label != "" {
+		row.Label(cfg.label)
+	}
+	return row
+}
+
+// TextAreaOption 定制多行输入。
+type TextAreaOption func(*textAreaConfig)
+
+type textAreaConfig struct {
+	placeholder string
+	disabled    bool
+	onChange    func()
+	rows        int
+	maxLen      int
+	showCount   bool
+	label       string
+}
+
+// TextAreaPlaceholder 占位文案。
+func TextAreaPlaceholder(text string) TextAreaOption {
+	return func(c *textAreaConfig) { c.placeholder = text }
+}
+
+// TextAreaDisabled 禁用。
+func TextAreaDisabled(b bool) TextAreaOption { return func(c *textAreaConfig) { c.disabled = b } }
+
+// TextAreaOnChange 输入变化回调。
+func TextAreaOnChange(fn func()) TextAreaOption { return func(c *textAreaConfig) { c.onChange = fn } }
+
+// TextAreaRows 最小行数（默认 3，与 MyGo 一致）。
+func TextAreaRows(n int) TextAreaOption { return func(c *textAreaConfig) { c.rows = n } }
+
+// TextAreaMaxLength 最大长度。
+func TextAreaMaxLength(n int) TextAreaOption { return func(c *textAreaConfig) { c.maxLen = n } }
+
+// TextAreaShowCount 右下角字数统计。
+func TextAreaShowCount(b bool) TextAreaOption { return func(c *textAreaConfig) { c.showCount = b } }
+
+// TextAreaAriaLabel 无障碍朗读名。
+func TextAreaAriaLabel(label string) TextAreaOption {
+	return func(c *textAreaConfig) { c.label = label }
+}
+
+// TextArea 受控多行输入框：
+//
+//	text := ui.NewSignal("")
+//	antmobile.TextArea(text, antmobile.TextAreaPlaceholder("请输入描述"))
+func TextArea(value *ui.Signal[string], opts ...TextAreaOption) ui.Element {
+	if value == nil {
+		panic("antmobile.TextArea: value signal must not be nil")
+	}
+	cfg := textAreaConfig{}
+	for _, o := range opts {
+		if o != nil {
+			o(&cfg)
+		}
+	}
+	c := ui.Current()
+	tok := tokenOf(c)
+	if tok == nil {
+		tok = fallbackToken
+	}
+	sp := tok.Spacing
+	font17 := tok.FontSize(9)
+
+	field := ui.TextArea(value).Placeholder(cfg.placeholder)
+	if cfg.rows > 0 {
+		field.Lines(cfg.rows, 0)
+	}
+	if cfg.maxLen > 0 {
+		field.MaxLength(cfg.maxLen)
+	}
+	if cfg.onChange != nil {
+		field.OnChange(cfg.onChange)
+	}
+	field.Style(
+		s.FontSize(font17),
+		s.TextColor(tok.Text),
+		s.Grow(1),
+		s.AlignSelf(s.Stretch),
+	)
+
+	root := ui.Column().Style(s.AlignSelf(s.Stretch), s.Gap(sp))
+	root.Children(func() {
+		// ui.TextArea 的调用本身就把元素挂进当前容器（MyGo 视图惯例）；
+		// field 是同一元素的强类型句柄，样式与回调已在上方设置。
+		field.Disabled(cfg.disabled).DimDisabled(false)
+	})
+	if cfg.showCount {
+		root.Children(func() {
+			ui.Dynamic(func() {
+				n := len([]rune(value.Get()))
+				text := ui.Textf("%d", n)
+				if cfg.maxLen > 0 {
+					text = ui.Textf("%d/%d", n, cfg.maxLen)
+				}
+				text.Style(s.TextColor(tok.Weak), s.FontSize(tok.FontSizeMain), s.AlignSelf(s.End))
+			})
+		})
+	}
+	field.Disabled(cfg.disabled).DimDisabled(false)
+	if cfg.disabled {
+		root.Style(s.Opacity(0.4))
+	}
+	if cfg.label != "" {
+		root.Label(cfg.label)
+	}
+	return root
+}
+
+// SearchBarOption 定制搜索栏。
+type SearchBarOption func(*searchBarConfig)
+
+type searchBarConfig struct {
+	placeholder string
+	onChange    func()
+	onSubmit    func()
+	onCancel    func()
+	showCancel  bool
+}
+
+// SearchBarPlaceholder 占位文案。
+func SearchBarPlaceholder(text string) SearchBarOption {
+	return func(c *searchBarConfig) { c.placeholder = text }
+}
+
+// SearchBarOnChange 输入变化回调。
+func SearchBarOnChange(fn func()) SearchBarOption {
+	return func(c *searchBarConfig) { c.onChange = fn }
+}
+
+// SearchBarOnSubmit 提交（Enter）。
+func SearchBarOnSubmit(fn func()) SearchBarOption {
+	return func(c *searchBarConfig) { c.onSubmit = fn }
+}
+
+// SearchBarOnCancel 取消按钮回调（点击后由应用清空/退栈）。
+func SearchBarOnCancel(fn func()) SearchBarOption {
+	return func(c *searchBarConfig) { c.onCancel = fn }
+}
+
+// SearchBarShowCancel 显示取消按钮。
+func SearchBarShowCancel(b bool) SearchBarOption {
+	return func(c *searchBarConfig) { c.showCancel = b }
+}
+
+// loc 返回当前文案（Locale 的短名）。
+func loc() *Locale { return CurrentLocale() }
+
+// SearchBar 搜索栏（灰底圆角输入域 + 搜索图标 + 可选取消按钮）。
+//
+//	query := ui.NewSignal("")
+//	antmobile.SearchBar(query, antmobile.SearchBarPlaceholder("搜索"))
+func SearchBar(query *ui.Signal[string], opts ...SearchBarOption) ui.Element {
+	if query == nil {
+		panic("antmobile.SearchBar: query signal must not be nil")
+	}
+	cfg := searchBarConfig{}
+	for _, o := range opts {
+		if o != nil {
+			o(&cfg)
+		}
+	}
+	c := ui.Current()
+	tok := tokenOf(c)
+	if tok == nil {
+		tok = fallbackToken
+	}
+	sp := tok.Spacing
+	font17 := tok.FontSize(9)
+
+	row := ui.Row().Style(
+		s.Gap(sp*2),
+		s.Align(s.Center),
+		s.AlignSelf(s.Stretch),
+		s.Padding(sp*2, sp*3),
+	)
+	row.Children(func() {
+		box := ui.Row().Style(
+			s.Grow(1),
+			s.Shrink(1),
+			s.Gap(sp*1.5),
+			s.Align(s.Center),
+			s.Padding(sp*1.5, sp*2),
+			s.Radius(tok.RadiusS),
+			s.Background(tok.FillContent),
+		)
+		box.Children(func() {
+			Icon(IconSearchOutline, IconColor(tok.TextSecondary), IconSizeDIP(tok.FontSize(7)))
+			field := ui.TextInput(query)
+			field.Placeholder(loc().Search)
+			if cfg.placeholder != "" {
+				field.Placeholder(cfg.placeholder)
+			}
+			if cfg.onChange != nil {
+				field.OnChange(cfg.onChange)
+			}
+			field.OnSubmit(func() {
+				if cfg.onSubmit != nil {
+					cfg.onSubmit()
+				}
+			})
+			field.Style(s.FontSize(font17), s.TextColor(tok.Text), s.Grow(1), s.Shrink(1))
+			ui.Dynamic(func() {
+				if query.Get() != "" {
+					clear := ui.ButtonBase().Style(
+						s.Shrink(0), s.Padding(sp*0.5), s.Background(s.Transparent),
+					)
+					clear.Children(func() {
+						Icon(IconCloseCircleFill, IconColor(tok.Light), IconSizeDIP(tok.FontSize(7)))
+					})
+					clear.OnClick(func() { query.Set("") })
+				}
+			})
+		})
+		if cfg.showCancel {
+			cancel := ui.ButtonBase().Style(
+				s.Shrink(0),
+				s.Background(s.Transparent),
+				s.TextColor(tok.Primary),
+				s.FontSize(tok.FontSize(7)),
+			)
+			cancel.Children(func() {
+				ui.Text(loc().CancelSearch).Style(s.TextColor(tok.Primary), s.FontSize(tok.FontSize(7)), s.SingleLine(true))
+			})
+			cancel.OnClick(func() {
+				query.Set("")
+				if cfg.onCancel != nil {
+					cfg.onCancel()
+				}
+			})
+		}
+	})
+	return row
+}

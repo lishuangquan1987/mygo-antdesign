@@ -749,6 +749,20 @@ antd-mobile 5.43.0 的行为偏差、真机验证结果。
 - 测试补强：`Calendar` 断言点选日期回写信号与回调、`CalendarPicker` 标题、
   `IndexBar` 单击只回调一次。
 
+**二次复查修正**（对整套移动端控件的 bug 排查）：
+
+- `PasscodeInput` 原先把真实 `TextInput` 建在树外（不可聚焦、无法输入），改为基于
+  `ui.OneTimeCodeInput`：点击 / Tab 聚焦、逐格键入 / 退格 / 方向键 / 粘贴、密码点、
+  `OnChange` 与信号同步（新增键盘输入测试）；
+- `FormOnSubmit` 原先被忽略：经 `ObserveInput` 捕获 footer 内的按下 / 释放，底部提交
+  按钮点击时触发（子按钮点击不冒泡，`OnClick` 接不到；新增测试）；
+- 行分隔线误用四周 `BorderWidth(1)`（把每行画成四边框）：`List`、`Form`、`Selector`、
+  `Collapse`、`ActionSheet`、`Tabs`、`TabBar` 改为仅对应单边（顶 / 底）1px；
+- `Popover` 注释声明「点击外部或 Esc 关闭」但未实现 Esc：面板挂
+  `OverlayShortcut(0, ui.KeyEscape, …)`（新增测试）；
+- `TreeSelect` 分支子级没有缩进：按深度增加左内边距（新增几何断言）；
+- 清理 `Segmented` 未使用的 `cur` / `sel` 死代码；更新 `ImageViewer` 过期注释。
+
 本次后仍存在的行为偏差（如实保留）：
 
 - PickerView / CascadePickerView 沿用 `mobile.Wheel` 原生绘制，仅叠加中间选中行上下

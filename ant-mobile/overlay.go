@@ -97,7 +97,8 @@ type viewerConfig struct {
 func ImageViewerOnClose(fn func()) ImageViewerOption { return func(c *viewerConfig) { c.onClose = fn } }
 
 // ImageViewer 受控图片查看层（open 由 bool 信号绑定、当前页由 int 信号绑定；
-// 多图捏合缩放由应用配 mobile.Zoomable；这里提供遮罩 + 页码 + 关闭的骨架）：
+// 图片区经 mobile.PageView 横滑翻页，每页包 mobile.Zoomable（捏合/双击缩放）；
+// 另提供遮罩 + 页码 + 关闭）：
 //
 //	open := ui.NewSignal(false)
 //	page := ui.NewSignal(0)

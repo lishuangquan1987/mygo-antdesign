@@ -67,15 +67,16 @@ func Popover(anchor ui.Element, open *ui.Signal[bool], opts ...PopoverOption) ui
 	}
 	sp := tok.Spacing
 
-	// 点击锚点外部关闭（锚点本身由应用切换 open，故不在此关闭）。
-	anchor.OnPressOutside(func() {
+	closePop := func() {
 		if open.Peek() {
 			open.Set(false)
 			if cfg.onClose != nil {
 				cfg.onClose()
 			}
 		}
-	})
+	}
+	// 点击锚点外部关闭（锚点本身由应用切换 open，故不在此关闭）。
+	anchor.OnPressOutside(closePop)
 	side := ui.SideBottom
 	switch cfg.placement {
 	case PopoverTop:
@@ -95,6 +96,8 @@ func Popover(anchor ui.Element, open *ui.Signal[bool], opts ...PopoverOption) ui
 				s.Shadow(s.BoxShadow{Y: 6, Blur: 16, Spread: 0, Color: s.RGB(0, 0, 0).Alpha(0.18)}),
 				s.MaxWidth(240),
 			)
+			// Esc 关闭（overlay 层快捷键；与注释「点击外部或 Esc 关闭」一致）。
+			panel.OverlayShortcut(0, ui.KeyEscape, closePop)
 			if cfg.arrow {
 				arrow := ui.Box().Style(
 					s.Position(s.Absolute),

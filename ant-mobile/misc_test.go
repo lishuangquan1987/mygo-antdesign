@@ -6,16 +6,48 @@ import (
 	"github.com/egoist/mygo/ui"
 )
 
-// PasscodeInput 输入同步（键盘输入走真机测试；这里验证构建与信号）。
+// PasscodeInput 可聚焦并键盘输入，信号与 OnChange 同步。
 func TestPasscodeInput(t *testing.T) {
 	code := ui.NewSignal("")
+	changed := 0
 	view := func() {
-		PasscodeInput(code, PasscodePassword(true), PasscodeLength(6))
+		PasscodeInput(code, PasscodeLength(6), PasscodeAriaLabel("验证码输入"),
+			PasscodeOnChange(func() { changed++ }))
 	}
-	ui.NewTester(view, 390, 80).Frame()
-	code.Set("123456")
 	tt := ui.NewTester(view, 390, 80)
 	tt.Frame()
+	if err := tt.Focus("验证码输入"); err != nil {
+		t.Fatalf("验证码输入格应可聚焦: %v", err)
+	}
+	tt.Type("123456")
+	tt.Frame()
+	if code.Get() != "123456" {
+		t.Errorf("键入后 code = %q, want 123456", code.Get())
+	}
+	if changed == 0 {
+		t.Error("键入应触发 PasscodeOnChange")
+	}
+	// 外部写信号同步（密码点模式也不应出错）。
+	code.Set("654321")
+	tt.Frame()
+}
+
+// PasscodeInput 密码模式可聚焦输入。
+func TestPasscodePasswordInput(t *testing.T) {
+	code := ui.NewSignal("")
+	view := func() {
+		PasscodeInput(code, PasscodePassword(true), PasscodeLength(4), PasscodeAriaLabel("密码"))
+	}
+	tt := ui.NewTester(view, 390, 80)
+	tt.Frame()
+	if err := tt.Focus("密码"); err != nil {
+		t.Fatalf("密码格应可聚焦: %v", err)
+	}
+	tt.Type("1234")
+	tt.Frame()
+	if code.Get() != "1234" {
+		t.Errorf("密码模式键入后 code = %q, want 1234", code.Get())
+	}
 }
 
 func TestPasscodeNilSignal(t *testing.T) {

@@ -75,7 +75,7 @@ func TabBar(selected *ui.Signal[int], items []TabBarItem, opts ...TabBarOption) 
 			s.MinHeight(minHeight),
 			s.AlignSelf(s.Stretch),
 			s.Background(tok.Background),
-			s.BorderWidth(1),
+			s.BorderWidth(1, 0, 0, 0),
 			s.BorderColor(tok.Border),
 		)
 		wrap.Children(func() {

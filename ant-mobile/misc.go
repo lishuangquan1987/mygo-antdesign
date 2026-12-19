@@ -36,7 +36,9 @@ func PasscodeAriaLabel(label string) PasscodeOption {
 	return func(c *passcodeConfig) { c.label = label }
 }
 
-// PasscodeInput 受控验证码输入格（值由字符串信号绑定，格式随位数）：
+// PasscodeInput 受控验证码输入格（值由字符串信号绑定；基于
+// ui.OneTimeCodeInput：点击聚焦、键盘逐格输入、退格 / 方向键 / 粘贴，
+// 主色高亮当前格、密码点显示）：
 //
 //	code := ui.NewSignal("")
 //	antmobile.PasscodeInput(code, antmobile.PasscodePassword(true))
@@ -56,51 +58,26 @@ func PasscodeInput(code *ui.Signal[string], opts ...PasscodeOption) ui.Element {
 		tok = fallbackToken
 	}
 	sp := tok.Spacing
-	const cell = float32(40) // 验证码格边长（组件基准）
 
-	row := ui.Row().Style(
-		s.Gap(sp*1.5),
-		s.AlignSelf(s.Start),
-		s.Shrink(0),
-	)
-	row.Children(func() {
-		for i := 0; i < cfg.length; i++ {
-			cellBox := ui.Box().Style(
-				s.Width(cell), s.Height(cell),
-				s.Radius(tok.RadiusS),
-				s.Background(tok.Box),
-				s.Align(s.Center),
-				s.Justify(s.Center),
-				s.Shrink(0),
-			)
-			cellBox.Children(func() {
-				// 每格显示第 i 个字符（密码模式显示圆点），随输入信号刷新。
-				ui.Text(func() string {
-					rs := []rune(code.Get())
-					if i >= len(rs) {
-						return ""
-					}
-					if cfg.password {
-						return "•"
-					}
-					return string(rs[i])
-				}).Style(s.TextColor(tok.Text), s.FontSize(tok.FontSize(9)))
-			})
-		}
-	})
-	// 真实输入域：透明覆盖在格上（简化为下方透明输入，桌面/测试可用键盘）。
-	field := ui.TextInput(code).
-		MaxLength(cfg.length).
-		Style(s.Position(s.Absolute), s.Left(-9000), s.Height(cell), s.Width(cell))
-	_ = field
-	if cfg.onChange != nil {
-		field.OnChange(cfg.onChange)
+	el := ui.OneTimeCodeInput(code).Length(cfg.length)
+	if cfg.password {
+		el.Masked(true)
 	}
-	row.Disabled(cfg.disabled).DimDisabled(false)
+	attrs := []s.Attr{s.Gap(sp * 1.5), s.Radius(tok.RadiusS)}
+	if cfg.disabled {
+		attrs = append(attrs, s.Opacity(0.4))
+	}
+	el.Style(attrs...)
+	if cfg.disabled {
+		el.Disabled(true).DimDisabled(false)
+	}
 	if cfg.label != "" {
-		row.Label(cfg.label)
+		el.Label(cfg.label)
 	}
-	return row
+	if cfg.onChange != nil {
+		el.OnChange(cfg.onChange)
+	}
+	return el.Element
 }
 
 // JumboTabsOption 定制大号页签。

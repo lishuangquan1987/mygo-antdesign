@@ -100,7 +100,7 @@ func ActionSheet(open *ui.Signal[bool], actions []ActionSheetAction, opts ...Act
 						s.TextColor(tok.Weak),
 						s.FontSize(font15),
 						s.Padding(sp*4.5, sp*3),
-						s.BorderWidth(1), s.BorderColor(tok.Border),
+						s.BorderWidth(0, 0, 1, 0), s.BorderColor(tok.Border),
 						s.AlignSelf(s.Stretch),
 					)
 				}
@@ -146,9 +146,9 @@ func ActionSheet(open *ui.Signal[bool], actions []ActionSheetAction, opts ...Act
 							}
 						})
 					}
-					// 动作项之间 1px 分隔（最后一项除外）。
-					if i < len(actions)-1 {
-						row.Style(s.BorderWidth(1), s.BorderColor(tok.Border))
+					// 动作项之间 1px 分隔（首项无，其余顶边线）。
+					if i > 0 {
+						row.Style(s.BorderWidth(1, 0, 0, 0), s.BorderColor(tok.Border))
 					}
 				}
 				cancel := ui.Column().Style(

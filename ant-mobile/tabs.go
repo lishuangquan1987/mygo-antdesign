@@ -66,7 +66,7 @@ func Tabs(selected *ui.Signal[int], items []string, opts ...TabsOption) ui.Eleme
 		ui.Dynamic(func() {
 			header := ui.Column().Style(
 				s.AlignSelf(s.Stretch),
-				s.BorderWidth(1), s.BorderColor(tok.Border),
+				s.BorderWidth(0, 0, 1, 0), s.BorderColor(tok.Border),
 			)
 			header.Children(func() {
 				// 页签行：MyGo 的 Row 超宽时由父容器裁剪（滚动页签随内容

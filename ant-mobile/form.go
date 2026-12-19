@@ -92,9 +92,28 @@ func Form(items []FormItemConfig, opts ...FormOption) ui.Element {
 				s.AlignSelf(s.Stretch),
 			)
 			footer.Children(cfg.footer)
+			if cfg.onSubmit != nil {
+				// 子按钮会消费自己的点击（不冒泡），用 ObserveInput 在捕获相
+				// 监看 footer 内的按下 / 释放在其内，模拟提交按钮的点击。
+				pressed := false
+				footer.ObserveInput(func(ev ui.InputEvent) {
+					switch ev.Kind {
+					case ui.InputPointerDown:
+						if ev.Button == 0 {
+							pressed = true
+						}
+					case ui.InputPointerUp:
+						b := footer.Bounds()
+						inside := ev.X >= 0 && ev.Y >= 0 && ev.X <= b.W && ev.Y <= b.H
+						if pressed && inside && !ev.Canceled {
+							cfg.onSubmit()
+						}
+						pressed = false
+					}
+				})
+			}
 		}
 	})
-	_ = cfg.onSubmit
 	return root
 }
 
@@ -107,7 +126,7 @@ func formItem(item *FormItemConfig, tok *MobileToken, sp, font17, font13 float32
 		s.Background(tok.Background),
 	)
 	if withTopBorder {
-		row.Style(s.BorderWidth(1), s.BorderColor(tok.Border))
+		row.Style(s.BorderWidth(1, 0, 0, 0), s.BorderColor(tok.Border))
 	}
 	row.Children(func() {
 		// label 列：固定宽（form.less --prefix-width: 6.8em ≈ 6.8 × 13px）。

@@ -77,7 +77,6 @@ func Segmented(selected *ui.Signal[int], items []string, opts ...SegmentedOption
 	}
 	root.Children(func() {
 		ui.Dynamic(func() {
-			cur := selected.Get()
 			row := ui.Row().Style(s.Align(s.Stretch), s.AlignSelf(s.Stretch))
 			if cfg.block {
 				row.Style(s.AlignSelf(s.Stretch))
@@ -85,7 +84,6 @@ func Segmented(selected *ui.Signal[int], items []string, opts ...SegmentedOption
 			row.Children(func() {
 				for i, label := range items {
 					item := i
-					sel := cur == item
 					btn := ui.ButtonBase().Style(
 						s.Height(lineH),
 						s.Padding(0, padX),
@@ -126,7 +124,6 @@ func Segmented(selected *ui.Signal[int], items []string, opts ...SegmentedOption
 							}
 						})
 					}
-					_ = sel
 				}
 			})
 		})

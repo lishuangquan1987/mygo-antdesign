@@ -21,6 +21,9 @@
   - 补齐单元测试（含触摸手势）与 `samples/mobile` 示例；更新 `api/ant-mobile.txt`。
   - 复盘修正：IndexBar 单击 onSelect 只触发一次；SwipeAction 默认底色取主题主色；
     Popover 四向箭头贴边；Card 页脚仅顶部分隔线；CalendarPicker 标题生效。
+  - 二次复查修正：PasscodeInput 改用 `ui.OneTimeCodeInput` 支持聚焦与键盘输入；
+    FormOnSubmit 底部按钮点击生效；List/Form/Selector/Collapse/ActionSheet/Tabs/TabBar
+    分隔线改为单边 1px；Popover 支持 Esc 关闭；TreeSelect 子级缩进。
 
 ## [2.0.0-rc.2] - 2026-12-18
 

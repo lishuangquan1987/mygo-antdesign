@@ -38,3 +38,25 @@ func TestForm(t *testing.T) {
 		t.Errorf("帮助文案应可定位: %v", err)
 	}
 }
+
+// FormOnSubmit 在底部提交按钮点击时触发（含无自身回调的纯按钮）。
+func TestFormOnSubmit(t *testing.T) {
+	submitted := 0
+	view := func() {
+		Form([]FormItemConfig{
+			{Label: "姓名", Child: func() { Input(ui.NewSignal("")) }},
+		},
+			FormFooter(func() {
+				Button("提交", ButtonColor(ColorPrimary), ButtonBlock())
+			}),
+			FormOnSubmit(func() { submitted++ }))
+	}
+	tt := ui.NewTester(view, 390, 400)
+	tt.Frame()
+	if err := tt.Click("提交"); err != nil {
+		t.Fatalf("点击提交失败: %v", err)
+	}
+	if submitted != 1 {
+		t.Errorf("FormOnSubmit 触发 %d 次, want 1", submitted)
+	}
+}

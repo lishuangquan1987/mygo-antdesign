@@ -111,7 +111,7 @@ func listItem(item *ListItem, tok *MobileToken, sp float32, withTopBorder bool) 
 		s.AlignSelf(s.Stretch),
 	)
 	if withTopBorder {
-		row.Style(s.BorderWidth(1), s.BorderColor(tok.Border))
+		row.Style(s.BorderWidth(1, 0, 0, 0), s.BorderColor(tok.Border))
 	}
 	row.Children(func() {
 		if item.Prefix != nil {

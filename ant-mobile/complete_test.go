@@ -137,6 +137,32 @@ func TestPopover(t *testing.T) {
 	}
 }
 
+// Popover 按 Esc 关闭并回调 onClose。
+func TestPopoverEscape(t *testing.T) {
+	open := ui.NewSignal(true)
+	closed := 0
+	view := func() {
+		btn := Button("锚点")
+		Popover(btn, open,
+			PopoverContent(func() { ui.Text("气泡内容") }),
+			PopoverOnClose(func() { closed++ }),
+		)
+	}
+	tt := ui.NewTester(view, 390, 300)
+	tt.Frame()
+	if _, ok := tt.Find("气泡内容"); !ok {
+		t.Fatal("气泡应打开")
+	}
+	tt.Key(0, ui.KeyEscape)
+	tt.Frame()
+	if open.Get() {
+		t.Error("Esc 应关闭气泡")
+	}
+	if closed != 1 {
+		t.Errorf("Esc 关闭应回调 onClose 一次, got %d", closed)
+	}
+}
+
 // Image 选项构建、可点击与无障碍名。
 func TestImage(t *testing.T) {
 	clicked := false
@@ -440,6 +466,12 @@ func TestTreeSelectMultiple(t *testing.T) {
 	}
 	if len(paths) != 2 || paths[1][1] != "杭州" {
 		t.Errorf("paths = %v", paths)
+	}
+	// 子级相对分支标题缩进。
+	branch, ok1 := tt.Find("华东")
+	leaf, ok2 := tt.Find("上海")
+	if ok1 && ok2 && leaf.X <= branch.X {
+		t.Errorf("叶子应缩进于分支标题之下: 华东 X=%v 上海 X=%v", branch.X, leaf.X)
 	}
 }
 

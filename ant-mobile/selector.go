@@ -84,7 +84,7 @@ func CheckList(sel *ui.Set[int], items []string, opts ...CheckListOption) ui.Ele
 				s.Background(tok.Background),
 			)
 			if idx > 0 {
-				row.Style(s.BorderWidth(1), s.BorderColor(tok.Border))
+				row.Style(s.BorderWidth(1, 0, 0, 0), s.BorderColor(tok.Border))
 			}
 			row.Children(func() {
 				ui.Text(items[i]).Style(

@@ -68,7 +68,7 @@ func Collapse(active *ui.Signal[int], items []CollapseItem, opts ...CollapseOpti
 			idx := i
 			panel := ui.Column().Style(s.AlignSelf(s.Stretch))
 			if i > 0 {
-				panel.Style(s.BorderWidth(1), s.BorderColor(tok.Border))
+				panel.Style(s.BorderWidth(1, 0, 0, 0), s.BorderColor(tok.Border))
 			}
 			panel.Children(func() {
 				header := ui.Row().Style(

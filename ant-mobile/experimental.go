@@ -62,13 +62,14 @@ func TreeSelect(open *ui.Signal[bool], data []CascaderOptionData, opts ...TreeSe
 			s.Padding(sp*3),
 		)
 		col.Children(func() {
-			treeSelectLevel(data, nil, cfg, tok, sp, sel, open)
+			treeSelectLevel(data, nil, 0, cfg, tok, sp, sel, open)
 		})
 	}, PopupPositionOf(PopupBottom))
 }
 
-// treeSelectLevel 递归渲染一层树选项（点击叶子回调路径）。
-func treeSelectLevel(nodes []CascaderOptionData, path []string, cfg treeSelectConfig, tok *MobileToken, sp float32, sel *ui.Set[string], open *ui.Signal[bool]) {
+// treeSelectLevel 递归渲染一层树选项（点击叶子回调路径；depth 控制子级缩进）。
+func treeSelectLevel(nodes []CascaderOptionData, path []string, depth int, cfg treeSelectConfig, tok *MobileToken, sp float32, sel *ui.Set[string], open *ui.Signal[bool]) {
+	indent := sp * float32(3+depth*4)
 	for i := range nodes {
 		node := &nodes[i]
 		p := append(append([]string{}, path...), node.Label)
@@ -76,7 +77,7 @@ func treeSelectLevel(nodes []CascaderOptionData, path []string, cfg treeSelectCo
 		if len(node.Children) == 0 {
 			// 叶子：可点击（多选时行尾显示主色对勾）。
 			row := ui.ButtonBase().Style(
-				s.Padding(sp*2.5, sp*3),
+				s.Padding(sp*2.5, indent),
 				s.Background(s.Transparent),
 				s.AlignSelf(s.Stretch),
 				s.Pressed(s.Background(tok.Border)),
@@ -111,10 +112,10 @@ func treeSelectLevel(nodes []CascaderOptionData, path []string, cfg treeSelectCo
 			ui.Text(node.Label).Style(
 				s.TextColor(tok.Weak),
 				s.FontSize(tok.FontSizeMain),
-				s.PaddingTop(sp*2),
-				s.AlignSelf(s.Start),
+				s.Padding(sp*2, indent, 0, indent),
+				s.AlignSelf(s.Stretch),
 			)
-			treeSelectLevel(node.Children, p, cfg, tok, sp, sel, open)
+			treeSelectLevel(node.Children, p, depth+1, cfg, tok, sp, sel, open)
 		}
 	}
 }

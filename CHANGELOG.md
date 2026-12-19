@@ -24,6 +24,10 @@
   - 二次复查修正：PasscodeInput 改用 `ui.OneTimeCodeInput` 支持聚焦与键盘输入；
     FormOnSubmit 底部按钮点击生效；List/Form/Selector/Collapse/ActionSheet/Tabs/TabBar
     分隔线改为单边 1px；Popover 支持 Esc 关闭；TreeSelect 子级缩进。
+  - 三轮补全：Calendar 改为自建月视图并新增 `CalendarRange` 区间选择、
+    `CalendarMinDate` / `CalendarMaxDate` 与月份切换（`Locale` 新增日历文案字段）；
+    InfiniteScroll 新增 `InfiniteScrollHasMoreSignal` 信号驱动三态；
+    TreeSelect 新增 `TreeSelectOnCheck` 区分勾选 / 取消回调。
 
 ## [2.0.0-rc.2] - 2026-12-18
 

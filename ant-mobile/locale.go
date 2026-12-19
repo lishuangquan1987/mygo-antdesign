@@ -60,6 +60,11 @@ type Locale struct {
 	NoticeExpand, NoticeCollapse string
 	// Collapse 展开收起朗读名。
 	CollapseExpand, CollapseFold string
+	// Calendar 月视图：月标题 time.Format 布局、上下月朗读名、周标题（周日起始 7 项）。
+	CalendarMonthFormat string
+	CalendarPrevMonth   string
+	CalendarNextMonth   string
+	CalendarWeekdays    []string
 }
 
 // DefaultLocale 返回简体中文默认文案（真源；控件代码经 locale() 取用，
@@ -104,6 +109,10 @@ func DefaultLocale() *Locale {
 		NoticeCollapse:         "收起",
 		CollapseExpand:         "展开",
 		CollapseFold:           "收起",
+		CalendarMonthFormat:    "2006年1月",
+		CalendarPrevMonth:      "上个月",
+		CalendarNextMonth:      "下个月",
+		CalendarWeekdays:       []string{"日", "一", "二", "三", "四", "五", "六"},
 	}
 }
 

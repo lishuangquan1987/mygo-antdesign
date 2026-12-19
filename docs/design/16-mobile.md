@@ -763,12 +763,34 @@ antd-mobile 5.43.0 的行为偏差、真机验证结果。
 - `TreeSelect` 分支子级没有缩进：按深度增加左内边距（新增几何断言）；
 - 清理 `Segmented` 未使用的 `cur` / `sel` 死代码；更新 `ImageViewer` 过期注释。
 
+**三轮补全**（消除上一轮登记的偏差）：
+
+- `Calendar` 改为自建月视图（`ui.Calendar` 参考）：周日起始 7 列网格、头部
+  「‹ 上个月 / 月份标题 / 下个月 ›」翻月、外部改值自动跟随到对应月份、
+  `CalendarMinDate` / `CalendarMaxDate`（范围外日期置灰且不可选）、选中日主色圆形背景、
+  区间内浅主色底；单日 `Calendar` 与区间 `CalendarRange`（起止两个 `time.Time` 信号：
+  第一次点击设起点、第二次设终点并按先后排序后触发 `CalendarOnRange`，完成后再次
+  点击开启新一轮）；`Locale` 新增 `CalendarMonthFormat` / `CalendarPrevMonth` /
+  `CalendarNextMonth` / `CalendarWeekdays`。`CalendarPickerView` / `CalendarPicker`
+  复用单日视图。
+- InfiniteScroll 新增 `InfiniteScrollHasMoreSignal(*ui.Signal[bool])`：信号驱动三态
+  （`false` 显示「没有更多了」并停止触底加载，改回 `true` 后若仍在视口内重新触发
+  `OnLoad`）；原 `InfiniteScrollHasMore` 回调保留（非响应式），两者同时提供时以信号为准。
+- `TreeSelect` 新增 `TreeSelectOnCheck(func(path []string, checked bool))`：多选时区分
+  勾选（`true`）/ 取消（`false`），先于 `TreeSelectOnChange` 触发。
+- 测试新增 `TestCalendarRange`、`TestCalendarMonthNav`、`TestCalendarBounds`、
+  `TestTreeSelectOnCheck`、`TestInfiniteScrollHasMoreSignal`；`samples/mobile` 更新
+  日历（单日 + 区间）、树形多选勾选回调与信号驱动无限滚动示例。
+
 本次后仍存在的行为偏差（如实保留）：
 
-- PickerView / CascadePickerView 沿用 `mobile.Wheel` 原生绘制，仅叠加中间选中行上下
-  分割线，未重绘 antd-mobile 的渐隐遮罩与放大选中字号；
-- `Calendar` 仅支持单日选择，区间选择（range）随上游接口后续扩展；
-- InfiniteScroll 的 `hasMore` 仍为非响应式回调；
+- PickerView / CascadePickerView 沿用 `mobile.Wheel` 原生绘制（文字按距选中行的距离
+  透明度渐隐、系统 Surface 选中带），仅叠加中间选中行上下分割线；未实现 antd-mobile
+  的独立渐隐遮罩与选中行放大字号（受上游 Wheel 原生绘制限制）；
+- `Calendar` 月份切换无过渡动画、前后月补位留空（不显示邻月日期）；区间模式只提供
+  内嵌 `CalendarRange`，未提供区间弹层形态；
+- InfiniteScroll 的 `InfiniteScrollHasMore` 回调版本仍为非响应式（需其它信号触发重算），
+  新代码建议使用 `InfiniteScrollHasMoreSignal`；
 - CenterPopup 修正为「遮罩 + 居中白色卡片」后，`samples/testdata/golden/mobile/` 中
   `mobile-dialog` 两张基线（原为整屏白底）需在基线平台（windows/amd64）重新生成；
 - WASM / iOS / Android 构建冒烟与逐控件真机 / 模拟器人工测试仍属 M5 待办。

@@ -327,16 +327,21 @@ func selectDemo() sample.WidgetDemo {
 					antmobile.TreeSelect(open, []antmobile.CascaderOptionData{
 						{Label: "华东", Children: []antmobile.CascaderOptionData{{Label: "上海"}, {Label: "杭州"}}},
 						{Label: "华北", Children: []antmobile.CascaderOptionData{{Label: "北京"}}},
-					}, antmobile.TreeSelectMultiple(true))
+					}, antmobile.TreeSelectMultiple(true),
+						antmobile.TreeSelectOnCheck(func([]string, bool) {}))
 				},
 				Page: "M-TreeSelect",
 			},
 			{
 				Title:       "日历",
-				Description: "Calendar 独立月视图与选择回调",
+				Description: "Calendar 单日 / CalendarRange 区间与月份切换",
 				View: func() {
 					day := ui.NewSignal(time.Now())
-					antmobile.Calendar(day, antmobile.CalendarOnChoose(func(time.Time) {}))
+					start, end := ui.NewSignal(time.Now()), ui.NewSignal(time.Now())
+					ui.Column().Style(s.Gap(12)).Children(func() {
+						antmobile.Calendar(day, antmobile.CalendarOnChoose(func(time.Time) {}))
+						antmobile.CalendarRange(start, end, antmobile.CalendarOnRange(func(time.Time, time.Time) {}))
+					})
 				},
 				Page: "M-Calendar",
 			},
@@ -424,17 +429,19 @@ func miscDemo() sample.WidgetDemo {
 				Description: "InfiniteScroll 触底加载与 ImageViewer 手势翻页",
 				View: func() {
 					loading := ui.NewSignal(false)
+					more := ui.NewSignal(true)
 					open := ui.NewSignal(false)
 					page := ui.NewSignal(0)
 					ui.Column().Style(s.Gap(12)).Children(func() {
 						antmobile.Button("打开图片查看器", antmobile.ButtonOnClick(func() { open.Set(true) }))
+						antmobile.Button("切换没有更多", antmobile.ButtonOnClick(func() { more.Set(!more.Peek()) }))
 						antmobile.ImageViewer(open, page, 3, func(i int) {
 							antmobile.Image("https://dummyimage.com/390x300/1677ff/ffffff",
 								antmobile.ImageWidthDIP(390), antmobile.ImageHeightDIP(300))
 						})
 						antmobile.InfiniteScroll(
-							antmobile.InfiniteScrollHasMore(func() bool { return true }),
-							antmobile.InfiniteScrollOnLoad(func() {}),
+							antmobile.InfiniteScrollHasMoreSignal(more),
+							antmobile.InfiniteScrollOnLoad(func() { more.Set(false) }),
 							antmobile.InfiniteScrollLoading(loading),
 						)
 					})

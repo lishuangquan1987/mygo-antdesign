@@ -681,3 +681,159 @@ func TestImageViewerSwipe(t *testing.T) {
 		t.Errorf("翻页后页码应更新为 1/3: %v", err)
 	}
 }
+
+// CalendarRange 区间选择：两次点击成范围（逆序自动排序），完成后
+// 再点开启新一轮。
+func TestCalendarRange(t *testing.T) {
+	start := ui.NewSignal(time.Date(2026, 12, 1, 0, 0, 0, 0, time.Local))
+	end := ui.NewSignal(time.Date(2026, 12, 1, 0, 0, 0, 0, time.Local))
+	var got [][2]time.Time
+	view := func() {
+		CalendarRange(start, end, CalendarOnRange(func(s, e time.Time) {
+			got = append(got, [2]time.Time{s, e})
+		}))
+	}
+	tt := ui.NewTester(view, 390, 500)
+	tt.Frame()
+	if err := tt.Click("5"); err != nil {
+		t.Fatalf("点击 5 失败: %v", err)
+	}
+	if start.Get().Day() != 5 || end.Get().Day() != 5 || len(got) != 0 {
+		t.Fatalf("首次点击应为起点且不回调: start=%d end=%d got=%d",
+			start.Get().Day(), end.Get().Day(), len(got))
+	}
+	if err := tt.Click("16"); err != nil {
+		t.Fatalf("点击 16 失败: %v", err)
+	}
+	if len(got) != 1 || got[0][0].Day() != 5 || got[0][1].Day() != 16 {
+		t.Fatalf("应形成 [5,16]: got=%v", got)
+	}
+	if err := tt.Click("20"); err != nil {
+		t.Fatalf("点击 20 失败: %v", err)
+	}
+	if err := tt.Click("8"); err != nil {
+		t.Fatalf("点击 8 失败: %v", err)
+	}
+	if len(got) != 2 || got[1][0].Day() != 8 || got[1][1].Day() != 20 {
+		t.Fatalf("逆序点击应排序为 [8,20]: got=%v", got)
+	}
+}
+
+// Calendar 月份切换与外部值同步。
+func TestCalendarMonthNav(t *testing.T) {
+	day := ui.NewSignal(time.Date(2026, 12, 10, 0, 0, 0, 0, time.Local))
+	view := func() { Calendar(day) }
+	tt := ui.NewTester(view, 390, 500)
+	tt.Frame()
+	if _, ok := tt.Find("2026年12月"); !ok {
+		t.Fatal("初始应显示 2026年12月")
+	}
+	if err := tt.Click(loc().CalendarNextMonth); err != nil {
+		t.Fatalf("下一月按钮应可点: %v", err)
+	}
+	tt.Frame()
+	if _, ok := tt.Find("2027年1月"); !ok {
+		t.Error("翻页后应显示 2027年1月")
+	}
+	if err := tt.Click(loc().CalendarPrevMonth); err != nil {
+		t.Fatalf("上一月按钮应可点: %v", err)
+	}
+	tt.Frame()
+	if _, ok := tt.Find("2026年12月"); !ok {
+		t.Error("翻回后应显示 2026年12月")
+	}
+	day.Set(time.Date(2027, 3, 15, 0, 0, 0, 0, time.Local))
+	tt.Frame()
+	if _, ok := tt.Find("2027年3月"); !ok {
+		t.Error("外部改值后视图应跟随到 2027年3月")
+	}
+}
+
+// Calendar min/max 限制不可选日期。
+func TestCalendarBounds(t *testing.T) {
+	day := ui.NewSignal(time.Date(2026, 12, 12, 0, 0, 0, 0, time.Local))
+	minD := time.Date(2026, 12, 10, 0, 0, 0, 0, time.Local)
+	maxD := time.Date(2026, 12, 20, 0, 0, 0, 0, time.Local)
+	view := func() {
+		Calendar(day, CalendarMinDate(minD), CalendarMaxDate(maxD))
+	}
+	tt := ui.NewTester(view, 390, 500)
+	tt.Frame()
+	_ = tt.Click("5") // 早于最小日期
+	if day.Get().Day() != 12 {
+		t.Errorf("早于 min 的日期不应可选中: day=%d", day.Get().Day())
+	}
+	_ = tt.Click("25") // 晚于最大日期
+	if day.Get().Day() != 12 {
+		t.Errorf("晚于 max 的日期不应可选中: day=%d", day.Get().Day())
+	}
+	if err := tt.Click("17"); err != nil {
+		t.Fatalf("范围内日期 17 应可点: %v", err)
+	}
+	if day.Get().Day() != 17 {
+		t.Errorf("点击 17 后 day=%d, want 17", day.Get().Day())
+	}
+}
+
+// TreeSelectOnCheck 多选回调区分勾选 / 取消。
+func TestTreeSelectOnCheck(t *testing.T) {
+	open := ui.NewSignal(true)
+	var states []bool
+	var lastPath []string
+	data := []CascaderOptionData{
+		{Label: "华东", Children: []CascaderOptionData{{Label: "上海"}, {Label: "杭州"}}},
+	}
+	view := func() {
+		TreeSelect(open, data, TreeSelectMultiple(true),
+			TreeSelectOnCheck(func(path []string, checked bool) {
+				lastPath = path
+				states = append(states, checked)
+			}))
+	}
+	tt := ui.NewTester(view, 390, 400)
+	tt.Frame()
+	if err := tt.Click("上海"); err != nil {
+		t.Fatalf("点击上海失败: %v", err)
+	}
+	if err := tt.Click("上海"); err != nil {
+		t.Fatalf("再次点击上海失败: %v", err)
+	}
+	if len(states) != 2 || states[0] != true || states[1] != false {
+		t.Errorf("应依次回调勾选 / 取消: states=%v", states)
+	}
+	if len(lastPath) != 2 || lastPath[1] != "上海" {
+		t.Errorf("路径应为 华东/上海: %v", lastPath)
+	}
+}
+
+// InfiniteScrollHasMoreSignal 驱动「没有更多」三态。
+func TestInfiniteScrollHasMoreSignal(t *testing.T) {
+	more := ui.NewSignal(true)
+	loads := 0
+	view := func() {
+		ui.Column().Style().Children(func() {
+			InfiniteScroll(
+				InfiniteScrollHasMoreSignal(more),
+				InfiniteScrollOnLoad(func() { loads++ }),
+			)
+		})
+	}
+	tt := ui.NewTester(view, 390, 200)
+	tt.Frame()
+	if loads == 0 {
+		t.Fatal("进入视口应触发 OnLoad")
+	}
+	more.Set(false)
+	tt.Frame()
+	if err := tt.Click(loc().InfNoMore); err != nil {
+		t.Errorf("信号为 false 应显示没有更多: %v", err)
+	}
+	if loads != 1 {
+		t.Errorf("没有更多后不应再加载: loads=%d", loads)
+	}
+	more.Set(true)
+	tt.Frame()
+	if loads != 2 {
+		t.Errorf("恢复更多后应重新触发加载: loads=%d", loads)
+	}
+}

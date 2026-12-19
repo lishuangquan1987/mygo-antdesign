@@ -14,16 +14,24 @@ import (
 type InfiniteScrollOption func(*infScrollConfig)
 
 type infScrollConfig struct {
-	hasMore func() bool
-	onLoad  func()
-	onRetry func()
-	loading *ui.Signal[bool]
-	failed  *ui.Signal[bool]
+	hasMore  func() bool
+	hasMoreS *ui.Signal[bool]
+	onLoad   func()
+	onRetry  func()
+	loading  *ui.Signal[bool]
+	failed   *ui.Signal[bool]
 }
 
 // InfiniteScrollHasMore 是否还有更多（false 显示「没有更多了」）。
 func InfiniteScrollHasMore(fn func() bool) InfiniteScrollOption {
 	return func(c *infScrollConfig) { c.hasMore = fn }
+}
+
+// InfiniteScrollHasMoreSignal 用信号驱动「是否还有更多」：信号变化时自动
+// 重算三态（false 显示「没有更多了」并停止触底加载）。与 InfiniteScrollHasMore
+// 同时提供时以信号为准。
+func InfiniteScrollHasMoreSignal(more *ui.Signal[bool]) InfiniteScrollOption {
+	return func(c *infScrollConfig) { c.hasMoreS = more }
 }
 
 // InfiniteScrollOnLoad 触底加载回调。
@@ -69,6 +77,15 @@ func InfiniteScroll(opts ...InfiniteScrollOption) ui.Element {
 		tok = fallbackToken
 	}
 	sp := tok.Spacing
+	more := func() bool {
+		if cfg.hasMoreS != nil {
+			return cfg.hasMoreS.Get()
+		}
+		if cfg.hasMore != nil {
+			return cfg.hasMore()
+		}
+		return true
+	}
 	row := ui.Row().Style(
 		s.Padding(sp*4),
 		s.Align(s.Center),
@@ -89,7 +106,7 @@ func InfiniteScroll(opts ...InfiniteScrollOption) ui.Element {
 			if cfg.failed != nil && cfg.failed.Get() {
 				return false
 			}
-			if cfg.hasMore != nil && !cfg.hasMore() {
+			if !more() {
 				return false
 			}
 			return true
@@ -102,7 +119,7 @@ func InfiniteScroll(opts ...InfiniteScrollOption) ui.Element {
 	row.Children(func() {
 		ui.Dynamic(func() {
 			failed := cfg.failed != nil && cfg.failed.Get()
-			hasMore := cfg.hasMore == nil || cfg.hasMore()
+			hasMore := more()
 			switch {
 			case failed:
 				ui.Text(loc().InfFailed).Style(

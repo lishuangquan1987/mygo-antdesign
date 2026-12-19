@@ -20,6 +20,7 @@ type TreeSelectOption func(*treeSelectConfig)
 type treeSelectConfig struct {
 	multiple bool
 	onChange func(path []string)
+	onCheck  func(path []string, checked bool)
 }
 
 // TreeSelectMultiple 多选。
@@ -28,6 +29,12 @@ func TreeSelectMultiple(b bool) TreeSelectOption { return func(c *treeSelectConf
 // TreeSelectOnChange 选中回调（label 路径）。
 func TreeSelectOnChange(fn func(path []string)) TreeSelectOption {
 	return func(c *treeSelectConfig) { c.onChange = fn }
+}
+
+// TreeSelectOnCheck 多选勾选状态回调（仅 TreeSelectMultiple 时触发；
+// path 为 label 路径，checked = true 为勾选、false 为取消，先于 OnChange）。
+func TreeSelectOnCheck(fn func(path []string, checked bool)) TreeSelectOption {
+	return func(c *treeSelectConfig) { c.onCheck = fn }
 }
 
 // TreeSelect 受控树形选择（open 由 bool 信号绑定；树结构复用
@@ -99,7 +106,11 @@ func treeSelectLevel(nodes []CascaderOptionData, path []string, depth int, cfg t
 			})
 			row.OnClick(func() {
 				if cfg.multiple {
+					checked := !sel.Has(key)
 					sel.Toggle(key)
+					if cfg.onCheck != nil {
+						cfg.onCheck(p, checked)
+					}
 				} else {
 					open.Set(false)
 				}

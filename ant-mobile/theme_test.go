@@ -2,6 +2,7 @@ package antmobile
 
 import (
 	"testing"
+	"weak"
 
 	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
@@ -112,7 +113,7 @@ func TestToThemeDark(t *testing.T) {
 func TestTokenRegistry(t *testing.T) {
 	tok := Light()
 	th := tok.build()
-	got := tokenOfTh[th]
+	got := tokenOfTh[weak.Make(th)]
 	if got != tok {
 		t.Fatal("build 后未登记 Token")
 	}

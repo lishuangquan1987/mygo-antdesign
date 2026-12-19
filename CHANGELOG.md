@@ -6,6 +6,12 @@
 
 ### 全仓审查修复（CI / 检查工具 / 多窗口 Toast / 文档基线）
 
+- 依赖安全：Go 最低版本/工具链升至 **1.27.5**（修复标准库 GO-2026-7038/7049/7051/7052/6859），
+  `golang.org/x/net` 升至 **v0.64.0**（修复 GO-2026-7051/7052/6860，连带 x/crypto v0.60.0、
+  x/text v0.44.0）；`govulncheck ./...` 已无漏洞。CI 最低 Go 版本矩阵与文档同步为 1.27.5。
+- `ant-mobile` 的 Toast 视口与 MobileToken 主题注册表改用弱引用键并顺带清理死条目，
+  消除多窗口/反复建主题时的注册表只增不减。
+
 - 修复 `db99e4b` 编码损坏导致失效的三个 GitHub Actions 工作流
   （`.github/workflows/{ci,preview,release}.yml`）：恢复合法 UTF-8 与原换行，
   MyGo CLI 版本统一到 `v1.0.0-beta.14`，`actionlint` 校验通过。
@@ -15,7 +21,7 @@
 - `ant-mobile`：Toast 视口安装由进程级布尔改为按窗口（`ui.Context`）幂等记录，
   修复多窗口 / 多 Tester 下仅第一个窗口安装 antd-mobile 视口的问题。
 - `internal/check`：裸颜色检查改为按方法名匹配，不再漏检 `s.RGB` / `s.Hex`
-  等别名调用；`ant-mobile` 组件中的 35 处固定视觉基准色（遮罩 / 阴影 / 骨架 /
+  等别名调用；`ant-mobile` 组件中的 36 处固定视觉基准色（遮罩 / 阴影 / 骨架 /
   上传遮罩等）集中到 `cssbase.go`（`overlayBlack` / `darken` 等），豁免清单登记
   `cssbase.go`。
 - 文档：`AGENTS.md`、`README*.md`、`CONTRIBUTING.md`、`docs/guides/faq.md`、

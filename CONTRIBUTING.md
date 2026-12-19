@@ -4,7 +4,7 @@ Thanks for your interest in mygo-antdesign! Please read the [README](README.md) 
 
 ## Requirements
 
-- Go **1.27.3+**. `main` (v2.x) pins MyGo **v1.0.0-beta.14**; the frozen `release/v1` branch pins MyGo **v0.11.1**.
+- Go **1.27.5+**. `main` (v2.x) pins MyGo **v1.0.0-beta.14**; the frozen `release/v1` branch pins MyGo **v0.11.1**.
 - No cgo toolchain needed.
 - Screenshot baselines are **generated** on the baseline platform (Windows — see `samples/testdata/golden/controls/manifest.json`) and rendered on Linux/macOS; other platforms compare with a pixel-tolerance guard.
 

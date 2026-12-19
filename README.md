@@ -34,7 +34,7 @@ Two parallel lines from one code base, matching the two MyGo generations. Pick t
 go get github.com/lishuangquan1987/mygo-antdesign/v2/ant@v2.0.0-rc.2
 ```
 
-Requires **Go 1.27.3+** and **MyGo v1.x** (currently `v1.0.0-beta.14`; bump to `v1.0.0` when released), plus a desktop session. A v2 view runs **once**: create signals with `ui.NewSignal` / `ui.NewSet`, pass them to widgets, and use `ui.Show` / `ui.For` / `ui.Dynamic` for signal-dependent content. `ant.Apply(...)` sets the theme; to switch themes at runtime, call `ant.Apply(...)` again and rebuild the styled subtree (see [docs/design/15](docs/design/15-v2-migration.md)).
+Requires **Go 1.27.5+** and **MyGo v1.x** (currently `v1.0.0-beta.14`; bump to `v1.0.0` when released), plus a desktop session. A v2 view runs **once**: create signals with `ui.NewSignal` / `ui.NewSet`, pass them to widgets, and use `ui.Show` / `ui.For` / `ui.Dynamic` for signal-dependent content. `ant.Apply(...)` sets the theme; to switch themes at runtime, call `ant.Apply(...)` again and rebuild the styled subtree (see [docs/design/15](docs/design/15-v2-migration.md)).
 
 ```go
 package main

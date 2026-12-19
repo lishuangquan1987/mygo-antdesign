@@ -164,14 +164,14 @@ make api-baseline
 
 > 可选：仓库根目录提供 `Makefile`（`make run` / `make build` / `make check` / `make baselines`）；Windows 可用 Git Bash/WSL 或直接执行上面的 go 命令。
 >
-> 前置：Go 1.27.3+（与 go.mod 下限一致）；MyGo 版本在 `go.mod` 中锁定（v2 主线当前 `v1.0.0-beta.14`，`release/v1` 线为 `v0.11.1`），勿随意升级，升级需跑全量视觉回归。
+> 前置：Go 1.27.5+（与 go.mod 下限一致）；MyGo 版本在 `go.mod` 中锁定（v2 主线当前 `v1.0.0-beta.14`，`release/v1` 线为 `v0.11.1`），勿随意升级，升级需跑全量视觉回归。
 
 ## 4. 开发工作流
 
 1. 对照 `docs/design/02-widget-mapping.md` 或 `docs/design/03-gap-widgets.md` 确认控件归属与复杂度。
 2. 按 `docs/design/06-development-plan.md` 第 4.3 节 DoD 检查表逐项实现。
 3. **立即为该控件写示例**：在 `samples/<分组>/demo.go` 下写真实可编译示例（基础 + 主要变体 + 禁用 + 三档尺寸，见 `docs/design/07-samples-gallery.md` 第 4 节矩阵），并在 `samples/alldemos` 注册（通用分组加到 `Common()`；仅桌面可用的归入 `samples/native`，由 `alldemos_desktop.go` 纳入、Web 自动排除）；不要等到后期补写。
-4. 示例本身也遵守样式铁律（2.1），代码片段用 `// sample:xxx` 标记包起来供 `go:embed` 提取。
+4. 示例（`samples/` / `gallery/`）是展示用应用代码，布局间距与色板/演示色值可直接用字面量；样式铁律（2.1）与 `internal/check` 约束的是库控件包 `ant/` 与 `ant-mobile/`。代码片段用 `// sample:xxx` 标记包起来供 `go:embed` 提取。
 5. 生成或更新截图基线 `samples/testdata/golden/`，确保 4 种主题组合（亮/暗 × 标准/紧凑）通过。
 6. **按第 5 节完成自测 → 提交 → 推送**；未通过自测不得提交，提交后必须推送。
 

@@ -507,12 +507,7 @@ func TestImageViewerTapAndDoubleTap(t *testing.T) {
 // 每个窗口（ui.Context）各安装一次 Toast 视口：多窗口 / 多 Tester 下
 // 第二个窗口不能因为进程级标记而跳过安装。
 func TestToastViewportInstalledPerWindow(t *testing.T) {
-	count := func() int {
-		n := 0
-		toastViewports.Range(func(_, _ any) bool { n++; return true })
-		return n
-	}
-	before := count()
+	before := toastViewportInstalls.Load()
 	tt1 := ui.NewTester(func() {
 		Apply(Light())
 		Button("弹1", ButtonOnClick(func() { Toast("一号窗口") }))
@@ -531,7 +526,7 @@ func TestToastViewportInstalledPerWindow(t *testing.T) {
 		t.Fatalf("点击失败: %v", err)
 	}
 	tt2.Frame()
-	if got := count() - before; got != 2 {
+	if got := toastViewportInstalls.Load() - before; got != 2 {
 		t.Errorf("两个窗口应各安装一次 Toast 视口，新增 %d 次，want 2", got)
 	}
 }

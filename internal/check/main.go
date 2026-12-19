@@ -2,7 +2,8 @@
 //
 //	go run ./internal/check
 //
-// 扫描 ant/（控件 / 主题 / 缺口控件 / 图标同在一个包）的非测试 Go 文件，禁止：
+// 扫描 ant/ 与 ant-mobile/ 控件库包的非测试 Go 文件（samples/ 与 gallery/ 为
+// 展示应用，不在检查范围），禁止：
 //   - 裸颜色：任意包的 Hex / RGB / RGBA / Oklch 调用（含 style 别名 s.*；颜色必须来自主题）
 //   - 裸间距：Padding/Gap/Margin/Size( 后直接跟数字字面量
 //     （间距必须走 t.Space / t.Rem）
@@ -40,7 +41,7 @@ var targets = []string{"ant", "ant-mobile"}
 //   - locale.go：默认文案（简体中文）的唯一真源，控件代码经 Locale 取用。
 //
 // ant-mobile 的豁免按目录登记（docs/design/16 §3.2）：theme.go / token.go /
-// icons_gen.go / icon.go / variant.go / locale.go。
+// icons_gen.go / icon.go / variant.go / locale.go / cssbase.go。
 var exemptFiles = map[string]bool{"preset.go": true, "palette.go": true, "icons_gen.go": true, "icon.go": true, "variant.go": true, "locale.go": true}
 
 // exemptByDir 按目录追加的豁免：键为相对路径前缀（'/' 分隔），值为该目录内

@@ -1,0 +1,297 @@
+package ant
+
+import (
+	"sync"
+
+	s "github.com/egoist/mygo/style"
+	"github.com/egoist/mygo/ui"
+
+	"github.com/lishuangquan1987/mygo-antdesign/v2/internal"
+)
+
+// SidebarOption 定制 Sidebar。
+type SidebarOption func(*sidebarConfig)
+
+type sidebarConfig struct {
+	width float32 // 主题单位数
+}
+
+// SidebarWidth 侧栏宽度（主题单位数，默认 48；随密度缩放）。
+func SidebarWidth(units float32) SidebarOption {
+	return func(c *sidebarConfig) { c.width = units }
+}
+
+// sidebarSel 栈：Sidebar 构建期间记录当前 selected 信号，SidebarItem 据此
+// 实现 antd 选中态（选中项由 s.When 跟随信号，无需每帧重建）。MyGo 的
+// Sidebar 未选中焦点时用灰色底（AppKit 惯例），与 antd Menu 的 item-selected
+// （主色浅底 + 主色文字）不符，这里在包装层覆盖。
+var sidebarSel struct {
+	mu       sync.Mutex
+	selected []*ui.Signal[string]
+}
+
+func sidebarSelPush(selected *ui.Signal[string]) {
+	sidebarSel.mu.Lock()
+	sidebarSel.selected = append(sidebarSel.selected, selected)
+	sidebarSel.mu.Unlock()
+}
+
+func sidebarSelPop() {
+	sidebarSel.mu.Lock()
+	sidebarSel.selected = sidebarSel.selected[:len(sidebarSel.selected)-1]
+	sidebarSel.mu.Unlock()
+}
+
+// Sidebar 侧栏导航（antd Menu inline / Layout.Sider）：分区 + 条目 + 选中态，
+// 条目 40px 高、圆角 8、内边距 16，选中项 colorPrimaryBg 浅底 + 主色文字，
+// 悬停 colorBgTextHover；分区标题 14px、45% 文字色；右缘 1px colorSplit：
+//
+//	chosen := ui.NewSignal("inbox")
+//	ant.Sidebar(chosen, func() {
+//	    ant.SidebarSection("收件箱", func() {
+//	        ant.SidebarItem("inbox", "收件箱")
+//	        ant.SidebarItem("sent", "已发送")
+//	    })
+//	})
+func Sidebar(selected *ui.Signal[string], fn func(), opts ...SidebarOption) ui.Element {
+	c := ui.Current()
+	cfg := &sidebarConfig{width: 48}
+	for _, o := range opts {
+		if o != nil {
+			o(cfg)
+		}
+	}
+	t := ui.Untrack(c.Theme)
+	sidebarSelPush(selected)
+	defer sidebarSelPop()
+	sidebarDepthPush(0)
+	defer sidebarDepthPop()
+	col := ui.Column().Style(
+		s.Height(s.Fill),
+		s.NoShrink(true),
+		s.Width(t.Space(cfg.width)),
+		s.Padding(t.Space(1), 0, t.Space(1), 0),
+		s.BorderWidth(0, 1, 0, 0),
+		s.BorderColor(internal.SplitColor(t)),
+	)
+	col.Children(fn)
+	return col
+}
+
+// sidebarDepth 栈：SidebarSection 构建期间记录嵌套深度，条目据此缩进
+// （antd 分组内条目 padding-inline 为 2em = 28px）。
+var sidebarDepth struct {
+	mu     sync.Mutex
+	levels []int
+}
+
+func sidebarDepthPush(n int) {
+	sidebarDepth.mu.Lock()
+	sidebarDepth.levels = append(sidebarDepth.levels, n)
+	sidebarDepth.mu.Unlock()
+}
+
+func sidebarDepthPop() {
+	sidebarDepth.mu.Lock()
+	sidebarDepth.levels = sidebarDepth.levels[:len(sidebarDepth.levels)-1]
+	sidebarDepth.mu.Unlock()
+}
+
+func sidebarDepthCurrent() int {
+	sidebarDepth.mu.Lock()
+	defer sidebarDepth.mu.Unlock()
+	if n := len(sidebarDepth.levels); n > 0 {
+		return sidebarDepth.levels[n-1]
+	}
+	return 0
+}
+
+// SidebarItemOption 定制 SidebarItem。
+type SidebarItemOption func(*sidebarItemConfig)
+
+type sidebarItemConfig struct{ icon *ui.SVG }
+
+// SidebarIcon 条目左侧图标（14px，与文字间隔 10px）：name 为包内图标常量
+// （Home / Setting / IconCalendar …，与 TabItem.Icon / StepItem.Icon 同一约定）。
+func SidebarIcon(name string) SidebarItemOption {
+	return func(c *sidebarItemConfig) {
+		svg, _ := parseSVG(name)
+		c.icon = svg
+	}
+}
+
+// SidebarSVGIcon 用自定义 SVG 作条目图标（接收 *ui.SVG）；内置图标请用
+// SidebarIcon。
+func SidebarSVGIcon(svg *ui.SVG) SidebarItemOption {
+	return func(c *sidebarItemConfig) { c.icon = svg }
+}
+
+// SidebarItem 侧栏条目，图标经 SidebarIcon 设置（对齐原生 SidebarItem 的
+// 可选图标）。选中态对齐 antd Menu：colorPrimaryBg 浅底 + 主色文字；
+// 悬停 colorBgTextHover。id 是写回 Sidebar 的选中值，留空时用 label（与
+// AnchorItem.ID / TransferItem.Key / TreeNode.Key 同一约定）：
+//
+//	ant.SidebarItem("inbox", "收件箱")
+//	ant.SidebarItem("", "已发送") // 等价于 id = "已发送"
+func SidebarItem(id, label string, opts ...SidebarItemOption) ui.Element {
+	if id == "" {
+		id = label
+	}
+	cfg := &sidebarItemConfig{}
+	for _, o := range opts {
+		if o != nil {
+			o(cfg)
+		}
+	}
+	return sidebarItem(id, label, cfg.icon)
+}
+
+// sidebarItem 自绘 antd Menu 条目：40px 高、左右各 4px 外边距、圆角 8、内边距 16
+// （分区内 28），点击写回 selected 信号；选中态由 s.When 跟随信号。
+func sidebarItem(id, label string, svg *ui.SVG) ui.Element {
+	c := ui.Current()
+	t := ui.Untrack(c.Theme)
+	padX := t.Space(4)
+	if sidebarDepthCurrent() > 0 {
+		padX = internal.Rem(t, 2)
+	}
+	sel := sidebarSelPtr()
+	chosen := func() bool {
+		return sel != nil && sel.Get() == id
+	}
+	// 不用 FillWidth：它按父容器全宽解析、Margin 约束不住，选中 / 悬停底色会
+	// 越过右缘 4px 盖住分割线；Sidebar 的条目都在 Column 里，交叉轴默认拉伸，
+	// 宽度自然是「列宽 − 左右外边距」（antd 条目 width: calc(100% - 8px)）。
+	el := ui.ButtonBase().Style(
+		s.Height(internal.ControlHeight(t, Large)),
+		s.Margin(0, t.Space(1)),
+		s.Padding(0, padX),
+		s.Radius(internal.ControlRadius(t, Large)),
+		s.Gap(internal.Rem(t, 0.71)),
+		s.Justify(s.Start),
+		s.Align(s.Center),
+		s.TextColor(s.Palette.Text),
+		s.Hover(s.Background(internal.FillSecondary(t))),
+		// 选中项：主色浅底 + 主色文字；悬停时保持选中底色（v1: chosen 优先）。
+		s.When(chosen, s.Of(
+			s.Background(SelectionBg(t)),
+			s.TextColor(s.Palette.Accent),
+			s.Hover(s.Background(SelectionBg(t)), s.TextColor(s.Palette.Accent)),
+		)),
+	).Label(label)
+	el.Children(func() {
+		if svg != nil {
+			ui.Icon(svg).Style(s.Width(t.FontSize), s.Height(t.FontSize))
+		}
+		ui.Text(label).Style(s.FontSize(t.FontSize), s.SingleLine(true))
+	})
+	el.OnClick(func() {
+		if sel != nil && sel.Peek() != id {
+			sel.Set(id)
+		}
+	})
+	return el
+}
+
+// sidebarSelPtr 返回当前构建中侧栏的 selected 信号。
+func sidebarSelPtr() *ui.Signal[string] {
+	sidebarSel.mu.Lock()
+	defer sidebarSel.mu.Unlock()
+	if n := len(sidebarSel.selected); n > 0 {
+		return sidebarSel.selected[n-1]
+	}
+	return nil
+}
+
+// SidebarSectionOption 定制 SidebarSection：默认是不可折叠的分组标题，用
+// 选项把它变成可折叠分区（antd SubMenu）。
+type SidebarSectionOption func(*sidebarSectionConfig)
+
+type sidebarSectionConfig struct {
+	// open 非 nil：可折叠分区，展开状态由调用方的信号持有（受控）。
+	open *ui.Signal[bool]
+	// collapsible：可折叠分区，展开状态由控件内 ui.NewSignal 保存（初始收起）。
+	collapsible bool
+}
+
+// SidebarSectionOpen 可折叠分区，展开状态由调用方持有（受控，*ui.Signal[bool]）：
+// 程序修改信号即可展开 / 收起。
+func SidebarSectionOpen(open *ui.Signal[bool]) SidebarSectionOption {
+	return func(c *sidebarSectionConfig) { c.open = open }
+}
+
+// SidebarSectionCollapsible 可折叠分区，展开状态由控件内 ui.NewSignal 保存
+// （初始收起），调用方无需为它声明状态。
+func SidebarSectionCollapsible() SidebarSectionOption {
+	return func(c *sidebarSectionConfig) { c.collapsible = true }
+}
+
+// SidebarSection 侧栏分区（antd Menu.ItemGroup）：默认是不可折叠的分组标题，
+// 14px、45% 文字色、始终展开。可折叠分区（antd SubMenu 标题）用
+// SidebarSectionCollapsible（状态由控件保存）或 SidebarSectionOpen（受控信号）
+// 开启：标题取 colorText、点击折叠。内边距 8px 16px：
+//
+//	ant.SidebarSection("邮件", func() {
+//	    ant.SidebarItem("inbox", "收件箱")
+//	})
+//	ant.SidebarSection("导航", func() { ... }, ant.SidebarSectionCollapsible())
+//	ant.SidebarSection("导航", func() { ... }, ant.SidebarSectionOpen(navOpen))
+func SidebarSection(title string, fn func(), opts ...SidebarSectionOption) ui.Element {
+	c := ui.Current()
+	cfg := &sidebarSectionConfig{}
+	for _, o := range opts {
+		if o != nil {
+			o(cfg)
+		}
+	}
+	t := ui.Untrack(c.Theme)
+	col := ui.Column().Style(s.Width(s.Fill))
+	col.Children(func() {
+		open := cfg.open
+		if open == nil && cfg.collapsible {
+			// 非受控的可折叠分区：展开状态存在组件内创建的信号里。
+			open = ui.NewSignal(false)
+		}
+		if open == nil {
+			head := ui.Row().Style(s.Width(s.Fill), s.Padding(t.Space(2), t.Space(4)), s.Align(s.Center))
+			head.Children(func() {
+				ui.Text(title).Style(s.TextColor(internal.TextTertiary(t)), s.FontSize(t.FontSize), s.LineHeight(bodyLineHeight), s.SingleLine(true))
+			})
+			sidebarDepthPush(sidebarDepthCurrent() + 1)
+			defer sidebarDepthPop()
+			fn()
+			return
+		}
+		isOpen := func() bool { return open.Get() }
+		head := ui.ButtonBase().Style(
+			s.Width(s.Fill),
+			s.Height(internal.ControlHeight(t, Large)),
+			s.Margin(0, t.Space(1)),
+			s.Padding(0, t.Space(4)),
+			s.Radius(internal.ControlRadius(t, Large)),
+			s.Justify(s.SpaceBetween),
+			s.Hover(s.Background(internal.FillSecondary(t))),
+		).Label(title)
+		head.Children(func() {
+			// 可折叠分区标题（antd SubMenu 标题）取 colorText；仅不可折叠分组才是灰色。
+			ui.Text(title).Style(s.TextColor(s.Palette.Text), s.FontSize(t.FontSize), s.SingleLine(true))
+			// 箭头随展开信号切换：收起 ▾、展开 ▴。
+			ui.Show(isOpen,
+				func() { Icon(Up, IconSizeDIP(t.Space(3)), IconColor(internal.TextTertiary(t))) },
+				func() { Icon(Down, IconSizeDIP(t.Space(3)), IconColor(internal.TextTertiary(t))) },
+			)
+		})
+		head.OnClick(func() {
+			open.Set(!open.Peek())
+		})
+		// 子项在构建期一次性建好（嵌套分区的缩进依赖构建期深度栈），收起时用
+		// Hidden 隐藏：不占空间、不绘制、不接收输入，同时保留子项状态。
+		sidebarDepthPush(sidebarDepthCurrent() + 1)
+		defer sidebarDepthPop()
+		body := ui.Column().Style(s.Width(s.Fill)).Hidden(func() bool { return !open.Get() })
+		body.Children(func() {
+			fn()
+		})
+	})
+	return col
+}

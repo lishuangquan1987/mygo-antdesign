@@ -3,6 +3,7 @@ package antmobile
 import (
 	"runtime"
 	"sync"
+	"weak"
 
 	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
@@ -13,19 +14,27 @@ import (
 // Weak / Light / Box 等字段，完整 MobileToken 按 *ui.Theme 指针注册，
 // 控件构建期经 tokenOf 取回；Apply / Sub 都走同一机制。
 //
-// 注册表只在 Apply / Sub（或 Sub 的 build）时写入，随 ui.Theme 指针存在；
-// ui.Theme 由调用方创建并由 MyGo 持有，无删除钩子——条目数量与主题创建
-// 次数同阶（每窗口、每 Sub 容器一条），不随帧增长，不做弱引用清理。
+// 注册表只在 Apply / Sub（或 Sub 的 build）时写入；键为 ui.Theme 的弱引用，
+// 主题被回收后其条目在下次 register 时清理，不随重建主题次数无限增长。
 
 var (
 	tokenMu   sync.RWMutex
-	tokenOfTh = map[*ui.Theme]*MobileToken{}
+	tokenOfTh = map[weak.Pointer[ui.Theme]]*MobileToken{}
 )
 
 // register 记录主题指针 → MobileToken。
 func register(th *ui.Theme, t *MobileToken) {
+	if th == nil {
+		return
+	}
+	key := weak.Make(th)
 	tokenMu.Lock()
-	tokenOfTh[th] = t
+	for k := range tokenOfTh {
+		if k.Value() == nil {
+			delete(tokenOfTh, k)
+		}
+	}
+	tokenOfTh[key] = t
 	tokenMu.Unlock()
 }
 
@@ -33,9 +42,13 @@ func register(th *ui.Theme, t *MobileToken) {
 // 或在纯 ui 主题下嵌用 antmobile 控件）时返回 nil，控件须自行回退到 ui.Theme
 // 的语义色。状态样式一律优先走本包 Token，回退只保底不破坏主题切换。
 func tokenOf(c *ui.Context) *MobileToken {
-	tokenMu.RLock()
 	// 主题指针按「应用重建根视图」的约定一次性读取（与 ant 同；见 ui.Untrack）。
-	t := tokenOfTh[ui.Untrack(c.Theme)]
+	th := ui.Untrack(c.Theme)
+	if th == nil {
+		return nil
+	}
+	tokenMu.RLock()
+	t := tokenOfTh[weak.Make(th)]
 	tokenMu.RUnlock()
 	return t
 }

@@ -174,7 +174,7 @@ go run ./tools/visualcheck -group 反馈 -theme dark -out .visualcheck
 go test ./gallery ./samples -count=1 -run 'TestGalleryBaselines|TestControlScreenshots'
 ```
 
-前置：Go 1.27.3+、桌面环境（Windows 10+/macOS 11+/X11 或 Wayland）；无需 cgo。发布时 CI 会为 5 个平台构建 Gallery 安装包并附加到对应 Release（见 `.github/workflows/release.yml`）。
+前置：Go 1.27.5+、桌面环境（Windows 10+/macOS 11+/X11 或 Wayland）；无需 cgo。发布时 CI 会为 5 个平台构建 Gallery 安装包并附加到对应 Release（见 `.github/workflows/release.yml`）。
 
 ## 6. 代码片段如何保证「真实不过时」
 

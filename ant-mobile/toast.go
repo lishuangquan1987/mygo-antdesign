@@ -3,7 +3,9 @@ package antmobile
 import (
 	"strings"
 	"sync"
+	"sync/atomic"
 	"time"
+	"weak"
 
 	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
@@ -61,15 +63,30 @@ func ToastDuration(d time.Duration) ToastOption {
 
 // toastViewports 按窗口（ui.Context）记录是否已安装视口：MyGo 的 Toast 视口
 // 属于单个窗口的 engine，进程内多窗口 / 多 Tester 必须各自安装一次，不能用
-// 进程级布尔去重。值只增不减，条目数与窗口数同阶。
-var toastViewports sync.Map // map[*ui.Context]struct{}
+// 进程级布尔去重。键为弱引用，窗口释放后下次安装时顺带清理，不随窗口数量增长。
+var (
+	toastViewportMu       sync.Mutex
+	toastViewports        = map[weak.Pointer[ui.Context]]struct{}{}
+	toastViewportInstalls atomic.Int64 // 实际安装次数（测试观测多窗口各装一次）
+)
 
 // installToastViewport 安装 antd-mobile 外观的 Toast 视口。由 Apply 调用。
 func installToastViewport() {
 	c := ui.Current()
-	if _, loaded := toastViewports.LoadOrStore(c, struct{}{}); loaded {
+	key := weak.Make(c)
+	toastViewportMu.Lock()
+	for k := range toastViewports {
+		if k.Value() == nil {
+			delete(toastViewports, k)
+		}
+	}
+	if _, ok := toastViewports[key]; ok {
+		toastViewportMu.Unlock()
 		return
 	}
+	toastViewports[key] = struct{}{}
+	toastViewportInstalls.Add(1)
+	toastViewportMu.Unlock()
 	ui.ToastViewportBase(func(viewport ui.Element) {
 		// 视口铺满窗口、透传指针（与 ant 同理）：没有 toast 时不能挡住页面。
 		viewport.Style(

@@ -117,7 +117,8 @@ func Card(body func(), opts ...CardOption) ui.Element {
 			footer := ui.Box().Style(
 				s.Padding(sp*3, sp*4),
 				s.AlignSelf(s.Stretch),
-				s.BorderWidth(1),
+				// 仅顶部 1px 分隔线（与卡片底边圆角不冲突）。
+				s.BorderWidth(1, 0, 0, 0),
 				s.BorderColor(tok.Border),
 			)
 			footer.Children(func() {

@@ -102,8 +102,33 @@ func CalendarPicker(open *ui.Signal[bool], day *ui.Signal[time.Time], opts ...Ca
 			onChoose(t)
 		}
 	}
+	c := ui.Current()
+	tok := tokenOf(c)
+	if tok == nil {
+		tok = fallbackToken
+	}
+	title := cfg.title
 	return Popup(open, func() {
-		CalendarPickerView(day, withCalendar(cfg)...)
+		if title == "" {
+			CalendarPickerView(day, withCalendar(cfg)...)
+			return
+		}
+		col := ui.Column().Style(
+			s.Background(tok.Background),
+			s.Radius(tok.RadiusM),
+			s.AlignSelf(s.Stretch),
+			s.Shrink(1),
+		)
+		col.Children(func() {
+			ui.Text(title).Style(
+				s.TextColor(tok.Text),
+				s.FontSize(tok.FontSize(10)),
+				s.FontWeight(600),
+				s.Padding(tok.Spacing*3),
+				s.AlignSelf(s.Center),
+			)
+			CalendarPickerView(day, withCalendar(cfg)...)
+		})
 	}, PopupPositionOf(PopupCenter))
 }
 
@@ -112,11 +137,6 @@ func withCalendar(cfg calendarConfig) []CalendarOption {
 	var out []CalendarOption
 	if cfg.onChoose != nil {
 		out = append(out, CalendarOnChoose(cfg.onChoose))
-	}
-	if cfg.title != "" {
-		// 标题在弹层形态下由 CalendarPickerView 的卡片承载（antd-mobile
-		// 的日历弹层自带月份头，标题留给应用层）。
-		_ = cfg.title
 	}
 	return out
 }

@@ -738,6 +738,17 @@ antd-mobile 5.43.0 的行为偏差、真机验证结果。
   Swiper 自动播放 / ImageViewer 横滑翻页）；更新 `swipe_test.go`（PageView 过渡需
   `Advance` 等待、SwipeAction 先横滑再点击）；`samples/mobile` 补对应分组示例。
 
+**复盘修正**（对上述改动的二次审查）：
+
+- `IndexBar` 轻点一项时指针按下与 click 不再重复触发 `onSelect`（回调只在索引变化时发出一次）；
+- `SwipeAction` 操作按钮底色零值改为取主题主色 `tok.Primary`（避免透出
+  `style.Palette.Accent`，与文档「零值 = 主题主色」一致）；
+- `Popover` 箭头的贴边位置按方位（上 / 下 / 左 / 右）落到朝向锚点的一侧；
+- `Card` 页脚分隔线改为仅顶部 1px（原 `BorderWidth(1)` 会带出左右 / 底部边框）；
+- `CalendarPicker` 的 `CalendarTitle` 选项生效（弹层顶部显示标题），不再静默忽略；
+- 测试补强：`Calendar` 断言点选日期回写信号与回调、`CalendarPicker` 标题、
+  `IndexBar` 单击只回调一次。
+
 本次后仍存在的行为偏差（如实保留）：
 
 - PickerView / CascadePickerView 沿用 `mobile.Wheel` 原生绘制，仅叠加中间选中行上下

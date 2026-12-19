@@ -19,6 +19,8 @@
     `InfiniteScroll` 经 `InView` 触底并支持加载中 / 失败重试 / 没有更多三态；
     `ImageViewer` 接 `PageView` 与 `Zoomable` 捏合缩放；`CenterPopup` 居中卡片布局修正。
   - 补齐单元测试（含触摸手势）与 `samples/mobile` 示例；更新 `api/ant-mobile.txt`。
+  - 复盘修正：IndexBar 单击 onSelect 只触发一次；SwipeAction 默认底色取主题主色；
+    Popover 四向箭头贴边；Card 页脚仅顶部分隔线；CalendarPicker 标题生效。
 
 ## [2.0.0-rc.2] - 2026-12-18
 

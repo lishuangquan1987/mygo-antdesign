@@ -194,16 +194,34 @@ func TestCheckboxGroup(t *testing.T) {
 	}
 }
 
-// Calendar 独立月视图与 nil 契约。
+// Calendar 独立月视图：点选日期回写信号并触发回调。
 func TestCalendar(t *testing.T) {
-	day := ui.NewSignal(time.Date(2026, 12, 17, 0, 0, 0, 0, time.Local))
+	day := ui.NewSignal(time.Date(2026, 12, 10, 0, 0, 0, 0, time.Local))
+	var chosen time.Time
 	view := func() {
-		Calendar(day, CalendarOnChoose(func(time.Time) {}))
+		Calendar(day, CalendarOnChoose(func(d time.Time) { chosen = d }))
 	}
 	tt := ui.NewTester(view, 390, 400)
 	tt.Frame()
 	if err := tt.Click("17"); err != nil {
-		t.Logf("日期文案（若本地化格式不同则跳过）: %v", err)
+		t.Fatalf("日期 17 应可定位: %v", err)
+	}
+	if chosen.Day() != 17 || day.Get().Day() != 17 {
+		t.Errorf("点选后 chosen=%v day=%v，应均为 17 日", chosen, day.Get())
+	}
+}
+
+// CalendarPicker 弹层标题生效。
+func TestCalendarPickerTitle(t *testing.T) {
+	open := ui.NewSignal(true)
+	day := ui.NewSignal(time.Date(2026, 12, 10, 0, 0, 0, 0, time.Local))
+	view := func() {
+		CalendarPicker(open, day, CalendarTitle("选择日期"))
+	}
+	tt := ui.NewTester(view, 390, 500)
+	tt.Frame()
+	if _, ok := tt.Find("选择日期"); !ok {
+		t.Error("弹层应显示标题「选择日期」")
 	}
 }
 
@@ -462,6 +480,23 @@ func TestIndexBarTouch(t *testing.T) {
 		t.Errorf("滑到 C: cur=%d picked=%d, want 2/2", cur.Get(), picked)
 	}
 	tt.FingerUp(ui.Point{X: rC.Center().X, Y: rC.Center().Y})
+}
+
+// IndexBar 轻点单项只触发一次 onSelect（指针按下与 click 不重复回调）。
+func TestIndexBarTapOnce(t *testing.T) {
+	cur := ui.NewSignal(0)
+	selects := 0
+	view := func() {
+		IndexBar(cur, []string{"A", "B", "C"}, IndexBarOnSelect(func(i int) { selects++ }))
+	}
+	tt := ui.NewTester(view, 200, 200)
+	tt.Frame()
+	if err := tt.Click("B"); err != nil {
+		t.Fatalf("B 应可点击: %v", err)
+	}
+	if cur.Get() != 1 || selects != 1 {
+		t.Errorf("单击 B: cur=%d selects=%d, want 1/1", cur.Get(), selects)
+	}
 }
 
 // FloatingPanel 把手上下拖拽吸附到最近档位。

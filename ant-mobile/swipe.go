@@ -256,11 +256,20 @@ func SwipeAction(content func(), opts ...SwipeActionOption) ui.Element {
 			o(&cfg)
 		}
 	}
+	c := ui.Current()
+	tok := tokenOf(c)
+	if tok == nil {
+		tok = fallbackToken
+	}
 	convert := func(actions []SwipeActionAction) []mobile.SwipeAction {
 		out := make([]mobile.SwipeAction, len(actions))
 		for i := range actions {
 			a := &actions[i]
-			m := mobile.SwipeAction{Label: a.Text, Color: a.Background, OnTap: a.OnTap}
+			bg := a.Background
+			if bg == (s.Color{}) {
+				bg = tok.Primary // mobile.SwipeRow 的零值会落到 style.Palette.Accent
+			}
+			m := mobile.SwipeAction{Label: a.Text, Color: bg, OnTap: a.OnTap}
 			if a.Icon != "" {
 				if svg, ok := parseSVG(a.Icon); ok {
 					m.Icon = svg

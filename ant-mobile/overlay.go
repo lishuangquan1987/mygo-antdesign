@@ -281,9 +281,13 @@ func IndexBar(selected *ui.Signal[int], items []string, opts ...IndexBarOption) 
 			})
 			btn.DragAxis(s.Vertical).OnPointer(onPtr)
 			btn.OnClick(func() {
-				selected.Set(idx)
-				if cfg.onSelect != nil {
-					cfg.onSelect(idx)
+				// 指针按下时已由 pick 选中并回调；仅键盘 / 程序点击且索引
+				// 变化时补发一次，避免单击触发两次 onSelect。
+				if selected.Peek() != idx {
+					selected.Set(idx)
+					if cfg.onSelect != nil {
+						cfg.onSelect(idx)
+					}
 				}
 			})
 		}

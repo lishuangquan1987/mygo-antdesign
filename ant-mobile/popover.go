@@ -77,14 +77,13 @@ func Popover(anchor ui.Element, open *ui.Signal[bool], opts ...PopoverOption) ui
 		}
 	})
 	side := ui.SideBottom
-	arrowTop := true
 	switch cfg.placement {
 	case PopoverTop:
-		side, arrowTop = ui.SideTop, false
+		side = ui.SideTop
 	case PopoverLeft:
-		side, arrowTop = ui.SideLeft, false
+		side = ui.SideLeft
 	case PopoverRight:
-		side, arrowTop = ui.SideRight, false
+		side = ui.SideRight
 	case PopoverBottom:
 	}
 	ui.Show(open, func() {
@@ -102,12 +101,17 @@ func Popover(anchor ui.Element, open *ui.Signal[bool], opts ...PopoverOption) ui
 					s.Width(sp*2.5), s.Height(sp*2.5),
 					s.Background(tok.Text),
 					s.Rotate(45),
-					s.Left(sp*4),
 				)
-				if arrowTop {
-					arrow.Style(s.Top(-sp * 1.25))
-				} else {
-					arrow.Style(s.Bottom(-sp * 1.25))
+				// 箭头贴在朝向锚点的那条边上。
+				switch cfg.placement {
+				case PopoverTop:
+					arrow.Style(s.Bottom(-sp*1.25), s.Left(sp*4))
+				case PopoverLeft:
+					arrow.Style(s.Right(-sp*1.25), s.Top(sp*4))
+				case PopoverRight:
+					arrow.Style(s.Left(-sp*1.25), s.Top(sp*4))
+				default:
+					arrow.Style(s.Top(-sp*1.25), s.Left(sp*4))
 				}
 			}
 			if cfg.content != nil {

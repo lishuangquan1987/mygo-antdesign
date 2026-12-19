@@ -16,7 +16,7 @@ go get github.com/lishuangquan1987/mygo-antdesign/v2/ant@v2.0.0-rc.2  # 预发�
 只需这一个包。无 cgo，可直接交叉编译到 Windows / macOS / Linux（amd64、arm64）。仍在使用 MyGo v0.11.1 的旧项目请用 v1.x：`go get github.com/lishuangquan1987/mygo-antdesign/ant@v1.0.2`。
 
 **Q：需要哪个 Go 版本？**
-Go 1.27.5+。`main`（v2）的 `go.mod` 依赖 MyGo `v1.0.0-beta.14`；`release/v1` 线仍锁定 MyGo `v0.11.1`。CI 同时测最低版本与最新稳定版。
+Go 1.27.3+。`main`（v2）的 `go.mod` 依赖 MyGo `v1.0.0-beta.14`；`release/v1` 线仍锁定 MyGo `v0.11.1`。CI 同时测最低版本与最新稳定版。
 
 **Q：要导入几个包？**
 一个就够：`import "github.com/lishuangquan1987/mygo-antdesign/v2/ant"`。控件（`ant.Button`）、主题（`ant.Apply` / `ant.Light`）、缺口控件（`ant.Tree` / `ant.Upload`）、图标（`ant.Close` / `ant.Icon`）都在这个包里。v1.x 的导入路径是不带 `/v2` 的 `github.com/lishuangquan1987/mygo-antdesign/ant`。

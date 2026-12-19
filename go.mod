@@ -1,6 +1,6 @@
 module github.com/lishuangquan1987/mygo-antdesign/v2
 
-go 1.27.5
+go 1.27.3
 
 require github.com/egoist/mygo v1.0.0-beta.14
 

@@ -2,7 +2,7 @@
 
 > 对应需求 3：把 MyGo 自带控件加上 Ant Design 设计。
 >
-> **核对基线**：MyGo **v1.0.0-beta.14**（`go.mod` 锁定，v2 主线）、Go 1.27.5，核对日期 2026-12-17；MyGo v1.0 新增控件见下表「v1.0 复核」标记。
+> **核对基线**：MyGo **v1.0.0-beta.14**（`go.mod` 锁定，v2 主线）、Go 1.27.3，核对日期 2026-12-17；MyGo v1.0 新增控件见下表「v1.0 复核」标记。
 > 本表只把 `package ui` **实际存在的导出名**作为映射来源；早期草案里写错的 `ui.Dialog`、`ui.Input`、`ui.Tooltip`、`ui.Chart` 等名字已全部修正（见 §八 勘误表）。
 >
 > **命名规则（1.0 起修订）**：MyGo 与 antd 有同类型控件时，**以 MyGo 原生命名为准，且只保留一个入口**（`TextInput`、`Breadcrumbs`、`Rating`、`Spinner`、`DateInput` / `TimeInput`、`Autocomplete`、`Split*`、`Link`、`CheckboxState`、`Fieldset`；0.x 曾以 antd 命名为准，1.0 定稿时统一改回，决策与逐控件依据见 `13-api-audit-mygo-alignment.md`，迁移表见 `08-migration.md` §6）。无原生对应、仅 antd 有的控件沿用 antd 命名（`Avatar`、`NumberInput`、`Progress`、`RangeSlider`…）。不提供兼容别名（见 §9.1）。

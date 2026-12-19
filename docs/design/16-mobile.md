@@ -744,6 +744,8 @@ antd-mobile 5.43.0 的行为偏差、真机验证结果。
   分割线，未重绘 antd-mobile 的渐隐遮罩与放大选中字号；
 - `Calendar` 仅支持单日选择，区间选择（range）随上游接口后续扩展；
 - InfiniteScroll 的 `hasMore` 仍为非响应式回调；
+- CenterPopup 修正为「遮罩 + 居中白色卡片」后，`samples/testdata/golden/mobile/` 中
+  `mobile-dialog` 两张基线（原为整屏白底）需在基线平台（windows/amd64）重新生成；
 - WASM / iOS / Android 构建冒烟与逐控件真机 / 模拟器人工测试仍属 M5 待办。
 
 门禁：`gofmt -l .`、`go vet ./...`、`go run ./internal/check`、

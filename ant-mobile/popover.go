@@ -97,7 +97,7 @@ func Popover(anchor ui.Element, open *ui.Signal[bool], opts ...PopoverOption) ui
 		s.Background(bg),
 		s.Radius(tok.RadiusM),
 		s.Padding(dip8, dip12),
-		s.MinWidth(32),
+		s.MinWidth(dip32),
 		s.FontSize(tok.FontSize7),
 		s.TextColor(tok.Text),
 		// popover.css .adm-popover-inner: box-shadow 0 0 30px 0 rgba(51,51,51,.2)
@@ -109,7 +109,7 @@ func Popover(anchor ui.Element, open *ui.Signal[bool], opts ...PopoverOption) ui
 			s.Background(bg),
 			s.Radius(tok.RadiusM),
 			s.Padding(dip8, dip12),
-			s.MinWidth(32),
+			s.MinWidth(dip32),
 			s.FontSize(tok.FontSize7),
 			s.TextColor(tok.TextLightSolid),
 		}
@@ -129,13 +129,13 @@ func Popover(anchor ui.Element, open *ui.Signal[bool], opts ...PopoverOption) ui
 				// 箭头贴在朝向锚点的那条边上。
 				switch cfg.placement {
 				case PopoverTop:
-					arrow.Style(s.Bottom(-4), s.Left(16))
+					arrow.Style(s.Bottom(-dip4), s.Left(dip16))
 				case PopoverLeft:
-					arrow.Style(s.Right(-4), s.Top(16))
+					arrow.Style(s.Right(-dip4), s.Top(dip16))
 				case PopoverRight:
-					arrow.Style(s.Left(-4), s.Top(16))
+					arrow.Style(s.Left(-dip4), s.Top(dip16))
 				default:
-					arrow.Style(s.Top(-4), s.Left(16))
+					arrow.Style(s.Top(-dip4), s.Left(dip16))
 				}
 			}
 			if cfg.content != nil {

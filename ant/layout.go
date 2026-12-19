@@ -5,6 +5,8 @@ import (
 
 	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
+
+	"github.com/lishuangquan1987/mygo-antdesign/v2/internal"
 )
 
 // SpaceOption 定制 Space。
@@ -139,7 +141,8 @@ func compactGroup(cells []compactCell) ui.Element {
 				attrs = append(attrs, s.Grow(1))
 			}
 			if i > 0 {
-				attrs = append(attrs, s.MarginStart(-1))
+				// 相邻子项重叠 1px：抵消描边宽度，贴合 antd Compact 的负外边距。
+				attrs = append(attrs, s.MarginStart(-internal.LineWidth))
 			}
 			switch {
 			case i == 0 && i == len(cells)-1:

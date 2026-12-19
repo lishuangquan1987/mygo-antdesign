@@ -69,7 +69,14 @@ func comboboxCore(selected *ui.Signal[string], optionsFn func() []string, opts [
 				inp.Disabled(true).DimDisabled(false)
 			}
 			if cfg.onSub != nil {
-				inp.OnSubmit(cfg.onSub)
+				// 与 TextInput 一致：禁用 / 只读时拦截提交。
+				onSub, blocked := cfg.onSub, cfg.disabled || cfg.readonly
+				inp.OnSubmit(func() {
+					if blocked {
+						return
+					}
+					onSub()
+				})
 			}
 			attrs := []s.Attr{
 				s.Grow(1), s.Padding(0), s.Radius(0), s.BorderWidth(0),
@@ -89,7 +96,7 @@ func comboboxCore(selected *ui.Signal[string], optionsFn func() []string, opts [
 		// 清除按钮（antd allowClear）：有内容即出现，点击清空输入并触发 OnChange。
 		if cfg.allowClear {
 			ui.Show(func() bool {
-				return selected.Get() != "" && !cfg.disabled && selectClearVisible(frame)
+				return selected.Get() != "" && !cfg.disabled
 			}, func() {
 				clearControl(t, func() {
 					if selected.Peek() == "" {

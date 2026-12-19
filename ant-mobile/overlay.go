@@ -373,7 +373,7 @@ func IndexBar(selected *ui.Signal[int], items []string, opts ...IndexBarOption) 
 			}
 			bubble := ui.Box().Style(
 				s.Position(s.Absolute),
-				s.Right(60), s.Top(s.Percent(50)),
+				s.Right(dip60), s.Top(s.Percent(50)),
 				s.TranslatePercent(0, -50),
 				s.Width(indexBubble), s.Height(indexBubble),
 				s.Radius(indexBubble/2),

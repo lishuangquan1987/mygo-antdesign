@@ -65,6 +65,19 @@ func slug(name string) string {
 	return strings.Trim(b.String(), "-")
 }
 
+// redirectPages 1.0 改名后的旧 URL → 新 slug（单一真源；docsite 测试遍历
+// 同一映射生成期望，新增重定向无需同步两处）。
+var redirectPages = map[string]string{
+	"rate":       "rating",
+	"breadcrumb": "breadcrumbs",
+	"splitter":   "split",
+	"hyperlink":  "link",
+	"datepicker": "dateinput",
+	"timepicker": "timeinput",
+	"spin":       "spinner",
+	"input":      "textinput",
+}
+
 type sampleView struct {
 	Title string
 	Code  string
@@ -321,17 +334,8 @@ func generate() {
 		}
 		return false
 	}
-	redirects := map[string]string{
-		"rate":       "rating",
-		"breadcrumb": "breadcrumbs",
-		"splitter":   "split",
-		"hyperlink":  "link",
-		"datepicker": "dateinput",
-		"timepicker": "timeinput",
-		"spin":       "spinner",
-		"input":      "textinput",
-	}
-	for old, cur := range redirects {
+
+	for old, cur := range redirectPages {
 		if !slugExists(cur) {
 			continue // 新页面不存在则不生成（避免指向 404）
 		}

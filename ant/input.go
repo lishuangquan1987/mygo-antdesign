@@ -56,16 +56,12 @@ func inputPlaceholderColor(t *ui.Theme, cfg *controlConfig) s.Color {
 	return internal.PlaceholderColor(t)
 }
 
-// inputFrame 统一的输入框容器：高度、底色、圆角、内边距与状态描边
-// （默认 1px colorBorder；悬停 colorPrimaryHover；禁用灰底——对齐 antd）。
-// 聚焦描边由各 Input 函数调用 inputFocusRing 追加（FocusWithin 状态样式，
-// 容器本身不可聚焦，内层原语聚焦时生效）。
-func inputFrame(t *ui.Theme, cfg *controlConfig) ui.Element {
-	inv := formItemInvalidSnapshot()
-	invalid := inv.staticForStyle()
-	bg := t.Surface
-	border := t.Border
-	hover := inputStatusColorWith(t, cfg.inputStatus(), invalid)
+// inputFrameColors 输入框外框三态配色的单一来源（TextInput / TextArea /
+// NumberInput 共用，避免状态色规则三处漂移）：返回底色、常规描边、悬停描边。
+// 禁用态由 antd 配色显式绘制（灰底 + 常规描边），悬停描边不生效。
+func inputFrameColors(t *ui.Theme, cfg *controlConfig, invalid bool) (bg, border, hover s.Color) {
+	bg, border = t.Surface, t.Border
+	hover = inputStatusColorWith(t, cfg.inputStatus(), invalid)
 	if inputEffectiveStatusWith(cfg.inputStatus(), invalid) != "" {
 		// 校验态常驻描边（Invalid / Warning / 所在 FormItem 校验失败）。
 		border = inputStatusBaseWith(t, cfg.inputStatus(), invalid)
@@ -75,6 +71,16 @@ func inputFrame(t *ui.Theme, cfg *controlConfig) ui.Element {
 		bg = internal.FillDisabled(t)
 		border, hover = t.Border, t.Border
 	}
+	return bg, border, hover
+}
+
+// inputFrame 统一的输入框容器：高度、底色、圆角、内边距与状态描边
+// （默认 1px colorBorder；悬停 colorPrimaryHover；禁用灰底——对齐 antd）。
+// 聚焦描边由各 Input 函数调用 inputFocusRing 追加（FocusWithin 状态样式，
+// 容器本身不可聚焦，内层原语聚焦时生效）。
+func inputFrame(t *ui.Theme, cfg *controlConfig) ui.Element {
+	inv := formItemInvalidSnapshot()
+	bg, border, hover := inputFrameColors(t, cfg, inv.staticForStyle())
 	attrs := []s.Attr{
 		s.Width(s.Fill),
 		s.Height(internal.ControlHeight(t, cfg.size)),
@@ -290,8 +296,6 @@ func textInput(value *ui.Signal[string], opts []ControlOption, password func() b
 				}
 				if password != nil {
 					ti.Password(password)
-				} else {
-					ti.Password(cfg.password)
 				}
 				if cfg.maxLen > 0 {
 					ti.MaxLength(cfg.maxLen)
@@ -437,17 +441,7 @@ func TextArea(value *ui.Signal[string], opts ...ControlOption) ui.Element {
 	inv := formItemInvalidSnapshot()
 	build := func() ui.Element {
 		invalid := inv.staticForStyle()
-		bg := t.Surface
-		border := t.Border
-		hover := inputStatusColorWith(t, cfg.inputStatus(), invalid)
-		if inputEffectiveStatusWith(cfg.inputStatus(), invalid) != "" {
-			border = inputStatusBaseWith(t, cfg.inputStatus(), invalid)
-			hover = border
-		}
-		if cfg.disabled {
-			bg = internal.FillDisabled(t)
-			border, hover = t.Border, t.Border
-		}
+		bg, border, hover := inputFrameColors(t, cfg, invalid)
 		attrs := []s.Attr{
 			s.MinHeight(t.Space(2) + internal.Rem(t, 1.7)*float32(rows)),
 			s.Padding(t.Space(1), internal.InputPaddingX(t, cfg.size)),
@@ -686,17 +680,7 @@ func NumberInput(value *ui.Signal[float64], opts ...ControlOption) ui.Element {
 	hovered := ui.NewSignal(false)
 
 	inv := formItemInvalidSnapshot()
-	invalid := inv.staticForStyle()
-	bg := t.Surface
-	border := t.Border
-	if st := inputEffectiveStatusWith(cfg.inputStatus(), invalid); st != "" {
-		// 校验态（Invalid / Warning / 所在 FormItem 校验失败）静态可见。
-		border = inputStatusBaseWith(t, cfg.inputStatus(), invalid)
-	}
-	if cfg.disabled {
-		bg = internal.FillDisabled(t)
-		border = t.Border
-	}
+	bg, border, hover := inputFrameColors(t, cfg, inv.staticForStyle())
 	frameAttrs := []s.Attr{
 		s.Width(width),
 		s.Height(h),
@@ -709,7 +693,7 @@ func NumberInput(value *ui.Signal[float64], opts ...ControlOption) ui.Element {
 		s.BorderColor(border),
 	}
 	if !cfg.disabled {
-		frameAttrs = append(frameAttrs, s.Hover(s.BorderColor(inputStatusColorWith(t, cfg.inputStatus(), invalid))))
+		frameAttrs = append(frameAttrs, s.Hover(s.BorderColor(hover)))
 	}
 	frame := ui.Row().Style(frameAttrs...)
 	frame = joinRadius(frame, t.Radius)
@@ -800,11 +784,7 @@ func NumberInput(value *ui.Signal[float64], opts ...ControlOption) ui.Element {
 				attrs = append(attrs, s.Background(internal.FillDisabled(t)), s.TextColor(internal.TextDisabled(t)))
 			}
 			if cfg.ph != "" {
-				phColor := internal.PlaceholderColor(t)
-				if cfg.disabled {
-					phColor = internal.TextDisabled(t)
-				}
-				attrs = append(attrs, s.PlaceholderColor(phColor))
+				attrs = append(attrs, s.PlaceholderColor(inputPlaceholderColor(t, cfg)))
 			}
 			inp = ti.Style(attrs...)
 		})

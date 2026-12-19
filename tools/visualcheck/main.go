@@ -24,26 +24,13 @@ import (
 
 	"github.com/lishuangquan1987/mygo-antdesign/v2/ant"
 	sample "github.com/lishuangquan1987/mygo-antdesign/v2/samples"
-	"github.com/lishuangquan1987/mygo-antdesign/v2/samples/button"
-	"github.com/lishuangquan1987/mygo-antdesign/v2/samples/display"
-	"github.com/lishuangquan1987/mygo-antdesign/v2/samples/divider"
-	"github.com/lishuangquan1987/mygo-antdesign/v2/samples/extrademo"
-	"github.com/lishuangquan1987/mygo-antdesign/v2/samples/feedback"
-	"github.com/lishuangquan1987/mygo-antdesign/v2/samples/ide"
-	"github.com/lishuangquan1987/mygo-antdesign/v2/samples/input"
-	"github.com/lishuangquan1987/mygo-antdesign/v2/samples/layout"
-	"github.com/lishuangquan1987/mygo-antdesign/v2/samples/nav"
-	"github.com/lishuangquan1987/mygo-antdesign/v2/samples/selectdemo"
-	"github.com/lishuangquan1987/mygo-antdesign/v2/samples/table"
-	"github.com/lishuangquan1987/mygo-antdesign/v2/samples/typography"
+	"github.com/lishuangquan1987/mygo-antdesign/v2/samples/alldemos"
 )
 
 func demos() []sample.WidgetDemo {
-	return []sample.WidgetDemo{
-		button.Demo(), typography.Demo(), divider.Demo(), layout.Demo(),
-		input.Demo(), selectdemo.Demo(), display.Demo(), table.Demo(),
-		feedback.Demo(), nav.Demo(), extrademo.Demo(), ide.Demo(),
-	}
+	// 单一真源：复用 Gallery 的通用分组注册清单（此前手抄 12 个分组，
+	// 遗漏 theme 与 native 两个分组，示例增删时静默漂移）。
+	return alldemos.Common()
 }
 
 func token(dark, compact bool) *ant.AntToken {

@@ -73,7 +73,7 @@ func badgeElement(content string, cfg badgeConfig, standalone bool) ui.Element {
 		el.Style(
 			s.Height(dip14),
 			s.Padding(0, sp),
-			s.MinWidth(8),
+			s.MinWidth(dip8),
 		)
 		el.Children(func() {
 			font := tok.FontSize(1)

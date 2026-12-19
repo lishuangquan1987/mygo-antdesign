@@ -27,6 +27,9 @@ type Locale struct {
 	Clear, ClearSelect string
 	// SelectAll 表格行多选的复选框朗读名（antd rowSelection 全选 / 选择行）。
 	SelectAll string
+	// SelectRow 表格数据行复选框的朗读名（antd rowSelection 选择当前行，
+	// fmt：%d = 行序号，从 1 起）。
+	SelectRowFormat string // fmt：%d
 	// PasswordShow / PasswordHide 密码框「显示 / 隐藏明文」按钮的朗读名。
 	PasswordShow, PasswordHide string
 	// SelectPlaceholder 选择类控件默认占位（antd selectPlaceholder）。
@@ -100,6 +103,7 @@ func DefaultLocale() Locale {
 		Clear:                      "清除内容",
 		ClearSelect:                "清空选择",
 		SelectAll:                  "全选",
+		SelectRowFormat:            "选择第 %d 行",
 		PasswordShow:               "显示密码",
 		PasswordHide:               "隐藏密码",
 		SelectPlaceholder:          "请选择",
@@ -174,7 +178,8 @@ func init() {
 //	l.Ok, l.Cancel = "OK", "Cancel"
 //	ant.SetLocale(l)
 //
-// 切换后下一帧起生效；可在任意线程调用（整份原子替换，读方拿到完整副本）。
+// v2 视图只在构建期读取一次文案快照：切换后须重建根视图（重新运行视图函数）
+// 才对已构建的控件生效；可在任意线程调用（整份原子替换，读方拿到完整副本）。
 func SetLocale(l Locale) {
 	lc := l
 	current.Store(&lc)

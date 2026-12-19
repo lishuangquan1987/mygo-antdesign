@@ -199,7 +199,7 @@ func formItem(item *FormItemConfig, tok *MobileToken, vertical bool, withTopBord
 				if vertical {
 					if item.Label != "" {
 						label := formItemLabel(item.Label, item.Required, font15, tok)
-						label.Style(s.MarginBottom(4))
+						label.Style(s.MarginBottom(dip4))
 					}
 				}
 				if item.Child != nil {
@@ -219,7 +219,7 @@ func formItem(item *FormItemConfig, tok *MobileToken, vertical bool, withTopBord
 						s.TextColor(helpColor),
 						s.FontSize(font13),
 						s.LineHeight(1.5),
-						s.MarginTop(4),
+						s.MarginTop(dip4),
 					)
 				}
 			})

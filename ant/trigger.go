@@ -61,7 +61,7 @@ func triggerBox(t *ui.Theme, text func() string, isPlaceholder func() bool, cfg 
 		ui.Text(text).Style(s.TextColor(color), s.FontSize(internal.ControlFont(t, size)), s.SingleLine(true))
 		// 清除按钮（antd allowClear）：有值即出现（v2 见 selectClearVisible），替代下拉箭头。
 		ui.Show(func() bool {
-			return cfg.allowClear && !disabled && !isPlaceholder() && onClear != nil && selectClearVisible(el)
+			return cfg.allowClear && !disabled && !isPlaceholder() && onClear != nil
 		}, func() {
 			x := ui.ButtonBase().Style(
 				s.Width(t.Space(4)), s.Height(t.Space(4)), s.Radius(t.Radius),

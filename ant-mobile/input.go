@@ -81,7 +81,7 @@ func Input(value *ui.Signal[string], opts ...InputOption) ui.Element {
 	row := ui.Row().Style(
 		s.Width(s.Fill),
 		s.AlignSelf(s.Stretch),
-		s.MinHeight(24),
+		s.MinHeight(dip24),
 		s.Align(s.Center),
 	)
 	row.Children(func() {
@@ -105,7 +105,7 @@ func Input(value *ui.Signal[string], opts ...InputOption) ui.Element {
 		field.Style(
 			s.Padding(0),
 			s.MinWidth(0),
-			s.MinHeight(24),
+			s.MinHeight(dip24),
 			s.Height(font17*1.5),
 			s.Background(s.Transparent),
 			s.BorderWidth(0),
@@ -135,7 +135,7 @@ func Input(value *ui.Signal[string], opts ...InputOption) ui.Element {
 					}
 					clear := ui.Box().Style(
 						s.Shrink(0),
-						s.MarginStart(8),
+						s.MarginStart(dip8),
 						s.Padding(dip4),
 						s.TextColor(tok.Light),
 						s.Pressed(s.TextColor(tok.Weak)),
@@ -264,7 +264,7 @@ func TextArea(value *ui.Signal[string], opts ...TextAreaOption) ui.Element {
 				text.Style(
 					s.TextColor(tok.Weak),
 					s.FontSize(font17),
-					s.PaddingTop(8),
+					s.PaddingTop(dip8),
 					s.TextAlign(s.End),
 					s.AlignSelf(s.Stretch),
 				)
@@ -361,7 +361,7 @@ func SearchBar(query *ui.Signal[string], opts ...SearchBarOption) ui.Element {
 			s.Shrink(1),
 			s.Height(dip32),
 			s.Align(s.Center),
-			s.PaddingLeft(8),
+			s.PaddingLeft(dip8),
 			s.Radius(dip6),
 			s.BorderWidth(1),
 			s.Background(func() s.Color {
@@ -414,7 +414,7 @@ func SearchBar(query *ui.Signal[string], opts ...SearchBarOption) ui.Element {
 				s.Grow(1), s.Shrink(1),
 				s.Height(dip30),
 				s.Padding(dip4, dip8, dip4, dip4),
-				s.MinHeight(30),
+				s.MinHeight(dip30),
 				s.MinWidth(0),
 				s.Background(s.Transparent),
 				s.BorderWidth(0),
@@ -464,7 +464,7 @@ func SearchBar(query *ui.Signal[string], opts ...SearchBarOption) ui.Element {
 			if !cfg.showCancel || !focus.Get() {
 				return
 			}
-			suffix := ui.Row().Style(s.Shrink(0), s.MarginStart(4), s.Align(s.Center))
+			suffix := ui.Row().Style(s.Shrink(0), s.MarginStart(dip4), s.Align(s.Center))
 			suffix.Children(func() {
 				cancel := ui.ButtonBase().Style(
 					s.Padding(dip3, dip12),

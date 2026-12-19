@@ -95,8 +95,6 @@ api-baseline:
 	@echo "基线已更新：api/ant.txt、api/internal.txt、api/ant-mobile.txt（请在 PR 说明中注明变更原因）"
 
 api-check:
-	@$(GO) run $(APIDIFF) -w /tmp/mygo-ant-current.txt ./ant
-	@$(GO) run $(APIDIFF) -allow-internal -w /tmp/mygo-internal-current.txt ./internal
 	@fail=0; \
 	  for pair in "api/ant.txt ./ant" "api/internal.txt ./internal" "api/ant-mobile.txt ./ant-mobile"; do \
 	    set -- $$pair; \

@@ -68,7 +68,14 @@ func SelectSearch(selected *ui.Signal[string], options []string, opts ...Control
 				inp.Disabled(true).DimDisabled(false)
 			}
 			if cfg.onSub != nil {
-				inp.OnSubmit(cfg.onSub)
+				// 与 TextInput 一致：禁用 / 只读时拦截提交。
+				onSub, blocked := cfg.onSub, cfg.disabled || cfg.readonly
+				inp.OnSubmit(func() {
+					if blocked {
+						return
+					}
+					onSub()
+				})
 			}
 			attrs := []s.Attr{
 				s.Grow(1), s.Padding(0), s.Radius(0), s.BorderWidth(0),
@@ -91,7 +98,7 @@ func SelectSearch(selected *ui.Signal[string], options []string, opts ...Control
 		}
 		if cfg.allowClear {
 			ui.Show(func() bool {
-				return selected.Get() != "" && !cfg.disabled && selectClearVisible(frame)
+				return selected.Get() != "" && !cfg.disabled
 			}, func() {
 				clearControl(t, func() {
 					if selected.Peek() == "" {

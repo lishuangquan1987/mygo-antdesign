@@ -73,7 +73,7 @@ func Modal(open *ui.Signal[bool], title string, opts ...ModalOption) ui.Element 
 	return Popup(open, func() {
 		if cfg.closeIcon {
 			icon := ui.ButtonBase().Style(
-				s.Position(s.Absolute), s.Right(8), s.Top(8),
+				s.Position(s.Absolute), s.Right(dip8), s.Top(dip8),
 				s.Padding(dip4),
 				s.Background(s.Transparent),
 				s.Align(s.Center), s.Justify(s.Center),
@@ -91,7 +91,7 @@ func Modal(open *ui.Signal[bool], title string, opts ...ModalOption) ui.Element 
 		}
 		body := ui.Column().Style(
 			s.AlignSelf(s.Stretch),
-			s.PaddingTop(20),
+			s.PaddingTop(dip20),
 			s.MaxHeight(s.Percent(70)),
 			s.Overflow(s.Clip),
 		)
@@ -103,7 +103,7 @@ func Modal(open *ui.Signal[bool], title string, opts ...ModalOption) ui.Element 
 					s.FontWeight(700),
 					s.LineHeight(25.0/18.0),
 					s.Padding(0, dip12),
-					s.MarginBottom(8),
+					s.MarginBottom(dip8),
 					s.AlignSelf(s.Stretch),
 					s.TextAlign(s.Center),
 				)

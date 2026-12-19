@@ -425,7 +425,8 @@ func MessageKey(key string) MessageOption {
 	return func(c *messageConfig) { c.key = key }
 }
 
-// MessageDuration 显示时长（默认 4 秒；负数表示常驻直到手动关闭）。
+// MessageDuration 显示时长（默认 4 秒；负数表示常驻直到手动关闭；0 表示
+// 不传该选项，落回 MyGo Toast 默认 4 秒——与负数语义不同，勿混淆）。
 func MessageDuration(d time.Duration) MessageOption {
 	return func(c *messageConfig) { c.timeout = d }
 }

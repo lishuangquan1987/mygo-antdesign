@@ -87,7 +87,7 @@ func Steps(current *ui.Signal[int], items []Step, opts ...StepsOption) ui.Elemen
 							}
 							ui.Box().Style(
 								s.Position(s.Absolute),
-								s.Left(s.Percent(50)), s.Top(11.5),
+								s.Left(s.Percent(50)), s.Top(dip11_5),
 								s.Width(s.Percent(100)), s.Height(1),
 								s.Background(lineColor),
 							)
@@ -101,7 +101,7 @@ func Steps(current *ui.Signal[int], items []Step, opts ...StepsOption) ui.Elemen
 						}
 						ui.Box().Style(
 							s.Position(s.Absolute),
-							s.Left(s.Percent(50)), s.Top(8),
+							s.Left(s.Percent(50)), s.Top(dip8),
 							s.TranslatePercent(-50, 0),
 							s.Width(dip8), s.Height(dip8), s.Radius(dip4),
 							s.Background(dotColor),
@@ -134,7 +134,7 @@ func Steps(current *ui.Signal[int], items []Step, opts ...StepsOption) ui.Elemen
 							ui.Text(items[idx].Description).Style(
 								s.TextColor(tok.Weak),
 								s.FontSize(tok.FontSize4),
-								s.MarginTop(4),
+								s.MarginTop(dip4),
 								s.TextAlign(s.Center),
 							)
 						}
@@ -199,7 +199,7 @@ func stepsVertical(current *ui.Signal[int], items []Step, tok *MobileToken) ui.E
 							}
 							ui.Box().Style(
 								s.Position(s.Absolute),
-								s.Left(12), s.Top(9.75),
+								s.Left(dip12), s.Top(dip9_75),
 								s.Width(1), s.Height(s.Percent(100)),
 								s.Background(lineColor),
 							)
@@ -213,7 +213,7 @@ func stepsVertical(current *ui.Signal[int], items []Step, tok *MobileToken) ui.E
 						}
 						ui.Box().Style(
 							s.Position(s.Absolute),
-							s.Left(12), s.Top(5.75),
+							s.Left(dip12), s.Top(dip5_75),
 							s.TranslatePercent(-50, 0),
 							s.Width(dip8), s.Height(dip8), s.Radius(dip4),
 							s.Background(dotColor),
@@ -224,7 +224,7 @@ func stepsVertical(current *ui.Signal[int], items []Step, tok *MobileToken) ui.E
 						s.AlignSelf(s.Stretch),
 					)
 					if idx < len(items)-1 {
-						content.Style(s.PaddingBottom(24))
+						content.Style(s.PaddingBottom(dip24))
 					}
 					content.Children(func() {
 						titleColor := tok.Text
@@ -245,7 +245,7 @@ func stepsVertical(current *ui.Signal[int], items []Step, tok *MobileToken) ui.E
 							ui.Text(items[idx].Description).Style(
 								s.TextColor(tok.Weak),
 								s.FontSize(tok.FontSize4),
-								s.PaddingTop(4),
+								s.PaddingTop(dip4),
 							)
 						}
 					})

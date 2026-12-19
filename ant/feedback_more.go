@@ -535,7 +535,7 @@ func FloatButton(opts ...FloatButtonOption) ui.Element {
 					attrs = append(attrs, style.Width(t.Space(10))) // antd square + description：宽 40，图标在上、文字在下
 				}
 			} else {
-				attrs = append(attrs, style.Radius(internal.ControlHeight(t, Large)/2))
+				attrs = append(attrs, style.Radius(internal.CircleRadius(internal.ControlHeight(t, Large))))
 			}
 			if !cfg.disabled {
 				attrs = append(attrs,
@@ -731,9 +731,9 @@ func BorderBeam(content func()) ui.Element {
 	t := ui.Untrack(c.Theme)
 	// MyGo 1.0 的边框渐变是样式属性 ui.BorderGradient(ui.ConicGradient{…})。
 	box := ui.Box().Style(
-		style.Padding(t.Space(1)/2),
+		style.Padding(internal.HalfLineWidth),
 		style.Radius(t.Radius),
-		style.BorderWidth(t.Space(1)/2),
+		style.BorderWidth(internal.HalfLineWidth),
 		style.BorderColor(style.Palette.Accent),
 		ui.BorderGradient(ui.ConicGradient{Stops: []ui.GradientStop{
 			{At: 0, Color: style.Palette.Accent},

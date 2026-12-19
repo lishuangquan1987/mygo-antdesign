@@ -46,7 +46,7 @@ func tagPal(t *ui.Theme, col tagColor) tagPalette {
 		// antd magenta 官方色板（generate("#EB2F96")）：此前用「预设紫 + 危险色」
 		// 混出的品红调近似，现在与 cyan / gold 一样走 palette.go 的官方色板。
 		m := PresetColor(t, PresetMagenta)
-		return tagPalette{BgColor(t, m), m, BorderColor(t, m)}
+		return tagPalette{BgColor(t, m), ActiveColor(t, m), BorderColor(t, m)}
 	case tagColorCyan:
 		// antd 预设色标签 = 色板 1 底 / 3 描边 / 7 文字（genPresetColor.js）；
 		// cyan 走 palette.go 的官方色板（此前用 Success 混 Accent 近似，偏灰偏淡）。
@@ -214,7 +214,7 @@ func Badge(count int, fn func(), opts ...BadgeOption) ui.Element {
 	var bw, bh float32
 	if count > 0 {
 		text = strconv.Itoa(count)
-		if count > cfg.overflow {
+		if count > cfg.overflow && cfg.overflow > 0 {
 			text = strconv.Itoa(cfg.overflow) + "+"
 		}
 		if cfg.color != nil {
@@ -414,7 +414,13 @@ func avatarBuild(name string, img *ui.Bitmap, cfg *avatarConfig) ui.Element {
 		}
 		initial := name
 		if r := []rune(name); len(r) > 0 {
-			initial = string(r[0])
+			// antd Avatar 对中文名取最后一个字符（「李双全」→「全」），
+			// 非中文取首字母。
+			if isCJK(r[0]) {
+				initial = string(r[len(r)-1])
+			} else {
+				initial = string(r[0])
+			}
 		}
 		ui.Text(initial).Style(style.TextColor(style.Palette.AccentText), style.FontSize(font))
 	})
@@ -529,3 +535,9 @@ func CardExtra(fn func()) CardOption { return func(c *cardConfig) { c.extra = fn
 
 // CardActions 底部操作区。
 func CardActions(fn func()) CardOption { return func(c *cardConfig) { c.actions = fn } }
+
+// isCJK 判断 rune 是否为 CJK 统一表意文字（含扩展 A；与 antd Avatar 的
+// 中文字符判断同口径），Avatar 对中文名取末字回退。
+func isCJK(r rune) bool {
+	return (r >= 0x4E00 && r <= 0x9FFF) || (r >= 0x3400 && r <= 0x4DBF)
+}

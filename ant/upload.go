@@ -267,8 +267,13 @@ func trimName(name string, max int) string {
 	return string(r[:max-1]) + "…"
 }
 
-// openDialog 打开系统文件选择对话框并合并结果。
+// openDialog 打开系统文件选择对话框并合并结果。已达 UploadMaxCount 上限时
+// 直接返回（非 picture-card 模式的点击入口也受门控，与 picture-card 的
+// 隐藏「+」格行为一致）。
 func openDialog(cfg *uploadConfig, files *ui.Signal[[]UploadFile]) {
+	if cfg.maxCount > 0 && len(files.Peek()) >= cfg.maxCount {
+		return
+	}
 	var paths []string
 	if cfg.picker != nil {
 		paths = cfg.picker()

@@ -113,7 +113,7 @@ func Collapse(active *ui.Signal[int], items []CollapseItem, opts ...CollapseOpti
 						// 箭头：19px Light 色，展开旋转 180°（0.3s 过渡）。
 						arrow := ui.Box().Style(
 							s.Shrink(0),
-							s.MarginStart(4),
+							s.MarginStart(dip4),
 							s.Width(dip19), s.Height(dip19),
 							s.Align(s.Center), s.Justify(s.Center),
 							s.Pose(func() s.Transform {

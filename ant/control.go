@@ -69,7 +69,6 @@ type controlConfig struct {
 	decStep      string
 
 	// —— 输入类专用 ——
-	password  bool
 	readonly  bool
 	maxLen    int
 	rows      int
@@ -267,20 +266,9 @@ func OnChange(fn func()) ControlOption { return func(c *controlConfig) { c.onChg
 func Placeholder(s string) ControlOption { return func(c *controlConfig) { c.ph = s } }
 
 // AllowClear 显示清除按钮（antd allowClear），有值 / 有选中项时出现：
-//   - 输入类（TextInput / TextArea / NumberInput / 大文本缓冲输入）：有值即
-//     显示，不依赖悬停；
-//   - 选择类（Select / SelectMulti / SelectSearch / Combobox / Autocomplete /
-//     Cascader / TreeSelect）：指针悬停、控件持有键盘焦点，或设备不能悬停
-//     （手机 / 触屏）时显示，见 selectClearVisible。
+// 输入类与选择类均为「有值即显示」，不依赖悬停（触屏同样可达；v1 的悬停
+// 门控已在 v2 移除，对齐 antd genAllowClearStyle 无悬停门控的行为）。
 func AllowClear() ControlOption { return func(c *controlConfig) { c.allowClear = true } }
-
-// selectClearVisible 选择类清除按钮的显示条件。MyGo 1.0 没有每帧轮询的
-// Hovered()，控件的子元素也不能用样式按悬停切换显隐；v2 统一为「有值即
-// 显示清除按钮」，在触屏上同样可达（与 antd 的 @media(hover:none) 行为一致，
-// 桌面端比 antd 少一层悬停门控）。
-func selectClearVisible(trigger ui.Element) bool {
-	return true
-}
 
 // AriaLabel 无障碍标签（antd aria-label）：输入框与无文字控件（Switch 等）的朗读名。
 func AriaLabel(s string) ControlOption { return func(c *controlConfig) { c.label = s } }

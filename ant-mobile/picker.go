@@ -333,7 +333,7 @@ func datePickerWheels(value *ui.Signal[time.Time], fill bool) ui.Element {
 		y := minYear + clampInt(v[0], 0, len(years)-1)
 		m := clampInt(v[1], 0, 11) + 1
 		n := dayCount(y, m)
-		if v[2] > n-1 && v[2] != prev[2] || v[2] > n-1 {
+		if v[2] > n-1 {
 			syncing = true
 			di.Set(n - 1)
 			syncing = false

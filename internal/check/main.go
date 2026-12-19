@@ -65,13 +65,19 @@ var rawColorFns = map[string]bool{
 var allowedLiterals = map[string]bool{"•••": true, "…": true, "→": true, "•": true}
 
 // 间距方法与最小参数个数：Padding(v ...)、Size(w,h) 全查；
-// Gap 单参数方法由裸数字规则覆盖。
+// Gap 单参数方法由裸数字规则覆盖。方向性 / 定位方法同样拦截（此前缺失
+// 导致 s.PaddingTop(8) 等裸字面量绕过门禁）。
 var spacingMethods = map[string]bool{
 	"Padding": true, "PaddingX": true, "PaddingY": true,
 	"PaddingStart": true, "PaddingEnd": true,
+	"PaddingTop": true, "PaddingBottom": true, "PaddingLeft": true, "PaddingRight": true,
 	"Margin": true, "MarginX": true, "MarginY": true,
+	"MarginStart": true, "MarginEnd": true, "MarginTop": true, "MarginBottom": true,
+	"MarginLeft": true, "MarginRight": true,
 	"Gap": true, "GapX": true, "GapY": true,
-	"Size": true, "Width": true, "Height": true,
+	"Size": true, "Width": true, "Height": true, "MinWidth": true, "MinHeight": true,
+	"MaxWidth": true, "MaxHeight": true,
+	"Top": true, "Bottom": true, "Left": true, "Right": true,
 	"Radius": true,
 }
 
@@ -80,24 +86,62 @@ var spacingMethods = map[string]bool{
 // 饱和为半圆）。其余非零字面量仍按裸间距拦截。
 var radiusBaseline = map[string]bool{"0": true, "0.0": true, "100": true, "1000": true}
 
-// 间距的合法取值调用前缀：t.Space / t.Rem / internal.* / 内部变量均放行，
-// 只拦截「方法后直接跟非零数字字面量」这一类明显违规。0 豁免——
+// circularRadiusArgs Radius 的圆形派生豁免：Radius(高度/2) 是「圆形 = 尺寸
+// 一半」的几何派生（Slider 手柄、FloatButton、进度弧），变量除以 2 不是裸间距。
+// 通过放行「变量（无调用）/ 2」形态实现（见 spacingLiteral 的二元分支）。
+
+// spacingLiteral 取参数中的数字字面量（含负号与 t.Space(n)+4 这类二元
+// 表达式里的裸操作数——只拦字面量本身，t.Space / 变量调用放行）。
+func spacingLiteral(arg ast.Expr) *ast.BasicLit {
+	switch a := arg.(type) {
+	case *ast.BasicLit:
+		if a.Kind == token.FLOAT || a.Kind == token.INT {
+			return a
+		}
+	case *ast.UnaryExpr: // 负数字面量
+		if l, ok := a.X.(*ast.BasicLit); ok && (l.Kind == token.FLOAT || l.Kind == token.INT) {
+			return l
+		}
+	case *ast.BinaryExpr:
+		lx, ly := spacingLiteral(a.X), spacingLiteral(a.Y)
+		xCall, yCall := hasCall(a.X), hasCall(a.Y)
+		// 拦两类：调用与裸字面量混合（t.Space(2)+4——裸 4 绕过主题度量）、
+		// 两侧全字面量的裸算术（2+4）。纯变量派生（h/2、thumb/2）放行，
+		// 它们是构建期算出的尺寸，不是裸字面量。
+		if lx != nil && yCall {
+			return lx
+		}
+		if ly != nil && xCall {
+			return ly
+		}
+		if lx != nil && ly != nil {
+			return lx
+		}
+	}
+	return nil
+}
+
+// hasCall 判断表达式内是否含函数调用（t.Space / internal.Rem 等合法度量）。
+func hasCall(e ast.Expr) bool {
+	found := false
+	ast.Inspect(e, func(n ast.Node) bool {
+		if _, ok := n.(*ast.CallExpr); ok {
+			found = true
+			return false
+		}
+		return true
+	})
+	return found
+}
+
+// isRawSpacing 判断「方法后直接跟非零数字字面量」这一类明显违规。0 豁免——
 // Padding(0, …) 的 0 是「无边距」语义，与 1px 描边同属视觉基准例外。
 func isRawSpacing(call *ast.CallExpr) bool {
 	sel, _ := call.Fun.(*ast.SelectorExpr)
 	isRadius := sel != nil && sel.Sel.Name == "Radius"
 	for _, arg := range call.Args {
-		var lit *ast.BasicLit
-		switch a := arg.(type) {
-		case *ast.BasicLit:
-			lit = a
-		case *ast.UnaryExpr: // 负数字面量
-			if l, ok := a.X.(*ast.BasicLit); ok {
-				lit = l
-			}
-		}
-		if lit != nil && (lit.Kind == token.FLOAT || lit.Kind == token.INT) {
-			if lit.Value == "0" || lit.Value == "0.0" || lit.Value == "0." {
+		if lit := spacingLiteral(arg); lit != nil {
+			if lit.Value == "0" || lit.Value == "0.0" {
 				continue // 0 = 无边距 / 无圆角，豁免
 			}
 			if isRadius && radiusBaseline[lit.Value] {
@@ -186,7 +230,7 @@ func checkFile(path string) []string {
 	// 非 ASCII 字符串字面量：扫描全文件（含包级 var/const），文案必须走 Locale。
 	ast.Inspect(f, func(n ast.Node) bool {
 		lit, ok := n.(*ast.BasicLit)
-		if !ok || lit.Kind != token.STRING {
+		if !ok || (lit.Kind != token.STRING && lit.Kind != token.CHAR) {
 			return true
 		}
 		s, err := strconv.Unquote(lit.Value)
@@ -250,7 +294,12 @@ func fileNameOK(r rune) bool {
 	return strings.ContainsRune("!#$%&()+,-.=@[]^_{}~ ", r)
 }
 
-var badWindowsNames = []string{"CON", "PRN", "AUX", "NUL", "COM1", "COM2", "COM3", "LPT1", "LPT2", "LPT3"}
+// badWindowsNames Windows 保留设备名（COM/LPT 补全到 9）。
+var badWindowsNames = []string{
+	"CON", "PRN", "AUX", "NUL",
+	"COM1", "COM2", "COM3", "COM4", "COM5", "COM6", "COM7", "COM8", "COM9",
+	"LPT1", "LPT2", "LPT3", "LPT4", "LPT5", "LPT6", "LPT7", "LPT8", "LPT9",
+}
 
 // skipDirs 本地可再生缓存目录，不属于仓库内容（均被 .gitignore 忽略），
 // 不参与模块路径检查：.mygopreview 是 MyGo 预览缓存，其生成的页面文件名

@@ -555,7 +555,7 @@ func TestFloatingPanelDrag(t *testing.T) {
 	view := func() {
 		FloatingPanel(anchor, func() {
 			ui.Text("面板内容")
-		}, FloatingPanelAnchers([]float32{0.3, 0.6}),
+		}, FloatingPanelAnchors([]float32{0.3, 0.6}),
 			FloatingPanelOnAnchor(func(i int) { onAnchor = i }))
 	}
 	tt := ui.NewTester(view, 390, 500)

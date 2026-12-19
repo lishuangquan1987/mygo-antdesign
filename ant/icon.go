@@ -52,7 +52,9 @@ func Icon(svgData string, opts ...IconOption) ui.Element {
 	}
 	svg, ok := parseSVG(svgData)
 	if !ok {
-		return ui.Text("?").Style(style.FontSize(10))
+		// 解析失败占位：12px 是仓库最小可读字号（internal/check minFont
+		// 依据——DirectWrite 下更小字号笔画发虚），不用 10px。
+		return ui.Text("?").Style(style.FontSize(12))
 	}
 	attrs := []style.Attr{style.Width(size), style.Height(size)}
 	if cfg.color != nil {

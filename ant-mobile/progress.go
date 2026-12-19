@@ -58,7 +58,7 @@ func Empty(opts ...EmptyOption) ui.Element {
 			ui.Text(cfg.description).Style(
 				s.TextColor(tok.Light),
 				s.FontSize(tok.FontSize6),
-				s.MarginTop(8),
+				s.MarginTop(dip8),
 			)
 		}
 	})

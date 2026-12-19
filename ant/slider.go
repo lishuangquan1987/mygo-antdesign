@@ -24,10 +24,9 @@ import (
 func Slider(value *ui.Signal[float64], opts ...ControlOption) ui.Element {
 	cfg := &controlConfig{}
 	applyOptions(cfg, opts)
-	lo, hi := cfg.lo, cfg.hi
-	if !cfg.numRange {
-		lo, hi = 0, 100
-	}
+	// 默认区间 0–100 与 RangeSlider 共用 numberBounds（单一真源）；step 为 0
+	// 表示连续取值（不吸附步长网格），由 antSlider 区分。
+	lo, hi, _ := cfg.numberBounds()
 	build := func() ui.Element { return antSlider(value, lo, hi, cfg) }
 	if len(cfg.marks) == 0 {
 		return build()

@@ -119,8 +119,14 @@ func Compare(want, got []byte, opt Options) (Report, error) {
 	// 用该图自己的角落底色补齐（自动高度画布多出的部分就是背景）。
 	w, h := maxInt(aw, bw), maxInt(ah, bh)
 	pixelAt := func(img *image.NRGBA, x, y int) (r, g, bl int) {
+		if len(img.Pix) < 4 {
+			// 空图（如损坏的 PNG）无角落色可回退：返回零色，避免越界 panic。
+			return 0, 0, 0
+		}
 		iw, ih := img.Bounds().Dx(), img.Bounds().Dy()
 		if x >= iw || y >= ih {
+			// 高度差容差：超出较短一方的区域用该图自己的角落底色补齐
+			//（自动高度画布多出的部分就是背景）。
 			return int(img.Pix[0]), int(img.Pix[1]), int(img.Pix[2])
 		}
 		i := y*img.Stride + x*4

@@ -81,11 +81,11 @@ func NavBar(title string, opts ...NavBarOption) ui.Element {
 					back := ui.Row().Style(
 						s.Align(s.Center),
 						s.Padding(dip6, 0),
-						s.MarginEnd(16),
+						s.MarginEnd(dip16),
 						s.Shrink(0),
 					)
 					back.Children(func() {
-						arrow := ui.Box().Style(s.Width(dip24), s.Height(dip24), s.MarginEnd(4), s.Align(s.Center), s.Justify(s.Center))
+						arrow := ui.Box().Style(s.Width(dip24), s.Height(dip24), s.MarginEnd(dip4), s.Align(s.Center), s.Justify(s.Center))
 						arrow.Children(func() {
 							Icon(IconLeftOutline, IconColor(tok.Text), IconSizeDIP(24))
 						})

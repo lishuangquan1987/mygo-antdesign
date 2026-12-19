@@ -54,7 +54,9 @@ func ButtonDisabled(b bool) ButtonOption { return func(c *controlConfig) { c.dis
 func ButtonLoading(b bool) ButtonOption { return func(c *controlConfig) { c.loading = b } }
 
 // ButtonLoadingText 加载中的替换文字（与加载圈并排）。
-func ButtonLoadingText(text string) ButtonOption { return func(c *controlConfig) { c.ph = text } }
+func ButtonLoadingText(text string) ButtonOption {
+	return func(c *controlConfig) { c.loadingText = text }
+}
 
 // ButtonOnClick 点击回调；loading / disabled 时拦截。
 func ButtonOnClick(fn func()) ButtonOption { return func(c *controlConfig) { c.onClk = fn } }
@@ -177,8 +179,8 @@ func Button(label string, opts ...ButtonOption) ui.Element {
 				loader.Children(func() {
 					dotLoading(textCol, font)
 				})
-				if cfg.ph != "" {
-					ui.Text(cfg.ph).Style(s.TextColor(textCol), s.FontSize(font), s.SingleLine(true))
+				if cfg.loadingText != "" {
+					ui.Text(cfg.loadingText).Style(s.TextColor(textCol), s.FontSize(font), s.SingleLine(true))
 				}
 			})
 			return

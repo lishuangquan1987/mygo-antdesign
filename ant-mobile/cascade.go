@@ -300,7 +300,7 @@ func cascaderViewWith(st *cascadeState, cfg *cascadeConfig, height float32) ui.E
 							ui.Text(title).Style(
 								s.FontSize(tok.FontSize6),
 								s.SingleLine(true),
-								s.MaxWidth(84),
+								s.MaxWidth(dip84),
 								s.Dynamic(func() s.Attr {
 									if activeTab.Get() == depth {
 										return s.TextColor(tok.Primary)
@@ -629,8 +629,8 @@ type panelConfig struct {
 	inertiaFactor float32 // 松手惯性系数（antd-mobile 默认 50）
 }
 
-// FloatingPanelAnchers 锚点（窗口高度比例，如 0.3/0.6）。
-func FloatingPanelAnchers(a []float32) FloatingPanelOption {
+// FloatingPanelAnchors 锚点（窗口高度比例，如 0.3/0.6）。
+func FloatingPanelAnchors(a []float32) FloatingPanelOption {
 	return func(c *panelConfig) { c.anchors = a }
 }
 
@@ -650,7 +650,7 @@ func FloatingPanelInertiaFactor(f float32) FloatingPanelOption {
 //
 //	anchor := ui.NewSignal(0)
 //	antmobile.FloatingPanel(anchor, func() { /* 内容 */ },
-//	    antmobile.FloatingPanelAnchers([]float32{0.3, 0.6}))
+//	    antmobile.FloatingPanelAnchors([]float32{0.3, 0.6}))
 func FloatingPanel(anchor *ui.Signal[int], content func(), opts ...FloatingPanelOption) ui.Element {
 	if anchor == nil {
 		panic("antmobile.FloatingPanel: anchor signal must not be nil")

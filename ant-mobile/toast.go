@@ -125,7 +125,7 @@ func installToastViewport() {
 			s.Position(s.Relative),
 			s.Background(bg),
 			s.Radius(dip8),
-			s.MaxWidth(204),
+			s.MaxWidth(dip204),
 			s.Shrink(0),
 			s.Overflow(s.Clip),
 		}
@@ -134,7 +134,7 @@ func installToastViewport() {
 				s.Direction(s.Vertical),
 				s.Align(s.Center),
 				s.Padding(dip35, dip12),
-				s.MinWidth(150),
+				s.MinWidth(dip150),
 			)
 		} else {
 			attrs = append(attrs, s.Padding(dip12), s.MinWidth(0))
@@ -154,17 +154,17 @@ func installToastViewport() {
 		root.Children(func() {
 			switch kind {
 			case ToastSuccess:
-				iconBox := ui.Box().Style(s.MarginBottom(8), s.Align(s.Center), s.Justify(s.Center))
+				iconBox := ui.Box().Style(s.MarginBottom(dip8), s.Align(s.Center), s.Justify(s.Center))
 				iconBox.Children(func() {
 					Icon(IconCheckOutline, IconColor(fg), IconSizeDIP(36))
 				})
 			case ToastFail:
-				iconBox := ui.Box().Style(s.MarginBottom(8), s.Align(s.Center), s.Justify(s.Center))
+				iconBox := ui.Box().Style(s.MarginBottom(dip8), s.Align(s.Center), s.Justify(s.Center))
 				iconBox.Children(func() {
 					Icon(IconCloseOutline, IconColor(fg), IconSizeDIP(36))
 				})
 			case ToastLoading:
-				loadBox := ui.Box().Style(s.MarginBottom(8), s.Align(s.Center), s.Justify(s.Center))
+				loadBox := ui.Box().Style(s.MarginBottom(dip8), s.Align(s.Center), s.Justify(s.Center))
 				loadBox.Children(func() {
 					SpinLoading(LoadingColor(fg), LoadingSizeDIP(48))
 				})

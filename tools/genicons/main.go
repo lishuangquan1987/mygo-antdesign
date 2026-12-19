@@ -18,8 +18,14 @@ import (
 	"strings"
 )
 
-// hexFill 匹配子元素上的硬编码填充色（根元素的 fill="currentColor" 不受影响）。
+// hexFill 匹配硬编码填充色。根元素先替换为 fill="currentColor"（见下），
+// 随后本正则把残留的 fill="#xxx"（子元素硬编码色）剥掉——根元素此时已无
+// 裸色 fill，不会被误剥。
 var hexFill = regexp.MustCompile(` fill="#[0-9a-fA-F]+"`)
+
+// svgOpen 定位首个 <svg 根元素开标签（兼容 "<svg " 与 "<svg\n"——此前只匹配
+// 后跟空格的形态，换行分隔属性时静默失败、图标不随主题色）。
+var svgOpen = regexp.MustCompile(`<svg\b`)
 
 func main() {
 	if len(os.Args) != 3 {
@@ -45,10 +51,11 @@ func main() {
 			continue
 		}
 		svg := strings.TrimSpace(string(data))
-		// 根元素加 fill="currentColor"，让图标随 ui 文本色变化。
-		svg = strings.Replace(svg, "<svg ", "<svg fill=\"currentColor\" ", 1)
-		// 子元素上的硬编码填充色会让图标脱离主题色，一律剥离。
+		// 根元素加 fill="currentColor"，让图标随 ui 文本色变化；若根元素
+		// 自带 fill="#xxx"，先剥掉（否则 hexFill 之后根元素无 fill，图标
+		// 不随主题色）。ReplaceAllString 限 1 次只处理首个（根元素）开标签。
 		svg = hexFill.ReplaceAllString(svg, "")
+		svg = svgOpen.ReplaceAllString(svg, `<svg fill="currentColor"`)
 		svg = strings.ReplaceAll(svg, "\n", "")
 		name := pascal(strings.TrimSuffix(e.Name(), ".svg"))
 		if name == "" || seen[name] {

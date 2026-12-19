@@ -100,7 +100,7 @@ func ErrorBlock(status ErrorBlockStatus, opts ...ErrorBlockOption) ui.Element {
 		})
 		descBox := ui.Column().Style(
 			s.AlignSelf(s.Stretch),
-			s.MarginTop(12),
+			s.MarginTop(dip12),
 		)
 		descBox.Children(func() {
 			if cfg.title != "" {
@@ -118,7 +118,7 @@ func ErrorBlock(status ErrorBlockStatus, opts ...ErrorBlockOption) ui.Element {
 					s.TextColor(tok.Weak),
 					s.FontSize(tok.FontSize4),
 					s.LineHeight(1.4),
-					s.MarginTop(8),
+					s.MarginTop(dip8),
 					s.AlignSelf(s.Stretch),
 					s.TextAlign(s.Center),
 				)
@@ -128,7 +128,7 @@ func ErrorBlock(status ErrorBlockStatus, opts ...ErrorBlockOption) ui.Element {
 			btnRow := ui.Row().Style(
 				s.AlignSelf(s.Stretch),
 				s.Justify(s.Center),
-				s.MarginTop(12),
+				s.MarginTop(dip12),
 			)
 			btnRow.Children(func() {
 				Button(cfg.buttonText, ButtonColor(ColorPrimary), ButtonFill(FillOutline), ButtonSize(SizeSmall), ButtonOnClick(cfg.onClick))
@@ -161,6 +161,7 @@ type ResultOption func(*resultConfig)
 type resultConfig struct {
 	icon        string
 	color       s.Color
+	statusColor statusResolver // ResultStatus 延迟取主题色；优先于 color
 	description string
 	buttons     func()
 }
@@ -202,6 +203,9 @@ func Result(title string, opts ...ResultOption) ui.Element {
 	)
 	col.Children(func() {
 		color := cfg.color
+		if cfg.statusColor != nil && cfg.color == (s.Color{}) {
+			color = cfg.statusColor(tok)
+		}
 		icon := cfg.icon
 		if icon == "" {
 			icon = IconCheckCircleFill
@@ -212,7 +216,7 @@ func Result(title string, opts ...ResultOption) ui.Element {
 		iconBox := ui.Box().Style(
 			s.Width(dip64), s.Height(dip64),
 			s.Padding(dip6),
-			s.MarginBottom(20),
+			s.MarginBottom(dip20),
 			s.Align(s.Center), s.Justify(s.Center),
 			s.Shrink(0),
 		)
@@ -231,7 +235,7 @@ func Result(title string, opts ...ResultOption) ui.Element {
 				s.TextColor(tok.Weak),
 				s.FontSize(tok.FontSizeMain),
 				s.LineHeight(1.4),
-				s.MarginTop(8),
+				s.MarginTop(dip8),
 				s.AlignSelf(s.Stretch),
 				s.TextAlign(s.Center),
 			)
@@ -247,18 +251,27 @@ func Result(title string, opts ...ResultOption) ui.Element {
 func ResultStatus(st ErrorBlockStatus) ResultOption {
 	switch st {
 	case ErrorBlockDisconnected:
-		return func(c *resultConfig) { c.icon = IconCloseCircleFill; c.color = tokenDanger() }
+		// 颜色在 Result 构建期经 tokenOf 取当前主题（ResultStatus 本身
+		// 不持有构建上下文），避免暗色 / 定制主题下仍是亮色预设值。
+		return func(c *resultConfig) { c.icon = IconCloseCircleFill; c.statusColor = semanticDanger }
 	case ErrorBlockBusy:
-		return func(c *resultConfig) { c.icon = IconClockCircleFill; c.color = tokenSuccess() }
+		return func(c *resultConfig) { c.icon = IconClockCircleFill; c.statusColor = semanticSuccess }
 	case ErrorBlockEmpty:
-		return func(c *resultConfig) { c.icon = IconInformationCircleFill; c.color = tokenPrimary() }
+		return func(c *resultConfig) { c.icon = IconInformationCircleFill; c.statusColor = semanticPrimary }
 	}
-	return func(c *resultConfig) { c.icon = IconCheckCircleFill; c.color = tokenPrimary() }
+	return func(c *resultConfig) { c.icon = IconCheckCircleFill; c.statusColor = semanticPrimary }
 }
 
-// tokenXxx 语义色便捷取值（fallback 兜底）。
+// statusResolver 从当前主题解析语义色（延迟到构建期求值）。
+type statusResolver func(tok *MobileToken) s.Color
+
+func semanticDanger(tok *MobileToken) s.Color  { return tok.Danger }
+func semanticSuccess(tok *MobileToken) s.Color { return tok.Success }
+func semanticPrimary(tok *MobileToken) s.Color { return tok.Primary }
+
+// tokenXxx 语义色便捷取值（fallback 兜底；仅测试与无主题上下文场景使用。
+// 控件内取语义色请走 statusResolver / tokenOf——这些函数不随主题切换）。
 func tokenDanger() s.Color  { return fallbackToken.Danger }
-func tokenSuccess() s.Color { return fallbackToken.Success }
 func tokenPrimary() s.Color { return fallbackToken.Primary }
 
 // ResultPage 整页结果布局（SafeArea + 居中 + 底部留白）。

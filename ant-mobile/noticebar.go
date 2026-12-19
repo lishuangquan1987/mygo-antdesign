@@ -78,7 +78,7 @@ func NoticeBar(content string, opts ...NoticeBarOption) ui.Element {
 		fg = cfg.color
 	}
 
-	hidden := ui.NewSignal(true)
+	visible := ui.NewSignal(true) // true = 显示（此前误名 hidden，语义相反）
 	var stopMarquee func()
 	ui.OnCleanup(func() {
 		if stopMarquee != nil {
@@ -87,7 +87,7 @@ func NoticeBar(content string, opts ...NoticeBarOption) ui.Element {
 	})
 	root := ui.Box().Style(s.AlignSelf(s.Stretch))
 	root.Children(func() {
-		ui.Show(hidden, func() {
+		ui.Show(visible, func() {
 			bar := ui.Row().Style(
 				s.AlignSelf(s.Stretch),
 				s.Align(s.Center),
@@ -193,7 +193,7 @@ func NoticeBar(content string, opts ...NoticeBarOption) ui.Element {
 					right.Children(func() {
 						closeBtn := ui.ButtonBase().Style(
 							s.Width(dip24), s.Height(dip24),
-							s.MarginEnd(-3),
+							s.MarginEnd(-dip3),
 							s.Background(s.Transparent),
 							s.Align(s.Center), s.Justify(s.Center),
 						)
@@ -202,7 +202,7 @@ func NoticeBar(content string, opts ...NoticeBarOption) ui.Element {
 							Icon(IconCloseOutline, IconColor(fg), IconSizeDIP(tok.FontSize10))
 						})
 						closeBtn.OnClick(func() {
-							hidden.Set(false)
+							visible.Set(false)
 							if cfg.onClose != nil {
 								cfg.onClose()
 							} else if cfg.onClick != nil {

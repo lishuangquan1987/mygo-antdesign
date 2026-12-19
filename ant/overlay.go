@@ -95,12 +95,12 @@ func Tooltip(text string, anchor func(), opts ...TooltipOption) ui.Element {
 type PopconfirmOption func(*popconfirmConfig)
 
 type popconfirmConfig struct {
-	message   string
-	onConfirm func()
-	danger    bool
-	title     string
-	okText    string
-	canText   string
+	message    string
+	onConfirm  func()
+	danger     bool
+	title      string
+	okText     string
+	cancelText string
 }
 
 // PopconfirmOnConfirm 确认回调（antd onConfirm）。
@@ -126,7 +126,7 @@ func PopconfirmOkText(s string) PopconfirmOption {
 
 // PopconfirmCancelText 取消按钮文字（默认「取消」）。
 func PopconfirmCancelText(s string) PopconfirmOption {
-	return func(c *popconfirmConfig) { c.canText = s }
+	return func(c *popconfirmConfig) { c.cancelText = s }
 }
 
 // Popconfirm 气泡确认（antd Popconfirm）：点击触发器弹出确认气泡，
@@ -142,10 +142,14 @@ func PopconfirmCancelText(s string) PopconfirmOption {
 //
 // 气泡的开关由内部 *ui.Signal[bool] 持有：点击触发器开合，点击外部或按 Esc
 // 由 MyGo 1.0 的 PopoverBase 关闭。
+//
+// 重要：触发器闭包里不要给触发器挂真实动作的 OnClick（如直接执行删除）——
+// 内部不覆盖 OnClick，同一手势会「弹出确认气泡 + 执行 OnClick」同时发生，
+// 确认流形同虚设。动作只放 PopconfirmOnConfirm，由气泡确认后调用。
 func Popconfirm(message string, trigger func() ui.Element,
 	opts ...PopconfirmOption) ui.Element {
 	c := ui.Current()
-	cfg := &popconfirmConfig{message: message, okText: loc().Ok, canText: loc().Cancel}
+	cfg := &popconfirmConfig{message: message, okText: loc().Ok, cancelText: loc().Cancel}
 	for _, o := range opts {
 		if o != nil {
 			o(cfg)
@@ -203,7 +207,7 @@ func Popconfirm(message string, trigger func() ui.Element,
 			ui.Text(cfg.message).Style(style.TextColor(internal.TextTertiary(t)), style.FontSize(t.FontSize))
 			row := ui.Row().Style(style.Gap(t.Space(2)), style.Justify(style.End))
 			row.Children(func() {
-				Button(cfg.canText, Size(Small), OnClick(func() {
+				Button(cfg.cancelText, Size(Small), OnClick(func() {
 					open.Set(false)
 				}))
 				// antd okType 默认 primary；danger 由 PopconfirmDanger 显式开启。

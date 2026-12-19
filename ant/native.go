@@ -365,7 +365,8 @@ func AccordionItem(title string, fn func(), opts ...CollapsibleOption) ui.Elemen
 		return Collapsible(title, fn, opts...)
 	}
 	if frame.n > 0 {
-		line := ui.Box().Style(s.Width(s.Fill), s.Height(t.Space(1)/4), s.Background(s.Palette.Border))
+		// 1px 视觉基准（同 collapse.go / steps.go 的 internal.LineWidth 口径）。
+		line := ui.Box().Style(s.Width(s.Fill), s.Height(internal.LineWidth), s.Background(s.Palette.Border))
 		line.Children(func() {})
 	}
 	open := cfg.open

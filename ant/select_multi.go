@@ -35,7 +35,7 @@ func SelectMulti(selected *ui.Signal[[]string], options []string, opts ...Contro
 		trigger.OnHover(func(in bool) { hover.Set(in) })
 	}
 	trigger.Style(
-		s.MinHeight(internal.ControlHeight(t, size)-2), // 不含描边：单选 Select 的 Height 含描边，总高两者一致
+		s.MinHeight(internal.ControlHeight(t, size)-2*internal.LineWidth), // 不含描边：单选 Select 的 Height 含描边，总高两者一致
 		s.Padding(t.Space(1), t.Space(2)),
 		s.Radius(t.Radius), s.BorderWidth(1),
 		s.Align(s.Center), s.Justify(s.Start), s.Gap(t.Space(1)),
@@ -138,7 +138,7 @@ func SelectMulti(selected *ui.Signal[[]string], options []string, opts ...Contro
 		})
 		if cfg.allowClear {
 			ui.Show(func() bool {
-				return len(selected.Get()) > 0 && !cfg.disabled && selectClearVisible(trigger)
+				return len(selected.Get()) > 0 && !cfg.disabled
 			}, func() {
 				// 清除图标（antd allowClear）：有选中项即出现，替代下拉箭头。
 				x := ui.ButtonBase().Style(

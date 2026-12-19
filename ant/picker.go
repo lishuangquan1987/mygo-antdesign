@@ -11,9 +11,10 @@ import (
 
 // DateInput 日期选择框（antd DatePicker）。date 由调用方以信号持有（v2）：
 // 选项复用 ControlOption（Size / Disabled / OnChange / AriaLabel / Invalid 与
-// Warning 生效；Loading / Placeholder / AllowClear / InputReadOnly / OnSubmit
-// 对原生自绘的日期框暂不生效——原生弹层不受 ReadOnly 拦截、Enter 不产生
-// Submitted，占位文字由原生按日期格式绘制）：
+// Warning 生效；Loading / Placeholder / AllowClear / OnSubmit 不生效）。
+// InputReadOnly 半生效：原生外框进入只读（键盘不可改值），但点击仍会弹出的
+// 原生选择层不受 ReadOnly 拦截（Enter 不产生 Submitted，占位文字由原生按
+// 日期格式绘制）：
 //
 //	birthday := ui.NewSignal(time.Time{})
 //	ant.DateInput(birthday, ant.OnChange(app.validate))

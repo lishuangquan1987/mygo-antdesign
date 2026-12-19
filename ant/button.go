@@ -137,9 +137,9 @@ func ButtonIconPlacement(p ButtonIconPlacementKind) ControlOption {
 func ButtonAutoInsertSpace(b bool) ControlOption { return func(c *controlConfig) { c.insertSp = b } }
 
 // OnClick 点击回调，目前仅 Button 与 Link 读取（其余收 ControlOption 的控件
-// 暂不支持，见 option_matrix_test.go）。MyGo v0.11.1 已提供 Element.OnClick；
-// 本实现沿用 v0.10.0 时代引入的上升沿方案（ui.Local 记录上一帧状态），
-// 语义对齐 React 的 onClick：一次点击只触发一次，行为与原生等价。
+// 暂不支持，见 option_matrix_test.go）。直接绑定 MyGo 的 Element.OnClick，
+// 语义对齐 React 的 onClick：一次点击只触发一次；loading / disabled 时由
+// 守卫拦截。
 func OnClick(fn func()) ControlOption { return func(c *controlConfig) { c.onClick = fn } }
 
 // rxTwoCNChar 与 antd 一致：恰好两个 CJK 统一表意文字。
@@ -228,14 +228,18 @@ func Button(label string, opts ...ControlOption) ui.Element {
 		attrs = append(attrs, style.Radius(h/2))
 	}
 	if !guard {
-		// 交互态交给 MyGo 的样式状态，不再每帧轮询 Hovered()/Pressed()。
+		// 交互态交给 MyGo 的样式状态（不再每帧轮询）：底色、描边与文字三态
+		// 接线——variant.go 已计算 FgHover / FgPressed，默认描边悬停变主色
+		// 文字、彩色 text/link 悬停文字变 hover 阶，与 antd 一致。
 		attrs = append(attrs,
 			style.Hover(style.Background(pal.BgHover), style.BorderColor(pal.BorderHover)),
 			style.Pressed(style.Background(pal.BgPressed), style.BorderColor(pal.BorderPressed)),
 		)
 	}
 	if cfg.loading {
-		// loading：整颗按钮 65% 不透明度（antd opacityLoading），点击被拦截。
+		// loading：整颗按钮 65% 不透明度（antd opacityLoading）且不可交互
+		// （antd loading 即 disabled：不可聚焦、键盘 Enter/Space 不触发、
+		// 朗读为禁用态），配色由 DimDisabled(false) 保持原样。
 		attrs = append(attrs, style.Opacity(0.65))
 	}
 	el := ui.ButtonBase().Style(attrs...)
@@ -259,8 +263,9 @@ func Button(label string, opts ...ControlOption) ui.Element {
 	})
 
 	// 禁用态由 antd 配色自行绘制：关闭 MyGo 的半透明置灰（DimDisabled），
-	// 只保留「不响应点击、不取焦点」。
-	el.Disabled(cfg.disabled).DimDisabled(false)
+	// 只保留「不响应点击、不取焦点」。loading 同为不可交互（antd loading
+	// 即 disabled）。
+	el.Disabled(cfg.disabled || cfg.loading).DimDisabled(false)
 	// AriaLabel：显式朗读名（antd aria-label），图标按钮尤其需要。
 	if cfg.label != "" {
 		el.Label(cfg.label)

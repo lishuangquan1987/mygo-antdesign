@@ -112,7 +112,7 @@ func TabBar(selected *ui.Signal[int], items []TabBarItem, opts ...TabBarOption) 
 							s.Dynamic(titleColor),
 							s.FontSize(tok.FontSize(2)),
 							s.LineHeight(1.5),
-							s.MarginTop(2),
+							s.MarginTop(dip2),
 							s.SingleLine(true),
 						)
 						return

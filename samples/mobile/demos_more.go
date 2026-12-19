@@ -378,7 +378,7 @@ func miscDemo() sample.WidgetDemo {
 					)
 					host.Children(func() {
 						antmobile.FloatingPanel(anchor, func() { ui.Text("面板内容") },
-							antmobile.FloatingPanelAnchers([]float32{0.3, 0.6}))
+							antmobile.FloatingPanelAnchors([]float32{0.3, 0.6}))
 					})
 				},
 				Page: "M-FloatingPanel",

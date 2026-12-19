@@ -165,7 +165,7 @@ func ActionSheet(open *ui.Signal[bool], actions []ActionSheetAction, opts ...Act
 						ui.Text(a.Description).Style(
 							s.TextColor(tok.Weak),
 							s.FontSize(font14),
-							s.PaddingTop(4),
+							s.PaddingTop(dip4),
 						)
 					}
 				})
@@ -179,7 +179,7 @@ func ActionSheet(open *ui.Signal[bool], actions []ActionSheetAction, opts ...Act
 				cancelWrap := ui.Column().Style(
 					s.AlignSelf(s.Stretch),
 					s.Background(tok.FillContent),
-					s.PaddingTop(8),
+					s.PaddingTop(dip8),
 				)
 				cancelWrap.Children(func() {
 					btn := ui.ButtonBase().Style(

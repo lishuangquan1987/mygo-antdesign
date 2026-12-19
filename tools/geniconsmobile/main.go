@@ -244,8 +244,8 @@ func render(src string) (string, bool) {
 	if len(parts) < 2 {
 		return "", false
 	}
-	props := formatProps(parts[1])
-	// 根元素：加 fill="currentColor"、剥 1em 尺寸。
+	// 根元素：加 fill="currentColor"、剥 1em 尺寸（objProps 解析一次复用，
+	// 此前 formatProps 的结果计算后被丢弃、再解析一遍）。
 	var attrs strings.Builder
 	attrs.WriteString(` fill="currentColor"`)
 	for _, kv := range objProps(parts[1]) {
@@ -253,7 +253,6 @@ func render(src string) (string, bool) {
 			fmt.Fprintf(&attrs, ` %s="%s"`, kv[0], kv[1])
 		}
 	}
-	_ = props
 	var body strings.Builder
 	for _, ch := range parts[2:] {
 		parseNode(ch, &body)

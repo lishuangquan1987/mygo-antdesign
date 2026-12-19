@@ -51,6 +51,13 @@ func FillSecondary(t *ui.Theme) s.Color { return t.Surface.Mix(Ink(t), fillAlpha
 // 也不写作裸字面量（样式铁律要求间距 / 尺寸经主题或 internal 取值）。
 const LineWidth float32 = 1
 
+// HalfLineWidth 0.5px（BorderBeam 的渐变描边厚度等半像素视觉基准）。
+const HalfLineWidth float32 = LineWidth / 2
+
+// CircleRadius 圆形半径 = 尺寸一半（Slider 手柄、FloatButton、开关等
+// 「正圆 = 控件高度 / 2」的几何派生；经具名 helper 表达，避免裸除法字面量）。
+func CircleRadius(size float32) float32 { return size / 2 }
+
 // FillContent antd colorFillContent：亮 0.06、暗 0.08（Skeleton 骨架条的填充）。
 func FillContent(t *ui.Theme) s.Color { return t.Surface.Mix(Ink(t), fillAlpha(t, 0.06, 0.08)) }
 

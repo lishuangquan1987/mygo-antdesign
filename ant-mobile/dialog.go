@@ -1,6 +1,8 @@
 package antmobile
 
 import (
+	"sync"
+
 	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 )
@@ -24,7 +26,7 @@ type dialogConfig struct {
 	onCancel    func()
 	closeOnMask bool
 	hideCancel  bool                  // DialogAlert：仅确认按钮
-	actions     func(body ui.Element) // 自定义内容区（受控形态）
+	body        func(body ui.Element) // 自定义内容区（受控形态）
 }
 
 // DialogContent 正文文案。
@@ -47,7 +49,15 @@ func DialogCloseOnMaskClick(b bool) DialogOption { return func(c *dialogConfig) 
 
 // DialogBody 自定义内容区闭包（受控形态插入正文区）。
 func DialogBody(fn func(body ui.Element)) DialogOption {
-	return func(c *dialogConfig) { c.actions = fn }
+	return func(c *dialogConfig) { c.body = fn }
+}
+
+// dialogRegistry 登记每个受控 Dialog 的 open 信号，供 DialogClear 整体
+// 关闭（本包 Dialog 基于 Popup + Overlay，不经过 Toast 视口，MyGo 的
+// CloseToast 关不掉它们）。锁保护并发构建。
+var dialogRegistry struct {
+	mu    sync.Mutex
+	opens []*ui.Signal[bool]
 }
 
 // Dialog 受控对话框（开合由信号绑定）：
@@ -71,11 +81,14 @@ func Dialog(open *ui.Signal[bool], title string, opts ...DialogOption) ui.Elemen
 		tok = fallbackToken
 	}
 	font18, font15 := tok.FontSize10, tok.FontSize7
+	dialogRegistry.mu.Lock()
+	dialogRegistry.opens = append(dialogRegistry.opens, open)
+	dialogRegistry.mu.Unlock()
 
 	return Popup(open, func() {
 		body := ui.Column().Style(
 			s.AlignSelf(s.Stretch),
-			s.PaddingTop(20),
+			s.PaddingTop(dip20),
 		)
 		body.Children(func() {
 			if title != "" {
@@ -85,12 +98,12 @@ func Dialog(open *ui.Signal[bool], title string, opts ...DialogOption) ui.Elemen
 					s.FontWeight(700),
 					s.LineHeight(25.0/18.0),
 					s.Padding(0, dip12),
-					s.MarginBottom(8),
+					s.MarginBottom(dip8),
 					s.AlignSelf(s.Stretch),
 					s.TextAlign(s.Center),
 				)
 			}
-			empty := cfg.content == "" && cfg.actions == nil
+			empty := cfg.content == "" && cfg.body == nil
 			content := ui.Column().Style(s.AlignSelf(s.Stretch))
 			if empty {
 				content.Style(s.Height(dip12))
@@ -107,8 +120,8 @@ func Dialog(open *ui.Signal[bool], title string, opts ...DialogOption) ui.Elemen
 							)
 						})
 					}
-					if cfg.actions != nil {
-						cfg.actions(content)
+					if cfg.body != nil {
+						cfg.body(content)
 					}
 				})
 			}
@@ -199,5 +212,15 @@ func DialogConfirm(title, content string, opts ...DialogOption) ui.Element {
 	return Dialog(open, title, all...)
 }
 
-// DialogClear 关闭全部对话框（antd-mobile Dialog.clear）。
-func DialogClear() { c := ui.Current(); c.CloseToast("") }
+// DialogClear 关闭全部对话框（antd-mobile Dialog.clear）：把登记在注册表
+// 里的每个 open 信号置为 false 并清空登记（此前实现误调 CloseToast——
+// 本包 Dialog 不经过 Toast 视口，实际关不掉任何对话框）。
+func DialogClear() {
+	dialogRegistry.mu.Lock()
+	opens := dialogRegistry.opens
+	dialogRegistry.opens = nil
+	dialogRegistry.mu.Unlock()
+	for _, open := range opens {
+		open.Set(false)
+	}
+}

@@ -83,12 +83,6 @@ func Popup(open *ui.Signal[bool], content func(), opts ...PopupOption) ui.Elemen
 	if tok == nil {
 		tok = fallbackToken
 	}
-	dismiss := func() {
-		open.Set(false)
-		if cfg.onClose != nil {
-			cfg.onClose()
-		}
-	}
 
 	ui.Show(open, func() {
 		ui.Overlay(func() {
@@ -112,7 +106,7 @@ func Popup(open *ui.Signal[bool], content func(), opts ...PopupOption) ui.Elemen
 				})
 			}
 			if cfg.position == PopupCenter {
-				buildCenterPopup(cfg, content, tok, dismiss, open)
+				buildCenterPopup(cfg, content, tok, open)
 				return
 			}
 
@@ -141,10 +135,11 @@ func Popup(open *ui.Signal[bool], content func(), opts ...PopupOption) ui.Elemen
 				s.Enter(enter), s.Exit(enter),
 			)
 			if cfg.topRadius > 0 {
-				// s.Radius 多参数语义为 (TL+BR, TR+BL, TR+BL, BR)：
-				// 顶部两角 8px 需写成 (8, 0, 8, 0)——先前 (8,8,0,0) 实际把
-				// 圆角加在了对角（TL+BR），顶部看起来仍是直角。
-				body.Style(s.Radius(cfg.topRadius, 0, cfg.topRadius, 0), s.Overflow(s.Clip))
+				// s.Radius 四参数语义为 CSS border-radius：TL, TR, BR, BL
+				//（MyGo style.Round）。底部弹层只圆顶部两角：(r, r, 0, 0)。
+				// 此前 (r, 0, r, 0) 按 TL,TR,BR,BL 解释圆的是对角，顶部两角
+				// 仍是直角。
+				body.Style(s.Radius(cfg.topRadius, cfg.topRadius, 0, 0), s.Overflow(s.Clip))
 			}
 			if cfg.showCloseIcon {
 				spot := closeSpot{right: 8, top: 8}
@@ -170,7 +165,7 @@ func Popup(open *ui.Signal[bool], content func(), opts ...PopupOption) ui.Elemen
 // 但 Clip 会把绝对定位子级排除出命中测试，关闭图标不能用 absolute 挂在
 // body 内：改为 body 首行的右对齐常规布局行，视觉与 antd-mobile 的
 // close-icon（卡片右上角内）一致。
-func buildCenterPopup(cfg popupConfig, content func(), tok *MobileToken, dismiss func(), open *ui.Signal[bool]) {
+func buildCenterPopup(cfg popupConfig, content func(), tok *MobileToken, open *ui.Signal[bool]) {
 	card := ui.Column().Style(
 		s.Position(s.Absolute), s.Left(0), s.Right(0), s.Top(0), s.Bottom(0),
 		s.Align(s.Center), s.Justify(s.Center),
@@ -180,7 +175,7 @@ func buildCenterPopup(cfg popupConfig, content func(), tok *MobileToken, dismiss
 		body := ui.Column().Style(
 			s.Background(tok.Background),
 			s.Radius(tok.RadiusM),
-			s.MinWidth(280),
+			s.MinWidth(dip280),
 			s.MaxWidth(s.Percent(75)),
 			s.Shrink(0),
 			s.Overflow(s.Clip),

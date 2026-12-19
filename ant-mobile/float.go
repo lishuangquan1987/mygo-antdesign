@@ -123,7 +123,7 @@ func InfiniteScroll(opts ...InfiniteScrollOption) ui.Element {
 				ui.Text(loc().InfFailed).Style(
 					s.TextColor(tok.Weak),
 					s.FontSize(tok.FontSizeMain),
-					s.MarginEnd(8),
+					s.MarginEnd(dip8),
 				)
 				retry := ui.ButtonBase().Style(
 					s.Background(s.Transparent),
@@ -433,7 +433,7 @@ func Dropdown(open *ui.Signal[bool], anchor func(), opts ...DropdownOption) ui.E
 				// Dropdown 弹层一致，而不是相对窗口左上角定位。
 				ui.AttachTo(anchorHost, ui.Placement{Side: ui.SideBottom, Align: s.Start, Offset: 4}, func(panel ui.Element) {
 					panel.Style(
-						s.MinWidth(120),
+						s.MinWidth(dip120),
 						s.Background(tok.Background),
 						s.Radius(tok.RadiusM),
 						s.Shadow(s.BoxShadow{Y: 6, Blur: 16, Spread: 0, Color: overlayBlack(0.15)}),

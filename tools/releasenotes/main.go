@@ -34,7 +34,9 @@ func main() {
 	}
 	version := strings.TrimPrefix(*flagTag, "v")
 	// 匹配 `## [0.6.0] - 日期` 或 `## 0.6.0`，直到下一个 `## [` 或文件末尾。
-	re := regexp.MustCompile(`(?m)^## \[?` + regexp.QuoteMeta(version) + `\]?[^\n]*\n`)
+	// 版本号后必须有明确边界（`]` 或空白），否则 `0.5.4` 会误吞 `0.5.40` 的小节。
+	re := regexp.MustCompile(`(?m)^## \[` + regexp.QuoteMeta(version) + `\][^\n]*\n|^## ` +
+		regexp.QuoteMeta(version) + `(?:\s|[^\n\d][^\n]*\n|\n)`)
 	loc := re.FindIndex(data)
 	if loc == nil {
 		fmt.Fprintf(os.Stderr, "releasenotes: CHANGELOG.md 中没有 %s 的小节，请先补 CHANGELOG 再发布\n", *flagTag)

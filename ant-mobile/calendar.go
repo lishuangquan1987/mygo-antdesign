@@ -242,7 +242,7 @@ func legacyCalendar(day, end *ui.Signal[time.Time], cfg calendarConfig) ui.Eleme
 				s.AlignSelf(s.Stretch),
 				s.Align(s.Center),
 				s.Justify(s.SpaceBetween),
-				s.PaddingTop(4),
+				s.PaddingTop(dip4),
 			)
 			arrowBtn := func(label, svg string, rotate bool, onClick func()) {
 				btn := ui.ButtonBase().Style(
@@ -312,10 +312,9 @@ func legacyCalendar(day, end *ui.Signal[time.Time], cfg calendarConfig) ui.Eleme
 
 			// 日期网格：固定 6 行（42 格），含相邻月日期。
 			first := time.Date(year, month, 1, 0, 0, 0, 0, cur.Location())
-			offset := int(first.Weekday()) // antd 用 dayjs isoWeekday：周日 = 7
-			if offset == 0 {
-				offset = 7
-			}
+			// 表头从周日（CalendarWeekdays[0]）开始：offset = 1 号所在列，
+			// 周日 = 0（与 pickerCalendarView 同一套网格口径）。
+			offset := int(first.Weekday())
 			gridStart := first.AddDate(0, 0, -offset)
 			cells := ui.Column().Style(s.AlignSelf(s.Stretch), s.Padding(dip8, dip8, dip4))
 			cells.Children(func() {
@@ -337,7 +336,7 @@ func legacyCalendar(day, end *ui.Signal[time.Time], cfg calendarConfig) ui.Eleme
 							cell := ui.Box().Style(
 								s.Grow(1), s.Shrink(1),
 								s.Height(calendarCellDIP),
-								s.MarginBottom(4),
+								s.MarginBottom(dip4),
 								s.Padding(dip2),
 								s.AlignSelf(s.Stretch),
 							)
@@ -348,16 +347,22 @@ func legacyCalendar(day, end *ui.Signal[time.Time], cfg calendarConfig) ui.Eleme
 							if inMonth && d.Equal(today) && !isSelect {
 								textColor = tok.Primary
 							}
-							if isSelect {
+							// antd-mobile calendar.css：区间仅 begin / end 实底，
+							// 中间日浅主色（rgba(primary,.1)），对齐同文件
+							// pickerCalendarView 的画法。
+							if isBegin || isEnd {
 								textColor = tok.TextLightSolid
 								cell.Style(s.Background(tok.Primary))
 								if isBegin && !isEnd {
 									cell.Style(s.Radius(dip4, 0, 0, dip4))
 								} else if isEnd && !isBegin {
 									cell.Style(s.Radius(0, dip4, dip4, 0))
-								} else if isBegin && isEnd {
+								} else {
 									cell.Style(s.Radius(dip4))
 								}
+							} else if isSelect {
+								textColor = tok.Text
+								cell.Style(s.Background(tok.Primary.Alpha(0.1)))
 							}
 							cell.Children(func() {
 								col := ui.Column().Style(
@@ -553,7 +558,7 @@ func pickerCalendarView(start, end *ui.Signal[time.Time], cfg calendarConfig) ui
 											ui.Box().Style(
 												s.Grow(1), s.Shrink(1),
 												s.Height(calendarPickerCellDIP),
-												s.MarginBottom(4),
+												s.MarginBottom(dip4),
 											)
 											continue
 										}
@@ -570,7 +575,7 @@ func pickerCalendarView(start, end *ui.Signal[time.Time], cfg calendarConfig) ui
 										cell := ui.Box().Style(
 											s.Grow(1), s.Shrink(1),
 											s.Height(calendarPickerCellDIP),
-											s.MarginBottom(4),
+											s.MarginBottom(dip4),
 											s.Padding(dip2),
 											s.AlignSelf(s.Stretch),
 										)
@@ -700,7 +705,7 @@ func calendarPickerSheet(open *ui.Signal[bool], start, end *ui.Signal[time.Time]
 		ui.Box().Style(
 			s.Height(1),
 			s.AlignSelf(s.Stretch),
-			s.MarginBottom(16),
+			s.MarginBottom(dip16),
 			s.Background(tok.Border),
 		)
 		footer := ui.Box().Style(

@@ -196,8 +196,9 @@ func Collapse(items []CollapseItem, opts ...CollapseOption) ui.Element {
 			key := it.key()
 			isOpen := func() bool { return openFor(key) }
 			if i > 0 && !cfg.ghost {
-				// 项之间的分隔线（1px，从主题单位派生）；ghost 模式不画。
-				ui.Box().Style(s.Width(s.Fill), s.Height(t.Space(1)/4), s.Background(s.Palette.Border))
+				// 项之间的分隔线（1px 视觉基准，同 steps.go 的 internal.LineWidth
+				// 口径——Space(1)/4 在紧凑密度下不足 1px 会被舍入边缘化）；ghost 模式不画。
+				ui.Box().Style(s.Width(s.Fill), s.Height(internal.LineWidth), s.Background(s.Palette.Border))
 			}
 			// 头部：内边距 12px 16px（antd headerPadding）、colorFillAlter 底色、
 			// 文字常规字重、左侧 12px 展开箭头（antd expandIconPosition="start"）；

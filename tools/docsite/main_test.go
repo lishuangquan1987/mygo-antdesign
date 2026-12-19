@@ -56,12 +56,9 @@ func TestGenerate(t *testing.T) {
 	}
 
 	// 1.0 改名后的旧 URL 重定向桩页：必须存在、指向新页且带 canonical，
-	// 且不进 sitemap（避免搜索引擎收录桩页）。
-	for old, cur := range map[string]string{
-		"rate": "rating", "breadcrumb": "breadcrumbs", "splitter": "split",
-		"hyperlink": "link", "datepicker": "dateinput", "timepicker": "timeinput",
-		"spin": "spinner", "input": "textinput",
-	} {
+	// 且不进 sitemap（避免搜索引擎收录桩页）。遍历与实现同一份映射，
+	// 新增重定向自动被守卫。
+	for old, cur := range redirectPages {
 		data, err := os.ReadFile(filepath.Join(out, "controls", old+".html"))
 		if err != nil {
 			t.Errorf("旧 URL %s.html 缺少重定向桩页: %v", old, err)

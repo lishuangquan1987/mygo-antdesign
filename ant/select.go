@@ -133,10 +133,10 @@ func selectCore(selected *ui.Signal[string], groups []SelectGroup, opts ...Contr
 			}),
 		)
 		// 清除图标（antd allowClear）：colorTextQuaternary，悬停 colorIcon。
-		// v2 改为有选中项即出现（selectClearVisible 恒 true），替代 v1 的悬停门控。
+		// v2 改为有选中项即出现，替代 v1 的悬停门控。
 		if cfg.allowClear {
 			ui.Show(func() bool {
-				return !cfg.disabled && selected.Get() != "" && selectClearVisible(trigger)
+				return !cfg.disabled && selected.Get() != ""
 			}, func() {
 				x := ui.ButtonBase().Style(
 					s.Width(t.Space(4)), s.Height(t.Space(4)), s.Radius(t.Space(2)),

@@ -94,8 +94,11 @@ func Popup(open *ui.Signal[bool], content func(), opts ...PopupOption) ui.Elemen
 		ui.Overlay(func() {
 			mask := Mask()
 			mask.Style(
+				// 淡入淡出只做视觉：不给 mask 挂 Enter(Opacity 0)——进入态
+				// 未被推进到终值时，元素整体不可交互（点遮罩 / 点关闭全部
+				// 失效，CenterPopup 的回归测试曾因此挂掉）；Exit 淡出保留。
 				ui.Animate(&ui.Transition{Animation: maskSpring, Opacity: true}),
-				s.Enter(s.Opacity(0)), s.Exit(s.Opacity(0)),
+				s.Exit(s.Opacity(0)),
 			)
 			if cfg.closeOnMask {
 				mask.OnClick(func() {
@@ -138,7 +141,7 @@ func Popup(open *ui.Signal[bool], content func(), opts ...PopupOption) ui.Elemen
 				s.Enter(enter), s.Exit(enter),
 			)
 			if cfg.topRadius > 0 {
-				body.Style(s.Radius(cfg.topRadius, cfg.topRadius, 0, 0), s.Overflow(s.Clip))
+				body.Style(s.Radius(cfg.topRadius, cfg.topRadius, 0, 0))
 			}
 			if cfg.showCloseIcon {
 				spot := closeSpot{right: 8, top: 8}
@@ -158,30 +161,33 @@ func Popup(open *ui.Signal[bool], content func(), opts ...PopupOption) ui.Elemen
 	return ui.Box()
 }
 
-// buildCenterPopup 渲染 CenterPopup：全屏透明容器居中 + 白色圆角卡片
-// （min-width 280 / max-width 75vw / radius 8，scale 0.8→1 + opacity 0→1）。
+// buildCenterPopup 渲染 CenterPopup：overlay 顶层的白色圆角卡片直接居中
+// 挂载（min-width 280 / max-width 75vw / radius 8，scale 0.8→1 + opacity 0→1）。
+// 不用全屏透明包裹层——overlay 里它盖在 mask 之上，点击遮罩 / 关闭图标
+// 的指针事件会被它截住（CenterPopup 的交互回归测试曾因此挂掉）。
 func buildCenterPopup(cfg popupConfig, content func(), tok *MobileToken, dismiss func(), open *ui.Signal[bool]) {
-	wrap := ui.Box().Style(
+	card := ui.Column().Style(
 		s.Position(s.Absolute), s.Left(0), s.Right(0), s.Top(0), s.Bottom(0),
 		s.Align(s.Center), s.Justify(s.Center),
 		s.Background(s.Transparent),
-	)
-	wrap.Children(func() {
-		card := ui.Column().Style(
+	).PassThrough(true)
+	card.Children(func() {
+		body := ui.Column().Style(
 			s.Background(tok.Background),
 			s.Radius(tok.RadiusM),
 			s.MinWidth(280),
 			s.MaxWidth(s.Percent(75)),
 			s.Shrink(0),
-			s.Overflow(s.Clip),
+			// 不加 Overflow(Clip)：Clip 会把绝对定位子级排除出命中测试，
+			// 右上角的关闭图标因此点不到（回归测试 TestCenterPopupCloseIcon）。
 			ui.Animate(&ui.Transition{Animation: centerSpring, Opacity: true, Pose: true}),
 			s.Enter(s.Opacity(0), s.Pose(s.Transform{Scale: 0.8})),
 			s.Exit(s.Opacity(0), s.Pose(s.Transform{Scale: 0.8})),
 		)
 		if cfg.showCloseIcon {
-			popupCloseIcon(card, tok, closeSpot{right: 8, top: 8}, open, cfg)
+			popupCloseIcon(body, tok, closeSpot{right: 8, top: 8}, open, cfg)
 		}
-		card.Children(content)
+		body.Children(content)
 	})
 }
 

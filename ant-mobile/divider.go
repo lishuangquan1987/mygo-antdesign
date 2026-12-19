@@ -53,8 +53,8 @@ func Divider(label string, opts ...DividerOption) ui.Element {
 		// 竖线：高 0.9em（按主字号 13px ≈ 12px）、左右 16px、1px 左描边。
 		el := ui.Box().Style(
 			s.Width(1),
-			s.Height(font14*0.9),
-			s.Margin(0, sp*4),
+			s.Height(tok.FontSizeMain*0.9),
+			s.Margin(0, dip16),
 			s.Shrink(0),
 			s.AlignSelf(s.Center),
 			s.Background(tok.Border),
@@ -62,22 +62,22 @@ func Divider(label string, opts ...DividerOption) ui.Element {
 		return el
 	}
 	row := ui.Row().Style(
-		s.Margin(sp*4, 0),
+		s.Margin(dip16, 0),
 		s.Align(s.Center),
 		s.AlignSelf(s.Stretch),
 	)
 	row.Children(func() {
 		// 左线：无文字时占满；文字偏左时最短 10%。
-		leftFlex := float32(1)
-		if label != "" && cfg.position == "left" {
-			leftFlex = 0.1
-		}
-		ui.Box().Style(
+		left := ui.Box().Style(
 			s.Height(1),
-			s.Grow(leftFlex),
 			s.Shrink(1),
 			s.Background(tok.Border),
 		)
+		if label != "" && cfg.position == "left" {
+			left.Style(s.Grow(0), s.Basis(s.Percent(10)), s.Shrink(0))
+		} else {
+			left.Style(s.Grow(1))
+		}
 		if label != "" {
 			ui.Text(label).Style(
 				s.TextColor(tok.Weak),
@@ -87,16 +87,16 @@ func Divider(label string, opts ...DividerOption) ui.Element {
 			)
 		}
 		// 右线：文字偏右时最短 10%。
-		rightFlex := float32(1)
-		if label != "" && cfg.position == "right" {
-			rightFlex = 0.1
-		}
-		ui.Box().Style(
+		right := ui.Box().Style(
 			s.Height(1),
-			s.Grow(rightFlex),
 			s.Shrink(1),
 			s.Background(tok.Border),
 		)
+		if label != "" && cfg.position == "right" {
+			right.Style(s.Grow(0), s.Basis(s.Percent(10)), s.Shrink(0))
+		} else {
+			right.Style(s.Grow(1))
+		}
 	})
 	if cfg.onClick != nil {
 		row.OnClick(cfg.onClick)

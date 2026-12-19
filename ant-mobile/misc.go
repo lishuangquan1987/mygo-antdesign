@@ -1,6 +1,8 @@
 package antmobile
 
 import (
+	"time"
+
 	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 )
@@ -14,7 +16,9 @@ type PasscodeOption func(*passcodeConfig)
 type passcodeConfig struct {
 	length   int
 	password bool
+	plain    bool
 	disabled bool
+	error    bool
 	onChange func()
 	label    string
 }
@@ -22,11 +26,18 @@ type passcodeConfig struct {
 // PasscodeLength 位数（默认 6）。
 func PasscodeLength(n int) PasscodeOption { return func(c *passcodeConfig) { c.length = n } }
 
-// PasscodePassword 密码点显示（已输入格显示 •）。
+// PasscodePassword 密码点显示（antd-mobile 默认即密码点；保留兼容）。
 func PasscodePassword(b bool) PasscodeOption { return func(c *passcodeConfig) { c.password = b } }
+
+// PasscodePlain 明文显示已输入字符（antd-mobile plain；默认 false 显示密码点）。
+func PasscodePlain(b bool) PasscodeOption { return func(c *passcodeConfig) { c.plain = b } }
 
 // PasscodeDisabled 禁用。
 func PasscodeDisabled(b bool) PasscodeOption { return func(c *passcodeConfig) { c.disabled = b } }
+
+// PasscodeError 校验失败态（antd-mobile error）：红色描边 + 红色光晕，并播放
+// antd-mobile 的 3 次 100ms 左右抖动动画（adm-shake-horizontal）。
+func PasscodeError(b bool) PasscodeOption { return func(c *passcodeConfig) { c.error = b } }
 
 // PasscodeOnChange 输入变化回调。
 func PasscodeOnChange(fn func()) PasscodeOption { return func(c *passcodeConfig) { c.onChange = fn } }
@@ -52,32 +63,129 @@ func PasscodeInput(code *ui.Signal[string], opts ...PasscodeOption) ui.Element {
 			o(&cfg)
 		}
 	}
+	if cfg.length < 1 {
+		cfg.length = 6
+	}
 	c := ui.Current()
 	tok := tokenOf(c)
 	if tok == nil {
 		tok = fallbackToken
 	}
-	sp := tok.Spacing
+	const (
+		cellSize = float32(40) // passcode-input.css --cell-size: 40px
+		borderW  = float32(1)
+	)
+	innerW := float32(cfg.length) * cellSize
+	focused := ui.NewSignal(false)
 
-	el := ui.OneTimeCodeInput(code).Length(cfg.length)
-	if cfg.password {
-		el.Masked(true)
+	// 错误抖动：antd-mobile adm-shake-horizontal 100ms × 3（位移序列）。
+	shake := ui.NewAnimated(0, ui.Animation{})
+	if cfg.error {
+		shake.Play([]ui.Keyframe{
+			{At: 0, Value: 0},
+			{At: 10 * time.Millisecond, Value: -4},
+			{At: 20 * time.Millisecond, Value: 5},
+			{At: 30 * time.Millisecond, Value: -1},
+			{At: 40 * time.Millisecond, Value: 8},
+			{At: 50 * time.Millisecond, Value: 0},
+			{At: 60 * time.Millisecond, Value: -8},
+			{At: 70 * time.Millisecond, Value: 1},
+			{At: 80 * time.Millisecond, Value: -5},
+			{At: 90 * time.Millisecond, Value: 4},
+			{At: 100 * time.Millisecond, Value: 0},
+		}, ui.KeyframeOptions{Repeat: 2})
 	}
-	attrs := []s.Attr{s.Gap(sp * 1.5), s.Radius(tok.RadiusS)}
+
+	// 外框：1px 描边、圆角 8、overflow hidden；聚焦 / 错误切换描边与 2px 光晕。
+	outer := ui.Row().Style(
+		s.AlignSelf(s.Start),
+		s.Shrink(0),
+		s.Width(innerW+2*borderW),
+		s.Height(cellSize+2*borderW),
+		s.BorderWidth(borderW),
+		s.BorderColor(tok.Border),
+		s.Radius(tok.RadiusM),
+		s.Overflow(s.Clip),
+		s.Background(tok.Background),
+		ui.LivePose(ui.AnimatedPose{X: shake}),
+		s.Dynamic(func() s.Attr {
+			switch {
+			case cfg.error:
+				return s.Of(s.BorderColor(tok.Danger), s.Shadow(s.BoxShadow{Blur: 2, Color: tok.Danger}))
+			case focused.Get():
+				return s.Of(s.BorderColor(tok.Primary), s.Shadow(s.BoxShadow{Blur: 2, Color: tok.Primary}))
+			}
+			return s.Of(s.BorderColor(tok.Border), s.Shadow(s.BoxShadow{}))
+		}),
+	)
 	if cfg.disabled {
-		attrs = append(attrs, s.Opacity(0.4))
+		outer.Style(s.Opacity(0.4))
 	}
-	el.Style(attrs...)
-	if cfg.disabled {
-		el.Disabled(true).DimDisabled(false)
-	}
-	if cfg.label != "" {
-		el.Label(cfg.label)
-	}
-	if cfg.onChange != nil {
-		el.OnChange(cfg.onChange)
-	}
-	return el.Element
+	outer.Children(func() {
+		el := ui.OneTimeCodeInput(code).Length(cfg.length)
+		if cfg.password || !cfg.plain {
+			el.Masked(true)
+		}
+		el.Style(
+			s.Gap(0),
+			s.Radius(0),
+			s.Padding(0),
+			s.Width(innerW),
+			s.Height(cellSize),
+			s.FontSize(tok.FontSize10),
+			s.BorderColor(s.Transparent),
+		)
+		if cfg.disabled {
+			el.Disabled(true).DimDisabled(false)
+		}
+		if cfg.label != "" {
+			el.Label(cfg.label)
+		}
+		if cfg.onChange != nil {
+			el.OnChange(cfg.onChange)
+		}
+		el.OnFocus(func(in bool) { focused.Set(in) })
+	})
+	// 格间 1px 竖线（覆盖在 OTP 格之上）。
+	outer.DrawOver(func(p *ui.Painter, r ui.Rect) {
+		for i := 1; i < cfg.length; i++ {
+			// 每格 box-sizing: border-box，格间分隔线在格内右缘（40px 格边界前一像素）。
+			x := r.X + borderW + float32(i)*cellSize - 1
+			p.Fill(ui.Rect{X: x, Y: r.Y + borderW, W: 1, H: cellSize}, tok.Border, 0)
+		}
+	})
+	// 聚焦光标：当前待输入格居中 2×1.1em 竖条，1s linear 闪烁（60% 亮，
+	// 80% 淡出，其余熄灭；减弱动态时静态显示）。
+	outer.DrawOver(func(p *ui.Painter, r ui.Rect) {
+		if !focused.Peek() || cfg.disabled {
+			return
+		}
+		n := len([]rune(code.Peek()))
+		if n >= cfg.length {
+			return
+		}
+		alpha := float32(1)
+		if !p.ReduceMotion() {
+			phase := float32(p.Now().UnixMilli()%1000) / 1000
+			switch {
+			case phase < 0.6:
+				alpha = 1
+			case phase < 0.8:
+				alpha = 1 - (phase-0.6)/0.2
+			default:
+				alpha = 0
+			}
+			p.RepaintAfter(16 * time.Millisecond)
+		}
+		if alpha <= 0 {
+			return
+		}
+		cx := r.X + borderW + (float32(n)+0.5)*cellSize
+		h := tok.FontSize10 * 1.1
+		cy := r.Y + r.H/2
+		p.Fill(ui.Rect{X: cx - 1, Y: cy - h/2, W: 2, H: h}, tok.Primary.Alpha(alpha), 1)
+	})
+	return outer
 }
 
 // JumboTabsOption 定制大号页签。
@@ -119,49 +227,156 @@ func JumboTabs(selected *ui.Signal[int], items []JumboTab, opts ...JumboTabsOpti
 	if tok == nil {
 		tok = fallbackToken
 	}
-	sp := tok.Spacing
+	scrollState := ui.NewScrollState()
+	scrollSpring := ui.Animation{Spring: ui.SpringOptions{Mass: 1, Stiffness: 300, Damping: 26}}
+	maskSpring := ui.Animation{Spring: ui.SpringOptions{Mass: 1, Stiffness: 170, Damping: 26}}
 
-	root := ui.Row().Style(s.Gap(sp), s.Align(s.Stretch), s.AlignSelf(s.Stretch))
+	root := ui.Column().Style(s.AlignSelf(s.Stretch))
 	root.Children(func() {
-		for i := range items {
-			idx := i
-			card := ui.ButtonBase().Style(
-				s.Grow(1), s.Shrink(1),
-				s.Padding(sp*3),
-				s.Radius(tok.RadiusM),
+		header := ui.Box().Style(
+			s.AlignSelf(s.Stretch),
+			s.Position(s.Relative),
+			s.BorderWidth(0, 0, 1, 0), s.BorderColor(tok.Border),
+		)
+		header.Children(func() {
+			list := ui.ScrollView().Style(
+				s.Direction(s.Horizontal),
+				s.Overflow(s.ScrollX),
+				s.Padding(0, dip8),
 				s.Align(s.Center),
-			)
-			card.Style(s.Dynamic(func() s.Attr {
-				if selected.Get() == idx {
-					return s.Of(s.Background(tok.Wathet), s.BorderWidth(1), s.BorderColor(tok.Primary))
-				}
-				return s.Of(s.Background(tok.Box), s.BorderWidth(1), s.BorderColor(tok.Border))
-			}))
-			card.Children(func() {
-				col := ui.Column().Style(s.Align(s.Center), s.Gap(sp*0.5))
-				col.Children(func() {
-					ui.Text(items[i].Title).Style(
-						s.TextColor(tok.Text),
-						s.FontSize(tok.FontSize(9)),
-						s.FontWeight(600),
-						s.SingleLine(true),
+				s.AlignSelf(s.Stretch),
+			).TrackScroll(scrollState)
+			wraps := make([]ui.Element, len(items))
+			list.Children(func() {
+				for i := range items {
+					idx := i
+					item := items[i]
+					wrap := ui.Box().Style(
+						s.Grow(1), s.Shrink(0),
+						s.Padding(0, dip4),
+						s.Align(s.Center),
 					)
-					if items[i].Description != "" {
-						ui.Text(items[i].Description).Style(
-							s.TextColor(tok.Weak),
-							s.FontSize(tok.FontSizeMain),
-							s.SingleLine(true),
+					wrap.Children(func() {
+						btn := ui.ButtonBase().Style(
+							s.Direction(s.Vertical),
+							s.Align(s.Center),
+							s.Justify(s.Center),
+							s.Padding(dip12, 0),
+							s.Shrink(0),
 						)
-					}
-				})
-			})
-			card.OnClick(func() {
-				selected.Set(idx)
-				if cfg.onChange != nil {
-					cfg.onChange(idx)
+						btn.Children(func() {
+							ui.Text(item.Title).Style(
+								s.FontSize(tok.FontSize9),
+								s.LineHeight(24.0/17.0),
+								s.Padding(0, dip4),
+								s.SingleLine(true),
+								s.Dynamic(func() s.Attr {
+									if selected.Get() == idx {
+										return s.TextColor(tok.Primary)
+									}
+									return s.TextColor(tok.Text)
+								}),
+							)
+							if item.Description != "" {
+								descBox := ui.Box().Style(
+									s.Padding(0, dip8),
+									s.Radius(dip10),
+									s.AlignSelf(s.Center),
+									s.Dynamic(func() s.Attr {
+										if selected.Get() == idx {
+											return s.Background(tok.Primary)
+										}
+										return s.Background(tok.FillContent)
+									}),
+								)
+								descBox.Children(func() {
+									ui.Text(item.Description).Style(
+										s.FontSize(tok.FontSizeMain),
+										s.LineHeight(1.5),
+										s.SingleLine(true),
+										s.Dynamic(func() s.Attr {
+											if selected.Get() == idx {
+												return s.TextColor(tok.TextLightSolid)
+											}
+											return s.TextColor(tok.Weak)
+										}),
+									)
+								})
+							}
+						})
+						btn.OnClick(func() {
+							if selected.Get() == idx {
+								return
+							}
+							selected.Set(idx)
+							if cfg.onChange != nil {
+								cfg.onChange(idx)
+							}
+						})
+					})
+					wraps[idx] = wrap
 				}
 			})
-		}
+			leftMask := ui.Box().Style(
+				s.Position(s.Absolute), s.Left(0), s.Top(0), s.Bottom(0), s.Width(dip30),
+				ui.LiveOpacity(ui.AnimateTo(func() float32 {
+					if scrollState.X() > 0.5 {
+						return 1
+					}
+					return 0
+				}, maskSpring)),
+			).PassThrough(true)
+			leftMask.Draw(func(p *ui.Painter, r ui.Rect) {
+				p.FillGradient(r, ui.LinearGradient{From: tok.Background, To: tok.Background.Alpha(0), Angle: 90}, 0)
+			})
+			rightMask := ui.Box().Style(
+				s.Position(s.Absolute), s.Right(0), s.Top(0), s.Bottom(0), s.Width(dip30),
+				ui.LiveOpacity(ui.AnimateTo(func() float32 {
+					if scrollState.X() < scrollState.MaxX()-0.5 {
+						return 1
+					}
+					return 0
+				}, maskSpring)),
+			).PassThrough(true)
+			rightMask.Draw(func(p *ui.Painter, r ui.Rect) {
+				p.FillGradient(r, ui.LinearGradient{From: tok.Background, To: tok.Background.Alpha(0), Angle: 270}, 0)
+			})
+			ui.Effect(func() {
+				if len(wraps) == 0 {
+					return
+				}
+				idx := clampInt(selected.Get(), 0, len(wraps)-1)
+				total := float32(0)
+				start := float32(0)
+				for i := range wraps {
+					w := wraps[i].Size().Get().Width
+					if i < idx {
+						start += w
+					}
+					total += w
+				}
+				if total <= 0 {
+					return
+				}
+				viewW := list.Size().Get().Width
+				if viewW <= 0 {
+					return
+				}
+				activeW := wraps[idx].Size().Get().Width
+				maxScroll := total + 16 - viewW
+				if maxScroll < 0 {
+					maxScroll = 0
+				}
+				target := start + activeW/2 - viewW/2
+				if target < 0 {
+					target = 0
+				}
+				if target > maxScroll {
+					target = maxScroll
+				}
+				scrollState.ScrollTo(target, 0, scrollSpring)
+			})
+		})
 	})
 	return root
 }
@@ -197,51 +412,123 @@ func SideBar(selected *ui.Signal[int], items []string, opts ...SideBarOption) ui
 	if tok == nil {
 		tok = fallbackToken
 	}
-	sp := tok.Spacing
 
+	// side-bar.css：宽 105px、高 100%、FillContent 底、纵向滚动。
 	col := ui.Column().Style(
-		s.Background(tok.Box),
-		s.AlignSelf(s.Start),
-		s.Shrink(0),
+		s.Width(dip105),
+		s.Height(s.Percent(100)),
+		s.Background(tok.FillContent),
 	)
 	col.Children(func() {
-		for i, label := range items {
-			idx := i
-			btn := ui.ButtonBase().Style(
-				s.Padding(sp*3.5, sp*4),
-				s.Background(s.Transparent),
-				s.AlignSelf(s.Stretch),
-				s.Shrink(0),
-			)
-			// 选中底色随信号刷新；文字色也随信号（MyGo 的 Text 不继承容器文字色，
-			// 动态色必须放在 Text 自身的 Style 上）。
-			btn.Style(s.Dynamic(func() s.Attr {
-				if selected.Get() == idx {
-					return s.Background(tok.Background)
-				}
-				return s.Background(s.Transparent)
-			}))
-			btn.Children(func() {
-				ui.Text(label).Style(
-					s.Dynamic(func() s.Attr {
-						if selected.Get() == idx {
-							return s.TextColor(tok.Primary)
-						}
-						return s.TextColor(tok.TextSecondary)
-					}),
-					s.FontSize(tok.FontSizeMain),
-					s.SingleLine(true),
+		itemsCol := ui.Column().Style(s.Shrink(0), s.Overflow(s.Clip))
+		itemsCol.Children(func() {
+			for i, label := range items {
+				idx := i
+				btn := ui.ButtonBase().Style(
+					s.Padding(dip16, dip12),
+					s.AlignSelf(s.Stretch),
+					s.Shrink(0),
+					s.Position(s.Relative),
+					s.Align(s.Center),
+					s.Justify(s.Start),
 				)
-			})
-			btn.OnClick(func() {
-				selected.Set(idx)
-				if cfg.onChange != nil {
-					cfg.onChange(idx)
-				}
-			})
-		}
+				btn.Style(s.Dynamic(func() s.Attr {
+					if selected.Get() == idx {
+						return s.Background(tok.Background)
+					}
+					return s.Background(tok.FillContent)
+				}))
+				btn.Children(func() {
+					// 左侧 2px 主色指示条（active 时显示）。
+					ui.Dynamic(func() {
+						if selected.Get() == idx {
+							ui.Box().Style(
+								s.Position(s.Absolute), s.Left(0), s.Top(0),
+								s.Width(dip2), s.Height(s.Percent(100)),
+								s.Background(tok.Primary), s.Radius(dip2),
+							)
+						}
+					})
+					ui.Text(label).Style(
+						s.Dynamic(func() s.Attr {
+							if selected.Get() == idx {
+								return s.TextColor(tok.Primary)
+							}
+							return s.TextColor(tok.Text)
+						}),
+						s.FontSize(tok.FontSizeMain),
+						s.SingleLine(true),
+					)
+				})
+				btn.OnClick(func() {
+					if selected.Get() == idx {
+						return
+					}
+					selected.Set(idx)
+					if cfg.onChange != nil {
+						cfg.onChange(idx)
+					}
+				})
+				// 选中项相邻行右侧画 8px 凹陷圆角（side-bar.css corner）：
+				// 下一行选中 → 本行右下白角；上一行选中 → 本行右上白角。
+				btn.DrawOver(func(p *ui.Painter, r ui.Rect) {
+					if selected.Peek() == idx {
+						return
+					}
+					if idx+1 < len(items) && selected.Peek() == idx+1 {
+						sideBarCorner(p, r, false, tok.Background)
+					}
+					if idx > 0 && selected.Peek() == idx-1 {
+						sideBarCorner(p, r, true, tok.Background)
+					}
+				})
+			}
+		})
+		extra := ui.Box().Style(s.Grow(1), s.Shrink(1), s.AlignSelf(s.Stretch))
+		extra.DrawOver(func(p *ui.Painter, r ui.Rect) {
+			if len(items) > 0 && selected.Peek() == len(items)-1 {
+				sideBarCorner(p, r, true, tok.Background)
+			}
+		})
 	})
 	return col
+}
+
+// sideBarCorner 在行矩形右上 / 右下画 antd SideBar 的 8px 凹角（白底填充）。
+// antd corner.js 路径为 30×30 viewBox 的右下角曲线，top 变体旋转 -90°。
+func sideBarCorner(p *ui.Painter, r ui.Rect, top bool, color s.Color) {
+	const cs = float32(8)
+	x0, y0 := r.X+r.W-cs, r.Y+r.H-cs
+	if top {
+		y0 = r.Y
+	}
+	pm := func(u, v float32) (float32, float32) {
+		return x0 + u*cs/30, y0 + v*cs/30
+	}
+	var path ui.Path
+	if top {
+		// 映射 (u,v)→(v,30-u)：M(30,30) C(30,13.43)(16.57,0)(0,0) L(30,0) Z
+		ax, ay := pm(30, 30)
+		path.MoveTo(ax, ay)
+		cx1, cy1 := pm(30, 13.43)
+		cx2, cy2 := pm(16.57, 0)
+		ex, ey := pm(0, 0)
+		path.CubeTo(cx1, cy1, cx2, cy2, ex, ey)
+		lx, ly := pm(30, 0)
+		path.LineTo(lx, ly)
+	} else {
+		// 翻转路径：M(0,30) C(16.57,30)(30,16.57)(30,0) L(30,30) Z
+		ax, ay := pm(0, 30)
+		path.MoveTo(ax, ay)
+		cx1, cy1 := pm(16.57, 30)
+		cx2, cy2 := pm(30, 16.57)
+		ex, ey := pm(30, 0)
+		path.CubeTo(cx1, cy1, cx2, cy2, ex, ey)
+		lx, ly := pm(30, 30)
+		path.LineTo(lx, ly)
+	}
+	path.Close()
+	p.FillPath(&path, color)
 }
 
 // FooterOption 定制页脚。
@@ -277,26 +564,44 @@ func Footer(opts ...FooterOption) ui.Element {
 	if tok == nil {
 		tok = fallbackToken
 	}
-	sp := tok.Spacing
+	font13 := tok.FontSizeMain
 
+	// footer.css：纵向居中列、Background 底；链接行 margin 8px 0、
+	// 主色文字、竖线 Divider 分隔（高 0.9em ≈ 11.7px、左右 16px）。
 	col := ui.Column().Style(
 		s.Align(s.Center),
-		s.Gap(sp*2),
-		s.Padding(sp*5, sp*3, sp*8),
 		s.AlignSelf(s.Stretch),
+		s.Background(tok.Background),
 	)
 	col.Children(func() {
 		if len(cfg.links) > 0 {
-			row := ui.Row().Style(s.Align(s.Center), s.Justify(s.Center))
+			row := ui.Row().Style(
+				s.Align(s.Center),
+				s.Justify(s.Center),
+				s.Margin(dip8, 0),
+			)
 			row.Children(func() {
 				for i, link := range cfg.links {
 					idx := i
 					if i > 0 {
-						ui.Box().Style(s.Width(1), s.Height(sp*3), s.Background(tok.Light), s.Margin(0, sp*2))
+						ui.Box().Style(
+							s.Width(1),
+							s.Height(font13*0.9),
+							s.Margin(0, dip16),
+							s.Background(tok.Border),
+						)
 					}
-					btn := ui.ButtonBase().Style(s.Background(s.Transparent), s.Shrink(0))
+					btn := ui.ButtonBase().Style(
+						s.Background(s.Transparent),
+						s.Padding(0),
+						s.Shrink(0),
+					)
 					btn.Children(func() {
-						ui.Text(link).Style(s.TextColor(tok.Primary), s.FontSize(tok.FontSizeMain), s.SingleLine(true))
+						ui.Text(link).Style(
+							s.TextColor(tok.Primary),
+							s.FontSize(font13),
+							s.SingleLine(true),
+						)
 					})
 					btn.OnClick(func() {
 						if cfg.onLink != nil {

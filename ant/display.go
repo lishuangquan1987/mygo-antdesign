@@ -84,7 +84,7 @@ func Tag(text string, opts ...TagOption) ui.Element {
 	}
 
 	// Row：文字与关闭按钮横向排列（ui.Box 是纵向容器，会把关闭按钮堆到下一行）。
-	el := ui.Row().Style(style.Height(t.Space(5.5)), style.AlignSelf(style.Start), style.Padding(0, t.Space(1.5)), style.Radius(internal.ControlRadius(t, Small)), style.Background(pal.Bg), style.BorderWidth(1), style.BorderColor(pal.Border))
+	el := ui.Row().Style(style.Height(t.Space(5.5)), style.AlignSelf(style.Start), style.Padding(0, t.Space(1.5)), style.Radius(internal.ControlRadius(t, Small)), style.Background(pal.Bg), style.BorderWidth(1), style.BorderColor(pal.Border), ui.Animate(&ui.Transition{Animation: internal.MotionMid(), Colors: true, Opacity: true}))
 	el.Children(func() {
 		ui.Text(text).Style(style.TextColor(pal.Fg), style.FontSize(internal.FontText(t, 0.86)), style.SingleLine(true))
 		if cfg.closable {
@@ -96,7 +96,7 @@ func Tag(text string, opts ...TagOption) ui.Element {
 					Icon(Close, IconSizeDIP(t.Space(2.5)), IconColor(white))
 				} else {
 					// antd 关闭图标 colorIcon（0.45），悬停 colorTextHeading。
-					Icon(Close, IconSizeDIP(t.Space(2.5))).Style(style.TextColor(internal.TextTertiary(t)), style.GroupHover(style.TextColor(style.Palette.Text)))
+					Icon(Close, IconSizeDIP(t.Space(2.5))).Style(style.TextColor(internal.TextTertiary(t)), style.GroupHover(style.TextColor(style.Palette.Text)), ui.Animate(&ui.Transition{Animation: internal.MotionMid(), Colors: true}))
 				}
 			})
 			x.OnClick(func() {

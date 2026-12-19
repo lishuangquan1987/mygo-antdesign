@@ -1,6 +1,8 @@
 package antmobile
 
 import (
+	"time"
+
 	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 )
@@ -90,6 +92,9 @@ func Button(label string, opts ...ButtonOption) ui.Element {
 	case SizeLarge:
 		padV, font = sp*11/4, font18
 	}
+	if cfg.size == SizeMini && cfg.shape == ShapeRounded {
+		padH = dip9 // button.css .adm-button-mini.adm-button-shape-rounded: 0 9px
+	}
 
 	// 配色（antd-mobile ::before 按压叠加是黑色 8%；语义底色按钮同规则）。
 	accent := colorOf(tok, cfg.color)
@@ -118,7 +123,7 @@ func Button(label string, opts ...ButtonOption) ui.Element {
 	// antd-mobile 的 ::before。暗色主题按 antd-mobile 无独立 dark 规范，
 	// 同样黑 8%。
 	attrs := []s.Attr{
-		s.Height(font*1.4 + padV*2 + 2), // 行高 1.4 + 上下 padding + 描边
+		s.Height(font*1.4 + padV*2 + 2*borderW), // 行高 1.4 + 上下 padding + 描边
 		s.Padding(padV, padH),
 		s.Radius(radius),
 		s.Align(s.Center),
@@ -129,6 +134,8 @@ func Button(label string, opts ...ButtonOption) ui.Element {
 		s.BorderWidth(borderW),
 		s.BorderColor(border),
 		s.Pressed(s.Background(bg.Mix(s.RGB(0, 0, 0), 0.08))),
+		// button.css: transition: opacity ease 0.15s。
+		ui.Animate(&ui.Transition{Animation: ui.Animation{Duration: 150 * time.Millisecond, Ease: easeCSS}, Opacity: true}),
 	}
 	switch cfg.shape {
 	case ShapeRounded:
@@ -163,10 +170,13 @@ func Button(label string, opts ...ButtonOption) ui.Element {
 	}
 	el.Children(func() {
 		if cfg.loading {
-			row := ui.Row().Style(s.Align(s.Center), s.Gap(sp), s.Justify(s.Center))
+			row := ui.Row().Style(s.Align(s.Center), s.Justify(s.Center), s.Height(font*1.4)) // loading-wrapper height 1.4em
 			row.Children(func() {
 				// antd-mobile loading-icon 是 DotLoading（currentColor、60%）。
-				dotLoading(textCol, font*0.9)
+				loader := ui.Box().Style(s.Opacity(0.6), s.Shrink(0))
+				loader.Children(func() {
+					dotLoading(textCol, font)
+				})
 				if cfg.ph != "" {
 					ui.Text(cfg.ph).Style(s.TextColor(textCol), s.FontSize(font), s.SingleLine(true))
 				}

@@ -107,7 +107,7 @@ func comboboxCore(selected *ui.Signal[string], optionsFn func() []string, opts [
 
 	// 候选面板与 Select 相同：8px 圆角、选项高随尺寸档、选中/悬停浅底。
 	cb.Popup(func(panel ui.Element) {
-		internal.PopupPanel(t, panel)
+		internal.PopupPanelSlide(t, panel, false)
 		panel.Style(s.Padding(t.Space(1)))
 		ui.For(optionsFn, func(opt string) string { return opt }, func(opt string) {
 			o := opt

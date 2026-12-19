@@ -23,6 +23,10 @@ type Locale struct {
 	Empty string
 	// Clear 清除按钮朗读名（Input allowClear / SearchBar 清除）。
 	Clear string
+	// ImageUploaderUploading 图片上传中遮罩文案（antd locale.ImageUploader.uploading）。
+	ImageUploaderUploading string
+	// CascaderPlaceholder CascaderView 未选择层的页签占位（「请选择」）。
+	CascaderPlaceholder string
 	// Search 搜索框占位（SearchBar placeholder）。
 	Search string
 	// CancelSearch SearchBar 的取消按钮文字。
@@ -60,11 +64,20 @@ type Locale struct {
 	NoticeExpand, NoticeCollapse string
 	// Collapse 展开收起朗读名。
 	CollapseExpand, CollapseFold string
-	// Calendar 月视图：月标题 time.Format 布局、上下月朗读名、周标题（周日起始 7 项）。
+	// Calendar 月视图：月标题 time.Format 布局、上下月 / 上下年朗读名、周标题（周日起始 7 项）。
 	CalendarMonthFormat string
 	CalendarPrevMonth   string
 	CalendarNextMonth   string
+	CalendarPrevYear    string
+	CalendarNextYear    string
 	CalendarWeekdays    []string
+	// CalendarPickerView / CalendarPicker 文案（对齐 antd-mobile locale.Calendar）。
+	CalendarTitle       string
+	CalendarConfirm     string
+	CalendarStart       string
+	CalendarEnd         string
+	CalendarStartAndEnd string
+	CalendarToday       string
 }
 
 // DefaultLocale 返回简体中文默认文案（真源；控件代码经 locale() 取用，
@@ -77,6 +90,7 @@ func DefaultLocale() *Locale {
 		ConfirmPicker:          "确定",
 		Empty:                  "暂无数据",
 		Clear:                  "清除",
+		CascaderPlaceholder:    "请选择",
 		Search:                 "搜索",
 		CancelSearch:           "取消",
 		InfLoading:             "加载中",
@@ -85,17 +99,17 @@ func DefaultLocale() *Locale {
 		InfRetry:               "重新加载",
 		PullDown:               "下拉刷新",
 		PullRelease:            "松手立即刷新",
-		PullLoading:            "加载中",
+		PullLoading:            "加载中...",
 		PullDone:               "刷新成功",
 		ToastDefaultOk:         "确定",
-		ErrorDefaultTitle:      "页面遇到一些问题",
-		ErrorDefaultDesc:       "请稍后再试",
-		ErrorDisconnectedTitle: "网络出现异常",
-		ErrorDisconnectedDesc:  "请检查网络后重试",
-		ErrorEmptyTitle:        "暂无数据",
-		ErrorEmptyDesc:         "当前没有内容",
-		ErrorBusyTitle:         "繁忙",
-		ErrorBusyDesc:          "请稍后再试",
+		ErrorDefaultTitle:      "页面遇到一些小问题",
+		ErrorDefaultDesc:       "待会来试试",
+		ErrorDisconnectedTitle: "网络有点忙",
+		ErrorDisconnectedDesc:  "动动手指帮忙修复",
+		ErrorEmptyTitle:        "没有找到你需要的东西",
+		ErrorEmptyDesc:         "找找其他的吧",
+		ErrorBusyTitle:         "前方拥堵",
+		ErrorBusyDesc:          "刷新试试",
 		SelectAll:              "全选",
 		StepDown:               "减少",
 		StepUp:                 "增加",
@@ -112,7 +126,15 @@ func DefaultLocale() *Locale {
 		CalendarMonthFormat:    "2006年1月",
 		CalendarPrevMonth:      "上个月",
 		CalendarNextMonth:      "下个月",
+		CalendarPrevYear:       "上一年",
+		CalendarNextYear:       "下一年",
 		CalendarWeekdays:       []string{"日", "一", "二", "三", "四", "五", "六"},
+		CalendarTitle:          "日期选择",
+		CalendarConfirm:        "确认",
+		CalendarStart:          "开始",
+		CalendarEnd:            "结束",
+		CalendarStartAndEnd:    "开始/结束",
+		CalendarToday:          "今日",
 	}
 }
 

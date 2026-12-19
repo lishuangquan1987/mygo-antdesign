@@ -1,6 +1,8 @@
 package antmobile
 
 import (
+	"time"
+
 	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 )
@@ -54,68 +56,131 @@ func Collapse(active *ui.Signal[int], items []CollapseItem, opts ...CollapseOpti
 	if tok == nil {
 		tok = fallbackToken
 	}
-	sp := tok.Spacing
-	font17 := tok.FontSize(9)
+	font17 := tok.FontSize9
+	anim := ui.Animation{Duration: 300 * time.Millisecond, Ease: easeCSS}
 
 	root := ui.Column().Style(
 		s.AlignSelf(s.Stretch),
 		s.Background(tok.Background),
-		s.BorderWidth(1), s.BorderColor(tok.Border),
+		s.BorderWidth(1, 0, 1, 0), s.BorderColor(tok.Border),
+		s.Overflow(s.Clip),
 	)
 	root.Children(func() {
 		for i := range items {
 			item := &items[i]
 			idx := i
-			panel := ui.Column().Style(s.AlignSelf(s.Stretch))
-			if i > 0 {
-				panel.Style(s.BorderWidth(1, 0, 0, 0), s.BorderColor(tok.Border))
-			}
+			panel := ui.Column().Style(s.AlignSelf(s.Stretch), s.Background(tok.Background))
 			panel.Children(func() {
-				header := ui.Row().Style(
-					s.Padding(sp*3, sp*3),
-					s.Align(s.Center),
-					s.AlignSelf(s.Stretch),
+				// 标题行：List.Item 结构（左 12、content 右 12、main 上下 12）。
+				header := ui.ButtonBase().Style(
+					s.PaddingStart(dip12),
 					s.Background(tok.Background),
+					s.AlignSelf(s.Stretch),
+					s.Align(s.Center),
+					s.Justify(s.Start),
 				)
+				if !item.Disabled {
+					header.Style(s.Pressed(s.Background(tok.Border)))
+				}
 				header.Children(func() {
-					ui.Text(item.Title).Style(
-						s.TextColor(tok.Text),
-						s.FontSize(font17),
-						s.Grow(1),
-						s.Shrink(1),
-						s.SingleLine(true),
+					content := ui.Row().Style(
+						s.Grow(1), s.Shrink(1),
+						s.PaddingEnd(dip12),
+						s.Align(s.Center),
+						s.BorderColor(tok.Border),
 					)
-					// 箭头：展开时旋转 180°（样式属性跟随 Dynamic 子树重建）。
-					ui.Dynamic(func() {
-						el := Icon(IconDownOutline, IconColor(tok.Light), IconSizeDIP(font17))
-						if active.Get() == idx {
-							el.Style(s.Rotate(180))
+					if i > 0 {
+						content.Style(s.BorderWidth(1, 0, 0, 0))
+					}
+					content.Children(func() {
+						main := ui.Row().Style(
+							s.Grow(1), s.Shrink(1),
+							s.Padding(dip12, 0),
+							s.Align(s.Center),
+						)
+						if item.Disabled {
+							main.Style(s.Opacity(0.4))
 						}
+						main.Children(func() {
+							ui.Text(item.Title).Style(
+								s.TextColor(tok.Text),
+								s.FontSize(font17),
+								s.LineHeight(1.5),
+								s.Grow(1), s.Shrink(1),
+								s.SingleLine(true),
+							)
+						})
+						// 箭头：19px Light 色，展开旋转 180°（0.3s 过渡）。
+						arrow := ui.Box().Style(
+							s.Shrink(0),
+							s.MarginStart(4),
+							s.Width(dip19), s.Height(dip19),
+							s.Align(s.Center), s.Justify(s.Center),
+							s.Pose(func() s.Transform {
+								if active.Get() == idx {
+									return s.Transform{Rotate: 180}
+								}
+								return s.Transform{}
+							}),
+							ui.Animate(&ui.Transition{Animation: anim, Pose: true}),
+						)
+						if item.Disabled {
+							arrow.Style(s.Opacity(0.4))
+						}
+						arrow.Children(func() {
+							Icon(IconDownOutline, IconColor(tok.Light), IconSizeDIP(19))
+						})
 					})
 				})
-				header.OnClick(func() {
-					if item.Disabled {
-						return
-					}
-					if active.Get() == idx {
-						active.Set(-1)
-					} else {
-						active.Set(idx)
-					}
-					if cfg.onChange != nil {
-						cfg.onChange(idx)
-					}
-				})
-				// 内容：仅展开的面板构建（Dynamic 子树重建）。
-				ui.Dynamic(func() {
-					if active.Get() == idx && item.Content != nil {
+				header.Disabled(item.Disabled).DimDisabled(false)
+				if !item.Disabled {
+					header.OnClick(func() {
+						if active.Get() == idx {
+							active.Set(-1)
+						} else {
+							active.Set(idx)
+						}
+						if cfg.onChange != nil {
+							cfg.onChange(idx)
+						}
+					})
+				}
+				// 展开内容：CollapsePanelContent 内的 List.Item 结构（左 12、
+				// 右 12、main 上下 12、上 1px 线、与标题同为 13px Weak）。
+				// 展开 / 收起用 antd-mobile 的 spring（mass 1 / tension 200 /
+				// friction 25 / precision .01）做高度动画。
+				if item.Content != nil {
+					ui.Show(func() bool { return active.Get() == idx }, func() {
 						body := ui.Box().Style(
-							s.Padding(0, sp*3, sp*3),
+							s.PaddingStart(dip12),
+							s.Background(tok.Background),
 							s.AlignSelf(s.Stretch),
+							s.Overflow(s.Clip),
+							ui.Animate(&ui.Transition{Animation: ui.Animation{Spring: ui.SpringOptions{
+								Mass: 1, Stiffness: 200, Damping: 25, Precision: 0.01,
+							}}}),
+							s.Enter(s.Collapse(true)),
+							s.Exit(s.Collapse(true)),
 						)
-						body.Children(item.Content)
-					}
-				})
+						body.Children(func() {
+							content := ui.Row().Style(
+								s.PaddingEnd(dip12),
+								s.BorderWidth(1, 0, 0, 0),
+								s.BorderColor(tok.Border),
+								s.TextColor(tok.Weak),
+								s.FontSize(tok.FontSizeMain),
+								s.LineHeight(1.5),
+							)
+							content.Children(func() {
+								main := ui.Column().Style(
+									s.Grow(1), s.Shrink(1),
+									s.Padding(dip12, 0),
+								)
+								main.Children(item.Content)
+							})
+						})
+					})
+				}
 			})
 		}
 	})

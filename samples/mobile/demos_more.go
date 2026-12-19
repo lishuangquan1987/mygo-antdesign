@@ -206,8 +206,8 @@ func navDemo() sample.WidgetDemo {
 				Description: "受控 TabBar，图标 + 徽标",
 				View: func() {
 					antmobile.TabBar(tab, []antmobile.TabBarItem{
-						{Title: "首页", Icon: func() { antmobile.Icon(antmobile.IconAppOutline) }},
-						{Title: "我的", Icon: func() { antmobile.Icon(antmobile.IconUserOutline) }, Badge: "3"},
+						{Title: "首页", Icon: func() { antmobile.Icon(antmobile.IconAppOutline, antmobile.IconSizeDIP(24)) }},
+						{Title: "我的", Icon: func() { antmobile.Icon(antmobile.IconUserOutline, antmobile.IconSizeDIP(24)) }, Badge: "3"},
 						{Title: "设置"},
 					})
 				},

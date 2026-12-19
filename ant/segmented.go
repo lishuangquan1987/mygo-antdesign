@@ -1,6 +1,8 @@
 package ant
 
 import (
+	"time"
+
 	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 
@@ -48,6 +50,7 @@ func Segmented(selected *ui.Signal[int], labels []string, opts ...ControlOption)
 				s.Padding(0, padX),
 				s.Radius(t.Radius * 0.67),
 				s.Align(s.Center), s.Justify(s.Center),
+				ui.Animate(&ui.Transition{Animation: internal.MotionMid(), Colors: true, Shadow: true}),
 			}
 			if cfg.disabled {
 				// 禁用：选中项保留白色 thumb（antd 禁用 Segment 仍有 thumb），
@@ -117,6 +120,7 @@ func Toggle(on *ui.Signal[bool], label string, opts ...ControlOption) ui.Element
 			s.Height(internal.ControlHeight(t, cfg.controlSize())),
 			s.Padding(0, t.Space(3)), s.Radius(t.Radius),
 			s.Align(s.Center), s.Justify(s.Center),
+			ui.Animate(&ui.Transition{Animation: ui.Animation{Duration: 200 * time.Millisecond, Ease: internal.EaseCSS}, Colors: true, Shadow: true}),
 			s.Dynamic(func() s.Attr {
 				switch {
 				case cfg.disabled:
@@ -206,6 +210,7 @@ func ToggleGroup(selected *ui.Signal[int], labels []string, opts ...ControlOptio
 				s.Height(internal.ControlHeight(t, cfg.controlSize())),
 				s.Padding(0, t.Space(4)),
 				s.Align(s.Center), s.Justify(s.Center),
+				ui.Animate(&ui.Transition{Animation: ui.Animation{Duration: 200 * time.Millisecond, Ease: internal.EaseCSS}, Colors: true, Shadow: true}),
 				s.TextColor(func() s.Color {
 					if cfg.disabled {
 						return internal.TextDisabled(t)

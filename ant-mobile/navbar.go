@@ -58,34 +58,43 @@ func NavBar(title string, opts ...NavBarOption) ui.Element {
 	if tok == nil {
 		tok = fallbackToken
 	}
-	sp := tok.Spacing
-	const height = float32(45) // nav-bar.less --height: 45px（组件基准）
+	const height = float32(45) // nav-bar.css --height: 45px
 
-	root := ui.Column()
+	root := ui.Column().Style(s.AlignSelf(s.Stretch), s.Background(tok.Background))
 	root.Children(func() {
 		if cfg.addTopIn {
 			SafeArea(SafeAreaTop)
 		}
 		ui.Row().Style(
 			s.Height(height),
-			s.Padding(0, sp*3),
+			s.Padding(0, dip12),
 			s.Align(s.Center),
 			s.AlignSelf(s.Stretch),
 			s.Background(tok.Background),
 		).Children(func() {
-			left := ui.Row().Style(s.Grow(1), s.Shrink(1), s.Align(s.Center), s.Justify(s.Start))
+			left := ui.Row().Style(
+				s.Grow(1), s.Shrink(1), s.Basis(0),
+				s.Align(s.Center), s.Justify(s.Start),
+			)
 			left.Children(func() {
 				if cfg.back {
 					back := ui.Row().Style(
 						s.Align(s.Center),
-						s.Gap(sp),
-						s.Padding(sp*1.5, 0),
-						s.MarginEnd(sp*4),
+						s.Padding(dip6, 0),
+						s.MarginEnd(16),
+						s.Shrink(0),
 					)
 					back.Children(func() {
-						Icon(IconLeftOutline, IconColor(tok.Text), IconSizeDIP(24))
+						arrow := ui.Box().Style(s.Width(dip24), s.Height(dip24), s.MarginEnd(4), s.Align(s.Center), s.Justify(s.Center))
+						arrow.Children(func() {
+							Icon(IconLeftOutline, IconColor(tok.Text), IconSizeDIP(24))
+						})
 						if cfg.backText != "" {
-							ui.Text(cfg.backText).Style(s.TextColor(tok.Text), s.FontSize(tok.FontSize(7)), s.SingleLine(true))
+							ui.Text(cfg.backText).Style(
+								s.TextColor(tok.Text),
+								s.FontSize(tok.FontSize7),
+								s.SingleLine(true),
+							)
 						}
 					})
 					if cfg.onBack != nil {
@@ -96,14 +105,24 @@ func NavBar(title string, opts ...NavBarOption) ui.Element {
 					cfg.left()
 				}
 			})
-			ui.Text(title).Style(
-				s.TextColor(tok.Text),
-				s.FontSize(tok.FontSize(10)),
-				s.Shrink(0),
-				s.Padding(0, sp*3),
-				s.SingleLine(true),
+			titleBox := ui.Row().Style(
+				s.Grow(1), s.Shrink(1),
+				s.MinWidth(0),
+				s.Padding(0, dip12),
+				s.Align(s.Center), s.Justify(s.Center),
+				s.Overflow(s.Clip),
 			)
-			right := ui.Row().Style(s.Grow(1), s.Shrink(1), s.Align(s.Center), s.Justify(s.End))
+			titleBox.Children(func() {
+				ui.Text(title).Style(
+					s.TextColor(tok.Text),
+					s.FontSize(tok.FontSize10),
+					s.SingleLine(true),
+				)
+			})
+			right := ui.Row().Style(
+				s.Grow(1), s.Shrink(1), s.Basis(0),
+				s.Align(s.Center), s.Justify(s.End),
+			)
 			if cfg.right != nil {
 				right.Children(cfg.right)
 			}

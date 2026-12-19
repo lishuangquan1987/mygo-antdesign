@@ -13,7 +13,7 @@ import (
 type WaterMarkOption func(*waterMarkConfig)
 
 type waterMarkConfig struct {
-	rotation float32 // 旋转角度（度，正顺时针；默认 -20 逆时针 20°）
+	rotation float32 // 旋转角度（度，正顺时针；默认 -22 逆时针 22°）
 	opacity  float32 // 0–1（默认 0.15）
 	gapX     float32 // 水平间距（DIP）
 	gapY     float32 // 垂直间距
@@ -27,13 +27,19 @@ func WaterMarkRotation(deg float32) WaterMarkOption {
 // WaterMarkOpacity 覆盖不透明度（0–1；默认 0.15）。
 func WaterMarkOpacity(o float32) WaterMarkOption { return func(c *waterMarkConfig) { c.opacity = o } }
 
-// WaterMarkGap 覆盖平铺间距（DIP；默认 120×100）。
+// WaterMarkGap 覆盖平铺间距（DIP；默认水平 24、垂直 48）。
 func WaterMarkGap(x, y float32) WaterMarkOption {
 	return func(c *waterMarkConfig) { c.gapX, c.gapY = x, y }
 }
 
 // waterMarkDefaults 水印默认参数（antd-mobile 组件基准）。
-var waterMarkDefaults = waterMarkConfig{rotation: -20, opacity: 0.15, gapX: 120, gapY: 100}
+var waterMarkDefaults = waterMarkConfig{rotation: -22, opacity: 0.15, gapX: 24, gapY: 48}
+
+// 水印平铺单元尺寸（antd-mobile water-mark.js width/height 默认 120×64）。
+const (
+	waterMarkTileW = float32(120)
+	waterMarkTileH = float32(64)
+)
 
 // WaterMark 平铺文字水印（铺满父容器、不拦截输入）：
 //
@@ -45,12 +51,6 @@ func WaterMark(content func(), text string, opts ...WaterMarkOption) ui.Element 
 			o(&cfg)
 		}
 	}
-	c := ui.Current()
-	tok := tokenOf(c)
-	if tok == nil {
-		tok = fallbackToken
-	}
-
 	host := ui.Box().Style(s.Position(s.Relative), s.AlignSelf(s.Stretch), s.Grow(1), s.Shrink(1))
 	host.Children(func() {
 		content()
@@ -62,21 +62,21 @@ func WaterMark(content func(), text string, opts ...WaterMarkOption) ui.Element 
 				return
 			}
 			const fontSize = float32(14) // 水印字号（antd-mobile 组件基准）
-			color := tok.Text.Alpha(cfg.opacity)
-			// 平铺步距：字号 14 × 1.4 行高 + gap（近似 antd-mobile 的间距语义）。
-			tileH := fontSize * 1.4
+			// antd water-mark.js 默认 fontColor rgba(0,0,0,.15)（黑白无关），
+			// WaterMarkOpacity 覆盖其透明度。
+			color := s.RGB(0, 0, 0).Alpha(cfg.opacity)
+			// 平铺步距 = tile 尺寸 + gap（antd: gapX+width × gapY+height）。
+			stepX := waterMarkTileW + cfg.gapX
+			stepY := waterMarkTileH + cfg.gapY
 			p.Clip(r, 0, func() {
-				line := p.ShapeText(text, s.FontSize(fontSize), r.W)
-				tw := line.Width
-				// 旋转平铺：每块文字绕自身中心旋转 cfg.rotation 度（正值为顺时针；
-				// 默认 -20 即逆时针 20°，与 antd-mobile 的 rotate 同向）。
-				// 平铺范围按对角线多铺一圈，旋转后四角不留空。
-				pad := tileH
-				for y := r.Y - pad; y < r.Y+r.H+pad; y += tileH + cfg.gapY {
-					for x := r.X - pad; x < r.X+r.W+pad; x += tw + cfg.gapX {
-						cx, cy := x+tw/2, y+tileH/2
+				line := p.ShapeText(text, s.FontSize(fontSize), 0)
+				// 旋转平铺：每块文字在 120×64 tile 中居中，绕 tile 中心旋转
+				// cfg.rotation 度（默认 -22，与 antd-mobile 的 rotate 同向）。
+				for y := r.Y - stepY; y < r.Y+r.H+stepY; y += stepY {
+					for x := r.X - stepX; x < r.X+r.W+stepX; x += stepX {
+						cx, cy := x+waterMarkTileW/2, y+waterMarkTileH/2
 						p.Transform(ui.Rotation(cfg.rotation).Around(cx, cy), func() {
-							p.Text(line, x, y, color)
+							p.Text(line, cx-line.Width/2, cy-line.Height/2, color)
 						})
 					}
 				}
@@ -121,15 +121,17 @@ func ImageViewer(open *ui.Signal[bool], page *ui.Signal[int], count int, build f
 	if tok == nil {
 		tok = fallbackToken
 	}
-	sp := tok.Spacing
 	root := ui.Box()
 	root.Children(func() {
 		ui.Show(open, func() {
 			ui.Overlay(func() {
-				// 查看层底：纯黑（亮暗都用黑，与 antd-mobile 一致）。
+				// 查看层底：antd ImageViewer 用 Mask opacity='thick'（黑 75%），
+				// 遮罩透明度使用 antd Mask 的 spring（precision .01 / tension 250）。
 				ui.Box().Style(
 					s.Position(s.Absolute), s.Left(0), s.Top(0), s.Right(0), s.Bottom(0),
-					s.Background(s.RGB(0, 0, 0)),
+					s.Background(s.RGB(0, 0, 0).Alpha(0.75)),
+					ui.Animate(&ui.Transition{Animation: maskSpring, Opacity: true}),
+					s.Enter(s.Opacity(0)), s.Exit(s.Opacity(0)),
 				)
 				// 图片区：PageView 手势横滑翻页；每页 Zoomable 支持双指捏合 /
 				// 双击放大与放大后拖动（翻页后新页缩放复位）。
@@ -141,20 +143,26 @@ func ImageViewer(open *ui.Signal[bool], page *ui.Signal[int], count int, build f
 						zoom := ui.NewSignal(mobile.Zoom{Scale: 1})
 						z := mobile.Zoomable(zoom, mobile.ZoomOptions{Min: 1, Max: 4}, func() { build(i) })
 						z.Style(s.AlignSelf(s.Stretch), s.Grow(1), s.Shrink(1))
+						// antd ImageViewer：轻点图片关闭（Slide onTap → props.onClose）。
+						z.OnClick(func() {
+							if cfg.onClose != nil {
+								cfg.onClose()
+							}
+						})
 					}).Style(s.AlignSelf(s.Stretch), s.Grow(1), s.Shrink(1), s.Height(s.Fill))
 				})
-				// 页码按钮在图片区之上（z 序后者在上）。
+				// 页码指示：image-viewer.css indicator（顶部居中、14px、Border 色、无底框）。
 				pageBtn := ui.ButtonBase().Style(
-					s.Position(s.Absolute), s.Top(sp*3), s.Right(sp*3),
-					s.Background(s.RGB(255, 255, 255).Alpha(0.15)),
-					s.Radius(tok.RadiusM),
-					s.Padding(sp, sp*2),
+					s.Position(s.Absolute), s.Top(dip12), s.Left(s.Percent(50)),
+					s.TranslatePercent(-50, 0),
+					s.Background(s.Transparent),
+					s.Padding(0),
 				)
 				pageBtn.Children(func() {
 					// Textf 的参数读信号值（页码 0 起算，与信号一致）。
 					ui.Textf(loc().ImagePreviewPageFormat, page, count).Style(
-						s.TextColor(tok.TextLightSolid),
-						s.FontSize(tok.FontSizeMain),
+						s.TextColor(tok.Border),
+						s.FontSize(tok.FontSize6),
 					)
 				})
 				pageBtn.OnClick(func() {
@@ -183,8 +191,8 @@ func IndexBarOnSelect(fn func(index int)) IndexBarOption {
 // indexItemH 索引条单项高度（组件基准；保证 24px 触控行）。
 // indexBubble 索引气泡直径。
 const (
-	indexItemH  = float32(24)
-	indexBubble = float32(32)
+	indexItemH  = float32(16)
+	indexBubble = float32(47)
 )
 
 // IndexBar 右侧索引条（选中索引由信号绑定；手指在索引条上按下 / 滑动
@@ -207,15 +215,13 @@ func IndexBar(selected *ui.Signal[int], items []string, opts ...IndexBarOption) 
 	if tok == nil {
 		tok = fallbackToken
 	}
-	sp := tok.Spacing
 	active := ui.NewSignal(false)
 	var col ui.Element
 	pick := func(ev ui.PointerEvent) {
 		if len(items) == 0 {
 			return
 		}
-		// 事件可能落在子项（按钮）上，ev.Y 相对命中元素；统一换算为索引条
-		// 自身的纵向偏移再取整。
+		// 事件可能落在子项（按钮）上；统一换算为索引条自身的纵向偏移再取整。
 		localY := ev.Window.Y - col.Bounds().Y
 		idx := int(localY / indexItemH)
 		if idx < 0 {
@@ -234,7 +240,7 @@ func IndexBar(selected *ui.Signal[int], items []string, opts ...IndexBarOption) 
 
 	col = ui.Column().Style(
 		s.Background(s.Transparent),
-		s.AlignSelf(s.Center),
+		s.AlignSelf(s.End),
 		s.Shrink(0),
 		s.Position(s.Relative),
 	)
@@ -258,32 +264,42 @@ func IndexBar(selected *ui.Signal[int], items []string, opts ...IndexBarOption) 
 	col.Children(func() {
 		for i, label := range items {
 			idx := i
-			btn := ui.ButtonBase().Style(
+			row := ui.ButtonBase().Style(
 				s.Height(indexItemH),
-				s.Padding(0, sp*1.5),
+				s.Padding(0, dip12),
 				s.Background(s.Transparent),
 				s.Align(s.Center),
 				s.Justify(s.Center),
 				s.Shrink(0),
 			)
-			btn.Children(func() {
-				// 选中主色 / 未选弱色随信号刷新（Text 不继承容器文字色，
-				// 动态色放在 Text 自身的 Style 上）。
-				ui.Text(label).Style(
-					s.Dynamic(func() s.Attr {
-						if selected.Get() == idx {
-							return s.TextColor(tok.Primary)
-						}
-						return s.TextColor(tok.Weak)
-					}),
-					s.FontSize(tok.FontSize(2)),
-					s.SingleLine(true),
+			row.Children(func() {
+				item := ui.Box().Style(
+					s.Width(indexItemH), s.Height(indexItemH),
+					s.Align(s.Center), s.Justify(s.Center),
+					s.Radius(indexItemH/2),
 				)
+				item.Style(s.Dynamic(func() s.Attr {
+					if selected.Get() == idx {
+						return s.Of(s.Background(tok.Primary))
+					}
+					return s.Of(s.Background(s.Transparent))
+				}))
+				item.Children(func() {
+					ui.Text(label).Style(
+						s.Dynamic(func() s.Attr {
+							if selected.Get() == idx {
+								return s.TextColor(tok.TextLightSolid)
+							}
+							return s.TextColor(tok.Weak)
+						}),
+						s.FontSize(tok.FontSize4),
+						s.LineHeight(1),
+						s.SingleLine(true),
+					)
+				})
 			})
-			btn.DragAxis(s.Vertical).OnPointer(onPtr)
-			btn.OnClick(func() {
-				// 指针按下时已由 pick 选中并回调；仅键盘 / 程序点击且索引
-				// 变化时补发一次，避免单击触发两次 onSelect。
+			row.DragAxis(s.Vertical).OnPointer(onPtr)
+			row.OnClick(func() {
 				if selected.Peek() != idx {
 					selected.Set(idx)
 					if cfg.onSelect != nil {
@@ -292,7 +308,7 @@ func IndexBar(selected *ui.Signal[int], items []string, opts ...IndexBarOption) 
 				}
 			})
 		}
-		// 当前索引气泡（按下 / 滑动时显示，位于索引条左侧）。
+		// 当前索引气泡（按下 / 滑动时显示，固定于索引条左侧中线上）。
 		ui.Dynamic(func() {
 			if !active.Get() || len(items) == 0 {
 				return
@@ -301,23 +317,21 @@ func IndexBar(selected *ui.Signal[int], items []string, opts ...IndexBarOption) 
 			if idx < 0 || idx >= len(items) {
 				return
 			}
-			top := float32(idx)*indexItemH + (indexItemH-indexBubble)/2
-			if top < 0 {
-				top = 0
-			}
 			bubble := ui.Box().Style(
 				s.Position(s.Absolute),
-				s.Right(sp*8), s.Top(top),
+				s.Right(60), s.Top(s.Percent(50)),
+				s.TranslatePercent(0, -50),
 				s.Width(indexBubble), s.Height(indexBubble),
-				s.Radius(tok.RadiusM),
-				s.Background(tok.Text),
+				s.Radius(indexBubble/2),
+				s.Background(tok.Light),
 				s.Align(s.Center), s.Justify(s.Center),
 				s.Shrink(0),
 			)
 			bubble.Children(func() {
 				ui.Text(items[idx]).Style(
-					s.TextColor(tok.Background),
-					s.FontSize(tok.FontSize(9)),
+					s.TextColor(tok.TextLightSolid),
+					s.FontSize(25),
+					s.LineHeight(1),
 					s.SingleLine(true),
 				)
 			})

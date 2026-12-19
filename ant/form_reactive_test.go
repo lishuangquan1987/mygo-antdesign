@@ -1,6 +1,8 @@
 package ant_test
 
 import (
+	"time"
+
 	"image"
 	"testing"
 
@@ -73,6 +75,7 @@ func TestFormItemInvalidBorderReactive(t *testing.T) {
 
 			sig.Set("北京")
 			tt.Frame()
+			tt.Advance(250 * time.Millisecond) // 等 200ms 描边过渡结束
 			if tt.HasText("不能为空") {
 				t.Fatal("填入有效值后错误文案应消失")
 			}
@@ -83,6 +86,7 @@ func TestFormItemInvalidBorderReactive(t *testing.T) {
 			// 再清空：错误文案与描边都应重新出现（双向响应，而非仅首次绑定）。
 			sig.Set("")
 			tt.Frame()
+			tt.Advance(250 * time.Millisecond)
 			if !tt.HasText("不能为空") || countRedPixels(tt.Image()) == 0 {
 				t.Fatal("清空后校验错误与错误描边应重新出现")
 			}

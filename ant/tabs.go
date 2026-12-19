@@ -1,6 +1,8 @@
 package ant
 
 import (
+	"time"
+
 	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 
@@ -130,15 +132,23 @@ func tabsBuild(selected *ui.Signal[int], items []TabItem, cfg *tabsConfig) ui.El
 	if cfg.centered {
 		navAttrs = append(navAttrs, s.Justify(s.Center))
 	}
+	// 线型非换行页签使用全局墨条（antd 6：left / width 300ms ease 过渡）；
+	// 换行 / 卡片 / 竖向保持逐页签指示（布局跨行时无法以线性 x 表达）。
+	slideInk := !cfg.card && !cfg.wrap
+	if slideInk {
+		navAttrs = append(navAttrs, s.Position(s.Relative))
+	}
 	nav := ui.Row().Style(navAttrs...)
 	nav.Children(func() {
+		tabs := make([]ui.Element, len(items))
 		for i, it := range items {
 			var tab ui.Element
 			if cfg.card {
 				tab = tabsCardTab(it, i, selected, size, font)
 			} else {
-				tab = tabsLineTab(it, i, selected, size, font)
+				tab = tabsLineTab(it, i, selected, size, font, !slideInk)
 			}
+			tabs[i] = tab
 			// 点击切换：禁用项不响应；信号变化后由 s.When / ui.Show 更新外观。
 			tab.OnClick(func() {
 				if it.Disabled || selected.Peek() == i {
@@ -150,6 +160,72 @@ func tabsBuild(selected *ui.Signal[int], items []TabItem, cfg *tabsConfig) ui.El
 				}
 			})
 		}
+		if slideInk {
+			anim := ui.Animation{Duration: 300 * time.Millisecond, Ease: internal.EaseCSS}
+			inkX := ui.NewAnimated(0, anim)
+			inkW := ui.NewAnimated(0, anim)
+			gap := t.Space(8)
+			ink := ui.Box().Style(
+				s.Position(s.Absolute), s.Left(0), s.Right(0), s.Top(0), s.Bottom(0),
+			).PassThrough(true)
+			ink.Draw(func(p *ui.Painter, r ui.Rect) {
+				w := inkW.Peek()
+				if w <= 0 {
+					return
+				}
+				h := t.Space(0.5)
+				p.Fill(ui.Rect{X: r.X + inkX.Peek(), Y: r.Y + r.H - h + 1, W: w, H: h}, s.Palette.Accent, 0)
+			})
+			inited := false
+			ui.Effect(func() {
+				if len(tabs) == 0 {
+					return
+				}
+				widths := make([]float32, len(tabs))
+				total := float32(0)
+				for i := range tabs {
+					widths[i] = tabs[i].Size().Get().Width
+					total += widths[i]
+				}
+				if total <= 0 {
+					return
+				}
+				total += gap * float32(len(tabs)-1)
+				idx := selected.Get()
+				if idx < 0 {
+					idx = 0
+				}
+				if idx >= len(tabs) {
+					idx = len(tabs) - 1
+				}
+				off := float32(0)
+				if cfg.centered {
+					// 用 Peek 读导航宽度：读 Get 会让 Effect 订阅 Size 并在动画帧间
+					// 反复唤醒，导致窗口持续请求帧。
+					if navW := nav.Size().Peek().Width; navW > total {
+						off = (navW - total) / 2
+					}
+				}
+				x := off
+				for i := 0; i < idx; i++ {
+					x += widths[i] + gap
+				}
+				w := widths[idx]
+				if !inited {
+					inited = true
+					inkX.Jump(x)
+					inkW.Jump(w)
+				} else {
+					inkX.Set(x)
+					inkW.Set(w)
+				}
+			})
+			ui.Effect(func() {
+				inkX.Get()
+				inkW.Get()
+				ink.Repaint()
+			})
+		}
 	})
 	return nav
 }
@@ -157,7 +233,7 @@ func tabsBuild(selected *ui.Signal[int], items []TabItem, cfg *tabsConfig) ui.El
 // tabsLineTab 线型页签：内边距 12px 0（小 8 / 大 16），选中项主色 + 2px 下划线，
 // 悬停 colorPrimaryHover、按下 colorPrimaryActive、禁用 colorTextDisabled。
 // 文字色设在页签元素上（文本色由后代继承），图标与文字共用同一套状态与选中色。
-func tabsLineTab(it TabItem, index int, selected *ui.Signal[int], size internal.SizeKind, font float32) ui.Element {
+func tabsLineTab(it TabItem, index int, selected *ui.Signal[int], size internal.SizeKind, font float32, inlineInk bool) ui.Element {
 	c := ui.Current()
 	t := ui.Untrack(c.Theme)
 	padY := t.Space(3)
@@ -171,6 +247,8 @@ func tabsLineTab(it TabItem, index int, selected *ui.Signal[int], size internal.
 	attrs := []s.Attr{
 		s.Padding(padY, 0, 0, 0),
 		s.TextColor(t.Text),
+		// antd Tabs：页签颜色 / 底色 / 边框 300ms easeInOut 过渡。
+		ui.Animate(&ui.Transition{Animation: internal.MotionSlow(), Colors: true}),
 	}
 	if it.Disabled {
 		// 禁用项：colorTextDisabled，不响应悬停 / 按下，也不显示选中主色
@@ -193,17 +271,18 @@ func tabsLineTab(it TabItem, index int, selected *ui.Signal[int], size internal.
 		col := ui.Column()
 		col.Children(func() {
 			tabsLabel(it, font)
-			// 墨条（ink-bar）贴导航底线：绝对定位在页签底部，压住导航的 1px 底线
-			// （antd .ant-tabs-ink-bar 位于 nav 底边，而不是文字正下方）。
-			ui.Box().Style(
-				s.Height(t.Space(0.5)),
-				s.Position(s.Absolute),
-				s.Bottom(s.Offset(-1)),
-				s.Left(0),
-				s.Right(0),
-				s.Background(s.Transparent),
-				s.When(active, s.Background(s.Palette.Accent)),
-			)
+			// 换行模式下的逐页签墨条（全局墨条模式由 tabsBuild 统一绘制）。
+			if inlineInk {
+				ui.Box().Style(
+					s.Height(t.Space(0.5)),
+					s.Position(s.Absolute),
+					s.Bottom(s.Offset(-1)),
+					s.Left(0),
+					s.Right(0),
+					s.Background(s.Transparent),
+					s.When(active, s.Background(s.Palette.Accent)),
+				)
+			}
 		})
 	})
 	return tab
@@ -228,6 +307,7 @@ func tabsCardTab(it TabItem, index int, selected *ui.Signal[int], size internal.
 	attrs := []s.Attr{
 		s.Height(h),
 		s.Padding(0, padX),
+		ui.Animate(&ui.Transition{Animation: internal.MotionSlow(), Colors: true}),
 		s.BorderWidth(1, 1, 0, 1),
 		s.BorderColor(internal.BorderSecondary(t)),
 		s.Radius(r, r, 0, 0),

@@ -62,89 +62,88 @@ func Steps(current *ui.Signal[int], items []Step, opts ...StepsOption) ui.Elemen
 	if tok == nil {
 		tok = fallbackToken
 	}
-	sp := tok.Spacing
-	font13, font11 := tok.FontSizeMain, tok.FontSize(3)
-	const nodeSize = float32(18) // 节点圆直径（组件基准）
-
 	if cfg.direction == "vertical" {
-		return stepsVertical(current, items, cfg, tok, sp, font13, font11, nodeSize)
+		return stepsVertical(current, items, tok)
 	}
-	row := ui.Row().Style(s.Align(s.Start), s.AlignSelf(s.Stretch))
-	row.Children(func() {
+	root := ui.Row().Style(
+		s.AlignSelf(s.Stretch),
+		s.Align(s.Start),
+		s.Padding(dip8, 0),
+	)
+	root.Children(func() {
 		for i := range items {
 			idx := i
-			// 当前步信号驱动每步重建（圆点 / 连线 / 标题色随 current 刷新）。
 			ui.Dynamic(func() {
 				state := stepState(current.Get(), idx, &items[idx])
-				col := ui.Column().Style(
-					s.Align(s.Center),
-					s.Grow(1),
-					s.Shrink(1),
-					s.Gap(sp),
-				)
-				col.Children(func() {
-					// 连线 + 圆点行。
-					line := ui.Row().Style(s.Align(s.Center), s.AlignSelf(s.Stretch))
-					line.Children(func() {
-						// 首尾留白：Token 1 倍（4px）。
-						if idx > 0 {
+				step := ui.Column().Style(s.Grow(1), s.Shrink(1), s.Basis(0), s.MinWidth(0))
+				step.Children(func() {
+					// 指示器：24px 高，横线从中心伸向下一步中心（末项无线）。
+					ind := ui.Box().Style(s.Width(s.Fill), s.Height(dip24), s.Position(s.Relative))
+					ind.Children(func() {
+						if idx < len(items)-1 {
+							lineColor := tok.Border
+							if state == stateDone {
+								lineColor = tok.Primary
+							}
 							ui.Box().Style(
-								s.Height(1), s.Grow(1), s.Shrink(1),
-								s.Background(lineColor(state >= stateDone, tok)),
+								s.Position(s.Absolute),
+								s.Left(s.Percent(50)), s.Top(11.5),
+								s.Width(s.Percent(100)), s.Height(1),
+								s.Background(lineColor),
 							)
-						} else {
-							ui.Box().Style(s.Height(1), s.Width(sp), s.Background(s.Transparent))
 						}
 						dotColor := tok.Border
-						switch {
-						case state == stateError:
+						switch state {
+						case stateError:
 							dotColor = tok.Danger
-						case state >= stateDone:
+						case stateDone, stateCurrent:
 							dotColor = tok.Primary
 						}
 						ui.Box().Style(
-							s.Width(nodeSize), s.Height(nodeSize),
-							s.Radius(nodeSize),
+							s.Position(s.Absolute),
+							s.Left(s.Percent(50)), s.Top(8),
+							s.TranslatePercent(-50, 0),
+							s.Width(dip8), s.Height(dip8), s.Radius(dip4),
 							s.Background(dotColor),
-							s.Shrink(0),
-						).Children(func() {
-							if state == stateDone {
-								Icon(IconCheckOutline, IconColor(tok.TextLightSolid), IconSizeDIP(10))
-							}
-						})
-						if idx < len(items)-1 {
-							ui.Box().Style(
-								s.Height(1), s.Grow(1), s.Shrink(1),
-								s.Background(lineColor(state >= stateDone, tok)),
-							)
-						} else {
-							ui.Box().Style(s.Height(1), s.Width(sp), s.Background(s.Transparent))
-						}
+						)
 					})
-					titleColor := tok.Text
-					switch state {
-					case stateError:
-						titleColor = tok.Danger
-					case stateWait:
-						titleColor = tok.Weak
-					}
-					ui.Text(items[idx].Title).Style(
-						s.TextColor(titleColor),
-						s.FontSize(font13),
-						s.SingleLine(true),
+					// 内容区：上下 2px/8px 内边距，标题 13px，描述 12px 弱色上距 4。
+					content := ui.Column().Style(
+						s.Align(s.Center),
+						s.AlignSelf(s.Stretch),
+						s.Padding(dip2, dip8, 0, dip8),
 					)
-					if items[idx].Description != "" {
-						ui.Text(items[idx].Description).Style(
-							s.TextColor(tok.Weak),
-							s.FontSize(font11),
+					content.Children(func() {
+						titleColor := tok.Text
+						switch state {
+						case stateWait:
+							titleColor = tok.Weak
+						case stateCurrent:
+							titleColor = tok.Primary
+						case stateError:
+							titleColor = tok.Danger
+						}
+						ui.Text(items[idx].Title).Style(
+							s.TextColor(titleColor),
+							s.FontSize(tok.FontSizeMain),
+							s.LineHeight(1.5),
+							s.TextAlign(s.Center),
 							s.SingleLine(true),
 						)
-					}
+						if items[idx].Description != "" {
+							ui.Text(items[idx].Description).Style(
+								s.TextColor(tok.Weak),
+								s.FontSize(tok.FontSize4),
+								s.MarginTop(4),
+								s.TextAlign(s.Center),
+							)
+						}
+					})
 				})
 			})
 		}
 	})
-	return row
+	return root
 }
 
 // 步骤状态（内部序：wait < current < done < error）。
@@ -157,11 +156,17 @@ const (
 
 // stepState 计算某步的状态。
 func stepState(cur, idx int, item *Step) int {
-	if item != nil && item.Status == "error" {
-		return stateError
-	}
-	if item != nil && item.Status == "finish" {
-		return stateDone
+	if item != nil {
+		switch item.Status {
+		case "error":
+			return stateError
+		case "finish":
+			return stateDone
+		case "process":
+			return stateCurrent
+		case "wait":
+			return stateWait
+		}
 	}
 	switch {
 	case idx < cur:
@@ -172,61 +177,76 @@ func stepState(cur, idx int, item *Step) int {
 	return stateWait
 }
 
-// lineColor 连线颜色：完成段主色、未完成 Border。
-func lineColor(done bool, tok *MobileToken) s.Color {
-	if done {
-		return tok.Primary
-	}
-	return tok.Border
-}
-
-// stepsVertical 纵向步骤条。
-func stepsVertical(current *ui.Signal[int], items []Step, cfg stepsConfig, tok *MobileToken, sp, font13, font11, nodeSize float32) ui.Element {
-	col := ui.Column().Style(s.AlignSelf(s.Start), s.Shrink(0))
+// stepsVertical 纵向步骤条（steps.css .adm-steps-vertical）。
+func stepsVertical(current *ui.Signal[int], items []Step, tok *MobileToken) ui.Element {
+	col := ui.Column().Style(
+		s.AlignSelf(s.Stretch),
+		s.Padding(dip8, dip16),
+	)
 	col.Children(func() {
 		for i := range items {
 			idx := i
-			// 当前步信号驱动每行重建（导轨 / 圆点 / 标题色随 current 刷新）。
 			ui.Dynamic(func() {
 				state := stepState(current.Get(), idx, &items[idx])
-				row := ui.Row().Style(s.Align(s.Start), s.Gap(sp*2))
+				row := ui.Row().Style(s.Align(s.Stretch), s.AlignSelf(s.Stretch))
 				row.Children(func() {
-					rail := ui.Column().Style(s.Align(s.Center), s.Shrink(0))
-					rail.Children(func() {
-						if idx > 0 {
-							ui.Box().Style(s.Width(1), s.Height(sp*2), s.Background(lineColor(state >= stateDone, tok)))
+					ind := ui.Box().Style(s.Width(dip24), s.Shrink(0), s.Position(s.Relative))
+					ind.Children(func() {
+						if idx < len(items)-1 {
+							lineColor := tok.Border
+							if state == stateDone {
+								lineColor = tok.Primary
+							}
+							ui.Box().Style(
+								s.Position(s.Absolute),
+								s.Left(12), s.Top(9.75),
+								s.Width(1), s.Height(s.Percent(100)),
+								s.Background(lineColor),
+							)
 						}
 						dotColor := tok.Border
-						switch {
-						case state == stateError:
+						switch state {
+						case stateError:
 							dotColor = tok.Danger
-						case state >= stateDone:
-							dotColor = tok.Primary
-						case state == stateCurrent:
+						case stateDone, stateCurrent:
 							dotColor = tok.Primary
 						}
 						ui.Box().Style(
-							s.Width(nodeSize), s.Height(nodeSize),
-							s.Radius(nodeSize),
+							s.Position(s.Absolute),
+							s.Left(12), s.Top(5.75),
+							s.TranslatePercent(-50, 0),
+							s.Width(dip8), s.Height(dip8), s.Radius(dip4),
 							s.Background(dotColor),
-							s.Shrink(0),
 						)
-						if idx < len(items)-1 {
-							ui.Box().Style(s.Width(1), s.Height(sp*4), s.Background(lineColor(state >= stateDone, tok)))
-						}
 					})
-					texts := ui.Column().Style(s.Gap(sp*0.5), s.Shrink(1))
-					texts.Children(func() {
+					content := ui.Column().Style(
+						s.Grow(1), s.Shrink(1),
+						s.AlignSelf(s.Stretch),
+					)
+					if idx < len(items)-1 {
+						content.Style(s.PaddingBottom(24))
+					}
+					content.Children(func() {
 						titleColor := tok.Text
 						switch state {
-						case stateError:
-							titleColor = tok.Danger
 						case stateWait:
 							titleColor = tok.Weak
+						case stateCurrent:
+							titleColor = tok.Primary
+						case stateError:
+							titleColor = tok.Danger
 						}
-						ui.Text(items[idx].Title).Style(s.TextColor(titleColor), s.FontSize(font13), s.SingleLine(true))
+						ui.Text(items[idx].Title).Style(
+							s.TextColor(titleColor),
+							s.FontSize(tok.FontSizeMain),
+							s.LineHeight(1.5),
+						)
 						if items[idx].Description != "" {
-							ui.Text(items[idx].Description).Style(s.TextColor(tok.Weak), s.FontSize(font11))
+							ui.Text(items[idx].Description).Style(
+								s.TextColor(tok.Weak),
+								s.FontSize(tok.FontSize4),
+								s.PaddingTop(4),
+							)
 						}
 					})
 				})

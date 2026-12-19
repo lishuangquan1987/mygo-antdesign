@@ -146,6 +146,9 @@ func Alert(title string, opts ...AlertOption) ui.Element {
 				style.Padding(padV, padH),
 				style.Gap(t.Space(2)),
 				style.Radius(radius),
+				// antd Alert 关闭：高度 + 透明度 300ms easeInOutCirc 收起。
+				ui.Animate(&ui.Transition{Animation: ui.Animation{Duration: 300 * time.Millisecond, Ease: internal.EaseInOutCirc}, Opacity: true}),
+				style.Exit(style.Collapse(true), style.Opacity(0)),
 				style.Background(BgColor(t, color)),
 				style.BorderWidth(borderW),
 				style.BorderColor(BorderColor(t, color)),
@@ -308,7 +311,11 @@ func modalElement(open *ui.Signal[bool], title string, body func(), cfg *modalCo
 		// 内层面板外，形成「对话框外还有一圈底色」的接缝（圆角也一大一小）。
 		// DialogBase 的面板无预设外观，这里按 antd Modal 一次性画全。
 		ui.DialogBase(shown, func(backdrop, panel ui.Element) {
-			backdrop.Style(style.Background(internal.Mask()))
+			backdrop.Style(
+				style.Background(internal.Mask()),
+				ui.Animate(&ui.Transition{Animation: internal.MotionMid(), Opacity: true}),
+				style.Enter(style.Opacity(0)), style.Exit(style.Opacity(0)),
+			)
 
 			// 面板：宽 520（130×4）、圆角 8、colorBgElevated；内容区内边距由
 			// 头 / 身 / 脚各自给（20px 24px），面板本身不留 padding。
@@ -331,7 +338,7 @@ func modalElement(open *ui.Signal[bool], title string, body func(), cfg *modalCo
 				style.Gap(0),
 				style.Radius(t.Radius + t.Space(0.5)),
 				style.Background(style.Palette.Surface),
-				ui.Animate(&ui.Transition{Animation: ui.Animation{Duration: 200 * time.Millisecond}, Pose: true, Opacity: true}),
+				ui.Animate(&ui.Transition{Animation: ui.Animation{Duration: 300 * time.Millisecond, Ease: internal.EaseAntdOut}, Pose: true, Opacity: true}),
 				style.Enter(style.Opacity(0), style.Scale(0.92)),
 				style.Exit(style.Opacity(0), style.Scale(0.92)),
 			}

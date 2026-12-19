@@ -1,6 +1,8 @@
 package antmobile
 
 import (
+	"time"
+
 	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 )
@@ -74,72 +76,84 @@ func Input(value *ui.Signal[string], opts ...InputOption) ui.Element {
 	if tok == nil {
 		tok = fallbackToken
 	}
-	sp := tok.Spacing
 	font17 := tok.FontSize(9)
 
-	field := ui.TextInput(value).
-		Placeholder(cfg.placeholder).
-		Password(cfg.password).
-		ReadOnly(cfg.readonly)
-	if cfg.maxLen > 0 {
-		field.MaxLength(cfg.maxLen)
-	}
-	if cfg.onChange != nil {
-		field.OnChange(cfg.onChange)
-	}
-	if cfg.onSubmit != nil {
-		field.OnSubmit(cfg.onSubmit)
-	}
-	field.Style(
-		s.FontSize(font17),
-		s.TextColor(tok.Text),
-		s.Height(font17*1.5),
-		s.Grow(1),
-		s.Shrink(1),
+	row := ui.Row().Style(
+		s.Width(s.Fill),
+		s.AlignSelf(s.Stretch),
+		s.MinHeight(24),
+		s.Align(s.Center),
 	)
-
-	if !cfg.clear {
-		field.Disabled(cfg.disabled).DimDisabled(false)
-		if cfg.disabled {
-			field.Style(s.Opacity(0.4))
-		}
-		if cfg.label != "" {
-			field.Label(cfg.label)
-		}
-		return field.Element
-	}
-
-	// 清除按钮：Light 色圆叉，点击清空信号。
-	row := ui.Row().Style(s.Align(s.Center), s.AlignSelf(s.Stretch), s.MinHeight(24))
 	row.Children(func() {
+		field := ui.TextInputBase(value)
+		field.Placeholder(cfg.placeholder)
+		if cfg.password {
+			field.Password(true)
+		}
+		if cfg.readonly {
+			field.ReadOnly(true)
+		}
+		if cfg.maxLen > 0 {
+			field.MaxLength(cfg.maxLen)
+		}
+		if cfg.onChange != nil {
+			field.OnChange(cfg.onChange)
+		}
+		if cfg.onSubmit != nil {
+			field.OnSubmit(cfg.onSubmit)
+		}
 		field.Style(
+			s.Padding(0),
+			s.MinWidth(0),
+			s.MinHeight(24),
+			s.Height(font17*1.5),
+			s.Background(s.Transparent),
+			s.BorderWidth(0),
+			s.Radius(0),
 			s.FontSize(font17),
 			s.TextColor(tok.Text),
-			s.Height(font17*1.5),
+			s.LineHeight(1.5),
+			s.PlaceholderColor(tok.Light),
 			s.Grow(1),
 			s.Shrink(1),
 		)
-		ui.Dynamic(func() {
-			if value.Get() != "" {
-				clear := ui.ButtonBase().Style(
-					s.Shrink(0),
-					s.MarginStart(sp*2),
-					s.Padding(sp),
-					s.Background(s.Transparent),
-				)
-				clear.Children(func() {
-					Icon(IconCloseCircleFill, IconColor(tok.Light), IconSizeDIP(tok.FontSize(7)))
+		if cfg.label != "" {
+			field.Label(cfg.label)
+		}
+		if cfg.disabled {
+			field.Disabled(true).DimDisabled(false)
+		}
+		if cfg.clear {
+			focus := ui.NewSignal(false)
+			field.OnFocus(func(in bool) {
+				focus.Set(in)
+			})
+			row.Children(func() {
+				ui.Dynamic(func() {
+					if value.Get() == "" || !focus.Get() || cfg.readonly {
+						return
+					}
+					clear := ui.Box().Style(
+						s.Shrink(0),
+						s.MarginStart(8),
+						s.Padding(dip4),
+						s.TextColor(tok.Light),
+						s.Pressed(s.TextColor(tok.Weak)),
+					).Role(ui.RoleButton)
+					clear.Label(loc().Clear)
+					clear.Children(func() {
+						Icon(IconCloseCircleFill, IconSizeDIP(tok.FontSize(7)))
+					})
+					clear.OnClick(func() {
+						value.Set("")
+						field.Focus() // antd mousedown preventDefault：清除后保持输入焦点
+					})
 				})
-				clear.OnClick(func() { value.Set("") })
-			}
-		})
+			})
+		}
 	})
-	row.Disabled(cfg.disabled).DimDisabled(false)
 	if cfg.disabled {
 		row.Style(s.Opacity(0.4))
-	}
-	if cfg.label != "" {
-		row.Label(cfg.label)
 	}
 	return row
 }
@@ -168,7 +182,7 @@ func TextAreaDisabled(b bool) TextAreaOption { return func(c *textAreaConfig) { 
 // TextAreaOnChange 输入变化回调。
 func TextAreaOnChange(fn func()) TextAreaOption { return func(c *textAreaConfig) { c.onChange = fn } }
 
-// TextAreaRows 最小行数（默认 3，与 MyGo 一致）。
+// TextAreaRows 最小行数（默认 2，与 antd-mobile 一致）。
 func TextAreaRows(n int) TextAreaOption { return func(c *textAreaConfig) { c.rows = n } }
 
 // TextAreaMaxLength 最大长度。
@@ -190,7 +204,7 @@ func TextArea(value *ui.Signal[string], opts ...TextAreaOption) ui.Element {
 	if value == nil {
 		panic("antmobile.TextArea: value signal must not be nil")
 	}
-	cfg := textAreaConfig{}
+	cfg := textAreaConfig{rows: 2}
 	for _, o := range opts {
 		if o != nil {
 			o(&cfg)
@@ -201,51 +215,62 @@ func TextArea(value *ui.Signal[string], opts ...TextAreaOption) ui.Element {
 	if tok == nil {
 		tok = fallbackToken
 	}
-	sp := tok.Spacing
 	font17 := tok.FontSize(9)
 
-	field := ui.TextArea(value).Placeholder(cfg.placeholder)
-	if cfg.rows > 0 {
-		field.Lines(cfg.rows, 0)
-	}
-	if cfg.maxLen > 0 {
-		field.MaxLength(cfg.maxLen)
-	}
-	if cfg.onChange != nil {
-		field.OnChange(cfg.onChange)
-	}
-	field.Style(
-		s.FontSize(font17),
-		s.TextColor(tok.Text),
-		s.Grow(1),
+	root := ui.Column().Style(
+		s.Width(s.Fill),
 		s.AlignSelf(s.Stretch),
 	)
-
-	root := ui.Column().Style(s.AlignSelf(s.Stretch), s.Gap(sp))
 	root.Children(func() {
-		// ui.TextArea 的调用本身就把元素挂进当前容器（MyGo 视图惯例）；
-		// field 是同一元素的强类型句柄，样式与回调已在上方设置。
-		field.Disabled(cfg.disabled).DimDisabled(false)
-	})
-	if cfg.showCount {
-		root.Children(func() {
+		field := ui.TextAreaBase(value)
+		field.Placeholder(cfg.placeholder)
+		if cfg.rows > 0 {
+			field.Lines(cfg.rows, 0)
+		}
+		if cfg.maxLen > 0 {
+			field.MaxLength(cfg.maxLen)
+		}
+		if cfg.onChange != nil {
+			field.OnChange(cfg.onChange)
+		}
+		field.Style(
+			s.Padding(0),
+			s.MinWidth(0),
+			s.MinHeight(font17*1.5),
+			s.Background(s.Transparent),
+			s.BorderWidth(0),
+			s.Radius(0),
+			s.FontSize(font17),
+			s.TextColor(tok.Text),
+			s.LineHeight(1.5),
+			s.PlaceholderColor(tok.Light),
+			s.Width(s.Fill),
+			s.AlignSelf(s.Stretch),
+		)
+		if cfg.label != "" {
+			field.Label(cfg.label)
+		}
+		if cfg.disabled {
+			field.Disabled(true).DimDisabled(false)
+			field.Style(s.TextColor(tok.Weak))
+		}
+		if cfg.showCount {
 			ui.Dynamic(func() {
 				n := len([]rune(value.Get()))
 				text := ui.Textf("%d", n)
 				if cfg.maxLen > 0 {
 					text = ui.Textf("%d/%d", n, cfg.maxLen)
 				}
-				text.Style(s.TextColor(tok.Weak), s.FontSize(tok.FontSizeMain), s.AlignSelf(s.End))
+				text.Style(
+					s.TextColor(tok.Weak),
+					s.FontSize(font17),
+					s.PaddingTop(8),
+					s.TextAlign(s.End),
+					s.AlignSelf(s.Stretch),
+				)
 			})
-		})
-	}
-	field.Disabled(cfg.disabled).DimDisabled(false)
-	if cfg.disabled {
-		root.Style(s.Opacity(0.4))
-	}
-	if cfg.label != "" {
-		root.Label(cfg.label)
-	}
+		}
+	})
 	return root
 }
 
@@ -288,7 +313,7 @@ func SearchBarShowCancel(b bool) SearchBarOption {
 // loc 返回当前文案（Locale 的短名）。
 func loc() *Locale { return CurrentLocale() }
 
-// SearchBar 搜索栏（灰底圆角输入域 + 搜索图标 + 可选取消按钮）。
+// SearchBar 搜索栏（灰底圆角输入域 + 搜索图标 + 聚焦时显示取消按钮）。
 //
 //	query := ui.NewSignal("")
 //	antmobile.SearchBar(query, antmobile.SearchBarPlaceholder("搜索"))
@@ -307,28 +332,40 @@ func SearchBar(query *ui.Signal[string], opts ...SearchBarOption) ui.Element {
 	if tok == nil {
 		tok = fallbackToken
 	}
-	sp := tok.Spacing
-	font17 := tok.FontSize(9)
+	focus := ui.NewSignal(false)
 
-	row := ui.Row().Style(
-		s.Gap(sp*2),
-		s.Align(s.Center),
+	root := ui.Row().Style(
+		s.Width(s.Fill),
+		s.Height(dip32),
 		s.AlignSelf(s.Stretch),
-		s.Padding(sp*2, sp*3),
+		s.Align(s.Center),
+		s.Justify(s.Center),
 	)
-	row.Children(func() {
+	root.Children(func() {
 		box := ui.Row().Style(
 			s.Grow(1),
 			s.Shrink(1),
-			s.Gap(sp*1.5),
+			s.Height(dip32),
 			s.Align(s.Center),
-			s.Padding(sp*1.5, sp*2),
-			s.Radius(tok.RadiusS),
-			s.Background(tok.FillContent),
+			s.PaddingLeft(8),
+			s.Radius(dip6),
+			s.BorderWidth(1),
+			s.Background(func() s.Color {
+				if focus.Get() {
+					return tok.Background
+				}
+				return tok.FillContent
+			}),
+			s.BorderColor(func() s.Color {
+				if focus.Get() {
+					return tok.Primary
+				}
+				return s.Transparent
+			}),
 		)
 		box.Children(func() {
-			Icon(IconSearchOutline, IconColor(tok.TextSecondary), IconSizeDIP(tok.FontSize(7)))
-			field := ui.TextInput(query)
+			Icon(IconSearchOutline, IconColor(tok.Light), IconSizeDIP(tok.FontSize(8)))
+			field := ui.TextInputBase(query)
 			field.Placeholder(loc().Search)
 			if cfg.placeholder != "" {
 				field.Placeholder(cfg.placeholder)
@@ -341,36 +378,92 @@ func SearchBar(query *ui.Signal[string], opts ...SearchBarOption) ui.Element {
 					cfg.onSubmit()
 				}
 			})
-			field.Style(s.FontSize(font17), s.TextColor(tok.Text), s.Grow(1), s.Shrink(1))
-			ui.Dynamic(func() {
-				if query.Get() != "" {
-					clear := ui.ButtonBase().Style(
-						s.Shrink(0), s.Padding(sp*0.5), s.Background(s.Transparent),
-					)
-					clear.Children(func() {
-						Icon(IconCloseCircleFill, IconColor(tok.Light), IconSizeDIP(tok.FontSize(7)))
-					})
-					clear.OnClick(func() { query.Set("") })
+			var focusOff func()
+			field.OnFocus(func(in bool) {
+				if in {
+					if focusOff != nil {
+						focusOff()
+						focusOff = nil
+					}
+					focus.Set(true)
+					return
 				}
+				// 延迟隐藏取消 / 清除按钮，避免按下按钮时输入框先失焦
+				// 把按钮从树上移除而吞掉点击（antd 用 mousedown 阻止
+				// 默认行为达到同样效果）。
+				focusOff = c.After(time.Millisecond, func() {
+					focusOff = nil
+					focus.Set(false)
+				})
+			})
+			field.Style(
+				s.Grow(1), s.Shrink(1),
+				s.Height(dip30),
+				s.Padding(dip4, dip8, dip4, dip4),
+				s.MinHeight(30),
+				s.MinWidth(0),
+				s.Background(s.Transparent),
+				s.BorderWidth(0),
+				s.Radius(0),
+				s.FontSize(tok.FontSize(7)),
+				s.TextColor(tok.Text),
+				s.LineHeight(19.0/15.0),
+				s.PlaceholderColor(func() s.Color {
+					if focus.Get() {
+						return tok.Light
+					}
+					return tok.Weak
+				}),
+			)
+			ui.Dynamic(func() {
+				// antd SearchBar 默认 onlyShowClearWhenFocus：聚焦且非空才显示清除。
+				if query.Get() == "" || !focus.Get() {
+					return
+				}
+				clear := ui.Box().Style(
+					s.Shrink(0), s.Padding(dip4),
+					s.TextColor(tok.Light),
+					s.Pressed(s.TextColor(tok.Weak)),
+				).Role(ui.RoleButton)
+				clear.Label(loc().Clear)
+				clear.Children(func() {
+					Icon(IconCloseCircleFill, IconSizeDIP(tok.FontSize(7)))
+				})
+				clear.OnClick(func() {
+					query.Set("")
+					field.Focus() // 清除后保持输入焦点（antd mousedown preventDefault）
+				})
 			})
 		})
-		if cfg.showCancel {
-			cancel := ui.ButtonBase().Style(
-				s.Shrink(0),
-				s.Background(s.Transparent),
-				s.TextColor(tok.Primary),
-				s.FontSize(tok.FontSize(7)),
-			)
-			cancel.Children(func() {
-				ui.Text(loc().CancelSearch).Style(s.TextColor(tok.Primary), s.FontSize(tok.FontSize(7)), s.SingleLine(true))
+		ui.Dynamic(func() {
+			if !cfg.showCancel || !focus.Get() {
+				return
+			}
+			suffix := ui.Row().Style(s.Shrink(0), s.MarginStart(4), s.Align(s.Center))
+			suffix.Children(func() {
+				cancel := ui.ButtonBase().Style(
+					s.Padding(dip3, dip12),
+					s.Shrink(0),
+					s.Background(s.Transparent),
+					s.Pressed(s.Background(s.RGB(0, 0, 0).Alpha(0.08))),
+				)
+				cancel.Children(func() {
+					ui.Text(loc().CancelSearch).Style(
+						s.TextColor(tok.Text),
+						s.FontSize(tok.FontSize9),
+						s.LineHeight(1.4),
+						s.SingleLine(true),
+					)
+				})
+				cancel.OnClick(func() {
+					query.Set("")
+					focus.Set(false)
+					if cfg.onCancel != nil {
+						cfg.onCancel()
+					}
+				})
 			})
-			cancel.OnClick(func() {
-				query.Set("")
-				if cfg.onCancel != nil {
-					cfg.onCancel()
-				}
-			})
-		}
+		})
 	})
-	return row
+	return root
 }

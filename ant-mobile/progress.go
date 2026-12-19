@@ -2,18 +2,14 @@ package antmobile
 
 import (
 	"math"
+	"time"
 
 	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
-
-	"github.com/lishuangquan1987/mygo-antdesign/v2/internal"
 )
 
 // Empty / ProgressBar / ProgressCircle / Rate / Slider / Stepper
 // （antd-mobile v5.43.0 反馈与数值输入，docs/design/16 §6.5–6.6）。
-
-// emptyArtSize 空态插图圆的直径（组件基准；包级常量，间距检查只扫函数体）。
-const emptyArtSize = float32(64)
 
 // EmptyOption 定制空状态。
 type EmptyOption func(*emptyConfig)
@@ -45,31 +41,26 @@ func Empty(opts ...EmptyOption) ui.Element {
 	if tok == nil {
 		tok = fallbackToken
 	}
-	sp := tok.Spacing
 	col := ui.Column().Style(
 		s.Align(s.Center),
 		s.Justify(s.Center),
-		s.Gap(sp*2),
-		s.Padding(sp*8, 0),
+		s.Padding(dip24, 0),
 		s.AlignSelf(s.Stretch),
 	)
 	col.Children(func() {
-		// 空态图形：antd-mobile 用内置插图；这里用灰底圆 + 空箱图标占位
-		// （视觉按规范留白，不强依赖插图资源）。
-		circle := ui.Box().Style(
-			s.Width(emptyArtSize), s.Height(emptyArtSize),
-			s.Radius(emptyArtSize),
-			s.Background(tok.FillContent),
-			s.Align(s.Center),
-			s.Justify(s.Center),
-		)
-		circle.Children(func() {
-			Icon(IconAntOutline, IconColor(tok.Light), IconSizeDIP(32))
+		imgRow := ui.Row().Style(s.AlignSelf(s.Stretch), s.Justify(s.Center))
+		imgRow.Children(func() {
+			if svg, ok := parseSVG(emptyIconSVG); ok {
+				ui.Image(svg).Style(s.Width(dip64), s.Height(dip41))
+			}
 		})
-		ui.Text(cfg.description).Style(
-			s.TextColor(tok.Weak),
-			s.FontSize(tok.FontSizeMain),
-		)
+		if cfg.description != "" {
+			ui.Text(cfg.description).Style(
+				s.TextColor(tok.Light),
+				s.FontSize(tok.FontSize6),
+				s.MarginTop(8),
+			)
+		}
 	})
 	if cfg.onClick != nil {
 		col.OnClick(cfg.onClick)
@@ -112,11 +103,13 @@ func ProgressBar(percent *ui.Signal[float32], opts ...ProgressBarOption) ui.Elem
 	if tok == nil {
 		tok = fallbackToken
 	}
-	sp := tok.Spacing
-	const barH = float32(6) // antd-mobile 进度条高度 6px（组件基准）
+	const barH = float32(8) // progress-bar.css --track-width: 8px
+
+	// 宽度 0.3s 过渡（antd-mobile .adm-progress-bar-fill transition width .3s）。
+	anim := ui.NewAnimated(percent.Peek(), ui.Animation{Duration: 300 * time.Millisecond, Ease: easeCSS})
+	ui.Watch(percent.Get, func(v, _ float32) { anim.Set(v) })
 
 	row := ui.Row().Style(
-		s.Gap(sp*1.5),
 		s.Align(s.Center),
 		s.AlignSelf(s.Stretch),
 	)
@@ -124,11 +117,12 @@ func ProgressBar(percent *ui.Signal[float32], opts ...ProgressBarOption) ui.Elem
 		track := ui.Box().Style(
 			s.Grow(1), s.Shrink(1),
 			s.Height(barH),
-			s.Radius(barH),
-			s.Background(tok.FillContent),
+			s.Radius(barH), // 默认 rounded: true
+			s.Background(tok.Border),
+			s.Overflow(s.Clip),
 		)
 		track.Draw(func(p *ui.Painter, r ui.Rect) {
-			v := percent.Peek()
+			v := anim.Peek()
 			if v > 100 {
 				v = 100
 			}
@@ -146,27 +140,27 @@ func ProgressBar(percent *ui.Signal[float32], opts ...ProgressBarOption) ui.Elem
 			p.Fill(ui.Rect{X: r.X, Y: r.Y, W: w, H: r.H}, color, barH)
 		})
 		ui.Effect(func() {
-			percent.Get()
+			anim.Get()
 			track.Repaint()
 		})
 		if cfg.text {
-			ui.Textf("%.0f%%", percent).Style(
-				s.TextColor(tok.TextSecondary),
-				s.FontSize(internal.FontText(tok2Theme(tok), 0.9)),
+			textBox := ui.Box().Style(
+				s.Width(dip56),
+				s.PaddingStart(dip8),
 				s.Shrink(0),
+				s.AlignSelf(s.Stretch),
+				s.Justify(s.Center),
 			)
+			textBox.Children(func() {
+				ui.Textf("%.0f%%", percent).Style(
+					s.TextColor(tok.Weak),
+					s.FontSize(tok.FontSizeMain),
+					s.LineHeight(1.5),
+				)
+			})
 		}
 	})
 	return row
-}
-
-// tok2Theme 取 Token 对应的 ui.Theme（文字派色用）；未注册时回退当前主题。
-func tok2Theme(tok *MobileToken) *ui.Theme {
-	c := ui.Current()
-	if tok == nil || tokenOf(c) != tok {
-		return themeOf(c)
-	}
-	return themeOf(c)
 }
 
 // ProgressCircleOption 定制环形进度。
@@ -177,7 +171,7 @@ type progressCircleConfig struct {
 	color   s.Color
 }
 
-// ProgressCircleSizeDIP 环直径（裸 DIP，默认 60）。
+// ProgressCircleSizeDIP 环直径（裸 DIP，默认 50）。
 func ProgressCircleSizeDIP(dip float32) ProgressCircleOption {
 	return func(cfg *progressCircleConfig) { cfg.sizeDIP = dip }
 }
@@ -195,7 +189,7 @@ func ProgressCircle(percent *ui.Signal[float32], opts ...ProgressCircleOption) u
 	if percent == nil {
 		panic("antmobile.ProgressCircle: percent signal must not be nil")
 	}
-	cfg := progressCircleConfig{sizeDIP: 60}
+	cfg := progressCircleConfig{sizeDIP: 50}
 	for _, o := range opts {
 		if o != nil {
 			o(&cfg)
@@ -206,33 +200,37 @@ func ProgressCircle(percent *ui.Signal[float32], opts ...ProgressCircleOption) u
 	if tok == nil {
 		tok = fallbackToken
 	}
-	const stroke = float32(6) // 环线宽 6px（组件基准）
+	const stroke = float32(3) // progress-circle.css --track-width: 3px
+
+	// 弧长过渡 0.35s（progress-circle.css transition stroke-dashoffset 0.35s）。
+	anim := ui.NewAnimated(percent.Peek(), ui.Animation{Duration: 350 * time.Millisecond, Ease: easeCSS})
+	ui.Watch(percent.Get, func(v, _ float32) { anim.Set(v) })
 
 	el := ui.Box().Style(s.Width(cfg.sizeDIP), s.Height(cfg.sizeDIP), s.Shrink(0))
 	el.Draw(func(p *ui.Painter, r ui.Rect) {
-		v := percent.Peek()
+		v := anim.Peek()
 		if v > 100 {
 			v = 100
 		}
 		if v < 0 {
 			v = 0
 		}
-		// 轨道。
+		// 轨道：Border 色满环。
 		var track ui.Path
-		track.Circle(r.X+r.W/2, r.Y+r.H/2, r.W/2-stroke)
-		p.StrokePath(&track, stroke, tok.FillContent)
-		// 进度弧：从顶部顺时针。
+		track.Circle(r.X+r.W/2, r.Y+r.H/2, r.W/2-stroke/2)
+		p.StrokePath(&track, stroke, tok.Border)
+		// 进度弧：从顶部顺时针，圆头端点。
 		if v > 0 {
 			color := cfg.color
 			if color == (s.Color{}) {
 				color = tok.Primary
 			}
-			arc := arcPath(r, stroke, -90, -90+360*v/100)
+			arc := arcPath(r, stroke/2, -90, -90+360*v/100)
 			p.StrokePath(arc, stroke, color)
 		}
 	})
 	ui.Effect(func() {
-		percent.Get()
+		anim.Get()
 		el.Repaint()
 	})
 	return el

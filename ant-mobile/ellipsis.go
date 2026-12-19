@@ -76,7 +76,13 @@ func Ellipsis(content string, opts ...EllipsisOption) ui.Element {
 	sp := tok.Spacing
 
 	expanded := ui.NewSignal(false)
-	root := ui.Column().Style(s.AlignSelf(s.Stretch), s.Shrink(1), s.Gap(sp*0.5))
+	root := ui.Column().Style(
+		s.AlignSelf(s.Stretch),
+		s.Shrink(1),
+		s.Gap(sp*0.5),
+		s.LineHeight(1.5), // ellipsis.css line-height: 1.5
+		s.Overflow(s.Clip),
+	)
 	root.Children(func() {
 		ui.Dynamic(func() {
 			rows := cfg.rows
@@ -87,6 +93,7 @@ func Ellipsis(content string, opts ...EllipsisOption) ui.Element {
 			attrs := []s.Attr{
 				s.TextColor(tok.Text),
 				s.FontSize(tok.FontSizeMain),
+				s.LineHeight(1.5),
 			}
 			if rows == 1 {
 				attrs = append(attrs, s.SingleLine(true))
@@ -113,7 +120,8 @@ func Ellipsis(content string, opts ...EllipsisOption) ui.Element {
 					return cfg.expandText
 				}).Style(
 					s.TextColor(tok.Primary),
-					s.FontSize(tok.FontSize(7)),
+					s.FontSize(tok.FontSizeMain),
+					s.LineHeight(1.5),
 					s.SingleLine(true),
 				)
 			})

@@ -4,7 +4,7 @@
 //	import antmobile "github.com/lishuangquan1987/mygo-antdesign/v2/ant-mobile"
 //
 //	antmobile.Apply(antmobile.Light(antmobile.WithPrimary(...))) // 主题
-//	antmobile.Button("主要按钮", antmobile.ButtonColor(antmobile.Primary), ...)
+//	antmobile.Button("主要按钮", antmobile.ButtonColor(antmobile.ColorPrimary), ...)
 //
 // 设计规范对齐 antd-mobile v5.43.0（文档基线见 docs/design/16-mobile.md）：
 // 视觉与交互按 375–390px 手机宽度、13px 主字号设计，亮 / 暗 2 套主题
@@ -19,7 +19,8 @@
 //   - nil 契约：选项为 nil 时一律跳过；状态信号不可为 nil，传 nil 会在构建时
 //     panic（与 MyGo 原生一致）。
 //   - 样式铁律：颜色只读 ui.Current().Theme() 与本包 MobileToken（经 tokenOf
-//     取回），间距只用 t.Space / t.Rem；字号走 FontSize(k)，圆角走 RadiusS/M/L。
+//     取回），间距只用 t.Space / t.Rem（antd-mobile 规范中固定的组件级像素
+//     基准集中登记在 cssbase.go）；字号走 FontSize(k)，圆角走 RadiusS/M/L。
 //     违规由 go run ./internal/check 在 CI 中报错。
 //   - 可见文案走 antmobile.Locale，默认 zh-Hans，SetLocale 整体替换。
 //   - 命令式静态方法映射为包级函数：Toast(...)、DialogAlert(...)、DialogConfirm(...)

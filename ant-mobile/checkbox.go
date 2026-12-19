@@ -7,60 +7,103 @@ import (
 
 // Checkbox / Radio（antd-mobile v5.43.0 换肤，docs/design/16 §6.5）。
 //
-// 视觉规格（checkbox.less）：图标 22px 圆形、1px Light 描边；选中主色底 +
-// 白色对勾；indeterminate 白底主色；文字第 9 档（17px）、左间距 8px；
-// 禁用文字 40%、图标 FillContent 底。Radio 与 Checkbox 同尺寸，
-// 选中为实心圆点（外环主色、内点主色）。
+// 视觉规格（checkbox.css / radio.css）：图标 22px 圆（box-sizing border-box）、
+// 1px Light 描边；选中主色底 + 白色 CheckIcon（40×40 对勾，Radio 同形）；
+// indeterminate 为白底 + 主色 IndeterminateIcon（实心圆）；文字 17px、左间距
+// 8px；禁用文字 40%，图标变 Light 色 + FillContent 底；容器 inline-flex 居中，
+// block 模式撑满。CheckIcon / IndeterminateIcon 对齐 antd-mobile 原生 SVG。
 
-const checkboxSize = float32(22) // checkbox.less --icon-size: 22px（组件基准）
+const checkboxSize = float32(22)
 
-// checkGlyph 复选图标状态。
-type checkGlyph struct {
-	checked       bool
-	indeterminate bool
-	radio         bool
+// antd-mobile checkbox/check-icon.js 与 indeterminate-icon.js 的原生 SVG。
+const (
+	checkIconSVG         = `<svg viewBox="0 0 40 40" xmlns="http://www.w3.org/2000/svg"><path d="M31.5541766,15 L28.0892433,15 L28.0892434,15 C27.971052,15 27.8576674,15.044522 27.7740471,15.1239792 L18.2724722,24.1625319 L13.2248725,19.3630279 L13.2248725,19.3630279 C13.1417074,19.2834412 13.0287551,19.2384807 12.9107898,19.2380079 L9.44474455,19.2380079 L9.44474454,19.2380079 C9.19869815,19.2384085 8.99957935,19.4284738 9,19.66253 C9,19.7747587 9.04719253,19.8823283 9.13066188,19.9616418 L17.0907466,27.5338228 C17.4170809,27.8442545 17.8447695,28 18.2713393,28 L18.2980697,28 C18.7168464,27.993643 19.133396,27.8378975 19.4530492,27.5338228 L31.8693384,15.7236361 L31.8693384,15.7236361 C32.0434167,15.5582251 32.0435739,15.2898919 31.8696892,15.1242941 C31.7860402,15.0446329 31.6725052,15 31.5541421,15 L31.5541766,15 Z" fill="currentColor"/></svg>`
+	indeterminateIconSVG = `<svg viewBox="0 0 40 40" xmlns="http://www.w3.org/2000/svg"><path d="M20,9 C26.0752953,9 31,13.9247047 31,20 C31,26.0752953 26.0752953,31 20,31 C13.9247047,31 9,26.0752953 9,20 C9,13.9247047 13.9247047,9 20,9 Z" fill="currentColor"/></svg>`
+)
+
+// checkIconBox 构造 22px 勾选/单选图标（状态经 Dynamic 订阅）。
+func checkIconBox(tok *MobileToken, state func() (checked, indeterminate bool), disabled func() bool) ui.Element {
+	box := ui.Box().Style(
+		s.Width(checkboxSize), s.Height(checkboxSize),
+		s.Shrink(0),
+		s.Radius(checkboxSize),
+		s.BorderWidth(1),
+		s.Align(s.Center),
+		s.Justify(s.Center),
+	)
+	box.Style(s.Dynamic(func() s.Attr {
+		checked, ind := state()
+		if disabled() {
+			return s.Of(s.BorderColor(tok.Light), s.Background(tok.FillContent))
+		}
+		if ind {
+			// antd 规则：indeterminate 覆盖背景/图标色，但不覆盖 checked 的边框色。
+			border := tok.Light
+			if checked {
+				border = tok.Primary
+			}
+			return s.Of(s.BorderColor(border), s.Background(tok.Background))
+		}
+		if checked {
+			return s.Of(s.BorderColor(tok.Primary), s.Background(tok.Primary))
+		}
+		return s.Of(s.BorderColor(tok.Light), s.Background(s.Transparent))
+	}))
+	box.Children(func() {
+		ui.Dynamic(func() {
+			checked, ind := state()
+			color := tok.TextLightSolid
+			if disabled() {
+				color = tok.Light
+			}
+			if ind {
+				if !disabled() {
+					color = tok.Primary
+				}
+				Icon(indeterminateIconSVG, IconColor(color), IconSizeDIP(checkboxSize-2))
+				return
+			}
+			if checked {
+				Icon(checkIconSVG, IconColor(color), IconSizeDIP(checkboxSize-2))
+			}
+		})
+	})
+	return box
 }
 
-// drawCheckIcon 绘制复选 / 单选图标（状态由调用方的 Dynamic 子树重建驱动）。
-func drawCheckIcon(g checkGlyph, tok *MobileToken) ui.Element {
-	el := ui.Box().Style(
-		s.Width(checkboxSize), s.Height(checkboxSize),
-		s.Radius(checkboxSize),
+// checkRow 构造勾选/单选行（图标 + 文字）。
+func checkRow(tok *MobileToken, label, ariaLabel string, disabled, block bool, iconFn func() ui.Element, onClick func()) ui.Element {
+	row := ui.Row().Style(
+		s.Align(s.Center),
+		s.AlignSelf(s.Start),
 		s.Shrink(0),
 	)
-	el.Draw(func(p *ui.Painter, r ui.Rect) {
-		switch {
-		case g.checked && g.radio:
-			// 单选选中：白底 + 主色圆点 + 主色环。
-			p.Fill(r, tok.Background, checkboxSize/2)
-			p.Border(r, tok.Primary, 1, checkboxSize/2)
-			dot := r.W * 0.45
-			p.Fill(ui.Rect{X: r.X + (r.W-dot)/2, Y: r.Y + (r.H-dot)/2, W: dot, H: dot}, tok.Primary, dot/2)
-		case g.checked:
-			// 复选选中：主色底 + 白色对勾。
-			p.Fill(r, tok.Primary, checkboxSize/2)
-			cx, cy := r.X+r.W/2, r.Y+r.H/2
-			var mark ui.Path
-			mark.MoveTo(cx-5, cy)
-			mark.LineTo(cx-1.5, cy+3.5)
-			mark.LineTo(cx+5, cy-3.5)
-			p.StrokePath(&mark, 2, tok.TextLightSolid)
-		case g.indeterminate:
-			// 半选：白底 + 主色短横。
-			p.Fill(r, tok.Background, checkboxSize/2)
-			p.Border(r, tok.Light, 1, checkboxSize/2)
-			cx, cy := r.X+r.W/2, r.Y+r.H/2
-			p.Fill(ui.Rect{X: cx - 5, Y: cy - 1, W: 10, H: 2}, tok.Primary, 1)
-		case g.radio:
-			// 单选未选中：白底 + Light 环。
-			p.Fill(r, tok.Background, checkboxSize/2)
-			p.Border(r, tok.Light, 1, checkboxSize/2)
-		default:
-			// 复选未选中：透明底 + Light 环。
-			p.Border(r, tok.Light, 1, checkboxSize/2)
+	if block {
+		row.Style(s.AlignSelf(s.Stretch))
+	}
+	row.Children(func() {
+		iconFn()
+		if label != "" {
+			text := ui.Text(label).Style(
+				s.TextColor(tok.Text),
+				s.FontSize(tok.FontSize9),
+				s.LineHeight(25.0/17.0),
+				s.PaddingStart(dip8),
+				s.SingleLine(true),
+			)
+			if disabled {
+				text.Style(s.Opacity(0.4))
+			}
 		}
 	})
-	return el
+	row.Disabled(disabled).DimDisabled(false)
+	if ariaLabel != "" {
+		row.Label(ariaLabel)
+	}
+	if !disabled && onClick != nil {
+		row.OnClick(onClick)
+	}
+	return row
 }
 
 // CheckboxOption 定制复选项。
@@ -110,43 +153,17 @@ func Checkbox(checked *ui.Signal[bool], label string, opts ...CheckboxOption) ui
 	if tok == nil {
 		tok = fallbackToken
 	}
-	sp := tok.Spacing
-	row := ui.Row().Style(
-		s.Align(s.Center),
-		s.AlignSelf(s.Start),
-		s.Shrink(0),
-	)
-	if cfg.block {
-		row.Style(s.AlignSelf(s.Stretch))
-	}
-	row.Children(func() {
-		ui.Dynamic(func() {
-			drawCheckIcon(checkGlyph{checked: checked.Get(), indeterminate: cfg.indeterminate}, tok)
-		})
-		if label != "" {
-			ui.Text(label).Style(
-				s.TextColor(tok.Text),
-				s.FontSize(tok.FontSize(9)),
-				s.PaddingStart(sp*2),
-				s.SingleLine(true),
-			)
-		}
-	})
-	guard := cfg.disabled
-	row.Disabled(guard).DimDisabled(false)
-	if cfg.label != "" {
-		row.Label(cfg.label)
-	}
-	row.OnClick(func() {
-		if guard {
-			return
-		}
+	return checkRow(tok, label, cfg.label, cfg.disabled, cfg.block, func() ui.Element {
+		return checkIconBox(tok,
+			func() (bool, bool) { return checked.Get(), cfg.indeterminate },
+			func() bool { return cfg.disabled },
+		)
+	}, func() {
 		checked.Set(!checked.Get())
 		if cfg.onChange != nil {
 			cfg.onChange()
 		}
 	})
-	return row
 }
 
 // CheckboxGroupOption 定制复选组。
@@ -203,36 +220,20 @@ func CheckboxGroup(selected *ui.Set[int], items []string, opts ...CheckboxGroupO
 
 	var root ui.Element
 	if cfg.vertical {
-		root = ui.Column().Style(s.AlignSelf(s.Start), s.Gap(sp*3))
+		root = ui.Column().Style(s.AlignSelf(s.Start), s.Gap(sp*2))
 	} else {
-		root = ui.Row().Style(s.AlignSelf(s.Stretch), s.Gap(sp*3), s.Wrap(true), s.Align(s.Center))
+		root = ui.Row().Style(s.AlignSelf(s.Stretch), s.Gap(sp*2), s.Wrap(true), s.Align(s.Center))
 	}
 	root.Children(func() {
 		for i := range items {
 			idx := i
 			disabled := idx < len(cfg.disabled) && cfg.disabled[idx]
-			row := ui.Row().Style(
-				s.Align(s.Center),
-				s.Shrink(0),
-				s.AlignSelf(s.Start),
-			)
-			row.Children(func() {
-				ui.Dynamic(func() {
-					drawCheckIcon(checkGlyph{checked: selected.Has(idx)}, tok)
-				})
-				ui.Text(items[idx]).Style(
-					s.TextColor(tok.Text),
-					s.FontSize(tok.FontSize(9)),
-					s.PaddingStart(sp*2),
-					s.SingleLine(true),
+			checkRow(tok, items[idx], "", disabled, false, func() ui.Element {
+				return checkIconBox(tok,
+					func() (bool, bool) { return selected.Has(idx), false },
+					func() bool { return disabled },
 				)
-			})
-			row.Disabled(disabled).DimDisabled(false)
-			if disabled {
-				row.Style(s.Opacity(0.4))
-				continue
-			}
-			row.OnClick(func() {
+			}, func() {
 				selected.Toggle(idx)
 				if cfg.onChange != nil {
 					cfg.onChange(idx)

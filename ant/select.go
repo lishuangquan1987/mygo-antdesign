@@ -1,6 +1,8 @@
 package ant
 
 import (
+	"time"
+
 	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 
@@ -58,6 +60,8 @@ func selectCore(selected *ui.Signal[string], groups []SelectGroup, opts ...Contr
 		s.Padding(0, internal.InputPaddingX(t, size)),
 		s.Radius(t.Radius),
 		s.BorderWidth(1),
+		// antd Select：触发器颜色 / 阴影 200ms ease 过渡。
+		ui.Animate(&ui.Transition{Animation: ui.Animation{Duration: 200 * time.Millisecond, Ease: internal.EaseCSS}, Colors: true, Shadow: true}),
 		s.Background(s.Palette.Surface),
 		s.Align(s.Center), s.Justify(s.SpaceBetween), s.Gap(t.Space(1)),
 		s.Dynamic(func() s.Attr {
@@ -160,7 +164,7 @@ func selectCore(selected *ui.Signal[string], groups []SelectGroup, opts ...Contr
 
 	// 下拉面板：4px 内边距、8px 圆角、32px 选项高、选项内边距 0 12。
 	sel.Popup(func(panel ui.Element) {
-		internal.PopupPanel(t, panel)
+		internal.PopupPanelSlide(t, panel, false)
 		panel.Style(s.Padding(t.Space(1)))
 		for _, grp := range groups {
 			if grp.Label != "" {

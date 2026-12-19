@@ -195,6 +195,8 @@ func Button(label string, opts ...ControlOption) ui.Element {
 		style.Height(h),
 		style.Padding(0, padX),
 		style.Radius(radius),
+		// antd 6 Button：color/background/border/box-shadow 200ms easeInOut 过渡。
+		ui.Animate(&ui.Transition{Animation: internal.MotionMid(), Colors: true, Shadow: true}),
 		// 图标与文字的间距，antd iconGap = marginXS = 8。
 		style.Gap(t.Space(2)),
 		style.Align(style.Center),

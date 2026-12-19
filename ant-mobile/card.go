@@ -7,9 +7,10 @@ import (
 
 // Card（antd-mobile v5.43.0 Card 自建，docs/design/16 §6.4）。
 //
-// 视觉规格（card.less）：白底圆角卡片（RadiusM），标题行 17px 主文本色、
-// 副标题 13px 弱色、extra 弱色 15px 靠右；正文区 16px 内边距；页脚在 1px
-// 分隔线下方 15px 弱色；可点击时按压态底色变 Box。
+// 视觉规格（card.css）：白底圆角卡片（RadiusM）、左右内边距 12px；标题行
+// 上下 12px、标题 15px 粗体行高 1.4、副标题 13px 弱色、extra 13px 主文本色
+// 靠右；标题有后续内容时下 0.5px 分隔线；正文区上下 12px；本地扩展页脚
+// 上下 12px、上 0.5px 分隔线、15px 弱色；可点击时按压态底色变 Box。
 
 // CardOption 定制卡片。
 type CardOption func(*cardConfig)
@@ -58,32 +59,35 @@ func Card(body func(), opts ...CardOption) ui.Element {
 	if tok == nil {
 		tok = fallbackToken
 	}
-	sp := tok.Spacing
-	font17, font15 := tok.FontSize(9), tok.FontSize(7)
 
 	card := ui.Column().Style(
 		s.AlignSelf(s.Stretch),
 		s.Shrink(1),
 		s.Background(tok.Background),
 		s.Radius(tok.RadiusM),
+		s.Padding(0, dip12),
 	)
 	card.Children(func() {
 		if cfg.title != "" || cfg.subtitle != "" || cfg.extra != "" {
 			header := ui.Row().Style(
-				s.Padding(sp*3, sp*4),
+				s.Padding(dip12, 0),
 				s.Align(s.Center),
-				s.Gap(sp*2),
+				s.Justify(s.SpaceBetween),
+				s.Gap(dip8),
 				s.AlignSelf(s.Stretch),
 			)
+			if body != nil || cfg.footer != "" {
+				header.Style(s.BorderWidth(0, 0, 0.5, 0), s.BorderColor(tok.Border))
+			}
 			header.Children(func() {
-				col := ui.Column().Style(s.Grow(1), s.Shrink(1), s.Gap(sp*0.5))
+				col := ui.Column().Style(s.Grow(1), s.Shrink(1), s.Gap(dip2))
 				col.Children(func() {
 					if cfg.title != "" {
 						ui.Text(cfg.title).Style(
 							s.TextColor(tok.Text),
-							s.FontSize(font17),
-							s.FontWeight(600),
-							s.SingleLine(true),
+							s.FontSize(tok.FontSize7),
+							s.FontWeight(700),
+							s.LineHeight(1.4),
 						)
 					}
 					if cfg.subtitle != "" {
@@ -96,8 +100,8 @@ func Card(body func(), opts ...CardOption) ui.Element {
 				})
 				if cfg.extra != "" {
 					ui.Text(cfg.extra).Style(
-						s.TextColor(tok.Weak),
-						s.FontSize(font15),
+						s.TextColor(tok.Text),
+						s.FontSize(tok.FontSizeMain),
 						s.Shrink(0),
 						s.SingleLine(true),
 					)
@@ -106,25 +110,22 @@ func Card(body func(), opts ...CardOption) ui.Element {
 		}
 		if body != nil {
 			section := ui.Box().Style(
-				s.Padding(sp*4),
+				s.Padding(dip12, 0),
 				s.AlignSelf(s.Stretch),
-				s.Grow(1),
-				s.Shrink(1),
 			)
 			section.Children(body)
 		}
 		if cfg.footer != "" {
 			footer := ui.Box().Style(
-				s.Padding(sp*3, sp*4),
+				s.Padding(dip12, 0),
 				s.AlignSelf(s.Stretch),
-				// 仅顶部 1px 分隔线（与卡片底边圆角不冲突）。
-				s.BorderWidth(1, 0, 0, 0),
+				s.BorderWidth(0.5, 0, 0, 0),
 				s.BorderColor(tok.Border),
 			)
 			footer.Children(func() {
 				ui.Text(cfg.footer).Style(
 					s.TextColor(tok.Weak),
-					s.FontSize(font15),
+					s.FontSize(tok.FontSize7),
 				)
 			})
 		}

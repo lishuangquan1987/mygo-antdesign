@@ -45,8 +45,8 @@ func TabBarSafeAreaBottom(b bool) TabBarOption { return func(c *tabBarConfig) { 
 //
 //	cur := ui.NewSignal(0)
 //	antmobile.TabBar(cur, []antmobile.TabBarItem{
-//	    {Title: "首页", Icon: func() { antmobile.Icon(antmobile.IconAppOutline) }},
-//	    {Title: "我的", Icon: func() { antmobile.Icon(antmobile.IconUserOutline) }},
+//	    {Title: "首页", Icon: func() { antmobile.Icon(antmobile.IconAppOutline, antmobile.IconSizeDIP(24)) }},
+//	    {Title: "我的", Icon: func() { antmobile.Icon(antmobile.IconUserOutline, antmobile.IconSizeDIP(24)) }},
 //	}, antmobile.TabBarOnChange(func(i int) { /* 切页 */ }))
 func TabBar(selected *ui.Signal[int], items []TabBarItem, opts ...TabBarOption) ui.Element {
 	if selected == nil {
@@ -63,7 +63,6 @@ func TabBar(selected *ui.Signal[int], items []TabBarItem, opts ...TabBarOption) 
 	if tok == nil {
 		tok = fallbackToken
 	}
-	sp := tok.Spacing
 	const minHeight = float32(48) // tab-bar.less min-height: 48px（组件基准）
 
 	root := ui.Column()
@@ -75,8 +74,6 @@ func TabBar(selected *ui.Signal[int], items []TabBarItem, opts ...TabBarOption) 
 			s.MinHeight(minHeight),
 			s.AlignSelf(s.Stretch),
 			s.Background(tok.Background),
-			s.BorderWidth(1, 0, 0, 0),
-			s.BorderColor(tok.Border),
 		)
 		wrap.Children(func() {
 			for i := range items {
@@ -84,11 +81,11 @@ func TabBar(selected *ui.Signal[int], items []TabBarItem, opts ...TabBarOption) 
 				el := ui.ButtonBase().Style(
 					s.Grow(1),
 					s.Shrink(1),
-					s.Padding(sp, sp*2),
+					s.Basis(0),
+					s.Padding(dip4, dip8),
 					s.Direction(s.Vertical),
 					s.Align(s.Center),
 					s.Justify(s.Center),
-					s.Background(tok.Background),
 				)
 				el.Style(s.Dynamic(func() s.Attr {
 					if selected.Get() == i {
@@ -114,6 +111,7 @@ func TabBar(selected *ui.Signal[int], items []TabBarItem, opts ...TabBarOption) 
 						ui.Text(item.Title).Style(
 							s.Dynamic(titleColor),
 							s.FontSize(tok.FontSize(2)),
+							s.LineHeight(1.5),
 							s.MarginTop(2),
 							s.SingleLine(true),
 						)
@@ -132,6 +130,7 @@ func TabBar(selected *ui.Signal[int], items []TabBarItem, opts ...TabBarOption) 
 					ui.Text(item.Title).Style(
 						s.Dynamic(titleColor),
 						s.FontSize(tok.FontSize(2)),
+						s.LineHeight(1.5),
 						s.SingleLine(true),
 					)
 				})

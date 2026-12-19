@@ -91,32 +91,34 @@ func ImageUploader(items *ui.Signal[[]ImageUploadItem], opts ...ImageUploaderOpt
 	if tok == nil {
 		tok = fallbackToken
 	}
-	sp := tok.Spacing
+	const gap = float32(12) // image-uploader.css --gap: 12px
 
-	root := ui.Column().Style(s.Gap(sp), s.AlignSelf(s.Stretch))
+	root := ui.Column().Style(s.Gap(gap), s.AlignSelf(s.Stretch))
 	root.Children(func() {
 		ui.Dynamic(func() {
 			list := items.Get()
 			for r := 0; r*cfg.columns < len(list)+1; r++ {
-				row := ui.Row().Style(s.Gap(sp), s.AlignSelf(s.Stretch))
+				if (r*cfg.columns) >= len(list) && len(list) >= cfg.maxCount {
+					break
+				}
+				row := ui.Row().Style(s.Gap(gap), s.AlignSelf(s.Stretch))
 				row.Children(func() {
 					for cc := 0; cc < cfg.columns; cc++ {
 						i := r*cfg.columns + cc
 						if i < len(list) {
 							item := list[i]
-							uploaderCellBox(item, cfg, tok, sp)
+							uploaderCellBox(item, cfg, tok)
 						} else if i == len(list) && len(list) < cfg.maxCount {
-							// 加号格。
 							add := ui.ButtonBase().Style(
 								s.Width(uploaderCell), s.Height(uploaderCell),
 								s.Background(tok.Box),
+								s.Radius(tok.RadiusS),
 								s.Align(s.Center),
 								s.Justify(s.Center),
 								s.Shrink(0),
-								s.Radius(tok.RadiusS),
 							)
 							add.Children(func() {
-								Icon(IconAddOutline, IconColor(tok.Weak), IconSizeDIP(sp*6))
+								Icon(IconAddOutline, IconColor(tok.Weak), IconSizeDIP(32))
 							})
 							add.OnClick(func() {
 								if cfg.source != nil {
@@ -139,30 +141,34 @@ func ImageUploader(items *ui.Signal[[]ImageUploadItem], opts ...ImageUploaderOpt
 }
 
 // uploaderCellBox 渲染一个已选图片格（预览 + 移除角标 + 状态遮罩）。
-func uploaderCellBox(item ImageUploadItem, cfg uploaderConfig, tok *MobileToken, sp float32) ui.Element {
+func uploaderCellBox(item ImageUploadItem, cfg uploaderConfig, tok *MobileToken) ui.Element {
 	el := ui.Box().Style(
 		s.Width(uploaderCell), s.Height(uploaderCell),
 		s.Radius(tok.RadiusS),
 		s.Background(tok.Box),
 		s.Position(s.Relative),
+		s.Overflow(s.Clip),
 		s.Shrink(0),
 	)
+	if item.Failed {
+		// 失败格：1px 纯红描边（image-uploader.css cell-fail）。
+		el.Style(s.BorderWidth(1), s.BorderColor(s.RGB(255, 0, 0)))
+	}
 	el.Children(func() {
 		netimage.Image(item.URL).Style(
 			s.Width(uploaderCell), s.Height(uploaderCell),
 		)
-		// 移除角标（右上 ×）。
+		// 移除角标：右上 14×14 黑 70% 底、左下 12px 圆角。
 		rm := ui.ButtonBase().Style(
-			s.Position(s.Absolute), s.Right(-sp), s.Top(-sp),
-			s.Width(sp*4), s.Height(sp*4),
-			s.Radius(sp*2),
-			s.Background(tok.TextDarkSolid.Alpha(0.6)),
-			s.Align(s.Center),
-			s.Justify(s.Center),
+			s.Position(s.Absolute), s.Right(0), s.Top(0),
+			s.Width(dip14), s.Height(dip14),
+			s.Radius(0, 0, 0, dip12),
+			s.Background(s.RGB(0, 0, 0).Alpha(0.7)),
+			s.Align(s.Center), s.Justify(s.Center),
 			s.Shrink(0),
 		)
 		rm.Children(func() {
-			Icon(IconCloseOutline, IconColor(tok.TextLightSolid), IconSizeDIP(sp*2))
+			Icon(IconCloseOutline, IconColor(tok.TextLightSolid), IconSizeDIP(8))
 		})
 		rm.OnClick(func() {
 			if cfg.onRemove != nil {
@@ -170,13 +176,21 @@ func uploaderCellBox(item ImageUploadItem, cfg uploaderConfig, tok *MobileToken,
 			}
 		})
 		if item.Uploading {
+			// cell-mask：上 8px 内边距纵向居中，32px 白色 SpinLoading + 12px 文案。
 			ui.Box().Style(
 				s.Position(s.Absolute), s.Left(0), s.Top(0), s.Right(0), s.Bottom(0),
-				s.Background(s.RGB(0, 0, 0).Alpha(0.4)),
+				s.Background(s.RGB(50, 50, 51).Alpha(0.88)),
+				s.Direction(s.Vertical),
 				s.Align(s.Center),
 				s.Justify(s.Center),
+				s.PaddingTop(dip8),
 			).Children(func() {
-				ui.Spinner().Style(s.Width(sp*4), s.Height(sp*4), s.TextColor(tok.TextLightSolid))
+				SpinLoading(LoadingColor(tok.TextLightSolid), LoadingSizeDIP(32))
+				ui.Text(loc().ImageUploaderUploading).Style(
+					s.TextColor(tok.TextLightSolid),
+					s.FontSize(tok.FontSize4),
+					s.Padding(dip6, dip4),
+				)
 			})
 		}
 	})

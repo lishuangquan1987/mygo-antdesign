@@ -84,7 +84,7 @@ func TreeSelect(selected *ui.Signal[string], nodes []TreeNode, opts ...ControlOp
 		})
 	}
 	ui.PopoverBase(trigger, open, func(panel ui.Element) {
-		internal.PopupPanel(t, panel)
+		internal.PopupPanelSlide(t, panel, false)
 		// 与 Select / Cascader 一致：下拉最小宽度对齐触发器（antd
 		// popupMatchSelectWidth 默认开启）。
 		if w := trigger.Bounds().W; w > 0 {

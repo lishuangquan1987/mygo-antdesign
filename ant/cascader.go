@@ -100,7 +100,7 @@ func Cascader(path *ui.Signal[[]string], nodes []CascaderNode, opts ...ControlOp
 		})
 	}
 	ui.PopoverBase(trigger, open, func(panel ui.Element) {
-		internal.PopupPanel(t, panel)
+		internal.PopupPanelSlide(t, panel, false)
 		// 面板最小宽度对齐触发器（antd popupMatchSelectWidth 默认开启）：
 		// 否则单列时比触发器窄一截，看起来像缩水的菜单。
 		if w := trigger.Bounds().W; w > 0 {

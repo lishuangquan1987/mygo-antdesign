@@ -18,7 +18,9 @@ type ImageFitKind string
 const (
 	// ImageFitContain 保持比例完整显示（留白）。
 	ImageFitContain ImageFitKind = "contain"
-	// ImageFitCover 保持比例铺满（裁切超出部分，默认）。
+	// ImageFitFill 拉伸填满（antd-mobile 默认 fit='fill'）。
+	ImageFitFill ImageFitKind = "fill"
+	// ImageFitCover 保持比例铺满（裁切超出部分）。
 	ImageFitCover ImageFitKind = "cover"
 	// ImageFitScaleDown 小图原尺寸、大图按 Contain 缩小。
 	ImageFitScaleDown ImageFitKind = "scale-down"
@@ -37,7 +39,7 @@ type imageConfig struct {
 	label       string
 }
 
-// ImageFit 设置填充方式（默认 Cover）。
+// ImageFit 设置填充方式（默认 Fill）。
 func ImageFit(k ImageFitKind) ImageOption { return func(c *imageConfig) { c.fit = k } }
 
 // ImageWidthDIP 图片宽度（裸 DIP；antd-mobile Image 默认 100% 宽时由调用方给）。
@@ -49,7 +51,7 @@ func ImageHeightDIP(dip float32) ImageOption { return func(c *imageConfig) { c.h
 // ImageRadiusDIP 圆角（裸 DIP）。
 func ImageRadiusDIP(dip float32) ImageOption { return func(c *imageConfig) { c.radiusDIP = dip } }
 
-// ImagePlaceholder 加载中占位色（默认 Border）。
+// ImagePlaceholder 加载中占位色（默认 FillContent）。
 func ImagePlaceholder(color s.Color) ImageOption {
 	return func(c *imageConfig) { c.placeholder = color }
 }
@@ -60,30 +62,41 @@ func ImageOnClick(fn func()) ImageOption { return func(c *imageConfig) { c.onCli
 // ImageAriaLabel 无障碍朗读名。
 func ImageAriaLabel(label string) ImageOption { return func(c *imageConfig) { c.label = label } }
 
-// Image 显示一张图片（加载中占位、加载后淡入）：
+// Image 显示一张图片（加载中占位、加载后淡入；默认 fit=fill 拉伸填满）：
 //
 //	antmobile.Image("https://example.com/a.png",
 //	    antmobile.ImageWidthDIP(120), antmobile.ImageHeightDIP(80),
 //	    antmobile.ImageRadiusDIP(8), antmobile.ImageFit(antmobile.ImageFitCover))
 func Image(src string, opts ...ImageOption) ui.Element {
-	cfg := imageConfig{fit: ImageFitCover}
+	cfg := imageConfig{fit: ImageFitFill}
 	for _, o := range opts {
 		if o != nil {
 			o(&cfg)
 		}
 	}
 	if cfg.fit == "" {
-		cfg.fit = ImageFitCover
+		cfg.fit = ImageFitFill
 	}
-	fit := ui.Cover
+	fit := ui.FillBox
 	switch cfg.fit {
 	case ImageFitContain:
 		fit = ui.Contain
+	case ImageFitCover:
+		fit = ui.Cover
 	case ImageFitScaleDown:
 		fit = ui.ScaleDown
 	}
+	placeholder := cfg.placeholder
+	if placeholder == (s.Color{}) {
+		c := ui.Current()
+		if tok := tokenOf(c); tok != nil {
+			placeholder = tok.FillContent
+		} else if th := themeOf(c); th != nil {
+			placeholder = th.Surface
+		}
+	}
 	el := netimage.Image(src, netimage.Options{
-		Placeholder: cfg.placeholder,
+		Placeholder: placeholder,
 		Fit:         fit,
 	})
 	attrs := []s.Attr{}

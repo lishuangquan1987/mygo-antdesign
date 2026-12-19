@@ -62,13 +62,17 @@ func badgeElement(content string, cfg badgeConfig, standalone bool) ui.Element {
 	if cfg.bordered {
 		el.Style(s.BorderWidth(1), s.BorderColor(s.RGB(255, 255, 255)))
 	}
+	if standalone {
+		el.Style(s.AlignSelf(s.Start))
+	}
 	if content == "" {
 		// 圆点：10px（badge-dot）。
 		el.Style(s.Width(badgeDotSize), s.Height(badgeDotSize), s.Radius(badgeDotRadius))
 	} else {
 		// 内容：min-width 8、padding 1px 4px、字号 9 行高 12（badge-content）。
 		el.Style(
-			s.Padding(sp/4, sp),
+			s.Height(dip14),
+			s.Padding(0, sp),
 			s.MinWidth(8),
 		)
 		el.Children(func() {
@@ -76,11 +80,11 @@ func badgeElement(content string, cfg badgeConfig, standalone bool) ui.Element {
 			ui.Text(content).Style(
 				s.TextColor(tokTextLightSolid(tok)),
 				s.FontSize(font),
+				s.LineHeight(12.0/9.0),
 				s.SingleLine(true),
 			)
 		})
 	}
-	_ = standalone
 	return el
 }
 
@@ -109,12 +113,15 @@ func BadgeOn(content string, anchor func(), opts ...BadgeOption) ui.Element {
 			o(&cfg)
 		}
 	}
-	wrapper := ui.Box().Style(s.Position(s.Relative), s.ZIndex(1))
+	wrapper := ui.Box().Style(s.Position(s.Relative), s.AlignSelf(s.Start), s.ZIndex(1))
 	wrapper.Children(func() {
 		host := ui.Row()
 		host.Children(anchor)
 		badge := badgeElement(content, cfg, false)
-		badge.Style(s.Position(s.Absolute), s.Right(-5), s.Top(-5), s.Shrink(0))
+		badge.Style(
+			s.Position(s.Absolute), s.Right(0), s.Top(0),
+			s.TranslatePercent(50, -50), s.Shrink(0),
+		)
 	})
 	return wrapper
 }

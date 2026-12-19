@@ -48,12 +48,11 @@ func Tag(label string, opts ...TagOption) ui.Element {
 	t := themeOf(c)
 	tok := tokenOf(c)
 
-	font11, radius, sp := float32(11), float32(2), float32(4)
+	font11, radius := float32(11), float32(2)
 	secondary := t.TextMuted
 	if tok != nil {
 		font11 = tok.FontSize(3)
 		radius = 2 // tag.less --border-radius: 2px（视觉基准，非主题圆角档）
-		sp = tok.Spacing
 		secondary = tok.TextSecondary
 	}
 	base := colorOf(tok, cfg.color)
@@ -65,7 +64,8 @@ func Tag(label string, opts ...TagOption) ui.Element {
 		textCol, bg = base, s.Transparent
 	}
 	el := ui.Box().Style(
-		s.Padding(sp/2, sp),
+		s.Height(dip17), // line-height 11 + padding 4 + border 2（tag.css）
+		s.Padding(dip2, dip4),
 		s.FontSize(font11),
 		s.Radius(radius),
 		s.Background(bg),
@@ -73,13 +73,15 @@ func Tag(label string, opts ...TagOption) ui.Element {
 		s.BorderWidth(1),
 		s.BorderColor(base),
 		s.AlignSelf(s.Start),
+		s.Align(s.Center),
+		s.Justify(s.Center),
 	)
 	if cfg.round {
 		// tag.less 的 round：border-radius 100px（视觉基准，饱和为胶囊）。
 		el.Style(s.Radius(100))
 	}
 	el.Children(func() {
-		ui.Text(label).Style(s.TextColor(textCol), s.FontSize(font11), s.SingleLine(true))
+		ui.Text(label).Style(s.TextColor(textCol), s.FontSize(font11), s.LineHeight(1), s.SingleLine(true))
 	})
 	if cfg.onClick != nil {
 		el.OnClick(cfg.onClick)

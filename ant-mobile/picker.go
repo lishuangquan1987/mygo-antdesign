@@ -1,19 +1,20 @@
 package antmobile
 
 import (
+	"strconv"
 	"time"
 
 	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
-	mobile "github.com/egoist/mygo/ui/mobile"
 )
 
 // Picker / PickerView / DatePicker / DatePickerView
-// （antd-mobile v5.43.0 封装，docs/design/16 §6.5）。
+// （antd-mobile v5.43.0 换肤，docs/design/16 §6.5）。
 //
-// Picker：底部弹层（Popup bottom）内嵌滚轮 + 取消 / 确定按钮；
-// PickerView：内嵌滚轮（无弹层）。DatePicker / DatePickerView 同理。
-// 底层交互（滚轮惯性、触感）复用 mobile.Wheel / mobile.DatePicker。
+// 布局对齐 antd-mobile picker.css / picker-view.css：
+// Picker 总高 300（顶部 cancel / title / confirm 头部 + 下方填满的滚轮区），
+// PickerView 为 240 高纯滚轮；滚轮由 pickerWheel 按 picker-view.css 精确绘制
+// （行高 34、字号 16、上下背景渐变遮罩与选中行上下 1px 边框）。
 
 // PickerColumn 一列滚轮的选项。
 type PickerColumn struct {
@@ -56,15 +57,99 @@ func columnsOf(cols []PickerColumn) [][]string {
 	return out
 }
 
-// Picker 滚轮选择弹层（选中索引由信号绑定；确认触发 OnSelect）：
+// pickerHeader 顶部操作栏（antd-mobile picker-header）：高约 46，
+// 左右按钮 15px 主色、内边距 8，标题居中 15px 文本色，底部 1px 分割线。
+func pickerHeader(title, cancelText, okText string, onCancel, onOK func(), tok *MobileToken) ui.Element {
+	header := ui.Row().Style(
+		s.Shrink(0),
+		s.AlignSelf(s.Stretch),
+		s.Align(s.Center),
+		s.Justify(s.SpaceBetween),
+		s.Padding(dip4, dip4),
+		s.BorderWidth(0, 0, 1, 0),
+		s.BorderColor(tok.Border),
+	)
+	header.Children(func() {
+		if cancelText != "" {
+			cancel := ui.ButtonBase().Style(
+				s.Background(s.Transparent),
+				s.Padding(dip8, dip8),
+				s.Shrink(0),
+			)
+			cancel.Children(func() {
+				ui.Text(cancelText).Style(
+					s.TextColor(tok.Primary),
+					s.FontSize(tok.FontSize7),
+				)
+			})
+			cancel.OnClick(func() {
+				if onCancel != nil {
+					onCancel()
+				}
+			})
+		}
+		titleBox := ui.Box().Style(
+			s.Grow(1), s.Shrink(1),
+			s.Padding(dip4, dip4),
+			s.Align(s.Center),
+			s.Justify(s.Center),
+		)
+		titleBox.Children(func() {
+			ui.Text(title).Style(
+				s.TextColor(tok.Text),
+				s.FontSize(tok.FontSize7),
+				s.SingleLine(true),
+			)
+		})
+		if okText != "" {
+			ok := ui.ButtonBase().Style(
+				s.Background(s.Transparent),
+				s.Padding(dip8, dip8),
+				s.Shrink(0),
+			)
+			ok.Children(func() {
+				ui.Text(okText).Style(
+					s.TextColor(tok.Primary),
+					s.FontSize(tok.FontSize7),
+				)
+			})
+			ok.OnClick(func() {
+				if onOK != nil {
+					onOK()
+				}
+			})
+		}
+	})
+	return header
+}
+
+// pickerWheelsRow 多列滚轮行（填满父容器高度）。
+func pickerWheelsRow(sigs []*ui.Signal[int], cols [][]string) ui.Element {
+	row := ui.Row().Style(s.AlignSelf(s.Stretch), s.Grow(1), s.Shrink(1))
+	row.Children(func() {
+		for i := range cols {
+			idx := i
+			cell := ui.Box().Style(
+				s.Grow(1), s.Shrink(1),
+				s.Height(s.Fill),
+				s.Overflow(s.Clip),
+			)
+			cell.Children(func() {
+				pickerWheelFill(sigs[idx], cols[idx])
+			})
+		}
+	})
+	return row
+}
+
+// Picker 滚轮选择（顶部 cancel / title / confirm + 240 高滚轮区，整块高 300）：
 //
 //	val := ui.NewSignal(0)
 //	antmobile.Picker(val, []string{"周一", "周二"}, PickerTitle("选择"))
 //
-// 说明：antd-mobile 的 Picker 是「点开弹层选完即关」的命令式组件；
-// 这里为受控信号形态——弹层开合由应用控制（open 信号交给 Popup），
-// Picker 内部始终渲染滚轮行与按钮行，适合嵌在受控 Popup 中使用。
-// 命令式开箱形态见 PickerShow。
+// 说明：antd-mobile 的 Picker 是自带底部弹层的命令式组件；这里为受控信号
+// 形态——弹层开合由应用控制（open 信号交给 Popup），Picker 渲染其内部
+// 面板（头部 + 滚轮）。
 func Picker(selected *ui.Signal[int], options []string, opts ...PickerOption) ui.Element {
 	if selected == nil {
 		panic("antmobile.Picker: selected signal must not be nil")
@@ -75,21 +160,11 @@ func Picker(selected *ui.Signal[int], options []string, opts ...PickerOption) ui
 			o(&cfg)
 		}
 	}
-	return pickerBody(selected, options, cfg, false)
-}
-
-// pickerBody 渲染主体（单列或多列滚轮 + 按钮行；embedded 时只有滚轮）。
-// options 非空时为单列；cfg.columns 非空时按列渲染（第一列由 selected 绑定，
-// 其余列由内部信号持有，确定回调返回各列索引）。
-func pickerBody(selected *ui.Signal[int], options []string, cfg pickerConfig, embedded bool) ui.Element {
 	c := ui.Current()
 	tok := tokenOf(c)
 	if tok == nil {
 		tok = fallbackToken
 	}
-	sp := tok.Spacing
-	font18 := tok.FontSize(10)
-
 	cols := cfg.columns
 	if len(cols) == 0 {
 		cols = [][]string{options}
@@ -106,70 +181,32 @@ func pickerBody(selected *ui.Signal[int], options []string, cfg pickerConfig, em
 		}
 		return out
 	}
-
-	col := ui.Column().Style(s.AlignSelf(s.Stretch))
-	col.Children(func() {
-		if cfg.title != "" {
-			ui.Text(cfg.title).Style(
-				s.TextColor(tok.Text),
-				s.FontSize(font18),
-				s.FontWeight(600),
-				s.Padding(sp*3),
-				s.AlignSelf(s.Center),
-			)
-		}
-		wheelRow := ui.Row().Style(s.AlignSelf(s.Stretch), s.Shrink(0))
-		wheelRow.Children(func() {
-			for i := range cols {
-				cell := ui.Box().Style(
-					s.Grow(1), s.Shrink(1),
-					s.AlignSelf(s.Stretch),
-				)
-				cell.Children(func() {
-					mobile.Wheel(sigs[i], cols[i])
-				})
-				// 中间选中行的上下分割线（antd-mobile PickerView 的选中标记；
-				// mobile.Wheel 的行高为高度的 1/5，选中行为第 3 行）。
-				cell.DrawOver(func(p *ui.Painter, r ui.Rect) {
-					band := r.H / 5
-					if band <= 0 {
-						return
-					}
-					y := r.Y + band*2
-					p.Fill(ui.Rect{X: r.X + sp, Y: y, W: r.W - sp*2, H: 1}, tok.Border, 0)
-					p.Fill(ui.Rect{X: r.X + sp, Y: y + band, W: r.W - sp*2, H: 1}, tok.Border, 0)
-				})
+	root := ui.Column().Style(
+		s.Width(s.Fill),
+		s.Height(dip300),
+		s.Background(tok.Background),
+		s.Overflow(s.Clip),
+		s.AlignSelf(s.Stretch),
+	)
+	root.Children(func() {
+		pickerHeader(cfg.title, loc().Cancel, loc().ConfirmPicker, func() {
+			if cfg.onClose != nil {
+				cfg.onClose()
 			}
-		})
-		if !embedded {
-			btnRow := ui.Row().Style(
-				s.Padding(sp*3),
-				s.Gap(sp*3),
-				s.AlignSelf(s.Stretch),
-			)
-			btnRow.Children(func() {
-				cancel := Button(loc().Cancel, ButtonFill(FillNone), ButtonSize(SizeLarge), ButtonBlock(), ButtonOnClick(func() {
-					if cfg.onClose != nil {
-						cfg.onClose()
-					}
-				}))
-				cancel.Style(s.Grow(1))
-				ok := Button(loc().ConfirmPicker, ButtonColor(ColorPrimary), ButtonSize(SizeLarge), ButtonBlock(), ButtonOnClick(func() {
-					if cfg.onSelect != nil {
-						cfg.onSelect(picked())
-					}
-					if cfg.onClose != nil {
-						cfg.onClose()
-					}
-				}))
-				ok.Style(s.Grow(1))
-			})
-		}
+		}, func() {
+			if cfg.onSelect != nil {
+				cfg.onSelect(picked())
+			}
+			if cfg.onClose != nil {
+				cfg.onClose()
+			}
+		}, tok)
+		pickerWheelsRow(sigs, cols)
 	})
-	return col
+	return root
 }
 
-// PickerView 内嵌滚轮（无弹层、无按钮行）：
+// PickerView 内嵌滚轮（无弹层、无按钮行；高 240）：
 //
 //	val := ui.NewSignal(0)
 //	antmobile.PickerView(val, []string{"选项甲", "选项乙"})
@@ -183,7 +220,41 @@ func PickerView(selected *ui.Signal[int], options []string, opts ...PickerOption
 			o(&cfg)
 		}
 	}
-	return pickerBody(selected, options, cfg, true)
+	cols := cfg.columns
+	if len(cols) == 0 {
+		cols = [][]string{options}
+	}
+	sigs := make([]*ui.Signal[int], len(cols))
+	sigs[0] = selected
+	for i := 1; i < len(cols); i++ {
+		sigs[i] = ui.NewSignal(0)
+	}
+	c := ui.Current()
+	tok := tokenOf(c)
+	if tok == nil {
+		tok = fallbackToken
+	}
+	row := ui.Row().Style(
+		s.Width(s.Fill),
+		s.Height(pickerWheelHeightDIP),
+		s.Background(tok.Background),
+		s.Overflow(s.Clip),
+		s.AlignSelf(s.Stretch),
+	)
+	row.Children(func() {
+		for i := range cols {
+			idx := i
+			cell := ui.Box().Style(
+				s.Grow(1), s.Shrink(1),
+				s.Height(s.Fill),
+				s.Overflow(s.Clip),
+			)
+			cell.Children(func() {
+				pickerWheelFill(sigs[idx], cols[idx])
+			})
+		}
+	})
+	return row
 }
 
 // DatePickerOption 定制日期选择弹层。
@@ -210,10 +281,124 @@ func DatePickerOnClose(fn func()) DatePickerOption {
 	return func(c *datePickerConfig) { c.onClose = fn }
 }
 
-// DatePicker 受控日期滚轮 + 确定按钮行（值由 time.Time 信号绑定）：
+// datePickerWheels 年月日三列滚轮（antd-mobile DatePickerView：年列
+// 默认当前年 ±10，月 1..12，日按当月的天数联动；标签为纯数字）。
+func datePickerWheels(value *ui.Signal[time.Time], fill bool) ui.Element {
+	curYear := time.Now().Year()
+	init := value.Peek()
+	if init.IsZero() {
+		init = time.Now()
+	}
+	minYear, maxYear := curYear-10, curYear+10
+	if init.Year() < minYear {
+		minYear = init.Year()
+	}
+	if init.Year() > maxYear {
+		maxYear = init.Year()
+	}
+	years := make([]string, 0, maxYear-minYear+1)
+	for y := minYear; y <= maxYear; y++ {
+		years = append(years, strconv.Itoa(y))
+	}
+	months := make([]string, 12)
+	for m := 1; m <= 12; m++ {
+		months[m-1] = strconv.Itoa(m)
+	}
+	yi := ui.NewSignal(clampInt(init.Year()-minYear, 0, len(years)-1))
+	mi := ui.NewSignal(int(init.Month()) - 1)
+	di := ui.NewSignal(init.Day() - 1)
+
+	dayCount := func(y, m int) int {
+		return time.Date(y, time.Month(m)+1, 0, 0, 0, 0, 0, time.UTC).Day()
+	}
+	syncing := false
+	push := func() {
+		if syncing {
+			return
+		}
+		y := minYear + clampInt(yi.Peek(), 0, len(years)-1)
+		m := clampInt(mi.Peek(), 0, 11) + 1
+		n := dayCount(y, m)
+		d := clampInt(di.Peek(), 0, n-1) + 1
+		cur := value.Peek()
+		if cur.Year() != y || int(cur.Month()) != m || cur.Day() != d {
+			value.Set(time.Date(y, time.Month(m), d, cur.Hour(), cur.Minute(), cur.Second(), cur.Nanosecond(), cur.Location()))
+		}
+	}
+	ui.Watch(func() [3]int { return [3]int{yi.Get(), mi.Get(), di.Get()} }, func(v, prev [3]int) {
+		if syncing {
+			return
+		}
+		// 月/年变化导致当月天数变少时把日吸附到末日。
+		y := minYear + clampInt(v[0], 0, len(years)-1)
+		m := clampInt(v[1], 0, 11) + 1
+		n := dayCount(y, m)
+		if v[2] > n-1 && v[2] != prev[2] || v[2] > n-1 {
+			syncing = true
+			di.Set(n - 1)
+			syncing = false
+		}
+		push()
+	})
+	ui.Watch(value.Get, func(v, _ time.Time) {
+		if v.IsZero() {
+			return
+		}
+		yy := clampInt(v.Year()-minYear, 0, len(years)-1)
+		mm := int(v.Month()) - 1
+		dd := v.Day() - 1
+		if yi.Peek() == yy && mi.Peek() == mm && di.Peek() == dd {
+			return
+		}
+		syncing = true
+		yi.Set(yy)
+		mi.Set(mm)
+		di.Set(dd)
+		syncing = false
+	})
+
+	row := ui.Row().Style(s.AlignSelf(s.Stretch))
+	if fill {
+		row.Style(s.Grow(1), s.Shrink(1), s.Height(s.Fill))
+	} else {
+		row.Style(s.Height(pickerWheelHeightDIP))
+	}
+	row.Children(func() {
+		for col := 0; col < 3; col++ {
+			idx := col
+			cell := ui.Box().Style(
+				s.Grow(1), s.Shrink(1),
+				s.Height(s.Fill),
+				s.Overflow(s.Clip),
+			)
+			cell.Children(func() {
+				switch idx {
+				case 0:
+					pickerWheelFill(yi, years)
+				case 1:
+					pickerWheelFill(mi, months)
+				default:
+					ui.Dynamic(func() {
+						y := minYear + clampInt(yi.Get(), 0, len(years)-1)
+						m := clampInt(mi.Get(), 0, 11) + 1
+						n := dayCount(y, m)
+						days := make([]string, n)
+						for d := 1; d <= n; d++ {
+							days[d-1] = strconv.Itoa(d)
+						}
+						pickerWheelFill(di, days)
+					})
+				}
+			})
+		}
+	})
+	return row
+}
+
+// DatePicker 受控日期滚轮 + 头部 cancel / title / confirm（高 300）：
 //
 //	date := ui.NewSignal(time.Now())
-//	antmobile.DatePicker(date, DatePickerTitle("选择日期"))
+//	antmobile.DatePicker(date, antmobile.DatePickerTitle("选择日期"))
 func DatePicker(value *ui.Signal[time.Time], opts ...DatePickerOption) ui.Element {
 	if value == nil {
 		panic("antmobile.DatePicker: value signal must not be nil")
@@ -229,45 +414,48 @@ func DatePicker(value *ui.Signal[time.Time], opts ...DatePickerOption) ui.Elemen
 	if tok == nil {
 		tok = fallbackToken
 	}
-	sp := tok.Spacing
-	col := ui.Column().Style(s.AlignSelf(s.Stretch))
-	col.Children(func() {
-		if cfg.title != "" {
-			ui.Text(cfg.title).Style(
-				s.TextColor(tok.Text),
-				s.FontSize(tok.FontSize(10)),
-				s.FontWeight(600),
-				s.Padding(sp*3),
-				s.AlignSelf(s.Center),
-			)
-		}
-		mobile.DatePicker(value)
-		btnRow := ui.Row().Style(s.Padding(sp*3), s.Gap(sp*3), s.AlignSelf(s.Stretch))
-		btnRow.Children(func() {
-			cancel := Button(loc().Cancel, ButtonFill(FillNone), ButtonSize(SizeLarge), ButtonBlock(), ButtonOnClick(func() {
-				if cfg.onClose != nil {
-					cfg.onClose()
-				}
-			}))
-			cancel.Style(s.Grow(1))
-			ok := Button(loc().ConfirmPicker, ButtonColor(ColorPrimary), ButtonSize(SizeLarge), ButtonBlock(), ButtonOnClick(func() {
-				if cfg.onSelect != nil {
-					cfg.onSelect()
-				}
-				if cfg.onClose != nil {
-					cfg.onClose()
-				}
-			}))
-			ok.Style(s.Grow(1))
-		})
+	root := ui.Column().Style(
+		s.Width(s.Fill),
+		s.Height(dip300),
+		s.Background(tok.Background),
+		s.Overflow(s.Clip),
+		s.AlignSelf(s.Stretch),
+	)
+	root.Children(func() {
+		pickerHeader(cfg.title, loc().Cancel, loc().ConfirmPicker, func() {
+			if cfg.onClose != nil {
+				cfg.onClose()
+			}
+		}, func() {
+			if cfg.onSelect != nil {
+				cfg.onSelect()
+			}
+			if cfg.onClose != nil {
+				cfg.onClose()
+			}
+		}, tok)
+		datePickerWheels(value, true)
 	})
-	return col
+	return root
 }
 
-// DatePickerView 内嵌日期滚轮（无弹层）。
+// DatePickerView 内嵌日期滚轮（无弹层；高 240）。
 func DatePickerView(value *ui.Signal[time.Time], opts ...DatePickerOption) ui.Element {
 	if value == nil {
 		panic("antmobile.DatePickerView: value signal must not be nil")
 	}
-	return mobile.DatePicker(value)
+	return datePickerWheels(value, false)
+}
+
+func clampInt(v, lo, hi int) int {
+	if hi < lo {
+		return lo
+	}
+	if v < lo {
+		return lo
+	}
+	if v > hi {
+		return hi
+	}
+	return v
 }

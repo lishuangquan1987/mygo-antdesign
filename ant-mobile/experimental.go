@@ -1,12 +1,13 @@
 package antmobile
 
 import (
+	"time"
+
 	"math/rand/v2"
 	"strings"
 
 	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
-	mobile "github.com/egoist/mygo/ui/mobile"
 )
 
 // TreeSelect / NumberKeyboard / VirtualInput
@@ -181,91 +182,137 @@ func NumberKeyboard(opts ...NumberKeyboardOption) ui.Element {
 	if tok == nil {
 		tok = fallbackToken
 	}
-	sp := tok.Spacing
-	const keyH = float32(44) // 键高（组件基准）
+	const (
+		keyH      = float32(48)  // number-keyboard.css key height 48px
+		okH       = float32(144) // confirm key height 144px（3 行）
+		keyFont   = float32(22)  // key font-size 22px
+		okFont    = float32(16)  // confirm font-size 16px
+		keyBorder = float32(1)
+	)
 
 	digits := []string{"1", "2", "3", "4", "5", "6", "7", "8", "9"}
 	if cfg.random {
 		rand.Shuffle(len(digits), func(i, j int) { digits[i], digits[j] = digits[j], digits[i] })
 	}
-	lastRow := []string{cfg.extraKeys, "0", "."}
-
 	root := ui.Column().Style(
-		s.Background(tok.Box),
-		s.Padding(sp*0.5),
-		s.Gap(sp*0.5),
 		s.AlignSelf(s.Stretch),
+		s.Background(tok.Box),
 	)
+	// keyStyle 主键区单键：上 / 右边框（底 / 左无边框，antd key base）。
+	keyAttrs := func(lastCol bool) []s.Attr {
+		if lastCol {
+			return []s.Attr{
+				s.Height(keyH),
+				s.Align(s.Center),
+				s.Justify(s.Center),
+				s.BorderWidth(keyBorder, 0, 0, 0),
+				s.BorderColor(tok.Border),
+			}
+		}
+		return []s.Attr{
+			s.Height(keyH),
+			s.Align(s.Center),
+			s.Justify(s.Center),
+			s.BorderWidth(keyBorder, keyBorder, 0, 0),
+			s.BorderColor(tok.Border),
+		}
+	}
+	renderDigitRow := func(keys []string) {
+		row := ui.Row().Style(s.AlignSelf(s.Stretch), s.Align(s.Stretch))
+		row.Children(func() {
+			for ci, key := range keys {
+				lastCol := ci == len(keys)-1
+				btn := ui.ButtonBase().Style(append(keyAttrs(lastCol),
+					s.Grow(1), s.Shrink(1), s.Basis(0),
+					s.Background(tok.Background),
+					s.Pressed(s.Background(tok.Background.Mix(s.RGB(0, 0, 0), 0.1))),
+				)...)
+				k := key
+				btn.Children(func() {
+					ui.Text(key).Style(
+						s.TextColor(tok.Text),
+						s.FontSize(keyFont),
+					)
+				})
+				btn.OnClick(func() {
+					if cfg.onKey != nil {
+						cfg.onKey(k)
+					}
+				})
+			}
+		})
+	}
+
 	root.Children(func() {
-		body := ui.Row().Style(
+		wrapper := ui.Row().Style(
 			s.AlignSelf(s.Stretch),
 			s.Align(s.Stretch),
-			s.Gap(sp*0.5),
+			s.Height(keyH*4),
 			s.Shrink(0),
 		)
-		body.Children(func() {
-			// 主键区：3 列 × 4 行。
-			main := ui.Column().Style(
-				s.Grow(3), s.Shrink(1),
-				s.Gap(sp*0.5),
-			)
+		wrapper.Children(func() {
+			// 主键区（flex: 1）：1-9 三行 + 第四行「0」（占 2/3 宽）+ 自定义键（1/3）。
+			main := ui.Column().Style(s.Grow(3), s.Shrink(1), s.Basis(0), s.MinWidth(0))
 			main.Children(func() {
-				rows := [][]string{
-					digits[0:3],
-					digits[3:6],
-					digits[6:9],
-					lastRow,
-				}
-				for _, rowKeys := range rows {
-					row := ui.Row().Style(s.Gap(sp*0.5), s.AlignSelf(s.Stretch))
-					row.Children(func() {
-						for _, key := range rowKeys {
-							if key == "" {
-								// 空位（无自定义键时占位）。
-								ui.Box().Style(s.Grow(1), s.Height(keyH), s.Background(s.Transparent))
-								continue
-							}
-							btn := ui.ButtonBase().Style(
-								s.Grow(1), s.Height(keyH),
-								s.Background(tok.Background),
-								s.Radius(tok.RadiusS),
-								s.Align(s.Center),
-								s.Justify(s.Center),
-								s.Pressed(s.Background(tok.Border)),
-							)
-							btn.Children(func() {
-								ui.Text(key).Style(
-									s.TextColor(tok.Text),
-									s.FontSize(tok.FontSize(10)),
-								)
-							})
-							k := key
-							btn.OnClick(func() {
-								if cfg.onKey != nil {
-									cfg.onKey(k)
-								}
-							})
+				renderDigitRow(digits[0:3])
+				renderDigitRow(digits[3:6])
+				renderDigitRow(digits[6:9])
+				row := ui.Row().Style(s.AlignSelf(s.Stretch), s.Align(s.Stretch))
+				row.Children(func() {
+					// '0'：key-mid（flex-basis 66.67%）。
+					zero := ui.ButtonBase().Style(append(keyAttrs(false),
+						s.Grow(2), s.Shrink(1), s.Basis(0),
+						s.Background(tok.Background),
+						s.Pressed(s.Background(tok.Background.Mix(s.RGB(0, 0, 0), 0.1))),
+					)...)
+					zero.Children(func() {
+						ui.Text("0").Style(s.TextColor(tok.Text), s.FontSize(keyFont))
+					})
+					zero.OnClick(func() {
+						if cfg.onKey != nil {
+							cfg.onKey("0")
 						}
 					})
-				}
+					// 自定义键（空 = 透明占位键，保留格线）。
+					if cfg.extraKeys != "" {
+						extra := ui.ButtonBase().Style(append(keyAttrs(true),
+							s.Grow(1), s.Shrink(1), s.Basis(0),
+							s.Background(tok.Background),
+							s.Pressed(s.Background(tok.Background.Mix(s.RGB(0, 0, 0), 0.1))),
+						)...)
+						extra.Children(func() {
+							ui.Text(cfg.extraKeys).Style(s.TextColor(tok.Text), s.FontSize(keyFont))
+						})
+						k := cfg.extraKeys
+						extra.OnClick(func() {
+							if cfg.onKey != nil {
+								cfg.onKey(k)
+							}
+						})
+					} else {
+						ui.Box().Style(append(keyAttrs(true),
+							s.Grow(1), s.Shrink(1), s.Basis(0),
+							s.Background(tok.Box),
+						)...)
+					}
+				})
 			})
-			// 侧栏：退格（上）与确认（下）各占半高。
-			side := ui.Column().Style(
-				s.Grow(1), s.Shrink(1),
-				s.Gap(sp*0.5),
-			)
+			// 右侧确认列（宽 25%）：退格 48 + 确认 144。
+			side := ui.Column().Style(s.Grow(1), s.Shrink(1), s.Basis(0), s.MinWidth(0))
 			side.Children(func() {
 				del := ui.ButtonBase().Style(
-					s.Grow(1),
+					s.Height(keyH),
+					s.Shrink(0),
 					s.Background(tok.Background),
-					s.Radius(tok.RadiusS),
+					s.BorderWidth(keyBorder, 0, 0, keyBorder),
+					s.BorderColor(tok.Border),
 					s.Align(s.Center),
 					s.Justify(s.Center),
-					s.Pressed(s.Background(tok.Border)),
+					s.Pressed(s.Background(tok.Background.Mix(s.RGB(0, 0, 0), 0.1))),
 				)
 				del.Label(loc().KeyboardDelete)
 				del.Children(func() {
-					Icon(IconDeleteOutline, IconColor(tok.Text), IconSizeDIP(tok.FontSize(9)))
+					Icon(IconTextDeletionOutline, IconColor(tok.Text), IconSizeDIP(keyFont))
 				})
 				del.OnClick(func() {
 					if cfg.onDelete != nil {
@@ -273,18 +320,18 @@ func NumberKeyboard(opts ...NumberKeyboardOption) ui.Element {
 					}
 				})
 				confirm := ui.ButtonBase().Style(
-					s.Grow(1),
+					s.Height(okH),
+					s.Shrink(0),
 					s.Background(tok.Primary),
-					s.Radius(tok.RadiusS),
 					s.Align(s.Center),
 					s.Justify(s.Center),
-					s.Pressed(s.Background(tok.Primary.Mix(s.RGB(0, 0, 0), 0.12))),
+					s.Pressed(s.Background(tok.Primary.Mix(s.RGB(0, 0, 0), 0.1))),
 				)
 				confirm.Label(loc().KeyboardConfirm)
 				confirm.Children(func() {
 					ui.Text(loc().KeyboardConfirm).Style(
 						s.TextColor(tok.TextLightSolid),
-						s.FontSize(tok.FontSize(9)),
+						s.FontSize(okFont),
 					)
 				})
 				confirm.OnClick(func() {
@@ -293,6 +340,11 @@ func NumberKeyboard(opts ...NumberKeyboardOption) ui.Element {
 					}
 				})
 			})
+		})
+		// 底部安全区（白色底）。
+		footer := ui.Column().Style(s.AlignSelf(s.Stretch), s.Background(tok.Background))
+		footer.Children(func() {
+			SafeArea(SafeAreaBottom)
 		})
 	})
 	return root
@@ -347,50 +399,87 @@ func VirtualInput(value *ui.Signal[string], opts ...VirtualInputOption) ui.Eleme
 	if tok == nil {
 		tok = fallbackToken
 	}
-	sp := tok.Spacing
-
-	row := ui.Row().Style(
-		s.Gap(sp*2),
-		s.Align(s.Center),
-		s.Padding(sp*3),
-		s.Radius(tok.RadiusS),
-		s.Background(tok.Box),
+	focused := ui.NewSignal(false)
+	root := ui.Row().Style(
 		s.AlignSelf(s.Stretch),
+		s.Align(s.Center),
+		s.MinHeight(tok.FontSize9*1.5),
+		s.LineHeight(1.5),
 	)
-	row.Children(func() {
+	root.Focusable().FocusRing(false).Role(ui.RoleTextField)
+	root.Children(func() {
 		ui.Dynamic(func() {
 			v := value.Get()
 			if v == "" {
 				ui.Text(cfg.placeholder).Style(
 					s.TextColor(tok.Light),
-					s.FontSize(tok.FontSize(9)),
+					s.FontSize(tok.FontSize9),
+					s.LineHeight(1.5),
 					s.Grow(1), s.Shrink(1),
+					s.SingleLine(true),
 				)
-				return
+			} else {
+				ui.Text(v).Style(
+					s.TextColor(tok.Text),
+					s.FontSize(tok.FontSize9),
+					s.LineHeight(1.5),
+					s.Grow(1), s.Shrink(1),
+					s.SingleLine(true),
+				)
 			}
-			ui.Text(v).Style(
-				s.TextColor(tok.Text),
-				s.FontSize(tok.FontSize(9)),
-				s.Grow(1), s.Shrink(1),
-				s.SingleLine(true),
-			)
-			if cfg.clearable {
-				clear := ui.ButtonBase().Style(s.Background(s.Transparent), s.Shrink(0), s.Padding(sp*0.5))
+			if cfg.clearable && v != "" && focused.Get() {
+				clear := ui.Box().Style(
+					s.Shrink(0), s.MarginStart(tok.Space(2)), s.Padding(tok.Space(0.75)),
+					s.TextColor(tok.Light),
+				).Role(ui.RoleButton)
+				clear.Label(loc().Clear)
 				clear.Children(func() {
-					Icon(IconCloseCircleFill, IconColor(tok.Light), IconSizeDIP(tok.FontSize(7)))
+					Icon(IconCloseCircleFill, IconSizeDIP(tok.FontSize6))
 				})
 				clear.OnClick(func() { value.Set("") })
 			}
 		})
 	})
-	row.OnClick(func() {
+	// 聚焦光标：2px 宽、1.1em 高，1s linear 闪烁（60% 亮 -> 80% 淡出 -> 熄灭）。
+	root.DrawOver(func(p *ui.Painter, r ui.Rect) {
+		if !focused.Peek() {
+			return
+		}
+		v := value.Peek()
+		if v == "" {
+			return
+		}
+		alpha := float32(1)
+		if !p.ReduceMotion() {
+			phase := float32(p.Now().UnixMilli()%1000) / 1000
+			switch {
+			case phase < 0.6:
+				alpha = 1
+			case phase < 0.8:
+				alpha = 1 - (phase-0.6)/0.2
+			default:
+				alpha = 0
+			}
+			p.RepaintAfter(16 * time.Millisecond)
+		}
+		if alpha <= 0 {
+			return
+		}
+		line := p.ShapeText(v, s.FontSize(tok.FontSize9), 0)
+		x := r.X + line.Width
+		h := tok.FontSize9 * 1.3 * 0.95
+		cy := r.Y + r.H/2
+		p.Fill(ui.Rect{X: x, Y: cy - h/2, W: 2, H: h}, tok.Primary.Alpha(alpha), 1)
+	})
+	root.OnFocus(func(in bool) { focused.Set(in) })
+	root.OnClick(func() {
+		root.Focus()
 		if cfg.onClick != nil {
 			cfg.onClick()
 		}
 	})
 	if cfg.label != "" {
-		row.Label(cfg.label)
+		root.Label(cfg.label)
 	}
-	_ = mobile.Wheel
-	return row
+	return root
 }

@@ -145,7 +145,7 @@ func Breadcrumbs(items []BreadcrumbItem, opts ...BreadcrumbsOption) ui.Element {
 						panelHover = in
 						onHoverChange()
 					})
-					internal.PopupPanel(t, panel)
+					internal.PopupPanelSlide(t, panel, false)
 					dropdownMenu(t, it.Menu, func() { menu.Set(false) })
 				})
 			}
@@ -348,7 +348,7 @@ func Dropdown(label string, items []MenuItem, opts ...DropdownOption) ui.Element
 				onHoverChange()
 			})
 		}
-		internal.PopupPanel(t, panel)
+		internal.PopupPanelSlide(t, panel, false)
 		dropdownMenu(t, items, func() { open.Set(false) })
 	})
 	return host
@@ -550,6 +550,7 @@ func Pagination(current *ui.Signal[int], total int, opts ...PaginationOption) ui
 					s.Background(s.Palette.Surface),
 					s.Align(s.Center),
 					s.Justify(s.Center),
+					ui.Animate(&ui.Transition{Animation: ui.Animation{Duration: 200 * time.Millisecond, Ease: internal.EaseCSS}, Colors: true, Shadow: true}),
 				}
 				fg, weight := s.Palette.Text, 400
 				switch {
@@ -599,6 +600,7 @@ func Pagination(current *ui.Signal[int], total int, opts ...PaginationOption) ui
 					s.Radius(t.Radius),
 					s.Align(s.Center),
 					s.Justify(s.Center),
+					ui.Animate(&ui.Transition{Animation: ui.Animation{Duration: 200 * time.Millisecond, Ease: internal.EaseCSS}, Colors: true}),
 				}
 				if disabled {
 					fg = internal.TextDisabled(t)

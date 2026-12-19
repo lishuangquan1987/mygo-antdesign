@@ -268,7 +268,7 @@ func TestCenterPopup(t *testing.T) {
 	view := func() {
 		CenterPopup(open, func() {
 			Button("居中按钮")
-		}, PopupOnClose(func() { closed = true }))
+		}, PopupCloseOnMaskClick(true), PopupOnClose(func() { closed = true }))
 	}
 	tt := ui.NewTester(view, 390, 400)
 	tt.Frame()
@@ -308,7 +308,8 @@ func TestPickerColumns(t *testing.T) {
 	}
 }
 
-// CascadePickerView / CascaderView 任意深度列与选中的父级联动。
+// CascaderView（Tabs + CheckList）：按层级进入下一层列表，切换父级后
+// 旧子级列表消失；页签显示已选 label 或占位「请选择」。
 func TestCascadeDepth(t *testing.T) {
 	data := []CascaderOptionData{
 		{Label: "浙江", Children: []CascaderOptionData{
@@ -323,26 +324,42 @@ func TestCascadeDepth(t *testing.T) {
 	view := func() {
 		CascaderView(top, data)
 	}
-	tt := ui.NewTester(view, 390, 200)
+	tt := ui.NewTester(view, 390, 320)
 	tt.Frame()
-	for _, s := range []string{"浙江", "江苏", "杭州", "宁波", "西湖", "滨江"} {
+	// 初始选中浙江后自动进入第二层列表（杭州 / 宁波）。
+	for _, s := range []string{"杭州", "宁波"} {
 		if _, ok := tt.Find(s); !ok {
 			t.Errorf("%s 应可见", s)
 		}
 	}
-	// 点选第 2 层（杭州）后第 3 层变为杭州的子项。
+	if _, ok := tt.Find("南京"); ok {
+		t.Error("未切换父级前南京不应可见")
+	}
+	if _, ok := tt.Find("浙江"); !ok {
+		t.Error("页签应显示已选父级浙江")
+	}
+	// 点选第二层杭州后进入第三层列表（西湖 / 滨江）。
 	if err := tt.Click("杭州"); err != nil {
 		t.Fatalf("杭州应可定位: %v", err)
 	}
+	for _, s := range []string{"西湖", "滨江"} {
+		if _, ok := tt.Find(s); !ok {
+			t.Errorf("选中杭州后 %s 应可见", s)
+		}
+	}
+	// 外部改父级为江苏：自动回到江苏的子级列表（南京）。
 	top.Set(1)
 	tt.Frame()
-	for _, s := range []string{"南京", "玄武"} {
+	for _, s := range []string{"南京"} {
 		if _, ok := tt.Find(s); !ok {
 			t.Errorf("切换父级后 %s 应可见", s)
 		}
 	}
 	if _, ok := tt.Find("杭州"); ok {
 		t.Error("切换父级后旧子列选项应消失")
+	}
+	if _, ok := tt.Find("西湖"); ok {
+		t.Error("切换父级后旧深层选项应消失")
 	}
 }
 
@@ -561,11 +578,13 @@ func TestFloatingPanelDrag(t *testing.T) {
 	}
 }
 
-// FloatingBubble 拖拽后磁吸左右边缘并可点击。
+// FloatingBubble 默认仅纵向拖动（antd-mobile axis="y"），不磁吸。
 func TestFloatingBubbleDrag(t *testing.T) {
 	clicked := false
+	var gotOffset ui.Point
 	view := func() {
-		FloatingBubble(FloatingBubbleOnClick(func() { clicked = true }))
+		FloatingBubble(FloatingBubbleOnClick(func() { clicked = true }),
+			FloatingBubbleOnOffsetChange(func(x, y float32) { gotOffset = ui.Point{X: x, Y: y} }))
 	}
 	tt := ui.NewTester(view, 200, 100)
 	tt.Frame()
@@ -574,10 +593,35 @@ func TestFloatingBubbleDrag(t *testing.T) {
 	tt.FingerMove(ui.Point{X: 130, Y: 40})
 	tt.FingerUp(ui.Point{X: 130, Y: 40})
 	tt.Frame()
-	// 吸附右边：x 中心 = 宽 - 8 - 半径 = 168；y 随拖拽 +16，中心 40。
-	tt.ClickAt(ui.Point{X: 168, Y: 40})
+	tt.Advance(500 * time.Millisecond)
+	// 默认 axis="y"：横向不移动，纵向跟随 +16 → 中心 (24, 40)。
+	tt.ClickAt(ui.Point{X: 24, Y: 40})
 	if !clicked {
-		t.Error("拖拽吸附到右缘后点击应触发 onClick")
+		t.Error("纵向拖拽后气泡应仍可点击")
+	}
+	if gotOffset.X != 0 || gotOffset.Y != 16 {
+		t.Errorf("默认 axis=y 偏移 = (%v,%v), want (0,16)", gotOffset.X, gotOffset.Y)
+	}
+}
+
+// FloatingBubble axis="xy" + magnetic="x" 松手吸附左右边界。
+func TestFloatingBubbleMagnetic(t *testing.T) {
+	clicked := false
+	view := func() {
+		FloatingBubble(FloatingBubbleAxis("xy"), FloatingBubbleMagnetic("x"),
+			FloatingBubbleOnClick(func() { clicked = true }))
+	}
+	tt := ui.NewTester(view, 200, 100)
+	tt.Frame()
+	tt.FingerDown(ui.Point{X: 24, Y: 24})
+	tt.FingerMove(ui.Point{X: 120, Y: 40})
+	tt.FingerUp(ui.Point{X: 120, Y: 40})
+	tt.Frame()
+	tt.Advance(800 * time.Millisecond)
+	// 吸附右边界：目标偏移 X = 200 - 48 = 152，中心 x = 176。
+	tt.ClickAt(ui.Point{X: 176, Y: 40})
+	if !clicked {
+		t.Error("磁吸右边界后点击应触发 onClick")
 	}
 }
 

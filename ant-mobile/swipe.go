@@ -18,7 +18,6 @@ type pageIndicatorConfig struct {
 	color      s.Color
 	totalDIP   float32 // 空心圆直径
 	currentDIP float32 // 实心圆直径
-	gap        float32 // 圆点间距（Token 倍数；0 = 默认 1）
 }
 
 // PageIndicatorColor 覆盖圆点色（默认主色）。
@@ -26,7 +25,7 @@ func PageIndicatorColor(c s.Color) PageIndicatorOption {
 	return func(cfg *pageIndicatorConfig) { cfg.color = c }
 }
 
-// PageIndicatorDIP 覆盖圆点直径（裸 DIP；默认空心 6 / 实心 16）。
+// PageIndicatorDIP 覆盖圆点直径（裸 DIP；默认普通 3 / 激活 13）。
 func PageIndicatorDIP(total, current float32) PageIndicatorOption {
 	return func(cfg *pageIndicatorConfig) { cfg.totalDIP, cfg.currentDIP = total, current }
 }
@@ -39,7 +38,7 @@ func PageIndicator(page *ui.Signal[int], count int, opts ...PageIndicatorOption)
 	if page == nil {
 		panic("antmobile.PageIndicator: page signal must not be nil")
 	}
-	cfg := pageIndicatorConfig{totalDIP: 6, currentDIP: 16}
+	cfg := pageIndicatorConfig{totalDIP: 3, currentDIP: 13}
 	for _, o := range opts {
 		if o != nil {
 			o(&cfg)
@@ -50,19 +49,19 @@ func PageIndicator(page *ui.Signal[int], count int, opts ...PageIndicatorOption)
 	if tok == nil {
 		tok = fallbackToken
 	}
-	color := cfg.color
-	if color == (s.Color{}) {
-		color = tok.Primary
+	activeColor := cfg.color
+	inactiveColor := tok.Light
+	if activeColor == (s.Color{}) {
+		activeColor = tok.Primary
+	} else {
+		inactiveColor = activeColor.Alpha(0.5)
 	}
-	gap := cfg.gap
-	if gap == 0 {
-		gap = 1
-	}
+	const dotGap = float32(3)    // page-indicator.css --dot-spacing: 3px
+	const dotRadius = float32(1) // --dot-border-radius: 1px
 	row := ui.Row().Style(
-		s.Gap(tok.Space(gap)),
+		s.Gap(dotGap),
 		s.Align(s.Center),
-		s.Justify(s.Center),
-		s.AlignSelf(s.Center),
+		s.AlignSelf(s.Start),
 		s.Shrink(0),
 	)
 	row.Children(func() {
@@ -73,14 +72,14 @@ func PageIndicator(page *ui.Signal[int], count int, opts ...PageIndicatorOption)
 				if page.Get() == idx {
 					return s.Of(
 						s.Width(cfg.currentDIP), s.Height(cfg.totalDIP),
-						s.Radius(cfg.totalDIP),
-						s.Background(color),
+						s.Radius(dotRadius),
+						s.Background(activeColor),
 					)
 				}
 				return s.Of(
 					s.Width(cfg.totalDIP), s.Height(cfg.totalDIP),
-					s.Radius(cfg.totalDIP),
-					s.Background(color.Alpha(0.2)),
+					s.Radius(dotRadius),
+					s.Background(inactiveColor),
 				)
 			}))
 		}
@@ -152,8 +151,7 @@ func Swiper(page *ui.Signal[int], count int, build func(i int), opts ...SwiperOp
 		s.Position(s.Relative),
 	)
 	root.Children(func() {
-		pv := mobile.PageView(page, count, build).Style(s.Grow(1), s.Shrink(1), s.AlignSelf(s.Stretch))
-		_ = pv
+		mobile.PageView(page, count, build).Style(s.Grow(1), s.Shrink(1), s.AlignSelf(s.Stretch))
 		if cfg.indicator && count > 1 {
 			ui.Row().Style(
 				s.Position(s.Absolute), s.Left(0), s.Right(0), s.Bottom(sp*2),
@@ -214,7 +212,7 @@ type SwipeActionAction struct {
 	Text string
 	// Icon 按钮图标（包内 SVG 常量，可选；有图标时图标在文案上方）。
 	Icon string
-	// Background 按钮底色（零值 = 主题主色；如需 Danger 传 tok 的 Danger）。
+	// Background 按钮底色（零值 = antd-mobile 默认 light，即主题 Light 色）。
 	Background s.Color
 	// OnTap 点击回调。
 	OnTap func()
@@ -261,39 +259,163 @@ func SwipeAction(content func(), opts ...SwipeActionOption) ui.Element {
 	if tok == nil {
 		tok = fallbackToken
 	}
-	convert := func(actions []SwipeActionAction) []mobile.SwipeAction {
-		out := make([]mobile.SwipeAction, len(actions))
-		for i := range actions {
-			a := &actions[i]
-			bg := a.Background
-			if bg == (s.Color{}) {
-				bg = tok.Primary // mobile.SwipeRow 的零值会落到 style.Palette.Accent
-			}
-			m := mobile.SwipeAction{Label: a.Text, Color: bg, OnTap: a.OnTap}
-			if a.Icon != "" {
-				if svg, ok := parseSVG(a.Icon); ok {
-					m.Icon = svg
-				}
-			}
-			if cfg.onClose != nil {
-				tap := a.OnTap
-				closeFn := cfg.onClose
-				m.OnTap = func() {
-					if tap != nil {
-						tap()
-					}
-					closeFn()
-				}
-			}
-			out[i] = m
+
+	// antd-mobile swipe-action.css：spring tension 200 / friction 30。
+	anim := ui.NewAnimated(0, ui.Animation{Spring: ui.SpringOptions{Mass: 1, Stiffness: 200, Damping: 30}})
+	var leftRow, rightRow ui.Element
+	var dragging bool
+	var startWinX, startX float32
+
+	rowWidth := func(el ui.Element) float32 {
+		b := el.Bounds()
+		if b.W < 0 {
+			return 0
 		}
-		return out
+		return b.W
 	}
-	o := mobile.SwipeOptions{
-		Leading:  convert(cfg.left),
-		Trailing: convert(cfg.right),
+	nearest := func(p float32, bounds []float32) float32 {
+		best := bounds[0]
+		bestD := absf(p - best)
+		for _, b := range bounds[1:] {
+			if d := absf(p - b); d < bestD {
+				best, bestD = b, d
+			}
+		}
+		return best
 	}
-	return mobile.SwipeRow(nil, o, content)
+	onPtr := func(ev ui.PointerEvent) {
+		switch ev.Kind {
+		case ui.PointerPress:
+			if ev.Button != 0 {
+				return
+			}
+			dragging = true
+			startWinX = ev.Window.X
+			startX = anim.Peek()
+		case ui.PointerMove:
+			if !dragging {
+				return
+			}
+			leftW := rowWidth(leftRow)
+			rightW := rowWidth(rightRow)
+			x := startX + ev.Window.X - startWinX
+			if x > leftW {
+				x = leftW
+			}
+			if x < -rightW {
+				x = -rightW
+			}
+			anim.Jump(x)
+		case ui.PointerRelease, ui.PointerCancel:
+			if !dragging {
+				return
+			}
+			dragging = false
+			if ev.Kind != ui.PointerRelease {
+				anim.Set(0)
+				return
+			}
+			leftW := rowWidth(leftRow)
+			rightW := rowWidth(rightRow)
+			x := anim.Peek()
+			target := nearest(x, []float32{-rightW, 0, leftW})
+			anim.Set(target)
+		}
+	}
+
+	root := ui.Box().Style(
+		s.Width(s.Fill),
+		s.AlignSelf(s.Stretch),
+		s.Position(s.Relative),
+		s.Overflow(s.Clip),
+		s.Background(tok.Background),
+	)
+	root.DragAxis(s.Horizontal).OnPointer(onPtr)
+	root.Children(func() {
+		track := ui.Box().Style(
+			s.Width(s.Fill),
+			s.Position(s.Relative),
+			ui.LivePose(ui.AnimatedPose{X: anim}),
+		)
+		track.Children(func() {
+			renderActions := func(actions []SwipeActionAction, rightSide bool) ui.Element {
+				row := ui.Row().Style(
+					s.Position(s.Absolute),
+					s.Top(0), s.Bottom(0),
+					s.Align(s.Stretch),
+					s.Shrink(0),
+				)
+				if rightSide {
+					row.Style(s.Left(s.Percent(100)))
+				} else {
+					row.Style(s.Right(s.Percent(100)))
+				}
+				row.Children(func() {
+					for i := range actions {
+						a := &actions[i]
+						bg := a.Background
+						if bg == (s.Color{}) {
+							// antd-mobile swipe-action 默认 action color = 'light'。
+							bg = tok.Light
+						}
+						btn := ui.ButtonBase().Style(
+							s.Padding(0, dip20),
+							s.Radius(0),
+							s.BorderWidth(0),
+							s.Background(bg),
+							s.Align(s.Center),
+							s.Justify(s.Center),
+							s.Shrink(0),
+							s.AlignSelf(s.Stretch),
+							s.Pressed(s.Background(bg.Mix(s.RGB(0, 0, 0), 0.08))),
+						)
+						btn.Children(func() {
+							if a.Icon != "" {
+								Icon(a.Icon, IconColor(tok.TextLightSolid), IconSizeDIP(tok.FontSize7))
+							}
+							ui.Text(a.Text).Style(
+								s.TextColor(tok.TextLightSolid),
+								s.FontSize(tok.FontSize9),
+								s.LineHeight(1.4),
+								s.SingleLine(true),
+							)
+						})
+						if a.OnTap != nil || cfg.onClose != nil {
+							btn.OnClick(func() {
+								anim.Set(0)
+								if cfg.onClose != nil {
+									cfg.onClose()
+								}
+								if a.OnTap != nil {
+									a.OnTap()
+								}
+							})
+						}
+					}
+				})
+				return row
+			}
+			// 左 / 右动作行（绝对定位在内容外两侧，随 track 位移露出）。
+			if len(cfg.left) > 0 {
+				leftRow = renderActions(cfg.left, false)
+			}
+			if len(cfg.right) > 0 {
+				rightRow = renderActions(cfg.right, true)
+			}
+			// 内容层。
+			body := ui.Box().Style(s.Width(s.Fill), s.Background(tok.Background))
+			body.Children(func() {
+				content()
+				// 展开时点击内容先收起并拦截（antd content onClickCapture）。
+				body.ObserveInput(func(ev ui.InputEvent) {
+					if ev.Kind == ui.InputPointerDown && anim.Peek() != 0 {
+						anim.Set(0)
+					}
+				})
+			})
+		})
+	})
+	return root
 }
 
 // PullToRefreshOption 定制下拉刷新。
@@ -328,25 +450,47 @@ func PullToRefresh(refreshing *ui.Signal[bool], content func(), opts ...PullToRe
 	if tok == nil {
 		tok = fallbackToken
 	}
-	sp := tok.Spacing
-	col := ui.Column().Style(s.AlignSelf(s.Stretch), s.Grow(1), s.Shrink(1))
-	col.Children(func() {
-		// 状态行：刷新中显示文案，否则零占位。
-		ui.Dynamic(func() {
-			if refreshing.Get() {
-				ui.Row().Style(
-					s.Padding(sp*3),
-					s.Align(s.Center),
-					s.Justify(s.Center),
-					s.Gap(sp*1.5),
-					s.AlignSelf(s.Stretch),
-				).Children(func() {
-					ui.Spinner().Style(s.Width(sp*4), s.Height(sp*4), s.TextColor(tok.Primary))
-					ui.Text(loc().PullLoading).Style(s.TextColor(tok.Weak), s.FontSize(tok.FontSizeMain))
-				})
+	// antd-mobile PullToRefresh：可滚动内容顶部下拉超过阈值（60px）后刷新；
+	// 刷新中 head 高 40px（文案「加载中...」）。手势 / 回弹由 MyGo
+	// ScrollView.PullToRefresh 提供（touchPull 阈值同为 60）。
+	root := ui.Column().Style(
+		s.AlignSelf(s.Stretch),
+		s.Grow(1), s.Shrink(1),
+		s.Position(s.Relative),
+		s.Background(tok.Background),
+	)
+	root.Children(func() {
+		scroll := ui.ScrollView().Style(
+			s.Width(s.Fill),
+			s.Grow(1), s.Shrink(1),
+			s.AlignSelf(s.Stretch),
+		).PullToRefresh(refreshing, func() {
+			if cfg.onRefresh != nil {
+				cfg.onRefresh()
+			} else {
+				refreshing.Set(true)
 			}
 		})
-		content()
+		scroll.Children(content)
+		// 下拉松手触发刷新期间显示状态文案（antd-mobile head 文案）。
+		ui.Dynamic(func() {
+			if !refreshing.Get() {
+				return
+			}
+			row := ui.Row().Style(
+				s.Position(s.Absolute), s.Left(0), s.Right(0), s.Top(0),
+				s.Height(dip60),
+				s.Align(s.Center), s.Justify(s.Center),
+				s.PaddingTop(dip24),
+			).PassThrough(true)
+			row.Children(func() {
+				ui.Text(loc().PullLoading).Style(
+					s.TextColor(tok.Weak),
+					s.FontSize(tok.FontSizeMain),
+					s.SingleLine(true),
+				)
+			})
+		})
 	})
-	return col
+	return root
 }

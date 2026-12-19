@@ -30,7 +30,7 @@ func ScrollMaskLeft(b bool) ScrollMaskOption { return func(c *scrollMaskConfig) 
 // ScrollMaskRight 右侧渐变（默认关）。
 func ScrollMaskRight(b bool) ScrollMaskOption { return func(c *scrollMaskConfig) { c.right = b } }
 
-// ScrollMaskSizeDIP 渐变深度（裸 DIP；默认 32）。
+// ScrollMaskSizeDIP 渐变深度（裸 DIP；默认 30）。
 func ScrollMaskSizeDIP(dip float32) ScrollMaskOption {
 	return func(c *scrollMaskConfig) { c.sizeDIP = dip }
 }
@@ -97,4 +97,4 @@ func ScrollMask(content func(), opts ...ScrollMaskOption) ui.Element {
 }
 
 // defaultScrollMaskSize 渐变深度默认值（组件基准；antd-mobile 用 24–32px）。
-const defaultScrollMaskSize = float32(32)
+const defaultScrollMaskSize = float32(30)

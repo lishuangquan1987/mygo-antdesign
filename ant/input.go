@@ -85,6 +85,8 @@ func inputFrame(t *ui.Theme, cfg *controlConfig) ui.Element {
 		s.Gap(t.Space(1)),
 		s.BorderWidth(1),
 		s.BorderColor(border),
+		// antd 6 Input：all 200ms 过渡（悬停 / 聚焦描边与聚焦光环）。
+		ui.Animate(&ui.Transition{Animation: internal.MotionMid(), Colors: true, Shadow: true}),
 	}
 	if !cfg.disabled {
 		attrs = append(attrs, s.Hover(s.BorderColor(hover)))

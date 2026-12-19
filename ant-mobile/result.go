@@ -8,8 +8,8 @@ import (
 // ErrorBlock / Result / ResultPage（antd-mobile v5.43.0 自建，
 // docs/design/16 §6.6）。
 //
-// ErrorBlock：状态插图 + 标题（17px）+ 描述（13px 弱色）+ 可选按钮区；
-// 内置四态文案走 Locale。Result：状态图标（语义色圆 + 图标）+ 标题 +
+// ErrorBlock：100px 状态插图 + 标题（15px 弱色）+ 描述（13px 弱色）+
+// 可选按钮区；内置四态文案走 Locale。Result：状态图标（语义色）+ 标题 +
 // 描述 + 按钮区。ResultPage 是整页布局包装（SafeArea + 居中）。
 
 // ErrorBlockStatus 错误块的状态。
@@ -83,49 +83,76 @@ func ErrorBlock(status ErrorBlockStatus, opts ...ErrorBlockOption) ui.Element {
 	if tok == nil {
 		tok = fallbackToken
 	}
-	sp := tok.Spacing
 	col := ui.Column().Style(
 		s.Align(s.Center),
-		s.Justify(s.Center),
-		s.Gap(sp*2),
-		s.Padding(sp*8, sp*4),
 		s.AlignSelf(s.Stretch),
 	)
 	col.Children(func() {
-		errorArt(status, tok)
-		ui.Text(cfg.title).Style(s.TextColor(tok.Text), s.FontSize(tok.FontSize(9)))
-		ui.Text(cfg.description).Style(s.TextColor(tok.Weak), s.FontSize(tok.FontSizeMain))
+		imgRow := ui.Row().Style(
+			s.Width(s.Fill),
+			s.Height(dip100),
+			s.Justify(s.Center),
+			s.Align(s.Center),
+			s.Shrink(0),
+		)
+		imgRow.Children(func() {
+			errorArt(status)
+		})
+		descBox := ui.Column().Style(
+			s.AlignSelf(s.Stretch),
+			s.MarginTop(12),
+		)
+		descBox.Children(func() {
+			if cfg.title != "" {
+				// error-block.css：description 弱色，标题仅覆盖字号 15（继承弱色）。
+				ui.Text(cfg.title).Style(
+					s.TextColor(tok.Weak),
+					s.FontSize(tok.FontSize7),
+					s.LineHeight(1.4),
+					s.AlignSelf(s.Stretch),
+					s.TextAlign(s.Center),
+				)
+			}
+			if cfg.description != "" {
+				ui.Text(cfg.description).Style(
+					s.TextColor(tok.Weak),
+					s.FontSize(tok.FontSize4),
+					s.LineHeight(1.4),
+					s.MarginTop(8),
+					s.AlignSelf(s.Stretch),
+					s.TextAlign(s.Center),
+				)
+			}
+		})
 		if cfg.buttonText != "" {
-			btn := Button(cfg.buttonText, ButtonColor(ColorPrimary), ButtonFill(FillOutline), ButtonSize(SizeSmall), ButtonOnClick(cfg.onClick))
-			btn.Style(s.MarginTop(sp * 2))
+			btnRow := ui.Row().Style(
+				s.AlignSelf(s.Stretch),
+				s.Justify(s.Center),
+				s.MarginTop(12),
+			)
+			btnRow.Children(func() {
+				Button(cfg.buttonText, ButtonColor(ColorPrimary), ButtonFill(FillOutline), ButtonSize(SizeSmall), ButtonOnClick(cfg.onClick))
+			})
 		}
 	})
 	return col
 }
 
-// errorArt 状态插图：圆底 + 语义图标（default 灰、disconnected 主色、
-// empty 弱、busy 警告色），用主题图标组合表达，不强依赖插图资源。
-func errorArt(status ErrorBlockStatus, tok *MobileToken) ui.Element {
-	bg, icon, iconColor := tok.FillContent, IconAntOutline, tok.Weak
+// errorArt 返回状态内置插图（antd-mobile error-block/images 原形 SVG，100px 方）。
+func errorArt(status ErrorBlockStatus) ui.Element {
+	svgData := errorBlockDefaultSVG
 	switch status {
 	case ErrorBlockDisconnected:
-		bg, icon, iconColor = tok.Wathet, IconCloseCircleOutline, tok.Primary
+		svgData = errorBlockDisconnectedSVG
 	case ErrorBlockEmpty:
-		bg, icon, iconColor = tok.FillContent, IconSearchOutline, tok.Weak
+		svgData = errorBlockEmptySVG
 	case ErrorBlockBusy:
-		bg, icon, iconColor = tok.Wathet, IconClockCircleOutline, tok.Warning
+		svgData = errorBlockBusySVG
 	}
-	circle := ui.Box().Style(
-		s.Width(emptyArtSize), s.Height(emptyArtSize),
-		s.Radius(emptyArtSize),
-		s.Background(bg),
-		s.Align(s.Center),
-		s.Justify(s.Center),
-	)
-	circle.Children(func() {
-		Icon(icon, IconColor(iconColor), IconSizeDIP(32))
-	})
-	return circle
+	if svg, ok := parseSVG(svgData); ok {
+		return ui.Image(svg).Style(s.Width(dip100), s.Height(dip100))
+	}
+	return ui.Box().Style(s.Width(dip100), s.Height(dip100))
 }
 
 // ResultOption 定制结果页。
@@ -167,12 +194,11 @@ func Result(title string, opts ...ResultOption) ui.Element {
 	if tok == nil {
 		tok = fallbackToken
 	}
-	sp := tok.Spacing
 	col := ui.Column().Style(
 		s.Align(s.Center),
-		s.Gap(sp*2),
-		s.Padding(sp*8, sp*4),
+		s.Padding(dip32, dip12),
 		s.AlignSelf(s.Stretch),
+		s.Background(tok.Background),
 	)
 	col.Children(func() {
 		color := cfg.color
@@ -181,12 +207,34 @@ func Result(title string, opts ...ResultOption) ui.Element {
 			icon = IconCheckCircleFill
 		}
 		if color == (s.Color{}) {
-			color = tok.Success
+			color = tok.Primary
 		}
-		Icon(icon, IconColor(color), IconSizeDIP(64))
-		ui.Text(title).Style(s.TextColor(tok.Text), s.FontSize(tok.FontSize(9)))
+		iconBox := ui.Box().Style(
+			s.Width(dip64), s.Height(dip64),
+			s.Padding(dip6),
+			s.MarginBottom(20),
+			s.Align(s.Center), s.Justify(s.Center),
+			s.Shrink(0),
+		)
+		iconBox.Children(func() {
+			Icon(icon, IconColor(color), IconSizeDIP(52))
+		})
+		ui.Text(title).Style(
+			s.TextColor(tok.Text),
+			s.FontSize(tok.FontSize10),
+			s.LineHeight(1.4),
+			s.AlignSelf(s.Stretch),
+			s.TextAlign(s.Center),
+		)
 		if cfg.description != "" {
-			ui.Text(cfg.description).Style(s.TextColor(tok.Weak), s.FontSize(tok.FontSizeMain))
+			ui.Text(cfg.description).Style(
+				s.TextColor(tok.Weak),
+				s.FontSize(tok.FontSizeMain),
+				s.LineHeight(1.4),
+				s.MarginTop(8),
+				s.AlignSelf(s.Stretch),
+				s.TextAlign(s.Center),
+			)
 		}
 		if cfg.buttons != nil {
 			cfg.buttons()
@@ -199,20 +247,19 @@ func Result(title string, opts ...ResultOption) ui.Element {
 func ResultStatus(st ErrorBlockStatus) ResultOption {
 	switch st {
 	case ErrorBlockDisconnected:
-		return func(c *resultConfig) { c.icon, c.color = IconCloseCircleFill, tokenDanger() }
+		return func(c *resultConfig) { c.icon = IconCloseCircleFill; c.color = tokenDanger() }
 	case ErrorBlockBusy:
-		return func(c *resultConfig) { c.icon, c.color = IconClockCircleOutline, tokenWarning() }
+		return func(c *resultConfig) { c.icon = IconClockCircleFill; c.color = tokenSuccess() }
 	case ErrorBlockEmpty:
-		return func(c *resultConfig) { c.icon, c.color = IconSearchOutline, tokenWeak() }
+		return func(c *resultConfig) { c.icon = IconInformationCircleFill; c.color = tokenPrimary() }
 	}
-	return func(c *resultConfig) { c.icon, c.color = IconCheckCircleFill, tokenSuccess() }
+	return func(c *resultConfig) { c.icon = IconCheckCircleFill; c.color = tokenPrimary() }
 }
 
 // tokenXxx 语义色便捷取值（fallback 兜底）。
 func tokenDanger() s.Color  { return fallbackToken.Danger }
-func tokenWarning() s.Color { return fallbackToken.Warning }
-func tokenWeak() s.Color    { return fallbackToken.Weak }
 func tokenSuccess() s.Color { return fallbackToken.Success }
+func tokenPrimary() s.Color { return fallbackToken.Primary }
 
 // ResultPage 整页结果布局（SafeArea + 居中 + 底部留白）。
 //

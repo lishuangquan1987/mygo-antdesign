@@ -1,15 +1,19 @@
 package antmobile
 
 import (
+	"time"
+
 	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 )
 
 // Segmented（antd-mobile v5.43.0 Segmented 换肤，docs/design/16 §6.4）。
 //
-// 视觉规格（segmented.less）：容器 FillContent 灰底、2px 内边距、圆角 2px；
-// 选中项白底（Background）+ 圆角 2px + 轻阴影；未选中文字 TextSecondary、
-// 选中 Text；label 行高 28px、左右 11px；禁用项 Weak 色。
+// 视觉规格（segmented.css）：容器 FillContent 灰底、2px 内边距、圆角 2px；
+// 选中项白底（Background）+ 圆角 2px + 三层轻阴影，未选中文字
+// TextSecondary、选中 Text；label 行高 28px、左右 11px，最小高度 10px；
+// 禁用项 Weak 色、不响应点击；block 模式撑满父宽、各项等分；过渡 0.3s
+// cubic-bezier(0.645,0.045,0.355,1)。
 //
 // 与 ui.Segmented / ant.Segmented 语义不同：这里是 antd-mobile 的灰底白块
 // 形态（桌面 antd 是主色底白字）。
@@ -60,76 +64,146 @@ func Segmented(selected *ui.Signal[int], items []string, opts ...SegmentedOption
 		tok = fallbackToken
 	}
 	const (
-		pad    = float32(2)  // segmented.less padding: 2px
-		radius = float32(2)  // border-radius: 2px（组件基准）
+		pad    = float32(2)  // segmented.css padding: 2px
+		radius = float32(2)  // border-radius: 2px
 		lineH  = float32(28) // label line-height: 28px
 		padX   = float32(11) // label 左右 11px
+		fontSz = float32(13) // 继承全局主字号 13px
 	)
+	// antd-mobile Segmented：选中块由独立 thumb 表达，切换时 x / width 以
+	// 0.3s cubic-bezier(0.645,0.045,0.355,1) 平移过渡；文字色 0.3s 过渡。
+	anim := ui.Animation{Duration: 300 * time.Millisecond, Ease: easeMdBaz}
+	thumbX := ui.NewAnimated(0, anim)
+	thumbW := ui.NewAnimated(0, anim)
 
 	root := ui.Box().Style(
 		s.Padding(pad),
 		s.Radius(radius),
 		s.Background(tok.FillContent),
 		s.AlignSelf(s.Start),
+		s.LineHeight(lineH/fontSz),
 	)
 	if cfg.block {
 		root.Style(s.AlignSelf(s.Stretch))
 	}
-	root.Children(func() {
-		ui.Dynamic(func() {
-			row := ui.Row().Style(s.Align(s.Stretch), s.AlignSelf(s.Stretch))
-			if cfg.block {
-				row.Style(s.AlignSelf(s.Stretch))
-			}
-			row.Children(func() {
-				for i, label := range items {
-					item := i
-					btn := ui.ButtonBase().Style(
-						s.Height(lineH),
-						s.Padding(0, padX),
-						s.Radius(radius),
-					)
-					// 选中底色随信号刷新（背景在容器，文字色在 Text 上——
-					// MyGo 的 Text 不继承容器文字色）。
-					btn.Style(s.Dynamic(func() s.Attr {
-						if selected.Get() == item {
-							return s.Of(
-								s.Background(tok.Background),
-								s.Shadow(s.BoxShadow{Y: 2, Blur: 8, Spread: -2, Color: s.RGB(0, 0, 0).Alpha(0.05)}),
-							)
-						}
-						return s.Background(s.Transparent)
-					}))
-					btn.Children(func() {
-						ui.Text(label).Style(
-							s.Dynamic(func() s.Attr {
-								if cfg.disabled {
-									return s.TextColor(tok.Weak)
-								}
-								if selected.Get() == item {
-									return s.TextColor(tok.Text)
-								}
-								return s.TextColor(tok.TextSecondary)
-							}),
-							s.SingleLine(true),
-						)
-					})
-					if cfg.disabled {
-						btn.Disabled(true).DimDisabled(false)
-					} else {
-						btn.OnClick(func() {
-							selected.Set(item)
-							if cfg.onChange != nil {
-								cfg.onChange(item)
-							}
-						})
-					}
-				}
-			})
-		})
-	})
 	if cfg.label != "" {
 		root.Label(cfg.label)
 	}
+	root.Children(func() {
+		group := ui.Row().Style(
+			s.Width(s.Fill),
+			s.Position(s.Relative),
+			s.Align(s.Stretch),
+		)
+		var (
+			thumb ui.Element
+			btns  []ui.Element
+		)
+		group.Children(func() {
+			// thumb 先于页签项绘制（位于文字下层）。
+			thumb = ui.Box().Style(
+				s.Position(s.Absolute), s.Left(0), s.Top(0), s.Right(0), s.Bottom(0),
+			).PassThrough(true)
+			thumb.Draw(func(p *ui.Painter, r ui.Rect) {
+				w := thumbW.Peek()
+				if w <= 0 {
+					return
+				}
+				x := r.X + thumbX.Peek()
+				rect := ui.Rect{X: x, Y: r.Y, W: w, H: r.H}
+				p.Shadow(rect, radius, 0, 2, 8, -2, s.RGB(0, 0, 0).Alpha(0.05))
+				p.Shadow(rect, radius, 0, 1, 4, -1, s.RGB(0, 0, 0).Alpha(0.07))
+				p.Shadow(rect, radius, 0, 0, 1, 0, s.RGB(0, 0, 0).Alpha(0.08))
+				p.Fill(rect, tok.Background, radius)
+			})
+			for i, label := range items {
+				item := i
+				btn := ui.ButtonBase().Style(
+					s.Position(s.Relative),
+					s.Padding(0, padX),
+					s.Radius(radius),
+					s.Shrink(0),
+					s.MinWidth(0),
+					s.Align(s.Center),
+					s.Justify(s.Center),
+					s.Background(s.Transparent),
+				)
+				if cfg.block {
+					btn.Style(s.Grow(1), s.Shrink(1), s.Basis(0), s.MinWidth(0))
+				}
+				btn.Children(func() {
+					ui.Text(label).Style(
+						s.FontSize(fontSz),
+						s.LineHeight(lineH/fontSz),
+						s.SingleLine(true),
+						ui.Animate(&ui.Transition{Animation: anim, Colors: true}),
+						s.Dynamic(func() s.Attr {
+							switch {
+							case cfg.disabled:
+								return s.TextColor(tok.Weak)
+							case selected.Get() == item:
+								return s.TextColor(tok.Text)
+							default:
+								return s.TextColor(tok.TextSecondary)
+							}
+						}),
+					)
+				})
+				if cfg.disabled {
+					btn.Disabled(true).DimDisabled(false)
+				} else {
+					btn.OnClick(func() {
+						if selected.Get() == item {
+							return
+						}
+						selected.Set(item)
+						if cfg.onChange != nil {
+							cfg.onChange(item)
+						}
+					})
+				}
+				btns = append(btns, btn)
+			}
+		})
+		// 选中块跟随：尺寸 / 选中变化时更新（首次直接到位）。
+		inited := false
+		ui.Effect(func() {
+			idx := selected.Get()
+			if len(btns) == 0 {
+				return
+			}
+			total := float32(0)
+			x := float32(0)
+			found := idx >= 0 && idx < len(btns)
+			activeX, activeW := float32(0), float32(0)
+			for i := range btns {
+				w := btns[i].Size().Get().Width
+				if i == idx {
+					activeX, activeW = x, w
+				}
+				x += w
+				total += w
+			}
+			if total <= 0 {
+				return
+			}
+			if !found {
+				activeW = 0
+			}
+			if !inited {
+				inited = true
+				thumbX.Jump(activeX)
+				thumbW.Jump(activeW)
+			} else {
+				thumbX.Set(activeX)
+				thumbW.Set(activeW)
+			}
+		})
+		ui.Effect(func() {
+			thumbX.Get()
+			thumbW.Get()
+			thumb.Repaint()
+		})
+	})
 	return root
 }

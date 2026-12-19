@@ -110,7 +110,7 @@ func feedbackDemo() sample.WidgetDemo {
 						{Text: "拍照"},
 						{Text: "从相册选择"},
 						{Text: "删除", Danger: true},
-					}, antmobile.ActionSheetExtra("请选择操作"))
+					}, antmobile.ActionSheetExtra("请选择操作"), antmobile.ActionSheetCancelText("取消"), antmobile.ActionSheetCloseOnAction(true))
 				},
 				Page: "M-ActionSheet",
 			},

@@ -7,9 +7,12 @@ import (
 
 // Popup / CenterPopup（antd-mobile v5.43.0 Popup 自建，docs/design/16 §6.6）。
 //
-// 与 mobile.Sheet 语义不同：Popup 是四向滑出层（top/bottom/left/right），
-// CenterPopup 是居中弹出层；body 白底，close 图标 18px Weak 色、内边距 4px、
-// 距角 8px。遮罩点击关闭（closeOnMaskClick 默认开）。
+// 对齐 popup.css / popup.js 与 center-popup.css / center-popup.js：
+// Popup 四向滑出层（bottom / top / left / right，弹簧 mass 0.4 / tension 300 /
+// friction 30，从屏幕外平移到 0），body 白底无圆角；CenterPopup 居中卡片
+// （min-width 280、max-width 75vw、圆角 8、scale 0.8→1 + opacity 0→1，
+// 弹簧 mass 1.2 / tension 200 / friction 25）。遮罩默认 rgba(0,0,0,0.55)。
+// 关闭图标 18px Weak 色、内边距 4px、距角 8px（各方向位置见 popup.css）。
 
 // PopupPosition 弹出方向。
 type PopupPosition string
@@ -30,12 +33,14 @@ type popupConfig struct {
 	closeOnMask   bool
 	showCloseIcon bool
 	onClose       func()
+	topRadius     float32 // Picker / Cascader 弹层顶部 8px 圆角
+	closeOnMaskFn func()
 }
 
 // PopupPositionOf 设置弹出方向（默认 bottom；center 即 CenterPopup）。
 func PopupPositionOf(p PopupPosition) PopupOption { return func(c *popupConfig) { c.position = p } }
 
-// PopupCloseOnMaskClick 点击遮罩关闭（默认开；false 关闭该行为）。
+// PopupCloseOnMaskClick 点击遮罩关闭（antd-mobile Popup 默认关；false 关闭该行为）。
 func PopupCloseOnMaskClick(b bool) PopupOption { return func(c *popupConfig) { c.closeOnMask = b } }
 
 // PopupShowCloseIcon 显示右上 / 内侧关闭图标（默认关）。
@@ -45,16 +50,29 @@ func PopupShowCloseIcon(b bool) PopupOption { return func(c *popupConfig) { c.sh
 // antd-mobile 一致，只有用户交互关闭才回调）。
 func PopupOnClose(fn func()) PopupOption { return func(c *popupConfig) { c.onClose = fn } }
 
+// popupTopRadius 仅供同包 Picker / Cascader 弹层设置顶部 8px 圆角。
+func popupTopRadius(r float32) PopupOption { return func(c *popupConfig) { c.topRadius = r } }
+
+// popupCloseMaskHook 遮罩点击时先调用 fn（Cascader 的 onCancel 语义）。
+func popupCloseMaskHook(fn func()) PopupOption { return func(c *popupConfig) { c.closeOnMaskFn = fn } }
+
+// 弹簧参数（popup.js / center-popup.js useSpring config）。
+var (
+	popupSlideSpring = ui.Animation{Spring: ui.SpringOptions{Mass: 0.4, Stiffness: 300, Damping: 30, Precision: 0.1}}
+	centerSpring     = ui.Animation{Spring: ui.SpringOptions{Mass: 1.2, Stiffness: 200, Damping: 25}}
+	maskSpring       = ui.Animation{Spring: ui.SpringOptions{Mass: 1, Stiffness: 250, Damping: 30, Precision: 0.01}}
+)
+
 // Popup 受控弹出层（开合由信号绑定）：
 //
 //	open := ui.NewSignal(false)
-//	antmobile.Popup(open, antmobile.PopupPositionOf(antmobile.PopupBottom),
-//	    func() { /* 内容 */ })
+//	antmobile.Popup(open, func() { /* 内容 */ },
+//	    antmobile.PopupPositionOf(antmobile.PopupBottom))
 func Popup(open *ui.Signal[bool], content func(), opts ...PopupOption) ui.Element {
 	if open == nil {
 		panic("antmobile.Popup: open signal must not be nil")
 	}
-	cfg := popupConfig{position: PopupBottom, closeOnMask: true}
+	cfg := popupConfig{position: PopupBottom}
 	for _, o := range opts {
 		if o != nil {
 			o(&cfg)
@@ -65,73 +83,108 @@ func Popup(open *ui.Signal[bool], content func(), opts ...PopupOption) ui.Elemen
 	if tok == nil {
 		tok = fallbackToken
 	}
-	sp := tok.Spacing
+	dismiss := func() {
+		open.Set(false)
+		if cfg.onClose != nil {
+			cfg.onClose()
+		}
+	}
 
 	ui.Show(open, func() {
 		ui.Overlay(func() {
+			mask := Mask()
+			mask.Style(
+				ui.Animate(&ui.Transition{Animation: maskSpring, Opacity: true}),
+				s.Enter(s.Opacity(0)), s.Exit(s.Opacity(0)),
+			)
 			if cfg.closeOnMask {
-				Mask(MaskOnClick(func() {
-					open.Set(false)
+				mask.OnClick(func() {
+					if cfg.closeOnMaskFn != nil {
+						cfg.closeOnMaskFn()
+					}
 					if cfg.onClose != nil {
 						cfg.onClose()
 					}
-				}))
-			} else {
-				Mask()
+					open.Set(false)
+				})
 			}
+			if cfg.position == PopupCenter {
+				buildCenterPopup(cfg, content, tok, dismiss, open)
+				return
+			}
+
 			body := ui.Column().Style(
 				s.Position(s.Absolute),
 				s.Background(tok.Background),
 				s.AlignSelf(s.Stretch),
 			)
+			enter := s.Pose(s.Transform{})
 			switch cfg.position {
 			case PopupBottom:
 				body.Style(s.Left(0), s.Right(0), s.Bottom(0), s.Width(s.Fill))
-				if cfg.showCloseIcon {
-					popupCloseIcon(body, tok, closeSpot{right: sp * 2, top: sp * 2}, open, cfg)
-				}
+				enter = s.Pose(s.Transform{YPercent: 100})
 			case PopupTop:
 				body.Style(s.Left(0), s.Right(0), s.Top(0), s.Width(s.Fill))
-				if cfg.showCloseIcon {
-					popupCloseIcon(body, tok, closeSpot{right: sp * 2, bottom: sp * 2}, open, cfg)
-				}
+				enter = s.Pose(s.Transform{YPercent: -100})
 			case PopupLeft:
-				body.Style(s.Direction(s.Horizontal), s.Left(0), s.Top(0), s.Bottom(0), s.Height(s.Fill))
-				if cfg.showCloseIcon {
-					popupCloseIcon(body, tok, closeSpot{right: sp * 2, top: sp * 2}, open, cfg)
-				}
+				body.Style(s.Left(0), s.Top(0), s.Bottom(0), s.Height(s.Fill))
+				enter = s.Pose(s.Transform{XPercent: -100})
 			case PopupRight:
-				body.Style(s.Direction(s.Horizontal), s.Right(0), s.Top(0), s.Bottom(0), s.Height(s.Fill))
-				if cfg.showCloseIcon {
-					popupCloseIcon(body, tok, closeSpot{left: sp * 2, top: sp * 2}, open, cfg)
+				body.Style(s.Right(0), s.Top(0), s.Bottom(0), s.Height(s.Fill))
+				enter = s.Pose(s.Transform{XPercent: 100})
+			}
+			body.Style(
+				ui.Animate(&ui.Transition{Animation: popupSlideSpring, Pose: true}),
+				s.Enter(enter), s.Exit(enter),
+			)
+			if cfg.topRadius > 0 {
+				body.Style(s.Radius(cfg.topRadius, cfg.topRadius, 0, 0), s.Overflow(s.Clip))
+			}
+			if cfg.showCloseIcon {
+				spot := closeSpot{right: 8, top: 8}
+				switch cfg.position {
+				case PopupTop:
+					spot = closeSpot{right: 8, bottom: 8}
+				case PopupLeft:
+					spot = closeSpot{right: 8, top: 8}
+				case PopupRight:
+					spot = closeSpot{left: 8, top: 8}
 				}
-			case PopupCenter:
-				// 居中形态：全屏透明容器做居中排版，内容包在白色圆角卡片内
-				// （antd-mobile 的 center popup body；遮罩仍可见）。
-				body.Style(
-					s.Background(s.Transparent),
-					s.Align(s.Center), s.Justify(s.Center),
-					s.Left(0), s.Right(0), s.Top(0), s.Bottom(0),
-					s.Width(s.Fill), s.Height(s.Fill),
-				)
+				popupCloseIcon(body, tok, spot, open, cfg)
 			}
-			if cfg.position == PopupCenter {
-				card := ui.Column().Style(
-					s.Background(tok.Background),
-					s.Radius(tok.RadiusM),
-					s.AlignSelf(s.Center),
-					s.Shrink(0),
-				)
-				card.Children(content)
-			} else {
-				body.Children(content)
-			}
+			body.Children(content)
 		})
 	})
 	return ui.Box()
 }
 
-// closeSpot 关闭图标在弹出体内的方位（DIP 距角 8px，popup.less）。
+// buildCenterPopup 渲染 CenterPopup：全屏透明容器居中 + 白色圆角卡片
+// （min-width 280 / max-width 75vw / radius 8，scale 0.8→1 + opacity 0→1）。
+func buildCenterPopup(cfg popupConfig, content func(), tok *MobileToken, dismiss func(), open *ui.Signal[bool]) {
+	wrap := ui.Box().Style(
+		s.Position(s.Absolute), s.Left(0), s.Right(0), s.Top(0), s.Bottom(0),
+		s.Align(s.Center), s.Justify(s.Center),
+		s.Background(s.Transparent),
+	)
+	wrap.Children(func() {
+		card := ui.Column().Style(
+			s.Background(tok.Background),
+			s.Radius(tok.RadiusM),
+			s.MinWidth(280),
+			s.MaxWidth(s.Percent(75)),
+			s.Shrink(0),
+			ui.Animate(&ui.Transition{Animation: centerSpring, Opacity: true, Pose: true}),
+			s.Enter(s.Opacity(0), s.Pose(s.Transform{Scale: 0.8})),
+			s.Exit(s.Opacity(0), s.Pose(s.Transform{Scale: 0.8})),
+		)
+		if cfg.showCloseIcon {
+			popupCloseIcon(card, tok, closeSpot{right: 8, top: 8}, open, cfg)
+		}
+		card.Children(content)
+	})
+}
+
+// closeSpot 关闭图标在弹出体内的方位（DIP 距角 8px，popup.css）。
 type closeSpot struct {
 	left, right, top, bottom float32
 }
@@ -149,11 +202,14 @@ func popupCloseIcon(body ui.Element, tok *MobileToken, spot closeSpot, open *ui.
 	}
 	body.Children(func() {
 		icon := ui.ButtonBase().Style(attrs...)
+		icon.Label(loc().Close)
 		icon.Children(func() {
 			Icon(IconCloseOutline, IconColor(tok.Weak), IconSizeDIP(18))
 		})
 		icon.OnClick(func() {
-			open.Set(false)
+			if open != nil {
+				open.Set(false)
+			}
 			if cfg.onClose != nil {
 				cfg.onClose()
 			}

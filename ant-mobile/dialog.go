@@ -7,10 +7,11 @@ import (
 
 // Dialog（antd-mobile v5.43.0 Dialog 自建，docs/design/16 §6.6）。
 //
-// 视觉规格（dialog.less）：居中弹层（复用 Popup center）；标题加粗 18px
-// 居中；内容 15px 行高 1.4、左右 12px、下 20px；按钮区平分宽度、上描边、
-// 10px 内边距、右描边分隔、粗体确认按钮。包级 DialogAlert / DialogConfirm
-// 映射 antd-mobile 的静态方法（docs/design/16 §4.4）。
+// 视觉规格（dialog.css）：内容直接放进 CenterPopup 卡片（min-width 280 /
+// max-width 75vw / 圆角 8，内边距顶部 20px）；标题加粗 18px、行高 25px、
+// 居中、左右 12px、下边距 8px；正文 15px 行高 1.4、左右 12px、下 20px
+// （无内容时高 12px）；按钮区平分宽、上 0.5px 描边、按钮 10px 内边距、
+// 18px/25px 主色文字、右侧 0.5px 分隔、确认粗体。默认不点遮罩关闭。
 
 // DialogOption 定制对话框。
 type DialogOption func(*dialogConfig)
@@ -22,6 +23,7 @@ type dialogConfig struct {
 	onOk        func()
 	onCancel    func()
 	closeOnMask bool
+	hideCancel  bool                  // DialogAlert：仅确认按钮
 	actions     func(body ui.Element) // 自定义内容区（受控形态）
 }
 
@@ -48,10 +50,6 @@ func DialogBody(fn func(body ui.Element)) DialogOption {
 	return func(c *dialogConfig) { c.actions = fn }
 }
 
-// dialogCardWidth antd-mobile 居中弹窗惯例宽度 280px（组件基准，非主题
-// 度量；包级常量，间距检查只扫函数体内的字面量）。
-const dialogCardWidth = float32(280)
-
 // Dialog 受控对话框（开合由信号绑定）：
 //
 //	open := ui.NewSignal(false)
@@ -72,52 +70,64 @@ func Dialog(open *ui.Signal[bool], title string, opts ...DialogOption) ui.Elemen
 	if tok == nil {
 		tok = fallbackToken
 	}
-	sp := tok.Spacing
-	font18, font15 := tok.FontSize(10), tok.FontSize(7)
+	font18, font15 := tok.FontSize10, tok.FontSize7
 
 	return Popup(open, func() {
-		card := ui.Column().Style(
-			s.Width(dialogCardWidth),
-			s.Background(tok.Background),
-			s.Radius(tok.RadiusL),
-			s.Align(s.Center),
-			s.PaddingTop(sp*5),
-			s.AlignSelf(s.Center),
+		body := ui.Column().Style(
+			s.AlignSelf(s.Stretch),
+			s.PaddingTop(20),
 		)
-		card.Children(func() {
+		body.Children(func() {
 			if title != "" {
 				ui.Text(title).Style(
 					s.TextColor(tok.Text),
 					s.FontSize(font18),
-					s.FontWeight(600),
-					s.Padding(0, sp*3),
-					s.MarginBottom(sp*2),
-					s.AlignSelf(s.Center),
+					s.FontWeight(700),
+					s.LineHeight(25.0/18.0),
+					s.Padding(0, dip12),
+					s.MarginBottom(8),
+					s.AlignSelf(s.Stretch),
+					s.TextAlign(s.Center),
 				)
 			}
-			if cfg.content != "" {
-				ui.Text(cfg.content).Style(
-					s.TextColor(tok.Text),
-					s.FontSize(font15),
-					s.Padding(0, sp*3, sp*5),
-					s.AlignSelf(s.Center),
-				)
-			}
-			if cfg.actions != nil {
-				cfg.actions(card)
+			empty := cfg.content == "" && cfg.actions == nil
+			content := ui.Column().Style(s.AlignSelf(s.Stretch))
+			if empty {
+				content.Style(s.Height(dip12))
+			} else {
+				content.Style(s.Padding(0, dip12, dip20, dip12))
+				content.Children(func() {
+					if cfg.content != "" {
+						row := ui.Row().Style(s.AlignSelf(s.Stretch), s.Justify(s.Center))
+						row.Children(func() {
+							ui.Text(cfg.content).Style(
+								s.TextColor(tok.Text),
+								s.FontSize(font15),
+								s.LineHeight(1.4),
+							)
+						})
+					}
+					if cfg.actions != nil {
+						cfg.actions(content)
+					}
+				})
 			}
 			footer := ui.Row().Style(
 				s.AlignSelf(s.Stretch),
-				s.BorderWidth(1), s.BorderColor(tok.Border),
+				s.Align(s.Stretch),
+				s.BorderWidth(0.5, 0, 0, 0),
+				s.BorderColor(tok.Border),
 			)
 			footer.Children(func() {
-				dialogBtn(footerLabel(cfg.cancel, loc().Cancel), tok, font18, false, sp, func() {
-					open.Set(false)
-					if cfg.onCancel != nil {
-						cfg.onCancel()
-					}
-				})
-				dialogBtn(footerLabel(cfg.okText, loc().Ok), tok, font18, true, sp, func() {
+				if !cfg.hideCancel {
+					dialogBtn(footerLabel(cfg.cancel, loc().Cancel), tok, font18, false, true, func() {
+						open.Set(false)
+						if cfg.onCancel != nil {
+							cfg.onCancel()
+						}
+					})
+				}
+				dialogBtn(footerLabel(cfg.okText, loc().Ok), tok, font18, true, !cfg.hideCancel, func() {
 					open.Set(false)
 					if cfg.onOk != nil {
 						cfg.onOk()
@@ -136,19 +146,32 @@ func footerLabel(text, fallback string) string {
 	return text
 }
 
-// dialogBtn 渲染对话框按钮（平分宽、上描边分隔、10px 内边距）。
-func dialogBtn(label string, tok *MobileToken, font float32, bold bool, sp float32, fn func()) ui.Element {
-	btn := ui.ButtonBase().Style(
+// dialogBtn 渲染对话框按钮（平分宽、18px/25px 主色文字、右侧 0.5px 分隔）。
+func dialogBtn(label string, tok *MobileToken, font float32, bold, divider bool, fn func()) ui.Element {
+	attrs := []s.Attr{
 		s.Grow(1),
 		s.Shrink(1),
-		s.Padding(sp*2.5),
+		s.Basis(0),
+		s.Padding(dip10),
+		s.Radius(0),
 		s.Background(tok.Background),
 		s.Align(s.Center),
-	)
+		s.Justify(s.Center),
+		s.Pressed(s.Background(tok.Background.Mix(s.RGB(0, 0, 0), 0.08))),
+	}
+	if divider {
+		attrs = append(attrs, s.BorderWidth(0, 0.5, 0, 0), s.BorderColor(tok.Border))
+	}
+	btn := ui.ButtonBase().Style(attrs...)
 	btn.Children(func() {
-		txt := ui.Text(label).Style(s.TextColor(tok.Text), s.FontSize(font), s.SingleLine(true))
+		txt := ui.Text(label).Style(
+			s.TextColor(tok.Primary),
+			s.FontSize(font),
+			s.LineHeight(25.0/18.0),
+			s.SingleLine(true),
+		)
 		if bold {
-			txt.Style(s.FontWeight(600))
+			txt.Style(s.FontWeight(700))
 		}
 	})
 	btn.OnClick(fn)
@@ -159,9 +182,10 @@ func dialogBtn(label string, tok *MobileToken, font float32, bold bool, sp float
 //
 //	antmobile.DialogAlert("提示", "操作成功", antmobile.DialogOnConfirm(func() {}))
 func DialogAlert(title, content string, opts ...DialogOption) ui.Element {
-	// 静态方法形态：以一次性信号驱动（关闭即释放）。
 	open := ui.NewSignal(true)
-	all := append([]DialogOption{DialogContent(content)}, opts...)
+	// antd-mobile Dialog.alert 只有确认按钮。
+	single := DialogOption(func(c *dialogConfig) { c.hideCancel = true })
+	all := append([]DialogOption{DialogContent(content), single}, opts...)
 	return Dialog(open, title, all...)
 }
 

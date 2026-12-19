@@ -1,6 +1,8 @@
 package ant
 
 import (
+	"time"
+
 	"sync"
 	"sync/atomic"
 
@@ -72,9 +74,15 @@ func checkboxLabelColor(t *ui.Theme, cfg *controlConfig) s.Color {
 // 白底灰描边 + 8px 主色方块点；未选中白底灰描边，悬停描边主色；禁用浅灰底。
 // state 在绑定里读取 (checked / mixed) 信号，方块与图标随状态就地更新。
 func checkboxFace(t *ui.Theme, cfg *controlConfig, state func() ui.CheckState) ui.Element {
+	pop := []s.Attr{
+		ui.Animate(&ui.Transition{Animation: ui.Animation{Duration: 200 * time.Millisecond, Ease: internal.EaseOutBack}, Pose: true, Opacity: true}),
+		s.Enter(s.Pose(s.Transform{Scale: 0.3}), s.Opacity(0)),
+		s.Exit(s.Pose(s.Transform{Scale: 0.3}), s.Opacity(0)),
+	}
 	box := ui.Box().Style(
 		s.Width(t.Space(4)), s.Height(t.Space(4)), s.Radius(internal.ControlRadius(t, Small)),
 		s.Align(s.Center), s.Justify(s.Center), s.NoShrink(true),
+		ui.Animate(&ui.Transition{Animation: internal.MotionMid(), Colors: true}),
 		s.Dynamic(func() s.Attr {
 			switch {
 			case cfg.disabled:
@@ -104,7 +112,7 @@ func checkboxFace(t *ui.Theme, cfg *controlConfig, state func() ui.CheckState) u
 				if cfg.disabled {
 					fg = internal.TextDisabled(t)
 				}
-				Icon(Check, IconSizeDIP(t.Space(2.5)), IconColor(fg))
+				Icon(Check, IconSizeDIP(t.Space(2.5)), IconColor(fg)).Style(pop...)
 			case ui.CheckMixed:
 				// antd 6 indeterminate：底色 colorBgContainer、描边 colorBorder（悬停才变主色，
 				// 已由上方状态样式处理），中央 8×8 主色方块（::after scale(1)，无圆角）。
@@ -112,7 +120,7 @@ func checkboxFace(t *ui.Theme, cfg *controlConfig, state func() ui.CheckState) u
 				if cfg.disabled {
 					dot = internal.TextDisabled(t)
 				}
-				ui.Box().Style(s.Width(t.Space(2)), s.Height(t.Space(2)), s.Background(dot))
+				ui.Box().Style(append(pop, s.Width(t.Space(2)), s.Height(t.Space(2)), s.Background(dot))...)
 			}
 		})
 	})
@@ -314,6 +322,7 @@ func Radio[T comparable](selected *ui.Signal[T], value T, label string, opts ...
 		dot := ui.Box().Style(
 			s.Width(t.Space(4)), s.Height(t.Space(4)), s.Radius(t.Space(2)), s.NoShrink(true),
 			s.Align(s.Center), s.Justify(s.Center),
+			ui.Animate(&ui.Transition{Animation: internal.MotionMid(), Colors: true, Shadow: true}),
 			s.Dynamic(func() s.Attr {
 				switch {
 				case cfg.disabled:
@@ -340,6 +349,9 @@ func Radio[T comparable](selected *ui.Signal[T], value T, label string, opts ...
 					ui.Box().Style(
 						s.Width(t.Space(1.5)), s.Height(t.Space(1.5)), s.Radius(t.Space(0.75)),
 						s.Background(inner),
+						ui.Animate(&ui.Transition{Animation: ui.Animation{Duration: 200 * time.Millisecond, Ease: internal.EaseOutBack}, Pose: true, Opacity: true}),
+						s.Enter(s.Pose(s.Transform{Scale: 0.1}), s.Opacity(0)),
+						s.Exit(s.Pose(s.Transform{Scale: 0.1}), s.Opacity(0)),
 					)
 				}
 			})

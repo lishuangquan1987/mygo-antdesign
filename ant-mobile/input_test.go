@@ -73,6 +73,7 @@ func TestSearchBar(t *testing.T) {
 	if query.Get() != "词" {
 		t.Errorf("query = %q, want 词", query.Get())
 	}
+	tt.Frame()
 	if err := tt.Click(loc().CancelSearch); err != nil {
 		t.Fatalf("点击取消失败: %v", err)
 	}
@@ -129,6 +130,10 @@ func TestLocaleReplace(t *testing.T) {
 		SearchBar(ui.NewSignal(""), SearchBarShowCancel(true))
 	}
 	tt := ui.NewTester(view, 390, 80)
+	tt.Frame()
+	if err := tt.Focus(loc().Search); err != nil {
+		t.Fatalf("聚焦失败: %v", err)
+	}
 	tt.Frame()
 	if err := tt.Click("Back"); err != nil {
 		t.Errorf("替换后的取消文案应可定位: %v", err)

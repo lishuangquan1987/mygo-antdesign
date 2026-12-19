@@ -7,8 +7,10 @@ import (
 
 // Radio（antd-mobile v5.43.0 Radio 换肤，docs/design/16 §6.5）。
 //
-// 视觉规格：与 Checkbox 同尺寸图标（22px 圆），选中为白底主色环 + 主色
-// 实心圆点。组用 selected 信号绑定（单值），条目切片驱动（1.0 公约第 5 条）。
+// 视觉规格（radio.css）：与 Checkbox 同尺寸图标（22px 圆、1px Light 描边），
+// 选中为主色底 + 白色 CheckIcon（antd-mobile Radio 同样用对勾，不是圆点）；
+// 文字 17px、左间距 8px；禁用文字 40%、图标 Light 色 + FillContent 底。
+// 组用 selected 信号绑定（单值），条目切片驱动（1.0 公约第 5 条）。
 
 // RadioOption 定制单选项。
 type RadioOption func(*checkConfig)
@@ -42,27 +44,13 @@ func Radio(selected *ui.Signal[int], value int, label string, opts ...RadioOptio
 	if tok == nil {
 		tok = fallbackToken
 	}
-	sp := tok.Spacing
-	row := ui.Row().Style(s.Align(s.Center), s.AlignSelf(s.Start), s.Shrink(0))
-	row.Children(func() {
-		ui.Dynamic(func() {
-			drawCheckIcon(checkGlyph{checked: selected.Get() == value, radio: true}, tok)
-		})
-		if label != "" {
-			ui.Text(label).Style(
-				s.TextColor(tok.Text),
-				s.FontSize(tok.FontSize(9)),
-				s.PaddingStart(sp*2),
-				s.SingleLine(true),
-			)
-		}
-	})
-	row.Disabled(cfg.disabled).DimDisabled(false)
-	if cfg.label != "" {
-		row.Label(cfg.label)
-	}
-	row.OnClick(func() {
-		if cfg.disabled || selected.Get() == value {
+	return checkRow(tok, label, cfg.label, cfg.disabled, false, func() ui.Element {
+		return checkIconBox(tok,
+			func() (bool, bool) { return selected.Get() == value, false },
+			func() bool { return cfg.disabled },
+		)
+	}, func() {
+		if selected.Get() == value {
 			return
 		}
 		selected.Set(value)
@@ -70,7 +58,6 @@ func Radio(selected *ui.Signal[int], value int, label string, opts ...RadioOptio
 			cfg.onChange()
 		}
 	})
-	return row
 }
 
 // RadioGroup 一组单选项（竖排默认，横排用 RadioGroupHorizontal）：
@@ -92,14 +79,14 @@ func radioGroup(selected *ui.Signal[int], items []string, horizontal bool, opts 
 	if tok == nil {
 		tok = fallbackToken
 	}
-	gap := tok.Space(2) // checkbox.less --gap: 8px = Token 2 倍
-	var make func() ui.Element
+	gap := tok.Space(2) // 8px（组件基准）
+	var makeEl func() ui.Element
 	if horizontal {
-		make = func() ui.Element { return ui.Row().Style(s.Gap(gap), s.AlignSelf(s.Start)) }
+		makeEl = func() ui.Element { return ui.Row().Style(s.Gap(gap), s.AlignSelf(s.Start)) }
 	} else {
-		make = func() ui.Element { return ui.Column().Style(s.Gap(gap), s.AlignSelf(s.Start)) }
+		makeEl = func() ui.Element { return ui.Column().Style(s.Gap(gap), s.AlignSelf(s.Start)) }
 	}
-	el := make()
+	el := makeEl()
 	el.Children(func() {
 		for i, label := range items {
 			Radio(selected, i, label, opts...)

@@ -3,6 +3,7 @@ package antmobile
 import (
 	"testing"
 
+	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 )
 
@@ -48,7 +49,9 @@ func TestBadge(t *testing.T) {
 // Badge 徽标文字可用于定位（朗读与测试）。
 func TestBadgeLocatable(t *testing.T) {
 	view := func() {
-		BadgeCountOn(7, func() { Icon(IconAppOutline) })
+		ui.Box().Style(s.Padding(16)).Children(func() {
+			BadgeCountOn(7, func() { Icon(IconAppOutline) })
+		})
 	}
 	tt := ui.NewTester(view, 200, 100)
 	tt.Frame()

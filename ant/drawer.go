@@ -51,7 +51,11 @@ func Drawer(open *ui.Signal[bool], title string, body func(), opts ...DrawerOpti
 		// 面板贴右、撑满高度（原 AttachTo 左上/右上对齐的等价写法）。DialogBase
 		// 的背板是纵向布局：Align 控制横向、Justify 控制纵向（见 dialog 文档里
 		// 用 Justify(End) 从底部滑出的示例），故贴右用 Align(End)、靠上用 Justify(Start)。
-		backdrop.Style(s.Background(internal.Mask()), s.Align(s.End), s.Justify(s.Start))
+		backdrop.Style(
+			s.Background(internal.Mask()), s.Align(s.End), s.Justify(s.Start),
+			ui.Animate(&ui.Transition{Animation: internal.MotionMid(), Opacity: true}),
+			s.Enter(s.Opacity(0)), s.Exit(s.Opacity(0)),
+		)
 
 		// 面板：宽 378、圆角 0、容器色、仅左侧 1px 描边；从右侧滑入（antd Drawer
 		// 的 open 动效），入场与退场由 DialogBase 的浮层过渡驱动。
@@ -67,7 +71,7 @@ func Drawer(open *ui.Signal[bool], title string, body func(), opts ...DrawerOpti
 			s.Margin(t.Space(1)),
 			s.Padding(0),
 			s.Gap(0),
-			ui.Animate(&ui.Transition{Animation: ui.Animation{Duration: 220 * time.Millisecond}, Pose: true, Opacity: true}),
+			ui.Animate(&ui.Transition{Animation: ui.Animation{Duration: 300 * time.Millisecond, Ease: internal.EaseAntdOut}, Pose: true, Opacity: true}),
 			s.Enter(s.X(t.Space(cfg.width)), s.Opacity(0)),
 			s.Exit(s.X(t.Space(cfg.width)), s.Opacity(0)),
 		)

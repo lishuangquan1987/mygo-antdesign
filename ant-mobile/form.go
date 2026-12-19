@@ -5,15 +5,20 @@ import (
 	"github.com/egoist/mygo/ui"
 )
 
-// Form / FormItem（antd-mobile v5.43.0 Form 自建，docs/design/16 §6.5）。
+// Form / FormItem（antd-mobile v5.43.0 自建，docs/design/16 §6.5）。
 //
-// 视觉规格（form.less）：复用 List 行样式（行内 16/12px 内边距、1px 行分隔）；
-// FormItem 是「左侧 label + 右侧控件」的行；footer 20px 12px 内边距放提交区。
-// 校验状态由应用侧信号驱动（Invalid 高亮 + 错误文案）。
+// 视觉规格（form.css / form-item.css）：Form 内部由 List 承载（行左内边距
+// 16px、content 右内边距 12px、body 仅上下 1px 边）；每项 content 顶边为
+// 1px 分隔线（首项与 body 上边合并）；主区上下 12px。水平布局 label 作
+// prefix：宽 6.8em（17px 字号下 115.6px）、右内边距 12px、上下 12px、
+// TextSecondary 色、行高 1.5；必填星号绝对定位 left -0.6em、Danger 色、
+// SimSun。垂直布局 label 在主区顶部：15px、下边距 4px。child 区为
+// flex 且子项 flex:auto；错误文案 Danger、警告 Warning，均上边距 4px；
+// footer 内边距 20px 12px。校验状态由应用侧信号驱动（Invalid 高亮+文案）。
 
 // FormItemConfig 描述一个表单项。
 type FormItemConfig struct {
-	// Label 左侧标签。
+	// Label 左侧标签（水平布局作 prefix，垂直布局作标题）。
 	Label string
 	// Required 必填标记（label 前红色星号）。
 	Required bool
@@ -34,6 +39,7 @@ type formConfig struct {
 	header   string
 	footer   func()
 	onSubmit func()
+	vertical bool
 }
 
 // FormHeader 表单头文案。
@@ -44,6 +50,10 @@ func FormFooter(fn func()) FormOption { return func(c *formConfig) { c.footer = 
 
 // FormOnSubmit 提交回调（footer 里的按钮触发）。
 func FormOnSubmit(fn func()) FormOption { return func(c *formConfig) { c.onSubmit = fn } }
+
+// FormVertical 垂直布局（label 在控件上方，15px + 4px 下边距；默认水平
+// 布局 label 在左侧作 prefix，宽 6.8em）。
+func FormVertical(b bool) FormOption { return func(c *formConfig) { c.vertical = b } }
 
 // Form 表单容器（项切片驱动；提交按钮由 FormFooter 提供）：
 //
@@ -62,33 +72,36 @@ func Form(items []FormItemConfig, opts ...FormOption) ui.Element {
 	if tok == nil {
 		tok = fallbackToken
 	}
-	sp := tok.Spacing
-	font17, font13, font15 := tok.FontSize(9), tok.FontSizeMain, tok.FontSize(7)
+	font15 := tok.FontSize7
 
-	root := ui.Column().Style(s.AlignSelf(s.Stretch))
+	root := ui.Column().Style(s.AlignSelf(s.Stretch), s.Background(tok.Background))
 	root.Children(func() {
 		if cfg.header != "" {
 			ui.Text(cfg.header).Style(
 				s.TextColor(tok.Weak),
 				s.FontSize(font15),
-				s.Padding(sp*2, sp*3),
-				s.AlignSelf(s.Start),
+				s.Padding(dip8, dip12, dip8, dip16),
+				s.AlignSelf(s.Stretch),
 			)
 		}
-		body := ui.Column().Style(
-			s.AlignSelf(s.Stretch),
-			s.Background(tok.Background),
-			s.BorderWidth(1), s.BorderColor(tok.Border),
-		)
-		body.Children(func() {
-			for i := range items {
-				item := &items[i]
-				formItem(item, tok, sp, font17, font13, i > 0)
-			}
-		})
+		if len(items) > 0 {
+			// List body：仅上下 1px 边、背景 Background、裁切圆角/内线。
+			body := ui.Column().Style(
+				s.AlignSelf(s.Stretch),
+				s.Background(tok.Background),
+				s.BorderWidth(1, 0, 1, 0),
+				s.BorderColor(tok.Border),
+				s.Overflow(s.Clip),
+			)
+			body.Children(func() {
+				for i := range items {
+					formItem(&items[i], tok, cfg.vertical, i > 0)
+				}
+			})
+		}
 		if cfg.footer != nil {
 			footer := ui.Column().Style(
-				s.Padding(sp*5, sp*3),
+				s.Padding(dip20, dip12),
 				s.AlignSelf(s.Stretch),
 			)
 			footer.Children(cfg.footer)
@@ -117,49 +130,99 @@ func Form(items []FormItemConfig, opts ...FormOption) ui.Element {
 	return root
 }
 
-// formItem 渲染一行表单项（label 列 + 控件列）。
-func formItem(item *FormItemConfig, tok *MobileToken, sp, font17, font13 float32, withTopBorder bool) {
-	row := ui.Row().Style(
-		s.Padding(sp*3, sp*3, sp*3, sp*4),
-		s.Align(s.Center),
-		s.AlignSelf(s.Stretch),
-		s.Background(tok.Background),
+// formItemLabel 渲染 label 文本与必填星号。
+func formItemLabel(text string, required bool, fontSize float32, tok *MobileToken) ui.Element {
+	box := ui.Box().Style(
+		s.Position(s.Relative),
+		s.TextColor(tok.TextSecondary),
+		s.FontSize(fontSize),
+		s.LineHeight(1.5),
+		s.AlignSelf(s.Start),
 	)
-	if withTopBorder {
-		row.Style(s.BorderWidth(1, 0, 0, 0), s.BorderColor(tok.Border))
-	}
+	box.Children(func() {
+		if required {
+			ui.Text("*").Style(
+				s.Position(s.Absolute),
+				s.Left(-fontSize*0.6),
+				s.Top(0),
+				s.TextColor(tok.Danger),
+				s.FontSize(fontSize),
+				s.LineHeight(1.5),
+			)
+		}
+		ui.Text(text).Style(
+			s.TextColor(tok.TextSecondary),
+			s.FontSize(fontSize),
+			s.LineHeight(1.5),
+		)
+	})
+	return box
+}
+
+// formItem 渲染一行表单项（label 列 + 控件列，或垂直布局的 label + 控件）。
+func formItem(item *FormItemConfig, tok *MobileToken, vertical bool, withTopBorder bool) {
+	font17, font13, font15 := tok.FontSize9, tok.FontSizeMain, tok.FontSize7
+	row := ui.Box().Style(
+		s.PaddingStart(dip16),
+		s.Background(tok.Background),
+		s.LineHeight(1.5),
+		s.Position(s.Relative),
+		s.AlignSelf(s.Stretch),
+	)
 	row.Children(func() {
-		// label 列：固定宽（form.less --prefix-width: 6.8em ≈ 6.8 × 13px）。
-		labelCol := ui.Row().Style(s.Shrink(0), s.Width(sp*22), s.Align(s.Center))
-		labelCol.Children(func() {
-			ui.Row().Style(s.Gap(sp * 0.5)).Children(func() {
-				if item.Required {
-					ui.Text("*").Style(s.TextColor(tok.Danger), s.FontSize(font17))
-				}
-				ui.Text(item.Label).Style(
-					s.TextColor(tok.Text),
-					s.FontSize(font17),
-					s.SingleLine(true),
+		content := ui.Row().Style(
+			s.Align(s.Stretch),
+			s.PaddingEnd(dip12),
+			s.BorderColor(tok.Border),
+		)
+		if withTopBorder {
+			content.Style(s.BorderWidth(1, 0, 0, 0))
+		}
+		content.Children(func() {
+			if !vertical && item.Label != "" {
+				// 水平布局：label 作 prefix，内容宽 6.8em + 右内边距 12px。
+				labelCol := ui.Box().Style(
+					s.Width(font17*6.8+12),
+					s.Shrink(0),
+					s.Padding(dip12, dip12, dip12, 0),
 				)
+				labelCol.Children(func() {
+					formItemLabel(item.Label, item.Required, font17, tok)
+				})
+			}
+			main := ui.Column().Style(
+				s.Grow(1), s.Shrink(1),
+				s.Padding(dip12, 0),
+				s.MinWidth(0),
+			)
+			main.Children(func() {
+				if vertical {
+					if item.Label != "" {
+						label := formItemLabel(item.Label, item.Required, font15, tok)
+						label.Style(s.MarginBottom(4))
+					}
+				}
+				if item.Child != nil {
+					// child 区 display:flex，普通位置子项 flex:auto。
+					childWrap := ui.Row().Style(s.Width(s.Fill), s.AlignSelf(s.Stretch), s.Align(s.Center))
+					childWrap.Children(item.Child)
+				}
+				// 错误文案优先于帮助文案。
+				text := item.Help
+				helpColor := tok.Weak
+				if item.Invalid {
+					text = item.InvalidText
+					helpColor = tok.Danger
+				}
+				if text != "" {
+					ui.Text(text).Style(
+						s.TextColor(helpColor),
+						s.FontSize(font13),
+						s.LineHeight(1.5),
+						s.MarginTop(4),
+					)
+				}
 			})
-		})
-		// 控件列。
-		childCol := ui.Column().Style(s.Grow(1), s.Shrink(1), s.Gap(sp*0.5))
-		childCol.Children(func() {
-			if item.Child != nil {
-				item.Child()
-			}
-			// 错误态：Invalid 时显示 InvalidText（或回退 Help）红字；
-			// 无错误时 Help 作灰色辅助说明。
-			text := item.Help
-			helpColor := tok.Weak
-			if item.Invalid {
-				text = item.InvalidText
-				helpColor = tok.Danger
-			}
-			if text != "" {
-				ui.Text(text).Style(s.TextColor(helpColor), s.FontSize(font13))
-			}
 		})
 	})
 }

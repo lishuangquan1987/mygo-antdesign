@@ -1,9 +1,10 @@
 package antmobile
 
 import (
+	"time"
+
 	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
-	mobile "github.com/egoist/mygo/ui/mobile"
 )
 
 // CascadePicker / Cascader（antd-mobile v5.43.0 M3，docs/design/16 §6.5）。
@@ -17,6 +18,8 @@ type CascaderOptionData struct {
 	Label string
 	// Value 选项值（叶子节点的选中值）。
 	Value string
+	// Disabled 禁用该项（antd-mobile option.disabled，不可点击）。
+	Disabled bool
 	// Children 子级（nil = 叶子）。
 	Children []CascaderOptionData
 }
@@ -26,6 +29,8 @@ type CascadeOption func(*cascadeConfig)
 
 type cascadeConfig struct {
 	onSelect func(path []string)
+	onChange func(path []string)
+	onCancel func()
 	onClose  func()
 	title    string
 }
@@ -34,6 +39,14 @@ type cascadeConfig struct {
 func CascadeOnSelect(fn func(path []string)) CascadeOption {
 	return func(c *cascadeConfig) { c.onSelect = fn }
 }
+
+// CascadeOnChange 选择变化回调（参数为当前已选各层 label 路径）。
+func CascadeOnChange(fn func(path []string)) CascadeOption {
+	return func(c *cascadeConfig) { c.onChange = fn }
+}
+
+// CascadeOnCancel 取消回调（取消按钮 / 点击遮罩）。
+func CascadeOnCancel(fn func()) CascadeOption { return func(c *cascadeConfig) { c.onCancel = fn } }
 
 // CascadeOnClose 关闭回调。
 func CascadeOnClose(fn func()) CascadeOption { return func(c *cascadeConfig) { c.onClose = fn } }
@@ -104,12 +117,18 @@ func cascadeSignals(selected *ui.Signal[int], data []CascaderOptionData) []*ui.S
 }
 
 // cascadeColumns 渲染多列联动滚轮（每层一列，随上层所选重建）。
-func cascadeColumns(data []CascaderOptionData, sigs []*ui.Signal[int], tok *MobileToken, sp float32) ui.Element {
-	row := ui.Row().Style(s.AlignSelf(s.Stretch), s.Shrink(0))
+// fill=true 时填满父容器高度（弹层 body）；否则固定 240（CascadePickerView）。
+func cascadeColumns(data []CascaderOptionData, sigs []*ui.Signal[int], fill bool) ui.Element {
+	row := ui.Row().Style(s.AlignSelf(s.Stretch))
+	if fill {
+		row.Style(s.Grow(1), s.Shrink(1), s.Height(s.Fill))
+	} else {
+		row.Style(s.Height(pickerWheelHeightDIP))
+	}
 	row.Children(func() {
 		for level := range sigs {
 			lvl := level
-			cell := ui.Box().Style(s.Grow(1), s.Shrink(1), s.AlignSelf(s.Stretch))
+			cell := ui.Box().Style(s.Grow(1), s.Shrink(1), s.Height(s.Fill), s.Overflow(s.Clip))
 			cell.Children(func() {
 				ui.Dynamic(func() {
 					nodes := cascadeNodes(data, sigs, lvl)
@@ -120,18 +139,8 @@ func cascadeColumns(data []CascaderOptionData, sigs []*ui.Signal[int], tok *Mobi
 					if len(labels) == 0 {
 						labels = []string{""}
 					}
-					mobile.Wheel(sigs[lvl], labels)
+					pickerWheelFill(sigs[lvl], labels)
 				})
-			})
-			// 中间选中行的上下分割线（与 PickerView 同一选中标记）。
-			cell.DrawOver(func(p *ui.Painter, r ui.Rect) {
-				band := r.H / 5
-				if band <= 0 {
-					return
-				}
-				y := r.Y + band*2
-				p.Fill(ui.Rect{X: r.X + sp, Y: y, W: r.W - sp*2, H: 1}, tok.Border, 0)
-				p.Fill(ui.Rect{X: r.X + sp, Y: y + band, W: r.W - sp*2, H: 1}, tok.Border, 0)
 			})
 		}
 	})
@@ -147,60 +156,329 @@ func CascadePickerView(selected *ui.Signal[int], data []CascaderOptionData) ui.E
 	if selected == nil {
 		panic("antmobile.CascadePickerView: selected signal must not be nil")
 	}
+	return cascadeColumns(data, cascadeSignals(selected, data), false)
+}
+
+// ---------------- CascaderView（antd-mobile：Tabs + CheckList） ----------------
+
+// cascadeState 持有 CascaderView 各层的选中索引（-1 = 未选）与数据树。
+type cascadeState struct {
+	data []CascaderOptionData
+	sigs []*ui.Signal[int]
+}
+
+func newCascadeState(selected *ui.Signal[int], data []CascaderOptionData) *cascadeState {
+	n := cascadeDepth(data)
+	if n < 1 {
+		n = 1
+	}
+	sigs := make([]*ui.Signal[int], n)
+	sigs[0] = selected
+	for i := 1; i < n; i++ {
+		sigs[i] = ui.NewSignal(-1)
+	}
+	return &cascadeState{data: data, sigs: sigs}
+}
+
+// cascadeLevel 一层：可选选项、当前选中索引（-1 未选）与节点。
+type cascadeLevel struct {
+	options  []CascaderOptionData
+	idx      int
+	selected *CascaderOptionData
+}
+
+// levels 按当前各层选择构造可见层级（读信号，须在 Dynamic / 回调中调用）。
+func (st *cascadeState) levels() []cascadeLevel {
+	nodes := st.data
+	out := make([]cascadeLevel, 0, len(st.sigs))
+	for lvl := 0; lvl < len(st.sigs); lvl++ {
+		idx := st.sigs[lvl].Get()
+		if idx < 0 || idx >= len(nodes) {
+			out = append(out, cascadeLevel{options: nodes, idx: -1})
+			return out
+		}
+		node := nodes[idx]
+		out = append(out, cascadeLevel{options: nodes, idx: idx, selected: &node})
+		if len(node.Children) == 0 {
+			return out
+		}
+		nodes = node.Children
+	}
+	return out
+}
+
+// path 当前已选各层 label 路径。
+func (st *cascadeState) path() []string {
+	path := []string{}
+	for _, lv := range st.levels() {
+		if lv.selected == nil {
+			break
+		}
+		path = append(path, lv.selected.Label)
+	}
+	return path
+}
+
+// selectAt 选中 depth 层第 idx 项（-1 取消当前层），截断更深层。
+func (st *cascadeState) selectAt(depth, idx int) {
+	if depth < 0 || depth >= len(st.sigs) {
+		return
+	}
+	if st.sigs[depth].Peek() != idx {
+		st.sigs[depth].Set(idx)
+	}
+	for i := depth + 1; i < len(st.sigs); i++ {
+		if st.sigs[i].Peek() != -1 {
+			st.sigs[i].Set(-1)
+		}
+	}
+}
+
+// cascaderViewWith 渲染 antd-mobile CascaderView（Tabs 页签 + CheckList
+// 列表）：页签显示各层已选 label（未选 = placeholder「请选择」，最大宽
+// 84px 省略），页签文字 15px、padding 8/0/10、wrapper 左右 12、底部 1px
+// 描边、选中项主色 + 底部 2px 主色指示条；列表项字号 15、上下 12px、
+// 左右 12px、选中项文字主色 + 行尾 18px 主色对勾，无分隔线。
+// height > 0 时内容区固定高度并可滚动（Cascader 弹层内为 310）。
+func cascaderViewWith(st *cascadeState, cfg *cascadeConfig, height float32) ui.Element {
 	c := ui.Current()
 	tok := tokenOf(c)
 	if tok == nil {
 		tok = fallbackToken
 	}
-	return cascadeColumns(data, cascadeSignals(selected, data), tok, tok.Spacing)
+	l := loc()
+	placeholder := l.CascaderPlaceholder
+	if placeholder == "" {
+		placeholder = DefaultLocale().CascaderPlaceholder
+	}
+	activeTab := ui.NewSignal(lenOfLevels(st) - 1)
+	ui.Watch(st.sigs[0].Get, func(v, _ int) {
+		for i := 1; i < len(st.sigs); i++ {
+			if st.sigs[i].Peek() != -1 {
+				st.sigs[i].Set(-1)
+			}
+		}
+		activeTab.Set(lenOfLevels(st) - 1)
+	})
+
+	root := ui.Column().Style(
+		s.Width(s.Fill),
+		s.Background(tok.Background),
+	)
+
+	// 页签头：底部 1px 描边；页签项不换行。
+	header := ui.Row().Style(
+		s.Width(s.Fill),
+		s.BorderWidth(0, 0, 1, 0),
+		s.BorderColor(tok.Border),
+		s.Align(s.Center),
+		s.Overflow(s.Clip),
+	)
+	root.Children(func() {
+		header.Children(func() {
+			ui.Dynamic(func() {
+				levels := st.levels()
+				for i := range levels {
+					depth := i
+					lv := levels[i]
+					title := placeholder
+					if lv.selected != nil {
+						title = lv.selected.Label
+					}
+					btn := ui.ButtonBase().Style(
+						s.Padding(0, dip12),
+						s.Shrink(0),
+						s.Background(s.Transparent),
+					)
+					btn.Children(func() {
+						inner := ui.Column().Style(
+							s.Padding(dip8, 0, dip10, 0),
+							s.Position(s.Relative),
+							s.Align(s.Center),
+						)
+						inner.Children(func() {
+							ui.Text(title).Style(
+								s.FontSize(tok.FontSize6),
+								s.SingleLine(true),
+								s.MaxWidth(84),
+								s.Dynamic(func() s.Attr {
+									if activeTab.Get() == depth {
+										return s.TextColor(tok.Primary)
+									}
+									return s.TextColor(tok.Text)
+								}),
+							)
+							ui.Dynamic(func() {
+								if activeTab.Get() == depth {
+									ui.Box().Style(
+										s.Position(s.Absolute),
+										s.Left(0), s.Right(0), s.Bottom(0),
+										s.Height(dip2), s.Radius(dip2),
+										s.Background(tok.Primary),
+									)
+								}
+							})
+						})
+					})
+					btn.OnClick(func() {
+						activeTab.Set(depth)
+					})
+				}
+			})
+		})
+
+		renderList := func() {
+			ui.Dynamic(func() {
+				levels := st.levels()
+				if len(levels) == 0 {
+					return
+				}
+				active := clampInt(activeTab.Get(), 0, len(levels)-1)
+				lv := levels[active]
+				list := ui.Column().Style(
+					s.Width(s.Fill),
+					s.Background(tok.Background),
+					s.Overflow(s.Clip),
+				)
+				list.Children(func() {
+					for j := range lv.options {
+						idx := j
+						opt := lv.options[j]
+						activeItem := lv.idx == idx
+						item := ui.ButtonBase().Style(
+							s.AlignSelf(s.Stretch),
+							s.Padding(dip12, dip12),
+							s.Background(tok.Background),
+							s.Align(s.Center),
+						)
+						if !opt.Disabled {
+							item.Style(s.Pressed(s.Background(tok.Border)))
+						}
+						item.Children(func() {
+							main := ui.Box().Style(s.Grow(1), s.Shrink(1))
+							if opt.Disabled {
+								main.Style(s.Opacity(0.4))
+							}
+							main.Children(func() {
+								ui.Text(opt.Label).Style(
+									s.FontSize(tok.FontSize6),
+									s.SingleLine(true),
+									s.Dynamic(func() s.Attr {
+										if activeItem {
+											return s.TextColor(tok.Primary)
+										}
+										return s.TextColor(tok.Text)
+									}),
+								)
+							})
+							if activeItem {
+								extra := ui.Row().Style(s.Shrink(0), s.Padding(0, 0, 0, dip12), s.Align(s.Center))
+								if opt.Disabled {
+									extra.Style(s.Opacity(0.4))
+								}
+								extra.Children(func() {
+									Icon(IconCheckOutline, IconColor(tok.Primary), IconSizeDIP(18))
+								})
+							}
+						})
+						if !opt.Disabled {
+							item.OnClick(func() {
+								if activeItem {
+									st.selectAt(active, -1)
+								} else {
+									st.selectAt(active, idx)
+								}
+								activeTab.Set(lenOfLevels(st) - 1)
+								if cfg != nil && cfg.onChange != nil {
+									cfg.onChange(st.path())
+								}
+							})
+						}
+					}
+				})
+			})
+		}
+
+		if height > 0 {
+			sc := ui.ScrollView().Style(
+				s.Width(s.Fill),
+				s.Height(height),
+			)
+			sc.Children(renderList)
+			return
+		}
+		renderList()
+	})
+	return root
 }
 
-// CascaderView 内嵌级联滚轮（CascadePickerView 的别名，与 antd-mobile 命名一致）。
+// lenOfLevels 当前可见层级数（读信号）。
+func lenOfLevels(st *cascadeState) int {
+	n := len(st.levels())
+	if n < 1 {
+		return 1
+	}
+	return n
+}
+
+// CascaderView 内嵌级联视图（antd-mobile CascaderView：Tabs + CheckList；
+// 未选层页签显示「请选择」，点击某层列表项后进入下一层，再点已选项取消；
+// selected 为第一层选中索引，-1 表示未选）：
+//
+//	sel := ui.NewSignal(-1)
+//	antmobile.CascaderView(sel, data, antmobile.CascadeOnChange(func(path []string) {}))
 func CascaderView(selected *ui.Signal[int], data []CascaderOptionData) ui.Element {
+	return CascaderViewWith(selected, data)
+}
+
+// CascaderViewWith 带选项的 CascaderView（CascadeOnChange / CascadeOnCancel 等）。
+func CascaderViewWith(selected *ui.Signal[int], data []CascaderOptionData, opts ...CascadeOption) ui.Element {
 	if selected == nil {
 		panic("antmobile.CascaderView: selected signal must not be nil")
 	}
-	return CascadePickerView(selected, data)
+	cfg := &cascadeConfig{}
+	for _, o := range opts {
+		if o != nil {
+			o(cfg)
+		}
+	}
+	return cascaderViewWith(newCascadeState(selected, data), cfg, 0)
 }
 
-// cascadePopup 弹层主体：标题 + 级联列 + 取消/确定按钮行。
-func cascadePopup(data []CascaderOptionData, sigs []*ui.Signal[int], cfg cascadeConfig, tok *MobileToken, sp float32) ui.Element {
-	col := ui.Column().Style(s.AlignSelf(s.Stretch))
+// cascadePopup 弹层主体（Picker 形态：顶部 cancel / title / confirm 头部 +
+// 级联滚轮列，整块高 300）。
+func cascadePopup(data []CascaderOptionData, sigs []*ui.Signal[int], cfg cascadeConfig, tok *MobileToken) ui.Element {
+	col := ui.Column().Style(
+		s.Width(s.Fill),
+		s.Height(dip300),
+		s.Background(tok.Background),
+		s.Overflow(s.Clip),
+		s.AlignSelf(s.Stretch),
+	)
 	col.Children(func() {
-		if cfg.title != "" {
-			ui.Text(cfg.title).Style(
-				s.TextColor(tok.Text),
-				s.FontSize(tok.FontSize(10)),
-				s.FontWeight(600),
-				s.Padding(sp*3),
-				s.AlignSelf(s.Center),
-			)
-		}
-		cascadeColumns(data, sigs, tok, sp)
-		btnRow := ui.Row().Style(s.Padding(sp*3), s.Gap(sp*3), s.AlignSelf(s.Stretch))
-		btnRow.Children(func() {
-			cancel := Button(loc().Cancel, ButtonFill(FillNone), ButtonSize(SizeLarge), ButtonBlock(), ButtonOnClick(func() {
-				if cfg.onClose != nil {
-					cfg.onClose()
-				}
-			}))
-			cancel.Style(s.Grow(1))
-			ok := Button(loc().ConfirmPicker, ButtonColor(ColorPrimary), ButtonSize(SizeLarge), ButtonBlock(), ButtonOnClick(func() {
-				if cfg.onSelect != nil {
-					cfg.onSelect(cascadePath(data, sigs))
-				}
-				if cfg.onClose != nil {
-					cfg.onClose()
-				}
-			}))
-			ok.Style(s.Grow(1))
-		})
+		pickerHeader(cfg.title, loc().Cancel, loc().ConfirmPicker, func() {
+			if cfg.onCancel != nil {
+				cfg.onCancel()
+			}
+			if cfg.onClose != nil {
+				cfg.onClose()
+			}
+		}, func() {
+			if cfg.onSelect != nil {
+				cfg.onSelect(cascadePath(data, sigs))
+			}
+			if cfg.onClose != nil {
+				cfg.onClose()
+			}
+		}, tok)
+		cascadeColumns(data, sigs, true)
 	})
 	return col
 }
 
-// Cascader 受控级联选择弹层（open 由 bool 信号绑定；内部各层选中索引由
-// 控件持有，确定时回调完整 label 路径）：
+// Cascader 受控级联选择弹层（antd-mobile Cascader：底部弹窗，顶部 cancel /
+// title / confirm 头部 + CascaderView（高 310，Tabs + CheckList），底部
+// 弹层顶部 8px 圆角；确定时回调完整 label 路径）：
 //
 //	open := ui.NewSignal(false)
 //	antmobile.Cascader(open, data,
@@ -221,15 +499,87 @@ func Cascader(open *ui.Signal[bool], data []CascaderOptionData, opts ...CascadeO
 	if tok == nil {
 		tok = fallbackToken
 	}
-	sp := tok.Spacing
-	sigs := cascadeSignals(ui.NewSignal(0), data)
+	top := ui.NewSignal(-1)
+	st := newCascadeState(top, data)
 	return Popup(open, func() {
-		cascadePopup(data, sigs, cfg, tok, sp)
-	}, PopupPositionOf(PopupBottom))
+		root := ui.Column().Style(
+			s.Width(s.Fill),
+			s.Background(tok.Background),
+			s.Overflow(s.Clip),
+			s.AlignSelf(s.Stretch),
+		)
+		root.Children(func() {
+			header := ui.Row().Style(
+				s.AlignSelf(s.Stretch),
+				s.Shrink(0),
+				s.Justify(s.SpaceBetween),
+				s.Align(s.Center),
+				s.Padding(dip6, dip8),
+			)
+			header.Children(func() {
+				cancel := ui.ButtonBase().Style(s.Padding(dip4, dip4), s.Shrink(0), s.Background(s.Transparent))
+				cancel.Children(func() {
+					ui.Text(loc().Cancel).Style(s.FontSize(tok.FontSize7), s.TextColor(tok.Primary))
+				})
+				cancel.OnClick(func() {
+					if cfg.onCancel != nil {
+						cfg.onCancel()
+					}
+					open.Set(false)
+					if cfg.onClose != nil {
+						cfg.onClose()
+					}
+				})
+				titleBox := ui.Box().Style(
+					s.Grow(1), s.Shrink(1), s.Padding(dip4, dip4),
+					s.Align(s.Center), s.Justify(s.Center),
+				)
+				titleBox.Children(func() {
+					ui.Text(cfg.title).Style(
+						s.FontSize(tok.FontSize7), s.TextColor(tok.Text),
+						s.TextAlign(s.Center), s.SingleLine(true),
+					)
+				})
+				confirm := ui.ButtonBase().Style(s.Padding(dip4, dip4), s.Shrink(0), s.Background(s.Transparent))
+				confirm.Children(func() {
+					ui.Text(loc().ConfirmPicker).Style(s.FontSize(tok.FontSize7), s.TextColor(tok.Primary))
+				})
+				confirm.OnClick(func() {
+					if cfg.onSelect != nil {
+						cfg.onSelect(st.path())
+					}
+					open.Set(false)
+					if cfg.onClose != nil {
+						cfg.onClose()
+					}
+				})
+			})
+			// body 高度由 CascaderView 自身（tabs + 310px 列表区）决定，
+			// 与 antd `.adm-cascader-body`（flex:auto）一致，不额外裁切。
+			body := ui.Column().Style(
+				s.Width(s.Fill),
+				s.AlignSelf(s.Stretch),
+			)
+			body.Children(func() {
+				cascaderViewWith(st, &cfg, 310)
+			})
+		})
+	}, PopupPositionOf(PopupBottom), popupTopRadius(8),
+		PopupCloseOnMaskClick(true),
+		popupCloseMaskHook(func() {
+			if cfg.onCancel != nil {
+				cfg.onCancel()
+			}
+		}),
+		PopupOnClose(func() {
+			if cfg.onClose != nil {
+				cfg.onClose()
+			}
+		}))
 }
 
-// CascadePicker 受控级联选择弹层（选中索引由 selected 绑定第一列，其余
-// 列内部持有；与 Cascader 的差别是值由信号持有）：
+// CascadePicker 受控级联选择弹层（antd-mobile CascadePicker = Picker +
+// 联动滚轮列；选中索引由 selected 绑定第一列，其余列内部持有）：
 //
 //	open := ui.NewSignal(false)
 //	top := ui.NewSignal(0)
@@ -252,19 +602,31 @@ func CascadePicker(open *ui.Signal[bool], selected *ui.Signal[int], data []Casca
 	if tok == nil {
 		tok = fallbackToken
 	}
-	sp := tok.Spacing
 	sigs := cascadeSignals(selected, data)
 	return Popup(open, func() {
-		cascadePopup(data, sigs, cfg, tok, sp)
-	}, PopupPositionOf(PopupBottom))
+		cascadePopup(data, sigs, cfg, tok)
+	}, PopupPositionOf(PopupBottom), popupTopRadius(8), PopupCloseOnMaskClick(true),
+		PopupOnClose(func() {
+			if cfg.onCancel != nil {
+				cfg.onCancel()
+			}
+			if cfg.onClose != nil {
+				cfg.onClose()
+			}
+		}), popupCloseMaskHook(func() {
+			if cfg.onCancel != nil {
+				cfg.onCancel()
+			}
+		}))
 }
 
 // FloatingPanelOption 定制浮动面板。
 type FloatingPanelOption func(*panelConfig)
 
 type panelConfig struct {
-	anchors  []float32 // detents（窗口高度比例）
-	onAnchor func(index int)
+	anchors       []float32 // detents（窗口高度比例）
+	onAnchor      func(index int)
+	inertiaFactor float32 // 松手惯性系数（antd-mobile 默认 50）
 }
 
 // FloatingPanelAnchers 锚点（窗口高度比例，如 0.3/0.6）。
@@ -277,6 +639,12 @@ func FloatingPanelOnAnchor(fn func(index int)) FloatingPanelOption {
 	return func(c *panelConfig) { c.onAnchor = fn }
 }
 
+// FloatingPanelInertiaFactor 松手惯性系数（antd-mobile inertiaFactor，默认 50）：
+// 松手时按速度×系数预测下一档，再吸附到最近档位。
+func FloatingPanelInertiaFactor(f float32) FloatingPanelOption {
+	return func(c *panelConfig) { c.inertiaFactor = f }
+}
+
 // FloatingPanel 受控浮动面板（展开高度档位由信号绑定；拖拽手势走真机测试，
 // 信号驱动的档位切换立即可用）：
 //
@@ -287,7 +655,7 @@ func FloatingPanel(anchor *ui.Signal[int], content func(), opts ...FloatingPanel
 	if anchor == nil {
 		panic("antmobile.FloatingPanel: anchor signal must not be nil")
 	}
-	cfg := panelConfig{anchors: []float32{0.3, 0.6}}
+	cfg := panelConfig{anchors: []float32{0.3, 0.6}, inertiaFactor: 50}
 	for _, o := range opts {
 		if o != nil {
 			o(&cfg)
@@ -306,64 +674,104 @@ func FloatingPanel(anchor *ui.Signal[int], content func(), opts ...FloatingPanel
 		}
 		return best
 	}
+	anchorPct := func(idx int) float32 {
+		if idx < 0 || idx >= len(anchors) {
+			idx = 0
+		}
+		return anchors[idx] * 100
+	}
 	c := ui.Current()
 	tok := tokenOf(c)
 	if tok == nil {
 		tok = fallbackToken
 	}
-	sp := tok.Spacing
 
-	// 拖拽状态：面板高度按宿主高度的百分比表达（anchor 档位 + 拖拽增量）；
-	// 松手吸附到最近档位并回写 anchor 信号。
-	dragging := ui.NewSignal(false)
-	dragPct := ui.NewSignal(float32(0))
-	var startY, basePct float32
+	// antd-mobile FloatingPanel：useSpring tension 300（默认 friction 26），
+	// 拖拽跟随手指、松手按速度×inertiaFactor 预测吸附最近档位。
+	spring := ui.Animation{Spring: ui.SpringOptions{Mass: 1, Stiffness: 300, Damping: 26}}
+	pct := ui.NewAnimated(anchorPct(anchor.Peek()), spring)
+	ui.Watch(anchor.Get, func(idx, _ int) {
+		pct.Set(anchorPct(idx))
+	})
+
+	// 拖拽状态：面板高度按宿主高度的百分比表达（anchor 档位 + 拖拽增量）。
+	dragging := false
+	var startY, startT, basePct, curPct, velocity float32
+	nowMS := func(ev ui.PointerEvent) float32 {
+		if ev.Time > 0 {
+			return float32(ev.Time)
+		}
+		return float32(time.Now().UnixMilli())
+	}
 
 	host := ui.Box().Style(s.Position(s.Relative), s.AlignSelf(s.Stretch), s.Grow(1), s.Shrink(1))
+	hostSize := host.Size()
 	onPtr := func(ev ui.PointerEvent) {
 		switch ev.Kind {
 		case ui.PointerPress:
 			if ev.Button != 0 {
 				return
 			}
-			idx := anchor.Get()
-			if idx < 0 || idx >= len(anchors) {
-				idx = 0
-			}
-			basePct = anchors[idx] * 100
+			dragging = true
 			startY = ev.Window.Y
-			dragging.Set(true)
+			startT = nowMS(ev)
+			basePct = anchorPct(anchor.Get())
+			curPct = pct.Peek()
+			velocity = 0
+			pct.Jump(curPct)
 		case ui.PointerMove:
-			if !dragging.Peek() {
+			if !dragging {
 				return
 			}
-			h := host.Bounds().H
+			h := hostSize.Get().Height
 			if h <= 0 {
 				return
 			}
-			pct := basePct - (ev.Window.Y-startY)/h*100
-			if pct < 0 {
-				pct = 0
+			t := nowMS(ev)
+			pctNow := basePct - (ev.Window.Y-startY)/h*100
+			// 限制在最小 / 最大档位之间；边界内使用轻微阻尼。
+			minPct, maxPct := anchors[0]*100, anchors[len(anchors)-1]*100
+			if maxPct < minPct {
+				minPct, maxPct = maxPct, minPct
 			}
-			if pct > 100 {
-				pct = 100
+			if pctNow < minPct {
+				pctNow = minPct - (minPct-pctNow)*0.2
 			}
-			dragPct.Set(pct - basePct)
+			if pctNow > maxPct {
+				pctNow = maxPct + (pctNow-maxPct)*0.2
+			}
+			if dt := t - startT; dt > 0 {
+				v := (pctNow - curPct) / dt // 百分比/毫秒
+				curPct = pctNow
+				startT = t
+				velocity = velocity*0.5 + v*0.5
+			}
+			pct.Jump(pctNow)
 		case ui.PointerRelease, ui.PointerCancel:
-			if !dragging.Peek() {
+			if !dragging {
 				return
 			}
-			pct := basePct
+			dragging = false
+			h := hostSize.Get().Height
+			target := pct.Peek()
 			if ev.Kind == ui.PointerRelease {
-				pct += dragPct.Peek()
+				if h > 0 {
+					// 速度×惯性系数（antd inertiaFactor 默认 50）预测落点。
+					target += velocity * cfg.inertiaFactor
+				}
+				idx := pickAnchor(target / 100)
+				target = anchorPct(idx)
+				if anchor.Peek() != idx {
+					anchor.Set(idx)
+				}
+				if cfg.onAnchor != nil {
+					cfg.onAnchor(idx)
+				}
+			} else {
+				idx := pickAnchor(target / 100)
+				target = anchorPct(idx)
 			}
-			idx := pickAnchor(pct / 100)
-			dragging.Set(false)
-			dragPct.Set(0)
-			anchor.Set(idx)
-			if cfg.onAnchor != nil {
-				cfg.onAnchor(idx)
-			}
+			pct.Set(target)
 		}
 	}
 
@@ -371,36 +779,46 @@ func FloatingPanel(anchor *ui.Signal[int], content func(), opts ...FloatingPanel
 		panel := ui.Column().Style(
 			s.Position(s.Absolute), s.Left(0), s.Right(0), s.Bottom(0),
 			s.Background(tok.Background),
-			s.Radius(tok.RadiusL, tok.RadiusL, 0, 0),
+			s.Radius(tok.RadiusM, tok.RadiusM, 0, 0),
 			s.AlignSelf(s.Stretch),
+			s.Overflow(s.Clip),
+			s.Height(func() float32 {
+				h := hostSize.Get().Height
+				if h <= 0 {
+					return 0
+				}
+				v := pct.Get()
+				if v < 0 {
+					v = 0
+				}
+				if v > 100 {
+					v = 100
+				}
+				return h * v / 100
+			}),
 		)
-		panel.Style(s.Dynamic(func() s.Attr {
-			idx := anchor.Get()
-			if idx < 0 || idx >= len(anchors) {
-				idx = 0
-			}
-			pct := anchors[idx] * 100
-			if dragging.Get() {
-				pct += dragPct.Get()
-			}
-			return s.Height(s.Percent(pct))
-		}))
 		panel.Children(func() {
-			// 把手行：可上下拖拽切换档位。
+			// 把手行：高 28px、可上下拖拽切换档位（floating-panel.css）。
 			handle := ui.Row().Style(
 				s.AlignSelf(s.Stretch),
-				s.Justify(s.Center),
-				s.Padding(sp*1.5),
+				s.Height(dip28),
 				s.Shrink(0),
+				s.Align(s.Center),
+				s.Justify(s.Center),
+				s.Background(tok.Background),
 			)
 			handle.DragAxis(s.Vertical).OnPointer(onPtr)
 			handle.Children(func() {
 				ui.Box().Style(
-					s.Width(sp*10), s.Height(sp), s.Radius(sp),
+					s.Width(dip20), s.Height(dip3), s.Radius(dip10),
 					s.Background(tok.Light),
 				)
 			})
-			sheet := ui.Box().Style(s.Grow(1), s.Shrink(1), s.AlignSelf(s.Stretch))
+			sheet := ui.ScrollView().Style(
+				s.Grow(1), s.Shrink(1),
+				s.AlignSelf(s.Stretch),
+				s.Background(tok.Background),
+			)
 			sheet.Children(content)
 		})
 	})

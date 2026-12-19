@@ -35,6 +35,31 @@ func PopupPanel(t *ui.Theme, panel ui.Element) ui.Element {
 		s.BorderWidth(1),
 		s.BorderColor(t.Border),
 		s.Shadow(s.BoxShadow{X: 0, Y: 6, Blur: 16, Spread: 0, Color: PanelShadow(t)}),
+		// antd 6 浮层入场：zoom-big（scale(0.8)→1 + opacity 0→1，200ms
+		// motionEaseInOut）；Popover / Popconfirm / ContextMenu 等共用。
+		ui.Animate(&ui.Transition{Animation: MotionMid(), Pose: true, Opacity: true}),
+		s.Enter(s.Opacity(0), s.Pose(s.Transform{Scale: 0.8})),
+		s.Exit(s.Opacity(0), s.Pose(s.Transform{Scale: 0.8})),
+	)
+}
+
+// PopupPanelSlide 同 PopupPanel，但使用 antd Select / Dropdown 的 slide-up /
+// slide-down 入场（scaleY(0.8)→1 + opacity，原点在靠近锚点的一侧）。
+func PopupPanelSlide(t *ui.Theme, panel ui.Element, originBottom bool) ui.Element {
+	originY := s.Frac(0)
+	if originBottom {
+		originY = s.Frac(1)
+	}
+	return panel.Style(
+		s.Padding(0),
+		s.Radius(t.Radius+t.Space(0.5)),
+		s.Background(t.Surface),
+		s.BorderWidth(1),
+		s.BorderColor(t.Border),
+		s.Shadow(s.BoxShadow{X: 0, Y: 6, Blur: 16, Spread: 0, Color: PanelShadow(t)}),
+		ui.Animate(&ui.Transition{Animation: MotionMid(), Pose: true, Opacity: true}),
+		s.Enter(s.Opacity(0), s.Pose(s.Transform{ScaleY: 0.8, OriginY: originY})),
+		s.Exit(s.Opacity(0), s.Pose(s.Transform{ScaleY: 0.8, OriginY: originY})),
 	)
 }
 

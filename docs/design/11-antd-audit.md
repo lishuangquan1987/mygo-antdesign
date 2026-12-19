@@ -211,3 +211,43 @@ Go API 的命名尽量贴 antd 6.7.2 的属性名，减少熟悉 antd 的使用�
   BorderBeam / ColorWell / ContextMenu / Confirm / Splitter 系列 /「其他」组）审核通过并逐行记录。
 - **第 14 轮（收尾）**：Splitter / Calendar / DateInput / TimeInput 复核为通过（观感与 antd 一致，引擎级细节差异已记录在行内）；
   真实 Gallery 窗口（computer use）目视核对首页与侧栏，新 Token 体系生效。台账 99 页全部 ✅ / 🔧，无待审核项。
+
+
+## 7. 交互状态与动效复核（2026-12-19 · antd 6.7.2）
+
+按 `theme/themes/seed.js` 的 motion token（Fast 0.1s / Mid 0.2s / Slow 0.3s；
+easeInOut `cubic-bezier(0.645,0.045,0.355,1)`）与各组件 `style/index.js` 的
+`transition` / `motion` 逐项复核交互态，修复如下：
+
+- **全局**：`internal/motion.go` 登记 antd 6 精确缓动（EaseCSS / EaseInOutCSS /
+  EaseAntdInOut / EaseAntdOut / EaseOutBack / EaseOutQuint / EaseInOutCirc）与
+  Fast / Mid / Slow 动画；所有浮层默认入场改为 antd keyframes 对应动画：
+  `PopupPanel`（Popover / Popconfirm / ContextMenu 等）`zoom-big` 0.8→1 + opacity
+  200ms，`PopupPanelSlide`（Select / SelectMulti / Combo / Autocomplete / Cascader /
+  TreeSelect / Dropdown 等）`scaleY(0.8)→1` + opacity 200ms，Tooltip `zoom-big-fast`
+  100ms。
+- **Button / Input / Select / Cascader**：Button 颜色 / 描边 / 阴影 200ms 过渡；
+  Input 框架（含 TextArea/NumberInput 等复用）`all 200ms`（悬停描边、聚焦状态色 +
+  10% 光环、校验错误恢复均平滑）；Select 触发器颜色 / 阴影 200ms ease。
+- **Checkbox / CheckboxState / Radio / Toggle / ToggleGroup / Segmented / Switch**：
+  方块 / 圆环颜色 200ms，勾选图标与半选点以 200ms `EaseOutBack` 缩放弹出（0.3→1）；
+  Radio 内点 200ms 弹出；Switch 轨道颜色 / 位置 / 阴影 200ms ease-in-out；
+  Segmented/Toggle 选中态颜色 + 阴影 200ms。
+- **Tabs**：页签颜色 / 边框 / 底色 300ms easeInOut；线型非换行页签新增全局墨条，
+  `left / width` 300ms ease 滑动（换行 / 卡片 / 竖向保留逐页签指示）。
+- **Alert / Modal / Drawer**：Alert 关闭按 antd 300ms `EaseInOutCirc` 收起高度并淡出；
+  Modal 遮罩 200ms 淡入 + 面板缩放淡入改为 300ms `EaseAntdOut`；Drawer 遮罩淡入 +
+  面板 300ms 滑入（原 200/220ms）。
+- **Pagination / Tag**：页码项与箭头悬停 / 按下颜色 / 边框 / 阴影 200ms；Tag 底色 /
+  文字 / 关闭图标悬停颜色 200ms。
+- **复核通过（已有按压 / 悬停 / 禁用 / 焦点 / 校验态）**：Breadcrumb、Dropdown、
+  Sidebar、Steps（可点击）、Date/TimeInput、Form（实时校验错误描边过渡已按
+  200ms 更新回归测试）、Mentions、SearchInput、Upload（拖放 / 悬停 / 禁用）、
+  Transfer、Tree / TreeSelect、Table（行悬停 / 排序）、Card hoverable、Progress /
+  ProgressCircle 状态图标、Spinner、Empty / Result / Descriptions / Statistic /
+  Timeline、Drawer / Modal 关闭按钮、Notification / Message / Tour / FloatButton、
+  Carousel、Splitter 等。
+- **已知边界**：桌面 `Rating` / `Slider` 的悬停放大与轨道色仍由自绘 `Draw` 按状态
+  直接切换（MyGo `Draw` 不等价 CSS transition）；原生 `ui.Collapsible` 的展开身高
+  动画为 200ms（antd 300ms），受底座限制未改；`Message` 走 MyGo ToastViewportBase，
+  无独立入场曲线；Typography shimmer / 点击波纹按 §5 约定不实现。

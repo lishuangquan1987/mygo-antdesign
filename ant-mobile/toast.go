@@ -1,6 +1,7 @@
 package antmobile
 
 import (
+	"strings"
 	"time"
 
 	s "github.com/egoist/mygo/style"
@@ -10,8 +11,10 @@ import (
 // Toast 视口宿主（docs/design/16 §4.4）：antd-mobile 的 Toast.show() 是静态
 // 方法，Go 侧映射为包级函数 + 由 Apply 安装的自绘视口（ui.ToastViewportBase，
 // 与 ant.Apply 的 message 视口同一机制，一个窗口只能有一个 Toast 视口）。
-// antd-mobile Toast 的外观：深色圆角胶囊（亮色主题下近黑底、白字），居中显示，
-// 可带语义图标与加载圈；位置 top / center / bottom。
+// antd-mobile Toast 的外观（toast.css）：黑色 70% 圆角 8 卡片、白字 15px/
+// 1.5、max-width 204；纯文字内边距 12；带图标时内边距 35px 12px、min-width
+// 150、图标 36px（成功 CheckOutline / 失败 CloseOutline）居中下距 8；加载
+// SpinLoading 48px 居中下距 8；位置 top 20% / center 50% / bottom 80%。
 
 // ToastKind 提示的图标类型。
 type ToastKind string
@@ -36,10 +39,11 @@ const (
 type ToastOption func(*toastConfig)
 
 type toastConfig struct {
-	kind     ToastKind
-	position ToastPosition
-	duration time.Duration // <=0 用默认 2s
-	key      string
+	kind        ToastKind
+	position    ToastPosition
+	duration    time.Duration // 默认 2s；显式 0 表示不自动关闭（antd-mobile duration: 0）
+	durationSet bool
+	key         string
 }
 
 // ToastIcon 设置图标类型（success / fail / loading）。
@@ -48,8 +52,11 @@ func ToastIcon(k ToastKind) ToastOption { return func(c *toastConfig) { c.kind =
 // ToastPositionOf 设置显示位置（top / center / bottom，默认 center）。
 func ToastPositionOf(p ToastPosition) ToastOption { return func(c *toastConfig) { c.position = p } }
 
-// ToastDuration 设置显示时长；0 或负值用默认 2 秒。
-func ToastDuration(d time.Duration) ToastOption { return func(c *toastConfig) { c.duration = d } }
+// ToastDuration 设置显示时长；不设置默认 2 秒，0 表示常驻直到 ToastClear
+// （antd-mobile duration: 0 的行为）。
+func ToastDuration(d time.Duration) ToastOption {
+	return func(c *toastConfig) { c.duration, c.durationSet = d, true }
+}
 
 // toastViewportInstalled 标记本窗口是否已安装视口（Apply 幂等）。
 var toastViewportInstalled bool
@@ -68,86 +75,85 @@ func installToastViewport() {
 		).PassThrough(true)
 	}, func(msg ui.ToastParts) {
 		c := ui.Current()
-		t := tokenOf(c)
-		// antd-mobile toast：近黑胶囊底（暗色主题下反白），白字，圆角大档。
-		bg, fg := s.RGB(0, 0, 0).Alpha(0.75), s.RGB(255, 255, 255)
-		if t != nil && t.isDark {
-			bg, fg = s.RGB(255, 255, 255).Alpha(0.85), s.RGB(0, 0, 0)
+		// Type 编码 "position|kind"（由 Toast() 写入）。
+		pos := ToastPositionCenter
+		kind := ToastKind(msg.Type)
+		if i := strings.IndexByte(msg.Type, '|'); i >= 0 {
+			pos = ToastPosition(msg.Type[:i])
+			kind = ToastKind(msg.Type[i+1:])
 		}
-		// 纯 ui 主题（未走 Apply/Sub）下的保底度量。
-		base := float32(4)
-		spacing, fontMain, radiusL := float32(4), float32(13), float32(12)
-		if t != nil {
-			base = t.Spacing
-			spacing = t.Spacing
-			fontMain = t.FontSizeMain
-			radiusL = t.RadiusL
-		}
-		hgap := spacing * 6
-		vpad := spacing * 5
-		gap := spacing * 1.5
-		if t == nil {
-			hgap, vpad, gap = 24, 20, base*1.5
-		}
-		msg.Root.Style(
-			s.Direction(s.Vertical),
-			s.Align(s.Center),
-			s.Gap(gap),
-			s.Padding(vpad, hgap),
-			s.Radius(radiusL),
+		sizeReader := c.Size()
+		bg := s.RGB(0, 0, 0).Alpha(0.7)
+		fg := s.RGB(255, 255, 255)
+		hasIcon := kind == ToastSuccess || kind == ToastFail || kind == ToastLoading
+
+		root := msg.Root
+		attrs := []s.Attr{
+			s.Position(s.Relative),
 			s.Background(bg),
-			s.MinWidth(120),
-			s.AlignSelf(s.Center),
-		)
-		msg.Root.Children(func() {
-			switch ToastKind(msg.Type) {
-			case ToastSuccess, ToastFail:
-				toastGlyph(ToastKind(msg.Type), fg, 24)
+			s.Radius(dip8),
+			s.MaxWidth(204),
+			s.Shrink(0),
+			s.Overflow(s.Clip),
+		}
+		if hasIcon {
+			attrs = append(attrs,
+				s.Direction(s.Vertical),
+				s.Align(s.Center),
+				s.Padding(dip35, dip12),
+				s.MinWidth(150),
+			)
+		} else {
+			attrs = append(attrs, s.Padding(dip12), s.MinWidth(0))
+		}
+		// 位置：视口垂直居中，按 20% / 80% 相对偏移（antd top 20%/80% + translateY(-50%)）。
+		attrs = append(attrs, s.Dynamic(func() s.Attr {
+			h := sizeReader.Get().Height
+			switch pos {
+			case ToastPositionTop:
+				return s.Top(-0.3 * h)
+			case ToastPositionBottom:
+				return s.Top(0.3 * h)
+			}
+			return s.Top(0)
+		}))
+		root.Style(attrs...)
+		root.Children(func() {
+			switch kind {
+			case ToastSuccess:
+				iconBox := ui.Box().Style(s.MarginBottom(8), s.Align(s.Center), s.Justify(s.Center))
+				iconBox.Children(func() {
+					Icon(IconCheckOutline, IconColor(fg), IconSizeDIP(36))
+				})
+			case ToastFail:
+				iconBox := ui.Box().Style(s.MarginBottom(8), s.Align(s.Center), s.Justify(s.Center))
+				iconBox.Children(func() {
+					Icon(IconCloseOutline, IconColor(fg), IconSizeDIP(36))
+				})
 			case ToastLoading:
-				ui.Spinner().Style(s.Width(spacing*6), s.Height(spacing*6), s.TextColor(fg))
+				loadBox := ui.Box().Style(s.MarginBottom(8), s.Align(s.Center), s.Justify(s.Center))
+				loadBox.Children(func() {
+					SpinLoading(LoadingColor(fg), LoadingSizeDIP(48))
+				})
 			}
 			if msg.Title != "" {
-				ui.Text(msg.Title).Style(s.TextColor(fg), s.FontSize(fontMain), s.SingleLine(true))
+				ui.Text(msg.Title).Style(
+					s.TextColor(fg),
+					s.FontSize(15),
+					s.LineHeight(1.5),
+					s.TextAlign(s.Center),
+				)
 			}
 			if msg.Description != "" {
-				ui.Text(msg.Description).Style(s.TextColor(fg), s.FontSize(fontMain), s.SingleLine(true))
+				ui.Text(msg.Description).Style(
+					s.TextColor(fg),
+					s.FontSize(15),
+					s.LineHeight(1.5),
+					s.TextAlign(s.Center),
+				)
 			}
 		})
 	})
-}
-
-// toastGlyph 画 Toast 的 success / fail 图标（圆 + 对勾 / 叉），纯绘制不依赖
-// 图标数据；颜色来自调用方（toast 文字色）。
-func toastGlyph(k ToastKind, color s.Color, sizeDIP float32) {
-	ui.Box().Draw(func(p *ui.Painter, r ui.Rect) {
-		cx, cy := r.X+r.W/2, r.Y+r.H/2
-		rad := r.W * 0.42
-		var disc ui.Path
-		disc.Circle(cx, cy, rad)
-		p.FillPath(&disc, color)
-		glyph := color
-		if t := tokenOf(ui.Current()); t != nil && !t.isDark {
-			// 亮色主题：图标底近黑，笔画用白保证对比。
-			glyph = s.RGB(255, 255, 255)
-		}
-		var mark ui.Path
-		if k == ToastSuccess {
-			mark.MoveTo(cx-rad*0.45, cy)
-			mark.LineTo(cx-rad*0.1, cy+rad*0.35)
-			mark.LineTo(cx+rad*0.5, cy-rad*0.3)
-		} else {
-			// fail：两条对角短线；Path 一次只能一笔，拆两个子路径。
-			mark.MoveTo(cx-rad*0.35, cy-rad*0.35)
-			mark.LineTo(cx+rad*0.35, cy+rad*0.35)
-		}
-		p.StrokePath(&mark, 2, glyph)
-		if k == ToastFail {
-			var mark2 ui.Path
-			mark2.MoveTo(cx+rad*0.35, cy-rad*0.35)
-			mark2.LineTo(cx-rad*0.35, cy+rad*0.35)
-			p.StrokePath(&mark2, 2, glyph)
-		}
-	}).Style(s.Width(sizeDIP), s.Height(sizeDIP))
 }
 
 // Toast 显示一条命令式轻提示（antd-mobile Toast.show）。在窗口已构建后调用：
@@ -164,6 +170,14 @@ func Toast(title string, opts ...ToastOption) {
 			o(&cfg)
 		}
 	}
+	timeout := cfg.duration
+	if !cfg.durationSet {
+		timeout = 2 * time.Second
+	} else if cfg.duration == 0 {
+		timeout = -1 // MyGo Toast：负值表示直到 CloseToast 才关闭（常驻）
+	} else if cfg.duration < 0 {
+		timeout = time.Millisecond // antd-mobile：负值 setTimeout 立即触发；映射为尽快关闭
+	}
 	installToastViewport()
 	c := ui.Current()
 	key := cfg.key
@@ -173,8 +187,8 @@ func Toast(title string, opts ...ToastOption) {
 	c.AddToast(ui.Toast{
 		ID:      key,
 		Title:   title,
-		Type:    string(cfg.kind),
-		Timeout: cfg.duration,
+		Type:    string(cfg.position) + "|" + string(cfg.kind),
+		Timeout: timeout,
 	})
 }
 

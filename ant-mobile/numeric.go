@@ -4,22 +4,25 @@ import (
 	"math"
 	"strconv"
 	"strings"
+	"time"
 
 	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
-
-	"github.com/lishuangquan1987/mygo-antdesign/v2/internal"
 )
 
 // Rate / Slider / Stepper（antd-mobile v5.43.0 换肤，docs/design/16 §6.5）。
 //
-// Rate：星 24px、选中 antd-mobile Yellow（--adm-color-yellow #ff9f18）、
-// 未选中 Border 灰（与桌面 antd 的金色不同）；半星由 allowHalf 支持。
-// Slider：轨道 3px FillContent 圆角、填充主色、thumb 28px 白底圆 + 阴影。
-// Stepper：加减按钮 + 数值框（min/max/step）。
-//
-// 与原生 ui.Rating / ui.Slider / ui.Stepper 语义差异在 godoc 首段声明：
-// antd-mobile 配色与尺寸，交互复用原生。
+// Rate：星 24px（padding 3px、antd 原生 Star SVG 路径 42×40，每星盒 31.2×30）、
+// 选中 antd-mobile Yellow（--adm-color-yellow #ff9f18）、未选中 Border 灰；
+// allowHalf 时左半叠加同形星（50% 裁切）。
+// Slider：容器 padding 5px 14px，轨道 3px FillContent 圆角 3、填充主色、
+// thumb 28px 白底圆 + 阴影 0 2px 5px rgba(0,0,0,.12) + 12px 三竖条图标；
+// 禁用填充叠白 60%、图标 40% 透明、阴影减半。
+// Stepper：100×28（44 输入 + 2×28 按钮）、无边框、圆角 2px、溢出裁切；
+// 按钮 FillContent 底、Primary 15px 图标（边界/禁用变 Weak）、按压 8% 黑叠层；
+// 中间 2px 透明左右边隔开，输入 FillContent 底、13px 居中。
+
+// ---------- Rate ----------
 
 // RateOption 定制评分。
 type RateOption func(*rateConfig)
@@ -36,10 +39,10 @@ type rateConfig struct {
 // RateCount 星标个数（默认 5）。
 func RateCount(n int) RateOption { return func(c *rateConfig) { c.max = n } }
 
-// RateAllowHalf 允许半星。
+// RateAllowHalf 允许半星（值信号用 *ui.Signal[float64] 保存 x.5）。
 func RateAllowHalf(b bool) RateOption { return func(c *rateConfig) { c.allowHalf = b } }
 
-// RateClearable 再点当前星清零。
+// RateClearable 再点当前星清零（antd-mobile 默认开启）。
 func RateClearable(b bool) RateOption { return func(c *rateConfig) { c.clearable = b } }
 
 // RateDisabled 禁用。
@@ -51,101 +54,203 @@ func RateOnChange(fn func()) RateOption { return func(c *rateConfig) { c.onChang
 // RateAriaLabel 无障碍朗读名。
 func RateAriaLabel(label string) RateOption { return func(c *rateConfig) { c.label = label } }
 
-// Rate 受控评分（整星值由信号绑定；allowHalf 时半星以 0.5 步进单独信号）：
+// rateValue 是 Rate 值信号的元素类型：int 用于整星，float64 可保存半星。
+type rateValue interface {
+	~int | ~float64
+}
+
+// antd-mobile rate/star.js 原形 SVG（42×40）。
+const rateStarSVG = `<svg viewBox="0 0 42 40" xmlns="http://www.w3.org/2000/svg"><path d="m21 34-10.52 5.53a2 2 0 0 1-2.902-2.108l2.01-11.714-8.511-8.296a2 2 0 0 1 1.108-3.411l11.762-1.71 5.26-10.657a2 2 0 0 1 3.586 0l5.26 10.658L39.815 14a2 2 0 0 1 1.108 3.411l-8.51 8.296 2.009 11.714a2 2 0 0 1-2.902 2.109L21 34Z" fill="currentColor" fill-rule="evenodd"/></svg>`
+
+// rateStarGeometry 常量：星字号 24、padding 0.125em=3、SVG 42×40 宽高比。
+const (
+	rateStarSize = float32(24)
+	rateStarPad  = float32(3)
+	rateStarImgW = rateStarSize * 42.0 / 40.0 // 25.2
+	rateStarBoxW = rateStarImgW + 2*rateStarPad
+	rateStarBoxH = rateStarSize + 2*rateStarPad
+)
+
+// Rate 受控评分（整星值 *ui.Signal[int]）：
 //
 //	v := ui.NewSignal(0)
-//	antmobile.Rate(v, antmobile.RateAllowHalf(true))
+//	antmobile.Rate(v, antmobile.RateCount(5))
 func Rate(value *ui.Signal[int], opts ...RateOption) ui.Element {
+	return rateOf(value, opts...)
+}
+
+// RateFloat 半星评分（*ui.Signal[float64]；配合 RateAllowHalf 使用）。
+func RateFloat(value *ui.Signal[float64], opts ...RateOption) ui.Element {
+	return rateOf(value, opts...)
+}
+
+func rateOf[T rateValue](value *ui.Signal[T], opts ...RateOption) ui.Element {
 	if value == nil {
 		panic("antmobile.Rate: value signal must not be nil")
 	}
-	cfg := rateConfig{max: 5}
+	cfg := rateConfig{max: 5, clearable: true}
 	for _, o := range opts {
 		if o != nil {
 			o(&cfg)
 		}
+	}
+	if cfg.max <= 0 {
+		cfg.max = 5
 	}
 	c := ui.Current()
 	tok := tokenOf(c)
 	if tok == nil {
 		tok = fallbackToken
 	}
-	const (
-		starSize = float32(24) // 星格边长（rate.less --star-size: 24px）
-		starGap  = float32(4)  // 星间距（rate.less star 间 4px）
+	starSVG, _ := parseSVG(rateStarSVG)
+	get := func() float64 { return float64(value.Get()) }
+	set := func(v float64) { value.Set(T(v)) }
+	apply := func(v float64) {
+		v = math.Max(0, math.Min(float64(cfg.max), v))
+		if v == get() {
+			return
+		}
+		set(v)
+		if cfg.onChange != nil {
+			cfg.onChange()
+		}
+	}
+	bound := func(x float32) float64 {
+		w := rateStarBoxW * float32(cfg.max)
+		if w <= 0 {
+			return 0
+		}
+		raw := float64(x/w) * float64(cfg.max)
+		if raw < 0 {
+			raw = 0
+		}
+		if raw > float64(cfg.max) {
+			raw = float64(cfg.max)
+		}
+		var v float64
+		if cfg.allowHalf {
+			v = math.Ceil(raw*2) / 2
+		} else {
+			v = math.Ceil(raw)
+		}
+		return math.Max(0, math.Min(float64(cfg.max), v))
+	}
+	anim := ui.Animation{Duration: 300 * time.Millisecond, Ease: easeCSS}
+	colorFor := func(active bool) s.Color {
+		if active {
+			return tok.Yellow
+		}
+		return tok.Border
+	}
+	root := ui.Row().Style(
+		s.Width(rateStarBoxW*float32(cfg.max)),
+		s.Height(rateStarBoxH),
+		s.Shrink(0),
+		s.AlignSelf(s.Start),
+		s.Align(s.Center),
 	)
-	row := ui.Row().Style(s.Align(s.Center), s.AlignSelf(s.Start), s.Shrink(0), s.Gap(starGap))
-	row.Children(func() {
+	if cfg.label != "" {
+		root.Label(cfg.label)
+	}
+	if !cfg.disabled {
+		var pressing bool
+		var moved bool
+		var pressX float32
+		var pressVal float64
+		root.OnPointer(func(ev ui.PointerEvent) {
+			switch ev.Kind {
+			case ui.PointerPress:
+				if ev.Button != 0 {
+					return
+				}
+				pressing = true
+				moved = false
+				pressX = ev.X
+				pressVal = get()
+			case ui.PointerMove:
+				if !pressing {
+					return
+				}
+				if !moved && math.Abs(float64(ev.X-pressX)) > 4 {
+					moved = true
+				}
+				if moved {
+					apply(bound(ev.X))
+				}
+			case ui.PointerRelease, ui.PointerCancel:
+				if !pressing {
+					return
+				}
+				pressing = false
+				if !moved && ev.Kind == ui.PointerRelease {
+					v := bound(ev.X)
+					if cfg.clearable && v == pressVal {
+						if pressVal != 0 {
+							apply(0)
+						}
+					} else {
+						apply(v)
+					}
+				}
+			}
+		})
+	} else {
+		root.Disabled(true).DimDisabled(false)
+	}
+	root.Children(func() {
 		for i := 0; i < cfg.max; i++ {
-			star := i + 1
-			// 星格固定 24px；空内容 ButtonBase 尺寸为 0，
-			// 必须显式给宽高否则星形不可见。
-			el := ui.ButtonBase().Style(
-				s.Background(s.Transparent),
-				s.Width(starSize), s.Height(starSize),
+			star := float64(i + 1)
+			halfVal := float64(i) + 0.5
+			box := ui.Box().Style(
+				s.Position(s.Relative),
+				s.Width(rateStarBoxW),
+				s.Height(rateStarBoxH),
 				s.Shrink(0),
 			)
-			el.Draw(func(p *ui.Painter, r ui.Rect) {
-				filled := value.Peek() >= star
-				color := tok.Border
-				if filled {
-					color = tok.Yellow
-				}
-				p.FillPath(rateStarPath(r), color)
-			})
-			ui.Effect(func() {
-				value.Get()
-				el.Repaint()
-			})
-			if !cfg.disabled {
-				el.OnClick(func() {
-					if cfg.clearable && value.Get() == star {
-						value.Set(0)
+			box.Children(func() {
+				renderStar := func(active func() bool, half bool) {
+					var layer ui.Element
+					if half {
+						layer = ui.Box().Style(
+							s.Position(s.Absolute),
+							s.Left(0), s.Top(0),
+							s.Width(rateStarBoxW*0.5), s.Height(rateStarBoxH),
+							s.Padding(rateStarPad, 0, rateStarPad, rateStarPad),
+							s.Overflow(s.Clip),
+						)
 					} else {
-						value.Set(star)
+						layer = ui.Box().Style(
+							s.Width(rateStarBoxW), s.Height(rateStarBoxH),
+							s.Padding(rateStarPad),
+						)
 					}
-					if cfg.onChange != nil {
-						cfg.onChange()
-					}
-				})
-			} else {
-				el.Disabled(true).DimDisabled(false)
-			}
+					layer.Children(func() {
+						if starSVG == nil {
+							return
+						}
+						ui.Image(starSVG).Style(
+							s.Width(rateStarImgW), s.Height(rateStarSize),
+							s.Dynamic(func() s.Attr {
+								if active() {
+									return s.TextColor(colorFor(true))
+								}
+								return s.TextColor(colorFor(false))
+							}),
+							ui.Animate(&ui.Transition{Animation: anim, Colors: true}),
+						)
+					})
+				}
+				renderStar(func() bool { return get() >= star }, false)
+				if cfg.allowHalf {
+					renderStar(func() bool { return get() >= halfVal }, true)
+				}
+			})
 		}
 	})
-	row.Disabled(cfg.disabled).DimDisabled(false)
-	if cfg.label != "" {
-		row.Label(cfg.label)
-	}
-	if cfg.onChange != nil {
-		ui.Effect(func() {
-			value.Get()
-		})
-	}
-	return row
+	return root
 }
 
-// rateStarPath 五角星路径（与 ant 的 rateStarPath 同形，独立实现不导入 ant）。
-func rateStarPath(r ui.Rect) *ui.Path {
-	var path ui.Path
-	cx, cy := r.X+r.W/2, r.Y+r.H/2+r.H*0.04
-	outer, inner := r.W*0.48, r.W*0.2
-	for i := range 10 {
-		rad := outer
-		if i%2 == 1 {
-			rad = inner
-		}
-		a := float64(i)*math.Pi/5 - math.Pi/2
-		x, y := cx+rad*float32(math.Cos(a)), cy+rad*float32(math.Sin(a))
-		if i == 0 {
-			path.MoveTo(x, y)
-		} else {
-			path.LineTo(x, y)
-		}
-	}
-	path.Close()
-	return &path
-}
+// ---------- Slider ----------
 
 // SliderOption 定制滑块。
 type SliderOption func(*sliderConfig)
@@ -165,7 +270,7 @@ func SliderRange(lo, hi float64) SliderOption {
 	return func(c *sliderConfig) { c.lo, c.hi, c.hasRange = lo, hi, true }
 }
 
-// SliderStep 步长（0 = 连续）。
+// SliderStep 步长（默认 1，与 antd-mobile 一致；0 = 连续）。
 func SliderStep(step float64) SliderOption { return func(c *sliderConfig) { c.step = step } }
 
 // SliderDisabled 禁用。
@@ -185,7 +290,7 @@ func Slider(value *ui.Signal[float64], opts ...SliderOption) ui.Element {
 	if value == nil {
 		panic("antmobile.Slider: value signal must not be nil")
 	}
-	cfg := sliderConfig{}
+	cfg := sliderConfig{step: 1}
 	for _, o := range opts {
 		if o != nil {
 			o(&cfg)
@@ -196,25 +301,63 @@ func Slider(value *ui.Signal[float64], opts ...SliderOption) ui.Element {
 	if tok == nil {
 		tok = fallbackToken
 	}
-	sp := tok.Spacing
-	thumb := float32(28)
-
 	lo, hi := float64(0), float64(100)
 	if cfg.hasRange {
 		lo, hi = cfg.lo, cfg.hi
 	}
-	el := ui.Slider(value, lo, hi)
+	el := ui.SliderBase(value, lo, hi, ui.SliderOptions{Step: cfg.step})
 	el.Style(
-		s.Height(thumb),
+		s.Height(dip29),
 		s.AlignSelf(s.Stretch),
 		s.Shrink(1),
+		s.Padding(dip5, dip14),
 	)
-	// antd-mobile 外观：MyGo 原生滑块的轨道 / 滑块样式经 BaseStyle 跟随主题，
-	// 这里补充尺寸与间距基调。
-	el.BaseStyle(
-		s.Height(thumb),
-		s.Margin(sp, sp*3.5),
-	)
+	el.Draw(func(p *ui.Painter, r ui.Rect) {
+		// 内容区：padding 5px 14px 内，轨道容器上下 8px，轨道高 3px。
+		x0 := r.X + 14
+		w := r.W - 28
+		if w < 0 {
+			w = 0
+		}
+		trackY := r.Y + 5 + 8
+		const trackH = float32(3)
+		f := float32(0)
+		if hi > lo {
+			f = float32(math.Max(0, math.Min(1, (value.Peek()-lo)/(hi-lo))))
+		}
+		track := ui.Rect{X: x0, Y: trackY, W: w, H: trackH}
+		p.Fill(track, tok.FillContent, 3)
+		fillW := w * f
+		if fillW > 0 {
+			fill := ui.Rect{X: x0, Y: trackY, W: fillW, H: trackH}
+			p.Fill(fill, tok.Primary, 3)
+			if cfg.disabled {
+				p.Fill(fill, s.RGB(255, 255, 255).Alpha(0.6), 3)
+			}
+		}
+		cx := x0 + w*f
+		cy := trackY + trackH/2
+		thumb := ui.Rect{X: cx - 14, Y: cy - 14, W: 28, H: 28}
+		shadowAlpha := float32(0.12)
+		if cfg.disabled {
+			shadowAlpha = 0.06
+		}
+		p.Shadow(thumb, 14, 0, 2, 5, 0, s.RGB(0, 0, 0).Alpha(shadowAlpha))
+		p.Fill(thumb, tok.TextLightSolid, 14)
+		// 12×12 ThumbIcon（24 viewBox：三根圆角竖条，scale 0.5）。
+		iconColor := tok.Primary
+		if cfg.disabled {
+			iconColor = tok.Primary.Alpha(0.4)
+		}
+		ix, iy := cx-6, cy-6
+		p.Fill(ui.Rect{X: ix + 5, Y: iy, W: 2, H: 12}, iconColor, 1)
+		p.Fill(ui.Rect{X: ix, Y: iy + 2, W: 2, H: 8}, iconColor, 1)
+		p.Fill(ui.Rect{X: ix + 10, Y: iy + 2, W: 2, H: 8}, iconColor, 1)
+	})
+	ui.Effect(func() {
+		value.Get()
+		el.Repaint()
+	})
 	el.Disabled(cfg.disabled).DimDisabled(false)
 	if cfg.label != "" {
 		el.Label(cfg.label)
@@ -222,9 +365,10 @@ func Slider(value *ui.Signal[float64], opts ...SliderOption) ui.Element {
 	if cfg.onChange != nil {
 		el.OnChange(cfg.onChange)
 	}
-	_ = internal.FontText
 	return el
 }
+
+// ---------- Stepper ----------
 
 // StepperOption 定制步进器。
 type StepperOption func(*stepperConfig)
@@ -259,8 +403,7 @@ func StepperAriaLabel(label string) StepperOption { return func(c *stepperConfig
 // stepperHeight 步进器高度（antd-mobile 组件基准 28px）。
 const stepperHeight = float32(28)
 
-// Stepper 受控步进器（值由信号绑定；antd-mobile 的「− 值 +」外观：
-// 1px 描边圆角框，左减右加按钮，中间数值可点击输入）：
+// Stepper 受控步进器（值由信号绑定；antd-mobile 的「− 值 +」外观）：
 //
 //	v := ui.NewSignal(1.0)
 //	antmobile.Stepper(v, antmobile.StepperRange(0, 10), antmobile.StepperStep(1))
@@ -279,9 +422,7 @@ func Stepper(value *ui.Signal[float64], opts ...StepperOption) ui.Element {
 	if tok == nil {
 		tok = fallbackToken
 	}
-	sp := tok.Spacing
 
-	// normalize 把值按 min / max / step 规范化（步长相对下界对齐）。
 	normalize := func(v float64) float64 {
 		if v < cfg.min {
 			v = cfg.min
@@ -291,7 +432,7 @@ func Stepper(value *ui.Signal[float64], opts ...StepperOption) ui.Element {
 		}
 		if cfg.step > 0 {
 			v = cfg.min + math.Round((v-cfg.min)/cfg.step)*cfg.step
-			v = math.Round(v*1e6) / 1e6 // 消除二进制浮点尾差
+			v = math.Round(v*1e6) / 1e6
 			if cfg.hasMax && v > cfg.max {
 				v = cfg.max
 			}
@@ -309,33 +450,41 @@ func Stepper(value *ui.Signal[float64], opts ...StepperOption) ui.Element {
 		}
 	}
 
-	// 中间数值输入框：与 float 信号双向同步（外部 Set 回写文本，输入合法时写回信号）。
+	focused := false
 	text := ui.NewSignal(formatStepper(value.Peek()))
 	ui.Watch(value.Get, func(v, _ float64) {
-		text.Set(formatStepper(v))
+		if !focused {
+			text.Set(formatStepper(v))
+		}
 	})
 
-	row := ui.Row().Style(
+	const (
+		inputW  = float32(44)
+		buttonW = stepperHeight
+		rootW   = inputW + 2*buttonW // 100
+	)
+	root := ui.Row().Style(
+		s.Width(rootW), s.Height(stepperHeight),
 		s.AlignSelf(s.Start),
 		s.Shrink(0),
 		s.Align(s.Center),
-		s.Height(stepperHeight),
-		s.BorderWidth(1), s.BorderColor(tok.Border),
-		s.Radius(tok.RadiusS),
-		s.Background(tok.Background),
+		s.Position(s.Relative),
+		s.Radius(dip2),
+		s.Overflow(s.Clip),
 	)
-	if cfg.disabled {
-		row.Style(s.Opacity(0.4))
-	}
-	row.Children(func() {
-		// 减 / 加按钮：到达边界或禁用时显示弱色且不可点。
+	root.Children(func() {
 		stepBtn := func(down bool) ui.Element {
 			btn := ui.ButtonBase().Style(
-				s.Width(stepperHeight), s.Height(stepperHeight),
-				s.Align(s.Center), s.Justify(s.Center),
+				s.Width(buttonW), s.Height(stepperHeight),
 				s.Shrink(0),
-				s.Pressed(s.Background(tok.Box)),
+				s.BorderWidth(0),
+				s.Radius(0),
+				s.Background(tok.FillContent),
+				s.Align(s.Center), s.Justify(s.Center),
 			)
+			if !cfg.disabled {
+				btn.Style(s.Pressed(s.Background(tok.FillContent.Mix(s.RGB(0, 0, 0), 0.08))))
+			}
 			if down {
 				btn.Label(loc().StepDown)
 			} else {
@@ -344,58 +493,91 @@ func Stepper(value *ui.Signal[float64], opts ...StepperOption) ui.Element {
 			btn.Children(func() {
 				ui.Dynamic(func() {
 					v := value.Get()
-					off := cfg.disabled || (down && v <= cfg.min) || (!down && cfg.hasMax && v >= cfg.max)
-					color := tok.Text
+					off := cfg.disabled ||
+						(down && v <= cfg.min) ||
+						(!down && cfg.hasMax && v >= cfg.max)
+					color := tok.Primary
 					if off {
-						color = tok.Light
+						color = tok.Weak
 					}
 					svg := IconAddOutline
 					if down {
 						svg = IconMinusOutline
 					}
-					Icon(svg, IconColor(color), IconSizeDIP(tok.FontSize(7)))
+					Icon(svg, IconColor(color), IconSizeDIP(tok.FontSize7))
 				})
 			})
 			if !cfg.disabled {
 				btn.OnClick(func() {
 					v := value.Peek()
 					if down {
+						if v <= cfg.min {
+							return
+						}
 						commit(v - cfg.step)
 					} else {
+						if cfg.hasMax && v >= cfg.max {
+							return
+						}
 						commit(v + cfg.step)
 					}
 				})
+			} else {
+				btn.Disabled(true).DimDisabled(false)
 			}
 			return btn
 		}
 		stepBtn(true)
-		field := ui.TextInput(text).Style(
-			s.Width(sp*11),
+		middle := ui.Row().Style(
+			s.Grow(1), s.Shrink(1),
 			s.Height(stepperHeight),
-			s.TextColor(tok.Text),
-			s.FontSize(tok.FontSize(9)),
-			s.TextAlign(s.Center),
+			s.MinWidth(0),
+			s.BorderWidth(0, 2, 0, 2),
+			s.BorderColor(s.Transparent),
 		)
-		field.OnChange(func() {
-			raw := strings.TrimSpace(text.Get())
-			if raw == "" {
-				return
+		middle.Children(func() {
+			field := ui.TextInput(text).Style(
+				s.Grow(1), s.Shrink(1),
+				s.MinWidth(0),
+				s.Height(stepperHeight),
+				s.MinHeight(stepperHeight),
+				s.Padding(0),
+				s.BorderWidth(0),
+				s.Radius(0),
+				s.Background(tok.FillContent),
+				s.FontSize(tok.FontSizeMain),
+				s.TextColor(tok.Text),
+				s.TextAlign(s.Center),
+			)
+			field.OnFocus(func(in bool) {
+				focused = in
+				if !in {
+					// 失焦后回写格式化文本（antd stepper 同）。
+					text.Set(formatStepper(value.Peek()))
+				}
+			})
+			field.OnChange(func() {
+				raw := strings.TrimSpace(text.Get())
+				if raw == "" {
+					return
+				}
+				f, err := strconv.ParseFloat(raw, 64)
+				if err != nil {
+					return
+				}
+				commit(f)
+			})
+			if cfg.disabled {
+				field.Disabled(true).DimDisabled(false)
+				field.Style(s.Opacity(0.4))
 			}
-			f, err := strconv.ParseFloat(raw, 64)
-			if err != nil {
-				return
-			}
-			commit(f)
 		})
-		if cfg.disabled {
-			field.Disabled(true).DimDisabled(false)
-		}
 		stepBtn(false)
 	})
 	if cfg.label != "" {
-		row.Label(cfg.label)
+		root.Label(cfg.label)
 	}
-	return row
+	return root
 }
 
 // formatStepper 把步进器数值格式化为展示文本（整数省略小数位）。

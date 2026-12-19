@@ -359,7 +359,7 @@ Picker 滚轮惯性等用 MyGo `ui.Animate` / `ui.AnimateTo`（配合 `Transitio
 | InfiniteScroll | `ui.ScrollView` 滚动状态 | 自建 | M3 | 触底加载、加载中/完成文案、受控 `hasMore` |
 | List | `mobile.ListRow` / `mobile.Section` | 封装+换肤 | M1 | header/列表项（prefix/children/description/extra/arrow）、点击态；长列表可接 `ui.List` 虚拟滚动 |
 | PageIndicator | `mobile.PageDots` | 封装 | M2 | 圆点/数字样式、总页数 |
-| Segmented | `ui.SegmentedBase` | 换肤 | M1 | 受控选中、disabled |
+| Segmented | `ui.Segmented` / 自建 | 自建 | M1 | 受控选中、disabled、thumb 平移动画 |
 | Steps | 自建 | 自建 | M2 | 水平/垂直、当前步、状态、描述 |
 | Swiper | `mobile.PageView` + `mobile.PageDots` | 封装 | M2 | 自动播放/循环/指示器、按需构建页面 |
 | Tag | 自建 | 自建 | M1 | color/fill/round、可关闭、尺寸 |
@@ -386,7 +386,7 @@ Picker 滚轮惯性等用 MyGo `ui.Animate` / `ui.AnimateTo`（配合 `Transitio
 | CascaderView | 级联列 | 自建 | M3 | 内嵌级联视图 |
 | CheckList | `ui.CheckboxGroup` + List | 自建 | M2 | 复选列表、单选模式、禁用项 |
 | Rate | `ui.Rating` | 换肤 | M1 | allowHalf、count、clearable、禁用 |
-| Selector | `ui.CheckboxGroup` / 自建 | 自建 | M2 | 可选卡片（单选/多选）、列数、选项图标 |
+| Selector | `ui.CheckboxGroup` / 自建 | 自建 | M2 | 可选卡片（单选 `Selector` / 多选 `SelectorMulti`）、流式 / 等宽网格、右下勾选三角 |
 | Slider | `ui.Slider` / `ui.RangeSlider` | 换肤 | M1 | 单/双值、步长、刻度、禁用 |
 | Stepper | `ui.Stepper` | 换肤 | M1 | 加减按钮、可输入、min/max、步长、禁用 |
 | Switch | `mobile.Switch` | 封装 | M1 | 受控信号、禁用/加载（antd-mobile 尺寸与颜色，不跟随系统 Look） |
@@ -401,7 +401,7 @@ Picker 滚轮惯性等用 MyGo `ui.Animate` / `ui.AnimateTo`（配合 `Transitio
 | Mask | `ui.Overlay` / `DialogBase` 遮罩 | 自建 | M0 | 遮罩、透明度、点击关闭、禁止穿透滚动 |
 | Popup | `ui.Overlay` + 自建动画（底部可复用 `mobile.Sheet` 思路） | 自建 | M1 | top/bottom/left/right/center、圆角、关闭图标、closeOnMaskClick |
 | CenterPopup | 同 Popup center | 自建 | M1 | 居中弹出层 |
-| Popover | `ui.PopoverBase` | 换肤/自建 | M2 | 深色气泡、箭头定位、点击外部关闭 |
+| Popover | `ui.PopoverBase` | 换肤/自建 | M2 | 浅色气泡（`PopoverDark` 切深色）、8px 箭头、点击外部 / Esc 关闭 |
 | Toast | `ui.ToastViewportBase` 自绘视口 | 自建 | M1 | 包级 `Toast(...)` 命令式；位置 top/center/bottom；icon success/fail/loading；自动消失、`ToastClear` |
 | Empty | 自建 | 自建 | M1 | 图标/文案/操作 |
 | ErrorBlock | 自建 | 自建 | M2 | status（default/disconnected/empty/busy 等）+ 文案 + 操作 |
@@ -410,7 +410,7 @@ Picker 滚轮惯性等用 MyGo `ui.Animate` / `ui.AnimateTo`（配合 `Transitio
 | SpinLoading / DotLoading / Loading | `ui.Spinner` + 自建动画 | 换肤 | M1 | 三套加载指示、尺寸/颜色/包裹文案 |
 | ProgressBar | 自建 draw | 自建 | M1 | 进度条、圆角、语义色 |
 | ProgressCircle | `ui.Box.Draw` 圆弧 | 自建 | M1 | 环形进度、中心文案 |
-| PullToRefresh | `ui.ScrollView().PullToRefresh` | 封装 | M2 | 受控 refreshing 信号、状态文案 |
+| PullToRefresh | `ui.ScrollView().PullToRefresh` | 封装 | M2 | 受控 refreshing 信号、真实下拉手势与状态文案 |
 | Skeleton | 自建 | 自建 | M2 | 头像/标题/段落占位、animated（受 Reduce Motion 控制） |
 | SwipeAction | `mobile.SwipeRow` | 封装 | M2 | 左右滑操作按钮（图标/文案/背景色）、回弹 |
 | ScrollMask | `ui.Overlay` 渐变 | 自建 | M3 | 滚动边缘渐变提示（上游文档已注释，低优先级） |
@@ -431,7 +431,7 @@ Picker 滚轮惯性等用 MyGo `ui.Animate` / `ui.AnimateTo`（配合 `Transitio
 | CalendarPicker | Calendar + Popup | 自建 | M4 | 弹层日历选择（单日/区间） |
 | CalendarPickerView | Calendar 主体 | 自建 | M4 | 内嵌日历选择视图 |
 | Dropdown | `ui.Popover` / `Overlay` | 自建 | M3 | 下拉菜单、遮罩、方向、受控展开 |
-| FloatingBubble | `ui.Overlay` + 拖拽 | 自建 | M3 | 可拖拽悬浮气泡、磁吸边缘 |
+| FloatingBubble | 自建 + `ui.Animated` | 自建 | M3 | 默认轴 y、窗口边界约束、可选磁吸与弹簧动画 |
 | ImageUploader | 平台能力接口 + `ui.Row` / `ui.Column` | 自建+平台 | M4 | 选图/拍照（`plugins/imagepicker`、桌面回退文件对话框）、预览、删除、上传状态、数量/大小限制；测试用注入桩 |
 | NumberKeyboard | 自建按键网格 + SafeArea | 自建 | M4 | 数字/身份证/自定义键盘、随机键、退格/确认 |
 | PasscodeInput | `ui.OneTimeCodeInput` | 换肤 | M2 | 验证码格、密码点、受控、聚焦、错误态 |
@@ -798,3 +798,169 @@ antd-mobile 5.43.0 的行为偏差、真机验证结果。
 门禁：`gofmt -l .`、`go vet ./...`、`go run ./internal/check`、
 `go run mygo@v1.0.0-beta.14 vet .`、`go test ./... -count=1`、`golangci-lint run ./...`
 （0 issues）、`make api-check`（基线已按新增导出更新 `api/ant-mobile.txt`）全部通过。
+
+### 12.6 像素级 / 交互级对齐（2026-12-19 第二轮）
+
+以 antd-mobile v5.43.0 的 `es/components/*` CSS / JS 真源为唯一基准，逐控件核对
+几何、颜色、状态与动画；用无头 Chromium 实测 antd CSS 关键尺寸（如 Tabs 头 44、
+Segmented 32、Selector 项 37×77、Card 头部 46、Form prefix 127.6、List 行 64、
+Dialog 标题 25/正文 20/按钮 45、Modal 主按钮 49、NoticeBar 40 等）校准 MyGo 布局。
+主要落地：
+
+- **表单与列表**：`Form` 改为 List 结构（左 16 / 右 12、body 仅上下 1px、label
+  TextSecondary 6.8em+12px、必填星号绝对定位 -0.6em Danger、必填粗体 / 纵向布局
+  `FormVertical`、footer 20/12、错误 Danger、帮助 Weak 13）；`List` 仅上下 1px 边、
+  content 顶线、main 12/0、title 17 / description 13 Weak、extra 15 Weak 70%、
+  arrow 19 Light 距 4、禁用仅内容 40%、按压 Border + 底线；`CheckList` 复用同结构，
+  选中 extra 18px 主色 CheckOutline；`Collapse` 同 List 行结构，箭头 19px 0.3s 旋转。
+- **选择与输入**：`Checkbox` / `Radio` 选中统一为主色圆底 + antd 原生 CheckIcon SVG，
+  半选为白底主色 IndeterminateIcon，禁用图标 Light/FillContent、文字 40%；组间距 8。
+  `Switch` 51×31 + inset 2px 白色层缩放到 0、把手 27px 三层阴影右移 20、200ms 过渡、
+  轨道文字随状态左右切换、loading 40% + 14px 旋转弧；`Rate` 原生 42×40 星形 SVG
+  (24px/31.2×30 盒)、半星左半裁切、整控件拖动/点击定位、默认可清除、`RateFloat`
+  支持半星 float 信号；`Slider` 自绘 antd 轨道/填充/28px 白圆 thumb/12px 三竖条图标、
+  默认 step 1、禁用叠白 60%；`Stepper` 100×28 无边框、FillContent 按钮/输入、
+  2px 透明中隔、边界/禁用 Weak、输入聚焦不改写、失焦格式化；`Input` / `TextArea` /
+  `SearchBar` 对齐字体 17/行高 1.5、清除按钮（Input 聚焦显现 / SearchBar 只要非空）、
+  取消按钮 17px padding 3/12、聚焦主色描边与占位色变化。
+- **选择器**：`Selector` 重写为 antd 小卡片（8/16、圆角 2、15px、Wathet 选中 +
+  主色字 + 右下 20×16 勾选三角、默认横向流式 12px 间距 / `SelectorColumns` 8px
+  等宽网格、单选可取消、`SelectorMulti` 多选 Set）；`Segmented` 2px padding、2px 圆角、
+  28px 行高、三层阴影、0.3s 颜色/阴影过渡；`Tabs` 头 44px（17px 行高 25、padding 8/10/12）、
+  绝对定位 2px 指示条、禁用仅 50%、横向滚动；`CapsuleTabs` 12/6 header、胶囊 8/20
+  圆角 20 灰底主色选中、底部 1px；`JumboTabs` 标题 17/24、描述 13 灰底胶囊、
+  选中主色；`SideBar` 宽 105、padding 16/12、选中白底主色 + 2px 指示条；`IndexBar`
+  右侧 16px 项、选中 16px 主色圆、47px Light 气泡右 60 居中；`PageIndicator` 3px
+  圆点/13×3 主色激活、gap3。
+- **反馈与展示**：`Mask` 黑 55%、Popup 四向弹簧滑入 / CenterPopup 缩放 0.8→1、
+  默认不点遮罩关闭（`PopupCloseOnMaskClick`）；`Dialog` / `Modal` 内容直入 CenterPopup
+  卡片（去掉双层卡片），标题 18/25 粗体居中、正文 15/1.4、Dialog 按钮 45px 平分 +
+  0.5px 分隔 + 主色 + 确认粗体、Modal 主按钮 49px 圆角 4 + 次按钮 25px 无底 + 20px
+  间距；`ActionSheet` 改用 Popup 弹簧上滑 + 顶部 8px 圆角裁切、extra 18/12 居中、
+  项 16px 内边距、取消区 FillContent 8px 上间隙白按钮 + SafeArea；`Modal` 关闭图标
+  18px Weak 距角 8 padding4；`Toast` 黑 70% 圆角 8 max-width204、文字 12 内边距 /
+  图标 35px 12 + 36px CheckOutline/CloseOutline / 48px SpinLoading、top20% / bottom80%
+  定位；`NoticeBar` 默认 Weak 底白字、40px 高、SoundOutline 18px、关闭 24×24、
+  左 8 / 右 12 间距；`Empty` 用 antd 64×41 原形插图、文字 14 Light 上距 8；`ErrorBlock`
+  嵌入 antd 四态原形 SVG（100px）、标题 15 / 描述 12 Weak；`Result` 图标盒 64
+  padding6 图标 52 mb20、标题 18、描述 13 Weak 上距 8、状态配色对齐 result.css；
+  `Skeleton` 45%×32 标题与 18 行 / 末行 65%、rgba(190,190,190,.2) 与 1.4s 扫光；
+  `Steps` 8px 状态圆点、水平 24px 指示器 / 纵向 1px 连线、标题 13 状态色、描述 12 Weak；
+  `Card` 头部 46（15/1.4 粗体 + 13 extra）、0.5px 分隔；`Badge` 14px 高胶囊 / 10px
+  圆点、`Tag` 17px 高；`Divider` 16px 外边距；`SpinLoading` 2px 呼吸弧 / `DotLoading`
+  三点 2s 跳动；`ProgressBar` 8px 轨道 Border 底 + 主色填充 + 0.3s 宽度过渡 +
+  56px 文本区，`ProgressCircle` 50px/3px 线宽 Border 轨；`Popover` 默认浅色（白底
+  + 阴影）并新增 `PopoverDark`；`FloatingPanel` 28px 把手 20×3 横条 + 8px 上圆角；
+  `ImageUploader` 12px 间距、80 格、14px 右上切角删除、失败红框、上传遮罩；`Image`
+  占位默认 FillContent；`NumberKeyboard` 48px 键 / 22px 字 / 1px 网格线 / 25% 确认列 144px
+  主色；`PasscodeInput` 40px 格 + 外框 8px 圆角 + 格间 1px 线；`VirtualInput` 去外框、
+  17px 文本与 14px 清除；`SwipeAction` 自绘 track 弹簧 200/30 回弹与 20px 内边距动作键。
+- **API**：保持 v2 已发布签名兼容——新增 `RateFloat` / `SelectorMulti` /
+  `CascaderViewWith` / `FormVertical` / `SwitchCheckedText` / `SwitchUncheckedText` /
+  `NoticeBarWrap` / `PopoverDark`、`CascaderOptionData.Disabled`、`CascadeOnChange` /
+  `CascadeOnCancel` 与 Calendar 区间相关选项（均为兼容新增）。
+- **样式铁律**：antd-mobile CSS 中不规则的组件级像素基准集中登记到
+  `ant-mobile/cssbase.go`（`dip2`…`dip310`），其余间距走 `Token.Space`；`go run
+  ./internal/check`、`go vet`、`mygo vet`、`golangci-lint` 全绿。
+- **已知边界**：MyGo 文本排版的最小行框略高于部分 antd CSS 的小 line-height
+  （如 15px 文本在 MyGo 为 22px 高），对高度有硬约束的控件（Tag 17 / Badge 14 /
+  Selector 37 / Tabs 25 行高等）以显式容器尺寸补齐；跨平台字体度量差异仍属 §11 风险。
+
+#### 12.6.1 全控件复核补漏（2026-12-19 第三轮）
+
+逐控件再核对 antd-mobile v5.43.0 的 `*.css` / `*.js`，补齐上一轮遗漏：
+
+- **布局 / 基础**：`AutoCenter` 内容包 `flex: 0 1 auto` 内层；`Grid` 格子
+  `flex-basis:0; min-width:0`；`Footer` 去掉额外 padding、链接行 margin 8px 0、
+  竖分隔线高 0.9em、左右 16px、页面底色；`WaterMark` 默认 rotate -22、gap
+  24×48、tile 120×64、`rgba(0,0,0,.15)` 并按 `gap+tile` 步进居中排布；`Ellipsis`
+  行高 1.5、overflow hidden、展开链接 13px；`Avatar` 底色对齐 Fallback 的
+  #EEEEEE（`Border`）且图片按圆角裁剪；`Button` 补 mini+rounded 左右 9px、
+  loading 包装 1.4em 行高；`Image` 默认 `fit: fill`（新增 `ImageFitFill`，保留
+  `ImageFitCover`）；`Popover` 默认真正为浅色（白底 + 30px 阴影）并启用
+  `PopoverDark`。
+- **表单 / 列表 / 选择**：`List` 标题/描述/extra 显式 1.5 行高、可点击行默认显示
+  右箭头（antd `showArrow = arrow ?? clickable`）；`CheckList` 未选中不预留 extra
+  间距；`Form` label 文本显式 TextSecondary + 15/17px + 1.5 行高、child 区按
+  flex 撑满；`Checkbox` / `Radio` 维持原生 SVG 与禁用规则；`Switch` loading 环
+  按 spin-icon.js 的 1px 环弧比例；`ProgressCircle` 补 0.35s 弧长过渡；
+  `SpinLoading` 补 0.8s 匀速旋转 + dashoffset 80↔30/1.2s + square 端点。
+- **列表滚动 / 布局细节**：`Skeleton` 按块级 margin 折叠等效设置间距（行间 12、
+  title 上下 16、末行后 12）；`Footer`/`WaterMark` 等同步 §12.6 数值。
+- **反馈 / 输入**：`DialogAlert` 仅确认按钮（Dialog.alert）；`Modal` 正文
+  下边距 12；`ActionSheet` 默认不显示取消区且 `closeOnAction=false`（新增
+  `ActionSheetCloseOnAction` / `ActionSheetSafeArea`，示例显式开启）；
+  `Toast` 纯文字 min-width 0；`NoticeBar` 实现 antd 跑马灯（2s 延迟、50px/s 循环）
+  并新增 `NoticeBarOnClose`（关闭按钮不再触发整条 onClick）；`ImageUploader`
+  上传中遮罩补 12px 文案（`Locale.ImageUploaderUploading`）；`PasscodeInput`
+  默认密码点（新增 `PasscodePlain`）并修正格间分隔线 1px 位置；
+  `NumberKeyboard` 按 number-keyboard.css 重写键区（0 占 2/3 + 自定义键 1/3、
+  边框规则、25% 确认列退格 48/确认 144，移除错误「.」占位键）；
+  `SwipeAction` 默认动作底色改为 Light；`FloatingBubble` 拖动 opacity 0.8、
+  吸附边距 0；`ScrollMask` 默认 30px。
+- **弹层高度**：`Cascader` 弹层不再裁掉列表底部 310px 内容区（高度由 Tabs +
+  310 列表自然撑开）。
+- **API**：兼容新增 `NoticeBarOnClose` / `ActionSheetCloseOnAction` /
+  `ActionSheetSafeArea` / `PasscodePlain` / `PopoverDark` / `ImageFitFill`；同步
+  `api/ant-mobile.txt`。
+- **复核补丁（2026-12-19）**：`DialogAlert` 的 `hideCancel` 生效（仅确认按钮）；
+  `CenterPopup` 的 `PopupShowCloseIcon` 真正关闭弹层；`CheckList` 对勾移入行尾
+  extra 并常驻 12px 间距、禁用仅淡化内容子项；`Selector` 网格末行占位补齐列宽；
+  `Avatar` 默认圆角 4px 不再被零值哨兵覆盖；`Button` 无边框高度按 border-width 0；
+  示例弹层补关闭入口。- **已知边界**：`ResultPage` 仍为简单整页包装（保留既有 `func(func())` 签名），
+  `TreeSelect` / `Dropdown` 维持本地简化交互形态；`Segmented` / `Tabs` 指示块在原记录
+  为静态重排，**已在 §12.7 补齐滑动动画**；`ResultPage` 完整 antd 头部布局待后续以
+  兼容新增选项补充。
+
+
+### 12.7 交互状态与动效逐控件复核（2026-12-19 第四轮）
+
+以 antd-mobile v5.43.0 每个组件的 CSS（`:active` / `transition` / `@keyframes`）
+与 JS（`useSpring` / `useDrag` / `onFocus` / `onKeyDown`）为对照，逐控件核查交互
+状态与动画，本轮修正与新增：
+
+- **手势 / 物理动画**
+  - `PullToRefresh`：接入 `ui.ScrollView().PullToRefresh` 真实下拉手势（阈值 60px），
+    刷新期间显示 60px 状态文案（`PullLoading` 对齐 `加载中...`）；此前只有静态状态行。
+  - `FloatingBubble`：改为 antd-mobile 默认行为——`axis="y"` 仅纵向拖动、窗口
+    `bounds` 约束、`useDrop` 松手磁吸可选（`FloatingBubbleAxis/Magnetic/Offset/OnOffsetChange`）、
+    默认 spring（mass 1 / tension 170 / friction 26）与拖动 opacity 0.8（150ms 过渡）。
+  - `FloatingPanel`：高度改为 spring（tension 300 / friction 26）动画，拖拽时显示阻尼
+    边界，松手按 `inertiaFactor`（默认 50）速度惯性预测并吸附最近锚点（新增
+    `FloatingPanelInertiaFactor`）。
+  - `SideBar` / `IndexBar` / `SwipeAction` / `Swiper` 复核触摸、回弹、气泡与翻转手势均已一致。
+- **展开 / 切换动画**
+  - `Collapse`：内容展开 / 收起改为 antd-mobile 的 spring（mass 1 / tension 200 /
+    friction 25 / precision .01）+ `Collapse` 高度动画；箭头维持 0.3s ease 旋转。
+  - `Tabs`：单个墨条随选中项以 spring（tension 300）滑动，页签自动滚动居中、
+    左右 30px 滚动遮罩透明度 spring 淡入淡出，并支持 ←/→ 方向键切换（跳过禁用项）；
+    `CapsuleTabs` / `JumboTabs` 补自动滚动与 `ScrollMask` 渐变遮罩。
+  - `Segmented`：新增独立 thumb 元素以 0.3s `cubic-bezier(0.645,0.045,0.355,1)`
+    平移 / 宽度过渡；禁用态仍保留选中 thumb、文字统一 Weak；文字色同曲线过渡。
+  - `Switch`：轨道颜色、把手位置 / 阴影、内部文字留白 200ms `ease-in-out`；
+    loading 旋转弧 1s linear。
+  - `ProgressBar` 0.3s / `ProgressCircle` 0.35s 过渡曲线改为 CSS 默认 `ease`；
+    `Rate` 0.3s、`Skeleton` 1.4s、`SpinLoading` 0.8s 旋转 + 1.2s 呼吸、
+    `DotLoading` 2s 三点跳动、`NoticeBar` 2s 延迟 + 50px/s 线性循环复核一致。
+- **按压 / 聚焦 / 显隐交互**
+  - `Input` / `SearchBar` 清除按钮改为不可聚焦 div（`RoleButton`）+ 失焦后回焦，
+    点击清除不丢焦点；清除图标 `:active` 变 Weak；`SearchBar` 清除按钮默认
+    `onlyShowClearWhenFocus`（聚焦且非空才显示，与 antd Input 默认一致），取消按钮
+    17px / 3×12 / 按压 8% 背景。
+  - `Dropdown` 遮罩淡入与面板自顶滑入使用 Popup 弹簧（mass .4 / tension 300 / friction 30）。
+  - `PasscodeInput`：聚焦主色描边 + 2px 光晕、当前格 2px 光标 1s 线性闪烁、
+    `PasscodeError(true)` 红色描边 + 光晕 + 3×100ms 左右抖动（新增选项）。
+  - `VirtualInput`：可聚焦（`RoleTextField`、无焦点环）、聚焦后显示 2px 光标 1s
+    闪烁、清除按钮仅聚焦且非空显示、清除不触发整框 onClick。
+  - `ImageViewer`：轻点图片触发 `onClose`；75% 遮罩从 0 淡入（Mask spring
+    precision .01 / tension 250）；捏合 / 双击缩放 / 横滑翻页经 `Zoomable` + `PageView`。
+  - `InfiniteScroll`：触底提前量由 60 改为 antd-mobile 默认 `threshold: 250`；
+    失败 / 重试 / 无更多三态与文案保持。
+  - `Toast`：`ToastDuration(0)` 改为常驻到 `ToastClear`（antd-mobile `duration:0`），
+    负值尽快关闭，缺省仍 2s。
+  - `Button` opacity 150ms 过渡；`Checkbox` / `Radio` 状态配色、禁用规则、
+    `Switch` 禁用 / 加载拦截、`Stepper` 边界禁用与输入失焦格式化复核通过；
+    `ActionSheet` / `List` / `CheckList` / `Collapse` 按压底色、`Input` 清除、
+    `Selector` 选中三角、`Calendar` 日期点击 / 清空复核一致。
+- **已知边界**：`TreeSelect` 仍为本地简化树选择形态；`Picker` 未提供 `loading`
+  头按钮禁用态（API 无此选项）；静止截图基线仅比较 Windows 平台。

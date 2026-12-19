@@ -15,7 +15,7 @@ func TestActionSheet(t *testing.T) {
 		ActionSheet(open, []ActionSheetAction{
 			{Text: "拍照", Key: func() { picked = "camera" }},
 			{Text: "删除", Danger: true, Key: func() { picked = "delete" }},
-		}, ActionSheetExtra("选择"), ActionSheetOnClose(func() { closed = true }))
+		}, ActionSheetExtra("选择"), ActionSheetCloseOnAction(true), ActionSheetOnClose(func() { closed = true }))
 	}
 	tt := ui.NewTester(view, 390, 400)
 	tt.Frame()
@@ -30,6 +30,25 @@ func TestActionSheet(t *testing.T) {
 	}
 	if !closed {
 		t.Error("关闭应触发 onClose")
+	}
+}
+
+// ActionSheet 默认 closeOnAction=false，点击动作不自动关闭；默认不显示取消区。
+func TestActionSheetDefaults(t *testing.T) {
+	open := ui.NewSignal(true)
+	view := func() {
+		ActionSheet(open, []ActionSheetAction{{Text: "动作"}})
+	}
+	tt := ui.NewTester(view, 390, 400)
+	tt.Frame()
+	if err := tt.Click("动作"); err != nil {
+		t.Fatalf("点击动作失败: %v", err)
+	}
+	if !open.Get() {
+		t.Error("默认 closeOnAction=false，点击动作不应自动关闭")
+	}
+	if err := tt.Click(loc().Cancel); err == nil {
+		t.Error("未设置 ActionSheetCancelText 时不应显示取消按钮")
 	}
 }
 
@@ -72,7 +91,7 @@ func TestPopup(t *testing.T) {
 func TestPopupMaskClose(t *testing.T) {
 	open := ui.NewSignal(true)
 	view := func() {
-		Popup(open, func() { ui.Text("内容") })
+		Popup(open, func() { ui.Text("内容") }, PopupCloseOnMaskClick(true))
 	}
 	tt := ui.NewTester(view, 390, 400)
 	tt.Frame()

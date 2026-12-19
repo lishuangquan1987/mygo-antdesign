@@ -121,7 +121,7 @@ func Grid(columns int, cell func(i int), count int, opts ...GridOption) ui.Eleme
 			row.Children(func() {
 				for col := 0; col < cfg.columns; col++ {
 					i := r*cfg.columns + col
-					cellBox := ui.Box().Style(s.Grow(1), s.Shrink(1))
+					cellBox := ui.Box().Style(s.Grow(1), s.Shrink(1), s.Basis(0), s.MinWidth(0))
 					if i < count {
 						cellBox.Children(func() { cell(i) })
 					}
@@ -132,11 +132,15 @@ func Grid(columns int, cell func(i int), count int, opts ...GridOption) ui.Eleme
 	return root
 }
 
-// AutoCenter 水平居中包装（antd-mobile AutoCenter）。
+// AutoCenter 水平居中包装（antd-mobile AutoCenter）：
+// 外层 flex 居中，内容包在 flex: 0 1 auto 的内层中（不被拉伸、可收缩）。
 //
 //	antmobile.AutoCenter(func() { antmobile.Tag("居中标签") })
 func AutoCenter(content func()) ui.Element {
 	el := ui.Row().Style(s.Justify(s.Center), s.AlignSelf(s.Stretch))
-	el.Children(content)
+	el.Children(func() {
+		inner := ui.Box().Style(s.Grow(0), s.Shrink(1), s.AlignSelf(s.Center))
+		inner.Children(content)
+	})
 	return el
 }

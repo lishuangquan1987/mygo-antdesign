@@ -4,6 +4,69 @@
 
 ## [Unreleased]
 
+### 桌面端 antd 6 / 移动端 antd-mobile 5 交互状态与动效对齐
+
+- **桌面端（antd 6.7.2）**：新增 `internal/motion.go`（精确 CSS/antd 缓动与
+  100/200/300ms 动画）；Popover/Popconfirm/ContextMenu 等浮层 `zoom-big` 200ms、
+  Select/Dropdown/Cascader/TreeSelect/组合框 `slide-up` 200ms、Tooltip
+  `zoom-big-fast` 100ms；Button/Input/Select 200ms 颜色/阴影过渡；
+  Checkbox/Radio 勾选图标 200ms `EaseOutBack` 弹出与颜色过渡、Switch 200ms
+  ease-in-out、Tabs 页签 300ms 颜色过渡 + 线型页签全局墨条 300ms 滑动、Alert
+  关闭 300ms 收起淡出、Modal/Drawer 遮罩淡入 + 面板 300ms 入退场、
+  Pagination/Tag/Pagination 箭头 200ms 交互过渡。
+- **移动端（antd-mobile 5.43.0）**：PullToRefresh 接入真实下拉手势与刷新文案；
+  FloatingBubble 改为默认纵向拖动 / 窗口边界 / 可选磁吸 + spring 与 opacity 过渡
+  （新增 `FloatingBubbleAxis/Magnetic/Offset/OnOffsetChange`）；FloatingPanel
+  spring 高度动画 + 速度惯性 + `FloatingPanelInertiaFactor`；Collapse 高度 spring
+  展开收起；Tabs 墨条 spring 滑动 + 自动滚动居中 + 30px 渐变遮罩 + ←/→ 键切换；
+  CapsuleTabs/JumboTabs 自动滚动与遮罩；Segmented thumb 0.3s 品牌曲线平移；
+  Input/SearchBar 清除按钮不可聚焦保持输入焦点 + 按压 Weak 色，SearchBar 清除
+  按 onlyShowClearWhenFocus；Dropdown 遮罩淡入 + 面板弹簧滑入；PasscodeInput
+  聚焦描边光晕 / 光标闪烁 / `PasscodeError` 抖动；VirtualInput 聚焦光标与清除
+  显隐；ImageViewer 轻点关闭 + 遮罩淡入；InfiniteScroll threshold 250；
+  ToastDuration(0) 常驻；Button opacity 150ms；各进度 / 评分 / 骨架动效曲线按 CSS。
+- 同步更新 `docs/design/11-antd-audit.md` §7 与 `docs/design/16-mobile.md` §12.7
+  的逐控件交互/动效复核记录及 API 基线。
+
+### 像素级 / 交互级对齐 antd-mobile v5.43.0
+
+- 以 antd-mobile v5.43.0 CSS / JS 真源逐控件校准几何、颜色、状态与过渡：
+  Form/List/Collapse（List 行结构与 1px 边、label 6.8em、必填星号、footer 20/12）、
+  Checkbox/Radio（主色圆底 + 原生 Check/Indeterminate SVG、禁用样式）、
+  Switch（51×31、把手阴影/位移与 200ms 过渡、轨道文字、loading 旋转弧）、
+  Rate（原生星形 SVG 31.2×30、半星裁切与拖动、默认可清除、新增 `RateFloat`）、
+  Slider（自绘 3px 轨道 + 28px 白圆 thumb + 三竖条图标、默认 step 1）、
+  Stepper（100×28 无边框、FillContent 格、2px 中隔、焦点/失焦格式化）、
+  Input/TextArea/SearchBar（清除显隐、取消按钮 17px、聚焦描边/占位色）、
+  Selector（重写为 antd 小卡片 + 右下勾选三角，新增 `SelectorMulti`，默认流式 / 网格）、
+  Segmented（圆角 2、28px 行高、三层阴影 0.3s 过渡）、Tabs/CapsuleTabs/JumboTabs/SideBar/
+  IndexBar/PageIndicator（antd 几何与选中态）、Mask/Popup/CenterPopup（55% 遮罩、
+  四向弹簧滑入、缩放/淡入动画、默认不点遮罩关闭）、Dialog/Modal（内容并入 CenterPopup
+  卡片，标题/正文/按钮 45px 与 49px 规格）、ActionSheet（Popup 弹簧上滑 + 8px 顶部圆角 +
+  SafeArea）、Toast（黑 70% 圆角 8、36px 图标 / 48px 加载圈、20%/80% 定位）、NoticeBar
+  （默认 Weak 底白字 40px）、Empty/ErrorBlock（嵌入 antd 原形 SVG 插图）、Result、
+  Skeleton（45%/18/65% 与 1.4s 扫光）、Steps（8px 状态圆点）、Card/Badge/Tag/Divider/
+  Image/ProgressBar/ProgressCircle/Popover（默认浅色，新增 `PopoverDark`）/FloatingPanel/
+  ImageUploader/NumberKeyboard/PasscodeInput/VirtualInput/SwipeAction 等。
+- 新增 `FormVertical`、`SwitchCheckedText` / `SwitchUncheckedText`、`NoticeBarWrap`、
+  `CascaderViewWith`（保留原 `CascaderView` 签名）等兼容 API；样式铁律把组件级 CSS
+  像素基准集中登记到 `ant-mobile/cssbase.go`。
+- 同步更新 `docs/design/16-mobile.md` §12.6 与 `api/ant-mobile.txt`。
+- 全控件复核补漏：Footer/WaterMark（-22°、24×48 gap、120×64 tile、黑 15%）/
+  Ellipsis/Avatar/Button/Image（默认 `fit=fill`，新增 `ImageFitFill`）按 antd 默认值
+  修正；DialogAlert 单按钮、Modal 正文下边距、ActionSheet 默认无取消区且
+  `closeOnAction=false`（新增选项）、NoticeBar 跑马灯（2s/50px/s）与 `NoticeBarOnClose`、
+  NumberKeyboard 键区（0 占 2/3 + extra，退格/确认列 48/144）、ImageUploader 上传
+  遮罩文案、PasscodeInput 默认密码点/分隔线、SwipeAction 默认 Light 底色、Popover
+  默认浅色+阴影、ProgressCircle 0.35s 过渡、SpinLoading 0.8s 旋转 + 1.2s 呼吸、
+  Skeleton margin 折叠等效、List/CheckList/Form 文本与箭头细节；Cascader 弹层高度
+  裁切修复。
+- 复核修正：`DialogAlert` 现在真正只渲染确认按钮（`hideCancel` 生效）；`CenterPopup`
+  右上关闭图标可关闭弹层；`CheckList` 对勾作为行尾 extra 右对齐且始终预留 12px
+  左间距，禁用仅淡化内容子项；`Selector` 网格末行用占位补齐（列宽与固定列数一致）；
+  `Avatar` 修复默认圆角被零值覆盖成直角的问题（默认 4px）；`Button` 无边框样式高度
+  按 `border-width=0` 计算；示例 Popup/CenterPopup 补关闭图标与点遮罩关闭。
+
 ### 新增 / 修复（移动端 ant-mobile 控件补全）
 
 - **按 `docs/design/16-mobile.md` §6 清单补全移动端控件与真实交互**：

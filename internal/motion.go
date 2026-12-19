@@ -1,0 +1,76 @@
+package internal
+
+import (
+	"math"
+	"time"
+
+	"github.com/egoist/mygo/ui"
+)
+
+// cubicBezier 返回 CSS cubic-bezier(x1,y1,x2,y2) 缓动函数（输入输出 0..1）。
+func cubicBezier(x1, y1, x2, y2 float64) func(float32) float32 {
+	solveX := func(t float64) float64 {
+		lo, hi := 0.0, 1.0
+		s := t
+		for i := 0; i < 8; i++ {
+			u := 1 - s
+			x := 3*u*u*s*x1 + 3*u*s*s*x2 + s*s*s
+			dx := 3*u*u*x1 + 6*u*s*(x2-x1) + 3*s*s*(1-x2)
+			if math.Abs(x-t) < 1e-6 {
+				return s
+			}
+			if dx > 1e-6 {
+				ns := s - (x-t)/dx
+				if ns >= 0 && ns <= 1 {
+					s = ns
+					continue
+				}
+			}
+			if x < t {
+				lo = s
+			} else {
+				hi = s
+			}
+			s = (lo + hi) / 2
+		}
+		return s
+	}
+	return func(t float32) float32 {
+		if t <= 0 {
+			return 0
+		}
+		if t >= 1 {
+			return 1
+		}
+		s := solveX(float64(t))
+		u := 1 - s
+		y := 3*u*u*s*y1 + 3*u*s*s*y2 + s*s*s
+		return float32(y)
+	}
+}
+
+// antd 6.7.2 动效时长 / 曲线（theme/themes/seed.js + genCommonMapToken）：
+// motionDurationFast 0.1s / Mid 0.2s / Slow 0.3s；motionEaseInOut =
+// cubic-bezier(0.645,0.045,0.355,1)、EaseOut = cubic-bezier(0.215,0.61,0.355,1)、
+// EaseOutBack = cubic-bezier(0.12,0.4,0.29,1.46)、EaseOutQuint = cubic-bezier(0.23,1,0.32,1)、
+// EaseInOutCirc = cubic-bezier(0.78,0.14,0.15,0.86)；CSS 默认 ease 与 ease-in-out 也登记。
+var (
+	EaseCSS       = cubicBezier(0.25, 0.1, 0.25, 1)     // CSS "ease"
+	EaseInOutCSS  = cubicBezier(0.42, 0, 0.58, 1)       // CSS "ease-in-out"
+	EaseAntdInOut = cubicBezier(0.645, 0.045, 0.355, 1) // antd motionEaseInOut
+	EaseAntdOut   = cubicBezier(0.215, 0.61, 0.355, 1)  // antd motionEaseOut
+	EaseOutBack   = cubicBezier(0.12, 0.4, 0.29, 1.46)
+	EaseOutQuint  = cubicBezier(0.23, 1, 0.32, 1)
+	EaseInOutCirc = cubicBezier(0.78, 0.14, 0.15, 0.86)
+)
+
+// MotionFast / Mid / Slow 返回 antd 6 的 100 / 200 / 300ms 鲜入缓出动画。
+func MotionFast() ui.Animation {
+	return ui.Animation{Duration: 100 * time.Millisecond, Ease: EaseAntdInOut}
+}
+func MotionMid() ui.Animation {
+	return ui.Animation{Duration: 200 * time.Millisecond, Ease: EaseAntdInOut}
+}
+func MotionSlow() ui.Animation {
+	return ui.Animation{Duration: 300 * time.Millisecond, Ease: EaseAntdInOut}
+}

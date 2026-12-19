@@ -53,88 +53,234 @@ func Tabs(selected *ui.Signal[int], items []string, opts ...TabsOption) ui.Eleme
 		tok = fallbackToken
 	}
 	sp := tok.Spacing
-	font17 := tok.FontSize(9)
+	font17 := tok.FontSize9
 	const (
-		lineH  = float32(2) // active-line-height: 2px（组件基准）
+		lineH  = float32(2) // active-line-height: 2px
 		padX   = float32(12)
 		padTop = float32(8)
 		padBot = float32(10)
 	)
 
+	// antd-mobile Tabs 动效：墨条位置 / 宽度与横向自动滚动使用 react-spring
+	// （tension 300，clamp 由 MyGo 弹簧近似 + 位移逐帧绘制）；两侧 30px
+	// 渐变遮罩透明度随滚动淡入淡出。
+	inkSpring := ui.Animation{Spring: ui.SpringOptions{Mass: 1, Stiffness: 300, Damping: 26}}
+	maskSpring := ui.Animation{Spring: ui.SpringOptions{Mass: 1, Stiffness: 170, Damping: 26}}
+	lineX := ui.NewAnimated(0, inkSpring)
+	lineW := ui.NewAnimated(0, inkSpring)
+	scrollState := ui.NewScrollState()
+
+	disabledAt := func(i int) bool { return i >= 0 && i < len(cfg.disabled) && cfg.disabled[i] }
+	nextEnabled := func(from, dir int) int {
+		n := len(items)
+		for k := 1; k <= n; k++ {
+			i := (from + dir*k + n*2) % n
+			if !disabledAt(i) {
+				return i
+			}
+		}
+		return from
+	}
+
 	root := ui.Column().Style(s.AlignSelf(s.Stretch))
 	root.Children(func() {
-		ui.Dynamic(func() {
-			header := ui.Column().Style(
+		header := ui.Column().Style(
+			s.AlignSelf(s.Stretch),
+			s.Position(s.Relative),
+			s.BorderWidth(0, 0, 1, 0), s.BorderColor(tok.Border),
+		)
+		header.Children(func() {
+			// 页签行：横向排布、可横向滚动（overflow-x: scroll）。
+			row := ui.ScrollView().Style(
+				s.Direction(s.Horizontal),
+				s.Overflow(s.ScrollX),
+				s.Align(s.Center),
 				s.AlignSelf(s.Stretch),
-				s.BorderWidth(0, 0, 1, 0), s.BorderColor(tok.Border),
-			)
-			header.Children(func() {
-				// 页签行：MyGo 的 Row 超宽时由父容器裁剪（滚动页签随内容
-				// 自然出现横向滚动条；antd-mobile 的 overflow-x scroll 同义）。
-				row := ui.Row().Style(s.Align(s.Center), s.AlignSelf(s.Stretch))
-				row.Children(func() {
-					for i, label := range items {
-						idx := i
-						disabled := idx < len(cfg.disabled) && cfg.disabled[idx]
-						tab := ui.ButtonBase().Style(
-							s.Direction(s.Vertical),
-							s.Padding(padTop, padX, padBot, padX),
-							s.Background(s.Transparent),
-							s.Shrink(0),
-						)
-						tab.Style(s.Dynamic(func() s.Attr {
-							if selected.Get() == idx {
-								return s.TextColor(tok.Primary)
-							}
-							return s.TextColor(tok.Text)
-						}))
-						tab.Children(func() {
-							// 选中主色 / 未选正文色随信号刷新（Text 不继承
-							// 容器文字色，动态色放在 Text 自身的 Style 上）。
-							ui.Text(label).Style(
-								s.Dynamic(func() s.Attr {
-									if disabled {
-										return s.TextColor(tok.Weak)
-									}
-									if selected.Get() == idx {
-										return s.TextColor(tok.Primary)
-									}
-									return s.TextColor(tok.Text)
-								}),
-								s.FontSize(font17),
-								s.SingleLine(true),
-							)
-							// 指示条：选中项底部 2px 主色线。
-							ui.Dynamic(func() {
+			).TrackScroll(scrollState)
+			tabs := make([]ui.Element, len(items))
+			row.Children(func() {
+				for i, label := range items {
+					idx := i
+					disabled := disabledAt(idx)
+					tab := ui.ButtonBase().Style(
+						s.Position(s.Relative),
+						s.Padding(padTop, padX, padBot, padX),
+						s.Background(s.Transparent),
+						s.Shrink(0),
+						s.Align(s.Center),
+						s.Justify(s.Center),
+					)
+					tab.Children(func() {
+						ui.Text(label).Style(
+							s.Dynamic(func() s.Attr {
 								if selected.Get() == idx {
-									ui.Box().Style(
-										s.Height(lineH),
-										s.Radius(lineH),
-										s.Background(tok.Primary),
-										s.AlignSelf(s.Stretch),
-										s.MarginTop(sp),
-									)
+									return s.TextColor(tok.Primary)
 								}
-							})
+								return s.TextColor(tok.Text)
+							}),
+							s.FontSize(font17),
+							s.LineHeight(25.0/17.0),
+							s.SingleLine(true),
+						)
+					})
+					if disabled {
+						tab.Disabled(true).DimDisabled(false)
+						tab.Style(s.Opacity(0.5))
+					} else {
+						tab.OnClick(func() {
+							if selected.Get() == idx {
+								return
+							}
+							selected.Set(idx)
+							if cfg.onChange != nil {
+								cfg.onChange(idx)
+							}
 						})
-						if disabled {
-							tab.Disabled(true).DimDisabled(false)
-							tab.Style(s.Opacity(0.5))
-						} else {
-							tab.OnClick(func() {
-								selected.Set(idx)
+						// 键盘左右方向键切换页签（跳过禁用项，与 antd-mobile 一致）。
+						tab.OnKey(func(k ui.KeyEvent) bool {
+							if k.Mods != 0 || len(items) == 0 {
+								return false
+							}
+							var dir int
+							switch k.Key {
+							case ui.KeyLeft:
+								dir = -1
+							case ui.KeyRight:
+								dir = 1
+							default:
+								return false
+							}
+							cur := clampInt(selected.Peek(), 0, len(items)-1)
+							nxt := nextEnabled(cur, dir)
+							if nxt != cur {
+								selected.Set(nxt)
 								if cfg.onChange != nil {
-									cfg.onChange(idx)
+									cfg.onChange(nxt)
 								}
-							})
-						}
+								if nxt < len(tabs) {
+									tabs[nxt].Focus()
+								}
+							}
+							return true
+						})
 					}
-				})
+					tabs[idx] = tab
+				}
 			})
-			if cfg.contentPadding {
-				ui.Box().Style(s.Height(sp * 3))
-			}
+
+			// 两侧滚动渐变遮罩（30px，透明度随滚动弹簧淡入淡出）。
+			leftMask := ui.Box().Style(
+				s.Position(s.Absolute), s.Left(0), s.Top(0), s.Bottom(0),
+				s.Width(dip30),
+				ui.LiveOpacity(ui.AnimateTo(func() float32 {
+					if scrollState.X() > 0.5 {
+						return 1
+					}
+					return 0
+				}, maskSpring)),
+			).PassThrough(true)
+			leftMask.Draw(func(p *ui.Painter, r ui.Rect) {
+				p.FillGradient(r, ui.LinearGradient{
+					From: tok.Background, To: tok.Background.Alpha(0), Angle: 90,
+				}, 0)
+			})
+			rightMask := ui.Box().Style(
+				s.Position(s.Absolute), s.Right(0), s.Top(0), s.Bottom(0),
+				s.Width(dip30),
+				ui.LiveOpacity(ui.AnimateTo(func() float32 {
+					if scrollState.X() < scrollState.MaxX()-0.5 {
+						return 1
+					}
+					return 0
+				}, maskSpring)),
+			).PassThrough(true)
+			rightMask.Draw(func(p *ui.Painter, r ui.Rect) {
+				p.FillGradient(r, ui.LinearGradient{
+					From: tok.Background, To: tok.Background.Alpha(0), Angle: 270,
+				}, 0)
+			})
+
+			// 单个墨条：跨页签滑动（antd-mobile tabs 的 active line 平滑位移）。
+			ink := ui.Box().Style(
+				s.Position(s.Absolute), s.Left(0), s.Right(0), s.Top(0), s.Bottom(0),
+			).PassThrough(true)
+			ink.Draw(func(p *ui.Painter, r ui.Rect) {
+				if len(items) == 0 {
+					return
+				}
+				x := r.X + lineX.Peek() - scrollState.X()
+				w := lineW.Peek()
+				if w <= 0 || x+w < r.X || x > r.X+r.W {
+					return
+				}
+				y := r.Y + r.H - 1 - lineH // 压在 1px 底边之上
+				p.Fill(ui.Rect{X: x, Y: y, W: w, H: lineH}, tok.Primary, 1)
+			})
+
+			// 测量同步：尺寸 / 选中变化时更新墨条（首次直接到位）并滚动居中。
+			inited := false
+			ui.Effect(func() {
+				_ = selected.Get()
+				if len(items) == 0 || len(tabs) != len(items) {
+					return
+				}
+				widths := make([]float32, len(tabs))
+				total := float32(0)
+				for i := range tabs {
+					w := tabs[i].Size().Get().Width
+					if w > 0 {
+						widths[i] = w
+					}
+					total += widths[i]
+				}
+				if total <= 0 {
+					return
+				}
+				idx := clampInt(selected.Get(), 0, len(items)-1)
+				start := float32(0)
+				for i := 0; i < idx; i++ {
+					start += widths[i]
+				}
+				tx := start + padX
+				tw := widths[idx] - 2*padX
+				if tw < 0 {
+					tw = 0
+				}
+				if !inited {
+					inited = true
+					lineX.Jump(tx)
+					lineW.Jump(tw)
+				} else {
+					lineX.Set(tx)
+					lineW.Set(tw)
+				}
+				viewW := row.Size().Get().Width
+				if viewW > 0 {
+					maxScroll := total - viewW
+					if maxScroll < 0 {
+						maxScroll = 0
+					}
+					target := start + widths[idx]/2 - viewW/2
+					if target < 0 {
+						target = 0
+					}
+					if target > maxScroll {
+						target = maxScroll
+					}
+					scrollState.ScrollTo(target, 0, inkSpring)
+				}
+			})
+			ui.Effect(func() {
+				lineX.Get()
+				lineW.Get()
+				_ = scrollState.X()
+				ink.Repaint()
+			})
+			_ = sp
 		})
+		if cfg.contentPadding {
+			ui.Box().Style(s.Height(sp * 3))
+		}
 	})
 	return root
 }
@@ -170,50 +316,135 @@ func CapsuleTabs(selected *ui.Signal[int], items []string, opts ...CapsuleTabsOp
 	if tok == nil {
 		tok = fallbackToken
 	}
-	sp := tok.Spacing
+	scrollState := ui.NewScrollState()
+	scrollSpring := ui.Animation{Spring: ui.SpringOptions{Mass: 1, Stiffness: 300, Damping: 26}}
+	maskSpring := ui.Animation{Spring: ui.SpringOptions{Mass: 1, Stiffness: 170, Damping: 26}}
 
-	root := ui.Row().Style(
-		s.Gap(sp),
-		s.Background(tok.FillContent),
-		s.Radius(tok.RadiusS),
-		s.Padding(sp*0.5),
-		s.AlignSelf(s.Start),
-		s.Shrink(1),
-	)
+	root := ui.Column().Style(s.AlignSelf(s.Stretch))
 	root.Children(func() {
-		for i, label := range items {
-			idx := i
-			btn := ui.ButtonBase().Style(
-				s.Padding(sp*1.5, sp*3),
-				s.Radius(tok.RadiusS),
-				s.Shrink(0),
-			)
-			// 选中底色随信号刷新；文字色在 Text 上随信号（Text 不继承容器文字色）。
-			btn.Style(s.Dynamic(func() s.Attr {
-				if selected.Get() == idx {
-					return s.Background(tok.Background)
+		header := ui.Box().Style(
+			s.AlignSelf(s.Stretch),
+			s.Position(s.Relative),
+			s.Padding(dip12, dip6),
+			s.BorderWidth(0, 0, 1, 0), s.BorderColor(tok.Border),
+		)
+		header.Children(func() {
+			list := ui.ScrollView().Style(
+				s.Direction(s.Horizontal),
+				s.Overflow(s.ScrollX),
+				s.Align(s.Center),
+				s.AlignSelf(s.Stretch),
+			).TrackScroll(scrollState)
+			wraps := make([]ui.Element, len(items))
+			list.Children(func() {
+				for i, label := range items {
+					idx := i
+					wrap := ui.Box().Style(
+						s.Grow(1), s.Shrink(0),
+						s.Padding(0, dip6),
+						s.Align(s.Center),
+					)
+					wrap.Children(func() {
+						btn := ui.ButtonBase().Style(
+							s.Padding(dip8, dip20),
+							s.Radius(dip20),
+							s.Align(s.Center),
+							s.Justify(s.Center),
+							s.Shrink(0),
+							s.Dynamic(func() s.Attr {
+								if selected.Get() == idx {
+									return s.Background(tok.Primary)
+								}
+								return s.Background(tok.FillContent)
+							}),
+						)
+						btn.Children(func() {
+							ui.Text(label).Style(
+								s.FontSize(tok.FontSize7),
+								s.SingleLine(true),
+								s.Dynamic(func() s.Attr {
+									if selected.Get() == idx {
+										return s.TextColor(tok.TextLightSolid)
+									}
+									return s.TextColor(tok.Text)
+								}),
+							)
+						})
+						btn.OnClick(func() {
+							if selected.Get() == idx {
+								return
+							}
+							selected.Set(idx)
+							if cfg.onChange != nil {
+								cfg.onChange(idx)
+							}
+						})
+					})
+					wraps[idx] = wrap
 				}
-				return s.Background(s.Transparent)
-			}))
-			btn.Children(func() {
-				ui.Text(label).Style(
-					s.Dynamic(func() s.Attr {
-						if selected.Get() == idx {
-							return s.TextColor(tok.Text)
-						}
-						return s.TextColor(tok.TextSecondary)
-					}),
-					s.FontSize(tok.FontSizeMain),
-					s.SingleLine(true),
-				)
 			})
-			btn.OnClick(func() {
-				selected.Set(idx)
-				if cfg.onChange != nil {
-					cfg.onChange(idx)
+			// 滚动边缘渐变（antd-mobile CapsuleTabs 使用 ScrollMask）。
+			leftMask := ui.Box().Style(
+				s.Position(s.Absolute), s.Left(0), s.Top(0), s.Bottom(0), s.Width(dip30),
+				ui.LiveOpacity(ui.AnimateTo(func() float32 {
+					if scrollState.X() > 0.5 {
+						return 1
+					}
+					return 0
+				}, maskSpring)),
+			).PassThrough(true)
+			leftMask.Draw(func(p *ui.Painter, r ui.Rect) {
+				p.FillGradient(r, ui.LinearGradient{From: tok.Background, To: tok.Background.Alpha(0), Angle: 90}, 0)
+			})
+			rightMask := ui.Box().Style(
+				s.Position(s.Absolute), s.Right(0), s.Top(0), s.Bottom(0), s.Width(dip30),
+				ui.LiveOpacity(ui.AnimateTo(func() float32 {
+					if scrollState.X() < scrollState.MaxX()-0.5 {
+						return 1
+					}
+					return 0
+				}, maskSpring)),
+			).PassThrough(true)
+			rightMask.Draw(func(p *ui.Painter, r ui.Rect) {
+				p.FillGradient(r, ui.LinearGradient{From: tok.Background, To: tok.Background.Alpha(0), Angle: 270}, 0)
+			})
+			// 选中项滚动到中间（antd-mobile useTabListScroll 动画）。
+			ui.Effect(func() {
+				idx := clampInt(selected.Get(), 0, len(wraps)-1)
+				if len(wraps) == 0 {
+					return
 				}
+				total := float32(0)
+				start := float32(0)
+				for i := range wraps {
+					w := wraps[i].Size().Get().Width
+					if i < idx {
+						start += w
+					}
+					total += w
+				}
+				if total <= 0 {
+					return
+				}
+				viewW := list.Size().Get().Width
+				if viewW <= 0 {
+					return
+				}
+				activeW := wraps[idx].Size().Get().Width
+				maxScroll := total + 12 - viewW
+				if maxScroll < 0 {
+					maxScroll = 0
+				}
+				target := start - 6 + activeW/2 - viewW/2
+				if target < 0 {
+					target = 0
+				}
+				if target > maxScroll {
+					target = maxScroll
+				}
+				scrollState.ScrollTo(target, 0, scrollSpring)
 			})
-		}
+		})
 	})
 	return root
 }

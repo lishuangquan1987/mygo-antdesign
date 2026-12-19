@@ -1,10 +1,10 @@
 package antmobile
 
 import (
+	"time"
+
 	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
-
-	"github.com/lishuangquan1987/mygo-antdesign/v2/internal"
 )
 
 // InfiniteScroll / FloatingBubble / Dropdown（antd-mobile v5.43.0 M3，
@@ -57,7 +57,7 @@ func InfiniteScrollFailed(failed *ui.Signal[bool]) InfiniteScrollOption {
 }
 
 // InfiniteScroll 列表尾部加载指示器（放进滚动列表末尾；经 InView 观察自身
-// 进入视口触发 OnLoad，底部预留 60 DIP 提前量）：
+// 进入视口触发 OnLoad，底部预留 250 DIP（antd-mobile threshold 默认值）提前量）：
 //
 //	loading := ui.NewSignal(false)
 //	antmobile.InfiniteScroll(
@@ -76,7 +76,6 @@ func InfiniteScroll(opts ...InfiniteScrollOption) ui.Element {
 	if tok == nil {
 		tok = fallbackToken
 	}
-	sp := tok.Spacing
 	more := func() bool {
 		if cfg.hasMoreS != nil {
 			return cfg.hasMoreS.Get()
@@ -87,12 +86,10 @@ func InfiniteScroll(opts ...InfiniteScrollOption) ui.Element {
 		return true
 	}
 	row := ui.Row().Style(
-		s.Padding(sp*4),
+		s.Padding(dip18),
 		s.Align(s.Center),
 		s.Justify(s.Center),
-		s.Gap(sp*1.5),
 		s.AlignSelf(s.Stretch),
-		s.MinHeight(sp*10),
 	)
 	if cfg.onLoad != nil {
 		inView := row.InView(ui.InViewOptions{Margin: s.Edges{Bottom: infiniteScrollMargin}})
@@ -125,10 +122,11 @@ func InfiniteScroll(opts ...InfiniteScrollOption) ui.Element {
 				ui.Text(loc().InfFailed).Style(
 					s.TextColor(tok.Weak),
 					s.FontSize(tok.FontSizeMain),
+					s.MarginEnd(8),
 				)
 				retry := ui.ButtonBase().Style(
 					s.Background(s.Transparent),
-					s.Padding(sp*0.5, sp*2),
+					s.Padding(0),
 					s.Shrink(0),
 				)
 				retry.Children(func() {
@@ -148,29 +146,34 @@ func InfiniteScroll(opts ...InfiniteScrollOption) ui.Element {
 			case !hasMore:
 				ui.Text(loc().InfNoMore).Style(
 					s.TextColor(tok.Weak),
-					s.FontSize(internal.FontText(tok2Theme(tok), 0.9)),
+					s.FontSize(tok.FontSizeMain),
 				)
 			default:
-				ui.Spinner().Style(s.Width(sp*3.5), s.Height(sp*3.5), s.TextColor(tok.Primary))
 				ui.Text(loc().InfLoading).Style(
 					s.TextColor(tok.Weak),
-					s.FontSize(internal.FontText(tok2Theme(tok), 0.9)),
+					s.FontSize(tok.FontSizeMain),
 				)
+				DotLoading()
 			}
 		})
 	})
 	return row
 }
 
-// infiniteScrollMargin 触底触发提前量（DIP；距视口底部进入即触发）。
-const infiniteScrollMargin = float32(60)
+// infiniteScrollMargin 触底触发提前量（antd-mobile threshold 默认 250px）。
+const infiniteScrollMargin = float32(250)
 
 // FloatingBubbleOption 定制悬浮气泡。
 type FloatingBubbleOption func(*bubbleConfig)
 
 type bubbleConfig struct {
-	icon    func()
-	onClick func()
+	icon           func()
+	onClick        func()
+	axis           string // "y"（默认）/ "xy" / "x"
+	magnetic       string // ""（默认不吸附）/ "x" / "y"
+	offsetX        float32
+	offsetY        float32
+	onOffsetChange func(x, y float32)
 }
 
 // FloatingBubbleIcon 覆盖气泡图标（默认 主色底 + 白色 Plus 图标）。
@@ -181,19 +184,47 @@ func FloatingBubbleOnClick(fn func()) FloatingBubbleOption {
 	return func(c *bubbleConfig) { c.onClick = fn }
 }
 
+// FloatingBubbleAxis 可拖拽方向（antd-mobile axis）：默认 "y" 仅纵向，
+// "xy" 可任意拖动；"x" 仅横向。
+func FloatingBubbleAxis(axis string) FloatingBubbleOption {
+	return func(c *bubbleConfig) { c.axis = axis }
+}
+
+// FloatingBubbleMagnetic 松手磁吸方向（antd-mobile magnetic）：空串不吸附
+// （默认），"x" 吸附左右边界，"y" 吸附上下边界。
+func FloatingBubbleMagnetic(axis string) FloatingBubbleOption {
+	return func(c *bubbleConfig) { c.magnetic = axis }
+}
+
+// FloatingBubbleOffset 初始偏移（相对布局位置；antd-mobile defaultOffset）。
+func FloatingBubbleOffset(x, y float32) FloatingBubbleOption {
+	return func(c *bubbleConfig) { c.offsetX, c.offsetY = x, y }
+}
+
+// FloatingBubbleOnOffsetChange 偏移变化回调（拖动 / 磁吸后）。
+func FloatingBubbleOnOffsetChange(fn func(x, y float32)) FloatingBubbleOption {
+	return func(c *bubbleConfig) { c.onOffsetChange = fn }
+}
+
 // bubbleSize 悬浮气泡直径（antd-mobile 组件基准 48px）。
 const bubbleSize = float32(48)
 
-// FloatingBubble 可拖拽悬浮气泡按钮（按住拖动，松手吸附到窗口左右边缘，
-// 垂直位置保持；视觉偏移不参与布局，调用方按绝对坐标摆放初始位置）：
+// FloatingBubble 可拖拽悬浮气泡按钮（antd-mobile FloatingBubble）：默认仅
+// 纵向拖动、限制在窗口边界内；antd-mobile 的 useSpring（tension 170 /
+// friction 26）在松手吸附时平滑过渡，拖动中 opacity 0.8（150ms 过渡）；
+// FloatingBubbleAxis("xy") 可任意拖动，FloatingBubbleMagnetic("x"/"y") 松手
+// 磁吸到对应边界。
 //
 //	antmobile.FloatingBubble(antmobile.FloatingBubbleOnClick(func() {}))
 func FloatingBubble(opts ...FloatingBubbleOption) ui.Element {
-	cfg := bubbleConfig{}
+	cfg := bubbleConfig{axis: "y"}
 	for _, o := range opts {
 		if o != nil {
 			o(&cfg)
 		}
+	}
+	if cfg.axis == "" {
+		cfg.axis = "y"
 	}
 	c := ui.Current()
 	tok := tokenOf(c)
@@ -203,10 +234,19 @@ func FloatingBubble(opts ...FloatingBubbleOption) ui.Element {
 	sp := tok.Spacing
 	sizeReader := c.Size()
 
-	offX := ui.NewSignal(float32(0))
-	offY := ui.NewSignal(float32(0))
-	dragging := ui.NewSignal(false)
-	var startWin, startOff ui.Point
+	// antd-mobile useSpring 默认物理参数（tension 170 / friction 26 / mass 1）。
+	spring := ui.Animation{Spring: ui.SpringOptions{Mass: 1, Stiffness: 170, Damping: 26}}
+	offX := ui.NewAnimated(cfg.offsetX, spring)
+	offY := ui.NewAnimated(cfg.offsetY, spring)
+	opacity := ui.NewAnimated(1, ui.Animation{Duration: 150 * time.Millisecond, Ease: easeCSS})
+	var (
+		pressing bool
+		moved    bool
+		startWin ui.Point
+		startOff ui.Point
+		minOff   ui.Point
+		maxOff   ui.Point
+	)
 	el := ui.ButtonBase().Style(
 		s.Width(bubbleSize), s.Height(bubbleSize),
 		s.Radius(bubbleSize),
@@ -214,45 +254,97 @@ func FloatingBubble(opts ...FloatingBubbleOption) ui.Element {
 		s.Align(s.Center),
 		s.Justify(s.Center),
 		s.Shrink(0),
-		s.Shadow(s.BoxShadow{Y: 2, Blur: 8, Spread: 0, Color: s.RGB(0, 0, 0).Alpha(0.15)}),
+		ui.LivePose(ui.AnimatedPose{X: offX, Y: offY}),
+		ui.LiveOpacity(opacity),
 	)
-	el.Style(s.Dynamic(func() s.Attr {
-		return s.Of(s.X(offX.Get()), s.Y(offY.Get()))
-	}))
 	el.OnPointer(func(ev ui.PointerEvent) {
 		switch ev.Kind {
 		case ui.PointerPress:
 			if ev.Button != 0 {
 				return
 			}
+			pressing, moved = true, false
 			startWin = ev.Window
 			startOff = ui.Point{X: offX.Peek(), Y: offY.Peek()}
-			dragging.Set(true)
+			win := sizeReader.Get()
+			// 边界：气泡视觉矩形限制在窗口内（antd-mobile boundary + edge-distance 0）。
+			b := el.Bounds()
+			baseX, baseY := b.X-startOff.X, b.Y-startOff.Y
+			minOff = ui.Point{X: -baseX, Y: -baseY}
+			maxOff = ui.Point{X: win.Width - (baseX + b.W), Y: win.Height - (baseY + b.H)}
+			if minOff.X > maxOff.X {
+				minOff.X, maxOff.X = 0, 0
+			}
+			if minOff.Y > maxOff.Y {
+				minOff.Y, maxOff.Y = 0, 0
+			}
+			opacity.Set(0.8)
 		case ui.PointerMove:
-			if !dragging.Peek() {
+			if !pressing {
 				return
 			}
-			offX.Set(startOff.X + ev.Window.X - startWin.X)
-			offY.Set(startOff.Y + ev.Window.Y - startWin.Y)
+			dx, dy := ev.Window.X-startWin.X, ev.Window.Y-startWin.Y
+			if !moved && (dx != 0 || dy != 0) {
+				moved = true
+			}
+			nx, ny := startOff.X, startOff.Y
+			if cfg.axis == "xy" || cfg.axis == "x" {
+				nx = startOff.X + dx
+			}
+			if cfg.axis == "xy" || cfg.axis == "y" {
+				ny = startOff.Y + dy
+			}
+			if nx < minOff.X {
+				nx = minOff.X
+			}
+			if nx > maxOff.X {
+				nx = maxOff.X
+			}
+			if ny < minOff.Y {
+				ny = minOff.Y
+			}
+			if ny > maxOff.Y {
+				ny = maxOff.Y
+			}
+			offX.Jump(nx)
+			offY.Jump(ny)
 		case ui.PointerRelease, ui.PointerCancel:
-			if !dragging.Peek() {
+			if !pressing {
 				return
 			}
-			dragging.Set(false)
+			pressing = false
+			opacity.Set(1)
 			if ev.Kind != ui.PointerRelease {
 				return
 			}
-			// 磁吸：按当前视觉矩形吸附到左 / 右边缘（留 8 DIP 边距）。
+			x, y := offX.Peek(), offY.Peek()
+			win := sizeReader.Get()
 			b := el.Bounds()
-			win := sizeReader.Get().Width
-			const margin = float32(8)
-			if b.X+b.W/2 < win/2 {
-				offX.Set(offX.Peek() - (b.X - margin))
-			} else {
-				offX.Set(offX.Peek() + (win - margin - (b.X + b.W)))
+			// 磁吸：antd-mobile magnetic 仅在松手时把气泡贴到对应边界。
+			if cfg.magnetic == "x" {
+				centerX := b.X + b.W/2
+				if centerX < win.Width/2 {
+					x = minOff.X
+				} else {
+					x = maxOff.X
+				}
+			}
+			if cfg.magnetic == "y" {
+				centerY := b.Y + b.H/2
+				if centerY < win.Height/2 {
+					y = minOff.Y
+				} else {
+					y = maxOff.Y
+				}
+			}
+			offX.Set(x)
+			offY.Set(y)
+			if cfg.onOffsetChange != nil {
+				cfg.onOffsetChange(x, y)
 			}
 		}
 	})
+	_ = moved
 	el.Children(func() {
 		if cfg.icon != nil {
 			cfg.icon()
@@ -312,7 +404,11 @@ func Dropdown(open *ui.Signal[bool], anchor func(), opts ...DropdownOption) ui.E
 		// 弹出面板：锚下方绝对定位（应用可用 PopupPositionOf 自定义复杂场景）。
 		ui.Show(open, func() {
 			ui.Overlay(func() {
-				Mask(MaskOnClick(func() { open.Set(false) }))
+				mask := Mask(MaskOnClick(func() { open.Set(false) }))
+				mask.Style(
+					ui.Animate(&ui.Transition{Animation: maskSpring, Opacity: true}),
+					s.Enter(s.Opacity(0)), s.Exit(s.Opacity(0)),
+				)
 				panel := ui.Column().Style(
 					s.Position(s.Absolute), s.Top(sp*8), s.Left(sp*2),
 					s.MinWidth(120),
@@ -320,6 +416,9 @@ func Dropdown(open *ui.Signal[bool], anchor func(), opts ...DropdownOption) ui.E
 					s.Radius(tok.RadiusM),
 					s.Shadow(s.BoxShadow{Y: 6, Blur: 16, Spread: 0, Color: s.RGB(0, 0, 0).Alpha(0.15)}),
 					s.Shrink(0),
+					ui.Animate(&ui.Transition{Animation: popupSlideSpring, Pose: true}),
+					s.Enter(s.Pose(s.Transform{YPercent: -100})),
+					s.Exit(s.Pose(s.Transform{YPercent: -100})),
 				)
 				panel.Children(func() {
 					for i, label := range cfg.options {

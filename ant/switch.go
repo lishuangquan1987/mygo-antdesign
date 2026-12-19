@@ -1,6 +1,8 @@
 package ant
 
 import (
+	"time"
+
 	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 
@@ -35,6 +37,8 @@ func switchControl(on *ui.Signal[bool], cfg *controlConfig) ui.Element {
 	inkOff := internal.TextQuaternary(t) // antd 关闭态 = colorTextQuaternary
 	track := ui.ButtonBase().Style(
 		s.MinWidth(minW), s.AlignSelf(s.Start), s.Height(h),
+		// antd 6 Switch：底色 / 滑块位移 / 阴影 200ms ease-in-out 过渡。
+		ui.Animate(&ui.Transition{Animation: ui.Animation{Duration: 200 * time.Millisecond, Ease: internal.EaseInOutCSS}, Colors: true, Position: true, Shadow: true}),
 		s.Padding(0, t.Space(0.5)), s.Radius(h/2), s.Align(s.Center), s.Gap(t.Space(2)),
 		s.Justify(func() s.Alignment {
 			if on.Get() {

@@ -11,40 +11,55 @@ import (
 // Calendar / CalendarRange / CalendarPicker / CalendarPickerView
 // （antd-mobile v5.43.0 Experimental，docs/design/16 §6.8）。
 //
-// Experimental — 对齐 antd-mobile v5.43.0 实验性接口，后续可能随上游调整。
-// 月视图自建：周日起始的 7 列网格、顶部月份切换、min/max 可选范围与
-// 单日（Calendar）/ 区间（CalendarRange）两种选择模式；CalendarPicker
-// 为居中弹层形态（弹层关闭由选择回调驱动）。
+// 两套月视图均按 antd-mobile 源码与样式精确实现：
+//   - Calendar / CalendarRange：calendar.css（顶部年月切换、星期行 45px、
+//     6×7 网格含相邻月灰字、格高 48、选中整格主色、开始/结束 4px 圆角）；
+//   - CalendarPickerView / Range：calendar-picker-view.css（顶部标题 12px
+//     内边距 + 45px 星期行 + 64vh 滚动月列表、吸顶月标题 8×20 灰底、格高
+//     55、区间内浅主色 rgba(primary,.1)、两端主色 + 4px 圆角、顶部「今日 /
+//     开始 / 结束 / 开始/结束」9px 标签）；
+//   - CalendarPicker / Range：底部弹层（圆角 8、关闭按钮、确认页脚）。
 
 // 月视图尺寸（组件基准）。
 const (
-	calendarCellDIP = 36 // 日期格（及上下月按钮）边长
-	calendarWeekRow = 24 // 周标题行高
+	calendarCellDIP        = float32(48) // 旧 Calendar 日期格高
+	calendarWeekMarkDIP    = float32(45) // 星期标题行高
+	calendarPickerCellDIP  = float32(55) // CalendarPickerView 日期格高
+	calendarPickerBodyRate = float32(0.64)
+	calendarPickerMinRate  = float32(0.8)
+)
+
+// 月切换箭头（取自 antd-mobile calendar/arrow-left(-double).js 的 SVG 路径）。
+const (
+	calendarArrowLeftSVG   = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 44 44"><g transform="translate(12,4)" fill="currentColor" fill-rule="nonzero"><path d="M19.4833058,2.71985611 L3.53051139,17.0699744 C3.0173831,17.5315665 2.97522952,18.3220903 3.43630803,18.8357433 L3.43630796,18.8357432 C3.46601289,18.8688164 3.49745845,18.9002801 3.53051133,18.9300007 L19.4833057,33.2801611 C20.1234001,33.8559077 20.1759552,34.8420707 19.6007967,35.4827774 C19.0256382,36.1235263 18.0404824,36.1761351 17.400388,35.6003885 L1.44759367,21.2502703 L1.4475933,21.25027 C1.33208743,21.1463692 1.22220259,21.036372 1.11840792,20.920748 C-0.49302969,19.1256817 -0.345639536,16.3628317 1.4475933,14.7497465 L17.4003877,0.399628282 C18.0404821,-0.176160428 19.0256378,-0.123509422 19.6007963,0.517239417 C20.1759548,1.1579461 20.1233997,2.14410915 19.4833053,2.7198557 L19.4833058,2.71985611 Z"/></g></svg>`
+	calendarArrowDoubleSVG = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 44 44"><g transform="translate(7,4)" fill="currentColor" fill-rule="nonzero"><path d="M19.4833058,2.71985611 L3.53051139,17.0699744 C3.0173831,17.5315665 2.97522952,18.3220903 3.43630803,18.8357433 L3.43630796,18.8357432 C3.46601289,18.8688164 3.49745845,18.9002801 3.53051133,18.9300007 L19.4833057,33.2801611 C20.1234001,33.8559077 20.1759552,34.8420707 19.6007967,35.4827774 C19.0256382,36.1235263 18.0404824,36.1761351 17.400388,35.6003885 L1.44759367,21.2502703 L1.4475933,21.25027 C1.33208743,21.1463692 1.22220259,21.036372 1.11840792,20.920748 C-0.49302969,19.1256817 -0.345639536,16.3628317 1.4475933,14.7497465 L17.4003877,0.399628282 C18.0404821,-0.176160428 19.0256378,-0.123509422 19.6007963,0.517239417 C20.1759548,1.1579461 20.1233997,2.14410915 19.4833053,2.7198557 L19.4833058,2.71985611 Z"/><path d="M19.5305114,17.0699744 C19.0173831,17.5315665 18.9752295,18.3220903 19.436308,18.8357433 C19.4660129,18.8688164 19.4974585,18.9002801 19.5305113,18.9300007 L29.4833057,27.2801611 C30.1234001,27.8559077 30.1759552,28.8420707 29.6007967,29.4827774 C29.0256382,30.1235263 28.0404824,30.1761351 27.400388,29.6003885 L17.4475937,21.2502703 C17.3320874,21.1463692 17.2222026,21.036372 17.1184079,20.920748 C15.5069703,19.1256817 15.6543605,16.3628317 17.4475933,14.7497465 L27.4003877,6.39962828 C28.0404821,5.82383957 29.0256378,5.87649058 29.6007963,6.51723942 C30.1759548,7.1579461 30.1233997,8.14410915 29.4833053,8.7198557 L19.5305114,17.0699744 Z"/></g></svg>`
 )
 
 // CalendarOption 定制日历。
 type CalendarOption func(*calendarConfig)
 
 type calendarConfig struct {
-	onChoose func(day time.Time)
-	onRange  func(start, end time.Time)
-	title    string
-	minDate  time.Time
-	maxDate  time.Time
+	onChoose   func(day time.Time)
+	onRange    func(start, end time.Time)
+	title      string
+	minDate    time.Time
+	maxDate    time.Time
+	allowClear bool
 }
 
-// CalendarOnChoose 选择日期回调（单日模式）。
+// CalendarOnChoose 单日选择回调（Calendar 即时回调；CalendarPicker 在
+// 点击确认时回调，清空时传零值 time.Time{}）。
 func CalendarOnChoose(fn func(day time.Time)) CalendarOption {
 	return func(c *calendarConfig) { c.onChoose = fn }
 }
 
-// CalendarOnRange 区间选择完成回调（区间模式第二次点击后触发，
-// 已按先后排序并按天归零）。
+// CalendarOnRange 区间选择完成回调（区间模式第二次点击后触发，已按先后
+// 排序并按天归零；清空时回调两个零值）。
 func CalendarOnRange(fn func(start, end time.Time)) CalendarOption {
 	return func(c *calendarConfig) { c.onRange = fn }
 }
 
-// CalendarTitle 弹层标题。
+// CalendarTitle 弹层 / CalendarPickerView 顶部标题。
 func CalendarTitle(text string) CalendarOption { return func(c *calendarConfig) { c.title = text } }
 
 // CalendarMinDate 可选最小日期（含当天；零值不限制）。
@@ -57,8 +72,13 @@ func CalendarMaxDate(d time.Time) CalendarOption {
 	return func(c *calendarConfig) { c.maxDate = d }
 }
 
+// CalendarAllowClear 再次点击已选日期是否清空（默认开，与 antd-mobile 一致）。
+func CalendarAllowClear(b bool) CalendarOption {
+	return func(c *calendarConfig) { c.allowClear = b }
+}
+
 func parseCalendarOptions(opts []CalendarOption) calendarConfig {
-	cfg := calendarConfig{}
+	cfg := calendarConfig{allowClear: true}
 	for _, o := range opts {
 		if o != nil {
 			o(&cfg)
@@ -67,7 +87,87 @@ func parseCalendarOptions(opts []CalendarOption) calendarConfig {
 	return cfg
 }
 
-// Calendar 独立月视图（单日选择；值为 time.Time 信号）：
+// calendarSelector 封装单日 / 区间选择的点击状态机（两种月视图共用）。
+type calendarSelector struct {
+	start, end *ui.Signal[time.Time] // end == nil 为单日模式
+	cfg        *calendarConfig
+	picking    bool
+	lastStart  time.Time
+}
+
+func (sc *calendarSelector) single() bool { return sc.end == nil }
+
+// click 处理点击某天（d 已按天归零）。
+func (sc *calendarSelector) click(d time.Time) {
+	if sc.single() {
+		cur := dateOnlyOf(sc.start.Peek())
+		if sc.cfg.allowClear && !cur.IsZero() && cur.Equal(d) {
+			sc.start.Set(time.Time{})
+			if sc.cfg.onChoose != nil {
+				sc.cfg.onChoose(time.Time{})
+			}
+			return
+		}
+		sc.start.Set(d)
+		if sc.cfg.onChoose != nil {
+			sc.cfg.onChoose(d)
+		}
+		return
+	}
+	start, end := dateOnlyOf(sc.start.Peek()), dateOnlyOf(sc.end.Peek())
+	// 外部改写起点时放弃进行中的选择。
+	if sc.picking && !start.Equal(sc.lastStart) {
+		sc.picking = false
+	}
+	hasRange := !start.IsZero() && !end.IsZero()
+	if sc.cfg.allowClear && hasRange && start.Equal(end) && start.Equal(d) {
+		sc.picking = false
+		sc.start.Set(time.Time{})
+		sc.end.Set(time.Time{})
+		if sc.cfg.onRange != nil {
+			sc.cfg.onRange(time.Time{}, time.Time{})
+		}
+		return
+	}
+	if !hasRange || !sc.picking {
+		sc.picking = true
+		sc.lastStart = d
+		sc.start.Set(d)
+		sc.end.Set(d)
+		return
+	}
+	a, b := start, d
+	if b.Before(a) {
+		a, b = b, a
+	}
+	sc.picking = false
+	sc.start.Set(a)
+	sc.end.Set(b)
+	if sc.cfg.onRange != nil {
+		sc.cfg.onRange(a, b)
+	}
+}
+
+// monthDisabled 报告日期是否在 min/max 之外（按天比较）。
+func monthDisabled(d, minD, maxD time.Time) bool {
+	if !minD.IsZero() && d.Before(minD) {
+		return true
+	}
+	if !maxD.IsZero() && d.After(maxD) {
+		return true
+	}
+	return false
+}
+
+func calendarWeekdays() []string {
+	wd := loc().CalendarWeekdays
+	if len(wd) < 7 {
+		wd = DefaultLocale().CalendarWeekdays
+	}
+	return wd
+}
+
+// Calendar 独立月视图（单日选择；值由 time.Time 信号绑定）：
 //
 //	day := ui.NewSignal(time.Now())
 //	antmobile.Calendar(day,
@@ -77,17 +177,11 @@ func Calendar(day *ui.Signal[time.Time], opts ...CalendarOption) ui.Element {
 		panic("antmobile.Calendar: day signal must not be nil")
 	}
 	cfg := parseCalendarOptions(opts)
-	return calendarView(day, nil, cfg)
+	return legacyCalendar(day, nil, cfg)
 }
 
-// CalendarRange 区间月视图（起止各一个 time.Time 信号）：
-// 第一次点击设定起点（暂停在单日高亮，不触发回调），第二次点击设定
-// 终点并按先后排序后触发 CalendarOnRange；完成后再点击则开启新一轮
-// 选择。初始信号可传入已有区间（相同时视为未完成的新选择起点）。
-//
-//	start, end := ui.NewSignal(time.Now()), ui.NewSignal(time.Now())
-//	antmobile.CalendarRange(start, end,
-//	    antmobile.CalendarOnRange(func(s, e time.Time) { /* 完整区间 */ }))
+// CalendarRange 区间月视图（起止各一个 time.Time 信号）：两次点击成区间，
+// 完成后再次点击开启新一轮选择（与 antd-mobile Calendar range 一致）。
 func CalendarRange(start, end *ui.Signal[time.Time], opts ...CalendarOption) ui.Element {
 	if start == nil {
 		panic("antmobile.CalendarRange: start signal must not be nil")
@@ -96,17 +190,18 @@ func CalendarRange(start, end *ui.Signal[time.Time], opts ...CalendarOption) ui.
 		panic("antmobile.CalendarRange: end signal must not be nil")
 	}
 	cfg := parseCalendarOptions(opts)
-	return calendarView(start, end, cfg)
+	return legacyCalendar(start, end, cfg)
 }
 
-// calendarView 月视图主体；end 非 nil 时进入区间选择模式。
-func calendarView(day, end *ui.Signal[time.Time], cfg calendarConfig) ui.Element {
+// legacyCalendar 实现 antd-mobile Calendar（calendar.css）：6×7 网格含
+// 相邻月日期（灰字、可点切换月份），顶部上一年 / 上月 / 标题 / 下月 / 下一年。
+func legacyCalendar(day, end *ui.Signal[time.Time], cfg calendarConfig) ui.Element {
 	c := ui.Current()
 	tok := tokenOf(c)
 	if tok == nil {
 		tok = fallbackToken
 	}
-	sp := tok.Spacing
+	sel := &calendarSelector{start: day, end: end, cfg: &cfg}
 	l := loc()
 
 	seed := day.Peek()
@@ -117,7 +212,6 @@ func calendarView(day, end *ui.Signal[time.Time], cfg calendarConfig) ui.Element
 		seed = time.Now()
 	}
 	cursor := ui.NewSignal(monthStartOf(seed))
-	// 外部把值改到其它月份时，视图跟随（翻月浏览本身不写值，不受影响）。
 	ui.Watch(day.Get, func(v, _ time.Time) {
 		if v.IsZero() {
 			return
@@ -126,61 +220,14 @@ func calendarView(day, end *ui.Signal[time.Time], cfg calendarConfig) ui.Element
 			cursor.Set(ms)
 		}
 	})
-
 	minD, maxD := dateOnlyOf(cfg.minDate), dateOnlyOf(cfg.maxDate)
-	disabled := func(d time.Time) bool {
-		if !minD.IsZero() && d.Before(minD) {
-			return true
-		}
-		if !maxD.IsZero() && d.After(maxD) {
-			return true
-		}
-		return false
-	}
+	today := dateOnlyOf(time.Now())
 
-	// 区间选择进行中状态（首次点起点 → 第二次点终点；闭包只在点击回调中读写）。
-	picking := false
-	var lastStart time.Time
-	pick := func(d time.Time) {
-		if end == nil {
-			day.Set(d)
-			if cfg.onChoose != nil {
-				cfg.onChoose(d)
-			}
-			return
-		}
-		// 起点被外部改写时放弃进行中的选择，按新一轮处理。
-		if picking && !dateOnlyOf(day.Peek()).Equal(lastStart) {
-			picking = false
-		}
-		if !picking {
-			picking = true
-			lastStart = d
-			day.Set(d)
-			end.Set(d)
-			return
-		}
-		st, en := dateOnlyOf(day.Peek()), d
-		if en.Before(st) {
-			st, en = en, st
-		}
-		picking = false
-		day.Set(st)
-		end.Set(en)
-		if cfg.onRange != nil {
-			cfg.onRange(st, en)
-		}
-	}
-
-	card := ui.Column().Style(
-		s.Background(tok.Background),
-		s.Radius(tok.RadiusM),
+	root := ui.Column().Style(
 		s.AlignSelf(s.Stretch),
-		s.Padding(sp*2),
-		s.Gap(sp),
-		s.Shrink(1),
+		s.Background(tok.Background),
 	)
-	card.Children(func() {
+	root.Children(func() {
 		ui.Dynamic(func() {
 			cur := cursor.Get()
 			start := dateOnlyOf(day.Get())
@@ -188,146 +235,167 @@ func calendarView(day, end *ui.Signal[time.Time], cfg calendarConfig) ui.Element
 			if end != nil {
 				endD = dateOnlyOf(end.Get())
 			}
+			year, month := cur.Year(), cur.Month()
 
-			// 头部：上月 / 月标题 / 下月。
-			monthFmt := l.CalendarMonthFormat
-			if monthFmt == "" {
-				monthFmt = DefaultLocale().CalendarMonthFormat
-			}
+			// 头部：padding-top 4；按钮 padding 4px 8px，箭头高 22。
 			header := ui.Row().Style(
 				s.AlignSelf(s.Stretch),
 				s.Align(s.Center),
 				s.Justify(s.SpaceBetween),
+				s.PaddingTop(4),
 			)
-			header.Children(func() {
-				prev := ui.ButtonBase().Style(
-					s.Width(calendarCellDIP), s.Height(calendarCellDIP),
-					s.Background(s.Transparent), s.Radius(tok.RadiusS),
-					s.Align(s.Center), s.Justify(s.Center),
-					s.Pressed(s.Background(tok.Box)),
+			arrowBtn := func(label, svg string, rotate bool, onClick func()) {
+				btn := ui.ButtonBase().Style(
+					s.Background(s.Transparent),
+					s.Padding(dip4, dip8),
+					s.Shrink(0),
 				)
-				prev.Label(l.CalendarPrevMonth)
-				prev.Children(func() {
-					Icon(IconLeftOutline, IconColor(tok.Text), IconSizeDIP(tok.FontSize(8)))
+				btn.Label(label)
+				btn.Children(func() {
+					icon := Icon(svg, IconSizeDIP(22), IconColor(tok.Primary))
+					if rotate {
+						icon.Style(s.Rotate(180))
+					}
 				})
-				prev.OnClick(func() {
+				btn.OnClick(onClick)
+			}
+			header.Children(func() {
+				arrowBtn(l.CalendarPrevYear, calendarArrowDoubleSVG, false, func() {
+					cursor.Set(cursor.Peek().AddDate(-1, 0, 0))
+				})
+				arrowBtn(l.CalendarPrevMonth, calendarArrowLeftSVG, false, func() {
 					cursor.Set(cursor.Peek().AddDate(0, -1, 0))
 				})
-				ui.Text(cur.Format(monthFmt)).Style(
-					s.TextColor(tok.Text),
-					s.FontSize(tok.FontSize(10)),
-					s.FontWeight(600),
-				)
-				next := ui.ButtonBase().Style(
-					s.Width(calendarCellDIP), s.Height(calendarCellDIP),
-					s.Background(s.Transparent), s.Radius(tok.RadiusS),
+				monthFmt := l.CalendarMonthFormat
+				if monthFmt == "" {
+					monthFmt = DefaultLocale().CalendarMonthFormat
+				}
+				titleBox := ui.Box().Style(
+					s.Grow(1), s.Shrink(1),
 					s.Align(s.Center), s.Justify(s.Center),
-					s.Pressed(s.Background(tok.Box)),
 				)
-				next.Label(l.CalendarNextMonth)
-				next.Children(func() {
-					Icon(IconRightOutline, IconColor(tok.Text), IconSizeDIP(tok.FontSize(8)))
+				titleBox.Children(func() {
+					ui.Text(cur.Format(monthFmt)).Style(
+						s.TextColor(tok.Text),
+						s.FontSize(tok.FontSize(10)),
+					)
 				})
-				next.OnClick(func() {
+				arrowBtn(l.CalendarNextMonth, calendarArrowLeftSVG, true, func() {
 					cursor.Set(cursor.Peek().AddDate(0, 1, 0))
+				})
+				arrowBtn(l.CalendarNextYear, calendarArrowDoubleSVG, true, func() {
+					cursor.Set(cursor.Peek().AddDate(1, 0, 0))
 				})
 			})
 
-			// 周标题（周日起始）。
-			weekdays := l.CalendarWeekdays
-			if len(weekdays) < 7 {
-				weekdays = DefaultLocale().CalendarWeekdays
-			}
-			week := ui.Row().Style(s.AlignSelf(s.Stretch))
-			week.Children(func() {
+			// 星期行：高 45、底部 1px 线、字号 15、左右 8。
+			weekdays := calendarWeekdays()
+			mark := ui.Row().Style(
+				s.AlignSelf(s.Stretch),
+				s.Height(calendarWeekMarkDIP),
+				s.Padding(0, dip8),
+				s.BorderWidth(0, 0, 1, 0),
+				s.BorderColor(tok.Border),
+				s.Align(s.Center),
+			)
+			mark.Children(func() {
 				for i := 0; i < 7; i++ {
-					label := weekdays[i]
-					cell := ui.Box().Style(
-						s.Grow(1), s.Height(calendarWeekRow),
-						s.Align(s.Center), s.Justify(s.Center),
-					)
+					cell := ui.Box().Style(s.Grow(1), s.Shrink(1), s.Align(s.Center), s.Justify(s.Center))
 					cell.Children(func() {
-						ui.Text(label).Style(
-							s.TextColor(tok.Weak),
-							s.FontSize(tok.FontSize(8)),
+						ui.Text(weekdays[i]).Style(
+							s.TextColor(tok.Text),
+							s.FontSize(tok.FontSize(7)),
 						)
 					})
 				}
 			})
 
-			// 日期网格：只渲染本月日期，前后补位留空（保持 7 列对齐）。
-			year, month := cur.Year(), cur.Month()
-			firstWeekday := int(time.Date(year, month, 1, 0, 0, 0, 0, cur.Location()).Weekday())
-			days := time.Date(year, month+1, 0, 0, 0, 0, 0, cur.Location()).Day()
-			rows := (firstWeekday + days + 6) / 7
-			grid := ui.Column().Style(s.AlignSelf(s.Stretch))
-			grid.Children(func() {
-				for w := 0; w < rows; w++ {
+			// 日期网格：固定 6 行（42 格），含相邻月日期。
+			first := time.Date(year, month, 1, 0, 0, 0, 0, cur.Location())
+			offset := int(first.Weekday()) // antd 用 dayjs isoWeekday：周日 = 7
+			if offset == 0 {
+				offset = 7
+			}
+			gridStart := first.AddDate(0, 0, -offset)
+			cells := ui.Column().Style(s.AlignSelf(s.Stretch), s.Padding(dip8, dip8, dip4))
+			cells.Children(func() {
+				for w := 0; w < 6; w++ {
 					line := ui.Row().Style(s.AlignSelf(s.Stretch))
 					line.Children(func() {
 						for col := 0; col < 7; col++ {
-							idx := w*7 + col - firstWeekday
-							cell := ui.Box().Style(
-								s.Grow(1), s.Height(calendarCellDIP),
-								s.Align(s.Center), s.Justify(s.Center),
-							)
-							if idx < 0 || idx >= days {
-								continue
+							d := gridStart.AddDate(0, 0, w*7+col)
+							inMonth := d.Month() == month && d.Year() == year
+							disabledDay := monthDisabled(d, minD, maxD)
+							isBegin := inMonth && !start.IsZero() && d.Equal(start)
+							isEnd := inMonth && !endD.IsZero() && d.Equal(endD)
+							isSelect := false
+							if sel.single() {
+								isSelect = isBegin || isEnd
+							} else if inMonth && !start.IsZero() && !endD.IsZero() {
+								isSelect = isBegin || isEnd || (d.After(start) && d.Before(endD))
 							}
-							d := time.Date(year, month, idx+1, 0, 0, 0, 0, cur.Location())
-							isStart := d.Equal(start) && !start.IsZero()
-							isEnd := !endD.IsZero() && d.Equal(endD)
-							inRange := end != nil && !start.IsZero() && !endD.IsZero() &&
-								!endD.Equal(start) && d.After(start) && d.Before(endD)
+							cell := ui.Box().Style(
+								s.Grow(1), s.Shrink(1),
+								s.Height(calendarCellDIP),
+								s.MarginBottom(4),
+								s.Padding(dip2),
+								s.AlignSelf(s.Stretch),
+							)
+							textColor := tok.Text
+							if !inMonth || disabledDay {
+								textColor = tok.Light
+							}
+							if inMonth && d.Equal(today) && !isSelect {
+								textColor = tok.Primary
+							}
+							if isSelect {
+								textColor = tok.TextLightSolid
+								cell.Style(s.Background(tok.Primary))
+								if isBegin && !isEnd {
+									cell.Style(s.Radius(dip4, 0, 0, dip4))
+								} else if isEnd && !isBegin {
+									cell.Style(s.Radius(0, dip4, dip4, 0))
+								} else if isBegin && isEnd {
+									cell.Style(s.Radius(dip4))
+								}
+							}
 							cell.Children(func() {
-								btn := ui.ButtonBase().Style(
-									s.Width(calendarCellDIP), s.Height(calendarCellDIP),
-									s.Radius(calendarCellDIP/2),
-									s.Background(s.Transparent),
-									s.Align(s.Center), s.Justify(s.Center),
+								col := ui.Column().Style(
+									s.Width(s.Fill), s.Height(s.Fill),
+									s.Align(s.Center),
+									s.Justify(s.End),
 								)
-								color := tok.Text
-								switch {
-								case isStart || isEnd:
-									btn.Style(
-										s.Background(tok.Primary),
-										s.Pressed(s.Background(tok.Primary)),
-									)
-									color = tok.TextLightSolid
-								case inRange:
-									btn.Style(
-										s.Background(tok.Primary.Alpha(0.12)),
-										s.Pressed(s.Background(tok.Primary.Alpha(0.2))),
-									)
-									color = tok.Primary
-								default:
-									btn.Style(s.Pressed(s.Background(tok.Box)))
-								}
-								disabledDay := disabled(d)
-								if disabledDay {
-									btn.Style(s.Opacity(0.4))
-								}
-								btn.Children(func() {
+								col.Children(func() {
 									ui.Text(strconv.Itoa(d.Day())).Style(
-										s.TextColor(color),
-										s.FontSize(tok.FontSizeMain),
+										s.TextColor(textColor),
+										s.FontSize(tok.FontSize(10)),
 									)
+									// 底部 12px 预留行（antd renderLabel 空）。
+									ui.Box().Style(s.Height(dip12))
 								})
-								if !disabledDay {
-									dd := d
-									btn.OnClick(func() { pick(dd) })
-								}
 							})
+							if !disabledDay {
+								dd := d
+								inM := inMonth
+								cell.OnClick(func() {
+									if !inM {
+										cursor.Set(monthStartOf(dd))
+									}
+									sel.click(dateOnlyOf(dd))
+								})
+							}
 						}
 					})
 				}
 			})
 		})
 	})
-	return card
+	return root
 }
 
-// CalendarPickerView 内嵌月视图（值由 time.Time 信号绑定）：
+// CalendarPickerView 内嵌月列表（antd-mobile CalendarPickerView：顶部标题
+// + 星期行 + 64vh 滚动月列表，默认从当月到未来 6 个月，含吸顶月标题与
+// 「今日 / 开始 / 结束」标签）：
 //
 //	day := ui.NewSignal(time.Now())
 //	antmobile.CalendarPickerView(day)
@@ -335,10 +403,353 @@ func CalendarPickerView(day *ui.Signal[time.Time], opts ...CalendarOption) ui.El
 	if day == nil {
 		panic("antmobile.CalendarPickerView: day signal must not be nil")
 	}
-	return Calendar(day, opts...)
+	cfg := parseCalendarOptions(opts)
+	return pickerCalendarView(day, nil, cfg)
 }
 
-// CalendarPicker 日历选择弹层（open 由 bool 信号绑定；选择即关闭）：
+// CalendarPickerViewRange 区间版 CalendarPickerView（起止两个信号）。
+func CalendarPickerViewRange(start, end *ui.Signal[time.Time], opts ...CalendarOption) ui.Element {
+	if start == nil {
+		panic("antmobile.CalendarPickerViewRange: start signal must not be nil")
+	}
+	if end == nil {
+		panic("antmobile.CalendarPickerViewRange: end signal must not be nil")
+	}
+	cfg := parseCalendarOptions(opts)
+	return pickerCalendarView(start, end, cfg)
+}
+
+// pickerCalendarView 实现 antd-mobile CalendarPickerView：可滚动月列表。
+func pickerCalendarView(start, end *ui.Signal[time.Time], cfg calendarConfig) ui.Element {
+	c := ui.Current()
+	tok := tokenOf(c)
+	if tok == nil {
+		tok = fallbackToken
+	}
+	l := loc()
+	sel := &calendarSelector{start: start, end: end, cfg: &cfg}
+	minD, maxD := dateOnlyOf(cfg.minDate), dateOnlyOf(cfg.maxDate)
+	today := dateOnlyOf(time.Now())
+	title := cfg.title
+	if title == "" {
+		title = l.CalendarTitle
+	}
+	sizeH := c.Size().Peek().Height
+	if sizeH <= 0 {
+		sizeH = 640
+	}
+	bodyH := sizeH * calendarPickerBodyRate
+
+	root := ui.Column().Style(
+		s.AlignSelf(s.Stretch),
+		s.Width(s.Fill),
+		s.Background(tok.Background),
+	)
+	root.Children(func() {
+		// 顶部标题：padding 12、底部 1px、字号 18 居中。
+		header := ui.Row().Style(
+			s.AlignSelf(s.Stretch),
+			s.Padding(dip12, dip12),
+			s.BorderWidth(0, 0, 1, 0),
+			s.BorderColor(tok.Border),
+			s.Align(s.Center),
+			s.Justify(s.Center),
+		)
+		header.Children(func() {
+			ui.Text(title).Style(
+				s.TextColor(tok.Text),
+				s.FontSize(tok.FontSize(10)),
+				s.TextAlign(s.Center),
+			)
+		})
+		// 星期行：高 45、字号 14（--adm-font-size-6）、左右 8、底部 1px。
+		weekdays := calendarWeekdays()
+		mark := ui.Row().Style(
+			s.AlignSelf(s.Stretch),
+			s.Height(calendarWeekMarkDIP),
+			s.Padding(0, dip8),
+			s.BorderWidth(0, 0, 1, 0),
+			s.BorderColor(tok.Border),
+			s.Align(s.Center),
+		)
+		mark.Children(func() {
+			for i := 0; i < 7; i++ {
+				cell := ui.Box().Style(s.Grow(1), s.Shrink(1), s.Align(s.Center), s.Justify(s.Center))
+				cell.Children(func() {
+					ui.Text(weekdays[i]).Style(
+						s.TextColor(tok.Text),
+						s.FontSize(tok.FontSize(6)),
+					)
+				})
+			}
+		})
+		// 滚动月列表：高 64vh。
+		scroll := ui.ScrollView().Style(
+			s.Width(s.Fill),
+			s.Height(bodyH),
+			s.AlignSelf(s.Stretch),
+		)
+		scroll.Children(func() {
+			ui.Dynamic(func() {
+				sVal := dateOnlyOf(start.Get())
+				var eVal time.Time
+				if end != nil {
+					eVal = dateOnlyOf(end.Get())
+				}
+				nowMonth := monthStartOf(time.Now())
+				minM := nowMonth
+				if !sVal.IsZero() && monthStartOf(sVal).Before(minM) {
+					minM = monthStartOf(sVal)
+				}
+				if !eVal.IsZero() && monthStartOf(eVal).Before(minM) {
+					minM = monthStartOf(eVal)
+				}
+				maxM := nowMonth.AddDate(0, 6, 0)
+				if !sVal.IsZero() && monthStartOf(sVal).After(maxM) {
+					maxM = monthStartOf(sVal)
+				}
+				if !eVal.IsZero() && monthStartOf(eVal).After(maxM) {
+					maxM = monthStartOf(eVal)
+				}
+				monthFmt := l.CalendarMonthFormat
+				if monthFmt == "" {
+					monthFmt = DefaultLocale().CalendarMonthFormat
+				}
+				for m := minM; !m.After(maxM); m = m.AddDate(0, 1, 0) {
+					cursor := m
+					block := ui.Column().Style(s.AlignSelf(s.Stretch))
+					block.Children(func() {
+						// 吸顶月标题：灰底 box、padding 8×20、字号 18 居中。
+						mt := ui.Row().Style(
+							s.Position(s.Sticky),
+							s.Top(0),
+							s.Background(tok.Box),
+							s.Padding(dip8, dip20),
+							s.AlignSelf(s.Stretch),
+							s.Align(s.Center),
+							s.Justify(s.Center),
+						)
+						mt.Children(func() {
+							ui.Text(cursor.Format(monthFmt)).Style(
+								s.TextColor(tok.Text),
+								s.FontSize(tok.FontSize(10)),
+								s.TextAlign(s.Center),
+							)
+						})
+						// 日期网格：4×8 内边距、格宽 1/7、高 55、下边距 4、内边距 2。
+						grid := ui.Column().Style(s.AlignSelf(s.Stretch), s.Padding(dip4, dip8))
+						grid.Children(func() {
+							year, month := cursor.Year(), cursor.Month()
+							first := time.Date(year, month, 1, 0, 0, 0, 0, cursor.Location())
+							offset := int(first.Weekday())
+							days := time.Date(year, month+1, 0, 0, 0, 0, 0, cursor.Location()).Day()
+							rows := (offset + days + 6) / 7
+							line := func(w int) {
+								row := ui.Row().Style(s.AlignSelf(s.Stretch))
+								row.Children(func() {
+									for col := 0; col < 7; col++ {
+										idx := w*7 + col - offset
+										if idx < 0 || idx >= days {
+											ui.Box().Style(
+												s.Grow(1), s.Shrink(1),
+												s.Height(calendarPickerCellDIP),
+												s.MarginBottom(4),
+											)
+											continue
+										}
+										d := time.Date(year, month, idx+1, 0, 0, 0, 0, cursor.Location())
+										disabledDay := monthDisabled(d, minD, maxD)
+										isBegin := !sVal.IsZero() && d.Equal(sVal)
+										isEnd := !eVal.IsZero() && d.Equal(eVal)
+										isSelect := false
+										if sel.single() {
+											isSelect = isBegin || isEnd
+										} else if !sVal.IsZero() && !eVal.IsZero() {
+											isSelect = isBegin || isEnd || (d.After(sVal) && d.Before(eVal))
+										}
+										cell := ui.Box().Style(
+											s.Grow(1), s.Shrink(1),
+											s.Height(calendarPickerCellDIP),
+											s.MarginBottom(4),
+											s.Padding(dip2),
+											s.AlignSelf(s.Stretch),
+										)
+										// 选中底色与圆角（calendar-picker-view.css）。
+										if isBegin || isEnd {
+											cell.Style(s.Background(tok.Primary))
+											if isBegin && !isEnd {
+												cell.Style(s.Radius(dip4, 0, 0, dip4))
+											} else if isEnd && !isBegin {
+												cell.Style(s.Radius(0, dip4, dip4, 0))
+											} else {
+												cell.Style(s.Radius(dip4))
+											}
+										} else if isSelect {
+											cell.Style(s.Background(tok.Primary.Alpha(0.1)))
+										}
+										dateColor := tok.Text
+										if disabledDay {
+											dateColor = tok.Light
+										} else if isSelect {
+											if isBegin || isEnd {
+												dateColor = tok.TextLightSolid
+											}
+										} else if d.Equal(today) {
+											dateColor = tok.Primary
+										}
+										// 顶部标签：开始 / 结束 / 开始/结束 / 今日。
+										topLabel := ""
+										if !sel.single() {
+											switch {
+											case isBegin && isEnd:
+												topLabel = l.CalendarStartAndEnd
+											case isBegin:
+												topLabel = l.CalendarStart
+											case isEnd:
+												topLabel = l.CalendarEnd
+											}
+										}
+										if topLabel == "" && d.Equal(today) && !isSelect {
+											topLabel = l.CalendarToday
+										}
+										topColor := tok.Weak
+										if isSelect {
+											topColor = tok.TextLightSolid
+										} else if disabledDay {
+											topColor = tok.Light
+										}
+										cell.Children(func() {
+											colB := ui.Column().Style(
+												s.Width(s.Fill), s.Height(s.Fill),
+												s.Align(s.Center),
+												s.Justify(s.Center),
+											)
+											colB.Children(func() {
+												top := ui.Box().Style(
+													s.Height(dip14), s.Align(s.Center), s.Justify(s.Center),
+													s.AlignSelf(s.Stretch),
+												)
+												top.Children(func() {
+													ui.Text(topLabel).Style(
+														s.TextColor(topColor),
+														s.FontSize(tok.FontSize(1)),
+													)
+												})
+												dt := ui.Row().Style(
+													s.Height(dip22),
+													s.Align(s.Center), s.Justify(s.Center),
+													s.AlignSelf(s.Stretch),
+												)
+												dt.Children(func() {
+													ui.Text(strconv.Itoa(d.Day())).Style(
+														s.TextColor(dateColor),
+														s.FontSize(tok.FontSize(8)),
+														s.LineHeight(22.0/16.0),
+													)
+												})
+												// 底部 14px 预留行（renderBottom 默认空）。
+												ui.Box().Style(s.Height(dip14))
+											})
+										})
+										if !disabledDay {
+											dd := d
+											cell.OnClick(func() {
+												sel.click(dateOnlyOf(dd))
+											})
+										}
+									}
+								})
+							}
+							for w := 0; w < rows; w++ {
+								line(w)
+							}
+						})
+					})
+				}
+			})
+		})
+	})
+	return root
+}
+
+// CalendarPickerTitle / footer 共用：底部弹层内容（CalendarPickerView + 分隔线 + 确认按钮）。
+func calendarPickerSheet(open *ui.Signal[bool], start, end *ui.Signal[time.Time], cfg calendarConfig) ui.Element {
+	c := ui.Current()
+	tok := tokenOf(c)
+	if tok == nil {
+		tok = fallbackToken
+	}
+	sizeH := c.Size().Peek().Height
+	if sizeH <= 0 {
+		sizeH = 640
+	}
+	sheet := ui.Column().Style(
+		s.Width(s.Fill),
+		s.AlignSelf(s.Stretch),
+		s.Background(tok.Background),
+		s.Radius(tok.RadiusM, tok.RadiusM, 0, 0),
+		s.MinHeight(sizeH*calendarPickerMinRate),
+	)
+	sheet.Children(func() {
+		if end == nil {
+			CalendarPickerView(start, withCalendarOptions(cfg)...)
+		} else {
+			CalendarPickerViewRange(start, end, withCalendarOptions(cfg)...)
+		}
+		// 分隔线（divider 在页脚顶部 margin-top 0）。
+		ui.Box().Style(
+			s.Height(1),
+			s.AlignSelf(s.Stretch),
+			s.MarginBottom(16),
+			s.Background(tok.Border),
+		)
+		footer := ui.Box().Style(
+			s.AlignSelf(s.Stretch),
+			s.Padding(0, dip20, dip16, dip20),
+		)
+		footer.Children(func() {
+			Button(loc().CalendarConfirm,
+				ButtonColor(ColorPrimary),
+				ButtonBlock(),
+				ButtonOnClick(func() {
+					if end == nil {
+						if cfg.onChoose != nil {
+							cfg.onChoose(dateOnlyOf(start.Peek()))
+						}
+					} else if cfg.onRange != nil {
+						cfg.onRange(dateOnlyOf(start.Peek()), dateOnlyOf(end.Peek()))
+					}
+					open.Set(false)
+				}),
+			)
+		})
+	})
+	return sheet
+}
+
+// withCalendarOptions 把配置转回日历选项（CalendarPickerView 使用）。
+func withCalendarOptions(cfg calendarConfig) []CalendarOption {
+	out := []CalendarOption{
+		CalendarAllowClear(cfg.allowClear),
+		CalendarOnChoose(cfg.onChoose),
+	}
+	if cfg.onRange != nil {
+		out = append(out, CalendarOnRange(cfg.onRange))
+	}
+	if cfg.title != "" {
+		out = append(out, CalendarTitle(cfg.title))
+	}
+	if !cfg.minDate.IsZero() {
+		out = append(out, CalendarMinDate(cfg.minDate))
+	}
+	if !cfg.maxDate.IsZero() {
+		out = append(out, CalendarMaxDate(cfg.maxDate))
+	}
+	return out
+}
+
+// CalendarPicker 日历选择弹层（open 由 bool 信号绑定；底部圆角弹层 +
+// 关闭按钮 + 确认页脚；点击确认时触发 CalendarOnChoose 并关闭）：
 //
 //	open := ui.NewSignal(false)
 //	day := ui.NewSignal(time.Now())
@@ -351,59 +762,23 @@ func CalendarPicker(open *ui.Signal[bool], day *ui.Signal[time.Time], opts ...Ca
 		panic("antmobile.CalendarPicker: day signal must not be nil")
 	}
 	cfg := parseCalendarOptions(opts)
-	onChoose := cfg.onChoose
-	cfg.onChoose = func(t time.Time) {
-		open.Set(false)
-		if onChoose != nil {
-			onChoose(t)
-		}
-	}
-	c := ui.Current()
-	tok := tokenOf(c)
-	if tok == nil {
-		tok = fallbackToken
-	}
-	title := cfg.title
 	return Popup(open, func() {
-		if title == "" {
-			CalendarPickerView(day, withCalendar(cfg)...)
-			return
-		}
-		col := ui.Column().Style(
-			s.Background(tok.Background),
-			s.Radius(tok.RadiusM),
-			s.AlignSelf(s.Stretch),
-			s.Shrink(1),
-		)
-		col.Children(func() {
-			ui.Text(title).Style(
-				s.TextColor(tok.Text),
-				s.FontSize(tok.FontSize(10)),
-				s.FontWeight(600),
-				s.Padding(tok.Spacing*3),
-				s.AlignSelf(s.Center),
-			)
-			CalendarPickerView(day, withCalendar(cfg)...)
-		})
-	}, PopupPositionOf(PopupCenter))
+		calendarPickerSheet(open, day, nil, cfg)
+	}, PopupPositionOf(PopupBottom), PopupShowCloseIcon(true), popupTopRadius(8))
 }
 
-// withCalendar 把 cfg 转为 CalendarPickerView 的选项切片。
-func withCalendar(cfg calendarConfig) []CalendarOption {
-	var out []CalendarOption
-	if cfg.onChoose != nil {
-		out = append(out, CalendarOnChoose(cfg.onChoose))
+// CalendarPickerRange 区间版日历选择弹层（底部弹层 + 确认页脚）。
+func CalendarPickerRange(open *ui.Signal[bool], start, end *ui.Signal[time.Time], opts ...CalendarOption) ui.Element {
+	if open == nil {
+		panic("antmobile.CalendarPickerRange: open signal must not be nil")
 	}
-	if cfg.onRange != nil {
-		out = append(out, CalendarOnRange(cfg.onRange))
+	if start == nil || end == nil {
+		panic("antmobile.CalendarPickerRange: start and end signals must not be nil")
 	}
-	if !cfg.minDate.IsZero() {
-		out = append(out, CalendarMinDate(cfg.minDate))
-	}
-	if !cfg.maxDate.IsZero() {
-		out = append(out, CalendarMaxDate(cfg.maxDate))
-	}
-	return out
+	cfg := parseCalendarOptions(opts)
+	return Popup(open, func() {
+		calendarPickerSheet(open, start, end, cfg)
+	}, PopupPositionOf(PopupBottom), PopupShowCloseIcon(true), popupTopRadius(8))
 }
 
 // monthStartOf 返回 t 所在月份的 1 日零点（保留时区）。

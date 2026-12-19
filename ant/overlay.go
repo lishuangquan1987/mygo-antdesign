@@ -69,6 +69,10 @@ func Tooltip(text string, anchor func(), opts ...TooltipOption) ui.Element {
 			style.Padding(t.Space(1.5), t.Space(2)),
 			style.Radius(t.Radius),
 			style.Background(bg),
+			// antd Tooltip 入场：zoom-big-fast 100ms scale(0.8)→1 + 淡入。
+			ui.Animate(&ui.Transition{Animation: internal.MotionFast(), Pose: true, Opacity: true}),
+			style.Enter(style.Opacity(0), style.Pose(style.Transform{Scale: 0.8})),
+			style.Exit(style.Opacity(0), style.Pose(style.Transform{Scale: 0.8})),
 		}
 		if cfg.maxWidth > 0 {
 			attrs = append(attrs, style.MaxWidth(cfg.maxWidth))

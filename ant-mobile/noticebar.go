@@ -16,6 +16,10 @@ import (
 // 图标。wrap 模式（NoticeBarScroll 以外的多行形态）按 8px 上下内边距 /
 // 22px 行高。点击关闭按钮隐藏整条并触发回调。
 
+// marqueeSpeedPxPerMs 跑马灯线速 50px/s（notice-bar.css 滚动动画的节拍，
+// antd-mobile 用 content 滚动速度折算），单位 px/ms。
+const marqueeSpeedPxPerMs = float64(0.05)
+
 // NoticeBarOption 定制公告栏。
 type NoticeBarOption func(*noticeBarConfig)
 
@@ -125,6 +129,9 @@ func NoticeBar(content string, opts ...NoticeBarOption) ui.Element {
 							ui.LivePose(ui.AnimatedPose{X: slide}),
 						)
 					})
+					// started 是闭包布尔：建树时一次性决定是否滚动（尺寸就绪 +
+					// 超宽即启动），之后不做运行时跟随——与 antd-mobile 在
+					// mount 时决定的行为一致，不是遗漏。
 					started := false
 					ui.Effect(func() {
 						tw := txt.Size().Get().Width
@@ -134,6 +141,7 @@ func NoticeBar(content string, opts ...NoticeBarOption) ui.Element {
 						}
 						started = true
 						if ui.Untrack(c.Preferences).ReduceMotion {
+							// 减弱动态：内容超出时保持单行裁切，不滚动。
 							return
 						}
 						var timer func()
@@ -154,7 +162,7 @@ func NoticeBar(content string, opts ...NoticeBarOption) ui.Element {
 								if fromRight {
 									dist = float64(bw + tw)
 								}
-								dur := time.Duration(dist / 0.05 * float64(time.Millisecond)) // 50px/s
+								dur := time.Duration(dist / marqueeSpeedPxPerMs * float64(time.Millisecond))
 								slide.Animate(-tw, ui.Animation{Duration: dur, Ease: ui.Linear})
 								cycle(true, dur)
 							})

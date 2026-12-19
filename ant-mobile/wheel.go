@@ -2,7 +2,6 @@ package antmobile
 
 import (
 	"math"
-	"time"
 
 	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
@@ -65,12 +64,6 @@ func pickerWheelWith(value *ui.Signal[int], items []string, height s.Attr) ui.El
 	moved := false
 	var startWinY, startY, rawPos float32
 	var lastY, lastT, velocity float64
-	sampleAt := func(ev ui.PointerEvent) float64 {
-		if ev.Time > 0 {
-			return ev.Time
-		}
-		return float64(time.Now().UnixNano()) / 1e6
-	}
 	minY := -pickerWheelItemDIP/2 - float32(maxInt(n-1, 0))*pickerWheelItemDIP
 	maxY := -pickerWheelItemDIP / 2
 	rubber := func(pos float32) float32 {
@@ -116,7 +109,10 @@ func pickerWheelWith(value *ui.Signal[int], items []string, height s.Attr) ui.El
 			startY = y.Peek()
 			rawPos = startY
 			lastY = float64(startY)
-			lastT = sampleAt(ev)
+			// ev.Time 是平台单调时钟毫秒（PointerCancel / 平台未提供时为 0）；
+			// 不与真实时钟混用。Time 为 0 时 lastT 保持 0，速度采样被跳过，
+			// 松手落点退化为纯位置取整（与无速度时行为一致）。
+			lastT = ev.Time
 			velocity = 0
 		case ui.PointerMove:
 			if !dragging {
@@ -127,18 +123,21 @@ func pickerWheelWith(value *ui.Signal[int], items []string, height s.Attr) ui.El
 			if dy > 3 || dy < -3 {
 				moved = true
 			}
-			t := sampleAt(ev)
-			if dt := t - lastT; dt > 0 {
-				v := (float64(rawPos) - lastY) / dt
-				// 限制极端瞬时速度（真实滑动 1~3 px/ms）。
-				if v > 4 {
-					v = 4
-				} else if v < -4 {
-					v = -4
+			// 速度采样只在事件带单调时间戳时进行：dt <= 0（同帧批处理事件
+			// 或平台未提供 Time）跳过本次采样，保留上次速度，不捏造时间戳。
+			if ev.Time > 0 {
+				if dt := ev.Time - lastT; dt > 0 {
+					v := (float64(rawPos) - lastY) / dt
+					// 限制极端瞬时速度（真实滑动 1~3 px/ms）。
+					if v > 4 {
+						v = 4
+					} else if v < -4 {
+						v = -4
+					}
+					velocity = v
+					lastY = float64(rawPos)
+					lastT = ev.Time
 				}
-				velocity = v
-				lastY = float64(rawPos)
-				lastT = t
 			}
 			y.Jump(rubber(rawPos))
 		case ui.PointerRelease:

@@ -61,9 +61,27 @@ func ToastDuration(d time.Duration) ToastOption {
 	return func(c *toastConfig) { c.duration, c.durationSet = d, true }
 }
 
+// toastTypeEncode / toastTypeDecode 把位置与图标类型打包进 MyGo
+// ui.Toast.Type 字符串传递（"position|kind"）：MyGo 的 Toast 只有一个自由
+// 字符串字段，视口渲染时需要同时拿到两者。编码格式只在本包内成对使用，
+// 改动时两处必须同步。
+func toastTypeEncode(pos ToastPosition, kind ToastKind) string {
+	return string(pos) + "|" + string(kind)
+}
+
+func toastTypeDecode(typ string) (ToastPosition, ToastKind) {
+	if i := strings.IndexByte(typ, '|'); i >= 0 {
+		return ToastPosition(typ[:i]), ToastKind(typ[i+1:])
+	}
+	// 无分隔符：兼容只写 kind 的旧调用方。
+	return ToastPositionCenter, ToastKind(typ)
+}
+
 // toastViewports 按窗口（ui.Context）记录是否已安装视口：MyGo 的 Toast 视口
 // 属于单个窗口的 engine，进程内多窗口 / 多 Tester 必须各自安装一次，不能用
-// 进程级布尔去重。键为弱引用，窗口释放后下次安装时顺带清理，不随窗口数量增长。
+// 进程级布尔去重。键为弱引用，窗口释放后下次安装时顺带清理，不随窗口数量
+// 增长（清理搭车在安装路径上，触发频率与窗口创建同频——窗口场景下远高于
+// 条目堆积速度；主题注册表 bridge.go 采用同一模式）。
 var (
 	toastViewportMu       sync.Mutex
 	toastViewports        = map[weak.Pointer[ui.Context]]struct{}{}
@@ -95,13 +113,8 @@ func installToastViewport() {
 		).PassThrough(true)
 	}, func(msg ui.ToastParts) {
 		c := ui.Current()
-		// Type 编码 "position|kind"（由 Toast() 写入）。
-		pos := ToastPositionCenter
-		kind := ToastKind(msg.Type)
-		if i := strings.IndexByte(msg.Type, '|'); i >= 0 {
-			pos = ToastPosition(msg.Type[:i])
-			kind = ToastKind(msg.Type[i+1:])
-		}
+		// Type 编码 "position|kind"（由 Toast() 经 toastTypeEncode 写入）。
+		pos, kind := toastTypeDecode(msg.Type)
 		sizeReader := c.Size()
 		bg := overlayBlack(0.7)
 		fg := pureWhite
@@ -207,7 +220,7 @@ func Toast(title string, opts ...ToastOption) {
 	c.AddToast(ui.Toast{
 		ID:      key,
 		Title:   title,
-		Type:    string(cfg.position) + "|" + string(cfg.kind),
+		Type:    toastTypeEncode(cfg.position, cfg.kind),
 		Timeout: timeout,
 	})
 }

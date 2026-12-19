@@ -40,6 +40,7 @@ const (
 	dip20  = float32(20)
 	dip22  = float32(22)
 	dip24  = float32(24)
+	dip26  = float32(26)
 	dip28  = float32(28)
 	dip29  = float32(29)
 	dip3   = float32(3)

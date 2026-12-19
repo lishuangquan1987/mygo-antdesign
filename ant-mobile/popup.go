@@ -141,7 +141,10 @@ func Popup(open *ui.Signal[bool], content func(), opts ...PopupOption) ui.Elemen
 				s.Enter(enter), s.Exit(enter),
 			)
 			if cfg.topRadius > 0 {
-				body.Style(s.Radius(cfg.topRadius, cfg.topRadius, 0, 0))
+				// s.Radius 多参数语义为 (TL+BR, TR+BL, TR+BL, BR)：
+				// 顶部两角 8px 需写成 (8, 0, 8, 0)——先前 (8,8,0,0) 实际把
+				// 圆角加在了对角（TL+BR），顶部看起来仍是直角。
+				body.Style(s.Radius(cfg.topRadius, 0, cfg.topRadius, 0), s.Overflow(s.Clip))
 			}
 			if cfg.showCloseIcon {
 				spot := closeSpot{right: 8, top: 8}
@@ -163,8 +166,10 @@ func Popup(open *ui.Signal[bool], content func(), opts ...PopupOption) ui.Elemen
 
 // buildCenterPopup 渲染 CenterPopup：overlay 顶层的白色圆角卡片直接居中
 // 挂载（min-width 280 / max-width 75vw / radius 8，scale 0.8→1 + opacity 0→1）。
-// 不用全屏透明包裹层——overlay 里它盖在 mask 之上，点击遮罩 / 关闭图标
-// 的指针事件会被它截住（CenterPopup 的交互回归测试曾因此挂掉）。
+// body 带 Overflow(Clip)——圆角渲染的必要条件（裁掉子内容伸出圆角的部分），
+// 但 Clip 会把绝对定位子级排除出命中测试，关闭图标不能用 absolute 挂在
+// body 内：改为 body 首行的右对齐常规布局行，视觉与 antd-mobile 的
+// close-icon（卡片右上角内）一致。
 func buildCenterPopup(cfg popupConfig, content func(), tok *MobileToken, dismiss func(), open *ui.Signal[bool]) {
 	card := ui.Column().Style(
 		s.Position(s.Absolute), s.Left(0), s.Right(0), s.Top(0), s.Bottom(0),
@@ -178,14 +183,39 @@ func buildCenterPopup(cfg popupConfig, content func(), tok *MobileToken, dismiss
 			s.MinWidth(280),
 			s.MaxWidth(s.Percent(75)),
 			s.Shrink(0),
-			// 不加 Overflow(Clip)：Clip 会把绝对定位子级排除出命中测试，
-			// 右上角的关闭图标因此点不到（回归测试 TestCenterPopupCloseIcon）。
+			s.Overflow(s.Clip),
 			ui.Animate(&ui.Transition{Animation: centerSpring, Opacity: true, Pose: true}),
 			s.Enter(s.Opacity(0), s.Pose(s.Transform{Scale: 0.8})),
 			s.Exit(s.Opacity(0), s.Pose(s.Transform{Scale: 0.8})),
 		)
 		if cfg.showCloseIcon {
-			popupCloseIcon(body, tok, closeSpot{right: 8, top: 8}, open, cfg)
+			// 图标行：右对齐 26px 命中区（popup.css close-icon 26×26 含
+			// 4px padding），常规布局占位在卡片右上角内。
+			body.Children(func() {
+				iconRow := ui.Row().Style(
+					s.AlignSelf(s.End),
+					s.Height(dip26),
+					s.Shrink(0),
+				)
+				iconRow.Children(func() {
+					icon := ui.ButtonBase().Style(
+						s.Width(dip26), s.Height(dip26),
+						s.Padding(sp4),
+						s.Background(s.Transparent),
+						s.Align(s.Center), s.Justify(s.Center),
+					)
+					icon.Label(loc().Close)
+					icon.Children(func() {
+						Icon(IconCloseOutline, IconColor(tok.Weak), IconSizeDIP(18))
+					})
+					icon.OnClick(func() {
+						open.Set(false)
+						if cfg.onClose != nil {
+							cfg.onClose()
+						}
+					})
+				})
+			})
 		}
 		body.Children(content)
 	})

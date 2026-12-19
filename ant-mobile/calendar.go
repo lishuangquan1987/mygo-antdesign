@@ -30,13 +30,14 @@ func CalendarOnChoose(fn func(day time.Time)) CalendarOption {
 // CalendarTitle 弹层标题。
 func CalendarTitle(text string) CalendarOption { return func(c *calendarConfig) { c.title = text } }
 
-// CalendarPickerView 内嵌月视图（值由 time.Time 信号绑定）：
+// Calendar 独立月视图（值由 time.Time 信号绑定；不弹层、不带按钮行）：
 //
 //	day := ui.NewSignal(time.Now())
-//	antmobile.CalendarPickerView(day)
-func CalendarPickerView(day *ui.Signal[time.Time], opts ...CalendarOption) ui.Element {
+//	antmobile.Calendar(day,
+//	    antmobile.CalendarOnChoose(func(d time.Time) { /* 选中某天 */ }))
+func Calendar(day *ui.Signal[time.Time], opts ...CalendarOption) ui.Element {
 	if day == nil {
-		panic("antmobile.CalendarPickerView: day signal must not be nil")
+		panic("antmobile.Calendar: day signal must not be nil")
 	}
 	cfg := calendarConfig{}
 	for _, o := range opts {
@@ -63,6 +64,17 @@ func CalendarPickerView(day *ui.Signal[time.Time], opts ...CalendarOption) ui.El
 		cal.Style(s.AlignSelf(s.Stretch), s.Shrink(1))
 	})
 	return card
+}
+
+// CalendarPickerView 内嵌月视图（Calendar 的别名形态，值由 time.Time 信号绑定）：
+//
+//	day := ui.NewSignal(time.Now())
+//	antmobile.CalendarPickerView(day)
+func CalendarPickerView(day *ui.Signal[time.Time], opts ...CalendarOption) ui.Element {
+	if day == nil {
+		panic("antmobile.CalendarPickerView: day signal must not be nil")
+	}
+	return Calendar(day, opts...)
 }
 
 // CalendarPicker 日历选择弹层（open 由 bool 信号绑定；选择即关闭）：

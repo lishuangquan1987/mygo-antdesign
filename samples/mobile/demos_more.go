@@ -1,6 +1,8 @@
 package mobiledemo
 
 import (
+	"time"
+
 	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 
@@ -132,6 +134,51 @@ func displayDemo() sample.WidgetDemo {
 				},
 				Page: "M-NoticeBar",
 			},
+			{
+				Title:       "卡片",
+				Description: "标题 / 副标题 / extra / 页脚与点击态",
+				View: func() {
+					antmobile.Card(func() {
+						ui.Text("卡片正文内容，演示内边距与文字色。")
+					},
+						antmobile.CardTitle("订单卡片"),
+						antmobile.CardSubtitle("副标题说明"),
+						antmobile.CardExtra("查看"),
+						antmobile.CardFooter("更新时间 12:00"),
+						antmobile.CardOnClick(func() {}),
+					)
+				},
+				Page: "M-Card",
+			},
+			{
+				Title:       "文本省略",
+				Description: "单行 / 多行截断与展开收起",
+				View: func() {
+					ui.Column().Style(s.Gap(12)).Children(func() {
+						antmobile.Ellipsis("单行省略：这是一段很长很长的描述文字，超出宽度后以省略号截断。")
+						antmobile.Ellipsis("多行省略：这是一段很长很长的描述文字，用于演示多行截断与展开收起交互。",
+							antmobile.EllipsisRows(2), antmobile.EllipsisExpandable(true))
+					})
+				},
+				Page: "M-Ellipsis",
+			},
+			{
+				Title:       "滚动遮罩与图片",
+				Description: "ScrollMask 边缘渐变与 Image 圆角填充",
+				View: func() {
+					ui.Column().Style(s.Gap(12)).Children(func() {
+						antmobile.ScrollMask(func() {
+							antmobile.List([]antmobile.ListItem{{Title: "可滚动内容一"}, {Title: "可滚动内容二"}})
+						}, antmobile.ScrollMaskBottom(true))
+						antmobile.Image("https://dummyimage.com/240x120/1677ff/ffffff",
+							antmobile.ImageFit(antmobile.ImageFitCover),
+							antmobile.ImageWidthDIP(160), antmobile.ImageHeightDIP(80),
+							antmobile.ImageRadiusDIP(8),
+						)
+					})
+				},
+				Page: "M-Image",
+			},
 		},
 	}
 }
@@ -242,6 +289,57 @@ func selectDemo() sample.WidgetDemo {
 				},
 				Page: "M-Picker",
 			},
+			{
+				Title:       "多列与级联弹层",
+				Description: "多列 Picker、CascadePicker 与任意深度 CascaderView",
+				View: func() {
+					multi := ui.NewSignal(0)
+					open := ui.NewSignal(false)
+					top := ui.NewSignal(0)
+					data := []antmobile.CascaderOptionData{
+						{Label: "浙江", Children: []antmobile.CascaderOptionData{
+							{Label: "杭州", Children: []antmobile.CascaderOptionData{{Label: "西湖"}, {Label: "滨江"}}},
+							{Label: "宁波"},
+						}},
+						{Label: "江苏", Children: []antmobile.CascaderOptionData{{Label: "南京"}}},
+					}
+					antmobile.Button("打开级联弹层", antmobile.ButtonOnClick(func() { open.Set(true) }))
+					antmobile.CascadePicker(open, top, data, antmobile.CascadeTitle("选择地区"))
+					ui.Column().Style(s.Gap(12)).Children(func() {
+						antmobile.Picker(multi, nil, antmobile.PickerColumns([]antmobile.PickerColumn{
+							{Options: []string{"周一", "周二"}},
+							{Options: []string{"上午", "下午"}},
+						}))
+						antmobile.CascaderView(top, data)
+					})
+				},
+				Page: "M-CascadePicker",
+			},
+			{
+				Title:       "复选组与树形选择",
+				Description: "CheckboxGroup 与多选 TreeSelect",
+				View: func() {
+					sel := ui.NewSet[int]()
+					open := ui.NewSignal(false)
+					antmobile.CheckboxGroup(sel, []string{"选项甲", "选项乙", "选项丙"},
+						antmobile.CheckboxGroupVertical(true))
+					antmobile.Button("打开树形选择", antmobile.ButtonOnClick(func() { open.Set(true) }))
+					antmobile.TreeSelect(open, []antmobile.CascaderOptionData{
+						{Label: "华东", Children: []antmobile.CascaderOptionData{{Label: "上海"}, {Label: "杭州"}}},
+						{Label: "华北", Children: []antmobile.CascaderOptionData{{Label: "北京"}}},
+					}, antmobile.TreeSelectMultiple(true))
+				},
+				Page: "M-TreeSelect",
+			},
+			{
+				Title:       "日历",
+				Description: "Calendar 独立月视图与选择回调",
+				View: func() {
+					day := ui.NewSignal(time.Now())
+					antmobile.Calendar(day, antmobile.CalendarOnChoose(func(time.Time) {}))
+				},
+				Page: "M-Calendar",
+			},
 		},
 	}
 }
@@ -282,16 +380,66 @@ func miscDemo() sample.WidgetDemo {
 			},
 			{
 				Title:       "水印",
-				Description: "平铺文字水印",
+				Description: "平铺旋转文字水印",
 				View: func() {
 					antmobile.WaterMark(func() {
 						// 宿主要有内容高度；水印铺满宿主矩形。
 						ui.Box().Style(s.Height(140), s.AlignSelf(s.Stretch)).Children(func() {
 							ui.Text("正文内容")
 						})
-					}, "机密文件")
+					}, "机密文件", antmobile.WaterMarkRotation(30))
 				},
 				Page: "M-WaterMark",
+			},
+			{
+				Title:       "悬浮气泡与加载",
+				Description: "FloatingBubble 拖拽吸附与 SpinLoading / DotLoading",
+				View: func() {
+					ui.Column().Style(s.Gap(16), s.Align(s.Start)).Children(func() {
+						antmobile.SpinLoading(antmobile.LoadingText("加载中"))
+						antmobile.DotLoading(antmobile.LoadingText("上传中"))
+						antmobile.FloatingBubble(antmobile.FloatingBubbleOnClick(func() {}))
+					})
+				},
+				Page: "M-Loading",
+			},
+			{
+				Title:       "气泡与索引条",
+				Description: "Popover 气泡卡片与 IndexBar 触摸索引",
+				View: func() {
+					open := ui.NewSignal(false)
+					cur := ui.NewSignal(0)
+					ui.Row().Style(s.Gap(24), s.Align(s.Start)).Children(func() {
+						btn := antmobile.Button("更多", antmobile.ButtonOnClick(func() { open.Set(!open.Peek()) }))
+						antmobile.Popover(btn, open, antmobile.PopoverContent(func() {
+							ui.Text("气泡内容")
+						}))
+						antmobile.IndexBar(cur, []string{"A", "B", "C", "D"})
+					})
+				},
+				Page: "M-Popover",
+			},
+			{
+				Title:       "无限滚动与图片查看",
+				Description: "InfiniteScroll 触底加载与 ImageViewer 手势翻页",
+				View: func() {
+					loading := ui.NewSignal(false)
+					open := ui.NewSignal(false)
+					page := ui.NewSignal(0)
+					ui.Column().Style(s.Gap(12)).Children(func() {
+						antmobile.Button("打开图片查看器", antmobile.ButtonOnClick(func() { open.Set(true) }))
+						antmobile.ImageViewer(open, page, 3, func(i int) {
+							antmobile.Image("https://dummyimage.com/390x300/1677ff/ffffff",
+								antmobile.ImageWidthDIP(390), antmobile.ImageHeightDIP(300))
+						})
+						antmobile.InfiniteScroll(
+							antmobile.InfiniteScrollHasMore(func() bool { return true }),
+							antmobile.InfiniteScrollOnLoad(func() {}),
+							antmobile.InfiniteScrollLoading(loading),
+						)
+					})
+				},
+				Page: "M-InfiniteScroll",
 			},
 		},
 	}

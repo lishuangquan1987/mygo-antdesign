@@ -149,6 +149,29 @@ func feedbackDemo() sample.WidgetDemo {
 				},
 				Page: "M-DatePicker",
 			},
+			{
+				Title:       "弹出层",
+				Description: "Popup 底部弹出与 CenterPopup 居中弹出",
+				View: func() {
+					popupOpen := ui.NewSignal(false)
+					centerOpen := ui.NewSignal(false)
+					ui.Column().Style(s.Gap(12)).Children(func() {
+						antmobile.Button("底部弹出", antmobile.ButtonOnClick(func() { popupOpen.Set(true) }))
+						antmobile.Popup(popupOpen, func() {
+							ui.Column().Style(s.Padding(16)).Children(func() {
+								ui.Text("弹出内容")
+							})
+						}, antmobile.PopupPositionOf(antmobile.PopupBottom))
+						antmobile.Button("居中弹出", antmobile.ButtonOnClick(func() { centerOpen.Set(true) }))
+						antmobile.CenterPopup(centerOpen, func() {
+							ui.Column().Style(s.Padding(16)).Children(func() {
+								ui.Text("居中内容")
+							})
+						})
+					})
+				},
+				Page: "M-Popup",
+			},
 		},
 	}
 }

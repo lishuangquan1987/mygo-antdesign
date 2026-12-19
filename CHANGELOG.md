@@ -4,6 +4,22 @@
 
 ## [Unreleased]
 
+### 新增 / 修复（移动端 ant-mobile 控件补全）
+
+- **按 `docs/design/16-mobile.md` §6 清单补全移动端控件与真实交互**：
+  - 新增 `Card`、`Ellipsis`（可展开收起）、`ScrollMask`、`SpinLoading` / `Loading`、
+    `DotLoading`、`Popover`、`Image`、`CheckboxGroup`、`Calendar`、`CascaderView`、
+    `CascadePicker`、`CenterPopup` 导出；`inventory_test.go` 新增导出符号存在性校验。
+  - `Picker` / `PickerView` 支持多列；`CascadePickerView` 支持任意深度联动；
+    `Cascader` / `CascadePicker` 确定回调返回完整路径；`TreeSelect` 支持多选。
+  - `Stepper` 换肤为 antd-mobile「− 数值 +」并可输入；`NumberKeyboard` 补右侧竖排
+    退格 / 确认列与自定义键；`Swiper` 接 `mobile.PageView` 手势与自动播放 / 循环；
+    `SwipeAction` 接 `mobile.SwipeRow` 真实横滑；`WaterMark` 支持旋转；`IndexBar`
+    支持按下滑动定位与索引气泡；`FloatingPanel` / `FloatingBubble` 支持拖拽吸附；
+    `InfiniteScroll` 经 `InView` 触底并支持加载中 / 失败重试 / 没有更多三态；
+    `ImageViewer` 接 `PageView` 与 `Zoomable` 捏合缩放；`CenterPopup` 居中卡片布局修正。
+  - 补齐单元测试（含触摸手势）与 `samples/mobile` 示例；更新 `api/ant-mobile.txt`。
+
 ## [2.0.0-rc.2] - 2026-12-18
 
 ### 修复（模块可下载性）

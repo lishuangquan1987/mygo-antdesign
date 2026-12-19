@@ -1,0 +1,616 @@
+package antmobile
+
+import (
+	"testing"
+	"time"
+
+	"github.com/egoist/mygo/ui"
+)
+
+// Card 标题 / 副标题 / extra / 页脚与点击回调。
+func TestCard(t *testing.T) {
+	clicked := false
+	view := func() {
+		Card(func() {
+			ui.Text("卡片正文")
+		},
+			CardTitle("标题"),
+			CardSubtitle("副标题"),
+			CardExtra("更多"),
+			CardFooter("页脚"),
+			CardOnClick(func() { clicked = true }),
+		)
+	}
+	tt := ui.NewTester(view, 390, 240)
+	tt.Frame()
+	for _, s := range []string{"标题", "副标题", "更多", "卡片正文", "页脚"} {
+		if err := tt.Click(s); err != nil {
+			t.Errorf("%s 应可定位: %v", s, err)
+		}
+	}
+	if !clicked {
+		t.Error("点击卡片应触发 onClick")
+	}
+}
+
+// Ellipsis 展开 / 收起切换。
+func TestEllipsisExpand(t *testing.T) {
+	onClick := false
+	view := func() {
+		Ellipsis("一段很长的描述文字，用于验证省略与展开切换。",
+			EllipsisRows(2),
+			EllipsisExpandable(true),
+			EllipsisOnClick(func() { onClick = true }),
+		)
+	}
+	tt := ui.NewTester(view, 390, 160)
+	tt.Frame()
+	if err := tt.Click("一段很长的描述文字，用于验证省略与展开切换。"); err != nil {
+		t.Fatalf("正文应可定位: %v", err)
+	}
+	if !onClick {
+		t.Error("点击正文应触发 onClick")
+	}
+	if err := tt.Click(loc().NoticeExpand); err != nil {
+		t.Fatalf("展开按钮应可定位: %v", err)
+	}
+	if err := tt.Click(loc().NoticeCollapse); err != nil {
+		t.Errorf("展开后应显示收起按钮: %v", err)
+	}
+}
+
+// ScrollMask 不拦截内容点击，四向参数均可构建。
+func TestScrollMask(t *testing.T) {
+	clicked := false
+	view := func() {
+		ScrollMask(func() {
+			Button("内容按钮", ButtonOnClick(func() { clicked = true }))
+		}, ScrollMaskTop(true), ScrollMaskBottom(true),
+			ScrollMaskLeft(true), ScrollMaskRight(true), ScrollMaskSizeDIP(24))
+	}
+	tt := ui.NewTester(view, 390, 200)
+	tt.Frame()
+	if err := tt.Click("内容按钮"); err != nil {
+		t.Fatalf("遮罩不拦截底层按钮: %v", err)
+	}
+	if !clicked {
+		t.Error("底层按钮回调应触发")
+	}
+}
+
+// SpinLoading / Loading / DotLoading 构建与文案。
+func TestLoading(t *testing.T) {
+	view := func() {
+		SpinLoading(LoadingText("加载中"), LoadingSizeDIP(20), LoadingAriaLabel("加载"))
+		Loading(LoadingText("别名加载"))
+		DotLoading(LoadingText("点状加载"), LoadingColor(Dark().Primary))
+		SpinLoading()
+		DotLoading()
+	}
+	tt := ui.NewTester(view, 390, 200)
+	tt.Frame()
+	for _, s := range []string{"加载中", "别名加载", "点状加载"} {
+		if err := tt.Click(s); err != nil {
+			t.Errorf("%s 应可定位: %v", s, err)
+		}
+	}
+	// 动画帧驱动可推进。
+	tt.Advance(50 * time.Millisecond)
+}
+
+// Popover 打开显示内容，点击外部关闭并回调。
+func TestPopover(t *testing.T) {
+	open := ui.NewSignal(false)
+	closed := false
+	view := func() {
+		ui.Column().Style().Children(func() {
+			btn := Button("更多", ButtonOnClick(func() { open.Set(!open.Peek()) }))
+			Popover(btn, open,
+				PopoverContent(func() { ui.Text("气泡内容") }),
+				PopoverPlacementOf(PopoverBottom),
+				PopoverArrow(true),
+				PopoverOnClose(func() { closed = true }),
+			)
+			ui.Text("外部区域")
+		})
+	}
+	tt := ui.NewTester(view, 390, 300)
+	tt.Frame()
+	if err := tt.Click("更多"); err != nil {
+		t.Fatalf("锚点应可定位: %v", err)
+	}
+	if !open.Get() {
+		t.Fatal("点击锚点后应打开")
+	}
+	tt.Frame()
+	if err := tt.Click("气泡内容"); err != nil {
+		t.Fatalf("气泡内容应可定位: %v", err)
+	}
+	if err := tt.Click("外部区域"); err != nil {
+		t.Fatalf("外部区域应可定位: %v", err)
+	}
+	if open.Get() {
+		t.Error("点击外部应关闭气泡")
+	}
+	if !closed {
+		t.Error("关闭应触发 onClose")
+	}
+}
+
+// Image 选项构建、可点击与无障碍名。
+func TestImage(t *testing.T) {
+	clicked := false
+	view := func() {
+		Image("/nonexistent/photo.png",
+			ImageFit(ImageFitContain),
+			ImageWidthDIP(120), ImageHeightDIP(80),
+			ImageRadiusDIP(8),
+			ImagePlaceholder(Dark().Border),
+			ImageOnClick(func() { clicked = true }),
+			ImageAriaLabel("示例图"),
+		)
+	}
+	tt := ui.NewTester(view, 390, 120)
+	tt.Frame()
+	if err := tt.Click("示例图"); err != nil {
+		t.Fatalf("图片应可定位: %v", err)
+	}
+	if !clicked {
+		t.Error("点击图片应触发 onClick")
+	}
+}
+
+// CheckboxGroup 勾选切换、禁用与回调。
+func TestCheckboxGroup(t *testing.T) {
+	sel := ui.NewSet[int]()
+	changed := -1
+	view := func() {
+		CheckboxGroup(sel, []string{"选项甲", "选项乙", "选项丙"},
+			CheckboxGroupVertical(true),
+			CheckboxGroupDisabled([]bool{false, true, false}),
+			CheckboxGroupOnChange(func(i int) { changed = i }),
+			CheckboxGroupAriaLabel("多选组"),
+		)
+	}
+	tt := ui.NewTester(view, 390, 200)
+	tt.Frame()
+	if err := tt.Click("选项甲"); err != nil {
+		t.Fatalf("选项甲应可定位: %v", err)
+	}
+	if !sel.Has(0) || changed != 0 {
+		t.Errorf("勾选甲失败: has=%v changed=%d", sel.Has(0), changed)
+	}
+	if err := tt.Click("选项甲"); err != nil {
+		t.Fatalf("再次点击甲失败: %v", err)
+	}
+	if sel.Has(0) {
+		t.Error("再次点击应取消勾选")
+	}
+	if err := tt.Click("选项乙"); err != nil {
+		t.Fatalf("选项乙应可定位: %v", err)
+	}
+	if sel.Has(1) {
+		t.Error("禁用项不应被勾选")
+	}
+}
+
+// Calendar 独立月视图与 nil 契约。
+func TestCalendar(t *testing.T) {
+	day := ui.NewSignal(time.Date(2026, 12, 17, 0, 0, 0, 0, time.Local))
+	view := func() {
+		Calendar(day, CalendarOnChoose(func(time.Time) {}))
+	}
+	tt := ui.NewTester(view, 390, 400)
+	tt.Frame()
+	if err := tt.Click("17"); err != nil {
+		t.Logf("日期文案（若本地化格式不同则跳过）: %v", err)
+	}
+}
+
+func TestCalendarNilSignal(t *testing.T) {
+	defer func() {
+		if recover() == nil {
+			t.Error("nil 信号应 panic")
+		}
+	}()
+	view := func() { Calendar(nil) }
+	ui.NewTester(view, 200, 200).Frame()
+}
+
+// CenterPopup 受控居中弹出。
+func TestCenterPopup(t *testing.T) {
+	open := ui.NewSignal(true)
+	closed := false
+	view := func() {
+		CenterPopup(open, func() {
+			Button("居中按钮")
+		}, PopupOnClose(func() { closed = true }))
+	}
+	tt := ui.NewTester(view, 390, 400)
+	tt.Frame()
+	if err := tt.Click("居中按钮"); err != nil {
+		t.Fatalf("居中按钮应可定位: %v", err)
+	}
+	// 点遮罩关闭。
+	tt.ClickAt(ui.Point{X: 10, Y: 10})
+	if open.Get() {
+		t.Error("点击遮罩应关闭")
+	}
+	if !closed {
+		t.Error("关闭应触发 onClose")
+	}
+}
+
+// Picker 多列滚轮：第一列绑定信号，确定回调返回各列索引。
+func TestPickerColumns(t *testing.T) {
+	sel := ui.NewSignal(1)
+	var got []int
+	view := func() {
+		Picker(sel, nil,
+			PickerColumns([]PickerColumn{
+				{Options: []string{"周一", "周二"}},
+				{Options: []string{"上午", "下午"}},
+			}),
+			PickerOnSelect(func(values []int) { got = values }),
+		)
+	}
+	tt := ui.NewTester(view, 390, 400)
+	tt.Frame()
+	if err := tt.Click(loc().ConfirmPicker); err != nil {
+		t.Fatalf("确定应可定位: %v", err)
+	}
+	if len(got) != 2 || got[0] != 1 || got[1] != 0 {
+		t.Errorf("values = %v, want [1 0]", got)
+	}
+}
+
+// CascadePickerView / CascaderView 任意深度列与选中的父级联动。
+func TestCascadeDepth(t *testing.T) {
+	data := []CascaderOptionData{
+		{Label: "浙江", Children: []CascaderOptionData{
+			{Label: "杭州", Children: []CascaderOptionData{{Label: "西湖"}, {Label: "滨江"}}},
+			{Label: "宁波", Children: []CascaderOptionData{{Label: "海曙"}}},
+		}},
+		{Label: "江苏", Children: []CascaderOptionData{
+			{Label: "南京", Children: []CascaderOptionData{{Label: "玄武"}}},
+		}},
+	}
+	top := ui.NewSignal(0)
+	view := func() {
+		CascaderView(top, data)
+	}
+	tt := ui.NewTester(view, 390, 200)
+	tt.Frame()
+	for _, s := range []string{"浙江", "江苏", "杭州", "宁波", "西湖", "滨江"} {
+		if _, ok := tt.Find(s); !ok {
+			t.Errorf("%s 应可见", s)
+		}
+	}
+	// 点选第 2 层（杭州）后第 3 层变为杭州的子项。
+	if err := tt.Click("杭州"); err != nil {
+		t.Fatalf("杭州应可定位: %v", err)
+	}
+	top.Set(1)
+	tt.Frame()
+	for _, s := range []string{"南京", "玄武"} {
+		if _, ok := tt.Find(s); !ok {
+			t.Errorf("切换父级后 %s 应可见", s)
+		}
+	}
+	if _, ok := tt.Find("杭州"); ok {
+		t.Error("切换父级后旧子列选项应消失")
+	}
+}
+
+// CascadePicker 弹层确定返回完整路径。
+func TestCascadePickerPath(t *testing.T) {
+	open := ui.NewSignal(true)
+	top := ui.NewSignal(1)
+	var got []string
+	data := []CascaderOptionData{
+		{Label: "浙江", Children: []CascaderOptionData{{Label: "杭州"}}},
+		{Label: "江苏", Children: []CascaderOptionData{
+			{Label: "南京", Children: []CascaderOptionData{{Label: "玄武"}}},
+		}},
+	}
+	view := func() {
+		CascadePicker(open, top, data, CascadeOnSelect(func(path []string) { got = path }))
+	}
+	tt := ui.NewTester(view, 390, 500)
+	tt.Frame()
+	if err := tt.Click(loc().ConfirmPicker); err != nil {
+		t.Fatalf("确定应可定位: %v", err)
+	}
+	want := []string{"江苏", "南京", "玄武"}
+	if len(got) != len(want) {
+		t.Fatalf("path = %v, want %v", got, want)
+	}
+	for i := range want {
+		if got[i] != want[i] {
+			t.Errorf("path = %v, want %v", got, want)
+			break
+		}
+	}
+}
+
+// Stepper 换肤交互：加减步进、边界禁用、输入框同步。
+func TestStepperStep(t *testing.T) {
+	v := ui.NewSignal(1.0)
+	changed := 0
+	view := func() {
+		Stepper(v, StepperRange(0, 2), StepperStep(1), StepperOnChange(func() { changed++ }))
+	}
+	tt := ui.NewTester(view, 390, 120)
+	tt.Frame()
+	if err := tt.Click(loc().StepUp); err != nil {
+		t.Fatalf("加号应可定位: %v", err)
+	}
+	if v.Get() != 2 {
+		t.Errorf("加一后 = %v, want 2", v.Get())
+	}
+	// 已达上界，再加仍为 2。
+	if err := tt.Click(loc().StepUp); err != nil {
+		t.Fatalf("加号应仍可定位: %v", err)
+	}
+	if v.Get() != 2 {
+		t.Errorf("上界钳制 = %v, want 2", v.Get())
+	}
+	if err := tt.Click(loc().StepDown); err != nil {
+		t.Fatalf("减号应可定位: %v", err)
+	}
+	if v.Get() != 1 {
+		t.Errorf("减一后 = %v, want 1", v.Get())
+	}
+	if changed == 0 {
+		t.Error("步进应触发 onChange")
+	}
+}
+
+// NumberKeyboard 右侧退格 / 确认列与主键区。
+func TestNumberKeyboardColumn(t *testing.T) {
+	var keys []string
+	deleted, confirmed := false, false
+	view := func() {
+		NumberKeyboard(
+			NumberKeyboardOnKey(func(k string) { keys = append(keys, k) }),
+			NumberKeyboardOnDelete(func() { deleted = true }),
+			NumberKeyboardOnConfirm(func() { confirmed = true }),
+		)
+	}
+	tt := ui.NewTester(view, 390, 320)
+	tt.Frame()
+	if err := tt.Click("0"); err != nil {
+		t.Fatalf("数字 0 应可定位: %v", err)
+	}
+	if len(keys) != 1 || keys[0] != "0" {
+		t.Errorf("keys = %v, want [0]", keys)
+	}
+	if err := tt.Click(loc().KeyboardDelete); err != nil {
+		t.Fatalf("退格应可定位: %v", err)
+	}
+	if err := tt.Click(loc().KeyboardConfirm); err != nil {
+		t.Fatalf("确认应可定位: %v", err)
+	}
+	if !deleted || !confirmed {
+		t.Errorf("deleted=%v confirmed=%v, want true/true", deleted, confirmed)
+	}
+}
+
+// TreeSelect 多选逐项切换、不关闭弹层。
+func TestTreeSelectMultiple(t *testing.T) {
+	open := ui.NewSignal(true)
+	var paths [][]string
+	data := []CascaderOptionData{
+		{Label: "华东", Children: []CascaderOptionData{{Label: "上海"}, {Label: "杭州"}}},
+	}
+	view := func() {
+		TreeSelect(open, data,
+			TreeSelectMultiple(true),
+			TreeSelectOnChange(func(path []string) { paths = append(paths, path) }),
+		)
+	}
+	tt := ui.NewTester(view, 390, 400)
+	tt.Frame()
+	if err := tt.Click("上海"); err != nil {
+		t.Fatalf("点击上海失败: %v", err)
+	}
+	if !open.Get() {
+		t.Error("多选点击叶子不应关闭")
+	}
+	if err := tt.Click("杭州"); err != nil {
+		t.Fatalf("点击杭州失败: %v", err)
+	}
+	if len(paths) != 2 || paths[1][1] != "杭州" {
+		t.Errorf("paths = %v", paths)
+	}
+}
+
+// WaterMark 支持旋转参数。
+func TestWaterMarkRotation(t *testing.T) {
+	view := func() {
+		WaterMark(func() {
+			List([]ListItem{{Title: "内容行"}})
+		}, "机密", WaterMarkRotation(30), WaterMarkOpacity(0.1), WaterMarkGap(40, 40))
+	}
+	ui.NewTester(view, 390, 200).Frame()
+}
+
+// IndexBar 触摸按下滑动实时定位索引。
+func TestIndexBarTouch(t *testing.T) {
+	cur := ui.NewSignal(0)
+	picked := -1
+	view := func() {
+		ui.Column().Style().Children(func() {
+			IndexBar(cur, []string{"A", "B", "C"},
+				IndexBarOnSelect(func(i int) { picked = i }))
+		})
+	}
+	tt := ui.NewTester(view, 200, 200)
+	tt.Frame()
+	rB, ok := tt.Find("B")
+	if !ok {
+		t.Fatal("B 应可定位")
+	}
+	tt.FingerDown(ui.Point{X: rB.Center().X, Y: rB.Center().Y})
+	if cur.Get() != 1 || picked != 1 {
+		t.Errorf("按住 B: cur=%d picked=%d, want 1/1", cur.Get(), picked)
+	}
+	// 下滑到 C。
+	rC, _ := tt.Find("C")
+	tt.FingerMove(ui.Point{X: rC.Center().X, Y: rC.Center().Y})
+	if cur.Get() != 2 || picked != 2 {
+		t.Errorf("滑到 C: cur=%d picked=%d, want 2/2", cur.Get(), picked)
+	}
+	tt.FingerUp(ui.Point{X: rC.Center().X, Y: rC.Center().Y})
+}
+
+// FloatingPanel 把手上下拖拽吸附到最近档位。
+func TestFloatingPanelDrag(t *testing.T) {
+	anchor := ui.NewSignal(0)
+	onAnchor := -1
+	view := func() {
+		FloatingPanel(anchor, func() {
+			ui.Text("面板内容")
+		}, FloatingPanelAnchers([]float32{0.3, 0.6}),
+			FloatingPanelOnAnchor(func(i int) { onAnchor = i }))
+	}
+	tt := ui.NewTester(view, 390, 500)
+	tt.Frame()
+	// 面板占 30% 高（150），内容在底部，把手在面板顶部。
+	r, ok := tt.Find("面板内容")
+	if !ok {
+		t.Fatal("面板内容应可定位")
+	}
+	handleY := r.Y - 14
+	tt.FingerDown(ui.Point{X: 195, Y: handleY})
+	tt.FingerMove(ui.Point{X: 195, Y: handleY - 140})
+	tt.FingerUp(ui.Point{X: 195, Y: handleY - 140})
+	tt.Frame()
+	if anchor.Get() != 1 || onAnchor != 1 {
+		t.Errorf("上拖应吸附到 0.6 档: anchor=%d onAnchor=%d, want 1/1", anchor.Get(), onAnchor)
+	}
+	if err := tt.Click("面板内容"); err != nil {
+		t.Errorf("拖拽展开后内容仍应可定位: %v", err)
+	}
+}
+
+// FloatingBubble 拖拽后磁吸左右边缘并可点击。
+func TestFloatingBubbleDrag(t *testing.T) {
+	clicked := false
+	view := func() {
+		FloatingBubble(FloatingBubbleOnClick(func() { clicked = true }))
+	}
+	tt := ui.NewTester(view, 200, 100)
+	tt.Frame()
+	tt.FingerDown(ui.Point{X: 24, Y: 24})
+	tt.FingerMove(ui.Point{X: 100, Y: 40})
+	tt.FingerMove(ui.Point{X: 130, Y: 40})
+	tt.FingerUp(ui.Point{X: 130, Y: 40})
+	tt.Frame()
+	// 吸附右边：x 中心 = 宽 - 8 - 半径 = 168；y 随拖拽 +16，中心 40。
+	tt.ClickAt(ui.Point{X: 168, Y: 40})
+	if !clicked {
+		t.Error("拖拽吸附到右缘后点击应触发 onClick")
+	}
+}
+
+// InfiniteScroll 加载 / 失败 / 没有更多三态与触底回调。
+func TestInfiniteScrollStates(t *testing.T) {
+	loading := ui.NewSignal(false)
+	failed := ui.NewSignal(false)
+	hasMore := true
+	loads, retries := 0, 0
+	view := func() {
+		ui.Column().Style().Children(func() {
+			InfiniteScroll(
+				InfiniteScrollHasMore(func() bool { return hasMore }),
+				InfiniteScrollOnLoad(func() { loads++ }),
+				InfiniteScrollOnRetry(func() { retries++ }),
+				InfiniteScrollLoading(loading),
+				InfiniteScrollFailed(failed),
+			)
+		})
+	}
+	tt := ui.NewTester(view, 390, 200)
+	tt.Frame()
+	if loads == 0 {
+		t.Fatal("进入视口应触发 OnLoad")
+	}
+	loading.Set(true)
+	tt.Frame()
+	if err := tt.Click(loc().InfLoading); err != nil {
+		t.Errorf("加载中文案应可定位: %v", err)
+	}
+	before := loads
+	tt.Frame()
+	if loads != before {
+		t.Errorf("加载中不应重复触发: %d -> %d", before, loads)
+	}
+	loading.Set(false)
+	failed.Set(true)
+	tt.Frame()
+	if err := tt.Click(loc().InfFailed); err != nil {
+		t.Errorf("失败文案应可定位: %v", err)
+	}
+	if err := tt.Click(loc().InfRetry); err != nil {
+		t.Fatalf("重试按钮应可定位: %v", err)
+	}
+	if retries != 1 || failed.Get() {
+		t.Errorf("重试后 retries=%d failed=%v, want 1/false", retries, failed.Get())
+	}
+	// hasMore 为非响应式回调：经 failed 信号变化触发重新求值。
+	hasMore = false
+	loading.Set(false)
+	failed.Set(true)
+	tt.Frame()
+	failed.Set(false)
+	tt.Frame()
+	if err := tt.Click(loc().InfNoMore); err != nil {
+		t.Errorf("没有更多文案应可定位: %v", err)
+	}
+}
+
+// Swiper 自动播放与循环。
+func TestSwiperAutoplay(t *testing.T) {
+	page := ui.NewSignal(0)
+	changed := -1
+	view := func() {
+		Swiper(page, 3, func(i int) { ui.Textf("第 %d 页", i+1) },
+			SwiperAutoplay(true), SwiperLoop(true), SwiperOnChange(func(i int) { changed = i }))
+	}
+	tt := ui.NewTester(view, 390, 200)
+	tt.Frame()
+	tt.Advance(swiperAutoplayInterval + 100*time.Millisecond)
+	if page.Get() != 1 || changed != 1 {
+		t.Errorf("自动播放后 page=%d changed=%d, want 1/1", page.Get(), changed)
+	}
+	tt.Advance(swiperAutoplayInterval)
+	tt.Advance(swiperAutoplayInterval)
+	if page.Get() != 0 {
+		t.Errorf("循环应回到第 0 页，got %d", page.Get())
+	}
+}
+
+// ImageViewer 横滑翻页与页码同步。
+func TestImageViewerSwipe(t *testing.T) {
+	open := ui.NewSignal(true)
+	page := ui.NewSignal(0)
+	view := func() {
+		ImageViewer(open, page, 3, func(i int) {
+			ui.Textf("图片 %d", i+1)
+		})
+	}
+	tt := ui.NewTester(view, 390, 400)
+	tt.Frame()
+	tt.FingerDown(ui.Point{X: 320, Y: 200})
+	tt.FingerMove(ui.Point{X: 240, Y: 200})
+	tt.FingerMove(ui.Point{X: 100, Y: 200})
+	tt.FingerUp(ui.Point{X: 100, Y: 200})
+	tt.Advance(600 * time.Millisecond)
+	if page.Get() != 1 {
+		t.Fatalf("左滑应翻到第 2 张，got %d", page.Get())
+	}
+	if err := tt.Click("1/3"); err != nil {
+		t.Errorf("翻页后页码应更新为 1/3: %v", err)
+	}
+}

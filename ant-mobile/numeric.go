@@ -2,6 +2,8 @@ package antmobile
 
 import (
 	"math"
+	"strconv"
+	"strings"
 
 	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
@@ -230,15 +232,16 @@ type StepperOption func(*stepperConfig)
 type stepperConfig struct {
 	min      float64
 	max      float64
+	hasMax   bool
 	step     float64
 	disabled bool
 	onChange func()
 	label    string
 }
 
-// StepperRange 取值区间。
+// StepperRange 取值区间（未设置时下界 0、无上界；max 仅在设置后生效）。
 func StepperRange(lo, hi float64) StepperOption {
-	return func(c *stepperConfig) { c.min, c.max = lo, hi }
+	return func(c *stepperConfig) { c.min, c.max, c.hasMax = lo, hi, true }
 }
 
 // StepperStep 步长（默认 1）。
@@ -253,7 +256,11 @@ func StepperOnChange(fn func()) StepperOption { return func(c *stepperConfig) { 
 // StepperAriaLabel 无障碍朗读名。
 func StepperAriaLabel(label string) StepperOption { return func(c *stepperConfig) { c.label = label } }
 
-// Stepper 受控步进器（值由信号绑定）：
+// stepperHeight 步进器高度（antd-mobile 组件基准 28px）。
+const stepperHeight = float32(28)
+
+// Stepper 受控步进器（值由信号绑定；antd-mobile 的「− 值 +」外观：
+// 1px 描边圆角框，左减右加按钮，中间数值可点击输入）：
 //
 //	v := ui.NewSignal(1.0)
 //	antmobile.Stepper(v, antmobile.StepperRange(0, 10), antmobile.StepperStep(1))
@@ -267,13 +274,134 @@ func Stepper(value *ui.Signal[float64], opts ...StepperOption) ui.Element {
 			o(&cfg)
 		}
 	}
-	el := ui.Stepper(value, cfg.min, cfg.max, cfg.step)
-	el.Disabled(cfg.disabled).DimDisabled(false)
+	c := ui.Current()
+	tok := tokenOf(c)
+	if tok == nil {
+		tok = fallbackToken
+	}
+	sp := tok.Spacing
+
+	// normalize 把值按 min / max / step 规范化（步长相对下界对齐）。
+	normalize := func(v float64) float64 {
+		if v < cfg.min {
+			v = cfg.min
+		}
+		if cfg.hasMax && v > cfg.max {
+			v = cfg.max
+		}
+		if cfg.step > 0 {
+			v = cfg.min + math.Round((v-cfg.min)/cfg.step)*cfg.step
+			v = math.Round(v*1e6) / 1e6 // 消除二进制浮点尾差
+			if cfg.hasMax && v > cfg.max {
+				v = cfg.max
+			}
+		}
+		return v
+	}
+	commit := func(v float64) {
+		v = normalize(v)
+		if v == value.Peek() {
+			return
+		}
+		value.Set(v)
+		if cfg.onChange != nil {
+			cfg.onChange()
+		}
+	}
+
+	// 中间数值输入框：与 float 信号双向同步（外部 Set 回写文本，输入合法时写回信号）。
+	text := ui.NewSignal(formatStepper(value.Peek()))
+	ui.Watch(value.Get, func(v, _ float64) {
+		text.Set(formatStepper(v))
+	})
+
+	row := ui.Row().Style(
+		s.AlignSelf(s.Start),
+		s.Shrink(0),
+		s.Align(s.Center),
+		s.Height(stepperHeight),
+		s.BorderWidth(1), s.BorderColor(tok.Border),
+		s.Radius(tok.RadiusS),
+		s.Background(tok.Background),
+	)
+	if cfg.disabled {
+		row.Style(s.Opacity(0.4))
+	}
+	row.Children(func() {
+		// 减 / 加按钮：到达边界或禁用时显示弱色且不可点。
+		stepBtn := func(down bool) ui.Element {
+			btn := ui.ButtonBase().Style(
+				s.Width(stepperHeight), s.Height(stepperHeight),
+				s.Align(s.Center), s.Justify(s.Center),
+				s.Shrink(0),
+				s.Pressed(s.Background(tok.Box)),
+			)
+			if down {
+				btn.Label(loc().StepDown)
+			} else {
+				btn.Label(loc().StepUp)
+			}
+			btn.Children(func() {
+				ui.Dynamic(func() {
+					v := value.Get()
+					off := cfg.disabled || (down && v <= cfg.min) || (!down && cfg.hasMax && v >= cfg.max)
+					color := tok.Text
+					if off {
+						color = tok.Light
+					}
+					svg := IconAddOutline
+					if down {
+						svg = IconMinusOutline
+					}
+					Icon(svg, IconColor(color), IconSizeDIP(tok.FontSize(7)))
+				})
+			})
+			if !cfg.disabled {
+				btn.OnClick(func() {
+					v := value.Peek()
+					if down {
+						commit(v - cfg.step)
+					} else {
+						commit(v + cfg.step)
+					}
+				})
+			}
+			return btn
+		}
+		stepBtn(true)
+		field := ui.TextInput(text).Style(
+			s.Width(sp*11),
+			s.Height(stepperHeight),
+			s.TextColor(tok.Text),
+			s.FontSize(tok.FontSize(9)),
+			s.TextAlign(s.Center),
+		)
+		field.OnChange(func() {
+			raw := strings.TrimSpace(text.Get())
+			if raw == "" {
+				return
+			}
+			f, err := strconv.ParseFloat(raw, 64)
+			if err != nil {
+				return
+			}
+			commit(f)
+		})
+		if cfg.disabled {
+			field.Disabled(true).DimDisabled(false)
+		}
+		stepBtn(false)
+	})
 	if cfg.label != "" {
-		el.Label(cfg.label)
+		row.Label(cfg.label)
 	}
-	if cfg.onChange != nil {
-		el.OnChange(cfg.onChange)
+	return row
+}
+
+// formatStepper 把步进器数值格式化为展示文本（整数省略小数位）。
+func formatStepper(v float64) string {
+	if v == math.Trunc(v) {
+		return strconv.FormatInt(int64(v), 10)
 	}
-	return el
+	return strconv.FormatFloat(v, 'f', -1, 64)
 }

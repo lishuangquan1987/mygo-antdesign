@@ -1,8 +1,11 @@
 package antmobile
 
 import (
+	"time"
+
 	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
+	mobile "github.com/egoist/mygo/ui/mobile"
 )
 
 // PageIndicator / Swiper / SwipeAction / PullToRefresh
@@ -116,10 +119,15 @@ func SwiperOnChange(fn func(index int)) SwiperOption {
 // swiperHeight 默认轮播高度（组件基准）。
 const swiperHeight = float32(160)
 
-// Swiper 受控轮播（当前页由信号绑定；页面构建闭包按索引取内容）：
+// swiperAutoplayInterval 自动播放间隔（antd-mobile 默认 3000ms）。
+const swiperAutoplayInterval = 3 * time.Second
+
+// Swiper 受控轮播（当前页由信号绑定；页面构建闭包按索引取内容；手指横滑
+// 翻页由 mobile.PageView 承担，PageIndicator 悬浮在底部）：
 //
 //	page := ui.NewSignal(0)
-//	antmobile.Swiper(page, 3, func(i int) { /* 第 i 页内容 */ })
+//	antmobile.Swiper(page, 3, func(i int) { /* 第 i 页内容 */ },
+//	    antmobile.SwiperAutoplay(true))
 func Swiper(page *ui.Signal[int], count int, build func(i int), opts ...SwiperOption) ui.Element {
 	if page == nil {
 		panic("antmobile.Swiper: page signal must not be nil")
@@ -135,30 +143,68 @@ func Swiper(page *ui.Signal[int], count int, build func(i int), opts ...SwiperOp
 	if tok == nil {
 		tok = fallbackToken
 	}
+	sp := tok.Spacing
+
 	root := ui.Column().Style(
 		s.Height(cfg.heightDIP),
 		s.AlignSelf(s.Stretch),
 		s.Background(tok.Box),
+		s.Position(s.Relative),
 	)
 	root.Children(func() {
-		// 页面行：横向排列，MyGo 的手势滚动由外层 ScrollView 语义承担；
-		// 这里以当前页驱动显示单页（MyGo 保留模式下最稳的按需构建方式）。
-		ui.Dynamic(func() {
-			cur := page.Get()
-			if cur < 0 {
-				cur = 0
-			}
-			if cur >= count {
-				cur = count - 1
-			}
-			sheet := ui.Box().Style(s.Grow(1), s.Shrink(1), s.AlignSelf(s.Stretch))
-			sheet.Children(func() { build(cur) })
-		})
+		pv := mobile.PageView(page, count, build).Style(s.Grow(1), s.Shrink(1), s.AlignSelf(s.Stretch))
+		_ = pv
 		if cfg.indicator && count > 1 {
-			PageIndicator(page, count)
+			ui.Row().Style(
+				s.Position(s.Absolute), s.Left(0), s.Right(0), s.Bottom(sp*2),
+				s.Justify(s.Center),
+			).Children(func() {
+				PageIndicator(page, count)
+			})
 		}
 	})
-	_ = cfg.onChange
+	if cfg.onChange != nil && count > 0 {
+		first := true
+		ui.Watch(page.Get, func(v, prev int) {
+			if first {
+				first = false
+				return
+			}
+			if v != prev {
+				cfg.onChange(v)
+			}
+		})
+	}
+	if cfg.autoplay && count > 1 {
+		var cancel func()
+		var schedule func()
+		stop := func() {
+			if cancel != nil {
+				cancel()
+				cancel = nil
+			}
+		}
+		schedule = func() {
+			cancel = c.After(swiperAutoplayInterval, func() {
+				cancel = nil
+				if ui.Untrack(c.Preferences).ReduceMotion {
+					return // 减弱动态：不自动翻页
+				}
+				cur := page.Peek()
+				next := cur + 1
+				if next >= count {
+					if !cfg.loop {
+						return
+					}
+					next = 0
+				}
+				page.Set(next)
+				schedule()
+			})
+		}
+		ui.OnCleanup(stop)
+		schedule()
+	}
 	return root
 }
 
@@ -166,7 +212,9 @@ func Swiper(page *ui.Signal[int], count int, build func(i int), opts ...SwiperOp
 type SwipeActionAction struct {
 	// Text 按钮文字。
 	Text string
-	// Background 按钮底色（如删除用 Danger）。
+	// Icon 按钮图标（包内 SVG 常量，可选；有图标时图标在文案上方）。
+	Icon string
+	// Background 按钮底色（零值 = 主题主色；如需 Danger 传 tok 的 Danger）。
 	Background s.Color
 	// OnTap 点击回调。
 	OnTap func()
@@ -181,27 +229,26 @@ type swipeActionConfig struct {
 	onClose func()
 }
 
-// SwipeActionRight 右滑露出左侧按钮组（antd-mobile rightActions 语义）。
+// SwipeActionRight 左侧滑露出的按钮组（antd-mobile rightActions 语义）。
 func SwipeActionRight(actions ...SwipeActionAction) SwipeActionOption {
 	return func(c *swipeActionConfig) { c.right = actions }
 }
 
-// SwipeActionLeft 左滑露出右侧按钮组。
+// SwipeActionLeft 右侧滑露出的按钮组（antd-mobile leftActions 语义）。
 func SwipeActionLeft(actions ...SwipeActionAction) SwipeActionOption {
 	return func(c *swipeActionConfig) { c.left = actions }
 }
 
-// SwipeActionOnClose 收起回调。
+// SwipeActionOnClose 动作点击后收起回调。
 func SwipeActionOnClose(fn func()) SwipeActionOption {
 	return func(c *swipeActionConfig) { c.onClose = fn }
 }
 
-// SwipeAction 滑动操作行（内容 + 露出的按钮组）：
+// SwipeAction 滑动操作行（复用 mobile.SwipeRow：手指横滑露出按钮、松手
+// 回弹吸附；点击内容区收起）：
 //
-//	antmobile.SwipeAction(func() { antmobile.List([]ListItem{{Title: "左滑我"}}) },
-//	    antmobile.SwipeActionRight(antmobile.SwipeActionAction{
-//	        Text: "删除", Background: tok 主题 Danger 色, OnTap: func() {},
-//	    }))
+//	antmobile.SwipeAction(func() { antmobile.List([]antmobile.ListItem{{Title: "左滑我"}}) },
+//	    antmobile.SwipeActionRight(antmobile.SwipeActionAction{Text: "删除", OnTap: func() {}}))
 func SwipeAction(content func(), opts ...SwipeActionOption) ui.Element {
 	cfg := swipeActionConfig{}
 	for _, o := range opts {
@@ -209,58 +256,35 @@ func SwipeAction(content func(), opts ...SwipeActionOption) ui.Element {
 			o(&cfg)
 		}
 	}
-	c := ui.Current()
-	tok := tokenOf(c)
-	if tok == nil {
-		tok = fallbackToken
-	}
-	sp := tok.Spacing
-	// antd-mobile 操作按钮宽 68px（组件基准）。
-	const actionW = float32(68)
-
-	row := ui.Row().Style(s.AlignSelf(s.Stretch), s.Shrink(1))
-	row.Children(func() {
-		for i := range cfg.left {
-			swipeBtn(&cfg.left[i], tok, sp, actionW)
+	convert := func(actions []SwipeActionAction) []mobile.SwipeAction {
+		out := make([]mobile.SwipeAction, len(actions))
+		for i := range actions {
+			a := &actions[i]
+			m := mobile.SwipeAction{Label: a.Text, Color: a.Background, OnTap: a.OnTap}
+			if a.Icon != "" {
+				if svg, ok := parseSVG(a.Icon); ok {
+					m.Icon = svg
+				}
+			}
+			if cfg.onClose != nil {
+				tap := a.OnTap
+				closeFn := cfg.onClose
+				m.OnTap = func() {
+					if tap != nil {
+						tap()
+					}
+					closeFn()
+				}
+			}
+			out[i] = m
 		}
-		main := ui.Box().Style(
-			s.Grow(1), s.Shrink(1),
-			s.Background(tok.Background),
-			s.AlignSelf(s.Stretch),
-		)
-		main.Children(content)
-		for i := range cfg.right {
-			swipeBtn(&cfg.right[i], tok, sp, actionW)
-		}
-	})
-	_ = cfg.onClose
-	return row
-}
-
-// swipeBtn 渲染一个操作按钮（全高、色底、白字居中）。
-func swipeBtn(a *SwipeActionAction, tok *MobileToken, sp, w float32) ui.Element {
-	bg := a.Background
-	if bg == (s.Color{}) {
-		bg = tok.FillContent
+		return out
 	}
-	btn := ui.ButtonBase().Style(
-		s.Width(w), s.Height(s.Fill),
-		s.Background(bg),
-		s.Align(s.Center),
-		s.Justify(s.Center),
-		s.Shrink(0),
-	)
-	btn.Children(func() {
-		ui.Text(a.Text).Style(
-			s.TextColor(tok.TextLightSolid),
-			s.FontSize(tok.FontSizeMain),
-			s.SingleLine(true),
-		)
-	})
-	if a.OnTap != nil {
-		btn.OnClick(a.OnTap)
+	o := mobile.SwipeOptions{
+		Leading:  convert(cfg.left),
+		Trailing: convert(cfg.right),
 	}
-	return btn
+	return mobile.SwipeRow(nil, o, content)
 }
 
 // PullToRefreshOption 定制下拉刷新。

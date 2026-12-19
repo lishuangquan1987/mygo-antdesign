@@ -148,3 +148,100 @@ func Checkbox(checked *ui.Signal[bool], label string, opts ...CheckboxOption) ui
 	})
 	return row
 }
+
+// CheckboxGroupOption 定制复选组。
+type CheckboxGroupOption func(*checkboxGroupConfig)
+
+type checkboxGroupConfig struct {
+	vertical bool
+	disabled []bool
+	onChange func(index int)
+	label    string
+}
+
+// CheckboxGroupVertical 纵向排列（默认横向流式换行）。
+func CheckboxGroupVertical(b bool) CheckboxGroupOption {
+	return func(c *checkboxGroupConfig) { c.vertical = b }
+}
+
+// CheckboxGroupDisabled 逐项禁用（按索引）。
+func CheckboxGroupDisabled(disabled []bool) CheckboxGroupOption {
+	return func(c *checkboxGroupConfig) { c.disabled = disabled }
+}
+
+// CheckboxGroupOnChange 勾选变化回调（参数为索引）。
+func CheckboxGroupOnChange(fn func(index int)) CheckboxGroupOption {
+	return func(c *checkboxGroupConfig) { c.onChange = fn }
+}
+
+// CheckboxGroupAriaLabel 无障碍朗读名。
+func CheckboxGroupAriaLabel(label string) CheckboxGroupOption {
+	return func(c *checkboxGroupConfig) { c.label = label }
+}
+
+// CheckboxGroup 受控复选框组（选中集合由 ui.Set 绑定；横向 wrap 或纵向列）：
+//
+//	sel := ui.NewSet[int]()
+//	antmobile.CheckboxGroup(sel, []string{"选项甲", "选项乙"},
+//	    antmobile.CheckboxGroupOnChange(func(i int) {}))
+func CheckboxGroup(selected *ui.Set[int], items []string, opts ...CheckboxGroupOption) ui.Element {
+	if selected == nil {
+		panic("antmobile.CheckboxGroup: selected set must not be nil (ui.Set)")
+	}
+	cfg := checkboxGroupConfig{}
+	for _, o := range opts {
+		if o != nil {
+			o(&cfg)
+		}
+	}
+	c := ui.Current()
+	tok := tokenOf(c)
+	if tok == nil {
+		tok = fallbackToken
+	}
+	sp := tok.Spacing
+
+	var root ui.Element
+	if cfg.vertical {
+		root = ui.Column().Style(s.AlignSelf(s.Start), s.Gap(sp*3))
+	} else {
+		root = ui.Row().Style(s.AlignSelf(s.Stretch), s.Gap(sp*3), s.Wrap(true), s.Align(s.Center))
+	}
+	root.Children(func() {
+		for i := range items {
+			idx := i
+			disabled := idx < len(cfg.disabled) && cfg.disabled[idx]
+			row := ui.Row().Style(
+				s.Align(s.Center),
+				s.Shrink(0),
+				s.AlignSelf(s.Start),
+			)
+			row.Children(func() {
+				ui.Dynamic(func() {
+					drawCheckIcon(checkGlyph{checked: selected.Has(idx)}, tok)
+				})
+				ui.Text(items[idx]).Style(
+					s.TextColor(tok.Text),
+					s.FontSize(tok.FontSize(9)),
+					s.PaddingStart(sp*2),
+					s.SingleLine(true),
+				)
+			})
+			row.Disabled(disabled).DimDisabled(false)
+			if disabled {
+				row.Style(s.Opacity(0.4))
+				continue
+			}
+			row.OnClick(func() {
+				selected.Toggle(idx)
+				if cfg.onChange != nil {
+					cfg.onChange(idx)
+				}
+			})
+		}
+	})
+	if cfg.label != "" {
+		root.Label(cfg.label)
+	}
+	return root
+}

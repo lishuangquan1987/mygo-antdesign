@@ -31,7 +31,8 @@ type pickerConfig struct {
 	onClose  func()
 }
 
-// PickerColumns 设置滚轮列（每列的选项；多列形态的声明位）。
+// PickerColumns 设置多列滚轮（每列的选项；设置后 options 参数被忽略，
+// 第一列绑定 selected、其余列内部持有，确定回调返回各列选中索引）。
 func PickerColumns(cols []PickerColumn) PickerOption {
 	return func(c *pickerConfig) { c.columns = columnsOf(cols) }
 }
@@ -77,7 +78,9 @@ func Picker(selected *ui.Signal[int], options []string, opts ...PickerOption) ui
 	return pickerBody(selected, options, cfg, false)
 }
 
-// pickerBody 渲染主体（滚轮 + 按钮行；embedded 时只有滚轮）。
+// pickerBody 渲染主体（单列或多列滚轮 + 按钮行；embedded 时只有滚轮）。
+// options 非空时为单列；cfg.columns 非空时按列渲染（第一列由 selected 绑定，
+// 其余列由内部信号持有，确定回调返回各列索引）。
 func pickerBody(selected *ui.Signal[int], options []string, cfg pickerConfig, embedded bool) ui.Element {
 	c := ui.Current()
 	tok := tokenOf(c)
@@ -86,6 +89,23 @@ func pickerBody(selected *ui.Signal[int], options []string, cfg pickerConfig, em
 	}
 	sp := tok.Spacing
 	font18 := tok.FontSize(10)
+
+	cols := cfg.columns
+	if len(cols) == 0 {
+		cols = [][]string{options}
+	}
+	sigs := make([]*ui.Signal[int], len(cols))
+	sigs[0] = selected
+	for i := 1; i < len(cols); i++ {
+		sigs[i] = ui.NewSignal(0)
+	}
+	picked := func() []int {
+		out := make([]int, len(sigs))
+		for i := range sigs {
+			out[i] = sigs[i].Get()
+		}
+		return out
+	}
 
 	col := ui.Column().Style(s.AlignSelf(s.Stretch))
 	col.Children(func() {
@@ -100,7 +120,26 @@ func pickerBody(selected *ui.Signal[int], options []string, cfg pickerConfig, em
 		}
 		wheelRow := ui.Row().Style(s.AlignSelf(s.Stretch), s.Shrink(0))
 		wheelRow.Children(func() {
-			mobile.Wheel(selected, options)
+			for i := range cols {
+				cell := ui.Box().Style(
+					s.Grow(1), s.Shrink(1),
+					s.AlignSelf(s.Stretch),
+				)
+				cell.Children(func() {
+					mobile.Wheel(sigs[i], cols[i])
+				})
+				// 中间选中行的上下分割线（antd-mobile PickerView 的选中标记；
+				// mobile.Wheel 的行高为高度的 1/5，选中行为第 3 行）。
+				cell.DrawOver(func(p *ui.Painter, r ui.Rect) {
+					band := r.H / 5
+					if band <= 0 {
+						return
+					}
+					y := r.Y + band*2
+					p.Fill(ui.Rect{X: r.X + sp, Y: y, W: r.W - sp*2, H: 1}, tok.Border, 0)
+					p.Fill(ui.Rect{X: r.X + sp, Y: y + band, W: r.W - sp*2, H: 1}, tok.Border, 0)
+				})
+			}
 		})
 		if !embedded {
 			btnRow := ui.Row().Style(
@@ -117,7 +156,7 @@ func pickerBody(selected *ui.Signal[int], options []string, cfg pickerConfig, em
 				cancel.Style(s.Grow(1))
 				ok := Button(loc().ConfirmPicker, ButtonColor(ColorPrimary), ButtonSize(SizeLarge), ButtonBlock(), ButtonOnClick(func() {
 					if cfg.onSelect != nil {
-						cfg.onSelect([]int{selected.Get()})
+						cfg.onSelect(picked())
 					}
 					if cfg.onClose != nil {
 						cfg.onClose()

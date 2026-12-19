@@ -1,8 +1,6 @@
 package antmobile
 
 import (
-	"time"
-
 	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 )
@@ -188,41 +186,4 @@ func tokTextLightSolid(tok *MobileToken) s.Color {
 		return tok.TextLightSolid
 	}
 	return s.RGB(255, 255, 255)
-}
-
-// dotLoading 画 antd-mobile 的 DotLoading：三个小圆点闪烁。颜色随调用方
-// （currentColor 语义），尺寸为直径 DIP。动画由 MyGo 的 ui.Animate 驱动。
-func dotLoading(color s.Color, sizeDIP float32) {
-	el := ui.Box().Draw(func(p *ui.Painter, r ui.Rect) {
-		dot := r.W / 6
-		gap := dot * 0.8
-		total := dot*3 + gap*2
-		x0 := r.X + (r.W-total)/2
-		cy := r.Y + r.H/2
-		// 三点的相位差由绘制时间决定（Reduce Motion 时静止在中间态）。
-		phase := dotPhase()
-		for i := range 3 {
-			a := 0.3 + 0.7*bounce(phase+float32(i)*0.25)
-			p.Fill(ui.Rect{X: x0 + float32(i)*(dot+gap), Y: cy - dot/2, W: dot, H: dot}, color.Alpha(a), dot/2)
-		}
-	}).Style(s.Width(sizeDIP), s.Height(sizeDIP*0.6))
-	_ = el
-}
-
-// dotPhase 返回循环相位（0–1）；Reduce Motion 时恒 0.25。
-func dotPhase() float32 {
-	c := ui.Current()
-	if ui.Untrack(c.Preferences).ReduceMotion {
-		return 0.25
-	}
-	return float32(c.Now().Sub(c.Now().Truncate(900*time.Millisecond)).Seconds()) / 0.9
-}
-
-// bounce 把 0–1 相位映射为 0–1–0 的往返波形。
-func bounce(phase float32) float32 {
-	p := phase - float32(int(phase)) // 取小数部分
-	if p < 0.5 {
-		return p * 2
-	}
-	return (1 - p) * 2
 }

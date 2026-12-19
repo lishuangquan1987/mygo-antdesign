@@ -17,6 +17,8 @@ type infScrollConfig struct {
 	hasMore func() bool
 	onLoad  func()
 	onRetry func()
+	loading *ui.Signal[bool]
+	failed  *ui.Signal[bool]
 }
 
 // InfiniteScrollHasMore 是否还有更多（false 显示「没有更多了」）。
@@ -34,11 +36,26 @@ func InfiniteScrollOnRetry(fn func()) InfiniteScrollOption {
 	return func(c *infScrollConfig) { c.onRetry = fn }
 }
 
-// InfiniteScroll 触底加载指示器（放在滚动列表末尾；触底语义由应用结合
-// ui.ScrollView.OnScroll 驱动 onLoad）：
+// InfiniteScrollLoading 加载中信号（true 时显示加载指示并抑制重复触发；
+// 置回 false 后若仍处于视口内会再次触发 OnLoad）。
+func InfiniteScrollLoading(loading *ui.Signal[bool]) InfiniteScrollOption {
+	return func(c *infScrollConfig) { c.loading = loading }
+}
+
+// InfiniteScrollFailed 加载失败信号（true 时显示失败文案与重试按钮；
+// 点击重试清为 false 并触发 OnRetry，随后再次 OnLoad）。
+func InfiniteScrollFailed(failed *ui.Signal[bool]) InfiniteScrollOption {
+	return func(c *infScrollConfig) { c.failed = failed }
+}
+
+// InfiniteScroll 列表尾部加载指示器（放进滚动列表末尾；经 InView 观察自身
+// 进入视口触发 OnLoad，底部预留 60 DIP 提前量）：
 //
-//	antmobile.InfiniteScroll(antmobile.InfiniteScrollHasMore(func() bool { return more }),
-//	    antmobile.InfiniteScrollOnLoad(load))
+//	loading := ui.NewSignal(false)
+//	antmobile.InfiniteScroll(
+//	    antmobile.InfiniteScrollHasMore(func() bool { return more() }),
+//	    antmobile.InfiniteScrollOnLoad(load),
+//	    antmobile.InfiniteScrollLoading(loading))
 func InfiniteScroll(opts ...InfiniteScrollOption) ui.Element {
 	cfg := infScrollConfig{}
 	for _, o := range opts {
@@ -58,26 +75,65 @@ func InfiniteScroll(opts ...InfiniteScrollOption) ui.Element {
 		s.Justify(s.Center),
 		s.Gap(sp*1.5),
 		s.AlignSelf(s.Stretch),
+		s.MinHeight(sp*10),
 	)
+	if cfg.onLoad != nil {
+		inView := row.InView(ui.InViewOptions{Margin: s.Edges{Bottom: infiniteScrollMargin}})
+		ui.Watch(func() bool {
+			if !inView.Get() {
+				return false
+			}
+			if cfg.loading != nil && cfg.loading.Get() {
+				return false
+			}
+			if cfg.failed != nil && cfg.failed.Get() {
+				return false
+			}
+			if cfg.hasMore != nil && !cfg.hasMore() {
+				return false
+			}
+			return true
+		}, func(v, _ bool) {
+			if v {
+				cfg.onLoad()
+			}
+		})
+	}
 	row.Children(func() {
 		ui.Dynamic(func() {
-			loading := false
-			hasMore := true
-			if cfg.hasMore != nil {
-				hasMore = cfg.hasMore()
-			}
+			failed := cfg.failed != nil && cfg.failed.Get()
+			hasMore := cfg.hasMore == nil || cfg.hasMore()
 			switch {
+			case failed:
+				ui.Text(loc().InfFailed).Style(
+					s.TextColor(tok.Weak),
+					s.FontSize(tok.FontSizeMain),
+				)
+				retry := ui.ButtonBase().Style(
+					s.Background(s.Transparent),
+					s.Padding(sp*0.5, sp*2),
+					s.Shrink(0),
+				)
+				retry.Children(func() {
+					ui.Text(loc().InfRetry).Style(
+						s.TextColor(tok.Primary),
+						s.FontSize(tok.FontSizeMain),
+					)
+				})
+				retry.OnClick(func() {
+					if cfg.failed != nil {
+						cfg.failed.Set(false)
+					}
+					if cfg.onRetry != nil {
+						cfg.onRetry()
+					}
+				})
 			case !hasMore:
 				ui.Text(loc().InfNoMore).Style(
 					s.TextColor(tok.Weak),
 					s.FontSize(internal.FontText(tok2Theme(tok), 0.9)),
 				)
 			default:
-				// 加载中 / 触底待加载：文案 + 可选重试。
-				loading = true
-			}
-			_ = loading
-			if hasMore {
 				ui.Spinner().Style(s.Width(sp*3.5), s.Height(sp*3.5), s.TextColor(tok.Primary))
 				ui.Text(loc().InfLoading).Style(
 					s.TextColor(tok.Weak),
@@ -88,6 +144,9 @@ func InfiniteScroll(opts ...InfiniteScrollOption) ui.Element {
 	})
 	return row
 }
+
+// infiniteScrollMargin 触底触发提前量（DIP；距视口底部进入即触发）。
+const infiniteScrollMargin = float32(60)
 
 // FloatingBubbleOption 定制悬浮气泡。
 type FloatingBubbleOption func(*bubbleConfig)
@@ -105,11 +164,11 @@ func FloatingBubbleOnClick(fn func()) FloatingBubbleOption {
 	return func(c *bubbleConfig) { c.onClick = fn }
 }
 
-// bubbleSize 悬浮气泡直径（antd-mobile 48px 组件基准）。
+// bubbleSize 悬浮气泡直径（antd-mobile 组件基准 48px）。
 const bubbleSize = float32(48)
 
-// FloatingBubble 悬浮气泡按钮（定位由调用方给绝对坐标；磁吸边缘随
-// 拖拽手势，M3 简版先提供点击形态）：
+// FloatingBubble 可拖拽悬浮气泡按钮（按住拖动，松手吸附到窗口左右边缘，
+// 垂直位置保持；视觉偏移不参与布局，调用方按绝对坐标摆放初始位置）：
 //
 //	antmobile.FloatingBubble(antmobile.FloatingBubbleOnClick(func() {}))
 func FloatingBubble(opts ...FloatingBubbleOption) ui.Element {
@@ -125,6 +184,12 @@ func FloatingBubble(opts ...FloatingBubbleOption) ui.Element {
 		tok = fallbackToken
 	}
 	sp := tok.Spacing
+	sizeReader := c.Size()
+
+	offX := ui.NewSignal(float32(0))
+	offY := ui.NewSignal(float32(0))
+	dragging := ui.NewSignal(false)
+	var startWin, startOff ui.Point
 	el := ui.ButtonBase().Style(
 		s.Width(bubbleSize), s.Height(bubbleSize),
 		s.Radius(bubbleSize),
@@ -134,6 +199,43 @@ func FloatingBubble(opts ...FloatingBubbleOption) ui.Element {
 		s.Shrink(0),
 		s.Shadow(s.BoxShadow{Y: 2, Blur: 8, Spread: 0, Color: s.RGB(0, 0, 0).Alpha(0.15)}),
 	)
+	el.Style(s.Dynamic(func() s.Attr {
+		return s.Of(s.X(offX.Get()), s.Y(offY.Get()))
+	}))
+	el.OnPointer(func(ev ui.PointerEvent) {
+		switch ev.Kind {
+		case ui.PointerPress:
+			if ev.Button != 0 {
+				return
+			}
+			startWin = ev.Window
+			startOff = ui.Point{X: offX.Peek(), Y: offY.Peek()}
+			dragging.Set(true)
+		case ui.PointerMove:
+			if !dragging.Peek() {
+				return
+			}
+			offX.Set(startOff.X + ev.Window.X - startWin.X)
+			offY.Set(startOff.Y + ev.Window.Y - startWin.Y)
+		case ui.PointerRelease, ui.PointerCancel:
+			if !dragging.Peek() {
+				return
+			}
+			dragging.Set(false)
+			if ev.Kind != ui.PointerRelease {
+				return
+			}
+			// 磁吸：按当前视觉矩形吸附到左 / 右边缘（留 8 DIP 边距）。
+			b := el.Bounds()
+			win := sizeReader.Get().Width
+			const margin = float32(8)
+			if b.X+b.W/2 < win/2 {
+				offX.Set(offX.Peek() - (b.X - margin))
+			} else {
+				offX.Set(offX.Peek() + (win - margin - (b.X + b.W)))
+			}
+		}
+	})
 	el.Children(func() {
 		if cfg.icon != nil {
 			cfg.icon()

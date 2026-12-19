@@ -1,6 +1,9 @@
 package antmobile
 
 import (
+	"math/rand/v2"
+	"strings"
+
 	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 	mobile "github.com/egoist/mygo/ui/mobile"
@@ -28,7 +31,8 @@ func TreeSelectOnChange(fn func(path []string)) TreeSelectOption {
 }
 
 // TreeSelect 受控树形选择（open 由 bool 信号绑定；树结构复用
-// CascaderOptionData，选中叶子后回调路径）：
+// CascaderOptionData；单选点击叶子即回调并关闭，多选（TreeSelectMultiple）
+// 逐项勾选/取消）：
 //
 //	open := ui.NewSignal(false)
 //	antmobile.TreeSelect(open, data, TreeSelectOnChange(func(path []string) {}))
@@ -48,6 +52,7 @@ func TreeSelect(open *ui.Signal[bool], data []CascaderOptionData, opts ...TreeSe
 		tok = fallbackToken
 	}
 	sp := tok.Spacing
+	sel := ui.NewSet[string]()
 
 	return Popup(open, func() {
 		col := ui.Column().Style(
@@ -57,20 +62,19 @@ func TreeSelect(open *ui.Signal[bool], data []CascaderOptionData, opts ...TreeSe
 			s.Padding(sp*3),
 		)
 		col.Children(func() {
-			ui.Dynamic(func() {
-				treeSelectLevel(col, data, nil, cfg, tok, sp)
-			})
+			treeSelectLevel(data, nil, cfg, tok, sp, sel, open)
 		})
 	}, PopupPositionOf(PopupBottom))
 }
 
 // treeSelectLevel 递归渲染一层树选项（点击叶子回调路径）。
-func treeSelectLevel(host ui.Element, nodes []CascaderOptionData, path []string, cfg treeSelectConfig, tok *MobileToken, sp float32) {
+func treeSelectLevel(nodes []CascaderOptionData, path []string, cfg treeSelectConfig, tok *MobileToken, sp float32, sel *ui.Set[string], open *ui.Signal[bool]) {
 	for i := range nodes {
 		node := &nodes[i]
 		p := append(append([]string{}, path...), node.Label)
+		key := strings.Join(p, "\x00")
 		if len(node.Children) == 0 {
-			// 叶子：可点击。
+			// 叶子：可点击（多选时行尾显示主色对勾）。
 			row := ui.ButtonBase().Style(
 				s.Padding(sp*2.5, sp*3),
 				s.Background(s.Transparent),
@@ -78,9 +82,26 @@ func treeSelectLevel(host ui.Element, nodes []CascaderOptionData, path []string,
 				s.Pressed(s.Background(tok.Border)),
 			)
 			row.Children(func() {
-				ui.Text(node.Label).Style(s.TextColor(tok.Text), s.FontSize(tok.FontSizeMain), s.SingleLine(true))
+				ui.Text(node.Label).Style(
+					s.TextColor(tok.Text),
+					s.FontSize(tok.FontSizeMain),
+					s.Grow(1), s.Shrink(1),
+					s.SingleLine(true),
+				)
+				if cfg.multiple {
+					ui.Dynamic(func() {
+						if sel.Has(key) {
+							Icon(IconCheckOutline, IconColor(tok.Primary), IconSizeDIP(tok.FontSize(9)))
+						}
+					})
+				}
 			})
 			row.OnClick(func() {
+				if cfg.multiple {
+					sel.Toggle(key)
+				} else {
+					open.Set(false)
+				}
 				if cfg.onChange != nil {
 					cfg.onChange(p)
 				}
@@ -93,7 +114,7 @@ func treeSelectLevel(host ui.Element, nodes []CascaderOptionData, path []string,
 				s.PaddingTop(sp*2),
 				s.AlignSelf(s.Start),
 			)
-			treeSelectLevel(host, node.Children, p, cfg, tok, sp)
+			treeSelectLevel(node.Children, p, cfg, tok, sp, sel, open)
 		}
 	}
 }
@@ -132,7 +153,7 @@ func NumberKeyboardExtra(key string) NumberKeyboardOption {
 // NumberKeyboardRandom 随机键位（安全键盘）。
 func NumberKeyboardRandom(b bool) NumberKeyboardOption { return func(c *nkbConfig) { c.random = b } }
 
-// NumberKeyboard 数字键盘（按键网格 + 退格 / 确认列）：
+// NumberKeyboard 数字键盘（3×4 主键区 + 右侧竖排退格 / 确认列）：
 //
 //	code := ui.NewSignal("")
 //	antmobile.NumberKeyboard(antmobile.NumberKeyboardOnKey(func(k string) { code.Set(code.Get() + k) }))
@@ -151,7 +172,12 @@ func NumberKeyboard(opts ...NumberKeyboardOption) ui.Element {
 	sp := tok.Spacing
 	const keyH = float32(44) // 键高（组件基准）
 
-	keys := []string{"1", "2", "3", "4", "5", "6", "7", "8", "9", cfg.extraKeys, "0", "."}
+	digits := []string{"1", "2", "3", "4", "5", "6", "7", "8", "9"}
+	if cfg.random {
+		rand.Shuffle(len(digits), func(i, j int) { digits[i], digits[j] = digits[j], digits[i] })
+	}
+	lastRow := []string{cfg.extraKeys, "0", "."}
+
 	root := ui.Column().Style(
 		s.Background(tok.Box),
 		s.Padding(sp*0.5),
@@ -159,43 +185,103 @@ func NumberKeyboard(opts ...NumberKeyboardOption) ui.Element {
 		s.AlignSelf(s.Stretch),
 	)
 	root.Children(func() {
-		for r := 0; r < 4; r++ {
-			row := ui.Row().Style(s.Gap(sp*0.5), s.AlignSelf(s.Stretch))
-			row.Children(func() {
-				for cc := 0; cc < 3; cc++ {
-					i := r*3 + cc
-					if i >= len(keys) {
-						break
-					}
-					key := keys[i]
-					if key == "" {
-						ui.Box().Style(s.Grow(1), s.Height(keyH), s.Background(s.Transparent))
-						continue
-					}
-					btn := ui.ButtonBase().Style(
-						s.Grow(1),
-						s.Height(keyH),
-						s.Background(tok.Background),
-						s.Align(s.Center),
-						s.Justify(s.Center),
-						s.Pressed(s.Background(tok.Border)),
-					)
-					btn.Children(func() {
-						ui.Text(key).Style(s.TextColor(tok.Text), s.FontSize(tok.FontSize(10)))
-					})
-					k := key
-					btn.OnClick(func() {
-						if cfg.onKey != nil {
-							cfg.onKey(k)
+		body := ui.Row().Style(
+			s.AlignSelf(s.Stretch),
+			s.Align(s.Stretch),
+			s.Gap(sp*0.5),
+			s.Shrink(0),
+		)
+		body.Children(func() {
+			// 主键区：3 列 × 4 行。
+			main := ui.Column().Style(
+				s.Grow(3), s.Shrink(1),
+				s.Gap(sp*0.5),
+			)
+			main.Children(func() {
+				rows := [][]string{
+					digits[0:3],
+					digits[3:6],
+					digits[6:9],
+					lastRow,
+				}
+				for _, rowKeys := range rows {
+					row := ui.Row().Style(s.Gap(sp*0.5), s.AlignSelf(s.Stretch))
+					row.Children(func() {
+						for _, key := range rowKeys {
+							if key == "" {
+								// 空位（无自定义键时占位）。
+								ui.Box().Style(s.Grow(1), s.Height(keyH), s.Background(s.Transparent))
+								continue
+							}
+							btn := ui.ButtonBase().Style(
+								s.Grow(1), s.Height(keyH),
+								s.Background(tok.Background),
+								s.Radius(tok.RadiusS),
+								s.Align(s.Center),
+								s.Justify(s.Center),
+								s.Pressed(s.Background(tok.Border)),
+							)
+							btn.Children(func() {
+								ui.Text(key).Style(
+									s.TextColor(tok.Text),
+									s.FontSize(tok.FontSize(10)),
+								)
+							})
+							k := key
+							btn.OnClick(func() {
+								if cfg.onKey != nil {
+									cfg.onKey(k)
+								}
+							})
 						}
 					})
 				}
 			})
-		}
-		// 第四行右侧跨两列的退格由「列式布局」表达：删除 + 确认键放右侧列
-		// 的简化形态（antd-mobile 的键盘是 3×4 + 右侧竖排两键）。
-		_ = cfg.onDelete
-		_ = cfg.onConfirm
+			// 侧栏：退格（上）与确认（下）各占半高。
+			side := ui.Column().Style(
+				s.Grow(1), s.Shrink(1),
+				s.Gap(sp*0.5),
+			)
+			side.Children(func() {
+				del := ui.ButtonBase().Style(
+					s.Grow(1),
+					s.Background(tok.Background),
+					s.Radius(tok.RadiusS),
+					s.Align(s.Center),
+					s.Justify(s.Center),
+					s.Pressed(s.Background(tok.Border)),
+				)
+				del.Label(loc().KeyboardDelete)
+				del.Children(func() {
+					Icon(IconDeleteOutline, IconColor(tok.Text), IconSizeDIP(tok.FontSize(9)))
+				})
+				del.OnClick(func() {
+					if cfg.onDelete != nil {
+						cfg.onDelete()
+					}
+				})
+				confirm := ui.ButtonBase().Style(
+					s.Grow(1),
+					s.Background(tok.Primary),
+					s.Radius(tok.RadiusS),
+					s.Align(s.Center),
+					s.Justify(s.Center),
+					s.Pressed(s.Background(tok.Primary.Mix(s.RGB(0, 0, 0), 0.12))),
+				)
+				confirm.Label(loc().KeyboardConfirm)
+				confirm.Children(func() {
+					ui.Text(loc().KeyboardConfirm).Style(
+						s.TextColor(tok.TextLightSolid),
+						s.FontSize(tok.FontSize(9)),
+					)
+				})
+				confirm.OnClick(func() {
+					if cfg.onConfirm != nil {
+						cfg.onConfirm()
+					}
+				})
+			})
+		})
 	})
 	return root
 }

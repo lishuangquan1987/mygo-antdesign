@@ -1,6 +1,11 @@
 package antmobile
 
 import (
+	"go/ast"
+	"go/parser"
+	"go/token"
+	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 
@@ -25,7 +30,7 @@ var inventory = []struct {
 }{
 	// 通用
 	{"Button", "component", ""},
-	{"Icon", "generated", "IconAddOutline"}, // 由 geniconsmobile 生成 151 个
+	{"Icon", "component", ""}, // 图标常量由 geniconsmobile 生成 151 个
 	// 布局
 	{"AutoCenter", "component", ""},
 	{"Divider", "component", ""},
@@ -41,12 +46,12 @@ var inventory = []struct {
 	{"TabBar", "component", ""},
 	{"Tabs", "component", ""},
 	// 数据展示
-	{"Avatar", "component", ""},
-	{"Card", "component", ""}, // List 的卡片形态 + 独立构造
+	{"Avatar", "component", "AvatarText"}, // 三形态：AvatarText / AvatarImage / AvatarIcon
+	{"Card", "component", ""},
 	{"Collapse", "component", ""},
-	{"Ellipsis", "component", ""}, // 文本裁剪由 ui.Text SingleLine + 后续扩展
+	{"Ellipsis", "component", ""},
 	{"FloatingPanel", "component", ""},
-	{"Image", "component", "netimage.Image"},
+	{"Image", "component", ""},
 	{"ImageViewer", "component", ""},
 	{"InfiniteScroll", "component", ""},
 	{"List", "component", ""},
@@ -59,8 +64,8 @@ var inventory = []struct {
 	{"Footer", "component", ""},
 	// 数据录入
 	{"Cascader", "component", ""},
-	{"CascaderView", "component", "CascadePickerView"},
-	{"CascadePicker", "component", "CascadePickerView"},
+	{"CascaderView", "component", ""},
+	{"CascadePicker", "component", ""},
 	{"CascadePickerView", "component", "CascadePickerView"},
 	{"CheckList", "component", ""},
 	{"Checkbox", "component", ""},
@@ -83,14 +88,14 @@ var inventory = []struct {
 	{"Dialog", "component", ""},
 	{"Empty", "component", ""},
 	{"ErrorBlock", "component", ""},
-	{"Loading", "component", ""}, // DotLoading 别名（同一实现）
-	{"DotLoading", "component", "dotLoading"},
+	{"Loading", "component", ""}, // SpinLoading 别名（antd-mobile 同）
+	{"DotLoading", "component", ""},
 	{"Mask", "component", ""},
 	{"Modal", "component", ""},
-	{"Popover", "component", "Dropdown"},
+	{"Popover", "component", ""},
 	{"Popup", "component", ""},
-	{"CenterPopup", "component", "Popup"}, // Popup 的 center 档
-	{"ScrollMask", "component", ""},       // 滚动边缘渐变（上游无文档页）
+	{"CenterPopup", "component", ""},
+	{"ScrollMask", "component", ""}, // 滚动边缘渐变（上游无文档页）
 	{"ProgressBar", "component", ""},
 	{"ProgressCircle", "component", ""},
 	{"PullToRefresh", "component", ""},
@@ -105,7 +110,7 @@ var inventory = []struct {
 	// 其他
 	{"ConfigProvider", "mechanism", "Apply"},
 	// 实验性
-	{"Calendar", "component", "CalendarPickerView"},
+	{"Calendar", "component", ""},
 	{"CalendarPicker", "component", "CalendarPicker"},
 	{"CalendarPickerView", "component", "CalendarPickerView"},
 	{"Dropdown", "component", ""},
@@ -142,6 +147,71 @@ func TestInventoryConsistency(t *testing.T) {
 	for _, e := range inventory {
 		if wantMechanism[e.Name] && e.Kind != "mechanism" {
 			t.Errorf("%s 应登记为机制映射", e.Name)
+		}
+	}
+}
+
+// exportedSymbols 解析包内全部非测试源文件，返回导出符号名集合
+// （函数 / 类型 / 常量 / 变量）。用于断言清单条目的 Alias 或同名符号
+// 真实存在于包中，避免「清单登记了但控件没实现」。
+func exportedSymbols(t *testing.T) map[string]bool {
+	t.Helper()
+	fset := token.NewFileSet()
+	entries, err := os.ReadDir(".")
+	if err != nil {
+		t.Fatal(err)
+	}
+	out := map[string]bool{}
+	for _, en := range entries {
+		name := en.Name()
+		if en.IsDir() || !strings.HasSuffix(name, ".go") || strings.HasSuffix(name, "_test.go") {
+			continue
+		}
+		f, err := parser.ParseFile(fset, filepath.Join(".", name), nil, 0)
+		if err != nil {
+			t.Fatalf("解析 %s 失败: %v", name, err)
+		}
+		for _, d := range f.Decls {
+			switch x := d.(type) {
+			case *ast.FuncDecl:
+				if x.Recv == nil && x.Name.IsExported() {
+					out[x.Name.Name] = true
+				}
+			case *ast.GenDecl:
+				for _, sp := range x.Specs {
+					switch y := sp.(type) {
+					case *ast.TypeSpec:
+						if y.Name.IsExported() {
+							out[y.Name.Name] = true
+						}
+					case *ast.ValueSpec:
+						for _, n := range y.Names {
+							if n.IsExported() {
+								out[n.Name] = true
+							}
+						}
+					}
+				}
+			}
+		}
+	}
+	return out
+}
+
+// TestInventorySymbolsExist 守卫：清单每项登记的包内导出符号（Alias 为空时
+// 为同名构造函数）必须真实存在于包内源码——漏实现 / 改名未同步会失败。
+func TestInventorySymbolsExist(t *testing.T) {
+	syms := exportedSymbols(t)
+	for _, e := range inventory {
+		sym := e.Alias
+		if sym == "" {
+			sym = e.Name
+		}
+		if i := strings.LastIndexByte(sym, '.'); i >= 0 {
+			sym = sym[i+1:] // 外部包符号取其末段名（本包同名的包装须存在）
+		}
+		if !syms[sym] {
+			t.Errorf("%s（清单登记 %s）在包内没有导出符号 %q——控件尚未实现或改名未同步清单", e.Name, e.Kind, sym)
 		}
 	}
 }

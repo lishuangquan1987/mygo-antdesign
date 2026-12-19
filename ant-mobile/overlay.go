@@ -3,6 +3,7 @@ package antmobile
 import (
 	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
+	mobile "github.com/egoist/mygo/ui/mobile"
 )
 
 // WaterMark / ImageViewer / IndexBar（antd-mobile v5.43.0 M3，
@@ -12,7 +13,7 @@ import (
 type WaterMarkOption func(*waterMarkConfig)
 
 type waterMarkConfig struct {
-	rotation float32 // 逆时针角度（默认 -20，antd-mobile 默认）
+	rotation float32 // 旋转角度（度，正顺时针；默认 -20 逆时针 20°）
 	opacity  float32 // 0–1（默认 0.15）
 	gapX     float32 // 水平间距（DIP）
 	gapY     float32 // 垂直间距
@@ -67,12 +68,16 @@ func WaterMark(content func(), text string, opts ...WaterMarkOption) ui.Element 
 			p.Clip(r, 0, func() {
 				line := p.ShapeText(text, s.FontSize(fontSize), r.W)
 				tw := line.Width
-				for y := r.Y; y+tileH <= r.Y+r.H+tileH; y += tileH + cfg.gapY {
-					if y > r.Y+r.H {
-						break
-					}
-					for x := r.X; x < r.X+r.W; x += tw + cfg.gapX {
-						p.Text(line, x, y, color)
+				// 旋转平铺：每块文字绕自身中心旋转 cfg.rotation 度（正值为顺时针；
+				// 默认 -20 即逆时针 20°，与 antd-mobile 的 rotate 同向）。
+				// 平铺范围按对角线多铺一圈，旋转后四角不留空。
+				pad := tileH
+				for y := r.Y - pad; y < r.Y+r.H+pad; y += tileH + cfg.gapY {
+					for x := r.X - pad; x < r.X+r.W+pad; x += tw + cfg.gapX {
+						cx, cy := x+tw/2, y+tileH/2
+						p.Transform(ui.Rotation(cfg.rotation).Around(cx, cy), func() {
+							p.Text(line, x, y, color)
+						})
 					}
 				}
 			})
@@ -125,6 +130,19 @@ func ImageViewer(open *ui.Signal[bool], page *ui.Signal[int], count int, build f
 					s.Position(s.Absolute), s.Left(0), s.Top(0), s.Right(0), s.Bottom(0),
 					s.Background(s.RGB(0, 0, 0)),
 				)
+				// 图片区：PageView 手势横滑翻页；每页 Zoomable 支持双指捏合 /
+				// 双击放大与放大后拖动（翻页后新页缩放复位）。
+				sheet := ui.Box().Style(
+					s.Position(s.Absolute), s.Left(0), s.Top(0), s.Right(0), s.Bottom(0),
+				)
+				sheet.Children(func() {
+					mobile.PageView(page, count, func(i int) {
+						zoom := ui.NewSignal(mobile.Zoom{Scale: 1})
+						z := mobile.Zoomable(zoom, mobile.ZoomOptions{Min: 1, Max: 4}, func() { build(i) })
+						z.Style(s.AlignSelf(s.Stretch), s.Grow(1), s.Shrink(1))
+					}).Style(s.AlignSelf(s.Stretch), s.Grow(1), s.Shrink(1), s.Height(s.Fill))
+				})
+				// 页码按钮在图片区之上（z 序后者在上）。
 				pageBtn := ui.ButtonBase().Style(
 					s.Position(s.Absolute), s.Top(sp*3), s.Right(sp*3),
 					s.Background(s.RGB(255, 255, 255).Alpha(0.15)),
@@ -142,13 +160,6 @@ func ImageViewer(open *ui.Signal[bool], page *ui.Signal[int], count int, build f
 					if cfg.onClose != nil {
 						cfg.onClose()
 					}
-				})
-				// 图片区：随当前页信号重建（翻页换图）。
-				sheet := ui.Box().Style(s.Grow(1), s.Shrink(1), s.AlignSelf(s.Stretch))
-				sheet.Children(func() {
-					ui.Dynamic(func() {
-						build(page.Get())
-					})
 				})
 			})
 		})
@@ -168,7 +179,15 @@ func IndexBarOnSelect(fn func(index int)) IndexBarOption {
 	return func(c *indexBarConfig) { c.onSelect = fn }
 }
 
-// IndexBar 右侧索引条（选中索引由信号绑定；触摸滑动定位走真机手势测试）：
+// indexItemH 索引条单项高度（组件基准；保证 24px 触控行）。
+// indexBubble 索引气泡直径。
+const (
+	indexItemH  = float32(24)
+	indexBubble = float32(32)
+)
+
+// IndexBar 右侧索引条（选中索引由信号绑定；手指在索引条上按下 / 滑动
+// 实时定位并弹出当前索引气泡，松开气泡消失）：
 //
 //	cur := ui.NewSignal(0)
 //	antmobile.IndexBar(cur, []string{"A", "B", "C"})
@@ -188,18 +207,62 @@ func IndexBar(selected *ui.Signal[int], items []string, opts ...IndexBarOption) 
 		tok = fallbackToken
 	}
 	sp := tok.Spacing
+	active := ui.NewSignal(false)
+	var col ui.Element
+	pick := func(ev ui.PointerEvent) {
+		if len(items) == 0 {
+			return
+		}
+		// 事件可能落在子项（按钮）上，ev.Y 相对命中元素；统一换算为索引条
+		// 自身的纵向偏移再取整。
+		localY := ev.Window.Y - col.Bounds().Y
+		idx := int(localY / indexItemH)
+		if idx < 0 {
+			idx = 0
+		}
+		if idx >= len(items) {
+			idx = len(items) - 1
+		}
+		if selected.Peek() != idx {
+			selected.Set(idx)
+			if cfg.onSelect != nil {
+				cfg.onSelect(idx)
+			}
+		}
+	}
 
-	col := ui.Column().Style(
+	col = ui.Column().Style(
 		s.Background(s.Transparent),
 		s.AlignSelf(s.Center),
 		s.Shrink(0),
+		s.Position(s.Relative),
 	)
+	onPtr := func(ev ui.PointerEvent) {
+		switch ev.Kind {
+		case ui.PointerPress:
+			if ev.Button != 0 {
+				return
+			}
+			active.Set(true)
+			pick(ev)
+		case ui.PointerMove:
+			if active.Peek() {
+				pick(ev)
+			}
+		case ui.PointerRelease, ui.PointerCancel:
+			active.Set(false)
+		}
+	}
+	col.DragAxis(s.Vertical).OnPointer(onPtr)
 	col.Children(func() {
 		for i, label := range items {
 			idx := i
 			btn := ui.ButtonBase().Style(
-				s.Padding(sp*0.5, sp*1.5),
+				s.Height(indexItemH),
+				s.Padding(0, sp*1.5),
 				s.Background(s.Transparent),
+				s.Align(s.Center),
+				s.Justify(s.Center),
 				s.Shrink(0),
 			)
 			btn.Children(func() {
@@ -216,6 +279,7 @@ func IndexBar(selected *ui.Signal[int], items []string, opts ...IndexBarOption) 
 					s.SingleLine(true),
 				)
 			})
+			btn.DragAxis(s.Vertical).OnPointer(onPtr)
 			btn.OnClick(func() {
 				selected.Set(idx)
 				if cfg.onSelect != nil {
@@ -223,6 +287,36 @@ func IndexBar(selected *ui.Signal[int], items []string, opts ...IndexBarOption) 
 				}
 			})
 		}
+		// 当前索引气泡（按下 / 滑动时显示，位于索引条左侧）。
+		ui.Dynamic(func() {
+			if !active.Get() || len(items) == 0 {
+				return
+			}
+			idx := selected.Get()
+			if idx < 0 || idx >= len(items) {
+				return
+			}
+			top := float32(idx)*indexItemH + (indexItemH-indexBubble)/2
+			if top < 0 {
+				top = 0
+			}
+			bubble := ui.Box().Style(
+				s.Position(s.Absolute),
+				s.Right(sp*8), s.Top(top),
+				s.Width(indexBubble), s.Height(indexBubble),
+				s.Radius(tok.RadiusM),
+				s.Background(tok.Text),
+				s.Align(s.Center), s.Justify(s.Center),
+				s.Shrink(0),
+			)
+			bubble.Children(func() {
+				ui.Text(items[idx]).Style(
+					s.TextColor(tok.Background),
+					s.FontSize(tok.FontSize(9)),
+					s.SingleLine(true),
+				)
+			})
+		})
 	})
 	return col
 }

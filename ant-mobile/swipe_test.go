@@ -2,6 +2,7 @@ package antmobile
 
 import (
 	"testing"
+	"time"
 
 	"github.com/egoist/mygo/ui"
 )
@@ -42,7 +43,8 @@ func TestSwiper(t *testing.T) {
 		t.Fatalf("第 1 页应可定位: %v", err)
 	}
 	page.Set(1)
-	tt.Frame()
+	// PageView 用弹簧过渡把第 2 页滑入窗口。
+	tt.Advance(600 * time.Millisecond)
 	// 页面内容随信号重建。
 	if err := tt.Click("第 2 页"); err != nil {
 		t.Errorf("切页后第 2 页应可定位: %v", err)
@@ -75,6 +77,16 @@ func TestSwipeAction(t *testing.T) {
 	}
 	tt := ui.NewTester(view, 390, 120)
 	tt.Frame()
+	// 未滑动时操作按钮收起，不可点击。
+	if err := tt.Click("删除"); err == nil {
+		t.Error("未滑动时不应露出操作按钮")
+	}
+	// 手指从右向左滑开内容区，松手吸附露出右侧按钮。
+	tt.FingerDown(ui.Point{X: 320, Y: 30})
+	tt.FingerMove(ui.Point{X: 250, Y: 30})
+	tt.FingerMove(ui.Point{X: 180, Y: 30})
+	tt.FingerUp(ui.Point{X: 180, Y: 30})
+	tt.Advance(600 * time.Millisecond)
 	if err := tt.Click("删除"); err != nil {
 		t.Fatalf("操作按钮应可定位: %v", err)
 	}

@@ -106,9 +106,26 @@ func Popup(open *ui.Signal[bool], content func(), opts ...PopupOption) ui.Elemen
 					popupCloseIcon(body, tok, closeSpot{left: sp * 2, top: sp * 2}, open, cfg)
 				}
 			case PopupCenter:
-				body.Style(s.Align(s.Center), s.Justify(s.Center), s.Left(0), s.Right(0), s.Top(0), s.Bottom(0), s.Width(s.Fill), s.Height(s.Fill))
+				// 居中形态：全屏透明容器做居中排版，内容包在白色圆角卡片内
+				// （antd-mobile 的 center popup body；遮罩仍可见）。
+				body.Style(
+					s.Background(s.Transparent),
+					s.Align(s.Center), s.Justify(s.Center),
+					s.Left(0), s.Right(0), s.Top(0), s.Bottom(0),
+					s.Width(s.Fill), s.Height(s.Fill),
+				)
 			}
-			body.Children(content)
+			if cfg.position == PopupCenter {
+				card := ui.Column().Style(
+					s.Background(tok.Background),
+					s.Radius(tok.RadiusM),
+					s.AlignSelf(s.Center),
+					s.Shrink(0),
+				)
+				card.Children(content)
+			} else {
+				body.Children(content)
+			}
 		})
 	})
 	return ui.Box()
@@ -146,3 +163,16 @@ func popupCloseIcon(body ui.Element, tok *MobileToken, spot closeSpot, open *ui.
 
 // sp4 popup.less close-icon padding: 4px（组件基准）。
 const sp4 = float32(4)
+
+// CenterPopup 居中弹出层（Popup 的 center 档独立入口，与 antd-mobile 的
+// CenterPopup 对应）：
+//
+//	open := ui.NewSignal(false)
+//	antmobile.CenterPopup(open, func() { /* 居中内容 */ })
+func CenterPopup(open *ui.Signal[bool], content func(), opts ...PopupOption) ui.Element {
+	if open == nil {
+		panic("antmobile.CenterPopup: open signal must not be nil")
+	}
+	all := append([]PopupOption{PopupPositionOf(PopupCenter)}, opts...)
+	return Popup(open, content, all...)
+}

@@ -684,3 +684,68 @@ antd-mobile 5.43.0 的行为偏差、真机验证结果。
 
 遗留（不影响可用性）：Stepper / PickerView 换肤与 WaterMark 旋转见偏差台账
 8–10；WASM / iOS / Android 构建冒烟与逐控件真机测试仍属 M5 待办。
+
+### 12.5 控件按文档补全与真实交互（2026-12-19）
+
+对照 §6 清单与 `ant-mobile/inventory_test.go` 的 84 项（83 默认导出 + Icon）逐项核查，
+补齐此前「仅骨架 / 简版 / 未导出」的控件与交互（此前 §12.2 / §12.4 的偏差 2–10 随本次落地）：
+
+- **新增导出**：`Card`（标题 / 副标题 / extra / 正文 / 页脚 / 点击态）、`Ellipsis`
+  （单行 / 多行 + expandable 展开收起）、`ScrollMask`（四向边缘渐变、纯绘制不拦截输入）、
+  `SpinLoading` / `Loading`（别名） / `DotLoading`（`Painter.RepaintAfter` 驱动、Reduce
+  Motion 静止）、`Popover`（`ui.AttachTo` 定位、深色气泡与箭头、点击外部关闭）、`Image`
+  （`netimage.Image` 包装：fit / 宽高 / 圆角 / 占位 / 点击 / 无障碍名）、`CheckboxGroup`、
+  `Calendar`（独立月视图，`CalendarPickerView` 复用）、`CascaderView`、`CascadePicker`、
+  `CenterPopup`。`inventory_test.go` 清理别名错配并新增 `TestInventorySymbolsExist`：
+  用 `go/parser` 断言清单每一项的符号在包内真实导出（清单与代码不可再漂移）。
+- **Picker / 级联**：Picker / PickerView 支持 `PickerColumns` 多列（第一列绑定信号，其余
+  列内部持有；每列滚轮叠加中间选中行上下 1px 分割线）；`CascadePickerView` 按数据树
+  最大深度生成任意层级联动列并随父级选择重建；`Cascader` / `CascadePicker` 均为底部弹层
+  （标题 + 联动列 + 取消 / 确定），确定回调返回完整 label 路径。
+- **Stepper 换肤**（原偏差 8）：重写为 antd-mobile「− 数值 +」1px 描边圆角框；加减按钮
+  图标 `IconMinusOutline` / `IconAddOutline`，到边界变 `Light` 色；中间 `TextInput` 与
+  float 信号双向同步（`min/max/step` 规范化钳制）；`StepperDisabled` 整体 40%。
+- **NumberKeyboard**（原偏差 4）：3×4 主键区（`NumberKeyboardRandom` 打乱 1–9，
+  `NumberKeyboardExtra` 占 0 左侧），右侧竖排退格（`IconDeleteOutline`）/ 确认（主色底）
+  两键，分别触发 `NumberKeyboardOnDelete` / `NumberKeyboardOnConfirm`。
+- **TreeSelect**：`TreeSelectMultiple` 多选逐项勾选 / 取消（行尾主色对勾、不关闭弹层），
+  单选点击叶子回调并关闭；分支标题 + 缩进子级。
+- **Swiper / SwipeAction**（原偏差 2）：Swiper 改由 `mobile.PageView` 承担横滑翻页并按需
+  构建页面，信号驱动 `SwiperOnChange`；`SwiperAutoplay` 经 `c.After` 定时（约 3s），
+  `SwiperLoop` 循环，Reduce Motion 停止自动播放。SwipeAction 改用 `mobile.SwipeRow`
+  （真实横滑露出按钮、松手吸附、点击内容收起）；`SwipeActionAction.Icon` 经 `parseSVG`
+  转为 `*ui.SVG`，`SwipeActionOnClose` 在按钮点击后回调。
+- **FloatingPanel / FloatingBubble**：FloatingPanel 把手支持上下拖拽（`OnPointer` 按宿主
+  高度换算百分比，松手吸附最近档位并回写 anchor 信号、触发 `FloatingPanelOnAnchor`）；
+  FloatingBubble 支持按住拖拽与松手磁吸到窗口左右边缘（留 8 DIP）。
+- **IndexBar**：整条索引与每个字母项均接入 `OnPointer` + `DragAxis(Vertical)`，按
+  `Window.Y` 相对索引条顶部的偏移实时定位（按下 / 滑动更新选中与回调），按压期间在索引条
+  左侧显示当前索引气泡。
+- **InfiniteScroll**：经 `InView`（底部 60 DIP 提前量）触发 `OnLoad`；新增
+  `InfiniteScrollLoading` / `InfiniteScrollFailed` 信号，呈现加载中 / 失败 + 重试 /
+  没有更多三态；`InfiniteScrollHasMore` 为非响应式回调（沿用原语义，需信号变化驱动重算）。
+- **WaterMark**（原偏差 9）：用 `p.Transform(ui.Rotation(deg).Around(cx, cy))` 绕平铺
+  单元中心旋转绘制，`WaterMarkRotation` 生效。
+- **ImageViewer**（原偏差 5）：图片区改 `mobile.PageView` 横滑翻页，每页独立
+  `mobile.Zoomable`（双指捏合 / 双击放大 / 放大后拖动，翻页后缩放复位）；页码按钮置于
+  图片区之上的 z 序，翻页后按 `loc().ImagePreviewPageFormat` 更新。
+- **CenterPopup / PopupCenter**：修正居中形态为「全屏透明居中容器 + 白色圆角内容卡片」，
+  不再整屏白底遮住遮罩；Dialog / Modal / CalendarPicker 复用居中形态保持不变。
+- **测试与示例**：新增 `ant-mobile/complete_test.go`（Card / Ellipsis / ScrollMask /
+  Loading / Popover / Image / CheckboxGroup / Calendar / CenterPopup / 多列 Picker /
+  深度级联 / CascadePicker / Stepper / NumberKeyboard / TreeSelect 多选 / WaterMark 旋转 /
+  IndexBar 触摸 / FloatingPanel 拖拽 / FloatingBubble 拖拽 / InfiniteScroll 三态 /
+  Swiper 自动播放 / ImageViewer 横滑翻页）；更新 `swipe_test.go`（PageView 过渡需
+  `Advance` 等待、SwipeAction 先横滑再点击）；`samples/mobile` 补对应分组示例。
+
+本次后仍存在的行为偏差（如实保留）：
+
+- PickerView / CascadePickerView 沿用 `mobile.Wheel` 原生绘制，仅叠加中间选中行上下
+  分割线，未重绘 antd-mobile 的渐隐遮罩与放大选中字号；
+- `Calendar` 仅支持单日选择，区间选择（range）随上游接口后续扩展；
+- InfiniteScroll 的 `hasMore` 仍为非响应式回调；
+- WASM / iOS / Android 构建冒烟与逐控件真机 / 模拟器人工测试仍属 M5 待办。
+
+门禁：`gofmt -l .`、`go vet ./...`、`go run ./internal/check`、
+`go run mygo@v1.0.0-beta.14 vet .`、`go test ./... -count=1`、`golangci-lint run ./...`
+（0 issues）、`make api-check`（基线已按新增导出更新 `api/ant-mobile.txt`）全部通过。

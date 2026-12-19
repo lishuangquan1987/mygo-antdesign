@@ -59,7 +59,6 @@ type controlConfig struct {
 	// —— 通用 ——
 	disabled bool
 	loading  bool
-	onChg    func() // 值变化回调
 	ph       string
 	label    string // 无障碍标签（aria-label）
 	size     SizeKind
@@ -70,8 +69,4 @@ type controlConfig struct {
 	shape ShapeKind
 	block bool
 	onClk func()
-
-	// —— 输入类专用 ——
-	readonly bool
-	invalid  bool
 }

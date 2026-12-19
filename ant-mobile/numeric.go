@@ -68,12 +68,19 @@ func Rate(value *ui.Signal[int], opts ...RateOption) ui.Element {
 	if tok == nil {
 		tok = fallbackToken
 	}
-	row := ui.Row().Style(s.Align(s.Center), s.AlignSelf(s.Start), s.Shrink(0))
+	const (
+		starSize = float32(24) // 星格边长（rate.less --star-size: 24px）
+		starGap  = float32(4)  // 星间距（rate.less star 间 4px）
+	)
+	row := ui.Row().Style(s.Align(s.Center), s.AlignSelf(s.Start), s.Shrink(0), s.Gap(starGap))
 	row.Children(func() {
 		for i := 0; i < cfg.max; i++ {
 			star := i + 1
+			// 星格固定 24px；空内容 ButtonBase 尺寸为 0，
+			// 必须显式给宽高否则星形不可见。
 			el := ui.ButtonBase().Style(
 				s.Background(s.Transparent),
+				s.Width(starSize), s.Height(starSize),
 				s.Shrink(0),
 			)
 			el.Draw(func(p *ui.Painter, r ui.Rect) {
@@ -259,11 +266,6 @@ func Stepper(value *ui.Signal[float64], opts ...StepperOption) ui.Element {
 		if o != nil {
 			o(&cfg)
 		}
-	}
-	c := ui.Current()
-	tok := tokenOf(c)
-	if tok == nil {
-		tok = fallbackToken
 	}
 	el := ui.Stepper(value, cfg.min, cfg.max, cfg.step)
 	el.Disabled(cfg.disabled).DimDisabled(false)

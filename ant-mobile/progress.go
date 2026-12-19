@@ -81,9 +81,8 @@ func Empty(opts ...EmptyOption) ui.Element {
 type ProgressBarOption func(*progressBarConfig)
 
 type progressBarConfig struct {
-	color   s.Color
-	percent float32 // 0–100；>100 取 100
-	text    bool
+	color s.Color
+	text  bool
 }
 
 // ProgressBarColor 覆盖进度色（默认主色）。
@@ -165,9 +164,9 @@ func ProgressBar(percent *ui.Signal[float32], opts ...ProgressBarOption) ui.Elem
 func tok2Theme(tok *MobileToken) *ui.Theme {
 	c := ui.Current()
 	if tok == nil || tokenOf(c) != tok {
-		return c.Theme()
+		return themeOf(c)
 	}
-	return c.Theme()
+	return themeOf(c)
 }
 
 // ProgressCircleOption 定制环形进度。

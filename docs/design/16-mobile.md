@@ -619,6 +619,12 @@ antd-mobile 5.43.0 的行为偏差、真机验证结果。
 5. ImageViewer 提供遮罩/页码/关闭骨架，捏合缩放由应用配 mobile.Zoomable。
 6. Toast 视口与 ui.ToastViewport / ant.Apply 互斥（一个窗口一个视口）。
 7. Ellipsis 为单行截断基础形态；多行省略/展开收起待后续扩展。
+8. Stepper 直接包装 `ui.Stepper`（MyGo 原生加减外观），未按 antd-mobile 的
+   「− 值 +」样式换肤；`ant-mobile/numeric.go` 后续细化。
+9. WaterMark 不支持旋转：MyGo `Painter` 无旋转变换，`WaterMarkRotation` 选项
+   当前不生效（godoc 已注明）；平铺水印与透明度语义一致。
+10. PickerView / CascadePickerView 沿用 `mobile.Wheel` 原生外观，无 antd-mobile
+    的中间行选中高亮与上下分割线，随换肤批次处理。
 
 ### 12.3 M5（2026-12-18 部分完成）
 
@@ -635,3 +641,46 @@ antd-mobile 5.43.0 的行为偏差、真机验证结果。
   逐控件人工测试（computer use 授权等待中）。
 - api/ant-mobile.txt 基线已生成（2097 行导出面）并接入 make api-baseline / api-check；
   apidiff 对当前包比对无变更（2026-12-18）。
+
+### 12.4 移动端全面审核（2026-12-19）
+
+审核方式：全量门禁 + 代码审读 + `gallery-mobile` 7 分组 × 亮 / 暗 14 张渲染截图
+逐组目检 + 修复前后同平台像素比对（8 例基线初始渲染逐像素一致，基线无需更新）。
+发现并修复：
+
+1. **Makefile 损坏**（db99e4b 起引入）：中文注释写入时丢失换行，`SHELL := bash`、
+   `APIDIFF :=`、`MYGO_VERSION :=` 三个变量被吞进注释，`make api-check` / `api-baseline`
+   / `web` / `mygo-vet` 全部隐性失效（`go run -w ...` 把 `-w` 当 go build flag）。
+   以 517ea19 的完好版本为基础重建，补回 ant-mobile 基线行。
+2. **`mygo vet` 13 个问题清零**（此前 `make check` 未跑 mygo-vet 所以未暴露）：
+   - 主题回退读取：`c.Theme()` → `ui.Untrack(c.Theme)`（bridge.go `tokenOf` 新增
+     `themeOf` helper；avatar / button / tag / progress 共 7 处，与 ant 写法对齐）；
+   - PasscodeInput 格子文字在构建期读信号一次，输入后不刷新 → `ui.Text(func() string)`；
+   - ImageViewer 图片区不随翻页信号重建 → `ui.Dynamic`；
+   - Switch 滑块位置构建期读信号一次，切换后不动 → `s.Left(func() float32)`；
+   - Steps 水平 / 纵向的圆点连线标题色不随当前步刷新 → 每步包 `ui.Dynamic`；
+   - SafeArea 只订阅 inset 不设尺寸，**完全不占位** → inset 尺寸改 `s.Dynamic`；
+   - gallery-mobile 手机视口不随分组切换刷新 → `ui.Dynamic`。
+3. **选中态文字颜色全部失效（系统性）**：Tabs、CapsuleTabs、TabBar、SideBar、
+   Segmented、IndexBar 把动态文字色放在容器上，而 MyGo 的 `ui.Text`
+   不继承容器文字色（默认取 `Palette.Text`）——选中项文字永远不变主色。
+   已全部改为把动态 `s.TextColor` 放在 `ui.Text` 自身的 Style 上（含禁用态文字色）。
+4. **Rate 星形不可见**：空内容 ButtonBase 尺寸为 0。补 24px 星格
+   （rate.less --star-size: 24px）与 4px 星距。
+5. **WaterMark 水印不渲染**：构建期预排的 TextLayout 在绘制期无效。改为与
+   `ant.Watermark` 同约定——DrawOver 回调内 `p.ShapeText` 排版并先 Clip 宿主矩形。
+6. **示例修复**：FloatingPanel 示例宿主无高度（只剩把手）→ 补 220px 宿主；
+   水印示例宿主无内容高度 → 补 140px；CheckList 示例默认选中一项（官网 demo 同）；
+   Switch 默认对齐由居中改行首（antd-mobile inline 语义）。
+7. **lint 清零**：删除 15 个未用字段 / helper（variant.go 预留 helper、control.go
+   预留字段、cascadeDepth、propRe 等）、2 个 ineffassign、6 个 staticcheck 建议；
+   `golangci-lint run ./...` 0 issues。
+8. **gallery-mobile 补亮 / 暗切换**（§8.2 要求，原实现写死 Light）：dark 信号 +
+   `ui.Watch` 重新 Apply + `ui.DynamicOn` 重建根，与桌面 Gallery 同机制。
+
+门禁结果：`gofmt`、`go vet`、`internal/check`、`mygo vet`（0 问题）、
+`go test ./...`、`make api-check`、`golangci-lint`（0 issues）全部通过；
+8 例移动基线修复前后同平台渲染逐像素一致。
+
+遗留（不影响可用性）：Stepper / PickerView 换肤与 WaterMark 旋转见偏差台账
+8–10；WASM / iOS / Android 构建冒烟与逐控件真机测试仍属 M5 待办。

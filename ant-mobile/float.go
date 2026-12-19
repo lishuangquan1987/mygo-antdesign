@@ -95,7 +95,6 @@ type FloatingBubbleOption func(*bubbleConfig)
 type bubbleConfig struct {
 	icon    func()
 	onClick func()
-	axis    string // y / both
 }
 
 // FloatingBubbleIcon 覆盖气泡图标（默认 主色底 + 白色 Plus 图标）。

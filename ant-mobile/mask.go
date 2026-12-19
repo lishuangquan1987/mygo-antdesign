@@ -14,9 +14,8 @@ import (
 type MaskOption func(*maskConfig)
 
 type maskConfig struct {
-	opacity   float32 // 0 = 主题默认
-	onClick   func()
-	invisible bool // visible=false：占位但不拦截（antd-mobile visible/destroyOnClose 之外的低频用法）
+	opacity float32 // 0 = 主题默认
+	onClick func()
 }
 
 // MaskOpacity 覆盖遮罩不透明度（0–1）。

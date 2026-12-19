@@ -74,17 +74,17 @@ func PasscodeInput(code *ui.Signal[string], opts ...PasscodeOption) ui.Element {
 				s.Shrink(0),
 			)
 			cellBox.Children(func() {
-				// 每格显示第 i 个字符（密码模式显示圆点）。
-				ch := ""
-				if i < len([]rune(code.Get())) {
-					r := []rune(code.Get())[i]
-					if cfg.password {
-						ch = "•"
-					} else {
-						ch = string(r)
+				// 每格显示第 i 个字符（密码模式显示圆点），随输入信号刷新。
+				ui.Text(func() string {
+					rs := []rune(code.Get())
+					if i >= len(rs) {
+						return ""
 					}
-				}
-				ui.Text(ch).Style(s.TextColor(tok.Text), s.FontSize(tok.FontSize(9)))
+					if cfg.password {
+						return "•"
+					}
+					return string(rs[i])
+				}).Style(s.TextColor(tok.Text), s.FontSize(tok.FontSize(9)))
 			})
 		}
 	})
@@ -236,18 +236,22 @@ func SideBar(selected *ui.Signal[int], items []string, opts ...SideBarOption) ui
 				s.AlignSelf(s.Stretch),
 				s.Shrink(0),
 			)
+			// 选中底色随信号刷新；文字色也随信号（MyGo 的 Text 不继承容器文字色，
+			// 动态色必须放在 Text 自身的 Style 上）。
 			btn.Style(s.Dynamic(func() s.Attr {
 				if selected.Get() == idx {
-					return s.Of(
-						s.Background(tok.Background),
-						s.TextColor(tok.Primary),
-					)
+					return s.Background(tok.Background)
 				}
-				return s.TextColor(tok.TextSecondary)
+				return s.Background(s.Transparent)
 			}))
 			btn.Children(func() {
 				ui.Text(label).Style(
-					s.TextColor(s.Palette.Text),
+					s.Dynamic(func() s.Attr {
+						if selected.Get() == idx {
+							return s.TextColor(tok.Primary)
+						}
+						return s.TextColor(tok.TextSecondary)
+					}),
 					s.FontSize(tok.FontSizeMain),
 					s.SingleLine(true),
 				)

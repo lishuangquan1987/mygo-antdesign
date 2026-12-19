@@ -143,5 +143,4 @@ func formItem(item *FormItemConfig, tok *MobileToken, sp, font17, font13 float32
 			}
 		})
 	})
-	return
 }

@@ -3,8 +3,6 @@ package antmobile
 import (
 	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
-
-	"github.com/lishuangquan1987/mygo-antdesign/v2/internal"
 )
 
 // WaterMark / ImageViewer / IndexBar（antd-mobile v5.43.0 M3，
@@ -56,28 +54,31 @@ func WaterMark(content func(), text string, opts ...WaterMarkOption) ui.Element 
 	host.Children(func() {
 		content()
 		// 水印层：DrawOver 铺满宿主、不拦截输入（PointerEvents 不注册点击）。
+		// 与 ant.Watermark 同一绘制约定：在 DrawOver 回调内用画笔排版
+		// （构建期预排的 TextLayout 不保证绘制期有效），并先 Clip 到宿主矩形。
 		host.DrawOver(func(p *ui.Painter, r ui.Rect) {
+			if r.W <= 0 || r.H <= 0 {
+				return
+			}
+			const fontSize = float32(14) // 水印字号（antd-mobile 组件基准）
 			color := tok.Text.Alpha(cfg.opacity)
+			// 平铺步距：字号 14 × 1.4 行高 + gap（近似 antd-mobile 的间距语义）。
+			tileH := fontSize * 1.4
 			p.Clip(r, 0, func() {
-				tile := watermarkTile(text, tok)
-				tw, th := tile.Width, tile.Height
-				// 以旋转平铺：从左上角起按 gap 步进绘制（近似 antd-mobile
-				// 的平铺语义；角度由 tile 内部 Transform 处理）。
-				for y := -th; y < r.H+th; y += th + cfg.gapY {
-					for x := -tw; x < r.W+tw; x += tw + cfg.gapX {
-						p.Text(tile, r.X+x, r.Y+y, color)
+				line := p.ShapeText(text, s.FontSize(fontSize), r.W)
+				tw := line.Width
+				for y := r.Y; y+tileH <= r.Y+r.H+tileH; y += tileH + cfg.gapY {
+					if y > r.Y+r.H {
+						break
+					}
+					for x := r.X; x < r.X+r.W; x += tw + cfg.gapX {
+						p.Text(line, x, y, color)
 					}
 				}
 			})
 		})
 	})
-	_ = internal.FontText
 	return host
-}
-
-// watermarkTile 排版单个水印文字（旋转由调用方坐标近似，正文字号 14）。
-func watermarkTile(text string, tok *MobileToken) *ui.TextLayout {
-	return ui.ShapeText(text, s.FontSize(14), 1e9)
 }
 
 // ImageViewerOption 定制图片查看器。
@@ -142,10 +143,12 @@ func ImageViewer(open *ui.Signal[bool], page *ui.Signal[int], count int, build f
 						cfg.onClose()
 					}
 				})
-				// 图片区。
+				// 图片区：随当前页信号重建（翻页换图）。
 				sheet := ui.Box().Style(s.Grow(1), s.Shrink(1), s.AlignSelf(s.Stretch))
 				sheet.Children(func() {
-					build(page.Get())
+					ui.Dynamic(func() {
+						build(page.Get())
+					})
 				})
 			})
 		})
@@ -199,15 +202,16 @@ func IndexBar(selected *ui.Signal[int], items []string, opts ...IndexBarOption) 
 				s.Background(s.Transparent),
 				s.Shrink(0),
 			)
-			btn.Style(s.Dynamic(func() s.Attr {
-				if selected.Get() == idx {
-					return s.TextColor(tok.Primary)
-				}
-				return s.TextColor(tok.Weak)
-			}))
 			btn.Children(func() {
+				// 选中主色 / 未选弱色随信号刷新（Text 不继承容器文字色，
+				// 动态色放在 Text 自身的 Style 上）。
 				ui.Text(label).Style(
-					s.TextColor(s.Palette.Text),
+					s.Dynamic(func() s.Attr {
+						if selected.Get() == idx {
+							return s.TextColor(tok.Primary)
+						}
+						return s.TextColor(tok.Weak)
+					}),
 					s.FontSize(tok.FontSize(2)),
 					s.SingleLine(true),
 				)

@@ -65,7 +65,7 @@ func Switch(on *ui.Signal[bool], opts ...SwitchOption) ui.Element {
 	el := ui.ButtonBase().Style(
 		s.Width(trW), s.Height(trH),
 		s.Radius(trH),
-		s.AlignSelf(s.Center),
+		s.AlignSelf(s.Start),
 		s.Shrink(0),
 	)
 	el.Style(s.Dynamic(func() s.Attr {
@@ -75,13 +75,15 @@ func Switch(on *ui.Signal[bool], opts ...SwitchOption) ui.Element {
 		return s.Background(tok.Border)
 	}))
 	el.Children(func() {
-		checked := on.Get()
-		x := bw
-		if checked {
-			x = trW - bw - handle
-		}
+		// 滑块位置随选中信号移动（左 bw / 右对齐）。
 		inner := ui.Row().Style(
-			s.Position(s.Absolute), s.Left(x), s.Top(bw),
+			s.Position(s.Absolute), s.Top(bw),
+			s.Left(func() float32 {
+				if on.Get() {
+					return trW - bw - handle
+				}
+				return bw
+			}),
 			s.Width(handle), s.Height(handle),
 			s.Radius(handle),
 			s.Background(tok.TextLightSolid),

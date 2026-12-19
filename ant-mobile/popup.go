@@ -30,7 +30,6 @@ type popupConfig struct {
 	closeOnMask   bool
 	showCloseIcon bool
 	onClose       func()
-	destroyOnExit bool
 }
 
 // PopupPositionOf 设置弹出方向（默认 bottom；center 即 CenterPopup）。

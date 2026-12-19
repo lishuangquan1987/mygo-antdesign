@@ -34,9 +34,16 @@ func register(th *ui.Theme, t *MobileToken) {
 // 的语义色。状态样式一律优先走本包 Token，回退只保底不破坏主题切换。
 func tokenOf(c *ui.Context) *MobileToken {
 	tokenMu.RLock()
-	t := tokenOfTh[c.Theme()]
+	// 主题指针按「应用重建根视图」的约定一次性读取（与 ant 同；见 ui.Untrack）。
+	t := tokenOfTh[ui.Untrack(c.Theme)]
 	tokenMu.RUnlock()
 	return t
+}
+
+// themeOf 返回当前上下文的 ui.Theme（按约定一次性读取，与 ant 的
+// `ui.Untrack(c.Theme)` 写法一致；主题切换由应用重建根视图生效）。
+func themeOf(c *ui.Context) *ui.Theme {
+	return ui.Untrack(c.Theme)
 }
 
 // toTheme 把 MobileToken 映射为 ui.Theme。accent 相关色阶由 WithAccent 派生，

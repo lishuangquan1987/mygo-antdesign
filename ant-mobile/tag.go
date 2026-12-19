@@ -45,7 +45,7 @@ func Tag(label string, opts ...TagOption) ui.Element {
 		}
 	}
 	c := ui.Current()
-	t := c.Theme()
+	t := themeOf(c)
 	tok := tokenOf(c)
 
 	font11, radius, sp := float32(11), float32(2), float32(4)

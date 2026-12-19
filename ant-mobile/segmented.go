@@ -90,27 +90,34 @@ func Segmented(selected *ui.Signal[int], items []string, opts ...SegmentedOption
 						s.Height(lineH),
 						s.Padding(0, padX),
 						s.Radius(radius),
-						s.Background(s.Transparent),
 					)
+					// 选中底色随信号刷新（背景在容器，文字色在 Text 上——
+					// MyGo 的 Text 不继承容器文字色）。
 					btn.Style(s.Dynamic(func() s.Attr {
 						if selected.Get() == item {
 							return s.Of(
 								s.Background(tok.Background),
-								s.TextColor(tok.Text),
 								s.Shadow(s.BoxShadow{Y: 2, Blur: 8, Spread: -2, Color: s.RGB(0, 0, 0).Alpha(0.05)}),
 							)
 						}
-						return s.TextColor(tok.TextSecondary)
+						return s.Background(s.Transparent)
 					}))
 					btn.Children(func() {
 						ui.Text(label).Style(
-							s.TextColor(s.Palette.Text),
+							s.Dynamic(func() s.Attr {
+								if cfg.disabled {
+									return s.TextColor(tok.Weak)
+								}
+								if selected.Get() == item {
+									return s.TextColor(tok.Text)
+								}
+								return s.TextColor(tok.TextSecondary)
+							}),
 							s.SingleLine(true),
 						)
 					})
 					if cfg.disabled {
 						btn.Disabled(true).DimDisabled(false)
-						btn.Style(s.TextColor(tok.Weak))
 					} else {
 						btn.OnClick(func() {
 							selected.Set(item)

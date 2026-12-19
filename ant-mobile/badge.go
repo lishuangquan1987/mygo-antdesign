@@ -25,7 +25,6 @@ type BadgeOption func(*badgeConfig)
 type badgeConfig struct {
 	color    s.Color // 零值 = Highlight
 	bordered bool
-	dot      bool
 }
 
 // BadgeColor 覆盖徽标底色（默认 Highlight，即主题的 Danger）。

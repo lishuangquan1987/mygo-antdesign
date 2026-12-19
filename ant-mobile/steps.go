@@ -73,70 +73,74 @@ func Steps(current *ui.Signal[int], items []Step, opts ...StepsOption) ui.Elemen
 	row.Children(func() {
 		for i := range items {
 			idx := i
-			state := stepState(current.Get(), idx, &items[i])
-			col := ui.Column().Style(
-				s.Align(s.Center),
-				s.Grow(1),
-				s.Shrink(1),
-				s.Gap(sp),
-			)
-			col.Children(func() {
-				// 连线 + 圆点行。
-				line := ui.Row().Style(s.Align(s.Center), s.AlignSelf(s.Stretch))
-				line.Children(func() {
-					// 首尾留白：Token 1 倍（4px）。
-					if i > 0 {
+			// 当前步信号驱动每步重建（圆点 / 连线 / 标题色随 current 刷新）。
+			ui.Dynamic(func() {
+				state := stepState(current.Get(), idx, &items[idx])
+				col := ui.Column().Style(
+					s.Align(s.Center),
+					s.Grow(1),
+					s.Shrink(1),
+					s.Gap(sp),
+				)
+				col.Children(func() {
+					// 连线 + 圆点行。
+					line := ui.Row().Style(s.Align(s.Center), s.AlignSelf(s.Stretch))
+					line.Children(func() {
+						// 首尾留白：Token 1 倍（4px）。
+						if idx > 0 {
+							ui.Box().Style(
+								s.Height(1), s.Grow(1), s.Shrink(1),
+								s.Background(lineColor(state >= stateDone, tok)),
+							)
+						} else {
+							ui.Box().Style(s.Height(1), s.Width(sp), s.Background(s.Transparent))
+						}
+						dotColor := tok.Border
+						switch {
+						case state == stateError:
+							dotColor = tok.Danger
+						case state >= stateDone:
+							dotColor = tok.Primary
+						}
 						ui.Box().Style(
-							s.Height(1), s.Grow(1), s.Shrink(1),
-							s.Background(lineColor(state >= stateDone, tok)),
-						)
-					} else {
-						ui.Box().Style(s.Height(1), s.Width(sp), s.Background(s.Transparent))
-					}
-					dotColor := tok.Border
-					switch {
-					case state == stateError:
-						dotColor = tok.Danger
-					case state >= stateDone:
-						dotColor = tok.Primary
-					}
-					ui.Box().Style(
-						s.Width(nodeSize), s.Height(nodeSize),
-						s.Radius(nodeSize),
-						s.Background(dotColor),
-						s.Shrink(0),
-					).Children(func() {
-						if state == stateDone {
-							Icon(IconCheckOutline, IconColor(tok.TextLightSolid), IconSizeDIP(10))
+							s.Width(nodeSize), s.Height(nodeSize),
+							s.Radius(nodeSize),
+							s.Background(dotColor),
+							s.Shrink(0),
+						).Children(func() {
+							if state == stateDone {
+								Icon(IconCheckOutline, IconColor(tok.TextLightSolid), IconSizeDIP(10))
+							}
+						})
+						if idx < len(items)-1 {
+							ui.Box().Style(
+								s.Height(1), s.Grow(1), s.Shrink(1),
+								s.Background(lineColor(state >= stateDone, tok)),
+							)
+						} else {
+							ui.Box().Style(s.Height(1), s.Width(sp), s.Background(s.Transparent))
 						}
 					})
-					if i < len(items)-1 {
-						ui.Box().Style(
-							s.Height(1), s.Grow(1), s.Shrink(1),
-							s.Background(lineColor(state >= stateDone, tok)),
-						)
-					} else {
-						ui.Box().Style(s.Height(1), s.Width(sp), s.Background(s.Transparent))
+					titleColor := tok.Text
+					switch state {
+					case stateError:
+						titleColor = tok.Danger
+					case stateWait:
+						titleColor = tok.Weak
 					}
-				})
-				titleColor := tok.Text
-				if state == stateError {
-					titleColor = tok.Danger
-				} else if state == stateWait {
-					titleColor = tok.Weak
-				}
-				ui.Text(items[i].Title).Style(
-					s.TextColor(titleColor),
-					s.FontSize(font13),
-					s.SingleLine(true),
-				)
-				if items[i].Description != "" {
-					ui.Text(items[i].Description).Style(
-						s.TextColor(tok.Weak),
-						s.FontSize(font11),
+					ui.Text(items[idx].Title).Style(
+						s.TextColor(titleColor),
+						s.FontSize(font13),
 						s.SingleLine(true),
 					)
-				}
+					if items[idx].Description != "" {
+						ui.Text(items[idx].Description).Style(
+							s.TextColor(tok.Weak),
+							s.FontSize(font11),
+							s.SingleLine(true),
+						)
+					}
+				})
 			})
 		}
 	})
@@ -182,45 +186,49 @@ func stepsVertical(current *ui.Signal[int], items []Step, cfg stepsConfig, tok *
 	col.Children(func() {
 		for i := range items {
 			idx := i
-			state := stepState(current.Get(), idx, &items[i])
-			row := ui.Row().Style(s.Align(s.Start), s.Gap(sp*2))
-			row.Children(func() {
-				rail := ui.Column().Style(s.Align(s.Center), s.Shrink(0))
-				rail.Children(func() {
-					if i > 0 {
-						ui.Box().Style(s.Width(1), s.Height(sp*2), s.Background(lineColor(state >= stateDone, tok)))
-					}
-					dotColor := tok.Border
-					switch {
-					case state == stateError:
-						dotColor = tok.Danger
-					case state >= stateDone:
-						dotColor = tok.Primary
-					case state == stateCurrent:
-						dotColor = tok.Primary
-					}
-					ui.Box().Style(
-						s.Width(nodeSize), s.Height(nodeSize),
-						s.Radius(nodeSize),
-						s.Background(dotColor),
-						s.Shrink(0),
-					)
-					if i < len(items)-1 {
-						ui.Box().Style(s.Width(1), s.Height(sp*4), s.Background(lineColor(state >= stateDone, tok)))
-					}
-				})
-				texts := ui.Column().Style(s.Gap(sp*0.5), s.Shrink(1))
-				texts.Children(func() {
-					titleColor := tok.Text
-					if state == stateError {
-						titleColor = tok.Danger
-					} else if state == stateWait {
-						titleColor = tok.Weak
-					}
-					ui.Text(items[i].Title).Style(s.TextColor(titleColor), s.FontSize(font13), s.SingleLine(true))
-					if items[i].Description != "" {
-						ui.Text(items[i].Description).Style(s.TextColor(tok.Weak), s.FontSize(font11))
-					}
+			// 当前步信号驱动每行重建（导轨 / 圆点 / 标题色随 current 刷新）。
+			ui.Dynamic(func() {
+				state := stepState(current.Get(), idx, &items[idx])
+				row := ui.Row().Style(s.Align(s.Start), s.Gap(sp*2))
+				row.Children(func() {
+					rail := ui.Column().Style(s.Align(s.Center), s.Shrink(0))
+					rail.Children(func() {
+						if idx > 0 {
+							ui.Box().Style(s.Width(1), s.Height(sp*2), s.Background(lineColor(state >= stateDone, tok)))
+						}
+						dotColor := tok.Border
+						switch {
+						case state == stateError:
+							dotColor = tok.Danger
+						case state >= stateDone:
+							dotColor = tok.Primary
+						case state == stateCurrent:
+							dotColor = tok.Primary
+						}
+						ui.Box().Style(
+							s.Width(nodeSize), s.Height(nodeSize),
+							s.Radius(nodeSize),
+							s.Background(dotColor),
+							s.Shrink(0),
+						)
+						if idx < len(items)-1 {
+							ui.Box().Style(s.Width(1), s.Height(sp*4), s.Background(lineColor(state >= stateDone, tok)))
+						}
+					})
+					texts := ui.Column().Style(s.Gap(sp*0.5), s.Shrink(1))
+					texts.Children(func() {
+						titleColor := tok.Text
+						switch state {
+						case stateError:
+							titleColor = tok.Danger
+						case stateWait:
+							titleColor = tok.Weak
+						}
+						ui.Text(items[idx].Title).Style(s.TextColor(titleColor), s.FontSize(font13), s.SingleLine(true))
+						if items[idx].Description != "" {
+							ui.Text(items[idx].Description).Style(s.TextColor(tok.Weak), s.FontSize(font11))
+						}
+					})
 				})
 			})
 		}

@@ -195,7 +195,6 @@ func navDemo() sample.WidgetDemo {
 
 // selectDemo 选择类示例分组。
 func selectDemo() sample.WidgetDemo {
-	sel := ui.NewSet[int]()
 	cur := ui.NewSignal(0)
 	return sample.WidgetDemo{
 		Name:     "M-Select",
@@ -221,7 +220,8 @@ func selectDemo() sample.WidgetDemo {
 				Description: "CheckList 多选与 Selector 单选",
 				View: func() {
 					ui.Column().Style(s.Gap(16)).Children(func() {
-						antmobile.CheckList(sel, []string{"选项甲", "选项乙", "选项丙"})
+						// 默认选中一项，展示行尾主色对勾（antd-mobile 官网 demo 同）。
+						antmobile.CheckList(ui.NewSet(0), []string{"选项甲", "选项乙", "选项丙"})
 						antmobile.Selector(cur, []string{"卡片甲", "卡片乙"})
 					})
 				},
@@ -267,8 +267,16 @@ func miscDemo() sample.WidgetDemo {
 				Title:       "浮动面板",
 				Description: "锚点档位切换",
 				View: func() {
-					antmobile.FloatingPanel(anchor, func() { ui.Text("面板内容") },
-						antmobile.FloatingPanelAnchers([]float32{0.3, 0.6}))
+					// 面板宿主需要明确高度（FloatingPanel 绝对定位在宿主底部，
+					// 高度档位按宿主百分比换算；无高度则只剩把手）。
+					host := ui.Box().Style(
+						s.Height(220), s.AlignSelf(s.Stretch),
+						s.Background(s.Palette.Background),
+					)
+					host.Children(func() {
+						antmobile.FloatingPanel(anchor, func() { ui.Text("面板内容") },
+							antmobile.FloatingPanelAnchers([]float32{0.3, 0.6}))
+					})
 				},
 				Page: "M-FloatingPanel",
 			},
@@ -276,7 +284,12 @@ func miscDemo() sample.WidgetDemo {
 				Title:       "水印",
 				Description: "平铺文字水印",
 				View: func() {
-					antmobile.WaterMark(func() { ui.Text("正文内容") }, "机密文件")
+					antmobile.WaterMark(func() {
+						// 宿主要有内容高度；水印铺满宿主矩形。
+						ui.Box().Style(s.Height(140), s.AlignSelf(s.Stretch)).Children(func() {
+							ui.Text("正文内容")
+						})
+					}, "机密文件")
 				},
 				Page: "M-WaterMark",
 			},

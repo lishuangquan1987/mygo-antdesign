@@ -41,19 +41,6 @@ func CascadeOnClose(fn func()) CascadeOption { return func(c *cascadeConfig) { c
 // CascadeTitle 弹层标题。
 func CascadeTitle(text string) CascadeOption { return func(c *cascadeConfig) { c.title = text } }
 
-// cascadeDepth 计算树的深度。
-func cascadeDepth(nodes []CascaderOptionData) int {
-	d := 1
-	for i := range nodes {
-		if len(nodes[i].Children) > 0 {
-			if sub := cascadeDepth(nodes[i].Children) + 1; sub > d {
-				d = sub
-			}
-		}
-	}
-	return d
-}
-
 // CascadePickerView 内嵌级联滚轮（每层一个 Wheel，联动由选项信号表达；
 // 简版提供两层联动的常用形态）：
 //

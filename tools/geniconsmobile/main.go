@@ -21,7 +21,6 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
-	"regexp"
 	"sort"
 	"strings"
 )
@@ -116,9 +115,6 @@ func formatProps(objSrc string) string {
 	return out.String()
 }
 
-// objProps 解析 { key: value, ... } 属性对象为有序属性对。
-var propRe = regexp.MustCompile(`([A-Za-z][A-Za-z0-9]*):\s*("(?:[^"\\]|\\.)*"|\[[^\]]*\]|(?:[^,\n}]))*`)
-
 func objProps(s string) [][2]string {
 	var out [][2]string
 	i := 0
@@ -203,9 +199,10 @@ func matchParen(s string, start int) int {
 	for j := start; j < len(s); j++ {
 		c := s[j]
 		if inStr != 0 {
-			if c == '\\' {
+			switch c {
+			case '\\':
 				j++
-			} else if c == inStr {
+			case inStr:
 				inStr = 0
 			}
 			continue
@@ -235,10 +232,9 @@ func render(src string) (string, bool) {
 		return "", false
 	}
 	argStart := i + len(createCall)
-	argEnd := matchParen(src, argStart-1+len("(")-len("(")+0) // 调用括号本身
 	// matchParen 从 '(' 的下标开始。createCall 以 '(' 结尾，即 i+len(createCall)-1。
 	open := i + len(createCall) - 1
-	argEnd = matchParen(src, open)
+	argEnd := matchParen(src, open)
 	if argEnd < 0 {
 		return "", false
 	}
@@ -274,9 +270,10 @@ func splitArgs(s string) []string {
 	for j := 0; j < len(s); j++ {
 		c := s[j]
 		if inStr != 0 {
-			if c == '\\' {
+			switch c {
+			case '\\':
 				j++
-			} else if c == inStr {
+			case inStr:
 				inStr = 0
 			}
 			continue

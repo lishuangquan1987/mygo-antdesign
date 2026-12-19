@@ -29,21 +29,28 @@ const (
 //	    antmobile.SafeArea(antmobile.SafeAreaBottom) // 手势条
 //	})
 func SafeArea(position SafeAreaPosition) ui.Element {
+	ins := ui.Current().SafeArea()
 	box := ui.Box()
-	box.Children(func() {
-		ins := ui.Current().SafeArea()
-		_ = ins.Get() // 订阅：inset 变化时重排
-	})
+	// 主轴方向策略静态、inset 尺寸动态：键盘弹出 / 旋转时自动重排。
 	switch position {
-	case SafeAreaTop:
+	case SafeAreaTop, SafeAreaBottom:
 		box.Style(s.Width(s.Fill), s.Shrink(0))
-	case SafeAreaBottom:
-		box.Style(s.Width(s.Fill), s.Shrink(0))
-	case SafeAreaLeft:
-		box.Style(s.Height(s.Fill), s.Shrink(0))
-	case SafeAreaRight:
+	default:
 		box.Style(s.Height(s.Fill), s.Shrink(0))
 	}
+	box.Style(s.Dynamic(func() s.Attr {
+		v := ins.Get()
+		switch position {
+		case SafeAreaTop:
+			return s.Height(v.Top)
+		case SafeAreaBottom:
+			return s.Height(v.Bottom)
+		case SafeAreaLeft:
+			return s.Width(v.Left)
+		default:
+			return s.Width(v.Right)
+		}
+	}))
 	return box
 }
 

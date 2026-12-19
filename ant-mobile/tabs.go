@@ -89,8 +89,18 @@ func Tabs(selected *ui.Signal[int], items []string, opts ...TabsOption) ui.Eleme
 							return s.TextColor(tok.Text)
 						}))
 						tab.Children(func() {
+							// 选中主色 / 未选正文色随信号刷新（Text 不继承
+							// 容器文字色，动态色放在 Text 自身的 Style 上）。
 							ui.Text(label).Style(
-								s.TextColor(s.Palette.Text),
+								s.Dynamic(func() s.Attr {
+									if disabled {
+										return s.TextColor(tok.Weak)
+									}
+									if selected.Get() == idx {
+										return s.TextColor(tok.Primary)
+									}
+									return s.TextColor(tok.Text)
+								}),
 								s.FontSize(font17),
 								s.SingleLine(true),
 							)
@@ -176,18 +186,23 @@ func CapsuleTabs(selected *ui.Signal[int], items []string, opts ...CapsuleTabsOp
 			btn := ui.ButtonBase().Style(
 				s.Padding(sp*1.5, sp*3),
 				s.Radius(tok.RadiusS),
-				s.Background(s.Transparent),
 				s.Shrink(0),
 			)
+			// 选中底色随信号刷新；文字色在 Text 上随信号（Text 不继承容器文字色）。
 			btn.Style(s.Dynamic(func() s.Attr {
 				if selected.Get() == idx {
-					return s.Of(s.Background(tok.Background), s.TextColor(tok.Text))
+					return s.Background(tok.Background)
 				}
-				return s.TextColor(tok.TextSecondary)
+				return s.Background(s.Transparent)
 			}))
 			btn.Children(func() {
 				ui.Text(label).Style(
-					s.TextColor(s.Palette.Text),
+					s.Dynamic(func() s.Attr {
+						if selected.Get() == idx {
+							return s.TextColor(tok.Text)
+						}
+						return s.TextColor(tok.TextSecondary)
+					}),
 					s.FontSize(tok.FontSizeMain),
 					s.SingleLine(true),
 				)

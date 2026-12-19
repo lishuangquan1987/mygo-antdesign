@@ -2,9 +2,6 @@ package antmobile
 
 import (
 	s "github.com/egoist/mygo/style"
-	"github.com/egoist/mygo/ui"
-
-	"github.com/lishuangquan1987/mygo-antdesign/v2/internal"
 )
 
 // 状态样式集中管理（docs/design/16 §4.3 / AGENTS 2.1）：hover / pressed /
@@ -37,23 +34,3 @@ func colorOf(tok *MobileToken, k ColorKind) s.Color {
 // fallbackToken 是纯 ui 主题（未走 Apply / Sub）下的兜底 Token（亮色预设
 // 的语义色部分），只用于防 nil；正常应用都应 Apply。
 var fallbackToken = Light()
-
-// fillTertiary / fillSecondary：容器上的浅填充（antd-mobile 用
-// --adm-color-fill-content 或透明度叠加；这里按主题模式向 Ink 叠加，
-// 与 internal.Fill* 同算法但基于移动端主题）。
-func fillTertiary(th *ui.Theme) s.Color  { return internal.FillTertiary(th) }
-func fillSecondary(th *ui.Theme) s.Color { return internal.FillSecondary(th) }
-
-// textDisabled 返回禁用文本色（antd-mobile --adm-color-text 25% 透明度级别）。
-func textDisabled(th *ui.Theme) s.Color { return internal.TextDisabled(th) }
-
-// placeholder 返回占位文本色。
-func placeholder(th *ui.Theme) s.Color { return internal.PlaceholderColor(th) }
-
-// pressedAlpha 返回按压态的背景：中性面（无语义色）按主题向 Ink 叠加。
-func pressedBg(th *ui.Theme, base s.Color) s.Color {
-	if base == (s.Color{}) {
-		return fillSecondary(th)
-	}
-	return internal.Ink(th).Alpha(0.08).Over(base)
-}

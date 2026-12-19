@@ -97,6 +97,14 @@ func TabBar(selected *ui.Signal[int], items []TabBarItem, opts ...TabBarOption) 
 					return s.TextColor(tok.TextSecondary)
 				}))
 				el.Children(func() {
+					// 文字色随选中信号刷新（Text 不继承容器文字色，动态色
+					// 必须放在 Text 自身的 Style 上）。
+					titleColor := func() s.Attr {
+						if selected.Get() == i {
+							return s.TextColor(tok.Primary)
+						}
+						return s.TextColor(tok.TextSecondary)
+					}
 					if item.Icon != nil {
 						if item.Badge != "" {
 							BadgeOn(item.Badge, item.Icon)
@@ -104,7 +112,7 @@ func TabBar(selected *ui.Signal[int], items []TabBarItem, opts ...TabBarOption) 
 							item.Icon()
 						}
 						ui.Text(item.Title).Style(
-							s.TextColor(s.Palette.Text),
+							s.Dynamic(titleColor),
 							s.FontSize(tok.FontSize(2)),
 							s.MarginTop(2),
 							s.SingleLine(true),
@@ -114,7 +122,7 @@ func TabBar(selected *ui.Signal[int], items []TabBarItem, opts ...TabBarOption) 
 					if item.Badge != "" {
 						BadgeOn(item.Badge, func() {
 							ui.Text(item.Title).Style(
-								s.TextColor(s.Palette.Text),
+								s.Dynamic(titleColor),
 								s.FontSize(tok.FontSize(2)),
 								s.SingleLine(true),
 							)
@@ -122,7 +130,7 @@ func TabBar(selected *ui.Signal[int], items []TabBarItem, opts ...TabBarOption) 
 						return
 					}
 					ui.Text(item.Title).Style(
-						s.TextColor(s.Palette.Text),
+						s.Dynamic(titleColor),
 						s.FontSize(tok.FontSize(2)),
 						s.SingleLine(true),
 					)

@@ -71,7 +71,7 @@ func Button(label string, opts ...ButtonOption) ui.Element {
 	applyButton(cfg, opts)
 
 	c := ui.Current()
-	t := c.Theme()
+	t := themeOf(c)
 	tok := tokenOf(c)
 
 	// 度量（button.less；token 缺失时回退 ui.Theme 基准）。
@@ -132,11 +132,12 @@ func Button(label string, opts ...ButtonOption) ui.Element {
 		s.BorderColor(border),
 		s.Pressed(s.Background(bg.Mix(s.RGB(0, 0, 0), 0.08))),
 	}
-	if cfg.shape == ShapeRounded {
+	switch cfg.shape {
+	case ShapeRounded:
 		// 全圆角胶囊：1000px 半径在任意按钮高度下都饱和为半圆
 		// （button.less 的 --border-radius: 1000px），属视觉基准值。
 		attrs = append(attrs, s.Radius(1000))
-	} else if cfg.shape == ShapeRectangular {
+	case ShapeRectangular:
 		attrs = append(attrs, s.Radius(0)) // 直角：视觉基准（0 = 无圆角）
 	}
 	if cfg.block {

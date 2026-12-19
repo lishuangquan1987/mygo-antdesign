@@ -47,7 +47,7 @@ func AvatarText(label string, opts ...AvatarOption) ui.Element {
 	size, radius := float32(44), tok.RadiusS
 	bg := tok.Box
 	if tok == nil {
-		bg = c.Theme().Surface
+		bg = themeOf(c).Surface
 	} else {
 		radius = tok.RadiusS
 	}
@@ -121,7 +121,7 @@ func AvatarIcon(icon ui.Element, opts ...AvatarOption) ui.Element {
 	size, radius := float32(44), tok.RadiusS
 	bg := tok.Box
 	if tok == nil {
-		bg = c.Theme().Surface
+		bg = themeOf(c).Surface
 	} else {
 		radius = tok.RadiusS
 	}
@@ -168,5 +168,5 @@ func avatarText(tok *MobileToken, c *ui.Context) s.Color {
 	if tok != nil {
 		return tok.Text
 	}
-	return c.Theme().Text
+	return themeOf(c).Text
 }

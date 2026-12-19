@@ -276,7 +276,6 @@ func Tabs(selected *ui.Signal[int], items []string, opts ...TabsOption) ui.Eleme
 				_ = scrollState.X()
 				ink.Repaint()
 			})
-			_ = sp
 		})
 		if cfg.contentPadding {
 			ui.Box().Style(s.Height(sp * 3))

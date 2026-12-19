@@ -225,7 +225,7 @@ func NumberKeyboard(opts ...NumberKeyboardOption) ui.Element {
 				btn := ui.ButtonBase().Style(append(keyAttrs(lastCol),
 					s.Grow(1), s.Shrink(1), s.Basis(0),
 					s.Background(tok.Background),
-					s.Pressed(s.Background(tok.Background.Mix(s.RGB(0, 0, 0), 0.1))),
+					s.Pressed(s.Background(darken(tok.Background, 0.1))),
 				)...)
 				k := key
 				btn.Children(func() {
@@ -263,7 +263,7 @@ func NumberKeyboard(opts ...NumberKeyboardOption) ui.Element {
 					zero := ui.ButtonBase().Style(append(keyAttrs(false),
 						s.Grow(2), s.Shrink(1), s.Basis(0),
 						s.Background(tok.Background),
-						s.Pressed(s.Background(tok.Background.Mix(s.RGB(0, 0, 0), 0.1))),
+						s.Pressed(s.Background(darken(tok.Background, 0.1))),
 					)...)
 					zero.Children(func() {
 						ui.Text("0").Style(s.TextColor(tok.Text), s.FontSize(keyFont))
@@ -278,7 +278,7 @@ func NumberKeyboard(opts ...NumberKeyboardOption) ui.Element {
 						extra := ui.ButtonBase().Style(append(keyAttrs(true),
 							s.Grow(1), s.Shrink(1), s.Basis(0),
 							s.Background(tok.Background),
-							s.Pressed(s.Background(tok.Background.Mix(s.RGB(0, 0, 0), 0.1))),
+							s.Pressed(s.Background(darken(tok.Background, 0.1))),
 						)...)
 						extra.Children(func() {
 							ui.Text(cfg.extraKeys).Style(s.TextColor(tok.Text), s.FontSize(keyFont))
@@ -308,7 +308,7 @@ func NumberKeyboard(opts ...NumberKeyboardOption) ui.Element {
 					s.BorderColor(tok.Border),
 					s.Align(s.Center),
 					s.Justify(s.Center),
-					s.Pressed(s.Background(tok.Background.Mix(s.RGB(0, 0, 0), 0.1))),
+					s.Pressed(s.Background(darken(tok.Background, 0.1))),
 				)
 				del.Label(loc().KeyboardDelete)
 				del.Children(func() {
@@ -325,7 +325,7 @@ func NumberKeyboard(opts ...NumberKeyboardOption) ui.Element {
 					s.Background(tok.Primary),
 					s.Align(s.Center),
 					s.Justify(s.Center),
-					s.Pressed(s.Background(tok.Primary.Mix(s.RGB(0, 0, 0), 0.1))),
+					s.Pressed(s.Background(darken(tok.Primary, 0.1))),
 				)
 				confirm.Label(loc().KeyboardConfirm)
 				confirm.Children(func() {

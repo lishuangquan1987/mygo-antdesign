@@ -165,9 +165,9 @@ func Switch(on *ui.Signal[bool], opts ...SwitchOption) ui.Element {
 				s.Background(tok.TextLightSolid),
 				s.Align(s.Center), s.Justify(s.Center),
 				s.Shadow(
-					s.BoxShadow{Blur: 2, Color: s.RGB(0, 0, 0).Alpha(0.2)},
-					s.BoxShadow{Y: 2, Blur: 11.5, Color: s.RGB(0, 0, 0).Alpha(0.08)},
-					s.BoxShadow{X: -1, Y: 2, Blur: 2, Color: s.RGB(0, 0, 0).Alpha(0.1)},
+					s.BoxShadow{Blur: 2, Color: overlayBlack(0.2)},
+					s.BoxShadow{Y: 2, Blur: 11.5, Color: overlayBlack(0.08)},
+					s.BoxShadow{X: -1, Y: 2, Blur: 2, Color: overlayBlack(0.1)},
 				),
 				s.Pose(func() s.Transform {
 					if on.Get() {

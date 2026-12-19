@@ -12,7 +12,7 @@
   `func(c *ui.Context, …)` + `*T` 指针绑定 + `ui.Local`），见 ADR 0003。
 - MyGo 1.0 把 `ui` 引擎整体换成了**保留模式 + 信号**（`func()` 视图只运行一次、
   `*ui.Signal[T]`、`style` 属性、`ui.Show/For/Dynamic`、控件不再轮询 `Hovered()` /
-  `Clicked()`）。1.x 预发布（当前 `v1.0.0-beta.13`）已具备官方迁移工具
+  `Clicked()`）。1.x 预发布（当前 `v1.0.0-beta.14`）已具备官方迁移工具
   `mygo migrate-ui` 与迁移文档。
 - 两代 MyGo 的编程模型不兼容，且同一个 Go 构建只能依赖一个 `github.com/egoist/mygo`
   版本；v1 与 v2 的 `ant` 不能在同一个程序中共存。用户需要的是：继续用 MyGo 0.11.1
@@ -26,7 +26,7 @@
      bugfix / 安全修复 / 必要的小增量（`v1.0.1`、`v1.1.0`…）。`v1.0.0` 已发布
      （commit `00e9a60`），`v1.0.1` 为首个补丁（当前基线 `35307a9`）。
    - `next/v2`：v2 迁移线，目标 `module github.com/lishuangquan1987/mygo-antdesign/v2`，
-     `require github.com/egoist/mygo v1.x`（当前 `v1.0.0-beta.13`，MyGo 1.0 正式版
+     `require github.com/egoist/mygo v1.x`（当前 `v1.0.0-beta.14`，MyGo 1.0 正式版
      发布后升级）；API 以 MyGo 1.x 的信号模型重新设计，在 `v2.0.0` 前可调整。
      迁移完成并验收后把 `next/v2` 提升为 `main`。
 2. **模块路径隔离**：v2 使用 `/v2` 主版本后缀，v1 保持无后缀；这样 `go get` 能分别

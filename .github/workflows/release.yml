@@ -1,18 +1,30 @@
-# 发布构建：为 Gallery 示例程序生成各平台安装包并上传到 GitHub Release�?# 同时�?Gallery 构建�?Web/WASM 静态站点部署到 GitHub Pages（在线预览）�?#
-# 两个入口都会执行「安装包 + 在线预览」两条线�?#   1. 发布 Release（published）自动运行；
-#   2. Actions 页面手动触发（workflow_dispatch �?tag），可为某个已存在的
-#      tag 重传安装�?/ 重新部署预览站�?# 直接 push / PR 不触发任何工作流�?#
-# 产物�?#   - mygo-ant-design-gallery-<版本>-<系统>-<架构>.{zip,tar.gz}（Release 附件�?#   - https://lishuangquan1987.github.io/mygo-antdesign/（v2 在线预览，根路径�?#   - https://lishuangquan1987.github.io/mygo-antdesign/v1/（v1 legacy 预览归档�?#
-# 双线发布隔离（方�?A）：只有 v2.* tag �?Release 会执行任何任务。v1.* �?legacy
-# 维护线，只打 git tag、不�?GitHub Release；即使误建，这里也会�?tag 不匹�?v2.* �?# 全部跳过，不会覆�?v2 �?Pages / Homebrew / Scoop 产物�?name: Release
+# 发布构建：为 Gallery 示例程序生成各平台安装包并上传到 GitHub Release，
+# 同时把 Gallery 构建为 Web/WASM 静态站点部署到 GitHub Pages（在线预览）。
+#
+# 两个入口都会执行「安装包 + 在线预览」两条线：
+#   1. 发布 Release（published）自动运行；
+#   2. Actions 页面手动触发（workflow_dispatch 填 tag），可为某个已存在的
+#      tag 重传安装包 / 重新部署预览站。
+# 直接 push / PR 不触发任何工作流。
+#
+# 产物：
+#   - mygo-ant-design-gallery-<版本>-<系统>-<架构>.{zip,tar.gz}（Release 附件）
+#   - https://lishuangquan1987.github.io/mygo-antdesign/（v2 在线预览，根路径）
+#   - https://lishuangquan1987.github.io/mygo-antdesign/v1/（v1 legacy 预览归档）
+#
+# 双线发布隔离（方案 A）：只有 v2.* tag 的 Release 会执行任何任务。v1.* 是 legacy
+# 维护线，只打 git tag、不建 GitHub Release；即使误建，这里也会因 tag 不匹配 v2.* 而
+# 全部跳过，不会覆盖 v2 的 Pages / Homebrew / Scoop 产物。
+name: Release
 
 on:
   release:
     types: [published]
-  # Actions 页面唯一的按钮：手动为某个已存在�?tag 重传安装包�?  workflow_dispatch:
+  # Actions 页面唯一的按钮：手动为某个已存在的 tag 重传安装包。
+  workflow_dispatch:
     inputs:
       tag:
-        description: "要构建并上传到的 v2.* tag（例�?v2.0.0-rc.2），需已存在对应的 Release"
+        description: "要构建并上传到的 v2.* tag（例如 v2.0.0-rc.2），需已存在对应的 Release"
         required: true
         type: string
 
@@ -20,9 +32,11 @@ permissions:
   contents: write
   pages: write
   id-token: write
-  attestations: write   # 为安装包生成 SLSA 构建来源证明（actions/attest-build-provenance�?
-# 同一�?tag 只允许一次发布在跑；cancel-in-progress 关掉，避免新一次把
-# 正在上传的那次打断、留下半套附件�?concurrency:
+  attestations: write   # 为安装包生成 SLSA 构建来源证明（actions/attest-build-provenance）
+
+# 同一个 tag 只允许一次发布在跑；cancel-in-progress 关掉，避免新一次把
+# 正在上传的那次打断、留下半套附件。
+concurrency:
   group: release-${{ github.event.release.tag_name || inputs.tag }}
   cancel-in-progress: false
 
@@ -32,7 +46,7 @@ env:
 jobs:
   build:
     name: ${{ matrix.goos }}-${{ matrix.goarch }}
-    # 双线隔离：v1.* �?legacy tag-only 维护线，不构�?发布二进制与站点
+    # 双线隔离：v1.* 为 legacy tag-only 维护线，不构建/发布二进制与站点
     if: startsWith(github.event.release.tag_name || inputs.tag || '', 'v2.')
     runs-on: ubuntu-latest
     strategy:
@@ -70,12 +84,14 @@ jobs:
             echo "::error::无法确定发布 tag：release 事件缺少 tag_name，手动触发请填写 tag"
             exit 1
           fi
-          # 去掉前缀 v，便于拼装文件名（v0.3.0 -> 0.3.0）�?          version="${tag#v}"
+          # 去掉前缀 v，便于拼装文件名（v0.3.0 -> 0.3.0）。
+          version="${tag#v}"
           echo "tag=$tag" >> "$GITHUB_OUTPUT"
           echo "version=$version" >> "$GITHUB_OUTPUT"
           echo "### Release $tag" >> "$GITHUB_STEP_SUMMARY"
 
-      - name: 检出代�?        uses: actions/checkout@v7
+      - name: 检出代码
+        uses: actions/checkout@v7
         with:
           ref: ${{ steps.meta.outputs.tag }}
 
@@ -92,7 +108,7 @@ jobs:
         run: |
           set -euo pipefail
           if ! gh release view "$TAG" --repo "${{ github.repository }}" >/dev/null 2>&1; then
-            echo "::error::Release $TAG 不存在。请先在 GitHub 上创建该 tag �?Release，或使用已有 tag�?
+            echo "::error::Release $TAG 不存在。请先在 GitHub 上创建该 tag 的 Release，或使用已有 tag。"
             exit 1
           fi
 
@@ -124,7 +140,8 @@ jobs:
           if [ "$GOOS" = "windows" ]; then suffix=".exe"; fi
           out="${APP_NAME}-${VERSION}-${GOOS}-${GOARCH}"
           # 用宿主环境编译打包工具（GOOS/GOARCH 置空），否则交叉编译出的
-          # 二进制无法在当前 runner 上执行�?          env -u GOOS -u GOARCH CGO_ENABLED=0 go run ./tools/package \
+          # 二进制无法在当前 runner 上执行。
+          env -u GOOS -u GOARCH CGO_ENABLED=0 go run ./tools/package \
             -bin "dist/${APP_NAME}${suffix}" \
             -out "dist/${out}.${ARCHIVE}" \
             -app "$APP_NAME" -version "$VERSION" \
@@ -133,14 +150,15 @@ jobs:
           echo "ARCHIVE_PATH=dist/${out}.${ARCHIVE}" >> "$GITHUB_ENV"
           ls -lh "dist/${out}.${ARCHIVE}"
 
-      - name: 上传构建产物（Actions artifact�?        uses: actions/upload-artifact@v7
+      - name: 上传构建产物（Actions artifact）
+        uses: actions/upload-artifact@v7
         with:
           name: ${{ env.APP_NAME }}-${{ steps.meta.outputs.version }}-${{ matrix.goos }}-${{ matrix.goarch }}
           path: ${{ env.ARCHIVE_PATH }}
           if-no-files-found: error
           retention-days: 30
 
-      - name: 上传�?Release
+      - name: 上传到 Release
         env:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ steps.meta.outputs.tag }}
@@ -148,15 +166,19 @@ jobs:
           set -euo pipefail
           gh release upload "$TAG" "$ARCHIVE_PATH" \
             --repo "${{ github.repository }}" --clobber
-          echo "- 已上�?\`$(basename "$ARCHIVE_PATH")\`" >> "$GITHUB_STEP_SUMMARY"
+          echo "- 已上传 \`$(basename "$ARCHIVE_PATH")\`" >> "$GITHUB_STEP_SUMMARY"
 
       # 供应链：把归档的 SHA256 连同构建信息签名成证明，可用
-      # gh attestation verify <文件> --repo <仓库> 校验�?      - name: 构建来源证明（SLSA attestation�?        if: github.event_name == 'release' || github.repository_owner == github.actor
+      # gh attestation verify <文件> --repo <仓库> 校验。
+      - name: 构建来源证明（SLSA attestation）
+        if: github.event_name == 'release' || github.repository_owner == github.actor
         uses: actions/attest-build-provenance@v2
         with:
           subject-path: ${{ env.ARCHIVE_PATH }}
 
-  # 全部平台上传完后，用 Release 上实际存在的附件生成 SHA256SUMS�?  # 下载者可 sha256sum -c SHA256SUMS --ignore-missing 校验�?  checksums:
+  # 全部平台上传完后，用 Release 上实际存在的附件生成 SHA256SUMS，
+  # 下载者可 sha256sum -c SHA256SUMS --ignore-missing 校验。
+  checksums:
     name: SHA256SUMS
     needs: build
     runs-on: ubuntu-latest
@@ -176,7 +198,7 @@ jobs:
           fi
           echo "tag=$tag" >> "$GITHUB_OUTPUT"
 
-      - name: 生成并上�?SHA256SUMS
+      - name: 生成并上传 SHA256SUMS
         env:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ steps.meta.outputs.tag }}
@@ -188,12 +210,14 @@ jobs:
           (cd "$tmp" && sha256sum mygo-ant-design-gallery-* | sed 's/  / */' > SHA256SUMS)
           cat "$tmp/SHA256SUMS"
           gh release upload "$TAG" "$tmp/SHA256SUMS" --repo "${{ github.repository }}" --clobber
-          echo "已生�?SHA256SUMS�?(wc -l < "$tmp/SHA256SUMS") 个归档）" >> "$GITHUB_STEP_SUMMARY"
+          echo "已生成 SHA256SUMS（$(wc -l < "$tmp/SHA256SUMS") 个归档）" >> "$GITHUB_STEP_SUMMARY"
 
-  # 包管理器清单：用 Release 上的 SHA256SUMS 渲染 Homebrew formula �?Scoop
-  # manifest，作为附件上传；配置�?PACKAGING_PUSH_TOKEN 时再自动推到
-  # homebrew-tap / scoop-bucket（一次性配置见 packaging/README.md）�?  packaging:
-    name: 包管理器清单（Homebrew / Scoop�?    needs: checksums
+  # 包管理器清单：用 Release 上的 SHA256SUMS 渲染 Homebrew formula 与 Scoop
+  # manifest，作为附件上传；配置了 PACKAGING_PUSH_TOKEN 时再自动推到
+  # homebrew-tap / scoop-bucket（一次性配置见 packaging/README.md）。
+  packaging:
+    name: 包管理器清单（Homebrew / Scoop）
+    needs: checksums
     if: startsWith(github.event.release.tag_name || inputs.tag || '', 'v2.')
     runs-on: ubuntu-latest
     steps:
@@ -213,7 +237,8 @@ jobs:
           echo "tag=$tag" >> "$GITHUB_OUTPUT"
           echo "version=${tag#v}" >> "$GITHUB_OUTPUT"
 
-      - name: 检出代�?        uses: actions/checkout@v7
+      - name: 检出代码
+        uses: actions/checkout@v7
         with:
           ref: ${{ steps.meta.outputs.tag }}
 
@@ -230,8 +255,9 @@ jobs:
           VERSION: ${{ steps.meta.outputs.version }}
         run: |
           set -euo pipefail
-          # 早于 v0.7.0 �?tag 没有 tools/pkgmeta：重跑旧标签时跳过，不报错�?          if [ ! -d tools/pkgmeta ]; then
-            echo "�?tag 没有 tools/pkgmeta，跳过包管理器清�?
+          # 早于 v0.7.0 的 tag 没有 tools/pkgmeta：重跑旧标签时跳过，不报错。
+          if [ ! -d tools/pkgmeta ]; then
+            echo "该 tag 没有 tools/pkgmeta，跳过包管理器清单"
             exit 0
           fi
           tmp="$(mktemp -d)"
@@ -240,22 +266,24 @@ jobs:
           shopt -s nullglob
           files=(dist/packaging/*.rb dist/packaging/*.json)
           if [ ${#files[@]} -eq 0 ]; then
-            echo "没有可上传的清单，跳�?
+            echo "没有可上传的清单，跳过"
             exit 0
           fi
           gh release upload "$TAG" "${files[@]}" \
             --repo "${{ github.repository }}" --clobber
-          echo "- 已上�?Homebrew formula �?Scoop manifest" >> "$GITHUB_STEP_SUMMARY"
+          echo "- 已上传 Homebrew formula 与 Scoop manifest" >> "$GITHUB_STEP_SUMMARY"
 
       # 一次性配置：新建 homebrew-tap（Formula/）与 scoop-bucket（bucket/），
-      # 再在 Secrets 里加 PACKAGING_PUSH_TOKEN（可写这两个仓库）�?      # 注意：secrets 不能出现�?if 表达式里（GitHub 限制），只能�?shell 里判断�?      - name: 同步�?tap / bucket 仓库
+      # 再在 Secrets 里加 PACKAGING_PUSH_TOKEN（可写这两个仓库）。
+      # 注意：secrets 不能出现在 if 表达式里（GitHub 限制），只能在 shell 里判断。
+      - name: 同步到 tap / bucket 仓库
         env:
           TOKEN: ${{ secrets.PACKAGING_PUSH_TOKEN }}
           VERSION: ${{ steps.meta.outputs.version }}
         run: |
           set -euo pipefail
           if [ -z "${TOKEN:-}" ]; then
-            echo "未配�?PACKAGING_PUSH_TOKEN，跳�?tap / bucket 推送（清单已作�?Release 附件上传�?
+            echo "未配置 PACKAGING_PUSH_TOKEN，跳过 tap / bucket 推送（清单已作为 Release 附件上传）"
             exit 0
           fi
           if [ ! -f dist/packaging/mygo-ant-design-gallery.rb ] || [ ! -f dist/packaging/mygo-ant-design-gallery.json ]; then
@@ -272,20 +300,22 @@ jobs:
             git -C "$dir" config user.email "bot@users.noreply.github.com"
             git -C "$dir" add -A
             if git -C "$dir" diff --cached --quiet; then
-              echo "$repo: 清单无变�?
+              echo "$repo: 清单无变化"
             else
               git -C "$dir" commit -m "mygo-ant-design-gallery ${VERSION}"
               git -C "$dir" push
-              echo "- 已更�?$repo" >> "$GITHUB_STEP_SUMMARY"
+              echo "- 已更新 $repo" >> "$GITHUB_STEP_SUMMARY"
             fi
           }
           sync homebrew-tap "Formula/mygo-ant-design-gallery.rb" dist/packaging/mygo-ant-design-gallery.rb
           sync scoop-bucket "bucket/mygo-ant-design-gallery.json" dist/packaging/mygo-ant-design-gallery.json
 
-  # 设计 Token：把 theme 的四套预设（�?�?× 标准/紧凑）导出为 JSON �?CSS
-  # Variables，作�?Release 附件发布，供设计�?/ 前端直接下载使用
-  # （见 docs/design/04-theme-system.md �?tools/tokens）�?  tokens:
-    name: 设计 Token（Release 附件�?    if: startsWith(github.event.release.tag_name || inputs.tag || '', 'v2.')
+  # 设计 Token：把 theme 的四套预设（亮/暗 × 标准/紧凑）导出为 JSON 与 CSS
+  # Variables，作为 Release 附件发布，供设计师 / 前端直接下载使用
+  # （见 docs/design/04-theme-system.md 与 tools/tokens）。
+  tokens:
+    name: 设计 Token（Release 附件）
+    if: startsWith(github.event.release.tag_name || inputs.tag || '', 'v2.')
     runs-on: ubuntu-latest
     steps:
       - name: 解析发布 tag
@@ -304,7 +334,8 @@ jobs:
           echo "tag=$tag" >> "$GITHUB_OUTPUT"
           echo "version=${tag#v}" >> "$GITHUB_OUTPUT"
 
-      - name: 检出代�?        uses: actions/checkout@v7
+      - name: 检出代码
+        uses: actions/checkout@v7
         with:
           ref: ${{ steps.meta.outputs.tag }}
 
@@ -314,38 +345,45 @@ jobs:
           go-version-file: go.mod
           cache: true
 
-      - name: 生成 Token 并打�?        env:
+      - name: 生成 Token 并打包
+        env:
           VERSION: ${{ steps.meta.outputs.version }}
         run: |
           set -euo pipefail
-          # 早于 v0.7.0 �?tag 没有 tools/tokens：重跑旧标签时跳过，不报错�?          if [ ! -d tools/tokens ]; then
-            echo "�?tag 没有 tools/tokens，跳过设�?Token 附件"
+          # 早于 v0.7.0 的 tag 没有 tools/tokens：重跑旧标签时跳过，不报错。
+          if [ ! -d tools/tokens ]; then
+            echo "该 tag 没有 tools/tokens，跳过设计 Token 附件"
             exit 0
           fi
           go run ./tools/tokens -out dist/tokens
-          # 先校验仓库里�?tokens/ 未被手改后遗漏重生成
+          # 先校验仓库里的 tokens/ 未被手改后遗漏重生成
           go run ./tools/tokens -out tokens -check
           cd dist
           zip -r "mygo-ant-design-tokens-${VERSION}.zip" tokens
           unzip -l "mygo-ant-design-tokens-${VERSION}.zip"
 
-      - name: 上传�?Release
+      - name: 上传到 Release
         env:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ steps.meta.outputs.tag }}
         run: |
           set -euo pipefail
-          # 上一步可能因�?tag 缺少脚本而跳过，此时没有附件可传�?          shopt -s nullglob
+          # 上一步可能因旧 tag 缺少脚本而跳过，此时没有附件可传。
+          shopt -s nullglob
           files=(dist/mygo-ant-design-tokens-*.zip)
           if [ ${#files[@]} -eq 0 ]; then
             echo "没有 Token 附件（该 tag 早于 v0.7.0），跳过上传"
             exit 0
           fi
           gh release upload "$TAG" "${files[@]}" --repo "${{ github.repository }}" --clobber
-          echo "- 已上传设�?Token 附件" >> "$GITHUB_STEP_SUMMARY"
+          echo "- 已上传设计 Token 附件" >> "$GITHUB_STEP_SUMMARY"
 
-  # 在线预览：把 Gallery 构建�?Web/WASM 静态站点并部署�?GitHub Pages�?  # Release 发布与手动触发（�?tag）都会运行：用该 tag 的代码构建，预览�?  # 更新为该版本内容，与安装包保持一致�?  pages:
-    name: 在线预览（GitHub Pages�?    if: startsWith(github.event.release.tag_name || inputs.tag || '', 'v2.')
+  # 在线预览：把 Gallery 构建为 Web/WASM 静态站点并部署到 GitHub Pages。
+  # Release 发布与手动触发（填 tag）都会运行：用该 tag 的代码构建，预览站
+  # 更新为该版本内容，与安装包保持一致。
+  pages:
+    name: 在线预览（GitHub Pages）
+    if: startsWith(github.event.release.tag_name || inputs.tag || '', 'v2.')
     runs-on: ubuntu-latest
     environment:
       name: github-pages
@@ -370,7 +408,8 @@ jobs:
           echo "version=${tag#v}" >> "$GITHUB_OUTPUT"
           echo "### 在线预览 $tag" >> "$GITHUB_STEP_SUMMARY"
 
-      - name: 检出代�?        uses: actions/checkout@v7
+      - name: 检出代码
+        uses: actions/checkout@v7
         with:
           ref: ${{ steps.meta.outputs.tag }}
 
@@ -380,16 +419,21 @@ jobs:
           go-version-file: go.mod
           cache: true
 
-      # 版本需�?go.mod �?github.com/egoist/mygo 保持一�?      - name: 安装 mygo CLI
+      # 版本需与 go.mod 中 github.com/egoist/mygo 保持一致
+      - name: 安装 mygo CLI
         run: go install github.com/egoist/mygo/cmd/mygo@v1.0.0-beta.14
 
       # web 预览不含 native 示例（见 samples/alldemos/alldemos_web.go 的构建标签：
-      # js && wasm 下不注册，无需再改源码）�?      - name: 构建 Web/WASM 静态站�?        env:
+      # js && wasm 下不注册，无需再改源码）。
+      - name: 构建 Web/WASM 静态站点
+        env:
           MYGO_LDFLAGS: "-X main.version=${{ steps.meta.outputs.version }}"
         run: mygo build -platform web -o dist ./gallery
 
-      # 加载页模板在 tools/pages/index.html.tmpl，控件页�?示例数由 samples
-      # 注册表计算注入（避免页面文案与注册表脱节）；同时压缩 wasm、写版本标记�?      # �?.nojekyll，并校验 wasm gzip 体积预算（当前约 6.6 MB，预�?7 MiB）�?      - name: gzip 压缩 wasm 并生成加载页
+      # 加载页模板在 tools/pages/index.html.tmpl，控件页数/示例数由 samples
+      # 注册表计算注入（避免页面文案与注册表脱节）；同时压缩 wasm、写版本标记、
+      # 加 .nojekyll，并校验 wasm gzip 体积预算（当前约 6.6 MB，预算 7 MiB）。
+      - name: gzip 压缩 wasm 并生成加载页
         run: |
           set -euo pipefail
           go run ./tools/pages \
@@ -399,55 +443,64 @@ jobs:
             -max-bytes 7340032
           ls -lh gallery/dist/web
 
-      - name: 生成静态控件文档（controls/、sitemap.xml、robots.txt、llms.txt�?        env:
+      - name: 生成静态控件文档（controls/、sitemap.xml、robots.txt、llms.txt）
+        env:
           VERSION: ${{ steps.meta.outputs.version }}
         run: |
           set -euo pipefail
-          # 在线预览是纯 wasm，搜索引擎抓不到内容；用同一份示例注册表与截图基�?          # 生成可索引的静�?HTML 控件文档（见 tools/docsite）�?          go run ./tools/docsite -out gallery/dist/web -version "$VERSION"
+          # 在线预览是纯 wasm，搜索引擎抓不到内容；用同一份示例注册表与截图基线
+          # 生成可索引的静态 HTML 控件文档（见 tools/docsite）。
+          go run ./tools/docsite -out gallery/dist/web -version "$VERSION"
           ls gallery/dist/web/controls | wc -l
 
-      # v1 旧版预览归档�?v1/）：v1 是冻结的 legacy 线，线上保留一份由最�?v1.x.y
-      # tag 构建的只读快照，与根路径�?v2 预览并存；v1 只打 tag 不发 Release�?      # 所以随 v2 发布顺带刷新。用 v1 自己的源码与 mygo v0.11.1 CLI 构建，与 v2
-      # 产物隔离�?/v1/ 子目录�?      - name: 解析最�?v1.x.y tag
+      # v1 旧版预览归档（/v1/）：v1 是冻结的 legacy 线，线上保留一份由最新 v1.x.y
+      # tag 构建的只读快照，与根路径的 v2 预览并存；v1 只打 tag 不发 Release，
+      # 所以随 v2 发布顺带刷新。用 v1 自己的源码与 mygo v0.11.1 CLI 构建，与 v2
+      # 产物隔离在 /v1/ 子目录。
+      - name: 解析最新 v1.x.y tag
         id: v1
         run: |
           set -euo pipefail
           tag="$(git ls-remote --tags --refs "https://github.com/${{ github.repository }}.git" 'refs/tags/v1.*' \
             | awk -F/ '{print $NF}' | grep -E '^v1\.[0-9]+\.[0-9]+$' | sort -V | tail -1 || true)"
           if [ -z "$tag" ]; then
-            echo "::warning::未找�?v1.x.y tag，跳�?v1 旧版预览归档"
+            echo "::warning::未找到 v1.x.y tag，跳过 v1 旧版预览归档"
           fi
           echo "tag=$tag" >> "$GITHUB_OUTPUT"
 
-      - name: 检�?v1 源码（最�?v1.x tag�?        if: steps.v1.outputs.tag != ''
+      - name: 检出 v1 源码（最新 v1.x tag）
+        if: steps.v1.outputs.tag != ''
         uses: actions/checkout@v7
         with:
           ref: ${{ steps.v1.outputs.tag }}
           path: .v1src
 
-      - name: 构建 v1 旧版预览归档�?v1/�?        if: steps.v1.outputs.tag != ''
+      - name: 构建 v1 旧版预览归档（/v1/）
+        if: steps.v1.outputs.tag != ''
         env:
           V1_TAG: ${{ steps.v1.outputs.tag }}
         run: |
           set -euo pipefail
           v1ver="${V1_TAG#v}"
-          # 独立 GOBIN，避免覆�?v2 �?mygo CLI（v1.0.0-beta.13�?          GOBIN="$RUNNER_TEMP/v1bin" go install github.com/egoist/mygo/cmd/mygo@v0.11.1
+          # 独立 GOBIN，避免覆盖 v2 的 mygo CLI（v1.0.0-beta.14）
+          GOBIN="$RUNNER_TEMP/v1bin" go install github.com/egoist/mygo/cmd/mygo@v0.11.1
           cd "$GITHUB_WORKSPACE/.v1src"
-          # �?native 示例（与 v1 自己�?release workflow 同一处理；v1 �?import �?/v2�?          sed -i \
+          # 去 native 示例（与 v1 自己的 release workflow 同一处理；v1 的 import 无 /v2）
+          sed -i \
             -e '/samples\.Register(native\.Demo())/d' \
             -e '\#"github.com/lishuangquan1987/mygo-antdesign/samples/native"#d' \
             gallery/main.go
-          # �?v1 原来�?release workflow 一致：�?v1 版本号注�?Gallery �?version 变量
+          # 与 v1 原来的 release workflow 一致：把 v1 版本号注入 Gallery 的 version 变量
           export MYGO_LDFLAGS="-X main.version=$v1ver"
           "$RUNNER_TEMP/v1bin/mygo" build -platform web -o dist ./gallery
           out="$GITHUB_WORKSPACE/gallery/dist/web/v1"
           rm -rf "$out" && mkdir -p "$out"
           cp -R gallery/dist/web/. "$out/"
-          # �?/v1 前缀�?v1 标识的加载页 + gzip wasm（脚本在 main 上维护）
+          # 带 /v1 前缀与 v1 标识的加载页 + gzip wasm（脚本在 main 上维护）
           python3 "$GITHUB_WORKSPACE/tools/pages/v1_archive.py" \
             --web-dir "$out" --version "$v1ver" \
             --prefix /v1 --site-url "https://lishuangquan1987.github.io/mygo-antdesign/v1"
-          # 静态控件文档：v1 自己�?docsite，canonical 与导航链接都指向 /v1
+          # 静态控件文档：v1 自己的 docsite，canonical 与导航链接都指向 /v1
           go run ./tools/docsite -out "$out" -version "$v1ver" \
             -site "https://lishuangquan1987.github.io/mygo-antdesign/v1"
 
@@ -455,44 +508,54 @@ jobs:
         uses: actions/upload-pages-artifact@v5
         with:
           path: gallery/dist/web
-          # 默认只保�?1 天：单独重跑 pages job（超�?1 天后）会�?artifact
-          # 已被回收而失败，放宽�?7 天留出重跑窗口�?          retention-days: 7
+          # 默认只保留 1 天：单独重跑 pages job（超过 1 天后）会因 artifact
+          # 已被回收而失败，放宽到 7 天留出重跑窗口。
+          retention-days: 7
 
-      # deploy-pages 通过 artifacts API 查找名为 github-pages �?artifact�?      # 与上传侧接口存在已知的同步延迟（actions/deploy-pages#451）：即使
-      # artifact 已上传成功，紧随其后的查询也可能返回空，�?      # "No artifacts named "github-pages" were found"（v0.7.0 发布时即因此
-      # 失败）。官方修复（#455）落地前，用带退避间隔的重试规避�?      # 5 / 20 / 60 秒，前三次失败不阻塞，最后一次失败则�?job 失败�?      # 注意：不要重跑上传步骤，同名 artifact 重复上传会让查找进一步错乱�?      - name: 部署�?GitHub Pages
+      # deploy-pages 通过 artifacts API 查找名为 github-pages 的 artifact，
+      # 与上传侧接口存在已知的同步延迟（actions/deploy-pages#451）：即使
+      # artifact 已上传成功，紧随其后的查询也可能返回空，报
+      # "No artifacts named "github-pages" were found"（v0.7.0 发布时即因此
+      # 失败）。官方修复（#455）落地前，用带退避间隔的重试规避：
+      # 5 / 20 / 60 秒，前三次失败不阻塞，最后一次失败则让 job 失败。
+      # 注意：不要重跑上传步骤，同名 artifact 重复上传会让查找进一步错乱。
+      - name: 部署到 GitHub Pages
         id: deployment
         uses: actions/deploy-pages@v5
         continue-on-error: true
         with:
           artifact_name: github-pages
 
-      - name: 等待后重试部�?        if: steps.deployment.outcome == 'failure'
+      - name: 等待后重试部署
+        if: steps.deployment.outcome == 'failure'
         run: sleep 5
 
-      - name: 部署�?GitHub Pages（重�?1�?        id: deployment_retry_1
+      - name: 部署到 GitHub Pages（重试 1）
+        id: deployment_retry_1
         if: steps.deployment.outcome == 'failure'
         uses: actions/deploy-pages@v5
         continue-on-error: true
         with:
           artifact_name: github-pages
 
-      - name: 等待后重试部署（�?2 次）
+      - name: 等待后重试部署（第 2 次）
         if: steps.deployment_retry_1.outcome == 'failure'
         run: sleep 20
 
-      - name: 部署�?GitHub Pages（重�?2�?        id: deployment_retry_2
+      - name: 部署到 GitHub Pages（重试 2）
+        id: deployment_retry_2
         if: steps.deployment_retry_1.outcome == 'failure'
         uses: actions/deploy-pages@v5
         continue-on-error: true
         with:
           artifact_name: github-pages
 
-      - name: 等待后重试部署（�?3 次）
+      - name: 等待后重试部署（第 3 次）
         if: steps.deployment_retry_2.outcome == 'failure'
         run: sleep 60
 
-      - name: 部署�?GitHub Pages（重�?3�?        id: deployment_retry_3
+      - name: 部署到 GitHub Pages（重试 3）
+        id: deployment_retry_3
         if: steps.deployment_retry_2.outcome == 'failure'
         uses: actions/deploy-pages@v5
         with:
@@ -504,6 +567,6 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          echo "部署地址�?{{ steps.deployment.outputs.page_url || steps.deployment_retry_1.outputs.page_url || steps.deployment_retry_2.outputs.page_url || steps.deployment_retry_3.outputs.page_url }}"
+          echo "部署地址：${{ steps.deployment.outputs.page_url || steps.deployment_retry_1.outputs.page_url || steps.deployment_retry_2.outputs.page_url || steps.deployment_retry_3.outputs.page_url }}"
           gh api "repos/${{ github.repository }}/pages/deployments?per_page=1" \
             --jq '.[0] | "最近一次部署：\(.status) \(.environment) \(.created_at)"' || true

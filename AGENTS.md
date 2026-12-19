@@ -13,7 +13,7 @@
 4. 提供标准与紧凑两套密度（上位机 / IDE 场景）。
 5. 每个控件配可运行示例（不同主题/尺寸/密度/状态），由 Gallery 展示。
 
-当前状态：**`main` 是 v2 主线（预发布 `v2.0.0-rc.2`，基于 MyGo `v1.0.0-beta.13` 的保留模式 + 信号；模块路径 `…/v2/ant`）**；`release/v1` 是冻结的 legacy 维护线（基于 MyGo v0.11.1 的即时模式；审核与定稿台账见 `docs/design/13`、`14`，版本决策见 ADR 0003/0004）。`ant`（唯一包，控件 / 主题 / 缺口控件 / 图标的实现都在其中）、`samples/`、`gallery/` 均已落地（144 个控件构造函数、14 个示例分组 / 361 个示例片段 / 105 个控件页，桌面；Web/WASM 排除 native 为 86 页 / 337 片段）。**v1.x 导出 API 已冻结只增不删**；v2 在 `v2.0.0` 正式发布前仍可调整签名（需说明原因并重生成 `api/` 基线），正式版发布后遵守同样的冻结公约与 R1–R9。先读本文件、`docs/design/06-development-plan.md`（WBS 与进度）与 `docs/design/15-v2-migration.md`（v2 约定）再动手；文档中的「状态」列必须与代码一致，不要写成已完成。
+当前状态：**`main` 是 v2 主线（预发布 `v2.0.0-rc.2`，基于 MyGo `v1.0.0-beta.14` 的保留模式 + 信号；模块路径 `…/v2/ant`）**；`release/v1` 是冻结的 legacy 维护线（基于 MyGo v0.11.1 的即时模式；审核与定稿台账见 `docs/design/13`、`14`，版本决策见 ADR 0003/0004）。`ant`（唯一包，控件 / 主题 / 缺口控件 / 图标的实现都在其中）、`samples/`、`gallery/` 均已落地（144 个控件构造函数、14 个示例分组 / 361 个示例片段 / 105 个控件页，桌面；Web/WASM 排除 native 为 86 页 / 337 片段）。**v1.x 导出 API 已冻结只增不删**；v2 在 `v2.0.0` 正式发布前仍可调整签名（需说明原因并重生成 `api/` 基线），正式版发布后遵守同样的冻结公约与 R1–R9。先读本文件、`docs/design/06-development-plan.md`（WBS 与进度）与 `docs/design/15-v2-migration.md`（v2 约定）再动手；文档中的「状态」列必须与代码一致，不要写成已完成。
 
 > **v1/v2 不要混写**：`main` 上的代码与文档一律按 v2（`func()` 视图、`*ui.Signal[T]` / `ui.Set[K]`、`style` 属性、`ui.Current()`）编写；v1 的 `c *ui.Context`、`*T` 指针绑定、`ui.Local`、链式样式只属于 `release/v1` 分支与已明确标注「v1 归档」的历史文档。
 
@@ -123,7 +123,7 @@
 
 | 方面 | v2（`main`，当前主线） | v1.x（`release/v1`，冻结维护） |
 | --- | --- | --- |
-| MyGo 依赖 | v1.x（当前 `v1.0.0-beta.13`，保留模式 + 信号） | v0.11.1（即时模式） |
+| MyGo 依赖 | v1.x（当前 `v1.0.0-beta.14`，保留模式 + 信号） | v0.11.1（即时模式） |
 | 模块路径 | `github.com/lishuangquan1987/mygo-antdesign/v2/ant` | `github.com/lishuangquan1987/mygo-antdesign/ant` |
 | 视图 | `func()`，只运行一次 | `func(c *ui.Context)`，每帧运行 |
 | 构造函数 | `ant.Button("保存", …)`，不接收 context | `ant.Button(c, "保存", …)` |
@@ -164,7 +164,7 @@ make api-baseline
 
 > 可选：仓库根目录提供 `Makefile`（`make run` / `make build` / `make check` / `make baselines`）；Windows 可用 Git Bash/WSL 或直接执行上面的 go 命令。
 >
-> 前置：Go 1.27.3+（与 go.mod 下限一致）；MyGo 版本在 `go.mod` 中锁定（v2 主线当前 `v1.0.0-beta.13`，`release/v1` 线为 `v0.11.1`），勿随意升级，升级需跑全量视觉回归。
+> 前置：Go 1.27.3+（与 go.mod 下限一致）；MyGo 版本在 `go.mod` 中锁定（v2 主线当前 `v1.0.0-beta.14`，`release/v1` 线为 `v0.11.1`），勿随意升级，升级需跑全量视觉回归。
 
 ## 4. 开发工作流
 

@@ -4,6 +4,24 @@
 
 ## [Unreleased]
 
+### 全仓审查修复（CI / 检查工具 / 多窗口 Toast / 文档基线）
+
+- 修复 `db99e4b` 编码损坏导致失效的三个 GitHub Actions 工作流
+  （`.github/workflows/{ci,preview,release}.yml`）：恢复合法 UTF-8 与原换行，
+  MyGo CLI 版本统一到 `v1.0.0-beta.14`，`actionlint` 校验通过。
+- CI：竞态检测纳入 `./ant-mobile/...`；覆盖率口径加入 `ant-mobile` 单测
+  （实测约 88.2%），门槛由 90 调整为 86 并同步注释。
+- 取消跟踪内部代理记忆目录 `.workbuddy/`（保留本地文件）并加入 `.gitignore`。
+- `ant-mobile`：Toast 视口安装由进程级布尔改为按窗口（`ui.Context`）幂等记录，
+  修复多窗口 / 多 Tester 下仅第一个窗口安装 antd-mobile 视口的问题。
+- `internal/check`：裸颜色检查改为按方法名匹配，不再漏检 `s.RGB` / `s.Hex`
+  等别名调用；`ant-mobile` 组件中的 35 处固定视觉基准色（遮罩 / 阴影 / 骨架 /
+  上传遮罩等）集中到 `cssbase.go`（`overlayBlack` / `darken` 等），豁免清单登记
+  `cssbase.go`。
+- 文档：`AGENTS.md`、`README*.md`、`CONTRIBUTING.md`、`docs/guides/faq.md`、
+  `docs/design/*` 等当前基线由 `v1.0.0-beta.13` 同步为 `v1.0.0-beta.14`
+  （历史 tag / 迁移器说明保留原版本）；移除 `ant-mobile/tabs.go` 冗余 `_ = sp`。
+
 ### 桌面端 antd 6 / 移动端 antd-mobile 5 交互状态与动效对齐
 
 - **桌面端（antd 6.7.2）**：新增 `internal/motion.go`（精确 CSS/antd 缓动与

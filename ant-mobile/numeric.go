@@ -332,7 +332,7 @@ func Slider(value *ui.Signal[float64], opts ...SliderOption) ui.Element {
 			fill := ui.Rect{X: x0, Y: trackY, W: fillW, H: trackH}
 			p.Fill(fill, tok.Primary, 3)
 			if cfg.disabled {
-				p.Fill(fill, s.RGB(255, 255, 255).Alpha(0.6), 3)
+				p.Fill(fill, pureWhite.Alpha(0.6), 3)
 			}
 		}
 		cx := x0 + w*f
@@ -342,7 +342,7 @@ func Slider(value *ui.Signal[float64], opts ...SliderOption) ui.Element {
 		if cfg.disabled {
 			shadowAlpha = 0.06
 		}
-		p.Shadow(thumb, 14, 0, 2, 5, 0, s.RGB(0, 0, 0).Alpha(shadowAlpha))
+		p.Shadow(thumb, 14, 0, 2, 5, 0, overlayBlack(shadowAlpha))
 		p.Fill(thumb, tok.TextLightSolid, 14)
 		// 12×12 ThumbIcon（24 viewBox：三根圆角竖条，scale 0.5）。
 		iconColor := tok.Primary
@@ -483,7 +483,7 @@ func Stepper(value *ui.Signal[float64], opts ...StepperOption) ui.Element {
 				s.Align(s.Center), s.Justify(s.Center),
 			)
 			if !cfg.disabled {
-				btn.Style(s.Pressed(s.Background(tok.FillContent.Mix(s.RGB(0, 0, 0), 0.08))))
+				btn.Style(s.Pressed(s.Background(darken(tok.FillContent, 0.08))))
 			}
 			if down {
 				btn.Label(loc().StepDown)

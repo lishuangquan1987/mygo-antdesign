@@ -18,7 +18,7 @@ Two parallel lines from one code base, matching the two MyGo generations. Pick t
 | --- | --- | --- |
 | Status | **Frozen legacy maintenance** (latest `v1.0.2`; fixes via tag-only `v1.x.y` tags) | **Active release line** (`v2.0.0-rc.2` pre-release; final `v2.0.0` after MyGo 1.0 GA) |
 | Go import | `github.com/lishuangquan1987/mygo-antdesign/ant` | `github.com/lishuangquan1987/mygo-antdesign/v2/ant` |
-| MyGo requirement | `github.com/egoist/mygo v0.11.1` | `github.com/egoist/mygo v1.x` (currently `v1.0.0-beta.13`) |
+| MyGo requirement | `github.com/egoist/mygo v0.11.1` | `github.com/egoist/mygo v1.x` (currently `v1.0.0-beta.14`) |
 | Programming model | Immediate mode: the view `func(c *ui.Context)` runs every frame; state is `*T` pointers + `ui.Local` | Retained mode + signals: the view `func()` runs once; state is `*ui.Signal[T]` / `ui.Set[K]` |
 | Typical call | `ant.Apply(c, ant.Light())`, `ant.Button(c, "Save", ...)`, `ant.TextInput(c, &name)` | `ant.Apply(ant.Light())`, `ant.Button("Save", ...)`, `ant.TextInput(name)` |
 | Where to read | `release/v1` branch README & CHANGELOG; `/v1/` demo and `/v1/controls/` docs | This README, [tutorial](docs/tutorial/01-getting-started.md), [v2 migration](docs/design/15-v2-migration.md); `/` demo and `/controls/` docs |
@@ -34,7 +34,7 @@ Two parallel lines from one code base, matching the two MyGo generations. Pick t
 go get github.com/lishuangquan1987/mygo-antdesign/v2/ant@v2.0.0-rc.2
 ```
 
-Requires **Go 1.27.3+** and **MyGo v1.x** (currently `v1.0.0-beta.13`; bump to `v1.0.0` when released), plus a desktop session. A v2 view runs **once**: create signals with `ui.NewSignal` / `ui.NewSet`, pass them to widgets, and use `ui.Show` / `ui.For` / `ui.Dynamic` for signal-dependent content. `ant.Apply(...)` sets the theme; to switch themes at runtime, call `ant.Apply(...)` again and rebuild the styled subtree (see [docs/design/15](docs/design/15-v2-migration.md)).
+Requires **Go 1.27.3+** and **MyGo v1.x** (currently `v1.0.0-beta.14`; bump to `v1.0.0` when released), plus a desktop session. A v2 view runs **once**: create signals with `ui.NewSignal` / `ui.NewSet`, pass them to widgets, and use `ui.Show` / `ui.For` / `ui.Dynamic` for signal-dependent content. `ant.Apply(...)` sets the theme; to switch themes at runtime, call `ant.Apply(...)` again and rebuild the styled subtree (see [docs/design/15](docs/design/15-v2-migration.md)).
 
 ```go
 package main

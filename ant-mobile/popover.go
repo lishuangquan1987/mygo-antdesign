@@ -101,10 +101,10 @@ func Popover(anchor ui.Element, open *ui.Signal[bool], opts ...PopoverOption) ui
 		s.FontSize(tok.FontSize7),
 		s.TextColor(tok.Text),
 		// popover.css .adm-popover-inner: box-shadow 0 0 30px 0 rgba(51,51,51,.2)
-		s.Shadow(s.BoxShadow{Blur: 30, Color: s.RGB(51, 51, 51).Alpha(0.2)}),
+		s.Shadow(s.BoxShadow{Blur: 30, Color: popoverLightShadow}),
 	}
 	if cfg.dark {
-		bg = s.RGB(0, 0, 0).Alpha(0.75) // popover-dark --background
+		bg = overlayBlack(0.75) // popover-dark --background
 		panelAttrs = []s.Attr{
 			s.Background(bg),
 			s.Radius(tok.RadiusM),

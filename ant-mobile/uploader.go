@@ -152,7 +152,7 @@ func uploaderCellBox(item ImageUploadItem, cfg uploaderConfig, tok *MobileToken)
 	)
 	if item.Failed {
 		// 失败格：1px 纯红描边（image-uploader.css cell-fail）。
-		el.Style(s.BorderWidth(1), s.BorderColor(s.RGB(255, 0, 0)))
+		el.Style(s.BorderWidth(1), s.BorderColor(uploaderFailBorder))
 	}
 	el.Children(func() {
 		netimage.Image(item.URL).Style(
@@ -163,7 +163,7 @@ func uploaderCellBox(item ImageUploadItem, cfg uploaderConfig, tok *MobileToken)
 			s.Position(s.Absolute), s.Right(0), s.Top(0),
 			s.Width(dip14), s.Height(dip14),
 			s.Radius(0, 0, 0, dip12),
-			s.Background(s.RGB(0, 0, 0).Alpha(0.7)),
+			s.Background(overlayBlack(0.7)),
 			s.Align(s.Center), s.Justify(s.Center),
 			s.Shrink(0),
 		)
@@ -179,7 +179,7 @@ func uploaderCellBox(item ImageUploadItem, cfg uploaderConfig, tok *MobileToken)
 			// cell-mask：上 8px 内边距纵向居中，32px 白色 SpinLoading + 12px 文案。
 			ui.Box().Style(
 				s.Position(s.Absolute), s.Left(0), s.Top(0), s.Right(0), s.Bottom(0),
-				s.Background(s.RGB(50, 50, 51).Alpha(0.88)),
+				s.Background(uploaderLoadingMask),
 				s.Direction(s.Vertical),
 				s.Align(s.Center),
 				s.Justify(s.Center),

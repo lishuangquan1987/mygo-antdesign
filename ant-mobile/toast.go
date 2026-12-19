@@ -2,6 +2,7 @@ package antmobile
 
 import (
 	"strings"
+	"sync"
 	"time"
 
 	s "github.com/egoist/mygo/style"
@@ -58,15 +59,17 @@ func ToastDuration(d time.Duration) ToastOption {
 	return func(c *toastConfig) { c.duration, c.durationSet = d, true }
 }
 
-// toastViewportInstalled 标记本窗口是否已安装视口（Apply 幂等）。
-var toastViewportInstalled bool
+// toastViewports 按窗口（ui.Context）记录是否已安装视口：MyGo 的 Toast 视口
+// 属于单个窗口的 engine，进程内多窗口 / 多 Tester 必须各自安装一次，不能用
+// 进程级布尔去重。值只增不减，条目数与窗口数同阶。
+var toastViewports sync.Map // map[*ui.Context]struct{}
 
 // installToastViewport 安装 antd-mobile 外观的 Toast 视口。由 Apply 调用。
 func installToastViewport() {
-	if toastViewportInstalled {
+	c := ui.Current()
+	if _, loaded := toastViewports.LoadOrStore(c, struct{}{}); loaded {
 		return
 	}
-	toastViewportInstalled = true
 	ui.ToastViewportBase(func(viewport ui.Element) {
 		// 视口铺满窗口、透传指针（与 ant 同理）：没有 toast 时不能挡住页面。
 		viewport.Style(
@@ -83,8 +86,8 @@ func installToastViewport() {
 			kind = ToastKind(msg.Type[i+1:])
 		}
 		sizeReader := c.Size()
-		bg := s.RGB(0, 0, 0).Alpha(0.7)
-		fg := s.RGB(255, 255, 255)
+		bg := overlayBlack(0.7)
+		fg := pureWhite
 		hasIcon := kind == ToastSuccess || kind == ToastFail || kind == ToastLoading
 
 		root := msg.Root

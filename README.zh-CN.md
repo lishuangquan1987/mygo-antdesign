@@ -22,7 +22,7 @@
 | --- | --- | --- |
 | 状态 | **冻结的 legacy 维护线**（最新 `v1.0.2`；修复仅打 `v1.x.y` tag） | **当前发布主线**（`v2.0.0-rc.2` 预发布；MyGo 1.0 正式版后发 `v2.0.0`） |
 | Go import | `github.com/lishuangquan1987/mygo-antdesign/ant` | `github.com/lishuangquan1987/mygo-antdesign/v2/ant` |
-| MyGo 依赖 | `github.com/egoist/mygo v0.11.1` | `github.com/egoist/mygo v1.x`（当前 `v1.0.0-beta.13`） |
+| MyGo 依赖 | `github.com/egoist/mygo v0.11.1` | `github.com/egoist/mygo v1.x`（当前 `v1.0.0-beta.14`） |
 | 编程模型 | 立即模式：视图 `func(c *ui.Context)` 每帧执行；状态用 `*T` 指针 + `ui.Local` | 保留模式 + 信号：视图 `func()` 只执行一次；状态用 `*ui.Signal[T]` / `ui.Set[K]` |
 | 典型写法 | `ant.Apply(c, ant.Light())`、`ant.Button(c, "保存", ...)`、`ant.TextInput(c, &name)` | `ant.Apply(ant.Light())`、`ant.Button("保存", ...)`、`ant.TextInput(name)` |
 | 文档入口 | `release/v1` 分支的 README 与 CHANGELOG；`/v1/` 预览与 `/v1/controls/` 文档 | 本 README、[入门教程](docs/tutorial/01-getting-started.md)、[v2 迁移台账](docs/design/15-v2-migration.md)；`/` 预览与 `/controls/` 文档 |
@@ -38,7 +38,7 @@
 go get github.com/lishuangquan1987/mygo-antdesign/v2/ant@v2.0.0-rc.2
 ```
 
-需要 **Go 1.27.3+** 与 **MyGo v1.x**（当前 `v1.0.0-beta.13`，正式 `v1.0.0` 发布后升级即可），以及桌面环境。v2 的视图**只运行一次**：用 `ui.NewSignal` / `ui.NewSet` 创建信号并传给控件，依赖信号的动态内容用 `ui.Show` / `ui.For` / `ui.Dynamic`；`ant.Apply(...)` 设置主题，运行时切换主题需再次 `ant.Apply(...)` 并重建依赖样式的子树（见 [docs/design/15](docs/design/15-v2-migration.md)）。
+需要 **Go 1.27.3+** 与 **MyGo v1.x**（当前 `v1.0.0-beta.14`，正式 `v1.0.0` 发布后升级即可），以及桌面环境。v2 的视图**只运行一次**：用 `ui.NewSignal` / `ui.NewSet` 创建信号并传给控件，依赖信号的动态内容用 `ui.Show` / `ui.For` / `ui.Dynamic`；`ant.Apply(...)` 设置主题，运行时切换主题需再次 `ant.Apply(...)` 并重建依赖样式的子树（见 [docs/design/15](docs/design/15-v2-migration.md)）。
 
 ```go
 package main

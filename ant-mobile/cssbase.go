@@ -1,8 +1,29 @@
 package antmobile
 
+import s "github.com/egoist/mygo/style"
+
 // 组件级 CSS 视觉基准（antd-mobile v5.43.0 的像素级 CSS 字面值）。
 // 主题间距走 Token.Space；此处集中登记规范中固定的不规则基准值，
 // 保持与 antd-mobile 样式表逐像素一致。
+
+// 固定视觉基准色：antd-mobile 组件 CSS 中不随主题色变化的遮罩 / 阴影 /
+// 骨架 / 上传遮罩等常量（亮暗主题共用同一套 CSS 值）。
+var (
+	pureWhite           = s.RGB(255, 255, 255)
+	popoverLightShadow  = s.RGB(51, 51, 51).Alpha(0.2)
+	skeletonBase        = s.RGB(190, 190, 190).Alpha(0.2)
+	skeletonHighlight   = s.RGB(129, 129, 129)
+	uploaderFailBorder  = s.RGB(255, 0, 0)
+	uploaderLoadingMask = s.RGB(50, 50, 51).Alpha(0.88)
+)
+
+// overlayBlack 返回半透明黑色遮罩 / 阴影色（antd-mobile mask / toast / shadow 基准）。
+func overlayBlack(alpha float32) s.Color { return s.RGB(0, 0, 0).Alpha(alpha) }
+
+// darken 把主题色按给定量混合黑色，用于 hover / pressed 叠黑（antd-mobile
+// :active 的 rgba(0,0,0,…) 叠层等价物）。
+func darken(c s.Color, ratio float32) s.Color { return c.Mix(s.RGB(0, 0, 0), ratio) }
+
 const (
 	dip10  = float32(10)
 	dip9   = float32(9)

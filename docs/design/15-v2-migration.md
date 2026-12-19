@@ -6,7 +6,7 @@
 
 ## 1. 基线与工具
 
-- 依赖：`github.com/egoist/mygo v1.0.0-beta.13`（目前模块代理上最新的 1.x 预发布；
+- 依赖：`github.com/egoist/mygo v1.0.0-beta.14`（目前模块代理上最新的 1.x 预发布；
   v1.0 正式版发布后只需升级 `go.mod` 并复跑全量回归）。
 - 模块路径：`github.com/lishuangquan1987/mygo-antdesign/v2`（Go 的语义化版本规则要求；
   2026-12-17 已切换：全仓 142 个 Go/go.mod 文件的模块路径与 docs/tutorial 示例统一改为 `/v2`，
@@ -14,11 +14,11 @@
   v2 及以上的模块使用 `/vN` 后缀，`/v1` 不是合法模块路径（`go` 报错：*major version
   suffixes … are only allowed for v2 or later*）；因此两条线的导入路径是
   `.../mygo-antdesign/ant`（v1.x）与 `.../mygo-antdesign/v2/ant`（v2.x）。
-  当前已在 `main` 打预发布 tag **`v2.0.0-rc.2`**（2026-12-18，仍依赖 MyGo v1.0.0-beta.13）；
+  当前已在 `main` 打预发布 tag **`v2.0.0-rc.2`**（2026-12-18，打 tag 时依赖 MyGo v1.0.0-beta.13；main 后续已升级至 v1.0.0-beta.14）；
   正式 `v2.0.0` 待 MyGo 1.0 正式版发布、升级依赖并复跑全量回归后再打（预发布 tag 不会被
   `@latest` 当作稳定版）。`v2.0.0-rc.1` 的 tag 树含非 ASCII 基线文件名，无法经模块代理打包，
   已由 `v2.0.0-rc.2` 取代（见 §3.5）。
-- 官方工具：`mygo migrate-ui -write .`（MyGo v1.0.0-beta.13）。
+- 官方工具：`mygo migrate-ui -write .`（MyGo v1.0.0-beta.14）。
   - 已对全仓 124 个 Go 文件执行，机械改写 1 处，剩余手工 TODO 1858 条（迁移后）。
   - **上游工具 bug（已绕开）**：`Theme.Space(n)` 与项目自有的 `ant.Space(c, …)` 同名，
     beta.13 的迁移器按「函数名」查上下文参数，把 `t.Space(2)` 的 `2` 当成 context 丢掉
@@ -26,7 +26,7 @@
     `internal/uimigrate/migrate.go`——`own`（本包带 context 的函数）只对直接标识符调用
     生效，方法调用不再按同名函数删参；用该修补副本重新从干净基线迁移（`mygo-fixed.exe`）。
     该修补只影响工具、不改 MyGo 模块依赖。
-- 迁移文档：`$(go env GOMODCACHE)/github.com/egoist/mygo@v1.0.0-beta.13/docs-zh/ui/migration.md`。
+- 迁移文档：`$(go env GOMODCACHE)/github.com/egoist/mygo@v1.0.0-beta.14/docs-zh/ui/migration.md`。
 
 ### 升级 MyGo 依赖的检查清单（正式 v1.0.0 发布后照此执行）
 
@@ -155,7 +155,7 @@
 - 导出 API 逐项对照 v1：144 个构造函数、全部 Option 构造函数与示例（14 分组 / 361 片段 /
   105 控件页）两线一一对应；仅 `GridView` / `List` / 信号绑定等按 MyGo 1.0 数据驱动签名
   重构，无缺失控件。
-- **MyGo v1.0 新增控件复核补齐（对照 v1.0.0-beta.13 导出面）**：补齐 5 个 v1.0 才有原生对应物的
+- **MyGo v1.0 新增控件复核补齐（对照 v1.0.0-beta.14 导出面）**：补齐 5 个 v1.0 才有原生对应物的
   控件封装与示例——`DateRangeInput`、`RangeCalendar`、`OneTimeCodeInput`、
   `ShortcutRecorder`、`PreviewCard`（均带 godoc、选项、单测、Gallery 页与 4 组合截图基线）；
   其余 v1.0 新原语（`MultiSelect` / `ScrollView` / `ProgressBar` / `ToolbarOverflow` / `Spans` /

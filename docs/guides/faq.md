@@ -16,7 +16,7 @@ go get github.com/lishuangquan1987/mygo-antdesign/v2/ant@v2.0.0-rc.2  # 预发�
 只需这一个包。无 cgo，可直接交叉编译到 Windows / macOS / Linux（amd64、arm64）。仍在使用 MyGo v0.11.1 的旧项目请用 v1.x：`go get github.com/lishuangquan1987/mygo-antdesign/ant@v1.0.2`。
 
 **Q：需要哪个 Go 版本？**
-Go 1.27.3+。`main`（v2）的 `go.mod` 依赖 MyGo `v1.0.0-beta.13`；`release/v1` 线仍锁定 MyGo `v0.11.1`。CI 同时测最低版本与最新稳定版。
+Go 1.27.3+。`main`（v2）的 `go.mod` 依赖 MyGo `v1.0.0-beta.14`；`release/v1` 线仍锁定 MyGo `v0.11.1`。CI 同时测最低版本与最新稳定版。
 
 **Q：要导入几个包？**
 一个就够：`import "github.com/lishuangquan1987/mygo-antdesign/v2/ant"`。控件（`ant.Button`）、主题（`ant.Apply` / `ant.Light`）、缺口控件（`ant.Tree` / `ant.Upload`）、图标（`ant.Close` / `ant.Icon`）都在这个包里。v1.x 的导入路径是不带 `/v2` 的 `github.com/lishuangquan1987/mygo-antdesign/ant`。
@@ -26,7 +26,7 @@ Go 1.27.3+。`main`（v2）的 `go.mod` 依赖 MyGo `v1.0.0-beta.13`；`release/
 **Q：和 `github.com/egoist/mygo` 的版本有什么关系？**
 本库是 MyGo 的上层封装，两条线对应两代 MyGo 引擎，**不能混用**：
 
-- **v2.x（`main`，当前主线）**：要求 `github.com/egoist/mygo v1.x`（当前 `v1.0.0-beta.13`；MyGo 正式版 v1.0.0 发布后升级并重跑全量回归再发 `v2.0.0`）。
+- **v2.x（`main`，当前主线）**：要求 `github.com/egoist/mygo v1.x`（当前 `v1.0.0-beta.14`；MyGo 正式版 v1.0.0 发布后升级并重跑全量回归再发 `v2.0.0`）。
 - **v1.x（`release/v1`，冻结维护）**：要求 `github.com/egoist/mygo v0.11.1`。
 
 跨大版本 API 不兼容（v1 的 `func(c *ui.Context)` / 指针绑定 / `ui.Local` 在 v2 已改为 `func()` / `*ui.Signal[T]` / 样式属性）；请按项目的 MyGo 版本选线，不要在同一 `go.mod` 里混用两套 `ant`。
@@ -78,7 +78,7 @@ v1.x（即时模式）是另一套模型：视图每帧重新执行，状态放 
 按版本线区分：
 
 - **v1.x（`release/v1`）**：自 v1.0 起公开 API **冻结**，只增不删、签名与语义不变；废弃以 `Deprecated:` 注释标记并至少保留两个次版本；v1 生产可用。
-- **v2.x（`main`，当前主线）**：目前是预发布 `v2.0.0-rc.2`，依赖 MyGo `v1.0.0-beta.13`；在 MyGo 1.0.0 与 `v2.0.0` 正式发布前签名仍可能调整，**暂不建议用于生产**。导出面由 `api/ant.txt` 基线与 apidiff（`make api-check`）在 CI 中守卫；正式版发布后按与 v1 相同的语义化版本规则维护。
+- **v2.x（`main`，当前主线）**：目前是预发布 `v2.0.0-rc.2`，依赖 MyGo `v1.0.0-beta.14`；在 MyGo 1.0.0 与 `v2.0.0` 正式发布前签名仍可能调整，**暂不建议用于生产**。导出面由 `api/ant.txt` 基线与 apidiff（`make api-check`）在 CI 中守卫；正式版发布后按与 v1 相同的语义化版本规则维护。
 
 `internal/` 在任何版本都不承诺兼容。
 

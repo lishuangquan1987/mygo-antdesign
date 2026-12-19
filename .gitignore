@@ -29,3 +29,6 @@ packaging/out/
 images/
 .audit/
 .mygopreview/
+
+# 本地代理工作记忆（不随仓库发布）
+.workbuddy/

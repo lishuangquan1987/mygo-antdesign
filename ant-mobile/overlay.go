@@ -66,7 +66,7 @@ func WaterMark(content func(), text string, opts ...WaterMarkOption) ui.Element 
 			const fontSize = float32(14) // 水印字号（antd-mobile 组件基准）
 			// antd water-mark.js 默认 fontColor rgba(0,0,0,.15)（黑白无关），
 			// WaterMarkOpacity 覆盖其透明度。
-			color := s.RGB(0, 0, 0).Alpha(cfg.opacity)
+			color := overlayBlack(cfg.opacity)
 			// 平铺步距 = tile 尺寸 + gap（antd: gapX+width × gapY+height）。
 			stepX := waterMarkTileW + cfg.gapX
 			stepY := waterMarkTileH + cfg.gapY
@@ -131,7 +131,7 @@ func ImageViewer(open *ui.Signal[bool], page *ui.Signal[int], count int, build f
 				// 遮罩透明度使用 antd Mask 的 spring（precision .01 / tension 250）。
 				ui.Box().Style(
 					s.Position(s.Absolute), s.Left(0), s.Top(0), s.Right(0), s.Bottom(0),
-					s.Background(s.RGB(0, 0, 0).Alpha(0.75)),
+					s.Background(overlayBlack(0.75)),
 					ui.Animate(&ui.Transition{Animation: maskSpring, Opacity: true}),
 					s.Enter(s.Opacity(0)), s.Exit(s.Opacity(0)),
 				)

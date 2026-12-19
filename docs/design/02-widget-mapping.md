@@ -2,7 +2,7 @@
 
 > 对应需求 3：把 MyGo 自带控件加上 Ant Design 设计。
 >
-> **核对基线**：MyGo **v1.0.0-beta.13**（`go.mod` 锁定，v2 主线）、Go 1.27.3，核对日期 2026-12-17；MyGo v1.0 新增控件见下表「v1.0 复核」标记。
+> **核对基线**：MyGo **v1.0.0-beta.14**（`go.mod` 锁定，v2 主线）、Go 1.27.3，核对日期 2026-12-17；MyGo v1.0 新增控件见下表「v1.0 复核」标记。
 > 本表只把 `package ui` **实际存在的导出名**作为映射来源；早期草案里写错的 `ui.Dialog`、`ui.Input`、`ui.Tooltip`、`ui.Chart` 等名字已全部修正（见 §八 勘误表）。
 >
 > **命名规则（1.0 起修订）**：MyGo 与 antd 有同类型控件时，**以 MyGo 原生命名为准，且只保留一个入口**（`TextInput`、`Breadcrumbs`、`Rating`、`Spinner`、`DateInput` / `TimeInput`、`Autocomplete`、`Split*`、`Link`、`CheckboxState`、`Fieldset`；0.x 曾以 antd 命名为准，1.0 定稿时统一改回，决策与逐控件依据见 `13-api-audit-mygo-alignment.md`，迁移表见 `08-migration.md` §6）。无原生对应、仅 antd 有的控件沿用 antd 命名（`Avatar`、`NumberInput`、`Progress`、`RangeSlider`…）。不提供兼容别名（见 §9.1）。
@@ -199,10 +199,10 @@ func Button(label string, opts ...ControlOption) ui.Element {
 | `ant.Pagination` | `ant.Pagination` | 实现于 ant/nav.go |
 | `ant.Radio[T]` | `ant.Radio(v, value, label, opts...)`（`v` 为 `*ui.Signal[T]`） | 泛型包装已实现（此前误记为未暴露） |
 
-## 九、全量覆盖审计（MyGo v1.0.0-beta.13 · `package ui`）
+## 九、全量覆盖审计（MyGo v1.0.0-beta.14 · `package ui`）
 
 > 起因：review 发现「文档只覆盖常用控件，MyGo `package ui` 实际导出 111 个控件构造函数（含 Base 底座与布局原语），存在遗漏」。
-> 本节最初按 MyGo v0.10.0 建立，已随 v1.0 复核补充，当前基线为 MyGo **v1.0.0-beta.13**（v2 主线）；表中的本库入口均为 **v2 签名**（`c *ui.Context` / `*T` 指针属于 v1.x，见 `release/v1`）。
+> 本节最初按 MyGo v0.10.0 建立，已随 v1.0 复核补充，当前基线为 MyGo **v1.0.0-beta.14**（v2 主线）；表中的本库入口均为 **v2 签名**（`c *ui.Context` / `*T` 指针属于 v1.x，见 `release/v1`）。
 > 本节以 `go doc`/源码导出名为准逐项核对，作为后续开发的**唯一覆盖清单**；新增/修改控件时必须同步本表状态。
 
 ### 9.1 命名约定（本项目强制）

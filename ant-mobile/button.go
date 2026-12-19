@@ -133,7 +133,7 @@ func Button(label string, opts ...ButtonOption) ui.Element {
 		s.FontSize(font),
 		s.BorderWidth(borderW),
 		s.BorderColor(border),
-		s.Pressed(s.Background(bg.Mix(s.RGB(0, 0, 0), 0.08))),
+		s.Pressed(s.Background(darken(bg, 0.08))),
 		// button.css: transition: opacity ease 0.15s。
 		ui.Animate(&ui.Transition{Animation: ui.Animation{Duration: 150 * time.Millisecond, Ease: easeCSS}, Opacity: true}),
 	}
@@ -195,5 +195,5 @@ func tokTextLightSolid(tok *MobileToken) s.Color {
 	if tok != nil {
 		return tok.TextLightSolid
 	}
-	return s.RGB(255, 255, 255)
+	return pureWhite
 }

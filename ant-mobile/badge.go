@@ -60,7 +60,7 @@ func badgeElement(content string, cfg badgeConfig, standalone bool) ui.Element {
 		s.Justify(s.Center),
 	)
 	if cfg.bordered {
-		el.Style(s.BorderWidth(1), s.BorderColor(s.RGB(255, 255, 255)))
+		el.Style(s.BorderWidth(1), s.BorderColor(pureWhite))
 	}
 	if standalone {
 		el.Style(s.AlignSelf(s.Start))

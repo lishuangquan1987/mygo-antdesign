@@ -138,7 +138,7 @@ func Modal(open *ui.Signal[bool], title string, opts ...ModalOption) ui.Element 
 					s.Align(s.Center),
 					s.Justify(s.Center),
 					s.AlignSelf(s.Stretch),
-					s.Pressed(s.Background(tok.Primary.Mix(s.RGB(0, 0, 0), 0.08))),
+					s.Pressed(s.Background(darken(tok.Primary, 0.08))),
 				)
 				primary.Children(func() {
 					ui.Text(cfg.okText).Style(

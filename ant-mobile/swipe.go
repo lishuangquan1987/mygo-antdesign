@@ -372,7 +372,7 @@ func SwipeAction(content func(), opts ...SwipeActionOption) ui.Element {
 							s.Justify(s.Center),
 							s.Shrink(0),
 							s.AlignSelf(s.Stretch),
-							s.Pressed(s.Background(bg.Mix(s.RGB(0, 0, 0), 0.08))),
+							s.Pressed(s.Background(darken(bg, 0.08))),
 						)
 						btn.Children(func() {
 							if a.Icon != "" {

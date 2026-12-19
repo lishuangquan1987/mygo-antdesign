@@ -470,7 +470,7 @@ func SearchBar(query *ui.Signal[string], opts ...SearchBarOption) ui.Element {
 					s.Padding(dip3, dip12),
 					s.Shrink(0),
 					s.Background(s.Transparent),
-					s.Pressed(s.Background(s.RGB(0, 0, 0).Alpha(0.08))),
+					s.Pressed(s.Background(overlayBlack(0.08))),
 				)
 				cancel.Children(func() {
 					ui.Text(loc().CancelSearch).Style(

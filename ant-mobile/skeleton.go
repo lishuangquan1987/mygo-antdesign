@@ -46,7 +46,7 @@ func skeletonBlock(widthPercent, height float32, animated bool) ui.Element {
 		s.Shrink(0),
 	)
 	el.Draw(func(p *ui.Painter, r ui.Rect) {
-		base := s.RGB(190, 190, 190).Alpha(0.2)
+		base := skeletonBase
 		if !animated || p.ReduceMotion() {
 			p.Fill(r, base, 2)
 			return
@@ -55,8 +55,8 @@ func skeletonBlock(widthPercent, height float32, animated bool) ui.Element {
 		p.RepaintAfter(16 * time.Millisecond)
 		p.Clip(r, 2, func() {
 			p.Fill(r, base, 0)
-			hi := s.RGB(129, 129, 129).Alpha(0.24)
-			clear := s.RGB(129, 129, 129).Alpha(0)
+			hi := skeletonHighlight.Alpha(0.24)
+			clear := skeletonHighlight.Alpha(0)
 			bandW := r.W * 0.8
 			bx := r.X - bandW + phase*2*r.W
 			p.FillGradient(ui.Rect{X: bx, Y: r.Y, W: bandW, H: r.H}, ui.LinearGradient{
@@ -95,7 +95,7 @@ func Skeleton(opts ...SkeletonOption) ui.Element {
 			ui.Box().Style(
 				s.Width(dip32), s.Height(dip32),
 				s.Radius(dip32),
-				s.Background(s.RGB(190, 190, 190).Alpha(0.2)),
+				s.Background(skeletonBase),
 				s.Shrink(0),
 			)
 			col := ui.Column().Style(s.Grow(1), s.Shrink(1), s.AlignSelf(s.Start))

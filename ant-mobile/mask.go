@@ -46,7 +46,7 @@ func Mask(opts ...MaskOption) ui.Element {
 			op = 0.55
 		}
 		// mask.js：默认 color black，rgba(0,0,0,0.55)。
-		p.Fill(r, s.RGB(0, 0, 0).Alpha(op), 0)
+		p.Fill(r, overlayBlack(op), 0)
 	})
 	if cfg.onClick != nil {
 		el.OnClick(cfg.onClick)

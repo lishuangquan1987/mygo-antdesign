@@ -3,7 +3,7 @@
 //	go run ./internal/check
 //
 // 扫描 ant/（控件 / 主题 / 缺口控件 / 图标同在一个包）的非测试 Go 文件，禁止：
-//   - 裸颜色：ui.Hex( / ui.RGB( / ui.RGBA(（颜色必须来自主题）
+//   - 裸颜色：任意包的 Hex / RGB / RGBA / Oklch 调用（含 style 别名 s.*；颜色必须来自主题）
 //   - 裸间距：Padding/Gap/Margin/Size( 后直接跟数字字面量
 //     （间距必须走 t.Space / t.Rem）
 //   - 非 ASCII 字符串字面量：控件可见文案 / 朗读名必须走 ant.Locale
@@ -46,12 +46,13 @@ var exemptFiles = map[string]bool{"preset.go": true, "palette.go": true, "icons_
 // exemptByDir 按目录追加的豁免：键为相对路径前缀（'/' 分隔），值为该目录内
 // 额外豁免的文件名集合（叠加在 exemptFiles 之上）。
 var exemptByDir = map[string]map[string]bool{
-	"ant-mobile": {"theme.go": true, "token.go": true},
+	"ant-mobile": {"theme.go": true, "token.go": true, "cssbase.go": true},
 }
 
-// 禁止的裸颜色构造。
+// 禁止的裸颜色构造（按方法名匹配，不依赖导入别名：ant-mobile 以 s 别名
+// 导入 style，同样必须拦截）。
 var rawColorFns = map[string]bool{
-	"ui.Hex": true, "ui.RGB": true, "ui.RGBA": true, "ui.Oklch": true,
+	"Hex": true, "RGB": true, "RGBA": true, "Oklch": true,
 }
 
 // allowedLiterals 允许出现在控件代码里的非 ASCII 字符串字面量（排版符号，
@@ -210,10 +211,10 @@ func checkFile(path string) []string {
 				return true
 			}
 			// 裸颜色
-			if sel := selectorName(call.Fun); rawColorFns[sel] {
+			if sel, ok := call.Fun.(*ast.SelectorExpr); ok && rawColorFns[sel.Sel.Name] {
 				pos := fset.Position(call.Pos())
 				issues = append(issues, fmt.Sprintf("%s:%d 裸颜色 %s(…)，颜色必须来自主题",
-					pos.Filename, pos.Line, sel))
+					pos.Filename, pos.Line, selectorName(call.Fun)))
 			}
 			// 裸间距
 			if sel, ok := call.Fun.(*ast.SelectorExpr); ok && spacingMethods[sel.Sel.Name] {

@@ -157,7 +157,7 @@ func dialogBtn(label string, tok *MobileToken, font float32, bold, divider bool,
 		s.Background(tok.Background),
 		s.Align(s.Center),
 		s.Justify(s.Center),
-		s.Pressed(s.Background(tok.Background.Mix(s.RGB(0, 0, 0), 0.08))),
+		s.Pressed(s.Background(darken(tok.Background, 0.08))),
 	}
 	if divider {
 		attrs = append(attrs, s.BorderWidth(0, 0.5, 0, 0), s.BorderColor(tok.Border))

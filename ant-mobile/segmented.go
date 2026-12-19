@@ -111,9 +111,9 @@ func Segmented(selected *ui.Signal[int], items []string, opts ...SegmentedOption
 				}
 				x := r.X + thumbX.Peek()
 				rect := ui.Rect{X: x, Y: r.Y, W: w, H: r.H}
-				p.Shadow(rect, radius, 0, 2, 8, -2, s.RGB(0, 0, 0).Alpha(0.05))
-				p.Shadow(rect, radius, 0, 1, 4, -1, s.RGB(0, 0, 0).Alpha(0.07))
-				p.Shadow(rect, radius, 0, 0, 1, 0, s.RGB(0, 0, 0).Alpha(0.08))
+				p.Shadow(rect, radius, 0, 2, 8, -2, overlayBlack(0.05))
+				p.Shadow(rect, radius, 0, 1, 4, -1, overlayBlack(0.07))
+				p.Shadow(rect, radius, 0, 0, 1, 0, overlayBlack(0.08))
 				p.Fill(rect, tok.Background, radius)
 			})
 			for i, label := range items {

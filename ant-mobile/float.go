@@ -436,7 +436,7 @@ func Dropdown(open *ui.Signal[bool], anchor func(), opts ...DropdownOption) ui.E
 						s.MinWidth(120),
 						s.Background(tok.Background),
 						s.Radius(tok.RadiusM),
-						s.Shadow(s.BoxShadow{Y: 6, Blur: 16, Spread: 0, Color: s.RGB(0, 0, 0).Alpha(0.15)}),
+						s.Shadow(s.BoxShadow{Y: 6, Blur: 16, Spread: 0, Color: overlayBlack(0.15)}),
 						s.Shrink(0),
 						s.Overflow(s.Clip),
 						ui.Animate(&ui.Transition{Animation: popupSlideSpring, Pose: true}),

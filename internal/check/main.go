@@ -252,7 +252,13 @@ func fileNameOK(r rune) bool {
 
 var badWindowsNames = []string{"CON", "PRN", "AUX", "NUL", "COM1", "COM2", "COM3", "LPT1", "LPT2", "LPT3"}
 
-// checkModulePaths 检查仓库内（除 .git）路径是否满足 Go 模块 zip 约束。
+// skipDirs 本地可再生缓存目录，不属于仓库内容（均被 .gitignore 忽略），
+// 不参与模块路径检查：.mygopreview 是 MyGo 预览缓存，其生成的页面文件名
+// 含非 ASCII 分隔符，会让本检查在本地误报（CI 无此目录不受影响）。
+var skipDirs = map[string]bool{".git": true, ".mygopreview": true}
+
+// checkModulePaths 检查仓库内（除 .git 与本地缓存目录）路径是否满足
+// Go 模块 zip 约束。
 func checkModulePaths() []string {
 	var issues []string
 	err := filepath.Walk(".", func(path string, info os.FileInfo, err error) error {
@@ -260,7 +266,8 @@ func checkModulePaths() []string {
 			return err
 		}
 		if info.IsDir() {
-			if path == ".git" || strings.HasSuffix(path, string(os.PathSeparator)+".git") {
+			name := info.Name()
+			if skipDirs[name] || path == ".git" || strings.HasSuffix(path, string(os.PathSeparator)+".git") {
 				return filepath.SkipDir
 			}
 			return nil

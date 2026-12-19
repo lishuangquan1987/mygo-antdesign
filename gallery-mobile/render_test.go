@@ -5,17 +5,18 @@ import (
 	"image/png"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 
 	"github.com/egoist/mygo/ui"
 
 	antmobile "github.com/lishuangquan1987/mygo-antdesign/v2/ant-mobile"
-	samples "github.com/lishuangquan1987/mygo-antdesign/v2/samples"
+	sample "github.com/lishuangquan1987/mygo-antdesign/v2/samples"
 	mobiledemo "github.com/lishuangquan1987/mygo-antdesign/v2/samples/mobile"
 )
 
-// TestRenderPages 逐页渲染 gallery-mobile 的总览 / 状态矩阵 / 分组页到
-// images/gallery-mobile/，供人工目检真实使用效果（不作为基线比对）。
+// TestRenderPages 逐页渲染 gallery-mobile 的总览 / 状态矩阵 / 分类页 /
+// 控件详情页到输出目录，供人工目检真实使用效果（不作为基线比对）。
 // 调试：GALLERY_MOBILE_SHOTS 为空时跳过；设为输出目录时执行。
 func TestRenderPages(t *testing.T) {
 	dir := os.Getenv("GALLERY_MOBILE_SHOTS")
@@ -27,45 +28,89 @@ func TestRenderPages(t *testing.T) {
 	}
 
 	for _, d := range mobiledemo.MobileDemos() {
-		samples.Register(d)
+		sample.Register(d)
 	}
-
-	g := NewMobileGallery()
-	g.dark.Set(false) // 亮色
 
 	type page struct {
 		name string
 		tab  int
-		idx  int
+		key  string
 	}
 	pages := []page{
-		{"overview", 0, -2},
-		{"states", 1, -1},
+		{"home", 0, "home"},
+		{"states", 1, "states"},
 	}
-	demos := samples.All()
-	for i, d := range demos {
-		pages = append(pages, page{name: "group-" + d.Name, tab: i + 2, idx: i})
+	// 每个分类一张清单页 + 每个控件页一张详情页（页名转文件名安全形式）。
+	for _, cat := range catOrder {
+		if len(catComponents(cat)) == 0 {
+			continue
+		}
+		pages = append(pages, page{"cat-" + catSlug(cat), tabOfCat(cat), "cat:" + string(cat)})
+	}
+	for _, cat := range catOrder {
+		for _, e := range catComponents(cat) {
+			name := "comp-" + strings.TrimPrefix(e.page, "M-")
+			pages = append(pages, page{name, tabOfCat(cat), "comp:" + e.page})
+		}
 	}
 
 	for _, p := range pages {
 		t.Run(p.name, func(t *testing.T) {
+			g := NewMobileGallery()
 			g.tab.Set(p.tab)
-			g.page.Set(p.idx)
-			rev := g.themeRev.Peek()
+			g.page.Set(p.key)
 			frame := renderApp(t, func() {
-				if g.themeRev.Peek() == rev {
-					// 模拟根视图构建：Apply + root 与真机同一套代码路径。
-					antmobile.Apply(antmobile.Light())
-					g.root()
-				}
+				antmobile.Apply(antmobile.Light())
+				g.root()
 			})
-			out := filepath.Join(dir, p.name+".png")
+			out := filepath.Join(dir, sanitize(p.name)+".png")
 			if err := os.WriteFile(out, frame, 0o644); err != nil {
 				t.Fatal(err)
 			}
 			t.Logf("已输出 %s", out)
 		})
 	}
+}
+
+// tabOfCat 分类的默认页签下标（与 selectTab 的映射一致；无对应页签回总览）。
+func tabOfCat(cat sample.Category) int {
+	switch cat {
+	case sample.CatDisplay:
+		return 2
+	case sample.CatInput:
+		return 3
+	case sample.CatFeedback:
+		return 4
+	default:
+		return 0
+	}
+}
+
+// catSlug 分类的 ASCII 文件名 slug（internal/check 要求仓库内路径 ASCII）。
+func catSlug(cat sample.Category) string {
+	switch cat {
+	case sample.CatGeneral:
+		return "general"
+	case sample.CatLayout:
+		return "layout"
+	case sample.CatNav:
+		return "nav"
+	case sample.CatDisplay:
+		return "display"
+	case sample.CatInput:
+		return "input"
+	case sample.CatFeedback:
+		return "feedback"
+	case sample.CatOther:
+		return "other"
+	}
+	return "misc"
+}
+
+// sanitize 文件名安全化（替换路径分隔符与空白）。
+func sanitize(name string) string {
+	r := strings.NewReplacer(" ", "_", "/", "-", "\\", "-", ":", "-")
+	return r.Replace(name)
 }
 
 // renderApp 在 Tester 中渲染 gallery-mobile 根视图一帧并编码 PNG。

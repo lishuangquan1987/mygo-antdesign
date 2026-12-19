@@ -210,6 +210,71 @@ func PageZh(name string) string {
 	return name
 }
 
+// MobilePageZh 返回移动端控件页（"M-Button"）的中文名：去掉 "M-" 前缀后
+// 查 pageZh（ant 与 ant-mobile 同名控件共用中文映射，如 Button→按钮）；
+// antd-mobile 独有控件在 mobilePageZh 单独映射，仍未收录时返回原名。
+func MobilePageZh(name string) string {
+	bare := strings.TrimPrefix(name, "M-")
+	if zh, ok := pageZh[bare]; ok && zh != "" {
+		return zh
+	}
+	if zh, ok := mobilePageZh[bare]; ok && zh != "" {
+		return zh
+	}
+	return bare
+}
+
+// mobilePageZh antd-mobile 独有控件的中文名（ant 包没有同名控件，
+// pageZh 未收录）。
+var mobilePageZh = map[string]string{
+	"ActionSheet":    "动作面板",
+	"CapsuleTabs":    "胶囊标签页",
+	"JumboTabs":      "大标签页",
+	"SideBar":        "侧边栏",
+	"CheckList":      "复选列表",
+	"Selector":       "选择卡片",
+	"Picker":         "选择器",
+	"PickerView":     "选择器视图",
+	"DatePicker":     "日期选择",
+	"SearchBar":      "搜索栏",
+	"Stepper":        "步进器",
+	"Rate":           "评分",
+	"NoticeBar":      "公告栏",
+	"Ellipsis":       "文本省略",
+	"WaterMark":      "水印",
+	"Footer":         "页脚",
+	"ErrorBlock":     "错误占位",
+	"Result":         "结果页",
+	"ResultPage":     "整页结果",
+	"Mask":           "遮罩",
+	"Popup":          "弹出层",
+	"CenterPopup":    "居中弹出层",
+	"Toast":          "轻提示",
+	"SwipeAction":    "滑动操作",
+	"PullToRefresh":  "下拉刷新",
+	"ImageViewer":    "图片查看器",
+	"FloatingPanel":  "浮动面板",
+	"FloatingBubble": "悬浮气泡",
+	"InfiniteScroll": "无限滚动",
+	"IndexBar":       "索引条",
+	"CascadePicker":  "级联选择",
+	"PasscodeInput":  "验证码输入",
+	"NumberKeyboard": "数字键盘",
+	"VirtualInput":   "虚拟输入",
+	"ImageUploader":  "图片上传",
+	"ScrollMask":     "滚动遮罩",
+	"Swiper":         "滑动页",
+	"PageIndicator":  "页码指示器",
+	"Grid":           "栅格",
+	"AutoCenter":     "自动居中",
+	"SafeArea":       "安全区",
+	"Space":          "间距",
+	"Divider":        "分割线",
+	"Loading":        "加载中",
+	"SpinLoading":    "旋转加载",
+	"DotLoading":     "点状加载",
+}
+
 // IsMyGoOnly 判断控件是否为 antd 没有对应类型的 MyGo 独有控件。
 func IsMyGoOnly(name string) bool { return mygoOnly[name] }
 

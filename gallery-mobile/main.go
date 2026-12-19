@@ -24,6 +24,7 @@ import (
 	_ "github.com/egoist/mygo/locales/zh-Hans"
 	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
+	"github.com/egoist/mygo/ui/editor"
 
 	antmobile "github.com/lishuangquan1987/mygo-antdesign/v2/ant-mobile"
 	sample "github.com/lishuangquan1987/mygo-antdesign/v2/samples"
@@ -106,6 +107,8 @@ type MobileGallery struct {
 	// page 当前页面键："home"（总览）/ "states"（状态矩阵）/
 	// "cat:<分类>"（分类的控件清单）/ "comp:<Page>"（控件详情页）。
 	page *ui.Signal[string]
+	// expanded 示例代码展开状态（key = 控件页|示例标题；切页不重置）。
+	expanded *ui.Set[string]
 }
 
 // NewMobileGallery 构造移动端示例应用。
@@ -115,6 +118,7 @@ func NewMobileGallery() *MobileGallery {
 		themeRev: ui.NewSignal(0),
 		tab:      ui.NewSignal(0),
 		page:     ui.NewSignal("home"),
+		expanded: ui.NewSet[string](),
 	}
 }
 
@@ -392,38 +396,113 @@ func (g *MobileGallery) categoryPage(cat sample.Category) {
 }
 
 // componentPage 控件详情页（对齐 mobile.ant.design /components/<name>）：
-// 该控件的全部示例逐块展示——标题 + 说明 + 实时预览（变体 / 状态 / 交互）。
+// 该控件的全部示例逐块展示——标题 + 说明 + 实时预览（变体 / 状态 / 交互）
+// + 底部「展开代码 / 复制代码」操作条（代码为 // sample: 标记提取的真实
+// 源码，与预览同源；懒加载编辑器，展开才构建）。
 func (g *MobileGallery) componentPage(pageKey string) {
 	page := ui.Column().Style(s.Padding(16), s.Gap(16), s.AlignSelf(s.Stretch), s.Width(s.Fill))
 	page.Children(func() {
-		found := false
+		n := 0
 		for _, d := range sample.All() {
 			for i := range d.Samples {
 				if pageOf(&d.Samples[i], d.Name) != pageKey {
 					continue
 				}
-				found = true
+				n++
 				smp := &d.Samples[i]
-				card := ui.Column().Style(
-					s.Background(s.Palette.Background),
-					s.Radius(12),
-					s.Padding(12),
-					s.Gap(8),
-					s.AlignSelf(s.Stretch),
-					s.Width(s.Fill),
-				)
-				card.Children(func() {
-					ui.Text(smp.Title).Style(s.FontWeight(600), s.FontSize(15), s.TextColor(s.Palette.Text))
-					if smp.Description != "" {
-						ui.Text(smp.Description).Style(s.FontSize(12), s.TextColor(s.Palette.TextMuted))
-					}
-					body := ui.Box().Style(s.AlignSelf(s.Stretch), s.Width(s.Fill))
-					body.Children(smp.View)
-				})
+				key := pageKey + "|" + smp.Title
+				g.demoCard(n, key, smp)
 			}
 		}
-		if !found {
+		if n == 0 {
 			ui.Text("没有该控件的示例").Style(s.FontSize(14), s.TextColor(s.Palette.TextMuted))
 		}
+	})
+}
+
+// demoCard 单个示例卡片：标题 + 说明 + 预览 + 展开的代码区（懒加载）+
+// 底部操作条（复制代码 / 展开代码 / 收起代码）。结构对齐桌面 Gallery 的
+// demoCard（gallery/app.go），按手机屏宽收紧内边距。
+func (g *MobileGallery) demoCard(index int, key string, smp *sample.Sample) {
+	card := ui.Column().Style(
+		s.Background(s.Palette.Background),
+		s.Radius(12),
+		s.Gap(8),
+		s.AlignSelf(s.Stretch),
+		s.Width(s.Fill),
+		s.BorderWidth(1),
+		s.BorderColor(s.Palette.Border),
+	)
+	card.Children(func() {
+		// 标题 + 说明。
+		head := ui.Column().Style(s.Width(s.Fill), s.Padding(12, 12, 0, 12), s.Gap(4))
+		head.Children(func() {
+			ui.Textf("%02d. %s", index, smp.Title).Style(s.FontWeight(600), s.FontSize(15), s.TextColor(s.Palette.Text))
+			if smp.Description != "" {
+				ui.Text(smp.Description).Style(s.FontSize(12), s.TextColor(s.Palette.TextMuted))
+			}
+		})
+
+		// 实时预览。
+		body := ui.Box().Style(s.AlignSelf(s.Stretch), s.Width(s.Fill), s.Padding(8, 12))
+		body.Children(smp.View)
+
+		// 展开的代码区（懒加载）：展开时才构建编辑器，收起即卸载。
+		ui.Show(func() bool { return g.expanded.Has(key) }, func() {
+			g.codeView(smp)
+		})
+
+		// 底部操作条：右对齐「复制代码 / 展开代码」。
+		foot := ui.Row().Style(
+			s.Width(s.Fill), s.Padding(6, 12),
+			s.Justify(s.End), s.Align(s.Center), s.Gap(12),
+			s.BorderWidth(1, 0, 0, 0), s.BorderColor(s.Palette.Border),
+		)
+		foot.Children(func() {
+			copyBtn := ui.ButtonBase().Style(s.Padding(4, 8), s.Radius(6))
+			copyBtn.Children(func() {
+				ui.Text("复制代码").Style(s.FontSize(13), s.TextColor(s.Palette.Accent))
+			})
+			copyBtn.OnClick(func() {
+				c := ui.Current()
+				c.WriteClipboard(smp.Code)
+				c.Toast("代码已复制")
+			})
+			ui.Show(func() bool { return g.expanded.Has(key) }, func() {
+				fold := ui.ButtonBase().Style(s.Padding(4, 8), s.Radius(6))
+				fold.Children(func() {
+					ui.Text("收起代码").Style(s.FontSize(13), s.TextColor(s.Palette.Accent))
+				})
+				fold.OnClick(func() { g.expanded.Delete(key) })
+			}, func() {
+				expand := ui.ButtonBase().Style(s.Padding(4, 8), s.Radius(6))
+				expand.Children(func() {
+					ui.Text("展开代码").Style(s.FontSize(13), s.TextColor(s.Palette.Accent))
+				})
+				expand.OnClick(func() { g.expanded.Add(key) })
+			})
+		})
+	})
+}
+
+// codeView 展开的示例代码区：只读代码编辑器，FitContent 自适应行数、
+// 长行软换行（同桌面 Gallery 的 codeView；编辑器需要窗口主题上下文，
+// antmobile.Apply 的 ui.Theme 已具备）。
+func (g *MobileGallery) codeView(smp *sample.Sample) {
+	area := ui.Column().Style(s.Width(s.Fill), s.Padding(8, 12), s.Background(pageBg))
+	area.Children(func() {
+		buf := editor.NewBuffer(smp.Code)
+		buf.SetLanguage(editor.LanguageNamed("go"))
+		st := &editor.State{
+			Buffer:       buf,
+			ReadOnly:     true,
+			NoActiveLine: true,
+			FitContent:   true,
+			// 长行（如内联 SVG 字符串）在编辑器宽度处换行，而不是被右缘硬裁切。
+			SoftWrap: true,
+		}
+		// ant-mobile 不提供代码编辑器——直接用 MyGo 的 ui/editor 原语
+		// （只读、语法高亮由编辑器承担），圆角交给外层 area 样式。
+		editor.View(st).Style(s.Width(s.Fill))
 	})
 }

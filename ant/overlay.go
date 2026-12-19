@@ -43,7 +43,7 @@ func Tooltip(text string, anchor func(), opts ...TooltipOption) ui.Element {
 			o(cfg)
 		}
 	}
-	t := c.Theme()
+	t := ui.Untrack(c.Theme)
 
 	host := ui.Row()
 	var anchorEl ui.Element

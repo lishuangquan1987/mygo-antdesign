@@ -239,7 +239,7 @@ func RangeSlider(low, high *ui.Signal[float64], opts ...ControlOption) ui.Elemen
 		if cfg.label != "" {
 			el.Label(cfg.label)
 		}
-		t := c.Theme()
+		t := ui.Untrack(c.Theme)
 		el = rangeSliderTrack(el, cfg, t, low, high, lo, hi)
 		if cfg.onChg != nil {
 			el.OnChange(cfg.onChg)

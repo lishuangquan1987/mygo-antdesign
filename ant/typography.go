@@ -179,7 +179,7 @@ func typographyBox(text string, cfg *paraConfig, size, lineHeight float32, weigh
 
 func typographyText(text string, cfg *paraConfig, size, lineHeight float32, weight int) ui.Element {
 	c := ui.Current()
-	t := c.Theme()
+	t := ui.Untrack(c.Theme)
 	attrs := []s.Attr{
 		s.TextColor(textColorOf(t, cfg.typ)),
 		s.LineHeight(lineHeight),
@@ -242,7 +242,7 @@ func textColorOf(t *ui.Theme, typ TextKind) s.Color {
 // 闭包保证文本在 row.Children 内创建、与按钮同行且在末尾。
 func withCopyAction(build func() ui.Element, cfg *paraConfig, text string) ui.Element {
 	c := ui.Current()
-	t := c.Theme()
+	t := ui.Untrack(c.Theme)
 	row := ui.Row().Style(s.Gap(t.Space(1)), s.Align(s.Center))
 	// copied 驱动图标 / 提示在「复制」与「复制成功」两态间切换；until 记录本次
 	// 反馈的截止时刻（普通局部变量，只在处理器与定时回调里读写）。

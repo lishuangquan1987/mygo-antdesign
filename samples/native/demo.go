@@ -378,7 +378,7 @@ func CodeEditorDemo() {
 // sample:chartplot
 func ChartPlotDemo() {
 	c := ui.Current()
-	t := c.Theme()
+	t := ui.Untrack(c.Theme)
 	axes := ant.ChartAxes{
 		Left: []ant.ChartTick{
 			{At: 0.0, Value: 0, Label: "0"},

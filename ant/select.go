@@ -41,7 +41,7 @@ func selectCore(selected *ui.Signal[string], groups []SelectGroup, opts ...Contr
 	c := ui.Current()
 	cfg := &controlConfig{}
 	applyOptions(cfg, opts)
-	t := c.Theme()
+	t := ui.Untrack(c.Theme)
 	inv := formItemInvalidSnapshot()
 	size := cfg.controlSize()
 

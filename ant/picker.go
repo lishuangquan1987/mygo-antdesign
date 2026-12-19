@@ -146,7 +146,7 @@ func wrapPickerWidth(build func() ui.Element, opts []ControlOption, widthUnits f
 	c := ui.Current()
 	cfg := &controlConfig{size: internal.SizeMiddle}
 	applyOptions(cfg, opts)
-	t := c.Theme()
+	t := ui.Untrack(c.Theme)
 	// 日期/时间选择器给一个 antd 常用的自然宽度（224px），不再被父容器
 	// 拉满整卡；需要满宽时调用方再 .Style(s.Width(s.Fill)) 覆盖。
 	attrs := []s.Attr{

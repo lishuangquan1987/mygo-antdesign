@@ -132,7 +132,7 @@ func joinRadius(el ui.Element, r float32) ui.Element {
 
 func compactGroup(cells []compactCell) ui.Element {
 	c := ui.Current()
-	t := c.Theme()
+	t := ui.Untrack(c.Theme)
 	row := ui.Row().Style(s.Align(s.Stretch))
 	row.Children(func() {
 		for i, cell := range cells {

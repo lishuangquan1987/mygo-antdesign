@@ -272,7 +272,7 @@ func textInput(value *ui.Signal[string], opts []ControlOption, password func() b
 	c := ui.Current()
 	cfg := &controlConfig{size: internal.SizeMiddle}
 	applyOptions(cfg, opts)
-	t := c.Theme()
+	t := ui.Untrack(c.Theme)
 
 	build := func() ui.Element {
 		el := inputFrame(t, cfg)
@@ -386,7 +386,7 @@ func PasswordInput(value *ui.Signal[string], opts ...ControlOption) ui.Element {
 	// 内置的眼睛按钮放在调用方选项之前：调用方若传 InputSuffix，按 godoc
 	// 所述以后传入的为准（覆盖眼睛按钮）。
 	eye := InputSuffix(func() {
-		t := c.Theme()
+		t := ui.Untrack(c.Theme)
 		btn := ui.ButtonBase().Style(
 			s.Width(t.Space(4)),
 			s.Height(t.Space(4)),

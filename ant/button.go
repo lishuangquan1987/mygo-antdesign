@@ -164,7 +164,7 @@ func Button(label string, opts ...ControlOption) ui.Element {
 	}
 	applyOptions(cfg, opts)
 
-	t := c.Theme()
+	t := ui.Untrack(c.Theme)
 	// danger 优先于 color（antd：danger 标志使按钮呈红色语义）。
 	if cfg.danger {
 		cfg.color = ColorDanger

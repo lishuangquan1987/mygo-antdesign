@@ -51,7 +51,7 @@ func (g *Gallery) drawerSidebarBody(width float32) {
 // sidebarBrand 品牌区：Logo 标 + 双色字标 + 副标语。
 func (g *Gallery) sidebarBrand() {
 	c := ui.Current()
-	t := c.Theme()
+	t := ui.Untrack(c.Theme)
 	brand := ui.Column().Style(s.Width(s.Fill), s.Padding(t.Space(5), t.Space(4), t.Space(4), t.Space(4)), s.Gap(t.Space(2)))
 	brand.Children(func() {
 		row := ui.Row().Style(s.Align(s.Center), s.Gap(t.Space(2)))
@@ -72,7 +72,7 @@ func (g *Gallery) sidebarBrand() {
 // 输入值绑定 query 信号；清空按钮按 query 是否有值经 ui.Show 显隐。
 func (g *Gallery) sidebarSearch(width float32) {
 	c := ui.Current()
-	t := c.Theme()
+	t := ui.Untrack(c.Theme)
 	ant.TextInput(g.query,
 		ant.InputPrefix(func() {
 			ant.Icon(ant.Search, ant.IconSizeDIP(t.Space(4)), ant.IconColor(s.Palette.TextMuted))
@@ -157,7 +157,7 @@ func (g *Gallery) sidebarNavItems(afterPick func(), touch bool) {
 // sidebarFooter 底部统计。
 func (g *Gallery) sidebarFooter() {
 	c := ui.Current()
-	t := c.Theme()
+	t := ui.Untrack(c.Theme)
 	footer := ui.Column().Style(s.Width(s.Fill), s.Padding(t.Space(3), t.Space(5)), s.Gap(t.Space(0.5)), s.BorderWidth(1), s.BorderWidth(1, 0, 0, 0), s.BorderColor(s.Palette.Border))
 	footer.Children(func() {
 		ui.Textf("%d 个控件 · %d 个示例", len(samples.Pages()), samples.FragmentCount()).
@@ -172,7 +172,7 @@ func (g *Gallery) sidebarFooter() {
 // 状态（由外层 ui.Dynamic 绑定 collapsed 集合重建）；点击写集合。
 func (g *Gallery) categoryHead(cat samples.Category, n int, touch bool, folded bool) {
 	c := ui.Current()
-	t := c.Theme()
+	t := ui.Untrack(c.Theme)
 	h := t.Space(7)
 	if touch {
 		h = t.Space(9)
@@ -199,7 +199,7 @@ func (g *Gallery) categoryHead(cat samples.Category, n int, touch bool, folded b
 // 列表由 navKey 的 selected 变化重建，因此 selected 在构建期读取一次即可。
 func (g *Gallery) navItem(name string, selected bool, after func(), touch bool) {
 	c := ui.Current()
-	t := c.Theme()
+	t := ui.Untrack(c.Theme)
 	h := t.Space(10)
 	if touch {
 		h = t.Space(11)

@@ -311,7 +311,7 @@ func SplitterDemo() {
 	host := ui.Column().Style(style.Width(style.Fill), style.Height(ui.Untrack(c.Theme).Space(32)))
 	// 窗格放白底描边面板并撑满，分栏线才看得清。
 	pane := func(text string) ui.Element {
-		t := c.Theme()
+		t := ui.Untrack(c.Theme)
 		p := ui.Column().Style(style.Width(style.Fill), style.Height(style.Fill), style.Padding(t.Space(3)), style.Radius(t.Radius), style.Background(style.Palette.Surface), style.BorderWidth(1), style.BorderColor(style.Palette.Border), style.Align(style.Center), style.Justify(style.Center))
 		p.Children(func() { ui.Text(text).Style(style.TextColor(style.Palette.Text)) })
 		return p
@@ -431,7 +431,7 @@ func VerticalSplitDemo() {
 	// 不传该选项时位置由控件自己保存。
 	size := ui.NewSignal(float32(100))
 	pane := func(text string) ui.Element {
-		t := c.Theme()
+		t := ui.Untrack(c.Theme)
 		p := ui.Column().Style(style.Width(style.Fill), style.Height(style.Fill), style.Padding(t.Space(3)), style.Radius(t.Radius), style.Background(style.Palette.Surface), style.BorderWidth(1), style.BorderColor(style.Palette.Border), style.Align(style.Center), style.Justify(style.Center))
 		p.Children(func() { ui.Text(text).Style(style.TextColor(style.Palette.Text)) })
 		return p
@@ -597,7 +597,7 @@ func Splitter3Demo() {
 	col := ui.Column().Style(style.Width(style.Fill))
 	p := ui.NewSignal(float32(30))
 	pane := func(text string) ui.Element {
-		t := c.Theme()
+		t := ui.Untrack(c.Theme)
 		p := ui.Column().Style(style.Width(style.Fill), style.Height(style.Fill), style.Padding(t.Space(3)), style.Background(style.Palette.Surface), style.BorderWidth(1), style.BorderColor(style.Palette.Border), style.Align(style.Center), style.Justify(style.Center))
 		p.Children(func() { ui.Text(text).Style(style.TextColor(style.Palette.Text)) })
 		return p

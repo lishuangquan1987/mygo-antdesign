@@ -66,7 +66,8 @@ func main() {
 				ant.Apply(ant.Light(ant.WithPrimary(s.RGB(0x16, 0x77, 0xff))))
 
 				// Spacing always comes from theme metrics, so density scales everything.
-				t := ui.Current().Theme()
+				// ui.Untrack: one-shot read on purpose — the view is built once (v2).
+				t := ui.Untrack(ui.Current().Theme)
 				col := ui.Column().Style(s.Gap(t.Space(3)), s.Padding(t.Space(6)))
 				col.Children(func() {
 					ant.Title("登录", ant.H2)

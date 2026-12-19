@@ -44,8 +44,8 @@ func NoticeBarOnClick(fn func()) NoticeBarOption { return func(c *noticeBarConfi
 // NoticeBarOnClose 点击关闭按钮回调（隐藏整条并触发；未设置时回退到 OnClick）。
 func NoticeBarOnClose(fn func()) NoticeBarOption { return func(c *noticeBarConfig) { c.onClose = fn } }
 
-// NoticeBarScroll 内容超宽时跑马灯滚动（antd-mobile 默认延迟 2s、速度 50px/s，
-// 超宽后循环滚动；静态关闭时为单行裁切）。
+// NoticeBarScroll 内容超宽时跑马灯滚动（antd-mobile 默认即超宽滚动：延迟 2s、
+// 速度 50px/s 循环；传 false 关闭，退化为单行裁切）。
 func NoticeBarScroll(b bool) NoticeBarOption { return func(c *noticeBarConfig) { c.scroll = b } }
 
 // NoticeBarWrap 多行换行显示（antd-mobile wrap）。
@@ -55,7 +55,7 @@ func NoticeBarWrap(b bool) NoticeBarOption { return func(c *noticeBarConfig) { c
 //
 //	antmobile.NoticeBar("活动倒计时 3 天")
 func NoticeBar(content string, opts ...NoticeBarOption) ui.Element {
-	cfg := noticeBarConfig{icon: IconSoundOutline}
+	cfg := noticeBarConfig{icon: IconSoundOutline, scroll: true}
 	for _, o := range opts {
 		if o != nil {
 			o(&cfg)
@@ -75,12 +75,15 @@ func NoticeBar(content string, opts ...NoticeBarOption) ui.Element {
 	}
 
 	hidden := ui.NewSignal(true)
+	var stopMarquee func()
+	ui.OnCleanup(func() {
+		if stopMarquee != nil {
+			stopMarquee()
+		}
+	})
 	root := ui.Box().Style(s.AlignSelf(s.Stretch))
 	root.Children(func() {
-		ui.Dynamic(func() {
-			if !hidden.Get() {
-				return
-			}
+		ui.Show(hidden, func() {
 			bar := ui.Row().Style(
 				s.AlignSelf(s.Stretch),
 				s.Align(s.Center),
@@ -101,47 +104,62 @@ func NoticeBar(content string, opts ...NoticeBarOption) ui.Element {
 					Icon(cfg.icon, IconColor(fg), IconSizeDIP(18))
 				})
 				if cfg.scroll && !cfg.wrap {
-					// 跑马灯：内容超宽时按 antd-mobile 节奏滚动（2s 延迟、50px/s，
-					// 首轮从 0 滚到 -文本宽，之后从容器右缘滚入并循环）。
-					marquee := ui.Box().Style(
+					// 跑马灯：内容超宽时按 antd-mobile 节奏滚动（延迟 2s、线速
+					// 50px/s，首轮从 0 滚出左缘，之后从容器右缘滚入并循环）。
+					font := tok.FontSize7
+					slide := ui.NewAnimated(0, ui.Animation{Duration: time.Second, Ease: ui.Linear})
+					var txt ui.Element
+					box := ui.Row().Style(
 						s.Grow(1), s.Shrink(1),
 						s.MinWidth(0),
 						s.AlignSelf(s.Stretch),
+						s.Align(s.Center),
 						s.Overflow(s.Clip),
 					)
-					font := tok.FontSize7
-					var startMS int64
-					marquee.Draw(func(p *ui.Painter, r ui.Rect) {
-						if r.W <= 0 || r.H <= 0 {
+					box.Children(func() {
+						txt = ui.Text(content).Style(
+							s.TextColor(fg),
+							s.FontSize(font),
+							s.SingleLine(true),
+							s.Grow(0), s.Shrink(0),
+							ui.LivePose(ui.AnimatedPose{X: slide}),
+						)
+					})
+					started := false
+					ui.Effect(func() {
+						tw := txt.Size().Get().Width
+						bw := box.Size().Get().Width
+						if tw <= 0 || bw <= 0 || tw <= bw || started {
 							return
 						}
-						line := p.ShapeText(content, s.FontSize(font), 0)
-						tw := line.Width
-						y := r.Y + (r.H-line.Height)/2
-						offset := float32(0)
-						if tw > r.W && !p.ReduceMotion() {
-							now := p.Now().UnixMilli()
-							if startMS == 0 {
-								startMS = now
-							}
-							elapsed := now - startMS
-							p.RepaintAfter(16 * time.Millisecond)
-							if elapsed > 2000 {
-								t1 := float64(tw) / 0.05 // ms：首轮距离 tw、速度 50px/s
-								e := float64(elapsed - 2000)
-								if e < t1 {
-									offset = -float32(tw * float32(e/t1))
-								} else {
-									t2 := float64(r.W+tw) / 0.05
-									r2 := e - t1
-									r2 = r2 - float64(int64(r2/t2))*t2
-									offset = r.W - float32((float64(r.W+tw))*r2/t2)
-								}
+						started = true
+						if ui.Untrack(c.Preferences).ReduceMotion {
+							return
+						}
+						var timer func()
+						stopMarquee = func() {
+							if timer != nil {
+								timer()
+								timer = nil
 							}
 						}
-						p.Clip(r, 0, func() {
-							p.Text(line, r.X+offset, y, fg)
-						})
+						var cycle func(fromRight bool, delay time.Duration)
+						cycle = func(fromRight bool, delay time.Duration) {
+							timer = c.After(delay, func() {
+								timer = nil
+								if fromRight {
+									slide.Jump(bw)
+								}
+								dist := float64(tw)
+								if fromRight {
+									dist = float64(bw + tw)
+								}
+								dur := time.Duration(dist / 0.05 * float64(time.Millisecond)) // 50px/s
+								slide.Animate(-tw, ui.Animation{Duration: dur, Ease: ui.Linear})
+								cycle(true, dur)
+							})
+						}
+						cycle(false, 2*time.Second)
 					})
 				} else {
 					contentBox := ui.Row().Style(

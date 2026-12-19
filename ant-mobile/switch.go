@@ -78,6 +78,15 @@ func Switch(on *ui.Signal[bool], opts ...SwitchOption) ui.Element {
 	)
 	anim := ui.Animation{Duration: 200 * time.Millisecond, Ease: easeCSS}
 	guard := cfg.disabled || cfg.loading
+	// 轨道内文字随选中在左右 margin 间移动（antd-mobile: transition margin 200ms）：
+	// 文字层占满轨道居中，用偏移量表达 margin 中心（未选中 +13 / 选中 -13）。
+	textShift := ui.AnimateTo(func() float32 {
+		shift := (handle + bw + 5 - 8) / 2
+		if on.Get() {
+			return -shift
+		}
+		return shift
+	}, anim)
 
 	el := ui.ButtonBase().Style(
 		s.Width(trW), s.Height(trH),
@@ -125,13 +134,7 @@ func Switch(on *ui.Signal[bool], opts ...SwitchOption) ui.Element {
 					s.Position(s.Absolute),
 					s.Left(0), s.Top(0), s.Width(trW), s.Height(trH),
 					s.Align(s.Center), s.Justify(s.Center),
-					s.Dynamic(func() s.Attr {
-						if on.Get() {
-							return s.Padding(0, handle+bw+5, 0, dip8)
-						}
-						return s.Padding(0, dip8, 0, handle+bw+5)
-					}),
-					ui.Animate(&ui.Transition{Animation: anim, Position: true}),
+					ui.LivePose(ui.AnimatedPose{X: textShift}),
 				)
 				inner.Children(func() {
 					ui.Dynamic(func() {
@@ -201,7 +204,7 @@ func Switch(on *ui.Signal[bool], opts ...SwitchOption) ui.Element {
 								arc.LineTo(x, y)
 							}
 						}
-						p.StrokePath(&arc, stroke, s.Hex("#1576FE"))
+						p.StrokePath(&arc, stroke, tok.Primary)
 					})
 				})
 			}

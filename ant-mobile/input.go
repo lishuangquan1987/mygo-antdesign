@@ -278,11 +278,13 @@ func TextArea(value *ui.Signal[string], opts ...TextAreaOption) ui.Element {
 type SearchBarOption func(*searchBarConfig)
 
 type searchBarConfig struct {
-	placeholder string
-	onChange    func()
-	onSubmit    func()
-	onCancel    func()
-	showCancel  bool
+	placeholder      string
+	onChange         func()
+	onSubmit         func()
+	onCancel         func()
+	showCancel       bool
+	clearable        bool
+	showClearOnFocus bool
 }
 
 // SearchBarPlaceholder 占位文案。
@@ -310,6 +312,18 @@ func SearchBarShowCancel(b bool) SearchBarOption {
 	return func(c *searchBarConfig) { c.showCancel = b }
 }
 
+// SearchBarClearable 显示清除按钮（默认开，与 antd-mobile SearchBar 的
+// clearable 默认值一致）。
+func SearchBarClearable(b bool) SearchBarOption {
+	return func(c *searchBarConfig) { c.clearable = b }
+}
+
+// SearchBarOnlyShowClearWhenFocus 仅在聚焦时显示清除按钮（antd-mobile
+// SearchBar 默认 false：有内容即显示；底层 Input 的默认才是 true）。
+func SearchBarOnlyShowClearWhenFocus(b bool) SearchBarOption {
+	return func(c *searchBarConfig) { c.showClearOnFocus = b }
+}
+
 // loc 返回当前文案（Locale 的短名）。
 func loc() *Locale { return CurrentLocale() }
 
@@ -321,7 +335,7 @@ func SearchBar(query *ui.Signal[string], opts ...SearchBarOption) ui.Element {
 	if query == nil {
 		panic("antmobile.SearchBar: query signal must not be nil")
 	}
-	cfg := searchBarConfig{}
+	cfg := searchBarConfig{clearable: true}
 	for _, o := range opts {
 		if o != nil {
 			o(&cfg)
@@ -416,8 +430,9 @@ func SearchBar(query *ui.Signal[string], opts ...SearchBarOption) ui.Element {
 				}),
 			)
 			ui.Dynamic(func() {
-				// antd SearchBar 默认 onlyShowClearWhenFocus：聚焦且非空才显示清除。
-				if query.Get() == "" || !focus.Get() {
+				// antd-mobile SearchBar 默认 clearable=true、onlyShowClearWhenFocus=false：
+				// 有内容即显示清除按钮；只有显式开启聚焦限制时才随焦点显隐。
+				if !cfg.clearable || query.Get() == "" || (cfg.showClearOnFocus && !focus.Get()) {
 					return
 				}
 				clear := ui.Box().Style(
@@ -429,9 +444,19 @@ func SearchBar(query *ui.Signal[string], opts ...SearchBarOption) ui.Element {
 				clear.Children(func() {
 					Icon(IconCloseCircleFill, IconSizeDIP(tok.FontSize(7)))
 				})
+				// 按下时记住输入框是否聚焦：已聚焦则清除后回焦（antd 用
+				// mousedown preventDefault 保持焦点），未聚焦时清除不抢焦点。
+				wasFocused := false
+				clear.OnPointer(func(ev ui.PointerEvent) {
+					if ev.Kind == ui.PointerPress {
+						wasFocused = focus.Peek()
+					}
+				})
 				clear.OnClick(func() {
 					query.Set("")
-					field.Focus() // 清除后保持输入焦点（antd mousedown preventDefault）
+					if wasFocused {
+						field.Focus()
+					}
 				})
 			})
 		})

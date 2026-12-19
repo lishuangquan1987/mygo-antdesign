@@ -1,6 +1,8 @@
 package antmobile
 
 import (
+	"time"
+
 	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 	mobile "github.com/egoist/mygo/ui/mobile"
@@ -143,10 +145,50 @@ func ImageViewer(open *ui.Signal[bool], page *ui.Signal[int], count int, build f
 						zoom := ui.NewSignal(mobile.Zoom{Scale: 1})
 						z := mobile.Zoomable(zoom, mobile.ZoomOptions{Min: 1, Max: 4}, func() { build(i) })
 						z.Style(s.AlignSelf(s.Stretch), s.Grow(1), s.Shrink(1))
-						// antd ImageViewer：轻点图片关闭（Slide onTap → props.onClose）。
-						z.OnClick(func() {
-							if cfg.onClose != nil {
-								cfg.onClose()
+						// antd ImageViewer：轻点图片关闭（Slide onTap）。Zoomable 的双击
+						// 缩放与单击共用 pointer 手势，故单击延迟 250ms 关闭，双击
+						// 按下（Clicks==2）时取消，拖动 / 捏合不触发关闭。
+						pressX, pressY, moved := float32(0), float32(0), false
+						var tapCancel func()
+						z.OnPointer(func(ev ui.PointerEvent) {
+							switch ev.Kind {
+							case ui.PointerPress:
+								if ev.Clicks >= 2 {
+									if tapCancel != nil {
+										tapCancel()
+										tapCancel = nil
+									}
+									return
+								}
+								pressX, pressY, moved = ev.Window.X, ev.Window.Y, false
+							case ui.PointerMove:
+								if absf(ev.Window.X-pressX) > 6 || absf(ev.Window.Y-pressY) > 6 {
+									moved = true
+								}
+							case ui.PointerRelease:
+								if ev.Clicks == 1 && !moved {
+									if tapCancel != nil {
+										tapCancel()
+									}
+									tapCancel = c.After(250*time.Millisecond, func() {
+										tapCancel = nil
+										if cfg.onClose != nil {
+											cfg.onClose()
+										}
+									})
+								}
+							case ui.PointerCancel:
+								moved = true
+								if tapCancel != nil {
+									tapCancel()
+									tapCancel = nil
+								}
+							}
+						})
+						ui.OnCleanup(func() {
+							if tapCancel != nil {
+								tapCancel()
+								tapCancel = nil
 							}
 						})
 					}).Style(s.AlignSelf(s.Stretch), s.Grow(1), s.Shrink(1), s.Height(s.Fill))
@@ -217,6 +259,8 @@ func IndexBar(selected *ui.Signal[int], items []string, opts ...IndexBarOption) 
 	}
 	active := ui.NewSignal(false)
 	var col ui.Element
+	var pressY float32
+	var dragged bool
 	pick := func(ev ui.PointerEvent) {
 		if len(items) == 0 {
 			return
@@ -250,10 +294,15 @@ func IndexBar(selected *ui.Signal[int], items []string, opts ...IndexBarOption) 
 			if ev.Button != 0 {
 				return
 			}
+			pressY = ev.Window.Y
+			dragged = false
 			active.Set(true)
 			pick(ev)
 		case ui.PointerMove:
 			if active.Peek() {
+				if absf(ev.Window.Y-pressY) > 3 {
+					dragged = true
+				}
 				pick(ev)
 			}
 		case ui.PointerRelease, ui.PointerCancel:
@@ -300,6 +349,11 @@ func IndexBar(selected *ui.Signal[int], items []string, opts ...IndexBarOption) 
 			})
 			row.DragAxis(s.Vertical).OnPointer(onPtr)
 			row.OnClick(func() {
+				// 拖动松手不把按压起点行当作点击选中（拖动过程中已实时选中目标行）。
+				if dragged {
+					dragged = false
+					return
+				}
 				if selected.Peek() != idx {
 					selected.Set(idx)
 					if cfg.onSelect != nil {

@@ -64,7 +64,7 @@ var (
 	EaseInOutCirc = cubicBezier(0.78, 0.14, 0.15, 0.86)
 )
 
-// MotionFast / Mid / Slow 返回 antd 6 的 100 / 200 / 300ms 鲜入缓出动画。
+// MotionFast / Mid / Slow 返回 antd 6 的 100 / 200 / 300ms 渐入缓出动画。
 func MotionFast() ui.Animation {
 	return ui.Animation{Duration: 100 * time.Millisecond, Ease: EaseAntdInOut}
 }

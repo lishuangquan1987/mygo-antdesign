@@ -262,6 +262,9 @@ func SwipeAction(content func(), opts ...SwipeActionOption) ui.Element {
 
 	// antd-mobile swipe-action.css：spring tension 200 / friction 30。
 	anim := ui.NewAnimated(0, ui.Animation{Spring: ui.SpringOptions{Mass: 1, Stiffness: 200, Damping: 30}})
+	// settled 表示操作区停在展开位（用于盖上点击层：展开时点内容先收起并
+	// 拦截内容自身的点击，对应 antd-mobile content onClickCapture）。
+	settled := ui.NewSignal(false)
 	var leftRow, rightRow ui.Element
 	var dragging bool
 	var startWinX, startX float32
@@ -313,6 +316,7 @@ func SwipeAction(content func(), opts ...SwipeActionOption) ui.Element {
 			dragging = false
 			if ev.Kind != ui.PointerRelease {
 				anim.Set(0)
+				settled.Set(false)
 				return
 			}
 			leftW := rowWidth(leftRow)
@@ -320,6 +324,7 @@ func SwipeAction(content func(), opts ...SwipeActionOption) ui.Element {
 			x := anim.Peek()
 			target := nearest(x, []float32{-rightW, 0, leftW})
 			anim.Set(target)
+			settled.Set(target != 0)
 		}
 	}
 
@@ -383,6 +388,7 @@ func SwipeAction(content func(), opts ...SwipeActionOption) ui.Element {
 						if a.OnTap != nil || cfg.onClose != nil {
 							btn.OnClick(func() {
 								anim.Set(0)
+								settled.Set(false)
 								if cfg.onClose != nil {
 									cfg.onClose()
 								}
@@ -403,14 +409,22 @@ func SwipeAction(content func(), opts ...SwipeActionOption) ui.Element {
 				rightRow = renderActions(cfg.right, true)
 			}
 			// 内容层。
-			body := ui.Box().Style(s.Width(s.Fill), s.Background(tok.Background))
+			body := ui.Box().Style(s.Width(s.Fill), s.Position(s.Relative), s.Background(tok.Background))
 			body.Children(func() {
 				content()
-				// 展开时点击内容先收起并拦截（antd content onClickCapture）。
-				body.ObserveInput(func(ev ui.InputEvent) {
-					if ev.Kind == ui.InputPointerDown && anim.Peek() != 0 {
-						anim.Set(0)
+				// 展开后内容上方盖一层透明点击层：点击内容只收起，不透传给内容按钮。
+				ui.Dynamic(func() {
+					if !settled.Get() {
+						return
 					}
+					blocker := ui.Box().Style(
+						s.Position(s.Absolute), s.Left(0), s.Top(0), s.Right(0), s.Bottom(0),
+						s.Background(s.Transparent),
+					).Role(ui.RoleButton)
+					blocker.OnClick(func() {
+						anim.Set(0)
+						settled.Set(false)
+					})
 				})
 			})
 		})

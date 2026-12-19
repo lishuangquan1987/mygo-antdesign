@@ -944,10 +944,12 @@ Dialog 标题 25/正文 20/按钮 45、Modal 主按钮 49、NoticeBar 40 等）�
     `DotLoading` 2s 三点跳动、`NoticeBar` 2s 延迟 + 50px/s 线性循环复核一致。
 - **按压 / 聚焦 / 显隐交互**
   - `Input` / `SearchBar` 清除按钮改为不可聚焦 div（`RoleButton`）+ 失焦后回焦，
-    点击清除不丢焦点；清除图标 `:active` 变 Weak；`SearchBar` 清除按钮默认
-    `onlyShowClearWhenFocus`（聚焦且非空才显示，与 antd Input 默认一致），取消按钮
-    17px / 3×12 / 按压 8% 背景。
-  - `Dropdown` 遮罩淡入与面板自顶滑入使用 Popup 弹簧（mass .4 / tension 300 / friction 30）。
+    点击清除不丢焦点（仅按下前已聚焦时回焦）；清除图标 `:active` 变 Weak；
+    `SearchBar` 清除按钮默认 `clearable=true`、`onlyShowClearWhenFocus=false`
+    （有内容即显示，与 antd-mobile SearchBar 一致；显式 `SearchBarOnlyShowClearWhenFocus(true)`
+    才随焦点显隐）；取消按钮 17px / 3×12 / 按压 8% 背景。
+  - `Dropdown` 遮罩淡入；面板改由 `ui.AttachTo` 挂在锚点下方（空间不足自动翻面），
+    修正此前在 Overlay 中绝对定位到窗口 (8,32) 的问题；面板自锚点方向弹簧滑入。
   - `PasscodeInput`：聚焦主色描边 + 2px 光晕、当前格 2px 光标 1s 线性闪烁、
     `PasscodeError(true)` 红色描边 + 光晕 + 3×100ms 左右抖动（新增选项）。
   - `VirtualInput`：可聚焦（`RoleTextField`、无焦点环）、聚焦后显示 2px 光标 1s
@@ -962,5 +964,13 @@ Dialog 标题 25/正文 20/按钮 45、Modal 主按钮 49、NoticeBar 40 等）�
     `Switch` 禁用 / 加载拦截、`Stepper` 边界禁用与输入失焦格式化复核通过；
     `ActionSheet` / `List` / `CheckList` / `Collapse` 按压底色、`Input` 清除、
     `Selector` 选中三角、`Calendar` 日期点击 / 清空复核一致。
+  - `SwipeAction`：展开到位后内容之上盖透明点击层（`settled` 信号），点击内容只
+    收起并拦截内容自身点击；操作按钮点击收起状态同步复位。
+  - `NoticeBar`：默认开启超宽跑马灯（真实 `ui.Text` 经 `LivePose` 线性位移，
+    2s 延迟 / 50px/s 循环）；`NoticeBarScroll(false)` 可关闭退化为单行裁切。
+  - 复核修正：`FloatingBubble` 3px 拖动手势阈值、拖动松手不触发 `OnClick`、拖动中
+    持续回调 `onOffsetChange`；`IndexBar` 拖动松手点击不覆盖已选索引；`ImageViewer`
+    单击延迟 250ms 以区分 `Zoomable` 双击缩放；`CenterPopup` 卡片裁切圆角；
+    `Switch` 加载弧改用主题主色、轨道文字改用 `AnimateTo` 表达 200ms margin 位移。
 - **已知边界**：`TreeSelect` 仍为本地简化树选择形态；`Picker` 未提供 `loading`
   头按钮禁用态（API 无此选项）；静止截图基线仅比较 Windows 平台。

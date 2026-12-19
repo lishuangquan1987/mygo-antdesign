@@ -27,6 +27,13 @@
   ToastDuration(0) 常驻；Button opacity 150ms；各进度 / 评分 / 骨架动效曲线按 CSS。
 - 同步更新 `docs/design/11-antd-audit.md` §7 与 `docs/design/16-mobile.md` §12.7
   的逐控件交互/动效复核记录及 API 基线。
+- 复核修正：`SearchBar` 清除按钮恢复 antd-mobile 默认（有内容即显示，新增
+  `SearchBarClearable` / `SearchBarOnlyShowClearWhenFocus`）；`Dropdown` 面板经
+  `ui.AttachTo` 定位到锚点下方并自动翻面；`SwipeAction` 展开时点击内容只收起并
+  拦截内容点击；`NoticeBar` 默认开启超宽跑马灯（`NoticeBarScroll(false)` 可关）；
+  `FloatingBubble` 松手拖动不误触发点击且拖动中持续回调偏移；`IndexBar` 拖动
+  松手不被点击覆盖；`ImageViewer` 单击延迟区分双击缩放；`CenterPopup` 裁切圆角；
+  `Switch` 加载弧主题色与文字位移改用 `LivePose` 动画。
 
 ### 像素级 / 交互级对齐 antd-mobile v5.43.0
 

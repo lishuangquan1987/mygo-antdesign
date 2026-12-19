@@ -1,10 +1,10 @@
 package antmobile
 
 import (
+	"testing"
 	"time"
 
-	"testing"
-
+	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 )
 
@@ -77,8 +77,8 @@ func TestRateHalf(t *testing.T) {
 	}
 }
 
-// SearchBar 清除按钮默认 onlyShowClearWhenFocus：非空但未聚焦不显示，
-// 聚焦后显示；点清除后输入框保持聚焦。
+// SearchBar 默认对齐 antd-mobile：clearable 默认开、onlyShowClearWhenFocus
+// 默认 false（非空即显示清除按钮）；显式开启聚焦限制后才随焦点显隐。
 func TestSearchBarClearVisible(t *testing.T) {
 	q := ui.NewSignal("已有文本")
 	view := func() {
@@ -86,23 +86,40 @@ func TestSearchBarClearVisible(t *testing.T) {
 	}
 	tt := ui.NewTester(view, 390, 60)
 	tt.Frame()
-	if err := tt.Click(loc().Clear); err == nil {
-		t.Error("未聚焦时不应显示清除按钮")
-	}
-	if err := tt.Focus(loc().Search); err != nil {
-		t.Fatalf("聚焦搜索框失败: %v", err)
-	}
-	tt.Frame()
 	if err := tt.Click(loc().Clear); err != nil {
-		t.Fatalf("聚焦且非空时清除按钮应可见: %v", err)
+		t.Fatalf("非空未聚焦时应显示清除按钮: %v", err)
 	}
 	if q.Get() != "" {
-		t.Errorf("点击清除后值应为空, got %q", q.Get())
+		t.Fatalf("点击清除后值应为空, got %q", q.Get())
+	}
+	tt.Frame()
+	if err := tt.Click(loc().Clear); err == nil {
+		t.Error("清空后不应显示清除按钮")
+	}
+
+	q2 := ui.NewSignal("已有文本")
+	view2 := func() {
+		SearchBar(q2, SearchBarOnlyShowClearWhenFocus(true))
+	}
+	tt2 := ui.NewTester(view2, 390, 60)
+	tt2.Frame()
+	if err := tt2.Click(loc().Clear); err == nil {
+		t.Error("onlyShowClearWhenFocus 未聚焦时不应显示清除按钮")
+	}
+	if err := tt2.Focus(loc().Search); err != nil {
+		t.Fatalf("聚焦搜索框失败: %v", err)
+	}
+	tt2.Frame()
+	if err := tt2.Click(loc().Clear); err != nil {
+		t.Fatalf("聚焦且非空时清除按钮应可见: %v", err)
+	}
+	if q2.Get() != "" {
+		t.Errorf("点击清除后值应为空, got %q", q2.Get())
 	}
 	// 清除按钮不可聚焦：点击后输入框仍保持焦点，可继续输入。
-	tt.Type("新")
-	if q.Get() != "新" {
-		t.Errorf("清除后仍应聚焦可继续输入, got %q", q.Get())
+	tt2.Type("新")
+	if q2.Get() != "新" {
+		t.Errorf("清除后仍应聚焦可继续输入, got %q", q2.Get())
 	}
 }
 
@@ -316,6 +333,174 @@ func TestVirtualInputClearAndFocus(t *testing.T) {
 	}
 	if clicks != 1 {
 		t.Error("点击清除不应触发整框 onClick")
+	}
+}
+
+// Dropdown 菜单面板挂在锚点下方（而不是窗口左上角绝对定位）。
+func TestDropdownBelowAnchor(t *testing.T) {
+	open := ui.NewSignal(true)
+	view := func() {
+		Dropdown(open, func() {
+			Button("筛选")
+		}, DropdownOptions([]string{"全部", "进行中"}))
+	}
+	tt := ui.NewTester(view, 390, 300)
+	tt.Frame()
+	tt.Advance(500 * time.Millisecond) // 等 slide-up 弹性入场结束
+	anchor, ok := tt.Find("筛选")
+	if !ok {
+		t.Fatal("锚点按钮应可定位")
+	}
+	item, ok := tt.Find("全部")
+	if !ok {
+		t.Fatal("菜单项应可定位")
+	}
+	if item.Y < anchor.Y+anchor.H-0.5 {
+		t.Errorf("下拉面板应在锚点下方: 锚点=%+v 菜单项=%+v", anchor, item)
+	}
+	if item.X < anchor.X-0.5 || item.X > anchor.X+anchor.W+80 {
+		t.Errorf("下拉面板应靠近锚点左缘: 锚点=%+v 菜单项=%+v", anchor, item)
+	}
+}
+
+// FloatingBubble：拖动不触发点击、拖动中回调偏移、松手后可正常点击。
+func TestFloatingBubbleDragClick(t *testing.T) {
+	var bubble ui.Element
+	clicked := 0
+	var offX, offY float32
+	view := func() {
+		bubble = FloatingBubble(
+			FloatingBubbleOnClick(func() { clicked++ }),
+			FloatingBubbleOnOffsetChange(func(x, y float32) { offX, offY = x, y }),
+		)
+	}
+	tt := ui.NewTester(view, 300, 400)
+	tt.Frame()
+	b := bubble.Bounds()
+	cx, cy := b.X+b.W/2, b.Y+b.H/2
+	tt.FingerDown(ui.Point{X: cx, Y: cy})
+	tt.FingerMove(ui.Point{X: cx, Y: cy + 30})
+	tt.FingerMove(ui.Point{X: cx, Y: cy + 100})
+	tt.FingerUp(ui.Point{X: cx, Y: cy + 100})
+	tt.Advance(600 * time.Millisecond)
+	tt.Frame()
+	if clicked != 0 {
+		t.Errorf("拖动松手不应触发 OnClick, clicked=%d", clicked)
+	}
+	if offY <= 0 {
+		t.Errorf("拖动过程应回调 onOffsetChange 且 y>0, got x=%v y=%v", offX, offY)
+	}
+	b2 := bubble.Bounds()
+	if b2.Y > 400 || b2.Y+b2.H < 0 || b2.X < 0 || b2.X+b2.W > 300 {
+		t.Errorf("气泡应被限制在窗口边界内: %+v", b2)
+	}
+	tt.ClickAt(ui.Point{X: b2.X + b2.W/2, Y: b2.Y + b2.H/2})
+	if clicked != 1 {
+		t.Errorf("普通点击应触发 OnClick 一次, clicked=%d", clicked)
+	}
+}
+
+// SwipeAction：滑动展开后点内容只收起并拦截内容按钮点击；收起后内容按钮可用。
+func TestSwipeActionOpenTapCloses(t *testing.T) {
+	contentClicks, actionTaps := 0, 0
+	view := func() {
+		SwipeAction(func() {
+			ui.Row().Style(s.Height(60), s.Width(s.Fill), s.Align(s.Center), s.Justify(s.End), s.PaddingEnd(12)).Children(func() {
+				Button("内容按钮", ButtonOnClick(func() { contentClicks++ }))
+			})
+		}, SwipeActionRight(SwipeActionAction{Text: "删除", OnTap: func() { actionTaps++ }}))
+	}
+	tt := ui.NewTester(view, 390, 120)
+	tt.Frame()
+	// 从左侧空白区左滑展开（内容按钮在右侧，展开后仍处于可视区并被遮罩盖住）。
+	tt.FingerDown(ui.Point{X: 120, Y: 30})
+	tt.FingerMove(ui.Point{X: 60, Y: 30})
+	tt.FingerMove(ui.Point{X: 10, Y: 30})
+	tt.FingerUp(ui.Point{X: 10, Y: 30})
+	tt.Advance(500 * time.Millisecond)
+	// 展开后操作按钮出现于右侧。
+	if _, ok := tt.Find("删除"); !ok {
+		t.Fatal("左滑后应露出操作按钮")
+	}
+	btn, ok := tt.Find("内容按钮")
+	if !ok {
+		t.Fatal("内容按钮应可定位")
+	}
+	// 点击被透明层拦住：只收起，不触发内容按钮。
+	tt.ClickAt(ui.Point{X: btn.X + btn.W/2, Y: btn.Y + btn.H/2})
+	tt.Advance(500 * time.Millisecond)
+	if contentClicks != 0 {
+		t.Errorf("展开时点击内容不应触发内容按钮, contentClicks=%d", contentClicks)
+	}
+	// 收起后再点内容按钮应正常触发。
+	btn2, ok := tt.Find("内容按钮")
+	if !ok {
+		t.Fatal("收起后内容按钮应可定位")
+	}
+	tt.ClickAt(ui.Point{X: btn2.X + btn2.W/2, Y: btn2.Y + btn2.H/2})
+	if contentClicks != 1 {
+		t.Errorf("收起后点击内容按钮应触发一次, contentClicks=%d", contentClicks)
+	}
+	// 再展开并点击操作按钮：触发 OnTap 并收起。
+	tt.FingerDown(ui.Point{X: 120, Y: 30})
+	tt.FingerMove(ui.Point{X: 60, Y: 30})
+	tt.FingerMove(ui.Point{X: 10, Y: 30})
+	tt.FingerUp(ui.Point{X: 10, Y: 30})
+	tt.Advance(500 * time.Millisecond)
+	if err := tt.Click("删除"); err != nil {
+		t.Fatalf("展开后操作按钮应可点击: %v", err)
+	}
+	if actionTaps != 1 {
+		t.Errorf("点击操作按钮应触发 OnTap 一次, actionTaps=%d", actionTaps)
+	}
+}
+
+// IndexBar 拖动选择：松手时的点击不应把选中项改回按压起点行。
+func TestIndexBarDragSelect(t *testing.T) {
+	cur := ui.NewSignal(0)
+	last := 0
+	view := func() {
+		IndexBar(cur, []string{"A", "B", "C"}, IndexBarOnSelect(func(i int) { last = i }))
+	}
+	tt := ui.NewTester(view, 390, 200)
+	tt.Frame()
+	a, ok := tt.Find("A")
+	if !ok {
+		t.Fatal("A 应可定位")
+	}
+	c, ok := tt.Find("C")
+	if !ok {
+		t.Fatal("C 应可定位")
+	}
+	tt.FingerDown(ui.Point{X: a.X + a.W/2, Y: a.Y + a.H/2})
+	tt.FingerMove(ui.Point{X: c.X + c.W/2, Y: c.Y + c.H/2})
+	tt.FingerUp(ui.Point{X: c.X + c.W/2, Y: c.Y + c.H/2})
+	if cur.Get() != 2 || last != 2 {
+		t.Errorf("拖动到第三项后应选中 2, got cur=%d last=%d", cur.Get(), last)
+	}
+}
+
+// ImageViewer：双击图片缩放不关闭，单击（延迟区分双击）关闭。
+func TestImageViewerTapAndDoubleTap(t *testing.T) {
+	open := ui.NewSignal(true)
+	page := ui.NewSignal(0)
+	closed := 0
+	view := func() {
+		ImageViewer(open, page, 1, func(i int) {
+			ui.Textf("图片 %d", i+1)
+		}, ImageViewerOnClose(func() { closed++ }))
+	}
+	tt := ui.NewTester(view, 390, 400)
+	tt.Frame()
+	tt.ClickCount(ui.Point{X: 195, Y: 200}, 2)
+	tt.Advance(400 * time.Millisecond)
+	if closed != 0 {
+		t.Errorf("双击应缩放图片而非关闭, closed=%d", closed)
+	}
+	tt.ClickAt(ui.Point{X: 195, Y: 200})
+	tt.Advance(300 * time.Millisecond)
+	if closed != 1 {
+		t.Errorf("单击图片（等待双击判定后）应关闭, closed=%d", closed)
 	}
 }
 

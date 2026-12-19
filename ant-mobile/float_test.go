@@ -2,6 +2,7 @@ package antmobile
 
 import (
 	"testing"
+	"time"
 
 	"github.com/egoist/mygo/ui"
 )
@@ -60,6 +61,7 @@ func TestDropdownSelect(t *testing.T) {
 	}
 	tt := ui.NewTester(view, 390, 300)
 	tt.Frame()
+	tt.Advance(500 * time.Millisecond) // 等面板 slide-up 入场结束
 	if err := tt.Click("进行中"); err != nil {
 		t.Fatalf("点击菜单项失败: %v", err)
 	}

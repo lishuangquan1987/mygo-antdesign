@@ -173,6 +173,7 @@ func buildCenterPopup(cfg popupConfig, content func(), tok *MobileToken, dismiss
 			s.MinWidth(280),
 			s.MaxWidth(s.Percent(75)),
 			s.Shrink(0),
+			s.Overflow(s.Clip),
 			ui.Animate(&ui.Transition{Animation: centerSpring, Opacity: true, Pose: true}),
 			s.Enter(s.Opacity(0), s.Pose(s.Transform{Scale: 0.8})),
 			s.Exit(s.Opacity(0), s.Pose(s.Transform{Scale: 0.8})),

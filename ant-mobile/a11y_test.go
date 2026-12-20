@@ -269,6 +269,130 @@ func TestA11yStepsOnChange(t *testing.T) {
 	}
 }
 
+// Dialog / Modal / ActionSheet 的弹层内容应暴露 dialog 语义与标题朗读名，
+// 正文作为 description；ActionSheet 动作项补朗读名 / 描述与禁用态。
+func TestDialogModalActionSheetA11yRoles(t *testing.T) {
+	t.Run("Dialog", func(t *testing.T) {
+		open := ui.NewSignal(true)
+		view := func() {
+			Dialog(open, "确认", DialogContent("继续吗？"), DialogOnCancel(func() {}))
+		}
+		tt := ui.NewTester(view, 390, 400)
+		tt.Frame()
+		info, ok := tt.AccessByRole(ui.RoleDialog, "确认")
+		if !ok {
+			t.Fatalf("Dialog 应暴露名为标题的 dialog：AccessAll=%+v", tt.AccessAll())
+		}
+		if info.Description != "继续吗？" {
+			t.Errorf("Dialog description = %q，期望正文「继续吗？」", info.Description)
+		}
+		if err := tt.Click(loc().Cancel); err != nil {
+			t.Fatalf("点击取消失败: %v", err)
+		}
+		if open.Get() {
+			t.Error("取消后 Dialog 应关闭")
+		}
+	})
+	t.Run("Modal", func(t *testing.T) {
+		open := ui.NewSignal(true)
+		view := func() {
+			Modal(open, "选择操作", ModalContent("正文说明"),
+				ModalCancelText("取消"), ModalOnCancel(func() {}))
+		}
+		tt := ui.NewTester(view, 390, 500)
+		tt.Frame()
+		info, ok := tt.AccessByRole(ui.RoleDialog, "选择操作")
+		if !ok {
+			t.Fatalf("Modal 应暴露名为标题的 dialog：AccessAll=%+v", tt.AccessAll())
+		}
+		if info.Description != "正文说明" {
+			t.Errorf("Modal description = %q，期望「正文说明」", info.Description)
+		}
+		if err := tt.Click("取消"); err != nil {
+			t.Fatalf("点击取消失败: %v", err)
+		}
+		tt.Frame()
+		if open.Get() {
+			t.Error("取消后 Modal 应关闭")
+		}
+	})
+	t.Run("ActionSheet", func(t *testing.T) {
+		open := ui.NewSignal(true)
+		view := func() {
+			ActionSheet(open, []ActionSheetAction{
+				{Text: "拍照", Description: "调用相机", Key: func() {}},
+				{Text: "删除", Danger: true, Key: func() {}},
+				{Text: "禁用项", Disabled: true, Key: func() {}},
+			}, ActionSheetExtra("请选择操作"))
+		}
+		tt := ui.NewTester(view, 390, 500)
+		tt.Frame()
+		if _, ok := tt.AccessByRole(ui.RoleDialog, "请选择操作"); !ok {
+			t.Fatalf("ActionSheet 应暴露名为 extra 的 dialog：AccessAll=%+v", tt.AccessAll())
+		}
+		camera, ok := tt.AccessByRole(ui.RoleButton, "拍照")
+		if !ok {
+			t.Fatalf("拍照动作应为带朗读名的 button：AccessAll=%+v", tt.AccessAll())
+		}
+		if camera.Description != "调用相机" {
+			t.Errorf("拍照动作 description = %q，期望「调用相机」", camera.Description)
+		}
+		disabled, ok := tt.AccessByRole(ui.RoleButton, "禁用项")
+		if !ok || !disabled.Disabled {
+			t.Errorf("禁用动作应暴露 disabled：ok=%v info=%+v", ok, disabled)
+		}
+	})
+}
+
+// Esc 关闭 Dialog / Modal（走取消回调）与 ActionSheet（走 onClose），
+// 不要求焦点先落在某个按钮上。
+func TestOverlayEscapeClosesDialogs(t *testing.T) {
+	t.Run("Dialog", func(t *testing.T) {
+		open := ui.NewSignal(true)
+		cancelled := 0
+		view := func() {
+			Dialog(open, "确认", DialogContent("继续吗？"), DialogOnCancel(func() { cancelled++ }))
+		}
+		tt := ui.NewTester(view, 390, 400)
+		tt.Frame()
+		tt.Key(0, ui.KeyEscape)
+		tt.Frame()
+		if open.Get() || cancelled != 1 {
+			t.Fatalf("Esc 应关闭 Dialog 并触发取消一次: open=%v cancelled=%d", open.Get(), cancelled)
+		}
+	})
+	t.Run("Modal", func(t *testing.T) {
+		open := ui.NewSignal(true)
+		cancelled := 0
+		view := func() {
+			Modal(open, "选择操作", ModalContent("正文"), ModalCancelText("取消"),
+				ModalOnCancel(func() { cancelled++ }))
+		}
+		tt := ui.NewTester(view, 390, 500)
+		tt.Frame()
+		tt.Key(0, ui.KeyEscape)
+		tt.Frame()
+		if open.Get() || cancelled != 1 {
+			t.Fatalf("Esc 应关闭 Modal 并触发取消一次: open=%v cancelled=%d", open.Get(), cancelled)
+		}
+	})
+	t.Run("ActionSheet", func(t *testing.T) {
+		open := ui.NewSignal(true)
+		closed := 0
+		view := func() {
+			ActionSheet(open, []ActionSheetAction{{Text: "拍照", Key: func() {}}},
+				ActionSheetExtra("请选择操作"), ActionSheetOnClose(func() { closed++ }))
+		}
+		tt := ui.NewTester(view, 390, 500)
+		tt.Frame()
+		tt.Key(0, ui.KeyEscape)
+		tt.Frame()
+		if open.Get() || closed != 1 {
+			t.Fatalf("Esc 应关闭 ActionSheet 并触发 OnClose 一次: open=%v closed=%d", open.Get(), closed)
+		}
+	})
+}
+
 // Stepper：输入框暴露 textfield + 朗读名；加减按钮在边界暴露 disabled；
 // 聚焦输入框时 Up/Down 步进、Home/End 跳边界，显示文本同步。
 func TestStepperA11yKeyboard(t *testing.T) {

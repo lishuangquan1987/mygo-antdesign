@@ -89,7 +89,21 @@ func Dialog(open *ui.Signal[bool], title string, opts ...DialogOption) ui.Elemen
 		body := ui.Column().Style(
 			s.AlignSelf(s.Stretch),
 			s.PaddingTop(dip20),
-		)
+		).Role(ui.RoleDialog)
+		if title != "" {
+			body.Label(title)
+		}
+		if cfg.content != "" {
+			body.Description(cfg.content)
+		}
+		// Esc 关闭（等价取消）：与 Popover 一样挂在 overlay 快捷键上，
+		// 不要求焦点在某个按钮上。
+		body.OverlayShortcut(0, ui.KeyEscape, func() {
+			open.Set(false)
+			if cfg.onCancel != nil {
+				cfg.onCancel()
+			}
+		})
 		body.Children(func() {
 			if title != "" {
 				ui.Text(title).Style(

@@ -103,7 +103,21 @@ func Modal(open *ui.Signal[bool], title string, opts ...ModalOption) ui.Element 
 				return h * 0.7
 			}),
 			s.Overflow(s.Clip),
-		)
+		).Role(ui.RoleDialog)
+		if title != "" {
+			body.Label(title)
+		} else if cfg.content != "" {
+			body.Label(cfg.content)
+		}
+		if cfg.content != "" {
+			body.Description(cfg.content)
+		}
+		body.OverlayShortcut(0, ui.KeyEscape, func() {
+			open.Set(false)
+			if cfg.onCancel != nil {
+				cfg.onCancel()
+			}
+		})
 		body.Children(func() {
 			if title != "" {
 				ui.Text(title).Style(

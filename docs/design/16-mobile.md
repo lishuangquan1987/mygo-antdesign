@@ -1520,3 +1520,44 @@ IndexBar 只有指针手势；PickerView 滚轮虽有 slider 角色与 Up/Down�
   `apidiff` 无新增。
 - 遗留：PickerView loading 态（待核对上游 v5.43 行为）、Stepper 长按连续步进（非上游默认，
   按需评估）、Android / iOS 真机 / 模拟器人工逐控件测试（需对应工具链与设备）。
+
+### 12.16 Dialog / Modal / ActionSheet 的对话框语义与 Esc 关闭（2026-12-20 续 8）
+
+逐控件读屏扫查覆盖完表单 / 评分 / 日历后，发现弹层类组件的交互虽完整，但
+`Dialog` / `Modal` / `ActionSheet` 的弹层内容没有 `dialog` 语义、标题与正文没有
+作为朗读名 / description 暴露，键盘也不能用 Esc 取消（只有 Popover 有 Esc）。
+本轮补齐这一组基础无障碍语义。
+
+#### 12.16.1 语义与朗读名
+
+- **Dialog**：卡片内容 `RoleDialog`；`Dialog` 的标题作为 `Label`（朗读名），
+  `DialogContent` 作为 `Description`；命令式 `DialogAlert` / `DialogConfirm` 复用同一实现。
+- **Modal**：内容 `RoleDialog`；标题作 `Label`（无标题时回退用正文），`ModalContent`
+  同时作 `Description`；右上关闭图标保留「关闭」朗读名与按钮语义。
+- **ActionSheet**：面板根 `RoleDialog`，`ActionSheetExtra` 作朗读名；每个动作项显式
+  `Label(动作文字)`，动作描述 `Description` 作为辅助说明，禁用项暴露 disabled
+  （同时保留既有的 40% 透明度、不响应点击）。
+- 新增 `TestDialogModalActionSheetA11yRoles`：分别校验三者 `AccessByRole(RoleDialog, …)`
+  的标题 / description，ActionSheet 动作项名称、描述与禁用态；点击取消关闭路径保持通过。
+
+#### 12.16.2 Esc 关闭
+
+- `Dialog` / `Modal` / `ActionSheet` 的弹层内容挂 `OverlayShortcut(0, ui.KeyEscape, …)`：
+  - Dialog Esc → `open=false` 并触发 `DialogOnCancel`（语义等同取消）；
+  - Modal Esc → `open=false` 并触发 `ModalOnCancel`（未设回调时仅关闭）；
+  - ActionSheet Esc → 走统一 `close(nil)`：`open=false` 并触发 `ActionSheetOnClose`
+    （与点取消 / 遮罩一致，不重复触发）。
+- 不要求焦点先落在按钮上；普通 `Popup`（非对话框用途）不自动绑定 Esc，避免与选择器 /
+  菜单型弹层的既有键位冲突（Popover 继续保留自己的 Esc）。
+- 新增 `TestOverlayEscapeClosesDialogs`（Dialog / Modal / ActionSheet 三个子测试：
+  Esc 后 open 信号、回调次数）；既有 Dialog / Modal / ActionSheet 确认、取消、遮罩关闭、
+  关闭图标与命令式形态测试全部通过。
+
+#### 12.16.3 验证与遗留
+
+- 无新增导出（仅语义 / Esc 行为增强）；`gofmt`、`go vet ./...`、`go run ./internal/check`、
+  `mygo vet .` 通过；`golangci-lint run` 0 issues；`go test ./... -count=1` 全绿；
+  `apidiff` 无新增。
+- 遗留：PickerView loading 态（待核对上游 v5.43 行为）、Stepper 长按连续步进（非上游默认，
+  按需评估）、通用 Popup 的焦点陷阱 / Esc 策略仍可后续评估、Android / iOS 真机 / 模拟器
+  人工逐控件测试（需对应工具链与设备）。

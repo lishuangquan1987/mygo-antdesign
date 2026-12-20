@@ -114,7 +114,11 @@ func ActionSheet(open *ui.Signal[bool], actions []ActionSheetAction, opts ...Act
 		root := ui.Column().Style(
 			s.AlignSelf(s.Stretch),
 			s.Background(tok.Background),
-		)
+		).Role(ui.RoleDialog)
+		if cfg.extra != "" {
+			root.Label(cfg.extra)
+		}
+		root.OverlayShortcut(0, ui.KeyEscape, func() { close(nil) })
 		root.Children(func() {
 			if cfg.extra != "" {
 				row := ui.Row().Style(
@@ -170,6 +174,10 @@ func ActionSheet(open *ui.Signal[bool], actions []ActionSheetAction, opts ...Act
 					}
 				})
 				item.Disabled(a.Disabled).DimDisabled(false)
+				item.Label(a.Text)
+				if a.Description != "" {
+					item.Description(a.Description)
+				}
 				if !a.Disabled {
 					item.OnClick(func() { closeOnAction(a.Key) })
 				}

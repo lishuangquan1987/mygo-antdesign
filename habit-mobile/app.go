@@ -88,6 +88,7 @@ type HabitApp struct {
 	notice *ui.Signal[string]
 
 	seq         int
+	uiDay       string // 当前界面日期（跨午夜时触发内容重建）
 	timerCancel func()
 }
 
@@ -135,7 +136,8 @@ func newHabitAppWithData(data AppData, path string, nowFn func() time.Time, noti
 		notify:   notify,
 		autoRem:  true,
 		sys:      newSystemReminderState(),
-		seq:      len(data.Checkins) + len(data.Reminders) + 1,
+		seq:      maxIDSeq(&data),
+		uiDay:    now.Format("2006-01-02"),
 		tab:      ui.NewSignal(0),
 		dark:     ui.NewSignal(data.Dark),
 		themeRev: ui.NewSignal(0),
@@ -206,8 +208,33 @@ func (a *HabitApp) commit() {
 }
 
 func (a *HabitApp) newID(prefix string) string {
-	a.seq++
-	return fmt.Sprintf("%s-%d", prefix, a.seq)
+	for {
+		a.seq++
+		id := fmt.Sprintf("%s-%d", prefix, a.seq)
+		if !a.idInUse(id) {
+			return id
+		}
+	}
+}
+
+// idInUse 报告 ID 是否已出现在任一实体集合中（含不遵循 seq 规则的导入 / 旧数据）。
+func (a *HabitApp) idInUse(id string) bool {
+	for _, c := range a.data.Checkins {
+		if c.ID == id {
+			return true
+		}
+	}
+	for _, r := range a.data.Reminders {
+		if r.ID == id {
+			return true
+		}
+	}
+	for _, th := range a.data.CustomThemes {
+		if th.ID == id {
+			return true
+		}
+	}
+	return false
 }
 
 func (a *HabitApp) applyTheme() {
@@ -236,7 +263,7 @@ func (a *HabitApp) View() {
 	}
 }
 
-// armReminders 在应用运行期间每 10 秒检查一次到点提醒（窗口关闭时清理）。
+// armReminders 在应用运行期间每 2 秒检查一次到点提醒（窗口关闭时清理）。
 func (a *HabitApp) armReminders(c *ui.Context) {
 	var tick func()
 	tick = func() {
@@ -647,6 +674,11 @@ func (a *HabitApp) TestReminder(r Reminder) {
 // CheckReminders 检查并触发当前分钟到点的提醒；返回本轮触发的规则。
 // 应用运行期由 armReminders 定时调用；测试可直接传入 now 验证。
 func (a *HabitApp) CheckReminders(now time.Time) []Reminder {
+	// 应用整夜打开时，跨过午夜要让今日 / 日历 / 下次提醒的日期文案自动重建。
+	if dk := now.Format("2006-01-02"); a.uiDay != "" && a.uiDay != dk {
+		a.uiDay = dk
+		a.bumpData()
+	}
 	fired := a.data.DueReminders(now)
 	if len(fired) == 0 {
 		return nil
@@ -694,6 +726,7 @@ func (a *HabitApp) askClearCheckins() {
 	a.confirmAction = func() {
 		a.data.Checkins = nil
 		a.data.LastFired = map[string]string{}
+		a.chartSel.Set(-1)
 		a.commit()
 		antmobile.Toast("已清空打卡记录")
 	}
@@ -708,8 +741,9 @@ func (a *HabitApp) askResetDemo() {
 		a.data = DemoState(a.now())
 		a.data.Dark = dark
 		a.data.LastFired = map[string]string{}
-		a.seq = len(a.data.Checkins) + len(a.data.Reminders) + 1
+		a.seq = maxIDSeq(&a.data)
 		a.trendTheme.Set(0)
+		a.chartSel.Set(-1)
 		a.commit()
 		a.systemScheduleSync()
 		antmobile.Toast("已恢复演示数据")
@@ -782,7 +816,6 @@ func (a *HabitApp) SaveNewTheme() {
 	icon := icons[clampInt(a.thIcon.Peek(), 0, len(icons)-1)]
 	color := colors[clampInt(a.thColor.Peek(), 0, len(colors)-1)]
 	th := Theme{
-		ID:       a.newID("theme"),
 		Name:     strings.TrimSpace(a.thName.Peek()),
 		Desc:     strings.TrimSpace(a.thDesc.Peek()),
 		IconKey:  icon.Key,
@@ -804,9 +837,13 @@ func (a *HabitApp) SaveNewTheme() {
 		a.themeOpen.Set(false)
 		a.thErr.Set("")
 		a.commit()
+		// 系统通知标题 / 正文包含主题名、目标与单位，编辑后必须重新同步，
+		// 否则已排好的 Android / iOS 提醒仍展示旧文案。
+		a.systemScheduleSync()
 		antmobile.Toast("主题已更新")
 		return
 	}
+	th.ID = a.newID("theme")
 	if err := a.data.AddCustomTheme(th); err != nil {
 		a.thErr.Set(err.Error())
 		return
@@ -820,8 +857,25 @@ func (a *HabitApp) SaveNewTheme() {
 
 // MoveCustomTheme 上移 / 下移一个自定义主题（delta=-1 / +1）并落盘。
 func (a *HabitApp) MoveCustomTheme(id string, delta int) {
+	// 记住趋势页当前选中的主题；交换后按 ID 找回新索引，避免索引 6 静默变成
+	// 相邻主题。选点索引依附旧序列，主题位置变化后一并清除。
+	themesBefore := a.data.Themes()
+	beforeIdx := clampInt(a.trendTheme.Peek(), 0, len(themesBefore)-1)
+	selectedID := themesBefore[beforeIdx].ID
 	if !a.data.MoveCustomTheme(id, delta) {
 		return
+	}
+	themesAfter := a.data.Themes()
+	afterIdx := 0
+	for i, th := range themesAfter {
+		if th.ID == selectedID {
+			afterIdx = i
+			break
+		}
+	}
+	if afterIdx != beforeIdx {
+		a.trendTheme.Set(afterIdx)
+		a.chartSel.Set(-1)
 	}
 	a.commit()
 	if delta < 0 {
@@ -867,6 +921,7 @@ func (a *HabitApp) askDeleteTheme(th Theme) {
 			}
 		}
 		a.trendTheme.Set(nextIdx)
+		a.chartSel.Set(-1)
 		a.commit()
 		a.systemScheduleSync()
 		antmobile.Toast("已删除主题")

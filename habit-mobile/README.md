@@ -68,7 +68,16 @@ Android 模拟器实拍（API 34 x86_64，624×1350 @240dpi = 390×844dp，`-gpu
 ![Android：自定义主题编辑后下移排序](screenshots/android-custom-sorted.png)
 ![Android：日历与含自定义主题的当日明细](screenshots/android-calendar.png)
 
-更多实拍：[今日](screenshots/android-today.png)、[自定义主题卡](screenshots/android-custom-themes.png)、[编辑主题面板](screenshots/android-theme-edit.png)。仓库 `screenshots/` 共 **24 张**（Tester 渲染 15 + Android 实拍 9）。
+更多实拍：[今日](screenshots/android-today.png)、[自定义主题卡](screenshots/android-custom-themes.png)、[编辑主题面板](screenshots/android-theme-edit.png)。仓库 `screenshots/` 共 **32 张**（Tester 渲染 15 + Android R4 实拍 9 + Android R5 实拍 8）。
+
+Round 5 复审 / 修复后的实拍（同一 API 34 模拟器）：
+
+![Android R5：真实系统通知授权弹窗](screenshots/android-r5-notif-dialog.png)
+![Android R5：应用进程被 kill 后到点的系统通知](screenshots/android-r5-bg-notification.png)
+![Android R5：编辑主题后系统通知文案同步](screenshots/android-r5-custom-edited.png)
+![Android R5：运行时撤销精确权限后的权限卡与兜底重排](screenshots/android-r5-exact-revoked.png)
+
+更多：[自定义主题排序](screenshots/android-r5-custom-sorted.png)、[趋势选点读数](screenshots/android-r5-trend-selected.png)、[含自定义主题的补记列表](screenshots/android-r5-picker.png)、[补记保存后的日历](screenshots/android-r5-calendar.png)。
 
 ## 用到的控件
 
@@ -145,8 +154,35 @@ Stepper / Input 组合与自绘颜色圆点（ButtonBase + AccessSelected）。�
   不重复调用本地通知而只更新应用内提示条。
 - `render_test.go`：`TestRenderHabitPages` 仅在 `HABIT_MOBILE_SHOTS` 设置时输出截图，普通测试跳过。
 
-当前 `go test ./habit-mobile -count=1` 为 **30 个测试**（模型 14 + UI 流程 16；截图测试未设
+当前 `go test ./habit-mobile -count=1` 为 **40 项**（常规 39 + 截图测试 1；截图测试未设
 `HABIT_MOBILE_SHOTS` 时跳过）。
+
+### Round 5 代码审查与回归修复（2026-12-20）
+
+对今天全部改动的只读审查（habit Go / 原生插件 / ant-mobile 三路）发现并修复了以下问题，
+新增 `regression_test.go`（9 个）+ ant-mobile 3 个回归测试，并在重新打包的 Android APK 上复测：
+
+- **ID 重启回退**：`seq` 改为扫描所有打卡 / 提醒 / 自定义主题 ID 的最大数字尾号；`newID` 跳过已用 ID。
+  模拟器上建 Yoga → 杀进程重启 → 再建 Read2 成功（`theme-400` / `theme-402`）。
+- **同步在途丢更新**：`syncDirty` 在首轮同步未完成时置位，完成后用最新规则自动补跑，不展示旧结果。
+- **精确权限撤销不重排**：denied↔allowed 任意变化都重新同步。模拟器实测：关闭「闹钟和提醒」后
+  5 条闹钟自动降级为非精确（`window=+1h flags=0x20`），重新开启后回到精确（`window=0 flags=0x5`）。
+- **编辑主题不刷新系统通知文案**：编辑保存后调用系统同步；实测 prefs 规则标题 / 正文更新为
+  「Yoga_Pro / 目标 16 min」。
+- **排序后趋势选中漂移**：`MoveCustomTheme` 按主题 ID 重映射 `trendTheme` 并清 `chartSel`；
+  删除主题 / 恢复演示 / 清空打卡也清选点。模拟器上选中 Read2 后把它下移，趋势仍显示 Read2。
+- **补记主题列表陈旧**：`pickThemeSheet` 登记 `dataRev` 依赖；删除 Read2 后同日重开补记，列表已无 Read2。
+- **授权失败卡 pending / 异步超时**：请求失败恢复原状态并给重试按钮；探测 / 请求 / 打开设置加
+  3s / 3min / 10s 超时、panic 兜底、探测失败退避与 epoch 丢弃旧结果。
+- **性能与边界**：仅在主题页可见或手动「重新检查」时探测权限（不再所有页签每 2s 桥接原生）；
+  跨午夜自动刷新今日；Kotlin `loadRules` 校验坏数据、到点通知异常仍续排下一闹钟；BootReceiver
+  增加 TIME_SET / TIMEZONE_CHANGED、改为 `exported=false`（实测 BOOT_COMPLETED 与
+  MY_PACKAGE_REPLACED 仍送达）；ant-mobile 的 Popup 改为真正 `.Modal()` 焦点陷阱（Dialog /
+  Modal / ActionSheet / 底部面板全部受益）、Stepper 修饰键不再被步进劫持、
+  CalendarPickerView 远期 minDate 不再塌缩月份范围。
+
+完整发现、未修复 backlog（iOS 60 条截断 / DST / 替代日历、Tabs roving 等）、测试证据与 Android
+全功能矩阵见 [docs/design/18-habit-mobile-review.md](../docs/design/18-habit-mobile-review.md)。
 
 ## 手机打包与调试（Android 模拟器）
 

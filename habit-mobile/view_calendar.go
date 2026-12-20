@@ -336,6 +336,9 @@ func (a *HabitApp) askPickThemeForDate(day time.Time) {
 // pickThemeSheet 是补记时选择主题的 ActionSheet（关闭后打开打卡面板）。
 func (a *HabitApp) pickThemeSheet() {
 	ui.Dynamic(func() {
+		// 主题列表随 dataRev 变化；补记面板若只读 pickDate，关闭后增删主题再对
+		// 同一天打开不会重建（pickDate 值相同），会显示旧主题或点到已删主题。
+		_ = a.dataRev.Get()
 		date := a.pickDate.Get()
 		themes := a.data.Themes()
 		actions := make([]antmobile.ActionSheetAction, 0, len(themes))

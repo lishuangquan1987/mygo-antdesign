@@ -1,6 +1,6 @@
 # 17 · 小步打卡（habit-mobile）：用真实手机 App 验证 ant-mobile 控件
 
-> 状态：Round 1 已交付；Round 2 增强（编辑记录 / 日期切换 / 下次提醒）；Round 3 新增自定义主题；Round 4 四项增强 + Android 模拟器实机调试 · 2026-12-20
+> 状态：Round 1 已交付；Round 2 增强（编辑记录 / 日期切换 / 下次提醒）；Round 3 新增自定义主题；Round 4 四项增强 + Android 模拟器实机调试；Round 5 今日代码审查、缺陷修复与 Android 全功能复验（详见 [18-habit-mobile-review.md](18-habit-mobile-review.md)） · 2026-12-20
 > 入口：`go run ./habit-mobile`（390×844 手机视口）
 > 相关：[16-mobile.md](16-mobile.md)（控件实现与逐轮台账）、`habit-mobile/README.md`（使用说明）
 
@@ -602,3 +602,23 @@ Round 1 交付后，把三条已登记的体验边界收掉，并验证更多控
   测试未做；Android 14 重启后精确闹钟授权重置（自动降级非精确 + 权限卡可恢复）；强行停止会清闹钟
   （重开应用恢复）；部分厂商省电策略可能延迟；iOS 待发上限 60 条、月度 29–31 仅排未来 12 个月；
   模拟器软件 GPU 下 SVG 图标不显示 / qemu 崩溃，属 emulator 问题，`-gpu host` 后正常。
+
+## 13. Round 5：代码审查、修复与 Android 全功能复验（2026-12-20）
+
+> 完整审查报告、逐条修复 / backlog、Android 验证矩阵见 [18-habit-mobile-review.md](18-habit-mobile-review.md)。
+
+- 范围：今日全部改动 `57f2cff..ac9b72e`（habit 4 个提交 + ant-mobile / gallery-mobile / samples
+  10 个提交）；三路独立只读审查 + root 修复 + 回归测试 + 模拟器复验。
+- 修复摘要：ID 序号重启回退（`maxIDSeq` / 扫描已有 ID）；同步在途丢更新（`syncDirty` + 最新规则
+  补跑）；精确闹钟允许→拒绝不重排；编辑自定义主题不刷新系统通知；排序 / 删除 / 恢复 / 清空后
+  `trendTheme` / `chartSel` 漂移；补记主题列表缺 `dataRev` 依赖；授权请求失败卡 `pending`；
+  探测 / 请求 / 打开设置无超时兜底；全页签每 2s 探测原生权限；跨午夜不刷新；Kotlin `loadRules`
+  校验 / 到点异常仍续排 / TIME_SET + TIMEZONE_CHANGED / BootReceiver `exported=false`；
+  ant-mobile Popup 真正 `.Modal()` 焦点陷阱、Stepper 修饰键守卫、CalendarPickerView 远期 minDate。
+- 新回归：`habit-mobile/regression_test.go` 9 项 + ant-mobile 3 项；habit 现为 **40 项**（常规 39 +
+  截图测试 1），ant-mobile 238 项，全部通过。Android 修复后 APK（最终 20:56:20，33,741,233 字节）
+  重跑：通知授权真实弹窗 / 精确闹钟权限 / 后台到点通知 / 重启与覆盖安装恢复 / 精确撤销与重授 /
+  自定义主题创建-编辑-排序-删除 / 提醒编辑-新增月末-测试通知-暂停恢复-删除 / 趋势点按与键盘 /
+  日历补记与月切换 / 清空与恢复演示 / 暗色持久化。
+- 仍未修复的 backlog 见 18 号文档 §3（iOS 60 条截断与 DST / 替代日历、原生 `scheduled` 计数、
+  Tabs roving 等 a11y 语义、通知权限自动请求、提醒条数上限等）。

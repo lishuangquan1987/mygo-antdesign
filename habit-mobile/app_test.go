@@ -1865,6 +1865,7 @@ type fakeSystemHooks struct {
 	requestErr    error
 	syncErr       error
 	permGate      chan struct{}
+	syncGate      chan struct{}
 	rules         [][]habitreminder.Rule
 	requests      int
 	notifOpens    int
@@ -1933,7 +1934,11 @@ func (f *fakeSystemHooks) state() *systemReminderState {
 			cp := append([]habitreminder.Rule(nil), rules...)
 			f.rules = append(f.rules, cp)
 			err := f.syncErr
+			gate := f.syncGate
 			f.mu.Unlock()
+			if gate != nil {
+				<-gate
+			}
 			return err
 		},
 	}
@@ -1960,6 +1965,18 @@ func (f *fakeSystemHooks) setSyncErr(err error) {
 func (f *fakeSystemHooks) setGate(ch chan struct{}) {
 	f.mu.Lock()
 	f.permGate = ch
+	f.mu.Unlock()
+}
+
+func (f *fakeSystemHooks) setSyncGate(ch chan struct{}) {
+	f.mu.Lock()
+	f.syncGate = ch
+	f.mu.Unlock()
+}
+
+func (f *fakeSystemHooks) setRequestErr(err error) {
+	f.mu.Lock()
+	f.requestErr = err
 	f.mu.Unlock()
 }
 

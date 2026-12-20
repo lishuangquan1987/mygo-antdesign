@@ -92,6 +92,10 @@ object HabitReminders {
             val hour = o.optInt("hour", -1)
             val minute = o.optInt("minute", -1)
             if (hour !in 0..23 || minute !in 0..59) continue
+            val weekday = o.optInt("weekday", 0)
+            val day = o.optInt("day", 1)
+            if (kind == "weekly" && weekday !in 0..6) continue
+            if (kind == "monthly" && day !in 1..31) continue
             fresh[id] = HabitRule(
                 id = id,
                 title = o.optString("title", "小步打卡"),
@@ -99,8 +103,8 @@ object HabitReminders {
                 kind = kind,
                 hour = hour,
                 minute = minute,
-                weekday = o.optInt("weekday", 0),
-                day = o.optInt("day", 1),
+                weekday = weekday,
+                day = day,
             )
         }
         val ids = HashSet<String>()
@@ -120,17 +124,28 @@ object HabitReminders {
             val arr = JSONArray(raw)
             for (i in 0 until arr.length()) {
                 val o = arr.optJSONObject(i) ?: continue
-                val id = o.optString("id", "")
+                val id = o.optString("id", "").trim()
                 if (id.isEmpty()) continue
+                // 与 sync 相同的字段校验：坏数据 / 旧版本缺字段时跳过，不能当成
+                // 「每天 00:00」误排或到点误发。
+                val kind = o.optString("kind", "")
+                val hour = o.optInt("hour", -1)
+                val minute = o.optInt("minute", -1)
+                val weekday = o.optInt("weekday", 0)
+                val day = o.optInt("day", 1)
+                if (kind != "daily" && kind != "weekly" && kind != "monthly") continue
+                if (hour !in 0..23 || minute !in 0..59) continue
+                if (kind == "weekly" && weekday !in 0..6) continue
+                if (kind == "monthly" && day !in 1..31) continue
                 out[id] = HabitRule(
                     id = id,
                     title = o.optString("title", "小步打卡"),
                     body = o.optString("body", ""),
-                    kind = o.optString("kind", "daily"),
-                    hour = o.optInt("hour", 0),
-                    minute = o.optInt("minute", 0),
-                    weekday = o.optInt("weekday", 0),
-                    day = o.optInt("day", 1),
+                    kind = kind,
+                    hour = hour,
+                    minute = minute,
+                    weekday = weekday,
+                    day = day,
                 )
             }
         } catch (_: Exception) {
@@ -204,7 +219,10 @@ object HabitReminders {
         }
     }
 
-    /** 与 Go 的 NextReminderAt 相同的规则：从 now 之后找下一次（严格晚于 now）。 */
+    /**
+     * 与 Go 的 NextReminderAt 同一套重复规则；到点重排要求严格晚于 now
+     * （t <= now 跳过），避免同一分钟再次排程。Go 的预览允许恰为当前整分钟。
+     */
     fun nextTrigger(rule: HabitRule, nowMillis: Long): Long {
         if (rule.hour !in 0..23 || rule.minute !in 0..59) return 0L
         val kind = rule.kind
@@ -273,16 +291,28 @@ class HabitReminderReceiver : BroadcastReceiver() {
         val id = intent.getStringExtra(HabitReminders.EXTRA_ID) ?: return
         val app = context.applicationContext
         val rule = HabitReminders.loadRules(app)[id] ?: return
-        HabitReminders.showNotification(app, rule)
-        HabitReminders.scheduleNext(app, rule)
+        try {
+            HabitReminders.showNotification(app, rule)
+        } catch (e: Exception) {
+            // 通知构建 / 渠道 / 图标等异常不能中断后续闹钟链。
+            android.util.Log.w("HabitReminders", "show notification failed: ${e.message}")
+        } finally {
+            try {
+                HabitReminders.scheduleNext(app, rule)
+            } catch (e: Exception) {
+                android.util.Log.w("HabitReminders", "reschedule failed: ${e.message}")
+            }
+        }
     }
 }
 
-/** 开机 / 应用更新后恢复系统闹钟。 */
+/** 开机 / 应用更新 / 系统时间或时区变更后恢复系统闹钟。 */
 class HabitReminderBootReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         if (intent.action == Intent.ACTION_BOOT_COMPLETED ||
-            intent.action == Intent.ACTION_MY_PACKAGE_REPLACED
+            intent.action == Intent.ACTION_MY_PACKAGE_REPLACED ||
+            intent.action == Intent.ACTION_TIME_CHANGED ||
+            intent.action == Intent.ACTION_TIMEZONE_CHANGED
         ) {
             HabitReminders.rescheduleAll(context.applicationContext)
         }

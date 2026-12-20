@@ -86,74 +86,81 @@ func Popup(open *ui.Signal[bool], content func(), opts ...PopupOption) ui.Elemen
 
 	ui.Show(open, func() {
 		ui.Overlay(func() {
-			mask := Mask()
-			mask.Style(
-				// 淡入淡出只做视觉：不给 mask 挂 Enter(Opacity 0)——进入态
-				// 未被推进到终值时，元素整体不可交互（点遮罩 / 点关闭全部
-				// 失效，CenterPopup 的回归测试曾因此挂掉）；Exit 淡出保留。
-				ui.Animate(&ui.Transition{Animation: maskSpring, Opacity: true}),
-				s.Exit(s.Opacity(0)),
-			)
-			if cfg.closeOnMask {
-				mask.OnClick(func() {
-					if cfg.closeOnMaskFn != nil {
-						cfg.closeOnMaskFn()
-					}
-					if cfg.onClose != nil {
-						cfg.onClose()
-					}
-					open.Set(false)
-				})
-			}
-			if cfg.position == PopupCenter {
-				buildCenterPopup(cfg, content, tok, open)
-				return
-			}
-
-			body := ui.Column().Style(
-				s.Position(s.Absolute),
-				s.Background(tok.Background),
-				s.AlignSelf(s.Stretch),
-			)
-			enter := s.Pose(s.Transform{})
-			switch cfg.position {
-			case PopupBottom:
-				body.Style(s.Left(0), s.Right(0), s.Bottom(0), s.Width(s.Fill))
-				enter = s.Pose(s.Transform{YPercent: 100})
-			case PopupTop:
-				body.Style(s.Left(0), s.Right(0), s.Top(0), s.Width(s.Fill))
-				enter = s.Pose(s.Transform{YPercent: -100})
-			case PopupLeft:
-				body.Style(s.Left(0), s.Top(0), s.Bottom(0), s.Height(s.Fill))
-				enter = s.Pose(s.Transform{XPercent: -100})
-			case PopupRight:
-				body.Style(s.Right(0), s.Top(0), s.Bottom(0), s.Height(s.Fill))
-				enter = s.Pose(s.Transform{XPercent: 100})
-			}
-			body.Style(
-				ui.Animate(&ui.Transition{Animation: popupSlideSpring, Pose: true}),
-				s.Enter(enter), s.Exit(enter),
-			)
-			if cfg.topRadius > 0 {
-				// s.Radius 四参数语义为 CSS border-radius：TL, TR, BR, BL
-				//（MyGo style.Round）。底部弹层只圆顶部两角：(r, r, 0, 0)。
-				// 此前 (r, 0, r, 0) 按 TL,TR,BR,BL 解释圆的是对角，顶部两角
-				// 仍是直角。
-				body.Style(s.Radius(cfg.topRadius, cfg.topRadius, 0, 0), s.Overflow(s.Clip))
-			}
-			if cfg.showCloseIcon {
-				spot := closeSpot{right: 8, top: 8}
-				switch cfg.position {
-				case PopupTop:
-					spot = closeSpot{right: 8, bottom: 8}
-				case PopupLeft:
-					spot = closeSpot{right: 8, top: 8}
-				case PopupRight:
-					spot = closeSpot{left: 8, top: 8}
+			// 真正的模态层：焦点移入并在弹层内循环，背景控件 / 读屏不可达，
+			// 关闭后焦点回到触发元素；否则仅标 RoleDialog 的「伪模态」仍能用
+			// Tab 走到遮罩后的页面。Popup 承载 Dialog / Modal / ActionSheet /
+			// 各底部面板，一处修复覆盖全部。
+			layer := ui.Column().Style(s.Width(s.Fill), s.Height(s.Fill)).Modal()
+			layer.Children(func() {
+				mask := Mask()
+				mask.Style(
+					// 淡入淡出只做视觉：不给 mask 挂 Enter(Opacity 0)——进入态
+					// 未被推进到终值时，元素整体不可交互（点遮罩 / 点关闭全部
+					// 失效，CenterPopup 的回归测试曾因此挂掉）；Exit 淡出保留。
+					ui.Animate(&ui.Transition{Animation: maskSpring, Opacity: true}),
+					s.Exit(s.Opacity(0)),
+				)
+				if cfg.closeOnMask {
+					mask.OnClick(func() {
+						if cfg.closeOnMaskFn != nil {
+							cfg.closeOnMaskFn()
+						}
+						if cfg.onClose != nil {
+							cfg.onClose()
+						}
+						open.Set(false)
+					})
 				}
-				popupCloseIcon(body, tok, spot, open, cfg)
-			}
-			body.Children(content)
+				if cfg.position == PopupCenter {
+					buildCenterPopup(cfg, content, tok, open)
+					return
+				}
+
+				body := ui.Column().Style(
+					s.Position(s.Absolute),
+					s.Background(tok.Background),
+					s.AlignSelf(s.Stretch),
+				)
+				enter := s.Pose(s.Transform{})
+				switch cfg.position {
+				case PopupBottom:
+					body.Style(s.Left(0), s.Right(0), s.Bottom(0), s.Width(s.Fill))
+					enter = s.Pose(s.Transform{YPercent: 100})
+				case PopupTop:
+					body.Style(s.Left(0), s.Right(0), s.Top(0), s.Width(s.Fill))
+					enter = s.Pose(s.Transform{YPercent: -100})
+				case PopupLeft:
+					body.Style(s.Left(0), s.Top(0), s.Bottom(0), s.Height(s.Fill))
+					enter = s.Pose(s.Transform{XPercent: -100})
+				case PopupRight:
+					body.Style(s.Right(0), s.Top(0), s.Bottom(0), s.Height(s.Fill))
+					enter = s.Pose(s.Transform{XPercent: 100})
+				}
+				body.Style(
+					ui.Animate(&ui.Transition{Animation: popupSlideSpring, Pose: true}),
+					s.Enter(enter), s.Exit(enter),
+				)
+				if cfg.topRadius > 0 {
+					// s.Radius 四参数语义为 CSS border-radius：TL, TR, BR, BL
+					//（MyGo style.Round）。底部弹层只圆顶部两角：(r, r, 0, 0)。
+					// 此前 (r, 0, r, 0) 按 TL,TR,BR,BL 解释圆的是对角，顶部两角
+					// 仍是直角。
+					body.Style(s.Radius(cfg.topRadius, cfg.topRadius, 0, 0), s.Overflow(s.Clip))
+				}
+				if cfg.showCloseIcon {
+					spot := closeSpot{right: 8, top: 8}
+					switch cfg.position {
+					case PopupTop:
+						spot = closeSpot{right: 8, bottom: 8}
+					case PopupLeft:
+						spot = closeSpot{right: 8, top: 8}
+					case PopupRight:
+						spot = closeSpot{left: 8, top: 8}
+					}
+					popupCloseIcon(body, tok, spot, open, cfg)
+				}
+				body.Children(content)
+			})
 		})
 	})
 	return ui.Box()

@@ -617,7 +617,9 @@ func Stepper(value *ui.Signal[float64], opts ...StepperOption) ui.Element {
 			// 键盘步进：上 / 下方向键按 step 调整，Home / End 跳到范围边界
 			// （与数字输入框的常见 a11y 习惯一致，并遵守 min / max 钳制）。
 			field.OnKey(func(k ui.KeyEvent) bool {
-				if cfg.disabled {
+				// 带修饰键的 Home/End/↑/↓ 是文本编辑快捷键（Shift 选择、
+				// Ctrl/Alt 移动光标等），不能被步进器劫持。
+				if cfg.disabled || k.Mods != 0 {
 					return false
 				}
 				apply := func(v float64) {

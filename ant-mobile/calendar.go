@@ -599,6 +599,12 @@ func pickerCalendarView(start, end *ui.Signal[time.Time], cfg calendarConfig) ui
 						maxM = monthStartOf(eVal)
 					}
 				}
+				// 只给了远期的 minDate、未给 maxDate 时，默认上限（当前月 + 6）
+				// 可能早于 minM；此时不能让后面的 minM=maxM 把范围塌缩到默认上限，
+				// 否则整个面板只有一个月且全部日期被 minDate 禁用。展示 min 起 7 个月。
+				if cfg.maxDate.IsZero() && !cfg.minDate.IsZero() && maxM.Before(minM) {
+					maxM = minM.AddDate(0, 6, 0)
+				}
 				if minM.After(maxM) {
 					minM = maxM
 				}

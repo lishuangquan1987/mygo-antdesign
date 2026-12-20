@@ -8,6 +8,7 @@ import (
 	"os"
 	"path/filepath"
 	"sort"
+	"strconv"
 	"strings"
 	"time"
 	"unicode/utf8"
@@ -855,9 +856,49 @@ func (d *AppData) ReminderNotification(r Reminder) (title, body string) {
 	return reminderNotification(theme, r)
 }
 
-// NextReminderAt 返回 now 之后（含 now 所在分钟）这条规则的下一次触发时间；
-// 只依据重复规则与时 / 分计算，不看 Enabled（暂停的提醒仍可预览下次时间）。
-// 规则无效时返回零值。
+// idSeqOf 取 ID 末尾「-<数字>」的序号（seed-c-399 → 399）；不是该形式返回 0。
+func idSeqOf(id string) int {
+	i := strings.LastIndexByte(id, '-')
+	if i < 0 || i == len(id)-1 {
+		return 0
+	}
+	n, err := strconv.Atoi(id[i+1:])
+	if err != nil || n < 1 {
+		return 0
+	}
+	return n
+}
+
+// maxIDSeq 扫描全部打卡 / 提醒 / 自定义主题 ID 的最大数字尾号。
+// 新 ID 必须从这里继续递增，不能按当前条数重算——删除记录或重启后复用旧 ID
+// 会造成主题 / 提醒保存失败，打卡甚至静默重号。
+func maxIDSeq(d *AppData) int {
+	max := 0
+	if d == nil {
+		return max
+	}
+	for _, c := range d.Checkins {
+		if n := idSeqOf(c.ID); n > max {
+			max = n
+		}
+	}
+	for _, r := range d.Reminders {
+		if n := idSeqOf(r.ID); n > max {
+			max = n
+		}
+	}
+	for _, th := range d.CustomThemes {
+		if n := idSeqOf(th.ID); n > max {
+			max = n
+		}
+	}
+	return max
+}
+
+// NextReminderAt 返回不早于 now 的下一次触发时间（秒 / 纳秒归零的整分钟）：
+// 当前分钟尚未到秒 0 时包含当前分钟，否则跳到下一个匹配日；只看重复规则与
+// 时 / 分，不看 Enabled（暂停的提醒仍可预览下次时间）。规则无效时返回零值。
+// Android 原生侧在到点重排时用严格晚于 now 的同一规则（避免同一分钟重复触发）。
 func NextReminderAt(r Reminder, now time.Time) time.Time {
 	if !validReminderKind(r.Kind) || r.Hour < 0 || r.Hour > 23 || r.Minute < 0 || r.Minute > 59 {
 		return time.Time{}

@@ -31,6 +31,10 @@ func accentColor(dark bool, key string) s.Color {
 			return s.Hex("#55cfe8")
 		case "violet":
 			return s.Hex("#b2a3ff")
+		case "yellow":
+			return s.Hex("#ffd166")
+		case "pink":
+			return s.Hex("#ff8ad1")
 		}
 		return s.Hex("#6aaeff")
 	}
@@ -47,6 +51,10 @@ func accentColor(dark bool, key string) s.Color {
 		return s.Hex("#0a7c99")
 	case "violet":
 		return s.Hex("#6346e8")
+	case "yellow":
+		return s.Hex("#b7791f")
+	case "pink":
+		return s.Hex("#c42b86")
 	}
 	return s.Hex("#1668e3")
 }
@@ -72,6 +80,73 @@ func themeIcon(th Theme) string {
 		return iconWaterDrop
 	case "calm":
 		return antmobile.IconSmileOutline
+	case "star":
+		return antmobile.IconStarOutline
+	case "heart":
+		return antmobile.IconHeartOutline
+	case "flag":
+		return antmobile.IconFlagOutline
+	case "camera":
+		return antmobile.IconCameraOutline
+	case "gift":
+		return antmobile.IconGiftOutline
+	case "sound":
+		return antmobile.IconSoundOutline
 	}
 	return antmobile.IconStarOutline
+}
+
+// 自定义主题可选的图标与颜色（顺序即主题编辑器里的展示顺序）。
+type themeIconChoice struct {
+	Key   string
+	Label string
+}
+
+var themeIconChoices = []themeIconChoice{
+	{"edit", "学习"},
+	{"fire", "热量"},
+	{"run", "运动"},
+	{"book", "阅读"},
+	{"drop", "喝水"},
+	{"calm", "冥想"},
+	{"star", "星星"},
+	{"heart", "心愿"},
+	{"flag", "目标"},
+	{"camera", "记录"},
+	{"gift", "礼物"},
+	{"sound", "音乐"},
+}
+
+type themeColorChoice struct {
+	Key   string
+	Label string
+}
+
+var themeColorChoices = []themeColorChoice{
+	{"blue", "蓝色"},
+	{"orange", "橙色"},
+	{"red", "红色"},
+	{"green", "绿色"},
+	{"cyan", "青色"},
+	{"violet", "紫色"},
+	{"yellow", "金色"},
+	{"pink", "粉色"},
+}
+
+func isThemeIconKey(key string) bool {
+	for _, c := range themeIconChoices {
+		if c.Key == key {
+			return true
+		}
+	}
+	return false
+}
+
+func isThemeColorKey(key string) bool {
+	for _, c := range themeColorChoices {
+		if c.Key == key {
+			return true
+		}
+	}
+	return false
 }

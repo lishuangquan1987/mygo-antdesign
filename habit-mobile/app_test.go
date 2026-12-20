@@ -1217,3 +1217,317 @@ func TestHabitCheckinDateNavigationAndFutureGuard(t *testing.T) {
 		t.Error("未来日期不应提供补记按钮")
 	}
 }
+
+func TestHabitCustomThemeFlow(t *testing.T) {
+	d := NewEmptyState()
+	app, tt, _ := newHabitTestApp(t, false, &d)
+	if err := tt.Click("主题"); err != nil {
+		t.Fatalf("点击主题页签失败: %v", err)
+	}
+	tt.Frame()
+	tt.Frame()
+	if !tt.HasText("内置 6 个主题 · 自定义 0 / 12 个") {
+		t.Error("初始自定义主题计数未显示")
+	}
+	if _, ok := tt.AccessByRole(ui.RoleButton, "新建主题"); !ok {
+		t.Error("缺少「新建主题」入口")
+	}
+	if err := tt.Click("新建主题"); err != nil {
+		t.Fatalf("点击新建主题失败: %v", err)
+	}
+	settleHabit(tt)
+	if !app.themeOpen.Get() {
+		t.Fatal("点击新建主题后应打开主题面板")
+	}
+	for _, want := range []string{"新建主题", "选个喜欢的图标和颜色，实时预览", "主题名称"} {
+		if !tt.HasText(want) {
+			t.Errorf("主题面板未显示 %q", want)
+		}
+	}
+
+	// 空名称点击创建：留在面板并提示。
+	if err := tt.Click("创建主题"); err != nil {
+		t.Fatalf("点击创建主题（空名称）失败: %v", err)
+	}
+	tt.Frame()
+	if !app.themeOpen.Get() || len(app.data.CustomThemes) != 0 {
+		t.Errorf("空名称不应创建成功: open=%v custom=%d", app.themeOpen.Get(), len(app.data.CustomThemes))
+	}
+	if !tt.HasText("请填写主题名称") {
+		t.Error("空名称应显示校验提示")
+	}
+
+	// 通过真实输入填写名称 / 说明 / 单位；Stepper 键盘调整目标。
+	if err := tt.Focus("输入主题名称"); err != nil {
+		t.Fatalf("聚焦主题名称失败: %v", err)
+	}
+	tt.Type("练字")
+	if err := tt.Focus("输入主题说明"); err != nil {
+		t.Fatalf("聚焦主题说明失败: %v", err)
+	}
+	tt.Type("每天练字 20 分钟")
+	if err := tt.Focus("输入指标单位"); err != nil {
+		t.Fatalf("聚焦指标单位失败: %v", err)
+	}
+	tt.Type("页")
+	tt.Frame()
+	if app.thName.Peek() != "练字" || app.thDesc.Peek() != "每天练字 20 分钟" || app.thUnit.Peek() != "页" {
+		t.Fatalf("主题表单输入未同步: name=%q desc=%q unit=%q", app.thName.Peek(), app.thDesc.Peek(), app.thUnit.Peek())
+	}
+	if app.thTarget.Peek() != 20 {
+		t.Fatalf("每日目标默认值 = %v，期望 20", app.thTarget.Peek())
+	}
+	if err := tt.Focus("自定义主题每日目标"); err != nil {
+		t.Fatalf("聚焦每日目标失败: %v", err)
+	}
+	tt.Key(0, ui.KeyDown)
+	tt.Key(0, ui.KeyDown)
+	tt.Frame()
+	if app.thTarget.Peek() != 18 {
+		t.Fatalf("目标 Stepper Down×2 后 = %v，期望 18", app.thTarget.Peek())
+	}
+	tt.Key(0, ui.KeyUp)
+	tt.Key(0, ui.KeyUp)
+	tt.Frame()
+	if app.thTarget.Peek() != 20 {
+		t.Fatalf("目标 Stepper Up×2 后 = %v，期望 20", app.thTarget.Peek())
+	}
+	// 选图标「星星」（index 6）与颜色「粉色」（index 7）。
+	if err := tt.Click("星星"); err != nil {
+		t.Fatalf("点击图标星星失败: %v", err)
+	}
+	tt.Frame()
+	if app.thIcon.Get() != 6 {
+		t.Fatalf("选择星星后 thIcon=%d，期望 6", app.thIcon.Get())
+	}
+	if err := tt.Click("主题颜色：粉色"); err != nil {
+		t.Fatalf("点击粉色色块失败: %v", err)
+	}
+	tt.Frame()
+	if app.thColor.Get() != 7 {
+		t.Fatalf("选择粉色后 thColor=%d，期望 7", app.thColor.Get())
+	}
+	if err := tt.Click("创建主题"); err != nil {
+		t.Fatalf("点击创建主题失败: %v", err)
+	}
+	settleHabit(tt)
+	if app.themeOpen.Get() || len(app.data.CustomThemes) != 1 {
+		t.Fatalf("创建后 open=%v custom=%d，期望 false/1", app.themeOpen.Get(), len(app.data.CustomThemes))
+	}
+	created := app.data.CustomThemes[0]
+	if !strings.HasPrefix(created.ID, "theme-") || created.Name != "练字" || created.Desc != "每天练字 20 分钟" || created.Unit != "页" ||
+		created.Target != 20 || created.IconKey != "star" || created.ColorKey != "pink" {
+		t.Errorf("创建后的主题字段不对: %+v", created)
+	}
+	tt.Frame()
+	for _, want := range []string{"练字", "自定义", "内置 6 个主题 · 自定义 1 / 12 个"} {
+		if !tt.HasText(want) {
+			t.Errorf("创建后主题页未显示 %q", want)
+		}
+	}
+
+	// 给自定义主题加一条提醒：每天 21:00。
+	scrollHabitTo(t, tt, "添加提醒：练字")
+	if err := tt.Click("添加提醒：练字"); err != nil {
+		t.Fatalf("点击自定义主题添加提醒失败: %v", err)
+	}
+	settleHabit(tt)
+	if !app.remOpen.Get() || app.remThemeID != created.ID {
+		t.Fatalf("自定义主题提醒面板状态不对: open=%v theme=%q", app.remOpen.Get(), app.remThemeID)
+	}
+	if !habitHasSubstring(tt, "添加提醒 · 练字") {
+		t.Error("提醒面板标题应显示自定义主题名")
+	}
+	app.remHour.Set(21)
+	app.remMinute.Set(0)
+	tt.Frame()
+	if err := tt.Click("保存提醒"); err != nil {
+		t.Fatalf("保存自定义主题提醒失败: %v", err)
+	}
+	settleHabit(tt)
+	if app.remOpen.Get() || len(app.data.Reminders) != 1 || app.data.Reminders[0].ThemeID != created.ID {
+		t.Fatalf("自定义主题提醒保存不对: open=%v reminders=%+v", app.remOpen.Get(), app.data.Reminders)
+	}
+	if !tt.HasText("每天 21:00") || !tt.HasText("下次：今天 21:00") {
+		t.Error("自定义主题提醒未显示摘要 / 下次时间")
+	}
+
+	// 今日页为自定义主题打卡。
+	if err := tt.Click("今日"); err != nil {
+		t.Fatalf("点击今日失败: %v", err)
+	}
+	tt.Frame()
+	tt.Frame()
+	scrollHabitTo(t, tt, "打卡：练字")
+	if err := tt.Click("打卡：练字"); err != nil {
+		t.Fatalf("点击自定义主题打卡失败: %v", err)
+	}
+	settleHabit(tt)
+	if app.ciThemeID != created.ID || !habitHasSubstring(tt, "记录一次「练字」") || !habitHasSubstring(tt, "目标 20 页") {
+		t.Fatalf("自定义主题打卡面板不对: theme=%q", app.ciThemeID)
+	}
+	if app.ciValue.Peek() != 20 {
+		t.Errorf("自定义主题默认数值 = %v，期望目标 20", app.ciValue.Peek())
+	}
+	if err := tt.Click("保存打卡"); err != nil {
+		t.Fatalf("保存自定义主题打卡失败: %v", err)
+	}
+	settleHabit(tt)
+	if len(app.data.Checkins) != 1 || app.data.Checkins[0].ThemeID != created.ID || app.data.Checkins[0].Value != 20 {
+		t.Fatalf("自定义主题打卡记录不对: %+v", app.data.Checkins)
+	}
+	tt.Frame()
+	if !tt.HasText("今日 20 / 20 页") || !tt.HasText("已达标") {
+		t.Error("今日页未显示自定义主题进度 / 达标")
+	}
+
+	// 日历：日期格与明细都能显示自定义主题。
+	if err := tt.Click("日历"); err != nil {
+		t.Fatalf("点击日历失败: %v", err)
+	}
+	tt.Frame()
+	tt.Frame()
+	if _, ok := tt.AccessByRole(ui.RoleButton, "12月20日 周日，已打卡：练字，共 1 条"); !ok {
+		t.Error("日历日期格未显示自定义主题")
+	}
+	for _, want := range []string{"共 1 条打卡记录", "20 页"} {
+		if !tt.HasText(want) {
+			t.Errorf("日历明细未显示 %q", want)
+		}
+	}
+
+	// 趋势：主题 Tabs 增加自定义主题，并能绘制曲线。
+	if err := tt.Click("趋势"); err != nil {
+		t.Fatalf("点击趋势失败: %v", err)
+	}
+	tt.Frame()
+	tt.Frame()
+	if !tt.HasText("练字") {
+		t.Error("趋势主题 Tabs 未包含自定义主题")
+	}
+	// 第 7 个主题页签在横向滚动的 Tabs 末端：先横向滚动到可见位置再点击。
+	tt.Scroll(ui.Point{X: habitPhoneW / 2, Y: 128}, 600, 0)
+	tt.Frame()
+	if err := tt.Click("练字"); err != nil {
+		t.Fatalf("点击趋势里的练字页签失败: %v", err)
+	}
+	tt.Frame()
+	tt.Frame()
+	if app.trendTheme.Get() != 6 || !tt.HasText("练字 · 最近 7 天") {
+		t.Fatalf("趋势切到自定义主题失败: idx=%d", app.trendTheme.Get())
+	}
+	if info, ok := tt.AccessByRole(ui.RoleImage, "练字趋势图"); !ok {
+		t.Error("自定义主题缺少趋势图")
+	} else if !strings.Contains(info.Description, "累计 20 页，打卡 1 次") {
+		t.Errorf("自定义主题趋势描述不对: %q", info.Description)
+	}
+
+	// 删除自定义主题：先取消保留，再确认级联删除记录 / 提醒，趋势回退到第一个主题。
+	if err := tt.Click("主题"); err != nil {
+		t.Fatalf("点击主题失败: %v", err)
+	}
+	tt.Frame()
+	tt.Frame()
+	scrollHabitTo(t, tt, "删除主题：练字")
+	if err := tt.Click("删除主题：练字"); err != nil {
+		t.Fatalf("点击删除主题失败: %v", err)
+	}
+	settleHabit(tt)
+	wantBody := "确定删除自定义主题「练字」吗？它的 1 条打卡记录和 1 条提醒也会一并删除，且不可恢复。"
+	if !tt.HasText("请确认") || !tt.HasText(wantBody) {
+		t.Errorf("删除主题确认正文不对，期望 %q", wantBody)
+	}
+	if err := tt.Click("取消"); err != nil {
+		t.Fatalf("取消删除主题失败: %v", err)
+	}
+	settleHabit(tt)
+	if len(app.data.CustomThemes) != 1 || len(app.data.Checkins) != 1 || len(app.data.Reminders) != 1 {
+		t.Error("取消删除后主题 / 记录 / 提醒都应保留")
+	}
+	scrollHabitTo(t, tt, "删除主题：练字")
+	if err := tt.Click("删除主题：练字"); err != nil {
+		t.Fatalf("再次点击删除主题失败: %v", err)
+	}
+	settleHabit(tt)
+	if err := tt.Click("确认"); err != nil {
+		t.Fatalf("确认删除主题失败: %v", err)
+	}
+	settleHabit(tt)
+	if len(app.data.CustomThemes) != 0 || len(app.data.Checkins) != 0 || len(app.data.Reminders) != 0 || len(app.data.Themes()) != 6 {
+		t.Fatalf("删除主题后数据未级联清理: custom=%d checkins=%d reminders=%d all=%d",
+			len(app.data.CustomThemes), len(app.data.Checkins), len(app.data.Reminders), len(app.data.Themes()))
+	}
+	if app.trendTheme.Get() != 0 {
+		t.Errorf("删除当前趋势主题后应回退到第一个主题，trendTheme=%d", app.trendTheme.Get())
+	}
+	tt.Frame()
+	if !tt.HasText("内置 6 个主题 · 自定义 0 / 12 个") {
+		t.Error("删除后自定义主题计数未更新")
+	}
+	if tt.HasText("练字") {
+		t.Errorf("删除后界面仍出现「练字」，texts=%v", tt.Texts())
+	}
+	// 趋势页回到默认主题，不应因删除越界 / 崩溃。
+	if err := tt.Click("趋势"); err != nil {
+		t.Fatalf("删除后切到趋势失败: %v", err)
+	}
+	tt.Frame()
+	tt.Frame()
+	if !tt.HasText("学习 · 最近 7 天") {
+		t.Error("删除自定义主题后趋势应回退到学习")
+	}
+}
+
+func TestHabitCustomThemeValidationUI(t *testing.T) {
+	d := NewEmptyState()
+	app, tt, _ := newHabitTestApp(t, false, &d)
+	if err := tt.Click("主题"); err != nil {
+		t.Fatal(err)
+	}
+	tt.Frame()
+	tt.Frame()
+	if err := tt.Click("新建主题"); err != nil {
+		t.Fatalf("点击新建主题失败: %v", err)
+	}
+	settleHabit(tt)
+	// 与内置主题同名：被拦截并保留面板。
+	if err := tt.Focus("输入主题名称"); err != nil {
+		t.Fatalf("聚焦主题名称失败: %v", err)
+	}
+	tt.Type("学习")
+	if err := tt.Focus("输入指标单位"); err != nil {
+		t.Fatalf("聚焦指标单位失败: %v", err)
+	}
+	tt.Type("分钟")
+	tt.Frame()
+	if err := tt.Click("创建主题"); err != nil {
+		t.Fatalf("点击创建主题（重名）失败: %v", err)
+	}
+	tt.Frame()
+	if !app.themeOpen.Get() || len(app.data.CustomThemes) != 0 {
+		t.Errorf("重名不应创建成功: open=%v custom=%d", app.themeOpen.Get(), len(app.data.CustomThemes))
+	}
+	if !tt.HasText("已有同名主题，请换一个名字") {
+		t.Error("重名应显示校验提示")
+	}
+	// 取消关闭；再次打开时表单与错误都被重置。
+	if err := tt.Click("取消新建主题"); err != nil {
+		t.Fatalf("取消新建主题失败: %v", err)
+	}
+	settleHabit(tt)
+	if app.themeOpen.Get() {
+		t.Error("取消后主题面板应关闭")
+	}
+	if err := tt.Click("新建主题"); err != nil {
+		t.Fatalf("再次打开新建主题失败: %v", err)
+	}
+	settleHabit(tt)
+	if app.thName.Peek() != "" || app.thDesc.Peek() != "" || app.thUnit.Peek() != "" || app.thTarget.Peek() != 20 ||
+		app.thIcon.Peek() != 0 || app.thColor.Peek() != 0 || app.thErr.Peek() != "" {
+		t.Errorf("重新打开后主题表单未重置: name=%q desc=%q unit=%q target=%v icon=%d color=%d err=%q",
+			app.thName.Peek(), app.thDesc.Peek(), app.thUnit.Peek(), app.thTarget.Peek(), app.thIcon.Peek(), app.thColor.Peek(), app.thErr.Peek())
+	}
+	if tt.HasText("已有同名主题，请换一个名字") {
+		t.Error("重新打开后不应保留旧错误")
+	}
+}

@@ -1,6 +1,7 @@
 package main
 
 import (
+	"fmt"
 	"math"
 	"os"
 	"path/filepath"
@@ -545,5 +546,210 @@ func TestPersistenceRoundTrip(t *testing.T) {
 	}
 	if _, found, err := LoadState(path); err == nil || !found {
 		t.Errorf("损坏 JSON 应报错并 found=true: found=%v err=%v", found, err)
+	}
+}
+
+func TestCustomThemeLifecycle(t *testing.T) {
+	d := NewEmptyState()
+	th := Theme{ID: "theme-1", Name: " 练字 ", Desc: " 每天练字 20 分钟 ", IconKey: "star", ColorKey: "pink", Unit: " 页 ", Target: 20}
+	if err := d.AddCustomTheme(th); err != nil {
+		t.Fatalf("AddCustomTheme: %v", err)
+	}
+	got, ok := d.Theme("theme-1")
+	if !ok || got.Name != "练字" || got.Desc != "每天练字 20 分钟" || got.Unit != "页" || got.Target != 20 || got.IconKey != "star" || got.ColorKey != "pink" {
+		t.Errorf("自定义主题 trim / 存储不对: ok=%v %+v", ok, got)
+	}
+	if len(d.CustomThemes) != 1 || len(d.Themes()) != 7 {
+		t.Errorf("主题数量不对: custom=%d all=%d", len(d.CustomThemes), len(d.Themes()))
+	}
+	if _, ok := d.Theme("study"); !ok {
+		t.Error("内置主题查询应仍可用")
+	}
+	if _, ok := d.Theme("missing"); ok {
+		t.Error("不存在的主题不应查到")
+	}
+
+	now := testNow()
+	if err := d.AddCheckin(Checkin{ID: "cc1", ThemeID: "theme-1", At: now, Value: 5}); err != nil {
+		t.Fatalf("自定义主题应可打卡: %v", err)
+	}
+	if err := d.AddReminder(Reminder{ID: "cr1", ThemeID: "theme-1", Kind: ReminderDaily, Hour: 9, Minute: 0, Enabled: true}); err != nil {
+		t.Fatalf("自定义主题应可设提醒: %v", err)
+	}
+	d.LastFired["cr1"] = "2026-12-20"
+	themes := d.TodayThemes(now)
+	last := themes[len(themes)-1]
+	if last.Theme.ID != "theme-1" || last.Sum != 5 || last.Theme.Target != 20 || last.Progress != 25 {
+		t.Errorf("自定义主题今日汇总不对: %+v", last)
+	}
+	if summary := d.TodaySummary(now); summary.ThemeCount != 7 {
+		t.Errorf("TodaySummary.ThemeCount = %d，期望 7", summary.ThemeCount)
+	}
+	series := BuildSeries(&d, "theme-1", now, TrendDay)
+	if !series.HasData || series.Total != 5 || series.Theme.Name != "练字" || series.Buckets[6].Value != 5 {
+		t.Errorf("自定义主题趋势不对: %+v", series)
+	}
+	title, body := d.ReminderNotification(Reminder{ID: "cr1", ThemeID: "theme-1", Kind: ReminderDaily, Hour: 9, Enabled: true})
+	if title != "小步打卡 · 练字" || !strings.Contains(body, "20 页") || !strings.Contains(body, "练字") {
+		t.Errorf("自定义主题通知不对: %q / %q", title, body)
+	}
+
+	// 各类非法输入都应拒绝，且不污染已有自定义主题。
+	long := func(n int) string { return strings.Repeat("字", n) }
+	invalid := []struct {
+		name string
+		th   Theme
+		want string
+	}{
+		{"empty name", Theme{ID: "x1", Name: "  ", IconKey: "star", ColorKey: "pink", Unit: "页", Target: 20}, "请填写主题名称"},
+		{"long name", Theme{ID: "x2", Name: long(9), IconKey: "star", ColorKey: "pink", Unit: "页", Target: 20}, "主题名称最多 8 个字"},
+		{"long desc", Theme{ID: "x3", Name: "新主题三", Desc: long(25), IconKey: "star", ColorKey: "pink", Unit: "页", Target: 20}, "主题说明最多 24 个字"},
+		{"dup builtin name", Theme{ID: "x4", Name: "学习", IconKey: "star", ColorKey: "pink", Unit: "页", Target: 20}, "已有同名主题"},
+		{"dup custom name", Theme{ID: "x5", Name: "练字", IconKey: "star", ColorKey: "pink", Unit: "页", Target: 20}, "已有同名主题"},
+		{"empty unit", Theme{ID: "x6", Name: "新主题六", IconKey: "star", ColorKey: "pink", Unit: " ", Target: 20}, "请填写指标单位"},
+		{"long unit", Theme{ID: "x7", Name: "新主题七", IconKey: "star", ColorKey: "pink", Unit: long(5), Target: 20}, "指标单位最多 4 个字"},
+		{"zero target", Theme{ID: "x8", Name: "新主题八", IconKey: "star", ColorKey: "pink", Unit: "页", Target: 0}, "每日目标需在 1–9999 之间"},
+		{"too large target", Theme{ID: "x9", Name: "新主题九", IconKey: "star", ColorKey: "pink", Unit: "页", Target: 10000}, "每日目标需在 1–9999 之间"},
+		{"bad icon", Theme{ID: "x10", Name: "新主题十", IconKey: "nope", ColorKey: "pink", Unit: "页", Target: 20}, "请选择主题图标"},
+		{"bad color", Theme{ID: "x11", Name: "新主题十一", IconKey: "star", ColorKey: "nope", Unit: "页", Target: 20}, "请选择主题颜色"},
+		{"empty id", Theme{ID: " ", Name: "新主题十二", IconKey: "star", ColorKey: "pink", Unit: "页", Target: 20}, "主题 ID 不可为空"},
+		{"dup id", Theme{ID: "theme-1", Name: "新主题十三", IconKey: "star", ColorKey: "pink", Unit: "页", Target: 20}, "主题 ID 重复"},
+		{"reserved builtin id", Theme{ID: "study", Name: "新主题十四", IconKey: "star", ColorKey: "pink", Unit: "页", Target: 20}, "主题 ID 重复"},
+	}
+	for _, tc := range invalid {
+		err := d.AddCustomTheme(tc.th)
+		if err == nil || !strings.Contains(err.Error(), tc.want) {
+			t.Errorf("%s: err=%v，期望包含 %q", tc.name, err, tc.want)
+		}
+	}
+	if len(d.CustomThemes) != 1 {
+		t.Errorf("非法输入后自定义主题数 = %d，期望 1", len(d.CustomThemes))
+	}
+
+	// 删除自定义主题：级联清理记录 / 提醒 / LastFired；内置主题不可删，其它数据保留。
+	if err := d.AddCheckin(Checkin{ID: "bc1", ThemeID: "study", At: now, Value: 30}); err != nil {
+		t.Fatal(err)
+	}
+	if err := d.AddReminder(Reminder{ID: "br1", ThemeID: "study", Kind: ReminderDaily, Hour: 20, Minute: 0, Enabled: true}); err != nil {
+		t.Fatal(err)
+	}
+	d.LastFired["br1"] = "2026-12-20"
+	if d.DeleteTheme("study") {
+		t.Error("内置主题不应可删除")
+	}
+	if !d.DeleteTheme("theme-1") {
+		t.Fatal("DeleteTheme 自定义主题应成功")
+	}
+	if d.DeleteTheme("theme-1") {
+		t.Error("已删除的主题再次删除应返回 false")
+	}
+	if len(d.CustomThemes) != 0 || len(d.Themes()) != 6 {
+		t.Errorf("删除后主题数量不对: custom=%d all=%d", len(d.CustomThemes), len(d.Themes()))
+	}
+	if _, ok := d.Theme("theme-1"); ok {
+		t.Error("删除后主题仍可查到")
+	}
+	if len(d.Checkins) != 1 || d.Checkins[0].ID != "bc1" {
+		t.Errorf("删除自定义主题应只清它的打卡: %+v", d.Checkins)
+	}
+	if len(d.Reminders) != 1 || d.Reminders[0].ID != "br1" {
+		t.Errorf("删除自定义主题应只清它的提醒: %+v", d.Reminders)
+	}
+	if _, ok := d.LastFired["cr1"]; ok {
+		t.Error("删除自定义主题应清理它的 LastFired")
+	}
+	if d.LastFired["br1"] != "2026-12-20" {
+		t.Error("内置主题的 LastFired 不应被清")
+	}
+	if len(d.CheckinsOn(now)) != 1 {
+		t.Error("今日记录应只剩内置主题的 bc1")
+	}
+}
+
+func TestCustomThemeLimit(t *testing.T) {
+	d := NewEmptyState()
+	for i := 0; i < maxCustomThemes; i++ {
+		th := Theme{ID: fmt.Sprintf("custom-%d", i), Name: fmt.Sprintf("自定%d", i), IconKey: "star", ColorKey: "blue", Unit: "个", Target: 1}
+		if err := d.AddCustomTheme(th); err != nil {
+			t.Fatalf("添加第 %d 个自定义主题失败: %v", i+1, err)
+		}
+	}
+	if len(d.CustomThemes) != maxCustomThemes {
+		t.Fatalf("自定义主题数 = %d，期望 %d", len(d.CustomThemes), maxCustomThemes)
+	}
+	extra := Theme{ID: "custom-extra", Name: "超出上限", IconKey: "star", ColorKey: "blue", Unit: "个", Target: 1}
+	if err := d.AddCustomTheme(extra); err == nil || !strings.Contains(err.Error(), "最多创建 12 个自定义主题") {
+		t.Errorf("超出上限应报错，得到 %v", err)
+	}
+	if len(d.CustomThemes) != maxCustomThemes {
+		t.Error("超出上限不应追加")
+	}
+}
+
+func TestCustomThemePersistenceAndNormalization(t *testing.T) {
+	dir := t.TempDir()
+	path := filepath.Join(dir, "state.json")
+	d := NewEmptyState()
+	if err := d.AddCustomTheme(Theme{ID: "theme-1", Name: "练字", Desc: "每天练字 20 分钟", IconKey: "heart", ColorKey: "pink", Unit: "页", Target: 20}); err != nil {
+		t.Fatal(err)
+	}
+	if err := d.AddCheckin(Checkin{ID: "c1", ThemeID: "theme-1", At: testNow(), Value: 6}); err != nil {
+		t.Fatal(err)
+	}
+	if err := d.AddReminder(Reminder{ID: "r1", ThemeID: "theme-1", Kind: ReminderDaily, Hour: 9, Minute: 0, Enabled: true}); err != nil {
+		t.Fatal(err)
+	}
+	if err := SaveState(path, d); err != nil {
+		t.Fatalf("SaveState: %v", err)
+	}
+	got, found, err := LoadState(path)
+	if err != nil || !found {
+		t.Fatalf("LoadState: found=%v err=%v", found, err)
+	}
+	if len(got.CustomThemes) != 1 || got.CustomThemes[0] != d.CustomThemes[0] {
+		t.Errorf("自定义主题往返不一致: %+v", got.CustomThemes)
+	}
+	if th, ok := got.Theme("theme-1"); !ok || th.IconKey != "heart" || th.ColorKey != "pink" {
+		t.Errorf("加载后查不到自定义主题: ok=%v %+v", ok, th)
+	}
+	if len(got.Checkins) != 1 || got.Checkins[0].ThemeID != "theme-1" || len(got.Reminders) != 1 || got.Reminders[0].ThemeID != "theme-1" {
+		t.Errorf("自定义主题的记录 / 提醒应保留: checkins=%+v reminders=%+v", got.Checkins, got.Reminders)
+	}
+	if err := got.AddCheckin(Checkin{ID: "c2", ThemeID: "theme-1", At: testNow().Add(time.Hour), Value: 7}); err != nil {
+		t.Errorf("加载后应可继续为自定义主题打卡: %v", err)
+	}
+
+	// 坏自定义主题应被过滤，并且引用它的记录 / 提醒一并被清理。
+	bad := `{
+	  "version":1,
+	  "customThemes":[
+	    {"id":"bad-color","name":"坏颜色","iconKey":"star","colorKey":"nope","unit":"页","target":20},
+	    {"id":"t-ok","name":"练字","desc":"","iconKey":"heart","colorKey":"pink","unit":"页","target":20},
+	    {"id":"t-ok","name":"重复 ID","iconKey":"star","colorKey":"blue","unit":"个","target":1}
+	  ],
+	  "checkins":[
+	    {"id":"c1","themeId":"bad-color","at":"2026-12-20T09:00:00+08:00","value":5},
+	    {"id":"c2","themeId":"t-ok","at":"2026-12-20T10:00:00+08:00","value":6}
+	  ],
+	  "reminders":[
+	    {"id":"r1","themeId":"bad-color","kind":"daily","hour":8,"minute":0,"enabled":true},
+	    {"id":"r2","themeId":"t-ok","kind":"daily","hour":8,"minute":0,"enabled":true}
+	  ]
+	}`
+	if err := os.WriteFile(path, []byte(bad), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	got, found, err = LoadState(path)
+	if err != nil || !found {
+		t.Fatalf("LoadState 坏自定义主题: found=%v err=%v", found, err)
+	}
+	if len(got.CustomThemes) != 1 || got.CustomThemes[0].ID != "t-ok" {
+		t.Errorf("坏自定义主题未过滤干净: %+v", got.CustomThemes)
+	}
+	if len(got.Checkins) != 1 || got.Checkins[0].ID != "c2" {
+		t.Errorf("引用坏主题的打卡未清理: %+v", got.Checkins)
+	}
+	if len(got.Reminders) != 1 || got.Reminders[0].ID != "r2" {
+		t.Errorf("引用坏主题的提醒未清理: %+v", got.Reminders)
 	}
 }

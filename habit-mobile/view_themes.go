@@ -29,6 +29,15 @@ func (a *HabitApp) themesPage(tok *antmobile.MobileToken) {
 		sectionHeader(tok, "主题与提醒",
 			fmt.Sprintf("%d 个主题 · %d 条提醒已开启 · 到点提醒你打卡", len(themes), enabled))
 
+		createRow := ui.Row().Style(s.Width(s.Fill), s.Align(s.Center), s.Gap(8), s.Padding(0, 2))
+		createRow.Children(func() {
+			ui.Text(fmt.Sprintf("内置 6 个主题 · 自定义 %d / %d 个", len(a.data.CustomThemes), maxCustomThemes)).Style(
+				s.FontSize(12), s.TextColor(tok.TextSecondary),
+			)
+			ui.Box().Style(s.Grow(1))
+			textButton("＋ 新建主题", "新建主题", tok.Primary, func() { a.OpenNewTheme() })
+		})
+
 		for _, t := range themes {
 			a.themeManageCard(tok, dark, t)
 		}
@@ -42,6 +51,7 @@ func (a *HabitApp) themeManageCard(tok *antmobile.MobileToken, dark bool, t Toda
 	th := t.Theme
 	accent := themeAccent(dark, th)
 	rems := a.data.RemindersForTheme(th.ID)
+	_, isBuiltin := builtinTheme(th.ID)
 
 	card := cardColumn(tok)
 	card.Children(func() {
@@ -54,6 +64,9 @@ func (a *HabitApp) themeManageCard(tok *antmobile.MobileToken, dark bool, t Toda
 				nameRow := ui.Row().Style(s.Align(s.Center), s.Gap(6))
 				nameRow.Children(func() {
 					ui.Text(th.Name).Style(s.FontSize(16), s.FontWeight(700), s.TextColor(tok.Text), s.SingleLine(true))
+					if !isBuiltin {
+						pill("自定义", accent, accent.Alpha(0.12))
+					}
 					if t.Done {
 						pill("今日已达标", tok.Success, tok.Success.Alpha(0.14))
 					}
@@ -105,6 +118,13 @@ func (a *HabitApp) themeManageCard(tok *antmobile.MobileToken, dark bool, t Toda
 					s.FontSize(11), s.TextColor(tok.TextSecondary), s.Padding(2, 2, 4, 2),
 				)
 			}
+		}
+		if !isBuiltin {
+			hairline(tok)
+			foot := ui.Row().Style(s.Width(s.Fill), s.Align(s.Center), s.Justify(s.End), s.Gap(6))
+			foot.Children(func() {
+				textButton("删除主题", "删除主题："+th.Name, tok.Danger, func() { a.askDeleteTheme(th) })
+			})
 		}
 	})
 }

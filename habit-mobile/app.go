@@ -71,6 +71,16 @@ type HabitApp struct {
 	pickOpen *ui.Signal[bool]
 	pickDate *ui.Signal[time.Time]
 
+	// 新建自定义主题面板
+	themeOpen *ui.Signal[bool]
+	thName    *ui.Signal[string]
+	thDesc    *ui.Signal[string]
+	thUnit    *ui.Signal[string]
+	thTarget  *ui.Signal[float64]
+	thIcon    *ui.Signal[int]
+	thColor   *ui.Signal[int]
+	thErr     *ui.Signal[string]
+
 	notice *ui.Signal[string]
 
 	seq         int
@@ -149,6 +159,14 @@ func newHabitAppWithData(data AppData, path string, nowFn func() time.Time, noti
 	a.confirmBody = ui.NewSignal("")
 	a.pickOpen = ui.NewSignal(false)
 	a.pickDate = ui.NewSignal(dayStart(now))
+	a.themeOpen = ui.NewSignal(false)
+	a.thName = ui.NewSignal("")
+	a.thDesc = ui.NewSignal("")
+	a.thUnit = ui.NewSignal("")
+	a.thTarget = ui.NewSignal(float64(20))
+	a.thIcon = ui.NewSignal(0)
+	a.thColor = ui.NewSignal(0)
+	a.thErr = ui.NewSignal("")
 	a.notice = ui.NewSignal("")
 	return a
 }
@@ -292,6 +310,7 @@ func (a *HabitApp) root() {
 		a.confirmDialog(tok)
 		a.checkinSheet(tok)
 		a.reminderSheet(tok)
+		a.themeSheet(tok)
 		a.pickThemeSheet()
 	})
 }
@@ -324,7 +343,7 @@ func (a *HabitApp) navBar() {
 // OpenCheckin 打开某个主题的打卡面板。date 为零值时用今天；从日历补记时传
 // 所选日期。默认数值取该主题最近一次记录（没有则取目标值）。
 func (a *HabitApp) OpenCheckin(themeID string, date time.Time) {
-	th, ok := builtinTheme(themeID)
+	th, ok := a.data.Theme(themeID)
 	if !ok {
 		return
 	}
@@ -351,7 +370,7 @@ func (a *HabitApp) OpenCheckin(themeID string, date time.Time) {
 
 // OpenEditCheckin 打开已有记录的编辑面板（主题固定，可改日期 / 时分 / 数值 / 备注）。
 func (a *HabitApp) OpenEditCheckin(ci Checkin) {
-	if _, ok := builtinTheme(ci.ThemeID); !ok {
+	if _, ok := a.data.Theme(ci.ThemeID); !ok {
 		return
 	}
 	at := ci.At.In(a.loc)
@@ -413,7 +432,7 @@ func (a *HabitApp) checkinAt() time.Time {
 
 // SaveCheckin 校验并写入打卡；失败时保持面板打开并显示错误文案。
 func (a *HabitApp) SaveCheckin() {
-	if _, ok := builtinTheme(a.ciThemeID); !ok {
+	if _, ok := a.data.Theme(a.ciThemeID); !ok {
 		a.CloseCheckin()
 		return
 	}
@@ -510,7 +529,7 @@ func (a *HabitApp) editorReminder() Reminder {
 
 // OpenNewReminder 打开「添加提醒」面板：默认下一个整点、每天、开启。
 func (a *HabitApp) OpenNewReminder(themeID string) {
-	if _, ok := builtinTheme(themeID); !ok {
+	if _, ok := a.data.Theme(themeID); !ok {
 		return
 	}
 	now := a.now()
@@ -598,7 +617,7 @@ func (a *HabitApp) askDeleteReminder(r Reminder) {
 
 // TestReminder 立即发送一条测试提醒（系统通知 + 应用内提示条）。
 func (a *HabitApp) TestReminder(r Reminder) {
-	th, ok := builtinTheme(r.ThemeID)
+	th, ok := a.data.Theme(r.ThemeID)
 	if !ok {
 		return
 	}
@@ -622,11 +641,11 @@ func (a *HabitApp) CheckReminders(now time.Time) []Reminder {
 	}
 	var parts []string
 	for _, r := range fired {
-		title, body := ReminderNotification(r)
+		title, body := a.data.ReminderNotification(r)
 		if a.notify != nil {
 			a.notify(title, body)
 		}
-		if th, ok := builtinTheme(r.ThemeID); ok {
+		if th, ok := a.data.Theme(r.ThemeID); ok {
 			parts = append(parts, fmt.Sprintf("%s %s", th.Name, ReminderSummary(r)))
 		}
 	}
@@ -639,7 +658,7 @@ func (a *HabitApp) CheckReminders(now time.Time) []Reminder {
 
 // askDeleteCheckin 弹出删除打卡记录的确认框。
 func (a *HabitApp) askDeleteCheckin(ci Checkin) {
-	th, ok := builtinTheme(ci.ThemeID)
+	th, ok := a.data.Theme(ci.ThemeID)
 	if !ok {
 		return
 	}
@@ -669,15 +688,107 @@ func (a *HabitApp) askClearCheckins() {
 
 // askResetDemo 恢复演示数据（保留当前深浅主题）。
 func (a *HabitApp) askResetDemo() {
-	a.confirmBody.Set("确定恢复演示数据吗？当前的打卡记录与提醒设置会被演示内容覆盖。")
+	a.confirmBody.Set("确定恢复演示数据吗？当前的打卡记录、自定义主题与提醒设置会被演示内容覆盖。")
 	a.confirmAction = func() {
 		dark := a.data.Dark
 		a.data = DemoState(a.now())
 		a.data.Dark = dark
 		a.data.LastFired = map[string]string{}
 		a.seq = len(a.data.Checkins) + len(a.data.Reminders) + 1
+		a.trendTheme.Set(0)
 		a.commit()
 		antmobile.Toast("已恢复演示数据")
+	}
+	a.confirmOpen.Set(true)
+}
+
+// ---------- 自定义主题 ----------
+
+// OpenNewTheme 打开新建主题面板并重置表单。
+func (a *HabitApp) OpenNewTheme() {
+	a.thName.Set("")
+	a.thDesc.Set("")
+	a.thUnit.Set("")
+	a.thTarget.Set(20)
+	a.thIcon.Set(0)
+	a.thColor.Set(0)
+	a.thErr.Set("")
+	a.themeOpen.Set(true)
+}
+
+func (a *HabitApp) CloseTheme() {
+	a.themeOpen.Set(false)
+	a.thErr.Set("")
+}
+
+// SaveNewTheme 校验并创建自定义主题（图标 / 颜色取当前选择，名称 / 单位 / 目标
+// 由编辑器信号给出）。
+func (a *HabitApp) SaveNewTheme() {
+	icons := themeIconChoices
+	colors := themeColorChoices
+	icon := icons[clampInt(a.thIcon.Peek(), 0, len(icons)-1)]
+	color := colors[clampInt(a.thColor.Peek(), 0, len(colors)-1)]
+	th := Theme{
+		ID:       a.newID("theme"),
+		Name:     strings.TrimSpace(a.thName.Peek()),
+		Desc:     strings.TrimSpace(a.thDesc.Peek()),
+		IconKey:  icon.Key,
+		ColorKey: color.Key,
+		Unit:     strings.TrimSpace(a.thUnit.Peek()),
+		Target:   a.thTarget.Peek(),
+	}
+	// 描述留空时给一个不抢眼的默认说明；校验仍用去空白后的名称 / 单位。
+	if th.Desc == "" {
+		th.Desc = "每天进步一点点"
+	}
+	if err := a.data.AddCustomTheme(th); err != nil {
+		a.thErr.Set(err.Error())
+		return
+	}
+	a.themeOpen.Set(false)
+	a.thErr.Set("")
+	a.commit()
+	antmobile.Toast("主题已创建")
+}
+
+// askDeleteTheme 弹出删除自定义主题的确认框（说明级联删除的记录 / 提醒数量）。
+func (a *HabitApp) askDeleteTheme(th Theme) {
+	if _, builtin := builtinTheme(th.ID); builtin {
+		return
+	}
+	var nci, nrem int
+	for _, c := range a.data.Checkins {
+		if c.ThemeID == th.ID {
+			nci++
+		}
+	}
+	for _, r := range a.data.Reminders {
+		if r.ThemeID == th.ID {
+			nrem++
+		}
+	}
+	a.confirmBody.Set(fmt.Sprintf("确定删除自定义主题「%s」吗？它的 %d 条打卡记录和 %d 条提醒也会一并删除，且不可恢复。",
+		th.Name, nci, nrem))
+	id := th.ID
+	// 记录删除前的趋势选中项，删除后保持指向同一个主题（若被删则回到第一个）。
+	themesBefore := a.data.Themes()
+	selectedIdx := clampInt(a.trendTheme.Peek(), 0, len(themesBefore)-1)
+	selectedID := themesBefore[selectedIdx].ID
+	a.confirmAction = func() {
+		if !a.data.DeleteTheme(id) {
+			return
+		}
+		newThemes := a.data.Themes()
+		nextIdx := 0
+		for i, t := range newThemes {
+			if t.ID == selectedID {
+				nextIdx = i
+				break
+			}
+		}
+		a.trendTheme.Set(nextIdx)
+		a.commit()
+		antmobile.Toast("已删除主题")
 	}
 	a.confirmOpen.Set(true)
 }

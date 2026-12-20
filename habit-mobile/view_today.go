@@ -186,7 +186,7 @@ func (a *HabitApp) todayRecordCard(tok *antmobile.MobileToken, dark bool, record
 			}
 			row := ui.Row().Style(s.Width(s.Fill), s.Align(s.Center), s.Gap(6))
 			row.Children(func() {
-				th, _ := builtinTheme(ci.ThemeID)
+				th, _ := a.data.Theme(ci.ThemeID)
 				accent := themeAccent(dark, th)
 				themeBadge(dark, th, 32)
 				info := ui.Column().Style(s.Grow(1), s.Shrink(1), s.MinWidth(0), s.Gap(1))

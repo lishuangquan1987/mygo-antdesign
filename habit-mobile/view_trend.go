@@ -16,7 +16,7 @@ import (
 func (a *HabitApp) trendPage(tok *antmobile.MobileToken) {
 	_ = a.dataRev.Get()
 	dark := a.dark.Peek()
-	themes := BuiltinThemes()
+	themes := a.data.Themes()
 	idxs := clampInt(a.trendTheme.Get(), 0, len(themes)-1)
 	th := themes[idxs]
 	mode := TrendMode(clampInt(a.trendMode.Get(), 0, 2))

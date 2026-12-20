@@ -10,6 +10,7 @@ import (
 	"sort"
 	"strings"
 	"time"
+	"unicode/utf8"
 )
 
 // 小步打卡的数据模型：主题（内置）、打卡记录、提醒与本地持久化。
@@ -58,12 +59,17 @@ type Reminder struct {
 
 // AppData 是持久化的全部应用状态。
 type AppData struct {
-	Version   int               `json:"version"`
-	Dark      bool              `json:"dark"`
-	Checkins  []Checkin         `json:"checkins"`
-	Reminders []Reminder        `json:"reminders"`
-	LastFired map[string]string `json:"lastFired,omitempty"` // 提醒 ID → 最近触发日期（2006-01-02）
+	Version int  `json:"version"`
+	Dark    bool `json:"dark"`
+	// CustomThemes 是用户创建的主题；内置六个主题始终可用。
+	CustomThemes []Theme           `json:"customThemes,omitempty"`
+	Checkins     []Checkin         `json:"checkins"`
+	Reminders    []Reminder        `json:"reminders"`
+	LastFired    map[string]string `json:"lastFired,omitempty"` // 提醒 ID → 最近触发日期（2006-01-02）
 }
+
+// maxCustomThemes 自定义主题数量上限（避免手机上主题过多、界面失衡）。
+const maxCustomThemes = 12
 
 // BuiltinThemes 返回内置的六个主题（每次调用返回副本，调用方可自由修改）。
 func BuiltinThemes() []Theme {
@@ -87,9 +93,123 @@ func builtinTheme(id string) (Theme, bool) {
 	return Theme{}, false
 }
 
+// Themes 返回内置主题 + 当前用户自定义主题（每次调用返回新副本）。
+func (d *AppData) Themes() []Theme {
+	out := BuiltinThemes()
+	out = append(out, d.CustomThemes...)
+	return out
+}
+
+// Theme 按 ID 查找内置或自定义主题。
+func (d *AppData) Theme(id string) (Theme, bool) {
+	if th, ok := builtinTheme(id); ok {
+		return th, true
+	}
+	for _, th := range d.CustomThemes {
+		if th.ID == id {
+			return th, true
+		}
+	}
+	return Theme{}, false
+}
+
+// validateCustomTheme 校验一个自定义主题（不改写传入值；调用方先 trim 文本）。
+// existing 是当前已存在的主题（内置 + 其它自定义），用于 ID / 同名检查。
+func validateCustomTheme(th Theme, existing []Theme) error {
+	if strings.TrimSpace(th.ID) == "" {
+		return errors.New("主题 ID 不可为空")
+	}
+	for _, old := range existing {
+		if old.ID == th.ID {
+			return errors.New("主题 ID 重复")
+		}
+	}
+	if th.Name == "" {
+		return errors.New("请填写主题名称")
+	}
+	if utf8.RuneCountInString(th.Name) > 8 {
+		return errors.New("主题名称最多 8 个字")
+	}
+	if utf8.RuneCountInString(th.Desc) > 24 {
+		return errors.New("主题说明最多 24 个字")
+	}
+	for _, old := range existing {
+		if old.Name == th.Name {
+			return errors.New("已有同名主题，请换一个名字")
+		}
+	}
+	if th.Unit == "" {
+		return errors.New("请填写指标单位（如 分钟 / 页 / 杯）")
+	}
+	if utf8.RuneCountInString(th.Unit) > 4 {
+		return errors.New("指标单位最多 4 个字")
+	}
+	if math.IsNaN(th.Target) || math.IsInf(th.Target, 0) || th.Target < 1 || th.Target > 9999 {
+		return errors.New("每日目标需在 1–9999 之间")
+	}
+	if !isThemeIconKey(th.IconKey) {
+		return errors.New("请选择主题图标")
+	}
+	if !isThemeColorKey(th.ColorKey) {
+		return errors.New("请选择主题颜色")
+	}
+	return nil
+}
+
+// AddCustomTheme 校验并追加一个自定义主题。
+func (d *AppData) AddCustomTheme(th Theme) error {
+	th.Name = strings.TrimSpace(th.Name)
+	th.Desc = strings.TrimSpace(th.Desc)
+	th.Unit = strings.TrimSpace(th.Unit)
+	if len(d.CustomThemes) >= maxCustomThemes {
+		return fmt.Errorf("最多创建 %d 个自定义主题", maxCustomThemes)
+	}
+	if err := validateCustomTheme(th, d.Themes()); err != nil {
+		return err
+	}
+	d.CustomThemes = append(d.CustomThemes, th)
+	return nil
+}
+
+// DeleteTheme 删除一个自定义主题，并级联清理它的打卡记录、提醒与触发记录。
+// 内置主题不可删除（返回 false）。
+func (d *AppData) DeleteTheme(id string) bool {
+	idx := -1
+	for i, th := range d.CustomThemes {
+		if th.ID == id {
+			idx = i
+			break
+		}
+	}
+	if idx < 0 {
+		return false
+	}
+	for _, r := range d.Reminders {
+		if r.ThemeID == id {
+			delete(d.LastFired, r.ID)
+		}
+	}
+	d.CustomThemes = append(d.CustomThemes[:idx], d.CustomThemes[idx+1:]...)
+	checkins := d.Checkins[:0]
+	for _, c := range d.Checkins {
+		if c.ThemeID != id {
+			checkins = append(checkins, c)
+		}
+	}
+	d.Checkins = checkins
+	reminders := d.Reminders[:0]
+	for _, r := range d.Reminders {
+		if r.ThemeID != id {
+			reminders = append(reminders, r)
+		}
+	}
+	d.Reminders = reminders
+	return true
+}
+
 // NewEmptyState 返回一份没有任何记录与提醒的空状态。
 func NewEmptyState() AppData {
-	return AppData{Version: stateVersion}
+	return AppData{Version: stateVersion, LastFired: map[string]string{}}
 }
 
 // DemoState 生成相对 now 的演示数据（最近约 10 个月），让首次打开就能看到
@@ -278,9 +398,9 @@ var (
 	errBadTime  = errors.New("记录时间无效")
 )
 
-// validateCheckin 校验记录的主题、数值与时间，并返回去掉首尾空白后的备注。
-func validateCheckin(ci Checkin) (string, error) {
-	if _, ok := builtinTheme(ci.ThemeID); !ok {
+// validateCheckin 校验记录的主题（内置或自定义）、数值与时间，并返回去掉首尾空白后的备注。
+func (d *AppData) validateCheckin(ci Checkin) (string, error) {
+	if _, ok := d.Theme(ci.ThemeID); !ok {
 		return "", errNoTheme
 	}
 	if math.IsNaN(ci.Value) || math.IsInf(ci.Value, 0) || ci.Value < 0 || ci.Value > 9999 {
@@ -297,7 +417,7 @@ func validateCheckin(ci Checkin) (string, error) {
 
 // AddCheckin 校验并追加一条记录。
 func (d *AppData) AddCheckin(ci Checkin) error {
-	note, err := validateCheckin(ci)
+	note, err := d.validateCheckin(ci)
 	if err != nil {
 		return err
 	}
@@ -309,7 +429,7 @@ func (d *AppData) AddCheckin(ci Checkin) error {
 // UpdateCheckin 按 ID 原地更新一条记录（主题、时间、数值、备注；保留原位置与 ID）。
 // 找不到对应 ID 时返回 updated=false；校验失败时返回 error。
 func (d *AppData) UpdateCheckin(ci Checkin) (updated bool, err error) {
-	note, err := validateCheckin(ci)
+	note, err := d.validateCheckin(ci)
 	if err != nil {
 		return false, err
 	}
@@ -419,7 +539,7 @@ type TodayTheme struct {
 
 // TodayThemes 按内置顺序返回各主题的今日汇总。
 func (d *AppData) TodayThemes(today time.Time) []TodayTheme {
-	themes := BuiltinThemes()
+	themes := d.Themes()
 	out := make([]TodayTheme, 0, len(themes))
 	for _, t := range themes {
 		sum := d.TodaySum(t.ID, today)
@@ -449,7 +569,7 @@ type TodaySummary struct {
 
 func (d *AppData) TodaySummary(today time.Time) TodaySummary {
 	var s TodaySummary
-	s.ThemeCount = len(BuiltinThemes())
+	s.ThemeCount = len(d.Themes())
 	for _, v := range d.TodayThemes(today) {
 		s.CheckinCount += v.Count
 		if v.Done {
@@ -472,11 +592,8 @@ func validReminderKind(kind string) bool {
 	return kind == ReminderDaily || kind == ReminderWeekly || kind == ReminderMonthly
 }
 
-// ValidateReminder 校验提醒规则（不修改接收者）。
-func ValidateReminder(r Reminder) error {
-	if _, ok := builtinTheme(r.ThemeID); !ok {
-		return errNoTheme
-	}
+// validateReminderRule 校验提醒的重复规则与时分（不看主题）。
+func validateReminderRule(r Reminder) error {
 	if !validReminderKind(r.Kind) {
 		return errBadKind
 	}
@@ -492,9 +609,25 @@ func ValidateReminder(r Reminder) error {
 	return nil
 }
 
+// ValidateReminder 校验提醒规则与内置主题引用（不修改接收者）；用于演示数据与
+// 上层对外校验。带自定义主题的校验走 AppData.validateReminder。
+func ValidateReminder(r Reminder) error {
+	if _, ok := builtinTheme(r.ThemeID); !ok {
+		return errNoTheme
+	}
+	return validateReminderRule(r)
+}
+
+func (d *AppData) validateReminder(r Reminder) error {
+	if _, ok := d.Theme(r.ThemeID); !ok {
+		return errNoTheme
+	}
+	return validateReminderRule(r)
+}
+
 // AddReminder 校验并追加一条提醒。
 func (d *AppData) AddReminder(r Reminder) error {
-	if err := ValidateReminder(r); err != nil {
+	if err := d.validateReminder(r); err != nil {
 		return err
 	}
 	if r.ID == "" {
@@ -517,7 +650,7 @@ func (d *AppData) AddReminder(r Reminder) error {
 
 // UpdateReminder 按 ID 替换提醒规则（保留位置）；找不到返回 false。
 func (d *AppData) UpdateReminder(r Reminder) bool {
-	if err := ValidateReminder(r); err != nil {
+	if err := d.validateReminder(r); err != nil {
 		return false
 	}
 	for i := range d.Reminders {
@@ -645,13 +778,24 @@ func (d *AppData) DueReminders(now time.Time) []Reminder {
 	return fired
 }
 
-// ReminderNotification 构造提醒通知的标题与正文。
-func ReminderNotification(r Reminder) (title, body string) {
-	theme, _ := builtinTheme(r.ThemeID)
+// reminderNotification 用给定主题构造提醒通知的标题与正文。
+func reminderNotification(theme Theme, r Reminder) (title, body string) {
 	title = "小步打卡 · " + theme.Name
 	body = fmt.Sprintf("到点啦！今天的「%s」目标 %s %s，去打个卡吧。",
 		theme.Name, formatValue(theme.Target), theme.Unit)
 	return
+}
+
+// ReminderNotification 用内置主题构造提醒通知（自定义主题请用 AppData 方法）。
+func ReminderNotification(r Reminder) (title, body string) {
+	theme, _ := builtinTheme(r.ThemeID)
+	return reminderNotification(theme, r)
+}
+
+// ReminderNotification 构造到点通知的标题与正文（支持内置与自定义主题）。
+func (d *AppData) ReminderNotification(r Reminder) (title, body string) {
+	theme, _ := d.Theme(r.ThemeID)
+	return reminderNotification(theme, r)
 }
 
 // NextReminderAt 返回 now 之后（含 now 所在分钟）这条规则的下一次触发时间；
@@ -766,7 +910,7 @@ type TrendSeries struct {
 
 // BuildSeries 汇总 themeID 在 mode 范围下的数据。
 func BuildSeries(d *AppData, themeID string, now time.Time, mode TrendMode) TrendSeries {
-	theme, _ := builtinTheme(themeID)
+	theme, _ := d.Theme(themeID)
 	s := TrendSeries{Mode: mode, Theme: theme}
 	loc := now.Location()
 	today := dayStart(now)
@@ -848,17 +992,33 @@ func LoadState(path string) (data AppData, found bool, err error) {
 	if data.LastFired == nil {
 		data.LastFired = map[string]string{}
 	}
+	// 先过滤自定义主题（引用它们的记录 / 提醒随后也会被清理）。
+	validCustom := make([]Theme, 0, len(data.CustomThemes))
+	for _, th := range data.CustomThemes {
+		th.Name = strings.TrimSpace(th.Name)
+		th.Desc = strings.TrimSpace(th.Desc)
+		th.Unit = strings.TrimSpace(th.Unit)
+		if len(validCustom) >= maxCustomThemes {
+			break
+		}
+		existing := append(BuiltinThemes(), validCustom...)
+		if validateCustomTheme(th, existing) != nil {
+			continue
+		}
+		validCustom = append(validCustom, th)
+	}
+	data.CustomThemes = validCustom
 	// 清理引用了不存在主题 / 规则无效的数据，避免坏文件让界面崩溃。
 	checkins := data.Checkins[:0]
 	for _, c := range data.Checkins {
-		if _, ok := builtinTheme(c.ThemeID); ok && c.Value > 0 && !c.At.IsZero() {
+		if _, ok := data.Theme(c.ThemeID); ok && c.Value > 0 && !c.At.IsZero() {
 			checkins = append(checkins, c)
 		}
 	}
 	data.Checkins = checkins
 	reminders := data.Reminders[:0]
 	for _, r := range data.Reminders {
-		if ValidateReminder(r) == nil {
+		if data.validateReminder(r) == nil {
 			reminders = append(reminders, r)
 		}
 	}

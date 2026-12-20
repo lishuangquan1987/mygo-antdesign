@@ -1,6 +1,6 @@
 # 17 · 小步打卡（habit-mobile）：用真实手机 App 验证 ant-mobile 控件
 
-> 状态：Round 1 已交付；Round 2 增强（编辑记录 / 日期切换 / 下次提醒）· 2026-12-20
+> 状态：Round 1 已交付；Round 2 增强（编辑记录 / 日期切换 / 下次提醒）；Round 3 新增自定义主题 · 2026-12-20
 > 入口：`go run ./habit-mobile`（390×844 手机视口）
 > 相关：[16-mobile.md](16-mobile.md)（控件实现与逐轮台账）、`habit-mobile/README.md`（使用说明）
 
@@ -11,7 +11,7 @@
 
 | 用户需求 | 产品落点 | 主要控件 / 能力 |
 | --- | --- | --- |
-| 1. 内置多个主题，例如学习、减肥等 | 内置学习 / 减肥 / 跑步 / 阅读 / 喝水 / 冥想 6 个主题（图标、强调色、单位、每日目标、说明），另支持全局亮 / 暗两套视觉主题 | `Icon`、`ProgressBar`、`NavBar`、`TabBar`、`Tabs` |
+| 1. 内置多个主题，例如学习、减肥等 | 内置学习 / 减肥 / 跑步 / 阅读 / 喝水 / 冥想 6 个主题（图标、强调色、单位、每日目标、说明），另支持全局亮 / 暗两套视觉主题；可自建最多 12 个自定义主题（名称 / 说明 / 指标单位 / 每日目标 / 12 图标 / 8 颜色，实时预览，可级联删除） | `Icon`、`ProgressBar`、`NavBar`、`TabBar`、`Tabs`、`Selector`、`Input`、`Stepper` |
 | 2. 为某个主题打卡，记录时间、数值等 | 每个主题「打卡」打开底部面板：日期（前一天 / 后一天 / 今天，可选日历所选日；不可未来）+ 时 / 分 Stepper + 数值 Stepper + 备注 Input；校验 > 0 且不晚于当前；默认沿用最近一次数值或目标；落盘；已保存记录可编辑 / 删除 | `Popup`（bottom）、`Stepper`、`Input`、`Toast` |
 | 3. 设置某个主题的提醒（每天定点、每月等等） | 每个主题可管理多条提醒：每天 / 每周几 / 每月几号 + 时 / 分；支持增 / 改 / 删、Switch 启停、发送测试提醒；已开启行显示下一次时间；到点系统通知 + 应用内提示条 | `Segmented`、`Selector`、`Switch`、`Popup`、`NoticeBar`、`Dialog`、MyGo `Notification` |
 | 4. 将打卡数据绘制成曲线图（天、月、年等） | 趋势页按主题切换：近 7 天每日 / 近 30 天每日 / 近 12 个月每月；平滑折线 + 面积 + 数据点 + 峰值线；累计 / 打卡 / 日均（月均）与峰值；无数据空态 | `Tabs`、`Segmented`、`Empty` + MyGo `ui/chart` headless 比例尺 + `ui.Painter` 自绘 |
@@ -45,13 +45,14 @@
    - 「三种视角」说明卡。
 4. **主题**（NavBar：主题与提醒）
    - 汇总标题（主题数、已开启提醒数）。
-   - 每个主题一张管理卡：徽标、说明、今日合计 / 目标、连续天数、进度条；提醒区标题 + `＋ 添加提醒`；
+- 汇总下方一行「内置 6 个主题 · 自定义 N / 12 个」+ `＋ 新建主题`；每个主题（内置 + 自定义）一张管理卡：
+  徽标、说明、今日合计 / 目标、连续天数、进度条（自定义主题带「自定义」胶囊，卡片底部有「删除主题」）；提醒区标题 + `＋ 添加提醒`；
      每条提醒：铃铛图标（暂停时 BellMute + Weak）、摘要（`每天 20:00` / `每周一 07:30` /
      `每月 1 日 08:00`）、状态文案、`Switch`（朗读名「提醒开关：摘要」）、`编辑`、删除图标按钮；
      无提醒有空文案；含 29–31 日月提醒时显示月末触发说明。
    - 数据与提醒卡：当前条数、持久化与提醒说明、`清空打卡` / `恢复演示数据`（均走确认 `Dialog`）。
 
-两个底部面板（`Popup` bottom，带遮罩、圆角顶、下拉横条、SafeAreaBottom）：
+三个底部面板（`Popup` bottom，带遮罩、圆角顶、下拉横条、SafeAreaBottom）：
 
 - **打卡面板**：主题徽标 + 「记录一次『主题』」+ 关闭（朗读名「关闭打卡面板」）；打卡时间（日期文案 +
   「改为今天」+ 小时 / 分钟 Stepper）；本次数值（大号当前值 + 单位 + 目标提示 + Stepper +
@@ -62,12 +63,15 @@
   「发送测试提醒」；取消 / 保存提醒。
 - 日历的 **补记主题选择**：`ActionSheet`（extra「补记打卡 · 12月18日 周五」），6 个主题动作
   （名称 + 目标 / 说明），`ActionSheetCloseOnAction(true)`；选择后关闭并打开打卡面板，日期固定为所选日。
+- **新建主题面板**：头部主题徽标实时预览（按所选图标 / 颜色动态重建）+ 「新建主题」+ 说明「选个喜欢的图标和颜色，实时预览」+ 关闭（「关闭主题面板」）；
+  主题名称 Input（≤8 字）、一句话说明 Input（≤24 字，可空）、指标单位 Input（≤4 字）与每日目标 Stepper 并排、
+  `Selector` 12 个图标标签（4 列 × 3 行）、8 个颜色圆点（ButtonBase + `AccessSelected`，选中显示对勾与外环）、错误条、取消 / 创建主题。
 - **确认 Dialog**：标题「请确认」，正文由信号动态给出（删除某条打卡 / 删除某条提醒 / 清空 / 恢复），
   按钮取消 / 确认；Esc 取消（沿用控件本轮已补齐的 Dialog 语义）。
 
 视图结构：`View` 里 `Watch(dark)` → `Apply(Light/Dark)` + `themeRev++`；`DynamicOn(themeRev)` 重建
 `root`；`root` = NavBar（`Dynamic` 随页签改标题）+ `ScrollView.TrackScroll`（内容 `Dynamic`
-按 `tab` + 各页信号重建，数据变化只重建内容区、保留滚动位置）+ TabBar + Dialog / 两个底部面板 /
+按 `tab` + 各页信号重建，数据变化只重建内容区、保留滚动位置）+ TabBar + Dialog / 三个底部面板 /
 ActionSheet。编辑面板挂在 root 上，内容区重建不打断已打开的面板；面板内容随打开时读取的
 `ciThemeID` / `remEditID` / 信号状态构建。切页签时 `ScrollTo(0,0)`，避免沿用上一页滚动位置。
 
@@ -77,7 +81,7 @@ ActionSheet。编辑面板挂在 root 上，内容区重建不打断已打开的
 type Theme struct { ID, Name, Desc, IconKey, ColorKey, Unit string; Target float64 }
 type Checkin struct { ID, ThemeID string; At time.Time; Value float64; Note string }
 type Reminder struct { ID, ThemeID, Kind string; Hour, Minute int; Weekday, Day int; Enabled bool }
-type AppData struct { Version int; Dark bool; Checkins []Checkin; Reminders []Reminder; LastFired map[string]string }
+type AppData struct { Version int; Dark bool; CustomThemes []Theme; Checkins []Checkin; Reminders []Reminder; LastFired map[string]string }
 ```
 
 - 内置主题（ID / 名称 / 单位 / 目标 / 强调色 / 图标）：
@@ -88,6 +92,13 @@ type AppData struct { Version int; Dark bool; Checkins []Checkin; Reminders []Re
 - 校验：未知主题 / 数值 ≤ 0 / NaN / Inf / > 9999 / 零值时间拒绝；备注 `TrimSpace`；
   提醒重复方式未知、时 / 分越界、周一…周日越界、每月日越界拒绝；非 weekly 清 weekday，
   非 monthly 清 day。
+- 自定义主题：`CustomThemes` 存用户创建的主题（内置六个始终可用）；`Themes()` 返回内置 + 自定义，
+  `Theme(id)` 统一查找；校验 `validateCustomTheme`：ID 非空且不重复（内置 ID 保留）、名称 trim 后
+  1–8 字且不与任何主题同名、说明 ≤24 字（可空，留空时应用默认「每天进步一点点」）、单位 trim 后
+  1–4 字、目标 1–9999、图标与颜色必须来自 `theme.go` 的 12 项 / 8 项可选表；最多 12 个自定义主题。
+  `AddCheckin` / `UpdateCheckin` / `AddReminder` 等改为通过 `d.Theme` 校验，因此自定义主题完整支持
+  打卡、提醒、连续天数、天 / 月 / 年曲线、日历格与通知。`DeleteTheme(id)` 只接受自定义主题，
+  级联删除它的打卡、提醒与 `LastFired` 键（内置主题返回 false）。
 - 日期语义：`At` 存 RFC3339；日期键按记录自身年月日比较；`TodaySum` / `CheckinsOn` 以传入
   日期的 Location 换算；连续天数在今日未打卡时从昨天起算（保留进行中的 streak）。
 - 提醒到点：`reminderDue` 要求 `Enabled`、时 / 分匹配、规则匹配（daily 每天；weekly
@@ -165,15 +176,17 @@ type AppData struct { Version int; Dark bool; Checkins []Checkin; Reminders []Re
 
 ### 7.1 自动化
 
-- `go test ./habit-mobile -count=1`：**20 个测试通过**（模型 10 + UI 流程 10；截图测试未设环境变量时跳过）。
+- `go test ./habit-mobile -count=1`：**25 个测试通过**（模型 13 + UI 流程 12；截图测试未设环境变量时跳过）。
 - 覆盖：见 `habit-mobile/README.md`「测试」与各测试函数：
   `TestBuiltinThemes`、`TestDemoStateSeeded`、`TestAddDeleteCheckin`、`TestTodayThemesAndStreaks`、
   `TestReminderDueRules`、`TestReminderCRUDAndFiring`、`TestReminderNotification`、
-  `TestNextReminderTimes`、`TestBuildSeries`、`TestPersistenceRoundTrip`；
+  `TestNextReminderTimes`、`TestBuildSeries`、`TestPersistenceRoundTrip`、`TestCustomThemeLifecycle`、
+  `TestCustomThemeLimit`、`TestCustomThemePersistenceAndNormalization`；
   `TestHabitInitialView`、`TestHabitTodayCheckinFlow`、`TestHabitCalendarFlow`、`TestHabitTrendViews`、
   `TestHabitReminderFlow`、`TestHabitReminderFiringAndNotice`、`TestHabitThemeToggleAndPersistence`、
   `TestHabitDataManagement`、`TestHabitEditCheckinFromCalendarAndToday`、
-  `TestHabitCheckinDateNavigationAndFutureGuard`。
+  `TestHabitCheckinDateNavigationAndFutureGuard`、`TestHabitCustomThemeFlow`、
+  `TestHabitCustomThemeValidationUI`。
 - 真实 `ui.Tester` 交互包含：点击卡片按钮、Stepper 输入框键盘 Up/Down、备注 Type、Selector 点选、
   Segmented / Tabs 切换、Switch 点击、ActionSheet 选择、Dialog 确认 / 取消、NoticeBar 关闭、
   ScrollView 滚动、日期格点击、上 / 下月；落盘用临时目录读到 JSON。
@@ -182,10 +195,10 @@ type AppData struct { Version int; Dark bool; Checkins []Checkin; Reminders []Re
 
 - `HABIT_MOBILE_SHOTS` 设定后 `TestRenderHabitPages` 渲染：
   - 亮 / 暗各 4 页（今日 / 日历 / 趋势 / 主题）= 8 张；
-  - 打卡面板、每天 / 每周 / 每月提醒面板 = 4 张；
+  - 打卡面板、每天 / 每周 / 每月提醒面板、新建主题面板 = 5 张；
   - 到点提示条 = 1 张；
-  - 360×740 小屏：今日 / 日历 / 每周提醒 / 打卡面板 = 4 张。
-  本轮实际输出 17 张，逐项目检；重点截图 11 张提交在 `habit-mobile/screenshots/`。
+  - 360×740 小屏：今日 / 日历 / 每周提醒 / 打卡面板 / 新建主题 = 5 张。
+  本轮实际输出 19 张，逐项目检；重点截图 12 张提交在 `habit-mobile/screenshots/`。
 - 目检记录与修正：
   1. 初版日历格主题名被 Row 高度裁切 → 提升格高 / 标签行高为两行；随后发现 NoWrap 文本把
      格子撑宽溢出右边界 → 加 `MinWidth(0)` + `Overflow Clip`，并把展示策略改为两行最多三个主题 + `+N`。
@@ -210,8 +223,8 @@ type AppData struct { Version int; Dark bool; Checkins []Checkin; Reminders []Re
 - `gofmt -l ant-mobile gallery-mobile samples ant gallery internal tools habit-mobile` 为空；
   `go vet ./...`、`go run ./internal/check`、`mygo vet .` 通过；`golangci-lint run` 0 issues。
 - `go test ./... -count=1` 全绿（新增 habit-mobile 后全仓再跑）。
-- `go build -o .mygopreview/habit-mobile.exe ./habit-mobile` 成功（约 20.8 MB）；
-  `GOOS=js GOARCH=wasm go build ./habit-mobile` 成功（约 20.9 MB）——仅构建冒烟，未在浏览器做交互测试。
+- `go build -o .mygopreview/habit-mobile.exe ./habit-mobile` 成功（约 20.9 MB）；
+  `GOOS=js GOARCH=wasm go build ./habit-mobile` 成功（约 21.0 MB）——仅构建冒烟，未在浏览器做交互测试。
 - 真实窗口启动冒烟：运行构建出的 `habit-mobile.exe` 5 秒进程保持存活，日志输出
   「小步打卡（habit-mobile）dev」，并在 `%AppData%\小步打卡\xiaobu-habits.json` 写出约 53 KB
   的演示状态文件；随后结束进程。窗口内逐操作由 `ui.Tester` 测试覆盖（未做真实鼠标逐步录屏）。
@@ -224,11 +237,12 @@ type AppData struct { Version int; Dark bool; Checkins []Checkin; Reminders []Re
    如后续要做真机后台提醒，需要各平台原生调度能力与权限流程（超出本轮 ant-mobile 验证范围）。
 2. **真机 / 模拟器未跑**：本轮在 Windows 上用 `ui.Tester` 390×844 + 360×740 渲染与操作验证；
    Android / iOS 真机、WASM 交互未逐控件人工测试（需工具链 / 设备）。
-3. **自建主题**尚未开放（6 个内置主题已满足「内置多个主题」）；无多主题叠加曲线、无导入导出。
+3. **自定义主题边界**：创建后不可原地改名 / 改图标 / 改颜色（可删除后重建）；名称、说明、单位与目标
+   是文本 / 数值输入，没有自定义公式；最多 12 个；无多主题叠加曲线、无导入导出。
 4. **记录编辑不换主题、不可未来**：编辑时主题固定；时间不可晚于当前、日期不可选未来；
    如需给另一主题补记，在日历选中日期后走「＋ 补记」。
 5. 后续可打磨：趋势图点按 / 键盘读数（MyGo chart selection 已提供 base）、打卡时长快捷预设、
-   主题排序 / 自定义、应用图标启动图与发布打包。
+   自定义主题排序 / 编辑、应用图标启动图与发布打包。
 
 ## 9. 关键文件
 
@@ -299,3 +313,77 @@ Round 1 交付后，把三条已登记的体验边界收掉，并验证更多控
 - `gofmt`、`go vet ./...`、`go run ./internal/check`、`mygo vet .`（0 issue）、
   `golangci-lint run`（0 issues）通过；native / WASM 重新构建通过。
 - `HABIT_MOBILE_SHOTS` 重新输出 17 张截图，重点 11 张刷新到 `habit-mobile/screenshots/`。
+
+## 11. Round 3：自定义主题（2026-12-20）
+
+把「内置多个主题」再往前推一步：除了六个内置主题，用户可以自己建主题（如练字、背单词、早睡），
+让主题的数量、图标、颜色、指标单位和目标真正「自由发挥」，同时验证 `Selector`、`Input`、
+`Stepper`、`Popup`、`Dialog` 与动态预览的组合交互。
+
+### 11.1 模型
+
+- `AppData.CustomThemes []Theme` 持久化自定义主题；`Themes()` = 内置 + 自定义；`Theme(id)` 统一查找。
+  验证 / 统计 / 提醒 / 通知 / 序列全部改走 `d.Theme`，所以自定义主题与内置主题能力完全一致：
+  `AddCheckin` / `UpdateCheckin` 可记录，`TodayThemes` / `TodaySummary` / `BuildSeries` 纳入统计，
+  `AddReminder` / `DueReminders` / `ReminderNotification` 可设提醒并发系统 / 应用内通知，
+  日历、趋势、ActionSheet 自动出现。
+- `validateCustomTheme` 规则：ID 非空且唯一（内置 ID 保留）；名称 trim 后 1–8 字、全局不重名；
+  说明 ≤24 字（留空默认「每天进步一点点」）；单位 1–4 字；目标 1–9999；图标 ∈ 12 项、颜色 ∈ 8 项；
+  最多 12 个自定义主题。`AddCustomTheme` 做校验与 trim；`LoadState` 先规范化自定义主题，再过滤
+  引用它们的坏记录 / 坏提醒（保存文件里夹带坏主题不会让界面脏）。`NewEmptyState` 现初始化
+  `LastFired` 空表，便于测试与序列化。
+- 主题删除：`DeleteTheme(id)` 仅限自定义主题，级联移除 `CustomThemes` 项、该主题全部打卡、
+  提醒以及对应 `LastFired` 键；内置主题返回 false。`askDeleteTheme` 在确认框里说明将删除
+  N 条记录 / M 条提醒；确认后若趋势当前正选中该主题，回退到第一个主题；若选的是其它主题则保持指向。
+- 「恢复演示数据」会一并清空自定义主题（确认正文已更新为「打卡记录、自定义主题与提醒设置」）。
+
+### 11.2 主题编辑器与界面
+
+- 主题页标题下新增一行「内置 6 个主题 · 自定义 N / 12 个」+ `＋ 新建主题`；`themesPage` 遍历
+  `Themes()`，自定义主题卡名称旁带「自定义」胶囊，卡片底部多一个「删除主题」危险文字按钮
+  （确认框说明级联数量）；其余进度 / 提醒 / 添加提醒 / 开关逻辑完全复用。
+- 新增第三个底部面板 `themeSheet`（`Popup` bottom）：头部 `themeBadge` 按 `thIcon` / `thColor`
+  实时重建预览；字段：主题名称 Input（≤8）、说明 Input（≤24）、指标单位 Input（≤4）与每日目标
+  Stepper 并排（1–9999）、图标 `Selector` 12 项（4 列 × 3 行：学习 / 热量 / 运动 / 阅读 / 喝水 /
+  冥想 / 星星 / 心愿 / 目标 / 记录 / 礼物 / 音乐）、颜色圆点 8 个（蓝 / 橙 / 红 / 绿 / 青 / 紫 /
+  金 / 粉，ButtonBase + Label「主题颜色：粉色」+ `AccessSelected`，选中显示白勾 + 深色外环）、
+  错误条、取消 / 创建主题。错误条用动态 Text 跟随 `thErr`。
+- 输入 aria 名与可见字段标签区分：`输入主题名称` / `输入主题说明` / `输入指标单位` /
+  `自定义主题每日目标`——避免读屏与测试里可见标签（非聚焦文本）抢同名焦点；`Focus` 用唯一朗读名。
+- `View` / root 增加 `themeSheet`；`OpenNewTheme` 重置全部表单与错误；`SaveNewTheme` 读取信号值，
+  trim 后构造 `theme-N` ID 调 `AddCustomTheme`，成功落盘 + Toast「主题已创建」；失败留在面板
+  显示错误（空名 / 重名 / 太长 / 目标越界等）。
+- 修复 / 打磨：
+  1. 图标 `Selector` 6 列时 12 项仍显示「…」→ 改 4 列 3 行，完整显示中文标签；面板在 844 与
+     740 高度都能容纳（`sheet-theme.png` / `compact-theme.png` 目检）。
+  2. 表单可见标签「主题名称」与 Input 的 aria 名相同导致 `Focus` 命中不可聚焦的标签文本 →
+     aria 改为「输入主题名称 / 输入主题说明 / 输入指标单位 / 自定义主题每日目标」。
+  3. 副标题在 360 宽下被单行裁切 → 缩短为「选个喜欢的图标和颜色，实时预览」。
+  4. 自定义主题新增后趋势 Tabs 为 7 项，第 7 项在横向滚动末端；测试用 `Tester.Scroll` 横向滚到
+     可见后再点击，验证真实用户可滑动页签到达。
+
+### 11.3 测试
+
+- `TestCustomThemeLifecycle`：创建 / trim / 查找 / 今日汇总 / 趋势 / 下次通知 / 14 种非法输入逐一
+  拦截（空名、超长名 / 说明 / 单位、重名内置、重名自定义、空单位、目标 0 / 10000、坏图标 /
+  坏颜色、空 ID、重复 ID、保留内置 ID）/ 内置不可删 / 级联删除仅清自定义、保留内置数据与 LastFired。
+- `TestCustomThemeLimit`：12 个上限与第 13 个提示「最多创建 12 个自定义主题」。
+- `TestCustomThemePersistenceAndNormalization`：自定义主题 + 记录 + 提醒往返；加载后可继续打卡；
+  坏颜色 / 重复 ID 自定义主题被过滤，引用它的记录与提醒同步清理。
+- `TestHabitCustomThemeFlow`（真实 Tester）：空名校验 → 输入名称 / 说明 / 单位 → 目标 Stepper
+  键盘 Down×2 / Up×2 → 点「星星」→ 点「主题颜色：粉色」→ 创建 → 主题页显示「自定义」与计数 →
+  为它添加每天 21:00 提醒并显示「下次：今天 21:00」→ 今日打卡默认 20 / 达标 → 日历日期格
+  「已打卡：练字，共 1 条」→ 趋势横向滚到「练字」并出现描述「累计 20 页，打卡 1 次」→
+  删除取消保留 → 确认后级联清空、计数归零、趋势回退到学习。
+- `TestHabitCustomThemeValidationUI`：重名「学习」拦截 + 保留面板 → 取消 → 重新打开表单 /
+  错误完全重置。
+
+### 11.4 验证与边界
+
+- `go test ./habit-mobile -count=1`：**25 个测试全过**（模型 13 + UI 12）；全仓 `go test ./... -count=1`
+  全绿。`gofmt`、`go vet ./...`、`go run ./internal/check`、`mygo vet .`、`golangci-lint run`
+  （0 issues）通过；native / WASM 重新构建通过。
+- `HABIT_MOBILE_SHOTS` 输出 19 张截图（新增 `sheet-theme.png`、`compact-theme.png`）；重点 12 张
+  刷新 / 新增到 `habit-mobile/screenshots/`；`themes.png` 确认新计数行与「＋ 新建主题」排版正常。
+- 边界：自定义主题创建后不能编辑（删除重建）；没有自定义公式 / 多主题叠加 / 导入导出；上限 12 个；
+  恢复演示数据会清掉自定义主题；提醒仍是前台运行期触发；真机 / 模拟器人工测试仍未执行。

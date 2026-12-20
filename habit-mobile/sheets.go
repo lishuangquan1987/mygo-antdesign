@@ -23,6 +23,16 @@ func fieldLabel(tok *antmobile.MobileToken, text string) ui.Element {
 	return ui.Text(text).Style(s.FontSize(12), s.FontWeight(600), s.TextColor(tok.TextSecondary))
 }
 
+// fieldBlock 是「标签 + 控件」的表单块。
+func fieldBlock(tok *antmobile.MobileToken, label string, control func()) ui.Element {
+	col := ui.Column().Style(s.Width(s.Fill), s.Gap(6))
+	col.Children(func() {
+		fieldLabel(tok, label)
+		control()
+	})
+	return col
+}
+
 // checkinDateText 面板里显示的打卡日期文案（随 ciDate 信号动态更新）。
 func (a *HabitApp) checkinDateText() string {
 	date := dayStart(a.ciDate.Peek().In(a.loc))
@@ -36,7 +46,7 @@ func (a *HabitApp) checkinDateText() string {
 func (a *HabitApp) checkinSheet(tok *antmobile.MobileToken) {
 	dark := a.dark.Peek()
 	antmobile.Popup(a.ciOpen, func() {
-		th, ok := builtinTheme(a.ciThemeID)
+		th, ok := a.data.Theme(a.ciThemeID)
 		if !ok {
 			return
 		}
@@ -204,7 +214,7 @@ func (a *HabitApp) checkinSheet(tok *antmobile.MobileToken) {
 func (a *HabitApp) reminderSheet(tok *antmobile.MobileToken) {
 	dark := a.dark.Peek()
 	antmobile.Popup(a.remOpen, func() {
-		th, ok := builtinTheme(a.remThemeID)
+		th, ok := a.data.Theme(a.remThemeID)
 		if !ok {
 			return
 		}
@@ -330,6 +340,155 @@ func (a *HabitApp) reminderSheet(tok *antmobile.MobileToken) {
 				cancel := outlineButton("取消", "取消编辑提醒", tok, a.CloseReminder)
 				cancel.Style(s.Grow(1), s.Padding(11, 12))
 				save := filledButton("保存提醒", "保存提醒", tok, a.SaveReminder)
+				save.Style(s.Grow(1), s.Padding(11, 12))
+			})
+			antmobile.SafeArea(antmobile.SafeAreaBottom)
+		})
+	},
+		antmobile.PopupPositionOf(antmobile.PopupBottom),
+		antmobile.PopupCloseOnMaskClick(true),
+	)
+}
+
+// themeSheet 是「新建自定义主题」的底部面板：名称 / 说明 / 单位 / 目标 /
+// 图标 Selector / 颜色圆点；头部徽标实时预览所选图标与颜色。
+func (a *HabitApp) themeSheet(tok *antmobile.MobileToken) {
+	dark := a.dark.Peek()
+	antmobile.Popup(a.themeOpen, func() {
+		sheet := ui.Column().Style(
+			s.Width(s.Fill),
+			s.Padding(14, 16, 20, 16),
+			s.Gap(10),
+			s.Background(tok.Background),
+			s.Radius(20, 20, 0, 0),
+		)
+		sheet.Children(func() {
+			sheetHandle(tok)
+
+			head := ui.Row().Style(s.Width(s.Fill), s.Align(s.Center), s.Gap(10))
+			head.Children(func() {
+				ui.Dynamic(func() {
+					icon := themeIconChoices[clampInt(a.thIcon.Get(), 0, len(themeIconChoices)-1)]
+					color := themeColorChoices[clampInt(a.thColor.Get(), 0, len(themeColorChoices)-1)]
+					themeBadge(dark, Theme{IconKey: icon.Key, ColorKey: color.Key}, 44)
+				})
+				info := ui.Column().Style(s.Grow(1), s.Shrink(1), s.MinWidth(0), s.Gap(2))
+				info.Children(func() {
+					ui.Text("新建主题").Style(
+						s.FontSize(18), s.FontWeight(700), s.TextColor(tok.Text), s.LineHeight(1.3),
+					).Role(ui.RoleHeading)
+					ui.Text("选个喜欢的图标和颜色，实时预览").Style(
+						s.FontSize(12), s.TextColor(tok.TextSecondary), s.SingleLine(true),
+					)
+				})
+				iconButton(antmobile.IconCloseOutline, "关闭主题面板", tok.Weak, 20, a.CloseTheme)
+			})
+			hairline(tok)
+
+			fieldBlock(tok, "主题名称", func() {
+				antmobile.Input(a.thName,
+					antmobile.InputPlaceholder("例如：练字"),
+					antmobile.InputMaxLength(8),
+					antmobile.InputAllowClear(true),
+					antmobile.InputAriaLabel("输入主题名称"),
+				)
+			})
+			fieldBlock(tok, "一句话说明（可选）", func() {
+				antmobile.Input(a.thDesc,
+					antmobile.InputPlaceholder("例如：每天练字 20 分钟"),
+					antmobile.InputMaxLength(24),
+					antmobile.InputAllowClear(true),
+					antmobile.InputAriaLabel("输入主题说明"),
+				)
+			})
+
+			// 指标单位 + 每日目标并排。
+			unitTarget := ui.Row().Style(s.Width(s.Fill), s.Align(s.End), s.Gap(10))
+			unitTarget.Children(func() {
+				unitCol := ui.Column().Style(s.Grow(1), s.Shrink(1), s.MinWidth(0), s.Gap(6))
+				unitCol.Children(func() {
+					fieldLabel(tok, "指标单位")
+					antmobile.Input(a.thUnit,
+						antmobile.InputPlaceholder("分钟 / 页 / 杯"),
+						antmobile.InputMaxLength(4),
+						antmobile.InputAllowClear(true),
+						antmobile.InputAriaLabel("输入指标单位"),
+					)
+				})
+				targetCol := ui.Column().Style(s.Shrink(0), s.Gap(6))
+				targetCol.Children(func() {
+					fieldLabel(tok, "每日目标")
+					antmobile.Stepper(a.thTarget,
+						antmobile.StepperRange(1, 9999), antmobile.StepperStep(1),
+						antmobile.StepperAriaLabel("自定义主题每日目标"),
+						antmobile.StepperOnChange(func() { a.thErr.Set("") }),
+					)
+				})
+			})
+
+			fieldBlock(tok, "主题图标", func() {
+				labels := make([]string, len(themeIconChoices))
+				for i, c := range themeIconChoices {
+					labels[i] = c.Label
+				}
+				antmobile.Selector(a.thIcon, labels,
+					antmobile.SelectorColumns(4),
+					antmobile.SelectorOnChange(func(index int) { a.thErr.Set("") }),
+				)
+			})
+
+			fieldBlock(tok, "主题颜色", func() {
+				ui.Dynamic(func() {
+					selected := a.thColor.Get()
+					swatches := ui.Row().Style(s.Width(s.Fill), s.Gap(8), s.Align(s.Center))
+					swatches.Children(func() {
+						for i, col := range themeColorChoices {
+							idx := i
+							accent := accentColor(dark, col.Key)
+							attrs := []s.Attr{
+								s.Width(32), s.Height(32), s.Radius(16),
+								s.Background(accent),
+								s.BorderWidth(2),
+								s.BorderColor(tok.Background),
+								s.Align(s.Center), s.Justify(s.Center),
+								s.Shrink(0),
+							}
+							if selected == idx {
+								attrs = append(attrs,
+									s.BorderWidth(2), s.BorderColor(tok.Text),
+									s.Shadow(s.BoxShadow{Blur: 0, Spread: 1, Color: tok.Text}),
+								)
+							}
+							btn := ui.ButtonBase().Style(attrs...)
+							btn.Label("主题颜色：" + col.Label)
+							btn.AccessSelected(func() bool { return selected == idx })
+							btn.Children(func() {
+								if selected == idx {
+									antmobile.Icon(antmobile.IconCheckOutline, antmobile.IconColor(tok.TextLightSolid), antmobile.IconSizeDIP(16))
+								}
+							})
+							btn.OnClick(func() {
+								a.thColor.Set(idx)
+								a.thErr.Set("")
+							})
+						}
+					})
+				})
+			})
+
+			ui.Show(func() bool { return a.thErr.Get() != "" }, func() {
+				errBox := ui.Row().Style(s.Width(s.Fill), s.Padding(8, 10), s.Radius(8), s.Background(tok.Danger.Alpha(0.1)), s.Align(s.Center), s.Gap(6))
+				errBox.Children(func() {
+					antmobile.Icon(antmobile.IconExclamationCircleFill, antmobile.IconColor(tok.Danger), antmobile.IconSizeDIP(15))
+					ui.Text(func() string { return a.thErr.Get() }).Style(s.FontSize(12), s.TextColor(tok.Danger))
+				})
+			})
+
+			actions := ui.Row().Style(s.Width(s.Fill), s.Gap(10), s.Align(s.Stretch), s.MarginTop(2))
+			actions.Children(func() {
+				cancel := outlineButton("取消", "取消新建主题", tok, a.CloseTheme)
+				cancel.Style(s.Grow(1), s.Padding(11, 12))
+				save := filledButton("创建主题", "创建主题", tok, a.SaveNewTheme)
 				save.Style(s.Grow(1), s.Padding(11, 12))
 			})
 			antmobile.SafeArea(antmobile.SafeAreaBottom)

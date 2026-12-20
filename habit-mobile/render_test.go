@@ -141,6 +141,16 @@ func TestRenderHabitPages(t *testing.T) {
 		app.CloseReminder()
 		tt.Frame()
 		settleHabit(tt)
+
+		app.OpenNewTheme()
+		app.thIcon.Set(6)  // 星星
+		app.thColor.Set(7) // 粉色
+		tt.Frame()
+		settleHabit(tt)
+		writeShot(t, dir, "sheet-theme", tt)
+		app.CloseTheme()
+		tt.Frame()
+		settleHabit(tt)
 	})
 
 	// 到点提醒的应用内提示条。
@@ -187,5 +197,12 @@ func TestRenderHabitPages(t *testing.T) {
 		tt.Frame()
 		settleHabit(tt)
 		writeShot(t, dir, "compact-checkin", tt)
+		app.CloseCheckin()
+		tt.Frame()
+		settleHabit(tt)
+		app.OpenNewTheme()
+		tt.Frame()
+		settleHabit(tt)
+		writeShot(t, dir, "compact-theme", tt)
 	})
 }

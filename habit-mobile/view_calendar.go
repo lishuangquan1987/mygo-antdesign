@@ -128,7 +128,7 @@ func (a *HabitApp) calendarPage(tok *antmobile.MobileToken) {
 				}
 				row := ui.Row().Style(s.Width(s.Fill), s.Align(s.Center), s.Gap(6))
 				row.Children(func() {
-					th, _ := builtinTheme(ci.ThemeID)
+					th, _ := a.data.Theme(ci.ThemeID)
 					accent := themeAccent(dark, th)
 					themeBadge(dark, th, 34)
 					info := ui.Column().Style(s.Grow(1), s.Shrink(1), s.MinWidth(0), s.Gap(1))
@@ -202,7 +202,7 @@ func (a *HabitApp) calendarCell(tok *antmobile.MobileToken, dark bool, day, mont
 	seen := map[string]bool{}
 	names := make([]string, 0, 3)
 	shownThemes := make([]Theme, 0, 3)
-	for _, th := range BuiltinThemes() {
+	for _, th := range a.data.Themes() {
 		for _, c := range records {
 			if c.ThemeID == th.ID && !seen[th.ID] {
 				seen[th.ID] = true
@@ -337,7 +337,7 @@ func (a *HabitApp) askPickThemeForDate(day time.Time) {
 func (a *HabitApp) pickThemeSheet() {
 	ui.Dynamic(func() {
 		date := a.pickDate.Get()
-		themes := BuiltinThemes()
+		themes := a.data.Themes()
 		actions := make([]antmobile.ActionSheetAction, 0, len(themes))
 		for _, th := range themes {
 			theme := th

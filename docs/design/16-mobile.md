@@ -1346,10 +1346,9 @@ IndexBar 只有指针手势；PickerView 滚轮虽有 slider 角色与 Up/Down�
 - 门禁：`gofmt`、`go vet ./...`、`go run ./internal/check`、`mygo vet .` 通过；
   `golangci-lint run` 0 issues；`go test ./... -count=1` 全绿；`apidiff` 仅报告兼容新增。
 - 遗留（下一轮）：离线图片已由 §12.12 的内联 SVG 解决；WASM 构建通过（见 §12.12），
-  iOS / Android 真机与模拟器逐控件人工测试仍需对应工具链；Cascader / CascadePickerView 的
-  列级朗读名（当前滚轮可读当前值，但列名按各层数据而非「省 / 市 / 区」显式命名，后续可给
-  CascaderOptionData / CascadeOption 增加列标签）；其余细节（如 PickerView 的 loading 态、
-  Stepper 的长按连续步进）按需再评估。
+  iOS / Android 真机与模拟器逐控件人工测试仍需对应工具链；Cascader 家族的列级朗读名已由
+  §12.13 的 `CascadeAriaLabels` / `CascadePickerViewWith` 补齐；其余细节（如 PickerView 的
+  loading 态、Stepper 的长按连续步进）按需再评估。
 
 ### 12.12 离线内联 SVG 图片与 WASM 构建冒烟（2026-12-20 续 4）
 
@@ -1399,6 +1398,45 @@ IndexBar 只有指针手势；PickerView 滚轮虽有 slider 角色与 Up/Down�
 - `gofmt`、`go vet ./...`、`go run ./internal/check`、`mygo vet .` 通过；
   `golangci-lint run` 0 issues；`go test ./... -count=1` 全绿；`apidiff` 仍仅报告既有
   Compatible additions（本轮无新导出）。
-- 遗留：Cascader / CascadePickerView 的列级显式朗读名（可给 `CascaderOptionData` /
-  `CascadeOption` 加列标签）；PickerView 的 loading 态；Stepper 长按连续步进；Android / iOS
-  真机与模拟器逐控件人工测试（需对应工具链 / 设备）；桌面截图基线未受影响。
+- 遗留：Cascader 列级显式朗读名已在 §12.13 补齐；PickerView 的 loading 态；Stepper 长按
+  连续步进；Android / iOS 真机与模拟器逐控件人工测试（需对应工具链 / 设备）；桌面截图
+  基线未受影响。
+
+### 12.13 Cascader 家族列级朗读名与页签语义（2026-12-20 续 5）
+
+§12.11 / §12.12 遗留的最后一项读屏细节：轮盘型级联（`CascadePickerView` / `CascadePicker` /
+`Cascader` 的 Picker 变体）各列滚轮虽能读出当前值与范围，但没有「省份 / 城市 / 区县」列名；
+`CascaderView` 的页签和列表项也只是普通按钮，没有 tab / selected 语义。本轮补齐。
+
+#### 12.13.1 新增 API（均兼容新增）
+
+- `CascadeAriaLabels([]string)`：按层级给级联各列设置朗读名（如
+  `{"省份", "城市", "区县"}`，长度不足的列保持无名）；可用在 `CascadePicker`、
+  `CascadePickerViewWith`、`Cascader` / `CascaderViewWith`。
+- `CascadePickerViewWith(selected, data, opts ...CascadeOption)`：带选项的内嵌级联滚轮；
+  原 `CascadePickerView(selected, data)` 签名保持不变（内部委托 With），避免破坏 API 基线。
+- 滚轮列通过 §12.11 的 `pickerWheelFillLabeled` 传入列名，与当前值 / Range 组合；
+  `CascadePicker` 弹层与 `CascadePickerViewWith` 均已透传 `CascadeAriaLabels`。
+- `CascaderViewWith` 的页签头：
+  - 行 `RoleTabList`；每个页签 `RoleTab` + `AccessSelected`；
+  - 朗读名为「列名 + 空格 + 当前值」：如 `省份 浙江`、`城市 请选择`（未选层用
+    `CascaderPlaceholder` 占位），未提供 `CascadeAriaLabels` 时回退只用当前值；
+  - 列表项 `ButtonBase` 增加 `Label(选项文字)`、`AccessSelected(当前选中)`，禁用项暴露
+    `AccessDisabled`，保留既有点击选择 / 再点取消 / 自动跳到下一层行为。
+- 新增组件测试：`TestCascadeAriaLabels`（三列名 + 值；城市列下移联动区县值与选项）、
+  `TestCascadePickerPopupAriaLabels`（弹层内两列名）、`TestCascaderViewA11yTabs`
+  （页签朗读名 / 选中态、杭州列表项 label / selected、点击页签切回）。
+
+#### 12.13.2 示例与验证
+
+- `M-CascadePickerView` 官方示例改用 `CascadePickerViewWith(..., CascadeAriaLabels(
+  {"省份","城市","区县"}))`；`M-Picker` 的内嵌滚轮示例补 `PickerAriaLabel("日期")` 与
+  级联 `省份 / 城市` 列名；`CascadeDemo` 的 `CascadePicker` 弹层传三列名。
+- 既有级联测试（深度、路径、确认 / 取消关闭、页签头在列表上方、独立 CascaderView）全部
+  保持通过；示例交互测试（点击选项、切换省份联动、弹层确定 / 取消）保持通过。
+- `gofmt`、`go vet ./...`、`go run ./internal/check`、`mygo vet .`、`golangci-lint run`
+  （0 issues）、`go test ./... -count=1` 全绿；`apidiff` 新增 `CascadeAriaLabels`、
+  `CascadePickerViewWith` 均为 Compatible additions。
+- 遗留：PickerView loading 态（需先核对上游 v5.43 的 loading 表现与禁用范围）、Stepper
+  长按连续步进（非上游默认行为，按需评估是否作为本地扩展）；Android / iOS 真机 / 模拟器
+  人工逐控件测试仍需对应工具链与设备；桌面截图基线未受影响。

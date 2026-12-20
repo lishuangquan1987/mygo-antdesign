@@ -460,6 +460,114 @@ func TestDatePickerViewA11yLabels(t *testing.T) {
 	}
 }
 
+// CascadePickerViewWith + CascadeAriaLabels：省 / 市 / 区三列滚轮各有朗读名
+// 与当前值，切换城市列后子列选项与读屏值联动。
+func TestCascadeAriaLabels(t *testing.T) {
+	top := ui.NewSignal(0)
+	data := []CascaderOptionData{
+		{Label: "浙江", Children: []CascaderOptionData{
+			{Label: "杭州", Children: []CascaderOptionData{{Label: "西湖"}}},
+			{Label: "宁波", Children: []CascaderOptionData{{Label: "海曙"}}},
+		}},
+	}
+	view := func() {
+		CascadePickerViewWith(top, data, CascadeAriaLabels([]string{"省份", "城市", "区县"}))
+	}
+	tt := ui.NewTester(view, 360, 260)
+	tt.Frame()
+	for _, want := range []struct{ label, value string }{
+		{"省份", "浙江"}, {"城市", "杭州"}, {"区县", "西湖"},
+	} {
+		info, ok := tt.AccessByRole(ui.RoleSlider, want.label)
+		if !ok {
+			t.Errorf("缺少带朗读名的滚轮列 %q：%+v", want.label, tt.AccessAll())
+			continue
+		}
+		if info.Value != want.value {
+			t.Errorf("%s 列当前值 = %q，期望 %q", want.label, info.Value, want.value)
+		}
+	}
+	if err := tt.Focus("城市"); err != nil {
+		t.Fatalf("聚焦城市列失败: %v", err)
+	}
+	tt.Key(0, ui.KeyDown)
+	tt.Frame()
+	tt.Frame()
+	if info, ok := tt.AccessByRole(ui.RoleSlider, "城市"); !ok || info.Value != "宁波" {
+		t.Errorf("城市列下移后应为宁波：ok=%v info=%+v", ok, info)
+	}
+	if info, ok := tt.AccessByRole(ui.RoleSlider, "区县"); !ok || info.Value != "海曙" {
+		t.Errorf("城市切换后区县列应联动为海曙：ok=%v info=%+v", ok, info)
+	}
+}
+
+// CascadePicker 弹层内的滚轮列同样透传 CascadeAriaLabels。
+func TestCascadePickerPopupAriaLabels(t *testing.T) {
+	open := ui.NewSignal(true)
+	top := ui.NewSignal(0)
+	data := []CascaderOptionData{
+		{Label: "浙江", Children: []CascaderOptionData{{Label: "杭州"}}},
+	}
+	view := func() {
+		CascadePicker(open, top, data,
+			CascadeTitle("选择地区"),
+			CascadeAriaLabels([]string{"省份", "城市"}),
+		)
+	}
+	tt := ui.NewTester(view, 390, 400)
+	tt.Frame()
+	for _, want := range []struct{ label, value string }{{"省份", "浙江"}, {"城市", "杭州"}} {
+		info, ok := tt.AccessByRole(ui.RoleSlider, want.label)
+		if !ok {
+			t.Errorf("弹层内缺少滚轮列 %q", want.label)
+			continue
+		}
+		if info.Value != want.value {
+			t.Errorf("弹层 %s 列 = %q，期望 %q", want.label, info.Value, want.value)
+		}
+	}
+}
+
+// CascaderViewWith：页签头暴露 tablist / tab / selected 语义，列级朗读名
+// 与当前值组合为「省份 浙江」；列表项带朗读名与选中态，点击后同步。
+func TestCascaderViewA11yTabs(t *testing.T) {
+	top := ui.NewSignal(0)
+	data := []CascaderOptionData{
+		{Label: "浙江", Children: []CascaderOptionData{{Label: "杭州"}, {Label: "宁波"}}},
+		{Label: "江苏", Children: []CascaderOptionData{{Label: "南京"}}},
+	}
+	view := func() {
+		CascaderViewWith(top, data, CascadeAriaLabels([]string{"省份", "城市"}))
+	}
+	tt := ui.NewTester(view, 390, 260)
+	tt.Frame()
+	if info, ok := tt.AccessByRole(ui.RoleTab, "省份 浙江"); !ok || !info.Focusable {
+		t.Fatalf("省份页签应带朗读名「省份 浙江」：ok=%v info=%+v", ok, info)
+	}
+	if info, ok := tt.AccessByRole(ui.RoleTab, "城市 请选择"); !ok {
+		t.Fatalf("未选子层页签应带朗读名「城市 请选择」：ok=%v info=%+v", ok, info)
+	} else if !info.Selected {
+		t.Errorf("初始应激活未选的城市层页签：info=%+v", info)
+	}
+	if info, ok := tt.AccessByRole(ui.RoleButton, "杭州"); !ok || !info.Focusable {
+		t.Fatalf("列表项「杭州」应为可聚焦 button：ok=%v info=%+v", ok, info)
+	}
+	if err := tt.Click("杭州"); err != nil {
+		t.Fatalf("点击杭州失败: %v", err)
+	}
+	tt.Frame()
+	if info, ok := tt.AccessByRole(ui.RoleButton, "杭州"); !ok || !info.Selected {
+		t.Errorf("选中杭州后应暴露 Selected：ok=%v info=%+v", ok, info)
+	}
+	if err := tt.Click("省份 浙江"); err != nil {
+		t.Fatalf("点击省份页签失败: %v", err)
+	}
+	tt.Frame()
+	if info, ok := tt.AccessByRole(ui.RoleTab, "省份 浙江"); !ok || !info.Selected {
+		t.Errorf("点击后省份页签应 Selected：ok=%v info=%+v", ok, info)
+	}
+}
+
 // Calendar：日期格是带完整 ISO 日期朗读名的 button + selected 语义；方向键
 // 移动焦点（不立即改值）、Enter/Space 选择；跨月移动自动翻月并聚焦目标格；
 // min/max 边界不可越过。

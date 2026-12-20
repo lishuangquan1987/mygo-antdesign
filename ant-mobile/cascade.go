@@ -29,11 +29,12 @@ type CascaderOptionData struct {
 type CascadeOption func(*cascadeConfig)
 
 type cascadeConfig struct {
-	onSelect func(path []string)
-	onChange func(path []string)
-	onCancel func()
-	onClose  func()
-	title    string
+	onSelect   func(path []string)
+	onChange   func(path []string)
+	onCancel   func()
+	onClose    func()
+	title      string
+	ariaLabels []string
 }
 
 // CascadeOnSelect 确定回调（参数为各层 label 路径）。
@@ -54,6 +55,12 @@ func CascadeOnClose(fn func()) CascadeOption { return func(c *cascadeConfig) { c
 
 // CascadeTitle 弹层标题。
 func CascadeTitle(text string) CascadeOption { return func(c *cascadeConfig) { c.title = text } }
+
+// CascadeAriaLabels 各列滚轮的无障碍朗读名（按层级顺序，如 {"省份","城市","区县"}；
+// 长度不足的列保持无名）。用于 CascadePicker / CascadePickerViewWith 的滚轮列。
+func CascadeAriaLabels(labels []string) CascadeOption {
+	return func(c *cascadeConfig) { c.ariaLabels = labels }
+}
 
 // cascadeDepth 返回数据树的最大层数（至少 1 层）。
 func cascadeDepth(data []CascaderOptionData) int {
@@ -119,7 +126,7 @@ func cascadeSignals(selected *ui.Signal[int], data []CascaderOptionData) []*ui.S
 
 // cascadeColumns 渲染多列联动滚轮（每层一列，随上层所选重建）。
 // fill=true 时填满父容器高度（弹层 body）；否则固定 240（CascadePickerView）。
-func cascadeColumns(data []CascaderOptionData, sigs []*ui.Signal[int], fill bool) ui.Element {
+func cascadeColumns(data []CascaderOptionData, sigs []*ui.Signal[int], fill bool, ariaLabels []string) ui.Element {
 	row := ui.Row().Style(s.AlignSelf(s.Stretch))
 	if fill {
 		row.Style(s.Grow(1), s.Shrink(1), s.Height(s.Fill))
@@ -129,6 +136,10 @@ func cascadeColumns(data []CascaderOptionData, sigs []*ui.Signal[int], fill bool
 	row.Children(func() {
 		for level := range sigs {
 			lvl := level
+			label := ""
+			if lvl < len(ariaLabels) {
+				label = ariaLabels[lvl]
+			}
 			cell := ui.Box().Style(s.Grow(1), s.Shrink(1), s.Height(s.Fill), s.Overflow(s.Clip))
 			cell.Children(func() {
 				ui.Dynamic(func() {
@@ -140,7 +151,7 @@ func cascadeColumns(data []CascaderOptionData, sigs []*ui.Signal[int], fill bool
 					if len(labels) == 0 {
 						labels = []string{""}
 					}
-					pickerWheelFill(sigs[lvl], labels)
+					pickerWheelFillLabeled(sigs[lvl], labels, label)
 				})
 			})
 		}
@@ -154,10 +165,22 @@ func cascadeColumns(data []CascaderOptionData, sigs []*ui.Signal[int], fill bool
 //	val := ui.NewSignal(0)
 //	antmobile.CascadePickerView(val, data)
 func CascadePickerView(selected *ui.Signal[int], data []CascaderOptionData) ui.Element {
+	return CascadePickerViewWith(selected, data)
+}
+
+// CascadePickerViewWith 带选项的 CascadePickerView：可用 CascadeAriaLabels
+// 给各列滚轮设置朗读名（对齐轮盘型级联的读屏语义）。
+func CascadePickerViewWith(selected *ui.Signal[int], data []CascaderOptionData, opts ...CascadeOption) ui.Element {
 	if selected == nil {
 		panic("antmobile.CascadePickerView: selected signal must not be nil")
 	}
-	return cascadeColumns(data, cascadeSignals(selected, data), false)
+	cfg := cascadeConfig{}
+	for _, o := range opts {
+		if o != nil {
+			o(&cfg)
+		}
+	}
+	return cascadeColumns(data, cascadeSignals(selected, data), false, cfg.ariaLabels)
 }
 
 // ---------------- CascaderView（antd-mobile：Tabs + CheckList） ----------------
@@ -276,7 +299,7 @@ func cascaderViewWith(st *cascadeState, cfg *cascadeConfig, height float32) ui.E
 			s.BorderColor(tok.Border),
 			s.Align(s.Center),
 			s.Overflow(s.Clip),
-		)
+		).Role(ui.RoleTabList)
 		header.Children(func() {
 			ui.Dynamic(func() {
 				levels := st.levels()
@@ -292,6 +315,15 @@ func cascaderViewWith(st *cascadeState, cfg *cascadeConfig, height float32) ui.E
 						s.Shrink(0),
 						s.Background(s.Transparent),
 					)
+					// 列级朗读名（CascadeAriaLabels 提供）与可见的当前选项值组合，
+					// 读屏可分辨「省份 浙江」「城市 待选」；同时暴露 tab 语义。
+					accName := title
+					if depth < len(cfg.ariaLabels) && cfg.ariaLabels[depth] != "" {
+						accName = cfg.ariaLabels[depth] + " " + title
+					}
+					btn.Role(ui.RoleTab).Label(accName).AccessSelected(func() bool {
+						return activeTab.Get() == depth
+					})
 					btn.Children(func() {
 						inner := ui.Column().Style(
 							s.Padding(dip8, 0, dip10, 0),
@@ -353,6 +385,10 @@ func cascaderViewWith(st *cascadeState, cfg *cascadeConfig, height float32) ui.E
 							s.Background(tok.Background),
 							s.Align(s.Center),
 						)
+						item.Label(opt.Label).AccessSelected(activeItem)
+						if opt.Disabled {
+							item.AccessDisabled(true)
+						}
 						if !opt.Disabled {
 							item.Style(s.Pressed(s.Background(tok.Border)))
 						}
@@ -479,7 +515,7 @@ func cascadePopup(open *ui.Signal[bool], data []CascaderOptionData, sigs []*ui.S
 				cfg.onClose()
 			}
 		}, tok)
-		cascadeColumns(data, sigs, true)
+		cascadeColumns(data, sigs, true, cfg.ariaLabels)
 	})
 	return col
 }

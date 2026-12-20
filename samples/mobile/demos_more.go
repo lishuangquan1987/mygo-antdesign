@@ -520,7 +520,7 @@ func CheckSelector() {
 func PickerViewDemo() {
 	top := ui.NewSignal(0)
 	ui.Column().Style(s.Gap(16)).Children(func() {
-		antmobile.PickerView(ui.NewSignal(0), []string{"周一", "周二", "周三"})
+		antmobile.PickerView(ui.NewSignal(0), []string{"周一", "周二", "周三"}, antmobile.PickerAriaLabel("日期"))
 		antmobile.CascadePickerView(top, []antmobile.CascaderOptionData{
 			{Label: "浙江", Children: []antmobile.CascaderOptionData{{Label: "杭州"}, {Label: "宁波"}}},
 			{Label: "江苏", Children: []antmobile.CascaderOptionData{{Label: "南京"}}},
@@ -569,7 +569,8 @@ func CascadeDemo() {
 				antmobile.PickerOnClose(func() { pickerOpen.Set(false) }),
 			)
 		}, antmobile.PopupPositionOf(antmobile.PopupBottom))
-		antmobile.CascadePicker(open, top, cascadeData(), antmobile.CascadeTitle("选择地区"))
+		antmobile.CascadePicker(open, top, cascadeData(), antmobile.CascadeTitle("选择地区"),
+			antmobile.CascadeAriaLabels([]string{"省份", "城市", "区县"}))
 		antmobile.CascaderView(cascaderTop, cascadeData())
 	})
 }

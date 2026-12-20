@@ -613,7 +613,7 @@ func CascadePickerViewOfficial() {
 		ui.Text(func() string {
 			return "当前省份：" + data[top.Get()].Label
 		}).Style(s.FontSize(14), s.FontWeight(600), s.TextColor(s.Palette.Text))
-		antmobile.CascadePickerView(top, data)
+		antmobile.CascadePickerViewWith(top, data, antmobile.CascadeAriaLabels([]string{"省份", "城市", "区县"}))
 		ui.Text("先点省份切换城市列，再点城市切换区县列。").Style(s.FontSize(12), s.TextColor(s.Palette.TextMuted))
 	})
 }

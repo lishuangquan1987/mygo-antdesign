@@ -17,12 +17,8 @@ const (
 	pickerWheelPadDIP    = float32(6)
 )
 
-// pickerWheelFill 填满父容器的滚轮列（Picker / Cascader 的 body）。
-func pickerWheelFill(value *ui.Signal[int], items []string) ui.Element {
-	return pickerWheelWith(value, items, s.Height(s.Fill), "")
-}
-
-// pickerWheelFillLabeled 同 pickerWheelFill，并给滚轮设置无障碍朗读名。
+// pickerWheelFillLabeled 填满父容器的滚轮列（Picker / Cascader 的 body），
+// label 非空时同时作为滚轮的无障碍朗读名。
 func pickerWheelFillLabeled(value *ui.Signal[int], items []string, label string) ui.Element {
 	return pickerWheelWith(value, items, s.Height(s.Fill), label)
 }

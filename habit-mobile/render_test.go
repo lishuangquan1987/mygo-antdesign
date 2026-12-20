@@ -151,6 +151,61 @@ func TestRenderHabitPages(t *testing.T) {
 		app.CloseTheme()
 		tt.Frame()
 		settleHabit(tt)
+
+		// 自定义主题编辑面板（带入原值、标题与按钮切换）。
+		if err := app.data.AddCustomTheme(Theme{ID: "theme-shot", Name: "练字", Desc: "每天练字 20 分钟", IconKey: "heart", ColorKey: "cyan", Unit: "页", Target: 20}); err != nil {
+			t.Fatal(err)
+		}
+		app.bumpData()
+		app.OpenEditTheme(app.data.CustomThemes[0])
+		tt.Frame()
+		settleHabit(tt)
+		writeShot(t, dir, "sheet-theme-edit", tt)
+		app.CloseTheme()
+		tt.Frame()
+		settleHabit(tt)
+	})
+
+	// 交互状态：自定义主题卡（编辑 / 上移 / 下移 / 删除）与曲线选中读数。
+	t.Run("interactions", func(t *testing.T) {
+		d := DemoState(shotNow())
+		if err := d.AddCustomTheme(Theme{ID: "theme-shot", Name: "练字", Desc: "每天练字 20 分钟", IconKey: "heart", ColorKey: "cyan", Unit: "页", Target: 20}); err != nil {
+			t.Fatal(err)
+		}
+		if err := d.AddCheckin(Checkin{ID: "custom-shot", ThemeID: "theme-shot", At: shotNow(), Value: 6}); err != nil {
+			t.Fatal(err)
+		}
+		if err := d.AddReminder(Reminder{ID: "r-shot", ThemeID: "theme-shot", Kind: ReminderDaily, Hour: 21, Minute: 0, Enabled: true}); err != nil {
+			t.Fatal(err)
+		}
+		_, tt, _ := newHabitTestApp(t, false, &d)
+		if err := tt.Click("主题"); err != nil {
+			t.Fatal(err)
+		}
+		tt.Frame()
+		tt.Frame()
+		scrollHabitTo(t, tt, "编辑主题：练字")
+		tt.Frame()
+		writeShot(t, dir, "themes-custom", tt)
+
+		app2, tt2, _ := newHabitTestApp(t, false, nil)
+		if err := tt2.Click("趋势"); err != nil {
+			t.Fatal(err)
+		}
+		tt2.Frame()
+		tt2.Frame()
+		if info, ok := tt2.AccessByRole(ui.RoleImage, "学习趋势图"); !ok {
+			t.Fatal("找不到学习趋势图")
+		} else {
+			fx := float32(0.055) + float32(0.9) // 最后一个点：今天
+			tt2.ClickAt(ui.Point{X: info.Bounds.X + info.Bounds.W*fx, Y: info.Bounds.Y + info.Bounds.H/2})
+		}
+		tt2.Frame()
+		tt2.Frame()
+		if app2.chartSel.Peek() < 0 {
+			t.Fatalf("渲染选点时未选中数据点: %d", app2.chartSel.Peek())
+		}
+		writeShot(t, dir, "trend-selected", tt2)
 	})
 
 	// 到点提醒的应用内提示条。

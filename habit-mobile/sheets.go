@@ -372,14 +372,20 @@ func (a *HabitApp) themeSheet(tok *antmobile.MobileToken) {
 					color := themeColorChoices[clampInt(a.thColor.Get(), 0, len(themeColorChoices)-1)]
 					themeBadge(dark, Theme{IconKey: icon.Key, ColorKey: color.Key}, 44)
 				})
-				info := ui.Column().Style(s.Grow(1), s.Shrink(1), s.MinWidth(0), s.Gap(2))
-				info.Children(func() {
-					ui.Text("新建主题").Style(
-						s.FontSize(18), s.FontWeight(700), s.TextColor(tok.Text), s.LineHeight(1.3),
-					).Role(ui.RoleHeading)
-					ui.Text("选个喜欢的图标和颜色，实时预览").Style(
-						s.FontSize(12), s.TextColor(tok.TextSecondary), s.SingleLine(true),
-					)
+				ui.Dynamic(func() {
+					title, subtitle := "新建主题", "选个喜欢的图标和颜色，实时预览"
+					if a.thEditing.Get() {
+						title, subtitle = "编辑主题", "修改后立即生效，记录与提醒保持不变"
+					}
+					info := ui.Column().Style(s.Grow(1), s.Shrink(1), s.MinWidth(0), s.Gap(2))
+					info.Children(func() {
+						ui.Text(title).Style(
+							s.FontSize(18), s.FontWeight(700), s.TextColor(tok.Text), s.LineHeight(1.3),
+						).Role(ui.RoleHeading)
+						ui.Text(subtitle).Style(
+							s.FontSize(12), s.TextColor(tok.TextSecondary), s.SingleLine(true),
+						)
+					})
 				})
 				iconButton(antmobile.IconCloseOutline, "关闭主题面板", tok.Weak, 20, a.CloseTheme)
 			})
@@ -486,10 +492,17 @@ func (a *HabitApp) themeSheet(tok *antmobile.MobileToken) {
 
 			actions := ui.Row().Style(s.Width(s.Fill), s.Gap(10), s.Align(s.Stretch), s.MarginTop(2))
 			actions.Children(func() {
-				cancel := outlineButton("取消", "取消新建主题", tok, a.CloseTheme)
-				cancel.Style(s.Grow(1), s.Padding(11, 12))
-				save := filledButton("创建主题", "创建主题", tok, a.SaveNewTheme)
-				save.Style(s.Grow(1), s.Padding(11, 12))
+				ui.Dynamic(func() {
+					editing := a.thEditing.Get()
+					cancelAria, primaryLabel := "取消新建主题", "创建主题"
+					if editing {
+						cancelAria, primaryLabel = "取消编辑主题", "保存修改"
+					}
+					cancel := outlineButton("取消", cancelAria, tok, a.CloseTheme)
+					cancel.Style(s.Grow(1), s.Padding(11, 12))
+					save := filledButton(primaryLabel, primaryLabel, tok, a.SaveNewTheme)
+					save.Style(s.Grow(1), s.Padding(11, 12))
+				})
 			})
 			antmobile.SafeArea(antmobile.SafeAreaBottom)
 		})

@@ -2,7 +2,8 @@
 
 用 `ant-mobile` 控件搭出的手机应用验证样例：一个完整的习惯打卡 App，而不是控件清单。
 内置学习、减肥、跑步、阅读、喝水、冥想六个主题，围绕「记录 → 提醒 → 趋势 → 日历回看」
-跑通一条真实使用链路。
+跑通一条真实使用链路。手机端已接入系统级后台提醒（Android AlarmManager / iOS 本地通知）
+与通知授权流程，并已完成 Android 模拟器打包、安装与调试。
 
 ```bash
 go run ./habit-mobile        # 390×844 手机视口窗口
@@ -13,18 +14,18 @@ go test ./habit-mobile -count=1
 
 | 需求 | 实现 |
 | --- | --- |
-| 1. 内置多个主题 | 六个内置主题（学习 / 减肥 / 跑步 / 阅读 / 喝水 / 冥想），各自有图标、强调色、指标单位与每日目标；另可点「＋ 新建主题」自建最多 12 个主题（名称、说明、指标单位、每日目标、12 个图标与 8 个颜色可选，带头部实时预览；自定义主题可删除并级联清理其记录 / 提醒）。首次启动写入一份相对当前日期的演示数据，日历与曲线开箱可见。 |
+| 1. 内置多个主题 | 六个内置主题（学习 / 减肥 / 跑步 / 阅读 / 喝水 / 冥想），各自有图标、强调色、指标单位与每日目标；另可点「＋ 新建主题」自建最多 12 个主题（名称、说明、指标单位、每日目标、12 个图标与 8 个颜色可选，带头部实时预览）。自定义主题可**原地编辑**（保留 ID / 记录 / 提醒，重名与各项校验同新建）、**上移 / 下移排序**（只在自定义主题之间，边界按钮禁用，所有页面同步新顺序），可删除并级联清理其记录 / 提醒。首次启动写入一份相对当前日期的演示数据，日历与曲线开箱可见。 |
 | 2. 主题打卡，记录时间、数值等 | 任意主题点「打卡」打开底部面板：打卡日期可在面板内「前一天 / 后一天」切换（不可移到未来），也可从日历选某天补记；调整时 / 分、Stepper 记录数值、可选备注；数值 > 0 且时间不晚于当前才允许保存；默认沿用该主题最近一次数值或目标值。已保存记录可编辑日期、时分、数值与备注（保留原 ID），也可删除。 |
-| 3. 设置主题提醒 | 每个主题可添加多条提醒：每天 / 每周几 / 每月几号，任意时分；支持开启 / 暂停、编辑、删除、发送测试提醒。已开启的提醒行显示「下次：今天 20:00 / 明天 07:30 / 2027年1月1日 08:00」；应用运行期间到点发送系统通知（若系统支持）并在应用内显示可关闭的提示条。 |
-| 4. 打卡数据曲线图 | 「趋势」页按主题查看：天（近 7 天每日）、月（近 30 天每日）、年（近 12 个月每月）三种范围；平滑折线 + 淡面积 + 数据点 + 峰值竖线；累计 / 打卡次数 / 日均（或月均）、峰值说明、口径说明与无数据空态。 |
+| 3. 设置主题提醒（含系统级后台提醒） | 每个主题可添加多条提醒：每天 / 每周几 / 每月几号，任意时分；支持开启 / 暂停、编辑、删除、发送测试提醒。已开启的提醒行显示「下次：今天 20:00 / 明天 07:30 / 2027年1月1日 08:00」。手机上已开启的提醒会同步交给系统调度：**应用关闭 / 在后台时，到点仍由系统发出通知**（Android `AlarmManager` 精确闹钟 + `BroadcastReceiver`；iOS `UNUserNotificationCenter` 本地通知）。「主题」页顶部有「系统后台提醒」权限卡：通知权限（系统弹窗授权 / 被拒后打开系统设置）、Android 精确闹钟权限（跳转「闹钟和提醒」设置，未开启时退化非精确并提示可能延迟）、同步状态与重试。桌面 / WASM 仍为应用运行期间触发并在应用内显示可关闭提示条。 |
+| 4. 打卡数据曲线图（可交互读数） | 「趋势」页按主题查看：天（近 7 天每日）、月（近 30 天每日）、年（近 12 个月每月）三种范围；平滑折线 + 淡面积 + 数据点 + 峰值竖线；累计 / 打卡次数 / 日均（或月均）、峰值说明、口径说明与无数据空态。**点按 / 拖动曲线**选最近的桶，显示竖向指示线、放大的选中点与读数条（日期 / 月份、数值、打卡次数，无记录显示「无打卡记录」）并可「清除」；**键盘**：Tab 聚焦图表后 `←` `→` 逐点移动、`Home` / `End` 到首尾、`Enter` / `Space` 在未选时开始、`Esc` 清除；每次键盘选点由读屏 `Announce` 朗读，图表描述含当前选中；切换主题或范围会清除选点。 |
 | 5. 日历上显示打卡数据 | 「日历」页月历的每一格直接显示当天打卡的主题名（最多两行、前三个主题 + 剩余数量）；选中某天查看明细（时间、数值、备注），可编辑、删除、为该天补记（未来日期显示「未来日期」、不提供补记）；支持上 / 下个月与回到本月。 |
 
 ## 页面
 
-- **今日**：问候与日期、连续打卡天数、今日打卡次数 / 完成主题数、六个主题的今日进度卡（点击「打卡」）、今日记录列表。
+- **今日**：问候与日期、连续打卡天数、今日打卡次数 / 完成主题数、各主题（含自定义）的今日进度卡（点击「打卡」）、今日记录列表。
 - **日历**：月历 + 所选日期的打卡明细；从「＋ 补记」打开主题选择 ActionSheet，再进入打卡面板。
-- **趋势**：主题 Tabs + 天 / 月 / 年 Segmented + 统计格 + 曲线图 + 三种视角说明。
-- **主题**：六个内置 + 自定义主题的今日进度、提醒列表（开关 / 编辑 / 删除 / 添加提醒）、自定义主题的「删除主题」、`＋ 新建主题` 编辑器、数据管理（清空打卡、恢复演示数据）。
+- **趋势**：主题 Tabs（可横向滑动，含自定义主题）+ 天 / 月 / 年 Segmented + 统计格 + 可点按 / 键盘读数的曲线图 + 读数条 + 三种视角说明。
+- **主题**：顶部系统后台提醒权限卡；六个内置 + 自定义主题的今日进度、提醒列表（开关 / 编辑 / 删除 / 添加提醒）；自定义主题的「编辑主题 / 上移 / 下移 / 删除主题」与 `＋ 新建主题`；数据管理（清空打卡、恢复演示数据）。
 - **全局**：NavBar 深浅主题切换（自动落盘）；底部 TabBar；到点提醒的 NoticeBar；操作反馈 Toast；删除 / 清空 / 恢复均走确认 Dialog。
 
 ## 截图
@@ -39,6 +40,9 @@ go test ./habit-mobile -count=1
 ![打卡面板](screenshots/sheet-checkin.png)
 ![每周提醒编辑](screenshots/sheet-reminder-weekly.png)
 ![新建主题面板](screenshots/sheet-theme.png)
+![编辑主题面板](screenshots/sheet-theme-edit.png)
+![自定义主题卡（编辑 / 排序 / 删除）](screenshots/themes-custom.png)
+![曲线选点与读数条](screenshots/trend-selected.png)
 ![到点提醒提示条](screenshots/today-notice.png)
 
 ![今日（暗色）](screenshots/today-dark.png)
@@ -53,7 +57,18 @@ $env:HABIT_MOBILE_SHOTS='.mygopreview/habit-shots'
 go test ./habit-mobile -run TestRenderHabitPages -count=1
 ```
 
-输出包括 4 个页签的亮 / 暗 8 张、5 个编辑面板截图（打卡 / 每周提醒 / 新建主题等）、到点提示条，以及 360×740 小屏下的今日 / 日历 / 每周提醒 / 打卡面板 / 新建主题，共 19 张。
+输出包括 4 个页签的亮 / 暗 8 张、6 个编辑面板截图（打卡 / 每周提醒 / 新建主题 / 编辑主题等）、到点提示条、360×740 小屏 5 张，以及自定义主题卡 / 曲线选点 2 张，共 **22 张**。Android 模拟器实拍截图见下文「手机打包与调试」。
+
+Android 模拟器实拍（API 34 x86_64，624×1350 @240dpi = 390×844dp，`-gpu host`）：
+
+![Android：后台到点的系统通知（应用进程已结束）](screenshots/android-bg-notification.png)
+![Android：通知权限系统弹窗](screenshots/android-permission-dialog.png)
+![Android：通知 + 精确闹钟权限已允许并同步](screenshots/android-permissions-granted.png)
+![Android：点按曲线选点与读数条](screenshots/android-trend-selected.png)
+![Android：自定义主题编辑后下移排序](screenshots/android-custom-sorted.png)
+![Android：日历与含自定义主题的当日明细](screenshots/android-calendar.png)
+
+更多实拍：[今日](screenshots/android-today.png)、[自定义主题卡](screenshots/android-custom-themes.png)、[编辑主题面板](screenshots/android-theme-edit.png)。仓库 `screenshots/` 共 **24 张**（Tester 渲染 15 + Android 实拍 9）。
 
 ## 用到的控件
 
@@ -73,12 +88,31 @@ Stepper / Input 组合与自绘颜色圆点（ButtonBase + AccessSelected）。�
 - 自定义主题字段：`customThemes[]`，每项为 `id`（`theme-N`）/ `name`（≤8 字）/ `desc`（≤24 字）/
   `iconKey` / `colorKey` / `unit`（≤4 字）/ `target`（1–9999）；名称在全部主题中唯一，内置主题 ID
   与名称保留。删除自定义主题会级联删除它的打卡、提醒与 LastFired；「恢复演示数据」也会清空自定义主题。
+  数组顺序就是自定义主题的显示顺序（上移 / 下移交换相邻项并落盘）；编辑原地替换该主题
+  （保留 ID / 位置与关联数据），重名与各项校验同新建。
 - 提醒规则字段：`id` / `themeId` / `kind`（daily / weekly / monthly）/ `hour` / `minute` /
   `weekday`（周一起 0..6，仅 weekly）/ `day`（1..31，仅 monthly）/ `enabled`。
 - 每月 29–31 日的提醒在当月没有该日时落在月末最后一天（如 31 日规则在 2 月 28 / 29 日触发）。
 - 提醒到点判断以分钟为单位；同一规则同一天只触发一次；手动发送测试提醒不写去重记录。
-- 注意：提醒由应用内定时器（启动 2 秒后检查，之后每 10 秒）驱动，**只在应用运行期间生效**；
-  不是系统级后台定时任务。系统通知依赖平台支持，不支持时仍有应用内提示条。
+- **系统级后台提醒**（`habit-mobile/reminderplugin/`，MyGo 手机插件 `habitreminders`）：
+  - 开启 / 暂停 / 编辑 / 删除 / 恢复演示数据后，Go 把「已开启」的提醒（ID、标题、正文、规则、时分）
+    同步给原生插件；插件取消旧闹钟 / 通知后按当前规则重新安排。
+  - **Android**：`AlarmManager.setExactAndAllowWhileIdle`（无精确闹钟权限时退化为
+    `setAndAllowWhileIdle`）→ 到点由 `HabitReminderReceiver` 用 `NotificationManager` 发通知，
+    并安排该规则下一次；规则存 `SharedPreferences`，开机 / 应用更新由
+    `HabitReminderBootReceiver` 恢复。Manifest 增加 `SCHEDULE_EXACT_ALARM`、`RECEIVE_BOOT_COMPLETED`
+    （`POST_NOTIFICATIONS` 由 MyGo 宿主默认声明）。
+  - **iOS**：`UNUserNotificationCenter` 本地通知。每天 / 每周 / 每月 1–28 日用重复
+    `UNCalendarNotificationTrigger`；每月 29–31 日为遵守「月末钳制」逐条排入未来 12 个月的实际月末
+    日期（共最多 60 条，避开系统 64 条待发上限）。iOS 源码已随插件提供，但本机为 Windows +
+    Android 环境，**尚未在 Xcode / iOS 设备上编译验证**。
+  - **权限流程**：通过 MyGo 官方 `plugins/permissionflow` 检查 / 请求通知权限；被拒后打开系统设置。
+    Android 12+ 的精确闹钟权限用插件 `exactAllowed` / `openExactSettings`（跳转
+    `ACTION_REQUEST_SCHEDULE_EXACT_ALARM`）检查与引导；返回应用后定时器（1–2 秒）自动刷新状态并
+    重新同步。授权请求 / 原生同步在 goroutine 中执行，结果由主线程定时器读取后更新界面。
+  - **前台不重复通知**：手机插件可用时，应用运行期到点只更新应用内提示条，不重复调用本地即时通知；
+    系统后台通知照常由系统发出。桌面 / WASM / 插件不可用时仍由应用内定时器触发并在到点时发系统通知。
+  - 定时器同时负责应用内到点检查（启动 1 秒后，此后每 2 秒）；应用关闭后 Android / iOS 由系统调度。
 
 ## 测试
 
@@ -86,7 +120,9 @@ Stepper / Input 组合与自绘颜色圆点（ButtonBase + AccessSelected）。�
   今日汇总、提醒三种重复规则与月末钳制 / 闰年、去重与时钟回退、提醒增删改 / 启停、
   通知文案、下一次提醒时间（今天 / 明天 / 跨年 / 月末钳制 / 无效规则）、天 / 月 / 年聚合与
   跨年窗口、持久化往返 / 坏数据过滤 / 损坏 JSON；自定义主题的校验（空名 / 超长 / 重名 /
-  保留 ID / 非法图标颜色 / 目标边界）、12 个上限、级联删除、持久化往返与坏主题清理。
+  保留 ID / 非法图标颜色 / 目标边界）、12 个上限、级联删除、持久化往返与坏主题清理；
+  自定义主题编辑（改名称 / 说明 / 图标 / 颜色 / 单位 / 目标、保留 ID 与关联数据、重名校验、
+  内置主题不可改、失败不改数据）与排序（上移 / 下移、边界、非法 delta、内置不参与、持久化）。
 - `app_test.go`：真实 `ui.Tester` 走完整流程：首屏读屏名、今日 UI 打卡（Stepper 键盘
   步进、备注输入、校验错误、取消、落盘）、编辑记录（从日历明细与今日记录进入，保存后
   原 ID 保留、其余记录不动）、今日记录删除、打卡日期「前一天 / 后一天」与未来时间拦截、
@@ -95,16 +131,126 @@ Stepper / Input 组合与自绘颜色圆点（ButtonBase + AccessSelected）。�
   （每天 / 每周 Selector / 每月 31 日）/ 编辑 / 开关 / 测试提醒 / 删除、到点触发与
   提示条更新 / 关闭 / 去重、下一次提醒提示、深浅主题切换与落盘、清空与恢复演示数据；
   自定义主题完整流程（新建面板输入 / Stepper / 图标与颜色选择 / 空名称拦截 / 重名拦截 /
-  重置 / 创建后出现在今日 / 日历 / 趋势 / 提醒并可用 / 取消保留 / 确认级联删除 / 趋势回退）。
+  重置 / 创建后出现在今日 / 日历 / 趋势 / 提醒并可用 / 取消保留 / 确认级联删除 / 趋势回退）；
+  编辑面板（预填、改名重名拦截、保存后保留 ID / 记录、目标 Stepper、图标与颜色重选、再次打开
+  新建重置）与排序（下移 / 上移、边界按钮 disabled、Themes() 顺序同步）。
+- 曲线交互（`TestHabitTrendChartSelection`）：点按无记录点显示「无打卡记录」、点按有记录点显示
+  日期 / 数值 / 次数且读屏描述含当前选中、`清除选点`、Tab 聚焦图表后 `Home` / `→` / `End` / `←` /
+  `Esc` / `Enter` 的选点与清除、切换范围 / 主题清除旧选点。
+- 系统后台提醒（`TestHabitSystemReminderUnsupportedView`、`TestHabitSystemReminderSyncAndPermissionFlow`）：
+  桌面显示「仅应用内」且无手机权限按钮；用可注入的假原生钩子验证未授权 / 未开启精确闹钟的卡片、
+  首次同步的规则内容（标题 / 正文 / 时分 / 只含已开启）、点击「允许通知」的等待授权态与授权后
+  「已允许」、打开精确闹钟设置并返回后自动重新同步、暂停 / 恢复提醒后同步空 / 非空规则、
+  已拒绝 →「打开通知设置」→ 返回后自动刷新、同步失败文案与重试成功；以及系统插件可用时到点
+  不重复调用本地通知而只更新应用内提示条。
 - `render_test.go`：`TestRenderHabitPages` 仅在 `HABIT_MOBILE_SHOTS` 设置时输出截图，普通测试跳过。
+
+当前 `go test ./habit-mobile -count=1` 为 **30 个测试**（模型 14 + UI 流程 16；截图测试未设
+`HABIT_MOBILE_SHOTS` 时跳过）。
+
+## 手机打包与调试（Android 模拟器）
+
+本机已完成 NDK 安装、APK 打包、模拟器安装启动与实机交互验证。环境与步骤（2026-12-20）：
+
+- **Android SDK**：`D:\Install\Andorid_SDK`（目录名原样如此）。通过 SDK Manager 安装
+  `platforms;android-36`、`build-tools;36.0.0`；已有 `platform-tools 35.0.1`、JDK 21
+  （`D:\Install\java21\jdk-21.0.6`）。把 `D:\Android\android-sdk` 的 `system-images` 链接进 SDK；
+  `emulator` 使用单独下载的新版。已设置用户环境变量 `ANDROID_HOME`、`ANDROID_SDK_ROOT`、
+  `ANDROID_NDK_HOME`。
+- **NDK**：下载 `android-ndk-r27c-windows.zip`（781,511,249 字节）并解压到
+  `D:\Install\Android_NDK\android-ndk-r27c`，`source.properties` 确认为 r27c
+  `Pkg.Revision=27.2.12479018`；下载包保留在 `D:\Install\Android_Tools\`。
+- **Gradle / CLI**：`cmdline-tools 12.0` 装在 `D:\Install\Andorid_SDK\cmdline-tools\latest`；
+  Gradle 9.1.0 发行包（134,528,013 字节）下载到 `D:\Install\Android_Tools\gradle-9.1.0-bin.zip`。
+  本机直连 `services.gradle.org` 超时、镜像对 Java wrapper 返回反爬页，因此构建时用临时本地
+  HTTP 镜像提供该 zip（`android.gradle.mirror: http://127.0.0.1:8765`），**该临时配置不提交**；
+  仓库里的 [mygo.json](mygo.json) 只保留应用名 / slug / identifier / 启动配色。原生依赖由 Gradle
+  正常从 Google / Maven 下载。
+- **模拟器**：`avdmanager` 创建 `habit_api34`（Android 14 / API 34 / google_apis_playstore / x86_64，
+  Pixel 6 设备档，内存 2048）。SDK 自带的 Emulator 34.2.16 在软件 GPU 下渲染本应用时 qemu 多次
+  `0xc0000005` 崩溃，改用下载的 **Emulator 37.4.4**
+  （`D:\Install\Android_Tools\emulator-37\emulator\emulator.exe`）并加 `-gpu host` 后稳定运行，
+  图标等 SVG 也正常显示；软件 GPU（swiftshader / angle_indirect）下图标不显示。启动命令：
+
+  ```powershell
+  & 'D:\Install\Android_Tools\emulator-37\emulator\emulator.exe' -avd habit_api34 `
+    -no-snapshot-load -no-boot-anim -gpu host -no-window -no-audio -no-metrics -memory 2048
+  adb shell wm size 624x1350; adb shell wm density 240   # 390×844dp 验证视口
+  ```
+- **打包**（`-o` 相对应用目录，输出在 `habit-mobile/.mygopreview/android-debug/android/`）：
+
+  ```powershell
+  $env:ANDROID_HOME='D:\Install\Andorid_SDK'; $env:ANDROID_SDK_ROOT=$env:ANDROID_HOME
+  $env:ANDROID_NDK_HOME='D:\Install\Android_NDK\android-ndk-r27c'
+  go run github.com/egoist/mygo/cmd/mygo@v1.0.0-beta.14 build -platform android/amd64 -debug -o .mygopreview/android-debug ./habit-mobile
+  ```
+
+  产物：`xiaobu-habit-1.0.0.apk`（32.2 MB，debug 签名，x86_64）、`.aab` 8.7 MB；`aapt2 dump badging`
+  确认包名 `com.lishuangquan.xiaobuhabit` / version 1.0.0 / minSdk 26 / targetSdk 36 / compileSdk 36。
+  APK manifest 含 `POST_NOTIFICATIONS`、`SCHEDULE_EXACT_ALARM`、`RECEIVE_BOOT_COMPLETED` 与
+  `dev.mygo.HabitReminderReceiver` / `HabitReminderBootReceiver`（含 BOOT_COMPLETED、
+  MY_PACKAGE_REPLACED intent-filter）。安装启动：
+
+  ```powershell
+  adb install -r habit-mobile\.mygopreview\android-debug\android\xiaobu-habit-1.0.0.apk
+  adb shell am start -n com.lishuangquan.xiaobuhabit/dev.mygo.MyGoActivity
+  ```
+
+**模拟器实际验证结果**：
+
+1. **启动与页面**：冷启动后正常进入今日页（390×844dp，图标 / 进度 / TabBar 正常）；深 / 浅色切换与
+   本地数据持久化正常；日历页显示 2026 年 12 月 73 次打卡 / 7 个主题，日期格带主题名（`+N`），
+  12 月 20 日明细列出 8 条记录（含自定义 Yoga），见实拍图。
+2. **通知权限流程**：初始授权卡「通知权限 未授权」→ 点「允许通知」弹出系统权限对话框
+   「Allow 小步打卡 to send you notifications?」（`GrantPermissionsActivity`，实拍）；授权后
+   「已允许」。另一路径：权限为已拒绝时点「打开设置」进入本应用系统设置 → Notifications → 开启
+   → 返回应用，卡片自动刷新为「已允许」，提示「已打开系统通知设置；开启后返回应用会自动刷新」。
+3. **精确闹钟权限**：初始「精确闹钟 未开启」→ 点「去开启」跳到系统 **Alarms & reminders**（小步打卡）
+   → 打开 Allow setting alarms and reminders → 允许后返回应用，卡片变「已允许」，并自动重新同步
+   （`appops get … SCHEDULE_EXACT_ALARM` 为 `allow`；返回后提示「已同步 5 条系统提醒」；预置
+   自定义主题后为 6 条）。
+4. **系统闹钟**：`adb shell dumpsys alarm` 可见多条 `RTC_WAKEUP … com.lishuangquan.xiaobuhabit`，
+   tag `*walarm*:dev.mygo.habitreminders.FIRE`，`window=0 exactAllowReason=permission flags=0x5`
+   （精确、Doze 可唤醒），时间对应各提醒的「下次」。把学习提醒编辑为 18:15 后，闹钟随即重排为
+   `2026-12-20 18:15:00.000 window=0 exactAllowReason=permission`。
+5. **后台到点（应用进程已结束）**：按 Home 后 `adb shell am kill com.lishuangquan.xiaobuhabit`，
+   `pidof` 为空、当前前台为 Launcher，18:15 的精确闹钟仍在。到点后系统通知栏出现
+   **小步打卡 · 学习**：「到点啦！今天的「学习」目标 60 分钟，去打个卡吧。」（`dumpsys notification`
+   `channel=habit_reminders importance=4`）；同时该规则的下一闹钟已由 Receiver 重排为
+   `2026-12-21 18:15:00.000` 精确闹钟。重新打开应用后提醒显示「每天 18:15 / 下次：明天 18:15」。
+6. **重启恢复**：`adb reboot` 后 `HabitReminderBootReceiver` 正确把 6 条已开启提醒重新排入
+   AlarmManager。注意 Android 14 在本模拟器重启后把 `SCHEDULE_EXACT_ALARM` 授权重置为默认：
+   重启后这些闹钟以非精确模式重排（`window=+1h`），权限卡显示「未开启」，重新去开启后恢复精确；
+   通知权限保持 granted。这是系统行为，也是权限卡继续提示 / 自动重同步的原因。
+7. **曲线交互**：点按周四峰值 → 选中点放大并出现竖向指示线，读数条显示「12月17日 周四 · 90 分钟 ·
+   打卡 1 次」与「清除」；随后发送 `KEYCODE_DPAD_LEFT` → 读数切到「12月16日 周三 · 30 分钟 ·
+   打卡 1 次」，确认实体 / 键盘方向键读数链路可用。
+8. **自定义主题编辑与排序**：为验证模拟器上的编辑 / 排序，将两个自定义主题（Yoga / Read2）预置进本机
+   数据文件后冷启动（创建与文本输入由 Tester 自动化覆盖；adb 文本输入会弹软键盘、坐标变化较大）。
+   主题页显示 8 个主题 / 自定义 2 / 12；Yoga 卡有提醒与打卡、首张卡「上移」禁用，Read2 末张卡
+   「下移」禁用。打开「编辑主题」→ 预填 Yoga / Daily yoga / min / 15 / 心愿 / 粉色 → 改青色、
+   目标 15→16 → 保存 → Toast「主题已更新」，卡片变青色 12 / 16 min，提醒 21:30 与 12 分钟记录保留；
+   再点「下移」→ Toast「已下移主题」，顺序变为 Read2、Yoga，边界禁用态互换（实拍）。数据文件
+   `customThemes` 顺序与界面一致。
+
+调试备注：模拟器进程重启后曾出现显示合成花屏；实拍图均在重启前采集，重启后的闹钟恢复通过
+`dumpsys alarm` 验证（未用花屏截图）。iOS 源码未在本机编译。
 
 ## 已知边界
 
-- 自定义主题创建后不可原地改名 / 改图标（可删除后重建）；名称、说明、单位与目标均为文本 / 数值
-  输入，没有自定义指标公式；最多 12 个自定义主题。
+- 自定义主题可原地编辑与排序，但排序只发生在自定义主题之间（六个内置主题顺序固定）；名称、说明、
+  单位与目标均为文本 / 数值输入，没有自定义指标公式；最多 12 个自定义主题。
 - 记录编辑不更换主题；如需给另一个主题补记，请在日历选中日期后点「＋ 补记」重新选主题。
   日期不可选择未来，时间也不可晚于当前时间。
-- 提醒仅应用运行期间生效，没有后台唤醒 / 推送服务；未在各 Android / iOS 真机与模拟器上
-  做逐控件人工测试（需对应工具链与设备）。
+- 桌面 / WASM 没有系统级后台调度，提醒只在应用运行期间触发。手机端的后台提醒依赖系统权限与调度：
+  用户拒绝通知权限时无法显示系统通知（应用内提示与权限引导仍在）；Android 未开精确闹钟时会退化
+  为非精确闹钟、可能被系统延迟；部分厂商的省电策略可能进一步延迟；应用被「强行停止」后 Android
+  会清掉闹钟，需重新打开应用恢复；iOS 待发本地通知上限 64 条（插件限制最多排 60 条），每月 29–31
+  日的规则只预排未来 12 个月；重启手机后的恢复只在 Android 由广播接收器实现。
+- Android 模拟器（API 34 x86_64）已验证；iOS 源码未在 Xcode / 真机编译验证；Android 真机与多厂商
+  ROM 未逐一测试。桌面之外的界面由 `ui.Tester` 390×844 + 360×740 覆盖。
+- Android 14 模拟器重启后可能重置精确闹钟授权；此时自动降级为非精确闹钟（可能延迟最多约 1 小时），
+  权限卡会显示「未开启」，重新开启后自动恢复精确调度。Android 的「强行停止」会清掉该应用的闹钟，
+  重新打开应用即会同步恢复（本验证用的是 `am kill`，闹钟保留并成功送达）。
 - 演示数据在首次启动写入（约 10 个月、数百条），便于直接看到曲线和日历；可在「主题」页
   一键清空。真实使用时数据只保存在本机，不含云同步与导入导出。

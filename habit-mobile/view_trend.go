@@ -36,6 +36,7 @@ func (a *HabitApp) trendPage(tok *antmobile.MobileToken) {
 
 		// 主题横向页签（Tabs）+ 时间范围（Segmented）。
 		themeTabs := antmobile.Tabs(a.trendTheme, names, antmobile.TabsOnChange(func(i int) {
+			a.chartSel.Set(-1)
 			a.bumpData()
 		}))
 		themeTabs.Style(s.Width(s.Fill))
@@ -43,7 +44,10 @@ func (a *HabitApp) trendPage(tok *antmobile.MobileToken) {
 		rangeSeg := antmobile.Segmented(a.trendMode, []string{"天", "月", "年"},
 			antmobile.SegmentedBlock(true),
 			antmobile.SegmentedAriaLabel("统计范围"),
-			antmobile.SegmentedOnChange(func(i int) { a.bumpData() }),
+			antmobile.SegmentedOnChange(func(i int) {
+				a.chartSel.Set(-1)
+				a.bumpData()
+			}),
 		)
 		rangeSeg.Style(s.Width(s.Fill))
 
@@ -75,6 +79,7 @@ func (a *HabitApp) trendPage(tok *antmobile.MobileToken) {
 				antmobile.Empty(antmobile.EmptyDescription(fmt.Sprintf("%s还没有%s打卡记录，去打个卡吧", mode.RangeLabel(), th.Name)))
 			} else {
 				a.seriesChart(tok, dark, series, accent)
+				a.selectedPointView(tok, series, accent)
 			}
 
 			// 口径与峰值说明。
@@ -84,6 +89,11 @@ func (a *HabitApp) trendPage(tok *antmobile.MobileToken) {
 				if series.HasData && series.Max > 0 {
 					ui.Text(fmt.Sprintf("峰值 %s %s · %s", formatValue(series.Max), th.Unit, series.MaxLabel)).Style(
 						s.FontSize(11), s.TextColor(accent), s.FontWeight(600),
+					)
+				}
+				if series.HasData {
+					ui.Text("点按曲线上的数据点，或用 Tab 聚焦图表后按 ← → / Home / End 逐点读数，Esc 清除选择。").Style(
+						s.FontSize(11), s.TextColor(tok.TextSecondary), s.LineHeight(1.5),
 					)
 				}
 			})
@@ -111,6 +121,7 @@ func (a *HabitApp) trendPage(tok *antmobile.MobileToken) {
 // seriesChart 用 MyGo ui/chart 的 headless 比例尺 + 自绘 Painter 画一条平滑曲线：
 // 横向网格、面积淡填、圆润折线、数据点、峰值强调。
 func (a *HabitApp) seriesChart(tok *antmobile.MobileToken, dark bool, series TrendSeries, accent s.Color) ui.Element {
+	c := ui.Current()
 	n := len(series.Buckets)
 	if n == 0 {
 		return ui.Box()
@@ -118,6 +129,7 @@ func (a *HabitApp) seriesChart(tok *antmobile.MobileToken, dark bool, series Tre
 	hi := math.Max(series.Max, 1)
 	y := uichart.NewLinear(0, hi).Nice(4)
 	yTicks := y.Ticks(4)
+	sel := a.chartSel
 
 	const (
 		leftPad  float32 = 0.055
@@ -128,6 +140,35 @@ func (a *HabitApp) seriesChart(tok *antmobile.MobileToken, dark bool, series Tre
 			return 0.5
 		}
 		return leftPad + (1-leftPad-rightPad)*float32(i)/float32(n-1)
+	}
+	fracs := make([]float32, n)
+	for i := range fracs {
+		fracs[i] = xAt(i)
+	}
+	// pointDesc 是一条数据点的读屏 / 提示文案。
+	pointDesc := func(i int) string {
+		b := series.Buckets[i]
+		name := b.FullLabel
+		if name == "" {
+			name = b.Label
+		}
+		if b.Count == 0 {
+			return fmt.Sprintf("%s：无打卡记录", name)
+		}
+		return fmt.Sprintf("%s：%s %s，打卡 %d 次", name, formatValue(b.Value), series.Theme.Unit, b.Count)
+	}
+	// selectPoint 选择某一点并在键盘操作时让读屏朗读。
+	selectPoint := func(i int, announce bool) {
+		if i < 0 || i >= n {
+			return
+		}
+		if sel.Peek() == i {
+			return
+		}
+		sel.Set(i)
+		if announce {
+			c.Announce(pointDesc(i))
+		}
 	}
 	var tickIdx []int
 	switch n {
@@ -203,8 +244,139 @@ func (a *HabitApp) seriesChart(tok *antmobile.MobileToken, dark bool, series Tre
 				}
 			}
 		})
+
+		// 选点叠加层：竖向指示线 + 加大的圆点（随 chartSel 重建）。
+		area.Children(func() {
+			ui.Dynamic(func() {
+				i := sel.Get()
+				if i < 0 || i >= n {
+					return
+				}
+				fx := xAt(i)
+				fy := y.At(series.Buckets[i].Value)
+				ui.Box().Style(
+					s.Position(s.Absolute),
+					s.Left(s.Percent(100*fx)), s.Top(0), s.Bottom(0), s.Width(1),
+					s.Background(accent.Alpha(0.4)),
+				)
+				ui.Box().Style(
+					s.Position(s.Absolute),
+					s.Width(16), s.Height(16), s.Radius(8),
+					s.Left(s.Percent(100*fx)), s.Top(s.Percent(100*(1-fy))),
+					s.MarginLeft(-8), s.MarginTop(-8),
+					s.Background(tok.Background), s.BorderWidth(3), s.BorderColor(accent),
+				)
+			})
+		})
+
+		// 点按 / 拖动 / 鼠标划过：选最近的桶；离开后保留选择，方便读数和截图。
+		area.OnPointer(func(ev ui.PointerEvent) {
+			if ev.Button != 0 || (ev.Kind != ui.PointerPress && ev.Kind != ui.PointerMove) {
+				return
+			}
+			if w := area.Bounds().W; w > 0 {
+				if i := uichart.Nearest(fracs, ev.X/w); i >= 0 {
+					selectPoint(i, false)
+				}
+			}
+		})
+		// 键盘读数：← → 逐点移动，Home / End 到首尾，Esc 清除，Enter / Space 开始选点。
+		area.Focusable().OnKey(func(k ui.KeyEvent) bool {
+			if k.Mods != 0 {
+				return false
+			}
+			cur := sel.Peek()
+			switch k.Key {
+			case ui.KeyRight:
+				if cur < 0 {
+					selectPoint(0, true)
+				} else if cur < n-1 {
+					selectPoint(cur+1, true)
+				}
+				return true
+			case ui.KeyLeft:
+				if cur < 0 {
+					selectPoint(n-1, true)
+				} else if cur > 0 {
+					selectPoint(cur-1, true)
+				}
+				return true
+			case ui.KeyHome:
+				selectPoint(0, true)
+				return true
+			case ui.KeyEnd:
+				selectPoint(n-1, true)
+				return true
+			case ui.KeyEnter, ui.KeySpace:
+				if cur < 0 {
+					selectPoint(0, true)
+				}
+				return true
+			case ui.KeyEscape:
+				if cur < 0 {
+					return false
+				}
+				sel.Set(-1)
+				return true
+			}
+			return false
+		})
+		area.Role(ui.RoleImage).Label(series.Theme.Name + "趋势图")
+		area.Description(func() string {
+			i := sel.Get()
+			if i >= 0 && i < n {
+				return overview + " 当前选中：" + pointDesc(i) + "。"
+			}
+			return overview
+		})
 	})
 	plot.Style(s.Width(s.Fill), s.Height(214))
-	plot.Role(ui.RoleImage).Label(series.Theme.Name + "趋势图").Description(overview)
 	return plot
+}
+
+// selectedPointView 是曲线图下方的选点读数条：未选点时给出触摸 / 键盘提示；
+// 选中时显示该桶的标签、数值与打卡次数，并提供「清除」。
+func (a *HabitApp) selectedPointView(tok *antmobile.MobileToken, series TrendSeries, accent s.Color) ui.Element {
+	n := len(series.Buckets)
+	holder := ui.Column().Style(s.Width(s.Fill), s.Gap(6))
+	holder.Children(func() {
+		ui.Dynamic(func() {
+			i := a.chartSel.Get()
+			if i < 0 || i >= n {
+				hint := ui.Row().Style(
+					s.Width(s.Fill), s.Align(s.Center), s.Gap(6), s.Padding(8, 10),
+					s.Radius(10), s.Background(tok.Background), s.BorderWidth(1), s.BorderColor(tok.Border),
+				)
+				hint.Children(func() {
+					antmobile.Icon(antmobile.IconCalendarOutline, antmobile.IconColor(tok.TextSecondary), antmobile.IconSizeDIP(14))
+					ui.Text("点按曲线，或聚焦图表后按 ← → 查看每个点的数据").Style(
+						s.FontSize(12), s.TextColor(tok.TextSecondary),
+					)
+				})
+				return
+			}
+			b := series.Buckets[i]
+			row := ui.Row().Style(
+				s.Width(s.Fill), s.Align(s.Center), s.Gap(8), s.Padding(8, 10),
+				s.Radius(10), s.Background(accent.Alpha(0.10)),
+			)
+			row.Children(func() {
+				name := b.FullLabel
+				if name == "" {
+					name = b.Label
+				}
+				pill(name, accent, accent.Alpha(0.16))
+				summary := "无打卡记录"
+				if b.Count > 0 {
+					summary = fmt.Sprintf("%s %s · 打卡 %d 次", formatValue(b.Value), series.Theme.Unit, b.Count)
+				}
+				ui.Text(summary).Style(
+					s.FontSize(13), s.FontWeight(600), s.TextColor(tok.Text),
+				)
+				ui.Box().Style(s.Grow(1))
+				textButton("清除", "清除选点", tok.TextSecondary, func() { a.chartSel.Set(-1) })
+			})
+		})
+	})
+	return holder
 }

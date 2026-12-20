@@ -171,6 +171,63 @@ func (d *AppData) AddCustomTheme(th Theme) error {
 	return nil
 }
 
+// UpdateCustomTheme 原地修改一个自定义主题（保留 ID 与位置）；内置主题不可改。
+// 同名检查排除自身；其余规则与新建一致。
+func (d *AppData) UpdateCustomTheme(id string, th Theme) error {
+	idx := -1
+	for i, old := range d.CustomThemes {
+		if old.ID == id {
+			idx = i
+			break
+		}
+	}
+	if idx < 0 {
+		if _, ok := builtinTheme(id); ok {
+			return errors.New("内置主题不可修改")
+		}
+		return errors.New("主题不存在")
+	}
+	th.ID = id
+	th.Name = strings.TrimSpace(th.Name)
+	th.Desc = strings.TrimSpace(th.Desc)
+	th.Unit = strings.TrimSpace(th.Unit)
+	existing := make([]Theme, 0, len(d.Themes())-1)
+	for _, t := range d.Themes() {
+		if t.ID != id {
+			existing = append(existing, t)
+		}
+	}
+	if err := validateCustomTheme(th, existing); err != nil {
+		return err
+	}
+	d.CustomThemes[idx] = th
+	return nil
+}
+
+// MoveCustomTheme 在自定义主题之间上移（delta=-1）或下移（delta=+1）一个位置。
+// 到边界或找不到时返回 false；内置主题不参与排序。
+func (d *AppData) MoveCustomTheme(id string, delta int) bool {
+	if delta != -1 && delta != 1 {
+		return false
+	}
+	idx := -1
+	for i, th := range d.CustomThemes {
+		if th.ID == id {
+			idx = i
+			break
+		}
+	}
+	if idx < 0 {
+		return false
+	}
+	next := idx + delta
+	if next < 0 || next >= len(d.CustomThemes) {
+		return false
+	}
+	d.CustomThemes[idx], d.CustomThemes[next] = d.CustomThemes[next], d.CustomThemes[idx]
+	return true
+}
+
 // DeleteTheme 删除一个自定义主题，并级联清理它的打卡记录、提醒与触发记录。
 // 内置主题不可删除（返回 false）。
 func (d *AppData) DeleteTheme(id string) bool {

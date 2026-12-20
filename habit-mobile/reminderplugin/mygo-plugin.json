@@ -1,0 +1,18 @@
+{
+  "mobile": {
+    "id": "habitreminders",
+    "ios": {
+      "sources": ["ios/*.swift"],
+      "class": "HabitReminderPlugin"
+    },
+    "android": {
+      "sources": ["android/*.kt"],
+      "class": "HabitReminderPlugin",
+      "permissions": ["SCHEDULE_EXACT_ALARM", "RECEIVE_BOOT_COMPLETED"],
+      "application": [
+        "        <receiver android:name=\"dev.mygo.HabitReminderReceiver\" android:exported=\"false\" />",
+        "        <receiver android:name=\"dev.mygo.HabitReminderBootReceiver\" android:exported=\"true\"><intent-filter><action android:name=\"android.intent.action.BOOT_COMPLETED\" /><action android:name=\"android.intent.action.MY_PACKAGE_REPLACED\" /></intent-filter></receiver>"
+      ]
+    }
+  }
+}

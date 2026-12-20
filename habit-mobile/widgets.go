@@ -135,6 +135,30 @@ func textButton(text, aria string, color s.Color, fn func()) ui.Element {
 	return btn
 }
 
+// textButtonDisabled 是可禁用的文字按钮（自定义主题上移 / 下移的边界态）。
+func textButtonDisabled(text, aria string, color, disabledColor s.Color, enabled bool, fn func()) ui.Element {
+	btn := ui.ButtonBase().Style(
+		s.Padding(6, 8),
+		s.Radius(8),
+		s.Background(s.Transparent),
+		s.Align(s.Center), s.Justify(s.Center),
+		s.Pressed(s.Opacity(0.6)),
+	)
+	btn.Label(aria)
+	btn.Disabled(!enabled).DimDisabled(false)
+	tc := color
+	if !enabled {
+		tc = disabledColor
+	}
+	btn.Children(func() {
+		ui.Text(text).Style(s.FontSize(12), s.FontWeight(600), s.TextColor(tc), s.SingleLine(true))
+	})
+	if enabled {
+		btn.OnClick(fn)
+	}
+	return btn
+}
+
 // iconButton 是仅图标的可点击按钮（带朗读名）。
 func iconButton(svg, aria string, color s.Color, sizeDIP float32, fn func()) ui.Element {
 	btn := ui.ButtonBase().Style(

@@ -1,12 +1,19 @@
 package main
 
 import (
+	"context"
+	"errors"
+	"fmt"
 	"path/filepath"
 	"strings"
+	"sync"
 	"testing"
 	"time"
 
+	"github.com/egoist/mygo/plugins/permissionflow"
 	"github.com/egoist/mygo/ui"
+
+	habitreminder "github.com/lishuangquan1987/mygo-antdesign/v2/habit-mobile/reminderplugin"
 )
 
 // habitHasSubstring 在 Tester 当前可见的文本里做子串查找（长文案断言用）。
@@ -1529,5 +1536,682 @@ func TestHabitCustomThemeValidationUI(t *testing.T) {
 	}
 	if tt.HasText("已有同名主题，请换一个名字") {
 		t.Error("重新打开后不应保留旧错误")
+	}
+}
+
+func TestHabitCustomThemeEditAndSortUI(t *testing.T) {
+	d := NewEmptyState()
+	if err := d.AddCustomTheme(Theme{ID: "theme-1", Name: "练字", Desc: "每天练字 20 分钟", IconKey: "star", ColorKey: "pink", Unit: "页", Target: 20}); err != nil {
+		t.Fatal(err)
+	}
+	if err := d.AddCustomTheme(Theme{ID: "theme-2", Name: "背单词", Desc: "背 20 个单词", IconKey: "book", ColorKey: "cyan", Unit: "个", Target: 20}); err != nil {
+		t.Fatal(err)
+	}
+	if err := d.AddCheckin(Checkin{ID: "cc1", ThemeID: "theme-1", At: testNow(), Value: 6}); err != nil {
+		t.Fatal(err)
+	}
+	app, tt, _ := newHabitTestApp(t, false, &d)
+	if err := tt.Click("主题"); err != nil {
+		t.Fatalf("点击主题页签失败: %v", err)
+	}
+	tt.Frame()
+	tt.Frame()
+	scrollHabitTo(t, tt, "编辑主题：练字")
+	if err := tt.Click("编辑主题：练字"); err != nil {
+		t.Fatalf("点击编辑主题失败: %v", err)
+	}
+	settleHabit(tt)
+	if !app.themeOpen.Get() || app.thEditID != "theme-1" {
+		t.Fatalf("编辑面板未打开或主题 ID 不对: open=%v id=%q", app.themeOpen.Get(), app.thEditID)
+	}
+	for _, want := range []string{"编辑主题", "修改后立即生效，记录与提醒保持不变", "保存修改"} {
+		if !tt.HasText(want) {
+			t.Errorf("编辑面板未显示 %q", want)
+		}
+	}
+	if app.thName.Peek() != "练字" || app.thDesc.Peek() != "每天练字 20 分钟" || app.thUnit.Peek() != "页" ||
+		app.thTarget.Peek() != 20 || app.thIcon.Peek() != 6 || app.thColor.Peek() != 7 {
+		t.Errorf("编辑面板未带入原值: name=%q desc=%q unit=%q target=%v icon=%d color=%d",
+			app.thName.Peek(), app.thDesc.Peek(), app.thUnit.Peek(), app.thTarget.Peek(), app.thIcon.Peek(), app.thColor.Peek())
+	}
+	// 改成另一个自定义主题的名字：被拦截并保留面板。
+	if err := tt.Focus("输入主题名称"); err != nil {
+		t.Fatalf("聚焦输入主题名称失败: %v", err)
+	}
+	tt.Key(ui.Cmd, ui.KeyA)
+	tt.Type("背单词")
+	tt.Frame()
+	if app.thName.Peek() != "背单词" {
+		t.Fatalf("编辑时输入名称未同步: %q", app.thName.Peek())
+	}
+	if err := tt.Click("保存修改"); err != nil {
+		t.Fatalf("点击保存修改（重名）失败: %v", err)
+	}
+	tt.Frame()
+	if !app.themeOpen.Get() || !tt.HasText("已有同名主题，请换一个名字") {
+		t.Error("编辑重名应留在面板并提示")
+	}
+	if app.data.CustomThemes[0].Name != "练字" {
+		t.Errorf("重名保存不应改数据: %+v", app.data.CustomThemes[0])
+	}
+	// 改成合法的新名称，并调整目标 / 图标 / 颜色。
+	if err := tt.Focus("输入主题名称"); err != nil {
+		t.Fatalf("重试聚焦输入主题名称失败: %v", err)
+	}
+	tt.Key(ui.Cmd, ui.KeyA)
+	tt.Type("练字进阶")
+	tt.Frame()
+	if app.thName.Peek() != "练字进阶" {
+		t.Fatalf("重试输入名称未同步: %q", app.thName.Peek())
+	}
+	if err := tt.Focus("自定义主题每日目标"); err != nil {
+		t.Fatalf("聚焦主题目标失败: %v", err)
+	}
+	tt.Key(0, ui.KeyDown)
+	tt.Key(0, ui.KeyDown)
+	tt.Frame()
+	if app.thTarget.Peek() != 18 {
+		t.Fatalf("编辑目标 Down×2 后 = %v，期望 18", app.thTarget.Peek())
+	}
+	if err := tt.Click("心愿"); err != nil {
+		t.Fatalf("点击图标心愿失败: %v", err)
+	}
+	tt.Frame()
+	if err := tt.Click("主题颜色：青色"); err != nil {
+		t.Fatalf("点击青色失败: %v", err)
+	}
+	tt.Frame()
+	if app.thIcon.Get() != 7 || app.thColor.Get() != 4 {
+		t.Fatalf("编辑时图标 / 颜色选择不对: icon=%d color=%d", app.thIcon.Get(), app.thColor.Get())
+	}
+	if err := tt.Click("保存修改"); err != nil {
+		t.Fatalf("点击保存修改失败: %v", err)
+	}
+	settleHabit(tt)
+	if app.themeOpen.Get() || app.thEditID != "" {
+		t.Fatalf("保存后编辑面板应关闭: open=%v id=%q", app.themeOpen.Get(), app.thEditID)
+	}
+	if len(app.data.CustomThemes) != 2 {
+		t.Fatalf("编辑不应改变主题数量: %d", len(app.data.CustomThemes))
+	}
+	got := app.data.CustomThemes[0]
+	if got.ID != "theme-1" || got.Name != "练字进阶" || got.Desc != "每天练字 20 分钟" || got.Unit != "页" ||
+		got.Target != 18 || got.IconKey != "heart" || got.ColorKey != "cyan" {
+		t.Errorf("编辑后的字段不对: %+v", got)
+	}
+	if len(app.data.Checkins) != 1 || app.data.Checkins[0].ThemeID != "theme-1" || app.data.Checkins[0].Value != 6 || app.data.Checkins[0].ID != "cc1" {
+		t.Errorf("编辑主题不应影响打卡记录: %+v", app.data.Checkins)
+	}
+	tt.Frame()
+	if !tt.HasText("练字进阶") {
+		t.Error("编辑后主题页未显示新名字")
+	}
+
+	// 排序：下移 → [背单词, 练字进阶]；上移 → [练字进阶, 背单词]。
+	scrollHabitTo(t, tt, "下移主题：练字进阶")
+	if err := tt.Click("下移主题：练字进阶"); err != nil {
+		t.Fatalf("点击下移主题失败: %v", err)
+	}
+	settleHabit(tt)
+	if app.data.CustomThemes[0].ID != "theme-2" || app.data.CustomThemes[1].ID != "theme-1" {
+		t.Fatalf("下移后顺序不对: %+v", app.data.CustomThemes)
+	}
+	scrollHabitTo(t, tt, "上移主题：练字进阶")
+	if err := tt.Click("上移主题：练字进阶"); err != nil {
+		t.Fatalf("点击上移主题失败: %v", err)
+	}
+	settleHabit(tt)
+	if app.data.CustomThemes[0].ID != "theme-1" || app.data.CustomThemes[1].ID != "theme-2" {
+		t.Fatalf("上移后顺序不对: %+v", app.data.CustomThemes)
+	}
+	// 边界按钮为 disabled：第一个不能上移、最后一个不能下移。
+	scrollHabitTo(t, tt, "上移主题：练字进阶")
+	tt.Frame()
+	if info, ok := tt.AccessByRole(ui.RoleButton, "上移主题：练字进阶"); !ok || !info.Disabled {
+		t.Errorf("第一个自定义主题的上移应禁用: ok=%v disabled=%v", ok, info.Disabled)
+	}
+	if info, ok := tt.AccessByRole(ui.RoleButton, "下移主题：练字进阶"); !ok || info.Disabled {
+		t.Errorf("第一个自定义主题的下移应可用: ok=%v disabled=%v", ok, info.Disabled)
+	}
+	scrollHabitTo(t, tt, "上移主题：背单词")
+	tt.Frame()
+	if info, ok := tt.AccessByRole(ui.RoleButton, "下移主题：背单词"); !ok || !info.Disabled {
+		t.Errorf("最后一个自定义主题的下移应禁用: ok=%v disabled=%v", ok, info.Disabled)
+	}
+	if got := app.data.Themes(); len(got) != 8 || got[6].ID != "theme-1" || got[7].ID != "theme-2" {
+		t.Errorf("Themes() 顺序应与自定义排序一致: %+v", got[6:])
+	}
+	// 编辑不改变「新建主题」时的初始状态。
+	scrollHabitTop(t, tt)
+	if err := tt.Click("新建主题"); err != nil {
+		t.Fatalf("编辑后再次打开新建主题失败: %v", err)
+	}
+	settleHabit(tt)
+	if !tt.HasText("新建主题") || !tt.HasText("创建主题") || app.thName.Peek() != "" || app.thEditID != "" {
+		t.Errorf("新建主题面板未恢复初始状态: editID=%q name=%q", app.thEditID, app.thName.Peek())
+	}
+	if err := tt.Click("取消新建主题"); err != nil {
+		t.Fatalf("取消新建主题失败: %v", err)
+	}
+	settleHabit(tt)
+}
+
+func TestHabitTrendChartSelection(t *testing.T) {
+	app, tt, _ := newHabitTestApp(t, false, nil)
+	if err := tt.Click("趋势"); err != nil {
+		t.Fatalf("点击趋势页签失败: %v", err)
+	}
+	tt.Frame()
+	tt.Frame()
+	if app.chartSel.Peek() != -1 {
+		t.Fatalf("初始选点应为 -1，得到 %d", app.chartSel.Peek())
+	}
+	if !tt.HasText("点按曲线，或聚焦图表后按 ← → 查看每个点的数据") {
+		t.Error("缺少图表交互提示")
+	}
+	series := BuildSeries(&app.data, "study", app.now(), TrendDay)
+	if len(series.Buckets) != 7 || !series.HasData {
+		t.Fatalf("演示学习日序列异常: %+v", series)
+	}
+	zeroIdx, dataIdx := -1, -1
+	for i, b := range series.Buckets {
+		if b.Count == 0 && zeroIdx < 0 {
+			zeroIdx = i
+		}
+		if b.Count > 0 && b.Value > 0 {
+			dataIdx = i
+		}
+	}
+	if zeroIdx < 0 || dataIdx < 0 {
+		t.Fatalf("演示数据应同时有有记录与无记录的点: %+v", series.Buckets)
+	}
+	chartInfo := func() (ui.AccessInfo, bool) {
+		return tt.AccessByRole(ui.RoleImage, "学习趋势图")
+	}
+	clickBucket := func(i int) {
+		t.Helper()
+		info, ok := chartInfo()
+		if !ok || info.Bounds.W <= 0 || info.Bounds.H <= 0 {
+			t.Fatalf("找不到图表可点击区域: ok=%v bounds=%+v", ok, info.Bounds)
+		}
+		fx := float32(0.055) + float32(0.9)*float32(i)/float32(len(series.Buckets)-1)
+		tt.ClickAt(ui.Point{X: info.Bounds.X + info.Bounds.W*fx, Y: info.Bounds.Y + info.Bounds.H/2})
+		tt.Frame()
+	}
+
+	// 点按一个无记录的桶：也能读数（显示「无打卡记录」）。
+	clickBucket(zeroIdx)
+	if app.chartSel.Peek() != zeroIdx {
+		t.Fatalf("点按无记录点后选点 = %d，期望 %d", app.chartSel.Peek(), zeroIdx)
+	}
+	if !tt.HasText("无打卡记录") {
+		t.Error("点按无记录桶应显示「无打卡记录」")
+	}
+	// 点按一个有记录的桶：读数条显示日期、数值与次数；读屏描述包含当前选中。
+	clickBucket(dataIdx)
+	if app.chartSel.Peek() != dataIdx {
+		t.Fatalf("点按有记录点后选点 = %d，期望 %d", app.chartSel.Peek(), dataIdx)
+	}
+	b := series.Buckets[dataIdx]
+	summary := fmt.Sprintf("%s %s · 打卡 %d 次", formatValue(b.Value), series.Theme.Unit, b.Count)
+	pointName := b.FullLabel
+	if pointName == "" {
+		pointName = b.Label
+	}
+	if !tt.HasText(summary) || !tt.HasText(pointName) {
+		t.Errorf("读数条未显示 %q / %q", pointName, summary)
+	}
+	if _, ok := tt.AccessByRole(ui.RoleButton, "清除选点"); !ok {
+		t.Error("选中点后应显示「清除选点」按钮")
+	}
+	if info, ok := chartInfo(); !ok {
+		t.Error("选中后趋势图读屏角色丢失")
+	} else if !strings.Contains(info.Description, fmt.Sprintf("当前选中：%s：%s %s，打卡 %d 次。", pointName, formatValue(b.Value), series.Theme.Unit, b.Count)) {
+		t.Errorf("选中后图表描述未包含当前点: %q", info.Description)
+	}
+
+	// 键盘读数：Tab 聚焦图表后 ← → / Home / End / Esc / Enter。
+	if err := tt.Focus("学习趋势图"); err != nil {
+		t.Fatalf("聚焦趋势图失败: %v", err)
+	}
+	if !tt.Focused("学习趋势图") {
+		t.Fatal("趋势图应可键盘聚焦")
+	}
+	tt.Key(0, ui.KeyHome)
+	tt.Frame()
+	if app.chartSel.Peek() != 0 {
+		t.Errorf("Home 后选点 = %d，期望 0", app.chartSel.Peek())
+	}
+	tt.Key(0, ui.KeyRight)
+	tt.Frame()
+	if app.chartSel.Peek() != 1 {
+		t.Errorf("Right 后选点 = %d，期望 1", app.chartSel.Peek())
+	}
+	tt.Key(0, ui.KeyEnd)
+	tt.Frame()
+	if app.chartSel.Peek() != len(series.Buckets)-1 {
+		t.Errorf("End 后选点 = %d，期望 %d", app.chartSel.Peek(), len(series.Buckets)-1)
+	}
+	tt.Key(0, ui.KeyLeft)
+	tt.Frame()
+	if app.chartSel.Peek() != len(series.Buckets)-2 {
+		t.Errorf("Left 后选点 = %d，期望 %d", app.chartSel.Peek(), len(series.Buckets)-2)
+	}
+	tt.Key(0, ui.KeyEscape)
+	tt.Frame()
+	if app.chartSel.Peek() != -1 {
+		t.Errorf("Esc 后选点 = %d，期望 -1", app.chartSel.Peek())
+	}
+	if !tt.HasText("点按曲线，或聚焦图表后按 ← → 查看每个点的数据") {
+		t.Error("清除后应回到交互提示")
+	}
+	tt.Key(0, ui.KeyEnter)
+	tt.Frame()
+	if app.chartSel.Peek() != 0 {
+		t.Errorf("Enter 从无选点开始应选 0，得到 %d", app.chartSel.Peek())
+	}
+	tt.Key(0, ui.KeyEscape)
+	tt.Frame()
+
+	// 清除按钮。
+	clickBucket(dataIdx)
+	if err := tt.Click("清除选点"); err != nil {
+		t.Fatalf("点击清除选点失败: %v", err)
+	}
+	tt.Frame()
+	if app.chartSel.Peek() != -1 {
+		t.Errorf("清除按钮后选点 = %d，期望 -1", app.chartSel.Peek())
+	}
+
+	// 切换范围 / 主题会清除旧选点，避免把旧坐标读到新序列。
+	clickBucket(dataIdx)
+	if err := tt.Click("月"); err != nil {
+		t.Fatalf("点击月范围失败: %v", err)
+	}
+	tt.Frame()
+	tt.Frame()
+	if app.trendMode.Get() != 1 || app.chartSel.Peek() != -1 {
+		t.Errorf("切换月范围应清除选点: mode=%d sel=%d", app.trendMode.Get(), app.chartSel.Peek())
+	}
+	if !tt.HasText("点按曲线，或聚焦图表后按 ← → 查看每个点的数据") {
+		t.Error("切换范围后应显示交互提示")
+	}
+	if err := tt.Click("天"); err != nil {
+		t.Fatalf("点击天范围失败: %v", err)
+	}
+	tt.Frame()
+	tt.Frame()
+	clickBucket(dataIdx)
+	if err := tt.Click("喝水"); err != nil {
+		t.Fatalf("点击喝水主题失败: %v", err)
+	}
+	tt.Frame()
+	tt.Frame()
+	if app.trendTheme.Get() != 4 || app.chartSel.Peek() != -1 {
+		t.Errorf("切换主题应清除选点: theme=%d sel=%d", app.trendTheme.Get(), app.chartSel.Peek())
+	}
+	if _, ok := tt.AccessByRole(ui.RoleImage, "喝水趋势图"); !ok {
+		t.Error("切换主题后喝水趋势图缺失")
+	}
+}
+
+// fakeSystemHooks 模拟手机原生提醒插件与 permissionflow，让系统的异步授权 /
+// 同步结果可被桌面 ui.Tester 驱动和断言。
+type fakeSystemHooks struct {
+	mu            sync.Mutex
+	notif         permissionflow.Status
+	exact         bool
+	requestResult permissionflow.Status
+	requestErr    error
+	syncErr       error
+	permGate      chan struct{}
+	rules         [][]habitreminder.Rule
+	requests      int
+	notifOpens    int
+	exactOpens    int
+}
+
+func (f *fakeSystemHooks) state() *systemReminderState {
+	f.mu.Lock()
+	ns, ex := f.notif, f.exact
+	f.mu.Unlock()
+	exactKey := "denied"
+	if ex {
+		exactKey = "allowed"
+	}
+	return &systemReminderState{
+		supported:   true,
+		exactNeeded: true,
+		notifPerm:   ui.NewSignal(permissionStatusKey(ns)),
+		exactPerm:   ui.NewSignal(exactKey),
+		busy:        ui.NewSignal(false),
+		note:        ui.NewSignal(""),
+		permCheck: func(p permissionflow.Permission) (permissionflow.Status, error) {
+			f.mu.Lock()
+			defer f.mu.Unlock()
+			return f.notif, nil
+		},
+		permRequest: func(ctx context.Context, p permissionflow.Permission) (permissionflow.Status, error) {
+			f.mu.Lock()
+			f.requests++
+			gate, result, err := f.permGate, f.requestResult, f.requestErr
+			f.mu.Unlock()
+			if gate != nil {
+				select {
+				case <-gate:
+				case <-ctx.Done():
+					return permissionflow.Unknown, ctx.Err()
+				}
+			}
+			if err != nil {
+				return permissionflow.Unknown, err
+			}
+			f.mu.Lock()
+			f.notif = result
+			f.mu.Unlock()
+			return result, nil
+		},
+		permOpen: func(p permissionflow.Permission) error {
+			f.mu.Lock()
+			f.notifOpens++
+			f.mu.Unlock()
+			return nil
+		},
+		exactAllowedFn: func(ctx context.Context) (bool, error) {
+			f.mu.Lock()
+			defer f.mu.Unlock()
+			return f.exact, nil
+		},
+		exactOpenFn: func(ctx context.Context) error {
+			f.mu.Lock()
+			f.exactOpens++
+			f.mu.Unlock()
+			return nil
+		},
+		syncFn: func(ctx context.Context, rules []habitreminder.Rule) error {
+			f.mu.Lock()
+			cp := append([]habitreminder.Rule(nil), rules...)
+			f.rules = append(f.rules, cp)
+			err := f.syncErr
+			f.mu.Unlock()
+			return err
+		},
+	}
+}
+
+func (f *fakeSystemHooks) setNotif(st permissionflow.Status) {
+	f.mu.Lock()
+	f.notif = st
+	f.mu.Unlock()
+}
+
+func (f *fakeSystemHooks) setExact(v bool) {
+	f.mu.Lock()
+	f.exact = v
+	f.mu.Unlock()
+}
+
+func (f *fakeSystemHooks) setSyncErr(err error) {
+	f.mu.Lock()
+	f.syncErr = err
+	f.mu.Unlock()
+}
+
+func (f *fakeSystemHooks) setGate(ch chan struct{}) {
+	f.mu.Lock()
+	f.permGate = ch
+	f.mu.Unlock()
+}
+
+func (f *fakeSystemHooks) ruleSets() int {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	return len(f.rules)
+}
+
+func (f *fakeSystemHooks) lastRules() []habitreminder.Rule {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	if len(f.rules) == 0 {
+		return nil
+	}
+	return append([]habitreminder.Rule(nil), f.rules[len(f.rules)-1]...)
+}
+
+func (f *fakeSystemHooks) stats() (requests, notifOpens, exactOpens int) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	return f.requests, f.notifOpens, f.exactOpens
+}
+
+func waitSystemUntil(t *testing.T, app *HabitApp, tt *ui.Tester, what string, cond func() bool) {
+	t.Helper()
+	for i := 0; i < 300; i++ {
+		app.systemTimerTick()
+		tt.Frame()
+		if cond() {
+			return
+		}
+		time.Sleep(10 * time.Millisecond)
+	}
+	t.Fatalf("等待超时：%s（note=%q notif=%q exact=%q busy=%v）", what,
+		app.sys.note.Peek(), app.sys.notifPerm.Peek(), app.sys.exactPerm.Peek(), app.sys.busy.Peek())
+}
+
+func TestHabitSystemReminderUnsupportedView(t *testing.T) {
+	app, tt, _ := newHabitTestApp(t, false, nil)
+	if app.sys == nil || app.sys.supported {
+		t.Fatalf("桌面测试环境不应启用系统后台提醒: %+v", app.sys)
+	}
+	if err := tt.Click("主题"); err != nil {
+		t.Fatalf("点击主题页签失败: %v", err)
+	}
+	tt.Frame()
+	tt.Frame()
+	scrollHabitTop(t, tt)
+	for _, want := range []string{"系统后台提醒", "仅应用内", "当前平台不支持系统级后台提醒（Android / iOS 可用）"} {
+		if !habitHasSubstring(tt, want) {
+			t.Errorf("桌面端权限卡缺少说明 %q", want)
+		}
+	}
+	for _, absent := range []string{"允许通知", "开启精确闹钟权限", "打开通知设置"} {
+		if _, ok := tt.AccessByRole(ui.RoleButton, absent); ok {
+			t.Errorf("桌面端不应出现手机权限按钮 %q", absent)
+		}
+	}
+}
+
+func TestHabitSystemReminderSyncAndPermissionFlow(t *testing.T) {
+	d := NewEmptyState()
+	if err := d.AddReminder(Reminder{ID: "r1", ThemeID: "study", Kind: ReminderDaily, Hour: 20, Minute: 0, Enabled: true}); err != nil {
+		t.Fatal(err)
+	}
+	app, tt, _ := newHabitTestApp(t, false, &d)
+	if err := tt.Click("主题"); err != nil {
+		t.Fatalf("点击主题页签失败: %v", err)
+	}
+	tt.Frame()
+	tt.Frame()
+
+	// 换成假手机环境：未授权通知、未开启精确闹钟。
+	hooks := &fakeSystemHooks{notif: permissionflow.NotDetermined, exact: false, requestResult: permissionflow.Granted}
+	app.sys = hooks.state()
+	app.bootSystemReminders()
+	app.bumpData()
+	tt.Frame()
+	tt.Frame()
+	scrollHabitTop(t, tt)
+	for _, want := range []string{"系统后台提醒", "系统调度", "通知权限", "精确闹钟", "未授权", "未开启", "已开启的提醒会交给系统调度"} {
+		if !habitHasSubstring(tt, want) {
+			t.Errorf("权限卡未显示 %q", want)
+		}
+	}
+	if _, ok := tt.AccessByRole(ui.RoleButton, "允许通知"); !ok {
+		t.Error("未授权时应提供「允许通知」按钮")
+	}
+	if _, ok := tt.AccessByRole(ui.RoleButton, "开启精确闹钟权限"); !ok {
+		t.Error("未开启精确闹钟时应提供「去开启」按钮")
+	}
+	waitSystemUntil(t, app, tt, "首次同步 1 条提醒", func() bool {
+		return hooks.ruleSets() == 1 && app.sys.note.Peek() == "已同步 1 条系统提醒"
+	})
+	rules := hooks.lastRules()
+	if len(rules) != 1 || rules[0].ID != "r1" || rules[0].Title != "小步打卡 · 学习" || rules[0].Kind != ReminderDaily ||
+		rules[0].Hour != 20 || rules[0].Minute != 0 || !rules[0].Enabled {
+		t.Errorf("同步给系统的规则不对: %+v", rules)
+	}
+	if !strings.Contains(rules[0].Body, "目标 60 分钟") || !strings.Contains(rules[0].Body, "学习") {
+		t.Errorf("同步给系统的通知正文不对: %q", rules[0].Body)
+	}
+	tt.Frame()
+	if !tt.HasText("已同步 1 条系统提醒") {
+		t.Error("权限卡应显示同步结果")
+	}
+
+	// 点击「允许通知」：出现等待授权态；用户在系统弹窗允许后自动变为已允许。
+	gate := make(chan struct{})
+	hooks.setGate(gate)
+	if err := tt.Click("允许通知"); err != nil {
+		t.Fatalf("点击允许通知失败: %v", err)
+	}
+	tt.Frame()
+	if !app.sys.busy.Peek() || app.sys.notifPerm.Peek() != "pending" {
+		t.Fatalf("请求中应为 pending: busy=%v state=%q", app.sys.busy.Peek(), app.sys.notifPerm.Peek())
+	}
+	if !tt.HasText("等待授权…") || !habitHasSubstring(tt, "已向系统请求通知权限，请在系统弹窗中允许") {
+		t.Error("等待授权时的界面提示不对")
+	}
+	close(gate)
+	hooks.setGate(nil)
+	waitSystemUntil(t, app, tt, "通知权限变为已允许", func() bool {
+		return !app.sys.busy.Peek() && app.sys.notifPerm.Peek() == "granted"
+	})
+	requests, _, exactOpens := hooks.stats()
+	if requests != 1 || exactOpens != 0 {
+		t.Errorf("权限请求计数不对: requests=%d exactOpens=%d", requests, exactOpens)
+	}
+	tt.Frame()
+	if !tt.HasText("已允许") {
+		t.Error("授权后应显示已允许")
+	}
+	if _, ok := tt.AccessByRole(ui.RoleButton, "允许通知"); ok {
+		t.Error("已允许后不应再显示允许通知按钮")
+	}
+
+	// 打开精确闹钟设置 → 返回后变为已允许 → 自动重新同步（把非精确换成精确闹钟）。
+	beforeSyncs := hooks.ruleSets()
+	scrollHabitTop(t, tt)
+	if err := tt.Click("开启精确闹钟权限"); err != nil {
+		t.Fatalf("点击开启精确闹钟失败: %v", err)
+	}
+	tt.Frame()
+	waitSystemUntil(t, app, tt, "打开精确闹钟设置", func() bool {
+		_, _, opens := hooks.stats()
+		return opens == 1 && habitHasSubstring(tt, "已打开「闹钟和提醒」设置；允许后返回应用会自动重新同步")
+	})
+	hooks.setExact(true)
+	waitSystemUntil(t, app, tt, "精确闹钟开启后自动重新同步", func() bool {
+		return app.sys.exactPerm.Peek() == "allowed" && hooks.ruleSets() > beforeSyncs && app.sys.note.Peek() == "已同步 1 条系统提醒"
+	})
+	tt.Frame()
+	if _, ok := tt.AccessByRole(ui.RoleButton, "开启精确闹钟权限"); ok {
+		t.Error("精确闹钟已允许后不应再显示去开启按钮")
+	}
+	if len(hooks.lastRules()) != 1 {
+		t.Error("精确闹钟重新同步后仍应有 1 条提醒")
+	}
+
+	// 暂停提醒：同步为空（取消系统闹钟）；恢复：重新同步 1 条。
+	scrollHabitTo(t, tt, "提醒开关：每天 20:00")
+	beforeSyncs = hooks.ruleSets()
+	info, ok := tt.AccessByRole(ui.RoleSwitch, "提醒开关：每天 20:00")
+	if !ok || !info.Checked {
+		t.Fatalf("提醒开关初始应为开启: ok=%v %+v", ok, info)
+	}
+	clickHabitAt(t, tt, info)
+	waitSystemUntil(t, app, tt, "暂停后同步空规则", func() bool {
+		return hooks.ruleSets() > beforeSyncs && len(hooks.lastRules()) == 0 && app.sys.note.Peek() == "已同步：当前没有已开启的提醒"
+	})
+	scrollHabitTo(t, tt, "提醒开关：每天 20:00")
+	beforeSyncs = hooks.ruleSets()
+	info, ok = tt.AccessByRole(ui.RoleSwitch, "提醒开关：每天 20:00")
+	if !ok || info.Checked {
+		t.Fatalf("暂停后提醒开关应为关闭: ok=%v %+v", ok, info)
+	}
+	clickHabitAt(t, tt, info)
+	waitSystemUntil(t, app, tt, "恢复后重新同步 1 条", func() bool {
+		return hooks.ruleSets() > beforeSyncs && len(hooks.lastRules()) == 1 && app.sys.note.Peek() == "已同步 1 条系统提醒"
+	})
+
+	// 已拒绝：显示「已拒绝」+「打开设置」；打开系统设置后返回应用，权限变为已允许。
+	scrollHabitTop(t, tt)
+	hooks.setNotif(permissionflow.Denied)
+	waitSystemUntil(t, app, tt, "探测到已拒绝", func() bool {
+		return app.sys.notifPerm.Peek() == "denied"
+	})
+	tt.Frame()
+	if app.sys.notifPerm.Peek() != "denied" || !tt.HasText("已拒绝") {
+		t.Fatalf("应显示已拒绝: state=%q", app.sys.notifPerm.Peek())
+	}
+	scrollHabitTop(t, tt)
+	if err := tt.Click("打开通知设置"); err != nil {
+		t.Fatalf("点击打开通知设置失败: %v", err)
+	}
+	waitSystemUntil(t, app, tt, "打开通知设置并回显提示", func() bool {
+		_, opens, _ := hooks.stats()
+		return opens == 1 && habitHasSubstring(tt, "已打开系统通知设置；开启后返回应用会自动刷新")
+	})
+	_, notifOpens, _ := hooks.stats()
+	if notifOpens != 1 {
+		t.Errorf("应打开通知设置一次，得到 %d", notifOpens)
+	}
+	if !habitHasSubstring(tt, "已打开系统通知设置；开启后返回应用会自动刷新") {
+		t.Error("打开通知设置后应有提示")
+	}
+	hooks.setNotif(permissionflow.Granted)
+	waitSystemUntil(t, app, tt, "从设置返回后通知权限变为已允许", func() bool {
+		return app.sys.notifPerm.Peek() == "granted"
+	})
+
+	// 同步失败：显示失败与重试；重试成功后恢复。
+	hooks.setSyncErr(errors.New("boom"))
+	beforeSyncs = hooks.ruleSets()
+	app.retrySystemSync()
+	waitSystemUntil(t, app, tt, "同步失败提示", func() bool {
+		return hooks.ruleSets() > beforeSyncs && strings.Contains(app.sys.note.Peek(), "系统提醒同步失败：boom")
+	})
+	tt.Frame()
+	if !habitHasSubstring(tt, "系统提醒同步失败：boom") {
+		t.Error("同步失败应显示错误文案")
+	}
+	hooks.setSyncErr(nil)
+	scrollHabitTop(t, tt)
+	if err := tt.Click("重新同步系统提醒"); err != nil {
+		t.Fatalf("点击重试同步失败: %v", err)
+	}
+	waitSystemUntil(t, app, tt, "重试后同步成功", func() bool {
+		return app.sys.note.Peek() == "已同步 1 条系统提醒" && len(hooks.lastRules()) == 1
+	})
+	tt.Frame()
+	if !tt.HasText("已同步 1 条系统提醒") {
+		t.Error("重试成功后应显示已同步")
+	}
+
+	// 手机环境已交给系统调度：应用内到点时不再重复调用本地即时通知，只更新提示条。
+	notifies := 0
+	app.notify = func(title, body string) { notifies++ }
+	now := app.now()
+	app.data.Reminders[0].Hour = now.Hour()
+	app.data.Reminders[0].Minute = now.Minute()
+	app.data.LastFired = map[string]string{}
+	fired := app.CheckReminders(now)
+	if len(fired) != 1 {
+		t.Fatalf("到点应触发 1 条提醒: %+v", fired)
+	}
+	if notifies != 0 {
+		t.Errorf("系统后台提醒启用时不应重复发本地通知: notifies=%d", notifies)
+	}
+	if !habitHasSubstring(tt, "到点提醒：学习 每天") {
+		t.Errorf("应用内提示条未更新: %v", tt.Texts())
 	}
 }

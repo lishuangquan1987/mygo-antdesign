@@ -39,6 +39,8 @@ type HabitApp struct {
 
 	trendTheme *ui.Signal[int]
 	trendMode  *ui.Signal[int]
+	chartSel   *ui.Signal[int]
+	sys        *systemReminderState // 系统级后台提醒与权限状态
 
 	// 打卡编辑面板
 	ciOpen    *ui.Signal[bool]
@@ -73,6 +75,8 @@ type HabitApp struct {
 
 	// 新建自定义主题面板
 	themeOpen *ui.Signal[bool]
+	thEditing *ui.Signal[bool]
+	thEditID  string
 	thName    *ui.Signal[string]
 	thDesc    *ui.Signal[string]
 	thUnit    *ui.Signal[string]
@@ -130,6 +134,7 @@ func newHabitAppWithData(data AppData, path string, nowFn func() time.Time, noti
 		nowFn:    nowFn,
 		notify:   notify,
 		autoRem:  true,
+		sys:      newSystemReminderState(),
 		seq:      len(data.Checkins) + len(data.Reminders) + 1,
 		tab:      ui.NewSignal(0),
 		dark:     ui.NewSignal(data.Dark),
@@ -141,6 +146,7 @@ func newHabitAppWithData(data AppData, path string, nowFn func() time.Time, noti
 	}
 	a.trendTheme = ui.NewSignal(0)
 	a.trendMode = ui.NewSignal(0)
+	a.chartSel = ui.NewSignal(-1)
 	a.ciOpen = ui.NewSignal(false)
 	a.ciDate = ui.NewSignal(dayStart(now))
 	a.ciHour = ui.NewSignal(float64(now.Hour()))
@@ -160,6 +166,7 @@ func newHabitAppWithData(data AppData, path string, nowFn func() time.Time, noti
 	a.pickOpen = ui.NewSignal(false)
 	a.pickDate = ui.NewSignal(dayStart(now))
 	a.themeOpen = ui.NewSignal(false)
+	a.thEditing = ui.NewSignal(false)
 	a.thName = ui.NewSignal("")
 	a.thDesc = ui.NewSignal("")
 	a.thUnit = ui.NewSignal("")
@@ -225,6 +232,7 @@ func (a *HabitApp) View() {
 	})
 	if a.autoRem {
 		a.armReminders(ui.Current())
+		a.bootSystemReminders()
 	}
 }
 
@@ -233,9 +241,10 @@ func (a *HabitApp) armReminders(c *ui.Context) {
 	var tick func()
 	tick = func() {
 		a.CheckReminders(a.now())
-		a.timerCancel = c.After(10*time.Second, tick)
+		a.systemTimerTick()
+		a.timerCancel = c.After(2*time.Second, tick)
 	}
-	a.timerCancel = c.After(2*time.Second, tick)
+	a.timerCancel = c.After(1*time.Second, tick)
 	ui.OnCleanup(func() {
 		if a.timerCancel != nil {
 			a.timerCancel()
@@ -587,6 +596,7 @@ func (a *HabitApp) SaveReminder() {
 	}
 	a.remOpen.Set(false)
 	a.commit()
+	a.systemScheduleSync()
 	antmobile.Toast("提醒已保存")
 }
 
@@ -594,6 +604,7 @@ func (a *HabitApp) SaveReminder() {
 func (a *HabitApp) ToggleReminder(id string, on bool) {
 	if a.data.SetReminderEnabled(id, on) {
 		a.commit()
+		a.systemScheduleSync()
 		if on {
 			antmobile.Toast("已开启提醒")
 		} else {
@@ -609,6 +620,7 @@ func (a *HabitApp) askDeleteReminder(r Reminder) {
 	a.confirmAction = func() {
 		if a.data.DeleteReminder(id) {
 			a.commit()
+			a.systemScheduleSync()
 			antmobile.Toast("已删除提醒")
 		}
 	}
@@ -642,7 +654,9 @@ func (a *HabitApp) CheckReminders(now time.Time) []Reminder {
 	var parts []string
 	for _, r := range fired {
 		title, body := a.data.ReminderNotification(r)
-		if a.notify != nil {
+		// 手机上系统已按同一规则在后台发通知；前台只更新应用内提示条，
+		// 避免同一分钟收到两条系统通知。桌面 / 不支持插件的平台仍走系统通知。
+		if a.notify != nil && (a.sys == nil || !a.sys.supported) {
 			a.notify(title, body)
 		}
 		if th, ok := a.data.Theme(r.ThemeID); ok {
@@ -697,6 +711,7 @@ func (a *HabitApp) askResetDemo() {
 		a.seq = len(a.data.Checkins) + len(a.data.Reminders) + 1
 		a.trendTheme.Set(0)
 		a.commit()
+		a.systemScheduleSync()
 		antmobile.Toast("已恢复演示数据")
 	}
 	a.confirmOpen.Set(true)
@@ -706,6 +721,8 @@ func (a *HabitApp) askResetDemo() {
 
 // OpenNewTheme 打开新建主题面板并重置表单。
 func (a *HabitApp) OpenNewTheme() {
+	a.thEditID = ""
+	a.thEditing.Set(false)
 	a.thName.Set("")
 	a.thDesc.Set("")
 	a.thUnit.Set("")
@@ -716,8 +733,44 @@ func (a *HabitApp) OpenNewTheme() {
 	a.themeOpen.Set(true)
 }
 
+// OpenEditTheme 打开编辑面板并带入自定义主题的当前值（内置主题不可编辑）。
+func (a *HabitApp) OpenEditTheme(th Theme) {
+	if _, builtin := builtinTheme(th.ID); builtin {
+		return
+	}
+	if _, ok := a.data.Theme(th.ID); !ok {
+		return
+	}
+	a.thEditID = th.ID
+	a.thEditing.Set(true)
+	a.thName.Set(th.Name)
+	a.thDesc.Set(th.Desc)
+	a.thUnit.Set(th.Unit)
+	a.thTarget.Set(th.Target)
+	iconIdx := 0
+	for i, c := range themeIconChoices {
+		if c.Key == th.IconKey {
+			iconIdx = i
+			break
+		}
+	}
+	colorIdx := 0
+	for i, c := range themeColorChoices {
+		if c.Key == th.ColorKey {
+			colorIdx = i
+			break
+		}
+	}
+	a.thIcon.Set(iconIdx)
+	a.thColor.Set(colorIdx)
+	a.thErr.Set("")
+	a.themeOpen.Set(true)
+}
+
 func (a *HabitApp) CloseTheme() {
 	a.themeOpen.Set(false)
+	a.thEditID = ""
+	a.thEditing.Set(false)
 	a.thErr.Set("")
 }
 
@@ -741,14 +794,41 @@ func (a *HabitApp) SaveNewTheme() {
 	if th.Desc == "" {
 		th.Desc = "每天进步一点点"
 	}
+	if a.thEditID != "" {
+		if err := a.data.UpdateCustomTheme(a.thEditID, th); err != nil {
+			a.thErr.Set(err.Error())
+			return
+		}
+		a.thEditID = ""
+		a.thEditing.Set(false)
+		a.themeOpen.Set(false)
+		a.thErr.Set("")
+		a.commit()
+		antmobile.Toast("主题已更新")
+		return
+	}
 	if err := a.data.AddCustomTheme(th); err != nil {
 		a.thErr.Set(err.Error())
 		return
 	}
 	a.themeOpen.Set(false)
+	a.thEditing.Set(false)
 	a.thErr.Set("")
 	a.commit()
 	antmobile.Toast("主题已创建")
+}
+
+// MoveCustomTheme 上移 / 下移一个自定义主题（delta=-1 / +1）并落盘。
+func (a *HabitApp) MoveCustomTheme(id string, delta int) {
+	if !a.data.MoveCustomTheme(id, delta) {
+		return
+	}
+	a.commit()
+	if delta < 0 {
+		antmobile.Toast("已上移主题")
+	} else {
+		antmobile.Toast("已下移主题")
+	}
 }
 
 // askDeleteTheme 弹出删除自定义主题的确认框（说明级联删除的记录 / 提醒数量）。
@@ -788,6 +868,7 @@ func (a *HabitApp) askDeleteTheme(th Theme) {
 		}
 		a.trendTheme.Set(nextIdx)
 		a.commit()
+		a.systemScheduleSync()
 		antmobile.Toast("已删除主题")
 	}
 	a.confirmOpen.Set(true)

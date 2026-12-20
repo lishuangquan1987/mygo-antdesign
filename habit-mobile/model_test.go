@@ -753,3 +753,115 @@ func TestCustomThemePersistenceAndNormalization(t *testing.T) {
 		t.Errorf("引用坏主题的提醒未清理: %+v", got.Reminders)
 	}
 }
+
+func TestCustomThemeEditAndSort(t *testing.T) {
+	d := NewEmptyState()
+	for _, th := range []Theme{
+		{ID: "theme-1", Name: "练字", Desc: "每天练字 20 分钟", IconKey: "star", ColorKey: "pink", Unit: "页", Target: 20},
+		{ID: "theme-2", Name: "背单词", Desc: "背 20 个单词", IconKey: "book", ColorKey: "cyan", Unit: "个", Target: 20},
+		{ID: "theme-3", Name: "早睡", Desc: "早点休息", IconKey: "calm", ColorKey: "violet", Unit: "分", Target: 30},
+	} {
+		if err := d.AddCustomTheme(th); err != nil {
+			t.Fatalf("AddCustomTheme %s: %v", th.Name, err)
+		}
+	}
+	now := testNow()
+	if err := d.AddCheckin(Checkin{ID: "c1", ThemeID: "theme-1", At: now, Value: 6}); err != nil {
+		t.Fatal(err)
+	}
+	if err := d.AddReminder(Reminder{ID: "r1", ThemeID: "theme-1", Kind: ReminderDaily, Hour: 21, Minute: 0, Enabled: true}); err != nil {
+		t.Fatal(err)
+	}
+
+	// 原地修改：ID / 位置 / 关联的记录和提醒保留。
+	upd := Theme{ID: "ignored", Name: " 练字进阶 ", Desc: " 每天练字 30 分钟 ", IconKey: "heart", ColorKey: "cyan", Unit: " 行 ", Target: 30}
+	if err := d.UpdateCustomTheme("theme-1", upd); err != nil {
+		t.Fatalf("UpdateCustomTheme: %v", err)
+	}
+	got, ok := d.Theme("theme-1")
+	if !ok || got.ID != "theme-1" || got.Name != "练字进阶" || got.Desc != "每天练字 30 分钟" || got.Unit != "行" ||
+		got.Target != 30 || got.IconKey != "heart" || got.ColorKey != "cyan" {
+		t.Errorf("修改后主题不对: ok=%v %+v", ok, got)
+	}
+	if d.CustomThemes[0].ID != "theme-1" || len(d.CustomThemes) != 3 {
+		t.Errorf("修改不应改变位置或数量: %+v", d.CustomThemes)
+	}
+	if len(d.Checkins) != 1 || d.Checkins[0].ThemeID != "theme-1" || len(d.Reminders) != 1 || d.Reminders[0].ThemeID != "theme-1" {
+		t.Errorf("修改主题不应影响其记录 / 提醒: checkins=%+v reminders=%+v", d.Checkins, d.Reminders)
+	}
+	if series := BuildSeries(&d, "theme-1", now, TrendDay); series.Theme.Name != "练字进阶" || series.Theme.Unit != "行" || series.Total != 6 {
+		t.Errorf("修改后统计未跟随: %+v", series)
+	}
+	// 同名检查：不能改成其它主题名字；保持自身名字可以保存。
+	if err := d.UpdateCustomTheme("theme-1", Theme{Name: "背单词", IconKey: "star", ColorKey: "pink", Unit: "页", Target: 20}); err == nil || !strings.Contains(err.Error(), "已有同名主题") {
+		t.Errorf("改成其它主题同名应拒绝: %v", err)
+	}
+	if err := d.UpdateCustomTheme("theme-1", Theme{Name: "学习", IconKey: "star", ColorKey: "pink", Unit: "页", Target: 20}); err == nil || !strings.Contains(err.Error(), "已有同名主题") {
+		t.Errorf("改成内置主题同名应拒绝: %v", err)
+	}
+	keep := got
+	keep.Desc = "保持名字只改说明"
+	if err := d.UpdateCustomTheme("theme-1", keep); err != nil {
+		t.Errorf("保持自身名字应可保存: %v", err)
+	}
+	if err := d.UpdateCustomTheme("theme-1", Theme{Name: "练字", Desc: strings.Repeat("长", 25), IconKey: "heart", ColorKey: "cyan", Unit: "行", Target: 30}); err == nil || !strings.Contains(err.Error(), "主题说明最多 24 个字") {
+		t.Errorf("修改也应走完整校验: %v", err)
+	}
+	if err := d.UpdateCustomTheme("study", Theme{Name: "改名", IconKey: "star", ColorKey: "pink", Unit: "页", Target: 1}); err == nil || !strings.Contains(err.Error(), "内置主题不可修改") {
+		t.Errorf("内置主题不可修改: %v", err)
+	}
+	if err := d.UpdateCustomTheme("ghost", Theme{Name: "幽灵", IconKey: "star", ColorKey: "pink", Unit: "页", Target: 1}); err == nil || !strings.Contains(err.Error(), "主题不存在") {
+		t.Errorf("不存在的主题应报错: %v", err)
+	}
+	if d.CustomThemes[0].Name != "练字进阶" {
+		t.Errorf("失败的更新不应改动已有主题: %+v", d.CustomThemes[0])
+	}
+
+	// 排序：只在自定义主题之间上移 / 下移；前后边界、内置主题与非法 delta 返回 false。
+	order := func() string {
+		ids := make([]string, len(d.CustomThemes))
+		for i, th := range d.CustomThemes {
+			ids[i] = th.ID
+		}
+		return strings.Join(ids, ",")
+	}
+	if !d.MoveCustomTheme("theme-2", -1) || order() != "theme-2,theme-1,theme-3" {
+		t.Errorf("theme-2 上移失败: %s", order())
+	}
+	if d.MoveCustomTheme("theme-2", -1) {
+		t.Error("已在最前的主题不应再上移")
+	}
+	if d.MoveCustomTheme("theme-3", 1) {
+		t.Error("已在最后的主题不应再下移")
+	}
+	if !d.MoveCustomTheme("theme-1", 1) || order() != "theme-2,theme-3,theme-1" {
+		t.Errorf("theme-1 下移失败: %s", order())
+	}
+	if d.MoveCustomTheme("study", -1) || d.MoveCustomTheme("study", 1) {
+		t.Error("内置主题不应参与自定义排序")
+	}
+	if d.MoveCustomTheme("theme-1", 0) || d.MoveCustomTheme("theme-1", 2) || d.MoveCustomTheme("ghost", -1) {
+		t.Error("非法 delta 或不存在的主题应返回 false")
+	}
+	names := make([]string, 0, len(d.Themes()))
+	for _, th := range d.Themes() {
+		names = append(names, th.Name)
+	}
+	if strings.Join(names[6:], ",") != "背单词,早睡,练字进阶" {
+		t.Errorf("Themes() 未跟随排序: %v", names[6:])
+	}
+
+	// 更新与排序结果应持久化。
+	path := filepath.Join(t.TempDir(), "state.json")
+	if err := SaveState(path, d); err != nil {
+		t.Fatal(err)
+	}
+	loaded, found, err := LoadState(path)
+	if err != nil || !found {
+		t.Fatalf("LoadState: found=%v err=%v", found, err)
+	}
+	if len(loaded.CustomThemes) != 3 || loaded.CustomThemes[0].ID != "theme-2" || loaded.CustomThemes[2].ID != "theme-1" ||
+		loaded.CustomThemes[2].Name != "练字进阶" || loaded.CustomThemes[2].Target != 30 {
+		t.Errorf("更新 / 排序后的主题未正确往返: %+v", loaded.CustomThemes)
+	}
+}

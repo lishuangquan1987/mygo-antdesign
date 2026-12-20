@@ -37,6 +37,7 @@ func (a *HabitApp) themesPage(tok *antmobile.MobileToken) {
 			ui.Box().Style(s.Grow(1))
 			textButton("＋ 新建主题", "新建主题", tok.Primary, func() { a.OpenNewTheme() })
 		})
+		a.systemPermissionCard(tok)
 
 		for _, t := range themes {
 			a.themeManageCard(tok, dark, t)
@@ -121,8 +122,23 @@ func (a *HabitApp) themeManageCard(tok *antmobile.MobileToken, dark bool, t Toda
 		}
 		if !isBuiltin {
 			hairline(tok)
-			foot := ui.Row().Style(s.Width(s.Fill), s.Align(s.Center), s.Justify(s.End), s.Gap(6))
+			customIdx := -1
+			for i, c := range a.data.CustomThemes {
+				if c.ID == th.ID {
+					customIdx = i
+					break
+				}
+			}
+			foot := ui.Row().Style(s.Width(s.Fill), s.Align(s.Center), s.Gap(2))
 			foot.Children(func() {
+				textButton("编辑主题", "编辑主题："+th.Name, tok.Primary, func() { a.OpenEditTheme(th) })
+				textButtonDisabled("上移", "上移主题："+th.Name, tok.TextSecondary, tok.Light, customIdx > 0, func() {
+					a.MoveCustomTheme(th.ID, -1)
+				})
+				textButtonDisabled("下移", "下移主题："+th.Name, tok.TextSecondary, tok.Light, customIdx >= 0 && customIdx < len(a.data.CustomThemes)-1, func() {
+					a.MoveCustomTheme(th.ID, 1)
+				})
+				ui.Box().Style(s.Grow(1))
 				textButton("删除主题", "删除主题："+th.Name, tok.Danger, func() { a.askDeleteTheme(th) })
 			})
 		}
@@ -179,7 +195,7 @@ func (a *HabitApp) dataManageCard(tok *antmobile.MobileToken) {
 			len(a.data.Checkins), len(a.data.Reminders))).Style(
 			s.FontSize(12), s.TextColor(tok.TextSecondary), s.LineHeight(1.5),
 		)
-		ui.Text("提醒会在应用运行期间到点触发：发送系统通知（若系统支持）并在应用内显示提示条。").Style(
+		ui.Text("桌面 / 未开启系统后台提醒时，提醒只在应用运行期间到点触发并显示应用内提示条；手机开启「系统后台提醒」权限后，关闭应用仍由系统通知。").Style(
 			s.FontSize(12), s.TextColor(tok.TextSecondary), s.LineHeight(1.5),
 		)
 		actions := ui.Row().Style(s.Width(s.Fill), s.Gap(8), s.Align(s.Center), s.MarginTop(2))

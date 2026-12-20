@@ -1,0 +1,10 @@
+{
+  "name": "小步打卡",
+  "slug": "xiaobu-habit",
+  "version": "1.0.0",
+  "identifier": "com.lishuangquan.xiaobuhabit",
+  "android": {
+    "splash": "#1677ff",
+    "splashDark": "#111111"
+  }
+}

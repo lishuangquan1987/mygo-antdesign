@@ -21,11 +21,11 @@ func inputDemo() sample.WidgetDemo {
 		Name:     "M-Input",
 		Package:  "ant-mobile",
 		Category: sample.CatInput,
-		Summary:  "输入与搜索：Input / TextArea / SearchBar",
+		Summary:  "输入与搜索：Input / SearchBar / Form / DatePicker",
 		Samples: []sample.Sample{
 			{
 				Title:       "输入框",
-				Description: "占位、有值状态下的清除按钮与多行文本域",
+				Description: "占位、有值状态下的清除按钮",
 				Code:        sample.Extract(demosMoreSrc, "inputBasic"),
 				View:        InputBasicDemo,
 				Page:        "M-Input",
@@ -65,25 +65,15 @@ func inputDemo() sample.WidgetDemo {
 				View:        DatePickerDemo,
 				Page:        "M-DatePicker",
 			},
-			{
-				Title:       "数字输入",
-				Description: "Slider / Stepper / Rate / PasscodeInput",
-				Code:        sample.Extract(demosMoreSrc, "numberInputs"),
-				View:        NumberInputs,
-				Page:        "M-Number",
-			},
 		},
 	}
 }
 
 // sample:inputBasic
-// InputBasicDemo 基础输入框与多行文本域。
+// InputBasicDemo 基础输入框：有值清除按钮。
 func InputBasicDemo() {
-	ui.Column().Style(s.Gap(12)).Children(func() {
-		// 初始有值，聚焦后才显示清除按钮（Input 的默认 onlyShowClearWhenFocus）。
-		antmobile.Input(ui.NewSignal("可清除内容"), antmobile.InputPlaceholder("请输入内容"), antmobile.InputAllowClear(true))
-		antmobile.TextArea(ui.NewSignal(""), antmobile.TextAreaPlaceholder("多行描述"), antmobile.TextAreaRows(3), antmobile.TextAreaShowCount(true))
-	})
+	// 初始有值，聚焦后才显示清除按钮（Input 的默认 onlyShowClearWhenFocus）。
+	antmobile.Input(ui.NewSignal("可清除内容"), antmobile.InputPlaceholder("请输入内容"), antmobile.InputAllowClear(true))
 }
 
 // /sample
@@ -158,21 +148,6 @@ func FormSubmitDemo() {
 
 // /sample
 
-// sample:numberInputs
-// NumberInputs 滑动条 / 步进器 / 评分 / 验证码。
-func NumberInputs() {
-	v := ui.NewSignal(50.0)
-	rate := ui.NewSignal(3)
-	ui.Column().Style(s.Gap(12)).Children(func() {
-		antmobile.Slider(v, antmobile.SliderRange(0, 100), antmobile.SliderStep(5))
-		antmobile.Stepper(ui.NewSignal(1.0), antmobile.StepperRange(0, 10))
-		antmobile.Rate(rate, antmobile.RateCount(5))
-		antmobile.PasscodeInput(ui.NewSignal(""), antmobile.PasscodePassword(true))
-	})
-}
-
-// /sample
-
 // displayDemo 展示类示例分组。
 func displayDemo() sample.WidgetDemo {
 	return sample.WidgetDemo{
@@ -203,18 +178,20 @@ func displayDemo() sample.WidgetDemo {
 				Page:        "M-Collapse",
 			},
 			{
-				Title:       "骨架屏与空态",
-				Description: "Skeleton 占位与 Empty 提示",
-				Code:        sample.Extract(demosMoreSrc, "skeletonEmpty"),
-				View:        SkeletonEmpty,
+				Title:       "骨架屏",
+				Description: "Skeleton 头像 / 多行占位与动画开关",
+				Code:        sample.Extract(demosMoreSrc, "skeletonDemo"),
+				View:        SkeletonDemo,
 				Page:        "M-Skeleton",
+				Category:    sample.CatFeedback,
 			},
 			{
-				Title:       "公告与步骤条",
-				Description: "NoticeBar 与 Steps",
-				Code:        sample.Extract(demosMoreSrc, "noticeSteps"),
-				View:        NoticeSteps,
+				Title:       "公告栏",
+				Description: "NoticeBar 超宽滚动公告与可关闭按钮",
+				Code:        sample.Extract(demosMoreSrc, "noticeDemo"),
+				View:        NoticeDemo,
 				Page:        "M-NoticeBar",
+				Category:    sample.CatGuide,
 			},
 			{
 				Title:       "卡片",
@@ -280,24 +257,21 @@ func CollapseDemo() {
 
 // /sample
 
-// sample:skeletonEmpty
-// SkeletonEmpty 骨架屏与空状态。
-func SkeletonEmpty() {
+// sample:skeletonDemo
+// SkeletonDemo 骨架屏占位。
+func SkeletonDemo() {
 	ui.Column().Style(s.Gap(16)).Children(func() {
-		antmobile.Skeleton(antmobile.SkeletonRows(2))
-		antmobile.Empty(antmobile.EmptyDescription("没有订单"))
+		antmobile.Skeleton(antmobile.SkeletonAvatar(true), antmobile.SkeletonRows(2))
+		antmobile.Skeleton(antmobile.SkeletonRows(3), antmobile.SkeletonAnimated(false))
 	})
 }
 
 // /sample
 
-// sample:noticeSteps
-// NoticeSteps 公告栏与步骤条。
-func NoticeSteps() {
-	ui.Column().Style(s.Gap(16)).Children(func() {
-		antmobile.NoticeBar("活动倒计时 3 天")
-		antmobile.Steps(ui.NewSignal(1), []antmobile.Step{{Title: "填写"}, {Title: "确认"}, {Title: "完成"}})
-	})
+// sample:noticeDemo
+// NoticeDemo 公告栏。
+func NoticeDemo() {
+	antmobile.NoticeBar("活动倒计时 3 天，先到先得", antmobile.NoticeBarClosable(true))
 }
 
 // /sample
@@ -375,10 +349,11 @@ func navDemo() sample.WidgetDemo {
 			},
 			{
 				Title:       "分段选择",
-				Description: "Segmented 与 CapsuleTabs（各自独立信号）",
+				Description: "Segmented 受控选中、块级与整组禁用",
 				Code:        sample.Extract(demosMoreSrc, "segmentedDemo"),
 				View:        SegmentedDemo,
 				Page:        "M-Segmented",
+				Category:    sample.CatDisplay,
 			},
 			{
 				Title:       "侧栏与页签行",
@@ -416,13 +391,12 @@ func TabBarDemo() {
 // /sample
 
 // sample:segmentedDemo
-// SegmentedDemo 分段控制器与胶囊页签。
+// SegmentedDemo 分段控制器。
 func SegmentedDemo() {
 	cur := ui.NewSignal(0)
-	tab := ui.NewSignal(0)
-	ui.Column().Style(s.Gap(12)).Children(func() {
+	ui.Column().Style(s.Gap(12), s.AlignSelf(s.Stretch)).Children(func() {
 		antmobile.Segmented(cur, []string{"日", "周", "月"}, antmobile.SegmentedBlock(true))
-		antmobile.CapsuleTabs(tab, []string{"甲", "乙", "丙"})
+		antmobile.Segmented(ui.NewSignal(1), []string{"禁用甲", "禁用乙"}, antmobile.SegmentedDisabled(true))
 	})
 }
 
@@ -457,8 +431,8 @@ func selectDemo() sample.WidgetDemo {
 				Page:        "M-Switch",
 			},
 			{
-				Title:       "复选列表与卡片选择",
-				Description: "CheckList 多选（CheckListMultiple）与 Selector 单选",
+				Title:       "复选列表",
+				Description: "CheckList 多选（CheckListMultiple）、默认单选与禁用项",
 				Code:        sample.Extract(demosMoreSrc, "checkSelector"),
 				View:        CheckSelector,
 				Page:        "M-CheckList",
@@ -471,11 +445,19 @@ func selectDemo() sample.WidgetDemo {
 				Page:        "M-Picker",
 			},
 			{
+				Title:       "底部滚轮选择",
+				Description: "Picker 弹层：取消回滚、确定写回并自动关闭",
+				Code:        sample.Extract(demosMoreSrc, "pickerDemo"),
+				View:        PickerDemo,
+				Page:        "M-Picker",
+			},
+			{
 				Title:       "多列与级联弹层",
 				Description: "多列 Picker、CascadePicker 与任意深度 CascaderView",
 				Code:        sample.Extract(demosMoreSrc, "cascadeDemo"),
 				View:        CascadeDemo,
 				Page:        "M-CascadePicker",
+				Category:    sample.CatInput,
 			},
 			{
 				Title:       "复选组与树形选择",
@@ -483,6 +465,7 @@ func selectDemo() sample.WidgetDemo {
 				Code:        sample.Extract(demosMoreSrc, "treeSelectDemo"),
 				View:        TreeSelectDemo,
 				Page:        "M-TreeSelect",
+				Category:    sample.CatExperimental,
 			},
 			{
 				Title:       "日历",
@@ -490,6 +473,7 @@ func selectDemo() sample.WidgetDemo {
 				Code:        sample.Extract(demosMoreSrc, "calendarDemo"),
 				View:        CalendarDemo,
 				Page:        "M-Calendar",
+				Category:    sample.CatExperimental,
 			},
 		},
 	}
@@ -510,13 +494,13 @@ func SwitchCheck() {
 // /sample
 
 // sample:checkSelector
-// CheckSelector 复选列表与选择卡片。
+// CheckSelector 复选列表。
 func CheckSelector() {
-	cur := ui.NewSignal(0)
-	ui.Column().Style(s.Gap(16)).Children(func() {
+	ui.Column().Style(s.Gap(16), s.AlignSelf(s.Stretch)).Children(func() {
 		// 默认选中一项，展示行尾主色对勾；CheckList 默认单选，多选需显式开启。
 		antmobile.CheckList(ui.NewSet(0), []string{"选项甲", "选项乙", "选项丙"}, antmobile.CheckListMultiple(true))
-		antmobile.Selector(cur, []string{"卡片甲", "卡片乙"})
+		antmobile.CheckList(ui.NewSet(1), []string{"单选甲", "单选乙"})
+		antmobile.CheckList(ui.NewSet(0), []string{"可选", "禁选"}, antmobile.CheckListDisabled([]bool{false, true}))
 	})
 }
 
@@ -627,6 +611,7 @@ func miscDemo() sample.WidgetDemo {
 				Code:        sample.Extract(demosMoreSrc, "footerDemo"),
 				View:        FooterDemo,
 				Page:        "M-Footer",
+				Category:    sample.CatDisplay,
 			},
 			{
 				Title:       "浮动面板",
@@ -634,6 +619,7 @@ func miscDemo() sample.WidgetDemo {
 				Code:        sample.Extract(demosMoreSrc, "floatingPanelDemo"),
 				View:        FloatingPanelDemo,
 				Page:        "M-FloatingPanel",
+				Category:    sample.CatDisplay,
 			},
 			{
 				Title:       "水印",
@@ -641,27 +627,31 @@ func miscDemo() sample.WidgetDemo {
 				Code:        sample.Extract(demosMoreSrc, "waterMarkDemo"),
 				View:        WaterMarkDemo,
 				Page:        "M-WaterMark",
+				Category:    sample.CatDisplay,
 			},
 			{
-				Title:       "悬浮气泡与加载",
-				Description: "FloatingBubble 拖拽吸附与 SpinLoading / DotLoading",
-				Code:        sample.Extract(demosMoreSrc, "bubbleLoading"),
-				View:        BubbleLoading,
+				Title:       "加载指示",
+				Description: "SpinLoading / DotLoading 与并排加载文案",
+				Code:        sample.Extract(demosMoreSrc, "loadingIndicators"),
+				View:        LoadingIndicators,
 				Page:        "M-Loading",
+				Category:    sample.CatFeedback,
 			},
 			{
-				Title:       "气泡与索引条",
-				Description: "Popover 气泡卡片与 IndexBar 触摸索引",
-				Code:        sample.Extract(demosMoreSrc, "popoverIndex"),
-				View:        PopoverIndex,
+				Title:       "气泡卡片",
+				Description: "Popover 浅色 / 深色气泡，点击外部或 Esc 关闭",
+				Code:        sample.Extract(demosMoreSrc, "popoverDemo"),
+				View:        PopoverDemo,
 				Page:        "M-Popover",
+				Category:    sample.CatFeedback,
 			},
 			{
-				Title:       "无限滚动与图片查看",
-				Description: "InfiniteScroll 触底加载与 ImageViewer 手势翻页",
-				Code:        sample.Extract(demosMoreSrc, "infiniteViewer"),
-				View:        InfiniteViewer,
+				Title:       "无限滚动",
+				Description: "InfiniteScroll 加载中 / 没有更多与重新加载",
+				Code:        sample.Extract(demosMoreSrc, "infiniteScrollDemo"),
+				View:        InfiniteScrollDemo,
 				Page:        "M-InfiniteScroll",
+				Category:    sample.CatDisplay,
 			},
 		},
 	}
@@ -710,53 +700,80 @@ func WaterMarkDemo() {
 
 // /sample
 
-// sample:bubbleLoading
-// BubbleLoading 悬浮气泡与加载指示。
-func BubbleLoading() {
+// sample:loadingIndicators
+// LoadingIndicators 加载指示。
+func LoadingIndicators() {
 	ui.Column().Style(s.Gap(16), s.Align(s.Start)).Children(func() {
 		antmobile.SpinLoading(antmobile.LoadingText("加载中"))
 		antmobile.DotLoading(antmobile.LoadingText("上传中"))
-		antmobile.FloatingBubble(antmobile.FloatingBubbleOnClick(func() {}))
 	})
 }
 
 // /sample
 
-// sample:popoverIndex
-// PopoverIndex 气泡卡片与索引条。
-func PopoverIndex() {
+// sample:popoverDemo
+// PopoverDemo 气泡卡片。
+func PopoverDemo() {
 	open := ui.NewSignal(false)
-	cur := ui.NewSignal(0)
-	ui.Row().Style(s.Gap(24), s.Align(s.Start)).Children(func() {
+	closed := ui.NewSignal("")
+	ui.Column().Style(s.Gap(10), s.AlignSelf(s.Stretch)).Children(func() {
 		btn := antmobile.Button("更多", antmobile.ButtonOnClick(func() { open.Set(!open.Peek()) }))
 		antmobile.Popover(btn, open, antmobile.PopoverContent(func() {
 			ui.Text("气泡内容")
-		}))
-		antmobile.IndexBar(cur, []string{"A", "B", "C", "D"})
+		}), antmobile.PopoverOnClose(func() { closed.Set("气泡已关闭") }))
+		ui.Text(func() string {
+			if closed.Get() != "" {
+				return closed.Get()
+			}
+			if open.Get() {
+				return "气泡已打开，点击外部或按 Esc 关闭"
+			}
+			return "点击「更多」打开气泡"
+		}).Style(s.FontSize(13), s.TextColor(s.Palette.TextMuted))
 	})
 }
 
 // /sample
 
-// sample:infiniteViewer
-// InfiniteViewer 无限滚动与图片查看器。
-func InfiniteViewer() {
+// sample:infiniteScrollDemo
+// InfiniteScrollDemo 无限滚动加载状态。
+func InfiniteScrollDemo() {
 	loading := ui.NewSignal(false)
 	more := ui.NewSignal(true)
-	open := ui.NewSignal(false)
-	page := ui.NewSignal(0)
-	ui.Column().Style(s.Gap(12)).Children(func() {
-		antmobile.Button("打开图片查看器", antmobile.ButtonOnClick(func() { open.Set(true) }))
-		antmobile.Button("切换没有更多", antmobile.ButtonOnClick(func() { more.Set(!more.Peek()) }))
-		antmobile.ImageViewer(open, page, 3, func(i int) {
-			antmobile.Image("https://dummyimage.com/390x300/1677ff/ffffff",
-				antmobile.ImageWidthDIP(390), antmobile.ImageHeightDIP(300))
-		})
+	ui.Column().Style(s.Gap(12), s.AlignSelf(s.Stretch)).Children(func() {
 		antmobile.InfiniteScroll(
 			antmobile.InfiniteScrollHasMoreSignal(more),
-			antmobile.InfiniteScrollOnLoad(func() { more.Set(false) }),
+			antmobile.InfiniteScrollOnLoad(func() {
+				more.Set(false)
+			}),
 			antmobile.InfiniteScrollLoading(loading),
 		)
+		ui.Text(func() string {
+			if more.Get() {
+				return "触底加载中…"
+			}
+			return "没有更多了，可点下方按钮重新加载"
+		}).Style(s.FontSize(13), s.TextColor(s.Palette.TextMuted))
+		antmobile.Button("重新加载", antmobile.ButtonOnClick(func() { more.Set(true) }))
+	})
+}
+
+// /sample
+
+// sample:pickerDemo
+// PickerDemo 底部滚轮选择弹层。
+func PickerDemo() {
+	open := ui.NewSignal(false)
+	idx := ui.NewSignal(0)
+	options := []string{"今天送达", "明天送达", "后天送达"}
+	ui.Column().Style(s.Gap(10), s.AlignSelf(s.Stretch)).Children(func() {
+		antmobile.Button("选择送达时段", antmobile.ButtonOnClick(func() { open.Set(true) }))
+		ui.Text(func() string { return "当前选择：" + options[idx.Get()] }).Style(s.FontSize(13), s.TextColor(s.Palette.TextMuted))
+		antmobile.Popup(open, func() {
+			antmobile.Picker(idx, options,
+				antmobile.PickerTitle("配送时间"),
+				antmobile.PickerOnClose(func() { open.Set(false) }))
+		}, antmobile.PopupPositionOf(antmobile.PopupBottom))
 	})
 }
 

@@ -11,13 +11,15 @@ import (
 type Category string
 
 const (
-	CatGeneral  Category = "通用"
-	CatLayout   Category = "布局"
-	CatNav      Category = "导航"
-	CatInput    Category = "数据录入"
-	CatDisplay  Category = "数据展示"
-	CatFeedback Category = "反馈"
-	CatOther    Category = "其他"
+	CatGeneral      Category = "通用"
+	CatLayout       Category = "布局"
+	CatNav          Category = "导航"
+	CatInput        Category = "数据录入"
+	CatDisplay      Category = "数据展示"
+	CatFeedback     Category = "反馈"
+	CatGuide        Category = "引导"
+	CatOther        Category = "其他"
+	CatExperimental Category = "实验性"
 )
 
 // Sample 一个示例单元：标题 + 说明 + 可复制的真实代码 + 实时预览。
@@ -34,6 +36,21 @@ type Sample struct {
 	// Page 目标控件页名（如 "Button"）；留空时沿用所属分组的 Name，
 	// 或 pages.go 的 pageOverrides 映射（旧式多控件片段）。
 	Page string
+	// Category 可选分类覆写。一个示例分组常含多个控件（如移动端
+	// M-Display 同时装 List / Avatar / Collapse），而 antd-mobile 官网按
+	// 控件把 Segmented 归「数据展示」、Badge/NoticeBar 归「引导」等；
+	// 留空时沿用所属分组的 Category。桌面 Gallery 的页级分类仍走
+	// pages.go，不受本字段影响。
+	Category Category
+}
+
+// CategoryOr 返回示例的有效分类：优先 Sample.Category 覆写，否则用所属
+// 分组的默认分类。gallery-mobile 与分类守卫共用此规则。
+func CategoryOr(s Sample, fallback Category) Category {
+	if s.Category != "" {
+		return s.Category
+	}
+	return fallback
 }
 
 // WidgetDemo 一个控件的示例集合。

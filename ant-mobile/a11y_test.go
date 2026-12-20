@@ -231,3 +231,39 @@ func TestA11yCardKeyboard(t *testing.T) {
 		t.Errorf("Space 应触发 CardOnClick 一次: clicks=%d", clicks)
 	}
 }
+
+// StepsOnChange 此前是死 API：配置被保存但从未调用。提供回调时步骤应可
+// 点击 / 键盘激活，横纵两种布局都生效（受控 current 由调用方在回调里更新）。
+func TestA11yStepsOnChange(t *testing.T) {
+	cur := ui.NewSignal(0)
+	var got []int
+	onChange := func(i int) {
+		got = append(got, i)
+		cur.Set(i)
+	}
+	view := func() {
+		ui.Column().Children(func() {
+			Steps(cur, []Step{{Title: "填写"}, {Title: "确认"}, {Title: "完成"}}, StepsOnChange(onChange))
+			Steps(cur, []Step{{Title: "纵向甲"}, {Title: "纵向乙"}}, StepsVertical(true), StepsOnChange(onChange))
+		})
+	}
+	tt := ui.NewTester(view, 320, 240)
+	tt.Frame()
+	info, ok := tt.AccessByRole(ui.RoleButton, "完成")
+	if !ok || !info.Focusable {
+		t.Fatalf("可点击步骤应为可聚焦 button: ok=%v info=%+v", ok, info)
+	}
+	if err := tt.Click("完成"); err != nil {
+		t.Fatalf("点击步骤失败: %v", err)
+	}
+	if cur.Get() != 2 || len(got) == 0 || got[len(got)-1] != 2 {
+		t.Fatalf("点击步骤未触发 StepsOnChange / 更新 current: cur=%d got=%v", cur.Get(), got)
+	}
+	if err := tt.Focus("纵向乙"); err != nil {
+		t.Fatalf("聚焦纵向步骤失败: %v", err)
+	}
+	tt.Key(0, ui.KeyEnter)
+	if cur.Get() != 1 || len(got) < 2 || got[len(got)-1] != 1 {
+		t.Fatalf("纵向步骤 Enter 未触发 onChange: cur=%d got=%v", cur.Get(), got)
+	}
+}

@@ -1090,7 +1090,8 @@ Compatible changes；`go test ./ant-mobile -count=1`（含新增 a11y / 交互�
 仍保留的边界（下一轮候选）：
 
 - 示例分类仍是 7 个简化分类（缺 antd-mobile 官网的「引导」「实验性」独立分类；部分组件
-  沿用历史分组，如 Segmented 在导航、Footer 在其他），未做 9 组 menu 级重排；
+  沿用历史分组，如 Segmented 在导航、Footer 在其他），未做 9 组 menu 级重排
+  （已在 §12.9 完成：9 组 + 按控件归位）；
 - 网络图片示例（Image / ImageUploader / ImageViewer）依赖 dummyimage，在断网 /
   无头静态渲染时显示占位底色；后续考虑本地 fixture 或内嵌图片源；
 - `TabsContentPadding` 仍是 header 后的 12px 占位（不是真正的内容面板 padding）；
@@ -1098,3 +1099,104 @@ Compatible changes；`go test ./ant-mobile -count=1`（含新增 a11y / 交互�
   `Calendar` 的读屏细节仍可继续补；`Item` 级键盘导航（方向键）未完整覆盖；
 - WASM / iOS / Android 构建冒烟与真机 / 模拟器逐控件人工测试仍属 M5 待办；
 - 未重新运行桌面 Gallery 截图基线（本轮未改 `ant/` 与桌面示例，桌面测试全绿）。
+
+### 12.9 官方 9 组信息架构、官方组件页与 Gallery 搜索（2026-12-20 续）
+
+§12.8 补齐了示例「有无」与交互，但页面仍按 7 个历史分组归类，存在三类不专业之处：
+（1）Segmented / Badge / NoticeBar / Calendar / Dropdown 等页面归错分类，且缺少官网的
+「引导」「实验性」两组；（2）Icon、CapsuleTabs、IndexBar、Steps、ImageViewer、TextArea、
+Checkbox、Selector、Slider、Stepper、Rate、PickerView、CascadePickerView、Empty、Result、
+PasscodeInput、FloatingBubble 等官方组件只混在别的页面里，没有独立菜单项；（3）61 个
+控件页只能逐组滚动，缺少搜索。本轮按 antd-mobile v5.43 官网菜单结构与信息架构收口。
+
+#### 12.9.1 分类模型：按控件归位，而非按示例分组
+
+- `samples/registry.go`：新增 `CatGuide`（引导）与 `CatExperimental`（实验性）；
+  `sample.Sample` 新增可选 `Category Category` 覆写字段，并提供
+  `sample.CategoryOr(smp, fallback)`。一个历史分组（如 `M-Display`）可以包含分属展示 /
+  反馈 / 引导的控件页，页面归属由每个示例的有效分类决定，而非分组默认分类。
+- `samples/pages.go`：`CategoryOrder` 末尾追加引导、实验性，供移动端按官网顺序使用；
+  桌面没有这两类示例，Gallery 总览 / 侧栏 / docsite 均按空分类跳过，桌面 105 页 / 361
+  片段统计不变。
+- `gallery-mobile`：`catOrder` 改为官网 9 组顺序——通用、布局、导航、数据展示、数据录入、
+  反馈、引导、其他、实验性；`compCategory` / `catComponents` 统一走 `CategoryOr`。
+- 归位结果（按官网）：
+  - 数据展示：Tag、Footer、FloatingPanel、WaterMark、InfiniteScroll、Segmented；
+  - 引导：Badge、NoticeBar；
+  - 实验性：TreeSelect、Calendar、CalendarPicker、CalendarPickerView、ImageUploader、
+    NumberKeyboard、VirtualInput、ResultPage、Dropdown；
+  - 数据录入：DatePicker、DatePickerView、Radio、Cascader、CascadePicker 等；Picker 保持
+    Picker / PickerView / CascadePickerView 同族页。
+- 多控件混合页拆分，避免跨分类或跨组件「搭便车」：
+  - `SegmentedDemo` 仅保留 Segmented（禁用整组示例），CapsuleTabs 独立成页；
+  - NoticeBar / Steps、Skeleton / Empty、Progress / Result、Loading / FloatingBubble、
+    Popover / IndexBar、InfiniteScroll / ImageViewer 分别拆成独立控件页；
+  - `M-Number` 拆为 Slider / Stepper / Rate / PasscodeInput 四个官网页并删除该临时页；
+  - `M-Picker` 新增「底部滚轮选择」真实 Picker 弹层示例（取消回滚、确定写回并关闭），
+    原 PickerView / CascadePickerView 示例保留为同族概览，同时另有独立官方页。
+
+#### 12.9.2 官方组件页补齐（新增 17 页）
+
+新增 `samples/mobile/demos_official.go`（6 个官方分类分组 + 17 个 interactive 示例，
+`// sample:` 同源）与 `samples/mobile/official_pages_test.go`（17 个子测试覆盖点击 /
+拖动 / 键盘 / 退格 / 取消 / 遮罩开关等路径）：
+
+- 通用：`M-Icon`（12 个图标、18–24 DIP、主题语义色、切换强调色）；
+- 导航：`M-CapsuleTabs`（受控选中 + 切换计数）、`M-IndexBar`（点按 / 拖动字母，回显城市组）；
+- 数据展示：`M-Steps`（上一步 / 下一步、边界禁用、进度回显）、`M-ImageViewer`（打开 /
+  横滑翻页 / 页码关闭 / 轻点关闭 / 关闭计数）；
+- 数据录入：`M-TextArea`（字数统计 + 50 上限）、`M-Checkbox`（全选 / 半选 / 全选三态 +
+  键盘）、`M-Selector`（单选三列 + 多选两列）、`M-Slider`（拖动 / 方向键 / 静音 / 重置）、
+  `M-Stepper`（1–5 范围 + 边界钳制）、`M-Rate`（整星 + 半星 + 再点清零）、`M-PickerView`
+  （点按 / 拖动滚轮）、`M-CascadePickerView`（省 → 市 → 区联动）；
+- 反馈：`M-Empty`（空状态插图 + 点击回调次数）、`M-Result`（成功 / 失败 / 等待三态 +
+  按钮计数）；
+- 实验性：`M-PasscodeInput`（密码点 / 明文 / 错误态，输入 / 退格 / 重置）、
+  `M-FloatingBubble`（拖拽改变位置、松手不触发点击、点按计数）。
+
+本轮移动端口径：**19 个示例分组 / 77 个控件页 / 91 个示例片段**；83 个 inventory
+component 仍全部有直接调用示例（`TestInventoryComponentsDirectlyCalled` 通过）。
+新增 `TestOfficialComponentPages` 守卫：逐页断言 77 个官方页面的分类归属并拒绝集合外的
+临时页面；`TestMobileDemoMetadata` 额外校验有效分类属于 9 组、同一控件页跨分组分类一致。
+`M-Other` 类别暂无页面（官网该组只有 ConfigProvider 机制，Gallery 不设页面），因此总览
+实际渲染 8 个非空分类；「其他」保留在 `catOrder` 中以便后续有真实控件页时自动出现。
+
+#### 12.9.3 Gallery 搜索与分类页信息
+
+- `gallery-mobile/main.go`：新增 `query *ui.Signal[string]`；总览顶部放 `SearchBar`
+  （占位「搜索控件或示例」+ 取消按钮）。`homeBody` 在 `ui.Dynamic` 内按 query 实时筛选，
+  匹配控件名（含 `M-` 原名）、分类名、示例标题与说明；结果按官方分类分组展示并给出
+  「找到 N 个控件」，无结果时展示带建议的空态卡片；搜索态隐藏状态矩阵入口与无关分类。
+- 取消按钮清空 query；点底部「总览」页签清空搜索并恢复完整总览；从搜索结果进入控件页后
+  返回仍保留关键词与结果（不丢失搜索上下文）。
+- 分类页补分类定位说明、控件数与示例总数头部（如「数据录入 · 共 19 个控件 · 23 个示例」）；
+  总览分组标题增加控件数量；保留原有安全区、页签同步与返回层级语义。
+- 新增 `gallery-mobile/main_test.go` 用例：`TestGallerySearch`（真实输入聚焦 / 键入 / 空态 /
+  取消恢复）、`TestGalleryOfficialCategories`（9 组顺序、跨组控件归位、`compCategory`
+  覆写生效）；既有导航 / 返回 / 主题 / 安全区 / 代码操作测试全部继续通过。
+
+#### 12.9.4 本轮发现并修复的组件问题
+
+- **StepsOnChange 死 API**：`StepsOnChange` 只保存配置，从未在步骤点击时调用。现在
+  `Steps` 在提供 `onChange` 时，横向 / 纵向步骤均暴露 `RoleButton`、可聚焦、支持点击与
+  Enter / Space，并回调索引（受控 `current` 由调用方在回调内更新）；新增
+  `TestA11yStepsOnChange`（横纵布局 + 键盘）。
+- **ImageViewer 页码 0 起算**：信号 `page` 保持 0 起算，但展示沿用 antd ImageViewer 的
+  1 起算页码（第一张显示 `1/3`，不再出现 `0/3`）；内部改 `page.Get()+1` 动态文案；
+  更新 `overlay_test.go` / `complete_test.go` / 新示例测试。
+- 其余为新示例接入验证，无新增 ant-mobile API 变更（仍为 4 个 Compatible additions）。
+
+#### 12.9.5 验证与遗留
+
+- `gofmt`、`go vet ./...`、`golangci-lint run`（0 issues）、`go test ./... -count=1`、
+  `go run ./internal/check`、`mygo vet .` 通过；`apidiff` 仍仅报告 4 个兼容新增。
+- `GALLERY_MOBILE_SHOTS` 输出 **87 张** 390×844 页面截图：1 总览 + 1 状态矩阵 +
+  8 个非空分类页 + 77 个控件页；新增 17 页与总览 / 分类页已目检，无溢出或遮挡。
+- 遗留（下一轮）：
+  - 图片类示例（Image / ImageUploader / ImageViewer / FloatingBubble 示例的远程图）仍依赖
+    dummyimage，断网 / 无头渲染显示占位底色；M-ImageViewer 的远程图亦同，后续做离线图片源；
+  - `TabsContentPadding` 仍是占位而非真实内容面板；`CapsuleTabs` / `JumboTabs` / `SideBar`
+    尚无逐项 disabled（Tabs 已有 `TabsDisabled`）；`Stepper` / `PickerView` / `Calendar` /
+    `IndexBar` 的读屏细节仍可补方向键与边界 disabled 语义；
+  - WASM / iOS / Android 构建冒烟、真机 / 模拟器人工逐控件测试仍属 M5 待办；
+  - 未改 `ant/` 与桌面示例，桌面 Gallery 截图基线保持通过。

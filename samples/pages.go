@@ -21,9 +21,12 @@ type ControlPage struct {
 }
 
 // CategoryOrder 侧栏分组的固定展示顺序（对齐 ant.design/components
-// 组件总览的类别顺序：通用 → 布局 → 导航 → 数据录入 → 数据展示 → 反馈 → 其他）。
+// 组件总览的类别顺序：通用 → 布局 → 导航 → 数据录入 → 数据展示 → 反馈 → 其他；
+// 末尾「引导」「实验性」供移动端 antd-mobile 官网分类复用，桌面当前没有
+// 这两类示例，总览 / 侧栏 / 文档站均按空分类跳过）。
 var CategoryOrder = []Category{
 	CatGeneral, CatLayout, CatNav, CatInput, CatDisplay, CatFeedback, CatOther,
+	CatGuide, CatExperimental,
 }
 
 // pageCategory 控件页的分类覆写。分组（WidgetDemo）只有一个 Category，

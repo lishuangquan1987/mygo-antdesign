@@ -86,7 +86,8 @@ var mobileTabs = []tabItem{
 	{"反馈", func() string { return antmobile.IconSoundOutline }},
 }
 
-// catOrder 分类展示顺序（对齐 antd-mobile 官网组件总览的分组顺序）。
+// catOrder 分类展示顺序（对齐 antd-mobile 官网 9 组菜单：通用、布局、导航、
+// 数据展示、数据录入、反馈、引导、其他、实验性）。
 var catOrder = []sample.Category{
 	sample.CatGeneral,
 	sample.CatLayout,
@@ -94,7 +95,9 @@ var catOrder = []sample.Category{
 	sample.CatDisplay,
 	sample.CatInput,
 	sample.CatFeedback,
+	sample.CatGuide,
 	sample.CatOther,
+	sample.CatExperimental,
 }
 
 // MobileGallery 移动端示例应用：手机形态导航（NavBar + TabBar）。
@@ -107,6 +110,8 @@ type MobileGallery struct {
 	// page 当前页面键："home"（总览）/ "states"（状态矩阵）/
 	// "cat:<分类>"（分类的控件清单）/ "comp:<Page>"（控件详情页）。
 	page *ui.Signal[string]
+	// query 总览搜索关键词（控件名 / 分类 / 示例标题与说明）。
+	query *ui.Signal[string]
 	// expanded 示例代码展开状态（key = 控件页|示例标题；切页不重置）。
 	expanded *ui.Set[string]
 }
@@ -118,6 +123,7 @@ func NewMobileGallery() *MobileGallery {
 		themeRev: ui.NewSignal(0),
 		tab:      ui.NewSignal(0),
 		page:     ui.NewSignal("home"),
+		query:    ui.NewSignal(""),
 		expanded: ui.NewSet[string](),
 	}
 }
@@ -204,6 +210,8 @@ func (g *MobileGallery) selectTab(i int) {
 	case 4:
 		g.page.Set("cat:" + string(sample.CatFeedback))
 	default:
+		// 点「总览」页签时清空搜索，回到完整分类总览。
+		g.query.Set("")
 		g.page.Set("home")
 	}
 }
@@ -324,7 +332,7 @@ func compCategory(page string) (sample.Category, bool) {
 	for _, d := range sample.All() {
 		for i := range d.Samples {
 			if pageOf(&d.Samples[i], d.Name) == page {
-				return d.Category, true
+				return sample.CategoryOr(d.Samples[i], d.Category), true
 			}
 		}
 	}
@@ -338,10 +346,10 @@ func catComponents(cat sample.Category) []*compEntry {
 	var out []*compEntry
 	seen := map[string]bool{}
 	for _, d := range all {
-		if d.Category != cat {
-			continue
-		}
 		for i := range d.Samples {
+			if sample.CategoryOr(d.Samples[i], d.Category) != cat {
+				continue
+			}
 			page := pageOf(&d.Samples[i], d.Name)
 			if seen[page] {
 				continue
@@ -387,69 +395,178 @@ func rowCountText(n int) string {
 	return fmt.Sprintf("%d 个示例", n)
 }
 
+// catComps 一个分类下筛出的控件页。
+type catComps struct {
+	cat   sample.Category
+	comps []*compEntry
+}
+
 // homePage 总览：按 antd-mobile 官方分类分组的控件清单——每分类一张白底
-// 卡片，行内是控件名 + 示例数，点按进入控件详情页。
+// 卡片，行内是控件名 + 示例数，点按进入控件详情页；顶部搜索栏可按控件名
+// / 分类 / 示例标题与说明即时筛选。
 func (g *MobileGallery) homePage() {
 	page := ui.Column().Style(s.Padding(16), s.Gap(12), s.AlignSelf(s.Stretch), s.Width(s.Fill))
 	page.Children(func() {
 		ui.Text("ant-mobile 控件示例").Style(s.FontWeight(700), s.FontSize(20), s.TextColor(s.Palette.Text)).Role(ui.RoleHeading)
 		ui.Text("Ant Design Mobile v5.43 规范 · 按分类浏览").Style(s.FontSize(12), s.TextColor(s.Palette.TextMuted))
-
-		// 状态矩阵入口（全部状态平铺，与分类浏览互补）。
-		states := ui.ButtonBase().Style(
-			s.Background(s.Palette.Background), s.Radius(12), s.Padding(14, 12),
-			s.Gap(4), s.AlignSelf(s.Stretch), s.Width(s.Fill),
-			// ButtonBase 自带水平居中；入口卡片与下方分类卡片同为左对齐，
-			// 显式覆盖为从行首开始排布。
-			s.Align(s.Start), s.Justify(s.Start),
+		antmobile.SearchBar(g.query,
+			antmobile.SearchBarPlaceholder("搜索控件或示例"),
+			antmobile.SearchBarShowCancel(true),
+			antmobile.SearchBarOnCancel(func() { g.query.Set("") }),
 		)
-		states.Children(func() {
-			// ButtonBase 默认横向排布；这里需要标题在上、说明在下（与下方分类
-			// 卡片一致），不能把两段文字直接并排放进按钮行。
-			ui.Column().Style(s.Gap(4), s.Align(s.Start), s.AlignSelf(s.Stretch)).Children(func() {
-				ui.Text("状态矩阵").Style(s.FontWeight(600), s.FontSize(15), s.TextColor(s.Palette.Text)).Role(ui.RoleHeading)
-				ui.Text("每个控件的所有交互状态并排展示").Style(s.FontSize(12), s.TextColor(s.Palette.TextMuted))
-			})
-		})
-		states.OnClick(func() { g.openPage("states") })
+		ui.Dynamic(func() { g.homeBody() })
+	})
+}
 
+// homeBody 总览内容（在 Dynamic 内构建，query 变化时即时刷新）。
+func (g *MobileGallery) homeBody() {
+	q := strings.TrimSpace(g.query.Get())
+	if q == "" {
+		g.statesEntry()
 		for _, cat := range catOrder {
 			comps := catComponents(cat)
 			if len(comps) == 0 {
 				continue
 			}
-			section := ui.Column().Style(
-				s.Background(s.Palette.Background), s.Radius(12),
-				s.Padding(12), s.AlignSelf(s.Stretch), s.Width(s.Fill),
+			g.homeSection(cat, comps)
+		}
+		return
+	}
+	groups, total := searchGroups(q)
+	if total == 0 {
+		empty := ui.Column().Style(
+			s.Background(s.Palette.Background), s.Radius(12), s.Padding(24, 18),
+			s.AlignSelf(s.Stretch), s.Width(s.Fill), s.Gap(6), s.Align(s.Center),
+		)
+		empty.Children(func() {
+			ui.Text("没有找到匹配的控件").Style(s.FontWeight(600), s.FontSize(15), s.TextColor(s.Palette.Text)).Role(ui.RoleHeading)
+			ui.Text("试试 Button、Picker、表单或反馈").Style(s.FontSize(12), s.TextColor(s.Palette.TextMuted))
+		})
+		return
+	}
+	ui.Text(fmt.Sprintf("找到 %d 个控件 · 关键词「%s」", total, q)).Style(
+		s.FontSize(12), s.TextColor(s.Palette.TextMuted),
+	)
+	for _, gr := range groups {
+		g.homeSection(gr.cat, gr.comps)
+	}
+}
+
+// statesEntry 总览顶部「状态矩阵」入口卡片。
+func (g *MobileGallery) statesEntry() {
+	states := ui.ButtonBase().Style(
+		s.Background(s.Palette.Background), s.Radius(12), s.Padding(14, 12),
+		s.Gap(4), s.AlignSelf(s.Stretch), s.Width(s.Fill),
+		// ButtonBase 自带水平居中；入口卡片与下方分类卡片同为左对齐，
+		// 显式覆盖为从行首开始排布。
+		s.Align(s.Start), s.Justify(s.Start),
+	)
+	states.Children(func() {
+		ui.Column().Style(s.Gap(4), s.Align(s.Start), s.AlignSelf(s.Stretch)).Children(func() {
+			ui.Text("状态矩阵").Style(s.FontWeight(600), s.FontSize(15), s.TextColor(s.Palette.Text)).Role(ui.RoleHeading)
+			ui.Text("每个控件的所有交互状态并排展示").Style(s.FontSize(12), s.TextColor(s.Palette.TextMuted))
+		})
+	})
+	states.OnClick(func() { g.openPage("states") })
+}
+
+// homeSection 总览 / 搜索结果中的单个分类卡片。
+func (g *MobileGallery) homeSection(cat sample.Category, comps []*compEntry) {
+	section := ui.Column().Style(
+		s.Background(s.Palette.Background), s.Radius(12),
+		s.Padding(12), s.AlignSelf(s.Stretch), s.Width(s.Fill),
+	)
+	section.Children(func() {
+		ui.Row().Style(s.Gap(8), s.Align(s.Center)).Children(func() {
+			ui.Text(string(cat)).Style(s.FontWeight(700), s.FontSize(15), s.TextColor(s.Palette.Text)).Role(ui.RoleHeading)
+			ui.Text(fmt.Sprintf("%d", len(comps))).Style(s.FontSize(12), s.TextColor(s.Palette.TextMuted))
+		})
+		for i, e := range comps {
+			row := ui.ButtonBase().Style(
+				s.Padding(10, 4), s.Radius(8),
+				s.AlignSelf(s.Stretch), s.Width(s.Fill),
 			)
-			section.Children(func() {
-				ui.Text(string(cat)).Style(s.FontWeight(700), s.FontSize(15), s.TextColor(s.Palette.Text)).Role(ui.RoleHeading)
-				for i, e := range comps {
-					row := ui.ButtonBase().Style(
-						s.Padding(10, 4), s.Radius(8),
-						s.AlignSelf(s.Stretch), s.Width(s.Fill),
-					)
-					if i > 0 {
-						row.Style(s.BorderWidth(1, 0, 0, 0), s.BorderColor(s.Palette.Border))
-					}
-					row.Children(func() {
-						ui.Row().Style(s.Gap(8), s.Align(s.Center), s.Width(s.Fill)).Children(func() {
-							ui.Text(compDisplayName(e.page)).Style(s.FontWeight(600), s.FontSize(14), s.TextColor(s.Palette.Text))
-							ui.Text(rowCountText(len(e.samples))).Style(s.FontSize(12), s.TextColor(s.Palette.TextMuted))
-						})
-					})
-					row.OnClick(func() { g.openComponent(e.page) })
-				}
+			if i > 0 {
+				row.Style(s.BorderWidth(1, 0, 0, 0), s.BorderColor(s.Palette.Border))
+			}
+			row.Children(func() {
+				ui.Row().Style(s.Gap(8), s.Align(s.Center), s.Width(s.Fill)).Children(func() {
+					ui.Text(compDisplayName(e.page)).Style(s.FontWeight(600), s.FontSize(14), s.TextColor(s.Palette.Text))
+					ui.Text(rowCountText(len(e.samples))).Style(s.FontSize(12), s.TextColor(s.Palette.TextMuted))
+				})
 			})
+			row.OnClick(func() { g.openComponent(e.page) })
 		}
 	})
+}
+
+// searchGroups 按关键词筛选控件页：匹配控件名、分类名、示例标题与说明。
+func searchGroups(q string) ([]catComps, int) {
+	lq := strings.ToLower(q)
+	var groups []catComps
+	total := 0
+	for _, cat := range catOrder {
+		var hit []*compEntry
+		for _, e := range catComponents(cat) {
+			if componentMatches(e, lq) {
+				hit = append(hit, e)
+			}
+		}
+		if len(hit) > 0 {
+			groups = append(groups, catComps{cat: cat, comps: hit})
+			total += len(hit)
+		}
+	}
+	return groups, total
+}
+
+// componentMatches 判断控件页是否命中搜索关键词（大小写不敏感）。
+func componentMatches(e *compEntry, lq string) bool {
+	if strings.Contains(strings.ToLower(compDisplayName(e.page)), lq) ||
+		strings.Contains(strings.ToLower(e.page), lq) ||
+		strings.Contains(strings.ToLower(string(e.category)), lq) {
+		return true
+	}
+	for _, smp := range e.samples {
+		if strings.Contains(strings.ToLower(smp.Title), lq) ||
+			strings.Contains(strings.ToLower(smp.Description), lq) {
+			return true
+		}
+	}
+	return false
+}
+
+// catIntro 各分类的简短定位说明（对齐 antd-mobile 官网分类语义）。
+var catIntro = map[sample.Category]string{
+	sample.CatGeneral:      "基础操作控件，贯穿所有业务场景",
+	sample.CatLayout:       "页面骨架与间距排布",
+	sample.CatNav:          "页面级导航与分段切换",
+	sample.CatDisplay:      "信息承载、展示与容器",
+	sample.CatInput:        "表单、选择器与输入控件",
+	sample.CatFeedback:     "操作结果、加载与弹层反馈",
+	sample.CatGuide:        "轻量提醒与状态引导",
+	sample.CatOther:        "全局配置与跨端能力",
+	sample.CatExperimental: "实验性能力，接入前请确认边界",
 }
 
 // categoryPage 分类页：该分类的控件清单（白底卡片列表）。
 func (g *MobileGallery) categoryPage(cat sample.Category) {
 	page := ui.Column().Style(s.Padding(16), s.Gap(12), s.AlignSelf(s.Stretch), s.Width(s.Fill))
 	page.Children(func() {
-		for _, e := range catComponents(cat) {
+		comps := catComponents(cat)
+		total := 0
+		for _, e := range comps {
+			total += len(e.samples)
+		}
+		head := ui.Column().Style(s.Gap(4), s.AlignSelf(s.Stretch))
+		head.Children(func() {
+			ui.Text(string(cat)).Style(s.FontWeight(700), s.FontSize(20), s.TextColor(s.Palette.Text)).Role(ui.RoleHeading)
+			if desc := catIntro[cat]; desc != "" {
+				ui.Text(desc).Style(s.FontSize(12), s.TextColor(s.Palette.TextMuted))
+			}
+			ui.Text(fmt.Sprintf("共 %d 个控件 · %d 个示例", len(comps), total)).Style(s.FontSize(12), s.TextColor(s.Palette.TextMuted))
+		})
+		for _, e := range comps {
 			card := ui.ButtonBase().Style(
 				s.Background(s.Palette.Background), s.Radius(12), s.Padding(14, 12),
 				s.Gap(4), s.AlignSelf(s.Stretch), s.Width(s.Fill),

@@ -192,6 +192,7 @@ func inputExtraDemo() sample.WidgetDemo {
 				Code:        sample.Extract(demosExtraSrc, "calendarPickerDemo"),
 				View:        CalendarPickerDemo,
 				Page:        "M-CalendarPicker",
+				Category:    sample.CatExperimental,
 			},
 			{
 				Title:       "内嵌日历月列表",
@@ -199,6 +200,7 @@ func inputExtraDemo() sample.WidgetDemo {
 				Code:        sample.Extract(demosExtraSrc, "calendarPickerViewDemo"),
 				View:        CalendarPickerViewDemo,
 				Page:        "M-CalendarPickerView",
+				Category:    sample.CatExperimental,
 			},
 			{
 				Title:       "数字键盘联动输入框",
@@ -206,6 +208,7 @@ func inputExtraDemo() sample.WidgetDemo {
 				Code:        sample.Extract(demosExtraSrc, "numberKeyboardDemo"),
 				View:        NumberKeyboardDemo,
 				Page:        "M-NumberKeyboard",
+				Category:    sample.CatExperimental,
 			},
 			{
 				Title:       "虚拟输入框唤起键盘",
@@ -213,6 +216,7 @@ func inputExtraDemo() sample.WidgetDemo {
 				Code:        sample.Extract(demosExtraSrc, "virtualInputDemo"),
 				View:        VirtualInputDemo,
 				Page:        "M-VirtualInput",
+				Category:    sample.CatExperimental,
 			},
 			{
 				Title:       "图片上传与移除",
@@ -220,6 +224,7 @@ func inputExtraDemo() sample.WidgetDemo {
 				Code:        sample.Extract(demosExtraSrc, "imageUploaderDemo"),
 				View:        ImageUploaderDemo,
 				Page:        "M-ImageUploader",
+				Category:    sample.CatExperimental,
 			},
 			{
 				Title:       "上传中与失败态",
@@ -227,6 +232,7 @@ func inputExtraDemo() sample.WidgetDemo {
 				Code:        sample.Extract(demosExtraSrc, "imageUploaderStates"),
 				View:        ImageUploaderStates,
 				Page:        "M-ImageUploader",
+				Category:    sample.CatExperimental,
 			},
 		},
 	}
@@ -295,6 +301,7 @@ func feedbackExtraDemo() sample.WidgetDemo {
 				Code:        sample.Extract(demosExtraSrc, "resultPageDemo"),
 				View:        ResultPageDemo,
 				Page:        "M-ResultPage",
+				Category:    sample.CatExperimental,
 			},
 		},
 	}
@@ -314,6 +321,7 @@ func otherExtraDemo() sample.WidgetDemo {
 				Code:        sample.Extract(demosExtraSrc, "dropdownDemo"),
 				View:        DropdownDemo,
 				Page:        "M-Dropdown",
+				Category:    sample.CatExperimental,
 			},
 		},
 	}

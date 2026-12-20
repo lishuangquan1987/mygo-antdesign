@@ -98,6 +98,10 @@ func catSlug(cat sample.Category) string {
 		return "input"
 	case sample.CatFeedback:
 		return "feedback"
+	case sample.CatGuide:
+		return "guide"
+	case sample.CatExperimental:
+		return "experimental"
 	case sample.CatOther:
 		return "other"
 	}

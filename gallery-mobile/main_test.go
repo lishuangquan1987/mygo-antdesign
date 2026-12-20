@@ -215,3 +215,85 @@ func TestGalleryCodeActions(t *testing.T) {
 		t.Error("收起代码后按钮未恢复为展开代码")
 	}
 }
+
+// TestGallerySearch 验证总览搜索：输入即筛选（控件名 / 示例文案）、空结果
+// 提示、取消恢复完整分类总览。使用真实输入路径而非直接改信号。
+func TestGallerySearch(t *testing.T) {
+	g, tt := newTestGallery(t)
+	if err := tt.Click("搜索控件或示例"); err != nil {
+		t.Fatalf("聚焦搜索栏失败: %v", err)
+	}
+	tt.Type("Grid")
+	tt.Frame()
+	tt.Frame()
+	if g.query.Get() != "Grid" {
+		t.Fatalf("输入未写入 query 信号: %q", g.query.Get())
+	}
+	if !tt.HasText("Grid") || !tt.HasText("找到 1 个控件") {
+		t.Errorf("搜索 Grid 未展示精确结果: %q", tt.Texts())
+	}
+	if tt.HasText("状态矩阵") || tt.HasText("导航") {
+		t.Error("搜索模式不应继续展示状态入口或无关分类")
+	}
+	// 换一个不存在的关键词：出现空态而非空白页。
+	g.query.Set("zzzz")
+	tt.Frame()
+	tt.Frame()
+	if !tt.HasText("没有找到匹配的控件") {
+		t.Errorf("无结果时应展示空态: %q", tt.Texts())
+	}
+	// 点取消：回调清空 query，回到完整分类总览。
+	if err := tt.Click("取消"); err != nil {
+		t.Fatalf("点击搜索取消失败: %v", err)
+	}
+	tt.Frame()
+	tt.Frame()
+	if g.query.Get() != "" || !tt.HasText("状态矩阵") || !tt.HasText("通用") {
+		t.Fatalf("取消后未恢复完整总览: query=%q", g.query.Get())
+	}
+}
+
+// TestGalleryOfficialCategories 验证移动端分类对齐 antd-mobile 官网 9 组，
+// 以及跨组控件（Badge / NoticeBar / Segmented / Calendar）按控件而非按
+// 原示例分组归类。
+func TestGalleryOfficialCategories(t *testing.T) {
+	ensureMobileSamples()
+	if len(catOrder) != 9 {
+		t.Fatalf("官方分类应为 9 组，得到 %d", len(catOrder))
+	}
+	if catOrder[6] != sample.CatGuide || catOrder[7] != sample.CatOther || catOrder[8] != sample.CatExperimental {
+		t.Fatalf("分类顺序应为 …反馈、引导、其他、实验性，得到 %v", catOrder)
+	}
+	hasPage := func(cat sample.Category, page string) bool {
+		for _, e := range catComponents(cat) {
+			if e.page == page {
+				return true
+			}
+		}
+		return false
+	}
+	for _, want := range []struct {
+		cat  sample.Category
+		page string
+	}{
+		{sample.CatGeneral, "M-Button"},
+		{sample.CatDisplay, "M-Segmented"},
+		{sample.CatDisplay, "M-Tag"},
+		{sample.CatGuide, "M-Badge"},
+		{sample.CatGuide, "M-NoticeBar"},
+		{sample.CatExperimental, "M-Calendar"},
+		{sample.CatExperimental, "M-NumberKeyboard"},
+		{sample.CatExperimental, "M-Dropdown"},
+		{sample.CatInput, "M-Radio"},
+	} {
+		if !hasPage(want.cat, want.page) {
+			t.Errorf("%s 应归入「%s」分类", want.page, want.cat)
+		}
+	}
+	if got, ok := compCategory("M-Segmented"); !ok || got != sample.CatDisplay {
+		t.Errorf("M-Segmented 分类应覆写为数据展示，得到 %q/%v", got, ok)
+	}
+	if got, ok := compCategory("M-Badge"); !ok || got != sample.CatGuide {
+		t.Errorf("M-Badge 分类应覆写为引导，得到 %q/%v", got, ok)
+	}
+}

@@ -28,7 +28,7 @@ func TestImageViewer(t *testing.T) {
 	}
 	tt := ui.NewTester(view, 390, 400)
 	tt.Frame()
-	if err := tt.Click("0/3"); err != nil {
+	if err := tt.Click("1/3"); err != nil {
 		t.Fatalf("页码应可定位: %v", err)
 	}
 	if !closed {
@@ -36,8 +36,8 @@ func TestImageViewer(t *testing.T) {
 	}
 	page.Set(1)
 	tt.Frame()
-	if err := tt.Click("1/3"); err != nil {
-		t.Errorf("切页后页码应更新: %v", err)
+	if err := tt.Click("2/3"); err != nil {
+		t.Errorf("切页后页码应更新为 2/3: %v", err)
 	}
 }
 

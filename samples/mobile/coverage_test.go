@@ -14,6 +14,7 @@ import (
 	"github.com/egoist/mygo/ui"
 
 	antmobile "github.com/lishuangquan1987/mygo-antdesign/v2/ant-mobile"
+	sample "github.com/lishuangquan1987/mygo-antdesign/v2/samples"
 )
 
 // antMobileImportPath 是示例引用的 ant-mobile 包路径（直接调用统计按它识别
@@ -239,6 +240,12 @@ func TestMobileDemoMetadata(t *testing.T) {
 	groupNames := map[string]bool{}
 	pages := map[string]int{}
 	pageTitles := map[string]bool{}
+	allowedCats := map[sample.Category]bool{
+		sample.CatGeneral: true, sample.CatLayout: true, sample.CatNav: true,
+		sample.CatInput: true, sample.CatDisplay: true, sample.CatFeedback: true,
+		sample.CatGuide: true, sample.CatOther: true, sample.CatExperimental: true,
+	}
+	pageCat := map[string]sample.Category{}
 	total := 0
 	for _, d := range demos {
 		if strings.TrimSpace(d.Name) == "" {
@@ -280,6 +287,14 @@ func TestMobileDemoMetadata(t *testing.T) {
 					t.Errorf("%s：同一控件页内示例标题重复（展开代码 key 冲突）", label)
 				}
 				pageTitles[key] = true
+				cat := sample.CategoryOr(smp, d.Category)
+				if !allowedCats[cat] {
+					t.Errorf("%s：有效分类 %q 不在 antd-mobile 官网 9 组分类中", label, cat)
+				}
+				if prev, ok := pageCat[smp.Page]; ok && prev != cat {
+					t.Errorf("%s：同一控件页 %s 的分类不一致（%q vs %q），请统一用 Sample.Category 覆写", label, smp.Page, prev, cat)
+				}
+				pageCat[smp.Page] = cat
 			}
 			if smp.View == nil {
 				t.Errorf("%s：View 为 nil", label)
@@ -350,6 +365,74 @@ func TestNewControlsHaveOwnGalleryPage(t *testing.T) {
 		if !pages[w.page] {
 			t.Errorf("%s 缺少独立控件页 %s（由 samples/mobile 的 Sample.Page 推导）", w.control, w.page)
 		}
+	}
+}
+
+// TestOfficialComponentPages 守卫：按 antd-mobile v5.43 官网 9 组菜单，
+// 每个官方组件都拥有与其分类一致的独立控件页（跨组控件经 Sample.Category
+// 归位）。页面总数 = 官方页面集合，无临时 M-Number 之类的非官网页。
+func TestOfficialComponentPages(t *testing.T) {
+	// 约定页面总数（新增 / 合并页面时同步更新；防止残留旧页面）。
+	const wantPageCount = 77
+	want := []struct {
+		cat   sample.Category
+		pages []string
+	}{
+		{sample.CatGeneral, []string{"M-Button", "M-Icon"}},
+		{sample.CatLayout, []string{"M-AutoCenter", "M-Divider", "M-Grid", "M-SafeArea", "M-Space"}},
+		{sample.CatNav, []string{"M-CapsuleTabs", "M-IndexBar", "M-JumboTabs", "M-NavBar", "M-SideBar", "M-TabBar", "M-Tabs"}},
+		{sample.CatDisplay, []string{
+			"M-Avatar", "M-Card", "M-Collapse", "M-Ellipsis", "M-FloatingPanel", "M-Footer",
+			"M-Image", "M-ImageViewer", "M-InfiniteScroll", "M-List", "M-PageIndicator",
+			"M-Segmented", "M-Steps", "M-Swiper", "M-Tag", "M-WaterMark",
+		}},
+		{sample.CatInput, []string{
+			"M-Cascader", "M-CascadePicker", "M-CascadePickerView", "M-CheckList", "M-Checkbox",
+			"M-DatePicker", "M-DatePickerView", "M-Form", "M-Input", "M-Picker", "M-PickerView",
+			"M-Radio", "M-Rate", "M-SearchBar", "M-Selector", "M-Slider", "M-Stepper",
+			"M-Switch", "M-TextArea",
+		}},
+		{sample.CatFeedback, []string{
+			"M-ActionSheet", "M-Dialog", "M-Empty", "M-ErrorBlock", "M-Loading", "M-Mask",
+			"M-Modal", "M-Popover", "M-Popup", "M-Progress", "M-PullToRefresh", "M-Result",
+			"M-Skeleton", "M-SwipeAction", "M-Toast",
+		}},
+		{sample.CatGuide, []string{"M-Badge", "M-NoticeBar"}},
+		{sample.CatExperimental, []string{
+			"M-Calendar", "M-CalendarPicker", "M-CalendarPickerView", "M-Dropdown", "M-FloatingBubble",
+			"M-ImageUploader", "M-NumberKeyboard", "M-PasscodeInput", "M-ResultPage",
+			"M-TreeSelect", "M-VirtualInput",
+		}},
+	}
+	actual := map[string]sample.Category{}
+	for _, d := range mobileDemos() {
+		for _, smp := range d.Samples {
+			cat := sample.CategoryOr(smp, d.Category)
+			if prev, ok := actual[smp.Page]; ok && prev != cat {
+				t.Errorf("页面 %s 分类冲突：%q vs %q", smp.Page, prev, cat)
+			}
+			actual[smp.Page] = cat
+		}
+	}
+	expected := map[string]bool{}
+	for _, gr := range want {
+		for _, page := range gr.pages {
+			expected[page] = true
+			got, ok := actual[page]
+			if !ok {
+				t.Errorf("缺少官方控件页 %s（应属于「%s」）", page, gr.cat)
+			} else if got != gr.cat {
+				t.Errorf("控件页 %s 分类 = %q，应属于「%s」", page, got, gr.cat)
+			}
+		}
+	}
+	for page, cat := range actual {
+		if !expected[page] {
+			t.Errorf("存在官方页面集合之外的控件页 %s（分类 %q）", page, cat)
+		}
+	}
+	if len(actual) != wantPageCount {
+		t.Errorf("移动端控件页总数 = %d, want %d（名单见 TestOfficialComponentPages）", len(actual), wantPageCount)
 	}
 }
 
@@ -667,11 +750,10 @@ func TestRepairedLegacyDemos(t *testing.T) {
 			t.Errorf("取消后动作面板未关闭：%q", tt.Texts())
 		}
 	})
-	t.Run("SegmentedDemo 独立信号", func(t *testing.T) {
+	t.Run("SegmentedDemo 常规与整组禁用", func(t *testing.T) {
 		tt := newDemoTester(SegmentedDemo)
 		clickLabel(t, tt, "周")
-		clickLabel(t, tt, "乙")
-		if !tt.HasText("日") || !tt.HasText("月") || !tt.HasText("甲") || !tt.HasText("丙") {
+		if !tt.HasText("日") || !tt.HasText("月") || !tt.HasText("禁用甲") || !tt.HasText("禁用乙") {
 			t.Fatalf("分段控件文案丢失：%q", tt.Texts())
 		}
 	})
@@ -753,6 +835,35 @@ func TestUpdatedDemoInteractions(t *testing.T) {
 		settle(tt)
 		if tt.HasText("选择地区") {
 			t.Error("取消后级联弹层应关闭")
+		}
+	})
+
+	t.Run("PickerDemo 取消回滚、确认写回并关闭", func(t *testing.T) {
+		tt := newDemoTester(PickerDemo)
+		clickLabel(t, tt, "选择送达时段")
+		settle(tt)
+		if !tt.HasText("配送时间") || !tt.HasText("今天送达") {
+			t.Fatalf("Picker 弹层未打开：%q", tt.Texts())
+		}
+		clickLabel(t, tt, "明天送达")
+		clickLabel(t, tt, "取消")
+		settle(tt)
+		if tt.HasText("配送时间") {
+			t.Error("取消后 Picker 弹层应关闭")
+		}
+		if !tt.HasText("当前选择：今天送达") {
+			t.Fatalf("取消不应改写选择：%q", tt.Texts())
+		}
+		clickLabel(t, tt, "选择送达时段")
+		settle(tt)
+		clickLabel(t, tt, "后天送达")
+		clickLabel(t, tt, "确定")
+		settle(tt)
+		if tt.HasText("配送时间") {
+			t.Error("确定后 Picker 弹层应关闭")
+		}
+		if !tt.HasText("当前选择：后天送达") {
+			t.Fatalf("确定后选择未写回：%q", tt.Texts())
 		}
 	})
 }

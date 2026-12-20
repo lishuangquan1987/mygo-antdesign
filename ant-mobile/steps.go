@@ -63,7 +63,7 @@ func Steps(current *ui.Signal[int], items []Step, opts ...StepsOption) ui.Elemen
 		tok = fallbackToken
 	}
 	if cfg.direction == "vertical" {
-		return stepsVertical(current, items, tok)
+		return stepsVertical(current, items, tok, cfg.onChange)
 	}
 	root := ui.Row().Style(
 		s.AlignSelf(s.Stretch),
@@ -76,6 +76,20 @@ func Steps(current *ui.Signal[int], items []Step, opts ...StepsOption) ui.Elemen
 			ui.Dynamic(func() {
 				state := stepState(current.Get(), idx, &items[idx])
 				step := ui.Column().Style(s.Grow(1), s.Shrink(1), s.Basis(0), s.MinWidth(0))
+				if cfg.onChange != nil {
+					// 对齐 antd-mobile Steps：提供 onChange 时步骤可点击 / 键盘激活，
+					// 由调用方在回调里更新 current（受控模式）。
+					step.Focusable().Role(ui.RoleButton).Label(items[idx].Title)
+					step.OnClick(func() { cfg.onChange(idx) })
+					step.OnKey(func(k ui.KeyEvent) bool {
+						switch k.Key {
+						case ui.KeyEnter, ui.KeySpace:
+							cfg.onChange(idx)
+							return true
+						}
+						return false
+					})
+				}
 				step.Children(func() {
 					// 指示器：24px 高，横线从中心伸向下一步中心（末项无线）。
 					ind := ui.Box().Style(s.Width(s.Fill), s.Height(dip24), s.Position(s.Relative))
@@ -178,7 +192,7 @@ func stepState(cur, idx int, item *Step) int {
 }
 
 // stepsVertical 纵向步骤条（steps.css .adm-steps-vertical）。
-func stepsVertical(current *ui.Signal[int], items []Step, tok *MobileToken) ui.Element {
+func stepsVertical(current *ui.Signal[int], items []Step, tok *MobileToken, onChange func(index int)) ui.Element {
 	col := ui.Column().Style(
 		s.AlignSelf(s.Stretch),
 		s.Padding(dip8, dip16),
@@ -189,6 +203,18 @@ func stepsVertical(current *ui.Signal[int], items []Step, tok *MobileToken) ui.E
 			ui.Dynamic(func() {
 				state := stepState(current.Get(), idx, &items[idx])
 				row := ui.Row().Style(s.Align(s.Stretch), s.AlignSelf(s.Stretch))
+				if onChange != nil {
+					row.Focusable().Role(ui.RoleButton).Label(items[idx].Title)
+					row.OnClick(func() { onChange(idx) })
+					row.OnKey(func(k ui.KeyEvent) bool {
+						switch k.Key {
+						case ui.KeyEnter, ui.KeySpace:
+							onChange(idx)
+							return true
+						}
+						return false
+					})
+				}
 				row.Children(func() {
 					ind := ui.Box().Style(s.Width(dip24), s.Shrink(0), s.Position(s.Relative))
 					ind.Children(func() {

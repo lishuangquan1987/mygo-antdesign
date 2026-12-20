@@ -63,6 +63,7 @@ func buttonDemo() sample.WidgetDemo {
 				Code:        sample.Extract(demosSrc, "tagColors"),
 				View:        TagColors,
 				Page:        "M-Tag",
+				Category:    sample.CatDisplay,
 			},
 			{
 				Title:       "徽标 Badge",
@@ -70,6 +71,7 @@ func buttonDemo() sample.WidgetDemo {
 				Code:        sample.Extract(demosSrc, "badgeCount"),
 				View:        BadgeCount,
 				Page:        "M-Badge",
+				Category:    sample.CatGuide,
 			},
 		},
 	}
@@ -211,8 +213,8 @@ func feedbackDemo() sample.WidgetDemo {
 				Page:        "M-Toast",
 			},
 			{
-				Title:       "进度与结果",
-				Description: "ProgressBar / ProgressCircle / Result",
+				Title:       "进度条与环形进度",
+				Description: "ProgressBar 百分比文案与 ProgressCircle 环宽",
 				Code:        sample.Extract(demosSrc, "progressDemo"),
 				View:        ProgressDemo,
 				Page:        "M-Progress",
@@ -283,13 +285,12 @@ func ToastDemo() {
 // /sample
 
 // sample:progressDemo
-// ProgressDemo 进度条、环形进度与结果页。
+// ProgressDemo 进度条与环形进度。
 func ProgressDemo() {
 	p := ui.NewSignal[float32](72)
 	ui.Column().Style(s.Gap(12)).Children(func() {
 		antmobile.ProgressBar(p, antmobile.ProgressBarText(true))
 		antmobile.ProgressCircle(p)
-		antmobile.Result("提交成功", antmobile.ResultDescription("订单已创建"))
 	})
 }
 

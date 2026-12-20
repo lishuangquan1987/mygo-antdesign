@@ -1,6 +1,7 @@
 package antmobile
 
 import (
+	"fmt"
 	"time"
 
 	s "github.com/egoist/mygo/style"
@@ -201,8 +202,11 @@ func ImageViewer(open *ui.Signal[bool], page *ui.Signal[int], count int, build f
 					s.Padding(0),
 				)
 				pageBtn.Children(func() {
-					// Textf 的参数读信号值（页码 0 起算，与信号一致）。
-					ui.Textf(loc().ImagePreviewPageFormat, page, count).Style(
+					// page 信号 0 起算；展示给用户的页码对齐 antd ImageViewer，从 1
+					// 起算（第一张显示 1/3）。
+					ui.Text(func() string {
+						return fmt.Sprintf(loc().ImagePreviewPageFormat, page.Get()+1, count)
+					}).Style(
 						s.TextColor(tok.Border),
 						s.FontSize(tok.FontSize6),
 					)

@@ -9,13 +9,15 @@ import (
 
 // mobileDemos 返回移动端示例分组（顺序即 Gallery 移动端侧栏顺序）。
 func mobileDemos() []sample.WidgetDemo {
-	return []sample.WidgetDemo{
+	demos := []sample.WidgetDemo{
 		buttonDemo(), feedbackDemo(), inputDemo(), displayDemo(),
 		navDemo(), selectDemo(), miscDemo(),
 		// 补充控件示例（AutoCenter / Divider / Grid / … / VirtualInput）。
 		layoutExtraDemo(), navExtraDemo(), displayExtraDemo(),
 		inputExtraDemo(), feedbackExtraDemo(), otherExtraDemo(),
 	}
+	// 官方组件页补充示例（按 antd-mobile 官网分类）。
+	return append(demos, officialDemos()...)
 }
 
 // MobileDemos 是 mobileDemos 的导出形态（alldemos.Mobile 调用）。

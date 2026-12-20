@@ -2,6 +2,7 @@ package antmobile
 
 import (
 	"testing"
+	"time"
 
 	"github.com/egoist/mygo/ui"
 )
@@ -265,5 +266,323 @@ func TestA11yStepsOnChange(t *testing.T) {
 	tt.Key(0, ui.KeyEnter)
 	if cur.Get() != 1 || len(got) < 2 || got[len(got)-1] != 1 {
 		t.Fatalf("纵向步骤 Enter 未触发 onChange: cur=%d got=%v", cur.Get(), got)
+	}
+}
+
+// Stepper：输入框暴露 textfield + 朗读名；加减按钮在边界暴露 disabled；
+// 聚焦输入框时 Up/Down 步进、Home/End 跳边界，显示文本同步。
+func TestStepperA11yKeyboard(t *testing.T) {
+	v := ui.NewSignal(1.0)
+	changed := 0
+	view := func() {
+		Stepper(v,
+			StepperRange(1, 5),
+			StepperStep(1),
+			StepperAriaLabel("购买数量"),
+			StepperOnChange(func() { changed++ }),
+		)
+	}
+	tt := ui.NewTester(view, 320, 120)
+	tt.Frame()
+	fieldValue := func() string {
+		info, ok := tt.AccessByRole(ui.RoleTextField, "购买数量")
+		if !ok {
+			t.Fatal("找不到带朗读名的 Stepper 输入框")
+		}
+		return info.Value
+	}
+	if info, ok := tt.AccessByRole(ui.RoleTextField, "购买数量"); !ok || !info.Focusable {
+		t.Fatalf("Stepper 输入框应为带朗读名的 textfield：ok=%v info=%+v", ok, info)
+	}
+	if info, ok := tt.AccessByRole(ui.RoleButton, "减少"); !ok || !info.Disabled {
+		t.Errorf("到达下限时减少按钮应 disabled：ok=%v info=%+v", ok, info)
+	}
+	if info, ok := tt.AccessByRole(ui.RoleButton, "增加"); !ok || info.Disabled {
+		t.Errorf("未到上限时增加按钮不应 disabled：ok=%v info=%+v", ok, info)
+	}
+	if err := tt.Focus("购买数量"); err != nil {
+		t.Fatalf("聚焦 Stepper 输入框失败: %v", err)
+	}
+	tt.Key(0, ui.KeyUp)
+	tt.Frame()
+	if v.Get() != 2 || changed != 1 || fieldValue() != "2" {
+		t.Fatalf("Up 应步进到 2 并同步文本：v=%v changed=%d value=%q", v.Get(), changed, fieldValue())
+	}
+	tt.Key(0, ui.KeyEnd)
+	tt.Frame()
+	if v.Get() != 5 || fieldValue() != "5" {
+		t.Fatalf("End 应跳到上限 5：v=%v value=%q", v.Get(), fieldValue())
+	}
+	if info, ok := tt.AccessByRole(ui.RoleButton, "增加"); !ok || !info.Disabled {
+		t.Errorf("到达上限时增加按钮应 disabled：ok=%v info=%+v", ok, info)
+	}
+	tt.Key(0, ui.KeyDown)
+	tt.Frame()
+	if v.Get() != 4 || fieldValue() != "4" {
+		t.Fatalf("Down 应回退到 4：v=%v value=%q", v.Get(), fieldValue())
+	}
+	tt.Key(0, ui.KeyHome)
+	tt.Frame()
+	if v.Get() != 1 || fieldValue() != "1" {
+		t.Fatalf("Home 应跳到下限 1：v=%v value=%q", v.Get(), fieldValue())
+	}
+	// 下限处按钮 disabled，即使命中也不得继续减少。
+	_ = tt.Click("减少")
+	tt.Frame()
+	if v.Get() != 1 {
+		t.Errorf("下限处点击减少不应改值: %v", v.Get())
+	}
+	if err := tt.Click("增加"); err != nil {
+		t.Fatalf("点击增加失败: %v", err)
+	}
+	if v.Get() != 2 || fieldValue() != "2" {
+		t.Errorf("增加后应回到 2：v=%v value=%q", v.Get(), fieldValue())
+	}
+}
+
+// IndexBar：索引项暴露 listitem + selected 语义；上下方向键逐项、Home/End
+// 跳首尾，并与点击共用 selected / onSelect 通路。
+func TestIndexBarA11yKeyboard(t *testing.T) {
+	cur := ui.NewSignal(0)
+	var changed []int
+	view := func() {
+		IndexBar(cur, []string{"A", "B", "C", "D"}, IndexBarOnSelect(func(i int) { changed = append(changed, i) }))
+	}
+	tt := ui.NewTester(view, 240, 180)
+	tt.Frame()
+	info, ok := tt.AccessByRole(ui.RoleListItem, "A")
+	if !ok || !info.Selected || !info.Focusable {
+		t.Fatalf("A 应为 selected listitem：ok=%v info=%+v", ok, info)
+	}
+	if err := tt.Focus("A"); err != nil {
+		t.Fatalf("聚焦 A 失败: %v", err)
+	}
+	tt.Key(0, ui.KeyDown)
+	tt.Frame()
+	if cur.Get() != 1 || len(changed) != 1 || changed[0] != 1 {
+		t.Fatalf("Down 应选到 B：cur=%d changed=%v", cur.Get(), changed)
+	}
+	if info, ok := tt.AccessByRole(ui.RoleListItem, "B"); !ok || !info.Selected {
+		t.Errorf("B 应变为 selected：ok=%v info=%+v", ok, info)
+	}
+	tt.Key(0, ui.KeyEnd)
+	tt.Frame()
+	if cur.Get() != 3 {
+		t.Fatalf("End 应跳到最后一项：cur=%d", cur.Get())
+	}
+	tt.Key(0, ui.KeyUp)
+	tt.Frame()
+	if cur.Get() != 2 {
+		t.Fatalf("Up 应从 D 回到 C：cur=%d", cur.Get())
+	}
+	tt.Key(0, ui.KeyHome)
+	tt.Frame()
+	if cur.Get() != 0 {
+		t.Fatalf("Home 应回到 A：cur=%d", cur.Get())
+	}
+	if err := tt.Click("C"); err != nil {
+		t.Fatalf("点击 C 失败: %v", err)
+	}
+	tt.Frame()
+	if cur.Get() != 2 {
+		t.Errorf("点击 C 应选中索引 2：cur=%d", cur.Get())
+	}
+}
+
+// PickerView：滚轮暴露 slider 角色 + 朗读名 + 当前值/范围；Up/Down 与
+// Home/End 可选到边界，Home/End 不再越界。
+func TestPickerViewA11yKeyboard(t *testing.T) {
+	cur := ui.NewSignal(1)
+	view := func() {
+		PickerView(cur, []string{"周一", "周二", "周三", "周四"}, PickerAriaLabel("星期"))
+	}
+	tt := ui.NewTester(view, 300, 240)
+	tt.Frame()
+	info, ok := tt.AccessByRole(ui.RoleSlider, "星期")
+	if !ok || !info.Focusable {
+		t.Fatalf("PickerView 滚轮应为带朗读名的 slider：ok=%v info=%+v", ok, info)
+	}
+	if info.Value != "周二" || info.Now != 1 || info.Max != 3 {
+		t.Fatalf("初始 slider 值/范围不对：Value=%q Now=%v Max=%v", info.Value, info.Now, info.Max)
+	}
+	if err := tt.Focus("星期"); err != nil {
+		t.Fatalf("聚焦滚轮失败: %v", err)
+	}
+	tt.Key(0, ui.KeyDown)
+	tt.Frame()
+	if cur.Get() != 2 {
+		t.Fatalf("Down 应选到周三：cur=%d", cur.Get())
+	}
+	if info, ok := tt.AccessByRole(ui.RoleSlider, "星期"); !ok || info.Value != "周三" || info.Now != 2 {
+		t.Errorf("滚轮选后读屏值未同步：ok=%v info=%+v", ok, info)
+	}
+	tt.Key(0, ui.KeyEnd)
+	tt.Frame()
+	if cur.Get() != 3 {
+		t.Fatalf("End 应选到末项周四：cur=%d", cur.Get())
+	}
+	tt.Key(0, ui.KeyDown) // 已在末项，不应越界
+	if cur.Get() != 3 {
+		t.Errorf("末项继续 Down 不应越界：cur=%d", cur.Get())
+	}
+	tt.Key(0, ui.KeyHome)
+	tt.Frame()
+	if cur.Get() != 0 {
+		t.Fatalf("Home 应选到首项周一：cur=%d", cur.Get())
+	}
+	tt.Key(0, ui.KeyUp) // 已在首项，不应越界
+	if cur.Get() != 0 {
+		t.Errorf("首项继续 Up 不应越界：cur=%d", cur.Get())
+	}
+}
+
+// DatePickerView 的年 / 月 / 日三列都带本地化朗读名，读屏可识别每列。
+func TestDatePickerViewA11yLabels(t *testing.T) {
+	day := ui.NewSignal(time.Date(2026, 12, 20, 0, 0, 0, 0, time.Local))
+	tt := ui.NewTester(func() { DatePickerView(day) }, 360, 260)
+	tt.Frame()
+	for _, want := range []struct {
+		label string
+		value string
+	}{
+		{loc().WheelYear, "2026"},
+		{loc().WheelMonth, "12"},
+		{loc().WheelDay, "20"},
+	} {
+		info, ok := tt.AccessByRole(ui.RoleSlider, want.label)
+		if !ok {
+			t.Errorf("日期滚轮列缺少朗读名 %q：AccessAll=%+v", want.label, tt.AccessAll())
+			continue
+		}
+		if info.Value != want.value {
+			t.Errorf("%s 列当前值 = %q，期望 %q", want.label, info.Value, want.value)
+		}
+	}
+}
+
+// Calendar：日期格是带完整 ISO 日期朗读名的 button + selected 语义；方向键
+// 移动焦点（不立即改值）、Enter/Space 选择；跨月移动自动翻月并聚焦目标格；
+// min/max 边界不可越过。
+func TestCalendarA11yKeyboard(t *testing.T) {
+	day := ui.NewSignal(time.Date(2026, 12, 10, 0, 0, 0, 0, time.Local))
+	minD := time.Date(2026, 12, 8, 0, 0, 0, 0, time.Local)
+	maxD := time.Date(2027, 1, 10, 0, 0, 0, 0, time.Local)
+	view := func() {
+		Calendar(day, CalendarMinDate(minD), CalendarMaxDate(maxD))
+	}
+	tt := ui.NewTester(view, 390, 560)
+	tt.Frame()
+	info, ok := tt.AccessByRole(ui.RoleButton, "2026-12-10")
+	if !ok || !info.Selected || !info.Focusable {
+		t.Fatalf("选中日期应为 selected button：ok=%v info=%+v", ok, info)
+	}
+	if err := tt.Focus("2026-12-10"); err != nil {
+		t.Fatalf("聚焦选中日期失败: %v", err)
+	}
+	tt.Key(0, ui.KeyRight)
+	tt.Frame()
+	if day.Get().Day() != 10 {
+		t.Fatalf("方向键只应移动焦点，不应立即改值：day=%d", day.Get().Day())
+	}
+	if info, ok := tt.AccessByRole(ui.RoleButton, "2026-12-11"); !ok || !info.Focused {
+		t.Fatalf("右移后焦点应在 2026-12-11：ok=%v info=%+v", ok, info)
+	}
+	tt.Key(0, ui.KeyEnter)
+	tt.Frame()
+	if day.Get().Month() != 12 || day.Get().Day() != 11 {
+		t.Fatalf("Enter 应选中焦点日 12-11：day=%v", day.Get())
+	}
+	if info, ok := tt.AccessByRole(ui.RoleButton, "2026-12-11"); !ok || !info.Selected {
+		t.Errorf("选中后 12-11 应暴露 Selected：ok=%v info=%+v", ok, info)
+	}
+	tt.Key(0, ui.KeyDown)
+	tt.Frame()
+	if info, ok := tt.AccessByRole(ui.RoleButton, "2026-12-18"); !ok || !info.Focused {
+		t.Fatalf("下移应聚焦 12-18：ok=%v info=%+v", ok, info)
+	}
+	tt.Key(0, ui.KeyEnd)
+	tt.Frame()
+	if info, ok := tt.AccessByRole(ui.RoleButton, "2026-12-31"); !ok || !info.Focused {
+		t.Fatalf("End 应聚焦当月最后一天 12-31：ok=%v info=%+v", ok, info)
+	}
+	tt.Key(0, ui.KeyRight) // 跨月：2027-01-01
+	tt.Frame()
+	tt.Frame()
+	if !tt.HasText("2027年1月") {
+		t.Fatalf("右移跨月后日历应翻到 2027年1月：%q", tt.Texts())
+	}
+	if info, ok := tt.AccessByRole(ui.RoleButton, "2027-01-01"); !ok || !info.Focused {
+		t.Fatalf("跨月后焦点应在 2027-01-01：ok=%v info=%+v", ok, info)
+	}
+	tt.Key(0, ui.KeyEnter)
+	tt.Frame()
+	if y, m, d := day.Get().Date(); y != 2027 || m != 1 || d != 1 {
+		t.Fatalf("Enter 应选中 2027-01-01：day=%v", day.Get())
+	}
+	// 1 月 8 日在范围内；再下移 7 天到 1 月 15 日超出 maxDate，焦点应留在 1 月 8 日。
+	tt.Key(0, ui.KeyDown) // 1/8
+	tt.Frame()
+	tt.Key(0, ui.KeyDown) // 1/15 被 max 阻止
+	tt.Frame()
+	info, ok = tt.AccessByRole(ui.RoleButton, "2027-01-08")
+	if !ok || !info.Focused {
+		t.Fatalf("超过 maxDate 的下移应被阻止并保持焦点在 2027-01-08：ok=%v info=%+v", ok, info)
+	}
+	if info, ok := tt.AccessByRole(ui.RoleButton, "2026-12-05"); ok && info.Focusable {
+		t.Errorf("早于 minDate 的日期不应可聚焦：info=%+v", info)
+	}
+}
+
+// CalendarPickerView：日期格同样带 button / selected / 朗读名；方向键移动
+// 焦点 + Enter 选择，跨月时在已渲染月列表中直接聚焦目标格。
+func TestCalendarPickerViewA11yKeyboard(t *testing.T) {
+	day := ui.NewSignal(time.Date(2026, 12, 10, 0, 0, 0, 0, time.Local))
+	minD := time.Date(2026, 12, 1, 0, 0, 0, 0, time.Local)
+	maxD := time.Date(2027, 2, 28, 0, 0, 0, 0, time.Local)
+	view := func() {
+		CalendarPickerView(day, CalendarMinDate(minD), CalendarMaxDate(maxD))
+	}
+	tt := ui.NewTester(view, 390, 700)
+	tt.Frame()
+	info, ok := tt.AccessByRole(ui.RoleButton, "2026-12-10")
+	if !ok || !info.Selected || !info.Focusable {
+		t.Fatalf("PickerView 选中日期应为 selected button：ok=%v info=%+v", ok, info)
+	}
+	if err := tt.Focus("2026-12-10"); err != nil {
+		t.Fatalf("聚焦日期失败: %v", err)
+	}
+	tt.Key(0, ui.KeyRight)
+	tt.Frame()
+	if info, ok := tt.AccessByRole(ui.RoleButton, "2026-12-11"); !ok || !info.Focused {
+		t.Fatalf("右移后焦点应在 2026-12-11：ok=%v info=%+v", ok, info)
+	}
+	if day.Get().Day() != 10 {
+		t.Fatalf("方向键只移动焦点，不应立即改值：day=%d", day.Get().Day())
+	}
+	tt.Key(0, ui.KeyEnter)
+	tt.Frame()
+	if day.Get().Day() != 11 {
+		t.Fatalf("Enter 应选中 2026-12-11：day=%v", day.Get())
+	}
+	if info, ok := tt.AccessByRole(ui.RoleButton, "2026-12-11"); !ok || !info.Selected {
+		t.Errorf("选中后 12-11 应暴露 Selected：ok=%v info=%+v", ok, info)
+	}
+	tt.Key(0, ui.KeyEnd) // 当前月最后一天 12-31
+	tt.Frame()
+	if info, ok := tt.AccessByRole(ui.RoleButton, "2026-12-31"); !ok || !info.Focused {
+		t.Fatalf("End 应聚焦 2026-12-31：ok=%v info=%+v", ok, info)
+	}
+	tt.Key(0, ui.KeyRight) // 跨月到 2027-01-01
+	tt.Frame()
+	if info, ok := tt.AccessByRole(ui.RoleButton, "2027-01-01"); !ok || !info.Focused {
+		t.Fatalf("跨月后焦点应在 2027-01-01：ok=%v info=%+v", ok, info)
+	}
+	tt.Key(0, ui.KeyEnter)
+	tt.Frame()
+	if y, m, d := day.Get().Date(); y != 2027 || m != 1 || d != 1 {
+		t.Fatalf("Enter 应选中 2027-01-01：day=%v", day.Get())
+	}
+	if info, ok := tt.AccessByRole(ui.RoleButton, "2027-01-01"); !ok || !info.Selected {
+		t.Errorf("跨月选中后 2027-01-01 应暴露 Selected：ok=%v info=%+v", ok, info)
 	}
 }

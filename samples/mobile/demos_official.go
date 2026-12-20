@@ -134,7 +134,7 @@ func officialDemos() []sample.WidgetDemo {
 				},
 				{
 					Title:       "内嵌滚轮",
-					Description: "PickerView 单列滚轮：点按可见选项或上下拖动，实时回显当前选择",
+					Description: "PickerView 单列滚轮：点按、上下拖动或方向键 / Home / End 切换，实时回显",
 					Code:        sample.Extract(officialSrc, "pickerViewOfficial"),
 					View:        PickerViewOfficial,
 					Page:        "M-PickerView",
@@ -584,8 +584,8 @@ func PickerViewOfficial() {
 		ui.Text(func() string {
 			return "当前选择：" + options[val.Get()]
 		}).Style(s.FontSize(14), s.FontWeight(600), s.TextColor(s.Palette.Text))
-		antmobile.PickerView(val, options)
-		ui.Text("点击可见选项，或在滚轮上上下拖动后松手。").Style(s.FontSize(12), s.TextColor(s.Palette.TextMuted))
+		antmobile.PickerView(val, options, antmobile.PickerAriaLabel("星期"))
+		ui.Text("点击可见选项，或在滚轮上上下拖动后松手；聚焦后也可用 ↑ / ↓ 与 Home / End 切换。").Style(s.FontSize(12), s.TextColor(s.Palette.TextMuted))
 	})
 }
 

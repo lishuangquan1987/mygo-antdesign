@@ -19,10 +19,15 @@ const (
 
 // pickerWheelFill 填满父容器的滚轮列（Picker / Cascader 的 body）。
 func pickerWheelFill(value *ui.Signal[int], items []string) ui.Element {
-	return pickerWheelWith(value, items, s.Height(s.Fill))
+	return pickerWheelWith(value, items, s.Height(s.Fill), "")
 }
 
-func pickerWheelWith(value *ui.Signal[int], items []string, height s.Attr) ui.Element {
+// pickerWheelFillLabeled 同 pickerWheelFill，并给滚轮设置无障碍朗读名。
+func pickerWheelFillLabeled(value *ui.Signal[int], items []string, label string) ui.Element {
+	return pickerWheelWith(value, items, s.Height(s.Fill), label)
+}
+
+func pickerWheelWith(value *ui.Signal[int], items []string, height s.Attr, label string) ui.Element {
 	c := ui.Current()
 	tok := tokenOf(c)
 	if tok == nil {
@@ -58,6 +63,19 @@ func pickerWheelWith(value *ui.Signal[int], items []string, height s.Attr) ui.El
 		s.Background(tok.Background),
 	)
 	root.Style(height).Focusable().Role(ui.RoleSlider)
+	if label != "" {
+		root.Label(label)
+	}
+	// 读屏可读出当前选项与范围（滑块角色：min=0、max=n-1、now=当前索引）。
+	root.Value(func() string {
+		if n == 0 {
+			return ""
+		}
+		return items[clamp(value.Get())]
+	})
+	root.Range(0, float64(maxInt(n-1, 0)), func() float64 {
+		return float64(clamp(value.Get()))
+	})
 
 	// 拖动状态（闭包只在事件回调中读写）。
 	dragging := false
@@ -242,6 +260,12 @@ func pickerWheelWith(value *ui.Signal[int], items []string, height s.Attr) ui.El
 			return true
 		case ui.KeyDown:
 			selectIdx(clamp(value.Peek()) + 1)
+			return true
+		case ui.KeyHome:
+			selectIdx(0)
+			return true
+		case ui.KeyEnd:
+			selectIdx(n - 1)
 			return true
 		}
 		return false

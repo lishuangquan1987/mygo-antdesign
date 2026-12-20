@@ -507,24 +507,30 @@ func Stepper(value *ui.Signal[float64], opts ...StepperOption) ui.Element {
 					Icon(svg, IconColor(color), IconSizeDIP(tok.FontSize7))
 				})
 			})
-			if !cfg.disabled {
-				btn.OnClick(func() {
-					v := value.Peek()
-					if down {
-						if v <= cfg.min {
-							return
-						}
-						commit(v - cfg.step)
-					} else {
-						if cfg.hasMax && v >= cfg.max {
-							return
-						}
-						commit(v + cfg.step)
+			// 边界与整组禁用都暴露 disabled 语义（不可聚焦 / 点击），并且不
+			// 进入 ButtonBase 默认的整块淡化（只有图标变灰，与 antd 一致）。
+			btn.Disabled(func() bool {
+				v := value.Get()
+				return cfg.disabled ||
+					(down && v <= cfg.min) ||
+					(!down && cfg.hasMax && v >= cfg.max)
+			}).DimDisabled(false)
+			btn.OnClick(func() {
+				v := value.Peek()
+				if down {
+					if v <= cfg.min {
+						return
 					}
-				})
-			} else {
-				btn.Disabled(true).DimDisabled(false)
-			}
+					commit(v - cfg.step)
+				} else {
+					if cfg.hasMax && v >= cfg.max {
+						return
+					}
+					commit(v + cfg.step)
+				}
+				// 输入框聚焦时 Watch 不覆盖用户输入；按钮步进后主动同步展示文本。
+				text.Set(formatStepper(value.Peek()))
+			})
 			return btn
 		}
 		stepBtn(true)
@@ -549,6 +555,10 @@ func Stepper(value *ui.Signal[float64], opts ...StepperOption) ui.Element {
 				s.TextColor(tok.Text),
 				s.TextAlign(s.Center),
 			)
+			field.Role(ui.RoleTextField)
+			if cfg.label != "" {
+				field.Label(cfg.label)
+			}
 			field.OnFocus(func(in bool) {
 				focused = in
 				if !in {
@@ -567,6 +577,34 @@ func Stepper(value *ui.Signal[float64], opts ...StepperOption) ui.Element {
 				}
 				commit(f)
 			})
+			// 键盘步进：上 / 下方向键按 step 调整，Home / End 跳到范围边界
+			// （与数字输入框的常见 a11y 习惯一致，并遵守 min / max 钳制）。
+			field.OnKey(func(k ui.KeyEvent) bool {
+				if cfg.disabled {
+					return false
+				}
+				apply := func(v float64) {
+					commit(v)
+					text.Set(formatStepper(value.Peek()))
+				}
+				switch k.Key {
+				case ui.KeyUp:
+					apply(value.Peek() + cfg.step)
+					return true
+				case ui.KeyDown:
+					apply(value.Peek() - cfg.step)
+					return true
+				case ui.KeyHome:
+					apply(cfg.min)
+					return true
+				case ui.KeyEnd:
+					if cfg.hasMax {
+						apply(cfg.max)
+						return true
+					}
+				}
+				return false
+			})
 			if cfg.disabled {
 				field.Disabled(true).DimDisabled(false)
 				field.Style(s.Opacity(0.4))
@@ -574,9 +612,8 @@ func Stepper(value *ui.Signal[float64], opts ...StepperOption) ui.Element {
 		})
 		stepBtn(false)
 	})
-	if cfg.label != "" {
-		root.Label(cfg.label)
-	}
+	// 朗读名绑在内部 textfield 上（而非只挂在外层 Row），读屏聚焦输入框时
+	// 才能读出「购买数量」这类标签；外层 Row 无 role，不需要重复命名。
 	return root
 }
 

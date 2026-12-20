@@ -1269,3 +1269,84 @@ component 仍全部有直接调用示例（`TestInventoryComponentsDirectlyCalle
 - 遗留（下一轮）：Stepper / PickerView / Calendar / IndexBar 的读屏与方向键细节、离线图片
   fixture、WASM / iOS / Android 真机冒烟；`Tabs` 采用 builder 选项而非 React children
   列表是 Go 侧的既有 API 形态，已由 `TabsContent(func(index int))` 覆盖同一能力。
+
+### 12.11 数据录入与日期控件的键盘 / 读屏（2026-12-20 续 3）
+
+§12.10 补齐 Tabs 家族后，剩余的主要可访问性缺口集中在数据录入与日期选择：
+Stepper 的输入框没有朗读名、上下界按钮仍可聚焦 / 可点（只靠回调里的 if 拦住）；
+IndexBar 只有指针手势；PickerView 滚轮虽有 slider 角色与 Up/Down，但没有当前值 / 范围
+与列名；Calendar / CalendarPickerView 日期格是纯 `Box`，只能鼠标 / 触摸点选。
+本轮把这几类控件的键盘与读屏语义补齐（不改变既有指针交互与视觉）。
+
+#### 12.11.1 Stepper
+
+- `StepperAriaLabel(label)` 绑到内部输入框的 `RoleTextField` 上（此前只挂在外层无角色
+  Row，读屏聚焦输入框读不到名字；外层重复 label 会干扰按名聚焦）；去掉外层行 label。
+- 减 / 加按钮的 `Disabled` 改为动态判断：整组禁用、到达 `min`（减）或 `max`（加）时
+  暴露 disabled，`tt.AccessByRole(RoleButton,"减少").Disabled` 为 true；仍保留灰色图标，
+  不进入 ButtonBase 的整块淡化（`DimDisabled(false)`），回调内的 guard 保留为双保险。
+- 新增键盘解析（聚焦输入框）：
+  - ↑ / ↓ 按 `StepperStep` 增加 / 减少并钳制在 `StepperRange` 内；
+  - Home 跳到 `min`，End 跳到 `max`（未设 `StepperRange` 上限时不响应 End）；
+  - 按钮点击或键盘步进后主动同步展示文本（修复输入框聚焦时 Watch 不覆盖导致数字未变的问题）。
+- 新增 `TestStepperA11yKeyboard`；既有 `TestStepperStep`（边界处继续点加号仍可定位且不改值）
+  与 `TestSliderStepper` 保持通过。
+
+#### 12.11.2 IndexBar
+
+- 索引条根 `RoleList`；每个索引项 `RoleListItem` + `Label(字母)` +
+  `AccessSelected(selected==idx)`，仍可聚焦。
+- 新增键盘：↑ / ↓ 逐项移动并在两端钳制，Home / End 跳首尾；与点击、拖动共用同一
+  `selected` / `IndexBarOnSelect` 通路，并把焦点移到目标项。
+- 新增 `TestIndexBarA11yKeyboard`；既有触摸、拖动、单击不覆盖已选、nil 契约测试全部通过。
+
+#### 12.11.3 PickerView / 滚轮 / DatePicker 列名与读屏值
+
+- 新增 `PickerAriaLabel(label)`：单列 Picker / PickerView 朗读名直接用该标签；未设置时
+  回退 `PickerTitle`；多列从第 2 列起追加 ` 2` / ` 3` 序号。`Picker` 的草稿 / 确认逻辑不变。
+- 滚轮（`wheel.go`）之前只设 `RoleSlider` + Focusable + Up/Down；现在：
+  - 暴露读屏 `Value`（当前选项文案）与 `Range(0, n-1, 当前索引)`；
+  - 增补 Home / End 跳到首 / 尾项（与 Up / Down 共用 clamp，不会越界）；
+  - 新内部 `pickerWheelFillLabeled` 供 Picker / PickerView / DatePickerView 传入列名；
+    `pickerWheelFill` 保留为无标签 wrapper（Cascader 等既有调用不受影响）。
+- `Locale` 新增 `WheelYear / WheelMonth / WheelDay`（默认「年 / 月 / 日」），
+  `DatePickerView` 的年 / 月 / 日三列各带本地化朗读名；`DatePicker` 复用同一三列渲染。
+- 示例 `M-PickerView` 传 `PickerAriaLabel("星期")` 并在说明 / 底部提示中补充方向键、
+  Home / End 操作；既有点击、拖动、回显测试继续通过。
+- 新增 `TestPickerViewA11yKeyboard`（slider 名、Value/Now/Max、Down/End/Home/越界钳制）与
+  `TestDatePickerViewA11yLabels`（年 / 月 / 日三列名与值）。
+
+#### 12.11.4 Calendar / CalendarPickerView
+
+- 日期格（旧 `Calendar` 与 `CalendarPickerView` / `CalendarPickerViewRange` 共用网格）由纯
+  `Box` 改为可聚焦 `RoleButton`：
+  - `Label` 为完整 ISO 日期（如 `2026-12-10`），读屏不再只听到「10」；
+  - `AccessSelected` 反映单日选中 / 区间开始、结束与中间日；禁用日期（min/max 之外）
+    暴露 `AccessDisabled` 且不进入焦点顺序；
+  - 视觉、点击选择、区间两击、清除与月份范围逻辑保持不变。
+- 旧 `Calendar` 键盘：
+  - ← / → 移动 1 天，↑ / ↓ 移动 7 天；Home / End 跳当月首 / 末日；
+  - 方向键只移动焦点，不立即改值；Enter / Space 才选中当前焦点日（对齐常见日期网格
+    a11y 习惯）；处于相邻月格的焦点日按 Enter 时沿用点击的「翻月并选中」语义；
+  - 跨月移动时自动切换月份并聚焦目标格：`pendingFocus` 记录目标日期，`cellsByDate`
+    在 `Dynamic` 重建时填充，`Effect` 处理同月聚焦，跨月则由 `Dynamic` 末尾的
+    `c.After(0, …)` 在新格挂载后聚焦（避免 Effect 早于重建执行导致焦点丢失）；
+  - 到达 `CalendarMinDate` / `CalendarMaxDate` 边界的方向键被拦截、焦点不移动。
+- `CalendarPickerView` / `CalendarPickerViewRange` 同样支持 ↑ / ↓ / ← / → / Home / End
+  与 Enter / Space；可滚动月列表跨月共享 `pickerCells` 与 `pendingPickerFocus`，
+  目标日期仅在已渲染月份范围内移动（越界 / 被 min/max 禁用时拦截）。
+- 新增 `TestCalendarA11yKeyboard`（焦点 vs 选中分离、Enter 选择、跨月翻月聚焦、maxDate
+  边界、minDate 不可聚焦）与 `TestCalendarPickerViewA11yKeyboard`（选中语义、跨月聚焦、
+  Enter 写回）。既有 Calendar / CalendarRange / 月份边界 / CalendarPicker 确认阶段测试全绿。
+
+#### 12.11.5 验证与遗留
+
+- 新增导出（Compatible additions）：`PickerAriaLabel`；`Locale` 新增 `WheelYear` /
+  `WheelMonth` / `WheelDay` 字段（旧代码用带字段名或零值构造不受影响）。
+- 门禁：`gofmt`、`go vet ./...`、`go run ./internal/check`、`mygo vet .` 通过；
+  `golangci-lint run` 0 issues；`go test ./... -count=1` 全绿；`apidiff` 仅报告兼容新增。
+- 遗留（下一轮）：离线 / 内嵌图片 fixture（Image / ImageUploader / ImageViewer 示例断网仍
+  为占位底色）；WASM / iOS / Android 构建冒烟与真机 / 模拟器逐控件人工测试；
+  Cascader / CascadePickerView 的列级朗读名（当前滚轮可读当前值，但列名按各层数据而非
+  「省 / 市 / 区」显式命名，后续可给 CascaderOptionData/CascadeOption 增加列标签）；其余
+  细节（如 PickerView 的 loading 态、Stepper 的长按连续步进）按需再评估。

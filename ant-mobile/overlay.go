@@ -291,7 +291,8 @@ func IndexBar(selected *ui.Signal[int], items []string, opts ...IndexBarOption) 
 		s.AlignSelf(s.End),
 		s.Shrink(0),
 		s.Position(s.Relative),
-	)
+	).Role(ui.RoleList)
+	rows := make([]ui.Element, len(items))
 	onPtr := func(ev ui.PointerEvent) {
 		switch ev.Kind {
 		case ui.PointerPress:
@@ -325,6 +326,9 @@ func IndexBar(selected *ui.Signal[int], items []string, opts ...IndexBarOption) 
 				s.Justify(s.Center),
 				s.Shrink(0),
 			)
+			row.Role(ui.RoleListItem).Label(label).AccessSelected(func() bool {
+				return selected.Get() == idx
+			})
 			row.Children(func() {
 				item := ui.Box().Style(
 					s.Width(indexItemH), s.Height(indexItemH),
@@ -352,6 +356,39 @@ func IndexBar(selected *ui.Signal[int], items []string, opts ...IndexBarOption) 
 				})
 			})
 			row.DragAxis(s.Vertical).OnPointer(onPtr)
+			// 键盘索引：上 / 下逐项移动，Home / End 跳首尾；复用行按钮焦点，
+			// 与指针选择共用同一 selected / onSelect 通路。
+			row.OnKey(func(k ui.KeyEvent) bool {
+				var next int
+				switch k.Key {
+				case ui.KeyUp:
+					next = idx - 1
+				case ui.KeyDown:
+					next = idx + 1
+				case ui.KeyHome:
+					next = 0
+				case ui.KeyEnd:
+					next = len(items) - 1
+				default:
+					return false
+				}
+				if next < 0 {
+					next = 0
+				}
+				if next >= len(items) {
+					next = len(items) - 1
+				}
+				if selected.Peek() != next {
+					selected.Set(next)
+					if cfg.onSelect != nil {
+						cfg.onSelect(next)
+					}
+				}
+				if next < len(rows) && next != idx {
+					rows[next].Focus()
+				}
+				return true
+			})
 			row.OnClick(func() {
 				// 拖动松手不把按压起点行当作点击选中（拖动过程中已实时选中目标行）。
 				if dragged {
@@ -365,6 +402,7 @@ func IndexBar(selected *ui.Signal[int], items []string, opts ...IndexBarOption) 
 					}
 				}
 			})
+			rows[idx] = row
 		}
 		// 当前索引气泡（按下 / 滑动时显示，固定于索引条左侧中线上）。
 		ui.Dynamic(func() {

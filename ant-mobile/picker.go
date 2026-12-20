@@ -27,6 +27,7 @@ type PickerOption func(*pickerConfig)
 
 type pickerConfig struct {
 	title    string
+	label    string
 	columns  [][]string
 	onSelect func(values []int)
 	onClose  func()
@@ -40,6 +41,11 @@ func PickerColumns(cols []PickerColumn) PickerOption {
 
 // PickerTitle 弹层标题。
 func PickerTitle(text string) PickerOption { return func(c *pickerConfig) { c.title = text } }
+
+// PickerAriaLabel 滚轮列的无障碍朗读名（单列直接使用；多列时第 2 列起追加
+// " 2" / " 3" 序号；未设置时回退用 PickerTitle）。DatePicker 自带年 / 月 / 日
+// 朗读名，不读本项。
+func PickerAriaLabel(label string) PickerOption { return func(c *pickerConfig) { c.label = label } }
 
 // PickerOnSelect 确定回调（参数为各列选中索引）。
 func PickerOnSelect(fn func(values []int)) PickerOption {
@@ -124,7 +130,7 @@ func pickerHeader(title, cancelText, okText string, onCancel, onOK func(), tok *
 }
 
 // pickerWheelsRow 多列滚轮行（填满父容器高度）。
-func pickerWheelsRow(sigs []*ui.Signal[int], cols [][]string) ui.Element {
+func pickerWheelsRow(sigs []*ui.Signal[int], cols [][]string, labels []string) ui.Element {
 	row := ui.Row().Style(s.AlignSelf(s.Stretch), s.Grow(1), s.Shrink(1))
 	row.Children(func() {
 		for i := range cols {
@@ -135,11 +141,36 @@ func pickerWheelsRow(sigs []*ui.Signal[int], cols [][]string) ui.Element {
 				s.Overflow(s.Clip),
 			)
 			cell.Children(func() {
-				pickerWheelFill(sigs[idx], cols[idx])
+				label := ""
+				if idx < len(labels) {
+					label = labels[idx]
+				}
+				pickerWheelFillLabeled(sigs[idx], cols[idx], label)
 			})
 		}
 	})
 	return row
+}
+
+// wheelLabels 解析滚轮各列朗读名：显式 PickerAriaLabel 优先，否则回退标题；
+// 多列从第 2 列起追加数字序号以区分。
+func wheelLabels(cfg pickerConfig, n int) []string {
+	out := make([]string, n)
+	base := cfg.label
+	if base == "" {
+		base = cfg.title
+	}
+	if base == "" {
+		return out
+	}
+	for i := range out {
+		if n == 1 || i == 0 {
+			out[i] = base
+		} else {
+			out[i] = base + " " + strconv.Itoa(i+1)
+		}
+	}
+	return out
 }
 
 // Picker 滚轮选择（顶部 cancel / title / confirm + 240 高滚轮区，整块高 300）：
@@ -223,7 +254,7 @@ func Picker(selected *ui.Signal[int], options []string, opts ...PickerOption) ui
 				cfg.onClose()
 			}
 		}, tok)
-		pickerWheelsRow(drafts, cols)
+		pickerWheelsRow(drafts, cols, wheelLabels(cfg, len(cols)))
 	})
 	return root
 }
@@ -263,6 +294,7 @@ func PickerView(selected *ui.Signal[int], options []string, opts ...PickerOption
 		s.Overflow(s.Clip),
 		s.AlignSelf(s.Stretch),
 	)
+	labels := wheelLabels(cfg, len(cols))
 	row.Children(func() {
 		for i := range cols {
 			idx := i
@@ -272,7 +304,7 @@ func PickerView(selected *ui.Signal[int], options []string, opts ...PickerOption
 				s.Overflow(s.Clip),
 			)
 			cell.Children(func() {
-				pickerWheelFill(sigs[idx], cols[idx])
+				pickerWheelFillLabeled(sigs[idx], cols[idx], labels[idx])
 			})
 		}
 	})
@@ -396,9 +428,9 @@ func datePickerWheels(value *ui.Signal[time.Time], fill bool) ui.Element {
 			cell.Children(func() {
 				switch idx {
 				case 0:
-					pickerWheelFill(yi, years)
+					pickerWheelFillLabeled(yi, years, loc().WheelYear)
 				case 1:
-					pickerWheelFill(mi, months)
+					pickerWheelFillLabeled(mi, months, loc().WheelMonth)
 				default:
 					ui.Dynamic(func() {
 						y := minYear + clampInt(yi.Get(), 0, len(years)-1)
@@ -408,7 +440,7 @@ func datePickerWheels(value *ui.Signal[time.Time], fill bool) ui.Element {
 						for d := 1; d <= n; d++ {
 							days[d-1] = strconv.Itoa(d)
 						}
-						pickerWheelFill(di, days)
+						pickerWheelFillLabeled(di, days, loc().WheelDay)
 					})
 				}
 			})

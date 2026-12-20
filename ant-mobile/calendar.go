@@ -222,6 +222,9 @@ func legacyCalendar(day, end *ui.Signal[time.Time], cfg calendarConfig) ui.Eleme
 	})
 	minD, maxD := dateOnlyOf(cfg.minDate), dateOnlyOf(cfg.maxDate)
 	today := dateOnlyOf(time.Now())
+	// 键盘方向键跨月时先切换 cursor，再等 Dynamic 重建完网格后聚焦目标格。
+	cellsByDate := map[time.Time]ui.Element{}
+	var pendingTarget time.Time
 
 	root := ui.Column().Style(
 		s.AlignSelf(s.Stretch),
@@ -236,6 +239,7 @@ func legacyCalendar(day, end *ui.Signal[time.Time], cfg calendarConfig) ui.Eleme
 				endD = dateOnlyOf(end.Get())
 			}
 			year, month := cur.Year(), cur.Month()
+			cellsByDate = map[time.Time]ui.Element{}
 
 			// 头部：padding-top 4；按钮 padding 4px 8px，箭头高 22。
 			header := ui.Row().Style(
@@ -376,20 +380,87 @@ func legacyCalendar(day, end *ui.Signal[time.Time], cfg calendarConfig) ui.Eleme
 									ui.Box().Style(s.Height(dip12))
 								})
 							})
-							if !disabledDay {
-								dd := d
+							dd := dateOnlyOf(d)
+							cell.Role(ui.RoleButton).Label(dd.Format("2006-01-02")).AccessSelected(isSelect)
+							if disabledDay {
+								cell.AccessDisabled(true)
+							} else {
+								cell.Focusable()
 								inM := inMonth
 								cell.OnClick(func() {
 									if !inM {
 										cursor.Set(monthStartOf(dd))
 									}
-									sel.click(dateOnlyOf(dd))
+									sel.click(dd)
 								})
+								cell.OnKey(func(k ui.KeyEvent) bool {
+									if k.Mods != 0 {
+										return false
+									}
+									switch k.Key {
+									case ui.KeyEnter, ui.KeySpace:
+										if !inM {
+											cursor.Set(monthStartOf(dd))
+										}
+										sel.click(dd)
+										return true
+									case ui.KeyLeft, ui.KeyRight, ui.KeyUp, ui.KeyDown:
+										delta := 0
+										switch k.Key {
+										case ui.KeyLeft:
+											delta = -1
+										case ui.KeyRight:
+											delta = 1
+										case ui.KeyUp:
+											delta = -7
+										case ui.KeyDown:
+											delta = 7
+										}
+										target := dd.AddDate(0, 0, delta)
+										if monthDisabled(target, minD, maxD) {
+											return true
+										}
+										if target.Year() != year || target.Month() != month {
+											pendingTarget = target
+											cursor.Set(monthStartOf(target))
+										} else if el, ok := cellsByDate[target]; ok {
+											el.Focus()
+										}
+										return true
+									case ui.KeyHome, ui.KeyEnd:
+										target := time.Date(year, month, 1, 0, 0, 0, 0, cur.Location())
+										if k.Key == ui.KeyEnd {
+											target = time.Date(year, month+1, 0, 0, 0, 0, 0, cur.Location())
+										}
+										if monthDisabled(target, minD, maxD) {
+											return true
+										}
+										if el, ok := cellsByDate[target]; ok {
+											el.Focus()
+										}
+										return true
+									}
+									return false
+								})
+								if inMonth {
+									cellsByDate[dd] = cell
+								}
 							}
 						}
 					})
 				}
 			})
+			// 跨月方向键：cursor 变化触发本 Dynamic 重建；重建完成后延后一帧
+			// 聚焦目标格（此时新格已挂载；同月移动在 OnKey 里直接 Focus）。
+			if !pendingTarget.IsZero() {
+				f := pendingTarget
+				if el, ok := cellsByDate[f]; ok {
+					c.After(0, func() {
+						pendingTarget = time.Time{}
+						el.Focus()
+					})
+				}
+			}
 		})
 	})
 	return root
@@ -432,6 +503,9 @@ func pickerCalendarView(start, end *ui.Signal[time.Time], cfg calendarConfig) ui
 	sel := &calendarSelector{start: start, end: end, cfg: &cfg}
 	minD, maxD := dateOnlyOf(cfg.minDate), dateOnlyOf(cfg.maxDate)
 	today := dateOnlyOf(time.Now())
+	// 可滚动月列表在单次 Dynamic 内渲染全部月份；方向键跨月时直接从
+	// pickerCells 取目标格并 Focus（目标不在已渲染范围时由 OnKey 拦截）。
+	pickerCells := map[time.Time]ui.Element{}
 	title := cfg.title
 	if title == "" {
 		title = l.CalendarTitle
@@ -493,6 +567,7 @@ func pickerCalendarView(start, end *ui.Signal[time.Time], cfg calendarConfig) ui
 		)
 		scroll.Children(func() {
 			ui.Dynamic(func() {
+				pickerCells = map[time.Time]ui.Element{}
 				sVal := dateOnlyOf(start.Get())
 				var eVal time.Time
 				if end != nil {
@@ -667,11 +742,63 @@ func pickerCalendarView(start, end *ui.Signal[time.Time], cfg calendarConfig) ui
 												ui.Box().Style(s.Height(dip14))
 											})
 										})
-										if !disabledDay {
-											dd := d
+										dd := dateOnlyOf(d)
+										cell.Role(ui.RoleButton).Label(dd.Format("2006-01-02")).AccessSelected(isSelect)
+										if disabledDay {
+											cell.AccessDisabled(true)
+										} else {
+											cell.Focusable()
 											cell.OnClick(func() {
-												sel.click(dateOnlyOf(dd))
+												sel.click(dd)
 											})
+											cell.OnKey(func(k ui.KeyEvent) bool {
+												if k.Mods != 0 {
+													return false
+												}
+												switch k.Key {
+												case ui.KeyEnter, ui.KeySpace:
+													sel.click(dd)
+													return true
+												case ui.KeyLeft, ui.KeyRight, ui.KeyUp, ui.KeyDown:
+													delta := 0
+													switch k.Key {
+													case ui.KeyLeft:
+														delta = -1
+													case ui.KeyRight:
+														delta = 1
+													case ui.KeyUp:
+														delta = -7
+													case ui.KeyDown:
+														delta = 7
+													}
+													target := dd.AddDate(0, 0, delta)
+													if monthDisabled(target, minD, maxD) {
+														return true
+													}
+													tm := monthStartOf(target)
+													if tm.Before(minM) || tm.After(maxM) {
+														return true
+													}
+													if el, ok := pickerCells[target]; ok {
+														el.Focus()
+													}
+													return true
+												case ui.KeyHome, ui.KeyEnd:
+													target := time.Date(year, month, 1, 0, 0, 0, 0, cursor.Location())
+													if k.Key == ui.KeyEnd {
+														target = time.Date(year, month+1, 0, 0, 0, 0, 0, cursor.Location())
+													}
+													if monthDisabled(target, minD, maxD) {
+														return true
+													}
+													if el, ok := pickerCells[target]; ok {
+														el.Focus()
+													}
+													return true
+												}
+												return false
+											})
+											pickerCells[dd] = cell
 										}
 									}
 								})

@@ -94,6 +94,11 @@ func TabBar(selected *ui.Signal[int], items []TabBarItem, opts ...TabBarOption) 
 					}
 					return s.TextColor(tok.TextSecondary)
 				}))
+				// 导航项朗读名取标题（避免带徽标 / 图标的嵌套结构丢名），并暴露
+				// 当前选中态；ButtonBase 自带 Enter / Space 激活。
+				el.Label(item.Title).AccessSelected(func() bool {
+					return selected.Get() == i
+				})
 				el.Children(func() {
 					// 文字色随选中信号刷新（Text 不继承容器文字色，动态色
 					// 必须放在 Text 自身的 Style 上）。

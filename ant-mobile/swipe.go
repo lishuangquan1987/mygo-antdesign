@@ -1,6 +1,7 @@
 package antmobile
 
 import (
+	"fmt"
 	"time"
 
 	s "github.com/egoist/mygo/style"
@@ -63,7 +64,13 @@ func PageIndicator(page *ui.Signal[int], count int, opts ...PageIndicatorOption)
 		s.Align(s.Center),
 		s.AlignSelf(s.Start),
 		s.Shrink(0),
-	)
+	).Role(ui.RoleStatus).Label(func() string {
+		if count <= 0 {
+			return ""
+		}
+		cur := clampInt(page.Get(), 0, count-1)
+		return fmt.Sprintf(loc().PageIndicatorFormat, cur+1, count)
+	})
 	row.Children(func() {
 		for i := 0; i < count; i++ {
 			idx := i

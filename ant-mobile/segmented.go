@@ -86,15 +86,15 @@ func Segmented(selected *ui.Signal[int], items []string, opts ...SegmentedOption
 	if cfg.block {
 		root.Style(s.AlignSelf(s.Stretch))
 	}
-	if cfg.label != "" {
-		root.Label(cfg.label)
-	}
 	root.Children(func() {
 		group := ui.Row().Style(
 			s.Width(s.Fill),
 			s.Position(s.Relative),
 			s.Align(s.Stretch),
-		)
+		).Role(ui.RoleTabList)
+		if cfg.label != "" {
+			group.Label(cfg.label)
+		}
 		var (
 			thumb ui.Element
 			btns  []ui.Element
@@ -131,6 +131,9 @@ func Segmented(selected *ui.Signal[int], items []string, opts ...SegmentedOption
 				if cfg.block {
 					btn.Style(s.Grow(1), s.Shrink(1), s.Basis(0), s.MinWidth(0))
 				}
+				btn.Role(ui.RoleTab).Label(label).AccessSelected(func() bool {
+					return selected.Get() == item
+				})
 				btn.Children(func() {
 					ui.Text(label).Style(
 						s.FontSize(fontSz),
@@ -160,6 +163,38 @@ func Segmented(selected *ui.Signal[int], items []string, opts ...SegmentedOption
 						if cfg.onChange != nil {
 							cfg.onChange(item)
 						}
+					})
+					// roving tabindex 思路的键盘切换：←/→ 循环、Home/End 首尾，
+					// 与 Tabs / CapsuleTabs 一致，切换后把焦点移到目标页签。
+					btn.OnKey(func(k ui.KeyEvent) bool {
+						if k.Mods != 0 || len(items) == 0 {
+							return false
+						}
+						n := len(items)
+						cur := clampInt(selected.Peek(), 0, n-1)
+						var next int
+						switch k.Key {
+						case ui.KeyLeft:
+							next = (cur - 1 + n) % n
+						case ui.KeyRight:
+							next = (cur + 1) % n
+						case ui.KeyHome:
+							next = 0
+						case ui.KeyEnd:
+							next = n - 1
+						default:
+							return false
+						}
+						if next != cur {
+							selected.Set(next)
+							if cfg.onChange != nil {
+								cfg.onChange(next)
+							}
+							if next < len(btns) {
+								btns[next].Focus()
+							}
+						}
+						return true
 					})
 				}
 				btns = append(btns, btn)

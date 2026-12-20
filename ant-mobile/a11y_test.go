@@ -393,6 +393,118 @@ func TestOverlayEscapeClosesDialogs(t *testing.T) {
 	})
 }
 
+// Segmented：组暴露 tablist + 朗读名；每项 tab 带 label / selected，方向键
+// 循环切换（Home/End 首尾），切换后焦点跟随；点击路径不变。
+func TestSegmentedA11yKeyboard(t *testing.T) {
+	cur := ui.NewSignal(0)
+	changed := -1
+	view := func() {
+		Segmented(cur, []string{"日", "周", "月"},
+			SegmentedAriaLabel("周期"),
+			SegmentedOnChange(func(i int) { changed = i }),
+		)
+	}
+	tt := ui.NewTester(view, 320, 80)
+	tt.Frame()
+	if info, ok := tt.AccessByRole(ui.RoleTabList, "周期"); !ok {
+		t.Errorf("Segmented 组应暴露带朗读名的 tablist：ok=%v info=%+v", ok, info)
+	}
+	info, ok := tt.AccessByRole(ui.RoleTab, "日")
+	if !ok || !info.Selected || !info.Focusable {
+		t.Fatalf("日应为 selected tab：ok=%v info=%+v", ok, info)
+	}
+	if err := tt.Focus("日"); err != nil {
+		t.Fatalf("聚焦日失败: %v", err)
+	}
+	tt.Key(0, ui.KeyRight)
+	tt.Frame()
+	if cur.Get() != 1 || changed != 1 {
+		t.Fatalf("Right 应切到周：cur=%d changed=%d", cur.Get(), changed)
+	}
+	if info, ok := tt.AccessByRole(ui.RoleTab, "周"); !ok || !info.Selected {
+		t.Errorf("周应变为 selected：ok=%v info=%+v", ok, info)
+	}
+	tt.Key(0, ui.KeyEnd)
+	tt.Frame()
+	if cur.Get() != 2 {
+		t.Fatalf("End 应到月：cur=%d", cur.Get())
+	}
+	tt.Key(0, ui.KeyRight) // 末尾右移循环回首个
+	tt.Frame()
+	if cur.Get() != 0 || !tt.HasText("日") {
+		t.Fatalf("末尾 Right 应循环回日：cur=%d", cur.Get())
+	}
+	tt.Key(0, ui.KeyLeft) // 首个左移循环到末尾
+	tt.Frame()
+	if cur.Get() != 2 {
+		t.Fatalf("首个 Left 应循环到月：cur=%d", cur.Get())
+	}
+	tt.Key(0, ui.KeyHome)
+	tt.Frame()
+	if cur.Get() != 0 {
+		t.Fatalf("Home 应回日：cur=%d", cur.Get())
+	}
+	if err := tt.Click("月"); err != nil {
+		t.Fatalf("点击月失败: %v", err)
+	}
+	tt.Frame()
+	if cur.Get() != 2 || changed != 2 {
+		t.Errorf("点击月后 cur=%d changed=%d，期望 2/2", cur.Get(), changed)
+	}
+}
+
+// TabBar：每个导航项以标题为朗读名并暴露 selected 语义；点击后选中态迁移。
+func TestTabBarA11ySelection(t *testing.T) {
+	cur := ui.NewSignal(0)
+	changed := -1
+	view := func() {
+		TabBar(cur, []TabBarItem{
+			{Title: "首页", Icon: func() { Icon(IconAppOutline, IconSizeDIP(22)) }},
+			{Title: "我的", Icon: func() { Icon(IconUserOutline, IconSizeDIP(22)) }, Badge: "3"},
+			{Title: "设置"},
+		}, TabBarOnChange(func(i int) { changed = i }))
+	}
+	tt := ui.NewTester(view, 390, 90)
+	tt.Frame()
+	info, ok := tt.AccessByRole(ui.RoleButton, "首页")
+	if !ok || !info.Selected || !info.Focusable {
+		t.Fatalf("首页应为 selected button：ok=%v info=%+v", ok, info)
+	}
+	if err := tt.Click("我的"); err != nil {
+		t.Fatalf("点击我的失败: %v", err)
+	}
+	tt.Frame()
+	if cur.Get() != 1 || changed != 1 {
+		t.Fatalf("点击我的应选中 1：cur=%d changed=%d", cur.Get(), changed)
+	}
+	if info, ok := tt.AccessByRole(ui.RoleButton, "我的"); !ok || !info.Selected {
+		t.Errorf("我的选中后应 Selected：ok=%v info=%+v", ok, info)
+	}
+	if info, ok := tt.AccessByRole(ui.RoleButton, "首页"); ok && info.Selected {
+		t.Error("首页取消选中后 Selected 仍为 true")
+	}
+}
+
+// PageIndicator：作为 status live region 暴露当前页码朗读文案，随 page 信号更新。
+func TestPageIndicatorA11yStatus(t *testing.T) {
+	page := ui.NewSignal(2)
+	view := func() { PageIndicator(page, 5) }
+	tt := ui.NewTester(view, 160, 60)
+	tt.Frame()
+	info, ok := tt.AccessByRole(ui.RoleStatus, "第 3 / 5 页")
+	if !ok {
+		t.Fatalf("PageIndicator 应暴露当前页码 status：AccessAll=%+v", tt.AccessAll())
+	}
+	if info.Role != ui.RoleStatus {
+		t.Errorf("PageIndicator role = %v，期望 RoleStatus", info.Role)
+	}
+	page.Set(4)
+	tt.Frame()
+	if _, ok := tt.AccessByRole(ui.RoleStatus, "第 5 / 5 页"); !ok {
+		t.Errorf("page 变化后 status 朗读文案未更新：AccessAll=%+v", tt.AccessAll())
+	}
+}
+
 // Stepper：输入框暴露 textfield + 朗读名；加减按钮在边界暴露 disabled；
 // 聚焦输入框时 Up/Down 步进、Home/End 跳边界，显示文本同步。
 func TestStepperA11yKeyboard(t *testing.T) {

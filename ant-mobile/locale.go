@@ -58,6 +58,8 @@ type Locale struct {
 	RatingStarsFormat string
 	// ImagePreview 页码格式（fmt：%d/%d = 当前/总数）。
 	ImagePreviewPageFormat string
+	// PageIndicator 读屏页码格式（fmt：%d / %d = 当前页 / 总页数）。
+	PageIndicatorFormat string
 	// PickerView / DatePicker 滚轮列朗读名（年 / 月 / 日）。
 	WheelYear, WheelMonth, WheelDay string
 	// NumberKeyboard 键盘按钮朗读名。
@@ -119,6 +121,7 @@ func DefaultLocale() *Locale {
 		SwitchOff:              "已关闭",
 		RatingStarsFormat:      "%d 星",
 		ImagePreviewPageFormat: "%d/%d",
+		PageIndicatorFormat:    "第 %d / %d 页",
 		WheelYear:              "年",
 		WheelMonth:             "月",
 		WheelDay:               "日",

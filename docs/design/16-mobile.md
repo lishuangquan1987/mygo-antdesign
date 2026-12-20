@@ -1561,3 +1561,50 @@ IndexBar 只有指针手势；PickerView 滚轮虽有 slider 角色与 Up/Down�
 - 遗留：PickerView loading 态（待核对上游 v5.43 行为）、Stepper 长按连续步进（非上游默认，
   按需评估）、通用 Popup 的焦点陷阱 / Esc 策略仍可后续评估、Android / iOS 真机 / 模拟器
   人工逐控件测试（需对应工具链与设备）。
+
+### 12.17 Segmented / TabBar / PageIndicator 的选中态与键盘（2026-12-20 续 9）
+
+延续逐控件读屏扫查：导航 / 切换类组件里，Tabs / CapsuleTabs / JumboTabs / SideBar /
+IndexBar 已具备 selected + 键盘，但 **Segmented** 只有外层 `SegmentedAriaLabel`，页签项
+没有 role / selected 也没有方向键；**TabBar** 只有 navigation landmark，每个导航按钮
+没有朗读名与选中态；**PageIndicator** 是纯装饰圆点，读屏完全不知道当前页码。本轮补齐。
+
+#### 12.17.1 Segmented
+
+- 组容器 `RoleTabList` 并承接 `SegmentedAriaLabel`（此前标签挂在无 role 的外层 Box 上）；
+  每个分段 `RoleTab` + `Label(分段文字)` + `AccessSelected(selected==idx)`。
+- 非整组禁用时支持键盘：`←/→` 循环切换（首项左移回末项、末项右移回首项），`Home/End`
+  跳首 / 尾；切换后更新 `selected` / `SegmentedOnChange` 并把焦点移到目标分段；点击路径不变。
+  `SegmentedDisabled(true)` 整组禁用时所有分段保持 disabled、无键盘切换。
+- 新增 `TestSegmentedA11yKeyboard`：tablist 朗读名、日项 selected / Focusable、Right→周、
+  End→月、末尾 Right 循环、首项 Left 循环、Home→日、点击月后 selected 与 onChange。
+- 既有 `TestSegmented`（受控点击 / 禁用）、`TestSegmentedNilSignal`、pixel 尺寸测试全通过。
+
+#### 12.17.2 TabBar
+
+- 每个导航项（ButtonBase）补 `Label(TabBarItem.Title)` + `AccessSelected(selected==idx)`：
+  带图标 / 徽标的嵌套结构不再依赖子文本自动取名，当前项可被读屏识别；ButtonBase 自带
+  Enter / Space 激活与焦点。
+- 新增 `TestTabBarA11ySelection`：首页为 selected button、点击「我的」（含徽标）后
+  `selected` / `TabBarOnChange` 更新、选中态迁移、首页取消选中。
+- Gallery 底部页签与所有既有 TabBar 测试（点击、安全区、徽标位置）保持通过。
+
+#### 12.17.3 PageIndicator
+
+- 圆点行暴露 `RoleStatus` live region；`Label` 用动态函数随 `page` 更新：
+  新 `Locale.PageIndicatorFormat`（默认「第 %d / %d 页」）格式化为「第 3 / 5 页」等，
+  页码越界时钳制到 0..count-1；`count<=0` 时为空。
+- `Swiper` 内嵌的 PageIndicator 自动受益；无额外焦点 / 操作（页码本身是状态展示）。
+- 新增 `TestPageIndicatorA11yStatus`：初始 page=2 → status 名「第 3 / 5 页」且角色
+  RoleStatus；page→4 后更新为「第 5 / 5 页」。
+
+#### 12.17.4 验证与遗留
+
+- 新增导出（Compatible addition）：`Locale.PageIndicatorFormat`（字段带默认值，旧
+  带字段名 / 零值构造不受影响）；其余无新增 API。
+- `gofmt`、`go vet ./...`、`go run ./internal/check`、`mygo vet .` 通过；
+  `golangci-lint run` 0 issues；`go test ./... -count=1` 全绿；`apidiff` 仅新增
+  `Locale.PageIndicatorFormat`。
+- 遗留：PickerView loading 态（待核对上游 v5.43 行为）、Stepper 长按连续步进（非上游默认，
+  按需评估）、通用 Popup / CenterPopup 的焦点陷阱与 Esc 策略评估、Swiper 内容区域的
+  键盘翻页（示例已提供上一页 / 下一页按钮）、Android / iOS 真机 / 模拟器人工逐控件测试。

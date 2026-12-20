@@ -1,0 +1,319 @@
+package main
+
+import (
+	"fmt"
+
+	s "github.com/egoist/mygo/style"
+	"github.com/egoist/mygo/ui"
+
+	antmobile "github.com/lishuangquan1987/mygo-antdesign/v2/ant-mobile"
+)
+
+// 底部编辑面板：打卡记录（数值 + 时间 + 备注）与提醒规则（每天 / 每周 / 每月）。
+
+func sheetHandle(tok *antmobile.MobileToken) ui.Element {
+	row := ui.Row().Style(s.Width(s.Fill), s.Justify(s.Center), s.Shrink(0))
+	row.Children(func() {
+		ui.Box().Style(s.Width(36), s.Height(4), s.Radius(2), s.Background(tok.Border))
+	})
+	return row
+}
+
+func fieldLabel(tok *antmobile.MobileToken, text string) ui.Element {
+	return ui.Text(text).Style(s.FontSize(12), s.FontWeight(600), s.TextColor(tok.TextSecondary))
+}
+
+// checkinDateText 面板里显示的打卡日期文案（随 ciDate 信号动态更新）。
+func (a *HabitApp) checkinDateText() string {
+	date := dayStart(a.ciDate.Peek().In(a.loc))
+	if sameDay(date, a.now()) {
+		return "今天 · " + formatCN(date)
+	}
+	return "补记 · " + formatCN(date)
+}
+
+// checkinSheet 是「记录一次打卡」的底部面板。
+func (a *HabitApp) checkinSheet(tok *antmobile.MobileToken) {
+	dark := a.dark.Peek()
+	antmobile.Popup(a.ciOpen, func() {
+		th, ok := builtinTheme(a.ciThemeID)
+		if !ok {
+			return
+		}
+		accent := themeAccent(dark, th)
+		sheet := ui.Column().Style(
+			s.Width(s.Fill),
+			s.Padding(14, 16, 20, 16),
+			s.Gap(12),
+			s.Background(tok.Background),
+			s.Radius(20, 20, 0, 0),
+		)
+		sheet.Children(func() {
+			sheetHandle(tok)
+
+			// 头部：主题徽标 + 标题 + 关闭。
+			head := ui.Row().Style(s.Width(s.Fill), s.Align(s.Center), s.Gap(10))
+			head.Children(func() {
+				themeBadge(dark, th, 40)
+				info := ui.Column().Style(s.Grow(1), s.Shrink(1), s.MinWidth(0), s.Gap(2))
+				info.Children(func() {
+					ui.Text("记录一次「"+th.Name+"」").Style(
+						s.FontSize(18), s.FontWeight(700), s.TextColor(tok.Text), s.LineHeight(1.3),
+					).Role(ui.RoleHeading)
+					ui.Text(fmt.Sprintf("%s · 目标 %s %s", th.Desc, formatValue(th.Target), th.Unit)).Style(
+						s.FontSize(12), s.TextColor(tok.TextSecondary), s.SingleLine(true),
+					)
+				})
+				iconButton(antmobile.IconCloseOutline, "关闭打卡面板", tok.Weak, 20, a.CloseCheckin)
+			})
+
+			hairline(tok)
+
+			// 打卡时间：日期（动态文案）+ 时 / 分步进器。
+			timeBlock := ui.Column().Style(s.Width(s.Fill), s.Gap(7))
+			timeBlock.Children(func() {
+				timeHead := ui.Row().Style(s.Width(s.Fill), s.Align(s.Center), s.Justify(s.SpaceBetween), s.Gap(8))
+				timeHead.Children(func() {
+					fieldLabel(tok, "打卡时间")
+					ui.Show(func() bool { return !sameDay(a.ciDate.Get(), a.now()) }, func() {
+						textButton("改为今天", "改为今天", tok.Primary, func() {
+							a.ciDate.Set(dayStart(a.now()))
+							a.ciErr.Set("")
+						})
+					})
+				})
+				timeRow := ui.Row().Style(s.Width(s.Fill), s.Align(s.Center), s.Gap(6))
+				timeRow.Children(func() {
+					ui.Text(func() string { return a.checkinDateText() }).Style(
+						s.FontSize(14), s.FontWeight(600), s.TextColor(tok.Text), s.SingleLine(true),
+					)
+				})
+				clockRow := ui.Row().Style(s.Width(s.Fill), s.Align(s.Center), s.Gap(6))
+				clockRow.Children(func() {
+					antmobile.Stepper(a.ciHour,
+						antmobile.StepperRange(0, 23), antmobile.StepperStep(1),
+						antmobile.StepperAriaLabel("打卡小时"),
+						antmobile.StepperOnChange(func() { a.ciErr.Set("") }),
+					)
+					ui.Text("时").Style(s.FontSize(13), s.TextColor(tok.TextSecondary))
+					antmobile.Stepper(a.ciMinute,
+						antmobile.StepperRange(0, 59), antmobile.StepperStep(1),
+						antmobile.StepperAriaLabel("打卡分钟"),
+						antmobile.StepperOnChange(func() { a.ciErr.Set("") }),
+					)
+					ui.Text("分").Style(s.FontSize(13), s.TextColor(tok.TextSecondary))
+				})
+			})
+
+			// 数值：大号当前值 + Stepper + 目标提示。
+			valueBlock := ui.Column().Style(s.Width(s.Fill), s.Gap(7))
+			valueBlock.Children(func() {
+				valueHead := ui.Row().Style(s.Width(s.Fill), s.Align(s.Center), s.Justify(s.SpaceBetween), s.Gap(8))
+				valueHead.Children(func() {
+					fieldLabel(tok, "本次数值")
+					ui.Text(fmt.Sprintf("目标 %s %s", formatValue(th.Target), th.Unit)).Style(
+						s.FontSize(11), s.TextColor(tok.TextSecondary),
+					)
+				})
+				valueRow := ui.Row().Style(s.Width(s.Fill), s.Align(s.Center), s.Gap(8))
+				valueRow.Children(func() {
+					ui.Text(func() string { return formatValue(a.ciValue.Get()) }).Style(
+						s.FontSize(26), s.FontWeight(700), s.TextColor(accent), s.LineHeight(1.2),
+					)
+					ui.Text(th.Unit).Style(s.FontSize(13), s.TextColor(tok.TextSecondary), s.Padding(0, 0, 0, 4), s.AlignSelf(s.End))
+					ui.Box().Style(s.Grow(1))
+					antmobile.Stepper(a.ciValue,
+						antmobile.StepperRange(0, 9999), antmobile.StepperStep(1),
+						antmobile.StepperAriaLabel("打卡数值"),
+						antmobile.StepperOnChange(func() { a.ciErr.Set("") }),
+					)
+				})
+				ui.Text(func() string {
+					cur := a.ciValue.Get()
+					switch {
+					case cur <= 0:
+						return "数值需大于 0 才能保存"
+					case cur >= th.Target:
+						return fmt.Sprintf("已达到今天的 %s 目标", th.Name)
+					default:
+						return fmt.Sprintf("距离目标还差 %s %s", formatValue(th.Target-cur), th.Unit)
+					}
+				}).Style(s.FontSize(11), s.TextColor(tok.TextSecondary))
+			})
+
+			// 备注。
+			noteBlock := ui.Column().Style(s.Width(s.Fill), s.Gap(6))
+			noteBlock.Children(func() {
+				fieldLabel(tok, "备注（可选）")
+				antmobile.Input(a.ciNote,
+					antmobile.InputPlaceholder("记下此刻的感受或收获"),
+					antmobile.InputMaxLength(60),
+					antmobile.InputAllowClear(true),
+					antmobile.InputAriaLabel("打卡备注"),
+				)
+			})
+
+			// 校验错误。
+			ui.Show(func() bool { return a.ciErr.Get() != "" }, func() {
+				errBox := ui.Row().Style(s.Width(s.Fill), s.Padding(8, 10), s.Radius(8), s.Background(tok.Danger.Alpha(0.1)), s.Align(s.Center), s.Gap(6))
+				errBox.Children(func() {
+					antmobile.Icon(antmobile.IconExclamationCircleFill, antmobile.IconColor(tok.Danger), antmobile.IconSizeDIP(15))
+					ui.Text(func() string { return a.ciErr.Get() }).Style(s.FontSize(12), s.TextColor(tok.Danger))
+				})
+			})
+
+			// 操作按钮。
+			actions := ui.Row().Style(s.Width(s.Fill), s.Gap(10), s.Align(s.Stretch), s.MarginTop(2))
+			actions.Children(func() {
+				cancel := outlineButton("取消", "取消打卡", tok, a.CloseCheckin)
+				cancel.Style(s.Grow(1), s.Padding(11, 12))
+				save := filledButton("保存打卡", "保存打卡", tok, a.SaveCheckin)
+				save.Style(s.Grow(1), s.Padding(11, 12))
+			})
+			antmobile.SafeArea(antmobile.SafeAreaBottom)
+		})
+	},
+		antmobile.PopupPositionOf(antmobile.PopupBottom),
+		antmobile.PopupCloseOnMaskClick(true),
+	)
+}
+
+// reminderSheet 是「添加 / 编辑提醒」的底部面板。
+func (a *HabitApp) reminderSheet(tok *antmobile.MobileToken) {
+	dark := a.dark.Peek()
+	antmobile.Popup(a.remOpen, func() {
+		th, ok := builtinTheme(a.remThemeID)
+		if !ok {
+			return
+		}
+		accent := themeAccent(dark, th)
+		editing := a.remEditID != ""
+		title := "添加提醒"
+		if editing {
+			title = "编辑提醒"
+		}
+		sheet := ui.Column().Style(
+			s.Width(s.Fill),
+			s.Padding(14, 16, 20, 16),
+			s.Gap(11),
+			s.Background(tok.Background),
+			s.Radius(20, 20, 0, 0),
+		)
+		sheet.Children(func() {
+			sheetHandle(tok)
+
+			head := ui.Row().Style(s.Width(s.Fill), s.Align(s.Center), s.Gap(10))
+			head.Children(func() {
+				themeBadge(dark, th, 40)
+				info := ui.Column().Style(s.Grow(1), s.Shrink(1), s.MinWidth(0), s.Gap(2))
+				info.Children(func() {
+					ui.Text(title+" · "+th.Name).Style(
+						s.FontSize(18), s.FontWeight(700), s.TextColor(tok.Text), s.LineHeight(1.3),
+					).Role(ui.RoleHeading)
+					ui.Text(fmt.Sprintf("目标 %s %s · 到点提醒你打卡", formatValue(th.Target), th.Unit)).Style(
+						s.FontSize(12), s.TextColor(tok.TextSecondary), s.SingleLine(true),
+					)
+				})
+				iconButton(antmobile.IconCloseOutline, "关闭提醒面板", tok.Weak, 20, a.CloseReminder)
+			})
+
+			hairline(tok)
+
+			// 重复方式：每天 / 每周 / 每月。
+			kindBlock := ui.Column().Style(s.Width(s.Fill), s.Gap(6))
+			kindBlock.Children(func() {
+				fieldLabel(tok, "重复方式")
+				antmobile.Segmented(a.remKind, []string{"每天", "每周", "每月"},
+					antmobile.SegmentedBlock(true),
+					antmobile.SegmentedAriaLabel("提醒重复方式"),
+				)
+			})
+			// 规则条件区随 remKind 信号重建。
+			ui.Dynamic(func() {
+				switch a.remKind.Get() {
+				case 1:
+					week := ui.Column().Style(s.Width(s.Fill), s.Gap(6))
+					week.Children(func() {
+						fieldLabel(tok, "每周几")
+						antmobile.Selector(a.remWeekday, []string{"周一", "周二", "周三", "周四", "周五", "周六", "周日"},
+							antmobile.SelectorColumns(4),
+						)
+					})
+				case 2:
+					day := ui.Column().Style(s.Width(s.Fill), s.Gap(6))
+					day.Children(func() {
+						fieldLabel(tok, "每月几号")
+						row := ui.Row().Style(s.Width(s.Fill), s.Align(s.Center), s.Gap(8))
+						row.Children(func() {
+							antmobile.Stepper(a.remDay,
+								antmobile.StepperRange(1, 31), antmobile.StepperStep(1),
+								antmobile.StepperAriaLabel("每月几号"),
+							)
+							ui.Text("日").Style(s.FontSize(13), s.TextColor(tok.TextSecondary))
+							ui.Text(func() string {
+								if int(a.remDay.Get()) >= 29 {
+									return "当月没有这一天时，在月末最后一天提醒"
+								}
+								return "在每月的这一天提醒"
+							}).Style(s.FontSize(11), s.TextColor(tok.TextSecondary))
+						})
+					})
+				}
+			})
+
+			// 提醒时间。
+			clockBlock := ui.Column().Style(s.Width(s.Fill), s.Gap(6))
+			clockBlock.Children(func() {
+				fieldLabel(tok, "提醒时间")
+				row := ui.Row().Style(s.Width(s.Fill), s.Align(s.Center), s.Gap(6))
+				row.Children(func() {
+					antmobile.Stepper(a.remHour,
+						antmobile.StepperRange(0, 23), antmobile.StepperStep(1),
+						antmobile.StepperAriaLabel("提醒小时"),
+					)
+					ui.Text("时").Style(s.FontSize(13), s.TextColor(tok.TextSecondary))
+					antmobile.Stepper(a.remMinute,
+						antmobile.StepperRange(0, 59), antmobile.StepperStep(1),
+						antmobile.StepperAriaLabel("提醒分钟"),
+					)
+					ui.Text("分").Style(s.FontSize(13), s.TextColor(tok.TextSecondary))
+				})
+				ui.Text(func() string {
+					return "将在「" + ReminderSummary(a.editorReminder()) + "」提醒你"
+				}).Style(s.FontSize(11), s.TextColor(accent), s.SingleLine(true))
+			})
+
+			// 启用开关。
+			onRow := ui.Row().Style(s.Width(s.Fill), s.Align(s.Center), s.Gap(8), s.Padding(10, 10), s.Radius(12), s.Background(tok.FillContent))
+			onRow.Children(func() {
+				info := ui.Column().Style(s.Grow(1), s.Shrink(1), s.MinWidth(0), s.Gap(2))
+				info.Children(func() {
+					ui.Text("启用这条提醒").Style(s.FontSize(13), s.FontWeight(600), s.TextColor(tok.Text))
+					ui.Text("暂停后保留规则，不会提醒").Style(s.FontSize(11), s.TextColor(tok.TextSecondary))
+				})
+				antmobile.Switch(a.remOn, antmobile.SwitchAriaLabel("启用这条提醒"))
+			})
+
+			// 发送测试提醒。
+			testRow := ui.Row().Style(s.Width(s.Fill), s.Align(s.Center), s.Gap(6))
+			testRow.Children(func() {
+				textButton("发送测试提醒", "发送测试提醒", tok.Primary, func() {
+					a.TestReminder(a.editorReminder())
+				})
+				ui.Text("立即验证通知与提示条").Style(s.FontSize(11), s.TextColor(tok.TextSecondary))
+			})
+
+			actions := ui.Row().Style(s.Width(s.Fill), s.Gap(10), s.Align(s.Stretch), s.MarginTop(2))
+			actions.Children(func() {
+				cancel := outlineButton("取消", "取消编辑提醒", tok, a.CloseReminder)
+				cancel.Style(s.Grow(1), s.Padding(11, 12))
+				save := filledButton("保存提醒", "保存提醒", tok, a.SaveReminder)
+				save.Style(s.Grow(1), s.Padding(11, 12))
+			})
+			antmobile.SafeArea(antmobile.SafeAreaBottom)
+		})
+	},
+		antmobile.PopupPositionOf(antmobile.PopupBottom),
+		antmobile.PopupCloseOnMaskClick(true),
+	)
+}

@@ -1,0 +1,651 @@
+package main
+
+import (
+	"errors"
+	"fmt"
+	"log"
+	"strings"
+	"time"
+
+	s "github.com/egoist/mygo/style"
+	"github.com/egoist/mygo/ui"
+
+	antmobile "github.com/lishuangquan1987/mygo-antdesign/v2/ant-mobile"
+)
+
+// HabitApp 是「小步打卡」的完整状态与视图入口。
+//
+// 视图结构（v2：视图 = 状态函数）：
+//
+//	root（主题重建）→ NavBar（页签联动）+ ScrollView（内容 Dynamic）
+//	→ TabBar；对话框与两个底部编辑面板挂在 root 上，跨内容重建保持打开。
+type HabitApp struct {
+	data AppData
+	path string
+	loc  *time.Location
+
+	nowFn   func() time.Time
+	notify  func(title, body string)
+	autoRem bool // 是否启用真实计时器（测试 / 截图渲染关闭，直接调用 CheckReminders）
+
+	themeRev *ui.Signal[int] // 深浅主题变化 → 整棵 root 按新 Token 重建
+	dataRev  *ui.Signal[int] // 数据 / 当前页内状态变化 → 只重建滚动内容
+	tab      *ui.Signal[int] // 0 今日 · 1 日历 · 2 趋势 · 3 主题
+	dark     *ui.Signal[bool]
+	scroll   *ui.ScrollState
+
+	calMonth *ui.Signal[time.Time]
+	selDay   *ui.Signal[time.Time]
+
+	trendTheme *ui.Signal[int]
+	trendMode  *ui.Signal[int]
+
+	// 打卡编辑面板
+	ciOpen    *ui.Signal[bool]
+	ciThemeID string
+	ciDate    *ui.Signal[time.Time]
+	ciHour    *ui.Signal[float64]
+	ciMinute  *ui.Signal[float64]
+	ciValue   *ui.Signal[float64]
+	ciNote    *ui.Signal[string]
+	ciErr     *ui.Signal[string]
+
+	// 提醒编辑面板
+	remOpen    *ui.Signal[bool]
+	remThemeID string
+	remEditID  string
+	remKind    *ui.Signal[int] // 0 每天 · 1 每周 · 2 每月
+	remHour    *ui.Signal[float64]
+	remMinute  *ui.Signal[float64]
+	remWeekday *ui.Signal[int]
+	remDay     *ui.Signal[float64]
+	remOn      *ui.Signal[bool]
+
+	// 通用确认对话框
+	confirmOpen   *ui.Signal[bool]
+	confirmBody   *ui.Signal[string]
+	confirmAction func()
+
+	// 日历「补记」时选择主题的 ActionSheet
+	pickOpen *ui.Signal[bool]
+	pickDate *ui.Signal[time.Time]
+
+	notice *ui.Signal[string]
+
+	seq         int
+	timerCancel func()
+}
+
+// NewHabitApp 从 path 加载状态；文件不存在时写入演示数据，解析失败时回退到
+// 演示数据并在日志中说明。path 为空表示仅内存运行（不落盘）。
+func NewHabitApp(path string, nowFn func() time.Time, notify func(title, body string)) *HabitApp {
+	if nowFn == nil {
+		nowFn = time.Now
+	}
+	now := nowFn()
+	data := DemoState(now)
+	if path != "" {
+		loaded, found, err := LoadState(path)
+		switch {
+		case err != nil:
+			log.Printf("读取状态失败，使用演示数据: %v", err)
+			if saveErr := SaveState(path, data); saveErr != nil {
+				log.Printf("初始化状态文件失败: %v", saveErr)
+			}
+		case found:
+			data = loaded
+		default:
+			if saveErr := SaveState(path, data); saveErr != nil {
+				log.Printf("写入演示数据失败: %v", saveErr)
+			}
+		}
+	}
+	return newHabitAppWithData(data, path, nowFn, notify)
+}
+
+// newHabitAppWithData 用给定状态构造应用（测试与截图使用）。
+func newHabitAppWithData(data AppData, path string, nowFn func() time.Time, notify func(title, body string)) *HabitApp {
+	if nowFn == nil {
+		nowFn = time.Now
+	}
+	if data.LastFired == nil {
+		data.LastFired = map[string]string{}
+	}
+	now := nowFn()
+	a := &HabitApp{
+		data:     data,
+		path:     path,
+		loc:      now.Location(),
+		nowFn:    nowFn,
+		notify:   notify,
+		autoRem:  true,
+		seq:      len(data.Checkins) + len(data.Reminders) + 1,
+		tab:      ui.NewSignal(0),
+		dark:     ui.NewSignal(data.Dark),
+		themeRev: ui.NewSignal(0),
+		dataRev:  ui.NewSignal(0),
+		scroll:   ui.NewScrollState(),
+		calMonth: ui.NewSignal(monthStart(now)),
+		selDay:   ui.NewSignal(dayStart(now)),
+	}
+	a.trendTheme = ui.NewSignal(0)
+	a.trendMode = ui.NewSignal(0)
+	a.ciOpen = ui.NewSignal(false)
+	a.ciDate = ui.NewSignal(dayStart(now))
+	a.ciHour = ui.NewSignal(float64(now.Hour()))
+	a.ciMinute = ui.NewSignal(float64(now.Minute()))
+	a.ciValue = ui.NewSignal(float64(0))
+	a.ciNote = ui.NewSignal("")
+	a.ciErr = ui.NewSignal("")
+	a.remOpen = ui.NewSignal(false)
+	a.remKind = ui.NewSignal(0)
+	a.remHour = ui.NewSignal(float64(8))
+	a.remMinute = ui.NewSignal(float64(0))
+	a.remWeekday = ui.NewSignal(0)
+	a.remDay = ui.NewSignal(float64(1))
+	a.remOn = ui.NewSignal(true)
+	a.confirmOpen = ui.NewSignal(false)
+	a.confirmBody = ui.NewSignal("")
+	a.pickOpen = ui.NewSignal(false)
+	a.pickDate = ui.NewSignal(dayStart(now))
+	a.notice = ui.NewSignal("")
+	return a
+}
+
+func (a *HabitApp) now() time.Time { return a.nowFn() }
+
+func (a *HabitApp) token() *antmobile.MobileToken { return appToken(a.dark.Peek()) }
+
+func (a *HabitApp) bumpData() {
+	a.dataRev.Update(func(n int) int { return n + 1 })
+}
+
+func (a *HabitApp) bumpTheme() {
+	a.themeRev.Update(func(n int) int { return n + 1 })
+}
+
+func (a *HabitApp) persist() {
+	if a.path == "" {
+		return
+	}
+	if err := SaveState(a.path, a.data); err != nil {
+		log.Printf("保存打卡数据失败: %v", err)
+	}
+}
+
+// commit 保存并通知内容区重建。
+func (a *HabitApp) commit() {
+	a.persist()
+	a.bumpData()
+}
+
+func (a *HabitApp) newID(prefix string) string {
+	a.seq++
+	return fmt.Sprintf("%s-%d", prefix, a.seq)
+}
+
+func (a *HabitApp) applyTheme() {
+	if a.dark.Peek() {
+		antmobile.Apply(antmobile.Dark())
+	} else {
+		antmobile.Apply(antmobile.Light())
+	}
+}
+
+// View 是 MyGo 窗口内容入口。
+func (a *HabitApp) View() {
+	a.applyTheme()
+	ui.Watch(a.dark.Get, func(dark bool, _ bool) {
+		a.data.Dark = dark
+		a.applyTheme()
+		a.persist()
+		a.bumpTheme()
+	})
+	ui.DynamicOn(a.themeRev.Get, func(int) {
+		a.root()
+	})
+	if a.autoRem {
+		a.armReminders(ui.Current())
+	}
+}
+
+// armReminders 在应用运行期间每 10 秒检查一次到点提醒（窗口关闭时清理）。
+func (a *HabitApp) armReminders(c *ui.Context) {
+	var tick func()
+	tick = func() {
+		a.CheckReminders(a.now())
+		a.timerCancel = c.After(10*time.Second, tick)
+	}
+	a.timerCancel = c.After(2*time.Second, tick)
+	ui.OnCleanup(func() {
+		if a.timerCancel != nil {
+			a.timerCancel()
+			a.timerCancel = nil
+		}
+	})
+}
+
+// tabTitles 底部页签对应的顶部标题。
+func (a *HabitApp) navTitle() string {
+	titles := []string{"小步打卡", "打卡日历", "趋势", "主题与提醒"}
+	return titles[clampInt(a.tab.Get(), 0, len(titles)-1)]
+}
+
+func (a *HabitApp) tabItems() []antmobile.TabBarItem {
+	defs := []struct {
+		title string
+		icon  string
+	}{
+		{"今日", antmobile.IconCheckCircleOutline},
+		{"日历", antmobile.IconCalendarOutline},
+		{"趋势", antmobile.IconHistogramOutline},
+		{"主题", antmobile.IconAppstoreOutline},
+	}
+	items := make([]antmobile.TabBarItem, len(defs))
+	for i, d := range defs {
+		svg := d.icon
+		items[i] = antmobile.TabBarItem{
+			Title: d.title,
+			Icon:  func() { antmobile.Icon(svg, antmobile.IconSizeDIP(22)) },
+		}
+	}
+	return items
+}
+
+func (a *HabitApp) onTabChange(i int) {
+	a.scroll.ScrollTo(0, 0)
+}
+
+// root 构建手机形态根布局（在主题上下文中调用一次；深色切换时重建）。
+func (a *HabitApp) root() {
+	tok := a.token()
+	root := ui.Column().Style(
+		s.Width(s.Fill), s.Height(s.Fill),
+		s.Background(tok.Box),
+	)
+	root.Children(func() {
+		ui.Dynamic(func() { a.navBar() })
+
+		scroll := ui.ScrollView().Style(s.Width(s.Fill), s.Height(s.Fill), s.Grow(1))
+		scroll.TrackScroll(a.scroll)
+		scroll.Children(func() {
+			ui.Dynamic(func() {
+				switch a.tab.Get() {
+				case 1:
+					a.calendarPage(tok)
+				case 2:
+					a.trendPage(tok)
+				case 3:
+					a.themesPage(tok)
+				default:
+					a.todayPage(tok)
+				}
+			})
+		})
+
+		antmobile.TabBar(a.tab, a.tabItems(),
+			antmobile.TabBarOnChange(a.onTabChange),
+			antmobile.TabBarSafeAreaBottom(true),
+		)
+
+		a.confirmDialog(tok)
+		a.checkinSheet(tok)
+		a.reminderSheet(tok)
+		a.pickThemeSheet()
+	})
+}
+
+func (a *HabitApp) navBar() {
+	tok := a.token()
+	antmobile.NavBar(a.navTitle(),
+		antmobile.NavBarSafeAreaTop(true),
+		antmobile.NavBarRight(func() {
+			btn := ui.ButtonBase().Style(
+				s.Height(44), s.Padding(0, 12), s.Radius(8),
+				s.Align(s.Center), s.Justify(s.Center),
+			)
+			btn.Label("切换深浅主题")
+			btn.Children(func() {
+				ui.Text(func() string {
+					if a.dark.Get() {
+						return "亮"
+					}
+					return "暗"
+				}).Style(s.FontSize(13), s.TextColor(tok.Text))
+			})
+			btn.OnClick(func() { a.dark.Set(!a.dark.Peek()) })
+		}),
+	)
+}
+
+// ---------- 打卡面板 ----------
+
+// OpenCheckin 打开某个主题的打卡面板。date 为零值时用今天；从日历补记时传
+// 所选日期。默认数值取该主题最近一次记录（没有则取目标值）。
+func (a *HabitApp) OpenCheckin(themeID string, date time.Time) {
+	th, ok := builtinTheme(themeID)
+	if !ok {
+		return
+	}
+	now := a.now()
+	if date.IsZero() {
+		date = dayStart(now)
+	}
+	date = dayStart(date.In(a.loc))
+	a.ciThemeID = themeID
+	a.ciDate.Set(date)
+	if sameDay(date, now) {
+		a.ciHour.Set(float64(now.Hour()))
+		a.ciMinute.Set(float64(now.Minute()))
+	} else {
+		a.ciHour.Set(9)
+		a.ciMinute.Set(0)
+	}
+	a.ciValue.Set(a.lastValue(themeID, th.Target))
+	a.ciNote.Set("")
+	a.ciErr.Set("")
+	a.ciOpen.Set(true)
+}
+
+// lastValue 返回主题最近一次打卡的数值；没有记录时用 fallback。
+func (a *HabitApp) lastValue(themeID string, fallback float64) float64 {
+	var last time.Time
+	val := fallback
+	for _, c := range a.data.Checkins {
+		if c.ThemeID == themeID && c.At.After(last) {
+			last = c.At
+			val = c.Value
+		}
+	}
+	return val
+}
+
+// CloseCheckin 关闭打卡面板并清理错误提示。
+func (a *HabitApp) CloseCheckin() {
+	a.ciOpen.Set(false)
+	a.ciErr.Set("")
+}
+
+// checkinAt 用面板里的日期与时分构造记录时间。
+func (a *HabitApp) checkinAt() time.Time {
+	date := a.ciDate.Peek()
+	h := int(clampFloat(a.ciHour.Peek(), 0, 23))
+	m := int(clampFloat(a.ciMinute.Peek(), 0, 59))
+	return time.Date(date.Year(), date.Month(), date.Day(), h, m, 0, 0, a.loc)
+}
+
+// SaveCheckin 校验并写入打卡；失败时保持面板打开并显示错误文案。
+func (a *HabitApp) SaveCheckin() {
+	if _, ok := builtinTheme(a.ciThemeID); !ok {
+		a.CloseCheckin()
+		return
+	}
+	ci := Checkin{
+		ID:      a.newID("c"),
+		ThemeID: a.ciThemeID,
+		At:      a.checkinAt(),
+		Value:   a.ciValue.Peek(),
+		Note:    a.ciNote.Peek(),
+	}
+	if err := a.data.AddCheckin(ci); err != nil {
+		if errors.Is(err, errBadValue) {
+			a.ciErr.Set("数值需大于 0 且不超过 9999")
+		} else {
+			a.ciErr.Set(err.Error())
+		}
+		return
+	}
+	a.ciErr.Set("")
+	a.ciOpen.Set(false)
+	a.commit()
+	antmobile.Toast("打卡成功")
+}
+
+// ---------- 提醒 ----------
+
+func reminderKindIndex(kind string) int {
+	switch kind {
+	case ReminderWeekly:
+		return 1
+	case ReminderMonthly:
+		return 2
+	default:
+		return 0
+	}
+}
+
+func reminderKindAt(i int) string {
+	switch clampInt(i, 0, 2) {
+	case 1:
+		return ReminderWeekly
+	case 2:
+		return ReminderMonthly
+	default:
+		return ReminderDaily
+	}
+}
+
+// reminders 当前编辑器里的提醒规则（发送测试 / 保存时使用）。
+func (a *HabitApp) editorReminder() Reminder {
+	r := Reminder{
+		ID:      a.remEditID,
+		ThemeID: a.remThemeID,
+		Kind:    reminderKindAt(a.remKind.Get()),
+		Hour:    int(clampFloat(a.remHour.Get(), 0, 23)),
+		Minute:  int(clampFloat(a.remMinute.Get(), 0, 59)),
+		Enabled: a.remOn.Get(),
+	}
+	if r.Kind == ReminderWeekly {
+		r.Weekday = clampInt(a.remWeekday.Get(), 0, 6)
+	}
+	if r.Kind == ReminderMonthly {
+		r.Day = clampInt(int(a.remDay.Get()), 1, 31)
+	}
+	return r
+}
+
+// OpenNewReminder 打开「添加提醒」面板：默认下一个整点、每天、开启。
+func (a *HabitApp) OpenNewReminder(themeID string) {
+	if _, ok := builtinTheme(themeID); !ok {
+		return
+	}
+	now := a.now()
+	a.remThemeID = themeID
+	a.remEditID = ""
+	a.remKind.Set(0)
+	a.remHour.Set(float64((now.Hour() + 1) % 24))
+	a.remMinute.Set(0)
+	a.remWeekday.Set(weekdayIndex(now.Weekday()))
+	a.remDay.Set(float64(now.Day()))
+	a.remOn.Set(true)
+	a.remOpen.Set(true)
+}
+
+// OpenEditReminder 打开编辑提醒面板。
+func (a *HabitApp) OpenEditReminder(r Reminder) {
+	now := a.now()
+	a.remThemeID = r.ThemeID
+	a.remEditID = r.ID
+	a.remKind.Set(reminderKindIndex(r.Kind))
+	a.remHour.Set(float64(clampInt(r.Hour, 0, 23)))
+	a.remMinute.Set(float64(clampInt(r.Minute, 0, 59)))
+	wd := r.Weekday
+	if r.Kind != ReminderWeekly {
+		wd = weekdayIndex(now.Weekday())
+	}
+	a.remWeekday.Set(clampInt(wd, 0, 6))
+	day := r.Day
+	if r.Kind != ReminderMonthly {
+		day = now.Day()
+	}
+	a.remDay.Set(float64(clampInt(day, 1, 31)))
+	a.remOn.Set(r.Enabled)
+	a.remOpen.Set(true)
+}
+
+func (a *HabitApp) CloseReminder() {
+	a.remOpen.Set(false)
+}
+
+// SaveReminder 新增或更新当前编辑器里的提醒。
+func (a *HabitApp) SaveReminder() {
+	r := a.editorReminder()
+	if r.ID == "" {
+		r.ID = a.newID("r")
+		if err := a.data.AddReminder(r); err != nil {
+			antmobile.Toast("保存失败：" + err.Error())
+			return
+		}
+	} else if !a.data.UpdateReminder(r) {
+		antmobile.Toast("提醒已不存在，请重新打开")
+		a.remOpen.Set(false)
+		a.bumpData()
+		return
+	}
+	a.remOpen.Set(false)
+	a.commit()
+	antmobile.Toast("提醒已保存")
+}
+
+// ToggleReminder 开启 / 暂停提醒（Switch 回调）。
+func (a *HabitApp) ToggleReminder(id string, on bool) {
+	if a.data.SetReminderEnabled(id, on) {
+		a.commit()
+		if on {
+			antmobile.Toast("已开启提醒")
+		} else {
+			antmobile.Toast("已暂停提醒")
+		}
+	}
+}
+
+// askDeleteReminder 弹出删除提醒的确认框。
+func (a *HabitApp) askDeleteReminder(r Reminder) {
+	a.confirmBody.Set(fmt.Sprintf("确定删除提醒「%s」吗？", ReminderSummary(r)))
+	id := r.ID
+	a.confirmAction = func() {
+		if a.data.DeleteReminder(id) {
+			a.commit()
+			antmobile.Toast("已删除提醒")
+		}
+	}
+	a.confirmOpen.Set(true)
+}
+
+// TestReminder 立即发送一条测试提醒（系统通知 + 应用内提示条）。
+func (a *HabitApp) TestReminder(r Reminder) {
+	th, ok := builtinTheme(r.ThemeID)
+	if !ok {
+		return
+	}
+	title := "小步打卡 · 测试提醒"
+	body := fmt.Sprintf("「%s」%s：今天的 %s 目标 %s %s，别忘了记录。",
+		th.Name, ReminderSummary(r), th.Name, formatValue(th.Target), th.Unit)
+	if a.notify != nil {
+		a.notify(title, body)
+	}
+	a.notice.Set("测试提醒：" + body)
+	a.bumpData()
+	antmobile.Toast("已发送测试提醒")
+}
+
+// CheckReminders 检查并触发当前分钟到点的提醒；返回本轮触发的规则。
+// 应用运行期由 armReminders 定时调用；测试可直接传入 now 验证。
+func (a *HabitApp) CheckReminders(now time.Time) []Reminder {
+	fired := a.data.DueReminders(now)
+	if len(fired) == 0 {
+		return nil
+	}
+	var parts []string
+	for _, r := range fired {
+		title, body := ReminderNotification(r)
+		if a.notify != nil {
+			a.notify(title, body)
+		}
+		if th, ok := builtinTheme(r.ThemeID); ok {
+			parts = append(parts, fmt.Sprintf("%s %s", th.Name, ReminderSummary(r)))
+		}
+	}
+	a.notice.Set("到点提醒：" + strings.Join(parts, "、") + "。现在就去打卡吧！")
+	a.commit()
+	return fired
+}
+
+// ---------- 删除与数据管理 ----------
+
+// askDeleteCheckin 弹出删除打卡记录的确认框。
+func (a *HabitApp) askDeleteCheckin(ci Checkin) {
+	th, ok := builtinTheme(ci.ThemeID)
+	if !ok {
+		return
+	}
+	a.confirmBody.Set(fmt.Sprintf("确定删除这条「%s」打卡（%s %s）吗？删除后不可恢复。",
+		th.Name, formatValue(ci.Value), th.Unit))
+	id := ci.ID
+	a.confirmAction = func() {
+		if a.data.DeleteCheckin(id) {
+			a.commit()
+			antmobile.Toast("已删除打卡")
+		}
+	}
+	a.confirmOpen.Set(true)
+}
+
+// askClearCheckins 清空全部打卡记录（保留提醒与主题）。
+func (a *HabitApp) askClearCheckins() {
+	a.confirmBody.Set("确定清空全部打卡记录吗？提醒设置会保留，记录清空后不可恢复。")
+	a.confirmAction = func() {
+		a.data.Checkins = nil
+		a.data.LastFired = map[string]string{}
+		a.commit()
+		antmobile.Toast("已清空打卡记录")
+	}
+	a.confirmOpen.Set(true)
+}
+
+// askResetDemo 恢复演示数据（保留当前深浅主题）。
+func (a *HabitApp) askResetDemo() {
+	a.confirmBody.Set("确定恢复演示数据吗？当前的打卡记录与提醒设置会被演示内容覆盖。")
+	a.confirmAction = func() {
+		dark := a.data.Dark
+		a.data = DemoState(a.now())
+		a.data.Dark = dark
+		a.data.LastFired = map[string]string{}
+		a.seq = len(a.data.Checkins) + len(a.data.Reminders) + 1
+		a.commit()
+		antmobile.Toast("已恢复演示数据")
+	}
+	a.confirmOpen.Set(true)
+}
+
+// confirmDialog 通用确认对话框（标题「请确认」，正文由 confirmBody 信号驱动）。
+func (a *HabitApp) confirmDialog(tok *antmobile.MobileToken) {
+	antmobile.Dialog(a.confirmOpen, "请确认",
+		antmobile.DialogBody(func(body ui.Element) {
+			body.Children(func() {
+				ui.Text(func() string { return a.confirmBody.Get() }).Style(
+					s.TextColor(tok.Text),
+					s.FontSize(14),
+					s.LineHeight(1.5),
+					s.TextAlign(s.Center),
+				)
+			})
+		}),
+		antmobile.DialogOkText("确认"),
+		antmobile.DialogCancelText("取消"),
+		antmobile.DialogOnConfirm(func() {
+			action := a.confirmAction
+			a.confirmAction = nil
+			if action != nil {
+				action()
+			}
+		}),
+		antmobile.DialogOnCancel(func() { a.confirmAction = nil }),
+	)
+}
+
+// clearNotice 关闭应用内提醒提示条。
+func (a *HabitApp) clearNotice() {
+	a.notice.Set("")
+	a.bumpData()
+}

@@ -238,6 +238,7 @@ func (a *app) View() {
 - Light / dark screenshot baselines: 8 scenes x 2 combos (nt-mobile/golden_test.go, samples/testdata/golden/mobile/).
 - Export API baseline pi/ant-mobile.txt (apidiff-guarded).
 - Local preview: go run ./gallery-mobile (a 390x844 phone-viewport sample browser).
+- App-level validation demo: `go run ./habit-mobile` — a small habit check-in app (six built-in themes, timed reminders, day/month/year line charts, calendar marked with each day's check-ins; see [habit-mobile/README.md](habit-mobile/README.md)).
 - Design spec, API conventions and the implementation ledger live in [docs/design/16-mobile.md](docs/design/16-mobile.md). Desktop nt and mobile ntmobile must not be mixed (they are mutually isolated by design).
 ## Gallery, live demo and packages
 

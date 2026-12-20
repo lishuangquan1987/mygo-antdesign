@@ -1,0 +1,816 @@
+package main
+
+import (
+	"encoding/json"
+	"errors"
+	"fmt"
+	"math"
+	"os"
+	"path/filepath"
+	"sort"
+	"strings"
+	"time"
+)
+
+// 小步打卡的数据模型：主题（内置）、打卡记录、提醒与本地持久化。
+// 所有时间都按创建时所在时区保存为 RFC3339；日期键取记录自身的年月日。
+
+const stateVersion = 1
+
+// 提醒重复方式。
+const (
+	ReminderDaily   = "daily"
+	ReminderWeekly  = "weekly"  // Weekday: 0=周一 … 6=周日
+	ReminderMonthly = "monthly" // Day: 1..31；当月没有该日时在月末触发
+)
+
+// Theme 是一个打卡主题的静态定义（内置主题见 BuiltinThemes）。
+type Theme struct {
+	ID       string  `json:"id"`
+	Name     string  `json:"name"`
+	Desc     string  `json:"desc"`
+	IconKey  string  `json:"iconKey"`
+	ColorKey string  `json:"colorKey"`
+	Unit     string  `json:"unit"`
+	Target   float64 `json:"target"`
+}
+
+// Checkin 是一条打卡记录。
+type Checkin struct {
+	ID      string    `json:"id"`
+	ThemeID string    `json:"themeId"`
+	At      time.Time `json:"at"`
+	Value   float64   `json:"value"`
+	Note    string    `json:"note,omitempty"`
+}
+
+// Reminder 是某个主题的一条提醒规则。
+type Reminder struct {
+	ID      string `json:"id"`
+	ThemeID string `json:"themeId"`
+	Kind    string `json:"kind"`
+	Hour    int    `json:"hour"`
+	Minute  int    `json:"minute"`
+	Weekday int    `json:"weekday,omitempty"`
+	Day     int    `json:"day,omitempty"`
+	Enabled bool   `json:"enabled"`
+}
+
+// AppData 是持久化的全部应用状态。
+type AppData struct {
+	Version   int               `json:"version"`
+	Dark      bool              `json:"dark"`
+	Checkins  []Checkin         `json:"checkins"`
+	Reminders []Reminder        `json:"reminders"`
+	LastFired map[string]string `json:"lastFired,omitempty"` // 提醒 ID → 最近触发日期（2006-01-02）
+}
+
+// BuiltinThemes 返回内置的六个主题（每次调用返回副本，调用方可自由修改）。
+func BuiltinThemes() []Theme {
+	return []Theme{
+		{ID: "study", Name: "学习", Desc: "每天专注学习一小时", IconKey: "edit", ColorKey: "blue", Unit: "分钟", Target: 60},
+		{ID: "fitness", Name: "减肥", Desc: "管住嘴，迈开腿", IconKey: "fire", ColorKey: "orange", Unit: "千卡", Target: 300},
+		{ID: "running", Name: "跑步", Desc: "每周跑三次，呼吸更轻盈", IconKey: "run", ColorKey: "red", Unit: "公里", Target: 5},
+		{ID: "reading", Name: "阅读", Desc: "翻几页书，给大脑充电", IconKey: "book", ColorKey: "green", Unit: "页", Target: 20},
+		{ID: "water", Name: "喝水", Desc: "给身体补足水分", IconKey: "drop", ColorKey: "cyan", Unit: "杯", Target: 8},
+		{ID: "meditation", Name: "冥想", Desc: "静下来，和自己待一会儿", IconKey: "calm", ColorKey: "violet", Unit: "分钟", Target: 15},
+	}
+}
+
+// builtinTheme 按 ID 找到内置主题。
+func builtinTheme(id string) (Theme, bool) {
+	for _, t := range BuiltinThemes() {
+		if t.ID == id {
+			return t, true
+		}
+	}
+	return Theme{}, false
+}
+
+// NewEmptyState 返回一份没有任何记录与提醒的空状态。
+func NewEmptyState() AppData {
+	return AppData{Version: stateVersion}
+}
+
+// DemoState 生成相对 now 的演示数据（最近约 10 个月），让首次打开就能看到
+// 日历标记、趋势曲线与提醒示例。所有内容都是确定性的，不依赖随机数。
+func DemoState(now time.Time) AppData {
+	d := AppData{Version: stateVersion, LastFired: map[string]string{}}
+	today := dayStart(now)
+	seq := 0
+	add := func(themeID string, at time.Time, value float64, note string) {
+		seq++
+		d.Checkins = append(d.Checkins, Checkin{
+			ID:      fmt.Sprintf("seed-c-%d", seq),
+			ThemeID: themeID,
+			At:      at,
+			Value:   value,
+			Note:    note,
+		})
+	}
+	todayAt := func(minutes int) time.Time {
+		t := today.Add(time.Duration(minutes) * time.Minute)
+		if t.After(now) {
+			t = now.Add(-time.Duration(seq%9+1) * time.Minute)
+		}
+		if t.Before(today) {
+			t = now
+		}
+		return t
+	}
+	studyNotes := []string{"背了 30 个单词", "整理错题本", "看完一节公开课", "完成阅读笔记", ""}
+	fitnessNotes := []string{"跳绳 20 分钟", "跟着视频练了力量", "少吃了一顿夜宵", ""}
+	runningNotes := []string{"滨河公园慢跑", "配速比上周快了", "跑后拉伸 10 分钟", ""}
+	readingNotes := []string{"读完《置身事内》第二章", "做了几页读书摘抄", "睡前读了 20 页", ""}
+	meditationNotes := []string{"睡前呼吸练习", "午间放空十分钟", "跟着音频做了冥想", ""}
+	noteAt := func(list []string, off int) string {
+		if off%3 != 0 && off > 3 {
+			return ""
+		}
+		return list[off%len(list)]
+	}
+	at := func(off, minOfDay int) time.Time {
+		return today.AddDate(0, 0, -off).Add(time.Duration(minOfDay) * time.Minute)
+	}
+
+	// 今天：四个主题已有记录（阅读与跑步达标，学习、喝水待完成）。
+	add("study", todayAt(8*60+35), 45, "完成英语阅读 1 篇")
+	add("water", todayAt(10*60+15), 4, "上午已喝 4 杯")
+	add("running", todayAt(14*60+5), 5, "滨河公园慢跑 5 公里")
+	add("reading", todayAt(14*60+40), 20, "读完《置身事内》第二章")
+
+	// 最近 90 天：有节奏的每日 / 隔日记录。
+	for off := 1; off <= 90; off++ {
+		// 留出几天"休息日"，让连续天数与曲线更接近真实使用（不是天天满勤）。
+		if off == 17 || off == 46 || off == 83 {
+			continue
+		}
+		if off%6 != 0 || off%11 == 0 {
+			add("study", at(off, 19*60+10+off%35), float64(30+15*(off%5)), noteAt(studyNotes, off))
+		}
+		if off%2 == 0 || off%9 == 0 {
+			add("fitness", at(off, 7*60+20+off%20), float64(220+40*(off%5)), noteAt(fitnessNotes, off))
+		}
+		if off%3 == 0 || off%11 == 0 {
+			add("running", at(off, 6*60+40+off%25), float64(3+off%5), noteAt(runningNotes, off))
+		}
+		if off%2 == 1 || off%7 == 0 {
+			add("reading", at(off, 21*60+off%30), float64(15+10*(off%4)), noteAt(readingNotes, off))
+		}
+		if off <= 60 || off%2 == 0 {
+			add("water", at(off, 9*60+off%45), float64(4+off%5), "")
+		}
+		if off%3 == 1 {
+			add("meditation", at(off, 22*60+off%20), float64(10+5*(off%4)), noteAt(meditationNotes, off))
+		}
+	}
+	// 更早的月份：稀疏记录，让「年」视图的 12 个月都有数据。
+	for off := 91; off <= 320; off++ {
+		switch {
+		case off%7 == 0:
+			add("study", at(off, 20*60+off%25), float64(30+15*(off%4)), "")
+		case off%9 == 0:
+			add("water", at(off, 12*60+off%35), float64(5+off%3), "")
+		case off%10 == 0:
+			add("reading", at(off, 21*60+off%20), float64(20+10*(off%3)), "")
+		case off%14 == 0:
+			add("running", at(off, 7*60+off%20), float64(4+off%3), "")
+		case off%15 == 0:
+			add("meditation", at(off, 22*60+off%15), float64(10+off%10), "")
+		case off%12 == 0:
+			add("fitness", at(off, 8*60+off%20), 300, "")
+		}
+	}
+
+	d.Reminders = []Reminder{
+		{ID: "seed-r-study", ThemeID: "study", Kind: ReminderDaily, Hour: 20, Minute: 0, Enabled: true},
+		{ID: "seed-r-water-am", ThemeID: "water", Kind: ReminderDaily, Hour: 9, Minute: 0, Enabled: true},
+		{ID: "seed-r-water-pm", ThemeID: "water", Kind: ReminderDaily, Hour: 15, Minute: 0, Enabled: true},
+		{ID: "seed-r-fitness-mon", ThemeID: "fitness", Kind: ReminderWeekly, Hour: 7, Minute: 30, Weekday: 0, Enabled: true},
+		{ID: "seed-r-running-first", ThemeID: "running", Kind: ReminderMonthly, Hour: 8, Minute: 0, Day: 1, Enabled: true},
+		{ID: "seed-r-reading-sun", ThemeID: "reading", Kind: ReminderWeekly, Hour: 21, Minute: 0, Weekday: 6, Enabled: false},
+	}
+	return d
+}
+
+// ---------- 基础日期工具 ----------
+
+func dayStart(t time.Time) time.Time {
+	y, m, d := t.Date()
+	return time.Date(y, m, d, 0, 0, 0, 0, t.Location())
+}
+
+func monthStart(t time.Time) time.Time {
+	y, m, _ := t.Date()
+	return time.Date(y, m, 1, 0, 0, 0, 0, t.Location())
+}
+
+func sameDay(a, b time.Time) bool {
+	ay, am, ad := a.Date()
+	by, bm, bd := b.Date()
+	return ay == by && am == bm && ad == bd
+}
+
+func sameMonth(a, b time.Time) bool {
+	ay, am, _ := a.Date()
+	by, bm, _ := b.Date()
+	return ay == by && am == bm
+}
+
+func dayKey(t time.Time) string { return t.Format("2006-01-02") }
+
+func monthKey(t time.Time) string { return t.Format("2006-01") }
+
+// weekdayIndex 返回周一起算的星期序号：0=周一 … 6=周日。
+func weekdayIndex(w time.Weekday) int {
+	return (int(w) + 6) % 7
+}
+
+func weekdayCN(i int) string {
+	names := []string{"周一", "周二", "周三", "周四", "周五", "周六", "周日"}
+	if i < 0 || i >= len(names) {
+		return ""
+	}
+	return names[i]
+}
+
+func formatCN(t time.Time) string {
+	return fmt.Sprintf("%d月%d日 %s", int(t.Month()), t.Day(), weekdayIndexName(t))
+}
+
+func weekdayIndexName(t time.Time) string {
+	return weekdayCN(weekdayIndex(t.Weekday()))
+}
+
+// formatValue 数值去掉多余的 .0（本应用的全部指标都是整数）。
+func formatValue(v float64) string {
+	if math.Abs(v-math.Round(v)) < 1e-9 {
+		return fmt.Sprintf("%.0f", v)
+	}
+	return strings.TrimRight(strings.TrimRight(fmt.Sprintf("%.2f", v), "0"), ".")
+}
+
+func clampFloat(v, lo, hi float64) float64 {
+	if v < lo {
+		return lo
+	}
+	if v > hi {
+		return hi
+	}
+	return v
+}
+
+func clampInt(v, lo, hi int) int {
+	if v < lo {
+		return lo
+	}
+	if v > hi {
+		return hi
+	}
+	return v
+}
+
+// ---------- 打卡记录 ----------
+
+var (
+	errNoTheme  = errors.New("主题不存在")
+	errBadValue = errors.New("数值需大于 0 且不超过 9999")
+	errBadTime  = errors.New("记录时间无效")
+)
+
+// AddCheckin 校验并追加一条记录。
+func (d *AppData) AddCheckin(ci Checkin) error {
+	if _, ok := builtinTheme(ci.ThemeID); !ok {
+		return errNoTheme
+	}
+	if math.IsNaN(ci.Value) || math.IsInf(ci.Value, 0) || ci.Value < 0 || ci.Value > 9999 {
+		return errBadValue
+	}
+	if ci.Value <= 0 {
+		return errBadValue
+	}
+	if ci.At.IsZero() {
+		return errBadTime
+	}
+	ci.Note = strings.TrimSpace(ci.Note)
+	d.Checkins = append(d.Checkins, ci)
+	return nil
+}
+
+// DeleteCheckin 删除一条记录；不存在时返回 false。
+func (d *AppData) DeleteCheckin(id string) bool {
+	for i := range d.Checkins {
+		if d.Checkins[i].ID == id {
+			d.Checkins = append(d.Checkins[:i], d.Checkins[i+1:]...)
+			return true
+		}
+	}
+	return false
+}
+
+// CheckinsOn 返回某一天的记录（按时间从新到旧）。
+func (d *AppData) CheckinsOn(day time.Time) []Checkin {
+	var out []Checkin
+	for _, c := range d.Checkins {
+		if sameDay(c.At.In(day.Location()), day) {
+			out = append(out, c)
+		}
+	}
+	sort.SliceStable(out, func(i, j int) bool { return out[i].At.After(out[j].At) })
+	return out
+}
+
+// TodaySum 某主题在 day 当天的合计值。
+func (d *AppData) TodaySum(themeID string, day time.Time) float64 {
+	var sum float64
+	for _, c := range d.Checkins {
+		if c.ThemeID == themeID && sameDay(c.At.In(day.Location()), day) {
+			sum += c.Value
+		}
+	}
+	return sum
+}
+
+// todayCount 某主题在 day 当天的打卡次数。
+func (d *AppData) todayCount(themeID string, day time.Time) int {
+	n := 0
+	for _, c := range d.Checkins {
+		if c.ThemeID == themeID && sameDay(c.At.In(day.Location()), day) {
+			n++
+		}
+	}
+	return n
+}
+
+// ThemeStreak 某主题截至 today 的连续打卡天数。若今天尚未打卡，则从昨天起算，
+// 保留"进行中"的连续记录；昨天也没有则为 0。
+func (d *AppData) ThemeStreak(themeID string, today time.Time) int {
+	start := dayStart(today)
+	if d.todayCount(themeID, start) == 0 {
+		start = start.AddDate(0, 0, -1)
+	}
+	streak := 0
+	for i := 0; i < 3660; i++ {
+		if d.todayCount(themeID, start) == 0 {
+			break
+		}
+		streak++
+		start = start.AddDate(0, 0, -1)
+	}
+	return streak
+}
+
+// OverallStreak 任意主题有打卡的连续天数（同样允许今天尚未打卡）。
+func (d *AppData) OverallStreak(today time.Time) int {
+	start := dayStart(today)
+	has := func(day time.Time) bool { return len(d.CheckinsOn(day)) > 0 }
+	if !has(start) {
+		start = start.AddDate(0, 0, -1)
+	}
+	streak := 0
+	for i := 0; i < 3660; i++ {
+		if !has(start) {
+			break
+		}
+		streak++
+		start = start.AddDate(0, 0, -1)
+	}
+	return streak
+}
+
+// TodayTheme 是「今日」页每个主题的汇总。
+type TodayTheme struct {
+	Theme    Theme
+	Sum      float64
+	Progress float64 // 0..100（按目标值钳制）
+	Count    int
+	Streak   int
+	Done     bool
+}
+
+// TodayThemes 按内置顺序返回各主题的今日汇总。
+func (d *AppData) TodayThemes(today time.Time) []TodayTheme {
+	themes := BuiltinThemes()
+	out := make([]TodayTheme, 0, len(themes))
+	for _, t := range themes {
+		sum := d.TodaySum(t.ID, today)
+		pct := 0.0
+		if t.Target > 0 {
+			pct = clampFloat(sum/t.Target*100, 0, 100)
+		}
+		out = append(out, TodayTheme{
+			Theme:    t,
+			Sum:      sum,
+			Progress: pct,
+			Count:    d.todayCount(t.ID, today),
+			Streak:   d.ThemeStreak(t.ID, today),
+			Done:     sum >= t.Target && t.Target > 0,
+		})
+	}
+	return out
+}
+
+// TodaySummary 是首页概览的三个数字。
+type TodaySummary struct {
+	CheckinCount int
+	ThemesDone   int
+	ThemeCount   int
+	Streak       int
+}
+
+func (d *AppData) TodaySummary(today time.Time) TodaySummary {
+	var s TodaySummary
+	s.ThemeCount = len(BuiltinThemes())
+	for _, v := range d.TodayThemes(today) {
+		s.CheckinCount += v.Count
+		if v.Done {
+			s.ThemesDone++
+		}
+	}
+	s.Streak = d.OverallStreak(today)
+	return s
+}
+
+// ---------- 提醒 ----------
+
+var (
+	errBadKind  = errors.New("提醒重复方式无效")
+	errBadClock = errors.New("提醒时间无效")
+	errBadRule  = errors.New("提醒重复规则无效")
+)
+
+func validReminderKind(kind string) bool {
+	return kind == ReminderDaily || kind == ReminderWeekly || kind == ReminderMonthly
+}
+
+// ValidateReminder 校验提醒规则（不修改接收者）。
+func ValidateReminder(r Reminder) error {
+	if _, ok := builtinTheme(r.ThemeID); !ok {
+		return errNoTheme
+	}
+	if !validReminderKind(r.Kind) {
+		return errBadKind
+	}
+	if r.Hour < 0 || r.Hour > 23 || r.Minute < 0 || r.Minute > 59 {
+		return errBadClock
+	}
+	if r.Kind == ReminderWeekly && (r.Weekday < 0 || r.Weekday > 6) {
+		return errBadRule
+	}
+	if r.Kind == ReminderMonthly && (r.Day < 1 || r.Day > 31) {
+		return errBadRule
+	}
+	return nil
+}
+
+// AddReminder 校验并追加一条提醒。
+func (d *AppData) AddReminder(r Reminder) error {
+	if err := ValidateReminder(r); err != nil {
+		return err
+	}
+	if r.ID == "" {
+		return errors.New("提醒缺少 ID")
+	}
+	for _, old := range d.Reminders {
+		if old.ID == r.ID {
+			return errors.New("提醒 ID 重复")
+		}
+	}
+	if r.Kind != ReminderWeekly {
+		r.Weekday = 0
+	}
+	if r.Kind != ReminderMonthly {
+		r.Day = 0
+	}
+	d.Reminders = append(d.Reminders, r)
+	return nil
+}
+
+// UpdateReminder 按 ID 替换提醒规则（保留位置）；找不到返回 false。
+func (d *AppData) UpdateReminder(r Reminder) bool {
+	if err := ValidateReminder(r); err != nil {
+		return false
+	}
+	for i := range d.Reminders {
+		if d.Reminders[i].ID == r.ID {
+			if r.Kind != ReminderWeekly {
+				r.Weekday = 0
+			}
+			if r.Kind != ReminderMonthly {
+				r.Day = 0
+			}
+			d.Reminders[i] = r
+			delete(d.LastFired, r.ID)
+			return true
+		}
+	}
+	return false
+}
+
+// DeleteReminder 删除提醒及它最近触发的记录。
+func (d *AppData) DeleteReminder(id string) bool {
+	for i := range d.Reminders {
+		if d.Reminders[i].ID == id {
+			d.Reminders = append(d.Reminders[:i], d.Reminders[i+1:]...)
+			delete(d.LastFired, id)
+			return true
+		}
+	}
+	return false
+}
+
+// SetReminderEnabled 开启 / 暂停提醒。
+func (d *AppData) SetReminderEnabled(id string, on bool) bool {
+	for i := range d.Reminders {
+		if d.Reminders[i].ID == id {
+			d.Reminders[i].Enabled = on
+			return true
+		}
+	}
+	return false
+}
+
+// RemindersForTheme 返回某主题的提醒（保持添加顺序）。
+func (d *AppData) RemindersForTheme(themeID string) []Reminder {
+	var out []Reminder
+	for _, r := range d.Reminders {
+		if r.ThemeID == themeID {
+			out = append(out, r)
+		}
+	}
+	return out
+}
+
+// reminderRuleText 规则文字：每天 / 每周一 / 每月 15 日。
+func reminderRuleText(r Reminder) string {
+	switch r.Kind {
+	case ReminderDaily:
+		return "每天"
+	case ReminderWeekly:
+		return "每" + weekdayCN(r.Weekday)
+	case ReminderMonthly:
+		return fmt.Sprintf("每月 %d 日", r.Day)
+	}
+	return "每天"
+}
+
+// ReminderSummary 提醒的完整一行文案：每天 20:00 / 每周一 07:30 / 每月 1 日 08:00。
+func ReminderSummary(r Reminder) string {
+	return fmt.Sprintf("%s %02d:%02d", reminderRuleText(r), r.Hour, r.Minute)
+}
+
+// reminderDue 判断提醒是否恰在当前分钟到点（不检查是否已触发过）。
+func reminderDue(r Reminder, now time.Time) bool {
+	if !r.Enabled {
+		return false
+	}
+	if now.Hour() != r.Hour || now.Minute() != r.Minute {
+		return false
+	}
+	switch r.Kind {
+	case ReminderDaily:
+		return true
+	case ReminderWeekly:
+		return weekdayIndex(now.Weekday()) == r.Weekday
+	case ReminderMonthly:
+		day := clampInt(r.Day, 1, 31)
+		if last := daysInMonthIn(now); day > last {
+			day = last
+		}
+		return now.Day() == day
+	}
+	return false
+}
+
+// daysInMonthIn 返回 now 所在月的天数（用 now 的 Location）。
+func daysInMonthIn(t time.Time) int {
+	return time.Date(t.Year(), t.Month()+1, 0, 0, 0, 0, 0, t.Location()).Day()
+}
+
+// DueReminders 找出当前分钟应响的提醒并记下触发日期；同一提醒同一天只触发一次。
+// LastFired 的键为「提醒 ID」，值为触发当天的 2006-01-02（按 now 的时区）。
+func (d *AppData) DueReminders(now time.Time) []Reminder {
+	var fired []Reminder
+	for i := range d.Reminders {
+		r := &d.Reminders[i]
+		if !reminderDue(*r, now) {
+			continue
+		}
+		key := dayKey(now)
+		// 已经在这个日期（或更晚的日期，时钟回拨时）触发过就跳过。
+		if last := d.LastFired[r.ID]; last != "" && last >= key {
+			continue
+		}
+		if d.LastFired == nil {
+			d.LastFired = map[string]string{}
+		}
+		d.LastFired[r.ID] = key
+		fired = append(fired, *r)
+	}
+	return fired
+}
+
+// ReminderNotification 构造提醒通知的标题与正文。
+func ReminderNotification(r Reminder) (title, body string) {
+	theme, _ := builtinTheme(r.ThemeID)
+	title = "小步打卡 · " + theme.Name
+	body = fmt.Sprintf("到点啦！今天的「%s」目标 %s %s，去打个卡吧。",
+		theme.Name, formatValue(theme.Target), theme.Unit)
+	return
+}
+
+// ---------- 趋势 ----------
+
+// TrendMode 是趋势图的三个时间范围：天（近 7 天按天）、月（近 30 天按天）、
+// 年（近 12 个月按月）。
+type TrendMode int
+
+const (
+	TrendDay TrendMode = iota
+	TrendMonth
+	TrendYear
+)
+
+// RangeLabel 当前范围「最近 7 天 / 最近 30 天 / 最近 12 个月」。
+func (m TrendMode) RangeLabel() string {
+	switch m {
+	case TrendMonth:
+		return "最近 30 天"
+	case TrendYear:
+		return "最近 12 个月"
+	default:
+		return "最近 7 天"
+	}
+}
+
+// AvgLabel 平均值的单位：日均 / 月均。
+func (m TrendMode) AvgLabel() string {
+	if m == TrendYear {
+		return "月均"
+	}
+	return "日均"
+}
+
+// Caption 用于图表卡片底部的口径说明。
+func (m TrendMode) Caption() string {
+	switch m {
+	case TrendMonth:
+		return "按天汇总 · 最近 30 天每日合计"
+	case TrendYear:
+		return "按月汇总 · 最近 12 个月每月合计"
+	default:
+		return "按天汇总 · 最近 7 天每日合计"
+	}
+}
+
+// TrendBucket 是一个时间桶（一天或一个月）的合计。
+type TrendBucket struct {
+	Label     string    `json:"label"`
+	FullLabel string    `json:"fullLabel"`
+	Start     time.Time `json:"start"`
+	Value     float64   `json:"value"`
+	Count     int       `json:"count"`
+}
+
+// TrendSeries 是某个主题在某个范围下的曲线数据与统计。
+type TrendSeries struct {
+	Mode     TrendMode     `json:"mode"`
+	Theme    Theme         `json:"theme"`
+	Buckets  []TrendBucket `json:"buckets"`
+	Total    float64       `json:"total"`
+	Count    int           `json:"count"`
+	Average  float64       `json:"average"`
+	Max      float64       `json:"max"`
+	MaxLabel string        `json:"maxLabel"`
+	HasData  bool          `json:"hasData"`
+}
+
+// BuildSeries 汇总 themeID 在 mode 范围下的数据。
+func BuildSeries(d *AppData, themeID string, now time.Time, mode TrendMode) TrendSeries {
+	theme, _ := builtinTheme(themeID)
+	s := TrendSeries{Mode: mode, Theme: theme}
+	loc := now.Location()
+	today := dayStart(now)
+	index := map[string]int{}
+	switch mode {
+	case TrendYear:
+		base := monthStart(now)
+		for i := 11; i >= 0; i-- {
+			m := base.AddDate(0, -i, 0)
+			label := fmt.Sprintf("%d月", int(m.Month()))
+			full := fmt.Sprintf("%d年%d月", m.Year(), int(m.Month()))
+			index[monthKey(m)] = len(s.Buckets)
+			s.Buckets = append(s.Buckets, TrendBucket{Label: label, FullLabel: full, Start: m})
+		}
+	case TrendMonth:
+		for i := 29; i >= 0; i-- {
+			day := today.AddDate(0, 0, -i)
+			label := fmt.Sprintf("%d/%d", int(day.Month()), day.Day())
+			index[dayKey(day)] = len(s.Buckets)
+			s.Buckets = append(s.Buckets, TrendBucket{Label: label, FullLabel: formatCN(day), Start: day})
+		}
+	default:
+		for i := 6; i >= 0; i-- {
+			day := today.AddDate(0, 0, -i)
+			index[dayKey(day)] = len(s.Buckets)
+			s.Buckets = append(s.Buckets, TrendBucket{Label: weekdayIndexName(day), FullLabel: formatCN(day), Start: day})
+		}
+	}
+	for _, c := range d.Checkins {
+		if c.ThemeID != themeID {
+			continue
+		}
+		at := c.At.In(loc)
+		var key string
+		if mode == TrendYear {
+			key = monthKey(at)
+		} else {
+			key = dayKey(at)
+		}
+		i, ok := index[key]
+		if !ok {
+			continue
+		}
+		s.Buckets[i].Value += c.Value
+		s.Buckets[i].Count++
+		s.Total += c.Value
+		s.Count++
+	}
+	if len(s.Buckets) > 0 {
+		s.Average = s.Total / float64(len(s.Buckets))
+	}
+	for _, b := range s.Buckets {
+		if b.Value > s.Max {
+			s.Max = b.Value
+			s.MaxLabel = b.FullLabel
+		}
+	}
+	s.HasData = s.Count > 0
+	return s
+}
+
+// ---------- 持久化 ----------
+
+// LoadState 读取状态文件。found=false 表示文件不存在（不视为错误）。
+func LoadState(path string) (data AppData, found bool, err error) {
+	raw, err := os.ReadFile(path)
+	if err != nil {
+		if os.IsNotExist(err) {
+			return AppData{}, false, nil
+		}
+		return AppData{}, false, err
+	}
+	if err := json.Unmarshal(raw, &data); err != nil {
+		return AppData{}, true, fmt.Errorf("解析状态文件: %w", err)
+	}
+	if data.Version == 0 {
+		data.Version = stateVersion
+	}
+	if data.LastFired == nil {
+		data.LastFired = map[string]string{}
+	}
+	// 清理引用了不存在主题 / 规则无效的数据，避免坏文件让界面崩溃。
+	checkins := data.Checkins[:0]
+	for _, c := range data.Checkins {
+		if _, ok := builtinTheme(c.ThemeID); ok && c.Value > 0 && !c.At.IsZero() {
+			checkins = append(checkins, c)
+		}
+	}
+	data.Checkins = checkins
+	reminders := data.Reminders[:0]
+	for _, r := range data.Reminders {
+		if ValidateReminder(r) == nil {
+			reminders = append(reminders, r)
+		}
+	}
+	data.Reminders = reminders
+	return data, true, nil
+}
+
+// SaveState 原子写入状态文件（同目录临时文件 + rename）。
+func SaveState(path string, data AppData) error {
+	if path == "" {
+		return nil
+	}
+	if data.Version == 0 {
+		data.Version = stateVersion
+	}
+	raw, err := json.MarshalIndent(data, "", "  ")
+	if err != nil {
+		return err
+	}
+	raw = append(raw, '\n')
+	dir := filepath.Dir(path)
+	if err := os.MkdirAll(dir, 0o755); err != nil {
+		return err
+	}
+	tmp := path + ".tmp"
+	if err := os.WriteFile(tmp, raw, 0o600); err != nil {
+		return err
+	}
+	if err := os.Rename(tmp, path); err != nil {
+		_ = os.Remove(tmp)
+		return err
+	}
+	return nil
+}

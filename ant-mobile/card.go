@@ -132,11 +132,27 @@ func Card(body func(), opts ...CardOption) ui.Element {
 	})
 	guard := cfg.onClick != nil
 	if guard {
+		card.Focusable().Role(ui.RoleButton)
+		card.OnKey(func(k ui.KeyEvent) bool {
+			switch k.Key {
+			case ui.KeyEnter, ui.KeySpace:
+				cfg.onClick()
+				return true
+			}
+			return false
+		})
 		card.OnClick(cfg.onClick)
 		card.Style(s.Pressed(s.Background(tok.Box)))
 	}
 	if cfg.label != "" {
 		card.Label(cfg.label)
+	} else if guard {
+		for _, name := range []string{cfg.title, cfg.subtitle, cfg.footer} {
+			if name != "" {
+				card.Label(name)
+				break
+			}
+		}
 	}
 	return card
 }

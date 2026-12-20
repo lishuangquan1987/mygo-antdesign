@@ -66,6 +66,7 @@ func TabBar(selected *ui.Signal[int], items []TabBarItem, opts ...TabBarOption) 
 	const minHeight = float32(48) // tab-bar.less min-height: 48px（组件基准）
 
 	root := ui.Column()
+	root.Role(ui.RoleNavigation)
 	root.Children(func() {
 		if cfg.safeTop {
 			SafeArea(SafeAreaTop)
@@ -104,7 +105,10 @@ func TabBar(selected *ui.Signal[int], items []TabBarItem, opts ...TabBarOption) 
 					}
 					if item.Icon != nil {
 						if item.Badge != "" {
-							BadgeOn(item.Badge, item.Icon)
+							// BadgeOn 的 wrapper 默认 AlignSelf(Start)（独立 Badge
+							// 语义），直接放进 TabBar 的 Column 会让带徽标的图标
+							// 相对下方居中的标题左偏；此处覆盖回居中。
+							BadgeOn(item.Badge, item.Icon).Style(s.AlignSelf(s.Center))
 						} else {
 							item.Icon()
 						}
@@ -124,7 +128,7 @@ func TabBar(selected *ui.Signal[int], items []TabBarItem, opts ...TabBarOption) 
 								s.FontSize(tok.FontSize(2)),
 								s.SingleLine(true),
 							)
-						})
+						}).Style(s.AlignSelf(s.Center))
 						return
 					}
 					ui.Text(item.Title).Style(

@@ -61,6 +61,7 @@ func NavBar(title string, opts ...NavBarOption) ui.Element {
 	const height = float32(45) // nav-bar.css --height: 45px
 
 	root := ui.Column().Style(s.AlignSelf(s.Stretch), s.Background(tok.Background))
+	root.Role(ui.RoleNavigation)
 	root.Children(func() {
 		if cfg.addTopIn {
 			SafeArea(SafeAreaTop)
@@ -78,8 +79,9 @@ func NavBar(title string, opts ...NavBarOption) ui.Element {
 			)
 			left.Children(func() {
 				if cfg.back {
-					back := ui.Row().Style(
+					back := ui.ButtonBase().Style(
 						s.Align(s.Center),
+						s.Justify(s.Start),
 						s.Padding(dip6, 0),
 						s.MarginEnd(dip16),
 						s.Shrink(0),
@@ -106,7 +108,11 @@ func NavBar(title string, opts ...NavBarOption) ui.Element {
 				}
 			})
 			titleBox := ui.Row().Style(
-				s.Grow(1), s.Shrink(1),
+				// nav-bar.css: 左右 flex:1（basis 0）、标题 flex:auto（basis 按
+				// 内容宽）——标题先拿到自身宽度，左右再均分剩余空间；若标题
+				// 也以 basis 0 参与等分，FloatingPanel 这类较长英文名在 390px
+				// 屏上会被过早省略成「FloatingPa...」。
+				s.Grow(1), s.Shrink(1), s.Basis(s.Auto),
 				s.MinWidth(0),
 				s.Padding(0, dip12),
 				s.Align(s.Center), s.Justify(s.Center),
@@ -117,7 +123,7 @@ func NavBar(title string, opts ...NavBarOption) ui.Element {
 					s.TextColor(tok.Text),
 					s.FontSize(tok.FontSize10),
 					s.SingleLine(true),
-				)
+				).Role(ui.RoleHeading)
 			})
 			right := ui.Row().Style(
 				s.Grow(1), s.Shrink(1), s.Basis(0),

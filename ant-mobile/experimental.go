@@ -136,11 +136,12 @@ func treeSelectLevel(nodes []CascaderOptionData, path []string, depth int, cfg t
 type NumberKeyboardOption func(*nkbConfig)
 
 type nkbConfig struct {
-	extraKeys string // 自定义键（如身份证 X）
-	onKey     func(key string)
-	onDelete  func()
-	onConfirm func()
-	random    bool
+	extraKeys   string // 自定义键（如身份证 X / 小数点）
+	confirmText string // 确认键文案；空 = 默认 4×3 网格无右侧列
+	onKey       func(key string)
+	onDelete    func()
+	onConfirm   func()
+	random      bool
 }
 
 // NumberKeyboardOnKey 按键回调（数字 / 自定义键）。
@@ -166,10 +167,28 @@ func NumberKeyboardExtra(key string) NumberKeyboardOption {
 // NumberKeyboardRandom 随机键位（安全键盘）。
 func NumberKeyboardRandom(b bool) NumberKeyboardOption { return func(c *nkbConfig) { c.random = b } }
 
-// NumberKeyboard 数字键盘（3×4 主键区 + 右侧竖排退格 / 确认列）：
+// NumberKeyboardConfirmText 显示右侧竖排确认键（退格 48px + 确认 144px，占
+// 25% 宽），0 键随之变为 2/3 宽。空（默认）时为 antd-mobile 默认的 4×3
+// 等宽网格：1–9、最后一行 [自定义键 | 0 | 退格]，没有确认键；需要
+// NumberKeyboardOnConfirm 时请显式传入文案（如「确定」）。
+func NumberKeyboardConfirmText(text string) NumberKeyboardOption {
+	return func(c *nkbConfig) { c.confirmText = text }
+}
+
+// NumberKeyboard 数字键盘（对齐 antd-mobile number-keyboard.js / css）：
 //
-//	code := ui.NewSignal("")
-//	antmobile.NumberKeyboard(antmobile.NumberKeyboardOnKey(func(k string) { code.Set(code.Get() + k) }))
+//   - 默认（confirmText 为空）：4×3 等宽网格，1–9 + 最后一行
+//     [自定义键 | 0 | 退格]；无确认键、无右侧列。
+//
+//   - 传 NumberKeyboardConfirmText("确定")：1–9 之后最后一行是 0（2/3 宽）
+//
+//   - 自定义键 / 占位（1/3），右侧 25% 为退格 48 + 确认 144 竖排。
+//
+//   - 退格键支持长按：按住 700ms 后每 150ms 连续删除（antd 同）；点击仍
+//     删除一次。随机键位只打乱 1–9。
+//
+//     code := ui.NewSignal("")
+//     antmobile.NumberKeyboard(antmobile.NumberKeyboardOnKey(func(k string) { code.Set(code.Get() + k) }))
 func NumberKeyboard(opts ...NumberKeyboardOption) ui.Element {
 	cfg := nkbConfig{}
 	for _, o := range opts {
@@ -217,6 +236,47 @@ func NumberKeyboard(opts ...NumberKeyboardOption) ui.Element {
 			s.BorderColor(tok.Border),
 		}
 	}
+	// 退格长按连续删除（antd: touchstart 后 700ms 删一次，随后每 150ms 一次；
+	// touchend 停表后 click 再删一次）。
+	var holdCancel, repeatCancel func()
+	stopRepeat := func() {
+		if holdCancel != nil {
+			holdCancel()
+			holdCancel = nil
+		}
+		if repeatCancel != nil {
+			repeatCancel()
+			repeatCancel = nil
+		}
+	}
+	deleteOnce := func() {
+		if cfg.onDelete != nil {
+			cfg.onDelete()
+		}
+	}
+	startRepeat := func() {
+		stopRepeat()
+		var tick func()
+		tick = func() {
+			deleteOnce()
+			repeatCancel = c.After(150*time.Millisecond, tick)
+		}
+		holdCancel = c.After(700*time.Millisecond, func() {
+			holdCancel = nil
+			tick()
+		})
+	}
+	ui.OnCleanup(stopRepeat)
+	attachRepeat := func(btn ui.Element) {
+		btn.OnPointer(func(ev ui.PointerEvent) {
+			switch ev.Kind {
+			case ui.PointerPress:
+				startRepeat()
+			case ui.PointerRelease, ui.PointerCancel:
+				stopRepeat()
+			}
+		})
+	}
 	renderDigitRow := func(keys []string) {
 		row := ui.Row().Style(s.AlignSelf(s.Stretch), s.Align(s.Stretch))
 		row.Children(func() {
@@ -242,8 +302,82 @@ func NumberKeyboard(opts ...NumberKeyboardOption) ui.Element {
 			}
 		})
 	}
+	renderBackspace := func(lastCol bool) {
+		del := ui.ButtonBase().Style(append(keyAttrs(lastCol),
+			s.Grow(1), s.Shrink(1), s.Basis(0),
+			s.Background(tok.Background),
+			s.Pressed(s.Background(darken(tok.Background, 0.1))),
+		)...)
+		del.Label(loc().KeyboardDelete)
+		del.Children(func() {
+			Icon(IconTextDeletionOutline, IconColor(tok.Text), IconSizeDIP(keyFont))
+		})
+		del.OnClick(func() {
+			stopRepeat()
+			deleteOnce()
+		})
+		attachRepeat(del)
+	}
+	renderZero := func(grow float32, lastCol bool) {
+		zero := ui.ButtonBase().Style(append(keyAttrs(lastCol),
+			s.Grow(grow), s.Shrink(1), s.Basis(0),
+			s.Background(tok.Background),
+			s.Pressed(s.Background(darken(tok.Background, 0.1))),
+		)...)
+		zero.Children(func() {
+			ui.Text("0").Style(s.TextColor(tok.Text), s.FontSize(keyFont))
+		})
+		zero.OnClick(func() {
+			if cfg.onKey != nil {
+				cfg.onKey("0")
+			}
+		})
+	}
+	renderExtra := func(lastCol bool) {
+		if cfg.extraKeys == "" {
+			// 空位占位：保留格线但不响应点击（antd customKey 为空）。
+			ui.Box().Style(append(keyAttrs(lastCol),
+				s.Grow(1), s.Shrink(1), s.Basis(0),
+				s.Background(tok.Box),
+			)...)
+			return
+		}
+		extra := ui.ButtonBase().Style(append(keyAttrs(lastCol),
+			s.Grow(1), s.Shrink(1), s.Basis(0),
+			s.Background(tok.Background),
+			s.Pressed(s.Background(darken(tok.Background, 0.1))),
+		)...)
+		extra.Children(func() {
+			ui.Text(cfg.extraKeys).Style(s.TextColor(tok.Text), s.FontSize(keyFont))
+		})
+		k := cfg.extraKeys
+		extra.OnClick(func() {
+			if cfg.onKey != nil {
+				cfg.onKey(k)
+			}
+		})
+	}
 
 	root.Children(func() {
+		if cfg.confirmText == "" {
+			// 默认 4×3 等宽网格（无确认列）。
+			renderDigitRow(digits[0:3])
+			renderDigitRow(digits[3:6])
+			renderDigitRow(digits[6:9])
+			row := ui.Row().Style(s.AlignSelf(s.Stretch), s.Align(s.Stretch))
+			row.Children(func() {
+				renderExtra(false)
+				renderZero(1, false)
+				renderBackspace(true)
+			})
+			// 底部安全区（白色底）。
+			footer := ui.Column().Style(s.AlignSelf(s.Stretch), s.Background(tok.Background))
+			footer.Children(func() {
+				SafeArea(SafeAreaBottom)
+			})
+			return
+		}
+		// 有确认键：主键区 75% + 右侧 25% 退格 / 确认列。
 		wrapper := ui.Row().Style(
 			s.AlignSelf(s.Stretch),
 			s.Align(s.Stretch),
@@ -260,41 +394,9 @@ func NumberKeyboard(opts ...NumberKeyboardOption) ui.Element {
 				row := ui.Row().Style(s.AlignSelf(s.Stretch), s.Align(s.Stretch))
 				row.Children(func() {
 					// '0'：key-mid（flex-basis 66.67%）。
-					zero := ui.ButtonBase().Style(append(keyAttrs(false),
-						s.Grow(2), s.Shrink(1), s.Basis(0),
-						s.Background(tok.Background),
-						s.Pressed(s.Background(darken(tok.Background, 0.1))),
-					)...)
-					zero.Children(func() {
-						ui.Text("0").Style(s.TextColor(tok.Text), s.FontSize(keyFont))
-					})
-					zero.OnClick(func() {
-						if cfg.onKey != nil {
-							cfg.onKey("0")
-						}
-					})
+					renderZero(2, false)
 					// 自定义键（空 = 透明占位键，保留格线）。
-					if cfg.extraKeys != "" {
-						extra := ui.ButtonBase().Style(append(keyAttrs(true),
-							s.Grow(1), s.Shrink(1), s.Basis(0),
-							s.Background(tok.Background),
-							s.Pressed(s.Background(darken(tok.Background, 0.1))),
-						)...)
-						extra.Children(func() {
-							ui.Text(cfg.extraKeys).Style(s.TextColor(tok.Text), s.FontSize(keyFont))
-						})
-						k := cfg.extraKeys
-						extra.OnClick(func() {
-							if cfg.onKey != nil {
-								cfg.onKey(k)
-							}
-						})
-					} else {
-						ui.Box().Style(append(keyAttrs(true),
-							s.Grow(1), s.Shrink(1), s.Basis(0),
-							s.Background(tok.Box),
-						)...)
-					}
+					renderExtra(true)
 				})
 			})
 			// 右侧确认列（宽 25%）：退格 48 + 确认 144。
@@ -315,10 +417,10 @@ func NumberKeyboard(opts ...NumberKeyboardOption) ui.Element {
 					Icon(IconTextDeletionOutline, IconColor(tok.Text), IconSizeDIP(keyFont))
 				})
 				del.OnClick(func() {
-					if cfg.onDelete != nil {
-						cfg.onDelete()
-					}
+					stopRepeat()
+					deleteOnce()
 				})
+				attachRepeat(del)
 				confirm := ui.ButtonBase().Style(
 					s.Height(okH),
 					s.Shrink(0),
@@ -327,9 +429,9 @@ func NumberKeyboard(opts ...NumberKeyboardOption) ui.Element {
 					s.Justify(s.Center),
 					s.Pressed(s.Background(darken(tok.Primary, 0.1))),
 				)
-				confirm.Label(loc().KeyboardConfirm)
+				confirm.Label(cfg.confirmText)
 				confirm.Children(func() {
-					ui.Text(loc().KeyboardConfirm).Style(
+					ui.Text(cfg.confirmText).Style(
 						s.TextColor(tok.TextLightSolid),
 						s.FontSize(okFont),
 					)

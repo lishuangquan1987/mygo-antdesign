@@ -31,7 +31,7 @@ func statesPage() []stateSection {
 	return []stateSection{
 		{title: "Button（按钮）", rows: []stateRow{
 			{"Button", "默认", func() { antmobile.Button("默认") }},
-			{"Button", "五色 primary/success/warning/danger", func() {
+			{"Button", "五色 primary/success/warning/danger/default", func() {
 				ui.Row().Style(s.Gap(8), s.Align(s.Center)).Children(func() {
 					antmobile.Button("主要", antmobile.ButtonColor(antmobile.ColorPrimary))
 					antmobile.Button("成功", antmobile.ButtonColor(antmobile.ColorSuccess))
@@ -82,7 +82,7 @@ func statesPage() []stateSection {
 			}},
 		}},
 		{title: "Tag / Badge / Avatar", rows: []stateRow{
-			{"Tag", "五色 × 实底 / 描边 / 朴素", func() {
+			{"Tag", "五色 × 实底 / 描边 / 朴素 / 胶囊", func() {
 				ui.Row().Style(s.Gap(8), s.Align(s.Center)).Children(func() {
 					antmobile.Tag("主要", antmobile.TagColor(antmobile.ColorPrimary))
 					antmobile.Tag("成功", antmobile.TagColor(antmobile.ColorSuccess))
@@ -90,16 +90,19 @@ func statesPage() []stateSection {
 				})
 				ui.Row().Style(s.Gap(8), s.Align(s.Center)).Children(func() {
 					antmobile.Tag("危险", antmobile.TagColor(antmobile.ColorDanger))
+					antmobile.Tag("默认", antmobile.TagColor(antmobile.ColorDefault))
 					antmobile.Tag("描边", antmobile.TagColor(antmobile.ColorPrimary), antmobile.TagFill(antmobile.FillOutline))
 					antmobile.Tag("朴素", antmobile.TagColor(antmobile.ColorPrimary), antmobile.TagFill(antmobile.FillNone))
 					antmobile.Tag("胶囊", antmobile.TagColor(antmobile.ColorSuccess), antmobile.TagRound(true))
 				})
 			}},
-			{"Badge", "数字 / 溢出 / 圆点 / 无内容红点", func() {
+			{"Badge", "数字 / 圆点 / 无内容红点 / 自定义文本", func() {
 				ui.Row().Style(s.Gap(16), s.Align(s.Center)).Children(func() {
 					antmobile.BadgeCountOn(5, func() { antmobile.Icon(antmobile.IconUserOutline) })
-					antmobile.BadgeCountOn(120, func() { antmobile.Icon(antmobile.IconUserOutline) })
-					antmobile.BadgeCountOn(0, func() { antmobile.Icon(antmobile.IconUserOutline) })
+					antmobile.BadgeOn("", func() { antmobile.Icon(antmobile.IconUserOutline) })
+					antmobile.BadgeOn("NEW", func() { antmobile.Icon(antmobile.IconUserOutline) })
+					antmobile.Badge("")   // 独立无内容圆点
+					antmobile.Badge("99") // 独立数字 / 文本
 				})
 			}},
 			{"Avatar", "文字头像 / 图标头像 / 尺寸", func() {
@@ -139,10 +142,11 @@ func statesPage() []stateSection {
 				antmobile.CheckboxGroup(sel, []string{"选项甲", "选项乙", "选项丙", "选项丁"},
 					antmobile.CheckboxGroupDisabled([]bool{false, false, false, true}))
 			}},
-			{"Radio", "单选组（横排 / 竖排）", func() {
+			{"Radio", "单选组（横排 / 竖排 / 整组禁用）", func() {
 				ui.Column().Style(s.Gap(8)).Children(func() {
-					antmobile.RadioGroup(ui.NewSignal(0), []string{"甲", "乙", "丙"}, antmobile.RadioDisabled(false))
-					antmobile.RadioGroup(ui.NewSignal(1), []string{"横排甲", "横排乙"})
+					antmobile.RadioGroupHorizontal(ui.NewSignal(0), []string{"横排甲", "横排乙"})
+					antmobile.RadioGroup(ui.NewSignal(1), []string{"甲", "乙", "丙"})
+					antmobile.RadioGroup(ui.NewSignal(0), []string{"禁用甲", "禁用乙"}, antmobile.RadioDisabled(true))
 				})
 			}},
 		}},
@@ -177,8 +181,8 @@ func statesPage() []stateSection {
 			}},
 			{"Form", "必填星号 / 错误提示 / 帮助文案", func() {
 				antmobile.Form([]antmobile.FormItemConfig{
-					{Label: "姓名", Required: true, Child: func() { antmobile.Input(ui.NewSignal("")) }},
-					{Label: "手机号", Invalid: true, InvalidText: "手机号格式不正确", Child: func() { antmobile.Input(ui.NewSignal("138")) }},
+					{Label: "姓名", Required: true, Help: "请输入真实姓名", Child: func() { antmobile.Input(ui.NewSignal(""), antmobile.InputPlaceholder("请输入姓名")) }},
+					{Label: "手机号", Invalid: true, InvalidText: "手机号格式不正确", Child: func() { antmobile.Input(ui.NewSignal("138"), antmobile.InputPlaceholder("请输入手机号")) }},
 				})
 			}},
 			{"Stepper", "默认 / 到下界 / 禁用", func() {
@@ -212,10 +216,10 @@ func statesPage() []stateSection {
 						antmobile.SelectorDisabled([]bool{false, true}))
 				})
 			}},
-			{"CheckList", "多选（行尾对勾）/ 单选 / 禁用项", func() {
+			{"CheckList", "多选（行尾对勾）/ 默认单选 / 禁用项", func() {
 				ui.Column().Style(s.Gap(8), s.AlignSelf(s.Stretch)).Children(func() {
-					antmobile.CheckList(ui.NewSet(0), []string{"选项甲", "选项乙", "选项丙"})
-					antmobile.CheckList(ui.NewSet(1), []string{"单选甲", "单选乙"}, antmobile.CheckListSingle(true))
+					antmobile.CheckList(ui.NewSet(0), []string{"选项甲", "选项乙", "选项丙"}, antmobile.CheckListMultiple(true))
+					antmobile.CheckList(ui.NewSet(1), []string{"单选甲", "单选乙"})
 					antmobile.CheckList(ui.NewSet(0), []string{"可选", "禁选"}, antmobile.CheckListDisabled([]bool{false, true}))
 				})
 			}},
@@ -249,11 +253,15 @@ func statesPage() []stateSection {
 					antmobile.SpinLoading(antmobile.LoadingText("加载中"))
 				})
 			}},
-			{"Result / Empty / ErrorBlock", "成功（默认）/ 提示（empty）/ 空态", func() {
+			{"Result / Empty / ErrorBlock", "结果页 / 空态 / 错误块", func() {
 				ui.Column().Style(s.Gap(8), s.AlignSelf(s.Stretch)).Children(func() {
 					antmobile.Result("提交成功", antmobile.ResultDescription("订单已创建"))
 					antmobile.Result("提示信息", antmobile.ResultStatus(antmobile.ErrorBlockEmpty))
 					antmobile.Empty(antmobile.EmptyDescription("没有订单"))
+					antmobile.ErrorBlock(antmobile.ErrorBlockDefault,
+						antmobile.ErrorBlockTitle("加载失败"),
+						antmobile.ErrorBlockDescription("请检查网络后重试"),
+						antmobile.ErrorBlockButton("重试"))
 				})
 			}},
 			{"Skeleton", "标题 + 三行 / 无动画", func() {
@@ -312,6 +320,14 @@ func statesPage() []stateSection {
 					{Title: "第二项（收起）", Content: func() { ui.Text("内容二") }},
 				})
 			}},
+			{"SwipeAction", "左滑露出操作按钮（置顶 / 删除）", func() {
+				antmobile.SwipeAction(func() {
+					antmobile.List([]antmobile.ListItem{{Title: "可左滑的列表行", Extra: "拖动", Arrow: true}})
+				}, antmobile.SwipeActionRight(
+					antmobile.SwipeActionAction{Text: "置顶"},
+					antmobile.SwipeActionAction{Text: "删除", Background: s.Palette.Danger},
+				))
+			}},
 			{"Card", "标题 / 副标题 / extra / 页脚", func() {
 				antmobile.Card(func() {
 					ui.Text("卡片正文内容")
@@ -333,6 +349,7 @@ func statesPage() []stateSection {
 		{title: "弹层与命令式反馈", rows: []stateRow{
 			{"Dialog / Modal / ActionSheet / Popover / Popup", "点按各按钮查看弹层实际效果", func() {
 				dialogOpen := ui.NewSignal(false)
+				modalOpen := ui.NewSignal(false)
 				actionOpen := ui.NewSignal(false)
 				popupOpen := ui.NewSignal(false)
 				popOpen := ui.NewSignal(false)
@@ -343,6 +360,14 @@ func statesPage() []stateSection {
 					antmobile.Dialog(dialogOpen, "提示",
 						antmobile.DialogContent("这是一个受控对话框"),
 						antmobile.DialogOnConfirm(func() {}))
+					antmobile.Button("打开模态框", antmobile.ButtonBlock(), antmobile.ButtonOnClick(func() {
+						modalOpen.Set(true)
+					}))
+					antmobile.Modal(modalOpen, "选择操作", antmobile.ModalContent("正文说明"),
+						antmobile.ModalCancelText("取消"),
+						antmobile.ModalCloseOnMaskClick(true),
+						antmobile.ModalOnCancel(func() {}),
+						antmobile.ModalOnConfirm(func() {}))
 					antmobile.Button("打开动作面板", antmobile.ButtonBlock(), antmobile.ButtonOnClick(func() {
 						actionOpen.Set(true)
 					}))
@@ -407,14 +432,21 @@ func statesPage() []stateSection {
 					{Label: "江苏", Children: []antmobile.CascaderOptionData{{Label: "南京"}}},
 				})
 			}},
-			{"DatePicker", "年月日滚轮", func() {
-				antmobile.DatePicker(ui.NewSignal(nowDate()), antmobile.DatePickerTitle("选择日期"))
+			{"DatePickerView", "内嵌年月日滚轮", func() {
+				antmobile.DatePickerView(ui.NewSignal(nowDate()))
 			}},
 			{"Calendar", "单日选择（选中主色圆）", func() {
 				antmobile.Calendar(ui.NewSignal(nowDate()), antmobile.CalendarAllowClear(true))
 			}},
-			{"NumberKeyboard", "数字键盘（0 占 2/3 + 自定义键）", func() {
-				antmobile.NumberKeyboard(antmobile.NumberKeyboardExtra("X"), antmobile.NumberKeyboardOnKey(func(string) {}))
+			{"NumberKeyboard", "默认 4×3 / 带确认列（NumberKeyboardConfirmText）", func() {
+				ui.Column().Style(s.Gap(12), s.AlignSelf(s.Stretch)).Children(func() {
+					antmobile.NumberKeyboard(antmobile.NumberKeyboardExtra("X"), antmobile.NumberKeyboardOnKey(func(string) {}))
+					antmobile.NumberKeyboard(
+						antmobile.NumberKeyboardConfirmText("确定"),
+						antmobile.NumberKeyboardExtra("."),
+						antmobile.NumberKeyboardOnKey(func(string) {}),
+					)
+				})
 			}},
 			{"Swiper / PageIndicator", "横滑翻页 + 页码指示", func() {
 				page := ui.NewSignal(0)
@@ -448,7 +480,7 @@ func renderStatesPage() {
 				s.Width(s.Fill),
 			)
 			section.Children(func() {
-				ui.Text(sec.title).Style(s.FontWeight(700), s.FontSize(16), s.TextColor(s.Palette.Text))
+				ui.Text(sec.title).Style(s.FontWeight(700), s.FontSize(16), s.TextColor(s.Palette.Text)).Role(ui.RoleHeading)
 				for _, row := range sec.rows {
 					item := ui.Column().Style(s.Gap(6), s.AlignSelf(s.Stretch), s.Width(s.Fill))
 					item.Children(func() {

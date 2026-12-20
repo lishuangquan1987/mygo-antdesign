@@ -71,8 +71,10 @@ func checkIconBox(tok *MobileToken, state func() (checked, indeterminate bool), 
 	return box
 }
 
-// checkRow 构造勾选/单选行（图标 + 文字）。
-func checkRow(tok *MobileToken, label, ariaLabel string, disabled, block bool, iconFn func() ui.Element, onClick func()) ui.Element {
+// checkRow 构造勾选/单选行（图标 + 文字）。row 本身是可聚焦的复选框 / 单选
+// 按钮语义（Role + Checked + 键盘 Enter/Space 激活），不只靠父容器代理点击；
+// 读屏名称默认取子文本，显式 AriaLabel 时覆盖。
+func checkRow(tok *MobileToken, label, ariaLabel string, role ui.AccessRole, checked func() bool, disabled, block bool, iconFn func() ui.Element, onClick func()) ui.Element {
 	row := ui.Row().Style(
 		s.Align(s.Center),
 		s.AlignSelf(s.Start),
@@ -80,6 +82,10 @@ func checkRow(tok *MobileToken, label, ariaLabel string, disabled, block bool, i
 	)
 	if block {
 		row.Style(s.AlignSelf(s.Stretch))
+	}
+	row.Focusable().Role(role)
+	if checked != nil {
+		row.Checked(checked)
 	}
 	row.Children(func() {
 		iconFn()
@@ -102,6 +108,14 @@ func checkRow(tok *MobileToken, label, ariaLabel string, disabled, block bool, i
 	}
 	if !disabled && onClick != nil {
 		row.OnClick(onClick)
+		row.OnKey(func(k ui.KeyEvent) bool {
+			switch k.Key {
+			case ui.KeyEnter, ui.KeySpace:
+				onClick()
+				return true
+			}
+			return false
+		})
 	}
 	return row
 }
@@ -153,17 +167,18 @@ func Checkbox(checked *ui.Signal[bool], label string, opts ...CheckboxOption) ui
 	if tok == nil {
 		tok = fallbackToken
 	}
-	return checkRow(tok, label, cfg.label, cfg.disabled, cfg.block, func() ui.Element {
-		return checkIconBox(tok,
-			func() (bool, bool) { return checked.Get(), cfg.indeterminate },
-			func() bool { return cfg.disabled },
-		)
-	}, func() {
-		checked.Set(!checked.Get())
-		if cfg.onChange != nil {
-			cfg.onChange()
-		}
-	})
+	return checkRow(tok, label, cfg.label, ui.RoleCheckBox,
+		func() bool { return checked.Get() }, cfg.disabled, cfg.block, func() ui.Element {
+			return checkIconBox(tok,
+				func() (bool, bool) { return checked.Get(), cfg.indeterminate },
+				func() bool { return cfg.disabled },
+			)
+		}, func() {
+			checked.Set(!checked.Get())
+			if cfg.onChange != nil {
+				cfg.onChange()
+			}
+		})
 }
 
 // CheckboxGroupOption 定制复选组。
@@ -228,17 +243,18 @@ func CheckboxGroup(selected *ui.Set[int], items []string, opts ...CheckboxGroupO
 		for i := range items {
 			idx := i
 			disabled := idx < len(cfg.disabled) && cfg.disabled[idx]
-			checkRow(tok, items[idx], "", disabled, false, func() ui.Element {
-				return checkIconBox(tok,
-					func() (bool, bool) { return selected.Has(idx), false },
-					func() bool { return disabled },
-				)
-			}, func() {
-				selected.Toggle(idx)
-				if cfg.onChange != nil {
-					cfg.onChange(idx)
-				}
-			})
+			checkRow(tok, items[idx], "", ui.RoleCheckBox,
+				func() bool { return selected.Has(idx) }, disabled, false, func() ui.Element {
+					return checkIconBox(tok,
+						func() (bool, bool) { return selected.Has(idx), false },
+						func() bool { return disabled },
+					)
+				}, func() {
+					selected.Toggle(idx)
+					if cfg.onChange != nil {
+						cfg.onChange(idx)
+					}
+				})
 		}
 	})
 	if cfg.label != "" {

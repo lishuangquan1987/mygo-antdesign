@@ -44,20 +44,21 @@ func Radio(selected *ui.Signal[int], value int, label string, opts ...RadioOptio
 	if tok == nil {
 		tok = fallbackToken
 	}
-	return checkRow(tok, label, cfg.label, cfg.disabled, false, func() ui.Element {
-		return checkIconBox(tok,
-			func() (bool, bool) { return selected.Get() == value, false },
-			func() bool { return cfg.disabled },
-		)
-	}, func() {
-		if selected.Get() == value {
-			return
-		}
-		selected.Set(value)
-		if cfg.onChange != nil {
-			cfg.onChange()
-		}
-	})
+	return checkRow(tok, label, cfg.label, ui.RoleRadio,
+		func() bool { return selected.Get() == value }, cfg.disabled, false, func() ui.Element {
+			return checkIconBox(tok,
+				func() (bool, bool) { return selected.Get() == value, false },
+				func() bool { return cfg.disabled },
+			)
+		}, func() {
+			if selected.Get() == value {
+				return
+			}
+			selected.Set(value)
+			if cfg.onChange != nil {
+				cfg.onChange()
+			}
+		})
 }
 
 // RadioGroup 一组单选项（竖排默认，横排用 RadioGroupHorizontal）：
@@ -87,6 +88,7 @@ func radioGroup(selected *ui.Signal[int], items []string, horizontal bool, opts 
 		makeEl = func() ui.Element { return ui.Column().Style(s.Gap(gap), s.AlignSelf(s.Start)) }
 	}
 	el := makeEl()
+	el.Role(ui.RoleRadioGroup)
 	el.Children(func() {
 		for i, label := range items {
 			Radio(selected, i, label, opts...)

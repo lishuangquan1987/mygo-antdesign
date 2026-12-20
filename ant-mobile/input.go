@@ -139,7 +139,10 @@ func Input(value *ui.Signal[string], opts ...InputOption) ui.Element {
 						s.Padding(dip4),
 						s.TextColor(tok.Light),
 						s.Pressed(s.TextColor(tok.Weak)),
-					).Role(ui.RoleButton)
+					).Role(ui.RoleButton).KeepFocus()
+					// KeepFocus：按下清除按钮不抢走输入框焦点（antd 用
+					// mousedown preventDefault）。否则按下瞬间 field.OnFocus(false)
+					// 会让 Dynamic 把清除按钮从树上移除，释放时点击落空、值清不掉。
 					clear.Label(loc().Clear)
 					clear.Children(func() {
 						Icon(IconCloseCircleFill, IconSizeDIP(tok.FontSize(7)))
@@ -439,7 +442,7 @@ func SearchBar(query *ui.Signal[string], opts ...SearchBarOption) ui.Element {
 					s.Shrink(0), s.Padding(dip4),
 					s.TextColor(tok.Light),
 					s.Pressed(s.TextColor(tok.Weak)),
-				).Role(ui.RoleButton)
+				).Role(ui.RoleButton).KeepFocus()
 				clear.Label(loc().Clear)
 				clear.Children(func() {
 					Icon(IconCloseCircleFill, IconSizeDIP(tok.FontSize(7)))
@@ -471,7 +474,9 @@ func SearchBar(query *ui.Signal[string], opts ...SearchBarOption) ui.Element {
 					s.Shrink(0),
 					s.Background(s.Transparent),
 					s.Pressed(s.Background(overlayBlack(0.08))),
-				)
+				).KeepFocus()
+				// KeepFocus：按下取消按钮时不让输入框失焦，否则 focusOff 计时器
+				// 在按下与释放之间把取消按钮卸载，点击回调不会触发。
 				cancel.Children(func() {
 					ui.Text(loc().CancelSearch).Style(
 						s.TextColor(tok.Text),

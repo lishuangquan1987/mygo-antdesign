@@ -347,22 +347,19 @@ func legacyCalendar(day, end *ui.Signal[time.Time], cfg calendarConfig) ui.Eleme
 							if inMonth && d.Equal(today) && !isSelect {
 								textColor = tok.Primary
 							}
-							// antd-mobile calendar.css：区间仅 begin / end 实底，
-							// 中间日浅主色（rgba(primary,.1)），对齐同文件
-							// pickerCalendarView 的画法。
-							if isBegin || isEnd {
+							// antd-mobile calendar.css：区间内所有选中日都是实底主色 +
+							// 白字；仅 begin 左圆角、end 右圆角，中间日不加圆角
+							// （浅主色 10% 是 CalendarPickerView 的样式，不用于 Calendar）。
+							if isSelect {
 								textColor = tok.TextLightSolid
 								cell.Style(s.Background(tok.Primary))
 								if isBegin && !isEnd {
 									cell.Style(s.Radius(dip4, 0, 0, dip4))
 								} else if isEnd && !isBegin {
 									cell.Style(s.Radius(0, dip4, dip4, 0))
-								} else {
+								} else if isBegin && isEnd {
 									cell.Style(s.Radius(dip4))
 								}
-							} else if isSelect {
-								textColor = tok.Text
-								cell.Style(s.Background(tok.Primary.Alpha(0.1)))
 							}
 							cell.Children(func() {
 								col := ui.Column().Style(
@@ -503,18 +500,32 @@ func pickerCalendarView(start, end *ui.Signal[time.Time], cfg calendarConfig) ui
 				}
 				nowMonth := monthStartOf(time.Now())
 				minM := nowMonth
-				if !sVal.IsZero() && monthStartOf(sVal).Before(minM) {
-					minM = monthStartOf(sVal)
-				}
-				if !eVal.IsZero() && monthStartOf(eVal).Before(minM) {
-					minM = monthStartOf(eVal)
-				}
 				maxM := nowMonth.AddDate(0, 6, 0)
-				if !sVal.IsZero() && monthStartOf(sVal).After(maxM) {
-					maxM = monthStartOf(sVal)
+				// 显式 min/max 直接决定可滚动月份范围（antd calendar-picker-view
+				// 的 minDay/maxDay）；未设边界时才用「当前月..+6 月」默认并因
+				// 外部选中值越界而扩展。
+				if !cfg.minDate.IsZero() {
+					minM = monthStartOf(cfg.minDate)
+				} else {
+					if !sVal.IsZero() && monthStartOf(sVal).Before(minM) {
+						minM = monthStartOf(sVal)
+					}
+					if !eVal.IsZero() && monthStartOf(eVal).Before(minM) {
+						minM = monthStartOf(eVal)
+					}
 				}
-				if !eVal.IsZero() && monthStartOf(eVal).After(maxM) {
-					maxM = monthStartOf(eVal)
+				if !cfg.maxDate.IsZero() {
+					maxM = monthStartOf(cfg.maxDate)
+				} else {
+					if !sVal.IsZero() && monthStartOf(sVal).After(maxM) {
+						maxM = monthStartOf(sVal)
+					}
+					if !eVal.IsZero() && monthStartOf(eVal).After(maxM) {
+						maxM = monthStartOf(eVal)
+					}
+				}
+				if minM.After(maxM) {
+					minM = maxM
 				}
 				monthFmt := l.CalendarMonthFormat
 				if monthFmt == "" {
@@ -695,11 +706,20 @@ func calendarPickerSheet(open *ui.Signal[bool], start, end *ui.Signal[time.Time]
 		s.Radius(tok.RadiusM, tok.RadiusM, 0, 0),
 		s.MinHeight(sizeH*calendarPickerMinRate),
 	)
+	// 弹层内部先写草稿信号，确认时才回写外部值并触发 OnChoose / OnRange；
+	// 这样取消 / 关闭不修改外部信号，也不会在点选当天 / 区间第二击就提前
+	// 触发一次回调、确认时又触发第二次（对齐 antd CalendarPicker 的弹层语义）。
+	draftStart := ui.NewSignal(dateOnlyOf(start.Peek()))
+	var draftEnd *ui.Signal[time.Time]
+	if end != nil {
+		draftEnd = ui.NewSignal(dateOnlyOf(end.Peek()))
+	}
+	viewOpts := withCalendarViewOptions(cfg)
 	sheet.Children(func() {
-		if end == nil {
-			CalendarPickerView(start, withCalendarOptions(cfg)...)
+		if draftEnd == nil {
+			CalendarPickerView(draftStart, viewOpts...)
 		} else {
-			CalendarPickerViewRange(start, end, withCalendarOptions(cfg)...)
+			CalendarPickerViewRange(draftStart, draftEnd, viewOpts...)
 		}
 		// 分隔线（divider 在页脚顶部 margin-top 0）。
 		ui.Box().Style(
@@ -717,12 +737,22 @@ func calendarPickerSheet(open *ui.Signal[bool], start, end *ui.Signal[time.Time]
 				ButtonColor(ColorPrimary),
 				ButtonBlock(),
 				ButtonOnClick(func() {
-					if end == nil {
+					chosenStart := dateOnlyOf(draftStart.Peek())
+					if !chosenStart.Equal(dateOnlyOf(start.Peek())) {
+						start.Set(chosenStart)
+					}
+					if draftEnd == nil {
 						if cfg.onChoose != nil {
-							cfg.onChoose(dateOnlyOf(start.Peek()))
+							cfg.onChoose(chosenStart)
 						}
-					} else if cfg.onRange != nil {
-						cfg.onRange(dateOnlyOf(start.Peek()), dateOnlyOf(end.Peek()))
+					} else {
+						chosenEnd := dateOnlyOf(draftEnd.Peek())
+						if !chosenEnd.Equal(dateOnlyOf(end.Peek())) {
+							end.Set(chosenEnd)
+						}
+						if cfg.onRange != nil {
+							cfg.onRange(chosenStart, chosenEnd)
+						}
 					}
 					open.Set(false)
 				}),
@@ -732,14 +762,12 @@ func calendarPickerSheet(open *ui.Signal[bool], start, end *ui.Signal[time.Time]
 	return sheet
 }
 
-// withCalendarOptions 把配置转回日历选项（CalendarPickerView 使用）。
-func withCalendarOptions(cfg calendarConfig) []CalendarOption {
+// withCalendarViewOptions 把配置转回日历视图选项（CalendarPickerView 使用）。
+// 弹层用草稿信号渲染，因此不把 OnChoose / OnRange 透传给视图——回调只在
+// 点击确认时由 calendarPickerSheet 触发一次。
+func withCalendarViewOptions(cfg calendarConfig) []CalendarOption {
 	out := []CalendarOption{
 		CalendarAllowClear(cfg.allowClear),
-		CalendarOnChoose(cfg.onChoose),
-	}
-	if cfg.onRange != nil {
-		out = append(out, CalendarOnRange(cfg.onRange))
 	}
 	if cfg.title != "" {
 		out = append(out, CalendarTitle(cfg.title))

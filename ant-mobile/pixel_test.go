@@ -236,7 +236,7 @@ func TestNoticeBarCloseButton(t *testing.T) {
 	}
 }
 
-// NumberKeyboard：0 键回调 "0"、自定义键回调、退格回调；主键区最后一格为透明占位。
+// NumberKeyboard（默认 4×3 网格）：0 键回调 "0"、自定义键回调、退格回调。
 func TestNumberKeyboardKeys(t *testing.T) {
 	var keys []string
 	deleted := 0
@@ -260,6 +260,85 @@ func TestNumberKeyboardKeys(t *testing.T) {
 	}
 	if len(keys) != 2 || keys[0] != "0" || keys[1] != "X" || deleted != 1 {
 		t.Errorf("keys=%v deleted=%d, want [0 X]/1", keys, deleted)
+	}
+}
+
+// NumberKeyboard 默认无确认列（confirmText 为空）：4×3 等宽网格，数字 0 与
+// 自定义键、退格同在第四行；点击「确定」不存在。传 ConfirmText 后确认键出现
+// 并触发 OnConfirm。
+func TestNumberKeyboardDefaultAndConfirmLayout(t *testing.T) {
+	confirmed := 0
+	view := func() {
+		NumberKeyboard(
+			NumberKeyboardExtra("."),
+			NumberKeyboardConfirmText("确定"),
+			NumberKeyboardOnConfirm(func() { confirmed++ }),
+		)
+	}
+	tt := ui.NewTester(view, 390, 220)
+	tt.Frame()
+	zero, ok0 := tt.Find("0")
+	extra, ok1 := tt.Find(".")
+	del, ok2 := tt.Find(loc().KeyboardDelete)
+	_, ok3 := tt.Find("确定")
+	if !ok0 || !ok1 || !ok2 || !ok3 {
+		t.Fatalf("有确认键布局应含 0 / 自定义键 / 退格 / 确定: %v %v %v %v", ok0, ok1, ok2, ok3)
+	}
+	if extra.Y < zero.Y-1 || extra.Y > zero.Y+1 || extra.X <= zero.X || del.X <= extra.X {
+		t.Errorf("有确认键时 0 应与自定义键同处第四行、退格在右侧列: 0=%+v .=%+v del=%+v", zero, extra, del)
+	}
+	if err := tt.Click("确定"); err != nil {
+		t.Fatalf("点击确定失败: %v", err)
+	}
+	if confirmed != 1 {
+		t.Errorf("OnConfirm=%d, want 1", confirmed)
+	}
+
+	// 默认无 ConfirmText：没有确认键，0/自定义键/退格同排。
+	tt2 := ui.NewTester(func() { NumberKeyboard(NumberKeyboardExtra(".")) }, 390, 220)
+	tt2.Frame()
+	if err := tt2.Click("确定"); err == nil {
+		t.Error("默认 4×3 布局不应渲染确认键")
+	}
+	z, zok := tt2.Find("0")
+	ex, eok := tt2.Find(".")
+	dl, dok := tt2.Find(loc().KeyboardDelete)
+	if !zok || !eok || !dok {
+		t.Fatalf("默认布局应含 0 / 自定义键 / 退格: %v %v %v", zok, eok, dok)
+	}
+	if ex.X >= z.X || z.X >= dl.X || ex.Y < z.Y-1 || ex.Y > z.Y+1 {
+		t.Errorf("默认第四行应依次为自定义键 / 0 / 退格: .=%+v 0=%+v del=%+v", ex, z, dl)
+	}
+}
+
+// NumberKeyboard 退格长按：700ms 后开始连续删除（每 150ms），松手停止。
+func TestNumberKeyboardLongPressDelete(t *testing.T) {
+	deleted := 0
+	view := func() {
+		NumberKeyboard(NumberKeyboardOnDelete(func() { deleted++ }))
+	}
+	tt := ui.NewTester(view, 390, 240)
+	tt.Frame()
+	del, ok := tt.Find(loc().KeyboardDelete)
+	if !ok {
+		t.Fatal("退格键应可定位")
+	}
+	p := ui.Point{X: del.X + del.W/2, Y: del.Y + del.H/2}
+	tt.PressButton(p, 0, 1)
+	tt.Advance(500 * time.Millisecond)
+	if deleted != 0 {
+		t.Errorf("按住 500ms 尚不应重复删除: deleted=%d", deleted)
+	}
+	tt.Advance(450 * time.Millisecond) // 累计 950ms：700ms + 850ms 各一次
+	if deleted < 2 {
+		t.Errorf("长按 950ms 应至少删除 2 次: deleted=%d", deleted)
+	}
+	tt.ReleaseButton(p, 0)
+	tt.Advance(500 * time.Millisecond)
+	after := deleted
+	tt.Advance(500 * time.Millisecond)
+	if deleted != after {
+		t.Errorf("松手后不应继续重复删除: before=%d after=%d", after, deleted)
 	}
 }
 
@@ -455,6 +534,59 @@ func TestSwipeActionOpenTapCloses(t *testing.T) {
 	}
 }
 
+// SwipeAction 的收起：点内容、点行外、点动作按钮都应触发 OnClose；关闭
+// closeOnTouchOutside 后点行外不收起。
+func TestSwipeActionCloseCallbacks(t *testing.T) {
+	contentClicks, actionTaps, closes := 0, 0, 0
+	view := func() {
+		SwipeAction(func() {
+			ui.Row().Style(s.Height(60), s.Width(s.Fill), s.Align(s.Center), s.Justify(s.End), s.PaddingEnd(12)).Children(func() {
+				Button("内容按钮", ButtonOnClick(func() { contentClicks++ }))
+			})
+		},
+			SwipeActionRight(SwipeActionAction{Text: "删除", OnTap: func() { actionTaps++ }}),
+			SwipeActionOnClose(func() { closes++ }))
+	}
+	tt := ui.NewTester(view, 390, 120)
+	tt.Frame()
+	open := func() {
+		tt.FingerDown(ui.Point{X: 120, Y: 30})
+		tt.FingerMove(ui.Point{X: 60, Y: 30})
+		tt.FingerMove(ui.Point{X: 10, Y: 30})
+		tt.FingerUp(ui.Point{X: 10, Y: 30})
+		tt.Advance(500 * time.Millisecond)
+	}
+	open()
+	btn, ok := tt.Find("内容按钮")
+	if !ok {
+		t.Fatal("内容按钮应可定位")
+	}
+	tt.ClickAt(ui.Point{X: btn.X + btn.W/2, Y: btn.Y + btn.H/2})
+	tt.Advance(400 * time.Millisecond)
+	if closes != 1 || contentClicks != 0 {
+		t.Errorf("点内容收起后 closes=%d contentClicks=%d, want 1/0", closes, contentClicks)
+	}
+	// 展开后点行外（下方空白）自动收起并触发 OnClose。
+	open()
+	if _, ok := tt.Find("删除"); !ok {
+		t.Fatal("左滑后应露出操作按钮")
+	}
+	tt.ClickAt(ui.Point{X: 195, Y: 100})
+	tt.Advance(400 * time.Millisecond)
+	if closes != 2 {
+		t.Errorf("点行外收起后 closes=%d, want 2", closes)
+	}
+	// 展开后点动作按钮：OnTap 一次且 OnClose 一次。
+	open()
+	if err := tt.Click("删除"); err != nil {
+		t.Fatalf("点击删除失败: %v", err)
+	}
+	tt.Advance(400 * time.Millisecond)
+	if closes != 3 || actionTaps != 1 || contentClicks != 0 {
+		t.Errorf("点动作后 closes=%d actionTaps=%d contentClicks=%d, want 3/1/0", closes, actionTaps, contentClicks)
+	}
+}
+
 // IndexBar 拖动选择：松手时的点击不应把选中项改回按压起点行。
 func TestIndexBarDragSelect(t *testing.T) {
 	cur := ui.NewSignal(0)
@@ -540,4 +672,44 @@ func TestPasscodeErrorState(t *testing.T) {
 	tt := ui.NewTester(view, 300, 100)
 	tt.Frame()
 	tt.Advance(400 * time.Millisecond)
+}
+
+// Button 彩色描边按钮：边框必须用语义色（antd button.css :not(.default)
+// --border-color: var(--color)），且透明底的 outline 按压时要有 8% 黑色
+// 覆盖反馈（不能因 darken(Transparent) 仍透明而无反应）。
+func TestButtonColorOutlineAndPressed(t *testing.T) {
+	var el ui.Element
+	view := func() {
+		Button("描边", ButtonColor(ColorPrimary), ButtonFill(FillOutline))
+		el = Button("描边二", ButtonColor(ColorPrimary), ButtonFill(FillOutline))
+	}
+	tt := ui.NewTester(view, 160, 120)
+	tt.Frame()
+	b := el.Bounds()
+	img := tt.Image()
+	if img == nil {
+		t.Fatal("无渲染帧")
+	}
+	// 顶部边框中心应出现主色（蓝通道显著高于红通道），而不是默认 Border 灰。
+	cx, top := int(b.X+b.W/2), int(b.Y)
+	blueFound := false
+	for dy := 0; dy < 3; dy++ {
+		px := img.RGBAAt(cx, top+dy)
+		if int(px.B) > int(px.R)+60 {
+			blueFound = true
+			break
+		}
+	}
+	if !blueFound {
+		t.Error("primary + outline 按钮边框应为语义主色，不能是默认灰 Border")
+	}
+	// 按住按钮：内部底色应叠黑压暗，不再是纯白 / 透明原色。
+	tt.PressButton(ui.Point{X: b.X + b.W/2, Y: b.Y + b.H/2}, 0, 1)
+	tt.Frame()
+	img = tt.Image()
+	inside := img.RGBAAt(int(b.X+6), int(b.Y+b.H/2))
+	if inside.R > 249 && inside.G > 249 && inside.B > 249 {
+		t.Errorf("outline 按钮按压态应叠黑 8%% 覆盖层，内部仍为 %+v", inside)
+	}
+	tt.ReleaseButton(ui.Point{X: b.X + b.W/2, Y: b.Y + b.H/2}, 0)
 }

@@ -1,6 +1,8 @@
 package antmobile
 
 import (
+	"sync"
+
 	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 )
@@ -36,19 +38,43 @@ type FormItemConfig struct {
 type FormOption func(*formConfig)
 
 type formConfig struct {
-	header   string
-	footer   func()
-	onSubmit func()
-	vertical bool
+	header       string
+	footer       func()
+	footerSubmit func(submit func())
+	onSubmit     func()
+	vertical     bool
 }
 
 // FormHeader 表单头文案。
 func FormHeader(text string) FormOption { return func(c *formConfig) { c.header = text } }
 
 // FormFooter 底部区闭包（提交按钮等）。
+//
+// 旧式用法下，若 footer 内的 Button 没有自己的 ButtonOnClick，Form 会把
+// FormOnSubmit 自动接到这个按钮的点击 / 键盘激活上；按钮自带 OnClick 的
+// 常规按钮（如「重置」）不会触发提交。footer 内放多个按钮或需要把提交
+// 接到自定义控件时，请改用 FormFooterSubmit 显式传入 submit。
 func FormFooter(fn func()) FormOption { return func(c *formConfig) { c.footer = fn } }
 
-// FormOnSubmit 提交回调（footer 里的按钮触发）。
+// FormFooterSubmit 显式构建底部区并把 submit 回调交给闭包：提交按钮直接
+// 用 ButtonOnClick(submit)（键盘 Enter 同样有效），重置按钮只绑定自己的
+// 回调，互不干扰：
+//
+//	antmobile.Form(items,
+//	    antmobile.FormFooterSubmit(func(submit func()) {
+//	        antmobile.Button("重置", antmobile.ButtonOnClick(reset))
+//	        antmobile.Button("提交", antmobile.ButtonColor(antmobile.ColorPrimary),
+//	            antmobile.ButtonBlock(), antmobile.ButtonOnClick(submit))
+//	    }),
+//	    antmobile.FormOnSubmit(save))
+//
+// 同时设置 FormFooterSubmit 与 FormFooter 时以 FormFooterSubmit 为准。
+func FormFooterSubmit(build func(submit func())) FormOption {
+	return func(c *formConfig) { c.footerSubmit = build }
+}
+
+// FormOnSubmit 提交回调：由 FormFooterSubmit 显式传入的 submit 触发；旧式
+// FormFooter 中无自身 OnClick 的提交按钮也会自动绑定（见 FormFooter）。
 func FormOnSubmit(fn func()) FormOption { return func(c *formConfig) { c.onSubmit = fn } }
 
 // FormVertical 垂直布局（label 在控件上方，15px + 4px 下边距；默认水平
@@ -99,35 +125,69 @@ func Form(items []FormItemConfig, opts ...FormOption) ui.Element {
 				}
 			})
 		}
-		if cfg.footer != nil {
+		if cfg.footer != nil || cfg.footerSubmit != nil {
 			footer := ui.Column().Style(
 				s.Padding(dip20, dip12),
 				s.AlignSelf(s.Stretch),
 			)
-			footer.Children(cfg.footer)
-			if cfg.onSubmit != nil {
-				// 子按钮会消费自己的点击（不冒泡），用 ObserveInput 在捕获相
-				// 监看 footer 内的按下 / 释放在其内，模拟提交按钮的点击。
-				pressed := false
-				footer.ObserveInput(func(ev ui.InputEvent) {
-					switch ev.Kind {
-					case ui.InputPointerDown:
-						if ev.Button == 0 {
-							pressed = true
-						}
-					case ui.InputPointerUp:
-						b := footer.Bounds()
-						inside := ev.X >= 0 && ev.Y >= 0 && ev.X <= b.W && ev.Y <= b.H
-						if pressed && inside && !ev.Canceled {
-							cfg.onSubmit()
-						}
-						pressed = false
-					}
-				})
+			submit := func() {
+				if cfg.onSubmit != nil {
+					cfg.onSubmit()
+				}
 			}
+			footer.Children(func() {
+				if cfg.footerSubmit != nil {
+					cfg.footerSubmit(submit)
+					return
+				}
+				// 旧式 FormFooter：无自身 OnClick 的 Button 在构建期自动继承
+				// 提交回调（Button 优先读取该作用域；多个按钮互不影响，键盘
+				// 激活也走 Button 的 OnClick，不再用 footer 级指针监听——那会
+				// 把重置按钮和空白区点击也算成提交）。
+				if cfg.onSubmit != nil {
+					pushFormSubmitScope(c, submit)
+					defer popFormSubmitScope(c)
+				}
+				cfg.footer()
+			})
 		}
 	})
 	return root
+}
+
+// formSubmitScopes 记录当前正在构建的旧式 Form footer 的提交回调。以
+// *ui.Context 分桶（一个窗口一个上下文），构建期同步 push/pop；Button 只在
+// 自己的 ButtonOnClick 未设置时继承，避免干扰 footer 内的重置 / 取消按钮。
+var formSubmitScopes = struct {
+	sync.Mutex
+	byContext map[*ui.Context][]func()
+}{byContext: map[*ui.Context][]func(){}}
+
+func pushFormSubmitScope(c *ui.Context, submit func()) {
+	formSubmitScopes.Lock()
+	defer formSubmitScopes.Unlock()
+	formSubmitScopes.byContext[c] = append(formSubmitScopes.byContext[c], submit)
+}
+
+func popFormSubmitScope(c *ui.Context) {
+	formSubmitScopes.Lock()
+	defer formSubmitScopes.Unlock()
+	stack := formSubmitScopes.byContext[c]
+	if len(stack) <= 1 {
+		delete(formSubmitScopes.byContext, c)
+		return
+	}
+	formSubmitScopes.byContext[c] = stack[:len(stack)-1]
+}
+
+func activeFormSubmit(c *ui.Context) func() {
+	formSubmitScopes.Lock()
+	defer formSubmitScopes.Unlock()
+	stack := formSubmitScopes.byContext[c]
+	if len(stack) == 0 {
+		return nil
+	}
+	return stack[len(stack)-1]
 }
 
 // formItemLabel 渲染 label 文本与必填星号。

@@ -12,6 +12,9 @@ func mobileDemos() []sample.WidgetDemo {
 	return []sample.WidgetDemo{
 		buttonDemo(), feedbackDemo(), inputDemo(), displayDemo(),
 		navDemo(), selectDemo(), miscDemo(),
+		// 补充控件示例（AutoCenter / Divider / Grid / … / VirtualInput）。
+		layoutExtraDemo(), navExtraDemo(), displayExtraDemo(),
+		inputExtraDemo(), feedbackExtraDemo(), otherExtraDemo(),
 	}
 }
 

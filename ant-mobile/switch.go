@@ -96,6 +96,10 @@ func Switch(on *ui.Signal[bool], opts ...SwitchOption) ui.Element {
 		s.Radius(trH),
 		s.Overflow(s.Clip),
 	)
+	// Switch 的可访问语义：角色 switch + 实时 checked；默认名随状态读作
+	// 「已开启 / 已关闭」，显式 SwitchAriaLabel 时覆盖。ButtonBase 本身已可
+	// 聚焦并支持 Enter / Space 触发 OnClick。
+	el.Role(ui.RoleSwitch).Checked(func() bool { return on.Get() })
 	if guard {
 		el.Style(s.Opacity(0.4))
 	}
@@ -213,6 +217,13 @@ func Switch(on *ui.Signal[bool], opts ...SwitchOption) ui.Element {
 	el.Disabled(guard).DimDisabled(false)
 	if cfg.label != "" {
 		el.Label(cfg.label)
+	} else {
+		el.Label(func() string {
+			if on.Get() {
+				return loc().SwitchOn
+			}
+			return loc().SwitchOff
+		})
 	}
 	el.OnClick(func() {
 		if guard {

@@ -1,6 +1,6 @@
 # 16 · 移动端支持：ant-mobile 实现计划
 
-> 状态：**🚧 实施中（M0–M4 已完成，M5 部分完成）**，核对日期 **2026-12-18**。
+> 状态：**🚧 实施中（M0–M4 已完成，M5 接近收尾）**，最后核对日期 **2026-12-20**。
 > 基线：`main`（v2 主线，Go **1.27.3**，MyGo **v1.0.0-beta.14**，预发布 `v2.0.0-rc.2`）；
 > 移动端设计规范与组件清单对齐 **Ant Design Mobile v5.43.0**（npm 最新版，2026-12-18 核对）。
 > MyGo **v1.0.0-beta.14** 已于 2026-12-17 发布，仓库 `go.mod` 已升级至 beta.14（升级记录见 §2.1）。
@@ -633,7 +633,8 @@ antd-mobile 5.43.0 的行为偏差、真机验证结果。
 - 亮暗截图基线：ant-mobile/golden_test.go（TestMobileScreenshots），8 例 × 2 组合
   （light/dark），目录 samples/testdata/golden/mobile/，windows/amd64 基线逐字节比对，
   连续两次运行一致。
-- 示例：samples/mobile 独立注册表（7 分组 / 24 片段，M-* 页名前缀），桌面统计守卫
+- 示例：samples/mobile 独立注册表（M-* 页名前缀；2026-12-18 时为 7 分组 / 24 片段，
+  2026-12-20 已扩充至 13 分组 / 61 控件页 / 73 片段，见 §12.8），桌面统计守卫
   （105 页 / 361 片段）不受影响；alldemos.Mobile() / RegisterMobile() 提供 Gallery 接入。
 - Gallery 移动端展示区：gallery-mobile 独立入口（左列分组导航 + 390×844 手机外框视口），
   antmobile.Apply 在根视图构建期调用（MyGo 主题接口需要窗口上下文）。
@@ -974,3 +975,126 @@ Dialog 标题 25/正文 20/按钮 45、Modal 主按钮 49、NoticeBar 40 等）�
     `Switch` 加载弧改用主题主色、轨道文字改用 `AnimateTo` 表达 200ms margin 位移。
 - **已知边界**：`TreeSelect` 仍为本地简化树选择形态；`Picker` 未提供 `loading`
   头按钮禁用态（API 无此选项）；静止截图基线仅比较 Windows 平台。
+
+### 12.8 Gallery 专业化与控件行为补齐（2026-12-20）
+
+本轮以「每个控件都有真实可用示例 + 关键交互 / 可访问性接近 antd-mobile v5.43」为目标，
+对 `gallery-mobile`、`samples/mobile` 与 `ant-mobile` 做了一次贯穿式补强。以下条目覆盖
+此前 §12.5 / §12.6 中与之冲突的旧说明。
+
+#### 12.8.1 示例与 Gallery 覆盖
+
+- **控件页从 37 个补到 61 个，片段从 41 个补到 73 个**（13 个示例分组）：新增
+  `samples/mobile/demos_extra.go`，补齐布局类（Divider / Space / Grid / AutoCenter /
+  SafeArea）、导航类（Tabs / JumboTabs）、展示类（PageIndicator / Swiper）、录入类
+  （Radio / DatePickerView / Cascader / CalendarPicker / CalendarPickerView /
+  NumberKeyboard / VirtualInput / ImageUploader）、反馈类（ErrorBlock / Loading /
+  Mask / Modal / PullToRefresh / SwipeAction / ResultPage）与其他（Dropdown），并支持
+  真实交互（选图桩、下拉刷新、左滑更新列表、键盘联动、弹层关闭路径等）。
+- **新增 `samples/mobile/coverage_test.go` 守卫**：解析 `ant-mobile/inventory_test.go`
+  的 84 项清单（跳过 ConfigProvider 机制项），断言 83 个 component 均在示例源码中被
+  `antmobile.<导出符号>(` 直接调用；并校验 Sample 元数据、`// sample:` 同源代码非占位、
+  390×844 逐片段渲染、交互回归与新增 25 个控件页存在（Tabs 单独成页）。
+- **修复 4 处占位源码**：`dialogDemo`、`actionSheetDemo`、`inputBasic`、`searchBarDemo`
+  全部改为与 View 同源的导出函数并由 `sample.Extract` 提取；`Collapse` / `CheckSelector` /
+  `SideTabsDemo` 的 View 改用提取的同名函数，消除「预览与复制代码不一致」。
+- **修复 4 个严重示例缺陷**：`PopupDemo` 两个弹层补齐关闭图标与点击遮罩关闭（此前打开即困住）；
+  `ModalDemo` 暴露次按钮（配合 Modal max-height 修复）；`SegmentedDemo` 拆分 Segmented
+  与 CapsuleTabs 的独立信号（此前互相联动）；`DatePickerDemo` 改为按钮唤起底部弹层并回显
+  当前日期（取消不改值、确认才写回）。`CascadeDemo` 的多列 Picker 改由 Popup 包裹、确定后
+  回显选择并自动关闭；`CascadePicker` 与 `CascaderView` 使用独立信号。
+- **示例矩阵补全**：Button 覆盖五色 × 实底 / 描边 / 朴素与 mini–large 四档，Tag 补默认色
+  与五色，List / Card 示例有真实点击结果回显；Form 示例补 placeholder / value / Help，
+  新增 `FormSubmitDemo`（垂直布局、重置 + 显式 submit、空值校验与结果回显）；CheckList
+  示例显式传 `CheckListMultiple(true)`；`FloatingPanelDemo` 更新为 DIP 锚点（150 / 320，
+  宿主 360px）；NavBar 示例补右侧内容。
+- **Gallery 导航一致性**：新增 `openPage` / `openComponent` / `tabForPage`，从总览或分类页
+  进入控件 / 状态矩阵时底部 TabBar 同步高亮；`back()` 返回上一级时同步复位页签（修掉
+  「返回总览但页签仍停在状态 / 分类」）。总览与分类页卡片统一左对齐（修掉状态矩阵入口与
+  分类卡被 ButtonBase 居中连排）；NavBar 启用 `NavBarSafeAreaTop(true)`、TabBar 启用
+  `TabBarSafeAreaBottom(true)`，主题切换按钮扩大到 44px 高并带朗读名；`复制代码`
+  改走 `antmobile.Toast` 宿主。补充 `gallery-mobile/main_test.go`：总览 / 页签 / 返回同步、
+  主题切换、代码展开复制收起、安全区 inset 等测试。
+- **状态矩阵补漏与纠偏**：补 ErrorBlock、Modal、SwipeAction；Radio 改用
+  `RadioGroupHorizontal` + 分组禁用；Badge 补 `Badge("")` / `BadgeOn`；NumberKeyboard
+  展示默认 4×3 与带确认列两种形态；CheckList 明确「多选 / 默认单选」；Form 状态补
+  placeholder 与 Help；标题补 heading 语义。
+- **可访问性**：Gallery 主内容区 `RoleMain`、页面 / 分组 / 卡片标题 `RoleHeading`；
+  控件侧 Checkbox / Radio / CheckList 行补 `RoleCheckBox` / `RoleRadio`、实时 checked、
+  focusable 与 Enter/Space；Switch 补 `RoleSwitch` + checked + 默认「已开启 / 已关闭」
+  朗读名；Selector 改为 list/listitem + selected；List 可点击行、Card 可点击、NavBar
+  返回区补 button 语义与 Enter/Space；NavBar / TabBar 根补 navigation，NavBar 标题补
+  heading。
+
+#### 12.8.2 控件行为与 API
+
+以下均先有失败用例（瞬时点击 / 旧布局测不出的真实按住、键盘、取消路径等）再修复；
+全部补了回归测试。
+
+- **Avatar**：`AvatarIcon(Icon(...))` / `AvatarImage(...)` 的内联参数在调用方求值时就已
+  挂到外层父节点，包装器只 `Style` 未重新挂载，出现「裸图标 + 空灰头像框」。改用
+  `ReparentTo` 移入框内；新增头像框内深浅像素断言。
+- **NavBar**：标题按 antd CSS `flex:auto` 显式设 `Basis(Auto)`，修复 FloatingPanel /
+  CascadePicker 等较长英文名在 390px 上被过早省略的问题；返回区改 ButtonBase。
+- **Input / SearchBar**：清除按钮（以及 SearchBar 取消按钮）加 `KeepFocus`，让按下 → 停留
+  50ms → 释放的真实触摸不再因输入框失焦触发 Dynamic 卸载按钮而丢点击；补 hold-click 测试。
+- **Form**：去掉 footer 级 `ObserveInput` 捕获（会把重置按钮 / 空白区点击也算提交，且漏掉
+  键盘 Enter）。新增 `FormFooterSubmit(func(submit func()))` 显式传递提交动作；旧
+  `FormFooter` 中无自身 OnClick 的 Button 在构建期自动继承提交回调，自带回调的按钮不触发；
+  键盘 Enter 走 Button OnClick。保留旧测试并新增显式 / 旧式隔离与键盘提交测试。
+- **CheckList**：对齐 antd `multiple:false` 默认单选（此前默认多选）；新增
+  `CheckListMultiple(bool)`，保留 `CheckListSingle` 兼容（`true` 等同默认，`false` 变多选）。
+  示例与状态矩阵显式传多选；补默认单选取消 / 多选叠加测试。
+- **Selector**：`SelectorMulti` 默认改为多选（与名字一致），`SelectorMultiple(false)` 可回退；
+  补选择列表 / selected 语义测试。
+- **CascaderView / CascadePicker**：`CascaderView` 页签头从 `root.Children` 外移到内，修复
+  「列表在上、页签在下」错位；`CascadePicker` 头部的取消 / 确定补 `open.Set(false)`
+  （此前只调回调不关弹层），遮罩关闭不再重复触发 onCancel；补头序与关闭回调测试。
+- **Picker / DatePicker**：滚轮改为草稿信号：滚动 / 点击仅改草稿，取消不改外部信号，确定才
+  写回 selected / value 并触发回调；DatePicker 同样提供取消回滚。补取消回滚 + 确认提交测试。
+- **CalendarPicker / CalendarPickerView**：`CalendarPicker` / `CalendarPickerRange` 弹层
+  用草稿信号渲染视图，确认时才写回并只触发一次 OnChoose / OnRange（修复点选当天 / 区间
+  第二击提前触发、关闭仍触发、确认再触发）；`CalendarPickerView` 的月份范围改为显式
+  `CalendarMinDate/MaxDate` 优先，未设边界才用当前月..+6 月并按选中值扩展；CalendarRange
+  中间日改实底主色 + 白字（仅 begin/end 圆角），与旧 Calendar CSS 一致。
+- **NumberKeyboard**：默认改为 antd 4×3 等宽网格（1–9、最后一行自定义键 / 0 / 退格，无
+  右侧列）；新增 `NumberKeyboardConfirmText(text)`，非空时渲染 25% 右侧列（退格 48 + 确认
+  144）且 0 占 2/3；退格支持按住 700ms 后每 150ms 连续删除，松手停止；补默认 / 确认布局
+  几何、长按与确认回调测试。
+- **FloatingPanel**：`FloatingPanelAnchors` 从「宿主高度比例」改为 **DIP 高度**（对齐
+  antd-mobile `anchors: number[]`，如 `{150, 320}`）；内部高度动画直接用 DIP，松手按
+  速度 × inertiaFactor 预测吸附最近档位；示例宿主改 360px 并更新说明；补 DIP 档位断言。
+- **SwipeAction**：点内容收起、点行外收起、点动作按钮统一走 `closeSwipe` 并触发
+  `SwipeActionOnClose`；新增 `SwipeActionCloseOnTouchOutside(bool)`（默认开，用
+  `OnPressOutside` 实现）；补关闭回调矩阵测试。
+- **CenterPopup**：关闭图标从占布局流的首行改为绝对定位右上 `right/top 8px`；外层不裁切
+  负责背景 + 动画 + 命中，内层负责圆角裁切内容，既不把内容下压 26px，又保留图标命中。
+- **Modal**：body 的 `MaxHeight(Percent(70))` 相对自动内容高度计算会把次按钮「取消」裁掉；
+  改为 `c.Size().Get().Height * 0.7`（70vh）；补取消按钮可见可点测试。
+- **Button**：非 default 的 outline 边框改用语义色（antd `--border-color: var(--color)`）；
+  outline / none 透明底按压态改为 8% 黑色覆盖层，修掉无按压反馈；补边框像素与按压态测试。
+- **TabBar**：带 Badge 的图标 wrapper 覆盖为 `AlignSelf(Center)`，修复徽标图标相对标题
+  左偏；无图标项居中仍保持 spec。
+- **新增导出（兼容新增，无签名破坏）**：`CheckListMultiple`、`FormFooterSubmit`、
+  `NumberKeyboardConfirmText`、`SwipeActionCloseOnTouchOutside`；`api-check` 报告均为
+  Compatible changes，无需重生成基线。
+
+#### 12.8.3 本轮门禁与遗留
+
+门禁：`gofmt -l ant-mobile gallery-mobile samples ant gallery internal tools` 为空；
+`go vet ./...`、`go run ./internal/check`、`mygo vet .` 通过；`golangci-lint run` 0 issues；
+`go test ./... -count=1` 全绿；`apidiff api/ant-mobile.txt ./ant-mobile` 仅报告上述 4 个
+Compatible changes；`go test ./ant-mobile -count=1`（含新增 a11y / 交互回归）通过，移动端
+亮暗静态截图基线无变化（8 例 × 2）。
+
+仍保留的边界（下一轮候选）：
+
+- 示例分类仍是 7 个简化分类（缺 antd-mobile 官网的「引导」「实验性」独立分类；部分组件
+  沿用历史分组，如 Segmented 在导航、Footer 在其他），未做 9 组 menu 级重排；
+- 网络图片示例（Image / ImageUploader / ImageViewer）依赖 dummyimage，在断网 /
+  无头静态渲染时显示占位底色；后续考虑本地 fixture 或内嵌图片源；
+- `TabsContentPadding` 仍是 header 后的 12px 占位（不是真正的内容面板 padding）；
+  `CapsuleTabs` / `JumboTabs` / `SideBar` 尚不支持逐项 disabled；`Stepper` / `PickerView` /
+  `Calendar` 的读屏细节仍可继续补；`Item` 级键盘导航（方向键）未完整覆盖；
+- WASM / iOS / Android 构建冒烟与真机 / 模拟器逐控件人工测试仍属 M5 待办；
+- 未重新运行桌面 Gallery 截图基线（本轮未改 `ant/` 与桌面示例，桌面测试全绿）。

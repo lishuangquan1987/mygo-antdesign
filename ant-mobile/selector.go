@@ -16,14 +16,21 @@ import (
 type CheckListOption func(*checkListConfig)
 
 type checkListConfig struct {
-	single   bool
+	multiple bool
 	disabled []bool
 	onChange func(index int)
 	header   string
 }
 
-// CheckListSingle 单选模式（选中即唯一）。
-func CheckListSingle(b bool) CheckListOption { return func(c *checkListConfig) { c.single = b } }
+// CheckListMultiple 多选模式（antd-mobile CheckList multiple；默认关闭＝
+// 单选，一次只保留一个选中项）。
+func CheckListMultiple(b bool) CheckListOption { return func(c *checkListConfig) { c.multiple = b } }
+
+// CheckListSingle 单选模式。antd-mobile v5.43 的 CheckList 默认就是单选
+// （multiple=false），新代码无需调用；保留此选项兼容 v2 早期 API：
+// CheckListSingle(true) 等同默认，CheckListSingle(false) 等同
+// CheckListMultiple(true)。
+func CheckListSingle(b bool) CheckListOption { return func(c *checkListConfig) { c.multiple = !b } }
 
 // CheckListDisabled 逐项禁用。
 func CheckListDisabled(disabled []bool) CheckListOption {
@@ -40,7 +47,9 @@ func CheckListHeader(text string) CheckListOption {
 	return func(c *checkListConfig) { c.header = text }
 }
 
-// CheckList 受控复选列表（选中集合由 ui.Set 绑定）：
+// CheckList 受控复选列表（选中集合由 ui.Set 绑定）。对齐 antd-mobile v5.43：
+// 默认单选（multiple=false，一次只保留一个选中项，再次点击已选项取消）；
+// 多选传 CheckListMultiple(true)：
 //
 //	sel := ui.NewSet[int]()
 //	antmobile.CheckList(sel, []string{"选项甲", "选项乙"})
@@ -89,6 +98,7 @@ func CheckList(sel *ui.Set[int], items []string, opts ...CheckListOption) ui.Ele
 					s.Position(s.Relative),
 					s.AlignSelf(s.Stretch),
 				)
+				row.Focusable().Role(ui.RoleCheckBox).Checked(func() bool { return sel.Has(idx) })
 				row.Children(func() {
 					content := ui.Row().Style(
 						s.Align(s.Center),
@@ -138,16 +148,14 @@ func CheckList(sel *ui.Set[int], items []string, opts ...CheckListOption) ui.Ele
 				})
 				row.Disabled(disabled).DimDisabled(false)
 				if !disabled {
-					row.OnClick(func() {
+					toggle := func() {
 						active := sel.Has(idx)
-						if cfg.single {
-							// 单选：只保留当前项（再点已选中的取消）。
-							if active && sel.Len() == 1 {
-								sel.Delete(idx)
-							} else {
-								for _, k := range sel.Keys() {
-									sel.Delete(k)
-								}
+						if !cfg.multiple {
+							// 单选（antd-mobile 默认）：只保留当前项，再点已选中的取消。
+							for _, k := range sel.Keys() {
+								sel.Delete(k)
+							}
+							if !active {
 								sel.Add(idx)
 							}
 						} else if active {
@@ -158,6 +166,14 @@ func CheckList(sel *ui.Set[int], items []string, opts ...CheckListOption) ui.Ele
 						if cfg.onChange != nil {
 							cfg.onChange(idx)
 						}
+					}
+					row.OnClick(toggle)
+					row.OnKey(func(k ui.KeyEvent) bool {
+						if k.Key != ui.KeyEnter && k.Key != ui.KeySpace {
+							return false
+						}
+						toggle()
+						return true
 					})
 				}
 			}
@@ -176,7 +192,8 @@ type selectorConfig struct {
 	disabled []bool
 }
 
-// SelectorMultiple 多选模式（配合 SelectorMulti 使用）。
+// SelectorMultiple 多选模式。SelectorMulti 默认已开启多选；仅在需要把
+// SelectorMulti 显式降为单选时传 SelectorMultiple(false)。
 func SelectorMultiple(b bool) SelectorOption { return func(c *selectorConfig) { c.multiple = b } }
 
 // SelectorColumns 列数（>0 时按等宽网格排列，列间距 8px；未设置时按
@@ -207,12 +224,14 @@ func Selector(selected *ui.Signal[int], items []string, opts ...SelectorOption) 
 	return selectorOf(selected, nil, items, opts)
 }
 
-// SelectorMulti 受控多选选择器（选中集合由 ui.Set 绑定；配合 SelectorMultiple(true)）。
+// SelectorMulti 受控多选选择器（选中集合由 ui.Set 绑定；默认多选，可叠加
+// SelectorMultiple(false) 改为单选）。
 func SelectorMulti(selected *ui.Set[int], items []string, opts ...SelectorOption) ui.Element {
 	if selected == nil {
 		panic("antmobile.Selector: selected must not be nil")
 	}
-	return selectorOf(nil, selected, items, opts)
+	all := append([]SelectorOption{SelectorMultiple(true)}, opts...)
+	return selectorOf(nil, selected, items, all)
 }
 
 func selectorOf(sig *ui.Signal[int], set *ui.Set[int], items []string, opts []SelectorOption) ui.Element {
@@ -278,6 +297,9 @@ func selectorOf(sig *ui.Signal[int], set *ui.Set[int], items []string, opts []Se
 		if grow {
 			item.Style(s.Grow(1), s.Shrink(1), s.Basis(0), s.MinWidth(0))
 		}
+		// 选择卡片的可访问语义：列表项 + 实时 selected（antd-mobile 选项卡片
+		// 读作可选项而非普通按钮）；ButtonBase 的键盘 Enter/Space 激活保留。
+		item.Role(ui.RoleListItem).AccessSelected(func() bool { return isActive(idx) })
 		item.Style(s.Dynamic(func() s.Attr {
 			if isActive(idx) {
 				return s.Background(tok.Wathet)
@@ -340,6 +362,7 @@ func selectorOf(sig *ui.Signal[int], set *ui.Set[int], items []string, opts []Se
 			s.LineHeight(1.4),
 			s.Gap(dip8),
 		)
+		root.Role(ui.RoleList)
 		root.Children(func() {
 			for start := 0; start < len(items); start += cfg.columns {
 				end := start + cfg.columns
@@ -373,6 +396,7 @@ func selectorOf(sig *ui.Signal[int], set *ui.Set[int], items []string, opts []Se
 			s.Wrap(true),
 			s.Align(s.Start),
 		)
+		root.Role(ui.RoleList)
 		root.Children(func() {
 			for idx := range items {
 				makeItem(idx, false)

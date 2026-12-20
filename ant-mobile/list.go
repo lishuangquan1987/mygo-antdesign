@@ -202,6 +202,19 @@ func listItem(item *ListItem, tok *MobileToken, withTopBorder bool) {
 	guard := item.Disabled
 	row.Disabled(guard).DimDisabled(false)
 	if item.OnClick != nil && !guard {
+		// 可点击行具备 button 语义与键盘激活；读屏名称取自行内标题 / 描述。
+		row.Focusable().Role(ui.RoleButton)
+		if item.Title != "" {
+			row.Label(item.Title)
+		}
 		row.OnClick(item.OnClick)
+		row.OnKey(func(k ui.KeyEvent) bool {
+			switch k.Key {
+			case ui.KeyEnter, ui.KeySpace:
+				item.OnClick()
+				return true
+			}
+			return false
+		})
 	}
 }

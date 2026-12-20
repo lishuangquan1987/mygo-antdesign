@@ -161,10 +161,10 @@ func Popup(open *ui.Signal[bool], content func(), opts ...PopupOption) ui.Elemen
 
 // buildCenterPopup 渲染 CenterPopup：overlay 顶层的白色圆角卡片直接居中
 // 挂载（min-width 280 / max-width 75vw / radius 8，scale 0.8→1 + opacity 0→1）。
-// body 带 Overflow(Clip)——圆角渲染的必要条件（裁掉子内容伸出圆角的部分），
-// 但 Clip 会把绝对定位子级排除出命中测试，关闭图标不能用 absolute 挂在
-// body 内：改为 body 首行的右对齐常规布局行，视觉与 antd-mobile 的
-// close-icon（卡片右上角内）一致。
+// 关闭图标按 v5.43 center-popup.css 绝对定位在卡片右上（right/top 8px），
+// 不占布局流、不把内容整体下压。MyGo 的 Overflow(Clip) 会把绝对定位子级
+// 排除出命中测试，因此做成双层：外层负责圆角背景 + 动画 + 定位关闭图标，
+// 内层只负责把内容裁进圆角——既不占位，关闭图标又可命中。
 func buildCenterPopup(cfg popupConfig, content func(), tok *MobileToken, open *ui.Signal[bool]) {
 	card := ui.Column().Style(
 		s.Position(s.Absolute), s.Left(0), s.Right(0), s.Top(0), s.Bottom(0),
@@ -172,47 +172,29 @@ func buildCenterPopup(cfg popupConfig, content func(), tok *MobileToken, open *u
 		s.Background(s.Transparent),
 	).PassThrough(true)
 	card.Children(func() {
-		body := ui.Column().Style(
+		surface := ui.Box().Style(
 			s.Background(tok.Background),
 			s.Radius(tok.RadiusM),
 			s.MinWidth(dip280),
 			s.MaxWidth(s.Percent(75)),
 			s.Shrink(0),
-			s.Overflow(s.Clip),
+			s.Position(s.Relative),
 			ui.Animate(&ui.Transition{Animation: centerSpring, Opacity: true, Pose: true}),
 			s.Enter(s.Opacity(0), s.Pose(s.Transform{Scale: 0.8})),
 			s.Exit(s.Opacity(0), s.Pose(s.Transform{Scale: 0.8})),
 		)
+		surface.Children(func() {
+			inner := ui.Column().Style(
+				s.Width(s.Fill),
+				s.Radius(tok.RadiusM),
+				s.Overflow(s.Clip),
+			)
+			inner.Children(content)
+		})
 		if cfg.showCloseIcon {
-			// 图标行：右对齐 26px 命中区（popup.css close-icon 26×26 含
-			// 4px padding），常规布局占位在卡片右上角内。
-			body.Children(func() {
-				iconRow := ui.Row().Style(
-					s.AlignSelf(s.End),
-					s.Height(dip26),
-					s.Shrink(0),
-				)
-				iconRow.Children(func() {
-					icon := ui.ButtonBase().Style(
-						s.Width(dip26), s.Height(dip26),
-						s.Padding(sp4),
-						s.Background(s.Transparent),
-						s.Align(s.Center), s.Justify(s.Center),
-					)
-					icon.Label(loc().Close)
-					icon.Children(func() {
-						Icon(IconCloseOutline, IconColor(tok.Weak), IconSizeDIP(18))
-					})
-					icon.OnClick(func() {
-						open.Set(false)
-						if cfg.onClose != nil {
-							cfg.onClose()
-						}
-					})
-				})
-			})
+			// 26×26 命中区（18px 图标 + 4px padding），悬浮右上角，不占高度。
+			popupCloseIcon(surface, tok, closeSpot{right: 8, top: 8}, open, cfg)
 		}
-		body.Children(content)
 	})
 }
 

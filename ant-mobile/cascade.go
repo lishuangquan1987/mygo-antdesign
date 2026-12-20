@@ -1,6 +1,7 @@
 package antmobile
 
 import (
+	"sort"
 	"time"
 
 	s "github.com/egoist/mygo/style"
@@ -266,15 +267,16 @@ func cascaderViewWith(st *cascadeState, cfg *cascadeConfig, height float32) ui.E
 		s.Background(tok.Background),
 	)
 
-	// 页签头：底部 1px 描边；页签项不换行。
-	header := ui.Row().Style(
-		s.Width(s.Fill),
-		s.BorderWidth(0, 0, 1, 0),
-		s.BorderColor(tok.Border),
-		s.Align(s.Center),
-		s.Overflow(s.Clip),
-	)
 	root.Children(func() {
+		// 页签头：底部 1px 描边；页签项不换行。必须在 root.Children 内创建，
+		// 否则 MyGo 会把 header 挂到 root 的父级、排到列表之后（页签头错位）。
+		header := ui.Row().Style(
+			s.Width(s.Fill),
+			s.BorderWidth(0, 0, 1, 0),
+			s.BorderColor(tok.Border),
+			s.Align(s.Center),
+			s.Overflow(s.Clip),
+		)
 		header.Children(func() {
 			ui.Dynamic(func() {
 				levels := st.levels()
@@ -447,7 +449,7 @@ func CascaderViewWith(selected *ui.Signal[int], data []CascaderOptionData, opts 
 
 // cascadePopup 弹层主体（Picker 形态：顶部 cancel / title / confirm 头部 +
 // 级联滚轮列，整块高 300）。
-func cascadePopup(data []CascaderOptionData, sigs []*ui.Signal[int], cfg cascadeConfig, tok *MobileToken) ui.Element {
+func cascadePopup(open *ui.Signal[bool], data []CascaderOptionData, sigs []*ui.Signal[int], cfg cascadeConfig, tok *MobileToken) ui.Element {
 	col := ui.Column().Style(
 		s.Width(s.Fill),
 		s.Height(dip300),
@@ -460,12 +462,18 @@ func cascadePopup(data []CascaderOptionData, sigs []*ui.Signal[int], cfg cascade
 			if cfg.onCancel != nil {
 				cfg.onCancel()
 			}
+			if open != nil {
+				open.Set(false)
+			}
 			if cfg.onClose != nil {
 				cfg.onClose()
 			}
 		}, func() {
 			if cfg.onSelect != nil {
 				cfg.onSelect(cascadePath(data, sigs))
+			}
+			if open != nil {
+				open.Set(false)
 			}
 			if cfg.onClose != nil {
 				cfg.onClose()
@@ -604,12 +612,9 @@ func CascadePicker(open *ui.Signal[bool], selected *ui.Signal[int], data []Casca
 	}
 	sigs := cascadeSignals(selected, data)
 	return Popup(open, func() {
-		cascadePopup(data, sigs, cfg, tok)
+		cascadePopup(open, data, sigs, cfg, tok)
 	}, PopupPositionOf(PopupBottom), popupTopRadius(8), PopupCloseOnMaskClick(true),
 		PopupOnClose(func() {
-			if cfg.onCancel != nil {
-				cfg.onCancel()
-			}
 			if cfg.onClose != nil {
 				cfg.onClose()
 			}
@@ -624,12 +629,14 @@ func CascadePicker(open *ui.Signal[bool], selected *ui.Signal[int], data []Casca
 type FloatingPanelOption func(*panelConfig)
 
 type panelConfig struct {
-	anchors       []float32 // detents（窗口高度比例）
+	anchors       []float32 // detents（裸 DIP 高度，从宿主底部算起；对齐 antd-mobile anchors:number[]）
 	onAnchor      func(index int)
 	inertiaFactor float32 // 松手惯性系数（antd-mobile 默认 50）
 }
 
-// FloatingPanelAnchors 锚点（窗口高度比例，如 0.3/0.6）。
+// FloatingPanelAnchors 锚点高度（裸 DIP，从宿主底边向上，如 150/320；对齐
+// antd-mobile 的 anchors: number[]，按升序排列，最后一个即面板最大高度）。
+// 与早期「宿主高度比例」语义不同：传 {0.3, 0.6} 会被当作 0.3px / 0.6px。
 func FloatingPanelAnchors(a []float32) FloatingPanelOption {
 	return func(c *panelConfig) { c.anchors = a }
 }
@@ -650,21 +657,22 @@ func FloatingPanelInertiaFactor(f float32) FloatingPanelOption {
 //
 //	anchor := ui.NewSignal(0)
 //	antmobile.FloatingPanel(anchor, func() { /* 内容 */ },
-//	    antmobile.FloatingPanelAnchors([]float32{0.3, 0.6}))
+//	    antmobile.FloatingPanelAnchors([]float32{150, 320}))
 func FloatingPanel(anchor *ui.Signal[int], content func(), opts ...FloatingPanelOption) ui.Element {
 	if anchor == nil {
 		panic("antmobile.FloatingPanel: anchor signal must not be nil")
 	}
-	cfg := panelConfig{anchors: []float32{0.3, 0.6}, inertiaFactor: 50}
+	cfg := panelConfig{anchors: []float32{120, 300}, inertiaFactor: 50}
 	for _, o := range opts {
 		if o != nil {
 			o(&cfg)
 		}
 	}
 	if len(cfg.anchors) == 0 {
-		cfg.anchors = []float32{0.3, 0.6}
+		cfg.anchors = []float32{120, 300}
 	}
-	anchors := cfg.anchors
+	anchors := append([]float32(nil), cfg.anchors...)
+	sort.Slice(anchors, func(i, j int) bool { return anchors[i] < anchors[j] })
 	pickAnchor := func(v float32) int {
 		best := 0
 		for i := range anchors {
@@ -674,11 +682,11 @@ func FloatingPanel(anchor *ui.Signal[int], content func(), opts ...FloatingPanel
 		}
 		return best
 	}
-	anchorPct := func(idx int) float32 {
+	anchorHeight := func(idx int) float32 {
 		if idx < 0 || idx >= len(anchors) {
 			idx = 0
 		}
-		return anchors[idx] * 100
+		return anchors[idx]
 	}
 	c := ui.Current()
 	tok := tokenOf(c)
@@ -686,17 +694,18 @@ func FloatingPanel(anchor *ui.Signal[int], content func(), opts ...FloatingPanel
 		tok = fallbackToken
 	}
 
-	// antd-mobile FloatingPanel：useSpring tension 300（默认 friction 26），
-	// 拖拽跟随手指、松手按速度×inertiaFactor 预测吸附最近档位。
+	// antd-mobile FloatingPanel：anchors 是像素高度；useSpring tension 300
+	// （默认 friction 26），拖拽跟随手指、松手按速度×inertiaFactor 预测吸附
+	// 最近档位。这里直接用 DIP 高度做动画，避免受宿主未知高度影响。
 	spring := ui.Animation{Spring: ui.SpringOptions{Mass: 1, Stiffness: 300, Damping: 26}}
-	pct := ui.NewAnimated(anchorPct(anchor.Peek()), spring)
+	curHeight := ui.NewAnimated(anchorHeight(anchor.Peek()), spring)
 	ui.Watch(anchor.Get, func(idx, _ int) {
-		pct.Set(anchorPct(idx))
+		curHeight.Set(anchorHeight(idx))
 	})
 
-	// 拖拽状态：面板高度按宿主高度的百分比表达（anchor 档位 + 拖拽增量）。
+	// 拖拽状态：高度按 DIP 表达（anchor 档位 + 拖拽增量）。
 	dragging := false
-	var startY, startT, basePct, curPct, velocity float32
+	var startY, startT, baseH, lastH, velocity float32
 	nowMS := func(ev ui.PointerEvent) float32 {
 		if ev.Time > 0 {
 			return float32(ev.Time)
@@ -715,52 +724,42 @@ func FloatingPanel(anchor *ui.Signal[int], content func(), opts ...FloatingPanel
 			dragging = true
 			startY = ev.Window.Y
 			startT = nowMS(ev)
-			basePct = anchorPct(anchor.Get())
-			curPct = pct.Peek()
+			baseH = anchorHeight(anchor.Get())
+			lastH = curHeight.Peek()
 			velocity = 0
-			pct.Jump(curPct)
+			curHeight.Jump(lastH)
 		case ui.PointerMove:
 			if !dragging {
 				return
 			}
-			h := hostSize.Get().Height
-			if h <= 0 {
-				return
-			}
 			t := nowMS(ev)
-			pctNow := basePct - (ev.Window.Y-startY)/h*100
-			// 限制在最小 / 最大档位之间；边界内使用轻微阻尼。
-			minPct, maxPct := anchors[0]*100, anchors[len(anchors)-1]*100
-			if maxPct < minPct {
-				minPct, maxPct = maxPct, minPct
+			hNow := baseH - (ev.Window.Y - startY)
+			// 限制在最小 / 最大档位之间；越界使用轻微阻尼（rubberband）。
+			minA, maxA := anchors[0], anchors[len(anchors)-1]
+			if hNow < minA {
+				hNow = minA - (minA-hNow)*0.2
 			}
-			if pctNow < minPct {
-				pctNow = minPct - (minPct-pctNow)*0.2
-			}
-			if pctNow > maxPct {
-				pctNow = maxPct + (pctNow-maxPct)*0.2
+			if hNow > maxA {
+				hNow = maxA + (hNow-maxA)*0.2
 			}
 			if dt := t - startT; dt > 0 {
-				v := (pctNow - curPct) / dt // 百分比/毫秒
-				curPct = pctNow
+				v := (hNow - lastH) / dt // DIP/毫秒
+				lastH = hNow
 				startT = t
 				velocity = velocity*0.5 + v*0.5
 			}
-			pct.Jump(pctNow)
+			curHeight.Jump(hNow)
 		case ui.PointerRelease, ui.PointerCancel:
 			if !dragging {
 				return
 			}
 			dragging = false
-			h := hostSize.Get().Height
-			target := pct.Peek()
+			target := curHeight.Peek()
 			if ev.Kind == ui.PointerRelease {
-				if h > 0 {
-					// 速度×惯性系数（antd inertiaFactor 默认 50）预测落点。
-					target += velocity * cfg.inertiaFactor
-				}
-				idx := pickAnchor(target / 100)
-				target = anchorPct(idx)
+				// 速度×惯性系数（antd inertiaFactor 默认 50）预测落点。
+				target += velocity * cfg.inertiaFactor
+				idx := pickAnchor(target)
+				target = anchorHeight(idx)
 				if anchor.Peek() != idx {
 					anchor.Set(idx)
 				}
@@ -768,10 +767,10 @@ func FloatingPanel(anchor *ui.Signal[int], content func(), opts ...FloatingPanel
 					cfg.onAnchor(idx)
 				}
 			} else {
-				idx := pickAnchor(target / 100)
-				target = anchorPct(idx)
+				idx := pickAnchor(target)
+				target = anchorHeight(idx)
 			}
-			pct.Set(target)
+			curHeight.Set(target)
 		}
 	}
 
@@ -785,16 +784,16 @@ func FloatingPanel(anchor *ui.Signal[int], content func(), opts ...FloatingPanel
 			s.Height(func() float32 {
 				h := hostSize.Get().Height
 				if h <= 0 {
-					return 0
+					return anchorHeight(anchor.Get())
 				}
-				v := pct.Get()
+				v := curHeight.Get()
 				if v < 0 {
 					v = 0
 				}
-				if v > 100 {
-					v = 100
+				if v > h {
+					v = h
 				}
-				return h * v / 100
+				return v
 			}),
 		)
 		panel.Children(func() {

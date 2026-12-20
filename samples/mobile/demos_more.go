@@ -2,6 +2,7 @@ package mobiledemo
 
 import (
 	_ "embed"
+	"fmt"
 	"time"
 
 	s "github.com/egoist/mygo/style"
@@ -16,8 +17,6 @@ import (
 
 // inputDemo 输入类示例分组。
 func inputDemo() sample.WidgetDemo {
-	text := ui.NewSignal("")
-	search := ui.NewSignal("")
 	return sample.WidgetDemo{
 		Name:     "M-Input",
 		Package:  "ant-mobile",
@@ -26,15 +25,10 @@ func inputDemo() sample.WidgetDemo {
 		Samples: []sample.Sample{
 			{
 				Title:       "输入框",
-				Description: "占位、清除按钮",
+				Description: "占位、有值状态下的清除按钮与多行文本域",
 				Code:        sample.Extract(demosMoreSrc, "inputBasic"),
-				View: func() {
-					ui.Column().Style(s.Gap(12)).Children(func() {
-						antmobile.Input(text, antmobile.InputPlaceholder("请输入内容"), antmobile.InputAllowClear(true))
-						antmobile.TextArea(ui.NewSignal(""), antmobile.TextAreaPlaceholder("多行描述"), antmobile.TextAreaRows(3), antmobile.TextAreaShowCount(true))
-					})
-				},
-				Page: "M-Input",
+				View:        InputBasicDemo,
+				Page:        "M-Input",
 			},
 			{
 				Title:       "输入框状态",
@@ -47,10 +41,8 @@ func inputDemo() sample.WidgetDemo {
 				Title:       "搜索栏",
 				Description: "灰底圆角输入域与取消按钮",
 				Code:        sample.Extract(demosMoreSrc, "searchBarDemo"),
-				View: func() {
-					antmobile.SearchBar(search, antmobile.SearchBarPlaceholder("搜索商品"), antmobile.SearchBarShowCancel(true))
-				},
-				Page: "M-SearchBar",
+				View:        SearchBarDemo,
+				Page:        "M-SearchBar",
 			},
 			{
 				Title:       "表单",
@@ -58,6 +50,20 @@ func inputDemo() sample.WidgetDemo {
 				Code:        sample.Extract(demosMoreSrc, "formDemo"),
 				View:        FormDemo,
 				Page:        "M-Form",
+			},
+			{
+				Title:       "表单提交",
+				Description: "垂直布局、显式 submit 按钮（含键盘 Enter）与结果反馈",
+				Code:        sample.Extract(demosMoreSrc, "formSubmitDemo"),
+				View:        FormSubmitDemo,
+				Page:        "M-Form",
+			},
+			{
+				Title:       "日期选择",
+				Description: "按钮唤起底部日期滚轮；取消不改值，确定才写回",
+				Code:        sample.Extract(demosSrc, "datePickerDemo"),
+				View:        DatePickerDemo,
+				Page:        "M-DatePicker",
 			},
 			{
 				Title:       "数字输入",
@@ -69,6 +75,26 @@ func inputDemo() sample.WidgetDemo {
 		},
 	}
 }
+
+// sample:inputBasic
+// InputBasicDemo 基础输入框与多行文本域。
+func InputBasicDemo() {
+	ui.Column().Style(s.Gap(12)).Children(func() {
+		// 初始有值，聚焦后才显示清除按钮（Input 的默认 onlyShowClearWhenFocus）。
+		antmobile.Input(ui.NewSignal("可清除内容"), antmobile.InputPlaceholder("请输入内容"), antmobile.InputAllowClear(true))
+		antmobile.TextArea(ui.NewSignal(""), antmobile.TextAreaPlaceholder("多行描述"), antmobile.TextAreaRows(3), antmobile.TextAreaShowCount(true))
+	})
+}
+
+// /sample
+
+// sample:searchBarDemo
+// SearchBarDemo 搜索栏：灰底圆角输入域与取消按钮。
+func SearchBarDemo() {
+	antmobile.SearchBar(ui.NewSignal(""), antmobile.SearchBarPlaceholder("搜索商品"), antmobile.SearchBarShowCancel(true))
+}
+
+// /sample
 
 // sample:inputStates
 // InputStates 禁用 / 只读 / 密码态。
@@ -83,11 +109,50 @@ func InputStates() {
 // /sample
 
 // sample:formDemo
-// FormDemo 必填与错误提示。
+// FormDemo 必填、帮助与错误提示。
 func FormDemo() {
 	antmobile.Form([]antmobile.FormItemConfig{
-		{Label: "姓名", Required: true, Child: func() { antmobile.Input(ui.NewSignal("")) }},
-		{Label: "手机号", Invalid: true, InvalidText: "手机号格式不正确", Child: func() { antmobile.Input(ui.NewSignal("")) }},
+		{Label: "姓名", Required: true, Help: "请输入真实姓名", Child: func() { antmobile.Input(ui.NewSignal(""), antmobile.InputPlaceholder("请输入姓名")) }},
+		{Label: "手机号", Invalid: true, InvalidText: "手机号格式不正确", Child: func() { antmobile.Input(ui.NewSignal("138"), antmobile.InputPlaceholder("请输入手机号")) }},
+	})
+}
+
+// /sample
+
+// sample:formSubmitDemo
+// FormSubmitDemo 垂直布局、显式提交按钮与结果反馈。
+func FormSubmitDemo() {
+	name := ui.NewSignal("")
+	result := ui.NewSignal("")
+	ui.Column().Style(s.Gap(12)).Children(func() {
+		antmobile.Form([]antmobile.FormItemConfig{
+			{Label: "姓名", Required: true, Help: "提交后显示结果", Child: func() {
+				antmobile.Input(name, antmobile.InputPlaceholder("请输入姓名"), antmobile.InputAllowClear(true))
+			}},
+		}, antmobile.FormVertical(true),
+			antmobile.FormFooterSubmit(func(submit func()) {
+				ui.Column().Style(s.Gap(10), s.AlignSelf(s.Stretch)).Children(func() {
+					antmobile.Button("重置", antmobile.ButtonFill(antmobile.FillOutline), antmobile.ButtonBlock(), antmobile.ButtonOnClick(func() {
+						name.Set("")
+						result.Set("已重置")
+					}))
+					antmobile.Button("提交", antmobile.ButtonColor(antmobile.ColorPrimary), antmobile.ButtonBlock(), antmobile.ButtonOnClick(submit))
+				})
+			}),
+			antmobile.FormOnSubmit(func() {
+				if name.Get() == "" {
+					result.Set("请先填写姓名")
+					return
+				}
+				result.Set("已提交：" + name.Get())
+			}),
+		)
+		ui.Text(func() string {
+			if result.Get() == "" {
+				return "尚未提交"
+			}
+			return result.Get()
+		}).Style(s.FontSize(13), s.TextColor(s.Palette.TextMuted))
 	})
 }
 
@@ -110,7 +175,6 @@ func NumberInputs() {
 
 // displayDemo 展示类示例分组。
 func displayDemo() sample.WidgetDemo {
-	active := ui.NewSignal(-1)
 	return sample.WidgetDemo{
 		Name:     "M-Display",
 		Package:  "ant-mobile",
@@ -119,7 +183,7 @@ func displayDemo() sample.WidgetDemo {
 		Samples: []sample.Sample{
 			{
 				Title:       "列表",
-				Description: "header / extra / 箭头 / 点击态",
+				Description: "header / extra / 箭头 / 可点击行与结果反馈",
 				Code:        sample.Extract(demosMoreSrc, "listDemo"),
 				View:        ListDemo,
 				Page:        "M-List",
@@ -135,13 +199,8 @@ func displayDemo() sample.WidgetDemo {
 				Title:       "折叠面板",
 				Description: "手风琴展开收起",
 				Code:        sample.Extract(demosMoreSrc, "collapseDemo"),
-				View: func() {
-					antmobile.Collapse(active, []antmobile.CollapseItem{
-						{Title: "第一项", Content: func() { ui.Text("内容一") }},
-						{Title: "第二项", Content: func() { ui.Text("内容二") }},
-					})
-				},
-				Page: "M-Collapse",
+				View:        CollapseDemo,
+				Page:        "M-Collapse",
 			},
 			{
 				Title:       "骨架屏与空态",
@@ -159,7 +218,7 @@ func displayDemo() sample.WidgetDemo {
 			},
 			{
 				Title:       "卡片",
-				Description: "标题 / 副标题 / extra / 页脚与点击态",
+				Description: "标题 / 副标题 / extra / 页脚与点击结果反馈",
 				Code:        sample.Extract(demosMoreSrc, "cardDemo"),
 				View:        CardDemo,
 				Page:        "M-Card",
@@ -185,11 +244,15 @@ func displayDemo() sample.WidgetDemo {
 // sample:listDemo
 // ListDemo 列表行形态。
 func ListDemo() {
-	antmobile.List([]antmobile.ListItem{
-		{Title: "订单详情", Extra: "查看", Arrow: true},
-		{Title: "收货地址", Extra: "修改", Arrow: true},
-		{Title: "客服中心"},
-	}, antmobile.ListHeader("我的"))
+	clicked := ui.NewSignal("尚未点击")
+	ui.Column().Style(s.Gap(8)).Children(func() {
+		antmobile.List([]antmobile.ListItem{
+			{Title: "订单详情", Extra: "查看", Arrow: true, OnClick: func() { clicked.Set("点击了：订单详情") }},
+			{Title: "收货地址", Extra: "修改", Arrow: true, OnClick: func() { clicked.Set("点击了：收货地址") }},
+			{Title: "客服中心", Disabled: true},
+		}, antmobile.ListHeader("我的"))
+		ui.Text(func() string { return clicked.Get() }).Style(s.FontSize(13), s.TextColor(s.Palette.TextMuted))
+	})
 }
 
 // /sample
@@ -242,14 +305,18 @@ func NoticeSteps() {
 // sample:cardDemo
 // CardDemo 卡片完整形态。
 func CardDemo() {
+	clicked := ui.NewSignal("尚未点击")
 	antmobile.Card(func() {
-		ui.Text("卡片正文内容，演示内边距与文字色。")
+		ui.Column().Style(s.Gap(6)).Children(func() {
+			ui.Text("卡片正文内容，演示内边距与文字色。")
+			ui.Text(func() string { return clicked.Get() }).Style(s.FontSize(12), s.TextColor(s.Palette.TextMuted))
+		})
 	},
 		antmobile.CardTitle("订单卡片"),
 		antmobile.CardSubtitle("副标题说明"),
 		antmobile.CardExtra("查看"),
 		antmobile.CardFooter("更新时间 12:00"),
-		antmobile.CardOnClick(func() {}),
+		antmobile.CardOnClick(func() { clicked.Set("点击了卡片") }),
 	)
 }
 
@@ -286,8 +353,6 @@ func ScrollImage() {
 
 // navDemo 导航类示例分组。
 func navDemo() sample.WidgetDemo {
-	tab := ui.NewSignal(0)
-	side := ui.NewSignal(0)
 	return sample.WidgetDemo{
 		Name:     "M-Nav",
 		Package:  "ant-mobile",
@@ -310,7 +375,7 @@ func navDemo() sample.WidgetDemo {
 			},
 			{
 				Title:       "分段选择",
-				Description: "Segmented 与 CapsuleTabs",
+				Description: "Segmented 与 CapsuleTabs（各自独立信号）",
 				Code:        sample.Extract(demosMoreSrc, "segmentedDemo"),
 				View:        SegmentedDemo,
 				Page:        "M-Segmented",
@@ -319,13 +384,8 @@ func navDemo() sample.WidgetDemo {
 				Title:       "侧栏与页签行",
 				Description: "SideBar 与 Tabs",
 				Code:        sample.Extract(demosMoreSrc, "sideTabsDemo"),
-				View: func() {
-					ui.Row().Style(s.Gap(12), s.Align(s.Start)).Children(func() {
-						antmobile.SideBar(side, []string{"推荐", "热销", "新品"})
-						antmobile.Tabs(tab, []string{"全部", "待付款", "已完成"})
-					})
-				},
-				Page: "M-SideBar",
+				View:        SideTabsDemo,
+				Page:        "M-SideBar",
 			},
 		},
 	}
@@ -334,7 +394,10 @@ func navDemo() sample.WidgetDemo {
 // sample:navBarDemo
 // NavBarDemo 导航栏。
 func NavBarDemo() {
-	antmobile.NavBar("订单详情", antmobile.NavBarBack(true), antmobile.NavBarBackText("返回"))
+	antmobile.NavBar("订单详情", antmobile.NavBarBack(true), antmobile.NavBarBackText("返回"),
+		antmobile.NavBarRight(func() {
+			antmobile.Icon(antmobile.IconSearchOutline, antmobile.IconSizeDIP(22))
+		}))
 }
 
 // /sample
@@ -356,9 +419,10 @@ func TabBarDemo() {
 // SegmentedDemo 分段控制器与胶囊页签。
 func SegmentedDemo() {
 	cur := ui.NewSignal(0)
+	tab := ui.NewSignal(0)
 	ui.Column().Style(s.Gap(12)).Children(func() {
 		antmobile.Segmented(cur, []string{"日", "周", "月"}, antmobile.SegmentedBlock(true))
-		antmobile.CapsuleTabs(cur, []string{"甲", "乙", "丙"})
+		antmobile.CapsuleTabs(tab, []string{"甲", "乙", "丙"})
 	})
 }
 
@@ -379,7 +443,6 @@ func SideTabsDemo() {
 
 // selectDemo 选择类示例分组。
 func selectDemo() sample.WidgetDemo {
-	cur := ui.NewSignal(0)
 	return sample.WidgetDemo{
 		Name:     "M-Select",
 		Package:  "ant-mobile",
@@ -395,16 +458,10 @@ func selectDemo() sample.WidgetDemo {
 			},
 			{
 				Title:       "复选列表与卡片选择",
-				Description: "CheckList 多选与 Selector 单选",
+				Description: "CheckList 多选（CheckListMultiple）与 Selector 单选",
 				Code:        sample.Extract(demosMoreSrc, "checkSelector"),
-				View: func() {
-					ui.Column().Style(s.Gap(16)).Children(func() {
-						// 默认选中一项，展示行尾主色对勾（antd-mobile 官网 demo 同）。
-						antmobile.CheckList(ui.NewSet(0), []string{"选项甲", "选项乙", "选项丙"})
-						antmobile.Selector(cur, []string{"卡片甲", "卡片乙"})
-					})
-				},
-				Page: "M-CheckList",
+				View:        CheckSelector,
+				Page:        "M-CheckList",
 			},
 			{
 				Title:       "滚轮选择",
@@ -457,7 +514,8 @@ func SwitchCheck() {
 func CheckSelector() {
 	cur := ui.NewSignal(0)
 	ui.Column().Style(s.Gap(16)).Children(func() {
-		antmobile.CheckList(ui.NewSet(0), []string{"选项甲", "选项乙", "选项丙"})
+		// 默认选中一项，展示行尾主色对勾；CheckList 默认单选，多选需显式开启。
+		antmobile.CheckList(ui.NewSet(0), []string{"选项甲", "选项乙", "选项丙"}, antmobile.CheckListMultiple(true))
 		antmobile.Selector(cur, []string{"卡片甲", "卡片乙"})
 	})
 }
@@ -493,17 +551,33 @@ func cascadeData() []antmobile.CascaderOptionData {
 // sample:cascadeDemo
 // CascadeDemo 多列 Picker 与级联弹层。
 func CascadeDemo() {
+	pickerOpen := ui.NewSignal(false)
 	multi := ui.NewSignal(0)
+	pickerText := ui.NewSignal("未选择")
 	open := ui.NewSignal(false)
 	top := ui.NewSignal(0)
-	antmobile.Button("打开级联弹层", antmobile.ButtonOnClick(func() { open.Set(true) }))
-	antmobile.CascadePicker(open, top, cascadeData(), antmobile.CascadeTitle("选择地区"))
+	cascaderTop := ui.NewSignal(0)
 	ui.Column().Style(s.Gap(12)).Children(func() {
-		antmobile.Picker(multi, nil, antmobile.PickerColumns([]antmobile.PickerColumn{
-			{Options: []string{"周一", "周二"}},
-			{Options: []string{"上午", "下午"}},
-		}))
-		antmobile.CascaderView(top, cascadeData())
+		ui.Row().Style(s.Gap(8), s.Wrap(true)).Children(func() {
+			antmobile.Button("多列 Picker", antmobile.ButtonColor(antmobile.ColorPrimary), antmobile.ButtonOnClick(func() { pickerOpen.Set(true) }))
+			antmobile.Button("级联选择弹层", antmobile.ButtonOnClick(func() { open.Set(true) }))
+		})
+		ui.Text(func() string { return "Picker 已选：" + pickerText.Get() }).Style(s.FontSize(13), s.TextColor(s.Palette.TextMuted))
+		antmobile.Popup(pickerOpen, func() {
+			antmobile.Picker(multi, nil, antmobile.PickerColumns([]antmobile.PickerColumn{
+				{Options: []string{"周一", "周二"}},
+				{Options: []string{"上午", "下午"}},
+			}), antmobile.PickerTitle("选择时段"),
+				antmobile.PickerOnSelect(func(values []int) {
+					days := []string{"周一", "周二"}
+					halves := []string{"上午", "下午"}
+					pickerText.Set(fmt.Sprintf("%s %s", days[values[0]], halves[values[1]]))
+				}),
+				antmobile.PickerOnClose(func() { pickerOpen.Set(false) }),
+			)
+		}, antmobile.PopupPositionOf(antmobile.PopupBottom))
+		antmobile.CascadePicker(open, top, cascadeData(), antmobile.CascadeTitle("选择地区"))
+		antmobile.CascaderView(cascaderTop, cascadeData())
 	})
 }
 
@@ -556,7 +630,7 @@ func miscDemo() sample.WidgetDemo {
 			},
 			{
 				Title:       "浮动面板",
-				Description: "锚点档位切换",
+				Description: "上下拖拽把手，按惯性吸附到 150 / 320 DIP 锚点",
 				Code:        sample.Extract(demosMoreSrc, "floatingPanelDemo"),
 				View:        FloatingPanelDemo,
 				Page:        "M-FloatingPanel",
@@ -605,15 +679,19 @@ func FooterDemo() {
 // FloatingPanelDemo 可拖拽浮动面板（宿主需明确高度）。
 func FloatingPanelDemo() {
 	anchor := ui.NewSignal(0)
-	// 面板宿主需要明确高度（FloatingPanel 绝对定位在宿主底部，
-	// 高度档位按宿主百分比换算；无高度则只剩把手）。
+	// 面板宿主需要明确高度（FloatingPanel 绝对定位在宿主底部；anchors 是
+	// 从宿主底部向上的 DIP 高度，对齐 antd-mobile anchors:number[]）。
 	host := ui.Box().Style(
-		s.Height(220), s.AlignSelf(s.Stretch),
+		s.Height(360), s.AlignSelf(s.Stretch),
 		s.Background(s.Palette.Background),
 	)
 	host.Children(func() {
-		antmobile.FloatingPanel(anchor, func() { ui.Text("面板内容") },
-			antmobile.FloatingPanelAnchors([]float32{0.3, 0.6}))
+		antmobile.FloatingPanel(anchor, func() {
+			ui.Column().Style(s.Gap(8), s.Padding(12)).Children(func() {
+				ui.Text("面板内容").Style(s.FontWeight(600), s.FontSize(15), s.TextColor(s.Palette.Text))
+				ui.Text("上下拖拽把手，按惯性吸附到 150 / 320 DIP 档位。").Style(s.FontSize(12), s.TextColor(s.Palette.TextMuted))
+			})
+		}, antmobile.FloatingPanelAnchors([]float32{150, 320}))
 	})
 }
 

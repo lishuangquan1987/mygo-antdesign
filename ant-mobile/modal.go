@@ -92,7 +92,16 @@ func Modal(open *ui.Signal[bool], title string, opts ...ModalOption) ui.Element 
 		body := ui.Column().Style(
 			s.AlignSelf(s.Stretch),
 			s.PaddingTop(dip20),
-			s.MaxHeight(s.Percent(70)),
+			// modal.css: max-height 70vh（相对窗口，而不是相对自适应内容高度；
+			// Percent(70) 在 CenterPopup 的 auto 高度里会把正文/按钮裁掉约 30%，
+			// 恰好裁没次按钮「取消」）。
+			s.MaxHeight(func() float32 {
+				h := c.Size().Get().Height
+				if h <= 0 {
+					return 600
+				}
+				return h * 0.7
+			}),
 			s.Overflow(s.Clip),
 		)
 		body.Children(func() {

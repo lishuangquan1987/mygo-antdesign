@@ -150,8 +150,15 @@ func (g *MobileGallery) root() {
 				antmobile.NavBarBack(g.page.Get() != "home"),
 				antmobile.NavBarBackText("返回"),
 				antmobile.NavBarOnBack(g.back),
+				antmobile.NavBarSafeAreaTop(true),
 				antmobile.NavBarRight(func() {
-					tbtn := ui.ButtonBase().Style(s.Padding(4, 8), s.Radius(6))
+					// 主题切换是导航栏里唯一的高频操作：撑到 44px 高、12px 横向
+					// 内边距，保证触控目标足够大；文字随当前主题显示下一步动作。
+					tbtn := ui.ButtonBase().Style(
+						s.Height(44), s.Padding(0, 12), s.Radius(6),
+						s.Align(s.Center), s.Justify(s.Center),
+					)
+					tbtn.Label("切换深浅主题")
 					tbtn.Children(func() {
 						ui.Text(func() string {
 							if g.dark.Get() {
@@ -166,7 +173,7 @@ func (g *MobileGallery) root() {
 		})
 
 		// 中间内容区：示例内容在滚动区内展示。
-		content := ui.Column().Style(s.Width(s.Fill), s.Height(s.Fill), s.Grow(1))
+		content := ui.Column().Style(s.Width(s.Fill), s.Height(s.Fill), s.Grow(1)).Role(ui.RoleMain)
 		content.Children(func() {
 			ui.ScrollView().Style(s.Width(s.Fill), s.Height(s.Fill), s.Grow(1)).Children(func() {
 				ui.Dynamic(func() {
@@ -176,7 +183,11 @@ func (g *MobileGallery) root() {
 		})
 
 		// 底部页签。
-		antmobile.TabBar(g.tab, tabItems(), antmobile.TabBarOnChange(g.selectTab))
+		// SafeAreaBottom 在刘海屏 / 手势条设备上垫出系统 inset；桌面预览为 0。
+		antmobile.TabBar(g.tab, tabItems(),
+			antmobile.TabBarOnChange(g.selectTab),
+			antmobile.TabBarSafeAreaBottom(true),
+		)
 	})
 }
 
@@ -197,16 +208,66 @@ func (g *MobileGallery) selectTab(i int) {
 	}
 }
 
+// tabForCategory 分类对应的底部页签名下标：展示 / 录入 / 反馈有直达页签，
+// 通用、布局、导航、其他从「总览」进入，页签保持高亮总览。
+func tabForCategory(cat sample.Category) int {
+	switch cat {
+	case sample.CatDisplay:
+		return 2
+	case sample.CatInput:
+		return 3
+	case sample.CatFeedback:
+		return 4
+	default:
+		return 0
+	}
+}
+
+// tabForPage 页面键对应的底部页签名下标（与 back 的层级保持一致）。
+func tabForPage(page string) int {
+	if comp, ok := strings.CutPrefix(page, "comp:"); ok {
+		if cat, found := compCategory(comp); found {
+			return tabForCategory(cat)
+		}
+		return 0
+	}
+	if cat, ok := strings.CutPrefix(page, "cat:"); ok {
+		return tabForCategory(sample.Category(cat))
+	}
+	if page == "states" {
+		return 1
+	}
+	return 0
+}
+
+// openPage 切换页面并同步底部页签高亮：从总览点进某个分类 / 控件时，
+// 页签不会停留在「总览」而与当前层级不一致。
+func (g *MobileGallery) openPage(page string) {
+	g.tab.Set(tabForPage(page))
+	g.page.Set(page)
+}
+
+// openCategory 进入分类页并同步页签；返回总览时由 back 复位到「总览」页签。
+func (g *MobileGallery) openCategory(cat sample.Category) {
+	g.openPage("cat:" + string(cat))
+}
+
+// openComponent 进入控件详情页并同步其分类对应的页签。
+func (g *MobileGallery) openComponent(page string) {
+	g.openPage("comp:" + page)
+}
+
 // back 返回上一级：控件页 → 其分类页 → 总览；分类 / 状态页 → 总览。
+// 返回时同步底部页签，避免页面已经回到总览而页签仍停在状态 / 分类。
 func (g *MobileGallery) back() {
 	p := g.page.Get()
 	if comp, ok := strings.CutPrefix(p, "comp:"); ok {
 		if cat, found := compCategory(comp); found {
-			g.page.Set("cat:" + string(cat))
+			g.openCategory(cat)
 			return
 		}
 	}
-	g.page.Set("home")
+	g.openPage("home")
 }
 
 // pageTitle 当前页标题。
@@ -331,19 +392,26 @@ func rowCountText(n int) string {
 func (g *MobileGallery) homePage() {
 	page := ui.Column().Style(s.Padding(16), s.Gap(12), s.AlignSelf(s.Stretch), s.Width(s.Fill))
 	page.Children(func() {
-		ui.Text("ant-mobile 控件示例").Style(s.FontWeight(700), s.FontSize(20), s.TextColor(s.Palette.Text))
+		ui.Text("ant-mobile 控件示例").Style(s.FontWeight(700), s.FontSize(20), s.TextColor(s.Palette.Text)).Role(ui.RoleHeading)
 		ui.Text("Ant Design Mobile v5.43 规范 · 按分类浏览").Style(s.FontSize(12), s.TextColor(s.Palette.TextMuted))
 
 		// 状态矩阵入口（全部状态平铺，与分类浏览互补）。
 		states := ui.ButtonBase().Style(
 			s.Background(s.Palette.Background), s.Radius(12), s.Padding(14, 12),
 			s.Gap(4), s.AlignSelf(s.Stretch), s.Width(s.Fill),
+			// ButtonBase 自带水平居中；入口卡片与下方分类卡片同为左对齐，
+			// 显式覆盖为从行首开始排布。
+			s.Align(s.Start), s.Justify(s.Start),
 		)
 		states.Children(func() {
-			ui.Text("状态矩阵").Style(s.FontWeight(600), s.FontSize(15), s.TextColor(s.Palette.Text))
-			ui.Text("每个控件的所有交互状态并排展示").Style(s.FontSize(12), s.TextColor(s.Palette.TextMuted))
+			// ButtonBase 默认横向排布；这里需要标题在上、说明在下（与下方分类
+			// 卡片一致），不能把两段文字直接并排放进按钮行。
+			ui.Column().Style(s.Gap(4), s.Align(s.Start), s.AlignSelf(s.Stretch)).Children(func() {
+				ui.Text("状态矩阵").Style(s.FontWeight(600), s.FontSize(15), s.TextColor(s.Palette.Text)).Role(ui.RoleHeading)
+				ui.Text("每个控件的所有交互状态并排展示").Style(s.FontSize(12), s.TextColor(s.Palette.TextMuted))
+			})
 		})
-		states.OnClick(func() { g.page.Set("states") })
+		states.OnClick(func() { g.openPage("states") })
 
 		for _, cat := range catOrder {
 			comps := catComponents(cat)
@@ -355,7 +423,7 @@ func (g *MobileGallery) homePage() {
 				s.Padding(12), s.AlignSelf(s.Stretch), s.Width(s.Fill),
 			)
 			section.Children(func() {
-				ui.Text(string(cat)).Style(s.FontWeight(700), s.FontSize(15), s.TextColor(s.Palette.Text))
+				ui.Text(string(cat)).Style(s.FontWeight(700), s.FontSize(15), s.TextColor(s.Palette.Text)).Role(ui.RoleHeading)
 				for i, e := range comps {
 					row := ui.ButtonBase().Style(
 						s.Padding(10, 4), s.Radius(8),
@@ -370,7 +438,7 @@ func (g *MobileGallery) homePage() {
 							ui.Text(rowCountText(len(e.samples))).Style(s.FontSize(12), s.TextColor(s.Palette.TextMuted))
 						})
 					})
-					row.OnClick(func() { g.page.Set("comp:" + e.page) })
+					row.OnClick(func() { g.openComponent(e.page) })
 				}
 			})
 		}
@@ -385,12 +453,16 @@ func (g *MobileGallery) categoryPage(cat sample.Category) {
 			card := ui.ButtonBase().Style(
 				s.Background(s.Palette.Background), s.Radius(12), s.Padding(14, 12),
 				s.Gap(4), s.AlignSelf(s.Stretch), s.Width(s.Fill),
+				// 与总览分组行一致左对齐；ButtonBase 默认居中会把名称 / 数量连成一行。
+				s.Align(s.Start), s.Justify(s.Start),
 			)
 			card.Children(func() {
-				ui.Text(compDisplayName(e.page)).Style(s.FontWeight(600), s.FontSize(15), s.TextColor(s.Palette.Text))
-				ui.Text(rowCountText(len(e.samples))).Style(s.FontSize(12), s.TextColor(s.Palette.TextMuted))
+				ui.Column().Style(s.Gap(4), s.Align(s.Start), s.AlignSelf(s.Stretch)).Children(func() {
+					ui.Text(compDisplayName(e.page)).Style(s.FontWeight(600), s.FontSize(15), s.TextColor(s.Palette.Text)).Role(ui.RoleHeading)
+					ui.Text(rowCountText(len(e.samples))).Style(s.FontSize(12), s.TextColor(s.Palette.TextMuted))
+				})
 			})
-			card.OnClick(func() { g.page.Set("comp:" + e.page) })
+			card.OnClick(func() { g.openComponent(e.page) })
 		}
 	})
 }
@@ -437,7 +509,7 @@ func (g *MobileGallery) demoCard(index int, key string, smp *sample.Sample) {
 		// 标题 + 说明。
 		head := ui.Column().Style(s.Width(s.Fill), s.Padding(12, 12, 0, 12), s.Gap(4))
 		head.Children(func() {
-			ui.Textf("%02d. %s", index, smp.Title).Style(s.FontWeight(600), s.FontSize(15), s.TextColor(s.Palette.Text))
+			ui.Textf("%02d. %s", index, smp.Title).Style(s.FontWeight(600), s.FontSize(15), s.TextColor(s.Palette.Text)).Role(ui.RoleHeading)
 			if smp.Description != "" {
 				ui.Text(smp.Description).Style(s.FontSize(12), s.TextColor(s.Palette.TextMuted))
 			}
@@ -466,7 +538,9 @@ func (g *MobileGallery) demoCard(index int, key string, smp *sample.Sample) {
 			copyBtn.OnClick(func() {
 				c := ui.Current()
 				c.WriteClipboard(smp.Code)
-				c.Toast("代码已复制")
+				// 用移动端库自己的 Toast 宿主，与 Gallery 的 antmobile.Apply
+				// 主题（黑底胶囊 / 位置）保持一致。
+				antmobile.Toast("代码已复制")
 			})
 			ui.Show(func() bool { return g.expanded.Has(key) }, func() {
 				fold := ui.ButtonBase().Style(s.Padding(4, 8), s.Radius(6))

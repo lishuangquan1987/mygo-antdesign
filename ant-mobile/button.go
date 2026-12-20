@@ -73,6 +73,11 @@ func Button(label string, opts ...ButtonOption) ui.Element {
 	applyButton(cfg, opts)
 
 	c := ui.Current()
+	// 旧式 FormFooter + FormOnSubmit：footer 作用域内未自带 OnClick 的按钮
+	// 自动成为提交按钮（键盘激活也走同一 OnClick）；自带回调的按钮不受影响。
+	if cfg.onClk == nil {
+		cfg.onClk = activeFormSubmit(c)
+	}
 	t := themeOf(c)
 	tok := tokenOf(c)
 
@@ -116,9 +121,20 @@ func Button(label string, opts ...ButtonOption) ui.Element {
 	case cfg.color != ColorDefault:
 		// outline / none：透明底 + 语义色文字。
 		textCol, bg = accent, s.Transparent
+		if cfg.fill == FillOutline {
+			// button.css：非 default 按钮 --border-color: var(--color)，
+			// 彩色描边按钮的边框与文字同色，不是默认 Border 灰。
+			border = accent
+		}
 		if cfg.fill == FillNone {
 			borderW = 0
 		}
+	}
+	pressedBg := darken(bg, 0.08)
+	if bg == s.Transparent {
+		// 透明底（outline / none）叠黑 8% 覆盖层，按压态才可见；darken 对
+		// alpha=0 的透明色仍是透明。
+		pressedBg = overlayBlack(0.08)
 	}
 
 	// 按压态：MyGo 的 Pressed 状态下叠加黑 8%（亮色）——用 Pressed 属性表达
@@ -135,7 +151,7 @@ func Button(label string, opts ...ButtonOption) ui.Element {
 		s.FontSize(font),
 		s.BorderWidth(borderW),
 		s.BorderColor(border),
-		s.Pressed(s.Background(darken(bg, 0.08))),
+		s.Pressed(s.Background(pressedBg)),
 		// button.css: transition: opacity ease 0.15s。
 		ui.Animate(&ui.Transition{Animation: ui.Animation{Duration: 150 * time.Millisecond, Ease: easeCSS}, Opacity: true}),
 	}

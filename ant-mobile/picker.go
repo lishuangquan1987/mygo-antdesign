@@ -169,18 +169,34 @@ func Picker(selected *ui.Signal[int], options []string, opts ...PickerOption) ui
 	if len(cols) == 0 {
 		cols = [][]string{options}
 	}
-	sigs := make([]*ui.Signal[int], len(cols))
-	sigs[0] = selected
+	// 草稿 / 已确认值分离（对齐 antd-mobile Picker 的 innerValue）：
+	// 滚轮只改草稿，取消不改 selected；确定时才把草稿写回 selected。
+	drafts := make([]*ui.Signal[int], len(cols))
+	drafts[0] = ui.NewSignal(selected.Peek())
 	for i := 1; i < len(cols); i++ {
-		sigs[i] = ui.NewSignal(0)
+		drafts[i] = ui.NewSignal(0)
 	}
+	committed := make([]int, len(cols))
+	committed[0] = selected.Peek()
 	picked := func() []int {
-		out := make([]int, len(sigs))
-		for i := range sigs {
-			out[i] = sigs[i].Get()
+		out := make([]int, len(drafts))
+		for i := range drafts {
+			out[i] = drafts[i].Peek()
 		}
 		return out
 	}
+	resetDrafts := func() {
+		drafts[0].Set(selected.Peek())
+		for i := 1; i < len(drafts); i++ {
+			drafts[i].Set(committed[i])
+		}
+	}
+	// 外部改 selected 时同步第一列草稿（取消后或下次打开也回到已确认值）。
+	ui.Watch(selected.Get, func(v, _ int) {
+		if v >= 0 && v < len(cols[0]) && drafts[0].Peek() != v {
+			drafts[0].Set(v)
+		}
+	})
 	root := ui.Column().Style(
 		s.Width(s.Fill),
 		s.Height(dip300),
@@ -190,18 +206,24 @@ func Picker(selected *ui.Signal[int], options []string, opts ...PickerOption) ui
 	)
 	root.Children(func() {
 		pickerHeader(cfg.title, loc().Cancel, loc().ConfirmPicker, func() {
+			resetDrafts()
 			if cfg.onClose != nil {
 				cfg.onClose()
 			}
 		}, func() {
+			values := picked()
+			if values[0] != selected.Peek() {
+				selected.Set(values[0])
+			}
+			copy(committed, values)
 			if cfg.onSelect != nil {
-				cfg.onSelect(picked())
+				cfg.onSelect(values)
 			}
 			if cfg.onClose != nil {
 				cfg.onClose()
 			}
 		}, tok)
-		pickerWheelsRow(sigs, cols)
+		pickerWheelsRow(drafts, cols)
 	})
 	return root
 }
@@ -414,6 +436,26 @@ func DatePicker(value *ui.Signal[time.Time], opts ...DatePickerOption) ui.Elemen
 	if tok == nil {
 		tok = fallbackToken
 	}
+	// 草稿信号：滚轮只改 draft，取消回滚到外部 value，确定时才提交；
+	// 对齐 antd-mobile DatePicker 的 pickerValue 语义（此前滚动即写 selected
+	// 导致取消也回不去）。
+	initial := value.Peek()
+	if initial.IsZero() {
+		initial = time.Now()
+	}
+	draft := ui.NewSignal(initial)
+	ui.Watch(value.Get, func(v, _ time.Time) {
+		if !v.IsZero() && !draft.Peek().Equal(v) {
+			draft.Set(v)
+		}
+	})
+	resetDraft := func() {
+		cur := value.Peek()
+		if cur.IsZero() {
+			cur = initial
+		}
+		draft.Set(cur)
+	}
 	root := ui.Column().Style(
 		s.Width(s.Fill),
 		s.Height(dip300),
@@ -423,10 +465,15 @@ func DatePicker(value *ui.Signal[time.Time], opts ...DatePickerOption) ui.Elemen
 	)
 	root.Children(func() {
 		pickerHeader(cfg.title, loc().Cancel, loc().ConfirmPicker, func() {
+			resetDraft()
 			if cfg.onClose != nil {
 				cfg.onClose()
 			}
 		}, func() {
+			chosen := draft.Peek()
+			if !chosen.Equal(value.Peek()) {
+				value.Set(chosen)
+			}
 			if cfg.onSelect != nil {
 				cfg.onSelect()
 			}
@@ -434,7 +481,7 @@ func DatePicker(value *ui.Signal[time.Time], opts ...DatePickerOption) ui.Elemen
 				cfg.onClose()
 			}
 		}, tok)
-		datePickerWheels(value, true)
+		datePickerWheels(draft, true)
 	})
 	return root
 }

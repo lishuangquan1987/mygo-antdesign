@@ -12,7 +12,6 @@ import (
 
 	antmobile "github.com/lishuangquan1987/mygo-antdesign/v2/ant-mobile"
 	sample "github.com/lishuangquan1987/mygo-antdesign/v2/samples"
-	mobiledemo "github.com/lishuangquan1987/mygo-antdesign/v2/samples/mobile"
 )
 
 // TestRenderPages 逐页渲染 gallery-mobile 的总览 / 状态矩阵 / 分类页 /
@@ -27,9 +26,7 @@ func TestRenderPages(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	for _, d := range mobiledemo.MobileDemos() {
-		sample.Register(d)
-	}
+	ensureMobileSamples()
 
 	type page struct {
 		name string

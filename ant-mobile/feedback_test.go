@@ -137,3 +137,29 @@ func TestDialogImperative(t *testing.T) {
 		t.Error("确认回调应触发")
 	}
 }
+
+// Modal 正文 + 主按钮 + 次按钮都要完整可见可点：body 的 max-height 必须
+// 相对窗口 70vh，不能相对自适应内容高度把「取消」裁掉。
+func TestModalCancelVisibleAndClickable(t *testing.T) {
+	open := ui.NewSignal(true)
+	cancelled, confirmed := false, false
+	view := func() {
+		Modal(open, "选择操作", ModalContent("正文说明"),
+			ModalCancelText("取消"),
+			ModalOnCancel(func() { cancelled = true }),
+			ModalOnConfirm(func() { confirmed = true }))
+	}
+	tt := ui.NewTester(view, 390, 844)
+	tt.Frame()
+	// 次按钮需真正在窗口内且可命中，不能只是文本存在。
+	r, ok := tt.Find("取消")
+	if !ok || r.H <= 0 || r.W <= 0 {
+		t.Fatalf("Modal 次按钮「取消」应可见: ok=%v rect=%+v", ok, r)
+	}
+	if err := tt.Click("取消"); err != nil {
+		t.Fatalf("Modal 次按钮应可点击（不被 Clip 裁掉）: %v", err)
+	}
+	if !cancelled || confirmed || open.Get() {
+		t.Errorf("取消后 cancelled=%v confirmed=%v open=%v, want true/false/false", cancelled, confirmed, open.Get())
+	}
+}

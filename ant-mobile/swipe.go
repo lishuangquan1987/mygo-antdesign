@@ -222,9 +222,10 @@ type SwipeActionAction struct {
 type SwipeActionOption func(*swipeActionConfig)
 
 type swipeActionConfig struct {
-	right   []SwipeActionAction
-	left    []SwipeActionAction
-	onClose func()
+	right               []SwipeActionAction
+	left                []SwipeActionAction
+	onClose             func()
+	closeOnTouchOutside bool
 }
 
 // SwipeActionRight 左侧滑露出的按钮组（antd-mobile rightActions 语义）。
@@ -242,13 +243,19 @@ func SwipeActionOnClose(fn func()) SwipeActionOption {
 	return func(c *swipeActionConfig) { c.onClose = fn }
 }
 
+// SwipeActionCloseOnTouchOutside 展开后点击行外区域是否自动收起（默认开，
+// 对齐 antd-mobile closeOnTouchOutside 默认 true）；收起时触发 OnClose。
+func SwipeActionCloseOnTouchOutside(b bool) SwipeActionOption {
+	return func(c *swipeActionConfig) { c.closeOnTouchOutside = b }
+}
+
 // SwipeAction 滑动操作行（复用 mobile.SwipeRow：手指横滑露出按钮、松手
 // 回弹吸附；点击内容区收起）：
 //
 //	antmobile.SwipeAction(func() { antmobile.List([]antmobile.ListItem{{Title: "左滑我"}}) },
 //	    antmobile.SwipeActionRight(antmobile.SwipeActionAction{Text: "删除", OnTap: func() {}}))
 func SwipeAction(content func(), opts ...SwipeActionOption) ui.Element {
-	cfg := swipeActionConfig{}
+	cfg := swipeActionConfig{closeOnTouchOutside: true}
 	for _, o := range opts {
 		if o != nil {
 			o(&cfg)
@@ -268,6 +275,15 @@ func SwipeAction(content func(), opts ...SwipeActionOption) ui.Element {
 	var leftRow, rightRow ui.Element
 	var dragging bool
 	var startWinX, startX float32
+	// closeSwipe 统一收起路径：动作按钮 / 点击内容 / 点击行外都触发 OnClose
+	// （antd-mobile 的 close() 内统一调用 props.onClose）。
+	closeSwipe := func() {
+		anim.Set(0)
+		settled.Set(false)
+		if cfg.onClose != nil {
+			cfg.onClose()
+		}
+	}
 
 	rowWidth := func(el ui.Element) float32 {
 		b := el.Bounds()
@@ -387,11 +403,7 @@ func SwipeAction(content func(), opts ...SwipeActionOption) ui.Element {
 						})
 						if a.OnTap != nil || cfg.onClose != nil {
 							btn.OnClick(func() {
-								anim.Set(0)
-								settled.Set(false)
-								if cfg.onClose != nil {
-									cfg.onClose()
-								}
+								closeSwipe()
 								if a.OnTap != nil {
 									a.OnTap()
 								}
@@ -422,13 +434,19 @@ func SwipeAction(content func(), opts ...SwipeActionOption) ui.Element {
 						s.Background(s.Transparent),
 					).Role(ui.RoleButton)
 					blocker.OnClick(func() {
-						anim.Set(0)
-						settled.Set(false)
+						closeSwipe()
 					})
 				})
 			})
 		})
 	})
+	if cfg.closeOnTouchOutside {
+		root.OnPressOutside(func() {
+			if settled.Peek() {
+				closeSwipe()
+			}
+		})
+	}
 	return root
 }
 

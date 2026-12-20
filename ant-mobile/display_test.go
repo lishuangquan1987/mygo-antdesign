@@ -69,3 +69,37 @@ func TestAvatar(t *testing.T) {
 	}
 	ui.NewTester(view, 200, 200).Frame()
 }
+
+// AvatarIcon 内联传入的图标必须真正落在头像框内：ui.Element 在调用方求值
+// 参数时就已挂到外层容器，若只 Style 不重新挂载，会出现「裸图标 + 空灰块」。
+// 通过截图像素断言灰色头像框内部存在深色图标像素，防止该回归。
+func TestAvatarIconInsideFrame(t *testing.T) {
+	view := func() {
+		AvatarIcon(Icon(IconUserOutline), AvatarAriaLabel("图标头像"))
+	}
+	tt := ui.NewTester(view, 100, 100)
+	tt.Frame()
+	r, ok := tt.Find("图标头像")
+	if !ok {
+		t.Fatal("AvatarIcon 应按无障碍名可定位")
+	}
+	img := tt.Image()
+	if img == nil {
+		t.Fatal("无渲染帧")
+	}
+	dark := 0
+	for y := int(r.Y + 5); y < int(r.Y+r.H-5); y++ {
+		for x := int(r.X + 5); x < int(r.X+r.W-5); x++ {
+			if x < 0 || y < 0 || x >= img.Bounds().Dx() || y >= img.Bounds().Dy() {
+				continue
+			}
+			px := img.RGBAAt(x, y)
+			if px.R < 120 && px.G < 120 && px.B < 120 {
+				dark++
+			}
+		}
+	}
+	if dark < 20 {
+		t.Errorf("头像框内部深色图标像素 = %d（应 >= 20）；图标可能被渲染在头像框外", dark)
+	}
+}

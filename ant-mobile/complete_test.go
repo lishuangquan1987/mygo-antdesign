@@ -433,6 +433,7 @@ func TestNumberKeyboardColumn(t *testing.T) {
 	deleted, confirmed := false, false
 	view := func() {
 		NumberKeyboard(
+			NumberKeyboardConfirmText(loc().KeyboardConfirm),
 			NumberKeyboardOnKey(func(k string) { keys = append(keys, k) }),
 			NumberKeyboardOnDelete(func() { deleted = true }),
 			NumberKeyboardOnConfirm(func() { confirmed = true }),
@@ -555,12 +556,12 @@ func TestFloatingPanelDrag(t *testing.T) {
 	view := func() {
 		FloatingPanel(anchor, func() {
 			ui.Text("面板内容")
-		}, FloatingPanelAnchors([]float32{0.3, 0.6}),
+		}, FloatingPanelAnchors([]float32{150, 300}),
 			FloatingPanelOnAnchor(func(i int) { onAnchor = i }))
 	}
 	tt := ui.NewTester(view, 390, 500)
 	tt.Frame()
-	// 面板占 30% 高（150），内容在底部，把手在面板顶部。
+	// anchors 是 DIP 高度：初始 150px，内容在底部，把手在面板顶部。
 	r, ok := tt.Find("面板内容")
 	if !ok {
 		t.Fatal("面板内容应可定位")
@@ -571,7 +572,7 @@ func TestFloatingPanelDrag(t *testing.T) {
 	tt.FingerUp(ui.Point{X: 195, Y: handleY - 140})
 	tt.Frame()
 	if anchor.Get() != 1 || onAnchor != 1 {
-		t.Errorf("上拖应吸附到 0.6 档: anchor=%d onAnchor=%d, want 1/1", anchor.Get(), onAnchor)
+		t.Errorf("上拖应吸附到 300px 档: anchor=%d onAnchor=%d, want 1/1", anchor.Get(), onAnchor)
 	}
 	if err := tt.Click("面板内容"); err != nil {
 		t.Errorf("拖拽展开后内容仍应可定位: %v", err)
@@ -879,5 +880,75 @@ func TestInfiniteScrollHasMoreSignal(t *testing.T) {
 	tt.Frame()
 	if loads != 2 {
 		t.Errorf("恢复更多后应重新触发加载: loads=%d", loads)
+	}
+}
+
+// CalendarPicker 使用草稿信号：点选日期但关闭（不确认）不改外部信号、不触发
+// OnChoose；确认时才一次写回并回调一次（修复点选即回调、确认再回调）。
+func TestCalendarPickerStagesUntilConfirm(t *testing.T) {
+	open := ui.NewSignal(true)
+	day := ui.NewSignal(time.Date(2026, 12, 10, 0, 0, 0, 0, time.Local))
+	chosen := 0
+	var got time.Time
+	view := func() {
+		CalendarPicker(open, day, CalendarOnChoose(func(d time.Time) {
+			chosen++
+			got = d
+		}))
+	}
+	tt := ui.NewTester(view, 390, 520)
+	tt.Frame()
+	if err := tt.Click("17"); err != nil {
+		t.Fatalf("点击草稿日期 17 失败: %v", err)
+	}
+	if day.Get().Day() != 10 || chosen != 0 {
+		t.Fatalf("未确认前外部 day=%d chosen=%d, want 10/0", day.Get().Day(), chosen)
+	}
+	if err := tt.Click(loc().Close); err != nil {
+		t.Fatalf("点击关闭失败: %v", err)
+	}
+	tt.Advance(600 * time.Millisecond) // 等退出弹簧动画结束，遮罩完全离场
+	tt.Frame()
+	if open.Get() {
+		t.Fatal("点击关闭后弹层应关闭")
+	}
+	if day.Get().Day() != 10 || chosen != 0 {
+		t.Errorf("关闭后外部 day=%d chosen=%d, want 10/0", day.Get().Day(), chosen)
+	}
+	// 重新打开：草稿回到外部值 10，再点 17 并确认 → 写回 17 且只回调一次。
+	open.Set(true)
+	tt.Advance(600 * time.Millisecond) // 等弹出弹簧动画到位
+	tt.Frame()
+	tt.Frame()
+	if err := tt.Click("17"); err != nil {
+		t.Fatalf("重新打开后点击 17 失败: %v", err)
+	}
+	if err := tt.Click(loc().CalendarConfirm); err != nil {
+		t.Fatalf("点击确认失败: %v", err)
+	}
+	tt.Frame()
+	if day.Get().Day() != 17 || chosen != 1 || got.Day() != 17 {
+		t.Errorf("确认后 day=%d chosen=%d got=%v, want 17/1/17日", day.Get().Day(), chosen, got)
+	}
+}
+
+// CalendarPickerView 显式 min/max 决定月份范围（此前忽略边界、固定当前月
+// 起的 7 个月，导致历史范围看不到、远期上限也被截断）。
+func TestCalendarPickerViewMonthBounds(t *testing.T) {
+	day := ui.NewSignal(time.Date(2025, 3, 15, 0, 0, 0, 0, time.Local))
+	view := func() {
+		CalendarPickerView(day,
+			CalendarMinDate(time.Date(2025, 1, 1, 0, 0, 0, 0, time.Local)),
+			CalendarMaxDate(time.Date(2025, 6, 30, 0, 0, 0, 0, time.Local)))
+	}
+	tt := ui.NewTester(view, 390, 2400)
+	tt.Frame()
+	for _, want := range []string{"2025年1月", "2025年6月"} {
+		if _, ok := tt.Find(want); !ok {
+			t.Errorf("显式边界内月份 %q 应渲染", want)
+		}
+	}
+	if _, ok := tt.Find("2026年12月"); ok {
+		t.Error("显式 max 之外的月份 2026年12月 不应渲染")
 	}
 }

@@ -101,6 +101,9 @@ func AvatarImage(img ui.Element, opts ...AvatarOption) ui.Element {
 	)
 	el.Children(func() {
 		img.Style(s.Width(size), s.Height(size))
+		// img 在调用方求值参数时已挂到外层容器（ui.Element 是即时挂载的
+		// 节点），这里把它移入头像框，避免出现「图片在外 + 空头像框」。
+		img.ReparentTo(el)
 	})
 	finishAvatar(el, &cfg)
 	return el
@@ -137,6 +140,9 @@ func AvatarIcon(icon ui.Element, opts ...AvatarOption) ui.Element {
 	)
 	el.Children(func() {
 		icon.Style(s.Align(s.Center))
+		// 同 AvatarImage：调用方内联传入的图标先在当前父节点挂载，需要
+		// 移入灰底头像框；否则会出现裸图标与空灰块并排。
+		icon.ReparentTo(el)
 	})
 	finishAvatar(el, &cfg)
 	return el

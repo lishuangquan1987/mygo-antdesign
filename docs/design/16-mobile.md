@@ -1093,7 +1093,7 @@ Compatible changes；`go test ./ant-mobile -count=1`（含新增 a11y / 交互�
   沿用历史分组，如 Segmented 在导航、Footer 在其他），未做 9 组 menu 级重排
   （已在 §12.9 完成：9 组 + 按控件归位）；
 - 网络图片示例（Image / ImageUploader / ImageViewer）依赖 dummyimage，在断网 /
-  无头静态渲染时显示占位底色；后续考虑本地 fixture 或内嵌图片源；
+  无头静态渲染时显示占位底色（已在 §12.12 用内联 SVG 解决）；
 - `TabsContentPadding` 仍是 header 后的 12px 占位（不是真正的内容面板 padding）；
   `CapsuleTabs` / `JumboTabs` / `SideBar` 尚不支持逐项 disabled；`Stepper` / `PickerView` /
   `Calendar` 的读屏细节仍可继续补；`Item` 级键盘导航（方向键）未完整覆盖；
@@ -1193,8 +1193,8 @@ component 仍全部有直接调用示例（`TestInventoryComponentsDirectlyCalle
 - `GALLERY_MOBILE_SHOTS` 输出 **87 张** 390×844 页面截图：1 总览 + 1 状态矩阵 +
   8 个非空分类页 + 77 个控件页；新增 17 页与总览 / 分类页已目检，无溢出或遮挡。
 - 遗留（下一轮）：
-  - 图片类示例（Image / ImageUploader / ImageViewer / FloatingBubble 示例的远程图）仍依赖
-    dummyimage，断网 / 无头渲染显示占位底色；M-ImageViewer 的远程图亦同，后续做离线图片源；
+  - 图片类示例（Image / ImageUploader / ImageViewer）当时仍依赖 dummyimage，断网 / 无头
+    渲染显示占位底色（已在 §12.12 改用内联 SVG 解决；FloatingBubble 示例本身无远程图）；
   - `TabsContentPadding` 仍是占位而非真实内容面板、`CapsuleTabs` / `JumboTabs` / `SideBar`
     尚无逐项 disabled（均已在 §12.10 补齐）；`Stepper` / `PickerView` / `Calendar` /
     `IndexBar` 的读屏细节仍可补方向键与边界 disabled 语义；
@@ -1345,8 +1345,60 @@ IndexBar 只有指针手势；PickerView 滚轮虽有 slider 角色与 Up/Down�
   `WheelMonth` / `WheelDay` 字段（旧代码用带字段名或零值构造不受影响）。
 - 门禁：`gofmt`、`go vet ./...`、`go run ./internal/check`、`mygo vet .` 通过；
   `golangci-lint run` 0 issues；`go test ./... -count=1` 全绿；`apidiff` 仅报告兼容新增。
-- 遗留（下一轮）：离线 / 内嵌图片 fixture（Image / ImageUploader / ImageViewer 示例断网仍
-  为占位底色）；WASM / iOS / Android 构建冒烟与真机 / 模拟器逐控件人工测试；
-  Cascader / CascadePickerView 的列级朗读名（当前滚轮可读当前值，但列名按各层数据而非
-  「省 / 市 / 区」显式命名，后续可给 CascaderOptionData/CascadeOption 增加列标签）；其余
-  细节（如 PickerView 的 loading 态、Stepper 的长按连续步进）按需再评估。
+- 遗留（下一轮）：离线图片已由 §12.12 的内联 SVG 解决；WASM 构建通过（见 §12.12），
+  iOS / Android 真机与模拟器逐控件人工测试仍需对应工具链；Cascader / CascadePickerView 的
+  列级朗读名（当前滚轮可读当前值，但列名按各层数据而非「省 / 市 / 区」显式命名，后续可给
+  CascaderOptionData / CascadeOption 增加列标签）；其余细节（如 PickerView 的 loading 态、
+  Stepper 的长按连续步进）按需再评估。
+
+### 12.12 离线内联 SVG 图片与 WASM 构建冒烟（2026-12-20 续 4）
+
+§12.8–§12.11 一直登记的「断网 / 无头截图下 Image / ImageUploader / ImageViewer 显示占位
+底色」本轮解决：不新增控件 / 不引入外部资源管线，让 `Image` 的 `src` 额外接受**内联 SVG
+标记**，并让 ImageUploader 缩略图复用同一路径。
+
+#### 12.12.1 Image / ImageUploader 行为
+
+- `antmobile.Image(src, opts...)`：若 `strings.TrimSpace(src)` 以 `<svg` 开头，则用
+  `ui.ParseSVG` + `ui.Image(svg).Fit(fit)` 本地同步解析渲染（无网络、无异步占位）；
+  `ImageWidthDIP` / `ImageHeightDIP` / `ImageRadiusDIP` / `ImageFit` / `ImageOnClick` /
+  `ImageAriaLabel` 照常生效；`ImagePlaceholder` 对本地图忽略。解析失败或普通 URL 仍走
+  netimage 原路径，HTTP 缓存 / 淡入 / 占位行为不变。
+- 这属于 `Image` 字符串源格式的向后兼容扩展（普通 URL 行为不变），**没有新增导出 API**。
+- `uploader.go` 缩略图从 `netimage.Image(item.URL)` 改为
+  `Image(item.URL, ImageFit(ImageFitCover))`：`ImageUploadItem.URL` 现在既可传远端 URL，
+  也可传内联 SVG 标记；移除 uploader.go 对 netimage 的直接依赖。上传中遮罩、失败红描边、
+  移除角标与数量限制保持不变（既有 `TestImageUploader*` / 示例移除测试通过）。
+
+#### 12.12.2 示例离线化（samples/mobile 不再含 dummyimage）
+
+- `M-Image`「滚动遮罩与图片」：图片换为蓝色山景 / 太阳内联 SVG，仍展示圆角与 Cover；
+- `M-ImageViewer`：3 张 390×520 内联 SVG 插画（蓝 / 绿 / 橙），打开、横滑、页码关闭、
+  轻点关闭测试全部保持；离线打开查看器也能看到插画而非灰块；
+- `M-ImageUploader` 两段示例：初始封面、选图桩追加的 4 色图、上传中 / 失败格全部改为
+  内联 SVG 预览（上传中深色遮罩内仍可见插画，失败格红色描边 + 红底插画）。
+- `samples/mobile/*.go` 中 `dummyimage` 引用清零；真实项目可继续在 `src` / `URL` 填
+  `https://...`，离线示例 / 本地插画填 `<svg ...>` 即可。
+- 新增 `TestImageInlineSVGOffline`（读屏名可定位、120×60 尺寸、中心像素为 #1677ff）；
+  重渲染 87 张截图复核 Image / ImageUploader 已显示彩色插画，无布局变化。
+
+#### 12.12.3 构建冒烟
+
+- **WASM**：`GOOS=js GOARCH=wasm go build -o <temp>/gallery-mobile.wasm ./gallery-mobile`
+  成功（约 32.4 MB，未执行浏览器运行；仅编译链接冒烟）。
+- **Android**：在无 Android NDK / 未启用 cgo 的 Windows 环境下
+  `GOOS=android GOARCH=arm64 CGO_ENABLED=0 go build ./gallery-mobile` 失败于上游
+  `purego/dl`（`undefined: cgo.Dlopen/Dlsym/Dlclose`）与 mygo `internal/mobile/native.go`
+  （`undefined: onUIThread / hostLog`），属于 Android 原生工具链 / cgo 前置条件缺失，并非
+  本仓库代码回归；需在安装 Android NDK 并按其构建指引后重试。
+- **iOS**：Windows 无法构建 / 运行，仍留给 macOS + Xcode 环境；真机 / 模拟器逐控件人工
+  测试继续作为 M5 待办。
+
+#### 12.12.4 门禁与遗留
+
+- `gofmt`、`go vet ./...`、`go run ./internal/check`、`mygo vet .` 通过；
+  `golangci-lint run` 0 issues；`go test ./... -count=1` 全绿；`apidiff` 仍仅报告既有
+  Compatible additions（本轮无新导出）。
+- 遗留：Cascader / CascadePickerView 的列级显式朗读名（可给 `CascaderOptionData` /
+  `CascadeOption` 加列标签）；PickerView 的 loading 态；Stepper 长按连续步进；Android / iOS
+  真机与模拟器逐控件人工测试（需对应工具链 / 设备）；桌面截图基线未受影响。

@@ -103,3 +103,35 @@ func TestAvatarIconInsideFrame(t *testing.T) {
 		t.Errorf("头像框内部深色图标像素 = %d（应 >= 20）；图标可能被渲染在头像框外", dark)
 	}
 }
+
+// Image 接受内联 SVG（<svg ...>）时本地直接解析渲染，无需网络；尺寸 / 圆角
+// 选项与 aria label 仍生效。样例色 #1677ff 的中心像素应呈蓝色。
+func TestImageInlineSVGOffline(t *testing.T) {
+	const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="80" height="40" viewBox="0 0 80 40"><rect width="80" height="40" fill="#1677ff"/></svg>`
+	view := func() {
+		ui.Column().Style(s.Padding(10)).Children(func() {
+			Image(svg,
+				ImageWidthDIP(120), ImageHeightDIP(60), ImageRadiusDIP(8),
+				ImageAriaLabel("本地插画"),
+			)
+		})
+	}
+	tt := ui.NewTester(view, 160, 100)
+	tt.Frame()
+	tt.Frame()
+	r, ok := tt.Find("本地插画")
+	if !ok {
+		t.Fatal("内联 SVG Image 应按无障碍名可定位")
+	}
+	if r.W != 120 || r.H != 60 {
+		t.Errorf("内联 SVG Image 尺寸 = %.1fx%.1f，want 120x60", r.W, r.H)
+	}
+	img := tt.Image()
+	if img == nil {
+		t.Fatal("无渲染帧")
+	}
+	px := img.RGBAAt(int(r.X+r.W/2), int(r.Y+r.H/2))
+	if px.B < 200 || px.R > 90 || px.G < 70 || px.G > 170 {
+		t.Fatalf("内联 SVG 中心像素 = %+v，期望 #1677ff 蓝色", px)
+	}
+}

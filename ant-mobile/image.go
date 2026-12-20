@@ -1,6 +1,8 @@
 package antmobile
 
 import (
+	"strings"
+
 	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 	"github.com/egoist/mygo/ui/netimage"
@@ -62,7 +64,10 @@ func ImageOnClick(fn func()) ImageOption { return func(c *imageConfig) { c.onCli
 // ImageAriaLabel 无障碍朗读名。
 func ImageAriaLabel(label string) ImageOption { return func(c *imageConfig) { c.label = label } }
 
-// Image 显示一张图片（加载中占位、加载后淡入；默认 fit=fill 拉伸填满）：
+// Image 显示一张图片（加载中占位、加载后淡入；默认 fit=fill 拉伸填满）。
+// src 可以是 http(s) URL（经 netimage 缓存 / 异步加载），也可以是**内联 SVG
+// 标记**（以 `<svg` 开头）——本地直接解析渲染、无需网络，适合内嵌插画 / 离线
+// 示例 / 作为 ImageUploader 的本地预览源；此时 ImagePlaceholder 被忽略。
 //
 //	antmobile.Image("https://example.com/a.png",
 //	    antmobile.ImageWidthDIP(120), antmobile.ImageHeightDIP(80),
@@ -95,10 +100,23 @@ func Image(src string, opts ...ImageOption) ui.Element {
 			placeholder = th.Surface
 		}
 	}
-	el := netimage.Image(src, netimage.Options{
-		Placeholder: placeholder,
-		Fit:         fit,
-	})
+	var el ui.Element
+	local := false
+	if trimmed := strings.TrimSpace(src); strings.HasPrefix(trimmed, "<svg") {
+		// 本地内联 SVG：同步解析，离线可用（失败时回退 URL 加载路径）。
+		if svg, err := ui.ParseSVG([]byte(trimmed)); err == nil {
+			img := ui.Image(svg)
+			img.Fit(fit)
+			el = img.Element
+			local = true
+		}
+	}
+	if !local {
+		el = netimage.Image(src, netimage.Options{
+			Placeholder: placeholder,
+			Fit:         fit,
+		})
+	}
 	attrs := []s.Attr{}
 	if cfg.widthDIP > 0 {
 		attrs = append(attrs, s.Width(cfg.widthDIP))

@@ -880,8 +880,12 @@ func VirtualInputDemo() {
 // sample:imageUploaderDemo
 // ImageUploaderDemo 图片上传格：选图桩追加图片、角标移除、张数上限。
 func ImageUploaderDemo() {
+	// 内联 SVG 预览图（ImageUploader 缩略图走 Image，本地解析、离线可用）。
+	picture := func(bg string) string {
+		return `<svg xmlns="http://www.w3.org/2000/svg" width="240" height="240" viewBox="0 0 240 240"><rect width="240" height="240" fill="#` + bg + `"/><circle cx="172" cy="72" r="42" fill="#ffffff" fill-opacity="0.28"/><path d="M0 205 L74 142 L132 185 L178 148 L240 200 L240 240 L0 240 Z" fill="#ffffff" fill-opacity="0.32"/></svg>`
+	}
 	items := ui.NewSignalFunc([]antmobile.ImageUploadItem{
-		{ID: "cover", URL: "https://dummyimage.com/240x240/1677ff/ffffff"},
+		{ID: "cover", URL: picture("1677ff")},
 	}, nil)
 	palette := []string{"52c41a", "faad14", "ff4d4f", "722ed1"}
 	n := 0
@@ -890,7 +894,7 @@ func ImageUploaderDemo() {
 			antmobile.ImageUploaderMaxCount(4),
 			antmobile.ImageUploaderColumns(3),
 			antmobile.ImageUploaderSource(func(pick func(url string)) {
-				url := "https://dummyimage.com/240x240/" + palette[n%len(palette)] + "/ffffff?img=" + strconv.Itoa(n)
+				url := picture(palette[n%len(palette)])
 				n++
 				pick(url)
 			}),
@@ -916,9 +920,12 @@ func ImageUploaderDemo() {
 // sample:imageUploaderStates
 // ImageUploaderStates 上传中遮罩与失败描边（由应用信号驱动）。
 func ImageUploaderStates() {
+	picture := func(bg string) string {
+		return `<svg xmlns="http://www.w3.org/2000/svg" width="240" height="240" viewBox="0 0 240 240"><rect width="240" height="240" fill="#` + bg + `"/><circle cx="172" cy="72" r="42" fill="#ffffff" fill-opacity="0.28"/><path d="M0 205 L74 142 L132 185 L178 148 L240 200 L240 240 L0 240 Z" fill="#ffffff" fill-opacity="0.32"/></svg>`
+	}
 	items := ui.NewSignalFunc([]antmobile.ImageUploadItem{
-		{ID: "uploading", URL: "https://dummyimage.com/240x240/1677ff/ffffff", Uploading: true},
-		{ID: "failed", URL: "https://dummyimage.com/240x240/ff4d4f/ffffff", Failed: true},
+		{ID: "uploading", URL: picture("1677ff"), Uploading: true},
+		{ID: "failed", URL: picture("ff4d4f"), Failed: true},
 	}, nil)
 	ui.Column().Style(s.Gap(8), s.AlignSelf(s.Stretch)).Children(func() {
 		antmobile.ImageUploader(items,

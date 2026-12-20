@@ -209,7 +209,7 @@ func displayDemo() sample.WidgetDemo {
 			},
 			{
 				Title:       "滚动遮罩与图片",
-				Description: "ScrollMask 边缘渐变与 Image 圆角填充",
+				Description: "ScrollMask 边缘渐变与 Image 内联 SVG（离线可用）",
 				Code:        sample.Extract(demosMoreSrc, "scrollImage"),
 				View:        ScrollImage,
 				Page:        "M-Image",
@@ -315,7 +315,8 @@ func ScrollImage() {
 		antmobile.ScrollMask(func() {
 			antmobile.List([]antmobile.ListItem{{Title: "可滚动内容一"}, {Title: "可滚动内容二"}})
 		}, antmobile.ScrollMaskBottom(true))
-		antmobile.Image("https://dummyimage.com/240x120/1677ff/ffffff",
+		// 内联 SVG：Image 本地解析，无需网络（真实项目可换成自己的插画 / 资源）。
+		antmobile.Image(`<svg xmlns="http://www.w3.org/2000/svg" width="240" height="120" viewBox="0 0 240 120"><rect width="240" height="120" fill="#1677ff"/><circle cx="188" cy="34" r="24" fill="#ffffff" fill-opacity="0.85"/><path d="M0 120 L66 66 L116 94 L168 54 L240 102 L240 120 Z" fill="#ffffff" fill-opacity="0.3"/></svg>`,
 			antmobile.ImageFit(antmobile.ImageFitCover),
 			antmobile.ImageWidthDIP(160), antmobile.ImageHeightDIP(80),
 			antmobile.ImageRadiusDIP(8),

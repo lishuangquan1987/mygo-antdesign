@@ -3,7 +3,6 @@ package antmobile
 import (
 	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
-	"github.com/egoist/mygo/ui/netimage"
 )
 
 // ImageUploader（antd-mobile v5.43.0 Experimental，docs/design/16 §6.8）。
@@ -17,7 +16,8 @@ import (
 type ImageUploadItem struct {
 	// ID 唯一标识。
 	ID string
-	// URL 预览地址（本地路径或远端 URL；展示由 ui.Image 承担）。
+	// URL 预览地址：远端 URL，或内联 SVG 标记（`<svg ...>`，由 Image 本地
+	// 直接解析，离线示例 / 本地缩略图无需网络）。
 	URL string
 	// Uploading 上传中（遮罩转圈）。
 	Uploading bool
@@ -155,7 +155,7 @@ func uploaderCellBox(item ImageUploadItem, cfg uploaderConfig, tok *MobileToken)
 		el.Style(s.BorderWidth(1), s.BorderColor(uploaderFailBorder))
 	}
 	el.Children(func() {
-		netimage.Image(item.URL).Style(
+		Image(item.URL, ImageFit(ImageFitCover)).Style(
 			s.Width(uploaderCell), s.Height(uploaderCell),
 		)
 		// 移除角标：右上 14×14 黑 70% 底、左下 12px 圆角。

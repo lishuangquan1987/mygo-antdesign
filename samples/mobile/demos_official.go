@@ -355,6 +355,11 @@ func ImageViewerOfficial() {
 	open := ui.NewSignal(false)
 	page := ui.NewSignal(0)
 	closed := ui.NewSignal(0)
+	// 离线可用的内联 SVG 插画（真实项目可改成自己的本地资源或远端 URL）。
+	illustration := func(bg, accent string) string {
+		return `<svg xmlns="http://www.w3.org/2000/svg" width="390" height="520" viewBox="0 0 390 520"><rect width="390" height="520" fill="` + bg + `"/><circle cx="285" cy="140" r="62" fill="` + accent + `" fill-opacity="0.8"/><path d="M0 430 L110 310 L200 390 L270 330 L390 420 L390 520 L0 520 Z" fill="#ffffff" fill-opacity="0.22"/><rect x="28" y="448" width="166" height="10" rx="5" fill="#ffffff" fill-opacity="0.85"/></svg>`
+	}
+	colors := [][2]string{{"#1677ff", "#13c2c2"}, {"#00b578", "#52c41a"}, {"#ff8f1f", "#fa541c"}}
 	ui.Column().Style(s.Gap(10), s.AlignSelf(s.Stretch), s.Align(s.Start)).Children(func() {
 		ui.Text("打开后可左右滑动切换 3 张图片；点击顶部页码或轻点图片关闭。").
 			Style(s.FontSize(13), s.TextColor(s.Palette.TextMuted))
@@ -367,8 +372,7 @@ func ImageViewerOfficial() {
 			return "查看器已关闭 " + strconv.Itoa(closed.Get()) + " 次"
 		}).Style(s.FontSize(13), s.TextColor(s.Palette.TextMuted))
 		antmobile.ImageViewer(open, page, 3, func(i int) {
-			colors := []string{"1677ff", "52c41a", "faad14"}
-			antmobile.Image("https://dummyimage.com/750x1000/"+colors[i]+"/ffffff",
+			antmobile.Image(illustration(colors[i][0], colors[i][1]),
 				antmobile.ImageWidthDIP(390), antmobile.ImageHeightDIP(520),
 				antmobile.ImageFit(antmobile.ImageFitContain))
 		}, antmobile.ImageViewerOnClose(func() {

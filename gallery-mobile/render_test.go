@@ -22,18 +22,30 @@ func TestRenderPages(t *testing.T) {
 	if dir == "" {
 		t.Skip("GALLERY_MOBILE_SHOTS 未设置")
 	}
-	if err := os.MkdirAll(dir, 0o755); err != nil {
-		t.Fatal(err)
-	}
+	renderGalleryPages(t, dir, false)
+}
 
+// TestRenderDarkPages 以暗色主题渲染同一套页面（GALLERY_MOBILE_SHOTS_DARK
+// 指定输出目录；为空时跳过），用于逐页核对亮暗主题样式是否都正确覆写。
+func TestRenderDarkPages(t *testing.T) {
+	dir := os.Getenv("GALLERY_MOBILE_SHOTS_DARK")
+	if dir == "" {
+		t.Skip("GALLERY_MOBILE_SHOTS_DARK 未设置")
+	}
+	renderGalleryPages(t, dir, true)
+}
+
+type renderPage struct {
+	name string
+	tab  int
+	key  string
+}
+
+// galleryRenderPages 总览 / 状态矩阵 / 分类页 / 各控件详情页的完整渲染清单。
+func galleryRenderPages(t *testing.T) []renderPage {
+	t.Helper()
 	ensureMobileSamples()
-
-	type page struct {
-		name string
-		tab  int
-		key  string
-	}
-	pages := []page{
+	pages := []renderPage{
 		{"home", 0, "home"},
 		{"states", 1, "states"},
 	}
@@ -42,22 +54,38 @@ func TestRenderPages(t *testing.T) {
 		if len(catComponents(cat)) == 0 {
 			continue
 		}
-		pages = append(pages, page{"cat-" + catSlug(cat), tabOfCat(cat), "cat:" + string(cat)})
+		pages = append(pages, renderPage{"cat-" + catSlug(cat), tabOfCat(cat), "cat:" + string(cat)})
 	}
 	for _, cat := range catOrder {
 		for _, e := range catComponents(cat) {
 			name := "comp-" + strings.TrimPrefix(e.page, "M-")
-			pages = append(pages, page{name, tabOfCat(cat), "comp:" + e.page})
+			pages = append(pages, renderPage{name, tabOfCat(cat), "comp:" + e.page})
 		}
 	}
+	return pages
+}
 
+// renderGalleryPages 渲染清单到 dir；dark=true 时设置暗色信号并 Apply(Dark)。
+func renderGalleryPages(t *testing.T, dir string, dark bool) {
+	t.Helper()
+	if err := os.MkdirAll(dir, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	pages := galleryRenderPages(t)
 	for _, p := range pages {
 		t.Run(p.name, func(t *testing.T) {
 			g := NewMobileGallery()
+			if dark {
+				g.dark.Set(true)
+			}
 			g.tab.Set(p.tab)
 			g.page.Set(p.key)
 			frame := renderApp(t, func() {
-				antmobile.Apply(antmobile.Light())
+				if dark {
+					antmobile.Apply(antmobile.Dark())
+				} else {
+					antmobile.Apply(antmobile.Light())
+				}
 				g.root()
 			})
 			out := filepath.Join(dir, sanitize(p.name)+".png")

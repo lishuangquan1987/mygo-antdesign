@@ -297,3 +297,29 @@ func TestGalleryOfficialCategories(t *testing.T) {
 		t.Errorf("M-Badge 分类应覆写为引导，得到 %q/%v", got, ok)
 	}
 }
+
+// TestGalleryDarkThemePages 验证暗色主题下关键控件页（文本 / 表单 / 日历 /
+// 键盘 / 图片上传）可重建并渲染，不 panic、不丢标题；配合
+// GALLERY_MOBILE_SHOTS_DARK 的 87 页暗色截图人工目检。
+func TestGalleryDarkThemePages(t *testing.T) {
+	g, tt := newTestGallery(t)
+	if err := tt.Click("暗"); err != nil {
+		t.Fatalf("切换暗色失败: %v", err)
+	}
+	tt.Frame()
+	if !g.dark.Get() {
+		t.Fatal("点击后 dark 信号应为 true")
+	}
+	for _, page := range []string{"M-Button", "M-Form", "M-Calendar", "M-NumberKeyboard", "M-ImageUploader"} {
+		g.openComponent(page)
+		tt.Frame()
+		tt.Frame()
+		title := compDisplayName(page)
+		if !tt.HasText(title) {
+			t.Errorf("暗色下控件页 %s 未渲染标题 %q", page, title)
+		}
+		if tt.Image() == nil {
+			t.Errorf("暗色下控件页 %s 无渲染帧", page)
+		}
+	}
+}

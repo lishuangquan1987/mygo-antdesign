@@ -1478,3 +1478,45 @@ IndexBar 只有指针手势；PickerView 滚轮虽有 slider 角色与 Up/Down�
 - 遗留：PickerView loading 态（待核对上游 v5.43 loading 表现）、Stepper 长按连续步进
   （非上游默认行为，按需评估）、Android / iOS 真机 / 模拟器人工逐控件测试（需对应工具链
   与设备）；桌面截图基线未受影响。
+
+### 12.15 Gallery 暗色主题 87 页渲染覆盖（2026-12-20 续 7）
+
+此前 `gallery-mobile` 的逐页截图（`GALLERY_MOBILE_SHOTS`）只渲染亮色；暗色主题只有
+总览切换、组件级 golden 与零散交互测试覆盖，77 个控件页的暗色表现没有逐页目检证据。
+本轮补上暗色渲染通道与回归测试。
+
+#### 12.15.1 渲染工具
+
+- `gallery-mobile/render_test.go` 抽出 `galleryRenderPages`（总览 / 状态矩阵 / 分类 /
+  控件详情统一清单）与 `renderGalleryPages(t, dir, dark)`；
+  `TestRenderPages`（`GALLERY_MOBILE_SHOTS`）保持亮色输出。
+- 新增 `TestRenderDarkPages`：环境变量 `GALLERY_MOBILE_SHOTS_DARK=<目录>` 时设置
+  `g.dark.Set(true)` + `antmobile.Apply(antmobile.Dark())` 渲染同一份 87 张页面截图
+  （`home`、`states`、8 个非空分类页、77 个控件页）。
+- 本轮实际执行 `GALLERY_MOBILE_SHOTS_DARK=.mygopreview/gallery-mobile-dark1` 输出
+  87 张暗色 PNG，逐页抽查：
+  - 总览 / 分类页：卡片底色（`Background`）、页面底 `pageBg`、TabBar / NavBar、
+    搜索栏、分类数字与弱文案均随暗色 Token 切换；
+  - Button / Form / Tabs / Calendar / DatePicker / Card / Popup / Loading / Skeleton /
+    ErrorBlock / Empty / ResultPage / NumberKeyboard / ImageUploader / FloatingPanel：
+    边框、输入框填充、选中态、禁用态、描边按钮、键盘网格、插画背景均正常；
+  - NoticeBar 保持既定「Weak 底 + 白字」（暗色 Weak=#808080），Swiper 与离线 SVG
+    插画本身保留演示色，未出现白底卡片 / 黑字不可读等遗漏覆写。
+- 未发现需要修改控件 Token 的暗色缺陷；本项为可重复的目检 / 回归通道，不改默认亮色截图
+  口径（仍为 87 张）。
+
+#### 12.15.2 暗色回归测试
+
+- 新增 `TestGalleryDarkThemePages`：通过真实「暗」按钮切换后，在暗色主题下依次打开
+  M-Button / M-Form / M-Calendar / M-NumberKeyboard / M-ImageUploader，断言每页
+  仍有标题文本并出帧（防暗色重建 panic / 丢页）。
+- 环境变量渲染测试默认跳过（不增加普通 `go test ./gallery-mobile` 时长）；手动执行：
+  `$env:GALLERY_MOBILE_SHOTS_DARK='<目录>'; go test ./gallery-mobile -run TestRenderDarkPages -count=1`。
+
+#### 12.15.3 验证与遗留
+
+- `gofmt`、`go vet ./...`、`go run ./internal/check`、`mygo vet .` 通过；
+  `golangci-lint run` 0 issues；`go test ./... -count=1` 全绿；本轮无导出 / 组件逻辑变更，
+  `apidiff` 无新增。
+- 遗留：PickerView loading 态（待核对上游 v5.43 行为）、Stepper 长按连续步进（非上游默认，
+  按需评估）、Android / iOS 真机 / 模拟器人工逐控件测试（需对应工具链与设备）。

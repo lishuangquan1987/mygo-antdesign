@@ -179,7 +179,7 @@ func (a *HabitApp) reminderRow(tok *antmobile.MobileToken, accent s.Color, r Rem
 			}),
 		)
 		antmobile.Button("编辑", antmobile.ButtonFill(antmobile.FillNone), antmobile.ButtonColor(antmobile.ColorPrimary), antmobile.ButtonSize(antmobile.SizeSmall), antmobile.ButtonAriaLabel("编辑提醒："+ReminderSummary(r)), antmobile.ButtonOnClick(func() { a.OpenEditReminder(r) }))
-		antmobile.Button("", antmobile.ButtonFill(antmobile.FillNone), antmobile.ButtonSize(antmobile.SizeSmall), antmobile.ButtonAriaLabel("删除提醒："+ReminderSummary(r)), antmobile.ButtonContent(func() {
+		antmobile.Button("", antmobile.ButtonFill(antmobile.FillNone), antmobile.ButtonAriaLabel("删除提醒："+ReminderSummary(r)), antmobile.ButtonContent(func() {
 			antmobile.Icon(antmobile.IconDeleteOutline, antmobile.IconColor(tok.Weak), antmobile.IconSizeDIP(17))
 		}), antmobile.ButtonOnClick(func() {
 			a.askDeleteReminder(r)

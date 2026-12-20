@@ -1618,24 +1618,27 @@ IndexBar 已具备 selected + 键盘，但 **Segmented** 只有外层 `Segmented
 
 | 控件 | 文件 | 导出（含选项） | 说明 |
 | --- | --- | --- | --- |
-| LineChart | `linechart.go` | `LineChartPoint` / `LineChartOption` / `LineChart`；`LineChartColor`、`HeightDIP`、`AriaLabel`、`Overview`、`DescribePoint`、`Description`、`XTicks`、`ShowPeak`、`Unit`、`ValueFormat` | 交互式平滑面积折线图（自绘在 ant-mobile 内，带网格 / 峰值 / 数据点 / 选点叠加；点按、拖动、悬停、←→ Home End Enter Esc、Mods 守卫、键盘 Announce、RoleImage + 动态 Description）；文案由调用方回调注入，库内无硬编码中文 |
-| Statistic | `statistic.go` | `Statistic(label, value, unit, opts…)`；`StatisticBackground`、`StatisticColor`、`StatisticSecondaryColor` | 统计格（antd 桌面有、antd-mobile 无）；默认 token 底色 / 圆角 / 间距；`Grid` 中均分宽度 |
+| LineChart | `linechart.go` | `LineChartPoint` / `LineChartOption` / `LineChart`；**10 个选项**：`LineChartColor`、`LineChartHeightDIP`、`LineChartAriaLabel`、`LineChartOverview`、`LineChartDescribePoint`、`LineChartDescription`、`LineChartXTicks`、`LineChartShowPeak`、`LineChartUnit`、`LineChartValueFormat` | 交互式平滑面积折线图（自绘在 ant-mobile 内，带网格 / 峰值 / 数据点 / 选点叠加；点按、拖动、悬停、←→ Home End Enter Esc、Mods 守卫、键盘 Announce、RoleImage + 动态 Description）；文案由调用方回调注入，库内无硬编码中文。复核后支持负值 / 清洗 NaN·±Inf / 单点 Count==0 画点 / 显式透明色 |
+| Statistic | `statistic.go` | `Statistic(label, value, unit, opts…)`；`StatisticBackground`、`StatisticColor`、`StatisticSecondaryColor` | 统计格（antd 桌面有、antd-mobile 无）；默认 token 底色 / 字号 / 圆角 / 间距；`Grid` 中均分宽度；长数值 / 单位单行省略不溢出 |
 | SectionHeader | `sectionheader.go` | `SectionHeader(title, opts…)`；`SectionHeaderSubtitle` | 章节标题 + 可选说明，RoleHeading |
-| ColorSwatchPicker | `colorswatch.go` | `ColorSwatch{Color, Label}` / `ColorSwatchOption` / `ColorSwatchPicker`；`ColorSwatchSizeDIP`、`GapDIP`、`OnChange` | 圆形色块单选：选中环 + 对勾 + 朗读名；nil 信号 panic；单行不换行 |
+| ColorSwatchPicker | `colorswatch.go` | `ColorSwatch{Color, Label}` / `ColorSwatchOption` / `ColorSwatchPicker`；`ColorSwatchSizeDIP`、`ColorSwatchGapDIP`、`ColorSwatchOnChange`、`ColorSwatchPickerAriaLabel` | 圆形色块单选：`RoleRadioGroup` + 每项 `RoleRadio` / Checked；选中环 + 对勾 + 朗读名；nil 信号 panic；gap 0 合法；重复点当前项不触发 OnChange；单行不换行 |
 
 #### 12.18.2 既有控件的新选项（默认外观保持不变）
 
-- `ButtonContent(func())`（Button）：自定义 children（仅图标 / 图标+文字）；loading 仍优先。
+- `ButtonContent(func())`（Button）：自定义 children（仅图标 / 图标+文字）；loading 仍优先；
+  纯图标内容未设 `ButtonAriaLabel` 时回退用 `label` 参数作可访问名。
 - `TagAccent(fg, bg)`（Tag）：自定义强调色前景与浅色底，覆盖语义配色；`TagRound` 继续可用。
 - `AvatarBackground(color)`（Avatar）：文字 / 图标头像底色覆写。
 - `CardBackground` / `CardRadiusDIP` / `CardBordered` / `CardFlush`（Card）：底色、圆角、1px 描边、
-  去默认内边距的全出血正文。
+  去默认内边距的全出血正文；flush 时标题 / 页脚仍保留左右 12px、正文裁剪到卡片圆角内；
+  自定义底色可点击卡片的按压态按底色压暗 8%。
 - `DividerMarginDIP(dip)`（Divider）：横 / 竖分隔线主外边距覆盖，`0` 为无额外间距细线。
 - `Calendar`：`CalendarWeekStart`（默认 Sunday，贯通 Calendar / CalendarPickerView / Picker）、
   `CalendarCellHeightDIP`、`CalendarRenderLabel`（月视图 42 格自定义标签，类似 antd-mobile
-  renderLabel）、`CalendarHideHeader`、`CalendarDayAriaLabel`、`CalendarMonth`（外部可见月份
-  信号）、`CalendarOnMonthChange`。默认行为逐字节保持；`CalendarPickerView` 列表视图不应用
-  renderLabel / 格高 / 隐藏头 / 自定义 aria（文档已注明）。
+  renderLabel；标签裁剪在固定格高内）、`CalendarHideHeader`、`CalendarDayAriaLabel`、
+  `CalendarMonth`（外部可见月份信号）、`CalendarOnMonthChange`、`CalendarToday(time.Time)`
+  （复核新增：固定今天与 PickerView 默认范围，零值为真实 `time.Now`）。默认行为逐字节保持；
+  `CalendarPickerView` 列表视图不应用 renderLabel / 格高 / 隐藏头 / 自定义 aria（文档已注明）。
 
 #### 12.18.3 示例、测试与文档
 
@@ -1644,18 +1647,26 @@ IndexBar 已具备 selected + 键盘，但 **Segmented** 只有外层 `Segmented
   `TestOfficialComponentPages` 明确区分官方 77 页 + 本地扩展 5 页（`CatOther`），总数 82，
   未放宽官方清单。移动端示例统计口径由 77 控件页 → **82 控件页**（+5 本地扩展页）；
   示例片段 +6。
-- 新增 ant-mobile 测试 27 项（LineChart 9、Calendar 扩展 9、小选项 / 扩展 9），包总数由
-  238 → **265**；habit-mobile 仍 **40** 项（重构后全部通过）。`M-Extensions` 的 LineChart /
-  ColorSwatchPicker / Statistic 等均经 `samples/mobile` 渲染测试与 `gallery-mobile` 全部测试。
+- 实现阶段新增 ant-mobile 测试 27 项（LineChart 9、Calendar 扩展 9、小选项 / 扩展 9），复核
+  新增 12 项，包总数 238 → **277**；habit-mobile 原有 40 项全部保留，复核新增 3 项 → **43**
+  项（42 常规通过 + 1 截图测试默认跳过）。`M-Extensions` 的 LineChart / ColorSwatchPicker /
+  Statistic 等经 `samples/mobile` 逐片段渲染测试；`gallery-mobile` 默认测试通过，逐页渲染在
+  `GALLERY_MOBILE_SHOTS` 下覆盖 93 页（1 总览 + 1 状态 + 9 分类 + 82 控件页，其中本地扩展
+  5 页归 `CatOther`，分类说明已标注含本地扩展）。
 - 验证：`gofmt -l` 空、`go vet ./...`、`golangci-lint run` 0 issues、`go run ./internal/check`、
   `go test ./... -count=1`、`TestGalleryBaselines` 全通过；`apidiff api/ant-mobile.txt ./ant-mobile`
   仅 Compatible additions（新增导出 / 选项）。habit Tester 截图重新生成并目检亮 / 暗；修复了
   `Statistic` 纵向 `Basis(0)` 在 Grid 自动高度格中压扁统计块的布局缺陷（移除纵向伸缩）。
-- Android：修复后 APK 22:13:49 构建（33,898,225 字节），`adb install -r` 成功、启动正常、
-  `dumpsys alarm` 保留 5 条；模拟器重启后经排查改用 `-gpu host -no-window -no-snapshot`
-  冷启动成功；uiautomator 验证今日 / 趋势选点 / 日历点选 19 日 / 主题 / 打卡面板 / 新建主题
-  面板（ColorSwatchPicker）均正常，新增 8 张 Round 6 Android 实拍（`android-r6-*.png`，
-  共 40 张截图 = Tester 15 + Android R4 9 + R5 8 + R6 8）。
-- 遗留：LineChart 仅单序列非负值、无 tooltip / 多序列；Calendar 自定义标签/格高/隐藏头/
-  自定义 aria 仅月视图；ColorSwatchPicker 单行；本地扩展不算上游 antd-mobile 清单；
+- 复核（Round 6.1，详见文档 19 §8）：修复 `AvatarBackground` 对 `AvatarIcon` 无效、日历跨月
+  键盘焦点丢失、相邻月选中日标签白字不可见、自定义底色可点击卡片按压闪灰、`CardFlush` 圆角
+  裁剪、LineChart 非有限 / 负值 / 单点 / 透明色、Statistic 长文本溢出、日历标签裁剪与固定
+  时钟、图标按钮触控高度等；全部补回归测试，重新生成 Tester 图并重拍 8 张 R6 实拍。
+- Android：实现阶段 APK 22:13:49（33,898,225 字节）；**复核修复后的最终 APK 23:32:52
+  （33,901,073 字节）**，`adb install -r` 成功、启动正常；模拟器经排查改用
+  `-gpu host -no-window -no-snapshot` 冷启动成功；uiautomator 验证今日 / 趋势选点 / 日历点选
+  19 日 / 主题 / 打卡面板 / 新建主题面板（ColorSwatchPicker）均正常；8 张 Round 6 Android 实拍
+  已重拍（`android-r6-*.png`，共 40 张截图 = Tester 15 + Android R4 9 + R5 8 + R6 8）。
+- 遗留：LineChart 单序列（支持负值 / 清洗非有限值）、无 tooltip / 多序列、默认英文 aria 未走
+  Locale；Calendar 自定义标签/格高/隐藏头/自定义 aria 仅月视图，`CalendarMonth` 别名与零重置
+  为文档约定；ColorSwatchPicker 单行、无 roving tabindex；本地扩展不算上游 antd-mobile 清单；
   habit 仍使用 MyGo 的布局 / 文本 / 绑定 / 滚动原语（无通用 Text/Flex 包装，见文档 19 §7）。

@@ -1,8 +1,13 @@
 # 17 · 小步打卡（habit-mobile）：用真实手机 App 验证 ant-mobile 控件
 
-> 状态：Round 1 已交付；Round 2 增强（编辑记录 / 日期切换 / 下次提醒）；Round 3 新增自定义主题；Round 4 四项增强 + Android 模拟器实机调试；Round 5 今日代码审查、缺陷修复与 Android 全功能复验（详见 [18-habit-mobile-review.md](18-habit-mobile-review.md)）；Round 6 严格使用 ant-mobile、自建控件清零与库缺口补齐（详见 [19-habit-strict-ant-mobile.md](19-habit-strict-ant-mobile.md)） · 2026-12-20
+> 状态：Round 1 已交付；Round 2 增强（编辑记录 / 日期切换 / 下次提醒）；Round 3 新增自定义主题；Round 4 四项增强 + Android 模拟器实机调试；Round 5 今日代码审查、缺陷修复与 Android 全功能复验（详见 [18-habit-mobile-review.md](18-habit-mobile-review.md)）；Round 6 严格使用 ant-mobile、自建控件清零与库缺口补齐（详见 [19-habit-strict-ant-mobile.md](19-habit-strict-ant-mobile.md)，含 Round 6.1 全量代码复核） · 2026-12-20
 > 入口：`go run ./habit-mobile`（390×844 手机视口）
 > 相关：[16-mobile.md](16-mobile.md)（控件实现与逐轮台账）、`habit-mobile/README.md`（使用说明）
+
+> **阅读说明**：§1–§13 是 Round 1–5 的历史设计与实现记录，其中「自绘趋势图 / 自绘月历 /
+> ButtonBase / 30 个测试 / 24 张截图」等均为当时口径；Round 6 已把这些自建控件清零，当前
+> 实现、测试数与截图数量以 **§14**、[19-habit-strict-ant-mobile.md](19-habit-strict-ant-mobile.md)
+> 与 `habit-mobile/README.md` 为准（当前：ant-mobile 277、habit 43 项测试，40 张截图）。
 
 ## 1. 目标与需求映射
 
@@ -14,8 +19,8 @@
 | 1. 内置多个主题，例如学习、减肥等 | 内置学习 / 减肥 / 跑步 / 阅读 / 喝水 / 冥想 6 个主题（图标、强调色、单位、每日目标、说明），另支持全局亮 / 暗两套视觉主题；可自建最多 12 个自定义主题（名称 / 说明 / 指标单位 / 每日目标 / 12 图标 / 8 颜色，实时预览，可原地编辑、上移 / 下移排序、级联删除） | `Icon`、`ProgressBar`、`NavBar`、`TabBar`、`Tabs`、`Selector`、`Input`、`Stepper` |
 | 2. 为某个主题打卡，记录时间、数值等 | 每个主题「打卡」打开底部面板：日期（前一天 / 后一天 / 今天，可选日历所选日；不可未来）+ 时 / 分 Stepper + 数值 Stepper + 备注 Input；校验 > 0 且不晚于当前；默认沿用最近一次数值或目标；落盘；已保存记录可编辑 / 删除 | `Popup`（bottom）、`Stepper`、`Input`、`Toast` |
 | 3. 设置某个主题的提醒（每天定点、每月等等） | 每个主题可管理多条提醒：每天 / 每周几 / 每月几号 + 时 / 分；支持增 / 改 / 删、Switch 启停、发送测试提醒；已开启行显示下一次时间。手机端通过 `habitreminders` 原生插件实现**系统级后台提醒**（Android AlarmManager 精确闹钟 + Receiver + 开机恢复；iOS UNUserNotificationCenter 本地通知），并提供通知权限与 Android 精确闹钟权限引导；桌面 / 不支持时退回应用内定时器 + 提示条 | `Segmented`、`Selector`、`Switch`、`Popup`、`NoticeBar`、`Dialog`、MyGo `Notification`、`permissionflow`、原生插件 |
-| 4. 将打卡数据绘制成曲线图（天、月、年等） | 趋势页按主题切换：近 7 天每日 / 近 30 天每日 / 近 12 个月每月；平滑折线 + 面积 + 数据点 + 峰值线；累计 / 打卡 / 日均（月均）与峰值；无数据空态；**点按 / 拖动选点** + 放大点 / 竖向指示线 / 读数条 / 清除；**键盘** ← → Home End Esc Enter 读数与读屏朗读 | `Tabs`、`Segmented`、`Empty` + MyGo `ui/chart` headless 比例尺 + `ui.Painter` 自绘、`Focusable` / `OnKey` / `OnPointer` / `Dynamic` / `Announce` |
-| 5. 日历上显示打卡数据，如某天打了什么卡 | 周一起始的 6×7 月历；每格显示日期 + 最多两行主题名（最多前三个 + "+N"）；选中日显示时间 / 数值 / 备注明细；可编辑、删除、可「＋ 补记」（ActionSheet 选主题；未来日期不提供补记）；上下月与回到本月 | 自绘月历（`ButtonBase` 语义 + 主题色）、`ActionSheet`、`Dialog`、`Empty`、`Stepper` |
+| 4. 将打卡数据绘制成曲线图（天、月、年等） | 趋势页按主题切换：近 7 天每日 / 近 30 天每日 / 近 12 个月每月；平滑折线 + 面积 + 数据点 + 峰值线；累计 / 打卡 / 日均（月均）与峰值；无数据空态；**点按 / 拖动 / 悬停选点** + 放大点 / 竖向指示线 / 读数条 / 清除；**键盘** ← → Home End Enter Space Esc 读数与读屏朗读。Round 6 起图表由 `ant-mobile.LineChart` 承担（历史自绘已移除） | `Tabs`、`Segmented`、`ant-mobile.LineChart`、`Statistic`、`SectionHeader`、`Empty`（Round 6.1 起 `seriesChart` 参数与刻度均由库处理） |
+| 5. 日历上显示打卡数据，如某天打了什么卡 | 周一起始的 6×7 月历；每格显示日期 + 最多两行主题名（最多前三个 + "+N"）；选中日显示时间 / 数值 / 备注明细；可编辑、删除、可「＋ 补记」（ActionSheet 选主题；未来日期不提供补记）；上下月与回到本月。Round 6 起月历由 `ant-mobile.Calendar` 承担（历史自绘已移除） | `ant-mobile.Calendar`（`CalendarWeekStart` 周一起始、`CalendarMonth` 外置月份、`CalendarRenderLabel` 主题标记、`CalendarDayAriaLabel` 朗读名、`CalendarToday` 注入时钟）、`ActionSheet`、`Dialog`、`Empty`、`Stepper` |
 
 不做的事：账号 / 云同步 / 后台推送 / 用户自建主题；这些都不属于「验证 mobile 控件」的最小闭环，
 留作后续可选增强。
@@ -542,7 +547,8 @@ Round 1 交付后，把三条已登记的体验边界收掉，并验证更多控
   位置可用 `uiautomator dump` 的 bounds 确认，截图目测易差 ~30px）。
 - **构建**：`go run github.com/egoist/mygo/cmd/mygo@v1.0.0-beta.14 build -platform android/amd64
   -debug -o .mygopreview/android-debug ./habit-mobile`（`-o` 相对应用目录）。产出
-  `habit-mobile/.mygopreview/android-debug/android/xiaobu-habit-1.0.0.apk`（32.2 MB debug 签名，
+  `habit-mobile/.mygopreview/android-debug/android/xiaobu-habit-1.0.0.apk`（Round 4 时约 32.2 MB
+  debug 签名；Round 6.1 最终 23:32:52 / 33,901,073 字节见 §14，
   x86_64）+ `.aab` 8.7 MB；`aapt2 dump badging`：包名 `com.lishuangquan.xiaobuhabit`、version 1.0.0、
   minSdk 26、targetSdk/compileSdk 36；`aapt2 dump xmltree` 确认 POST_NOTIFICATIONS /
   SCHEDULE_EXACT_ALARM / RECEIVE_BOOT_COMPLETED 与两个 Receiver 及 BOOT_COMPLETED、
@@ -635,13 +641,20 @@ Round 1 交付后，把三条已登记的体验边界收掉，并验证更多控
 - ant-mobile 新增：本地扩展 `LineChart`（452 行，曲线绘制 + 点按/拖动/划过 + 键盘 +读屏）、
   `Statistic`、`SectionHeader`、`ColorSwatchPicker`；既有控件选项 `ButtonContent`、`TagAccent`、
   `AvatarBackground`、`CardBackground/CardRadiusDIP/CardBordered/CardFlush`、`DividerMarginDIP`、
-  Calendar 7 项（Monday 起始 / 自定义标签 / 隐藏头 / 外置月份 / 自定义 aria / 格高 / 月变化回调）。
+  Calendar 8 项（Monday 起始 / 自定义标签 / 隐藏头 / 外置月份 / 自定义 aria / 格高 / 月变化回调 /
+  `CalendarToday` 固定今天）。
   inventory 仍 84（本地扩展单列）；`M-Extensions` 5 页 6 片段；移动端控件页 77 → 82。
-- 测试：ant-mobile 238 → **265**（+27），habit 仍 **40** 项，samples/mobile 与 gallery-mobile 通过；
+- 测试：Round 6 实现后 ant-mobile 238 → 265（+27），habit 40 项；**Round 6.1 全量代码复核**
+  修复 `AvatarBackground` 对 `AvatarIcon` 无效、日历跨月键盘焦点丢失 / 相邻月选中标签白字、
+  可点击自定义底色卡片按压闪灰、`CardFlush` 圆角裁剪、LineChart 非有限 / 负值 / 单点 /
+  透明色、Statistic 长文本溢出、日历标签裁剪与固定时钟、图标按钮触控高度、CardFlush 标题
+  页脚边距等，补 12 个 ant-mobile + 3 个 habit 回归 → **ant-mobile 277、habit 43**（42 常规
+  通过 + 1 截图测试默认跳过）；samples/mobile 与 gallery-mobile 通过；
   全仓 `go test ./...`、vet、lint、`internal/check`、Gallery 基线全部通过；apidiff 仅 Compatible
   additions。Tester 截图重新生成并目检（修复 `Statistic` 在 Grid 中纵向塌缩）；15 张已提交 Tester
-  截图已刷新，Android R4/R5 实拍保留为历史证据。
-- Android：最终 APK 22:13:49、33,898,225 字节，`install -r` 成功、启动正常、5 条闹钟保留；
+  截图已刷新且 R6 8 张重拍，Android R4/R5 实拍保留为历史证据。
+- Android：最终 APK **23:32:52、33,901,073 字节**（复核修复后重建；首版 22:13:49、33,898,225
+  字节），`install -r` 成功、启动正常；
   `-gpu host -no-window -no-snapshot` 冷启动后截图恢复；uiautomator 验证今日页 / 趋势点按选点 /
   日历 19 日切换 / 主题 / 阅读打卡面板 / 新建主题面板（ColorSwatchPicker）；新增 8 张 Round 6
   Android 实拍（`android-r6-*.png`，截图共 40 张），详见 19 §6。

@@ -39,12 +39,14 @@ func habitCard(body func(), opts ...antmobile.CardOption) ui.Element {
 // themeAvatar 是主题图标头像：ant-mobile AvatarIcon + 主题色淡底与图标色。
 func themeAvatar(dark bool, th Theme, size float32) ui.Element {
 	accent := themeAccent(dark, th)
-	return antmobile.AvatarIcon(
+	avatar := antmobile.AvatarIcon(
 		antmobile.Icon(themeIcon(th), antmobile.IconColor(accent), antmobile.IconSizeDIP(size*0.52)),
 		antmobile.AvatarSizeDIP(size),
 		antmobile.AvatarRadiusDIP(size*0.32),
 		antmobile.AvatarBackground(accent.Alpha(0.14)),
 	)
+	avatar.Style(s.Shrink(0)) // 行内文案再长也不挤压主题图标
+	return avatar
 }
 
 func todayPercent(v float64) float32 { return float32(clampFloat(v, 0, 100)) }

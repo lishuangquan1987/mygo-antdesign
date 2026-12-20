@@ -35,7 +35,7 @@ func extensionDemo() sample.WidgetDemo {
 			},
 			{
 				Title:       "统计格 Statistic",
-				Description: "三列统计格：累计 / 打卡 / 日均，可覆盖底色与文字色",
+				Description: "三列统计格：累计 / 打卡 / 日均，默认 token 配色（可覆盖底色与文字色）",
 				Code:        sample.Extract(demosExtensionsSrc, "extStatistic"),
 				View:        StatisticDemo,
 				Page:        "M-Statistic",
@@ -88,6 +88,7 @@ func LineChartDemo() {
 	ui.Column().Style(s.Gap(8), s.AlignSelf(s.Stretch)).Children(func() {
 		antmobile.LineChart(sel, points,
 			antmobile.LineChartColor(s.Palette.Accent),
+			antmobile.LineChartHeightDIP(200),
 			antmobile.LineChartAriaLabel("示例学习趋势图"),
 			antmobile.LineChartOverview("示例学习趋势图：最近 7 天，峰值 60 分钟。"),
 			antmobile.LineChartXTicks([]int{0, 2, 4, 6}),

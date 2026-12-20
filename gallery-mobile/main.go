@@ -545,7 +545,7 @@ var catIntro = map[sample.Category]string{
 	sample.CatInput:        "表单、选择器与输入控件",
 	sample.CatFeedback:     "操作结果、加载与弹层反馈",
 	sample.CatGuide:        "轻量提醒与状态引导",
-	sample.CatOther:        "全局配置与跨端能力",
+	sample.CatOther:        "全局配置、跨端能力与本地扩展（非 antd-mobile 上游）",
 	sample.CatExperimental: "实验性能力，接入前请确认边界",
 }
 

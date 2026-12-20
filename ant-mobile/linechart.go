@@ -13,7 +13,12 @@ import (
 // LineChartPoint 是折线图上的一个数据点：Label 是横轴短标签，FullLabel 是
 // 可选的完整标签（用于描述与朗读）；Value 是纵轴数值，Count 是该点背后的
 // 记录条数。Count == 0 的点仍参与曲线绘制与选点，但不画数据圆点（与
-// habit-mobile 趋势图中「无打卡」的时间桶一致）。
+// habit-mobile 趋势图中「无打卡」的时间桶一致）；只有一个点的系列例外，
+// 单点时仍画一个圆点，避免零宽曲线完全不可见。
+//
+// Value 必须是有限数值；NaN / ±Inf 会按 0 参与绘图与默认描述。负值受支持：
+// 纵轴范围取 [min(0, 最小值), max(0, 最大值)] 后按 Nice 刻度规整；纯正数数据
+// 仍从 0 起（与 habit 趋势图一致）。
 type LineChartPoint struct {
 	Label     string
 	FullLabel string
@@ -28,6 +33,7 @@ type LineChartOption func(*lineChartConfig)
 // 的 Primary；xTicks 为 nil 表示自动挑选横轴刻度。
 type lineChartConfig struct {
 	color         s.Color
+	hasColor      bool
 	heightDIP     float32
 	ariaLabel     string
 	overview      string
@@ -42,7 +48,7 @@ type lineChartConfig struct {
 // LineChartColor 覆盖强调色（曲线、面积填充、峰值辅助线 / 峰值圆点、选中
 // 叠加层）。默认取当前主题 Token 的 Primary。
 func LineChartColor(c s.Color) LineChartOption {
-	return func(cfg *lineChartConfig) { cfg.color = c }
+	return func(cfg *lineChartConfig) { cfg.hasColor, cfg.color = true, c }
 }
 
 // LineChartHeightDIP 设置整张图的高度（裸 DIP，默认 214）。
@@ -178,15 +184,20 @@ func LineChart(selected *ui.Signal[int], points []LineChartPoint, opts ...LineCh
 	if tok == nil {
 		tok = fallbackToken
 	}
-	accent := cfg.color
-	if accent == (s.Color{}) {
-		accent = tok.Primary
+	accent := tok.Primary
+	if cfg.hasColor {
+		accent = cfg.color
 	}
 	formatValue := cfg.valueFormat
 	if formatValue == nil {
 		formatValue = func(v float64) string { return strconv.FormatFloat(v, 'f', -1, 64) }
 	}
 	pts := slices.Clone(points)
+	for i := range pts {
+		if math.IsNaN(pts[i].Value) || math.IsInf(pts[i].Value, 0) {
+			pts[i].Value = 0
+		}
+	}
 	n := len(pts)
 
 	// 横向位置：两侧留少量空白，最后一个点不会贴边；只有一个点时居中。
@@ -202,8 +213,12 @@ func LineChart(selected *ui.Signal[int], points []LineChartPoint, opts ...LineCh
 	}
 
 	// 纵轴范围与峰值：峰值取首个 Value == max 且 max > 0 的点（与 habit 一致）。
-	maxValue := pts[0].Value
+	// 负值也纳入范围；纯正数仍以 0 为下限（与旧习惯一致）。
+	minValue, maxValue := pts[0].Value, pts[0].Value
 	for _, p := range pts[1:] {
+		if p.Value < minValue {
+			minValue = p.Value
+		}
 		if p.Value > maxValue {
 			maxValue = p.Value
 		}
@@ -217,7 +232,17 @@ func LineChart(selected *ui.Signal[int], points []LineChartPoint, opts ...LineCh
 			}
 		}
 	}
-	y := uichart.NewLinear(0, math.Max(maxValue, 1)).Nice(4)
+	lo, hi := minValue, maxValue
+	if lo > 0 {
+		lo = 0
+	}
+	if hi < 0 {
+		hi = 0
+	}
+	if hi == lo {
+		hi = lo + 1
+	}
+	y := uichart.NewLinear(lo, hi).Nice(4)
 	yTicks := y.Ticks(4)
 
 	// describePoint 是一条数据点的读屏 / 描述文案。
@@ -294,7 +319,7 @@ func LineChart(selected *ui.Signal[int], points []LineChartPoint, opts ...LineCh
 			p.StrokePath(uichart.Line(r, xs, ys, uichart.CurveMonotone), lineChartLineWidth, accent)
 			// 数据点：有记录的桶才画圆点；峰值点稍大并加背景色描边。
 			for i, pt := range pts {
-				if pt.Count == 0 {
+				if pt.Count == 0 && n > 1 {
 					continue
 				}
 				cx, cy := uichart.X(r, xs[i]), uichart.Y(r, ys[i])

@@ -138,6 +138,9 @@ func AvatarIcon(icon ui.Element, opts ...AvatarOption) ui.Element {
 	if tok != nil {
 		bg = tok.Border
 	}
+	if cfg.hasBg {
+		bg = cfg.bg
+	}
 	if cfg.size > 0 {
 		size = cfg.size
 	}

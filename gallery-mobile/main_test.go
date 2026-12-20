@@ -300,7 +300,8 @@ func TestGalleryOfficialCategories(t *testing.T) {
 
 // TestGalleryDarkThemePages 验证暗色主题下关键控件页（文本 / 表单 / 日历 /
 // 键盘 / 图片上传）可重建并渲染，不 panic、不丢标题；配合
-// GALLERY_MOBILE_SHOTS_DARK 的 87 页暗色截图人工目检。
+// GALLERY_MOBILE_SHOTS_DARK 的 93 页暗色截图人工目检（1 总览 + 1 状态 + 9 分类
+// + 82 控件页；Round 6 加入 5 个本地扩展页后由 87 → 93）。
 func TestGalleryDarkThemePages(t *testing.T) {
 	g, tt := newTestGallery(t)
 	if err := tt.Click("暗"); err != nil {

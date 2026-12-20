@@ -75,7 +75,7 @@ func (a *HabitApp) trendPage(tok *antmobile.MobileToken) {
 			if !series.HasData {
 				antmobile.Empty(antmobile.EmptyDescription(fmt.Sprintf("%s还没有%s打卡记录，去打个卡吧", mode.RangeLabel(), th.Name)))
 			} else {
-				a.seriesChart(tok, dark, series, accent)
+				a.seriesChart(series, accent)
 				a.selectedPointView(tok, series, accent)
 			}
 
@@ -89,7 +89,7 @@ func (a *HabitApp) trendPage(tok *antmobile.MobileToken) {
 					)
 				}
 				if series.HasData {
-					ui.Text("点按曲线上的数据点，或用 Tab 聚焦图表后按 ← → / Home / End 逐点读数，Esc 清除选择。").Style(
+					ui.Text("点按曲线上的数据点，或用 Tab 聚焦图表后按 ← → / Home / End 逐点读数，Enter / Space 开始选点，Esc 清除选择。").Style(
 						s.FontSize(11), s.TextColor(tok.TextSecondary), s.LineHeight(1.5),
 					)
 				}
@@ -116,7 +116,7 @@ func (a *HabitApp) trendPage(tok *antmobile.MobileToken) {
 
 // seriesChart 把趋势区间数据交给 ant-mobile 的 LineChart（曲线图能力已从
 // 应用层上收到 ant-mobile）：只负责把业务桶映射为通用数据点与读屏文案。
-func (a *HabitApp) seriesChart(tok *antmobile.MobileToken, dark bool, series TrendSeries, accent s.Color) ui.Element {
+func (a *HabitApp) seriesChart(series TrendSeries, accent s.Color) ui.Element {
 	n := len(series.Buckets)
 	points := make([]antmobile.LineChartPoint, n)
 	for i, b := range series.Buckets {
@@ -146,20 +146,12 @@ func (a *HabitApp) seriesChart(tok *antmobile.MobileToken, dark bool, series Tre
 		series.Theme.Name, series.Mode.RangeLabel(), formatValue(series.Total), series.Theme.Unit,
 		series.Count, series.Mode.AvgLabel(), formatValue(series.Average), series.Theme.Unit,
 		formatValue(series.Max), series.Theme.Unit, series.MaxLabel)
-	var tickIdx []int
-	switch n {
-	case 7:
-		tickIdx = []int{0, 1, 2, 3, 4, 5, 6}
-	case 30:
-		tickIdx = []int{0, 5, 10, 15, 20, 25, 29}
-	default:
-		tickIdx = []int{0, 2, 4, 6, 8, 10}
-	}
+	// 横轴刻度交给 LineChart 的自动规则（7 点全标 / 30 天取 0,5,10,15,20,25,29 /
+	// 12 个月取偶数列）；若以后桶数改变，无需在 habit 同步维护一份索引表。
 	return antmobile.LineChart(a.chartSel, points,
 		antmobile.LineChartColor(accent),
 		antmobile.LineChartAriaLabel(series.Theme.Name+"趋势图"),
 		antmobile.LineChartOverview(overview),
-		antmobile.LineChartXTicks(tickIdx),
 		antmobile.LineChartDescribePoint(func(i int, _ antmobile.LineChartPoint) string { return pointDesc(i) }),
 		antmobile.LineChartDescription(func(selected int) string {
 			if selected >= 0 && selected < n {

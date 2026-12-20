@@ -53,6 +53,7 @@ type calendarConfig struct {
 	dayAriaLabel  func(day time.Time) string
 	month         *ui.Signal[time.Time]
 	onMonthChange func(month time.Time)
+	today         time.Time
 }
 
 // CalendarOnChoose 单日选择回调（Calendar 即时回调；CalendarPicker 在
@@ -103,14 +104,16 @@ func CalendarCellHeightDIP(dip float32) CalendarOption {
 // 标签（类似 antd-mobile renderLabel）。对月视图全部 42 个日期格（含相邻月
 // 日期、禁用日期）调用，返回的元素成为该日期格的子元素，取代默认的 12DIP
 // 空占位行；返回零值 ui.Element 时保留空占位。调用发生在日期格列内，返回
-// 元素应在回调内创建。不作用于 CalendarPickerView 列表视图。
+// 元素应在回调内创建。标签与日期数字一起被裁剪在固定高度的日期格内；需要
+// 更多行请同时调大 CalendarCellHeightDIP。不作用于 CalendarPickerView 列表视图。
 func CalendarRenderLabel(fn func(day time.Time) ui.Element) CalendarOption {
 	return func(c *calendarConfig) { c.renderLabel = fn }
 }
 
 // CalendarHideHeader 隐藏 Calendar / CalendarRange 月视图内置头部（上一年 /
 // 上月 / 年月标题 / 下月 / 下一年），默认 false。星期标题行与日期网格仍渲染。
-// 不作用于 CalendarPickerView 列表视图。
+// 不作用于 CalendarPickerView 列表视图。隐藏后组件不再提供月份标题，调用方
+// 需要在外部提供月份标题（可见文本或可访问名），否则读屏用户会失去月份上下文。
 func CalendarHideHeader(b bool) CalendarOption {
 	return func(c *calendarConfig) { c.hideHeader = b }
 }
@@ -129,6 +132,9 @@ func CalendarDayAriaLabel(fn func(day time.Time) string) CalendarOption {
 // 信号初始为零值会按 day（区间取 start，为零再取 end，仍为零取当前时间）
 // 所在月份初始化，非零初值保留。内置头部翻页、点击相邻月日期与跨月方向键
 // 会 Set 该信号；外部直接 Set 也会刷新可见月份。
+// 不要把该信号与 day（或区间的 start / end）设为同一个信号：跨月方向键与
+// 相邻月点击写回可见月份时会同时改写被复用的选中值。零值只在初始化时按
+// day / 当前日播种；运行中被重置为零时仍显示初始播种月份。
 func CalendarMonth(month *ui.Signal[time.Time]) CalendarOption {
 	return func(c *calendarConfig) { c.month = month }
 }
@@ -139,6 +145,21 @@ func CalendarMonth(month *ui.Signal[time.Time]) CalendarOption {
 // 自管可见月份时同样触发。默认 nil。
 func CalendarOnMonthChange(fn func(month time.Time)) CalendarOption {
 	return func(c *calendarConfig) { c.onMonthChange = fn }
+}
+
+// CalendarToday 指定「今天」的日期（裸 time.Time，按天归零；零值 = 真实
+// time.Now）。用于固定测试 / 截图时钟或应用自有 now 来源，使日期格的今日
+// 高亮与 CalendarPickerView 的默认可见月份（当月 .. +6 月）都可确定复现。
+func CalendarToday(day time.Time) CalendarOption {
+	return func(c *calendarConfig) { c.today = day }
+}
+
+// calendarTodayOf 返回配置的今天；未配置时回退真实 time.Now。
+func calendarTodayOf(cfg calendarConfig) time.Time {
+	if cfg.today.IsZero() {
+		return dateOnlyOf(time.Now())
+	}
+	return dateOnlyOf(cfg.today)
 }
 
 func parseCalendarOptions(opts []CalendarOption) calendarConfig {
@@ -281,7 +302,7 @@ func legacyCalendar(day, end *ui.Signal[time.Time], cfg calendarConfig) ui.Eleme
 		seed = end.Peek()
 	}
 	if seed.IsZero() {
-		seed = time.Now()
+		seed = calendarTodayOf(cfg)
 	}
 	seedMonth := monthStartOf(seed)
 	var cursor *ui.Signal[time.Time]
@@ -320,7 +341,7 @@ func legacyCalendar(day, end *ui.Signal[time.Time], cfg calendarConfig) ui.Eleme
 		cellH = cfg.cellHeightDIP
 	}
 	minD, maxD := dateOnlyOf(cfg.minDate), dateOnlyOf(cfg.maxDate)
-	today := dateOnlyOf(time.Now())
+	today := calendarTodayOf(cfg)
 	// 键盘方向键跨月时先切换 cursor，再等 Dynamic 重建完网格后聚焦目标格。
 	cellsByDate := map[time.Time]ui.Element{}
 	var pendingTarget time.Time
@@ -478,6 +499,7 @@ func legacyCalendar(day, end *ui.Signal[time.Time], cfg calendarConfig) ui.Eleme
 									s.Width(s.Fill), s.Height(s.Fill),
 									s.Align(s.Center),
 									s.Justify(s.End),
+									s.Overflow(s.Clip),
 								)
 								col.Children(func() {
 									ui.Text(strconv.Itoa(d.Day())).Style(
@@ -623,7 +645,7 @@ func pickerCalendarView(start, end *ui.Signal[time.Time], cfg calendarConfig) ui
 	weekStart := calendarWeekStartOf(cfg.weekStart)
 	sel := &calendarSelector{start: start, end: end, cfg: &cfg}
 	minD, maxD := dateOnlyOf(cfg.minDate), dateOnlyOf(cfg.maxDate)
-	today := dateOnlyOf(time.Now())
+	today := calendarTodayOf(cfg)
 	// 可滚动月列表在单次 Dynamic 内渲染全部月份；方向键跨月时直接从
 	// pickerCells 取目标格并 Focus（目标不在已渲染范围时由 OnKey 拦截）。
 	pickerCells := map[time.Time]ui.Element{}
@@ -694,7 +716,7 @@ func pickerCalendarView(start, end *ui.Signal[time.Time], cfg calendarConfig) ui
 				if end != nil {
 					eVal = dateOnlyOf(end.Get())
 				}
-				nowMonth := monthStartOf(time.Now())
+				nowMonth := monthStartOf(today)
 				minM := nowMonth
 				maxM := nowMonth.AddDate(0, 6, 0)
 				// 显式 min/max 直接决定可滚动月份范围（antd calendar-picker-view

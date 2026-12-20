@@ -359,7 +359,9 @@ func (a *HabitApp) navBar() {
 			if a.dark.Get() {
 				label = "亮"
 			}
-			antmobile.Button(label, antmobile.ButtonFill(antmobile.FillNone), antmobile.ButtonSize(antmobile.SizeSmall), antmobile.ButtonAriaLabel("切换深浅主题"), antmobile.ButtonOnClick(func() { a.dark.Set(!a.dark.Peek()) }))
+			toggle := antmobile.Button(label, antmobile.ButtonFill(antmobile.FillNone), antmobile.ButtonAriaLabel("切换深浅主题"), antmobile.ButtonOnClick(func() { a.dark.Set(!a.dark.Peek()) }))
+			// NavBar 动作区沿用 44px 高触控目标（antd-mobile Button middle 约 38px）。
+			toggle.Style(s.Height(44))
 		}),
 	)
 }

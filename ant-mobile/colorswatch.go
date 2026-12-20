@@ -19,9 +19,10 @@ type ColorSwatch struct {
 type ColorSwatchOption func(*colorSwatchConfig)
 
 type colorSwatchConfig struct {
-	size     float32
-	gap      float32
-	onChange func(index int)
+	size      float32
+	gap       float32
+	ariaLabel string
+	onChange  func(index int)
 }
 
 // ColorSwatchSizeDIP 覆盖色块边长（裸 DIP；默认 32）。
@@ -29,18 +30,27 @@ func ColorSwatchSizeDIP(dip float32) ColorSwatchOption {
 	return func(cfg *colorSwatchConfig) { cfg.size = dip }
 }
 
-// ColorSwatchGapDIP 覆盖色块间距（裸 DIP；默认 8）。
+// ColorSwatchGapDIP 覆盖色块间距（裸 DIP；默认 8，0 表示无间隙，负值回退默认 8）。
 func ColorSwatchGapDIP(dip float32) ColorSwatchOption {
 	return func(cfg *colorSwatchConfig) { cfg.gap = dip }
 }
 
-// ColorSwatchOnChange 选中项变化回调（在 selected 更新后调用）。
+// ColorSwatchOnChange 选中项变化回调（仅在点到不同色块、selected 实际更新后调用；
+// 重复点击当前选中项不触发）。
 func ColorSwatchOnChange(fn func(index int)) ColorSwatchOption {
 	return func(cfg *colorSwatchConfig) { cfg.onChange = fn }
 }
 
+// ColorSwatchPickerAriaLabel 给整组色块一个可访问的分组名（radiogroup label）；
+// 例如「主题颜色」。可选，但建议提供以便读屏/测试定位整组。
+func ColorSwatchPickerAriaLabel(label string) ColorSwatchOption {
+	return func(cfg *colorSwatchConfig) { cfg.ariaLabel = label }
+}
+
 // ColorSwatchPicker 渲染单选色块组，selected 为选中索引信号（-1 表示未选）。
-// 点击立即更新 selected 并触发 ColorSwatchOnChange。
+// 整组暴露 RoleRadioGroup（可由 ColorSwatchPickerAriaLabel 命名），每个色块暴露
+// RoleRadio + Checked；点击（或 Enter / Space）选中并更新 selected，变化时触发
+// ColorSwatchOnChange。
 //
 //	antmobile.ColorSwatchPicker(selected, []antmobile.ColorSwatch{
 //	    {Color: pink, Label: "主题颜色：粉色"},
@@ -66,10 +76,14 @@ func ColorSwatchPicker(selected *ui.Signal[int], swatches []ColorSwatch, opts ..
 		size = 32
 	}
 	gap := cfg.gap
-	if gap <= 0 {
+	if gap < 0 {
 		gap = 8
 	}
 	row := ui.Row().Style(s.Width(s.Fill), s.Gap(gap), s.Align(s.Center))
+	row.Role(ui.RoleRadioGroup)
+	if cfg.ariaLabel != "" {
+		row.Label(cfg.ariaLabel)
+	}
 	row.Children(func() {
 		ui.Dynamic(func() {
 			active := selected.Get()
@@ -90,16 +104,20 @@ func ColorSwatchPicker(selected *ui.Signal[int], swatches []ColorSwatch, opts ..
 					)
 				}
 				btn := ui.ButtonBase().Style(attrs...)
+				btn.Role(ui.RoleRadio)
 				if swatch.Label != "" {
 					btn.Label(swatch.Label)
 				}
-				btn.AccessSelected(func() bool { return active == idx })
+				btn.Checked(func() bool { return selected.Peek() == idx })
 				btn.Children(func() {
 					if active == idx {
 						Icon(IconCheckOutline, IconColor(tok.TextLightSolid), IconSizeDIP(size/2))
 					}
 				})
 				btn.OnClick(func() {
+					if selected.Peek() == idx {
+						return
+					}
 					selected.Set(idx)
 					if cfg.onChange != nil {
 						cfg.onChange(idx)

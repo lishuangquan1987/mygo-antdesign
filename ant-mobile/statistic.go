@@ -7,7 +7,8 @@ import (
 
 // Statistic 是本地扩展（antd-mobile v5.43 上游没有对应组件；antd 桌面有
 // Statistic）：一组标题 + 数值 + 单位的紧凑统计格，供仪表盘 / 趋势摘要使用。
-// 默认背景为 FillContent、圆角 12、内边距 10/8，并在横向容器中均分宽度。
+// 默认背景为 FillContent、圆角 12、内边距 10/8；自身不设横向伸缩，配合
+// antmobile.Grid 的等分单元格均分宽度（直接放进 Row 时按内容宽度）。
 // 颜色默认取主题 Text / TextSecondary；主色概览卡可通过选项覆盖底色、
 // 数值色与次要文字色。
 
@@ -70,18 +71,22 @@ func Statistic(label, value, unit string, opts ...StatisticOption) ui.Element {
 	}
 	tile := ui.Column().Style(
 		s.Padding(sp*5/2, sp*2),
-		s.Radius(sp*3),
+		s.Radius(tok.RadiusL),
 		s.Background(bg),
 		s.Gap(sp*3/4),
 		s.AlignSelf(s.Stretch),
+		s.MinWidth(0),
 	)
 	tile.Children(func() {
-		ui.Text(label).Style(s.FontSize(11), s.TextColor(secondary))
-		row := ui.Row().Style(s.Align(s.Baseline), s.Gap(sp*3/4), s.AlignSelf(s.Stretch))
+		ui.Text(label).Style(s.FontSize(tok.FontSize3), s.TextColor(secondary), s.SingleLine(true))
+		row := ui.Row().Style(s.Align(s.Baseline), s.Gap(sp*3/4), s.AlignSelf(s.Stretch), s.MinWidth(0), s.Overflow(s.Clip))
 		row.Children(func() {
-			ui.Text(value).Style(s.FontSize(17), s.FontWeight(700), s.TextColor(valueCol), s.LineHeight(1.2))
+			ui.Text(value).Style(
+				s.FontSize(tok.FontSize9), s.FontWeight(700), s.TextColor(valueCol), s.LineHeight(1.2),
+				s.Shrink(1), s.MinWidth(0), s.SingleLine(true),
+			)
 			if unit != "" {
-				ui.Text(unit).Style(s.FontSize(10), s.TextColor(secondary))
+				ui.Text(unit).Style(s.FontSize(tok.FontSize2), s.TextColor(secondary), s.Shrink(0), s.SingleLine(true))
 			}
 		})
 	})

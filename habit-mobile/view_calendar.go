@@ -16,57 +16,59 @@ import (
 // 选择与键盘导航由 ant-mobile Calendar 负责。
 func (a *HabitApp) calendarPage(tok *antmobile.MobileToken) {
 	_ = a.dataRev.Get()
-	month := monthStart(a.calMonth.Get())
 	sel := dayStart(a.selDay.Get())
 	now := a.now()
 	today := dayStart(now)
 	dark := a.dark.Peek()
-	isThisMonth := sameMonth(month, now)
 	future := dayStart(sel).After(today)
-
-	// 本月汇总文案。
-	var monthCount int
-	monthThemes := map[string]bool{}
-	for _, c := range a.data.Checkins {
-		at := c.At.In(a.loc)
-		if sameMonth(at, month) {
-			monthCount++
-			monthThemes[c.ThemeID] = true
-		}
-	}
-	statText := fmt.Sprintf("本月 %d 次打卡 · %d 个主题", monthCount, len(monthThemes))
-	if monthCount == 0 {
-		statText = "本月还没有打卡记录"
-	}
 
 	page := pageColumn()
 	page.Children(func() {
 		a.noticeView(tok)
 
 		habitCard(func() {
-			// 月份导航行。
-			bar := ui.Row().Style(s.Width(s.Fill), s.Align(s.Center), s.Gap(6))
-			bar.Children(func() {
-				antmobile.Button("", antmobile.ButtonFill(antmobile.FillNone), antmobile.ButtonSize(antmobile.SizeSmall), antmobile.ButtonAriaLabel("上个月"), antmobile.ButtonContent(func() {
-					antmobile.Icon(antmobile.IconLeftOutline, antmobile.IconColor(tok.Text), antmobile.IconSizeDIP(20))
-				}), antmobile.ButtonOnClick(func() { a.shiftMonth(-1) }))
-				center := ui.Column().Style(s.Grow(1), s.Shrink(1), s.MinWidth(0), s.Align(s.Center), s.Gap(1))
-				center.Children(func() {
-					ui.Text(fmt.Sprintf("%d年%d月", month.Year(), int(month.Month()))).Style(
-						s.FontSize(17), s.FontWeight(700), s.TextColor(tok.Text), s.LineHeight(1.25),
-					).Role(ui.RoleHeading)
-					ui.Text(statText).Style(s.FontSize(11), s.TextColor(tok.TextSecondary), s.AlignSelf(s.Center))
+			// 月份导航行只订阅 calMonth，不把整页（以及 Calendar 实例）拖进
+			// 重建：跨月方向键只改可见月份时，Calendar 实例保持存活，才能把
+			// 焦点移到新月份的日期格；选中日期明细仍由页面级 dataRev/selDay 更新。
+			ui.Dynamic(func() {
+				month := monthStart(a.calMonth.Get())
+				isThisMonth := sameMonth(month, now)
+				var monthCount int
+				monthThemes := map[string]bool{}
+				for _, c := range a.data.Checkins {
+					at := c.At.In(a.loc)
+					if sameMonth(at, month) {
+						monthCount++
+						monthThemes[c.ThemeID] = true
+					}
+				}
+				statText := fmt.Sprintf("本月 %d 次打卡 · %d 个主题", monthCount, len(monthThemes))
+				if monthCount == 0 {
+					statText = "本月还没有打卡记录"
+				}
+				bar := ui.Row().Style(s.Width(s.Fill), s.Align(s.Center), s.Gap(6))
+				bar.Children(func() {
+					antmobile.Button("", antmobile.ButtonFill(antmobile.FillNone), antmobile.ButtonAriaLabel("上个月"), antmobile.ButtonContent(func() {
+						antmobile.Icon(antmobile.IconLeftOutline, antmobile.IconColor(tok.Text), antmobile.IconSizeDIP(20))
+					}), antmobile.ButtonOnClick(func() { a.shiftMonth(-1) }))
+					center := ui.Column().Style(s.Grow(1), s.Shrink(1), s.MinWidth(0), s.Align(s.Center), s.Gap(1))
+					center.Children(func() {
+						ui.Text(fmt.Sprintf("%d年%d月", month.Year(), int(month.Month()))).Style(
+							s.FontSize(17), s.FontWeight(700), s.TextColor(tok.Text), s.LineHeight(1.25),
+						).Role(ui.RoleHeading)
+						ui.Text(statText).Style(s.FontSize(11), s.TextColor(tok.TextSecondary), s.AlignSelf(s.Center))
+					})
+					antmobile.Button("", antmobile.ButtonFill(antmobile.FillNone), antmobile.ButtonAriaLabel("下个月"), antmobile.ButtonContent(func() {
+						antmobile.Icon(antmobile.IconRightOutline, antmobile.IconColor(tok.Text), antmobile.IconSizeDIP(20))
+					}), antmobile.ButtonOnClick(func() { a.shiftMonth(1) }))
 				})
-				antmobile.Button("", antmobile.ButtonFill(antmobile.FillNone), antmobile.ButtonSize(antmobile.SizeSmall), antmobile.ButtonAriaLabel("下个月"), antmobile.ButtonContent(func() {
-					antmobile.Icon(antmobile.IconRightOutline, antmobile.IconColor(tok.Text), antmobile.IconSizeDIP(20))
-				}), antmobile.ButtonOnClick(func() { a.shiftMonth(1) }))
+				if !isThisMonth {
+					backRow := ui.Row().Style(s.Width(s.Fill), s.Justify(s.Center))
+					backRow.Children(func() {
+						antmobile.Button("回到本月", antmobile.ButtonFill(antmobile.FillNone), antmobile.ButtonColor(antmobile.ColorPrimary), antmobile.ButtonSize(antmobile.SizeSmall), antmobile.ButtonAriaLabel("回到本月"), antmobile.ButtonOnClick(func() { a.goThisMonth() }))
+					})
+				}
 			})
-			if !isThisMonth {
-				backRow := ui.Row().Style(s.Width(s.Fill), s.Justify(s.Center))
-				backRow.Children(func() {
-					antmobile.Button("回到本月", antmobile.ButtonFill(antmobile.FillNone), antmobile.ButtonColor(antmobile.ColorPrimary), antmobile.ButtonSize(antmobile.SizeSmall), antmobile.ButtonAriaLabel("回到本月"), antmobile.ButtonOnClick(func() { a.goThisMonth() }))
-				})
-			}
 			antmobile.Divider("", antmobile.DividerMarginDIP(0))
 
 			// ant-mobile Calendar：周一开头、外置月份信号（配合上面的导航）、
@@ -75,6 +77,7 @@ func (a *HabitApp) calendarPage(tok *antmobile.MobileToken) {
 			antmobile.Calendar(a.selDay,
 				antmobile.CalendarAllowClear(false),
 				antmobile.CalendarWeekStart(time.Monday),
+				antmobile.CalendarToday(now),
 				antmobile.CalendarMonth(a.calMonth),
 				antmobile.CalendarHideHeader(true),
 				antmobile.CalendarCellHeightDIP(64),
@@ -105,7 +108,7 @@ func (a *HabitApp) calendarPage(tok *antmobile.MobileToken) {
 				if future {
 					antmobile.Tag("未来日期", antmobile.TagAccent(tok.TextSecondary, tok.FillContent), antmobile.TagRound(true))
 				} else {
-					antmobile.Button("＋ 补记", antmobile.ButtonFill(antmobile.FillOutline), antmobile.ButtonSize(antmobile.SizeSmall), antmobile.ButtonAriaLabel("补记："+formatCN(sel)), antmobile.ButtonOnClick(func() { a.askPickThemeForDate(sel) }))
+					antmobile.Button("＋ 补记", antmobile.ButtonFill(antmobile.FillOutline), antmobile.ButtonAriaLabel("补记："+formatCN(sel)), antmobile.ButtonOnClick(func() { a.askPickThemeForDate(sel) }))
 				}
 			})
 
@@ -141,10 +144,10 @@ func (a *HabitApp) calendarPage(tok *antmobile.MobileToken) {
 					ui.Text(fmt.Sprintf("%s %s", formatValue(ci.Value), th.Unit)).Style(
 						s.FontSize(14), s.FontWeight(700), s.TextColor(accent), s.SingleLine(true),
 					)
-					antmobile.Button("", antmobile.ButtonFill(antmobile.FillNone), antmobile.ButtonSize(antmobile.SizeSmall), antmobile.ButtonAriaLabel("编辑打卡："+th.Name+" "+ci.At.In(a.loc).Format("15:04")), antmobile.ButtonContent(func() {
+					antmobile.Button("", antmobile.ButtonFill(antmobile.FillNone), antmobile.ButtonAriaLabel("编辑打卡："+th.Name+" "+ci.At.In(a.loc).Format("15:04")), antmobile.ButtonContent(func() {
 						antmobile.Icon(antmobile.IconEditSOutline, antmobile.IconColor(tok.Weak), antmobile.IconSizeDIP(18))
 					}), antmobile.ButtonOnClick(func() { a.OpenEditCheckin(ci) }))
-					antmobile.Button("", antmobile.ButtonFill(antmobile.FillNone), antmobile.ButtonSize(antmobile.SizeSmall), antmobile.ButtonAriaLabel("删除打卡："+th.Name+" "+formatValue(ci.Value)+th.Unit), antmobile.ButtonContent(func() {
+					antmobile.Button("", antmobile.ButtonFill(antmobile.FillNone), antmobile.ButtonAriaLabel("删除打卡："+th.Name+" "+formatValue(ci.Value)+th.Unit), antmobile.ButtonContent(func() {
 						antmobile.Icon(antmobile.IconDeleteOutline, antmobile.IconColor(tok.Weak), antmobile.IconSizeDIP(18))
 					}), antmobile.ButtonOnClick(func() { a.askDeleteCheckin(ci) }))
 				})
@@ -217,10 +220,13 @@ func (a *HabitApp) calendarDayAria(day time.Time) string {
 // calendarDayLabel 是 CalendarRenderLabel：日期数字下方最多两行主题标记（前三个，
 // 其余 +N）。选中日期格是主色实底，标记改用浅色文字保证可读。
 func (a *HabitApp) calendarDayLabel(tok *antmobile.MobileToken, dark bool, day time.Time) ui.Element {
+	_ = a.dataRev.Get()
 	day = dayStart(day)
 	month := monthStart(a.calMonth.Peek())
-	selected := sameDay(day, a.selDay.Peek())
 	inMonth := sameMonth(day, month)
+	// 只有可见月份内的选中日会拿到 Calendar 的主色实底；相邻月里的旧选中日
+	// 是灰格，不能用白字（否则白字透明底不可见），继续用主题强调色 + 55% 透明。
+	selected := inMonth && sameDay(day, a.selDay.Peek())
 	b := a.calendarBadges(day)
 	col := ui.Column().Style(
 		s.Width(s.Fill), s.Height(26), s.Gap(1), s.MinWidth(0),
@@ -242,7 +248,7 @@ func (a *HabitApp) calendarDayLabel(tok *antmobile.MobileToken, dark bool, day t
 						textCol = tok.TextLightSolid
 					}
 					alpha := float32(1)
-					if !inMonth && !selected {
+					if !inMonth {
 						alpha = 0.55
 					}
 					ui.Text(th.Name).Style(

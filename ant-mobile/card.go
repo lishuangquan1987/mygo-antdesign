@@ -41,7 +41,8 @@ func CardExtra(text string) CardOption { return func(c *cardConfig) { c.extra = 
 // CardFooter 页脚文案（分隔线下方 15px 弱色）。
 func CardFooter(text string) CardOption { return func(c *cardConfig) { c.footer = text } }
 
-// CardOnClick 点击回调（整卡可点，按压态底色变 Box）。
+// CardOnClick 点击回调（整卡可点；默认底色按压态变 Box，自定义 CardBackground
+// 时按压态按该底色压暗 8%）。
 func CardOnClick(fn func()) CardOption { return func(c *cardConfig) { c.onClick = fn } }
 
 // CardAriaLabel 无障碍朗读名。
@@ -99,7 +100,9 @@ func Card(body func(), opts ...CardOption) ui.Element {
 		card.Style(s.BorderWidth(1), s.BorderColor(tok.Border))
 	}
 	if cfg.flush {
-		card.Style(s.Padding(0))
+		// Flush 允许正文从边缘铺满（彩色通栏 / 图片等），必须裁剪到卡片圆角内，
+		// 否则子元素会盖住圆角外侧。
+		card.Style(s.Padding(0), s.Overflow(s.Clip))
 	}
 	card.Children(func() {
 		if cfg.title != "" || cfg.subtitle != "" || cfg.extra != "" {
@@ -110,6 +113,10 @@ func Card(body func(), opts ...CardOption) ui.Element {
 				s.Gap(dip8),
 				s.AlignSelf(s.Stretch),
 			)
+			if cfg.flush {
+				// Flush 只移除卡片外层左右内边距；标题行自带左右 12px，避免贴边。
+				header.Style(s.Padding(dip12, dip12))
+			}
 			if body != nil || cfg.footer != "" {
 				header.Style(s.BorderWidth(0, 0, 0.5, 0), s.BorderColor(tok.Border))
 			}
@@ -159,6 +166,9 @@ func Card(body func(), opts ...CardOption) ui.Element {
 				s.BorderWidth(0.5, 0, 0, 0),
 				s.BorderColor(tok.Border),
 			)
+			if cfg.flush {
+				footer.Style(s.Padding(dip12, dip12))
+			}
 			footer.Children(func() {
 				ui.Text(cfg.footer).Style(
 					s.TextColor(tok.Weak),
@@ -179,7 +189,15 @@ func Card(body func(), opts ...CardOption) ui.Element {
 			return false
 		})
 		card.OnClick(cfg.onClick)
-		card.Style(s.Pressed(s.Background(tok.Box)))
+		pressedBg := tok.Box
+		if cfg.hasBg {
+			if cfg.bg == s.Transparent {
+				pressedBg = overlayBlack(0.08)
+			} else {
+				pressedBg = darken(cfg.bg, 0.08)
+			}
+		}
+		card.Style(s.Pressed(s.Background(pressedBg)))
 	}
 	if cfg.label != "" {
 		card.Label(cfg.label)

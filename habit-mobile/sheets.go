@@ -79,7 +79,7 @@ func (a *HabitApp) checkinSheet(tok *antmobile.MobileToken) {
 						s.FontSize(12), s.TextColor(tok.TextSecondary), s.SingleLine(true),
 					)
 				})
-				antmobile.Button("", antmobile.ButtonFill(antmobile.FillNone), antmobile.ButtonSize(antmobile.SizeSmall), antmobile.ButtonAriaLabel("关闭打卡面板"), antmobile.ButtonContent(func() {
+				antmobile.Button("", antmobile.ButtonFill(antmobile.FillNone), antmobile.ButtonAriaLabel("关闭打卡面板"), antmobile.ButtonContent(func() {
 					antmobile.Icon(antmobile.IconCloseOutline, antmobile.IconColor(tok.Weak), antmobile.IconSizeDIP(20))
 				}), antmobile.ButtonOnClick(a.CloseCheckin))
 			})
@@ -105,7 +105,7 @@ func (a *HabitApp) checkinSheet(tok *antmobile.MobileToken) {
 					_ = a.ciDate.Get()
 					timeRow := ui.Row().Style(s.Width(s.Fill), s.Align(s.Center), s.Gap(2))
 					timeRow.Children(func() {
-						antmobile.Button("", antmobile.ButtonFill(antmobile.FillNone), antmobile.ButtonSize(antmobile.SizeSmall), antmobile.ButtonAriaLabel("前一天"), antmobile.ButtonContent(func() {
+						antmobile.Button("", antmobile.ButtonFill(antmobile.FillNone), antmobile.ButtonAriaLabel("前一天"), antmobile.ButtonContent(func() {
 							antmobile.Icon(antmobile.IconLeftOutline, antmobile.IconColor(tok.Text), antmobile.IconSizeDIP(18))
 						}), antmobile.ButtonOnClick(func() {
 							a.shiftCheckinDate(-1)
@@ -115,7 +115,7 @@ func (a *HabitApp) checkinSheet(tok *antmobile.MobileToken) {
 							s.FontSize(14), s.FontWeight(600), s.TextColor(tok.Text),
 							s.TextAlign(s.Center), s.SingleLine(true),
 						)
-						antmobile.Button("", antmobile.ButtonFill(antmobile.FillNone), antmobile.ButtonSize(antmobile.SizeSmall), antmobile.ButtonDisabled(!a.canShiftCheckinForward()), antmobile.ButtonAriaLabel("后一天"), antmobile.ButtonContent(func() {
+						antmobile.Button("", antmobile.ButtonFill(antmobile.FillNone), antmobile.ButtonDisabled(!a.canShiftCheckinForward()), antmobile.ButtonAriaLabel("后一天"), antmobile.ButtonContent(func() {
 							antmobile.Icon(antmobile.IconRightOutline, antmobile.IconColor(tok.Text), antmobile.IconSizeDIP(18))
 						}), antmobile.ButtonOnClick(func() {
 							a.shiftCheckinDate(1)
@@ -252,7 +252,7 @@ func (a *HabitApp) reminderSheet(tok *antmobile.MobileToken) {
 						s.FontSize(12), s.TextColor(tok.TextSecondary), s.SingleLine(true),
 					)
 				})
-				antmobile.Button("", antmobile.ButtonFill(antmobile.FillNone), antmobile.ButtonSize(antmobile.SizeSmall), antmobile.ButtonAriaLabel("关闭提醒面板"), antmobile.ButtonContent(func() {
+				antmobile.Button("", antmobile.ButtonFill(antmobile.FillNone), antmobile.ButtonAriaLabel("关闭提醒面板"), antmobile.ButtonContent(func() {
 					antmobile.Icon(antmobile.IconCloseOutline, antmobile.IconColor(tok.Weak), antmobile.IconSizeDIP(20))
 				}), antmobile.ButtonOnClick(a.CloseReminder))
 			})
@@ -395,7 +395,7 @@ func (a *HabitApp) themeSheet(tok *antmobile.MobileToken) {
 						)
 					})
 				})
-				antmobile.Button("", antmobile.ButtonFill(antmobile.FillNone), antmobile.ButtonSize(antmobile.SizeSmall), antmobile.ButtonAriaLabel("关闭主题面板"), antmobile.ButtonContent(func() {
+				antmobile.Button("", antmobile.ButtonFill(antmobile.FillNone), antmobile.ButtonAriaLabel("关闭主题面板"), antmobile.ButtonContent(func() {
 					antmobile.Icon(antmobile.IconCloseOutline, antmobile.IconColor(tok.Weak), antmobile.IconSizeDIP(20))
 				}), antmobile.ButtonOnClick(a.CloseTheme))
 			})
@@ -461,7 +461,7 @@ func (a *HabitApp) themeSheet(tok *antmobile.MobileToken) {
 						Label: "主题颜色：" + col.Label,
 					}
 				}
-				antmobile.ColorSwatchPicker(a.thColor, swatches, antmobile.ColorSwatchOnChange(func(int) { a.thErr.Set("") }))
+				antmobile.ColorSwatchPicker(a.thColor, swatches, antmobile.ColorSwatchPickerAriaLabel("主题颜色"), antmobile.ColorSwatchOnChange(func(int) { a.thErr.Set("") }))
 			})
 
 			ui.Show(func() bool { return a.thErr.Get() != "" }, func() {

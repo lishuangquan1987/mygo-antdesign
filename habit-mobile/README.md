@@ -38,7 +38,7 @@ go test ./habit-mobile -count=1
 ![主题与提醒（亮色）](screenshots/themes.png)
 
 ![打卡面板](screenshots/sheet-checkin.png)
-![每周提醒编辑](screenshots/sheet-reminder-weekly.png)
+![每周提醒面板（添加）](screenshots/sheet-reminder-weekly.png)
 ![新建主题面板](screenshots/sheet-theme.png)
 ![编辑主题面板](screenshots/sheet-theme-edit.png)
 ![自定义主题卡（编辑 / 排序 / 删除）](screenshots/themes-custom.png)
@@ -57,7 +57,7 @@ $env:HABIT_MOBILE_SHOTS='.mygopreview/habit-shots'
 go test ./habit-mobile -run TestRenderHabitPages -count=1
 ```
 
-输出包括 4 个页签的亮 / 暗 8 张、6 个编辑面板截图（打卡 / 每周提醒 / 新建主题 / 编辑主题等）、到点提示条、360×740 小屏 5 张，以及自定义主题卡 / 曲线选点 2 张，共 **22 张**。Android 模拟器实拍截图见下文「手机打包与调试」。
+输出包括 4 个页签的亮 / 暗 8 张、6 个编辑面板截图（打卡 / 每周提醒（添加）/ 新建主题 / 编辑主题等）、到点提示条、360×740 小屏 5 张，以及自定义主题卡 / 曲线选点 2 张，共 **22 张**。Android 模拟器实拍截图见下文「手机打包与调试」。
 
 Android 模拟器实拍（API 34 x86_64，624×1350 @240dpi = 390×844dp，`-gpu host`）：
 
@@ -80,7 +80,9 @@ Round 5 复审 / 修复后的实拍（同一 API 34 模拟器）：
 更多：[自定义主题排序](screenshots/android-r5-custom-sorted.png)、[趋势选点读数](screenshots/android-r5-trend-selected.png)、[含自定义主题的补记列表](screenshots/android-r5-picker.png)、[补记保存后的日历](screenshots/android-r5-calendar.png)。
 
 > **Round 6 截图口径**：上面 15 张 Tester 渲染图已全部刷新为「严格使用 ant-mobile」后的界面
-> （包括 Hero / 趋势统计格 / 月历主题标记 / 标准 ant-mobile 按钮与卡片）。`android-*.png`
+> （包括 Hero / 趋势统计格 / 月历主题标记 / 标准 ant-mobile 按钮与卡片）；**Round 6.1 复核
+> 修复后再次刷新 Tester 图并重拍下面 8 张 R6 实拍**（主题头像改为正确的强调色淡底、图标按钮
+> 恢复触控高度等）。`android-*.png`
 > （R4 9 张 + R5 8 张）是重构前的历史实拍，保留作审查与后台提醒证据，**不再代表当前界面**；
 > 下面 8 张 R6 实拍为当前严格 ant-mobile 界面的 Android 真机（模拟器）证据。
 
@@ -111,10 +113,17 @@ Round 6 严格 ant-mobile 后的 Android 实拍（API 34 模拟器，`-gpu host 
   点按、拖动、划过、←→/Home/End/Enter/Escape 键盘选点与读屏 Announce 全部在控件内）；
   月历 → `antmobile.Calendar` + 新选项 `CalendarWeekStart(Monday)`、`CalendarRenderLabel`、
   `CalendarHideHeader`、`CalendarMonth`、`CalendarDayAriaLabel`、`CalendarCellHeightDIP`、
-  `CalendarOnMonthChange`（同时获得 Calendar 的方向键 / Home / End 键盘导航）；
+  `CalendarOnMonthChange`、`CalendarToday`（同时获得 Calendar 的方向键 / Home / End 键盘导航）；
   统计格 → 本地扩展 **`Statistic`** + `Grid`；章节标题 → **`SectionHeader`**；
   主题颜色圆点 → **`ColorSwatchPicker`**。`M-Extensions` 示例分组新增 6 个可运行片段，
-  ant-mobile 测试 238 → **265** 项，habit 40 项与全仓门禁全部通过。
+  ant-mobile 测试 238 → 265 项，habit 40 项与全仓门禁全部通过。
+- **Round 6.1 全量代码复核**（目标完成后）：3 路只读审查 + root 动态 / 像素探针，修复了
+  `AvatarBackground` 对 `AvatarIcon` 无效、日历跨月方向键焦点丢失 / 相邻月选中标签白字不可见、
+  自定义底色可点击卡片按压闪灰、`CardFlush` 圆角未裁剪与标题贴边、LineChart 非有限 / 负值 /
+  单点 / 透明色、Statistic 长文本溢出与 token 字号、Calendar 自定义标签溢出 / 固定时钟、
+  图标按钮与导航切换触控高度下降等；补 12 个 ant-mobile + 3 个 habit 回归测试，最终
+  **ant-mobile 277 项、habit 43 项**，并重建 Android APK（23:32:52、33,901,073 字节）、重拍
+  R6 8 张实拍。详见 19 号文档 §8。
 - 真实缺口与逐项处置、截图目检发现的 `Statistic` 在 Grid 中高度塌缩修复、Android 构建/冒烟与
   残余边界见 [docs/design/19-habit-strict-ant-mobile.md](../docs/design/19-habit-strict-ant-mobile.md)。
 
@@ -201,7 +210,7 @@ MyGo `ui` 仅用于布局（`Column / Row / Box`）、文本排版（`Text`）�
   不重复调用本地通知而只更新应用内提示条。
 - `render_test.go`：`TestRenderHabitPages` 仅在 `HABIT_MOBILE_SHOTS` 设置时输出截图，普通测试跳过。
 
-当前 `go test ./habit-mobile -count=1` 为 **40 项**（常规 39 + 截图测试 1；截图测试未设
+当前 `go test ./habit-mobile -count=1` 为 **43 项**（常规 42 + 截图测试 1；截图测试未设
 `HABIT_MOBILE_SHOTS` 时跳过）。
 
 ### Round 5 代码审查与回归修复（2026-12-20）
@@ -268,7 +277,7 @@ MyGo `ui` 仅用于布局（`Column / Row / Box`）、文本排版（`Text`）�
   go run github.com/egoist/mygo/cmd/mygo@v1.0.0-beta.14 build -platform android/amd64 -debug -o .mygopreview/android-debug ./habit-mobile
   ```
 
-  产物：`xiaobu-habit-1.0.0.apk`（32.2 MB，debug 签名，x86_64）、`.aab` 8.7 MB；`aapt2 dump badging`
+  产物：`xiaobu-habit-1.0.0.apk`（32.3 MB / 33,901,073 字节，debug 签名，x86_64）、`.aab` 8.7 MB；`aapt2 dump badging`
   确认包名 `com.lishuangquan.xiaobuhabit` / version 1.0.0 / minSdk 26 / targetSdk 36 / compileSdk 36。
   APK manifest 含 `POST_NOTIFICATIONS`、`SCHEDULE_EXACT_ALARM`、`RECEIVE_BOOT_COMPLETED` 与
   `dev.mygo.HabitReminderReceiver` / `HabitReminderBootReceiver`（含 BOOT_COMPLETED、

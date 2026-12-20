@@ -50,7 +50,8 @@ func officialChecked(t *testing.T, tt *ui.Tester, name string) bool {
 
 // TestOfficialDemoGroups 守卫：六个官方分类分组、17 个控件页均存在且分类正确；
 // 按任务约定每个控件页一个示例，图标页示例标题为「图标」。页面总数由
-// coverage_test.go 的 TestOfficialComponentPages 统一守卫（77 页）。
+// coverage_test.go 的 TestOfficialComponentPages 统一守卫：官方 77 页 + 本地
+// 扩展 5 页（M-Extensions，归 CatOther）= 82 页。
 func TestOfficialDemoGroups(t *testing.T) {
 	want := []struct {
 		group    string

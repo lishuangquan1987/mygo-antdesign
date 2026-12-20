@@ -66,16 +66,43 @@ func TestTagAccent(t *testing.T) {
 	}
 }
 
-// AvatarBackground 构建冒烟：仍能按 aria 名定位。
+// AvatarBackground 必须对图标头像与文字头像都实际生效（不能只按 aria 定位）。
 func TestAvatarBackground(t *testing.T) {
 	view := func() {
-		AvatarIcon(Icon(IconHeartOutline, IconColor(s.Hex("#1677ff"))), AvatarSizeDIP(42),
-			AvatarRadiusDIP(14), AvatarBackground(s.Hex("#e6f4ff")), AvatarAriaLabel("主题头像"))
+		ui.Row().Style(s.Gap(12), s.Padding(8)).Children(func() {
+			AvatarIcon(Icon(IconHeartOutline, IconColor(s.Hex("#1677ff"))), AvatarSizeDIP(42),
+				AvatarRadiusDIP(8), AvatarBackground(s.Hex("#ff0000")), AvatarAriaLabel("主题头像"))
+			AvatarText("A", AvatarSizeDIP(42), AvatarRadiusDIP(8),
+				AvatarBackground(s.Hex("#00ff00")), AvatarAriaLabel("文字头像"))
+		})
 	}
-	tt := ui.NewTester(view, 100, 100)
+	tt := ui.NewTester(view, 160, 90)
 	tt.Frame()
-	if _, ok := tt.Find("主题头像"); !ok {
-		t.Fatal("AvatarBackground 头像应按 aria 名可定位")
+	img := tt.Image()
+	if img == nil {
+		t.Fatal("无渲染帧")
+	}
+	cases := []struct {
+		label string
+		wantR uint8
+		wantG uint8
+	}{
+		{"主题头像", 255, 0},
+		{"文字头像", 0, 255},
+	}
+	for _, tc := range cases {
+		r, ok := tt.Find(tc.label)
+		if !ok {
+			t.Fatalf("%s 应按 aria 名可定位", tc.label)
+		}
+		// 取头像左上内侧（避开居中的图标 / 文字与圆角边缘）。
+		px := img.RGBAAt(int(r.X+8), int(r.Y+8))
+		if tc.wantR > 200 && (px.R <= 200 || px.G >= 80 || px.B >= 80) {
+			t.Errorf("%s 背景像素 = %v，期望红色底（AvatarBackground 未生效）", tc.label, px)
+		}
+		if tc.wantG > 200 && (px.G <= 200 || px.R >= 80 || px.B >= 80) {
+			t.Errorf("%s 背景像素 = %v，期望绿色底（AvatarBackground 未生效）", tc.label, px)
+		}
 	}
 }
 
@@ -101,6 +128,30 @@ func TestCardExtensions(t *testing.T) {
 	}
 	if !clicked {
 		t.Fatal("CardOnClick 应触发")
+	}
+}
+
+// CardFlush 只去掉外层 / 正文默认内边距；带标题或页脚的卡片仍应保留左右 12px，
+// 不能贴到卡片边缘。
+func TestCardFlushKeepsHeaderFooterPadding(t *testing.T) {
+	view := func() {
+		ui.Column().Style(s.Padding(12), s.Width(200)).Children(func() {
+			Card(func() {
+				ui.Text("flush 正文").Style(s.Padding(0))
+			}, CardFlush(true), CardTitle("flush 标题"), CardFooter("flush 页脚"))
+		})
+	}
+	tt := ui.NewTester(view, 260, 200)
+	tt.Frame()
+	for _, label := range []string{"flush 标题", "flush 页脚"} {
+		r, ok := tt.Find(label)
+		if !ok {
+			t.Fatalf("找不到 %q", label)
+		}
+		// 外层 Column 内边距 12 + 卡片标题 / 页脚左右内边距 12 = 至少 24。
+		if r.X < 23 {
+			t.Errorf("%q X = %.1f，应保留卡片标题 / 页脚左右 12px 内边距（期望 >= 24）", label, r.X)
+		}
 	}
 }
 

@@ -65,9 +65,10 @@ func ButtonOnClick(fn func()) ButtonOption { return func(c *controlConfig) { c.o
 func ButtonAriaLabel(label string) ButtonOption { return func(c *controlConfig) { c.label = label } }
 
 // ButtonContent 自定义按钮内容闭包（antd-mobile Button 的 children 能力）。
-// 非空时替代文字 label 子项，可用于纯图标按钮（label 传空串并用
-// ButtonAriaLabel 提供朗读名）或图标 + 文字的复合内容；loading 态仍由
-// 加载圈 / loadingText 替换。
+// 非空时替代可见文字 label 子项，可用于纯图标按钮或图标 + 文字的复合内容；
+// 无可见文字的图标按钮需提供 ButtonAriaLabel，或把 label 参数作为可访问名
+// （未设 ButtonAriaLabel 时 Button 会回退用 label 作为朗读名）。loading 态
+// 仍由加载圈 / loadingText 替换。
 func ButtonContent(fn func()) ButtonOption { return func(c *controlConfig) { c.content = fn } }
 
 // Button 返回一个 antd-mobile 外观的按钮：
@@ -184,6 +185,9 @@ func Button(label string, opts ...ButtonOption) ui.Element {
 	el.Disabled(guard).DimDisabled(false) // 禁用外观由配色自己画
 	if cfg.label != "" {
 		el.Label(cfg.label)
+	} else if cfg.content != nil && label != "" {
+		// 自定义内容可能只有图标；label 参数作为可访问名回退，避免无名按钮。
+		el.Label(label)
 	}
 	if cfg.onClk != nil {
 		el.OnClick(func() {

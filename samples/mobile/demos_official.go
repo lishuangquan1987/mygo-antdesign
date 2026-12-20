@@ -127,7 +127,7 @@ func officialDemos() []sample.WidgetDemo {
 				},
 				{
 					Title:       "评分",
-					Description: "Rate 整星与 RateFloat 半星：点击星星评分并回显，再点当前分值清零",
+					Description: "Rate 整星 / RateFloat 半星：点击或方向键评分、再点清零、Backspace 清零",
 					Code:        sample.Extract(officialSrc, "rateOfficial"),
 					View:        RateOfficial,
 					Page:        "M-Rate",
@@ -573,7 +573,7 @@ func RateOfficial() {
 				return "当前评分：" + strconv.FormatFloat(half.Get(), 'f', 1, 64) + " 星"
 			}).Style(s.FontSize(13), s.TextColor(s.Palette.TextMuted))
 		})
-		ui.Text("点击星星评分；再次点击当前分值可清零。").Style(s.FontSize(12), s.TextColor(s.Palette.TextMuted))
+		ui.Text("点击星星评分，再点当前分值清零；聚焦后 ←/→ 按 1 星或 0.5 星步进，Home / End 跳边界，Backspace 清零。").Style(s.FontSize(12), s.TextColor(s.Palette.TextMuted))
 	})
 }
 

@@ -340,6 +340,108 @@ func TestStepperA11yKeyboard(t *testing.T) {
 	}
 }
 
+// Rate / RateFloat：评分暴露 slider 角色、Range / Value / Step；方向键按 1 星
+// 或 0.5 星步进，Home / End 跳边界，Backspace 清零（clearable），并触发 onChange。
+func TestRateA11yKeyboard(t *testing.T) {
+	v := ui.NewSignal(0)
+	half := ui.NewSignal(3.5)
+	changes := 0
+	view := func() {
+		ui.Column().Children(func() {
+			Rate(v, RateCount(5), RateAriaLabel("评分"), RateOnChange(func() { changes++ }))
+			RateFloat(half, RateCount(5), RateAllowHalf(true), RateAriaLabel("半星评分"))
+		})
+	}
+	tt := ui.NewTester(view, 320, 120)
+	tt.Frame()
+	info, ok := tt.AccessByRole(ui.RoleSlider, "评分")
+	if !ok || !info.Focusable || info.Value != "0" || info.Now != 0 || info.Max != 5 || info.Step != 1 {
+		t.Fatalf("Rate slider 语义/范围不对：ok=%v info=%+v", ok, info)
+	}
+	if err := tt.Focus("评分"); err != nil {
+		t.Fatalf("聚焦评分失败: %v", err)
+	}
+	tt.Key(0, ui.KeyRight)
+	tt.Frame()
+	if v.Get() != 1 || changes != 1 {
+		t.Fatalf("Right 应加 1 星并触发 onChange：v=%d changes=%d", v.Get(), changes)
+	}
+	tt.Key(0, ui.KeyEnd)
+	tt.Frame()
+	if v.Get() != 5 {
+		t.Fatalf("End 应到 5 星：v=%d", v.Get())
+	}
+	tt.Key(0, ui.KeyLeft)
+	tt.Frame()
+	if v.Get() != 4 {
+		t.Fatalf("Left 应减 1 星：v=%d", v.Get())
+	}
+	tt.Key(0, ui.KeyBackspace)
+	tt.Frame()
+	if v.Get() != 0 {
+		t.Fatalf("Backspace 应在 clearable 时清零：v=%d", v.Get())
+	}
+	if info, ok := tt.AccessByRole(ui.RoleSlider, "评分"); !ok || info.Value != "0" || info.Now != 0 {
+		t.Errorf("清零后读屏值应为 0：ok=%v info=%+v", ok, info)
+	}
+	// 半星评分：step 0.5，Right 加到 4，Down 回到 3.5，Home 清零。
+	info, ok = tt.AccessByRole(ui.RoleSlider, "半星评分")
+	if !ok || info.Value != "3.5" || info.Step != 0.5 || info.Now != 3.5 {
+		t.Fatalf("RateFloat slider 语义不对：ok=%v info=%+v", ok, info)
+	}
+	if err := tt.Focus("半星评分"); err != nil {
+		t.Fatalf("聚焦半星评分失败: %v", err)
+	}
+	tt.Key(0, ui.KeyRight)
+	tt.Frame()
+	if half.Get() != 4 {
+		t.Fatalf("Right 应加到 4 星：half=%v", half.Get())
+	}
+	tt.Key(0, ui.KeyDown)
+	tt.Frame()
+	if half.Get() != 3.5 {
+		t.Fatalf("Down 应回到 3.5 星：half=%v", half.Get())
+	}
+	tt.Key(0, ui.KeyHome)
+	tt.Frame()
+	if half.Get() != 0 {
+		t.Fatalf("Home 应清零：half=%v", half.Get())
+	}
+}
+
+// Slider 包装 native SliderBase：应保留 slider 角色、朗读名、Range / Step
+// 与方向键步进（回归保护，避免外层样式 / 标签覆盖破坏原生无障碍）。
+func TestSliderA11yKeyboard(t *testing.T) {
+	v := ui.NewSignal(40.0)
+	view := func() {
+		Slider(v, SliderRange(0, 100), SliderStep(5), SliderAriaLabel("音量"))
+	}
+	tt := ui.NewTester(view, 320, 80)
+	tt.Frame()
+	info, ok := tt.AccessByRole(ui.RoleSlider, "音量")
+	if !ok || !info.Focusable || info.Now != 40 || info.Max != 100 || info.Step != 5 {
+		t.Fatalf("Slider 应暴露可聚焦 slider 语义：ok=%v info=%+v", ok, info)
+	}
+	if err := tt.Focus("音量"); err != nil {
+		t.Fatalf("聚焦滑杆失败: %v", err)
+	}
+	tt.Key(0, ui.KeyRight)
+	tt.Frame()
+	if v.Get() != 45 {
+		t.Fatalf("Right 应按 Step 5 增至 45：v=%v", v.Get())
+	}
+	tt.Key(0, ui.KeyHome)
+	tt.Frame()
+	if v.Get() != 0 {
+		t.Fatalf("Home 应回到 0：v=%v", v.Get())
+	}
+	tt.Key(0, ui.KeyEnd)
+	tt.Frame()
+	if v.Get() != 100 {
+		t.Fatalf("End 应到 100：v=%v", v.Get())
+	}
+}
+
 // IndexBar：索引项暴露 listitem + selected 语义；上下方向键逐项、Home/End
 // 跳首尾，并与点击共用 selected / onSelect 通路。
 func TestIndexBarA11yKeyboard(t *testing.T) {

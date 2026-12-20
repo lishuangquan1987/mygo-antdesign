@@ -1440,3 +1440,41 @@ IndexBar 只有指针手势；PickerView 滚轮虽有 slider 角色与 Up/Down�
 - 遗留：PickerView loading 态（需先核对上游 v5.43 的 loading 表现与禁用范围）、Stepper
   长按连续步进（非上游默认行为，按需评估是否作为本地扩展）；Android / iOS 真机 / 模拟器
   人工逐控件测试仍需对应工具链与设备；桌面截图基线未受影响。
+
+### 12.14 Rate / RateFloat / Slider 的键盘与读屏收尾（2026-12-20 续 6）
+
+§12.11 逐控件扫读屏时发现：Slider 走 MyGo 原生 `ui.SliderBase`，天然带
+`RoleSlider` / Focusable / Range / Step / 方向键；但自建的 **Rate / RateFloat**
+只挂了 `Label`，整颗评分行没有角色、不可聚焦、也没有任何键盘路径（只能指针点 / 拖）。
+本轮补齐 Rate 的 slider 语义与键盘，并给 Slider 补回归守卫。
+
+#### 12.14.1 Rate / RateFloat
+
+- `root` 暴露 `RoleSlider` + `Range(0, max, get)` + `Step(1 或 0.5)` +
+  `Value(当前分值)` + `AccessDisabled(disabled)`；`RateAriaLabel` 仍作为朗读名。
+- 非禁用时 `Focusable()`，键盘：
+  - `←` / `↓` 减少 1（半星模式 0.5），`→` / `↑` 增加 1（0.5）；
+  - `Home` 到 0，`End` 到 `RateCount` 上限；
+  - `Backspace` 在 `clearable`（默认开）时清零；
+  - 全部经内部 `apply` 钳制并触发 `RateOnChange`，与指针点击 / 拖动共用同一状态通路
+    （指针的「再点当前分值清零」行为保持不变）。
+- 禁用时整行 `Disabled(true).DimDisabled(false)` + slider `AccessDisabled`，不进入焦点。
+- 新增 `TestRateA11yKeyboard`：整星（Value / Now / Max / Step=1；Right→1、End→5、
+  Left→4、Backspace→0、onChange 计数）与半星（3.5、Step=0.5；Right→4、Down→3.5、
+  Home→0）；`M-Rate` 示例说明 / 底部提示同步补充键盘操作，原有按星位点击、半星与清零
+  测试（`RateOfficial` 子测试）保持通过。
+
+#### 12.14.2 Slider 回归守卫
+
+- 未改 Slider 实现；新增 `TestSliderA11yKeyboard`：`SliderAriaLabel("音量")` 下
+  `AccessByRole(RoleSlider,"音量")` 应 Focusable 且 `Now=40 / Max=100 / Step=5`；
+  Right→45、Home→0、End→100，确保外层样式 / 标签包装没有破坏原生 SliderBase 的语义。
+
+#### 12.14.3 验证与遗留
+
+- 无新增导出（Rate / Slider 仅行为 / 语义增强）。
+- `gofmt`、`go vet ./...`、`go run ./internal/check`、`mygo vet .` 通过；
+  `golangci-lint run` 0 issues；`go test ./... -count=1` 全绿；`apidiff` 无新增变更。
+- 遗留：PickerView loading 态（待核对上游 v5.43 loading 表现）、Stepper 长按连续步进
+  （非上游默认行为，按需评估）、Android / iOS 真机 / 模拟器人工逐控件测试（需对应工具链
+  与设备）；桌面截图基线未受影响。

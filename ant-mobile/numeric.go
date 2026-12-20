@@ -152,7 +152,44 @@ func rateOf[T rateValue](value *ui.Signal[T], opts ...RateOption) ui.Element {
 	if cfg.label != "" {
 		root.Label(cfg.label)
 	}
+	// 读屏语义：slider（0..max，当前分值，步长 1 / 0.5）；方向键 / Home / End
+	// 调整，clearable 时 Backspace 清零。指针点击 / 拖动逻辑保持不变。
+	rateStep := float64(1)
+	if cfg.allowHalf {
+		rateStep = 0.5
+	}
+	root.Role(ui.RoleSlider).
+		Range(0, float64(cfg.max), get).
+		Step(rateStep).
+		Value(func() string { return strconv.FormatFloat(get(), 'f', -1, 64) }).
+		AccessDisabled(cfg.disabled)
 	if !cfg.disabled {
+		root.Focusable()
+		root.OnKey(func(k ui.KeyEvent) bool {
+			if k.Mods != 0 {
+				return false
+			}
+			switch k.Key {
+			case ui.KeyRight, ui.KeyUp:
+				apply(math.Min(float64(cfg.max), get()+rateStep))
+				return true
+			case ui.KeyLeft, ui.KeyDown:
+				apply(math.Max(0, get()-rateStep))
+				return true
+			case ui.KeyHome:
+				apply(0)
+				return true
+			case ui.KeyEnd:
+				apply(float64(cfg.max))
+				return true
+			case ui.KeyBackspace:
+				if cfg.clearable {
+					apply(0)
+					return true
+				}
+			}
+			return false
+		})
 		var pressing bool
 		var moved bool
 		var pressX float32

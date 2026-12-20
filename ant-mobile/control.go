@@ -69,4 +69,7 @@ type controlConfig struct {
 	shape ShapeKind
 	block bool
 	onClk func()
+	// content 自定义按钮子内容（ButtonContent）。非空时替代 label 文本子项；
+	// loading 态仍由加载圈 + loadingText 替换。
+	content func()
 }

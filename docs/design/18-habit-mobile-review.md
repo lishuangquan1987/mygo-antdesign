@@ -207,8 +207,10 @@ x86_64，minSdk 26 / targetSdk 36（全功能在 20:07:55 构建上实测；之�
   （运行时撤销精确权限后的权限卡）、`android-r5-bg-notification.png`（后台到点通知）、
   `android-r5-custom-sorted.png`（自定义主题排序）、`android-r5-custom-edited.png`（编辑主题后的
   卡片/系统文案）、`android-r5-trend-selected.png`（曲线选点读数）、`android-r5-picker.png`
-  （含自定义主题的补记列表）、`android-r5-calendar.png`（补记保存后日历明细）。仓库截图共 32 张
-  （Tester 15 + Android R4 9 + Android R5 8）；详见 `habit-mobile/README.md`。
+  （含自定义主题的补记列表）、`android-r5-calendar.png`（补记保存后日历明细）。截至 Round 5
+  仓库截图共 32 张（Tester 15 + Android R4 9 + Android R5 8）；Round 6 严格使用 ant-mobile
+  重构后 Tester 15 张已刷新、新增 Round 6 Android 实拍 8 张（共 40 张），Android R4/R5 实拍
+  保留为历史证据（见 19 号文档 §6）；详见 `habit-mobile/README.md`。
 - 同步更新 `habit-mobile/README.md` 的测试数量、Android 章节与本轮修复/验证摘要；
   Round 4 设计记录保留在 17 号文档，本轮审查与修复细节以本文件为准。
 

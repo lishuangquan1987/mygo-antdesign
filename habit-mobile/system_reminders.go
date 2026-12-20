@@ -601,17 +601,16 @@ func (a *HabitApp) recheckSystemPermissions() {
 // systemPermissionCard 是「主题」页顶部的系统后台提醒权限卡片。
 func (a *HabitApp) systemPermissionCard(tok *antmobile.MobileToken) ui.Element {
 	sys := a.sys
-	card := cardColumn(tok)
-	card.Children(func() {
+	return habitCard(func() {
 		head := ui.Row().Style(s.Width(s.Fill), s.Align(s.Center), s.Gap(8))
 		head.Children(func() {
 			antmobile.Icon(antmobile.IconSoundOutline, antmobile.IconColor(tok.Primary), antmobile.IconSizeDIP(17))
 			ui.Text("系统后台提醒").Style(s.FontSize(14), s.FontWeight(700), s.TextColor(tok.Text))
 			ui.Box().Style(s.Grow(1))
 			if sys == nil || !sys.supported {
-				pill("仅应用内", tok.TextSecondary, tok.Border.Alpha(0.5))
+				antmobile.Tag("仅应用内", antmobile.TagAccent(tok.TextSecondary, tok.Border.Alpha(0.5)), antmobile.TagRound(true))
 			} else {
-				pill("系统调度", tok.Success, tok.Success.Alpha(0.12))
+				antmobile.Tag("系统调度", antmobile.TagAccent(tok.Success, tok.Success.Alpha(0.12)), antmobile.TagRound(true))
 			}
 		})
 		if sys == nil || !sys.supported {
@@ -635,15 +634,15 @@ func (a *HabitApp) systemPermissionCard(tok *antmobile.MobileToken) ui.Element {
 				})
 				switch st {
 				case "granted":
-					pill("已允许", tok.Success, tok.Success.Alpha(0.12))
+					antmobile.Tag("已允许", antmobile.TagAccent(tok.Success, tok.Success.Alpha(0.12)), antmobile.TagRound(true))
 				case "pending":
-					pill("等待授权…", tok.Primary, tok.Primary.Alpha(0.12))
+					antmobile.Tag("等待授权…", antmobile.TagAccent(tok.Primary, tok.Primary.Alpha(0.12)), antmobile.TagRound(true))
 				case "denied":
-					pill("已拒绝", tok.Danger, tok.Danger.Alpha(0.10))
-					textButton("打开设置", "打开通知设置", tok.Primary, func() { a.openNotifSettings() })
+					antmobile.Tag("已拒绝", antmobile.TagAccent(tok.Danger, tok.Danger.Alpha(0.10)), antmobile.TagRound(true))
+					antmobile.Button("打开设置", antmobile.ButtonFill(antmobile.FillNone), antmobile.ButtonColor(antmobile.ColorPrimary), antmobile.ButtonSize(antmobile.SizeSmall), antmobile.ButtonAriaLabel("打开通知设置"), antmobile.ButtonOnClick(func() { a.openNotifSettings() }))
 				default:
-					pill("未授权", tok.Warning, tok.Warning.Alpha(0.12))
-					textButton("允许通知", "允许通知", tok.Primary, func() { a.requestNotifPermission() })
+					antmobile.Tag("未授权", antmobile.TagAccent(tok.Warning, tok.Warning.Alpha(0.12)), antmobile.TagRound(true))
+					antmobile.Button("允许通知", antmobile.ButtonFill(antmobile.FillNone), antmobile.ButtonColor(antmobile.ColorPrimary), antmobile.ButtonSize(antmobile.SizeSmall), antmobile.ButtonAriaLabel("允许通知"), antmobile.ButtonOnClick(func() { a.requestNotifPermission() }))
 				}
 			})
 		})
@@ -659,10 +658,10 @@ func (a *HabitApp) systemPermissionCard(tok *antmobile.MobileToken) ui.Element {
 						ui.Text("未开启时后台提醒可能被系统延迟；开启「闹钟和提醒」后更准时。").Style(s.FontSize(11), s.TextColor(tok.TextSecondary))
 					})
 					if allowed {
-						pill("已允许", tok.Success, tok.Success.Alpha(0.12))
+						antmobile.Tag("已允许", antmobile.TagAccent(tok.Success, tok.Success.Alpha(0.12)), antmobile.TagRound(true))
 					} else {
-						pill("未开启", tok.Warning, tok.Warning.Alpha(0.12))
-						textButton("去开启", "开启精确闹钟权限", tok.Primary, func() { a.openExactAlarmSettings() })
+						antmobile.Tag("未开启", antmobile.TagAccent(tok.Warning, tok.Warning.Alpha(0.12)), antmobile.TagRound(true))
+						antmobile.Button("去开启", antmobile.ButtonFill(antmobile.FillNone), antmobile.ButtonColor(antmobile.ColorPrimary), antmobile.ButtonSize(antmobile.SizeSmall), antmobile.ButtonAriaLabel("开启精确闹钟权限"), antmobile.ButtonOnClick(func() { a.openExactAlarmSettings() }))
 					}
 				})
 			})
@@ -688,9 +687,8 @@ func (a *HabitApp) systemPermissionCard(tok *antmobile.MobileToken) ui.Element {
 
 		actions := ui.Row().Style(s.Width(s.Fill), s.Align(s.Center), s.Gap(4))
 		actions.Children(func() {
-			textButton("重新检查", "重新检查系统提醒权限", tok.Primary, func() { a.recheckSystemPermissions() })
-			textButton("重试同步", "重新同步系统提醒", tok.TextSecondary, func() { a.retrySystemSync() })
+			antmobile.Button("重新检查", antmobile.ButtonFill(antmobile.FillNone), antmobile.ButtonColor(antmobile.ColorPrimary), antmobile.ButtonSize(antmobile.SizeSmall), antmobile.ButtonAriaLabel("重新检查系统提醒权限"), antmobile.ButtonOnClick(func() { a.recheckSystemPermissions() }))
+			antmobile.Button("重试同步", antmobile.ButtonFill(antmobile.FillNone), antmobile.ButtonSize(antmobile.SizeSmall), antmobile.ButtonAriaLabel("重新同步系统提醒"), antmobile.ButtonOnClick(func() { a.retrySystemSync() }))
 		})
 	})
-	return card
 }

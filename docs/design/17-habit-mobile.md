@@ -1,6 +1,6 @@
 # 17 · 小步打卡（habit-mobile）：用真实手机 App 验证 ant-mobile 控件
 
-> 状态：Round 1 已交付；Round 2 增强（编辑记录 / 日期切换 / 下次提醒）；Round 3 新增自定义主题；Round 4 四项增强 + Android 模拟器实机调试；Round 5 今日代码审查、缺陷修复与 Android 全功能复验（详见 [18-habit-mobile-review.md](18-habit-mobile-review.md)） · 2026-12-20
+> 状态：Round 1 已交付；Round 2 增强（编辑记录 / 日期切换 / 下次提醒）；Round 3 新增自定义主题；Round 4 四项增强 + Android 模拟器实机调试；Round 5 今日代码审查、缺陷修复与 Android 全功能复验（详见 [18-habit-mobile-review.md](18-habit-mobile-review.md)）；Round 6 严格使用 ant-mobile、自建控件清零与库缺口补齐（详见 [19-habit-strict-ant-mobile.md](19-habit-strict-ant-mobile.md)） · 2026-12-20
 > 入口：`go run ./habit-mobile`（390×844 手机视口）
 > 相关：[16-mobile.md](16-mobile.md)（控件实现与逐轮台账）、`habit-mobile/README.md`（使用说明）
 
@@ -622,3 +622,29 @@ Round 1 交付后，把三条已登记的体验边界收掉，并验证更多控
   日历补记与月切换 / 清空与恢复演示 / 暗色持久化。
 - 仍未修复的 backlog 见 18 号文档 §3（iOS 60 条截断与 DST / 替代日历、原生 `scheduled` 计数、
   Tabs roving 等 a11y 语义、通知权限自动请求、提醒条数上限等）。
+
+## 14. Round 6：严格使用 ant-mobile（自建控件清零 + 库缺口补齐，2026-12-20）
+
+> 完整对照、缺口清单、测试与 Android 冒烟见 [19-habit-strict-ant-mobile.md](19-habit-strict-ant-mobile.md)。
+
+- 用户要求 habit-mobile 严格使用 ant-mobile；效果达不到时先判断 ant-mobile 缺什么。本轮把
+  自建按钮 / 卡片 / 胶囊 / 统计块 / 徽标 / 分隔线 / 章节标题 / 色块选择 / 趋势图 / 月历
+  **全部**替换为 ant-mobile 控件或新增能力：habit 业务文件不再含 `ui.ButtonBase`、`Draw`、
+  `OnKey`、`OnPointer`、`Overlay`；`widgets.go` 231 → 52 行，仅剩布局列、Card 薄封装、
+  主题头像映射与纯计算函数。
+- ant-mobile 新增：本地扩展 `LineChart`（452 行，曲线绘制 + 点按/拖动/划过 + 键盘 +读屏）、
+  `Statistic`、`SectionHeader`、`ColorSwatchPicker`；既有控件选项 `ButtonContent`、`TagAccent`、
+  `AvatarBackground`、`CardBackground/CardRadiusDIP/CardBordered/CardFlush`、`DividerMarginDIP`、
+  Calendar 7 项（Monday 起始 / 自定义标签 / 隐藏头 / 外置月份 / 自定义 aria / 格高 / 月变化回调）。
+  inventory 仍 84（本地扩展单列）；`M-Extensions` 5 页 6 片段；移动端控件页 77 → 82。
+- 测试：ant-mobile 238 → **265**（+27），habit 仍 **40** 项，samples/mobile 与 gallery-mobile 通过；
+  全仓 `go test ./...`、vet、lint、`internal/check`、Gallery 基线全部通过；apidiff 仅 Compatible
+  additions。Tester 截图重新生成并目检（修复 `Statistic` 在 Grid 中纵向塌缩）；15 张已提交 Tester
+  截图已刷新，Android R4/R5 实拍保留为历史证据。
+- Android：最终 APK 22:13:49、33,898,225 字节，`install -r` 成功、启动正常、5 条闹钟保留；
+  `-gpu host -no-window -no-snapshot` 冷启动后截图恢复；uiautomator 验证今日页 / 趋势点按选点 /
+  日历 19 日切换 / 主题 / 阅读打卡面板 / 新建主题面板（ColorSwatchPicker）；新增 8 张 Round 6
+  Android 实拍（`android-r6-*.png`，截图共 40 张），详见 19 §6。
+- 遗留：LineChart 单序列非负；Calendar 扩展仅月视图；ColorSwatchPicker 单行；本地扩展不属于
+  antd-mobile 上游 84；habit 仍用 MyGo 布局 / 文本 / 绑定 / ScrollView 原语（无 Text / Flex
+  包装，见 19 §7）。

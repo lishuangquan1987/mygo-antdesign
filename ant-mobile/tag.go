@@ -20,6 +20,9 @@ type tagConfig struct {
 	fill    FillKind
 	round   bool
 	onClick func()
+	accent  bool
+	accFg   s.Color
+	accBg   s.Color
 }
 
 // TagColor 设置语义色（default / primary / success / warning / danger）。
@@ -33,6 +36,13 @@ func TagRound(b bool) TagOption { return func(c *tagConfig) { c.round = b } }
 
 // TagOnClick 点击回调。
 func TagOnClick(fn func()) TagOption { return func(c *tagConfig) { c.onClick = fn } }
+
+// TagAccent 使用自定义的强调色前景 / 浅色底（本地扩展，用于主题色标签）。
+// 设置后覆盖 TagColor / TagFill 的语义配色与填充，仍可用 TagRound；适合
+// 主题强调色、弱色底等不属于五档语义色的标签。
+func TagAccent(fg, bg s.Color) TagOption {
+	return func(c *tagConfig) { c.accent, c.accFg, c.accBg = true, fg, bg }
+}
 
 // Tag 返回一个 antd-mobile 外观的标签：
 //
@@ -63,6 +73,10 @@ func Tag(label string, opts ...TagOption) ui.Element {
 	if cfg.fill == FillOutline {
 		textCol, bg = base, s.Transparent
 	}
+	borderCol := base
+	if cfg.accent {
+		textCol, bg, borderCol = cfg.accFg, cfg.accBg, cfg.accBg
+	}
 	el := ui.Box().Style(
 		s.Height(dip17), // line-height 11 + padding 4 + border 2（tag.css）
 		s.Padding(dip2, dip4),
@@ -71,7 +85,7 @@ func Tag(label string, opts ...TagOption) ui.Element {
 		s.Background(bg),
 		s.TextColor(textCol),
 		s.BorderWidth(1),
-		s.BorderColor(base),
+		s.BorderColor(borderCol),
 		s.AlignSelf(s.Start),
 		s.Align(s.Center),
 		s.Justify(s.Center),

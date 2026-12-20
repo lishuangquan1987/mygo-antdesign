@@ -15,9 +15,11 @@ import (
 type DividerOption func(*dividerConfig)
 
 type dividerConfig struct {
-	vertical bool
-	position string // left / center / right（horizontal 且有文字时生效）
-	onClick  func()
+	vertical  bool
+	position  string // left / center / right（horizontal 且有文字时生效）
+	onClick   func()
+	hasMargin bool
+	margin    float32
 }
 
 // DividerVertical 竖向分隔线（默认横向）。
@@ -30,6 +32,12 @@ func DividerTextPosition(pos string) DividerOption {
 
 // DividerOnClick 点击回调。
 func DividerOnClick(fn func()) DividerOption { return func(c *dividerConfig) { c.onClick = fn } }
+
+// DividerMarginDIP 覆盖分隔线的主外边距（裸 DIP；默认 16）：横向分隔线为
+// 上下外边距，竖向分隔线为左右外边距。传 0 可作无额外间距的细线（本地扩展）。
+func DividerMarginDIP(dip float32) DividerOption {
+	return func(c *dividerConfig) { c.hasMargin, c.margin = true, dip }
+}
 
 // Divider 渲染分隔线（无文字时是纯 1px 线）：
 //
@@ -59,6 +67,9 @@ func Divider(label string, opts ...DividerOption) ui.Element {
 			s.AlignSelf(s.Center),
 			s.Background(tok.Border),
 		)
+		if cfg.hasMargin {
+			el.Style(s.Margin(0, cfg.margin))
+		}
 		return el
 	}
 	row := ui.Row().Style(
@@ -66,6 +77,9 @@ func Divider(label string, opts ...DividerOption) ui.Element {
 		s.Align(s.Center),
 		s.AlignSelf(s.Stretch),
 	)
+	if cfg.hasMargin {
+		row.Style(s.Margin(cfg.margin, 0))
+	}
 	row.Children(func() {
 		// 左线：无文字时占满；文字偏左时最短 10%。
 		left := ui.Box().Style(

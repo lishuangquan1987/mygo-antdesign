@@ -370,10 +370,16 @@ func TestNewControlsHaveOwnGalleryPage(t *testing.T) {
 
 // TestOfficialComponentPages 守卫：按 antd-mobile v5.43 官网 9 组菜单，
 // 每个官方组件都拥有与其分类一致的独立控件页（跨组控件经 Sample.Category
-// 归位）。页面总数 = 官方页面集合，无临时 M-Number 之类的非官网页。
+// 归位）。页面总数 = 官方 77 页 + 5 个本地扩展页（M-Extensions 分组：
+// LineChart / Statistic / SectionHeader / ColorSwatchPicker / SurfaceExtras），
+// 无临时 M-Number 之类的非官网页。
 func TestOfficialComponentPages(t *testing.T) {
 	// 约定页面总数（新增 / 合并页面时同步更新；防止残留旧页面）。
-	const wantPageCount = 77
+	const wantPageCount = 82
+	localPages := map[string]bool{
+		"M-LineChart": true, "M-Statistic": true, "M-SectionHeader": true,
+		"M-ColorSwatchPicker": true, "M-SurfaceExtras": true,
+	}
 	want := []struct {
 		cat   sample.Category
 		pages []string
@@ -427,6 +433,12 @@ func TestOfficialComponentPages(t *testing.T) {
 		}
 	}
 	for page, cat := range actual {
+		if localPages[page] {
+			if cat != sample.CatOther {
+				t.Errorf("本地扩展页 %s 分类 = %q，应属于「其他」", page, cat)
+			}
+			continue
+		}
 		if !expected[page] {
 			t.Errorf("存在官方页面集合之外的控件页 %s（分类 %q）", page, cat)
 		}

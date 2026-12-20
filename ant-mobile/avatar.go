@@ -19,6 +19,8 @@ type avatarConfig struct {
 	radius  float32 // -1 = 未设置（默认 4）
 	onClick func()
 	label   string
+	hasBg   bool
+	bg      s.Color
 }
 
 // AvatarSizeDIP 覆盖头像边长（裸 DIP；默认 44）。
@@ -32,6 +34,12 @@ func AvatarOnClick(fn func()) AvatarOption { return func(cfg *avatarConfig) { cf
 
 // AvatarAriaLabel 无障碍朗读名。
 func AvatarAriaLabel(label string) AvatarOption { return func(cfg *avatarConfig) { cfg.label = label } }
+
+// AvatarBackground 覆盖头像底色（本地扩展；默认文字 / 图标头像用灰底）。
+// 用于主题色淡底头像或状态徽标，可配合 AvatarRadiusDIP、头像内的自定义颜色图标。
+func AvatarBackground(c s.Color) AvatarOption {
+	return func(cfg *avatarConfig) { cfg.hasBg, cfg.bg = true, c }
+}
 
 // AvatarText 文字头像：Box 灰底 + 主文本色、字号随边长缩放（约 0.36 倍）。
 //
@@ -47,6 +55,9 @@ func AvatarText(label string, opts ...AvatarOption) ui.Element {
 	bg := themeOf(c).Surface
 	if tok != nil {
 		bg = tok.Border
+	}
+	if cfg.hasBg {
+		bg = cfg.bg
 	}
 	if cfg.size > 0 {
 		size = cfg.size
@@ -85,6 +96,9 @@ func AvatarImage(img ui.Element, opts ...AvatarOption) ui.Element {
 	bg := themeOf(c).Surface
 	if tok != nil {
 		bg = tok.Border
+	}
+	if cfg.hasBg {
+		bg = cfg.bg
 	}
 	if cfg.size > 0 {
 		size = cfg.size

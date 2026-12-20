@@ -352,24 +352,14 @@ func (a *HabitApp) root() {
 }
 
 func (a *HabitApp) navBar() {
-	tok := a.token()
 	antmobile.NavBar(a.navTitle(),
 		antmobile.NavBarSafeAreaTop(true),
 		antmobile.NavBarRight(func() {
-			btn := ui.ButtonBase().Style(
-				s.Height(44), s.Padding(0, 12), s.Radius(8),
-				s.Align(s.Center), s.Justify(s.Center),
-			)
-			btn.Label("切换深浅主题")
-			btn.Children(func() {
-				ui.Text(func() string {
-					if a.dark.Get() {
-						return "亮"
-					}
-					return "暗"
-				}).Style(s.FontSize(13), s.TextColor(tok.Text))
-			})
-			btn.OnClick(func() { a.dark.Set(!a.dark.Peek()) })
+			label := "暗"
+			if a.dark.Get() {
+				label = "亮"
+			}
+			antmobile.Button(label, antmobile.ButtonFill(antmobile.FillNone), antmobile.ButtonSize(antmobile.SizeSmall), antmobile.ButtonAriaLabel("切换深浅主题"), antmobile.ButtonOnClick(func() { a.dark.Set(!a.dark.Peek()) }))
 		}),
 	)
 }

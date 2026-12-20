@@ -22,6 +22,11 @@ type cardConfig struct {
 	footer   string
 	onClick  func()
 	label    string
+	hasBg    bool
+	bg       s.Color
+	radius   float32 // >0 覆盖默认 RadiusM
+	bordered bool
+	flush    bool
 }
 
 // CardTitle 卡片标题（17px 主文本色）。
@@ -41,6 +46,23 @@ func CardOnClick(fn func()) CardOption { return func(c *cardConfig) { c.onClick 
 
 // CardAriaLabel 无障碍朗读名。
 func CardAriaLabel(label string) CardOption { return func(c *cardConfig) { c.label = label } }
+
+// CardBackground 覆盖卡片底色（本地扩展；默认 tok.Background）。
+// 可用于主色概览卡、强调卡等非白底场景，内容颜色仍由调用方用 token 指定。
+func CardBackground(c s.Color) CardOption {
+	return func(cfg *cardConfig) { cfg.hasBg, cfg.bg = true, c }
+}
+
+// CardRadiusDIP 覆盖卡片圆角（裸 DIP；<=0 保持默认 RadiusM）。
+func CardRadiusDIP(dip float32) CardOption { return func(c *cardConfig) { c.radius = dip } }
+
+// CardBordered 是否加 1px 主题描边（默认无描边，与 antd-mobile 一致）。
+func CardBordered(b bool) CardOption { return func(c *cardConfig) { c.bordered = b } }
+
+// CardFlush 去掉卡片外层左右内边距与正文区默认 12px 内边距（本地扩展）。
+// 传入 true 后正文 / 自绘内容可从卡片边缘开始，由调用方自行设置内边距；
+// 适合概览卡、图表卡或需要整块自定义布局的卡片。标题 / 页脚不受影响。
+func CardFlush(b bool) CardOption { return func(c *cardConfig) { c.flush = b } }
 
 // Card 渲染一张卡片，body 为正文区闭包（可为 nil）：
 //
@@ -67,6 +89,18 @@ func Card(body func(), opts ...CardOption) ui.Element {
 		s.Radius(tok.RadiusM),
 		s.Padding(0, dip12),
 	)
+	if cfg.hasBg {
+		card.Style(s.Background(cfg.bg))
+	}
+	if cfg.radius > 0 {
+		card.Style(s.Radius(cfg.radius))
+	}
+	if cfg.bordered {
+		card.Style(s.BorderWidth(1), s.BorderColor(tok.Border))
+	}
+	if cfg.flush {
+		card.Style(s.Padding(0))
+	}
 	card.Children(func() {
 		if cfg.title != "" || cfg.subtitle != "" || cfg.extra != "" {
 			header := ui.Row().Style(
@@ -113,6 +147,9 @@ func Card(body func(), opts ...CardOption) ui.Element {
 				s.Padding(dip12, 0),
 				s.AlignSelf(s.Stretch),
 			)
+			if cfg.flush {
+				section.Style(s.Padding(0))
+			}
 			section.Children(body)
 		}
 		if cfg.footer != "" {

@@ -14,7 +14,7 @@ func mobileDemos() []sample.WidgetDemo {
 		navDemo(), selectDemo(), miscDemo(),
 		// 补充控件示例（AutoCenter / Divider / Grid / … / VirtualInput）。
 		layoutExtraDemo(), navExtraDemo(), displayExtraDemo(),
-		inputExtraDemo(), feedbackExtraDemo(), otherExtraDemo(),
+		inputExtraDemo(), feedbackExtraDemo(), otherExtraDemo(), extensionDemo(),
 	}
 	// 官方组件页补充示例（按 antd-mobile 官网分类）。
 	return append(demos, officialDemos()...)

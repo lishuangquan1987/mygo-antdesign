@@ -68,7 +68,7 @@ Android 模拟器实拍（API 34 x86_64，624×1350 @240dpi = 390×844dp，`-gpu
 ![Android：自定义主题编辑后下移排序](screenshots/android-custom-sorted.png)
 ![Android：日历与含自定义主题的当日明细](screenshots/android-calendar.png)
 
-更多实拍：[今日](screenshots/android-today.png)、[自定义主题卡](screenshots/android-custom-themes.png)、[编辑主题面板](screenshots/android-theme-edit.png)。仓库 `screenshots/` 共 **32 张**（Tester 渲染 15 + Android R4 实拍 9 + Android R5 实拍 8）。
+更多实拍：[今日](screenshots/android-today.png)、[自定义主题卡](screenshots/android-custom-themes.png)、[编辑主题面板](screenshots/android-theme-edit.png)。仓库 `screenshots/` 共 **40 张**（Tester 渲染 15 + Android R4 实拍 9 + R5 实拍 8 + R6 实拍 8）；R4/R5 为重构前历史实拍，当前界面见 R6 与 Tester 图。
 
 Round 5 复审 / 修复后的实拍（同一 API 34 模拟器）：
 
@@ -79,14 +79,61 @@ Round 5 复审 / 修复后的实拍（同一 API 34 模拟器）：
 
 更多：[自定义主题排序](screenshots/android-r5-custom-sorted.png)、[趋势选点读数](screenshots/android-r5-trend-selected.png)、[含自定义主题的补记列表](screenshots/android-r5-picker.png)、[补记保存后的日历](screenshots/android-r5-calendar.png)。
 
+> **Round 6 截图口径**：上面 15 张 Tester 渲染图已全部刷新为「严格使用 ant-mobile」后的界面
+> （包括 Hero / 趋势统计格 / 月历主题标记 / 标准 ant-mobile 按钮与卡片）。`android-*.png`
+> （R4 9 张 + R5 8 张）是重构前的历史实拍，保留作审查与后台提醒证据，**不再代表当前界面**；
+> 下面 8 张 R6 实拍为当前严格 ant-mobile 界面的 Android 真机（模拟器）证据。
+
+Round 6 严格 ant-mobile 后的 Android 实拍（API 34 模拟器，`-gpu host -no-window -no-snapshot`，暗色主题）：
+
+![Android R6：今日页（Card Hero + Grid/Statistic + 标准 ant-mobile 按钮与卡片）](screenshots/android-r6-today.png)
+![Android R6：趋势页（Tabs + Segmented + Statistic + LineChart）](screenshots/android-r6-trend.png)
+![Android R6：点按 LineChart 选点后的读数条](screenshots/android-r6-trend-selected.png)
+![Android R6：周一开头 Calendar + 主题标记 + 选中日实底](screenshots/android-r6-calendar.png)
+
+更多 R6 实拍：[点选 12月19日 的日历明细](screenshots/android-r6-calendar-day19.png)、[主题页卡片 / 标签 / 权限卡](screenshots/android-r6-themes.png)、[阅读打卡底部面板](screenshots/android-r6-checkin-sheet.png)、[新建主题面板（ColorSwatchPicker / 头像预览）](screenshots/android-r6-theme-sheet.png)。
+
+### Round 6 严格使用 ant-mobile：自建控件清零、库缺口补齐（2026-12-20）
+
+按用户要求把 habit-mobile 收紧为**严格使用 ant-mobile**：能用现有控件表达的立即替换；现有控件
+缺选项就补选项；ant-mobile / antd-mobile 确实没有的能力（趋势曲线、月历自定义标记、统计格、
+章节标题、色块单选等）全部上收到 ant-mobile 包，不再在应用层自建。
+
+- habit 业务文件中已无 `ui.ButtonBase`、`ui.Painter` / `Draw`、`OnKey` / `OnPointer`、
+  `ui.Overlay`；`widgets.go` 从 231 行降到 52 行（只剩布局列、Card 薄封装、主题头像映射与
+  2 个纯计算函数）。
+- 38 处自建按钮 → `antmobile.Button`（新增 `ButtonContent` 支持仅图标 / 任意子内容）；
+  10 张自建卡片 → `antmobile.Card`（新增 `CardBackground / CardRadiusDIP / CardBordered /
+  CardFlush`）；13 处自建胶囊 → `antmobile.Tag` + 新 `TagAccent`；主题徽标 →
+  `antmobile.AvatarIcon` + 新 `AvatarBackground`；细线 → `antmobile.Divider` +
+  `DividerMarginDIP(0)`。
+- 趋势图 → ant-mobile 本地扩展 **`LineChart`**（平滑曲线 / 面积 / 峰值 / 数据点 / 选点叠加层，
+  点按、拖动、划过、←→/Home/End/Enter/Escape 键盘选点与读屏 Announce 全部在控件内）；
+  月历 → `antmobile.Calendar` + 新选项 `CalendarWeekStart(Monday)`、`CalendarRenderLabel`、
+  `CalendarHideHeader`、`CalendarMonth`、`CalendarDayAriaLabel`、`CalendarCellHeightDIP`、
+  `CalendarOnMonthChange`（同时获得 Calendar 的方向键 / Home / End 键盘导航）；
+  统计格 → 本地扩展 **`Statistic`** + `Grid`；章节标题 → **`SectionHeader`**；
+  主题颜色圆点 → **`ColorSwatchPicker`**。`M-Extensions` 示例分组新增 6 个可运行片段，
+  ant-mobile 测试 238 → **265** 项，habit 40 项与全仓门禁全部通过。
+- 真实缺口与逐项处置、截图目检发现的 `Statistic` 在 Grid 中高度塌缩修复、Android 构建/冒烟与
+  残余边界见 [docs/design/19-habit-strict-ant-mobile.md](../docs/design/19-habit-strict-ant-mobile.md)。
+
 ## 用到的控件
 
-`NavBar`、`TabBar`、`Tabs`、`Segmented`、`Selector`、`Stepper`、`Input`、`Switch`、
+全部来自 ant-mobile：`NavBar`、`TabBar`、`Tabs`、`Segmented`、`Selector`、`Stepper`、`Input`、
+`Switch`、`Button`（含 `ButtonContent` / 颜色 / 填充 / 尺寸 / 禁用 / Loading）、`Card`（含
+`CardBackground` / `CardRadiusDIP` / `CardBordered` / `CardFlush`）、`Tag`（含 `TagAccent` /
+`TagRound`）、`AvatarIcon`（含 `AvatarBackground`）、`Divider`（含 `DividerMarginDIP`）、
+`SectionHeader`、`Statistic`、`Grid`、`LineChart`、`Calendar`（含 `CalendarWeekStart` /
+`CalendarRenderLabel` / `CalendarHideHeader` / `CalendarMonth` / `CalendarDayAriaLabel` /
+`CalendarCellHeightDIP` / `CalendarOnChoose` / `CalendarAllowClear`）、`ColorSwatchPicker`、
 `ProgressBar`、`Empty`、`NoticeBar`、`Toast`、`Popup`（底部面板）、`ActionSheet`（补记选主题）、
-`Dialog`（删除 / 清空 / 恢复确认）、`Icon`。新建主题面板还使用了 `Selector`（12 个图标）、
-Stepper / Input 组合与自绘颜色圆点（ButtonBase + AccessSelected）。曲线图使用 MyGo 的 headless `ui/chart`
-（`NewLinear` / `Nice` / `Ticks` / `Plot` / `Line` / `Area`）与 `ui.Painter` 自绘，避免引入
-桌面 `ant` 包或第三方图表依赖。
+`Dialog`（删除 / 清空 / 恢复确认）、`Icon`。
+
+MyGo `ui` 仅用于布局（`Column / Row / Box`）、文本排版（`Text`）、状态绑定
+（`Signal / Watch / Dynamic / Show`）与根滚动（`ScrollView`）；不再自建任何交互控件、
+图表或月历。`LineChart` / `Statistic` / `SectionHeader` / `ColorSwatchPicker` 是 ant-mobile 的
+本地扩展（antd-mobile v5.43 上游没有对应组件），与新增的控件选项一起在文档 19 中登记。
 
 ## 数据与提醒
 
@@ -270,7 +317,9 @@ Stepper / Input 组合与自绘颜色圆点（ButtonBase + AccessSelected）。�
    `customThemes` 顺序与界面一致。
 
 调试备注：模拟器进程重启后曾出现显示合成花屏；实拍图均在重启前采集，重启后的闹钟恢复通过
-`dumpsys alarm` 验证（未用花屏截图）。iOS 源码未在本机编译。
+`dumpsys alarm` 验证（未用花屏截图）。Round 6 再次重启时 `-no-snapshot-load` 出现截图全黑、
+软件 GPU 启动退出；改用 `-gpu host -no-window -no-snapshot` 冷启动后恢复截图并取得 R6 实拍
+（应用与 uiautomator 在黑屏状态下也一直正常，属模拟器 GPU 状态问题）。iOS 源码未在本机编译。
 
 ## 已知边界
 

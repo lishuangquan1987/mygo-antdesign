@@ -1608,3 +1608,54 @@ IndexBar 已具备 selected + 键盘，但 **Segmented** 只有外层 `Segmented
 - 遗留：PickerView loading 态（待核对上游 v5.43 行为）、Stepper 长按连续步进（非上游默认，
   按需评估）、通用 Popup / CenterPopup 的焦点陷阱与 Esc 策略评估、Swiper 内容区域的
   键盘翻页（示例已提供上一页 / 下一页按钮）、Android / iOS 真机 / 模拟器人工逐控件测试。
+
+### 12.18 habit-mobile 严格使用 ant-mobile 引出的库缺口补齐（2026-12-20 续 10）
+
+> 用户要求 habit-mobile 严格使用 ant-mobile：效果达不到时要判断 ant-mobile 是否缺能力。
+> 完整审计、改造前后对照、边界与 Android 冒烟见 [19-habit-strict-ant-mobile.md](19-habit-strict-ant-mobile.md)。
+
+#### 12.18.1 本地扩展控件（inventory 仍 84 项，不属于 antd-mobile 上游）
+
+| 控件 | 文件 | 导出（含选项） | 说明 |
+| --- | --- | --- | --- |
+| LineChart | `linechart.go` | `LineChartPoint` / `LineChartOption` / `LineChart`；`LineChartColor`、`HeightDIP`、`AriaLabel`、`Overview`、`DescribePoint`、`Description`、`XTicks`、`ShowPeak`、`Unit`、`ValueFormat` | 交互式平滑面积折线图（自绘在 ant-mobile 内，带网格 / 峰值 / 数据点 / 选点叠加；点按、拖动、悬停、←→ Home End Enter Esc、Mods 守卫、键盘 Announce、RoleImage + 动态 Description）；文案由调用方回调注入，库内无硬编码中文 |
+| Statistic | `statistic.go` | `Statistic(label, value, unit, opts…)`；`StatisticBackground`、`StatisticColor`、`StatisticSecondaryColor` | 统计格（antd 桌面有、antd-mobile 无）；默认 token 底色 / 圆角 / 间距；`Grid` 中均分宽度 |
+| SectionHeader | `sectionheader.go` | `SectionHeader(title, opts…)`；`SectionHeaderSubtitle` | 章节标题 + 可选说明，RoleHeading |
+| ColorSwatchPicker | `colorswatch.go` | `ColorSwatch{Color, Label}` / `ColorSwatchOption` / `ColorSwatchPicker`；`ColorSwatchSizeDIP`、`GapDIP`、`OnChange` | 圆形色块单选：选中环 + 对勾 + 朗读名；nil 信号 panic；单行不换行 |
+
+#### 12.18.2 既有控件的新选项（默认外观保持不变）
+
+- `ButtonContent(func())`（Button）：自定义 children（仅图标 / 图标+文字）；loading 仍优先。
+- `TagAccent(fg, bg)`（Tag）：自定义强调色前景与浅色底，覆盖语义配色；`TagRound` 继续可用。
+- `AvatarBackground(color)`（Avatar）：文字 / 图标头像底色覆写。
+- `CardBackground` / `CardRadiusDIP` / `CardBordered` / `CardFlush`（Card）：底色、圆角、1px 描边、
+  去默认内边距的全出血正文。
+- `DividerMarginDIP(dip)`（Divider）：横 / 竖分隔线主外边距覆盖，`0` 为无额外间距细线。
+- `Calendar`：`CalendarWeekStart`（默认 Sunday，贯通 Calendar / CalendarPickerView / Picker）、
+  `CalendarCellHeightDIP`、`CalendarRenderLabel`（月视图 42 格自定义标签，类似 antd-mobile
+  renderLabel）、`CalendarHideHeader`、`CalendarDayAriaLabel`、`CalendarMonth`（外部可见月份
+  信号）、`CalendarOnMonthChange`。默认行为逐字节保持；`CalendarPickerView` 列表视图不应用
+  renderLabel / 格高 / 隐藏头 / 自定义 aria（文档已注明）。
+
+#### 12.18.3 示例、测试与文档
+
+- `samples/mobile/demos_extensions.go`：`M-Extensions` 分组 5 个本地扩展页（`M-LineChart`、
+  `M-Statistic`、`M-SectionHeader`、`M-ColorSwatchPicker`、`M-SurfaceExtras`）6 个片段；
+  `TestOfficialComponentPages` 明确区分官方 77 页 + 本地扩展 5 页（`CatOther`），总数 82，
+  未放宽官方清单。移动端示例统计口径由 77 控件页 → **82 控件页**（+5 本地扩展页）；
+  示例片段 +6。
+- 新增 ant-mobile 测试 27 项（LineChart 9、Calendar 扩展 9、小选项 / 扩展 9），包总数由
+  238 → **265**；habit-mobile 仍 **40** 项（重构后全部通过）。`M-Extensions` 的 LineChart /
+  ColorSwatchPicker / Statistic 等均经 `samples/mobile` 渲染测试与 `gallery-mobile` 全部测试。
+- 验证：`gofmt -l` 空、`go vet ./...`、`golangci-lint run` 0 issues、`go run ./internal/check`、
+  `go test ./... -count=1`、`TestGalleryBaselines` 全通过；`apidiff api/ant-mobile.txt ./ant-mobile`
+  仅 Compatible additions（新增导出 / 选项）。habit Tester 截图重新生成并目检亮 / 暗；修复了
+  `Statistic` 纵向 `Basis(0)` 在 Grid 自动高度格中压扁统计块的布局缺陷（移除纵向伸缩）。
+- Android：修复后 APK 22:13:49 构建（33,898,225 字节），`adb install -r` 成功、启动正常、
+  `dumpsys alarm` 保留 5 条；模拟器重启后经排查改用 `-gpu host -no-window -no-snapshot`
+  冷启动成功；uiautomator 验证今日 / 趋势选点 / 日历点选 19 日 / 主题 / 打卡面板 / 新建主题
+  面板（ColorSwatchPicker）均正常，新增 8 张 Round 6 Android 实拍（`android-r6-*.png`，
+  共 40 张截图 = Tester 15 + Android R4 9 + R5 8 + R6 8）。
+- 遗留：LineChart 仅单序列非负值、无 tooltip / 多序列；Calendar 自定义标签/格高/隐藏头/
+  自定义 aria 仅月视图；ColorSwatchPicker 单行；本地扩展不算上游 antd-mobile 清单；
+  habit 仍使用 MyGo 的布局 / 文本 / 绑定 / 滚动原语（无通用 Text/Flex 包装，见文档 19 §7）。

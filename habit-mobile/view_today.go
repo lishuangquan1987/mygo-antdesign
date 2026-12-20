@@ -44,16 +44,15 @@ func (a *HabitApp) todayPage(tok *antmobile.MobileToken) {
 
 		a.todayHero(tok, now, summary)
 
-		sectionHeader(tok, "今日主题", "轻点打卡，记录今天的一小步")
+		antmobile.SectionHeader("今日主题", antmobile.SectionHeaderSubtitle("轻点打卡，记录今天的一小步"))
 		for _, t := range themes {
 			a.themeTodayCard(tok, dark, t)
 		}
 
 		records := a.data.CheckinsOn(today)
-		sectionHeader(tok, "今日记录", fmt.Sprintf("今天已打卡 %d 次", len(records)))
+		antmobile.SectionHeader("今日记录", antmobile.SectionHeaderSubtitle(fmt.Sprintf("今天已打卡 %d 次", len(records))))
 		if len(records) == 0 {
-			card := cardColumn(tok)
-			card.Children(func() {
+			habitCard(func() {
 				antmobile.Empty(antmobile.EmptyDescription("今天还没有打卡，从上面的主题开始吧"))
 			})
 		} else {
@@ -66,80 +65,63 @@ func (a *HabitApp) todayPage(tok *antmobile.MobileToken) {
 func (a *HabitApp) todayHero(tok *antmobile.MobileToken, now time.Time, summary TodaySummary) {
 	white := tok.TextLightSolid
 	soft := white.Alpha(0.84)
-	hero := ui.Column().Style(
-		s.Width(s.Fill),
-		s.Padding(16),
-		s.Gap(14),
-		s.Radius(20),
-		s.Background(tok.Primary),
-	)
-	hero.Children(func() {
-		top := ui.Row().Style(s.Width(s.Fill), s.Align(s.Center), s.Justify(s.SpaceBetween), s.Gap(10))
-		top.Children(func() {
-			left := ui.Column().Style(s.Grow(1), s.Shrink(1), s.MinWidth(0), s.Gap(3))
-			left.Children(func() {
-				ui.Text(greeting(now)).Style(
-					s.FontSize(22), s.FontWeight(700), s.TextColor(white), s.LineHeight(1.25),
-				).Role(ui.RoleHeading)
-				ui.Text(formatCN(now)).Style(s.FontSize(12), s.TextColor(soft))
-			})
-			badge := ui.Box().Style(
-				s.Width(42), s.Height(42), s.Shrink(0),
-				s.Radius(14), s.Background(white.Alpha(0.16)),
-				s.Align(s.Center), s.Justify(s.Center),
-			)
-			badge.Children(func() {
-				antmobile.Icon(antmobile.IconCheckCircleOutline, antmobile.IconColor(white), antmobile.IconSizeDIP(24))
-			})
-		})
-
-		stats := ui.Row().Style(s.Width(s.Fill), s.Gap(8), s.Align(s.Stretch))
-		stats.Children(func() {
-			tile := func(label, value string) ui.Element {
-				t := ui.Column().Style(
-					s.Grow(1), s.Shrink(1), s.Basis(0),
-					s.Padding(9, 8),
-					s.Radius(12),
-					s.Background(white.Alpha(0.14)),
-					s.Gap(2),
-					s.Align(s.Center),
-				)
-				t.Children(func() {
-					ui.Text(value).Style(s.FontSize(20), s.FontWeight(700), s.TextColor(white), s.LineHeight(1.2))
-					ui.Text(label).Style(s.FontSize(11), s.TextColor(soft))
+	hero := antmobile.Card(func() {
+		ui.Column().Style(s.Width(s.Fill), s.Padding(16), s.Gap(14)).Children(func() {
+			top := ui.Row().Style(s.Width(s.Fill), s.Align(s.Center), s.Justify(s.SpaceBetween), s.Gap(10))
+			top.Children(func() {
+				left := ui.Column().Style(s.Grow(1), s.Shrink(1), s.MinWidth(0), s.Gap(3))
+				left.Children(func() {
+					ui.Text(greeting(now)).Style(
+						s.FontSize(22), s.FontWeight(700), s.TextColor(white), s.LineHeight(1.25),
+					).Role(ui.RoleHeading)
+					ui.Text(formatCN(now)).Style(s.FontSize(12), s.TextColor(soft))
 				})
-				return t
-			}
-			tile("今日打卡", fmt.Sprintf("%d 次", summary.CheckinCount))
-			tile("完成主题", fmt.Sprintf("%d / %d", summary.ThemesDone, summary.ThemeCount))
-			tile("连续打卡", fmt.Sprintf("%d 天", summary.Streak))
+				antmobile.AvatarIcon(
+					antmobile.Icon(antmobile.IconCheckCircleOutline, antmobile.IconColor(white), antmobile.IconSizeDIP(24)),
+					antmobile.AvatarSizeDIP(42), antmobile.AvatarRadiusDIP(14),
+					antmobile.AvatarBackground(white.Alpha(0.16)),
+				)
+			})
+			antmobile.Grid(3, func(i int) {
+				labels := []string{"今日打卡", "完成主题", "连续打卡"}
+				values := []string{
+					fmt.Sprintf("%d 次", summary.CheckinCount),
+					fmt.Sprintf("%d / %d", summary.ThemesDone, summary.ThemeCount),
+					fmt.Sprintf("%d 天", summary.Streak),
+				}
+				antmobile.Statistic(labels[i], values[i], "",
+					antmobile.StatisticBackground(white.Alpha(0.14)),
+					antmobile.StatisticColor(white),
+					antmobile.StatisticSecondaryColor(soft),
+				)
+			}, 3, antmobile.GridGap(2))
 		})
-	})
+	}, antmobile.CardBackground(tok.Primary), antmobile.CardRadiusDIP(20), antmobile.CardFlush(true))
+	hero.Style(s.Width(s.Fill))
 }
 
 // themeTodayCard 是「今日主题」里某个主题的进度卡。
 func (a *HabitApp) themeTodayCard(tok *antmobile.MobileToken, dark bool, t TodayTheme) {
 	th := t.Theme
 	accent := themeAccent(dark, th)
-	card := cardColumn(tok)
-	card.Children(func() {
+	habitCard(func() {
 		top := ui.Row().Style(s.Width(s.Fill), s.Align(s.Center), s.Gap(10))
 		top.Children(func() {
-			themeBadge(dark, th, 42)
+			themeAvatar(dark, th, 42)
 			info := ui.Column().Style(s.Grow(1), s.Shrink(1), s.MinWidth(0), s.Gap(2))
 			info.Children(func() {
 				nameRow := ui.Row().Style(s.Align(s.Center), s.Gap(6))
 				nameRow.Children(func() {
 					ui.Text(th.Name).Style(s.FontSize(16), s.FontWeight(700), s.TextColor(tok.Text), s.SingleLine(true))
 					if t.Done {
-						pill("已达标", tok.Success, tok.Success.Alpha(0.14))
+						antmobile.Tag("已达标", antmobile.TagAccent(tok.Success, tok.Success.Alpha(0.14)), antmobile.TagRound(true))
 					}
 				})
 				ui.Text(th.Desc).Style(s.FontSize(11), s.TextColor(tok.TextSecondary), s.SingleLine(true))
 			})
-			filledButton("打卡", "打卡："+th.Name, tok, func() {
+			antmobile.Button("打卡", antmobile.ButtonColor(antmobile.ColorPrimary), antmobile.ButtonAriaLabel("打卡："+th.Name), antmobile.ButtonOnClick(func() {
 				a.OpenCheckin(th.ID, time.Time{})
-			})
+			}))
 		})
 
 		progressRow := ui.Row().Style(s.Width(s.Fill), s.Align(s.Center), s.Justify(s.SpaceBetween), s.Gap(8))
@@ -177,18 +159,17 @@ func maxFloat(a, b float64) float64 {
 
 // todayRecordCard 把今日记录按时间从新到旧列在一张卡片里。
 func (a *HabitApp) todayRecordCard(tok *antmobile.MobileToken, dark bool, records []Checkin) {
-	card := cardColumn(tok)
-	card.Children(func() {
+	habitCard(func() {
 		for i, c := range records {
 			ci := c
 			if i > 0 {
-				hairline(tok)
+				antmobile.Divider("", antmobile.DividerMarginDIP(0))
 			}
 			row := ui.Row().Style(s.Width(s.Fill), s.Align(s.Center), s.Gap(6))
 			row.Children(func() {
 				th, _ := a.data.Theme(ci.ThemeID)
 				accent := themeAccent(dark, th)
-				themeBadge(dark, th, 32)
+				themeAvatar(dark, th, 32)
 				info := ui.Column().Style(s.Grow(1), s.Shrink(1), s.MinWidth(0), s.Gap(1))
 				info.Children(func() {
 					line := ui.Row().Style(s.Align(s.Center), s.Gap(6))
@@ -202,12 +183,16 @@ func (a *HabitApp) todayRecordCard(tok *antmobile.MobileToken, dark bool, record
 				})
 				value := fmt.Sprintf("%s %s", formatValue(ci.Value), th.Unit)
 				ui.Text(value).Style(s.FontSize(14), s.FontWeight(700), s.TextColor(accent), s.SingleLine(true))
-				iconButton(antmobile.IconEditSOutline, "编辑打卡："+th.Name+" "+ci.At.In(a.loc).Format("15:04"), tok.Weak, 17, func() {
+				antmobile.Button("", antmobile.ButtonFill(antmobile.FillNone), antmobile.ButtonSize(antmobile.SizeSmall), antmobile.ButtonAriaLabel("编辑打卡："+th.Name+" "+ci.At.In(a.loc).Format("15:04")), antmobile.ButtonContent(func() {
+					antmobile.Icon(antmobile.IconEditSOutline, antmobile.IconColor(tok.Weak), antmobile.IconSizeDIP(17))
+				}), antmobile.ButtonOnClick(func() {
 					a.OpenEditCheckin(ci)
-				})
-				iconButton(antmobile.IconDeleteOutline, "删除打卡："+th.Name+" "+formatValue(ci.Value)+th.Unit, tok.Weak, 17, func() {
+				}))
+				antmobile.Button("", antmobile.ButtonFill(antmobile.FillNone), antmobile.ButtonSize(antmobile.SizeSmall), antmobile.ButtonAriaLabel("删除打卡："+th.Name+" "+formatValue(ci.Value)+th.Unit), antmobile.ButtonContent(func() {
+					antmobile.Icon(antmobile.IconDeleteOutline, antmobile.IconColor(tok.Weak), antmobile.IconSizeDIP(17))
+				}), antmobile.ButtonOnClick(func() {
 					a.askDeleteCheckin(ci)
-				})
+				}))
 			})
 		}
 	})

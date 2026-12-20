@@ -69,7 +69,7 @@ func (a *HabitApp) checkinSheet(tok *antmobile.MobileToken) {
 			// 头部：主题徽标 + 标题 + 关闭。
 			head := ui.Row().Style(s.Width(s.Fill), s.Align(s.Center), s.Gap(10))
 			head.Children(func() {
-				themeBadge(dark, th, 40)
+				themeAvatar(dark, th, 40)
 				info := ui.Column().Style(s.Grow(1), s.Shrink(1), s.MinWidth(0), s.Gap(2))
 				info.Children(func() {
 					ui.Text(title).Style(
@@ -79,10 +79,12 @@ func (a *HabitApp) checkinSheet(tok *antmobile.MobileToken) {
 						s.FontSize(12), s.TextColor(tok.TextSecondary), s.SingleLine(true),
 					)
 				})
-				iconButton(antmobile.IconCloseOutline, "关闭打卡面板", tok.Weak, 20, a.CloseCheckin)
+				antmobile.Button("", antmobile.ButtonFill(antmobile.FillNone), antmobile.ButtonSize(antmobile.SizeSmall), antmobile.ButtonAriaLabel("关闭打卡面板"), antmobile.ButtonContent(func() {
+					antmobile.Icon(antmobile.IconCloseOutline, antmobile.IconColor(tok.Weak), antmobile.IconSizeDIP(20))
+				}), antmobile.ButtonOnClick(a.CloseCheckin))
 			})
 
-			hairline(tok)
+			antmobile.Divider("", antmobile.DividerMarginDIP(0))
 
 			// 打卡时间：日期（动态文案）+ 时 / 分步进器。
 			timeBlock := ui.Column().Style(s.Width(s.Fill), s.Gap(7))
@@ -91,10 +93,10 @@ func (a *HabitApp) checkinSheet(tok *antmobile.MobileToken) {
 				timeHead.Children(func() {
 					fieldLabel(tok, "打卡时间")
 					ui.Show(func() bool { return !sameDay(a.ciDate.Get(), a.now()) }, func() {
-						textButton("改为今天", "改为今天", tok.Primary, func() {
+						antmobile.Button("改为今天", antmobile.ButtonFill(antmobile.FillNone), antmobile.ButtonColor(antmobile.ColorPrimary), antmobile.ButtonSize(antmobile.SizeSmall), antmobile.ButtonAriaLabel("改为今天"), antmobile.ButtonOnClick(func() {
 							a.ciDate.Set(dayStart(a.now()))
 							a.ciErr.Set("")
-						})
+						}))
 					})
 				})
 				// 日期条：前一天 / 日期文案 / 后一天（不能移到未来）。整行随
@@ -103,17 +105,21 @@ func (a *HabitApp) checkinSheet(tok *antmobile.MobileToken) {
 					_ = a.ciDate.Get()
 					timeRow := ui.Row().Style(s.Width(s.Fill), s.Align(s.Center), s.Gap(2))
 					timeRow.Children(func() {
-						stepIconButton(antmobile.IconLeftOutline, "前一天", true, tok.Text, tok.Light, func() {
+						antmobile.Button("", antmobile.ButtonFill(antmobile.FillNone), antmobile.ButtonSize(antmobile.SizeSmall), antmobile.ButtonAriaLabel("前一天"), antmobile.ButtonContent(func() {
+							antmobile.Icon(antmobile.IconLeftOutline, antmobile.IconColor(tok.Text), antmobile.IconSizeDIP(18))
+						}), antmobile.ButtonOnClick(func() {
 							a.shiftCheckinDate(-1)
-						})
+						}))
 						ui.Text(a.checkinDateText()).Style(
 							s.Grow(1), s.Shrink(1), s.MinWidth(0),
 							s.FontSize(14), s.FontWeight(600), s.TextColor(tok.Text),
 							s.TextAlign(s.Center), s.SingleLine(true),
 						)
-						stepIconButton(antmobile.IconRightOutline, "后一天", a.canShiftCheckinForward(), tok.Text, tok.Light, func() {
+						antmobile.Button("", antmobile.ButtonFill(antmobile.FillNone), antmobile.ButtonSize(antmobile.SizeSmall), antmobile.ButtonDisabled(!a.canShiftCheckinForward()), antmobile.ButtonAriaLabel("后一天"), antmobile.ButtonContent(func() {
+							antmobile.Icon(antmobile.IconRightOutline, antmobile.IconColor(tok.Text), antmobile.IconSizeDIP(18))
+						}), antmobile.ButtonOnClick(func() {
 							a.shiftCheckinDate(1)
-						})
+						}))
 					})
 				})
 				clockRow := ui.Row().Style(s.Width(s.Fill), s.Align(s.Center), s.Gap(6))
@@ -193,14 +199,14 @@ func (a *HabitApp) checkinSheet(tok *antmobile.MobileToken) {
 			// 操作按钮。
 			actions := ui.Row().Style(s.Width(s.Fill), s.Gap(10), s.Align(s.Stretch), s.MarginTop(2))
 			actions.Children(func() {
-				cancel := outlineButton("取消", "取消打卡", tok, a.CloseCheckin)
-				cancel.Style(s.Grow(1), s.Padding(11, 12))
+				cancel := antmobile.Button("取消", antmobile.ButtonFill(antmobile.FillOutline), antmobile.ButtonAriaLabel("取消打卡"), antmobile.ButtonOnClick(a.CloseCheckin))
+				cancel.Style(s.Grow(1))
 				saveText, saveAria := "保存打卡", "保存打卡"
 				if editing {
 					saveText, saveAria = "保存修改", "保存修改"
 				}
-				save := filledButton(saveText, saveAria, tok, a.SaveCheckin)
-				save.Style(s.Grow(1), s.Padding(11, 12))
+				save := antmobile.Button(saveText, antmobile.ButtonColor(antmobile.ColorPrimary), antmobile.ButtonAriaLabel(saveAria), antmobile.ButtonOnClick(a.SaveCheckin))
+				save.Style(s.Grow(1))
 			})
 			antmobile.SafeArea(antmobile.SafeAreaBottom)
 		})
@@ -236,7 +242,7 @@ func (a *HabitApp) reminderSheet(tok *antmobile.MobileToken) {
 
 			head := ui.Row().Style(s.Width(s.Fill), s.Align(s.Center), s.Gap(10))
 			head.Children(func() {
-				themeBadge(dark, th, 40)
+				themeAvatar(dark, th, 40)
 				info := ui.Column().Style(s.Grow(1), s.Shrink(1), s.MinWidth(0), s.Gap(2))
 				info.Children(func() {
 					ui.Text(title+" · "+th.Name).Style(
@@ -246,10 +252,12 @@ func (a *HabitApp) reminderSheet(tok *antmobile.MobileToken) {
 						s.FontSize(12), s.TextColor(tok.TextSecondary), s.SingleLine(true),
 					)
 				})
-				iconButton(antmobile.IconCloseOutline, "关闭提醒面板", tok.Weak, 20, a.CloseReminder)
+				antmobile.Button("", antmobile.ButtonFill(antmobile.FillNone), antmobile.ButtonSize(antmobile.SizeSmall), antmobile.ButtonAriaLabel("关闭提醒面板"), antmobile.ButtonContent(func() {
+					antmobile.Icon(antmobile.IconCloseOutline, antmobile.IconColor(tok.Weak), antmobile.IconSizeDIP(20))
+				}), antmobile.ButtonOnClick(a.CloseReminder))
 			})
 
-			hairline(tok)
+			antmobile.Divider("", antmobile.DividerMarginDIP(0))
 
 			// 重复方式：每天 / 每周 / 每月。
 			kindBlock := ui.Column().Style(s.Width(s.Fill), s.Gap(6))
@@ -329,18 +337,18 @@ func (a *HabitApp) reminderSheet(tok *antmobile.MobileToken) {
 			// 发送测试提醒。
 			testRow := ui.Row().Style(s.Width(s.Fill), s.Align(s.Center), s.Gap(6))
 			testRow.Children(func() {
-				textButton("发送测试提醒", "发送测试提醒", tok.Primary, func() {
+				antmobile.Button("发送测试提醒", antmobile.ButtonFill(antmobile.FillNone), antmobile.ButtonColor(antmobile.ColorPrimary), antmobile.ButtonSize(antmobile.SizeSmall), antmobile.ButtonAriaLabel("发送测试提醒"), antmobile.ButtonOnClick(func() {
 					a.TestReminder(a.editorReminder())
-				})
+				}))
 				ui.Text("立即验证通知与提示条").Style(s.FontSize(11), s.TextColor(tok.TextSecondary))
 			})
 
 			actions := ui.Row().Style(s.Width(s.Fill), s.Gap(10), s.Align(s.Stretch), s.MarginTop(2))
 			actions.Children(func() {
-				cancel := outlineButton("取消", "取消编辑提醒", tok, a.CloseReminder)
-				cancel.Style(s.Grow(1), s.Padding(11, 12))
-				save := filledButton("保存提醒", "保存提醒", tok, a.SaveReminder)
-				save.Style(s.Grow(1), s.Padding(11, 12))
+				cancel := antmobile.Button("取消", antmobile.ButtonFill(antmobile.FillOutline), antmobile.ButtonAriaLabel("取消编辑提醒"), antmobile.ButtonOnClick(a.CloseReminder))
+				cancel.Style(s.Grow(1))
+				save := antmobile.Button("保存提醒", antmobile.ButtonColor(antmobile.ColorPrimary), antmobile.ButtonAriaLabel("保存提醒"), antmobile.ButtonOnClick(a.SaveReminder))
+				save.Style(s.Grow(1))
 			})
 			antmobile.SafeArea(antmobile.SafeAreaBottom)
 		})
@@ -370,7 +378,7 @@ func (a *HabitApp) themeSheet(tok *antmobile.MobileToken) {
 				ui.Dynamic(func() {
 					icon := themeIconChoices[clampInt(a.thIcon.Get(), 0, len(themeIconChoices)-1)]
 					color := themeColorChoices[clampInt(a.thColor.Get(), 0, len(themeColorChoices)-1)]
-					themeBadge(dark, Theme{IconKey: icon.Key, ColorKey: color.Key}, 44)
+					themeAvatar(dark, Theme{IconKey: icon.Key, ColorKey: color.Key}, 44)
 				})
 				ui.Dynamic(func() {
 					title, subtitle := "新建主题", "选个喜欢的图标和颜色，实时预览"
@@ -387,9 +395,11 @@ func (a *HabitApp) themeSheet(tok *antmobile.MobileToken) {
 						)
 					})
 				})
-				iconButton(antmobile.IconCloseOutline, "关闭主题面板", tok.Weak, 20, a.CloseTheme)
+				antmobile.Button("", antmobile.ButtonFill(antmobile.FillNone), antmobile.ButtonSize(antmobile.SizeSmall), antmobile.ButtonAriaLabel("关闭主题面板"), antmobile.ButtonContent(func() {
+					antmobile.Icon(antmobile.IconCloseOutline, antmobile.IconColor(tok.Weak), antmobile.IconSizeDIP(20))
+				}), antmobile.ButtonOnClick(a.CloseTheme))
 			})
-			hairline(tok)
+			antmobile.Divider("", antmobile.DividerMarginDIP(0))
 
 			fieldBlock(tok, "主题名称", func() {
 				antmobile.Input(a.thName,
@@ -444,42 +454,14 @@ func (a *HabitApp) themeSheet(tok *antmobile.MobileToken) {
 			})
 
 			fieldBlock(tok, "主题颜色", func() {
-				ui.Dynamic(func() {
-					selected := a.thColor.Get()
-					swatches := ui.Row().Style(s.Width(s.Fill), s.Gap(8), s.Align(s.Center))
-					swatches.Children(func() {
-						for i, col := range themeColorChoices {
-							idx := i
-							accent := accentColor(dark, col.Key)
-							attrs := []s.Attr{
-								s.Width(32), s.Height(32), s.Radius(16),
-								s.Background(accent),
-								s.BorderWidth(2),
-								s.BorderColor(tok.Background),
-								s.Align(s.Center), s.Justify(s.Center),
-								s.Shrink(0),
-							}
-							if selected == idx {
-								attrs = append(attrs,
-									s.BorderWidth(2), s.BorderColor(tok.Text),
-									s.Shadow(s.BoxShadow{Blur: 0, Spread: 1, Color: tok.Text}),
-								)
-							}
-							btn := ui.ButtonBase().Style(attrs...)
-							btn.Label("主题颜色：" + col.Label)
-							btn.AccessSelected(func() bool { return selected == idx })
-							btn.Children(func() {
-								if selected == idx {
-									antmobile.Icon(antmobile.IconCheckOutline, antmobile.IconColor(tok.TextLightSolid), antmobile.IconSizeDIP(16))
-								}
-							})
-							btn.OnClick(func() {
-								a.thColor.Set(idx)
-								a.thErr.Set("")
-							})
-						}
-					})
-				})
+				swatches := make([]antmobile.ColorSwatch, len(themeColorChoices))
+				for i, col := range themeColorChoices {
+					swatches[i] = antmobile.ColorSwatch{
+						Color: accentColor(dark, col.Key),
+						Label: "主题颜色：" + col.Label,
+					}
+				}
+				antmobile.ColorSwatchPicker(a.thColor, swatches, antmobile.ColorSwatchOnChange(func(int) { a.thErr.Set("") }))
 			})
 
 			ui.Show(func() bool { return a.thErr.Get() != "" }, func() {
@@ -498,10 +480,10 @@ func (a *HabitApp) themeSheet(tok *antmobile.MobileToken) {
 					if editing {
 						cancelAria, primaryLabel = "取消编辑主题", "保存修改"
 					}
-					cancel := outlineButton("取消", cancelAria, tok, a.CloseTheme)
-					cancel.Style(s.Grow(1), s.Padding(11, 12))
-					save := filledButton(primaryLabel, primaryLabel, tok, a.SaveNewTheme)
-					save.Style(s.Grow(1), s.Padding(11, 12))
+					cancel := antmobile.Button("取消", antmobile.ButtonFill(antmobile.FillOutline), antmobile.ButtonAriaLabel(cancelAria), antmobile.ButtonOnClick(a.CloseTheme))
+					cancel.Style(s.Grow(1))
+					save := antmobile.Button(primaryLabel, antmobile.ButtonColor(antmobile.ColorPrimary), antmobile.ButtonAriaLabel(primaryLabel), antmobile.ButtonOnClick(a.SaveNewTheme))
+					save.Style(s.Grow(1))
 				})
 			})
 			antmobile.SafeArea(antmobile.SafeAreaBottom)

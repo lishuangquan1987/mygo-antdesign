@@ -43,6 +43,7 @@ type HabitApp struct {
 	// 打卡编辑面板
 	ciOpen    *ui.Signal[bool]
 	ciThemeID string
+	ciEditID  string // 非空 = 正在编辑已有记录；空 = 新建打卡
 	ciDate    *ui.Signal[time.Time]
 	ciHour    *ui.Signal[float64]
 	ciMinute  *ui.Signal[float64]
@@ -332,6 +333,7 @@ func (a *HabitApp) OpenCheckin(themeID string, date time.Time) {
 		date = dayStart(now)
 	}
 	date = dayStart(date.In(a.loc))
+	a.ciEditID = ""
 	a.ciThemeID = themeID
 	a.ciDate.Set(date)
 	if sameDay(date, now) {
@@ -343,6 +345,23 @@ func (a *HabitApp) OpenCheckin(themeID string, date time.Time) {
 	}
 	a.ciValue.Set(a.lastValue(themeID, th.Target))
 	a.ciNote.Set("")
+	a.ciErr.Set("")
+	a.ciOpen.Set(true)
+}
+
+// OpenEditCheckin 打开已有记录的编辑面板（主题固定，可改日期 / 时分 / 数值 / 备注）。
+func (a *HabitApp) OpenEditCheckin(ci Checkin) {
+	if _, ok := builtinTheme(ci.ThemeID); !ok {
+		return
+	}
+	at := ci.At.In(a.loc)
+	a.ciEditID = ci.ID
+	a.ciThemeID = ci.ThemeID
+	a.ciDate.Set(dayStart(at))
+	a.ciHour.Set(float64(at.Hour()))
+	a.ciMinute.Set(float64(at.Minute()))
+	a.ciValue.Set(ci.Value)
+	a.ciNote.Set(ci.Note)
 	a.ciErr.Set("")
 	a.ciOpen.Set(true)
 }
@@ -363,7 +382,25 @@ func (a *HabitApp) lastValue(themeID string, fallback float64) float64 {
 // CloseCheckin 关闭打卡面板并清理错误提示。
 func (a *HabitApp) CloseCheckin() {
 	a.ciOpen.Set(false)
+	a.ciEditID = ""
 	a.ciErr.Set("")
+}
+
+// shiftCheckinDate 把打卡面板里的日期前 / 后移动一天；不允许移到今天之后。
+func (a *HabitApp) shiftCheckinDate(delta int) {
+	cur := dayStart(a.ciDate.Peek().In(a.loc))
+	next := cur.AddDate(0, 0, delta)
+	if delta > 0 && next.After(dayStart(a.now())) {
+		return
+	}
+	a.ciDate.Set(next)
+	a.ciErr.Set("")
+}
+
+// canShiftCheckinForward 当前所选打卡日期是否还能往后移一天（不能超过今天）。
+func (a *HabitApp) canShiftCheckinForward() bool {
+	cur := dayStart(a.ciDate.Peek().In(a.loc))
+	return cur.Before(dayStart(a.now()))
 }
 
 // checkinAt 用面板里的日期与时分构造记录时间。
@@ -380,13 +417,40 @@ func (a *HabitApp) SaveCheckin() {
 		a.CloseCheckin()
 		return
 	}
+	at := a.checkinAt()
+	if at.After(a.now()) {
+		a.ciErr.Set("打卡时间不能晚于当前时间")
+		return
+	}
 	ci := Checkin{
-		ID:      a.newID("c"),
 		ThemeID: a.ciThemeID,
-		At:      a.checkinAt(),
+		At:      at,
 		Value:   a.ciValue.Peek(),
 		Note:    a.ciNote.Peek(),
 	}
+	if a.ciEditID != "" {
+		ci.ID = a.ciEditID
+		updated, err := a.data.UpdateCheckin(ci)
+		if err != nil {
+			if errors.Is(err, errBadValue) {
+				a.ciErr.Set("数值需大于 0 且不超过 9999")
+			} else {
+				a.ciErr.Set(err.Error())
+			}
+			return
+		}
+		if !updated {
+			a.ciErr.Set("这条打卡记录已不存在，可能已被删除")
+			return
+		}
+		a.ciEditID = ""
+		a.ciErr.Set("")
+		a.ciOpen.Set(false)
+		a.commit()
+		antmobile.Toast("打卡已更新")
+		return
+	}
+	ci.ID = a.newID("c")
 	if err := a.data.AddCheckin(ci); err != nil {
 		if errors.Is(err, errBadValue) {
 			a.ciErr.Set("数值需大于 0 且不超过 9999")

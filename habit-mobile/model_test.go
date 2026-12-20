@@ -139,6 +139,30 @@ func TestAddDeleteCheckin(t *testing.T) {
 	if !d.DeleteCheckin("c1") || len(d.Checkins) != 1 || d.Checkins[0].ID != "c2" {
 		t.Errorf("删除 c1 后记录不对: %+v", d.Checkins)
 	}
+	// 更新记录：校验数值 / 时间 / 主题，保留 ID 与原位置；找不到返回 false。
+	updatedAt := now.Add(-30 * time.Minute)
+	updated, err := d.UpdateCheckin(Checkin{ID: "c2", ThemeID: "water", At: updatedAt, Value: 3, Note: "  改过备注  "})
+	if err != nil || !updated {
+		t.Fatalf("UpdateCheckin 有效记录失败: updated=%v err=%v", updated, err)
+	}
+	if len(d.Checkins) != 1 || d.Checkins[0].ID != "c2" || d.Checkins[0].Value != 3 || !d.Checkins[0].At.Equal(updatedAt) || d.Checkins[0].Note != "改过备注" {
+		t.Errorf("更新后的记录不对: %+v", d.Checkins)
+	}
+	if updated, err := d.UpdateCheckin(Checkin{ID: "missing", ThemeID: "water", At: updatedAt, Value: 3}); updated || err != nil {
+		t.Errorf("更新不存在 ID: updated=%v err=%v，期望 false/nil", updated, err)
+	}
+	if _, err := d.UpdateCheckin(Checkin{ID: "c2", ThemeID: "water", At: updatedAt, Value: 0}); err == nil {
+		t.Error("更新为非法数值应报错")
+	}
+	if _, err := d.UpdateCheckin(Checkin{ID: "c2", ThemeID: "water", At: time.Time{}, Value: 3}); err == nil {
+		t.Error("更新为零值时间应报错")
+	}
+	if _, err := d.UpdateCheckin(Checkin{ID: "c2", ThemeID: "ghost", At: updatedAt, Value: 3}); err == nil {
+		t.Error("更新为未知主题应报错")
+	}
+	if d.Checkins[0].Value != 3 {
+		t.Error("非法更新不应修改原记录")
+	}
 }
 
 func TestTodayThemesAndStreaks(t *testing.T) {
@@ -333,6 +357,58 @@ func TestReminderNotification(t *testing.T) {
 	}
 	if !strings.Contains(body, "学习") || !strings.Contains(body, "60 分钟") {
 		t.Errorf("通知正文缺少主题目标: %q", body)
+	}
+}
+
+func TestNextReminderTimes(t *testing.T) {
+	now := testNow() // 2026-12-20 周日 15:30
+	mk := func(kind string, hour, minute, weekday, day int) Reminder {
+		return Reminder{ID: "r", ThemeID: "study", Kind: kind, Hour: hour, Minute: minute, Weekday: weekday, Day: day, Enabled: true}
+	}
+	cases := []struct {
+		name string
+		r    Reminder
+		want time.Time
+		text string
+	}{
+		{"daily later today", mk(ReminderDaily, 20, 0, 0, 0), time.Date(2026, 12, 20, 20, 0, 0, 0, testLoc), "今天 20:00"},
+		{"daily at now minute", mk(ReminderDaily, 15, 30, 0, 0), time.Date(2026, 12, 20, 15, 30, 0, 0, testLoc), "今天 15:30"},
+		{"daily passed -> tomorrow", mk(ReminderDaily, 15, 29, 0, 0), time.Date(2026, 12, 21, 15, 29, 0, 0, testLoc), "明天 15:29"},
+		{"weekly today", mk(ReminderWeekly, 21, 0, 6, 0), time.Date(2026, 12, 20, 21, 0, 0, 0, testLoc), "今天 21:00"},
+		{"weekly tomorrow", mk(ReminderWeekly, 7, 30, 0, 0), time.Date(2026, 12, 21, 7, 30, 0, 0, testLoc), "明天 07:30"},
+		{"weekly passed -> next week", mk(ReminderWeekly, 7, 30, 6, 0), time.Date(2026, 12, 27, 7, 30, 0, 0, testLoc), "12月27日 07:30"},
+		{"monthly this month", mk(ReminderMonthly, 8, 0, 0, 31), time.Date(2026, 12, 31, 8, 0, 0, 0, testLoc), "12月31日 08:00"},
+		{"monthly next year", mk(ReminderMonthly, 8, 0, 0, 1), time.Date(2027, 1, 1, 8, 0, 0, 0, testLoc), "2027年1月1日 08:00"},
+		{"monthly next year 15", mk(ReminderMonthly, 6, 45, 0, 15), time.Date(2027, 1, 15, 6, 45, 0, 0, testLoc), "2027年1月15日 06:45"},
+		{"monthly passed today", mk(ReminderMonthly, 8, 0, 0, 20), time.Date(2027, 1, 20, 8, 0, 0, 0, testLoc), "2027年1月20日 08:00"},
+	}
+	for _, tc := range cases {
+		got := NextReminderAt(tc.r, now)
+		if !got.Equal(tc.want) {
+			t.Errorf("%s: NextReminderAt = %v，期望 %v", tc.name, got, tc.want)
+		}
+		if text := ReminderNextLabel(tc.r, now); text != tc.text {
+			t.Errorf("%s: ReminderNextLabel = %q，期望 %q", tc.name, text, tc.text)
+		}
+	}
+	// 暂停的提醒仍可预览下一次时间（只是不触发）。
+	paused := mk(ReminderDaily, 20, 0, 0, 0)
+	paused.Enabled = false
+	if got := NextReminderAt(paused, now); !got.Equal(time.Date(2026, 12, 20, 20, 0, 0, 0, testLoc)) {
+		t.Errorf("暂停提醒的下次时间 = %v", got)
+	}
+	// 月末钳制下的下一次：2027-02-28 08:00 已过 → 下一次 3 月 31 日。
+	feb28 := time.Date(2027, 2, 28, 8, 5, 0, 0, testLoc)
+	if got, want := NextReminderAt(mk(ReminderMonthly, 8, 0, 0, 31), feb28), time.Date(2027, 3, 31, 8, 0, 0, 0, testLoc); !got.Equal(want) {
+		t.Errorf("月末钳制下次时间 = %v，期望 %v", got, want)
+	}
+	if got, want := NextReminderAt(mk(ReminderMonthly, 8, 0, 0, 30), time.Date(2027, 2, 28, 7, 59, 0, 0, testLoc)), time.Date(2027, 2, 28, 8, 0, 0, 0, testLoc); !got.Equal(want) {
+		t.Errorf("2 月 30 日规则应落在 2 月 28 日 08:00: got %v want %v", got, want)
+	}
+	// 无效规则返回零值 / 空文案。
+	bad := mk(ReminderDaily, 24, 0, 0, 0)
+	if !NextReminderAt(bad, now).IsZero() || ReminderNextLabel(bad, now) != "" {
+		t.Error("非法规则应返回零值 / 空文案")
 	}
 }
 

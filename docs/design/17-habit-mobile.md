@@ -1,6 +1,6 @@
 # 17 · 小步打卡（habit-mobile）：用真实手机 App 验证 ant-mobile 控件
 
-> 状态：Round 1 已完成并提交 · 2026-12-20
+> 状态：Round 1 已交付；Round 2 增强（编辑记录 / 日期切换 / 下次提醒）· 2026-12-20
 > 入口：`go run ./habit-mobile`（390×844 手机视口）
 > 相关：[16-mobile.md](16-mobile.md)（控件实现与逐轮台账）、`habit-mobile/README.md`（使用说明）
 
@@ -12,10 +12,10 @@
 | 用户需求 | 产品落点 | 主要控件 / 能力 |
 | --- | --- | --- |
 | 1. 内置多个主题，例如学习、减肥等 | 内置学习 / 减肥 / 跑步 / 阅读 / 喝水 / 冥想 6 个主题（图标、强调色、单位、每日目标、说明），另支持全局亮 / 暗两套视觉主题 | `Icon`、`ProgressBar`、`NavBar`、`TabBar`、`Tabs` |
-| 2. 为某个主题打卡，记录时间、数值等 | 每个主题「打卡」打开底部面板：日期（今天 / 日历所选日）+ 时 / 分 Stepper + 数值 Stepper + 备注 Input；校验 > 0；默认沿用最近一次数值或目标；落盘 | `Popup`（bottom）、`Stepper`、`Input`、`Toast` |
-| 3. 设置某个主题的提醒（每天定点、每月等等） | 每个主题可管理多条提醒：每天 / 每周几 / 每月几号 + 时 / 分；支持增 / 改 / 删、Switch 启停、发送测试提醒、到点系统通知 + 应用内提示条 | `Segmented`、`Selector`、`Switch`、`Popup`、`NoticeBar`、`Dialog`、MyGo `Notification` |
+| 2. 为某个主题打卡，记录时间、数值等 | 每个主题「打卡」打开底部面板：日期（前一天 / 后一天 / 今天，可选日历所选日；不可未来）+ 时 / 分 Stepper + 数值 Stepper + 备注 Input；校验 > 0 且不晚于当前；默认沿用最近一次数值或目标；落盘；已保存记录可编辑 / 删除 | `Popup`（bottom）、`Stepper`、`Input`、`Toast` |
+| 3. 设置某个主题的提醒（每天定点、每月等等） | 每个主题可管理多条提醒：每天 / 每周几 / 每月几号 + 时 / 分；支持增 / 改 / 删、Switch 启停、发送测试提醒；已开启行显示下一次时间；到点系统通知 + 应用内提示条 | `Segmented`、`Selector`、`Switch`、`Popup`、`NoticeBar`、`Dialog`、MyGo `Notification` |
 | 4. 将打卡数据绘制成曲线图（天、月、年等） | 趋势页按主题切换：近 7 天每日 / 近 30 天每日 / 近 12 个月每月；平滑折线 + 面积 + 数据点 + 峰值线；累计 / 打卡 / 日均（月均）与峰值；无数据空态 | `Tabs`、`Segmented`、`Empty` + MyGo `ui/chart` headless 比例尺 + `ui.Painter` 自绘 |
-| 5. 日历上显示打卡数据，如某天打了什么卡 | 周一起始的 6×7 月历；每格显示日期 + 最多两行主题名（最多前三个 + "+N"）；选中日显示时间 / 数值 / 备注明细；可删除、可「＋ 补记」（ActionSheet 选主题）；上下月与回到本月 | 自绘月历（`ButtonBase` 语义 + 主题色）、`ActionSheet`、`Dialog`、`Empty`、`Stepper` |
+| 5. 日历上显示打卡数据，如某天打了什么卡 | 周一起始的 6×7 月历；每格显示日期 + 最多两行主题名（最多前三个 + "+N"）；选中日显示时间 / 数值 / 备注明细；可编辑、删除、可「＋ 补记」（ActionSheet 选主题；未来日期不提供补记）；上下月与回到本月 | 自绘月历（`ButtonBase` 语义 + 主题色）、`ActionSheet`、`Dialog`、`Empty`、`Stepper` |
 
 不做的事：账号 / 云同步 / 后台推送 / 用户自建主题；这些都不属于「验证 mobile 控件」的最小闭环，
 留作后续可选增强。
@@ -165,14 +165,15 @@ type AppData struct { Version int; Dark bool; Checkins []Checkin; Reminders []Re
 
 ### 7.1 自动化
 
-- `go test ./habit-mobile -count=1`：**17 个测试通过**（模型 9 + UI 流程 8；截图测试未设环境变量时跳过）。
+- `go test ./habit-mobile -count=1`：**20 个测试通过**（模型 10 + UI 流程 10；截图测试未设环境变量时跳过）。
 - 覆盖：见 `habit-mobile/README.md`「测试」与各测试函数：
   `TestBuiltinThemes`、`TestDemoStateSeeded`、`TestAddDeleteCheckin`、`TestTodayThemesAndStreaks`、
   `TestReminderDueRules`、`TestReminderCRUDAndFiring`、`TestReminderNotification`、
-  `TestBuildSeries`、`TestPersistenceRoundTrip`；
+  `TestNextReminderTimes`、`TestBuildSeries`、`TestPersistenceRoundTrip`；
   `TestHabitInitialView`、`TestHabitTodayCheckinFlow`、`TestHabitCalendarFlow`、`TestHabitTrendViews`、
   `TestHabitReminderFlow`、`TestHabitReminderFiringAndNotice`、`TestHabitThemeToggleAndPersistence`、
-  `TestHabitDataManagement`。
+  `TestHabitDataManagement`、`TestHabitEditCheckinFromCalendarAndToday`、
+  `TestHabitCheckinDateNavigationAndFutureGuard`。
 - 真实 `ui.Tester` 交互包含：点击卡片按钮、Stepper 输入框键盘 Up/Down、备注 Type、Selector 点选、
   Segmented / Tabs 切换、Switch 点击、ActionSheet 选择、Dialog 确认 / 取消、NoticeBar 关闭、
   ScrollView 滚动、日期格点击、上 / 下月；落盘用临时目录读到 JSON。
@@ -200,6 +201,9 @@ type AppData struct { Version int; Dark bool; Checkins []Checkin; Reminders []Re
      初版截图日历页标题仍是「小步打卡」。
   9. 暗色下逐页检查：卡片 / 进度 / 图标 / 日历文字 / 图表网格 / 面板底色均随 Token；
      头像类彩色强调用应用层亮暗两套（绿 / 青 / 紫等）保证深色下可读。
+  10. Round 2 截图复核：打卡面板「‹ 今天 · 12月20日 周日 ›」日期条与禁用的「后一天」、
+      日历明细的编辑 / 删除图标、主题提醒行的「下次：今天 20:00 / 明天 07:30 /
+      2027年1月1日 08:00」在 390×844 与 360×740 下均完整显示、不挤压换行。
 
 ### 7.3 门禁与构建
 
@@ -220,10 +224,11 @@ type AppData struct { Version int; Dark bool; Checkins []Checkin; Reminders []Re
    如后续要做真机后台提醒，需要各平台原生调度能力与权限流程（超出本轮 ant-mobile 验证范围）。
 2. **真机 / 模拟器未跑**：本轮在 Windows 上用 `ui.Tester` 390×844 + 360×740 渲染与操作验证；
    Android / iOS 真机、WASM 交互未逐控件人工测试（需工具链 / 设备）。
-3. **只读记录无编辑**：时间 / 数值 / 备注要改只能删除后重加；打卡面板日期只能今天或日历所选日。
-4. **自建主题**尚未开放（6 个内置主题已满足「内置多个主题」）；无多主题叠加曲线、无导入导出。
+3. **自建主题**尚未开放（6 个内置主题已满足「内置多个主题」）；无多主题叠加曲线、无导入导出。
+4. **记录编辑不换主题、不可未来**：编辑时主题固定；时间不可晚于当前、日期不可选未来；
+   如需给另一主题补记，在日历选中日期后走「＋ 补记」。
 5. 后续可打磨：趋势图点按 / 键盘读数（MyGo chart selection 已提供 base）、打卡时长快捷预设、
-   提醒「下一次提醒时间」提示、主题排序 / 自定义、应用图标启动图与发布打包。
+   主题排序 / 自定义、应用图标启动图与发布打包。
 
 ## 9. 关键文件
 
@@ -240,3 +245,57 @@ type AppData struct { Version int; Dark bool; Checkins []Checkin; Reminders []Re
 | `habit-mobile/widgets.go` / `theme.go` | 应用卡片 / 按钮 / 徽标 / 胶囊与亮暗强调色、图标映射 |
 | `habit-mobile/*_test.go` | 模型、UI 流程、截图渲染测试 |
 | `habit-mobile/README.md` + `screenshots/` | 使用说明与验收截图 |
+
+## 10. Round 2 增强（2026-12-20）
+
+Round 1 交付后，把三条已登记的体验边界收掉，并验证更多控件交互：
+
+### 10.1 编辑 / 删除已有打卡
+
+- 模型新增 `UpdateCheckin(ci) (updated bool, err error)`：按 ID 原地替换，复用 `validateCheckin`
+  （主题 / 数值 / 时间 / 备注校验），保留记录位置；找不到 ID 返回 `false/nil`；与 `AddCheckin`
+  共用 `validateCheckin` 避免两套校验漂移。
+- 状态新增 `ciEditID`：`OpenEditCheckin(ci)` 带出主题、日期、时 / 分、数值、备注；`OpenCheckin`
+  与 `CloseCheckin` 清空。面板标题在编辑时变为「编辑『学习』打卡」，主按钮变为「保存修改」；
+  保存成功 Toast「打卡已更新」并原位更新，不新增记录、不改变其它记录。
+- 日历明细与今日记录行都增加编辑（朗读名「编辑打卡：主题 HH:MM」）与删除入口；删除复用
+  确认 `Dialog`（正文含主题 / 数值）；今日页记录卡从 6px 间距、32px 徽标 + 信息 + 数值 +
+  编辑 / 删除两个图标按钮，长备注单行裁切不挤掉数值。读屏/键盘完整。
+- `TestHabitEditCheckinFromCalendarAndToday`：从日历编辑（改数值 45→75、时间 09:00→08:15、
+  备注）→ 原 ID 保留、列表仍 2 条、另一条 water 不动 → 今日页再次编辑 75→80 → 删除 80 分钟
+  记录 → 仅剩 water、今日计数为 1。
+
+### 10.2 打卡面板日期导航 + 未来校验
+
+- 打卡时间块改为 `‹ [日期文案] ›` 日期条（`Dynamic` 跟随 `ciDate` 信号）：前一天始终可点，
+  后一天在今天时禁用（可访问 disabled），过去日期可回今天；`改为今天` 仍在非今天时显示。
+  这样无需绕到日历也能补记昨天 / 前天，且不会误选未来。
+- `SaveCheckin` 新增未来校验：`at.After(now)` → 「打卡时间不能晚于当前时间」并保持面板打开。
+  日历未来日期：明细头部显示「未来日期」胶囊而不是「＋ 补记」，空态为「这一天还没有到来」；
+  `askPickThemeForDate` 也拒绝未来日期（双保险）。过去 / 今天的日期格与补记行为不变。
+- `TestHabitCheckinDateNavigationAndFutureGuard`：今天「后一天」disabled、前一天到 12/19
+  （「补记 · 12月19日 周六」）、后一天回今天（重新 disabled）、补记昨天 30 保存后时间落在
+  昨天且今日合计仍 0、把今天时间改为 23:59 被拦截且不写记录、取消保持 1 条；下个月到 2027-01、
+  选中 1 月 2 日显示「未来日期 / 这一天还没有到来」且无补记按钮。
+
+### 10.3 提醒下次时间
+
+- 抽出 `reminderMatchesDate(r, date)` 供 `reminderDue` 与 `NextReminderAt` 共用：daily 任意日；
+  weekly 周一起 weekday 匹配；monthly `min(day, 当月天数)`。`NextReminderAt(r, now)` 从今天起
+  逐日找第一条 ≥ now 的触发时刻（不看 Enabled，暂停也可预览；无效规则返回零值）。
+  `ReminderNextLabel` 输出「今天 20:00 / 明天 07:30 / 12月31日 08:00 / 2027年1月1日 08:00」。
+- 主题页提醒行第二行由「已开启 · 到点提醒」换成「下次：今天 20:00」；暂停仍为「已暂停」。
+  长跨年文案在 390×844 下完整显示（实测「下次：2027年1月1日 08:00」不挤掉开关 / 编辑 / 删除）。
+- `TestNextReminderTimes` 覆盖 10 个相对时间用例 + 暂停预览 + 2 月末钳制（2/28 08:05 → 3/31；
+  2/28 07:59 → 当天 08:00）+ 无效规则零值。`TestHabitReminderFlow` 补断言：每天 07:30 →
+  「下次：明天 07:30」、每周五 18:00 → 「下次：12月25日 18:00」、每月 31 日 08:00 →
+  「下次：12月31日 08:00」、改为每月 15 日 06:45 → 「下次：2027年1月15日 06:45」；暂停 / 恢复
+  时提示随状态切换。到点提示条在第二轮触发后应更新为跑步 15:31（`noticeView` 改 `Dynamic`，
+  修掉 `ui.Show` 只在首次显示时构建文案的问题；同时消除 `mygo vet` 的信号未跟随告警）。
+
+### 10.4 回归
+
+- `go test ./habit-mobile -count=1`：20 个测试全过（新增 3 个）；全仓 `go test ./... -count=1` 全绿。
+- `gofmt`、`go vet ./...`、`go run ./internal/check`、`mygo vet .`（0 issue）、
+  `golangci-lint run`（0 issues）通过；native / WASM 重新构建通过。
+- `HABIT_MOBILE_SHOTS` 重新输出 17 张截图，重点 11 张刷新到 `habit-mobile/screenshots/`。

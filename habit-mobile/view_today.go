@@ -184,7 +184,7 @@ func (a *HabitApp) todayRecordCard(tok *antmobile.MobileToken, dark bool, record
 			if i > 0 {
 				hairline(tok)
 			}
-			row := ui.Row().Style(s.Width(s.Fill), s.Align(s.Center), s.Gap(10))
+			row := ui.Row().Style(s.Width(s.Fill), s.Align(s.Center), s.Gap(6))
 			row.Children(func() {
 				th, _ := builtinTheme(ci.ThemeID)
 				accent := themeAccent(dark, th)
@@ -202,6 +202,12 @@ func (a *HabitApp) todayRecordCard(tok *antmobile.MobileToken, dark bool, record
 				})
 				value := fmt.Sprintf("%s %s", formatValue(ci.Value), th.Unit)
 				ui.Text(value).Style(s.FontSize(14), s.FontWeight(700), s.TextColor(accent), s.SingleLine(true))
+				iconButton(antmobile.IconEditSOutline, "编辑打卡："+th.Name+" "+ci.At.In(a.loc).Format("15:04"), tok.Weak, 17, func() {
+					a.OpenEditCheckin(ci)
+				})
+				iconButton(antmobile.IconDeleteOutline, "删除打卡："+th.Name+" "+formatValue(ci.Value)+th.Unit, tok.Weak, 17, func() {
+					a.askDeleteCheckin(ci)
+				})
 			})
 		}
 	})

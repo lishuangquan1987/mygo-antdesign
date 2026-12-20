@@ -568,6 +568,9 @@ func TestHabitReminderFlow(t *testing.T) {
 	if !tt.HasText("每天 07:30") || !tt.HasText("提醒（1）") {
 		t.Error("保存后主题卡片未显示每天 07:30 提醒")
 	}
+	if !tt.HasText("下次：明天 07:30") {
+		t.Error("每天 07:30 的提醒应显示「下次：明天 07:30」（今天是周日 15:30）")
+	}
 
 	// 添加每周五 18:00 的提醒（Segmented 切每周 + Selector 选周五）。
 	if err := tt.Click("添加提醒：学习"); err != nil {
@@ -612,6 +615,9 @@ func TestHabitReminderFlow(t *testing.T) {
 	if !tt.HasText("每周五 18:00") {
 		t.Error("保存后主题卡片未显示每周五 18:00")
 	}
+	if !tt.HasText("下次：12月25日 18:00") {
+		t.Error("每周五 18:00 的提醒应显示下一次 12 月 25 日")
+	}
 
 	// 添加每月 31 日 08:00 的提醒，并检查月末说明。
 	if err := tt.Click("添加提醒：学习"); err != nil {
@@ -647,6 +653,9 @@ func TestHabitReminderFlow(t *testing.T) {
 	if !tt.HasText("每月 31 日 08:00") || !habitHasSubstring(tt, "每月 29–31 日的提醒：当月没有该日时，会在月末最后一天提醒。") {
 		t.Error("保存后未显示每月 31 日提醒或月末说明")
 	}
+	if !tt.HasText("下次：12月31日 08:00") {
+		t.Error("每月 31 日 08:00 的提醒应显示下一次 12 月 31 日")
+	}
 
 	// 编辑「每周五 18:00」为「每月 15 日 06:45」：同 ID 更新，不新增。
 	scrollHabitTo(t, tt, "编辑提醒：每周五 18:00")
@@ -680,6 +689,9 @@ func TestHabitReminderFlow(t *testing.T) {
 	if !tt.HasText("每月 15 日 06:45") {
 		t.Error("编辑后主题卡片未显示每月 15 日 06:45")
 	}
+	if !tt.HasText("下次：2027年1月15日 06:45") {
+		t.Error("每月 15 日 06:45 的提醒应显示下一次 2027 年 1 月 15 日")
+	}
 	if tt.HasText("每周五 18:00") {
 		t.Error("编辑后旧的每周五 18:00 不应再显示")
 	}
@@ -696,6 +708,9 @@ func TestHabitReminderFlow(t *testing.T) {
 	if app.data.Reminders[0].Enabled {
 		t.Error("点击开关后每天 07:30 应暂停")
 	}
+	if !tt.HasText("已暂停") {
+		t.Error("暂停提醒后应显示「已暂停」")
+	}
 	if info, ok := tt.AccessByRole(ui.RoleSwitch, "提醒开关：每天 07:30"); !ok || info.Checked {
 		t.Errorf("暂停后开关应 unchecked：ok=%v checked=%v", ok, info.Checked)
 	}
@@ -710,6 +725,9 @@ func TestHabitReminderFlow(t *testing.T) {
 	settleHabit(tt)
 	if !app.data.Reminders[0].Enabled {
 		t.Error("再次点击开关后每天 07:30 应恢复开启")
+	}
+	if !tt.HasText("下次：明天 07:30") {
+		t.Error("恢复开启后应恢复显示下次时间")
 	}
 
 	// 发送测试提醒（应用内提示 + 注入的通知回调）。
@@ -812,7 +830,13 @@ func TestHabitReminderFiringAndNotice(t *testing.T) {
 	if fired := app.CheckReminders(nextMinute); len(fired) != 1 || fired[0].ID != "r-other" {
 		t.Errorf("下一分钟到点提醒 = %+v，期望 r-other", fired)
 	}
+	if !strings.Contains(app.notice.Get(), "跑步 每天 15:31") || !strings.Contains(app.notice.Get(), "现在就去打卡吧") {
+		t.Errorf("第二轮到点后应用内提示条应更新为跑步：%q", app.notice.Get())
+	}
 	settleHabit(tt)
+	if !habitHasSubstring(tt, "到点提醒：跑步 每天 15:31") {
+		t.Errorf("提示条内容应随新到点提醒更新，texts=%v", tt.Texts())
+	}
 	// 关闭提示条。
 	if err := tt.Click("关闭"); err != nil {
 		// NoticeBar 关闭按钮朗读名为 Locale.Close（关闭）。
@@ -949,5 +973,247 @@ func TestHabitDataManagement(t *testing.T) {
 	settleHabit(tt)
 	if len(app.data.Checkins) != countBefore {
 		t.Errorf("取消清空后记录数 = %d，期望保持 %d", len(app.data.Checkins), countBefore)
+	}
+}
+
+func TestHabitEditCheckinFromCalendarAndToday(t *testing.T) {
+	d := NewEmptyState()
+	if err := d.AddCheckin(Checkin{ID: "c-study", ThemeID: "study", At: time.Date(2026, 12, 20, 9, 0, 0, 0, testLoc), Value: 45, Note: "旧备注"}); err != nil {
+		t.Fatal(err)
+	}
+	if err := d.AddCheckin(Checkin{ID: "c-water", ThemeID: "water", At: time.Date(2026, 12, 20, 10, 0, 0, 0, testLoc), Value: 4}); err != nil {
+		t.Fatal(err)
+	}
+	app, tt, _ := newHabitTestApp(t, false, &d)
+
+	// 从日历明细进入编辑：标题、默认字段来自所选记录。
+	if err := tt.Click("日历"); err != nil {
+		t.Fatalf("点击日历失败: %v", err)
+	}
+	tt.Frame()
+	tt.Frame()
+	scrollHabitTo(t, tt, "编辑打卡：学习 09:00")
+	if err := tt.Click("编辑打卡：学习 09:00"); err != nil {
+		t.Fatalf("点击编辑打卡失败: %v", err)
+	}
+	settleHabit(tt)
+	if app.ciEditID != "c-study" || !habitHasSubstring(tt, "编辑「学习」打卡") {
+		t.Fatalf("编辑面板状态不对: ciEditID=%q open=%v", app.ciEditID, app.ciOpen.Get())
+	}
+	if app.ciValue.Peek() != 45 || app.ciHour.Peek() != 9 || app.ciMinute.Peek() != 0 || app.ciNote.Peek() != "旧备注" || !sameDay(app.ciDate.Peek(), shotNow()) {
+		t.Errorf("编辑面板未带出原记录字段: value=%v time=%.0f:%.0f note=%q date=%v", app.ciValue.Peek(), app.ciHour.Peek(), app.ciMinute.Peek(), app.ciNote.Peek(), app.ciDate.Peek())
+	}
+	if !tt.HasText("保存修改") || tt.HasText("保存打卡") {
+		t.Error("编辑模式应只显示「保存修改」按钮")
+	}
+	app.ciValue.Set(75)
+	app.ciHour.Set(8)
+	app.ciMinute.Set(15)
+	app.ciNote.Set("更新后的学习记录")
+	tt.Frame()
+	if err := tt.Click("保存修改"); err != nil {
+		t.Fatalf("点击保存修改失败: %v", err)
+	}
+	settleHabit(tt)
+	if app.ciOpen.Get() || app.ciEditID != "" {
+		t.Errorf("保存修改后 ciOpen=%v ciEditID=%q", app.ciOpen.Get(), app.ciEditID)
+	}
+	if len(app.data.Checkins) != 2 {
+		t.Fatalf("编辑不应新增记录: %d", len(app.data.Checkins))
+	}
+	var study, water *Checkin
+	for i := range app.data.Checkins {
+		switch app.data.Checkins[i].ID {
+		case "c-study":
+			study = &app.data.Checkins[i]
+		case "c-water":
+			water = &app.data.Checkins[i]
+		}
+	}
+	if study == nil || study.Value != 75 || study.Note != "更新后的学习记录" || !study.At.Equal(time.Date(2026, 12, 20, 8, 15, 0, 0, testLoc)) {
+		t.Errorf("编辑后的学习记录不对: %+v", study)
+	}
+	if water == nil || water.Value != 4 || !water.At.Equal(time.Date(2026, 12, 20, 10, 0, 0, 0, testLoc)) {
+		t.Errorf("另一条记录不应被改动: %+v", water)
+	}
+	tt.Frame()
+	for _, want := range []string{"75 分钟", "08:15", "更新后的学习记录"} {
+		if !tt.HasText(want) {
+			t.Errorf("编辑后日历明细未显示 %q", want)
+		}
+	}
+	if tt.HasText("旧备注") {
+		t.Error("编辑后旧备注不应再显示")
+	}
+
+	// 从今日页记录进入编辑，再到删除：全流程在今日页完成。
+	if err := tt.Click("今日"); err != nil {
+		t.Fatalf("点击今日失败: %v", err)
+	}
+	tt.Frame()
+	tt.Frame()
+	scrollHabitTo(t, tt, "编辑打卡：学习 08:15")
+	if err := tt.Click("编辑打卡：学习 08:15"); err != nil {
+		t.Fatalf("今日页点击编辑打卡失败: %v", err)
+	}
+	settleHabit(tt)
+	if app.ciEditID != "c-study" || app.ciValue.Peek() != 75 || app.ciHour.Peek() != 8 || app.ciMinute.Peek() != 15 {
+		t.Fatalf("今日页编辑默认值不对: id=%q value=%v time=%.0f:%.0f", app.ciEditID, app.ciValue.Peek(), app.ciHour.Peek(), app.ciMinute.Peek())
+	}
+	app.ciValue.Set(80)
+	tt.Frame()
+	if err := tt.Click("保存修改"); err != nil {
+		t.Fatalf("今日页保存修改失败: %v", err)
+	}
+	settleHabit(tt)
+	for _, c := range app.data.Checkins {
+		if c.ID == "c-study" && c.Value != 80 {
+			t.Errorf("今日页保存后学习数值 = %v，期望 80", c.Value)
+		}
+	}
+	scrollHabitTo(t, tt, "删除打卡：学习 80分钟")
+	if err := tt.Click("删除打卡：学习 80分钟"); err != nil {
+		t.Fatalf("今日页点击删除打卡失败: %v", err)
+	}
+	settleHabit(tt)
+	if !tt.HasText("确定删除这条「学习」打卡（80 分钟）吗？删除后不可恢复。") {
+		t.Error("今日页删除确认正文未显示")
+	}
+	if err := tt.Click("确认"); err != nil {
+		t.Fatalf("今日页确认删除失败: %v", err)
+	}
+	settleHabit(tt)
+	if len(app.data.Checkins) != 1 || app.data.Checkins[0].ID != "c-water" {
+		t.Errorf("今日页删除后记录不对: %+v", app.data.Checkins)
+	}
+	scrollHabitTop(t, tt)
+	if !tt.HasText("今天已打卡 1 次") || !tt.HasText("4 杯") {
+		t.Error("今日删除后记录计数 / 剩余记录未刷新")
+	}
+}
+
+func TestHabitCheckinDateNavigationAndFutureGuard(t *testing.T) {
+	d := NewEmptyState()
+	app, tt, _ := newHabitTestApp(t, false, &d)
+
+	if err := tt.Click("打卡：学习"); err != nil {
+		t.Fatalf("点击学习打卡失败: %v", err)
+	}
+	settleHabit(tt)
+	// 今天打开：前一天可用，后一天（去未来）禁用。
+	prev, ok := tt.AccessByRole(ui.RoleButton, "前一天")
+	if !ok || prev.Disabled {
+		t.Errorf("今天的「前一天」应可用：ok=%v info=%+v", ok, prev)
+	}
+	next, ok := tt.AccessByRole(ui.RoleButton, "后一天")
+	if !ok || !next.Disabled {
+		t.Errorf("今天打开时「后一天」应禁用：ok=%v info=%+v", ok, next)
+	}
+	if err := tt.Click("前一天"); err != nil {
+		t.Fatalf("点击前一天失败: %v", err)
+	}
+	tt.Frame()
+	tt.Frame()
+	if !sameDay(app.ciDate.Peek(), time.Date(2026, 12, 19, 0, 0, 0, 0, testLoc)) {
+		t.Fatalf("前一天后 ciDate=%v，期望 12/19", app.ciDate.Peek())
+	}
+	if !habitHasSubstring(tt, "补记 · 12月19日 周六") {
+		t.Errorf("前一天后日期文案应为「补记 · 12月19日 周六」，texts=%v", tt.Texts())
+	}
+	if info, ok := tt.AccessByRole(ui.RoleButton, "后一天"); !ok || info.Disabled {
+		t.Errorf("回到过去后「后一天」应可用：ok=%v info=%+v", ok, info)
+	}
+	if err := tt.Click("后一天"); err != nil {
+		t.Fatalf("点击后一天失败: %v", err)
+	}
+	tt.Frame()
+	tt.Frame()
+	if !sameDay(app.ciDate.Peek(), shotNow()) || !habitHasSubstring(tt, "今天 · 12月20日 周日") {
+		t.Errorf("后一天应回到今天：date=%v", app.ciDate.Peek())
+	}
+	if info, ok := tt.AccessByRole(ui.RoleButton, "后一天"); !ok || !info.Disabled {
+		t.Errorf("回到今天后「后一天」应再次禁用：ok=%v info=%+v", ok, info)
+	}
+	// 给昨天补一条：记录时间应为昨天 15:30，今日统计仍为 0。
+	if err := tt.Click("前一天"); err != nil {
+		t.Fatalf("再次点击前一天失败: %v", err)
+	}
+	tt.Frame()
+	app.ciValue.Set(30)
+	tt.Frame()
+	if err := tt.Click("保存打卡"); err != nil {
+		t.Fatalf("保存昨日补记失败: %v", err)
+	}
+	settleHabit(tt)
+	if app.ciOpen.Get() || len(app.data.Checkins) != 1 {
+		t.Fatalf("补记保存后 open=%v checkins=%d", app.ciOpen.Get(), len(app.data.Checkins))
+	}
+	got := app.data.Checkins[0]
+	if !got.At.Equal(time.Date(2026, 12, 19, 15, 30, 0, 0, testLoc)) || got.Value != 30 {
+		t.Errorf("补记记录 = %+v，期望 2026-12-19 15:30 / 30", got)
+	}
+	if len(app.data.CheckinsOn(shotNow())) != 0 || app.data.TodaySum("study", shotNow()) != 0 {
+		t.Error("昨天的补记不应计入今日")
+	}
+	// 今天打开并改成将来时间：拒绝保存并保留面板。
+	if err := tt.Click("打卡：学习"); err != nil {
+		t.Fatalf("再次打开打卡失败: %v", err)
+	}
+	settleHabit(tt)
+	app.ciHour.Set(23)
+	app.ciMinute.Set(59)
+	app.ciValue.Set(40)
+	tt.Frame()
+	if err := tt.Click("保存打卡"); err != nil {
+		t.Fatalf("保存未来时间失败: %v", err)
+	}
+	settleHabit(tt)
+	if !app.ciOpen.Get() {
+		t.Fatal("未来时间校验失败时面板应保持打开")
+	}
+	if len(app.data.Checkins) != 1 {
+		t.Errorf("未来时间不应写入记录，当前 %d 条", len(app.data.Checkins))
+	}
+	if !tt.HasText("打卡时间不能晚于当前时间") {
+		t.Error("未来时间应显示校验文案")
+	}
+	if err := tt.Click("取消打卡"); err != nil {
+		t.Fatalf("取消失败: %v", err)
+	}
+	settleHabit(tt)
+	if app.ciOpen.Get() || len(app.data.Checkins) != 1 {
+		t.Error("取消后应保持仅 1 条昨日记录")
+	}
+
+	// 日历上的未来日期：显示「未来日期」，不提供补记入口。
+	if err := tt.Click("日历"); err != nil {
+		t.Fatalf("点击日历失败: %v", err)
+	}
+	tt.Frame()
+	tt.Frame()
+	scrollHabitTop(t, tt)
+	if err := tt.Click("下个月"); err != nil {
+		t.Fatalf("点击下个月失败: %v", err)
+	}
+	tt.Frame()
+	tt.Frame()
+	if !sameMonth(app.calMonth.Get(), time.Date(2027, 1, 1, 0, 0, 0, 0, testLoc)) {
+		t.Fatalf("下个月后 calMonth=%v", app.calMonth.Get())
+	}
+	if err := tt.Click("1月2日 周六，无打卡"); err != nil {
+		t.Fatalf("点击未来日期 1/2 失败: %v", err)
+	}
+	tt.Frame()
+	tt.Frame()
+	if !sameDay(app.selDay.Get(), time.Date(2027, 1, 2, 0, 0, 0, 0, testLoc)) {
+		t.Errorf("selDay = %v，期望 2027-01-02", app.selDay.Get())
+	}
+	for _, want := range []string{"未来日期", "这一天还没有到来"} {
+		if !tt.HasText(want) {
+			t.Errorf("未来日期应显示 %q", want)
+		}
+	}
+	if _, ok := tt.AccessByRole(ui.RoleButton, "补记：1月2日 周六"); ok {
+		t.Error("未来日期不应提供补记按钮")
 	}
 }

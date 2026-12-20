@@ -41,6 +41,11 @@ func (a *HabitApp) checkinSheet(tok *antmobile.MobileToken) {
 			return
 		}
 		accent := themeAccent(dark, th)
+		editing := a.ciEditID != ""
+		title := "记录一次「" + th.Name + "」"
+		if editing {
+			title = "编辑「" + th.Name + "」打卡"
+		}
 		sheet := ui.Column().Style(
 			s.Width(s.Fill),
 			s.Padding(14, 16, 20, 16),
@@ -57,7 +62,7 @@ func (a *HabitApp) checkinSheet(tok *antmobile.MobileToken) {
 				themeBadge(dark, th, 40)
 				info := ui.Column().Style(s.Grow(1), s.Shrink(1), s.MinWidth(0), s.Gap(2))
 				info.Children(func() {
-					ui.Text("记录一次「"+th.Name+"」").Style(
+					ui.Text(title).Style(
 						s.FontSize(18), s.FontWeight(700), s.TextColor(tok.Text), s.LineHeight(1.3),
 					).Role(ui.RoleHeading)
 					ui.Text(fmt.Sprintf("%s · 目标 %s %s", th.Desc, formatValue(th.Target), th.Unit)).Style(
@@ -82,11 +87,24 @@ func (a *HabitApp) checkinSheet(tok *antmobile.MobileToken) {
 						})
 					})
 				})
-				timeRow := ui.Row().Style(s.Width(s.Fill), s.Align(s.Center), s.Gap(6))
-				timeRow.Children(func() {
-					ui.Text(func() string { return a.checkinDateText() }).Style(
-						s.FontSize(14), s.FontWeight(600), s.TextColor(tok.Text), s.SingleLine(true),
-					)
+				// 日期条：前一天 / 日期文案 / 后一天（不能移到未来）。整行随
+				// ciDate 信号重建，保证「后一天」按钮的禁用态及时更新。
+				ui.Dynamic(func() {
+					_ = a.ciDate.Get()
+					timeRow := ui.Row().Style(s.Width(s.Fill), s.Align(s.Center), s.Gap(2))
+					timeRow.Children(func() {
+						stepIconButton(antmobile.IconLeftOutline, "前一天", true, tok.Text, tok.Light, func() {
+							a.shiftCheckinDate(-1)
+						})
+						ui.Text(a.checkinDateText()).Style(
+							s.Grow(1), s.Shrink(1), s.MinWidth(0),
+							s.FontSize(14), s.FontWeight(600), s.TextColor(tok.Text),
+							s.TextAlign(s.Center), s.SingleLine(true),
+						)
+						stepIconButton(antmobile.IconRightOutline, "后一天", a.canShiftCheckinForward(), tok.Text, tok.Light, func() {
+							a.shiftCheckinDate(1)
+						})
+					})
 				})
 				clockRow := ui.Row().Style(s.Width(s.Fill), s.Align(s.Center), s.Gap(6))
 				clockRow.Children(func() {
@@ -167,7 +185,11 @@ func (a *HabitApp) checkinSheet(tok *antmobile.MobileToken) {
 			actions.Children(func() {
 				cancel := outlineButton("取消", "取消打卡", tok, a.CloseCheckin)
 				cancel.Style(s.Grow(1), s.Padding(11, 12))
-				save := filledButton("保存打卡", "保存打卡", tok, a.SaveCheckin)
+				saveText, saveAria := "保存打卡", "保存打卡"
+				if editing {
+					saveText, saveAria = "保存修改", "保存修改"
+				}
+				save := filledButton(saveText, saveAria, tok, a.SaveCheckin)
 				save.Style(s.Grow(1), s.Padding(11, 12))
 			})
 			antmobile.SafeArea(antmobile.SafeAreaBottom)

@@ -20,6 +20,7 @@ func (a *HabitApp) calendarPage(tok *antmobile.MobileToken) {
 	today := dayStart(now)
 	dark := a.dark.Peek()
 	isThisMonth := sameMonth(month, now)
+	future := dayStart(sel).After(today)
 
 	// 本月汇总文案。
 	var monthCount int
@@ -105,11 +106,19 @@ func (a *HabitApp) calendarPage(tok *antmobile.MobileToken) {
 					ui.Text(title).Style(s.FontSize(16), s.FontWeight(700), s.TextColor(tok.Text))
 					ui.Text(fmt.Sprintf("共 %d 条打卡记录", len(records))).Style(s.FontSize(12), s.TextColor(tok.TextSecondary))
 				})
-				outlineButton("＋ 补记", "补记："+formatCN(sel), tok, func() { a.askPickThemeForDate(sel) })
+				if future {
+					pill("未来日期", tok.TextSecondary, tok.FillContent)
+				} else {
+					outlineButton("＋ 补记", "补记："+formatCN(sel), tok, func() { a.askPickThemeForDate(sel) })
+				}
 			})
 
 			if len(records) == 0 {
-				antmobile.Empty(antmobile.EmptyDescription("这一天还没有打卡记录，点右上角补记一下吧"))
+				if future {
+					antmobile.Empty(antmobile.EmptyDescription("这一天还没有到来"))
+				} else {
+					antmobile.Empty(antmobile.EmptyDescription("这一天还没有打卡记录，点右上角补记一下吧"))
+				}
 				return
 			}
 			for i, c := range records {
@@ -117,7 +126,7 @@ func (a *HabitApp) calendarPage(tok *antmobile.MobileToken) {
 				if i > 0 {
 					hairline(tok)
 				}
-				row := ui.Row().Style(s.Width(s.Fill), s.Align(s.Center), s.Gap(9))
+				row := ui.Row().Style(s.Width(s.Fill), s.Align(s.Center), s.Gap(6))
 				row.Children(func() {
 					th, _ := builtinTheme(ci.ThemeID)
 					accent := themeAccent(dark, th)
@@ -136,6 +145,9 @@ func (a *HabitApp) calendarPage(tok *antmobile.MobileToken) {
 					ui.Text(fmt.Sprintf("%s %s", formatValue(ci.Value), th.Unit)).Style(
 						s.FontSize(14), s.FontWeight(700), s.TextColor(accent), s.SingleLine(true),
 					)
+					iconButton(antmobile.IconEditSOutline, "编辑打卡："+th.Name+" "+ci.At.In(a.loc).Format("15:04"), tok.Weak, 18, func() {
+						a.OpenEditCheckin(ci)
+					})
 					iconButton(antmobile.IconDeleteOutline, "删除打卡："+th.Name+" "+formatValue(ci.Value)+th.Unit, tok.Weak, 18, func() {
 						a.askDeleteCheckin(ci)
 					})
@@ -313,7 +325,11 @@ func (a *HabitApp) goThisMonth() {
 
 // askPickThemeForDate 打开主题选择面板，为某天补记打卡。
 func (a *HabitApp) askPickThemeForDate(day time.Time) {
-	a.pickDate.Set(dayStart(day.In(a.loc)))
+	d := dayStart(day.In(a.loc))
+	if d.After(dayStart(a.now())) {
+		return
+	}
+	a.pickDate.Set(d)
 	a.pickOpen.Set(true)
 }
 

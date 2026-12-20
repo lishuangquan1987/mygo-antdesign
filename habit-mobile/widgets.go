@@ -151,6 +151,29 @@ func iconButton(svg, aria string, color s.Color, sizeDIP float32, fn func()) ui.
 	return btn
 }
 
+// stepIconButton 是可禁用的图标按钮（打卡面板的前一天 / 后一天）。
+func stepIconButton(svg, aria string, enabled bool, color, disabledColor s.Color, fn func()) ui.Element {
+	btn := ui.ButtonBase().Style(
+		s.Width(32), s.Height(32), s.Radius(8),
+		s.Background(s.Transparent),
+		s.Align(s.Center), s.Justify(s.Center),
+		s.Pressed(s.Opacity(0.6)),
+	)
+	btn.Label(aria)
+	btn.Disabled(!enabled).DimDisabled(false)
+	iconColor := color
+	if !enabled {
+		iconColor = disabledColor
+	}
+	btn.Children(func() {
+		antmobile.Icon(svg, antmobile.IconColor(iconColor), antmobile.IconSizeDIP(18))
+	})
+	if enabled {
+		btn.OnClick(fn)
+	}
+	return btn
+}
+
 // hairline 返回 1px 分隔线。
 func hairline(tok *antmobile.MobileToken) ui.Element {
 	return ui.Box().Style(s.Width(s.Fill), s.Height(1), s.Background(tok.Border), s.Shrink(0))

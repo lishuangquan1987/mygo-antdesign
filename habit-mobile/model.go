@@ -278,23 +278,52 @@ var (
 	errBadTime  = errors.New("记录时间无效")
 )
 
-// AddCheckin 校验并追加一条记录。
-func (d *AppData) AddCheckin(ci Checkin) error {
+// validateCheckin 校验记录的主题、数值与时间，并返回去掉首尾空白后的备注。
+func validateCheckin(ci Checkin) (string, error) {
 	if _, ok := builtinTheme(ci.ThemeID); !ok {
-		return errNoTheme
+		return "", errNoTheme
 	}
 	if math.IsNaN(ci.Value) || math.IsInf(ci.Value, 0) || ci.Value < 0 || ci.Value > 9999 {
-		return errBadValue
+		return "", errBadValue
 	}
 	if ci.Value <= 0 {
-		return errBadValue
+		return "", errBadValue
 	}
 	if ci.At.IsZero() {
-		return errBadTime
+		return "", errBadTime
 	}
-	ci.Note = strings.TrimSpace(ci.Note)
+	return strings.TrimSpace(ci.Note), nil
+}
+
+// AddCheckin 校验并追加一条记录。
+func (d *AppData) AddCheckin(ci Checkin) error {
+	note, err := validateCheckin(ci)
+	if err != nil {
+		return err
+	}
+	ci.Note = note
 	d.Checkins = append(d.Checkins, ci)
 	return nil
+}
+
+// UpdateCheckin 按 ID 原地更新一条记录（主题、时间、数值、备注；保留原位置与 ID）。
+// 找不到对应 ID 时返回 updated=false；校验失败时返回 error。
+func (d *AppData) UpdateCheckin(ci Checkin) (updated bool, err error) {
+	note, err := validateCheckin(ci)
+	if err != nil {
+		return false, err
+	}
+	if ci.ID == "" {
+		return false, nil
+	}
+	for i := range d.Checkins {
+		if d.Checkins[i].ID == ci.ID {
+			ci.Note = note
+			d.Checkins[i] = ci
+			return true, nil
+		}
+	}
+	return false, nil
 }
 
 // DeleteCheckin 删除一条记录；不存在时返回 false。
@@ -559,6 +588,24 @@ func ReminderSummary(r Reminder) string {
 	return fmt.Sprintf("%s %02d:%02d", reminderRuleText(r), r.Hour, r.Minute)
 }
 
+// reminderMatchesDate 只看重复规则（不看时分与启用状态）：某一天是否属于
+// 这条提醒的日程。每周按周一起 0..6；每月把超出当月天数的日期钳到月末。
+func reminderMatchesDate(r Reminder, date time.Time) bool {
+	switch r.Kind {
+	case ReminderDaily:
+		return true
+	case ReminderWeekly:
+		return weekdayIndex(date.Weekday()) == r.Weekday
+	case ReminderMonthly:
+		want := clampInt(r.Day, 1, 31)
+		if last := daysInMonthIn(date); want > last {
+			want = last
+		}
+		return date.Day() == want
+	}
+	return false
+}
+
 // reminderDue 判断提醒是否恰在当前分钟到点（不检查是否已触发过）。
 func reminderDue(r Reminder, now time.Time) bool {
 	if !r.Enabled {
@@ -567,19 +614,7 @@ func reminderDue(r Reminder, now time.Time) bool {
 	if now.Hour() != r.Hour || now.Minute() != r.Minute {
 		return false
 	}
-	switch r.Kind {
-	case ReminderDaily:
-		return true
-	case ReminderWeekly:
-		return weekdayIndex(now.Weekday()) == r.Weekday
-	case ReminderMonthly:
-		day := clampInt(r.Day, 1, 31)
-		if last := daysInMonthIn(now); day > last {
-			day = last
-		}
-		return now.Day() == day
-	}
-	return false
+	return reminderMatchesDate(r, now)
 }
 
 // daysInMonthIn 返回 now 所在月的天数（用 now 的 Location）。
@@ -617,6 +652,50 @@ func ReminderNotification(r Reminder) (title, body string) {
 	body = fmt.Sprintf("到点啦！今天的「%s」目标 %s %s，去打个卡吧。",
 		theme.Name, formatValue(theme.Target), theme.Unit)
 	return
+}
+
+// NextReminderAt 返回 now 之后（含 now 所在分钟）这条规则的下一次触发时间；
+// 只依据重复规则与时 / 分计算，不看 Enabled（暂停的提醒仍可预览下次时间）。
+// 规则无效时返回零值。
+func NextReminderAt(r Reminder, now time.Time) time.Time {
+	if !validReminderKind(r.Kind) || r.Hour < 0 || r.Hour > 23 || r.Minute < 0 || r.Minute > 59 {
+		return time.Time{}
+	}
+	loc := now.Location()
+	base := dayStart(now)
+	for i := 0; i <= 400; i++ {
+		d := base.AddDate(0, 0, i)
+		if !reminderMatchesDate(r, d) {
+			continue
+		}
+		cand := time.Date(d.Year(), d.Month(), d.Day(), r.Hour, r.Minute, 0, 0, loc)
+		if cand.Before(now) {
+			continue
+		}
+		return cand
+	}
+	return time.Time{}
+}
+
+// ReminderNextLabel 把下一次触发时间格式化为界面文案：今天 20:00 / 明天 07:30 /
+// 12月31日 08:00 / 2027年1月1日 08:00；规则无效时返回空串。
+func ReminderNextLabel(r Reminder, now time.Time) string {
+	next := NextReminderAt(r, now)
+	if next.IsZero() {
+		return ""
+	}
+	clock := fmt.Sprintf("%02d:%02d", next.Hour(), next.Minute())
+	today := dayStart(now)
+	switch {
+	case sameDay(next, now):
+		return "今天 " + clock
+	case sameDay(next, today.AddDate(0, 0, 1)):
+		return "明天 " + clock
+	case next.Year() == now.Year():
+		return fmt.Sprintf("%d月%d日 %s", int(next.Month()), next.Day(), clock)
+	default:
+		return fmt.Sprintf("%d年%d月%d日 %s", next.Year(), int(next.Month()), next.Day(), clock)
+	}
 }
 
 // ---------- 趋势 ----------

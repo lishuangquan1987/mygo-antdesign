@@ -115,7 +115,10 @@ func (a *HabitApp) reminderRow(tok *antmobile.MobileToken, accent s.Color, r Rem
 	row.Children(func() {
 		icon := antmobile.IconBellOutline
 		iconColor := accent
-		state := "已开启 · 到点提醒"
+		state := "已开启"
+		if next := ReminderNextLabel(r, a.now()); next != "" {
+			state = "下次：" + next
+		}
 		if !r.Enabled {
 			icon = antmobile.IconBellMuteOutline
 			iconColor = tok.Weak

@@ -290,15 +290,18 @@ func statesPage() []stateSection {
 					{Title: "我的", Icon: func() { antmobile.Icon(antmobile.IconUserOutline, antmobile.IconSizeDIP(22)) }},
 				})
 			}},
-			{"Tabs / CapsuleTabs", "选中态 + 指示条", func() {
+			{"Tabs / CapsuleTabs", "选中态 + 指示条 + 禁用项", func() {
 				ui.Column().Style(s.Gap(8), s.AlignSelf(s.Stretch)).Children(func() {
-					antmobile.Tabs(ui.NewSignal(1), []string{"全部", "待付款", "已完成"})
-					antmobile.CapsuleTabs(ui.NewSignal(0), []string{"甲", "乙", "丙"})
+					antmobile.Tabs(ui.NewSignal(1), []string{"全部", "待付款", "已完成"},
+						antmobile.TabsDisabled([]bool{false, false, true}))
+					antmobile.CapsuleTabs(ui.NewSignal(0), []string{"甲", "乙", "丙"},
+						antmobile.CapsuleTabsDisabled([]bool{false, true, false}))
 				})
 			}},
-			{"SideBar", "选中项（白底主色 + 指示条）", func() {
+			{"SideBar", "选中项（白底主色 + 指示条）/ 禁用项", func() {
 				ui.Row().Style(s.Gap(16), s.Align(s.Start)).Children(func() {
-					antmobile.SideBar(ui.NewSignal(0), []string{"推荐", "热销", "新品"})
+					antmobile.SideBar(ui.NewSignal(0), []string{"推荐", "热销", "新品"},
+						antmobile.SideBarDisabled([]bool{false, false, true}))
 					antmobile.SideBar(ui.NewSignal(1), []string{"美食", "数码"})
 				})
 			}},

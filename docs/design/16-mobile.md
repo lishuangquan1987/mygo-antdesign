@@ -1195,8 +1195,77 @@ component 仍全部有直接调用示例（`TestInventoryComponentsDirectlyCalle
 - 遗留（下一轮）：
   - 图片类示例（Image / ImageUploader / ImageViewer / FloatingBubble 示例的远程图）仍依赖
     dummyimage，断网 / 无头渲染显示占位底色；M-ImageViewer 的远程图亦同，后续做离线图片源；
-  - `TabsContentPadding` 仍是占位而非真实内容面板；`CapsuleTabs` / `JumboTabs` / `SideBar`
-    尚无逐项 disabled（Tabs 已有 `TabsDisabled`）；`Stepper` / `PickerView` / `Calendar` /
+  - `TabsContentPadding` 仍是占位而非真实内容面板、`CapsuleTabs` / `JumboTabs` / `SideBar`
+    尚无逐项 disabled（均已在 §12.10 补齐）；`Stepper` / `PickerView` / `Calendar` /
     `IndexBar` 的读屏细节仍可补方向键与边界 disabled 语义；
   - WASM / iOS / Android 构建冒烟、真机 / 模拟器人工逐控件测试仍属 M5 待办；
   - 未改 `ant/` 与桌面示例，桌面 Gallery 截图基线保持通过。
+
+### 12.10 Tabs 家族：内容面板、disabled 与读屏（2026-12-20 续 2）
+
+§12.9 的官方页面补齐后，Tabs 家族仍有一处与 antd-mobile 文档不一致的核心能力：
+官方 `Tabs` / `CapsuleTabs` / `JumboTabs` 的内容写在各自页签项里、由组件切换展示；
+而本库的 `Tabs` 只输出页签行 + `TabsContentPadding` 的 12px 占位，内容必须由应用自己写
+`ui.Dynamic` 复制一遍 switch，且 `CapsuleTabs` / `JumboTabs` / `SideBar` 没有 disabled
+项、Tabs 页签也没有 tab / selected 语义。本轮补齐这一族的内容面板、禁用与无障碍能力。
+
+#### 12.10.1 内容面板
+
+- **Tabs**：新增 `TabsContent(func(index int)) TabsOption`。提供后 `Tabs` 在页签行下方
+  用 `ui.Dynamic` 按 `selected` 切换当前面板（`RoleTabPanel`）；`TabsContentPadding` 默认
+  true 时给面板 12px 内边距，传 false 可做通栏面板。**不传 `TabsContent` 时保持旧行为**
+  （仅页签行 + 可选 12px 占位），已有 `ui.Dynamic` 用法全部兼容。
+- **CapsuleTabs**：新增 `CapsuleTabsContent(func(index int)) CapsuleTabsOption`，在胶囊
+  行下方渲染 12px 内边距的当前面板（`RoleTabPanel`）。
+- **JumboTabs**：新增 `JumboTabsContent(func(index int)) JumboTabsOption`，在大号页签行
+  下方渲染当前面板（`RoleTabPanel`）。
+- 三个面板均在 `Dynamic` 内读取 `selected.Get()`，切换页签即换内容；禁用项即使被初始
+  `selected` 指向也只决定高亮，不影响面板渲染（由应用保证初始值合法）。
+
+#### 12.10.2 逐项禁用与键盘
+
+- **CapsuleTabs** 新增 `CapsuleTabsDisabled([]bool)`：禁用项 50% 透明度、不可点击 /
+  不可聚焦（`Disabled(true)` + `DimDisabled(false)`）；左右方向键切换会跳过禁用项并
+  把焦点移到目标页签（与 Tabs 既有行为同规则）。
+- **JumboTabs** 新增 `JumboTabsDisabled([]bool)`：同样 50% 透明度 + 不可点击 / 聚焦；
+  方向键从末个可选项继续右移时循环回首个可选项、跳过禁用项。
+- **SideBar** 新增 `SideBarDisabled([]bool)`：禁用项降透明、不可点击 / 聚焦，不改变
+  当前选中项与相邻行的凹角绘制。
+- 禁用的页签 / 侧栏项保留在布局中占位（不塌陷），外观与 antd-mobile 的 0.5 透明度一致。
+
+#### 12.10.3 无障碍语义
+
+- **Tabs**：页签行 `ScrollView` 设 `RoleTabList`；每个页签
+  `RoleTab` + `Label(页签文案)` + `AccessSelected(func() bool { return selected.Get()==idx })`，
+  禁用页签保留 disabled 状态；内容面板 `RoleTabPanel`。
+- **CapsuleTabs / JumboTabs**：同样使用 `RoleTabList` / `RoleTab` / `RoleTabPanel`、
+  label、selected 与 disabled 状态。
+- **SideBar**：列表根 `RoleList`；每个侧栏项 `RoleListItem` + `Label` + `AccessSelected`，
+  禁用项暴露 disabled。
+- 读屏名称 / 选中态在切换后即时变化，测试以 `AccessByRole(RoleTab/RoleListItem, ...)` 校验。
+
+#### 12.10.4 示例与验证
+
+- 示例更新：
+  - `M-Tabs`「页签行与内容联动」改用 `TabsContent` 真实内容面板（全部 / 待付款 / 已取消，
+    已完成禁用），不再在示例里重复 `ui.Dynamic` switch；
+  - `M-JumboTabs`「大号页签」改用 `JumboTabsDisabled`（年付禁用）+
+    `JumboTabsContent`（当前方案详情），文案说明方向键跳过禁用项；
+  - `M-SideBar`「侧栏与页签行」SideBar 增加禁用的「下架」，Tabs 用 `TabsContent` 展示
+    对应订单内容；
+  - 状态矩阵 `Tabs / CapsuleTabs` 与 `SideBar` 行补禁用态。
+- 新增测试：
+  - `ant-mobile/tabs_test.go`：`TestTabsContentPanels`（内容切换 + RoleTab 选中态）、
+    `TestCapsuleTabsDisabledContentKeyboard`、`TestJumboTabsDisabledContentKeyboard`、
+    `TestSideBarDisabledA11y`；既有 `TestTabsSelect` / `TestTabsKeyboard` /
+    `TestCapsuleTabs` / `TestJumboTabs` / `TestSideBarSelect` / `TestTabsNilSignal` 全部通过；
+  - `samples/mobile/coverage_test.go`：`TestTabsFamilyDemos`（Tabs / JumboTabs / SideBar
+    三组示例的内容切换与禁用拦截）。
+- 新增导出（均 Compatible additions）：`TabsContent`、`CapsuleTabsDisabled`、
+  `CapsuleTabsContent`、`JumboTabsDisabled`、`JumboTabsContent`、`SideBarDisabled`；
+  `apidiff` 检查通过，无需重生成基线。
+- 新渲染 87 张截图复核：Tabs / JumboTabs / SideBar 页面内容面板与禁用态正常、无溢出；
+  SideBar 侧栏禁用项灰显，Tabs 内容在窄宽侧栏右侧正常折行。
+- 遗留（下一轮）：Stepper / PickerView / Calendar / IndexBar 的读屏与方向键细节、离线图片
+  fixture、WASM / iOS / Android 真机冒烟；`Tabs` 采用 builder 选项而非 React children
+  列表是 Go 侧的既有 API 形态，已由 `TabsContent(func(index int))` 覆盖同一能力。

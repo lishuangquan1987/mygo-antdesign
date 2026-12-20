@@ -357,7 +357,7 @@ func navDemo() sample.WidgetDemo {
 			},
 			{
 				Title:       "侧栏与页签行",
-				Description: "SideBar 与 Tabs",
+				Description: "SideBar 禁用项与 TabsContent 内容联动",
 				Code:        sample.Extract(demosMoreSrc, "sideTabsDemo"),
 				View:        SideTabsDemo,
 				Page:        "M-SideBar",
@@ -403,13 +403,21 @@ func SegmentedDemo() {
 // /sample
 
 // sample:sideTabsDemo
-// SideTabsDemo 侧栏与页签。
+// SideTabsDemo 侧栏与页签内容。
 func SideTabsDemo() {
 	side := ui.NewSignal(0)
 	tab := ui.NewSignal(0)
-	ui.Row().Style(s.Gap(12), s.Align(s.Start)).Children(func() {
-		antmobile.SideBar(side, []string{"推荐", "热销", "新品"})
-		antmobile.Tabs(tab, []string{"全部", "待付款", "已完成"})
+	contents := []string{"全部订单：订单 #1001、#1003", "待付款：订单 #1002", "已完成：订单 #1001"}
+	ui.Row().Style(s.Gap(12), s.Align(s.Start), s.AlignSelf(s.Stretch)).Children(func() {
+		antmobile.SideBar(side, []string{"推荐", "热销", "新品", "下架"},
+			antmobile.SideBarDisabled([]bool{false, false, false, true}))
+		ui.Box().Style(s.Grow(1), s.Shrink(1)).Children(func() {
+			antmobile.Tabs(tab, []string{"全部", "待付款", "已完成"},
+				antmobile.TabsContent(func(i int) {
+					ui.Text(contents[i]).Style(s.FontSize(13), s.TextColor(s.Palette.TextMuted))
+				}),
+			)
+		})
 	})
 }
 

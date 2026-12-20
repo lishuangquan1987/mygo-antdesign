@@ -108,14 +108,14 @@ func navExtraDemo() sample.WidgetDemo {
 		Samples: []sample.Sample{
 			{
 				Title:       "大号页签",
-				Description: "标题 + 描述胶囊，选中主色且自动滚动居中",
+				Description: "标题 + 描述胶囊，JumboTabsContent 联动方案详情与禁用项",
 				Code:        sample.Extract(demosExtraSrc, "jumboTabsDemo"),
 				View:        JumboTabsDemo,
 				Page:        "M-JumboTabs",
 			},
 			{
 				Title:       "页签行与内容联动",
-				Description: "直接调用 Tabs，配合 ui.Dynamic 切换内容；支持 TabsDisabled",
+				Description: "TabsContent 内容面板 + TabsDisabled 禁用项（方向键跳过）",
 				Code:        sample.Extract(demosExtraSrc, "tabsDemo"),
 				View:        TabsDemo,
 				Page:        "M-Tabs",
@@ -539,35 +539,37 @@ func SafeAreaHorizontal() {
 // /sample
 
 // sample:jumboTabsDemo
-// JumboTabsDemo 大号页签：标题 + 描述，选中项高亮。
+// JumboTabsDemo 大号页签：标题 + 描述，内容面板联动与禁用项。
 func JumboTabsDemo() {
 	cur := ui.NewSignal(0)
 	names := []string{"月付", "季付", "年付"}
-	ui.Column().Style(s.Gap(12), s.AlignSelf(s.Stretch)).Children(func() {
-		antmobile.JumboTabs(cur, []antmobile.JumboTab{
-			{Title: "月付", Description: "每月自动续费"},
-			{Title: "季付", Description: "每季自动续费"},
-			{Title: "年付", Description: "每年自动续费"},
-		}, antmobile.JumboTabsOnChange(func(index int) {}))
-		ui.Text(func() string {
-			return "当前方案：" + names[cur.Get()]
-		}).Style(s.FontSize(13), s.TextColor(s.Palette.TextMuted))
-	})
+	antmobile.JumboTabs(cur, []antmobile.JumboTab{
+		{Title: "月付", Description: "每月自动续费"},
+		{Title: "季付", Description: "每季自动续费"},
+		{Title: "年付", Description: "每年自动续费"},
+	},
+		antmobile.JumboTabsDisabled([]bool{false, false, true}),
+		antmobile.JumboTabsOnChange(func(index int) {}),
+		antmobile.JumboTabsContent(func(index int) {
+			ui.Column().Style(s.Gap(6)).Children(func() {
+				ui.Text("当前方案："+names[index]).Style(s.FontSize(15), s.FontWeight(600), s.TextColor(s.Palette.Text))
+				ui.Text("年付当前不可选；可用左右方向键跳过禁用项。").Style(s.FontSize(13), s.TextColor(s.Palette.TextMuted))
+			})
+		}),
+	)
 }
 
 // /sample
 
 // sample:tabsDemo
-// TabsDemo 直接调用 Tabs 页签行，配合 Dynamic 切换内容。
+// TabsDemo Tabs 内容面板与禁用项。
 func TabsDemo() {
 	cur := ui.NewSignal(0)
-	ui.Column().Style(s.Gap(8), s.AlignSelf(s.Stretch)).Children(func() {
-		antmobile.Tabs(cur, []string{"全部", "待付款", "已完成", "已取消"},
-			antmobile.TabsDisabled([]bool{false, false, true, false}),
-			antmobile.TabsOnChange(func(index int) {}),
-		)
-		ui.Dynamic(func() {
-			switch cur.Get() {
+	antmobile.Tabs(cur, []string{"全部", "待付款", "已完成", "已取消"},
+		antmobile.TabsDisabled([]bool{false, false, true, false}),
+		antmobile.TabsOnChange(func(index int) {}),
+		antmobile.TabsContent(func(index int) {
+			switch index {
 			case 1:
 				antmobile.List([]antmobile.ListItem{{Title: "订单 #1002", Extra: "待付款", Arrow: true}})
 			case 3:
@@ -578,8 +580,8 @@ func TabsDemo() {
 					{Title: "订单 #1003", Extra: "运输中"},
 				})
 			}
-		})
-	})
+		}),
+	)
 }
 
 // /sample

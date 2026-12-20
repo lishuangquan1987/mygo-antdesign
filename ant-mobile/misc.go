@@ -196,11 +196,25 @@ type JumboTabsOption func(*jumboConfig)
 
 type jumboConfig struct {
 	onChange func(index int)
+	disabled []bool
+	content  func(index int)
 }
 
 // JumboTabsOnChange 选中变化回调。
 func JumboTabsOnChange(fn func(index int)) JumboTabsOption {
 	return func(c *jumboConfig) { c.onChange = fn }
+}
+
+// JumboTabsDisabled 逐项禁用（长度不足时按 false）；禁用项降透明、不可
+// 点击 / 聚焦，方向键切换会跳过。
+func JumboTabsDisabled(disabled []bool) JumboTabsOption {
+	return func(c *jumboConfig) { c.disabled = disabled }
+}
+
+// JumboTabsContent 当前大号页签的内容面板构建函数；提供后在页签行下方用
+// Dynamic 切换对应面板（12px 内边距，RoleTabPanel 语义）。
+func JumboTabsContent(fn func(index int)) JumboTabsOption {
+	return func(c *jumboConfig) { c.content = fn }
 }
 
 // JumboTab 一个大号页签（标题 + 描述）。
@@ -233,6 +247,17 @@ func JumboTabs(selected *ui.Signal[int], items []JumboTab, opts ...JumboTabsOpti
 	scrollState := ui.NewScrollState()
 	scrollSpring := ui.Animation{Spring: ui.SpringOptions{Mass: 1, Stiffness: 300, Damping: 26}}
 	maskSpring := ui.Animation{Spring: ui.SpringOptions{Mass: 1, Stiffness: 170, Damping: 26}}
+	disabledAt := func(i int) bool { return i >= 0 && i < len(cfg.disabled) && cfg.disabled[i] }
+	nextEnabled := func(from, dir int) int {
+		n := len(items)
+		for k := 1; k <= n; k++ {
+			i := (from + dir*k + n*2) % n
+			if !disabledAt(i) {
+				return i
+			}
+		}
+		return from
+	}
 
 	root := ui.Column().Style(s.AlignSelf(s.Stretch))
 	root.Children(func() {
@@ -248,19 +273,22 @@ func JumboTabs(selected *ui.Signal[int], items []JumboTab, opts ...JumboTabsOpti
 				s.Padding(0, dip8),
 				s.Align(s.Center),
 				s.AlignSelf(s.Stretch),
-			).TrackScroll(scrollState)
+			).TrackScroll(scrollState).Role(ui.RoleTabList)
 			wraps := make([]ui.Element, len(items))
+			btns := make([]ui.Element, len(items))
 			list.Children(func() {
 				for i := range items {
 					idx := i
 					item := items[i]
+					disabled := disabledAt(idx)
 					wrap := ui.Box().Style(
 						s.Grow(1), s.Shrink(0),
 						s.Padding(0, dip4),
 						s.Align(s.Center),
 					)
+					var btn ui.Element
 					wrap.Children(func() {
-						btn := ui.ButtonBase().Style(
+						btn = ui.ButtonBase().Style(
 							s.Direction(s.Vertical),
 							s.Align(s.Center),
 							s.Justify(s.Center),
@@ -307,17 +335,52 @@ func JumboTabs(selected *ui.Signal[int], items []JumboTab, opts ...JumboTabsOpti
 								})
 							}
 						})
-						btn.OnClick(func() {
-							if selected.Get() == idx {
-								return
-							}
-							selected.Set(idx)
-							if cfg.onChange != nil {
-								cfg.onChange(idx)
-							}
+						btn.Role(ui.RoleTab).Label(item.Title).AccessSelected(func() bool {
+							return selected.Get() == idx
 						})
+						if disabled {
+							btn.Disabled(true).DimDisabled(false)
+							btn.Style(s.Opacity(0.5))
+						} else {
+							btn.OnClick(func() {
+								if selected.Get() == idx {
+									return
+								}
+								selected.Set(idx)
+								if cfg.onChange != nil {
+									cfg.onChange(idx)
+								}
+							})
+							btn.OnKey(func(k ui.KeyEvent) bool {
+								if k.Mods != 0 || len(items) == 0 {
+									return false
+								}
+								var dir int
+								switch k.Key {
+								case ui.KeyLeft:
+									dir = -1
+								case ui.KeyRight:
+									dir = 1
+								default:
+									return false
+								}
+								cur := clampInt(selected.Peek(), 0, len(items)-1)
+								nxt := nextEnabled(cur, dir)
+								if nxt != cur {
+									selected.Set(nxt)
+									if cfg.onChange != nil {
+										cfg.onChange(nxt)
+									}
+									if nxt < len(btns) {
+										btns[nxt].Focus()
+									}
+								}
+								return true
+							})
+						}
 					})
 					wraps[idx] = wrap
+					btns[idx] = btn
 				}
 			})
 			leftMask := ui.Box().Style(
@@ -380,6 +443,17 @@ func JumboTabs(selected *ui.Signal[int], items []JumboTab, opts ...JumboTabsOpti
 				scrollState.ScrollTo(target, 0, scrollSpring)
 			})
 		})
+		if cfg.content != nil && len(items) > 0 {
+			panel := ui.Box().Style(
+				s.Width(s.Fill), s.AlignSelf(s.Stretch), s.Padding(dip12),
+			).Role(ui.RoleTabPanel)
+			panel.Children(func() {
+				ui.Dynamic(func() {
+					idx := clampInt(selected.Get(), 0, len(items)-1)
+					cfg.content(idx)
+				})
+			})
+		}
 	})
 	return root
 }
@@ -389,11 +463,18 @@ type SideBarOption func(*sidebarConfig)
 
 type sidebarConfig struct {
 	onChange func(index int)
+	disabled []bool
 }
 
 // SideBarOnChange 选中变化回调。
 func SideBarOnChange(fn func(index int)) SideBarOption {
 	return func(c *sidebarConfig) { c.onChange = fn }
+}
+
+// SideBarDisabled 逐项禁用（长度不足时按 false）；禁用项降透明、不可点击
+// 或聚焦，不改变当前选中项。
+func SideBarDisabled(disabled []bool) SideBarOption {
+	return func(c *sidebarConfig) { c.disabled = disabled }
 }
 
 // SideBar 受控垂直侧栏（选中索引由信号绑定）：
@@ -415,6 +496,7 @@ func SideBar(selected *ui.Signal[int], items []string, opts ...SideBarOption) ui
 	if tok == nil {
 		tok = fallbackToken
 	}
+	disabledAt := func(i int) bool { return i >= 0 && i < len(cfg.disabled) && cfg.disabled[i] }
 
 	// side-bar.css：宽 105px、高 100%、FillContent 底、纵向滚动——条目
 	// 超出可视高度时可滚动（此前无 ScrollView，条目多时被直接裁切）。
@@ -429,10 +511,11 @@ func SideBar(selected *ui.Signal[int], items []string, opts ...SideBarOption) ui
 			s.Height(s.Fill),
 		)
 		scroll.Children(func() {
-			itemsCol := ui.Column().Style(s.Shrink(0), s.Overflow(s.Clip))
+			itemsCol := ui.Column().Style(s.Shrink(0), s.Overflow(s.Clip)).Role(ui.RoleList)
 			itemsCol.Children(func() {
 				for i, label := range items {
 					idx := i
+					disabled := disabledAt(idx)
 					btn := ui.ButtonBase().Style(
 						s.Padding(dip16, dip12),
 						s.AlignSelf(s.Stretch),
@@ -469,6 +552,14 @@ func SideBar(selected *ui.Signal[int], items []string, opts ...SideBarOption) ui
 							s.SingleLine(true),
 						)
 					})
+					btn.Role(ui.RoleListItem).Label(label).AccessSelected(func() bool {
+						return selected.Get() == idx
+					})
+					if disabled {
+						btn.Disabled(true).DimDisabled(false)
+						btn.Style(s.Opacity(0.5))
+						continue
+					}
 					btn.OnClick(func() {
 						if selected.Get() == idx {
 							return

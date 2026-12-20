@@ -867,3 +867,59 @@ func TestUpdatedDemoInteractions(t *testing.T) {
 		}
 	})
 }
+
+// TestTabsFamilyDemos 验证 Tabs 家族的示例接线：TabsContent 内容切换、
+// JumboTabsContent 方案详情、SideBar/Tabs 禁用项与内容联动。
+func TestTabsFamilyDemos(t *testing.T) {
+	t.Run("TabsDemo 内容面板与禁用项", func(t *testing.T) {
+		tt := newDemoTester(TabsDemo)
+		if !tt.HasText("订单 #1001") || !tt.HasText("订单 #1003") {
+			t.Fatalf("全部页签内容缺失：%q", tt.Texts())
+		}
+		clickLabel(t, tt, "待付款")
+		if !tt.HasText("订单 #1002") || tt.HasText("订单 #1001") {
+			t.Fatalf("切到待付款后内容未替换：%q", tt.Texts())
+		}
+		_ = tt.Click("已完成") // 禁用页签：即使命中也不得切换
+		tt.Frame()
+		if !tt.HasText("订单 #1002") {
+			t.Fatalf("点击禁用页签不应改变内容：%q", tt.Texts())
+		}
+		clickLabel(t, tt, "已取消")
+		if !tt.HasText("订单 #0998") {
+			t.Fatalf("切到已取消后内容未更新：%q", tt.Texts())
+		}
+	})
+
+	t.Run("JumboTabsDemo 内容面板与禁用项", func(t *testing.T) {
+		tt := newDemoTester(JumboTabsDemo)
+		if !tt.HasText("当前方案：月付") {
+			t.Fatalf("初始方案内容缺失：%q", tt.Texts())
+		}
+		clickLabel(t, tt, "季付")
+		if !tt.HasText("当前方案：季付") {
+			t.Fatalf("切到季付后内容未更新：%q", tt.Texts())
+		}
+		_ = tt.Click("年付") // 禁用项
+		tt.Frame()
+		if !tt.HasText("当前方案：季付") {
+			t.Fatalf("点击禁用的年付不应改变方案：%q", tt.Texts())
+		}
+	})
+
+	t.Run("SideTabsDemo SideBar 禁用项与内容联动", func(t *testing.T) {
+		tt := newDemoTester(SideTabsDemo)
+		if !tt.HasText("全部订单：订单 #1001、#1003") {
+			t.Fatalf("初始页签内容缺失：%q", tt.Texts())
+		}
+		clickLabel(t, tt, "待付款")
+		if !tt.HasText("待付款：订单 #1002") {
+			t.Fatalf("切到待付款后内容未更新：%q", tt.Texts())
+		}
+		_ = tt.Click("下架") // 禁用侧栏项
+		tt.Frame()
+		if !tt.HasText("待付款：订单 #1002") {
+			t.Fatalf("点击禁用侧栏项不应改变内容：%q", tt.Texts())
+		}
+	})
+}

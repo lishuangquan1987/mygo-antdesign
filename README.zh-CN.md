@@ -198,13 +198,13 @@ right := ant.Sub(ant.Dark())
 
 ## 移动端（ant-mobile）
 
-v2 主线提供独立的移动端控件包 nt-mobile/（包名 ntmobile），为 MyGo 原生 UI 提供 **Ant Design Mobile v5.43.0** 规范的手机控件：与桌面 nt 包并列共存、互不依赖，视觉按 375–390px 手机宽度、13px 主字号设计，亮 / 暗 2 套主题（不含紧凑密度）。
+v2 主线提供独立的移动端控件包 ant-mobile/（包名 antmobile），为 MyGo 原生 UI 提供 **Ant Design Mobile v5.43.0** 规范的手机控件：与桌面 ant 包并列共存、互不依赖，视觉按 375–390px 手机宽度、13px 主字号设计，亮 / 暗 2 套主题（不含紧凑密度）。
 
-`ash
+```bash
 go get github.com/lishuangquan1987/mygo-antdesign/v2/ant-mobile
-`
+```
 
-`go
+```go
 package main
 
 import (
@@ -235,14 +235,14 @@ func (a *app) View() {
 	antmobile.NavBar("订单详情", antmobile.NavBarBack(true), antmobile.NavBarBackText("返回"))
 }
 
-`
+```
 
-- 覆盖 antd-mobile v5.43.0 的 83 个默认导出 + 图标（151 个 antd-mobile-icons 常量），清单由 nt-mobile/inventory_test.go 守卫。
-- 亮 / 暗截图基线 8 例 × 2 组合（nt-mobile/golden_test.go，samples/testdata/golden/mobile/）。
-- 导出 API 基线 pi/ant-mobile.txt（apidiff 守卫）。
+- 覆盖 antd-mobile v5.43.0 的 83 个默认导出 + 图标（151 个 antd-mobile-icons 常量），清单由 ant-mobile/inventory_test.go 守卫。
+- 亮 / 暗截图基线 8 例 × 2 组合（ant-mobile/golden_test.go，samples/testdata/golden/mobile/）。
+- 导出 API 基线 api/ant-mobile.txt（apidiff 守卫）。
 - 本地预览：go run ./gallery-mobile（390×844 手机视口示例浏览器）。
 - 应用级验证 Demo：`go run ./habit-mobile` —— 一个完整的习惯打卡 App（六个内置主题、每天 / 每周 / 每月提醒、天 / 月 / 年曲线图、日历上的每日打卡标记；见 [habit-mobile/README.md](habit-mobile/README.md)）。
-- 设计规范、API 公约与实施台账见 [docs/design/16-mobile.md](docs/design/16-mobile.md)。桌面 nt 与移动 ntmobile 不可混用（依赖方向互相隔离）。
+- 设计规范、API 公约与实施台账见 [docs/design/16-mobile.md](docs/design/16-mobile.md)。桌面 ant 与移动 antmobile 不可混用（依赖方向互相隔离）。
 ## 在线预览、Gallery 与安装包
 
 | | |

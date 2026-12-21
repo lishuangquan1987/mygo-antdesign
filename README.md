@@ -194,13 +194,13 @@ Per-widget status: [docs/design/02](docs/design/02-widget-mapping.md) and [docs/
 
 ## Mobile (ant-mobile)
 
-The v2 main line ships a separate mobile widget package nt-mobile/ (Go package ntmobile) providing **Ant Design Mobile v5.43.0**-styled widgets for MyGo native UI: it coexists with the desktop nt package without depending on it, is designed for 375–390px phone widths at a 13px base font, and ships light / dark themes (no compact density).
+The v2 main line ships a separate mobile widget package ant-mobile/ (Go package antmobile) providing **Ant Design Mobile v5.43.0**-styled widgets for MyGo native UI: it coexists with the desktop ant package without depending on it, is designed for 375–390px phone widths at a 13px base font, and ships light / dark themes (no compact density).
 
-``bash
+```bash
 go get github.com/lishuangquan1987/mygo-antdesign/v2/ant-mobile
-``
+```
 
-``go
+```go
 package main
 
 import (
@@ -232,14 +232,14 @@ func (a *app) View() {
 	antmobile.NavBar("Orders", antmobile.NavBarBack(true))
 }
 
-``
+```
 
-- Covers the 83 default exports of antd-mobile v5.43.0 plus icons (151 ntd-mobile-icons constants), guarded by nt-mobile/inventory_test.go.
-- Light / dark screenshot baselines: 8 scenes x 2 combos (nt-mobile/golden_test.go, samples/testdata/golden/mobile/).
-- Export API baseline pi/ant-mobile.txt (apidiff-guarded).
+- Covers the 83 default exports of antd-mobile v5.43.0 plus icons (151 antd-mobile-icons constants), guarded by ant-mobile/inventory_test.go.
+- Light / dark screenshot baselines: 8 scenes x 2 combos (ant-mobile/golden_test.go, samples/testdata/golden/mobile/).
+- Export API baseline api/ant-mobile.txt (apidiff-guarded).
 - Local preview: go run ./gallery-mobile (a 390x844 phone-viewport sample browser).
 - App-level validation demo: `go run ./habit-mobile` — a small habit check-in app (six built-in themes, timed reminders, day/month/year line charts, calendar marked with each day's check-ins; see [habit-mobile/README.md](habit-mobile/README.md)).
-- Design spec, API conventions and the implementation ledger live in [docs/design/16-mobile.md](docs/design/16-mobile.md). Desktop nt and mobile ntmobile must not be mixed (they are mutually isolated by design).
+- Design spec, API conventions and the implementation ledger live in [docs/design/16-mobile.md](docs/design/16-mobile.md). Desktop ant and mobile antmobile must not be mixed (they are mutually isolated by design).
 ## Gallery, live demo and packages
 
 | | |

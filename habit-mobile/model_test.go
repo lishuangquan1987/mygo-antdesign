@@ -532,14 +532,13 @@ func TestPersistenceRoundTrip(t *testing.T) {
 	if got.LastFired["seed-r-study"] != "2026-12-20" || got.Version != stateVersion {
 		t.Errorf("LastFired/Version 往返不一致: %+v v=%d", got.LastFired, got.Version)
 	}
-	// 陈旧数据过滤：未知主题、零值、非法规则应被剔除。
+	// 陈旧坏数据必须显式报错，让 NewHabitApp 先备份原文件，不能静默丢记录。
 	bad := `{"version":1,"checkins":[{"id":"bad","themeId":"ghost","at":"2026-12-20T08:00:00+08:00","value":3},{"id":"ok","themeId":"study","at":"2026-12-20T09:00:00+08:00","value":4}],"reminders":[{"id":"rbad","themeId":"study","kind":"daily","hour":30,"minute":0,"enabled":true}]}`
 	if err := os.WriteFile(path, []byte(bad), 0o600); err != nil {
 		t.Fatal(err)
 	}
-	got, found, err = LoadState(path)
-	if err != nil || !found || len(got.Checkins) != 1 || got.Checkins[0].ID != "ok" || len(got.Reminders) != 0 {
-		t.Errorf("坏记录清理不对: found=%v err=%v checkins=%+v reminders=%+v", found, err, got.Checkins, got.Reminders)
+	if _, found, err = LoadState(path); err == nil || !found {
+		t.Errorf("语义坏记录应报错并 found=true: found=%v err=%v", found, err)
 	}
 	if err := os.WriteFile(path, []byte("{oops"), 0o600); err != nil {
 		t.Fatal(err)
@@ -719,7 +718,7 @@ func TestCustomThemePersistenceAndNormalization(t *testing.T) {
 		t.Errorf("加载后应可继续为自定义主题打卡: %v", err)
 	}
 
-	// 坏自定义主题应被过滤，并且引用它的记录 / 提醒一并被清理。
+	// 坏自定义主题不得静默过滤及其关联数据；应报错交由 NewHabitApp 备份。
 	bad := `{
 	  "version":1,
 	  "customThemes":[
@@ -739,18 +738,8 @@ func TestCustomThemePersistenceAndNormalization(t *testing.T) {
 	if err := os.WriteFile(path, []byte(bad), 0o600); err != nil {
 		t.Fatal(err)
 	}
-	got, found, err = LoadState(path)
-	if err != nil || !found {
-		t.Fatalf("LoadState 坏自定义主题: found=%v err=%v", found, err)
-	}
-	if len(got.CustomThemes) != 1 || got.CustomThemes[0].ID != "t-ok" {
-		t.Errorf("坏自定义主题未过滤干净: %+v", got.CustomThemes)
-	}
-	if len(got.Checkins) != 1 || got.Checkins[0].ID != "c2" {
-		t.Errorf("引用坏主题的打卡未清理: %+v", got.Checkins)
-	}
-	if len(got.Reminders) != 1 || got.Reminders[0].ID != "r2" {
-		t.Errorf("引用坏主题的提醒未清理: %+v", got.Reminders)
+	if _, found, err = LoadState(path); err == nil || !found {
+		t.Fatalf("LoadState 坏自定义主题应报错并 found=true: found=%v err=%v", found, err)
 	}
 }
 

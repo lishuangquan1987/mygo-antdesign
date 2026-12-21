@@ -1,10 +1,9 @@
 package ant
 
 import (
-	"time"
-
+	"slices"
 	"sync"
-	"sync/atomic"
+	"time"
 
 	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
@@ -27,15 +26,15 @@ func Checkbox(checked *ui.Signal[bool], label string, opts ...ControlOption) ui.
 	c := ui.Current()
 	cfg := &controlConfig{}
 	applyOptions(cfg, opts)
-	if checkboxGroupDisabled.Load() > 0 {
+	t := ui.Untrack(c.Theme)
+	if g := checkboxGroupFor(t); g != nil && g.disabled {
 		// antd Checkbox.Group disabled：整组生效，子项无需再传 Disabled。
 		cfg.disabled = true
 	}
-	t := ui.Untrack(c.Theme)
 
 	// 自绘方块 + 文字（间距 8px）；CheckboxBase 负责点击 / 空格切换与 OnChange。
 	// 位于 CheckboxGroup 内时把状态信号登记给组，供主框推导全选 / 半选。
-	checkboxGroupRegister(checked)
+	checkboxGroupRegister(t, checked)
 	row := ui.CheckboxBase(checked).Style(s.Gap(t.Space(2)), s.Align(s.Center))
 	row.Group() // 供方块用 GroupHover 跟随整行悬停
 	if cfg.label != "" {
@@ -159,11 +158,30 @@ func CheckboxState(state *ui.Signal[ui.CheckState], label string, opts ...Contro
 	return row
 }
 
-// checkboxGroup 栈：CheckboxGroup 构建期间收集组内复选框的状态信号，
-// 主复选框据此显示全选 / 半选，并一次性切换全部子项。
-var checkboxGroup struct {
-	mu    sync.Mutex
-	items [][]*ui.Signal[bool]
+// checkboxGroupState 是一个 CheckboxGroup 的登记状态：组内「显示中」的子复选框
+// 信号、组禁用标记，以及一个用于在小项增删时唤醒聚合 memo 的版本信号。
+// 状态对象随 CheckboxGroup 的局部主题作用域传下去，延迟重建（ui.Show /
+// ui.Dynamic）的子项也能登记进来并参与全选 / 半选。
+type checkboxGroupState struct {
+	mu       sync.Mutex
+	items    []*ui.Signal[bool]
+	disabled bool
+	seq      int
+	version  *ui.Signal[int]
+}
+
+func (g *checkboxGroupState) snapshot() []*ui.Signal[bool] {
+	g.mu.Lock()
+	defer g.mu.Unlock()
+	return append([]*ui.Signal[bool](nil), g.items...)
+}
+
+func (g *checkboxGroupState) touch() {
+	g.mu.Lock()
+	g.seq++
+	n := g.seq
+	g.mu.Unlock()
+	g.version.Set(n)
 }
 
 // CheckboxGroup 复选组：一个主复选框控制下方一组复选框（antd Checkbox.Group
@@ -176,44 +194,40 @@ var checkboxGroup struct {
 //
 // 共享选项中 Disabled / OnChange（主框切换时）/ AriaLabel 生效，其余不生效。
 // 主框状态由子项信号实时推导（全选 / 半选 / 未选），无需调用方再维护聚合值。
+// 组的作用域（子项登记与 Disabled）会跨 ant.Sub 以及 ui.Show / ui.Dynamic
+// 延迟构建的子树继承。直接用 ui.Themed 换主题（不经 ant.Sub）会切断这份
+// 主题作用域：同步子项仍由内部栈兜底，但之后延迟重建的子项不再登记 /
+// 不继承 Disabled。需要局部主题时请用 ant.Sub。
 func CheckboxGroup(label string, fn func(), opts ...ControlOption) ui.Element {
 	c := ui.Current()
 	cfg := &controlConfig{}
 	applyOptions(cfg, opts)
 	t := ui.Untrack(c.Theme)
-	wrap := ui.Column().Style(s.Width(s.Fill), s.Gap(t.Space(1)), s.Padding(t.Space(1), 0, 0, 0))
-
-	// 构建期登记栈：fn() 里的子 Checkbox 把各自的 *ui.Signal[bool] 登记到栈顶。
-	checkboxGroup.mu.Lock()
-	checkboxGroup.items = append(checkboxGroup.items, nil)
-	slot := len(checkboxGroup.items) - 1
-	checkboxGroup.mu.Unlock()
-	// defer 弹栈：子项构建闭包 panic 时组栈不残留（与 Form 的 formLayouts 同一契约）。
-	defer func() {
-		checkboxGroup.mu.Lock()
-		checkboxGroup.items = checkboxGroup.items[:slot]
-		checkboxGroup.mu.Unlock()
-	}()
+	state := &checkboxGroupState{version: ui.NewSignal(0).OwnedWrite(), disabled: cfg.disabled}
+	scope := childScopeTheme(t, func(sc *buildScope) { sc.group = state })
+	// 同步构建后备栈：裸 ui.Themed 换主题会切断标记主题的作用域（无法登记），
+	// 但同步构建的子孙仍需登记 / 继承禁用。旧全局栈保留为后备；延迟重建时栈
+	// 已空，按作用域走。
+	checkboxGroupPush(state)
+	defer checkboxGroupPop()
+	wrap := scopeThemed(scope).Style(
+		s.Width(s.Fill), s.Gap(t.Space(1)), s.Padding(t.Space(1), 0, 0, 0),
+		s.Background(s.Transparent),
+	)
 
 	wrap.Children(func() {
 		// 主框先建（位于子项列上方），等子项收集完毕后再绑定状态与交互。
 		all := ui.ButtonBase().Role(ui.RoleCheckBox)
-		// 子项列：Checkbox 会把状态信号登记到栈顶；组禁用时子项一并禁用。
+		// 子项列：各 Checkbox 把状态信号登记到本组的构建作用域；组禁用时子项一并禁用。
 		childCol := ui.Column().Style(s.Padding(0, 0, 0, t.Space(4)), s.Gap(t.Space(1)))
-		childCol.Children(func() {
-			if cfg.disabled {
-				checkboxGroupDisabled.Add(1)
-				defer func() { checkboxGroupDisabled.Add(-1) }()
-			}
-			fn()
-		})
-		checkboxGroup.mu.Lock()
-		items := append([]*ui.Signal[bool](nil), checkboxGroup.items[slot]...)
-		checkboxGroup.mu.Unlock()
+		childCol.Children(fn)
 
-		// 聚合状态：读取全部子项信号，任一变化即重算；全选 / 半选 / 未选。
+		// 聚合状态：读版本信号让后登记 / 移除的子项也能触发重算，再读快照里
+		// 每个信号的值。
 		agg := ui.NewMemo(func() ui.CheckState {
-			state := ui.CheckOff
+			state.version.Get()
+			items := state.snapshot()
+			st := ui.CheckOff
 			on, total := 0, 0
 			for _, p := range items {
 				if p != nil {
@@ -225,11 +239,11 @@ func CheckboxGroup(label string, fn func(), opts ...ControlOption) ui.Element {
 			}
 			switch {
 			case total > 0 && on == total:
-				state = ui.CheckOn
+				st = ui.CheckOn
 			case on > 0:
-				state = ui.CheckMixed
+				st = ui.CheckMixed
 			}
-			return state
+			return st
 		})
 		all.Style(s.Gap(t.Space(2)), s.Align(s.Center), s.Justify(s.Start))
 		all.Group()
@@ -253,7 +267,7 @@ func CheckboxGroup(label string, fn func(), opts ...ControlOption) ui.Element {
 			}
 			set := agg.Peek() != ui.CheckOn
 			changed := false
-			for _, p := range items {
+			for _, p := range state.snapshot() {
 				if p != nil && p.Peek() != set {
 					p.Set(set)
 					changed = true
@@ -267,19 +281,59 @@ func CheckboxGroup(label string, fn func(), opts ...ControlOption) ui.Element {
 	return wrap
 }
 
-// checkboxGroupDisabled 当前是否正在构建一个禁用的 CheckboxGroup 的子项
-// （构建期同步计数，子项 Checkbox 据此自动禁用）。用原子计数而非裸 int，
-// 与其余构建期全局状态「同一类语义一律带并发防护」的公约一致（见
-// form.go formLayouts 的注释）。
-var checkboxGroupDisabled atomic.Int32
+// checkboxGroupSync 是同步构建 CheckboxGroup 子项时的后备栈（见 CheckboxGroup）。
+var checkboxGroupSync struct {
+	mu     sync.Mutex
+	states []*checkboxGroupState
+}
 
-// checkboxGroupRegister 把一个子复选框的状态信号登记到当前组。
-func checkboxGroupRegister(p *ui.Signal[bool]) {
-	checkboxGroup.mu.Lock()
-	defer checkboxGroup.mu.Unlock()
-	if n := len(checkboxGroup.items); n > 0 {
-		checkboxGroup.items[n-1] = append(checkboxGroup.items[n-1], p)
+func checkboxGroupPush(g *checkboxGroupState) {
+	checkboxGroupSync.mu.Lock()
+	checkboxGroupSync.states = append(checkboxGroupSync.states, g)
+	checkboxGroupSync.mu.Unlock()
+}
+
+func checkboxGroupPop() {
+	checkboxGroupSync.mu.Lock()
+	n := len(checkboxGroupSync.states)
+	if n > 0 {
+		checkboxGroupSync.states = checkboxGroupSync.states[:n-1]
 	}
+	checkboxGroupSync.mu.Unlock()
+}
+
+// checkboxGroupFor 先按作用域找所在组，找不到再退回同步构建栈（裸 ui.Themed
+// 的同步子项）。两者都没有时不在组内。
+func checkboxGroupFor(t *ui.Theme) *checkboxGroupState {
+	if sc := buildScopeOf(t); sc != nil && sc.group != nil {
+		return sc.group
+	}
+	checkboxGroupSync.mu.Lock()
+	defer checkboxGroupSync.mu.Unlock()
+	if n := len(checkboxGroupSync.states); n > 0 {
+		return checkboxGroupSync.states[n-1]
+	}
+	return nil
+}
+
+// checkboxGroupRegister 把一个子复选框的状态信号登记到所在组；子项被移除时
+// 由 OnCleanup 注销并唤醒聚合。优先随作用域走（延迟重建），同步构建时再退回
+// checkboxGroupSync。
+func checkboxGroupRegister(t *ui.Theme, p *ui.Signal[bool]) {
+	g := checkboxGroupFor(t)
+	if g == nil {
+		return
+	}
+	g.mu.Lock()
+	g.items = append(g.items, p)
+	g.mu.Unlock()
+	g.touch()
+	ui.OnCleanup(func() {
+		g.mu.Lock()
+		g.items = slices.DeleteFunc(g.items, func(q *ui.Signal[bool]) bool { return q == p })
+		g.mu.Unlock()
+		g.touch()
+	})
 }
 
 // RadioGroup 单选组（antd Radio.Group）：泛型对齐 antd 的受控值，组内的 Radio 共用同一个 *ui.Signal[T]。

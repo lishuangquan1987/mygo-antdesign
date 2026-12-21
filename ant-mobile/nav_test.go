@@ -78,3 +78,34 @@ func TestTabBarNilSignal(t *testing.T) {
 	}
 	ui.NewTester(view, 390, 100).Frame()
 }
+
+// 重复点击当前已选中的 TabBar 项不触发 TabBarOnChange（与 antd-mobile 的
+// usePropsValue 同值不改写、以及 Tabs / CapsuleTabs 的早退保持一致）。
+func TestTabBarReclickActiveNoOnChange(t *testing.T) {
+	cur := ui.NewSignal(0)
+	changed := -1
+	view := func() {
+		TabBar(cur, []TabBarItem{{Title: "首页"}, {Title: "我的"}},
+			TabBarOnChange(func(i int) { changed = i }))
+	}
+	tt := ui.NewTester(view, 390, 100)
+	tt.Frame()
+	if err := tt.Click("首页"); err != nil {
+		t.Fatalf("点击当前项失败: %v", err)
+	}
+	if cur.Get() != 0 || changed != -1 {
+		t.Errorf("重复点击当前项不应改值/回调：cur=%d changed=%d", cur.Get(), changed)
+	}
+	if err := tt.Click("我的"); err != nil {
+		t.Fatalf("点击我的失败: %v", err)
+	}
+	if cur.Get() != 1 || changed != 1 {
+		t.Errorf("点击未选项应改值/回调：cur=%d changed=%d", cur.Get(), changed)
+	}
+	if err := tt.Click("我的"); err != nil {
+		t.Fatalf("再次点击已选中的我的失败: %v", err)
+	}
+	if cur.Get() != 1 || changed != 1 {
+		t.Errorf("再次点击已选中项不应重复回调：cur=%d changed=%d", cur.Get(), changed)
+	}
+}

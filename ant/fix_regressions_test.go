@@ -67,8 +67,9 @@ func TestFormItemExplicitErrorBeatsRequired(t *testing.T) {
 	}
 }
 
-// TestPopconfirmPreservesTriggerOnClick 气泡确认框不再覆盖触发器自身的 OnClick。
-func TestPopconfirmPreservesTriggerOnClick(t *testing.T) {
+// TestPopconfirmDefaultPreservesTriggerOnClick 默认路径不接管触发器自身的
+// OnClick：业务回调与 Popconfirm 开合都应发生。
+func TestPopconfirmDefaultPreservesTriggerOnClick(t *testing.T) {
 	clicks := 0
 	view := func() {
 		Apply(Light())
@@ -88,6 +89,134 @@ func TestPopconfirmPreservesTriggerOnClick(t *testing.T) {
 	if !tt.HasText("确认删除？") {
 		t.Error("Popconfirm 气泡未弹出")
 	}
+}
+
+// TestPopconfirmOnTriggerClick opt-in 路径统一走 trigger.OnClick：鼠标、键盘与
+// 辅助技术的 AccessPress 都由它激活，且会用 Popconfirm 的处理器替换 trigger
+// 自带的 OnClick；附带回调改由 PopconfirmOnTriggerClick 提供。
+func TestPopconfirmOnTriggerClick(t *testing.T) {
+	inline, clicks := 0, 0
+	view := func() {
+		Apply(Light())
+		Popconfirm("确认删除？", func() ui.Element {
+			return Button("删除", OnClick(func() { inline++ }))
+		}, PopconfirmOnTriggerClick(func() { clicks++ }))
+	}
+	tt := ui.NewTester(view, 480, 260)
+	tt.Frame()
+	if err := tt.Click("删除"); err != nil {
+		t.Fatalf("点击触发器失败: %v", err)
+	}
+	tt.Frame()
+	if !tt.HasText("确认删除？") {
+		t.Fatal("opt-in OnClick 路径没有打开 Popconfirm")
+	}
+	if clicks != 1 {
+		t.Errorf("PopconfirmOnTriggerClick 触发 %d 次, want 1", clicks)
+	}
+	if inline != 0 {
+		t.Errorf("trigger 内被替换的 OnClick 不应执行，触发 %d 次", inline)
+	}
+}
+
+// TestPopconfirmOnTriggerClickIgnoresRepeat 首次 Enter 打开气泡并回调一次；
+// 随后的按键重复由 opt-in 的 OnKey 提前消费，不再切换或重复回调。
+func TestPopconfirmOnTriggerClickIgnoresRepeat(t *testing.T) {
+	clicks := 0
+	view := func() {
+		Apply(Light())
+		Popconfirm("确认删除？", func() ui.Element { return Button("删除") },
+			PopconfirmOnTriggerClick(func() { clicks++ }))
+	}
+	tt := ui.NewTester(view, 480, 260)
+	tt.Frame()
+	if err := tt.Focus("删除"); err != nil {
+		t.Fatalf("聚焦触发器失败: %v", err)
+	}
+	tt.Frame()
+	tt.Key(0, ui.KeyEnter)
+	tt.Frame()
+	if !tt.HasText("确认删除？") || clicks != 1 {
+		t.Fatalf("首次 Enter: 气泡打开=%v 回调=%d, want true/1", tt.HasText("确认删除？"), clicks)
+	}
+	tt.KeyRepeat(0, ui.KeyEnter)
+	tt.Frame()
+	tt.KeyRepeat(0, ui.KeyEnter)
+	tt.Frame()
+	if !tt.HasText("确认删除？") {
+		t.Fatal("按键重复误把 Popconfirm 再次切换")
+	}
+	if clicks != 1 {
+		t.Errorf("按键重复触发 PopconfirmOnTriggerClick %d 次, want 1", clicks)
+	}
+}
+
+// TestPopconfirmDefaultKeepsTriggerControls 默认路径不覆盖控件内部 OnClick：
+// Switch 切换、Checkbox 勾选、Link 点击都要与确认气泡同时生效。
+func TestPopconfirmDefaultKeepsTriggerControls(t *testing.T) {
+	t.Run("Switch", func(t *testing.T) {
+		on := ui.NewSignal(false)
+		view := func() {
+			Apply(Light())
+			Popconfirm("确认切换？", func() ui.Element {
+				return Switch(on, AriaLabel("通知开关"))
+			})
+		}
+		tt := ui.NewTester(view, 480, 220)
+		tt.Frame()
+		if err := tt.Click("通知开关"); err != nil {
+			t.Fatalf("点击 Switch 触发器失败: %v", err)
+		}
+		tt.Frame()
+		if !on.Peek() {
+			t.Fatal("默认 Popconfirm 路径覆盖了 Switch 的内部 OnClick，开关未切换")
+		}
+		if !tt.HasText("确认切换？") {
+			t.Fatal("点击 Switch 后 Popconfirm 未打开")
+		}
+	})
+	t.Run("Checkbox", func(t *testing.T) {
+		checked := ui.NewSignal(false)
+		view := func() {
+			Apply(Light())
+			Popconfirm("确认勾选？", func() ui.Element {
+				return Checkbox(checked, "同意条款")
+			})
+		}
+		tt := ui.NewTester(view, 480, 220)
+		tt.Frame()
+		if err := tt.Click("同意条款"); err != nil {
+			t.Fatalf("点击 Checkbox 触发器失败: %v", err)
+		}
+		tt.Frame()
+		if !checked.Peek() {
+			t.Fatal("默认 Popconfirm 路径覆盖了 Checkbox 的内部 OnClick，未勾选")
+		}
+		if !tt.HasText("确认勾选？") {
+			t.Fatal("点击 Checkbox 后 Popconfirm 未打开")
+		}
+	})
+	t.Run("Link", func(t *testing.T) {
+		clicked := 0
+		view := func() {
+			Apply(Light())
+			Popconfirm("确认打开？", func() ui.Element {
+				return Link("查看帮助", "", OnClick(func() { clicked++ }))
+			})
+		}
+		tt := ui.NewTester(view, 480, 220)
+		tt.Frame()
+		if err := tt.Click("查看帮助"); err != nil {
+			t.Fatalf("点击 Link 触发器失败: %v", err)
+		}
+		tt.Frame()
+		if clicked != 1 {
+			t.Fatalf("默认 Popconfirm 路径覆盖了 Link 的内部 OnClick，回调 %d 次", clicked)
+		}
+		if !tt.HasText("确认打开？") {
+			t.Fatal("点击 Link 后 Popconfirm 未打开")
+		}
+	})
 }
 
 // TestPopconfirmDragOutDoesNotToggle 在触发器上按下后拖到外部释放不算点击，
@@ -114,8 +243,8 @@ func TestPopconfirmDragOutDoesNotToggle(t *testing.T) {
 	}
 }
 
-// TestPopconfirmKeyboardToggles 触发器聚焦时按 Enter / Space 切换气泡，
-// 且调用方 OnClick 仍触发一次。
+// TestPopconfirmKeyboardToggles 默认路径下触发器聚焦时按 Enter / Space 切换
+// 气泡，且调用方 OnClick 仍触发一次。
 func TestPopconfirmKeyboardToggles(t *testing.T) {
 	for _, key := range []ui.Key{ui.KeyEnter, ui.KeySpace} {
 		clicks := 0

@@ -47,12 +47,13 @@ func PickerTitle(text string) PickerOption { return func(c *pickerConfig) { c.ti
 // 朗读名，不读本项。
 func PickerAriaLabel(label string) PickerOption { return func(c *pickerConfig) { c.label = label } }
 
-// PickerOnSelect 确定回调（参数为各列选中索引）。
+// PickerOnSelect 选择回调（参数为各列选中索引）：Picker 在确定时回调；
+// PickerView 无确定按钮，在任一列选择变化时回调。
 func PickerOnSelect(fn func(values []int)) PickerOption {
 	return func(c *pickerConfig) { c.onSelect = fn }
 }
 
-// PickerOnClose 关闭回调（取消 / 确定都触发）。
+// PickerOnClose 关闭回调（Picker 的取消 / 确定都触发；PickerView 无关闭动作）。
 func PickerOnClose(fn func()) PickerOption { return func(c *pickerConfig) { c.onClose = fn } }
 
 func columnsOf(cols []PickerColumn) [][]string {
@@ -203,29 +204,33 @@ func Picker(selected *ui.Signal[int], options []string, opts ...PickerOption) ui
 	// 草稿 / 已确认值分离（对齐 antd-mobile Picker 的 innerValue）：
 	// 滚轮只改草稿，取消不改 selected；确定时才把草稿写回 selected。
 	drafts := make([]*ui.Signal[int], len(cols))
-	drafts[0] = ui.NewSignal(selected.Peek())
-	for i := 1; i < len(cols); i++ {
-		drafts[i] = ui.NewSignal(0)
+	for i := range cols {
+		start := 0
+		if i == 0 {
+			start = selected.Peek()
+		}
+		drafts[i] = ui.NewSignal(clampPickerIndex(start, len(cols[i])))
 	}
 	committed := make([]int, len(cols))
 	committed[0] = selected.Peek()
 	picked := func() []int {
 		out := make([]int, len(drafts))
 		for i := range drafts {
-			out[i] = drafts[i].Peek()
+			out[i] = clampPickerIndex(drafts[i].Peek(), len(cols[i]))
 		}
 		return out
 	}
 	resetDrafts := func() {
-		drafts[0].Set(selected.Peek())
+		drafts[0].Set(clampPickerIndex(selected.Peek(), len(cols[0])))
 		for i := 1; i < len(drafts); i++ {
-			drafts[i].Set(committed[i])
+			drafts[i].Set(clampPickerIndex(committed[i], len(cols[i])))
 		}
 	}
 	// 外部改 selected 时同步第一列草稿（取消后或下次打开也回到已确认值）。
 	ui.Watch(selected.Get, func(v, _ int) {
-		if v >= 0 && v < len(cols[0]) && drafts[0].Peek() != v {
-			drafts[0].Set(v)
+		target := clampPickerIndex(v, len(cols[0]))
+		if drafts[0].Peek() != target {
+			drafts[0].Set(target)
 		}
 	})
 	root := ui.Column().Style(
@@ -259,7 +264,9 @@ func Picker(selected *ui.Signal[int], options []string, opts ...PickerOption) ui
 	return root
 }
 
-// PickerView 内嵌滚轮（无弹层、无按钮行；高 240）：
+// PickerView 内嵌滚轮（无弹层、无按钮行；高 240）。PickerOnSelect 在此作为
+// 选择变化回调（任一列滚轮变化时给出各列索引）；PickerOnClose 仅 Picker
+// 弹层有效，PickerView 无关闭动作。
 //
 //	val := ui.NewSignal(0)
 //	antmobile.PickerView(val, []string{"选项甲", "选项乙"})
@@ -308,6 +315,20 @@ func PickerView(selected *ui.Signal[int], options []string, opts ...PickerOption
 			})
 		}
 	})
+	if cfg.onSelect != nil {
+		first := true
+		ui.Watch(func() string { return signalIndicesKey(sigs, true) }, func(_, _ string) {
+			if first {
+				first = false
+				return
+			}
+			values := make([]int, len(sigs))
+			for i := range sigs {
+				values[i] = clampPickerIndex(sigs[i].Peek(), len(cols[i]))
+			}
+			cfg.onSelect(values)
+		})
+	}
 	return row
 }
 
@@ -320,17 +341,18 @@ type datePickerConfig struct {
 	onClose  func()
 }
 
-// DatePickerTitle 弹层标题。
+// DatePickerTitle 弹层标题（DatePicker 用；DatePickerView 无头部）。
 func DatePickerTitle(text string) DatePickerOption {
 	return func(c *datePickerConfig) { c.title = text }
 }
 
-// DatePickerOnSelect 确定回调（值由信号持有）。
+// DatePickerOnSelect 选择回调（值由信号持有）：DatePicker 在确定时回调；
+// DatePickerView 无确定按钮，在日期值变化时回调。
 func DatePickerOnSelect(fn func()) DatePickerOption {
 	return func(c *datePickerConfig) { c.onSelect = fn }
 }
 
-// DatePickerOnClose 关闭回调。
+// DatePickerOnClose 关闭回调（DatePicker 用；DatePickerView 无关闭动作）。
 func DatePickerOnClose(fn func()) DatePickerOption {
 	return func(c *datePickerConfig) { c.onClose = fn }
 }
@@ -350,27 +372,38 @@ func datePickerWheels(value *ui.Signal[time.Time], fill bool) ui.Element {
 	if init.Year() > maxYear {
 		maxYear = init.Year()
 	}
-	years := make([]string, 0, maxYear-minYear+1)
-	for y := minYear; y <= maxYear; y++ {
-		years = append(years, strconv.Itoa(y))
+	yearLabels := func(lo, hi int) []string {
+		years := make([]string, 0, hi-lo+1)
+		for y := lo; y <= hi; y++ {
+			years = append(years, strconv.Itoa(y))
+		}
+		return years
 	}
+	// 年份列范围可随外部值扩展：初始范围仍为当前年 ±10（含初始值），
+	// 但外部 Set 到范围外时扩展 min/max，而不是把调用方日期夹断再写回。
+	minYearS := ui.NewSignal(minYear)
+	maxYearS := ui.NewSignal(maxYear)
 	months := make([]string, 12)
 	for m := 1; m <= 12; m++ {
 		months[m-1] = strconv.Itoa(m)
 	}
-	yi := ui.NewSignal(clampInt(init.Year()-minYear, 0, len(years)-1))
+	yi := ui.NewSignal(clampInt(init.Year()-minYear, 0, maxYear-minYear))
 	mi := ui.NewSignal(int(init.Month()) - 1)
 	di := ui.NewSignal(init.Day() - 1)
 
 	dayCount := func(y, m int) int {
 		return time.Date(y, time.Month(m)+1, 0, 0, 0, 0, 0, time.UTC).Day()
 	}
+	selectedYear := func() int {
+		lo, hi := minYearS.Peek(), maxYearS.Peek()
+		return lo + clampInt(yi.Peek(), 0, hi-lo)
+	}
 	syncing := false
 	push := func() {
 		if syncing {
 			return
 		}
-		y := minYear + clampInt(yi.Peek(), 0, len(years)-1)
+		y := selectedYear()
 		m := clampInt(mi.Peek(), 0, 11) + 1
 		n := dayCount(y, m)
 		d := clampInt(di.Peek(), 0, n-1) + 1
@@ -384,7 +417,8 @@ func datePickerWheels(value *ui.Signal[time.Time], fill bool) ui.Element {
 			return
 		}
 		// 月/年变化导致当月天数变少时把日吸附到末日。
-		y := minYear + clampInt(v[0], 0, len(years)-1)
+		lo, hi := minYearS.Peek(), maxYearS.Peek()
+		y := lo + clampInt(v[0], 0, hi-lo)
 		m := clampInt(v[1], 0, 11) + 1
 		n := dayCount(y, m)
 		if v[2] > n-1 {
@@ -398,7 +432,16 @@ func datePickerWheels(value *ui.Signal[time.Time], fill bool) ui.Element {
 		if v.IsZero() {
 			return
 		}
-		yy := clampInt(v.Year()-minYear, 0, len(years)-1)
+		lo, hi := minYearS.Peek(), maxYearS.Peek()
+		if v.Year() < lo {
+			lo = v.Year()
+			minYearS.Set(lo)
+		}
+		if v.Year() > hi {
+			hi = v.Year()
+			maxYearS.Set(hi)
+		}
+		yy := v.Year() - lo
 		mm := int(v.Month()) - 1
 		dd := v.Day() - 1
 		if yi.Peek() == yy && mi.Peek() == mm && di.Peek() == dd {
@@ -428,12 +471,16 @@ func datePickerWheels(value *ui.Signal[time.Time], fill bool) ui.Element {
 			cell.Children(func() {
 				switch idx {
 				case 0:
-					pickerWheelFillLabeled(yi, years, loc().WheelYear)
+					ui.Dynamic(func() {
+						lo, hi := minYearS.Get(), maxYearS.Get()
+						pickerWheelFillLabeled(yi, yearLabels(lo, hi), loc().WheelYear)
+					})
 				case 1:
 					pickerWheelFillLabeled(mi, months, loc().WheelMonth)
 				default:
 					ui.Dynamic(func() {
-						y := minYear + clampInt(yi.Get(), 0, len(years)-1)
+						lo, hi := minYearS.Get(), maxYearS.Get()
+						y := lo + clampInt(yi.Get(), 0, hi-lo)
 						m := clampInt(mi.Get(), 0, 11) + 1
 						n := dayCount(y, m)
 						days := make([]string, n)
@@ -518,12 +565,30 @@ func DatePicker(value *ui.Signal[time.Time], opts ...DatePickerOption) ui.Elemen
 	return root
 }
 
-// DatePickerView 内嵌日期滚轮（无弹层；高 240）。
+// DatePickerView 内嵌日期滚轮（无弹层；高 240）。DatePickerOnSelect 在
+// 日期值变化时回调；DatePickerTitle / DatePickerOnClose 仅 DatePicker 有效。
 func DatePickerView(value *ui.Signal[time.Time], opts ...DatePickerOption) ui.Element {
 	if value == nil {
 		panic("antmobile.DatePickerView: value signal must not be nil")
 	}
-	return datePickerWheels(value, false)
+	cfg := datePickerConfig{}
+	for _, o := range opts {
+		if o != nil {
+			o(&cfg)
+		}
+	}
+	el := datePickerWheels(value, false)
+	if cfg.onSelect != nil {
+		first := true
+		ui.Watch(value.Get, func(_, _ time.Time) {
+			if first {
+				first = false
+				return
+			}
+			cfg.onSelect()
+		})
+	}
+	return el
 }
 
 func clampInt(v, lo, hi int) int {
@@ -535,6 +600,21 @@ func clampInt(v, lo, hi int) int {
 	}
 	if v > hi {
 		return hi
+	}
+	return v
+}
+
+// clampPickerIndex 把索引夹到 n 个选项的有效范围；空列按 0 处理（滚轮
+// 自身对空数据不渲染任何项，也不会 panic）。
+func clampPickerIndex(v, n int) int {
+	if n <= 0 {
+		return 0
+	}
+	if v < 0 {
+		return 0
+	}
+	if v >= n {
+		return n - 1
 	}
 	return v
 }

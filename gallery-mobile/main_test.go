@@ -7,7 +7,7 @@ import (
 	"github.com/egoist/mygo/ui"
 
 	sample "github.com/lishuangquan1987/mygo-antdesign/v2/samples"
-	mobiledemo "github.com/lishuangquan1987/mygo-antdesign/v2/samples/mobile"
+	"github.com/lishuangquan1987/mygo-antdesign/v2/samples/alldemos"
 )
 
 var registerMobileOnce sync.Once
@@ -16,9 +16,7 @@ var registerMobileOnce sync.Once
 // 对重复分组直接 panic，多个测试共用同一注册表。
 func ensureMobileSamples() {
 	registerMobileOnce.Do(func() {
-		for _, d := range mobiledemo.MobileDemos() {
-			sample.Register(d)
-		}
+		alldemos.RegisterMobile()
 	})
 }
 
@@ -250,6 +248,48 @@ func TestGallerySearch(t *testing.T) {
 	tt.Frame()
 	if g.query.Get() != "" || !tt.HasText("状态矩阵") || !tt.HasText("通用") {
 		t.Fatalf("取消后未恢复完整总览: query=%q", g.query.Get())
+	}
+}
+
+// TestGallerySearchBackReturnsToResults 回归：从搜索结果进入控件页后点
+// NavBar 返回，应回到搜索命中列表并保留关键词，而不是掉进该控件的分类页。
+func TestGallerySearchBackReturnsToResults(t *testing.T) {
+	g, tt := newTestGallery(t)
+	g.query.Set("Grid")
+	tt.Frame()
+	tt.Frame()
+	if !tt.HasText("找到 1 个控件") {
+		t.Fatalf("搜索 Grid 未显示命中结果：%q", tt.Texts())
+	}
+	if err := tt.Click("Grid"); err != nil {
+		t.Fatalf("点击搜索结果 Grid 失败: %v", err)
+	}
+	tt.Frame()
+	tt.Frame()
+	if g.page.Get() != "comp:M-Grid" {
+		t.Fatalf("点击搜索结果后 page=%q，期望 comp:M-Grid", g.page.Get())
+	}
+	if err := tt.Click("返回"); err != nil {
+		t.Fatalf("点击返回失败: %v", err)
+	}
+	tt.Frame()
+	tt.Frame()
+	if g.page.Get() != "home" || g.query.Get() != "Grid" || g.tab.Get() != 0 {
+		t.Fatalf("搜索返回后 page=%q query=%q tab=%d，期望 home / Grid / 0",
+			g.page.Get(), g.query.Get(), g.tab.Get())
+	}
+	if !tt.HasText("找到 1 个控件") || !tt.HasText("Grid") {
+		t.Fatalf("搜索返回后未恢复命中结果：%q", tt.Texts())
+	}
+	// 普通分类层级仍应返回分类页，不能因新标记破坏既有返回路径。
+	g.openCategory(sample.CatDisplay)
+	tt.Frame()
+	g.openComponent("M-List")
+	tt.Frame()
+	g.back()
+	tt.Frame()
+	if g.page.Get() != "cat:数据展示" || g.tab.Get() != 2 {
+		t.Fatalf("分类进入的控件返回后 page=%q tab=%d，期望 cat:数据展示 / 2", g.page.Get(), g.tab.Get())
 	}
 }
 

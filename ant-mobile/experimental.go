@@ -90,6 +90,9 @@ func treeSelectLevel(nodes []CascaderOptionData, path []string, depth int, cfg t
 				s.AlignSelf(s.Stretch),
 				s.Pressed(s.Background(tok.Border)),
 			)
+			if cfg.multiple {
+				row.Role(ui.RoleCheckBox).Checked(func() bool { return sel.Has(key) })
+			}
 			row.Children(func() {
 				ui.Text(node.Label).Style(
 					s.TextColor(tok.Text),
@@ -509,6 +512,10 @@ func VirtualInput(value *ui.Signal[string], opts ...VirtualInputOption) ui.Eleme
 		s.LineHeight(1.5),
 	)
 	root.Focusable().FocusRing(false).Role(ui.RoleTextField)
+	root.Value(func() string { return value.Get() })
+	if cfg.placeholder != "" {
+		root.Placeholder(cfg.placeholder)
+	}
 	root.Children(func() {
 		ui.Dynamic(func() {
 			v := value.Get()
@@ -530,15 +537,26 @@ func VirtualInput(value *ui.Signal[string], opts ...VirtualInputOption) ui.Eleme
 				)
 			}
 			if cfg.clearable && v != "" && focused.Get() {
+				clearName := loc().Clear
+				if clearName == "" {
+					clearName = DefaultLocale().Clear
+				}
 				clear := ui.Box().Style(
 					s.Shrink(0), s.MarginStart(tok.Space(2)), s.Padding(tok.Space(0.75)),
 					s.TextColor(tok.Light),
-				).Role(ui.RoleButton)
-				clear.Label(loc().Clear)
+				)
 				clear.Children(func() {
 					Icon(IconCloseCircleFill, IconSizeDIP(tok.FontSize6))
 				})
-				clear.OnClick(func() { value.Set("") })
+				makeClickable(clear, clearName, func() {
+					value.Set("")
+					root.Focus()
+				})
+				// 焦点从根移到清除按钮时根会 OnFocus(false)；清除按钮自己接住
+				// 焦点并保持 focused=true，否则 Dynamic 会把它重建掉，点击/Enter
+				// 还没触发回调按钮就消失了。
+				clear.KeepFocus()
+				clear.OnFocus(func(in bool) { focused.Set(in) })
 			}
 		})
 	})
@@ -582,6 +600,10 @@ func VirtualInput(value *ui.Signal[string], opts ...VirtualInputOption) ui.Eleme
 	})
 	if cfg.label != "" {
 		root.Label(cfg.label)
+	} else if cfg.placeholder != "" {
+		// 与原生输入框的 placeholder 读屏习惯一致：没有显式标签时以占位文案作
+		// 为 textfield 的可访问名，而不是只留下一个无名的文本框。
+		root.Label(cfg.placeholder)
 	}
 	return root
 }

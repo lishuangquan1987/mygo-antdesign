@@ -35,9 +35,9 @@ func (a *HabitApp) calendarPage(tok *antmobile.MobileToken) {
 				isThisMonth := sameMonth(month, now)
 				var monthCount int
 				monthThemes := map[string]bool{}
+				monthKey := month.Format("2006-01")
 				for _, c := range a.data.Checkins {
-					at := c.At.In(a.loc)
-					if sameMonth(at, month) {
+					if strings.HasPrefix(checkinDayKey(c), monthKey) {
 						monthCount++
 						monthThemes[c.ThemeID] = true
 					}
@@ -135,7 +135,7 @@ func (a *HabitApp) calendarPage(tok *antmobile.MobileToken) {
 						line := ui.Row().Style(s.Align(s.Center), s.Gap(6))
 						line.Children(func() {
 							ui.Text(th.Name).Style(s.FontSize(14), s.FontWeight(600), s.TextColor(tok.Text), s.SingleLine(true))
-							ui.Text(ci.At.In(a.loc).Format("15:04")).Style(s.FontSize(11), s.TextColor(tok.Weak))
+							ui.Text(ci.At.Format("15:04")).Style(s.FontSize(11), s.TextColor(tok.Weak))
 						})
 						if ci.Note != "" {
 							ui.Text(ci.Note).Style(s.FontSize(12), s.TextColor(tok.TextSecondary), s.SingleLine(true))
@@ -144,7 +144,7 @@ func (a *HabitApp) calendarPage(tok *antmobile.MobileToken) {
 					ui.Text(fmt.Sprintf("%s %s", formatValue(ci.Value), th.Unit)).Style(
 						s.FontSize(14), s.FontWeight(700), s.TextColor(accent), s.SingleLine(true),
 					)
-					antmobile.Button("", antmobile.ButtonFill(antmobile.FillNone), antmobile.ButtonAriaLabel("编辑打卡："+th.Name+" "+ci.At.In(a.loc).Format("15:04")), antmobile.ButtonContent(func() {
+					antmobile.Button("", antmobile.ButtonFill(antmobile.FillNone), antmobile.ButtonAriaLabel("编辑打卡："+th.Name+" "+ci.At.Format("15:04")), antmobile.ButtonContent(func() {
 						antmobile.Icon(antmobile.IconEditSOutline, antmobile.IconColor(tok.Weak), antmobile.IconSizeDIP(18))
 					}), antmobile.ButtonOnClick(func() { a.OpenEditCheckin(ci) }))
 					antmobile.Button("", antmobile.ButtonFill(antmobile.FillNone), antmobile.ButtonAriaLabel("删除打卡："+th.Name+" "+formatValue(ci.Value)+th.Unit), antmobile.ButtonContent(func() {

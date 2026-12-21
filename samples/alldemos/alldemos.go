@@ -3,7 +3,6 @@
 package alldemos
 
 import (
-	antmobile "github.com/lishuangquan1987/mygo-antdesign/v2/ant-mobile"
 	sample "github.com/lishuangquan1987/mygo-antdesign/v2/samples"
 	"github.com/lishuangquan1987/mygo-antdesign/v2/samples/button"
 	"github.com/lishuangquan1987/mygo-antdesign/v2/samples/display"
@@ -20,9 +19,6 @@ import (
 	"github.com/lishuangquan1987/mygo-antdesign/v2/samples/theme"
 	"github.com/lishuangquan1987/mygo-antdesign/v2/samples/typography"
 )
-
-// mobileApplied 标记移动端主题是否已装（Gallery 启动时执行一次）。
-var mobileApplied bool
 
 // Common 返回桌面与 Web 通用示例分组（顺序即 Gallery 侧栏顺序）。
 func Common() []sample.WidgetDemo {
@@ -49,12 +45,9 @@ func RegisterAll() {
 	}
 }
 
-// RegisterMobile 注册移动端示例分组并装载 ant-mobile 主题（Gallery
-// 启动时调用一次；Apply 安装 Toast 视口，必须在根视图构建前）。
+// RegisterMobile 只注册移动端示例分组（Gallery 启动时调用一次）。它不
+// 调用 antmobile.Apply：Apply 需要窗口上下文并安装 Toast 视口，应由根
+// 视图在构建期自行调用（见 gallery-mobile/main.go 的 View）。
 func RegisterMobile() {
-	if !mobileApplied {
-		antmobile.Apply(antmobile.Light())
-		mobileApplied = true
-	}
 	mobiledemo.RegisterMobile()
 }

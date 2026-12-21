@@ -81,7 +81,7 @@ func AvatarText(label string, opts ...AvatarOption) ui.Element {
 			s.SingleLine(true),
 		)
 	})
-	finishAvatar(el, &cfg)
+	finishAvatar(el, &cfg, label)
 	return el
 }
 
@@ -119,7 +119,7 @@ func AvatarImage(img ui.Element, opts ...AvatarOption) ui.Element {
 		// 节点），这里把它移入头像框，避免出现「图片在外 + 空头像框」。
 		img.ReparentTo(el)
 	})
-	finishAvatar(el, &cfg)
+	finishAvatar(el, &cfg, "")
 	return el
 }
 
@@ -161,7 +161,7 @@ func AvatarIcon(icon ui.Element, opts ...AvatarOption) ui.Element {
 		// 移入灰底头像框；否则会出现裸图标与空灰块并排。
 		icon.ReparentTo(el)
 	})
-	finishAvatar(el, &cfg)
+	finishAvatar(el, &cfg, "")
 	return el
 }
 
@@ -176,12 +176,19 @@ func applyAvatar(opts []AvatarOption) avatarConfig {
 	return cfg
 }
 
-func finishAvatar(el ui.Element, cfg *avatarConfig) {
+// finishAvatar 收尾头像的无障碍标签与点击语义。fallbackName 是可见文字
+// 头像的正文；图标 / 图片头像没有正文，必须由 AvatarAriaLabel 提供名字，
+// 缺名时只保留指针点击，不暴露无名的 RoleButton。
+func finishAvatar(el ui.Element, cfg *avatarConfig, fallbackName string) {
 	if cfg.label != "" {
 		el.Label(cfg.label)
 	}
 	if cfg.onClick != nil {
-		el.OnClick(cfg.onClick)
+		name := cfg.label
+		if name == "" {
+			name = fallbackName
+		}
+		makeClickable(el, name, cfg.onClick)
 	}
 }
 

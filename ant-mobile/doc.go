@@ -26,7 +26,7 @@
 //   - 命令式静态方法映射为包级函数：Toast(...)、DialogAlert(...)、DialogConfirm(...)
 //     等，宿主视口由 Apply 安装（与 ui.ToastViewport 互斥）；同时保留受控组件
 //     形态（Dialog(open, ...)）。
-//   - ConfigProvider 映射为 Apply / Sub / SetLocale / SetDefaultConfig，不提供
+//   - ConfigProvider 映射为 Apply / Sub / SetLocale，不提供
 //     读取函数；组件级配置走 Option。
 //   - 稳定性：本包随 v2 模块发布；v2.0.0 正式发布前可调整签名，之后遵循与 ant
 //     相同的语义化版本冻结公约。导出面由 api/ant-mobile.txt 基线守卫。

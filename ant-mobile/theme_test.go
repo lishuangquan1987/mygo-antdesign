@@ -119,17 +119,21 @@ func TestTokenRegistry(t *testing.T) {
 	}
 }
 
-// tokenOf 在未注册主题（纯 ui 主题）下返回 nil；ui.Current 需要在视图构建
-// 期内调用，用 Tester 包住。
+// tokenOf 在未注册主题（纯 ui 主题）下会由 ui.Theme 合成 MobileToken；
+// 亮暗、主色与文本色都应跟随该主题，而不是返回 nil。
 func TestTokenOfUnregistered(t *testing.T) {
 	view := func() {
 		c := ui.Current()
-		if got := tokenOf(c); got != nil {
-			// 当前上下文可能已被其他测试 Apply 过；只有在取回值不属于任何
-			// 已知 token 时才算错误。
-			if got != Light() && got != Dark() {
-				t.Errorf("未注册主题应返回 nil，got %#v", got)
-			}
+		th := themeOf(c)
+		got := tokenOf(c)
+		if got == nil {
+			t.Fatal("未注册 ui.Theme 应由 ui.Theme 合成 MobileToken，不再返回 nil")
+		}
+		if got.isDark != th.Dark {
+			t.Errorf("合成 Token 的 isDark=%v, want 跟随 ui.Theme %v", got.isDark, th.Dark)
+		}
+		if got.Primary != th.Accent || got.Text != th.Text {
+			t.Errorf("合成 Token 的主色/文本色未跟随 ui.Theme: primary=%v text=%v", got.Primary, got.Text)
 		}
 	}
 	ui.NewTester(view, 200, 80).Frame()
@@ -139,5 +143,95 @@ func TestSpace(t *testing.T) {
 	tok := Light()
 	if got := tok.Space(2); got != 8 {
 		t.Errorf("Space(2) = %v, want 8", got)
+	}
+}
+
+// TestTokenOfSynthesizesFromUITheme 验证未走 Apply/Sub 的纯 ui 主题也会合成
+// MobileToken：亮 / 暗语义色和度量跟随 ui.Theme，而不是退化成亮色预设。
+func TestTokenOfSynthesizesFromUITheme(t *testing.T) {
+	var dark, light *MobileToken
+	var darkTheme, lightTheme *ui.Theme
+	tt := ui.NewTester(func() {
+		darkTheme = ui.DarkTheme()
+		ui.Themed(darkTheme).Children(func() {
+			dark = tokenOf(ui.Current())
+		})
+		lightTheme = ui.LightTheme()
+		ui.Themed(lightTheme).Children(func() {
+			light = tokenOf(ui.Current())
+		})
+	}, 300, 160)
+	tt.Frame()
+	if dark == nil || light == nil {
+		t.Fatalf("纯 ui.Theme 下 tokenOf 不应返回 nil：dark=%v light=%v", dark, light)
+	}
+	if !dark.isDark || dark.Background != darkTheme.Surface || dark.Primary != darkTheme.Accent || dark.Text != darkTheme.Text {
+		t.Errorf("暗色 ui.Theme 兜底 Token 未跟随主题：isDark=%v bg=%v accent=%v text=%v", dark.isDark, dark.Background, dark.Primary, dark.Text)
+	}
+	if light.isDark || light.Background != lightTheme.Surface || light.Primary != lightTheme.Accent {
+		t.Errorf("亮色 ui.Theme 兜底 Token 未跟随主题：%+v", light)
+	}
+	// 语义色与度量也应来自主题。
+	if dark.Success != darkTheme.Success || dark.Danger != darkTheme.Danger || dark.Border != darkTheme.Border {
+		t.Errorf("暗色兜底语义色/边框未取自 ui.Theme")
+	}
+	if dark.Spacing != darkTheme.Spacing && darkTheme.Spacing > 0 {
+		t.Errorf("暗色兜底 Spacing=%v, want %v", dark.Spacing, darkTheme.Spacing)
+	}
+}
+
+// TestControlUsesDarkUIThemeFallback 用像素验证纯 ui.Theme 嵌入时 Card 不再
+// 被亮色 fallbackToken 画成白底（此前 78 处 tok = fallbackToken 的系统性症状）。
+func TestControlUsesDarkUIThemeFallback(t *testing.T) {
+	tt := ui.NewTester(func() {
+		ui.Themed(ui.DarkTheme()).Children(func() {
+			Card(func() { ui.Text("card body") }, CardTitle("title"))
+		})
+	}, 300, 150)
+	tt.Frame()
+	img := tt.Image()
+	if img == nil {
+		t.Fatal("无渲染帧")
+	}
+	body, ok := tt.Find("card body")
+	if !ok {
+		t.Fatal("找不到 card body 文本")
+	}
+	// 采样正文文字右侧的空白处：旧实现 Card 背景走亮色 fallbackToken 时这里是
+	// 白/浅灰，修复后是暗色 ui.Theme.Surface（#27272a）。
+	px := img.RGBAAt(int(body.X+body.W+20), int(body.Center().Y))
+	if px.R > 150 || px.G > 150 || px.B > 150 {
+		t.Errorf("暗色 ui.Theme 下 Card 背景像素 = %v，仍是亮色兜底", px)
+	}
+}
+
+// TestToThemeFont 验证 MobileToken.Font 真正写入 ui.Theme.Font（而不是被
+// Windows 平台默认字族无条件覆盖）。
+func TestToThemeFont(t *testing.T) {
+	tok := Light()
+	tok.Font = "Example Sans"
+	if got := tok.toTheme().Font; got != "Example Sans" {
+		t.Errorf("toTheme Font = %q, want 显式 MobileToken.Font 生效", got)
+	}
+}
+
+// ui.Theme.Radius == 0 是合法的直角主题；tokenForTheme 不得把它改写成 8。
+func TestTokenForThemeKeepsZeroRadius(t *testing.T) {
+	th := ui.LightTheme()
+	th.Radius = 0
+	tok := tokenForTheme(th)
+	if tok == nil {
+		t.Fatal("tokenForTheme 不应返回 nil")
+	}
+	if tok.RadiusS != 0 || tok.RadiusM != 0 || tok.RadiusL != 0 {
+		t.Errorf("Theme.Radius=0 应保留为零圆角，got S/M/L = %v/%v/%v",
+			tok.RadiusS, tok.RadiusM, tok.RadiusL)
+	}
+	// 非零值仍按比例派生。
+	th.Radius = 8
+	tok = tokenForTheme(th)
+	if tok.RadiusM != 8 || tok.RadiusS != 4 || tok.RadiusL != 12 {
+		t.Errorf("Theme.Radius=8 应派生 S/M/L=4/8/12，got %v/%v/%v",
+			tok.RadiusS, tok.RadiusM, tok.RadiusL)
 	}
 }

@@ -22,17 +22,11 @@ func testWebDir(t *testing.T) string {
 	return dir
 }
 
-// registryCounts 按 run 的 Web 口径计算控件页数与示例片段数。
-func registryCounts() (pages, snippets int) {
-	if len(sample.All()) == 0 {
-		for _, d := range alldemos.Web() {
-			sample.Register(d)
-		}
-	}
-	for _, d := range alldemos.Web() {
-		snippets += len(d.Samples)
-	}
-	return len(sample.Pages()), snippets
+// registryCounts 按 run 的两个口径计算页数：在线体验用 Web 子集，静态文档
+// 用全量桌面分组（alldemos.All()，含 native）。
+func registryCounts() (webPages, docPages, snippets int) {
+	stats := pageCountsForDeploy()
+	return stats.webPages, stats.docPages, stats.webSamples
 }
 
 func TestRunRendersTemplateWithRegistryCounts(t *testing.T) {
@@ -42,9 +36,12 @@ func TestRunRendersTemplateWithRegistryCounts(t *testing.T) {
 		}
 	}
 	dir := testWebDir(t)
-	wantPages, wantSnippets := registryCounts()
+	wantPages, wantDocPages, wantSnippets := registryCounts()
 	if wantPages == 0 || wantSnippets == 0 {
 		t.Fatal("示例注册表为空")
+	}
+	if wantDocPages <= wantPages {
+		t.Fatalf("静态文档页数 %d 应多于 Web 预览页数 %d（native 分组只进静态文档）", wantDocPages, wantPages)
 	}
 	if err := run(dir, "9.9.9", "https://example.test/site/", 0); err != nil {
 		t.Fatalf("run: %v", err)
@@ -61,6 +58,13 @@ func TestRunRendersTemplateWithRegistryCounts(t *testing.T) {
 	if !strings.Contains(html, fmt.Sprintf("在线体验 %d 个控件页", wantPages)) {
 		t.Errorf("index.html 缺少当前控件页数文案（期望 %d 页）", wantPages)
 	}
+	// 静态文档链接必须用全量口径，不能沿用 Web 预览的页数。
+	if !strings.Contains(html, fmt.Sprintf("静态控件文档（%d 个控件页", wantDocPages)) {
+		t.Errorf("index.html 的静态文档链接应使用全量页数 %d", wantDocPages)
+	}
+	if strings.Contains(html, fmt.Sprintf("静态控件文档（%d 个控件页", wantPages)) {
+		t.Errorf("index.html 的静态文档链接误用了 Web 预览页数 %d", wantPages)
+	}
 	if !strings.Contains(html, "gallery.wasm.gz") {
 		t.Errorf("index.html 应引用压缩后的 wasm 文件名")
 	}
@@ -75,6 +79,21 @@ func TestRunRendersTemplateWithRegistryCounts(t *testing.T) {
 	}
 	if st, err := os.Stat(filepath.Join(dir, "gallery.wasm.gz")); err != nil || st.Size() == 0 {
 		t.Errorf("wasm.gz 未生成或为空: %v", err)
+	}
+}
+
+// TestPageCountsCachedAndFull 确认两种口径都被缓存且静态文档口径就是全量
+// 桌面端注册表的 sample.Pages() 结果（不能因重复调用被 Web 口径覆盖）。
+func TestPageCountsCachedAndFull(t *testing.T) {
+	stats := pageCountsForDeploy()
+	if again := pageCountsForDeploy(); again != stats {
+		t.Errorf("pageCountsForDeploy 第二次调用结果变了: %+v -> %+v", stats, again)
+	}
+	if got := len(sample.Pages()); got != stats.docPages {
+		t.Errorf("静态文档页数 = %d，但全量 sample.Pages() = %d", stats.docPages, got)
+	}
+	if stats.webPages <= 0 || stats.webSamples <= 0 {
+		t.Errorf("Web 口径统计不应为 0: %+v", stats)
 	}
 }
 

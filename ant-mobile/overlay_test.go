@@ -34,6 +34,12 @@ func TestImageViewer(t *testing.T) {
 	if !closed {
 		t.Error("点击页码按钮应触发 onClose")
 	}
+	if open.Get() {
+		t.Error("点击页码按钮关闭后 open 应被组件置为 false")
+	}
+	// 重新打开，验证翻页后页码同步（关闭手势会自己清 open）。
+	open.Set(true)
+	tt.Frame()
 	page.Set(1)
 	tt.Frame()
 	if err := tt.Click("2/3"); err != nil {

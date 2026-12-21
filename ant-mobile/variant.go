@@ -31,6 +31,6 @@ func colorOf(tok *MobileToken, k ColorKind) s.Color {
 	return s.Color{}
 }
 
-// fallbackToken 是纯 ui 主题（未走 Apply / Sub）下的兜底 Token（亮色预设
-// 的语义色部分），只用于防 nil；正常应用都应 Apply。
+// fallbackToken 只在上下文连 ui.Theme 都取不到时防 nil；纯 ui 主题（未走
+// Apply / Sub）下由 bridge.tokenOf 从 ui.Theme 合成 Token，不落到这里。
 var fallbackToken = Light()

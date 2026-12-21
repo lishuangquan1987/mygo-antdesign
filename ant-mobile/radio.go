@@ -75,6 +75,9 @@ func RadioGroupHorizontal(selected *ui.Signal[int], items []string, opts ...Radi
 }
 
 func radioGroup(selected *ui.Signal[int], items []string, horizontal bool, opts []RadioOption) ui.Element {
+	if selected == nil {
+		panic("antmobile.RadioGroup: selected signal must not be nil")
+	}
 	c := ui.Current()
 	tok := tokenOf(c)
 	if tok == nil {

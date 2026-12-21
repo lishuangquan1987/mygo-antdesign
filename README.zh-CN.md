@@ -38,7 +38,7 @@
 go get github.com/lishuangquan1987/mygo-antdesign/v2/ant@v2.0.0-rc.2
 ```
 
-需要 **Go 1.27.3+** 与 **MyGo v1.x**（当前 `v1.0.0-beta.14`，正式 `v1.0.0` 发布后升级即可），以及桌面环境。v2 的视图**只运行一次**：用 `ui.NewSignal` / `ui.NewSet` 创建信号并传给控件，依赖信号的动态内容用 `ui.Show` / `ui.For` / `ui.Dynamic`；`ant.Apply(...)` 设置主题，运行时切换主题需再次 `ant.Apply(...)` 并重建依赖样式的子树（见 [docs/design/15](docs/design/15-v2-migration.md)）。
+需要 **Go 1.27.5+** 与 **MyGo v1.x**（当前 `v1.0.0-beta.14`，正式 `v1.0.0` 发布后升级即可），以及桌面环境。v2 的视图**只运行一次**：用 `ui.NewSignal` / `ui.NewSet` 创建信号并传给控件，依赖信号的动态内容用 `ui.Show` / `ui.For` / `ui.Dynamic`；`ant.Apply(...)` 设置主题，运行时切换主题需再次 `ant.Apply(...)` 并重建依赖样式的子树（见 [docs/design/15](docs/design/15-v2-migration.md)）。
 
 ```go
 package main

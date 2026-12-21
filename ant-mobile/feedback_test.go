@@ -1,6 +1,8 @@
 package antmobile
 
 import (
+	"bytes"
+	"strings"
 	"testing"
 
 	"github.com/egoist/mygo/ui"
@@ -161,5 +163,65 @@ func TestModalCancelVisibleAndClickable(t *testing.T) {
 	}
 	if !cancelled || confirmed || open.Get() {
 		t.Errorf("取消后 cancelled=%v confirmed=%v open=%v, want true/false/false", cancelled, confirmed, open.Get())
+	}
+}
+
+// 审计 Important-5：Modal 正文超过 70vh 后必须能在正文区滚动，而不是被
+// body 的 Overflow(Clip) 静默裁掉；滚动后底部按钮仍固定可点。
+func TestModalLongContentScrolls(t *testing.T) {
+	open := ui.NewSignal(true)
+	const marker = "BOTTOM-MARKER"
+	long := strings.Repeat("这是一段很长的模态框正文内容，用来验证超出 70vh 后是否还能滚动查看。\n", 30) + marker
+	view := func() {
+		Modal(open, "长内容", ModalContent(long), ModalCancelText("取消"))
+	}
+	tt := ui.NewTester(view, 390, 400)
+	tt.Frame()
+	tt.Frame()
+	if _, ok := tt.Find("取消"); !ok {
+		t.Fatalf("长正文下取消按钮应仍可见")
+	}
+	before := append([]byte(nil), tt.Image().Pix...)
+	r, ok := tt.Find(long)
+	if !ok {
+		t.Fatalf("可定位长正文文本")
+	}
+	initialBottom := r.Y + r.H
+	winBottom := float32(tt.Image().Bounds().Dy())
+	if initialBottom <= winBottom {
+		t.Fatalf("滚动前正文末行本应超出窗口被裁掉，bottom=%v window=%v", initialBottom, winBottom)
+	}
+	// 正向 dy 才向下滚：把正文一直滚到底（每步 100 DIP，直到文本位置不再变）。
+	// 只验证「画面变了」会被滚动条出现造成假阳性；这里看末行 BOTTOM-MARKER
+	// 所在的整段文本底边是否真的进入窗口，也就是末尾标记已可见。
+	prevY := r.Y
+	for i := 0; i < 60; i++ {
+		tt.Scroll(ui.Point{X: 195, Y: 200}, 0, 100)
+		tt.Frame()
+		r, ok = tt.Find(long)
+		if !ok {
+			t.Fatalf("滚动第 %d 步后长正文文本不应消失", i)
+		}
+		if r.Y == prevY {
+			break
+		}
+		prevY = r.Y
+	}
+	bottom := r.Y + r.H
+	if r.Y >= 0 {
+		t.Fatalf("正向滚动后正文没有向上移动：y=%v", r.Y)
+	}
+	if bottom <= 0 || bottom > winBottom {
+		t.Fatalf("滚到底后 BOTTOM-MARKER 仍不在窗口内：text bottom=%v window=%v", bottom, winBottom)
+	}
+	if bytes.Equal(before, tt.Image().Pix) {
+		t.Fatal("长正文滚动后画面未变化")
+	}
+	if err := tt.Click("取消"); err != nil {
+		t.Fatalf("滚到底后底部取消按钮应仍固定可点: %v", err)
+	}
+	tt.Frame()
+	if open.Get() {
+		t.Error("滚动后点击取消应关闭 Modal")
 	}
 }

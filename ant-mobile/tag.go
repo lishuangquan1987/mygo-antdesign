@@ -98,7 +98,9 @@ func Tag(label string, opts ...TagOption) ui.Element {
 		ui.Text(label).Style(s.TextColor(textCol), s.FontSize(font11), s.LineHeight(1), s.SingleLine(true))
 	})
 	if cfg.onClick != nil {
-		el.OnClick(cfg.onClick)
+		// Tag 的 label 是可见文字，直接作为按钮的可访问名；空 label 时
+		// makeClickable 只保留指针点击，不暴露无名按钮。
+		makeClickable(el, label, cfg.onClick)
 	}
 	return el
 }

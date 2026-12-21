@@ -79,15 +79,17 @@ func NoticeBar(content string, opts ...NoticeBarOption) ui.Element {
 	}
 
 	visible := ui.NewSignal(true) // true = 显示（此前误名 hidden，语义相反）
-	var stopMarquee func()
-	ui.OnCleanup(func() {
-		if stopMarquee != nil {
-			stopMarquee()
-		}
-	})
 	root := ui.Box().Style(s.AlignSelf(s.Stretch))
 	root.Children(func() {
 		ui.Show(visible, func() {
+			var stopMarquee func()
+			// 清理挂在可见分支本身：关闭/隐藏会 dispose 这个 owner，跑马灯
+			// 定时器随之停止；外层组件的 cleanup 在整条公告销毁前不会跑。
+			ui.OnCleanup(func() {
+				if stopMarquee != nil {
+					stopMarquee()
+				}
+			})
 			bar := ui.Row().Style(
 				s.AlignSelf(s.Stretch),
 				s.Align(s.Center),
@@ -202,6 +204,9 @@ func NoticeBar(content string, opts ...NoticeBarOption) ui.Element {
 							Icon(IconCloseOutline, IconColor(fg), IconSizeDIP(tok.FontSize10))
 						})
 						closeBtn.OnClick(func() {
+							if stopMarquee != nil {
+								stopMarquee()
+							}
 							visible.Set(false)
 							if cfg.onClose != nil {
 								cfg.onClose()

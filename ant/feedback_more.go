@@ -341,13 +341,27 @@ func Notification(open *ui.Signal[bool], title string, opts ...NotificationOptio
 	}
 	t := ui.Untrack(c.Theme)
 	host := ui.Row()
+	// 自动关闭计时不挂在 Show 的分支清理上：事件处理器会合并同一批信号
+	// 写入，动作回调把 open 立刻写回 true 时，Show 看不到中间的 false，
+	// 旧分支不会卸载，旧计时也就不会取消。用版本号显式重开一轮计时。
+	timerRev := ui.NewSignal(0)
+	if cfg.duration > 0 {
+		ui.Watch(func() int {
+			if !open.Get() {
+				return 0
+			}
+			return timerRev.Get() + 1
+		}, func(generation, _ int) {
+			if generation == 0 {
+				return
+			}
+			// 再次运行时 Watch 会先执行上一轮 OnCleanup，取消旧计时器。
+			cancel := c.After(cfg.duration, func() { open.Set(false) })
+			ui.OnCleanup(cancel)
+		})
+	}
 	host.Children(func() {
 		ui.Show(open, func() {
-			if cfg.duration > 0 {
-				// 到点自动关闭；卡片提前关闭时 OnCleanup 取消计时器。
-				cancel := c.After(cfg.duration, func() { open.Set(false) })
-				ui.OnCleanup(cancel)
-			}
 			ui.Overlay(func() {
 				// antd Notification：宽 384、内边距 16px 24px、圆角 8、二级阴影；
 				// 标题 14px/600、描述 14px colorTextDescription、22px outlined 语义色图标、
@@ -380,6 +394,7 @@ func Notification(open *ui.Signal[bool], title string, opts ...NotificationOptio
 								row.Children(func() {
 									Button(cfg.actionText, Size(Small), OnClick(func() {
 										open.Set(false)
+										timerRev.Set(timerRev.Peek() + 1)
 										if cfg.actionFn != nil {
 											cfg.actionFn()
 										}

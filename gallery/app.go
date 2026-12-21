@@ -290,6 +290,12 @@ func (g *Gallery) themeKey() galleryTheme {
 // 的度量、以及部分具体颜色不会随 SetTheme 重算，因此主题重建是保留模式下
 // 让整套工具条切换生效的最小方案（相当于 v1 每帧重建的最小化）。
 func (g *Gallery) View() {
+	// 搜索词变化时回到总览顶部：搜索结果是另一份列表，不能沿用上一份
+	// 列表的滚动位置。这个监听放在根视图（而非 homePage）里，主题重建
+	// 根视图时仍保留用户搜索期间的滚动位置。
+	ui.Watch(g.query.Get, func(_, _ string) {
+		g.homeScroll.ScrollTo(0, 0)
+	})
 	ui.Watch(g.themeKey, func(_, _ galleryTheme) {
 		ant.Apply(g.token())
 		g.themeRev.Update(func(n int) int { return n + 1 })

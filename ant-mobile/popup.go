@@ -147,6 +147,9 @@ func Popup(open *ui.Signal[bool], content func(), opts ...PopupOption) ui.Elemen
 					// 仍是直角。
 					body.Style(s.Radius(cfg.topRadius, cfg.topRadius, 0, 0), s.Overflow(s.Clip))
 				}
+				// 内容先挂、关闭图标后挂：后画的兄弟在上层，否则满宽 header /
+				// 按钮会盖住图标（既看不见也点不到）。
+				body.Children(content)
 				if cfg.showCloseIcon {
 					spot := closeSpot{right: 8, top: 8}
 					switch cfg.position {
@@ -159,7 +162,6 @@ func Popup(open *ui.Signal[bool], content func(), opts ...PopupOption) ui.Elemen
 					}
 					popupCloseIcon(body, tok, spot, open, cfg)
 				}
-				body.Children(content)
 			})
 		})
 	})

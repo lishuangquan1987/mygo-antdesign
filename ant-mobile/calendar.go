@@ -186,7 +186,7 @@ func (sc *calendarSelector) single() bool { return sc.end == nil }
 func (sc *calendarSelector) click(d time.Time) {
 	if sc.single() {
 		cur := dateOnlyOf(sc.start.Peek())
-		if sc.cfg.allowClear && !cur.IsZero() && cur.Equal(d) {
+		if sc.cfg.allowClear && !cur.IsZero() && sameCalendarDay(cur, d) {
 			sc.start.Set(time.Time{})
 			if sc.cfg.onChoose != nil {
 				sc.cfg.onChoose(time.Time{})
@@ -201,11 +201,11 @@ func (sc *calendarSelector) click(d time.Time) {
 	}
 	start, end := dateOnlyOf(sc.start.Peek()), dateOnlyOf(sc.end.Peek())
 	// 外部改写起点时放弃进行中的选择。
-	if sc.picking && !start.Equal(sc.lastStart) {
+	if sc.picking && !sameCalendarDay(start, sc.lastStart) {
 		sc.picking = false
 	}
 	hasRange := !start.IsZero() && !end.IsZero()
-	if sc.cfg.allowClear && hasRange && start.Equal(end) && start.Equal(d) {
+	if sc.cfg.allowClear && hasRange && sameCalendarDay(start, end) && sameCalendarDay(start, d) {
 		sc.picking = false
 		sc.start.Set(time.Time{})
 		sc.end.Set(time.Time{})
@@ -222,7 +222,7 @@ func (sc *calendarSelector) click(d time.Time) {
 		return
 	}
 	a, b := start, d
-	if b.Before(a) {
+	if calendarDayBefore(b, a) {
 		a, b = b, a
 	}
 	sc.picking = false
@@ -233,16 +233,42 @@ func (sc *calendarSelector) click(d time.Time) {
 	}
 }
 
-// monthDisabled 报告日期是否在 min/max 之外（按天比较）。
+// monthDisabled 报告日期是否在 min/max 之外（按日历字段比较，不比较具体时刻）。
 func monthDisabled(d, minD, maxD time.Time) bool {
-	if !minD.IsZero() && d.Before(minD) {
+	if !minD.IsZero() && calendarDayBefore(d, minD) {
 		return true
 	}
-	if !maxD.IsZero() && d.After(maxD) {
+	if !maxD.IsZero() && calendarDayAfter(d, maxD) {
 		return true
 	}
 	return false
 }
+
+// sameCalendarDay reports whether a and b name the same civil day, ignoring
+// their Location and time of day. min/max bounds and selected values may come
+// from UTC-parsed timestamps while the grid is built in a local zone; comparing
+// the calendar fields keeps "含当天" true across locations.
+func sameCalendarDay(a, b time.Time) bool {
+	ay, am, ad := a.Date()
+	by, bm, bd := b.Date()
+	return ay == by && am == bm && ad == bd
+}
+
+// calendarDayBefore reports whether a is an earlier civil day than b.
+func calendarDayBefore(a, b time.Time) bool {
+	ay, am, ad := a.Date()
+	by, bm, bd := b.Date()
+	if ay != by {
+		return ay < by
+	}
+	if am != bm {
+		return am < bm
+	}
+	return ad < bd
+}
+
+// calendarDayAfter reports whether a is a later civil day than b.
+func calendarDayAfter(a, b time.Time) bool { return calendarDayBefore(b, a) }
 
 func calendarWeekdays() []string {
 	wd := loc().CalendarWeekdays
@@ -310,9 +336,13 @@ func legacyCalendar(day, end *ui.Signal[time.Time], cfg calendarConfig) ui.Eleme
 		// 外部绑定可见月份：零值初值按选中日（或当前时间）所在月份播种，
 		// 非零初值保留；由该信号决定可见月份，因此不再让 day 自动翻月。
 		cursor = cfg.month
-		if cursor.Peek().IsZero() {
-			cursor.Set(seedMonth)
-		}
+		// 视图构建期不能直接写信号（mygo vet）。零值播种放在 Watch 的 apply 里；
+		// Watch 会立即跑首次 apply，并在信号被外部重置为零值时重新播种。
+		ui.Watch(cursor.Get, func(v, _ time.Time) {
+			if v.IsZero() {
+				cursor.Set(seedMonth)
+			}
+		})
 	} else {
 		cursor = ui.NewSignal(seedMonth)
 		ui.Watch(day.Get, func(v, _ time.Time) {
@@ -457,13 +487,13 @@ func legacyCalendar(day, end *ui.Signal[time.Time], cfg calendarConfig) ui.Eleme
 							d := gridStart.AddDate(0, 0, w*7+col)
 							inMonth := d.Month() == month && d.Year() == year
 							disabledDay := monthDisabled(d, minD, maxD)
-							isBegin := inMonth && !start.IsZero() && d.Equal(start)
-							isEnd := inMonth && !endD.IsZero() && d.Equal(endD)
+							isBegin := inMonth && !start.IsZero() && sameCalendarDay(d, start)
+							isEnd := inMonth && !endD.IsZero() && sameCalendarDay(d, endD)
 							isSelect := false
 							if sel.single() {
 								isSelect = isBegin || isEnd
 							} else if inMonth && !start.IsZero() && !endD.IsZero() {
-								isSelect = isBegin || isEnd || (d.After(start) && d.Before(endD))
+								isSelect = isBegin || isEnd || (calendarDayAfter(d, start) && calendarDayBefore(d, endD))
 							}
 							cell := ui.Box().Style(
 								s.Grow(1), s.Shrink(1),
@@ -476,7 +506,7 @@ func legacyCalendar(day, end *ui.Signal[time.Time], cfg calendarConfig) ui.Eleme
 							if !inMonth || disabledDay {
 								textColor = tok.Light
 							}
-							if inMonth && d.Equal(today) && !isSelect {
+							if inMonth && sameCalendarDay(d, today) && !isSelect {
 								textColor = tok.Primary
 							}
 							// antd-mobile calendar.css：区间内所有选中日都是实底主色 +
@@ -799,13 +829,13 @@ func pickerCalendarView(start, end *ui.Signal[time.Time], cfg calendarConfig) ui
 										}
 										d := time.Date(year, month, idx+1, 0, 0, 0, 0, cursor.Location())
 										disabledDay := monthDisabled(d, minD, maxD)
-										isBegin := !sVal.IsZero() && d.Equal(sVal)
-										isEnd := !eVal.IsZero() && d.Equal(eVal)
+										isBegin := !sVal.IsZero() && sameCalendarDay(d, sVal)
+										isEnd := !eVal.IsZero() && sameCalendarDay(d, eVal)
 										isSelect := false
 										if sel.single() {
 											isSelect = isBegin || isEnd
 										} else if !sVal.IsZero() && !eVal.IsZero() {
-											isSelect = isBegin || isEnd || (d.After(sVal) && d.Before(eVal))
+											isSelect = isBegin || isEnd || (calendarDayAfter(d, sVal) && calendarDayBefore(d, eVal))
 										}
 										cell := ui.Box().Style(
 											s.Grow(1), s.Shrink(1),
@@ -834,7 +864,7 @@ func pickerCalendarView(start, end *ui.Signal[time.Time], cfg calendarConfig) ui
 											if isBegin || isEnd {
 												dateColor = tok.TextLightSolid
 											}
-										} else if d.Equal(today) {
+										} else if sameCalendarDay(d, today) {
 											dateColor = tok.Primary
 										}
 										// 顶部标签：开始 / 结束 / 开始/结束 / 今日。
@@ -849,7 +879,7 @@ func pickerCalendarView(start, end *ui.Signal[time.Time], cfg calendarConfig) ui
 												topLabel = l.CalendarEnd
 											}
 										}
-										if topLabel == "" && d.Equal(today) && !isSelect {
+										if topLabel == "" && sameCalendarDay(d, today) && !isSelect {
 											topLabel = l.CalendarToday
 										}
 										topColor := tok.Weak
@@ -1045,6 +1075,7 @@ func withCalendarViewOptions(cfg calendarConfig) []CalendarOption {
 	out := []CalendarOption{
 		CalendarAllowClear(cfg.allowClear),
 		CalendarWeekStart(cfg.weekStart),
+		CalendarToday(cfg.today),
 	}
 	if cfg.title != "" {
 		out = append(out, CalendarTitle(cfg.title))

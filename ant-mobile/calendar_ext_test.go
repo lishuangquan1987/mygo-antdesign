@@ -605,3 +605,98 @@ func TestCalendarPickerViewWeekStart(t *testing.T) {
 		calendarExtTextOrder(t, tt, mondayOrder)
 	})
 }
+
+// TestCalendarPickerHonorsCalendarToday 验证 CalendarToday 也透传到 CalendarPicker
+// / CalendarPickerRange 内部的 CalendarPickerView：固定 today 后默认月范围
+// 与「今日」标记都以它为准，而不是真实 time.Now。
+func TestCalendarPickerHonorsCalendarToday(t *testing.T) {
+	year := time.Now().Year() + 2
+	today := time.Date(year, time.January, 15, 0, 0, 0, 0, time.Local)
+	day := ui.NewSignal(time.Date(year, time.January, 10, 0, 0, 0, 0, time.Local))
+	open := ui.NewSignal(true)
+	tt := ui.NewTester(func() {
+		CalendarPicker(open, day, CalendarToday(today))
+	}, 390, 760)
+	tt.Frame()
+	first := fmt.Sprintf("%d年1月", year)
+	last := fmt.Sprintf("%d年7月", year)
+	if !tt.HasExactText(first) {
+		t.Fatalf("CalendarPicker 应以 CalendarToday 所在月为首月 %q；texts 片段=%v", first, tt.Texts()[:min(12, len(tt.Texts()))])
+	}
+	if !tt.HasExactText(last) {
+		t.Errorf("CalendarToday 固定后默认 7 个月应到 %q；texts 片段=%v", last, tt.Texts()[:min(12, len(tt.Texts()))])
+	}
+	if want := fmt.Sprintf("%d年8月", year); tt.HasExactText(want) {
+		t.Errorf("默认范围不应超过 today 起 7 个月，却出现 %q", want)
+	}
+	todayMark, ok := tt.Find("今日")
+	if !ok {
+		t.Fatalf("应以 CalendarToday 指定日期显示「今日」")
+	}
+	cell, ok := tt.AccessByRole(ui.RoleButton, today.Format("2006-01-02"))
+	if !ok {
+		t.Fatalf("固定 today 日期格 %s 应存在", today.Format("2006-01-02"))
+	}
+	if !calendarExtWithin(todayMark, cell.Bounds) {
+		t.Errorf("「今日」标记应落在 CalendarToday 的日期格内：mark=%+v cell=%+v", todayMark, cell.Bounds)
+	}
+
+	// 区间弹层共用 calendarPickerSheet/withCalendarViewOptions，同样要透传。
+	rangeStart := ui.NewSignal(time.Date(year, time.January, 10, 0, 0, 0, 0, time.Local))
+	rangeEnd := ui.NewSignal(time.Date(year, time.January, 12, 0, 0, 0, 0, time.Local))
+	rangeOpen := ui.NewSignal(true)
+	rangeTT := ui.NewTester(func() {
+		CalendarPickerRange(rangeOpen, rangeStart, rangeEnd, CalendarToday(today))
+	}, 390, 760)
+	rangeTT.Frame()
+	if !rangeTT.HasExactText(last) {
+		t.Errorf("CalendarPickerRange 也应把 CalendarToday 透传到内层视图（缺 %q）", last)
+	}
+}
+
+// TestCalendarMinMaxAcrossTimeZones 验证 minDate/maxDate 按日历字段比较：
+// 即使边界用 UTC 时间、日期格在 +08:00 时区，含当天的边界日也不能被禁用。
+func TestCalendarMinMaxAcrossTimeZones(t *testing.T) {
+	loc := time.FixedZone("UTC+8", 8*3600)
+	dayLocal := time.Date(2026, time.December, 10, 0, 0, 0, 0, loc)
+	minUTC := time.Date(2026, time.December, 10, 0, 0, 0, 0, time.UTC)
+	maxUTC := time.Date(2026, time.December, 20, 0, 0, 0, 0, time.UTC)
+
+	day := ui.NewSignal(dayLocal)
+	tt := ui.NewTester(func() {
+		Calendar(day, CalendarMinDate(minUTC), CalendarMaxDate(maxUTC))
+	}, 390, 620)
+	tt.Frame()
+	first, ok := tt.AccessByRole(ui.RoleButton, "2026-12-10")
+	if !ok {
+		t.Fatalf("应存在 2026-12-10 日期格")
+	}
+	if first.Disabled || !first.Focusable {
+		t.Errorf("UTC minDate 的当天 2026-12-10（本地时区）不应被禁用：%+v", first)
+	}
+	if !first.Selected {
+		t.Errorf("本地信号选中的 2026-12-10 应显示 Selected")
+	}
+	last, ok := tt.AccessByRole(ui.RoleButton, "2026-12-20")
+	if !ok || last.Disabled {
+		t.Errorf("UTC maxDate 的当天 2026-12-20 不应被禁用：ok=%v info=%+v", ok, last)
+	}
+	if before, ok := tt.AccessByRole(ui.RoleButton, "2026-12-09"); ok && !before.Disabled {
+		t.Errorf("minDate 前一天 2026-12-09 应仍被禁用：%+v", before)
+	}
+
+	// 列表视图（CalendarPickerView）的网格可能按 minDate 的 Location 构建；
+	// 选中日来自 +08:00 的 day 信号，也应能按日历字段匹配并高亮。
+	pickDay := ui.NewSignal(dayLocal)
+	vt := ui.NewTester(func() {
+		CalendarPickerView(pickDay, CalendarMinDate(minUTC), CalendarMaxDate(maxUTC))
+	}, 390, 700)
+	vt.Frame()
+	picked, ok := vt.AccessByRole(ui.RoleButton, "2026-12-10")
+	if !ok {
+		t.Fatalf("CalendarPickerView 应存在 2026-12-10")
+	}
+	if picked.Disabled || !picked.Selected {
+		t.Errorf("跨时区选中日 2026-12-10 应可选且高亮：%+v", picked)
+	}
+}

@@ -137,7 +137,7 @@ func Layout() {
 				status := ui.Row().Style(s.Width(s.Fill), s.Height(t.Space(7)), s.Padding(0, t.Space(2)), s.Justify(s.SpaceBetween), s.Align(s.Center), s.Background(s.Palette.
 					Accent))
 				status.Children(func() {
-					ui.Text("Go 1.27.3").Style(s.TextColor(s.Palette.AccentText), s.FontSize(t.Rem(0.92)))
+					ui.Text("Go 1.27.5").Style(s.TextColor(s.Palette.AccentText), s.FontSize(t.Rem(0.92)))
 					ui.Text("紧凑密度 · Compact").Style(s.TextColor(s.Palette.AccentText), s.FontSize(t.Rem(0.92)))
 				})
 			})

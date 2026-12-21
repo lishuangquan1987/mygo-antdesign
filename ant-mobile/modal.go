@@ -25,6 +25,8 @@ type modalConfig struct {
 	onOk        func()
 	onCancel    func()
 	closeOnMask bool
+	onClose     func() // 用户关闭（确认 / 取消 / Esc / 遮罩 / 关闭图标）
+	afterClose  func() // 窗口级宿主的内部回收钩子，不对外
 }
 
 // ModalContent 正文文案。
@@ -48,6 +50,13 @@ func ModalOnCancel(fn func()) ModalOption { return func(c *modalConfig) { c.onCa
 // ModalCloseOnMaskClick 点击遮罩关闭（默认 false，同 antd-mobile）。
 func ModalCloseOnMaskClick(b bool) ModalOption { return func(c *modalConfig) { c.closeOnMask = b } }
 
+// ModalOnClose 用户关闭模态框时回调：确认、取消、Esc、点遮罩、关闭图标均
+// 触发（应用自己把 open 置 false 不触发）。
+func ModalOnClose(fn func()) ModalOption { return func(c *modalConfig) { c.onClose = fn } }
+
+// modalAfterClose 窗口级宿主的内部回收钩子（模态框关闭后收回条目）。
+func modalAfterClose(fn func()) ModalOption { return func(c *modalConfig) { c.afterClose = fn } }
+
 // Modal 受控模态框（开合由信号绑定）：
 //
 //	open := ui.NewSignal(false)
@@ -70,6 +79,23 @@ func Modal(open *ui.Signal[bool], title string, opts ...ModalOption) ui.Element 
 	}
 	font18, font15 := tok.FontSize10, tok.FontSize7
 
+	// 所有用户关闭路径共用：先关弹层，再回收宿主条目，然后回调应用。
+	dismiss := func(cancel bool, action func()) {
+		open.Set(false)
+		if cfg.afterClose != nil {
+			cfg.afterClose()
+		}
+		if cancel && cfg.onCancel != nil {
+			cfg.onCancel()
+		}
+		if action != nil {
+			action()
+		}
+		if cfg.onClose != nil {
+			cfg.onClose()
+		}
+	}
+
 	return Popup(open, func() {
 		if cfg.closeIcon {
 			icon := ui.ButtonBase().Style(
@@ -83,10 +109,7 @@ func Modal(open *ui.Signal[bool], title string, opts ...ModalOption) ui.Element 
 				Icon(IconCloseOutline, IconColor(tok.Weak), IconSizeDIP(18))
 			})
 			icon.OnClick(func() {
-				open.Set(false)
-				if cfg.onCancel != nil {
-					cfg.onCancel()
-				}
+				dismiss(true, nil)
 			})
 		}
 		body := ui.Column().Style(
@@ -113,10 +136,7 @@ func Modal(open *ui.Signal[bool], title string, opts ...ModalOption) ui.Element 
 			body.Description(cfg.content)
 		}
 		body.OverlayShortcut(0, ui.KeyEscape, func() {
-			open.Set(false)
-			if cfg.onCancel != nil {
-				cfg.onCancel()
-			}
+			dismiss(true, nil)
 		})
 		body.Children(func() {
 			if title != "" {
@@ -129,20 +149,32 @@ func Modal(open *ui.Signal[bool], title string, opts ...ModalOption) ui.Element 
 					s.MarginBottom(dip8),
 					s.AlignSelf(s.Stretch),
 					s.TextAlign(s.Center),
+					s.Shrink(0),
 				)
 			}
 			if cfg.content != "" {
-				row := ui.Row().Style(
+				// 正文是弹层里唯一的可滚动区（modal.css：.adm-modal-content
+				// max-height:70vh; overflow-y:auto）：标题、按钮区不参与收缩，
+				// 超出 70vh 的内容滚动而不是被 Clip 裁掉。
+				scroll := ui.ScrollView().Style(
 					s.AlignSelf(s.Stretch),
-					s.Justify(s.Center),
-					s.Padding(0, dip12, dip12, dip12),
+					s.Grow(1),
+					s.Shrink(1),
+					s.MinHeight(0),
 				)
-				row.Children(func() {
-					ui.Text(cfg.content).Style(
-						s.TextColor(tok.Text),
-						s.FontSize(font15),
-						s.LineHeight(1.4),
+				scroll.Children(func() {
+					row := ui.Row().Style(
+						s.AlignSelf(s.Stretch),
+						s.Justify(s.Center),
+						s.Padding(0, dip12, dip12, dip12),
 					)
+					row.Children(func() {
+						ui.Text(cfg.content).Style(
+							s.TextColor(tok.Text),
+							s.FontSize(font15),
+							s.LineHeight(1.4),
+						)
+					})
 				})
 			}
 			// 按钮区：纵向堆叠，间距 20px，内边距 8px 12px 12px。
@@ -150,6 +182,7 @@ func Modal(open *ui.Signal[bool], title string, opts ...ModalOption) ui.Element 
 				s.Padding(dip8, dip12, dip12, dip12),
 				s.Gap(dip20),
 				s.AlignSelf(s.Stretch),
+				s.Shrink(0),
 			)
 			footer.Children(func() {
 				primary := ui.ButtonBase().Style(
@@ -172,10 +205,7 @@ func Modal(open *ui.Signal[bool], title string, opts ...ModalOption) ui.Element 
 					)
 				})
 				primary.OnClick(func() {
-					open.Set(false)
-					if cfg.onOk != nil {
-						cfg.onOk()
-					}
+					dismiss(false, cfg.onOk)
 				})
 				if cfg.cancel != "" {
 					secondary := ui.ButtonBase().Style(
@@ -195,22 +225,49 @@ func Modal(open *ui.Signal[bool], title string, opts ...ModalOption) ui.Element 
 						)
 					})
 					secondary.OnClick(func() {
-						open.Set(false)
-						if cfg.onCancel != nil {
-							cfg.onCancel()
-						}
+						dismiss(true, nil)
 					})
 				}
 			})
 		})
-	}, PopupPositionOf(PopupCenter), PopupCloseOnMaskClick(cfg.closeOnMask))
+	}, PopupPositionOf(PopupCenter), PopupCloseOnMaskClick(cfg.closeOnMask), PopupOnClose(func() {
+		dismiss(true, nil)
+	}))
 }
 
-// ModalShow 命令式模态框（antd-mobile Modal.show）。
+// imperativeModal 是 ModalShow / ModalAlert / ModalConfirm 的窗口级宿主
+// 入口：窗口内惰性确保宿主（Apply/Sub 预装或首次调用补装），事件回调也能弹；
+// 窗口上下文意外缺失时保留组件 fallback。
+func imperativeModal(title string, opts []ModalOption) ui.Element {
+	c := dialogCurrentContext()
+	if c != nil {
+		if h := ensureDialogHost(c); h != nil {
+			theme := dialogCallTheme(c, h)
+			open := ui.NewSignal(true)
+			req := &dialogRequest{open: open, modal: true, theme: theme}
+			req.mount = func() {
+				all := make([]ModalOption, 0, len(opts)+1)
+				all = append(all, opts...)
+				all = append(all, modalAfterClose(func() { h.removeRequest(req) }))
+				mountDialogRequest(req.theme, func() { Modal(open, title, all...) })
+			}
+			c.After(0, func() {
+				h.addRequest(req)
+				if !h.rendering {
+					installDialogHost()
+				}
+			})
+			return ui.Element{}
+		}
+	}
+	return Modal(ui.NewSignal(true), title, opts...)
+}
+
+// ModalShow 命令式模态框（antd-mobile Modal.show）。窗口内可从事件回调
+// 直接调用（Apply/Sub 预装宿主或首次调用惰性安装）。
 func ModalShow(title, content string, opts ...ModalOption) ui.Element {
-	open := ui.NewSignal(true)
 	all := append([]ModalOption{ModalContent(content)}, opts...)
-	return Modal(open, title, all...)
+	return imperativeModal(title, all)
 }
 
 // ModalAlert 命令式确认模态框（antd-mobile Modal.alert）。
@@ -220,7 +277,6 @@ func ModalAlert(title, content string, opts ...ModalOption) ui.Element {
 
 // ModalConfirm 命令式确认 + 取消模态框（antd-mobile Modal.confirm）。
 func ModalConfirm(title, content string, opts ...ModalOption) ui.Element {
-	open := ui.NewSignal(true)
 	all := append([]ModalOption{ModalContent(content), ModalCancelText(loc().Cancel)}, opts...)
-	return Modal(open, title, all...)
+	return imperativeModal(title, all)
 }

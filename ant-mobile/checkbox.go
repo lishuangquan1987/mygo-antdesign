@@ -167,7 +167,7 @@ func Checkbox(checked *ui.Signal[bool], label string, opts ...CheckboxOption) ui
 	if tok == nil {
 		tok = fallbackToken
 	}
-	return checkRow(tok, label, cfg.label, ui.RoleCheckBox,
+	el := checkRow(tok, label, cfg.label, ui.RoleCheckBox,
 		func() bool { return checked.Get() }, cfg.disabled, cfg.block, func() ui.Element {
 			return checkIconBox(tok,
 				func() (bool, bool) { return checked.Get(), cfg.indeterminate },
@@ -179,6 +179,9 @@ func Checkbox(checked *ui.Signal[bool], label string, opts ...CheckboxOption) ui
 				cfg.onChange()
 			}
 		})
+	// 半选是独立于 checked 的读屏状态：仅画成短横线而 Access 仍报未选，
+	// 会让读屏用户误解父项状态。
+	return el.AccessMixed(cfg.indeterminate)
 }
 
 // CheckboxGroupOption 定制复选组。

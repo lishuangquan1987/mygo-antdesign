@@ -185,8 +185,9 @@ func Button(label string, opts ...ButtonOption) ui.Element {
 	el.Disabled(guard).DimDisabled(false) // 禁用外观由配色自己画
 	if cfg.label != "" {
 		el.Label(cfg.label)
-	} else if cfg.content != nil && label != "" {
-		// 自定义内容可能只有图标；label 参数作为可访问名回退，避免无名按钮。
+	} else if label != "" {
+		// label 参数始终作为可访问名回退：普通态文字子项在 loading 时会被加载圈
+		// 替换，若此刻不设置 Label，按钮会变成一个无名的禁用按钮。
 		el.Label(label)
 	}
 	if cfg.onClk != nil {

@@ -2,6 +2,8 @@ package antmobile
 
 import (
 	"sort"
+	"strconv"
+	"strings"
 	"time"
 
 	s "github.com/egoist/mygo/style"
@@ -42,7 +44,8 @@ func CascadeOnSelect(fn func(path []string)) CascadeOption {
 	return func(c *cascadeConfig) { c.onSelect = fn }
 }
 
-// CascadeOnChange 选择变化回调（参数为当前已选各层 label 路径）。
+// CascadeOnChange 选择变化回调（参数为当前已选各层 label 路径）。父列
+// 变化后的路径已归一化：合法后代索引沿用，越界索引钳到新列末项。
 func CascadeOnChange(fn func(path []string)) CascadeOption {
 	return func(c *cascadeConfig) { c.onChange = fn }
 }
@@ -95,12 +98,16 @@ func cascadeNodes(data []CascaderOptionData, sigs []*ui.Signal[int], level int) 
 	return nodes
 }
 
-// cascadePath 按各层选中索引取完整 label 路径（须在事件回调中调用）。
-func cascadePath(data []CascaderOptionData, sigs []*ui.Signal[int]) []string {
+// cascadePathPeek 按各层选中索引取完整 label 路径，但不订阅信号（供 Watch/事件回调内部用）。
+func cascadePathPeek(data []CascaderOptionData, sigs []*ui.Signal[int]) []string {
+	return cascadePathRead(data, sigs, func(sig *ui.Signal[int]) int { return sig.Peek() })
+}
+
+func cascadePathRead(data []CascaderOptionData, sigs []*ui.Signal[int], read func(*ui.Signal[int]) int) []string {
 	path := []string{}
 	nodes := data
 	for l := 0; l < len(sigs) && len(nodes) > 0; l++ {
-		idx := sigs[l].Get()
+		idx := read(sigs[l])
 		if idx < 0 {
 			idx = 0
 		}
@@ -122,6 +129,95 @@ func cascadeSignals(selected *ui.Signal[int], data []CascaderOptionData) []*ui.S
 		sigs[i] = ui.NewSignal(0)
 	}
 	return sigs
+}
+
+// signalIndicesKey 把多列索引编码成可比较的字符串，tracked=true 时读取
+// 信号用于 Watch，false 时只 Peek 取当前值。
+func signalIndicesKey(sigs []*ui.Signal[int], tracked bool) string {
+	var b strings.Builder
+	for i := range sigs {
+		if i > 0 {
+			b.WriteByte(',')
+		}
+		v := sigs[i].Peek()
+		if tracked {
+			v = sigs[i].Get()
+		}
+		b.WriteString(strconv.Itoa(v))
+	}
+	return b.String()
+}
+
+// firstCascadeDiff 返回前后索引串第一个不同的层级；无法比较时返回 -1。
+func firstCascadeDiff(cur, prev string) int {
+	if prev == "" {
+		return -1
+	}
+	c, p := strings.Split(cur, ","), strings.Split(prev, ",")
+	n := min(len(c), len(p))
+	for i := 0; i < n; i++ {
+		if c[i] != p[i] {
+			return i
+		}
+	}
+	return -1
+}
+
+// bindCascadeWheels 为多列轮盘建立父子联动：父列改变时，仍在新列选项
+// 范围内的后代索引沿用；超出范围的索引钳到展示所见的有效项（末项，与
+// cascadeNodes 的显示 clamp 一致）。归一化后的完整路径变化时调用 onChange。
+//
+// active 为 nil 表示持续生效（CascadePickerView）；弹层可传 open.Peek 的
+// 判定，关闭/取消期间的草稿复位不触发应用回调。rollbackPending 非 nil 且
+// 为 true 时表示下一轮变更是一次显式的整条路径回滚（不是用户改父列），
+// 本次不再归一后代或触发回调，消费后清零。
+func bindCascadeWheels(data []CascaderOptionData, sigs []*ui.Signal[int], active func() bool, onChange func([]string), rollbackPending *bool) {
+	if len(sigs) == 0 {
+		return
+	}
+	first := true
+	last := signalIndicesKey(sigs, false)
+	ui.Watch(func() string { return signalIndicesKey(sigs, true) }, func(v, prev string) {
+		if first {
+			first = false
+			last = v
+			return
+		}
+		if rollbackPending != nil && *rollbackPending {
+			*rollbackPending = false
+			last = signalIndicesKey(sigs, false)
+			return
+		}
+		changed := firstCascadeDiff(v, prev)
+		if changed >= 0 && changed < len(sigs)-1 {
+			for i := changed + 1; i < len(sigs); i++ {
+				nodes := cascadeNodes(data, sigs, i)
+				target := sigs[i].Peek()
+				switch {
+				case len(nodes) == 0:
+					target = 0
+				case target < 0:
+					target = 0
+				case target >= len(nodes):
+					target = len(nodes) - 1
+				}
+				if sigs[i].Peek() != target {
+					sigs[i].Set(target)
+				}
+			}
+		}
+		normalized := signalIndicesKey(sigs, false)
+		if normalized == last {
+			return
+		}
+		last = normalized
+		if active != nil && !active() {
+			return
+		}
+		if onChange != nil {
+			onChange(cascadePathPeek(data, sigs))
+		}
+	})
 }
 
 // cascadeColumns 渲染多列联动滚轮（每层一列，随上层所选重建）。
@@ -169,7 +265,12 @@ func CascadePickerView(selected *ui.Signal[int], data []CascaderOptionData) ui.E
 }
 
 // CascadePickerViewWith 带选项的 CascadePickerView：可用 CascadeAriaLabels
-// 给各列滚轮设置朗读名（对齐轮盘型级联的读屏语义）。
+// 给各列滚轮设置朗读名（对齐轮盘型级联的读屏语义）；CascadeOnChange 在
+// 归一化后的完整层级路径变化时回调。
+//
+// 父子联动语义：父列改变后，后代索引若仍落在新列的选项范围内则沿用
+// （例如 江苏→苏州（索引 1）后切回浙江，城市仍取索引 1=宁波，区县联动为
+// 海曙）；若超出新列长度则钳到末项。不会把仍合法的索引一律清零。
 func CascadePickerViewWith(selected *ui.Signal[int], data []CascaderOptionData, opts ...CascadeOption) ui.Element {
 	if selected == nil {
 		panic("antmobile.CascadePickerView: selected signal must not be nil")
@@ -180,15 +281,18 @@ func CascadePickerViewWith(selected *ui.Signal[int], data []CascaderOptionData, 
 			o(&cfg)
 		}
 	}
-	return cascadeColumns(data, cascadeSignals(selected, data), false, cfg.ariaLabels)
+	sigs := cascadeSignals(selected, data)
+	bindCascadeWheels(data, sigs, nil, cfg.onChange, nil)
+	return cascadeColumns(data, sigs, false, cfg.ariaLabels)
 }
 
 // ---------------- CascaderView（antd-mobile：Tabs + CheckList） ----------------
 
 // cascadeState 持有 CascaderView 各层的选中索引（-1 = 未选）与数据树。
 type cascadeState struct {
-	data []CascaderOptionData
-	sigs []*ui.Signal[int]
+	data      []CascaderOptionData
+	sigs      []*ui.Signal[int]
+	committed []int
 }
 
 func newCascadeState(selected *ui.Signal[int], data []CascaderOptionData) *cascadeState {
@@ -201,7 +305,28 @@ func newCascadeState(selected *ui.Signal[int], data []CascaderOptionData) *casca
 	for i := 1; i < n; i++ {
 		sigs[i] = ui.NewSignal(-1)
 	}
-	return &cascadeState{data: data, sigs: sigs}
+	committed := make([]int, n)
+	committed[0] = selected.Peek()
+	for i := 1; i < n; i++ {
+		committed[i] = -1
+	}
+	return &cascadeState{data: data, sigs: sigs, committed: committed}
+}
+
+// saveCommitted 记录一次确定的完整路径；取消时恢复到它。
+func (st *cascadeState) saveCommitted() {
+	for i := range st.sigs {
+		st.committed[i] = st.sigs[i].Peek()
+	}
+}
+
+// restoreCommitted 丢弃尚未确认的改动，恢复上次确定（或初始）的选择。
+func (st *cascadeState) restoreCommitted() {
+	for i := range st.sigs {
+		if st.sigs[i].Peek() != st.committed[i] {
+			st.sigs[i].Set(st.committed[i])
+		}
+	}
 }
 
 // cascadeLevel 一层：可选选项、当前选中索引（-1 未选）与节点。
@@ -276,7 +401,13 @@ func cascaderViewWith(st *cascadeState, cfg *cascadeConfig, height float32) ui.E
 		placeholder = DefaultLocale().CascaderPlaceholder
 	}
 	activeTab := ui.NewSignal(lenOfLevels(st) - 1)
+	firstTopChange := true
 	ui.Watch(st.sigs[0].Get, func(v, _ int) {
+		if firstTopChange {
+			// 首次构建不要清掉重开弹层时恢复出的更深层路径。
+			firstTopChange = false
+			return
+		}
 		for i := 1; i < len(st.sigs); i++ {
 			if st.sigs[i].Peek() != -1 {
 				st.sigs[i].Set(-1)
@@ -485,7 +616,7 @@ func CascaderViewWith(selected *ui.Signal[int], data []CascaderOptionData, opts 
 
 // cascadePopup 弹层主体（Picker 形态：顶部 cancel / title / confirm 头部 +
 // 级联滚轮列，整块高 300）。
-func cascadePopup(open *ui.Signal[bool], data []CascaderOptionData, sigs []*ui.Signal[int], cfg cascadeConfig, tok *MobileToken) ui.Element {
+func cascadePopup(open *ui.Signal[bool], data []CascaderOptionData, sigs []*ui.Signal[int], cfg cascadeConfig, tok *MobileToken, onConfirm, onCancel func()) ui.Element {
 	col := ui.Column().Style(
 		s.Width(s.Fill),
 		s.Height(dip300),
@@ -495,6 +626,9 @@ func cascadePopup(open *ui.Signal[bool], data []CascaderOptionData, sigs []*ui.S
 	)
 	col.Children(func() {
 		pickerHeader(cfg.title, loc().Cancel, loc().ConfirmPicker, func() {
+			if onCancel != nil {
+				onCancel()
+			}
 			if cfg.onCancel != nil {
 				cfg.onCancel()
 			}
@@ -505,8 +639,11 @@ func cascadePopup(open *ui.Signal[bool], data []CascaderOptionData, sigs []*ui.S
 				cfg.onClose()
 			}
 		}, func() {
+			if onConfirm != nil {
+				onConfirm()
+			}
 			if cfg.onSelect != nil {
-				cfg.onSelect(cascadePath(data, sigs))
+				cfg.onSelect(cascadePathPeek(data, sigs))
 			}
 			if open != nil {
 				open.Set(false)
@@ -545,6 +682,11 @@ func Cascader(open *ui.Signal[bool], data []CascaderOptionData, opts ...CascadeO
 	}
 	top := ui.NewSignal(-1)
 	st := newCascadeState(top, data)
+	ui.Watch(open.Get, func(v, _ bool) {
+		if !v {
+			st.restoreCommitted()
+		}
+	})
 	return Popup(open, func() {
 		root := ui.Column().Style(
 			s.Width(s.Fill),
@@ -566,6 +708,7 @@ func Cascader(open *ui.Signal[bool], data []CascaderOptionData, opts ...CascadeO
 					ui.Text(loc().Cancel).Style(s.FontSize(tok.FontSize7), s.TextColor(tok.Primary))
 				})
 				cancel.OnClick(func() {
+					st.restoreCommitted()
 					if cfg.onCancel != nil {
 						cfg.onCancel()
 					}
@@ -589,8 +732,10 @@ func Cascader(open *ui.Signal[bool], data []CascaderOptionData, opts ...CascadeO
 					ui.Text(loc().ConfirmPicker).Style(s.FontSize(tok.FontSize7), s.TextColor(tok.Primary))
 				})
 				confirm.OnClick(func() {
+					path := st.path()
+					st.saveCommitted()
 					if cfg.onSelect != nil {
-						cfg.onSelect(st.path())
+						cfg.onSelect(path)
 					}
 					open.Set(false)
 					if cfg.onClose != nil {
@@ -611,6 +756,7 @@ func Cascader(open *ui.Signal[bool], data []CascaderOptionData, opts ...CascadeO
 	}, PopupPositionOf(PopupBottom), popupTopRadius(8),
 		PopupCloseOnMaskClick(true),
 		popupCloseMaskHook(func() {
+			st.restoreCommitted()
 			if cfg.onCancel != nil {
 				cfg.onCancel()
 			}
@@ -624,6 +770,9 @@ func Cascader(open *ui.Signal[bool], data []CascaderOptionData, opts ...CascadeO
 
 // CascadePicker 受控级联选择弹层（antd-mobile CascadePicker = Picker +
 // 联动滚轮列；选中索引由 selected 绑定第一列，其余列内部持有）：
+// 父列变化时合法后代索引沿用、越界索引钳到新列末项（同
+// CascadePickerViewWith）；CascadeOnChange 报告归一化后的路径。
+// CascadePicker 滚轮改草稿，确定才写 selected，取消回滚。
 //
 //	open := ui.NewSignal(false)
 //	top := ui.NewSignal(0)
@@ -646,9 +795,79 @@ func CascadePicker(open *ui.Signal[bool], selected *ui.Signal[int], data []Casca
 	if tok == nil {
 		tok = fallbackToken
 	}
-	sigs := cascadeSignals(selected, data)
+	rawInitial := selected.Peek()
+	startTop := rawInitial
+	if len(data) > 0 {
+		startTop = clampPickerIndex(rawInitial, len(data))
+	}
+	draftTop := ui.NewSignal(startTop)
+	sigs := cascadeSignals(draftTop, data)
+	committed := make([]int, len(sigs))
+	for i := range committed {
+		committed[i] = sigs[i].Peek()
+	}
+	lastSelected := rawInitial
+	rollbackPending := false
+	resetDrafts := func() {
+		changed := false
+		top := rawInitial
+		if len(data) > 0 {
+			top = clampPickerIndex(selected.Peek(), len(data))
+		}
+		if sigs[0].Peek() != top {
+			sigs[0].Set(top)
+			changed = true
+		}
+		for i := 1; i < len(sigs); i++ {
+			if sigs[i].Peek() != committed[i] {
+				sigs[i].Set(committed[i])
+				changed = true
+			}
+		}
+		if changed {
+			rollbackPending = true
+		}
+	}
+	ui.Watch(selected.Get, func(v, _ int) {
+		if v == lastSelected {
+			return
+		}
+		lastSelected = v
+		if len(data) == 0 {
+			return
+		}
+		target := clampPickerIndex(v, len(data))
+		if sigs[0].Peek() != target {
+			sigs[0].Set(target)
+		}
+		// 外部改顶层也意味着路径切换：活草稿与 committed 的更深层都要
+		// 回到新父列的默认选中项（0），否则重开/取消会拿旧子索引与
+		// 新 committed 打架，导致同一次外部 Set 前后看到不同的子列。
+		for i := 1; i < len(sigs); i++ {
+			if sigs[i].Peek() != 0 {
+				sigs[i].Set(0)
+			}
+			committed[i] = 0
+		}
+	})
+	ui.Watch(open.Get, func(v, _ bool) {
+		if !v {
+			resetDrafts()
+		}
+	})
+	bindCascadeWheels(data, sigs, func() bool { return open.Peek() }, cfg.onChange, &rollbackPending)
+	commit := func() {
+		for i := range sigs {
+			committed[i] = sigs[i].Peek()
+		}
+		v := sigs[0].Peek()
+		if v != selected.Peek() {
+			lastSelected = v
+			selected.Set(v)
+		}
+	}
 	return Popup(open, func() {
-		cascadePopup(open, data, sigs, cfg, tok)
+		cascadePopup(open, data, sigs, cfg, tok, commit, resetDrafts)
 	}, PopupPositionOf(PopupBottom), popupTopRadius(8), PopupCloseOnMaskClick(true),
 		PopupOnClose(func() {
 			if cfg.onClose != nil {

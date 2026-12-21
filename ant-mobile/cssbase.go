@@ -43,6 +43,7 @@ const (
 	dip204  = float32(204) // toast.css toast max-width: 204px
 	dip22   = float32(22)
 	dip24   = float32(24)
+	dip25   = float32(25) // index-bar.css 索引气泡文字 25px（无对应 MobileToken 字号档）
 	dip26   = float32(26)
 	dip28   = float32(28)
 	dip280  = float32(280) // dialog.css / center-popup 卡片宽度 280px

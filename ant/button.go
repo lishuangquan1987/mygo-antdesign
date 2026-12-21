@@ -204,6 +204,9 @@ func Button(label string, opts ...ControlOption) ui.Element {
 		style.Background(pal.Bg),
 		style.BorderWidth(bw),
 		style.BorderColor(borderColor),
+		// 文字色落在按钮底座上，子 Text / Icon 继承；Hover / Pressed 才能用状态色
+		// 覆盖它（v1 每帧按交互态取 pal.FgHover / pal.FgPressed）。
+		style.TextColor(fg),
 	}
 	if pal.Dashed {
 		attrs = append(attrs, style.BorderStyle(style.Dashed))
@@ -232,8 +235,8 @@ func Button(label string, opts ...ControlOption) ui.Element {
 		// 接线——variant.go 已计算 FgHover / FgPressed，默认描边悬停变主色
 		// 文字、彩色 text/link 悬停文字变 hover 阶，与 antd 一致。
 		attrs = append(attrs,
-			style.Hover(style.Background(pal.BgHover), style.BorderColor(pal.BorderHover)),
-			style.Pressed(style.Background(pal.BgPressed), style.BorderColor(pal.BorderPressed)),
+			style.Hover(style.Background(pal.BgHover), style.BorderColor(pal.BorderHover), style.TextColor(pal.FgHover)),
+			style.Pressed(style.Background(pal.BgPressed), style.BorderColor(pal.BorderPressed), style.TextColor(pal.FgPressed)),
 		)
 	}
 	if cfg.loading {
@@ -250,15 +253,16 @@ func Button(label string, opts ...ControlOption) ui.Element {
 				// 加载指示与文字同色（antd .ant-btn-loading-icon color: inherit）。
 				ui.Spinner().Style(style.Width(font), style.Height(font), style.TextColor(fg))
 			} else if cfg.icon != "" {
-				Icon(cfg.icon, IconSizeDIP(font), IconColor(fg))
+				// 不显式给色：图标继承按钮底座（含 Hover / Pressed 状态）的文字色。
+				Icon(cfg.icon, IconSizeDIP(font))
 			}
 		}
 		if cfg.iconPos == IconPlacementEnd {
-			buttonLabel(label, font, fg, cfg)
+			buttonLabel(label, font, cfg)
 			icon()
 		} else {
 			icon()
-			buttonLabel(label, font, fg, cfg)
+			buttonLabel(label, font, cfg)
 		}
 	})
 
@@ -284,11 +288,11 @@ func Button(label string, opts ...ControlOption) ui.Element {
 // buttonLabel 渲染按钮文字：autoInsertSpace 为开、无图标、非文字 / 链接变体且
 // 文案恰为两个汉字时，在两字之间留 0.34em——与 antd 相同用 letter-spacing 实现
 // （尾部多出的一档用负外边距抵消），文本节点保持完整，便于查找与无障碍朗读。
-func buttonLabel(label string, font float32, fg style.Color, cfg *controlConfig) {
+func buttonLabel(label string, font float32, cfg *controlConfig) {
 	if label == "" {
 		return
 	}
-	txt := ui.Text(label).Style(style.TextColor(fg), style.FontSize(font), style.SingleLine(true))
+	txt := ui.Text(label).Style(style.FontSize(font), style.SingleLine(true))
 	if cfg.insertSp && cfg.icon == "" && !cfg.loading && !isUnBorderedVariant(string(cfg.variant)) && rxTwoCNChar.MatchString(label) {
 		sp := font * 0.34
 		txt.Style(style.LetterSpacing(sp), style.MarginEnd(-sp))

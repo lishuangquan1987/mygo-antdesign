@@ -1,7 +1,9 @@
 package ant
 
 import (
+	"reflect"
 	"sync"
+	"weak"
 
 	"github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
@@ -201,6 +203,11 @@ var formItemState struct {
 }
 
 func formItemInvalidSnapshot() formItemInvalidState {
+	// 延迟重建的子树仍带着 FormItem 的局部主题，优先从作用域取实时状态；
+	// 同步构建期间两条路都能取到同一个值，作用域缺省时退回全局栈。
+	if sc := currentBuildScope(); sc != nil && sc.invalid != nil {
+		return *sc.invalid
+	}
 	formItemState.mu.Lock()
 	defer formItemState.mu.Unlock()
 	return formItemState.cur
@@ -218,6 +225,312 @@ func formItemInvalidPush(next formItemInvalidState) (prev formItemInvalidState) 
 	formItemState.cur = next
 	formItemState.mu.Unlock()
 	return prev
+}
+
+// buildScope 是随一段局部主题继承的构建上下文：所在表单的布局、所在复选组
+// 的登记表、所在侧栏的选中状态与嵌套深度，以及所在 FormItem 的校验状态。
+//
+// 局部主题（ui.Themed，含 ant.Sub）的作用域沿元素祖先链生效（MyGo 的
+// scopedTheme 会沿 parent 上溯，也包括从子树里打开的弹层）。ui.Show /
+// ui.Dynamic / ui.For 之后在保留模式里重新构建的子树仍是这段局部主题的后代，
+// 所以还能通过 ui.Current().Theme() 拿回同一份上下文——用来替代只在
+// Form/CheckboxGroup/Sidebar 调用期间有效的进程级栈（后者在延迟重建时早已
+// 弹空）。
+type buildScope struct {
+	form    *formConfig
+	invalid *formItemInvalidState
+	group   *checkboxGroupState
+	side    *sidebarScope
+
+	// ctx 是创建作用域时的窗口上下文；主题函数重算时只经 ctx 读窗口信号，
+	// 不调用 ui.Current()（重算时它可能不在构建栈里）。
+	ctx *ui.Context
+	// base 返回这层作用域应该跟随的「未淡化」主题：顶层随窗口主题（ctx.Theme()
+	// 读窗口主题信号，SetTheme 后重算），ant.Sub 之下固定为那层 Sub 的主题
+	// （MyGo 里 Themed 主题本就不跟随窗口 SetTheme）。它必须返回真实主题，
+	// 不能返回本作用域自己的 marker，否则主题函数会递归读到自己。
+	base func() *ui.Theme
+	// markers 是本作用域交给 ui.Themed 的 marker 主题（基准主题的逐字段拷贝，
+	// 保留 InactiveAccent，让 MyGo 在绘制期自行淡化 Accent；构建期读到的仍是
+	// 未淡化的 t.Accent）。按基准主题指针缓存；作用域销毁 / 换主题时把 marker
+	// 还进 markerPool，后续同名主题重建可复用同一指针，engine.dims 的淡化缓存
+	// 就不会随动态重建一直增长。
+	markers map[*ui.Theme]*ui.Theme
+}
+
+// buildScopes 按标记主题的指针查上下文。标记主题是所属作用域的基准主题逐字段
+// 拷贝，只多了身份；元素移走时由 OnCleanup 删除对应项。
+var buildScopes sync.Map // map[*ui.Theme]*buildScope
+
+// markerBucket 是一组可见主题内容相同的空闲 marker。MyGo 的 engine.dims 在
+// 非活动窗口按 *ui.Theme 指针缓存淡化副本，直到窗口重新激活才清空；所以只有
+// 同一可见主题内容才能复用同一指针，不同主题必须分配新指针（否则缓存会画出
+// 旧主题的派生色）。比较跳过 WithFollowSystem 每次新建的隐藏 followed 指针：
+// 它只用于再次 WithPreferences，不参与 Resolve/绘制，可见字段相同即可安全复用。
+type markerBucket struct {
+	theme ui.Theme
+	free  []*ui.Theme
+}
+
+// markerPool 是同一窗口内空闲 marker 的按内容分桶复用池。销毁作用域的 marker
+// 还回池，下一轮同内容重建拿回同一指针，engine.dims 自然命中原槽位。
+// peak 记录同时在用 marker 的峰值。窗口激活（dims 已清空）时空闲总数上限为
+// 2×peak，除当前主题外还保留两组最近用过的旧主题桶，避免有限 LRU 之外的旧
+// marker 持续累积；非活动窗口则保留全部可见主题桶（MyGo dims 按指针缓存，
+// 淘汰后主题轮转会产生新缓存；保留全部桶时同一组主题重复轮转不再增长）。
+// 淘汰只在不同主题之间按最久未用 bucket 进行；大表单同主题重建保留全部槽位。
+type markerPool struct {
+	mu        sync.Mutex
+	buckets   []*markerBucket
+	live      int
+	peak      int
+	freeCount int
+}
+
+func markerThemesEqual(a, b *ui.Theme) bool {
+	if a == nil || b == nil {
+		return a == b
+	}
+	if *a == *b {
+		return true
+	}
+	va, vb := reflect.ValueOf(a).Elem(), reflect.ValueOf(b).Elem()
+	typ := va.Type()
+	for i := 0; i < typ.NumField(); i++ {
+		if typ.Field(i).PkgPath != "" {
+			continue
+		}
+		x, y := va.Field(i), vb.Field(i)
+		if !x.CanInterface() || !y.CanInterface() || x.Interface() != y.Interface() {
+			return false
+		}
+	}
+	return true
+}
+
+// markerPools 用弱引用窗口 Context 作 key：池中 marker 主题不反向强引用窗口，
+// 多窗口开/关后 Context/engine 可以被回收。
+var markerPools sync.Map // map[weak.Pointer[ui.Context]]*markerPool
+
+func markerPoolOf(c *ui.Context) *markerPool {
+	key := weak.Make(c)
+	if v, ok := markerPools.Load(key); ok {
+		return v.(*markerPool)
+	}
+	p := &markerPool{}
+	if v, loaded := markerPools.LoadOrStore(key, p); loaded {
+		return v.(*markerPool)
+	}
+	// 顺带清掉已关闭窗口的死弱键项。
+	markerPools.Range(func(k, val any) bool {
+		if k.(weak.Pointer[ui.Context]).Value() == nil {
+			markerPools.Delete(k)
+		}
+		return true
+	})
+	return p
+}
+
+func (p *markerPool) bucketIndexLocked(theme *ui.Theme) int {
+	for i, b := range p.buckets {
+		if markerThemesEqual(&b.theme, theme) {
+			return i
+		}
+	}
+	return -1
+}
+
+func (p *markerPool) removeBucketLocked(i int) {
+	copy(p.buckets[i:], p.buckets[i+1:])
+	p.buckets[len(p.buckets)-1] = nil
+	p.buckets = p.buckets[:len(p.buckets)-1]
+}
+
+func (p *markerPool) moveBucketToEndLocked(i int) {
+	if i < 0 || i == len(p.buckets)-1 {
+		return
+	}
+	b := p.buckets[i]
+	copy(p.buckets[i:], p.buckets[i+1:])
+	p.buckets[len(p.buckets)-1] = b
+}
+
+func (p *markerPool) take(base *ui.Theme) *ui.Theme {
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	p.live++
+	if p.live > p.peak {
+		p.peak = p.live
+	}
+	i := p.bucketIndexLocked(base)
+	if i < 0 {
+		return nil
+	}
+	b := p.buckets[i]
+	if len(b.free) == 0 {
+		p.moveBucketToEndLocked(i)
+		return nil
+	}
+	m := b.free[len(b.free)-1]
+	b.free[len(b.free)-1] = nil
+	b.free = b.free[:len(b.free)-1]
+	p.freeCount--
+	if len(b.free) == 0 {
+		p.removeBucketLocked(i)
+	} else {
+		p.moveBucketToEndLocked(i)
+	}
+	return m
+}
+
+func (p *markerPool) put(m *ui.Theme, active bool) {
+	if m == nil {
+		return
+	}
+	p.mu.Lock()
+	i := p.bucketIndexLocked(m)
+	if i < 0 {
+		p.buckets = append(p.buckets, &markerBucket{theme: *m})
+		i = len(p.buckets) - 1
+	} else {
+		p.moveBucketToEndLocked(i)
+		i = len(p.buckets) - 1
+	}
+	p.buckets[i].free = append(p.buckets[i].free, m)
+	p.freeCount++
+	if p.live > 0 {
+		p.live--
+	}
+	// 窗口激活时 engine.dims 已清空，可把空闲 bucket 淘汰到 2×peak；非活动
+	// 窗口里每个可见主题的 marker 指针都进了 engine.dims，淘汰后主题再轮转
+	// 回来又会分配新指针并再增一条缓存，因此非活动期间保留全部主题桶（按
+	// 可见主题数增长，与 MyGo 缓存同阶；同一组主题重复轮转不再增长）。
+	if active {
+		for p.freeCount > 2*p.peak && len(p.buckets) > 0 {
+			b := p.buckets[0]
+			m := b.free[len(b.free)-1]
+			b.free[len(b.free)-1] = nil
+			b.free = b.free[:len(b.free)-1]
+			p.freeCount--
+			if len(b.free) == 0 {
+				p.removeBucketLocked(0)
+			}
+			_ = m
+		}
+	}
+	p.mu.Unlock()
+}
+
+func buildScopeOf(t *ui.Theme) *buildScope {
+	if t == nil {
+		return nil
+	}
+	if v, ok := buildScopes.Load(t); ok {
+		return v.(*buildScope)
+	}
+	return nil
+}
+
+// currentBuildScope 取当前构建位置的上下文。不在窗口构建过程中调用（例如
+// 包内单测直接调 formItemInvalidGet）时返回 nil。
+func currentBuildScope() (sc *buildScope) {
+	defer func() { _ = recover() }()
+	c := ui.Current()
+	return buildScopeOf(ui.Untrack(c.Theme))
+}
+
+// childScopeTheme 基于当前位置派生一份带新上下文的构建作用域：先复制父作用域
+// 的字段，再让 mut 写新字段。调用方用 scopeThemed(scope) 把它变成子树主题。
+// 作用域在对应子树移除时清理。
+func childScopeTheme(t *ui.Theme, mut func(sc *buildScope)) *buildScope {
+	c := ui.Current()
+	next := &buildScope{ctx: c, markers: map[*ui.Theme]*ui.Theme{}}
+	if p := buildScopeOf(t); p != nil {
+		next.form, next.invalid, next.group, next.side = p.form, p.invalid, p.group, p.side
+		next.ctx, next.base = p.ctx, p.base
+	}
+	if next.base == nil {
+		// 顶层：跟随窗口主题（SetTheme 换指针后经 ctx.Theme() 重算）。
+		// 构建期在裸 ui.Themed 内首次读取虽拿到外层局部主题，但裸 ui.Themed
+		// 不提供可追踪的局部主题来源，SetTheme 后会回到窗口主题：裸包装不受
+		// 支持（文档已注明），局部主题请使用 ant.Sub（固定 base）。
+		baseCtx := next.ctx
+		next.base = func() *ui.Theme { return baseCtx.Theme() }
+	}
+	mut(next)
+	watchScope(next)
+	return next
+}
+
+// watchScope 在作用域对应子树移除时注销它的 marker，并把主题指针还给复用池。
+func watchScope(sc *buildScope) {
+	ui.OnCleanup(func() {
+		p := markerPoolOf(sc.ctx)
+		active := sc.ctx == nil || sc.ctx.WindowActive().Get()
+		for b, m := range sc.markers {
+			buildScopes.CompareAndDelete(m, sc)
+			p.put(m, active)
+			delete(sc.markers, b)
+		}
+		sc.markers = nil
+	})
+}
+
+// inheritScopeTheme 让 ant.Sub 新建的主题继承周围 ant 控件的作用域并登记一份
+// 新的 marker（ant.Sub 换了 Theme 指针，不额外登记的话外层上下文会在它那里
+// 断链）。Sub 的主题是固定的局部主题：它不跟随窗口 SetTheme（MyGo 的 Themed
+// 语义），所以 base 固定为这层 Sub 主题本身。
+func inheritScopeTheme(t *ui.Theme) *buildScope {
+	c := ui.Current()
+	sc := &buildScope{ctx: c, markers: map[*ui.Theme]*ui.Theme{}}
+	if p := buildScopeOf(ui.Untrack(c.Theme)); p != nil {
+		sc.form, sc.invalid, sc.group, sc.side = p.form, p.invalid, p.group, p.side
+	}
+	base := t
+	sc.base = func() *ui.Theme { return base }
+	watchScope(sc)
+	return sc
+}
+
+// scopeThemed 用本作用域的主题函数包住子树。传函数（而不是当时的 *ui.Theme
+// 快照）是因为：窗口 SetTheme 时根级作用域的主题函数读 ctx.Theme() 会重算，
+// 换到新基准主题的 marker。marker 保留 InactiveAccent，非活动窗口的淡化由
+// MyGo 绘制期 drawnScoped 完成（构建期读 t.Accent 仍是激活色，不会烘焙灰）。
+func scopeThemed(sc *buildScope) ui.Element {
+	return ui.Themed(sc.themeNow)
+}
+
+// themeNow 返回本作用域此刻应使用的 marker 主题（向 ui.Themed 注册的主题函数）。
+func (sc *buildScope) themeNow() *ui.Theme {
+	base := sc.base()
+	if base == nil {
+		return nil
+	}
+	if m := sc.markers[base]; m != nil {
+		return m
+	}
+	p := markerPoolOf(sc.ctx)
+	active := sc.ctx == nil || sc.ctx.WindowActive().Get()
+	// 先占新主题的 marker，再归还旧版：切换过渡期旧 marker 仍计入 live，
+	// peak 包含「替换期同时在用的 marker」，LRU 淘汰不会立刻清掉刚腾出的
+	// 旧主题桶（交替明暗主题时两个指针都能长期复用，dims 不随切换次数增长）。
+	m := p.take(base)
+	if m == nil {
+		nt := *base
+		m = &nt
+	} else {
+		*m = *base
+	}
+	// 基准主题已经换过（SetTheme 新增了一个 *ui.Theme）：上一版的 marker
+	// 不再有人用，注销并还回复用池。
+	for b, old := range sc.markers {
+		buildScopes.CompareAndDelete(old, sc)
+		p.put(old, active)
+		delete(sc.markers, b)
+	}
+	sc.markers[base] = m
+	buildScopes.Store(m, sc)
+	return m
 }
 
 // controlStatusWith 把 invalid、Warning 设置的 status 或所在 FormItem 的校验

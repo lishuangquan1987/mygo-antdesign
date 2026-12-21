@@ -47,6 +47,27 @@ type toastConfig struct {
 	duration    time.Duration // 默认 2s；显式 0 表示不自动关闭（antd-mobile duration: 0）
 	durationSet bool
 	key         string
+	// hooks 用指针承载回调：toastConfig 是 ToastOption 签名里出现的非导出
+	// 类型，必须保持可比（apidiff 对旧基线不能报 toastConfig incompatible）。
+	hooks *toastHooks
+}
+
+type toastHooks struct {
+	onClose func()
+}
+
+// 编译期守卫：toastConfig 出现在导出 ToastOption 的签名里，旧 API 基线依赖
+// 它保持可比（回调只能放在指针承载的 hooks 里）。
+var _ = toastConfig{} == toastConfig{}
+
+// ToastOnClose 关闭回调：到时自动消失或 ToastClear 关闭时触发。
+func ToastOnClose(fn func()) ToastOption {
+	return func(c *toastConfig) {
+		if c.hooks == nil {
+			c.hooks = &toastHooks{}
+		}
+		c.hooks.onClose = fn
+	}
 }
 
 // ToastIcon 设置图标类型（success / fail / loading）。
@@ -113,6 +134,10 @@ func installToastViewport() {
 		).PassThrough(true)
 	}, func(msg ui.ToastParts) {
 		c := ui.Current()
+		tok := tokenOf(c)
+		if tok == nil {
+			tok = fallbackToken
+		}
 		// Type 编码 "position|kind"（由 Toast() 经 toastTypeEncode 写入）。
 		pos, kind := toastTypeDecode(msg.Type)
 		sizeReader := c.Size()
@@ -172,7 +197,7 @@ func installToastViewport() {
 			if msg.Title != "" {
 				ui.Text(msg.Title).Style(
 					s.TextColor(fg),
-					s.FontSize(15),
+					s.FontSize(tok.FontSize7),
 					s.LineHeight(1.5),
 					s.TextAlign(s.Center),
 				)
@@ -180,7 +205,7 @@ func installToastViewport() {
 			if msg.Description != "" {
 				ui.Text(msg.Description).Style(
 					s.TextColor(fg),
-					s.FontSize(15),
+					s.FontSize(tok.FontSize7),
 					s.LineHeight(1.5),
 					s.TextAlign(s.Center),
 				)
@@ -217,11 +242,16 @@ func Toast(title string, opts ...ToastOption) {
 	if key == "" {
 		key = "antmobile-toast"
 	}
+	var onClose func()
+	if cfg.hooks != nil {
+		onClose = cfg.hooks.onClose
+	}
 	c.AddToast(ui.Toast{
 		ID:      key,
 		Title:   title,
 		Type:    toastTypeEncode(cfg.position, cfg.kind),
 		Timeout: timeout,
+		OnClose: onClose,
 	})
 }
 

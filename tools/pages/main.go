@@ -4,8 +4,8 @@
 //
 // 以前这段逻辑内联在 release.yml 的 python 脚本里，页面文案（控件页数等）与
 // 示例注册表脱节；现在页数/示例数直接从 samples 注册表计算，模板见
-// index.html.tmpl（占位符：{{PAGES}} / {{EXAMPLES}} / {{VERSION}} /
-// {{WASM_GZ}} / {{SITE}}）。
+// index.html.tmpl（占位符：{{PAGES}} / {{DOC_PAGES}} / {{EXAMPLES}} /
+// {{VERSION}} / {{WASM_GZ}} / {{SITE}}）。
 //
 // 用法：
 //
@@ -23,6 +23,7 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+	"sync"
 	"time"
 
 	sample "github.com/lishuangquan1987/mygo-antdesign/v2/samples"
@@ -65,22 +66,14 @@ func run(dir, version, site string, maxBytes int64) error {
 			gzSize, maxBytes, gzSize-maxBytes)
 	}
 
-	// 发布页展示的是 Web/WASM 预览站实际包含的控件页与示例（不含 native）。
-	all := alldemos.Web()
-	if len(sample.All()) == 0 {
-		for _, d := range all {
-			sample.Register(d)
-		}
-	}
-	pages := len(sample.Pages())
-	examples := 0
-	for _, d := range all {
-		examples += len(d.Samples)
-	}
+	// 发布页有两套口径：在线体验是 Web/WASM 预览（不含 native），静态文档
+	// 是 tools/docsite 按 alldemos.All() 生成的全量控件页（含 native）。
+	stats := pageCountsForDeploy()
 
 	html := strings.NewReplacer(
-		"{{PAGES}}", fmt.Sprint(pages),
-		"{{EXAMPLES}}", fmt.Sprint(examples),
+		"{{PAGES}}", fmt.Sprint(stats.webPages),
+		"{{DOC_PAGES}}", fmt.Sprint(stats.docPages),
+		"{{EXAMPLES}}", fmt.Sprint(stats.webSamples),
 		"{{VERSION}}", version,
 		"{{WASM_GZ}}", gzName,
 		"{{SITE}}", strings.TrimRight(site, "/"),
@@ -100,9 +93,54 @@ func run(dir, version, site string, maxBytes int64) error {
 	if err := os.WriteFile(filepath.Join(dir, ".nojekyll"), nil, 0o644); err != nil {
 		return err
 	}
-	fmt.Printf("pages: %s（%d 个控件页 / %d 个示例），wasm gzip %.2f MB（%d 字节）\n",
-		filepath.Join(dir, "index.html"), pages, examples, float64(gzSize)/(1024*1024), gzSize)
+	fmt.Printf("pages: %s（Web %d 个控件页 / %d 个示例；静态文档 %d 个控件页），wasm gzip %.2f MB（%d 字节）\n",
+		filepath.Join(dir, "index.html"), stats.webPages, stats.webSamples, stats.docPages,
+		float64(gzSize)/(1024*1024), gzSize)
 	return nil
+}
+
+type pageCounts struct {
+	webPages   int // Web/WASM 预览实际包含的控件页（不含 native）
+	docPages   int // tools/docsite 生成的静态控件文档页（含 native）
+	webSamples int // Web/WASM 预览的示例片段数
+}
+
+var (
+	countsOnce sync.Once
+	counts     pageCounts
+)
+
+// pageCountsForDeploy 返回加载页需要的两套页数。
+//
+// sample.Pages() 只读全局注册表，没有按子集统计的入口；注册表只增不减，
+// 因此先登记 Web 分组量在线体验口径，再补登记 native 分组量静态文档口径。
+// 结果用 sync.Once 缓存：第二次调用时注册表已经包含全部桌面分组，不能再
+// 把 len(sample.Pages()) 当成 Web 页数。
+func pageCountsForDeploy() pageCounts {
+	countsOnce.Do(func() {
+		if len(sample.All()) == 0 {
+			for _, d := range alldemos.Web() {
+				sample.Register(d)
+			}
+		}
+		counts.webPages = len(sample.Pages())
+		for _, d := range alldemos.Web() {
+			counts.webSamples += len(d.Samples)
+		}
+		seen := make(map[string]bool)
+		for _, d := range sample.All() {
+			seen[d.Name] = true
+		}
+		for _, d := range alldemos.All() {
+			if seen[d.Name] {
+				continue
+			}
+			sample.Register(d)
+			seen[d.Name] = true
+		}
+		counts.docPages = len(sample.Pages())
+	})
+	return counts
 }
 
 // findWasm 在构建目录中定位唯一的 wasm 产物，返回文件名（不含目录）。

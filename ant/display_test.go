@@ -59,6 +59,36 @@ func TestBadgeAndAvatar(t *testing.T) {
 	}
 }
 
+func TestBadgeOverflowZero(t *testing.T) {
+	view := func() {
+		ant.Apply(ant.Light())
+		ant.Badge(5, func() { ant.Button("消息") }, ant.BadgeOverflow(0))
+	}
+	tt := ui.NewTester(view, 360, 160)
+	tt.Frame()
+	if !tt.HasText("0+") {
+		t.Fatalf("BadgeOverflow(0) 应封顶显示 0+，texts=%v", tt.Texts())
+	}
+	if tt.HasText("5") {
+		t.Error("BadgeOverflow(0) 后不应显示原始数字 5")
+	}
+}
+
+func TestBadgeNegativeOverflowDisplaysRawCount(t *testing.T) {
+	view := func() {
+		ant.Apply(ant.Light())
+		ant.Badge(5, func() { ant.Button("消息") }, ant.BadgeOverflow(-1))
+	}
+	tt := ui.NewTester(view, 360, 160)
+	tt.Frame()
+	if !tt.HasText("5") {
+		t.Fatalf("负 overflow 应忽略封顶并显示原值，texts=%v", tt.Texts())
+	}
+	if tt.HasText("-1+") {
+		t.Error("负 overflow 不应被拼成 -1+")
+	}
+}
+
 func TestCardLayout(t *testing.T) {
 	view := func() {
 		ant.Apply(ant.Light())

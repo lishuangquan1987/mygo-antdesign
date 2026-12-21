@@ -736,7 +736,10 @@ func NumberInput(value *ui.Signal[float64], opts ...ControlOption) ui.Element {
 				if cfg.disabled {
 					return
 				}
-				if v, err := strconv.ParseFloat(strings.TrimSpace(text.Peek()), 64); err == nil && v >= lo && v <= hi {
+				// ParseFloat 会接受 "Inf"/"Infinity" 等字面量并返回 ±Inf；无默认
+				// 上下限时 Inf 能通过下面的区间比较，写进信号后显示成 "+Inf"。
+				if v, err := strconv.ParseFloat(strings.TrimSpace(text.Peek()), 64); err == nil &&
+					!math.IsInf(v, 0) && !math.IsNaN(v) && v >= lo && v <= hi {
 					v = clamp(v)
 					if v != value.Peek() {
 						value.Set(v)

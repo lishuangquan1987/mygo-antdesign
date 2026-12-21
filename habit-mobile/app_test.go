@@ -1858,18 +1858,20 @@ func TestHabitTrendChartSelection(t *testing.T) {
 // fakeSystemHooks 模拟手机原生提醒插件与 permissionflow，让系统的异步授权 /
 // 同步结果可被桌面 ui.Tester 驱动和断言。
 type fakeSystemHooks struct {
-	mu            sync.Mutex
-	notif         permissionflow.Status
-	exact         bool
-	requestResult permissionflow.Status
-	requestErr    error
-	syncErr       error
-	permGate      chan struct{}
-	syncGate      chan struct{}
-	rules         [][]habitreminder.Rule
-	requests      int
-	notifOpens    int
-	exactOpens    int
+	mu             sync.Mutex
+	notif          permissionflow.Status
+	exact          bool
+	requestResult  permissionflow.Status
+	requestErr     error
+	syncErr        error
+	syncDrop       int
+	syncIncomplete bool
+	permGate       chan struct{}
+	syncGate       chan struct{}
+	rules          [][]habitreminder.Rule
+	requests       int
+	notifOpens     int
+	exactOpens     int
 }
 
 func (f *fakeSystemHooks) state() *systemReminderState {
@@ -1887,6 +1889,8 @@ func (f *fakeSystemHooks) state() *systemReminderState {
 		exactPerm:   ui.NewSignal(exactKey),
 		busy:        ui.NewSignal(false),
 		note:        ui.NewSignal(""),
+		probeStuck:  ui.NewSignal(false),
+		syncWait:    habitreminder.SyncTimeout,
 		permCheck: func(p permissionflow.Permission) (permissionflow.Status, error) {
 			f.mu.Lock()
 			defer f.mu.Unlock()
@@ -1929,17 +1933,30 @@ func (f *fakeSystemHooks) state() *systemReminderState {
 			f.mu.Unlock()
 			return nil
 		},
-		syncFn: func(ctx context.Context, rules []habitreminder.Rule) error {
+		syncFn: func(ctx context.Context, rules []habitreminder.Rule) (habitreminder.SyncResult, error) {
 			f.mu.Lock()
 			cp := append([]habitreminder.Rule(nil), rules...)
 			f.rules = append(f.rules, cp)
 			err := f.syncErr
+			drop := f.syncDrop
+			incomplete := f.syncIncomplete
 			gate := f.syncGate
 			f.mu.Unlock()
 			if gate != nil {
 				<-gate
 			}
-			return err
+			if err != nil {
+				return habitreminder.SyncResult{}, err
+			}
+			scheduled := len(rules) - drop
+			if scheduled < 0 {
+				scheduled = 0
+			}
+			return habitreminder.SyncResult{
+				Requests:       scheduled,
+				RulesScheduled: scheduled,
+				Complete:       scheduled == len(rules) && !incomplete,
+			}, nil
 		},
 	}
 }
@@ -1959,6 +1976,18 @@ func (f *fakeSystemHooks) setExact(v bool) {
 func (f *fakeSystemHooks) setSyncErr(err error) {
 	f.mu.Lock()
 	f.syncErr = err
+	f.mu.Unlock()
+}
+
+func (f *fakeSystemHooks) setSyncDrop(n int) {
+	f.mu.Lock()
+	f.syncDrop = n
+	f.mu.Unlock()
+}
+
+func (f *fakeSystemHooks) setSyncIncomplete(incomplete bool) {
+	f.mu.Lock()
+	f.syncIncomplete = incomplete
 	f.mu.Unlock()
 }
 

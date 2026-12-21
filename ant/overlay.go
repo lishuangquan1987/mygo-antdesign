@@ -95,17 +95,30 @@ func Tooltip(text string, anchor func(), opts ...TooltipOption) ui.Element {
 type PopconfirmOption func(*popconfirmConfig)
 
 type popconfirmConfig struct {
-	message    string
-	onConfirm  func()
-	danger     bool
-	title      string
-	okText     string
-	cancelText string
+	message        string
+	onConfirm      func()
+	onTrigger      func()
+	onTriggerClick bool
+	danger         bool
+	title          string
+	okText         string
+	cancelText     string
 }
 
 // PopconfirmOnConfirm 确认回调（antd onConfirm）。
 func PopconfirmOnConfirm(fn func()) PopconfirmOption {
 	return func(c *popconfirmConfig) { c.onConfirm = fn }
+}
+
+// PopconfirmOnTriggerClick 显式启用 Popconfirm 对 trigger.OnClick 的独占，并在
+// 气泡开合状态切换之后调用 fn（可为 nil）。该模式让鼠标、Enter/Space 与辅助技术
+// AccessPress 共用 OnClick 路径，但会替换 trigger 闭包内已有的 OnClick；仅适用于
+// 没有自带点击处理的触发器，不要用于 Switch / Checkbox / Link 等自带行为的控件。
+func PopconfirmOnTriggerClick(fn func()) PopconfirmOption {
+	return func(c *popconfirmConfig) {
+		c.onTrigger = fn
+		c.onTriggerClick = true
+	}
 }
 
 // PopconfirmDanger 确认按钮用危险色（antd okButtonProps danger 的等价物）。
@@ -132,9 +145,16 @@ func PopconfirmCancelText(s string) PopconfirmOption {
 // Popconfirm 气泡确认（antd Popconfirm）：点击触发器弹出确认气泡，
 // 确认后执行 PopconfirmOnConfirm。message 为必填正文（antd description），
 // 位置参数顺序与 Tooltip(text, anchor) 一致；确认按钮默认主色，
-// PopconfirmDanger 显式开红色。trigger 必须返回触发器元素本身：触点落在
-// 该元素上时由内部切换气泡开关；触发器自身已有的 OnClick 会被保留并正常
-// 触发（内部通过指针事件与 Enter/Space 键开合，不覆盖 OnClick）：
+// PopconfirmDanger 显式开红色。trigger 必须返回触发器元素本身。
+//
+// 默认保留 trigger 自身的 OnClick：Popconfirm 通过指针释放与 Enter/Space 开合，
+// 所以 Button、Switch、Checkbox、Link 等控件原有的点击行为照常执行。默认路径
+// 不接管 OnClick；触发器已有自己的 OnClick 时，辅助技术的 AccessPress 只会执行
+// 那个回调，不会开合气泡。
+//
+// 只有显式传入 PopconfirmOnTriggerClick 才改走 trigger.OnClick 这条统一激活路径；
+// 此模式会替换 trigger 闭包内已有的 OnClick，仅适用于无自带点击处理的触发器。
+// 点击触发器时要执行的非破坏性附带逻辑，在该模式下也改由该选项的 fn 提供：
 //
 //	ant.Popconfirm("确定删除这一项？", func() ui.Element {
 //	    return ant.Button("删除")
@@ -143,9 +163,9 @@ func PopconfirmCancelText(s string) PopconfirmOption {
 // 气泡的开关由内部 *ui.Signal[bool] 持有：点击触发器开合，点击外部或按 Esc
 // 由 MyGo 1.0 的 PopoverBase 关闭。
 //
-// 重要：触发器闭包里不要给触发器挂真实动作的 OnClick（如直接执行删除）——
-// 内部不覆盖 OnClick，同一手势会「弹出确认气泡 + 执行 OnClick」同时发生，
-// 确认流形同虚设。动作只放 PopconfirmOnConfirm，由气泡确认后调用。
+// 重要：真实动作只放 PopconfirmOnConfirm，由气泡确认后调用。默认路径会同时
+// 执行 trigger 自己的 OnClick（如直接删除），因此不要在那里挂真实动作；opt-in
+// 路径则会把该 OnClick 整个替换，不能在 Switch / Checkbox / Link 上使用。
 func Popconfirm(message string, trigger func() ui.Element,
 	opts ...PopconfirmOption) ui.Element {
 	c := ui.Current()
@@ -164,37 +184,49 @@ func Popconfirm(message string, trigger func() ui.Element,
 		anchor = ui.Row()
 		anchor.Children(func() { trig = trigger() })
 	})
-	// 不用 trig.OnClick 覆盖：MyGo 的 OnClick 是单处理器，直接挂会吃掉调用方
-	// 写在触发器上的回调。改用指针释放（主键按下并在触发器上抬起）与
-	// Enter/Space 键切换气泡，OnClick 保持给调用方。
-	pressed := false
-	trig.OnPointer(func(ev ui.PointerEvent) {
-		if ev.Button != 0 {
-			return
-		}
-		switch ev.Kind {
-		case ui.PointerPress:
-			pressed = true
-		case ui.PointerRelease:
-			if pressed {
-				pressed = false
-				// 与 MyGo 的点击语义一致：按下后拖出触发器再释放不算点击，
-				// 不切换气泡（系统取消走 PointerCancel 分支）。
-				if trig.Bounds().Contains(ev.Window) {
-					open.Set(!open.Peek())
-				}
-			}
-		case ui.PointerCancel:
-			pressed = false
-		}
-	})
-	// OnKey 在 MyGo 中可组合：返回 false 让默认的按钮激活继续触发 OnClick。
-	trig.OnKey(func(k ui.KeyEvent) bool {
-		if k.Mods == 0 && !k.Repeat && (k.Key == ui.KeyEnter || k.Key == ui.KeySpace) {
+	if cfg.onTriggerClick {
+		// 显式 opt-in：MyGo 的 OnClick 单槽同时承担鼠标、键盘与 AccessPress。
+		// 这会取代 trigger 内已有的点击处理，调用方改用 onTrigger 提供附带逻辑。
+		trig.OnClick(func() {
 			open.Set(!open.Peek())
-		}
-		return false
-	})
+			if cfg.onTrigger != nil {
+				cfg.onTrigger()
+			}
+		})
+		// OnClick 路径本身没有旧 OnKey 路径的 repeat 过滤；按住 Enter 会反复
+		// 激活并来回开合气泡。重复键在到达默认激活前消费掉，首次按键不受影响。
+		trig.OnKey(func(k ui.KeyEvent) bool {
+			return k.Repeat && k.Mods == 0 && (k.Key == ui.KeyEnter || k.Key == ui.KeySpace)
+		})
+	} else {
+		// 默认路径不覆盖 OnClick，保留 Switch / Checkbox / Link / 带 OnClick 的
+		// Button 等控件自己的点击行为。
+		pressed := false
+		trig.OnPointer(func(ev ui.PointerEvent) {
+			if ev.Button != 0 {
+				return
+			}
+			switch ev.Kind {
+			case ui.PointerPress:
+				pressed = true
+			case ui.PointerRelease:
+				if pressed {
+					pressed = false
+					if trig.Bounds().Contains(ev.Window) {
+						open.Set(!open.Peek())
+					}
+				}
+			case ui.PointerCancel:
+				pressed = false
+			}
+		})
+		trig.OnKey(func(k ui.KeyEvent) bool {
+			if k.Mods == 0 && !k.Repeat && (k.Key == ui.KeyEnter || k.Key == ui.KeySpace) {
+				open.Set(!open.Peek())
+			}
+			return false
+		})
+	}
 
 	ui.PopoverBase(anchor, open, func(panel ui.Element) {
 		internal.PopupPanel(t, panel)

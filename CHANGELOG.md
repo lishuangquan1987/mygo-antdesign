@@ -4,12 +4,27 @@
 
 ## [Unreleased]
 
+### 最近一周全量审查修复（2026-12-21）
+
+- ant-mobile：修复 DatePicker 越界年份改写、级联父列索引/取消回滚/OnChange、Input/SearchBar
+  清空回调、Stepper NaN/Inf、Picker 越界索引、FormItem 标签关联与 `FormItemConfig.InvalidSignal`、
+  CalendarToday/时区日边界、Button loading/表格/树选择/Checkbox 半选等无障碍语义、
+  Dialog/Modal 窗口级命令式宿主与关闭回收、Popup 关闭图标、NoticeBar 定时器、Modal 长文滚动、
+  InfiniteScroll 重试、Toast OnClose 等。
+- ant：修复 Form/CheckboxGroup/Sidebar 在 `ui.Show`/`ui.Dynamic` 延迟构建的作用域、Button
+  hover/pressed 前景、Table 选择列无障碍、Cascader/TreeSelect 重复 OnChange、Notification
+  重开计时、v1 封装 locale、Popconfirm 辅助技术点击、`BadgeOverflow(0)` 等。
+- habit-mobile：损坏状态备份、写盘失败回滚并提示、跨时区日历日期键（stateVersion 2）及 v1
+  迁移、原生同步实际排入数、原生调用 single-flight、清空打卡保留 LastFired、LoadState 校验。
+- gallery/samples/工具：Gallery 搜索滚动与移动端返回、状态矩阵 83/83 覆盖、示例加载/联动修复、
+  Go 1.27.5 与 govulncheck、nightly 固定工具版本、静态文档页数、检查器测试等。
+
 ### 全仓审查修复（CI / 检查工具 / 多窗口 Toast / 文档基线）
 
 - 依赖安全：`golang.org/x/net` 升至 **v0.64.0**（修复 GO-2026-7051/7052/6860，连带
-  x/crypto v0.60.0、x/text v0.44.0）。Go 最低版本保持 **1.27.3**，不抬高下游兼容门槛；
-  Go 1.27.3 标准库的 GO-2026-7038/7049/7051/7052/6859 需由构建方使用 Go 1.27.5+
-  工具链编译来规避（nightly `govulncheck` 仍会报告这 5 项标准库告警）。
+  x/crypto v0.60.0、x/text v0.44.0）。Go 最低版本提高到 **1.27.5**（`go.mod` 与 CI matrix
+  同步），修复 Go 1.27.3 标准库的 GO-2026-7038/7049/7051/7052/6859；`govulncheck` 在
+  1.27.5 下 0 漏洞。
 - `ant-mobile` 的 Toast 视口与 MobileToken 主题注册表改用弱引用键并顺带清理死条目，
   消除多窗口/反复建主题时的注册表只增不减。
 

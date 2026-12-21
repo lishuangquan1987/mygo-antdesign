@@ -21,7 +21,7 @@
 
 ### 2.1 样式铁律（违反会导致主题/密度切换失效）
 
-1. **颜色只能来自主题**：控件内部一律用构建期取得并传入的主题（`t := ui.Current().Theme()` 的 `Text`、`TextMuted`、`Surface`、`Border`、`Accent`、`Danger`、`Warning`、`Success`、`Focus`、`Inverse` 等字段），或 `ant/variant.go` 的映射函数与 `ant/palette.go` 的色阶函数（`HoverColor` / `ActiveColor` / `BgColor` / `SelectionBg` …）。禁止在 `ant/` 的控件代码里写裸 `s.Hex("#...")` / `style.Hex`。Token 真源（`ant/preset.go`、`ant/palette.go`）与图标数据（`ant/icons_gen.go`）是仅有的豁免。
+1. **颜色只能来自主题**：控件内部一律用构建期取得并传入的主题（`t := ui.Current().Theme()` 的 `Text`、`TextMuted`、`Surface`、`Border`、`Accent`、`Danger`、`Warning`、`Success`、`Focus`、`Inverse` 等字段），或 `ant/variant.go` 的映射函数与 `ant/palette.go` 的色阶函数（`HoverColor` / `ActiveColor` / `BgColor` / `SelectionBg` …）。禁止在 `ant/` 的控件代码里写裸 `s.Hex("#...")` / `style.Hex`。Token 真源（`ant/preset.go`、`ant/palette.go`）、图标数据（`ant/icons_gen.go`）与下面登记的 `ant-mobile/cssbase.go` 像素基准例外是仅有的豁免。**已登记例外（2026-12-21 确认）**：`ant-mobile/cssbase.go` 集中存放 antd-mobile 组件级固定像素/阴影基准（`dip*`、`pureWhite` 等），由 `internal/check` 整文件豁免；其他 `ant-mobile` 控件仍须走 `MobileToken`，可直接用 `tok.FontSize*` 等表达的字号/颜色不得再写裸字面量。
 2. **间距只能走主题度量**：所有 `Padding`/`Gap`/`Margin`/`Size` 用 `t.Space(n)` 或 `t.Rem(n)`，经 `el.Style(s.Padding(...), s.Gap(...))` 这类 `style` 属性传入，禁止裸像素字面量。1px 描边、焦点环宽度等视觉基准例外。
 3. **状态样式集中管理**：hover / pressed / disabled / selected / focus 的颜色映射统一放 `ant/variant.go`，不要在每个控件里各写一套分支。
 4. **主题单一真源**：控件只读上下文主题（`ui.Current().Theme()`，在构建期读取一次），不直接读 `AntToken`，不自行 `SetTheme`（主题切换由应用/theme 层负责）。
@@ -109,9 +109,10 @@
      `Combobox` / `Tree` / `Progress` …），godoc 首段必须声明差异。
 - `SizeKind` 零值即 `SizeMiddle`（默认档）：新控件配置的 size 字段无需
   「未指定」标记或归一化；显式传 `Small` / `Large` 直接生效。
-- **导出 API 兼容守卫（apidiff）**：`api/ant.txt`（公共包 ant）与
+- **导出 API 兼容守卫（apidiff）**：`api/ant.txt`（公共包 ant）、
   `api/internal.txt`（经 `SizeKind = internal.SizeKind` 别名泄漏进公共面的
   internal 导出符号——实测 ./ant 比对不覆盖 internal 类型字段，须单独建基线）
+  与 `api/ant-mobile.txt`（公共包 ant-mobile）
   是导出 API 的基线，CI 的 `API compatibility (apidiff)` job 与 `make api-check`
   会检出**不兼容变更**（删除导出 / 改签名 / 改类型 / 改结构字段）。
   新增导出（函数 / 类型 / 常量）不受影响；有意的破坏性变更（v1.x 已不允许；v2 在 `v2.0.0` 正式发布前允许）：
@@ -164,7 +165,7 @@ make api-baseline
 
 > 可选：仓库根目录提供 `Makefile`（`make run` / `make build` / `make check` / `make baselines`）；Windows 可用 Git Bash/WSL 或直接执行上面的 go 命令。
 >
-> 前置：Go 1.27.3+（与 go.mod 下限一致）；MyGo 版本在 `go.mod` 中锁定（v2 主线当前 `v1.0.0-beta.14`，`release/v1` 线为 `v0.11.1`），勿随意升级，升级需跑全量视觉回归。
+> 前置：Go 1.27.5+（与 go.mod 下限一致）；MyGo 版本在 `go.mod` 中锁定（v2 主线当前 `v1.0.0-beta.14`，`release/v1` 线为 `v0.11.1`），勿随意升级，升级需跑全量视觉回归。
 
 ## 4. 开发工作流
 

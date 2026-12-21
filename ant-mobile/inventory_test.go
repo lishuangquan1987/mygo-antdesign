@@ -18,7 +18,7 @@ import (
 // 导出而未更新清单、或新增组件未登记，都会让本测试失败。
 //
 // 与清单的差异（实施台账）：
-//   - ConfigProvider 映射为 Apply / Sub / SetLocale / SetDefaultConfig（机制）；
+//   - ConfigProvider 映射为 Apply / Sub / SetLocale（机制）；
 //   - Toast / Dialog.alert / Dialog.confirm / Modal.* / ImageViewer.* 的
 //     静态方法映射为包级函数（Toast / DialogAlert / DialogConfirm /
 //     ModalShow / ModalAlert / ModalConfirm / ImageViewer 受控形态）；

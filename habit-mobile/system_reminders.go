@@ -29,13 +29,14 @@ type systemReminderState struct {
 
 	exactAllowedFn func(context.Context) (bool, error)
 	exactOpenFn    func(context.Context) error
-	syncFn         func(context.Context, []habitreminder.Rule) error
+	syncFn         func(context.Context, []habitreminder.Rule) (habitreminder.SyncResult, error)
 
-	notifPerm *ui.Signal[string] // granted / notdetermined / denied / unknown / pending
-	exactPerm *ui.Signal[string] // allowed / denied / unknown
-	busy      *ui.Signal[bool]
-	note      *ui.Signal[string] // 同步结果 / 授权提示
-	notifPrev string             // 请求授权前的通知状态（失败时恢复，避免卡在 pending）
+	notifPerm  *ui.Signal[string] // granted / notdetermined / denied / unknown / pending
+	exactPerm  *ui.Signal[string] // allowed / denied / unknown
+	busy       *ui.Signal[bool]
+	note       *ui.Signal[string] // 同步结果 / 授权提示
+	probeStuck *ui.Signal[bool]   // 权限探测超过阈值仍被原生调用阻塞
+	notifPrev  string             // 请求授权前的通知状态（失败时恢复，避免卡在 pending）
 
 	booted      bool
 	syncStarted bool
@@ -56,7 +57,9 @@ type systemReminderState struct {
 	permErr    string
 
 	probePending  bool
+	probeWorker   int // 单次探测 worker 的身份；timeout 只看本 worker + pending，不看 epoch
 	probeHave     bool
+	probeTimedOut bool
 	probeNotif    permissionflow.Status
 	probeNotifErr string
 	probeExact    bool
@@ -66,12 +69,20 @@ type systemReminderState struct {
 	opDone    bool
 	opNote    string
 
-	syncPending bool
-	syncOK      bool
-	syncErr     string
-	syncCount   int
-	syncDirty   bool   // 同步在途时又有变更：完成后必须用最新规则再同步一次
-	syncNoteKey string // 已显示的同步结果签名，避免重复覆盖操作提示
+	syncPending   bool
+	syncOK        bool
+	syncErr       string
+	syncCount     int // 本次要求原生排入的规则数
+	syncScheduled int // 原生回报实际至少排入一个请求的规则数
+	syncRequests  int
+	syncComplete  bool
+	syncDirty     bool   // 同步在途时又有变更：完成后必须用最新规则再同步一次
+	syncNoteKey   string // 已显示的同步结果签名，避免重复覆盖操作提示
+	syncWait      time.Duration
+	syncStartedAt time.Time
+	syncTimedOut  bool
+
+	permCallRunning bool // 原生授权请求仍在执行；超时后也不并发再发起
 }
 
 // newSystemReminderState 按当前平台能力构造默认状态：手机上接真实插件与
@@ -84,10 +95,12 @@ func newSystemReminderState() *systemReminderState {
 		exactPerm:      ui.NewSignal("allowed"),
 		busy:           ui.NewSignal(false),
 		note:           ui.NewSignal(""),
+		probeStuck:     ui.NewSignal(false),
 		probeTimeout:   3 * time.Second,
 		requestTimeout: 3 * time.Minute,
 		opTimeout:      10 * time.Second,
 		probeBackoff:   10 * time.Second,
+		syncWait:       habitreminder.SyncTimeout,
 	}
 	if s.supported {
 		s.permCheck = permissionflow.Check
@@ -95,7 +108,9 @@ func newSystemReminderState() *systemReminderState {
 		s.permOpen = permissionflow.OpenSettings
 		s.exactAllowedFn = habitreminder.ExactAlarmAllowed
 		s.exactOpenFn = habitreminder.OpenExactAlarmSettings
-		s.syncFn = habitreminder.SyncContext
+		s.syncFn = func(ctx context.Context, rules []habitreminder.Rule) (habitreminder.SyncResult, error) {
+			return habitreminder.SyncContext(ctx, rules)
+		}
 		s.notifPerm.Set("notdetermined")
 		if s.exactNeeded {
 			s.exactPerm.Set("unknown")
@@ -165,6 +180,11 @@ func (a *HabitApp) systemScheduleSync() {
 	s.syncPending = true
 	s.syncDirty = false
 	s.syncNoteKey = ""
+	s.syncScheduled = 0
+	s.syncRequests = 0
+	s.syncComplete = false
+	s.syncStartedAt = time.Now()
+	s.syncTimedOut = false
 	s.mu.Unlock()
 	s.note.Set("正在同步系统提醒…")
 	rules := a.systemRules()
@@ -177,9 +197,10 @@ func (a *HabitApp) systemRunSync(rules []habitreminder.Rule) {
 	if s == nil || s.syncFn == nil {
 		return
 	}
-	err := s.syncFn(context.Background(), rules)
+	result, err := s.syncFn(context.Background(), rules)
 	s.mu.Lock()
 	s.syncPending = false
+	s.syncTimedOut = false
 	if err != nil {
 		s.syncErr = err.Error()
 		s.syncOK = false
@@ -187,8 +208,17 @@ func (a *HabitApp) systemRunSync(rules []habitreminder.Rule) {
 		s.syncErr = ""
 		s.syncOK = true
 		s.syncCount = len(rules)
+		s.scheduledResult(result, len(rules))
 	}
 	s.mu.Unlock()
+}
+
+// scheduledResult 记录原生回报的实际排入量；原生未确认全量成功时 UI 显示部分同步。
+func (s *systemReminderState) scheduledResult(result habitreminder.SyncResult, requested int) {
+	synced := clampInt(result.RulesScheduled, 0, requested)
+	s.syncScheduled = synced
+	s.syncRequests = max(result.Requests, 0)
+	s.syncComplete = requested == 0 || (result.Complete && synced >= requested)
 }
 
 // systemTimerTick 由 armReminders 的 1–2 秒定时器调用：刷新通知 / 精确闹钟权限、
@@ -208,12 +238,28 @@ func (a *HabitApp) systemTimerTick() {
 	s.mu.Lock()
 	pd, pr, pe := s.permDone, s.permResult, s.permErr
 	ph, pn, pne, pa, pae := s.probeHave, s.probeNotif, s.probeNotifErr, s.probeExact, s.probeExactErr
+	stuck := s.probeTimedOut
 	od, onote := s.opDone, s.opNote
-	sp, sok, serr, scount, sd := s.syncPending, s.syncOK, s.syncErr, s.syncCount, s.syncDirty
+	sp, sok, serr, scount, sched, srequests, scomplete, sd := s.syncPending, s.syncOK, s.syncErr, s.syncCount, s.syncScheduled, s.syncRequests, s.syncComplete, s.syncDirty
+	syncWasTimedOut := s.syncTimedOut
+	if sp && !s.syncTimedOut && s.syncWait > 0 && !s.syncStartedAt.IsZero() && time.Since(s.syncStartedAt) >= s.syncWait {
+		s.syncTimedOut = true
+	}
+	syncNowTimedOut := s.syncTimedOut
 	if ph {
 		s.probeHave = false
 	}
 	s.mu.Unlock()
+
+	if s.probeStuck != nil && s.probeStuck.Peek() != stuck {
+		s.probeStuck.Set(stuck)
+		changed = true
+	}
+	if sp && syncNowTimedOut && !syncWasTimedOut {
+		// 只提示仍在等待，不释放 syncPending；原生 completion 返回前不允许重试叠起新调用。
+		s.note.Set("同步仍在等待系统返回；完成前不会再次发起（可稍后重试同步）")
+		changed = true
+	}
 
 	preserveNote := false
 	if pd {
@@ -285,11 +331,15 @@ func (a *HabitApp) systemTimerTick() {
 		case serr != "":
 			syncKey, wantNote = "err:"+serr, "系统提醒同步失败："+serr+"（可点「重试同步」）"
 		case sok:
-			syncKey = fmt.Sprintf("ok:%d", scount)
 			if scount == 0 {
+				syncKey = "ok:0"
 				wantNote = "已同步：当前没有已开启的提醒"
-			} else {
+			} else if scomplete && sched >= scount {
+				syncKey = fmt.Sprintf("ok:%d", scount)
 				wantNote = fmt.Sprintf("已同步 %d 条系统提醒", scount)
+			} else {
+				syncKey = fmt.Sprintf("partial:%d/%d:%d:%t", sched, scount, srequests, scomplete)
+				wantNote = fmt.Sprintf("部分同步：已写入 %d 个通知请求，至少覆盖 %d/%d 条系统提醒，但未完整排入（可点「重试同步」或减少提醒）", srequests, sched, scount)
 			}
 		}
 	}
@@ -324,8 +374,9 @@ func (a *HabitApp) systemTimerTick() {
 	}
 }
 
-// systemStartProbe 在 goroutine 里查询通知权限与精确闹钟权限；结果由下一轮
-// systemTimerTick 消费并更新信号。每轮最多一个探测在途。
+// systemStartProbe 在单个 worker goroutine 里查询通知权限与精确闹钟权限；
+// 结果由下一轮 systemTimerTick 消费并更新信号。超时只发布错误状态，不释放
+// probePending：原生调用真正返回前不再启动第二个调用，避免超时叠加泄漏。
 func (a *HabitApp) systemStartProbe() {
 	s := a.sys
 	if s == nil || !s.supported {
@@ -346,96 +397,84 @@ func (a *HabitApp) systemStartProbe() {
 	}
 	backoff := s.probeBackoff
 	s.probePending = true
+	s.probeTimedOut = false
+	s.probeWorker++
+	worker := s.probeWorker
 	epoch := s.probeEpoch
 	pc, ea, needExact := s.permCheck, s.exactAllowedFn, s.exactNeeded
 	s.mu.Unlock()
 	go func() {
+		done := make(chan struct{})
+		timer := time.AfterFunc(timeout, func() {
+			select {
+			case <-done:
+				return
+			default:
+			}
+			log.Printf("system reminder probe timed out after %s", timeout)
+			s.mu.Lock()
+			// epoch 只用于丢弃授权/打开设置前启动的旧结果；timeout/stuck 是
+			// 这个 worker 仍在运行的事实，不能因 epoch 递增而消失。worker 身份
+			// 防止旧 timer 在下一轮 worker 启动后误标记。
+			if s.probePending && s.probeWorker == worker {
+				s.probeTimedOut = true
+				s.probeNotif = permissionflow.Unknown
+				s.probeNotifErr = "权限检查超时"
+				s.probeExact = false
+				s.probeExactErr = "精确闹钟权限检查超时"
+				s.probeHave = true
+				if backoff > 0 {
+					s.probeNext = time.Now().Add(backoff)
+				}
+			}
+			s.mu.Unlock()
+		})
 		st := permissionflow.Unknown
 		ne, ae := "", ""
 		allowed := true
-		timedOut := false
-		defer func() {
-			if r := recover(); r != nil {
-				msg := fmt.Sprintf("权限检查异常: %v", r)
-				if ne == "" {
-					ne = msg
-				}
-				if ae == "" {
-					ae = msg
-				}
-				log.Printf("system reminder probe panic: %v", r)
-			}
-			s.mu.Lock()
-			if epoch == s.probeEpoch {
-				s.probeNotif, s.probeNotifErr = st, ne
-				s.probeExact, s.probeExactErr = allowed, ae
-				s.probeHave = true
-				if timedOut && backoff > 0 {
-					s.probeNext = time.Now().Add(backoff)
-				} else {
-					s.probeNext = time.Time{}
-				}
-			}
-			s.probePending = false
-			s.mu.Unlock()
-		}()
-		if pc != nil {
-			// permissionflow.Check 没有 context；放进内层 goroutine + 超时选择，
-			// 即使原生桥接永久阻塞也不会把 probePending / 权限卡卡死。
-			type result struct {
-				st  permissionflow.Status
-				err error
-			}
-			ch := make(chan result, 1)
-			go func() {
-				defer func() {
-					if r := recover(); r != nil {
-						ch <- result{permissionflow.Unknown, fmt.Errorf("权限检查异常: %v", r)}
+		func() {
+			defer func() {
+				if r := recover(); r != nil {
+					msg := fmt.Sprintf("权限检查异常: %v", r)
+					if ne == "" {
+						ne = msg
 					}
-				}()
+					if ae == "" {
+						ae = msg
+					}
+					log.Printf("system reminder probe panic: %v", r)
+				}
+			}()
+			if pc != nil {
+				// permissionflow.Check 没有 context；直接同步调用，超时由上面的
+				// timer 只发布状态，不丢弃这个唯一在途的 worker。
 				rst, rerr := pc(permissionflow.Notifications)
-				ch <- result{rst, rerr}
-			}()
-			select {
-			case r := <-ch:
-				st = r.st
-				if r.err != nil {
-					ne = r.err.Error()
+				st = rst
+				if rerr != nil {
+					ne = rerr.Error()
 				}
-			case <-time.After(timeout):
-				timedOut = true
-				ne = "权限检查超时"
 			}
-		}
-		if needExact && ea != nil {
-			type result struct {
-				ok  bool
-				err error
-			}
-			ch := make(chan result, 1)
-			go func() {
-				defer func() {
-					if r := recover(); r != nil {
-						ch <- result{false, fmt.Errorf("精确闹钟权限检查异常: %v", r)}
-					}
-				}()
+			if needExact && ea != nil {
 				ctx, cancel := context.WithTimeout(context.Background(), timeout)
-				defer cancel()
 				ok, err := ea(ctx)
-				ch <- result{ok, err}
-			}()
-			select {
-			case r := <-ch:
-				allowed = r.ok
-				if r.err != nil {
-					ae = r.err.Error()
+				cancel()
+				allowed = ok
+				if err != nil {
+					ae = err.Error()
 				}
-			case <-time.After(timeout):
-				timedOut = true
-				allowed = false
-				ae = "精确闹钟权限检查超时"
 			}
+		}()
+		timer.Stop()
+		close(done)
+		s.mu.Lock()
+		if epoch == s.probeEpoch {
+			s.probeNotif, s.probeNotifErr = st, ne
+			s.probeExact, s.probeExactErr = allowed, ae
+			s.probeHave = true
 		}
+		s.probePending = false
+		s.probeTimedOut = false
+		s.mu.Unlock()
 		if ne != "" || ae != "" {
 			log.Printf("system reminder probe failed: notif=%q exact=%q", ne, ae)
 		}
@@ -443,17 +482,20 @@ func (a *HabitApp) systemStartProbe() {
 }
 
 // requestNotifPermission 请求系统通知权限（系统弹窗）。原生请求会阻塞，放
-// goroutine；结果由 systemTimerTick 读取；期间 busy 防止重复点击。
+// goroutine；结果由 systemTimerTick 读取。busy 负责 UI 的等待态，
+// permCallRunning 则覆盖超时后的真实原生调用，防止再次点击叠起第二个请求。
 func (a *HabitApp) requestNotifPermission() {
 	s := a.sys
 	if s == nil || !s.supported || s.permRequest == nil || s.busy.Peek() {
 		return
 	}
-	s.busy.Set(true)
-	s.notifPrev = s.notifPerm.Peek()
-	s.notifPerm.Set("pending")
-	s.note.Set("已向系统请求通知权限，请在系统弹窗中允许")
 	s.mu.Lock()
+	if s.permCallRunning {
+		s.mu.Unlock()
+		s.note.Set("上一次通知授权请求仍在等待系统返回，请稍后再试")
+		return
+	}
+	s.permCallRunning = true
 	s.permDone = false
 	s.permErr = ""
 	s.probeEpoch++
@@ -462,6 +504,10 @@ func (a *HabitApp) requestNotifPermission() {
 		timeout = 3 * time.Minute
 	}
 	s.mu.Unlock()
+	s.busy.Set(true)
+	s.notifPrev = s.notifPerm.Peek()
+	s.notifPerm.Set("pending")
+	s.note.Set("已向系统请求通知权限，请在系统弹窗中允许")
 	req := s.permRequest
 	go func() {
 		var st permissionflow.Status
@@ -472,20 +518,30 @@ func (a *HabitApp) requestNotifPermission() {
 		}
 		ch := make(chan result, 1)
 		go func() {
-			defer func() {
-				if r := recover(); r != nil {
-					ch <- result{permissionflow.Unknown, fmt.Errorf("授权请求异常: %v", r)}
-				}
+			rst := permissionflow.Unknown
+			var rerr error
+			func() {
+				defer func() {
+					if r := recover(); r != nil {
+						rst = permissionflow.Unknown
+						rerr = fmt.Errorf("授权请求异常: %v", r)
+					}
+				}()
+				ctx, cancel := context.WithTimeout(context.Background(), timeout)
+				defer cancel()
+				rst, rerr = req(ctx, permissionflow.Notifications)
 			}()
-			ctx, cancel := context.WithTimeout(context.Background(), timeout)
-			defer cancel()
-			rst, rerr := req(ctx, permissionflow.Notifications)
+			s.mu.Lock()
+			s.permCallRunning = false
+			s.mu.Unlock()
 			ch <- result{rst, rerr}
 		}()
+		timer := time.NewTimer(timeout)
+		defer timer.Stop()
 		select {
 		case r := <-ch:
 			st, err = r.st, r.err
-		case <-time.After(timeout):
+		case <-timer.C:
 			st, err = permissionflow.Unknown, fmt.Errorf("授权请求超时")
 		}
 		s.mu.Lock()
@@ -500,8 +556,8 @@ func (a *HabitApp) requestNotifPermission() {
 	}()
 }
 
-// openSystemSettings 在 goroutine 里打开系统设置页；带超时与 panic 兜底，
-// 避免 opRunning 永久为 true 导致两个「去设置」按钮都失效。
+// openSystemSettings 在 goroutine 里打开系统设置页；超时先发布失败状态，
+// 但 opRunning 保持到原生调用真正返回，保证同一时刻只有一个设置调用在途。
 func (a *HabitApp) openSystemSettings(fn func(context.Context) error, openingNote, okNote, failPrefix string) {
 	s := a.sys
 	if s == nil || !s.supported || fn == nil {
@@ -510,6 +566,7 @@ func (a *HabitApp) openSystemSettings(fn func(context.Context) error, openingNot
 	s.mu.Lock()
 	if s.opRunning {
 		s.mu.Unlock()
+		s.note.Set("上一次系统设置调用仍在等待系统返回，请稍后再试")
 		return
 	}
 	s.opRunning = true
@@ -524,19 +581,28 @@ func (a *HabitApp) openSystemSettings(fn func(context.Context) error, openingNot
 	go func() {
 		errCh := make(chan error, 1)
 		go func() {
-			defer func() {
-				if r := recover(); r != nil {
-					errCh <- fmt.Errorf("打开设置异常: %v", r)
-				}
+			var callErr error
+			func() {
+				defer func() {
+					if r := recover(); r != nil {
+						callErr = fmt.Errorf("打开设置异常: %v", r)
+					}
+				}()
+				ctx, cancel := context.WithTimeout(context.Background(), timeout)
+				defer cancel()
+				callErr = fn(ctx)
 			}()
-			ctx, cancel := context.WithTimeout(context.Background(), timeout)
-			defer cancel()
-			errCh <- fn(ctx)
+			s.mu.Lock()
+			s.opRunning = false
+			s.mu.Unlock()
+			errCh <- callErr
 		}()
+		timer := time.NewTimer(timeout)
+		defer timer.Stop()
 		var err error
 		select {
 		case err = <-errCh:
-		case <-time.After(timeout):
+		case <-timer.C:
 			err = fmt.Errorf("打开设置超时")
 		}
 		note := okNote
@@ -544,7 +610,6 @@ func (a *HabitApp) openSystemSettings(fn func(context.Context) error, openingNot
 			note = failPrefix + err.Error()
 		}
 		s.mu.Lock()
-		s.opRunning = false
 		s.opDone = true
 		s.opNote = note
 		s.mu.Unlock()
@@ -589,12 +654,19 @@ func (a *HabitApp) retrySystemSync() {
 
 // recheckSystemPermissions 手动立即探测一次权限（清除探测退避）。
 func (a *HabitApp) recheckSystemPermissions() {
-	if s := a.sys; s != nil {
-		s.mu.Lock()
-		s.forceProbe = true
-		s.probeNext = time.Time{}
-		s.mu.Unlock()
+	s := a.sys
+	if s == nil || !s.supported {
+		return
 	}
+	s.mu.Lock()
+	if s.probePending {
+		s.mu.Unlock()
+		s.note.Set("权限检查仍在等待系统权限查询返回，暂时无法重新检查")
+		return
+	}
+	s.forceProbe = true
+	s.probeNext = time.Time{}
+	s.mu.Unlock()
 	a.systemTimerTick()
 }
 
@@ -674,9 +746,12 @@ func (a *HabitApp) systemPermissionCard(tok *antmobile.MobileToken) ui.Element {
 			}
 			failed := strings.HasPrefix(note, "系统提醒同步失败") || strings.HasPrefix(note, "请求授权失败") ||
 				strings.HasPrefix(note, "打开通知设置失败") || strings.HasPrefix(note, "打开精确闹钟设置失败")
+			partial := strings.HasPrefix(note, "部分同步")
 			color := tok.TextSecondary
 			if failed {
 				color = tok.Danger
+			} else if partial {
+				color = tok.Warning
 			}
 			statusRow := ui.Row().Style(s.Width(s.Fill), s.Align(s.Center), s.Gap(6), s.Padding(2, 2))
 			statusRow.Children(func() {
@@ -685,10 +760,20 @@ func (a *HabitApp) systemPermissionCard(tok *antmobile.MobileToken) ui.Element {
 			})
 		})
 
-		actions := ui.Row().Style(s.Width(s.Fill), s.Align(s.Center), s.Gap(4))
-		actions.Children(func() {
-			antmobile.Button("重新检查", antmobile.ButtonFill(antmobile.FillNone), antmobile.ButtonColor(antmobile.ColorPrimary), antmobile.ButtonSize(antmobile.SizeSmall), antmobile.ButtonAriaLabel("重新检查系统提醒权限"), antmobile.ButtonOnClick(func() { a.recheckSystemPermissions() }))
-			antmobile.Button("重试同步", antmobile.ButtonFill(antmobile.FillNone), antmobile.ButtonSize(antmobile.SizeSmall), antmobile.ButtonAriaLabel("重新同步系统提醒"), antmobile.ButtonOnClick(func() { a.retrySystemSync() }))
+		ui.Dynamic(func() {
+			blocked := sys.probeStuck.Get()
+			if blocked {
+				row := ui.Row().Style(s.Width(s.Fill), s.Align(s.Center), s.Gap(6), s.Padding(2, 2))
+				row.Children(func() {
+					antmobile.Icon(antmobile.IconExclamationCircleFill, antmobile.IconColor(tok.Danger), antmobile.IconSizeDIP(13))
+					ui.Text("权限检查超时：上一次系统权限查询仍未返回，暂时无法重新检查。").Style(s.FontSize(11), s.TextColor(tok.Danger), s.LineHeight(1.4))
+				})
+			}
+			actions := ui.Row().Style(s.Width(s.Fill), s.Align(s.Center), s.Gap(4))
+			actions.Children(func() {
+				antmobile.Button("重新检查", antmobile.ButtonFill(antmobile.FillNone), antmobile.ButtonColor(antmobile.ColorPrimary), antmobile.ButtonSize(antmobile.SizeSmall), antmobile.ButtonAriaLabel("重新检查系统提醒权限"), antmobile.ButtonDisabled(blocked), antmobile.ButtonOnClick(func() { a.recheckSystemPermissions() }))
+				antmobile.Button("重试同步", antmobile.ButtonFill(antmobile.FillNone), antmobile.ButtonSize(antmobile.SizeSmall), antmobile.ButtonAriaLabel("重新同步系统提醒"), antmobile.ButtonOnClick(func() { a.retrySystemSync() }))
+			})
 		})
 	})
 }

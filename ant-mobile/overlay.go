@@ -124,6 +124,14 @@ func ImageViewer(open *ui.Signal[bool], page *ui.Signal[int], count int, build f
 	if tok == nil {
 		tok = fallbackToken
 	}
+	// 受控查看层的两个内置关闭手势都自己清 open（与 Popup/Dialog 一致），
+	// 不能只回调 onClose：否则按 godoc 示例没传 OnClose 时永远关不掉。
+	closeViewer := func() {
+		open.Set(false)
+		if cfg.onClose != nil {
+			cfg.onClose()
+		}
+	}
 	root := ui.Box()
 	root.Children(func() {
 		ui.Show(open, func() {
@@ -173,9 +181,7 @@ func ImageViewer(open *ui.Signal[bool], page *ui.Signal[int], count int, build f
 									}
 									tapCancel = c.After(250*time.Millisecond, func() {
 										tapCancel = nil
-										if cfg.onClose != nil {
-											cfg.onClose()
-										}
+										closeViewer()
 									})
 								}
 							case ui.PointerCancel:
@@ -212,9 +218,7 @@ func ImageViewer(open *ui.Signal[bool], page *ui.Signal[int], count int, build f
 					)
 				})
 				pageBtn.OnClick(func() {
-					if cfg.onClose != nil {
-						cfg.onClose()
-					}
+					closeViewer()
 				})
 			})
 		})
@@ -426,7 +430,7 @@ func IndexBar(selected *ui.Signal[int], items []string, opts ...IndexBarOption) 
 			bubble.Children(func() {
 				ui.Text(items[idx]).Style(
 					s.TextColor(tok.TextLightSolid),
-					s.FontSize(25),
+					s.FontSize(dip25),
 					s.LineHeight(1),
 					s.SingleLine(true),
 				)

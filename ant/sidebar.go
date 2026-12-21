@@ -53,6 +53,11 @@ func sidebarSelPop() {
 //	        ant.SidebarItem("sent", "已发送")
 //	    })
 //	})
+//
+// 选中信号与分区缩进深度会跨 ant.Sub 以及 ui.Show / ui.Dynamic 延迟构建的
+// 子树继承。直接用 ui.Themed 换主题（不经 ant.Sub）会切断这份主题作用域：
+// 同步子项仍由内部栈兜底，但之后延迟重建的条目会读不到侧栏上下文。需要
+// 局部主题时请用 ant.Sub。
 func Sidebar(selected *ui.Signal[string], fn func(), opts ...SidebarOption) ui.Element {
 	c := ui.Current()
 	cfg := &sidebarConfig{width: 48}
@@ -66,20 +71,34 @@ func Sidebar(selected *ui.Signal[string], fn func(), opts ...SidebarOption) ui.E
 	defer sidebarSelPop()
 	sidebarDepthPush(0)
 	defer sidebarDepthPop()
-	col := ui.Column().Style(
+	// 侧栏选中信号与嵌套深度随局部主题作用域传下去：ui.Show / ui.Dynamic
+	// 延迟构建的 SidebarItem / SidebarSection 仍能找回所在侧栏。
+	scope := childScopeTheme(t, func(sc *buildScope) {
+		sc.side = &sidebarScope{selected: selected}
+	})
+	col := scopeThemed(scope).Style(
 		s.Height(s.Fill),
 		s.NoShrink(true),
 		s.Width(t.Space(cfg.width)),
 		s.Padding(t.Space(1), 0, t.Space(1), 0),
 		s.BorderWidth(0, 1, 0, 0),
 		s.BorderColor(internal.SplitColor(t)),
+		s.Background(s.Transparent),
 	)
 	col.Children(fn)
 	return col
 }
 
+// sidebarScope 是通过局部主题作用域继承的侧栏上下文：当前侧栏的选中信号与
+// 条目所在的分区嵌套深度。
+type sidebarScope struct {
+	selected *ui.Signal[string]
+	depth    int
+}
+
 // sidebarDepth 栈：SidebarSection 构建期间记录嵌套深度，条目据此缩进
-// （antd 分组内条目 padding-inline 为 2em = 28px）。
+// （antd 分组内条目 padding-inline 为 2em = 28px）。它是同步构建期间的
+// 后备路径；ui.Show / ui.Dynamic 延迟重建走 buildScope 的 side。
 var sidebarDepth struct {
 	mu     sync.Mutex
 	levels []int
@@ -151,11 +170,17 @@ func SidebarItem(id, label string, opts ...SidebarItemOption) ui.Element {
 func sidebarItem(id, label string, svg *ui.SVG) ui.Element {
 	c := ui.Current()
 	t := ui.Untrack(c.Theme)
+	sel := sidebarSelPtr()
+	depth := sidebarDepthCurrent()
+	if sc := buildScopeOf(t); sc != nil && sc.side != nil {
+		// 优先读随主题继承的侧栏上下文（延迟重建的条目也成立）。
+		sel = sc.side.selected
+		depth = sc.side.depth
+	}
 	padX := t.Space(4)
-	if sidebarDepthCurrent() > 0 {
+	if depth > 0 {
 		padX = internal.Rem(t, 2)
 	}
-	sel := sidebarSelPtr()
 	chosen := func() bool {
 		return sel != nil && sel.Get() == id
 	}
@@ -245,7 +270,14 @@ func SidebarSection(title string, fn func(), opts ...SidebarSectionOption) ui.El
 		}
 	}
 	t := ui.Untrack(c.Theme)
-	col := ui.Column().Style(s.Width(s.Fill))
+	baseDepth, baseSel := sidebarDepthCurrent(), sidebarSelPtr()
+	scope := childScopeTheme(t, func(sc *buildScope) {
+		if sc.side != nil {
+			baseDepth, baseSel = sc.side.depth, sc.side.selected
+		}
+		sc.side = &sidebarScope{selected: baseSel, depth: baseDepth + 1}
+	})
+	col := scopeThemed(scope).Style(s.Width(s.Fill), s.Background(s.Transparent))
 	col.Children(func() {
 		open := cfg.open
 		if open == nil && cfg.collapsible {
@@ -257,7 +289,7 @@ func SidebarSection(title string, fn func(), opts ...SidebarSectionOption) ui.El
 			head.Children(func() {
 				ui.Text(title).Style(s.TextColor(internal.TextTertiary(t)), s.FontSize(t.FontSize), s.LineHeight(bodyLineHeight), s.SingleLine(true))
 			})
-			sidebarDepthPush(sidebarDepthCurrent() + 1)
+			sidebarDepthPush(baseDepth + 1)
 			defer sidebarDepthPop()
 			fn()
 			return
@@ -286,7 +318,8 @@ func SidebarSection(title string, fn func(), opts ...SidebarSectionOption) ui.El
 		})
 		// 子项在构建期一次性建好（嵌套分区的缩进依赖构建期深度栈），收起时用
 		// Hidden 隐藏：不占空间、不绘制、不接收输入，同时保留子项状态。
-		sidebarDepthPush(sidebarDepthCurrent() + 1)
+		// 延迟重建的子树另由本 Section 派生的局部主题作用域携带深度。
+		sidebarDepthPush(baseDepth + 1)
 		defer sidebarDepthPop()
 		body := ui.Column().Style(s.Width(s.Fill)).Hidden(func() bool { return !open.Get() })
 		body.Children(func() {

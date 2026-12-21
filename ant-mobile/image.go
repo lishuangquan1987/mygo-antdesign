@@ -130,11 +130,13 @@ func Image(src string, opts ...ImageOption) ui.Element {
 	if len(attrs) > 0 {
 		el.Style(attrs...)
 	}
-	if cfg.onClick != nil {
-		el.OnClick(cfg.onClick)
-	}
 	if cfg.label != "" {
 		el.Label(cfg.label)
+	}
+	if cfg.onClick != nil {
+		// Image 没有可见文字内容：只有 ImageAriaLabel 提供名字时才提升为
+		// 可聚焦 RoleButton；无名字时仅保留指针点击。
+		el = makeClickable(el, cfg.label, cfg.onClick)
 	}
 	return el
 }

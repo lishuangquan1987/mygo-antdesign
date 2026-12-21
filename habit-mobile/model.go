@@ -17,7 +17,7 @@ import (
 // 小步打卡的数据模型：主题（内置）、打卡记录、提醒与本地持久化。
 // 所有时间都按创建时所在时区保存为 RFC3339；日期键取记录自身的年月日。
 
-const stateVersion = 1
+const stateVersion = 2
 
 // 提醒重复方式。
 const (
@@ -39,11 +39,13 @@ type Theme struct {
 
 // Checkin 是一条打卡记录。
 type Checkin struct {
-	ID      string    `json:"id"`
-	ThemeID string    `json:"themeId"`
-	At      time.Time `json:"at"`
-	Value   float64   `json:"value"`
-	Note    string    `json:"note,omitempty"`
+	ID      string `json:"id"`
+	ThemeID string `json:"themeId"`
+	// Date 是打卡发生时的日历日（YYYY-MM-DD），跨时区后仍用它归属日期。
+	Date  string    `json:"date,omitempty"`
+	At    time.Time `json:"at"`
+	Value float64   `json:"value"`
+	Note  string    `json:"note,omitempty"`
 }
 
 // Reminder 是某个主题的一条提醒规则。
@@ -281,6 +283,7 @@ func DemoState(now time.Time) AppData {
 		d.Checkins = append(d.Checkins, Checkin{
 			ID:      fmt.Sprintf("seed-c-%d", seq),
 			ThemeID: themeID,
+			Date:    dayKey(at),
 			At:      at,
 			Value:   value,
 			Note:    note,
@@ -454,32 +457,43 @@ var (
 	errNoTheme  = errors.New("主题不存在")
 	errBadValue = errors.New("数值需大于 0 且不超过 9999")
 	errBadTime  = errors.New("记录时间无效")
+	errBadDate  = errors.New("记录日期无效")
 )
 
-// validateCheckin 校验记录的主题（内置或自定义）、数值与时间，并返回去掉首尾空白后的备注。
-func (d *AppData) validateCheckin(ci Checkin) (string, error) {
+// validateCheckin 校验记录的主题（内置或自定义）、数值、时间与日历日，
+// 并返回规范化（补齐日期、去除备注首尾空白）后的副本。
+func (d *AppData) validateCheckin(ci Checkin) (Checkin, error) {
 	if _, ok := d.Theme(ci.ThemeID); !ok {
-		return "", errNoTheme
+		return Checkin{}, errNoTheme
 	}
 	if math.IsNaN(ci.Value) || math.IsInf(ci.Value, 0) || ci.Value < 0 || ci.Value > 9999 {
-		return "", errBadValue
+		return Checkin{}, errBadValue
 	}
 	if ci.Value <= 0 {
-		return "", errBadValue
+		return Checkin{}, errBadValue
 	}
 	if ci.At.IsZero() {
-		return "", errBadTime
+		return Checkin{}, errBadTime
 	}
-	return strings.TrimSpace(ci.Note), nil
+	if ci.Date == "" {
+		ci.Date = dayKey(ci.At)
+	}
+	if _, err := time.Parse("2006-01-02", ci.Date); err != nil || ci.Date != dayKey(ci.At) {
+		return Checkin{}, errBadDate
+	}
+	ci.Note = strings.TrimSpace(ci.Note)
+	return ci, nil
 }
 
 // AddCheckin 校验并追加一条记录。
 func (d *AppData) AddCheckin(ci Checkin) error {
-	note, err := d.validateCheckin(ci)
+	ci, err := d.validateCheckin(ci)
 	if err != nil {
 		return err
 	}
-	ci.Note = note
+	if strings.TrimSpace(ci.ID) == "" {
+		return errors.New("打卡缺少 ID")
+	}
 	d.Checkins = append(d.Checkins, ci)
 	return nil
 }
@@ -487,7 +501,7 @@ func (d *AppData) AddCheckin(ci Checkin) error {
 // UpdateCheckin 按 ID 原地更新一条记录（主题、时间、数值、备注；保留原位置与 ID）。
 // 找不到对应 ID 时返回 updated=false；校验失败时返回 error。
 func (d *AppData) UpdateCheckin(ci Checkin) (updated bool, err error) {
-	note, err := d.validateCheckin(ci)
+	ci, err = d.validateCheckin(ci)
 	if err != nil {
 		return false, err
 	}
@@ -496,12 +510,51 @@ func (d *AppData) UpdateCheckin(ci Checkin) (updated bool, err error) {
 	}
 	for i := range d.Checkins {
 		if d.Checkins[i].ID == ci.ID {
-			ci.Note = note
 			d.Checkins[i] = ci
 			return true, nil
 		}
 	}
 	return false, nil
+}
+
+// checkinDayKey 取记录的日历日；Date 缺省时从创建时区的 At 推导，兼容 v1 数据。
+func checkinDayKey(c Checkin) string {
+	if c.Date != "" {
+		return c.Date
+	}
+	if c.At.IsZero() {
+		return ""
+	}
+	return dayKey(c.At)
+}
+
+func checkinMonthKey(c Checkin) string {
+	k := checkinDayKey(c)
+	if len(k) < 7 {
+		return ""
+	}
+	return k[:7]
+}
+
+// repairLoadedCheckin 处理旧文件里 Date 与 At 的偏移不一致：Date 是用户认可的
+// 日历日，优先信任它，并把 At 的日期字段修到同一天（保留原时区钟点）。
+func repairLoadedCheckin(c Checkin) (Checkin, error) {
+	if c.At.IsZero() {
+		return c, errBadTime
+	}
+	if c.Date == "" {
+		c.Date = dayKey(c.At)
+		return c, nil
+	}
+	parsed, err := time.Parse("2006-01-02", c.Date)
+	if err != nil {
+		return c, errBadDate
+	}
+	if c.Date != dayKey(c.At) {
+		c.At = time.Date(parsed.Year(), parsed.Month(), parsed.Day(),
+			c.At.Hour(), c.At.Minute(), c.At.Second(), c.At.Nanosecond(), c.At.Location())
+	}
+	return c, nil
 }
 
 // DeleteCheckin 删除一条记录；不存在时返回 false。
@@ -518,8 +571,9 @@ func (d *AppData) DeleteCheckin(id string) bool {
 // CheckinsOn 返回某一天的记录（按时间从新到旧）。
 func (d *AppData) CheckinsOn(day time.Time) []Checkin {
 	var out []Checkin
+	want := dayKey(day)
 	for _, c := range d.Checkins {
-		if sameDay(c.At.In(day.Location()), day) {
+		if checkinDayKey(c) == want {
 			out = append(out, c)
 		}
 	}
@@ -530,8 +584,9 @@ func (d *AppData) CheckinsOn(day time.Time) []Checkin {
 // TodaySum 某主题在 day 当天的合计值。
 func (d *AppData) TodaySum(themeID string, day time.Time) float64 {
 	var sum float64
+	want := dayKey(day)
 	for _, c := range d.Checkins {
-		if c.ThemeID == themeID && sameDay(c.At.In(day.Location()), day) {
+		if c.ThemeID == themeID && checkinDayKey(c) == want {
 			sum += c.Value
 		}
 	}
@@ -541,8 +596,9 @@ func (d *AppData) TodaySum(themeID string, day time.Time) float64 {
 // todayCount 某主题在 day 当天的打卡次数。
 func (d *AppData) todayCount(themeID string, day time.Time) int {
 	n := 0
+	want := dayKey(day)
 	for _, c := range d.Checkins {
-		if c.ThemeID == themeID && sameDay(c.At.In(day.Location()), day) {
+		if c.ThemeID == themeID && checkinDayKey(c) == want {
 			n++
 		}
 	}
@@ -1010,7 +1066,6 @@ type TrendSeries struct {
 func BuildSeries(d *AppData, themeID string, now time.Time, mode TrendMode) TrendSeries {
 	theme, _ := d.Theme(themeID)
 	s := TrendSeries{Mode: mode, Theme: theme}
-	loc := now.Location()
 	today := dayStart(now)
 	index := map[string]int{}
 	switch mode {
@@ -1041,12 +1096,11 @@ func BuildSeries(d *AppData, themeID string, now time.Time, mode TrendMode) Tren
 		if c.ThemeID != themeID {
 			continue
 		}
-		at := c.At.In(loc)
 		var key string
 		if mode == TrendYear {
-			key = monthKey(at)
+			key = checkinMonthKey(c)
 		} else {
-			key = dayKey(at)
+			key = checkinDayKey(c)
 		}
 		i, ok := index[key]
 		if !ok {
@@ -1084,44 +1138,94 @@ func LoadState(path string) (data AppData, found bool, err error) {
 	if err := json.Unmarshal(raw, &data); err != nil {
 		return AppData{}, true, fmt.Errorf("解析状态文件: %w", err)
 	}
-	if data.Version == 0 {
+	if data.Version < stateVersion {
 		data.Version = stateVersion
 	}
 	if data.LastFired == nil {
 		data.LastFired = map[string]string{}
 	}
-	// 先过滤自定义主题（引用它们的记录 / 提醒随后也会被清理）。
+	// 语义坏数据不能在加载时悄悄丢掉：只要发现无法安全保留 / 自动修复的数据，
+	// 就让 LoadState 返回 error，由 NewHabitApp 先备份原文件再回退演示状态。
+	semanticProblems := 0
 	validCustom := make([]Theme, 0, len(data.CustomThemes))
 	for _, th := range data.CustomThemes {
 		th.Name = strings.TrimSpace(th.Name)
 		th.Desc = strings.TrimSpace(th.Desc)
 		th.Unit = strings.TrimSpace(th.Unit)
 		if len(validCustom) >= maxCustomThemes {
-			break
+			semanticProblems++
+			continue
 		}
 		existing := append(BuiltinThemes(), validCustom...)
 		if validateCustomTheme(th, existing) != nil {
+			semanticProblems++
 			continue
 		}
 		validCustom = append(validCustom, th)
 	}
 	data.CustomThemes = validCustom
-	// 清理引用了不存在主题 / 规则无效的数据，避免坏文件让界面崩溃。
-	checkins := data.Checkins[:0]
+	// v1 没有 date 时从 At 补齐；Date 与 At 不一致时信任 Date 并修复 At。
+	checkins := make([]Checkin, 0, len(data.Checkins))
+	seenCheckinIDs := make(map[string]bool, len(data.Checkins))
 	for _, c := range data.Checkins {
-		if _, ok := data.Theme(c.ThemeID); ok && c.Value > 0 && !c.At.IsZero() {
-			checkins = append(checkins, c)
+		if strings.TrimSpace(c.ID) == "" || seenCheckinIDs[c.ID] {
+			semanticProblems++
+			continue
 		}
+		repaired, err := repairLoadedCheckin(c)
+		if err != nil {
+			semanticProblems++
+			continue
+		}
+		normalized, err := data.validateCheckin(repaired)
+		if err != nil {
+			semanticProblems++
+			continue
+		}
+		seenCheckinIDs[c.ID] = true
+		checkins = append(checkins, normalized)
 	}
 	data.Checkins = checkins
-	reminders := data.Reminders[:0]
+	reminders := make([]Reminder, 0, len(data.Reminders))
+	seenReminderIDs := make(map[string]bool, len(data.Reminders))
 	for _, r := range data.Reminders {
-		if data.validateReminder(r) == nil {
-			reminders = append(reminders, r)
+		if strings.TrimSpace(r.ID) == "" || seenReminderIDs[r.ID] {
+			semanticProblems++
+			continue
 		}
+		if data.validateReminder(r) != nil {
+			semanticProblems++
+			continue
+		}
+		if r.Kind != ReminderWeekly {
+			r.Weekday = 0
+		}
+		if r.Kind != ReminderMonthly {
+			r.Day = 0
+		}
+		seenReminderIDs[r.ID] = true
+		reminders = append(reminders, r)
 	}
 	data.Reminders = reminders
+	if semanticProblems > 0 {
+		return AppData{}, true, fmt.Errorf("状态文件包含 %d 项无法安全保留或自动修复的数据", semanticProblems)
+	}
 	return data, true, nil
+}
+
+// cloneAppData 做写入前快照，供 SaveState 失败时回滚内存状态。
+func cloneAppData(d AppData) AppData {
+	out := d
+	out.CustomThemes = append([]Theme(nil), d.CustomThemes...)
+	out.Checkins = append([]Checkin(nil), d.Checkins...)
+	out.Reminders = append([]Reminder(nil), d.Reminders...)
+	if d.LastFired != nil {
+		out.LastFired = make(map[string]string, len(d.LastFired))
+		for k, v := range d.LastFired {
+			out.LastFired[k] = v
+		}
+	}
+	return out
 }
 
 // SaveState 原子写入状态文件（同目录临时文件 + rename）。

@@ -29,8 +29,13 @@ class HabitReminderPlugin : MyGoPlugin {
         when (method) {
             "sync" -> {
                 try {
-                    val count = HabitReminders.sync(ctx, args.optJSONArray("rules") ?: JSONArray())
-                    reply.success(JSONObject().put("scheduled", count))
+                    val rules = args.optJSONArray("rules") ?: JSONArray()
+                    val count = HabitReminders.sync(ctx, rules)
+                    reply.success(JSONObject()
+                        .put("scheduled", count)
+                        .put("requests", count)
+                        .put("rulesScheduled", count)
+                        .put("complete", count == rules.length()))
                 } catch (e: Exception) {
                     reply.failure(PluginFailure("SyncFailed", e.message ?: "sync failed"))
                 }

@@ -144,6 +144,9 @@ func TabBar(selected *ui.Signal[int], items []TabBarItem, opts ...TabBarOption) 
 					)
 				})
 				el.OnClick(func() {
+					if selected.Peek() == i {
+						return
+					}
 					selected.Set(i)
 					if cfg.onChange != nil {
 						cfg.onChange(i)

@@ -214,7 +214,7 @@ func Badge(count int, fn func(), opts ...BadgeOption) ui.Element {
 	var bw, bh float32
 	if count > 0 {
 		text = strconv.Itoa(count)
-		if count > cfg.overflow && cfg.overflow > 0 {
+		if cfg.overflow >= 0 && count > cfg.overflow {
 			text = strconv.Itoa(cfg.overflow) + "+"
 		}
 		if cfg.color != nil {

@@ -14,12 +14,15 @@ import (
 type MaskOption func(*maskConfig)
 
 type maskConfig struct {
-	opacity float32 // 0 = 默认 0.55
-	onClick func()
+	opacity    float32 // 默认 0.55
+	opacitySet bool    // 显式 MaskOpacity(0) 也是合法值
+	onClick    func()
 }
 
-// MaskOpacity 覆盖遮罩不透明度（0–1）。
-func MaskOpacity(o float32) MaskOption { return func(c *maskConfig) { c.opacity = o } }
+// MaskOpacity 覆盖遮罩不透明度（0–1；0 为完全透明）。
+func MaskOpacity(o float32) MaskOption {
+	return func(c *maskConfig) { c.opacity, c.opacitySet = o, true }
+}
 
 // MaskOnClick 点击遮罩回调（Popup 的 closeOnMaskClick 语义）。
 func MaskOnClick(fn func()) MaskOption { return func(c *maskConfig) { c.onClick = fn } }
@@ -31,7 +34,7 @@ func MaskOnClick(fn func()) MaskOption { return func(c *maskConfig) { c.onClick 
 //	    // 弹层内容
 //	})
 func Mask(opts ...MaskOption) ui.Element {
-	cfg := maskConfig{}
+	cfg := maskConfig{opacity: 0.55}
 	for _, o := range opts {
 		if o != nil {
 			o(&cfg)
@@ -41,11 +44,12 @@ func Mask(opts ...MaskOption) ui.Element {
 		s.Position(s.Absolute), s.Left(0), s.Top(0), s.Right(0), s.Bottom(0),
 	)
 	el.Draw(func(p *ui.Painter, r ui.Rect) {
+		// mask.js：默认 color black，rgba(0,0,0,0.55)。opacity 的零值由上面
+		// 的显式默认兜底，MaskOpacity(0) 合法地画出全透明遮罩。
 		op := cfg.opacity
-		if op == 0 {
+		if !cfg.opacitySet && op == 0 {
 			op = 0.55
 		}
-		// mask.js：默认 color black，rgba(0,0,0,0.55)。
 		p.Fill(r, overlayBlack(op), 0)
 	})
 	if cfg.onClick != nil {

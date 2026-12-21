@@ -175,7 +175,7 @@ func (a *HabitApp) todayRecordCard(tok *antmobile.MobileToken, dark bool, record
 					line := ui.Row().Style(s.Align(s.Center), s.Gap(6))
 					line.Children(func() {
 						ui.Text(th.Name).Style(s.FontSize(14), s.FontWeight(600), s.TextColor(tok.Text), s.SingleLine(true))
-						ui.Text(ci.At.In(a.loc).Format("15:04")).Style(s.FontSize(11), s.TextColor(tok.Weak))
+						ui.Text(ci.At.Format("15:04")).Style(s.FontSize(11), s.TextColor(tok.Weak))
 					})
 					if ci.Note != "" {
 						ui.Text(ci.Note).Style(s.FontSize(12), s.TextColor(tok.TextSecondary), s.SingleLine(true))
@@ -183,7 +183,7 @@ func (a *HabitApp) todayRecordCard(tok *antmobile.MobileToken, dark bool, record
 				})
 				value := fmt.Sprintf("%s %s", formatValue(ci.Value), th.Unit)
 				ui.Text(value).Style(s.FontSize(14), s.FontWeight(700), s.TextColor(accent), s.SingleLine(true))
-				antmobile.Button("", antmobile.ButtonFill(antmobile.FillNone), antmobile.ButtonAriaLabel("编辑打卡："+th.Name+" "+ci.At.In(a.loc).Format("15:04")), antmobile.ButtonContent(func() {
+				antmobile.Button("", antmobile.ButtonFill(antmobile.FillNone), antmobile.ButtonAriaLabel("编辑打卡："+th.Name+" "+ci.At.Format("15:04")), antmobile.ButtonContent(func() {
 					antmobile.Icon(antmobile.IconEditSOutline, antmobile.IconColor(tok.Weak), antmobile.IconSizeDIP(17))
 				}), antmobile.ButtonOnClick(func() {
 					a.OpenEditCheckin(ci)

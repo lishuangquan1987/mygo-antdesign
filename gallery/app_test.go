@@ -329,3 +329,47 @@ func pngBytes(t *testing.T, tt *ui.Tester) []byte {
 	}
 	return buf.Bytes()
 }
+
+// TestGallerySearchResetsHomeScroll 回归：从滚到底的总览输入搜索词后，
+// 新结果必须从顶部开始显示；查询变化不能沿用旧列表的 homeScroll。
+//
+// 本测试只使用 newTestGallery 已注册的 Button 分组（不注册额外 demo，
+// 不改全局注册表，否则会抢在 narrow_test 的 ensureDemoGroup 前面占用
+// 其它分组的 Page 名）；用较矮视口让这一张卡片的总览也能滚到底。
+func TestGallerySearchResetsHomeScroll(t *testing.T) {
+	g := newTestGallery()
+	tt := ui.NewTester(g.View, 1280, 300)
+	tt.SetLocale("zh-Hans")
+	tt.Frame()
+	tt.Frame()
+	for i := 0; i < 12; i++ {
+		tt.Scroll(ui.Point{X: 800, Y: 150}, 0, 2000)
+		tt.Frame()
+	}
+	if g.homeScroll.Y() <= 0 {
+		t.Fatalf("前置失败：总览没有滚动到下方（Y=%.1f MaxY=%.1f）", g.homeScroll.Y(), g.homeScroll.MaxY())
+	}
+	g.query.Set("Button")
+	tt.Frame()
+	tt.Frame()
+	if g.homeScroll.MaxY() <= 0 {
+		t.Fatalf("前置失败：搜索 Button 的结果不足一屏，无法验证滚动复位（MaxY=%.1f）", g.homeScroll.MaxY())
+	}
+	if got := g.homeScroll.Y(); got != 0 {
+		t.Fatalf("查询变化后结果仍停在旧滚动位置：Y=%.1f（MaxY=%.1f）", got, g.homeScroll.MaxY())
+	}
+	// 滚动新结果后再清空，也必须回到完整总览的顶部。
+	for i := 0; i < 12; i++ {
+		tt.Scroll(ui.Point{X: 800, Y: 150}, 0, 2000)
+		tt.Frame()
+	}
+	if g.homeScroll.Y() <= 0 {
+		t.Fatalf("前置失败：搜索结果没有滚动到下方（Y=%.1f MaxY=%.1f）", g.homeScroll.Y(), g.homeScroll.MaxY())
+	}
+	g.query.Set("")
+	tt.Frame()
+	tt.Frame()
+	if got := g.homeScroll.Y(); got != 0 {
+		t.Fatalf("清空搜索后总览仍停在旧滚动位置：Y=%.1f（MaxY=%.1f）", got, g.homeScroll.MaxY())
+	}
+}

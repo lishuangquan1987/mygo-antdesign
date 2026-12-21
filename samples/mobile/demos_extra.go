@@ -398,8 +398,9 @@ func SpaceAlign() {
 	ui.Column().Style(s.Gap(10), s.AlignSelf(s.Stretch)).Children(func() {
 		antmobile.Space(func() {
 			ui.Text("左侧说明")
-			antmobile.Button("右侧操作", antmobile.ButtonSize(antmobile.SizeSmall), antmobile.ButtonFill(antmobile.FillOutline))
+			antmobile.Tag("右侧标签")
 		}, antmobile.SpaceBlock(true), antmobile.SpaceJustify(s.End), antmobile.SpaceAlign(s.Center),
+			antmobile.SpaceAriaLabel("左侧说明 右侧标签"),
 			antmobile.SpaceOnClick(func() { hits.Set(hits.Peek() + 1) }))
 		antmobile.Space(func() {
 			antmobile.Tag("居中")

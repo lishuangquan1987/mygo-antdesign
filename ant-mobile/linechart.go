@@ -1,6 +1,7 @@
 package antmobile
 
 import (
+	"fmt"
 	"math"
 	"slices"
 	"strconv"
@@ -56,22 +57,24 @@ func LineChartHeightDIP(dip float32) LineChartOption {
 	return func(cfg *lineChartConfig) { cfg.heightDIP = dip }
 }
 
-// LineChartAriaLabel 设置绘图区的无障碍朗读名（默认 "Line chart"）。
+// LineChartAriaLabel 设置绘图区的无障碍朗读名。默认取 Locale.LineChartAria
+// （简体中文默认「折线图」）。
 func LineChartAriaLabel(label string) LineChartOption {
 	return func(cfg *lineChartConfig) { cfg.ariaLabel = label }
 }
 
 // LineChartOverview 设置默认无障碍描述中的静态概览：未选点时就是整段
-// 描述，选中时其后接 " selected: " 与该点文案。传了 LineChartDescription
-// 时本项不参与描述。
+// 描述，选中时按 Locale.LineChartSelectedFormat 与点文案拼接（默认
+// 「概览，已选 点文案」）。传了 LineChartDescription 时本项不参与描述。
 func LineChartOverview(text string) LineChartOption {
 	return func(cfg *lineChartConfig) { cfg.overview = text }
 }
 
 // LineChartDescribePoint 给出单个点的文案，用于键盘选点时向读屏器
-// Announce，以及默认描述中的选中点部分。未提供时默认文案为
-// "FullLabel: <value><unit>"（FullLabel 为空则用 Label；Count == 0 时追加
-// " (0)"）。默认文案是 ASCII，便于不传回调的通用场景直接使用。
+// Announce，以及默认描述中的选中点部分。未提供时默认文案由
+// Locale.LineChartPointFormat / LineChartZeroCountFormat 生成（默认
+// 「FullLabel：<value><unit>」，FullLabel 为空则用 Label；Count == 0 时
+// 再由 zero-count 格式包一层「（0）」）。默认值随 SetLocale 本地化。
 func LineChartDescribePoint(fn func(i int, p LineChartPoint) string) LineChartOption {
 	return func(cfg *lineChartConfig) { cfg.describePoint = fn }
 }
@@ -164,7 +167,6 @@ func LineChart(selected *ui.Signal[int], points []LineChartPoint, opts ...LineCh
 	}
 	cfg := lineChartConfig{
 		heightDIP: lineChartDefaultHeightDIP,
-		ariaLabel: "Line chart",
 		showPeak:  true,
 	}
 	for _, o := range opts {
@@ -178,6 +180,20 @@ func LineChart(selected *ui.Signal[int], points []LineChartPoint, opts ...LineCh
 	if len(points) == 0 {
 		return ui.Box()
 	}
+	lc := loc()
+	fallback := DefaultLocale()
+	lineChartText := func(v, def string) string {
+		if v != "" {
+			return v
+		}
+		return def
+	}
+	if cfg.ariaLabel == "" {
+		cfg.ariaLabel = lineChartText(lc.LineChartAria, fallback.LineChartAria)
+	}
+	pointFormat := lineChartText(lc.LineChartPointFormat, fallback.LineChartPointFormat)
+	zeroCountFormat := lineChartText(lc.LineChartZeroCountFormat, fallback.LineChartZeroCountFormat)
+	selectedFormat := lineChartText(lc.LineChartSelectedFormat, fallback.LineChartSelectedFormat)
 
 	c := ui.Current()
 	tok := tokenOf(c)
@@ -255,9 +271,9 @@ func LineChart(selected *ui.Signal[int], points []LineChartPoint, opts ...LineCh
 		if name == "" {
 			name = p.Label
 		}
-		text := name + ": " + formatValue(p.Value) + cfg.unit
+		text := fmt.Sprintf(pointFormat, name, formatValue(p.Value), cfg.unit)
 		if p.Count == 0 {
-			text += " (0)"
+			text = fmt.Sprintf(zeroCountFormat, text)
 		}
 		return text
 	}
@@ -437,7 +453,7 @@ func LineChart(selected *ui.Signal[int], points []LineChartPoint, opts ...LineCh
 					if cfg.overview == "" {
 						return describePoint(i)
 					}
-					return cfg.overview + " selected: " + describePoint(i)
+					return fmt.Sprintf(selectedFormat, cfg.overview, describePoint(i))
 				}
 				return cfg.overview
 			})

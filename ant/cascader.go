@@ -131,7 +131,8 @@ func renderCascaderColumns(t *ui.Theme, nodes []CascaderNode, idx *ui.Signal[[]i
 				// ButtonBase 让每个选项可聚焦：Tab 移动、Enter/Space 选择
 				// （纯 Row 只有鼠标命中区，键盘无法操作）。
 				attrs := []s.Attr{
-					s.Width(s.Fill), s.Padding(t.Space(1), t.Space(2)),
+					s.Width(s.Fill), s.Height(internal.ControlHeight(t, cfg.controlSize())),
+					s.Padding(0, t.Space(2)),
 					s.Gap(t.Space(2)), s.Align(s.Center), s.Justify(s.Start),
 				}
 				if !cfg.disabled {
@@ -141,7 +142,7 @@ func renderCascaderColumns(t *ui.Theme, nodes []CascaderNode, idx *ui.Signal[[]i
 				item := ui.ButtonBase().Style(attrs...).Label(node.Label)
 				item.Children(func() {
 					ui.Text(node.Label).Style(
-						s.TextColor(t.Text), s.FontSize(internal.ControlFont(t, internal.SizeMiddle)), s.Grow(1),
+						s.TextColor(t.Text), s.FontSize(internal.ControlFont(t, cfg.controlSize())), s.Grow(1),
 					)
 					if hasChild {
 						Icon(Right, IconSizeDIP(t.Space(2.5)), IconColor(t.TextMuted))
@@ -158,10 +159,15 @@ func renderCascaderColumns(t *ui.Theme, nodes []CascaderNode, idx *ui.Signal[[]i
 					idx.Set(next)
 					if !hasChild {
 						// 叶子：写入选中路径并收起浮层。
-						path.Set(cascadeValues(nodes, next))
+						nextPath := cascadeValues(nodes, next)
+						changed := !slices.Equal(nextPath, path.Peek())
 						idx.Set(nil)
 						open.Set(false)
-						if cfg.onChg != nil {
+						if changed {
+							path.Set(nextPath)
+						}
+						// OnChange 只在值真正变化时回调（重选同一个叶子不重复触发）。
+						if changed && cfg.onChg != nil {
 							cfg.onChg()
 						}
 					}

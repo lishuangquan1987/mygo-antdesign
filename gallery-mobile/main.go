@@ -28,7 +28,7 @@ import (
 
 	antmobile "github.com/lishuangquan1987/mygo-antdesign/v2/ant-mobile"
 	sample "github.com/lishuangquan1987/mygo-antdesign/v2/samples"
-	mobiledemo "github.com/lishuangquan1987/mygo-antdesign/v2/samples/mobile"
+	"github.com/lishuangquan1987/mygo-antdesign/v2/samples/alldemos"
 )
 
 // version 由发布流水线注入。
@@ -50,11 +50,9 @@ func main() {
 	log.Printf("mygo-antdesign Gallery Mobile %s", version)
 	mygo.App.SetLocale("zh-Hans")
 
-	// 注册移动端示例分组（主题在 View 构建期内 Apply——MyGo 的 Apply 需要
-	// 窗口上下文）。
-	for _, d := range mobiledemo.MobileDemos() {
-		sample.Register(d)
-	}
+	// 注册移动端示例分组（只注册）；主题在 View 构建期内 Apply——MyGo 的
+	// Apply 需要窗口上下文，不能在 main 启动期调用。
+	alldemos.RegisterMobile()
 
 	g := NewMobileGallery()
 	mygo.App.WhenReady(func() {
@@ -114,6 +112,9 @@ type MobileGallery struct {
 	query *ui.Signal[string]
 	// expanded 示例代码展开状态（key = 控件页|示例标题；切页不重置）。
 	expanded *ui.Set[string]
+	// backToSearch 标记当前控件页是从搜索结果进入的：返回时应回搜索结果
+	// 总览（关键词仍在 query 中），而不是按默认层级进入其分类页。
+	backToSearch bool
 }
 
 // NewMobileGallery 构造移动端示例应用。
@@ -199,6 +200,7 @@ func (g *MobileGallery) root() {
 
 // selectTab 页签点击：恢复该页签的默认页。
 func (g *MobileGallery) selectTab(i int) {
+	g.backToSearch = false
 	g.tab.Set(i)
 	switch i {
 	case 1:
@@ -251,6 +253,9 @@ func tabForPage(page string) int {
 // openPage 切换页面并同步底部页签高亮：从总览点进某个分类 / 控件时，
 // 页签不会停留在「总览」而与当前层级不一致。
 func (g *MobileGallery) openPage(page string) {
+	if !strings.HasPrefix(page, "comp:") {
+		g.backToSearch = false
+	}
 	g.tab.Set(tabForPage(page))
 	g.page.Set(page)
 }
@@ -260,16 +265,24 @@ func (g *MobileGallery) openCategory(cat sample.Category) {
 	g.openPage("cat:" + string(cat))
 }
 
-// openComponent 进入控件详情页并同步其分类对应的页签。
+// openComponent 进入控件详情页并同步其分类对应的页签；记录是否来自
+// 搜索结果，供 back 决定返回搜索命中列表还是分类页。
 func (g *MobileGallery) openComponent(page string) {
+	fromSearch := g.page.Peek() == "home" && strings.TrimSpace(g.query.Peek()) != ""
 	g.openPage("comp:" + page)
+	g.backToSearch = fromSearch
 }
 
-// back 返回上一级：控件页 → 其分类页 → 总览；分类 / 状态页 → 总览。
+// back 返回上一级：搜索进入的控件页 → 搜索结果总览；其他控件页 → 其分类页
+// → 总览；分类 / 状态页 → 总览。
 // 返回时同步底部页签，避免页面已经回到总览而页签仍停在状态 / 分类。
 func (g *MobileGallery) back() {
 	p := g.page.Get()
 	if comp, ok := strings.CutPrefix(p, "comp:"); ok {
+		if g.backToSearch {
+			g.openPage("home")
+			return
+		}
 		if cat, found := compCategory(comp); found {
 			g.openCategory(cat)
 			return

@@ -10,9 +10,10 @@
 //   - 非 ASCII 字符串字面量：控件可见文案 / 朗读名必须走 ant.Locale
 //     （SetLocale 才能替换；豁免符号见 allowedLiterals）
 //
-// 此外校验仓库内全部文件路径都符合 Go 模块 zip 的路径字符规则（只能 ASCII
-// 可打印字符、段不以点结尾、不是 Windows 保留名）：非 ASCII 文件名会导致
-// `go get` 时模块代理打包失败（malformed file path / invalid char）。
+// 此外校验仓库内全部文件路径都符合 Go 模块 zip 的路径字符规则（ASCII 字母
+// 数字与有限标点、Unicode 字母；段不以点结尾、不是 Windows 保留名）：全角
+// 标点等非字母字符会导致 `go get` 时模块代理打包失败（malformed file path /
+// invalid char），参见 golang.org/x/mod/module 的 CheckFilePath。
 //
 // 豁免：preset.go / palette.go（Token 真源）、icons_gen.go / icon.go（图标）、
 // variant.go（派生色）、locale.go（默认文案真源）、*_test.go、goldens，见 exemptFiles。
@@ -28,6 +29,7 @@ import (
 	"regexp"
 	"strconv"
 	"strings"
+	"unicode"
 )
 
 // 扫描的目录。
@@ -40,8 +42,8 @@ var targets = []string{"ant", "ant-mobile"}
 //   - variant.go：hover/pressed 派生色需把主题色与纯黑 / 纯白混合；
 //   - locale.go：默认文案（简体中文）的唯一真源，控件代码经 Locale 取用。
 //
-// ant-mobile 的豁免按目录登记（docs/design/16 §3.2）：theme.go / token.go /
-// icons_gen.go / icon.go / variant.go / locale.go / cssbase.go。
+// ant-mobile 的豁免按目录登记（AGENTS.md §2.1 / docs/design/16 §4.3、§12.6）：
+// theme.go / token.go / icons_gen.go / icon.go / variant.go / locale.go / cssbase.go。
 var exemptFiles = map[string]bool{"preset.go": true, "palette.go": true, "icons_gen.go": true, "icon.go": true, "variant.go": true, "locale.go": true}
 
 // exemptByDir 按目录追加的豁免：键为相对路径前缀（'/' 分隔），值为该目录内
@@ -285,13 +287,13 @@ func checkFile(path string) []string {
 }
 
 // fileNameOK 与 golang.org/x/mod/module 对模块 zip 文件名的字符规则一致：
-// ASCII 字母数字与 !#$%&()+,-.=@[]^_{}~ 和空格；其他字符（含中文与全角标点）
-// 会被模块代理拒绝。
+// ASCII 字母数字、!#$%&()+,-.=@[]^_{}~ 和空格，以及 Unicode 字母。
+// 其余字符（例如全角括号、中文逗号）会被模块代理拒绝。
 func fileNameOK(r rune) bool {
 	if '0' <= r && r <= '9' || 'A' <= r && r <= 'Z' || 'a' <= r && r <= 'z' {
 		return true
 	}
-	return strings.ContainsRune("!#$%&()+,-.=@[]^_{}~ ", r)
+	return unicode.IsLetter(r) || strings.ContainsRune("!#$%&()+,-.=@[]^_{}~ ", r)
 }
 
 // badWindowsNames Windows 保留设备名（COM/LPT 补全到 9）。
@@ -301,10 +303,14 @@ var badWindowsNames = []string{
 	"LPT1", "LPT2", "LPT3", "LPT4", "LPT5", "LPT6", "LPT7", "LPT8", "LPT9",
 }
 
-// skipDirs 本地可再生缓存目录，不属于仓库内容（均被 .gitignore 忽略），
-// 不参与模块路径检查：.mygopreview 是 MyGo 预览缓存，其生成的页面文件名
-// 含非 ASCII 分隔符，会让本检查在本地误报（CI 无此目录不受影响）。
-var skipDirs = map[string]bool{".git": true, ".mygopreview": true}
+// skipDirs 本地可再生缓存 / 工具目录，不属于仓库内容（均被 .gitignore 忽略），
+// 不参与模块路径检查：例如 .mygopreview 是 MyGo 预览缓存、.workbuddy 是本地
+// 代理工作记忆，其中可能含非 ASCII 标点的文件名，会让本检查在本地误报
+// （CI 无这些目录不受影响）。
+var skipDirs = map[string]bool{
+	".git": true, ".mygopreview": true, ".workbuddy": true, ".audit": true,
+	".visualcheck": true, ".idea": true, ".vscode": true, ".build": true, ".mygo": true,
+}
 
 // checkModulePaths 检查仓库内（除 .git 与本地缓存目录）路径是否满足
 // Go 模块 zip 约束。
@@ -323,37 +329,7 @@ func checkModulePaths() []string {
 		}
 		rel := filepath.ToSlash(path)
 		rel = strings.TrimPrefix(rel, "./")
-		for _, elem := range strings.Split(rel, "/") {
-			if elem == "" || elem == "." || elem == ".." || strings.HasSuffix(elem, ".") {
-				issues = append(issues, fmt.Sprintf("%s: 模块路径段 %q 非法", rel, elem))
-				break
-			}
-			bad := false
-			for _, r := range elem {
-				if !fileNameOK(r) {
-					issues = append(issues, fmt.Sprintf("%s: 文件名含模块 zip 不允许的字符 %q（Go 模块只能使用 ASCII 路径）", rel, r))
-					bad = true
-					break
-				}
-			}
-			if bad {
-				break
-			}
-			short := elem
-			if i := strings.Index(short, "."); i >= 0 {
-				short = short[:i]
-			}
-			for _, w := range badWindowsNames {
-				if strings.EqualFold(w, short) {
-					issues = append(issues, fmt.Sprintf("%s: 路径段 %q 是 Windows 保留名", rel, elem))
-					bad = true
-					break
-				}
-			}
-			if bad {
-				break
-			}
-		}
+		issues = append(issues, modulePathIssues(rel)...)
 		return nil
 	})
 	if err != nil {
@@ -361,6 +337,33 @@ func checkModulePaths() []string {
 		os.Exit(2)
 	}
 	return issues
+}
+
+// modulePathIssues 返回 slash 分隔的相对路径 rel 中第一处违反模块 zip
+// 路径规则的说明（最多一条）。与 golang.org/x/mod/module.CheckFilePath 对齐：
+// 合法字符见 fileNameOK；段不能以点结尾、不能是全点段，Windows 保留设备名
+// （带任意扩展名）同样不允许。文件路径允许以点开头的隐藏文件/目录。
+func modulePathIssues(rel string) []string {
+	for _, elem := range strings.Split(rel, "/") {
+		if elem == "" || elem == "." || elem == ".." || strings.HasSuffix(elem, ".") {
+			return []string{fmt.Sprintf("%s: 模块路径段 %q 非法", rel, elem)}
+		}
+		for _, r := range elem {
+			if !fileNameOK(r) {
+				return []string{fmt.Sprintf("%s: 文件名含模块 zip 不允许的字符 %q", rel, r)}
+			}
+		}
+		short := elem
+		if i := strings.Index(short, "."); i >= 0 {
+			short = short[:i]
+		}
+		for _, w := range badWindowsNames {
+			if strings.EqualFold(w, short) {
+				return []string{fmt.Sprintf("%s: 路径段 %q 是 Windows 保留名", rel, elem)}
+			}
+		}
+	}
+	return nil
 }
 
 func main() {
@@ -395,7 +398,7 @@ func main() {
 		}
 		os.Exit(1)
 	}
-	fmt.Println("样式铁律检查通过（ant/ 无裸颜色与裸间距，文案均走 Locale，模块路径均为 ASCII，MyGo 版本各处一致）")
+	fmt.Println("样式铁律检查通过（ant/ 无裸颜色与裸间距，文案均走 Locale，模块路径合法，MyGo 版本各处一致）")
 }
 
 // checkMygoVersion 校验「安装 / 调用 MyGo CLI 的版本」与 go.mod 中锁定的

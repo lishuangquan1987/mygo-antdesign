@@ -193,3 +193,40 @@ func TestNotificationDurationAndAction(t *testing.T) {
 		}
 	})
 }
+
+// Notification 的动作回调把 open 写回 true 时，一次旧计时不能把重开的卡片
+// 提前关掉；新的一轮完整 duration 从重开时起算。
+func TestNotificationActionReopenRestartsDuration(t *testing.T) {
+	open := ui.NewSignal(true)
+	clicked := 0
+	tt := ui.NewTester(func() {
+		ant.Apply(ant.Light())
+		ant.Notification(open, "部署完成",
+			ant.NotificationDuration(2*time.Second),
+			ant.NotificationAction("重试", func() {
+				clicked++
+				open.Set(true)
+			}))
+	}, 640, 360)
+	tt.Frame()
+	tt.Advance(500 * time.Millisecond)
+	tt.Frame()
+	if err := tt.Click("重试"); err != nil {
+		t.Fatalf("点击操作按钮失败: %v", err)
+	}
+	tt.Frame()
+	if clicked != 1 || !open.Peek() {
+		t.Fatalf("回调重开后 clicked=%d open=%v, want 1/true", clicked, open.Peek())
+	}
+	// 已经越过原计时器的到期时刻，但尚未到重开后的新期限。
+	tt.Advance(1600 * time.Millisecond)
+	tt.Frame()
+	if !open.Peek() {
+		t.Fatal("动作回调重开后，旧定时器提前关闭了通知")
+	}
+	tt.Advance(600 * time.Millisecond)
+	tt.Frame()
+	if open.Peek() {
+		t.Fatal("重开后的完整 duration 到期时通知未关闭")
+	}
+}

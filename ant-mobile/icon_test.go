@@ -1,6 +1,11 @@
 package antmobile
 
 import (
+	"go/ast"
+	"go/parser"
+	"go/token"
+	"os"
+	"strconv"
 	"strings"
 	"testing"
 
@@ -36,43 +41,62 @@ func TestCoreIconsParse(t *testing.T) {
 }
 
 // 全量守卫：icons_gen.go 内每个常量都能被 ui.ParseSVG 解析。解析失败时
-// Icon 会退化成 "?" 占位，视觉静默劣化——在生成阶段就拦住。
+// Icon 会退化成 "?" 占位，视觉静默劣化——在这里用 AST 逐条取源字符串，
+// 不依赖手写的名字清单（避免"全量"实际只校验少数图标）。
 func TestAllIconsParse(t *testing.T) {
-	// 遍历常量：借 icons_gen.go 的 const 块无法反射，改为扫描包级导出的
-	// 图标清单文件（清单由生成器同时产出）。清单缺失时退化为检查文件头。
-	data, ok := iconsManifest()
-	if !ok {
-		t.Skip("图标清单不存在（icons_manifest.go 未生成）")
+	icons := generatedIcons(t)
+	if len(icons) != 151 {
+		t.Errorf("icons_gen.go 图标常量 = %d, want 151", len(icons))
 	}
-	for _, name := range data {
-		svg, ok := iconByName(name)
-		if !ok {
-			t.Errorf("清单中的图标 %s 不存在", name)
-			continue
-		}
+	for name, svg := range icons {
 		if _, err := ui.ParseSVG([]byte(svg)); err != nil {
 			t.Errorf("%s 解析失败: %v", name, err)
 		}
 	}
 }
 
-// iconByName 按名取图标 SVG（与 icons_gen.go 的常量一一对应；新增图标由
-// 生成器维护，此处清单式查表避免反射）。
-func iconByName(name string) (string, bool) {
-	switch name {
-	case "IconAaOutline":
-		return IconAaOutline, true
-	case "IconAddOutline":
-		return IconAddOutline, true
-	case "IconSearchOutline":
-		return IconSearchOutline, true
+// generatedIcons parses icons_gen.go and returns every Icon* string constant by
+// name. Reading the generated source itself keeps this guard in lockstep with
+// what the generator emits.
+func generatedIcons(t *testing.T) map[string]string {
+	t.Helper()
+	data, err := os.ReadFile("icons_gen.go")
+	if err != nil {
+		t.Fatalf("读取 icons_gen.go 失败: %v", err)
 	}
-	return "", false
-}
-
-// iconsManifest 返回图标名清单。
-func iconsManifest() ([]string, bool) {
-	return []string{"IconAaOutline", "IconAddOutline", "IconSearchOutline"}, true
+	fset := token.NewFileSet()
+	f, err := parser.ParseFile(fset, "icons_gen.go", data, 0)
+	if err != nil {
+		t.Fatalf("解析 icons_gen.go 失败: %v", err)
+	}
+	out := map[string]string{}
+	for _, decl := range f.Decls {
+		gd, ok := decl.(*ast.GenDecl)
+		if !ok || gd.Tok != token.CONST {
+			continue
+		}
+		for _, spec := range gd.Specs {
+			vs, ok := spec.(*ast.ValueSpec)
+			if !ok {
+				continue
+			}
+			for i, name := range vs.Names {
+				if !strings.HasPrefix(name.Name, "Icon") || i >= len(vs.Values) {
+					continue
+				}
+				lit, ok := vs.Values[i].(*ast.BasicLit)
+				if !ok || lit.Kind != token.STRING {
+					continue
+				}
+				svg, err := strconv.Unquote(lit.Value)
+				if err != nil {
+					t.Fatalf("%s: unquote 失败: %v", name.Name, err)
+				}
+				out[name.Name] = svg
+			}
+		}
+	}
+	return out
 }
 
 // Icon 渲染元素可构建、默认 22 DIP。

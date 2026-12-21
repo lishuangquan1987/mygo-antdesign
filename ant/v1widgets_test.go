@@ -1,6 +1,7 @@
 package ant_test
 
 import (
+	"strings"
 	"sync"
 	"testing"
 	"time"
@@ -146,6 +147,81 @@ func TestShortcutRecorderRenders(t *testing.T) {
 	// macOS 为 ⇧⌘K（修饰键按 Shift→Cmd 排列）。
 	if !tt.HasText("Ctrl+Shift+K") && !tt.HasText("⇧⌘K") && !tt.HasText("⌘⇧K") {
 		t.Fatalf("快捷键录制框未显示当前快捷键，texts=%v", tt.Texts())
+	}
+}
+
+func TestV1WidgetDefaultsFollowAntLocale(t *testing.T) {
+	orig := ant.CurrentLocale()
+	custom := orig
+	custom.OneTimeCodeLabelFormat = "Code %d"
+	custom.ShortcutRecorderPlaceholder = "Record shortcut"
+	ant.SetLocale(custom)
+	defer ant.SetLocale(orig)
+
+	code := ui.NewSignal("")
+	code8 := ui.NewSignal("")
+	keys := ui.NewSignal(ui.KeyShortcut{})
+	view := func() {
+		ant.Apply(ant.Light())
+		ant.OneTimeCodeInput(code, ant.OneTimeCodeGroups(2, 2))
+		ant.OneTimeCodeInput(code8, ant.OneTimeCodeLength(8))
+		ant.ShortcutRecorder(keys, ant.ShortcutRecorderAriaLabel("Launcher shortcut"))
+	}
+	tt := ui.NewTester(view, 480, 220)
+	tt.Frame()
+	for _, want := range []string{"Code 4", "Code 8"} {
+		info, ok := tt.AccessNamed(want)
+		if !ok {
+			t.Errorf("验证码默认朗读名 %q 未随 ant.SetLocale 生效", want)
+			continue
+		}
+		if info.Placeholder != want {
+			t.Errorf("验证码占位 = %q, want %q", info.Placeholder, want)
+		}
+	}
+	info, ok := tt.AccessNamed("Launcher shortcut")
+	if !ok {
+		t.Fatal("找不到快捷键录制框")
+	}
+	if info.Name != "Launcher shortcut" {
+		t.Errorf("快捷键录制框名称 = %q, want %q", info.Name, "Launcher shortcut")
+	}
+	if !tt.HasText("Record shortcut") {
+		t.Error("快捷键录制框未显示 ant.Locale 的自定义占位")
+	}
+}
+
+func TestV1WidgetEmptyLocaleFormatting(t *testing.T) {
+	orig := ant.CurrentLocale()
+	defer ant.SetLocale(orig)
+	for _, tc := range []struct {
+		name string
+		loc  ant.Locale
+	}{
+		{"zero", ant.Locale{}},
+		{"legacy-literal", ant.Locale{Ok: "OK", Cancel: "Cancel", Empty: "No data"}},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			ant.SetLocale(tc.loc)
+			code := ui.NewSignal("")
+			tt := ui.NewTester(func() {
+				ant.Apply(ant.Light())
+				ant.OneTimeCodeInput(code, ant.OneTimeCodeLength(6))
+			}, 360, 120)
+			tt.Frame()
+			info, ok := tt.AccessByRole(ui.RoleTextField, "")
+			if !ok {
+				t.Fatal("验证码输入框不在无障碍树里")
+			}
+			if info.Name != "" || info.Placeholder != "" {
+				t.Errorf("空格式字段应保留空串，Name=%q Placeholder=%q", info.Name, info.Placeholder)
+			}
+			for _, s := range append([]string{info.Name, info.Placeholder}, tt.Texts()...) {
+				if strings.Contains(s, "%!") || strings.Contains(s, "EXTRA") {
+					t.Errorf("空格式字段产生了 fmt 噪声: %q", s)
+				}
+			}
+		})
 	}
 }
 

@@ -21,6 +21,12 @@ import (
 //	    ant.FormItem("邮箱", func() { ant.TextInput(email) },
 //	        ant.FormItemHelp("用于接收通知"))
 //	})
+//
+// 布局与校验上下文会跨 ant.Sub 以及 ui.Show / ui.Dynamic 延迟构建的子树
+// 继承。注意：在 Form 子树里直接用 ui.Themed 换到另一主题（不经 ant.Sub）
+// 会切断这份主题作用域——同步构建的 FormItem 仍由内部栈兜底，但之后延迟
+// 重建的 FormItem 会退回纵向默认布局与静态初始校验态。需要局部主题时请用
+// ant.Sub。
 func Form(fn func(), opts ...FormOption) ui.Element {
 	c := ui.Current()
 	t := ui.Untrack(c.Theme)
@@ -32,12 +38,22 @@ func Form(fn func(), opts ...FormOption) ui.Element {
 	}
 	formLayoutsPush(cfg)
 	defer formLayoutsPop()
+	// 表单布局上下文随局部主题作用域传下去：ui.Show / ui.Dynamic 在之后重建
+	// 的 FormItem 仍能读到当前表单的布局与标签列宽，而不是退回纵向默认。
+	scope := childScopeTheme(t, func(sc *buildScope) { sc.form = cfg })
 	if cfg.layout == FormLayoutInline {
-		row := ui.Row().Style(s.Width(s.Fill), s.Wrap(true), s.Gap(t.Space(3)), s.Align(s.End))
+		row := scopeThemed(scope).Style(
+			s.Width(s.Fill), s.Direction(s.Horizontal), s.Wrap(true), s.Gap(t.Space(3)), s.Align(s.End),
+			s.Background(s.Transparent),
+		)
 		row.Children(fn)
 		return row
 	}
-	return ui.Form(fn).Style(s.Width(s.Fill))
+	form := scopeThemed(scope).Style(s.Width(s.Fill), s.Background(s.Transparent))
+	form.Children(func() {
+		ui.Form(fn).Style(s.Width(s.Fill))
+	})
+	return form
 }
 
 // FormOption 定制表单布局。
@@ -285,7 +301,13 @@ func FormItem(label string, fn func(), opts ...FormItemOption) ui.Element {
 		errMemo = ui.NewMemo(errOf)
 	}
 
-	fc := currentForm()
+	fc := (*formConfig)(nil)
+	if sc := buildScopeOf(t); sc != nil && sc.form != nil {
+		fc = sc.form
+	}
+	if fc == nil {
+		fc = currentForm()
+	}
 
 	// 标签行：水平表单右对齐并定宽；纵向表单靠左、占满一行。
 	labelRow := func() ui.Element {
@@ -322,11 +344,17 @@ func FormItem(label string, fn func(), opts ...FormItemOption) ui.Element {
 			live:   func() bool { return errMemo.Get() != "" },
 		}
 	}
+	// 校验态的构建上下文同样随局部主题作用域传递：FormItem 的内容经 ui.Show /
+	// ui.Dynamic 延迟重建时，子控件仍能读到这里的 live 校验结果。
+	invScope := childScopeTheme(t, func(sc *buildScope) {
+		st := invalidState
+		sc.invalid = &st
+	})
 	run := func() {
 		prev := formItemInvalidPush(invalidState)
 		// defer 恢复：用户内容闭包 panic 时错误标志不得残留到后续构建。
 		defer formItemInvalidPush(prev)
-		fn()
+		scopeThemed(invScope).Style(s.Width(s.Fill), s.Gap(t.Space(1)), s.Background(s.Transparent)).Children(fn)
 	}
 
 	messages := func() {

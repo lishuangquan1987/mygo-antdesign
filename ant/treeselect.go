@@ -99,15 +99,18 @@ func TreeSelect(selected *ui.Signal[string], nodes []TreeNode, opts ...ControlOp
 			Tree(nodes,
 				TreeSelected(treeSel),
 				TreeExpanded(expanded),
+				treeSize(cfg.controlSize()),
 				TreeOnSelect(func(key string) {
 					if n, ok := findTreeNode(nodes, key); ok && len(n.Children) > 0 {
 						treeSel.Set(selected.Peek())
 						return
 					}
+					changed := selected.Peek() != key
 					selected.Set(key)
 					treeSel.Set(key)
 					open.Set(false)
-					if cfg.onChg != nil {
+					// OnChange 只在值真正变化时回调（重选同一个叶子不重复触发）。
+					if changed && cfg.onChg != nil {
 						cfg.onChg()
 					}
 				}),

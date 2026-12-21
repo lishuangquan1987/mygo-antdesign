@@ -1032,3 +1032,314 @@ func TestCalendarPickerViewA11yKeyboard(t *testing.T) {
 		t.Errorf("跨月选中后 2027-01-01 应暴露 Selected：ok=%v info=%+v", ok, info)
 	}
 }
+
+// Button 进入 loading 后可见文字被加载圈替换，但不能因此丢失可访问名。
+func TestA11yButtonLoadingKeepsName(t *testing.T) {
+	tt := ui.NewTester(func() {
+		Button("保存", ButtonLoading(true), ButtonOnClick(func() {}))
+	}, 220, 80)
+	tt.Frame()
+	info, ok := tt.AccessByRole(ui.RoleButton, "保存")
+	if !ok {
+		t.Fatalf("loading Button 应保留 name=保存：AccessAll=%+v", tt.AccessAll())
+	}
+	if !info.Disabled {
+		t.Errorf("loading Button 应为 disabled 状态：%+v", info)
+	}
+}
+
+// NavBarBack(true) 未传 NavBarBackText 时，返回按钮仍需有本地化的默认朗读名，
+// 并可按 Enter / Space 触发 OnBack。
+func TestA11yNavBarBackDefaultName(t *testing.T) {
+	backed := 0
+	tt := ui.NewTester(func() {
+		NavBar("详情", NavBarBack(true), NavBarOnBack(func() { backed++ }))
+	}, 390, 100)
+	tt.Frame()
+	info, ok := tt.AccessByRole(ui.RoleButton, loc().NavBarBack)
+	if !ok || !info.Focusable {
+		t.Fatalf("默认返回按钮应是有名、可聚焦的 button：ok=%v info=%+v AccessAll=%+v", ok, info, tt.AccessAll())
+	}
+	if err := tt.Focus(loc().NavBarBack); err != nil {
+		t.Fatalf("聚焦默认返回按钮失败: %v", err)
+	}
+	tt.Key(0, ui.KeyEnter)
+	if backed != 1 {
+		t.Errorf("Enter 应触发 NavBarOnBack 一次，got %d", backed)
+	}
+}
+
+// 带 OnClick 的展示型控件（Avatar / Tag / Divider / Space / Image / Ellipsis）
+// 要暴露 button 角色并支持键盘 Enter 触发，而不是只响应鼠标。
+func TestA11yClickableDisplayControls(t *testing.T) {
+	hits := map[string]int{}
+	const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20"><rect width="20" height="20" fill="#1677ff"/></svg>`
+	view := func() {
+		ui.Column().Children(func() {
+			AvatarText("A", AvatarOnClick(func() { hits["A"]++ }))
+			Tag("T", TagOnClick(func() { hits["T"]++ }))
+			Divider("D", DividerOnClick(func() { hits["D"]++ }))
+			Space(func() { ui.Text("S") }, SpaceAriaLabel("S"), SpaceOnClick(func() { hits["S"]++ }))
+			Image(svg, ImageAriaLabel("I"), ImageOnClick(func() { hits["I"]++ }))
+			Ellipsis("E", EllipsisOnClick(func() { hits["E"]++ }))
+		})
+	}
+	tt := ui.NewTester(view, 390, 620)
+	tt.Frame()
+	for _, name := range []string{"A", "T", "D", "S", "I", "E"} {
+		info, ok := tt.AccessByRole(ui.RoleButton, name)
+		if !ok || !info.Focusable {
+			t.Errorf("%s 应为可聚焦的 RoleButton：ok=%v info=%+v", name, ok, info)
+			continue
+		}
+		if err := tt.Focus(name); err != nil {
+			t.Errorf("聚焦 %s 失败: %v", name, err)
+			continue
+		}
+		tt.Key(0, ui.KeyEnter)
+		if hits[name] != 1 {
+			t.Errorf("%s 按 Enter 应触发 OnClick 一次，got %d", name, hits[name])
+		}
+	}
+}
+
+// Space 的内容可能无文字或含独立交互子项，库不能安全地自动提升为单一
+// RoleButton：必须显式传 SpaceAriaLabel；不传时仅保留指针 OnClick。
+func TestA11ySpaceClickableRequiresExplicitLabel(t *testing.T) {
+	hits := map[string]int{}
+	tt := ui.NewTester(func() {
+		ui.Column().Children(func() {
+			Space(func() { ui.Text("自动名") }, SpaceOnClick(func() { hits["text"]++ }))
+			Space(func() { ui.Text("可见文案") }, SpaceAriaLabel("命名空间"),
+				SpaceOnClick(func() { hits["text"]++ }))
+			Space(func() { Icon(IconSearchOutline) }, SpaceAriaLabel("搜索"),
+				SpaceOnClick(func() { hits["icon"]++ }))
+		})
+	}, 220, 180)
+	tt.Frame()
+	if _, ok := tt.AccessByRole(ui.RoleButton, "自动名"); ok {
+		t.Error("未传 SpaceAriaLabel 的 Space 不应自动提升为 RoleButton")
+	}
+	for _, tc := range []struct{ name, key string }{
+		{"命名空间", "text"},
+		{"搜索", "icon"},
+	} {
+		info, ok := tt.AccessByRole(ui.RoleButton, tc.name)
+		if !ok || !info.Focusable {
+			t.Errorf("%s 应为可聚焦的 RoleButton：ok=%v info=%+v", tc.name, ok, info)
+			continue
+		}
+		if err := tt.Focus(tc.name); err != nil {
+			t.Errorf("聚焦 %s 失败: %v", tc.name, err)
+			continue
+		}
+		tt.Key(0, ui.KeyEnter)
+		if hits[tc.key] != 1 {
+			t.Errorf("%s 按 Enter 应触发 SpaceOnClick 一次，got %d", tc.name, hits[tc.key])
+		}
+	}
+}
+
+// 键盘激活走 MyGo 的标准 OnClick 路径：Space 在释放时点击一次，按住产生的
+// repeat 不重复点击；Enter 在按下时点击（auto-repeat 与 MyGo 内置 ui.Button
+// 的行为一致，本 helper 不再用 OnKey 拦截）。
+func TestA11yClickableActivationKeys(t *testing.T) {
+	hits := 0
+	tt := ui.NewTester(func() {
+		Tag("key target", TagOnClick(func() { hits++ }))
+	}, 220, 80)
+	tt.Frame()
+	if err := tt.Focus("key target"); err != nil {
+		t.Fatalf("聚焦 key target 失败: %v", err)
+	}
+
+	tt.KeyPress(0, ui.KeySpace)
+	if hits != 0 {
+		t.Errorf("Space 按下时不应点击（应在释放时点击一次），got %d", hits)
+	}
+	tt.KeyRepeat(0, ui.KeySpace)
+	tt.KeyRepeat(0, ui.KeySpace)
+	if hits != 0 {
+		t.Errorf("Space 的 auto-repeat 不应点击，got %d", hits)
+	}
+	tt.KeyRelease(0, ui.KeySpace)
+	if hits != 1 {
+		t.Errorf("Space 释放应点击一次，got %d", hits)
+	}
+
+	hits = 0
+	tt.KeyPress(0, ui.KeyEnter)
+	if hits != 1 {
+		t.Errorf("Enter 按下应点击一次，got %d", hits)
+	}
+	tt.KeyRelease(0, ui.KeyEnter)
+	// 与 MyGo 内置 Button 的实测一致：Enter 的 keydown auto-repeat 也会激活。
+	tt.KeyPress(0, ui.KeyEnter)
+	tt.KeyRepeat(0, ui.KeyEnter)
+	tt.KeyRelease(0, ui.KeyEnter)
+	if hits != 3 {
+		t.Errorf("Enter keydown + repeat 应与 MyGo Button 一样共 3 次，got %d", hits)
+	}
+}
+
+// Divider 的垂直分支同样要收尾点击语义；DividerAriaLabel 给无文字分隔线命名。
+func TestA11yDividerVerticalClickable(t *testing.T) {
+	hits := map[string]int{}
+	tt := ui.NewTester(func() {
+		ui.Column().Children(func() {
+			Divider("", DividerVertical(true), DividerAriaLabel("垂直分隔"),
+				DividerOnClick(func() { hits["vertical"]++ }))
+			Divider("", DividerAriaLabel("横向分隔"),
+				DividerOnClick(func() { hits["horizontal"]++ }))
+		})
+	}, 220, 160)
+	tt.Frame()
+	for _, tc := range []struct{ name, key string }{
+		{"垂直分隔", "vertical"},
+		{"横向分隔", "horizontal"},
+	} {
+		info, ok := tt.AccessByRole(ui.RoleButton, tc.name)
+		if !ok || !info.Focusable {
+			t.Errorf("%s 应为命名的可聚焦 RoleButton：ok=%v info=%+v", tc.name, ok, info)
+			continue
+		}
+		if err := tt.Click(tc.name); err != nil {
+			t.Errorf("鼠标点击 %s 失败: %v", tc.name, err)
+		}
+		if err := tt.Focus(tc.name); err != nil {
+			t.Errorf("聚焦 %s 失败: %v", tc.name, err)
+			continue
+		}
+		tt.Key(0, ui.KeyEnter)
+	}
+	if hits["vertical"] != 2 || hits["horizontal"] != 2 {
+		t.Errorf("垂直/横向 Divider 都应响应鼠标与键盘：hits=%v", hits)
+	}
+}
+
+// 只有显式提供可访问名（AvatarAriaLabel / ImageAriaLabel / DividerAriaLabel）
+// 的 icon-only 点击项才会成为 RoleButton，并支持鼠标与键盘。
+func TestA11yIconOnlyClickableNeedsName(t *testing.T) {
+	hits := map[string]int{}
+	const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20"><rect width="20" height="20" fill="#1677ff"/></svg>`
+	tt := ui.NewTester(func() {
+		ui.Column().Children(func() {
+			AvatarIcon(Icon(IconUserOutline), AvatarAriaLabel("用户头像"),
+				AvatarOnClick(func() { hits["avatar"]++ }))
+			Image(svg, ImageAriaLabel("操作图标"), ImageOnClick(func() { hits["image"]++ }))
+		})
+	}, 300, 200)
+	tt.Frame()
+	for _, tc := range []struct{ name, key string }{
+		{"用户头像", "avatar"},
+		{"操作图标", "image"},
+	} {
+		info, ok := tt.AccessByRole(ui.RoleButton, tc.name)
+		if !ok || !info.Focusable {
+			t.Errorf("%s 应为命名的可聚焦 RoleButton：ok=%v info=%+v", tc.name, ok, info)
+			continue
+		}
+		if err := tt.Click(tc.name); err != nil {
+			t.Errorf("点击 %s 失败: %v", tc.name, err)
+		}
+		if err := tt.Focus(tc.name); err != nil {
+			t.Errorf("聚焦 %s 失败: %v", tc.name, err)
+			continue
+		}
+		tt.Key(0, ui.KeyEnter)
+	}
+	if hits["avatar"] != 2 || hits["image"] != 2 {
+		t.Errorf("icon-only 命名点击项应响应鼠标与键盘：hits=%v", hits)
+	}
+}
+
+// 没有可访问名的可点击项（Divider("")、AvatarIcon(无 AriaLabel)、Image(svg)
+// 无 AriaLabel、未传 SpaceAriaLabel 的 Space 等）不得暴露为无名的 RoleButton。
+func TestA11yUnnamedClickableNotButton(t *testing.T) {
+	const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20"><rect width="20" height="20" fill="#1677ff"/></svg>`
+	tt := ui.NewTester(func() {
+		ui.Column().Children(func() {
+			AvatarIcon(Icon(IconUserOutline), AvatarOnClick(func() {}))
+			Image(svg, ImageOnClick(func() {}))
+			Divider("", DividerVertical(true), DividerOnClick(func() {}))
+			Divider("", DividerOnClick(func() {}))
+			Space(func() { ui.Text("S") }, SpaceOnClick(func() {}))
+			Space(func() { Icon(IconSearchOutline) }, SpaceOnClick(func() {}))
+			Space(func() {}, SpaceOnClick(func() {}))
+		})
+	}, 390, 300)
+	tt.Frame()
+	for _, a := range tt.AccessAll() {
+		if a.Role == ui.RoleButton && a.Name == "" {
+			t.Errorf("可点击无文字项不应暴露无名 RoleButton：bounds=%+v", a.Bounds)
+		}
+	}
+}
+
+// VirtualInput 的 textfield 应暴露当前值、占位名与可键盘操作的清除按钮。
+func TestA11yVirtualInputNameValueAndClear(t *testing.T) {
+	val := ui.NewSignal("1234")
+	tt := ui.NewTester(func() {
+		VirtualInput(val, VirtualInputPlaceholder("请输入验证码"), VirtualInputClearable(true))
+	}, 390, 80)
+	tt.Frame()
+	info, ok := tt.AccessByRole(ui.RoleTextField, "请输入验证码")
+	if !ok {
+		t.Fatalf("VirtualInput 应以 placeholder 作为 textfield 可访问名：AccessAll=%+v", tt.AccessAll())
+	}
+	if info.Value != "1234" {
+		t.Errorf("VirtualInput textfield Value = %q, want %q", info.Value, "1234")
+	}
+	if err := tt.Focus("请输入验证码"); err != nil {
+		t.Fatalf("聚焦 VirtualInput 失败: %v", err)
+	}
+	tt.Frame()
+	clear, ok := tt.AccessByRole(ui.RoleButton, loc().Clear)
+	if !ok || !clear.Focusable {
+		t.Fatalf("值非空且聚焦时应显示可聚焦的清除按钮：ok=%v info=%+v", ok, clear)
+	}
+	if err := tt.Focus(loc().Clear); err != nil {
+		t.Fatalf("聚焦清除按钮失败: %v", err)
+	}
+	tt.Key(0, ui.KeyEnter)
+	tt.Frame()
+	if val.Get() != "" {
+		t.Errorf("清除按钮 Enter 应清空值，got %q", val.Get())
+	}
+	if !tt.Focused("请输入验证码") {
+		t.Errorf("清除后焦点应回到 VirtualInput 输入框")
+	}
+}
+
+// TreeSelect 多选叶子：对勾状态必须同时暴露为 Checked；再按一次取消。
+func TestA11yTreeSelectMultiChecked(t *testing.T) {
+	open := ui.NewSignal(true)
+	data := []CascaderOptionData{
+		{Label: "华东", Children: []CascaderOptionData{{Label: "上海"}, {Label: "杭州"}}},
+	}
+	tt := ui.NewTester(func() {
+		TreeSelect(open, data, TreeSelectMultiple(true))
+	}, 390, 400)
+	tt.Frame()
+	info, ok := tt.AccessByRole(ui.RoleCheckBox, "上海")
+	if !ok || info.Checked || !info.Focusable {
+		t.Fatalf("多选叶子应为未选中的可聚焦 checkbox：ok=%v info=%+v", ok, info)
+	}
+	if err := tt.Click("上海"); err != nil {
+		t.Fatalf("点击上海失败: %v", err)
+	}
+	tt.Frame()
+	info, ok = tt.AccessByRole(ui.RoleCheckBox, "上海")
+	if !ok || !info.Checked {
+		t.Errorf("点击后叶子应暴露 Checked=true：ok=%v info=%+v", ok, info)
+	}
+	if err := tt.Focus("上海"); err != nil {
+		t.Fatalf("聚焦上海失败: %v", err)
+	}
+	tt.Key(0, ui.KeySpace)
+	tt.Frame()
+	info, ok = tt.AccessByRole(ui.RoleCheckBox, "上海")
+	if !ok || info.Checked {
+		t.Errorf("Space 取消勾选后 Checked 应回 false：ok=%v info=%+v", ok, info)
+	}
+}

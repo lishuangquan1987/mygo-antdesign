@@ -117,13 +117,20 @@ func ImageUploader(items *ui.Signal[[]ImageUploadItem], opts ...ImageUploaderOpt
 								s.Justify(s.Center),
 								s.Shrink(0),
 							)
+							add.Label(loc().ImageUploaderAdd)
 							add.Children(func() {
 								Icon(IconAddOutline, IconColor(tok.Weak), IconSizeDIP(32))
 							})
 							add.OnClick(func() {
 								if cfg.source != nil {
 									cfg.source(func(url string) {
-										next := append(append([]ImageUploadItem{}, items.Get()...), ImageUploadItem{ID: url, URL: url})
+										current := items.Peek()
+										// 选图可能异步返回；点击添加后列表又达到上限时，
+										// 迟到的结果不能再追加越过 maxCount。
+										if cfg.maxCount <= 0 || len(current) >= cfg.maxCount {
+											return
+										}
+										next := append(append([]ImageUploadItem{}, current...), ImageUploadItem{ID: url, URL: url})
 										items.Set(next)
 										if cfg.onChange != nil {
 											cfg.onChange(next)
@@ -167,6 +174,7 @@ func uploaderCellBox(item ImageUploadItem, cfg uploaderConfig, tok *MobileToken)
 			s.Align(s.Center), s.Justify(s.Center),
 			s.Shrink(0),
 		)
+		rm.Label(loc().ImageUploaderDelete)
 		rm.Children(func() {
 			Icon(IconCloseOutline, IconColor(tok.TextLightSolid), IconSizeDIP(8))
 		})

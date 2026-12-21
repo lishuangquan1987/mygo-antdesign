@@ -94,8 +94,7 @@ func (a *HabitApp) checkinSheet(tok *antmobile.MobileToken) {
 					fieldLabel(tok, "打卡时间")
 					ui.Show(func() bool { return !sameDay(a.ciDate.Get(), a.now()) }, func() {
 						antmobile.Button("改为今天", antmobile.ButtonFill(antmobile.FillNone), antmobile.ButtonColor(antmobile.ColorPrimary), antmobile.ButtonSize(antmobile.SizeSmall), antmobile.ButtonAriaLabel("改为今天"), antmobile.ButtonOnClick(func() {
-							a.ciDate.Set(dayStart(a.now()))
-							a.ciErr.Set("")
+							a.useTodayForCheckin()
 						}))
 					})
 				})

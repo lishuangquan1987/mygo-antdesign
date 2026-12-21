@@ -18,6 +18,7 @@ type dividerConfig struct {
 	vertical  bool
 	position  string // left / center / right（horizontal 且有文字时生效）
 	onClick   func()
+	ariaLabel string
 	hasMargin bool
 	margin    float32
 }
@@ -32,6 +33,13 @@ func DividerTextPosition(pos string) DividerOption {
 
 // DividerOnClick 点击回调。
 func DividerOnClick(fn func()) DividerOption { return func(c *dividerConfig) { c.onClick = fn } }
+
+// DividerAriaLabel 给可点击分隔线提供无障碍朗读名。横向分隔线默认取可见
+// 文字 label；竖向分隔线不显示文字，label 为空或需要更明确的读屏名时用本项。
+// 没给出任何名字时，点击只能由指针触发，不会暴露无名的 RoleButton。
+func DividerAriaLabel(label string) DividerOption {
+	return func(c *dividerConfig) { c.ariaLabel = label }
+}
 
 // DividerMarginDIP 覆盖分隔线的主外边距（裸 DIP；默认 16）：横向分隔线为
 // 上下外边距，竖向分隔线为左右外边距。传 0 可作无额外间距的细线（本地扩展）。
@@ -57,6 +65,16 @@ func Divider(label string, opts ...DividerOption) ui.Element {
 	}
 	sp := tok.Spacing
 	font14 := tok.FontSize(6)
+	dividerName := cfg.ariaLabel
+	if dividerName == "" {
+		dividerName = label
+	}
+	finish := func(el ui.Element) ui.Element {
+		if cfg.onClick != nil {
+			makeClickable(el, dividerName, cfg.onClick)
+		}
+		return el
+	}
 	if cfg.vertical {
 		// 竖线：高 0.9em（按主字号 13px ≈ 12px）、左右 16px、1px 左描边。
 		el := ui.Box().Style(
@@ -70,7 +88,7 @@ func Divider(label string, opts ...DividerOption) ui.Element {
 		if cfg.hasMargin {
 			el.Style(s.Margin(0, cfg.margin))
 		}
-		return el
+		return finish(el)
 	}
 	row := ui.Row().Style(
 		s.Margin(dip16, 0),
@@ -112,8 +130,5 @@ func Divider(label string, opts ...DividerOption) ui.Element {
 			right.Style(s.Grow(1))
 		}
 	})
-	if cfg.onClick != nil {
-		row.OnClick(cfg.onClick)
-	}
-	return row
+	return finish(row)
 }

@@ -197,3 +197,68 @@ func TestConfigProviderSub(t *testing.T) {
 		t.Errorf("Sub(Dark) 子树按钮应可定位: %v", err)
 	}
 }
+
+// 审计 Minor-8：MaskOpacity(0) 是公开 0–1 范围里的合法值，必须真透明。
+func TestMaskOpacityZeroIsTransparent(t *testing.T) {
+	view := func() {
+		ui.Overlay(func() { Mask(MaskOpacity(0)) })
+	}
+	tt := ui.NewTester(view, 100, 100)
+	tt.Frame()
+	tt.Frame()
+	px := tt.Image().RGBAAt(50, 50)
+	if px.R < 220 || px.G < 220 || px.B < 220 {
+		t.Fatalf("MaskOpacity(0) 仍画了默认 0.55 遮罩: center=%+v（应保持底色白）", px)
+	}
+}
+
+// 审计 Minor-12：补上文档曾承诺的 ToastOnClose，验证到时关闭与 ToastClear。
+func TestToastOnCloseOnTimeoutAndClear(t *testing.T) {
+	t.Run("timeout", func(t *testing.T) {
+		closed := 0
+		view := func() {
+			Toast("计时提示", ToastDuration(100*time.Millisecond), ToastOnClose(func() { closed++ }))
+		}
+		tt := ui.NewTester(view, 390, 300)
+		tt.Frame()
+		tt.Frame()
+		if _, ok := tt.Find("计时提示"); !ok {
+			t.Fatalf("Toast 应显示: texts=%v", tt.Texts())
+		}
+		tt.Advance(150 * time.Millisecond)
+		if closed != 1 {
+			t.Fatalf("Toast 到时应回调 ToastOnClose 一次, got %d", closed)
+		}
+	})
+	t.Run("clear", func(t *testing.T) {
+		closed := 0
+		view := func() {
+			Toast("常驻提示", ToastDuration(0), ToastOnClose(func() { closed++ }))
+			Button("清空提示", ButtonOnClick(func() { ToastClear() }))
+		}
+		tt := ui.NewTester(view, 390, 300)
+		tt.Frame()
+		tt.Frame()
+		if err := tt.Click("清空提示"); err != nil {
+			t.Fatalf("清空按钮应可点: %v", err)
+		}
+		tt.Frame()
+		if closed != 1 {
+			t.Fatalf("ToastClear 应回调 ToastOnClose 一次, got %d", closed)
+		}
+	})
+}
+
+// 复审 2-6：ToastOption 签名里出现的 toastConfig 必须保持可比（API 基线
+// 对旧版本会把结构体从 comparable 变为 not comparable 报 Incompatible changes）；
+// 回调由指针字段 hooks 承载。此测试的双值比较会让不可比配置直接编译失败。
+func TestToastConfigRemainsComparable(t *testing.T) {
+	a := toastConfig{durationSet: true, key: "toast-key", hooks: &toastHooks{}}
+	b := a
+	if a != b {
+		t.Fatal("相同的 toastConfig 应比较相等")
+	}
+	if a == (toastConfig{}) {
+		t.Fatal("带 hooks 的 toastConfig 不应等于零值")
+	}
+}

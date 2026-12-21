@@ -177,7 +177,7 @@ func selectCore(selected *ui.Signal[string], groups []SelectGroup, opts ...Contr
 				// 选项高亮 = 焦点（键盘 / 指针悬停），选中 = Checked；
 				// 状态合并顺序 Focused 后于普通属性、Checked 后于 Focused，选中项恒为选中浅底。
 				item := sel.Item(opt).Label(opt).Style(
-					s.Height(internal.ControlHeight(t, internal.SizeMiddle)),
+					s.Height(internal.ControlHeight(t, size)),
 					s.Padding(0, t.Space(3)),
 					s.Radius(internal.ControlRadius(t, Small)),
 					s.Align(s.Center),

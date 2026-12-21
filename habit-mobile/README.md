@@ -122,7 +122,7 @@ Round 6 严格 ant-mobile 后的 Android 实拍（API 34 模拟器，`-gpu host 
   自定义底色可点击卡片按压闪灰、`CardFlush` 圆角未裁剪与标题贴边、LineChart 非有限 / 负值 /
   单点 / 透明色、Statistic 长文本溢出与 token 字号、Calendar 自定义标签溢出 / 固定时钟、
   图标按钮与导航切换触控高度下降等；补 12 个 ant-mobile + 3 个 habit 回归测试，最终
-  **ant-mobile 277 项、habit 43 项**，并重建 Android APK（23:32:52、33,901,073 字节）、重拍
+   **ant-mobile 277 项、habit 43 项（当轮）**，并重建 Android APK（23:32:52、33,901,073 字节）、重拍
   R6 8 张实拍。详见 19 号文档 §8。
 - 真实缺口与逐项处置、截图目检发现的 `Statistic` 在 Grid 中高度塌缩修复、Android 构建/冒烟与
   残余边界见 [docs/design/19-habit-strict-ant-mobile.md](../docs/design/19-habit-strict-ant-mobile.md)。
@@ -149,7 +149,11 @@ MyGo `ui` 仅用于布局（`Column / Row / Box`）、文本排版（`Text`）�
 - 状态保存在本机用户数据目录的 `xiaobu-habits.json`：Windows 为 `%AppData%\小步打卡\`（由
   `mygo.App.Path(mygo.PathUserData)` 决定，失败时回退 `os.UserConfigDir()/xiaobu-habit/`）。
   首次启动自动写入演示数据；「主题」页可清空打卡或恢复演示数据（都需确认，且不改变当前深浅主题）。
-- 打卡记录字段：`id` / `themeId` / `at`（RFC3339 时间）/ `value` / `note`。
+  状态文件无法解析或含无法安全加载的语义坏记录时，不会用演示数据悄悄覆盖原文件：先复制为同目录的
+  `xiaobu-habits.json.corrupt-<时间>` 并首屏提示备份位置，再用演示状态原子替换。备份失败则保留原文件、
+  首屏说明，并禁止本次自动保存（保存操作会明确失败并保留表单，不会假成功或覆盖原文件）。
+- 打卡记录字段：`id` / `themeId` / `date`（创建时的 YYYY-MM-DD 日历日）/ `at`（RFC3339 时间）/
+  `value` / `note`。`date` 保证切换设备时区后历史记录仍在原来的生活日；编辑旧记录也保留其原时区的时分。
 - 自定义主题字段：`customThemes[]`，每项为 `id`（`theme-N`）/ `name`（≤8 字）/ `desc`（≤24 字）/
   `iconKey` / `colorKey` / `unit`（≤4 字）/ `target`（1–9999）；名称在全部主题中唯一，内置主题 ID
   与名称保留。删除自定义主题会级联删除它的打卡、提醒与 LastFired；「恢复演示数据」也会清空自定义主题。
@@ -161,7 +165,10 @@ MyGo `ui` 仅用于布局（`Column / Row / Box`）、文本排版（`Text`）�
 - 提醒到点判断以分钟为单位；同一规则同一天只触发一次；手动发送测试提醒不写去重记录。
 - **系统级后台提醒**（`habit-mobile/reminderplugin/`，MyGo 手机插件 `habitreminders`）：
   - 开启 / 暂停 / 编辑 / 删除 / 恢复演示数据后，Go 把「已开启」的提醒（ID、标题、正文、规则、时分）
-    同步给原生插件；插件取消旧闹钟 / 通知后按当前规则重新安排。
+    同步给原生插件；插件取消旧闹钟 / 通知后按当前规则重新安排，并回报实际写入的通知请求数与覆盖的
+    规则数。若容量截断或单条调度失败导致未全量成功，权限卡显示「部分同步：已写入 N 个通知请求，
+    至少覆盖 X/Y 条系统提醒，但未完整排入」而不是成功。同步的 Go 等待不设超时：原生回报前保持
+    single-flight（超时阈值只提示仍在等待），重试只合并为下一次串行同步，不会并发启动第二份。
   - **Android**：`AlarmManager.setExactAndAllowWhileIdle`（无精确闹钟权限时退化为
     `setAndAllowWhileIdle`）→ 到点由 `HabitReminderReceiver` 用 `NotificationManager` 发通知，
     并安排该规则下一次；规则存 `SharedPreferences`，开机 / 应用更新由
@@ -184,8 +191,8 @@ MyGo `ui` 仅用于布局（`Column / Row / Box`）、文本排版（`Text`）�
 - `model_test.go`：六主题定义、演示数据确定性与边界、打卡增删改 / 排序 / 校验、连续天数、
   今日汇总、提醒三种重复规则与月末钳制 / 闰年、去重与时钟回退、提醒增删改 / 启停、
   通知文案、下一次提醒时间（今天 / 明天 / 跨年 / 月末钳制 / 无效规则）、天 / 月 / 年聚合与
-  跨年窗口、持久化往返 / 坏数据过滤 / 损坏 JSON；自定义主题的校验（空名 / 超长 / 重名 /
-  保留 ID / 非法图标颜色 / 目标边界）、12 个上限、级联删除、持久化往返与坏主题清理；
+  跨年窗口、持久化往返 / 坏数据报错并经 NewHabitApp 备份 / 损坏 JSON；自定义主题的校验（空名 / 超长 / 重名 /
+  保留 ID / 非法图标颜色 / 目标边界）、12 个上限、级联删除、持久化往返与坏主题报错；
   自定义主题编辑（改名称 / 说明 / 图标 / 颜色 / 单位 / 目标、保留 ID 与关联数据、重名校验、
   内置主题不可改、失败不改数据）与排序（上移 / 下移、边界、非法 delta、内置不参与、持久化）。
 - `app_test.go`：真实 `ui.Tester` 走完整流程：首屏读屏名、今日 UI 打卡（Stepper 键盘
@@ -210,8 +217,9 @@ MyGo `ui` 仅用于布局（`Column / Row / Box`）、文本排版（`Text`）�
   不重复调用本地通知而只更新应用内提示条。
 - `render_test.go`：`TestRenderHabitPages` 仅在 `HABIT_MOBILE_SHOTS` 设置时输出截图，普通测试跳过。
 
-当前 `go test ./habit-mobile -count=1` 为 **43 项**（常规 42 + 截图测试 1；截图测试未设
-`HABIT_MOBILE_SHOTS` 时跳过）。
+当前 `go test ./habit-mobile -count=1` 为 **60 项**（常规 59 + 截图测试 1；截图测试未设
+`HABIT_MOBILE_SHOTS` 时跳过）；`go test ./habit-mobile/... -count=1` 另含 reminderplugin 的
+1 个 SyncContext 原生 seam 测试，共 **61 项**（常规通过 60 + 跳过 1）。
 
 ### Round 5 代码审查与回归修复（2026-12-20）
 

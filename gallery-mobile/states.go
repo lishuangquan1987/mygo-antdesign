@@ -1,6 +1,7 @@
 package main
 
 import (
+	"fmt"
 	"time"
 
 	s "github.com/egoist/mygo/style"
@@ -28,7 +29,7 @@ type stateSection struct {
 
 // statesPage 状态矩阵的全部节与行。
 func statesPage() []stateSection {
-	return []stateSection{
+	sections := []stateSection{
 		{title: "Button（按钮）", rows: []stateRow{
 			{"Button", "默认", func() { antmobile.Button("默认") }},
 			{"Button", "五色 primary/success/warning/danger/default", func() {
@@ -246,11 +247,11 @@ func statesPage() []stateSection {
 					antmobile.ProgressCircle(ui.NewSignal[float32](100))
 				})
 			}},
-			{"Loading", "SpinLoading / DotLoading / 带文字", func() {
+			{"Loading", "SpinLoading / DotLoading / Loading 别名", func() {
 				ui.Row().Style(s.Gap(16), s.Align(s.Center)).Children(func() {
 					antmobile.SpinLoading()
 					antmobile.DotLoading()
-					antmobile.SpinLoading(antmobile.LoadingText("加载中"))
+					antmobile.Loading(antmobile.LoadingText("加载中"))
 				})
 			}},
 			{"Result / Empty / ErrorBlock", "结果页 / 空态 / 错误块", func() {
@@ -414,8 +415,11 @@ func statesPage() []stateSection {
 					})
 					antmobile.Button("打开图片查看器", antmobile.ButtonBlock(), antmobile.ButtonOnClick(func() { viewerOpen.Set(true) }))
 					antmobile.ImageViewer(viewerOpen, ui.NewSignal(0), 2, func(i int) {
-						antmobile.Image("https://dummyimage.com/390x300/1677ff/ffffff",
-							antmobile.ImageWidthDIP(390), antmobile.ImageHeightDIP(300))
+						colors := []string{"#1677ff", "#00b578"}
+						antmobile.Image(stateIllustration(colors[i%len(colors)], i),
+							antmobile.ImageWidthDIP(320), antmobile.ImageHeightDIP(220),
+							antmobile.ImageFit(antmobile.ImageFitCover),
+							antmobile.ImageAriaLabel(fmt.Sprintf("状态矩阵图片 %d", i+1)))
 					})
 					antmobile.Button("打开树形选择", antmobile.ButtonBlock(), antmobile.ButtonOnClick(func() { treeOpen.Set(true) }))
 					antmobile.TreeSelect(treeOpen, []antmobile.CascaderOptionData{
@@ -462,7 +466,285 @@ func statesPage() []stateSection {
 				})
 			}},
 			{"ImageUploader", "上传格（点 + 触发）", func() {
-				antmobile.ImageUploader(ui.NewSignalFunc([]antmobile.ImageUploadItem{}, nil), antmobile.ImageUploaderMaxCount(4))
+				items := ui.NewSignalFunc([]antmobile.ImageUploadItem{}, nil)
+				colors := []string{"#1677ff", "#52c41a", "#faad14", "#ff4d4f"}
+				n := 0
+				ui.Column().Style(s.Gap(6), s.AlignSelf(s.Stretch)).Children(func() {
+					antmobile.ImageUploader(items,
+						antmobile.ImageUploaderMaxCount(4),
+						antmobile.ImageUploaderColumns(3),
+						antmobile.ImageUploaderSource(func(pick func(url string)) {
+							bg := colors[n%len(colors)]
+							n++
+							pick(stateIllustration(bg, n))
+						}),
+						antmobile.ImageUploaderOnRemove(func(item antmobile.ImageUploadItem) {
+							next := make([]antmobile.ImageUploadItem, 0, len(items.Get()))
+							for _, it := range items.Get() {
+								if it.ID != item.ID {
+									next = append(next, it)
+								}
+							}
+							items.Set(next)
+						}),
+					)
+					ui.Text(func() string {
+						return fmt.Sprintf("已选 %d / 4 张", len(items.Get()))
+					}).Style(s.FontSize(13), s.TextColor(s.Palette.TextMuted))
+				})
+			}},
+		}},
+	}
+	return append(sections, coverageStateSections()...)
+}
+
+// stateCascaderData 是状态矩阵里级联控件共用的省 → 市 → 区数据。
+func stateCascaderData() []antmobile.CascaderOptionData {
+	return []antmobile.CascaderOptionData{
+		{Label: "浙江", Children: []antmobile.CascaderOptionData{
+			{Label: "杭州", Children: []antmobile.CascaderOptionData{{Label: "西湖"}, {Label: "滨江"}}},
+			{Label: "宁波"},
+		}},
+		{Label: "江苏", Children: []antmobile.CascaderOptionData{{Label: "南京"}}},
+	}
+}
+
+// stateIllustration 返回离线可用的内联 SVG 插画；variant 改变圆的位置，
+// 使 ImageUploader 多次选图得到不同的 URL / ID（组件以 URL 作为 item.ID）。
+func stateIllustration(bg string, variant int) string {
+	return fmt.Sprintf(`<svg xmlns="http://www.w3.org/2000/svg" width="390" height="300" viewBox="0 0 390 300"><rect width="390" height="300" fill="%s"/><circle cx="%d" cy="84" r="44" fill="#ffffff" fill-opacity="0.32"/><path d="M0 250 L108 170 L198 220 L268 160 L390 235 L390 300 L0 300 Z" fill="#ffffff" fill-opacity="0.30"/></svg>`,
+		bg, 70+(variant%4)*80)
+}
+
+// coverageStateSections 补齐此前状态矩阵遗漏的 inventory 控件。每行至少
+// 直接调用对应构造函数，并由 states_coverage_test.go 对照 ant-mobile 的
+// inventory 清单守卫，避免新控件只存在于文档/示例页却漏掉状态样例。
+func coverageStateSections() []stateSection {
+	data := stateCascaderData()
+	return []stateSection{
+		{title: "布局 / 导航补齐", rows: []stateRow{
+			{"AutoCenter", "内容水平居中（不被拉伸）", func() {
+				ui.Box().Style(s.Background(s.Palette.Surface), s.Radius(8), s.Padding(8, 12), s.AlignSelf(s.Stretch)).Children(func() {
+					antmobile.AutoCenter(func() {
+						antmobile.Tag("居中标签", antmobile.TagColor(antmobile.ColorPrimary))
+					})
+				})
+			}},
+			{"Grid", "三列按钮栅格", func() {
+				labels := []string{"甲", "乙", "丙", "丁", "戊", "己"}
+				antmobile.Grid(3, func(i int) {
+					antmobile.Button(labels[i], antmobile.ButtonSize(antmobile.SizeSmall),
+						antmobile.ButtonFill(antmobile.FillOutline), antmobile.ButtonBlock())
+				}, len(labels), antmobile.GridGap(1))
+			}},
+			{"SafeArea", "顶部 / 底部安全区（桌面 inset 为 0）", func() {
+				ui.Column().Style(
+					s.Height(120), s.AlignSelf(s.Stretch), s.Background(s.Palette.Surface),
+					s.Radius(8), s.BorderWidth(1), s.BorderColor(s.Palette.Border),
+				).Children(func() {
+					antmobile.SafeArea(antmobile.SafeAreaTop)
+					ui.Text("SafeArea 内容").Style(s.TextColor(s.Palette.Text), s.Padding(6, 12))
+					antmobile.SafeArea(antmobile.SafeAreaBottom)
+				})
+			}},
+			{"Space", "横向默认间距", func() {
+				antmobile.Space(func() {
+					antmobile.Tag("默认间距")
+					antmobile.Tag("下一项", antmobile.TagColor(antmobile.ColorPrimary))
+					antmobile.Tag("再下一项", antmobile.TagColor(antmobile.ColorSuccess))
+				})
+			}},
+			{"IndexBar", "点按索引字母切换当前索引", func() {
+				cur := ui.NewSignal(0)
+				letters := []string{"A", "B", "C", "D"}
+				ui.Row().Style(s.Gap(12), s.Align(s.Stretch), s.AlignSelf(s.Stretch)).Children(func() {
+					ui.Text(func() string { return "当前索引：" + letters[cur.Get()] }).
+						Style(s.Grow(1), s.Shrink(1), s.TextColor(s.Palette.Text), s.FontSize(13))
+					antmobile.IndexBar(cur, letters)
+				})
+			}},
+			{"JumboTabs", "大号页签（标题 + 描述）", func() {
+				cur := ui.NewSignal(0)
+				antmobile.JumboTabs(cur, []antmobile.JumboTab{
+					{Title: "月付", Description: "每月自动续费"},
+					{Title: "年付", Description: "每年自动续费"},
+				}, antmobile.JumboTabsContent(func(i int) {
+					if i == 0 {
+						ui.Text("当前：月付")
+						return
+					}
+					ui.Text("当前：年付")
+				}))
+			}},
+		}},
+		{title: "展示补齐", rows: []stateRow{
+			{"Ellipsis", "多行省略与展开", func() {
+				antmobile.Ellipsis("单行与多行省略：这是一段很长很长的描述文字，用于演示超出宽度后的截断与展开收起交互。",
+					antmobile.EllipsisRows(2), antmobile.EllipsisExpandable(true))
+			}},
+			{"FloatingPanel", "170px 宿主 / 70 与 150 DIP 两个档位", func() {
+				anchor := ui.NewSignal(0)
+				ui.Box().Style(s.Height(170), s.AlignSelf(s.Stretch), s.Background(s.Palette.Surface), s.Radius(8)).Children(func() {
+					antmobile.FloatingPanel(anchor, func() {
+						ui.Column().Style(s.Gap(4), s.Padding(10)).Children(func() {
+							ui.Text("浮动面板内容").Style(s.TextColor(s.Palette.Text), s.FontSize(13))
+							ui.Text("拖拽把手切换 70 / 150 DIP 档位").Style(s.TextColor(s.Palette.TextMuted), s.FontSize(12))
+						})
+					}, antmobile.FloatingPanelAnchors([]float32{70, 150}))
+				})
+			}},
+			{"InfiniteScroll", "没有更多", func() {
+				antmobile.InfiniteScroll(antmobile.InfiniteScrollHasMoreSignal(ui.NewSignal(false)))
+			}},
+			{"PageIndicator", "三页中的第 2 页", func() {
+				antmobile.PageIndicator(ui.NewSignal(1), 3)
+			}},
+			{"WaterMark", "斜向平铺文字水印", func() {
+				antmobile.WaterMark(func() {
+					ui.Box().Style(s.Height(100), s.AlignSelf(s.Stretch)).Children(func() {
+						ui.Text("正文内容")
+					})
+				}, "机密文件", antmobile.WaterMarkRotation(30))
+			}},
+			{"Footer", "链接行", func() {
+				antmobile.Footer(antmobile.FooterLinks([]string{"官网", "隐私政策"}))
+			}},
+			{"ScrollMask", "底部滚动遮罩", func() {
+				antmobile.ScrollMask(func() {
+					antmobile.List([]antmobile.ListItem{{Title: "可滚动内容一"}, {Title: "可滚动内容二"}})
+				}, antmobile.ScrollMaskBottom(true))
+			}},
+		}},
+		{title: "录入补齐", rows: []stateRow{
+			{"Cascader", "点按钮打开级联弹层", func() {
+				open := ui.NewSignal(false)
+				ui.Column().Style(s.Gap(8), s.AlignSelf(s.Stretch)).Children(func() {
+					antmobile.Button("打开级联选择", antmobile.ButtonSize(antmobile.SizeSmall),
+						antmobile.ButtonOnClick(func() { open.Set(true) }))
+					antmobile.Cascader(open, data, antmobile.CascadeTitle("选择地区"))
+				})
+			}},
+			{"CascaderView", "内嵌省 / 市 / 区选择", func() {
+				antmobile.CascaderView(ui.NewSignal(0), data)
+			}},
+			{"CascadePicker", "点按钮打开级联滚轮", func() {
+				open := ui.NewSignal(false)
+				top := ui.NewSignal(0)
+				ui.Column().Style(s.Gap(8), s.AlignSelf(s.Stretch)).Children(func() {
+					antmobile.Button("打开级联滚轮", antmobile.ButtonSize(antmobile.SizeSmall),
+						antmobile.ButtonOnClick(func() { open.Set(true) }))
+					antmobile.CascadePicker(open, top, data, antmobile.CascadeTitle("选择地区"))
+				})
+			}},
+			{"Picker", "点按钮打开底部滚轮", func() {
+				open := ui.NewSignal(false)
+				idx := ui.NewSignal(0)
+				ui.Column().Style(s.Gap(8), s.AlignSelf(s.Stretch)).Children(func() {
+					antmobile.Button("打开滚轮选择", antmobile.ButtonSize(antmobile.SizeSmall),
+						antmobile.ButtonOnClick(func() { open.Set(true) }))
+					antmobile.Popup(open, func() {
+						antmobile.Picker(idx, []string{"今天送达", "明天送达"},
+							antmobile.PickerTitle("选择时段"),
+							antmobile.PickerOnClose(func() { open.Set(false) }))
+					}, antmobile.PopupPositionOf(antmobile.PopupBottom))
+				})
+			}},
+			{"Radio", "直接使用 Radio：未选 / 选中", func() {
+				cur := ui.NewSignal(0)
+				ui.Column().Style(s.Gap(8), s.AlignSelf(s.Stretch)).Children(func() {
+					antmobile.Radio(cur, 0, "标准配送")
+					antmobile.Radio(cur, 1, "次日达")
+				})
+			}},
+			{"DatePicker", "点按钮打开底部日期滚轮", func() {
+				open := ui.NewSignal(false)
+				day := ui.NewSignal(nowDate())
+				ui.Column().Style(s.Gap(8), s.AlignSelf(s.Stretch)).Children(func() {
+					antmobile.Button("打开日期选择", antmobile.ButtonSize(antmobile.SizeSmall),
+						antmobile.ButtonOnClick(func() { open.Set(true) }))
+					antmobile.Popup(open, func() {
+						antmobile.DatePicker(day, antmobile.DatePickerTitle("选择日期"),
+							antmobile.DatePickerOnClose(func() { open.Set(false) }))
+					}, antmobile.PopupPositionOf(antmobile.PopupBottom))
+				})
+			}},
+			{"CalendarPicker", "点按钮打开底部日历选择", func() {
+				open := ui.NewSignal(false)
+				day := ui.NewSignal(nowDate())
+				ui.Column().Style(s.Gap(8), s.AlignSelf(s.Stretch)).Children(func() {
+					antmobile.Button("打开日历选择", antmobile.ButtonSize(antmobile.SizeSmall),
+						antmobile.ButtonOnClick(func() { open.Set(true) }))
+					antmobile.CalendarPicker(open, day, antmobile.CalendarTitle("选择日期"))
+				})
+			}},
+			{"CalendarPickerView", "内嵌月列表（当月及未来 6 个月）", func() {
+				antmobile.CalendarPickerView(ui.NewSignal(nowDate()), antmobile.CalendarTitle("选择日期"))
+			}},
+		}},
+		{title: "反馈 / 浮层补齐", rows: []stateRow{
+			{"CenterPopup", "居中弹层（点按钮打开）", func() {
+				open := ui.NewSignal(false)
+				ui.Column().Style(s.Gap(8), s.AlignSelf(s.Stretch)).Children(func() {
+					antmobile.Button("打开居中弹窗", antmobile.ButtonSize(antmobile.SizeSmall),
+						antmobile.ButtonOnClick(func() { open.Set(true) }))
+					antmobile.CenterPopup(open, func() {
+						ui.Column().Style(s.Padding(16), s.Gap(8)).Children(func() {
+							ui.Text("居中弹窗内容")
+							antmobile.Button("关闭居中弹窗", antmobile.ButtonSize(antmobile.SizeSmall),
+								antmobile.ButtonOnClick(func() { open.Set(false) }))
+						})
+					}, antmobile.PopupShowCloseIcon(true), antmobile.PopupCloseOnMaskClick(true))
+				})
+			}},
+			{"PullToRefresh", "可下拉刷新的列表宿主", func() {
+				ui.Box().Style(
+					s.Height(180), s.AlignSelf(s.Stretch), s.Background(s.Palette.Surface),
+					s.Radius(8), s.Overflow(s.Clip),
+				).Children(func() {
+					antmobile.PullToRefresh(ui.NewSignal(false), func() {
+						antmobile.List([]antmobile.ListItem{{Title: "下拉刷新行一"}, {Title: "下拉刷新行二"}})
+					})
+				})
+			}},
+			{"FloatingBubble", "悬浮气泡（可拖拽 / 点按）", func() {
+				ui.Box().Style(
+					s.Height(160), s.AlignSelf(s.Stretch), s.Background(s.Palette.Surface), s.Radius(8),
+				).Children(func() {
+					antmobile.FloatingBubble(antmobile.FloatingBubbleAxis("xy")).Label("悬浮气泡")
+				})
+			}},
+		}},
+		{title: "其他补齐", rows: []stateRow{
+			{"Dropdown", "按钮锚点 + 选项列表", func() {
+				open := ui.NewSignal(false)
+				chosen := ui.NewSignal(0)
+				options := []string{"全部订单", "进行中", "已完成"}
+				ui.Column().Style(s.Gap(8), s.AlignSelf(s.Stretch)).Children(func() {
+					antmobile.Dropdown(open, func() {
+						antmobile.Button("筛选", antmobile.ButtonSize(antmobile.SizeSmall),
+							antmobile.ButtonFill(antmobile.FillOutline),
+							antmobile.ButtonOnClick(func() { open.Set(!open.Peek()) }))
+					}, antmobile.DropdownOptions(options), antmobile.DropdownOnSelect(func(i int) {
+						chosen.Set(i)
+					}))
+					ui.Text(func() string { return "当前筛选：" + options[chosen.Get()] }).
+						Style(s.FontSize(13), s.TextColor(s.Palette.TextMuted))
+				})
+			}},
+			{"ResultPage", "220px 宿主中的整页结果", func() {
+				ui.Box().Style(
+					s.Height(220), s.AlignSelf(s.Stretch), s.Background(s.Palette.Background),
+					s.Radius(8), s.BorderWidth(1), s.BorderColor(s.Palette.Border), s.Overflow(s.Clip),
+				).Children(func() {
+					antmobile.ResultPage(func() {
+						antmobile.Result("支付成功", antmobile.ResultDescription("订单已提交"))
+					})
+				})
+			}},
+			{"VirtualInput", "点击唤起虚拟键盘", func() {
+				antmobile.VirtualInput(ui.NewSignal(""),
+					antmobile.VirtualInputPlaceholder("点击唤起虚拟键盘"),
+					antmobile.VirtualInputAriaLabel("虚拟输入示例"))
 			}},
 		}},
 	}

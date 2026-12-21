@@ -34,7 +34,7 @@ func TransferSearchable() ControlOption {
 // 已选 Key 列表信号（保持 items 顺序）；右列变化后经共享选项 OnChange 回调，
 // 读取 right 信号即可：
 //
-//	right := ui.NewSignal([]string(nil))
+//	right := ui.NewSignalFunc([]string(nil), slices.Equal)
 //	ant.Transfer(right, items, ant.OnChange(func() { app.save(right.Peek()) }))
 //
 // 共享选项 Disabled / OnChange / AriaLabel 与专属选项 TransferTitles /

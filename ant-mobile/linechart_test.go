@@ -99,9 +99,9 @@ func TestLineChartKeyboardSelectionAndDescription(t *testing.T) {
 		LineChart(sel, pts, LineChartOverview("Weekly minutes"), LineChartUnit(" min"))
 	}, 360, 280)
 
-	info, ok := tt.AccessByRole(ui.RoleImage, "Line chart")
+	info, ok := tt.AccessByRole(ui.RoleImage, "折线图")
 	if !ok {
-		t.Fatalf("默认朗读名应为 Line chart；AccessAll=%+v", tt.AccessAll())
+		t.Fatalf("默认朗读名应为折线图；AccessAll=%+v", tt.AccessAll())
 	}
 	if !info.Focusable {
 		t.Errorf("绘图区应可聚焦: %+v", info)
@@ -111,16 +111,16 @@ func TestLineChartKeyboardSelectionAndDescription(t *testing.T) {
 	}
 	desc := func() string {
 		t.Helper()
-		info, ok := tt.AccessByRole(ui.RoleImage, "Line chart")
+		info, ok := tt.AccessByRole(ui.RoleImage, "折线图")
 		if !ok {
-			t.Fatal("找不到朗读名为 Line chart 的绘图区")
+			t.Fatal("找不到朗读名为折线图的绘图区")
 		}
 		return info.Description
 	}
-	if err := tt.Focus("Line chart"); err != nil {
+	if err := tt.Focus("折线图"); err != nil {
 		t.Fatalf("聚焦图表失败: %v", err)
 	}
-	if !tt.Focused("Line chart") {
+	if !tt.Focused("折线图") {
 		t.Fatal("图表应获得键盘焦点")
 	}
 
@@ -136,7 +136,7 @@ func TestLineChartKeyboardSelectionAndDescription(t *testing.T) {
 	if sel.Peek() != 0 {
 		t.Fatalf("Right 从未选中应选首点，selected=%d", sel.Peek())
 	}
-	if got, want := desc(), "Weekly minutes selected: Monday: 10 min"; got != want {
+	if got, want := desc(), "Weekly minutes，已选 Monday：10 min"; got != want {
 		t.Errorf("选点 0 后 description = %q，want %q", got, want)
 	}
 
@@ -144,7 +144,7 @@ func TestLineChartKeyboardSelectionAndDescription(t *testing.T) {
 	if sel.Peek() != 1 {
 		t.Fatalf("Right 应到索引 1，selected=%d", sel.Peek())
 	}
-	if got, want := desc(), "Weekly minutes selected: Tuesday: 25 min"; got != want {
+	if got, want := desc(), "Weekly minutes，已选 Tuesday：25 min"; got != want {
 		t.Errorf("选点 1 后 description = %q，want %q", got, want)
 	}
 
@@ -161,8 +161,8 @@ func TestLineChartKeyboardSelectionAndDescription(t *testing.T) {
 	if sel.Peek() != 6 {
 		t.Fatalf("End 应到末点，selected=%d", sel.Peek())
 	}
-	if got, want := desc(), "Weekly minutes selected: Sunday: 0 min (0)"; got != want {
-		t.Errorf("Count==0 的点仍可选且描述带 (0)：%q，want %q", got, want)
+	if got, want := desc(), "Weekly minutes，已选 Sunday：0 min（0）"; got != want {
+		t.Errorf("Count==0 的点仍可选且描述带（0）：%q，want %q", got, want)
 	}
 	tt.Key(0, ui.KeyRight) // 已在末点，不越界
 	if sel.Peek() != 6 {
@@ -201,15 +201,15 @@ func TestLineChartKeyboardSelectionAndDescription(t *testing.T) {
 	tt.UseScreenReader()
 	tt.Announcements() // 丢弃之前的内容
 	tt.Key(0, ui.KeyRight)
-	if got, want := tt.Announcements(), []string{"Monday: 10 min"}; !slices.Equal(got, want) {
+	if got, want := tt.Announcements(), []string{"Monday：10 min"}; !slices.Equal(got, want) {
 		t.Errorf("Right 选点 0 的 Announce = %q，want %q", got, want)
 	}
 	tt.Key(0, ui.KeyRight)
-	if got, want := tt.Announcements(), []string{"Tuesday: 25 min"}; !slices.Equal(got, want) {
+	if got, want := tt.Announcements(), []string{"Tuesday：25 min"}; !slices.Equal(got, want) {
 		t.Errorf("Right 选点 1 的 Announce = %q，want %q", got, want)
 	}
 	tt.Key(0, ui.KeyEnd)
-	if got, want := tt.Announcements(), []string{"Sunday: 0 min (0)"}; !slices.Equal(got, want) {
+	if got, want := tt.Announcements(), []string{"Sunday：0 min（0）"}; !slices.Equal(got, want) {
 		t.Errorf("End 选末点的 Announce = %q，want %q", got, want)
 	}
 	tt.Key(0, ui.KeyEnd) // 已在末点：不重复朗读
@@ -217,11 +217,11 @@ func TestLineChartKeyboardSelectionAndDescription(t *testing.T) {
 		t.Errorf("已在末点时 End 不应重复 Announce，得到 %q", got)
 	}
 	tt.Key(0, ui.KeyHome)
-	if got, want := tt.Announcements(), []string{"Monday: 10 min"}; !slices.Equal(got, want) {
+	if got, want := tt.Announcements(), []string{"Monday：10 min"}; !slices.Equal(got, want) {
 		t.Errorf("Home 的 Announce = %q，want %q", got, want)
 	}
 
-	r, ok := tt.Find("Line chart")
+	r, ok := tt.Find("折线图")
 	if !ok {
 		t.Fatal("找不到绘图区 bounds")
 	}
@@ -343,11 +343,11 @@ func TestLineChartDefaultDescribePoint(t *testing.T) {
 		t.Fatalf("聚焦 Formatted 失败: %v", err)
 	}
 	tt.Key(0, ui.KeyRight)
-	if got, want := desc(), "A: 1.2 pts"; got != want {
+	if got, want := desc(), "A：1.2 pts"; got != want {
 		t.Errorf("FullLabel 缺省回退 Label 的描述 = %q，want %q", got, want)
 	}
 	tt.Key(0, ui.KeyRight)
-	if got, want := desc(), "Bee: 3.1 pts (0)"; got != want {
+	if got, want := desc(), "Bee：3.1 pts（0）"; got != want {
 		t.Errorf("Count==0 的描述 = %q，want %q", got, want)
 	}
 
@@ -356,15 +356,15 @@ func TestLineChartDefaultDescribePoint(t *testing.T) {
 	tt2 := ui.NewTester(func() {
 		LineChart(sel2, []LineChartPoint{{Label: "Half", Value: 2.5, Count: 1}}, LineChartOverview("Overview"))
 	}, 300, 200)
-	if err := tt2.Focus("Line chart"); err != nil {
+	if err := tt2.Focus("折线图"); err != nil {
 		t.Fatalf("聚焦默认图表失败: %v", err)
 	}
 	tt2.Key(0, ui.KeyRight)
-	info, ok := tt2.AccessByRole(ui.RoleImage, "Line chart")
+	info, ok := tt2.AccessByRole(ui.RoleImage, "折线图")
 	if !ok {
 		t.Fatal("找不到默认图表")
 	}
-	if want := "Overview selected: Half: 2.5"; info.Description != want {
+	if want := "Overview，已选 Half：2.5"; info.Description != want {
 		t.Errorf("默认 ValueFormat 描述 = %q，want %q", info.Description, want)
 	}
 }
@@ -388,7 +388,7 @@ func TestLineChartPointerSelection(t *testing.T) {
 	if sel.Peek() != 3 {
 		t.Fatalf("点按正中应选最近点 3，selected=%d", sel.Peek())
 	}
-	if info, ok := tt.AccessByRole(ui.RoleImage, "Weekly trend"); !ok || info.Description != "Weekly minutes selected: Thursday: 40 min" {
+	if info, ok := tt.AccessByRole(ui.RoleImage, "Weekly trend"); !ok || info.Description != "Weekly minutes，已选 Thursday：40 min" {
 		t.Errorf("点按后 description 未同步：ok=%v info=%+v", ok, info)
 	}
 
@@ -548,5 +548,93 @@ func TestLineChartHeightAndOptions(t *testing.T) {
 	}
 	if info, ok := tt.AccessByRole(ui.RoleImage, "Custom chart"); ok && info.Description != "Custom overview" {
 		t.Errorf("nil Description 应回退默认描述，得到 %q", info.Description)
+	}
+}
+
+// 默认朗读名及点描述/选中拼接格式都应来自 Locale，可被 SetLocale 整体替换。
+func TestLineChartLocaleDefaults(t *testing.T) {
+	old := CurrentLocale()
+	defer SetLocale(old)
+	l := DefaultLocale()
+	l.LineChartAria = "趋势图"
+	l.LineChartPointFormat = "%s=%s%s"
+	l.LineChartZeroCountFormat = "%s (零)"
+	l.LineChartSelectedFormat = "%s；选中 %s"
+	SetLocale(l)
+
+	sel := ui.NewSignal(-1)
+	pts := []LineChartPoint{
+		{Label: "Mon", Value: 10, Count: 1},
+		{Label: "Tue", Value: 0, Count: 0},
+	}
+	tt := ui.NewTester(func() {
+		LineChart(sel, pts, LineChartOverview("概览"))
+	}, 360, 280)
+	tt.Frame()
+	info, ok := tt.AccessByRole(ui.RoleImage, "趋势图")
+	if !ok {
+		t.Fatalf("默认朗读名应取 Locale.LineChartAria：AccessAll=%+v", tt.AccessAll())
+	}
+	if info.Description != "概览" {
+		t.Errorf("未选点时 Description = %q, want 概览", info.Description)
+	}
+	if err := tt.Focus("趋势图"); err != nil {
+		t.Fatalf("聚焦趋势图失败: %v", err)
+	}
+	tt.Key(0, ui.KeyRight)
+	tt.Frame()
+	info, _ = tt.AccessByRole(ui.RoleImage, "趋势图")
+	if want := "概览；选中 Mon=10"; info.Description != want {
+		t.Errorf("选点 0 Description = %q, want %q", info.Description, want)
+	}
+	tt.Key(0, ui.KeyRight)
+	tt.Frame()
+	info, _ = tt.AccessByRole(ui.RoleImage, "趋势图")
+	if want := "概览；选中 Tue=0 (零)"; info.Description != want {
+		t.Errorf("选点 1 Description = %q, want %q", info.Description, want)
+	}
+}
+
+// DefaultLocale 的 LineChart 默认文案应为简体中文，且不传函数选项的通用
+// 场景直接得到中文读屏文案。
+func TestLineChartDefaultLocaleIsChinese(t *testing.T) {
+	def := DefaultLocale()
+	if def.LineChartAria != "折线图" ||
+		def.LineChartPointFormat != "%s：%s%s" ||
+		def.LineChartZeroCountFormat != "%s（0）" ||
+		def.LineChartSelectedFormat != "%s，已选 %s" {
+		t.Fatalf("DefaultLocale 的 LineChart 默认文案应为简体中文：aria=%q point=%q zero=%q selected=%q",
+			def.LineChartAria, def.LineChartPointFormat, def.LineChartZeroCountFormat, def.LineChartSelectedFormat)
+	}
+	old := CurrentLocale()
+	defer SetLocale(old)
+	SetLocale(DefaultLocale())
+
+	sel := ui.NewSignal(-1)
+	pts := []LineChartPoint{
+		{Label: "Mon", Value: 10, Count: 1},
+		{Label: "Tue", Value: 0, Count: 0},
+	}
+	tt := ui.NewTester(func() {
+		LineChart(sel, pts)
+	}, 360, 280)
+	tt.Frame()
+	if _, ok := tt.AccessByRole(ui.RoleImage, "折线图"); !ok {
+		t.Fatalf("默认绘图区朗读名应为折线图：AccessAll=%+v", tt.AccessAll())
+	}
+	if err := tt.Focus("折线图"); err != nil {
+		t.Fatalf("聚焦折线图失败: %v", err)
+	}
+	tt.Key(0, ui.KeyRight)
+	tt.Frame()
+	info, _ := tt.AccessByRole(ui.RoleImage, "折线图")
+	if info.Description != "Mon：10" {
+		t.Errorf("默认点描述 = %q, want 中文格式 %q", info.Description, "Mon：10")
+	}
+	tt.Key(0, ui.KeyRight)
+	tt.Frame()
+	info, _ = tt.AccessByRole(ui.RoleImage, "折线图")
+	if info.Description != "Tue：0（0）" {
+		t.Errorf("默认 Count==0 描述 = %q, want 中文格式 %q", info.Description, "Tue：0（0）")
 	}
 }

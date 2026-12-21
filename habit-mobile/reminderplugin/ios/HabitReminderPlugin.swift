@@ -15,7 +15,7 @@ final class HabitReminderPlugin: MyGoPlugin {
         switch method {
         case "sync":
             let rules = args["rules"] as? [[String: Any]] ?? []
-            sync(rules: Array(rules.prefix(60)), reply: reply)
+            sync(rules: rules, reply: reply)
         case "exactAllowed":
             // iOS 的本地通知不需要精确闹钟特殊权限（由通知授权控制）。
             reply(.success(["allowed": true]))
@@ -37,6 +37,8 @@ final class HabitReminderPlugin: MyGoPlugin {
         let now = Date()
         let cal = Calendar.current
         var requests: [UNNotificationRequest] = []
+        var scheduledRules = 0
+        var omitted = false
 
         for raw in rules {
             let enabled = (raw["enabled"] as? Bool) ?? ((raw["enabled"] as? NSNumber)?.boolValue ?? true)
@@ -54,10 +56,14 @@ final class HabitReminderPlugin: MyGoPlugin {
             content.body = body
             content.sound = .default
             let base = prefix + id
+            let before = requests.count
 
             switch kind {
             case "daily":
-                if requests.count >= 60 { break }
+                if requests.count >= 60 {
+                    omitted = true
+                    break
+                }
                 var comps = DateComponents()
                 comps.hour = hour
                 comps.minute = minute
@@ -65,7 +71,10 @@ final class HabitReminderPlugin: MyGoPlugin {
                 let trigger = UNCalendarNotificationTrigger(dateMatching: comps, repeats: true)
                 requests.append(UNNotificationRequest(identifier: base + ".daily", content: content, trigger: trigger))
             case "weekly":
-                if requests.count >= 60 { break }
+                if requests.count >= 60 {
+                    omitted = true
+                    break
+                }
                 let weekday = intValue(raw["weekday"], 0)
                 var comps = DateComponents()
                 // Go：周一=0…周日=6；Apple：周日=1…周六=7。
@@ -79,7 +88,10 @@ final class HabitReminderPlugin: MyGoPlugin {
             case "monthly":
                 let day = max(1, intValue(raw["day"], 1))
                 if day <= 28 {
-                    if requests.count >= 60 { break }
+                    if requests.count >= 60 {
+                        omitted = true
+                        break
+                    }
                     var comps = DateComponents()
                     comps.day = day
                     comps.hour = hour
@@ -92,7 +104,10 @@ final class HabitReminderPlugin: MyGoPlugin {
                     let startComps = cal.dateComponents([.year, .month], from: now)
                     guard let monthStart = cal.date(from: startComps) else { continue }
                     for k in 0..<12 {
-                        if requests.count >= 60 { break }
+                        if requests.count >= 60 {
+                            omitted = true
+                            break
+                        }
                         guard let monthDate = cal.date(byAdding: .month, value: k, to: monthStart),
                               let range = cal.range(of: .day, in: .month, for: monthDate) else { continue }
                         let clamped = min(day, range.count)
@@ -113,7 +128,11 @@ final class HabitReminderPlugin: MyGoPlugin {
             default:
                 continue
             }
+            if requests.count > before { scheduledRules += 1 }
         }
+        let scheduledRuleCount = scheduledRules
+        let allScheduled = !omitted && scheduledRuleCount == rules.count
+        let totalRequests = requests.count
 
         // 先移除本应用之前排入的通知，再添加新的；期间有失败则整体回复失败。
         center.getPendingNotificationRequests { [weak self] pending in
@@ -121,7 +140,12 @@ final class HabitReminderPlugin: MyGoPlugin {
             let ours = pending.map { $0.identifier }.filter { $0.hasPrefix(self.prefix) }
             self.center.removePendingNotificationRequests(withIdentifiers: ours)
             if requests.isEmpty {
-                DispatchQueue.main.async { reply(.success(["scheduled": 0])) }
+                let payload: [String: Any] = ["scheduled": 0, "requests": 0,
+                                              "rulesScheduled": scheduledRuleCount,
+                                              "complete": allScheduled]
+                DispatchQueue.main.async {
+                    reply(.success(payload))
+                }
                 return
             }
             let group = DispatchGroup()
@@ -142,7 +166,11 @@ final class HabitReminderPlugin: MyGoPlugin {
                 if !errors.isEmpty {
                     reply(.failure(PluginFailure("ScheduleFailed", errors.joined(separator: "; "))))
                 } else {
-                    reply(.success(["scheduled": requests.count]))
+                    let payload: [String: Any] = ["scheduled": totalRequests,
+                                                  "requests": totalRequests,
+                                                  "rulesScheduled": scheduledRuleCount,
+                                                  "complete": allScheduled]
+                    reply(.success(payload))
                 }
             }
         }

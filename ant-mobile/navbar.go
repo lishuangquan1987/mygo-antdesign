@@ -86,6 +86,16 @@ func NavBar(title string, opts ...NavBarOption) ui.Element {
 						s.MarginEnd(dip16),
 						s.Shrink(0),
 					)
+					backLabel := cfg.backText
+					if backLabel == "" {
+						backLabel = loc().NavBarBack
+						if backLabel == "" {
+							backLabel = DefaultLocale().NavBarBack
+						}
+					}
+					if backLabel != "" {
+						back.Label(backLabel)
+					}
 					back.Children(func() {
 						arrow := ui.Box().Style(s.Width(dip24), s.Height(dip24), s.MarginEnd(dip4), s.Align(s.Center), s.Justify(s.Center))
 						arrow.Children(func() {

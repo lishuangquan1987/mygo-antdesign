@@ -418,6 +418,7 @@ func OverlayDemo() {
 			return ant.Button("删除", ant.Danger())
 		},
 			ant.PopconfirmOnConfirm(func() { removed.Set(true) }),
+			ant.PopconfirmOnTriggerClick(func() { c.Announce("已点击删除按钮") }),
 			ant.PopconfirmTitle("删除确认"), ant.PopconfirmDanger())
 		ui.Show(removed, func() {
 			ant.Tag("已删除", ant.TagError())

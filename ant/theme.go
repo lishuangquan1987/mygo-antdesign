@@ -21,7 +21,8 @@ import (
 // WithFollowSystem()（例如 ant.Light(ant.WithFollowSystem())，见 ADR 0002）。
 func Apply(t *AntToken) {
 	c := ui.Current()
-	c.SetTheme(t.build())
+	th := t.build()
+	c.SetTheme(th)
 	// 轻提示视口：antd message 外观（与 MyGo 的默认视口互斥）。
 	antToastViewport()
 }
@@ -32,10 +33,24 @@ func Apply(t *AntToken) {
 //
 //	ant.Sub(ant.Light()).Children(func() { /* 亮色列 */ })
 //	ant.Sub(ant.Dark()).Children(func() { /* 暗色列 */ })
+//
+// ant.Sub 会继承外侧 Form / CheckboxGroup / Sidebar 的构建作用域（例如
+// FormItem 的布局 / 校验态、CheckboxGroup 的登记与 Disabled、Sidebar 的
+// 选中信号与缩进），换主题不会切断它们。在 ant 控件的子树里需要局部主题
+// 时请使用 Sub；直接套裸 ui.Themed（或别的换主题容器）不会经过这份继承，
+// 之后 ui.Show / ui.Dynamic 延迟重建的子项会丢失 ant 上下文；裸 ui.Themed
+// 也没有可追踪的局部主题来源，窗口 SetTheme 后其中 Form/Group/Sidebar
+// 会回到窗口主题，只有 Sub 保持固定局部主题。
 func Sub(t *AntToken) ui.Element {
 	// ui.Themed 默认带主题 Background（桥接后为容器白），放在页面灰底上会出现
 	// 一条通栏白带；局部主题容器本身透明，需要面板底色时由调用方给。
-	return ui.Themed(t.build()).Style(s.Background(s.Transparent))
+	th := t.build()
+	// 新主题换了指针：继承外层 Form / CheckboxGroup / Sidebar 的构建作用域，
+	// 否则子项会看不到外层上下文（见 control.go 的 buildScope）。
+	// Sub 也走受控 marker 路径：marker 从复用池取，重复的 Dynamic 重建不会
+	// 让 MyGo 的 engine.dims 按新主题指针持续累积。
+	sc := inheritScopeTheme(th)
+	return scopeThemed(sc).Style(s.Background(s.Transparent))
 }
 
 // build 把 token 转成 ui.Theme；followSystem 时叠加桌面偏好。

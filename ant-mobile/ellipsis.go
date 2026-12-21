@@ -102,7 +102,11 @@ func Ellipsis(content string, opts ...EllipsisOption) ui.Element {
 			}
 			text.Style(attrs...)
 			if cfg.onClick != nil {
-				text.OnClick(cfg.onClick)
+				name := cfg.label
+				if name == "" {
+					name = content
+				}
+				makeClickable(text, name, cfg.onClick)
 			}
 		})
 		if cfg.expandable {

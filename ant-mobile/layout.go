@@ -13,12 +13,13 @@ import (
 type SpaceOption func(*spaceConfig)
 
 type spaceConfig struct {
-	vertical bool
-	gapMul   float32 // Token 倍数；0 = 默认 2（antd-mobile --gap 8px）
-	block    bool
-	justify  s.Alignment
-	align    s.Alignment
-	onClick  func()
+	vertical  bool
+	gapMul    float32 // Token 倍数；0 = 默认 2（antd-mobile --gap 8px）
+	block     bool
+	justify   s.Alignment
+	align     s.Alignment
+	onClick   func()
+	ariaLabel string
 }
 
 // SpaceVertical 纵向排布（默认横向）。
@@ -39,9 +40,25 @@ func SpaceAlign(a s.Alignment) SpaceOption { return func(c *spaceConfig) { c.ali
 // SpaceOnClick 点击回调。
 func SpaceOnClick(fn func()) SpaceOption { return func(c *spaceConfig) { c.onClick = fn } }
 
+// SpaceAriaLabel 给可点击的 Space 提供显式无障碍朗读名（RoleButton 的 name）。
+// Space 的内容可组合任意元素（可能无文字，也可能含独立交互子项），库无法可靠
+// 推断名字或判断是否能安全提升成单一按钮，因此键盘/读屏可点击项必须提供本项；
+// 未提供时只保留指针 OnClick，不暴露无名 RoleButton，也不吞并子项语义。
+//
+// 同时给出 SpaceAriaLabel 与 SpaceOnClick 时，整个 Space 会被提升为一个
+// RoleButton；不要再在其中放 Button / Input 等独立可交互子项（读屏会把它们
+// 并入这一个按钮，子项语义被吞掉）。需要混合操作时把独立操作移到 Space 外，
+// 或不要给容器加 OnClick / SpaceAriaLabel。
+func SpaceAriaLabel(label string) SpaceOption {
+	return func(c *spaceConfig) { c.ariaLabel = label }
+}
+
 // Space 间距容器：子元素按固定间距排布。
 //
 //	antmobile.Space(func() { ... }, antmobile.SpaceVertical(true), antmobile.SpaceGap(3))
+//
+// 可点击且需要键盘/读屏时同时传 SpaceAriaLabel；只传 SpaceOnClick 是仅指针
+// 可点的容器。可点击 Space 内不要嵌套独立可交互控件（见 SpaceAriaLabel）。
 func Space(content func(), opts ...SpaceOption) ui.Element {
 	cfg := spaceConfig{gapMul: 2}
 	for _, o := range opts {
@@ -66,7 +83,7 @@ func Space(content func(), opts ...SpaceOption) ui.Element {
 		el := ui.Column().Style(attrs...)
 		el.Children(content)
 		if cfg.onClick != nil {
-			el.OnClick(cfg.onClick)
+			makeClickable(el, cfg.ariaLabel, cfg.onClick)
 		}
 		return el
 	}
@@ -79,7 +96,7 @@ func Space(content func(), opts ...SpaceOption) ui.Element {
 	el := ui.Row().Style(attrs...)
 	el.Children(content)
 	if cfg.onClick != nil {
-		el.OnClick(cfg.onClick)
+		makeClickable(el, cfg.ariaLabel, cfg.onClick)
 	}
 	return el
 }

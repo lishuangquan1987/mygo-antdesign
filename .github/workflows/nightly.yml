@@ -79,7 +79,8 @@ jobs:
             echo "历史基准为空，跳过 benchstat"
             exit 0
           fi
-          go install golang.org/x/perf/cmd/benchstat@latest
+          # 固定工具版本：nightly 结果必须可复现，不能随上游 latest 漂移。
+          go install golang.org/x/perf/cmd/benchstat@v0.0.0-20261209194708-331cfee220ce
           {
             echo "### Benchmark 对比（旧: run $prev → 新: run $GITHUB_RUN_ID）"
             echo '```'
@@ -108,4 +109,5 @@ jobs:
           cache: true
 
       - name: govulncheck
-        run: go run golang.org/x/vuln/cmd/govulncheck@latest ./...
+        # 固定扫描器版本；漏洞数据仍由 govulncheck 在运行时更新。
+        run: go run golang.org/x/vuln/cmd/govulncheck@v1.11.0 ./...

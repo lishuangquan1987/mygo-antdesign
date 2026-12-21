@@ -468,8 +468,14 @@ func Stepper(value *ui.Signal[float64], opts ...StepperOption) ui.Element {
 			v = cfg.max
 		}
 		if cfg.step > 0 {
-			v = cfg.min + math.Round((v-cfg.min)/cfg.step)*cfg.step
-			v = math.Round(v*1e6) / 1e6
+			// 极端的有限值（如 1e308、step 1e-300）在按 step 取整的中间
+			// 运算里可能溢出成 ±Inf：此时保留已钳制好的有限 v，不能把
+			// 非有限值写进受控信号。正常的有限结果仍照旧 round。
+			snapped := cfg.min + math.Round((v-cfg.min)/cfg.step)*cfg.step
+			snapped = math.Round(snapped*1e6) / 1e6
+			if !math.IsNaN(snapped) && !math.IsInf(snapped, 0) {
+				v = snapped
+			}
 			if cfg.hasMax && v > cfg.max {
 				v = cfg.max
 			}
@@ -477,7 +483,13 @@ func Stepper(value *ui.Signal[float64], opts ...StepperOption) ui.Element {
 		return v
 	}
 	commit := func(v float64) {
+		if math.IsNaN(v) || math.IsInf(v, 0) {
+			return
+		}
 		v = normalize(v)
+		if math.IsNaN(v) || math.IsInf(v, 0) {
+			return
+		}
 		if v == value.Peek() {
 			return
 		}
@@ -609,7 +621,7 @@ func Stepper(value *ui.Signal[float64], opts ...StepperOption) ui.Element {
 					return
 				}
 				f, err := strconv.ParseFloat(raw, 64)
-				if err != nil {
+				if err != nil || math.IsNaN(f) || math.IsInf(f, 0) {
 					return
 				}
 				commit(f)
@@ -659,7 +671,11 @@ func Stepper(value *ui.Signal[float64], opts ...StepperOption) ui.Element {
 // formatStepper 把步进器数值格式化为展示文本（整数省略小数位）。
 func formatStepper(v float64) string {
 	if v == math.Trunc(v) {
-		return strconv.FormatInt(int64(v), 10)
+		if v >= math.MinInt64 && v < math.MaxInt64 {
+			return strconv.FormatInt(int64(v), 10)
+		}
+		// 超出 int64 的整数不能转换（会回绕成负数），用紧凑的指数形式。
+		return strconv.FormatFloat(v, 'g', -1, 64)
 	}
 	return strconv.FormatFloat(v, 'f', -1, 64)
 }

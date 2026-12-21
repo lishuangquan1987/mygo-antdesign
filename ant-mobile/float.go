@@ -86,6 +86,18 @@ func InfiniteScroll(opts ...InfiniteScrollOption) ui.Element {
 		}
 		return true
 	}
+	retrying := ui.NewSignal(false)
+	retrySeq := 0
+	// 独立监听 loading 的升降沿：OnRetry 里 failed=true 时再 loading.Set(true)
+	// 不会改变 old predicate (loading||failed) 的值，旧写法因此永远清不掉
+	// retrying。这里只看 loading 本身，true→false 的回落必然能解除抑制。
+	if cfg.loading != nil {
+		ui.Watch(cfg.loading.Get, func(v, _ bool) {
+			if !v && retrying.Peek() {
+				retrying.Set(false)
+			}
+		})
+	}
 	row := ui.Row().Style(
 		s.Padding(dip18),
 		s.Align(s.Center),
@@ -102,6 +114,9 @@ func InfiniteScroll(opts ...InfiniteScrollOption) ui.Element {
 				return false
 			}
 			if cfg.failed != nil && cfg.failed.Get() {
+				return false
+			}
+			if retrying.Get() {
 				return false
 			}
 			if !more() {
@@ -137,11 +152,33 @@ func InfiniteScroll(opts ...InfiniteScrollOption) ui.Element {
 					)
 				})
 				retry.OnClick(func() {
+					if cfg.onRetry != nil {
+						// failed=false 会让 Watch 的 predicate 变成 true；在
+						// OnRetry 自己完成一次加载前先抑制它，避免同一个
+						// 重试同时触发 OnRetry 和 OnLoad 两次。
+						retrySeq++
+						seq := retrySeq
+						retrying.Set(true)
+						if cfg.failed != nil {
+							cfg.failed.Set(false)
+						}
+						cfg.onRetry()
+						// OnRetry 若同步 Set(true) 后保持 true：上面的 loading
+						// Watch 等它回落；若同步 true→false 或没碰 loading，
+						// 值没有可被 Watch 观察到的变化，下一帧检查当前值再
+						// 解除抑制（避免回到同一事件里 OnRetry+OnLoad 双回调）。
+						c.After(0, func() {
+							if retrySeq != seq {
+								return
+							}
+							if cfg.loading == nil || !cfg.loading.Peek() {
+								retrying.Set(false)
+							}
+						})
+						return
+					}
 					if cfg.failed != nil {
 						cfg.failed.Set(false)
-					}
-					if cfg.onRetry != nil {
-						cfg.onRetry()
 					}
 				})
 			case !hasMore:

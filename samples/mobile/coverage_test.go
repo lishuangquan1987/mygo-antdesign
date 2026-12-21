@@ -6,6 +6,8 @@ import (
 	"go/token"
 	"os"
 	"path/filepath"
+	"reflect"
+	"runtime"
 	"strconv"
 	"strings"
 	"testing"
@@ -161,15 +163,24 @@ func directMobileCalls(t *testing.T) map[string]bool {
 	return calls
 }
 
-// mobileSampleSources 读取 samples/mobile 包内全部非测试 Go 源码（示例片段的
-// 嵌入源文件），用于校验每个 Sample.Code 确实是 // sample: 标记段里的源码。
-func mobileSampleSources(t *testing.T) string {
+type mobileMarkerBlock struct {
+	name string
+	file string
+	code string
+}
+
+// mobileMarkerBlocks 把 samples/mobile 的非测试源码里的 // sample:name …
+// // /sample 标记段解析为完整代码块。TestMobileDemoMetadata 用它与 Sample.Code
+// 做精确相等比较，而不是在一个全包拼接字符串里做 Contains（注释/复制片段
+// 也可能包含同样的子串）。
+func mobileMarkerBlocks(t *testing.T) []mobileMarkerBlock {
 	t.Helper()
 	entries, err := os.ReadDir(".")
 	if err != nil {
 		t.Fatal(err)
 	}
-	var b strings.Builder
+	var out []mobileMarkerBlock
+	seen := map[string]string{}
 	for _, e := range entries {
 		name := e.Name()
 		if e.IsDir() || !strings.HasSuffix(name, ".go") || strings.HasSuffix(name, "_test.go") {
@@ -179,10 +190,63 @@ func mobileSampleSources(t *testing.T) string {
 		if err != nil {
 			t.Fatalf("读取 %s 失败: %v", name, err)
 		}
-		b.Write(data)
-		b.WriteByte('\n')
+		lines := strings.Split(strings.ReplaceAll(string(data), "\r\n", "\n"), "\n")
+		open := -1
+		marker := ""
+		for i, line := range lines {
+			if strings.HasPrefix(line, "// sample:") {
+				if open >= 0 {
+					t.Fatalf("%s:%d：标记段 %q 尚未闭合就开始了下一个标记", name, i+1, marker)
+				}
+				marker = strings.TrimSpace(strings.TrimPrefix(line, "// sample:"))
+				if marker == "" {
+					t.Fatalf("%s:%d：空的 sample 标记名", name, i+1)
+				}
+				if prev, ok := seen[marker]; ok {
+					t.Fatalf("%s:%d：sample 标记 %q 与 %s 重复", name, i+1, marker, prev)
+				}
+				seen[marker] = name
+				open = i + 1
+				continue
+			}
+			if strings.TrimSpace(line) != "// /sample" {
+				continue
+			}
+			if open < 0 {
+				t.Fatalf("%s:%d：出现未配对的 // /sample", name, i+1)
+			}
+			out = append(out, mobileMarkerBlock{
+				name: marker,
+				file: name,
+				code: strings.Trim(strings.Join(lines[open:i], "\n"), "\n"),
+			})
+			open, marker = -1, ""
+		}
+		if open >= 0 {
+			t.Fatalf("%s：标记段 %q 缺少 // /sample", name, marker)
+		}
 	}
-	return b.String()
+	if len(out) == 0 {
+		t.Fatal("samples/mobile 中没有解析到任何 // sample: 标记段")
+	}
+	return out
+}
+
+// mobileViewFuncName 返回 Sample.View 的顶层函数名（当前所有示例 View 都是
+// 具名函数；若以后改成闭包，守卫会明确报出无法对应）。
+func mobileViewFuncName(view func()) string {
+	if view == nil {
+		return ""
+	}
+	fn := runtime.FuncForPC(reflect.ValueOf(view).Pointer())
+	if fn == nil {
+		return ""
+	}
+	name := fn.Name()
+	if i := strings.LastIndexByte(name, '.'); i >= 0 {
+		name = name[i+1:]
+	}
+	return strings.TrimSuffix(name, "-fm")
 }
 
 // TestInventoryComponentsDirectlyCalled 守卫：ant-mobile 清单（84 项）中除
@@ -236,7 +300,12 @@ func TestMobileDemoMetadata(t *testing.T) {
 	if len(demos) == 0 {
 		t.Fatal("mobileDemos() 为空")
 	}
-	src := mobileSampleSources(t)
+	blocks := mobileMarkerBlocks(t)
+	byCode := map[string][]mobileMarkerBlock{}
+	for _, b := range blocks {
+		code := strings.TrimSpace(b.code)
+		byCode[code] = append(byCode[code], b)
+	}
 	groupNames := map[string]bool{}
 	pages := map[string]int{}
 	pageTitles := map[string]bool{}
@@ -311,8 +380,20 @@ func TestMobileDemoMetadata(t *testing.T) {
 			if !strings.Contains(code, "antmobile.") || !strings.Contains(code, "(") {
 				t.Errorf("%s：Code 未包含真实的 antmobile 调用", label)
 			}
-			if !strings.Contains(src, code) {
-				t.Errorf("%s：Code 不是 samples/mobile 源码中 // sample: 标记段的真实片段", label)
+			if matches := byCode[code]; len(matches) == 0 {
+				t.Errorf("%s：Code 不与任何一个完整的 // sample: 标记段精确相等（必须同源且不含前后截断）", label)
+			} else {
+				viewName := mobileViewFuncName(smp.View)
+				ok := false
+				for _, b := range matches {
+					if viewName != "" && strings.Contains(b.code, "func "+viewName+"(") {
+						ok = true
+						break
+					}
+				}
+				if !ok {
+					t.Errorf("%s：精确匹配的 sample 标记 %q 不对应 View 函数 %q", label, matches[0].name, viewName)
+				}
 			}
 		}
 	}

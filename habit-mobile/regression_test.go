@@ -4,6 +4,7 @@ import (
 	"errors"
 	"path/filepath"
 	"strings"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -77,7 +78,9 @@ func TestIDSequenceSurvivesReloadAndDeletes(t *testing.T) {
 	if !second.data.DeleteTheme(second.data.CustomThemes[0].ID) {
 		t.Fatal("删除旧主题失败")
 	}
-	second.persist()
+	if err := second.persist(); err != nil {
+		t.Fatal(err)
+	}
 	third, tt3 := newPersistent(path)
 	createTheme(third, tt3, "Read3")
 	seen := map[string]bool{}
@@ -484,7 +487,7 @@ func TestHabitSystemReminderRequestFailureRestoresRetry(t *testing.T) {
 }
 
 // TestHabitSystemReminderProbeTimeoutRecovers 覆盖探测原生调用阻塞 / 超时后
-// probePending 永久卡住、权限卡不再刷新的缺陷。
+// 状态能恢复、且阻塞期间只保留一个在途 worker，不再每次退避叠起新调用。
 func TestHabitSystemReminderProbeTimeoutRecovers(t *testing.T) {
 	d := NewEmptyState()
 	app, tt, _ := newHabitTestApp(t, false, &d)
@@ -498,7 +501,9 @@ func TestHabitSystemReminderProbeTimeoutRecovers(t *testing.T) {
 	st.probeTimeout = 60 * time.Millisecond
 	st.probeBackoff = 10 * time.Second
 	block := make(chan struct{})
+	var calls atomic.Int32
 	st.permCheck = func(permissionflow.Permission) (permissionflow.Status, error) {
+		calls.Add(1)
 		<-block
 		return permissionflow.Granted, nil
 	}
@@ -508,28 +513,54 @@ func TestHabitSystemReminderProbeTimeoutRecovers(t *testing.T) {
 	tt.Frame()
 	tt.Frame()
 	scrollHabitTop(t, tt)
-	waitSystemUntil(t, app, tt, "阻塞探测超时并释放 probePending", func() bool {
+	waitSystemUntil(t, app, tt, "阻塞探测超时并发布错误状态", func() bool {
 		st.mu.Lock()
 		defer st.mu.Unlock()
-		return !st.probePending && st.probeNotifErr == "权限检查超时"
+		return st.probePending && st.probeNotifErr == "权限检查超时"
 	})
-	close(block)
-
-	// 手动「重新检查」要能绕过退避，恢复后的探测应重新生效。
-	st.mu.Lock()
-	st.permCheck = func(permissionflow.Permission) (permissionflow.Status, error) {
-		return permissionflow.Granted, nil
+	if !app.sys.probeStuck.Peek() {
+		t.Fatal("超时后应进入 probeStuck 可见状态")
 	}
+	if !habitHasSubstring(tt, "权限检查超时：上一次系统权限查询仍未返回，暂时无法重新检查。") {
+		t.Fatalf("超时状态未在权限卡显示: %v", tt.Texts())
+	}
+	if info, ok := tt.AccessByRole(ui.RoleButton, "重新检查系统提醒权限"); !ok || !info.Disabled {
+		t.Fatalf("阻塞期间重新检查应禁用: ok=%v info=%+v", ok, info)
+	}
+	app.recheckSystemPermissions()
+	if calls.Load() != 1 {
+		t.Fatalf("阻塞期间重新检查仍发起了原生探测: calls=%d", calls.Load())
+	}
+	if !strings.Contains(app.sys.note.Peek(), "权限检查仍在等待系统权限查询返回") {
+		t.Fatalf("阻塞期间重新检查未给出可见说明: %q", app.sys.note.Peek())
+	}
+	// 即使绕过退避、仍在主题页触发 tick，也不能在旧原生调用未返回时再发起一个。
+	st.mu.Lock()
+	st.probeNext = time.Time{}
 	st.probeBackoff = 0
 	st.mu.Unlock()
-	hooks.mu.Lock()
-	hooks.notif = permissionflow.Granted
-	hooks.mu.Unlock()
+	app.systemTimerTick()
+	app.systemTimerTick()
+	time.Sleep(30 * time.Millisecond)
+	if got := calls.Load(); got != 1 {
+		t.Fatalf("阻塞调用期间原生探测次数 = %d，期望始终为 1（不得叠起新 goroutine）", got)
+	}
+	// 切离主题页，等阻塞调用返回后不再自动开启下一轮探测，便于断言 worker 的回收。
+	app.tab.Set(0)
+	close(block)
+
+	waitSystemUntil(t, app, tt, "阻塞调用返回后回收唯一 worker", func() bool {
+		st.mu.Lock()
+		pending, probeErr := st.probePending, st.probeNotifErr
+		st.mu.Unlock()
+		return !pending && probeErr == "" && !app.sys.probeStuck.Peek() && app.sys.notifPerm.Peek() == "granted" && calls.Load() == 1
+	})
+	// 手动「重新检查」在 worker 回收后应能立即发起下一次探测。
 	app.recheckSystemPermissions()
-	waitSystemUntil(t, app, tt, "超时后重新检查恢复权限刷新", func() bool {
+	waitSystemUntil(t, app, tt, "重新检查发起下一轮探测", func() bool {
 		st.mu.Lock()
 		defer st.mu.Unlock()
-		return app.sys.notifPerm.Peek() == "granted" && !st.probePending && st.probeNotifErr == ""
+		return calls.Load() == 2 && !st.probePending && st.probeNotifErr == ""
 	})
 }
 

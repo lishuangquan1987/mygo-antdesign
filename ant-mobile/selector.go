@@ -200,7 +200,8 @@ func SelectorMultiple(b bool) SelectorOption { return func(c *selectorConfig) { 
 // antd-mobile 默认的横向流式换行排列，间距 12px）。
 func SelectorColumns(n int) SelectorOption { return func(c *selectorConfig) { c.columns = n } }
 
-// SelectorOnChange 选中变化回调（取消选中时传 -1）。
+// SelectorOnChange 选中变化回调：换到新索引时传新索引；单选态取消选中时
+// 传 -1。SelectorMulti 的多选模式传入被切换项的索引（选中与取消均是该项）。
 func SelectorOnChange(fn func(index int)) SelectorOption {
 	return func(c *selectorConfig) { c.onChange = fn }
 }
@@ -262,22 +263,36 @@ func selectorOf(sig *ui.Signal[int], set *ui.Set[int], items []string, opts []Se
 				return
 			}
 			sig.Set(idx)
-		} else {
-			if cfg.multiple {
-				if set.Has(idx) {
-					set.Delete(idx)
-				} else {
-					set.Add(idx)
-				}
-			} else if set.Has(idx) {
+			if cfg.onChange != nil {
+				cfg.onChange(idx)
+			}
+			return
+		}
+		if cfg.multiple {
+			if set.Has(idx) {
 				set.Delete(idx)
 			} else {
-				for _, k := range set.Keys() {
-					set.Delete(k)
-				}
 				set.Add(idx)
 			}
+			if cfg.onChange != nil {
+				cfg.onChange(idx)
+			}
+			return
 		}
+		// 单选态：已有选中时再点它表示取消；否则清掉旧的并选中新项。
+		if set.Has(idx) {
+			for _, k := range set.Keys() {
+				set.Delete(k)
+			}
+			if cfg.onChange != nil {
+				cfg.onChange(-1)
+			}
+			return
+		}
+		for _, k := range set.Keys() {
+			set.Delete(k)
+		}
+		set.Add(idx)
 		if cfg.onChange != nil {
 			cfg.onChange(idx)
 		}

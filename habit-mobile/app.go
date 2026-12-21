@@ -4,6 +4,8 @@ import (
 	"errors"
 	"fmt"
 	"log"
+	"os"
+	"path/filepath"
 	"strings"
 	"time"
 
@@ -52,6 +54,7 @@ type HabitApp struct {
 	ciValue   *ui.Signal[float64]
 	ciNote    *ui.Signal[string]
 	ciErr     *ui.Signal[string]
+	ciAtLoc   *time.Location // 新记录用当前时区；编辑旧记录保留它原来的 UTC 偏移
 
 	// 提醒编辑面板
 	remOpen    *ui.Signal[bool]
@@ -87,9 +90,11 @@ type HabitApp struct {
 
 	notice *ui.Signal[string]
 
-	seq         int
-	uiDay       string // 当前界面日期（跨午夜时触发内容重建）
-	timerCancel func()
+	seq            int
+	uiDay          string // 当前界面日期（跨午夜时触发内容重建）
+	timerCancel    func()
+	corruptBackup  string // 损坏状态文件的备份路径（若已成功备份）
+	persistBlocked string // 原文件无法备份时禁止自动保存，避免覆盖仍可恢复的原内容
 }
 
 // NewHabitApp 从 path 加载状态；文件不存在时写入演示数据，解析失败时回退到
@@ -100,23 +105,87 @@ func NewHabitApp(path string, nowFn func() time.Time, notify func(title, body st
 	}
 	now := nowFn()
 	data := DemoState(now)
+	appPath := path
+	var startupNotice string
+	var backupPath string
+	var persistBlocked string
 	if path != "" {
 		loaded, found, err := LoadState(path)
 		switch {
 		case err != nil:
 			log.Printf("读取状态失败，使用演示数据: %v", err)
-			if saveErr := SaveState(path, data); saveErr != nil {
-				log.Printf("初始化状态文件失败: %v", saveErr)
+			backup, backupErr := backupCorruptState(path, now)
+			if backupErr != nil {
+				// 不能覆盖无法解析的原文件：保留 path 但阻止所有写盘，让保存操作
+				// 明确失败并回滚，而不是把 path="" 当成测试用的仅内存模式。
+				persistBlocked = "无法备份损坏的状态文件，已停止自动保存以免覆盖原文件：" + backupErr.Error()
+				startupNotice = fmt.Sprintf("读取状态文件失败，且无法备份原文件（%v）；本次使用演示数据且不会自动保存，以免覆盖原文件。原因：%v", backupErr, err)
+				log.Printf("备份损坏状态文件失败，本次不写入状态: %v", backupErr)
+			} else {
+				backupPath = backup
+				startupNotice = fmt.Sprintf("读取状态文件失败，已将原文件备份为 %s，并使用演示数据。原因：%v", filepath.Base(backup), err)
+				if saveErr := SaveState(path, data); saveErr != nil {
+					log.Printf("初始化状态文件失败: %v", saveErr)
+					startupNotice += " 初始化新状态文件失败：" + saveErr.Error()
+				}
 			}
 		case found:
 			data = loaded
 		default:
 			if saveErr := SaveState(path, data); saveErr != nil {
 				log.Printf("写入演示数据失败: %v", saveErr)
+				startupNotice = "无法写入状态文件，本次更改可能不会保存：" + saveErr.Error()
 			}
 		}
 	}
-	return newHabitAppWithData(data, path, nowFn, notify)
+	a := newHabitAppWithData(data, appPath, nowFn, notify)
+	a.corruptBackup = backupPath
+	a.persistBlocked = persistBlocked
+	if startupNotice != "" {
+		a.notice.Set(startupNotice)
+	}
+	return a
+}
+
+// backupCorruptState 把无法解析的状态文件复制为同目录的 .corrupt-<时间> 备份，
+// 原路径保留到调用方用 SaveState 的原子替换覆盖，避免 rename 后崩溃留下无文件窗口。
+// 返回备份路径；失败时调用方不得覆盖原路径。
+func backupCorruptState(path string, now time.Time) (string, error) {
+	raw, err := os.ReadFile(path)
+	if err != nil {
+		return "", err
+	}
+	base := path + ".corrupt-" + now.Format("20060102-150405")
+	for i := 0; i < 100; i++ {
+		candidate := base
+		if i > 0 {
+			candidate = fmt.Sprintf("%s-%d", base, i)
+		}
+		if _, err := os.Lstat(candidate); err == nil {
+			continue
+		} else if !os.IsNotExist(err) {
+			return "", err
+		}
+		f, err := os.OpenFile(candidate, os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0o600)
+		if err != nil {
+			if os.IsExist(err) {
+				continue
+			}
+			return "", err
+		}
+		_, writeErr := f.Write(raw)
+		closeErr := f.Close()
+		if writeErr != nil {
+			_ = os.Remove(candidate)
+			return "", writeErr
+		}
+		if closeErr != nil {
+			_ = os.Remove(candidate)
+			return "", closeErr
+		}
+		return candidate, nil
+	}
+	return "", fmt.Errorf("损坏状态备份路径已被占用")
 }
 
 // newHabitAppWithData 用给定状态构造应用（测试与截图使用）。
@@ -126,6 +195,11 @@ func newHabitAppWithData(data AppData, path string, nowFn func() time.Time, noti
 	}
 	if data.LastFired == nil {
 		data.LastFired = map[string]string{}
+	}
+	for i := range data.Checkins {
+		if data.Checkins[i].Date == "" && !data.Checkins[i].At.IsZero() {
+			data.Checkins[i].Date = dayKey(data.Checkins[i].At)
+		}
 	}
 	now := nowFn()
 	a := &HabitApp{
@@ -192,19 +266,28 @@ func (a *HabitApp) bumpTheme() {
 	a.themeRev.Update(func(n int) int { return n + 1 })
 }
 
-func (a *HabitApp) persist() {
+func (a *HabitApp) persist() error {
 	if a.path == "" {
-		return
+		return nil
+	}
+	if a.persistBlocked != "" {
+		log.Printf("保存打卡数据失败: %s", a.persistBlocked)
+		return errors.New(a.persistBlocked)
 	}
 	if err := SaveState(a.path, a.data); err != nil {
 		log.Printf("保存打卡数据失败: %v", err)
+		return err
 	}
+	return nil
 }
 
 // commit 保存并通知内容区重建。
-func (a *HabitApp) commit() {
-	a.persist()
+func (a *HabitApp) commit() error {
+	if err := a.persist(); err != nil {
+		return err
+	}
 	a.bumpData()
+	return nil
 }
 
 func (a *HabitApp) newID(prefix string) string {
@@ -249,9 +332,22 @@ func (a *HabitApp) applyTheme() {
 func (a *HabitApp) View() {
 	a.applyTheme()
 	ui.Watch(a.dark.Get, func(dark bool, _ bool) {
+		if dark == a.data.Dark {
+			// 含回滚 a.dark 触发的回调或初始回调：只同步主题，不再写盘，避免失败循环。
+			a.applyTheme()
+			return
+		}
+		prev := a.data.Dark
 		a.data.Dark = dark
 		a.applyTheme()
-		a.persist()
+		if err := a.persist(); err != nil {
+			a.data.Dark = prev
+			a.applyTheme()
+			a.notice.Set("保存深浅主题失败，已恢复原设置：" + err.Error())
+			a.dark.Set(prev)
+			a.bumpTheme()
+			return
+		}
 		a.bumpTheme()
 	})
 	ui.DynamicOn(a.themeRev.Get, func(int) {
@@ -382,6 +478,7 @@ func (a *HabitApp) OpenCheckin(themeID string, date time.Time) {
 	date = dayStart(date.In(a.loc))
 	a.ciEditID = ""
 	a.ciThemeID = themeID
+	a.ciAtLoc = a.loc
 	a.ciDate.Set(date)
 	if sameDay(date, now) {
 		a.ciHour.Set(float64(now.Hour()))
@@ -401,12 +498,17 @@ func (a *HabitApp) OpenEditCheckin(ci Checkin) {
 	if _, ok := a.data.Theme(ci.ThemeID); !ok {
 		return
 	}
-	at := ci.At.In(a.loc)
+	date, err := time.ParseInLocation("2006-01-02", checkinDayKey(ci), a.loc)
+	if err != nil {
+		date = dayStart(ci.At.In(a.loc))
+	}
 	a.ciEditID = ci.ID
 	a.ciThemeID = ci.ThemeID
-	a.ciDate.Set(dayStart(at))
-	a.ciHour.Set(float64(at.Hour()))
-	a.ciMinute.Set(float64(at.Minute()))
+	a.ciAtLoc = ci.At.Location()
+	a.ciDate.Set(date)
+	// 编辑时保持记录创建时区的钟点，不随当前设备时区重新换算。
+	a.ciHour.Set(float64(ci.At.Hour()))
+	a.ciMinute.Set(float64(ci.At.Minute()))
 	a.ciValue.Set(ci.Value)
 	a.ciNote.Set(ci.Note)
 	a.ciErr.Set("")
@@ -430,14 +532,16 @@ func (a *HabitApp) lastValue(themeID string, fallback float64) float64 {
 func (a *HabitApp) CloseCheckin() {
 	a.ciOpen.Set(false)
 	a.ciEditID = ""
+	a.ciAtLoc = nil
 	a.ciErr.Set("")
 }
 
 // shiftCheckinDate 把打卡面板里的日期前 / 后移动一天；不允许移到今天之后。
 func (a *HabitApp) shiftCheckinDate(delta int) {
-	cur := dayStart(a.ciDate.Peek().In(a.loc))
+	cur := dayStart(a.ciDate.Peek())
 	next := cur.AddDate(0, 0, delta)
-	if delta > 0 && next.After(dayStart(a.now())) {
+	today := dayStart(a.now().In(a.loc))
+	if delta > 0 && next.After(today) {
 		return
 	}
 	a.ciDate.Set(next)
@@ -446,8 +550,15 @@ func (a *HabitApp) shiftCheckinDate(delta int) {
 
 // canShiftCheckinForward 当前所选打卡日期是否还能往后移一天（不能超过今天）。
 func (a *HabitApp) canShiftCheckinForward() bool {
-	cur := dayStart(a.ciDate.Peek().In(a.loc))
-	return cur.Before(dayStart(a.now()))
+	cur := dayStart(a.ciDate.Peek())
+	return cur.Before(dayStart(a.now().In(a.loc)))
+}
+
+// useTodayForCheckin 把面板日期改为当前时区的今天，新时间使用当前时区。
+func (a *HabitApp) useTodayForCheckin() {
+	a.ciAtLoc = a.loc
+	a.ciDate.Set(dayStart(a.now().In(a.loc)))
+	a.ciErr.Set("")
 }
 
 // checkinAt 用面板里的日期与时分构造记录时间。
@@ -455,7 +566,11 @@ func (a *HabitApp) checkinAt() time.Time {
 	date := a.ciDate.Peek()
 	h := int(clampFloat(a.ciHour.Peek(), 0, 23))
 	m := int(clampFloat(a.ciMinute.Peek(), 0, 59))
-	return time.Date(date.Year(), date.Month(), date.Day(), h, m, 0, 0, a.loc)
+	loc := a.ciAtLoc
+	if loc == nil {
+		loc = a.loc
+	}
+	return time.Date(date.Year(), date.Month(), date.Day(), h, m, 0, 0, loc)
 }
 
 // SaveCheckin 校验并写入打卡；失败时保持面板打开并显示错误文案。
@@ -471,11 +586,13 @@ func (a *HabitApp) SaveCheckin() {
 	}
 	ci := Checkin{
 		ThemeID: a.ciThemeID,
+		Date:    dayKey(at),
 		At:      at,
 		Value:   a.ciValue.Peek(),
 		Note:    a.ciNote.Peek(),
 	}
 	if a.ciEditID != "" {
+		prev := cloneAppData(a.data)
 		ci.ID = a.ciEditID
 		updated, err := a.data.UpdateCheckin(ci)
 		if err != nil {
@@ -490,13 +607,19 @@ func (a *HabitApp) SaveCheckin() {
 			a.ciErr.Set("这条打卡记录已不存在，可能已被删除")
 			return
 		}
+		if err := a.commit(); err != nil {
+			a.data = prev
+			a.bumpData()
+			a.ciErr.Set("保存失败，请重试：" + err.Error())
+			return
+		}
 		a.ciEditID = ""
 		a.ciErr.Set("")
 		a.ciOpen.Set(false)
-		a.commit()
 		antmobile.Toast("打卡已更新")
 		return
 	}
+	prev := cloneAppData(a.data)
 	ci.ID = a.newID("c")
 	if err := a.data.AddCheckin(ci); err != nil {
 		if errors.Is(err, errBadValue) {
@@ -506,9 +629,14 @@ func (a *HabitApp) SaveCheckin() {
 		}
 		return
 	}
+	if err := a.commit(); err != nil {
+		a.data = prev
+		a.bumpData()
+		a.ciErr.Set("保存失败，请重试：" + err.Error())
+		return
+	}
 	a.ciErr.Set("")
 	a.ciOpen.Set(false)
-	a.commit()
 	antmobile.Toast("打卡成功")
 }
 
@@ -601,6 +729,7 @@ func (a *HabitApp) CloseReminder() {
 // SaveReminder 新增或更新当前编辑器里的提醒。
 func (a *HabitApp) SaveReminder() {
 	r := a.editorReminder()
+	prev := cloneAppData(a.data)
 	if r.ID == "" {
 		r.ID = a.newID("r")
 		if err := a.data.AddReminder(r); err != nil {
@@ -613,16 +742,27 @@ func (a *HabitApp) SaveReminder() {
 		a.bumpData()
 		return
 	}
+	if err := a.commit(); err != nil {
+		a.data = prev
+		a.bumpData()
+		antmobile.Toast("保存失败：" + err.Error())
+		return
+	}
 	a.remOpen.Set(false)
-	a.commit()
 	a.systemScheduleSync()
 	antmobile.Toast("提醒已保存")
 }
 
 // ToggleReminder 开启 / 暂停提醒（Switch 回调）。
 func (a *HabitApp) ToggleReminder(id string, on bool) {
+	prev := cloneAppData(a.data)
 	if a.data.SetReminderEnabled(id, on) {
-		a.commit()
+		if err := a.commit(); err != nil {
+			a.data = prev
+			a.bumpData()
+			antmobile.Toast("保存失败：" + err.Error())
+			return
+		}
 		a.systemScheduleSync()
 		if on {
 			antmobile.Toast("已开启提醒")
@@ -637,8 +777,14 @@ func (a *HabitApp) askDeleteReminder(r Reminder) {
 	a.confirmBody.Set(fmt.Sprintf("确定删除提醒「%s」吗？", ReminderSummary(r)))
 	id := r.ID
 	a.confirmAction = func() {
+		prev := cloneAppData(a.data)
 		if a.data.DeleteReminder(id) {
-			a.commit()
+			if err := a.commit(); err != nil {
+				a.data = prev
+				a.bumpData()
+				antmobile.Toast("删除失败：" + err.Error())
+				return
+			}
 			a.systemScheduleSync()
 			antmobile.Toast("已删除提醒")
 		}
@@ -687,8 +833,14 @@ func (a *HabitApp) CheckReminders(now time.Time) []Reminder {
 			parts = append(parts, fmt.Sprintf("%s %s", th.Name, ReminderSummary(r)))
 		}
 	}
-	a.notice.Set("到点提醒：" + strings.Join(parts, "、") + "。现在就去打卡吧！")
-	a.commit()
+	noticeText := "到点提醒：" + strings.Join(parts, "、") + "。现在就去打卡吧！"
+	a.notice.Set(noticeText)
+	if err := a.commit(); err != nil {
+		// 策略：保留内存中的 LastFired，不回滚。否则每 2 秒的 tick 会在同一分钟
+		// 反复触发同一提醒；这里明确提示去重状态未落盘，后续任一成功写入会把它
+		// 一并持久化（退出前仍未成功则重启后可能再次提醒，属于存储故障下的降级）。
+		a.notice.Set("保存提醒触发状态失败：" + err.Error() + "。" + noticeText)
+	}
 	return fired
 }
 
@@ -704,8 +856,14 @@ func (a *HabitApp) askDeleteCheckin(ci Checkin) {
 		th.Name, formatValue(ci.Value), th.Unit))
 	id := ci.ID
 	a.confirmAction = func() {
+		prev := cloneAppData(a.data)
 		if a.data.DeleteCheckin(id) {
-			a.commit()
+			if err := a.commit(); err != nil {
+				a.data = prev
+				a.bumpData()
+				antmobile.Toast("删除失败：" + err.Error())
+				return
+			}
 			antmobile.Toast("已删除打卡")
 		}
 	}
@@ -716,10 +874,15 @@ func (a *HabitApp) askDeleteCheckin(ci Checkin) {
 func (a *HabitApp) askClearCheckins() {
 	a.confirmBody.Set("确定清空全部打卡记录吗？提醒设置会保留，记录清空后不可恢复。")
 	a.confirmAction = func() {
+		prev := cloneAppData(a.data)
 		a.data.Checkins = nil
-		a.data.LastFired = map[string]string{}
+		if err := a.commit(); err != nil {
+			a.data = prev
+			a.bumpData()
+			antmobile.Toast("清空失败：" + err.Error())
+			return
+		}
 		a.chartSel.Set(-1)
-		a.commit()
 		antmobile.Toast("已清空打卡记录")
 	}
 	a.confirmOpen.Set(true)
@@ -729,14 +892,22 @@ func (a *HabitApp) askClearCheckins() {
 func (a *HabitApp) askResetDemo() {
 	a.confirmBody.Set("确定恢复演示数据吗？当前的打卡记录、自定义主题与提醒设置会被演示内容覆盖。")
 	a.confirmAction = func() {
+		prev := cloneAppData(a.data)
+		prevSeq := a.seq
 		dark := a.data.Dark
 		a.data = DemoState(a.now())
 		a.data.Dark = dark
 		a.data.LastFired = map[string]string{}
 		a.seq = maxIDSeq(&a.data)
+		if err := a.commit(); err != nil {
+			a.data = prev
+			a.seq = prevSeq
+			a.bumpData()
+			antmobile.Toast("恢复失败：" + err.Error())
+			return
+		}
 		a.trendTheme.Set(0)
 		a.chartSel.Set(-1)
-		a.commit()
 		a.systemScheduleSync()
 		antmobile.Toast("已恢复演示数据")
 	}
@@ -820,30 +991,42 @@ func (a *HabitApp) SaveNewTheme() {
 		th.Desc = "每天进步一点点"
 	}
 	if a.thEditID != "" {
+		prev := cloneAppData(a.data)
 		if err := a.data.UpdateCustomTheme(a.thEditID, th); err != nil {
 			a.thErr.Set(err.Error())
+			return
+		}
+		if err := a.commit(); err != nil {
+			a.data = prev
+			a.bumpData()
+			a.thErr.Set("保存失败，请重试：" + err.Error())
 			return
 		}
 		a.thEditID = ""
 		a.thEditing.Set(false)
 		a.themeOpen.Set(false)
 		a.thErr.Set("")
-		a.commit()
 		// 系统通知标题 / 正文包含主题名、目标与单位，编辑后必须重新同步，
 		// 否则已排好的 Android / iOS 提醒仍展示旧文案。
 		a.systemScheduleSync()
 		antmobile.Toast("主题已更新")
 		return
 	}
+	prev := cloneAppData(a.data)
 	th.ID = a.newID("theme")
 	if err := a.data.AddCustomTheme(th); err != nil {
 		a.thErr.Set(err.Error())
 		return
 	}
+	if err := a.commit(); err != nil {
+		a.data = prev
+		a.bumpData()
+		a.thErr.Set("保存失败，请重试：" + err.Error())
+		return
+	}
 	a.themeOpen.Set(false)
 	a.thEditing.Set(false)
 	a.thErr.Set("")
-	a.commit()
 	antmobile.Toast("主题已创建")
 }
 
@@ -851,6 +1034,9 @@ func (a *HabitApp) SaveNewTheme() {
 func (a *HabitApp) MoveCustomTheme(id string, delta int) {
 	// 记住趋势页当前选中的主题；交换后按 ID 找回新索引，避免索引 6 静默变成
 	// 相邻主题。选点索引依附旧序列，主题位置变化后一并清除。
+	prev := cloneAppData(a.data)
+	oldTrend := a.trendTheme.Peek()
+	oldChart := a.chartSel.Peek()
 	themesBefore := a.data.Themes()
 	beforeIdx := clampInt(a.trendTheme.Peek(), 0, len(themesBefore)-1)
 	selectedID := themesBefore[beforeIdx].ID
@@ -869,7 +1055,14 @@ func (a *HabitApp) MoveCustomTheme(id string, delta int) {
 		a.trendTheme.Set(afterIdx)
 		a.chartSel.Set(-1)
 	}
-	a.commit()
+	if err := a.commit(); err != nil {
+		a.data = prev
+		a.trendTheme.Set(oldTrend)
+		a.chartSel.Set(oldChart)
+		a.bumpData()
+		antmobile.Toast("保存失败：" + err.Error())
+		return
+	}
 	if delta < 0 {
 		antmobile.Toast("已上移主题")
 	} else {
@@ -901,6 +1094,9 @@ func (a *HabitApp) askDeleteTheme(th Theme) {
 	selectedIdx := clampInt(a.trendTheme.Peek(), 0, len(themesBefore)-1)
 	selectedID := themesBefore[selectedIdx].ID
 	a.confirmAction = func() {
+		prev := cloneAppData(a.data)
+		oldTrend := a.trendTheme.Peek()
+		oldChart := a.chartSel.Peek()
 		if !a.data.DeleteTheme(id) {
 			return
 		}
@@ -914,7 +1110,14 @@ func (a *HabitApp) askDeleteTheme(th Theme) {
 		}
 		a.trendTheme.Set(nextIdx)
 		a.chartSel.Set(-1)
-		a.commit()
+		if err := a.commit(); err != nil {
+			a.data = prev
+			a.trendTheme.Set(oldTrend)
+			a.chartSel.Set(oldChart)
+			a.bumpData()
+			antmobile.Toast("删除失败：" + err.Error())
+			return
+		}
 		a.systemScheduleSync()
 		antmobile.Toast("已删除主题")
 	}

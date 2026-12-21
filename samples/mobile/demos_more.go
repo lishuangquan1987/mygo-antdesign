@@ -409,11 +409,22 @@ func SideTabsDemo() {
 	side := ui.NewSignal(0)
 	tab := ui.NewSignal(0)
 	contents := []string{"全部订单：订单 #1001、#1003", "待付款：订单 #1002", "已完成：订单 #1001"}
+	sideItems := []string{"全部订单", "待付款订单", "已完成订单", "下架"}
 	ui.Row().Style(s.Gap(12), s.Align(s.Start), s.AlignSelf(s.Stretch)).Children(func() {
-		antmobile.SideBar(side, []string{"推荐", "热销", "新品", "下架"},
-			antmobile.SideBarDisabled([]bool{false, false, false, true}))
+		antmobile.SideBar(side, sideItems,
+			antmobile.SideBarDisabled([]bool{false, false, false, true}),
+			antmobile.SideBarOnChange(func(i int) {
+				if i >= 0 && i < len(contents) {
+					tab.Set(i)
+				}
+			}))
 		ui.Box().Style(s.Grow(1), s.Shrink(1)).Children(func() {
 			antmobile.Tabs(tab, []string{"全部", "待付款", "已完成"},
+				antmobile.TabsOnChange(func(i int) {
+					if i >= 0 && i < len(sideItems)-1 {
+						side.Set(i)
+					}
+				}),
 				antmobile.TabsContent(func(i int) {
 					ui.Text(contents[i]).Style(s.FontSize(13), s.TextColor(s.Palette.TextMuted))
 				}),
@@ -732,11 +743,11 @@ func PopoverDemo() {
 			ui.Text("气泡内容")
 		}), antmobile.PopoverOnClose(func() { closed.Set("气泡已关闭") }))
 		ui.Text(func() string {
-			if closed.Get() != "" {
-				return closed.Get()
-			}
 			if open.Get() {
 				return "气泡已打开，点击外部或按 Esc 关闭"
+			}
+			if closed.Get() != "" {
+				return closed.Get()
 			}
 			return "点击「更多」打开气泡"
 		}).Style(s.FontSize(13), s.TextColor(s.Palette.TextMuted))
@@ -748,23 +759,55 @@ func PopoverDemo() {
 // sample:infiniteScrollDemo
 // InfiniteScrollDemo 无限滚动加载状态。
 func InfiniteScrollDemo() {
+	c := ui.Current()
 	loading := ui.NewSignal(false)
 	more := ui.NewSignal(true)
+	batches := ui.NewSignal(0)
+	var cancel func()
+	load := func() {
+		if loading.Peek() {
+			return
+		}
+		loading.Set(true)
+		cancel = c.After(800*time.Millisecond, func() {
+			cancel = nil
+			batches.Set(batches.Peek() + 1)
+			// 先收口 hasMore，再结束 loading：否则 loading 恢复为 false 的
+			// 同一批更新里，处于视口内的 InfiniteScroll 会立刻再次触发 OnLoad。
+			more.Set(false)
+			loading.Set(false)
+		})
+	}
+	// 主题切换 / 离页会重建视图；取消尚未触发的定时器，避免旧闭包在
+	// 800ms 后仍写已卸载的信号。重新加载时 cancel 会换成最新一次定时器。
+	ui.OnCleanup(func() {
+		if cancel != nil {
+			cancel()
+		}
+	})
 	ui.Column().Style(s.Gap(12), s.AlignSelf(s.Stretch)).Children(func() {
 		antmobile.InfiniteScroll(
 			antmobile.InfiniteScrollHasMoreSignal(more),
-			antmobile.InfiniteScrollOnLoad(func() {
-				more.Set(false)
-			}),
+			antmobile.InfiniteScrollOnLoad(load),
 			antmobile.InfiniteScrollLoading(loading),
 		)
 		ui.Text(func() string {
-			if more.Get() {
-				return "触底加载中…"
+			switch {
+			case loading.Get():
+				return "加载中：正在加载下一批"
+			case !more.Get():
+				return fmt.Sprintf("没有更多了，已加载 %d 批", batches.Get())
+			default:
+				return "触底自动加载下一批"
 			}
-			return "没有更多了，可点下方按钮重新加载"
 		}).Style(s.FontSize(13), s.TextColor(s.Palette.TextMuted))
-		antmobile.Button("重新加载", antmobile.ButtonOnClick(func() { more.Set(true) }))
+		antmobile.Button("重新加载", antmobile.ButtonOnClick(func() {
+			if loading.Peek() {
+				return
+			}
+			more.Set(true)
+			load()
+		}))
 	})
 }
 

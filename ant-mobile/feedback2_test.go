@@ -1,7 +1,9 @@
 package antmobile
 
 import (
+	"strings"
 	"testing"
+	"time"
 
 	"github.com/egoist/mygo/ui"
 )
@@ -106,5 +108,35 @@ func TestNoticeBar(t *testing.T) {
 	}
 	if !closed {
 		t.Error("点击关闭应触发回调")
+	}
+}
+
+// 审计 Important-4：关闭跑马灯后必须连定时器一起停止。
+func TestNoticeBarCloseStopsMarqueeTimer(t *testing.T) {
+	closed := 0
+	view := func() {
+		NoticeBar(strings.Repeat("很长的活动公告内容", 12), NoticeBarClosable(true),
+			NoticeBarOnClose(func() { closed++ }))
+	}
+	tt := ui.NewTester(view, 390, 120)
+	tt.Frame()
+	tt.Frame()
+	if n := tt.Timers(); n == 0 {
+		t.Fatal("超长公告跑马灯应已排下一个定时器")
+	}
+	if err := tt.Click(loc().Close); err != nil {
+		t.Fatalf("点击关闭失败: %v", err)
+	}
+	tt.Frame()
+	if closed != 1 {
+		t.Fatalf("关闭回调 = %d, want 1", closed)
+	}
+	if n := tt.Timers(); n != 0 {
+		t.Fatalf("关闭跑马灯后仍有 %d 个定时器在跑（跑马灯循环未停止）", n)
+	}
+	tt.Advance(5 * time.Second)
+	tt.Frame()
+	if n := tt.Timers(); n != 0 {
+		t.Fatalf("关闭 5s 后跑马灯仍排了 %d 个定时器", n)
 	}
 }

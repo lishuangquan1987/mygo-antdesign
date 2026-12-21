@@ -63,7 +63,9 @@ fmt:
 check: fmt-check vet mygo-vet lint test style tokens-check api-check
 
 fmt-check:
-	@out="$$(gofmt -l .)"; if [ -n "$$out" ]; then echo "未格式化：$$out"; exit 1; fi
+	@set -euo pipefail; \
+	out="$$(git ls-files -z -- '*.go' | xargs -0 gofmt -l)"; \
+	if [ -n "$$out" ]; then echo "未格式化：$$out"; exit 1; fi
 
 # golangci-lint 版本必须与 CI（.github/workflows/ci.yml 的 golangci-lint-action，
 # 当前 v2.15.0）严格一致：不同版本的默认规则集与分析器实现不同，本地「0 issues」

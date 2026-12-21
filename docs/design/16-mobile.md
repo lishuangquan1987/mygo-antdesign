@@ -1,7 +1,7 @@
 # 16 · 移动端支持：ant-mobile 实现计划
 
-> 状态：**🚧 实施中（M0–M4 已完成，M5 接近收尾）**，最后核对日期 **2026-12-20**。
-> 基线：`main`（v2 主线，Go **1.27.3**，MyGo **v1.0.0-beta.14**，预发布 `v2.0.0-rc.2`）；
+> 状态：**🚧 实施中（M0–M4 已完成，M5 接近收尾）**，最后核对日期 **2026-12-21**。
+> 基线：`main`（v2 主线，Go **1.27.5**，MyGo **v1.0.0-beta.14**，预发布 `v2.0.0-rc.2`）；
 > 移动端设计规范与组件清单对齐 **Ant Design Mobile v5.43.0**（npm 最新版，2026-12-18 核对）。
 > MyGo **v1.0.0-beta.14** 已于 2026-12-17 发布，仓库 `go.mod` 已升级至 beta.14（升级记录见 §2.1）。
 > 本文只描述计划、边界与验收标准；实施时把各阶段状态改为 ✅ / 🚧 并同步代码与文档。
@@ -155,7 +155,7 @@ ant-mobile/                     # package antmobile（独立公开包）
 
 | 工具 | 改动 |
 | --- | --- |
-| `internal/check` | `targets` 增加 `ant-mobile`；豁免文件改为按目录登记（`theme.go` / `token.go` / `icons_gen.go` / `icon.go` / `variant.go` / `locale.go`），其余控件代码同样禁止裸颜色、裸间距、非 ASCII 字面量 |
+| `internal/check` | `targets` 增加 `ant-mobile`；目录追加豁免 `theme.go` / `token.go` / `cssbase.go`（全局豁免 `icons_gen.go` / `icon.go` / `variant.go` / `locale.go` 同样适用）；其余控件代码同样禁止裸颜色、裸间距、非 ASCII 字面量 |
 | `api/` + `Makefile` | 新增 `api/ant-mobile.txt` 基线；`make api-baseline` / `make api-check` 同时检查 `ant` 与 `ant-mobile`（apidiff 对两个包分别比对） |
 | `tools/geniconsmobile` | 从 `antd-mobile-icons` 生成 `ant-mobile/icons_gen.go`；只生成 antd-mobile 组件实际用到的图标，生成脚本与来源版本写入文件头 |
 | `tools/docsite` | `coverage_test.go` 扫描 `ant-mobile/`（构造函数与 Option 必须有示例用法，平台型控件走白名单）；`stats_test.go` 单独守卫移动端统计，**不改动**桌面 105 / 361 / 1444 的统计口径 |
@@ -198,6 +198,10 @@ ant-mobile/                     # package antmobile（独立公开包）
 - 控件只从上下文取当前 `ui.Theme`（`ui.Current().Theme()`）及桥接的 `MobileToken`；
   禁止控件内写裸颜色 / 裸像素 / 硬编码字号；字号、圆角、颜色走 `MobileToken` 的
   `Space(n)` / `FontSize(k)` / `RadiusS/M/L` / 语义色字段。
+- 例外登记：antd-mobile 组件级固定像素基准集中登记在 `ant-mobile/cssbase.go`，并被
+  `internal/check` 整文件豁免（见 §12.6），并已作为正式例外登记在 AGENTS.md §2.1
+  （2026-12-21 确认）。当前 `MobileToken.Spacing` 固定为 4，无运行期换肤问题；控件内仍不应
+  新增可直接用 Token 替代的裸字号（如 `FontSize(15)` 已改走 `tok.FontSize7`）。
 - 详见 §5。
 
 ### 4.4 命令式 API（Toast / Dialog / Modal）
@@ -212,26 +216,50 @@ antmobile.DialogAlert("提示", "确定删除吗？", antmobile.DialogOnConfirm(
 antmobile.DialogConfirm("确认", "继续操作？", antmobile.DialogOnConfirm(func() { ... }))
 ```
 
-- 宿主由 `antmobile.Apply(t)` 通过 `ui.ToastViewportBase(viewport, toast)` 安装自绘视口
+- Toast 视口的宿主由 `antmobile.Apply(t)` 通过 `ui.ToastViewportBase(viewport, toast)` 安装
   （与 `ant.Apply` 安装 message 视口同一机制）；一个窗口只能有一个 Toast 视口，所以不能与
   `ui.ToastViewport` / `ant.Apply` 的 message 视口共存；不调用 `Apply` 时惰性安装默认宿主。
-- antd-mobile 其余静态方法同样映射为包级函数：`Dialog.clear` → `DialogClear`、
-  `Modal.show / alert / confirm` → `ModalShow` / `ModalAlert` / `ModalConfirm`、
+- Dialog / Modal 的命令式 API 另有**窗口级宿主**：`Apply(t)` / `Sub(t)` 会幂等安装一个空
+  `ui.Overlay` 的请求队列（按 `ui.Context` 弱引用登记窗口状态）。宿主状态**不随安装它的
+  视图 owner 销毁**：owner 走后只把渲染标记置 false；若队列里还有仍打开的请求，下一轮
+  handler 会自动补装并重放（`ui.Watch` apply 里主题换代 / `Show`/`Dynamic` 分支卸载时
+  正在显示的 Dialog/Modal 不会丢），否则后续命令式调用会惰性补装。`DialogAlert` /
+  `DialogConfirm` / `ModalShow` / `ModalAlert` / `ModalConfirm` 压入该窗口队列，由宿主用
+  `ui.For` 逐条渲染、关闭后自动移除，因此**可从按钮等事件回调直接调用**（即使此前未
+  调用 `Apply` / `Sub`，窗口内也会由命令式 API 惰性安装宿主）。
+  `DialogClear` 只清当前窗口的 Dialog（含宿主请求），**不**清 Modal，并丢弃同一回调里已
+  `After(0)` 排队但尚未入队的 Dialog 请求（generation 检查）；窗口外调用保持旧语义清理
+  所有窗口。`DialogOnClose` / `ModalOnClose` 在任一用户关闭路径（含遮罩）触发，
+  `OnCancel` 仍覆盖取消、Esc、遮罩与关闭图标（既有行为）。
+  `Sub` 内通过输入（点击 / 键盘，`ObserveInput` capture 阶段）触发的回调调用命令式
+  API 时，请求会捕获调用处的局部 `*ui.Theme`，宿主行用 `ui.Themed` 包住 Dialog/Modal，
+  弹出层颜色 / `MobileToken` 与调用的 `Sub` 一致。
+  窗口级请求不冻结窗口主题：`Apply` 换代后宿主递增主题代次并重建请求行，重放按新
+  窗口主题构建；`Sub` 捕获的局部主题仍固定随请求。重放会重新执行 `DialogBody` /
+  Modal 内容闭包，闭包内新建的局部 Signal 等输入状态不保留（需跨重放保留的状态应
+  提升到页面级）；`ObserveInput` 不覆盖辅助技术的 `AccessPress` 激活，这条路径上
+  的 Sub 局部主题捕获仍可能退回窗口主题。
+  局部主题只支持 `Sub`：直接套裸 `ui.Themed` 不继承 FormItem / Form 的构建作用域，
+  且不提供可追踪的局部主题来源，窗口 `SetTheme` 后其中 FormItem 会回到窗口主题。
+- 其余静态方法映射：`Dialog.clear` → `DialogClear`；`Modal.show / alert / confirm` →
+  `ModalShow` / `ModalAlert` / `ModalConfirm`；`Toast.config` 的默认配置改走各次 `Toast(...)`
+  的 Option。**尚未实现（当前导出面没有对应符号，不应作为可用 API 引用）**：
   `ImageViewer.show / Multi.show / clear` → `ImageViewerShow` / `ImageViewerShowMulti` /
-  `ImageViewerClear`、`Toast.config` → `ToastConfig`。
+  `ImageViewerClear`、`Toast.config` → `ToastConfig`。`ImageViewer` 目前只提供受控形态，
+  登记为后续补齐项。
 - 同时保留受控组件形态（`Dialog(open, ...)` / `Modal(open, ...)` / `Popup(open, ...)`），
   方便与信号绑定及测试。
 
 ### 4.5 ConfigProvider 的机制映射
 
 antd-mobile 的 `ConfigProvider` / `setDefaultConfig` / `useConfig` 提供全局与局部配置。
-Go 侧无组件树上下文，映射为：
+Go 侧**已实现的**映射为：
 
 | antd-mobile | ant-mobile |
 | --- | --- |
 | `ConfigProvider` 主题 / 主色 | `antmobile.Apply(antmobile.Light(antmobile.WithPrimary(...)))`；局部 `antmobile.Sub(t)` |
 | `ConfigProvider` locale | `antmobile.SetLocale(...)`（全局，与 `ant` 一致） |
-| `setDefaultConfig` / `useConfig` | `antmobile.SetDefaultConfig(...)` 包级默认（如动画开关、键盘行为），不提供 `useConfig` 读取函数；组件级配置走 Option |
+| `setDefaultConfig` / `useConfig` | **尚未实现**（导出面没有 `SetDefaultConfig` / `useConfig` 类符号，不应作为可用 API 引用）：当前按组件传 Option 调整行为，主题用 `Apply` / `Sub`，文案用 `SetLocale` |
 
 在清单表中 `ConfigProvider` 标记为「机制映射」，不作为控件构造函数，
 但 `inventory_test.go` 需登记这一项映射。
@@ -421,7 +449,7 @@ Picker 滚轮惯性等用 MyGo `ui.Animate` / `ui.AnimateTo`（配合 `Transitio
 | --- | --- | --- | --- | --- |
 | Badge | 自建（`ui` 包没有 Badge 构造函数） | 自建 | M1 | 数字/红点/文本、溢出、颜色 |
 | NoticeBar | 自建动画 | 自建 | M2 | 公告栏、图标、关闭、滚动（跑马灯）与静态模式 |
-| ConfigProvider | 无控件实体 | 机制映射 | M0 | 见 §4.5（`Apply` / `Sub` / `SetLocale` / `SetDefaultConfig`） |
+| ConfigProvider | 无控件实体 | 机制映射 | M0 | 见 §4.5（`Apply` / `Sub` / `SetLocale`；不提供 `SetDefaultConfig` / `useConfig`） |
 
 ### 6.8 实验性组件
 
@@ -640,8 +668,8 @@ antd-mobile 5.43.0 的行为偏差、真机验证结果。
   antmobile.Apply 在根视图构建期调用（MyGo 主题接口需要窗口上下文）。
 - 待完成：docs/README 与指南教程、WASM / iOS / Android 构建冒烟、Gallery 真实窗口
   逐控件人工测试（computer use 授权等待中）。
-- api/ant-mobile.txt 基线已生成（2097 行导出面）并接入 make api-baseline / api-check；
-  apidiff 对当前包比对无变更（2026-12-18）。
+- api/ant-mobile.txt 基线已生成并接入 make api-baseline / api-check；
+  apidiff 对当时包的比对无变更（2026-12-18；后续兼容新增见各轮记录）。
 
 ### 12.4 移动端全面审核（2026-12-19）
 
@@ -861,7 +889,7 @@ Dialog 标题 25/正文 20/按钮 45、Modal 主按钮 49、NoticeBar 40 等）�
   `NoticeBarWrap` / `PopoverDark`、`CascaderOptionData.Disabled`、`CascadeOnChange` /
   `CascadeOnCancel` 与 Calendar 区间相关选项（均为兼容新增）。
 - **样式铁律**：antd-mobile CSS 中不规则的组件级像素基准集中登记到
-  `ant-mobile/cssbase.go`（`dip2`…`dip310`），其余间距走 `Token.Space`；`go run
+  `ant-mobile/cssbase.go`（`dip2`…`dip310`，含 IndexBar 气泡 25px 字号 `dip25`），其余间距走 `Token.Space`；`go run
   ./internal/check`、`go vet`、`mygo vet`、`golangci-lint` 全绿。
 - **已知边界**：MyGo 文本排版的最小行框略高于部分 antd CSS 的小 line-height
   （如 15px 文本在 MyGo 为 22px 高），对高度有硬约束的控件（Tag 17 / Badge 14 /
@@ -1154,7 +1182,7 @@ PasscodeInput、FloatingBubble 等官方组件只混在别的页面里，没有�
 - 实验性：`M-PasscodeInput`（密码点 / 明文 / 错误态，输入 / 退格 / 重置）、
   `M-FloatingBubble`（拖拽改变位置、松手不触发点击、点按计数）。
 
-本轮移动端口径：**19 个示例分组 / 77 个控件页 / 91 个示例片段**；83 个 inventory
+当时（§12.9 轮）移动端口径：**19 个示例分组 / 77 个控件页 / 91 个示例片段**；随后 §12.18 增补 5 个本地扩展页与 6 个片段，**当前（2026-12-21 由 `TestMobileDemoMetadata` 日志核对）为 20 个示例分组 / 82 个控件页 / 97 个示例片段**。83 个 inventory
 component 仍全部有直接调用示例（`TestInventoryComponentsDirectlyCalled` 通过）。
 新增 `TestOfficialComponentPages` 守卫：逐页断言 77 个官方页面的分类归属并拒绝集合外的
 临时页面；`TestMobileDemoMetadata` 额外校验有效分类属于 9 组、同一控件页跨分组分类一致。
@@ -1190,7 +1218,7 @@ component 仍全部有直接调用示例（`TestInventoryComponentsDirectlyCalle
 
 - `gofmt`、`go vet ./...`、`golangci-lint run`（0 issues）、`go test ./... -count=1`、
   `go run ./internal/check`、`mygo vet .` 通过；`apidiff` 仍仅报告 4 个兼容新增。
-- `GALLERY_MOBILE_SHOTS` 输出 **87 张** 390×844 页面截图：1 总览 + 1 状态矩阵 +
+- `GALLERY_MOBILE_SHOTS` 输出 **87 张** 390×844 页面截图（当时口径）：1 总览 + 1 状态矩阵 +
   8 个非空分类页 + 77 个控件页；新增 17 页与总览 / 分类页已目检，无溢出或遮挡。
 - 遗留（下一轮）：
   - 图片类示例（Image / ImageUploader / ImageViewer）当时仍依赖 dummyimage，断网 / 无头
@@ -1482,7 +1510,7 @@ IndexBar 只有指针手势；PickerView 滚轮虽有 slider 角色与 Up/Down�
 ### 12.15 Gallery 暗色主题 87 页渲染覆盖（2026-12-20 续 7）
 
 此前 `gallery-mobile` 的逐页截图（`GALLERY_MOBILE_SHOTS`）只渲染亮色；暗色主题只有
-总览切换、组件级 golden 与零散交互测试覆盖，77 个控件页的暗色表现没有逐页目检证据。
+总览切换、组件级 golden 与零散交互测试覆盖，当时的 77 个控件页的暗色表现没有逐页目检证据。
 本轮补上暗色渲染通道与回归测试。
 
 #### 12.15.1 渲染工具
@@ -1492,7 +1520,7 @@ IndexBar 只有指针手势；PickerView 滚轮虽有 slider 角色与 Up/Down�
   `TestRenderPages`（`GALLERY_MOBILE_SHOTS`）保持亮色输出。
 - 新增 `TestRenderDarkPages`：环境变量 `GALLERY_MOBILE_SHOTS_DARK=<目录>` 时设置
   `g.dark.Set(true)` + `antmobile.Apply(antmobile.Dark())` 渲染同一份 87 张页面截图
-  （`home`、`states`、8 个非空分类页、77 个控件页）。
+  （`home`、`states`、当时 8 个非空分类页、77 个控件页）。
 - 本轮实际执行 `GALLERY_MOBILE_SHOTS_DARK=.mygopreview/gallery-mobile-dark1` 输出
   87 张暗色 PNG，逐页抽查：
   - 总览 / 分类页：卡片底色（`Background`）、页面底 `pageBg`、TabBar / NavBar、

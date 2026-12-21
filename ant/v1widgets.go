@@ -24,6 +24,27 @@ type oneTimeCodeConfig struct {
 	disabled     bool
 }
 
+// oneTimeCodeLength 返回按当前选项应用后验证码的实际位数，供默认本地化
+// 文案使用；规则与 ui.OneTimeCodeElement.Length / Groups 一致。
+func (c *oneTimeCodeConfig) oneTimeCodeLength() int {
+	if len(c.groups) > 0 {
+		n := 0
+		for _, size := range c.groups {
+			if size > 0 {
+				n += size
+			}
+		}
+		if n < 1 {
+			return 1
+		}
+		return n
+	}
+	if c.length > 0 {
+		return c.length
+	}
+	return 6
+}
+
 // OneTimeCodeLength 验证码位数（默认 6）。
 func OneTimeCodeLength(n int) OneTimeCodeOption {
 	return func(c *oneTimeCodeConfig) { c.length = n }
@@ -63,7 +84,8 @@ func OneTimeCodeOnSubmit(fn func()) OneTimeCodeOption {
 	return func(c *oneTimeCodeConfig) { c.onSubmit = fn }
 }
 
-// OneTimeCodeAriaLabel 无障碍名称（替代默认的「6 位验证码」）。
+// OneTimeCodeAriaLabel 无障碍名称（替代默认的 Locale.OneTimeCodeLabelFormat，
+// 默认「6 位验证码」）。
 func OneTimeCodeAriaLabel(s string) OneTimeCodeOption {
 	return func(c *oneTimeCodeConfig) { c.ariaLabel = s }
 }
@@ -110,9 +132,19 @@ func OneTimeCodeInput(value *ui.Signal[string], opts ...OneTimeCodeOption) ui.El
 		el = el.OnSubmit(cfg.onSubmit)
 	}
 	out := el.Element
-	if cfg.ariaLabel != "" {
-		out = out.Label(cfg.ariaLabel)
+	length := cfg.oneTimeCodeLength()
+	defaultLabel := ""
+	if format := loc().OneTimeCodeLabelFormat; format != "" {
+		defaultLabel = sprintf(format, length)
 	}
+	label := cfg.ariaLabel
+	if label == "" {
+		label = defaultLabel
+	}
+	out = out.Label(label)
+	// OneTimeCode 的原生默认占位由 MyGo 自己的语言设置生成；显式写入 ant 的
+	// 本地化值，既让 ant.SetLocale 生效，也确保空框的占位与朗读名一致。
+	out = out.Placeholder(defaultLabel)
 	if cfg.disabled {
 		out = out.Disabled(true)
 	}
@@ -129,8 +161,8 @@ type shortcutRecorderConfig struct {
 	onRecording func(recording bool)
 }
 
-// ShortcutRecorderPlaceholder 未录制快捷键时显示的占位文案（默认取 MyGo 区域
-// 文案「录制快捷键」）。
+// ShortcutRecorderPlaceholder 未录制快捷键时显示的占位文案（默认取
+// Locale.ShortcutRecorderPlaceholder，中文文案「录制快捷键」）。
 func ShortcutRecorderPlaceholder(s string) ShortcutRecorderOption {
 	return func(c *shortcutRecorderConfig) { c.placeholder = s }
 }
@@ -168,6 +200,8 @@ func ShortcutRecorder(value *ui.Signal[ui.KeyShortcut], opts ...ShortcutRecorder
 	el := ui.ShortcutRecorder(value)
 	if cfg.placeholder != "" {
 		el = el.Placeholder(cfg.placeholder)
+	} else {
+		el = el.Placeholder(loc().ShortcutRecorderPlaceholder)
 	}
 	if cfg.validate != nil {
 		el = el.Validate(cfg.validate)

@@ -25,6 +25,7 @@ type treeConfig struct {
 	onSelect      func(key string)
 	selected      *ui.Signal[string] // 当前选中节点（antd selectedKeys）
 	defaultExpand bool
+	size          internal.SizeKind // 仅由 TreeSelect 按自己的 Size 档传入；Tree 默认 Middle
 	// controlled 非 nil 时由调用方用一个信号统一控制全部分支的展开状态
 	// （「全部展开 / 全部折叠」开关；antd 的 expandedKeys 是逐节点 Key 列表，
 	// 这里是简化形态）。
@@ -67,6 +68,21 @@ func TreeAllExpanded(open *ui.Signal[bool]) TreeOption {
 // 驱动本集合（true = 全部分支展开）。
 func TreeExpanded(set *ui.Set[string]) TreeOption {
 	return func(c *treeConfig) { c.expanded = set }
+}
+
+// treeSize 由 TreeSelect 把它收到的 Size 档传给内部的 Tree（Tree 本身不收
+// ControlOption，这是包内的尺寸传递，不新增导出 API）。
+func treeSize(s internal.SizeKind) TreeOption { return func(c *treeConfig) { c.size = s } }
+
+// treeRowHeight 树行的尺寸档高度：中档 28（既有基线），小 / 大档按档缩放。
+func treeRowHeight(t *ui.Theme, s internal.SizeKind) float32 {
+	switch s {
+	case internal.SizeSmall:
+		return t.Space(6)
+	case internal.SizeLarge:
+		return t.Space(8)
+	}
+	return t.Space(7)
 }
 
 // Tree 树形控件（antd Tree）。与 v1 相同，以 []TreeNode 数据驱动；v2 起基于
@@ -137,7 +153,7 @@ func Tree(nodes []TreeNode, opts ...TreeOption) ui.Element {
 		// 整行是一个 ButtonBase：点击 / Enter / Space 选中并切换分支展开。
 		row := ui.ButtonBase().Style(
 			s.Width(s.Fill),
-			s.Height(t.Space(7)),
+			s.Height(treeRowHeight(t, cfg.size)),
 			s.Padding(0, internal.InputPaddingX(t, Small)),
 			s.PaddingStart(t.Space(6)*float32(r.Depth())),
 			s.Radius(t.Radius),
@@ -171,7 +187,7 @@ func Tree(nodes []TreeNode, opts ...TreeOption) ui.Element {
 				s.Align(s.Center),
 				s.When(func() bool { return selected.Get() == k }, s.Background(SelectionBg(t))),
 			).Children(func() {
-				ui.Text(n.Label).Style(s.TextColor(t.Text), s.FontSize(t.FontSize), s.SingleLine(true))
+				ui.Text(n.Label).Style(s.TextColor(t.Text), s.FontSize(internal.ControlFont(t, cfg.size)), s.SingleLine(true))
 			})
 		})
 		// 点击：分支切换展开（受控模式除外），写入选中绑定，并触发选中回调。
@@ -187,7 +203,7 @@ func Tree(nodes []TreeNode, opts ...TreeOption) ui.Element {
 		})
 	}).
 		Expanded(expanded).
-		RowHeight(t.Space(7)).
+		RowHeight(treeRowHeight(t, cfg.size)).
 		Style(s.Width(s.Fill))
 	return host.Element
 }

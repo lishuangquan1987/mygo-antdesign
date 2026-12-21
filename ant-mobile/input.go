@@ -76,6 +76,7 @@ func Input(value *ui.Signal[string], opts ...InputOption) ui.Element {
 	if tok == nil {
 		tok = fallbackToken
 	}
+	formScope, hasFormScope := activeFormItemScope(c)
 	font17 := tok.FontSize(9)
 
 	row := ui.Row().Style(
@@ -120,6 +121,19 @@ func Input(value *ui.Signal[string], opts ...InputOption) ui.Element {
 		if cfg.label != "" {
 			field.Label(cfg.label)
 		}
+		if hasFormScope {
+			if cfg.label == "" {
+				// 用 LabelledBy 关联可见 label，而不是覆盖 Label：保留
+				// Tester/placeholder 仍可定位于未显式命名的输入框。
+				field.LabelledBy(formScope.labelElement)
+			}
+			if formScope.description != nil {
+				field.Description(formScope.description)
+			}
+			if formScope.invalid != nil {
+				field.Invalid(formScope.invalid)
+			}
+		}
 		if cfg.disabled {
 			field.Disabled(true).DimDisabled(false)
 		}
@@ -149,6 +163,9 @@ func Input(value *ui.Signal[string], opts ...InputOption) ui.Element {
 					})
 					clear.OnClick(func() {
 						value.Set("")
+						if cfg.onChange != nil {
+							cfg.onChange()
+						}
 						field.Focus() // antd mousedown preventDefault：清除后保持输入焦点
 					})
 				})
@@ -218,6 +235,7 @@ func TextArea(value *ui.Signal[string], opts ...TextAreaOption) ui.Element {
 	if tok == nil {
 		tok = fallbackToken
 	}
+	formScope, hasFormScope := activeFormItemScope(c)
 	font17 := tok.FontSize(9)
 
 	root := ui.Column().Style(
@@ -252,6 +270,17 @@ func TextArea(value *ui.Signal[string], opts ...TextAreaOption) ui.Element {
 		)
 		if cfg.label != "" {
 			field.Label(cfg.label)
+		}
+		if hasFormScope {
+			if cfg.label == "" {
+				field.LabelledBy(formScope.labelElement)
+			}
+			if formScope.description != nil {
+				field.Description(formScope.description)
+			}
+			if formScope.invalid != nil {
+				field.Invalid(formScope.invalid)
+			}
 		}
 		if cfg.disabled {
 			field.Disabled(true).DimDisabled(false)
@@ -349,6 +378,7 @@ func SearchBar(query *ui.Signal[string], opts ...SearchBarOption) ui.Element {
 	if tok == nil {
 		tok = fallbackToken
 	}
+	formScope, hasFormScope := activeFormItemScope(c)
 	focus := ui.NewSignal(false)
 
 	root := ui.Row().Style(
@@ -386,6 +416,15 @@ func SearchBar(query *ui.Signal[string], opts ...SearchBarOption) ui.Element {
 			field.Placeholder(loc().Search)
 			if cfg.placeholder != "" {
 				field.Placeholder(cfg.placeholder)
+			}
+			if hasFormScope {
+				field.LabelledBy(formScope.labelElement)
+				if formScope.description != nil {
+					field.Description(formScope.description)
+				}
+				if formScope.invalid != nil {
+					field.Invalid(formScope.invalid)
+				}
 			}
 			if cfg.onChange != nil {
 				field.OnChange(cfg.onChange)
@@ -457,6 +496,9 @@ func SearchBar(query *ui.Signal[string], opts ...SearchBarOption) ui.Element {
 				})
 				clear.OnClick(func() {
 					query.Set("")
+					if cfg.onChange != nil {
+						cfg.onChange()
+					}
 					if wasFocused {
 						field.Focus()
 					}
@@ -486,7 +528,11 @@ func SearchBar(query *ui.Signal[string], opts ...SearchBarOption) ui.Element {
 					)
 				})
 				cancel.OnClick(func() {
+					cleared := query.Peek() != ""
 					query.Set("")
+					if cleared && cfg.onChange != nil {
+						cfg.onChange()
+					}
 					focus.Set(false)
 					if cfg.onCancel != nil {
 						cfg.onCancel()

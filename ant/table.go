@@ -380,6 +380,11 @@ func Table(columns []TableColumn, rows [][]string, opts ...TableOption) ui.Eleme
 						style.Align(style.Center),
 						style.Justify(style.Center),
 					).Group().Label(loc().SelectAll)
+					// 读屏语义：checkbox 角色 + 全选 / 半选状态（ButtonBase 默认是
+					// 普通按钮，Checked/AccessMixed 未绑定时读屏读不到选中态）。
+					hc.Role(ui.RoleCheckBox).
+						Checked(allSelected).
+						AccessMixed(mixedSelected)
 					hc.Children(func() {
 						tableCheckboxFace(t, allSelected, mixedSelected)
 					})
@@ -510,8 +515,13 @@ func Table(columns []TableColumn, rows [][]string, opts ...TableOption) ui.Eleme
 						var rowEl ui.Element
 						rowStyle := []style.Attr{style.Width(style.Fill)}
 						if multi {
-							rowEl = ui.ButtonBase()
-							// ButtonBase 默认主轴居中：多选行改为左对齐，复选框与单元格从行首排起。
+							// 多选行本身用 Row（不带 button 语义）：button 会把内部行首
+							// 复选框的读屏节点吞并进按钮名称，读屏只看到一个按钮而读不到
+							// checkbox 的选中状态。Row 的 OnClick 仍会生成默认的 RoleGroup
+							// 节点（无名、可按），显式 RoleNone 把它从读屏树里去掉，子节点
+							// （checkbox / 单元格文字）保留。鼠标点击整行仍可选；键盘走
+							// 行首复选框。
+							rowEl = ui.Row().Role(ui.RoleNone)
 							rowStyle = append(rowStyle, style.Justify(style.Start))
 						} else {
 							rowEl = ui.Row()
@@ -539,7 +549,11 @@ func Table(columns []TableColumn, rows [][]string, opts ...TableOption) ui.Eleme
 									style.Height(internal.ControlHeight(t, cfg.size)),
 									style.Align(style.Center),
 									style.Justify(style.Center),
-								).Group().Label(loc().SelectAll)
+								).Group().Label(sprintf(loc().SelectRowFormat, idx+1))
+								// 行复选框同样是 checkbox 角色并绑定本行选中态；朗读名带
+								// 行号，不能再与表头的「全选」同名。
+								cb.Role(ui.RoleCheckBox).
+									Checked(func() bool { return selHas(idx) })
 								cb.Children(func() {
 									tableCheckboxFace(t, func() bool { return selHas(idx) }, func() bool { return false })
 								})

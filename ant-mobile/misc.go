@@ -157,37 +157,9 @@ func PasscodeInput(code *ui.Signal[string], opts ...PasscodeOption) ui.Element {
 			p.Fill(ui.Rect{X: x, Y: r.Y + borderW, W: 1, H: cellSize}, tok.Border, 0)
 		}
 	})
-	// 聚焦光标：当前待输入格居中 2×1.1em 竖条，1s linear 闪烁（60% 亮，
-	// 80% 淡出，其余熄灭；减弱动态时静态显示）。
-	outer.DrawOver(func(p *ui.Painter, r ui.Rect) {
-		if !focused.Peek() || cfg.disabled {
-			return
-		}
-		n := len([]rune(code.Peek()))
-		if n >= cfg.length {
-			return
-		}
-		alpha := float32(1)
-		if !p.ReduceMotion() {
-			phase := float32(p.Now().UnixMilli()%1000) / 1000
-			switch {
-			case phase < 0.6:
-				alpha = 1
-			case phase < 0.8:
-				alpha = 1 - (phase-0.6)/0.2
-			default:
-				alpha = 0
-			}
-			p.RepaintAfter(16 * time.Millisecond)
-		}
-		if alpha <= 0 {
-			return
-		}
-		cx := r.X + borderW + (float32(n)+0.5)*cellSize
-		h := tok.FontSize10 * 1.1
-		cy := r.Y + r.H/2
-		p.Fill(ui.Rect{X: cx - 1, Y: cy - h/2, W: 2, H: h}, tok.Primary.Alpha(alpha), 1)
-	})
+	// 聚焦光标交给 ui.OneTimeCodeInput 自己画：它在当前 caret 所在格画闪烁
+	// 光标并随左右方向键/点格移动。这里再叠一层按“已输入字符数”定位的
+	// 光标会在 caret 移回前面时同时出现两根、且位置不对，故不再重复绘制。
 	return outer
 }
 
@@ -364,12 +336,15 @@ func JumboTabs(selected *ui.Signal[int], items []JumboTab, opts ...JumboTabsOpti
 								default:
 									return false
 								}
-								cur := clampInt(selected.Peek(), 0, len(items)-1)
-								nxt := nextEnabled(cur, dir)
-								if nxt != cur {
-									selected.Set(nxt)
-									if cfg.onChange != nil {
-										cfg.onChange(nxt)
+								// 方向键的起点是当前焦点所在的 tab，而不是 selected：
+								// Tab 可以把焦点放到任意 enabled 项上，此时应相对焦点移动。
+								nxt := nextEnabled(idx, dir)
+								if nxt != idx {
+									if selected.Peek() != nxt {
+										selected.Set(nxt)
+										if cfg.onChange != nil {
+											cfg.onChange(nxt)
+										}
 									}
 									if nxt < len(btns) {
 										btns[nxt].Focus()

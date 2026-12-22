@@ -201,7 +201,7 @@ func TestGallerySampleInteraction(t *testing.T) {
 	}
 }
 
-// TestGalleryBaselines 生成/比对 3 种主题组合的截图基线（docs/design/07 第 8 节）。
+// TestGalleryBaselines 生成/比对 4 种主题组合的截图基线（docs/design/07 第 8 节）。
 // 基线不存在时生成并 PASS；存在时逐字节比对，不一致则 FAIL。
 func TestGalleryBaselines(t *testing.T) {
 	type combo struct {
@@ -238,7 +238,9 @@ func TestGalleryBaselines(t *testing.T) {
 			g.fontSize.Set(16)
 		}, 640},
 	}
-	dir := filepath.Join("..", "samples", "golden")
+	// Gallery 级基线与逐示例基线统一放在 samples/testdata/golden（testdata
+	// 目录不被 Go 工具链当作包，也是文档与发布脚本使用的单一真源）。
+	dir := filepath.Join("..", "samples", "testdata", "golden")
 	if err := os.MkdirAll(dir, 0o755); err != nil {
 		t.Fatal(err)
 	}

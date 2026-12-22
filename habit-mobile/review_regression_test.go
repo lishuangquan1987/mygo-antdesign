@@ -122,6 +122,87 @@ func TestHabitCalendarKeyboardCrossMonthFocus(t *testing.T) {
 	}
 }
 
+// 相邻月日期格的 Enter / Space：切月并选中该日后键盘焦点必须留在目标格
+// （与方向键跨月一致；依赖 ant-mobile Calendar 的 pendingTarget 重聚焦）。
+func TestHabitCalendarAdjacentMonthEnterFocus(t *testing.T) {
+	for _, tc := range []struct {
+		name string
+		key  ui.Key
+	}{{"Enter", ui.KeyEnter}, {"Space", ui.KeySpace}} {
+		t.Run(tc.name, func(t *testing.T) {
+			app, tt, _ := newHabitTestApp(t, false, nil)
+			if err := tt.Click("日历"); err != nil {
+				t.Fatalf("点击日历失败: %v", err)
+			}
+			settleHabit(tt)
+			tt.Frame()
+			jan1 := time.Date(2027, 1, 1, 0, 0, 0, 0, testLoc)
+			label := app.calendarDayAria(jan1)
+			if err := tt.Focus(label); err != nil {
+				scrollHabitTo(t, tt, label)
+				if err2 := tt.Focus(label); err2 != nil {
+					t.Fatalf("聚焦相邻月 1/1 失败: %v（滚动后: %v）", err, err2)
+				}
+			}
+			tt.Frame()
+			tt.Key(0, tc.key)
+			settleHabit(tt)
+			tt.Frame()
+			if !sameMonth(app.calMonth.Get(), jan1) {
+				t.Fatalf("%s 后 calMonth = %v，期望 2027-01", tc.name, app.calMonth.Get())
+			}
+			if !sameDay(app.selDay.Get(), jan1) {
+				t.Errorf("%s 后 selDay = %v，期望 2027-01-01", tc.name, app.selDay.Get())
+			}
+			if !tt.HasText("2027年1月") {
+				t.Errorf("%s 后头部未显示 2027年1月", tc.name)
+			}
+			if !tt.Focused(label) {
+				t.Errorf("%s 选中相邻月 1/1 后焦点丢失（期望停在 %q）", tc.name, label)
+			}
+		})
+	}
+}
+
+// 同月日期格 Enter / Space：选中日切换会刷新明细与格内标记，但 Calendar 实例
+// 不再因 selDay / OnChoose 重建，焦点应留在所选日期格。
+func TestHabitCalendarSameMonthEnterKeepsFocus(t *testing.T) {
+	for _, tc := range []struct {
+		name string
+		key  ui.Key
+	}{{"Enter", ui.KeyEnter}, {"Space", ui.KeySpace}} {
+		t.Run(tc.name, func(t *testing.T) {
+			app, tt, _ := newHabitTestApp(t, false, nil)
+			if err := tt.Click("日历"); err != nil {
+				t.Fatalf("点击日历失败: %v", err)
+			}
+			settleHabit(tt)
+			tt.Frame()
+			dec19 := time.Date(2026, 12, 19, 0, 0, 0, 0, testLoc)
+			label := app.calendarDayAria(dec19)
+			if err := tt.Focus(label); err != nil {
+				scrollHabitTo(t, tt, label)
+				if err2 := tt.Focus(label); err2 != nil {
+					t.Fatalf("聚焦 12/19 失败: %v（滚动后: %v）", err, err2)
+				}
+			}
+			tt.Frame()
+			tt.Key(0, tc.key)
+			settleHabit(tt)
+			tt.Frame()
+			if !sameDay(app.selDay.Get(), dec19) {
+				t.Fatalf("%s 后 selDay = %v，期望 2026-12-19", tc.name, app.selDay.Get())
+			}
+			if !tt.HasText("共 4 条打卡记录") {
+				t.Errorf("%s 选中 12/19 后明细未刷新为 4 条", tc.name)
+			}
+			if !tt.Focused(label) {
+				t.Errorf("%s 选中同月 12/19 后焦点丢失（期望停在 %q）", tc.name, label)
+			}
+		})
+	}
+}
+
 // 关键图标按钮 / 导航栏切换 / 补记与底部面板动作的触控高度不能被 ButtonSize(Small)
 // 缩到 27px：须至少达到 antd-mobile middle ≈ 38px（导航切换保持旧 44px）。
 func TestHabitCriticalButtonsTouchHeights(t *testing.T) {

@@ -166,12 +166,14 @@ func Segmented(selected *ui.Signal[int], items []string, opts ...SegmentedOption
 					})
 					// roving tabindex 思路的键盘切换：←/→ 循环、Home/End 首尾，
 					// 与 Tabs / CapsuleTabs 一致，切换后把焦点移到目标页签。
+					// 起点是当前焦点项 item（Tab 可把焦点移到非选中项），不是
+					// selected；目标与已经选中的项相同时不重复触发 onChange。
 					btn.OnKey(func(k ui.KeyEvent) bool {
 						if k.Mods != 0 || len(items) == 0 {
 							return false
 						}
 						n := len(items)
-						cur := clampInt(selected.Peek(), 0, n-1)
+						cur := item
 						var next int
 						switch k.Key {
 						case ui.KeyLeft:
@@ -185,14 +187,14 @@ func Segmented(selected *ui.Signal[int], items []string, opts ...SegmentedOption
 						default:
 							return false
 						}
-						if next != cur {
+						if selected.Peek() != next {
 							selected.Set(next)
 							if cfg.onChange != nil {
 								cfg.onChange(next)
 							}
-							if next < len(btns) {
-								btns[next].Focus()
-							}
+						}
+						if next != cur && next < len(btns) {
+							btns[next].Focus()
 						}
 						return true
 					})

@@ -78,6 +78,13 @@ func ButtonContent(fn func()) ButtonOption { return func(c *controlConfig) { c.c
 func Button(label string, opts ...ButtonOption) ui.Element {
 	cfg := &controlConfig{color: ColorDefault, fill: FillSolid, shape: ShapeDefault, size: SizeMiddle}
 	applyButton(cfg, opts)
+	// 枚举零值 / 未知值按文档契约归一为默认档（ColorKind 零值即 Default、
+	// FillKind 零值即 Solid、ShapeKind 零值即 Default、SizeKind 零值即
+	// Middle）；否则显式零值会走进“语义色 + 非 solid”分支，按钮变透明。
+	cfg.color = normalizeColorKind(cfg.color)
+	cfg.fill = normalizeFillKind(cfg.fill)
+	cfg.shape = normalizeShapeKind(cfg.shape)
+	cfg.size = normalizeSizeKind(cfg.size)
 
 	c := ui.Current()
 	// 旧式 FormFooter + FormOnSubmit：footer 作用域内未自带 OnClick 的按钮

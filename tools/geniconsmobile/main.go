@@ -66,9 +66,9 @@ func collectIcons(dir string) ([]icon, error) {
 		if len(data) == 0 {
 			return nil, fmt.Errorf("%s 为空，无法生成图标", e.Name())
 		}
-		svg, ok := render(string(data))
-		if !ok {
-			return nil, fmt.Errorf("解析 %s 失败：找不到可转换的 React.createElement(\"svg\") 树", e.Name())
+		svg, err := renderStrict(string(data))
+		if err != nil {
+			return nil, fmt.Errorf("解析 %s 失败：%w", e.Name(), err)
 		}
 		name := strings.TrimSuffix(e.Name(), ".js")
 		if name == "" || seen[name] {
@@ -126,110 +126,527 @@ func camelKebab(name string) string {
 // skipProp 是要剥离的属性（对齐辅助与 React 内部属性）。
 var skipProp = map[string]bool{"className": true, "style": true, "key": true, "id": true, "ref": true, "dangerouslySetInnerHTML": true}
 
-// formatProps 把属性对象源码格式化为 ` k="v" ...`（保持出现顺序）。
-func formatProps(objSrc string) string {
+// formatPropsStrict 把属性对象源码格式化为 ` k="v" ...`（保持出现顺序）；
+// 遇到未配对括号、未消费 token 等非法语法时返回错误，而不是静默产出错误属性。
+func formatPropsStrict(objSrc string) (string, error) {
+	props, err := propsExpr(objSrc)
+	if err != nil {
+		return "", err
+	}
 	var out strings.Builder
-	for _, kv := range objProps(objSrc) {
+	for _, kv := range props {
 		fmt.Fprintf(&out, ` %s="%s"`, kv[0], kv[1])
 	}
-	return out.String()
+	return out.String(), nil
 }
 
-func objProps(s string) [][2]string {
+// objPropsStrict 严格解析一个 JS 对象字面量 `{ k: v, ... }`：
+//   - 属性名可为标识符或单 / 双引号字符串；
+//   - 字符串值支持单引号、双引号与反引号，并解码常见转义；
+//   - 对象 / 数组 / 调用值按配对的 ()[]{}（含字符串与注释）整体消费，
+//     style: {{...}}、className: [...].filter(...).join(" ") 等不会把内部
+//     属性泄漏成顶层属性；
+//   - 跳过属性（skipProp）的值同样完整消费；遇到缺少冒号、括号不配对、
+//     值后多余 token 等未消费内容时返回错误。
+func objPropsStrict(s string) ([][2]string, error) {
+	s = strings.TrimSpace(s)
+	if s == "" || s[0] != '{' {
+		return nil, fmt.Errorf("props 不是对象字面量: %q", snippet(s))
+	}
 	var out [][2]string
-	i := 0
-	for i < len(s) {
-		// 属性名
-		start := i
-		for i < len(s) && (isWord(s[i])) {
+	i := 1
+	for {
+		var err error
+		i, err = skipSpaceComments(s, i)
+		if err != nil {
+			return nil, err
+		}
+		if i >= len(s) {
+			return nil, fmt.Errorf("props 对象缺少右括号")
+		}
+		if s[i] == '}' {
 			i++
+			break
 		}
-		if i == start {
-			i++
-			continue
+		if s[i] == ',' {
+			return nil, fmt.Errorf("props 对象中出现空属性")
 		}
-		name := s[start:i]
-		// 跳过空白与冒号
-		j := i
-		for j < len(s) && (s[j] == ' ' || s[j] == '\t' || s[j] == '\n') {
-			j++
-		}
-		if j >= len(s) || s[j] != ':' {
-			continue
-		}
-		j++
-		for j < len(s) && (s[j] == ' ' || s[j] == '\t') {
-			j++
-		}
-		// 值：字符串 / 数字 / 数组 / 标识符
-		var val string
-		switch {
-		case j < len(s) && s[j] == '"':
-			vEnd := j + 1
-			for vEnd < len(s) && s[vEnd] != '"' {
-				if s[vEnd] == '\\' {
-					vEnd++
-				}
-				vEnd++
+
+		// 属性名：标识符 / 字符串字面量 / 展开 ...expr。
+		var name string
+		if s[i] == '"' || s[i] == '\'' {
+			end, err := scanQuotedString(s, i)
+			if err != nil {
+				return nil, err
 			}
-			val = s[j+1 : min(vEnd, len(s))]
-			j = vEnd + 1
-		case j < len(s) && s[j] == '[':
-			vEnd := matchBracket(s, j)
-			val = s[j : vEnd+1]
-			j = vEnd + 1
-		default:
-			vStart := j
-			for j < len(s) && (isWord(s[j]) || s[j] == '.' || s[j] == '-') {
-				j++
+			rawName := s[i:end]
+			name, err = unquoteJS(rawName)
+			if err != nil {
+				return nil, fmt.Errorf("属性名无效: %w", err)
 			}
-			val = s[vStart:j]
+			if name == "" {
+				return nil, fmt.Errorf("属性名不可为空")
+			}
+			i = end
+		} else if strings.HasPrefix(s[i:], "...") {
+			// 展开属性：无法静态展开，完整消费其值表达式即可。
+			i += 3
+			i, err = skipSpaceComments(s, i)
+			if err != nil {
+				return nil, err
+			}
+			if i >= len(s) {
+				return nil, fmt.Errorf("展开属性缺少值")
+			}
+			end, err := scanValueEnd(s, i)
+			if err != nil {
+				return nil, fmt.Errorf("展开属性: %w", err)
+			}
+			i = end
+			i, err = skipSpaceComments(s, i)
+			if err != nil {
+				return nil, err
+			}
+			if i >= len(s) {
+				return nil, fmt.Errorf("props 对象缺少右括号")
+			}
+			switch s[i] {
+			case ',':
+				i++
+				continue
+			case '}':
+				i++
+				goto done
+			default:
+				return nil, fmt.Errorf("展开属性后存在未消费内容 %q", snippet(s[i:]))
+			}
+		} else {
+			start := i
+			for i < len(s) && isWord(s[i]) {
+				i++
+			}
+			if i == start {
+				return nil, fmt.Errorf("无法解析属性名（偏移 %d，字符 %q）", i, string(s[i]))
+			}
+			name = s[start:i]
+		}
+
+		i, err = skipSpaceComments(s, i)
+		if err != nil {
+			return nil, err
+		}
+		if i >= len(s) || s[i] != ':' {
+			return nil, fmt.Errorf("属性 %q 后缺少冒号", name)
+		}
+		i++
+		i, err = skipSpaceComments(s, i)
+		if err != nil {
+			return nil, err
+		}
+		if i >= len(s) {
+			return nil, fmt.Errorf("属性 %q 缺少值", name)
+		}
+		valStart := i
+		valEnd, err := scanValueEnd(s, i)
+		if err != nil {
+			return nil, fmt.Errorf("属性 %q: %w", name, err)
+		}
+		rawVal := strings.TrimSpace(s[valStart:valEnd])
+		if rawVal == "" {
+			return nil, fmt.Errorf("属性 %q 缺少值", name)
+		}
+		val, err := propValue(rawVal)
+		if err != nil {
+			return nil, fmt.Errorf("属性 %q: %w", name, err)
 		}
 		if !skipProp[name] && val != "" {
 			out = append(out, [2]string{camelKebab(name), val})
 		}
-		i = j
+		i = valEnd
+		i, err = skipSpaceComments(s, i)
+		if err != nil {
+			return nil, err
+		}
+		if i >= len(s) {
+			return nil, fmt.Errorf("props 对象缺少右括号")
+		}
+		switch s[i] {
+		case ',':
+			i++
+		case '}':
+			i++
+			goto done
+		default:
+			return nil, fmt.Errorf("属性 %q 的值后存在未消费内容 %q", name, snippet(s[i:]))
+		}
 	}
-	return out
+
+done:
+	rest, err := skipSpaceComments(s, i)
+	if err != nil {
+		return nil, err
+	}
+	if rest != len(s) {
+		return nil, fmt.Errorf("props 对象后存在未消费内容 %q", snippet(s[rest:]))
+	}
+	return out, nil
+}
+
+// propsExpr 解析 React.createElement 的属性实参：对象字面量、null，或
+// antd-mobile-icons 产物使用的 Object.assign({...}, props, {...})。
+func propsExpr(src string) ([][2]string, error) {
+	s := strings.TrimSpace(src)
+	if s == "" {
+		return nil, fmt.Errorf("缺少属性对象")
+	}
+	if s == "null" || s == "undefined" {
+		return nil, nil
+	}
+	if s[0] == '{' {
+		return objPropsStrict(s)
+	}
+	rest := strings.TrimSpace(strings.TrimPrefix(s, "Object.assign"))
+	if rest == s || !strings.HasPrefix(rest, "(") {
+		return nil, fmt.Errorf("无法解析属性表达式: %q", snippet(s))
+	}
+	closeIdx := matchParen(rest, 0)
+	if closeIdx < 0 {
+		return nil, fmt.Errorf("解析 Object.assign 调用括号未闭合: %q", snippet(s))
+	}
+	if trailing := strings.TrimSpace(stripComments(rest[closeIdx+1:])); trailing != "" {
+		return nil, fmt.Errorf("解析 Object.assign 调用后存在未消费内容 %q", snippet(trailing))
+	}
+	var out [][2]string
+	for _, arg := range splitArgs(rest[1:closeIdx]) {
+		arg = strings.TrimSpace(arg)
+		if arg == "" {
+			continue
+		}
+		if arg[0] == '{' {
+			props, err := objPropsStrict(arg)
+			if err != nil {
+				return nil, fmt.Errorf("解析 Object.assign 实参: %w", err)
+			}
+			out = append(out, props...)
+			continue
+		}
+		// 动态展开（props / props.style 等）无法静态展开，已作为整体消费。
+		if err := validateJSValue(arg); err != nil {
+			return nil, fmt.Errorf("解析 Object.assign 实参 %q: %w", snippet(arg), err)
+		}
+	}
+	return out, nil
+}
+
+// skipSpaceComments 跳过空白与 JS 注释，返回下一个有效字符下标。
+func skipSpaceComments(s string, i int) (int, error) {
+	for i < len(s) {
+		switch s[i] {
+		case ' ', '\t', '\r', '\n':
+			i++
+		case '/':
+			if i+1 >= len(s) {
+				return i, nil
+			}
+			if s[i+1] == '/' {
+				k := strings.IndexByte(s[i+2:], '\n')
+				if k < 0 {
+					return len(s), nil
+				}
+				i += 2 + k + 1
+				continue
+			}
+			if s[i+1] == '*' {
+				k := strings.Index(s[i+2:], "*/")
+				if k < 0 {
+					return 0, fmt.Errorf("块注释未闭合")
+				}
+				i += 2 + k + 2
+				continue
+			}
+			return i, nil
+		default:
+			return i, nil
+		}
+	}
+	return i, nil
+}
+
+// scanQuotedString 从 s[i]（单 / 双引号或反引号）扫描到配对结束引号之后。
+func scanQuotedString(s string, i int) (int, error) {
+	quote := s[i]
+	if quote != '"' && quote != '\'' && quote != '`' {
+		return 0, fmt.Errorf("不是字符串字面量")
+	}
+	for j := i + 1; j < len(s); j++ {
+		switch s[j] {
+		case '\\':
+			j++
+		case quote:
+			return j + 1, nil
+		}
+	}
+	return 0, fmt.Errorf("字符串字面量未闭合")
+}
+
+func matchPair(open, close byte) bool {
+	return open == '(' && close == ')' || open == '[' && close == ']' || open == '{' && close == '}'
+}
+
+// scanValueEnd 从一个属性值起点扫描到顶层 `,` 或 `}`（不消费定界符）。
+// 括号需配对，字符串与注释内的定界符不计入。
+func scanValueEnd(s string, i int) (int, error) {
+	var stack []byte
+	for j := i; j < len(s); j++ {
+		c := s[j]
+		switch c {
+		case '"', '\'', '`':
+			next, err := scanQuotedString(s, j)
+			if err != nil {
+				return 0, err
+			}
+			j = next - 1
+		case '/':
+			if j+1 < len(s) && s[j+1] == '/' {
+				k := strings.IndexByte(s[j+2:], '\n')
+				if k < 0 {
+					return 0, fmt.Errorf("行注释未结束")
+				}
+				j += 2 + k
+				continue
+			}
+			if j+1 < len(s) && s[j+1] == '*' {
+				k := strings.Index(s[j+2:], "*/")
+				if k < 0 {
+					return 0, fmt.Errorf("块注释未闭合")
+				}
+				j += 2 + k + 1
+			}
+		case '(', '[', '{':
+			stack = append(stack, c)
+		case ')', ']', '}':
+			if len(stack) == 0 {
+				if c == '}' {
+					return j, nil
+				}
+				return 0, fmt.Errorf("值中出现未配对的 %q", string(c))
+			}
+			if !matchPair(stack[len(stack)-1], c) {
+				return 0, fmt.Errorf("括号不配对：%q 与 %q", string(stack[len(stack)-1]), string(c))
+			}
+			stack = stack[:len(stack)-1]
+		case ',':
+			if len(stack) == 0 {
+				return j, nil
+			}
+		}
+	}
+	if len(stack) > 0 {
+		return 0, fmt.Errorf("值中的括号未闭合")
+	}
+	return 0, fmt.Errorf("属性值缺少结束定界符")
+}
+
+// validateJSValue 校验一段值表达式已完整消费：括号配对，且顶层不允许
+// 空白（防止 `"x" garbage` / `{...} garbage` 被当作合法值吞掉）。
+func validateJSValue(raw string) error {
+	var stack []byte
+	for j := 0; j < len(raw); {
+		c := raw[j]
+		switch c {
+		case '"', '\'', '`':
+			next, err := scanQuotedString(raw, j)
+			if err != nil {
+				return err
+			}
+			j = next
+		case '/':
+			if j+1 < len(raw) && raw[j+1] == '/' {
+				k := strings.IndexByte(raw[j+2:], '\n')
+				if k < 0 {
+					return fmt.Errorf("行注释未结束")
+				}
+				j += 2 + k + 1
+				continue
+			}
+			if j+1 < len(raw) && raw[j+1] == '*' {
+				k := strings.Index(raw[j+2:], "*/")
+				if k < 0 {
+					return fmt.Errorf("块注释未闭合")
+				}
+				j += 2 + k + 2
+				continue
+			}
+			j++
+		case '(', '[', '{':
+			stack = append(stack, c)
+			j++
+		case ')', ']', '}':
+			if len(stack) == 0 || !matchPair(stack[len(stack)-1], c) {
+				return fmt.Errorf("括号不配对")
+			}
+			stack = stack[:len(stack)-1]
+			j++
+		case ' ', '\t', '\r', '\n':
+			if len(stack) == 0 {
+				// 顶层空白只在两侧至少一侧是 JS 运算符时合法（如
+				// `"x" + props.className` / `cond ? a : b`）；若空白后
+				// 紧跟一个没有运算符连接的新 token（`"x" garbage`），
+				// 说明值后还有未消费内容，必须报错。
+				prev := j - 1
+				for prev >= 0 && (raw[prev] == ' ' || raw[prev] == '\t' || raw[prev] == '\r' || raw[prev] == '\n') {
+					prev--
+				}
+				next := j + 1
+				for next < len(raw) && (raw[next] == ' ' || raw[next] == '\t' || raw[next] == '\r' || raw[next] == '\n') {
+					next++
+				}
+				if prev < 0 || next >= len(raw) {
+					j++
+					continue
+				}
+				if !isValueOperator(raw[prev]) && !isValueOperator(raw[next]) {
+					return fmt.Errorf("存在顶层空白/未消费内容 %q", snippet(raw[j:]))
+				}
+			}
+			j++
+		default:
+			j++
+		}
+	}
+	if len(stack) > 0 {
+		return fmt.Errorf("括号未闭合")
+	}
+	return nil
+}
+
+func isValueOperator(c byte) bool {
+	return strings.ContainsRune("+-*/%=<>!&|^?:.,", rune(c))
+}
+
+// propValue 把属性值源码转为字符串：字符串字面量解码转义，数组 / 对象 /
+// 调用等复杂值保留源码（调用方仍可用 skipProp 跳过），并拒绝未消费 token。
+func propValue(raw string) (string, error) {
+	raw = strings.TrimSpace(raw)
+	if raw == "" {
+		return "", fmt.Errorf("属性值为空")
+	}
+	if raw[0] == '"' || raw[0] == '\'' || raw[0] == '`' {
+		end, err := scanQuotedString(raw, 0)
+		if err != nil {
+			return "", err
+		}
+		if end != len(raw) {
+			rest := strings.TrimSpace(raw[end:])
+			if rest == "" || !isValueOperator(rest[0]) {
+				return "", fmt.Errorf("值后存在未消费内容 %q", snippet(raw[end:]))
+			}
+			// 字符串参与运算（如 `"x" + props.className`）是复杂表达式，
+			// 不是可静态输出的单个属性值；校验完整消费后跳过。
+			if err := validateJSValue(raw); err != nil {
+				return "", err
+			}
+			return "", nil
+		}
+		return unquoteJS(raw)
+	}
+	if err := validateJSValue(raw); err != nil {
+		return "", err
+	}
+	// 非字符串的复杂值不是合法 SVG 属性值：对象与调用表达式按旧行为跳过
+	// （不能把内部 token 或无效文本输出成属性）；数组保留旧行为原样输出。
+	switch raw[0] {
+	case '{', '(':
+		return "", nil
+	case '[':
+		return raw, nil
+	}
+	if strings.ContainsAny(raw, "()") {
+		return "", nil
+	}
+	return raw, nil
+}
+
+// snippet 截断用于错误信息的源码片段，避免把整段源码打出来。
+func snippet(s string) string {
+	s = strings.TrimSpace(s)
+	if len(s) > 48 {
+		return s[:48] + "…"
+	}
+	return s
+}
+
+// stripComments 去掉字符串外的 /*...*/ 与 //... 注释（用于尾随 token 判定）。
+func stripComments(s string) string {
+	var b strings.Builder
+	for i := 0; i < len(s); {
+		c := s[i]
+		if c == '"' || c == '\'' || c == '`' {
+			next, err := scanQuotedString(s, i)
+			if err != nil {
+				b.WriteString(s[i:])
+				break
+			}
+			b.WriteString(s[i:next])
+			i = next
+			continue
+		}
+		if c == '/' && i+1 < len(s) {
+			if s[i+1] == '/' {
+				k := strings.IndexByte(s[i+2:], '\n')
+				if k < 0 {
+					break
+				}
+				i += 2 + k + 1
+				continue
+			}
+			if s[i+1] == '*' {
+				k := strings.Index(s[i+2:], "*/")
+				if k < 0 {
+					b.WriteString(s[i:])
+					break
+				}
+				i += 2 + k + 2
+				continue
+			}
+		}
+		b.WriteByte(c)
+		i++
+	}
+	return b.String()
 }
 
 func isWord(c byte) bool {
 	return c >= 'a' && c <= 'z' || c >= 'A' && c <= 'Z' || c >= '0' && c <= '9' || c == '_' || c == '$'
 }
 
-func matchBracket(s string, start int) int {
-	depth := 0
-	for j := start; j < len(s); j++ {
-		switch s[j] {
-		case '[':
-			depth++
-		case ']':
-			depth--
-			if depth == 0 {
-				return j
-			}
-		}
-	}
-	return len(s) - 1
-}
-
 func matchParen(s string, start int) int {
 	depth := 0
-	inStr := byte(0)
 	for j := start; j < len(s); j++ {
 		c := s[j]
-		if inStr != 0 {
-			switch c {
-			case '\\':
-				j++
-			case inStr:
-				inStr = 0
-			}
-			continue
-		}
 		switch c {
-		case '"', '\'':
-			inStr = c
+		case '"', '\'', '`':
+			next, err := scanQuotedString(s, j)
+			if err != nil {
+				return -1
+			}
+			j = next - 1
+		case '/':
+			if j+1 < len(s) && s[j+1] == '/' {
+				k := strings.IndexByte(s[j+2:], '\n')
+				if k < 0 {
+					return -1
+				}
+				j += 2 + k
+				continue
+			}
+			if j+1 < len(s) && s[j+1] == '*' {
+				k := strings.Index(s[j+2:], "*/")
+				if k < 0 {
+					return -1
+				}
+				j += 2 + k + 1
+			}
 		case '(':
 			depth++
 		case ')':
@@ -244,62 +661,91 @@ func matchParen(s string, start int) int {
 
 const createCall = "React.createElement("
 
-// render 把一个 icon 的 React 源码转为 SVG 字符串。
+// render 把一个 icon 的 React 源码转为 SVG 字符串（保留原签名）。
+// 解析失败时返回 false；需要具体错误原因请用 renderStrict。
 func render(src string) (string, bool) {
+	svg, err := renderStrict(src)
+	if err != nil {
+		return "", false
+	}
+	return svg, true
+}
+
+// renderStrict 转换源码并返回具体错误：缺少 svg 树、括号未闭合、属性对象
+// 含未消费 token 等都会失败，而不是静默生成残缺图标。
+func renderStrict(src string) (string, error) {
 	// 定位最外层 createElement("svg" 的实参区间。
 	i := strings.Index(src, createCall+`"svg"`)
 	if i < 0 {
-		return "", false
+		return "", fmt.Errorf("找不到可转换的 React.createElement(\"svg\") 树")
 	}
 	argStart := i + len(createCall)
 	// matchParen 从 '(' 的下标开始。createCall 以 '(' 结尾，即 i+len(createCall)-1。
 	open := i + len(createCall) - 1
 	argEnd := matchParen(src, open)
 	if argEnd < 0 {
-		return "", false
+		return "", fmt.Errorf("React.createElement(\"svg\") 调用括号未闭合")
 	}
 	args := src[argStart:argEnd]
-	// 实参分割：第一个是 "svg"，第二个是属性对象，其余是 children。
+	// 实参分割：第一个是 "svg"，第二个是属性表达式，其余是 children。
 	parts := splitArgs(args)
 	if len(parts) < 2 {
-		return "", false
+		return "", fmt.Errorf("React.createElement(\"svg\") 缺少属性参数")
 	}
-	// 根元素：加 fill="currentColor"、剥 1em 尺寸（objProps 解析一次复用，
-	// 此前 formatProps 的结果计算后被丢弃、再解析一遍）。
+	// 根元素：加 fill="currentColor"、剥 1em 尺寸（propsExpr 解析一次复用）。
 	var attrs strings.Builder
 	attrs.WriteString(` fill="currentColor"`)
-	for _, kv := range objProps(parts[1]) {
+	rootProps, err := propsExpr(parts[1])
+	if err != nil {
+		return "", fmt.Errorf("根属性解析失败: %w", err)
+	}
+	for _, kv := range rootProps {
 		if kv[0] == "viewBox" || kv[0] == "xmlns" || kv[0] == "xmlns:xlink" {
 			fmt.Fprintf(&attrs, ` %s="%s"`, kv[0], kv[1])
 		}
 	}
 	var body strings.Builder
 	for _, ch := range parts[2:] {
-		parseNode(ch, &body)
+		if err := parseNodeStrict(ch, &body); err != nil {
+			return "", err
+		}
 	}
-	return fmt.Sprintf(`<svg%s>%s</svg>`, attrs.String(), body.String()), true
+	return fmt.Sprintf(`<svg%s>%s</svg>`, attrs.String(), body.String()), nil
 }
 
-// splitArgs 按顶层逗号切分实参（字符串与括号内不切）。
+// splitArgs 按顶层逗号切分实参（字符串、注释与括号内不切）。
 func splitArgs(s string) []string {
 	var out []string
 	depth := 0
-	inStr := byte(0)
 	last := 0
 	for j := 0; j < len(s); j++ {
 		c := s[j]
-		if inStr != 0 {
-			switch c {
-			case '\\':
-				j++
-			case inStr:
-				inStr = 0
-			}
-			continue
-		}
 		switch c {
-		case '"':
-			inStr = '"'
+		case '"', '\'', '`':
+			next, err := scanQuotedString(s, j)
+			if err != nil {
+				// 非法字符串：保守吞到末尾，交由后续严格解析报错。
+				return append(out, strings.TrimSpace(s[last:]))
+			}
+			j = next - 1
+		case '/':
+			if j+1 < len(s) && s[j+1] == '/' {
+				k := strings.IndexByte(s[j+2:], '\n')
+				if k < 0 {
+					j = len(s)
+				} else {
+					j += 2 + k
+				}
+				continue
+			}
+			if j+1 < len(s) && s[j+1] == '*' {
+				k := strings.Index(s[j+2:], "*/")
+				if k < 0 {
+					j = len(s)
+				} else {
+					j += 2 + k + 1
+				}
+			}
 		case '{', '[', '(':
 			depth++
 		case '}', ']', ')':
@@ -317,71 +763,82 @@ func splitArgs(s string) []string {
 	return out
 }
 
-// parseNode 解析一个实参：字符串字面量、createElement 调用、数字或对象。
-func parseNode(arg string, b *strings.Builder) {
-	arg = strings.TrimSpace(arg)
-	if arg == "" || arg == "null" || arg == "false" {
-		return
+// parseNodeStrict 解析一个实参：字符串字面量、createElement 调用，或可忽略
+// 的标量 / 表达式。子节点属性经 formatPropsStrict 严格解析，任何未消费
+// token 都会向上返回错误。
+func parseNodeStrict(arg string, b *strings.Builder) error {
+	arg = strings.TrimSpace(stripComments(strings.TrimSpace(arg)))
+	if arg == "" || arg == "null" || arg == "false" || arg == "true" || arg == "undefined" {
+		return nil
 	}
-	if strings.HasPrefix(arg, `"`) {
+	if arg[0] == '"' || arg[0] == '\'' || arg[0] == '`' {
 		// 字符串 child
 		s, err := strconvUnquote(arg)
-		if err == nil {
-			b.WriteString(s)
+		if err != nil {
+			return fmt.Errorf("子节点字符串无效: %w", err)
 		}
-		return
-	}
-	// 剥掉转译器插入的注释（/*#__PURE__*/ 等）。
-	for {
-		a, z, ok := strings.Cut(arg, "/*")
-		if !ok {
-			break
-		}
-		_, after, ok := strings.Cut(z, "*/")
-		if !ok {
-			break
-		}
-		arg = strings.TrimSpace(a + after)
+		b.WriteString(s)
+		return nil
 	}
 	if !strings.HasPrefix(arg, createCall) {
-		return
+		// 数字 / 标识符等非元素子节点（旧实现忽略）：保持忽略，但需括号
+		// 配对且无顶层未消费空白，避免把残缺调用当成正常 child。
+		if strings.ContainsAny(arg, "()[]{}") {
+			return fmt.Errorf("无法解析子节点表达式: %q", snippet(arg))
+		}
+		if strings.ContainsAny(arg, " \t\r\n") {
+			return fmt.Errorf("子节点存在未消费内容: %q", snippet(arg))
+		}
+		return nil
 	}
 	open := len(createCall) - 1
-	close := matchParen(arg, open)
-	if close < 0 {
-		return
+	closeIdx := matchParen(arg, open)
+	if closeIdx < 0 {
+		return fmt.Errorf("createElement 调用括号未闭合: %q", snippet(arg))
 	}
-	parts := splitArgs(arg[len(createCall):close])
+	if trailing := strings.TrimSpace(stripComments(arg[closeIdx+1:])); trailing != "" {
+		return fmt.Errorf("createElement 调用后存在未消费内容 %q", snippet(trailing))
+	}
+	parts := splitArgs(arg[len(createCall):closeIdx])
 	if len(parts) == 0 {
-		return
+		return fmt.Errorf("createElement 缺少标签")
 	}
-	tag := strings.Trim(parts[0], `"`)
+	tag, err := unquoteJS(strings.TrimSpace(parts[0]))
+	if err != nil {
+		return fmt.Errorf("createElement 标签无效: %w", err)
+	}
 	if tag == "" || strings.Contains(tag, ".") {
-		return // 组件标签（非 HTML 元素）跳过
+		return nil // 组件标签（非 HTML 元素）跳过
 	}
 	attrs := ""
-	if len(parts) > 1 && parts[1] != "null" {
-		attrs = formatProps(parts[1])
+	if len(parts) > 1 && strings.TrimSpace(parts[1]) != "null" {
+		attrs, err = formatPropsStrict(parts[1])
+		if err != nil {
+			return fmt.Errorf("标签 %q 属性解析失败: %w", tag, err)
+		}
 	}
 	var kids strings.Builder
 	for _, ch := range parts[2:] {
-		parseNode(ch, &kids)
+		if err := parseNodeStrict(ch, &kids); err != nil {
+			return err
+		}
 	}
 	if kids.Len() == 0 {
 		fmt.Fprintf(b, "<%s%s/>", tag, attrs)
 	} else {
 		fmt.Fprintf(b, "<%s%s>%s</%s>", tag, attrs, kids.String(), tag)
 	}
+	return nil
 }
 
-// strconvUnquote 解析 JS 双引号字符串（与 Go 的语法基本一致）。
+// strconvUnquote 解析 JS 字符串字面量（双引号 / 单引号 / 反引号）。
 func strconvUnquote(s string) (string, error) {
 	return unquoteJS(s)
 }
 
-// unquoteJS 处理常见转义。
+// unquoteJS 处理常见转义（双引号、单引号与反引号）。
 func unquoteJS(s string) (string, error) {
-	if len(s) < 2 || s[0] != '"' || s[len(s)-1] != '"' {
+	if len(s) < 2 || (s[0] != '"' && s[0] != '\'' && s[0] != '`') || s[len(s)-1] != s[0] {
 		return "", fmt.Errorf("not a quoted string: %q", s)
 	}
 	var b strings.Builder
@@ -394,6 +851,8 @@ func unquoteJS(s string) (string, error) {
 				b.WriteByte('\n')
 			case 't':
 				b.WriteByte('\t')
+			case 'r':
+				b.WriteByte('\r')
 			case 'u':
 				// \uXXXX
 				if i+4 < len(s) {

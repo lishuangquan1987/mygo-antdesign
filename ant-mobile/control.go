@@ -73,3 +73,38 @@ type controlConfig struct {
 	// loading 态仍由加载圈 + loadingText 替换。
 	content func()
 }
+
+// 枚举零值 / 未知值的归一：文档约定零值即默认档（ColorKind→Default、
+// FillKind→Solid、ShapeKind→Default、SizeKind→Middle）。控件在应用选项
+// 后调用这些函数，避免显式零值或拼写错误落入语义色分支得到未设置颜色。
+func normalizeColorKind(k ColorKind) ColorKind {
+	switch k {
+	case ColorPrimary, ColorSuccess, ColorWarning, ColorDanger:
+		return k
+	}
+	return ColorDefault
+}
+
+func normalizeFillKind(k FillKind) FillKind {
+	switch k {
+	case FillOutline, FillNone:
+		return k
+	}
+	return FillSolid
+}
+
+func normalizeShapeKind(k ShapeKind) ShapeKind {
+	switch k {
+	case ShapeRounded, ShapeRectangular:
+		return k
+	}
+	return ShapeDefault
+}
+
+func normalizeSizeKind(k SizeKind) SizeKind {
+	switch k {
+	case SizeMini, SizeSmall, SizeLarge:
+		return k
+	}
+	return SizeMiddle
+}

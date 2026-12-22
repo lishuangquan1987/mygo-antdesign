@@ -4,6 +4,7 @@ import (
 	"math"
 	"strconv"
 	"strings"
+	"unicode/utf16"
 
 	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
@@ -31,7 +32,9 @@ func InputReadOnly() ControlOption { return func(c *controlConfig) { c.readonly 
 // InputMaxLength 最大输入长度（antd maxlength）。
 func InputMaxLength(n int) ControlOption { return func(c *controlConfig) { c.maxLen = n } }
 
-// TextAreaRows TextArea 行数（antd rows，默认 3）。
+// TextAreaRows 可见行数（antd rows，默认 3）：TextArea / TextAreaBuffer 按此
+// 固定可见高度，内容超出后滚动。0 或负数按默认 3 行处理；TextAreaRows(1) 有效
+// （原生 TextArea 无 Lines 时至少 3 行，这里显式按 rows 收窄）。
 func TextAreaRows(n int) ControlOption { return func(c *controlConfig) { c.rows = n } }
 
 // InputPrefix 前缀（antd prefix）。
@@ -435,8 +438,9 @@ func TextArea(value *ui.Signal[string], opts ...ControlOption) ui.Element {
 	t := ui.Untrack(c.Theme)
 
 	rows := cfg.rows
-	if rows < 2 {
-		rows = 2
+	if rows <= 0 {
+		// 默认 3 行；显式传 0 / 负数视为未指定。1 行有效（不再被抬到 2 行）。
+		rows = 3
 	}
 	inv := formItemInvalidSnapshot()
 	build := func() ui.Element {
@@ -460,6 +464,9 @@ func TextArea(value *ui.Signal[string], opts ...ControlOption) ui.Element {
 		el.Children(func() {
 			// 外层 TextArea 容器负责边框与内边距。
 			ta := ui.TextArea(value)
+			// 原生 TextArea 无 Lines 时至少 3 行，TextAreaRows(1)/(2) 会被它的
+			// 3 行下限吃掉；按 rows 固定可见行数（超出后滚动），与 HTML rows 一致。
+			ta = ta.Lines(rows, rows)
 			if cfg.label != "" {
 				ta.Label(cfg.label)
 			}
@@ -532,8 +539,10 @@ func TextArea(value *ui.Signal[string], opts ...ControlOption) ui.Element {
 			}
 			cnt := ui.Row().Style(s.Width(s.Fill), s.Justify(s.End))
 			cnt.Children(func() {
+				// 与 MaxLength 同口径：HTML maxlength / MyGo 按 UTF-16 码元计数
+				// （emoji 等增补平面字符算 2），否则计数器会低估、到上限也到不了 5。
 				ui.Text(func() string {
-					return strconv.Itoa(len([]rune(value.Get()))) + limit
+					return strconv.Itoa(len(utf16.Encode([]rune(value.Get())))) + limit
 				}).Style(
 					s.TextColor(internal.TextTertiary(t)),
 					s.FontSize(t.FontSize),
@@ -808,14 +817,16 @@ func NumberInput(value *ui.Signal[float64], opts ...ControlOption) ui.Element {
 
 		// 清除按钮（antd allowClear）：InputNumber 与 Input 同款（genAllowClearStyle），
 		// 有值即显示，不依赖悬停；点击回到区间内的「零」（NumberRange 不含 0 时
-		// 取最近的边界，否则会清出一个越界值）。
+		// 取最近的边界，否则会清出一个越界值）。值已在边界「零」上时没有可清除
+		// 的变化：不显示清除按钮，点击也不会空触发 OnChange。
 		if cfg.allowClear && !cfg.disabled && !cfg.readonly {
-			ui.Show(func() bool { return value.Get() != 0 }, func() {
+			clearTo := clamp(0)
+			ui.Show(func() bool { return value.Get() != clearTo }, func() {
 				clearControl(t, func() {
-					v := clamp(0)
-					value.Set(v)
-					text.Set(format(v))
-					if cfg.onChg != nil {
+					cur := value.Peek()
+					value.Set(clearTo)
+					text.Set(format(clearTo))
+					if clearTo != cur && cfg.onChg != nil {
 						cfg.onChg()
 					}
 				})

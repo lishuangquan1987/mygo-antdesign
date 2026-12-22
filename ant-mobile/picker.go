@@ -408,13 +408,29 @@ func datePickerWheels(value *ui.Signal[time.Time], fill bool) ui.Element {
 		n := dayCount(y, m)
 		d := clampInt(di.Peek(), 0, n-1) + 1
 		cur := value.Peek()
+		loc := cur.Location()
+		if cur.IsZero() {
+			// 零值受控信号：滚轮以当前日期作初始显示，但构建期不写回；
+			// 用户首次滚动后按初始显示（当前日期）的时区写入。
+			loc = init.Location()
+		}
 		if cur.Year() != y || int(cur.Month()) != m || cur.Day() != d {
-			value.Set(time.Date(y, time.Month(m), d, cur.Hour(), cur.Minute(), cur.Second(), cur.Nanosecond(), cur.Location()))
+			value.Set(time.Date(y, time.Month(m), d, cur.Hour(), cur.Minute(), cur.Second(), cur.Nanosecond(), loc))
 		}
 	}
+	firstApply := true
 	ui.Watch(func() [3]int { return [3]int{yi.Get(), mi.Get(), di.Get()} }, func(v, prev [3]int) {
 		if syncing {
 			return
+		}
+		// Watch 的首次 apply 在建树期立即运行。零值受控信号不能在构建期被
+		// 改写（DatePickerView 以前会把零值悄悄写成“今天”）；等用户首次
+		// 滚动滚轮，或外部先写入非零值后的首次交互，再走正常吸附与写回。
+		if firstApply {
+			firstApply = false
+			if value.Peek().IsZero() {
+				return
+			}
 		}
 		// 月/年变化导致当月天数变少时把日吸附到末日。
 		lo, hi := minYearS.Peek(), maxYearS.Peek()
@@ -567,6 +583,9 @@ func DatePicker(value *ui.Signal[time.Time], opts ...DatePickerOption) ui.Elemen
 
 // DatePickerView 内嵌日期滚轮（无弹层；高 240）。DatePickerOnSelect 在
 // 日期值变化时回调；DatePickerTitle / DatePickerOnClose 仅 DatePicker 有效。
+//
+// value 为零值时滚轮暂以当前日期作为初始显示，但构建期不写回 value；
+// 用户首次滚动滚轮后才把选定日期写入 value（DatePicker 则是确定后才写）。
 func DatePickerView(value *ui.Signal[time.Time], opts ...DatePickerOption) ui.Element {
 	if value == nil {
 		panic("antmobile.DatePickerView: value signal must not be nil")

@@ -28,8 +28,16 @@ var (
 	flagScoop   = flag.String("scoop-tmpl", "packaging/scoop/mygo-ant-design-gallery.json.tmpl", "Scoop manifest 模板")
 )
 
-// 归档文件名：mygo-ant-design-gallery-<版本>-<goos>-<goarch>.<zip|tar.gz>。
-var archiveRe = regexp.MustCompile(`^mygo-ant-design-gallery-\S+?-([a-z]+)-([a-z0-9]+)\.(?:zip|tar\.gz)$`)
+// sha256 十六进制摘要：sha256sum 输出固定 64 位十六进制，短摘要 / 自造值必须拒绝。
+var hexHashRe = regexp.MustCompile(`^[0-9a-fA-F]{64}$`)
+
+// archiveReFor 只匹配指定版本的归档文件名：
+// mygo-ant-design-gallery-<version>-<goos>-<goarch>.<zip|tar.gz>。
+// 不按版本过滤时，多版本 SHA256SUMS（例如 Release 上残留旧版本附件）会按
+// 行序覆盖 os-arch 键，导致清单声明新版本却配上旧版本的 SHA256。
+func archiveReFor(version string) *regexp.Regexp {
+	return regexp.MustCompile(`^mygo-ant-design-gallery-` + regexp.QuoteMeta(version) + `-([a-z]+)-([a-z0-9]+)\.(?:zip|tar\.gz)$`)
+}
 
 func main() {
 	flag.Parse()
@@ -38,7 +46,7 @@ func main() {
 		flag.Usage()
 		os.Exit(1)
 	}
-	sums, err := readSums(*flagSums)
+	sums, err := readSums(*flagSums, *flagVersion)
 	if err != nil {
 		fmt.Fprintln(os.Stderr, "pkgmeta:", err)
 		os.Exit(1)
@@ -61,12 +69,19 @@ func main() {
 	}
 }
 
-// readSums 解析 `sha256sum` 输出（`<hash>  <file>` 或 `<hash> *<file>`）。
-func readSums(path string) (map[string]string, error) {
+// readSums 解析 `sha256sum` 输出（`<hash>  <file>` 或 `<hash> *<file>`），
+// 只接受文件名版本与 version 完全一致的归档；其它版本的条目忽略（供发布
+// 重跑时 SHA256SUMS 混入旧版本附件的情形），命中版本的摘要必须是 64 位
+// 十六进制，同一 os-arch 出现重复条目视为错误。
+func readSums(path, version string) (map[string]string, error) {
+	if version == "" {
+		return nil, fmt.Errorf("版本号不能为空")
+	}
 	data, err := os.ReadFile(path)
 	if err != nil {
 		return nil, err
 	}
+	re := archiveReFor(version)
 	sums := map[string]string{}
 	for _, line := range strings.Split(string(data), "\n") {
 		fields := strings.Fields(line)
@@ -75,14 +90,21 @@ func readSums(path string) (map[string]string, error) {
 		}
 		hash := fields[0]
 		name := strings.TrimPrefix(fields[1], "*")
-		m := archiveRe.FindStringSubmatch(name)
+		m := re.FindStringSubmatch(name)
 		if m == nil {
 			continue
 		}
-		sums[m[1]+"-"+m[2]] = hash
+		if !hexHashRe.MatchString(hash) {
+			return nil, fmt.Errorf("%s: %s 的 SHA256 %q 不是 64 位十六进制", path, name, hash)
+		}
+		key := m[1] + "-" + m[2]
+		if _, dup := sums[key]; dup {
+			return nil, fmt.Errorf("%s: %s 出现多个 %s 归档，无法确定使用哪个 SHA256", path, version, key)
+		}
+		sums[key] = hash
 	}
 	if len(sums) == 0 {
-		return nil, fmt.Errorf("%s 里没有可识别的归档（期望 mygo-ant-design-gallery-<版本>-<系统>-<架构>.zip/tar.gz）", path)
+		return nil, fmt.Errorf("%s 里没有 %s 版本的可识别归档（期望 mygo-ant-design-gallery-%s-<系统>-<架构>.zip/tar.gz）", path, version, version)
 	}
 	return sums, nil
 }

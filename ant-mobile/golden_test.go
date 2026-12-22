@@ -2,6 +2,7 @@ package antmobile
 
 import (
 	"bytes"
+	"encoding/json"
 	"image/png"
 	"os"
 	"path/filepath"
@@ -27,7 +28,8 @@ var mobileCombos = []mobileCombo{
 
 // TestMobileScreenshots 生成 / 比对移动端逐示例截图基线（2 组合）。
 // 基线目录 samples/testdata/golden/mobile/，命名沿用 ASCII 规则；
-// 首次运行生成基线，非基线平台只渲染不比对（与桌面 golden 同约定）。
+// 基线平台（manifest 记录的 windows/amd64）逐字节比对；其他平台默认只渲染
+// 不比对（与桌面 golden 同约定），设置 GOLDEN_TOLERANCE 时改用像素容差比对。
 // 调试：MOBILE_GOLDEN_OUT 换输出目录，MOBILE_GOLDEN_ONLY 过滤用例名。
 func TestMobileScreenshots(t *testing.T) {
 	if os.Getenv("MOBILE_GOLDEN_SKIP") != "" {
@@ -41,9 +43,9 @@ func TestMobileScreenshots(t *testing.T) {
 		t.Fatal(err)
 	}
 	manifestPath := filepath.Join(dir, "manifest.json")
-	if _, err := os.Stat(manifestPath); os.IsNotExist(err) {
-		writeMobileManifest(t, manifestPath)
-	}
+	m, hasManifest := readMobileManifest(manifestPath)
+	otherPlatform := hasManifest && (m.GOOS != runtime.GOOS || m.GOARCH != runtime.GOARCH)
+	crossPlatform := os.Getenv("GOLDEN_TOLERANCE") != ""
 
 	type shot struct {
 		name string
@@ -98,6 +100,7 @@ func TestMobileScreenshots(t *testing.T) {
 	}
 
 	only := os.Getenv("MOBILE_GOLDEN_ONLY")
+	wrote := false
 	for _, s := range shots {
 		if only != "" && !containsFold(s.name, only) {
 			continue
@@ -106,26 +109,46 @@ func TestMobileScreenshots(t *testing.T) {
 			name := golden.ControlFile("mobile-"+s.name, 0, cb.name)
 			path := filepath.Join(dir, name)
 			frame := renderMobile(t, s.view, cb.tok, s.w, s.h)
-			want, err := os.ReadFile(path)
-			if err != nil {
-				// 首次生成。
-				if err := os.WriteFile(path, frame, 0o644); err != nil {
-					t.Fatal(err)
+			want, readErr := os.ReadFile(path)
+			// 非基线平台：默认只渲染不比对；GOLDEN_TOLERANCE 时做像素容差比对。
+			if otherPlatform {
+				if !crossPlatform || readErr != nil {
+					continue
+				}
+				rep, err := golden.Compare(want, frame, golden.FromEnvAutoHeight())
+				if err != nil {
+					t.Fatalf("跨平台比对 %s 失败: %v", path, err)
+				}
+				if !rep.OK {
+					t.Errorf("移动端截图跨平台容差比对未通过：%s（%s；如为预期改动，在基线平台重新生成）", path, rep)
 				}
 				continue
 			}
-			// 基线平台逐字节比对；其他平台只渲染不比对。
-			if !baselinePlatform() {
+			if readErr != nil {
+				if !os.IsNotExist(readErr) {
+					t.Fatalf("读取移动端基线 %s 失败: %v", path, readErr)
+				}
+				// 基线平台首次生成。
+				if err := os.WriteFile(path, frame, 0o644); err != nil {
+					t.Fatal(err)
+				}
+				wrote = true
 				continue
 			}
-			rep, err := golden.Compare(want, frame, golden.FromEnvAutoHeight())
-			if err != nil {
-				t.Fatalf("比对 %s 失败: %v", path, err)
-			}
-			if !rep.OK {
-				t.Errorf("移动端截图与基线不一致：%s（如为预期改动，删除该文件重新生成）", path)
+			// 基线平台逐字节比对（与桌面 Gallery 基线同一严格度）。
+			if !bytes.Equal(want, frame) {
+				detail := ""
+				if rep, err := golden.Compare(want, frame, golden.Exact); err == nil {
+					detail = rep.String()
+				}
+				t.Errorf("移动端截图与基线不一致：%s（%s；如为预期改动，删除该文件重新生成）", path, detail)
 			}
 		}
+	}
+	// 清单只在基线的实际生成/缺失后写入，并记录当前运行平台（不再无条件
+	// 写死 windows/amd64）：非基线平台渲染不会污染基线目录与平台来源。
+	if wrote || !hasManifest {
+		writeMobileManifest(t, manifestPath, len(mobileCombos))
 	}
 }
 
@@ -150,15 +173,34 @@ func renderMobile(t *testing.T, view func(), tok *MobileToken, w, h float32) []b
 	return buf.Bytes()
 }
 
-// baselinePlatform 报告当前平台是否为截图基线平台（windows/amd64）。
-func baselinePlatform() bool {
-	return runtime.GOOS == "windows" && runtime.GOARCH == "amd64"
+// mobileManifest 记录移动端基线生成平台与组合数（字段沿用历史大写键名）。
+type mobileManifest struct {
+	GOOS   string `json:"GOOS"`
+	GOARCH string `json:"GOARCH"`
+	Combos int    `json:"combos"`
 }
 
-func writeMobileManifest(t *testing.T, path string) {
+// readMobileManifest 读取平台清单；缺失或损坏时返回 ok=false（按首次生成处理）。
+func readMobileManifest(path string) (mobileManifest, bool) {
+	data, err := os.ReadFile(path)
+	if err != nil {
+		return mobileManifest{}, false
+	}
+	var m mobileManifest
+	if err := json.Unmarshal(data, &m); err != nil || m.GOOS == "" || m.GOARCH == "" {
+		return mobileManifest{}, false
+	}
+	return m, true
+}
+
+// writeMobileManifest 以当前运行平台写入清单。
+func writeMobileManifest(t *testing.T, path string, combos int) {
 	t.Helper()
-	content := "{\"GOOS\":\"windows\",\"GOARCH\":\"amd64\",\"combos\":2}\n"
-	if err := os.WriteFile(path, []byte(content), 0o644); err != nil {
+	data, err := json.Marshal(mobileManifest{GOOS: runtime.GOOS, GOARCH: runtime.GOARCH, Combos: combos})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(path, append(data, '\n'), 0o644); err != nil {
 		t.Fatal(err)
 	}
 }

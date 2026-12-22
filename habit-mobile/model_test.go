@@ -172,7 +172,8 @@ func TestTodayThemesAndStreaks(t *testing.T) {
 	add := func(theme string, daysAgo int, value float64, hour int) {
 		t.Helper()
 		at := dayStart(now).AddDate(0, 0, -daysAgo).Add(time.Duration(hour) * time.Hour)
-		if err := d.AddCheckin(Checkin{ID: theme + "-" + dayKey(at), ThemeID: theme, At: at, Value: value}); err != nil {
+		// 同一天同一主题可以有多条记录，ID 需包含小时保证唯一（AddCheckin 拒绝重复 ID）。
+		if err := d.AddCheckin(Checkin{ID: fmt.Sprintf("%s-%s-%d", theme, dayKey(at), hour), ThemeID: theme, At: at, Value: value}); err != nil {
 			t.Fatal(err)
 		}
 	}

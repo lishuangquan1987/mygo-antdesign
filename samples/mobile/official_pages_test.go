@@ -253,7 +253,7 @@ func TestOfficialDemoInteractions(t *testing.T) {
 		officialMustShow(t, tt, "第 2 / 4 步：确认订单")
 	})
 
-	t.Run("ImageViewer 打开 / 页码关闭 / 翻页 / 轻点关闭", func(t *testing.T) {
+	t.Run("ImageViewer 打开 / 关闭按钮 / 翻页 / 轻点关闭", func(t *testing.T) {
 		tt := newDemoTester(ImageViewerOfficial)
 		officialMustShow(t, tt, "查看器尚未关闭")
 		officialMustHide(t, tt, "1/3")
@@ -262,8 +262,8 @@ func TestOfficialDemoInteractions(t *testing.T) {
 		settle(tt)
 		officialMustShow(t, tt, "1/3")
 
-		// 点击顶部页码按钮关闭，回到页面且不再有遮罩层。
-		clickLabel(t, tt, "1/3")
+		// 页码只是只读状态；点击右上角关闭按钮关闭，回到页面且不再有遮罩层。
+		clickLabel(t, tt, "关闭")
 		settle(tt)
 		officialMustShow(t, tt, "查看器已关闭 1 次")
 		officialMustHide(t, tt, "1/3")
@@ -278,7 +278,7 @@ func TestOfficialDemoInteractions(t *testing.T) {
 		tt.FingerUp(ui.Point{X: 100, Y: 200})
 		settle(tt)
 		officialMustShow(t, tt, "2/3")
-		clickLabel(t, tt, "2/3")
+		clickLabel(t, tt, "关闭")
 		settle(tt)
 		officialMustShow(t, tt, "查看器已关闭 2 次")
 		officialMustHide(t, tt, "2/3")
@@ -296,7 +296,7 @@ func TestOfficialDemoInteractions(t *testing.T) {
 		clickLabel(t, tt, "查看图片")
 		settle(tt)
 		officialMustShow(t, tt, "2/3")
-		clickLabel(t, tt, "2/3")
+		clickLabel(t, tt, "关闭")
 		settle(tt)
 	})
 

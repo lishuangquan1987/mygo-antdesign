@@ -5,7 +5,7 @@
 // 以前这段逻辑内联在 release.yml 的 python 脚本里，页面文案（控件页数等）与
 // 示例注册表脱节；现在页数/示例数直接从 samples 注册表计算，模板见
 // index.html.tmpl（占位符：{{PAGES}} / {{DOC_PAGES}} / {{EXAMPLES}} /
-// {{VERSION}} / {{WASM_GZ}} / {{SITE}}）。
+// {{VERSION_LABEL}} / {{WASM_GZ}} / {{SITE}}）。
 //
 // 用法：
 //
@@ -74,7 +74,7 @@ func run(dir, version, site string, maxBytes int64) error {
 		"{{PAGES}}", fmt.Sprint(stats.webPages),
 		"{{DOC_PAGES}}", fmt.Sprint(stats.docPages),
 		"{{EXAMPLES}}", fmt.Sprint(stats.webSamples),
-		"{{VERSION}}", version,
+		"{{VERSION_LABEL}}", displayVersion(version),
 		"{{WASM_GZ}}", gzName,
 		"{{SITE}}", strings.TrimRight(site, "/"),
 	).Replace(indexTmpl)
@@ -97,6 +97,21 @@ func run(dir, version, site string, maxBytes int64) error {
 		filepath.Join(dir, "index.html"), stats.webPages, stats.webSamples, stats.docPages,
 		float64(gzSize)/(1024*1024), gzSize)
 	return nil
+}
+
+// displayVersion 返回页面左下角显示的版本标签：Release 的 -version 是不带
+// v 前缀的 semver（如 2.0.0-rc.2），页面补 v；本地 `make web` 传入的
+// `dev-<sha>` 与 preview workflow 传入的 `preview-<sha>` 本身带非数字前缀，
+// 原样显示，避免此前模板写死 `v{{VERSION}}` 拼出 vdev-… / vpreview-…。
+func displayVersion(version string) string {
+	v := strings.TrimSpace(version)
+	if v == "" {
+		return "dev"
+	}
+	if v[0] >= '0' && v[0] <= '9' {
+		return "v" + v
+	}
+	return v
 }
 
 type pageCounts struct {

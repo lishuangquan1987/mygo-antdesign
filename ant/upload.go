@@ -212,8 +212,11 @@ func Upload(files *ui.Signal[[]UploadFile], opts ...UploadOption) ui.Element {
 
 		// 文件列表：按 Path 键增量渲染。
 		ui.For(files, key, func(f UploadFile) {
-			// 行悬停：浅灰底；移除按钮默认隐藏（opacity 0），悬停该行时出现。
+			// 行悬停 / 移除按钮聚焦：浅灰底；移除按钮平时 opacity 0（视觉隐藏但
+			// 仍可聚焦、可被读屏定位），悬停该行或键盘聚焦到它时显现——不能按
+			// 悬停状态把按钮设成 Disabled，否则键盘用户永远 Tab 不到、删不掉文件。
 			hovered := ui.NewSignal(false)
+			focused := ui.NewSignal(false)
 			row := ui.Row().Style(
 				s.Width(s.Fill),
 				s.Gap(t.Space(2)),
@@ -234,15 +237,14 @@ func Upload(files *ui.Signal[[]UploadFile], opts ...UploadOption) ui.Element {
 					s.Align(s.Center),
 					s.Justify(s.Center),
 					s.Opacity(func() float32 {
-						if hovered.Get() {
+						if hovered.Get() || focused.Get() {
 							return 1
 						}
 						return 0
 					}),
 					s.Hover(s.Background(t.Danger.Mix(t.Surface, 0.86))),
 				).Label(sprintf(loc().UploadRemoveFormat, f.Name))
-				// 未悬停时禁用：隐藏的移除按钮不可点击/聚焦，悬停该行后才可用。
-				x.Disabled(func() bool { return !hovered.Get() })
+				x.OnFocus(func(in bool) { focused.Set(in) })
 				x.Children(func() {
 					Icon(Close, IconSizeDIP(t.Space(2.5)), IconColor(s.Palette.TextMuted))
 				})

@@ -37,6 +37,7 @@ jobs:
           set -euo pipefail
           go test ./gallery -count=1 -run TestGalleryBaselines -v
           go test ./samples -count=1 -run TestControlScreenshots -v 2>&1 | tail -40
+          go test ./ant-mobile -count=1 -run TestMobileScreenshots -v 2>&1 | tail -40
 
   bench:
     name: 基准（ant / internal）

@@ -63,7 +63,7 @@ type Gallery struct {
 	codeTab   *ui.Signal[int]            // 对比模式下当前展示的示例下标
 	query     *ui.Signal[string]         // 侧栏搜索词
 	collapsed *ui.Set[samples.Category]  // 侧栏分类折叠状态（空集 = 全部展开）
-	expanded  *ui.Set[string]            // demo 代码展开状态（key = 页名|示例标题）
+	expanded  *ui.Set[string]            // demo 代码展开状态（key = 页名|示例下标，见 sampleKey）
 	scrolls   map[string]*ui.ScrollState // 各控件页预览滚动位置（测试可断言 MaxY）
 	// previewScrolls 窄屏下各示例预览（双向滚动容器）的滚动位置，键为
 	// 「页名|序号」；宽屏不渲染该容器。
@@ -744,7 +744,7 @@ func (g *Gallery) demoCard(page string, index int, smp samples.Sample) {
 	c := ui.Current()
 	t := ui.Untrack(c.Theme)
 	narrow := g.narrow()
-	key := page + "|" + smp.Title
+	key := sampleKey(page, index)
 	panel := ui.Column().Style(style.Width(style.Fill), style.NoShrink(true), style.Background(style.Palette.Surface), style.Radius(t.Radius+t.Space(0.5)), style.BorderWidth(1), style.BorderColor(style.Palette.Border), style.Shadow(style.BoxShadow{X: 0, Y: 1, Blur: 2, Spread: 0, Color: style.Palette.Text.Alpha(0.04)}))
 	panel.Children(func() {
 		// 标题 + 描述（antd demo 卡片头部，左对齐）。
@@ -840,6 +840,13 @@ func (g *Gallery) demoCard(page string, index int, smp samples.Sample) {
 			})
 		})
 	})
+}
+
+// sampleKey 返回示例在 Gallery.expanded 集合里的键：控件页名 + 示例下标。
+// 同一控件页可能有同名示例（如 ColorPicker 页的输入框 / 缺口控件各有一个
+// 「取色块」），不能用标题当唯一键，否则展开一张卡会联动展开同名的另一张。
+func sampleKey(page string, index int) string {
+	return fmt.Sprintf("%s|%d", page, index)
 }
 
 // demoHost 示例预览的宿主：高度完全由内容决定，对齐 antd demo 预览区

@@ -149,6 +149,8 @@ func Tabs(selected *ui.Signal[int], items []string, opts ...TabsOption) ui.Eleme
 							}
 						})
 						// 键盘左右方向键切换页签（跳过禁用项，与 antd-mobile 一致）。
+						// 起点是当前焦点所在的页签 idx（Tab 可把焦点放到非选中项），
+						// 而不是 selected：与 JumboTabs 的审计修复保持一致。
 						tab.OnKey(func(k ui.KeyEvent) bool {
 							if k.Mods != 0 || len(items) == 0 {
 								return false
@@ -162,12 +164,14 @@ func Tabs(selected *ui.Signal[int], items []string, opts ...TabsOption) ui.Eleme
 							default:
 								return false
 							}
-							cur := clampInt(selected.Peek(), 0, len(items)-1)
+							cur := idx
 							nxt := nextEnabled(cur, dir)
 							if nxt != cur {
-								selected.Set(nxt)
-								if cfg.onChange != nil {
-									cfg.onChange(nxt)
+								if selected.Peek() != nxt {
+									selected.Set(nxt)
+									if cfg.onChange != nil {
+										cfg.onChange(nxt)
+									}
 								}
 								if nxt < len(tabs) {
 									tabs[nxt].Focus()
@@ -449,12 +453,16 @@ func CapsuleTabs(selected *ui.Signal[int], items []string, opts ...CapsuleTabsOp
 								default:
 									return false
 								}
-								cur := clampInt(selected.Peek(), 0, len(items)-1)
+								// 从当前焦点项 idx 出发（非 selected），避免 Tab 移到
+								// 未选中项后按方向键被拉回 selected 附近。
+								cur := idx
 								nxt := nextEnabled(cur, dir)
 								if nxt != cur {
-									selected.Set(nxt)
-									if cfg.onChange != nil {
-										cfg.onChange(nxt)
+									if selected.Peek() != nxt {
+										selected.Set(nxt)
+										if cfg.onChange != nil {
+											cfg.onChange(nxt)
+										}
 									}
 									if nxt < len(btns) {
 										btns[nxt].Focus()

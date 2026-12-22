@@ -322,6 +322,6 @@ func Button(label string, opts ...ControlOption) ui.Element {
 
 - 第九轮：新增 `widgets/mygo_names.go`（历史记录；0.7 起其中与 antd 重名的入口已按 §9.1 移除，只保留无 antd 对应物的换肤入口：`CheckboxGroup`、`Toolbar`、`GridView`、`FindBar`、`BackButton` / `ForwardButton`、`RichText`、`SVGIcon`、`Scroll*`、`Video` / `WebView` / `NativeView`、`SplitButton` / `PrimarySplitButton`、`StepSlider`、大文本输入）。
 - 第十轮：`TextInputBuffer` / `TextAreaBuffer`（复用 Input/TextArea 外框）；新增 `widgets/native_packages.go` 适配 `ui/markdown`、`ui/editor`、`ui/chart`、`ui/richtext`、`ui/netimage`、`ui/video`；`samples/native` 增加 Markdown 示例。
-- 第十一轮：为 `CodeEditor`、`ChartPlot`、`RichTextEditor`、`RemoteImage` 补独立示例（`samples/native` 共 10 个）；RemoteImage 依赖网络，示例存在但加入 `samples/golden_test.go` 的动画/网络排除表，不纳入逐字节基线。
+- 第十一轮：为 `CodeEditor`、`ChartPlot`、`RichTextEditor`、`RemoteImage` 补独立示例（`samples/native` 共 10 个）；RemoteImage 依赖网络，逐示例基线将其 URL 固定为不可达本地端口并配合固定时钟截图（确定呈现占位态，纳入逐字节基线），真实下载/淡入路径由 `samples/animated_test.go` 用本地 httptest 覆盖（`animated` 名单只用于动画冒烟，不是基线排除表）。
 - 测试：`widgets/mygo_names_test.go`、`widgets/native_packages_test.go` 覆盖别名渲染、SplitButton 点击、GridView、CheckboxGroup、TextBuffer、Markdown、ChartPlot。
 - 根包 `package ui` 已无 ⏳ 项；`XxxBase` 按设计以 🧱 直接使用 `ui.*Base`；子包覆盖状态见 9.2 平台/子包表。

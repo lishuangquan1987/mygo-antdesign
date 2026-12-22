@@ -72,7 +72,11 @@ func TreeSelect(open *ui.Signal[bool], data []CascaderOptionData, opts ...TreeSe
 		col.Children(func() {
 			treeSelectLevel(data, nil, 0, cfg, tok, sp, sel, open)
 		})
-	}, PopupPositionOf(PopupBottom))
+	}, PopupPositionOf(PopupBottom),
+		// 单选点叶子会自行关闭；多选只切换勾选，不关闭弹层，必须提供
+		// 明确可用的关闭途径（遮罩点击 + 右上关闭按钮），否则弹层无法退出。
+		PopupCloseOnMaskClick(true),
+		PopupShowCloseIcon(true))
 }
 
 // treeSelectLevel 递归渲染一层树选项（点击叶子回调路径；depth 控制子级缩进）。

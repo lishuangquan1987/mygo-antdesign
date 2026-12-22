@@ -168,6 +168,7 @@ jobs:
           set -euo pipefail
           go test ./gallery -count=1 -run TestGalleryBaselines -v
           go test ./samples -count=1 -run TestControlScreenshots -v 2>&1 | tail -40
+          go test ./ant-mobile -count=1 -run TestMobileScreenshots -v 2>&1 | tail -40
 
   # 导出 API 兼容性守卫（apidiff）：对照仓库内基线 api/ant.txt，检出 ant 包的
   # 不兼容变更（删除/改签名/改类型等）。基线用固定版本的 apidiff 生成，

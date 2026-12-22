@@ -105,9 +105,16 @@ func ProgressBar(percent *ui.Signal[float32], opts ...ProgressBarOption) ui.Elem
 	}
 	const barH = float32(8) // progress-bar.css --track-width: 8px
 
+	// 百分比先归一到有限的 0–100：NaN/±Inf 直接交给 MyGo 动画会 panic
+	// （ui: animation values must be finite），NaN 还会渗入绘制矩形。
+	shown := ui.NewSignal(sanitizePercent(percent.Peek()))
 	// 宽度 0.3s 过渡（antd-mobile .adm-progress-bar-fill transition width .3s）。
-	anim := ui.NewAnimated(percent.Peek(), ui.Animation{Duration: 300 * time.Millisecond, Ease: easeCSS})
-	ui.Watch(percent.Get, func(v, _ float32) { anim.Set(v) })
+	anim := ui.NewAnimated(shown.Peek(), ui.Animation{Duration: 300 * time.Millisecond, Ease: easeCSS})
+	ui.Watch(percent.Get, func(v, _ float32) {
+		clean := sanitizePercent(v)
+		shown.Set(clean)
+		anim.Set(clean)
+	})
 
 	row := ui.Row().Style(
 		s.Align(s.Center),
@@ -152,7 +159,7 @@ func ProgressBar(percent *ui.Signal[float32], opts ...ProgressBarOption) ui.Elem
 				s.Justify(s.Center),
 			)
 			textBox.Children(func() {
-				ui.Textf("%.0f%%", percent).Style(
+				ui.Textf("%.0f%%", shown).Style(
 					s.TextColor(tok.Weak),
 					s.FontSize(tok.FontSizeMain),
 					s.LineHeight(1.5),
@@ -202,9 +209,11 @@ func ProgressCircle(percent *ui.Signal[float32], opts ...ProgressCircleOption) u
 	}
 	const stroke = float32(3) // progress-circle.css --track-width: 3px
 
+	// 同 ProgressBar：非有限百分比在进入动画 / 弧线计算前归一为 0–100。
+	clean := sanitizePercent(percent.Peek())
 	// 弧长过渡 0.35s（progress-circle.css transition stroke-dashoffset 0.35s）。
-	anim := ui.NewAnimated(percent.Peek(), ui.Animation{Duration: 350 * time.Millisecond, Ease: easeCSS})
-	ui.Watch(percent.Get, func(v, _ float32) { anim.Set(v) })
+	anim := ui.NewAnimated(clean, ui.Animation{Duration: 350 * time.Millisecond, Ease: easeCSS})
+	ui.Watch(percent.Get, func(v, _ float32) { anim.Set(sanitizePercent(v)) })
 
 	el := ui.Box().Style(s.Width(cfg.sizeDIP), s.Height(cfg.sizeDIP), s.Shrink(0))
 	el.Draw(func(p *ui.Painter, r ui.Rect) {
@@ -234,6 +243,19 @@ func ProgressCircle(percent *ui.Signal[float32], opts ...ProgressCircleOption) u
 		el.Repaint()
 	})
 	return el
+}
+
+// sanitizePercent 把进度百分比归一为有限的 0–100：NaN → 0，+Inf → 100，
+// -Inf → 0，其余夹到区间内。供 ProgressBar / ProgressCircle 的动画与绘制使用。
+func sanitizePercent(v float32) float32 {
+	f := float64(v)
+	if math.IsNaN(f) || f <= 0 {
+		return 0
+	}
+	if f >= 100 {
+		return 100
+	}
+	return v
 }
 
 // arcPath 圆弧路径（角度制，0 = 3 点钟方向；steps 每 3° 一段折线近似）。

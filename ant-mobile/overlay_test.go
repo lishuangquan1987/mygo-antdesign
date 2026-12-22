@@ -28,22 +28,25 @@ func TestImageViewer(t *testing.T) {
 	}
 	tt := ui.NewTester(view, 390, 400)
 	tt.Frame()
-	if err := tt.Click("1/3"); err != nil {
-		t.Fatalf("页码应可定位: %v", err)
+	if !tt.HasText("1/3") {
+		t.Fatalf("初始页码应为 1/3：%q", tt.Texts())
+	}
+	if err := tt.Click(loc().Close); err != nil {
+		t.Fatalf("关闭按钮应可定位（读屏名 关闭）: %v", err)
 	}
 	if !closed {
-		t.Error("点击页码按钮应触发 onClose")
+		t.Error("点击关闭按钮应触发 onClose")
 	}
 	if open.Get() {
-		t.Error("点击页码按钮关闭后 open 应被组件置为 false")
+		t.Error("点击关闭按钮后 open 应被组件置为 false")
 	}
 	// 重新打开，验证翻页后页码同步（关闭手势会自己清 open）。
 	open.Set(true)
 	tt.Frame()
 	page.Set(1)
 	tt.Frame()
-	if err := tt.Click("2/3"); err != nil {
-		t.Errorf("切页后页码应更新为 2/3: %v", err)
+	if !tt.HasText("2/3") {
+		t.Errorf("切页后页码应更新为 2/3：%q", tt.Texts())
 	}
 }
 

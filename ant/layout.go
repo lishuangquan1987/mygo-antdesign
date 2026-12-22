@@ -252,9 +252,20 @@ type colConfig struct {
 // ColOffset 左侧偏移格数（antd offset）。
 func ColOffset(n int) ColOption { return func(c *colConfig) { c.offset = n } }
 
-// Col 栅格列（antd Col）：span 为 1–24 的占比（24 为整行）：
+// Col 栅格列（antd Col）：span 为 1–24 的占比（24 为整行）；每列最多占行宽的
+// span/24（另加 ColOffset 的格数），不随兄弟列的 span 之和放大：单独的
+// Col(12) 是半行、两个 Col(6) 各占四分之一（封顶后余下的空间留空，由 Row 的
+// 对齐方式分配）。
+//
+// 实现为 Grow(span+offset) + 隐式 0 基准 + MaxWidth((span+offset)/24)：
+// Grow>0 时 MyGo 的 flex 基准是 0，所以 RowWrap 的换行判定不会因「百分比基准 +
+// 列间距超过 100%」提前折行；增长后再由 MaxWidth 封顶。兄弟之和 <=24 时各列
+// 不超过自己的栅格占比；和为 24 的行（含与 RowGutter 合用、RowWrap 换行）仍
+// 像旧版 grow 分配那样分摊扣除列间距后的宽度，保持既有几何。兄弟之和 >24 时
+// 按 Grow 权重分摊行宽（不会超出整行）。span 限制在 1..24，offset 在 0..24。
 //
 //	ant.Col(8).Children(func() { ... })
+//	ant.Col(8, ant.ColOffset(8)).Children(func() { ... })
 func Col(span int, opts ...ColOption) ui.Element {
 	cfg := &colConfig{}
 	for _, o := range opts {
@@ -265,13 +276,31 @@ func Col(span int, opts ...ColOption) ui.Element {
 	if span < 1 {
 		span = 1
 	}
-	col := ui.Row().Style(s.Grow(float32(span+cfg.offset)), s.NoShrink(true))
-	if cfg.offset > 0 {
+	if span > 24 {
+		span = 24
+	}
+	offset := cfg.offset
+	if offset < 0 {
+		offset = 0
+	}
+	if offset > 24 {
+		offset = 24
+	}
+	// 关键：不设显式 Basis，只设 Grow。MyGo 在 Grow>0 且无 Basis 时用 0 基准
+	// （等价 CSS flex:1），RowWrap 按内容/0 基准决定折行，不会在百分比基准 +
+	// 列间距超过 100% 时提前换行；增长结果再由 MaxWidth 封顶到本列栅格占比。
+	share := float32(span+offset) / 24 * 100
+	col := ui.Row().Style(
+		s.Grow(float32(span+offset)),
+		s.NoShrink(true),
+		s.MaxWidth(s.Percent(share)),
+	)
+	if offset > 0 {
 		// 偏移用一段按格数加权的空白占位；以最小宽度（占本列的 offset/(span+offset)）
 		// 锁定，避免子项的 FillWidth（100%）把占位挤成 0 而让 offset 失效。
-		total := float32(span + cfg.offset)
+		total := float32(span + offset)
 		col.Children(func() {
-			ui.Box().Style(s.MinWidth(s.Percent(float32(cfg.offset)/total*100)), s.NoShrink(true))
+			ui.Box().Style(s.MinWidth(s.Percent(float32(offset)/total*100)), s.NoShrink(true))
 		})
 	}
 	return col

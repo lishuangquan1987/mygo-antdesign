@@ -14,12 +14,17 @@ import (
 	"archive/tar"
 	"archive/zip"
 	"compress/gzip"
+	"errors"
 	"flag"
 	"fmt"
 	"io"
 	"os"
 	"path/filepath"
 )
+
+type packageSpec struct {
+	bin, out, app, version, goos, goarch, mode, readme, license string
+}
 
 func main() {
 	var (
@@ -35,38 +40,60 @@ func main() {
 	)
 	flag.Parse()
 
-	if *bin == "" || *out == "" || *goos == "" || *goarch == "" {
-		fatalf("-bin、-out、-os、-arch 均为必填")
+	spec := packageSpec{
+		bin: *bin, out: *out, app: *app, version: *version, goos: *goos, goarch: *goarch,
+		mode: *mode, readme: *readme, license: *license,
 	}
-	if *mode != "zip" && *mode != "tar.gz" {
-		fatalf("-mode 仅支持 zip 或 tar.gz，收到 %q", *mode)
+	if err := buildPackage(spec); err != nil {
+		fatalf("%v", err)
+	}
+	fmt.Printf("已生成 %s\n", *out)
+}
+
+// buildPackage 把可执行文件与文档暂存到隔离的临时目录，生成归档后清理暂存
+// 目录。归档先写到输出目录下的临时文件，成功关闭后再原子替换目标路径：失败
+// 不会留下半成品归档，也不会把上一次的旧文件带进本次归档。
+func buildPackage(spec packageSpec) error {
+	if spec.bin == "" || spec.out == "" || spec.goos == "" || spec.goarch == "" {
+		return errors.New("-bin、-out、-os、-arch 均为必填")
+	}
+	if spec.mode != "zip" && spec.mode != "tar.gz" {
+		return fmt.Errorf("-mode 仅支持 zip 或 tar.gz，收到 %q", spec.mode)
 	}
 
-	name := fmt.Sprintf("%s-%s-%s-%s", *app, *version, *goos, *goarch)
-	dir := filepath.Join(filepath.Dir(*out), name)
+	name := fmt.Sprintf("%s-%s-%s-%s", spec.app, spec.version, spec.goos, spec.goarch)
+	stageRoot, err := os.MkdirTemp("", "mygo-antdesign-package-*")
+	if err != nil {
+		return fmt.Errorf("创建临时暂存目录失败：%w", err)
+	}
+	defer func() { _ = os.RemoveAll(stageRoot) }()
+	dir := filepath.Join(stageRoot, name)
 	if err := os.MkdirAll(dir, 0o755); err != nil {
-		fatalf("创建目录失败：%v", err)
+		return fmt.Errorf("创建目录失败：%w", err)
 	}
 
-	exe := *app
-	if *goos == "windows" {
+	exe := spec.app
+	if spec.goos == "windows" {
 		exe += ".exe"
 	}
-	if err := copyFile(*bin, filepath.Join(dir, exe), 0o755); err != nil {
-		fatalf("复制可执行文件失败：%v", err)
+	if err := copyFile(spec.bin, filepath.Join(dir, exe), 0o755); err != nil {
+		return fmt.Errorf("复制可执行文件失败：%w", err)
 	}
 	for _, doc := range []struct{ src, dst string }{
-		{*readme, "README.md"},
-		{*license, "LICENSE"},
+		{spec.readme, "README.md"},
+		{spec.license, "LICENSE"},
 	} {
 		if doc.src == "" {
 			continue
 		}
 		if _, err := os.Stat(doc.src); err != nil {
-			continue // 文档缺失不阻断发布
+			if errors.Is(err, os.ErrNotExist) {
+				continue // 文档缺失不阻断发布
+			}
+			return fmt.Errorf("检查 %s 失败：%w", doc.dst, err)
 		}
 		if err := copyFile(doc.src, filepath.Join(dir, doc.dst), 0o644); err != nil {
-			fatalf("复制 %s 失败：%v", doc.dst, err)
+			return fmt.Errorf("复制 %s 失败：%w", doc.dst, err)
 		}
 	}
 
@@ -82,24 +109,46 @@ Ant Design 风格的 MyGo 原生 UI 控件库 · 示例程序
   - 纯 Go 构建，无 cgo 依赖；需要桌面环境（Windows 10+/macOS 11+/X11 或 Wayland）。
   - 仓库：https://github.com/lishuangquan1987/mygo-antdesign
   - 文档：https://github.com/lishuangquan1987/mygo-antdesign/tree/main/docs
-`, *version, *app, *app, *app, *app, *app)
+`, spec.version, spec.app, spec.app, spec.app, spec.app, spec.app)
 	if err := os.WriteFile(filepath.Join(dir, "RUN.txt"), []byte(runText), 0o644); err != nil {
-		fatalf("写入 RUN.txt 失败：%v", err)
+		return fmt.Errorf("写入 RUN.txt 失败：%w", err)
 	}
 
-	if err := os.MkdirAll(filepath.Dir(*out), 0o755); err != nil {
-		fatalf("创建输出目录失败：%v", err)
+	outDir := filepath.Dir(spec.out)
+	if err := os.MkdirAll(outDir, 0o755); err != nil {
+		return fmt.Errorf("创建输出目录失败：%w", err)
 	}
-	var err error
-	if *mode == "zip" {
-		err = writeZip(dir, *out)
+	tmp, err := os.CreateTemp(outDir, "."+filepath.Base(spec.out)+".tmp-*")
+	if err != nil {
+		return fmt.Errorf("创建输出临时文件失败：%w", err)
+	}
+	tmpName := tmp.Name()
+	if err := tmp.Close(); err != nil {
+		_ = os.Remove(tmpName)
+		return fmt.Errorf("创建输出临时文件失败：%w", err)
+	}
+	keepTmp := false
+	defer func() {
+		if !keepTmp {
+			_ = os.Remove(tmpName)
+		}
+	}()
+	if err := os.Chmod(tmpName, 0o644); err != nil {
+		return fmt.Errorf("设置输出权限失败：%w", err)
+	}
+	if spec.mode == "zip" {
+		err = writeZip(dir, tmpName)
 	} else {
-		err = writeTarGz(dir, *out)
+		err = writeTarGz(dir, tmpName)
 	}
 	if err != nil {
-		fatalf("打包失败：%v", err)
+		return fmt.Errorf("打包失败：%w", err)
 	}
-	fmt.Printf("已生成 %s\n", *out)
+	if err := os.Rename(tmpName, spec.out); err != nil {
+		return fmt.Errorf("写入输出归档失败：%w", err)
+	}
+	keepTmp = true
+	return nil
 }
 
 func writeZip(dir, out string) error {
@@ -107,12 +156,20 @@ func writeZip(dir, out string) error {
 	if err != nil {
 		return err
 	}
-	defer func() { _ = f.Close() }()
-	zw := zip.NewWriter(f)
-	defer func() { _ = zw.Close() }()
+	err = writeZipTo(dir, f)
+	closeErr := f.Close()
+	if err != nil {
+		return err
+	}
+	return closeErr
+}
 
+// writeZipTo 把 zip 写到 w；必须显式检查 zip.Writer.Close 的错误（中央目录
+// 在 Close 时写出，这里的写入失败不能丢弃）。
+func writeZipTo(dir string, w io.Writer) error {
+	zw := zip.NewWriter(w)
 	base := filepath.Base(dir)
-	return filepath.Walk(dir, func(path string, info os.FileInfo, err error) error {
+	walkErr := filepath.Walk(dir, func(path string, info os.FileInfo, err error) error {
 		if err != nil || info.IsDir() {
 			return err
 		}
@@ -132,6 +189,11 @@ func writeZip(dir, out string) error {
 		}
 		return copyInto(w, path)
 	})
+	closeErr := zw.Close()
+	if walkErr != nil {
+		return walkErr
+	}
+	return closeErr
 }
 
 func writeTarGz(dir, out string) error {
@@ -139,14 +201,21 @@ func writeTarGz(dir, out string) error {
 	if err != nil {
 		return err
 	}
-	defer func() { _ = f.Close() }()
-	gz := gzip.NewWriter(f)
-	defer func() { _ = gz.Close() }()
-	tw := tar.NewWriter(gz)
-	defer func() { _ = tw.Close() }()
+	err = writeTarGzTo(dir, f)
+	closeErr := f.Close()
+	if err != nil {
+		return err
+	}
+	return closeErr
+}
 
+// writeTarGzTo 把 tar.gz 写到 w；tar 与 gzip 的 footer 都在 Close 时写出，
+// 必须依次关闭并检查错误（gzip.Close 会把压缩尾写入底层 w）。
+func writeTarGzTo(dir string, w io.Writer) error {
+	gz := gzip.NewWriter(w)
+	tw := tar.NewWriter(gz)
 	base := filepath.Base(dir)
-	return filepath.Walk(dir, func(path string, info os.FileInfo, err error) error {
+	walkErr := filepath.Walk(dir, func(path string, info os.FileInfo, err error) error {
 		if err != nil {
 			return err
 		}
@@ -172,6 +241,15 @@ func writeTarGz(dir, out string) error {
 		}
 		return copyInto(tw, path)
 	})
+	tarErr := tw.Close()
+	gzErr := gz.Close()
+	if walkErr != nil {
+		return walkErr
+	}
+	if tarErr != nil {
+		return tarErr
+	}
+	return gzErr
 }
 
 func copyInto(w io.Writer, path string) error {

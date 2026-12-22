@@ -15,12 +15,11 @@ import (
 // 每日主题标记）+ 所选日期明细。日期格的读屏名与主题标记由应用提供，网格、
 // 选择与键盘导航由 ant-mobile Calendar 负责。
 func (a *HabitApp) calendarPage(tok *antmobile.MobileToken) {
-	_ = a.dataRev.Get()
-	sel := dayStart(a.selDay.Get())
-	now := a.now()
-	today := dayStart(now)
 	dark := a.dark.Peek()
-	future := dayStart(sel).After(today)
+	// dataRev 仍由页面根订阅：跨午夜（CheckReminders bumpData）与跨月 / 清空等
+	// 数据变化时重建页面，CalendarToday(now) 的「今天」高亮才能刷新。
+	_ = a.dataRev.Get()
+	now := a.now()
 
 	page := pageColumn()
 	page.Children(func() {
@@ -29,9 +28,11 @@ func (a *HabitApp) calendarPage(tok *antmobile.MobileToken) {
 		habitCard(func() {
 			// 月份导航行只订阅 calMonth，不把整页（以及 Calendar 实例）拖进
 			// 重建：跨月方向键只改可见月份时，Calendar 实例保持存活，才能把
-			// 焦点移到新月份的日期格；选中日期明细仍由页面级 dataRev/selDay 更新。
+			// 焦点移到新月份的日期格；月份统计随 dataRev 更新。
 			ui.Dynamic(func() {
+				_ = a.dataRev.Get()
 				month := monthStart(a.calMonth.Get())
+				now := a.now()
 				isThisMonth := sameMonth(month, now)
 				var monthCount int
 				monthThemes := map[string]bool{}
@@ -87,71 +88,80 @@ func (a *HabitApp) calendarPage(tok *antmobile.MobileToken) {
 				antmobile.CalendarDayAriaLabel(func(day time.Time) string {
 					return a.calendarDayAria(day)
 				}),
-				antmobile.CalendarOnChoose(func(time.Time) { a.bumpData() }),
 			)
 		})
 
-		// 所选日期明细。
-		records := a.data.CheckinsOn(sel)
-		habitCard(func() {
-			head := ui.Row().Style(s.Width(s.Fill), s.Align(s.Center), s.Gap(8))
-			head.Children(func() {
-				info := ui.Column().Style(s.Grow(1), s.Shrink(1), s.MinWidth(0), s.Gap(2))
-				info.Children(func() {
-					title := formatCN(sel)
-					if sameDay(sel, today) {
-						title += " · 今天"
+		// 所选日期明细放在独立 Dynamic 里：只改 selDay 时不重建上方 Calendar 实例
+		// （选中日不再 bumpData），否则 Enter/Space 选中相邻月日期时整页重建会丢掉
+		// ant-mobile Calendar 切月后按 pendingTarget 恢复到新日期格的焦点；数据变化
+		// 仍经 dataRev 刷新明细。
+		ui.Dynamic(func() {
+			_ = a.dataRev.Get()
+			sel := dayStart(a.selDay.Get())
+			now := a.now()
+			today := dayStart(now)
+			future := dayStart(sel).After(today)
+			records := a.data.CheckinsOn(sel)
+			habitCard(func() {
+				head := ui.Row().Style(s.Width(s.Fill), s.Align(s.Center), s.Gap(8))
+				head.Children(func() {
+					info := ui.Column().Style(s.Grow(1), s.Shrink(1), s.MinWidth(0), s.Gap(2))
+					info.Children(func() {
+						title := formatCN(sel)
+						if sameDay(sel, today) {
+							title += " · 今天"
+						}
+						ui.Text(title).Style(s.FontSize(16), s.FontWeight(700), s.TextColor(tok.Text))
+						ui.Text(fmt.Sprintf("共 %d 条打卡记录", len(records))).Style(s.FontSize(12), s.TextColor(tok.TextSecondary))
+					})
+					if future {
+						antmobile.Tag("未来日期", antmobile.TagAccent(tok.TextSecondary, tok.FillContent), antmobile.TagRound(true))
+					} else {
+						antmobile.Button("＋ 补记", antmobile.ButtonFill(antmobile.FillOutline), antmobile.ButtonAriaLabel("补记："+formatCN(sel)), antmobile.ButtonOnClick(func() { a.askPickThemeForDate(sel) }))
 					}
-					ui.Text(title).Style(s.FontSize(16), s.FontWeight(700), s.TextColor(tok.Text))
-					ui.Text(fmt.Sprintf("共 %d 条打卡记录", len(records))).Style(s.FontSize(12), s.TextColor(tok.TextSecondary))
 				})
-				if future {
-					antmobile.Tag("未来日期", antmobile.TagAccent(tok.TextSecondary, tok.FillContent), antmobile.TagRound(true))
-				} else {
-					antmobile.Button("＋ 补记", antmobile.ButtonFill(antmobile.FillOutline), antmobile.ButtonAriaLabel("补记："+formatCN(sel)), antmobile.ButtonOnClick(func() { a.askPickThemeForDate(sel) }))
+
+				if len(records) == 0 {
+					if future {
+						antmobile.Empty(antmobile.EmptyDescription("这一天还没有到来"))
+					} else {
+						antmobile.Empty(antmobile.EmptyDescription("这一天还没有打卡记录，点右上角补记一下吧"))
+					}
+					return
+				}
+				for i, c := range records {
+					ci := c
+					if i > 0 {
+						antmobile.Divider("", antmobile.DividerMarginDIP(0))
+					}
+					row := ui.Row().Style(s.Width(s.Fill), s.Align(s.Center), s.Gap(6))
+					row.Children(func() {
+						th, _ := a.data.Theme(ci.ThemeID)
+						accent := themeAccent(dark, th)
+						themeAvatar(dark, th, 34)
+						info := ui.Column().Style(s.Grow(1), s.Shrink(1), s.MinWidth(0), s.Gap(1))
+						info.Children(func() {
+							line := ui.Row().Style(s.Align(s.Center), s.Gap(6))
+							line.Children(func() {
+								ui.Text(th.Name).Style(s.FontSize(14), s.FontWeight(600), s.TextColor(tok.Text), s.SingleLine(true))
+								ui.Text(ci.At.Format("15:04")).Style(s.FontSize(11), s.TextColor(tok.Weak))
+							})
+							if ci.Note != "" {
+								ui.Text(ci.Note).Style(s.FontSize(12), s.TextColor(tok.TextSecondary), s.SingleLine(true))
+							}
+						})
+						ui.Text(fmt.Sprintf("%s %s", formatValue(ci.Value), th.Unit)).Style(
+							s.FontSize(14), s.FontWeight(700), s.TextColor(accent), s.SingleLine(true),
+						)
+						antmobile.Button("", antmobile.ButtonFill(antmobile.FillNone), antmobile.ButtonAriaLabel("编辑打卡："+th.Name+" "+ci.At.Format("15:04")), antmobile.ButtonContent(func() {
+							antmobile.Icon(antmobile.IconEditSOutline, antmobile.IconColor(tok.Weak), antmobile.IconSizeDIP(18))
+						}), antmobile.ButtonOnClick(func() { a.OpenEditCheckin(ci) }))
+						antmobile.Button("", antmobile.ButtonFill(antmobile.FillNone), antmobile.ButtonAriaLabel("删除打卡："+th.Name+" "+formatValue(ci.Value)+th.Unit), antmobile.ButtonContent(func() {
+							antmobile.Icon(antmobile.IconDeleteOutline, antmobile.IconColor(tok.Weak), antmobile.IconSizeDIP(18))
+						}), antmobile.ButtonOnClick(func() { a.askDeleteCheckin(ci) }))
+					})
 				}
 			})
-
-			if len(records) == 0 {
-				if future {
-					antmobile.Empty(antmobile.EmptyDescription("这一天还没有到来"))
-				} else {
-					antmobile.Empty(antmobile.EmptyDescription("这一天还没有打卡记录，点右上角补记一下吧"))
-				}
-				return
-			}
-			for i, c := range records {
-				ci := c
-				if i > 0 {
-					antmobile.Divider("", antmobile.DividerMarginDIP(0))
-				}
-				row := ui.Row().Style(s.Width(s.Fill), s.Align(s.Center), s.Gap(6))
-				row.Children(func() {
-					th, _ := a.data.Theme(ci.ThemeID)
-					accent := themeAccent(dark, th)
-					themeAvatar(dark, th, 34)
-					info := ui.Column().Style(s.Grow(1), s.Shrink(1), s.MinWidth(0), s.Gap(1))
-					info.Children(func() {
-						line := ui.Row().Style(s.Align(s.Center), s.Gap(6))
-						line.Children(func() {
-							ui.Text(th.Name).Style(s.FontSize(14), s.FontWeight(600), s.TextColor(tok.Text), s.SingleLine(true))
-							ui.Text(ci.At.Format("15:04")).Style(s.FontSize(11), s.TextColor(tok.Weak))
-						})
-						if ci.Note != "" {
-							ui.Text(ci.Note).Style(s.FontSize(12), s.TextColor(tok.TextSecondary), s.SingleLine(true))
-						}
-					})
-					ui.Text(fmt.Sprintf("%s %s", formatValue(ci.Value), th.Unit)).Style(
-						s.FontSize(14), s.FontWeight(700), s.TextColor(accent), s.SingleLine(true),
-					)
-					antmobile.Button("", antmobile.ButtonFill(antmobile.FillNone), antmobile.ButtonAriaLabel("编辑打卡："+th.Name+" "+ci.At.Format("15:04")), antmobile.ButtonContent(func() {
-						antmobile.Icon(antmobile.IconEditSOutline, antmobile.IconColor(tok.Weak), antmobile.IconSizeDIP(18))
-					}), antmobile.ButtonOnClick(func() { a.OpenEditCheckin(ci) }))
-					antmobile.Button("", antmobile.ButtonFill(antmobile.FillNone), antmobile.ButtonAriaLabel("删除打卡："+th.Name+" "+formatValue(ci.Value)+th.Unit), antmobile.ButtonContent(func() {
-						antmobile.Icon(antmobile.IconDeleteOutline, antmobile.IconColor(tok.Weak), antmobile.IconSizeDIP(18))
-					}), antmobile.ButtonOnClick(func() { a.askDeleteCheckin(ci) }))
-				})
-			}
 		})
 	})
 }

@@ -217,11 +217,14 @@ samples/
 ├── button/demo.go           # 每个分组一个 demo.go（go:embed 自身）
 ├── typography/  divider/  layout/  input/  selectdemo/  ide/
 ├── display/  table/  feedback/  nav/  extrademo/
-└── golden/                  # 截图基线（真实生成，非占位）
+└── testdata/golden/         # 截图基线（真实生成，非占位；Go testdata 约定）
     ├── gallery-light-standard.png
     ├── gallery-dark-standard.png
     ├── gallery-light-compact.png
-    └── gallery-dark-compact-compare.png
+    ├── gallery-dark-compact-largefont.png
+    ├── manifest.json        # 平台清单（goos/goarch）
+    ├── controls/            # 逐示例基线（1444 张 + manifest.json）
+    └── mobile/              # 移动端亮/暗基线（8 例 × 2 组合 + manifest.json）
 samples/alldemos/
 ├── alldemos.go              # 通用 13 个分组（Common / Web）+ RegisterAll
 ├── alldemos_desktop.go      # 桌面构建：通用 + native
@@ -259,12 +262,12 @@ go run ./tools/visualcheck -group 数据展示 -theme compact
 ## 8. 截图生成与文档联动（实际）
 
 1. `gallery/app_test.go` 的 `TestGalleryBaselines` 用 `ui.NewTester` 渲染 **4 种组合**：
-   `light-standard`、`dark-standard`、`light-compact`、`dark-compact-compare`（960×640 / 960×900）。
+   `light-standard`、`dark-standard`、`light-compact`、`dark-compact-largefont`（均为 960×640；第 4 张覆盖暗色 + 紧凑 + 大字号）。
 2. 输出到 `samples/testdata/golden/gallery-<组合>.png`，与基线**逐字节**比对；不一致即失败（预期改动需删文件重建）。
-3. **跨平台策略**：`samples/testdata/golden/manifest.json` 记录基线生成平台（`goos`/`goarch`）。基线平台逐字节比对；其它平台默认只渲染不比对，设置 `GOLDEN_TOLERANCE=1` 时改用**像素容差**比对（`internal/golden`）：单通道差 > `GOLDEN_DIFF_DELTA`（默认 32）才算「不同像素」，不同像素占比 ≤ `GOLDEN_DIFF_RATIO`（默认 0.25）即通过。它发现的是布局坍塌 / 空白渲染 / 控件丢失这类粗粒度回归；像素级回归仍以基线平台的逐字节比对为准。CI 的 `visual` 任务在 Ubuntu（预装 `fonts-noto-cjk`）与 macOS 上开启该模式，差异占比会打印在日志里，便于按平台校准阈值。
+3. **跨平台策略**：`samples/testdata/golden/manifest.json` 记录基线生成平台（`goos`/`goarch`）。基线平台逐字节比对；其它平台默认只渲染不比对，设置 `GOLDEN_TOLERANCE=1` 时改用**像素容差**比对（`internal/golden`）：单通道差 > `GOLDEN_DIFF_DELTA`（默认 32）才算「不同像素」，不同像素占比 ≤ `GOLDEN_DIFF_RATIO`（默认 0.25）即通过。它发现的是布局坍塌 / 空白渲染 / 控件丢失这类粗粒度回归；像素级回归仍以基线平台的逐字节比对为准。CI 的 `visual` 任务在 Ubuntu（预装 `fonts-noto-cjk`）与 nightly 的 macOS 视觉任务开启该模式（含 Gallery 级、逐示例与移动端基线），差异占比会打印在日志里，便于按平台校准阈值。
 4. 文档引用真实截图：`docs/images/home.png`（组件总览）、`gallery.png`（Button 页，亮色，展开代码）、`gallery-dark.png`（Alert 页，暗色）、`quickstart.png`（README 最小示例），由 `gallery/screenshot_test.go` 的 `TestWriteDocsScreenshots` 生成（`WRITE_DOCS_SCREENSHOTS=1`），**不进 CI**：每张图用独立的 `Gallery`（避免上一张的侧栏选中 / 滚动 / 展开状态带到下一张），注册清单复用 `registerAllDemos`，与 `main.go` 一致；用 `Tester.SetScale(2)` 以 2 倍像素密度渲染（1280×800 DIP → 2560×1600 PNG），README 在高分屏上缩放显示时文字仍清晰。`tools/docsite` 会把 `gallery.png` 复制为在线预览站的 `og-image.png`。
 5. CI 中跑 `go test ./gallery`，示例或主题一变，截图 diff 立即暴露（基线平台逐字节；Linux / macOS 由 `visual` 任务做容差守卫）。
-6. **逐示例基线**（`samples/golden_test.go` 的 `TestControlScreenshots`，361 示例 × 4 组合 = 1444 张，也是 `tools/docsite` 静态控件页的示例截图）：
+6. **逐示例基线**（`samples/golden_test.go` 的 `TestControlScreenshots`，361 示例 × 4 组合 = 1444 张，也是 `tools/docsite` 静态控件页的示例截图；移动端另有 `ant-mobile/golden_test.go` 的 `TestMobileScreenshots`，8 例 × 亮/暗 2 组合 = 16 张，基线在 `samples/testdata/golden/mobile/`，同样按 manifest 平台逐字节比对、其它平台 `GOLDEN_TOLERANCE=1` 容差）：
    - **画布按内容自适应**：先在 480×2400 的洋红底探针画布上量内容外接矩形——宽碰到画布右边缘就按 160 加宽（上限 1200），高超过 328 就按内容加高（上限 1600，8 的倍数）。此前固定 480×360，「四种结果页」「按钮颜色与变体」等 12 个示例被裁掉一半。
    - **铺满 / 固定定位的示例保持 480×360**：`Fill` 示例、遮罩铺满全窗的对话框、贴底边的悬浮按钮（把探针画布减半再量一次，底边随画布上移同样的距离即为固定定位）、贴两侧的走马灯箭头（加到最宽仍「放不下」即退回）。
    - **弹出类示例先点开触发器**（`controlInteractions` 表，54 个示例）：对话框 / 抽屉 / 轻提示 / 通知 / 气泡 / 引导 / 下拉 / 日期 / 取色 / 自动补全 / 提及 / 图片预览 / 折叠与树的展开。步骤是 `click:文案`、`hover:文案`（Tooltip 要 `wait:800`，复用 MyGo 的 0.6s 延迟）、`right:文案`、`combo:N` / `popup:N` / `field:N`（按角色点第 N 个无名触发器）、`type:文本`、`wait:毫秒`；找不到目标直接失败，文案改名后不会悄悄退回「只有触发器」。个别示例用 `controlForceCanvas` 固定宽度：模态对话框 520 宽要 640，通知 / 轻提示卡片会盖住同一行其余按钮的要 960。
@@ -278,7 +281,7 @@ go run ./tools/visualcheck -group 数据展示 -theme compact
 > 时间相关的示例（Calendar）统一把受控日期固定在过去月份：`ui.Calendar` 会给「今天」描边，
 > 若示例展示当前月份，截图基线会随日期漂移（每天都要重拍）。
 >
-> 在非基线平台自检：`GOLDEN_TOLERANCE=1 go test ./gallery ./samples -run 'TestGalleryBaselines|TestControlScreenshots' -v`（日志会打印每张图的差异占比，可据此调整 `GOLDEN_DIFF_DELTA` / `GOLDEN_DIFF_RATIO`）。
+> 在非基线平台自检：`GOLDEN_TOLERANCE=1 go test ./gallery ./samples ./ant-mobile -run 'TestGalleryBaselines|TestControlScreenshots|TestMobileScreenshots' -v`（日志会打印每张图的差异占比，可据此调整 `GOLDEN_DIFF_DELTA` / `GOLDEN_DIFF_RATIO`）。
 
 ## 9. 编写规范
 

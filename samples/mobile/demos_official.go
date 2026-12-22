@@ -77,7 +77,7 @@ func officialDemos() []sample.WidgetDemo {
 				},
 				{
 					Title:       "图片查看器",
-					Description: "按钮打开 ImageViewer：可横滑翻页，点击页码或轻点图片关闭并回显关闭次数",
+					Description: "按钮打开 ImageViewer：可横滑翻页，点右上角关闭按钮、按 Esc 或轻点图片关闭并回显关闭次数",
 					Code:        sample.Extract(officialSrc, "imageViewerOfficial"),
 					View:        ImageViewerOfficial,
 					Page:        "M-ImageViewer",
@@ -350,7 +350,7 @@ func StepsOfficial() {
 // /sample
 
 // sample:imageViewerOfficial
-// ImageViewerOfficial 图片查看器：按钮打开，可横滑翻页，点击页码或轻点图片关闭并回显次数。
+// ImageViewerOfficial 图片查看器：按钮打开，可横滑翻页，点右上角关闭按钮 / Esc / 轻点图片关闭并回显次数。
 func ImageViewerOfficial() {
 	open := ui.NewSignal(false)
 	page := ui.NewSignal(0)
@@ -361,7 +361,7 @@ func ImageViewerOfficial() {
 	}
 	colors := [][2]string{{"#1677ff", "#13c2c2"}, {"#00b578", "#52c41a"}, {"#ff8f1f", "#fa541c"}}
 	ui.Column().Style(s.Gap(10), s.AlignSelf(s.Stretch), s.Align(s.Start)).Children(func() {
-		ui.Text("打开后可左右滑动切换 3 张图片；点击顶部页码或轻点图片关闭。").
+		ui.Text("打开后可左右滑动切换 3 张图片；点右上角关闭按钮、按 Esc 或轻点图片关闭。").
 			Style(s.FontSize(13), s.TextColor(s.Palette.TextMuted))
 		antmobile.Button("查看图片", antmobile.ButtonColor(antmobile.ColorPrimary),
 			antmobile.ButtonOnClick(func() { open.Set(true) }))

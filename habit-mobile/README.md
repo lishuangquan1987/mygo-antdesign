@@ -127,6 +127,20 @@ Round 6 严格 ant-mobile 后的 Android 实拍（API 34 模拟器，`-gpu host 
 - 真实缺口与逐项处置、截图目检发现的 `Statistic` 在 Grid 中高度塌缩修复、Android 构建/冒烟与
   残余边界见 [docs/design/19-habit-strict-ant-mobile.md](../docs/design/19-habit-strict-ant-mobile.md)。
 
+### Round 7 审查修复（2026-12-21）
+
+- 数据 / 持久化：`lastFired` 格式坏值视为语义损坏（备份 → 回退演示）；`loadStateAt`（`NewHabitApp`）
+  把超前超过 2 个日历日的未来值同样视为损坏；孤儿提醒键清理；`AddReminder` 清同 ID 陈旧键、`maxIDSeq`
+  扫描 `lastFired` 键、`DueReminders` 忽略损坏 / 远未来值（2 天内超前仍去重）；`AddCheckin` 拒绝重复 ID。
+- 夏令时：`NextReminderAt` 与 Kotlin `nextTrigger` 都跳过春跳不存在的墙上时间（Go / Java 21 行为已核对）；
+  `SaveCheckin` 拒绝春跳不存在的打卡时刻并保留面板；秋回重复小时策略见「已知边界」。
+- 系统提醒：`systemRunSync` 对原生 `syncFn` panic 做 recover 并走失败 / 可重试状态；Android 闹钟
+  PendingIntent 用规则 ID 的 Intent data URI、通知用规则 ID 作 tag，避免 `String.hashCode()` 碰撞。
+- 日历键盘：相邻月 / 同月日期格 Enter·Space 选中后焦点保持（`ant-mobile.Calendar` `pendingTarget` +
+  habit 选中日不再重建 Calendar），回归见 `review_regression_test.go`。
+- 完整发现、证据与 backlog 更新见 [docs/design/18-habit-mobile-review.md](../docs/design/18-habit-mobile-review.md) §8；
+  Android Kotlin 改动因本机无构建 / 模拟器环境仅静态核对。
+
 ## 用到的控件
 
 全部来自 ant-mobile：`NavBar`、`TabBar`、`Tabs`、`Segmented`、`Selector`、`Stepper`、`Input`、
@@ -152,8 +166,13 @@ MyGo `ui` 仅用于布局（`Column / Row / Box`）、文本排版（`Text`）�
   状态文件无法解析或含无法安全加载的语义坏记录时，不会用演示数据悄悄覆盖原文件：先复制为同目录的
   `xiaobu-habits.json.corrupt-<时间>` 并首屏提示备份位置，再用演示状态原子替换。备份失败则保留原文件、
   首屏说明，并禁止本次自动保存（保存操作会明确失败并保留表单，不会假成功或覆盖原文件）。
+  `lastFired` 同样按语义数据校验：值为非法日期（或不是 `YYYY-MM-DD`）按损坏处理；找不到对应提醒的孤儿键
+  直接清理（避免 ID 复用时污染新提醒）；比当前日期超前超过 2 个日历日的未来值（超过时钟回拨 / 跨时区可
+  解释的范围）在 `LoadState`（当前本地时钟）/ `NewHabitApp`（注入时钟）加载时也按损坏备份回退。添加提醒会清掉同 ID 的陈旧 `lastFired`，ID 序号
+  也会扫描 `lastFired` 的键，避免新 ID 命中旧键。
 - 打卡记录字段：`id` / `themeId` / `date`（创建时的 YYYY-MM-DD 日历日）/ `at`（RFC3339 时间）/
   `value` / `note`。`date` 保证切换设备时区后历史记录仍在原来的生活日；编辑旧记录也保留其原时区的时分。
+  打卡记录 ID 在记录集合内唯一（`AddCheckin` 与加载校验一样拒绝重复 ID）。
 - 自定义主题字段：`customThemes[]`，每项为 `id`（`theme-N`）/ `name`（≤8 字）/ `desc`（≤24 字）/
   `iconKey` / `colorKey` / `unit`（≤4 字）/ `target`（1–9999）；名称在全部主题中唯一，内置主题 ID
   与名称保留。删除自定义主题会级联删除它的打卡、提醒与 LastFired；「恢复演示数据」也会清空自定义主题。
@@ -163,6 +182,13 @@ MyGo `ui` 仅用于布局（`Column / Row / Box`）、文本排版（`Text`）�
   `weekday`（周一起 0..6，仅 weekly）/ `day`（1..31，仅 monthly）/ `enabled`。
 - 每月 29–31 日的提醒在当月没有该日时落在月末最后一天（如 31 日规则在 2 月 28 / 29 日触发）。
 - 提醒到点判断以分钟为单位；同一规则同一天只触发一次；手动发送测试提醒不写去重记录。
+- **夏令时**：春跳当天不存在的本地墙上时间（如 `America/New_York` 2027-03-14 02:30）不视为下一次触发——
+  预览与下一次提醒都跳过该日（`NextReminderAt` 不再把 `time.Date` 规范化出的 01:30 当作 02:30），应用内
+  到点判断当天也不会命中；Android 原生 `nextTrigger` 同样校验规范化后的时 / 分并跳过该日，与 UI 一致。
+  秋回重复小时（如 11-07 01:30）Go 取较早一次（夏令时偏移），应用内由 `lastFired` 保证同一天只触发一次；
+  Java `Calendar` 对重复小时取较晚一次（标准时偏移），两侧墙上时间文案相同，但 Android 原生触发可能比
+  应用内晚约 1 小时（Windows 上按 Java 21 行为静态核对，未在设备 / 模拟器实测）。**打卡时间**落在本地不
+  存在的墙上时间时，`SaveCheckin` 会明确报错并保留面板，不会静默保存成 01:30。
 - **系统级后台提醒**（`habit-mobile/reminderplugin/`，MyGo 手机插件 `habitreminders`）：
   - 开启 / 暂停 / 编辑 / 删除 / 恢复演示数据后，Go 把「已开启」的提醒（ID、标题、正文、规则、时分）
     同步给原生插件；插件取消旧闹钟 / 通知后按当前规则重新安排，并回报实际写入的通知请求数与覆盖的
@@ -173,7 +199,15 @@ MyGo `ui` 仅用于布局（`Column / Row / Box`）、文本排版（`Text`）�
     `setAndAllowWhileIdle`）→ 到点由 `HabitReminderReceiver` 用 `NotificationManager` 发通知，
     并安排该规则下一次；规则存 `SharedPreferences`，开机 / 应用更新由
     `HabitReminderBootReceiver` 恢复。Manifest 增加 `SCHEDULE_EXACT_ALARM`、`RECEIVE_BOOT_COMPLETED`
-    （`POST_NOTIFICATIONS` 由 MyGo 宿主默认声明）。
+    （`POST_NOTIFICATIONS` 由 MyGo 宿主默认声明）。闹钟身份不依赖可能碰撞的 `String.hashCode()`：
+    PendingIntent 的 Intent 携带按完整规则 ID 生成的 data URI（`mygo-habit://reminder/<id>`），取消 / 更新 /
+    重排使用同一 URI；通知以规则 ID 为 tag（`notify(ruleId, 0, …)`），点击通知的 PendingIntent 固定
+    requestCode 共用一个（只需打开应用）。因此任意两个规则 ID 的 hashCode 碰撞不会再互相覆盖或误取消。
+    升级前旧构建排下的是无 data URI 的 identity：`cancelAlarm` / `scheduleNext` 会额外按旧 identity
+    （action + receiver + 同 requestCode）清理同 ID 的遗留闹钟，避免改时间 / 暂停后旧闹钟按老时间再响
+    （静态核对，未在设备重装实测）。
+    Kotlin 改动本轮未重新打包 / 在设备实测（当前会话无 Android 构建与模拟器环境），结论为静态审查 +
+    Java 21 行为核对。
   - **iOS**：`UNUserNotificationCenter` 本地通知。每天 / 每周 / 每月 1–28 日用重复
     `UNCalendarNotificationTrigger`；每月 29–31 日为遵守「月末钳制」逐条排入未来 12 个月的实际月末
     日期（共最多 60 条，避开系统 64 条待发上限）。iOS 源码已随插件提供，但本机为 Windows +
@@ -215,11 +249,19 @@ MyGo `ui` 仅用于布局（`Column / Row / Box`）、文本排版（`Text`）�
   「已允许」、打开精确闹钟设置并返回后自动重新同步、暂停 / 恢复提醒后同步空 / 非空规则、
   已拒绝 →「打开通知设置」→ 返回后自动刷新、同步失败文案与重试成功；以及系统插件可用时到点
   不重复调用本地通知而只更新应用内提示条。
+- `production_fix_round3_test.go`（Round 7，2026-12-21）：`lastFired` 格式坏值 / 远未来值 → 语义损坏备份回退、
+  孤儿键清理、2 天时钟回拨容忍、陈旧键在 `AddReminder` / `maxIDSeq` / `DueReminders` 的防护、孤儿 `r-1`
+  复用后新提醒当场触发；`AddCheckin` 重复 ID 拒绝；`America/New_York` 春跳跳过（每日 / 每周 / 每月）与
+  秋回取较早一次并去重；春跳不存在时刻的打卡被拒绝；`systemRunSync` panic 恢复并进入失败状态、随后重试成功。
+- `review_regression_test.go`（Round 7 追加）：`TestHabitCalendarAdjacentMonthEnterFocus` 与
+  `TestHabitCalendarSameMonthEnterKeepsFocus` 覆盖相邻月 / 同月日期格 Enter·Space 选中后焦点保持
+  （依赖 `ant-mobile.Calendar` 的 `pendingTarget`；habit 选中日不再整页重建 Calendar）。
 - `render_test.go`：`TestRenderHabitPages` 仅在 `HABIT_MOBILE_SHOTS` 设置时输出截图，普通测试跳过。
 
-当前 `go test ./habit-mobile -count=1` 为 **60 项**（常规 59 + 截图测试 1；截图测试未设
+当前 `go test ./habit-mobile -count=1` 为 **69 项**（常规 68 + 截图测试 1；截图测试未设
 `HABIT_MOBILE_SHOTS` 时跳过）；`go test ./habit-mobile/... -count=1` 另含 reminderplugin 的
-1 个 SyncContext 原生 seam 测试，共 **61 项**（常规通过 60 + 跳过 1）。
+1 个 SyncContext 原生 seam 测试，共 **70 项**（常规通过 69 + 跳过 1）。`ant-mobile` 当前为 **376 项**
+（Round 7 新增 17 个回归；Round 6 当轮为 277）。
 
 ### Round 5 代码审查与回归修复（2026-12-20）
 
@@ -349,6 +391,9 @@ MyGo `ui` 仅用于布局（`Column / Row / Box`）、文本排版（`Text`）�
   为非精确闹钟、可能被系统延迟；部分厂商的省电策略可能进一步延迟；应用被「强行停止」后 Android
   会清掉闹钟，需重新打开应用恢复；iOS 待发本地通知上限 64 条（插件限制最多排 60 条），每月 29–31
   日的规则只预排未来 12 个月；重启手机后的恢复只在 Android 由广播接收器实现。
+- 夏令时秋回重复小时的 Android 原生触发时刻可能比应用内晚约 1 小时（Go 取较早一次、Java `Calendar`
+  取较晚一次；两者墙上时间标签相同）；春跳不存在时刻两侧都跳过。Kotlin 改动（夏令时校验与碰撞安全身份）
+  本轮未重新打包 / 模拟器实测，仅做静态审查与 Java 21 行为核对，待有工具链时再实测。
 - Android 模拟器（API 34 x86_64）已验证；iOS 源码未在 Xcode / 真机编译验证；Android 真机与多厂商
   ROM 未逐一测试。桌面之外的界面由 `ui.Tester` 390×844 + 360×740 覆盖。
 - Android 14 模拟器重启后可能重置精确闹钟授权；此时自动降级为非精确闹钟（可能延迟最多约 1 小时），

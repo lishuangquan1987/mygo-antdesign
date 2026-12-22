@@ -38,12 +38,12 @@ func comboboxCore(selected *ui.Signal[string], optionsFn func() []string, opts [
 	t := ui.Untrack(c.Theme)
 	size := cfg.controlSize()
 
-	// 记录上一次值：候选被点选 / 回车选中时，值已由 ComboboxBase 写回 selected，
-	// 但只有与上一次值不同才触发 OnChange（与键入的自由文本、程序写值区分）。
+	// 记录最近一次「落定」的值（初始值、程序写值、候选被点选 / 回车选中或清除）。
+	// 用户键入 / 粘贴的自由文本不算落定：input.OnChange 标 dirty，选中候选时
+	// 即使候选文案与键入文本相同也要回调；只有既未编辑过、又等于上次落定值
+	// （重复点选当前候选）才不触发 OnChange。
 	committed := selected.Peek()
-	if cfg.onChg != nil {
-		ui.Watch(selected.Get, func(v, _ string) { committed = v })
-	}
+	dirty := false
 
 	// 触发器外框与 Select / TextInput 同款：内层输入在闭包内创建并去掉自带的
 	// 边框 / 内边距 / 圆角，外框统一描边（与 SelectSearch 同一结构），
@@ -58,6 +58,11 @@ func comboboxCore(selected *ui.Signal[string], optionsFn func() []string, opts [
 			// ComboboxBase 必须在闭包内创建：构造时即把输入节点挂到当前父容器。
 			cb = ui.ComboboxBase(selected)
 			inp := cb.Input
+			// 自由编辑（键入 / 粘贴 / 剪切 / 撤销）置 dirty；候选落定时
+			// ComboboxBase 改写输入文本也可能触发本回调，但紧随其后的
+			// Item.OnClick 会统一收口（清 dirty 并提交）。程序直接写 selected
+			// 不经过输入框，不会触发本回调。
+			inp.OnChange(func() { dirty = true })
 			inp.Placeholder(cfg.placeholder())
 			if cfg.label != "" {
 				inp.Label(cfg.label)
@@ -104,12 +109,22 @@ func comboboxCore(selected *ui.Signal[string], optionsFn func() []string, opts [
 					}
 					selected.Set("")
 					committed = ""
+					dirty = false
 					if cfg.onChg != nil {
 						cfg.onChg()
 					}
 				})
 			})
 		}
+		// 程序写值 / 外部重置同步落定值；用户自由编辑（dirty）不写 committed。
+		// Watch 在事件处理器之后触发：候选落定已由 OnClick 清 dirty 并写
+		// committed，因此这里也会看到 dirty=false 并保持一致。
+		ui.Watch(selected.Get, func(v, _ string) {
+			if dirty {
+				return
+			}
+			committed = v
+		})
 	})
 
 	// 候选面板与 Select 相同：8px 圆角、选项高随尺寸档、选中/悬停浅底。
@@ -142,8 +157,9 @@ func comboboxCore(selected *ui.Signal[string], optionsFn func() []string, opts [
 			})
 			// 选中候选（点选或回车）时值已写回 selected；只有值真的变化才回调。
 			item.OnClick(func() {
-				if o != committed {
+				if dirty || o != committed {
 					committed = o
+					dirty = false
 					if cfg.onChg != nil {
 						cfg.onChg()
 					}

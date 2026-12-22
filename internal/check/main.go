@@ -20,10 +20,12 @@
 package main
 
 import (
+	"bytes"
 	"fmt"
 	"go/ast"
 	"go/parser"
 	"go/token"
+	"math"
 	"os"
 	"path/filepath"
 	"regexp"
@@ -92,18 +94,43 @@ var radiusBaseline = map[string]bool{"0": true, "0.0": true, "100": true, "1000"
 // 一半」的几何派生（Slider 手柄、FloatButton、进度弧），变量除以 2 不是裸间距。
 // 通过放行「变量（无调用）/ 2」形态实现（见 spacingLiteral 的二元分支）。
 
+// themeMeasureCalls 是「参数是主题单位 / 画布百分比」的度量调用白名单：
+// 它们的实参数字不是裸 DIP，解包调用时不得误报。除此之外的任意调用
+// （someCall(8)、float32(8) 等类型转换 / 辅助函数）都要继续向下检查字面量。
+var themeMeasureCalls = map[string]bool{
+	"Space": true, "Rem": true,
+	"ControlHeight": true, "ControlRadius": true, "ControlFont": true,
+	"FontText": true, "InputPaddingX": true, "CircleRadius": true,
+	"Percent": true, "Offset": true,
+}
+
+func callFuncName(call *ast.CallExpr) string {
+	switch fn := call.Fun.(type) {
+	case *ast.SelectorExpr:
+		return fn.Sel.Name
+	case *ast.Ident:
+		return fn.Name
+	}
+	return ""
+}
+
 // spacingLiteral 取参数中的数字字面量（含负号与 t.Space(n)+4 这类二元
 // 表达式里的裸操作数——只拦字面量本身，t.Space / 变量调用放行）。
+// 会解包括号、正负号、类型转换与普通函数调用：float32(8)、someCall(8)
+// 这类把裸字面量藏在调用里的写法同样会被拦下；主题度量调用（t.Space /
+// t.Rem / internal.ControlHeight / s.Percent 等）按其单位语义放行。
 func spacingLiteral(arg ast.Expr) *ast.BasicLit {
 	switch a := arg.(type) {
 	case *ast.BasicLit:
 		if a.Kind == token.FLOAT || a.Kind == token.INT {
 			return a
 		}
-	case *ast.UnaryExpr: // 负数字面量
-		if l, ok := a.X.(*ast.BasicLit); ok && (l.Kind == token.FLOAT || l.Kind == token.INT) {
-			return l
+	case *ast.UnaryExpr: // 负数字面量 / 取负的派生表达式
+		if a.Op == token.SUB || a.Op == token.ADD {
+			return spacingLiteral(a.X)
 		}
+	case *ast.ParenExpr:
+		return spacingLiteral(a.X)
 	case *ast.BinaryExpr:
 		lx, ly := spacingLiteral(a.X), spacingLiteral(a.Y)
 		xCall, yCall := hasCall(a.X), hasCall(a.Y)
@@ -119,6 +146,27 @@ func spacingLiteral(arg ast.Expr) *ast.BasicLit {
 		if lx != nil && ly != nil {
 			return lx
 		}
+	case *ast.CallExpr:
+		// 主题度量 / 画布单位调用：数字参数属于主题比例 / 百分比，放行。
+		if themeMeasureCalls[callFuncName(a)] {
+			return nil
+		}
+		// 解包类型转换（float32(8)）与普通调用（someCall(8)）：优先取
+		// 非零字面量，避免 someCall(0, 8) 被首个 0 掩蔽。
+		var zero *ast.BasicLit
+		for _, sub := range a.Args {
+			lit := spacingLiteral(sub)
+			if lit == nil {
+				continue
+			}
+			if lit.Value != "0" && lit.Value != "0.0" {
+				return lit
+			}
+			if zero == nil {
+				zero = lit
+			}
+		}
+		return zero
 	}
 	return nil
 }
@@ -169,14 +217,20 @@ const minFont = 12.0
 var minFontExemptByDir = map[string]bool{"ant-mobile": true}
 
 // rawFontSize 判断一次 FontSize(...) 调用是否把文本压到 12px 以下：
-//   - FontSize(10) 这类字面量 < 12；
+//   - FontSize(10) / FontSize(12-4) / FontSize(float32(10)) / FontSize(someCall(8))
+//     这类常量或可解包的字面量 < 12；
 //   - FontSize(internal.Rem(t, 0.86)) / FontSize(t.Rem(0.86))：比例 < 1，
-//     紧凑档（基准 12）会算成 10px，必须改用 internal.FontText。
+//     紧凑档（基准 12）会算成 10px，必须改用 internal.FontText；
+//   - 已走主题字号封底的 internal.FontText / internal.ControlFont 放行。
 func rawFontSize(call *ast.CallExpr) (string, bool) {
 	if len(call.Args) != 1 {
 		return "", false
 	}
-	switch a := call.Args[0].(type) {
+	return fontLiteral(call.Args[0])
+}
+
+func fontLiteral(arg ast.Expr) (string, bool) {
+	switch a := arg.(type) {
 	case *ast.BasicLit:
 		if a.Kind != token.FLOAT && a.Kind != token.INT {
 			return "", false
@@ -184,18 +238,108 @@ func rawFontSize(call *ast.CallExpr) (string, bool) {
 		if v, err := strconv.ParseFloat(a.Value, 64); err == nil && v > 0 && v < minFont {
 			return a.Value, true
 		}
+	case *ast.ParenExpr:
+		return fontLiteral(a.X)
+	case *ast.UnaryExpr:
+		if a.Op == token.ADD {
+			return fontLiteral(a.X)
+		}
+		if a.Op == token.SUB {
+			if v, ok := constNumber(a); ok && v > 0 && v < minFont {
+				return formatNumber(v), true
+			}
+			return "", false
+		}
+	case *ast.BinaryExpr:
+		if v, ok := constNumber(a); ok && v > 0 && v < minFont {
+			return formatNumber(v), true
+		}
 	case *ast.CallExpr:
-		if sel, ok := a.Fun.(*ast.SelectorExpr); ok && sel.Sel.Name == "Rem" && len(a.Args) >= 1 {
-			lit, ok := a.Args[len(a.Args)-1].(*ast.BasicLit)
-			if !ok || (lit.Kind != token.FLOAT && lit.Kind != token.INT) {
+		switch callFuncName(a) {
+		case "FontText", "ControlFont":
+			return "", false // 自带 12px 下限的主题字号
+		case "Rem":
+			if len(a.Args) == 0 {
 				return "", false
 			}
-			if v, err := strconv.ParseFloat(lit.Value, 64); err == nil && v > 0 && v < 1 {
-				return lit.Value, true
+			v, ok := constNumberAny(a.Args[len(a.Args)-1])
+			if ok && v > 0 && v < 1 {
+				return formatNumber(v), true
+			}
+			return "", false
+		}
+		// 其它调用（含 float32(10) 等类型转换 / someCall(8)）：解包实参。
+		for _, sub := range a.Args {
+			if desc, bad := fontLiteral(sub); bad {
+				return desc, true
 			}
 		}
 	}
 	return "", false
+}
+
+// constNumber 计算纯数字常量表达式（支持括号、正负号与四则运算），用于
+// 识别 s.FontSize(12-4) / Rem(t, 0.5+0.3) 这类被算术包装的字面量。
+func constNumber(e ast.Expr) (float64, bool) {
+	switch x := e.(type) {
+	case *ast.BasicLit:
+		if x.Kind != token.FLOAT && x.Kind != token.INT {
+			return 0, false
+		}
+		v, err := strconv.ParseFloat(x.Value, 64)
+		return v, err == nil
+	case *ast.ParenExpr:
+		return constNumber(x.X)
+	case *ast.UnaryExpr:
+		v, ok := constNumber(x.X)
+		if !ok {
+			return 0, false
+		}
+		switch x.Op {
+		case token.SUB:
+			return -v, true
+		case token.ADD:
+			return v, true
+		}
+	case *ast.BinaryExpr:
+		lv, lok := constNumber(x.X)
+		rv, rok := constNumber(x.Y)
+		if !lok || !rok {
+			return 0, false
+		}
+		switch x.Op {
+		case token.ADD:
+			return lv + rv, true
+		case token.SUB:
+			return lv - rv, true
+		case token.MUL:
+			return lv * rv, true
+		case token.QUO:
+			if rv == 0 {
+				return 0, false
+			}
+			return lv / rv, true
+		}
+	}
+	return 0, false
+}
+
+// constNumberAny 在 constNumber 之外额外解包单参数数值类型转换（float32(...)）。
+func constNumberAny(e ast.Expr) (float64, bool) {
+	if v, ok := constNumber(e); ok {
+		return v, true
+	}
+	if call, ok := e.(*ast.CallExpr); ok && len(call.Args) == 1 {
+		switch callFuncName(call) {
+		case "float32", "float64", "int", "int32", "int64":
+			return constNumberAny(call.Args[0])
+		}
+	}
+	return 0, false
+}
+
+func formatNumber(v float64) string {
+	return strconv.FormatFloat(math.Round(v*1e6)/1e6, 'g', -1, 64)
 }
 
 // exprString 给出违规参数的简短描述（字面量或调用名），够定位即可。
@@ -203,9 +347,21 @@ func exprString(e ast.Expr) string {
 	switch x := e.(type) {
 	case *ast.BasicLit:
 		return x.Value
+	case *ast.ParenExpr:
+		return "(" + exprString(x.X) + ")"
+	case *ast.UnaryExpr:
+		return x.Op.String() + exprString(x.X)
+	case *ast.BinaryExpr:
+		return exprString(x.X) + x.Op.String() + exprString(x.Y)
 	case *ast.CallExpr:
 		if sel, ok := x.Fun.(*ast.SelectorExpr); ok {
-			return selectorName(sel) + "(…)"
+			if n := selectorName(sel); n != "" {
+				return n + "(…)"
+			}
+			return sel.Sel.Name + "(…)"
+		}
+		if id, ok := x.Fun.(*ast.Ident); ok {
+			return id.Name + "(…)"
 		}
 	}
 	return "…"
@@ -247,42 +403,39 @@ func checkFile(path string) []string {
 			pos.Filename, pos.Line, s))
 		return true
 	})
-	for _, decl := range f.Decls {
-		fn, ok := decl.(*ast.FuncDecl)
-		if !ok || fn.Body == nil {
-			continue
-		}
-		ast.Inspect(fn.Body, func(n ast.Node) bool {
-			call, ok := n.(*ast.CallExpr)
-			if !ok {
-				return true
-			}
-			// 裸颜色
-			if sel, ok := call.Fun.(*ast.SelectorExpr); ok && rawColorFns[sel.Sel.Name] {
-				pos := fset.Position(call.Pos())
-				issues = append(issues, fmt.Sprintf("%s:%d 裸颜色 %s(…)，颜色必须来自主题",
-					pos.Filename, pos.Line, selectorName(call.Fun)))
-			}
-			// 裸间距
-			if sel, ok := call.Fun.(*ast.SelectorExpr); ok && spacingMethods[sel.Sel.Name] {
-				if isRawSpacing(call) {
-					pos := fset.Position(call.Pos())
-					issues = append(issues, fmt.Sprintf("%s:%d 裸间距 %s(%v)，间距必须走 t.Space/t.Rem",
-						pos.Filename, pos.Line, sel.Sel.Name, call.Args))
-				}
-			}
-			// 文本字号低于 12px（ant-mobile 豁免：antd-mobile 字号体系含
-			// 9–11px 档，见 minFontExemptByDir）
-			if sel, ok := call.Fun.(*ast.SelectorExpr); ok && sel.Sel.Name == "FontSize" && !fontExempt {
-				if v, bad := rawFontSize(call); bad {
-					pos := fset.Position(call.Pos())
-					issues = append(issues, fmt.Sprintf("%s:%d 字号 %s 低于 12px（%s），文本必须走 internal.FontText",
-						pos.Filename, pos.Line, v, exprString(call.Args[0])))
-				}
-			}
+	// 调用检查扫描整个文件 AST，而不是只看 FuncDecl 的函数体：包级 var /
+	// const 初始化器、函数字面量（含立即调用）里的裸颜色 / 裸间距 / 小字号
+	// 同样被拦截。ast.Inspect 会覆盖所有这些节点，且每个调用只访问一次。
+	ast.Inspect(f, func(n ast.Node) bool {
+		call, ok := n.(*ast.CallExpr)
+		if !ok {
 			return true
-		})
-	}
+		}
+		// 裸颜色
+		if sel, ok := call.Fun.(*ast.SelectorExpr); ok && rawColorFns[sel.Sel.Name] {
+			pos := fset.Position(call.Pos())
+			issues = append(issues, fmt.Sprintf("%s:%d 裸颜色 %s(…)，颜色必须来自主题",
+				pos.Filename, pos.Line, selectorName(call.Fun)))
+		}
+		// 裸间距
+		if sel, ok := call.Fun.(*ast.SelectorExpr); ok && spacingMethods[sel.Sel.Name] {
+			if isRawSpacing(call) {
+				pos := fset.Position(call.Pos())
+				issues = append(issues, fmt.Sprintf("%s:%d 裸间距 %s(%v)，间距必须走 t.Space/t.Rem",
+					pos.Filename, pos.Line, sel.Sel.Name, call.Args))
+			}
+		}
+		// 文本字号低于 12px（ant-mobile 豁免：antd-mobile 字号体系含
+		// 9–11px 档，见 minFontExemptByDir）
+		if sel, ok := call.Fun.(*ast.SelectorExpr); ok && sel.Sel.Name == "FontSize" && !fontExempt {
+			if v, bad := rawFontSize(call); bad {
+				pos := fset.Position(call.Pos())
+				issues = append(issues, fmt.Sprintf("%s:%d 字号 %s 低于 12px（%s），文本必须走 internal.FontText",
+					pos.Filename, pos.Line, v, exprString(call.Args[0])))
+			}
+		}
+		return true
+	})
 	return issues
 }
 
@@ -366,12 +519,49 @@ func modulePathIssues(rel string) []string {
 	return nil
 }
 
+// goModModuleRe 匹配 go.mod 的 module 指令行。
+var goModModuleRe = regexp.MustCompile(`(?m)^\s*module\s+\S+`)
+
+// checkLayout 校验运行位置：必须是 Go 模块根目录（可读且有 module 指令），
+// 且所有必需扫描目录都存在。缺失时返回明确错误，避免命令在错误目录里
+// 跳过全部目标后「零违规」假绿。
+func checkLayout() error {
+	mod, err := readGoMod()
+	if err != nil {
+		return fmt.Errorf("不在 Go 模块根目录运行（无法读取 go.mod：%v）；请在仓库根目录执行 go run ./internal/check", err)
+	}
+	if !goModModuleRe.Match(mod) {
+		return fmt.Errorf("go.mod 缺少 module 指令，无法确认模块根目录")
+	}
+	for _, dir := range targets {
+		info, err := os.Stat(dir)
+		if err != nil {
+			return fmt.Errorf("缺少必需扫描目录 %s/：%v", dir, err)
+		}
+		if !info.IsDir() {
+			return fmt.Errorf("必需扫描目标 %s 不是目录", dir)
+		}
+	}
+	return nil
+}
+
+// readGoMod 读取 go.mod 并去掉可能存在的 UTF-8 BOM（编辑器 / PowerShell
+// 写出的带 BOM 文件不应让 module 指令匹配失败）。
+func readGoMod() ([]byte, error) {
+	b, err := os.ReadFile("go.mod")
+	if err != nil {
+		return nil, err
+	}
+	return bytes.TrimPrefix(b, []byte{0xEF, 0xBB, 0xBF}), nil
+}
+
 func main() {
+	if err := checkLayout(); err != nil {
+		fmt.Fprintln(os.Stderr, "check: "+err.Error())
+		os.Exit(2)
+	}
 	var all []string
 	for _, dir := range targets {
-		if _, err := os.Stat(dir); err != nil {
-			continue // 目录不存在时跳过
-		}
 		dirExempt := exemptByDir[dir]
 		err := filepath.Walk(dir, func(path string, info os.FileInfo, err error) error {
 			if err != nil {
@@ -406,13 +596,13 @@ func main() {
 // `cmd/mygo@vX` 或 Makefile 的 MYGO_VERSION，造成本地与 CI 用的工具版本漂移。
 // 检查范围是 Makefile 与 .github/workflows/*.yml 中的显式版本片段。
 func checkMygoVersion() []string {
-	mod, err := os.ReadFile("go.mod")
+	mod, err := readGoMod()
 	if err != nil {
-		return nil // 不在仓库根目录时跳过
+		return []string{fmt.Sprintf("无法读取 go.mod：%v（请在仓库根目录运行，才能校验 MyGo 版本一致性）", err)}
 	}
 	m := regexp.MustCompile(`(?m)^\s*(?:require\s+)?github\.com/egoist/mygo\s+(v\S+)`).FindSubmatch(mod)
 	if m == nil {
-		return nil
+		return []string{"go.mod 中未找到 github.com/egoist/mygo 依赖版本，无法校验 MyGo 版本一致性"}
 	}
 	want := string(m[1])
 	// 只查「版本片段」：cmd/mygo@vX 与 MYGO_VERSION := vX。

@@ -1,13 +1,13 @@
 # 17 · 小步打卡（habit-mobile）：用真实手机 App 验证 ant-mobile 控件
 
-> 状态：Round 1 已交付；Round 2 增强（编辑记录 / 日期切换 / 下次提醒）；Round 3 新增自定义主题；Round 4 四项增强 + Android 模拟器实机调试；Round 5 今日代码审查、缺陷修复与 Android 全功能复验（详见 [18-habit-mobile-review.md](18-habit-mobile-review.md)）；Round 6 严格使用 ant-mobile、自建控件清零与库缺口补齐（详见 [19-habit-strict-ant-mobile.md](19-habit-strict-ant-mobile.md)，含 Round 6.1 全量代码复核） · 2026-12-20
+> 状态：Round 1 已交付；Round 2 增强（编辑记录 / 日期切换 / 下次提醒）；Round 3 新增自定义主题；Round 4 四项增强 + Android 模拟器实机调试；Round 5 今日代码审查、缺陷修复与 Android 全功能复验（详见 [18-habit-mobile-review.md](18-habit-mobile-review.md)）；Round 6 严格使用 ant-mobile、自建控件清零与库缺口补齐（详见 [19-habit-strict-ant-mobile.md](19-habit-strict-ant-mobile.md)，含 Round 6.1 全量代码复核） · 2026-12-20；Round 7 审查修复（lastFired / DST / 同步 panic / Android 身份 / 日历键盘焦点，详见 18 号文档 §8 与 §15）· 2026-12-21
 > 入口：`go run ./habit-mobile`（390×844 手机视口）
 > 相关：[16-mobile.md](16-mobile.md)（控件实现与逐轮台账）、`habit-mobile/README.md`（使用说明）
 
 > **阅读说明**：§1–§13 是 Round 1–5 的历史设计与实现记录，其中「自绘趋势图 / 自绘月历 /
 > ButtonBase / 30 个测试 / 24 张截图」等均为当时口径；Round 6 已把这些自建控件清零，当前
-> 实现、测试数与截图数量以 **§14**、[19-habit-strict-ant-mobile.md](19-habit-strict-ant-mobile.md)
-> 与 `habit-mobile/README.md` 为准（当前：ant-mobile 277、habit 43 项测试，40 张截图）。
+> 实现、测试数与截图数量以 **§14**、**§15**、[19-habit-strict-ant-mobile.md](19-habit-strict-ant-mobile.md)
+> 与 `habit-mobile/README.md` 为准（当前 Round 7：ant-mobile 376 项、habit 69 项 + reminderplugin 1 项测试，40 张截图）。
 
 ## 1. 目标与需求映射
 
@@ -648,8 +648,8 @@ Round 1 交付后，把三条已登记的体验边界收掉，并验证更多控
   修复 `AvatarBackground` 对 `AvatarIcon` 无效、日历跨月键盘焦点丢失 / 相邻月选中标签白字、
   可点击自定义底色卡片按压闪灰、`CardFlush` 圆角裁剪、LineChart 非有限 / 负值 / 单点 /
   透明色、Statistic 长文本溢出、日历标签裁剪与固定时钟、图标按钮触控高度、CardFlush 标题
-  页脚边距等，补 12 个 ant-mobile + 3 个 habit 回归 → **ant-mobile 277、habit 43**（42 常规
-  通过 + 1 截图测试默认跳过）；samples/mobile 与 gallery-mobile 通过；
+  页脚边距等，补 12 个 ant-mobile + 3 个 habit 回归 → **ant-mobile 277、habit 43**（Round 6.1
+  当轮口径；42 常规通过 + 1 截图测试默认跳过；Round 7 后当前计数见文首与 §15）；samples/mobile 与 gallery-mobile 通过；
   全仓 `go test ./...`、vet、lint、`internal/check`、Gallery 基线全部通过；apidiff 仅 Compatible
   additions。Tester 截图重新生成并目检（修复 `Statistic` 在 Grid 中纵向塌缩）；15 张已提交 Tester
   截图已刷新且 R6 8 张重拍，Android R4/R5 实拍保留为历史证据。
@@ -661,3 +661,30 @@ Round 1 交付后，把三条已登记的体验边界收掉，并验证更多控
 - 遗留：LineChart 单序列非负；Calendar 扩展仅月视图；ColorSwatchPicker 单行；本地扩展不属于
   antd-mobile 上游 84；habit 仍用 MyGo 布局 / 文本 / 绑定 / ScrollView 原语（无 Text / Flex
   包装，见 19 §7）。
+
+## 15. Round 7：审查修复与回归（2026-12-21）
+
+> 只读审查 task-3 的修复落地；完整发现、证据、backlog 更新见
+> [18-habit-mobile-review.md](18-habit-mobile-review.md) §8。
+
+- 模型 / 持久化：`LoadState` 拒绝格式坏的 `lastFired` 值（按语义损坏备份 → 回退演示），并按当前本地
+  时钟拒绝超前超过 2 个日历日的未来值（`NewHabitApp` 经 `loadStateAt` 用注入时钟；2 天内超前保留为
+  时钟回拨 / 跨时区去重）；
+  孤儿提醒键清理；`AddReminder` 清同 ID 陈旧 `lastFired`；`maxIDSeq` 扫描 `lastFired` 键；`DueReminders`
+  忽略损坏 / 远未来值；`AddCheckin` 拒绝重复 ID。
+- 夏令时：`NextReminderAt` 跳过春跳不存在的墙上时间（每日 / 每周 / 每月；不再把 02:30 规范化成 01:30），
+  Kotlin `nextTrigger` 同样校验规范化后的时 / 分并跳过（Java 21 实测 02:30→03:30）；秋回重复小时 Go 取
+  较早一次并由 `lastFired` 去重、Java `Calendar` 取较晚一次（墙上时间标签相同，Android 原生可能晚约 1 小时，
+  见 README 已知边界）；`SaveCheckin` 对春跳不存在的打卡时刻明确报错并保留面板。
+- 系统提醒运行时：`systemRunSync` 对 `syncFn` panic 做 recover，转成错误走既有失败 / 可重试状态并清理
+  `syncPending`；Android 闹钟 PendingIntent 使用按完整规则 ID 生成的 Intent data URI，通知以规则 ID 为
+  tag、点击通知固定共享 PendingIntent，避免 `String.hashCode()` 碰撞（静态核对；本轮未重新打包 / 模拟器实测）。
+- 日历键盘焦点：`ant-mobile.Calendar` 相邻月格 Enter/Space 切月前设置 `pendingTarget`；habit 的
+  `view_calendar.go` 明细改独立 `Dynamic`、去掉 `CalendarOnChoose` 的 `bumpData` 与页面根 `selDay` 读取，
+  选中日不再重建 Calendar。`review_regression_test.go` 新增相邻月与同月 Enter/Space 焦点回归，均通过。
+- 测试：新增 `production_fix_round3_test.go`（7 个）+ `review_regression_test.go`（2 个）；当前
+  `go test ./habit-mobile -count=1` **69 项**（68 常规通过 + 1 截图默认跳过），`go test ./habit-mobile/... -count=1`
+  共 **70 项**（另 1 个 plugin seam 测试）；ant-mobile 当前 **376 项**（Round 7 task-8 新增 17 个回归，当轮 277）。
+  `gofmt -l habit-mobile` 空、`go vet ./habit-mobile/...` 通过、`go test -race`（`./habit-mobile/...`）通过。
+- 遗留：秋回重复小时的 Android 原生触发时刻差异（未实测）；Kotlin / Swift 未在设备编译验证；
+  iOS 60 条上限仍按 rules 顺序消耗（详见 18 §3 / §8）。

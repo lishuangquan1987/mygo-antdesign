@@ -110,7 +110,7 @@ func NewHabitApp(path string, nowFn func() time.Time, notify func(title, body st
 	var backupPath string
 	var persistBlocked string
 	if path != "" {
-		loaded, found, err := LoadState(path)
+		loaded, found, err := loadStateAt(path, now)
 		switch {
 		case err != nil:
 			log.Printf("读取状态失败，使用演示数据: %v", err)
@@ -561,8 +561,9 @@ func (a *HabitApp) useTodayForCheckin() {
 	a.ciErr.Set("")
 }
 
-// checkinAt 用面板里的日期与时分构造记录时间。
-func (a *HabitApp) checkinAt() time.Time {
+// checkinAt 用面板里的日期与时分构造记录时间；第二个返回值报告本地墙上时间
+// 是否存在（夏令时春跳的不存在时刻会被 time.Date 规范化成别的钟点，不能静默保存）。
+func (a *HabitApp) checkinAt() (time.Time, bool) {
 	date := a.ciDate.Peek()
 	h := int(clampFloat(a.ciHour.Peek(), 0, 23))
 	m := int(clampFloat(a.ciMinute.Peek(), 0, 59))
@@ -570,7 +571,10 @@ func (a *HabitApp) checkinAt() time.Time {
 	if loc == nil {
 		loc = a.loc
 	}
-	return time.Date(date.Year(), date.Month(), date.Day(), h, m, 0, 0, loc)
+	at := time.Date(date.Year(), date.Month(), date.Day(), h, m, 0, 0, loc)
+	wallOK := at.Year() == date.Year() && at.Month() == date.Month() && at.Day() == date.Day() &&
+		at.Hour() == h && at.Minute() == m
+	return at, wallOK
 }
 
 // SaveCheckin 校验并写入打卡；失败时保持面板打开并显示错误文案。
@@ -579,7 +583,11 @@ func (a *HabitApp) SaveCheckin() {
 		a.CloseCheckin()
 		return
 	}
-	at := a.checkinAt()
+	at, wallOK := a.checkinAt()
+	if !wallOK {
+		a.ciErr.Set("这个时间在本地时区不存在（可能处于夏令时切换），请调整打卡时间")
+		return
+	}
 	if at.After(a.now()) {
 		a.ciErr.Set("打卡时间不能晚于当前时间")
 		return

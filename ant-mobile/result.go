@@ -247,16 +247,33 @@ func Result(title string, opts ...ResultOption) ui.Element {
 	return col
 }
 
-// ResultStatus 语义状态（图标与颜色联动）。
+// Result 语义状态常量：给 ResultStatus 使用。ResultStatus 仍兼容传入旧的
+// ErrorBlock* 状态（Default≈Success、Disconnected≈Error、Empty≈Info、
+// Busy≈Waiting），已有调用无需改动。
+const (
+	// ResultSuccess 成功（勾图标 + 主色）。
+	ResultSuccess ErrorBlockStatus = "success"
+	// ResultError 失败（叉图标 + Danger）。
+	ResultError ErrorBlockStatus = "error"
+	// ResultInfo 信息提示（信息图标 + 主色）。
+	ResultInfo ErrorBlockStatus = "info"
+	// ResultWaiting 等待 / 处理中（时钟图标 + Warning，不是成功绿）。
+	ResultWaiting ErrorBlockStatus = "waiting"
+)
+
+// ResultStatus 语义状态（图标与颜色联动）：接受 ResultSuccess / ResultError /
+// ResultInfo / ResultWaiting，也兼容旧的 ErrorBlock* 状态常量。等待 / 处理中
+// （ResultWaiting 或 ErrorBlockBusy）使用时钟图标 + Warning 色；成功 / 信息
+// 用主色，失败用 Danger。
 func ResultStatus(st ErrorBlockStatus) ResultOption {
 	switch st {
-	case ErrorBlockDisconnected:
+	case ErrorBlockDisconnected, ResultError:
 		// 颜色在 Result 构建期经 tokenOf 取当前主题（ResultStatus 本身
 		// 不持有构建上下文），避免暗色 / 定制主题下仍是亮色预设值。
 		return func(c *resultConfig) { c.icon = IconCloseCircleFill; c.statusColor = semanticDanger }
-	case ErrorBlockBusy:
-		return func(c *resultConfig) { c.icon = IconClockCircleFill; c.statusColor = semanticSuccess }
-	case ErrorBlockEmpty:
+	case ErrorBlockBusy, ResultWaiting:
+		return func(c *resultConfig) { c.icon = IconClockCircleFill; c.statusColor = semanticWarning }
+	case ErrorBlockEmpty, ResultInfo:
 		return func(c *resultConfig) { c.icon = IconInformationCircleFill; c.statusColor = semanticPrimary }
 	}
 	return func(c *resultConfig) { c.icon = IconCheckCircleFill; c.statusColor = semanticPrimary }
@@ -266,8 +283,8 @@ func ResultStatus(st ErrorBlockStatus) ResultOption {
 type statusResolver func(tok *MobileToken) s.Color
 
 func semanticDanger(tok *MobileToken) s.Color  { return tok.Danger }
-func semanticSuccess(tok *MobileToken) s.Color { return tok.Success }
 func semanticPrimary(tok *MobileToken) s.Color { return tok.Primary }
+func semanticWarning(tok *MobileToken) s.Color { return tok.Warning }
 
 // tokenXxx 语义色便捷取值（fallback 兜底；仅测试与无主题上下文场景使用。
 // 控件内取语义色请走 statusResolver / tokenOf——这些函数不随主题切换）。

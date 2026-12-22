@@ -85,14 +85,14 @@ func TestGalleryAuditFull(t *testing.T) {
 			g := NewGallery()
 			g.brand.Set("")
 			g.selected.Set(page)
-			g.expanded.Add(page + "|" + d.Samples[0].Title)
+			g.expanded.Add(sampleKey(page, 0))
 			n += captureStepped(t, g, page, "gallery-"+page+"-code", out, w, h, topOnly)
 			// 再滚到代码区：预览区高的页面（如 Result）展开后代码区与操作条都在
 			// 首屏之下，顶部一张看不到。把「收起代码」操作条滚到视口底部之上。
 			g2 := NewGallery()
 			g2.brand.Set("")
 			g2.selected.Set(page)
-			g2.expanded.Add(page + "|" + d.Samples[0].Title)
+			g2.expanded.Add(sampleKey(page, 0))
 			tt := ui.NewTester(g2.View, float32(w), float32(h))
 			tt.SetLocale("zh-Hans")
 			tt.Frame()

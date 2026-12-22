@@ -41,25 +41,30 @@ type Locale struct {
 	InfNoMore  string
 	InfFailed  string
 	InfRetry   string
-	// PullToRefresh 各状态文案。
-	PullDown    string // 下拉（未达阈值）
-	PullRelease string // 松手即刷新
-	PullLoading string // 刷新中
-	PullDone    string // 刷新完成
-	// Toast / Dialog 默认确认按钮。
+	// PullToRefresh 各状态文案。当前 MyGo PullToRefresh 只向组件暴露
+	// refreshing 布尔状态：仅 PullLoading 在刷新中显示；PullDown / PullRelease
+	// / PullDone 是保留的兼容字段（预留下拉 / 松手 / 完成阶段），暂不生效。
+	PullDown    string // 下拉（未达阈值）——预留，暂不生效
+	PullRelease string // 松手即刷新——预留，暂不生效
+	PullLoading string // 刷新中（已接入）
+	PullDone    string // 刷新完成——预留，暂不生效
+	// ToastDefaultOk 预留的 Toast 默认确认按钮文案；当前 Toast 没有默认操作
+	// 按钮（Action 由调用方显式添加），本字段暂不生效（保留兼容）。
 	ToastDefaultOk string
 	// ErrorBlock / Result 各状态默认标题与描述。
 	ErrorDefaultTitle, ErrorDefaultDesc           string
 	ErrorDisconnectedTitle, ErrorDisconnectedDesc string
 	ErrorEmptyTitle, ErrorEmptyDesc               string
 	ErrorBusyTitle, ErrorBusyDesc                 string
-	// SelectAll CheckList 全选文案。
+	// SelectAll 预留的 CheckList 全选文案；当前 CheckList 没有全选入口，
+	// 本字段暂不生效（保留兼容）。
 	SelectAll string
 	// Stepper 减 / 加按钮朗读名。
 	StepDown, StepUp string
 	// Switch 开关朗读名。
 	SwitchOn, SwitchOff string
-	// Rating 星标朗读名格式（fmt：%d = 星数）。
+	// RatingStarsFormat 星标朗读名格式（fmt：%d = 星数）；Rate / RateFloat
+	// 未显式传 RateAriaLabel 时用作默认无障碍名（如「5 星」）。
 	RatingStarsFormat string
 	// ImagePreview 页码格式（fmt：%d/%d = 当前/总数）。
 	ImagePreviewPageFormat string
@@ -75,11 +80,13 @@ type Locale struct {
 	LineChartSelectedFormat  string
 	// PickerView / DatePicker 滚轮列朗读名（年 / 月 / 日）。
 	WheelYear, WheelMonth, WheelDay string
-	// NumberKeyboard 键盘按钮朗读名。
+	// NumberKeyboard 键盘按钮朗读名。KeyboardDelete 已接入删除键；
+	// KeyboardConfirm 预留作确认键默认文案——确认键仅在显式传
+	// NumberKeyboardConfirmText 时渲染，本字段暂不生效（保留兼容）。
 	KeyboardDelete, KeyboardConfirm string
 	// NoticeBar 展开收起。
 	NoticeExpand, NoticeCollapse string
-	// Collapse 展开收起朗读名。
+	// Collapse 展开收起朗读名（Collapse 标题行 Description 动态读取）。
 	CollapseExpand, CollapseFold string
 	// Calendar 月视图：月标题 time.Format 布局、上下月 / 上下年朗读名、周标题（周日起始 7 项）。
 	CalendarMonthFormat string
@@ -169,16 +176,46 @@ func DefaultLocale() *Locale {
 
 var localeValue atomic.Pointer[Locale]
 
-func init() { localeValue.Store(DefaultLocale()) }
+func init() { localeValue.Store(cloneLocale(DefaultLocale())) }
+
+// cloneLocale 深拷贝 Locale（结构体与 CalendarWeekdays 切片），确保调用方
+// 持有的 *Locale 与包内已安装 / 返回的副本互不别名。
+func cloneLocale(l *Locale) *Locale {
+	if l == nil {
+		return nil
+	}
+	c := *l
+	if l.CalendarWeekdays != nil {
+		c.CalendarWeekdays = append([]string(nil), l.CalendarWeekdays...)
+	}
+	return &c
+}
+
+// installedLocale 返回包内私有文案副本（已由 SetLocale 深拷贝，不对外泄露，
+// 控件内部只读）；仅用于内部读取，避免每次构建分配副本。
+func installedLocale() *Locale {
+	if l := localeValue.Load(); l != nil {
+		return l
+	}
+	return DefaultLocale()
+}
 
 // SetLocale 整体替换默认文案（传入 nil 视为恢复默认）。与 ant 包一致：
-// 全局生效，应在构建根视图前设置。
+// 全局生效，应在构建根视图前设置。传入的 *Locale 会被深拷贝（含
+// CalendarWeekdays 切片）：调用方之后修改自己的对象不会影响已安装文案。
 func SetLocale(l *Locale) {
 	if l == nil {
 		l = DefaultLocale()
 	}
-	localeValue.Store(l)
+	localeValue.Store(cloneLocale(l))
 }
 
-// CurrentLocale 返回当前文案（控件内部取用）。
-func CurrentLocale() *Locale { return localeValue.Load() }
+// CurrentLocale 返回当前文案的副本（深拷贝结构体与 CalendarWeekdays）。
+// 修改返回值不会影响全局文案；要替换请再次调用 SetLocale。
+func CurrentLocale() *Locale {
+	l := localeValue.Load()
+	if l == nil {
+		return DefaultLocale()
+	}
+	return cloneLocale(l)
+}

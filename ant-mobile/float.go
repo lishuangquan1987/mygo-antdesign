@@ -201,6 +201,21 @@ func InfiniteScroll(opts ...InfiniteScrollOption) ui.Element {
 // infiniteScrollMargin 触底触发提前量（antd-mobile threshold 默认 250px）。
 const infiniteScrollMargin = float32(250)
 
+// finiteFloat32 reports whether v is a finite float32 (not NaN / ±Inf).
+func finiteFloat32(v float32) bool {
+	f := float64(v)
+	return !math.IsNaN(f) && !math.IsInf(f, 0)
+}
+
+// finiteOr returns v when finite, otherwise fallback. Used before handing
+// values to MyGo animations/painters, which reject non-finite numbers.
+func finiteOr(v, fallback float32) float32 {
+	if finiteFloat32(v) {
+		return v
+	}
+	return fallback
+}
+
 // FloatingBubbleOption 定制悬浮气泡。
 type FloatingBubbleOption func(*bubbleConfig)
 
@@ -264,6 +279,10 @@ func FloatingBubble(opts ...FloatingBubbleOption) ui.Element {
 	if cfg.axis == "" {
 		cfg.axis = "y"
 	}
+	// 初始偏移必须有限，否则 NewAnimated 直接 panic（自定义配置/外部
+	// 计算得到 NaN/Inf 时归零）。
+	cfg.offsetX = finiteOr(cfg.offsetX, 0)
+	cfg.offsetY = finiteOr(cfg.offsetY, 0)
 	c := ui.Current()
 	tok := tokenOf(c)
 	if tok == nil {
@@ -313,6 +332,8 @@ func FloatingBubble(opts ...FloatingBubbleOption) ui.Element {
 			baseX, baseY := b.X-startOff.X, b.Y-startOff.Y
 			minOff = ui.Point{X: -baseX, Y: -baseY}
 			maxOff = ui.Point{X: win.Width - (baseX + b.W), Y: win.Height - (baseY + b.H)}
+			minOff.X, minOff.Y = finiteOr(minOff.X, 0), finiteOr(minOff.Y, 0)
+			maxOff.X, maxOff.Y = finiteOr(maxOff.X, 0), finiteOr(maxOff.Y, 0)
 			if minOff.X > maxOff.X {
 				minOff.X, maxOff.X = 0, 0
 			}
@@ -352,6 +373,7 @@ func FloatingBubble(opts ...FloatingBubbleOption) ui.Element {
 			if ny > maxOff.Y {
 				ny = maxOff.Y
 			}
+			nx, ny = finiteOr(nx, startOff.X), finiteOr(ny, startOff.Y)
 			offX.Jump(nx)
 			offY.Jump(ny)
 			lastX, lastY = nx, ny
@@ -388,6 +410,9 @@ func FloatingBubble(opts ...FloatingBubbleOption) ui.Element {
 					y = maxOff.Y
 				}
 			}
+			x, y = finiteOr(x, offX.Peek()), finiteOr(y, offY.Peek())
+			x = clampFinite(x, minOff.X, maxOff.X)
+			y = clampFinite(y, minOff.Y, maxOff.Y)
 			offX.Set(x)
 			offY.Set(y)
 			if cfg.onOffsetChange != nil && (x != lastX || y != lastY) {
@@ -413,6 +438,24 @@ func FloatingBubble(opts ...FloatingBubbleOption) ui.Element {
 		})
 	}
 	return el
+}
+
+// clampFinite clamps v to [lo, hi] only when all three are finite; a
+// non-finite v falls back to lo (or 0 when lo is non-finite too).
+func clampFinite(v, lo, hi float32) float32 {
+	if !finiteFloat32(v) {
+		if finiteFloat32(lo) {
+			return lo
+		}
+		return 0
+	}
+	if finiteFloat32(lo) && v < lo {
+		return lo
+	}
+	if finiteFloat32(hi) && v > hi {
+		return hi
+	}
+	return v
 }
 
 // DropdownOption 定制下拉菜单。

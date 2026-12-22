@@ -54,6 +54,10 @@ func Tag(label string, opts ...TagOption) ui.Element {
 			o(&cfg)
 		}
 	}
+	// 零值 / 未知值即文档默认（ColorKind 零值 Default / FillKind 零值 Solid）；
+	// 未归一会让零值色走进语义色分支、底色与描边取到未设置色而不可见。
+	cfg.color = normalizeColorKind(cfg.color)
+	cfg.fill = normalizeFillKind(cfg.fill)
 	c := ui.Current()
 	t := themeOf(c)
 	tok := tokenOf(c)

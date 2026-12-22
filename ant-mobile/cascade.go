@@ -892,6 +892,10 @@ type panelConfig struct {
 // FloatingPanelAnchors 锚点高度（裸 DIP，从宿主底边向上，如 150/320；对齐
 // antd-mobile 的 anchors: number[]，按升序排列，最后一个即面板最大高度）。
 // 与早期「宿主高度比例」语义不同：传 {0.3, 0.6} 会被当作 0.3px / 0.6px。
+// NaN / ±Inf 锚点原位用相邻有效锚点占位（优先前一个，开头无效用后一个），
+// 负高度按 0 处理，因此 anchor 信号与 OnAnchor 下标始终对应原数组位置；
+// 若全部锚点都非有限则回退默认 {120, 300}（避免非有限高度进入 MyGo 动画
+// 触发 panic）。anchor 下标小于 0 取首档，越界（含大于等于清洗后档数）取末档。
 func FloatingPanelAnchors(a []float32) FloatingPanelOption {
 	return func(c *panelConfig) { c.anchors = a }
 }
@@ -902,7 +906,7 @@ func FloatingPanelOnAnchor(fn func(index int)) FloatingPanelOption {
 }
 
 // FloatingPanelInertiaFactor 松手惯性系数（antd-mobile inertiaFactor，默认 50）：
-// 松手时按速度×系数预测下一档，再吸附到最近档位。
+// 松手时按速度×系数预测下一档，再吸附到最近档位。非有限值回退默认 50。
 func FloatingPanelInertiaFactor(f float32) FloatingPanelOption {
 	return func(c *panelConfig) { c.inertiaFactor = f }
 }
@@ -926,8 +930,43 @@ func FloatingPanel(anchor *ui.Signal[int], content func(), opts ...FloatingPanel
 	if len(cfg.anchors) == 0 {
 		cfg.anchors = []float32{120, 300}
 	}
-	anchors := append([]float32(nil), cfg.anchors...)
+	// 清洗锚点：NaN/±Inf 用相邻有效锚点占位（前项优先，开头无效用后项），
+	// 负高度夹到 0，再升序；全部无效才回退默认档位 {120, 300}。占位而不删除
+	// 保证调用方的 anchor 信号 / OnAnchor 下标仍对应原来的锚点位置
+	// （例如 [150, NaN, 320] 的下标 2 仍是最高的 320，不会错落到 0 档）。
+	anchors := make([]float32, len(cfg.anchors))
+	lastValid := -1
+	anyValid := false
+	for i, a := range cfg.anchors {
+		if !finiteFloat32(a) {
+			if lastValid >= 0 {
+				anchors[i] = anchors[lastValid]
+			}
+			continue
+		}
+		if a < 0 {
+			a = 0
+		}
+		anchors[i] = a
+		lastValid = i
+		anyValid = true
+	}
+	if !anyValid {
+		anchors = []float32{120, 300}
+	} else {
+		// 前导无效项：用其后最近的有效锚点填充。
+		lead := 0
+		for lead < len(anchors) && !finiteFloat32(cfg.anchors[lead]) {
+			lead++
+		}
+		if lead > 0 && lead < len(anchors) {
+			for i := 0; i < lead; i++ {
+				anchors[i] = anchors[lead]
+			}
+		}
+	}
 	sort.Slice(anchors, func(i, j int) bool { return anchors[i] < anchors[j] })
+	cfg.inertiaFactor = finiteOr(cfg.inertiaFactor, 50)
 	pickAnchor := func(v float32) int {
 		best := 0
 		for i := range anchors {
@@ -938,9 +977,7 @@ func FloatingPanel(anchor *ui.Signal[int], content func(), opts ...FloatingPanel
 		return best
 	}
 	anchorHeight := func(idx int) float32 {
-		if idx < 0 || idx >= len(anchors) {
-			idx = 0
-		}
+		idx = clampInt(idx, 0, len(anchors)-1)
 		return anchors[idx]
 	}
 	c := ui.Current()
@@ -980,7 +1017,7 @@ func FloatingPanel(anchor *ui.Signal[int], content func(), opts ...FloatingPanel
 			startY = ev.Window.Y
 			startT = nowMS(ev)
 			baseH = anchorHeight(anchor.Get())
-			lastH = curHeight.Peek()
+			lastH = finiteOr(curHeight.Peek(), baseH)
 			velocity = 0
 			curHeight.Jump(lastH)
 		case ui.PointerMove:
@@ -997,11 +1034,14 @@ func FloatingPanel(anchor *ui.Signal[int], content func(), opts ...FloatingPanel
 			if hNow > maxA {
 				hNow = maxA + (hNow-maxA)*0.2
 			}
+			if !finiteFloat32(hNow) {
+				hNow = finiteOr(lastH, baseH)
+			}
 			if dt := t - startT; dt > 0 {
 				v := (hNow - lastH) / dt // DIP/毫秒
 				lastH = hNow
 				startT = t
-				velocity = velocity*0.5 + v*0.5
+				velocity = finiteOr(velocity*0.5+v*0.5, 0)
 			}
 			curHeight.Jump(hNow)
 		case ui.PointerRelease, ui.PointerCancel:
@@ -1009,10 +1049,12 @@ func FloatingPanel(anchor *ui.Signal[int], content func(), opts ...FloatingPanel
 				return
 			}
 			dragging = false
-			target := curHeight.Peek()
+			target := finiteOr(curHeight.Peek(), anchorHeight(anchor.Get()))
 			if ev.Kind == ui.PointerRelease {
 				// 速度×惯性系数（antd inertiaFactor 默认 50）预测落点。
-				target += velocity * cfg.inertiaFactor
+				if pred := target + velocity*cfg.inertiaFactor; finiteFloat32(pred) {
+					target = pred
+				}
 				idx := pickAnchor(target)
 				target = anchorHeight(idx)
 				if anchor.Peek() != idx {
@@ -1038,10 +1080,10 @@ func FloatingPanel(anchor *ui.Signal[int], content func(), opts ...FloatingPanel
 			s.Overflow(s.Clip),
 			s.Height(func() float32 {
 				h := hostSize.Get().Height
-				if h <= 0 {
+				if !finiteFloat32(h) || h <= 0 {
 					return anchorHeight(anchor.Get())
 				}
-				v := curHeight.Get()
+				v := finiteOr(curHeight.Get(), anchorHeight(anchor.Get()))
 				if v < 0 {
 					v = 0
 				}

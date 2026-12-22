@@ -8,6 +8,7 @@ import android.app.PendingIntent
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
+import android.net.Uri
 import android.os.Build
 import org.json.JSONArray
 import org.json.JSONObject
@@ -80,6 +81,15 @@ object HabitReminders {
 
     fun canExact(am: AlarmManager): Boolean =
         Build.VERSION.SDK_INT < Build.VERSION_CODES.S || am.canScheduleExactAlarms()
+
+    /**
+     * 每条规则的 Intent data URI：PendingIntent 匹配看 requestCode +
+     * Intent.filterEquals（action / data / component …），用完整规则 ID 组成
+     * data，任意两个 ID 即使 String.hashCode() 相同也不会共用 PendingIntent。
+     * 只用 hashCode 时后一条会覆盖前一条闹钟，取消 / 重排互相波及。
+     */
+    private fun ruleUri(id: String): Uri =
+        Uri.Builder().scheme("mygo-habit").authority("reminder").appendPath(id).build()
 
     /** 用 rules 替换全部提醒；返回实际排入的闹钟数量。 */
     @Synchronized
@@ -170,11 +180,35 @@ object HabitReminders {
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putString(KEY, arr.toString()).commit()
     }
 
-    private fun baseIntent(ctx: Context): Intent =
-        Intent(ctx, HabitReminderReceiver::class.java).setAction(ACTION_FIRE)
+    private fun baseIntent(ctx: Context, id: String): Intent =
+        Intent(ctx, HabitReminderReceiver::class.java).setAction(ACTION_FIRE).setData(ruleUri(id))
+
+    /**
+     * 升级前（data URI 之前）排下的闹钟：identity 只有 requestCode=id.hashCode() +
+     * action + receiver。PendingIntent 匹配包含 data，新 identity 找不到也取消不了
+     * 这些旧闹钟，所以升级后首次 sync / reschedule 必须按旧 identity 额外清理一次，
+     * 否则旧规则遗留的闹钟会在新时间之外再响一次（或对已删除规则空响）。
+     */
+    private fun legacyPending(ctx: Context, id: String): PendingIntent? {
+        val intent = Intent(ctx, HabitReminderReceiver::class.java).setAction(ACTION_FIRE)
+        return PendingIntent.getBroadcast(
+            ctx, id.hashCode(), intent,
+            PendingIntent.FLAG_NO_CREATE or PendingIntent.FLAG_IMMUTABLE,
+        )
+    }
+
+    private fun cancelLegacyAlarm(ctx: Context, id: String) {
+        try {
+            val pi = legacyPending(ctx, id) ?: return
+            val am = ctx.getSystemService(Context.ALARM_SERVICE) as AlarmManager
+            am.cancel(pi)
+            pi.cancel()
+        } catch (_: Exception) {
+        }
+    }
 
     private fun pending(ctx: Context, id: String, extra: Boolean): PendingIntent? {
-        val intent = baseIntent(ctx)
+        val intent = baseIntent(ctx, id)
         if (extra) intent.putExtra(EXTRA_ID, id)
         val flags = if (extra) PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         else PendingIntent.FLAG_NO_CREATE or PendingIntent.FLAG_IMMUTABLE
@@ -183,18 +217,24 @@ object HabitReminders {
 
     private fun cancelAlarm(ctx: Context, id: String) {
         try {
-            val pi = pending(ctx, id, false) ?: return
-            val am = ctx.getSystemService(Context.ALARM_SERVICE) as AlarmManager
-            am.cancel(pi)
-            pi.cancel()
+            val pi = pending(ctx, id, false)
+            if (pi != null) {
+                val am = ctx.getSystemService(Context.ALARM_SERVICE) as AlarmManager
+                am.cancel(pi)
+                pi.cancel()
+            }
         } catch (_: Exception) {
         }
+        cancelLegacyAlarm(ctx, id)
     }
 
     /** 为一条规则安排下一次触发；成功返回 true。 */
     fun scheduleNext(ctx: Context, rule: HabitRule): Boolean {
         val at = nextTrigger(rule, System.currentTimeMillis())
         if (at <= 0L) return false
+        // 开机 / 换时区触发 rescheduleAll，或升级后首次 sync 前先排新闹钟时，
+        // 也把旧版无 data URI 的同 ID 闹钟清掉（找不到时为空操作）。
+        cancelLegacyAlarm(ctx, rule.id)
         val pi = pending(ctx, rule.id, true) ?: return false
         val am = ctx.getSystemService(Context.ALARM_SERVICE) as AlarmManager
         return try {
@@ -227,6 +267,14 @@ object HabitReminders {
     /**
      * 与 Go 的 NextReminderAt 同一套重复规则；到点重排要求严格晚于 now
      * （t <= now 跳过），避免同一分钟再次排程。Go 的预览允许恰为当前整分钟。
+     *
+     * 夏令时：春跳当天不存在的墙上时间（如 America/New_York 02:30）会被
+     * Java Calendar 规范化成别的钟点（Java 21 实测 2027-03-14 02:30 → 03:30）；
+     * 校验 HOUR_OF_DAY / MINUTE 仍等于规则值，不相等则跳过该日，与 Go
+     * NextReminderAt 跳过同一候选保持一致。秋回重复小时 Java Calendar 取较晚的
+     * 标准时偏移（Go time.Date 取较早的夏令时偏移）：两侧墙上时间标签相同，
+     * 原生触发可能比应用内晚 1 小时（Windows 上按 Java 21 静态核对，未在
+     * Android 设备 / 模拟器实测春跳与秋回）。
      */
     fun nextTrigger(rule: HabitRule, nowMillis: Long): Long {
         if (rule.hour !in 0..23 || rule.minute !in 0..59) return 0L
@@ -241,6 +289,8 @@ object HabitReminders {
             c.set(Calendar.SECOND, 0)
             c.set(Calendar.MILLISECOND, 0)
             val t = c.timeInMillis
+            // 春跳不存在的本地时间被 Calendar 规范化：不能把 03:30 当成 02:30 排程。
+            if (c.get(Calendar.HOUR_OF_DAY) != rule.hour || c.get(Calendar.MINUTE) != rule.minute) continue
             if (t <= nowMillis) continue
             val matches = when (kind) {
                 "weekly" -> calendarWeekday(c) == Math.floorMod(rule.weekday, 7)
@@ -267,8 +317,10 @@ object HabitReminders {
         val launch = ctx.packageManager.getLaunchIntentForPackage(ctx.packageName)
             ?: Intent(ctx, MyGoActivity::class.java)
         launch.addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_NEW_TASK)
+        // 点击通知只需打开应用（不带规则数据）：固定 requestCode 共用一个
+        // PendingIntent，不再依赖可能碰撞的 id.hashCode()。
         val pi = PendingIntent.getActivity(
-            ctx, rule.id.hashCode(), launch,
+            ctx, 0, launch,
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
         )
         @Suppress("DEPRECATION")
@@ -282,7 +334,9 @@ object HabitReminders {
             .setAutoCancel(true)
             .setContentIntent(pi)
         try {
-            nm.notify(rule.id.hashCode(), builder.build())
+            // 通知以规则 ID 作为 tag（id 固定 0）：NotificationManager 的身份是
+            // (tag, id)，不再用可能碰撞的 String.hashCode() 当通知 ID 互相覆盖。
+            nm.notify(rule.id, 0, builder.build())
         } catch (_: SecurityException) {
             // 通知权限被系统收回：跳过本次展示，权限恢复后下一次会正常送达。
         }

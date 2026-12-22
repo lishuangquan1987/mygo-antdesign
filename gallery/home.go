@@ -153,7 +153,11 @@ func (g *Gallery) homePage(query string) {
 // 计算可用宽度。winW 是本次构建时的窗口宽度（DIP）。
 func (g *Gallery) overviewCardWidth(t *ui.Theme, winW float32) float32 {
 	w := winW
-	side := t.Space(64)
+	// 与宽屏侧栏实际宽度保持一致：sidebarWidth 在紧凑档（Space=3 时
+	// t.Space(64)=192）会把宽度钳到至少 232 DIP，这里不能直接用
+	// t.Space(64)，否则卡片按偏大的可用宽度排布，实际放不下而提前换行、
+	// 右侧留下大片空白。
+	side := sidebarWidth(t)
 	pad := t.Space(10)
 	minCol := float32(210)
 	if g.narrow() {

@@ -473,7 +473,7 @@ Picker 滚轮惯性等用 MyGo `ui.Animate` / `ui.AnimateTo`（配合 `Transitio
 
 | 阶段 | 内容 | 产出 / 退出标准 | 估算 |
 | --- | --- | --- | --- |
-| **M0 基础设施** | 评估并升级 MyGo v1.0.0-beta.14，复跑桌面全量回归与基线（§2.1）；包骨架 `ant-mobile/`；`MobileToken` + 桥接（`Apply`/`Sub`/`tokenOf`）；`locale.go`、`variant.go`；图标生成器与图标表；公共原语（`Mask`、Popup 基础/动画、视口宿主）；工具链改造（`internal/check` targets、`api/ant-mobile.txt`、清单守卫、samples/golden 目录约定、docsite 扫描） | `go build ./ant-mobile`、`go test ./ant-mobile`、`internal/check`、`api-check` 通过；`Light`/`Dark`/`WithPrimary` 单元测试；空壳示例可渲染 | 3–4 |
+| **M0 基础设施** | 评估并升级 MyGo v1.0.0-beta.14，复跑桌面全量回归与基线（§2.1）；包骨架 `ant-mobile/`；`MobileToken` + 桥接（`Apply`/`Sub`/`tokenOf`）；`locale.go`、`variant.go`；图标生成器与图标表；公共原语（`Mask`、Popup 基础/动画、视口宿主）；工具链改造（`internal/check` targets、`api/ant-mobile.txt`、清单守卫、`samples/testdata/golden` 目录约定、docsite 扫描） | `go build ./ant-mobile`、`go test ./ant-mobile`、`internal/check`、`api-check` 通过；`Light`/`Dark`/`WithPrimary` 单元测试；空壳示例可渲染 | 3–4 |
 | **M1 基础控件** | 通用、布局、基础导航、轻反馈与输入控件：Button、Icon 用法、Tag、Badge、Avatar、Card、List、Divider、Space、Grid、SafeArea、AutoCenter、NavBar、TabBar、Segmented、Checkbox、Radio、Input、TextArea、SearchBar、Slider、Stepper、Switch、Rate、ActionSheet、Dialog、Popup、CenterPopup、Toast、Empty、Loading 系列、ProgressBar/Circle、Mask | 高频页面（登录、列表、表单、弹层）可用；每控件单测 + 示例 + 亮暗基线；桌面 `ui.Tester` 触摸手势（点击/滑动/输入）测试通过 | 8–10 |
 | **M2 常规控件** | Form/FormItem、CheckList、Selector、Picker/PickerView、DatePicker/DatePickerView、PasscodeInput、Tabs/CapsuleTabs、SideBar、Collapse、Ellipsis、Steps、Skeleton、Popover、Modal、ErrorBlock、Result、Footer、NoticeBar、SwipeAction、PullToRefresh、PageIndicator、Swiper | 表单 + 选择器 + 反馈链路完整；手势与键盘交互测试；示例覆盖校验通过 | 9–11 |
 | **M3 复杂交互** | JumboTabs、IndexBar、InfiniteScroll、FloatingPanel、ImageViewer、WaterMark、Dropdown、FloatingBubble、ResultPage、ScrollMask、CascadePicker/CascadePickerView、Cascader/CascaderView | 长列表/滚动/拖拽/多图预览性能与手势稳定；虚拟滚动或按需构建不卡顿；补对应交互测试 | 8–10 |
@@ -756,8 +756,9 @@ antd-mobile 5.43.0 的行为偏差、真机验证结果。
 - **WaterMark**（原偏差 9）：用 `p.Transform(ui.Rotation(deg).Around(cx, cy))` 绕平铺
   单元中心旋转绘制，`WaterMarkRotation` 生效。
 - **ImageViewer**（原偏差 5）：图片区改 `mobile.PageView` 横滑翻页，每页独立
-  `mobile.Zoomable`（双指捏合 / 双击放大 / 放大后拖动，翻页后缩放复位）；页码按钮置于
-  图片区之上的 z 序，翻页后按 `loc().ImagePreviewPageFormat` 更新。
+  `mobile.Zoomable`（双指捏合 / 双击放大 / 放大后拖动，翻页后缩放复位）；页码以只读
+  `RoleStatus` 置于图片区之上的 z 序，翻页后按 `loc().ImagePreviewPageFormat` 更新；右上角
+  另有可聚焦的关闭按钮（读屏名 `Locale.Close`）与 Esc 关闭（Round 7 起，见 §12.19）。
 - **CenterPopup / PopupCenter**：修正居中形态为「全屏透明居中容器 + 白色圆角内容卡片」，
   不再整屏白底遮住遮罩；Dialog / Modal / CalendarPicker 复用居中形态保持不变。
 - **测试与示例**：新增 `ant-mobile/complete_test.go`（Card / Ellipsis / ScrollMask /
@@ -1400,8 +1401,9 @@ IndexBar 只有指针手势；PickerView 滚轮虽有 slider 角色与 Up/Down�
 #### 12.12.2 示例离线化（samples/mobile 不再含 dummyimage）
 
 - `M-Image`「滚动遮罩与图片」：图片换为蓝色山景 / 太阳内联 SVG，仍展示圆角与 Cover；
-- `M-ImageViewer`：3 张 390×520 内联 SVG 插画（蓝 / 绿 / 橙），打开、横滑、页码关闭、
-  轻点关闭测试全部保持；离线打开查看器也能看到插画而非灰块；
+- `M-ImageViewer`：3 张 390×520 内联 SVG 插画（蓝 / 绿 / 橙），打开、横滑、轻点关闭均可；
+  页码已改为只读 status、关闭改走右上关闭按钮（Round 7 §12.19；示例文案与交互测试需随之
+  更新）；离线打开查看器也能看到插画而非灰块；
 - `M-ImageUploader` 两段示例：初始封面、选图桩追加的 4 色图、上传中 / 失败格全部改为
   内联 SVG 预览（上传中深色遮罩内仍可见插画，失败格红色描边 + 红底插画）。
 - `samples/mobile/*.go` 中 `dummyimage` 引用清零；真实项目可继续在 `src` / `URL` 填
@@ -1698,3 +1700,91 @@ IndexBar 已具备 selected + 键盘，但 **Segmented** 只有外层 `Segmented
   Locale；Calendar 自定义标签/格高/隐藏头/自定义 aria 仅月视图，`CalendarMonth` 别名与零重置
   为文档约定；ColorSwatchPicker 单行、无 roving tabindex；本地扩展不算上游 antd-mobile 清单；
   habit 仍使用 MyGo 的布局 / 文本 / 绑定 / 滚动原语（无通用 Text/Flex 包装，见文档 19 §7）。
+
+### 12.19 审查修复（Round 7，task-8）
+
+> 来源：ant-mobile 深审（task-1）+ 跨切面并发/健壮性审查（task-5 C1/C2）+ habit 审查
+> （task-3 H5）。本轮只改 `ant-mobile/` 源码与测试、`docs/design/16-mobile.md`；不改截图
+> 基线 PNG、gallery、habit-mobile。新增回归测试 17 项（`fixes_round7_test.go`，含子测试），
+> 修改既有 ImageViewer 测试 2 项以匹配新的关闭语义。
+
+#### 12.19.1 交互与无障碍修复
+
+- **Tabs / CapsuleTabs / Segmented 方向键起点**（M1）：三者 `OnKey` 改为从当前焦点所在项
+  `idx` / `item` 出发（`nextEnabled(idx, dir)` / 起始 `cur := item`），不再从 `selected` 出发；
+  只有选中值真正变化才触发 `OnChange`；Home/End 在焦点已是目标项时仍会同步选中。
+  与 `JumboTabs`（审计 Minor-7）一致；新增 3 项回归测试。
+- **TreeSelect 可关闭**（M2）：`TreeSelect` 的 `Popup` 增加 `PopupCloseOnMaskClick(true)` 与
+  `PopupShowCloseIcon(true)`；单选 / 多选均可点遮罩或右上「关闭」按钮退出（多选不再是无出口
+  弹层）。新增 `TestTreeSelectDismissible`。
+- **ImageViewer 模态化与关闭**（M4）：查看层根改为 `Modal()` 全屏层，背景控件从读屏树隐藏、
+  Tab 循环留在层内；打开时焦点进入层内；新增右上可见关闭按钮（可聚焦，读屏名
+  `Locale.Close`，图标 22px、内边距 8px）；页码改为独立的只读 `RoleStatus`（读屏朗读
+  「1/3」），不再兼任唯一关闭按钮；支持 Esc 关闭（`OverlayShortcut`）。视觉变化：查看层
+  右上新增 × 关闭图标（不涉及 8 张 mobile 截图基线；gallery 真机/页面截图会变化）。
+  更新 `TestImageViewer` / `TestImageViewerSwipe`，新增 `TestImageViewerModalA11yAndEscape`。
+- **Calendar 相邻月格 Enter/Space 焦点**（H5）：`legacyCalendar` 键盘激活相邻月格时，在
+  `setMonth(dd)` 前先记 `pendingTarget = dd`，复用跨月方向键的延后聚焦路径；切月重建后
+  焦点仍留在目标格。habit 的光标刷新路径同步调整后回归通过。新增
+  `TestCalendarEnterSpaceAdjacentMonthKeepsFocus`（尾随 / 前导相邻月各验一次）。
+
+#### 12.19.2 选项、数值与健壮性修复
+
+- **WaterMark 平铺步距防死循环**（M3）：非有限 / 非正的 `stepX` / `stepY`（如 `gapX=-120`、
+  `gapY=-64`、负数更大或 NaN/±Inf）回退默认步距；`rotation` / `opacity` 非有限值回退默认，
+  `opacity` 夹到 0–1；负 gap 仍允许在步距为正时重叠平铺。二轮复核补充：极小的有限正步距
+  （如 `-tile+0.02`）会令平铺次数暴涨卡死绘制，现把步距下限钳到半个 tile（最多保留 50%
+  负 gap 重叠）。新增带 5 秒上限的 9 子测试（零步距 / 负步距 / 极小正步距 / NaN / ±Inf /
+  非有限旋转与透明度）。
+- **零值 / 未知枚举归一**（L1）：`control.go` 新增 `normalizeColorKind` / `normalizeFillKind`
+  / `normalizeShapeKind` / `normalizeSizeKind`；`Button` 与 `Tag` 应用选项后归一：空串 /
+  未知 `ColorKind` → `ColorDefault`，`FillKind` → `FillSolid`，`ShapeKind` → `ShapeDefault`，
+  `SizeKind` → `SizeMiddle`（兑现枚举「零值即默认档」文档契约，避免透明/不可见按钮与标签）。
+  新增像素等价回归。
+- **DatePickerView 不再构建期写回零值信号**（L2）：`datePickerWheels` 的 `Watch(indices)` 首次
+  （建树期）apply 在受控值为零时跳过 `push`；滚轮仍以当前日期作初始显示，用户首次滚动后
+  才写回（零值用初始本地时区）。`DatePicker` 草稿语义不变。`DatePickerView` godoc 已注明。
+  新增 `TestDatePickerViewZeroSignalNotWrittenOnBuild`。
+- **Rate int + AllowHalf 不虚报 OnChange**（L3）：`rateOf` 的 `apply` 先按信号元素类型 `T`
+  转换（int 截断），再与 `value.Peek()` 比较；值未变不发 `OnChange`。`RateFloat` 半星行为
+  不变。新增 `TestRateIntAllowHalfNoPhantomOnChange`（含 `RateFloat` 正向断言）。
+- **Result 状态语义与文档**（L4）：新增兼容导出常量 `ResultSuccess` / `ResultError` /
+  `ResultInfo` / `ResultWaiting`（`ErrorBlockStatus` 类型，仍兼容旧 `ErrorBlock*` 入参）；
+  等待/处理中（`ResultWaiting` 或 `ErrorBlockBusy`）改为时钟图标 + `Warning` 色（原为
+  `Success` 绿），成功/信息为主色、失败为 Danger；修复 godoc 中未定义的 `ResultSuccess`。
+  新增 `TestResultStatusSemanticsAndDocs`。状态矩阵 / 官方示例中 `ErrorBlockBusy`（等待支付 /
+  处理中）视觉由绿色变琥珀色（不涉及 8 张基线；gallery 页面截图会变化）。
+- **进度与浮层动画的非有限值清洗**（C1）：
+  - `ProgressBar` / `ProgressCircle`：`sanitizePercent` 将 NaN / -Inf / ≤0 归 0、+Inf / ≥100
+    归 100 后再进 `NewAnimated` / `Set`；ProgressBar 文本显示归一后的值。
+  - `FloatingBubble`：初始 `FloatingBubbleOffset` 非有限值归 0；拖拽 / 磁吸计算出的偏移
+    经 `finiteOr` / `clampFinite` 清洗后才 `Jump` / `Set` / 回调。
+  - `FloatingPanel`：NaN/±Inf 锚点原位用相邻有效锚点占位（优先前一项，开头无效用后一项），
+    负高度夹到 0，全部无效回退 `{120,300}`，因此 anchor 信号 / `OnAnchor` 下标仍对应原数组
+    位置（二轮复核：`[150, NaN, 320]` 的 `anchor=2` 仍映射 320，越界夹到末档而非首档）；
+    非有限 `inertiaFactor` 回退 50；拖拽高度、速度、预测落点与最终 `Set` 均做有限性兜底。
+  新增 `TestProgressNonFiniteValuesSanitized`、`TestFloatingBubbleNonFiniteOffsetsSanitized`、
+  `TestFloatingPanelNonFiniteAnchorsAndInertiaSanitized`。
+- **Locale 拷贝语义**（C2）：`SetLocale` 深拷贝传入的 `Locale`（含 `CalendarWeekdays` 切片），
+  调用方之后修改自己的对象不影响全局；`CurrentLocale` 返回独立深拷贝，修改返回值不影响
+  全局；控件内部经 `installedLocale()` 读包内私有副本（不额外分配）。`SetLocale(nil)` 仍恢复
+  默认。新增 `TestLocaleSetAndCurrentDoNotAliasCaller`。
+- **Locale 字段接线 / 说明**（L5，不删除导出字段）：
+  - `CollapseExpand` / `CollapseFold`：接到 `Collapse` 标题行的动态 `Description`（读屏读作
+    「展开」/「收起」），不改变可见文本与名称。
+  - `RatingStarsFormat`：`Rate` / `RateFloat` 未传 `RateAriaLabel` 时作为默认 slider 名
+    （如「5 星」）。
+  - `PullDown` / `PullRelease` / `PullDone`、`ToastDefaultOk`、`SelectAll`、`KeyboardConfirm`：
+    在 `locale.go` 字段注释中明确标为预留 / 暂不生效（MyGo `PullToRefresh` 仅暴露
+    `refreshing` 布尔态，仅 `PullLoading` 已接入；其余入口当前不存在），保留字段兼容。
+
+#### 12.19.3 验证与基线
+
+- `gofmt -l ant-mobile` 为空；`go test ./ant-mobile -count=1` 全绿（含 `TestMobileScreenshots`，
+  8 张 mobile 截图基线逐字节一致，无需重生成）；`go vet ./ant-mobile`、`go run ./internal/check`
+  通过。
+- 预期视觉变化（非 8 张基线）：`TreeSelect` 弹层右上新增关闭按钮；`ImageViewer` 右上新增
+  关闭 ×、页码不再可点关闭；`ResultStatus(ErrorBlockBusy/ResultWaiting)` 由绿色改 Warning；
+  无其它既有控件默认外观变化。`api/ant-mobile.txt` 未重生成：本轮仅新增兼容导出常量
+  （`ResultSuccess` / `ResultError` / `ResultInfo` / `ResultWaiting`），按仓库惯例不强制更新
+  基线，`apidiff` 应为 Compatible additions。

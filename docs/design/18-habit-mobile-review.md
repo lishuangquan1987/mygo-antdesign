@@ -54,13 +54,25 @@
    已同步。Android 单条 `scheduleNext` 失败时同样只减少原生 count 而 UI 不知情。建议 `Sync` 返回
    `(requests, rulesScheduled)`，iOS 全局按首次触发时间取最前 60 条，UI 对 `rulesScheduled < len(rules)`
    显示「仅排入 X/Y」。
+   **【2026-12-21 更新】**已修：`Sync` 返回 `SyncResult{Requests, RulesScheduled, Complete}`，iOS / Android
+   均回报实际排入量，Go 权限卡显示「部分同步：…至少覆盖 X/Y…」；iOS 不再先 `prefix(60)` 丢规则而是逐条
+   排入到 60 上限并标记未完整。仍保留的边界：iOS 按 rules 数组顺序消耗 60 条额度（未按首次触发时间重排），
+   见 §8。
 2. **iOS 异步 sync 超时后并发交错**（中）：8s 超时后 Go 可再次发起 sync，旧回调仍可能在
    `getPending → remove → add` 之间交错；需 generation token / 串行队列，只允许最新一次生效。
+   **【2026-12-21 更新】**Go 侧已改为 single-flight + `SyncContext` 等待原生真正 completion（超时只提示、
+   不释放 in-flight），不再因 8s 阈值从 Go 发起第二个并发 sync；Swift 代码本身仍未加 generation token，
+   属于防御性残留（若宿主层未来提前返回仍可能交错）。
 3. **iOS 月度 29–31 日只预排未来 12 个月**：超过约 11–12 个月不打开应用，月末提醒会停止；属 64 条
    pending 上限下的已知边界，建议文档/UI 明示。
 4. **DST 切换日 02:xx 两端不一致**（中）：Go `time.Date` 与 Java `Calendar` 对不存在/重复本地时间
    的解析不同（如 America/New_York 2027-03-14 02:30），原生排程与 UI「下次」差 1 小时。建议由 Go
    计算 `nextAt` 下发给原生，或两端显式同一 gap/overlap 规则。Android 端未在本时区模拟器验证。
+   **【2026-12-21 更新】**春跳 gap 已统一为「跳过该日」：Go `NextReminderAt` 校验 `time.Date` 规范化后的
+   年月日 / 时 / 分，不匹配（如 02:30→01:30）则跳过；Kotlin `nextTrigger` 同样校验 `HOUR_OF_DAY/MINUTE`
+   不匹配（Java 21 实测 02:30→03:30）即跳过，UI 预览与 Android 排程一致。秋回重复小时仍保留策略差异：
+   Go 取较早一次（EDT），Java `Calendar` 取较晚一次（EST），墙上时间标签相同但 Android 原生触发可能晚
+   约 1 小时（已在 README / §8 记录，未在设备实测春跳 / 秋回）。
 5. **iOS 使用 `Calendar.current`**：用户启用替代日历（非公历）时月度 day/month 与 Go 的公历语义
    不一致；建议显式 `.gregorian` + 当前时区并设置 `DateComponents.calendar/timeZone`。
 6. **通知权限不在提醒开启流程中自动请求**（中/UX）：首次安装后用户若从未进主题页，可添加并
@@ -240,3 +252,27 @@ x86_64，minSdk 26 / targetSdk 36（全功能在 20:07:55 构建上实测；之�
   （最终 20:56:20，33,741,233 字节；全功能实测于 20:07:55 同字节数构建）；`aapt2 dump xmltree`
   确认 BootReceiver `exported=false` 且 filter 含 BOOT_COMPLETED / MY_PACKAGE_REPLACED / TIME_SET /
   TIMEZONE_CHANGED。最终构建安装后 5 条闹钟保留，启动日志正常、无 `writes a signal`。
+
+## 8. 后续修复（2026-12-21，Round 7 审查修复）
+
+task-3 的只读审查结论已落地；本节记录对第 3 节 backlog 的更新与新增修复（细节见 `habit-mobile/README.md`）：
+
+- **LastFired 校验**：`LoadState` 拒绝格式坏的 `lastFired` 值为语义损坏（备份 → 回退演示），并按当前
+  本地时钟把超前超过 2 个日历日的未来值视为损坏（`NewHabitApp` 通过 `loadStateAt` 用注入时钟）；孤儿提醒键清理；`AddReminder` 清理同 ID
+  陈旧键；`maxIDSeq` 扫描 `lastFired` 键；`DueReminders` 对损坏 / 远未来值不再永久压制触发（2 天内超前
+  的时钟回拨仍去重）。
+- **AddCheckin 重复 ID**：与 `AddReminder` / `LoadState` 一致，拒绝重复 ID。
+- **DST gap（Go + Kotlin）**：`NextReminderAt` / `nextTrigger` 跳过被规范化的春跳不存在时刻；秋回策略
+  差异记录在 README「已知边界」。**H3 打卡**：`SaveCheckin` 对本地不存在的墙上时间明确报错并保留面板。
+- **系统同步 panic 恢复**：`systemRunSync` 经 `callSyncSafely` recover，panic 转为失败提示并清理
+  `syncPending`，可重试；与探测 / 授权 / 打开设置的 recover 对齐。
+- **Android 提醒身份**：PendingIntent 用完整规则 ID 的 Intent data URI，通知用规则 ID 作 tag、点击通知
+  固定共享 PendingIntent，避免 `String.hashCode()` 碰撞互相覆盖 / 误取消（本轮未重新打包 / 模拟器实测，静态核对）。
+- **Android 升级清理旧 identity**（二轮复核）：旧构建的 PendingIntent 没有 data URI；升级后首次
+  `sync` / `cancelAlarm` / `scheduleNext` 现在同时按旧 identity（无 data、同 requestCode）查找并
+  取消遗留闹钟，避免已改时间 / 暂停的规则在旧时间再响一次。仍属静态核对（未在设备重装实测）。
+- **日历相邻月 Enter/Space 焦点**（原 H5）：`ant-mobile.Calendar` 在 Enter/Space 切月前设置 `pendingTarget`
+  （与跨月方向键同一延迟聚焦路径）；habit 的 `view_calendar.go` 不再在选中日时 `bumpData` / 在页面根读取
+  `selDay`，明细独立 `Dynamic`，Calendar 实例跨选中存活。`review_regression_test.go` 新增
+  `TestHabitCalendarAdjacentMonthEnterFocus` 与同月 `TestHabitCalendarSameMonthEnterKeepsFocus` 回归。
+- 测试计数以 `habit-mobile/README.md` 与 `docs/design/17-habit-mobile.md` 文首「当前」为准。

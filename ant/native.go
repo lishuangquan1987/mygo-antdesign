@@ -292,17 +292,46 @@ func collapsiblePanel(t *ui.Theme, item *ui.CollapsibleParts, fn func()) {
 	})
 }
 
-// accordionFrame 构建期栈：Accordion 构建期间压入当前的 AccordionBase 部件与
-// 已创建的项数，AccordionItem 据此创建项并在项间画分隔线（同 checkboxGroup
-// 栈）。项号用于区分各项（分隔线只在首项之后画）。
-type accordionFrame struct {
+// accordionScope 是随局部主题作用域继承的手风琴上下文：Accordion 把当前
+// AccordionBase 部件挂在 buildScope 上，延迟重建（ui.Show / ui.Dynamic / ui.For）
+// 的 AccordionItem 仍能找到所属手风琴，而不是退化为独立的 Collapsible。
+// 分区之间的分隔线画在每项头部顶边（根容器不单独画顶边），不依赖构建序号，
+// 因此延迟重建 / 重复重建后仍保持相同外观与键盘导航。
+type accordionScope struct {
 	acc *ui.AccordionParts
-	n   int
 }
 
+// accordionStack 是同步构建期间的后备栈（裸 ui.Themed 会切断 marker 主题的
+// 作用域，此时只能靠调用期间有效的栈找到手风琴）。延迟重建走 buildScope。
 var accordionStack struct {
-	mu     sync.Mutex
-	frames []accordionFrame
+	mu   sync.Mutex
+	accs []*ui.AccordionParts
+}
+
+func accordionPush(acc *ui.AccordionParts) {
+	accordionStack.mu.Lock()
+	accordionStack.accs = append(accordionStack.accs, acc)
+	accordionStack.mu.Unlock()
+}
+
+func accordionPop() {
+	accordionStack.mu.Lock()
+	accordionStack.accs = accordionStack.accs[:len(accordionStack.accs)-1]
+	accordionStack.mu.Unlock()
+}
+
+// accordionFor 先按作用域找所在手风琴，找不到再退回同步构建栈（裸 ui.Themed
+// 内的同步子项）。两者都没有时不在手风琴内。
+func accordionFor(t *ui.Theme) *ui.AccordionParts {
+	if sc := buildScopeOf(t); sc != nil && sc.accordion != nil && sc.accordion.acc != nil {
+		return sc.accordion.acc
+	}
+	accordionStack.mu.Lock()
+	defer accordionStack.mu.Unlock()
+	if n := len(accordionStack.accs); n > 0 {
+		return accordionStack.accs[n-1]
+	}
+	return nil
 }
 
 // Accordion 手风琴（antd Collapse 的独立展开形态）：外框描边圆角、项之间分隔线，
@@ -312,34 +341,57 @@ var accordionStack struct {
 //	ant.Accordion(func() {
 //	    ant.AccordionItem("常规", func() { ... })
 //	})
+//
+// 手风琴上下文随局部主题作用域继承：闭包里经 ui.Show / ui.Dynamic 延迟构建的
+// AccordionItem 仍是同一个手风琴的分区（外观与方向键导航一致）。直接用裸
+// ui.Themed 换主题会切断这份作用域，此时只有同步构建的子项由内部栈兜底。
 func Accordion(fn func()) ui.Element {
 	c := ui.Current()
 	t := ui.Untrack(c.Theme)
-	acc := ui.AccordionBase()
-	root := acc.Root.Style(
-		s.Width(s.Fill),
-		s.Radius(internal.ControlRadius(t, Large)),
-		s.BorderWidth(1),
-		s.BorderColor(s.Palette.Border),
-		s.Background(s.Palette.Surface),
-		s.Overflow(s.Clip),
-	) // antd 手风琴外框圆角 8
-	accordionStack.mu.Lock()
-	accordionStack.frames = append(accordionStack.frames, accordionFrame{acc: acc})
-	accordionStack.mu.Unlock()
-	// defer 弹栈：子项构建闭包 panic 时手风琴栈不残留（与 Form 的 formLayouts 同一契约）。
-	defer func() {
-		accordionStack.mu.Lock()
-		accordionStack.frames = accordionStack.frames[:len(accordionStack.frames)-1]
-		accordionStack.mu.Unlock()
-	}()
-	root.Children(fn)
-	return root
+	// 作用域挂在包裹根容器的 Themed 上：延迟重建的分区仍是这段主题的后代，
+	// 能从 marker 主题找回手风琴上下文；同步子项另有栈兜底。
+	scope := childScopeTheme(t, func(sc *buildScope) { sc.accordion = &accordionScope{} })
+	wrap := scopeThemed(scope).Style(s.Width(s.Fill), s.Background(s.Transparent))
+	wrap.Children(func() {
+		acc := ui.AccordionBase()
+		scope.accordion.acc = acc
+		radius := internal.ControlRadius(t, Large)
+		root := acc.Root.Style(
+			s.Width(s.Fill),
+			s.Radius(radius),
+			s.Position(s.Relative),
+			// 顶边由各分区头部顶边的 1px 线承担（首项即外框顶边），分隔线
+			// 因此不依赖构建次序，延迟重建后仍在正确位置。
+			s.BorderWidth(0, 1, 1, 1),
+			s.BorderColor(s.Palette.Border),
+			s.Background(s.Palette.Surface),
+			s.Overflow(s.Clip),
+		) // antd 手风琴外框圆角 8
+		accordionPush(acc)
+		// defer 弹栈：子项构建闭包 panic 时手风琴栈不残留（与 Form 的 formLayouts 同一契约）。
+		defer accordionPop()
+		root.Children(func() {
+			fn()
+			// 根容器不再单独画顶边后，圆角外框的四个弧线仍须描边：最后叠一层
+			// 不拦截输入的 1px 圆角描边（直边与分区顶边 / 根左右底边重合，只
+			// 补回被裁掉的圆角弧线）。它不参与构建序号，延迟项重建后仍生效。
+			// 绝对定位以根 padding box 为基准（左右底有 1px 边框、顶部没有）：
+			// 左 / 右 / 底各外移 1px 才与根外框 border box 重合。
+			ui.Box().Style(
+				s.Position(s.Absolute),
+				s.Left(-internal.LineWidth), s.Top(0),
+				s.Right(-internal.LineWidth), s.Bottom(-internal.LineWidth),
+				s.Radius(radius),
+				s.BorderWidth(1), s.BorderColor(s.Palette.Border),
+			).PassThrough(true)
+		})
+	})
+	return wrap
 }
 
-// AccordionItem 手风琴的一项（须在 Accordion 的闭包内调用）。展开状态的
-// 约定与选项同 Collapsible（CollapsibleOpen / CollapsibleDefaultOpen），默认
-// 由控件自己保存：
+// AccordionItem 手风琴的一项（须在 Accordion 的闭包内调用，包括其内部的
+// ui.Show / ui.Dynamic 延迟构建子树）。展开状态的约定与选项同 Collapsible
+// （CollapsibleOpen / CollapsibleDefaultOpen），默认由控件自己保存：
 //
 //	ant.AccordionItem("常规", func() { ... })
 //	ant.AccordionItem("常规", func() { ... }, ant.CollapsibleDefaultOpen())
@@ -352,30 +404,22 @@ func AccordionItem(title string, fn func(), opts ...CollapsibleOption) ui.Elemen
 		}
 	}
 	t := ui.Untrack(c.Theme)
-	accordionStack.mu.Lock()
-	n := len(accordionStack.frames)
-	var frame accordionFrame
-	if n > 0 {
-		frame = accordionStack.frames[n-1]
-		accordionStack.frames[n-1].n++
-	}
-	accordionStack.mu.Unlock()
-	if n == 0 {
+	acc := accordionFor(t)
+	if acc == nil {
 		// 不在 Accordion 内：退化为单个折叠块。
 		return Collapsible(title, fn, opts...)
-	}
-	if frame.n > 0 {
-		// 1px 视觉基准（同 collapse.go / steps.go 的 internal.LineWidth 口径）。
-		line := ui.Box().Style(s.Width(s.Fill), s.Height(internal.LineWidth), s.Background(s.Palette.Border))
-		line.Children(func() {})
 	}
 	open := cfg.open
 	if open == nil {
 		// 非受控：每项各有独立信号（各开各的）。
 		open = ui.NewSignal(cfg.defaultOpen)
 	}
-	item := frame.acc.Item(open)
+	item := acc.Item(open)
 	collapsibleHead(t, item, open, title)
+	// 每项头部的 1px 顶边：首项即外框顶边，其余为项间分隔线；不依赖构建序号，
+	// 延迟重建不会重复 / 错位。颜色与高度沿用外框描边（原分隔线的 1px 位置与
+	// 高度不变，sum= 原有几何保持一致）。
+	item.Trigger.Style(s.BorderWidth(1, 0, 0, 0), s.BorderColor(s.Palette.Border))
 	collapsiblePanel(t, item, fn)
 	return item.Trigger
 }

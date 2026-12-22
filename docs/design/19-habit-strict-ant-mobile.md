@@ -94,8 +94,9 @@ ant-mobile 包内实现为**本地扩展控件**（与现有 Card 页脚、Calen
 | `ColorSwatchPicker` | `ant-mobile/colorswatch.go` | `ColorSwatch{Color, Label}`、`ColorSwatchOption`、`ColorSwatchPicker(selected *ui.Signal[int], swatches, opts…)`；`ColorSwatchSizeDIP`、`ColorSwatchGapDIP`、`ColorSwatchOnChange`、`ColorSwatchPickerAriaLabel`（复核新增） | 一排圆形色块单选：暴露 `RoleRadioGroup`（可通过 AriaLabel 命名）+ 每项 `RoleRadio` / Checked；选中环 + 对勾；每块 Label 即朗读名；nil 信号 panic；重复点击当前项不触发 OnChange；gap 0 合法 |
 
 实现阶段新增 27 个 ant-mobile 测试（LineChart 9、Calendar 扩展 9、小选项/扩展 9）；复核阶段
-新增 12 个（每类缺陷的回归/像素/语义测试），包测试总数 **277**（原 238，共 +39）。habit 原有
-40 项全部保留，复核新增 3 项（跨月键盘焦点与相邻月选中标签、关键按钮触控高度）→ **43** 项。
+新增 12 个（每类缺陷的回归/像素/语义测试），包测试总数 **277**（原 238，共 +39；Round 6 / 6.1
+当轮口径，Round 7 后当前 ant-mobile 376 项、habit 69 项，见 docs 17 文首 / §15 与 README）。habit 原有
+40 项全部保留，复核新增 3 项（跨月键盘焦点与相邻月选中标签、关键按钮触控高度）→ **43** 项（当轮口径）。
 samples/mobile 全通过，Gallery 搜索/元数据/官方页守卫通过（本地扩展页加入白名单：官方 77 +
 本地 5 = 82；`CatOther` 分类说明已更新为含本地扩展）。
 
@@ -113,9 +114,10 @@ samples/mobile 全通过，Gallery 搜索/元数据/官方页守卫通过（本�
 ## 5. 测试与静态门禁（最终结果）
 
 - `gofmt -l ant-mobile habit-mobile samples/mobile`：空。
-- `go test ./ant-mobile -count=1`：**277** 项通过（实现 +27、复核 +12）。
+- `go test ./ant-mobile -count=1`：**277** 项通过（实现 +27、复核 +12；Round 6 当轮结果；Round 7 后当前
+  376 项，见 docs 17 §15 / README）。
 - `go test ./habit-mobile -count=1`：**43** 项（42 常规通过 + 1 截图测试默认跳过；实现阶段未改
-  旧断言，复核新增 3 项）。
+  旧断言，复核新增 3 项；Round 6 当轮结果；Round 7 后当前 69 项 + reminderplugin 1 项，见 docs 17 §15 / README）。
 - `go test ./samples/mobile -count=1`、`go test ./gallery-mobile -count=1`：通过（含新示例渲染、
   搜索、暗色页）。
 - `go test ./... -count=1`、`go vet ./...`、`golangci-lint run`（0 issues）、

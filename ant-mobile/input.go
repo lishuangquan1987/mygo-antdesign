@@ -357,7 +357,7 @@ func SearchBarOnlyShowClearWhenFocus(b bool) SearchBarOption {
 }
 
 // loc 返回当前文案（Locale 的短名）。
-func loc() *Locale { return CurrentLocale() }
+func loc() *Locale { return installedLocale() }
 
 // SearchBar 搜索栏（灰底圆角输入域 + 搜索图标 + 聚焦时显示取消按钮）。
 //

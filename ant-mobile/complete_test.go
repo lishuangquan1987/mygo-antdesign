@@ -722,8 +722,8 @@ func TestImageViewerSwipe(t *testing.T) {
 	if page.Get() != 1 {
 		t.Fatalf("左滑应翻到第 2 张，got %d", page.Get())
 	}
-	if err := tt.Click("2/3"); err != nil {
-		t.Errorf("翻页后页码应更新为 2/3: %v", err)
+	if !tt.HasText("2/3") {
+		t.Errorf("翻页后页码应更新为 2/3：%q", tt.Texts())
 	}
 }
 

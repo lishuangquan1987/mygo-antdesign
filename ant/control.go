@@ -228,19 +228,21 @@ func formItemInvalidPush(next formItemInvalidState) (prev formItemInvalidState) 
 }
 
 // buildScope 是随一段局部主题继承的构建上下文：所在表单的布局、所在复选组
-// 的登记表、所在侧栏的选中状态与嵌套深度，以及所在 FormItem 的校验状态。
+// 的登记表、所在侧栏的选中状态与嵌套深度、所在手风琴的分区上下文，以及所在
+// FormItem 的校验状态。
 //
 // 局部主题（ui.Themed，含 ant.Sub）的作用域沿元素祖先链生效（MyGo 的
 // scopedTheme 会沿 parent 上溯，也包括从子树里打开的弹层）。ui.Show /
 // ui.Dynamic / ui.For 之后在保留模式里重新构建的子树仍是这段局部主题的后代，
 // 所以还能通过 ui.Current().Theme() 拿回同一份上下文——用来替代只在
-// Form/CheckboxGroup/Sidebar 调用期间有效的进程级栈（后者在延迟重建时早已
-// 弹空）。
+// Form/CheckboxGroup/Sidebar/Accordion 调用期间有效的进程级栈（后者在延迟
+// 重建时早已弹空）。
 type buildScope struct {
-	form    *formConfig
-	invalid *formItemInvalidState
-	group   *checkboxGroupState
-	side    *sidebarScope
+	form      *formConfig
+	invalid   *formItemInvalidState
+	group     *checkboxGroupState
+	side      *sidebarScope
+	accordion *accordionScope
 
 	// ctx 是创建作用域时的窗口上下文；主题函数重算时只经 ctx 读窗口信号，
 	// 不调用 ui.Current()（重算时它可能不在构建栈里）。
@@ -446,7 +448,7 @@ func childScopeTheme(t *ui.Theme, mut func(sc *buildScope)) *buildScope {
 	c := ui.Current()
 	next := &buildScope{ctx: c, markers: map[*ui.Theme]*ui.Theme{}}
 	if p := buildScopeOf(t); p != nil {
-		next.form, next.invalid, next.group, next.side = p.form, p.invalid, p.group, p.side
+		next.form, next.invalid, next.group, next.side, next.accordion = p.form, p.invalid, p.group, p.side, p.accordion
 		next.ctx, next.base = p.ctx, p.base
 	}
 	if next.base == nil {
@@ -484,7 +486,7 @@ func inheritScopeTheme(t *ui.Theme) *buildScope {
 	c := ui.Current()
 	sc := &buildScope{ctx: c, markers: map[*ui.Theme]*ui.Theme{}}
 	if p := buildScopeOf(ui.Untrack(c.Theme)); p != nil {
-		sc.form, sc.invalid, sc.group, sc.side = p.form, p.invalid, p.group, p.side
+		sc.form, sc.invalid, sc.group, sc.side, sc.accordion = p.form, p.invalid, p.group, p.side, p.accordion
 	}
 	base := t
 	sc.base = func() *ui.Theme { return base }
@@ -581,6 +583,8 @@ func Placeholder(s string) ControlOption { return func(c *controlConfig) { c.ph 
 // AllowClear 显示清除按钮（antd allowClear），有值 / 有选中项时出现：
 // 输入类与选择类均为「有值即显示」，不依赖悬停（触屏同样可达；v1 的悬停
 // 门控已在 v2 移除，对齐 antd genAllowClearStyle 无悬停门控的行为）。
+// NumberInput 的清除目标是区间内的「零」（不含 0 时取最近边界）；当前值已在
+// 该目标上时没有可清除的变化，按钮不显示。
 func AllowClear() ControlOption { return func(c *controlConfig) { c.allowClear = true } }
 
 // AriaLabel 无障碍标签（antd aria-label）：输入框与无文字控件（Switch 等）的朗读名。

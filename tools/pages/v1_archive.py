@@ -24,7 +24,7 @@ TEMPLATE = """<!doctype html>
 <title>mygo-antdesign v1 Gallery · 旧版在线预览（MyGo v0.11.1）</title>
 <meta name="description" content="__DESC__" />
 <link rel="canonical" href="__SITE__/" />
-<link rel="icon" href="__PREFIX__/favicon.svg" type="image/svg+xml" />
+<link rel="icon" href="favicon.svg" type="image/svg+xml" />
 <meta property="og:type" content="website" />
 <meta property="og:site_name" content="mygo-antdesign" />
 <meta property="og:title" content="mygo-antdesign v1 Gallery · 旧版在线预览" />
@@ -57,8 +57,8 @@ noscript { display: block; }
 <body>
 <noscript><div class="noscript"><h1>mygo-antdesign v1（旧版预览）</h1>
 <p>Ant Design 风格的 Go 原生 UI 控件库（基于 MyGo v0.11.1，立即模式）。在线预览需要启用 JavaScript 与 WebAssembly。</p>
-<p>无需浏览器也能浏览控件：<a href="__PREFIX__/controls/">v1 静态控件文档（含示例代码与截图）</a> ·
-<a href="/">v2 新版预览</a> ·
+<p>无需浏览器也能浏览控件：<a href="controls/">v1 静态控件文档（含示例代码与截图）</a> ·
+<a href="../">v2 新版预览</a> ·
 <a href="https://github.com/lishuangquan1987/mygo-antdesign">GitHub 仓库</a></p></div></noscript>
 <div class="boot">
   <div class="brand">mygo-antdesign<small>v1 旧版预览</small></div>
@@ -66,7 +66,7 @@ noscript { display: block; }
   <div class="stat">正在加载 WebAssembly…</div>
 </div>
 <div class="ver">v1 旧版 · v__VERSION__</div>
-<div class="links"><a href="/">v2 新版预览</a><a href="__PREFIX__/controls/">v1 控件文档</a><a href="https://github.com/lishuangquan1987/mygo-antdesign">GitHub</a></div>
+<div class="links"><a href="../">v2 新版预览</a><a href="controls/">v1 控件文档</a><a href="https://github.com/lishuangquan1987/mygo-antdesign">GitHub</a></div>
 <script src="wasm_exec.js"></script>
 <script>
 async function boot() {
@@ -133,7 +133,11 @@ def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--web-dir", required=True, help="v1 wasm 构建输出目录（就地整理）")
     ap.add_argument("--version", required=True, help="v1 版本号（不带 v 前缀，如 1.0.1）")
-    ap.add_argument("--prefix", default="/v1", help="站点子路径前缀（默认 /v1）")
+    ap.add_argument(
+        "--prefix",
+        default="/v1",
+        help="v1 站点子路径（默认 /v1；保留兼容：站内链接改为相对路径后只用于日志）",
+    )
     ap.add_argument(
         "--site-url",
         default="https://lishuangquan1987.github.io/mygo-antdesign/v1",
@@ -159,7 +163,6 @@ def main() -> int:
     version = args.version.lstrip("v")
     html = (
         TEMPLATE.replace("__SITE__", site)
-        .replace("__PREFIX__", prefix)
         .replace("__DESC__", DESC)
         .replace("__VERSION__", version)
         .replace("__WASM_GZ__", gz.name)

@@ -18,6 +18,7 @@ import (
 	"log"
 	"os"
 	"path/filepath"
+	"strings"
 
 	"github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
@@ -28,9 +29,57 @@ import (
 )
 
 func demos() []sample.WidgetDemo {
-	// 单一真源：复用 Gallery 的通用分组注册清单（此前手抄 12 个分组，
-	// 遗漏 theme 与 native 两个分组，示例增删时静默漂移）。
-	return alldemos.Common()
+	// 单一真源：复用桌面 Gallery 的全部分组（含 native）。本工具是桌面
+	// 工具，native 示例同样可无窗口渲染；此前只取 Common()，-group 原生补充
+	// 会静默输出 0 张。
+	return alldemos.All()
+}
+
+// selectDemos 按 -group 过滤示例分组；group 为空时返回全部。显式指定了
+// 不存在的分组必须报错：此前直接 continue 导致「0 张截图、0 张不通过」退出 0。
+func selectDemos(all []sample.WidgetDemo, group string) ([]sample.WidgetDemo, error) {
+	if group == "" {
+		if len(all) == 0 {
+			return nil, fmt.Errorf("没有可渲染的示例分组")
+		}
+		return all, nil
+	}
+	var out []sample.WidgetDemo
+	names := make([]string, 0, len(all))
+	for _, d := range all {
+		names = append(names, d.Name)
+		if d.Name == group {
+			out = append(out, d)
+		}
+	}
+	if len(out) == 0 {
+		return nil, fmt.Errorf("未找到示例分组 %q（可用分组：%s）", group, strings.Join(names, "、"))
+	}
+	return out, nil
+}
+
+// outputName 生成单张截图文件名。分组名 / 标题里的路径分隔符及 Windows
+// 非法文件名字符替换为 '-'：如「前置/后置标签」此前会拼出子目录路径，
+// os.Create 直接报「系统找不到指定的路径」并终止整批渲染。
+func outputName(group string, index int, title, theme string) string {
+	replacer := strings.NewReplacer(
+		"/", "-", "\\", "-", ":", "-", "*", "-", "?", "-",
+		"\"", "-", "<", "-", ">", "-", "|", "-", "\x00", "-",
+	)
+	safe := func(s string) string { return strings.TrimSpace(replacer.Replace(s)) }
+	return fmt.Sprintf("%s-%02d-%s-%s.png", safe(group), index+1, safe(title), theme)
+}
+
+// analyzer 对渲染帧做自动校验（生产用 analyze；测试可注入固定结果）。
+type analyzer func(image.Image) (blank, edgeClip bool, colors int)
+
+// runOptions 是 run 的全部输入（与 flag 解析解耦，便于测试）。
+type runOptions struct {
+	out    string
+	group  string
+	theme  string
+	width  int
+	height int
 }
 
 func token(dark, compact bool) *ant.AntToken {
@@ -135,28 +184,42 @@ func main() {
 	width := flag.Int("w", 800, "画布宽度")
 	height := flag.Int("h", 600, "画布高度")
 	flag.Parse()
+	os.Exit(run(runOptions{out: *out, group: *group, theme: *themeName, width: *width, height: *height}, analyze))
+}
 
+// run 执行截图与自动校验并返回进程退出码：主题 / 分组参数错误、无渲染帧、
+// 写文件失败，或自动校验存在 Blank / EdgeClip 失败项时返回 1（此前校验失败
+// 只打印日志，进程仍以 0 退出，脚本无法感知）。测试可注入 check 替代 analyze。
+func run(o runOptions, check analyzer) int {
 	dark, compact := false, false
-	switch *themeName {
+	switch o.theme {
 	case "light":
 	case "dark":
 		dark = true
 	case "compact":
 		compact = true
 	default:
-		log.Fatalf("未知主题 %q（light|dark|compact）", *themeName)
+		log.Printf("未知主题 %q（light|dark|compact）", o.theme)
+		return 1
+	}
+	if o.width <= 0 || o.height <= 0 {
+		log.Printf("画布尺寸无效：w=%d h=%d（均需为正数）", o.width, o.height)
+		return 1
+	}
+	selected, err := selectDemos(demos(), o.group)
+	if err != nil {
+		log.Print(err)
+		return 1
 	}
 	tk := token(dark, compact)
 
-	if err := os.MkdirAll(*out, 0o755); err != nil {
-		log.Fatal(err)
+	if err := os.MkdirAll(o.out, 0o755); err != nil {
+		log.Print(err)
+		return 1
 	}
 	n := 0
 	results := []ShotResult{}
-	for _, d := range demos() {
-		if *group != "" && d.Name != *group {
-			continue
-		}
+	for _, d := range selected {
 		for i, s := range d.Samples {
 			view := func() {
 				ant.Apply(tk)
@@ -175,28 +238,33 @@ func main() {
 					s.View()
 				})
 			}
-			tt := ui.NewTester(view, float32(*width), float32(*height))
+			tt := ui.NewTester(view, float32(o.width), float32(o.height))
 			tt.Frame()
 			img := tt.Image()
 			if img == nil {
-				log.Fatalf("%s/%s：无渲染帧", d.Name, s.Title)
+				log.Printf("%s/%s：无渲染帧", d.Name, s.Title)
+				return 1
 			}
-			name := fmt.Sprintf("%s-%02d-%s-%s.png", d.Name, i+1, s.Title, *themeName)
-			path := filepath.Join(*out, name)
+			name := outputName(d.Name, i, s.Title, o.theme)
+			path := filepath.Join(o.out, name)
 			f, err := os.Create(path)
 			if err != nil {
-				log.Fatal(err)
+				log.Print(err)
+				return 1
 			}
 			if err := png.Encode(f, img); err != nil {
-				log.Fatal(err)
+				_ = f.Close()
+				log.Print(err)
+				return 1
 			}
 			if err := f.Close(); err != nil {
-				log.Fatal(err)
+				log.Print(err)
+				return 1
 			}
 
 			// 截图后立即全量校验
-			res := ShotResult{Group: d.Name, Title: s.Title, Theme: *themeName, File: name}
-			res.Blank, res.EdgeClip, res.UniqueColors = analyze(img)
+			res := ShotResult{Group: d.Name, Title: s.Title, Theme: o.theme, File: name}
+			res.Blank, res.EdgeClip, res.UniqueColors = check(img)
 			switch {
 			case res.Blank:
 				res.Notes = "画面近乎纯色，疑似渲染失败"
@@ -213,11 +281,13 @@ func main() {
 
 	vj, err := json.MarshalIndent(results, "", "  ")
 	if err != nil {
-		log.Fatal(err)
+		log.Print(err)
+		return 1
 	}
-	vpath := filepath.Join(*out, "validate.json")
+	vpath := filepath.Join(o.out, "validate.json")
 	if err := os.WriteFile(vpath, vj, 0o644); err != nil {
-		log.Fatal(err)
+		log.Print(err)
+		return 1
 	}
 	failed := 0
 	for _, r := range results {
@@ -226,5 +296,9 @@ func main() {
 		}
 	}
 	log.Printf("已输出 %d 张截图到 %s；自动校验：%d 张通过，%d 张不通过（明细见 %s）",
-		n, *out, n-failed, failed, vpath)
+		n, o.out, n-failed, failed, vpath)
+	if failed > 0 {
+		return 1
+	}
+	return 0
 }

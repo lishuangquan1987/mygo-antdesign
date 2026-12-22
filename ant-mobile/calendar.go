@@ -572,6 +572,10 @@ func legacyCalendar(day, end *ui.Signal[time.Time], cfg calendarConfig) ui.Eleme
 									switch k.Key {
 									case ui.KeyEnter, ui.KeySpace:
 										if !inM {
+											// 相邻月格：切月会重建整个 Dynamic，焦点
+											// 按位置无法自动恢复；与跨月方向键共用
+											// pendingTarget，重建后延后一帧聚焦该格。
+											pendingTarget = dd
 											setMonth(dd)
 										}
 										sel.click(dd)

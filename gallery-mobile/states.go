@@ -398,7 +398,7 @@ func statesPage() []stateSection {
 					})
 				})
 			}},
-			{"Toast / Mask / ImageViewer / TreeSelect", "命令式与全屏交互（遮罩点按关闭）", func() {
+			{"Toast / Mask / ImageViewer / TreeSelect", "命令式与全屏交互（弹层可点遮罩或右上关闭）", func() {
 				maskOpen := ui.NewSignal(false)
 				viewerOpen := ui.NewSignal(false)
 				treeOpen := ui.NewSignal(false)

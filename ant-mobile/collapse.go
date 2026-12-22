@@ -132,6 +132,14 @@ func Collapse(active *ui.Signal[int], items []CollapseItem, opts ...CollapseOpti
 						})
 					})
 				})
+				// 展开 / 收起状态通过读屏描述提示（Locale.CollapseExpand / Fold），
+				// 标题本身仍是可访问名，不改变可见文本。
+				header.Description(func() string {
+					if active.Get() == idx {
+						return loc().CollapseFold
+					}
+					return loc().CollapseExpand
+				})
 				header.Disabled(item.Disabled).DimDisabled(false)
 				if !item.Disabled {
 					header.OnClick(func() {

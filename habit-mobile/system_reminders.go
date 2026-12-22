@@ -191,13 +191,26 @@ func (a *HabitApp) systemScheduleSync() {
 	go a.systemRunSync(rules)
 }
 
+// callSyncSafely 把 syncFn 的 panic 转成错误：探测 / 授权请求 / 打开设置都已
+// 有 recover，同步也不能让桥接异常打死进程；调用方照常清理 in-flight 状态。
+func callSyncSafely(fn func(context.Context, []habitreminder.Rule) (habitreminder.SyncResult, error), rules []habitreminder.Rule) (result habitreminder.SyncResult, err error) {
+	defer func() {
+		if r := recover(); r != nil {
+			log.Printf("system reminder sync panic: %v", r)
+			result = habitreminder.SyncResult{}
+			err = fmt.Errorf("系统提醒同步异常: %v", r)
+		}
+	}()
+	return fn(context.Background(), rules)
+}
+
 // systemRunSync 实际调用原生同步（也供测试同步调用）。
 func (a *HabitApp) systemRunSync(rules []habitreminder.Rule) {
 	s := a.sys
 	if s == nil || s.syncFn == nil {
 		return
 	}
-	result, err := s.syncFn(context.Background(), rules)
+	result, err := callSyncSafely(s.syncFn, rules)
 	s.mu.Lock()
 	s.syncPending = false
 	s.syncTimedOut = false

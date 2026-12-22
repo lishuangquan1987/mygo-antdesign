@@ -92,7 +92,7 @@ func TestWriteDocsScreenshots(t *testing.T) {
 	light := docsPage("Button", false)
 	for _, p := range samples.Pages() {
 		if p.Name == "Button" && len(p.Samples) > 0 {
-			light.expanded.Add("Button|" + p.Samples[0].Title)
+			light.expanded.Add(sampleKey("Button", 0))
 			break
 		}
 	}

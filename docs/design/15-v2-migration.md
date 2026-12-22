@@ -147,7 +147,7 @@
 
 基线重生成规则：`samples/testdata/golden/controls` 按新代码全量重渲染（GOLDEN_OUT），两次
 独立渲染逐字节比对一致后替换并保留 `manifest.json`；文件名由 `internal/golden.ControlFile`
-统一生成 ASCII 名；Gallery 级 4 张基线在 `samples/golden`。
+统一生成 ASCII 名；Gallery 级 4 张基线在 `samples/testdata/golden`（与逐示例基线同目录，`gallery-*.png` + `manifest.json`）。
 旧基线只在 `release/v1` 保留，两分支各自比对各自基线。
 
 #### 3.3 控件完整性复核（2026-12-17，v2.0.0-rc.1 之后）

@@ -4,6 +4,49 @@
 
 ## [Unreleased]
 
+### 全库审查修复（Round 7，2026-12-21）
+
+- **ant-mobile**：Tabs / CapsuleTabs / Segmented 方向键改为从焦点项出发并仅在选中值变化时回调；
+  TreeSelect 弹层支持遮罩点击 + 右上关闭按钮；WaterMark 对负 / 非有限间距防止平铺死循环，
+  极小的有限正步距同样钳到至少半个 tile；
+  ImageViewer 改为模态层，支持 Esc 与可聚焦关闭按钮，页码改为只读状态（示例与测试同步）；
+  Button / Tag 归一零值及未知 Color/Fill/Shape/Size 枚举；DatePickerView 构建期不再写回零值信号；
+  Rate(int)+AllowHalf 不再虚报 OnChange；ResultWaiting / ErrorBlockBusy 改用 Warning 色并新增
+  `ResultSuccess/ResultError/ResultInfo/ResultWaiting` 兼容常量；Progress / FloatingBubble /
+  FloatingPanel 清洗非有限值避免动画 panic（无效锚点原位占位，anchor / OnAnchor 下标仍对应原
+  数组，越界夹到末档）；SetLocale / CurrentLocale 深拷贝隔离调用方；
+  Calendar 相邻月格 Enter/Space 切月后保留键盘焦点；Locale 预留字段标注或接线；
+  移动端截图基线按 manifest 平台逐字节 / 容差比对并接入 CI。
+- **ant**：GridView 单维选项保留另一维 MyGo 默认值（不再塌成 1 DIP）；CollapseGhost 内容区透明；
+  Upload 列表移除按钮可由键盘聚焦并删除；Accordion 经 buildScope 支持延迟构建的 AccordionItem
+  并统一项间分隔线，同时叠层描边保留圆角外框弧线；Combobox / Autocomplete 键入完整候选后选中
+  仍触发 OnChange，外部写值也会同步落定状态（重置后再选同一候选仍回调）；NumberInput
+  AllowClear 在已被区间夹到「零」时不虚报 OnChange；TextInputBuffer 只读拦截 OnSubmit；
+  TextArea 字数统计按 UTF-16 码元匹配 MaxLength；TextAreaRows(1) 生效且默认 3 行（固定可见行数）；
+  Row/Col 按 24 栅格封顶占比，部分 span 留空、sum=24（含 wrap + gutter）保持原几何与同行。
+- **habit-mobile / reminderplugin**：LoadState 校验 LastFired（坏值按语义损坏、远未来值拒绝、孤儿键
+  清理），AddReminder 清理同 ID 旧键，maxIDSeq 扫描 LastFired，DueReminders 忽略不可信键；
+  AddCheckin 拒绝重复 ID；夏令时春跳不存在的墙上时间在 Go / Kotlin 两端一致跳过，打卡面板明确
+  报错；systemRunSync 对原生同步 panic 做 recover 并进入可重试失败态；Android 闹钟 Intent data
+  URI 与通知 tag 改用完整规则 ID，避免 String.hashCode 碰撞，并在 sync / 排程时一并取消升级前
+  无 data URI 的旧 identity 闹钟；日历明细独立重建以保留 Calendar
+  键盘焦点；README 与 docs/design/17–19 更新（含秋回重复小时仍未设备实测的已知边界）。
+- **gallery / samples / 工具链**：Gallery 预览页与 v1 归档页的站内链接 / favicon 改用相对路径
+  （同时适配 GitHub Pages 项目子路径与本地 http.server 预览，不写死生产绝对地址；canonical / OG 保持绝对），
+  dev / preview 版本号不再显示成 vdev-/vpreview-；Gallery 概览栅格使用夹取后的侧栏宽，
+  同页重复示例标题按索引独立展开，基线统一到 `samples/testdata/golden`（移除过期
+  `samples/golden` 副本并更新 docs/02/04/06/07/15）；pkgmeta 按 `-version` 过滤并校验
+  SHA256SUMS；visualcheck 清理文件名非法分隔符、未知分组 / 自动检查失败返回非零；
+  internal/check 覆盖包级声明、函数字面量与转换 / 调用参数，并拒绝在模块外或目标缺失时假绿；
+  geniconsmobile 严格解析跳过属性 / 带引号属性名并对未消费 token 报错；samples.Extract
+  使用整行标记边界避免前缀误配；tools/package 使用临时暂存并传播关闭错误；
+  `.gitignore` 仅忽略仓库根 `images/`，不再误忽略 `docs/images/`。
+- **回归与基线**：新增 ant / ant-mobile / habit-mobile / gallery / tools / internal/check 回归测试；
+  全量 `go test ./...`、`go vet ./...`、`golangci-lint run`（0 issues）、`go run ./internal/check`、
+  `apidiff`（ant-mobile 仅 4 个 Compatible additions）、`go test ./gallery -run TestGalleryBaselines`
+  均通过；刷新受 Collapse/Accordion 边框、TextArea rows 与概览栅格影响的截图基线
+  （Gallery 4 张；逐示例 `display-14`、`input-17`、`native-06` 各 4 组合，共 12 张）。
+
 ### 最近一周全量审查修复（2026-12-21）
 
 - ant-mobile：修复 DatePicker 越界年份改写、级联父列索引/取消回滚/OnChange、Input/SearchBar

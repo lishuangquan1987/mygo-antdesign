@@ -72,8 +72,9 @@ func GridViewMinWidthDIP(dip float32) GridViewOption {
 	return func(c *gridConfig) { c.minWidth = dip }
 }
 
-// GridViewHeightDIP 网格项固定高度（裸 DIP）。原生把高度直传单元格：需要内容
-// 自适应时不要传本选项（MyGo 1.0 的 CellSize 把小于 1 的高度钳到 1）。
+// GridViewHeightDIP 网格项固定高度（裸 DIP）。只传 GridViewMinWidthDIP 时行高
+// 保持 MyGo 默认的 120 DIP；只传本选项时最小列宽同样保持默认 120 DIP（未传的
+// 维度不会被 CellSize 的 1 DIP 下限钳掉）。
 func GridViewHeightDIP(dip float32) GridViewOption {
 	return func(c *gridConfig) { c.height = dip }
 }
@@ -103,7 +104,17 @@ func GridView[T any, K comparable, V ui.ListValue[T]](items V, key func(T) K,
 	t := ui.Untrack(c.Theme)
 	g := ui.GridView(items, key, func(v T, _ ui.ListRow) { item(v) })
 	if cfg.minWidth > 0 || cfg.height > 0 {
-		g.CellSize(cfg.minWidth, cfg.height)
+		// MyGo 的 CellSize 会把未给的维度钳到 1 DIP（max(x,1)），只传一个
+		// 选项时列宽 / 行高会塌成 1px；未传的维度沿用 MyGo GridView 的默认
+		// 单元格尺寸（最小列宽 120、行高 120）。
+		minW, height := cfg.minWidth, cfg.height
+		if minW <= 0 {
+			minW = 120
+		}
+		if height <= 0 {
+			height = 120
+		}
+		g.CellSize(minW, height)
 	}
 	g.Style(style.Gap(t.Space(2)))
 	return g.Element
@@ -318,9 +329,10 @@ func TextInputBuffer(value *ui.TextBuffer, opts ...ControlOption) ui.Element {
 				inp.Placeholder(cfg.ph)
 			}
 			if cfg.onSub != nil {
-				onSub, disabled := cfg.onSub, cfg.disabled
+				// 与 TextInput / TextAreaBuffer 一致：禁用或只读时拦截 Enter 提交。
+				onSub, blocked := cfg.onSub, cfg.disabled || cfg.readonly
 				inp.OnSubmit(func() {
-					if disabled {
+					if blocked {
 						return
 					}
 					onSub()
@@ -374,13 +386,14 @@ func TextInputBuffer(value *ui.TextBuffer, opts ...ControlOption) ui.Element {
 // 的生效范围同 TextInputBuffer，另支持 TextAreaRows 与 Placeholder。
 func TextAreaBuffer(value *ui.TextBuffer, opts ...ControlOption) ui.Element {
 	c := ui.Current()
-	cfg := &controlConfig{size: internal.SizeMiddle}
+	cfg := &controlConfig{size: internal.SizeMiddle, rows: 3}
 	applyOptions(cfg, opts)
 	t := ui.Untrack(c.Theme)
 
 	rows := cfg.rows
-	if rows < 2 {
-		rows = 2
+	if rows <= 0 {
+		// 默认 3 行（与 TextArea 一致）；显式 TextAreaRows(1) 支持 1 行。
+		rows = 3
 	}
 	el := ui.Row().Style(
 		style.MinHeight(t.Space(2)+internal.Rem(t, 1.7)*float32(rows)),
@@ -416,6 +429,8 @@ func TextAreaBuffer(value *ui.TextBuffer, opts ...ControlOption) ui.Element {
 		wrap := ui.Box().Style(style.Grow(1))
 		wrap.Children(func() {
 			inp = ui.TextAreaBuffer(value)
+			// 同 TextArea：按 rows 固定可见行数，否则原生至少 3 行会把 rows 1/2 吃掉。
+			inp.Lines(rows, rows)
 			if cfg.readonly {
 				inp.ReadOnly(true)
 			}
@@ -423,9 +438,9 @@ func TextAreaBuffer(value *ui.TextBuffer, opts ...ControlOption) ui.Element {
 				inp.Placeholder(cfg.ph)
 			}
 			if cfg.onSub != nil {
-				onSub, disabled := cfg.onSub, cfg.disabled
+				onSub, blocked := cfg.onSub, cfg.disabled || cfg.readonly
 				inp.OnSubmit(func() {
-					if disabled {
+					if blocked {
 						return
 					}
 					onSub()

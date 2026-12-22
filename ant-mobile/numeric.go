@@ -1,6 +1,7 @@
 package antmobile
 
 import (
+	"fmt"
 	"math"
 	"strconv"
 	"strings"
@@ -104,13 +105,16 @@ func rateOf[T rateValue](value *ui.Signal[T], opts ...RateOption) ui.Element {
 	}
 	starSVG, _ := parseSVG(rateStarSVG)
 	get := func() float64 { return float64(value.Get()) }
-	set := func(v float64) { value.Set(T(v)) }
 	apply := func(v float64) {
 		v = math.Max(0, math.Min(float64(cfg.max), v))
-		if v == get() {
+		// 先按信号元素类型 T 转换（int 信号会截断 x.5），再与当前值比较：
+		// 否则 int 信号 + RateAllowHalf 点半星/按 0.5 步进时，值没变却每次都
+		// 触发 OnChange（apply(2.5) → Set(2)，仍 ≠ get()=2）。
+		converted := T(v)
+		if converted == value.Peek() {
 			return
 		}
-		set(v)
+		value.Set(converted)
 		if cfg.onChange != nil {
 			cfg.onChange()
 		}
@@ -151,6 +155,10 @@ func rateOf[T rateValue](value *ui.Signal[T], opts ...RateOption) ui.Element {
 	)
 	if cfg.label != "" {
 		root.Label(cfg.label)
+	} else {
+		// 未显式给朗读名时用 Locale.RatingStarsFormat 的默认名（如「5 星」），
+		// 避免 slider 以无名控件暴露给读屏。
+		root.Label(fmt.Sprintf(loc().RatingStarsFormat, cfg.max))
 	}
 	// 读屏语义：slider（0..max，当前分值，步长 1 / 0.5）；方向键 / Home / End
 	// 调整，clearable 时 Backspace 清零。指针点击 / 拖动逻辑保持不变。

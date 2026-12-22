@@ -262,8 +262,8 @@ W13-18 M4 缺口控件 + 缺口示例 + 图标 + 文档嵌图 + 发布
 ## 8. 测试策略
 
 1. **单元测试**：每个控件文件对应 `_test.go`，覆盖变体渲染、点击/键入、禁用、主题与密度组合。
-2. **静态一致性检查**：`go run ./internal/check` 扫描 `widgets/`、`extra/`，禁止裸 `style.Hex` / `style.RGB` / `style.RGBA` / `style.Oklch` 与裸间距字面量（0 与 1px 豁免）。
-3. **视觉回归**：`gallery` 包用 `ui.NewTester` 渲染 **4 种组合**（亮/暗 × 标准/紧凑），与 `samples/testdata/golden/gallery-*.png` 逐字节比对；另有 **逐示例基线**（`samples/testdata/golden/controls/`，361 示例 × 4 组合）由 `TestControlScreenshots` 比对。基线均带平台清单（`manifest.json`），跨平台只渲染不比对（字体栈不同），详见 [07 §8](07-samples-gallery.md#8-截图生成与文档联动实际)。
+2. **静态一致性检查**：`go run ./internal/check` 扫描 `ant/`、`ant-mobile/`，禁止裸 `style.Hex` / `style.RGB` / `style.RGBA` / `style.Oklch` 与裸间距字面量（0 与 1px 豁免），并校验模块路径与 MyGo CLI 版本一致。
+3. **视觉回归**：`gallery` 包用 `ui.NewTester` 渲染 **4 种组合**（亮/暗 × 标准/紧凑，末张另叠加大字号），与 `samples/testdata/golden/gallery-*.png` 逐字节比对；另有 **逐示例基线**（`samples/testdata/golden/controls/`，361 示例 × 4 组合）由 `TestControlScreenshots` 比对，移动端基线（`samples/testdata/golden/mobile/`，8 例 × 亮/暗 2 组合）由 `TestMobileScreenshots` 比对。基线均带平台清单（`manifest.json`）：基线平台逐字节比对，其它平台默认只渲染不比对（字体栈不同），设 `GOLDEN_TOLERANCE=1` 时改用像素容差比对（CI visual / nightly macOS 视觉任务开启），详见 [07 §8](07-samples-gallery.md#8-截图生成与文档联动实际)。
 4. **交互测试**：`TestGalleryInteractions` / `TestGallerySampleInteraction` 验证切换与点击反馈；控件级 `_test.go` 覆盖点击/键入/禁用/加载态。
 5. **CI 门禁**：`gofmt` + `go vet` + `go test ./...` + 静态检查全部通过才允许合并。
 
@@ -364,7 +364,7 @@ WBS A–F 全部完成（见 §11），v0.3.0 已发布。以下为后续可选�
 
 - `ant.Upload` 的系统文件对话框阻塞调用（Tester 不可触发）；测试与自动化用 `UploadOpenDialog` 注入文件选择器绕开。
 - `ant.Message` / `Notify` 复用 MyGo 底部 toast viewport，无法做到 antd 的顶部居中 / 右上角独立浮层。
-- 含加载动画或网络依赖的示例（Button 状态、反馈 加载中、RemoteImage 网络图片）不纳入逐字节比对；其余示例覆盖亮/暗 × 标准/紧凑 4 组合。
+- 含加载动画或网络依赖的示例（如 Button 加载中、反馈加载中、RemoteImage 网络图片）以固定时钟（`ui.TesterOptions{Now}`）或固定不可达 URL 截图，同样纳入亮/暗 × 标准/紧凑 4 组合逐字节基线；其多帧/下载路径由 `samples` 的动画冒烟测试覆盖。
 - `ant.Collapse` 用自建头部（无展开/收起动画）；`Skeleton` 呼吸与 `Carousel` 切页动效已实现（SkeletonActive / 内置，ReduceMotion 自动停用）。
 - `ant.Drawer` / `ant.Modal` 已实现打开动效；关闭仍为即时（MyGo `DialogBase` 关闭即卸载面板）。
 - Tooltip 箭头与 Dropdown 触发按钮样式受原生能力限制（见 docs/09 §4）。

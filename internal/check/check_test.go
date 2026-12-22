@@ -204,3 +204,227 @@ func TestCheckModulePathsSkipsLocalToolDirs(t *testing.T) {
 		t.Errorf("只应报告 bad 文件，实际: %v", got)
 	}
 }
+
+func TestSpacingLiteralUnwrapsCallsAndConversions(t *testing.T) {
+	tests := []struct {
+		expr string
+		want string
+	}{
+		{"float32(8)", "8"},
+		{"int(8)", "8"},
+		{"someCall(8)", "8"},
+		{"someCall(0, 8)", "8"},
+		{"someCall(0)", "0"},
+		{"float32(8) + t.Space(2)", "8"},
+		{"someCall(8) * t.Space(2)", "8"},
+		{"someCall(t.Space(2), 8)", "8"},
+		{"(8)", "8"},
+		{"-someCall(8)", "8"},
+		{"float32(t.Space(2))", ""},  // 仅包装主题度量，不产生裸数字
+		{"someCall(t.Space(2))", ""}, // 仅包装主题度量，不产生裸数字
+		{"t.Space(2)", ""},
+		{"t.Rem(0.5)", ""},
+		{"internal.Rem(t, 1.5)", ""},
+		{"internal.ControlHeight(t, Large)", ""},
+		{"s.Percent(75)", ""}, // 百分比不是主题间距字面量
+		{"s.Offset(-1)", ""},  // 偏移基准由样式单位处理
+		{"h/2", ""},
+		{"h/2+4", ""},
+	}
+	for _, tt := range tests {
+		t.Run(tt.expr, func(t *testing.T) {
+			lit := spacingLiteral(parseTestExpr(t, tt.expr))
+			got := ""
+			if lit != nil {
+				got = lit.Value
+			}
+			if got != tt.want {
+				t.Errorf("spacingLiteral(%s) = %q, want %q", tt.expr, got, tt.want)
+			}
+		})
+	}
+}
+
+func TestIsRawSpacingUnwrapsCallsAndConversions(t *testing.T) {
+	tests := []struct {
+		call string
+		want bool
+	}{
+		{"s.Padding(float32(8))", true},
+		{"s.Padding(int(8))", true},
+		{"s.Padding(someCall(8))", true},
+		{"s.Width(someCall(8))", true},
+		{"s.Padding(someCall(0, 8))", true},
+		{"s.Padding(float32(0))", false},
+		{"s.Width(float32(1))", false},
+		{"s.Padding(s.Percent(75))", false},
+		{"s.Bottom(s.Offset(-1))", false},
+		{"s.Padding(internal.Rem(t, 1.5))", false},
+		{"s.Padding(float32(t.Space(2)))", false},
+		{"s.Padding(someCall(t.Space(2)))", false},
+		{"s.Height(internal.ControlHeight(t, size))", false},
+		{"s.Radius(float32(100))", false}, // 胶囊视觉基准按值豁免
+		{"s.Radius(float32(12))", true},
+	}
+	for _, tt := range tests {
+		t.Run(tt.call, func(t *testing.T) {
+			if got := isRawSpacing(parseTestCall(t, tt.call)); got != tt.want {
+				t.Errorf("isRawSpacing(%s) = %v, want %v", tt.call, got, tt.want)
+			}
+		})
+	}
+}
+
+func TestRawFontSizeUnwrapsCallsAndArithmetic(t *testing.T) {
+	tests := []struct {
+		call string
+		want string
+		bad  bool
+	}{
+		{"s.FontSize(10)", "10", true},
+		{"s.FontSize(12)", "", false},
+		{"s.FontSize(12-4)", "8", true},
+		{"s.FontSize(10 + 1)", "11", true},
+		{"s.FontSize(0.5 * 20)", "10", true},
+		{"s.FontSize(8 * 2)", "", false},
+		{"s.FontSize((10))", "10", true},
+		{"s.FontSize(float32(10))", "10", true},
+		{"s.FontSize(int(12 - 4))", "8", true},
+		{"s.FontSize(someCall(8))", "8", true},
+		{"s.FontSize(someCall(14))", "", false},
+		{"s.FontSize(internal.Rem(t, 0.86))", "0.86", true},
+		{"s.FontSize(t.Rem(0.86))", "0.86", true},
+		{"s.FontSize(internal.Rem(t, 0.9+0.05))", "0.95", true},
+		{"s.FontSize(internal.Rem(t, 0.5 * 2))", "", false},
+		{"s.FontSize(internal.Rem(t, 1.14))", "", false},
+		{"s.FontSize(internal.FontText(t, 0.86))", "", false},
+		{"s.FontSize(internal.ControlFont(t, size))", "", false},
+		{"s.FontSize(-2)", "", false},
+	}
+	for _, tt := range tests {
+		t.Run(tt.call, func(t *testing.T) {
+			got, bad := rawFontSize(parseTestCall(t, tt.call))
+			if bad != tt.bad || (bad && got != tt.want) {
+				t.Errorf("rawFontSize(%s) = (%q, %v), want (%q, %v)", tt.call, got, bad, tt.want, tt.bad)
+			}
+		})
+	}
+}
+
+func TestCheckFileScansTopLevelAndFunctionLiterals(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "sample.go")
+	src := `package sample
+
+var topRaw = s.Hex("#fff")
+var topPad = s.Padding(float32(8))
+var topFont = s.FontSize(12 - 4)
+var fn = func() {
+	s.PaddingTop(someCall(8))
+	s.Margin(t.Space(1), 0)
+	_ = "中文文案"
+}
+
+var okNested = someCall(s.Padding(t.Space(2)))
+var okPercent = s.Width(s.Percent(75))
+var okOffset = s.Bottom(s.Offset(-1))
+`
+	if err := os.WriteFile(path, []byte(src), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	got := checkFile(path)
+	if len(got) != 5 {
+		t.Fatalf("应报告 5 条违规（包级 var 3 + 函数字面量 2），实际 %d:\n%s", len(got), strings.Join(got, "\n"))
+	}
+	joined := strings.Join(got, "\n")
+	for _, want := range []string{
+		"sample.go:3 裸颜色", "sample.go:4 裸间距 Padding", "sample.go:5 字号 8 低于 12px",
+		"sample.go:7 裸间距 PaddingTop", "sample.go:9 非 ASCII 字符串字面量",
+	} {
+		if !strings.Contains(joined, want) {
+			t.Errorf("违规输出中缺少 %q:\n%s", want, joined)
+		}
+	}
+	for _, line := range []string{"8", "12", "13", "14"} {
+		if strings.Contains(joined, "sample.go:"+line+" ") {
+			t.Errorf("合规写法（第 %s 行）不应判违规:\n%s", line, joined)
+		}
+	}
+}
+
+func TestCheckFileScansNestedCallArgumentsAndFuncLiterals(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "sample.go")
+	src := `package sample
+
+var _ = someCall(s.Hex("#fff"), func() {
+	s.Padding(someCall(8))
+	s.FontSize(someCall(8))
+	s.FontSize(internal.FontText(t, 0.86))
+})
+`
+	if err := os.WriteFile(path, []byte(src), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	got := checkFile(path)
+	if len(got) != 3 {
+		t.Fatalf("应报告 3 条违规（嵌套裸颜色 + 函数字面量内裸间距/字号），实际 %d:\n%s", len(got), strings.Join(got, "\n"))
+	}
+	joined := strings.Join(got, "\n")
+	for _, want := range []string{"sample.go:3 裸颜色", "sample.go:4 裸间距 Padding", "sample.go:5 字号 8 低于 12px"} {
+		if !strings.Contains(joined, want) {
+			t.Errorf("违规输出中缺少 %q:\n%s", want, joined)
+		}
+	}
+	if strings.Contains(joined, "sample.go:6 ") {
+		t.Errorf("internal.FontText 合规字号不应判违规:\n%s", joined)
+	}
+}
+
+func TestCheckLayoutRejectsOutsideModuleAndMissingTargets(t *testing.T) {
+	dir := t.TempDir()
+	t.Chdir(dir)
+	if err := checkLayout(); err == nil || !strings.Contains(err.Error(), "go.mod") {
+		t.Errorf("不在模块根目录时应明确提示 go.mod，实际: %v", err)
+	}
+	// 带 UTF-8 BOM 的 go.mod 也应能识别 module 指令（PowerShell 等编辑器会写 BOM）。
+	if err := os.WriteFile("go.mod", []byte("\xef\xbb\xbfmodule example.com/checkprobe\n\ngo 1.27.5\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if err := checkLayout(); err == nil || !strings.Contains(err.Error(), "ant") {
+		t.Errorf("缺少 ant/ 目录时应明确报错，实际: %v", err)
+	}
+	if err := os.MkdirAll("ant", 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := checkLayout(); err == nil || !strings.Contains(err.Error(), "ant-mobile") {
+		t.Errorf("缺少 ant-mobile/ 目录时应明确报错，实际: %v", err)
+	}
+	if err := os.MkdirAll("ant-mobile", 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := checkLayout(); err != nil {
+		t.Errorf("模块根目录且目标目录齐全时不应报错，实际: %v", err)
+	}
+	if err := os.RemoveAll("ant-mobile"); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile("ant-mobile", []byte("not a dir"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if err := checkLayout(); err == nil || !strings.Contains(err.Error(), "不是目录") {
+		t.Errorf("目标路径不是目录时应明确报错，实际: %v", err)
+	}
+}
+
+func TestCheckMygoVersionFailsWithoutModuleInfo(t *testing.T) {
+	dir := t.TempDir()
+	t.Chdir(dir)
+	if got := checkMygoVersion(); len(got) != 1 || !strings.Contains(got[0], "go.mod") {
+		t.Errorf("缺少 go.mod 时应报告问题而不是静默通过，实际: %v", got)
+	}
+	if err := os.WriteFile("go.mod", []byte("module example.com/x\n\ngo 1.27.5\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if got := checkMygoVersion(); len(got) != 1 || !strings.Contains(got[0], "mygo") {
+		t.Errorf("go.mod 缺少 MyGo 依赖版本时应报告问题，实际: %v", got)
+	}
+}

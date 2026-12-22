@@ -238,7 +238,8 @@ func Collapse(items []CollapseItem, opts ...CollapseOption) ui.Element {
 					s.Background(s.Palette.Surface),
 				}
 				if cfg.ghost {
-					bodyAttrs = append(bodyAttrs, s.BorderWidth(0)) // ghost 无边框
+					// ghost 透明背景无边框：内容区同样透明（只去描边会留下一块 Surface）。
+					bodyAttrs = append(bodyAttrs, s.BorderWidth(0), s.Background(s.Transparent))
 				}
 				ui.Show(isOpen, func() {
 					body := ui.Column().Style(bodyAttrs...)

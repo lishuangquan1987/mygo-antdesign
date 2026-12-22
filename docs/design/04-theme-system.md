@@ -200,7 +200,7 @@ make tokens-check    # 校验仓库里的 tokens/ 是否与预设一致（CI 门
 ## 一致性校验（防回归）
 
 1. **单测**：`ant/theme_test.go` 验证 Token→Theme 各字段映射、密度数值与 `Apply`/`Sub` 行为。
-2. **静态检查**：`go run ./internal/check` 扫描 `ant/`、`ant/` 的非测试代码，禁止裸 `style.Hex` / `style.RGB` / `style.RGBA` / `style.Oklch` 与裸间距字面量（0 与 1px 描边豁免）；`ant/`、`ant/`、测试文件不扫描。
+2. **静态检查**：`go run ./internal/check` 扫描 `ant/`、`ant-mobile/` 的非测试代码，禁止裸 `style.Hex` / `style.RGB` / `style.RGBA` / `style.Oklch` 与裸间距字面量（0 与 1px 描边豁免）；Token 真源（`preset.go` / `palette.go`、`ant-mobile` 的 `theme.go` / `token.go` / `cssbase.go`）、生成图标、`variant.go`、`locale.go` 与测试文件按 `internal/check` 的豁免清单跳过。
 3. **视觉回归**：`gallery` 包用 `ui.NewTester` 无窗口渲染 4 种组合（亮/暗 × 标准/紧凑），与 `samples/testdata/golden/gallery-*.png` 逐字节比对；并排对比含加载动画，由交互测试覆盖。
 4. **切换测试**：`TestGalleryInteractions` 运行时切换主题/密度，断言无 panic、示例区不丢失。
 5. **Token 导出**：`tokens/` 与四套预设逐字段一致，`make tokens-check`（CI 步骤 + `tools/tokens` 单测）守卫，防止主题改了而导出文件过期。

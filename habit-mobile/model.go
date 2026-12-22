@@ -74,6 +74,11 @@ type AppData struct {
 // maxCustomThemes 自定义主题数量上限（避免手机上主题过多、界面失衡）。
 const maxCustomThemes = 12
 
+// maxLastFiredAheadDays 是 LastFired 相对当前日期的最大可信超前天数：
+// 时钟回拨 / 跨时区最多让已触发日期领先本地日历日约 2 天；更远的未来值
+// 视为损坏，不能再永久压制提醒。
+const maxLastFiredAheadDays = 2
+
 // BuiltinThemes 返回内置的六个主题（每次调用返回副本，调用方可自由修改）。
 func BuiltinThemes() []Theme {
 	return []Theme{
@@ -494,6 +499,11 @@ func (d *AppData) AddCheckin(ci Checkin) error {
 	if strings.TrimSpace(ci.ID) == "" {
 		return errors.New("打卡缺少 ID")
 	}
+	for _, old := range d.Checkins {
+		if old.ID == ci.ID {
+			return errors.New("打卡 ID 重复")
+		}
+	}
 	d.Checkins = append(d.Checkins, ci)
 	return nil
 }
@@ -758,6 +768,9 @@ func (d *AppData) AddReminder(r Reminder) error {
 	if r.Kind != ReminderMonthly {
 		r.Day = 0
 	}
+	// 同一个 ID 若在损坏 / 旧数据里残留过 LastFired，新提醒会继承该键而被
+	// 静默抑制；创建时明确清理（LoadState 也会清理孤儿键，这里是双保险）。
+	delete(d.LastFired, r.ID)
 	d.Reminders = append(d.Reminders, r)
 	return nil
 }
@@ -871,17 +884,23 @@ func daysInMonthIn(t time.Time) int {
 
 // DueReminders 找出当前分钟应响的提醒并记下触发日期；同一提醒同一天只触发一次。
 // LastFired 的键为「提醒 ID」，值为触发当天的 2006-01-02（按 now 的时区）。
+// 只信任不超过 maxLastFiredAheadDays 个日历日的超前值（时钟回拨 / 跨时区时
+// 仍防重复）；更远的未来日期或损坏值不再压制触发，会被本次触发覆盖。
 func (d *AppData) DueReminders(now time.Time) []Reminder {
 	var fired []Reminder
+	key := dayKey(now)
+	aheadLimit := dayKey(now.AddDate(0, 0, maxLastFiredAheadDays))
 	for i := range d.Reminders {
 		r := &d.Reminders[i]
 		if !reminderDue(*r, now) {
 			continue
 		}
-		key := dayKey(now)
 		// 已经在这个日期（或更晚的日期，时钟回拨时）触发过就跳过。
 		if last := d.LastFired[r.ID]; last != "" && last >= key {
-			continue
+			parsed, perr := time.Parse("2006-01-02", last)
+			if perr == nil && parsed.Format("2006-01-02") == last && last <= aheadLimit {
+				continue
+			}
 		}
 		if d.LastFired == nil {
 			d.LastFired = map[string]string{}
@@ -948,12 +967,20 @@ func maxIDSeq(d *AppData) int {
 			max = n
 		}
 	}
+	for id := range d.LastFired {
+		if n := idSeqOf(id); n > max {
+			max = n
+		}
+	}
 	return max
 }
 
 // NextReminderAt 返回不早于 now 的下一次触发时间（秒 / 纳秒归零的整分钟）：
 // 当前分钟尚未到秒 0 时包含当前分钟，否则跳到下一个匹配日；只看重复规则与
 // 时 / 分，不看 Enabled（暂停的提醒仍可预览下次时间）。规则无效时返回零值。
+// 夏令时春跳当天不存在的墙上时间（如 America/New_York 02:30）跳过该日，
+// 不能把 time.Date 规范化后的 01:30 当成本次提醒；秋回重复小时取较早一次
+// （夏令时偏移），应用内以墙上时间 + LastFired 去重，同一天只触发一次。
 // Android 原生侧在到点重排时用严格晚于 now 的同一规则（避免同一分钟重复触发）。
 func NextReminderAt(r Reminder, now time.Time) time.Time {
 	if !validReminderKind(r.Kind) || r.Hour < 0 || r.Hour > 23 || r.Minute < 0 || r.Minute > 59 {
@@ -967,6 +994,13 @@ func NextReminderAt(r Reminder, now time.Time) time.Time {
 			continue
 		}
 		cand := time.Date(d.Year(), d.Month(), d.Day(), r.Hour, r.Minute, 0, 0, loc)
+		// 春跳不存在的本地时间会被 time.Date 规范化成别的钟点（例如 02:30 → 01:30）；
+		// 这种时刻不能当作「下次提醒」：跳过该日，否则预览钟点错误，且应用内
+		// 按 Hour/Minute 匹配的到点判断当天永远不会命中。
+		if cand.Year() != d.Year() || cand.Month() != d.Month() || cand.Day() != d.Day() ||
+			cand.Hour() != r.Hour || cand.Minute() != r.Minute {
+			continue
+		}
 		if cand.Before(now) {
 			continue
 		}
@@ -1127,7 +1161,15 @@ func BuildSeries(d *AppData, themeID string, now time.Time, mode TrendMode) Tren
 // ---------- 持久化 ----------
 
 // LoadState 读取状态文件。found=false 表示文件不存在（不视为错误）。
+// 以当前本地时钟校验 LastFired：超前超过 maxLastFiredAheadDays 个日历日的
+// 未来值按语义损坏处理；测试可调用 loadStateAt 注入固定 now。
 func LoadState(path string) (data AppData, found bool, err error) {
+	return loadStateAt(path, time.Now())
+}
+
+// loadStateAt 与 LoadState 相同；now 非零时额外要求 LastFired 不得比 now
+// 超前超过 maxLastFiredAheadDays 个日历日（损坏的远未来值会永久压制提醒）。
+func loadStateAt(path string, now time.Time) (data AppData, found bool, err error) {
 	raw, err := os.ReadFile(path)
 	if err != nil {
 		if os.IsNotExist(err) {
@@ -1207,6 +1249,29 @@ func LoadState(path string) (data AppData, found bool, err error) {
 		reminders = append(reminders, r)
 	}
 	data.Reminders = reminders
+	// LastFired 必须指向现存提醒且值为真实日历日：孤儿键清理掉（避免 ID 复用时
+	// 污染新提醒），格式坏值按语义损坏处理（备份 → 回退演示数据）。
+	fired := make(map[string]string, len(data.LastFired))
+	reminderIDs := make(map[string]bool, len(reminders))
+	for _, r := range reminders {
+		reminderIDs[r.ID] = true
+	}
+	aheadLimit := ""
+	if !now.IsZero() {
+		aheadLimit = dayKey(now.AddDate(0, 0, maxLastFiredAheadDays))
+	}
+	for id, val := range data.LastFired {
+		if !reminderIDs[id] {
+			continue
+		}
+		parsed, perr := time.Parse("2006-01-02", val)
+		if perr != nil || parsed.Format("2006-01-02") != val || (aheadLimit != "" && val > aheadLimit) {
+			semanticProblems++
+			continue
+		}
+		fired[id] = val
+	}
+	data.LastFired = fired
 	if semanticProblems > 0 {
 		return AppData{}, true, fmt.Errorf("状态文件包含 %d 项无法安全保留或自动修复的数据", semanticProblems)
 	}

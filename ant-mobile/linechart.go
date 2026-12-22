@@ -147,9 +147,10 @@ const (
 // 空的 ui.Box()。根节点暴露 RoleImage 与朗读名，Description 随选中点动态
 // 更新。
 //
-// 控件本身不内置文案：概览、点文案或完整描述都由调用方经选项传入，
-// 便于业务侧本地化（habit-mobile 用 LineChartDescription 保留原有中文
-// 措辞）：
+// 文案默认取自 Locale（LineChartAria / LineChartPointFormat /
+// LineChartZeroCountFormat / LineChartSelectedFormat），可经选项整体或逐项
+// 覆盖，便于业务侧本地化（habit-mobile 用 LineChartDescription 保留原有
+// 中文措辞）：
 //
 //	selected := ui.NewSignal(-1)
 //	LineChart(selected, points,

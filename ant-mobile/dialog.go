@@ -232,7 +232,9 @@ func dialogBtn(label string, tok *MobileToken, font float32, bold, divider bool,
 
 // DialogAlert 命令式确认框（antd-mobile Dialog.alert）：只有确认按钮。
 // 窗口内可从按钮等事件回调直接调用：Apply/Sub 会预装窗口级宿主，未预装时
-// 首次调用也会惰性安装；弹窗由宿主渲染并在关闭后自动移除。
+// 首次调用也会惰性安装；弹窗由宿主渲染并在关闭后自动移除。主题取调用处
+// 的窗口主题；在 Sub 内由输入事件同步触发的回调里调用会捕获 Sub 的局部主题，
+// 但 c.After / goroutine 等异步回调里只有窗口主题。
 //
 //	antmobile.DialogAlert("提示", "操作成功", antmobile.DialogOnConfirm(func() {}))
 func DialogAlert(title, content string, opts ...DialogOption) ui.Element {

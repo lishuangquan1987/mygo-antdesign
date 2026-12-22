@@ -117,7 +117,7 @@ func ImageUploader(items *ui.Signal[[]ImageUploadItem], opts ...ImageUploaderOpt
 								s.Justify(s.Center),
 								s.Shrink(0),
 							)
-							add.Label(loc().ImageUploaderAdd)
+							add.Label(locOr(loc().ImageUploaderAdd, DefaultLocale().ImageUploaderAdd))
 							add.Children(func() {
 								Icon(IconAddOutline, IconColor(tok.Weak), IconSizeDIP(32))
 							})
@@ -174,7 +174,7 @@ func uploaderCellBox(item ImageUploadItem, cfg uploaderConfig, tok *MobileToken)
 			s.Align(s.Center), s.Justify(s.Center),
 			s.Shrink(0),
 		)
-		rm.Label(loc().ImageUploaderDelete)
+		rm.Label(locOr(loc().ImageUploaderDelete, DefaultLocale().ImageUploaderDelete))
 		rm.Children(func() {
 			Icon(IconCloseOutline, IconColor(tok.TextLightSolid), IconSizeDIP(8))
 		})
@@ -194,7 +194,7 @@ func uploaderCellBox(item ImageUploadItem, cfg uploaderConfig, tok *MobileToken)
 				s.PaddingTop(dip8),
 			).Children(func() {
 				SpinLoading(LoadingColor(tok.TextLightSolid), LoadingSizeDIP(32))
-				ui.Text(loc().ImageUploaderUploading).Style(
+				ui.Text(locOr(loc().ImageUploaderUploading, DefaultLocale().ImageUploaderUploading)).Style(
 					s.TextColor(tok.TextLightSolid),
 					s.FontSize(tok.FontSize4),
 					s.Padding(dip6, dip4),

@@ -264,7 +264,9 @@ func imperativeModal(title string, opts []ModalOption) ui.Element {
 }
 
 // ModalShow 命令式模态框（antd-mobile Modal.show）。窗口内可从事件回调
-// 直接调用（Apply/Sub 预装宿主或首次调用惰性安装）。
+// 直接调用（Apply/Sub 预装宿主或首次调用惰性安装）。主题取调用处的窗口
+// 主题；仅在 Sub 内由输入事件同步触发的回调里调用时捕获 Sub 的局部主题，
+// 异步回调（c.After / goroutine）里只有窗口主题。
 func ModalShow(title, content string, opts ...ModalOption) ui.Element {
 	all := append([]ModalOption{ModalContent(content)}, opts...)
 	return imperativeModal(title, all)

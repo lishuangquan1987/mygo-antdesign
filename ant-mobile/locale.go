@@ -104,8 +104,9 @@ type Locale struct {
 	CalendarToday       string
 }
 
-// DefaultLocale 返回简体中文默认文案（真源；控件代码经 locale() 取用，
-// 不得内嵌文案字面量）。
+// DefaultLocale 返回简体中文默认文案（真源；控件代码经 installedLocale()
+// 取用，不得内嵌文案字面量；自定义 Locale 漏填字段时用 locOr 回退到这里）。
+// 自定义 Locale 建议从 DefaultLocale() 出发按需修改，避免漏字段。
 func DefaultLocale() *Locale {
 	return &Locale{
 		Ok:                       "确定",
@@ -198,6 +199,15 @@ func installedLocale() *Locale {
 		return l
 	}
 	return DefaultLocale()
+}
+
+// locOr 返回当前 Locale 的一条文案，自定义 Locale 漏填（空串）时回退默认
+// 文案，保证可见文案 / 朗读名不为空。用法：locOr(loc().X, DefaultLocale().X)。
+func locOr(cur, def string) string {
+	if cur != "" {
+		return cur
+	}
+	return def
 }
 
 // SetLocale 整体替换默认文案（传入 nil 视为恢复默认）。与 ant 包一致：

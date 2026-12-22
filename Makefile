@@ -100,7 +100,12 @@ api-check:
 	@fail=0; \
 	  for pair in "api/ant.txt ./ant" "api/internal.txt ./internal" "api/ant-mobile.txt ./ant-mobile"; do \
 	    set -- $$pair; \
-	    out="$$($(GO) run $(APIDIFF) -allow-internal $$1 $$2)"; \
+	    out="$$($(GO) run $(APIDIFF) -allow-internal $$1 $$2)"; rc=$$?; \
+	    if [ $$rc -ne 0 ]; then \
+	      echo "$$out"; \
+	      echo "apidiff 运行失败（$$1 → $$2，退出码 $$rc）：工具不可用或基线格式不符，不能当作通过。"; \
+	      fail=1; continue; \
+	    fi; \
 	    if echo "$$out" | grep -q "Incompatible changes"; then \
 	      echo "$$out"; fail=1; \
 	    fi; \
@@ -112,8 +117,10 @@ api-check:
 	  fi; \
 	  echo "API 兼容性检查通过（无不兼容变更）"
 
+# 重拍全部截图基线：桌面 Gallery 级 + 逐示例 4 主题组合，以及 ant-mobile
+# 的 16 张（8 例 × 亮 / 暗）移动端基线。
 baselines:
-	$(GO) test ./gallery ./samples -count=1 -run 'TestGalleryBaselines|TestControlScreenshots'
+	$(GO) test ./gallery ./samples ./ant-mobile -count=1 -run 'TestGalleryBaselines|TestControlScreenshots|TestMobileScreenshots'
 
 clean:
 	rm -rf bin

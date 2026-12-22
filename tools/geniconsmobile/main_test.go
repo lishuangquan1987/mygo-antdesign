@@ -229,6 +229,9 @@ func TestRenderRejectsUnconsumedTokens(t *testing.T) {
 		{"缺少冒号", `React.createElement("svg", { viewBox "0 0 24 24" });`},
 		{"字符串未闭合", `React.createElement("svg", { viewBox: "0 0 24 24 });`},
 		{"子元素属性含多余 token", `React.createElement("svg", null, React.createElement("g", { stroke: "none" oops }));`},
+		{"子节点字符串拼接", `React.createElement("svg", { viewBox: "0 0 24 24" }, React.createElement("text", null, "a" + "b"));`},
+		{"属性值为纯数组", `React.createElement("svg", { viewBox: "0 0 24 24", points: [1, 2] });`},
+		{"属性值为算术表达式", `React.createElement("svg", { viewBox: "0 0 24 24", strokeWidth: 2 * 3 });`},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -292,5 +295,51 @@ func TestRenderAcceptsSkippedStringConcatAndCallProps(t *testing.T) {
 	want := `<svg fill="currentColor" viewBox="0 0 1 1"><g d="M0 0"/></svg>`
 	if got != want {
 		t.Errorf("render() =\n%s\n期望\n%s", got, want)
+	}
+}
+
+// 非字符串属性值：静态值（数字 / 布尔）原样输出，运行期值（标识符 /
+// null / undefined）跳过，不得把源码（props.fill、undefined）写进 SVG。
+func TestObjPropsStrictHandlesStaticAndDynamicValues(t *testing.T) {
+	props, err := objPropsStrict(`{
+		d: "M0",
+		strokeWidth: 2,
+		strokeOpacity: .5,
+		fillOpacity: -1.5e-1,
+		focusable: false,
+		fill: props.fill,
+		opacity: undefined,
+		strokeLinecap: null
+	}`)
+	if err != nil {
+		t.Fatalf("合法对象解析失败: %v", err)
+	}
+	got := make([][2]string, 0, len(props))
+	got = append(got, props...)
+	want := [][2]string{
+		{"d", "M0"}, {"stroke-width", "2"}, {"stroke-opacity", ".5"},
+		{"fill-opacity", "-1.5e-1"}, {"focusable", "false"},
+	}
+	if len(got) != len(want) {
+		t.Fatalf("解析结果 = %v，期望 %v", got, want)
+	}
+	for i := range want {
+		if got[i] != want[i] {
+			t.Errorf("props[%d] = %v，期望 %v", i, got[i], want[i])
+		}
+	}
+}
+
+// 纯数组字面量与算术表达式无法静态还原成 SVG 属性文本，必须报错而不是
+// 原样输出源码。
+func TestObjPropsStrictRejectsUnresolvableValues(t *testing.T) {
+	for _, src := range []string{
+		`{ d: "M0", points: [1, 2] }`,
+		`{ d: "M0", strokeWidth: 2 * 3 }`,
+		`{ d: "M0", strokeWidth: 0x10 }`,
+	} {
+		if _, err := objPropsStrict(src); err == nil {
+			t.Errorf("无法静态求值的属性值应报错: %s", src)
+		}
 	}
 }

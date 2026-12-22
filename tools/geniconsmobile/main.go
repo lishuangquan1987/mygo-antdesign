@@ -553,18 +553,95 @@ func propValue(raw string) (string, error) {
 	if err := validateJSValue(raw); err != nil {
 		return "", err
 	}
-	// 非字符串的复杂值不是合法 SVG 属性值：对象与调用表达式按旧行为跳过
-	// （不能把内部 token 或无效文本输出成属性）；数组保留旧行为原样输出。
-	switch raw[0] {
-	case '{', '(':
+	// 非字符串值分四类，一律不再把源码原样写进属性：
+	//   - 对象 / 调用 / 含调用的数组（['a', props.x].filter(Boolean).join(' ')）：
+	//     运行期动态表达式，按旧行为跳过；
+	//   - null / undefined：React 不渲染该属性，跳过；
+	//   - true / false 与十进制数字字面量：静态值，原样输出；
+	//   - 标识符 / 成员表达式（props.fill、p2）：运行期值，跳过——此前会把
+	//     `fill="props.fill"` 写进 SVG。
+	// 其余（纯数组字面量 React 会按属性语义 join、算术等无法静态求值的表达式）
+	// 报错：输出源码只会得到坏 SVG，不能静默生成。
+	if raw[0] == '{' || raw[0] == '(' || strings.ContainsAny(raw, "()") {
 		return "", nil
-	case '[':
+	}
+	switch raw {
+	case "null", "undefined":
+		return "", nil
+	case "true", "false":
 		return raw, nil
 	}
-	if strings.ContainsAny(raw, "()") {
+	if isNumericLiteral(raw) {
+		return raw, nil
+	}
+	if isIdentifierOrMember(raw) {
 		return "", nil
 	}
-	return raw, nil
+	return "", fmt.Errorf("无法静态求值的属性值 %q", snippet(raw))
+}
+
+// isNumericLiteral 判断源码是否是单个十进制数字字面量（可选正负号、小数、
+// 科学计数）：`2`、`.5`、`-1.5e-3` 为真；十六进制 / 八进制 / 下划线分隔符
+// 与 Inf / NaN 不是合法 SVG 属性文本，为假。
+func isNumericLiteral(raw string) bool {
+	s := strings.TrimLeft(raw, "+-")
+	if s == "" {
+		return false
+	}
+	i, digits := 0, 0
+	for i < len(s) && isDigit(s[i]) {
+		i++
+		digits++
+	}
+	if i < len(s) && s[i] == '.' {
+		i++
+		for i < len(s) && isDigit(s[i]) {
+			i++
+			digits++
+		}
+	}
+	if digits == 0 {
+		return false
+	}
+	if i < len(s) && (s[i] == 'e' || s[i] == 'E') {
+		i++
+		if i < len(s) && (s[i] == '+' || s[i] == '-') {
+			i++
+		}
+		exp := 0
+		for i < len(s) && isDigit(s[i]) {
+			i++
+			exp++
+		}
+		if exp == 0 {
+			return false
+		}
+	}
+	return i == len(s)
+}
+
+func isDigit(c byte) bool {
+	return c >= '0' && c <= '9'
+}
+
+// isIdentifierOrMember 判断源码是否是标识符或成员表达式（props.fill、p2）。
+func isIdentifierOrMember(raw string) bool {
+	part := false // 当前段是否已出现字符（不允许 . 开头或连续 ..）
+	for i := 0; i < len(raw); i++ {
+		c := raw[i]
+		switch {
+		case c == '.':
+			if !part {
+				return false
+			}
+			part = false
+		case c == '_' || c == '$' || c >= 'a' && c <= 'z' || c >= 'A' && c <= 'Z' || c >= '0' && c <= '9' && part:
+			part = true
+		default:
+			return false
+		}
+	}
+	return part
 }
 
 // snippet 截断用于错误信息的源码片段，避免把整段源码打出来。
@@ -772,7 +849,15 @@ func parseNodeStrict(arg string, b *strings.Builder) error {
 		return nil
 	}
 	if arg[0] == '"' || arg[0] == '\'' || arg[0] == '`' {
-		// 字符串 child
+		// 字符串 child：必须是单个完整消费的字符串字面量。`"a" + "b"` 这类
+		// 拼接表达式不能只凭首尾引号解引用（会把 `a" + "b` 写进 SVG）。
+		end, err := scanQuotedString(arg, 0)
+		if err != nil {
+			return fmt.Errorf("子节点字符串无效: %w", err)
+		}
+		if rest := strings.TrimSpace(arg[end:]); rest != "" {
+			return fmt.Errorf("子节点字符串后存在未消费内容 %q", snippet(rest))
+		}
 		s, err := strconvUnquote(arg)
 		if err != nil {
 			return fmt.Errorf("子节点字符串无效: %w", err)

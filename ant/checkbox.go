@@ -162,9 +162,17 @@ func CheckboxState(state *ui.Signal[ui.CheckState], label string, opts ...Contro
 // 信号、组禁用标记，以及一个用于在小项增删时唤醒聚合 memo 的版本信号。
 // 状态对象随 CheckboxGroup 的局部主题作用域传下去，延迟重建（ui.Show /
 // ui.Dynamic）的子项也能登记进来并参与全选 / 半选。
+//
+// 登记以 checkboxGroupEntry 实体为单位而不是信号指针：ui.Dynamic 重建分支时
+// 新分支先登记同一个信号、旧分支随后注销，按信号注销会把新旧两条一起删掉，
+// 重建后可见的子项就掉出了组（主框全选不再作用于它）。
+type checkboxGroupEntry struct {
+	p *ui.Signal[bool]
+}
+
 type checkboxGroupState struct {
 	mu       sync.Mutex
-	items    []*ui.Signal[bool]
+	items    []*checkboxGroupEntry
 	disabled bool
 	seq      int
 	version  *ui.Signal[int]
@@ -173,7 +181,13 @@ type checkboxGroupState struct {
 func (g *checkboxGroupState) snapshot() []*ui.Signal[bool] {
 	g.mu.Lock()
 	defer g.mu.Unlock()
-	return append([]*ui.Signal[bool](nil), g.items...)
+	out := make([]*ui.Signal[bool], 0, len(g.items))
+	for _, e := range g.items {
+		if e != nil && e.p != nil {
+			out = append(out, e.p)
+		}
+	}
+	return out
 }
 
 func (g *checkboxGroupState) touch() {
@@ -318,19 +332,20 @@ func checkboxGroupFor(t *ui.Theme) *checkboxGroupState {
 
 // checkboxGroupRegister 把一个子复选框的状态信号登记到所在组；子项被移除时
 // 由 OnCleanup 注销并唤醒聚合。优先随作用域走（延迟重建），同步构建时再退回
-// checkboxGroupSync。
+// checkboxGroupSync。注销按登记实体删除（见 checkboxGroupEntry）。
 func checkboxGroupRegister(t *ui.Theme, p *ui.Signal[bool]) {
 	g := checkboxGroupFor(t)
 	if g == nil {
 		return
 	}
+	e := &checkboxGroupEntry{p: p}
 	g.mu.Lock()
-	g.items = append(g.items, p)
+	g.items = append(g.items, e)
 	g.mu.Unlock()
 	g.touch()
 	ui.OnCleanup(func() {
 		g.mu.Lock()
-		g.items = slices.DeleteFunc(g.items, func(q *ui.Signal[bool]) bool { return q == p })
+		g.items = slices.DeleteFunc(g.items, func(q *checkboxGroupEntry) bool { return q == e })
 		g.mu.Unlock()
 		g.touch()
 	})

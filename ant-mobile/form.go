@@ -565,7 +565,7 @@ func formItem(item *FormItemConfig, tok *MobileToken, vertical bool, withTopBord
 			if !vertical && item.Label != "" {
 				// 水平布局：label 作 prefix，内容宽 6.8em + 右内边距 12px。
 				labelCol := ui.Box().Style(
-					s.Width(font17*6.8+12),
+					s.Width(font17*6.8+dip12),
 					s.Shrink(0),
 					s.Padding(dip12, dip12, dip12, 0),
 				)

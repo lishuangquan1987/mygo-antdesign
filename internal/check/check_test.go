@@ -42,9 +42,17 @@ func TestSpacingLiteral(t *testing.T) {
 		{"2+4", "2"},
 		{"2*4", "2"},
 		{"h/2", ""},     // 变量除以 2：圆形半径的几何派生
-		{"h/2+4", ""},   // 纯变量派生 + 字面量：现行规则放行
-		{"2*width", ""}, // 纯变量派生子表达式（规则只拦调用/字面量混合）
+		{"h/2+4", "4"},  // 变量派生旁边的裸 +4 仍是裸像素
+		{"2*width", ""}, // 乘法缩放：倍数不是像素
 		{"width*2", ""},
+		{"font17*6.8+12", "12"}, // em 换算旁的裸 12px 内边距
+		{"h+4", "4"},
+		{"h-4", "4"},
+		{"4+h", "4"},
+		{"h+1", ""}, // ±1 微调：视觉基准
+		{"h-1", ""},
+		{"h+0.5", ""}, // 半像素对齐：视觉基准
+		{"h-0.5", ""},
 		{"t.Rem(0.5)", ""},
 	}
 	for _, tt := range tests {
@@ -227,9 +235,13 @@ func TestSpacingLiteralUnwrapsCallsAndConversions(t *testing.T) {
 		{"internal.Rem(t, 1.5)", ""},
 		{"internal.ControlHeight(t, Large)", ""},
 		{"s.Percent(75)", ""}, // 百分比不是主题间距字面量
-		{"s.Offset(-1)", ""},  // 偏移基准由样式单位处理
+		{"s.Offset(-1)", "1"}, // Offset 是裸 DIP：解包取数值（基准由 isRawSpacing 按值豁免）
+		{"s.Offset(8)", "8"},
+		{"s.Offset(t.Space(1))", ""},
+		{"internal.CircleRadius(8)", "8"}, // size/2 的几何派生，参数仍是裸像素
+		{"internal.CircleRadius(h)", ""},
 		{"h/2", ""},
-		{"h/2+4", ""},
+		{"h/2+4", "4"},
 	}
 	for _, tt := range tests {
 		t.Run(tt.expr, func(t *testing.T) {
@@ -259,6 +271,14 @@ func TestIsRawSpacingUnwrapsCallsAndConversions(t *testing.T) {
 		{"s.Width(float32(1))", false},
 		{"s.Padding(s.Percent(75))", false},
 		{"s.Bottom(s.Offset(-1))", false},
+		{"s.Top(s.Offset(8))", true},
+		{"s.Top(s.Offset(t.Space(1)))", false},
+		{"s.Radius(internal.CircleRadius(8))", true},
+		{"s.Radius(internal.CircleRadius(h))", false},
+		{"s.Width(font17*6.8+12)", true},
+		{"s.Padding(h+4)", true},
+		{"s.Padding(h-1)", false},
+		{"s.Height(h+0.5)", false},
 		{"s.Padding(internal.Rem(t, 1.5))", false},
 		{"s.Padding(float32(t.Space(2)))", false},
 		{"s.Padding(someCall(t.Space(2)))", false},
@@ -327,18 +347,21 @@ var fn = func() {
 var okNested = someCall(s.Padding(t.Space(2)))
 var okPercent = s.Width(s.Percent(75))
 var okOffset = s.Bottom(s.Offset(-1))
+var badOffset = s.Top(s.Offset(8))
+var badSum = s.Width(font17*6.8+12)
 `
 	if err := os.WriteFile(path, []byte(src), 0o644); err != nil {
 		t.Fatal(err)
 	}
 	got := checkFile(path)
-	if len(got) != 5 {
-		t.Fatalf("应报告 5 条违规（包级 var 3 + 函数字面量 2），实际 %d:\n%s", len(got), strings.Join(got, "\n"))
+	if len(got) != 7 {
+		t.Fatalf("应报告 7 条违规（包级 var 5 + 函数字面量 2），实际 %d:\n%s", len(got), strings.Join(got, "\n"))
 	}
 	joined := strings.Join(got, "\n")
 	for _, want := range []string{
 		"sample.go:3 裸颜色", "sample.go:4 裸间距 Padding", "sample.go:5 字号 8 低于 12px",
 		"sample.go:7 裸间距 PaddingTop", "sample.go:9 非 ASCII 字符串字面量",
+		"sample.go:15 裸间距 Top", "sample.go:16 裸间距 Width",
 	} {
 		if !strings.Contains(joined, want) {
 			t.Errorf("违规输出中缺少 %q:\n%s", want, joined)

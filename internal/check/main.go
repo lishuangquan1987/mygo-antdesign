@@ -25,6 +25,7 @@ import (
 	"go/ast"
 	"go/parser"
 	"go/token"
+	"go/types"
 	"math"
 	"os"
 	"path/filepath"
@@ -90,18 +91,24 @@ var spacingMethods = map[string]bool{
 // 饱和为半圆）。其余非零字面量仍按裸间距拦截。
 var radiusBaseline = map[string]bool{"0": true, "0.0": true, "100": true, "1000": true}
 
-// circularRadiusArgs Radius 的圆形派生豁免：Radius(高度/2) 是「圆形 = 尺寸
-// 一半」的几何派生（Slider 手柄、FloatButton、进度弧），变量除以 2 不是裸间距。
-// 通过放行「变量（无调用）/ 2」形态实现（见 spacingLiteral 的二元分支）。
+// offsetBaseline 是裸 DIP 的视觉基准：s.Offset 的 0 / ±0.5 / ±1（墨条压住
+// 1px 描边、半像素对齐），以及加减表达式里的 ±1 / ±0.5 微调（h/2-1、x+0.5）；
+// 按绝对值比较（取负的字面量在 spacingLiteral 里只留数值）。其余偏移 /
+// 加减操作数必须走 t.Space / t.Rem。
+var offsetBaseline = map[string]bool{"0": true, "0.0": true, "0.5": true, "1": true, "1.0": true}
 
 // themeMeasureCalls 是「参数是主题单位 / 画布百分比」的度量调用白名单：
 // 它们的实参数字不是裸 DIP，解包调用时不得误报。除此之外的任意调用
 // （someCall(8)、float32(8) 等类型转换 / 辅助函数）都要继续向下检查字面量。
+// 只收录「真有单位语义」的调用：s.Offset(v) 是裸 DIP 偏移、internal.CircleRadius
+// 只是 size/2 的几何派生（Radius(CircleRadius(h)) 的 h 是变量，不受影响），
+// 参数里的数字仍是裸像素，不在白名单内——s.Top(s.Offset(8))、
+// Radius(CircleRadius(8)) 同样会被拦下。
 var themeMeasureCalls = map[string]bool{
 	"Space": true, "Rem": true,
 	"ControlHeight": true, "ControlRadius": true, "ControlFont": true,
-	"FontText": true, "InputPaddingX": true, "CircleRadius": true,
-	"Percent": true, "Offset": true,
+	"FontText": true, "InputPaddingX": true,
+	"Percent": true,
 }
 
 func callFuncName(call *ast.CallExpr) string {
@@ -134,9 +141,11 @@ func spacingLiteral(arg ast.Expr) *ast.BasicLit {
 	case *ast.BinaryExpr:
 		lx, ly := spacingLiteral(a.X), spacingLiteral(a.Y)
 		xCall, yCall := hasCall(a.X), hasCall(a.Y)
-		// 拦两类：调用与裸字面量混合（t.Space(2)+4——裸 4 绕过主题度量）、
-		// 两侧全字面量的裸算术（2+4）。纯变量派生（h/2、thumb/2）放行，
-		// 它们是构建期算出的尺寸，不是裸字面量。
+		// 拦三类：调用与裸字面量混合（t.Space(2)+4——裸 4 绕过主题度量）、
+		// 两侧全字面量的裸算术（2+4）、加减表达式里与变量 / 乘法派生并列的
+		// 裸操作数（font17*6.8+12、h/2+4：旁边的变量不改变「+12 是裸像素」）。
+		// 纯变量派生（h/2、thumb/2）、乘法缩放（2*width：倍数不是像素）放行，
+		// 它们是构建期算出的尺寸；±1 / ±0.5 的加减微调属视觉基准，放行。
 		if lx != nil && yCall {
 			return lx
 		}
@@ -145,6 +154,14 @@ func spacingLiteral(arg ast.Expr) *ast.BasicLit {
 		}
 		if lx != nil && ly != nil {
 			return lx
+		}
+		if a.Op == token.ADD || a.Op == token.SUB {
+			if lx != nil && !offsetBaseline[lx.Value] {
+				return lx
+			}
+			if ly != nil && !offsetBaseline[ly.Value] {
+				return ly
+			}
 		}
 	case *ast.CallExpr:
 		// 主题度量 / 画布单位调用：数字参数属于主题比例 / 百分比，放行。
@@ -185,11 +202,19 @@ func hasCall(e ast.Expr) bool {
 }
 
 // isRawSpacing 判断「方法后直接跟非零数字字面量」这一类明显违规。0 豁免——
-// Padding(0, …) 的 0 是「无边距」语义，与 1px 描边同属视觉基准例外。
+// Padding(0, …) 的 0 是「无边距」语义，与 1px 描边同属视觉基准例外；
+// s.Offset 的基准见 offsetBaseline。
 func isRawSpacing(call *ast.CallExpr) bool {
 	sel, _ := call.Fun.(*ast.SelectorExpr)
 	isRadius := sel != nil && sel.Sel.Name == "Radius"
 	for _, arg := range call.Args {
+		if c, ok := arg.(*ast.CallExpr); ok && callFuncName(c) == "Offset" {
+			lit := spacingLiteral(c)
+			if lit == nil || offsetBaseline[lit.Value] {
+				continue // Offset(0 / ±0.5 / ±1 / 主题度量)：偏移视觉基准
+			}
+			return true
+		}
 		if lit := spacingLiteral(arg); lit != nil {
 			if lit.Value == "0" || lit.Value == "0.0" {
 				continue // 0 = 无边距 / 无圆角，豁免
@@ -421,8 +446,12 @@ func checkFile(path string) []string {
 		if sel, ok := call.Fun.(*ast.SelectorExpr); ok && spacingMethods[sel.Sel.Name] {
 			if isRawSpacing(call) {
 				pos := fset.Position(call.Pos())
-				issues = append(issues, fmt.Sprintf("%s:%d 裸间距 %s(%v)，间距必须走 t.Space/t.Rem",
-					pos.Filename, pos.Line, sel.Sel.Name, call.Args))
+				args := make([]string, len(call.Args))
+				for i, arg := range call.Args {
+					args[i] = types.ExprString(arg)
+				}
+				issues = append(issues, fmt.Sprintf("%s:%d 裸间距 %s(%s)，间距必须走 t.Space/t.Rem",
+					pos.Filename, pos.Line, sel.Sel.Name, strings.Join(args, ", ")))
 			}
 		}
 		// 文本字号低于 12px（ant-mobile 豁免：antd-mobile 字号体系含

@@ -25,7 +25,7 @@ packaging/out/
 # 本地视觉核对输出（tools/visualcheck）
 .visualcheck/
 
-# visual-audit 审查截图（.workbuddy/skills/visual-audit）；只忽略仓库根目录的
+# visual-audit 审查截图（.agents/skills/visual-audit）；只忽略仓库根目录的
 # images/，不能匹配 docs/images/（README 截图需正常纳入版本管理）。
 /images/
 .audit/

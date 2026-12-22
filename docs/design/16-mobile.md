@@ -1721,7 +1721,7 @@ IndexBar 已具备 selected + 键盘，但 **Segmented** 只有外层 `Segmented
   Tab 循环留在层内；打开时焦点进入层内；新增右上可见关闭按钮（可聚焦，读屏名
   `Locale.Close`，图标 22px、内边距 8px）；页码改为独立的只读 `RoleStatus`（读屏朗读
   「1/3」），不再兼任唯一关闭按钮；支持 Esc 关闭（`OverlayShortcut`）。视觉变化：查看层
-  右上新增 × 关闭图标（不涉及 8 张 mobile 截图基线；gallery 真机/页面截图会变化）。
+  右上新增 × 关闭图标（不涉及 16 张 mobile 截图基线（8 例 × 亮 / 暗）；gallery 真机/页面截图会变化）。
   更新 `TestImageViewer` / `TestImageViewerSwipe`，新增 `TestImageViewerModalA11yAndEscape`。
 - **Calendar 相邻月格 Enter/Space 焦点**（H5）：`legacyCalendar` 键盘激活相邻月格时，在
   `setMonth(dd)` 前先记 `pendingTarget = dd`，复用跨月方向键的延后聚焦路径；切月重建后
@@ -1753,7 +1753,7 @@ IndexBar 已具备 selected + 键盘，但 **Segmented** 只有外层 `Segmented
   等待/处理中（`ResultWaiting` 或 `ErrorBlockBusy`）改为时钟图标 + `Warning` 色（原为
   `Success` 绿），成功/信息为主色、失败为 Danger；修复 godoc 中未定义的 `ResultSuccess`。
   新增 `TestResultStatusSemanticsAndDocs`。状态矩阵 / 官方示例中 `ErrorBlockBusy`（等待支付 /
-  处理中）视觉由绿色变琥珀色（不涉及 8 张基线；gallery 页面截图会变化）。
+  处理中）视觉由绿色变琥珀色（不涉及 16 张基线；gallery 页面截图会变化）。
 - **进度与浮层动画的非有限值清洗**（C1）：
   - `ProgressBar` / `ProgressCircle`：`sanitizePercent` 将 NaN / -Inf / ≤0 归 0、+Inf / ≥100
     归 100 后再进 `NewAnimated` / `Set`；ProgressBar 文本显示归一后的值。
@@ -1781,9 +1781,9 @@ IndexBar 已具备 selected + 键盘，但 **Segmented** 只有外层 `Segmented
 #### 12.19.3 验证与基线
 
 - `gofmt -l ant-mobile` 为空；`go test ./ant-mobile -count=1` 全绿（含 `TestMobileScreenshots`，
-  8 张 mobile 截图基线逐字节一致，无需重生成）；`go vet ./ant-mobile`、`go run ./internal/check`
+  16 张 mobile 截图基线（8 例 × 亮 / 暗）逐字节一致，无需重生成）；`go vet ./ant-mobile`、`go run ./internal/check`
   通过。
-- 预期视觉变化（非 8 张基线）：`TreeSelect` 弹层右上新增关闭按钮；`ImageViewer` 右上新增
+- 预期视觉变化（非 16 张基线）：`TreeSelect` 弹层右上新增关闭按钮；`ImageViewer` 右上新增
   关闭 ×、页码不再可点关闭；`ResultStatus(ErrorBlockBusy/ResultWaiting)` 由绿色改 Warning；
   无其它既有控件默认外观变化。`api/ant-mobile.txt` 未重生成：本轮仅新增兼容导出常量
   （`ResultSuccess` / `ResultError` / `ResultInfo` / `ResultWaiting`），按仓库惯例不强制更新

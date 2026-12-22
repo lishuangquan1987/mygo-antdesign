@@ -4,6 +4,36 @@
 
 ## [Unreleased]
 
+### 审查复核修复（2026-12-22）
+
+- **ant**：CheckboxGroup 的子项登记改为独立实体、按实体注销——`ui.Dynamic` 重建分支时旧分支的
+  注销不再把新分支（同一信号）的登记一并删掉；此前重建后动态子项掉出组，主框全选 / 取消不再
+  作用于它。新增 `TestCheckboxGroupSurvivesDynamicRebuild`（重建 1 / 3 次后全选与取消均生效）。
+- **internal/check**：间距门禁收紧——`s.Offset` 与 `internal.CircleRadius` 移出度量白名单（参数
+  数字是裸 DIP；`Offset` 仅保留 0 / ±0.5 / ±1 视觉基准），加减表达式里与变量 / 乘法派生并列的
+  裸操作数（`font17*6.8+12`、`h/2+4`）同样拦截，乘法缩放（`2*width`）与 ±1 / ±0.5 微调放行；
+  违规提示打印实参源码而非指针地址。全仓扫描只多拦 `ant-mobile/form.go` 的
+  `Width(font17*6.8+12)`，已改为 `dip12`（像素不变）。
+- **tools/geniconsmobile**：严格解析补上两条会静默产出坏 SVG 的路径——字符串子节点必须是单个
+  完整消费的字面量（`"a" + "b"` 报错）；非字符串属性值只有数字 / 布尔字面量原样输出，
+  `null` / `undefined` / 标识符（`props.fill`）跳过，纯数组字面量与算术表达式报错。用
+  antd-mobile-icons 0.3.0 重新生成与 `ant-mobile/icons_gen.go` 逐行一致。
+- **ant-mobile**：`Apply` / `Sub` 与 `DialogAlert` / `ModalShow` 的 godoc 写明命令式宿主的安装
+  副作用与主题捕获范围（仅输入事件内的同步调用；`c.After` / goroutine 等异步回调取窗口主题）；
+  ImageUploader 文案在自定义 Locale 漏填时回退默认（`locOr`）；LineChart godoc 与 Locale 注释修正；
+  测试里读 MyGo 私有 `engine.dims` 的两处 helper 标注与 beta.14 的结构耦合及升级提示。
+- **文档 / 工具链**：`api/ant-mobile.txt` 同步 4 个兼容新增（`Result*`）；`make api-check` 在
+  apidiff 运行失败时不再假绿，`make baselines` 纳入 ant-mobile 的 16 张基线；CHANGELOG 修正
+  「Gallery 4 张刷新」为目录迁移（blob 字节未变）；docs/design/15 登记 `Col(12)` 半行语义、
+  06 修正 Go 1.27.5 的原因（标准库漏洞）、16 的 mobile 基线张数改为 16；`.gitignore` 注释指向
+  实际 skill 路径。
+- **复核后维持原设计（已登记）**：habit-mobile 的 LoadState 语义损坏 → 备份并回退演示数据
+  （docs/design/17 Round 7、18 §8）与系统提醒 single-flight 超时只提示、不释放在途标记
+  （18 §2），均属有意取舍，本次未改动。
+- **habit-mobile（测试）**：`TestHabitSystemReminderProbeTimeoutRecovers` 的等待条件补上
+  `probeStuck` 信号发布——该信号由 tick 在读取 `probeTimedOut` 后发布，比定时器回调晚一轮，
+  只等字段会在发布前返回（全量测试负载下偶发失败）；修复后 20 次重复与整包 3 轮均通过。
+
 ### 全库审查修复（Round 7，2026-12-21）
 
 - **ant-mobile**：Tabs / CapsuleTabs / Segmented 方向键改为从焦点项出发并仅在选中值变化时回调；
@@ -44,8 +74,11 @@
 - **回归与基线**：新增 ant / ant-mobile / habit-mobile / gallery / tools / internal/check 回归测试；
   全量 `go test ./...`、`go vet ./...`、`golangci-lint run`（0 issues）、`go run ./internal/check`、
   `apidiff`（ant-mobile 仅 4 个 Compatible additions）、`go test ./gallery -run TestGalleryBaselines`
-  均通过；刷新受 Collapse/Accordion 边框、TextArea rows 与概览栅格影响的截图基线
-  （Gallery 4 张；逐示例 `display-14`、`input-17`、`native-06` 各 4 组合，共 12 张）。
+  均通过；`samples/golden/` 的 Gallery 4 张基线**迁移**到 `samples/testdata/golden/`（覆盖该目录
+  下的陈旧副本，blob 字节未变，`gallery/app_test.go` 与 manifest 已同步）；刷新受
+  Collapse/Accordion 边框、TextArea rows 影响的逐示例截图基线（`display-14`、`input-17`、
+  `native-06` 各 4 组合，共 12 张）。概览栅格（`home.go`）的改动不在像素基线覆盖内，
+  仅由 `TestGalleryOverviewGridCompactFitsColumns` 结构性守卫。
 
 ### 最近一周全量审查修复（2026-12-21）
 

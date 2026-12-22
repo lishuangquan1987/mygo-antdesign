@@ -126,6 +126,8 @@
   `Modal` 的 `OnCancel` 只在用户取消（按钮 / 遮罩 / Esc）时触发，程序化 `open.Set(false)` 不触发。
 - `Carousel` 箭头贴齐页面内缘（原半出边缘在新 Tester 下中心不可点）；`CollapseActiveKeys`
   需整个替换切片信号；`Tabs/Steps/Pagination/Sidebar/Split` 等受控状态改收 `*ui.Signal`。
+- `Col(span)` 每列最多占行宽的 span/24（antd Col 语义）：单独的 `Col(12)` 是半行、两个 `Col(6)`
+  各占四分之一，不再随兄弟列之和放大成整行；需要整行请传 `Col(24)`（2026-12-21 起）。
 
 ### 3.2 视觉基线与已知差异（v2 相对 v1）
 

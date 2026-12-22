@@ -516,7 +516,9 @@ func TestHabitSystemReminderProbeTimeoutRecovers(t *testing.T) {
 	waitSystemUntil(t, app, tt, "阻塞探测超时并发布错误状态", func() bool {
 		st.mu.Lock()
 		defer st.mu.Unlock()
-		return st.probePending && st.probeNotifErr == "权限检查超时"
+		// probeStuck 信号由 systemTimerTick 在读取 probeTimedOut 后发布，比
+		// 定时器回调写入 probeNotifErr 晚一轮；只等字段会在信号发布前返回。
+		return st.probePending && st.probeNotifErr == "权限检查超时" && st.probeStuck.Peek()
 	})
 	if !app.sys.probeStuck.Peek() {
 		t.Fatal("超时后应进入 probeStuck 可见状态")

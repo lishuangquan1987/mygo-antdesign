@@ -610,6 +610,7 @@ func main() {
 	}
 	all = append(all, checkModulePaths()...)
 	all = append(all, checkMygoVersion()...)
+	all = append(all, checkGoVersionPin()...)
 	if len(all) > 0 {
 		fmt.Println("样式铁律违规：")
 		for _, s := range all {
@@ -661,6 +662,79 @@ func checkMygoVersion() []string {
 					}
 				}
 			}
+		}
+	}
+	return out
+}
+
+// pinnedGoVersion 是仓库固定的 Go 最低版本下限（与 MyGo 的 go.mod 一致）。
+// 禁止因 govulncheck / 标准库漏洞告警抬高 go.mod 或 CI 最低版本（AGENTS.md §3）。
+const pinnedGoVersion = "1.27.3"
+
+var (
+	goModGoDirectiveRe = regexp.MustCompile(`(?m)^go\s+(\S+)\s*$`)
+	ciMatrixGoRe       = regexp.MustCompile(`(?m)^\s*go:\s*\[([^\]]*)\]`)
+	ciMatrixCondRe     = regexp.MustCompile(`(?m)^\s*if:\s*matrix\.go\s*==\s*'([^']+)'`)
+)
+
+func goVersionAtMost(v, limit string) bool {
+	parts := strings.Split(v, ".")
+	limitParts := strings.Split(limit, ".")
+	for i := 0; i < len(limitParts); i++ {
+		p := "0"
+		if i < len(parts) {
+			p = parts[i]
+		}
+		a, errA := strconv.Atoi(strings.TrimRight(p, "-rcbeta"))
+		b, errB := strconv.Atoi(limitParts[i])
+		if errA != nil || errB != nil {
+			return false
+		}
+		if a != b {
+			return a < b
+		}
+	}
+	return true
+}
+
+// checkGoVersionPin 校验 go.mod 的 go 指令等于 1.27.3，且 ci.yml 的最低版本
+// 矩阵与 matrix.go 条件未被抬高。
+func checkGoVersionPin() []string {
+	var out []string
+	mod, err := readGoMod()
+	if err != nil {
+		return []string{fmt.Sprintf("无法读取 go.mod 校验 Go 版本下限：%v", err)}
+	}
+	m := goModGoDirectiveRe.FindSubmatch(mod)
+	if m == nil {
+		out = append(out, "go.mod 缺少 go 版本指令（应固定为 go "+pinnedGoVersion+"）")
+	} else if string(m[1]) != pinnedGoVersion {
+		out = append(out, fmt.Sprintf("go.mod 的 go 指令是 %s，仓库规定固定为 %s（禁止抬高 Go 最低版本，见 AGENTS.md §3）", m[1], pinnedGoVersion))
+	}
+
+	ciPath := filepath.Join(".github", "workflows", "ci.yml")
+	ci, err := os.ReadFile(ciPath)
+	if err != nil {
+		return append(out, fmt.Sprintf("无法读取 %s 校验 Go 最低版本矩阵：%v", ciPath, err))
+	}
+	for _, line := range strings.Split(string(ci), "\n") {
+		if mm := ciMatrixGoRe.FindStringSubmatch(line); mm != nil {
+			versions := strings.Fields(strings.ReplaceAll(mm[1], ",", " "))
+			if len(versions) == 0 {
+				out = append(out, fmt.Sprintf("%s 的 Go 版本矩阵为空，最低版本应固定为 %s", ciPath, pinnedGoVersion))
+			}
+			for _, v := range versions {
+				v = strings.Trim(v, `"'`)
+				if v == "stable" || v == "oldstable" {
+					continue
+				}
+				if !goVersionAtMost(v, pinnedGoVersion) {
+					out = append(out, fmt.Sprintf("%s 的 Go 矩阵版本 %s 高于固定下限 %s（禁止抬高，见 AGENTS.md §3）", ciPath, v, pinnedGoVersion))
+				}
+			}
+		}
+		if mm := ciMatrixCondRe.FindStringSubmatch(line); mm != nil && mm[1] != "stable" && mm[1] != "oldstable" && mm[1] != pinnedGoVersion {
+			out = append(out, fmt.Sprintf("%s 的 matrix.go 条件版本是 %s，应与固定下限 %s 一致", ciPath, mm[1], pinnedGoVersion))
 		}
 	}
 	return out

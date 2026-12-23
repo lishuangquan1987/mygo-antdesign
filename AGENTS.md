@@ -165,7 +165,11 @@ make api-baseline
 
 > 可选：仓库根目录提供 `Makefile`（`make run` / `make build` / `make check` / `make baselines`）；Windows 可用 Git Bash/WSL 或直接执行上面的 go 命令。
 >
-> 前置：Go 1.27.5+（与 go.mod 下限一致）；MyGo 版本在 `go.mod` 中锁定（v2 主线当前 `v1.0.0-beta.14`，`release/v1` 线为 `v0.11.1`），勿随意升级，升级需跑全量视觉回归。
+> 前置：Go 1.27.3+（与 go.mod 下限一致）。
+
+> **Go 版本下限禁止升级（硬规则）**：`main`（v2）与 `release/v1` 的 `go.mod` 必须固定为 **`go 1.27.3`**（与 MyGo `v1.0.0-beta.14` 的 `go.mod` 下限一致），`.github/workflows/ci.yml` 的最低版本矩阵与 `matrix.go` 条件也必须保持 `1.27.3`。**禁止**因 `govulncheck` 告警、标准库漏洞修复或依赖补丁提示而把 `go` 指令升回 `1.27.5`（或任何高于 `1.27.3` 的版本）；如需修复漏洞，优先用不抬高最低 Go 版本的依赖升级或代码规避。`go run ./internal/check` 已加入对应门禁，改动会被 CI 直接拦下；确需变更必须先取得维护者明确同意。
+
+> MyGo 版本同样在 `go.mod` 中锁定（v2 主线当前 `v1.0.0-beta.14`，`release/v1` 线为 `v0.11.1`），勿随意升级，升级需跑全量视觉回归。
 
 ## 4. 开发工作流
 
@@ -237,6 +241,7 @@ git push origin main
 
 - 不要 Fork 或修改 MyGo 源码；本库是上层包装。
 - 不要引入 cgo 依赖；保持纯 Go 交叉编译能力。
+- 不要抬高 Go 最低版本（`go.mod` 的 `go` 指令与 CI 最低版本矩阵固定为 `1.27.3`，见 §3「Go 版本下限禁止升级」）。
 - 不要写死任何颜色或间距（见 2.1）。
 - 不要伪造纯 Web 概念的同名控件（App / ConfigProvider / Util）。
 - 不要跳过截图回归与静态检查直接提交控件代码。

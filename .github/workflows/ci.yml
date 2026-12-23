@@ -22,7 +22,7 @@ jobs:
       matrix:
         os: [ubuntu-latest]
         # 最低支持版本（go.mod 下限）与最新稳定版各跑一次
-        go: ["1.27.5", "stable"]
+        go: ["1.27.3", "stable"]
     steps:
       - name: 检出代码
         uses: actions/checkout@v7
@@ -59,7 +59,7 @@ jobs:
 
       # MyGo 1.x 保留模式静态检查：视图主体未绑定读取、绑定期写信号、样式属性误用等。
       - name: mygo vet（MyGo 1.x 模型检查）
-        if: matrix.go == '1.27.5'
+        if: matrix.go == '1.27.3'
         run: go run github.com/egoist/mygo/cmd/mygo@v1.0.0-beta.14 vet .
 
       - name: 构建全部包与 Gallery

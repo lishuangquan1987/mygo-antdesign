@@ -4,6 +4,17 @@
 
 ## [Unreleased]
 
+### Go 版本下限回退固定（2026-12-23）
+
+- **Go 最低版本回退并固定为 1.27.3**：`go.mod` 的 `go` 指令与 `.github/workflows/ci.yml`
+  最低版本矩阵（含 `matrix.go` 条件）由 `1.27.5` 回退到 `1.27.3`，与 MyGo `v1.0.0-beta.14`
+  的 `go.mod` 下限保持一致（`x/net v0.64.0` 等依赖仅要求 Go 1.26.0，不受回退影响）。
+  明确规则：**禁止**因 `govulncheck` 告警或标准库漏洞修复把 `go.mod` / CI 下限升到
+  `1.27.3` 以上（写入 `AGENTS.md` §3 与 §6，`README` / `CONTRIBUTING.md` / FAQ / 设计文档同步）。
+- **门禁加固**：`go run ./internal/check` 新增 `checkGoVersionPin`，校验 `go.mod` 的 `go`
+  指令等于 `1.27.3`、`ci.yml` 最低版本矩阵与 `matrix.go` 条件不高于 `1.27.3`；`samples/ide`
+  示例状态栏文案与对应截图基线同步更新为 `Go 1.27.3`。
+
 ### 审查复核修复（2026-12-22）
 
 - **ant**：CheckboxGroup 的子项登记改为独立实体、按实体注销——`ui.Dynamic` 重建分支时旧分支的

@@ -11,7 +11,7 @@
 
 **mygo-antdesign** 是面向 [MyGo](https://github.com/egoist/mygo) 原生 UI（`package ui`）的 Ant Design 风格控件库：纯 Go、无 cgo，控件、主题、图标与 antd 独有缺口控件都集中在同一个包里。
 
-- **v2 主线（`main`）**：Go **1.27.5+**、MyGo **v1.0.0-beta.14**（保留模式 + 信号），桌面 `ant` 对齐 **Ant Design v6.7.2**，移动端 `ant-mobile` 对齐 **Ant Design Mobile v5.43.0**。
+- **v2 主线（`main`）**：Go **1.27.3+**（固定下限，不升级）、MyGo **v1.0.0-beta.14**（保留模式 + 信号），桌面 `ant` 对齐 **Ant Design v6.7.2**，移动端 `ant-mobile` 对齐 **Ant Design Mobile v5.43.0**。
 - **v1 旧线（`release/v1`）**：Go **1.27.3+**、MyGo **v0.11.1**（即时模式），API 已冻结，仅维护旧项目。
 
 桌面 `ant` 提供 **144 个控件构造函数**、**105 个控件页** 与 **361 个片段聚合**（示例均为可编译源码），并由 **1444 张逐示例截图基线**做视觉回归。Web/WASM 构建自动排除仅桌面可用的 native 示例（86 页 / 337 片段）。
@@ -23,7 +23,7 @@
 | 定位 | 桌面控件旧版维护线 | 桌面控件当前主线 | 移动端控件（Go 包名 `antmobile`），仅属于 v2 |
 | 状态 / 分支 | 冻结维护（`release/v1`，最新 `v1.0.2`） | 活跃开发（`main`，最新 tag `v2.0.0-rc.2`） | 活跃开发（`main`，尚未包含在 `v2.0.0-rc.2` tag 中） |
 | Go 导入路径 | `github.com/lishuangquan1987/mygo-antdesign/ant` | `github.com/lishuangquan1987/mygo-antdesign/v2/ant` | `github.com/lishuangquan1987/mygo-antdesign/v2/ant-mobile` |
-| Go / MyGo 版本 | Go 1.27.3+ / MyGo `v0.11.1` | Go 1.27.5+ / MyGo `v1.0.0-beta.14` | Go 1.27.5+ / MyGo `v1.0.0-beta.14` |
+| Go / MyGo 版本 | Go 1.27.3+ / MyGo `v0.11.1` | Go 1.27.3+ / MyGo `v1.0.0-beta.14` | Go 1.27.3+ / MyGo `v1.0.0-beta.14` |
 | 设计规范 | Ant Design v6.7.2 | Ant Design v6.7.2 | Ant Design Mobile v5.43.0 |
 | 在线体验 / 网址 | [v1 在线预览](https://lishuangquan1987.github.io/mygo-antdesign/v1/) | [v2 在线预览](https://lishuangquan1987.github.io/mygo-antdesign/)（支持 `/#/Button` 深链） | 暂未部署线上 WASM 预览，请本地运行（见下文）；上游规范参考：[mobile.ant.design](https://mobile.ant.design) |
 | 控件文档 | [v1 静态文档](https://lishuangquan1987.github.io/mygo-antdesign/v1/controls/) · [pkg.go.dev](https://pkg.go.dev/github.com/lishuangquan1987/mygo-antdesign/ant) | [v2 静态文档](https://lishuangquan1987.github.io/mygo-antdesign/controls/) · [pkg.go.dev](https://pkg.go.dev/github.com/lishuangquan1987/mygo-antdesign/v2/ant) | [设计与 API 规范](docs/design/16-mobile.md) · [pkg.go.dev](https://pkg.go.dev/github.com/lishuangquan1987/mygo-antdesign/v2/ant-mobile) |

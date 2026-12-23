@@ -11,7 +11,7 @@
 
 **mygo-antdesign** is an Ant Design-style widget library for [MyGo](https://github.com/egoist/mygo)'s native UI (`package ui`). Pure Go, no cgo; all widgets, themes, icons, and extra antd-only widgets live in a single package.
 
-- **v2 line (`main`)**: Go **1.27.5+**, MyGo **v1.0.0-beta.14** (retained mode + signals), aligned with **Ant Design v6.7.2** (desktop `ant`) and **Ant Design Mobile v5.43.0** (`ant-mobile`).
+- **v2 line (`main`)**: Go **1.27.3+** (pinned floor, do not bump), MyGo **v1.0.0-beta.14** (retained mode + signals), aligned with **Ant Design v6.7.2** (desktop `ant`) and **Ant Design Mobile v5.43.0** (`ant-mobile`).
 - **v1 line (`release/v1`)**: Go **1.27.3+**, MyGo **v0.11.1** (immediate mode), frozen legacy maintenance for existing projects.
 
 On desktop, `ant` ships **144 control constructors** and **105 widget pages** covering all **105 documented control pages**, with **361 runnable examples** and CI-guarded **1444 per-sample screenshot baselines**. Web/WASM builds exclude desktop-only native examples (86 pages / 337 examples).
@@ -23,7 +23,7 @@ On desktop, `ant` ships **144 control constructors** and **105 widget pages** co
 | What it is | Desktop widgets, legacy line | Desktop widgets, active main line | Mobile widgets (package `antmobile`), v2-only |
 | Status / branch | Frozen maintenance (`release/v1`, latest `v1.0.2`) | Active development (`main`, latest tag `v2.0.0-rc.2`) | Active development (`main`, not yet in `v2.0.0-rc.2`) |
 | Go import | `github.com/lishuangquan1987/mygo-antdesign/ant` | `github.com/lishuangquan1987/mygo-antdesign/v2/ant` | `github.com/lishuangquan1987/mygo-antdesign/v2/ant-mobile` |
-| Go / MyGo | Go 1.27.3+ / MyGo `v0.11.1` | Go 1.27.5+ / MyGo `v1.0.0-beta.14` | Go 1.27.5+ / MyGo `v1.0.0-beta.14` |
+| Go / MyGo | Go 1.27.3+ / MyGo `v0.11.1` | Go 1.27.3+ / MyGo `v1.0.0-beta.14` | Go 1.27.3+ / MyGo `v1.0.0-beta.14` |
 | Design spec | Ant Design v6.7.2 | Ant Design v6.7.2 | Ant Design Mobile v5.43.0 |
 | Live demo | [v1 online demo](https://lishuangquan1987.github.io/mygo-antdesign/v1/) | [v2 online demo](https://lishuangquan1987.github.io/mygo-antdesign/) (deep links like `/#/Button`) | Not deployed to GitHub Pages yet; run locally (see below). Upstream reference: [mobile.ant.design](https://mobile.ant.design) |
 | Widget docs | [v1 static docs](https://lishuangquan1987.github.io/mygo-antdesign/v1/controls/) · [pkg.go.dev](https://pkg.go.dev/github.com/lishuangquan1987/mygo-antdesign/ant) | [v2 static docs](https://lishuangquan1987.github.io/mygo-antdesign/controls/) · [pkg.go.dev](https://pkg.go.dev/github.com/lishuangquan1987/mygo-antdesign/v2/ant) | [Design & API conventions](docs/design/16-mobile.md) · [pkg.go.dev](https://pkg.go.dev/github.com/lishuangquan1987/mygo-antdesign/v2/ant-mobile) |

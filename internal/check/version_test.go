@@ -41,3 +41,36 @@ func TestCheckMygoVersionDetectsDrift(t *testing.T) {
 		t.Fatalf("未检测到 Makefile 版本漂移: %v", got)
 	}
 }
+
+func TestCheckGoVersionPin(t *testing.T) {
+	dir := t.TempDir()
+	t.Chdir(dir)
+	if err := os.MkdirAll(filepath.Join(".github", "workflows"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	write := func(name, content string) {
+		t.Helper()
+		if err := os.WriteFile(name, []byte(content), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	ci := "strategy:\n  matrix:\n    go: [\"1.27.3\", \"stable\"]\n    if: matrix.go == '1.27.3'\n"
+
+	write("go.mod", "module example.com/x\n\ngo 1.27.3\n")
+	write(filepath.Join(".github", "workflows", "ci.yml"), ci)
+	if got := checkGoVersionPin(); len(got) != 0 {
+		t.Fatalf("go 1.27.3 固定版本不应报错，实际: %v", got)
+	}
+
+	write("go.mod", "module example.com/x\n\ngo 1.27.5\n")
+	if got := checkGoVersionPin(); len(got) != 1 || !strings.Contains(got[0], "go.mod") {
+		t.Fatalf("未拦截 go.mod 抬高版本: %v", got)
+	}
+
+	write("go.mod", "module example.com/x\n\ngo 1.27.3\n")
+	write(filepath.Join(".github", "workflows", "ci.yml"), strings.ReplaceAll(ci, "1.27.3", "1.27.5"))
+	got := checkGoVersionPin()
+	if len(got) != 2 {
+		t.Fatalf("应同时拦截 CI 矩阵与 matrix.go 条件抬高: %v", got)
+	}
+}

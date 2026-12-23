@@ -6,15 +6,15 @@ import (
 	"testing"
 )
 
-// TestQuickStartMatchesREADME 断言「快速开始」代码块与 README 逐字一致
+// TestQuickStartMatchesREADME 断言「快速开始」中 v2/ant 代码块与 README 逐字一致
 // （README.md 英文为主、README.zh-CN.md 为中文补充，两处都必须与
 // gallery/quickstart.go 同步，避免示例与文档漂移）。
 func TestQuickStartMatchesREADME(t *testing.T) {
 	cases := []struct {
 		file, section string
 	}{
-		{"../README.md", "## Quick start"},
-		{"../README.zh-CN.md", "## 快速开始"},
+		{"../README.md", "### v2/ant"},
+		{"../README.zh-CN.md", "### v2/ant"},
 	}
 	for _, c := range cases {
 		data, err := os.ReadFile(c.file)

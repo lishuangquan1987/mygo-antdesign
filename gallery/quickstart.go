@@ -1,7 +1,7 @@
 package main
 
-// 本文件与 README.md「Quick start」/ README.zh-CN.md「快速开始」的代码块
-// 逐字同步（gallery/quickstart_test.go 断言一致），改 README 时同步这里。
+// 本文件与 README.md / README.zh-CN.md「Quick start / 快速开始」下 v2/ant
+// 小节的代码块逐字同步（gallery/quickstart_test.go 断言一致），改 README 时同步这里。
 
 const quickStartCode = `package main
 

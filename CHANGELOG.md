@@ -4,6 +4,14 @@
 
 ## [Unreleased]
 
+### CI 测试跨平台字体兼容修复（2026-12-23）
+
+- **ant FormItem 同行断言修复**：`review_round2_fix_test.go` 与 `review_round3_fix_test.go`
+  中原先要求标签与输入框顶边 `y` 差在 `±0.5px` 内的断言，在 Linux（Noto Sans CJK 行高较大）
+  下把横向行内的文字居中偏移（约 2.5px）误判为「退回纵向布局」，导致 `CI / Test` 在
+  ubuntu-latest 失败。改为按相对高度判断（输入框顶边不低于标签底边 `dy < lbl.H` 即同一行），
+  纵向退回（`dy >= lbl.H`）与 `X` 列宽对齐校验仍会被严格拦截。
+
 ### Go 版本下限回退固定（2026-12-23）
 
 - **Go 最低版本回退并固定为 1.27.3**：`go.mod` 的 `go` 指令与 `.github/workflows/ci.yml`

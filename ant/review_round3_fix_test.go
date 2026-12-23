@@ -265,7 +265,9 @@ func TestSubPreservesFormContextSynchronously(t *testing.T) {
 	lbl := rectOrFail(t, tt, "子主题标签")
 	inp := rectOrFail(t, tt, "子主题输入")
 	baseInp := rectOrFail(t, tt, "普通输入")
-	if inp.Y < lbl.Y-0.5 || inp.Y > lbl.Y+0.5 {
+	// 横向同一行时标签文字在 32px 标签行内居中，文字节点顶边可能比输入框
+	// 顶边低几像素（Linux CJK 行高更大）；只有输入框掉到标签底边以下才算退回纵向。
+	if inp.Y < lbl.Y-1 || inp.Y-lbl.Y >= lbl.H {
 		t.Fatalf("ant.Sub 内 FormItem 退回纵向布局: 标签 y=%.2f 输入 y=%.2f", lbl.Y, inp.Y)
 	}
 	if inp.X < baseInp.X-0.5 || inp.X > baseInp.X+0.5 {
@@ -306,7 +308,7 @@ func TestSubPreservesFormContextWhenBuiltLater(t *testing.T) {
 			lbl := rectOrFail(t, tt, "子主题标签")
 			inp := rectOrFail(t, tt, "子主题输入")
 			baseInp := rectOrFail(t, tt, "普通输入")
-			if inp.Y < lbl.Y-0.5 || inp.Y > lbl.Y+0.5 {
+			if inp.Y < lbl.Y-1 || inp.Y-lbl.Y >= lbl.H {
 				t.Fatalf("延迟 + ant.Sub 的 FormItem 退回纵向布局: 标签 y=%.2f 输入 y=%.2f", lbl.Y, inp.Y)
 			}
 			if inp.X < baseInp.X-0.5 || inp.X > baseInp.X+0.5 {

@@ -86,7 +86,11 @@ func TestFormItemRetainsLayoutWhenBuiltLater(t *testing.T) {
 			firstInput := rectOrFail(t, tt, "输入A")
 			lateLabel := rectOrFail(t, tt, "动态项")
 			lateInput := rectOrFail(t, tt, "动态输入")
-			if dy := lateInput.Y - lateLabel.Y; dy < -0.5 || dy > 0.5 {
+			// 同行判定看是否掉到标签下一行，而非顶边 y 差为 0：横向 Row 内
+			// labelRow 高 = ControlHeight（32px）、文字居中，Linux CJK 字体行高
+			// 较大时文字节点顶边会比 32px 高的输入框顶边低 2~4px；而退回纵向
+			// 布局时输入框顶边至少比标签顶边低「标签行高 + 间距」（>= lbl.H）。
+			if dy := lateInput.Y - lateLabel.Y; dy < -1 || dy >= lateLabel.H {
 				t.Fatalf("延迟 FormItem 的标签 y=%.2f 与控件 y=%.2f 不在同一行（横向布局丢失）", lateLabel.Y, lateInput.Y)
 			}
 			if dx := lateInput.X - firstInput.X; dx < -0.5 || dx > 0.5 {

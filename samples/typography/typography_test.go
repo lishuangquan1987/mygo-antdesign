@@ -61,6 +61,11 @@ func TestDemoCompleteness(t *testing.T) {
 }
 
 func TestDemoViewsRenderAllThemes(t *testing.T) {
+	// 设计上持续动画的示例：会不断请求下一帧，不属于「意外失控」。
+	// 只登记有明确无限动效的示例；新增条目须写明原因，其余示例仍须稳定。
+	infiniteMotion := map[string]bool{
+		"Display/状态徽标": true, // BadgeStatusProcessing 的 1.2s 无限呼吸环
+	}
 	for _, dc := range demos {
 		for _, s := range dc.d.Samples {
 			for _, tk := range []*ant.AntToken{
@@ -80,7 +85,7 @@ func TestDemoViewsRenderAllThemes(t *testing.T) {
 				if tt.FrameRequested() {
 					tt.Frame()
 				}
-				if tt.FrameRequested() {
+				if tt.FrameRequested() && !infiniteMotion[dc.name+"/"+s.Title] {
 					t.Errorf("%s 示例 %q 持续请求帧", dc.name, s.Title)
 				}
 			}

@@ -132,13 +132,15 @@ func tabsBuild(selected *ui.Signal[int], items []TabItem, cfg *tabsConfig) ui.El
 	if cfg.centered {
 		navAttrs = append(navAttrs, s.Justify(s.Center))
 	}
-	// 线型非换行页签使用全局墨条（antd 6：left / width 300ms ease 过渡）；
-	// 换行 / 卡片 / 竖向保持逐页签指示（布局跨行时无法以线性 x 表达）。
-	slideInk := !cfg.card && !cfg.wrap
+	// 线型非换行、非居中页签使用全局墨条（antd 6：left / width 300ms ease 过渡）；
+	// 换行 / 居中 / 卡片 / 竖向保持逐页签指示：居中的 nav-list 由布局自动居中，
+	// 而全局墨条依赖 nav 宽度算偏移，首次布局前 nav 宽度还是 0（居中示例的
+	// 下划线曾因此停在导航最左）；逐页签下划线天然跟随自己的文字。
+	slideInk := !cfg.card && !cfg.wrap && !cfg.centered
 	if slideInk {
 		navAttrs = append(navAttrs, s.Position(s.Relative))
 	}
-	nav := ui.Row().Style(navAttrs...)
+	nav := ui.Row().Style(navAttrs...).Role(ui.RoleTabList)
 	nav.Children(func() {
 		tabs := make([]ui.Element, len(items))
 		for i, it := range items {
@@ -149,16 +151,9 @@ func tabsBuild(selected *ui.Signal[int], items []TabItem, cfg *tabsConfig) ui.El
 				tab = tabsLineTab(it, i, selected, size, font, !slideInk)
 			}
 			tabs[i] = tab
-			// 点击切换：禁用项不响应；信号变化后由 s.When / ui.Show 更新外观。
-			tab.OnClick(func() {
-				if it.Disabled || selected.Peek() == i {
-					return
-				}
-				selected.Set(i)
-				if cfg.onChange != nil {
-					cfg.onChange(i)
-				}
-			})
+			// 点击 / 方向键切换：禁用项不响应；信号变化后由 s.When / ui.Show 更新外观。
+			tab.OnClick(func() { tabsSelect(selected, items, cfg, i) })
+			tab.OnKey(tabsKeyNav(selected, items, cfg, i, tabs))
 		}
 		if slideInk {
 			anim := ui.Animation{Duration: 300 * time.Millisecond, Ease: internal.EaseCSS}
@@ -230,6 +225,89 @@ func tabsBuild(selected *ui.Signal[int], items []TabItem, cfg *tabsConfig) ui.El
 	return nav
 }
 
+// tabsSelect 是鼠标点击与键盘导航共用的切换入口：禁用项与当前项都不重复变更。
+func tabsSelect(selected *ui.Signal[int], items []TabItem, cfg *tabsConfig, i int) {
+	if i < 0 || i >= len(items) || items[i].Disabled || selected.Peek() == i {
+		return
+	}
+	selected.Set(i)
+	if cfg.onChange != nil {
+		cfg.onChange(i)
+	}
+}
+
+// tabsKeyNav 返回页签的方向键处理：antd Tabs 用 Left/Right（竖向用
+// Up/Down）+ Home/End 在可用页签间移动焦点并切换，禁用项跳过，循环绕回。
+// tabs 是本次构建的页签元素（回调在按键时才运行，此时切片已填满）。
+func tabsKeyNav(selected *ui.Signal[int], items []TabItem, cfg *tabsConfig, i int, tabs []ui.Element) func(ui.KeyEvent) bool {
+	return func(k ui.KeyEvent) bool {
+		if k.Mods != 0 || len(items) == 0 {
+			return false
+		}
+		n := len(items)
+		dir := 0
+		target := i
+		horizontal := !cfg.vertical || cfg.card
+		switch k.Key {
+		case ui.KeyRight:
+			if !horizontal {
+				return false
+			}
+			dir = 1
+		case ui.KeyLeft:
+			if !horizontal {
+				return false
+			}
+			dir = -1
+		case ui.KeyDown:
+			if horizontal {
+				return false
+			}
+			dir = 1
+		case ui.KeyUp:
+			if horizontal {
+				return false
+			}
+			dir = -1
+		case ui.KeyHome, ui.KeyEnd:
+		default:
+			return false
+		}
+		switch k.Key {
+		case ui.KeyHome:
+			for j := 0; j < n; j++ {
+				if !items[j].Disabled {
+					target = j
+					break
+				}
+			}
+		case ui.KeyEnd:
+			for j := n - 1; j >= 0; j-- {
+				if !items[j].Disabled {
+					target = j
+					break
+				}
+			}
+		default:
+			for step := 1; step <= n; step++ {
+				j := ((i+dir*step)%n + n) % n
+				if !items[j].Disabled {
+					target = j
+					break
+				}
+			}
+		}
+		if target < 0 || target >= n || items[target].Disabled {
+			return false
+		}
+		if target < len(tabs) {
+			tabs[target].Focus()
+		}
+		tabsSelect(selected, items, cfg, target)
+		return true
+	}
+}
+
 // tabsLineTab 线型页签：内边距 12px 0（小 8 / 大 16），选中项主色 + 2px 下划线，
 // 悬停 colorPrimaryHover、按下 colorPrimaryActive、禁用 colorTextDisabled。
 // 文字色设在页签元素上（文本色由后代继承），图标与文字共用同一套状态与选中色。
@@ -266,7 +344,8 @@ func tabsLineTab(it TabItem, index int, selected *ui.Signal[int], size internal.
 			)),
 		)
 	}
-	tab := ui.ButtonBase().Style(attrs...).Disabled(it.Disabled).DimDisabled(false)
+	tab := ui.ButtonBase().Style(attrs...).Disabled(it.Disabled).DimDisabled(false).
+		Role(ui.RoleTab).AccessSelected(active)
 	tab.Children(func() {
 		col := ui.Column()
 		col.Children(func() {
@@ -328,7 +407,8 @@ func tabsCardTab(it TabItem, index int, selected *ui.Signal[int], size internal.
 			)),
 		)
 	}
-	tab := ui.ButtonBase().Style(attrs...).Disabled(it.Disabled).DimDisabled(false)
+	tab := ui.ButtonBase().Style(attrs...).Disabled(it.Disabled).DimDisabled(false).
+		Role(ui.RoleTab).AccessSelected(active)
 	tab.Children(func() {
 		tabsLabel(it, font)
 		// antd 选中卡片页签 border-bottom-color: colorBgContainer：所有页签同高，
@@ -359,8 +439,9 @@ func tabsVertical(selected *ui.Signal[int], items []TabItem, cfg *tabsConfig, fo
 		s.BorderWidth(0, 1, 0, 0),
 		s.BorderColor(internal.SplitColor(t)),
 		s.MinWidth(t.Space(10)),
-	)
+	).Role(ui.RoleTabList)
 	col.Children(func() {
+		tabs := make([]ui.Element, len(items))
 		for i, it := range items {
 			active := func() bool { return selected.Get() == i }
 			attrs := []s.Attr{
@@ -386,7 +467,9 @@ func tabsVertical(selected *ui.Signal[int], items []TabItem, cfg *tabsConfig, fo
 					)),
 				)
 			}
-			tab := ui.ButtonBase().Style(attrs...).Disabled(it.Disabled).DimDisabled(false)
+			tab := ui.ButtonBase().Style(attrs...).Disabled(it.Disabled).DimDisabled(false).
+				Role(ui.RoleTab).AccessSelected(active)
+			tabs[i] = tab
 			tab.Children(func() {
 				tabsLabel(it, font)
 				// 右侧 2px 指示条（antd 竖向 ink-bar），仅选中项显示。
@@ -401,15 +484,8 @@ func tabsVertical(selected *ui.Signal[int], items []TabItem, cfg *tabsConfig, fo
 					)
 				})
 			})
-			tab.OnClick(func() {
-				if it.Disabled || selected.Peek() == i {
-					return
-				}
-				selected.Set(i)
-				if cfg.onChange != nil {
-					cfg.onChange(i)
-				}
-			})
+			tab.OnClick(func() { tabsSelect(selected, items, cfg, i) })
+			tab.OnKey(tabsKeyNav(selected, items, cfg, i, tabs))
 		}
 	})
 	return col

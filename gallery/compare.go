@@ -6,11 +6,12 @@ import (
 	"github.com/lishuangquan1987/mygo-antdesign/v2/ant"
 )
 
-// comparePane 并排对比中的一栏：小标题 + 局部主题容器。
-func (g *Gallery) comparePane(label string, dark bool, density ant.Density, view func()) {
+// comparePane 并排对比中的一栏：小标题 + 局部主题容器。tk 由调用方决定：
+// 亮暗对比用当前主题（tokenOf），密度对比用独立的 standard/compact
+// （densityCompareToken），避免全局「尺寸」把两栏压成同一套密度。
+func (g *Gallery) comparePane(label string, tk *ant.AntToken, view func()) {
 	c := ui.Current()
 	t := ui.Untrack(c.Theme)
-	tk := g.tokenOf(dark, density)
 	pane := ui.Column().Style(s.Width(s.Fill), s.Grow(1), s.Gap(t.Space(1)))
 	pane.Children(func() {
 		ui.Text(label).Style(s.TextColor(s.Palette.TextMuted), s.FontSize(fontAt(t, 0.8)), s.FontWeight(500))

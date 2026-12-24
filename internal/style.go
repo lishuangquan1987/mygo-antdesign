@@ -20,17 +20,51 @@ func Ink(t *ui.Theme) s.Color {
 	return s.RGB(0, 0, 0)
 }
 
+// highContrast 识别库的 HighContrast 预设：亮色底 + 不透明纯黑正文。
+// AntToken.Text 只有 HighContrast 会设为不透明纯黑（Light 是 0.88 黑、Dark 是
+// 0.85 白），且 HighContrast 不改亮色底；ui.Theme 目前没有独立的高对比标记，
+// 派生文字 helper 用这个可观察特征提高对比。若以后 Theme 增加显式标记，应改为
+// 读标记，而不是依赖颜色值。
+func highContrast(t *ui.Theme) bool {
+	return !IsDark(t) && t.Text == s.RGB(0, 0, 0)
+}
+
+// HighContrast reports whether t is the library's HighContrast preset. 桥接层
+// 用它把焦点环从 antd 默认的低对比 colorPrimaryBorder 提亮到主色，保证高
+// 对比预设下键盘焦点仍然清晰可见。
+func HighContrast(t *ui.Theme) bool { return highContrast(t) }
+
 // TextTertiary antd colorTextTertiary：第三级文字（描述文字 colorTextDescription），
-// 亮 rgba(0,0,0,0.45)、暗 rgba(255,255,255,0.45)。
-func TextTertiary(t *ui.Theme) s.Color { return Ink(t).Alpha(0.45) }
+// 亮 rgba(0,0,0,0.45)、暗 rgba(255,255,255,0.45)。HighContrast 预设下改用该预设
+// 的次要文字色（#4d4d4d，白底 8.45:1），否则 Typography 的 secondary 仍停在
+// 0.45 的 3.36:1，预设声称的「加深次要文字」对它不生效。
+func TextTertiary(t *ui.Theme) s.Color {
+	if highContrast(t) {
+		return t.TextMuted
+	}
+	return Ink(t).Alpha(0.45)
+}
 
-// TextQuaternary antd colorTextQuaternary：第四级文字。
-func TextQuaternary(t *ui.Theme) s.Color { return Ink(t).Alpha(0.25) }
+// TextQuaternary antd colorTextQuaternary：第四级文字。HighContrast 预设下提高到
+// 黑 0.6（#666，白底 5.74:1），占位文字随之达到正文 4.5:1 要求。
+func TextQuaternary(t *ui.Theme) s.Color {
+	if highContrast(t) {
+		return Ink(t).Alpha(0.6)
+	}
+	return Ink(t).Alpha(0.25)
+}
 
-// TextDisabled antd colorTextDisabled（= colorTextQuaternary）。
-func TextDisabled(t *ui.Theme) s.Color { return TextQuaternary(t) }
+// TextDisabled antd colorTextDisabled（= colorTextQuaternary）。HighContrast 预设下
+// 用黑 0.55（#737373，白底 4.74:1），仍弱于正文/占位但可辨认。
+func TextDisabled(t *ui.Theme) s.Color {
+	if highContrast(t) {
+		return Ink(t).Alpha(0.55)
+	}
+	return TextQuaternary(t)
+}
 
 // PlaceholderColor antd colorTextPlaceholder（= colorTextQuaternary）：占位文字。
+// HighContrast 下随 TextQuaternary 提升到 0.6（5.74:1）。
 func PlaceholderColor(t *ui.Theme) s.Color { return TextQuaternary(t) }
 
 // FillQuaternary antd colorFillQuaternary：亮 0.02、暗 0.04。

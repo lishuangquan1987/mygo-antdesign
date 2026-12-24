@@ -96,8 +96,8 @@ func Space(opts ...SpaceOption) ui.Element {
 }
 
 // compactCell 紧密组合（SpaceCompact）的一个子项：grow 为 true 时占满剩余宽度
-// （输入类），否则按内容宽（按钮 / 标签块）。相邻项以 -1px 重叠描边，看起来
-// 是一体的组合。
+// （输入 Addon 内部组合用），否则按内容宽（SpaceCompact 默认）。相邻项以 -1px
+// 重叠描边，看起来是一体的组合。
 type compactCell struct {
 	fn   func()
 	grow bool
@@ -176,20 +176,42 @@ func compactGroup(cells []compactCell) ui.Element {
 }
 
 // SpaceCompact 紧凑组合（antd Space.Compact）：多个控件无间隙拼接，相邻处
-// 共用 1px 描边并只保留外侧圆角。首个子项视为输入类、占满剩余宽度，其余按
-// 内容宽（antd Input + Button 的常见组合）：
+// 共用 1px 描边并只保留外侧圆角。默认按 antd 的 inline-flex 语义：子项按自身
+// 内容宽度排列、不拉伸，按钮组紧邻贴合：
 //
-//	ant.SpaceCompact(func() { ant.TextInput(q) }, func() { ant.Button("搜索", ant.Primary()) })
+//	ant.SpaceCompact(func() { ant.Button("操作") }, func() { ant.Button("", ant.ButtonIcon(ant.Down)) })
+//
+// 需要组合撑满父容器、输入类子项占据剩余宽度（antd 的 block）时用
+// SpaceCompactBlock：
+//
+//	ant.SpaceCompactBlock(func() { ant.TextInput(q) }, func() { ant.Button("搜索", ant.Primary()) })
+//
+// 行为提示（v2.0.0 前）：此前 SpaceCompact 会强制首项 Grow，按钮组因此出现
+// 空隙；现在默认不改任何子项宽度（与 antd inline-flex 一致），输入 + 按钮
+// 组合请改用 SpaceCompactBlock。
 //
 // 子项需自带描边与圆角（TextInput / Button / Select 等均满足）。
 func SpaceCompact(items ...func()) ui.Element {
-	// 公共入口：首个子项视为输入类占满剩余宽度，其余按内容宽（antd Input + Button
-	// 的紧凑组合）；需要别的伸缩分配时用 withAddons 等内部组合。
+	cells := make([]compactCell, len(items))
+	for i, it := range items {
+		cells[i] = compactCell{fn: it}
+	}
+	return compactGroup(cells)
+}
+
+// SpaceCompactBlock 撑满父容器（antd Space.Compact 的 block）并让首个子项
+// 占满剩余宽度：行宽撑满父容器（Width Fill），首项占据剩余宽度，其余按内容
+// 宽相邻——antd Input + Button 的常见组合。首项应为 TextInput / Select 等
+// 输入类；纯按钮组请用 SpaceCompact（本函数会给首项 Grow，按钮作为首项时它的
+// 包装会被撑宽而按钮不拉伸，是误用；antd 的 block 本身也不拉伸按钮）：
+//
+//	ant.SpaceCompactBlock(func() { ant.TextInput(q) }, func() { ant.Button("搜索", ant.Primary()) })
+func SpaceCompactBlock(items ...func()) ui.Element {
 	cells := make([]compactCell, len(items))
 	for i, it := range items {
 		cells[i] = compactCell{fn: it, grow: i == 0 && len(items) > 1}
 	}
-	return compactGroup(cells)
+	return compactGroup(cells).Style(s.Width(s.Fill))
 }
 
 // RowOption 定制 Row。

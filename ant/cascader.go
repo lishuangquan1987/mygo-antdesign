@@ -78,9 +78,19 @@ func Cascader(path *ui.Signal[[]string], nodes []CascaderNode, opts ...ControlOp
 	if cfg.disabled {
 		trigger.Disabled(true).DimDisabled(false)
 	} else {
+		// openFromValue 按已选 path 恢复下钻下标（antd 重开时展开到已选路径所在的各列）；
+		// path 为空或与当前 options 不匹配时回到第一列。
+		openFromValue := func() {
+			idx.Set(cascadeIndexPath(nodes, path.Peek()))
+			open.Set(true)
+		}
 		trigger.OnClick(func() {
 			// 与 SelectMulti / Popconfirm / ColorPicker 同款 toggle：再点触发器收起浮层。
-			open.Set(!open.Peek())
+			if open.Peek() {
+				open.Set(false)
+				return
+			}
+			openFromValue()
 		})
 		trigger.OnKey(func(k ui.KeyEvent) bool {
 			if k.Mods != 0 {
@@ -88,11 +98,15 @@ func Cascader(path *ui.Signal[[]string], nodes []CascaderNode, opts ...ControlOp
 			}
 			switch k.Key {
 			case ui.KeyEnter, ui.KeySpace:
-				open.Set(!open.Peek())
+				if open.Peek() {
+					open.Set(false)
+				} else {
+					openFromValue()
+				}
 				return true
 			case ui.KeyDown:
 				if !open.Peek() {
-					open.Set(true)
+					openFromValue()
 				}
 				return true
 			}
@@ -128,6 +142,9 @@ func renderCascaderColumns(t *ui.Theme, nodes []CascaderNode, idx *ui.Signal[[]i
 			for i, n := range cur {
 				lvl, at, node := level, i, n
 				hasChild := len(node.Children) > 0
+				// antd Cascader 的「当前路径」active 项：optionSelectedBg + 600 字重，
+				// hover 也保持选中底色（cascader/style/columns.js :active:not(disabled)）。
+				active := lvl < len(pathIdx) && pathIdx[lvl] == at
 				// ButtonBase 让每个选项可聚焦：Tab 移动、Enter/Space 选择
 				// （纯 Row 只有鼠标命中区，键盘无法操作）。
 				attrs := []s.Attr{
@@ -137,13 +154,24 @@ func renderCascaderColumns(t *ui.Theme, nodes []CascaderNode, idx *ui.Signal[[]i
 				}
 				if !cfg.disabled {
 					// 悬停高亮：antd menu-item-hover。
-					attrs = append(attrs, s.Hover(s.Background(t.SurfaceHover)))
+					hoverBg := t.SurfaceHover
+					if active {
+						hoverBg = SelectionBg(t)
+					}
+					attrs = append(attrs, s.Hover(s.Background(hoverBg)))
+				}
+				if active {
+					attrs = append(attrs, s.Background(SelectionBg(t)))
 				}
 				item := ui.ButtonBase().Style(attrs...).Label(node.Label)
+				textAttrs := []s.Attr{
+					s.TextColor(t.Text), s.FontSize(internal.ControlFont(t, cfg.controlSize())), s.Grow(1),
+				}
+				if active {
+					textAttrs = append(textAttrs, s.FontWeight(s.Semibold))
+				}
 				item.Children(func() {
-					ui.Text(node.Label).Style(
-						s.TextColor(t.Text), s.FontSize(internal.ControlFont(t, cfg.controlSize())), s.Grow(1),
-					)
+					ui.Text(node.Label).Style(textAttrs...)
 					if hasChild {
 						Icon(Right, IconSizeDIP(t.Space(2.5)), IconColor(t.TextMuted))
 					}
@@ -161,7 +189,8 @@ func renderCascaderColumns(t *ui.Theme, nodes []CascaderNode, idx *ui.Signal[[]i
 						// 叶子：写入选中路径并收起浮层。
 						nextPath := cascadeValues(nodes, next)
 						changed := !slices.Equal(nextPath, path.Peek())
-						idx.Set(nil)
+						// 保留 next 作为选中路径的 active 下标；重开时 openFromValue 会
+						// 再按 path 重算，下钻列保持有 active 项而不退回第一列空白态。
 						open.Set(false)
 						if changed {
 							path.Set(nextPath)
@@ -198,6 +227,31 @@ func cascadeValues(nodes []CascaderNode, idx []int) []string {
 		cur = cur[i].Children
 	}
 	return values
+}
+
+// cascadeIndexPath 把路径值逐级翻译成各层下标：每级先按 Value 匹配、再按
+// Label 匹配（与 cascadeLabelPath 一致）；任一层匹配不到或 path 为空时返回 nil。
+func cascadeIndexPath(nodes []CascaderNode, path []string) []int {
+	if len(path) == 0 {
+		return nil
+	}
+	idx := make([]int, 0, len(path))
+	cur := nodes
+	for _, v := range path {
+		found := -1
+		for i, n := range cur {
+			if n.cascaderValue() == v || n.Label == v {
+				found = i
+				break
+			}
+		}
+		if found < 0 {
+			return nil
+		}
+		idx = append(idx, found)
+		cur = cur[found].Children
+	}
+	return idx
 }
 
 // cascadeLabelPath 把路径值逐级翻译回显示文字：每级先按 Value 匹配，

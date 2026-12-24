@@ -126,7 +126,7 @@ func clearIcon() {
 // clearControl antd allowClear 的清除按钮（输入类 / 数值类控件共用）：外观
 // 为 clearIcon 的圆形按钮，点击后执行 onClear（各控件决定清空动作：文本类
 // 清空字符串，数值类归零并重置编辑缓冲）。
-func clearControl(t *ui.Theme, onClear func()) {
+func clearControl(t *ui.Theme, onClear func()) ui.Element {
 	x := ui.ButtonBase().Style(
 		s.Width(t.Space(4)),
 		s.Height(t.Space(4)),
@@ -140,6 +140,7 @@ func clearControl(t *ui.Theme, onClear func()) {
 	x.OnClick(func() {
 		onClear()
 	})
+	return x
 }
 
 // inputStatusBase 返回 status 的本色（antd outlined 变体的静态描边与聚焦描边：
@@ -462,62 +463,75 @@ func TextArea(value *ui.Signal[string], opts ...ControlOption) ui.Element {
 		el = joinRadius(el, t.Radius)
 		var inp ui.Element
 		el.Children(func() {
-			// 外层 TextArea 容器负责边框与内边距。
-			ta := ui.TextArea(value)
-			// 原生 TextArea 无 Lines 时至少 3 行，TextAreaRows(1)/(2) 会被它的
-			// 3 行下限吃掉；按 rows 固定可见行数（超出后滚动），与 HTML rows 一致。
-			ta = ta.Lines(rows, rows)
-			if cfg.label != "" {
-				ta.Label(cfg.label)
-			}
-			if cfg.ph != "" {
-				ta.Placeholder(cfg.ph)
-			}
-			if cfg.maxLen > 0 {
-				ta.MaxLength(cfg.maxLen)
-			}
-			ta.ReadOnly(cfg.readonly)
-			if cfg.onSub != nil {
-				onSub, blocked := cfg.onSub, cfg.disabled || cfg.readonly
-				ta.OnSubmit(func() {
-					if blocked {
-						return
-					}
-					onSub()
+			// 外层 TextArea 容器负责边框与内边距。内层再包一层 Grow Box：否则
+			// 宽度占满的 TextArea 会挤走后面的清除按钮，clear 落到框外下一行
+			// （IN-P1-01）；这也与 TextInput 的做法一致。
+			wrap := ui.Box().Style(s.Grow(1))
+			wrap.Children(func() {
+				ta := ui.TextArea(value)
+				// 原生 TextArea 无 Lines 时至少 3 行，TextAreaRows(1)/(2) 会被它的
+				// 3 行下限吃掉；按 rows 固定可见行数（超出后滚动），与 HTML rows 一致。
+				ta = ta.Lines(rows, rows)
+				if cfg.label != "" {
+					ta.Label(cfg.label)
+				}
+				if cfg.ph != "" {
+					ta.Placeholder(cfg.ph)
+				}
+				if cfg.maxLen > 0 {
+					ta.MaxLength(cfg.maxLen)
+				}
+				ta.ReadOnly(cfg.readonly)
+				if cfg.onSub != nil {
+					onSub, blocked := cfg.onSub, cfg.disabled || cfg.readonly
+					ta.OnSubmit(func() {
+						if blocked {
+							return
+						}
+						onSub()
+					})
+				}
+				tattrs := []s.Attr{
+					s.Width(s.Fill),
+					// 与 TextInput 的内层一致：窄容器里允许收缩到可用宽度。
+					s.MinWidth(0),
+					s.MinHeight(0),
+					s.BorderWidth(0),
+					s.BorderColor(s.Transparent),
+					s.Padding(0),
+					s.Radius(0),
+					s.Background(s.Palette.Surface),
+					s.FontSize(internal.ControlFont(t, cfg.size)),
+				}
+				if cfg.disabled {
+					tattrs = append(tattrs, s.Background(internal.FillDisabled(t)), s.TextColor(internal.TextDisabled(t)))
+				}
+				if cfg.ph != "" {
+					tattrs = append(tattrs, s.PlaceholderColor(inputPlaceholderColor(t, cfg)))
+				}
+				inp = ta.Style(tattrs...)
+			})
+			// 清除按钮（antd allowClear）：TextArea 与 Input 同样支持。有值即
+			// 显示，不依赖悬停（同 TextInput，见其注释）。antd 的 TextArea 把
+			// 清除图标放在框内右上角（textarea.js：top = paddingXS、inline-end =
+			// paddingInline），不是跟在文字后面。这里把 grow 输入区作为第一个
+			// Row 子项、clear 作为定宽第二子项（Row 顶部对齐），clear 就固定在
+			// 框内右上角；marginTop 让它的上沿离框顶约 8px（antd paddingXS）。
+			// 必须放在 el.Children 内：早先它在 Children 回调之后创建，会挂到
+			// TextArea 的父节点上（卡片/列），从而出现在整个输入框下方左侧。
+			if cfg.allowClear && !cfg.disabled && !cfg.readonly {
+				ui.Show(func() bool { return value.Get() != "" }, func() {
+					btn := clearControl(t, func() {
+						value.Set("")
+						if cfg.onChg != nil {
+							cfg.onChg()
+						}
+					})
+					btn.Style(s.MarginTop(t.Space(1)))
 				})
 			}
-			tattrs := []s.Attr{
-				s.Grow(1),
-				s.Width(s.Fill),
-				s.MinHeight(0),
-				s.BorderWidth(0),
-				s.BorderColor(s.Transparent),
-				s.Padding(0),
-				s.Radius(0),
-				s.Background(s.Palette.Surface),
-				s.FontSize(internal.ControlFont(t, cfg.size)),
-			}
-			if cfg.disabled {
-				tattrs = append(tattrs, s.Background(internal.FillDisabled(t)), s.TextColor(internal.TextDisabled(t)))
-			}
-			if cfg.ph != "" {
-				tattrs = append(tattrs, s.PlaceholderColor(inputPlaceholderColor(t, cfg)))
-			}
-			inp = ta.Style(tattrs...)
 		})
 		fireInputEvents(inp, cfg)
-		// 清除按钮（antd allowClear）：TextArea 与 Input 同样支持。有值即
-		// 显示，不依赖悬停（同 TextInput，见其注释）。
-		if cfg.allowClear && !cfg.disabled && !cfg.readonly {
-			ui.Show(func() bool { return value.Get() != "" }, func() {
-				clearControl(t, func() {
-					value.Set("")
-					if cfg.onChg != nil {
-						cfg.onChg()
-					}
-				})
-			})
-		}
 		el = el.Disabled(cfg.disabled).DimDisabled(false)
 		if cfg.readonly {
 			el = el.ReadOnly(true)

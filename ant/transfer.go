@@ -2,6 +2,7 @@ package ant
 
 import (
 	"slices"
+	"strconv"
 	"strings"
 
 	s "github.com/egoist/mygo/style"
@@ -103,6 +104,29 @@ func Transfer(right *ui.Signal[[]string], items []TransferItem, opts ...ControlO
 	// 每次绑定/重建都全量扫描 items 并分配 map（大列表 O(n²)）。
 	leftItems := ui.NewMemoFunc(func() []TransferItem { return sideItems(false) }, slices.Equal)
 	rightItems := ui.NewMemoFunc(func() []TransferItem { return sideItems(true) }, slices.Equal)
+	// filterSide 返回某一侧经过搜索过滤后的可见条目（保持 items 顺序）。
+	// antd 的列表头计数、全选三态与行列表都基于过滤后的可见项。
+	filterSide := func(toRight bool, query *ui.Signal[string]) []TransferItem {
+		var shown []TransferItem
+		if toRight {
+			shown = rightItems.Get()
+		} else {
+			shown = leftItems.Get()
+		}
+		if cfg.transferSearchable {
+			q := strings.ToLower(strings.TrimSpace(query.Get()))
+			if q != "" {
+				filtered := make([]TransferItem, 0, len(shown))
+				for _, it := range shown {
+					if strings.Contains(strings.ToLower(it.Label), q) {
+						filtered = append(filtered, it)
+					}
+				}
+				shown = filtered
+			}
+		}
+		return shown
+	}
 
 	// move 把已勾选的条目移到另一侧：按 items 顺序重建已选列表并写回信号。
 	move := func(toRight bool) {
@@ -140,10 +164,6 @@ func Transfer(right *ui.Signal[[]string], items []TransferItem, opts ...ControlO
 	}
 
 	panel := func(title string, toRight bool, query *ui.Signal[string]) ui.Element {
-		itemsMemo := leftItems
-		if toRight {
-			itemsMemo = rightItems
-		}
 		// 禁用时整列铺 colorBgContainerDisabled（antd .ant-transfer-disabled）。
 		bg := s.Palette.Surface
 		if cfg.disabled {
@@ -151,36 +171,71 @@ func Transfer(right *ui.Signal[[]string], items []TransferItem, opts ...ControlO
 		}
 		col := ui.Column().Style(
 			s.Width(t.Space(45)),
-			s.MinHeight(t.Space(50)), // antd listHeight 200
+			s.Height(t.Space(50)), // antd listHeight 200：固定高 + 内部滚动（不随条数增长）
 			s.Radius(t.Radius),
 			s.Background(bg),
 			s.BorderWidth(1),
 			s.BorderColor(s.Palette.Border),
 		)
+		// visible 是当前搜索过滤后的可见项；status 0=未选 1=部分 2=全选（antd 三态）。
+		visible := func() []TransferItem { return filterSide(toRight, query) }
+		status := func() int {
+			shown := visible()
+			if len(shown) == 0 {
+				return 0
+			}
+			n := 0
+			for _, it := range shown {
+				if picked.Has(it.Key) {
+					n++
+				}
+			}
+			switch {
+			case n == 0:
+				return 0
+			case n == len(shown):
+				return 2
+			}
+			return 1
+		}
 		col.Children(func() {
-			// antd Transfer 头部：40px 高、浅灰底、14px 标题 + 12px 计数。
+			// antd 6.7.2 Transfer 头部顺序：[三态全选复选框][已选/总数][右对齐标题]；
+			// 40px 高、水平内边距 12（transfer/style header paddingSM）、子项间距 4。
 			head := ui.Row().Style(
 				s.Width(s.Fill),
 				s.Height(t.Space(10)),
-				s.Padding(0, t.Space(4)),
+				s.Padding(0, t.Space(3)),
 				s.Background(s.Transparent),
-				s.Justify(s.SpaceBetween),
+				s.Gap(t.Space(1)),
 				s.Align(s.Center),
 				s.BorderWidth(0, 0, 1, 0),
 				s.BorderColor(internal.SplitColor(t)), // antd 头部底线 colorSplit
 			)
 			head.Children(func() {
-				ui.Text(title).Style(s.FontSize(t.FontSize), s.TextColor(s.Palette.Text))
-				// 计数随 right 信号更新（绑定里读取信号）。
+				transferSelectAllBox(t, cfg, picked, visible, status, title)
+				// 计数随 right / 搜索词更新：勾选后显示「已选/可见总数 项」，否则「总数 项」。
 				ui.Text(func() string {
-					return sprintf(loc().ItemCountFormat, len(itemsMemo.Get()))
-				}).Style(s.TextColor(s.Palette.Text), s.FontSize(t.FontSize))
+					shown := visible()
+					selected := 0
+					for _, it := range shown {
+						if picked.Has(it.Key) {
+							selected++
+						}
+					}
+					total := sprintf(loc().ItemCountFormat, len(shown))
+					if selected > 0 {
+						return strconv.Itoa(selected) + "/" + total
+					}
+					return total
+				}).Style(s.TextColor(s.Palette.Text), s.FontSize(t.FontSize), s.NoShrink(true))
+				ui.Box().Style(s.Grow(1))
+				ui.Text(title).Style(s.FontSize(t.FontSize), s.TextColor(s.Palette.Text), s.SingleLine(true))
 			})
 			if cfg.transferSearchable {
 				// 面板宽 Space(45)=180；输入框用显式宽度（180-2 边框-16 左右留白），
 				// 不能用 FillWidth——它按整页宽度解析，会顶出面板右边界。
 				ui.Box().Children(func() {
-					ui.TextInput(query).Placeholder(loc().Search).Search().Style(
+					inAttrs := []s.Attr{
 						s.Width(t.Space(38)),
 						s.Height(t.Space(7)),
 						s.Margin(t.Space(2)),
@@ -189,64 +244,68 @@ func Transfer(right *ui.Signal[[]string], items []TransferItem, opts ...ControlO
 						s.BorderWidth(1),
 						s.BorderColor(s.Palette.Border),
 						s.FontSize(t.FontSize),
-					).Disabled(cfg.disabled).DimDisabled(false).Label(loc().Search)
+					}
+					if cfg.disabled {
+						// 禁用态输入框必须与面板同铺 colorBgContainerDisabled 且文字禁用色；
+						// 否则亮色下仍是白底，看起来可编辑（antd .ant-transfer-disabled + Input[disabled]）。
+						inAttrs = append(inAttrs, s.Background(internal.FillDisabled(t)), s.TextColor(internal.TextDisabled(t)))
+					}
+					ui.TextInput(query).Placeholder(loc().Search).Search().Style(inAttrs...).
+						Disabled(cfg.disabled).DimDisabled(false).Label(loc().Search)
 				})
 			}
-			// 行列表：依赖 right 与搜索词，用 ui.Dynamic 重建；行的勾选态/悬停态
+			// 列表体固定在面板剩余高度内滚动（antd 200 高：header 40 + 搜索 48）。
+			// 行列表依赖 right 与搜索词，用 ui.Dynamic 重建；行的勾选态/悬停态
 			// 走信号绑定与样式的状态，点击不重建行，保留焦点。
-			ui.Dynamic(func() {
-				shown := itemsMemo.Get()
-				if cfg.transferSearchable {
-					q := strings.ToLower(strings.TrimSpace(query.Get()))
-					if q != "" {
-						filtered := make([]TransferItem, 0, len(shown))
-						for _, it := range shown {
-							if strings.Contains(strings.ToLower(it.Label), q) {
-								filtered = append(filtered, it)
+			scroll := ui.ScrollView().Style(s.Width(s.Fill), s.Grow(1))
+			scroll.Children(func() {
+				ui.Dynamic(func() {
+					shown := visible()
+					for _, it := range shown {
+						key, label := it.Key, it.Label
+						// ButtonBase 默认主轴居中：显式 Justify(Start) 让复选框与文字
+						// 左对齐、与搜索框同缘。
+						row := ui.ButtonBase().Style(
+							s.Width(s.Fill),
+							s.Height(t.Space(8)),
+							s.Padding(0, t.Space(4)),
+							s.Justify(s.Start),
+							s.Align(s.Center),
+							s.Gap(t.Space(2)),
+							s.Hover(s.Background(s.Palette.SurfaceHover)),
+						).Group().Label(label)
+						if !cfg.disabled {
+							// 勾选行：浅主色底（保持悬停时为勾选底色）。
+							row.Style(s.When(
+								func() bool { return picked.Has(key) },
+								s.Of(s.Background(SelectionBg(t)), s.Hover(s.Background(SelectionBg(t)))),
+							))
+						}
+						row.Disabled(cfg.disabled).DimDisabled(false)
+						row.Children(func() {
+							// antd Transfer 行首是方形复选框，选中为主色实心 + 勾。
+							transferCheckbox(t, cfg, picked, key)
+							ui.Text(label).Style(s.TextColor(transferLabelColor(t, cfg)), s.FontSize(t.FontSize))
+						})
+						row.OnClick(func() {
+							if cfg.disabled {
+								return
 							}
-						}
-						shown = filtered
+							picked.Toggle(key)
+						})
 					}
-				}
-				for _, it := range shown {
-					key, label := it.Key, it.Label
-					// ButtonBase 默认主轴居中：显式 Justify(Start) 让复选框与文字
-					// 左对齐、与搜索框同缘。
-					row := ui.ButtonBase().Style(
-						s.Width(s.Fill),
-						s.Height(t.Space(8)),
-						s.Padding(0, t.Space(4)),
-						s.Justify(s.Start),
-						s.Align(s.Center),
-						s.Gap(t.Space(2)),
-						s.Hover(s.Background(s.Palette.SurfaceHover)),
-					).Group().Label(label)
-					if !cfg.disabled {
-						// 勾选行：浅主色底（保持悬停时为勾选底色）。
-						row.Style(s.When(
-							func() bool { return picked.Has(key) },
-							s.Of(s.Background(SelectionBg(t)), s.Hover(s.Background(SelectionBg(t)))),
-						))
-					}
-					row.Disabled(cfg.disabled).DimDisabled(false)
-					row.Children(func() {
-						// antd Transfer 行首是方形复选框，选中为主色实心 + 勾。
-						transferCheckbox(t, cfg, picked, key)
-						ui.Text(label).Style(s.TextColor(transferLabelColor(t, cfg)), s.FontSize(t.FontSize))
-					})
-					row.OnClick(func() {
-						if cfg.disabled {
-							return
+					if len(shown) == 0 {
+						// 空态在列表体（面板高 - 头部 - 搜索）内垂直居中（antd margin:auto 0）。
+						emptyH := t.Space(50) - t.Space(10) - t.Space(0.5)
+						if cfg.transferSearchable {
+							emptyH -= t.Space(12)
 						}
-						picked.Toggle(key)
-					})
-				}
-				if len(shown) == 0 {
-					empty := ui.Row().Style(s.Width(s.Fill), s.MinHeight(t.Space(30)), s.Grow(1), s.Align(s.Center), s.Justify(s.Center)) // 填满列表体剩余高度并垂直居中（antd margin: auto 0）
-					empty.Children(func() {
-						ui.Text(loc().Empty).Style(s.TextColor(internal.TextDisabled(t)), s.FontSize(t.FontSize)) // antd not-found：colorTextDisabled
-					})
-				}
+						empty := ui.Row().Style(s.Width(s.Fill), s.MinHeight(emptyH), s.Align(s.Center), s.Justify(s.Center))
+						empty.Children(func() {
+							ui.Text(loc().Empty).Style(s.TextColor(internal.TextDisabled(t)), s.FontSize(t.FontSize)) // antd not-found：colorTextDisabled
+						})
+					}
+				})
 			})
 		})
 		return col
@@ -313,6 +372,77 @@ func Transfer(right *ui.Signal[[]string], items []TransferItem, opts ...ControlO
 		panel(rightTitle, true, queryRight)
 	})
 	return host
+}
+
+// transferSelectAllBox 是列表头的三态全选复选框（antd Section.js
+// showSelectAll 默认开启的 Checkbox）：未选空框 / 部分选中的主色小方块 /
+// 全选主色实底白勾；点击在「全选当前可见项」与「取消当前可见项」间切换，
+// 搜索时只作用于过滤后的可见项（antd getEnabledItemKeys(filteredItems)）。
+// status 0=未选 1=部分 2=全选；空列表（或整控件禁用）时复选框禁用。
+func transferSelectAllBox(t *ui.Theme, cfg *controlConfig, picked *ui.Set[string], visible func() []TransferItem, status func() int, title string) ui.Element {
+	disabledNow := func() bool { return cfg.disabled || len(visible()) == 0 }
+	box := ui.ButtonBase().Style(
+		s.Width(t.Space(4)),
+		s.Height(t.Space(4)),
+		s.Radius(internal.ControlRadius(t, Small)),
+		s.Align(s.Center),
+		s.Justify(s.Center),
+		s.NoShrink(true),
+		s.BorderWidth(1),
+		s.Background(t.Surface),
+		s.BorderColor(t.Border),
+		// 未选 / 半选：悬停描边转主色；全选：主色实底 + 主色 hover 阶。
+		s.When(func() bool { return status() != 2 && !disabledNow() }, s.Hover(s.BorderColor(t.Accent))),
+		s.When(func() bool { return status() == 2 },
+			s.Background(t.Accent),
+			s.BorderColor(t.Accent),
+			s.Hover(s.Background(HoverColor(t, t.Accent)), s.BorderColor(HoverColor(t, t.Accent))),
+		),
+		// 禁用（整控件禁用或当前没有可见项）最后覆盖，保持灰底 + 常规描边。
+		s.When(disabledNow,
+			s.Background(internal.FillDisabled(t)),
+			s.BorderColor(t.Border),
+			s.Hover(s.Background(internal.FillDisabled(t)), s.BorderColor(t.Border)),
+		),
+	).Disabled(disabledNow).DimDisabled(false).Group().Label(loc().SelectAll + " " + title)
+	box.Checked(func() bool { return status() == 2 })
+	box.AccessMixed(func() bool { return status() == 1 })
+	box.Role(ui.RoleCheckBox)
+	box.Children(func() {
+		ui.Dynamic(func() {
+			switch status() {
+			case 2:
+				fg := s.Color(white)
+				if disabledNow() {
+					fg = internal.TextDisabled(t)
+				}
+				Icon(Check, IconSizeDIP(t.Space(2.5)), IconColor(fg))
+			case 1:
+				// antd 半选：白底灰描边 + 8px 主色实心方块（禁用为灰方块）。
+				fill := s.Palette.Accent
+				if disabledNow() {
+					fill = internal.TextDisabled(t)
+				}
+				ui.Box().Style(s.Width(t.Space(2)), s.Height(t.Space(2)), s.Radius(t.Space(0.5)), s.Background(fill))
+			}
+		})
+	})
+	box.OnClick(func() {
+		if disabledNow() {
+			return
+		}
+		shown := visible()
+		if status() == 2 {
+			for _, it := range shown {
+				picked.Delete(it.Key)
+			}
+			return
+		}
+		for _, it := range shown {
+			picked.Add(it.Key)
+		}
+	})
+	return box
 }
 
 // transferLabelColor 穿梭框行文字色：默认正文色，禁用时取禁用文字色。

@@ -27,6 +27,9 @@ func Checkbox(checked *ui.Signal[bool], label string, opts ...ControlOption) ui.
 	cfg := &controlConfig{}
 	applyOptions(cfg, opts)
 	t := ui.Untrack(c.Theme)
+	if label != "" {
+		markSelfNamedControl()
+	}
 	if g := checkboxGroupFor(t); g != nil && g.disabled {
 		// antd Checkbox.Group disabled：整组生效，子项无需再传 Disabled。
 		cfg.disabled = true
@@ -37,6 +40,7 @@ func Checkbox(checked *ui.Signal[bool], label string, opts ...ControlOption) ui.
 	checkboxGroupRegister(t, checked)
 	row := ui.CheckboxBase(checked).Style(s.Gap(t.Space(2)), s.Align(s.Center))
 	row.Group() // 供方块用 GroupHover 跟随整行悬停
+	focusFaceRing(row, t.Space(4), internal.ControlRadius(t, Small))
 	if cfg.label != "" {
 		row.Label(cfg.label)
 	}
@@ -139,8 +143,12 @@ func CheckboxState(state *ui.Signal[ui.CheckState], label string, opts ...Contro
 	cfg := &controlConfig{}
 	applyOptions(cfg, opts)
 	t := ui.Untrack(c.Theme)
+	if label != "" {
+		markSelfNamedControl()
+	}
 	row := ui.CheckboxStateBase(state).Style(s.Gap(t.Space(2)), s.Align(s.Center))
 	row.Group()
+	focusFaceRing(row, t.Space(4), internal.ControlRadius(t, Small))
 	if cfg.label != "" {
 		row.Label(cfg.label)
 	}
@@ -217,6 +225,9 @@ func CheckboxGroup(label string, fn func(), opts ...ControlOption) ui.Element {
 	cfg := &controlConfig{}
 	applyOptions(cfg, opts)
 	t := ui.Untrack(c.Theme)
+	if label != "" {
+		markSelfNamedControl()
+	}
 	state := &checkboxGroupState{version: ui.NewSignal(0).OwnedWrite(), disabled: cfg.disabled}
 	scope := childScopeTheme(t, func(sc *buildScope) { sc.group = state })
 	// 同步构建后备栈：裸 ui.Themed 换主题会切断标记主题的作用域（无法登记），
@@ -261,6 +272,7 @@ func CheckboxGroup(label string, fn func(), opts ...ControlOption) ui.Element {
 		})
 		all.Style(s.Gap(t.Space(2)), s.Align(s.Center), s.Justify(s.Start))
 		all.Group()
+		focusFaceRing(all, t.Space(4), internal.ControlRadius(t, Small))
 		if cfg.label != "" {
 			all.Label(cfg.label)
 		}
@@ -358,7 +370,11 @@ func checkboxGroupRegister(t *ui.Theme, p *ui.Signal[bool]) {
 //	    ant.Radio(size, "large", "大")
 //	})
 func RadioGroup(fn func()) ui.Element {
-	return ui.RadioGroup(fn)
+	c := ui.Current()
+	t := ui.Untrack(c.Theme)
+	// antd Radio.Group 默认是横向 inline 流（radio-wrapper 为 inline-flex、
+	// marginInlineEnd 8）；MyGo 的 ui.RadioGroup 默认纵列，这里显式排成一行。
+	return ui.RadioGroup(fn).Style(s.Direction(s.Horizontal), s.Gap(t.Space(2)), s.Align(s.Center))
 }
 
 // Radio 单选项（antd Radio）。自绘 16px 圆环与内点：MyGo 原语的「禁用自动
@@ -375,9 +391,13 @@ func Radio[T comparable](selected *ui.Signal[T], value T, label string, opts ...
 	cfg := &controlConfig{}
 	applyOptions(cfg, opts)
 	t := ui.Untrack(c.Theme)
+	if label != "" {
+		markSelfNamedControl()
+	}
 
 	row := ui.RadioBase(selected, value).Style(s.Gap(t.Space(2)), s.Align(s.Center))
 	row.Group()
+	focusFaceRing(row, t.Space(4), t.Space(2))
 	if cfg.label != "" {
 		row.Label(cfg.label)
 	}
@@ -438,4 +458,19 @@ func Radio[T comparable](selected *ui.Signal[T], value T, label string, opts ...
 		row.OnChange(cfg.onChg)
 	}
 	return row
+}
+
+// focusFaceRing 把键盘焦点环收窄到 16px 控件本体（复选框方块 / 单选圆环）：
+// antd 的 `&:has(input:focus-visible)` 画在 .ant-checkbox / .ant-radio 本体上，
+// 不是含标签的整行。MyGo 默认焦点环跟着可聚焦 row 走，会圈住整行（Radio 在
+// 纵向列里甚至是整列宽）；这里关掉 row 自己的环，在 row 上 DrawOver，按
+// FocusVisible 用 Painter.FocusRing 只圈本体（3px colorPrimaryBorder、
+// offset 1，圆角随本体）。
+func focusFaceRing(row ui.Element, size, radius float32) {
+	row.FocusRing(false)
+	row.DrawOver(func(p *ui.Painter, r ui.Rect) {
+		if row.FocusVisible() {
+			p.FocusRing(ui.Rect{X: r.X, Y: r.Y + (r.H-size)/2, W: size, H: size}, radius)
+		}
+	})
 }

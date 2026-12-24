@@ -84,7 +84,7 @@ func Sidebar(selected *ui.Signal[string], fn func(), opts ...SidebarOption) ui.E
 		s.BorderWidth(0, 1, 0, 0),
 		s.BorderColor(internal.SplitColor(t)),
 		s.Background(s.Transparent),
-	)
+	).Role(ui.RoleMenu)
 	col.Children(fn)
 	return col
 }
@@ -203,7 +203,7 @@ func sidebarItem(id, label string, svg *ui.SVG) ui.Element {
 			s.TextColor(s.Palette.Accent),
 			s.Hover(s.Background(SelectionBg(t)), s.TextColor(s.Palette.Accent)),
 		)),
-	).Label(label)
+	).Label(label).Role(ui.RoleMenuItem).AccessSelected(chosen)
 	el.Children(func() {
 		if svg != nil {
 			ui.Icon(svg).Style(s.Width(t.FontSize), s.Height(t.FontSize))
@@ -277,7 +277,7 @@ func SidebarSection(title string, fn func(), opts ...SidebarSectionOption) ui.El
 		}
 		sc.side = &sidebarScope{selected: baseSel, depth: baseDepth + 1}
 	})
-	col := scopeThemed(scope).Style(s.Width(s.Fill), s.Background(s.Transparent))
+	col := scopeThemed(scope).Style(s.Width(s.Fill), s.Background(s.Transparent)).Role(ui.RoleGroup)
 	col.Children(func() {
 		open := cfg.open
 		if open == nil && cfg.collapsible {
@@ -303,7 +303,7 @@ func SidebarSection(title string, fn func(), opts ...SidebarSectionOption) ui.El
 			s.Radius(internal.ControlRadius(t, Large)),
 			s.Justify(s.SpaceBetween),
 			s.Hover(s.Background(internal.FillSecondary(t))),
-		).Label(title)
+		).Label(title).Role(ui.RoleMenuItem).Expanded(isOpen)
 		head.Children(func() {
 			// 可折叠分区标题（antd SubMenu 标题）取 colorText；仅不可折叠分组才是灰色。
 			ui.Text(title).Style(s.TextColor(s.Palette.Text), s.FontSize(t.FontSize), s.SingleLine(true))

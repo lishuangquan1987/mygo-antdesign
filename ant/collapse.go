@@ -187,7 +187,10 @@ func Collapse(items []CollapseItem, opts ...CollapseOption) ui.Element {
 		s.ClipInset(s.Inset{Radius: radius}),
 	}
 	if cfg.ghost {
-		hostAttrs = append(hostAttrs, s.BorderColor(s.Transparent), s.Background(s.Transparent))
+		// ghost 没有外框 / 底色，不需要按圆角裁剪。保留 ClipInset 在亮/暗
+		// 默认密度下会把展开内容整块裁没（仅紧凑档碰巧可见），因此 ghost
+		// 只保留宽度，和 antd 的无容器外观一致。
+		hostAttrs = []s.Attr{s.Width(s.Fill)}
 	}
 	host := ui.Column().Style(hostAttrs...)
 
@@ -212,7 +215,9 @@ func Collapse(items []CollapseItem, opts ...CollapseOption) ui.Element {
 			if cfg.ghost {
 				headAttrs = append(headAttrs, s.Background(s.Transparent))
 			}
-			head := ui.ButtonBase().Style(headAttrs...)
+			// ButtonBase 是 RoleButton，并自带 Enter/Space 触发；再把展开态交给
+			// 无障碍树（aria-expanded），读屏才能报告该项当前是展开还是收起。
+			head := ui.ButtonBase().Style(headAttrs...).Expanded(isOpen)
 			head.Children(func() {
 				row := ui.Row().Style(s.Width(s.Fill), s.Align(s.Center), s.Gap(t.Space(2)))
 				row.Children(func() {
@@ -242,7 +247,15 @@ func Collapse(items []CollapseItem, opts ...CollapseOption) ui.Element {
 					bodyAttrs = append(bodyAttrs, s.BorderWidth(0), s.Background(s.Transparent))
 				}
 				ui.Show(isOpen, func() {
-					body := ui.Column().Style(bodyAttrs...)
+					// antd 6.7.2 Collapse 的 motion-collapse 同时过渡 height 与
+					// opacity（motionDurationMid = 200ms，motionEaseInOut）；这里用
+					// MyGo 的 Show + Enter/Exit 实现高度展开与收起（进入初始与退出
+					// 结束高度为 0），避免原先「点开即整块跳出」的硬切。
+					body := ui.Column().Style(bodyAttrs...).Style(
+						ui.Animate(&ui.Transition{Animation: internal.MotionMid(), Opacity: true, Size: true}),
+						s.Enter(s.Collapse(true), s.Opacity(0)),
+						s.Exit(s.Collapse(true), s.Opacity(0)),
+					)
 					body.Children(it.Content)
 				})
 			}

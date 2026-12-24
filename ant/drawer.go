@@ -17,6 +17,8 @@ type drawerConfig struct {
 }
 
 // DrawerWidth 抽屉宽度（主题单位数，默认 94.5 ≈ antd 378px；随密度缩放）。
+// 为保证标题/关闭按钮/正文可读，宽度下限为 40 单位（标准 160px / 紧凑 120px），
+// 小于该值会被抬到下限；正常宽度（如 80、94.5）不受影响。
 func DrawerWidth(units float32) DrawerOption {
 	return func(c *drawerConfig) { c.width = units }
 }
@@ -43,6 +45,11 @@ func Drawer(open *ui.Signal[bool], title string, body func(), opts ...DrawerOpti
 			o(cfg)
 		}
 	}
+	// 下限：至少能容纳标题 + 关闭按钮 + 左右 padding（旧示例传 20 单位=80px，
+	// 标题会被压成一字一行）。40 单位 = 160px 是仍可读的窄抽屉。
+	if cfg.width < 40 {
+		cfg.width = 40
+	}
 	t := ui.Untrack(c.Theme)
 
 	host := ui.Row()
@@ -57,24 +64,25 @@ func Drawer(open *ui.Signal[bool], title string, body func(), opts ...DrawerOpti
 			s.Enter(s.Opacity(0)), s.Exit(s.Opacity(0)),
 		)
 
-		// 面板：宽 378、圆角 0、容器色、仅左侧 1px 描边；从右侧滑入（antd Drawer
-		// 的 open 动效），入场与退场由 DialogBase 的浮层过渡驱动。
-		panel.Style(
+		// 面板：宽 378（或 DrawerWidth）、圆角 0、容器色；贴右/上/下边（antd Drawer
+		// 的 wrapper 无外边距、无描边，靠 boxShadowDrawerRight 分层），从右侧滑入。
+		// 阴影只在亮色画：PanelShadow 暗色返回透明（MyGo 矩形阴影在暗色圆角外会
+		// 露方角），与 Modal 的处理一致。
+		panelAttrs := []s.Attr{
 			s.Width(t.Space(cfg.width)),
 			s.Height(s.Fill),
 			s.Radius(0),
 			s.Background(s.Palette.Surface),
-			s.BorderWidth(0, 0, 0, 1),
-			s.BorderColor(s.Palette.Border),
-			// v1 的 AttachTo 默认给浮层四边留 4px 内距；DialogBase 面板贴边，
-			// 这里显式补回，保持抽屉与外框之间的呼吸缝一致。
-			s.Margin(t.Space(1)),
 			s.Padding(0),
 			s.Gap(0),
 			ui.Animate(&ui.Transition{Animation: ui.Animation{Duration: 300 * time.Millisecond, Ease: internal.EaseAntdOut}, Pose: true, Opacity: true}),
 			s.Enter(s.X(t.Space(cfg.width)), s.Opacity(0)),
 			s.Exit(s.X(t.Space(cfg.width)), s.Opacity(0)),
-		)
+		}
+		if !internal.IsDark(t) {
+			panelAttrs = append(panelAttrs, s.Shadow(s.BoxShadow{X: -6, Y: 0, Blur: 16, Spread: 0, Color: internal.PanelShadow(t)}))
+		}
+		panel.Style(panelAttrs...)
 
 		panel.Children(func() {
 			// 标题栏：内边距 16px 24px（高 56）、标题 16px/600、底线 colorSplit；
@@ -92,15 +100,17 @@ func Drawer(open *ui.Signal[bool], title string, body func(), opts ...DrawerOpti
 				ui.Text(title).Style(s.TextColor(s.Palette.Text), s.FontSize(internal.ControlFont(t, Large)), s.FontWeight(600))
 				if cfg.closable {
 					closeBtn := ui.ButtonBase().Style(
-						s.Width(t.Space(8)),
-						s.Height(t.Space(8)),
-						s.Radius(t.Radius),
+						// antd 6.7.2 Drawer close：fontSizeLG(16) + paddingXS(8) = 24px 见方，
+						// borderRadiusSM 4、图标 16px、悬停 colorBgTextHover 浅底。
+						s.Width(t.Space(6)),
+						s.Height(t.Space(6)),
+						s.Radius(internal.ControlRadius(t, Small)),
 						s.Align(s.Center),
 						s.Justify(s.Center),
 						s.Hover(s.Background(internal.FillSecondary(t))),
 					).Label(loc().Close)
 					closeBtn.Children(func() {
-						Icon(Close, IconSizeDIP(t.Space(3)), IconColor(internal.TextTertiary(t)))
+						Icon(Close, IconSizeDIP(t.Space(4)), IconColor(internal.TextTertiary(t)))
 					})
 					closeBtn.OnClick(func() {
 						open.Set(false)

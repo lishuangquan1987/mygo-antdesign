@@ -64,8 +64,9 @@ func applyControlOpts(el ui.Element, opts []ControlOption) ui.Element {
 	if cfg.label != "" {
 		el.Label(cfg.label)
 	}
-	// 原生控件（DecimalInput / Calendar / TokenField / EditableText）在用户改动后
-	// 触发 OnChange（userChanged）；接上 cfg.onChg，回调内做禁用守卫。
+	// 原生控件（DecimalInput / Calendar / TokenField）在用户改动后触发
+	// OnChange（userChanged）；接上 cfg.onChg，回调内做禁用守卫。EditableText
+	// 自绘了可发现的编辑入口，在其提交路径里直接调用 cfg.onChg（见下）。
 	if cfg.onChg != nil {
 		onChg, disabled := cfg.onChg, cfg.disabled
 		el.OnChange(func() {
@@ -159,10 +160,139 @@ func TokenField(tokens *ui.Signal[[]string], suggestions []string, opts ...Contr
 //	name := ui.NewSignal("旧名字")
 //	ant.EditableText(name)
 //
+// 文字右侧常驻一枚铅笔图标；**单击文字或铅笔按钮**进入编辑（点一下即可，
+// 不必先双击或按 Enter），聚焦后按 Enter / Space 同样进入编辑。编辑框内
+// Enter 提交改动，Esc 取消，失焦保存；只有内容变化时才会写回 value 并触发
+// OnChange 一次（与原生 ui.EditableText 在编辑结束时写回一致）。未改动时
+// Enter 不会关闭编辑框（留给继续输入）；Esc 或失焦可退出。
+//
+// 实现说明：MyGo v1.0.0-beta.14 的 ui.EditableText 只提供双击 / Enter 进入
+// 编辑，没有可编程的 StartEditing；ant 层无法让外部按钮触达它的内部开始
+// 编辑闭包。因此这里用 ant 的 Input（Button + 输入框）重做一层，换来可靠的
+// 单击入口、可见编辑图标与 hover 反馈；输入框外观复用 TextInput 的 frame /
+// 焦点环。MyGo 后续若暴露 StartEditing，可再改回薄包装。
+//
 // 共享选项中 Disabled / OnChange / AriaLabel 生效；其余不生效（antd 没有
 // 行内编辑的尺寸档与占位文案）。
 func EditableText(value *ui.Signal[string], opts ...ControlOption) ui.Element {
-	return applyControlOpts(ui.EditableText(value), opts)
+	c := ui.Current()
+	cfg := &controlConfig{}
+	applyOptions(cfg, opts)
+	t := ui.Untrack(c.Theme)
+
+	editing := ui.NewSignal(false)
+	draft := ui.NewSignal(value.Peek())
+	// start 进入编辑：草稿总是从当前值开始，编辑期间不写 value。
+	start := func() {
+		if cfg.disabled || editing.Peek() {
+			return
+		}
+		draft.Set(value.Peek())
+		editing.Set(true)
+	}
+	// finish 退出编辑；keep 且有变化时才写回并触发 OnChange（同原生行为：
+	// 用户改完才触发，一次编辑只触发一次）。
+	finish := func(keep bool) {
+		if !editing.Peek() {
+			return
+		}
+		editing.Set(false)
+		if keep && draft.Peek() != value.Peek() {
+			value.Set(draft.Peek())
+			if cfg.onChg != nil {
+				cfg.onChg()
+			}
+		}
+		draft.Set(value.Peek())
+	}
+	// submit 处理 Enter：没有改动时不退出编辑（避免单击进入后立刻按 Enter
+	// 把输入框关掉、后续键入落空）；有改动才提交并关闭。
+	submit := func() {
+		if draft.Peek() != value.Peek() {
+			finish(true)
+		}
+	}
+
+	root := ui.Row().Style(s.Width(s.Fill))
+	if cfg.label != "" {
+		root.Label(cfg.label)
+	}
+	root.Children(func() {
+		ui.Show(editing, func() {
+			editCfg := &controlConfig{size: internal.SizeMiddle}
+			frame := inputFrame(t, editCfg)
+			frame.Children(func() {
+				wrap := ui.Box().Style(s.Grow(1))
+				wrap.Children(func() {
+					ti := ui.TextInput(draft)
+					ti.Style(
+						s.Width(s.Fill),
+						s.Height(s.Fill),
+						s.MinWidth(0),
+						s.MinHeight(0),
+						s.FontSize(internal.ControlFont(t, editCfg.size)),
+						s.BorderWidth(0),
+						s.BorderColor(s.Transparent),
+						s.Padding(0),
+						s.Radius(0),
+						s.Background(s.Palette.Surface),
+					)
+					ti.OnSubmit(submit)
+					// TextKey 在输入框处理按键之前收到 Esc：取消且不写回。
+					ti.OnTextKey(func(k ui.TextKey) bool {
+						if k.Key == ui.KeyEscape && k.Mods == 0 {
+							finish(false)
+							return true
+						}
+						return false
+					})
+					// 失焦即保存；编辑态被主动关闭时 guard 使这里不再重复写回。
+					ti.OnFocus(func(in bool) {
+						if !in {
+							finish(true)
+						}
+					})
+					ti.AutoFocus()
+				})
+			})
+			inputFocusRing(frame, t, editCfg)
+			// 兜底：若内层没有吞下 Esc，仍由外框取消编辑。
+			frame.OnKey(func(k ui.KeyEvent) bool {
+				if k.Key == ui.KeyEscape && k.Mods == 0 {
+					finish(false)
+					return true
+				}
+				return false
+			})
+		}, func() {
+			// 展示态是一枚可聚焦按钮：文字 + 常驻铅笔图标，整行可点；
+			// Enter / Space 由 ButtonBase 自动转成 OnClick，同鼠标单击。
+			btn := ui.ButtonBase().Style(
+				s.Width(s.Fill),
+				s.Align(s.Center),
+				s.Justify(s.Start),
+				s.Gap(t.Space(1)),
+				s.Padding(t.Space(0.5), t.Space(1)),
+				s.Radius(t.Radius),
+			)
+			if !cfg.disabled {
+				btn = btn.Style(s.Hover(s.Background(internal.FillTertiary(t))))
+			}
+			btn.Children(func() {
+				ui.Text(value.Get()).Style(
+					s.TextColor(t.Text),
+					s.FontSize(t.FontSize),
+					s.SingleLine(true),
+				)
+				Icon(Edit, IconSizeDIP(t.Space(3.5)), IconColor(internal.TextTertiary(t)))
+			})
+			btn.OnClick(start)
+			if cfg.disabled {
+				btn.Disabled(true)
+			}
+		})
+	})
+	return root
 }
 
 // MeterOption 定制 Meter。
@@ -282,7 +412,12 @@ func collapsibleHead(t *ui.Theme, item *ui.CollapsibleParts, open *ui.Signal[boo
 func collapsiblePanel(t *ui.Theme, item *ui.CollapsibleParts, fn func()) {
 	item.Panel(func(panel ui.Element) {
 		// antd .ant-collapse-content：与头部之间 1px colorBorder 顶边线（border-top）。
+		// 展开 / 收起同时过渡高度与透明度（antd motion-collapse 200ms）；与
+		// ant.Collapse 共用同一套 Show + Enter/Exit 机制，避免整块硬切。
 		p := panel.Style(
+			ui.Animate(&ui.Transition{Animation: internal.MotionMid(), Opacity: true, Size: true}),
+			s.Enter(s.Collapse(true), s.Opacity(0)),
+			s.Exit(s.Collapse(true), s.Opacity(0)),
 			s.Width(s.Fill),
 			s.Padding(t.Space(4)),
 			s.BorderWidth(1, 0, 0, 0),

@@ -243,8 +243,9 @@ func TestAccordionDelayedItemKeepsAccordionContext(t *testing.T) {
 	tt.Close()
 }
 
-// D5：键入完整候选文案后再点选 / 回车该候选，OnChange 仍应触发（free text 不再
-// 被写进 committed，进而被误判为「值未变化」）。
+// D5（antd 6.7.2 语义）：Autocomplete 的 OnChange 在 input 的 value 变化时触发
+// （键入每个字符/粘贴/清空），候选落定若使文本从「北」变成「北京」也触发；若文本
+// 已是候选原文（值未变）则 Enter/点选不再补发。Combobox 仍只在候选落定时触发。
 func TestComboboxAutocompleteExactTypedCandidateOnChange(t *testing.T) {
 	t.Run("autocomplete-enter", func(t *testing.T) {
 		q := ui.NewSignal("")
@@ -259,21 +260,26 @@ func TestComboboxAutocompleteExactTypedCandidateOnChange(t *testing.T) {
 		tt.Frame()
 		tt.Type("北京")
 		tt.Frame()
+		typed := fired
+		if q.Peek() != "北京" || typed == 0 {
+			t.Fatalf("Autocomplete 键入「北京」应触发 OnChange：q=%q fired=%d", q.Peek(), typed)
+		}
 		tt.Key(0, ui.KeyEnter)
 		tt.Frame()
-		if q.Peek() != "北京" || fired != 1 {
-			t.Errorf("Autocomplete type exact candidate + Enter: q=%q fired=%d, want 北京 / 1", q.Peek(), fired)
+		// 文本已是候选原文、值没有变化：Enter 不应再补发第二次。
+		if q.Peek() != "北京" || fired != typed {
+			t.Errorf("Autocomplete 键入完整候选后 Enter：q=%q fired=%d, want 北京 / 与键入后相同(%d)", q.Peek(), fired, typed)
 		}
-		// 仅键入自由文本仍不触发 OnChange。
+		// 单字符自由键入 = 一次值变化 = 一次 OnChange（antd：input value 变化）。
 		q.Set("")
-		fired = 0
 		tt.Frame()
+		fired = 0
 		tt.ClickAt(ui.Point{X: 100, Y: 16})
 		tt.Frame()
 		tt.Type("北")
 		tt.Frame()
-		if fired != 0 {
-			t.Errorf("free typing alone fired OnChange %d times, want 0", fired)
+		if fired != 1 {
+			t.Errorf("Autocomplete single-char typing fired OnChange %d times, want 1", fired)
 		}
 		tt.Close()
 	})
@@ -291,10 +297,14 @@ func TestComboboxAutocompleteExactTypedCandidateOnChange(t *testing.T) {
 		tt.Frame()
 		tt.Type("北京")
 		tt.Frame()
+		typed := fired
+		if typed == 0 {
+			t.Fatalf("Autocomplete 键入「北京」应触发 OnChange")
+		}
 		tt.ClickAt(optionCenter7(t, tt, "北京"))
 		tt.Frame()
-		if q.Peek() != "北京" || fired != 1 {
-			t.Errorf("Autocomplete type exact candidate + click: q=%q fired=%d, want 北京 / 1", q.Peek(), fired)
+		if q.Peek() != "北京" || fired != typed {
+			t.Errorf("Autocomplete 键入完整候选后点选：q=%q fired=%d, want 北京 / 与键入后相同(%d)", q.Peek(), fired, typed)
 		}
 		tt.Close()
 	})
@@ -336,10 +346,11 @@ func TestComboboxAutocompleteExactTypedCandidateOnChange(t *testing.T) {
 		tt.Frame()
 		tt.Type("北京")
 		tt.Frame()
+		typed := fired
 		tt.Key(0, ui.KeyEnter)
 		tt.Frame()
-		if q.Peek() != "北京" || fired != 1 {
-			t.Fatalf("首次选择候选：q=%q fired=%d, want 北京 / 1", q.Peek(), fired)
+		if q.Peek() != "北京" || typed == 0 || fired != typed {
+			t.Fatalf("首次键入并选择候选：q=%q fired=%d, want 北京 / 与键入后相同(%d)", q.Peek(), fired, typed)
 		}
 		q.Set("")
 		tt.Frame()
@@ -367,10 +378,11 @@ func TestComboboxAutocompleteExactTypedCandidateOnChange(t *testing.T) {
 		tt.Frame()
 		tt.Type("北京")
 		tt.Frame()
+		typed := fired
 		tt.Key(0, ui.KeyEnter)
 		tt.Frame()
-		if q.Peek() != "北京" || fired != 1 {
-			t.Fatalf("首次选择候选：q=%q fired=%d, want 北京 / 1", q.Peek(), fired)
+		if q.Peek() != "北京" || typed == 0 || fired != typed {
+			t.Fatalf("首次键入并选择候选：q=%q fired=%d, want 北京 / 与键入后相同(%d)", q.Peek(), fired, typed)
 		}
 		q.Set("")
 		tt.Frame()
@@ -379,10 +391,11 @@ func TestComboboxAutocompleteExactTypedCandidateOnChange(t *testing.T) {
 		tt.Frame()
 		tt.Type("北京")
 		tt.Frame()
+		typed = fired
 		tt.Key(0, ui.KeyEnter)
 		tt.Frame()
-		if q.Peek() != "北京" || fired != 1 {
-			t.Errorf("外部重置后键入完整候选并回车：q=%q fired=%d, want 北京 / 1", q.Peek(), fired)
+		if q.Peek() != "北京" || typed == 0 || fired != typed {
+			t.Errorf("外部重置后键入完整候选并回车：q=%q fired=%d, want 北京 / 与键入后相同(%d)", q.Peek(), fired, typed)
 		}
 		tt.Close()
 	})
@@ -408,13 +421,15 @@ func TestComboboxAutocompleteExactTypedCandidateOnChange(t *testing.T) {
 		tt.Key(ui.Cmd, ui.KeyA)
 		tt.Type("北")
 		tt.Frame()
-		if fired != 0 {
-			t.Fatalf("自由编辑不应触发 OnChange，fired=%d", fired)
+		// 自由编辑使 value 从「北京」变为「北」：Autocomplete 必须触发一次 OnChange。
+		if q.Peek() != "北" || fired != 1 {
+			t.Fatalf("Autocomplete 自由编辑：q=%q fired=%d, want 北 / 1", q.Peek(), fired)
 		}
 		tt.ClickAt(optionCenter7(t, tt, "北京"))
 		tt.Frame()
-		if q.Peek() != "北京" || fired != 1 {
-			t.Errorf("自由编辑后选回原候选：q=%q fired=%d, want 北京 / 1", q.Peek(), fired)
+		// 再次选择候选使 value「北」→「北京」：再触发一次（累计 2）。
+		if q.Peek() != "北京" || fired != 2 {
+			t.Errorf("自由编辑后选回原候选：q=%q fired=%d, want 北京 / 2", q.Peek(), fired)
 		}
 		tt.Close()
 	})

@@ -1,6 +1,8 @@
 package main
 
 import (
+	"math"
+
 	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 	"github.com/lishuangquan1987/mygo-antdesign/v2/ant"
@@ -11,6 +13,11 @@ import (
 // 192px 会把「大文本缓冲输入 TextInputBuffer」这类长条目截成省略号）。
 func sidebarWidth(t *ui.Theme) float32 {
 	w := t.Space(64)
+	// 「大」尺寸下 Space(64)=320，会把 960–1280 宽的示例区压得过窄、工具条
+	// 被截断；封顶 280 仍能容纳最长条目（紧凑下限 232 同理）。
+	if w > 280 {
+		w = 280
+	}
 	if w < 232 {
 		w = 232
 	}
@@ -25,6 +32,7 @@ func (g *Gallery) sidebar() {
 	side := ui.Column().Style(s.Width(sideW), s.Height(s.Fill), s.Background(s.Palette.Surface), s.BorderWidth(1), s.BorderWidth(0, 1, 0, 0), s.BorderColor(s.Palette.Border))
 
 	side.Children(func() {
+		g.sidebarSkip()
 		g.sidebarBrand()
 		g.sidebarSearch(sideW)
 		// 目录独占剩余高度并自身滚动；抽屉版不套这层 Scroll，避免双滚动条。
@@ -33,6 +41,24 @@ func (g *Gallery) sidebar() {
 			g.sidebarNavItems(nil, false)
 		})
 		g.sidebarFooter()
+	})
+}
+
+// sidebarSkip 侧栏顶部的键盘「跳到示例内容」入口：第一个 Tab 站，点击后
+// 焦点落到首张示例卡的「复制代码」（FocusBind，见 demoCard）。105 个导航项
+// 在 Tab 顺序里会把首次到达示例操作的代价抬到上百次 Tab（WCAG 2.4.1）。
+func (g *Gallery) sidebarSkip() {
+	c := ui.Current()
+	t := ui.Untrack(c.Theme)
+	row := ui.Row().Style(s.Width(s.Fill), s.Padding(t.Space(1), t.Space(4), 0, t.Space(4)), s.Justify(s.End))
+	row.Children(func() {
+		link := ui.ButtonBase().Style(s.Height(t.Space(6)), s.Padding(0, t.Space(2)), s.Radius(t.Radius+t.Space(0.5)), s.Hover(s.Background(s.Palette.SurfaceHover))).Label("跳到示例内容")
+		link.Children(func() {
+			ui.Text("跳到示例内容").Style(s.TextColor(s.Palette.TextMuted), s.FontSize(fontAt(t, 0.72)), s.SingleLine(true))
+		})
+		link.OnClick(func() {
+			g.skipFocus.Set(1)
+		})
 	})
 }
 
@@ -140,7 +166,9 @@ func (g *Gallery) sidebarNavItems(afterPick func(), touch bool) {
 				// 分类头（箭头方向）与子项显隐跟随 collapsed 集合：折叠 / 展开只
 				// 重建这一分类的子树，不重建整个目录。
 				ui.Dynamic(func() {
-					folded := g.collapsed.Has(cat)
+					// 搜索期间忽略折叠：命中项不能因为之前的折叠被吞掉（分类头显示
+					// “通用 2”却 0 条目）。清空搜索后恢复用户原来的折叠集合。
+					folded := g.collapsed.Has(cat) && k.query == ""
 					g.categoryHead(cat, len(group), touch, folded)
 					if folded {
 						return
@@ -178,6 +206,8 @@ func (g *Gallery) categoryHead(cat samples.Category, n int, touch bool, folded b
 		h = t.Space(9)
 	}
 	head := ui.ButtonBase().Style(s.Width(s.Fill), s.Height(h), s.Padding(0, t.Space(3)), s.Radius(t.Radius+t.Space(0.5)), s.Align(s.Center), s.Gap(t.Space(1)), s.Hover(s.Background(s.Palette.SurfaceHover))) // 折叠箭头与标题文字之间留 4px（此前贴在一起）
+	// APG disclosure：把展开/折叠状态暴露给辅助技术（aria-expanded）。
+	head = head.Expanded(!folded)
 	head.Children(func() {
 		arrow := ant.Down
 		if folded {
@@ -216,6 +246,10 @@ func (g *Gallery) navItem(name string, selected bool, after func(), touch bool) 
 		attrs = append(attrs, s.Hover(s.Background(s.Palette.SurfaceHover)))
 	}
 	item := ui.ButtonBase().Style(attrs...)
+	if selected {
+		// 当前页语义（aria-current="page"）：辅助技术能读出侧栏选中的是哪一项。
+		item = item.Current(ui.CurrentPage)
+	}
 	if selected && g.revealed != name {
 		// 切页后的首次构建把选中项滚入视野（搜索 / 深链 / 上一页下一页导航时
 		// 选中项可能在目录首屏之外）；只在切页时调用一次。
@@ -227,14 +261,18 @@ func (g *Gallery) navItem(name string, selected bool, after func(), touch bool) 
 	item.Children(func() {
 		textColor := s.Palette.Text
 		if selected {
-			textColor = s.Palette.Accent
+			// 选中项文字必须在选中浅底上达到 4.5:1：antd 默认的 colorPrimary
+			// on colorPrimaryBg 亮 3.66:1 / 暗 2.47:1 不足，这里从官方色阶
+			// 出发（亮 Active / 暗 Hover）再按对比度向黑 / 向白提阶，保持
+			// 主色色系。
+			textColor = selectionTextColor(t)
 		}
 		ui.Text(samples.PageZh(name)).
 			Style(s.TextColor(textColor), s.FontSize(fontAt(t, 0.9)), s.SingleLine(true))
 		if name != homeName {
 			subColor := s.Palette.TextMuted
 			if selected {
-				subColor = s.Palette.Accent
+				subColor = selectionTextColor(t)
 			}
 			ui.Text(name).
 				Style(s.TextColor(subColor), s.FontSize(fontAt(t, 0.72)), s.SingleLine(true), s.Grow(1))
@@ -248,4 +286,57 @@ func (g *Gallery) navItem(name string, selected bool, after func(), touch bool) 
 			after()
 		}
 	})
+}
+
+// relativeLuminance 返回 sRGB 颜色的 WCAG 相对亮度（0..1）。
+func relativeLuminance(c s.Color) float64 {
+	lin := func(v uint8) float64 {
+		x := float64(v) / 255
+		if x <= 0.03928 {
+			return x / 12.92
+		}
+		return math.Pow((x+0.055)/1.055, 2.4)
+	}
+	return 0.2126*lin(c.R) + 0.7152*lin(c.G) + 0.0722*lin(c.B)
+}
+
+// contrastRatio 返回两色之间的 WCAG 对比度（1..21）。
+func contrastRatio(a, b s.Color) float64 {
+	la, lb := relativeLuminance(a), relativeLuminance(b)
+	if la < lb {
+		la, lb = lb, la
+	}
+	return (la + 0.05) / (lb + 0.05)
+}
+
+// selectionTextColor 返回侧栏选中项在 ant.SelectionBg 底色上的文字色，
+// 保证 ≥ 4.5:1（search 选中的中英文两行都用它）。从 antd 官方主色阶出发：
+// 亮色取 Active 阶，暗色取 Hover 阶；仍不足时向黑（亮）/ 向白（暗）逐阶
+// 提级直到达标——默认蓝亮 #0958d9（5.50:1）/ 暗 #69b1ff 附近（≥4.5:1），
+// 四个品牌色也各自达标，不牺牲“浅主色底 + 主色系文字”的 antd 形制。
+func selectionTextColor(t *ui.Theme) s.Color {
+	bg := ant.SelectionBg(t)
+	col := ant.ActiveColor(t, t.Accent)
+	if t.Dark {
+		col = ant.HoverColor(t, t.Accent)
+	}
+	return boostContrast(col, bg, t.Dark)
+}
+
+// boostContrast 把 col 向黑（亮）/ 向白（暗）逐阶混合，直到与 bg 的对比度
+// ≥ 4.6:1（留一点余量）；已达标（如默认蓝亮 Active #0958d9 = 5.50:1）时
+// 原样返回。纯函数，供测试验证品牌色全组合。
+func boostContrast(col, bg s.Color, dark bool) s.Color {
+	ink := s.RGB(0, 0, 0)
+	if dark {
+		ink = s.RGB(255, 255, 255)
+	}
+	for i := 0; i < 24 && contrastRatio(col, bg) < 4.6; i++ {
+		if dark {
+			col = col.Mix(ink, 0.06)
+		} else {
+			col = col.Mix(ink, 0.08)
+		}
+	}
+	return col
 }

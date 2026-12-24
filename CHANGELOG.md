@@ -4,6 +4,14 @@
 
 ## [Unreleased]
 
+### v2 全控件与 Gallery 深度 UI/UX 审核（2026-12-24 ~ 12-25）
+
+- **审核**：16 个子智能体按域逐项复核 105 个控件页 / 365 个示例与 Gallery 壳层、工具条、示例卡；Round 1 发现 **P0 1 / P1 63 / P2 177**（另有 P3 4、Polish 8），Round 2 同域只读复审又发现 4 项新 P1，均在签收前闭环。完整方法、逐项状态、接受边界与 P2 backlog 见 [docs/design/20-ui-ux-audit-v2.md](docs/design/20-ui-ux-audit-v2.md)；旧 v1.0 台账 `11-antd-audit.md` 增加更正说明。
+- **P0/P1 修复（节选）**：CollapseGhost 展开空白；RangeSlider 紧凑残影与 Slider/RangeSlider 焦点/值读数；Title H1–H5 行高、HighContrast 焦点与派生文字；SpaceCompact 自然宽 + 新增 `SpaceCompactBlock`、Anchor 当前项语义；TextArea clear 框内定位、TextInputBuffer 单行裁切、EditableText 重写、`tools/statecapture` 过渡推进；Form 校验时序 / label 关联 / Autocomplete OnChange / Mentions 键盘 / Inline Date 宽度 / ColorPicker / RangeCalendar；ToggleGroup 按 Radio.Button 默认 outline 修正、Checkbox/Radio 焦点、Segmented/ToggleGroup hover、Switch 紧凑文字、RadioGroup 横向；Select/TreeSelect/Cascader 弹出层、多选 Wrap、焦点、暗色浮层；Card/Result/Badge/Avatar；Collapse/Collapsible/Accordion 200ms 高度动效与 aria-expanded；Table 尺寸映射、分页独立信号、Upload 键冲突；Modal/Confirm/Notification 堆叠/Tour 模态/Message/Tooltip/Drawer；Tabs/Steps/Transfer/Sidebar；FindBar/ShortcutRecorder/EditableText；Gallery 搜索空态、选中对比度、工具条换行、密度对比专用 token、skip link、代码区展开、FloatButton 避让、4 个独立示例；Locale 切页泄漏（Dynamic 先建后清）与 Notification Dynamic 重建丢 Watch 等 Round 2 回归。
+- **API / 计数**：新增 `SpaceCompactBlock`、`Locale.FindPrevious` / `Locale.FindNext`（均为兼容新增）；控件构造函数 **144 → 145**，README、设计文档、文章与 `api/ant.txt`、`api/internal.txt`、`api/ant-mobile.txt` 基线同步。
+- **测试 / 基线**：新增各域 `ant/uiux_*_test.go`、`gallery/uiux_*.go`、`tools/statecapture/main_test.go` 等回归；逐示例基线 1444 → **1460** 张（新增 4 示例 × 4 组合，全量重拍），Gallery 级 4 张重拍；`TestDemoViewsRenderAllThemes` 登记 `BadgeStatusProcessing` 无限呼吸环为有意动效。
+- **未清项**：P2 177 项未全量清零（panel/Tour/Slider Tooltip、Tree aria-selected、部分示例覆盖、触控尺寸、部分 a11y 细节等），已在 docs/20 §6 分域记录；明确的 P1 接受/后续项（Slider 控件级值气泡、TimeInput 无 antd 面板、Transfer 全选/反选下拉、ShortcutRecorder 上游限制）见 §5，不声称全部问题已消失。
+
 ### CI 测试跨平台字体兼容修复（2026-12-23）
 
 - **ant FormItem 同行断言修复**：`review_round2_fix_test.go` 与 `review_round3_fix_test.go`

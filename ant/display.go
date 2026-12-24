@@ -2,6 +2,7 @@ package ant
 
 import (
 	"strconv"
+	"time"
 
 	"github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
@@ -252,7 +253,8 @@ func Badge(count int, fn func(), opts ...BadgeOption) ui.Element {
 			b := ui.Rect{X: r.X + r.W - bw/2, Y: r.Y - bh/2, W: bw, H: bh}
 			p.Fill(b, bg, bh/2)
 			p.Border(b, style.Palette.Surface, 1, bh/2)
-			p.Text(layout, b.X+(bw-tw)/2, b.Y+(bh-th)/2, style.Palette.AccentText)
+			// antd badgeTextColor = colorTextLightSolid（恒白，不随主色翻转）。
+			p.Text(layout, b.X+(bw-tw)/2, b.Y+(bh-th)/2, white)
 		})
 	}
 	return host
@@ -337,8 +339,32 @@ func BadgeStatus(kind BadgeStatusKind, text string) ui.Element {
 	// 圆点与文字的间距为 marginXS = 8px（antd .ant-badge-status-text）。
 	row := ui.Row().Style(style.Gap(t.Space(2)), style.Align(style.Center))
 	row.Children(func() {
-		dot := ui.Box().Style(style.Width(t.Space(1.5)), style.Height(t.Space(1.5)), style.Radius(t.Space(0.75)), style.Background(badgeStatusColor(t, kind)))
-		dot.Children(func() {})
+		color := badgeStatusColor(t, kind)
+		dot := ui.Box().Style(style.Width(t.Space(1.5)), style.Height(t.Space(1.5)), style.Radius(t.Space(0.75)), style.Background(color))
+		dot.Children(func() {
+			if kind == BadgeStatusProcessing && !ui.Untrack(c.Preferences).ReduceMotion {
+				// antd .ant-badge-status-processing::after：1px 描边的圆环以
+				// 1.2s ease-in-out 无限从 0.8 放大到 2.4、透明度 0.5→0（badge/style
+				// 的 antStatusProcessing）。用两个绘制期 Keyframes 动画
+				// （LivePose/LiveOpacity）：只改绘制，不跑绑定、不重建样式，只在
+				// 存在「进行中」状态时请求帧；减少动态效果时不创建，等同静态。
+				scale := ui.Keyframes([]ui.Keyframe{
+					{At: 0, Value: 0.8},
+					{At: 1200 * time.Millisecond, Value: 2.4, Ease: ui.EaseInOut},
+				}, ui.KeyframeOptions{Repeat: ui.RepeatForever})
+				fade := ui.Keyframes([]ui.Keyframe{
+					{At: 0, Value: 0.5},
+					{At: 1200 * time.Millisecond, Value: 0, Ease: ui.EaseInOut},
+				}, ui.KeyframeOptions{Repeat: ui.RepeatForever})
+				ring := ui.Box().Style(
+					style.Position(style.Absolute), style.Left(0), style.Top(0),
+					style.Width(t.Space(1.5)), style.Height(t.Space(1.5)),
+					style.Radius(t.Space(0.75)), style.BorderWidth(1), style.BorderColor(HoverColor(t, color)),
+					ui.LivePose(ui.AnimatedPose{Scale: scale}), ui.LiveOpacity(fade),
+				)
+				ring.Children(func() {})
+			}
+		})
 		ui.Text(text).Style(style.TextColor(style.Palette.Text), style.FontSize(t.FontSize), style.SingleLine(true))
 	})
 	return row
@@ -381,16 +407,17 @@ func Avatar(name string, opts ...AvatarOption) ui.Element {
 	return avatarBuild(name, cfg.image, cfg)
 }
 
-// avatarBuild 自绘 antd Avatar：colorTextQuaternary 底 + 白色首字（大档用
-// 大号字体，小 / 中档用默认字号——与 antd 一致），圆形（方形圆角 4）；
-// 有图片时用图片填充并按形状裁切。
+// avatarBuild 自绘 antd Avatar：colorTextQuaternary 底 + 白色首字（colorTextLightSolid；
+// 各档字号均为 14px），圆形；方形圆角随档位 4 / 6 / 8（antd borderRadiusSM /
+// borderRadius / borderRadiusLG）；有图片时用图片填充并按形状裁切。
 func avatarBuild(name string, img *ui.Bitmap, cfg *avatarConfig) ui.Element {
 	c := ui.Current()
 	t := ui.Untrack(c.Theme)
 	size := internal.ControlHeight(t, cfg.size)
 	radius := size / 2
 	if cfg.square {
-		radius = internal.ControlRadius(t, Small)
+		// antd avatarSizeStyle 按档位取 radius：small 4 / middle 6 / large 8。
+		radius = internal.ControlRadius(t, cfg.size)
 	}
 	bg := internal.TextQuaternary(t).Mix(t.Surface, 0.6)
 	if img != nil {
@@ -403,10 +430,9 @@ func avatarBuild(name string, img *ui.Bitmap, cfg *avatarConfig) ui.Element {
 	// 对头像失效，不同尺寸并排时顶边对齐）；antd Avatar 在 flex 行里随 align-items
 	// 居中。Box 的宽高已显式给定，Column 的交叉轴拉伸不会把它拉宽。
 	el := ui.Box().Style(style.Width(size), style.Height(size), style.Align(style.Center), style.Justify(style.Center), style.Radius(radius), style.Background(bg), style.Overflow(style.Clip))
+	// antd prepareComponentToken 的 textFontSize / LG / SM 均为 fontSize(14)，
+	// 大号头像只是容器 40px，首字不放大。
 	font := t.FontSize
-	if cfg.size == internal.SizeLarge {
-		font = internal.ControlFont(t, internal.SizeLarge)
-	}
 	el.Children(func() {
 		if img != nil {
 			ui.Image(img).Style(style.Width(size), style.Height(size))
@@ -422,7 +448,8 @@ func avatarBuild(name string, img *ui.Bitmap, cfg *avatarConfig) ui.Element {
 				initial = string(r[0])
 			}
 		}
-		ui.Text(initial).Style(style.TextColor(style.Palette.AccentText), style.FontSize(font))
+		// antd avatarColor = colorTextLightSolid：恒白，不随主色亮度翻转。
+		ui.Text(initial).Style(style.TextColor(white), style.FontSize(font))
 	})
 	return el
 }
@@ -451,14 +478,20 @@ func Card(title string, body func(), opts ...CardOption) ui.Element {
 	if cfg.bordered {
 		// antd colorBorderSecondary 描边。
 		elStyle = append(elStyle, style.BorderWidth(1), style.BorderColor(internal.BorderSecondary(t)))
+	} else {
+		// antd 对非 bordered 卡常驻加 boxShadowTertiary（三层轻阴影），去掉
+		// 边框后仍能靠阴影与底色分层；此前只删了描边，卡片在白底上隐形。
+		shadows := cardShadowTertiary(t)
+		elStyle = append(elStyle, style.Shadow(shadows[0], shadows[1:]...))
 	}
 	if cfg.hoverable {
-		// 悬停时抬起阴影：从「无阴影」到该阴影由状态样式完成，不再轮询 Hovered()。
-		elStyle = append(elStyle, style.Hover(style.Shadow(style.BoxShadow{
-			Y:     t.Space(1.5),
-			Blur:  t.Space(3),
-			Color: style.Palette.Text.Alpha(0.12),
-		})))
+		// antd hoverable：悬停时边框变透明并换成 boxShadowCard 三档阴影，
+		// box-shadow / border-color 走 motionDurationMid(200ms) 过渡。
+		shadows := cardShadowHover(t)
+		elStyle = append(elStyle,
+			style.Hover(style.BorderColor(style.Transparent), style.Shadow(shadows[0], shadows[1:]...)),
+			ui.Animate(&ui.Transition{Animation: internal.MotionMid(), Shadow: true, Colors: true}),
+		)
 	}
 	el := ui.Column().Style(elStyle...)
 	el.Children(func() {
@@ -478,6 +511,11 @@ func Card(title string, body func(), opts ...CardOption) ui.Element {
 						fontSize = t.FontSize
 					}
 					ui.Text(title).Style(style.FontWeight(600), style.TextColor(style.Palette.Text), style.FontSize(fontSize))
+				} else if cfg.extra != nil {
+					// 无标题但有 extra：SpaceBetween 遇上单个子项会把 extra 贴左；
+					// 插一个 Grow(1) 占位把 extra 推到右侧（antd extra 的
+					// margin-inline-start:auto）。
+					ui.Box().Style(style.Grow(1)).Children(func() {})
 				}
 				if cfg.extra != nil {
 					// 包一层居中的 Row：Button 自带 AlignSelf(Start)，直接放在头部
@@ -535,6 +573,40 @@ func CardExtra(fn func()) CardOption { return func(c *cardConfig) { c.extra = fn
 
 // CardActions 底部操作区。
 func CardActions(fn func()) CardOption { return func(c *cardConfig) { c.actions = fn } }
+
+// cardShadowColor 返回 antd 6.7.2 的阴影颜色：alias 里 boxShadow* 由
+// colorShadow 乘系数派生——亮色 colorShadow = #000（alpha 即系数），暗色
+// colorShadow = rgba(255,255,255,0.2)（系数再乘 0.2）。
+func cardShadowColor(t *ui.Theme, alpha float32) style.Color {
+	if t.Dark {
+		return internal.Ink(t).Alpha(0.2 * alpha)
+	}
+	return internal.Ink(t).Alpha(alpha)
+}
+
+// cardShadowTertiary 是 antd boxShadowTertiary（无边框卡片的常驻阴影）：
+//
+//	0 1px 2px 0 rgba(0,0,0,.05), 0 1px 6px -1px rgba(0,0,0,.03), 0 2px 4px 0 rgba(0,0,0,.03)
+//
+// 长度经 t.Space 随密度缩放，颜色系数按主题明暗换基色。
+func cardShadowTertiary(t *ui.Theme) []style.BoxShadow {
+	return []style.BoxShadow{
+		{Y: t.Space(0.25), Blur: t.Space(0.5), Color: cardShadowColor(t, 0.05)},
+		{Y: t.Space(0.25), Blur: t.Space(1.5), Spread: -t.Space(0.25), Color: cardShadowColor(t, 0.03)},
+		{Y: t.Space(0.5), Blur: t.Space(1), Color: cardShadowColor(t, 0.03)},
+	}
+}
+
+// cardShadowHover 是 antd boxShadowCard（hoverable 卡片的悬停阴影）：
+//
+//	0 1px 2px -2px rgba(0,0,0,.16), 0 3px 6px 0 rgba(0,0,0,.12), 0 5px 12px 4px rgba(0,0,0,.09)
+func cardShadowHover(t *ui.Theme) []style.BoxShadow {
+	return []style.BoxShadow{
+		{Y: t.Space(0.25), Blur: t.Space(0.5), Spread: -t.Space(0.5), Color: cardShadowColor(t, 0.16)},
+		{Y: t.Space(0.75), Blur: t.Space(1.5), Color: cardShadowColor(t, 0.12)},
+		{Y: t.Space(1.25), Blur: t.Space(3), Spread: t.Space(1), Color: cardShadowColor(t, 0.09)},
+	}
+}
 
 // isCJK 判断 rune 是否为 CJK 统一表意文字（含扩展 A；与 antd Avatar 的
 // 中文字符判断同口径），Avatar 对中文名取末字回退。

@@ -39,7 +39,12 @@ func switchControl(on *ui.Signal[bool], cfg *controlConfig) ui.Element {
 		s.MinWidth(minW), s.AlignSelf(s.Start), s.Height(h),
 		// antd 6 Switch：底色 / 滑块位移 / 阴影 200ms ease-in-out 过渡。
 		ui.Animate(&ui.Transition{Animation: ui.Animation{Duration: 200 * time.Millisecond, Ease: internal.EaseInOutCSS}, Colors: true, Position: true, Shadow: true}),
-		s.Padding(0, t.Space(0.5)), s.Radius(h/2), s.Align(s.Center), s.Gap(t.Space(2)),
+		// 轨道内文字按 antd switch-inner 的内缩排：关时文字左侧留滑块半径
+		// （innerMinMargin = handleSize/2）作右边距，开时镜像。默认 44 宽下
+		// 恰好是 antd 的 9 / 24 内缩；紧凑档下也让文字离开药丸圆角的裁切区。
+		s.Padding(0, knob/2, 0, t.Space(0.5)),
+		s.When(on, s.Padding(0, t.Space(0.5), 0, knob/2)),
+		s.Radius(h/2), s.Align(s.Center), s.Gap(t.Space(0.75)),
 		s.Justify(func() s.Alignment {
 			if on.Get() {
 				return s.End
@@ -104,7 +109,13 @@ func switchControl(on *ui.Signal[bool], cfg *controlConfig) ui.Element {
 			// 滑块里的旋转指示：Spinner 的布局尺寸是字号的 1.25 倍，
 			// 用 Scale 缩到滑块内部，布局仍占一个滑块宽。
 			k.Children(func() {
-				ui.Spinner().Style(s.TextColor(s.Palette.Accent), s.Scale(0.62))
+				// antd：开态 loading 图标取 switchColor（主色）；关态取
+				// switchLoadingIconColor = rgba(0,0,0,0.65)。
+				icon := s.Palette.Accent
+				if !on.Get() {
+					icon = black.Alpha(0.65)
+				}
+				ui.Spinner().Style(s.TextColor(icon), s.Scale(0.62))
 			})
 		}
 	}
@@ -141,9 +152,17 @@ func SwitchWithLabel(on *ui.Signal[bool], label string, opts ...ControlOption) u
 	cfg := &controlConfig{}
 	applyOptions(cfg, opts)
 	t := ui.Untrack(c.Theme)
+	if label != "" {
+		markSelfNamedControl()
+	}
 	row := ui.Row().Style(s.Gap(t.Space(2)), s.Align(s.Center))
 	row.Children(func() {
-		switchControl(on, cfg)
+		// 可见文案默认就是开关的朗读名（AriaLabel 显式给出时优先）。
+		trackCfg := *cfg
+		if trackCfg.label == "" {
+			trackCfg.label = label
+		}
+		switchControl(on, &trackCfg)
 		// antd：禁用控件的标签为 colorTextDisabled。
 		lblColor := checkboxLabelColor(t, cfg)
 		lbl := ui.Text(label).Style(s.TextColor(lblColor), s.FontSize(t.FontSize))

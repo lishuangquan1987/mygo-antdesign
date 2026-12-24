@@ -69,6 +69,9 @@ type Gallery struct {
 	// 「页名|序号」；宽屏不渲染该容器。
 	previewScrolls map[string]*ui.ScrollState
 	navOpen        *ui.Signal[bool] // 窄屏导航抽屉开关（宽屏恒不渲染）
+	// skipFocus 键盘「跳到示例内容」的目标：1 表示把焦点交给首张示例卡的
+	// 首个操作（复制代码）；FocusBind 在焦点移走时把它清回 0。
+	skipFocus *ui.Signal[int]
 	// navScroll / homeScroll：侧栏目录与总览页的滚动位置。主题切换会重建根
 	// 视图，绑定 ScrollState 后重建的容器停在上次的位置。
 	navScroll  *ui.ScrollState
@@ -131,6 +134,7 @@ func NewGallery() *Gallery {
 		collapsed: ui.NewSet[samples.Category](),
 		expanded:  ui.NewSet[string](),
 		navOpen:   ui.NewSignal(false),
+		skipFocus: ui.NewSignal(0),
 		navScroll: ui.NewScrollState(),
 
 		homeScroll: ui.NewScrollState(),
@@ -198,6 +202,21 @@ func (g *Gallery) token() *ant.AntToken {
 // tokenOf 指定密度与亮暗的主题（并排对比用）。
 func (g *Gallery) tokenOf(dark bool, d ant.Density) *ant.AntToken {
 	opts := g.fontScale(d)
+	if dark {
+		return ant.Dark(opts...)
+	}
+	return ant.Light(opts...)
+}
+
+// densityCompareToken 是「密度」对比专用局部主题：真正的标准（Comfortable）
+// 与紧凑（Compact），只携带品牌色，**不叠加全局「尺寸」**的 spacing / radius /
+// font 覆盖。此前的 tokenOf 会走 fontScale：尺寸=小时两栏都被压成 Compact、
+// 大时两栏都是 Large，于是「标准密度 / 紧凑密度」两栏像素相同、标签失真。
+func (g *Gallery) densityCompareToken(dark bool, d ant.Density) *ant.AntToken {
+	opts := []ant.ThemeOption{ant.WithDensity(d)}
+	if b := g.brand.Peek(); b != "" {
+		opts = append(opts, ant.WithPrimary(style.Hex(b)))
+	}
 	if dark {
 		return ant.Dark(opts...)
 	}
@@ -375,6 +394,11 @@ func (g *Gallery) pageColumn() {
 	// 只能用 LightDark 颜色对（antd 的 BgLayout），否则卡片与页面同色、层级消失。
 	ui.Column().Style(style.Width(style.Fill), style.Height(style.Fill), style.Grow(1), style.Background(layoutBg)).Children(func() {
 		ui.DynamicOn(g.pageKey, func(k pageKey) {
+			// 切页前先把 ant 的进程级文案恢复默认：Locale 示例的 OnCleanup 晚于
+			// 新子树构建（Dynamic 先建新后清旧），只靠清理会让新页首屏仍读到旧
+			// Locale（例如 Popconfirm 沿用 OK / Cancel）。在这里先复位，旧页面的
+			// OnCleanup 之后重复复位是幂等的。
+			ant.SetLocale(ant.DefaultLocale())
 			if k.page == homeName {
 				g.homePage(k.query)
 				return
@@ -433,14 +457,18 @@ func (g *Gallery) mobileTopBar() {
 		})
 		// 页名跟随 selected 信号：窄屏切页不重建顶栏。
 		ui.Text(func() string {
-			name := g.selected.Get()
-			if name == homeName || name == "" {
+			k := g.pageKey()
+			if k.page == "" {
+				// 搜索无结果时与内容区的中性页头一致，不再显示旧页名。
+				return "搜索结果"
+			}
+			if k.page == homeName {
 				return "mygo-antdesign"
 			}
-			if zh := samples.PageZh(name); zh != "" {
+			if zh := samples.PageZh(k.page); zh != "" {
 				return zh
 			}
-			return name
+			return k.page
 		}).Style(style.FontSize(fontAt(t, 0.95)), style.FontWeight(600), style.TextColor(style.Palette.Text), style.SingleLine(true), style.Grow(1))
 
 		// 亮暗切换收进顶栏（手机上最常用的操作一键直达，且不再占用工具条
@@ -498,22 +526,52 @@ func seg(index int, labels []string, onChange func(sel int), opts ...ant.Control
 func toolGroup(label string, body func()) ui.Element {
 	c := ui.Current()
 	t := ui.Untrack(c.Theme)
-	group := ui.Row().Style(style.Align(style.Center), style.Gap(t.Space(1)))
+	// NoShrink：空间不够时整组换行，而不是把标签压成「主…/尺…/对…」。
+	group := ui.Row().Style(style.Align(style.Center), style.Gap(t.Space(1)), style.NoShrink(true))
 	group.Children(func() {
-		ui.Text(label).Style(style.TextColor(style.Palette.TextMuted), style.FontSize(fontAt(t, 0.75)), style.SingleLine(true))
+		ui.Text(label).Style(style.TextColor(style.Palette.TextMuted), style.FontSize(fontAt(t, 0.75)), style.SingleLine(true), style.NoShrink(true))
 		body()
 	})
 	return group
 }
 
+// toolGroupAfterDivider 给后续工具组带上自己的竖线：换行时竖线和组一起走，
+// 不会留一根悬空的分隔线在上一行末尾（769–900 大尺寸会换行）。
+// 未换行时与原「组 + Row gap(3) + VerticalDivider + Row gap(3) + 组」间距一致
+// （dividers 自带左右 Space(2) margin）。
+func toolGroupAfterDivider(label string, body func()) ui.Element {
+	c := ui.Current()
+	t := ui.Untrack(c.Theme)
+	wrap := ui.Row().Style(style.Align(style.Center), style.Gap(t.Space(3)), style.NoShrink(true))
+	wrap.Children(func() {
+		ant.VerticalDivider()
+		toolGroup(label, body)
+	})
+	return wrap
+}
+
 // header 右侧标题区：面包屑、标题、简介与工具条。
 func (g *Gallery) header(k pageKey) {
 	c := ui.Current()
+	t := ui.Untrack(c.Theme)
+	// 搜索无结果：中性「搜索结果」页头。旧实现会回退到未注册的
+	// ControlPage{Gallery} 占位，显示 “Gallery Gallery”“组件总览 / / Gallery”
+	// 和内部注册说明，既误导用户，又与移动端顶栏的旧页名矛盾。
+	if k.page == "" {
+		head := ui.Column().Style(style.Width(style.Fill), style.Padding(t.Space(4), t.Space(4)), style.Gap(t.Space(2)), style.Background(style.Palette.Surface), style.BorderWidth(1), style.BorderWidth(0, 0, 1, 0), style.BorderColor(style.Palette.Border))
+		head.Children(func() {
+			ui.Textf("%s / %s", homeName, "搜索").Style(style.TextColor(style.Palette.TextMuted), style.FontSize(fontAt(t, 0.72)))
+			ui.Text("搜索结果").Style(style.FontSize(t.Rem(1.71)), style.FontWeight(600), style.TextColor(style.Palette.Text))
+			ui.Text("没有与搜索词匹配的控件，试试更短的关键词，或清空搜索。").Style(style.TextColor(style.Palette.TextMuted), style.FontSize(fontAt(t, 0.9)))
+			g.tools(true)
+		})
+		return
+	}
 	d, ok := pageByName(k.page)
 	if !ok {
-		d = samples.ControlPage{Name: "Gallery", Summary: "在 gallery/main.go 中调用 samples.Register 注册示例。"}
+		// 未知页不画页头（不再用开发者占位）；内容区显示 Empty。
+		return
 	}
-	t := ui.Untrack(c.Theme)
 
 	// 左右内边距与内容区一致（Space(4)）：页头文字与卡片外框左对齐，
 	// 不再相对卡片标题内缩 9px、相对卡片外框外凸 8px。
@@ -525,7 +583,9 @@ func (g *Gallery) header(k pageKey) {
 		title := ui.Row().Style(style.Align(style.Center), style.Gap(t.Space(2)))
 		title.Children(func() {
 			ui.Text(d.Name).Style(style.FontSize(t.Rem(1.71)), style.FontWeight(600), style.TextColor(style.Palette.Text))
-			ui.Text(samples.PageZh(d.Name)).Style(style.FontSize(t.Rem(1.14)), style.TextColor(style.Palette.TextMuted))
+			if zh := samples.PageZh(d.Name); zh != "" && zh != d.Name {
+				ui.Text(zh).Style(style.FontSize(t.Rem(1.14)), style.TextColor(style.Palette.TextMuted))
+			}
 		})
 
 		ui.Text(d.Summary).Style(style.TextColor(style.Palette.TextMuted), style.FontSize(fontAt(t, 0.9)))
@@ -559,7 +619,9 @@ func (g *Gallery) tools(withCompare bool) {
 	}
 	tools := ui.Column().Style(style.Width(style.Fill), style.Gap(t.Space(2)), style.Margin(t.Space(1), 0, 0, 0))
 	tools.Children(func() {
-		row1 := ui.Row().Style(style.Align(style.Center), style.Gap(t.Space(3)))
+		// 769–960 或「大」尺寸下内容区会窄于三组控件：整组换行，标签不再
+		// 被省略号截断（标签与控件都 NoShrink，见 toolGroup）。
+		row1 := ui.Row().Style(style.Align(style.Center), style.Gap(t.Space(3)), style.Wrap(true))
 		row1.Children(func() {
 			toolGroup("主题", func() {
 				themeIdx := 0
@@ -570,11 +632,10 @@ func (g *Gallery) tools(withCompare bool) {
 					g.dark.Set(sel == 1)
 				})
 			})
-			ant.VerticalDivider()
 			// 尺寸一档同时决定密度与字号（小=紧凑+12 / 中=标准+14 /
 			// 大=宽松+16），不再单独暴露密度与字号开关：参数越少越不容易
 			// 调出「字号与密度打架」的组合。变化后重建根视图以重算度量。
-			toolGroup("尺寸", func() {
+			toolGroupAfterDivider("尺寸", func() {
 				seg(int(g.size.Peek()), []string{"小", "中", "大"}, func(sel int) {
 					g.size.Set(gallerySize(sel))
 				})
@@ -582,8 +643,7 @@ func (g *Gallery) tools(withCompare bool) {
 			// 并排对比（docs/06 F2）：单栏为常规示例流，亮暗/密度把当前
 			// 示例上下分栏渲染，用页签切换示例，避免一屏塞满所有卡片。
 			if withCompare {
-				ant.VerticalDivider()
-				toolGroup("对比", func() {
+				toolGroupAfterDivider("对比", func() {
 					// compareNone / compareTheme / compareDensity 的 iota 顺序即下标。
 					seg(g.compare.Peek(), []string{"单栏", "亮暗", "密度"}, func(sel int) {
 						g.compare.Set(sel)
@@ -591,7 +651,7 @@ func (g *Gallery) tools(withCompare bool) {
 				})
 			}
 		})
-		row2 := ui.Row().Style(style.Align(style.Center), style.Gap(t.Space(3)))
+		row2 := ui.Row().Style(style.Align(style.Center), style.Gap(t.Space(3)), style.Wrap(true))
 		row2.Children(func() {
 			toolGroup("品牌色", func() { g.brandSwatches() })
 		})
@@ -630,6 +690,16 @@ func (g *Gallery) toolsNarrow(t *ui.Theme, withCompare bool) {
 // brandSwatches 品牌色色板（宽屏/窄屏工具条共用）。窄屏（触屏）加大到
 // 36px 并把间距拉开到 8px：20px 的色块手指几乎点不中，36px+8px 间距达到
 // 44px 的触控间距标准。点击后写 brand 信号并刷新主题（重建根视图）。
+// swatchInk 返回色块上对勾的颜色：白勾与色块对比度不足 3:1（如青柠
+// #13c2c2 仅 2.21:1）时用深色勾，其余保持 antd ColorPicker 的白色对勾。
+func swatchInk(bg style.Color) style.Color {
+	ink := style.Hex("#fff")
+	if contrastRatio(ink, bg) < 3 {
+		ink = style.Hex("#000")
+	}
+	return ink
+}
+
 func (g *Gallery) brandSwatches() {
 	c := ui.Current()
 	t := ui.Untrack(c.Theme)
@@ -640,7 +710,7 @@ func (g *Gallery) brandSwatches() {
 		gap = t.Space(2)
 		swatch = t.Space(9)
 	}
-	swatches := ui.Row().Style(style.Align(style.Center), style.Gap(gap))
+	swatches := ui.Row().Style(style.Align(style.Center), style.Gap(gap)).Role(ui.RoleGroup).Label("品牌色")
 	// 当前品牌色在本次构建读取一次：点击会触发主题重建。
 	brand := g.brand.Peek()
 	swatches.Children(func() {
@@ -650,15 +720,20 @@ func (g *Gallery) brandSwatches() {
 			on := (i == 0 && brand == "") || brand == bc.hex
 			attrs := []style.Attr{
 				style.Width(swatch), style.Height(swatch), style.Radius(swatch / 2), style.Background(style.Hex(bc.hex)), style.Align(style.Center), style.Justify(style.Center),
+				// hover 反馈对齐 antd ColorPicker 预设：外圈出现一道柔和描边环。
+				style.Hover(style.Shadow(style.BoxShadow{X: 0, Y: 0, Blur: 0, Spread: 2, Color: style.Palette.Text.Alpha(0.28)})),
 			}
 			if on {
 				// 选中态对齐 antd ColorPicker：白色对勾 + 1px 描边环。
 				attrs = append(attrs, style.Shadow(style.BoxShadow{X: 0, Y: 0, Blur: 0, Spread: 1, Color: style.Palette.Border}))
 			}
-			sw := ui.ButtonBase().Style(attrs...).Label("品牌色·" + bc.name)
+			// 选中态进入可访问树：toggle button + Checked（aria-pressed 等价物）。
+			sw := ui.ButtonBase().Style(attrs...).Label("品牌色·" + bc.name).Role(ui.RoleToggleButton).Checked(on)
 			sw.Children(func() {
 				if on {
-					ant.Icon(ant.Check, ant.IconSizeDIP(t.Space(2.5)), ant.IconColor(style.Hex("#fff")))
+					// 白勾在浅色块上不足 3:1（青柠 #13c2c2 仅 2.21:1）时改用深色勾；
+					// 亮色块（白勾 ≥3:1）仍保持 antd 的白色对勾。
+					ant.Icon(ant.Check, ant.IconSizeDIP(t.Space(2.5)), ant.IconColor(swatchInk(style.Hex(bc.hex))))
 				}
 			})
 			sw.OnClick(func() {
@@ -678,15 +753,20 @@ func (g *Gallery) brandSwatches() {
 // 整页放进滚动容器，内容自然高、卡片永远完整显示。
 func (g *Gallery) content(k pageKey) {
 	c := ui.Current()
+	t := ui.Untrack(c.Theme)
 	d, ok := pageByName(k.page)
 	if !ok {
-		ui.Column().Style(style.Width(style.Fill), style.Height(style.Fill), style.Align(style.Center), style.Justify(style.Center)).Children(func() {
+		ui.Column().Style(style.Width(style.Fill), style.Height(style.Fill), style.Align(style.Center), style.Justify(style.Center), style.Gap(t.Space(4))).Children(func() {
 			ant.Empty(ant.EmptyDescription("未找到匹配的控件，试试其他关键词"))
+			// 空态给出可执行的下一步：清空搜索回到之前的控件页（搜索词为空时
+			// 页面本来就不会走到这里）。
+			ui.Row().Style(style.Width(style.Fill), style.Justify(style.Center)).Children(func() {
+				ant.Button("清空搜索条件", ant.OnClick(func() { g.query.Set("") }))
+			})
 		})
 		return
 	}
 
-	t := ui.Untrack(c.Theme)
 	// 注意：不能同时 Width(Fill) + Height(Fill)——Height(Fill) 取父容器「全高」，
 	// 而父列上方还有 header，会让滚动视口向下超出窗口约 header 的高度，导致
 	// 滚动条到极限时最后一张卡片仍被窗口底边裁掉。用 Width(Fill) + Grow 取
@@ -722,12 +802,12 @@ func (g *Gallery) content(k pageKey) {
 					// 换行排布，页签不被右缘裁切、后面的示例仍可点到。
 					ant.Tabs(g.codeTab, titles, ant.TabsWrap())
 					if n > 0 {
-						g.demoCard(d.Name, idx, d.Samples[idx])
+						g.demoCard(d.Name, idx, d.Samples[idx], true)
 					}
 					return
 				}
 				for i := range d.Samples {
-					g.demoCard(d.Name, i, d.Samples[i])
+					g.demoCard(d.Name, i, d.Samples[i], i == 0)
 				}
 			})
 		})
@@ -740,7 +820,9 @@ func (g *Gallery) content(k pageKey) {
 // 窄屏（手机）收紧水平内边距（标题区 / 预览区各 16px，桌面 32px）并放大
 // 操作条按钮（Middle 32px，桌面 Small 24px）——手机宽度金贵，且触屏上
 // 24px 的按钮点不中。
-func (g *Gallery) demoCard(page string, index int, smp samples.Sample) {
+// bindSkip 为 true 时，本卡首个操作（复制代码）是侧栏「跳到示例内容」的
+// 焦点目标（FocusBind）：单栏取首卡；对比模式取当前展示的那张卡。
+func (g *Gallery) demoCard(page string, index int, smp samples.Sample, bindSkip bool) {
 	c := ui.Current()
 	t := ui.Untrack(c.Theme)
 	narrow := g.narrow()
@@ -776,14 +858,14 @@ func (g *Gallery) demoCard(page string, index int, smp samples.Sample) {
 				// 各自内容超出时由 comparePane 内部的 Scroll 滚动，不截断。
 				col := ui.Column().Style(style.Width(style.Fill), style.Height(style.Fill), style.Gap(t.Space(2)))
 				col.Children(func() {
-					g.comparePane("亮色", false, g.density.Peek(), smp.View)
-					g.comparePane("暗色", true, g.density.Peek(), smp.View)
+					g.comparePane("亮色", g.tokenOf(false, g.density.Peek()), smp.View)
+					g.comparePane("暗色", g.tokenOf(true, g.density.Peek()), smp.View)
 				})
 			case compareDensity:
 				col := ui.Column().Style(style.Width(style.Fill), style.Height(style.Fill), style.Gap(t.Space(2)))
 				col.Children(func() {
-					g.comparePane("标准密度", g.dark.Peek(), ant.Comfortable, smp.View)
-					g.comparePane("紧凑密度", g.dark.Peek(), ant.Compact, smp.View)
+					g.comparePane("标准密度", g.densityCompareToken(g.dark.Peek(), ant.Comfortable), smp.View)
+					g.comparePane("紧凑密度", g.densityCompareToken(g.dark.Peek(), ant.Compact), smp.View)
 				})
 			default:
 				if narrow {
@@ -804,7 +886,7 @@ func (g *Gallery) demoCard(page string, index int, smp samples.Sample) {
 		// 展开的代码区（懒加载）：展开时才构建编辑器，收起即卸载；显隐与
 		// 操作条文案由 expanded 集合经 ui.Show 跟随，不重建示例预览。
 		ui.Show(func() bool { return g.expanded.Has(key) }, func() {
-			g.codeView(smp)
+			g.codeView(key, smp)
 		})
 
 		// 底部操作条：右对齐「复制代码 / 展开代码」。窄屏用默认档按钮
@@ -817,22 +899,26 @@ func (g *Gallery) demoCard(page string, index int, smp samples.Sample) {
 		if narrow {
 			footPadX = t.Space(4)
 		}
-		foot := ui.Row().Style(style.Width(style.Fill), style.Padding(t.Space(2), footPadX, t.Space(2), footPadEnd), style.Justify(style.End), style.Align(style.Center), style.Gap(t.Space(3)), style.BorderWidth(1), style.BorderWidth(1, 0, 0, 0), style.BorderColor(style.Palette.Border))
+		// style.Padding 的顺序是 top, right, bottom, left。此前把 footPadEnd
+		// 传到了 left：FloatButton 页右侧避让区（到右缘 112px）从未生效，
+		// 固定浮钮会压住「展开代码」。
+		foot := ui.Row().Style(style.Width(style.Fill), style.Padding(t.Space(2), footPadEnd, t.Space(2), footPadX), style.Justify(style.End), style.Align(style.Center), style.Gap(t.Space(3)), style.BorderWidth(1), style.BorderWidth(1, 0, 0, 0), style.BorderColor(style.Palette.Border))
 		btnSize := ant.Size(ant.Small)
 		if narrow {
 			btnSize = ant.Size(ant.Middle)
 		}
 		foot.Children(func() {
-			ant.Button("复制代码", btnSize, ant.ButtonText(), ant.OnClick(func() {
+			copyBtn := ant.Button("复制代码", btnSize, ant.ButtonText(), ant.OnClick(func() {
 				c.WriteClipboard(smp.Code)
 				c.Toast("代码已复制")
 			}))
-			ui.Show(func() bool { return g.expanded.Has(key) }, func() {
-				ant.Button("收起代码", btnSize, ant.ButtonText(), ant.OnClick(func() {
-					g.expanded.Delete(key)
-				}))
-				ant.Icon(ant.Up, ant.IconSizeDIP(t.Space(3)), ant.IconColor(style.Palette.TextMuted))
-			}, func() {
+			if bindSkip {
+				// 键盘「跳到示例内容」的目标；焦点移走时 FocusBind 自行复位。
+				copyBtn.FocusBind(g.skipFocus, 1)
+			}
+			// 展开后「收起代码」移到代码区顶部（见 codeView），不再留在会被
+			// 长代码推走的 footer；这里只保留未展开时的「展开代码」。
+			ui.Show(func() bool { return !g.expanded.Has(key) }, func() {
 				ant.Button("展开代码", btnSize, ant.ButtonText(), ant.OnClick(func() {
 					g.expanded.Add(key)
 				}))
@@ -916,15 +1002,41 @@ func (g *Gallery) previewScrollFor(page string, index int) *ui.ScrollState {
 // codeView 展开的示例代码区：完整源码（FitContent 自适应行数），编辑器
 // 状态仅随展开的代码区存在——收起时 Show 分支卸载、不保留；再次展开重建。
 // 窄屏收紧水平内边距（16px，桌面 24px）。
-func (g *Gallery) codeView(smp samples.Sample) {
+//
+// 「收起代码」放在代码区顶部（用户点「展开代码」的位置附近）：此前它在
+// footer，被 FitContent 的长代码推到首屏外（IDE 风格 108 行 +2432px）。
+// 编辑器内容另设 MaxHeight（t.Space(120)）并在代码区内滚动，限制展开造成
+// 的页面增高。key 用于收起（与 footer 的展开按钮共用）。
+func (g *Gallery) codeView(key string, smp samples.Sample) {
 	c := ui.Current()
 	t := ui.Untrack(c.Theme)
+	narrow := g.narrow()
 	codePadX := t.Space(6)
-	if g.narrow() {
+	if narrow {
 		codePadX = t.Space(4)
 	}
-	area := ui.Column().Style(style.Width(style.Fill), style.Padding(t.Space(4), codePadX), style.Background(g.token().BgLayout))
+	// 先算局部主题再画外框：亮色把容器色提到页面底色（灰底代码块），暗色
+	// 把页面底色提到容器色（#141414）。etk.BgLayout 同时供外框与编辑器使用，
+	// 暗色不再出现 16px 的纯黑边框（此前外框先用了原 token 的 #000）。
+	etk := g.token()
+	if t.Dark {
+		etk.BgLayout = etk.BgContainer
+	} else {
+		etk.BgContainer = etk.BgLayout
+	}
+	area := ui.Column().Style(style.Width(style.Fill), style.Padding(t.Space(4), codePadX), style.Background(etk.BgLayout))
 	area.Children(func() {
+		btnSize := ant.Size(ant.Small)
+		if narrow {
+			btnSize = ant.Size(ant.Middle)
+		}
+		bar := ui.Row().Style(style.Width(style.Fill), style.Align(style.Center), style.Justify(style.End), style.Gap(t.Space(2)), style.Padding(0, 0, t.Space(2), 0))
+		bar.Children(func() {
+			ant.Button("收起代码", btnSize, ant.ButtonText(), ant.OnClick(func() {
+				g.expanded.Delete(key)
+			}))
+			ant.Icon(ant.Up, ant.IconSizeDIP(t.Space(3)), ant.IconColor(style.Palette.TextMuted))
+		})
 		buf := editor.NewBuffer(smp.Code)
 		// 示例代码均为 Go：设置语言启用语法高亮。
 		buf.SetLanguage(editor.LanguageNamed("go"))
@@ -936,19 +1048,12 @@ func (g *Gallery) codeView(smp samples.Sample) {
 			// 长行（如内联 SVG 字符串）在编辑器宽度处换行，而不是被右缘硬裁切。
 			SoftWrap: true,
 		}
-		// 编辑器原语绘制主题 Background（桥接后为容器色）。代码区底色与编辑器
-		// 底色保持同一色：亮色把局部主题的容器色提到页面底色（灰底代码块），
-		// 暗色把页面底色提到容器色（此前灰带里再嵌一块白 / 深色矩形，双层底色）。
-		// 不能拷贝 ui.Theme 结构体——会使编辑器渲染异常，必须走 AntToken →
-		// ant.Sub 正规通道。
-		etk := g.token()
-		if t.Dark {
-			etk.BgLayout = etk.BgContainer
-		} else {
-			etk.BgContainer = etk.BgLayout
-		}
-		ant.Sub(etk).Style(style.Width(style.Fill)).Children(func() {
-			ant.CodeEditor(st).Style(style.Width(style.Fill))
+		// 编辑器内容超过 t.Space(120) 时在代码区内部滚动；不拷贝 ui.Theme
+		// 结构体（会使编辑器渲染异常），必须走 AntToken → ant.Sub 正规通道。
+		ui.ScrollView().Style(style.Width(style.Fill), style.MaxHeight(t.Space(120))).Children(func() {
+			ant.Sub(etk).Style(style.Width(style.Fill)).Children(func() {
+				ant.CodeEditor(st).Style(style.Width(style.Fill))
+			})
 		})
 	})
 }

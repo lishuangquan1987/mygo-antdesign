@@ -161,7 +161,7 @@ func Button(label string, opts ...ControlOption) ui.Element {
 ## 七、覆盖度小结（2026-11-27 快照）
 
 > 本节是 1.0 定稿前的历史快照，控件名与计数（144 / 99 / 102）均为当时状态；**当前**导出面以 §九 与
-> `docs/design/14-api-review-1.0.md` 为准：144 个控件构造函数（v2 口径：返回 `ui.Element` /
+> `docs/design/14-api-review-1.0.md` 为准：145 个控件构造函数（2026-12-25 全控件审核新增 `SpaceCompactBlock` 后；见 [20](20-ui-ux-audit-v2.md)）（v2 口径：返回 `ui.Element` /
 > `*ui.ListElement` 的导出函数 + `Message` / `Notify` 消息系列；见 `tools/docsite/constructors_test.go`），
 > 旧名 → 1.0 名的对照见 `08-migration.md` §6。
 

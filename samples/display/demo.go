@@ -102,7 +102,7 @@ func Demo() samples.WidgetDemo {
 			},
 			{
 				Title:       "图片",
-				Description: "Image 可指定宽度，点击后在模态框中放大预览。",
+				Description: "Image 可指定宽度，点击后在预览层中放大查看。",
 				Code:        samples.Extract(demoSrc, "image"),
 				View:        ImageDemo,
 			},
@@ -391,6 +391,35 @@ func Demo() samples.WidgetDemo {
 				View:        CollapseActiveKeysDemo,
 				Page:        "Collapse",
 			},
+			// 以下 4 个追加在末尾：不移动既有示例索引，避免 golden 文件名整体位移。
+			{
+				Title:       "单个折叠块",
+				Description: "Collapsible 单项展开 / 收起，带展开动画；CollapsibleOpen 可绑定外部状态。",
+				Code:        samples.Extract(demoSrc, "collapsibleonly"),
+				View:        CollapsibleStandaloneDemo,
+				Page:        "Collapsible",
+			},
+			{
+				Title:       "独立折叠组",
+				Description: "Accordion 的每个 AccordionItem 独立开合，打开一项不会收起另一项。",
+				Code:        samples.Extract(demoSrc, "accordiononly"),
+				View:        AccordionStandaloneDemo,
+				Page:        "Accordion",
+			},
+			{
+				Title:       "瀑布流列分配",
+				Description: "Masonry 将高度不一的卡片按 i % cols 轮流放入各列，顶部对齐，列数改变即时重排。",
+				Code:        samples.Extract(demoSrc, "masonryonly"),
+				View:        MasonryStandaloneDemo,
+				Page:        "Masonry",
+			},
+			{
+				Title:       "渐变流光描边",
+				Description: "BorderBeam 用主题色渐变描边包裹内容，适合强调卡片或焦点区域。",
+				Code:        samples.Extract(demoSrc, "borderbeamonly"),
+				View:        BorderBeamStandaloneDemo,
+				Page:        "BorderBeam",
+			},
 		},
 	}
 }
@@ -417,7 +446,7 @@ func Tags() {
 
 // sample:badge
 func BadgeDemo() {
-	// 顶部留出徽标一半高度的空隙：徽标是 Overlay 骑角绘制，
+	// 顶部留出徽标一半高度的空隙：徽标由 DrawOver 贴合宿主右上角绘制，
 	// 不留空隙会溢出卡片、叠到页头文字上。
 	c := ui.Current()
 	row := ui.Row().Style(s.Gap(ui.Untrack(c.Theme).Space(6)), s.Align(s.Center), s.Padding(ui.Untrack(c.Theme).Space(3), 0, ui.Untrack(c.Theme).Space(3), 0))
@@ -617,6 +646,94 @@ func ImageDemo() {
 
 // /sample
 
+// sample:collapsibleonly
+func CollapsibleStandaloneDemo() {
+	c := ui.Current()
+	col := ui.Column().Style(s.Width(s.Fill), s.Gap(ui.Untrack(c.Theme).Space(3)))
+	col.Children(func() {
+		ant.Collapsible("高级设置", func() {
+			ant.Paragraph("Collapsible 展开与收起带 200ms 高度动画，适合嵌在卡片或设置面板中。")
+		}, ant.CollapsibleDefaultOpen())
+		ant.Collapsible("通知方式", func() {
+			ant.Paragraph("点击标题即可展开 / 收起；外部也可用 CollapsibleOpen 绑定状态。")
+		})
+	})
+}
+
+// /sample
+
+// sample:accordiononly
+func AccordionStandaloneDemo() {
+	c := ui.Current()
+	col := ui.Column().Style(s.Width(s.Fill), s.Gap(ui.Untrack(c.Theme).Space(3)))
+	col.Children(func() {
+		ant.Accordion(func() {
+			// 第一项默认展开，第二项收起：打开「隐私」不会收起「常规」（独立开合）。
+			ant.AccordionItem("常规", func() {
+				ant.Paragraph("常规设置：语言、启动与更新。")
+			}, ant.CollapsibleDefaultOpen())
+			ant.AccordionItem("隐私", func() {
+				ant.Paragraph("隐私设置：数据与授权。")
+			})
+			ant.AccordionItem("通知", func() {
+				ant.Paragraph("通知设置：邮件与桌面提醒。")
+			})
+		})
+	})
+}
+
+// /sample
+
+// sample:masonryonly
+func MasonryStandaloneDemo() {
+	c := ui.Current()
+	col := ui.Column().Style(s.Width(s.Fill), s.Gap(ui.Untrack(c.Theme).Space(3)))
+	col.Children(func() {
+		ant.Masonry(3, []func(){
+			func() { ant.Card("需求梳理", func() { ant.Paragraph("明确目标、范围与验收标准。") }) },
+			func() {
+				ant.Card("交互设计", func() {
+					ant.Paragraph("梳理关键任务流与状态。")
+					ant.Paragraph("补齐空态、错误态与加载态。", ant.TextSecondary())
+				})
+			},
+			func() {
+				ant.Card("开发实现", func() {
+					ant.Paragraph("按组件拆分实现。")
+					ant.Paragraph("补齐键盘与焦点行为。", ant.TextSecondary())
+					ant.Paragraph("记录与规范不一致的差异。", ant.TextSecondary())
+				})
+			},
+			func() { ant.Card("测试验收", func() { ant.Paragraph("覆盖主要状态与窄窗布局。") }) },
+			func() {
+				ant.Card("发布上线", func() {
+					ant.Paragraph("灰度发布并观察反馈。")
+					ant.Paragraph("汇总问题进入下一轮。", ant.TextSecondary())
+				})
+			},
+		})
+		ant.TextMuted("五张卡片按 0/1/2 轮流进入三列：第 4 张回到第一列，第 5 张回到第二列。")
+	})
+}
+
+// /sample
+
+// sample:borderbeamonly
+func BorderBeamStandaloneDemo() {
+	c := ui.Current()
+	col := ui.Column().Style(s.Width(s.Fill), s.Gap(ui.Untrack(c.Theme).Space(3)))
+	col.Children(func() {
+		ant.BorderBeam(func() {
+			ant.Card("渐变描边卡片", func() {
+				ant.Paragraph("BorderBeam 用主色 / 成功 / 警告色的锥形渐变描边包裹内容，适合强调当前焦点。")
+			})
+		}).Style(s.Width(s.Fill))
+		ant.TextMuted("描边颜色来自主题，亮暗与品牌色切换时同步变化。")
+	})
+}
+
+// /sample
+
 // sample:accordion
 func AccordionDemo() {
 	c := ui.Current()
@@ -665,11 +782,11 @@ func MasonryDemo() {
 				{ID: "api", Label: "API"},
 			}, ant.AnchorOnSelect(func(id string) { picked.Set(id) }))
 			ant.BorderBeam(func() {
-				// 卡片高度各不相同，才能看出瀑布流「按列均衡分配」的效果。
+				// 卡片高度各不相同，才能看出瀑布流按列轮流分配的效果。
 				ant.Masonry(2, []func(){
 					func() {
 						ant.Card("介绍", func() {
-							ant.Paragraph("瀑布流把高度不一的卡片按列轮流分配，短卡片不会在下方留出大块空白。")
+							ant.Paragraph("瀑布流把高度不一的卡片按 i % cols 轮流分配到各列，顶部对齐。")
 						})
 					},
 					func() {
@@ -801,7 +918,7 @@ func SkeletonComboDemo() {
 
 // sample:badgedot
 func BadgeDotDemo() {
-	// 红点同为 Overlay 骑角绘制，顶部留出空隙避免溢出卡片。
+	// 红点同样由 DrawOver 贴合宿主右上角绘制，顶部留出空隙避免溢出卡片。
 	c := ui.Current()
 	row := ui.Row().Style(s.Gap(ui.Untrack(c.Theme).Space(6)), s.Align(s.Center), s.Padding(ui.Untrack(c.Theme).Space(3), 0, ui.Untrack(c.Theme).Space(3), 0))
 	row.Children(func() {
@@ -1038,6 +1155,8 @@ func TagGoldDemo() {
 		ant.Tag("待审核", ant.TagGold())
 		ant.Tag("进行中", ant.TagCyan())
 		ant.Tag("已归档", ant.TagMagenta())
+		ant.Tag("预设紫", ant.TagPreset(ant.PresetPurple))
+		ant.Tag("自定义青绿", ant.TagColor(s.Hex("#87d068")))
 	})
 }
 
@@ -1062,7 +1181,7 @@ func HyperlinkDemo() {
 	col := ui.Column().Style(s.Gap(t.Space(1)))
 	col.Children(func() {
 		ant.Link("Ant Design 官网", "https://ant.design")
-		ant.TextMuted("外链点击后由系统浏览器打开；不带 scheme 的路径在应用内路由跳转")
+		ant.TextMuted("点击链接由系统浏览器打开；v2 不再提供应用内路由跳转，站内导航请用 OnClick")
 		// 行内链接与垂直分割线：悬停提亮、按下加深，禁用链接为 25% 文字色。
 		row := ui.Row().Style(s.Gap(t.Space(1)), s.Align(s.Center))
 		row.Children(func() {
@@ -1284,7 +1403,7 @@ func BadgeColorDemo() {
 	t := ui.Untrack(c.Theme)
 	ui.Row().Style(s.Gap(t.Space(4))).Children(func() {
 		ant.Badge(5, func() { ant.Button("消息") }, ant.BadgeColor(s.Palette.Success))
-		ant.Badge(120, func() { ant.Button("通知") }, ant.BadgeOverflow(999))
+		ant.Badge(120, func() { ant.Button("通知") }, ant.BadgeOverflow(99))
 	})
 }
 

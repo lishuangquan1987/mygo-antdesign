@@ -81,8 +81,9 @@ func UploadOnChange(fn func(files []UploadFile)) UploadOption {
 //
 // 与 v1 的差异：files 绑定由 *[]UploadFile 改为 *ui.Signal[[]UploadFile]
 // （切片不可比较，请用 ui.NewSignalFunc 创建；相等函数可用 slices.Equal 或
-// nil）。列表用 ui.For 按 Path 键增量渲染，文件拖入高亮用 s.When 绑定
-// OnFileDragOver 写入的信号，不再每帧轮询 Hovered / FileDragOver / DropData。
+// nil）。列表用 ui.For 按 uploadKey 键增量渲染（Path 优先，空 Path 回退
+// 到 Name，见 uploadKey），文件拖入高亮用 s.When 绑定 OnFileDragOver 写入
+// 的信号，不再每帧轮询 Hovered / FileDragOver / DropData。
 func Upload(files *ui.Signal[[]UploadFile], opts ...UploadOption) ui.Element {
 	c := ui.Current()
 	cfg := &uploadConfig{hint: loc().UploadHint}
@@ -94,14 +95,13 @@ func Upload(files *ui.Signal[[]UploadFile], opts ...UploadOption) ui.Element {
 	t := ui.Untrack(c.Theme)
 
 	host := ui.Column().Style(s.Width(s.Fill), s.Gap(t.Space(2)))
-	key := func(f UploadFile) string { return f.Path }
 
 	host.Children(func() {
 		if cfg.picture {
 			// 图片卡片：方形格子 + 末尾「+」格。
 			grid := ui.Row().Style(s.Width(s.Fill), s.Gap(t.Space(2)), s.Wrap(true))
 			grid.Children(func() {
-				ui.For(files, key, func(f UploadFile) {
+				ui.For(files, uploadKey, func(f UploadFile) {
 					// 悬停时显示「移除」文字并把描边转为主色（antd picture-card 的
 					// mask 提示）；用行内信号跟随悬停，避免每帧轮询 Hovered()。
 					hovered := ui.NewSignal(false)
@@ -128,7 +128,7 @@ func Upload(files *ui.Signal[[]UploadFile], opts ...UploadOption) ui.Element {
 						})
 					})
 					cell.OnClick(func() {
-						removeUploadFile(files, f.Path)
+						removeUploadFile(files, f)
 						fireUpload(cfg, files)
 					})
 				})
@@ -210,8 +210,8 @@ func Upload(files *ui.Signal[[]UploadFile], opts ...UploadOption) ui.Element {
 			openDialog(cfg, files)
 		})
 
-		// 文件列表：按 Path 键增量渲染。
-		ui.For(files, key, func(f UploadFile) {
+		// 文件列表：按 uploadKey 键增量渲染（Path 优先，空 Path 回退 Name）。
+		ui.For(files, uploadKey, func(f UploadFile) {
 			// 行悬停 / 移除按钮聚焦：浅灰底；移除按钮平时 opacity 0（视觉隐藏但
 			// 仍可聚焦、可被读屏定位），悬停该行或键盘聚焦到它时显现——不能按
 			// 悬停状态把按钮设成 Disabled，否则键盘用户永远 Tab 不到、删不掉文件。
@@ -249,7 +249,7 @@ func Upload(files *ui.Signal[[]UploadFile], opts ...UploadOption) ui.Element {
 					Icon(Close, IconSizeDIP(t.Space(2.5)), IconColor(s.Palette.TextMuted))
 				})
 				x.OnClick(func() {
-					removeUploadFile(files, f.Path)
+					removeUploadFile(files, f)
 					fireUpload(cfg, files)
 				})
 			})
@@ -347,12 +347,25 @@ func allowedExt(cfg *uploadConfig, path string) bool {
 	return false
 }
 
-// removeUploadFile 按 Path 移除文件并写回信号（不按行下标，避免列表变化后错位）。
-func removeUploadFile(files *ui.Signal[[]UploadFile], path string) {
+// uploadKey 返回列表项在 ui.For 中的稳定唯一键：Path 非空用 Path，空 Path
+// （只给了 Name 的预置文件，如 antd defaultFileList）回退到 Name。同一 Name
+// 的多个空 Path 项没有可区分的信息，按同一项处理（需要区分请提供 Path）。
+func uploadKey(f UploadFile) string {
+	if f.Path != "" {
+		return "path:" + f.Path
+	}
+	return "name:" + f.Name
+}
+
+// removeUploadFile 按 uploadKey 移除匹配的第一项并写回信号（不按行下标，
+// 避免列表变化后错位）。空 Path 的预置项必须按 Name 匹配，否则会误删第一条
+// 只带 Name 的文件。
+func removeUploadFile(files *ui.Signal[[]UploadFile], target UploadFile) {
 	cur := files.Peek()
+	key := uploadKey(target)
 	idx := -1
 	for i, f := range cur {
-		if f.Path == path {
+		if uploadKey(f) == key {
 			idx = i
 			break
 		}

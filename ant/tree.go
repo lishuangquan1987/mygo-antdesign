@@ -166,7 +166,22 @@ func Tree(nodes []TreeNode, opts ...TreeOption) ui.Element {
 			// 展开箭头：分支有，叶子留空占位对齐。switcher 占位 24px
 			// （antd switcherSize = controlHeightSM），根节点标题因此从
 			// 24 + 4（间距）+ 8（标题内边距）= 36px 起，与 antd 一致。
-			ui.Box().Style(s.Width(t.Space(6))).Children(func() {
+			// 分支的 switcher 是独立命中区：只切换展开，不触发整行选中
+			// （antd Tree 的 .ant-tree-switcher 与 node-content-wrapper 分离；
+			// 整行 ButtonBase 里再放一个命中块时，MyGo 只把点击交给最内层
+			// 命中块，外层 OnClick 不会运行）。叶子不挂 OnClick，保留占位区
+			// 作为整行选中命中区。
+			switcher := ui.Box().Style(
+				s.Width(t.Space(6)), s.Height(t.Space(6)),
+				s.Radius(t.Radius),
+				s.Align(s.Center), s.Justify(s.Center),
+			)
+			if r.HasChildren() && cfg.controlled == nil {
+				switcher = switcher.Style(s.Hover(s.Background(t.SurfaceHover))).OnClick(func() {
+					r.Toggle()
+				})
+			}
+			switcher.Children(func() {
 				if r.HasChildren() {
 					ui.Dynamic(func() {
 						arrow := Right // 折叠时朝右，展开时朝下（antd switcher）

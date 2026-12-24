@@ -25,13 +25,19 @@ import (
 // AriaLabel / Invalid（含 Warning）可用；Loading / OnClick 不生效。
 // OnSubmit 只在 Enter 未命中候选时触发（选中候选走 OnChange）。
 func Combobox(selected *ui.Signal[string], options []string, opts ...ControlOption) ui.Element {
-	return comboboxCore(selected, func() []string { return options }, opts)
+	return comboboxCore(selected, func() []string { return options }, opts, false)
 }
 
 // comboboxCore Combobox / Autocomplete 的自绘实现：ui.ComboboxBase 触发器输入框 +
 // 候选面板（Select 同款观感），键入文本保留在 selected；optionsFn 在 For 的绑定中
 // 读取（可随输入信号动态给出候选）。
-func comboboxCore(selected *ui.Signal[string], optionsFn func() []string, opts []ControlOption) ui.Element {
+//
+// emitTypedChange 区分两个控件的 OnChange 语义（对齐 antd 6.7.2）：
+//   - Combobox（false）：只有候选落定（点选 / 回车）才触发 OnChange；键入自由文本
+//     不触发；
+//   - Autocomplete（true）：input 的 value 变化即触发 OnChange（键入 / 粘贴 / 清空 /
+//     候选落定导致的文本变化）；候选落定与文本变化同一次值变化只触发一次。
+func comboboxCore(selected *ui.Signal[string], optionsFn func() []string, opts []ControlOption, emitTypedChange bool) ui.Element {
 	c := ui.Current()
 	cfg := &controlConfig{}
 	applyOptions(cfg, opts)
@@ -43,6 +49,10 @@ func comboboxCore(selected *ui.Signal[string], optionsFn func() []string, opts [
 	// 即使候选文案与键入文本相同也要回调；只有既未编辑过、又等于上次落定值
 	// （重复点选当前候选）才不触发 OnChange。
 	committed := selected.Peek()
+	// notified 是 Autocomplete 语义下最近一次已触发 OnChange 的值：键入时随
+	// inp.OnChange 更新，候选落定时与它比较可避免「文本变化 + Item.OnClick」
+	// 对同一次值变化回调两次。
+	notified := selected.Peek()
 	dirty := false
 
 	// 触发器外框与 Select / TextInput 同款：内层输入在闭包内创建并去掉自带的
@@ -62,7 +72,17 @@ func comboboxCore(selected *ui.Signal[string], optionsFn func() []string, opts [
 			// ComboboxBase 改写输入文本也可能触发本回调，但紧随其后的
 			// Item.OnClick 会统一收口（清 dirty 并提交）。程序直接写 selected
 			// 不经过输入框，不会触发本回调。
-			inp.OnChange(func() { dirty = true })
+			inp.OnChange(func() {
+				dirty = true
+				// Autocomplete：input 的 value 变化即触发 OnChange（antd 6.7.2
+				// AutoComplete onChange 语义）。Combobox 保持仅在候选落定时触发。
+				if emitTypedChange && !cfg.disabled && cfg.onChg != nil {
+					if v := selected.Peek(); v != notified {
+						notified = v
+						cfg.onChg()
+					}
+				}
+			})
 			inp.Placeholder(cfg.placeholder())
 			if cfg.label != "" {
 				inp.Label(cfg.label)
@@ -109,6 +129,7 @@ func comboboxCore(selected *ui.Signal[string], optionsFn func() []string, opts [
 					}
 					selected.Set("")
 					committed = ""
+					notified = ""
 					dirty = false
 					if cfg.onChg != nil {
 						cfg.onChg()
@@ -124,6 +145,7 @@ func comboboxCore(selected *ui.Signal[string], optionsFn func() []string, opts [
 				return
 			}
 			committed = v
+			notified = v
 		})
 	})
 
@@ -161,7 +183,16 @@ func comboboxCore(selected *ui.Signal[string], optionsFn func() []string, opts [
 					committed = o
 					dirty = false
 					if cfg.onChg != nil {
-						cfg.onChg()
+						if emitTypedChange {
+							// Autocomplete：若候选落定改写了 input 文本，inp.OnChange
+							// 已为这次值变化回调过；只有文本没走 input 回调时补发。
+							if v := selected.Peek(); v != notified {
+								notified = v
+								cfg.onChg()
+							}
+						} else {
+							cfg.onChg()
+						}
 					}
 				}
 			})
@@ -194,5 +225,5 @@ func Autocomplete(value *ui.Signal[string], suggestions []string, opts ...Contro
 		}
 		return out
 	}
-	return comboboxCore(value, filtered, opts)
+	return comboboxCore(value, filtered, opts, true)
 }

@@ -59,7 +59,7 @@ func Demo() samples.WidgetDemo {
 			},
 			{
 				Title:       "分页器选项",
-				Description: "每页条数 + 总数文案 + 禁用态。",
+				Description: "三只分页器各用独立页码信号：PaginationShowTotal 显示总数文案，PaginationPageSize 启用每页条数选择，PaginationDisabled 禁用。",
 				Code:        samples.Extract(demoSrc, "paginationoptions"),
 				View:        PaginationOptionsDemo,
 				Page:        "Pagination",
@@ -106,7 +106,7 @@ func Demo() samples.WidgetDemo {
 			},
 			{
 				Title:       "总数与页长",
-				Description: "PaginationShowTotal 展示总数，PaginationPageSize 控制每页条数。",
+				Description: "PaginationShowTotal 显示总数文案（同时启用 PageSize 时为 240 条）；PaginationPageSize 启用每页条数选择。",
 				Code:        samples.Extract(demoSrc, "paginationtotal"),
 				View:        PaginationTotalDemo,
 				Page:        "Pagination",
@@ -155,7 +155,7 @@ func Demo() samples.WidgetDemo {
 			},
 			{
 				Title:       "大总数分页",
-				Description: "Pagination 500 条数据的分页。",
+				Description: "Pagination 500 页的大总数分页：窗口折叠与快速跳页。",
 				Code:        samples.Extract(demoSrc, "page500"),
 				View:        Page500Demo,
 				Page:        "Pagination",
@@ -362,13 +362,17 @@ func PaginationDemo() {
 func PaginationOptionsDemo() {
 	c := ui.Current()
 	col := ui.Column().Style(s.Width(s.Fill), s.Gap(ui.Untrack(c.Theme).Space(3)))
-	page := ui.NewSignal(1)
+	// 三只分页器的页数不同：共用一个信号会被各自的越界钳制（28 页会被
+	// 第二只 2 页的 Watch 拉回 2），因此必须各有独立的页码信号。
+	pageFull := ui.NewSignal(1)
+	pagePaged := ui.NewSignal(1)
+	pageDisabled := ui.NewSignal(1)
 	col.Children(func() {
 		// 三个分页器各演示一项能力，避免单行内容过宽被卡片裁切。
-		ant.Pagination(page, 28, ant.PaginationShowTotal())
+		ant.Pagination(pageFull, 28, ant.PaginationShowTotal())
 		// 每页条数给初始值即可，之后的切换由控件自己保存。
-		ant.Pagination(page, 28, ant.PaginationPageSize(20))
-		ant.Pagination(page, 8, ant.PaginationDisabled())
+		ant.Pagination(pagePaged, 28, ant.PaginationPageSize(20))
+		ant.Pagination(pageDisabled, 8, ant.PaginationDisabled())
 	})
 }
 

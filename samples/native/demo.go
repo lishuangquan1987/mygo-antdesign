@@ -203,7 +203,7 @@ func ToolbarDemo() {
 			ui.Spacer()
 			ant.Button("设置", ant.ButtonText())
 		}).Style(s.Width(s.Fill))
-		ui.Text("工具条内的按钮以文字按钮呈现，悬停才显示底色。").Style(s.TextColor(s.Palette.TextMuted), s.FontSize(t.Rem(0.86)))
+		ui.Text("工具条是带描边与圆角的横向容器；内部按钮以文字按钮呈现，悬停显示底色。").Style(s.TextColor(s.Palette.TextMuted), s.FontSize(12))
 	})
 }
 
@@ -267,7 +267,7 @@ func SVGIconDemo() {
 			for _, size := range sizes {
 				ui.Column().Style(s.Align(s.Center), s.Gap(t.Space(1))).Children(func() {
 					ant.SVGIcon(svg).Style(s.Width(size), s.Height(size))
-					ui.Textf("%v DIP", size).Style(s.TextColor(s.Palette.TextMuted), s.FontSize(t.Rem(0.86)))
+					ui.Textf("%v DIP", size).Style(s.TextColor(s.Palette.TextMuted), s.FontSize(12))
 				})
 			}
 		})
@@ -280,7 +280,7 @@ func SVGIconDemo() {
 			for _, cl := range colors {
 				ui.Column().Style(s.Align(s.Center), s.Gap(t.Space(1))).Children(func() {
 					ant.SVGIcon(svg).Style(s.Width(t.Space(6)), s.Height(t.Space(6)), s.TextColor(cl.color))
-					ui.Text(cl.label).Style(s.TextColor(s.Palette.TextMuted), s.FontSize(t.Rem(0.86)))
+					ui.Text(cl.label).Style(s.TextColor(s.Palette.TextMuted), s.FontSize(12))
 				})
 			}
 		})
@@ -294,7 +294,9 @@ func BufferInputDemo() {
 	c := ui.Current()
 	t := ui.Untrack(c.Theme)
 	// *ui.TextBuffer 为索引化文本（rope），适合大文档的局部编辑。
-	buf := ui.NewTextBuffer("package main\n\nfunc main() {}\n")
+	// TextInputBuffer 是单行控件：给它多行文本会画到框外；多行请用下面的
+	// TextAreaBuffer。
+	buf := ui.NewTextBuffer("单行大文本：适合路径、SQL 与长标题的局部编辑")
 	area := ui.NewTextBuffer("第一行\n第二行\n第三行\n")
 	ui.Column().Style(s.Width(s.Fill), s.Gap(t.Space(2))).Children(func() {
 		ant.TextInputBuffer(buf, ant.AllowClear()).Style(s.Width(s.Fill))
@@ -439,7 +441,7 @@ func RemoteImageDemo() {
 		ant.RemoteImage(RemoteImageURL,
 			ant.RemoteImageOptions{MaxSide: 128}).
 			Style(s.Width(t.Space(16)), s.Height(t.Space(16)), s.Radius(t.Space(8)))
-		ui.Text("网络图片：占位图加载完成后淡入").Style(s.TextColor(s.Palette.TextMuted), s.FontSize(t.Rem(0.86)))
+		ui.Text("网络图片：占位图加载完成后淡入").Style(s.TextColor(s.Palette.TextMuted), s.FontSize(12))
 	})
 }
 
@@ -581,8 +583,9 @@ func OneTimeCodeBasicDemo() {
 	c := ui.Current()
 	t := ui.Untrack(c.Theme)
 	col := ui.Column().Style(s.Width(s.Fill), s.Gap(t.Space(2)))
-	code := ui.NewSignal("123456")
-	status := ui.NewSignal("等待输入")
+	// 初始留空，填满 6 位时才触发 OnComplete；预填 123456 会与「等待输入」矛盾。
+	code := ui.NewSignal("")
+	status := ui.NewSignal("尚未输入")
 	col.Children(func() {
 		ant.OneTimeCodeInput(code,
 			ant.OneTimeCodeLength(6),

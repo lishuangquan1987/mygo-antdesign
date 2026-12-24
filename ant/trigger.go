@@ -39,7 +39,17 @@ func triggerBox(t *ui.Theme, text func() string, isPlaceholder func() bool, cfg 
 	)
 	if !disabled {
 		// antd hoverBorderColor：悬停时描边取主色 / 语义色。
-		el = el.Style(s.Hover(s.BorderColor(inputStatusColorWith(t, cfg.inputStatus(), invalid))))
+		// 聚焦态（Focused）：antd Select / Cascader / TreeSelect 的聚焦是
+		// 「状态色描边 + 2px 10% 光环」（select/style/select-input.js :focus）。
+		// 之前只有 Hover，Tab 进入时 Access 报 Focused 但视觉零变化。
+		stateCol := inputStatusColorWith(t, cfg.inputStatus(), invalid)
+		el = el.Style(
+			s.Hover(s.BorderColor(stateCol)),
+			s.Focused(
+				s.BorderColor(stateCol),
+				s.Shadow(s.BoxShadow{X: 0, Y: 0, Blur: 0, Spread: 2, Color: stateCol.Alpha(0.1)}),
+			),
+		)
 	}
 	joinRadius(el, t.Radius)
 	el = bindFormInvalidControl(el, t, cfg, inv)

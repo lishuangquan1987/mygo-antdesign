@@ -237,7 +237,7 @@ func FindBar(open *ui.Signal[bool], query *ui.Signal[string], opts ...FindBarOpt
 					style.TextColor(internal.TextTertiary(t)),
 					style.FontSize(t.FontSize),
 					style.SingleLine(true),
-				)
+				).Role(ui.RoleStatus)
 				prev := ui.ButtonBase().Style(
 					style.Width(t.Space(6)),
 					style.Height(t.Space(6)),
@@ -245,7 +245,7 @@ func FindBar(open *ui.Signal[bool], query *ui.Signal[string], opts ...FindBarOpt
 					style.Align(style.Center),
 					style.Justify(style.Center),
 					style.Hover(style.Background(internal.FillSecondary(t))),
-				).Label(loc().PaginationPrev)
+				).Label(loc().FindPrevious)
 				prev.Children(func() { Icon(Up, IconSizeDIP(t.Space(3)), IconColor(internal.TextTertiary(t))) })
 				prev.OnClick(func() { step(-1) })
 				next := ui.ButtonBase().Style(
@@ -255,7 +255,7 @@ func FindBar(open *ui.Signal[bool], query *ui.Signal[string], opts ...FindBarOpt
 					style.Align(style.Center),
 					style.Justify(style.Center),
 					style.Hover(style.Background(internal.FillSecondary(t))),
-				).Label(loc().PaginationNext)
+				).Label(loc().FindNext)
 				next.Children(func() { Icon(Down, IconSizeDIP(t.Space(3)), IconColor(internal.TextTertiary(t))) })
 				next.OnClick(func() { step(1) })
 				if total == 0 {
@@ -319,7 +319,15 @@ func TextInputBuffer(value *ui.TextBuffer, opts ...ControlOption) ui.Element {
 	el.Children(func() {
 		// 包一层 Box：MyGo 按树位置复用节点状态，单行 / 多行缓冲区切换时
 		// 不让输入节点继承另一种编辑器的滚动偏移（同 input.go 的处理）。
-		wrap := ui.Box().Style(style.Grow(1))
+		// 这层 Box 同时是单行溢出的裁剪层：外层 inputFrame 只有固定高度，
+		// Box 拿满该高度（Height Fill）并 Clip，内层再填满 Box 并裁剪，多行
+		// 文本就只会被画在 32px 框内，不会用 Surface 底色盖掉上下描边。
+		wrap := ui.Box().Style(
+			style.Grow(1),
+			style.Height(style.Fill),
+			style.MinHeight(0),
+			style.Overflow(style.Clip),
+		)
 		wrap.Children(func() {
 			inp = ui.TextInputBuffer(value)
 			if cfg.readonly {
@@ -339,15 +347,32 @@ func TextInputBuffer(value *ui.TextBuffer, opts ...ControlOption) ui.Element {
 				})
 			}
 			// 内层原生文本输入自带边框 / 内边距 / 圆角由外层 inputFrame 统一负责，
-			// 这里清空，避免双边框。
+			// 这里清空，避免双边框。单行字段必须自己裁掉超出一行的绘制：外层
+			// inputFrame 是固定 32px 高的 Row，若内层没有高度约束 + 裁剪，多行
+			// 缓冲区（示例曾传入多行文本）会把文字画到框外，并用不透明底色盖掉
+			// 外框的上下描边。Height(Fill)/MinHeight(0) 让内层只占外框内容区，
+			// Overflow(Clip) 兜住换行溢出；紧凑档同样不会被原生 28px 最小高度
+			// 撑破。
 			attrs := []style.Attr{
 				style.Width(style.Fill),
+				style.Height(style.Fill),
+				style.MinHeight(0),
 				style.Background(style.Palette.Surface),
 				style.FontSize(internal.ControlFont(t, cfg.size)),
 				style.BorderWidth(0),
 				style.BorderColor(style.Transparent),
 				style.Padding(0),
 				style.Radius(0),
+				style.Overflow(style.Clip),
+			}
+			if cfg.disabled {
+				// 外层 inputFrame 已铺 colorBgContainerDisabled；内层若继续铺
+				// Surface 会把禁用底色盖成白色。与 TextInput / TextArea 一致，
+				// 显式写禁用底色与禁用文字色（DimDisabled(false) 下不再自动淡化）。
+				attrs = append(attrs,
+					style.Background(internal.FillDisabled(t)),
+					style.TextColor(internal.TextDisabled(t)),
+				)
 			}
 			if cfg.ph != "" {
 				attrs = append(attrs, style.PlaceholderColor(inputPlaceholderColor(t, cfg)))

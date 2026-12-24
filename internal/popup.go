@@ -31,7 +31,7 @@ func PopupPanel(t *ui.Theme, panel ui.Element) ui.Element {
 	return panel.Style(
 		s.Padding(0),
 		s.Radius(t.Radius+t.Space(0.5)),
-		s.Background(t.Surface),
+		s.Background(BgElevated(t)),
 		s.BorderWidth(1),
 		s.BorderColor(t.Border),
 		s.Shadow(s.BoxShadow{X: 0, Y: 6, Blur: 16, Spread: 0, Color: PanelShadow(t)}),
@@ -53,7 +53,7 @@ func PopupPanelSlide(t *ui.Theme, panel ui.Element, originBottom bool) ui.Elemen
 	return panel.Style(
 		s.Padding(0),
 		s.Radius(t.Radius+t.Space(0.5)),
-		s.Background(t.Surface),
+		s.Background(BgElevated(t)),
 		s.BorderWidth(1),
 		s.BorderColor(t.Border),
 		s.Shadow(s.BoxShadow{X: 0, Y: 6, Blur: 16, Spread: 0, Color: PanelShadow(t)}),

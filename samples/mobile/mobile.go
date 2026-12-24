@@ -1,7 +1,7 @@
 // Package mobiledemo 收集 ant-mobile 控件的示例分组（docs/design/16 §8）。
 // 独立于桌面示例的注册清单：gallery-mobile 经 alldemos.RegisterMobile()
 // 加载（该函数委托本包的 RegisterMobile，另提供 MobileDemos 给工具），桌面
-// 统计守卫（105 页 / 361 片段）不受影响。
+// 统计守卫（105 页 / 365 片段）不受影响。
 package mobiledemo
 
 import (

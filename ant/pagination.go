@@ -182,6 +182,10 @@ func Pagination(current *ui.Signal[int], total int, opts ...PaginationOption) ui
 				if !disabled && onClick != nil {
 					btn.OnClick(onClick)
 				}
+				// 禁用项不进入焦点、不接受输入，并向读屏报告 disabled
+				// （antd Pagination disabled 的行为）；颜色已由 fg / 描边
+				// 逐项画好，关掉 Disabled 的自动半透明置灰以免再叠一层。
+				btn.Disabled(disabled).DimDisabled(false)
 				return btn
 			}
 
@@ -214,6 +218,7 @@ func Pagination(current *ui.Signal[int], total int, opts ...PaginationOption) ui
 				if !disabled && onClick != nil {
 					btn.OnClick(onClick)
 				}
+				btn.Disabled(disabled).DimDisabled(false)
 				return btn
 			}
 

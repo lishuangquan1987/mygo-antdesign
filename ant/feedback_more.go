@@ -2,7 +2,9 @@ package ant
 
 import (
 	"strings"
+	"sync"
 	"time"
+	"unicode/utf8"
 
 	"github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
@@ -78,6 +80,7 @@ func Mentions(value *ui.Signal[string], options []string, opts ...ControlOption)
 	host := ui.Column().Style(style.Width(style.Fill))
 	open := ui.NewSignal(false)
 	matches := ui.NewSignalFunc([]string(nil), nil)
+	activeIdx := ui.NewSignal(0)
 	var field ui.Element
 	host.Children(func() {
 		ph := loc().MentionPlaceholder
@@ -91,6 +94,31 @@ func Mentions(value *ui.Signal[string], options []string, opts ...ControlOption)
 		all = append(all, opts...)
 		field = TextInput(value, all...)
 	})
+	activeCandidate := func() string {
+		ms := matches.Peek()
+		idx := activeIdx.Peek()
+		if idx < 0 || idx >= len(ms) {
+			return ""
+		}
+		return ms[idx]
+	}
+	insertCandidate := func(m string) {
+		cur := value.Peek()
+		_, at := mentionFragment(cur)
+		if at < 0 {
+			open.Set(false)
+			return
+		}
+		next := cur[:at] + "@" + m + " "
+		if next == cur {
+			return
+		}
+		value.Set(next)
+		open.Set(false)
+		if cfg.onChg != nil {
+			cfg.onChg()
+		}
+	}
 	// 值变化 → 重新计算最后一个「@」后的候选，并同步开合状态（Watch 的 apply
 	// 可以写信号；弹出面板里的列表用 ui.For 跟随 matches 信号）。
 	ui.Watch(value.Get, func(v, _ string) {
@@ -104,37 +132,78 @@ func Mentions(value *ui.Signal[string], options []string, opts ...ControlOption)
 			}
 		}
 		matches.Set(m)
+		activeIdx.Set(0)
 		open.Set(len(m) > 0)
+	})
+	// 键盘操作与 antd Mentions 一致：↑/↓ 移动高亮、Enter 插入当前候选、
+	// Esc 收起。输入框自身持有焦点，按键先冒泡到外层控件，再交给这里。
+	field = field.Expanded(open)
+	field.OnKey(func(k ui.KeyEvent) bool {
+		if cfg.disabled || k.Mods != 0 {
+			return false
+		}
+		if !open.Peek() {
+			if k.Key == ui.KeyDown && len(matches.Peek()) > 0 {
+				open.Set(true)
+				return true
+			}
+			return false
+		}
+		n := len(matches.Peek())
+		switch k.Key {
+		case ui.KeyDown:
+			if n > 0 {
+				activeIdx.Set((activeIdx.Peek() + 1) % n)
+			}
+			return true
+		case ui.KeyUp:
+			if n > 0 {
+				activeIdx.Set((activeIdx.Peek() - 1 + n) % n)
+			}
+			return true
+		case ui.KeyEnter:
+			if m := activeCandidate(); m != "" {
+				insertCandidate(m)
+				return true
+			}
+		case ui.KeyEscape:
+			open.Set(false)
+			return true
+		}
+		return false
 	})
 
 	ui.PopoverBase(field, open, func(panel ui.Element) {
 		internal.PopupPanel(t, panel)
+		panel.Role(ui.RoleListBox)
 		box := ui.Column().Style(style.Width(t.Space(40)), style.Gap(t.Space(1)), style.Padding(t.Space(1)))
 		box.Children(func() {
 			ui.For(matches, func(m string) string { return m }, func(m string) {
 				item := ui.ButtonBase().Style(
 					style.Width(style.Fill),
-					style.Height(t.Space(7)),
-					style.Padding(0, t.Space(2)),
+					style.Height(internal.ControlHeight(t, cfg.controlSize())),
+					style.Padding(0, t.Space(3)),
 					style.Justify(style.Start),
-					style.Radius(t.Radius*0.67),
-					style.Hover(style.Background(internal.FillSecondary(t))),
+					style.Radius(internal.ControlRadius(t, cfg.controlSize())),
+					style.Dynamic(func() style.Attr {
+						ms := matches.Get()
+						idx := activeIdx.Get()
+						if idx >= 0 && idx < len(ms) && ms[idx] == m {
+							return style.Of(style.Background(SelectionBg(t)))
+						}
+						return style.Of(style.Hover(style.Background(internal.FillSecondary(t))))
+					}),
 				)
+				item.Role(ui.RoleOption).AccessSelected(func() bool {
+					ms := matches.Get()
+					idx := activeIdx.Get()
+					return idx >= 0 && idx < len(ms) && ms[idx] == m
+				})
 				item.Children(func() {
-					ui.Text(m).Style(style.TextColor(style.Palette.Text), style.FontSize(internal.FontText(t, 0.9)))
+					ui.Text(m).Style(style.TextColor(style.Palette.Text), style.FontSize(internal.ControlFont(t, cfg.controlSize())))
 				})
 				item.OnClick(func() {
-					cur := value.Peek()
-					_, at := mentionFragment(cur)
-					if at < 0 {
-						open.Set(false)
-						return
-					}
-					value.Set(cur[:at] + "@" + m + " ")
-					open.Set(false)
-					if cfg.onChg != nil {
-						cfg.onChg()
-					}
+					insertCandidate(m)
 				})
 			})
 		})
@@ -223,57 +292,103 @@ func Tour(open *ui.Signal[bool], steps []TourStep, opts ...TourOption) ui.Elemen
 	})
 
 	host.Children(func() {
-		ui.Show(open, func() {
-			ui.Overlay(func() {
-				// 遮罩：antd Tour 默认把整页压暗，引导卡片才「浮」得出来；
-				// 没有遮罩时卡片只是贴在右下角的一张普通卡片，看起来不像引导。
-				ui.Box().Style(style.Position(style.Absolute), style.Left(0), style.Top(0), style.Right(0), style.Bottom(0), style.Background(internal.Mask()))
-				card := ui.Box().Style(
-					style.Position(style.Absolute),
-					style.Right(t.Space(6)),
-					style.Bottom(t.Space(6)),
-					style.Width(t.Space(70)),
-					style.Padding(t.Space(3)),
-					style.Radius(t.Radius+t.Space(0.5)),
-					style.Background(style.Palette.Surface),
-					style.BorderWidth(1),
-					style.BorderColor(style.Palette.Border),
-					style.Shadow(style.BoxShadow{X: 0, Y: 6, Blur: 16, Spread: 0, Color: internal.PanelShadow(t)}),
-				)
-				card.Children(func() {
+		// DialogBase 提供真正的模态语义：焦点留在引导内、Tab 不会走到遮罩后
+		// 的背景按钮、Esc 关闭、辅助技术只看到引导。此前用非模态 ui.Overlay，
+		// 这三点全部缺失（键盘用户会被带到背景控件上）。
+		ui.DialogBase(open, func(backdrop, panel ui.Element) {
+			backdrop.Style(
+				style.Background(internal.Mask()),
+				style.Align(style.End),
+				style.Justify(style.End),
+				style.Padding(t.Space(6)),
+			)
+			panel.Style(
+				style.Width(style.Percent(92)),
+				style.MaxWidth(t.Space(130)),
+				style.Padding(t.Space(5)),
+				style.Radius(internal.ControlRadius(t, Large)),
+				style.Background(internal.BgElevated(t)),
+				style.BorderWidth(1),
+				style.BorderColor(style.Palette.Border),
+				style.Shadow(style.BoxShadow{X: 0, Y: t.Space(1.5), Blur: t.Space(5), Spread: 0, Color: internal.PanelShadow(t)}),
+			).Role(ui.RoleDialog)
+			keyFn := func(k ui.KeyEvent) bool {
+				if k.Mods != 0 {
+					return false
+				}
+				switch k.Key {
+				case ui.KeyLeft:
+					if cur := clamp(current.Peek()); cur > 0 {
+						current.Set(cur - 1)
+						return true
+					}
+				case ui.KeyRight:
+					if cur := clamp(current.Peek()); cur < len(steps)-1 {
+						current.Set(cur + 1)
+						return true
+					}
+				}
+				return false
+			}
+			backdrop.OnKey(keyFn)
+			panel.OnKey(keyFn)
+			panel.Children(func() {
+				head := ui.Row().Style(style.Width(style.Fill), style.Align(style.Center), style.Gap(t.Space(2)))
+				head.Children(func() {
 					ui.Text(func() string {
 						return steps[clamp(current.Get())].Title
-					}).Style(style.TextColor(style.Palette.Text), style.FontSize(internal.Rem(t, 1.05)), style.FontWeight(600))
-					ui.Text(func() string {
-						return steps[clamp(current.Get())].Description
-					}).Style(style.TextColor(style.Palette.TextMuted), style.FontSize(internal.FontText(t, 0.9)))
-					row := ui.Row().Style(style.Gap(t.Space(2)), style.Justify(style.End))
-					row.Children(func() {
-						count := ui.NewMemo(func() int { return clamp(current.Get()) + 1 })
-						ui.Textf("%d / %d", count, len(steps)).
-							Style(style.TextColor(style.Palette.TextMuted), style.FontSize(internal.FontText(t, 0.8)))
-						Button(cfg.skipText, Size(Small)).OnClick(func() {
-							open.Set(false)
-						})
-						Button(loc().TourPrev, Size(Small)).OnClick(func() {
+					}).Style(style.Grow(1), style.TextColor(style.Palette.Text), style.FontSize(internal.Rem(t, 1.14)), style.FontWeight(600))
+					Button("", ButtonText(), ButtonIcon(Close), Size(Small), AriaLabel(loc().Close), OnClick(func() {
+						open.Set(false)
+					}))
+				})
+				ui.Text(func() string {
+					return steps[clamp(current.Get())].Description
+				}).Style(style.MarginTop(t.Space(2)), style.TextColor(style.Palette.TextMuted), style.FontSize(t.FontSize), style.LineHeight(1.5715))
+				// 指示点：当前步为主色，其余为边线色。
+				dots := ui.Row().Style(style.MarginTop(t.Space(4)), style.Gap(t.Space(1.5)), style.Align(style.Center))
+				dots.Children(func() {
+					for i := range steps {
+						idx := i
+						ui.Box().Style(
+							style.Width(t.Space(1.5)),
+							style.Height(t.Space(1.5)),
+							style.Radius(t.Space(0.75)),
+							style.Background(func() style.Color {
+								if clamp(current.Get()) == idx {
+									return style.Palette.Accent
+								}
+								return style.Palette.Border
+							}),
+						)
+					}
+				})
+				row := ui.Row().Style(style.Width(style.Fill), style.MarginTop(t.Space(4)), style.Gap(t.Space(2)), style.Justify(style.End), style.Align(style.Center))
+				row.Children(func() {
+					count := ui.NewMemo(func() int { return clamp(current.Get()) + 1 })
+					ui.Textf("%d / %d", count, len(steps)).
+						Style(style.Grow(1), style.TextColor(style.Palette.TextMuted), style.FontSize(internal.FontText(t, 0.86)))
+					Button(cfg.skipText, Size(Small)).OnClick(func() {
+						open.Set(false)
+					})
+					ui.Show(func() bool { return clamp(current.Get()) > 0 }, func() {
+						Button(loc().TourPrev, Size(Small), OnClick(func() {
 							if cur := clamp(current.Peek()); cur > 0 {
 								current.Set(cur - 1)
 							}
-						})
-						// 最后一步按钮文字换成「完成」：an.Button 只收静态 string，用
-						// ui.Show 按当前步骤切换两个按钮（文案仍走 Locale / 选项）。
-						ui.Show(func() bool { return clamp(current.Get()) < len(steps)-1 }, func() {
-							Button(loc().TourNext, Primary(), Size(Small), OnClick(func() {
-								cur := clamp(current.Peek())
-								if cur < len(steps)-1 {
-									current.Set(cur + 1)
-								}
-							}))
-						}, func() {
-							Button(cfg.okText, Primary(), Size(Small), OnClick(func() {
-								open.Set(false)
-							}))
-						})
+						}))
+					})
+					ui.Show(func() bool { return clamp(current.Get()) < len(steps)-1 }, func() {
+						Button(loc().TourNext, Primary(), Size(Small), OnClick(func() {
+							cur := clamp(current.Peek())
+							if cur < len(steps)-1 {
+								current.Set(cur + 1)
+							}
+						}))
+					}, func() {
+						Button(cfg.okText, Primary(), Size(Small), OnClick(func() {
+							open.Set(false)
+						}))
 					})
 				})
 			})
@@ -322,6 +437,77 @@ func NotificationAction(text string, fn func()) NotificationOption {
 	}
 }
 
+// notifEntry 是一条通知在窗口级堆叠表里的记录。每张卡片只改自己的样式
+// 信号；打开 / 关闭时递增窗口的 rev，其他卡片通过 Dynamic 重新读取索引，
+// 因此多条同时出现不会叠在同一坐标。
+type notifEntry struct {
+	open   *ui.Signal[bool]
+	height float32 // 估算卡片高 + 间距（主题单位换算后的 px）
+	seq    int
+}
+
+type notifRegistry struct {
+	mu      sync.Mutex
+	rev     *ui.Signal[int]
+	entries []*notifEntry
+	seen    map[*ui.Signal[bool]]*notifEntry
+}
+
+var notifRegistries sync.Map // map[*ui.Context]*notifRegistry
+var notifRegistryMu sync.Mutex
+
+func notificationRegistry(c *ui.Context) *notifRegistry {
+	notifRegistryMu.Lock()
+	defer notifRegistryMu.Unlock()
+	if v, ok := notifRegistries.Load(c); ok {
+		return v.(*notifRegistry)
+	}
+	r := &notifRegistry{rev: ui.NewSignal(0), seen: map[*ui.Signal[bool]]*notifEntry{}}
+	notifRegistries.Store(c, r)
+	return r
+}
+
+func (r *notifRegistry) register(open *ui.Signal[bool], height float32) (*notifEntry, bool) {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	if e, ok := r.seen[open]; ok {
+		e.height = height
+		return e, false
+	}
+	e := &notifEntry{open: open, height: height, seq: len(r.entries)}
+	r.entries = append(r.entries, e)
+	r.seen[open] = e
+	return e, true
+}
+
+func (r *notifRegistry) top(entry *notifEntry) float32 {
+	off := float32(0)
+	r.mu.Lock()
+	for _, e := range r.entries {
+		if e == entry {
+			break
+		}
+		if e.open.Peek() {
+			off += e.height
+		}
+	}
+	r.mu.Unlock()
+	return off
+}
+
+// notifLineCount 估算 384px 宽卡片里标题 / 描述折成几行：CJK 按字数，西文按
+// 字宽折算。只用于垂直堆叠的占位估计，不参与排版本身。
+func notifLineCount(s string, perLine int) int {
+	if s == "" {
+		return 0
+	}
+	n := utf8.RuneCountInString(s)
+	if n <= perLine {
+		return 1
+	}
+	return (n + perLine - 1) / perLine
+}
+
 // Notification 通知卡片（antd Notification）：右上角卡片，带标题与关闭按钮，
 // 由 *ui.Signal[bool] 控制显示；与顶部自动消失的轻提示 ant.Notify 的区别是
 // 位置、卡片形态与是否受控。补充说明用 NotificationDescription，自动关闭用
@@ -341,6 +527,26 @@ func Notification(open *ui.Signal[bool], title string, opts ...NotificationOptio
 	}
 	t := ui.Untrack(c.Theme)
 	host := ui.Row()
+	// 高度估算：上下 padding 20 + 标题行高 + 描述 / 操作区 + 16px 间距。
+	// 只用于把后续通知向下推，视觉高度仍由卡片内容自身决定。
+	lineH := t.Space(5.5)
+	cardH := 2*t.Space(5) + float32(notifLineCount(title, 16))*lineH
+	if cfg.description != "" {
+		cardH += t.Space(1) + float32(notifLineCount(cfg.description, 19))*lineH
+	}
+	if cfg.actionText != "" {
+		cardH += t.Space(2) + t.Space(8)
+	}
+	reg := notificationRegistry(c)
+	entry, _ := reg.register(open, cardH+t.Space(4))
+	// Watch 必须在每次构建时注册：通知所在子树被 ui.Dynamic 重建后，旧分支的
+	// Watch 会随清理失效；若只在首次登记时注册，重建后的卡片再收起就不会推进
+	// rev，后续通知不再上移（会与已关闭的卡片留下空位 / 重叠）。重复构建由
+	// 作用域自动清理旧 Watch，不会累积。
+	ui.Watch(open.Get, func(on, _ bool) {
+		_ = on
+		reg.rev.Set(reg.rev.Peek() + 1)
+	})
 	// 自动关闭计时不挂在 Show 的分支清理上：事件处理器会合并同一批信号
 	// 写入，动作回调把 open 立刻写回 true 时，Show 看不到中间的 false，
 	// 旧分支不会卸载，旧计时也就不会取消。用版本号显式重开一轮计时。
@@ -369,30 +575,33 @@ func Notification(open *ui.Signal[bool], title string, opts ...NotificationOptio
 				card := ui.Box().Style(
 					style.Position(style.Absolute),
 					style.Right(t.Space(6)),
-					style.Top(t.Space(6)),
+					style.Dynamic(func() style.Attr {
+						_ = reg.rev.Get()
+						return style.Of(style.Top(t.Space(6) + reg.top(entry)))
+					}),
 					style.Width(t.Space(96)),
-					style.Padding(t.Space(4), t.Space(6)),
+					style.Padding(t.Space(5), t.Space(6)),
 					style.Radius(internal.ControlRadius(t, Large)),
-					style.Background(style.Palette.Surface),
+					style.Background(internal.BgElevated(t)),
 					style.Shadow(style.BoxShadow{X: 0, Y: t.Space(1.5), Blur: t.Space(4), Spread: 0, Color: internal.PanelShadow(t)}),
 				)
 				card.Children(func() {
-					row := ui.Row().Style(style.Width(style.Fill), style.Gap(t.Space(4)), style.Align(style.Start))
+					row := ui.Row().Style(style.Width(style.Fill), style.Gap(t.Space(3)), style.Align(style.Start))
 					row.Children(func() {
 						// 类型图标：语义色圆环 + 字形（与 Alert 同一套画法）。
 						if cfg.typ != "" {
-							alertGlyph(cfg.typ, alertColor(t, cfg.typ), t.Space(4))
+							alertGlyph(cfg.typ, alertColor(t, cfg.typ), t.Space(6))
 						}
-						body := ui.Column().Style(style.Grow(1), style.Gap(t.Space(1)))
+						body := ui.Column().Style(style.Grow(1), style.Gap(t.Space(2)))
 						body.Children(func() {
-							ui.Text(title).Style(style.TextColor(style.Palette.Text), style.FontSize(t.FontSize), style.FontWeight(600))
+							ui.Text(title).Style(style.TextColor(style.Palette.Text), style.FontSize(internal.Rem(t, 1.14)))
 							if cfg.description != "" {
-								ui.Text(cfg.description).Style(style.TextColor(internal.TextTertiary(t)), style.FontSize(t.FontSize))
+								ui.Text(cfg.description).Style(style.TextColor(style.Palette.Text), style.FontSize(t.FontSize))
 							}
 							if cfg.actionText != "" {
-								row := ui.Row().Style(style.MarginTop(t.Space(1.5)), style.Gap(t.Space(2)))
+								row := ui.Row().Style(style.Width(style.Fill), style.MarginTop(t.Space(3)), style.Gap(t.Space(2)), style.Justify(style.End))
 								row.Children(func() {
-									Button(cfg.actionText, Size(Small), OnClick(func() {
+									Button(cfg.actionText, Primary(), Size(Small), OnClick(func() {
 										open.Set(false)
 										timerRev.Set(timerRev.Peek() + 1)
 										if cfg.actionFn != nil {
@@ -405,14 +614,15 @@ func Notification(open *ui.Signal[bool], title string, opts ...NotificationOptio
 						// 关闭图标 colorTextTertiary，悬停 colorTextHeading：Icon 不给显式
 						// IconColor 时跟随父级文字色，悬停改父级 TextColor 即可。
 						closeBtn := ui.ButtonBase().Style(
-							style.Width(t.Space(5)),
-							style.Height(t.Space(5)),
+							style.Width(t.Space(5.5)),
+							style.Height(t.Space(5.5)),
+							style.Radius(internal.ControlRadius(t, Small)),
 							style.Align(style.Center),
 							style.Justify(style.Center),
 							style.TextColor(internal.TextTertiary(t)),
-							style.Hover(style.TextColor(style.Palette.Text)),
+							style.Hover(style.TextColor(style.Palette.Text), style.Background(style.Palette.SurfaceHover)),
 						).Label(loc().Close)
-						closeBtn.Children(func() { Icon(Close, IconSizeDIP(t.Space(3))) })
+						closeBtn.Children(func() { Icon(Close, IconSizeDIP(t.Space(3.5))) })
 						closeBtn.OnClick(func() {
 							open.Set(false)
 						})
@@ -547,7 +757,13 @@ func FloatButton(opts ...FloatButtonOption) ui.Element {
 			if cfg.shape == FloatShapeSquare {
 				attrs = append(attrs, style.Radius(internal.ControlRadius(t, Large)))
 				if cfg.description != "" {
-					attrs = append(attrs, style.Width(t.Space(10))) // antd square + description：宽 40，图标在上、文字在下
+					// antd square + description：基准宽 40，图标在上、文字在下；
+					// 用 MinWidth 而不是固定 Width，紧凑档（30px）下 "HELP" 这类
+					// 单词不会被圆角裁成 "HE…"，按钮随文字自然增宽。
+					attrs = append(attrs,
+						style.MinWidth(t.Space(10)),
+						style.Padding(t.Space(1), t.Space(1)),
+					)
 				}
 			} else {
 				attrs = append(attrs, style.Radius(internal.CircleRadius(internal.ControlHeight(t, Large))))
@@ -566,7 +782,7 @@ func FloatButton(opts ...FloatButtonOption) ui.Element {
 					// antd .ant-float-btn：flex-direction column、gap 2px、文字 fontSizeSM。
 					ui.Column().Style(style.Align(style.Center), style.Gap(t.Space(0.5))).Children(func() {
 						Icon(cfg.icon, IconSizeDIP(internal.Rem(t, 1.29)))
-						ui.Text(cfg.description).Style(style.FontSize(internal.FontText(t, 0.86)), style.SingleLine(true))
+						ui.Text(cfg.description).Style(style.FontSize(internal.FontText(t, 0.86)))
 					})
 					return
 				}
@@ -680,7 +896,9 @@ func Anchor(active *ui.Signal[string], items []AnchorItem, opts ...AnchorOption)
 	// height:100%），激活项处叠加 2px 主色墨条。此前每项各画一段深灰短条、项间留空，
 	// 看起来像三枚短划而不是轨道。墨条与轨道都画在列的 DrawOver 里，位置随条目
 	// 高度推算，条目自身不再画指示条。
-	itemH, inkH := t.Space(9), t.Space(7)
+	// antd 6.7.2 Anchor：条目上下 padding 4 + 行高 22 = 30px，激活墨条
+	// 与标题同高 22px（此前 36/28 比 antd 大 20%，视觉偏重）。
+	itemH, inkH := t.Space(7.5), t.Space(5.5)
 	col.DrawOver(func(p *ui.Painter, r ui.Rect) {
 		p.Fill(ui.Rect{X: r.X, Y: r.Y, W: 2, H: r.H}, internal.SplitColor(t), 0)
 		// Draw 不跟踪信号：读 Peek，由下方 Effect 在 active 变化时重绘。
@@ -714,6 +932,9 @@ func Anchor(active *ui.Signal[string], items []AnchorItem, opts ...AnchorOption)
 					attrs = append(attrs, style.Hover(style.Background(internal.FillSecondary(t))))
 				}
 				item := ui.ButtonBase().Style(attrs...)
+				if current {
+					item = item.Current(ui.CurrentLocation)
+				}
 				item.Children(func() {
 					fg := style.Palette.Text // antd link-title 为 colorText，仅激活项为 colorPrimary
 					if current {

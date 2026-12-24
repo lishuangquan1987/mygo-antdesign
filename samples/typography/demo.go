@@ -47,7 +47,7 @@ func Demo() samples.WidgetDemo {
 			},
 			{
 				Title:       "可复制",
-				Description: "TextCopyable 在文本末尾显示复制按钮（常显的次要色图标，悬停加深），点击复制并提示「复制成功」；TextCopyContent 可替换复制内容。",
+				Description: "TextCopyable 在文本末尾显示链接色复制图标（悬停提亮、按下加深），点击复制并提示「复制成功」；TextCopyContent 可替换复制内容。",
 				Code:        samples.Extract(demoSrc, "copyable"),
 				View:        Copyable,
 				Page:        "Paragraph",

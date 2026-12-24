@@ -18,14 +18,20 @@ func TestLocaleCustomText(t *testing.T) {
 	defer ant.SetLocale(ant.DefaultLocale())
 
 	open := ui.NewSignal(true)
+	email := ui.NewSignal("")
 	view := func() {
 		ant.Apply(ant.Light())
 		ant.Confirm(open, "删除确认", ant.ConfirmContent("该操作不可撤销"), ant.ModalOnOk(func() {}))
 		ant.Empty()
 		ant.FormItem("邮箱", func() {}, ant.FormItemRequired(),
-			ant.FormItemValue(func() string { return "" }))
+			ant.FormItemValue(email.Get))
 	}
 	tt := ui.NewTester(view, 480, 320)
+	tt.Frame()
+	// antd 默认 onChange 校验：未触碰不报必填；首次值变化后清空才触发本地化必填文案。
+	email.Set("a")
+	tt.Frame()
+	email.Set("")
 	tt.Frame()
 	for _, want := range []string{"OK", "Cancel", "No data", "This field is required"} {
 		if !tt.HasText(want) {

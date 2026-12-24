@@ -94,7 +94,7 @@ wasm 以 gzip 分发并在浏览器端用 `DecompressionStream` 解压：Chrome 
 它们依赖系统对话框、托盘等桌面能力，wasm 无法运行。示例分组统一由 `samples/alldemos` 维护：桌面构建通过 `alldemos_desktop.go` 纳入 native 分组，Web/WASM 构建使用 `alldemos_web.go`（`js && wasm` 构建标签）自动排除，无需手工开关。这些控件的截图与示例代码仍完整收录在[静态文档页](https://lishuangquan1987.github.io/mygo-antdesign/controls/)（静态文档按桌面注册表生成全部 105 页）。
 
 **Q：还能再减小 wasm 吗？**
-已实测：`-ldflags "-s -w"` 无变化（MyGo 的 web 构建已剥离符号，29.98 MB → 29.98 MB）；TinyGo 暂不可行（Go 运行时/反射与 MyGo 的渲染管线依赖标准库行为，编译通过也无法保证渲染一致）。剩下的体积主要是 Go 运行时与 Web 端 86 个控件页 / 337 个示例的示例代码（native 分组已在 Web 构建排除），进一步缩减需按页拆包，收益与复杂度不划算。
+已实测：`-ldflags "-s -w"` 无变化（MyGo 的 web 构建已剥离符号，29.98 MB → 29.98 MB）；TinyGo 暂不可行（Go 运行时/反射与 MyGo 的渲染管线依赖标准库行为，编译通过也无法保证渲染一致）。剩下的体积主要是 Go 运行时与 Web 端 86 个控件页 / 341 个示例的示例代码（native 分组已在 Web 构建排除），进一步缩减需按页拆包，收益与复杂度不划算。
 
 **Q：页面左下角的版本号是什么？**
 当前部署的构建版本（Release 的 tag），用来确认线上是不是刚发布的版本。发布 Release 或手动触发部署后会同步更新。

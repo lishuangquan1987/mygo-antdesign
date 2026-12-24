@@ -62,7 +62,8 @@ func TestSelectSearchFilters(t *testing.T) {
 	}
 }
 
-// TestFormRulesLive 即时校验：必填为空时显示错误，填入后错误消失。
+// TestFormRulesLive 校验时机 + 实时校验：初始未触碰不显示错误；首次值变化后
+// 必填 / Pattern 规则随信号即时显示与消失（antd 默认 validateTrigger=onChange）。
 func TestFormRulesLive(t *testing.T) {
 	name := ui.NewSignal("")
 	re := regexp.MustCompile(`^[a-z]+$`)
@@ -79,8 +80,19 @@ func TestFormRulesLive(t *testing.T) {
 	}
 	tt := ui.NewTester(view, 420, 200)
 	tt.Frame()
+	if tt.HasText("此项为必填项") {
+		t.Fatal("未触碰的空字段不应立即显示必填错误")
+	}
+	// 先输入一个合法值触发 touched，再清空 → 必填错误出现。
+	name.Set("abc")
+	tt.Frame()
+	if tt.HasText("此项为必填项") {
+		t.Fatal("合法值不应显示必填错误")
+	}
+	name.Set("")
+	tt.Frame()
 	if !tt.HasText("此项为必填项") {
-		t.Fatal("空值应显示必填错误")
+		t.Fatal("已触碰后清空应显示必填错误")
 	}
 	name.Set("abc123")
 	tt.Frame()
@@ -243,12 +255,19 @@ func TestFormItemRequiredValidates(t *testing.T) {
 	}
 	tt := ui.NewTester(view, 420, 200)
 	tt.Frame()
-	if !tt.HasText("此项为必填项") {
-		t.Fatal("标了必填但没有必填错误")
+	if tt.HasText("此项为必填项") {
+		t.Fatal("未触碰的空字段不应立即显示必填错误")
 	}
+	// 首次值变化 → touched；长度不足显示规则错误。
 	name.Set("ab")
 	tt.Frame()
 	if !tt.HasText("至少 3 个字符") {
 		t.Fatal("长度不足没有提示")
+	}
+	// 已触碰后清空：仍显示必填错误（不因只剩 Required 而放行）。
+	name.Set("")
+	tt.Frame()
+	if !tt.HasText("此项为必填项") {
+		t.Fatal("标了必填但没有必填错误")
 	}
 }

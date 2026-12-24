@@ -243,6 +243,17 @@ type buildScope struct {
 	group     *checkboxGroupState
 	side      *sidebarScope
 	accordion *accordionScope
+	// explicitLabel 指向所在 FormItem 的「已显式传 AriaLabel」标志（无 FormItem
+	// 时为 nil）。显式 AriaLabel 优先于 FormItem 标签：FormItem 的 LabelledBy
+	// 会覆盖控件的本名，因此有 AriaLabel 时必须跳过该连接（帮助 / 错误的
+	// Description 关联不受影响）。各层局部主题共享同一指针，子作用域里设置也
+	// 能传回 FormItem。
+	explicitLabel *bool
+	// selfNamed 指向所在 FormItem 的「子控件自带可见名称」标志（如 Checkbox /
+	// Radio / SwitchWithLabel 的 label）。MyGo 的 Field 语义是：这类控件保留
+	// 自己的名字，外层容器以 group 命名；FormItem 不能再用 LabelledBy 覆盖它。
+	// 与 explicitLabel 一样由各层共享同一指针，子作用域里设置能传回 FormItem。
+	selfNamed *bool
 
 	// ctx 是创建作用域时的窗口上下文；主题函数重算时只经 ctx 读窗口信号，
 	// 不调用 ui.Current()（重算时它可能不在构建栈里）。
@@ -449,6 +460,8 @@ func childScopeTheme(t *ui.Theme, mut func(sc *buildScope)) *buildScope {
 	next := &buildScope{ctx: c, markers: map[*ui.Theme]*ui.Theme{}}
 	if p := buildScopeOf(t); p != nil {
 		next.form, next.invalid, next.group, next.side, next.accordion = p.form, p.invalid, p.group, p.side, p.accordion
+		next.explicitLabel = p.explicitLabel
+		next.selfNamed = p.selfNamed
 		next.ctx, next.base = p.ctx, p.base
 	}
 	if next.base == nil {
@@ -487,6 +500,8 @@ func inheritScopeTheme(t *ui.Theme) *buildScope {
 	sc := &buildScope{ctx: c, markers: map[*ui.Theme]*ui.Theme{}}
 	if p := buildScopeOf(ui.Untrack(c.Theme)); p != nil {
 		sc.form, sc.invalid, sc.group, sc.side, sc.accordion = p.form, p.invalid, p.group, p.side, p.accordion
+		sc.explicitLabel = p.explicitLabel
+		sc.selfNamed = p.selfNamed
 	}
 	base := t
 	sc.base = func() *ui.Theme { return base }
@@ -588,7 +603,25 @@ func Placeholder(s string) ControlOption { return func(c *controlConfig) { c.ph 
 func AllowClear() ControlOption { return func(c *controlConfig) { c.allowClear = true } }
 
 // AriaLabel 无障碍标签（antd aria-label）：输入框与无文字控件（Switch 等）的朗读名。
-func AriaLabel(s string) ControlOption { return func(c *controlConfig) { c.label = s } }
+// 在 FormItem 内使用时优先于 FormItem 的 label（antd 的 aria-label 同样覆盖
+// <label for> 带来的名字）；标记记在所在 FormItem 的构建作用域上。
+func AriaLabel(s string) ControlOption {
+	return func(c *controlConfig) {
+		c.label = s
+		if sc := currentBuildScope(); sc != nil && sc.explicitLabel != nil {
+			*sc.explicitLabel = true
+		}
+	}
+}
+
+// markSelfNamedControl 标记当前 FormItem 内容里有自带可见文案的控件（Checkbox /
+// Radio / SwitchWithLabel 等）。FormItem 随后跳过 LabelledBy（避免覆盖控件本名），
+// 改为给外层容器 group 命名，与 MyGo ui.Field 的语义一致。
+func markSelfNamedControl() {
+	if sc := currentBuildScope(); sc != nil && sc.selfNamed != nil {
+		*sc.selfNamed = true
+	}
+}
 
 // SwitchCheckedChildren 开关打开时轨道内显示的文字（antd checkedChildren）。
 func SwitchCheckedChildren(s string) ControlOption {

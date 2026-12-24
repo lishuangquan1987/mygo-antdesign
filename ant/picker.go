@@ -54,14 +54,20 @@ func RangeCalendar(r *ui.Signal[ui.DateRange], opts ...RangeCalendarOption) ui.E
 			o(cfg)
 		}
 	}
-	el := ui.RangeCalendar(r)
-	if cfg.months > 0 {
-		el = el.Months(cfg.months)
-	}
-	if cfg.onChoose != nil {
-		el = el.OnChoose(cfg.onChoose)
-	}
-	return el.Element
+	// 与 Calendar 一致：用内容宽度的 Row 收拢原生 RangeCalendar。原生的
+	// 翻月箭头是 Left:0 / Right:0 的绝对定位行，直接放进 Fill 父容器会把
+	// 下一月箭头撑到卡片最右（远离两个月网格）。Row 不设 Fill 时宽度回到内容宽。
+	row := ui.Row()
+	row.Children(func() {
+		el := ui.RangeCalendar(r)
+		if cfg.months > 0 {
+			el = el.Months(cfg.months)
+		}
+		if cfg.onChoose != nil {
+			el.OnChoose(cfg.onChoose)
+		}
+	})
+	return row
 }
 
 // RangeCalendarOption 定制 RangeCalendar。
@@ -149,8 +155,15 @@ func wrapPickerWidth(build func() ui.Element, opts []ControlOption, widthUnits f
 	t := ui.Untrack(c.Theme)
 	// 日期/时间选择器给一个 antd 常用的自然宽度（224px），不再被父容器
 	// 拉满整卡；需要满宽时调用方再 .Style(s.Width(s.Fill)) 覆盖。
+	// 行内 Form（FormLayoutInline）的控件列固定为 40 单位（160px）：picker 的
+	// 224px 自然宽会溢出该列，被后面的按钮盖住。行内布局里改为填满自己的列；
+	// 其余布局保留 antd 常见的自然宽度（DateInput/TimeInput 224px）。
+	widthAttr := s.Width(t.Space(widthUnits))
+	if sc := buildScopeOf(t); sc != nil && sc.form != nil && sc.form.layout == FormLayoutInline {
+		widthAttr = s.Width(s.Fill)
+	}
 	attrs := []s.Attr{
-		s.Width(t.Space(widthUnits)),
+		widthAttr,
 		s.Height(internal.ControlHeight(t, cfg.size)),
 		s.FontSize(internal.ControlFont(t, cfg.size)),
 		s.Radius(t.Radius),

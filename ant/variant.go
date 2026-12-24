@@ -16,8 +16,13 @@ type buttonPalette struct {
 	Bg, BgHover, BgPressed             s.Color
 	Fg, FgHover, FgPressed             s.Color
 	Border, BorderHover, BorderPressed s.Color
-	BorderWidth                        float32
-	Dashed                             bool
+	// Shadow is antd 6.7.2 Button's 0 2px 0 0 box-shadow (variant.js
+	// `boxShadow: varRef('shadow')`, token.js defaultShadow / primaryShadow /
+	// dangerShadow / preset shadowColorTokens). Zero (A == 0) means none, as
+	// for filled / text / link / ghost and the disabled state.
+	Shadow      s.Color
+	BorderWidth float32
+	Dashed      bool
 }
 
 // buttonBaseColor 解析 antd color 属性：default 无主色（hasBase=false），
@@ -66,6 +71,7 @@ func buttonPalette2(t *ui.Theme, variant, color string, ghost bool) buttonPalett
 		// 彩色幽灵：outlined 规则，底色透明。
 		p = buttonPalette2(t, "outlined", color, false)
 		p.Bg, p.BgHover, p.BgPressed = s.Transparent, s.Transparent, s.Transparent
+		p.Shadow = s.Color{} // antd ghost: box-shadow none
 		return p
 	}
 	if ghost {
@@ -84,10 +90,12 @@ func buttonPalette2(t *ui.Theme, variant, color string, ghost bool) buttonPalett
 			// 默认色实底：colorBgSolid 三态，文字按底色亮度取白 / 黑。
 			p.Bg, p.BgHover, p.BgPressed = internal.BgSolid(t), internal.BgSolidHover(t), internal.BgSolidActive(t)
 			p.Fg, p.FgHover, p.FgPressed = internal.SolidText(t), internal.SolidText(t), internal.SolidText(t)
+			p.Shadow = internal.Ink(t).Alpha(0.02) // defaultShadow: colorTmpOutline
 		} else {
 			p.Bg, p.BgHover, p.BgPressed = base, HoverColor(t, base), ActiveColor(t, base)
 			// 彩色实底上的文字恒为 colorTextLightSolid（#fff）。
 			p.Fg, p.FgHover, p.FgPressed = white, white, white
+			p.Shadow = base.Alpha(0.1) // colorXxxOutline（色板 1 叠容器色）的近似
 		}
 		p.BorderWidth = 1
 		p.Border, p.BorderHover, p.BorderPressed = p.Bg, p.BgHover, p.BgPressed
@@ -132,9 +140,11 @@ func buttonPalette2(t *ui.Theme, variant, color string, ghost bool) buttonPalett
 			// 默认描边：描边 #d9d9d9，hover / active 时描边与文字变主色 hover / active 阶。
 			p.Fg, p.FgHover, p.FgPressed = t.Text, HoverColor(t, t.Accent), ActiveColor(t, t.Accent)
 			p.Border, p.BorderHover, p.BorderPressed = t.Border, p.FgHover, p.FgPressed
+			p.Shadow = internal.Ink(t).Alpha(0.02) // defaultShadow: colorTmpOutline
 		} else {
 			p.Fg, p.FgHover, p.FgPressed = base, HoverColor(t, base), ActiveColor(t, base)
 			p.Border, p.BorderHover, p.BorderPressed = base, p.FgHover, p.FgPressed
+			p.Shadow = base.Alpha(0.1) // colorXxxOutline 的近似（同实底彩色）
 		}
 		p.BorderWidth = 1
 		p.Dashed = variant == "dashed"
@@ -165,5 +175,6 @@ func buttonDisabled(t *ui.Theme, variant string) buttonPalette {
 	p.Bg, p.BgHover, p.BgPressed = bg, bg, bg
 	p.Fg, p.FgHover, p.FgPressed = fg, fg, fg
 	p.Border, p.BorderHover, p.BorderPressed = border, border, border
+	p.Shadow = s.Color{} // antd &:disabled { box-shadow: none }
 	return p
 }

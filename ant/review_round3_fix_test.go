@@ -345,7 +345,18 @@ func TestSubPreservesFormItemInvalidState(t *testing.T) {
 			if !found {
 				t.Fatal("ant.Sub 内的校验输入框不在无障碍树")
 			}
-			if !invalid {
+			if invalid {
+				t.Fatal("未触碰的空字段不应带 live Invalid 状态（antd 默认 onChange 校验）")
+			}
+			// 首次值变化 → touched；清空后 live 校验失败，ant.Sub 内的子控件应继承 Invalid。
+			val.Set("x")
+			tt.Frame()
+			if _, invalid := fieldInvalidState(t, tt, "子主题校验输入"); invalid {
+				t.Fatal("合法值不应为 AccessInvalid")
+			}
+			val.Set("")
+			tt.Frame()
+			if _, invalid := fieldInvalidState(t, tt, "子主题校验输入"); !invalid {
 				t.Fatal("ant.Sub 内的 FormItem 子控件没有拿到 live Invalid 状态")
 			}
 			val.Set("x")

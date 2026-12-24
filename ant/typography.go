@@ -38,12 +38,24 @@ func titleSize(level TitleLevel) float32 {
 	}
 }
 
-// titleLineHeight 各级标题行高（antd lineHeightHeading1–4 = 1.4，H5 = 1.5）。
+// titleLineHeight 各级标题行高，对齐 antd 6.7.2 的 lineHeightHeading1–5：
+// 46 / 38 / 32 / 28 / 24px ÷ 对应字号 38 / 30 / 24 / 20 / 16px，即
+// 1.21053 / 1.26667 / 1.33333 / 1.4 / 1.5。antd 的值来自
+// (fontSizeHeadingN + 8) / fontSizeHeadingN（theme/themes/shared/genFontSizes.js），
+// 不是 1.4 一档到底；H2 的行盒是 38px（字号 30），不是 30×1.4=42。
 func titleLineHeight(level TitleLevel) float32 {
-	if level == H5 {
-		return 1.5
+	switch level {
+	case H1:
+		return 46.0 / 38.0
+	case H2:
+		return 38.0 / 30.0
+	case H3:
+		return 32.0 / 24.0
+	case H4:
+		return 28.0 / 20.0
+	default: // H5
+		return 24.0 / 16.0
 	}
-	return 1.4
 }
 
 // bodyLineHeight 正文行高（antd lineHeight = 1.5715，14px 字号对应 22px）。
@@ -128,11 +140,13 @@ func TextUnderline() TypographyOption { return func(c *paraConfig) { c.underline
 // TextItalic 斜体（antd italic）。
 func TextItalic() TypographyOption { return func(c *paraConfig) { c.italic = true } }
 
-// TextMarked 高亮背景（antd mark，底色 gold-2）。
+// TextMarked 高亮背景（antd mark：@ant-design/colors 的 gold[2] = #ffe58f；
+// 暗色下沿用 colorWarningBgHover 保证与浅色正文的对比度，见 markBackground）。
 func TextMarked() TypographyOption { return func(c *paraConfig) { c.marked = true } }
 
-// TextCopyable 在文本末尾显示复制按钮（常显的次要色图标，悬停加深），点击把
-// 文案（或 TextCopyContent 指定的内容）写入剪贴板，3 秒内图标变为对勾并以提示
+// TextCopyable 在文本末尾显示复制按钮（antd operationUnit 的链接色：常显
+// colorLink、悬停 colorLinkHover、按下 colorLinkActive），点击把文案（或
+// TextCopyContent 指定的内容）写入剪贴板，3 秒内图标变为对勾并以提示
 // 「复制成功」反馈（antd copyable）。
 func TextCopyable() TypographyOption { return func(c *paraConfig) { c.copyable = true } }
 
@@ -180,9 +194,15 @@ func typographyBox(text string, cfg *paraConfig, size, lineHeight float32, weigh
 func typographyText(text string, cfg *paraConfig, size, lineHeight float32, weight int) ui.Element {
 	c := ui.Current()
 	t := ui.Untrack(c.Theme)
-	attrs := []s.Attr{
-		s.TextColor(textColorOf(t, cfg.typ)),
-		s.LineHeight(lineHeight),
+	attrs := []s.Attr{s.TextColor(textColorOf(t, cfg.typ))}
+	// Title 用固定行高（DIP）：MyGo 的 LineHeight 不会低于字体的自然行高，
+	// H1/H2 按 antd 的 1.2105 / 1.2667 比例会被钳到约 50.15 / 39.59px，达不到
+	// antd 的 46 / 38px（固定行高可精确落到 46 / 38 / 32 / 28 / 24）。
+	// Paragraph 仍用比例行高（正文 14px → 22px）。
+	if size > 0 && lineHeight > 0 {
+		attrs = append(attrs, s.FixedLineHeight(size*lineHeight))
+	} else {
+		attrs = append(attrs, s.LineHeight(lineHeight))
 	}
 	if size > 0 {
 		attrs = append(attrs, s.FontSize(size))
@@ -203,9 +223,7 @@ func typographyText(text string, cfg *paraConfig, size, lineHeight float32, weig
 		attrs = append(attrs, s.Strikethrough(true))
 	}
 	if cfg.marked {
-		// antd <mark> 底色是色板 gold-2（亮色 #ffe58f），暗色取 colorWarningBgHover。
-		// t.Warning 是主题的具体颜色，色板查找才能命中。
-		attrs = append(attrs, s.Background(BgHoverColor(t, t.Warning)))
+		attrs = append(attrs, s.Background(markBackground(t)))
 	}
 	switch {
 	case cfg.ellipsis == 1:
@@ -214,6 +232,18 @@ func typographyText(text string, cfg *paraConfig, size, lineHeight float32, weig
 		attrs = append(attrs, s.MaxLines(cfg.ellipsis))
 	}
 	return ui.Text(text).Style(attrs...)
+}
+
+// markBackground 返回 antd <mark> 的高亮底色。antd 6.7.2 的 reset 样式硬编码
+// @ant-design/colors 的 gold[2]（#ffe58f），亮暗同值；亮色取 warning 色板第三阶
+// （BorderColor，#ffe58f）。暗色下若照搬 #ffe58f，0.85 的白色正文对比不足
+// 1.5:1，故沿用 colorWarningBgHover（#443111，与正文约 9.4:1）：这是有意的
+// 可读性偏差，由 TestMarkBackground 固化。
+func markBackground(t *ui.Theme) s.Color {
+	if t.Dark {
+		return BgHoverColor(t, t.Warning)
+	}
+	return BorderColor(t, t.Warning)
 }
 
 // textColorOf 文本类型到主题色的映射：success / warning / danger 取语义色基色
@@ -235,11 +265,21 @@ func textColorOf(t *ui.Theme, typ TextKind) s.Color {
 	return t.Text
 }
 
-// withCopyAction 在文本后挂复制按钮（antd 的操作区：常显的次要色图标，悬停加深；
-// 复制后 3 秒内显示对勾与「复制成功」提示）。复制内容取 cfg.copyText，为空时复制
-// 文案本身。build 必须是构建闭包而非已建好的元素：MyGo 元素在创建时即挂到当前
-// 父节点，在 row 之外创建文本会让文本与按钮成为兄弟节点（按钮掉到下一行行首）；
-// 闭包保证文本在 row.Children 内创建、与按钮同行且在末尾。
+// withCopyAction 在文本后挂复制按钮（antd 的操作区：链接色三态，复制后 3 秒内
+// 显示对勾与「复制成功」提示）。复制内容取 cfg.copyText，为空时复制文案本身。
+// build 必须是构建闭包而非已建好的元素：MyGo 元素在创建时即挂到当前父节点，
+// 在 row 之外创建文本会让文本与按钮成为兄弟节点（按钮掉到下一行行首）；闭包
+// 保证文本在 row.Children 内创建、与按钮同行且在末尾。
+//
+// 颜色按 antd 6.7.2 的 operationUnit（colorLink / colorLinkHover / colorLinkActive）
+// 与 getCopyableStyles（copy-success 常显及 hover 均 colorSuccess）映射。
+func copyActionColors(t *ui.Theme, success bool) (base, hover, pressed s.Color) {
+	if success {
+		return t.Success, t.Success, t.Success
+	}
+	return t.Accent, HoverLightColor(t, t.Accent), ActiveColor(t, t.Accent)
+}
+
 func withCopyAction(build func() ui.Element, cfg *paraConfig, text string) ui.Element {
 	c := ui.Current()
 	t := ui.Untrack(c.Theme)
@@ -259,7 +299,7 @@ func withCopyAction(build func() ui.Element, cfg *paraConfig, text string) ui.El
 		// 文本不 Grow：antd 的复制图标是行内操作，紧跟文本末尾（margin-inline-start
 		// 4px），撑满会把图标推到容器最右端、与文本相隔大半行。
 		build()
-		copyBtn := func(tip, svg string, base s.Color) {
+		copyBtn := func(tip, svg string, base, hover, pressed s.Color) {
 			Tooltip(tip, func() {
 				btn := ui.ButtonBase().Style(
 					s.Width(t.Space(4)),
@@ -268,8 +308,8 @@ func withCopyAction(build func() ui.Element, cfg *paraConfig, text string) ui.El
 					s.Align(s.Center),
 					s.Justify(s.Center),
 					s.TextColor(base),
-					// 图标颜色跟随按钮文字色：悬停加深为 colorTextHeading。
-					s.Hover(s.TextColor(s.Palette.Text)),
+					s.Hover(s.TextColor(hover)),
+					s.Pressed(s.TextColor(pressed)),
 				).Label(tip)
 				btn.Children(func() { Icon(svg, IconSizeDIP(t.Space(3.5))) })
 				// 写入剪贴板并进入「复制成功」态；3 秒后恢复（期间再次点击会顺延）。
@@ -293,9 +333,11 @@ func withCopyAction(build func() ui.Element, cfg *paraConfig, text string) ui.El
 			})
 		}
 		ui.Show(copied, func() {
-			copyBtn(loc().CopySuccess, Check, s.Palette.Success)
+			base, hover, pressed := copyActionColors(t, true)
+			copyBtn(loc().CopySuccess, Check, base, hover, pressed)
 		}, func() {
-			copyBtn(loc().Copy, Copy, internal.TextTertiary(t))
+			base, hover, pressed := copyActionColors(t, false)
+			copyBtn(loc().Copy, Copy, base, hover, pressed)
 		})
 	})
 	return row
@@ -372,7 +414,8 @@ func kbdStyle(text string) ui.Element {
 		s.Font(codeFont),
 		s.TextColor(s.Palette.Text),
 		s.Background(internal.KeyboardBg),
-		s.BorderWidth(1),
+		// antd kbd: borderBottomWidth 2（四边 1px + 底边 2px）——键帽的低边更重。
+		s.BorderWidth(1, 1, 2, 1),
 		s.BorderColor(internal.CodeBorder),
 		s.Radius(t.Space(0.75)),
 		s.Padding(t.Space(0.5), t.Space(1)),

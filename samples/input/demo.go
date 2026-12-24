@@ -63,7 +63,7 @@ func Demo() samples.WidgetDemo {
 			},
 			{
 				Title:       "表单即时校验",
-				Description: "FormItemRules 逐帧校验，错误替代帮助文字。",
+				Description: "FormItemRules 随输入即时校验，错误替代帮助文字。",
 				Code:        samples.Extract(demoSrc, "formrules"),
 				View:        FormRulesDemo,
 				Page:        "Form",
@@ -255,7 +255,7 @@ func Demo() samples.WidgetDemo {
 			},
 			{
 				Title:       "就地编辑",
-				Description: "EditableText 点击就地编辑，失焦保存。",
+				Description: "EditableText 点击文字或铅笔图标进入编辑，Enter / 失焦保存，Esc 取消。",
 				Code:        samples.Extract(demoSrc, "editable"),
 				View:        EditableDemo,
 				Page:        "EditableText",
@@ -467,15 +467,15 @@ func SearchDemo() {
 func States() {
 	c := ui.Current()
 	col := ui.Column().Style(s.Width(s.Fill), s.Gap(func() float32 { return c.Theme().Space(2) }))
-	v := ui.NewSignal("")
+	large, normal, password, amount := ui.NewSignal(""), ui.NewSignal(""), ui.NewSignal(""), ui.NewSignal("")
 	// 禁用态单独绑定一个空值：占位文字「禁用状态」不会与其他框共享的内容冲突。
 	disabled := ui.NewSignal("")
 	col.Children(func() {
-		ant.TextInput(v, ant.Size(ant.Large), ant.Placeholder("大号"))
-		ant.TextInput(v, ant.Placeholder("默认"))
-		ant.PasswordInput(v, ant.Size(ant.Small), ant.Placeholder("密码"))
+		ant.TextInput(large, ant.Size(ant.Large), ant.Placeholder("大号"))
+		ant.TextInput(normal, ant.Placeholder("默认"))
+		ant.PasswordInput(password, ant.Size(ant.Small), ant.Placeholder("密码"))
 		ant.TextInput(disabled, ant.Disabled(true), ant.Placeholder("禁用状态"))
-		ant.TextInput(v, ant.Placeholder("金额"), ant.InputPrefix(func() {
+		ant.TextInput(amount, ant.Placeholder("金额"), ant.InputPrefix(func() {
 			ui.Text("¥").Style(s.TextColor(s.Palette.TextMuted))
 		}))
 	})

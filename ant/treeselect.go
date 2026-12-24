@@ -96,25 +96,36 @@ func TreeSelect(selected *ui.Signal[string], nodes []TreeNode, opts ...ControlOp
 			// TreeSelected 让预设值在浮层里高亮（antd selectedKeys）。分支点击时，
 			// Tree 先写入 treeSel 再回调；这里把它改回 selected 的当前值，避免分支
 			// 被高亮成选中（否则用户无法区分下钻与选中）。
-			Tree(nodes,
-				TreeSelected(treeSel),
-				TreeExpanded(expanded),
-				treeSize(cfg.controlSize()),
-				TreeOnSelect(func(key string) {
-					if n, ok := findTreeNode(nodes, key); ok && len(n.Children) > 0 {
-						treeSel.Set(selected.Peek())
-						return
-					}
-					changed := selected.Peek() != key
-					selected.Set(key)
-					treeSel.Set(key)
-					open.Set(false)
-					// OnChange 只在值真正变化时回调（重选同一个叶子不重复触发）。
-					if changed && cfg.onChg != nil {
-						cfg.onChg()
-					}
-				}),
-			)
+			// antd TreeSelect 下拉在固定高度内滚动（rc-tree-select 的虚拟列表）：
+			// 之前只给 Column 加 MaxHeight，TreeBase 仍按全部条目高度向下布局，
+			// 超出的行会直接画到面板外（W260 open：部门-06 半裁切、07/08 溢出）。
+			// 这里把 Tree 放进带 MaxHeight 的纵向滚动容器，面板高度保持不变
+			// （4 + 152 + 4 = 160 = MaxHeight(t.Space(40))）。
+			ui.Box().Style(
+				s.Width(s.Fill),
+				s.MaxHeight(t.Space(38)),
+				s.Overflow(s.Scroll),
+			).Children(func() {
+				Tree(nodes,
+					TreeSelected(treeSel),
+					TreeExpanded(expanded),
+					treeSize(cfg.controlSize()),
+					TreeOnSelect(func(key string) {
+						if n, ok := findTreeNode(nodes, key); ok && len(n.Children) > 0 {
+							treeSel.Set(selected.Peek())
+							return
+						}
+						changed := selected.Peek() != key
+						selected.Set(key)
+						treeSel.Set(key)
+						open.Set(false)
+						// OnChange 只在值真正变化时回调（重选同一个叶子不重复触发）。
+						if changed && cfg.onChg != nil {
+							cfg.onChg()
+						}
+					}),
+				)
+			})
 		})
 	})
 	return trigger

@@ -353,16 +353,19 @@ func Dropdown(label string, items []MenuItem, opts ...DropdownOption) ui.Element
 // 分隔线 + 菜单项；项高 32px、悬停出浅底、危险项红字、禁用项 25% 文字。点击
 // 禁用项无效，否则先调 onPick（关闭菜单）再调 OnSelect。
 func dropdownMenu(t *ui.Theme, items []MenuItem, onPick func()) ui.Element {
-	menu := ui.Column().Style(s.MinWidth(t.Space(30)), s.Padding(t.Space(1)))
+	menu := ui.Column().Style(s.MinWidth(t.Space(30)), s.Padding(t.Space(1))).Role(ui.RoleMenu)
 	menu.Children(func() {
 		for _, it := range items {
 			if it.Separator {
-				ui.Box().Style(s.Width(s.Fill), s.Height(t.Space(0.25)), s.Background(internal.SplitColor(t)), s.Margin(t.Space(1), 0))
+				ui.Box().Style(s.Width(s.Fill), s.Height(t.Space(0.25)), s.Background(internal.SplitColor(t)), s.Margin(t.Space(1), 0)).Role(ui.RoleSeparator)
 				continue
 			}
 			attrs := []s.Attr{
 				s.Width(s.Fill),
-				s.Height(internal.ControlHeight(t, Small)),
+				// antd 6.7.2 dropdown 菜单项高 32（paddingBlock = (controlHeight -
+				// fontSize*lineHeight)/2 = 5.5，line-height 21 + 11 = 32）。此前用
+				// Small 的 24，与 godoc「32px」及 antd 都不符。
+				s.Height(internal.ControlHeight(t, internal.SizeMiddle)),
 				s.Padding(0, t.Space(3)),
 				s.Radius(internal.ControlRadius(t, Small)),
 				s.Gap(t.Space(2)),
@@ -377,10 +380,12 @@ func dropdownMenu(t *ui.Theme, items []MenuItem, onPick func()) ui.Element {
 			attrs = append(attrs, s.TextColor(fg))
 			if !it.Disabled {
 				if it.Danger {
-					// 危险项：悬停浅红底、按下更深一档（v1: BgColor / BgHoverColor）。
+					// antd 6.7.2 dropdown/style/status.js：危险项 hover 为实心 colorError
+					// 底 + 白色文字（colorTextLightSolid）；不再是旧版浅红底红字
+					// （BgColor / BgHoverColor 为 v1 antd 4/5 观感）。
 					attrs = append(attrs,
-						s.Hover(s.Background(BgColor(t, s.Palette.Danger))),
-						s.Pressed(s.Background(BgHoverColor(t, s.Palette.Danger))),
+						s.Hover(s.Background(s.Palette.Danger), s.TextColor(white)),
+						s.Pressed(s.Background(ActiveColor(t, s.Palette.Danger)), s.TextColor(white)),
 					)
 				} else {
 					attrs = append(attrs,
@@ -389,7 +394,13 @@ func dropdownMenu(t *ui.Theme, items []MenuItem, onPick func()) ui.Element {
 					)
 				}
 			}
-			row := ui.ButtonBase().Style(attrs...)
+			row := ui.ButtonBase().Style(attrs...).Role(ui.RoleMenuItem)
+			if it.Disabled {
+				// 禁用项同时有语义（Access disabled、不可聚焦）与视觉（25% 文字，
+				// 保持显式颜色、不再叠自动淡化）。此前只在 OnClick 里早退，Access
+				// 仍报 disabled=false / focusable=true。
+				row = row.Disabled(true).DimDisabled(false)
+			}
 			row.Children(func() {
 				if it.Icon != "" {
 					Icon(it.Icon, IconSizeDIP(t.FontSize))

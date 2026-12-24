@@ -47,13 +47,14 @@ type tableConfig struct {
 	onPageChange func(page int)
 	virtualH     float32
 	size         internal.SizeKind
+	sizeSet      bool
 	bordered     bool
 	emptyText    string
 	summary      func()
 }
 
-// TableSummary 汇总行（antd Table.Summary）：在数据行之后渲染一条加粗
-// 顶边的行，内容由回调自绘，常用于合计/平均值。
+// TableSummary 汇总行（antd Table.Summary）：在数据行之后渲染一条容器底色、
+// 底边的行，内容由回调自绘，常用于合计/平均值。
 func TableSummary(fn func()) TableOption {
 	return func(c *tableConfig) { c.summary = fn }
 }
@@ -64,23 +65,33 @@ func TableEmpty(text string) TableOption {
 	return func(c *tableConfig) { c.emptyText = text }
 }
 
-// TableSize 表格尺寸档（antd size）：小档收紧单元格内边距，大档放宽。
-func TableSize(s SizeKind) TableOption { return func(c *tableConfig) { c.size = s } }
+// TableSize 表格尺寸档（antd size）。不传时使用 antd 默认档（large）的
+// 16/16 单元格内边距；显式传入时按 antd 6.7.2 table/style/size.js：
+// Middle 为 medium（纵向 12、横向 8），Small 为 8/8，Large 与默认档
+// 相同（16/16）。纵向 / 横向内边距都随主题密度经 t.Space 缩放。
+func TableSize(s SizeKind) TableOption {
+	return func(c *tableConfig) { c.size = s; c.sizeSet = true }
+}
 
 // TableBordered 带边框表格（antd bordered）：外框 + 单元格间竖线。
 func TableBordered() TableOption { return func(c *tableConfig) { c.bordered = true } }
 
-// cellPad 按尺寸档返回单元格纵向/横向内边距（antd：无 size 默认 16/16、
-// small 8/8、large 16/24）。SizeKind 零值即 Middle（默认档），显式
-// TableSize(Small) 走 small 分支。
-func cellPad(t *ui.Theme, s internal.SizeKind) (float32, float32) {
+// cellPad 按尺寸档返回单元格纵向/横向内边距（antd 6.7.2：默认/large
+// 16/16、medium 12/8、small 8/8；见 table/style/size.js 与
+// prepareComponentToken 的 cellPadding*）。不传 TableSize 时保持默认
+// 16/16；SizeKind 零值即 Middle，所以只有显式 TableSize(Middle) 才走
+// medium 的 12/8，不能仅凭 s 的零值区分。
+func cellPad(t *ui.Theme, s internal.SizeKind, explicit bool) (float32, float32) {
+	if !explicit {
+		return t.Space(4), t.Space(4)
+	}
 	switch s {
 	case internal.SizeLarge:
-		return t.Space(4), t.Space(6)
+		return t.Space(4), t.Space(4)
 	case internal.SizeSmall:
 		return t.Space(2), t.Space(2)
-	default: // 默认档与 antd 无 size 时一致：16px 内边距
-		return t.Space(4), t.Space(4)
+	default: // 显式 Middle = antd medium：纵向 12 / 横向 8
+		return t.Space(3), t.Space(2)
 	}
 }
 
@@ -187,6 +198,8 @@ func Table(columns []TableColumn, rows [][]string, opts ...TableOption) ui.Eleme
 		panic("ant.Table: TableSelectionOf requires TableOf (which injects row keys); use TableSelection with ant.Table")
 	}
 	t := ui.Untrack(c.Theme)
+	// 单元格内边距（按尺寸档；TableSize 显式传 Middle 才走 medium 12/8）。
+	padV, padH := cellPad(t, cfg.size, cfg.sizeSet)
 	// 行多选（TableSelection / TableSelectionOf）：选择列 + 行点击共用同一套选择集操作。
 	multi := cfg.selection != nil || cfg.keySel != nil
 	frame := style.Palette.Border
@@ -314,13 +327,27 @@ func Table(columns []TableColumn, rows [][]string, opts ...TableOption) ui.Eleme
 	mixedSelected := func() bool { return !allSelected() && someSelected() }
 
 	// buildCells 构建一行的单元格（表头共用的列定义、尺寸、边框与对齐）。
-	buildCells := func(idx int, rowEl ui.Element) {
+	// sortedCol 为当前排序列下标（-1 表示无）：antd 给已排序列的数据格铺
+	// bodySortBg（colorFillAlterSolid），便于横向扫读。
+	buildCells := func(idx int, rowEl ui.Element, sortedCol int) {
 		rowEl.Children(func() {
 			for col := range columns {
 				cellStyle := []style.Attr{
-					style.Padding(cellPad(t, cfg.size)),
+					style.Padding(padV, padH),
 					style.Align(style.Center),
 					cellJustify(columns[col].Align),
+				}
+				if col == sortedCol {
+					// 已排序列数据格：bodySortBg。选中行由行级 SelectionBg /
+					// BgHoverColor 压过它（antd 的 selection 规则优先级更高），
+					// 所以多选表格里只在未选中时铺这层底色，且用 When 随选择集
+					// 变化（点击行不重建行）。
+					if multi {
+						cellStyle = append(cellStyle,
+							style.When(func() bool { return !selHas(idx) }, style.Background(internal.FillAlter(t))))
+					} else {
+						cellStyle = append(cellStyle, style.Background(internal.FillAlter(t)))
+					}
 				}
 				if cfg.bordered && col > 0 {
 					cellStyle = append(cellStyle, style.BorderWidth(0, 0, 0, 1), style.BorderColor(frame))
@@ -366,7 +393,9 @@ func Table(columns []TableColumn, rows [][]string, opts ...TableOption) ui.Eleme
 				style.Width(style.Fill),
 				style.Background(internal.FillAlter(t)),
 				style.BorderWidth(0, 0, 1, 0),
-				style.BorderColor(frame),
+				// antd 6.7.2 tableBorderColor = colorBorderSecondary（表头
+				// 底线与数据行线同色）；外框的 colorBorder 见 table 样式。
+				style.BorderColor(internal.BorderSecondary(t)),
 			}
 			if cfg.bordered {
 				headerStyle = append(headerStyle, style.Radius(t.Radius, t.Radius, 0, 0), style.BorderWidth(1, 1, 1, 1))
@@ -393,16 +422,23 @@ func Table(columns []TableColumn, rows [][]string, opts ...TableOption) ui.Eleme
 					})
 				}
 				for ci, col := range columns {
-					id := col.ID
-					if id == "" {
-						id = col.Title
-					}
+					id := tableColumnID(col)
 					cellStyle := []style.Attr{
-						style.Padding(cellPad(t, cfg.size)),
+						style.Padding(padV, padH),
 						style.Align(style.Center),
 						style.Gap(t.Space(1)),
 						style.NoShrink(true),
 						cellJustify(col.Align),
+					}
+					if col.Sortable {
+						// antd 排序表头状态：已排序列 headerSortBg =
+						// colorFillSecondarySolid；悬停 headerSortHoverBg =
+						// colorFillContentSolid（sorter.js）。
+						cellStyle = append(cellStyle,
+							style.When(func() bool { return sortOrder.Get().Column == id },
+								style.Background(internal.FillSecondary(t))),
+							style.Hover(style.Background(internal.FillContent(t))),
+						)
 					}
 					if cfg.bordered && ci > 0 {
 						// 表头单元格间的竖线与表体一致（antd bordered 表头格有
@@ -418,8 +454,8 @@ func Table(columns []TableColumn, rows [][]string, opts ...TableOption) ui.Eleme
 					if col.Sortable {
 						// 仅可排序列用按钮底座：让列头可通过键盘聚焦/激活；
 						// 不可排序列用普通行，避免每个表头都进入 Tab 顺序并被
-						// 读屏误报为按钮。
-						cell = ui.ButtonBase().Style(cellStyle...)
+						// 读屏误报为按钮。可排序列同时是列头（aria-sort 的载体）。
+						cell = ui.ButtonBase().Style(cellStyle...).Role(ui.RoleColumnHeader).Label(col.Title)
 					} else {
 						cell = ui.Row().Style(cellStyle...)
 					}
@@ -432,8 +468,11 @@ func Table(columns []TableColumn, rows [][]string, opts ...TableOption) ui.Eleme
 						})
 					}
 					cell.Children(func() {
-						ui.Text(col.Title).Style(style.TextColor(style.Palette.Text), style.FontWeight(600), style.FontSize(t.FontSize))
+						title := ui.Text(col.Title).Style(style.TextColor(style.Palette.Text), style.FontWeight(600), style.FontSize(t.FontSize))
 						if col.Sortable {
+							// 名称已由可排序列头自身（Label）朗读；隐藏可见标题文本
+							// 的读屏节点，避免读两遍（同 MyGo 原生 Table 的做法）。
+							title.AccessHidden(true)
 							// antd 排序指示：上下双箭头叠放，激活方向高亮（useSorter）。
 							ui.Dynamic(func() {
 								so := sortOrder.Get()
@@ -465,6 +504,21 @@ func Table(columns []TableColumn, rows [][]string, opts ...TableOption) ui.Eleme
 								cfg.onSort(id, next.Descending)
 							}
 						})
+						// antd 用 th 的 aria-sort 报告当前排序（useSorter 的
+						// onHeaderCell）。MyGo 的 Element.Sort 提供同一语义，
+						// 用 Effect 随排序信号更新，不重建表头（保留焦点）。
+						ui.Effect(func() {
+							so := sortOrder.Get()
+							dir := ui.SortNone
+							if so.Column == id {
+								if so.Descending {
+									dir = ui.SortDescending
+								} else {
+									dir = ui.SortAscending
+								}
+							}
+							cell.Sort(dir)
+						})
 					}
 				}
 			})
@@ -473,6 +527,15 @@ func Table(columns []TableColumn, rows [][]string, opts ...TableOption) ui.Eleme
 			// 底色用响应式样式，点击行只更新选择集、不重建行（保留焦点）。
 			ui.Dynamic(func() {
 				ord := order.Get()
+				sortedCol := -1
+				if so := sortOrder.Get(); so.Column != "" {
+					for i, col := range columns {
+						if tableColumnID(col) == so.Column {
+							sortedCol = i
+							break
+						}
+					}
+				}
 				curPage := effPage()
 				// 可见行：排序后的原始行下标，按分页切片。
 				view := make([]int, 0, len(rows))
@@ -502,11 +565,14 @@ func Table(columns []TableColumn, rows [][]string, opts ...TableOption) ui.Eleme
 							style.Width(style.Fill),
 							style.BorderWidth(0, 0, 1, 0),
 							style.BorderColor(internal.SplitColor(t)),
-							style.Hover(style.Background(internal.FillSecondary(t))),
+							// antd rowHoverBg = colorFillAlterSolid（= colorFillAlter
+							// 叠容器，亮 #fafafa / 暗色同表头底），不是 0.06 的
+							// colorBgTextHover。
+							style.Hover(style.Background(internal.FillAlter(t))),
 							// 最后一行不画分隔线。
 							style.When(func() bool { return r.Index() == len(view)-1 }, style.BorderWidth(0)),
 						)
-						buildCells(idx, rowEl)
+						buildCells(idx, rowEl, sortedCol)
 					}).Style(style.Height(cfg.virtualH), style.Width(style.Fill))
 				} else {
 					// 数据行：1px 底部分隔线（最后一行不画），选中 / 悬停底色。
@@ -529,13 +595,14 @@ func Table(columns []TableColumn, rows [][]string, opts ...TableOption) ui.Eleme
 						if !last {
 							rowStyle = append(rowStyle, style.BorderWidth(0, 0, 1, 0), style.BorderColor(internal.SplitColor(t)))
 						}
-						rowStyle = append(rowStyle, style.Hover(style.Background(internal.FillSecondary(t))))
+						rowStyle = append(rowStyle, style.Hover(style.Background(internal.FillAlter(t))))
 						if multi {
-							// 选中行：浅主色底 + 正文色（悬停时保持选中底色）。
+							// 选中行：浅主色底；悬停取 antd rowSelectedHoverBg
+							// （= controlItemBgActiveHover / colorPrimaryBgHover）。
 							rowStyle = append(rowStyle, style.When(
 								func() bool { return selHas(idx) },
 								style.Background(SelectionBg(t)),
-								style.Hover(style.Background(SelectionBg(t))),
+								style.Hover(style.Background(BgHoverColor(t, t.Accent))),
 							))
 						}
 						rowEl.Style(rowStyle...)
@@ -570,18 +637,20 @@ func Table(columns []TableColumn, rows [][]string, opts ...TableOption) ui.Eleme
 								}
 							})
 						}
-						buildCells(idx, rowEl)
+						buildCells(idx, rowEl, sortedCol)
 					}
 				}
 
 				if cfg.summary != nil {
 					row := ui.Row().Style(
 						style.Width(style.Fill),
-						style.Padding(cellPad(t, cfg.size)),
+						style.Padding(padV, padH),
 						style.Align(style.Center),
-						style.BorderWidth(1, 0, 0, 0),
-						style.BorderColor(frame),
-						style.Background(internal.FillAlter(t)),
+						// antd Summary：容器底色（tableBg）+ 单元格底边
+						// （tableBorderColor = colorBorderSecondary）。
+						style.BorderWidth(0, 0, 1, 0),
+						style.BorderColor(internal.BorderSecondary(t)),
+						style.Background(style.Palette.Surface),
 					)
 					row.Children(cfg.summary)
 				}
@@ -774,6 +843,9 @@ func tablePager(t *ui.Theme, page *ui.Signal[int], pageCount int, onChange func(
 				onClick()
 			}
 		})
+		// 禁用箭头：不进入焦点、不接受输入，并向读屏报告 disabled
+		// （按钮颜色已由 IconColor 手动画成 TextDisabled，避免自动置灰再叠一层）。
+		btn.Disabled(disabled).DimDisabled(false)
 	}
 
 	row.Children(func() {
@@ -797,6 +869,15 @@ func tablePager(t *ui.Theme, page *ui.Signal[int], pageCount int, onChange func(
 	return row
 }
 
+// tableColumnID 返回列的排序 / 样式标识：ID 优先，留空时用 Title（与
+// TableOnSort 的 col 参数、排序指示的匹配键一致）。
+func tableColumnID(col TableColumn) string {
+	if col.ID != "" {
+		return col.ID
+	}
+	return col.Title
+}
+
 // sortIndexes 返回按 sortOrder 排好的行下标；无有效排序列时保持原序。
 func sortIndexes(columns []TableColumn, rows [][]string, sortOrder ui.SortOrder) []int {
 	order := make([]int, len(rows))
@@ -807,11 +888,7 @@ func sortIndexes(columns []TableColumn, rows [][]string, sortOrder ui.SortOrder)
 		return order
 	}
 	col := slices.IndexFunc(columns, func(col TableColumn) bool {
-		id := col.ID
-		if id == "" {
-			id = col.Title
-		}
-		return id == sortOrder.Column
+		return tableColumnID(col) == sortOrder.Column
 	})
 	if col < 0 {
 		return order

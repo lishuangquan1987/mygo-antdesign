@@ -65,14 +65,15 @@ func TestFormItemInvalidBorderReactive(t *testing.T) {
 			}
 			tt := ui.NewTester(view, 480, 180)
 			tt.Frame()
-			if !tt.HasText("不能为空") {
-				t.Fatal("空值时应显示校验错误")
+			// antd 默认 validateTrigger="onChange"：未触碰的空字段不显示错误 / 错误描边。
+			if tt.HasText("不能为空") {
+				t.Fatal("未触碰的空字段不应显示校验错误")
 			}
-			bad := countRedPixels(tt.Image())
-			if bad == 0 {
-				t.Fatal("空值时应绘制错误色（文案 / 描边）")
+			if untouched := countRedPixels(tt.Image()); untouched != 0 {
+				t.Fatalf("未触碰的空字段不应绘制错误色，got %d 个红像素", untouched)
 			}
 
+			// 首次值变化 → touched 置真；填入合法值时仍不显示错误。
 			sig.Set("北京")
 			tt.Frame()
 			tt.Advance(250 * time.Millisecond) // 等 200ms 描边过渡结束
@@ -83,12 +84,19 @@ func TestFormItemInvalidBorderReactive(t *testing.T) {
 				t.Fatalf("校验通过后仍残留 %d 个错误红像素（描边未随校验结果恢复）", good)
 			}
 
-			// 再清空：错误文案与描边都应重新出现（双向响应，而非仅首次绑定）。
+			// 已触碰后再清空：错误文案与描边都重新出现（双向响应，而非仅首次绑定）。
 			sig.Set("")
 			tt.Frame()
 			tt.Advance(250 * time.Millisecond)
 			if !tt.HasText("不能为空") || countRedPixels(tt.Image()) == 0 {
-				t.Fatal("清空后校验错误与错误描边应重新出现")
+				t.Fatal("触碰后清空，校验错误与错误描边应出现")
+			}
+			// 再填有效值：错误描边恢复。
+			sig.Set("北京")
+			tt.Frame()
+			tt.Advance(250 * time.Millisecond)
+			if tt.HasText("不能为空") || countRedPixels(tt.Image()) != 0 {
+				t.Fatal("已触碰字段修正后，错误文案 / 描边应消失")
 			}
 		})
 	}

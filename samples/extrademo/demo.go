@@ -73,7 +73,7 @@ func Demo() samples.WidgetDemo {
 			},
 			{
 				Title:       "走马灯与二维码",
-				Description: "Carousel 指示点切换页面；QRCode 码色随主题。",
+				Description: "Carousel 指示点切换页面；QRCode 默认深色码配浅底。",
 				Code:        samples.Extract(demoSrc, "carousel"),
 				View:        CarouselDemo,
 			},
@@ -93,7 +93,7 @@ func Demo() samples.WidgetDemo {
 			},
 			{
 				Title:       "固定步长",
-				Description: "Slider 按 step 吸附并显示刻度。",
+				Description: "Slider 按 step 吸附并显示刻度；下方读数随拖动实时更新。",
 				Code:        samples.Extract(demoSrc, "sliderstep"),
 				View:        SliderStepDemo,
 				Page:        "Slider",
@@ -177,7 +177,7 @@ func Demo() samples.WidgetDemo {
 			},
 			{
 				Title:       "表格尺寸",
-				Description: "TableSize 三档：紧凑 / 默认 / 宽松。",
+				Description: "TableSize：Small 8×8、显式 Middle 12×8；不传为默认 16×16。",
 				Code:        samples.Extract(demoSrc, "tablesize"),
 				View:        TableSizeDemo,
 				Page:        "Table",
@@ -525,13 +525,15 @@ func RateReadonlyDemo() {
 
 // sample:sliderstep
 func SliderStepDemo() {
-	col := ui.Column().Style(s.Width(s.Fill))
+	c := ui.Current()
+	col := ui.Column().Style(s.Width(s.Fill), s.Gap(ui.Untrack(c.Theme).Space(1)))
 	v := ui.NewSignal(30.0)
 	col.Children(func() {
 		// NumberStep：取值按步长吸附；SliderMarks：在滑轨下方标出刻度
 		// （吸附与刻度是两件事，需分别声明）。
 		ant.Slider(v, ant.NumberStep(10),
 			ant.SliderMarks(map[float64]string{0: "0", 30: "30", 100: "100"})).Style(s.Width(s.Fill))
+		ui.Textf("当前值：%v", v).Style(s.TextColor(s.Palette.TextMuted))
 	})
 }
 
@@ -694,9 +696,10 @@ func TableSizeDemo() {
 	col := ui.Column().Style(s.Width(s.Fill), s.Gap(ui.Untrack(c.Theme).Space(3)))
 	col.Children(func() {
 		ant.Table(cols, rows, ant.TableSize(ant.Small))
-		// 不传 TableSize 即默认（中）档。
+		// 不传 TableSize 即 antd 的默认档（16×16）。
 		ant.Table(cols, rows)
-		ant.Table(cols, rows, ant.TableSize(ant.Large))
+		// 显式 Middle 对应 antd 的 middle（12×8）；Large 与默认同为 16×16。
+		ant.Table(cols, rows, ant.TableSize(ant.Middle))
 	})
 }
 
@@ -718,7 +721,7 @@ func TableBorderedDemo() {
 // sample:treedefault
 func TreeDefaultDemo() {
 	col := ui.Column().Style(s.Width(s.Fill))
-	// TreeSelected 绑定选中节点：点击即高亮（主色浅底 + 主色文字）。
+	// TreeSelected 绑定选中节点：点击即高亮（主色浅底 + 正文色文字）。
 	sel := ui.NewSignal("fe")
 	col.Children(func() {
 		ant.Tree([]ant.TreeNode{

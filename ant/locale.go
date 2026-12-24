@@ -36,6 +36,11 @@ type Locale struct {
 	SelectPlaceholder string
 	// Search 搜索按钮与搜索框占位（antd Search / Transfer 搜索）。
 	Search string
+	// FindPrevious / FindNext 查找栏（FindBar）上一个 / 下一个匹配的按钮
+	// 朗读名（英文：Previous match / Next match）。查找 ≠ 分页，不能复用
+	// PaginationPrev / PaginationNext（「上一页 / 下一页」）；antd 无 FindBar，
+	// 该语义沿用 MyGo 原生 FindBar 的 Previous() / Next()。
+	FindPrevious, FindNext string
 	// TransferMoveRight / TransferMoveLeft 穿梭框中间按钮文字。
 	TransferMoveRight, TransferMoveLeft string
 	// CarouselPageFormat 走马灯指示点朗读文案（fmt：%d = 页码）。
@@ -112,6 +117,8 @@ func DefaultLocale() Locale {
 		PasswordHide:                "隐藏密码",
 		SelectPlaceholder:           "请选择",
 		Search:                      "搜索",
+		FindPrevious:                "上一个",
+		FindNext:                    "下一个",
 		TransferMoveRight:           "移到右侧",
 		TransferMoveLeft:            "移回左侧",
 		CarouselPageFormat:          "第 %d 页",

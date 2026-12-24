@@ -5,6 +5,17 @@
 > context、状态改为 `*ui.Signal[T]` / `*ui.Set[K]`（见 [15 v2 迁移](15-v2-migration.md)）。
 > 移动端控件按 antd-mobile v5.43.0 规范单独规划，见 [16 移动端](16-mobile.md)（不在本文审核范围）。
 
+> **v2 深度审核更正（2026-12-25）**：2026-12-24/25 用 antd 6.7.2 文档 + 源码对 v2 全控件与全示例做了第二轮逐项审核。本文中以下 v1.0 时期的结论**已过时或与实现不符**，一律以 [20 · v2 全控件与 Gallery 深度审核](20-ui-ux-audit-v2.md) 与当前实现为准：
+>
+> - **ToggleGroup（§4 第 127 行）**：antd 6.7.2 `Radio.Group` 的 `buttonStyle` 默认是 `outline`——`buttonCheckedBg = colorBgContainer`、选中用 `colorPrimary` 文字与描边，不是「主色实底 + 白字」；仅 `-group-solid` 才是实底。本库与示例已按默认 outline 实现 / 更正。`Toggle` 单按钮是主色实底 + 反色文字（单按钮开关，与连体组不同），其 godoc 也已改为实底。
+> - **Title（第 83 行）**：H1–H5 行高按 antd `lineHeightHeading1–5` 为 46 / 38 / 32 / 28 / 24px（相对字号 1.2105 / 1.2667 / 1.3333 / 1.4 / 1.5）；不是一档 1.4。旧实现 H1–H3 偏大，v2 已用 `FixedLineHeight` 精确对齐。
+> - **Table size（第 148 行）**：`large = 16×16`、不传为默认 `16×16`、`middle = 12×8`、`small = 8×8`；不是「16 / 12 / 8」按档位一一对应。行悬停 / 排序底色 / 汇总行等也在 v2 重新对齐。
+> - **Hyperlink / Link（第 147 行）**：v2 的 `ant.Link` 点击一律交系统浏览器（`c.OpenURL`），**不承诺应用内 Router 跳转**——MyGo 1.0 已移除 `c.Router()`；站内导航请用原生 `ui.Link` 或 `OnClick`。示例文案与 godoc 已更正。
+> - **Masonry（第 145 行）**：实现是把条目按 `i % cols` 轮流放入各列、顶部对齐，**不是**按最短列均衡；示例文案与独立示例已更正。
+> - **Accordion（第 142 行）**：本库 `ant.Accordion` 的各项**独立开合**（与 `Collapsible` 同机制），并非「同一时刻只展开一项」的互斥手风琴；需要互斥请在业务层控制展开 key。
+> - **Collapsible / Accordion 动效**：旧示例声称有展开动画但实现硬切；v2 已补 200ms 高度 + 透明度过渡（与 `ant.Collapse` 共用 Show + Enter/Exit 机制），并有中间帧回归测试。
+> - 其余未清项（如 List 末行 1px 底边、Tree 选中语义、Slider 控件级值气泡、Transfer 全选/反选下拉等）与 P2 backlog 见 20 §6，不把本文旧结论当作当前状态。
+
 > 目标：对每一个控件及其 Gallery 示例做四项审核——① 是否符合 antd 6.7.2 规范；
 > ② 示例是否覆盖官网 component 示例的全部状态；③ Go API 是否简单易用；④ 整体样式 / 字号是否一致。
 > 本文件是审核的**唯一进度真源**：每审完一个控件就更新对应行，并追加「轮次记录」。

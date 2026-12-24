@@ -157,6 +157,7 @@
 - 导出 API 逐项对照 v1：144 个构造函数、全部 Option 构造函数与示例（14 分组 / 361 片段 /
   105 控件页）两线一一对应；仅 `GridView` / `List` / 信号绑定等按 MyGo 1.0 数据驱动签名
   重构，无缺失控件。
+  （2026-12-25 全控件 UI/UX 审核新增 `SpaceCompactBlock` 后为 145 个构造函数 / 365 片段，见 [20](20-ui-ux-audit-v2.md)。）
 - **MyGo v1.0 新增控件复核补齐（对照 v1.0.0-beta.14 导出面）**：补齐 5 个 v1.0 才有原生对应物的
   控件封装与示例——`DateRangeInput`、`RangeCalendar`、`OneTimeCodeInput`、
   `ShortcutRecorder`、`PreviewCard`（均带 godoc、选项、单测、Gallery 页与 4 组合截图基线）；

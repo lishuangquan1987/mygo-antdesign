@@ -16,7 +16,8 @@ type tooltipConfig struct {
 	color    *style.Color
 }
 
-// TooltipMaxWidthDIP 气泡最大宽度（裸 DIP）；超出时文字换行（默认单行）。
+// TooltipMaxWidthDIP 气泡最大宽度（裸 DIP，默认 250，同 antd Tooltip 的
+// tooltipMaxWidth）；超出时文字换行。传 <= 0 表示不限制宽度。
 // 气泡宽度没有 SizeKind 档位，因此直接以 DIP 给值并以 DIP 后缀标明单位。
 func TooltipMaxWidthDIP(dip float32) TooltipOption {
 	return func(c *tooltipConfig) { c.maxWidth = dip }
@@ -29,15 +30,15 @@ func TooltipColor(col style.Color) TooltipOption {
 }
 
 // Tooltip 文字提示（antd Tooltip）：悬停或键盘聚焦锚点时显示反色小气泡。
-// 复用 MyGo 的 TooltipBase（0.6s 延迟、键盘聚焦立即显示、Esc 关闭），
-// 外观按 antd 的「反色底 + 反色文字」绘制：
+// 复用 MyGo 的 TooltipBase（键盘聚焦立即显示、Esc 关闭），默认最大宽度 250
+// 并换行。外观按 antd 的「反色底 + 反色文字」绘制：
 //
 //	ant.Tooltip("删除后不可恢复", func() {
 //	    ant.Button("删除", ant.Danger())
 //	})
 func Tooltip(text string, anchor func(), opts ...TooltipOption) ui.Element {
 	c := ui.Current()
-	cfg := &tooltipConfig{}
+	cfg := &tooltipConfig{maxWidth: 250}
 	for _, o := range opts {
 		if o != nil {
 			o(cfg)
@@ -52,6 +53,7 @@ func Tooltip(text string, anchor func(), opts ...TooltipOption) ui.Element {
 		anchorEl.Children(anchor)
 	})
 	// 反色小气泡；箭头在无头 Tester 中无法稳定绘制（见 docs/09），暂不实现。
+	// 默认 maxWidth=250 由 antd tooltipMaxWidth 复刻；超长文案在宽度内换行。
 	bg := internal.InverseFill(t)
 	fg := internal.InverseText(t)
 	if cfg.color != nil {
@@ -79,11 +81,7 @@ func Tooltip(text string, anchor func(), opts ...TooltipOption) ui.Element {
 		}
 		tip.Style(attrs...)
 		tip.Children(func() {
-			txtAttrs := []style.Attr{style.TextColor(fg), style.FontSize(t.FontSize)}
-			if cfg.maxWidth == 0 {
-				txtAttrs = append(txtAttrs, style.SingleLine(true))
-			}
-			ui.Text(text).Style(txtAttrs...)
+			ui.Text(text).Style(style.TextColor(fg), style.FontSize(t.FontSize))
 		})
 	})
 	return host
@@ -230,13 +228,30 @@ func Popconfirm(message string, trigger func() ui.Element,
 
 	ui.PopoverBase(anchor, open, func(panel ui.Element) {
 		internal.PopupPanel(t, panel)
-		box := ui.Column().Style(style.MinWidth(t.Space(44)), style.Gap(t.Space(2)), style.Padding(t.Space(3)))
+		box := ui.Column().Style(style.MinWidth(t.Space(44)), style.Padding(t.Space(3)))
 		box.Children(func() {
-			if cfg.title != "" {
-				ui.Text(cfg.title).Style(style.TextColor(style.Palette.Text), style.FontSize(t.FontSize), style.FontWeight(600))
-			}
-			// antd Popover / Popconfirm：描述 14px colorTextDescription。
-			ui.Text(cfg.message).Style(style.TextColor(internal.TextTertiary(t)), style.FontSize(t.FontSize))
+			// antd 6.7.2 Popconfirm：message 行 = 警告图标（ExclamationCircleFilled，
+			// 14px、colorWarning、与文字间距 8px）+ [title 600 / description 正文色]；
+			// description 与 title 间距 marginXXS 4px；message 行下留 marginXS 8px 再放按钮。
+			msgRow := ui.Row().Style(style.Width(style.Fill), style.Gap(t.Space(2)), style.Align(style.Start), style.MarginBottom(t.Space(2)))
+			msgRow.Children(func() {
+				iconBox := ui.Box().Style(style.Width(t.Space(3.5)), style.Height(t.Space(3.5)), style.NoShrink(true), style.Align(style.Center), style.Justify(style.Center))
+				iconBox.Children(func() {
+					alertGlyph(StatusWarning, alertColor(t, StatusWarning), t.Space(3.5))
+				})
+				textCol := ui.Column().Style(style.Grow(1), style.Gap(t.Space(1)))
+				textCol.Children(func() {
+					if cfg.title != "" {
+						weight := 600
+						if cfg.message == "" {
+							weight = 400 // antd：title 是唯一子节点时字重 400
+						}
+						ui.Text(cfg.title).Style(style.TextColor(style.Palette.Text), style.FontSize(t.FontSize), style.FontWeight(weight))
+					}
+					// antd 6.7.2 Popconfirm 的 description 是 colorText（不是 0.45 灰）。
+					ui.Text(cfg.message).Style(style.TextColor(style.Palette.Text), style.FontSize(t.FontSize))
+				})
+			})
 			row := ui.Row().Style(style.Gap(t.Space(2)), style.Justify(style.End))
 			row.Children(func() {
 				Button(cfg.cancelText, Size(Small), OnClick(func() {
@@ -311,12 +326,9 @@ func Popover(anchor func(), open *ui.Signal[bool], body func(), opts ...PopoverO
 		box := ui.Column().Style(style.MinWidth(t.Space(44)), style.Gap(t.Space(2)), style.Padding(t.Space(3)))
 		box.Children(func() {
 			if cfg.title != "" {
-				head := ui.Row().Style(
-					style.Width(style.Fill),
-					style.Padding(0, 0, t.Space(2), 0),
-					style.BorderWidth(0, 0, 1, 0),
-					style.BorderColor(internal.SplitColor(t)),
-				)
+				// antd 6.7.2 Popover（非 wireframe）：标题下无分割线、无额外 padding，
+				// 只有 titleMarginBottom 8px——由外层 Column 的 Gap(8) 承担。
+				head := ui.Row().Style(style.Width(style.Fill))
 				head.Children(func() {
 					ui.Text(cfg.title).Style(style.TextColor(style.Palette.Text), style.FontWeight(600), style.FontSize(t.FontSize), style.SingleLine(true))
 				})

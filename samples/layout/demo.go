@@ -55,7 +55,7 @@ func Demo() samples.WidgetDemo {
 			},
 			{
 				Title:       "固钉",
-				Description: "Affix 把内容固定在滚动容器顶部。",
+				Description: "Affix 把内容固定在滚动容器顶部（在预览内滚动查看）。",
 				Code:        samples.Extract(demoSrc, "affix"),
 				View:        AffixDemo,
 			},
@@ -115,14 +115,14 @@ func Demo() samples.WidgetDemo {
 			},
 			{
 				Title:       "撑满间距",
-				Description: "SpaceFillWidth 让间距容器占满可用宽度（子项默认靠左）。",
+				Description: "SpaceFillWidth 让间距容器占满可用宽度（子项默认靠左；浅底色标出容器范围）。",
 				Code:        samples.Extract(demoSrc, "spacefill"),
 				View:        SpaceFillDemo,
 				Page:        "Space",
 			},
 			{
 				Title:       "固钉偏移",
-				Description: "Affix 按 top 偏移把内容钉在滚动容器顶部。",
+				Description: "Affix 按 top 偏移把内容钉在滚动容器顶部（在预览内滚动查看）。",
 				Code:        samples.Extract(demoSrc, "affixoffset"),
 				View:        AffixOffsetDemo,
 				Page:        "Affix",
@@ -150,7 +150,7 @@ func Demo() samples.WidgetDemo {
 			},
 			{
 				Title:       "大间距",
-				Description: "SpaceGap(4) 拉开元素间距。",
+				Description: "SpaceSize(Large) 使用 24px 大间距（antd size=large）。",
 				Code:        samples.Extract(demoSrc, "spacegap4"),
 				View:        SpaceGap4Demo,
 				Page:        "Space",
@@ -185,14 +185,14 @@ func Demo() samples.WidgetDemo {
 			},
 			{
 				Title:       "自动换行",
-				Description: "SpaceWrap 在宽度不足时自动换行（antd wrap）。",
+				Description: "SpaceWrap 在限定宽度（256px）内自动换行（antd wrap）。",
 				Code:        samples.Extract(demoSrc, "spacewrap"),
 				View:        SpaceWrapDemo,
 				Page:        "Space",
 			},
 			{
 				Title:       "紧密组合",
-				Description: "SpaceCompact（antd Space.Compact）把按钮 / 输入框首尾相接成一组。",
+				Description: "SpaceCompact 按 antd inline-flex 自然宽度紧邻按钮；SpaceCompactBlock 撑满并让首项输入框占满剩余宽度。",
 				Code:        samples.Extract(demoSrc, "compact"),
 				View:        CompactDemo,
 				Page:        "Space",
@@ -220,14 +220,14 @@ func Demo() samples.WidgetDemo {
 			},
 			{
 				Title:       "固定底部",
-				Description: "AffixBottomDIP 把操作栏钉在滚动容器底部（antd offsetBottom）。",
+				Description: "AffixBottomDIP 把操作栏钉在滚动容器底部（antd offsetBottom；在预览内滚动查看）。",
 				Code:        samples.Extract(demoSrc, "affixbottom"),
 				View:        AffixBottomDemo,
 				Page:        "Affix",
 			},
 			{
 				Title:       "Row 对齐与换行",
-				Description: "RowJustify 主轴对齐、RowAlign 交叉轴对齐、RowWrap 超出换行（antd Flex 对齐属性）。",
+				Description: "RowJustify 主轴对齐、RowAlign 交叉轴对齐（不同高度）、RowWrap 在限定宽度内换行（antd Flex 对齐属性）。",
 				Code:        samples.Extract(demoSrc, "rowalign"),
 				View:        RowAlignDemo,
 				Page:        "Flex",
@@ -556,9 +556,13 @@ func DashedDividerDemo() {
 
 // sample:spacefill
 func SpaceFillDemo() {
+	c := ui.Current()
+	t := ui.Untrack(c.Theme)
 	col := ui.Column().Style(style.Width(style.Fill))
 	col.Children(func() {
-		sp := ant.Space(ant.SpaceGap(2), ant.SpaceFillWidth(), ant.SpaceAlign(style.Center))
+		// 浅底色把容器占满的宽度标出来（只改 Space 自身样式，不改子项排布）。
+		sp := ant.Space(ant.SpaceGap(2), ant.SpaceFillWidth(), ant.SpaceAlign(style.Center)).
+			Style(style.Padding(t.Space(2)), style.Radius(t.Radius), style.Background(style.Palette.SurfaceHover))
 		sp.Children(func() {
 			ui.Text("占满宽度的行").Style(style.TextColor(style.Palette.Text))
 			ant.Button("操作", ant.Size(ant.Small), ant.Primary())
@@ -574,7 +578,8 @@ func AffixOffsetDemo() {
 	col := ui.Column().Style(style.Width(style.Fill))
 	col.Children(func() {
 		scroll := ui.NewScrollState()
-		box := ui.ScrollView().Style(style.Width(style.Fill), style.Height(ui.Untrack(c.Theme).Space(40))).TrackScroll(scroll)
+		box := ui.ScrollView().Style(style.Width(style.Fill), style.Height(ui.Untrack(c.Theme).Space(40))).TrackScroll(scroll).
+			KeepScrollbars(true)
 		box.Children(func() {
 			inner := ui.Column().Style(style.Width(style.Fill), style.Gap(ui.Untrack(c.Theme).Space(2)))
 			inner.Children(func() {
@@ -664,7 +669,7 @@ func Grid2Demo() {
 func SpaceGap4Demo() {
 	col := ui.Column().Style(style.Width(style.Fill))
 	col.Children(func() {
-		sp := ant.Space(ant.SpaceGap(4), ant.SpaceAlign(style.Center))
+		sp := ant.Space(ant.SpaceSize(ant.Large), ant.SpaceAlign(style.Center))
 		sp.Children(func() {
 			ant.Button("一")
 			ant.Button("二")
@@ -739,7 +744,11 @@ func SpaceBasicDemo() {
 
 // sample:spacewrap
 func SpaceWrapDemo() {
-	sp := ant.Space(ant.SpaceWrap(), ant.SpaceFillWidth())
+	c := ui.Current()
+	t := ui.Untrack(c.Theme)
+	// 限定 256px（Space(64)）：六枚按钮在 1280 与 900 两档都会折成两行，
+	// 让 SpaceWrap 真正可见（参照本文件 FlexAlignDemo 的限定宽度做法）。
+	sp := ant.Space(ant.SpaceWrap()).Style(style.Width(t.Space(64)))
 	sp.Children(func() {
 		for _, s := range []string{"标签一", "标签二", "标签三", "标签四", "标签五", "标签六"} {
 			ant.Button(s)
@@ -755,13 +764,13 @@ func CompactDemo() {
 	v := ui.NewSignal("")
 	col := ui.Column().Style(style.Width(style.Fill), style.Gap(ui.Untrack(c.Theme).Space(2)))
 	col.Children(func() {
-		// 按钮 + 图标按钮：操作 + 更多。
+		// 按钮 + 图标按钮：SpaceCompact 默认按自然宽度紧邻（不拉伸按钮）。
 		ant.SpaceCompact(
 			func() { ant.Button("操作") },
-			func() { ant.Button("", ant.ButtonIcon(ant.Down)) },
+			func() { ant.Button("", ant.ButtonIcon(ant.Down), ant.AriaLabel("更多")) },
 		)
-		// 输入框 + 按钮：搜索。
-		ant.SpaceCompact(
+		// 输入框 + 按钮：SpaceCompactBlock 撑满并让首项输入框占满剩余宽度。
+		ant.SpaceCompactBlock(
 			func() { ant.TextInput(v, ant.Placeholder("请输入关键词")) },
 			func() { ant.Button("搜索", ant.Primary()) },
 		)
@@ -844,7 +853,8 @@ func AffixBottomDemo() {
 	host := ui.Column().Style(style.Width(style.Fill))
 	st := ui.NewScrollState()
 	host.Children(func() {
-		sc := ui.ScrollView().Style(style.Width(style.Fill), style.Height(t.Space(30))).TrackScroll(st)
+		sc := ui.ScrollView().Style(style.Width(style.Fill), style.Height(t.Space(30))).TrackScroll(st).
+			KeepScrollbars(true)
 		sc.Children(func() {
 			col := ui.Column().Style(style.Width(style.Fill), style.Gap(t.Space(2)))
 			col.Children(func() {
@@ -853,7 +863,8 @@ func AffixBottomDemo() {
 				}
 				// 底部操作栏吸底：滚到底前始终可见。
 				ant.Affix(func() {
-					bar := ui.Row().Style(style.Width(style.Fill), style.Gap(t.Space(2)), style.Justify(style.End), style.Padding(t.Space(2), 0), style.Background(style.Palette.
+					// 右侧也留 Space(2)：滚动条出现时不压住最右的「保存」按钮。
+					bar := ui.Row().Style(style.Width(style.Fill), style.Gap(t.Space(2)), style.Justify(style.End), style.Padding(t.Space(2), t.Space(2)), style.Background(style.Palette.
 						Surface))
 					bar.Children(func() {
 						ant.Button("取消")
@@ -871,20 +882,22 @@ func AffixBottomDemo() {
 func RowAlignDemo() {
 	c := ui.Current()
 	t := ui.Untrack(c.Theme)
-	box := func(text string) {
-		ui.Box().Style(style.Padding(t.Space(2), t.Space(4)), style.Radius(t.Radius), style.Background(style.Palette.SurfaceHover)).
+	// vpad 不同 → 盒子高度不同，RowAlign(Center) 的交叉轴居中对齐才可见。
+	box := func(text string, vpad float32) {
+		ui.Box().Style(style.Padding(vpad, t.Space(4)), style.Radius(t.Radius), style.Background(style.Palette.SurfaceHover)).
 			Children(func() { ui.Text(text) })
 	}
 	col := ui.Column().Style(style.Width(style.Fill), style.Gap(t.Space(3)))
 	col.Children(func() {
 		ant.Row(ant.RowJustify(style.SpaceBetween), ant.RowAlign(style.Center)).Style(style.Width(style.Fill)).Children(func() {
-			box("左")
-			box("中")
-			box("右")
+			box("左", t.Space(2))
+			box("中", t.Space(6))
+			box("右", t.Space(3))
 		})
-		ant.Row(ant.RowWrap(), ant.RowGutter(2)).Style(style.Width(style.Fill)).Children(func() {
+		// 限定 320px（Space(80)）：六项在 1280 与 900 两档都会折行，让 RowWrap 可见。
+		ant.Row(ant.RowWrap(), ant.RowGutter(2)).Style(style.Width(t.Space(80))).Children(func() {
 			for i := 0; i < 6; i++ {
-				box("项 " + strconv.Itoa(i+1))
+				box("项 "+strconv.Itoa(i+1), t.Space(2))
 			}
 		})
 	})

@@ -22,6 +22,7 @@ import (
 	"log"
 	"os"
 	"path/filepath"
+	"time"
 
 	"github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
@@ -103,7 +104,10 @@ func inputSpecs() []spec {
 		ant.TextInput(v, ant.AriaLabel("邮箱"), ant.Placeholder("禁用状态"), ant.Disabled(true))
 	}
 	return []spec{
-		{file: "input-default", label: "请输入邮箱", view: view},
+		// 交互探针用 AriaLabel（控件名）而不是 placeholder：Find 只匹配文本
+		// 或 Label，placeholder 是绘制内容，找不到时会把 hover/pressed/focus
+		// 全部静默跳过（此前 Input 只剩默认 / 禁用两张）。
+		{file: "input-default", label: "邮箱", view: view},
 		{file: "input-disabled", label: "", view: disabled},
 	}
 }
@@ -155,22 +159,32 @@ func capture(s spec, tk *ant.AntToken, out string) int {
 	p := ui.Point{X: r.X + r.W/2, Y: r.Y + r.H/2}
 
 	tt.MoveTo(p)
-	tt.Frame()
+	settle(tt)
 	save(tt, filepath.Join(out, s.file+"-hover.png"))
 	n++
 
 	tt.Press(p, 0)
-	tt.Frame()
+	settle(tt)
 	save(tt, filepath.Join(out, s.file+"-pressed.png"))
 	n++
 	tt.CancelPress()
 
 	tt.ClickAt(p)
-	tt.Frame()
+	settle(tt)
 	save(tt, filepath.Join(out, s.file+"-focus.png"))
 	n++
 
 	return n
+}
+
+// settle 让交互状态的颜色 / 阴影过渡播放到终点后再截图。ui.Tester 的时钟
+// 默认静止：只调用 Frame() 时，带 ui.Transition 的控件会停在这条过渡的起点
+// （例如主按钮 hover 仍是默认蓝，而不是 antd 的 #4096ff），据此审图会把
+// 正常实现误判成状态色没生效。
+func settle(tt *ui.Tester) {
+	tt.Advance(500 * time.Millisecond)
+	tt.Frame()
+	tt.Frame()
 }
 
 func save(tt *ui.Tester, path string) {

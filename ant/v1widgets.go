@@ -167,7 +167,14 @@ func ShortcutRecorderPlaceholder(s string) ShortcutRecorderOption {
 	return func(c *shortcutRecorderConfig) { c.placeholder = s }
 }
 
-// ShortcutRecorderAriaLabel 无障碍名称（辅助技术先读名称再读当前快捷键）。
+// ShortcutRecorderAriaLabel 无障碍名称（挂在录制框外层的名称）。
+//
+// 已知上游限制（MyGo v1.0.0-beta.14）：ui.ShortcutRecorder 把真正可聚焦的
+// 输入区作为内部子元素，Label 只作用于 ant 包装的外层容器（role=group）；
+// 读屏/辅助技术聚焦录制框时读到的按钮名仍是当前快捷键（如 “Ctrl+Shift+K”），
+// 不是这里给的应用名称。ant 层的 Element 无法触达内部子节点，在本仓库内不能
+// 修正；需 MyGo 把 Label 传到其内部 focusable field（或暴露该 field 的句柄）。
+// 选项与字段保留不变，上游修复后自动成为焦点名，无需改 API。
 func ShortcutRecorderAriaLabel(s string) ShortcutRecorderOption {
 	return func(c *shortcutRecorderConfig) { c.ariaLabel = s }
 }
@@ -187,6 +194,9 @@ func ShortcutRecorderOnRecording(fn func(recording bool)) ShortcutRecorderOption
 // ShortcutRecorder 快捷键录制框（MyGo 1.0 新增原生控件 ui.ShortcutRecorder）：
 // 点击或聚焦后按 Enter / Space 开始录制，按下带修饰键的按键或功能键即写入
 // value；Esc 取消、Backspace / Delete 清空。
+//
+// 无障碍标题目前只命名外层容器，焦点朗读名仍为快捷键值，见
+// ShortcutRecorderAriaLabel 的上游限制说明。
 //
 //	keys := ui.NewSignal(ui.KeyShortcut{Mods: ui.Cmd | ui.Shift, Key: ui.KeyK})
 //	ant.ShortcutRecorder(keys, ant.ShortcutRecorderAriaLabel("显示启动器"))

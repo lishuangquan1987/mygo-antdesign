@@ -44,7 +44,7 @@ func Demo() samples.WidgetDemo {
 			},
 			{
 				Title:       "滑动条与评分",
-				Description: "Slider 数值滑轨、Rate 星级评分。",
+				Description: "Slider 数值滑轨、Rating 星级评分；下方读数随拖动实时更新。",
 				Code:        samples.Extract(demoSrc, "slider"),
 				View:        SliderDemo,
 			},
@@ -75,7 +75,7 @@ func Demo() samples.WidgetDemo {
 			},
 			{
 				Title:       "双滑块范围",
-				Description: "RangeSliderDouble 用两个滑块选择区间。",
+				Description: "RangeSliderDouble 用两个滑块选择区间；下方显示当前区间。",
 				Code:        samples.Extract(demoSrc, "rangedouble"),
 				View:        RangeDoubleDemo,
 			},
@@ -87,7 +87,7 @@ func Demo() samples.WidgetDemo {
 			},
 			{
 				Title:       "按钮式单选",
-				Description: "ToggleGroup 等价 antd Radio.Button 组：连体按钮，选中项主色实底白字。",
+				Description: "ToggleGroup 等价 antd Radio.Button 默认组：连体按钮，选中项主色描边 + 主色文字。",
 				Code:        samples.Extract(demoSrc, "radiobutton"),
 				View:        RadioButtonDemo,
 				Page:        "Radio",
@@ -122,14 +122,14 @@ func Demo() samples.WidgetDemo {
 			},
 			{
 				Title:       "滑块刻度",
-				Description: "SliderMarks 在滑轨下方标出分档刻度。",
+				Description: "SliderMarks 在滑轨下方标出分档刻度；下方显示当前值。",
 				Code:        samples.Extract(demoSrc, "slidermarks"),
 				View:        SliderMarksDemo,
 				Page:        "Slider",
 			},
 			{
 				Title:       "滑轨禁用",
-				Description: "禁用的滑动条与星级评分，保持当前值不可调。",
+				Description: "禁用的滑动条与星级评分，保持当前值不可调；下方仍显示当前值。",
 				Code:        samples.Extract(demoSrc, "sliderdisabled"),
 				View:        SliderDisabledDemo,
 				Page:        "Slider",
@@ -199,7 +199,7 @@ func Demo() samples.WidgetDemo {
 			},
 			{
 				Title:       "范围刻度与步长",
-				Description: "NumberStep 让两端按 10 吸附，SliderMarks 在轨道下方标出刻度。",
+				Description: "NumberStep 让两端按 10 吸附，SliderMarks 在轨道下方标出刻度；下方实时显示当前区间。",
 				Code:        samples.Extract(demoSrc, "rangeslider"),
 				View:        RangeSliderDemo2,
 				Page:        "RangeSlider",
@@ -227,7 +227,7 @@ func Demo() samples.WidgetDemo {
 			},
 			{
 				Title:       "自定义候选",
-				Description: "Combobox 候选来自业务数据；AllowClear 悬停显示清除按钮。",
+				Description: "Combobox 候选来自业务数据；AllowClear 在有值时显示清除按钮。",
 				Code:        samples.Extract(demoSrc, "comboboxcustom"),
 				View:        ComboboxCustomDemo,
 				Page:        "Select",
@@ -297,7 +297,7 @@ func Demo() samples.WidgetDemo {
 			},
 			{
 				Title:       "范围滑块禁用",
-				Description: "Disabled(true)：轨道与手柄变灰，不可拖动。",
+				Description: "Disabled(true)：轨道与手柄变灰，不可拖动；下方仍显示当前区间。",
 				Code:        samples.Extract(demoSrc, "rangesliderdisabled"),
 				View:        RangeSliderDisabledDemo,
 				Page:        "RangeSlider",
@@ -372,6 +372,7 @@ func SliderDemo() {
 	col.Children(func() {
 		ant.Slider(vol).Style(s.Width(s.Fill))
 		ant.Rating(score)
+		ui.Textf("音量：%v · 评分：%v", vol, score).Style(s.TextColor(s.Palette.TextMuted))
 	})
 }
 
@@ -455,6 +456,7 @@ func RangeDoubleDemo() {
 	host.Children(func() {
 		ant.RangeSlider(lo, hi, ant.NumberRange(0, 100))
 		ant.Paragraph("双滑块范围选择", ant.TextSecondary())
+		ui.Textf("当前区间：%v ~ %v", lo, hi).Style(s.TextColor(s.Palette.TextMuted))
 	})
 }
 
@@ -541,6 +543,7 @@ func SliderMarksDemo() {
 		ant.Slider(level, ant.NumberRange(0, 3), ant.SliderMarks(map[float64]string{
 			0: "低", 1: "中", 2: "高", 3: "极高",
 		})).Style(s.Width(s.Fill))
+		ui.Textf("当前值：%v", level).Style(s.TextColor(s.Palette.TextMuted))
 	})
 }
 
@@ -555,6 +558,7 @@ func SliderDisabledDemo() {
 	col.Children(func() {
 		ant.Slider(vol, ant.Disabled(true)).Style(s.Width(s.Fill))
 		ant.Rating(score, ant.Disabled(true))
+		ui.Textf("音量：%v · 评分：%v", vol, score).Style(s.TextColor(s.Palette.TextMuted))
 	})
 }
 
@@ -708,7 +712,7 @@ func RangeSliderDemo2() {
 		// （步进吸附与刻度是两件事，需分别声明）。
 		ant.RangeSlider(lo, hi, ant.NumberRange(0, 100), ant.NumberStep(10),
 			ant.SliderMarks(map[float64]string{0: "0", 50: "50", 100: "100"})).Style(s.Width(s.Fill))
-		ui.Textf("%v ~ %v", lo, hi).Style(s.TextColor(s.Palette.TextMuted))
+		ui.Textf("当前区间：%v ~ %v", lo, hi).Style(s.TextColor(s.Palette.TextMuted))
 	})
 }
 
@@ -902,11 +906,13 @@ func SelectOfDemo() {
 
 // sample:rangesliderdisabled
 func RangeSliderDisabledDemo() {
-	col := ui.Column().Style(s.Width(s.Fill))
+	c := ui.Current()
+	col := ui.Column().Style(s.Width(s.Fill), s.Gap(ui.Untrack(c.Theme).Space(1)))
 	lo := ui.NewSignal(20.0)
 	hi := ui.NewSignal(60.0)
 	col.Children(func() {
 		ant.RangeSlider(lo, hi, ant.NumberRange(0, 100), ant.Disabled(true)).Style(s.Width(s.Fill))
+		ui.Textf("当前区间：%v ~ %v", lo, hi).Style(s.TextColor(s.Palette.TextMuted))
 	})
 }
 

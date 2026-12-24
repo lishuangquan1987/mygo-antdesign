@@ -133,11 +133,18 @@ func selectCore(selected *ui.Signal[string], groups []SelectGroup, opts ...Contr
 			}),
 		)
 		// 清除图标（antd allowClear）：colorTextQuaternary，悬停 colorIcon。
-		// v2 改为有选中项即出现，替代 v1 的悬停门控。
+		// v2 改为有选中项即出现，替代 v1 的悬停门控（触屏 / 键盘可达）。
+		showClear := func() bool { return !cfg.disabled && selected.Get() != "" }
+		// 箭头（antd .ant-select-arrow）：colorTextQuaternary，悬停 colorTextTertiary；
+		// 颜色继承触发器 TextColor（Dynamic 随焦点 / 悬停 / 禁用切换）。
+		arrow := func() {
+			Icon(Down, IconSizeDIP(t.Space(3)))
+		}
 		if cfg.allowClear {
-			ui.Show(func() bool {
-				return !cfg.disabled && selected.Get() != ""
-			}, func() {
+			// antd select/style/index.js：清除图标出现时隐藏箭头（suffix:not(:last-child)
+			// opacity 0），不是「× 与 ⌄ 并排」。与 SelectMulti / SelectSearch /
+			// Cascader / TreeSelect 的 ui.Show(clear, arrow) 实现保持一致。
+			ui.Show(showClear, func() {
 				x := ui.ButtonBase().Style(
 					s.Width(t.Space(4)), s.Height(t.Space(4)), s.Radius(t.Space(2)),
 					s.Align(s.Center), s.Justify(s.Center),
@@ -155,11 +162,10 @@ func selectCore(selected *ui.Signal[string], groups []SelectGroup, opts ...Contr
 						trigger.SetChanged()
 					}
 				})
-			})
+			}, arrow)
+		} else {
+			arrow()
 		}
-		// 箭头（antd .ant-select-arrow）：colorTextQuaternary，悬停 colorTextTertiary；
-		// 颜色继承触发器 TextColor（Dynamic 随焦点 / 悬停 / 禁用切换）。
-		Icon(Down, IconSizeDIP(t.Space(3)))
 	})
 
 	// 下拉面板：4px 内边距、8px 圆角、32px 选项高、选项内边距 0 12。

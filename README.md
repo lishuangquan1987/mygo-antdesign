@@ -14,7 +14,7 @@
 - **v2 line (`main`)**: Go **1.27.3+** (pinned floor, do not bump), MyGo **v1.0.0-beta.14** (retained mode + signals), aligned with **Ant Design v6.7.2** (desktop `ant`) and **Ant Design Mobile v5.43.0** (`ant-mobile`).
 - **v1 line (`release/v1`)**: Go **1.27.3+**, MyGo **v0.11.1** (immediate mode), frozen legacy maintenance for existing projects.
 
-On desktop, `ant` ships **144 control constructors** and **105 widget pages** covering all **105 documented control pages**, with **361 runnable examples** and CI-guarded **1444 per-sample screenshot baselines**. Web/WASM builds exclude desktop-only native examples (86 pages / 337 examples).
+On desktop, `ant` ships **145 control constructors** and **105 widget pages** covering all **105 documented control pages**, with **365 runnable examples** and CI-guarded **1460 per-sample screenshot baselines**. Web/WASM builds exclude desktop-only native examples (86 pages / 341 examples).
 
 ## Versions and live demos
 

@@ -208,6 +208,14 @@ func Button(label string, opts ...ControlOption) ui.Element {
 		// 覆盖它（v1 每帧按交互态取 pal.FgHover / pal.FgPressed）。
 		style.TextColor(fg),
 	}
+	if pal.Shadow.A > 0 {
+		// antd 6.7.2 Button：solid / outlined / dashed 带 `0 2px 0 0` 的底部
+		// 描边阴影（button/style/variant.js 的 boxShadow: varRef('shadow')；
+		// token.js 的 defaultShadow / primaryShadow / dangerShadow / 预设色）。
+		// 偏移 2px 即 controlOutlineWidth；不随密度缩放，与描边同属 1–2px 视觉基准。
+		// filled / text / link / ghost 与禁用态没有阴影（pal.Shadow 为零值）。
+		attrs = append(attrs, style.Shadow(style.BoxShadow{Y: 2 * internal.LineWidth, Color: pal.Shadow}))
+	}
 	if pal.Dashed {
 		attrs = append(attrs, style.BorderStyle(style.Dashed))
 	}
@@ -240,9 +248,11 @@ func Button(label string, opts ...ControlOption) ui.Element {
 		)
 	}
 	if cfg.loading {
-		// loading：整颗按钮 65% 不透明度（antd opacityLoading）且不可交互
-		// （antd loading 即 disabled：不可聚焦、键盘 Enter/Space 不触发、
-		// 朗读为禁用态），配色由 DimDisabled(false) 保持原样。
+		// loading：整颗按钮 65% 不透明度（antd opacityLoading），点击由下方
+		// guard 拦截；配色由 DimDisabled(false) 保持原样。注意 antd 的 loading
+		// 不等于 disabled：按钮仍可聚焦（antd Button.js 只把 Disabled 传给
+		// disabled），因此这里不再把 loading 并入 Disabled（见文件末尾的
+		// .Disabled 调用），两处语义保持一致。
 		attrs = append(attrs, style.Opacity(0.65))
 	}
 	el := ui.ButtonBase().Style(attrs...)
@@ -267,9 +277,10 @@ func Button(label string, opts ...ControlOption) ui.Element {
 	})
 
 	// 禁用态由 antd 配色自行绘制：关闭 MyGo 的半透明置灰（DimDisabled），
-	// 只保留「不响应点击、不取焦点」。loading 同为不可交互（antd loading
-	// 即 disabled）。
-	el.Disabled(cfg.disabled || cfg.loading).DimDisabled(false)
+	// 只保留「不响应点击、不取焦点」。loading 只拦截点击（上方 guard 与
+	// OnClick 守卫），不做 Disabled：antd 的 loading 按钮仍可聚焦，Disabled
+	// 才是不可聚焦 / 朗读为禁用的唯一来源。
+	el.Disabled(cfg.disabled).DimDisabled(false)
 	// AriaLabel：显式朗读名（antd aria-label），图标按钮尤其需要。
 	if cfg.label != "" {
 		el.Label(cfg.label)

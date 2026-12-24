@@ -197,20 +197,36 @@ func ColorPicker(color *ui.Signal[s.Color], opts ...ControlOption) ui.Element {
 	host.Children(func() {
 		size := internal.ControlHeight(t, cfg.size)
 		invalid := inv.staticForStyle()
+		baseBorder := controlBorderWith(t, cfg, invalid)
+		statusColor := inputStatusBaseWith(t, cfg.inputStatus(), invalid)
 		attrs := []s.Attr{
 			s.Width(size),
 			s.Height(size),
 			s.Align(s.Center),
 			s.Justify(s.Center),
-			s.Radius(t.Radius),
+			// antd genSizeStyle：触发器圆角 6 / 4 / 8 随 Size(Small/Middle/Large)。
+			s.Radius(internal.ControlRadius(t, cfg.size)),
 			s.BorderWidth(1),
-			s.BorderColor(controlBorderWith(t, cfg, invalid)),
+			s.BorderColor(baseBorder),
 			s.Background(s.Palette.Surface),
 		}
 		if cfg.disabled {
 			attrs = append(attrs, s.Background(internal.FillDisabled(t)))
 		} else {
-			attrs = append(attrs, s.Hover(s.BorderColor(inputStatusColorWith(t, cfg.inputStatus(), invalid))))
+			attrs = append(attrs,
+				s.Hover(s.BorderColor(inputStatusColorWith(t, cfg.inputStatus(), invalid))),
+				// antd trigger-active（面板展开 / 触发按钮激活）：描边转主色（错误/警告
+				// 态取各自语义色）+ controlOutline 2px 同色 10% 光环。
+				s.Dynamic(func() s.Attr {
+					if !open.Get() {
+						return s.Of(s.BorderColor(baseBorder))
+					}
+					return s.Of(
+						s.BorderColor(statusColor),
+						s.Shadow(s.BoxShadow{X: 0, Y: 0, Blur: 0, Spread: 2, Color: statusColor.Alpha(0.1)}),
+					)
+				}),
+			)
 		}
 		trig = ui.ButtonBase().Style(attrs...).Label(loc().ColorPickerLabel)
 		trig = bindFormInvalidControl(trig, t, cfg, inv)
@@ -221,14 +237,22 @@ func ColorPicker(color *ui.Signal[s.Color], opts ...ControlOption) ui.Element {
 			trig = trig.Disabled(true).DimDisabled(false)
 		}
 		trig.Children(func() {
-			inner := t.Space(6) // antd 色块 24px
-			if cfg.size == internal.SizeSmall {
+			// antd genSizeStyle：内色块 medium 24×24 / small 16×16 / large 32×32；
+			// 圆角分别取 borderRadiusSM(4) / borderRadiusXS(2) / borderRadius(6)。
+			inner := t.Space(6)                                          // antd 24px
+			innerRadius := internal.ControlRadius(t, internal.SizeSmall) // 6→4
+			switch cfg.size {
+			case internal.SizeSmall:
 				inner = t.Space(4)
+				innerRadius = internal.ControlRadius(t, internal.SizeSmall) / 2
+			case internal.SizeLarge:
+				inner = t.Space(8)
+				innerRadius = t.Radius
 			}
 			ui.Box().Style(
 				s.Width(inner),
 				s.Height(inner),
-				s.Radius(internal.ControlRadius(t, Small)),
+				s.Radius(innerRadius),
 				s.Background(color),
 				s.BorderWidth(1),
 				s.BorderColor(internal.SplitColor(t)),

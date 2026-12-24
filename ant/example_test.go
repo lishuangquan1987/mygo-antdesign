@@ -80,14 +80,18 @@ func ExampleForm() {
 				ant.FormItemRules(ant.FormRule{Required: true, MinLen: 2, Message: "至少 2 个字符"}))
 		})
 	}
-	tt := ui.NewTester(view, 240, 120)
+	tt := ui.NewTester(view, 240, 140)
 	tt.Frame()
-	fmt.Println("error when empty:", tt.HasText("至少 2 个字符"))
+	fmt.Println("error when untouched:", tt.HasText("至少 2 个字符"))
+	name.Set("B")
+	tt.Frame()
+	fmt.Println("error when short:", tt.HasText("至少 2 个字符"))
 	name.Set("Bob")
 	tt.Frame()
 	fmt.Println("error when valid:", tt.HasText("至少 2 个字符"))
 	// Output:
-	// error when empty: true
+	// error when untouched: false
+	// error when short: true
 	// error when valid: false
 }
 

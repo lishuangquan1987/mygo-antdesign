@@ -459,7 +459,18 @@ func TestFormItemLateBuiltKeepsInvalidState(t *testing.T) {
 	if !ok {
 		t.Fatal("延迟创建的输入框不在无障碍树里")
 	}
-	if !invalid {
+	if invalid {
+		t.Fatal("未触碰的空字段不应带 Invalid 状态（antd 默认 onChange 校验）")
+	}
+	// 先填合法值触发 touched，再清空 → live 校验失败，延迟创建的控件应继承 Invalid。
+	val.Set("x")
+	tt.Frame()
+	if _, invalid := fieldState(); invalid {
+		t.Fatal("合法值不应为 AccessInvalid")
+	}
+	val.Set("")
+	tt.Frame()
+	if _, invalid := fieldState(); !invalid {
 		t.Fatal("ui.Show 延迟创建的输入框没有继承 FormItem 的 Invalid 状态")
 	}
 	val.Set("x")

@@ -1,6 +1,7 @@
 package main
 
 import (
+	"fmt"
 	"strings"
 	"testing"
 	"time"
@@ -11,6 +12,20 @@ import (
 	"github.com/lishuangquan1987/mygo-antdesign/v2/samples/extrademo"
 	"github.com/lishuangquan1987/mygo-antdesign/v2/samples/table"
 )
+
+// tableFirstTitle 返回 Table 页首张示例的卡片标题（"01. <Title>"）。不写死
+// 示例标题：GALLERY_CAPTURE=1 时审计测试会先注册全部示例，首卡是「基础表格」；
+// 只注册 table.Demo() 时用当前真实首卡，避免过期标题定位（原 "可排序表格"）。
+func tableFirstTitle(t *testing.T) string {
+	t.Helper()
+	for _, p := range samples.Pages() {
+		if p.Name == "Table" && len(p.Samples) > 0 {
+			return fmt.Sprintf("01. %s", p.Samples[0].Title)
+		}
+	}
+	t.Fatal("找不到 Table 页")
+	return ""
+}
 
 // ensureDemoGroup 注册示例分组 d，除非控件页 page 已经存在：其他 gallery
 // 测试可能只注册了 button 分组，而 Register 对重复分组 panic。
@@ -166,14 +181,31 @@ func TestNarrowPreviewKeepsFullWidth(t *testing.T) {
 	tt.Frame()
 	tt.Frame()
 	tt.Frame()
-	name, ok1 := tt.Find("部门")
-	dept, ok2 := tt.Find("人数")
-	if !ok1 || !ok2 {
-		t.Fatal("找不到表头「部门」「人数」")
+	// Table 页会因先注册了哪些分组而不同：extrademo 先注册时首卡是
+	// 「可排序表格」（部门/人数两列）；table.Demo 也注册后首卡是「基础表格」
+	// （姓名/部门/年龄三列）。两种形态都检查前两列表头是否被压窄。
+	var first, second ui.Rect
+	minGap := float32(0)
+	have := false
+	if a, okA := tt.Find("姓名"); okA {
+		if b, okB := tt.Find("部门"); okB {
+			first, second, minGap = a, b, 95 // 三列平分约 324px：相邻约 105px
+			have = true
+		}
 	}
-	// 两列平分约 292px 的预览宽度时相邻表头相距约 180px；被压成内容宽时只有约 78px。
-	if gap := dept.X - name.X; gap < 140 {
-		t.Errorf("表格在预览容器里被压窄：表头间距 %.0fpx", gap)
+	if !have {
+		if a, okA := tt.Find("部门"); okA {
+			if b, okB := tt.Find("人数"); okB {
+				first, second, minGap = a, b, 140 // 两列平分约 292px：相邻约 180px
+				have = true
+			}
+		}
+	}
+	if !have {
+		t.Fatal("找不到首张 Table 卡片的前两列表头")
+	}
+	if gap := second.X - first.X; gap < minGap {
+		t.Errorf("表格在预览容器里被压窄：前两列表头间距 %.0fpx（应 ≥%.0f）", gap, minGap)
 	}
 }
 
@@ -270,7 +302,7 @@ func TestNarrowToolsCompact(t *testing.T) {
 		t.Errorf("品牌色应在下一行：品牌色 y=%.0f 对比 y=%.0f", brand.Y, compare.Y)
 	}
 	// 首张卡片的标题 y 应早于工具条优化前（此前实测约 446px）。
-	if title, ok := tt.Find("01. 可排序表格"); ok && title.Y > 420 {
+	if title, ok := tt.Find(tableFirstTitle(t)); ok && title.Y > 420 {
 		t.Errorf("首张卡片进入视野过晚：y=%.0fpx（应 <420）", title.Y)
 	}
 }
@@ -286,7 +318,7 @@ func TestNarrowPreviewMargins(t *testing.T) {
 	tt.SetLocale("zh-Hans")
 	tt.Frame()
 	tt.Frame()
-	title, ok := tt.Find("01. 可排序表格")
+	title, ok := tt.Find(tableFirstTitle(t))
 	if !ok {
 		t.Fatal("找不到首张卡片标题")
 	}

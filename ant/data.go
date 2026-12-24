@@ -139,9 +139,11 @@ func Result(status Status, title string, opts ...ResultOption) ui.Element {
 				Icon(tip, IconSizeDIP(t.Space(10)), IconColor(style.Palette.AccentText))
 			}
 		})
-		ui.Text(title).Style(style.FontSize(internal.Rem(t, 1.71)), style.LineHeight(1.4), style.TextColor(style.Palette.Text), style.SingleLine(true))
+		// antd Result 的标题 / 副标题在窄容器里会换行（text-align: center），
+		// 不能用 SingleLine 截断长结果文案。
+		ui.Text(title).Style(style.FontSize(internal.Rem(t, 1.71)), style.LineHeight(1.4), style.TextColor(style.Palette.Text), style.TextAlign(style.Center))
 		if cfg.subTitle != "" {
-			ui.Text(cfg.subTitle).Style(style.TextColor(internal.TextTertiary(t)), style.FontSize(t.FontSize), style.SingleLine(true))
+			ui.Text(cfg.subTitle).Style(style.TextColor(internal.TextTertiary(t)), style.FontSize(t.FontSize), style.TextAlign(style.Center))
 		}
 		if cfg.extra != nil {
 			row := ui.Row().Style(style.Gap(t.Space(2)), style.Padding(t.Space(6), 0, 0, 0)) // antd extra：margin 24px 0 0
@@ -445,12 +447,15 @@ func Descriptions(items []DescriptionItem, opts ...DescriptionsOption) ui.Elemen
 	}
 	t := ui.Untrack(c.Theme)
 
-	el := ui.Column().Style(style.Width(style.Fill), style.Gap(t.Space(2)))
+	// antd Descriptions：标题与表格的间距由 titleMarginBottom（≈22px）单独承担；
+	// 无边框行 / 列间距为 itemPaddingBottom / itemPaddingEnd（16px），不能用同一
+	// 个 8px Gap（此前标题下距与行距都只有 antd 的一半左右）。
+	el := ui.Column().Style(style.Width(style.Fill))
 	el.Children(func() {
 		if cfg.title != "" {
-			ui.Text(cfg.title).Style(style.FontSize(internal.Rem(t, 1.14)), style.FontWeight(600), style.TextColor(style.Palette.Text))
+			ui.Text(cfg.title).Style(style.FontSize(internal.Rem(t, 1.14)), style.FontWeight(600), style.TextColor(style.Palette.Text), style.Margin(0, 0, t.Space(5.5), 0))
 		}
-		grid := ui.Box().Style(style.Columns(style.Repeat(cfg.columns, style.Fr(1))), style.Gap(t.Space(2)), style.Width(style.Fill))
+		grid := ui.Box().Style(style.Columns(style.Repeat(cfg.columns, style.Fr(1))), style.GapX(t.Space(4)), style.GapY(t.Space(4)), style.Width(style.Fill))
 		if cfg.bordered {
 			// antd 带边框描述列表：外框 + 内部网格线（单元格右/下边线，
 			// 首行与最左列的线由外框补齐），标签列浅灰底。
@@ -476,10 +481,12 @@ func Descriptions(items []DescriptionItem, opts ...DescriptionsOption) ui.Elemen
 				}
 				// 默认水平布局（antd layout="horizontal"）：标签与值同一行，标签
 				// colorTextTertiary；上下堆叠是需显式开启的 vertical，这里不提供。
-				cell := ui.Row().Style(style.Gap(t.Space(2)), style.Align(style.Center))
+				// antd 以 baseline 对齐标签 / 值，且内容用 break-word 换行；此前
+				// SingleLine 会把窄列或长文案裁掉。标签不收缩，值占满剩余宽度换行。
+				cell := ui.Row().Style(style.Gap(t.Space(2)), style.Align(style.Baseline), style.MinWidth(style.Px(0)))
 				cell.Children(func() {
-					descriptionsLabel(it.Label, t, cfg.bordered).Style(style.SingleLine(true))
-					ui.Text(it.Value).Style(style.TextColor(style.Palette.Text), style.FontSize(t.FontSize), style.SingleLine(true))
+					descriptionsLabel(it.Label, t, cfg.bordered).Style(style.NoShrink(true))
+					ui.Text(it.Value).Style(style.Grow(1), style.TextColor(style.Palette.Text), style.FontSize(t.FontSize))
 				})
 			}
 		})

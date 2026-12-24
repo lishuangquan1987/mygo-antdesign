@@ -160,6 +160,13 @@ func (g *Gallery) overviewCardWidth(t *ui.Theme, winW float32) float32 {
 	side := sidebarWidth(t)
 	pad := t.Space(10)
 	minCol := float32(210)
+	if t.FontSize > 14 {
+		// 「大」尺寸把字号抬到 16px；侧栏同时封顶 280 后，若最小列宽仍按 210
+		// 计算，1280 首页会从 3 列（约 290px）跳成 4 列（约 214px），长名称被
+		// 截成「大文本缓…」。最小列宽随字号同比放大（16px → 240），保持卡片
+		// 足以容纳中文名 + 英文名。
+		minCol = minCol * t.FontSize / 14
+	}
 	if g.narrow() {
 		side = 0
 		pad = t.Space(4)

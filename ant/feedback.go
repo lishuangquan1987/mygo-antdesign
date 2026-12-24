@@ -78,6 +78,7 @@ type AlertOption func(*alertConfig)
 
 type alertConfig struct {
 	typ         Status
+	typeSet     bool // 显式设置过 AlertType；banner 默认级别只在未设置时生效
 	description string
 	closable    bool
 	onClose     func()
@@ -86,7 +87,8 @@ type alertConfig struct {
 }
 
 // AlertBanner 横幅样式（antd banner）：去圆角与描边（内边距与常规 Alert 一致，
-// 可无缝堆叠），适合贴容器顶边。
+// 可无缝堆叠），适合贴容器顶边。未显式传 AlertType 时默认 Warning——与
+// antd 6.7.2 的 banner 默认级别一致（非 banner 默认仍是 StatusInfo）。
 func AlertBanner() AlertOption { return func(c *alertConfig) { c.banner = true } }
 
 // AlertShowIcon 是否显示语义图标（antd showIcon）。本库默认显示；antd 的默认值
@@ -94,8 +96,11 @@ func AlertBanner() AlertOption { return func(c *alertConfig) { c.banner = true }
 func AlertShowIcon(b bool) AlertOption { return func(c *alertConfig) { c.showIcon = b } }
 
 // AlertType 设置级别（antd type）：StatusInfo（默认）/ StatusSuccess /
-// StatusWarning / StatusError。
-func AlertType(typ Status) AlertOption { return func(c *alertConfig) { c.typ = typ } }
+// StatusWarning / StatusError。显式传给 AlertBanner 的 AlertType 优先于
+// banner 的默认 Warning。
+func AlertType(typ Status) AlertOption {
+	return func(c *alertConfig) { c.typ, c.typeSet = typ, true }
+}
 
 // AlertDescription 补充说明（第二行小字）。
 func AlertDescription(s string) AlertOption { return func(c *alertConfig) { c.description = s } }
@@ -117,6 +122,9 @@ func Alert(title string, opts ...AlertOption) ui.Element {
 			o(cfg)
 		}
 	}
+	if cfg.banner && !cfg.typeSet {
+		cfg.typ = StatusWarning
+	}
 	t := ui.Untrack(c.Theme)
 	color := alertColor(t, cfg.typ)
 
@@ -133,18 +141,21 @@ func Alert(title string, opts ...AlertOption) ui.Element {
 				radius, borderW = 0, 0
 			}
 			// antd Alert：内边距 8px 12px、圆角 8、底色 colorXxxBg（色板 1 号）、
-			// 描边 colorXxxBorder（色板 3 号）、16px outlined 语义色图标。
+			// 描边 colorXxxBorder（色板 3 号）、16px 语义色图标。
 			// 带描述时（with-description）：图标与关闭按钮顶对齐（flex-start），
-			// 标题 fontSizeLG 16px、图标 20px。
+			// 内边距 20px 24px（withDescriptionPadding）、标题 16px、图标 24px
+			// （fontSizeHeading3）、图标后间距 12px（marginSM）。
 			align, titleSize, iconSize := style.Center, t.FontSize, t.Space(4)
+			rowGap := t.Space(2)
 			if cfg.description != "" {
-				align, titleSize, iconSize = style.Start, internal.Rem(t, 1.14), t.Space(5)
-				padV, padH = t.Space(3), t.Space(4) // antd withDescriptionPadding 12px 16px
+				align, titleSize, iconSize = style.Start, internal.Rem(t, 1.14), t.Space(6)
+				rowGap = t.Space(3)
+				padV, padH = t.Space(5), t.Space(6) // antd withDescriptionPadding 20px 24px
 			}
 			el := ui.Row().Style(
 				style.Width(style.Fill),
 				style.Padding(padV, padH),
-				style.Gap(t.Space(2)),
+				style.Gap(rowGap),
 				style.Radius(radius),
 				// antd Alert 关闭：高度 + 透明度 300ms easeInOutCirc 收起。
 				ui.Animate(&ui.Transition{Animation: ui.Animation{Duration: 300 * time.Millisecond, Ease: internal.EaseInOutCirc}, Opacity: true}),
@@ -166,8 +177,9 @@ func Alert(title string, opts ...AlertOption) ui.Element {
 				body.Children(func() {
 					ui.Text(title).Style(style.TextColor(style.Palette.Text), style.FontSize(titleSize))
 					if cfg.description != "" {
-						// antd：描述 14px colorTextDescription。
-						ui.Text(cfg.description).Style(style.TextColor(internal.TextTertiary(t)), style.FontSize(t.FontSize))
+						// antd 6.7.2：with-description 的描述是 14px colorText
+						// （不是 colorTextDescription；旧台账沿用 v5 的 0.45 灰）。
+						ui.Text(cfg.description).Style(style.TextColor(style.Palette.Text), style.FontSize(t.FontSize))
 					}
 				})
 				if cfg.closable {
@@ -209,6 +221,7 @@ type modalConfig struct {
 	content    string  // Confirm 的正文（ConfirmContent）；Modal 不使用
 	width      float32 // 面板宽度（主题单位数，默认 130 = antd 520px）
 	dangerOk   bool    // 确认按钮用危险色（ConfirmDanger）
+	confirm    bool    // Confirm：antd Modal.confirm 布局（无 header/关闭按钮，icon + title + content）
 }
 
 // ModalOkText 确认按钮文字（默认「确定」）。
@@ -234,8 +247,8 @@ func ModalShowCancel(b bool) ModalOption { return func(c *modalConfig) { c.showC
 func ConfirmContent(s string) ModalOption { return func(c *modalConfig) { c.content = s } }
 
 // ModalWidth 对话框面板宽度（主题单位数，默认 130 = antd 520px；随密度缩放，
-// 用法同 DrawerWidth）。最大宽度取宽度本身与默认上限（160）的较大者，传大宽度
-// 不会被钳回默认上限。
+// 用法同 DrawerWidth）。传大宽度不会被默认上限（160）钳回；窄窗口下仍受视口
+// 约束（左右各留 16px，面板最大宽度不超过窗口内容区）。
 func ModalWidth(units float32) ModalOption { return func(c *modalConfig) { c.width = units } }
 
 // ConfirmDanger 确认按钮用危险色（antd Modal.confirm 的
@@ -311,8 +324,14 @@ func modalElement(open *ui.Signal[bool], title string, body func(), cfg *modalCo
 		// 内层面板外，形成「对话框外还有一圈底色」的接缝（圆角也一大一小）。
 		// DialogBase 的面板无预设外观，这里按 antd Modal 一次性画全。
 		ui.DialogBase(shown, func(backdrop, panel ui.Element) {
+			// antd 6.7.2 Modal 默认 top:100px（不是垂直居中），wrap 左右留 16px；
+			// 这里用背板内边距表达：顶部 25 单位（100px）、左右/底 4 单位（16px）。
+			// 窄窗下面板宽度按 100% 上限收缩，不再以 520px 溢出窗口。
 			backdrop.Style(
 				style.Background(internal.Mask()),
+				style.Padding(t.Space(25), t.Space(4), t.Space(4), t.Space(4)),
+				style.Align(style.Center),
+				style.Justify(style.Start),
 				ui.Animate(&ui.Transition{Animation: internal.MotionMid(), Opacity: true}),
 				style.Enter(style.Opacity(0)), style.Exit(style.Opacity(0)),
 			)
@@ -323,17 +342,20 @@ func modalElement(open *ui.Signal[bool], title string, body func(), cfg *modalCo
 			if cfg.width > 0 {
 				width = t.Space(cfg.width) // ModalWidth 与默认值同为主题单位，须走 t.Space 换算
 			}
-			maxWidth := t.Space(160)
-			if width > maxWidth {
-				maxWidth = width
+			// 正文滚动高度上限：窗口高 − 顶部 100 − 底部 16 − 头部（20+32+8，按关闭
+			// 按钮 32px 预留，标题行实际 24px）− 脚部（12+32+20）。窄窗/长正文时
+			// 只有正文滚动，头部与操作按钮始终留在窗口内。
+			bodyMax := c.Size().Peek().Height - t.Space(60)
+			if bodyMax < t.Space(12) {
+				bodyMax = t.Space(12)
 			}
 			// 面板从 0.92 缩放 + 淡入（antd Modal 的 open 动效）；阴影按矩形绘制、
 			// 不跟随圆角，暗色下会留方角黑块（PanelShadow 在暗色返回全透明），
 			// 故只在亮色主题画。
 			attrs := []style.Attr{
 				style.Width(width),
-				style.MaxWidth(maxWidth),
-				style.MaxHeight(style.Percent(90)),
+				style.MaxWidth(style.Percent(100)),
+				style.MaxHeight(style.Percent(100)),
 				style.Padding(0),
 				style.Gap(0),
 				style.Radius(t.Radius + t.Space(0.5)),
@@ -347,31 +369,63 @@ func modalElement(open *ui.Signal[bool], title string, body func(), cfg *modalCo
 			}
 			panel.Style(attrs...)
 			panel.Children(func() {
-				// antd Modal：内容区内边距 20px 24px；头部下留 16px、底部操作区上留 12px；
-				// 关闭按钮 32px 见方、悬停出浅底、图标 colorTextTertiary。
-				head := ui.Row().Style(style.Width(style.Fill), style.Padding(t.Space(5), t.Space(6), t.Space(4), t.Space(6)), style.Justify(style.SpaceBetween), style.Align(style.Center))
-				head.Children(func() {
-					ui.Text(title).Style(style.FontSize(internal.ControlFont(t, Large)), style.LineHeight(1.4), style.FontWeight(600), style.TextColor(style.Palette.
-						Text))
+				if cfg.confirm {
+					// antd Modal.confirm：header 隐藏、无关闭按钮；容器内边距 20px 24px；
+					// 默认图标 ExclamationCircleFilled，22px（fontHeight），warning 色，
+					// 与标题段间距 12px；标题/正文在图标右侧，行间距 8px。
+					content := ui.Column().Style(style.Width(style.Fill), style.Padding(t.Space(5), t.Space(6), 0, t.Space(6)))
+					content.Children(func() {
+						row := ui.Row().Style(style.Width(style.Fill), style.Gap(t.Space(3)), style.Align(style.Start))
+						row.Children(func() {
+							badge := ui.Box().Style(
+								style.Width(t.Space(5.5)), style.Height(t.Space(5.5)),
+								style.NoShrink(true), style.Align(style.Center), style.Justify(style.Center),
+								style.MarginTop(t.Space(0.25)), // 与标题行居中：modalTitleHeight 24 − icon 22
+							)
+							badge.Children(func() {
+								alertGlyph(StatusWarning, alertColor(t, StatusWarning), t.Space(5.5))
+							})
+							para := ui.Column().Style(style.Grow(1), style.Gap(t.Space(2)))
+							para.Children(func() {
+								ui.Text(title).Style(style.FontSize(internal.ControlFont(t, Large)), style.LineHeight(1.5), style.FontWeight(600), style.TextColor(style.Palette.Text))
+								body()
+							})
+						})
+					})
+				} else {
+					// antd Modal：头部内边距 20px 24px 8px（标题行高 1.5=24px，下留 8px）；
+					// 关闭按钮 32px，绝对定位距上/右各 12px（antd modalHeaderHeight 56）、
+					// 圆角 4（borderRadiusSM）、图标 16px、悬停浅底。
 					x := ui.ButtonBase().Style(
+						style.Position(style.Absolute),
+						style.Top(t.Space(3)),
+						style.Right(t.Space(3)),
 						style.Width(t.Space(8)),
 						style.Height(t.Space(8)),
-						style.Radius(t.Radius),
+						style.Radius(internal.ControlRadius(t, Small)),
 						style.Align(style.Center),
 						style.Justify(style.Center),
 						style.Hover(style.Background(internal.FillSecondary(t))),
 					).Label(loc().Close)
 					x.Children(func() {
-						Icon(Close, IconSizeDIP(t.Space(3)), IconColor(internal.TextTertiary(t)))
+						Icon(Close, IconSizeDIP(t.Space(4)), IconColor(internal.TextTertiary(t)))
 					})
 					x.OnClick(func() {
 						userClose.Set(true)
 						open.Set(false)
 					})
-				})
-				// 内容：左右 24px，不再额外加上下内边距（头 / 脚已留白）。
-				content := ui.Column().Style(style.Width(style.Fill), style.Padding(0, t.Space(6)), style.Gap(t.Space(2)))
-				content.Children(body)
+					head := ui.Row().Style(style.Width(style.Fill), style.Padding(t.Space(5), t.Space(6), t.Space(2), t.Space(6)))
+					head.Children(func() {
+						ui.Text(title).Style(style.FontSize(internal.ControlFont(t, Large)), style.LineHeight(1.5), style.FontWeight(600), style.TextColor(style.Palette.Text), style.Grow(1))
+					})
+					// 内容：左右 24px。超过可用高度时正文内部滚动；antd 是 wrap 整体
+					// 滚动，这里保留头/脚固定，保证长正文时操作按钮仍可点到。
+					scroll := ui.ScrollView().Style(style.Width(style.Fill), style.MaxHeight(bodyMax), style.Shrink(1))
+					scroll.Children(func() {
+						content := ui.Column().Style(style.Width(style.Fill), style.Padding(0, t.Space(6)), style.Gap(t.Space(2)))
+						content.Children(body)
+					})
+				}
 				// 底部操作区。
 				foot := ui.Row().Style(style.Width(style.Fill), style.Padding(t.Space(3), t.Space(6), t.Space(5), t.Space(6)), style.Gap(t.Space(2)), style.Justify(style.End))
 				foot.Children(func() {
@@ -425,8 +479,8 @@ func MessageKey(key string) MessageOption {
 	return func(c *messageConfig) { c.key = key }
 }
 
-// MessageDuration 显示时长（默认 4 秒；负数表示常驻直到手动关闭；0 表示
-// 不传该选项，落回 MyGo Toast 默认 4 秒——与负数语义不同，勿混淆）。
+// MessageDuration 显示时长（默认 3 秒，同 antd message；负数表示常驻直到
+// 手动关闭；0 等价于不传，落回默认 3 秒——与负数语义不同，勿混淆）。
 func MessageDuration(d time.Duration) MessageOption {
 	return func(c *messageConfig) { c.timeout = d }
 }
@@ -457,6 +511,10 @@ func Message(text string, opts ...MessageOption) string {
 		toastSeq++
 		id = strconv.FormatUint(toastSeq, 10)
 	}
+	// antd 6.7.2 message 默认 3 秒（useMessage.js DEFAULT_DURATION = 3）。
+	if cfg.timeout == 0 {
+		cfg.timeout = 3 * time.Second
+	}
 	c.AddToast(ui.Toast{ID: id, Title: text, Type: string(cfg.typ), Timeout: cfg.timeout})
 	return id
 }
@@ -486,8 +544,10 @@ func antToastViewport() {
 		// 提示层的根铺满窗口：视口本身不拦截指针，否则即使没有 toast，顶部
 		// 一段（视口内边距）也会挡住页面首行点击；PassThrough 只让视口自身
 		// 透传，toast 子项仍正常接收点击 / 悬停。
+		// 左右 24px 内边距 + 子项 MaxWidth 100%：对齐 antd 6 message notice
+		// `maxWidth: calc(100vw - 48px)`，长文案在窗口内换行而不是溢出/截断。
 		viewport.Style(
-			style.Padding(t.Space(2), 0),
+			style.Padding(t.Space(2), t.Space(6)),
 			style.Align(style.Center),
 			style.Justify(style.Start),
 			style.Gap(t.Space(2)),
@@ -503,6 +563,7 @@ func antToastViewport() {
 			style.BorderColor(internal.BorderSecondary(t)),
 			style.Shadow(style.BoxShadow{X: 0, Y: t.Space(1.5), Blur: t.Space(4), Spread: 0, Color: internal.PanelShadow(t)}),
 			style.Align(style.Center),
+			style.MaxWidth(style.Percent(100)),
 		)
 		msg.Root.Children(func() {
 			// 语义色图标（antd message 的 CheckCircleOutlined 等）。
@@ -517,11 +578,12 @@ func antToastViewport() {
 			}
 			alertGlyph(typ, color, t.Space(4))
 			if msg.Description == "" {
-				ui.Text(msg.Title).Style(style.TextColor(style.Palette.Text), style.FontSize(t.FontSize), style.SingleLine(true))
+				// 不设 SingleLine：长消息按 antd 允许换行，不再以省略号丢内容。
+				ui.Text(msg.Title).Style(style.TextColor(style.Palette.Text), style.FontSize(t.FontSize))
 			} else {
 				col := ui.Column().Style(style.Shrink(1), style.Gap(t.Space(0.5)))
 				col.Children(func() {
-					ui.Text(msg.Title).Style(style.TextColor(style.Palette.Text), style.FontSize(t.FontSize), style.FontWeight(600), style.SingleLine(true))
+					ui.Text(msg.Title).Style(style.TextColor(style.Palette.Text), style.FontSize(t.FontSize), style.FontWeight(600))
 					ui.Text(msg.Description).Style(style.TextColor(style.Palette.TextMuted), style.FontSize(t.FontSize))
 				})
 			}
@@ -712,15 +774,18 @@ func Progress(value float64, opts ...ProgressOption) ui.Element {
 }
 
 // Confirm 确认对话框的便捷封装（antd Modal.confirm 观感，与 ant.Modal
-// 同一套自绘样式）：取消 + 确认两个按钮。只给标题即可弹出；补充说明用
-// ConfirmContent。返回 Modal 的元素，便于调用方继续组合（不需要时可忽略返回值）：
+// 同一套自绘样式）：默认宽 416px（104 单位）、左侧语义警告图标、标题与正文在
+// 图标右侧，默认没有右上角关闭按钮（antd Modal.confirm 的 closable 默认 false），
+// 底部取消 + 确认两个按钮。只给标题即可弹出；补充说明用 ConfirmContent。
+// 返回 Modal 的元素，便于调用方继续组合（不需要时可忽略返回值）：
 //
 //	open := ui.NewSignal(false)
 //	ant.Confirm(open, "确定删除？", ant.ConfirmContent("此操作不可撤销"),
 //	    ant.ConfirmDanger(), ant.ModalOnOk(app.doDelete))
 func Confirm(open *ui.Signal[bool], title string, opts ...ModalOption) ui.Element {
 	c := ui.Current()
-	cfg := &modalConfig{okText: loc().Ok, cancelText: loc().Cancel, showCancel: true}
+	// antd 6.7.2 ConfirmDialog 默认宽 416px（104 单位），且不显示关闭按钮。
+	cfg := &modalConfig{okText: loc().Ok, cancelText: loc().Cancel, showCancel: true, width: 104, confirm: true}
 	for _, o := range opts {
 		if o != nil {
 			o(cfg)

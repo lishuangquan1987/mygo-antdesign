@@ -35,8 +35,13 @@ func SelectMulti(selected *ui.Signal[[]string], options []string, opts ...Contro
 		trigger.OnHover(func(in bool) { hover.Set(in) })
 	}
 	trigger.Style(
-		s.MinHeight(internal.ControlHeight(t, size)-2*internal.LineWidth), // 不含描边：单选 Select 的 Height 含描边，总高两者一致
-		s.Padding(t.Space(1), t.Space(2)),
+		// 高度与单选 Select 一致：32（antd controlHeight，MyGo 的 Height/MinHeight 已含
+		// 描边）。此前 MinHeight(30) + 4px 垂直内边距被标签撑到 34；垂直 padding 收到
+		// 1px 后，MinHeight 直接给 ControlHeight 得 32。
+		s.MinHeight(internal.ControlHeight(t, size)),
+		// antd multiple 的垂直内边距为 1px（select-input-multiple.js：multi-padding-vertical），
+		// 标签 24 + 上下 1 + 描边 = 32，与单选 Select 同高；原先 4px 内边距把触发器撑到 34。
+		s.Padding(t.Space(0.25), t.Space(2)),
 		s.Radius(t.Radius), s.BorderWidth(1),
 		s.Align(s.Center), s.Justify(s.Start), s.Gap(t.Space(1)),
 		s.Dynamic(func() s.Attr {
@@ -44,9 +49,9 @@ func SelectMulti(selected *ui.Signal[[]string], options []string, opts ...Contro
 			status := controlStatusWith(cfg, invalid)
 			switch {
 			case cfg.disabled:
-				// v1 的禁用多选框保留容器白底 + 常规描边，只把内容整体减淡（与 antd 的
-				// 禁用选择框一致）；不要铺 colorFillDisabled 灰底。
-				return s.Of(s.Background(s.Palette.Surface), s.BorderColor(t.Border))
+				// antd 禁用选择器（含 multiple）底色 colorBgContainerDisabled
+				// （select-input.js &-disabled / token multipleSelectorBgDisabled）。
+				return s.Of(s.Background(internal.FillDisabled(t)), s.BorderColor(t.Border))
 			case hover.Get():
 				// antd hoverBorderColor（悬停描边取主色 / 语义色）
 				return s.Of(s.Background(s.Palette.Surface), s.BorderColor(inputStatusColorWith(t, status, false)))
@@ -62,7 +67,9 @@ func SelectMulti(selected *ui.Signal[[]string], options []string, opts ...Contro
 		trigger.Label(loc().SelectMultiLabel)
 	}
 	if cfg.disabled {
-		trigger.Disabled(true)
+		// 禁用样式已显式给出（灰底 + 标签/占位文字 TextDisabled），不再叠 MyGo 的
+		// 整体自动淡化，否则标签会被重复减淡、看不清。
+		trigger.Disabled(true).DimDisabled(false)
 	}
 	// 选项切换由 SelectBaseMultiple 经 setByUser(userChanged(trigger)) 报告；
 	// 标签移除 / 清除按钮走 trigger.SetChanged()，统一在这里触发 OnChange。
@@ -74,7 +81,9 @@ func SelectMulti(selected *ui.Signal[[]string], options []string, opts ...Contro
 		Icon(Down, IconSizeDIP(t.Space(3)), IconColor(internal.TextQuaternary(t))) // antd 箭头 colorTextQuaternary（与单选 Select 一致）
 	}
 	trigger.Children(func() {
-		chips := ui.Row().Style(s.Gap(t.Space(1)), s.Align(s.Center), s.Grow(1))
+		// antd multiple 的 content 是 flex-wrap: wrap（select-input-multiple.js）：标签
+		// 放不下时换行、触发器随行数增高。原先不换行，8 个标签会被压到只剩「… ×」。
+		chips := ui.Row().Style(s.Gap(t.Space(1)), s.Align(s.Center), s.Grow(1), s.Wrap(true))
 		chips.Children(func() {
 			ui.Dynamic(func() {
 				vals := selected.Get()
@@ -112,7 +121,12 @@ func SelectMulti(selected *ui.Signal[[]string], options []string, opts ...Contro
 							tagFont = internal.FontText(t, 0.86)
 						}
 						ui.Text(tag).Style(
-							s.TextColor(s.Palette.Text), s.FontSize(tagFont),
+							s.TextColor(func() s.Color {
+								if cfg.disabled {
+									return internal.TextDisabled(t)
+								}
+								return s.Palette.Text
+							}), s.FontSize(tagFont),
 							s.PaddingStart(t.Space(1)), s.SingleLine(true),
 						)
 						x := ui.ButtonBase().Style(
@@ -178,41 +192,52 @@ func SelectMulti(selected *ui.Signal[[]string], options []string, opts ...Contro
 		box.Children(func() {
 			for _, opt := range options {
 				o := opt
+				// disabledFor 上限后未选中的项（已选中的仍可取消）；antd disabled option 的
+				// 文字用 colorTextDisabled（dropdown.js &-option-disabled），从「看起来
+				// 仍可选」改为灰显。原先 .DimDisabled(false) 且没改文字色 → 视觉不可辨。
+				disabledFor := func() bool {
+					if cfg.maxCount <= 0 {
+						return false
+					}
+					cur := selected.Get()
+					return len(cur) >= cfg.maxCount && !slices.Contains(cur, o)
+				}
 				item := sel.Item(o).Label(o).Style(
 					s.Width(s.Fill), s.Height(internal.ControlHeight(t, size)),
-					s.Padding(0, t.Space(2)), s.Radius(t.Radius*0.67),
+					s.Padding(0, t.Space(3)), s.Radius(t.Radius*0.67),
 					s.Justify(s.Start), s.Align(s.Center), s.Gap(t.Space(2)),
 					s.Focused(s.Background(t.SurfaceHover)),
+					// 选中行与 antd 一致：controlItemBgActive 浅底（选中优先于焦点 /
+					// 悬停）；字重 600 与右侧 CheckOutlined 由下面的 children 给出。
+					s.Checked(s.Background(SelectionBg(t))),
 				)
 				if cfg.maxCount > 0 {
 					// 达到上限后禁用未选项（已选项仍可取消）；关闭自动淡化以保持与 v1 相同观感。
-					item.Disabled(func() bool {
-						cur := selected.Get()
-						return len(cur) >= cfg.maxCount && !slices.Contains(cur, o)
-					}).DimDisabled(false)
+					item.Disabled(disabledFor).DimDisabled(false)
 				}
 				item.Children(func() {
-					boxStyle := ui.Box().Style(
-						s.Width(t.Space(4)), s.Height(t.Space(4)),
-						s.Radius(t.Space(0.5)), s.BorderWidth(1),
-						s.Align(s.Center), s.Justify(s.Center),
+					ui.Text(o).Style(
+						s.TextColor(func() s.Color {
+							if disabledFor() {
+								return internal.TextDisabled(t)
+							}
+							return s.Palette.Text
+						}),
+						s.FontSize(internal.ControlFont(t, size)), s.SingleLine(true), s.Grow(1),
 						s.Dynamic(func() s.Attr {
 							if slices.Contains(selected.Get(), o) {
-								return s.Of(s.Background(s.Palette.Accent), s.BorderColor(s.Palette.Accent))
+								return s.FontWeight(s.Semibold) // antd optionSelectedFontWeight 600
 							}
-							return s.Of(s.Background(s.Transparent), s.BorderColor(s.Palette.Border))
+							return s.Attr{}
 						}),
 					)
-					boxStyle.Children(func() {
-						ui.Dynamic(func() {
-							if slices.Contains(selected.Get(), o) {
-								Icon(Check, IconSizeDIP(t.Space(2.5)), IconColor(s.Palette.AccentText))
-							}
-						})
+					// antd 6.7.2 multiple：选中项右侧显示 CheckOutlined（默认
+					// menuItemSelectedIcon），颜色 colorPrimary；未选项没有复选框。
+					ui.Dynamic(func() {
+						if slices.Contains(selected.Get(), o) {
+							Icon(Check, IconSizeDIP(t.Space(3)), IconColor(s.Palette.Accent))
+						}
 					})
-					ui.Text(o).Style(
-						s.TextColor(s.Palette.Text), s.FontSize(internal.ControlFont(t, size)), s.SingleLine(true),
-					)
 				})
 			}
 		})

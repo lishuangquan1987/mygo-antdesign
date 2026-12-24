@@ -194,7 +194,9 @@ func (r FormRule) validate(v string) string {
 
 // FormItemRequired 显示必填标记「*」（antd required，红色）。同时提供
 // FormItemValue 时还执行必填校验：值为空显示「必填」错误文案（antd 中
-// required 属于 rules）。
+// required 属于 rules）。校验时机同 antd 默认 validateTrigger="onChange"：
+// 字段首次值变化（touched）之后才显示必填 / Rules / Depends 错误；未触碰的
+// 空字段只显示星号、不报错。没有 FormItemValue 时只显示星号。
 func FormItemRequired() FormItemOption {
 	return func(c *formItemConfig) { c.required = true }
 }
@@ -211,9 +213,12 @@ func FormItemErrorText(s string) FormItemOption {
 	return func(c *formItemConfig) { c.err = s }
 }
 
-// FormItemValue 提供该字段当前值，用于按 FormItemRules 即时校验。v2 传入
+// FormItemValue 提供该字段当前值，用于按 FormItemRules 校验。v2 传入
 // 读取信号的函数即可让校验实时跟随（如 sig.Get）；FormItem 用 ui.NewMemo
-// 跟随它读到的信号，错误文案经 ui.Show 实时刷新：
+// 跟随它读到的信号，错误文案经 ui.Show 实时刷新。校验时机对齐 antd 默认
+// validateTrigger="onChange"：首次值变化（键入 / 选择 / 清空 / 写入）之前
+// 不跑必填 / Rules / Depends、不显示错误；首次值变化置 touched 后每变化一次
+// 即时重算。静态 FormItemErrorText（validateStatus="error"）仍立即显示。
 //
 //	ant.FormItem("邮箱", func() { ant.TextInput(email) },
 //	    ant.FormItemRequired(),
@@ -223,8 +228,8 @@ func FormItemValue(get func() string) FormItemOption {
 	return func(c *formItemConfig) { c.value = get }
 }
 
-// FormItemRules 即时校验规则（按顺序取第一条失败文案，替代 help 显示；
-// 随 FormItemValue 读取的信号刷新）。
+// FormItemRules 值变化校验规则（按顺序取第一条失败文案，替代 help 显示；
+// 随 FormItemValue 读取的信号刷新；首次值变化前不显示，见 FormItemValue）。
 // 需同时提供 FormItemValue 提供当前值，否则规则不执行（仅 Required 星号
 // 的必填校验不受此限制）。
 func FormItemRules(rules ...FormRule) FormItemOption {
@@ -251,7 +256,10 @@ func FormItemDepends(deps map[string]func() string, fn func(cur string, deps map
 }
 
 // FormItem 表单项（antd Form.Item，纵向布局）：标签（+ 红色必填星号）+
-// 控件（+ 帮助/错误文字），项间距 24px：
+// 控件（+ 帮助/错误文字），项间距 24px。标签是内部控件的可访问名并支持点击
+// 聚焦（控件显式传 AriaLabel 时以 AriaLabel 为准）；帮助经 DescribedBy、错误经
+// ErrorMessage 关联到控件，错误文案为 role=alert 的 live region。水平布局的
+// 标签后默认显示「:」（antd Form.colon 默认 true，仅 horizontal 生效）：
 //
 //	ant.FormItem("用户名", func() { ant.TextInput(name) })
 func FormItem(label string, fn func(), opts ...FormItemOption) ui.Element {
@@ -264,33 +272,57 @@ func FormItem(label string, fn func(), opts ...FormItemOption) ui.Element {
 	}
 	t := ui.Untrack(c.Theme)
 
-	// 即时校验：有取值函数时按当前值计算错误文案——调用方传读取信号的函数
+	// 校验时机对齐 antd 6.7.2 的默认 validateTrigger="onChange"：固定显示文案
+	// FormItemErrorText（validateStatus="error"）立即显示；由 FormItemValue 驱动
+	// 的必填 / Rules / Depends 只在字段「首次值变化」（键入、选择、清空、程序
+	// 写入）之后才跑，未触碰的空字段不再一挂载就整表单报红、描边变红。
+	// 最早可用的最小 touched 机制就是监听取值函数：值变化一次即置真并保持。
+	var touched *ui.Signal[bool]
+	if cfg.value != nil {
+		touched = ui.NewSignal(false)
+		// ui.Watch 创建时会立刻 apply 一次（prev 为零值）；那一次只是初始快照，
+		// 不能算用户交互。跳过首次，之后值真的改变（apply 再跑）才置 touched。
+		first := true
+		ui.Watch(cfg.value, func(_, _ string) {
+			if first {
+				first = false
+				return
+			}
+			touched.Set(true)
+		})
+	}
+
+	// 校验：有取值函数时按当前值计算错误文案——调用方传读取信号的函数
 	// （如 sig.Get）即可让错误实时跟随（v2 用 ui.NewMemo 跟随它读到的信号，
 	// 不再每帧轮询）；错误优先于帮助文字。FormItemRequired 的星号同时也是
 	// 「必填」校验（对齐 antd：required 是 rules 的一项，只显示星号不校验会
-	// 让「标了必填却放行空值」）。
+	// 让「标了必填却放行空值」），但同样要等 touched。
 	errOf := func() string {
-		errText := cfg.err
-		if cfg.value != nil {
-			v := cfg.value()
-			if errText == "" && cfg.required && strings.TrimSpace(v) == "" {
-				errText = loc().FormRequired
-			}
-			if errText == "" {
-				for _, r := range cfg.rules {
-					if msg := r.validate(v); msg != "" {
-						errText = msg
-						break
-					}
+		if cfg.err != "" {
+			return cfg.err
+		}
+		if cfg.value == nil || touched == nil || !touched.Get() {
+			return ""
+		}
+		v := cfg.value()
+		errText := ""
+		if cfg.required && strings.TrimSpace(v) == "" {
+			errText = loc().FormRequired
+		}
+		if errText == "" {
+			for _, r := range cfg.rules {
+				if msg := r.validate(v); msg != "" {
+					errText = msg
+					break
 				}
 			}
-			if errText == "" && len(cfg.depends) > 0 && cfg.dependFn != nil {
-				deps := make(map[string]string, len(cfg.depends))
-				for k, get := range cfg.depends {
-					deps[k] = get()
-				}
-				errText = cfg.dependFn(v, deps)
+		}
+		if errText == "" && len(cfg.depends) > 0 && cfg.dependFn != nil {
+			deps := make(map[string]string, len(cfg.depends))
+			for k, get := range cfg.depends {
+				deps[k] = get()
 			}
+			errText = cfg.dependFn(v, deps)
 		}
 		return errText
 	}
@@ -310,6 +342,10 @@ func FormItem(label string, fn func(), opts ...FormItemOption) ui.Element {
 	}
 
 	// 标签行：水平表单右对齐并定宽；纵向表单靠左、占满一行。
+	// labelText 记录标签文字元素，控件列经 LabelledBy(labelText) 把它设为
+	// 内部控件的可访问名，并让点击标签聚焦控件（对齐 antd Form.Item label
+	// 与 htmlFor 的关联）。
+	var labelText ui.Element
 	labelRow := func() ui.Element {
 		rowAttrs := []s.Attr{s.Align(s.Center), s.Gap(t.Space(1))}
 		if fc.layout == FormLayoutHorizontal {
@@ -327,7 +363,11 @@ func FormItem(label string, fn func(), opts ...FormItemOption) ui.Element {
 			if cfg.required {
 				ui.Text("*").Style(s.TextColor(s.Palette.Danger), s.FontSize(t.FontSize), s.SingleLine(true))
 			}
-			ui.Text(label).Style(s.TextColor(s.Palette.Text), s.FontSize(t.FontSize), s.SingleLine(true))
+			labelText = ui.Text(label).Style(s.TextColor(s.Palette.Text), s.FontSize(t.FontSize), s.SingleLine(true))
+			// antd Form.colon 默认 true，只在 layout=horizontal 生效：标签后显示「:」。
+			if fc.layout == FormLayoutHorizontal {
+				ui.Text(":").Style(s.TextColor(s.Palette.Text), s.FontSize(t.FontSize), s.SingleLine(true))
+			}
 		})
 		return row
 	}
@@ -346,33 +386,51 @@ func FormItem(label string, fn func(), opts ...FormItemOption) ui.Element {
 	}
 	// 校验态的构建上下文同样随局部主题作用域传递：FormItem 的内容经 ui.Show /
 	// ui.Dynamic 延迟重建时，子控件仍能读到这里的 live 校验结果。
+	// explicitLabel：子控件在构建时若显式传了 AriaLabel，会把该标志置真（见
+	// control.go 的 AriaLabel）；此时 AriaLabel 优先，link 不再用 FormItem 标签
+	// 覆盖控件的可访问名（仍保留 DescribedBy / ErrorMessage）。
+	explicitLabel := false
+	// selfNamed：内容里的 Checkbox / Radio / SwitchWithLabel 等自带可见文案时
+	// 置真；此时 FormItem 标签不应经 LabelledBy 覆盖控件本名（WCAG 2.5.3
+	// label-in-name），改为外层 group 名称，保留读屏可分辨的字段分组。
+	selfNamed := false
 	invScope := childScopeTheme(t, func(sc *buildScope) {
 		st := invalidState
 		sc.invalid = &st
+		sc.explicitLabel = &explicitLabel
+		sc.selfNamed = &selfNamed
 	})
-	run := func() {
+	run := func() ui.Element {
 		prev := formItemInvalidPush(invalidState)
 		// defer 恢复：用户内容闭包 panic 时错误标志不得残留到后续构建。
 		defer formItemInvalidPush(prev)
-		scopeThemed(invScope).Style(s.Width(s.Fill), s.Gap(t.Space(1)), s.Background(s.Transparent)).Children(fn)
+		el := scopeThemed(invScope).Style(s.Width(s.Fill), s.Gap(t.Space(1)), s.Background(s.Transparent))
+		el.Children(fn)
+		return el
 	}
 
+	// 帮助 / 错误文案：可见文案仍走原来的 Show 分支（错误替代帮助；无文案时
+	// 不产生节点，避免给每个 FormItem 多出一个空行 / 额外间距）。
+	// 可访问性：
+	//   - 错误文案节点带 RoleAlert（live region），错误出现 / 改变时被读屏立即
+	//     播报；静态 FormItemErrorText 同样；
+	//   - link 里用 MyGo 的 Description(func() string) 把「当前错误，否则帮助」
+	//     作为控件的可访问描述（容器 holding a control 时落到首个控件上）：
+	//     错误显示时读屏读错误，正常时读帮助；不额外新建常驻空节点。
 	messages := func() {
-		// antd help / extra：12px、colorTextDescription；校验失败时错误替代帮助。
 		fontSize := internal.FontText(t, 0.86)
 		if errMemo == nil {
-			if cfg.help != "" && cfg.err == "" {
-				ui.Text(cfg.help).Style(s.TextColor(internal.TextTertiary(t)), s.FontSize(fontSize))
-			}
 			if cfg.err != "" {
-				ui.Text(cfg.err).Style(s.TextColor(s.Palette.Danger), s.FontSize(fontSize))
+				ui.Text(cfg.err).Style(s.TextColor(s.Palette.Danger), s.FontSize(fontSize)).Role(ui.RoleAlert)
+			} else if cfg.help != "" {
+				ui.Text(cfg.help).Style(s.TextColor(internal.TextTertiary(t)), s.FontSize(fontSize))
 			}
 			return
 		}
 		ui.Show(
 			func() bool { return errMemo.Get() != "" },
 			func() {
-				ui.Text(errMemo.Get).Style(s.TextColor(s.Palette.Danger), s.FontSize(fontSize))
+				ui.Text(errMemo.Get).Style(s.TextColor(s.Palette.Danger), s.FontSize(fontSize)).Role(ui.RoleAlert)
 			},
 			func() {
 				if cfg.help != "" {
@@ -382,6 +440,37 @@ func FormItem(label string, fn func(), opts ...FormItemOption) ui.Element {
 		)
 	}
 
+	// 与值实时联动的可访问描述：错误优先，其次帮助。用函数绑定，随 errMemo 变化。
+	descOf := func() string {
+		if errMemo != nil {
+			if e := errMemo.Get(); e != "" {
+				return e
+			}
+		} else if cfg.err != "" {
+			return cfg.err
+		}
+		return cfg.help
+	}
+
+	// link 把一个已建好控件的容器与标签 / 描述关联起来。MyGo 的 LabelledBy /
+	// Description 作用于「holding a control」的容器时会落到其第一个控件上。
+	link := func(ctrl ui.Element) {
+		// 显式 AriaLabel 优先于 FormItem label：antd 中 aria-label 同样覆盖由
+		// <label for> 关联带来的名字。没有显式 AriaLabel 时，LabelledBy 让标签
+		// 成为内部控件的可访问名，并让点击标签聚焦控件。
+		if !explicitLabel {
+			if selfNamed {
+				// 自带文案的控件（如 Checkbox「我已阅读并同意」）不能被 FormItem
+				// 标签覆盖：否则读屏听到的名字与屏幕上勾选项的文字不一致。外层
+				// 改作命名 group，控件仍保留自己的名字（同 MyGo ui.Field）。
+				ctrl.Role(ui.RoleGroup).Label(label)
+			} else {
+				ctrl.LabelledBy(labelText)
+			}
+		}
+		ctrl.Description(descOf)
+	}
+
 	if fc.layout == FormLayoutInline {
 		// 行内：每个字段是一个自适应宽度的小行，外层 Form 用 Wrap 排列。
 		field := ui.Row().Style(s.Align(s.Center), s.Gap(t.Space(2)))
@@ -389,8 +478,9 @@ func FormItem(label string, fn func(), opts ...FormItemOption) ui.Element {
 			labelRow()
 			ctrl := ui.Column().Style(s.Width(t.Space(40)), s.Gap(t.Space(1)))
 			ctrl.Children(func() {
-				run()
+				runEl := run()
 				messages()
+				link(runEl)
 			})
 		})
 		return field
@@ -418,8 +508,9 @@ func FormItem(label string, fn func(), opts ...FormItemOption) ui.Element {
 				labelRow()
 				right := ui.Column().Style(s.Grow(1), s.Gap(t.Space(1)))
 				right.Children(func() {
-					run()
+					runEl := run()
 					messages()
+					link(runEl)
 				})
 			})
 		})
@@ -428,8 +519,9 @@ func FormItem(label string, fn func(), opts ...FormItemOption) ui.Element {
 
 	item.Children(func() {
 		labelRow()
-		run()
+		runEl := run()
 		messages()
+		link(runEl)
 	})
 	return item
 }

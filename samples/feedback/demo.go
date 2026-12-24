@@ -672,13 +672,14 @@ func DrawerWidthDemo() {
 	col.Children(func() {
 		row := ui.Row().Style(s.Gap(ui.Untrack(c.Theme).Space(2)))
 		row.Children(func() {
-			ant.Button("窄抽屉（20）", ant.Primary(), ant.OnClick(func() { narrow.Set(true) }))
+			ant.Button("窄抽屉（55）", ant.Primary(), ant.OnClick(func() { narrow.Set(true) }))
 			ant.Button("默认宽度", ant.OnClick(func() { wide.Set(true) }))
 		})
-		// DrawerWidth 以间距单位计：20 单位（80px）的窄抽屉；不传则取默认宽度（约 378px）。
+		// DrawerWidth 以间距单位计：55 单位（220px）的窄抽屉；20 单位（80px）连
+		// 标题一行都放不下，不是合理示例。不传则取默认宽度（约 378px）。
 		ant.Drawer(narrow, "窄抽屉", func() {
-			ui.Text("DrawerWidth(20)：适合放筛选条件或简要信息。").Style(s.TextColor(s.Palette.Text))
-		}, ant.DrawerWidth(20))
+			ui.Text("DrawerWidth(55)：约 220px，适合放筛选条件或简要信息。").Style(s.TextColor(s.Palette.Text))
+		}, ant.DrawerWidth(55))
 		ant.Drawer(wide, "默认宽度", func() {
 			ui.Text("未传 DrawerWidth 时使用默认宽度。").Style(s.TextColor(s.Palette.Text))
 		})

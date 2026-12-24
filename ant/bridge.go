@@ -2,6 +2,7 @@ package ant
 
 import (
 	"runtime"
+	"time"
 
 	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
@@ -38,6 +39,9 @@ func (t *AntToken) toTheme() *ui.Theme {
 	th.Background = t.BgContainer
 	th.Surface = t.BgContainer
 	th.Border = t.Border
+	// antd 6.7.2 Tooltip / Popover 的默认 mouseEnterDelay 为 0.1s（此前沿用
+	// MyGo 默认 600ms，提示出现明显偏慢）。MyGo 用主题字段统一承载该延迟。
+	th.TooltipDelay = 100 * time.Millisecond
 
 	// Surface 的 hover / pressed 对齐 antd 的填充令牌：colorFillTertiary（0.04 /
 	// 0.08）与 colorFillSecondary（0.06 / 0.12）——文字按钮悬浮底、表格行悬浮、
@@ -72,6 +76,13 @@ func (t *AntToken) toTheme() *ui.Theme {
 	out.Focus = BorderColor(out, t.Primary)
 	out.FocusRingWidth = 3
 	out.FocusRingOffset = 1
+
+	// HighContrast 预设的 colorPrimaryBorder (#91caff) 在纯白上只有 1.74:1，
+	// 不满足 WCAG 2.2 焦点外观建议的 3:1。高对比预设改用主色作 3px 焦点环
+	// （默认 #1677ff 对白底 4.1:1）；默认 Light / Dark 的 antd 值保持不变。
+	if internal.HighContrast(out) {
+		out.Focus = t.Primary
+	}
 
 	// 静态渲染场景禁用焦点环（见 WithoutFocusRing）。必须在 WithAccent
 	// 之后：它会重算 Focus，先置空会被覆盖（此前的实现因此是无效的）。

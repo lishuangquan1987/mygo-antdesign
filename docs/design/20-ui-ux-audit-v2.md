@@ -1339,3 +1339,25 @@
 
 - 只补了候选行的背景色过渡；没有给 Mentions 增加 antd 的 disabled option、`loading`、`onSelect` 或自定义 option 节点等未移植 API。背景插值由 MyGo `Transition.Colors` 完成，RGB 中间值与浏览器合成可能有个别像素取整差。
 - Menu padding/icon margin/font-size 几何过渡、Notification 600ms/200ms 列表容器高度、ReduceMotion 引擎对颜色等其它属性边界、MyGo ghost 退场内容子树、成功/Steps 渐变与逐控件“交互 / 精致感”仍是旧 backlog；整体 goal 保持 active。
+
+## 54. Round 46：Cascader 选项悬停背景 200ms 过渡（2026-12-26，goal round 46）
+
+### 54.1 对照与缺口
+
+- antd 6.7.2 `cascader/style/columns.js:56-68`：`.ant-cascader-menu-item` 声明 `transition: all ${motionDurationMid}`（200ms；没写 timing-function 即 CSS 默认 `ease`）。`&:hover` 背景 `controlItemBgHover`；`&-active:not(&-disabled)` 的底色 `optionSelectedBg`。
+- 本库 `ant/cascader.go::renderCascaderColumns` 的候选项有 `s.Hover(s.Background(hoverBg))` 与 active 的 `SelectionBg(t)`，但没挂 `ui.Transition`，移入移出选项背景硬切。antd 的 `transition: all` 也覆盖 active 变色，但本库 `idx` 改变时外层 `ui.Dynamic` 会整列重建（`cascader.go:198`），节点不能保留做补间；本轮明确只补**悬停**，不把 active 路径切换宣称为已对齐。
+
+### 54.2 实现
+
+- `renderCascaderColumns` 的选项 `attrs` 增加 `ui.Animate(&ui.Transition{Animation: ui.Animation{Duration: 200 * time.Millisecond, Ease: internal.EaseCSS}, Colors: true})`，同时为动画字面量导入 `time`。悬停时只改变背景（`t.SurfaceHover`）；`Colors` 负责背景色插值，其它布局、圆角、文字样式、active 判定、disabled 行为不变。
+- 选项仍由 `ui.Dynamic` 的列 builder 每次重建；悬停不改变 `idx`，所以选项节点保留、`s.Hover` 的状态变化触发颜色轨道。没有新增导出 API。
+
+### 54.3 测试、证据
+
+- 新增 `ant/uiux_cascader_motion_test.go::TestUIUXCascaderOptionHoverColorTransition`：点击触发器展开并等入场停稳；取「广东」行内 x≈55% 的纯背景像素（避开标签与右箭头）。初始须为 `#ffffff` 且无帧请求。`Hover("广东")` 后 `FrameRequested` 为 true，首帧已开始离开白；`Advance(32ms)` 得到另一个既非初始也非首帧的中间色并仍请求帧；再 200ms 到稳定 hover 灰 `#f5f5f5` 且停帧。`MoveTo(4,4)` 移出后同样有中间色，最终回初始白且停帧。
+- 临时像素探针 `.audit/r50-cascader-probe.log`（探针已删）：`#ffffff → #fefefe → #f9f9f9 → #f6f6f6 → #f5f5f5`，请求帧直到稳定。`go test ./ant -count=1`、`go test ./samples -run '^TestControlScreenshots$' -count=1` 通过；初始候选外观未变，1556 张 golden 无变化。静态门禁/lint/API 兼容/文档覆盖与 `go test ./... -count=1` 见收尾日志。
+
+### 54.4 仍保留 / 边界
+
+- **active 路径切换仍未做过渡**：键盘或下钻更改 `idx` 会让 `ui.Dynamic` 重建整列节点，旧的选中底直接消失，新的选中底直接出现（这是重建边界，不是挂 `Transition` 就能补上的）。已对齐的仅是指针悬停的 200ms `EaseCSS` 背景。antd 的 `transition: all` 还涵盖 fontWeight 等属性，MyGo 字体粗细不参与补间；本库文字色未随 active 变化。
+- Menu padding/icon margin/font-size 几何过渡、Notification 600ms/200ms 列表容器高度、ReduceMotion 引擎对颜色等其它属性边界、MyGo ghost 退场内容子树、成功/Steps 渐变与逐控件“交互 / 精致感”仍是旧 backlog；整体 goal 保持 active。

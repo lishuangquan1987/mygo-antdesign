@@ -282,6 +282,12 @@
 - **测试/证据**：新增 `ant/uiux_mentions_motion_test.go::TestUIUXMentionsOptionColorTransition`：`@张` 打开并入场停稳 → KeyDown 后 `FrameRequested` true、首项背景非起/终态、48ms 仍中间态→300ms 到普通底色且新 active 到选中底→无帧请求；Hover 张三再验证 48ms 中间态/300ms hover 终态。探针像素 `e6f4ff→e9f5ff→f4faff→fefeff→ffffff`，hover `ffffff→fefefe→f4f4f4→f0f0f0`。`go test ./ant -count=1`、`TestControlScreenshots`（无变化）通过；docs/20 §53。临时探针已删，日志 `.audit/r49-mentions-*`。
 - **仍保留**：只补候选行背景色；未加 disabled option/loading/onSelect/自定义 option；Menu padding/icon margin/font-size几何、Notification600ms容器高度、ReduceMotion引擎边界、MyGo ghost、逐控件精致感等旧backlog。整体goal active。
 
+### Round 46（goal round 46，2026-12-26 07:xx）
+
+- **已实现**：`ant/cascader.go::renderCascaderColumns` 选项补 antd `cascader/style/columns.js:56-68` 的 `transition: all 200ms`（CSS ease）：attrs 加 `ui.Animate(&ui.Transition{Animation: {200ms, internal.EaseCSS}, Colors: true})`（`time` 导入）；悬停背景由硬切变成平滑渐入/渐出，移出同样过渡。其它布局/圆角/文字/active/disabled 逻辑不变，无新导出 API、golden 不变（1556）。
+- **测试/证据**：新增 `ant/uiux_cascader_motion_test.go::TestUIUXCascaderOptionHoverColorTransition`：点击展开+停稳→取「广东」行纯背景像素 `#ffffff`→Hover 后 `FrameRequested`、首帧非白、Advance32ms 中间色、再200ms `#f5f5f5` 停帧；MoveTo(4,4) 移出后同样中间态并最终精确回白。探针 `.audit/r50-cascader-probe.log`：`ffffff→fefefe→f9f9f9→f6f6f6→f5f5f5`。`go test ./ant -count=1`、`TestControlScreenshots` 通过；docs/20 §54。
+- **仍保留**：**active 路径变色的过渡未做**——`idx` 改变时外层 `ui.Dynamic` 整列重建，旧选中底直接消失/新底直接出现；本轮仅补持久节点的 hover 背景。antd `transition: all` 的 fontWeight 等不补间。Menu几何、Notification600ms容器高度、ReduceMotion引擎边界、MyGo ghost、逐控件精致感等旧backlog。整体goal active。
+
 ---
 
 ## 0. 用户要求与当前停止点

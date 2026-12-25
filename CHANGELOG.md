@@ -4,6 +4,11 @@
 
 ## [Unreleased]
 
+### Round 46：Cascader 选项悬停背景 200ms 过渡（2026-12-26，goal round 46）
+
+- **动效对齐**：`ant/cascader.go::renderCascaderColumns` 候选项按 antd `cascader/style/columns.js:56-68` 的 `transition: all 200ms` 加 `ui.Transition{Animation: 200ms EaseCSS, Colors: true}`；悬停背景从硬切改为逐帧插值、200ms 后停稳，移出平滑回白。仅背景色动画，布局/圆角/文字/禁用逻辑不变，无新导出 API。active 路径切换仍随 `ui.Dynamic` 整列重建即时切换（未对齐边界）。
+- **测试**：新增 `ant/uiux_cascader_motion_test.go::TestUIUXCascaderOptionHoverColorTransition`，像素断言初始白、悬停首帧/32ms 中间态、`#f5f5f5` 稳定、移出中间态与回白及停帧；`go test ./ant`、`TestControlScreenshots`（1556 无变化）通过；docs/20 §54。
+
 ### Round 45：Mentions 候选行背景色 300ms ease 过渡（2026-12-26，goal round 45）
 
 - **动效对齐**：`ant/feedback_more.go::Mentions` 的候选行按 antd `mentions/style/index.js:54-68` 的 `transition: background-color 300ms ease` 加入 `ui.Animate(&ui.Transition{Animation: 300ms EaseCSS, Colors: true})`；键盘 ↑/↓ 高亮切换与鼠标悬停不再硬切，逐帧插值 300ms 后停稳。高亮语义仍即时更新，无新导出 API，初始候选外观与 golden 不变。

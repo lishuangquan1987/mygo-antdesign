@@ -3,6 +3,7 @@ package ant
 import (
 	"slices"
 	"strings"
+	"time"
 
 	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
@@ -322,6 +323,10 @@ func renderCascaderColumns(t *ui.Theme, nodes []CascaderNode, idx *ui.Signal[[]i
 					s.Padding(0, t.Space(3)),
 					s.Radius(t.Radius * 0.67),
 					s.Gap(t.Space(2)), s.Align(s.Center), s.Justify(s.Start),
+					// antd cascader/style/columns.js:56-68 的 menu-item：
+					// transition: all 200ms（CSS ease）。悬停背景不再硬切；
+					// active 路径改变会由 ui.Dynamic 整列重建，仍属未对齐边界。
+					ui.Animate(&ui.Transition{Animation: ui.Animation{Duration: 200 * time.Millisecond, Ease: internal.EaseCSS}, Colors: true}),
 				}
 				if !cfg.disabled {
 					// 悬停高亮：antd menu-item-hover。

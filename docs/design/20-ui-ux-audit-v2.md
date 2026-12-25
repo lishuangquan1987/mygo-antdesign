@@ -1218,7 +1218,7 @@
 ### 48.4 仍保留 / 边界
 
 - 展开/收起 body 保有 200ms 高度+透明度；首个用户展开在测量帧后起步约1帧。嵌套父级已经停稳时子展开即时跟随；若父级子展开同时发生，父目标仍可能继续用 Set 延伸动画（罕见），但终态正确。持久挂载的隐藏 inner 会占少量节点/内存，是保留嵌套状态的必要代价。
-- Menu padding/icon margin/font-size 几何过渡仍缺；SubMenu 标题箭头翻转已由 §49 关闭。Notification 600ms/200ms 容器高度、Alert padding/margin/max-height 精确退场、ReduceMotion 引擎对颜色等其它属性边界、MyGo ghost 退场内容子树与逐控件“交互 / 精致感”仍属旧 backlog。整体 goal 保持 active。
+- Menu padding/icon margin/font-size 几何过渡仍缺；SubMenu 标题箭头翻转已由 §49 关闭、Alert 精确退场已由 §52 关闭。Notification 600ms/200ms 容器高度、ReduceMotion 引擎对颜色等其它属性边界、MyGo ghost 退场内容子树与逐控件“交互 / 精致感”仍属旧 backlog。整体 goal 保持 active。
 
 ## 49. Round 41：Sidebar SubMenu 标题箭头纵向翻转动效（2026-12-26，goal round 41）
 
@@ -1241,7 +1241,7 @@
 
 ### 49.4 仍保留 / 边界
 
-- SubMenu 标题箭头翻转已补（ScaleY 等价纵向折叠，300ms EaseAntdInOut；不复刻 -2px 位移与两条伪元素笔画各自 transform）。Menu padding/icon margin/font-size 几何过渡仍未做；Notification 600ms 容器高度、Alert padding/margin/max-height 精确退场、ReduceMotion 引擎对颜色等其它属性边界、MyGo ghost 退场内容子树、成功/Steps 渐变与逐控件“交互 / 精致感”仍是旧 backlog。整体 goal 保持 active。
+- SubMenu 标题箭头翻转已补（ScaleY 等价纵向折叠，300ms EaseAntdInOut；不复刻 -2px 位移与两条伪元素笔画各自 transform）。Menu padding/icon margin/font-size 几何过渡仍未做；Notification 600ms 容器高度、ReduceMotion 引擎对颜色等其它属性边界、MyGo ghost 退场内容子树、成功/Steps 渐变与逐控件“交互 / 精致感”仍是旧 backlog；Alert 精确退场已由 §52 关闭。整体 goal 保持 active。
 
 ## 50. Round 42：BorderBeam 旋转流光描边（2026-12-26，goal round 42）
 
@@ -1267,7 +1267,7 @@
 ### 50.4 仍保留 / 边界
 
 - BorderBeam 仍是自建装饰非 antd 规格：3s/线性的周期与方向是本轮自定设计，不是 antd token；只旋转整圈 conic 渐变，不做多段拖尾、发光模糊、每段不同速度或方向/速度选项。`ReduceMotion` 保留原静态外观；主题/密度切换仍按既有重建机制。每帧经动态样式重算边框渐变角度，会比较整盒样式但不重建布局/子树；没有独立的 per-frame Painter 优化（实测只改边框像素）。
-- Notification 600ms/200ms 列表容器高度、Menu padding/icon margin/font-size 几何过渡、Alert padding/margin/max-height 精确退场、ReduceMotion 引擎对颜色等其它属性边界、MyGo ghost 退场内容子树及逐控件“交互 / 精致感”仍是旧 backlog；整体 goal 保持 active。
+- Notification 600ms/200ms 列表容器高度、Menu padding/icon margin/font-size 几何过渡、ReduceMotion 引擎对颜色等其它属性边界、MyGo ghost 退场内容子树及逐控件“交互 / 精致感”仍是旧 backlog；Alert 精确退场已由 §52 关闭；整体 goal 保持 active。
 
 ## 51. Round 43：Progress Circle 状态图标按 antd fontSize/fontSizeSM 比例（2026-12-26，goal round 43）
 
@@ -1289,4 +1289,31 @@
 
 ### 51.4 仍保留 / 边界
 
-- MyGo Theme 无独立 fontSizeSM 字段，本库以 `internal.MinFont(12)` 为小号基准，compact t.FontSize=13 得到13/12倍率；antd compact 算法下的小号字号亦是12，故标准档精确对齐。图标先使用取整后的字号再乘倍率（避免非整数字体栅格化），自定义直径与 antd 的分数 em 可能有 <1px 的取整差。无 Tooltip、gapDegree/dashboard、成功/Steps 渐变等旧边界不变；Notification 容器高度、Menu padding/icon margin/font-size、Alert 精确退场、ReduceMotion 引擎与 MyGo ghost 等旧 backlog 仍保持 active。
+- MyGo Theme 无独立 fontSizeSM 字段，本库以 `internal.MinFont(12)` 为小号基准，compact t.FontSize=13 得到13/12倍率；antd compact 算法下的小号字号亦是12，故标准档精确对齐。图标先使用取整后的字号再乘倍率（避免非整数字体栅格化），自定义直径与 antd 的分数 em 可能有 <1px 的取整差。无 Tooltip、gapDegree/dashboard、成功/Steps 渐变等旧边界不变；Notification 容器高度、Menu padding/icon margin/font-size、ReduceMotion 引擎与 MyGo ghost 等旧 backlog 仍保持 active；Alert 精确退场已由 §52 关闭。
+
+## 52. Round 44：Alert 关闭退场同步收束上下内边距（2026-12-26，goal round 44）
+
+### 52.1 对照与缺口
+
+- antd 6.7.2 `es/alert/style/index.js:78-89`：`.ant-alert-motion-leave` 的 transition 同时含 `max-height`、`opacity`、`padding-top`、`padding-bottom`、`margin-bottom`（300ms，`cubic-bezier(.78,.14,.15,.86)`）；`-leave-active` 对应 `maxHeight:0; marginBottom:0; paddingTop:0; paddingBottom:0; opacity:0`。`Alert.js:201-205` 的 `onLeaveStart` 用实测 `node.offsetHeight` 写 max-height；点击关闭时 `setClosed(true)` 与调用 `onClose` 同刻，Alert 自身的 CSSMotion 继续播退场（父组件同刻卸载才会截断）。另核对：`style/index.js` 基础 Alert 没有通用 `margin-bottom`，8px 只属于 `&-with-description .&-title`（`marginXS`，同文件98-103），banner 还显式归0，因此不能给 Alert 外盒补不存在的 margin。
+- §37.1 已确认旧实现有 300ms 高度（MyGo 的 Collapse）+透明度退场。本轮探针进一步量到：关闭后标题 y 停在 33.00，直到被盒子从下方裁掉，因为上下内边距不在 Collapse 里。先尝试保留 `style.Exit(Collapse, Opacity)`、再给 Row 绑 `ui.Animated` 的上下内边距，逐帧轨迹与旧实现相同（退出影子不重跑这段动态样式）；故改为原地 live 动画、退场结束再移除节点。
+
+### 52.2 实现
+
+- `ant/feedback.go::Alert` 新增局部 `alertMotion = ui.Animation{Duration:300ms, Ease: internal.EaseInOutCirc}`（非导出）。顶部按原规则算 `padV,padH`（8/12 常规，20/24 with-description）。保留 `visible`，新增 `closing := ui.NewSignal(false)` 与 `padVAnim := ui.NewAnimated(padV, alertMotion)`；`ui.OnCleanup` 取消 `closeTimer`。
+- Row 样式：`style.Dynamic` 返回 `style.Padding(padVAnim.Get(), padH)`（高度退场同时收束 padding-top/bottom，左右内边距不变）；另一个 Dynamic 在 closing 时返回 `Collapse(true)+Opacity(0)`，否则 `Collapse(false)+Opacity(1)`；`ui.Animate(&ui.Transition{Animation: alertMotion, Opacity:true})` 让这次 live 样式变更同时走 Collapse 与 Opacity 的 300ms EaseInOutCirc 轨道。`el.AccessHidden(closing)` 让退场当帧立即从无障碍树隐藏（仍绘制，Tester.Find 仍可读布局）。
+- 关闭按钮：先 `if closing.Peek() { return }` 防重复；非 ReduceMotion 时 `closing.Set(true); padVAnim.Set(0)`，并用 `c.After(300ms, func(){ visible.Set(false) })` 在退场结束后才移出 `ui.Show` 分支；ReduceMotion 直接 `visible.Set(false)`，不建退场帧、不加 timer。`AlertOnClose` 仍点击当刻调用（同 antd），且只调用一次。
+- 示例：`samples/feedback/demo.go` 的 `AlertDescDemo` / `AlertNoIconCloseDemo` 原先在 `AlertOnClose` 里立刻 `hidden.Set(true)`，会在同一事件里从父级卸载 Alert 而截断任何退场。改为 `c.After(300ms, func(){ hidden.Set(true) })`（后者补 `c := ui.Current()`），让占位文案在自身退场结束后出现。没有新增导出 API，无 API 基线变化。
+
+### 52.3 测试、证据
+
+- 新增 `ant/uiux_alert_exit_motion_test.go` 三组。`TestUIUXAlertCloseExitMotion`：8px Gap 的上下两条 Alert，点击关闭后同帧 `tt.Access()` 无标题、`HasText` 仍真、`FrameRequested` true，标题 y 开始低于 33.00；在 Tester 48ms 一档的帧序列中找到标题 y≤29.00 且下方提示 y≤57.48 的中间帧（仍在请求帧）；在途重复点关闭不重复回调；结束时提示移除、无剩余帧请求、下方提示停在 41.00、onClose 恰一次。`TestUIUXAlertCloseExitDescriptionPadding`：with-description 标题 45.00、描述 74.12，退场中间帧二者一起上移≥10px（20px 上内边距收束）且仍在绘制；结束后只剩 下方提示（y=33.00）。`TestUIUXAlertCloseReduceMotion`：SetReduceMotion(true) 后点击立即移除、不请求帧、onClose 一次。
+- 更新 `ant/feedback_test.go::TestAlertVariantsAndClose`：点击后 300ms 内仍要求文本存在，`Advance(300ms)` 后才断言消失（旧断言依赖立即移除）。
+- `go test ./ant -count=1` 通过。改动只影响关闭后的帧，初始渲染与旧实现逐像素一致：`go test ./samples -run '^TestControlScreenshots$' -count=1` 通过、golden 总数仍1556、无新 golden 变化（未重拍任何图）。离屏日志/预览 `.audit/r48-alert-*` 显示默认标题 33.00→32.91→31.81→26.52→25.22；description 标题 45→28.79、描述 74.12→57.91；下方条目 77.48→…→41.00。静态门禁/lint/API 兼容/文档覆盖与 `go test ./... -count=1` 见收尾日志。
+- 新增 `samples/feedback/alert_close_motion_test.go::TestAlertDemoCloseExitMotion`（with-description / no-icon-close 两子测）：点击关闭的同帧 Alert 仍在绘制并请求帧、100ms 时仍未移除、最终切到「提示已关闭」且不再请求帧，验证两个示例的延后卸载确实保住整段退场。
+
+### 52.4 仍保留 / 边界
+
+- 未做不存在的通用 margin-bottom 动画：antd 基础 Alert 为 0；with-description 的标题 margin-bottom 8px 也不在 `-leave-active` 的命中范围（该规则只作用根 Alert 的 padding/margin）。高度用 MyGo Collapse按比例裁切，而非把实测 max-height 写成固定像素；视觉时序同为 300ms EaseInOutCirc，padding 用 `ui.Animated` 显式驱动，同曲线同起止。
+- 若调用方在 `AlertOnClose` 里同步卸载 Alert（或祖先），退场仍会被截断——这是调用方生命周期，当前没有 `AlertAfterClose` 可等（本轮未新增 API）；本库两个示例已改为延后 300ms 切换占位。`AlertOnClose` 当刻调用（同 antd）。
+- Menu padding/icon margin/font-size 几何过渡、Notification 600ms/200ms 列表容器高度、ReduceMotion 引擎对颜色等其它属性边界、MyGo ghost 退场内容子树、成功/Steps 渐变与逐控件“交互 / 精致感”仍是旧 backlog；整体 goal 保持 active。

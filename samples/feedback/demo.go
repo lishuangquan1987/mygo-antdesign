@@ -712,7 +712,11 @@ func AlertDescDemo() {
 			ant.Alert("部署已完成",
 				ant.AlertType(ant.StatusSuccess),
 				ant.AlertDescription("v0.3.0 已上线到生产环境，回滚请使用上一版本号。"),
-				ant.AlertClosable(), ant.AlertOnClose(func() { hidden.Set(true) }),
+				ant.AlertClosable(), ant.AlertOnClose(func() {
+					// 等 Alert 自己的 300ms 退场（高度/透明度/上下内边距）播完，
+					// 再换成关闭后的占位文案；立即 Set 会从外层把退场截断。
+					c.After(300*time.Millisecond, func() { hidden.Set(true) })
+				}),
 			)
 		})
 	})
@@ -992,6 +996,7 @@ func AlertNoIconDemo() {
 
 // sample:alertnoiconclose
 func AlertNoIconCloseDemo() {
+	c := ui.Current()
 	col := ui.Column().Style(s.Width(s.Fill))
 	hidden := ui.NewSignal(false)
 	col.Children(func() {
@@ -1001,7 +1006,9 @@ func AlertNoIconCloseDemo() {
 			ant.Alert("新版本可用",
 				ant.AlertShowIcon(false),
 				ant.AlertDescription("点击右侧关闭后不再提示。"),
-				ant.AlertClosable(), ant.AlertOnClose(func() { hidden.Set(true) }),
+				ant.AlertClosable(), ant.AlertOnClose(func() {
+					c.After(300*time.Millisecond, func() { hidden.Set(true) })
+				}),
 			)
 		})
 	})

@@ -270,6 +270,12 @@
 - **测试/基线**：`ant/uiux_progress_size_test.go::TestUIUXProgressSizeStatusIcons` Circle 子测由仅比较大小升级为固定像素外接框（22×18默认 /14×12 Small；线形仍14/12）。`go test ./ant` 全包通过；仅 `feedback-05-{light,dark}-{standard,compact}.png` 4张金图更新，目检成功勾/失败叉放大不挤文字、不越圆轨、无裁切；`TestControlScreenshots` PASS，总1556。docs/20 §51，更新§39/§47旧边界。全量门禁/测试见收尾日志。
 - **仍保留**：倍率基准 `internal.MinFont(12)` 非独立fontSizeSM；取整字号后再乘倍率，自定义直径 vs antd 分数em可能<1px差；无Tooltip/gapDegree/dashboard/成功Steps渐变。Notification600ms容器高度、Menu padding/icon margin/font-size几何、Alert精确退场、ReduceMotion引擎边界、MyGo ghost、逐控件精致感等旧backlog。整体goal active。
 
+### Round 44（goal round 44，2026-12-26 07:xx）
+
+- **已实现**：`ant/feedback.go::Alert` 关闭退场对齐 antd：旧 `style.Exit(Collapse, Opacity)` 只裁外盒、标题上下内边距不动（探针 33.00 保持到被裁）；先尝试在 Exit 影子中夹带 padding Animated 无效，改为原地 live 动画。新增 `closing` 信号与 `padVAnim := ui.NewAnimated(padV, 300ms EaseInOutCirc)`；Row 两个 `style.Dynamic`（padding `padVAnim.Get()`；closing → `Collapse(true)+Opacity(0)`）、`ui.Animate(Transition{Opacity:true})` 同播 300ms；`el.AccessHidden(closing)` 即刻无障碍隐藏；`c.After(300ms, visible.Set(false))` 才卸载（`ui.OnCleanup` 取消 timer），在途重复点关闭 guard，`AlertOnClose` 点击当刻只调一次；ReduceMotion 分支直接卸载不请求帧。默认 8px / with-description 20px 上内边距收到0，左右不变；antd 基础 Alert 无通用 margin-bottom（8px 仅 title、banner 0），未补假 margin。无新导出 API、初始像素无变化、无 golden 更新（1556）。
+- **测试/示例**：新增 `ant/uiux_alert_exit_motion_test.go` 3组（退场帧序列里标题 y≤初始-4 且下方提示 y≤初始-20、仍在绘制并请求帧；description 标题/描述同帧上移≥10；Access 即隐藏；重复关闭单回调；ReduceMotion 立即消失无帧）。旧 `TestAlertVariantsAndClose` 改 300ms 后断言。`samples/feedback/demo.go` 两个示例 `AlertOnClose` 改为 `c.After(300ms, func(){ hidden.Set(true) })`（NoIconClose 补 c:=ui.Current()），否则父级同刻卸载会截断退场；新增 `samples/feedback/alert_close_motion_test.go` 两子测确认示例绘制完整退场并切到「提示已关闭」。`go test ./ant -count=1`、`TestControlScreenshots`（1556，无变化）通过；docs/20 §52，旧 §48–§51 backlog 已标注关闭。临时探针已删，帧图 `.audit/r48-alert-frames2`、日志 `.audit/r48-alert-*`。
+- **仍保留**：无 `AlertAfterClose` API（调用方同步卸载 OnClose 仍会截断）；高度用 Collapse比例裁切而不是 max-height 像素；with-description 标题 marginBottom 8 不分帧动画；Menu padding/icon margin/font-size几何、Notification600ms容器高度、ReduceMotion引擎边界、MyGo ghost、逐控件精致感等旧backlog。整体goal active。
+
 ---
 
 ## 0. 用户要求与当前停止点

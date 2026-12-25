@@ -4,6 +4,11 @@
 
 ## [Unreleased]
 
+### Round 44：Alert 关闭退场同步收束上下内边距（2026-12-26，goal round 44）
+
+- **动效对齐**：`ant/feedback.go::Alert` 的关闭不再只由 `style.Exit(Collapse, Opacity)` 裁盒/淡出。改为 `closing` 信号驱动的原地退场：300ms `EaseInOutCirc` 同时动画 MyGo Collapse 高度、透明度和 `ui.Animated` 的上下内边距（默认 8→0px、with-description 20→0px），退场结束才从 `ui.Show` 分支移除；`AccessHidden(closing)` 当帧脱离无障碍树，重复点击不重复回调；ReduceMotion 立即移除不请求帧。不新增导出 API，不改左右内边距；初始渲染与旧 golden 完全一致（无 golden 变化）。
+- **测试/示例**：新增 `ant/uiux_alert_exit_motion_test.go`（默认/with-description 的退场中间帧、无障碍即时隐藏、单次 OnClose、ReduceMotion 静态），`TestAlertVariantsAndClose` 改为 300ms 后消失；`AlertDescDemo` 与 `AlertNoIconCloseDemo` 把 `hidden.Set(true)` 延后到 300ms，避免父级同步卸载截断示例退场；新增 `samples/feedback/alert_close_motion_test.go` 验证两示例退场到占位文案的完整过程。docs/20 §52。
+
 ### Round 43：Progress Circle 状态图标按 antd fontSize/fontSizeSM 比例（2026-12-26，goal round 43）
 
 - **细节对齐**：`progressCircleIconSize` 由与中心文字同字号改为 antd `circleIconFontSize = fontSize/fontSizeSM em` 的倍率（`t.FontSize/internal.MinFont(12)`）：默认24中心字号→图标请求28 DIP（实测像素盒22×18，原20×16），Small15→17.5 DIP（14×12，原11×10），紧凑/自定义直径同比例。文字、线形徽标、布局不变；无新导出 API。

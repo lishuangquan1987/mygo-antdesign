@@ -114,6 +114,11 @@ func AlertOnClose(fn func()) AlertOption { return func(c *alertConfig) { c.onClo
 // Alert 提示条（antd Alert）：淡底、彩色图标与标题，可带说明与关闭：
 //
 //	ant.Alert("保存成功", ant.AlertType(ant.StatusSuccess), ant.AlertDescription("配置已写入 server.json"))
+//
+// AlertClosable 点击后在原地按 antd 的 300ms EaseInOutCirc 曲线收束高度、
+// 透明度与上下内边距，再移除自身（无障碍树立即隐藏）；AlertOnClose 在点击
+// 当刻触发一次，ReduceMotion 时直接移除。调用方若在该回调里同步卸载 Alert，
+// 会立即截断退场。
 func Alert(title string, opts ...AlertOption) ui.Element {
 	c := ui.Current()
 	cfg := &alertConfig{typ: StatusInfo, showIcon: true}
@@ -128,12 +133,31 @@ func Alert(title string, opts ...AlertOption) ui.Element {
 	t := ui.Untrack(c.Theme)
 	color := alertColor(t, cfg.typ)
 
-	// 组件内关闭状态：关闭后整条提示从树上移除（ui.Show 跟随信号）。
+	// 组件内关闭状态：关闭后先原地播退场，结束再整条从树上移除
+	// （ui.Show 跟随 visible）。antd Alert leave 同时收束 max-height、opacity、
+	// padding-top、padding-bottom（各 300ms motionEaseInOutCirc；本库 Alert 无
+	// 通用 margin-bottom）。这里不用 style.Exit：MyGo 的退出影子盒不重跑子级
+	// 的动态样式，内边距会停在原值；改由 closing 信号驱动 live 样式变更，
+	// 让 ui.Transition 同时动画 Collapse 与 Opacity，padding 用 ui.Animated
+	// 驱动，退场期间内容保持可绘制但立即从无障碍树隐藏。
+	padV, padH := t.Space(2), t.Space(3) // antd 默认内边距 8px 12px
+	if cfg.description != "" {
+		padV, padH = t.Space(5), t.Space(6) // antd withDescriptionPadding 20px 24px
+	}
+	alertMotion := ui.Animation{Duration: 300 * time.Millisecond, Ease: internal.EaseInOutCirc}
 	host := ui.Column().Style(style.Width(style.Fill))
 	visible := ui.NewSignal(true)
+	closing := ui.NewSignal(false)
+	padVAnim := ui.NewAnimated(padV, alertMotion)
+	var closeTimer func()
+	ui.OnCleanup(func() {
+		if closeTimer != nil {
+			closeTimer()
+			closeTimer = nil
+		}
+	})
 	host.Children(func() {
 		ui.Show(visible, func() {
-			padV, padH := t.Space(2), t.Space(3) // antd 默认内边距 8px 12px
 			radius := t.Radius + t.Space(0.5)
 			borderW := float32(1)
 			if cfg.banner {
@@ -151,21 +175,27 @@ func Alert(title string, opts ...AlertOption) ui.Element {
 			if cfg.description != "" {
 				align, titleSize, iconSize = style.Start, internal.Rem(t, 1.14), t.Space(6)
 				rowGap = t.Space(3)
-				padV, padH = t.Space(5), t.Space(6) // antd withDescriptionPadding 20px 24px
 			}
 			el := ui.Row().Style(
 				style.Width(style.Fill),
-				style.Padding(padV, padH),
+				style.Dynamic(func() style.Attr { return style.Padding(padVAnim.Get(), padH) }),
+				style.Dynamic(func() style.Attr {
+					if closing.Get() {
+						return style.Of(style.Collapse(true), style.Opacity(0))
+					}
+					return style.Of(style.Collapse(false), style.Opacity(1))
+				}),
 				style.Gap(rowGap),
 				style.Radius(radius),
-				// antd Alert 关闭：高度 + 透明度 300ms easeInOutCirc 收起。
-				ui.Animate(&ui.Transition{Animation: ui.Animation{Duration: 300 * time.Millisecond, Ease: internal.EaseInOutCirc}, Opacity: true}),
-				style.Exit(style.Collapse(true), style.Opacity(0)),
+				// antd Alert 关闭：closing 驱动 live 样式，300ms 同时收束 Collapse
+				// 高度、透明度与上下内边距；结束时 timer 才把提示从 ui.Show 移除。
+				ui.Animate(&ui.Transition{Animation: alertMotion, Opacity: true}),
 				style.Background(BgColor(t, color)),
 				style.BorderWidth(borderW),
 				style.BorderColor(BorderColor(t, color)),
 				style.Align(align),
 			)
+			el.AccessHidden(closing)
 			el.Children(func() {
 				if cfg.showIcon {
 					// 语义色字形（实心圆内的白色勾 / 叉 / 感叹号 / 信息点）。
@@ -198,7 +228,19 @@ func Alert(title string, opts ...AlertOption) ui.Element {
 						Icon(Close, IconSizeDIP(t.Space(3)))
 					})
 					x.OnClick(func() {
-						visible.Set(false)
+						if closing.Peek() {
+							return
+						}
+						if ui.Untrack(c.Preferences).ReduceMotion {
+							visible.Set(false)
+						} else {
+							closing.Set(true)
+							padVAnim.Set(0)
+							closeTimer = c.After(alertMotion.Duration, func() {
+								closeTimer = nil
+								visible.Set(false)
+							})
+						}
 						if cfg.onClose != nil {
 							cfg.onClose()
 						}

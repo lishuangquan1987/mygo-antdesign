@@ -38,9 +38,13 @@ func TestAlertVariantsAndClose(t *testing.T) {
 	if closed != 1 {
 		t.Errorf("AlertClosable 触发 %d 次, want 1", closed)
 	}
-	// 关闭后提示条消失。
+	// 关闭先播 300ms 退场（详见 uiux_alert_exit_motion_test），结束后消失。
+	if !tt.HasText("可关闭的提示") {
+		t.Error("Alert 关闭动画中途不应提前移除")
+	}
+	tt.Advance(300 * time.Millisecond)
 	if tt.HasText("可关闭的提示") {
-		t.Error("关闭后提示条仍显示")
+		t.Error("Alert 关闭退场结束后仍显示")
 	}
 }
 

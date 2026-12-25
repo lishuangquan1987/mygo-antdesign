@@ -697,6 +697,49 @@ type progressConfig struct {
 	statusSet bool // 显式设置过状态；否则 value ≥ 100 自动进入 success（antd）
 	value     *ui.Signal[float64]
 	steps     int
+	align     ProgressAlignKind
+	infoPos   ProgressPositionKind
+	height    float32 // 线形轨道高度（主题单位）；0 用默认 2 = 8px
+}
+
+// ProgressAlignKind 进度数值的水平对齐（antd percentPosition.align）。
+type ProgressAlignKind string
+
+const (
+	ProgressAlignStart  ProgressAlignKind = "start"
+	ProgressAlignCenter ProgressAlignKind = "center"
+	ProgressAlignEnd    ProgressAlignKind = "end"
+)
+
+// ProgressPositionKind 进度数值在轨道内部还是外部（antd percentPosition.type）。
+type ProgressPositionKind string
+
+const (
+	ProgressPositionOuter ProgressPositionKind = "outer"
+	ProgressPositionInner ProgressPositionKind = "inner"
+)
+
+// ProgressPercentPosition 设置线形进度数值的位置（antd percentPosition）：
+// align 为 start / center / end，placement 为 outer（轨道外）或 inner（填充
+// 轨道内）。默认 end + outer。outer 的 start 把数值放在轨道左侧、end 在
+// 右侧，center 把数值居中放在轨道下方（间距 4px）。inner 使用白色百分比
+// 文字（即使 success / error 也显示百分比而非状态徽标），文字沿填充区按
+// align 对齐；分段 Progress 只沿用 inner 强制文字的规则，布局不由它改变；
+// ProgressCircle 不接受布局改变（inner 仅使状态成功/失败时仍显示百分比）。
+// 轨道内文字拥挤时可配 ProgressHeight 加高轨道；0–100 的百分比仍即时更新。
+func ProgressPercentPosition(align ProgressAlignKind, placement ProgressPositionKind) ProgressOption {
+	return func(c *progressConfig) {
+		c.align = align
+		c.infoPos = placement
+	}
+}
+
+// ProgressHeight 设置线形 Progress 的轨道高度，单位为主题间距（t.Space），
+// 默认 2（标准档 8px）。只影响线形（连续与分段）的轨道高度，不改变宽度；
+// ProgressCircle 忽略此选项。antd 默认 8px 的轨道放内嵌文字会裁切，内部
+// 百分比（ProgressPositionInner）可配 ProgressHeight(5)（20px）等高度。
+func ProgressHeight(units float32) ProgressOption {
+	return func(c *progressConfig) { c.height = units }
 }
 
 // ProgressShowText 是否显示条尾百分比（antd showInfo，默认显示）；Progress 与
@@ -805,6 +848,16 @@ func Progress(value float64, opts ...ProgressOption) ui.Element {
 			o(cfg)
 		}
 	}
+	if cfg.align != ProgressAlignStart && cfg.align != ProgressAlignCenter {
+		cfg.align = ProgressAlignEnd
+	}
+	if cfg.infoPos != ProgressPositionInner {
+		cfg.infoPos = ProgressPositionOuter
+	}
+	heightUnits := cfg.height
+	if heightUnits <= 0 {
+		heightUnits = 2
+	}
 	t := ui.Untrack(c.Theme)
 
 	initial := progressStartValue(cfg, value)
@@ -830,10 +883,21 @@ func Progress(value float64, opts ...ProgressOption) ui.Element {
 		}, motion)
 	}
 
-	// antd 线形进度条默认高 8px（= Space(2)）。
-	h := t.Space(2)
-	row := ui.Row().Style(style.Gap(t.Space(2)), style.Align(style.Center))
-	row.Children(func() {
+	// antd 线形进度条默认高 8px（= Space(2)）；ProgressHeight 可按主题单位加高。
+	h := t.Space(heightUnits)
+	innerLine := cfg.infoPos == ProgressPositionInner && cfg.steps <= 0
+	centerOuter := cfg.steps <= 0 && cfg.infoPos == ProgressPositionOuter && cfg.align == ProgressAlignCenter
+	indicator := func() {
+		if !cfg.showText {
+			return
+		}
+		if cfg.value != nil {
+			ui.Dynamic(func() { progressLineIndicator(t, cfg, read()) })
+		} else {
+			progressLineIndicator(t, cfg, initial)
+		}
+	}
+	track := func() {
 		if cfg.steps > 0 {
 			segments := ui.Row().Style(style.Gap(t.Space(0.5)), style.Height(h), style.Align(style.Center))
 			segments.Children(func() {
@@ -848,35 +912,85 @@ func Progress(value float64, opts ...ProgressOption) ui.Element {
 					}
 				}
 			})
-		} else {
-			track := ui.Row().Style(style.Grow(1), style.Height(h), style.Radius(h), style.Background(style.Palette.SurfacePressed))
-			track.Children(func() {
-				if pctAnim != nil {
-					fill := ui.Box().Style(
-						style.Height(h),
-						style.Radius(h),
-						style.Width(func() float32 {
-							return track.Size().Get().Width * pctAnim.Get() / 100
-						}),
-						style.Background(func() style.Color { return colorAnim.Get() }),
-					)
-					if cfg.status == progressStatusActive {
-						progressActiveStripe(fill)
-					}
-				} else if frac > 0 {
-					fill := ui.Box().Style(style.Height(h), style.Radius(h), style.Basis(style.Percent(float32(frac*100))), style.Background(barColor))
-					if cfg.status == progressStatusActive {
-						progressActiveStripe(fill)
-					}
-				}
-			})
+			return
 		}
-		if cfg.showText {
-			if cfg.value != nil {
-				ui.Dynamic(func() { progressLineIndicator(t, cfg, read()) })
-			} else {
-				progressLineIndicator(t, cfg, initial)
+		trackAttrs := []style.Attr{style.Height(h), style.Radius(h), style.Background(style.Palette.SurfacePressed)}
+		if centerOuter {
+			trackAttrs = append(trackAttrs, style.Width(style.Fill))
+		} else {
+			trackAttrs = append(trackAttrs, style.Grow(1))
+		}
+		rail := ui.Row().Style(trackAttrs...)
+		rail.Children(func() {
+			newFill := func(inner bool) ui.Element {
+				attrs := []style.Attr{style.Height(h), style.Radius(h)}
+				if inner {
+					attrs = append(attrs, style.Align(style.Center))
+				}
+				return ui.Row().Style(attrs...)
 			}
+			if pctAnim != nil {
+				fill := newFill(innerLine)
+				fill.Style(
+					style.Width(func() float32 {
+						return rail.Size().Get().Width * pctAnim.Get() / 100
+					}),
+					style.Background(func() style.Color { return colorAnim.Get() }),
+				)
+				if innerLine {
+					fill.Children(indicator)
+					fill.Style(style.MinWidth(func() float32 {
+						return progressInnerMinWidth(t, read())
+					}))
+				}
+				if cfg.status == progressStatusActive {
+					progressActiveStripe(fill)
+				}
+			} else if frac > 0 || innerLine {
+				fill := newFill(innerLine)
+				fill.Style(style.Basis(style.Percent(float32(frac*100))), style.Background(barColor))
+				if innerLine {
+					fill.Children(indicator)
+					fill.Style(style.MinWidth(progressInnerMinWidth(t, initial)))
+				}
+				if cfg.status == progressStatusActive {
+					progressActiveStripe(fill)
+				}
+			}
+		})
+	}
+	if cfg.steps > 0 {
+		// antd steps 不使用 percentPosition 的水平布局；数值仍排在分段轨道后。
+		row := ui.Row().Style(style.Gap(t.Space(2)), style.Align(style.Center))
+		row.Children(func() {
+			track()
+			indicator()
+		})
+		return row
+	}
+	if innerLine {
+		row := ui.Row().Style(style.Gap(t.Space(2)), style.Align(style.Center))
+		row.Children(track)
+		return row
+	}
+	if centerOuter {
+		// antd -body-layout-bottom：flex-direction: column; align-items: center;
+		// gap: marginXXS(4px)。DOM 顺序是轨道后数值，所以数值在条下方居中。
+		col := ui.Column().Style(style.Width(style.Fill), style.Gap(t.Space(1)), style.Align(style.Center))
+		col.Children(func() {
+			track()
+			indicator()
+		})
+		return col
+	}
+	row := ui.Row().Style(style.Gap(t.Space(2)), style.Align(style.Center))
+	row.Children(func() {
+		if cfg.align == ProgressAlignStart {
+			indicator()
+			track()
+		} else {
+			track()
+			indicator()
 		}
 	})
 	return row
@@ -893,9 +1007,28 @@ func progressSegmentColor(t *ui.Theme, cfg *progressConfig, value float64, index
 	return internal.FillSecondary(t)
 }
 
-// progressLineIndicator 画出线形进度条尾部的状态徽标或百分比文字。绑定
-// ProgressValue 时由 ui.Dynamic 在目标值变化时重建（文字/图标即时切换）。
+// progressLineIndicator 画出线形进度条的状态徽标或百分比文字。外置时
+// success / error 用状态徽标；antd 的 inner 模式始终显示百分比文字（即使
+// success / error），连续线形用 white、padding-inline 4px，并按
+// percentPosition.align 在填充轨道的 start / center / end 对齐。
+// 绑定 ProgressValue 时由 ui.Dynamic 在目标值变化时重建（文字即时更新）。
 func progressLineIndicator(t *ui.Theme, cfg *progressConfig, value float64) {
+	if cfg.infoPos == ProgressPositionInner && cfg.steps <= 0 {
+		wrap := ui.Row().Style(
+			style.Width(style.Fill),
+			style.Padding(0, t.Space(1)),
+			style.Align(style.Center),
+			style.Justify(progressAlign(cfg.align)),
+		)
+		wrap.Children(func() { progressLineIndicatorText(t, value, white) })
+		return
+	}
+	if cfg.infoPos == ProgressPositionInner {
+		// antd 的 steps 不套用 inner 的白色/布局样式，但 Text 分支仍因
+		// infoPosition === 'inner' 显示百分比（不切成功/失败徽标）。
+		progressLineIndicatorText(t, value, style.Palette.Text)
+		return
+	}
 	switch progressStatus(cfg, value) {
 	case StatusSuccess:
 		// antd：状态为 success / error 时以实心圆图标代替百分比文字。
@@ -903,16 +1036,46 @@ func progressLineIndicator(t *ui.Theme, cfg *progressConfig, value float64) {
 	case StatusError:
 		statusBadge(false, style.Palette.Danger)
 	default:
-		// 百分比文字与条形填充同样钳制 0–100（此前 value=150 会显示
-		//「150%」，与 godoc 的截断声称不符）。
-		pct := int(value + 0.5)
-		if pct < 0 {
-			pct = 0
-		}
-		if pct > 100 {
-			pct = 100
-		}
-		ui.Textf("%d%%", pct).Style(style.TextColor(style.Palette.Text), style.FontSize(t.FontSize), style.SingleLine(true))
+		progressLineIndicatorText(t, value, style.Palette.Text)
+	}
+}
+
+// progressLineIndicatorText 是线形百分比文字：与条形填充同样钳制 0–100
+// （此前 value=150 会显示「150%」，与 godoc 的截断声称不符）。
+func progressLineIndicatorText(t *ui.Theme, value float64, color style.Color) {
+	ui.Text(progressPercentLabel(value)).Style(style.TextColor(color), style.FontSize(t.FontSize), style.SingleLine(true))
+}
+
+// progressPercentLabel 是 antd 的默认 format：四舍五入并截断到 0–100。
+func progressPercentLabel(value float64) string {
+	pct := int(value + 0.5)
+	if pct < 0 {
+		pct = 0
+	}
+	if pct > 100 {
+		pct = 100
+	}
+	return strconv.Itoa(pct) + "%"
+}
+
+// progressInnerMinWidth 对齐 antd track 的 `min-width:max-content`：内嵌文字
+// 较宽（如 0% / 100%）时填充轨道至少容纳文字与 padding-inline 4px×2，避免
+// 低进度下白色百分比被 0 宽轨道裁掉。宽度由 MyGo 的字体排版实测，动态值
+// 变化时随文字即时重算。
+func progressInnerMinWidth(t *ui.Theme, value float64) float32 {
+	label := ui.ShapeText(progressPercentLabel(value), style.Of(style.FontSize(t.FontSize), style.SingleLine(true)), 0)
+	return label.Width + 2*t.Space(1)
+}
+
+// progressAlign 把 antd 的 percentPosition.align 转成 MyGo 的 justify 值。
+func progressAlign(a ProgressAlignKind) style.Alignment {
+	switch a {
+	case ProgressAlignStart:
+		return style.Start
+	case ProgressAlignCenter:
+		return style.Center
+	default:
+		return style.End
 	}
 }
 
@@ -1121,24 +1284,33 @@ func ProgressCircle(value float64, opts ...ProgressOption) ui.Element {
 }
 
 // progressCircleIndicator 是环形进度中心的目标值显示：success / error 态以
-// 状态色的勾 / 叉图标代替百分比（antd）；绑定 ProgressValue 时由 ui.Dynamic
-// 按目标值即时重建，弧线本身的移动是独立的 300ms 过渡。
+// 状态色的勾 / 叉图标代替百分比（antd）；percentPosition.type=inner 时 antd
+// 的共享 Text 分支始终返回百分比，因此此时不切状态图标。绑定 ProgressValue
+// 时由 ui.Dynamic 按目标值即时重建，弧线本身的移动是独立的 300ms 过渡。
 func progressCircleIndicator(t *ui.Theme, cfg *progressConfig, value float64) {
+	if cfg.infoPos == ProgressPositionInner {
+		progressCirclePercent(t, value)
+		return
+	}
 	switch progressStatus(cfg, value) {
 	case StatusSuccess:
 		Icon(Check, IconSizeDIP(t.Space(6)), IconColor(style.Palette.Success))
 	case StatusError:
 		Icon(Close, IconSizeDIP(t.Space(6)), IconColor(style.Palette.Danger))
 	default:
-		// 与线形 Progress 一致：文字同样钳制 0–100。
-		pct := int(value + 0.5)
-		if pct < 0 {
-			pct = 0
-		}
-		if pct > 100 {
-			pct = 100
-		}
-		ui.Textf("%d%%", pct).
-			Style(style.TextColor(style.Palette.Text), style.FontSize(internal.Rem(t, 1.7)))
+		progressCirclePercent(t, value)
 	}
+}
+
+func progressCirclePercent(t *ui.Theme, value float64) {
+	// 与线形 Progress 一致：文字同样钳制 0–100。
+	pct := int(value + 0.5)
+	if pct < 0 {
+		pct = 0
+	}
+	if pct > 100 {
+		pct = 100
+	}
+	ui.Textf("%d%%", pct).
+		Style(style.TextColor(style.Palette.Text), style.FontSize(internal.Rem(t, 1.7)))
 }

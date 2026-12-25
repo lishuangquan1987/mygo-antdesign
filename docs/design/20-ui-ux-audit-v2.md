@@ -526,3 +526,25 @@
 ### 20.3 仍保留 / 边界
 
 - 已对齐 antd 默认 stack 的 offset 8/threshold 3、折叠/展开、最新在顶、缩放/裁切/隐藏、300ms 过渡与 hover 展开；**未**暴露 antd 的 `stack` 配置面（`stack:false`、自定义 threshold/offset），也**未**复刻列表内容容器 `height 600ms delay 200ms` 这一容器层（当前每张卡独立 300ms 位移动画）。Message/Notify 的 Toast 底座、ReduceMotion 对 colors/opacity/radius/shadows 的引擎边界、Progress `percentPosition` 等未移植维度、MyGo ghost 退场内容子树边界，以及逐控件“交互 / 精致感”审查仍在；整体 goal 保持 active。
+
+## 21. Round 12：ProgressPercentPosition 数值位置与 ProgressHeight（2026-12-25，goal round 12）
+
+### 21.1 对照与实现
+
+- antd 6.7.2 `es/progress/progress.js:38-45,92-116,139-155`：`percentPosition` 默认解构为 `align='end'`、`type='outer'`；`Line.js:42-...,145-155` 把 `progressInfo` 作为 rail 后的子节点（outer）或放进填充 track 内（inner）。`progress/style/index.js:124-152`：outer + start 用 `order:-1` 放到轨道前，outer + center 用 `-body-layout-bottom` 改为 `flex-direction:column; align-items:center; gap:marginXXS(4px)`（DOM 仍 rail 在前、数值在下）；inner 的 `indicator-inner` 是白色（`colorWhite`）、`paddingInline:paddingXXS(4px)`、宽 100% 的 flex，`align=start/center/end` 对应 `justify-content:start/center/end`。`track` 的 `min-width:max-content` 保证低进度时百分比仍完整；`progress.js:101-107` 的 inner 始终走百分比 Text 分支（即使 success / error，不切状态徽标）。antd 6.7.2 的 Progress 源码/d.ts **没有 `loading` 属性**，旧台账中的 `loading` 条目不再列为缺口。
+- `ant/feedback.go` 新增兼容导出：
+  - `type ProgressAlignKind` + `ProgressAlignStart/Center/End`；
+  - `type ProgressPositionKind` + `ProgressPositionOuter/Inner`；
+  - `func ProgressPercentPosition(align ProgressAlignKind, placement ProgressPositionKind) ProgressOption`；
+  - `func ProgressHeight(units float32) ProgressOption`（主题单位，默认 2=8px；对应 antd size 的线形高度子集，文档给出的 inner 示例用 20px 高）。
+  `ProgressPercentPosition` 保持默认 end+outer 像素不变；start outer 把数值放左、轨道在右；center outer 用全宽 Column 把数值放轨道下方居中（gap 4px）；inner 把白色百分比放进填充轨道，start/center/end 沿填充区对齐并加 4px 横向 padding；填充轨道用 MyGo `ui.ShapeText` 实测标签宽度 + 8px padding 作为 `MinWidth`，保证 0%/100% 不被零宽轨道裁掉。Dynamic 的 `ProgressHeight` 用于连续与分段轨道；Circle 忽略高度/对齐（但 inner 时 antd 共享 Text 分支让它 success 也显示百分比，本库同步该文字行为）。`ProgressSteps` 的 inner 只强制百分比文字、不改变分段轨道后的布局。`api/ant.txt` 已重生。
+- `samples/feedback/demo.go::ProgressDemo` 追加两条示例：`center+outer`（条下居中 60%）与 `start+inner + ProgressHeight(5)`（蓝条内左对齐白色 60%）；`feedback-04-*` 四张基线已预期更新，总数仍 1556。
+
+### 21.2 回归与证据
+
+- 新增 `ant/uiux_progress_motion_test.go::TestUIUXProgressPercentPosition`：480×180、内容区 432px、padding 24；start outer 数值 x=24、填充从 62 开始；center outer 数值 y=36 位于填充底 32 下方、中心 240 对齐进度区中心 240；inner center 填充宽 51%、文字中心 134.2 vs 填充中心 134.0，轨道高 20，白色文字像素 108；inner start 文字 x=28（填充左界+4），inner end 右界对齐填充右界−4；inner success 显示 100%、Circle inner success 显示 100%；percent=0 的 inner center 仍显示 0% 且文字宽 19px、填充扩到能容纳文字。
+- 新增 `TestUIUXProgressPercentPositionDynamic`：`ProgressValue` 20→70，文字即时变 70%，内嵌填充中心 20%=67.0 → 80ms=101.5（中间帧）→ 终态 175.0，300ms 后不再请求帧。既有 Progress 线宽/状态色/Circle/Active/Steps 测试全部 PASS；`go test ./ant -count=1` PASS，`feedback-04-*` 更新后 1556 张静态基线全部通过，文档/示例/API 覆盖与全量门禁通过。
+
+### 21.3 仍保留 / 边界
+
+- 本轮补齐 percentPosition 的四组线形位置 + 可加高轨道；未实现 antd `format` 自定义模板、success 分段、`railColor/strokeColor` 自定义色板与 `size` 的小/任意档完整面，这些仍属未移植的 Progress 维度。旧台账所列 `loading` 不是 antd 6.7.2 的 API，已从缺口清单删除。Notification 自定义 stack 配置/600ms 容器高度、Message/Toast、ReduceMotion 引擎边界、MyGo ghost 退场子树及逐控件“交互 / 精致感”审查仍在；整体 goal 保持 active。

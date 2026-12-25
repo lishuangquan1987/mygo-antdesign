@@ -79,6 +79,11 @@
 - **仍保留**：未暴露 stack=false/custom threshold/offset 配置面、列表内容容器高度下降 600ms delay200 的容器层；Message/Toast、ReduceMotion 引擎边界、Progress percentPosition 等、MyGo ghost 子树边界及逐控件“交互/精致感”审查仍待完成；整体 goal 保持 active。
 - **远端**：Round 10 的 `1384e7b` 在第 11 轮开始时仍因 github 443 不可达未能推送；本轮提交是在此基础上再领先 1 个，网络恢复后需一起 push。
 
+### Round 12（goal round 12，2026-12-25 18:xx）
+
+- **已实现**：新增兼容 API `ProgressAlignKind` + `ProgressAlignStart/Center/End`、`ProgressPositionKind` + `ProgressPositionOuter/Inner`、`ProgressPercentPosition(align, placement)`、`ProgressHeight(units)`（主题单位；默认2=8px）。对齐 antd 6.7.2 `percentPosition`：end+outer 默认；start outer 数值在左、center outer 在轨道下方居中 gap4；inner 用白字放进填充轨道，按 start/center/end 对齐并 padding-inline4，MinWidth 用 `ui.ShapeText` 实测文字宽+8，0%/100% 不裁字；inner success/error 也显示百分比；Circle inner success 共享 Text 分支显示100%（布局/高度忽略）；Steps inner 只强制百分比文字。antd 无 Progress `loading` 属性，旧缺口条目移除。`api/ant.txt` 重生；`ProgressDemo` 加 center outer 与 start inner Height5 示例；`feedback-04-*` 4 张基线预期更新；新增 `TestUIUXProgressPercentPosition` / `TestUIUXProgressPercentPositionDynamic`。docs/20 §21。
+- **仍保留**：Progress 的 format 自定义模板、success 分段、自定义 stroke/rail 颜色与完整 size 档位；Notification stack 自定义配置/600ms 容器高度；Message/Toast、ReduceMotion 引擎边界、MyGo ghost 子树边界及逐控件“交互/精致感”审查。整体 goal 保持 active。远端仍待同步（本轮开始时 push 仍被连接重置，本地已领先 2 个）。
+
 ---
 
 ## 0. 用户要求与当前停止点

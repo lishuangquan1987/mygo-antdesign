@@ -2,6 +2,7 @@ package ant_test
 
 import (
 	"image"
+	"math"
 	"testing"
 	"time"
 
@@ -45,6 +46,28 @@ func progressColorCount(img *image.RGBA, color uint32) int {
 		}
 	}
 	return n
+}
+
+// progressColorBounds 返回给定纯色像素的包围盒，用于定位填充轨道的
+// 左右/上下边界（内嵌文字会把单行纯色切成多段，不能用最长连续段）。
+func progressColorBounds(img *image.RGBA, color uint32) (image.Rectangle, bool) {
+	var box image.Rectangle
+	found := false
+	for yy := 0; yy < img.Bounds().Dy(); yy++ {
+		for xx := 0; xx < img.Bounds().Dx(); xx++ {
+			if uiuxPx(img, float32(xx), float32(yy)) != color {
+				continue
+			}
+			pt := image.Pt(xx, yy)
+			if !found {
+				box = image.Rectangle{Min: pt, Max: pt.Add(image.Pt(1, 1))}
+				found = true
+			} else {
+				box = box.Union(image.Rectangle{Min: pt, Max: pt.Add(image.Pt(1, 1))})
+			}
+		}
+	}
+	return box, found
 }
 
 // TestUIUXMotionProgressLineValue：antd 6.7.2 线形 Progress 的 track 是
@@ -352,6 +375,242 @@ func TestUIUXProgressSteps(t *testing.T) {
 	tt.Frame()
 	if tt.Animating() {
 		t.Error("ProgressSteps 颜色过渡超过 300ms 后仍请求帧")
+	}
+	tt.Close()
+}
+
+// TestUIUXProgressPercentPosition：antd Progress 的 percentPosition 有
+// align(start/center/end) × type(outer/inner)。outer 的 start 在轨道前、
+// end 在轨道后、center 把数值放在轨道下方居中（Column，gap 4px）；inner
+// 把白色百分比放进填充轨道并按 align 对齐，success 也仍显示百分比。
+// ProgressHeight 可加高轨道（antd 文档的内嵌示例配 20px 高）。
+func TestUIUXProgressPercentPosition(t *testing.T) {
+	const boxWidth, boxHeight, origin = 480, 180, 24
+	accent := uint32(0)
+	render := func(value float64, opts ...ant.ProgressOption) (*ui.Tester, image.Rectangle, ui.Rect) {
+		t.Helper()
+		tt := ui.NewTester(func() {
+			ant.Apply(ant.Light())
+			accent = uiuxColorRGB(ui.Current().Theme().Accent)
+			ui.Column().Style(s.Width(s.Fill), s.Padding(origin)).Children(func() {
+				ant.Progress(value, opts...).Style(s.Width(s.Fill))
+			})
+		}, boxWidth, boxHeight)
+		tt.Frame()
+		tt.Frame()
+		bb, ok := progressColorBounds(uiuxCopy(tt.Image()), accent)
+		if !ok {
+			tt.Close()
+			t.Fatal("Progress 未找到主色填充")
+		}
+		text, ok := tt.Find("41%")
+		if !ok {
+			text, ok = tt.Find("51%")
+		}
+		if !ok {
+			tt.Close()
+			t.Fatal("Progress 未找到百分比文字")
+		}
+		return tt, bb, text
+	}
+
+	// start + outer：数值在左、轨道在右。
+	tt, bb, text := render(41, ant.ProgressPercentPosition(ant.ProgressAlignStart, ant.ProgressPositionOuter))
+	t.Logf("outer start: text=%+v fill=%v", text, bb)
+	if text.X > origin+1 || bb.Min.X < int(text.X+text.W) {
+		t.Errorf("start outer 数值应在轨道左侧: text=%+v fill=%v", text, bb)
+	}
+	tt.Close()
+
+	// center + outer：数值在轨道下方并水平居中。
+	tt, bb, text = render(41, ant.ProgressPercentPosition(ant.ProgressAlignCenter, ant.ProgressPositionOuter))
+	textMid := text.X + text.W/2
+	centerX := float32(boxWidth) / 2
+	t.Logf("outer center: text=%+v fill=%v textMid=%.1f progressMid=%.1f", text, bb, textMid, centerX)
+	if text.Y <= float32(bb.Max.Y) {
+		t.Errorf("center outer 数值应在轨道下方: text.y=%.1f fill.bottom=%d", text.Y, bb.Max.Y)
+	}
+	if textMid < centerX-2 || textMid > centerX+2 {
+		t.Errorf("center outer 数值未水平居中: textMid=%.1f progressMid=%.1f", textMid, centerX)
+	}
+	tt.Close()
+
+	// inner + center：白字在填充轨道内、沿填充区居中；轨道高度 20。
+	tt, bb, text = render(51,
+		ant.ProgressPercentPosition(ant.ProgressAlignCenter, ant.ProgressPositionInner),
+		ant.ProgressHeight(5),
+	)
+	textMid = text.X + text.W/2
+	fillMid := float32(bb.Min.X+bb.Max.X) / 2
+	t.Logf("inner center: text=%+v fill=%v textMid=%.1f fillMid=%.1f", text, bb, textMid, fillMid)
+	if bb.Dy() != 20 {
+		t.Errorf("ProgressHeight(5) 轨道高=%d，want 20", bb.Dy())
+	}
+	if text.X < float32(bb.Min.X) || text.X+text.W > float32(bb.Max.X) {
+		t.Errorf("inner 文字未落在填充轨道内: text=%+v fill=%v", text, bb)
+	}
+	if textMid < fillMid-2 || textMid > fillMid+2 {
+		t.Errorf("inner center 未沿填充轨道居中: textMid=%.1f fillMid=%.1f", textMid, fillMid)
+	}
+	if text.Y < float32(bb.Min.Y)-1 || text.Y+text.H > float32(bb.Max.Y)+1 {
+		t.Errorf("inner 文字未垂直居中在填充轨道: text=%.1f..%.1f fill=%d..%d", text.Y, text.Y+text.H, bb.Min.Y, bb.Max.Y)
+	}
+	white := 0
+	for yy := bb.Min.Y + 3; yy < bb.Max.Y-2; yy++ {
+		for xx := bb.Min.X + 8; xx < bb.Max.X-7; xx++ {
+			r, g, b, _ := tt.Image().At(xx, yy).RGBA()
+			if r > 0x8000 && g > 0x8000 && b > 0x8000 {
+				white++
+			}
+		}
+	}
+	if white == 0 {
+		t.Fatal("inner 百分比不是白色文字")
+	}
+	t.Logf("inner white-like pixels=%d", white)
+	tt.Close()
+
+	// inner + start / end：文字沿填充区左/右对齐，padding-inline 4px。
+	tt, bb, text = render(51,
+		ant.ProgressPercentPosition(ant.ProgressAlignStart, ant.ProgressPositionInner),
+		ant.ProgressHeight(5),
+	)
+	t.Logf("inner start: text=%+v fill=%v", text, bb)
+	if math.Abs(float64(text.X-(float32(bb.Min.X)+4))) > 1.5 {
+		t.Errorf("inner start 文字 x=%.1f，want 填充左界+4px=%.1f", text.X, float32(bb.Min.X)+4)
+	}
+	tt.Close()
+	tt, bb, text = render(51,
+		ant.ProgressPercentPosition(ant.ProgressAlignEnd, ant.ProgressPositionInner),
+		ant.ProgressHeight(5),
+	)
+	t.Logf("inner end: text=%+v fill=%v", text, bb)
+	if math.Abs(float64((text.X+text.W)-(float32(bb.Max.X)-4))) > 1.5 {
+		t.Errorf("inner end 文字右界=%.1f，want 填充右界-4px=%.1f", text.X+text.W, float32(bb.Max.X)-4)
+	}
+	tt.Close()
+
+	// inner 即使 success 也显示百分比而不是状态徽标；Circle 的共享 Text 分支
+	// 同理（但 Circle 忽略布局/高度，不影响这里对文字切换的断言）。
+	var success ui.Element
+	tt = ui.NewTester(func() {
+		ant.Apply(ant.Light())
+		ui.Column().Style(s.Width(s.Fill), s.Padding(origin)).Children(func() {
+			success = ant.Progress(100,
+				ant.ProgressPercentPosition(ant.ProgressAlignCenter, ant.ProgressPositionInner),
+				ant.ProgressHeight(5),
+			)
+		})
+	}, boxWidth, boxHeight)
+	tt.Frame()
+	tt.Frame()
+	if !tt.HasText("100%") {
+		t.Error("inner success 应以百分比文字代替状态徽标")
+	}
+	if success.ID() == 0 {
+		t.Error("inner success Progress 未构建")
+	}
+	tt.Close()
+
+	// antd 的 info-position 文档还展示 percent=0 的 inner center：进度为 0
+	// 时仍要能读到「0%」，不能被 0 宽填充裁掉。
+	tt = ui.NewTester(func() {
+		ant.Apply(ant.Light())
+		ui.Column().Style(s.Width(s.Fill), s.Padding(origin)).Children(func() {
+			ant.Progress(0,
+				ant.ProgressPercentPosition(ant.ProgressAlignCenter, ant.ProgressPositionInner),
+				ant.ProgressHeight(5),
+			).Style(s.Width(s.Fill))
+		})
+	}, boxWidth, boxHeight)
+	tt.Frame()
+	tt.Frame()
+	zeroText, ok := tt.Find("0%")
+	if !ok {
+		t.Fatal("inner center 在 percent=0 时缺少 0% 文字")
+	}
+	bb0, ok := progressColorBounds(uiuxCopy(tt.Image()), accent)
+	t.Logf("inner center at 0%%: text=%+v fill=%v found=%v", zeroText, bb0, ok)
+	if zeroText.W <= 1 || zeroText.X < origin || zeroText.X+zeroText.W > boxWidth-origin {
+		t.Errorf("inner center 的 0%% 文字被裁掉或越界: %+v", zeroText)
+	}
+	tt.Close()
+
+	// Circle 的 antd 共享 Text 分支：inner 时 success 也改为百分比，但
+	// ProgressHeight / align 只属于 line，环形进度不改变布局。
+	tt = ui.NewTester(func() {
+		ant.Apply(ant.Light())
+		ant.ProgressCircle(100,
+			ant.ProgressPercentPosition(ant.ProgressAlignStart, ant.ProgressPositionInner),
+		)
+	}, 220, 220)
+	tt.Frame()
+	tt.Frame()
+	if !tt.HasText("100%") {
+		t.Error("Circle 配 inner 时 success 应显示 100% 而非勾图标")
+	}
+	tt.Close()
+}
+
+// TestUIUXProgressPercentPositionDynamic：内嵌百分比随 ProgressValue 的
+// 300ms 宽度动画移动（文字即时换为目标值，但位置随填充中心/边缘过渡），
+// 而不是只在静态值下正确。外层 center 与 start 的布局由静态用例覆盖。
+func TestUIUXProgressPercentPositionDynamic(t *testing.T) {
+	const width, height, origin = 480, 180, 24
+	value := ui.NewSignal(float64(20))
+	accent := uint32(0)
+	tt := ui.NewTester(func() {
+		ant.Apply(ant.Light())
+		accent = uiuxColorRGB(ui.Current().Theme().Accent)
+		ui.Column().Style(s.Width(s.Fill), s.Padding(origin)).Children(func() {
+			ant.Progress(0,
+				ant.ProgressValue(value),
+				ant.ProgressPercentPosition(ant.ProgressAlignCenter, ant.ProgressPositionInner),
+				ant.ProgressHeight(5),
+			).Style(s.Width(s.Fill))
+		})
+	}, width, height)
+	tt.Frame()
+	tt.Frame()
+	center := func(label string, img *image.RGBA) (float32, image.Rectangle) {
+		t.Helper()
+		text, ok := tt.Find(label)
+		if !ok {
+			t.Fatalf("缺少内嵌百分比 %q", label)
+		}
+		bb, ok := progressColorBounds(img, accent)
+		if !ok {
+			t.Fatalf("%s 未找到填充", label)
+		}
+		if text.X < float32(bb.Min.X) || text.X+text.W > float32(bb.Max.X) {
+			t.Errorf("%s 文字未落在填充内: text=%+v fill=%v", label, text, bb)
+		}
+		return (float32(bb.Min.X) + float32(bb.Max.X)) / 2, bb
+	}
+	initial := uiuxCopy(tt.Image())
+	midX0, _ := center("20%", initial)
+	value.Set(70)
+	tt.Frame()
+	if !tt.HasText("70%") {
+		t.Fatal("ProgressValue 更新后内嵌文字未立即变为 70%")
+	}
+	if !tt.Animating() {
+		t.Fatal("内嵌百分比模式未启动 300ms 填充宽度过渡")
+	}
+	tt.Advance(80 * time.Millisecond)
+	tt.Frame()
+	mid80 := uiuxCopy(tt.Image())
+	midX80, _ := center("70%", mid80)
+	tt.Advance(300 * time.Millisecond)
+	tt.Frame()
+	final := uiuxCopy(tt.Image())
+	finalX, _ := center("70%", final)
+	t.Logf("inner fill center: 20%%=%.1f 70%%@80ms=%.1f 70%%=%.1f", midX0, midX80, finalX)
+	if midX80 <= midX0+2 || midX80 >= finalX-2 {
+		t.Errorf("80ms 内嵌文字应随填充移动在旧/新中心之间: %.1f -> %.1f -> %.1f", midX0, midX80, finalX)
+	}
+	if tt.Animating() {
+		t.Error("内嵌百分比宽度过渡 300ms 后仍请求帧")
 	}
 	tt.Close()
 }

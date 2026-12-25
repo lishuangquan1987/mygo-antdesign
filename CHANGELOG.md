@@ -4,6 +4,11 @@
 
 ## [Unreleased]
 
+### Round 12：ProgressPercentPosition 数值位置与 ProgressHeight（2026-12-25，goal round 12）
+
+- **新增兼容 API**：`ProgressAlignKind`（Start/Center/End）、`ProgressPositionKind`（Outer/Inner）、`ProgressPercentPosition(align, placement)` 与 `ProgressHeight(units)`。对齐 antd line 的 percentPosition：默认 end+outer；start 在轨道左、center 在轨道下居中（4px gap）、inner 在填充轨道内白字沿 start/center/end 对齐（padding 4px，min-width 取实测文字宽）；inner 即使 success/error 也显示百分比；Circle/Circle success 沿用共享 Text 分支；Steps 的 inner 只强制文字不分段布局。`ProgressHeight` 默认 2（8px），可加高连续/分段轨道（Circle 忽略）。antd 6.7.2 没有 Progress `loading` 属性，旧台账条目删除。`api/ant.txt` 已重生。
+- **示例与测试**：`ProgressDemo` 增 center outer、start inner+Height(5)；`feedback-04-*` 四张基线预期更新（1556 不变）。新增 `TestUIUXProgressPercentPosition`（start/center 外层、inner 三向、白色文字、20px 高、0% 仍可读、success/Circle inner）与 `TestUIUXProgressPercentPositionDynamic`（20→70% 时文字即时、填充中心 67→101.5→175）。详见 docs/20 §21。
+
 ### Round 11：Notification 默认 stack 折叠与悬停展开（2026-12-25，goal round 11）
 
 - **对齐默认行为**：antd 6.7.2 的 Notification 默认开启 stack（offset 8、threshold 3）。改为最新通知在顶部；超过 3 条未悬停时按 rc-notification 的 `1-min(index,2)*0.06` 缩放（.94/.88），旧卡只露下半部，超过 threshold 的最旧卡 opacity 0 且不接受指针；悬停任一可见卡后 300ms 展开，移出再收拢。隐藏卡同时归零 MyGo 单独绘制的阴影并整盒裁切，退场使用最后布局缓存；未新增公开 API。

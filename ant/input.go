@@ -4,6 +4,7 @@ import (
 	"math"
 	"strconv"
 	"strings"
+	"time"
 	"unicode/utf16"
 
 	s "github.com/egoist/mygo/style"
@@ -102,8 +103,14 @@ func inputFrame(t *ui.Theme, cfg *controlConfig) ui.Element {
 		s.Gap(t.Space(1)),
 		s.BorderWidth(1),
 		s.BorderColor(border),
-		// antd 6 Input：all 200ms 过渡（悬停 / 聚焦描边与聚焦光环）。
-		ui.Animate(&ui.Transition{Animation: internal.MotionMid(), Colors: true, Shadow: true}),
+		// antd 6 Input：`transition: all .2s`（未写 timing-function，即 CSS
+		// ease = cubic-bezier(.25,.1,.25,1)，不是 motionEaseInOut）；悬停 /
+		// 聚焦描边与聚焦光环都随之 200ms 过渡。
+		ui.Animate(&ui.Transition{
+			Animation: ui.Animation{Duration: 200 * time.Millisecond, Ease: internal.EaseCSS},
+			Colors:    true,
+			Shadow:    true,
+		}),
 	}
 	if !cfg.disabled {
 		attrs = append(attrs, s.Hover(s.BorderColor(hover)))
@@ -818,6 +825,13 @@ func NumberInput(value *ui.Signal[float64], opts ...ControlOption) ui.Element {
 		s.Gap(t.Space(1)),
 		s.BorderWidth(1),
 		s.BorderColor(border),
+		// antd InputNumber 继承 Input 的 `transition: all .2s`（CSS ease）：
+		// 悬停描边与聚焦后的 1px 主色边 + 2px 10% 光环都走 200ms 过渡。
+		ui.Animate(&ui.Transition{
+			Animation: ui.Animation{Duration: 200 * time.Millisecond, Ease: internal.EaseCSS},
+			Colors:    true,
+			Shadow:    true,
+		}),
 	}
 	if !cfg.disabled {
 		frameAttrs = append(frameAttrs, s.Hover(s.BorderColor(hover)))
@@ -999,6 +1013,12 @@ func NumberInput(value *ui.Signal[float64], opts ...ControlOption) ui.Element {
 						s.Hover(s.Background(s.Palette.SurfaceHover), s.TextColor(s.Palette.Text)),
 						// 到达边界（或禁用）时保持静默外观，不残留悬停高亮。
 						s.Disabled(s.Background(s.Transparent), s.TextColor(s.Palette.TextMuted)),
+						// antd input-number action：`transition: all .2s linear`
+						//（悬停 / 按下 / 到达边界禁用的底色与文字色都走 200ms）。
+						ui.Animate(&ui.Transition{
+							Animation: ui.Animation{Duration: 200 * time.Millisecond, Ease: ui.Linear},
+							Colors:    true,
+						}),
 					}
 					if ar.dir < 0 {
 						// antd action-down 的上边框：上下两个步进按钮之间的分隔线。

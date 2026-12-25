@@ -167,6 +167,12 @@
 - **测试**：新增 `ant-mobile/toast_motion_test.go`：`TestToastSpringFade`（入场765→714→360→228，退场228→633→765，Animating/ghost/rest卸载/无残留）；`TestToastViewportPositions`（top/center/bottom 20/50/80% ±1.5）；`TestToastMaskClickablePassesPointer`（按钮中心在Toast矩形内仍可点且HasText仍在）。`go test ./ant-mobile -count=1`、habit `TestHabitCustomThemeEditAndSortUI` PASS。未动 golden（Toast 仅在点击出现）。docs/16 §12.20。
 - **仍保留**：MyGo SpringOptions 无 clamp（其余同参）；Picker/PickerView loading、Popup closeOnSwipe、PullToRefresh四态仍在；桌面 NumberInput焦点框/步进按钮200ms过渡、Menu 300ms颜色过渡、Alert高度退场仍未做。整体goal active。Round25 06b7f7d 已推送 origin==HEAD；本轮待提交/推送。
 
+### Round 27（goal round 27，2026-12-25 23:xx）
+
+- **已实现**：`ant/input.go` 的 `inputFrame` Transition 从 `internal.MotionMid()`（antd EaseInOut）改为 200ms `internal.EaseCSS`（antd Input `transition: all .2s` 的 CSS ease，colors+shadow）；`NumberInput` frameAttrs 补同样 Transition；步进按钮加 200ms `ui.Linear`+Colors（antd action `.2s linear`）。静态外观/尺寸不变，无 API 改动。边界：步进按钮既有常显/SurfaceHover 配色不在此修，未对齐 antd hover 高度60%与仅主色文字/active fillAlter。
+- **测试**：新增 `ant/uiux_input_focus_motion_test.go`：`TestUIUXInputFocusMotionCSSEase`（TextInput/NumberInput 96ms 边框R 217→65→22，归一.779 vs EaseCSS(.48)=.782±.035；外光环255→237→231；192ms animating/208ms停）；`TestUIUXNumberInputHoverMotionCSSEase`（hover .784，移出中间色且回初始）；`TestUIUXNumberInputStepMotionLinear`（hover 96ms .500 vs linear .48）。docs/20 §35。
+- **仍保留**：步进按钮状态配色/高度几何；Progress渐变/数组色/完整size；Notification hover桥/列表pause/容器height；Pagination small；Menu 300ms颜色；Alert高度退场；ReduceMotion引擎边界、MyGo ghost子树、逐控件精致感。整体goal active。Round26 b2b7cff 已推送 origin==HEAD；本轮待提交/推送。
+
 ---
 
 ## 0. 用户要求与当前停止点

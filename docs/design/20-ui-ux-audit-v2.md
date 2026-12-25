@@ -812,3 +812,24 @@
 ### 34.3 仍保留 / 边界
 
 - TableExpandable 递归排序已关闭；多列 sorter 优先级与 antd 完整排序状态控制仍未移植。Progress 渐变/数组色与完整 size；Notification 16px 悬停桥/列表级暂停与 600ms 容器高度；Pagination small；ReduceMotion 引擎边界、MyGo ghost 退场内容子树及逐控件“交互 / 精致感”审查仍在。整体 goal 保持 active（目标已包含 ant-mobile，另有并行只读审查供后续轮次选点）。
+
+## 35. Round 27：Input / NumberInput 焦点边框与步进按钮过渡（2026-12-25，goal round 27）
+
+### 35.1 对照与实现
+
+- antd 6.7.2 `es/input/style/index.js:56` 是 `transition: all ${token.motionDurationMid}`，未写 timing-function，所以 `motionDurationMid=0.2s` 配的是 **CSS 默认 ease** `cubic-bezier(.25,.1,.25,1)`，不是 `motionEaseInOut`。`input/style/variants.js:25-39` 的 hover 改 borderColor；`:focus/:focus-within` 同时改 borderColor、boxShadow（activeShadow = 2px 10%）与 backgroundColor。`input-number/style/index.js:46-48` 继承该基本样式，其 action 与内层 input 另声明 `all .2s linear`（`:154` / `:123`）。
+- 此前 `ant/input.go:106` 的共享 `inputFrame` 用 `internal.MotionMid()`（antd motionEaseInOut），与真实 CSS ease 的中间帧不同；NumberInput 的自建 `frameAttrs` 更完全没有 `ui.Animate`，点击聚焦后的 1px 状态色边和外侧 2px 10% 光环在下一帧硬切，步进按钮 hover/到达边界禁用颜色也硬切。
+- `ant/input.go`：`inputFrame` 的 Transition 改为 `ui.Animation{Duration: 200ms, Ease: internal.EaseCSS}`（Colors+Shadow，TextInput/TextArea 等共用）；NumberInput 的 `frameAttrs` 加同款 200ms CSS ease 的 Colors+Shadow Transition；步进按钮 battrs 加 200ms `ui.Linear` + Colors（与 antd action 的 `.2s linear` 一致）。静态外观、尺寸、现有 hover/pressed 配色与步骤逻辑不变，无新导出 API。
+- 边界：本轮只对齐既有状态变化的时长/缓动；步进按钮保持此前“常显、hover 用 SurfaceHover 背景+Text 色”的发现性简化，未改 antd 默认 hover 的高度 50%→60% 几何或 hover 仅变主色文字/active 用 colorFillAlter（这些是状态配色/布局差，留待后续控件级审查）。`MotionMid()` 仍是 antd motionEaseInOut 的共用 helper，其它控件按其各自 antd 源使用，不能全局替换成 CSS ease。
+
+### 35.2 测试与证据
+
+- 新增 `ant/uiux_input_focus_motion_test.go`：
+  - `TestUIUXInputFocusMotionCSSEase`（TextInput / NumberInput 子测试）：初始边框 R=217，聚焦后 `Tester.Focus` 自带一帧 + 5 帧（共 96ms）R=65，稳定 R=22；归一进度 `.779` 对齐 `internal.EaseCSS(.48)=.782`（±.035）；旧的 EaseAntdInOut(.48)=.462 或 NumberInput 硬切到 1 都会被拒。96ms 外层光环（y=22）R 从 255→237→231 为中间态。192ms 仍 `Animating()`，208ms 后停止（200ms 上限）。
+  - `TestUIUXNumberInputHoverMotionCSSEase`：指针移入外框后 96ms 边框 R=97，hover 终态 R=64，进度 `.784` 对齐 CSS ease；移出后经中间色回落且稳定像素等于初始。
+  - `TestUIUXNumberInputStepMotionLinear`：步进按钮 hover 96ms 背景 R=255→250→245，进度 `.500` 对齐 linear 的 `.48`（±.06；CSS ease 会到 .78，硬切会到1）；仅 hover 不改数值。
+- 既有 Input/Select/Form 回归通过；静态截图基线应不变（过渡仅影响中间帧，无 golden/API 基线改动）；收尾全量门禁见提交前日志。
+
+### 35.3 仍保留 / 边界
+
+- 本轮已关闭“NumberInput 焦点框无过渡 / inputFrame 用错曲线”缺口。步进按钮常显与 hover/active 配色/高度几何仍按既有简化，未冒充逐状态像素对齐；Progress 渐变/数组色与完整 size、Notification 16px 悬停桥/列表级暂停/600ms 容器高度、Pagination small、Menu 300ms 颜色过渡、Alert 高度退场、ReduceMotion 引擎边界、MyGo ghost 退场内容子树及逐控件“交互 / 精致感”审查仍在；整体 goal 保持 active。

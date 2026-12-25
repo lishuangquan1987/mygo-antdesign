@@ -4,6 +4,11 @@
 
 ## [Unreleased]
 
+### Round 27：Input / NumberInput 焦点边框与步进按钮过渡（2026-12-25，goal round 27）
+
+- **动效对齐**：antd Input 是 `transition: all .2s`（CSS ease，非 motionEaseInOut），InputNumber 继承该框过渡且 action 为 `.2s linear`。`inputFrame` 由 `MotionMid()`（EaseInOut）改为 200ms `internal.EaseCSS`；`NumberInput` 外框补 200ms EaseCSS 的 Colors+Shadow Transition（点击聚焦时 1px 状态色边+2px 光环不再硬切）；步进按钮加 200ms `ui.Linear`+Colors 过渡。无 API / 静态外观变化。
+- **测试**：新增 `ant/uiux_input_focus_motion_test.go`：TextInput+NumberInput 聚焦 96ms 边框进度 .779 vs CSS ease .782、光环中间态、192ms仍动/208ms停；NumberInput hover 进/出同曲线；步进按钮 hover 96ms .500 vs linear .48。既有 Input/Select/Form 回归通过。详见 docs/20 §35。
+
 ### Round 26：Toast spring 淡入淡出与视口居中（2026-12-25，goal round 26）
 
 - **移动端动效对齐**：`ant-mobile.Toast` 根节点接入与 antd-mobile 5.43.0 Mask 同参的 `maskSpring`（mass1/stiffness250/damping30/precision.01）及 `Enter/Exit Opacity(0)`，`ui.For` Exit 保留 ghost 至 spring rest 后卸载；此前显示/清空均一帧硬切。无公开 API 变化，`api/ant-mobile.txt` 不变。

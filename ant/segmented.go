@@ -264,6 +264,25 @@ func Toggle(on *ui.Signal[bool], label string, opts ...ControlOption) ui.Element
 			// 禁用配色已显式给出，关闭 MyGo 的 50% 自动淡出（同 Segmented / ToggleGroup）。
 			el.DimDisabled(false)
 		}
+		if !cfg.disabled {
+			// antd Radio.Button 的 TARGET_CLS 只在普通 Radio 上；按钮式由
+			// Wave 包整颗按钮，走普通 400ms / 2s 时长，颜色取点击后的描边
+			// 或底色（关闭后的 outline 是灰边，按下后是主色实底）。
+			wave := attachClickWave(el, clickWaveConfig{
+				radius: internal.ControlRadius(t, size),
+				color: func() s.Color {
+					if on.Peek() {
+						if hover.Peek() {
+							return HoverColor(t, t.Accent)
+						}
+						return t.Accent
+					}
+					return s.Palette.Border
+				},
+				fallback: t.Accent,
+			})
+			el.OnChange(wave.start)
+		}
 		if cfg.onChg != nil {
 			el.OnChange(cfg.onChg)
 		}
@@ -312,6 +331,7 @@ func ToggleGroup(selected *ui.Signal[int], labels []string, opts ...ControlOptio
 	if cfg.label != "" {
 		group.Label(cfg.label)
 	}
+	var waves []*clickWave
 	group.Children(func() {
 		for i, lb := range labels {
 			last := i == len(labels)-1
@@ -414,6 +434,38 @@ func ToggleGroup(selected *ui.Signal[int], labels []string, opts ...ControlOptio
 				style = append(style, s.BorderWidth(1))
 			}
 			it.Style(style...)
+			if !cfg.disabled {
+				hover := ui.NewSignal(false)
+				wave := attachClickWave(it, clickWaveConfig{
+					radii: func(ui.Rect) [4]float32 {
+						switch {
+						case i == 0 && last:
+							return [4]float32{itemRadius, itemRadius, itemRadius, itemRadius}
+						case i == 0:
+							return [4]float32{itemRadius, 0, 0, itemRadius}
+						case last:
+							return [4]float32{0, itemRadius, itemRadius, 0}
+						}
+						return [4]float32{}
+					},
+					color: func() s.Color {
+						// 被点的项随后就是选中项（或本来就是当前项）；antd 在
+						// click 后的 rAF 读 :hover 样式，outline 的描边与
+						// solid 的底色此时同为 colorPrimaryHover。
+						if hover.Peek() {
+							return HoverColor(t, t.Accent)
+						}
+						return t.Accent
+					},
+					fallback: t.Accent,
+				})
+				waves = append(waves, wave)
+				it.OnHover(func(in bool) { hover.Set(in) })
+				// Radio.Button 点击的是整颗按钮；OnPointer 在 release 且仍
+				// 在本项内时补鼠标反馈（含重复点当前项，Radio 原生也会
+				// 发 click）。改选新值的键盘路径由 group.OnChange 触发。
+				wave.watchPointer()
+			}
 			it.Children(func() {
 				ui.Text(lb).Style(s.FontSize(fontSize), s.SingleLine(true))
 			})
@@ -423,6 +475,14 @@ func ToggleGroup(selected *ui.Signal[int], labels []string, opts ...ControlOptio
 	if cfg.disabled {
 		// 关闭自动淡出：禁用配色已显式绘制（理由同 Segmented）。
 		group.DimDisabled(false)
+	}
+	if !cfg.disabled && len(waves) > 0 {
+		group.OnChange(func() {
+			idx := selected.Peek()
+			if idx >= 0 && idx < len(waves) {
+				waves[idx].start()
+			}
+		})
 	}
 	if cfg.onChg != nil {
 		group.OnChange(cfg.onChg)

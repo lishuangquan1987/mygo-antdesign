@@ -930,8 +930,36 @@ func FloatButton(opts ...FloatButtonOption) ui.Element {
 			} else if cfg.description != "" {
 				btn.Label(cfg.description)
 			}
+			var wave *clickWave
+			var hover *ui.Signal[bool]
+			if !cfg.disabled {
+				// antd FloatButton 复用 Button，点击同样是目标色的 6px
+				// box-shadow 扩散环（400ms / 2s）；禁用时无反馈。
+				ringRadius := internal.ControlRadius(t, Large)
+				if cfg.shape != FloatShapeSquare {
+					ringRadius = internal.CircleRadius(internal.ControlHeight(t, Large))
+				}
+				hover = ui.NewSignal(false)
+				wave = attachClickWave(btn, clickWaveConfig{
+					radius: ringRadius,
+					color: func() style.Color {
+						if hover.Peek() {
+							return targetWaveColor(t, pal.BorderHover, pal.BgHover)
+						}
+						return targetWaveColor(t, pal.Border, pal.Bg)
+					},
+					fallback: t.Accent,
+				})
+				btn.OnHover(func(in bool) { hover.Set(in) })
+			}
 			btn.OnClick(func() {
-				if !cfg.disabled && cfg.onClick != nil {
+				if cfg.disabled {
+					return
+				}
+				if wave != nil {
+					wave.start()
+				}
+				if cfg.onClick != nil {
 					cfg.onClick()
 				}
 			})

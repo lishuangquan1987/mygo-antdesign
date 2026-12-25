@@ -4,6 +4,13 @@
 
 ## [Unreleased]
 
+### Round 4：点击 Wave 与交互环动画对齐（2026-12-25，进行中）
+
+- **点击波纹**：新增 `ant/wave.go`，按 antd 6.7.2 `_util/wave/style.js` 用 DrawOver 逐帧画 0→6px 外扩环（400ms EaseOutCirc）与 2s opacity 淡出；Checkbox / Radio 图标本体走 300ms EaseInOutCSS quick 版。颜色按点击后的 border → background，无效退回 colorPrimary；ReduceMotion 不启动。
+- **接入**：Button（排除 text/link、disabled、loading）、FloatButton、Checkbox / CheckboxState / CheckboxGroup、Radio、Switch、Toggle / ToggleGroup、Steps 可点击图标。Steps 的 current 变化会重建 Dynamic，Wave 状态移至稳定 host，并取新状态的环色；已选 Radio / Radio.Button 重复点击也播，鼠标拖出取消不播。纯文字 / 链接按钮与 Tag（无 onClick API）按 antd 规则不加 Wave。
+- **测试 / 基线**：新增 `ant/uiux_wave_test.go`（7 个顶层测试、覆盖时长/6px 几何/颜色/Quick/排除项/键盘/ReduceMotion/Steps 三布局跨重建）；`tools/statecapture` 点击后等 Wave 结束；94 张点击交互的逐示例基线随 Wave 重拍（1556 总数不变），Gallery 基线无变化。
+- **范围**：本轮只关闭点击波纹缺口；§9.8 保留的 Progress、placement slide、Upload 进度条、Carousel、Tour/Notification/Message、Tabs 换行、Rating 颜色项仍待下一轮，不能把整体目标当作完成。
+
 ### Round 3：NumberInput 截图修复与 v2 审核 P2 清零（2026-12-25）
 
 - **NumberInput（用户截图）**：步进按钮列在 enabled 时常显（disabled/readonly 隐藏），可按 Tab 聚焦并用 Enter 步进，朗读名走 Locale（增加数值 / 减少数值）；外层 frame 与内层 MyGo `TextInput` 的 `MinWidth(80)/MinHeight(28)` 冲突已解决（输入区 `MinWidth(0)/MinHeight(0)` 并扣除 2px 描边），Small/Middle/Large 与紧凑密度的外框四边完整、箭头回到框内。

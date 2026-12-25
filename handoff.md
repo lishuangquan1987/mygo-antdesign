@@ -1,8 +1,9 @@
-# 交接文档：v2 Round 3 收尾（NumberInput + P2 清零 + 动效对齐）
+# 交接文档：v2 Round 3 收尾 + Round 4 点击 Wave 对齐
 
 > 初次交接时间：2026-12-25 07:45（Asia/Shanghai）；**续作更新：2026-12-25 10:35**。
 > 仓库：`E:\Project2026\mygo-antdesign`；分支 `main`。下文 §0–§11 是 07:45 的交接快照，其中“未完成”的 golden/API/docs/门禁已由续作完成；**当前状态以本“续作完成记录”为准，最终提交见 `git log -1`**。
-> 当前 goal：`goal-f23c357e-e227-4f02-97c2-4eb58e4d8ca8`（续作时已恢复 active，最终提交后由 Lead `complete`）。
+> Round 3 历史 goal：`goal-f23c357e-e227-4f02-97c2-4eb58e4d8ca8`（已结束）。
+> 当前 goal：`goal-2488f7bb-d878-44c4-a064-da35ca649b67`（Round 4 点击 Wave 对齐，active；终点仍是用户“逐控件视觉 / 动画审查并对齐”的完整目标，§9.8 的保留项未完成前不得 `complete`）。
 > Resuming fresh context: read this file first, then `.audit/round3/<domain>/…` receipts and `docs/design/20-ui-ux-audit-v2.md` §9.
 
 ### 续作完成记录（2026-12-25 10:35）
@@ -15,6 +16,12 @@
 - **新增 Lead 回归**：`ant/uiux_r3_lead_test.go`（SEL-13 SelectSearch 弹层对齐外框、Breadcrumb 末项 OnClick）；`ant/list.go` 修正末行底边（改为非首行顶线）。`gofmt`/lint 修复：`carousel.go`/`media.go` copyloopvar、`tabs.go` 无用 total、`native.go` 无用赋值、`treeselect.go` 声明合并、`uiux_navigation_test.go` Focus errcheck、`uiux_textinput_test.go` QF1001 ×3 等；`golangci-lint run ./...` 已 **0 issues**。
 - **最终门禁全部通过**：`go test ./... -count=1` 全绿（`ant 11.4s`、`samples 42.3s`、`gallery 11.1s`、`tools/docsite 19.0s` 等）；`gofmt -l ant internal samples gallery tools` 空；`go vet ./...` 无输出；`go run ./internal/check` 通过；`git diff --check` 无输出；`go test ./tools/docsite -run 'TestDocsStatsUpToDate|TestSamplesCoverExportedAPI'` PASS。
 - **当前 / 后续**：本文件随 Round 3 一起提交；提交后应 `git status` clean（忽略 `.audit/`）并确认 `origin/main == HEAD`。**用户要求的 P2 清零与高优先级动效已完成；§8 的 BLOCKED-UPSTREAM 与 §9.8 的动效后续项为下一轮可选工作，不应再误报为“未做”。**
+
+### Round 4 当前接续（2026-12-25 下午）
+
+- **已实现待最终门禁**：`ant/wave.go` + Button / FloatButton / Checkbox 族 / Radio / Switch / Toggle 族 / Steps 点击 Wave，`ant/uiux_wave_test.go` 回归；`tools/statecapture` 的点击后截图等 2.2s 让 Wave 淡完；94 张命中点击瞬态的逐示例基线已重拍，1556 张总数不变。
+- **依据 / 记录**：`docs/design/20-ui-ux-audit-v2.md` §10（本轮发现、实现、证据、剩余项）；输入证据在 `.audit/waveprobe/`，输出图在 `.audit/waveprobe-out/`（均 gitignored）。`handoff.md` 中旧的 Round 3 goal 与结论只作历史参考。
+- **仍活跃的后续**：§10.4 / §9.8 的 Progress 静态 value、placement 感知 slide、Upload 进度条、Carousel、Tour/Notification/Message、Tabs 换行、Rating 颜色与 ReduceMotion 引擎边界；先完成本轮门禁、提交、推送（一个 Wave 任务提交），再在下一轮从这些项继续，整体目标不要提前标为完成。
 
 ---
 

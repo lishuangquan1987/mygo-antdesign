@@ -184,6 +184,7 @@ func Button(label string, opts ...ControlOption) ui.Element {
 	padX := internal.ButtonPaddingX(t, cfg.size)
 	radius := internal.ControlRadius(t, cfg.size)
 	fg := pal.Fg
+	ringRadius := radius
 
 	bw, borderColor := pal.BorderWidth, pal.Border
 	if bw == 0 {
@@ -235,8 +236,10 @@ func Button(label string, opts ...ControlOption) ui.Element {
 	case ShapeCircle:
 		// 圆形：minWidth = 控件高度、无内边距、border-radius 50%。
 		attrs = append(attrs, style.Padding(0), style.MinWidth(h), style.Radius(h/2))
+		ringRadius = h / 2
 	case ShapeRound:
 		attrs = append(attrs, style.Radius(h/2))
+		ringRadius = h / 2
 	}
 	if !guard {
 		// 交互态交给 MyGo 的样式状态（不再每帧轮询）：底色、描边与文字三态
@@ -257,6 +260,38 @@ func Button(label string, opts ...ControlOption) ui.Element {
 	}
 	el := ui.ButtonBase().Style(attrs...)
 	el = joinRadius(el, radius)
+	var wave *clickWave
+	var hover *ui.Signal[bool]
+	if !guard && !isUnBorderedVariant(variant) {
+		// antd 6.7.2 Button.js 只在非 text/link 变体上挂 Wave，且 disabled
+		// 由浏览器阻止 click、loading 明确传 disabled: innerLoading。
+		join := joinPos(compactJoin.Load())
+		hover = ui.NewSignal(false)
+		wave = attachClickWave(el, clickWaveConfig{
+			radii: func(ui.Rect) [4]float32 {
+				switch join {
+				case joinFirst:
+					return [4]float32{radius, 0, 0, radius}
+				case joinLast:
+					return [4]float32{0, radius, radius, 0}
+				case joinMiddle:
+					return [4]float32{}
+				}
+				return [4]float32{ringRadius, ringRadius, ringRadius, ringRadius}
+			},
+			color: func() style.Color {
+				// antd 在 click 后的 rAF 读 getComputedStyle；鼠标点击时
+				// :hover 生效，边框/底色已经切到 hover 阶（默认按钮的环是
+				// colorPrimaryHover，而不是灰描边）。键盘激活用常态。
+				if hover.Peek() {
+					return targetWaveColor(t, pal.BorderHover, pal.BgHover)
+				}
+				return targetWaveColor(t, pal.Border, pal.Bg)
+			},
+			fallback: t.Accent,
+		})
+		el.OnHover(func(in bool) { hover.Set(in) })
+	}
 	el.Children(func() {
 		icon := func() {
 			if cfg.loading {
@@ -286,9 +321,15 @@ func Button(label string, opts ...ControlOption) ui.Element {
 		el.Label(cfg.label)
 	}
 
-	if cfg.onClick != nil {
+	if cfg.onClick != nil || wave != nil {
 		el.OnClick(func() {
-			if !guard {
+			if guard {
+				return
+			}
+			if wave != nil {
+				wave.start()
+			}
+			if cfg.onClick != nil {
 				cfg.onClick()
 			}
 		})

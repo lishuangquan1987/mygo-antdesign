@@ -170,7 +170,7 @@ func capture(s spec, tk *ant.AntToken, out string) int {
 	tt.CancelPress()
 
 	tt.ClickAt(p)
-	settle(tt)
+	settleClick(tt)
 	save(tt, filepath.Join(out, s.file+"-focus.png"))
 	n++
 
@@ -183,6 +183,16 @@ func capture(s spec, tk *ant.AntToken, out string) int {
 // 正常实现误判成状态色没生效。
 func settle(tt *ui.Tester) {
 	tt.Advance(500 * time.Millisecond)
+	tt.Frame()
+	tt.Frame()
+}
+
+// settleClick additionally lets antd Wave finish (400ms spread, 2s fade,
+// quick checkbox/radio 300ms). The focus screenshot must show the settled
+// control state, not a transient 6px halo captured while the virtual clock is
+// still inside the click animation.
+func settleClick(tt *ui.Tester) {
+	tt.Advance(2200 * time.Millisecond)
 	tt.Frame()
 	tt.Frame()
 }

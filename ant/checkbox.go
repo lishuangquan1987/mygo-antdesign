@@ -40,7 +40,30 @@ func Checkbox(checked *ui.Signal[bool], label string, opts ...ControlOption) ui.
 	checkboxGroupRegister(t, checked)
 	row := ui.CheckboxBase(checked).Style(s.Gap(t.Space(2)), s.Align(s.Center))
 	row.Group() // 供方块用 GroupHover 跟随整行悬停
-	focusFaceRing(row, t.Space(4), internal.ControlRadius(t, Small))
+	faceSize, faceRadius := t.Space(4), internal.ControlRadius(t, Small)
+	var wave *clickWave
+	var hover *ui.Signal[bool]
+	if !cfg.disabled {
+		// antd Checkbox.js 把 TARGET_CLS 加在 16px 图标本体，component=Checkbox
+		// 走 wave-quick（300ms EaseInOutCSS）；WaveEffect 只给勾选后的状态，
+		// 取消勾选不播（input.checked 为 false）。
+		hover = ui.NewSignal(false)
+		wave = newClickWave(row, clickWaveConfig{
+			quick: true,
+			rect: func(r ui.Rect) ui.Rect {
+				return ui.Rect{X: r.X, Y: r.Y + (r.H-faceSize)/2, W: faceSize, H: faceSize}
+			},
+			radius: faceRadius,
+			color: func() s.Color {
+				if hover.Peek() {
+					return HoverColor(t, t.Accent)
+				}
+				return t.Accent
+			},
+			fallback: t.Accent,
+		})
+	}
+	focusFaceRing(row, faceSize, faceRadius, wave)
 	if cfg.label != "" {
 		row.Label(cfg.label)
 	}
@@ -58,6 +81,14 @@ func Checkbox(checked *ui.Signal[bool], label string, opts ...ControlOption) ui.
 		// 25% 勾 + 禁用色文字），再叠一层淡出会把 25% 洗成约 12.5%（与
 		// 同文件 Radio 的处理一致）。
 		row.Disabled(true).DimDisabled(false)
+	}
+	if wave != nil {
+		row.OnHover(func(in bool) { hover.Set(in) })
+		row.OnChange(func() {
+			if checked.Peek() {
+				wave.start()
+			}
+		})
 	}
 	if cfg.onChg != nil {
 		row.OnChange(cfg.onChg)
@@ -164,7 +195,27 @@ func CheckboxState(state *ui.Signal[ui.CheckState], label string, opts ...Contro
 	}
 	row := ui.CheckboxStateBase(state).Style(s.Gap(t.Space(2)), s.Align(s.Center))
 	row.Group()
-	focusFaceRing(row, t.Space(4), internal.ControlRadius(t, Small))
+	faceSize, faceRadius := t.Space(4), internal.ControlRadius(t, Small)
+	var wave *clickWave
+	var hover *ui.Signal[bool]
+	if !cfg.disabled {
+		hover = ui.NewSignal(false)
+		wave = newClickWave(row, clickWaveConfig{
+			quick: true,
+			rect: func(r ui.Rect) ui.Rect {
+				return ui.Rect{X: r.X, Y: r.Y + (r.H-faceSize)/2, W: faceSize, H: faceSize}
+			},
+			radius: faceRadius,
+			color: func() s.Color {
+				if hover.Peek() {
+					return HoverColor(t, t.Accent)
+				}
+				return t.Accent
+			},
+			fallback: t.Accent,
+		})
+	}
+	focusFaceRing(row, faceSize, faceRadius, wave)
 	if cfg.label != "" {
 		row.Label(cfg.label)
 	}
@@ -175,6 +226,14 @@ func CheckboxState(state *ui.Signal[ui.CheckState], label string, opts ...Contro
 	if cfg.disabled {
 		// 关闭自动淡出（理由同 Checkbox：禁用配色已显式绘制）。
 		row.Disabled(true).DimDisabled(false)
+	}
+	if wave != nil {
+		row.OnHover(func(in bool) { hover.Set(in) })
+		row.OnChange(func() {
+			if state.Peek() == ui.CheckOn {
+				wave.start()
+			}
+		})
 	}
 	if cfg.onChg != nil {
 		row.OnChange(cfg.onChg)
@@ -288,7 +347,27 @@ func CheckboxGroup(label string, fn func(), opts ...ControlOption) ui.Element {
 		})
 		all.Style(s.Gap(t.Space(2)), s.Align(s.Center), s.Justify(s.Start))
 		all.Group()
-		focusFaceRing(all, t.Space(4), internal.ControlRadius(t, Small))
+		faceSize, faceRadius := t.Space(4), internal.ControlRadius(t, Small)
+		var wave *clickWave
+		var hover *ui.Signal[bool]
+		if !cfg.disabled {
+			hover = ui.NewSignal(false)
+			wave = newClickWave(all, clickWaveConfig{
+				quick: true,
+				rect: func(r ui.Rect) ui.Rect {
+					return ui.Rect{X: r.X, Y: r.Y + (r.H-faceSize)/2, W: faceSize, H: faceSize}
+				},
+				radius: faceRadius,
+				color: func() s.Color {
+					if hover.Peek() {
+						return HoverColor(t, t.Accent)
+					}
+					return t.Accent
+				},
+				fallback: t.Accent,
+			})
+		}
+		focusFaceRing(all, faceSize, faceRadius, wave)
 		if cfg.label != "" {
 			all.Label(cfg.label)
 		}
@@ -302,6 +381,9 @@ func CheckboxGroup(label string, fn func(), opts ...ControlOption) ui.Element {
 			// 关闭自动淡出（理由同 Checkbox：禁用配色已显式绘制）。
 			all.Disabled(true).DimDisabled(false)
 		}
+		if wave != nil {
+			all.OnHover(func(in bool) { hover.Set(in) })
+		}
 		// 主框点击：未全选则全选，否则全部取消；随后回调组 OnChange。
 		all.OnClick(func() {
 			if cfg.disabled {
@@ -314,6 +396,9 @@ func CheckboxGroup(label string, fn func(), opts ...ControlOption) ui.Element {
 					p.Set(set)
 					changed = true
 				}
+			}
+			if changed && set && wave != nil {
+				wave.start()
 			}
 			if changed && cfg.onChg != nil {
 				cfg.onChg()
@@ -413,7 +498,29 @@ func Radio[T comparable](selected *ui.Signal[T], value T, label string, opts ...
 
 	row := ui.RadioBase(selected, value).Style(s.Gap(t.Space(2)), s.Align(s.Center))
 	row.Group()
-	focusFaceRing(row, t.Space(4), t.Space(2))
+	faceSize, faceRadius := t.Space(4), t.Space(2)
+	var wave *clickWave
+	var hover *ui.Signal[bool]
+	if !cfg.disabled {
+		// 普通 Radio 的 TARGET_CLS 在 16px 圆环本体；isButtonType 才是整颗
+		// Radio.Button 的普通 400ms / 2s wave。此处本体走 wave-quick。
+		hover = ui.NewSignal(false)
+		wave = newClickWave(row, clickWaveConfig{
+			quick: true,
+			rect: func(r ui.Rect) ui.Rect {
+				return ui.Rect{X: r.X, Y: r.Y + (r.H-faceSize)/2, W: faceSize, H: faceSize}
+			},
+			radius: faceRadius,
+			color: func() s.Color {
+				if hover.Peek() {
+					return HoverColor(t, t.Accent)
+				}
+				return t.Accent
+			},
+			fallback: t.Accent,
+		})
+	}
+	focusFaceRing(row, faceSize, faceRadius, wave)
 	if cfg.label != "" {
 		row.Label(cfg.label)
 	}
@@ -472,6 +579,14 @@ func Radio[T comparable](selected *ui.Signal[T], value T, label string, opts ...
 		// 所以关掉自动变淡（只影响这一个单选项）。
 		row.DimDisabled(false)
 	}
+	if wave != nil {
+		// 点已选中的 radio 也触发 click/Wave（antd 未按选中态过滤）；指针
+		// 释放且仍在本行内才播，拖出取消与 Secondary click 不播。键盘 Space /
+		// Enter 走下面的 OnChange。
+		row.OnHover(func(in bool) { hover.Set(in) })
+		wave.watchPointer()
+		row.OnChange(wave.start)
+	}
 	if cfg.onChg != nil {
 		row.OnChange(cfg.onChg)
 	}
@@ -483,10 +598,14 @@ func Radio[T comparable](selected *ui.Signal[T], value T, label string, opts ...
 // 不是含标签的整行。MyGo 默认焦点环跟着可聚焦 row 走，会圈住整行（Radio 在
 // 纵向列里甚至是整列宽）；这里关掉 row 自己的环，在 row 上 DrawOver，按
 // FocusVisible 用 Painter.FocusRing 只圈本体（3px colorPrimaryBorder、
-// offset 1，圆角随本体）。
-func focusFaceRing(row ui.Element, size, radius float32) {
+// offset 1，圆角随本体）。DrawOver 只能有一个，所以同在本体上的 Wave
+// 也由这里合并绘制：removed 时是纯 focus ring，wave 时仍保留键盘焦点。
+func focusFaceRing(row ui.Element, size, radius float32, wave *clickWave) {
 	row.FocusRing(false)
 	row.DrawOver(func(p *ui.Painter, r ui.Rect) {
+		if wave != nil {
+			wave.paint(p, r)
+		}
 		if row.FocusVisible() {
 			p.FocusRing(ui.Rect{X: r.X, Y: r.Y + (r.H-size)/2, W: size, H: size}, radius)
 		}

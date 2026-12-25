@@ -311,3 +311,34 @@
 - Upload 进度条过渡、Carousel 250/300ms 收口、Tour/Notification/Message 入场、Tabs 换行/卡片下划线、Rating 颜色过渡未动（见 §9.7）。
 - 静态基线影响：Modal/Drawer/Popup/Tooltip/Checkbox/Radio/Upload 的 settled 终态与改动前一致；**Collapse/Collapsible 默认展开态的箭头形状由 Down 改为 Right 旋转 90°**，相关逐示例基线随本轮全量重拍更新。
 - MyGo `ReduceMotion` 仅让 Pose/Position/Size 立即到位，colors/opacity/radius/shadows 仍会平滑过渡（antd `genNoMotionStyle` 会全禁）；循环动画均已由控件自行判断 `Preferences.ReduceMotion`。属引擎限制，登记后续。
+
+## 10. Round 4：点击 Wave 与交互环动画（2026-12-25，本轮进行中）
+
+### 10.1 缺口定位
+
+前轮把键盘 `:focus-visible` 3px 焦点环、颜色/尺寸过渡、浮层进出场当成“动效对齐”的大部分，但漏了 antd 每次 **click** 都触发的 `_util/wave`：`box-shadow: 0 0 0 0 currentcolor` → `0 0 0 6px currentcolor`、`opacity .2 → 0`，阴影 400ms + 透明度 2s，均 `motionEaseOutCirc`（`_util/wave/style.js:15-31`）。Checkbox / Radio 图标本体的 `wave-quick` 两段都是 300ms `motionEaseInOut`。这正是“点击后周围有一圈边框动画”的来源；焦点环只属于键盘 focus-visible，不能替代鼠标点击反馈。
+
+### 10.2 本轮实现
+
+- 新增 `ant/wave.go`（未导出 API）：用 `DrawOver` 按 `Painter.Now` 逐帧画外扩环，不占布局、不切圆角盒/Transition；颜色在触发时按 antd `getTargetWaveColor` 规则取目标 border → background 的首个有效色，透明/纯白不算，回退 `colorPrimary`。常规版 6px / 400ms `motionEaseOutCirc` + 2s 淡出；quick 版 300ms `motionEaseInOut`。`ReduceMotion` 下不启动；无外观上的残余像素。
+- 接入 antd 6.7.2 实际使用 Wave 的桌面控件：`Button`（`text`/`link` 不挂；`disabled`/`loading` 不播）、`FloatButton`、`Checkbox`/`CheckboxState`/`CheckboxGroup`、`Radio`、`Switch`、`Toggle`/`ToggleGroup`（Radio.Button 为整颗按钮、普通版时长）、`Steps`（可点击且非禁用项，仅图标本体）。`Checkbox` 只在勾选后（WaveEffect 对 unchecked input 提前 return）播 quick，取消勾选不播；已选 `Radio`/Radio.Button 重复点击仍播，拖出取消不播。`Tag` 的 antd Wave 只在传入 `onClick` 时启用，本库 `Tag` 没有 onClick API，故无边；`Segmented` 不在 antd Wave 范围，不加。
+- 环色取点击后的最终状态色：Button / FloatButton / Switch / 复选与单选 / Toggle 族按 :hover 后的边框或底色，Steps 按点击后新状态的 filled icon color 或 outlined border。`Steps` 的 `current` 变化会整段重建 `ui.Dynamic`，故 Wave 状态挂在稳定 host 上、触发时保存目标盒；否则点击刚发生环就被卸载。
+- 点击波在键盘 Enter/Space 激活时同样触发（与 DOM click 一致），不会抢键盘焦点环的绘制（face 控件把 Wave 与 FocusRing 合并在一个 DrawOver 里）。`tools/statecapture` 的点击后截图改为等待 Wave 结束，`-focus` 图不再混入瞬时环。
+
+### 10.3 回归与视觉复核
+
+- 新增 `ant/uiux_wave_test.go`：Button 的 0px→约5px→400ms 6px→2.1s 完全消失/无帧请求/回调只一次、主色蓝调；text/link/disabled/loading 不播；Checkbox 勾选 quick 300ms、取消无波；已选 Radio 重复点击与改选；Switch、ToggleGroup、Toggle、FloatButton 的普通时长；Steps 横/竖/标题置底三布局跨重建；Enter 键盘激活与 ReduceMotion。
+- 逐帧探针 `.audit/waveprobe/`（gitignored）在 100ms 目视确认：主/默认/禁用态 Button、Checkbox、Radio、Switch、Toggle、ToggleGroup 圆角、Steps 圆形图标、FloatButton 的环均居中扩散、无布局位移、无遮住文字。源对比：`.audit/audit-display1/antd-pkg/package/es/_util/wave/{style,useWave,WaveEffect,util}.js`、`button/Button.js`、`checkbox/Checkbox.js`、`radio/radio.js`、`switch/index.js`、`steps/index.js`、`tag/index.js`。
+- 94 张逐示例基线因 popup 示例在 `click` 后 300ms 捕获，落在 Wave 2s 淡出期内而更新（7 个 feedback 等分组 × 4 主题组合）；1556 张总数不变，Gallery 基线无变化。是否保留这 300ms 的即时反馈可视作截图语义；当前基线保持真实点击 300ms 状态。
+
+### 10.4 本轮结束时的剩余动效（下一轮继续）
+
+仍沿用 §9.8 的保留项，本轮未扩大宣称：Progress 轨道（静态 value 无信号 API）、slide 的 placement 感知、Upload 进度条过渡、Carousel 250/300ms、Tour/Notification/Message 入场、Tabs 换行/卡片下划线、Rating 颜色过渡，以及 MyGo `ReduceMotion` 对 colors/opacity/radius/shadows 仍平滑的引擎边界。本轮只关闭“点击波纹缺口”，**不将整体目标标为完成**。
+
+### 10.5 本轮验证（2026-12-25）
+
+- `go test ./... -count=1`：全绿（含 ant 8.7s、samples 43.9s、gallery 8.6s、docs/tutorial 64.3s、tools/docsite 19.7s；1556 张逐示例基线重拍后二次比对 PASS）。
+- `go test ./ant -run '^TestUIUXClickWave' -count=1 -v`：PASS（7 个顶层测试 + 各控件子测试，覆盖 400ms 0→6px 几何、2s 清除、quick 300ms、Steps 三布局重建等）。`go test ./ant -count=1` PASS。
+- `go test ./gallery -count=1` PASS（4 张 Gallery 基线未变）；`go test ./tools/statecapture -count=1` PASS。
+- `gofmt -l ant internal samples gallery tools` 空；`go vet ./...` 无输出；`go run ./internal/check` 通过；`golangci-lint run ./...` v2.15.0 **0 issues**；`git diff --check` 无输出。
+- 未新增/修改公开 API（`ant/wave.go` 全部未导出），因此不需要重生成 API 基线；构造数 / 控件页 / 示例 / 基线总数均不变。

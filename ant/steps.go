@@ -137,6 +137,9 @@ func Steps(current *ui.Signal[int], items []StepItem, opts ...StepsOption) ui.El
 	// 宿主保持 v1 的「宽度撑满」；整段步骤条在 ui.Dynamic 中按 current 重建，
 	// current 信号变化时状态（图标 / 连接线 / 文字色 / 进度环）整体刷新。
 	host := ui.Box().Style(s.Width(s.Fill))
+	// current 变化会重建 Dynamic 内的整段步骤；Wave 状态挂在这个稳定 host
+	// 上，点击后仍能用点击前图标盒播完 400ms / 2s 的扩散环。
+	stepWave := newStableClickWave(host, t.Accent)
 	host.Children(func() {
 		ui.Dynamic(func() {
 			cur := current.Get()
@@ -147,9 +150,9 @@ func Steps(current *ui.Signal[int], items []StepItem, opts ...StepsOption) ui.El
 				cur = len(items) - 1
 			}
 			if cfg.vertical {
-				stepsVertical(t, cur, current, items, cfg)
+				stepsVertical(t, cur, current, items, cfg, stepWave)
 			} else {
-				stepsHorizontal(t, cur, current, items, cfg)
+				stepsHorizontal(t, cur, current, items, cfg, stepWave)
 			}
 		})
 	})
@@ -176,7 +179,7 @@ func stepsStatusOf(items []StepItem, current int, cfg *stepsConfig, i int) StepS
 
 // stepsIcon 绘制步骤图标：编号 / 对勾 / 叉 / 自定义图标；filled 变体为浅底 + 彩色
 // 字，outlined 为白底 + 彩色描边。
-func stepsIcon(t *ui.Theme, it StepItem, st StepStatus, cfg *stepsConfig, index int, active bool) ui.Element {
+func stepsIcon(t *ui.Theme, it StepItem, st StepStatus, cfg *stepsConfig, index int, active bool, hostWave *stableClickWave) (ui.Element, func(StepStatus)) {
 	size := internal.ControlHeight(t, cfg.size)
 	if cfg.dot {
 		// 点状：8px 圆点（当前 10px），放在 32px 见方的占位里保持行高一致。
@@ -198,7 +201,23 @@ func stepsIcon(t *ui.Theme, it StepItem, st StepStatus, cfg *stepsConfig, index 
 		box.Children(func() {
 			ui.Box().Style(s.Width(d), s.Height(d), s.Radius(d/2), s.Background(color))
 		})
-		return box
+		trigger := func(nextStep StepStatus) {
+			if hostWave == nil || !cfg.clickable(it) {
+				return
+			}
+			// current 改变后该步会成为当前步；antd Wave 在更新后的 rAF
+			// 读计算样式，所以环色取 nextStep 的状态色（通常变成主色）。
+			dd := d
+			if nextStep == StepProcess {
+				dd = t.Space(2.5)
+			}
+			b := box.Bounds()
+			target := ui.Rect{X: b.X + (b.W-dd)/2, Y: b.Y + (b.H-dd)/2, W: dd, H: dd}
+			hostWave.fire(target, stepsWaveColor(t, it, nextStep, cfg), func(ui.Rect) [4]float32 {
+				return [4]float32{dd / 2, dd / 2, dd / 2, dd / 2}
+			})
+		}
+		return box, trigger
 	}
 	icon := ui.Box().Style(s.Width(size), s.Height(size), s.Radius(size/2), s.Align(s.Center), s.Justify(s.Center))
 	// 文字 / 图标色与底色按状态 × 变体取（antd steps/style/status.js）。
@@ -320,7 +339,70 @@ func stepsIcon(t *ui.Theme, it StepItem, st StepStatus, cfg *stepsConfig, index 
 			})
 		}
 	})
-	return icon
+	trigger := func(nextStep StepStatus) {
+		if hostWave == nil || !cfg.clickable(it) {
+			return
+		}
+		hostWave.fire(icon.Bounds(), stepsWaveColor(t, it, nextStep, cfg), func(ui.Rect) [4]float32 {
+			return [4]float32{size / 2, size / 2, size / 2, size / 2}
+		})
+	}
+	return icon, trigger
+}
+
+// clickable 表达 antd Wave 的 disabled: item.disabled || !onChange。
+func (c *stepsConfig) clickable(it StepItem) bool {
+	return c.onChange != nil && !it.Disabled
+}
+
+// stepsWaveColor 取 antd Steps Wave 的计算色：filled 用 icon 的 color；
+// outlined 没有 colorSource，按 border → bg 顺序找有效色。状态、尺寸、
+// 描边/底色的规则与 stepsIcon 同一份映射，点击后传 nextStep 的新状态。
+func stepsWaveColor(t *ui.Theme, it StepItem, st StepStatus, cfg *stepsConfig) s.Color {
+	if cfg.dot {
+		c := internal.TextDisabled(t)
+		switch st {
+		case StepProcess, StepFinish:
+			c = t.Accent
+		case StepError:
+			c = t.Danger
+		}
+		if it.Disabled {
+			c = internal.TextDisabled(t)
+		}
+		return c
+	}
+	var bg, border, fg s.Color
+	switch st {
+	case StepFinish, StepProcess:
+		bg, border, fg = BgColor(t, t.Accent), s.Transparent, t.Accent
+		if cfg.outlined {
+			bg, border = t.Surface, t.Accent
+		}
+	case StepError:
+		bg, border, fg = BgColor(t, t.Danger), s.Transparent, t.Danger
+		if cfg.outlined {
+			bg, border = t.Surface, t.Danger
+		}
+	default:
+		bg, border, fg = internal.FillTertiary(t), s.Transparent, internal.Ink(t).Alpha(0.65)
+		if it.Icon != "" {
+			fg = internal.TextDisabled(t)
+		}
+		if cfg.outlined {
+			bg, border, fg = t.Surface, internal.TextDisabled(t), internal.TextDisabled(t)
+		}
+	}
+	if it.Disabled {
+		bg, border, fg = internal.FillDisabled(t), s.Transparent, internal.TextDisabled(t)
+		if cfg.outlined {
+			bg, border = t.Surface, internal.TextDisabled(t)
+		}
+	}
+	if cfg.outlined {
+		return targetWaveColor(t, border, bg)
+	}
+	return fg
 }
 
 // stepsRailStatus 第 i 步之后那段连接线的状态：antd 默认按「下一步」的状态
@@ -475,7 +557,7 @@ func stepsSection(t *ui.Theme, cfg *stepsConfig, it StepItem, st StepStatus, bel
 
 // stepsClickable 可点击步骤：非禁用项点击后切换 current 信号（回调在信号写入后
 // 触发；整条步骤条的 ui.Dynamic 已随信号刷新）。
-func stepsClickable(el ui.Element, it StepItem, cfg *stepsConfig, current *ui.Signal[int], i int) {
+func stepsClickable(el ui.Element, items []StepItem, it StepItem, cfg *stepsConfig, current *ui.Signal[int], i int, trigger func(StepStatus)) {
 	if cfg.onChange == nil {
 		return
 	}
@@ -490,6 +572,10 @@ func stepsClickable(el ui.Element, it StepItem, cfg *stepsConfig, current *ui.Si
 	// 可点击步骤：补焦点与按钮角色，Enter/Space 由 MyGo 的焦点激活逻辑
 	// 转为 OnClick，保证键盘可达。
 	el.Focusable().Role(ui.RoleButton).OnClick(func() {
+		nextStep := stepsStatusOf(items, i, cfg, i) // current 将变为 i（或已是 i）
+		if trigger != nil {
+			trigger(nextStep)
+		}
 		if current.Peek() == i {
 			return
 		}
@@ -499,7 +585,7 @@ func stepsClickable(el ui.Element, it StepItem, cfg *stepsConfig, current *ui.Si
 }
 
 // stepsHorizontal 横向步骤条：图标在左、标题在右（或下方），连接线在图标中线高度。
-func stepsHorizontal(t *ui.Theme, current int, currentSig *ui.Signal[int], items []StepItem, cfg *stepsConfig) ui.Element {
+func stepsHorizontal(t *ui.Theme, current int, currentSig *ui.Signal[int], items []StepItem, cfg *stepsConfig, stepWave *stableClickWave) ui.Element {
 	rowAttrs := []s.Attr{s.Width(s.Fill), s.Align(s.Start)}
 	if cfg.titleBelow {
 		// 标题置底 / 点状使用行级覆盖层画 rail（见下），它相对整行定位。
@@ -521,10 +607,10 @@ func stepsHorizontal(t *ui.Theme, current int, currentSig *ui.Signal[int], items
 				// 右缘 + 4px 到下一项图标左缘 - 4px（antd label-placement）。
 				item := ui.Column().Style(s.Align(s.Center), s.Width(s.Fill))
 				item.Children(func() {
-					stepsIcon(t, it, st, cfg, i, active)
+					_, trigger := stepsIcon(t, it, st, cfg, i, active, stepWave)
+					stepsClickable(item, items, it, cfg, currentSig, i, trigger)
 					stepsSection(t, cfg, it, st, true, active)
 				})
-				stepsClickable(item, it, cfg, currentSig, i)
 				continue
 			}
 			// 图标在左、标题在右：antd 非末项 flex: 1 1 auto、末项 flex: 0 1 auto
@@ -538,6 +624,7 @@ func stepsHorizontal(t *ui.Theme, current int, currentSig *ui.Signal[int], items
 				itemAttrs = append(itemAttrs, s.MarginStart(t.Space(4)))
 			}
 			item := ui.Column().Style(itemAttrs...)
+			var trigger func(StepStatus)
 			item.Children(func() {
 				// 末项没有 rail，head 保持内容宽（Width(Fill) 会让末项把整行剩余
 				// 宽度吃掉，前两项就只剩最小内容宽，标题/副标题在 900px 窗口下
@@ -549,7 +636,7 @@ func stepsHorizontal(t *ui.Theme, current int, currentSig *ui.Signal[int], items
 				}
 				head := ui.Row().Style(headAttrs...)
 				head.Children(func() {
-					stepsIcon(t, it, st, cfg, i, active)
+					_, trigger = stepsIcon(t, it, st, cfg, i, active, stepWave)
 					stepsTitle(t, cfg, it, st, active)
 					if it.SubTitle != "" {
 						ui.Text(it.SubTitle).Style(s.FontSize(t.FontSize), s.LineHeight(bodyLineHeight), s.TextColor(internal.TextTertiary(t)), s.NoShrink(true)) // antd 副标题：colorTextDescription；窄窗口由 rail 让出宽度，标题/副标题不折行
@@ -568,7 +655,7 @@ func stepsHorizontal(t *ui.Theme, current int, currentSig *ui.Signal[int], items
 					ui.Text(it.Content).Style(attrs...)
 				}
 			})
-			stepsClickable(item, it, cfg, currentSig, i)
+			stepsClickable(item, items, it, cfg, currentSig, i, trigger)
 		}
 		// 标题置底 / 点状的 rail：antd 的 rail 宽 = 项宽 - 图标宽 - 2×gap，
 		// 起点 = 项中心 + iconSize/2 + gap。之前把 rail 放在本项内部并 Right(0)，
@@ -601,7 +688,7 @@ func stepsHorizontal(t *ui.Theme, current int, currentSig *ui.Signal[int], items
 }
 
 // stepsVertical 竖向步骤条：左列图标与向下的连接线，右列标题与详情。
-func stepsVertical(t *ui.Theme, current int, currentSig *ui.Signal[int], items []StepItem, cfg *stepsConfig) ui.Element {
+func stepsVertical(t *ui.Theme, current int, currentSig *ui.Signal[int], items []StepItem, cfg *stepsConfig, stepWave *stableClickWave) ui.Element {
 	col := ui.Column().Style(s.Width(s.Fill))
 	col.Children(func() {
 		for i, it := range items {
@@ -617,12 +704,13 @@ func stepsVertical(t *ui.Theme, current int, currentSig *ui.Signal[int], items [
 				rowAttrs = append(rowAttrs, s.PaddingBottom(t.Space(3)))
 			}
 			row := ui.Row().Style(rowAttrs...)
+			var trigger func(StepStatus)
 			row.Children(func() {
 				left := ui.Column().Style(s.Align(s.Center))
 				left.Children(func() {
 					// 项间距由上一行的 padding-bottom 提供，连接线从本图标底部一直
 					// 延伸到下一图标顶部。
-					stepsIcon(t, it, st, cfg, i, active)
+					_, trigger = stepsIcon(t, it, st, cfg, i, active, stepWave)
 					if !last {
 						stepsRail(t, stepsRailStatus(items, current, cfg, i), cfg, true)
 					}
@@ -666,7 +754,7 @@ func stepsVertical(t *ui.Theme, current int, currentSig *ui.Signal[int], items [
 					}
 				})
 			})
-			stepsClickable(row, it, cfg, currentSig, i)
+			stepsClickable(row, items, it, cfg, currentSig, i, trigger)
 		}
 	})
 	return col

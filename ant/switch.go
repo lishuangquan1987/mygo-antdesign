@@ -131,11 +131,36 @@ func switchControl(on *ui.Signal[bool], cfg *controlConfig) ui.Element {
 			}
 		})
 	})
+	var wave *clickWave
+	if !cfg.disabled && !cfg.loading {
+		// antd Switch Wrapper 带 Wave；target 是整条轨道，普通 400ms / 2s。
+		// 颜色按点击后的计算样式：hover 中的开/关轨道取对应 hover 色，
+		// 否则取主色 / colorTextQuaternary。禁用与 loading 都无 Wave。
+		wave = attachClickWave(track, clickWaveConfig{
+			radius: h / 2,
+			color: func() s.Color {
+				if on.Peek() {
+					if hover.Peek() {
+						return HoverColor(t, t.Accent)
+					}
+					return t.Accent
+				}
+				if hover.Peek() {
+					return internal.TextTertiary(t)
+				}
+				return inkOff
+			},
+			fallback: t.Accent,
+		})
+	}
 	track.OnClick(func() {
 		if cfg.disabled || cfg.loading {
 			return
 		}
 		on.Set(!on.Peek())
+		if wave != nil {
+			wave.start()
+		}
 		if cfg.onChg != nil {
 			cfg.onChg()
 		}

@@ -985,4 +985,32 @@
 ### 40.4 仍保留 / 边界
 
 - 本轮只补 Steps 的逐段数组实色；antd 的 `strokeColor` 渐变对象（线形/环形）、`success.strokeColor`、圆环 gradient、数值/数组 size、success 渐变仍未移植。`ProgressStrokeColors` 不支持数组元素为渐变或字符串格式，空数组/短数组语义按上；不会自动推断颜色。
-- Notification 600ms 列表容器高度、Menu 几何过渡、ant-mobile Picker loading/Popup closeOnSwipe、ReduceMotion 引擎边界、MyGo ghost 退场子树及逐控件“交互 / 精致感”审查仍在；整体 goal 保持 active。
+- Notification 600ms 列表容器高度、Menu 几何过渡、ant-mobile Popup closeOnSwipe（Picker/PickerView loading 已由 §41 关闭）、ReduceMotion 引擎边界、MyGo ghost 退场子树及逐控件“交互 / 精致感”审查仍在；整体 goal 保持 active。
+
+## 41. Round 33：ant-mobile Picker / PickerView loading 状态（2026-12-26，goal round 33）
+
+### 41.1 antd-mobile v5.43.0 对照
+
+- `es/components/picker-view/picker-view.d.ts` 的 `PickerViewProps` 有 `loading?: boolean`、`loadingContent?: ReactNode`；`picker-view.js` 的 defaultProps 把 `loadingContent` 默认成包含 `<SpinLoading />` 的 `.adm-picker-view-loading-content`，并在 `props.loading` 时用 loadingContent 整体替代 wheels 与 mask。`picker-view.css` 的该容器为 `width:100%; height:100%; display:flex; justify-content:center; align-items:center`，PickerView 基础高 240；`spin-loading.css` 的 SpinLoading 默认 32×32、Weak 色。
+- `es/components/picker/picker.d.ts` 的 `PickerProps` 同样有 `loading`/`loadingContent`。`picker.js` 的确定点击处理以 `if (props.loading) return;` 早退；确定按钮同时加 `-disabled` class 与 `aria-disabled=props.loading`，并把 `loading` 传给 PickerView；取消逻辑不受影响。`picker.css` 的禁用按钮为 `opacity:.4; cursor:not-allowed`。
+- 此前本库 `PickerOption` 没有 loading 槽，PickerView 总是渲染滚轮、Picker 的确定始终可点击。这个 ant-mobile 审计遗留（docs/16 §12.8 等早期记录）由本轮关闭；只实现默认 loadingContent（SpinLoading），不暴露自定义 loadingContent。
+
+### 41.2 实现
+
+- `ant-mobile/picker.go` 的 `pickerConfig` 新增 `loading bool`，新增兼容导出 **`func PickerLoading(b bool) PickerOption`**（默认 false，传 false 保持原滚轮与确定行为）。`PickerOption` 用于 Picker 与 PickerView；DatePicker / CascadePicker 等使用各自的 Option 类型，本轮不改变它们的签名和外观。
+- 内部 `pickerHeader` 末尾加 `okDisabled bool`（datePicker / cascade 调用传 false，原有画面不变）。loading 时确定按钮设 `Disabled(true).DimDisabled(false)` 防止通用禁用淡化再叠层，并按上游加 `Opacity(0.4)`、`Cursor(s.CursorNotAllowed)`；确定回调顶部再以 `cfg.loading` 早退，保证无法写回 selected、触发 onSelect 或 onClose。取消按钮、标题与头部高度位置均保留。
+- Picker loading 时在头部下方渲染撑满剩余高度的 `ui.Box`，用生长/收缩与 Align/Justify Center 居中 32×32 `SpinLoading()`，不渲染 `pickerWheelsRow`（滚轮、选项、选中边框与遮罩都消失）；PickerView loading 时提前返回 `Width(Fill)`×`pickerWheelHeightDIP`(240)、主题背景、裁切、居中的 SpinLoading 容器，不创建原滚轮。selected 信号不被改写。未传/ false 仍走原实现，默认截图不变。
+
+### 41.3 测试、示例与证据
+
+- 新增 `ant-mobile/uiux_picker_loading_test.go`（package antmobile）三组：
+  - `TestPickerViewLoadingState`：390×260 的 loading PickerView，通过无障碍 `RoleProgress` 找到 SpinLoading，实测 32×32 且中心为 (195,120)（240 高滚轮区中心）；周一/周二/周三全部不在文本树，原 selected=1 未改写。
+  - `TestPickerLoadingState`：390×600 的 loading Picker 保留标题「选择」与取消，按钮无障碍 Disabled 中确定=true、取消=false；甲/乙/丙滚轮项消失，SpinLoading 位于头部下方剩余区中点 (195,173.27)；实测点击确定不写回（val 0）、onSelect=0、onClose=0；点击取消 onClose=1。
+  - `TestPickerLoadingFalseKeepsWheels`：PickerLoading(false) 的甲/乙/丙滚轮与确定正常，点击确定触发回调。
+- `samples/mobile/demos_more.go::PickerViewDemo` 末尾加「加载状态：PickerLoading(true)」文字与一个 loading 的 PickerView（选项甲/乙），并将注册 Description 更新。移动示例不在 goldens 的 8 张 mobile/ 基础截图 shots 中（`ant-mobile/golden_test.go` 自有独立清单，未变），桌面 `feedback-04-*` 四张 golden 仍为本轮之前的 Round 32 基线且未改；总数 1556。
+- 另用离屏 Tester 目检 390×320 的 Picker loading（取消正常、确定淡化、SpinLoading 在头部下剩余区居中，无滚轮残影）与 390×1050 的 PickerViewDemo（新增标签/加载区不与前两个滚轮重叠）；并生成 gallery-mobile 的 Picker 详情亮/暗整页图核对入口 Description。
+- `api/ant-mobile.txt` 经 apidiff 重生（新增 `PickerLoading`，兼容 addition 校验无输出）。`go test ./ant-mobile -run 'Picker' -count=1`、新三组测试、全量 `go test ./... -count=1` 与静态门禁/lint/文档覆盖检查见本轮提交前日志。
+
+### 41.4 仍保留 / 边界
+
+- loading 只补 antd-mobile Picker / PickerView 的默认 SpinLoading 语义；上游的 `loadingContent` 自定义节点、DatePicker/CascadePicker 系列是否继承 loading 的 API 仍未移植。底部 Popup 的 closeOnSwipe 手势关闭、ReduceMotion 引擎边界、MyGo ghost 退场内容子树与其他逐控件“交互 / 精致感”项仍未做；整体 goal 保持 active。

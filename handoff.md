@@ -204,6 +204,12 @@
 - **测试/示例**：新增 `ant/uiux_progress_colors_array_test.go`：Steps 五色段序/包围盒/rail、短数组 Accent 回退、空数组、双向覆盖、切片复制、100自动Success、Line/Circle 与单色首项逐像素一致、零值首项回退。ProgressDemo 加五色5段 Steps，feedback-04四张golden更新(480×440)基线1556不变。docs/20 §40。
 - **仍保留**：strokeColor 渐变对象/success渐变、数值/数组 size、success.strokeColor；Notification600ms list height；Menu几何；ant-mobile Picker loading/Popup closeOnSwipe；ReduceMotion、MyGo ghost、逐控件精致感。整体goal active。Round31 429a995 已推送 origin==HEAD；本轮待提交/推送。
 
+### Round 33（goal round 33，2026-12-26 02:xx）
+
+- **已实现**：`ant-mobile/picker.go` 新增 `PickerLoading(bool) PickerOption`。PickerView loading 用 240 高、主题背景、宽填满的 Row 居中 32×32 `SpinLoading()` 替换滚轮；Picker 仍留 header（cancel/title/confirm），confirm `Disabled(true).DimDisabled(false)` + Opacity .4 + CursorNotAllowed，onOK 在 `cfg.loading` 时早退（不写回、不 onSelect/onClose），cancel 正常关闭；无 loading 或 false 原路径不变。内部 `pickerHeader` 加 `okDisabled bool`，DatePicker/cascade 调用传 false。未暴露 loadingContent。
+- **测试/示例**：新增 `ant-mobile/uiux_picker_loading_test.go`：PickerView spinner 32×32、中心(195,120)、选项文本消失、selected 不变；Picker spinner 中心(195,173.27)、确认 Disabled 且 cancel 可用、点确定 val/onSelect/onClose 全 0、点取消 onClose=1；PickerLoading(false) 原滚轮与确认回调正常。`samples/mobile/demos_more.go::PickerViewDemo` 加 loading 示例，Description 同步。`api/ant-mobile.txt` 重生；移动 golden 的8张shots独立且不含该示例，故无 golden 变更（1556 不变）。docs/20 §41。
+- **仍保留**：loadingContent 自定义节点、DatePicker/CascadePicker 的 loading、Popup closeOnSwipe、ReduceMotion 引擎、MyGo ghost、逐控件精致感；Progress渐变/success渐变、数值size；Notification600ms list height；Menu几何。整体goal active。**Round32 bc601f9 仍未推送**（第33轮开头再 push 仍 github:443 超时，origin 仍429a995，本地领先1+本轮）；本轮 commit 后需重试 push。
+
 ---
 
 ## 0. 用户要求与当前停止点

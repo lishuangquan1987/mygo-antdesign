@@ -4,6 +4,11 @@
 
 ## [Unreleased]
 
+### Round 33：ant-mobile Picker / PickerView loading 状态（2026-12-26，goal round 33）
+
+- **交互对齐**：新增 `PickerLoading(bool)`（`PickerOption`）。PickerView loading 用宽100%×240、主题背景居中的 32×32 `SpinLoading` 替换滚轮、选项与遮罩；Picker 保留取消/标题/确定，确定 40% 不透明度 + 禁用 + 点击早退（不写回、不触发 onSelect/onClose），取消仍可用；false 保持原滚轮与确定行为。不暴露 antd-mobile 的 `loadingContent` 自定义节点，`api/ant-mobile.txt` 重生。
+- **测试/示例**：新增 `ant-mobile/uiux_picker_loading_test.go` 三组（PickerView 居中32×32、选项消失/selected不变；Picker 确定禁用与取消成功；false 原路径回归）；`PickerViewDemo` 加加载态示例并同步 Description。移动 golden 自有8张 shots 未变（该示例不入镜），桌面 golden 总数1556不变。仍保留 Popup closeOnSwipe 等旧 backlog，详见 docs/20 §41。
+
 ### Round 32：Progress Steps 的逐段 strokeColor 数组（2026-12-26，goal round 32）
 
 - **颜色对齐**：新增 `ProgressStrokeColors([]style.Color)`，覆盖 antd `strokeColor: string[]` 的 Steps 用法：第 i 个点亮段用 colors[i]，短数组/零值项回退默认状态色，未点亮段仍用 rail；空数组恢复状态色。Line/Circle 按 antd strokeColorNotArray 只取首项；与 ProgressStrokeColor 共用槽、后调用者覆盖；复制切片；动态 300ms 颜色过渡继续沿用。未改默认外观。

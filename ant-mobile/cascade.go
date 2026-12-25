@@ -651,7 +651,7 @@ func cascadePopup(open *ui.Signal[bool], data []CascaderOptionData, sigs []*ui.S
 			if cfg.onClose != nil {
 				cfg.onClose()
 			}
-		}, tok)
+		}, tok, false)
 		cascadeColumns(data, sigs, true, cfg.ariaLabels)
 	})
 	return col

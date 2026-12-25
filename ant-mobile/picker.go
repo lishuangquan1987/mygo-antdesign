@@ -31,6 +31,7 @@ type pickerConfig struct {
 	columns  [][]string
 	onSelect func(values []int)
 	onClose  func()
+	loading  bool
 }
 
 // PickerColumns 设置多列滚轮（每列的选项；设置后 options 参数被忽略，
@@ -56,6 +57,13 @@ func PickerOnSelect(fn func(values []int)) PickerOption {
 // PickerOnClose 关闭回调（Picker 的取消 / 确定都触发；PickerView 无关闭动作）。
 func PickerOnClose(fn func()) PickerOption { return func(c *pickerConfig) { c.onClose = fn } }
 
+// PickerLoading 设置加载状态（antd-mobile Picker / PickerView loading，默认
+// false）。加载时：PickerView 用居中的默认 SpinLoading 替换滚轮与选项；Picker
+// 仍保留取消 / 标题 / 确定 头部，确定按钮降至 40% 不透明度、aria-disabled 且
+// 点击不会写回或关闭，取消仍可正常关闭。默认 loadingContent 为 SpinLoading
+// （32×32）；antd-mobile 的自定义 loadingContent 选项尚未暴露。
+func PickerLoading(b bool) PickerOption { return func(c *pickerConfig) { c.loading = b } }
+
 func columnsOf(cols []PickerColumn) [][]string {
 	out := make([][]string, len(cols))
 	for i := range cols {
@@ -66,7 +74,7 @@ func columnsOf(cols []PickerColumn) [][]string {
 
 // pickerHeader 顶部操作栏（antd-mobile picker-header）：高约 46，
 // 左右按钮 15px 主色、内边距 8，标题居中 15px 文本色，底部 1px 分割线。
-func pickerHeader(title, cancelText, okText string, onCancel, onOK func(), tok *MobileToken) ui.Element {
+func pickerHeader(title, cancelText, okText string, onCancel, onOK func(), tok *MobileToken, okDisabled bool) ui.Element {
 	header := ui.Row().Style(
 		s.Shrink(0),
 		s.AlignSelf(s.Stretch),
@@ -109,11 +117,17 @@ func pickerHeader(title, cancelText, okText string, onCancel, onOK func(), tok *
 			)
 		})
 		if okText != "" {
-			ok := ui.ButtonBase().Style(
+			okAttrs := []s.Attr{
 				s.Background(s.Transparent),
 				s.Padding(dip8, dip8),
 				s.Shrink(0),
-			)
+			}
+			if okDisabled {
+				// antd-mobile picker.css .adm-picker-header-button-disabled:
+				// opacity .4 / cursor not-allowed；JS 的 onClick 在 loading 时提前返回。
+				okAttrs = append(okAttrs, s.Opacity(0.4), s.Cursor(s.CursorNotAllowed))
+			}
+			ok := ui.ButtonBase().Style(okAttrs...).Disabled(okDisabled).DimDisabled(false)
 			ok.Children(func() {
 				ui.Text(okText).Style(
 					s.TextColor(tok.Primary),
@@ -247,6 +261,9 @@ func Picker(selected *ui.Signal[int], options []string, opts ...PickerOption) ui
 				cfg.onClose()
 			}
 		}, func() {
+			if cfg.loading {
+				return
+			}
 			values := picked()
 			if values[0] != selected.Peek() {
 				selected.Set(values[0])
@@ -258,8 +275,17 @@ func Picker(selected *ui.Signal[int], options []string, opts ...PickerOption) ui
 			if cfg.onClose != nil {
 				cfg.onClose()
 			}
-		}, tok)
-		pickerWheelsRow(drafts, cols, wheelLabels(cfg, len(cols)))
+		}, tok, cfg.loading)
+		if cfg.loading {
+			body := ui.Box().Style(
+				s.AlignSelf(s.Stretch),
+				s.Grow(1), s.Shrink(1),
+				s.Align(s.Center), s.Justify(s.Center),
+			)
+			body.Children(func() { SpinLoading() })
+		} else {
+			pickerWheelsRow(drafts, cols, wheelLabels(cfg, len(cols)))
+		}
 	})
 	return root
 }
@@ -293,6 +319,18 @@ func PickerView(selected *ui.Signal[int], options []string, opts ...PickerOption
 	tok := tokenOf(c)
 	if tok == nil {
 		tok = fallbackToken
+	}
+	if cfg.loading {
+		loaded := ui.Row().Style(
+			s.Width(s.Fill),
+			s.Height(pickerWheelHeightDIP),
+			s.Background(tok.Background),
+			s.Overflow(s.Clip),
+			s.AlignSelf(s.Stretch),
+			s.Align(s.Center), s.Justify(s.Center),
+		)
+		loaded.Children(func() { SpinLoading() })
+		return loaded
 	}
 	row := ui.Row().Style(
 		s.Width(s.Fill),
@@ -575,7 +613,7 @@ func DatePicker(value *ui.Signal[time.Time], opts ...DatePickerOption) ui.Elemen
 			if cfg.onClose != nil {
 				cfg.onClose()
 			}
-		}, tok)
+		}, tok, false)
 		datePickerWheels(draft, true)
 	})
 	return root

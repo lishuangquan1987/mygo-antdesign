@@ -459,7 +459,7 @@ func selectDemo() sample.WidgetDemo {
 			},
 			{
 				Title:       "滚轮选择",
-				Description: "PickerView 与 CascadePickerView",
+				Description: "PickerView、CascadePickerView 与 PickerLoading(true) 的加载态（居中 SpinLoading，隐藏滚轮）",
 				Code:        sample.Extract(demosMoreSrc, "pickerViewDemo"),
 				View:        PickerViewDemo,
 				Page:        "M-Picker",
@@ -536,6 +536,9 @@ func PickerViewDemo() {
 			{Label: "浙江", Children: []antmobile.CascaderOptionData{{Label: "杭州"}, {Label: "宁波"}}},
 			{Label: "江苏", Children: []antmobile.CascaderOptionData{{Label: "南京"}}},
 		})
+		ui.Text("加载状态：PickerLoading(true)").Style(s.FontSize(12), s.TextColor(s.Palette.TextMuted))
+		antmobile.PickerView(ui.NewSignal(0), []string{"选项甲", "选项乙"},
+			antmobile.PickerAriaLabel("加载示例"), antmobile.PickerLoading(true))
 	})
 }
 

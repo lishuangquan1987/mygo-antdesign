@@ -349,14 +349,115 @@ func SidebarSection(title string, fn func(), opts ...SidebarSectionOption) ui.El
 		head.OnClick(func() {
 			open.Set(!open.Peek())
 		})
-		// 子项在构建期一次性建好（嵌套分区的缩进依赖构建期深度栈），收起时用
-		// Hidden 隐藏：不占空间、不绘制、不接收输入，同时保留子项状态。
+		// 子项在构建期一次性建好（嵌套分区的缩进依赖构建期深度栈），收起后
+		// 保留挂载以维持子项状态。antd inline SubMenu 的展开区由
+		// motion-collapse 同时过渡 height 与 opacity（200ms motionEaseInOut），
+		// 不是直接 hidden：外层 Height 用显式 ui.Animated 驱动（首帧可 Auto，
+		// 不会误把初始展开当入场），Opacity 走 MyGo Transition；高度目标来自
+		// 不受外层裁切影响的内层自然高度。收起过渡结束或 ReduceMotion 时再
+		// 把外层 Hidden，使其退出文本/无障碍树且不接收输入。
 		// 延迟重建的子树另由本 Section 派生的局部主题作用域携带深度。
 		sidebarDepthPushState(childIndent)
 		defer sidebarDepthPop()
-		body := ui.Column().Style(s.Width(s.Fill)).Hidden(func() bool { return !open.Get() })
+		bodyShown := ui.NewSignal(open.Peek())
+		// ready 之前的首帧让内容按 Auto 自然排版：受控初始展开的分区应与
+		// antd 首屏一样直接全高，而不是从0过渡到测量值。Post 一帧后首次
+		// 测得的值直接 Jump（不播过渡），后续用户开合才由 Set 动画。
+		ready := ui.NewSignal(false)
+		motion := internal.MotionMid()
+		var hideTimer func()
+		ui.Watch(open.Get, func(on, _ bool) {
+			if on {
+				if hideTimer != nil {
+					hideTimer()
+					hideTimer = nil
+				}
+				bodyShown.Set(true)
+				return
+			}
+			if !bodyShown.Peek() {
+				return
+			}
+			if hideTimer != nil {
+				hideTimer()
+				hideTimer = nil
+			}
+			delay := motion.Duration
+			if c.Preferences().ReduceMotion {
+				delay = 0
+			}
+			hideTimer = c.After(delay, func() {
+				hideTimer = nil
+				if !open.Peek() {
+					bodyShown.Set(false)
+				}
+			})
+		})
+		ui.OnCleanup(func() {
+			if hideTimer != nil {
+				hideTimer()
+				hideTimer = nil
+			}
+		})
+		var inner ui.Element
+		height := ui.NewAnimated(0, motion)
+		body := ui.Column()
 		body.Children(func() {
-			fn()
+			inner = ui.Column().Style(s.Width(s.Fill))
+			inner.Children(fn)
+		})
+		primed := false
+		wasOpen := open.Peek()
+		ui.Watch(func() float32 {
+			if !ready.Get() || !open.Get() {
+				return 0
+			}
+			return inner.Size().Get().Height
+		}, func(next, _ float32) {
+			if !ready.Peek() {
+				return
+			}
+			if !primed {
+				height.Jump(next)
+				primed = true
+				wasOpen = open.Peek()
+				return
+			}
+			if wasOpen && open.Get() && height.Settled() {
+				// 父级已经展开且动画停稳时，子内容重排（如嵌套 SubMenu 展开）
+				// 改的是 CSS auto 高度，应即时跟随，不再让父级重跑一轮200ms。
+				height.Jump(next)
+			} else {
+				height.Set(next)
+			}
+			wasOpen = open.Peek()
+		})
+		body.Style(
+			s.Width(s.Fill),
+			s.Overflow(s.Clip),
+			ui.Animate(&ui.Transition{Animation: motion, Opacity: true}),
+			s.Height(func() s.Length {
+				if !ready.Get() {
+					return s.Auto
+				}
+				return s.Px(height.Get())
+			}),
+			s.Opacity(func() float32 {
+				if open.Get() {
+					return 1
+				}
+				return 0
+			}),
+		)
+		body.Hidden(func() bool { return !bodyShown.Get() })
+		c.Post(func() {
+			if !open.Peek() {
+				// 初始收起：把0当作已经量好的起点，否则首次展开会被当成
+				// “首个测量值”而 Jump。此后 open 信号驱动的每次 Set 都动画。
+				primed = true
+				height.Jump(0)
+			}
+			ready.Set(true)
 		})
 	})
 	return col

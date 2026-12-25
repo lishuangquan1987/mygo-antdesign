@@ -1187,4 +1187,35 @@
 ### 47.4 仍保留 / 边界
 
 - `ProgressSizeDIP` / `ProgressSizePairDIP` 是构造期静态选项而非信号；未实现 responsive `size` 或字符串宽度；Circle 按上游用法 warning 忽略 Pair（antd 实际代码仍能算出数值，但明确不支持数组/对象）。Circle 的 ≤20 直径隐藏文字但没有上游的 Tooltip 包装。中心状态图标沿用本库“与文字同尺寸”的缩放而非 antd CSS 的 1.1667em 字号链（既有边界，未在本轮改变）。
-- `success.strokeColor` 只是实色 string，无渐变对象接口；不实现 gapDegree/dashboard、成功弧/Steps 渐变；`ProgressValue` 的300ms宽度/弧长/颜色过渡和所有其它既有未变。Notification 容器 600ms/200ms delay、Menu 几何过渡、ReduceMotion 引擎边界、MyGo ghost 退场内容子树与逐控件“交互 / 精致感”等旧 backlog 不变；整体 goal 保持 active。
+- `success.strokeColor` 只是实色 string，无渐变对象接口；不实现 gapDegree/dashboard、成功弧/Steps 渐变；`ProgressValue` 的300ms宽度/弧长/颜色过渡和所有其它既有未变。Notification 容器 600ms/200ms delay、Menu padding/icon margin/font-size 几何过渡与箭头旋转（inline SubMenu 展开/收起高度+透明度已由 §48 关闭）、ReduceMotion 引擎边界、MyGo ghost 退场内容子树与逐控件“交互 / 精致感”等旧 backlog 不变；整体 goal 保持 active。
+
+## 48. Round 40：Sidebar inline SubMenu 展开/收起高度与透明度动效（2026-12-26，goal round 40）
+
+### 48.1 antd 6.7.2 对照
+
+- `es/style/motion/collapse.js` 的 `.ant-motion-collapse` 为 `overflow:hidden; transition: height 200ms cubic-bezier(.645,.045,.355,1), opacity 200ms ... !important`——即 `motionDurationMid` + `motionEaseInOut`。`es/menu/style/index.js:538` 的 Menu style hook 把 `genCollapseMotion(menuToken)` 与 slide-up/slide-down/zoom-big 一起注册，供 rc-menu inline SubMenu 的 collapse motion 使用。antd 展开与收起都做 height+opacity，不是硬切。
+- 本库 `ant/sidebar.go::SidebarSection` 的可折叠分区对应 antd inline SubMenu（分区标题是 submenu-title，子项缩进每层 +24px）。Round 34 已补标题/条目 300ms 颜色，但子项区仍是 `Hidden(!open)`：点击后整块跳出/消失，且旧注释明确“收起后保留挂载以维持子项状态”。本轮补高度+透明度并保留这个状态语义；**不**改成会重建子树的 `ui.Show`。
+- `SidebarSectionCollapsible` 与受控 `SidebarSectionOpen` 共用该 body，所以两者同时获得动画。Menu 的 padding / icon margin/font-size 几何过渡（不同项）和标题箭头的旋转仍未做，不冒充已做。
+
+### 48.2 实现
+
+- 子项区仍是构建期一次建好、跨开合一直挂载的持久子树：外层 `body` 的 `.Hidden(!bodyShown)` 只在收起动画完成后隐藏；内层 `inner := ui.Column().Width(Fill)` 持有原 `fn()`，其自然高度 `inner.Size().Get().Height` 不受外层裁切影响。`body` 自身 `Width(Fill), Overflow(Clip)` 仍保持原静态几何。
+- 高度用显式 `height := ui.NewAnimated(0, internal.MotionMid())`；`ui.Watch` 跟踪 `ready/open/inner.Size()` 目标，按 `height.Set` 走 200ms EaseAntdInOut。由 `.Height(func() s.Length {...})` 绑定：`ready` 前返回 `s.Auto`；之后返回 `s.Px(height.Get())`（`Px(0)` 是显式零高，`Length(0)` 会被当未设置→Auto，不能用）。Opacity 仍是 `s.Opacity(open?1:0)` + `ui.Animate(&ui.Transition{Animation: motion, Opacity:true})`，两者同长同曲线并发。
+- **初始受控展开不做入场动画**：受控示例从 open=true 起画，首帧 `ready=false` 用 Auto 一次排到自然全高；`c.Post` 一帧后把 `ready=true`。初始收起则在同一 Post 把起点显式 prime 成 `Jump(0)`；初始展开/首次测得的自然高度走 `Jump(next)`，不播放过渡。此后用户点击的每次开合走 Set 过渡。该分离修复了曾产生的错误：nav-08/12/18/22 的受控初始展开被当入场动画，截图落在中段（16 张 golden 假失败），最终 1556 张保持原基线。
+- 嵌套分区：父级仍展开且高度已 `Settled()` 时，内层 SubMenu 展开使 `inner.Size` 变化应像 CSS auto 高度一样即时跟随，使用 `Jump(next)`；父级自身的 open↔closed 切换才走 Set。此改动让嵌套展开不再重跑父级 200ms，测试 24 帧窗口内完成。
+- 收起：`ui.Watch(open.Get)` 关闭时用 `c.After(motion.Duration, …)` 在 200ms 后置 `bodyShown=false`（Hidden）；期间子项仍挂载并放到文本/无障碍树供渐隐。重新打开立即取消旧 hideTimer；`ui.OnCleanup` 取消待执行定时器。`c.Preferences().ReduceMotion` 为真时 delay=0，且 Animated 引擎本身直接到目标，即无高度中间态、立即 Hidden。
+
+### 48.3 测试、示例与证据
+
+- 新增 `ant/uiux_menu_submenu_motion_test.go` 四组（package ant_test）：
+  - `TestUIUXSidebarSubmenuExpandCollapseMotion`：320×400 侧栏，两子项下固定「底部条目」Y=44。点击展开后底部条目进入124（两行×40=80px）；记录到多个中间高度（首可见步44→44.887→46.865→…→123.897→124），首步0.89、峰值16.83，验证不是线性硬切并符合 MotionMid 的 EaseAntdInOut 曲线（测量帧后再起步）。收起 124→123.112→121.135→…→44.103→Hidden 回44，中间帧仍有子项文本供渐隐，Hidden 后 `HasText("收件箱")==false`、停稳后 `Animating()==false`。
+  - `TestUIUXSidebarSubmenuMotionKeepsNestedState`：外层（受控）内嵌 `SidebarSectionCollapsible` 内层；展开内层→收起外层→重新展开外层，24帧 settle 后「深层条目」仍可见，证明未用 ui.Show 重建。
+  - `TestUIUXSidebarSubmenuMotionReduceMotion`：先预悬停并等完颜色过渡隔离 MyGo 颜色边界；点击展开后4帧内无中间高度，底部条目直接44→84，收起3帧内 Hidden 且回44，不等待200ms。
+  - `TestUIUXSidebarSubmenuMotionQuickReopenCancelsHide`：展开→收起→48ms内重新展开，停稳并 `Advance(300ms)` 后仍 open 且显示「收件箱」，验证旧 hideTimer 被取消。
+- 临时离屏预览（ignored `.audit/r44-submenu-preview`，已删除临时测试）目检 collapsed / opening-mid / open / closing-mid / closed：展开中段文字按高度裁切、渐显且不溢出边缘；收起中段只留半透明内容；箭头与条目终态无误。临时预览测试已删除。
+- 影响：`go test ./ant -count=1`、`go test ./samples -run '^TestControlScreenshots$' -count=1` 通过；最终无 golden 变化（1556）、无导出 API 变化；静态门禁/lint/API/文档覆盖与全量 `go test ./... -count=1` 见本轮提交前日志。
+
+### 48.4 仍保留 / 边界
+
+- 展开/收起 body 保有 200ms 高度+透明度；首个用户展开在测量帧后起步约1帧。嵌套父级已经停稳时子展开即时跟随；若父级子展开同时发生，父目标仍可能继续用 Set 延伸动画（罕见），但终态正确。持久挂载的隐藏 inner 会占少量节点/内存，是保留嵌套状态的必要代价。
+- Menu padding/icon margin/font-size 几何过渡与 SubMenu 标题箭头旋转仍缺；Notification 600ms/200ms 容器高度、Alert padding/margin/max-height 精确退场、ReduceMotion 引擎对颜色等其它属性边界、MyGo ghost 退场内容子树与逐控件“交互 / 精致感”仍属旧 backlog。整体 goal 保持 active。

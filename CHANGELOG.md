@@ -4,6 +4,11 @@
 
 ## [Unreleased]
 
+### Round 40：Sidebar inline SubMenu 展开/收起高度与透明度动效（2026-12-26，goal round 40）
+
+- **动效对齐**：`ant/sidebar.go::SidebarSection` 的可折叠/受控子项区不再 `Hidden` 硬切；按 antd `motion-collapse` 以 200ms `motionEaseInOut` 同时过渡 Height 与 Opacity。高度用显式 `ui.Animated` + 动态 `s.Px`，Opacity 走 MyGo Transition；子项区持久挂载保留嵌套展开状态。收起完成后或 ReduceMotion 才 Hidden（延迟退出时取消/清理 timer）；首次受控展开首帧 Auto 直接全高，不做假入场；已停稳父级下嵌套展开即时跟随。无新导出 API，无 golden 变化。
+- **测试/证据**：新增 `ant/uiux_menu_submenu_motion_test.go` 四组：底部条目展开44→124与收起124→44的多个中间帧/S形缓动/终态文本消失、嵌套分区展开状态保留、ReduceMotion 无中间几何即时隐藏、快速重开取消 hideTimer。`go test ./ant`、samples 截图回归通过；离屏预览目检中间帧。docs/20 §48。
+
 ### Round 39：Progress 数值/数组 size 与圆环几何校正（2026-12-26，goal round 39）
 
 - **尺寸/视觉对齐**：新增 `ProgressSizeDIP(dip)` 与 `ProgressSizePairDIP(width,height)`。数值 size 对 Line 同时给总宽/轨道高、对 Steps 给每段宽高、对 Circle 给直径；Pair 对 Line 给总宽/轨道高、对 Steps 给每段宽/段高（width≤0 沿用默认/填充、height≤0 回退 ProgressHeight），Circle 按上游用法 warning 忽略。尺寸选项与 `ProgressSize` 共用槽、后调用者覆盖；显式数值高度优先于 ProgressHeight。同步校正 Circle 几何：线宽按 antd/rc-progress 的 `max(3,D×.06)` DIP（默认120=7.2、Small60=3.6，修正旧固定6 DIP），中心字号取整 `D×.15+6` 并随紧凑直径缩放，直径≤20 隐藏中心文字/图标（无上游 Tooltip）。`api/ant.txt` 重生。

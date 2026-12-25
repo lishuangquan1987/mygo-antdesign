@@ -246,6 +246,12 @@
 - **测试/示例**：新增 `ant/uiux_progress_size_dip_test.go` 3组：Line 数值44填充22×44、Pair(160,12)80×12、Pair(0,16)==ProgressHeight(4)、高度覆盖/回退；Steps 16→16×16、Pair(20,6)、Pair(0,10)=14×10、尺寸覆盖顺序；Circle 默认==数值120、Small==数值60、默认实红线宽7、D44/200线宽3/12、200字号大于默认、Pair忽略逐像素同默认、D20无文字、紧凑默认==数值90且直径90。ProgressDemo 追加96圆环、220×12线形、六段12 Steps并更新Description；`feedback-04/05/28` 亮暗标准紧凑12张golden重拍逐张目检（04高度576→704，总数1556）；`TestControlScreenshots` PASS。docs/20 §47，纠正§39.1旧线宽结论。`go test ./ant`全包、docs/静态门禁/API见收尾日志。
 - **仍保留**：尺寸是构造期静态选项，无响应式或CSS字符串宽度；Circle≤20隐藏文字但未包 Tooltip；中心状态图标沿用本库与文字同尺寸缩放（非 antd 1.1667em）；success.strokeColor 上游仅string、无渐变；gapDegree/dashboard、渐变Success/Steps。Notification600ms list height、Menu几何、ReduceMotion、MyGo ghost、逐控件精致感等旧 backlog。整体goal active。
 
+### Round 40（goal round 40，2026-12-26 05:xx）
+
+- **已实现**：`ant/sidebar.go::SidebarSection` 可折叠/受控子项区新增 antd inline SubMenu 的 `motion-collapse` 高度+透明度动效（200ms `internal.MotionMid` / EaseAntdInOut）。子项持久挂载（不重建、不乱嵌套状态）；外层 `Overflow Clip`。高度用 `ui.NewAnimated(0,motion)` 显式驱动：`ready` 前 `s.Auto`，之后 `s.Px(height.Get())`（不能用 Length(0)=Auto）。`c.Post` 后 ready；初始收起 prime `Jump(0)`，初始展开/首次测得走 `Jump` 不播入场；之后 open↔closed 用 `Set`。`ui.Watch` 跟踪 ready/open/inner.Size；父级已展开且 Settled 时子内容重排改 `Jump`（嵌套即时跟随）；`s.Opacity(open?1:0)+Transition{Opacity:true}`。收起 `c.After(200ms)` 后 `bodyShown=false`→Hidden，重开/清理取消 hideTimer；ReduceMotion 时 delay=0且 Animated 直接终态。无新导出 API；无 golden 变化。
+- **测试/证据**：新增 `ant/uiux_menu_submenu_motion_test.go` 四组：主组用底部条目 Y 44↔124 的帧序列证明多个中间高度、S形缓动（首步0.89/峰值16.83）、展开末停稳、收起文本在退场后消失并回44；嵌套可折叠展开状态跨父收起保留（24帧settle）；ReduceMotion 无中间几何即时隐藏；快速重开取消隐藏 timer，`Advance(300ms)` 后仍展开。`go test ./ant`、`go test ./samples -run '^TestControlScreenshots$'`通过；临时离屏预览目检后已删。docs/20 §48；golden=1556不变。本轮先尝试 Transition+Auto 时 nav-08/12/18/22 初始展开误入场导致16张假失败，已通过 ready/Auto+manual Animated/Px(0) 修好并复验。
+- **仍保留**：Menu padding/icon margin/font-size 几何过渡与 SubMenu 箭头旋转仍缺；Notification600ms list height、Alert padding/margin/max-height精确退场、ReduceMotion 颜色等引擎边界、MyGo ghost 退场内容子树、逐控件精致感等旧 backlog。整体goal active。
+
 ---
 
 ## 0. 用户要求与当前停止点

@@ -26,7 +26,7 @@
 ### Round 4 后续（goal round 2，2026-12-25 15:xx）
 
 - **已实现**：Rating 星芯 200ms 颜色动画（AnimatedColorTo）；Tabs 换行/卡片/竖向下划线 300ms 过渡；Carousel 点宽 300ms/箭头 300ms；Tour zoom-big 200ms 入退场（遮罩不淡变，对照 rc-tour Mask）。回归 `ant/uiux_motion_r4_test.go` 7 组；`go test ./ant`、`TestControlScreenshots` PASS，静态基线无变。详见 docs/20 §11。
-- **仍保留**：Progress 静态 API；placement slide；Upload 进度（`ui.For` 按量重建，需 ForStore）；Notification/Message；ReduceMotion 引擎边界。`git push` 在 round 1 与 round 2 开始时仍失败（github 443 connection aborted/timeout）；需要下一轮继续核对/重试，不能声称远端已同步。
+- **仍保留**：Progress 静态 API；placement slide；Upload 进度（`ui.For` 按量重建，需 ForStore）；Notification/Message；ReduceMotion 引擎边界。`git push` 在 round 1 与 round 2 开始时失败（github 443 connection aborted/timeout）；**round 2 收尾时重试已成功**，本地 `d5ff545`（Wave）+ `6b5141a`（本轮）均已推至 `origin/main`，之后核对 HEAD / origin 同步。
 
 ---
 

@@ -44,7 +44,7 @@ func Demo() samples.WidgetDemo {
 			},
 			{
 				Title:       "可交互进度条",
-				Description: "拖动滑块联动线形与环形进度；线形带 ProgressActive 2.4s 扫光，下方展示 ProgressPercentPosition 的条下居中与外层/内嵌对齐、ProgressFormat 单参文案与 ProgressFormatWithSuccess(percent, successPercent) 双参文案、ProgressStrokeColor/ProgressRailColor 自定义色，以及 ProgressSuccess 的线形成功段（antd 嵌套比例，ProgressSuccessColor 自定义深绿）与环形成功弧（绝对分段）。静态默认 / 成功 / 异常三态见「线形与环形」示例。",
+				Description: "拖动滑块联动线形与环形进度；线形带 ProgressActive 2.4s 扫光，第三个圆环展示 ProgressSteps(8) 分段与 ProgressStepsGapDIP(4) 自定义间隔、300ms 逐段点亮过渡。下方展示 ProgressPercentPosition 的条下居中与外层/内嵌对齐、ProgressFormat 单参文案与 ProgressFormatWithSuccess(percent, successPercent) 双参文案、ProgressStrokeColor/ProgressRailColor 自定义色，以及 ProgressSuccess 的线形成功段（antd 嵌套比例，ProgressSuccessColor 自定义深绿）与环形成功弧（绝对分段）。静态默认 / 成功 / 异常三态见「线形与环形」示例。",
 				Code:        samples.Extract(demoSrc, "progress"),
 				View:        ProgressDemo,
 			},
@@ -372,6 +372,7 @@ func ProgressDemo() {
 		row.Children(func() {
 			ant.ProgressCircle(0, ant.ProgressValue(value))
 			ant.ProgressCircle(0, ant.ProgressValue(value), ant.ProgressSuccess(30))
+			ant.ProgressCircle(0, ant.ProgressValue(value), ant.ProgressSteps(8), ant.ProgressStepsGapDIP(4))
 		})
 		// percentPosition：center + outer 把数值放在轨道下方居中；
 		// inner + start 把白色百分比放进填充轨道左对齐（需足够高的轨道）。

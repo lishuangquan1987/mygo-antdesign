@@ -704,24 +704,26 @@ func Notify(title string, opts ...NotifyOption) string {
 type ProgressOption func(*progressConfig)
 
 type progressConfig struct {
-	showText   bool
-	status     Status
-	statusSet  bool // 显式设置过状态；否则 value ≥ 100 自动进入 success（antd）
-	value      *ui.Signal[float64]
-	steps      int
-	align      ProgressAlignKind
-	infoPos    ProgressPositionKind
-	height     float32 // 线形轨道高度（主题单位）；0 用默认 2 = 8px
-	format     func(int) string
-	format2    func(int, int) string // antd format(percent, successPercent) 双参形式
-	stroke     style.Color
-	strokeSet  bool
-	rail       style.Color
-	railSet    bool
-	success    float64
-	successOn  bool
-	sucColor   style.Color
-	sucColorOn bool
+	showText    bool
+	status      Status
+	statusSet   bool // 显式设置过状态；否则 value ≥ 100 自动进入 success（antd）
+	value       *ui.Signal[float64]
+	steps       int
+	stepsGapDIP float32 // ProgressCircle steps 段尾间隔 DIP；默认2.4
+	stepsGapSet bool
+	align       ProgressAlignKind
+	infoPos     ProgressPositionKind
+	height      float32 // 线形轨道高度（主题单位）；0 用默认 2 = 8px
+	format      func(int) string
+	format2     func(int, int) string // antd format(percent, successPercent) 双参形式
+	stroke      style.Color
+	strokeSet   bool
+	rail        style.Color
+	railSet     bool
+	success     float64
+	successOn   bool
+	sucColor    style.Color
+	sucColorOn  bool
 }
 
 // ProgressAlignKind 进度数值的水平对齐（antd percentPosition.align）。
@@ -853,12 +855,29 @@ func ProgressActive() ProgressOption {
 
 const progressStatusActive Status = "active"
 
-// ProgressSteps 把线形 Progress 渲染成 n 段分段进度条（antd steps）。每段
-// 14×8、间隔 2，按 round(n × value / 100) 点亮前几段；与 ProgressValue 联用时
-// 段的亮灭以 300ms CSS ease 过渡，单段状态色随 success / error 变化。n≤0 时
-// 保持连续线形。分段模式不叠加 continuous track 的 ProgressActive 扫光。
+// ProgressSteps 把 Progress 渲染成 n 段分段进度（antd steps）：线形每段
+// 14×8、间隔2，按 round(n × value / 100) 点亮前几段；ProgressCircle 则画 n
+// 段等角环弧、butt 端帽，不画连续底轨（默认按 antd gap=2 折算为2.4 DIP，可
+// 用 ProgressStepsGapDIP 调整）。n≤0 时保持连续进度。与 ProgressValue 联用时
+// 线形按300ms宽度过渡逐段亮灭；Circle 点亮段固定角度，颜色按300ms过渡，单
+// 段状态色随 success / error 变化。Circle 与 ProgressSuccess 同用时按
+// rc-progress 的 percentArray[1]（value-successPercent，钳制0）计算分段进度，
+// 不画成功弧；Steps 不叠加线形 continuous track 的 ProgressActive 扫光。
 func ProgressSteps(n int) ProgressOption {
 	return func(c *progressConfig) { c.steps = n }
+}
+
+// ProgressStepsGapDIP 设置 ProgressCircle 各分段尾部的间隔（DIP；传0无间隔，
+// 负数按0）。默认2.4 DIP，对应 antd steps 未写 gap 时 rc-progress 的
+// gap=2 在120px圆上的实际像素（2×120/100）。仅对 ProgressSteps(n>0) 的
+// ProgressCircle 生效，线形 Steps 与连续圆环忽略。
+func ProgressStepsGapDIP(dip float32) ProgressOption {
+	return func(c *progressConfig) {
+		if dip < 0 {
+			dip = 0
+		}
+		c.stepsGapDIP, c.stepsGapSet = dip, true
+	}
 }
 
 // ProgressValue 把进度值绑定到信号（0–100）。提供后以信号为值来源并忽略位置
@@ -1202,6 +1221,30 @@ func progressPercent(value float64) int {
 	return pct
 }
 
+// progressCircleStepLit 是 Circle steps 的目标点亮段数（rc-progress
+// getStepStokeList）：percent 先按 antd getPercentage 取剩余段（有 success
+// 时扣掉 successPercent，钳制0），再 round(n × percent / 100) 并钳回 0..n。
+func progressCircleStepLit(cfg *progressConfig, value float64) int {
+	if cfg.steps <= 0 {
+		return 0
+	}
+	used := progressClamp(value)
+	if cfg.successOn {
+		used -= progressClamp(cfg.success)
+		if used < 0 {
+			used = 0
+		}
+	}
+	lit := int(math.Round(float64(cfg.steps) * used / 100))
+	if lit < 0 {
+		lit = 0
+	}
+	if lit > cfg.steps {
+		lit = cfg.steps
+	}
+	return lit
+}
+
 // progressText 返回展示的文字：自定义 format（antd 的单参数简化版）或默认
 // "%d%%"。ProgressValue 的目标值变化时，指示文字会立即调用它。
 func progressText(cfg *progressConfig, value float64) string {
@@ -1403,12 +1446,17 @@ func ProgressCircle(value float64, opts ...ProgressOption) ui.Element {
 	initial := progressStartValue(cfg, value)
 	read := progressRead(cfg, value)
 	col := progressLineColor(cfg, initial)
+	railColor := internal.FillSecondary(t)
+	if cfg.railSet {
+		railColor = cfg.rail
+	}
 	// @rc-component/progress Circle 的 stroke-dashoffset 与 stroke 是
 	// .3s ease（antd 6.7.2 依赖 ~1.1.0；useTransitionDuration 把时长钉在
 	// .3s）。MyGo Canvas 自绘没有 CSS，用同一时长的 Animated 驱动弧长与
 	// 状态色；静态调用不建动画。
 	var pctAnim *ui.Animated
 	var colorAnim *ui.AnimatedColor
+	var stepAnims []*ui.AnimatedColor
 	if cfg.value != nil {
 		motion := ui.Animation{Duration: 300 * time.Millisecond, Ease: internal.EaseCSS}
 		pctAnim = ui.NewAnimated(float32(progressClamp(initial)), motion)
@@ -1420,6 +1468,22 @@ func ProgressCircle(value float64, opts ...ProgressOption) ui.Element {
 		colorAnim = ui.AnimateColorTo(func() style.Color {
 			return progressLineColor(cfg, read())
 		}, motion)
+		if cfg.steps > 0 {
+			// Circle steps 的弧长/位置固定，点亮状态按目标值即时切换；每段
+			// 的 stroke 颜色各自做 antd `.circle-path` 的 300ms ease 过渡，
+			// 从 rail 过渡到主色/状态色（或反向）。
+			stepAnims = make([]*ui.AnimatedColor, cfg.steps)
+			for i := range stepAnims {
+				idx := i
+				stepAnims[idx] = ui.AnimateColorTo(func() style.Color {
+					v := read()
+					if idx < progressCircleStepLit(cfg, v) {
+						return progressLineColor(cfg, v)
+					}
+					return railColor
+				}, motion)
+			}
+		}
 	}
 	size := t.Space(30)
 	thick := t.Space(1.5) // antd circle: max(size*0.05, 6) = 6px
@@ -1428,12 +1492,12 @@ func ProgressCircle(value float64, opts ...ProgressOption) ui.Element {
 	box.Draw(func(p *ui.Painter, r ui.Rect) {
 		cx, cy := r.X+r.W/2, r.Y+r.H/2
 		radius := (r.W - thick) / 2
-		bg := (&ui.Path{}).Circle(cx, cy, radius).Cap(ui.RoundCap)
-		railColor := internal.FillSecondary(t) // 轨道 colorFillSecondary
-		if cfg.railSet {
-			railColor = cfg.rail
+		if cfg.steps <= 0 {
+			// 连续圆环：整圈底轨 + 圆帽进度弧/成功双弧。steps 模式不画整圈
+			// 底轨，而由每一段自己画 rail 色（与 rc Circle 的 !stepCount 分支一致）。
+			bg := (&ui.Path{}).Circle(cx, cy, radius).Cap(ui.RoundCap)
+			p.StrokePath(bg, thick, railColor)
 		}
-		p.StrokePath(bg, thick, railColor)
 		frac := float32(progressClamp(initial) / 100)
 		arcColor := col
 		if pctAnim != nil {
@@ -1444,7 +1508,7 @@ func ProgressCircle(value float64, opts ...ProgressOption) ui.Element {
 		// （Trim 只能从那里开始），所以这里按角度自建折线（1° 一段，
 		// 半径 60px 级别看不出棱角），与 antd Progress 的起点一致。
 		// start/span 都是整圈的比例，用于 Circle success 的绝对分段弧。
-		drawArc := func(start, span float32, color style.Color) {
+		drawArc := func(start, span float32, color style.Color, capMode ui.LineCap) {
 			if span <= 0 {
 				return
 			}
@@ -1463,8 +1527,39 @@ func ProgressCircle(value float64, opts ...ProgressOption) ui.Element {
 					arc.LineTo(x, y)
 				}
 			}
-			arc.Cap(ui.RoundCap)
+			arc.Cap(capMode)
 			p.StrokePath(arc, thick, color)
+		}
+		if cfg.steps > 0 {
+			// rc-progress getStepStokeList：stepCount 个等角短弧，stepPtg=1/n，
+			// butt 端帽；每段弧尾扣去 gap（100-viewBox 的2单位在120px圆上
+			// 等于2.4 DIP，可用 ProgressStepsGapDIP 覆盖）。
+			// 点亮前 round(n×剩余进度/100) 段：有 ProgressSuccess 时用
+			// percentArray[1]=value−success（antd Circle.js 的 steps 分支），
+			// 不画成功弧/成功色覆盖。动态时未点亮/点亮颜色由 stepAnims 过渡。
+			stepCount := cfg.steps
+			gap := float32(2) * r.W / 100
+			if cfg.stepsGapSet {
+				gap = cfg.stepsGapDIP
+			}
+			gapFraction := float32(0)
+			if radius > 0 {
+				gapFraction = gap / float32(2*math.Pi*float64(radius))
+			}
+			span := float32(1)/float32(stepCount) - gapFraction
+			lit := progressCircleStepLit(cfg, read())
+			for i := 0; i < stepCount; i++ {
+				color := railColor
+				if stepAnims != nil {
+					// 默认用现有可见轨道色，不复刻 antd 6.7.2 未传
+					// railColor 时可能让未亮段落回 defaultColor 的上游回退。
+					color = stepAnims[i].Peek()
+				} else if i < lit {
+					color = arcColor
+				}
+				drawArc(float32(i)/float32(stepCount), span, color, ui.ButtCap)
+			}
+			return
 		}
 		if cfg.successOn {
 			// antd Circle（@rc-component/progress 1.1.0）把 getPercentage 的
@@ -1480,10 +1575,10 @@ func ProgressCircle(value float64, opts ...ProgressOption) ui.Element {
 			if remain < 0 {
 				remain = 0
 			}
-			drawArc(successFrac, remain, arcColor)
-			drawArc(0, successFrac, successColor)
+			drawArc(successFrac, remain, arcColor, ui.RoundCap)
+			drawArc(0, successFrac, successColor, ui.RoundCap)
 		} else {
-			drawArc(0, frac, arcColor)
+			drawArc(0, frac, arcColor, ui.RoundCap)
 		}
 	})
 	if pctAnim != nil {
@@ -1491,6 +1586,9 @@ func ProgressCircle(value float64, opts ...ProgressOption) ui.Element {
 		ui.Effect(func() {
 			_ = pctAnim.Get()
 			_ = colorAnim.Get()
+			for _, a := range stepAnims {
+				_ = a.Get()
+			}
 			box.Repaint()
 		})
 	}

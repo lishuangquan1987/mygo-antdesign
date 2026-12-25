@@ -763,3 +763,29 @@
 ### 32.3 仍保留 / 边界
 
 - `format` 第二参已补齐（整数简化口径），仍未移植 Progress 渐变/数组 strokeColor、完整 `size` 档与 Circle steps；Notification 列表容器 600ms delay200 高度过渡、ReduceMotion 引擎边界、MyGo ghost 退场内容子树及逐控件“交互 / 精致感”审查仍在；整体 goal 保持 active。
+
+## 33. Round 24：ProgressCircle 分段圆环 steps 与 gap（2026-12-25，goal round 24）
+
+### 33.1 对照与实现
+
+- antd 6.7.2 `es/progress/Circle.js:30,35,80-90` 把 `steps` 原样交给 rc-progress；有 `steps` 时传 `percent: percentArray[1]`、`strokeColor: strokeColor[1]`（`percentArray = [success, percent-success]`，所以 `ProgressSuccess` 组合按“当前值−成功值”的剩余百分比分段，不画成功弧、不用成功色）。此前本库 `ProgressSteps` 只作用于线形，Circle 会静默忽略；本轮复用既有 `ProgressSteps(n)` 让 Circle 消费它（不新增构造函数重载），线形仍每段14×8、间隔2。
+- rc-progress 1.1.0 [Circle/index.js](https://unpkg.com/@rc-component/progress@1.1.0/es/Circle/index.js) `getStepStokeList`：`current=round(stepCount × percentList[0]/100)`，前 `current` 段取点亮色、其余取 `railColor`；`stepPtg=100/n`、累计旋转 `stackPtg=i×stepPtg`；每段用 [Circle/util.js](https://unpkg.com/@rc-component/progress@1.1.0/es/Circle/util.js) `getCircleStyle(..., 'butt', strokeWidth, stepGap)`，`strokeDashoffset=(100-stepPtg)/100×P+gap`，即从 `i×360/n` 起画、段尾扣 gap；`steps>0` 时 `!stepCount` 分支不画整圈 rail。`steps` 为 number 时默认 gap=2 个100-viewBox单位，`object` 时取 `{count,gap}`。
+- `ant/feedback.go`：`progressConfig` 增加 `stepsGapDIP/stepsGapSet`，新增兼容导出 **`ProgressStepsGapDIP(dip float32) ProgressOption`**（按仓库 `*Gap` 单位公约使用 DIP 后缀而不是 viewBox 原值；负数→0；只影响 Circle `ProgressSteps(n>0)`）。Circle Draw 按 rc 几何画 n 段等角弧、`ui.ButtCap`、不画整圈底轨；默认段尾 gap 随圆直径按 antd `gap=2` 折算（120px 圆为 2.4 DIP），显式 GapDIP 固定 DIP；`span=1/n−gap/(2πradius)`。取整用 `math.Round` 并钳回 `0..n`，与 JS `Math.round` 的 .5 向上一致。`n≤0` 仍是连续圆环，线形 Steps / 未启用 steps 的 Circle 忽略该 gap。
+- 动态：`ProgressValue` 绑定后弧的位置/角度固定，每段各建 `AnimatedColor` 按 antd `.circle-path` 的 300ms ease 在 rail 与 `progressLineColor`（主色/显式 ProgressStrokeColor/状态色）间过渡，并接入统一 `ui.Effect` 重绘；连续圆环的弧长+颜色动画保持。静态调用不建动画。
+- **默认 rail 的有意偏差**：antd `Circle.js:35,87` 在未传 `railColor`/`trailColor` 时把 `railColor: undefined` 传给 rc（覆盖 rc 默认 `#D9D9D9`）；rc step 在 jsx 上给未亮段 `stroke: undefined`，而 step 路径共用 `.ant-progress-circle-path { stroke: defaultColor }`，默认未传 strokeColor 时亮段 `null` 也回退该 CSS 色，源码上可能整环同色。本库未复刻这个可疑回退：默认未亮段用 `internal.FillSecondary(t)`（colorFillSecondary）保证分段可读，显式 `ProgressRailColor` 严格生效；不声称默认轨道逐像素等价。
+- `ProgressSteps` godoc 已同步覆盖线形与 Circle，新增 `ProgressStepsGapDIP` godoc；`api/ant.txt` 重生（新 option）。未触碰 Circle 既有 120px 默认几何、线形 Steps 或连续/成功弧分支。
+
+### 33.2 示例与回归
+
+- `samples/feedback/demo.go::ProgressDemo` 的进度行新增第三个动态圆环 `ProgressCircle(0, ProgressValue(value), ProgressSteps(8), ProgressStepsGapDIP(4))`（与滑块联动 300ms 逐段点亮），Description 同步；`feedback-04-*` 四张基线更新，1556 张基线总数不变。目检亮色标准/暗色紧凑：8段分隔清晰、68% 显示 5 段亮、无溢出。
+- 新增 `ant/uiux_progress_circle_steps_test.go`：
+  - `TestUIUXProgressCircleSteps`：120px 圆 steps4/50% 的 45°/135° 为主色、225°/315° 为显式 rail，段起点与 88.8°/178.8°/268.8°/358.8° 段尾 gap 露背景（butt 端帽），无连续底轨；12→0、13→1、62→2、62.5→3、87.5→4 的取整边界；默认 rail 为 FillSecondary、点亮段为 Accent，无 success 色。
+  - `TestUIUXProgressCircleStepsGap`：默认与 `GapDIP(2.4)` 逐字节一致；gap 0/2.4/6 DIP 的红+蓝着色像素 1868/1772/1728 依次减少；负值=0；GapDIP(6) 的 gap 中点露背景；线形 Steps 与连续 Circle 忽略 gap（截图逐字节相等）。
+  - `TestUIUXProgressCircleStepsDynamic`：ProgressValue 12→75 后 80ms 前三段处于 rail→active 中间色、第四段仍 rail；380ms 后三段 active；随后回 12，80ms 反向中间色、再稳定全部 rail。
+  - `TestUIUXProgressCircleStepsSuccess`：60%+ProgressSuccess30%+steps4 仅第0段 Accent、其余 rail、整图无 Success 绿；20%+ProgressSuccess30% 全 rail、无 Accent/Success 弧。
+- 既有 Progress 宽度/颜色/Steps/Circle/Active/成功弧/双参 format 全部回归通过；收尾全量门禁见提交前日志。
+
+### 33.3 仍保留 / 边界
+
+- Circle steps 已关闭旧缺口。仍未移植 Progress 渐变/数组 strokeColor、完整 `size` 档（含 Circle 默认线宽 antd 折算约 7.2px 与本库 6px 的差异）；`ProgressSteps` 的 count 仍是 int（antd `{count,gap}` 的 gap 由 `ProgressStepsGapDIP` 表达）；渐变×Circle steps 因 rc 1.1.0 缺 gradient defs 不作承诺。
+- TableExpandable 递归排序、Notification 16px 悬停桥/列表级暂停与容器 600ms delay200 高度过渡、Pagination small 尺寸、ReduceMotion 引擎边界、MyGo ghost 退场内容子树及逐控件“交互 / 精致感”审查仍在；整体 goal 保持 active。

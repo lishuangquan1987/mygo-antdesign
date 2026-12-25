@@ -4,6 +4,12 @@
 
 ## [Unreleased]
 
+### Round 24：ProgressCircle 分段圆环 steps 与 gap（2026-12-25，goal round 24）
+
+- **功能对齐**：既有 `ProgressSteps(n)` 在 `ProgressCircle` 生效（不新增重载）：n 段等角弧、`ButtCap`、不画整圈连续底轨；前 `round(n×value/100)` 段点亮，其余用 rail。新增兼容导出 `ProgressStepsGapDIP(dip float32)`（DIP，负数→0；默认按 antd gap=2 随120px圆折算2.4 DIP；线形 Steps/连续 Circle 忽略；不传播 `{count,gap}` 对象，只加独立 gap 选项）。`ProgressValue` 下每段颜色走300ms ease 过渡、弧位固定。Circle + `ProgressSuccess` 对齐 antd：用 `value−successPercent`（钳0）分段，不画成功弧/成功色。`api/ant.txt` 重生。
+- **默认轨道偏差**：antd 6.7.2 未传 `railColor` 时 `Circle.js:35,87` 向 rc 传 undefined，未亮段可能回退 `.circle-path` 默认同色；本库默认用可见的 `internal.FillSecondary(t)` 轨道；显式 `ProgressRailColor` 严格生效。不声称默认 rail 逐像素等价。
+- **示例与测试**：`ProgressDemo` 新增动态 Circle steps（8段、GapDIP4），`feedback-04-*` 四张基线更新（1556不变）。新增 `ant/uiux_progress_circle_steps_test.go`：几何/gap/取整、DIP 默认与自定义/负值/忽略、300ms 双向过渡、ProgressSuccess 剩余语义。详见 docs/20 §33。
+
 ### Round 23：ProgressFormatWithSuccess 双参 format（2026-12-25，goal round 23）
 
 - **新增兼容 API**：`ProgressFormatWithSuccess(func(percent, successPercent int) string)`，对齐 antd `format(percent, successPercent)`：第一参=当前进度0–100取整，第二参=ProgressSuccess值0–100取整（无 success 为0），线形/inner/Steps/Circle 与 success/error 强制文字分支均生效；与 ProgressFormat 共用槽，后调用覆盖，nil 恢复默认。`api/ant.txt` 重生。

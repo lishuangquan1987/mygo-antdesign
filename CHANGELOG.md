@@ -4,6 +4,14 @@
 
 ## [Unreleased]
 
+### Round 4 后续：Rating / Tabs / Carousel / Tour 动效收口（2026-12-25）
+
+- **Rating**：星芯填色由硬切改为 `ui.AnimateColorTo` 200ms EaseCSS（选中/悬停预览/清零共用）；缩放 easing 同步为 antd 的 CSS 默认 ease。
+- **Tabs**：换行页签下划线、竖向指示条由硬切改为 300ms EaseCSS 交叉淡出；卡片选中项 1px 遮线改为常驻 300ms opacity 过渡。水平非换行线型 Tabs 的既有几何墨条保持。
+- **Carousel**：指示点宽度 300ms Size + 轨道色 300ms Colors 过渡；箭头 hover opacity 200ms → 300ms。现有自动播放 dot 进度语义保持。
+- **Tour**：面板加 zoom-big 200ms 入场 EaseOutCirc / 退场 EaseInOutCirc + ghost 清理；遮罩按 antd Tour Mask 直接显示，不额外淡变。
+- **验证**：新增 `ant/uiux_motion_r4_test.go` 7 组回归（逐帧像素/中间宽度/退场清理），`go test ./ant` 与 1556 张 samples 逐示例截图基线均 PASS（静态终态未变）。剩余见 docs/20 §11.3：Progress 静态 API、placement slide、Upload 进度（`ui.For` 换行重建问题，需 ForStore）、Notification/Message 与 ReduceMotion 引擎边界。
+
 ### Round 4：点击 Wave 与交互环动画对齐（2026-12-25，进行中）
 
 - **点击波纹**：新增 `ant/wave.go`，按 antd 6.7.2 `_util/wave/style.js` 用 DrawOver 逐帧画 0→6px 外扩环（400ms EaseOutCirc）与 2s opacity 淡出；Checkbox / Radio 图标本体走 300ms EaseInOutCSS quick 版。颜色按点击后的 border → background，无效退回 colorPrimary；ReduceMotion 不启动。

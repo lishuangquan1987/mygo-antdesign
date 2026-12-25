@@ -5,6 +5,7 @@ import (
 	"math"
 	"sort"
 	"strconv"
+	"time"
 
 	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
@@ -750,11 +751,28 @@ func Rating(value *ui.Signal[int], opts ...ControlOption) ui.Element {
 	row.Children(func() {
 		for i := 0; i < max; i++ {
 			idx := i
+			// antd Rate：star-first/second 的 `transition: all 200ms`（CSS 默认
+			// ease，不是 motionEaseInOut）；> div 的 hover/focus 缩放同为
+			// 200ms ease。把星芯渲染成一颗 AnimatedColor，让点击、悬停预览、
+			// 再次点击清零都从旧色平滑过渡，而不是硬切。
+			starFill := ui.AnimateColorTo(func() s.Color {
+				filled := idx < value.Get()
+				if h := hover.Get(); h >= 0 && !cfg.disabled {
+					filled = idx <= h
+				}
+				if cfg.disabled {
+					filled = idx < value.Get()
+				}
+				if filled {
+					return antdYellow
+				}
+				return internal.FillSecondary(t) // antd 未选中星：colorFillContent
+			}, ui.Animation{Duration: 200 * time.Millisecond, Ease: internal.EaseCSS})
 			var star ui.Element
 			star = ui.Box().Style(
 				s.Width(size), s.Height(size), s.Align(s.Center), s.Justify(s.Center),
 				s.NoShrink(true), // 与原 ButtonBase 一致：窄容器下星星不被压缩
-				ui.Animate(&ui.Transition{Animation: internal.MotionMid(), Pose: true}),
+				ui.Animate(&ui.Transition{Animation: ui.Animation{Duration: 200 * time.Millisecond, Ease: internal.EaseCSS}, Pose: true}),
 				s.Scale(func() float32 {
 					if !cfg.disabled && (hover.Get() == idx || star.FocusVisible()) {
 						return 1.1 // 悬停预览 / 键盘焦点放大 1.1（antd starHoverScale）
@@ -787,27 +805,20 @@ func Rating(value *ui.Signal[int], opts ...ControlOption) ui.Element {
 				}
 			})
 			star.Draw(func(p *ui.Painter, r ui.Rect) {
-				filled := idx < value.Peek()
-				if h := hover.Peek(); h >= 0 && !cfg.disabled {
-					filled = idx <= h
-				}
-				if cfg.disabled {
-					// antd Rate 禁用只禁交互：实星仍是 yellow-6、空星 colorFillContent，
-					// 评分值保持可辨识。
-					filled = idx < value.Peek()
-				}
 				path := rateStarPath(r)
-				if filled {
-					p.FillPath(path, antdYellow)
-				} else {
-					p.FillPath(path, internal.FillSecondary(t)) // antd 未选中星：colorFillContent 实心
-				}
+				// antd Rate 禁用只禁交互：实星仍是 yellow-6、空星 colorFillContent，
+				// 评分值保持可辨识；目标色已由 starFill 的闭包按此规则计算。
+				p.FillPath(path, starFill.Peek())
 				if !cfg.disabled && star.FocusVisible() {
 					// antd rate/style: `&-star > div:focus-visible { outline:
 					// lineWidthFocus dashed starColor; transform: scale(1.1) }`。
 					// 星盒外扩 1px 画 1px 黄色虚线框（outline 默认在 border 外）。
 					p.StrokeDashed(ui.Rect{X: r.X - 1, Y: r.Y - 1, W: r.W + 2, H: r.H + 2}, antdYellow, 1, 1)
 				}
+			})
+			ui.Effect(func() {
+				starFill.Get()
+				star.Repaint()
 			})
 			stars = append(stars, star)
 		}

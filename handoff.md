@@ -23,6 +23,11 @@
 - **依据 / 记录**：`docs/design/20-ui-ux-audit-v2.md` §10（本轮发现、实现、证据、剩余项）；输入证据在 `.audit/waveprobe/`，输出图在 `.audit/waveprobe-out/`（均 gitignored）。`handoff.md` 中旧的 Round 3 goal 与结论只作历史参考。
 - **仍活跃的后续**：§10.4 / §9.8 的 Progress 静态 value、placement 感知 slide、Upload 进度条、Carousel、Tour/Notification/Message、Tabs 换行、Rating 颜色与 ReduceMotion 引擎边界；先完成本轮门禁、提交、推送（一个 Wave 任务提交），再在下一轮从这些项继续，整体目标不要提前标为完成。
 
+### Round 4 后续（goal round 2，2026-12-25 15:xx）
+
+- **已实现**：Rating 星芯 200ms 颜色动画（AnimatedColorTo）；Tabs 换行/卡片/竖向下划线 300ms 过渡；Carousel 点宽 300ms/箭头 300ms；Tour zoom-big 200ms 入退场（遮罩不淡变，对照 rc-tour Mask）。回归 `ant/uiux_motion_r4_test.go` 7 组；`go test ./ant`、`TestControlScreenshots` PASS，静态基线无变。详见 docs/20 §11。
+- **仍保留**：Progress 静态 API；placement slide；Upload 进度（`ui.For` 按量重建，需 ForStore）；Notification/Message；ReduceMotion 引擎边界。`git push` 在 round 1 与 round 2 开始时仍失败（github 443 connection aborted/timeout）；需要下一轮继续核对/重试，不能声称远端已同步。
+
 ---
 
 ## 0. 用户要求与当前停止点

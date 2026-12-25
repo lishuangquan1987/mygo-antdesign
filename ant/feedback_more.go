@@ -349,6 +349,11 @@ func Tour(open *ui.Signal[bool], steps []TourStep, opts ...TourOption) ui.Elemen
 				style.BorderWidth(1),
 				style.BorderColor(style.Palette.Border),
 				style.Shadow(style.BoxShadow{X: 0, Y: t.Space(1.5), Blur: t.Space(5), Spread: 0, Color: internal.PanelShadow(t)}),
+				// antd Tour 卡片由 Popover 承载：zoom-big 200ms，scale .8→1 +
+				// opacity；入场 EaseOutCirc、退场 EaseInOutCirc。
+				ui.Animate(&ui.Transition{Animation: internal.MotionZoomIn(), ExitEase: internal.EaseInOutCirc, Pose: true, Opacity: true}),
+				style.Enter(style.Opacity(0), style.Pose(style.Transform{Scale: 0.8})),
+				style.Exit(style.Opacity(0), style.Pose(style.Transform{Scale: 0.8})),
 			).Role(ui.RoleDialog)
 			// 下一步/完成/上一步按钮随步骤切换由 ui.Show 替换。按钮被替换（尤其
 			// 「下一步」→「完成」）时浏览器/原生焦点会随旧节点消失；在切换后把焦点

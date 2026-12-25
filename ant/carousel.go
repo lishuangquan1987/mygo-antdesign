@@ -211,7 +211,9 @@ func Carousel(pages []func(), opts ...CarouselOption) ui.Element {
 						s.Opacity(0.4),
 						s.Hover(s.Opacity(1)),
 						s.Attach(anchor, anchor),
-						ui.Animate(&ui.Transition{Animation: ui.Animation{Duration: 200 * time.Millisecond, Ease: internal.EaseCSS}, Opacity: true}),
+						// antd carousel/style arrows: `transition: opacity
+						// motionDurationSlow` (300ms CSS ease), 40% → 100%。
+						ui.Animate(&ui.Transition{Animation: ui.Animation{Duration: 300 * time.Millisecond, Ease: internal.EaseCSS}, Opacity: true}),
 					).Label(label)
 					btn.Children(func() {
 						Icon(svg, IconSizeDIP(t.Space(4)), IconColor(s.Palette.Text))
@@ -243,6 +245,11 @@ func Carousel(pages []func(), opts ...CarouselOption) ui.Element {
 							s.Padding(0),
 							s.Align(s.Center),
 							s.Justify(s.Center),
+							// antd dots `li` 的 width 走 `transition: all 300ms`（CSS
+							// 默认 ease）；当前项 16→24 的手动切换不能硬跳。自动播放
+							// 仍由 dotProgress 以间隔时长推进，同时落入同一 300ms
+							// 几何过渡，悬停/点击时的宽度变化保持连续。
+							ui.Animate(&ui.Transition{Animation: ui.Animation{Duration: 300 * time.Millisecond, Ease: internal.EaseCSS}, Size: true}),
 							s.Width(func() float32 {
 								if current() == i {
 									if dotProgress != nil {
@@ -259,6 +266,9 @@ func Carousel(pages []func(), opts ...CarouselOption) ui.Element {
 								s.Width(s.Fill),
 								s.Height(t.Space(0.75)),
 								s.Radius(t.Space(0.375)),
+								// antd dots button `transition: all 300ms`：激活前后
+								// 的轨道色与 hover 态也随宽度同一曲线过渡。
+								ui.Animate(&ui.Transition{Animation: ui.Animation{Duration: 300 * time.Millisecond, Ease: internal.EaseCSS}, Colors: true}),
 								s.When(func() bool { return current() == i }, s.Background(s.Palette.Accent)),
 								s.When(func() bool { return current() != i },
 									s.Background(internal.TextQuaternary(t)),

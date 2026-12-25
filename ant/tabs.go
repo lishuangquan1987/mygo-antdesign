@@ -366,9 +366,14 @@ func tabsLineTab(it TabItem, index int, selected *ui.Signal[int], size internal.
 					s.Bottom(s.Offset(-1)),
 					s.Left(0),
 					s.Right(0),
+					// antd Tabs ink-bar 的 width/left/right 及 tab-btn 的
+					// transition all 300ms 都是 CSS 默认 ease；换行时逐页签
+					// 墨条不能线性滑动（跨行），用同色 300ms 交叉淡出保持
+					// 切换连续性，避免旧下划线消失、新下划线硬切。
+					ui.Animate(&ui.Transition{Animation: ui.Animation{Duration: 300 * time.Millisecond, Ease: internal.EaseCSS}, Colors: true}),
 					s.Background(s.Transparent),
 					s.When(active, s.Background(s.Palette.Accent)),
-				)
+				).PassThrough(true)
 			}
 		})
 	})
@@ -419,18 +424,26 @@ func tabsCardTab(it TabItem, index int, selected *ui.Signal[int], size internal.
 		Role(ui.RoleTab).Checked(active).AccessSelected(active)
 	tab.Children(func() {
 		tabsLabel(it, font)
-		// antd 选中卡片页签 border-bottom-color: colorBgContainer：所有页签同高，
-		// 用 1px 容器色盖住导航底线（不再把选中项加高 2px，避免顶边锯齿）。
-		ui.Show(active, func() {
-			ui.Box().Style(
-				s.Height(t.Space(0.25)),
-				s.Background(s.Palette.Surface),
-				s.Position(s.Absolute),
-				s.Bottom(s.Offset(-1)),
-				s.Left(0),
-				s.Right(0),
-			)
-		})
+		// antd 选中卡片页签 border-bottom-color: colorBgContainer，且
+		// border-color 走 motionDurationSlow easeInOut。这里用逐时存在的
+		// 1px 容器色遮线 + 300ms opacity 过渡：旧项的线渐隐、新项渐显，
+		// 等价于底部边框从 colorBorderSecondary 过渡到容器色（不再硬切
+		// 并移出 DOM）。不能加高选中项，否则顶边会锯齿。
+		ui.Box().Style(
+			s.Height(t.Space(0.25)),
+			s.Background(s.Palette.Surface),
+			s.Position(s.Absolute),
+			s.Bottom(s.Offset(-1)),
+			s.Left(0),
+			s.Right(0),
+			ui.Animate(&ui.Transition{Animation: internal.MotionSlow(), Opacity: true}),
+			s.Opacity(func() float32 {
+				if active() {
+					return 1
+				}
+				return 0
+			}),
+		).PassThrough(true)
 	})
 	return tab
 }
@@ -483,17 +496,19 @@ func tabsVertical(selected *ui.Signal[int], items []TabItem, cfg *tabsConfig, fo
 			tabs[i] = tab
 			tab.Children(func() {
 				tabsLabel(it, font)
-				// 右侧 2px 指示条（antd 竖向 ink-bar），仅选中项显示。
-				ui.Show(active, func() {
-					ui.Box().Style(
-						s.Position(s.Absolute),
-						s.Right(0),
-						s.Top(0),
-						s.Bottom(0),
-						s.Width(t.Space(0.5)),
-						s.Background(s.Palette.Accent),
-					)
-				})
+				// 右侧 2px 指示条（antd 竖向 ink-bar）。antd 的
+				// height/top 过渡为 300ms；逐项常驻并用 300ms EaseCSS
+				// 交叉淡出，避免换项时旧条消失、新条硬切（不跨行移动）。
+				ui.Box().Style(
+					s.Position(s.Absolute),
+					s.Right(0),
+					s.Top(0),
+					s.Bottom(0),
+					s.Width(t.Space(0.5)),
+					s.Background(s.Transparent),
+					ui.Animate(&ui.Transition{Animation: ui.Animation{Duration: 300 * time.Millisecond, Ease: internal.EaseCSS}, Colors: true}),
+					s.When(active, s.Background(s.Palette.Accent)),
+				).PassThrough(true)
 			})
 			tab.OnClick(func() { tabsSelect(selected, items, cfg, i) })
 			tab.OnKey(tabsKeyNav(selected, items, cfg, i, tabs))

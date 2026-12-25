@@ -342,3 +342,25 @@
 - `go test ./gallery -count=1` PASS（4 张 Gallery 基线未变）；`go test ./tools/statecapture -count=1` PASS。
 - `gofmt -l ant internal samples gallery tools` 空；`go vet ./...` 无输出；`go run ./internal/check` 通过；`golangci-lint run ./...` v2.15.0 **0 issues**；`git diff --check` 无输出。
 - 未新增/修改公开 API（`ant/wave.go` 全部未导出），因此不需要重生成 API 基线；构造数 / 控件页 / 示例 / 基线总数均不变。
+
+## 11. 后续动效收口：Rating / Tabs / Carousel / Tour（2026-12-25，goal round 2）
+
+### 11.1 对照来源与落地
+
+- **Rating 颜色**（`rate/style/index.js:18,32`：`star-first/second` 的 `transition: all motionDurationMid`，CSS 默认 `ease`）：每颗星用 `ui.AnimateColorTo` 在 `antdYellow` 与 `internal.FillSecondary`（colorFillContent）间做 200ms 过渡；悬停预览、点击选值、清零都走同一动画。星标缩放也由原先的 `MotionMid`（EaseInOut）改为 antd 实际的 200ms EaseCSS。修复了此前 `painted` 颜色硬切。
+- **Tabs 换行 / 卡片下划线**（`tabs/style/index.js:23,188,253-256,546,744-752,813`）：线型换行页签的逐项墨条、竖向页签右侧 2px 指示条改为常驻并用 300ms EaseCSS 做颜色交叉过渡；卡片页签原来 `ui.Show` 硬切的 1px 遮线改为常驻 opacity 300ms 过渡（旧项渐隐/新项渐显，等价于 antd border-bottom-color→colorBgContainer 的 300ms 过渡）。**如实边界**：换行/竖向是逐项交叉淡出，不是 antd 单一 ink-bar 的几何 width/left 或 height/top 滑动；非换行水平线型页签仍保留既有真实几何墨条 300ms。
+- **Carousel 收口**（`carousel/style/index.js:200,232,251-254,337-340` + arrows 的 `opacity motionDurationSlow`）：指示点宽度加 300ms Size 过渡（旧点 24→16、新点 16→24），点内轨道色 300ms Colors；箭头 hover `.4→1` 改为 300ms（原 200ms）。自动播放的 `dotProgress` 保留原 16→24 间隔进度，现有 `TestCarouselDotsAndProgress` 通过。严格 antd 6 的 `autoplay={{dotDuration:true}}` 对象选项与 ::after 进度分层未改 API（`CarouselAutoplay(d)` 属既有 Go 设计）。
+- **Tour 入场/退场**（`ant/tour/index.js:99 animated:true` + Trigger zoom-big 200ms）：DialogBase 的面板加 zoom-big 200ms（scale .8→1 + opacity，入 EaseOutCirc / 出 EaseInOutCirc），退出经 ghost 层播完再清理。对照 `@rc-component/tour@2.4.0/es/Mask.js`，遮罩本身无 fade，故**不加**遮罩过渡。
+
+### 11.2 回归证据
+
+- 新增 `ant/uiux_motion_r4_test.go`（7 个顶层测试）：Rating 80ms 中间色 `(249,222,52)` 介于灰 `(240,240,240)` 与黄 `(250,219,20)`；Tabs 卡片底边 `(240,240,240)→(243,243,243)→(255,255,255)`、换行下划线 80ms 中间蓝 `(105,168,255)`、竖向指示条同上；Carousel 指示点 80ms `old=19.6/new=20.4`、300ms 后为 16/24；箭头 hover 80ms 有中间帧；Tour 打开/关闭均有中间帧且 ghost 清理后回到关闭前像素。
+- 既有 `TestCarouselDotsAndProgress` / `TestCarouselAutoplay` / `Tour|Feedback` / `TestUIUXRatingSemanticsSizeAndFocus` 全部通过；`go test ./ant -count=1` PASS。`samples` 的 1556 张逐示例基线二次比对 PASS（静态终态无变，不重拍）。
+
+### 11.3 本轮后仍保留（下一轮继续）
+
+- Progress 轨道过渡仍受 `Progress(value float64)` 静态位置参数无信号 API 限制。
+- slide 的 placement 感知仍固定 `originBottom=false`（翻转到锚点上方不切 slide-down 原点）。
+- Upload 进度条：本轮探针发现 `Percent` 改变时 `ui.For` 把同 key 的整行重建（`Animating=true`，行 Enter 过渡重播），不能只在内层加 Width Transition；需先改用 `ui.ForStore` 保持行身份（或引入逐文件动画状态）再接 300ms EaseInOutCirc。未把该探针保留为测试。
+- Notification / Message：Notification 仍是 `ui.Show` 立即切，未接 `@rc-component/notification@2.1.1` 的 kind（CSS 对照：300ms `translateX(64px)+opacity`、曲线 cubic-bezier(.22,1,.36,1)，以及列表高度 600ms）；Message/Notify 仍受 MyGo Toast 底座限制。
+- MyGo `ReduceMotion` 对 colors/opacity/radius/shadows 仍平滑（Pose/Position/Size 已遵循 ReduceMotion，自动播放 loops 已由控件自行判断）——引擎边界。整体目标保持 active。

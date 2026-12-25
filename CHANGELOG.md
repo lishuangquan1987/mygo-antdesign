@@ -4,6 +4,11 @@
 
 ## [Unreleased]
 
+### Round 21：TableExpandable 与 TablePageSize 组合（2026-12-25，goal round 21）
+
+- **功能对齐**：`TableExpandable` 可与 `TablePageSize` 组合，按 antd 树形分页语义以顶层行计页数、每页保留其全部可见后代（不再先把所有孩子扁平切片）；收起只隐藏后代不改页数，越界页码只读钳到末页。分页条按顶层行数决定显隐；TableExpandable/TablePageSize godoc 同步。无新 API。
+- **示例与测试**：`TableTreeDemo` 扩为4个顶层行、9行并加 `TablePageSize(2)`，`extra-38-*` 四张基线更新（总数1556不变）。新增 `TestTableExpandableWithPagination`（3根/2页、孙级与子行同页、第2页内容、收起不改页数、越界不写回）。详见 docs/20 §30。
+
 ### Round 20：Table 排序指示实心 Caret 与列右缘对齐（2026-12-25，goal round 20）
 
 - **视觉/交互修复（P2-07）**：Table 可排序表头原为线形 Up/Down、紧贴标题且无悬停着色；对齐 antd 6.7.2 改用实心 `CaretUp/CaretDown`（新增两个 outlined 图标常量到 `icons_gen.go`，来源 @ant-design/icons-svg 4.4.2 与 @ant-design/icons 6.3.4 一致），12px、down 上叠 -0.3em；默认色 colorTextTertiary×.65，表头 GroupHover 变 colorText×.65 并走 300ms Colors 过渡，激活方向保持主色。可排序标题改 flex:1 弹性区，sorter 推到列右缘并保留 column.align。`api/ant.txt` 重生。

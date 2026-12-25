@@ -281,7 +281,7 @@ func Demo() samples.WidgetDemo {
 			},
 			{
 				Title:       "树形数据",
-				Description: "TableExpandable：按 children 展开/收起子行并逐级缩进（expanded=nil 自管）；箭头朗读名走 TableExpand/TableCollapse。",
+				Description: "TableExpandable：按 children 展开/收起子行并逐级缩进（expanded=nil 自管），并与 TablePageSize(2) 组合：按顶层行分页，后代跟随所属顶层行（本示例 4 个顶层行、2 页）。箭头朗读名走 TableExpand/TableCollapse。",
 				Code:        samples.Extract(demoSrc, "tabletree"),
 				View:        TableTreeDemo,
 				Page:        "Table",
@@ -1068,20 +1068,30 @@ func TableTreeDemo() {
 		{"ant.go", "1.8 KB"},
 		{"docs", ""},
 		{"README.md", "2.1 KB"},
+		{"assets", ""},
+		{"logo.svg", "0.8 KB"},
+		{"tests", ""},
+		{"smoke_test.go", "1.2 KB"},
 	}
 	col := ui.Column().Style(s.Width(s.Fill))
 	col.Children(func() {
 		// children 返回每行的直接子行下标：展开/收起与层级缩进由 Table 负责，
-		// expanded 传 nil 即由控件自管展开集合。
+		// expanded 传 nil 即由控件自管展开集合。与 TablePageSize(2) 组合时
+		// 按顶层行分页（src/docs 在第1页，assets/tests 在第2页），展开后的
+		// 后代与所属顶层行留在同一页。
 		ant.Table(cols, rows, ant.TableExpandable(func(row int) []int {
 			switch row {
 			case 0:
 				return []int{1, 2}
 			case 3:
 				return []int{4}
+			case 5:
+				return []int{6}
+			case 7:
+				return []int{8}
 			}
 			return nil
-		}, nil))
+		}, nil), ant.TablePageSize(2))
 	})
 }
 

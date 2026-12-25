@@ -180,9 +180,10 @@ func TableOnSortClear(fn func(col string)) TableOption {
 // children 返回某一行（0 起行号）的直接子行下标；expanded 为展开中的父行
 // 下标集合，传 nil 时由控件自管（初始全部收起）。有子行的行首显示展开 /
 // 收起箭头（读屏名 TableExpand / TableCollapse），子行按层级缩进，被收起
-// 父行的全部后代隐藏（过滤在行序派生阶段完成，排序 / 分页仍作用于行）。
-// 当前不支持与 TablePageSize 组合（页数仍按全部行计算）；需要默认展开时
-// 把根行下标预置进 expanded，或先展开再观察。
+// 父行的全部后代隐藏（过滤在行序派生阶段完成）。可与 TablePageSize 组合，
+// 语义对齐 antd 树形分页：页数按顶层行计，每页包含该页顶层行的全部可见后代，
+// 展开 / 收起不改变页数；后代跟随所属顶层行，不会被拆到下一页。需要默认
+// 展开时把父行下标预置进 expanded，或先展开再观察。
 func TableExpandable(children func(row int) []int, expanded *ui.Set[int]) TableOption {
 	return func(c *tableConfig) { c.expand = children; c.expandSet = expanded }
 }
@@ -245,8 +246,9 @@ func Table(columns []TableColumn, rows [][]string, opts ...TableOption) ui.Eleme
 	// 集合传 nil 时由控件自管。expandSet.Has(i) 是响应式读取：展开 / 收起
 	// 会重跑行区，隐藏被收起父行的全部后代。
 	expandSet := cfg.expandSet
-	var expandParent, expandDepth []int
+	var expandParent, expandDepth, expandRoot []int
 	var hasChild []bool
+	rootCount := len(rows)
 	if cfg.expand != nil {
 		if expandSet == nil {
 			expandSet = ui.NewSet[int]()
@@ -268,12 +270,20 @@ func Table(columns []TableColumn, rows [][]string, opts ...TableOption) ui.Eleme
 			}
 		}
 		expandDepth = make([]int, len(rows))
+		expandRoot = make([]int, len(rows))
+		rootCount = 0
 		for i := range rows {
 			d := 0
+			root := i
 			for p := expandParent[i]; p >= 0 && d <= len(rows); p = expandParent[p] {
 				d++
+				root = p
 			}
 			expandDepth[i] = d
+			expandRoot[i] = root
+			if expandParent[i] < 0 {
+				rootCount++
+			}
 		}
 	}
 	rowVisible := func(idx int) bool {
@@ -293,7 +303,11 @@ func Table(columns []TableColumn, rows [][]string, opts ...TableOption) ui.Eleme
 	}
 	pageCount := 1
 	if cfg.pageSize > 0 {
-		pageCount = (len(rows) + cfg.pageSize - 1) / cfg.pageSize
+		total := len(rows)
+		if cfg.expand != nil {
+			total = rootCount
+		}
+		pageCount = (total + cfg.pageSize - 1) / cfg.pageSize
 		if pageCount < 1 {
 			pageCount = 1
 		}
@@ -712,8 +726,34 @@ func Table(columns []TableColumn, rows [][]string, opts ...TableOption) ui.Eleme
 					}
 				}
 				curPage := effPage()
-				// 可见行：排序后的原始行下标，按分页切片。
+				// 可见行：排序后的原始行下标。普通表格按行切片；树形表格对齐
+				// antd pageData 语义：先按顶层行切片，再取其全部可见后代
+				//（被收起的父级子孙仍隐藏），避免后代跨页或按扁平行数
+				// 误算总页数。
 				view := make([]int, 0, len(rows))
+				var selectedRoot []bool
+				if cfg.expand != nil && cfg.pageSize > 0 {
+					roots := make([]int, 0, rootCount)
+					seenRoot := make([]bool, len(rows))
+					for _, idx := range ord {
+						if expandParent[idx] < 0 && !seenRoot[idx] {
+							seenRoot[idx] = true
+							roots = append(roots, idx)
+						}
+					}
+					start := (curPage - 1) * cfg.pageSize
+					end := start + cfg.pageSize
+					if start > len(roots) {
+						start = len(roots)
+					}
+					if end > len(roots) {
+						end = len(roots)
+					}
+					selectedRoot = make([]bool, len(rows))
+					for _, root := range roots[start:end] {
+						selectedRoot[root] = true
+					}
+				}
 				for r := range rows {
 					idx := r
 					if r < len(ord) {
@@ -721,12 +761,12 @@ func Table(columns []TableColumn, rows [][]string, opts ...TableOption) ui.Eleme
 					}
 					// 树形数据：被收起父行的后代不进入可见行（rowVisible 里的
 					// expandSet.Has 是响应式的，点箭头会重跑本 Dynamic）。
-					if !rowVisible(idx) {
+					if !rowVisible(idx) || (selectedRoot != nil && !selectedRoot[expandRoot[idx]]) {
 						continue
 					}
 					view = append(view, idx)
 				}
-				if cfg.pageSize > 0 {
+				if cfg.pageSize > 0 && cfg.expand == nil {
 					start := (curPage - 1) * cfg.pageSize
 					end := start + cfg.pageSize
 					if start > len(view) {
@@ -850,7 +890,11 @@ func Table(columns []TableColumn, rows [][]string, opts ...TableOption) ui.Eleme
 		})
 
 		// 分页器：表格外框下方（antd Table pagination 位置）。
-		if cfg.pageSize > 0 && len(rows) > cfg.pageSize {
+		pagerRows := len(rows)
+		if cfg.expand != nil {
+			pagerRows = rootCount
+		}
+		if cfg.pageSize > 0 && pagerRows > cfg.pageSize {
 			ui.Row().Style(style.Width(style.Fill), style.Justify(style.End), style.Padding(t.Space(3), 0, 0, 0)).
 				Children(func() {
 					tablePager(t, page, pageCount, cfg.onPageChange)

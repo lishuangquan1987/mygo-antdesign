@@ -131,6 +131,12 @@
 - **示例与测试**：新增 `ant/uiux_table_sorter_test.go` 两顶层：SorterCaret（位置中心239.5 vs239.67；实心上下轮廓2→8、8→2；idle #b0→100ms #7f→settled #67；移出逐字节恢复；升序上蓝28灰0/下灰103、降序互换、第三次取消无蓝后恢复初始）与 HeaderAlign（左中右标题 x42..81/274..299/492..531）。`go test ./ant -count=1` PASS。20张静态基线更新：table-01/02/03/05 + extra-17（5示例×4主题），1556总数不变，另1536不变；抽查 light table01/02、dark extra17。docs/20 §29。
 - **仍保留**：TableExpandable+TablePageSize 未支持；Notification 容器600ms、Progress 渐变/数组色/format第二参/完整size/Circle steps、ReduceMotion 引擎边界、MyGo ghost 子树、逐控件交互/精致感；整体 goal 保持 active。Round19 7e14be5 本地已提交，截至本轮开始 push 因 github.com:443 不可达仍积压1提交；本轮完成后需一并补推。
 
+### Round 21（goal round 21，2026-12-25 21:xx）
+
+- **已实现**：`TableExpandable + TablePageSize` 对齐 antd tree data 分页：`InternalTable.js` 用顶层 mergedData 计 total/pageCount 并 slice 顶层 `pageData`，子行随根递归渲染。`table.go` 构树时算 `expandRoot` 与 `rootCount`；pageCount/分页条显隐用 rootCount；Dynamic 中树形分页先按 `ord` 选当前页 roots→selectedRoot，再输出 visible 且根选中行；非树形仍按 view 切片。TablePageSize/TableExpandable godoc 更新；无新 API。仍留扁平行排序模型（树形递归排序未做）。
+- **示例与测试**：`TableTreeDemo` 9行4根 + `TablePageSize(2)`，描述更新；`extra-38-*` 4张基线更新（1556不变），目检 light-standard/dark-compact（页码1/2）。新增 `uiux_data_test.go::TestTableExpandableWithPagination`：8原始行/3根/2页；p1含 src+孙级util.go+docs+README，p2 assets/logo.svg；收起src只隐藏子行页数不变；page.Set(99)显示末页且Peek仍99。`go test ./ant -run 'Table|Pagination'` PASS。docs/20 §30。
+- **仍保留**：树形递归排序未做；Notification 容器600ms、Progress 渐变/数组色/format第二参/完整size/Circle steps、ReduceMotion 引擎边界、MyGo ghost 子树、逐控件交互/精致感；整体 goal 保持 active。Round19 7e14be5、Round20 b69d5a8 本地已有，push 仍因 github.com:443 不可达积压2提交；本轮完成后需一并补推。
+
 ---
 
 ## 0. 用户要求与当前停止点

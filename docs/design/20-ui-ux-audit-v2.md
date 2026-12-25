@@ -705,3 +705,21 @@
 ### 29.3 仍保留 / 边界
 
 - P2-07 的实心 caret 已关闭。Table 的 `TableExpandable + TablePageSize` 组合仍不支持（godoc 已注明）；Notification 列表容器 600ms delay200 高度过渡、Progress 渐变/数组色、`format` 第二参、完整 `size` 档/Circle steps、ReduceMotion 引擎边界、MyGo ghost 退场内容子树及逐控件“交互 / 精致感”审查仍在；整体 goal 保持 active。
+
+## 30. Round 21：TableExpandable 与 TablePageSize 组合（2026-12-25，goal round 21）
+
+### 30.1 对照与实现
+
+- antd 6.7.2 `es/table/InternalTable.js:288,304,310-329`：`mergedData = getFilterData(sortedData,…)`（树形数据只在这里按**顶层行**排序/过滤），`usePagination(mergedData.length,…)` 按顶层行数算 total/pageCount，`pageData = mergedData.slice((current-1)*pageSize,current*pageSize)` 只切顶层行；rc-table 再渲染 pageData 每一项，并按展开键递归收纳其 `children`。因此展开后的所有后代与该顶层行同页，收起只隐藏后代、不改变页数；分页条也只在顶层行数大于 pageSize 时出现。旧实现先把全部可见行扁平、再按 `cfg.pageSize` 切片，页数与页内容都不符合树形语义，所以此前明确标注组合不支持。
+- `ant/table.go`：构造树形关系时并发计算 `expandRoot[i]`（沿 `expandParent` 找到所属顶层根）与 `rootCount`；`pageCount` 对 `TableExpandable` 使用 `rootCount` 计算，非树形保持 `len(rows)`。行区 `ui.Dynamic` 中：树形且分页时，先按已排序的 `order` 收集顶层根并取当前页 `roots[start:end]` 设为 `selectedRoot`，再按排序序输出 `rowVisible(idx) && selectedRoot[expandRoot[idx]]` 的原始行；非树形仍按原逻辑切 `view`。分页条显示条件同样按 `rootCount > pageSize`，否则仅在 `len(rows)>pageSize` 时显示。
+- 页面页码仍用既有 `effPage()` 钳在 `[1,pageCount]` 且只读，不写回调用方 `TableCurrent`；展开/收起只影响 `rowVisible`，所以与页数解耦。排序与树形分组同时使用时，后代始终跟随所属顶层根整体进入该根所在的页；`TableVirtualHeightDIP` 也消费同一个已分组 `view`。`TablePageSize` / `TableExpandable` godoc 已更新为支持组合及其顶层行语义（无新公开 API，`api` 基线无需变更）。
+- `samples/extrademo/demo.go::TableTreeDemo` 扩为 9 行、4 个顶层行（src/docs/assets/tests，各带子行），调用 `TableExpandable(...)+TablePageSize(2)` 并更新 Description；初始第1页显示 src/docs 与页码 1、2，演示后代的页归属。`extra-38-*` 四张静态基线已重拍，1556 张总数不变。
+
+### 30.2 回归与证据
+
+- 新增 `ant/uiux_data_test.go::TestTableExpandableWithPagination`：8 行只有 3 个顶层根（src=0、docs=4、assets=6），展开集 `{0,1,4,6}` 预置，`TablePageSize(2)`+`TableCurrent(page)`。第1页显示 src/main.go/util.go/ant.go（含孙级 util.go）与 docs/README.md，不显示 assets/logo.svg；分页只有页码1、2（无3）。`page.Set(2)` 后只显示 assets/logo.svg，src/docs 全隐藏。回到第1页 `expanded.Toggle(0)` 收起 src 后仅 src/docs/README.md，main.go/util.go/ant.go 隐藏且仍有第2页。`page.Set(99)` 钳到末页显示 assets/logo.svg，`page.Peek()` 仍为99未被控件写回。
+- `go test ./ant -run 'Table|Pagination' -count=1` PASS（含既有 `TestTableExpandable`、各表尺寸/对齐/排序与分页回归）。全量门禁 `go test ./... -count=1`、`gofmt`/`go vet`/`internal/check`/`golangci-lint`/API 检查见收尾记录；保持 1556 张逐示例基线与既有文档统计。
+
+### 30.3 仍保留 / 边界
+
+- `TableExpandable + TablePageSize` 已支持。Table 的排序递归层级仍沿用现有扁平行排序模型（非树形行序），本轮不扩展排序语义；Notification 列表容器 600ms delay200 高度过渡、Progress 渐变/数组色、`format` 第二参、完整 `size` 档/Circle steps、ReduceMotion 引擎边界、MyGo ghost 退场内容子树及逐控件“交互 / 精致感”审查仍在；整体 goal 保持 active。

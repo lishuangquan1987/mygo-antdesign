@@ -505,6 +505,83 @@ func TestTableExpandable(t *testing.T) {
 	}
 }
 
+// TestTableExpandableWithPagination：树形表格与 TablePageSize 组合对齐
+// antd 的 pageData 语义：按顶层行分页，每页包含该页顶层行的全部可见后代。
+// 8 条原始行只有 3 个顶层行（src/docs/assets），pageSize=2 应只有 2 页；
+// 第1页包含 src 的孙级 util.go 与 docs 子行，assets 及 logo.svg 在第2页；
+// 收起 src 只隐藏其后代、不改变页数，越界页码钳到末页且不写回信号。
+func TestTableExpandableWithPagination(t *testing.T) {
+	children := func(row int) []int {
+		switch row {
+		case 0:
+			return []int{1, 2}
+		case 1:
+			return []int{3}
+		case 4:
+			return []int{5}
+		case 6:
+			return []int{7}
+		}
+		return nil
+	}
+	rows := [][]string{
+		{"src", ""}, {"main.go", "4.2 KB"}, {"ant.go", "1.8 KB"}, {"util.go", "1.0 KB"},
+		{"docs", ""}, {"README.md", "2.1 KB"}, {"assets", ""}, {"logo.svg", "0.8 KB"},
+	}
+	cols := []ant.TableColumn{{Title: "名称"}, {Title: "大小", Width: 90}}
+	page := ui.NewSignal(1)
+	expanded := ui.NewSet(0, 1, 4, 6)
+	tt := ui.NewTester(dataFillView(func() {
+		ant.Table(cols, rows,
+			ant.TableExpandable(children, expanded),
+			ant.TablePageSize(2),
+			ant.TableCurrent(page))
+	}), 700, 460)
+	tt.SetLocale("zh-Hans")
+	tt.Frame()
+	present := func(names []string, want bool) {
+		t.Helper()
+		for _, name := range names {
+			if got := tt.HasExactText(name); got != want {
+				t.Errorf("第%d页 %q visible=%v，want %v", page.Peek(), name, got, want)
+			}
+		}
+	}
+	present([]string{"src", "main.go", "util.go", "ant.go", "docs", "README.md"}, true)
+	present([]string{"assets", "logo.svg"}, false)
+	if _, ok := tt.Find("2"); !ok {
+		t.Error("3 个顶层行、每页 2 条应显示第 2 页页码（不应按 8 条原始行算成 4 页）")
+	}
+	if _, ok := tt.Find("3"); ok {
+		t.Error("树形分页按顶层行计只应有 2 页，却出现页码 3")
+	}
+
+	page.Set(2)
+	tt.Frame()
+	present([]string{"assets", "logo.svg"}, true)
+	present([]string{"src", "main.go", "util.go", "ant.go", "docs", "README.md"}, false)
+
+	// 回到第1页并收起 src：其子/孙行隐藏，但页数和第2页归属不变。
+	page.Set(1)
+	tt.Frame()
+	expanded.Toggle(0)
+	tt.Frame()
+	present([]string{"src", "docs", "README.md"}, true)
+	present([]string{"main.go", "util.go", "ant.go"}, false)
+	if _, ok := tt.Find("2"); !ok {
+		t.Error("收起 src 后仍应有 2 页（展开态不改变顶层行数与页数）")
+	}
+
+	// 页码越界按末页显示；调用方信号保留原值，不写回。
+	page.Set(99)
+	tt.Frame()
+	present([]string{"assets", "logo.svg"}, true)
+	present([]string{"src", "docs", "README.md"}, false)
+	if got := page.Peek(); got != 99 {
+		t.Errorf("越界页码被写回为 %d，want 99（控件只按有效页渲染）", got)
+	}
+}
+
 // TestTableEmptyPlaceholder: Table 空态使用 ant.Empty 的插画 + 描述，而不是
 // 一行灰字；TableEmpty 的自定义文案仍是描述。
 func TestTableEmptyPlaceholder(t *testing.T) {

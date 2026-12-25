@@ -28,7 +28,7 @@ func Demo() samples.WidgetDemo {
 		Samples: []samples.Sample{
 			{
 				Title:       "标签",
-				Description: "基础与扩展色系；TagPreset 取色板预设色，TagColor 传任意色值。语义色标签见「状态标签」，可关闭标签见下文。",
+				Description: "基础与扩展色系；TagPreset 取色板预设色，TagColor 传任意色值，TagOnClick 让默认标签可点击并带 Wave。语义色标签见「状态标签」，可关闭标签见下文。",
 				Code:        samples.Extract(demoSrc, "tags"),
 				View:        Tags,
 			},
@@ -436,12 +436,18 @@ func Tags() {
 	c := ui.Current()
 	row := ui.Row().Style(s.Gap(ui.Untrack(c.Theme).Space(2)), s.Wrap(true))
 	row.Children(func() {
-		ant.Tag("默认")
+		picked := ui.NewSignal("")
+		ant.Tag("默认", ant.TagOnClick(func() { picked.Set("默认") }))
 		ant.Tag("洋红", ant.TagMagenta())
 		ant.Tag("青色", ant.TagCyan())
 		ant.Tag("金色", ant.TagGold())
 		ant.Tag("紫色", ant.TagPreset(ant.PresetPurple))
 		ant.Tag("自定义色", ant.TagColor(s.Hex("#87d068")))
+		ui.Dynamic(func() {
+			if picked.Get() != "" {
+				ui.Text("已点选：" + picked.Get())
+			}
+		})
 	})
 }
 

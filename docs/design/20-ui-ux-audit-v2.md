@@ -321,7 +321,7 @@
 ### 10.2 本轮实现
 
 - 新增 `ant/wave.go`（未导出 API）：用 `DrawOver` 按 `Painter.Now` 逐帧画外扩环，不占布局、不切圆角盒/Transition；颜色在触发时按 antd `getTargetWaveColor` 规则取目标 border → background 的首个有效色，透明/纯白不算，回退 `colorPrimary`。常规版 6px / 400ms `motionEaseOutCirc` + 2s 淡出；quick 版 300ms `motionEaseInOut`。`ReduceMotion` 下不启动；无外观上的残余像素。
-- 接入 antd 6.7.2 实际使用 Wave 的桌面控件：`Button`（`text`/`link` 不挂；`disabled`/`loading` 不播）、`FloatButton`、`Checkbox`/`CheckboxState`/`CheckboxGroup`、`Radio`、`Switch`、`Toggle`/`ToggleGroup`（Radio.Button 为整颗按钮、普通版时长）、`Steps`（可点击且非禁用项，仅图标本体）。`Checkbox` 只在勾选后（WaveEffect 对 unchecked input 提前 return）播 quick，取消勾选不播；已选 `Radio`/Radio.Button 重复点击仍播，拖出取消不播。`Tag` 的 antd Wave 只在传入 `onClick` 时启用，本库 `Tag` 没有 onClick API，故无边；`Segmented` 不在 antd Wave 范围，不加。
+- 接入 antd 6.7.2 实际使用 Wave 的桌面控件：`Button`（`text`/`link` 不挂；`disabled`/`loading` 不播）、`FloatButton`、`Checkbox`/`CheckboxState`/`CheckboxGroup`、`Radio`、`Switch`、`Toggle`/`ToggleGroup`（Radio.Button 为整颗按钮、普通版时长）、`Steps`（可点击且非禁用项，仅图标本体）。`Checkbox` 只在勾选后（WaveEffect 对 unchecked input 提前 return）播 quick，取消勾选不播；已选 `Radio`/Radio.Button 重复点击仍播，拖出取消不播。`Tag` 的 antd Wave 只在传入 `onClick` 时启用，本库当时 `Tag` 没有 onClick API，故无边（**已由 §17 的 `TagOnClick` 与 Wave 补齐**）；`Segmented` 不在 antd Wave 范围，不加。
 - 环色取点击后的最终状态色：Button / FloatButton / Switch / 复选与单选 / Toggle 族按 :hover 后的边框或底色，Steps 按点击后新状态的 filled icon color 或 outlined border。`Steps` 的 `current` 变化会整段重建 `ui.Dynamic`，故 Wave 状态挂在稳定 host 上、触发时保存目标盒；否则点击刚发生环就被卸载。
 - 点击波在键盘 Enter/Space 激活时同样触发（与 DOM click 一致），不会抢键盘焦点环的绘制（face 控件把 Wave 与 FocusRing 合并在一个 DrawOver 里）。`tools/statecapture` 的点击后截图改为等待 Wave 结束，`-focus` 图不再混入瞬时环。
 
@@ -455,3 +455,21 @@
 
 - Notification stack 的 600ms 列表高度/收拢裁切与 200ms delay 仍只是部分近似；Message/Notify 的 MyGo Toast 底座、ReduceMotion 对 colors/opacity/radius/shadows 的引擎边界、Progress 的 `steps`/`percentPosition`/`loading` 等未移植维度仍在。
 - **本轮排查中另发现的 MyGo ghost 边界（未修）**：用真实 `Select` 按 Esc 关闭，退场首帧起选项文本已从画面/文本树消失，只面板壳仍缩放淡出；`Tester.Animating()` 在关闭后 380ms/1380ms 仍为 true，到 6380ms 才停（最小自绘 `PopupPanelSlide` 探针在关闭后 400ms 已静止，但内容子树同样随关闭被移除）。这说明退出时内容保持需 MyGo 层 ghost 保留子树，或为所有浮层另建持久内容包装；不在上层控件本轮安全修复范围，待后续评估。逐控件的“交互 / 精致感”审查仍未完成，整体 goal 保持 active。
+
+## 17. Round 8：TagOnClick 与点击 Wave（2026-12-25，goal round 8）
+
+### 17.1 对照与实现
+
+- antd 6.7.2 `es/tag/index.js:159`：`isNeedWave = isFunction(restProps.onClick) || children?.type === 'a'`；为真时第 187 行用 `<Wave component="Tag">` 包住整颗标签。Wave 是默认 slow 版（6px / 400ms EaseOutCirc，2s 淡出），不像 Checkbox/Radio 走 quick。普通无点击 Tag 不挂 Wave；关闭图标是独立 click 目标，antd 第 106 行 `stopPropagation`。
+- `ant/display.go` 新增兼容导出 **`func TagOnClick(fn func()) TagOption`**（`tagConfig.onClick`）；仅当回调非 nil 时给标签本体 `attachClickWave`（圆角 `ControlRadius(t, Small)`、波色取 `pal.Border` 并按 `validWaveColor` 回退到 `t.Accent`，对应 antd `getTargetWaveColor` 的 border→background→primary 顺序），并在 `el.OnClick` 中先 `wave.start()` 再运行回调。无 `TagOnClick` 的标签路径完全不变。
+- `samples/display/demo.go::Tags` 的「默认」标签带 `TagOnClick`，点击后下方 `ui.Dynamic` 显示「已点选：默认」；初始画面与旧基线一致。`api/ant.txt` 已重生。
+
+### 17.2 回归与证据
+
+- 新增 `ant/uiux_wave_tag_test.go`：`TestUIUXClickWaveTag`（Tag 64×21；点击 96ms 外围扩 5px、400ms 扩到 6px、2.2s 后 0 环像素且不请求帧，回调只触发 1 次）；`TestTagOnClickCloseDoesNotBubble`（点文字只触发 `TagOnClick`；点 × 只触发 `TagOnClose`，不触发标签本体回调）。
+- `go test ./ant -count=1`、`TestControlScreenshots`（1556 张）全绿且静态基线无变；既有 Wave 全套（Button/FloatButton/Checkbox/Radio/Switch/Steps 排除项）和 Tag 示例均通过。
+
+### 17.3 仍保留 / 尝试记录
+
+- Notification stack 600ms 列表高度/收拢裁切、Message/Notify Toast 底座、ReduceMotion 引擎边界、Progress 的 `steps`/`percentPosition`/`loading` 等、MyGo ghost 退场内容子树边界，以及逐控件“交互/精致感”审查仍在；整体 goal 保持 active。
+- **已回退的试验**：尝试在 `PopupPanel`/`PopupPanelSlide` 内加带同周期 `Exit(opacity .9999)` 的透明内容包装来保住 ghost 退场子树——探针中确实能让内容继续绘制（红盒退场首帧仍有完整边界），但 MyGo 以“当前父节点”决定新节点归属，直接 `sel.Item(...)` / 子构造器仍挂到原根，导致 40 张弹出示例最终内边距/布局变化（如 Select 下拉 padding 4 被绕过）。因此已 `git restore` 该试验、未提交。若续作要修 ghost，必须同时重构各调用点的 children 构造上下文（而非只改 helper），并重拍受影响基线；不要直接复活这个半成品。

@@ -4,6 +4,12 @@
 
 ## [Unreleased]
 
+### Round 8：TagOnClick 与点击 Wave（2026-12-25，goal round 8）
+
+- **新增兼容 API**：`func TagOnClick(fn func()) TagOption`（antd Tag onClick）。只有传了回调的 Tag 才启用 Wave（antd `isNeedWave` 规则）；关闭 × 点击只走 `TagOnClose`，不冒泡触发本体点击。
+- **测试**：新增 `ant/uiux_wave_tag_test.go`（Tag 96ms 内外扩 5px、400ms 6px、2.2s 清除；关闭不冒泡）。`samples/display/demo.go::Tags` 默认标签可点击并显示已点选；`api/ant.txt` 已重生；`go test ./ant` 与 1556 张静态基线 PASS（无变更）。详见 docs/20 §17。
+- **未采用**：Popover ghost 内容包装试验可保留退场内容但破坏弹出内容的父节点归属/内边距（40 张基线变化），已回退，记录在 §17.3；ghost 子树边界仍在。
+
 ### Round 7：NotificationPauseOnHover 开关（2026-12-25，goal round 7）
 
 - **新增兼容 API**：`func NotificationPauseOnHover(b bool) NotificationOption`（默认 true）。`false` 时悬停不冻结自动关闭计时，到 `NotificationDuration` 仍关闭；`true`/默认保持悬停暂停与剩余时长续跑。即使 false 卡片仍参与悬停命中、不漏指针给背后按钮。`api/ant.txt` 已重生；示例显式使用该选项。

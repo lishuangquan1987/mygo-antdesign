@@ -63,9 +63,10 @@ func tagPal(t *ui.Theme, col tagColor) tagPalette {
 }
 
 // Tag 标签（antd Tag）。TagClosable 时在标签尾部显示关闭按钮并触发
-// TagOnClose：
+// TagOnClose；TagOnClick 让标签本体可点击，并按 antd 规则在点击时播放
+// Wave 扩散环（只有传了点击回调的 Tag 才有 Wave，纯展示 Tag 没有）：
 //
-//	ant.Tag("进行中", ant.TagSuccess())
+//	ant.Tag("进行中", ant.TagSuccess(), ant.TagOnClick(func() { app.select(id) }))
 //	ant.Tag("可关闭", ant.TagClosable(), ant.TagOnClose(func() { app.remove(id) }))
 func Tag(text string, opts ...TagOption) ui.Element {
 	c := ui.Current()
@@ -110,6 +111,21 @@ func Tag(text string, opts ...TagOption) ui.Element {
 			})
 		}
 	})
+	if cfg.onClick != nil {
+		// antd Tag isNeedWave = onClick != nil || child is <a>：点击回调在即
+		// 触发 Wave；半径取标签圆角，颜色按 getTargetWaveColor 先取 border。
+		// 关闭按钮是独立命中目标，其 OnClick 不会冒泡到这一层（antd 的
+		// CloseIcon 也是 stopPropagation）。
+		wave := attachClickWave(el, clickWaveConfig{
+			radius:   internal.ControlRadius(t, Small),
+			color:    func() style.Color { return pal.Border },
+			fallback: t.Accent,
+		})
+		el.OnClick(func() {
+			wave.start()
+			cfg.onClick()
+		})
+	}
 	return el
 }
 
@@ -122,6 +138,7 @@ type tagConfig struct {
 	preset   *Preset      // 预设色板（TagPreset）
 	closable bool
 	onClose  func()
+	onClick  func()
 }
 
 // TagColor 自定义实底标签（antd color 传任意色值）：底色与描边为该色、文字与
@@ -170,6 +187,11 @@ func TagClosable() TagOption { return func(c *tagConfig) { c.closable = true } }
 
 // TagOnClose 点击关闭按钮时的回调（antd onClose；需同时 TagClosable）。
 func TagOnClose(fn func()) TagOption { return func(c *tagConfig) { c.onClose = fn } }
+
+// TagOnClick 点击标签本体时的回调（antd Tag onClick）。与 antd 一致，提供
+// 点击回调的标签同时启用 Wave 点击反馈；关闭按钮的点击只走 TagOnClose，
+// 不会误触这里的回调。
+func TagOnClick(fn func()) TagOption { return func(c *tagConfig) { c.onClick = fn } }
 
 // BadgeOption 定制计数徽标。
 type BadgeOption func(*badgeConfig)

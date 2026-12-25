@@ -57,6 +57,12 @@
 - **新记录边界（未修）**：真实 Select 按 Esc 关闭后，退场首帧起选项文本已消失、只剩面板壳缩放淡出，动画请求到数秒才停（6380ms false；380/1380ms true）；自绘 PopupPanelSlide 探针关闭 400ms 已静止但内容子树同样丢。这是 MyGo ghost 保留子树的引擎边界，待后续评估。
 - **仍保留**：Notification stack 600ms/收拢裁切、Message/Toast、ReduceMotion、Progress 未移植维度及逐控件“交互/精致感”审查；整体 goal 保持 active。
 
+### Round 8（goal round 8，2026-12-25 17:xx）
+
+- **已实现**：新增兼容 API `TagOnClick(func()) TagOption`，只有有回调的 Tag 启用与 antd 一致的点击 Wave（400ms/2s，border→background→primary 波色），关闭 × 独立命中不触发本体回调。示例 Tags 的默认标签可点击并显示已点选；新增 `ant/uiux_wave_tag_test.go` 2 组（Wave 扩散/清除、关闭不冒泡）；`api/ant.txt` 已重生；ant 与 1556 张静态截图 PASS。
+- **回退试验**：`PopupPanel/Slide` 内加 Exit(.9999) 内容包装可保住 ghost 退场内容，但 MyGo 按“当前父节点”归属新增节点，直接 `sel.Item(...)` 等会绕过包装，40 张 popup 基线内边距/布局变化；已全部回退未提交。若修 ghost 必须重写各调用点 children 上下文并重拍，详见 docs/20 §17.3。
+- **注意**：Round 7 的提交 `9301813` 在上轮推送失败后仍未成功同步（本轮开始时重试仍 443/timeout，origin 仍 `d52aeb1`）；本轮提交后本地将再领先 1 个，需网络恢复后一起推送。整体 goal 保持 active。
+
 ---
 
 ## 0. 用户要求与当前停止点

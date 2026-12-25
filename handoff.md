@@ -4,6 +4,7 @@
 > 仓库：`E:\Project2026\mygo-antdesign`；分支 `main`。下文 §0–§11 是 07:45 的交接快照，其中“未完成”的 golden/API/docs/门禁已由续作完成；**当前状态以本“续作完成记录”为准，最终提交见 `git log -1`**。
 > Round 3 历史 goal：`goal-f23c357e-e227-4f02-97c2-4eb58e4d8ca8`（已结束）。
 > 当前 goal：`goal-2488f7bb-d878-44c4-a064-da35ca649b67`（Round 4 点击 Wave 对齐，active；终点仍是用户“逐控件视觉 / 动画审查并对齐”的完整目标，§9.8 的保留项未完成前不得 `complete`）。
+> **目标 rev.2 补充**：在视觉/动画外还要求“交互”与“有一种精致感”；下一轮除了 §11.3 的动效剩余，还要做交互/微文案/对齐/密度细节的精致感审查（不能只以动效补齐结项）。
 > Resuming fresh context: read this file first, then `.audit/round3/<domain>/…` receipts and `docs/design/20-ui-ux-audit-v2.md` §9.
 
 ### 续作完成记录（2026-12-25 10:35）

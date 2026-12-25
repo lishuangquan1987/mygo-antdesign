@@ -364,3 +364,4 @@
 - Upload 进度条：本轮探针发现 `Percent` 改变时 `ui.For` 把同 key 的整行重建（`Animating=true`，行 Enter 过渡重播），不能只在内层加 Width Transition；需先改用 `ui.ForStore` 保持行身份（或引入逐文件动画状态）再接 300ms EaseInOutCirc。未把该探针保留为测试。
 - Notification / Message：Notification 仍是 `ui.Show` 立即切，未接 `@rc-component/notification@2.1.1` 的 kind（CSS 对照：300ms `translateX(64px)+opacity`、曲线 cubic-bezier(.22,1,.36,1)，以及列表高度 600ms）；Message/Notify 仍受 MyGo Toast 底座限制。
 - MyGo `ReduceMotion` 对 colors/opacity/radius/shadows 仍平滑（Pose/Position/Size 已遵循 ReduceMotion，自动播放 loops 已由控件自行判断）——引擎边界。整体目标保持 active。
+- **目标 rev.2 追加**：用户补充“交互等方面”与“还有要有一种精致感”。后续除了上列动效，还需继续做交互细节、跨控件一致性与精细度审查；本文件 §11 只代表动效部分收口，不代表整个 goal 已完成。

@@ -745,3 +745,21 @@
 ### 31.3 仍保留 / 边界
 
 - QRCode `icon`/`errorLevel` 已补齐并关闭相应 P2 项；`type`（canvas/svg DOM 选择）因 MyGo 单一离屏位图渲染不提供一个无行为差异的伪选项；`iconSize` 暂不支持 antd 宽高对象（非正方形），icon 参数由 URL 改为 `*ui.Bitmap`。Notification 列表容器 600ms delay200 高度过渡、Progress 渐变/数组色、`format` 第二参、完整 `size` 档/Circle steps、ReduceMotion 引擎边界、MyGo ghost 退场内容子树及逐控件“交互 / 精致感”审查仍在；整体 goal 保持 active。
+
+## 32. Round 23：ProgressFormatWithSuccess 双参 format（2026-12-25，goal round 23）
+
+### 32.1 对照与实现
+
+- antd 6.7.2 `es/progress/progress.js:97-117`：`successPercent=getSuccessPercent(props)`，`textFormatter=format || (number => number + "%")`，统一调用 `textFormatter(validProgress(percent), validProgress(successPercent))`；`progressInfo` 在全局 `Text` 分支消费，线形/Steps/Circle 都经过它；`format` 存在时一定走文字（success/error 亦不换钩/叉徽标）。`validProgress(undefined)` 返回0，因此未传 `success` 时第二参为0；Steps 虽不画 success 段，format 的第二参仍会收到 success 值。`progress.d.ts:55` 的 format 类型是 `(percent?: number, successPercent?: number)=>ReactNode`；本库既有 `ProgressFormat(func(int)string)` 为兼容 Go 无法重载而保留单参简化，并用文档明示。
+- `ant/feedback.go` 新增兼容导出 **`func ProgressFormatWithSuccess(fn func(percent, successPercent int) string) ProgressOption`**：与 `ProgressFormat` 共用同一个 antd `format` 槽（`format2` 字段）；后调用者覆盖前者，传 nil 恢复默认 `"%d%%"`。`percent` 保留既有整数约定：当前值钳制0–100并四舍五入；`successPercent` 同样把 `ProgressSuccess` 值钳制/取整（未传 ProgressSuccess 时为0）——这是对 antd JS 保留小数传参的已有 Go 简化口径，不声称浮点原值。`progressText` 在 `format2` 存在时先处理双参；`progressHasFormat` 统一线形 `progressLineIndicator` 与 `progressCircleIndicator` 的“自定义模板强制文字分支”条件，线形/outer/inner/Steps/Circle、ProgressValue 动态刷新均生效。
+- `samples/feedback/demo.go::ProgressDemo` 在 `ProgressSuccess(30)` 行之后追加 `ProgressFormatWithSuccess("%d%% · 成功 %d%%")` 示例行；Description 同步提及单参/双参两种模板，`feedback-04-*` 四张基线更新（总数1556不变）。`api/ant.txt` 已重生（仅新增该 option）。
+
+### 32.2 回归与证据
+
+- 新增 `ant/uiux_progress_format_success_test.go::TestUIUXProgressFormatWithSuccess`：`Progress(68.4, ProgressSuccess(30.6),…)` 的回调收到 `(68,31)` 并显示 `68|31`；未传 success 的 `Progress(45)` 收到 `(45,0)` 并显示 `p45 s0`；`Steps + ProgressSuccess(20)` 的 format 第二参收到20并显示 `steps 60/20`；`ProgressValue` 从68.4改为70.6后同帧回调/文字更新为 `(71,31)` / `71|31`，证明第一参跟随目标值且第二参保持。
+- 同测试验证 Circle100%（自动 success）双参模板显示 `完成 100 / 30`（回调 `(100,30)`，未退回钩图标）；线形 explicit error 显示 `ERR 50-0`；`ProgressFormatWithSuccess` 后接 `ProgressFormat` 时仅显示“单参覆盖”，反向顺序仅显示“双参覆盖”（旧文案不残留）；`ProgressFormatWithSuccess(nil)` 恢复默认 `50%`。
+- 既有 Progress 颜色/动画/Steps/成功段/Circle 全部回归通过；`feedback-04-*` 四张基线已目检：亮色标准/暗色紧凑新增行显示“60% · 成功 30%”，成功段仍绿且无溢出。`api/ant.txt` 新增导出且示例真实调用通过覆盖守卫；收尾全量门禁见提交前日志。
+
+### 32.3 仍保留 / 边界
+
+- `format` 第二参已补齐（整数简化口径），仍未移植 Progress 渐变/数组 strokeColor、完整 `size` 档与 Circle steps；Notification 列表容器 600ms delay200 高度过渡、ReduceMotion 引擎边界、MyGo ghost 退场内容子树及逐控件“交互 / 精致感”审查仍在；整体 goal 保持 active。

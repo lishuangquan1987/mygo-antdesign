@@ -713,6 +713,7 @@ type progressConfig struct {
 	infoPos    ProgressPositionKind
 	height     float32 // 线形轨道高度（主题单位）；0 用默认 2 = 8px
 	format     func(int) string
+	format2    func(int, int) string // antd format(percent, successPercent) 双参形式
 	stroke     style.Color
 	strokeSet  bool
 	rail       style.Color
@@ -763,14 +764,31 @@ func ProgressHeight(units float32) ProgressOption {
 	return func(c *progressConfig) { c.height = units }
 }
 
-// ProgressFormat 设置进度文字的模板（antd format，Go 版只传取整后的百分比，
-// 不再接收 successPercent）。默认是 "%d%%"；fn 接收本库钳制并四舍五入到
+// ProgressFormat 设置进度文字的单参模板（antd format 的简化版，只传取整后
+// 的百分比；需要第二参 successPercent 请用 ProgressFormatWithSuccess）。
+// 默认是 "%d%%"；fn 接收本库钳制并四舍五入到
 // 0–100 的整数，返回要显示的完整文案。按 antd 规则，传了自定义模板后即使
 // success / error 也显示该文字（线形外置文字会跟随状态色；不再切状态徽标），
 // inner 与 Circle 同步使用该文案。传 nil 恢复默认模板。fn 会在目标值变化时
 // 按 ProgressValue 的即时值调用，不由宽度动画驱动。
 func ProgressFormat(fn func(int) string) ProgressOption {
-	return func(c *progressConfig) { c.format = fn }
+	return func(c *progressConfig) {
+		c.format = fn
+		c.format2 = nil
+	}
+}
+
+// ProgressFormatWithSuccess 设置 antd format(percent, successPercent) 的
+// 双参版本：percent 是当前进度钳制到0–100并四舍五入的整数，successPercent
+// 是 ProgressSuccess 的 success 值按同规则取整（未传 ProgressSuccess 时为0；
+// 超出0–100同样钳制）。线形、inner、Steps 与 Circle 共用该文案；传了自定义
+// 格式后 success/error 也显示文字而不切状态徽标。与 ProgressFormat 共用同一
+// 模板槽：后调用者覆盖前者；传 nil 恢复默认 "%d%%"。
+func ProgressFormatWithSuccess(fn func(percent, successPercent int) string) ProgressOption {
+	return func(c *progressConfig) {
+		c.format = nil
+		c.format2 = fn
+	}
 }
 
 // ProgressStrokeColor 设置进度填充的自定义实色（antd strokeColor 的实色
@@ -1126,7 +1144,7 @@ func progressLineIndicator(t *ui.Theme, cfg *progressConfig, value float64) {
 		progressLineIndicatorText(t, cfg, value, progressIndicatorColor(cfg, value))
 		return
 	}
-	if cfg.format != nil {
+	if progressHasFormat(cfg) {
 		// antd progressInfo：传了 format 就始终走文字分支（success/error
 		// 也不再切状态徽标），外置文字颜色仍跟随状态。
 		progressLineIndicatorText(t, cfg, value, progressIndicatorColor(cfg, value))
@@ -1188,10 +1206,23 @@ func progressPercent(value float64) int {
 // "%d%%"。ProgressValue 的目标值变化时，指示文字会立即调用它。
 func progressText(cfg *progressConfig, value float64) string {
 	pct := progressPercent(value)
+	if cfg.format2 != nil {
+		success := 0
+		if cfg.successOn {
+			success = progressPercent(cfg.success)
+		}
+		return cfg.format2(pct, success)
+	}
 	if cfg.format != nil {
 		return cfg.format(pct)
 	}
 	return strconv.Itoa(pct) + "%"
+}
+
+// progressHasFormat 表示是否设置了任意一种自定义模板（单参或双参）。antd
+// progressInfo 在 format 存在时始终走文字分支，success/error 也不换徽标。
+func progressHasFormat(cfg *progressConfig) bool {
+	return cfg.format != nil || cfg.format2 != nil
 }
 
 // progressInnerMinWidth 对齐 antd track 的 `min-width:max-content`：内嵌文字
@@ -1480,7 +1511,7 @@ func ProgressCircle(value float64, opts ...ProgressOption) ui.Element {
 // 的共享 Text 分支始终返回百分比，因此此时不切状态图标。绑定 ProgressValue
 // 时由 ui.Dynamic 按目标值即时重建，弧线本身的移动是独立的 300ms 过渡。
 func progressCircleIndicator(t *ui.Theme, cfg *progressConfig, value float64) {
-	if cfg.infoPos == ProgressPositionInner || cfg.format != nil {
+	if cfg.infoPos == ProgressPositionInner || progressHasFormat(cfg) {
 		progressCircleText(t, cfg, value)
 		return
 	}

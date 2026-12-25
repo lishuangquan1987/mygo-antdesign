@@ -4,6 +4,11 @@
 
 ## [Unreleased]
 
+### Round 23：ProgressFormatWithSuccess 双参 format（2026-12-25，goal round 23）
+
+- **新增兼容 API**：`ProgressFormatWithSuccess(func(percent, successPercent int) string)`，对齐 antd `format(percent, successPercent)`：第一参=当前进度0–100取整，第二参=ProgressSuccess值0–100取整（无 success 为0），线形/inner/Steps/Circle 与 success/error 强制文字分支均生效；与 ProgressFormat 共用槽，后调用覆盖，nil 恢复默认。`api/ant.txt` 重生。
+- **示例与测试**：`ProgressDemo` 追加 `ProgressFormatWithSuccess` 行，`feedback-04-*` 四张基线更新（1556不变）。新增 `uiux_progress_format_success_test.go`（68.4/30.6→68/31、无success→0、Steps传20、ProgressValue→71/31、Circle100自动success文字、error文字、覆盖顺序与nil重置）。详见 docs/20 §32。
+
 ### Round 22：QRCode errorLevel 与中心 icon（2026-12-25，goal round 22）
 
 - **新增兼容 API**：`QRCodeErrorLevelKind`（Medium零值默认/L/Q/H）与 `QRCodeErrorLevel(level)`，映射内部 L/M/Q/H 纠错编码器并把级别纳入位图缓存键；`QRCodeIcon(*ui.Bitmap)` 与 `QRCodeIconSizeDIP(dip)`（默认40、中心、正方形）按 rc-qrcode `getImageSettings` 模块几何挖空并叠图图标，未知级别回落M、nil/仅size不改变原图。`api/ant.txt` 重生。

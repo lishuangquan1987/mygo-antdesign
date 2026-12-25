@@ -143,6 +143,12 @@
 - **示例与测试**：`QRCodeOptionsDemo`加「纠错H」「图标24·纠错Q」；`extra-08/18/43`×4主题12张基线更新（1556不变）。新增 `ant/uiux_qrcode_options_test.go`：ErrorLevel四矩阵37/41/49/53、run30/27/23/21、默认=显式M=未知99、四图互异；Icon 40px橙色bbox60..100/中心80、n25 excavation9,9 7×7环带逐像素清空、远finder仍暗、size64 bbox48..112、nil/sizeOnly同原图。docs/20 §31。
 - **仍保留**：QRCode `type` DOM-only、iconSize非正方形；Notification容器600ms、Progress渐变/数组色/format第二参/完整size/Circle steps、ReduceMotion引擎边界、MyGo ghost子树、逐控件交互/精致感；整体goal active。Round21 d710216 已推送，origin==HEAD（push已恢复）；本轮待提交/推送。
 
+### Round 23（goal round 23，2026-12-25 22:xx）
+
+- **已实现**：新增 `ProgressFormatWithSuccess(func(percent, successPercent int) string) ProgressOption`：`progressConfig.format2`，与 `ProgressFormat` 共用 format 槽（后调用者覆盖，nil恢复默认）；percent/successPercent 按既有整数约定钳制0–100并四舍五入，无 ProgressSuccess 时第二参0；`progressText` 分支优先 format2；新增 `progressHasFormat` 使线形/outer/inner/Steps/Circle 及 success/error 强制文字分支识别 format2。`api/ant.txt` 重生。antd 依据 progress.js97-117 统一传 validProgress(percent),validProgress(successPercent)。
+- **示例与测试**：`ProgressDemo` `ProgressSuccess(30)` 后追加 `ProgressFormatWithSuccess("%d%% · 成功 %d%%")`；`feedback-04-*` 4张基线更新（1556不变），目检 light-standard/dark-compact。新增 `ant/uiux_progress_format_success_test.go`：68.4/success30.6→(68,31)并显示68|31；无success→(45,0)；Steps+success20→60/20；ProgressValue 70.6→71/31；Circle100自动success显示完成100/30；line error显示ERR50-0；覆盖顺序/ nil重置。docs/20 §32。
+- **仍保留**：Progress 渐变/数组色、完整 size 档、Circle steps；Notification容器600ms、ReduceMotion引擎边界、MyGo ghost子树、逐控件交互/精致感；整体goal active。Round22 cfbb842 本地已提交且开始本轮 push 仍因 github.com:443不可达；本轮 commit 后需一并补推。
+
 ---
 
 ## 0. 用户要求与当前停止点

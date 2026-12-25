@@ -225,7 +225,7 @@
 - **Form**：`AutoComplete/Combobox` 外部 reset 后同步 `notified`（reset→重新键入/点选同名候选都能再触发 OnChange）；FormItem `touched` 提升到 `formConfig.touched`（按 label 复用，Dynamic 无关重建不丢错误；同一 Form 同 label 共享，整 Form 重建重置）；静态 `FormItemErrorText` 使字段 `AccessInfo.Invalid=true`；显式 AriaLabel 字段点击标签仍聚焦（隐藏命名标签覆盖读屏名，可见标签不改名）。
 - **Table**：`TableOnSortClear` 让第三次点击取消排序时不误报 OnSort；`TableExpandable`（`expanded=nil` 自管、受控 Set、箭头展开/收起、逐级缩进、隐藏后代）；空态走 `Empty`；分页省略号悬停双箭头 ±5 页；表头全选 HitSlop 32×32 但可见框仍 32×16；`TableExpandable + TablePageSize` 组合**未实现**（godoc 注明）。
 - **Upload / QRCode / Carousel / Pagination**：Upload 行内 uploading 进度/error/disabled/picker Filters/OnReject；QRCode 状态覆盖层/颜色/bg/bordered/onRefresh；Carousel 32px hit 箭头（16px 透明 chevron）、当前点 24px、16→24 自动进度、hover 暂停、dots 不占行；Pagination 省略号交互与 `AccessSelected`。
-- **Feedback**：Tour 末步/方向键后焦点回当前主按钮；Notification 注册表引用计数 + 卸载清理、卡片实测高度变化重排、默认 4.5s（显式 0 常驻；hover 暂停未做）；Tooltip 箭头；ContextMenu 度量；Watermark 16px/-22° 奇偶错位；Anchor 墨条 300ms；FloatButton 长 description 固定 40px 换行；Modal bodyMax 随窗高重算；Alert 默认图标 14；Drawer 关闭按钮 36×36（项目触控口径取舍，antd 为 24）。
+- **Feedback**：Tour 末步/方向键后焦点回当前主按钮；Notification 注册表引用计数 + 卸载清理、卡片实测高度变化重排、默认 4.5s（显式 0 常驻；hover 暂停未做，**已由 §13 关闭**）；Tooltip 箭头；ContextMenu 度量；Watermark 16px/-22° 奇偶错位；Anchor 墨条 300ms；FloatButton 长 description 固定 40px 换行；Modal bodyMax 随窗高重算；Alert 默认图标 14；Drawer 关闭按钮 36×36（项目触控口径取舍，antd 为 24）。
 - **Navigation**：Tabs 居中恢复全局墨条 300ms（基于本帧 tab 几何求差，resize 对齐）、roving tabindex；Steps 当前步 hover 不变；Sidebar RoleMenu + FocusGroup 方向键/Home/End/循环 + 缩进重算；Transfer 头部全选/取消全选/反选（只作用可见未禁用）、行级 Disabled、标准 TextInput 搜索（放大镜前缀+AllowClear+32px）、24×24 操作按钮、行高/ellipsis/空态。
 - **Display**：Badge 对比自适应；Tag 高 21/padding 7/关闭 icon 距 3；Avatar image Label；SkeletonActive 1.4s 无限渐变扫光（ReduceMotion 静态）+ 间距/圆角；Result 48/32 留白；Timeline 6.x 三列 + pending 主色旋转；Descriptions bordered 无冒号；Image hover/focus 遮罩 + 预览工具条 + `ImageGroup` 组图；List 末行不再有底边（改为非首行顶线）。
 - **Native**：IDE 等宽字体/常量 hover；ChartPlot Fill；PreviewCard 受控打开示例；Scroll 边界提示；OTP/FindBar 新示例；RemoteImage 256 解码；`MeterLabel` + 示例文字不只靠颜色；Link disabled 不可聚焦/NotAllowed。
@@ -256,7 +256,7 @@
 | Select / Tree / TreeSelect / Cascader / Dropdown | SEL-11 aria-selected；SEL-12 键盘；SEL-21 父分支可选；SEL-19 列宽/高/分隔；SEL-22 打开淡化；SEL-18/20/23 示例与命名 | SEL-13 为 ant workaround（左缘 ~4px 缩进，无上游 anchor API）；Cascader 选项内部焦点方向键有限（trigger 上完整）；AllowClear/Invalid 示例覆盖少；TreeSelect parent+switcher 语义与 antd 默认有取舍 |
 | Display 基础 / 高级 | Badge/Tag/Avatar/Card 残余；Skeleton 扫光/间距/圆角；Result 留白；Timeline 6.x；Descriptions；Image 遮罩/预览/ImageGroup；List 末行底边；示例去重 | 无已知阻断；Descriptions“个别主题像素”无可复现项；Image 组图仅在示例/组图 API 中支持，非通用全局预览 |
 | Data | Table 第三次取消/树形/空态；Pagination 省略号；Carousel 箭头/点/进度/行高；Upload 状态/禁用/拒绝；QRCode 状态/颜色 | Table P2-07 实心 caret 图标缺（`icons_gen.go` 无 CaretUp/Down）；`TableExpandable + TablePageSize` 未支持；QRCode `icon`/`errorLevel`/`type` 未做；Table total 语义为文档化取舍 |
-| Feedback / Overlay | Tour 焦点；Notification registry/高度/默认 4.5s；Tooltip 箭头；ContextMenu 度量；Watermark；Anchor 墨条；FloatButton 40px 换行；Modal bodyMax；Alert 图标；Drawer 关闭 36；Tour 末步；Mentions 已接线 | **Tour 目标镂空/锚点**：`TourStep` 无 target/placement 字段（BLOCKED-UPSTREAM，需新增公开 API）；Notification hover 暂停计时未做（godoc 已注明）；Message/Notify 走 MyGo Toast 无独立入场曲线 |
+| Feedback / Overlay | Tour 焦点；Notification registry/高度/默认 4.5s；Tooltip 箭头；ContextMenu 度量；Watermark；Anchor 墨条；FloatButton 40px 换行；Modal bodyMax；Alert 图标；Drawer 关闭 36；Tour 末步；Mentions 已接线 | **Tour 目标镂空/锚点**：`TourStep` 无 target/placement 字段（BLOCKED-UPSTREAM，需新增公开 API）；Notification hover 暂停计时未做（**已由 §13 关闭**）；Message/Notify 走 MyGo Toast 无独立入场曲线 |
 | Navigation | Tabs 墨条+roving；Steps hover；Sidebar FocusGroup/键；Transfer 下拉/行禁/搜索/按钮/行高；Breadcrumb 末项+对齐 | 无已知未决 P2（Breadcrumb 末项为 Round3 lead 修改；见 §9.2） |
 | Native | EditableText AriaLabel/Enter；ShortcutRecorder 自绘；IDE 等宽/hover；CodeEditor/RTE 可编辑示例；Scroll 边界；MeterLabel a11y/不只靠色；ChartPlot 宽；PreviewCard；RemoteImage | DecimalInput 同 TextInput 域 BLOCKED-UPSTREAM；RemoteImage loaded 态受无外网环境限制；真实桌面窗口/读屏器未验收 |
 | Gallery 壳层 / 工具条 / 示例卡 | T-05b/T-06/T-07/T-11、769 换行、搜索/gutter/抽屉/面包屑/IDE 标题/skip link/侧栏滚动/GC-03/GC-08、品牌色等 | SH-P2-03 固定页头高度（769×600 仍高）结构性未改；GC-02 仍有少量单示例页（以当前页面统计为准）；GC-06 示例无 import 按 docs/07 文档边界关闭；占位符/Empty 说明色对比偏低仍未统一提升；`T-12` docs 已部分更新，最终见 §9.5 |
@@ -385,3 +385,21 @@
 - Notification 的 **stack 收拢缩放/裁切**与 rc-notification 的列表高度 `600ms + 200ms delay` 近似未全接：当前以卡片 300ms Position 平滑补位；Message/Notify 仍由 MyGo Toast 限制。
 - MyGo ReduceMotion 对 colors/opacity/radius/shadows 的引擎边界。
 - “精致感”与交互层面的逐控件审查仍未完成；整体 goal 保持 active。
+
+## 13. Round 4：Notification 悬停暂停计时（2026-12-25，goal round 4）
+
+### 13.1 对照与实现
+
+- antd 6.7.2 `es/notification/useNotification.js:55` 的 `pauseOnHover` 默认是 `true`；`@rc-component/notification@2.1.1` 的 `es/Notification.js` 把鼠标进入/离开挂到 notice 根元素，`es/hooks/useNoticeTimer.js` 用 `passTimeRef` 累计已用时间：`onPause` 先把当前这段 raf 时间并入累计再停表，`onResume` 从已用时间继续走剩余时长，而不是重新计满一轮。
+- `ant/feedback_more.go` 新增未导出 `notifTimer`，把既有基于 `c.After` 的一次性计时改为可暂停的剩余时长计时：每轮打开/重开用完整 duration 调 `reset`；指针进入卡片时以 `c.Now()` 扣掉已用时间并取消当前 timer；移到卡片内其它子元素时 MyGo 的祖先悬停链不会触发离开；移出后只安排剩余时长。`NotificationDuration` 的 godoc 已删除“悬停不会暂停”的简化说明。显式 `NotificationDuration(0)` 仍不建计时器。
+
+### 13.2 回归与证据
+
+- 新增 `ant/uiux_feedback_test.go::TestUIUXNotificationHoverPausesAndResumesTimer`：2s 通知先走过 800ms → 指针进入标题悬停 3s 仍不关闭 → 在卡片内移到描述再等 2s 仍不关闭 → 移出后 700ms 尚未关闭、再 450ms（已超过剩余约 1.2s）关闭。
+- 既有 `TestNotificationDurationAndAction`、`TestNotificationActionReopenRestartsDuration`（操作按钮重开重新计满）、`TestUIUXNotificationDefaultDuration`、堆叠与 motion 回归全部通过。
+- 静态基线：`feedback-17-light-standard.png` / `feedback-17-dark-standard.png` 两张预期更新（总数仍 1556）。原因：卡片现在必须接收悬停事件才能暂停计时，于是参与指针命中；`反馈/水印、引导与通知` 截图在点击“显示通知”后指针停在通知与背后按钮的重叠边缘，新卡片截获悬停，背后按钮的蓝色 hover 边框消失（差异仅按钮顶边 x112–199 / y16–23，112 像素）；compact 两张保持逐字节一致。其余 1554 张通过，重跑 `TestControlScreenshots` PASS。
+
+### 13.3 仍保留
+
+- Progress 轨道过渡（`Progress(value float64)` 静态参数）；placement 感知 slide；Notification stack 的 600ms 列表高度/收拢裁切；Message/Notify 的 Toast 底座；ReduceMotion 对 colors/opacity/radius/shadows 的引擎边界。
+- 逐控件的“交互 / 精致感”审查仍未完成；整体 goal 保持 active，本轮不宣称结项。Notification 目前只实现默认 `pauseOnHover=true`，尚无对应 antd `pauseOnHover` 的关闭选项（未新增公开 API）。

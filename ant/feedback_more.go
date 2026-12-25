@@ -497,8 +497,8 @@ func NotificationDescription(s string) NotificationOption {
 
 // NotificationDuration 自动关闭时间（antd notification duration）：未传时
 // 默认 4.5s（同 antd DEFAULT_DURATION）；大于 0 时到点自动把 open 写回 false；
-// 显式传 0 表示常驻，需手动关闭。悬停不会暂停计时（antd 默认悬停暂停，这里
-// 是简化实现，见 docs/20 §6）。
+// 显式传 0 表示常驻，需手动关闭。和 antd 默认 pauseOnHover 一样，指针停在卡片
+// 上时冻结计时，移出后从剩余时长继续。
 func NotificationDuration(d time.Duration) NotificationOption {
 	return func(c *notificationConfig) { c.duration, c.durationSet = d, true }
 }
@@ -633,6 +633,86 @@ func notifLineCount(s string, perLine int) int {
 	return (n + perLine - 1) / perLine
 }
 
+// notifTimer 是 notification 的自动关闭计时器，对应 rc-notification 的
+// useNoticeTimer：已用时间跨悬停累计，不因移入移出重置。reset 用于每轮重开
+// 计满 duration；pause 扣掉已经走过的时间，resume 只安排剩余时间。
+type notifTimer struct {
+	c         *ui.Context
+	duration  time.Duration
+	remaining time.Duration
+	started   time.Time
+	running   bool
+	paused    bool
+	cancel    func()
+	onDone    func()
+}
+
+func (n *notifTimer) start() {
+	if n.running || n.paused || n.remaining <= 0 {
+		return
+	}
+	n.started = n.c.Now()
+	n.running = true
+	n.cancel = n.c.After(n.remaining, func() {
+		n.cancel = nil
+		n.running = false
+		n.paused = false
+		n.remaining = 0
+		n.onDone()
+	})
+}
+
+func (n *notifTimer) stop() {
+	if n.cancel != nil {
+		n.cancel()
+		n.cancel = nil
+	}
+	n.running = false
+	n.paused = false
+}
+
+// reset 开始完整的一轮（打开、重开或操作按钮重启计时）。
+func (n *notifTimer) reset() {
+	n.stop()
+	n.remaining = n.duration
+	n.start()
+}
+
+// pause 冻结计时并保留剩余时间。stop 会清 paused，所以随后再置上。
+func (n *notifTimer) pause() {
+	if !n.running {
+		return
+	}
+	elapsed := n.c.Now().Sub(n.started)
+	if elapsed >= n.remaining {
+		n.remaining = 0
+	} else {
+		n.remaining -= elapsed
+	}
+	n.stop()
+	n.paused = true
+}
+
+func (n *notifTimer) resume() {
+	if !n.paused {
+		return
+	}
+	n.paused = false
+	if n.remaining <= 0 {
+		n.onDone()
+		return
+	}
+	n.start()
+}
+
+func (n *notifTimer) hover(in bool) {
+	if in {
+		n.pause()
+	} else {
+		n.resume()
+	}
+}
+
 // Notification 通知卡片（antd Notification）：右上角卡片，带标题与关闭按钮，
 // 由 *ui.Signal[bool] 控制显示；与顶部自动消失的轻提示 ant.Notify 的区别是
 // 位置、卡片形态与是否受控。补充说明用 NotificationDescription，自动关闭用
@@ -691,7 +771,11 @@ func Notification(open *ui.Signal[bool], title string, opts ...NotificationOptio
 	// 写入，动作回调把 open 立刻写回 true 时，Show 看不到中间的 false，
 	// 旧分支不会卸载，旧计时也就不会取消。用版本号显式重开一轮计时。
 	timerRev := ui.NewSignal(0)
+	var timer *notifTimer
 	if cfg.duration > 0 {
+		timer = &notifTimer{c: c, duration: cfg.duration, remaining: cfg.duration}
+		timer.onDone = func() { open.Set(false) }
+		ui.OnCleanup(timer.stop)
 		ui.Watch(func() int {
 			if !open.Get() {
 				return 0
@@ -699,11 +783,10 @@ func Notification(open *ui.Signal[bool], title string, opts ...NotificationOptio
 			return timerRev.Get() + 1
 		}, func(generation, _ int) {
 			if generation == 0 {
+				timer.stop()
 				return
 			}
-			// 再次运行时 Watch 会先执行上一轮 OnCleanup，取消旧计时器。
-			cancel := c.After(cfg.duration, func() { open.Set(false) })
-			ui.OnCleanup(cancel)
+			timer.reset()
 		})
 	}
 	host.Children(func() {
@@ -740,6 +823,9 @@ func Notification(open *ui.Signal[bool], title string, opts ...NotificationOptio
 					style.Enter(style.Pose(style.Transform{X: t.Space(16)}), style.Opacity(0)),
 					style.Exit(style.Pose(style.Transform{X: t.Space(16)}), style.Opacity(0)),
 				)
+				if timer != nil {
+					card.OnHover(timer.hover)
+				}
 				card.Children(func() {
 					row := ui.Row().Style(style.Width(style.Fill), style.Gap(t.Space(3)), style.Align(style.Start))
 					row.Children(func() {

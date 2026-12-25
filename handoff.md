@@ -34,6 +34,12 @@
 - **已实现**：Upload 列表/图片卡 `ForStore` 行身份 + 进度条 300ms EaseInOutCirc（原 Percent 更新会整行重播 Enter）；Notification 300ms 右侧 slide-in/out + ghost 退场 + stack 300ms Position。回归新增 4 项（motion_r4 文件共 11 个顶层测试），`go test ./ant` 与 samples 1556 张静态基线 PASS；详见 docs/20 §12。
 - **仍保留**：Progress 静态 API、placement slide、Notification stack 600ms 列表高度/收拢裁切、Message/Toast、ReduceMotion 引擎边界及“交互/精致感”逐控件审查。`git push` 当前可用（round 2 末推送已成功）。
 
+### Round 4（goal round 4，2026-12-25 16:xx）
+
+- **已实现**：Notification 默认悬停暂停计时（antd `pauseOnHover=true` / rc `useNoticeTimer`）：`notifTimer` 记剩余时长，进入卡片暂停、卡片内移动不恢复、移出按剩余时长继续；每轮打开/重开计满 duration，0 常驻。新增 `TestUIUXNotificationHoverPausesAndResumesTimer`；docs/20 §13。
+- **基线**：`feedback-17-light-standard.png`、`feedback-17-dark-standard.png` 两张预期更新（卡片为接收悬停参与指针命中，截图中背后按钮失去 hover 边框），总计仍 1556；完整 `TestControlScreenshots` 重跑 PASS。
+- **仍保留**：Progress 静态 API、placement slide、Notification stack 600ms 列表高度/裁切、Message/Toast、ReduceMotion 引擎边界及逐控件“交互/精致感”审查；仅实现默认暂停，无 antd 对应的关闭选项公开 API。整体 goal 保持 active。
+
 ---
 
 ## 0. 用户要求与当前停止点

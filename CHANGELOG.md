@@ -4,6 +4,11 @@
 
 ## [Unreleased]
 
+### Round 4：Notification 悬停暂停计时（2026-12-25，goal round 4）
+
+- **Notification**：对照 antd 6.7.2 的默认 `pauseOnHover=true` 与 `@rc-component/notification@2.1.1` 的 `useNoticeTimer`，新增未导出 `notifTimer`：打开/重开每轮计满 `NotificationDuration`，指针进入卡片冻结计时并保留已用时长，移到卡片内部其它元素不恢复，移出后按剩余时长继续；显式 `0` 仍常驻。`NotificationDuration` godoc 同步。
+- **测试 / 基线**：新增 `TestUIUXNotificationHoverPausesAndResumesTimer`（800ms 后悬停 3s 仍显示、卡片内移动 2s 仍暂停、移出 700ms 未关 / 再 450ms 关闭）；既有 actions/reopen/默认 4.5s/堆叠/motion 回归通过。`feedback-17` 亮暗标准密度 2 张基线因卡片现在参与悬停命中（截获与背后按钮重叠的指针、背后按钮失去蓝色 hover 边框）预期更新，其余 1554 张不变；`TestControlScreenshots` 重跑 PASS。详见 docs/20 §13。
+
 ### Round 4 后续（goal round 3）：Upload 行身份与 Notification Motion（2026-12-25）
 
 - **Upload**：列表/图片卡片 `ui.For` → `ui.ForStore`，`Percent`/`Status`/`Error` 原地更新不再重播整行 Enter；进度条采用行内持久 `ui.Animated`，300ms EaseInOutCirc 宽度推进（45%=219px → 80ms258px → 70%=342px）；错误红实线/上传虚线/完成灰线随 Store 动态更新。移除按钮 bounds 与可访问名在 Percent 更新前后稳定。

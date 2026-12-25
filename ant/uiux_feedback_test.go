@@ -730,6 +730,62 @@ func TestUIUXNotificationDefaultDuration(t *testing.T) {
 	}
 }
 
+// Notification 的 pauseOnHover 默认开启（antd Notification useNotification
+// `pauseOnHover = true`）：指针停入卡片冻结计时，移到卡片内其它子元素仍保持
+// 悬停，移出后在剩余时长到期时关闭，而不是重新计满一整轮。
+func TestUIUXNotificationHoverPausesAndResumesTimer(t *testing.T) {
+	open := ui.NewSignal(true)
+	tt := ui.NewTester(func() {
+		ant.Apply(ant.Light())
+		ant.Notification(open, "部署完成",
+			ant.NotificationDescription("v2 已上线"),
+			ant.NotificationDuration(2*time.Second))
+	}, 700, 420)
+	tt.Frame()
+	tt.Advance(800 * time.Millisecond)
+	tt.Frame()
+	if !open.Peek() {
+		t.Fatal("2s 通知不应在 800ms 提前关闭")
+	}
+	title, ok := tt.Find("部署完成")
+	if !ok {
+		t.Fatal("找不到通知标题")
+	}
+	tt.MoveTo(ui.Point{X: title.X + title.W/2, Y: title.Y + title.H/2})
+	tt.Frame()
+	tt.Advance(3 * time.Second)
+	tt.Frame()
+	if !open.Peek() {
+		t.Fatal("指针悬停在通知上时计时未暂停：已越过原 2s 期限")
+	}
+	// 在卡片内部从标题移到描述：这是同一悬停区，不能恢复计时。
+	desc, ok := tt.Find("v2 已上线")
+	if !ok {
+		t.Fatal("找不到通知描述")
+	}
+	tt.MoveTo(ui.Point{X: desc.X + desc.W/2, Y: desc.Y + desc.H/2})
+	tt.Frame()
+	tt.Advance(2 * time.Second)
+	tt.Frame()
+	if !open.Peek() {
+		t.Fatal("指针在卡片内部移动后误恢复了计时")
+	}
+	// 移出卡片：已过 800ms，还剩约 1.2s。
+	tt.MoveTo(ui.Point{X: 8, Y: 380})
+	tt.Frame()
+	tt.Advance(700 * time.Millisecond)
+	tt.Frame()
+	if !open.Peek() {
+		t.Fatal("移出后剩余约 1.2s，700ms 时通知不应关闭")
+	}
+	tt.Advance(450 * time.Millisecond)
+	tt.Frame()
+	if open.Peek() {
+		t.Fatal("移出后继续按剩余时长计满仍未关闭")
+	}
+	tt.Close()
+}
+
 // FloatButton square + 长 description：按钮固定 40px（紧凑 30px），长文案在
 // 框内换行，不能把按钮横向撑宽（Round 1 button 域遗留 P2）。
 func TestUIUXFloatButtonLongDescriptionStays40(t *testing.T) {

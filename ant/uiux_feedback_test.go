@@ -624,12 +624,13 @@ func TestUIUXNotificationRegistryCleansAfterUnmount(t *testing.T) {
 	if !oka || !okb {
 		t.Fatalf("第二轮通知缺失: a=%v b=%v", oka, okb)
 	}
-	// 若旧注册表未清理，a1/b1 仍 open 会把 a2 推到 ~140 以下。
-	if ra.Y > 70 {
-		t.Fatalf("第二轮首条通知被上一轮残留推下: y=%.1f（应≈44）", ra.Y)
+	// 最新（b2）在顶部，y≈44；若旧注册表未清理，旧 a1/b1 仍 open 会把
+	// 较旧的 a2 推到更下方。
+	if rb.Y > 70 {
+		t.Fatalf("第二轮最新通知被上一轮残留推下: y=%.1f（应≈44）", rb.Y)
 	}
-	if rb.Y < ra.Y+ra.H+20 {
-		t.Fatalf("第二轮通知未按堆叠排布: a.y=%.1f b.y=%.1f", ra.Y, rb.Y)
+	if ra.Y < rb.Y+rb.H+10 || ra.Y > 140 {
+		t.Fatalf("第二轮旧通知位置异常（未按最新在顶或受残留影响）: a.y=%.1f b.y=%.1f", ra.Y, rb.Y)
 	}
 }
 
@@ -640,33 +641,33 @@ func TestUIUXNotificationHeightChangeReflows(t *testing.T) {
 	view := func() {
 		ant.Apply(ant.Light())
 		ui.Column().Children(func() {
+			ant.Notification(a, "高度变化甲", ant.NotificationDescription("固定描述"))
 			ui.Dynamic(func() {
 				desc := "短描述"
 				if long.Get() {
-					desc = strings.Repeat("这是一段会折成多行的通知描述，用来验证高度变化后后续通知会重新排布。", 5)
+					desc = strings.Repeat("这是一段会折成多行的通知描述，用来验证高度变化后旧通知会重新排布。", 5)
 				}
-				ant.Notification(a, "高度变化甲", ant.NotificationDescription(desc))
+				ant.Notification(b, "高度变化乙", ant.NotificationDescription(desc))
 			})
-			ant.Notification(b, "高度变化乙", ant.NotificationDescription("固定描述"))
 		})
 	}
 	tt := ui.NewTester(view, 1280, 800)
 	tt.Frame()
 	tt.Frame()
-	before, ok := tt.Find("高度变化乙")
+	before, ok := tt.Find("高度变化甲")
 	if !ok {
-		t.Fatal("第二条通知缺失")
+		t.Fatal("旧通知缺失")
 	}
 	long.Set(true)
 	tt.Frame()
 	tt.Frame()
 	tt.Frame()
-	after, ok := tt.Find("高度变化乙")
+	after, ok := tt.Find("高度变化甲")
 	if !ok {
-		t.Fatal("第一条变高后第二条通知缺失")
+		t.Fatal("最新通知变高后旧通知缺失")
 	}
 	if after.Y < before.Y+40 {
-		t.Fatalf("第一条通知变高后第二条未下移: before %.1f after %.1f", before.Y, after.Y)
+		t.Fatalf("最新通知变高后旧通知未下移: before %.1f after %.1f", before.Y, after.Y)
 	}
 }
 

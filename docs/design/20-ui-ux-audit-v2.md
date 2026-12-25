@@ -80,7 +80,7 @@
 | Display 基础 | 3/3 ✅ | `CardBordered(false)` 加阴影；`CardHoverable` 三层阴影过渡；无标题 `CardExtra` 始终右对齐；Result 长标题/副标题换行；Badge processing 1.2s 脉冲；Avatar 方形圆角 / 各档字号；Badge/Avatar 反色恒白；Tag 预设/自定义色示例补齐。 |
 | Display 高级 | 1/1 + P0 ✅ | Collapse `Expanded(isOpen)` + 200ms 高度/透明度动效；CollapseGhost 修复；Result/Descriptions 间距与换行；新增独立 Collapsible / Accordion / Masonry / BorderBeam 示例；**Collapsible / Accordion 补 200ms 高度 + 透明度过渡**（Round 2 发现旧文案称有动画但实际硬切，已补实现并加中间帧测试）。List 末行 1px 底边仍为 P2。 |
 | Data | 3/3 ✅ | Table 尺寸重新映射（不传 16×16 / Middle 12×8 / Small 8×8 / Large 16×16）并补测试与示例第三张；分页“选项”三只各自独立 page 信号（不再 28 页被钳回 2 页）；Upload 用唯一 Key（空路径也稳定）并修正删除；行 hover / 排序底色 / 选中 hover / 汇总行 / 表头边框 / aria-sort / Pagination disabled 语义。 |
-| Feedback | 8/8 ✅ | Modal 窄窗边距 + 长文滚动（footer 固定）；Confirm 默认 416px / 无关闭 / warning 图标；Notification 右上卡片按打开顺序堆叠、关闭上移（含 Dynamic 重建后，Round 2 NEW-01）；Tour 改真模态（DialogBase，Esc / 方向键 / 焦点隔离）；Tooltip 长文 250px 换行、默认延迟 100ms；Drawer 贴边 / 关闭按钮 / 宽度下限 160px；Message 长文换行 + 默认 3s；Alert 带描述度量；Banner 默认 warning；Popconfirm 图标/描述色；Popover 去多余分割线。Mentions / Anchor / FloatButton 由 Lead 补。 |
+| Feedback | 8/8 ✅ | Modal 窄窗边距 + 长文滚动（footer 固定）；Confirm 默认 416px / 无关闭 / warning 图标；Notification 默认 stack（最新在顶、>3 条折叠缩放/裁切、悬停展开，Round 11 对齐；含 Dynamic 重建后的重排，Round 2 NEW-01）；Tour 改真模态（DialogBase，Esc / 方向键 / 焦点隔离）；Tooltip 长文 250px 换行、默认延迟 100ms；Drawer 贴边 / 关闭按钮 / 宽度下限 160px；Message 长文换行 + 默认 3s；Alert 带描述度量；Banner 默认 warning；Popconfirm 图标/描述色；Popover 去多余分割线。Mentions / Anchor / FloatButton 由 Lead 补。 |
 | Navigation | 5/6 ✅，NAV-P1-06 ⚠️ 部分 | Tabs 居中改逐页签下划线（对齐正确；居中模式无滑动墨条，P2）；Steps title-below / 点状 rail 全连到下一图标；`current==len` 全完成；900px 窄屏不折行；Transfer 固定 200px + 内部滚动；头部改三态全选 + `已选/总数` + 标题右对齐，**全选/反选下拉未做**；Tabs `tablist/tab/aria-selected` + 方向/Home/End，Sidebar menu/menuitem/selected/expanded + 方向键未做（P2）。 |
 | Native | 1/2 ✅，NAT-02 ⚠️ 接受 | FindBar 计数 `RoleStatus`，按钮改「上一个/下一个」（Locale 新增 `FindPrevious/FindNext`）；EditableText 已重写；ShortcutRecorder `AriaLabel` 未落到 MyGo 可聚焦内部控件、清空按钮中文界面仍读 "Clear"——MyGo `v1.0.0-beta.14` 上游限制，godoc 写明，测试 SKIP 守卫（上游修复后自动断言）。示例字号由 `Rem(0.86)` 改 12；OTP 初始空与状态一致；Toolbar 文案改“当前不提供溢出收纳”；Buffer 示例改单行输入；FindBar 描述校正。 |
 | Gallery 壳层 | 2/2 ✅ | 搜索无结果改中性「搜索结果」页头 + 清空 CTA（不再出现 `Gallery Gallery` / 开发者占位）；侧栏选中项文字按 WCAG 对比度提升（4 品牌 × 亮暗 ≥4.6:1）；宽屏工具条 `Wrap` + `NoShrink`（769–960 / 大尺寸标签不省略）；密度对比用专用 token（标准 32 / 紧凑 24，不受全局尺寸污染）；skip link 首 Tab 直达首卡「复制代码」；分类 `aria-expanded`；当前导航 `aria-current=page`；搜索期间强制展开分类；footer padding 顺序修正（FloatButton 不再压按钮）；展开代码「收起」移入代码区顶部 + 编辑器限高内滚；暗色代码外框与编辑器同底。 |
@@ -507,3 +507,22 @@
 ### 19.3 仍保留
 
 - Notification stack 的 600ms 高度/裁切细节、Message/Notify Toast 底座、ReduceMotion 对 colors/opacity/radius/shadows 的引擎边界、Progress 的 `percentPosition` 等未移植维度、MyGo ghost 退场内容子树边界，以及逐控件“交互 / 精致感”审查仍在；整体 goal 保持 active。
+
+## 20. Round 11：Notification 默认 stack 折叠、缩放裁切与悬停展开（2026-12-25，goal round 11）
+
+### 20.1 对照与实现
+
+- antd 6.7.2 `es/notification/useNotification.js:22-24,80-101` 的 `DEFAULT_STACK_CONFIG={offset:8}` 会传给 rc-notification，`useStackConfig` 保留该默认，所以 **stack 默认开启**；`@rc-component/notification@2.1.1` 的 `hooks/useStack.js` 默认 `threshold=3`，`NotificationList/index.js:109-126` 的 `expanded = stackEnabled && (listHovering || keys.length <= threshold)`。此前本库一直按旧版线性列表渲染、旧卡在顶部，属于行为差异，不只是“尾部动画细节”。
+- rc `useListPosition/index.js` 从 `configList`（最旧→最新）反序遍历：`getIndex` 返回 `keys.length-index-1`，index 0 是最新、位于 y=0（顶部）；折叠时旧卡 `y = 前一张底 + offset(8) - 自身高`，展开时按列表顺序自上而下留 16px gap。CSS `notification/style/index.js:122-133` 折叠且悬停时 `expanded`：最新以外的 index 1/2 分别 scale `.94`/`.88`（`1-min(index,2)*0.06`），index 0 不裁切、旧卡 `clip-path:inset(50% -50% -50% -50%)` 只露下半部，index≥threshold 的旧卡 opacity 0 且 pointer-events:none；notice transition 300ms `cubic-bezier(.22,1,.36,1)`，作用于 transform/inset/clip-path/opacity。antd 的列表内容容器高度下降另有 600ms delay 200ms 的过渡（本轮未做该容器层，见 20.3）。
+- `ant/feedback_more.go` 的 `notifRegistry.layout` 按活跃（open）通知重算：活跃数≤3 或任一条 hover 时展开，最新在顶、旧卡按 gap 向下排；>3 且未 hover 时折叠，offset 取 `t.Space(2)`（8px），index 1/2/≥3 的 scale 对齐 `.94`/`.88` 并封顶 `.88`，旧卡 `ClipInset` 只露下半部，超过 threshold 的最旧卡隐藏且 `HitTest` 不接收指针。hover 用 registry 的任一活跃卡 `hover` 状态驱动（`setHover` 递增 `rev`），触发展开/离开收拢，均走既有 300ms EaseOutQuintCSS 过渡（新增 `ClipInset:true`、`Shadow:true`）。
+- 隐藏卡在 MyGo 中 `Opacity(0)` 仍会绘制独立 boxShadow，且 `ClipInset` 不遮阴影；因此隐藏时同时把 `style.Shadow` 归零（随 300ms Shadow 过渡）并整盒 `ClipInset(100%)`。退场中的卡使用最后一次布局缓存（`entry.last`），避免关闭隐藏卡时 `open=false` 把布局回退成可见状态；修复了 5→4 条关闭隐藏旧卡时阴影多一层的泄漏。
+- 既有回归按 antd 正确顺序更新预期：`TestNotificationStacksAndMovesUp`、`TestNotificationStackSurvivesDynamicRebuild`、`TestUIUXMotionNotificationStackGlide`（关闭最新通知，旧通知上移）；`TestUIUXNotificationRegistryCleansAfterUnmount` 与 `TestUIUXNotificationHeightChangeReflows`（最新通知长高后旧卡下移）。新增 `ant/uiux_notification_stack_test.go::TestUIUXNotificationDefaultStackCollapse`。
+
+### 20.2 回归与证据
+
+- 新测试用 5 条默认时长 0 的通知（900×860、Light）：折叠稳态最新标题宽 302px、y≈44；index 1 宽 283.88 = 302×.94、y≈56.1；index 2 宽 265.76 = 302×.88、y≈68.1；index≥3 同样 .88 但被隐藏。折叠稳态 `FrameRequested()==false`；关闭最旧隐藏卡 400ms 后文本树移除且与关闭前**逐字节截图像素完全一致**（证明隐藏卡的 opacity/阴影都被隐藏）。悬停最新卡后 100ms 图像既不同于折叠也不同于展开（300ms 过渡有中间帧），500ms 后四条剩余通知宽度全部为 302、标题 y≈44/147.6/251.2/354.8，`Animating()==false`；指针移出 100ms 时为收拢途中，再 400ms 后与折叠原图逐字节一致。
+- 既有 Notification 默认时长、hover 暂停/恢复、`NotificationPauseOnHover(false/true)`、操作重开、Dynamic 重建、堆叠上移/高度回流与退场 ghost 测试全部 PASS；`go test ./ant -count=1` PASS，1556 张静态截图基线未变（示例只展示单条通知，不影响 settled golden）。`gofmt`/`go vet`/`internal/check`/`golangci-lint`/全量 `go test ./...` 证据见收尾记录。
+
+### 20.3 仍保留 / 边界
+
+- 已对齐 antd 默认 stack 的 offset 8/threshold 3、折叠/展开、最新在顶、缩放/裁切/隐藏、300ms 过渡与 hover 展开；**未**暴露 antd 的 `stack` 配置面（`stack:false`、自定义 threshold/offset），也**未**复刻列表内容容器 `height 600ms delay 200ms` 这一容器层（当前每张卡独立 300ms 位移动画）。Message/Notify 的 Toast 底座、ReduceMotion 对 colors/opacity/radius/shadows 的引擎边界、Progress `percentPosition` 等未移植维度、MyGo ghost 退场内容子树边界，以及逐控件“交互 / 精致感”审查仍在；整体 goal 保持 active。

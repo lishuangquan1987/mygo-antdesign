@@ -73,6 +73,12 @@
 - **已实现**：新增兼容 API `ProgressSteps(n int) ProgressOption`（antd line steps）：每段14×8、gap2、无圆角，round(n×percent/100) 点亮前几段，未点亮 colorFillSecondary；绑 ProgressValue 时每段点亮/熄灭 300ms EaseCSS 过渡；状态色沿用 default/success/error；分段不叠加 ProgressActive 扫光；n≤0 连续线形。`ProgressStatusDemo` 新增 7 段 60%（亮4段），`feedback-05-*` 4 张基线已预期更新（1556不变）；新增 `TestUIUXProgressSteps`。`api/ant.txt` 已重生；docs/20 §19。
 - **仍保留**：Notification stack 600ms/裁切、Message/Toast、ReduceMotion 引擎边界、Progress percentPosition 等、MyGo ghost 子树边界及逐控件“交互/精致感”审查；整体 goal 保持 active。
 
+### Round 11（goal round 11，2026-12-25 18:xx）
+
+- **已实现**：对齐 antd 6.7.2 Notification 默认 stack（offset 8、threshold 3）：最新在顶；>3 条且未悬停时 index1/2/≥3 缩放 .94/.88、旧卡只露下半部、超出 threshold 隐藏且 HitTest 不接指针；悬停任一可见卡 300ms 展开，移出收拢。修复隐藏卡 `Opacity(0)` 仍画 boxShadow 的 MyGo 边界（动态 Shadow 归零＋整盒裁切）；退场使用最后布局缓存。既有顺序/回流/Dynamic 重建测试已更新为“最新在顶”；新增 `ant/uiux_notification_stack_test.go::TestUIUXNotificationDefaultStackCollapse`（5 条折叠, 隐藏关闭像素一致, 100ms 中间帧, 全展开, 离开收拢）。静态 1556 基线预期无变；docs/20 §20。未新增公开 API。
+- **仍保留**：未暴露 stack=false/custom threshold/offset 配置面、列表内容容器高度下降 600ms delay200 的容器层；Message/Toast、ReduceMotion 引擎边界、Progress percentPosition 等、MyGo ghost 子树边界及逐控件“交互/精致感”审查仍待完成；整体 goal 保持 active。
+- **远端**：Round 10 的 `1384e7b` 在第 11 轮开始时仍因 github 443 不可达未能推送；本轮提交是在此基础上再领先 1 个，网络恢复后需一起 push。
+
 ---
 
 ## 0. 用户要求与当前停止点

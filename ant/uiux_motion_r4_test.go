@@ -558,8 +558,8 @@ func TestUIUXMotionNotificationEnterExit(t *testing.T) {
 	tt.Close()
 }
 
-// TestUIUXMotionNotificationStackGlide: 第一条通知关闭后，第二条的上移
-// 也走同一 300ms EaseOutQuint Position 过渡（不是瞬间跳上并和退场卡重叠）。
+// TestUIUXMotionNotificationStackGlide: antd 默认 stack 下最新通知在顶部；
+// 关闭最新的第二条后，旧的第一条上移也走 300ms EaseOutQuint Position 过渡。
 func TestUIUXMotionNotificationStackGlide(t *testing.T) {
 	a, b := ui.NewSignal(true), ui.NewSignal(true)
 	tt := ui.NewTester(func() {
@@ -572,28 +572,28 @@ func TestUIUXMotionNotificationStackGlide(t *testing.T) {
 	tt.Frame()
 	tt.Advance(400 * time.Millisecond)
 	tt.Frame()
-	topB := func() float32 {
-		r, ok := tt.Find("构建失败")
+	topA := func() float32 {
+		r, ok := tt.Find("部署完成")
 		if !ok {
-			t.Fatal("未找到第二条通知")
+			t.Fatal("未找到旧通知")
 		}
 		return r.Y
 	}
-	before := topB()
-	a.Set(false)
+	before := topA()
+	b.Set(false)
 	tt.Frame()
 	tt.Advance(80 * time.Millisecond)
 	tt.Frame()
-	mid := topB()
+	mid := topA()
 	tt.Advance(400 * time.Millisecond)
 	tt.Frame()
-	after := topB()
-	t.Logf("notification second top: before=%.1f mid80=%.1f final=%.1f", before, mid, after)
+	after := topA()
+	t.Logf("notification old top: before=%.1f mid80=%.1f final=%.1f", before, mid, after)
 	if after >= before-10 {
-		t.Fatal("第一条关闭后第二条未上移")
+		t.Fatal("最新通知关闭后旧通知未上移")
 	}
 	if mid >= before-1 || mid <= after+1 {
-		t.Errorf("第二条在 80ms 时应处于上移途中: before=%.1f mid=%.1f after=%.1f", before, mid, after)
+		t.Errorf("旧通知在 80ms 时应处于上移途中: before=%.1f mid=%.1f after=%.1f", before, mid, after)
 	}
 	tt.Close()
 }

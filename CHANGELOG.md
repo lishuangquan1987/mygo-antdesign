@@ -4,6 +4,11 @@
 
 ## [Unreleased]
 
+### Round 11：Notification 默认 stack 折叠与悬停展开（2026-12-25，goal round 11）
+
+- **对齐默认行为**：antd 6.7.2 的 Notification 默认开启 stack（offset 8、threshold 3）。改为最新通知在顶部；超过 3 条未悬停时按 rc-notification 的 `1-min(index,2)*0.06` 缩放（.94/.88），旧卡只露下半部，超过 threshold 的最旧卡 opacity 0 且不接受指针；悬停任一可见卡后 300ms 展开，移出再收拢。隐藏卡同时归零 MyGo 单独绘制的阴影并整盒裁切，退场使用最后布局缓存；未新增公开 API。
+- **测试**：新增 `TestUIUXNotificationDefaultStackCollapse`（5 条→折叠、隐藏卡关闭像素一致、hover 100ms 中间帧、500ms 全展开、移出恢复）；旧堆叠/回流/动态重建/上移测试改为 antd 最新在顶顺序。`go test ./ant` PASS，1556 张静态基线无变；docs/20 §20。仍未暴露 stack 配置面及列表容器 600ms 高度过渡。
+
 ### Round 10：ProgressSteps 分段进度（2026-12-25，goal round 10）
 
 - **新增兼容 API**：`func ProgressSteps(n int) ProgressOption`，对应 antd 线形 steps：每段 14×8、间隔 2、无圆角，按 `round(n×percent/100)` 点亮；与 ProgressValue 联用时点亮/熄灭 300ms EaseCSS 过渡；状态色/文字沿用既有语义，分段模式不加 continuous active 扫光。示例 `ProgressStatusDemo` 增加 7 段 60%（点亮 4 段）；`feedback-05-*` 四张基线预期更新，总数仍 1556；`api/ant.txt` 已重生。

@@ -530,6 +530,8 @@ type notifEntry struct {
 	gap    float32 // 与下一条之间的间距
 	card   ui.Element
 	seq    int
+	hover  bool // 指针正在卡片上；>3 条时悬停任意可见卡展开列表
+	last   notifLayout
 }
 
 type notifRegistry struct {
@@ -570,28 +572,125 @@ func (r *notifRegistry) register(open *ui.Signal[bool], height, gap float32) (*n
 	return e, true, true
 }
 
-func (r *notifRegistry) top(entry *notifEntry) float32 {
-	off := float32(0)
+const notifStackThreshold = 3
+
+// notifLayout 是一条通知在 antd 默认 stack 下的目标排布：Top 是相对窗口
+// 顶部的卡片位置，Scale 对齐 rc-notification 的
+// `1 - min(index, 2) * 0.06`，ClipTop 表示折叠时旧卡只露出的下半部，
+// Hidden 是超过 threshold 的最旧卡（opacity 0、不接收指针）。
+type notifLayout struct {
+	top    float32
+	scale  float32
+	clip   bool
+	hidden bool
+}
+
+// layout 计算 antd 6.7.2 默认 Notification stack 的目标位置。rc-notification
+// 2.1.1 用 configList（最旧→最新）反序遍历：最新的在顶部，旧卡向上压在
+// 它后面（y = 前一张底 + offset(8px) - 自身高）；不超过 3 条或悬停任一条时
+// 为展开排布（最新在上，旧卡按 gap 向下排）。关闭的卡不在 configList 内。
+func (r *notifRegistry) layout(entry *notifEntry) notifLayout {
+	active := make([]*notifEntry, 0, len(r.entries))
+	hovering := false
 	r.mu.Lock()
+	if !entry.open.Peek() {
+		// 退场中的卡已从 antd configList 移除，但 CSS Motion 会保持它最后
+		// 的视觉状态（位置/缩放/裁切/隐藏）再淡出；不能因 open=false 回退
+		// 到可见默认排布，否则被 stack 隐藏的旧卡会在退场时突然露出来。
+		last := entry.last
+		r.mu.Unlock()
+		return last
+	}
 	for _, e := range r.entries {
-		if e == entry {
-			break
-		}
 		if !e.open.Peek() {
 			continue
 		}
+		active = append(active, e)
+		hovering = hovering || e.hover
+	}
+	collapsed := len(active) > notifStackThreshold && !hovering
+	out := notifLayout{scale: 1}
+	cursor := float32(0)
+	prevBottom := float32(0)
+	for i := len(active) - 1; i >= 0; i-- {
+		e := active[i]
+		// index 0 是最新（最靠近窗口顶部）；CSS 只对前两张应用 .94/.88 缩放。
+		index := len(active) - 1 - i
+		h := e.height - e.gap
+		// 以卡片实测高度为准（支持折行/混合语言/操作区）；Size().Get() 在
+		// Dynamic 样式中建立依赖，卡片高度变化时后续卡片会自动重排。
 		if e.card.ID() != 0 {
-			// 以卡片实测高度为准（支持折行/混合语言/操作区）；Size().Get() 在
-			// Dynamic 样式中建立依赖，卡片高度变化时后续卡片会自动重排。
-			if h := e.card.Size().Get().Height; h > 0 {
-				off += h + e.gap
-				continue
+			if measured := e.card.Size().Get().Height; measured > 0 {
+				h = measured
 			}
 		}
-		off += e.height
+		var y float32
+		if collapsed {
+			// offset 是 antd 默认的 8px；随主题换算等于列表 gap 的一半。
+			if index > 0 {
+				y = prevBottom + e.gap/2 - h
+			}
+			prevBottom = y + h
+			if index >= notifStackThreshold && e == entry {
+				out.hidden = true
+			}
+			if e == entry {
+				out.top = y
+				scaled := index
+				if scaled > 2 {
+					scaled = 2
+				}
+				out.scale = 1 - float32(scaled)*0.06
+				out.clip = index > 0
+			}
+		} else {
+			y = cursor
+			cursor += h + e.gap
+			if e == entry {
+				out.top = y
+			}
+		}
 	}
+	entry.last = out
 	r.mu.Unlock()
-	return off
+	return out
+}
+
+// pointerEnabled 与 collapsed stack 下 `.rc-notification-stack:not(...expanded)
+// .notice:not(.stack-in-threshold) { pointer-events:none }` 一致：只有最新
+// 三条可见（折叠时旧卡上半部由 ClipInset 自行吞掉命中）。
+func (r *notifRegistry) pointerEnabled(entry *notifEntry) bool {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	active := 0
+	hovering := false
+	newerThan := 0
+	for _, e := range r.entries {
+		if !e.open.Peek() {
+			continue
+		}
+		active++
+		hovering = hovering || e.hover
+		if e.seq > entry.seq {
+			newerThan++
+		}
+	}
+	if active <= notifStackThreshold || hovering {
+		return true
+	}
+	return newerThan < notifStackThreshold
+}
+
+// setHover 记录指针是否在卡片上并通知所有卡片的 Dynamic 样式重算。
+func (r *notifRegistry) setHover(entry *notifEntry, in bool) {
+	r.mu.Lock()
+	if entry.hover == in {
+		r.mu.Unlock()
+		return
+	}
+	entry.hover = in
+	r.mu.Unlock()
+	r.rev.Set(r.rev.Peek() + 1)
 }
 
 // setCard 登记当前构建出的卡片节点（供 top 读取实测高度；不在 r.mu 内访问
@@ -817,30 +916,71 @@ func Notification(open *ui.Signal[bool], title string, opts ...NotificationOptio
 					style.Right(t.Space(6)),
 					style.Dynamic(func() style.Attr {
 						_ = reg.rev.Get()
-						return style.Of(style.Top(t.Space(6) + reg.top(entry)))
+						l := reg.layout(entry)
+						attrs := []style.Attr{
+							style.Top(t.Space(6) + l.top),
+							style.Scale(l.scale),
+							style.Opacity(func() float32 {
+								if l.hidden {
+									return 0
+								}
+								return 1
+							}),
+						}
+						// antd 的 opacity:0 连阴影一起隐藏；MyGo 的 Opacity(0)
+						// 不作用到独立绘制的 box shadow，因此隐藏卡同时把阴影
+						// 归零（Shadow 过渡与 300ms 透明度同步）。
+						if l.hidden {
+							attrs = append(attrs, style.Shadow(style.BoxShadow{}))
+						} else {
+							attrs = append(attrs, style.Shadow(style.BoxShadow{
+								X: 0, Y: t.Space(1.5), Blur: t.Space(4), Spread: 0, Color: internal.PanelShadow(t),
+							}))
+						}
+						switch {
+						case l.hidden:
+							// MyGo 的 Opacity(0) 不会同时抹掉阴影；整盒裁切到
+							// 100% 才能像 CSS opacity:0 一样连阴影一同隐藏。
+							attrs = append(attrs, style.ClipInset(style.Inset{
+								Top: 100, Right: 100, Bottom: 100, Left: 100, Percent: true,
+							}))
+						case l.clip:
+							// 折叠 stack 中除最新一张外都按 antd topRight 规则
+							// clip-path: inset(50% -50% -50% -50%) 只露下半部。
+							attrs = append(attrs, style.ClipInset(style.Inset{
+								Top: 50, Right: -50, Bottom: -50, Left: -50, Percent: true,
+							}))
+						default:
+							attrs = append(attrs, style.ClipInset(style.Inset{}))
+						}
+						return style.Of(attrs...)
 					}),
 					style.Width(t.Space(96)),
 					style.Padding(t.Space(5), t.Space(6)),
 					style.Radius(internal.ControlRadius(t, Large)),
 					style.Background(internal.BgElevated(t)),
-					style.Shadow(style.BoxShadow{X: 0, Y: t.Space(1.5), Blur: t.Space(4), Spread: 0, Color: internal.PanelShadow(t)}),
 					// @rc-component/notification@2.1.1 assets/index.css（antd 6.7.2
 					// 依赖 ~2.1.1）：topRight enter 从 translateX(64px)+opacity0
 					// 到 0/opacity1，leave 回到 +64px+opacity0；300ms，曲线
 					// cubic-bezier(.22,1,.36,1)。而不是旧版从顶部 -64px 落下。
-					ui.Animate(&ui.Transition{Animation: ui.Animation{Duration: 300 * time.Millisecond, Ease: internal.EaseOutQuintCSS}, ExitEase: internal.EaseOutQuintCSS, Pose: true, Opacity: true, Position: true}),
+					style.Origin(0.5, 1),
+					ui.Animate(&ui.Transition{Animation: ui.Animation{Duration: 300 * time.Millisecond, Ease: internal.EaseOutQuintCSS}, ExitEase: internal.EaseOutQuintCSS, Pose: true, Opacity: true, Shadow: true, Position: true, ClipInset: true}),
 					style.Enter(style.Pose(style.Transform{X: t.Space(16)}), style.Opacity(0)),
 					style.Exit(style.Pose(style.Transform{X: t.Space(16)}), style.Opacity(0)),
 				)
-				if timer != nil {
-					// 即使 pauseOnHover=false 仍挂 OnHover：卡片需要像真实 DOM
-					// 通知一样接收悬停命中，不能把指针漏给背后的按钮。
-					card.OnHover(func(in bool) {
-						if cfg.pauseOnHover {
-							timer.hover(in)
-						}
-					})
-				}
+				// 即使 pauseOnHover=false 仍挂 OnHover：卡片需要像真实 DOM
+				// 通知一样接收悬停命中，不能把指针漏给背后的按钮；同时
+				// 悬停任一可见卡会把 >3 条的默认 stack 展开。
+				card.OnHover(func(in bool) {
+					reg.setHover(entry, in)
+					if timer != nil && cfg.pauseOnHover {
+						timer.hover(in)
+					}
+				})
+				// 折叠 stack 中超过 threshold 的旧卡 pointer-events:none。
+				card.HitTest(func(_, _ float32, _ ui.Rect) bool {
+					return reg.pointerEnabled(entry)
+				})
 				card.Children(func() {
 					row := ui.Row().Style(style.Width(style.Fill), style.Gap(t.Space(3)), style.Align(style.Start))
 					row.Children(func() {

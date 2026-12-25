@@ -167,19 +167,21 @@ func TestNotificationStacksAndMovesUp(t *testing.T) {
 	if !oka || !okb {
 		t.Fatalf("通知标题缺失: a=%v b=%v", oka, okb)
 	}
-	if rb.Y < ra.Y+ra.H {
-		t.Fatalf("通知重叠：first=(y%.1f h%.1f) second y=%.1f", ra.Y, ra.H, rb.Y)
+	// antd 6.7.2 默认 stack（threshold=3）展开态也按最新在顶排列：
+	// 后打开的「构建失败」在顶部，「部署完成」在它下方并间隔 16px。
+	if rb.Y >= ra.Y || ra.Y < rb.Y+rb.H {
+		t.Fatalf("最新通知应在顶部且不重叠：first=(y%.1f h%.1f) second y=%.1f", ra.Y, ra.H, rb.Y)
 	}
-	firstY := rb.Y
-	a.Set(false)
+	firstY := ra.Y
+	b.Set(false)
 	tt.Frame()
 	tt.Frame()
-	rb2, ok := tt.Find("构建失败")
+	ra2, ok := tt.Find("部署完成")
 	if !ok {
-		t.Fatal("关闭第一条后第二条丢失")
+		t.Fatal("关闭最新通知后旧通知丢失")
 	}
-	if rb2.Y >= firstY {
-		t.Fatalf("关闭第一条后第二条未上移: before %.1f after %.1f", firstY, rb2.Y)
+	if ra2.Y >= firstY {
+		t.Fatalf("关闭最新通知后旧通知未上移: before %.1f after %.1f", firstY, ra2.Y)
 	}
 }
 
@@ -216,11 +218,11 @@ func TestNotificationStackSurvivesDynamicRebuild(t *testing.T) {
 	view := func() {
 		ant.Apply(ant.Light())
 		ui.Column().Children(func() {
+			ant.Notification(b, "构建失败", ant.NotificationDescription("请查看日志"))
 			ui.Dynamic(func() {
 				_ = rev.Get() // 外部重建触发：同一 open 信号、同一条登记
 				ant.Notification(a, "部署完成", ant.NotificationDescription("v0.3.0 已上线"))
 			})
-			ant.Notification(b, "构建失败", ant.NotificationDescription("请查看日志"))
 		})
 	}
 	tt := ui.NewTester(view, 1280, 800)

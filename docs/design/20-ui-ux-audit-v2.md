@@ -641,3 +641,22 @@
 ### 26.3 仍保留 / 边界
 
 - Circle 的 success 双段弧已补齐，`ProgressSuccessColor` 实色同时支持 Line/Circle；仍未移植 progress 渐变/数组色、`format(percent, successPercent)` 第二参、完整 `size` 档与 Circle steps；Notification 自定义 stack 配置/600ms 容器高度、ReduceMotion 引擎边界、MyGo ghost 退场子树及逐控件“交互 / 精致感”审查仍在；整体 goal 保持 active。
+
+## 27. Round 18：NotificationShowProgress 底部倒计时条（2026-12-25，goal round 18）
+
+### 27.1 对照与实现
+
+- antd 6.7.2 `notification/interface.d.ts` 的每通知 `showProgress?: boolean`（默认关）由 `notification/index.js`/`useNotification.js` 透传 rc-notification。`@rc-component/notification@2.1.1 es/Notification.js:171-175` 只在 `showProgress && typeof duration==='number' && duration>0` 时渲染底部 `<progress max=100 value=validPercent>`；`validPercent=100-min(max(percent*100,0),100)`，`useNoticeTimer.js` 用 rAF 把 elapsed/duration 每秒推进并在 pause 时停止 walking、resume 继续。`notification/style/notification.js:203-229` 给进度条绝对定位 `bottom:0`、左右各让出 `borderRadiusLG(8px)`、高 `notificationProgressHeight(2px)`、圆角8；底轨 `rgba(0,0,0,.04)`，进度值用 `progressBg=linear-gradient(90deg, colorPrimaryBorderHover, colorPrimary)`（`index.js:13,35`），剩余条从满宽向右收缩，到期随卡片退场。
+- `ant/feedback_more.go` 新增兼容导出 **`func NotificationShowProgress() NotificationOption`**（默认关的无参开关；未传时不画）。`notificationConfig.showProgress` 只在 `timer!=nil`（即 `NotificationDuration` 正数；默认4.5s）时把 `notificationCountdown(t,timer)` 加到卡片最后一子项：绝对底边、`Left/Right` 让出 `ControlRadius(Large)`、高 `t.Space(0.5)`=2px、圆角；Draw 画底轨 `internal.FillQuaternary` 和以 `HoverColor(t,t.Accent)→t.Accent` 的90° `ui.LinearGradient` 填充，宽度=`r.W × timer.fraction()`。`notifTimer.fraction()` 在运行中用 `remaining-(now-started)`，暂停后直接用已冻结的 `remaining`，避免重复扣时。常驻 `NotificationDuration(0)` 与负数没有 ticker，所以传 ShowProgress 也不画（与 rc 条件一致）。
+- 倒计时 Draw 在 `timer.running` 时 `p.AnimationFrame()` 逐帧重绘；首次/到期由正常帧驱动。**测试发现的真实缺陷**：悬停暂停后移出，`timer.resume()` 虽已重启 schedule，但卡片没有触发重绘，条会停在暂停宽度直到关闭。修复：`notifTimer.wake func()`，`notificationCountdown` 登记为 `bar.Repaint`，`notifTimer.start()` 成功后调用 wake 请求一帧，后续 Draw 再自行续帧。`NotificationPauseOnHover(false)` 时悬停不调用 pause，条继续收缩。ReduceMotion 下仍按真实剩余时间重绘（它是计时指示，不做运动插值）。
+- `samples/feedback/demo.go::GuideDemo` 的 5s 通知显式加 `NotificationShowProgress()`，示例说明注明底部倒计时条；该示例的通知初始可见，因此 `feedback-17-*` 四张静态基线随底部倒计时条全部预期更新（总数仍 1556）。`api/ant.txt` 已重生。
+
+### 27.2 回归与证据
+
+- 新增 `ant/uiux_notification_progress_test.go::TestUIUXNotificationShowProgressCountdown`：1.2s 通知 + ShowProgress，入场后 +400ms 条包围盒 (500,84)-(731,86)、像素462（x500=卡片左492+8，底边 y86=卡片24+61）；+700ms 宽缩到129；运行中 `FrameRequested()==true`；悬停标题后宽129 暂停400ms 仍129 且不再请求帧；移出后（修复 wake）FrameRequested=true，300ms 后宽缩到17；到期通知退场后整图蓝色条像素归零。
+- 新增 `TestUIUXNotificationShowProgressDefaultsAndPauseOff`：未传选项的1.2s通知无条；Duration(0)+ShowProgress 无条；900ms通知 + `NotificationPauseOnHover(false)` 悬停时宽226→77继续收缩且仍到期把 open 写回 false。`GuideDemo` 通知初始可见，`feedback-17-light-standard.png` 等四主题静态基线已随底部倒计时条预期更新（总数仍 1556）；视觉抽帧 `.audit/r21-showprogress.png` 确认为卡片底部细圆角渐变条。
+- `go test ./ant -count=1`、文档/API覆盖与全量 `go test ./...` PASS（收尾记录见提交说明）；`gofmt`/`go vet`/`internal/check`/`golangci-lint`/API检查通过。
+
+### 27.3 仍保留 / 边界
+
+- showProgress 已补齐；Notification 的 stack=false/自定义 threshold/offset 配置面、列表容器 600ms delay200 高度过渡、鼠标悬停中 `pauseOnHover=false` 的条连续性已由测试覆盖；`showProgress` 的 `styles/classNames` 覆盖不提供。Progress 渐变/数组色、`format` 第二参、完整 `size` 档/Circle steps、ReduceMotion 引擎边界、MyGo ghost 退场子树及逐控件“交互 / 精致感”审查仍在；整体 goal 保持 active。

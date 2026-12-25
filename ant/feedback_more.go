@@ -481,6 +481,7 @@ type notificationConfig struct {
 	duration     time.Duration
 	durationSet  bool
 	pauseOnHover bool
+	showProgress bool
 	actionText   string
 	actionFn     func()
 }
@@ -510,6 +511,15 @@ func NotificationDuration(d time.Duration) NotificationOption {
 // NotificationDuration(0) 时无计时可暂停。
 func NotificationPauseOnHover(b bool) NotificationOption {
 	return func(c *notificationConfig) { c.pauseOnHover = b }
+}
+
+// NotificationShowProgress 在卡片底部显示自动关闭倒计时条（antd
+// notification showProgress，默认关闭）：仅当 NotificationDuration 为正数
+// 时出现（默认 4.5s 或任意 >0 时长），显式常驻 NotificationDuration(0) 或
+// 负数不会画。条从全宽的蓝紫渐变随剩余时间按比例收缩；暂停计时（默认悬停）
+// 时同步冻结，恢复后续跑，NotificationPauseOnHover(false) 时始终连续走。
+func NotificationShowProgress() NotificationOption {
+	return func(c *notificationConfig) { c.showProgress = true }
 }
 
 // NotificationAction 卡片底部的操作按钮（antd notification btn / actions）：
@@ -753,6 +763,7 @@ type notifTimer struct {
 	paused    bool
 	cancel    func()
 	onDone    func()
+	wake      func() // 倒计时条的重绘入口；resume 后唤起一帧，Draw 才会继续要帧
 }
 
 func (n *notifTimer) start() {
@@ -761,6 +772,9 @@ func (n *notifTimer) start() {
 	}
 	n.started = n.c.Now()
 	n.running = true
+	if n.wake != nil {
+		n.wake()
+	}
 	n.cancel = n.c.After(n.remaining, func() {
 		n.cancel = nil
 		n.running = false
@@ -819,6 +833,66 @@ func (n *notifTimer) hover(in bool) {
 	} else {
 		n.resume()
 	}
+}
+
+// fraction 是仍剩余的比例 0–1，供 showProgress 的倒计时条逐帧读取。
+// running 时 remaining 保存的是本轮起点剩余量，须减去 started 至今的时间；
+// pause 已把已用时间扣回 remaining 并置 running=false，故直接返回它。
+func (n *notifTimer) fraction() float32 {
+	if n.duration <= 0 {
+		return 0
+	}
+	rem := n.remaining
+	if n.running {
+		rem -= n.c.Now().Sub(n.started)
+	}
+	if rem <= 0 {
+		return 0
+	}
+	if rem > n.duration {
+		rem = n.duration
+	}
+	return float32(rem) / float32(n.duration)
+}
+
+// notificationCountdown 画 antd notification-notice-progress：绝对定位在
+// 卡片底部，左右各让出 borderRadiusLG(8)、高 notificationProgressHeight(2)，
+// 两端圆角；底轨 colorFillQuaternary 近似 antd 的 rgba(0,0,0,.04)，填充为
+// progressBg = linear-gradient(90deg, colorPrimaryBorderHover, colorPrimary)
+// 在本库取 HoverColor→Accent。剩余比例来自 notifTimer，按原生 progress 的
+// 收缩方向从左铺满、右缘随剩余量退回；计时运行时由 Draw 请求下一帧
+// （paused、常驻、ReduceMotion 下仍按真实时间显示，不额外动画插值）。
+func notificationCountdown(t *ui.Theme, timer *notifTimer) ui.Element {
+	radius := internal.ControlRadius(t, Large)
+	bar := ui.Box().Style(
+		style.Position(style.Absolute),
+		style.Left(radius),
+		style.Right(radius),
+		style.Bottom(0),
+		style.Height(t.Space(0.5)),
+		style.Radius(radius),
+	)
+	stops := []ui.GradientStop{
+		{Color: HoverColor(t, t.Accent), At: 0},
+		{Color: t.Accent, At: 1},
+	}
+	bar.Draw(func(p *ui.Painter, r ui.Rect) {
+		if r.W <= 0 || r.H <= 0 {
+			return
+		}
+		p.Fill(r, internal.FillQuaternary(t), radius)
+		if timer.running {
+			p.AnimationFrame()
+		}
+		frac := timer.fraction()
+		if frac <= 0 {
+			return
+		}
+		p.FillGradient(ui.Rect{X: r.X, Y: r.Y, W: r.W * frac, H: r.H},
+			ui.LinearGradient{Angle: 90, Stops: stops}, radius)
+	})
+	timer.wake = bar.Repaint
+	return bar
 }
 
 // Notification 通知卡片（antd Notification）：右上角卡片，带标题与关闭按钮，
@@ -1023,6 +1097,9 @@ func Notification(open *ui.Signal[bool], title string, opts ...NotificationOptio
 							open.Set(false)
 						})
 					})
+					if cfg.showProgress && timer != nil {
+						notificationCountdown(t, timer)
+					}
 				})
 				reg.setCard(entry, card)
 			})

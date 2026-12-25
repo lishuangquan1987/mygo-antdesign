@@ -4,6 +4,11 @@
 
 ## [Unreleased]
 
+### Round 18：NotificationShowProgress 底部倒计时条（2026-12-25，goal round 18）
+
+- **新增兼容 API**：`func NotificationShowProgress() NotificationOption`（默认关）。仅正 `NotificationDuration` 显示卡片底部 2px 圆角倒计时条；剩余条按 `notifTimer.fraction()` 从满宽向右收缩，底轨 FillQuaternary + HoverColor→Accent 的 90° 线性渐变；悬停暂停冻结、移出恢复续跑、pauseOnHover=false 持续、到期随卡片退场。修复 resume 后条不重绘（timer.wake→bar.Repaint）。`api/ant.txt` 已重生。
+- **示例与测试**：`GuideDemo` 5s 通知加 `NotificationShowProgress()`（通知初始可见，`feedback-17-*` 四张基线随倒计时条预期更新，1556 总数不变）。新增两个测试：`TestUIUXNotificationShowProgressCountdown`（+400→+700宽度收缩、悬停冻结、移出续跑、到期清除）、`TestUIUXNotificationShowProgressDefaultsAndPauseOff`（默认/常驻无条、悬停不暂停时仍收缩到期）。详见 docs/20 §27。
+
 ### Round 17：Circle 的 ProgressSuccess 双段弧（2026-12-25，goal round 17）
 
 - **补齐**：`ProgressCircle` 支持与 antd 6.7.2 / `@rc-component/progress@1.1.0` 一致的成功双段弧：`getPercentage` 的 `[success, percent-success]` 画成绝对弧（0→success 为成功色，success→percent 为剩余色，后者先绘制、成功色圆帽在上）；`ProgressValue` 动画中成功弧固定、剩余弧平滑延长；`ProgressSuccessColor` 同时作用于 Circle；`success>percent` 仅画成功弧。无新增公开 API，`ProgressSuccess` 的旧“Circle暂不支持”godoc/边界已更新。

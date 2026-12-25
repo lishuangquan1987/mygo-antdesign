@@ -113,6 +113,12 @@
 - **示例与测试**：`ProgressDemo` 首只动态 Circle 旁新增 `ProgressCircle(0, ProgressValue(value), ProgressSuccess(30))`；`feedback-04-*` 四张基线预期更新（1556不变）。新增 `TestUIUXProgressCircleSuccess`（环角度采样成功/剩余/底轨、60→80主色像素554→824→924、成功577固定、自定义色、success>percent）。docs/20 §26。
 - **仍保留**：Progress 渐变/数组色、format 第二参、完整 size 档与 Circle steps；Notification stack 配置/600ms 高度、ReduceMotion 引擎边界、MyGo ghost 子树、逐控件交互/精致感；整体 goal 保持 active。Round16 dcbf861 已推送，本轮待提交/推送。
 
+### Round 18（goal round 18，2026-12-25 20:xx）
+
+- **已实现**：新增 `NotificationShowProgress() NotificationOption`（默认关；antd showProgress 的默认关无参风格）。仅正 duration（timer!=nil）时在卡片底部绝对定位2px圆角条，Left/Right 让出 ControlRadius(Large)；底轨 FillQuaternary + 90° 渐变 HoverColor→Accent，宽度=notifTimer.fraction()×r.W，running 时 p.AnimationFrame 逐帧收缩。timer.fraction 运行减 elapsed、暂停用冻结 remaining。修复 resume 后不重绘：timer.wake=bar.Repaint，start() 调 wake。常驻/负 duration 不画；pauseOnHover=false 继续收缩仍到期。`api/ant.txt` 重生。
+- **示例与测试**：`GuideDemo` 5s 通知显式 `NotificationShowProgress()`；通知初始可见，`feedback-17-*` 四张基线随底部倒计时条预期更新（1556 总数不变）。新增 `ant/uiux_notification_progress_test.go` 两顶层测试：ShowProgressCountdown（1.2s条 +400宽231→+700宽129；暂停宽129保持400ms无帧；移出后300ms宽17；到期清除）与 DefaultsAndPauseOff（无选项/常驻无条；pauseOnHover=false 宽226→77仍到期）。抽帧 `.audit/r21-showprogress.png` 视觉正常。docs/20 §27。
+- **仍保留**：Notification stack 配置/600ms高度；Progress渐变/数组色、format第二参、完整size/Circle steps；ReduceMotion 引擎边界、MyGo ghost子树、逐控件交互/精致感；整体 goal 保持 active。Round17 3daf713 已推送，本轮待提交/推送。
+
 ---
 
 ## 0. 用户要求与当前停止点

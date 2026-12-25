@@ -132,7 +132,7 @@ func Demo() samples.WidgetDemo {
 			},
 			{
 				Title:       "水印、引导与通知",
-				Description: "Watermark 平铺水印、Tour 漫游引导、Notification 右上角通知卡片。",
+				Description: "Watermark 平铺水印、Tour 漫游引导、Notification 右上角通知卡片（NotificationShowProgress 底部倒计时条随剩余时长收缩）。",
 				Code:        samples.Extract(demoSrc, "guide"),
 				View:        GuideDemo,
 			},
@@ -520,10 +520,11 @@ func GuideDemo() {
 			{Title: "欢迎", Description: "这是漫游引导的第一步。"},
 			{Title: "继续", Description: "点「下一步」继续。"},
 		}, ant.TourCurrent(step))
-		// 通知卡片支持定时自动关闭与底部操作按钮（点击后关闭并回调）。
+		// 通知卡片支持定时自动关闭、showProgress 倒计时条与底部操作按钮。
 		ant.Notification(notice, "部署完成", ant.NotificationDescription("v0.3.0 已上线"),
 			ant.NotificationDuration(5*time.Second),
 			ant.NotificationPauseOnHover(true),
+			ant.NotificationShowProgress(),
 			ant.NotificationAction("知道了", func() { acted.Set(true) }))
 		ui.Dynamic(func() {
 			if acted.Get() {

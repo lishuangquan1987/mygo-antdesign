@@ -138,7 +138,7 @@ func Demo() samples.WidgetDemo {
 			},
 			{
 				Title:       "通知类型",
-				Description: "NotificationType 给通知配上语义色图标。",
+				Description: "NotificationType 给通知配上语义色图标；下方 4 条常驻通知演示 NotificationStack 开关与 NotificationStackThreshold(2)（默认堆叠只露最新 2 条，悬停展开，关闭堆叠后始终线性全宽）。",
 				Code:        samples.Extract(demoSrc, "notificationtype"),
 				View:        NotificationTypeDemo,
 				Page:        "Notification",
@@ -542,6 +542,11 @@ func NotificationTypeDemo() {
 	host := ui.Column().Style(s.Width(s.Fill), s.Gap(ui.Untrack(c.Theme).Space(3)))
 	open := ui.NewSignal(false)
 	kind := ui.NewSignal(ant.StatusSuccess)
+	stacked := ui.NewSignal(true)
+	var listed [4]*ui.Signal[bool]
+	for i := range listed {
+		listed[i] = ui.NewSignal(false)
+	}
 	kinds := []ant.Status{
 		ant.StatusSuccess, ant.StatusInfo, ant.StatusWarning, ant.StatusError,
 	}
@@ -561,12 +566,44 @@ func NotificationTypeDemo() {
 				}))
 			}
 		})
+		stackRow := ui.Row().Style(s.Gap(ui.Untrack(c.Theme).Space(2)), s.Wrap(true))
+		stackRow.Children(func() {
+			ant.Button("显示 4 条通知", ant.OnClick(func() {
+				for i := range listed {
+					listed[i].Set(true)
+				}
+			}))
+			ant.Button("关闭全部", ant.OnClick(func() {
+				for i := range listed {
+					listed[i].Set(false)
+				}
+			}))
+			ant.Button("关闭堆叠", ant.OnClick(func() { stacked.Set(false) }))
+			ant.Button("恢复阈值 2", ant.OnClick(func() { stacked.Set(true) }))
+		})
 		// Notification 的标题与类型是创建时的静态参数：按当前类型重建通知卡片。
 		ui.Dynamic(func() {
 			k := kind.Get()
 			ant.Notification(open, titles[k], ant.NotificationDescription("点击上方不同按钮查看图标与色调变化。"),
 				ant.NotificationType(k))
 		})
+		// 多条常驻通知演示列表级 stack 配置：threshold=2 时折叠只露最新两条，
+		// 悬停展开全部；stack=false 后无论指针在哪都保持线性全宽。
+		for i := range listed {
+			ui.Dynamic(func() {
+				opts := []ant.NotificationOption{
+					ant.NotificationDescription("列表级堆叠配置（threshold=2）"),
+					ant.NotificationDuration(0),
+					ant.NotificationStackThreshold(2),
+				}
+				if stacked.Get() {
+					opts = append(opts, ant.NotificationStack(true))
+				} else {
+					opts = append(opts, ant.NotificationStack(false))
+				}
+				ant.Notification(listed[i], fmt.Sprintf("列表通知 %d", i+1), opts...)
+			})
+		}
 	})
 }
 

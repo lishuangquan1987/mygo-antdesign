@@ -660,3 +660,29 @@
 ### 27.3 仍保留 / 边界
 
 - showProgress 已补齐；Notification 的 stack=false/自定义 threshold/offset 配置面、列表容器 600ms delay200 高度过渡、鼠标悬停中 `pauseOnHover=false` 的条连续性已由测试覆盖；`showProgress` 的 `styles/classNames` 覆盖不提供。Progress 渐变/数组色、`format` 第二参、完整 `size` 档/Circle steps、ReduceMotion 引擎边界、MyGo ghost 退场子树及逐控件“交互 / 精致感”审查仍在；整体 goal 保持 active。
+
+## 28. Round 19：Notification 列表 stack 配置（2026-12-25，goal round 19）
+
+### 28.1 对照与实现
+
+- antd 6.7.2 `es/notification/interface.d.ts` 的 `NotificationConfig.stack?: boolean | { threshold?: number }` 是**列表级**配置；`useNotification.js:22-24,80-101` 用内部默认 `{offset:8}` 与它合并，`useStackConfig` 在传 `false` 时返回 false，传 `true` 时保留 offset8，传 `{threshold:n}` 时在默认 offset8 上覆盖 threshold。`@rc-component/notification@2.1.1 es/hooks/useStack.js` 的 threshold 缺省3；`NotificationList/index.js` 的 `expanded = stackEnabled && (listHovering || keys.length <= threshold)`；`useListPosition` 仅在 `stackEnabled && !expanded` 时使用叠加定位（新卡的 y 递推 = 前一张底 + offset8 − 自身高），展开或 stack=false 时一律线性 gap 排列。**更正旧记录**：antd 6.7.2 的公开 config 没有 offset 字段，offset 固定由内部默认8传入（本库仍取 `t.Space(2)`=8），本轮不虚构公开 offset  API。
+- antd `notification/style/index.js:7,85-86,117-130` 的 `DEFAULT_COLLAPSED_STACK_VISIBLE_COUNT=3`：折叠时 `clip-path` 旧卡自上半裁切、`--notification-scale=1-min(index,2)*.06`，且 `:not(.stack-in-threshold)` 与 `:nth-last-child(n+4)` 都会把卡设为 opacity0/pointer-events:none。因此 **threshold 只决定展开边界与低于3时的可见数**：threshold=5 在6条折叠时仍最多露出最新3条，index=3/4 都隐藏；threshold=1 则 index≥1 都隐藏。`stack:false` 完全不施加上述裁切/缩放/隐藏/指针限制。
+- `ant/feedback_more.go` 新增两个兼容导出（均返回 `NotificationOption`）：
+  - **`func NotificationStack(b bool) NotificationOption`**：antd stack 开关（默认开启，默认-on 选项用 bool 形式）；`false` 时所有通知始终最新在顶、线性全宽，悬停不改变布局，旧卡可点击。
+  - **`func NotificationStackThreshold(n int) NotificationOption`**：antd stack.threshold（默认3；负数归一为0），仅在 stack 启用时生效。折叠条件改为 `len(active)>threshold && !hovering`；隐藏条件改为 `index>=threshold || index>=3`；`pointerEnabled` 使用 `min(threshold,3)`（threshold≤0 时折叠态全部不接指针，与 rc 的 `stackInThreshold` 一致）。
+  - 这两个选项作用于**当前 Context 的整个通知列表**（registry 新增 `stack`/`threshold` 字段）。未显式传选项的卡不会重置列表值；多张卡传不同值时后构建的一张覆盖先前值；由 false 恢复默认需再显式传 `NotificationStack(true)`，由自定义阈值恢复需再传 `NotificationStackThreshold(3)`。`registry.configure` 检测到变化后经既有 Post→`rev` 流程重算所有卡，因此信号驱动的 `ui.Dynamic` 可原地切换，不必重新挂载通知。
+- `samples/feedback/demo.go::NotificationTypeDemo` 在既有类型按钮下加入「显示4条通知 / 关闭全部 / 关闭堆叠 / 恢复阈值2」真实操作；四条常驻通知位于各自的 `ui.Dynamic`，读取 `stacked` 信号后选择 `NotificationStack(true/false)` 并始终展示 `NotificationStackThreshold(2)`。通知初始关闭，因此静态截图不显示折叠态，但多出的按钮改变初始布局。
+
+### 28.2 回归与证据
+
+- 新增 `ant/uiux_notification_stack_config_test.go` 四组顶层回归：
+  - `TestUIUXNotificationStackDisabled`：900×900 下 5 条通知全部宽302px，标题 y=44/191.6/339.2/486.8/634.4（最新在顶、间距147.6），稳态无帧；悬停最新卡前后逐字节相同；最旧卡「查看日志1」动作真实可点并关闭（clicks=[1 0 0 0 0]）；关闭最新卡后下一张上移到 y44 顶部。
+  - `TestUIUXNotificationStackThresholdLower`：threshold=1、4条时折叠：标题宽302/283.88(.94)/265.76(.88)/265.76(.88)；悬停最新卡100ms为过渡中间帧，500ms全部变302并线性排到 y44/147.6/251.2/354.8；移出恢复折叠且逐字节一致；关闭三条隐藏旧卡后文本树移除且折叠画面逐字节不变。
+  - `TestUIUXNotificationStackThresholdRaised`：threshold=4 时4条自动全宽（y44/147.6/251.2/354.8，非折叠）；6条时折叠缩到 .94/.88，关闭最旧两条（隐藏卡）后剩4条自动恢复全宽线性；同样6条 threshold=4 的折叠截图与默认 threshold=3 逐字节相同，证明「折叠最多3条」上限。
+  - `TestUIUXNotificationStackConfigDynamicToggle`：`ui.Dynamic` 中由信号切换 stack=true(threshold2)→false→true；关掉后四条全宽302、y44..354.8；切回后恢复 index1=.94、index2=.88 的折叠比例，两端稳态均不再请求帧。
+- 既有默认 stack/悬停展开/声明周期/Notification 计时回归 `go test ./ant -run 'Notification|Stack'` PASS。`NotificationTypeDemo` 的 `feedback-18-*` 四张静态基线随新增按钮与说明更新（960×360，总数仍1556）。`api/ant.txt` 已重生；示例真实调用两个新导出并满足覆盖守卫。
+- 全量门禁 `go test ./... -count=1`、`gofmt`/`go vet`/`internal/check`/`golangci-lint`/API 检查以提交前日志为准（通过后提交与推送）。
+
+### 28.3 仍保留 / 边界
+
+- Notification 列表内容容器 `height 600ms delay 200ms` 的容器层过渡仍未复刻（当前每张卡独立 300ms 位移动画）；`styles/classNames` 语义覆盖不提供。Progress 渐变/数组色、`format` 第二参、完整 `size` 档/Circle steps、ReduceMotion 引擎边界、MyGo ghost 退场内容子树及逐控件“交互 / 精致感”审查仍在；整体 goal 保持 active。

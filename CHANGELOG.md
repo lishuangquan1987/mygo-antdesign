@@ -4,6 +4,11 @@
 
 ## [Unreleased]
 
+### Round 19：Notification 列表 stack 配置（2026-12-25，goal round 19）
+
+- **新增兼容 API**：`NotificationStack(b bool) NotificationOption`（antd `stack` 开关，默认开启；false 时始终线性全宽、无缩放/裁切/隐藏/指针限制）与 `NotificationStackThreshold(n int) NotificationOption`（antd `stack.threshold`，默认3，负数按0；折叠时最多露出最新3条）。两者是当前 Context 通知列表的共享设置，显式传值才会覆盖且保留到全部通知卸载，后构建者优先；恢复默认需显式再传 true/3。更正：antd 6.7.2 公开配置不含 offset，offset 固定内部默认8。`api/ant.txt` 已重生。
+- **示例与测试**：`NotificationTypeDemo` 加 4 条常驻通知及“关闭堆叠/恢复阈值2”等操作，`feedback-18-*` 四张初始基线随按钮与说明更新（总数1556不变）。新增 `uiux_notification_stack_config_test.go` 四组：stack=false 全宽302/旧卡可点、threshold=1 折叠+悬停展开、threshold=4/6条可见3条上限、Dynamic 运行时 true→false→true。详见 docs/20 §28。
+
 ### Round 18：NotificationShowProgress 底部倒计时条（2026-12-25，goal round 18）
 
 - **新增兼容 API**：`func NotificationShowProgress() NotificationOption`（默认关）。仅正 `NotificationDuration` 显示卡片底部 2px 圆角倒计时条；剩余条按 `notifTimer.fraction()` 从满宽向右收缩，底轨 FillQuaternary + HoverColor→Accent 的 90° 线性渐变；悬停暂停冻结、移出恢复续跑、pauseOnHover=false 持续、到期随卡片退场。修复 resume 后条不重绘（timer.wake→bar.Repaint）。`api/ant.txt` 已重生。

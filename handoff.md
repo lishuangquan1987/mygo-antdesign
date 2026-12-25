@@ -119,6 +119,12 @@
 - **示例与测试**：`GuideDemo` 5s 通知显式 `NotificationShowProgress()`；通知初始可见，`feedback-17-*` 四张基线随底部倒计时条预期更新（1556 总数不变）。新增 `ant/uiux_notification_progress_test.go` 两顶层测试：ShowProgressCountdown（1.2s条 +400宽231→+700宽129；暂停宽129保持400ms无帧；移出后300ms宽17；到期清除）与 DefaultsAndPauseOff（无选项/常驻无条；pauseOnHover=false 宽226→77仍到期）。抽帧 `.audit/r21-showprogress.png` 视觉正常。docs/20 §27。
 - **仍保留**：Notification stack 配置/600ms高度；Progress渐变/数组色、format第二参、完整size/Circle steps；ReduceMotion 引擎边界、MyGo ghost子树、逐控件交互/精致感；整体 goal 保持 active。Round17 3daf713 已推送，本轮待提交/推送。
 
+### Round 19（goal round 19，2026-12-25 20:xx）
+
+- **已实现**：Notification 列表级 stack 配置。新增 `NotificationStack(b bool)` 与 `NotificationStackThreshold(n int)`（NotificationOption）。`notificationConfig`/`notifRegistry` 加 stack(默认true)/threshold(默认3)；`configure` 只让显式选项覆盖当前 Context 列表并触发既有 Post→rev 重排；stack=false 始终线性全宽无缩放/裁切/隐藏且旧卡可点；折叠条件 active>threshold，隐藏 index>=threshold 或 >=3（antd DEFAULT_COLLAPSED_STACK_VISIBLE_COUNT），pointer 限制 min(threshold,3)。更正：antd 6.7.2 公开 stack 配置仅 bool|{threshold?}，offset 固定内部8（本库 t.Space(2)）。`api/ant.txt` 重生。
+- **示例与测试**：`NotificationTypeDemo` 加四条常驻通知与「显示4条/关闭全部/关闭堆叠/恢复阈值2」按钮（各自 Dynamic 读 stacked 信号，始终传 Threshold2）；`feedback-18-*` 4张基线更新（960×360，1556总数不变）。新增 `ant/uiux_notification_stack_config_test.go` 四组：Disabled（5条全宽302、y44..634.4、hover不改像素、旧卡动作可点、关闭最新后下张到顶）；ThresholdLower(1)（4条折叠.94/.88、悬停展开全宽302/线性、移出恢复、关闭隐藏卡像素不变）；ThresholdRaised(4)（4条自动全宽；6条折叠、隐藏卡关闭后到4条自动全宽；6条外观与默认threshold3字节一致）；DynamicToggle（true→false→true）。docs/20 §28。
+- **仍保留**：列表内容容器600ms delay200高度过渡；Progress 渐变/数组色、format第二参、完整size/Circle steps、ReduceMotion 引擎边界、MyGo ghost 退场子树、逐控件交互/精致感；整体 goal 保持 active。Round18 bf30bc2 已推送，本轮待提交/推送。
+
 ---
 
 ## 0. 用户要求与当前停止点

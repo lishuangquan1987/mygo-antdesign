@@ -482,6 +482,10 @@ type notificationConfig struct {
 	durationSet  bool
 	pauseOnHover bool
 	showProgress bool
+	stack        bool
+	stackSet     bool
+	threshold    int
+	thresholdSet bool
 	actionText   string
 	actionFn     func()
 }
@@ -522,6 +526,31 @@ func NotificationShowProgress() NotificationOption {
 	return func(c *notificationConfig) { c.showProgress = true }
 }
 
+// NotificationStack 是否启用通知列表的折叠堆叠（antd notification 的 stack
+// 配置，默认开启）。这是整个通知列表共享的配置而不是单卡外观：同一 Context
+// 的多个 Notification 应传相同值；多张卡传不同值时，后构建的一张覆盖先前值。
+// 默认折叠阈值为 3，可用 NotificationStackThreshold 调整。传 false 时始终按
+// 最新在顶线性排列，不缩放、不裁切、不隐藏旧卡，悬停也不改变布局（与 antd
+// stack=false 一致）。设置会被当前列表保留直到全部通知卸载：恢复默认需再
+// 显式传 NotificationStack(true)，自定义阈值恢复 3 需传 NotificationStackThreshold(3)。
+func NotificationStack(b bool) NotificationOption {
+	return func(c *notificationConfig) { c.stack, c.stackSet = b, true }
+}
+
+// NotificationStackThreshold 设置通知列表开始折叠堆叠的阈值（antd 的
+// stack.threshold，默认 3）；超过该条数且未悬停时才折叠。仅在启用堆叠时
+// 生效。与 antd 6.7.2 一样，折叠时最多只显示最新 3 条：阈值小于 3 会进一步
+// 减少可见/可点击的条数，大于 3 时仍受「最多 3 条」限制（超过阈值的部分
+// 悬停仍可展开）。负数按 0 处理；阈值 0 折叠时所有卡隐藏，只能由列表悬停展开。
+func NotificationStackThreshold(n int) NotificationOption {
+	return func(c *notificationConfig) {
+		if n < 0 {
+			n = 0
+		}
+		c.threshold, c.thresholdSet = n, true
+	}
+}
+
 // NotificationAction 卡片底部的操作按钮（antd notification btn / actions）：
 // 点击后先关闭通知（open 写 false），再执行 fn。
 func NotificationAction(text string, fn func()) NotificationOption {
@@ -545,11 +574,13 @@ type notifEntry struct {
 }
 
 type notifRegistry struct {
-	mu      sync.Mutex
-	rev     *ui.Signal[int]
-	entries []*notifEntry
-	seen    map[*ui.Signal[bool]]*notifEntry
-	refs    int // 仍挂在本 Context 上的 Notification 元素数（重建新旧交替不归零）
+	mu        sync.Mutex
+	rev       *ui.Signal[int]
+	entries   []*notifEntry
+	seen      map[*ui.Signal[bool]]*notifEntry
+	refs      int  // 仍挂在本 Context 上的 Notification 元素数（重建新旧交替不归零）
+	stack     bool // antd stack 配置，默认 true
+	threshold int  // antd stack.threshold，默认 3
 }
 
 var notifRegistries sync.Map // map[*ui.Context]*notifRegistry
@@ -561,9 +592,35 @@ func notificationRegistry(c *ui.Context) *notifRegistry {
 	if v, ok := notifRegistries.Load(c); ok {
 		return v.(*notifRegistry)
 	}
-	r := &notifRegistry{rev: ui.NewSignal(0), seen: map[*ui.Signal[bool]]*notifEntry{}}
+	r := &notifRegistry{
+		rev:       ui.NewSignal(0),
+		seen:      map[*ui.Signal[bool]]*notifEntry{},
+		stack:     true,
+		threshold: notifStackThreshold,
+	}
 	notifRegistries.Store(c, r)
 	return r
+}
+
+// configure 应用列表级 stack 配置：只有显式传了对应选项的 Notification 才
+// 覆盖，未传的卡不会把设置恢复默认。返回值表示配置是否变化，供构建方在
+// 本轮结束后推进 rev，让所有卡的 Dynamic 样式重算。
+func (r *notifRegistry) configure(cfg *notificationConfig) bool {
+	if !cfg.stackSet && !cfg.thresholdSet {
+		return false
+	}
+	r.mu.Lock()
+	changed := false
+	if cfg.stackSet && r.stack != cfg.stack {
+		r.stack = cfg.stack
+		changed = true
+	}
+	if cfg.thresholdSet && r.threshold != cfg.threshold {
+		r.threshold = cfg.threshold
+		changed = true
+	}
+	r.mu.Unlock()
+	return changed
 }
 
 func (r *notifRegistry) register(open *ui.Signal[bool], height, gap float32) (*notifEntry, bool, bool) {
@@ -582,7 +639,12 @@ func (r *notifRegistry) register(open *ui.Signal[bool], height, gap float32) (*n
 	return e, true, true
 }
 
-const notifStackThreshold = 3
+const (
+	notifStackThreshold = 3
+	// antd notification/style/index.js 的 DEFAULT_COLLAPSED_STACK_VISIBLE_COUNT：
+	// 即使把 stack.threshold 调大，折叠中仍只有最新 3 条可见、可点击。
+	notifStackVisible = 3
+)
 
 // notifLayout 是一条通知在 antd 默认 stack 下的目标排布：Top 是相对窗口
 // 顶部的卡片位置，Scale 对齐 rc-notification 的
@@ -618,7 +680,7 @@ func (r *notifRegistry) layout(entry *notifEntry) notifLayout {
 		active = append(active, e)
 		hovering = hovering || e.hover
 	}
-	collapsed := len(active) > notifStackThreshold && !hovering
+	collapsed := r.stack && len(active) > r.threshold && !hovering
 	out := notifLayout{scale: 1}
 	cursor := float32(0)
 	prevBottom := float32(0)
@@ -641,7 +703,12 @@ func (r *notifRegistry) layout(entry *notifEntry) notifLayout {
 				y = prevBottom + e.gap/2 - h
 			}
 			prevBottom = y + h
-			if index >= notifStackThreshold && e == entry {
+			if index >= r.threshold && e == entry {
+				out.hidden = true
+			}
+			// antd 的 noticeBeyondStackVisibleCountCls（nth-last-child）在
+			// threshold > 3 时仍隐藏最新三条之外的旧卡。
+			if index >= notifStackVisible && e == entry {
 				out.hidden = true
 			}
 			if e == entry {
@@ -685,10 +752,14 @@ func (r *notifRegistry) pointerEnabled(entry *notifEntry) bool {
 			newerThan++
 		}
 	}
-	if active <= notifStackThreshold || hovering {
+	if !r.stack || active <= r.threshold || hovering {
 		return true
 	}
-	return newerThan < notifStackThreshold
+	limit := r.threshold
+	if limit > notifStackVisible {
+		limit = notifStackVisible
+	}
+	return newerThan < limit
 }
 
 // setHover 记录指针是否在卡片上并通知所有卡片的 Dynamic 样式重算。
@@ -930,12 +1001,13 @@ func Notification(open *ui.Signal[bool], title string, opts ...NotificationOptio
 		cardH += t.Space(2) + t.Space(8)
 	}
 	reg := notificationRegistry(c)
+	stackChanged := reg.configure(cfg)
 	entry, fresh, changed := reg.register(open, cardH+t.Space(4), t.Space(4))
 	// 按元素生命周期引用计数：全部 Notification 卸载后删除本 Context 的
 	// 堆叠表（含 entries/seen），避免按 *ui.Context 永久累积。
 	reg.retain()
 	ui.OnCleanup(func() { reg.release(c) })
-	if !fresh || changed {
+	if !fresh || changed || stackChanged {
 		// 重建/文案变化会改变卡片节点或估算高度：通知其他卡片的 Dynamic 样式
 		// 重新求值（实测高度在布局后也会通过 Size reader 自动触发）。Post 到
 		// 构建结束之后，避免在构建中同步改信号。

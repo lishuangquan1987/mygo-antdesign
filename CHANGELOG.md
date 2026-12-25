@@ -4,6 +4,11 @@
 
 ## [Unreleased]
 
+### Round 42：BorderBeam 旋转流光描边（2026-12-26，goal round 42）
+
+- **动效/精致感**：`ant/feedback_more.go::BorderBeam` 从静态 conic 渐变改为每3秒一圈的线性顺时针旋转（`ui.Loop` 相位 → `style.Dynamic` 的 `ConicGradient.Angle`），保留原三条主题色 stops、描边/圆角/布局；`ReduceMotion` 退回原静态渐变且不请求帧。无新导出 API、无 API 变化。
+- **测试/示例/基线**：`TestBorderBeamRenders` 改为验证 750ms 像素变化、继续请求帧与 ReduceMotion 静态；在两个 BorderBeam 示例的 typography/golden/animated 无限动画白名单登记；示例 Description 与独立页正文写明旋转；重拍目检 `display-15`、`display-58` 亮暗标准紧凑8张 golden（正文换行无裁切），总数仍1556。docs/20 §50。
+
 ### Round 41：Sidebar SubMenu 标题箭头纵向翻转动效（2026-12-26，goal round 41）
 
 - **动效对齐**：`ant/sidebar.go::SidebarSection` 的 inline SubMenu 箭头由瞬换 Up/Down 改为 300ms `MotionSlow` 纵向翻转（`ui.Animated` + `s.ScaleY`，视觉等价 antd 两笔画 ∨→横线→∧ 的 motion）。切换时先镜像当前 ScaleY 再回1，保留既有 Up/Down 终态像素；ReduceMotion 直接到终态。不新增导出 API，无 golden 变化。

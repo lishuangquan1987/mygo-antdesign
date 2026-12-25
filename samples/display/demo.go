@@ -114,7 +114,7 @@ func Demo() samples.WidgetDemo {
 			},
 			{
 				Title:       "锚点、瀑布流与边框流光",
-				Description: "Anchor 目录高亮、Masonry 多列瀑布流、BorderBeam 渐变流光边框。",
+				Description: "Anchor 目录高亮、Masonry 多列瀑布流、BorderBeam 旋转的渐变流光边框。",
 				Code:        samples.Extract(demoSrc, "masonry"),
 				View:        MasonryDemo,
 			},
@@ -415,7 +415,7 @@ func Demo() samples.WidgetDemo {
 			},
 			{
 				Title:       "渐变流光描边",
-				Description: "BorderBeam 用主题色渐变描边包裹内容，适合强调卡片或焦点区域。",
+				Description: "BorderBeam 用主题色渐变描边包裹内容，渐变每 3 秒旋转一圈（ReduceMotion 时静止），适合强调卡片或焦点区域。",
 				Code:        samples.Extract(demoSrc, "borderbeamonly"),
 				View:        BorderBeamStandaloneDemo,
 				Page:        "BorderBeam",
@@ -758,7 +758,7 @@ func BorderBeamStandaloneDemo() {
 	col.Children(func() {
 		ant.BorderBeam(func() {
 			ant.Card("渐变描边卡片", func() {
-				ant.Paragraph("BorderBeam 用主色 / 成功 / 警告色的锥形渐变描边包裹内容，适合强调当前焦点。")
+				ant.Paragraph("BorderBeam 用主色 / 成功 / 警告色的锥形渐变描边包裹内容，渐变每 3 秒旋转一圈，适合强调当前焦点。")
 			})
 		}).Style(s.Width(s.Fill))
 		ant.TextMuted("描边颜色来自主题，亮暗与品牌色切换时同步变化。")

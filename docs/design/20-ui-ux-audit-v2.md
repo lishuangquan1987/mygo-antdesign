@@ -1242,3 +1242,29 @@
 ### 49.4 仍保留 / 边界
 
 - SubMenu 标题箭头翻转已补（ScaleY 等价纵向折叠，300ms EaseAntdInOut；不复刻 -2px 位移与两条伪元素笔画各自 transform）。Menu padding/icon margin/font-size 几何过渡仍未做；Notification 600ms 容器高度、Alert padding/margin/max-height 精确退场、ReduceMotion 引擎对颜色等其它属性边界、MyGo ghost 退场内容子树、成功/Steps 渐变与逐控件“交互 / 精致感”仍是旧 backlog。整体 goal 保持 active。
+
+## 50. Round 42：BorderBeam 旋转流光描边（2026-12-26，goal round 42）
+
+### 50.1 背景与设计
+
+- `ant/feedback_more.go::BorderBeam` 是本库自建的装饰控件（非 antd 组件），示例页一直称「渐变流光描边」，但旧 godoc 明写「简化：静态渐变，未做旋转动画」，旧 `TestBorderBeamRenders` 还断言 `FrameRequested()==false`。这正对应用户强调的“控件周围一圈边框动画”与精致感：主色→成功→警告的三色 conic 边框是静态的，没有“流”的感觉。
+- 无 antd 上游规格可抄，本轮自定**每 3 秒线性顺时针转一整圈、无限循环**：原有渐变 stops 与主题语义色不变（0 primary accent / .35 success / .7 warning / 1 primary accent），不改内外层尺寸、描边宽度、圆角、内容布局。`ReduceMotion` 时完全退回此前的静态 conic（角度0），不创建循环、不请求帧。
+
+### 50.2 实现
+
+- 新增包内 `borderBeamPeriod = 3 * time.Second`，把原内联 Stops 提成 `stops` 切片复用。`BorderBeam` 的 `attrs`（Padding half line、Radius、BorderWidth/Color）不变。
+- `!ui.Untrack(c.Preferences).ReduceMotion` 时：`turn := ui.Loop(borderBeamPeriod, ui.Linear)`（自带 RepeatForever 的 0→1 相位），通过 `style.Dynamic(func() style.Attr { return ui.BorderGradient(ui.ConicGradient{Stops: stops, Angle: turn.Get() * 360}) })` 每帧更新边框渐变的 conic 起点角；动态只重算该盒的边框样式，不重建子内容、不改布局。角度随相位递增，色段绕整圈顺时针移动。
+- ReduceMotion 时仍走原来的 `ui.BorderGradient(ui.ConicGradient{Stops: stops})`（Angle 0），没有 `ui.Loop`、没有额外样式绑定。无新导出 API、无 API 基线变化。
+- `samples/display/demo.go` 两条注册 Description 都更新为“旋转的渐变流光边框”，独立示例正文改“渐变每 3 秒旋转一圈”，保留颜色语义说明；另一示例页卡片/说明不变。
+
+### 50.3 测试、示例与证据
+
+- 更新 `ant/feedback_more_test.go::TestBorderBeamRenders`：初始仍渲染内容，且第一帧后 `FrameRequested()==true`（旧断言相反）；`Advance(750ms)+Frame` 后整图与初始不同（色段旋转四分之一圈）；再 `Advance(2250ms)+Frame` 仍请求帧（无限循环）。新建 Tester 并 `SetReduceMotion(true)` 后：不请求动画帧，`Advance(750ms)+Frame` 整图逐像素保持不变。
+- 临时离屏预览（ignored `.audit/r46-borderbeam-preview`，临时测试已删除）保存并目检 `t750ms/t1500ms/t2250ms/t3000ms`：色段沿边框依次移动，四边颜色按主色/成功/警告循环；圆角处描边连续、无缺口，内层白底/内容不变。预览帧相对初帧仅边框像素变化（约880像素），内容与布局不动。
+- 持续动画登记：`samples/typography/typography_test.go` 的 `infiniteMotion` 增加 `Display/锚点、瀑布流与边框流光`、`Display/渐变流光描边`；`samples/golden_test.go` 的 `animated` 与 `samples/animated_test.go` 的 `endlessAnimations` 同步登记中文 `数据展示/...` 同名两例。三处都是明确原因注释的单项白名单，不将“持续请求帧”检查放宽到其它示例。
+- 预期 golden 更新：`display-15-{light,dark}-{standard,compact}.png`（“锚点、瀑布流与边框流光”内嵌 BorderBeam）与 `display-58-{light,dark}-{standard,compact}.png`（“渐变流光描边”独立页，同时改了示例正文）共8张；亮/暗标准紧凑目检，正文新句完整换行不裁切，边框色段位置因动画相位不同于旧静态图。`go test ./samples -run '^TestControlScreenshots$' -count=1` 通过，总数仍1556，无其它示例变化。
+
+### 50.4 仍保留 / 边界
+
+- BorderBeam 仍是自建装饰非 antd 规格：3s/线性的周期与方向是本轮自定设计，不是 antd token；只旋转整圈 conic 渐变，不做多段拖尾、发光模糊、每段不同速度或方向/速度选项。`ReduceMotion` 保留原静态外观；主题/密度切换仍按既有重建机制。每帧经动态样式重算边框渐变角度，会比较整盒样式但不重建布局/子树；没有独立的 per-frame Painter 优化（实测只改边框像素）。
+- Notification 600ms/200ms 列表容器高度、Menu padding/icon margin/font-size 几何过渡、Alert padding/margin/max-height 精确退场、ReduceMotion 引擎对颜色等其它属性边界、MyGo ghost 退场内容子树及逐控件“交互 / 精致感”仍是旧 backlog；整体 goal 保持 active。

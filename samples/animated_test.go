@@ -81,7 +81,9 @@ func TestAnimatedSamplesSmoke(t *testing.T) {
 
 // endlessAnimations 是设计上持续运行的动画示例（帧请求不会归零）。
 var endlessAnimations = map[string]bool{
-	"数据展示/骨架动画": true, // SkeletonActive 呼吸动画每 1200ms 往复
+	"数据展示/骨架动画":        true, // SkeletonActive 呼吸动画每 1200ms 往复
+	"数据展示/锚点、瀑布流与边框流光": true, // BorderBeam 3s 无限旋转
+	"数据展示/渐变流光描边":      true, // BorderBeam 3s 无限旋转
 }
 
 // settleFrames 在真实时间里反复推进/渲染，直到帧不再被请求或超时。

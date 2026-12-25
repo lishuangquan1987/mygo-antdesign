@@ -72,6 +72,8 @@ var animated = map[string]bool{
 	"反馈/居中加载":               true, // Spinner 旋转逐帧不同
 	"选择控件/开关加载中":            true, // 加载态内含旋转指示
 	"数据展示/骨架动画":             true, // SkeletonActive 呼吸动画逐帧不同
+	"数据展示/锚点、瀑布流与边框流光":      true, // BorderBeam 的 conic 描边持续旋转
+	"数据展示/渐变流光描边":           true, // BorderBeam 的 conic 描边持续旋转
 }
 
 // controlInteract 列出弹出类示例截图前要做的交互：不点触发器，截图里只有一个

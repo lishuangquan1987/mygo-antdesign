@@ -258,6 +258,12 @@
 - **测试/证据**：`ant/uiux_menu_submenu_motion_test.go` 追加 `TestUIUXSidebarSubmenuArrowFlipMotion`（空子项无hover：初始不 Animating；展开96ms中段不同于收起/展开终态，300ms停稳；收起96ms中段不同，停稳整图逐像素==初始Down图）；既有主测试等待箭头额外100ms后停稳再断言；4组旧测试通过。临时 `.audit/r45-arrow-preview` 帧序列目检（80ms仍向下、160ms横线、240ms向上、opened）；临时测试已删。`go test ./ant`、samples golden 通过（1556）。docs/20 §49。
 - **仍保留**：Menu padding/icon margin/font-size 几何过渡；未复刻antd箭头 -2px位移/两伪元素笔画独立transform（ScaleY等价近似）。Notification600ms list height、Alert padding/margin/max-height退场、ReduceMotion引擎边界、MyGo ghost、逐控件精致感等旧 backlog。整体goal active。
 
+### Round 42（goal round 42，2026-12-26 06:xx）
+
+- **已实现**：`ant/feedback_more.go::BorderBeam` 由静态 conic 边框改为持续旋转：新增包内 `borderBeamPeriod=3s`，Stops 提为变量；非 ReduceMotion 时 `turn:=ui.Loop(3s, ui.Linear)` + `style.Dynamic` 返回 `ui.BorderGradient(ui.ConicGradient{Stops:stops, Angle:turn.Get()*360})`，只更新边框角度不重建子内容/布局。ReduceMotion 用原静态 BorderGradient 不创建Loop、不请求帧。`samples/display/demo.go` 两处Description与独立示例正文写“渐变每3秒旋转一圈”。无导出API变化。
+- **测试/证据**：`ant/feedback_more_test.go::TestBorderBeamRenders` 更新为 FrameRequested true、750ms后整图变化、再2250ms仍请求帧；新Tester SetReduceMotion(true)后不请求帧且750ms像素静止。samples/typography infiniteMotion（Display/两名）、samples/golden_test animated、samples/animated_test endlessAnimations（数据展示/两名）登记这两个明确无限动效的示例（不放宽其它）；typography 与 animated smoke 通过。临时 `.audit/r46-borderbeam-preview` t750/1500/2250/3000ms 目检色段顺时针绕边、圆角连续（约880边框像素变，内容/布局不变）；临时测试已删。`GOLDEN_OUT` 重拍 `display-15`、`display-58` 亮暗标准紧凑8张（Display15内嵌+Masonry，Display58独立页新正文），`TestControlScreenshots` PASS、总数1556；docs/20 §50。
+- **仍保留**：BorderBeam自建非antd，3s线性/方向是自定；只转整圈conic无拖尾/发光/速度方向API；ReduceMotion静态。Notification600ms list height、Menu padding/icon margin/font-size几何、Alert精确退场、ReduceMotion引擎边界、MyGo ghost、逐控件精致感等旧backlog。整体goal active。
+
 ---
 
 ## 0. 用户要求与当前停止点

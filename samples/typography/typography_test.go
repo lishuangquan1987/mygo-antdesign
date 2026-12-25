@@ -64,10 +64,12 @@ func TestDemoViewsRenderAllThemes(t *testing.T) {
 	// 设计上持续动画的示例：会不断请求下一帧，不属于「意外失控」。
 	// 只登记有明确无限动效的示例；新增条目须写明原因，其余示例仍须稳定。
 	infiniteMotion := map[string]bool{
-		"Display/状态徽标":    true, // BadgeStatusProcessing 的 1.2s 无限呼吸环
-		"Display/时间轴待办节点": true, // Timeline pending 的旋转加载指示
-		"Display/骨架动画":    true, // SkeletonActive 的 1.4s 无限扫光
-		"Feedback/可交互进度条": true, // ProgressActive 的 2.4s 无限扫光
+		"Display/状态徽标":        true, // BadgeStatusProcessing 的 1.2s 无限呼吸环
+		"Display/时间轴待办节点":     true, // Timeline pending 的旋转加载指示
+		"Display/骨架动画":        true, // SkeletonActive 的 1.4s 无限扫光
+		"Feedback/可交互进度条":     true, // ProgressActive 的 2.4s 无限扫光
+		"Display/锚点、瀑布流与边框流光": true, // BorderBeam 的 3s 无限旋转 conic 描边
+		"Display/渐变流光描边":      true, // BorderBeam 的 3s 无限旋转 conic 描边
 	}
 	for _, dc := range demos {
 		for _, s := range dc.d.Samples {

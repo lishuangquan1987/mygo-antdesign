@@ -1663,26 +1663,42 @@ func Anchor(active *ui.Signal[string], items []AnchorItem, opts ...AnchorOption)
 
 // ---------- BorderBeam ----------
 
-// BorderBeam 边框流光（本库自建的装饰效果，非 antd 组件）：用主题色渐变做一圈流光边框，
-// 内容由 content 构建（简化：静态渐变，未做旋转动画）：
+const borderBeamPeriod = 3 * time.Second
+
+// BorderBeam 边框流光（本库自建的装饰效果，非 antd 组件）：用主题色 conic 渐变做
+// 一圈流光边框，角度每 3 秒线性转完一圈（无限循环）。动画只重算渐变角度，不改
+// 内外层布局；ReduceMotion 时停在原静态渐变（角度0，不请求动画帧）。内容由
+// content 构建：
 //
 //	ant.BorderBeam(func() { ant.Card("卡片", func() { ... }) })
 func BorderBeam(content func()) ui.Element {
 	c := ui.Current()
 	t := ui.Untrack(c.Theme)
+	stops := []ui.GradientStop{
+		{At: 0, Color: style.Palette.Accent},
+		{At: 0.35, Color: style.Palette.Success},
+		{At: 0.7, Color: style.Palette.Warning},
+		{At: 1, Color: style.Palette.Accent},
+	}
 	// MyGo 1.0 的边框渐变是样式属性 ui.BorderGradient(ui.ConicGradient{…})。
-	box := ui.Box().Style(
+	attrs := []style.Attr{
 		style.Padding(internal.HalfLineWidth),
 		style.Radius(t.Radius),
 		style.BorderWidth(internal.HalfLineWidth),
 		style.BorderColor(style.Palette.Accent),
-		ui.BorderGradient(ui.ConicGradient{Stops: []ui.GradientStop{
-			{At: 0, Color: style.Palette.Accent},
-			{At: 0.35, Color: style.Palette.Success},
-			{At: 0.7, Color: style.Palette.Warning},
-			{At: 1, Color: style.Palette.Accent},
-		}}),
-	)
+	}
+	if ui.Untrack(c.Preferences).ReduceMotion {
+		attrs = append(attrs, ui.BorderGradient(ui.ConicGradient{Stops: stops}))
+	} else {
+		turn := ui.Loop(borderBeamPeriod, ui.Linear)
+		attrs = append(attrs, style.Dynamic(func() style.Attr {
+			return ui.BorderGradient(ui.ConicGradient{
+				Stops: stops,
+				Angle: turn.Get() * 360,
+			})
+		}))
+	}
+	box := ui.Box().Style(attrs...)
 	box.Children(func() {
 		inner := ui.Column().Style(style.Width(style.Fill), style.Padding(t.Space(3)), style.Radius(t.Radius), style.Background(style.Palette.
 			Surface))

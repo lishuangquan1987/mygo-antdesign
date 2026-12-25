@@ -142,8 +142,35 @@ func TestBorderBeamRenders(t *testing.T) {
 	if !tt.HasText("流光边框内容") {
 		t.Error("BorderBeam 内容未渲染")
 	}
-	if tt.FrameRequested() {
-		t.Error("BorderBeam 持续请求帧")
+	if !tt.FrameRequested() {
+		t.Error("BorderBeam 应持续请求帧旋转 conic 渐变")
+	}
+	start := uiuxCopy(tt.Image())
+	tt.Advance(750 * time.Millisecond)
+	tt.Frame()
+	moved := uiuxCopy(tt.Image())
+	if uiuxSameRGBA(start, moved) {
+		t.Error("BorderBeam 在 750ms 后渐变像素应变化（旋转四分之一圈）")
+	}
+	tt.Advance(2250 * time.Millisecond)
+	tt.Frame()
+	if !tt.FrameRequested() {
+		t.Error("BorderBeam 一圈后应继续请求帧（无限循环）")
+	}
+
+	// ReduceMotion：不建立 ui.Loop，保持原静态渐变且不请求帧。
+	tt2 := ui.NewTester(view, 420, 240)
+	defer tt2.Close()
+	tt2.SetReduceMotion(true)
+	tt2.Frame()
+	if tt2.FrameRequested() {
+		t.Error("ReduceMotion 下 BorderBeam 不应请求动画帧")
+	}
+	still := uiuxCopy(tt2.Image())
+	tt2.Advance(750 * time.Millisecond)
+	tt2.Frame()
+	if !uiuxSameRGBA(still, tt2.Image()) {
+		t.Error("ReduceMotion 下 BorderBeam 应保持静态渐变")
 	}
 }
 

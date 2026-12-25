@@ -704,19 +704,23 @@ func Notify(title string, opts ...NotifyOption) string {
 type ProgressOption func(*progressConfig)
 
 type progressConfig struct {
-	showText  bool
-	status    Status
-	statusSet bool // 显式设置过状态；否则 value ≥ 100 自动进入 success（antd）
-	value     *ui.Signal[float64]
-	steps     int
-	align     ProgressAlignKind
-	infoPos   ProgressPositionKind
-	height    float32 // 线形轨道高度（主题单位）；0 用默认 2 = 8px
-	format    func(int) string
-	stroke    style.Color
-	strokeSet bool
-	rail      style.Color
-	railSet   bool
+	showText   bool
+	status     Status
+	statusSet  bool // 显式设置过状态；否则 value ≥ 100 自动进入 success（antd）
+	value      *ui.Signal[float64]
+	steps      int
+	align      ProgressAlignKind
+	infoPos    ProgressPositionKind
+	height     float32 // 线形轨道高度（主题单位）；0 用默认 2 = 8px
+	format     func(int) string
+	stroke     style.Color
+	strokeSet  bool
+	rail       style.Color
+	railSet    bool
+	success    float64
+	successOn  bool
+	sucColor   style.Color
+	sucColorOn bool
 }
 
 // ProgressAlignKind 进度数值的水平对齐（antd percentPosition.align）。
@@ -787,6 +791,29 @@ func ProgressStrokeColor(color style.Color) ProgressOption {
 func ProgressRailColor(color style.Color) ProgressOption {
 	return func(c *progressConfig) {
 		c.rail, c.railSet = color, color.IsSet()
+	}
+}
+
+// ProgressSuccess 在线形 Progress 的已完成填充内叠一段成功色（antd
+// success.percent）。与 antd 6.7.2 的实际 DOM 一致：success 轨嵌在当前
+// 完成 track 内，其宽度是当前填充的 percent%，即整条轨道的
+// value% × successPercent%；例如 Progress(60, ProgressSuccess(30)) 的绿色
+// 段占整条轨道约 18%，蓝段到 60%。success 为 0–100（钳制）；大于 0 才能
+// 看见。只作用于连续线形（Steps 不使用 success，Circle 暂不支持）；默认
+// 成功绿取自主题 Success，可用 ProgressSuccessColor 覆盖。ProgressValue
+// 的 300ms 填充动画中，成功段随当前填充宽度按比例过渡。
+func ProgressSuccess(percent float64) ProgressOption {
+	return func(c *progressConfig) {
+		c.success, c.successOn = percent, true
+	}
+}
+
+// ProgressSuccessColor 设置 ProgressSuccess 成功段的实色（antd
+// success.strokeColor）；零值恢复主题 Success。它不改变整体 status 或进度
+// 填充的自定义色。
+func ProgressSuccessColor(color style.Color) ProgressOption {
+	return func(c *progressConfig) {
+		c.sucColor, c.sucColorOn = color, color.IsSet()
 	}
 }
 
@@ -1000,6 +1027,7 @@ func Progress(value float64, opts ...ProgressOption) ui.Element {
 						return progressInnerMinWidth(t, cfg, read())
 					}))
 				}
+				progressSuccessSegment(cfg, fill)
 				if cfg.status == progressStatusActive {
 					progressActiveStripe(fill)
 				}
@@ -1010,6 +1038,7 @@ func Progress(value float64, opts ...ProgressOption) ui.Element {
 					fill.Children(indicator)
 					fill.Style(style.MinWidth(progressInnerMinWidth(t, cfg, initial)))
 				}
+				progressSuccessSegment(cfg, fill)
 				if cfg.status == progressStatusActive {
 					progressActiveStripe(fill)
 				}
@@ -1180,6 +1209,35 @@ func progressAlign(a ProgressAlignKind) style.Alignment {
 	default:
 		return style.End
 	}
+}
+
+// progressSuccessSegment 复刻 antd 6.7.2 Line 的 success track：它嵌在当前
+// 完成 track 内（因此宽度是完成填充的 success%，整条轨道则为
+// value%×success%）。用 DrawOver 画在填充实际宽度之上，ProgressValue 的
+// 300ms 宽度动画中每帧按当前 r.W 重算，所以成功段也随填充按比例伸缩；圆角
+// 随轨道高（inherit lineBorderRadius），active 扫光在其后覆盖。
+func progressSuccessSegment(cfg *progressConfig, el ui.Element) {
+	if !cfg.successOn {
+		return
+	}
+	pct := progressClamp(cfg.success) / 100
+	if pct <= 0 {
+		return
+	}
+	color := style.Palette.Success
+	if cfg.sucColorOn {
+		color = cfg.sucColor
+	}
+	el.DrawOver(func(p *ui.Painter, r ui.Rect) {
+		if r.W <= 0 || r.H <= 0 {
+			return
+		}
+		w := r.W * float32(pct)
+		if w > r.W {
+			w = r.W
+		}
+		p.Fill(ui.Rect{X: r.X, Y: r.Y, W: w, H: r.H}, color, r.H/2)
+	})
 }
 
 // progressActiveStripe 复刻 antd 线形 track::after 的 infinite 扫光：

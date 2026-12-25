@@ -101,6 +101,12 @@
 - **示例与测试**：`ProgressDemo` 的 inner start 示例用 `#B7EB8F/#E6F4FF`；`feedback-04-*` 4 张基线预期更新（1556不变）。新增 `TestUIUXProgressCustomColors`（40% fill/rail 色区间及占比、100自动success仍自定义、Steps/Circle、亮/暗填充文字色）；`go test ./ant` PASS。docs/20 §24。
 - **仍保留**：Progress 渐变/数组色、success.strokeColor、success 分段、format 第二参、完整 size 档；Notification stack 配置/600ms 高度；ReduceMotion 引擎边界、MyGo ghost 子树、逐控件交互/精致感；整体 goal 保持 active。Round14 `933f263` 已推送，本轮待提交/推送。
 
+### Round 16（goal round 16，2026-12-25 19:xx）
+
+- **已实现**：新增 `ProgressSuccess(percent float64)`、`ProgressSuccessColor(style.Color)`。按 antd 6.7.2 Line 的嵌套 success track：线形已完成填充内叠加成功色段，宽度=当前填充×success%/100；`Progress(60, ProgressSuccess(30))` 绿段占整轨约18%（当前填充30%）。成功段用 DrawOver 随 ProgressValue 300ms 宽度动画每帧按当前 r.W 伸缩；默认主题 Success，自定义实色；零值隐藏/恢复；Steps 不影响（antd 亦不使用 success）；Circle success 双段弧暂不支持（godoc 写明）。`api/ant.txt` 重生。
+- **示例与测试**：`ProgressDemo` 加成功段并显式传 `ProgressSuccessColor(#389e0d)`（满足 API 覆盖守卫）；`feedback-04-*` 4 张基线预期更新（1556不变）。新增 `TestUIUXProgressSuccessSegment`（静态绿/蓝边界占当前填充29.2%、动态60→80绿色69→77→93、自定义色、Steps无成功段）。docs/20 §25。
+- **仍保留**：Circle success、Progress 渐变/数组色、format 第二参、完整 size 档；Notification stack 配置/600ms 高度、ReduceMotion 引擎边界、MyGo ghost 子树、逐控件交互/精致感；整体 goal 保持 active。Round15 已推送，本轮待提交/推送。
+
 ---
 
 ## 0. 用户要求与当前停止点

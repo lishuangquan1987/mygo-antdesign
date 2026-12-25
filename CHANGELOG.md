@@ -4,6 +4,11 @@
 
 ## [Unreleased]
 
+### Round 16：ProgressSuccess 成功段（2026-12-25，goal round 16）
+
+- **新增兼容 API**：`ProgressSuccess(percent float64)`、`ProgressSuccessColor(style.Color)`。对齐 antd 6.7.2 Line 的嵌套 success track：`Progress(60, ProgressSuccess(30))` 的绿色段占当前填充30%（整轨约18%），随 ProgressValue 的 300ms 宽度动画按比例伸缩；默认主题 Success，可自定义实色；Steps 不使用 success，Circle 暂不支持（godoc 写明）。`api/ant.txt` 已重生。
+- **示例与测试**：`ProgressDemo` 加成功段示例并显式使用 `ProgressSuccessColor(#389e0d)`；`feedback-04-*` 四张基线预期更新（1556不变）。新增 `TestUIUXProgressSuccessSegment`（18%整轨比例、60→80动态69→77→93、自定义色、Steps不叠加）。详见 docs/20 §25。
+
 ### Round 15：ProgressStrokeColor / ProgressRailColor 自定义色（2026-12-25，goal round 15）
 
 - **新增兼容 API**：`ProgressStrokeColor(style.Color)`、`ProgressRailColor(style.Color)`。自定义实色覆盖 default/success/error 填充；线形、Steps 点亮段、Circle 弧线，以及线形 rail、Steps 未点亮段、Circle 底轨均生效。零值恢复主题色；`ProgressActive` 与颜色/宽度动画保持。线形 inner 配显式浅色 strokeColor 时按 antd `indicator-bright` 改用黑色45%文字；其余保持白字（亮度为 YIQ 加权阈值近似）。`api/ant.txt` 已重生。

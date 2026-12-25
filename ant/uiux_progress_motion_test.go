@@ -929,3 +929,119 @@ func TestUIUXProgressCustomColors(t *testing.T) {
 	}
 	tt.Close()
 }
+
+// TestUIUXProgressSuccessSegment：antd 6.7.2 Line 的 success track 嵌套在
+// 当前完成 track 内：Progress(60, ProgressSuccess(30)) 的绿色段宽度是 60%
+// 填充的 30%（整条轨道 18%），蓝段继续到 60%。ProgressValue 动画中绿色段
+// 随当前填充按比例伸缩；默认主题 Success 可用 ProgressSuccessColor 覆盖；
+// Steps 不使用 success（antd Steps 只画 steps-item），保持既有分段外观。
+func TestUIUXProgressSuccessSegment(t *testing.T) {
+	const width, height, origin = 480, 140, 24
+	var accent, success uint32
+	tt := ui.NewTester(func() {
+		ant.Apply(ant.Light())
+		accent = uiuxColorRGB(ui.Current().Theme().Accent)
+		success = uiuxColorRGB(ui.Current().Theme().Success)
+		ui.Column().Style(s.Width(s.Fill), s.Padding(origin)).Children(func() {
+			ant.Progress(60, ant.ProgressSuccess(30)).Style(s.Width(s.Fill))
+		})
+	}, 480, height)
+	tt.Frame()
+	tt.Frame()
+	img := uiuxCopy(tt.Image())
+	green, ok := progressColorBounds(img, success)
+	if !ok {
+		t.Fatal("ProgressSuccess(30) 未绘制成功色段")
+	}
+	blue, ok := progressColorBounds(img, accent)
+	if !ok {
+		t.Fatal("ProgressSuccess 未保留剩余主色填充")
+	}
+	filled := blue.Max.X - green.Min.X + 1
+	t.Logf("success segment: green=%v blue=%v filled=%d green/fill=%.3f（whole-track≈18%%）", green, blue, filled, float64(green.Dx())/float64(filled))
+	if green.Dx() < 64 || green.Dx() > 75 {
+		t.Errorf("绿色段纯色宽=%d，want≈71（轨道宽≈395 × 60%% × 30%%）", green.Dx())
+	}
+	if ratio := float64(green.Dx()) / float64(filled); math.Abs(ratio-0.30) > 0.02 {
+		t.Errorf("success 绿色段应占当前填充约30%%（整条轨道≈18%%），实际 %.3f", ratio)
+	}
+	if green.Min.X >= blue.Min.X {
+		t.Errorf("绿色段应在填充左端、剩余蓝段在其右: green=%v blue=%v", green, blue)
+	}
+	tt.Close()
+
+	// 动态填充：success 段宽度随 60→80% 的填充动画按比例伸缩。
+	value := ui.NewSignal(float64(60))
+	tt = ui.NewTester(func() {
+		ant.Apply(ant.Light())
+		accent = uiuxColorRGB(ui.Current().Theme().Accent)
+		success = uiuxColorRGB(ui.Current().Theme().Success)
+		ui.Column().Style(s.Width(s.Fill), s.Padding(origin)).Children(func() {
+			ant.Progress(0,
+				ant.ProgressValue(value),
+				ant.ProgressSuccess(30),
+			).Style(s.Width(s.Fill))
+		})
+	}, 480, height)
+	tt.Frame()
+	tt.Frame()
+	greenWidth := func(img *image.RGBA) (int, int) {
+		g, ok := progressColorBounds(img, success)
+		b, ok2 := progressColorBounds(img, accent)
+		if !ok || !ok2 {
+			t.Fatal("动态 success 段/填充缺少纯色像素")
+		}
+		return g.Dx(), b.Max.X - g.Min.X + 1
+	}
+	g60, total60 := greenWidth(uiuxCopy(tt.Image()))
+	value.Set(80)
+	tt.Frame()
+	tt.Advance(80 * time.Millisecond)
+	tt.Frame()
+	gMid, totalMid := greenWidth(uiuxCopy(tt.Image()))
+	tt.Advance(300 * time.Millisecond)
+	tt.Frame()
+	g80, total80 := greenWidth(uiuxCopy(tt.Image()))
+	t.Logf("dynamic success widths: 60%%=%d/%d mid80=%d/%d 80%%=%d/%d", g60, total60, gMid, totalMid, g80, total80)
+	if g80 <= g60 || gMid <= g60 || gMid >= g80 {
+		t.Errorf("success 段未随填充动画按比例伸缩: 60=%d mid=%d 80=%d", g60, gMid, g80)
+	}
+	if math.Abs(float64(g80)/float64(total80)-0.30) > 0.02 {
+		t.Errorf("80%% 终态 success 应仍占当前填充≈30%%: %d/%d", g80, total80)
+	}
+	tt.Close()
+
+	// 自定义 success.strokeColor 覆盖默认成功绿。
+	custom := s.Hex("#fa541c")
+	customRGB := uiuxColorRGB(custom)
+	tt = ui.NewTester(func() {
+		ant.Apply(ant.Light())
+		ui.Column().Style(s.Width(s.Fill), s.Padding(origin)).Children(func() {
+			ant.Progress(60,
+				ant.ProgressSuccess(30),
+				ant.ProgressSuccessColor(custom),
+			).Style(s.Width(s.Fill))
+		})
+	}, 480, height)
+	tt.Frame()
+	tt.Frame()
+	if progressColorCount(uiuxCopy(tt.Image()), customRGB) == 0 {
+		t.Error("ProgressSuccessColor 未覆盖成功段默认绿色")
+	}
+	tt.Close()
+
+	// Steps 不渲染 success 轨（与 antd Steps 不使用 success 一致）。
+	tt = ui.NewTester(func() {
+		ant.Apply(ant.Light())
+		success = uiuxColorRGB(ui.Current().Theme().Success)
+		ui.Column().Style(s.Width(s.Fill), s.Padding(origin)).Children(func() {
+			ant.Progress(60, ant.ProgressSteps(5), ant.ProgressSuccess(30)).Style(s.Width(s.Fill))
+		})
+	}, 480, height)
+	tt.Frame()
+	tt.Frame()
+	if progressColorCount(uiuxCopy(tt.Image()), success) != 0 {
+		t.Error("Steps 不应叠加 success track（antd Steps 不支持 success）")
+	}
+	tt.Close()
+}

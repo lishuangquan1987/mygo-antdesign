@@ -604,3 +604,23 @@
 ### 24.3 仍保留 / 边界
 
 - 未移植 Progress 渐变 `strokeColor`、数组分段色、`success.strokeColor`、success 分段、`format` 第二参和完整 `size` 档；自定义色亮度边界按加权阈值近似，不提供 antd 的 `style`/语义 DOM 覆盖。Notification 自定义 stack 配置/600ms 容器高度、ReduceMotion 引擎边界、MyGo ghost 退场子树及逐控件“交互 / 精致感”审查仍在；整体 goal 保持 active。
+
+## 25. Round 16：ProgressSuccess 成功段（2026-12-25，goal round 16）
+
+### 25.1 对照与实现
+
+- antd 6.7.2 `es/progress/Line.js:121-155` 的 `successTrackStyle` 为 `width:${validProgress(successPercent)}%`，但该 `div.ant-progress-track-success` 嵌在已完成 `track`（宽 `${percent}%`）内部且共享绝对定位样式，因此实际宽度是完成填充的 `successPercent%`（整条轨道 `percent%×successPercent%`）；`progress.js` 的 `getSuccessPercent` 缺省 `undefined`。用本机 Edge 无头渲染按 antd CSS 复现 `percent60/success30`（rail360）：绿色63px≈17.5%整轨、蓝色到216px（60%），确认这是 antd 6.7.2 的真实行为而不是误读。`Steps` 不消费 `success`；`Circle` 的 success 走 rc-progress 双段弧，本轮未做。
+- `ant/feedback.go` 新增兼容导出：
+  - `func ProgressSuccess(percent float64) ProgressOption`：只作用于连续线形；success percent 钳制0–100；在已完成填充内画成功色段，宽度=当前填充宽×percent/100，因此 `Progress(60, ProgressSuccess(30))` 的绿色段约占整轨18%、占当前填充30%；随 `ProgressValue` 的 300ms 宽度动画每帧按 `DrawOver` 的当前 `r.W` 重新计算，成功段同步伸缩。`0` 不显示；`Steps` 不影响（antd 一样不使用 success）；Circle 暂不支持（godoc 写明）。
+  - `func ProgressSuccessColor(color style.Color) ProgressOption`：成功段实色的 antd `success.strokeColor`，默认主题 Success，零值恢复默认；不影响整体 status 或自定义 strokeColor 的完成色。
+  - 成功段用与线形 h 相同的圆角半径（`h/2`），在 inner 文字之后绘制（与 antd 的 success track 在 DOM 中位于 children 之后一致）；若同时 active，`progressActiveStripe` 再覆盖其上。`api/ant.txt` 已重生。
+- `samples/feedback/demo.go::ProgressDemo` 追加 `ant.Progress(60, ant.ProgressSuccess(30), ant.ProgressSuccessColor(#389e0d))` 成功段示例（显式覆盖默认成功绿并满足导出 API 示例覆盖守卫）；`feedback-04-*` 四张基线预计更新，总数仍1556。
+
+### 25.2 回归与证据
+
+- 新增 `ant/uiux_progress_motion_test.go::TestUIUXProgressSuccessSegment`：静态 `Progress(60, ProgressSuccess(30))` 绿色边界 (25..94)、蓝色到260，完整填充236px、绿色纯色69px占当前填充29.2%（整轨≈18%），绿色在填充左端；ProgressValue 60→80 动态时绿色宽 69→77（80ms 中间帧）→93，占当前填充始终≈30%；`ProgressSuccessColor(#fa541c)` 覆盖默认成功绿；`ProgressSteps(5)` 加 ProgressSuccess 不出现成功色段。
+- `go test ./ant -count=1`；`feedback-04-*` 更新后1556张静态截图、Gallery/文档站/API覆盖及全量 `go test ./...` PASS；`gofmt`/`go vet`/`internal/check`/`golangci-lint`/API检查通过（收尾记录见提交说明）。
+
+### 25.3 仍保留 / 边界
+
+- 未移植 antd Circle 的 success 双段弧、Progress 渐变/数组色（success.strokeColor 的实色已支持）、`format` 第二参 `successPercent`、完整 `size` 档；成功段沿用 antd 当前嵌套比例（不是绝对百分比），不得在文档里误写为整轨 percent%。Notification 自定义 stack 配置/600ms 容器高度、ReduceMotion 引擎边界、MyGo ghost 退场子树及逐控件“交互 / 精致感”审查仍在；整体 goal 保持 active。

@@ -4,6 +4,8 @@ package extrademo
 import (
 	_ "embed"
 	"fmt"
+	"image"
+	"image/color"
 	"slices"
 	"strings"
 	"time"
@@ -316,7 +318,7 @@ func Demo() samples.WidgetDemo {
 			},
 			{
 				Title:       "二维码状态与配色",
-				Description: "QRCodeStatus 展示过期 / 已扫描 / 加载中；QRCodeOnRefresh 触发刷新，QRCodeColor / QRCodeBgColor 定制码点与底色，QRCodeBordered(false) 为无边框形态。",
+				Description: "QRCodeStatus 展示过期 / 已扫描 / 加载中；QRCodeOnRefresh 触发刷新，QRCodeColor / QRCodeBgColor 定制码点与底色，QRCodeBordered(false) 为无边框形态；QRCodeErrorLevel 切换 L/M/Q/H 纠错级别，QRCodeIcon / QRCodeIconSizeDIP 在中心挖空并绘制24px位图图标。",
 				Code:        samples.Extract(demoSrc, "qrcodeoptions"),
 				View:        QRCodeOptionsDemo,
 				Page:        "QRCode",
@@ -425,6 +427,24 @@ func QRCodeOptionsDemo() {
 			ant.QRCodeColor(s.Hex("#cf1322")), ant.QRCodeBgColor(s.Hex("#e6f4ff")))
 		ant.QRCode("https://ant.design", ant.QRCodeSizeDIP(112),
 			ant.QRCodeBordered(false))
+		ui.Column().Style(s.Align(s.Center), s.Gap(t.Space(1))).Children(func() {
+			ant.QRCode("https://ant.design", ant.QRCodeSizeDIP(112),
+				ant.QRCodeErrorLevel(ant.QRCodeErrorHigh))
+			ui.Text("纠错 H").Style(s.FontSize(t.FontSize), s.TextColor(s.Palette.TextMuted))
+		})
+		logo := image.NewRGBA(image.Rect(0, 0, 16, 16))
+		for y := 0; y < 16; y++ {
+			for x := 0; x < 16; x++ {
+				logo.SetRGBA(x, y, color.RGBA{R: 255, G: 136, B: 0, A: 255})
+			}
+		}
+		ui.Column().Style(s.Align(s.Center), s.Gap(t.Space(1))).Children(func() {
+			ant.QRCode("https://ant.design", ant.QRCodeSizeDIP(112),
+				ant.QRCodeErrorLevel(ant.QRCodeErrorQuartile),
+				ant.QRCodeIcon(ui.NewBitmap(logo)),
+				ant.QRCodeIconSizeDIP(24))
+			ui.Text("图标 24 · 纠错 Q").Style(s.FontSize(t.FontSize), s.TextColor(s.Palette.TextMuted))
+		})
 	})
 }
 

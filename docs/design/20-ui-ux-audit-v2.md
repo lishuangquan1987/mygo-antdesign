@@ -723,3 +723,25 @@
 ### 30.3 仍保留 / 边界
 
 - `TableExpandable + TablePageSize` 已支持。Table 的排序递归层级仍沿用现有扁平行排序模型（非树形行序），本轮不扩展排序语义；Notification 列表容器 600ms delay200 高度过渡、Progress 渐变/数组色、`format` 第二参、完整 `size` 档/Circle steps、ReduceMotion 引擎边界、MyGo ghost 退场内容子树及逐控件“交互 / 精致感”审查仍在；整体 goal 保持 active。
+
+## 31. Round 22：QRCode errorLevel 与中心 icon（2026-12-25，goal round 22）
+
+### 31.1 对照与实现
+
+- antd 6.7.2 `es/qr-code/interface.d.ts` 暴露 `errorLevel?: 'L'|'M'|'Q'|'H'`、`icon?: string`、`iconSize?: number|{width,height}`；`es/qr-code/index.js` 默认 `errorLevel='M'`、`iconSize` 缺省时宽高各40，并把 `imageSettings={src:icon,x:undefined,y:undefined,height/width:iconSize??40,excavate:true}` 交给 `@rc-component/qrcode@~2.0.0`；`type` 仅决定 DOM 用 canvas 还是 SVG。`errorLevel==='L'` 配 icon 时 antd 自己会发开发告警（容错最低）。[rc-qrcode utils.js](https://unpkg.com/@rc-component/qrcode@2.0.0/es/utils.js) 的 `getImageSettings`：`numCells=模块数`、`scale=numCells/size`、`w=h=(iconSize)*scale`、`x=y=numCells/2-w/2`，`excavate` 时取 `floorX/floorY/ceilW/ceilH` 的整数模块矩形；[QRCodeCanvas.js](https://unpkg.com/@rc-component/qrcode@2.0.0/es/QRCodeCanvas.js) 在图标加载后把该矩形内 cells 置 false（`excavateModules`），再按 x/y/w/h 叠画图标。antd 的 margin 默认0（`includeMargin` 未传），所以模块网格从 0 铺满 size。
+- `ant/qrcode.go` 新增兼容导出：
+  - `type QRCodeErrorLevelKind int` 与四个常量：`QRCodeErrorMedium`（零值默认，15%）、`QRCodeErrorLow`（L，7%）、`QRCodeErrorQuartile`（Q，25%）、`QRCodeErrorHigh`（H，30%）；内部映射到 `qrcode.Medium/Low/High/Highest`（该内部编码器用 High 表示 Q、Highest 表示 H）。**`func QRCodeErrorLevel(level QRCodeErrorLevelKind) QRCodeOption`** 设置级别，未知枚举回落 M。级别纳入位图缓存键，避免同一内容的 L/M/Q/H 错复用旧码图。
+  - **`func QRCodeIcon(img *ui.Bitmap) QRCodeOption`**（antd icon；MyGo 不做 URL 图片加载，直接收已解码位图；nil 清除）与 **`func QRCodeIconSizeDIP(dip float32) QRCodeOption`**（默认40 DIP；<=0 恢复默认；仅正方形，antd 的对象宽高暂未分设）。`qrIconLayers` 按上面的 rc 公式把模块坐标换算为 DIP：先叠一层按 `floor/ceil` 矩形、颜色取实际不透明底色的遮罩清掉旧码点（背景带透明度时按与白色面板合成后的颜色完全盖掉原模块），再按精确 x/y/w/h 叠 `ui.Image(icon)`；未传 icon 或 iconSize 时路径不变。
+- 同时修复探针发现的 QR 既有超采样缺陷：内部 `QRCode.Bitmap()` 默认带 4 模块 quiet zone（`len=矩阵+8`），原 `qrEncode` 先 `len(Bitmap())` 再 `DisableBorder=true`，使 k 按带边框的模块数算（例：Q 级57而非实际49，k=6 而非7）。现在先关闭 border 再计数，矩阵真正铺满160px（原暗码 bbox 11..148，现 0..159）；同例顶行左 finder 黑 run 从20px 变为与 `round(7×160/49)=23` 一致的23px。`qrBitmap` 返回 `(bmp, modules)` 并把实际模块数供 icon 几何使用；缓存条目改为 `{bmp,modules}`。
+- `samples/extrademo/demo.go::QRCodeOptionsDemo` 追加「纠错 H」与「图标 24 · 纠错 Q」两张卡（后者 `QRCodeIconSizeDIP(24)`+纯色16×16 `ui.Bitmap` 图标），Description 同步；`QRCodeLongDemo`/走马灯二维码因超采样修正也随之更清晰。`api/ant.txt` 已重生（3个 option + 类型/4常量，均纯新增）。
+
+### 31.2 回归与证据
+
+- 新增 `ant/uiux_qrcode_options_test.go::TestUIUXQRCodeErrorLevel`：同一长 URL、160px borderless 时内部实际矩阵 L/M/Q/H=37/41/49/53 模块；顶行 finder run 分别30/27/23/21px，均与 `round(7×160/模块数)` 一致；连续四级位图两两不同（验证缓存键含级别）；默认、显式 Medium、未知枚举99与首次 Medium 四张逐字节一致。
+- `TestUIUXQRCodeIcon`：16×16橙色图标默认40px渲染为橙色 bbox `(60,60)-(100,100)`、1600像素、中心(80,80)；同内容 Medium 实际25模块、mod=6.40px，icon 6.25模块、x=y9.375，excavation=floor9..ceil7×7模块（像素约57.6..102.4）。逐像素扫描该矩形内图标外的窄白环：无图标原图中被码点占据的暗像素在带 icon 图中全部变回底色白；未挖空 finder 中心仍暗。`QRCodeIconSizeDIP(64)` 橙色块为 `(48,48)-(112,112)` 仍居中；`QRCodeIcon(nil)` 与只传 iconSize 与原图逐字节一致。
+- `go test ./ant -run 'QRCode|Extra' -count=1` PASS；`go test ./ant -count=1` 见收尾记录。`extra-08`（走马灯与二维码）、`extra-18`（长文本二维码）、`extra-43`（二维码状态与配色）三个示例×四主题共12张静态基线预期更新，总数仍1556；已目检 light extra08/extra43、dark extra18/extra43 的码点清晰度与图标居中。
+- 收尾 `gofmt`/`go vet`/`internal/check`/`golangci-lint`/API 检查/全量 `go test ./... -count=1` 见提交前日志。
+
+### 31.3 仍保留 / 边界
+
+- QRCode `icon`/`errorLevel` 已补齐并关闭相应 P2 项；`type`（canvas/svg DOM 选择）因 MyGo 单一离屏位图渲染不提供一个无行为差异的伪选项；`iconSize` 暂不支持 antd 宽高对象（非正方形），icon 参数由 URL 改为 `*ui.Bitmap`。Notification 列表容器 600ms delay200 高度过渡、Progress 渐变/数组色、`format` 第二参、完整 `size` 档/Circle steps、ReduceMotion 引擎边界、MyGo ghost 退场内容子树及逐控件“交互 / 精致感”审查仍在；整体 goal 保持 active。

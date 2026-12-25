@@ -137,6 +137,12 @@
 - **示例与测试**：`TableTreeDemo` 9行4根 + `TablePageSize(2)`，描述更新；`extra-38-*` 4张基线更新（1556不变），目检 light-standard/dark-compact（页码1/2）。新增 `uiux_data_test.go::TestTableExpandableWithPagination`：8原始行/3根/2页；p1含 src+孙级util.go+docs+README，p2 assets/logo.svg；收起src只隐藏子行页数不变；page.Set(99)显示末页且Peek仍99。`go test ./ant -run 'Table|Pagination'` PASS。docs/20 §30。
 - **仍保留**：树形递归排序未做；Notification 容器600ms、Progress 渐变/数组色/format第二参/完整size/Circle steps、ReduceMotion 引擎边界、MyGo ghost 子树、逐控件交互/精致感；整体 goal 保持 active。Round19 7e14be5、Round20 b69d5a8 本地已有，push 仍因 github.com:443 不可达积压2提交；本轮完成后需一并补推。
 
+### Round 22（goal round 22，2026-12-25 21:xx）
+
+- **已实现**：QRCode `QRCodeErrorLevelKind`（Medium零值默认/L/Q/H）+`QRCodeErrorLevel`，`QRCodeIcon(*ui.Bitmap)`+`QRCodeIconSizeDIP(dip)`（默认40、正方形，nil清除）；rc-qrcode 2.0.0 getImageSettings：模块数n、iconModules=iconSize*n/size、x=n/2-iconMods/2，floor/ceil合rect挖空，按精确x/y/w/h叠图；背景alpha时按与白面板合成的不透明色遮旧模块。未知级别回落M、级别入缓存key。`api/ant.txt` 重生（3 option+类型+4常量）。修正 qrEncode 先 DisableBorder 再计模块数（旧先Bitmap()带quiet zone +8导致k偏小；Q例57→49,k6→7，矩阵0..159与finder run23）。type未提供（DOM-only）；iconSize非正方形未支持；icon改*ui.Bitmap。
+- **示例与测试**：`QRCodeOptionsDemo`加「纠错H」「图标24·纠错Q」；`extra-08/18/43`×4主题12张基线更新（1556不变）。新增 `ant/uiux_qrcode_options_test.go`：ErrorLevel四矩阵37/41/49/53、run30/27/23/21、默认=显式M=未知99、四图互异；Icon 40px橙色bbox60..100/中心80、n25 excavation9,9 7×7环带逐像素清空、远finder仍暗、size64 bbox48..112、nil/sizeOnly同原图。docs/20 §31。
+- **仍保留**：QRCode `type` DOM-only、iconSize非正方形；Notification容器600ms、Progress渐变/数组色/format第二参/完整size/Circle steps、ReduceMotion引擎边界、MyGo ghost子树、逐控件交互/精致感；整体goal active。Round21 d710216 已推送，origin==HEAD（push已恢复）；本轮待提交/推送。
+
 ---
 
 ## 0. 用户要求与当前停止点

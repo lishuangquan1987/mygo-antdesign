@@ -4,6 +4,12 @@
 
 ## [Unreleased]
 
+### Round 22：QRCode errorLevel 与中心 icon（2026-12-25，goal round 22）
+
+- **新增兼容 API**：`QRCodeErrorLevelKind`（Medium零值默认/L/Q/H）与 `QRCodeErrorLevel(level)`，映射内部 L/M/Q/H 纠错编码器并把级别纳入位图缓存键；`QRCodeIcon(*ui.Bitmap)` 与 `QRCodeIconSizeDIP(dip)`（默认40、中心、正方形）按 rc-qrcode `getImageSettings` 模块几何挖空并叠图图标，未知级别回落M、nil/仅size不改变原图。`api/ant.txt` 重生。
+- **修复**：`qrEncode` 先 `DisableBorder=true` 再计模块数（此前误把4模块 quiet zone 算进超采样倍率）；同例 Q级实际49模块、k=7，矩阵铺满160px、finder run与新几何一致。`qrBitmap` 返回实际模块数；既有 `extra-08/18` 默认码图更清晰。
+- **示例与测试**：`QRCodeOptionsDemo` 加「纠错 H」「图标24·纠错Q」两卡；`extra-08/18/43` 3示例×4主题=12张基线更新（总数1556）。新增 `uiux_qrcode_options_test.go`：四级模块数37/41/49/53与finder run、默认/显式M/未知回落一致；图标40px居中/环带挖空逐像素、64px、nil不生效。详见 docs/20 §31。
+
 ### Round 21：TableExpandable 与 TablePageSize 组合（2026-12-25，goal round 21）
 
 - **功能对齐**：`TableExpandable` 可与 `TablePageSize` 组合，按 antd 树形分页语义以顶层行计页数、每页保留其全部可见后代（不再先把所有孩子扁平切片）；收起只隐藏后代不改页数，越界页码只读钳到末页。分页条按顶层行数决定显隐；TableExpandable/TablePageSize godoc 同步。无新 API。

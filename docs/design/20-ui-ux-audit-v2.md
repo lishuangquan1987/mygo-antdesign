@@ -1317,3 +1317,25 @@
 - 未做不存在的通用 margin-bottom 动画：antd 基础 Alert 为 0；with-description 的标题 margin-bottom 8px 也不在 `-leave-active` 的命中范围（该规则只作用根 Alert 的 padding/margin）。高度用 MyGo Collapse按比例裁切，而非把实测 max-height 写成固定像素；视觉时序同为 300ms EaseInOutCirc，padding 用 `ui.Animated` 显式驱动，同曲线同起止。
 - 若调用方在 `AlertOnClose` 里同步卸载 Alert（或祖先），退场仍会被截断——这是调用方生命周期，当前没有 `AlertAfterClose` 可等（本轮未新增 API）；本库两个示例已改为延后 300ms 切换占位。`AlertOnClose` 当刻调用（同 antd）。
 - Menu padding/icon margin/font-size 几何过渡、Notification 600ms/200ms 列表容器高度、ReduceMotion 引擎对颜色等其它属性边界、MyGo ghost 退场内容子树、成功/Steps 渐变与逐控件“交互 / 精致感”仍是旧 backlog；整体 goal 保持 active。
+
+## 53. Round 45：Mentions 候选行背景色 300ms ease 过渡（2026-12-26，goal round 45）
+
+### 53.1 对照与缺口
+
+- antd 6.7.2 `mentions/style/index.js:54-68`：`.ant-mentions-dropdown-menu-item` 声明 `transition: background-color ${motionDurationSlow} ease`（300ms、CSS `ease`）。`&:hover` 用 `controlItemBgHover`；`&-selected` 也取 `controlItemBgHover`。
+- 本库之前只有 `style.Dynamic` 在 active 与 hover 间直接切换 `SelectionBg(t)` / `internal.FillSecondary(t)`，没有 `ui.Transition`：↑/↓ 移动键盘高亮或鼠标悬停候选行都硬切背景（读源码可确认没有过渡属性）。加过渡后的像素探针记录见 §53.3。本轮把它补齐。
+
+### 53.2 实现
+
+- `ant/feedback_more.go::Mentions` 的候选项 `ui.ButtonBase().Style(...)` 增加 `ui.Animate(&ui.Transition{Animation: ui.Animation{Duration: 300 * time.Millisecond, Ease: internal.EaseCSS}, Colors: true})`，位于 `style.Dynamic` 之前；其它字样/高度/圆角/内边距与 active 判定不变。`Colors` 覆盖变化的背景色（该项不改变文字/边框色，和只写 `background-color` 的 CSS 过渡等价）。
+- 键盘高亮切换（`activeIdx`）与鼠标悬停（`style.Hover`）都会走同一 live 样式变化，因此分别得到 300ms `EaseCSS` 插值；高亮语义本身仍即时更新（无障碍状态不等动画）。无新增导出 API。
+
+### 53.3 测试、证据
+
+- 新增 `ant/uiux_mentions_motion_test.go::TestUIUXMentionsOptionColorTransition`：输入 `@张` 打开候选并等入场停稳；首项选中底与次项普通底必须不同。`KeyDown` 后 `FrameRequested` 为 true，原高亮项在按键首帧即非起/终态，48ms 后仍为另一个中间色且继续请求帧；再 300ms 回 `plain` 底色、新 active 项到 `activeColor`、无帧请求。随后 `Hover("张三")` 同样验证 `FrameRequested`、48ms 中间态和 300ms 稳定 hover 底色（不等于普通底色或中间色）。
+- 探针实测：键盘换项时首项 `#e6f4ff → #e9f5ff → #f4faff → #fefeff → #ffffff`；悬停从 `#ffffff → #fefefe → #f4f4f4 → #f0f0f0`。`go test ./ant -count=1`、`go test ./samples -run '^TestControlScreenshots$' -count=1` 通过；初始候选外观不变，1556 张 golden 无变化。静态门禁/lint/API/文档覆盖与全量测试见收尾日志。
+
+### 53.4 仍保留 / 边界
+
+- 只补了候选行的背景色过渡；没有给 Mentions 增加 antd 的 disabled option、`loading`、`onSelect` 或自定义 option 节点等未移植 API。背景插值由 MyGo `Transition.Colors` 完成，RGB 中间值与浏览器合成可能有个别像素取整差。
+- Menu padding/icon margin/font-size 几何过渡、Notification 600ms/200ms 列表容器高度、ReduceMotion 引擎对颜色等其它属性边界、MyGo ghost 退场内容子树、成功/Steps 渐变与逐控件“交互 / 精致感”仍是旧 backlog；整体 goal 保持 active。

@@ -276,6 +276,12 @@
 - **测试/示例**：新增 `ant/uiux_alert_exit_motion_test.go` 3组（退场帧序列里标题 y≤初始-4 且下方提示 y≤初始-20、仍在绘制并请求帧；description 标题/描述同帧上移≥10；Access 即隐藏；重复关闭单回调；ReduceMotion 立即消失无帧）。旧 `TestAlertVariantsAndClose` 改 300ms 后断言。`samples/feedback/demo.go` 两个示例 `AlertOnClose` 改为 `c.After(300ms, func(){ hidden.Set(true) })`（NoIconClose 补 c:=ui.Current()），否则父级同刻卸载会截断退场；新增 `samples/feedback/alert_close_motion_test.go` 两子测确认示例绘制完整退场并切到「提示已关闭」。`go test ./ant -count=1`、`TestControlScreenshots`（1556，无变化）通过；docs/20 §52，旧 §48–§51 backlog 已标注关闭。临时探针已删，帧图 `.audit/r48-alert-frames2`、日志 `.audit/r48-alert-*`。
 - **仍保留**：无 `AlertAfterClose` API（调用方同步卸载 OnClose 仍会截断）；高度用 Collapse比例裁切而不是 max-height 像素；with-description 标题 marginBottom 8 不分帧动画；Menu padding/icon margin/font-size几何、Notification600ms容器高度、ReduceMotion引擎边界、MyGo ghost、逐控件精致感等旧backlog。整体goal active。
 
+### Round 45（goal round 45，2026-12-26 07:xx）
+
+- **已实现**：`ant/feedback_more.go::Mentions` 候选行补 antd `mentions/style/index.js:54-68` 的 `background-color 300ms ease`：在候选项 Style 加 `ui.Animate(&ui.Transition{Animation: {300ms, internal.EaseCSS}, Colors: true})`，位于 `style.Dynamic` 之前；原有 active/hover 背景判定、布局/字号/圆角不变。键盘 ↑/↓ 高亮切换与鼠标悬停两条路径都逐帧插值、300ms 后停稳；高亮语义即时更新。无新导出 API、初始候选画面/golden 不变（1556）。
+- **测试/证据**：新增 `ant/uiux_mentions_motion_test.go::TestUIUXMentionsOptionColorTransition`：`@张` 打开并入场停稳 → KeyDown 后 `FrameRequested` true、首项背景非起/终态、48ms 仍中间态→300ms 到普通底色且新 active 到选中底→无帧请求；Hover 张三再验证 48ms 中间态/300ms hover 终态。探针像素 `e6f4ff→e9f5ff→f4faff→fefeff→ffffff`，hover `ffffff→fefefe→f4f4f4→f0f0f0`。`go test ./ant -count=1`、`TestControlScreenshots`（无变化）通过；docs/20 §53。临时探针已删，日志 `.audit/r49-mentions-*`。
+- **仍保留**：只补候选行背景色；未加 disabled option/loading/onSelect/自定义 option；Menu padding/icon margin/font-size几何、Notification600ms容器高度、ReduceMotion引擎边界、MyGo ghost、逐控件精致感等旧backlog。整体goal active。
+
 ---
 
 ## 0. 用户要求与当前停止点

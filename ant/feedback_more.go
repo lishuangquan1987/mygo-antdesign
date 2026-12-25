@@ -194,6 +194,9 @@ func Mentions(value *ui.Signal[string], options []string, opts ...ControlOption)
 					style.Padding(0, t.Space(3)),
 					style.Justify(style.Start),
 					style.Radius(internal.ControlRadius(t, cfg.controlSize())),
+					// antd mentions/style/index.js:54-68 的选项：
+					// transition background-color 300ms ease；悬停和键盘高亮都走这条颜色过渡。
+					ui.Animate(&ui.Transition{Animation: ui.Animation{Duration: 300 * time.Millisecond, Ease: internal.EaseCSS}, Colors: true}),
 					style.Dynamic(func() style.Attr {
 						ms := matches.Get()
 						idx := activeIdx.Get()

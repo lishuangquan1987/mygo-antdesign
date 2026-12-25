@@ -4,6 +4,11 @@
 
 ## [Unreleased]
 
+### Round 45：Mentions 候选行背景色 300ms ease 过渡（2026-12-26，goal round 45）
+
+- **动效对齐**：`ant/feedback_more.go::Mentions` 的候选行按 antd `mentions/style/index.js:54-68` 的 `transition: background-color 300ms ease` 加入 `ui.Animate(&ui.Transition{Animation: 300ms EaseCSS, Colors: true})`；键盘 ↑/↓ 高亮切换与鼠标悬停不再硬切，逐帧插值 300ms 后停稳。高亮语义仍即时更新，无新导出 API，初始候选外观与 golden 不变。
+- **测试**：新增 `ant/uiux_mentions_motion_test.go::TestUIUXMentionsOptionColorTransition`，像素断言起/终/按键后/48ms 中间色不同且 `FrameRequested` 后停稳；探针记录选中蓝 `#e6f4ff → e9f5ff → f4faff → fefeff → ffffff`、hover `ffffff → fefefe → f4f4f4 → f0f0f0`。`go test ./ant`、`TestControlScreenshots`（1556 无变化）通过；docs/20 §53。
+
 ### Round 44：Alert 关闭退场同步收束上下内边距（2026-12-26，goal round 44）
 
 - **动效对齐**：`ant/feedback.go::Alert` 的关闭不再只由 `style.Exit(Collapse, Opacity)` 裁盒/淡出。改为 `closing` 信号驱动的原地退场：300ms `EaseInOutCirc` 同时动画 MyGo Collapse 高度、透明度和 `ui.Animated` 的上下内边距（默认 8→0px、with-description 20→0px），退场结束才从 `ui.Show` 分支移除；`AccessHidden(closing)` 当帧脱离无障碍树，重复点击不重复回调；ReduceMotion 立即移除不请求帧。不新增导出 API，不改左右内边距；初始渲染与旧 golden 完全一致（无 golden 变化）。

@@ -364,16 +364,13 @@ func ProgressDemo() {
 	col := ui.Column().Style(s.Width(s.Fill), s.Gap(ui.Untrack(c.Theme).Space(2)))
 	value := ui.NewSignal(float64(68))
 	col.Children(func() {
-		// Progress 的 value 是创建时的静态值：用 ui.Dynamic 跟随滑块信号重建。
-		ui.Dynamic(func() {
-			ant.Progress(value.Get()).Style(s.Width(s.Fill))
-		})
+		// ProgressValue 把信号直接绑定到进度控件：拖动滑块时填充按 antd 的
+		// 300ms 过渡移动，不再用 ui.Dynamic 整块重建（重建会把过渡截断）。
+		ant.Progress(0, ant.ProgressValue(value)).Style(s.Width(s.Fill))
 		ant.Slider(value).Style(s.Width(s.Fill))
 		row := ui.Row().Style(s.Gap(ui.Untrack(c.Theme).Space(4)), s.Align(s.Center))
 		row.Children(func() {
-			ui.Dynamic(func() {
-				ant.ProgressCircle(value.Get())
-			})
+			ant.ProgressCircle(0, ant.ProgressValue(value))
 		})
 	})
 }

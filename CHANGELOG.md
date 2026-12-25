@@ -4,6 +4,12 @@
 
 ## [Unreleased]
 
+### Round 5：Progress 动态值、宽度与状态色过渡（2026-12-25，goal round 5）
+
+- **新增兼容 API**：`func ProgressValue(v *ui.Signal[float64]) ProgressOption`（`Progress` 与 `ProgressCircle` 共用；绑定后信号为值来源并忽略位置参数 `value`，未绑定仍静态）。`api/ant.txt` 已重生。
+- **线形 Progress**：按 antd 6.7.2 的 track `transition: all 300ms motionEaseInOutCirc`，宽度用持久 `ui.Animated`、轨道色用 `ui.AnimateColorTo`；目标百分比与自动 success/error 徽标即时更新。**环形**：弧长与颜色 300ms EaseCSS，由 `ui.Effect` + `Repaint` 驱动。`samples/feedback/demo.go::ProgressDemo` 改用 `ProgressValue` 后拖动滑块不再整块重建，过渡连续。
+- **测试**：新增 `ant/uiux_progress_motion_test.go` 3 组（线宽 85→154→303px、颜色中途非两端、success 徽标；环弧主色像素 389→1066→1323、100% 自动成功图标）。`go test ./ant` 与 1556 张 `TestControlScreenshots` 静态基线 PASS（无基线变更）。详见 docs/20 §14。
+
 ### Round 4：Notification 悬停暂停计时（2026-12-25，goal round 4）
 
 - **Notification**：对照 antd 6.7.2 的默认 `pauseOnHover=true` 与 `@rc-component/notification@2.1.1` 的 `useNoticeTimer`，新增未导出 `notifTimer`：打开/重开每轮计满 `NotificationDuration`，指针进入卡片冻结计时并保留已用时长，移到卡片内部其它元素不恢复，移出后按剩余时长继续；显式 `0` 仍常驻。`NotificationDuration` godoc 同步。

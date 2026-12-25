@@ -306,7 +306,7 @@
 
 **未实现 / 保留**：
 
-- Progress 轨道过渡：`Progress(value float64)` 是静态位置参数，v2 单次视图无信号绑定；`ui.Dynamic` 重建会丢节点身份，直接加过渡不会触发；需 API 变更（信号绑定/内部动画值）后续做。
+- Progress 轨道过渡：`Progress(value float64)` 是静态位置参数，v2 单次视图无信号绑定；`ui.Dynamic` 重建会丢节点身份，直接加过渡不会触发；需 API 变更（信号绑定/内部动画值）后续做。**（已由 §14 的 `ProgressValue` 关闭）**
 - slide 的 **placement 感知**：只按 `originBottom` 补了 X 原点，现有 11 处调用仍固定传 `false`，翻转到锚点上方时未自动切 slide-down 原点。
 - Upload 进度条过渡、Carousel 250/300ms 收口、Tour/Notification/Message 入场、Tabs 换行/卡片下划线、Rating 颜色过渡未动（见 §9.7）。
 - 静态基线影响：Modal/Drawer/Popup/Tooltip/Checkbox/Radio/Upload 的 settled 终态与改动前一致；**Collapse/Collapsible 默认展开态的箭头形状由 Down 改为 Right 旋转 90°**，相关逐示例基线随本轮全量重拍更新。
@@ -359,7 +359,7 @@
 
 ### 11.3 本轮后仍保留（下一轮继续）
 
-- Progress 轨道过渡仍受 `Progress(value float64)` 静态位置参数无信号 API 限制。
+- **（已由 §14 以 `ProgressValue` 关闭）** Progress 轨道过渡：原静态位置参数无信号绑定，见 §14。
 - slide 的 placement 感知仍固定 `originBottom=false`（翻转到锚点上方不切 slide-down 原点）。
 - **（已由 §12 关闭）** Upload 进度条：本轮探针发现 `Percent` 改变时 `ui.For` 把同 key 的整行重建（`Animating=true`，行 Enter 过渡重播），不能只在内层加 Width Transition；需先改用 `ui.ForStore` 保持行身份（或引入逐文件动画状态）再接 300ms EaseInOutCirc。
 - **Notification 卡片 enter/exit 已由 §12 关闭**；Message/Notify 仍受 MyGo Toast 底座限制。Notification 的 rc CSS 对照：300ms `translateX(64px)+opacity`、曲线 cubic-bezier(.22,1,.36,1)，列表高度 600ms（见 §12.3 的剩余细分）。
@@ -381,7 +381,7 @@
 
 ### 12.3 仍未关闭
 
-- Progress 轨道（`Progress(value float64)` 静态参数无信号 API）；placement 感知 slide（11 处 PopupPanelSlide 仍固定 originBottom=false）。
+- **（已由 §14 关闭）** Progress 轨道（`Progress(value float64)` 静态参数无信号 API）；placement 感知 slide（11 处 PopupPanelSlide 仍固定 originBottom=false）。
 - Notification 的 **stack 收拢缩放/裁切**与 rc-notification 的列表高度 `600ms + 200ms delay` 近似未全接：当前以卡片 300ms Position 平滑补位；Message/Notify 仍由 MyGo Toast 限制。
 - MyGo ReduceMotion 对 colors/opacity/radius/shadows 的引擎边界。
 - “精致感”与交互层面的逐控件审查仍未完成；整体 goal 保持 active。
@@ -401,5 +401,23 @@
 
 ### 13.3 仍保留
 
-- Progress 轨道过渡（`Progress(value float64)` 静态参数）；placement 感知 slide；Notification stack 的 600ms 列表高度/收拢裁切；Message/Notify 的 Toast 底座；ReduceMotion 对 colors/opacity/radius/shadows 的引擎边界。
+- **（已由 §14 关闭）** Progress 轨道过渡；placement 感知 slide；Notification stack 的 600ms 列表高度/收拢裁切；Message/Notify 的 Toast 底座；ReduceMotion 对 colors/opacity/radius/shadows 的引擎边界。
 - 逐控件的“交互 / 精致感”审查仍未完成；整体 goal 保持 active，本轮不宣称结项。Notification 目前只实现默认 `pauseOnHover=true`，尚无对应 antd `pauseOnHover` 的关闭选项（未新增公开 API）。
+
+## 14. Round 5：Progress 动态值、宽度与状态色过渡（2026-12-25，goal round 5）
+
+### 14.1 对照与 API
+
+- antd 6.7.2 `es/progress/style/index.js:100-106` 的线形 `track`：`transition: all 300ms motionEaseInOutCirc`，`Line.js` 设 `width: ${percent}%`。同一 `all` 也过渡 `background: colorPrimary` → `colorSuccess` / `colorError`。v6 线形是 div 轨道（不是 rc-progress SVG）；`@rc-component/progress@1.1.0` 只用于 Circle：`Circle/util.js` 的 `stroke-dashoffset`/`stroke-dasharray`/`stroke` 都是 `.3s ease`（`useTransitionDuration` 把时长钉在 300ms）。
+- 新增兼容导出 **`func ProgressValue(v *ui.Signal[float64]) ProgressOption`**（`ant/feedback.go`，已重新生成 `api/ant.txt`）。传 Signal 后信号即 0–100 值来源并忽略位置参数 `value`（示例写 `ant.Progress(0, ant.ProgressValue(value))`）；未传时仍走原来的静态路径、不建动画节点。`Progress` 与 `ProgressCircle` 共用该选项。
+
+### 14.2 落地
+
+- **线形**：信号变化时由持久的 `ui.Animated` 推动填充宽度（`track.Size().Get().Width × pctAnim/100`）；同时用 `ui.AnimateColorTo` 在 accent / success / danger 间走 300ms EaseInOutCirc。尾部百分比和 success/error 徽标由 `ui.Dynamic` 按目标值即时更新（success icon、100% 文字替换、0–100 钳制同静态路径）。`samples/feedback/demo.go::ProgressDemo` 的线形/环形两条都不再 `ui.Dynamic` 整块重建，拖动滑块能连续看到 300ms 过渡。
+- **环形**：Canvas 自绘（同 Rating 星标需显式 `Repaint`），`pctAnim` 驱动弧长、`colorAnim` 驱动 stroke 色，时长 300ms EaseCSS；`ui.Effect` 订阅这两个动画值并 `box.Repaint()`，中心文字/勾叉仍按目标值即时更新。静态调用保持原路径；`ProgressStatus` 显式 success/error 与自动 ≥100 success 均生效。
+- **边界**：绑定 `ProgressValue(nil)` 不在接口契约内（signal 不可为 nil）；未做 antd `Progress` 的 `steps` / `percentPosition` / `loading` 条纹等未移植维度；ReduceMotion 对 colors/opacity 的 MyGo 引擎边界仍在。placement 感知 slide、Notification stack 600ms 等保留项不变。
+
+### 14.3 回归与证据
+
+- 新增 `ant/uiux_progress_motion_test.go` 3 组（instrumented `ui.NewTester`，精确主色像素）：线形 20% 填充宽 **85px → 80ms 154px → 70% 303px**（文字在 `Set(70)` 后即 70%、settle 后不请求帧）；自动 success 时取样点轨道色在 80ms **既非 accent 也非 success 绿**，再等 300ms 后为 success（失败/成功徽标随目标值切换）；环形主色像素 **20%=389 → 80ms 1066 → 70%=1323**，100 时 100% 文字换成勾图标，最终无动画请求。
+- `go test ./ant` 全绿；既有 `TestProgressLine`、`TestProgressCircle`、`TestFeedbackFollowsThemeAndDensity` 通过；全量逐示例截图 `TestControlScreenshots` PASS、1556 张静态基线**无变**（静态路径未动；ProgressDemo 初始 68 的最终像素与旧版一致）。

@@ -695,11 +695,61 @@ type progressConfig struct {
 	showText  bool
 	status    Status
 	statusSet bool // 显式设置过状态；否则 value ≥ 100 自动进入 success（antd）
+	value     *ui.Signal[float64]
 }
 
 // ProgressShowText 是否显示条尾百分比（antd showInfo，默认显示）；Progress 与
 // ProgressCircle 共用。
 func ProgressShowText(b bool) ProgressOption { return func(c *progressConfig) { c.showText = b } }
+
+// ProgressValue 把进度值绑定到信号（0–100）。提供后以信号为值来源并忽略位置
+// 参数 value（可传 0 作为初值占位）；百分比与状态标签按目标值即刻更新，线形
+// 填充宽度与轨道色、环形进度弧按 antd 的 300ms 过渡平滑推进。信号不可为 nil。
+//
+//	progress := ui.NewSignal(float64(68))
+//	ant.Progress(0, ant.ProgressValue(progress))
+func ProgressValue(v *ui.Signal[float64]) ProgressOption {
+	return func(c *progressConfig) { c.value = v }
+}
+
+// progressClamp 把进度值钳制到 antd 的 0–100。
+func progressClamp(v float64) float64 {
+	if v < 0 {
+		return 0
+	}
+	if v > 100 {
+		return 100
+	}
+	return v
+}
+
+// progressStartValue 是构建时的值：有信号绑定用信号当前值，否则用静态 value。
+func progressStartValue(cfg *progressConfig, value float64) float64 {
+	if cfg.value != nil {
+		return cfg.value.Peek()
+	}
+	return value
+}
+
+// progressRead 在样式/绘制回调里读当前值：绑定信号时订阅变化，静态时恒为 value。
+func progressRead(cfg *progressConfig, value float64) func() float64 {
+	if cfg.value != nil {
+		return cfg.value.Get
+	}
+	return func() float64 { return value }
+}
+
+// progressLineColor 是线形轨道的状态色：默认主色，显式 success/error 或
+// 自动达成 100 的 success 用语义色。
+func progressLineColor(cfg *progressConfig, value float64) style.Color {
+	switch progressStatus(cfg, value) {
+	case StatusSuccess:
+		return style.Palette.Success
+	case StatusError:
+		return style.Palette.Danger
+	}
+	return style.Palette.Accent
+}
 
 // progressStatus 生效的状态：未显式设置时 value ≥ 100 自动为 success（antd）。
 func progressStatus(cfg *progressConfig, value float64) Status {
@@ -738,20 +788,27 @@ func Progress(value float64, opts ...ProgressOption) ui.Element {
 	}
 	t := ui.Untrack(c.Theme)
 
-	frac := value / 100
-	if frac < 0 {
-		frac = 0
-	}
-	if frac > 1 {
-		frac = 1
-	}
+	initial := progressStartValue(cfg, value)
+	read := progressRead(cfg, value)
+	frac := progressClamp(initial) / 100
 	// 状态色（antd status）：成功绿 / 异常红 / 默认主色。轨道用浅填充色。
-	barColor := style.Palette.Accent
-	switch progressStatus(cfg, value) {
-	case StatusSuccess:
-		barColor = style.Palette.Success
-	case StatusError:
-		barColor = style.Palette.Danger
+	barColor := progressLineColor(cfg, initial)
+	// antd 线形 track 的 `transition: all 300ms motionEaseInOutCirc`：
+	// 宽度与背景色一起过渡。静态 Progress 不建动画，保持原有布局与像素；
+	// 只有绑定 ProgressValue 时才按目标值推动这两个属性。
+	var pctAnim *ui.Animated
+	var colorAnim *ui.AnimatedColor
+	if cfg.value != nil {
+		motion := ui.Animation{Duration: 300 * time.Millisecond, Ease: internal.EaseInOutCirc}
+		pctAnim = ui.NewAnimated(float32(progressClamp(initial)), motion)
+		ui.Watch(func() float64 {
+			return float64(progressClamp(read()))
+		}, func(next, _ float64) {
+			pctAnim.Set(float32(next))
+		})
+		colorAnim = ui.AnimateColorTo(func() style.Color {
+			return progressLineColor(cfg, read())
+		}, motion)
 	}
 
 	// antd 线形进度条默认高 8px（= Space(2)）。
@@ -760,32 +817,51 @@ func Progress(value float64, opts ...ProgressOption) ui.Element {
 	row.Children(func() {
 		track := ui.Row().Style(style.Grow(1), style.Height(h), style.Radius(h), style.Background(style.Palette.SurfacePressed))
 		track.Children(func() {
-			if frac > 0 {
+			if pctAnim != nil {
+				ui.Box().Style(
+					style.Height(h),
+					style.Radius(h),
+					style.Width(func() float32 {
+						return track.Size().Get().Width * pctAnim.Get() / 100
+					}),
+					style.Background(func() style.Color { return colorAnim.Get() }),
+				)
+			} else if frac > 0 {
 				ui.Box().Style(style.Height(h), style.Radius(h), style.Basis(style.Percent(float32(frac*100))), style.Background(barColor))
 			}
 		})
 		if cfg.showText {
-			switch progressStatus(cfg, value) {
-			case StatusSuccess:
-				// antd：状态为 success / error 时以实心圆图标代替百分比文字。
-				statusBadge(true, style.Palette.Success)
-			case StatusError:
-				statusBadge(false, style.Palette.Danger)
-			default:
-				// 百分比文字与条形填充同样钳制 0–100（此前 value=150 会显示
-				//「150%」，与 godoc 的截断声称不符）。
-				pct := int(value + 0.5)
-				if pct < 0 {
-					pct = 0
-				}
-				if pct > 100 {
-					pct = 100
-				}
-				ui.Textf("%d%%", pct).Style(style.TextColor(style.Palette.Text), style.FontSize(t.FontSize), style.SingleLine(true))
+			if cfg.value != nil {
+				ui.Dynamic(func() { progressLineIndicator(t, cfg, read()) })
+			} else {
+				progressLineIndicator(t, cfg, initial)
 			}
 		}
 	})
 	return row
+}
+
+// progressLineIndicator 画出线形进度条尾部的状态徽标或百分比文字。绑定
+// ProgressValue 时由 ui.Dynamic 在目标值变化时重建（文字/图标即时切换）。
+func progressLineIndicator(t *ui.Theme, cfg *progressConfig, value float64) {
+	switch progressStatus(cfg, value) {
+	case StatusSuccess:
+		// antd：状态为 success / error 时以实心圆图标代替百分比文字。
+		statusBadge(true, style.Palette.Success)
+	case StatusError:
+		statusBadge(false, style.Palette.Danger)
+	default:
+		// 百分比文字与条形填充同样钳制 0–100（此前 value=150 会显示
+		//「150%」，与 godoc 的截断声称不符）。
+		pct := int(value + 0.5)
+		if pct < 0 {
+			pct = 0
+		}
+		if pct > 100 {
+			pct = 100
+		}
+		ui.Textf("%d%%", pct).Style(style.TextColor(style.Palette.Text), style.FontSize(t.FontSize), style.SingleLine(true))
+	}
 }
 
 // Confirm 确认对话框的便捷封装（antd Modal.confirm 观感，与 ant.Modal
@@ -880,12 +956,26 @@ func ProgressCircle(value float64, opts ...ProgressOption) ui.Element {
 		}
 	}
 	t := ui.Untrack(c.Theme)
-	col := style.Palette.Accent
-	switch progressStatus(cfg, value) {
-	case StatusSuccess:
-		col = style.Palette.Success
-	case StatusError:
-		col = style.Palette.Danger
+	initial := progressStartValue(cfg, value)
+	read := progressRead(cfg, value)
+	col := progressLineColor(cfg, initial)
+	// @rc-component/progress Circle 的 stroke-dashoffset 与 stroke 是
+	// .3s ease（antd 6.7.2 依赖 ~1.1.0；useTransitionDuration 把时长钉在
+	// .3s）。MyGo Canvas 自绘没有 CSS，用同一时长的 Animated 驱动弧长与
+	// 状态色；静态调用不建动画。
+	var pctAnim *ui.Animated
+	var colorAnim *ui.AnimatedColor
+	if cfg.value != nil {
+		motion := ui.Animation{Duration: 300 * time.Millisecond, Ease: internal.EaseCSS}
+		pctAnim = ui.NewAnimated(float32(progressClamp(initial)), motion)
+		ui.Watch(func() float64 {
+			return float64(progressClamp(read()))
+		}, func(next, _ float64) {
+			pctAnim.Set(float32(next))
+		})
+		colorAnim = ui.AnimateColorTo(func() style.Color {
+			return progressLineColor(cfg, read())
+		}, motion)
 	}
 	size := t.Space(30)
 	thick := t.Space(1.5) // antd circle: max(size*0.05, 6) = 6px
@@ -896,12 +986,11 @@ func ProgressCircle(value float64, opts ...ProgressOption) ui.Element {
 		radius := (r.W - thick) / 2
 		bg := (&ui.Path{}).Circle(cx, cy, radius).Cap(ui.RoundCap)
 		p.StrokePath(bg, thick, internal.FillSecondary(t)) // 轨道 colorFillSecondary
-		frac := float32(value / 100)
-		if frac < 0 {
-			frac = 0
-		}
-		if frac > 1 {
-			frac = 1
+		frac := float32(progressClamp(initial) / 100)
+		arcColor := col
+		if pctAnim != nil {
+			frac = pctAnim.Peek() / 100
+			arcColor = colorAnim.Peek()
 		}
 		if frac > 0 {
 			// 进度弧从 12 点钟起、顺时针：ui.Path.Circle 的起点在 3 点钟方向
@@ -923,31 +1012,48 @@ func ProgressCircle(value float64, opts ...ProgressOption) ui.Element {
 				}
 			}
 			arc.Cap(ui.RoundCap)
-			p.StrokePath(arc, thick, col)
+			p.StrokePath(arc, thick, arcColor)
 		}
 	})
+	if pctAnim != nil {
+		// 自绘不跟踪信号（同 Rating 星标）：弧长/颜色动画的每一帧都要重绘。
+		ui.Effect(func() {
+			_ = pctAnim.Get()
+			_ = colorAnim.Get()
+			box.Repaint()
+		})
+	}
 	box.Children(func() {
 		if cfg.showText {
-			// antd circle 文字：width*0.15+6 ≈ 24px 常规字重；success / error 态以
-			// 状态色的勾 / 叉图标代替（环形不用线形的实心圆徽标）。
-			switch progressStatus(cfg, value) {
-			case StatusSuccess:
-				Icon(Check, IconSizeDIP(t.Space(6)), IconColor(style.Palette.Success))
-			case StatusError:
-				Icon(Close, IconSizeDIP(t.Space(6)), IconColor(style.Palette.Danger))
-			default:
-				// 与线形 Progress 一致：文字同样钳制 0–100。
-				pct := int(value + 0.5)
-				if pct < 0 {
-					pct = 0
-				}
-				if pct > 100 {
-					pct = 100
-				}
-				ui.Textf("%d%%", pct).
-					Style(style.TextColor(style.Palette.Text), style.FontSize(internal.Rem(t, 1.7)))
+			if cfg.value != nil {
+				ui.Dynamic(func() { progressCircleIndicator(t, cfg, read()) })
+			} else {
+				progressCircleIndicator(t, cfg, value)
 			}
 		}
 	})
 	return box
+}
+
+// progressCircleIndicator 是环形进度中心的目标值显示：success / error 态以
+// 状态色的勾 / 叉图标代替百分比（antd）；绑定 ProgressValue 时由 ui.Dynamic
+// 按目标值即时重建，弧线本身的移动是独立的 300ms 过渡。
+func progressCircleIndicator(t *ui.Theme, cfg *progressConfig, value float64) {
+	switch progressStatus(cfg, value) {
+	case StatusSuccess:
+		Icon(Check, IconSizeDIP(t.Space(6)), IconColor(style.Palette.Success))
+	case StatusError:
+		Icon(Close, IconSizeDIP(t.Space(6)), IconColor(style.Palette.Danger))
+	default:
+		// 与线形 Progress 一致：文字同样钳制 0–100。
+		pct := int(value + 0.5)
+		if pct < 0 {
+			pct = 0
+		}
+		if pct > 100 {
+			pct = 100
+		}
+		ui.Textf("%d%%", pct).
+			Style(style.TextColor(style.Palette.Text), style.FontSize(internal.Rem(t, 1.7)))
+	}
 }

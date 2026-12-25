@@ -40,6 +40,12 @@
 - **基线**：`feedback-17-light-standard.png`、`feedback-17-dark-standard.png` 两张预期更新（卡片为接收悬停参与指针命中，截图中背后按钮失去 hover 边框），总计仍 1556；完整 `TestControlScreenshots` 重跑 PASS。
 - **仍保留**：Progress 静态 API、placement slide、Notification stack 600ms 列表高度/裁切、Message/Toast、ReduceMotion 引擎边界及逐控件“交互/精致感”审查；仅实现默认暂停，无 antd 对应的关闭选项公开 API。整体 goal 保持 active。
 
+### Round 5（goal round 5，2026-12-25 16:xx）
+
+- **已实现**：新增兼容 API `ProgressValue(*ui.Signal[float64]) ProgressOption`；线形宽度/轨道色按 antd 300ms EaseInOutCirc 过渡、目标文字与 success/error 徽标即时；环形弧长/颜色 300ms EaseCSS（`ui.Effect`+`Repaint`）；`samples/feedback/demo.go::ProgressDemo` 改用 `ProgressValue`，不再整块 `ui.Dynamic` 重建。新增 `ant/uiux_progress_motion_test.go` 3 组；`api/ant.txt` 已重生。详见 docs/20 §14。
+- **验证**：`go test ./ant`、1556 张 `TestControlScreenshots` PASS（无静态基线变更）。
+- **仍保留**：placement slide、Notification stack 600ms 列表高度/裁切、Message/Toast、ReduceMotion 引擎边界、Progress 的 steps/percentPosition/loading 未移植维度及逐控件“交互/精致感”审查。整体 goal 保持 active。
+
 ---
 
 ## 0. 用户要求与当前停止点

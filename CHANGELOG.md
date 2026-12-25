@@ -4,6 +4,11 @@
 
 ## [Unreleased]
 
+### Round 39：Progress 数值/数组 size 与圆环几何校正（2026-12-26，goal round 39）
+
+- **尺寸/视觉对齐**：新增 `ProgressSizeDIP(dip)` 与 `ProgressSizePairDIP(width,height)`。数值 size 对 Line 同时给总宽/轨道高、对 Steps 给每段宽高、对 Circle 给直径；Pair 对 Line 给总宽/轨道高、对 Steps 给每段宽/段高（width≤0 沿用默认/填充、height≤0 回退 ProgressHeight），Circle 按上游用法 warning 忽略。尺寸选项与 `ProgressSize` 共用槽、后调用者覆盖；显式数值高度优先于 ProgressHeight。同步校正 Circle 几何：线宽按 antd/rc-progress 的 `max(3,D×.06)` DIP（默认120=7.2、Small60=3.6，修正旧固定6 DIP），中心字号取整 `D×.15+6` 并随紧凑直径缩放，直径≤20 隐藏中心文字/图标（无上游 Tooltip）。`api/ant.txt` 重生。
+- **测试/示例**：`ant/uiux_progress_size_dip_test.go` 三组覆盖 Line/Steps 宽高、覆盖顺序、Circle 默认/数值等价、D44/D200 线宽3/12、D20 隐藏文字与紧凑90等价。ProgressDemo 增加 96 圆环、220×12 线形与 12×6 Steps 的示例行，Description 更新；重拍并目检 feedback-04/05/28 的亮暗×标准紧凑共12张 golden（04 高度576→704，总数仍1556）。docs/20 §47，并纠正 §39.1 的旧线宽结论。
+
 ### Round 38：ant-mobile loadingContent 自定义加载内容（2026-12-26，goal round 38）
 
 - **交互/内容对齐**：新增 `PickerLoadingContent`、`DatePickerLoadingContent`、`CascadeLoadingContent`（分别返回 Picker/DatePicker/Cascade Option），在 loading 容器中调用一次 `func() ui.Element` 内容闭包并取代默认 SpinLoading；nil 保持默认 32×32 SpinLoading，容器尺寸/240 高居中布局、头部确定禁用/取消与滚轮隐藏语义不变；loading=false 时不调用闭包。滚轮型 CascadePicker/CascadePickerViewWith 使用自定义内容；Cascader/CascaderViewWith 上游无 loadingContent，忽略闭包并保持 Skeleton。`api/ant-mobile.txt` 重生。

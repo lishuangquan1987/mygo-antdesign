@@ -44,7 +44,7 @@ func Demo() samples.WidgetDemo {
 			},
 			{
 				Title:       "可交互进度条",
-				Description: "拖动滑块联动线形与环形进度；线形带 ProgressActive 2.4s 扫光，第三个圆环展示 ProgressSteps(8) 分段与 ProgressStepsGapDIP(4) 自定义间隔、300ms 逐段点亮过渡。下方展示 ProgressPercentPosition 的条下居中与外层/内嵌对齐、ProgressFormat 单参文案与 ProgressFormatWithSuccess(percent, successPercent) 双参文案、ProgressStrokeColor/ProgressRailColor 自定义色，以及 ProgressSuccess 的线形成功段（antd 嵌套比例，ProgressSuccessColor 自定义深绿）与环形成功弧（绝对分段）。末尾展示 ProgressSize(Small)：线形6px高、Steps每段2×8、Circle直径60及对应小字号，并用 ProgressStrokeColors 数组给五段 Steps 逐段上色；最后一行展示 ProgressStrokeGradient 的紫→青线形/圆环渐变（线形 Angle 90 按填充宽度铺色；圆环按整圈 conic 取色并切换 butt 线帽）。静态默认 / 成功 / 异常三态见「线形与环形」示例。",
+				Description: "拖动滑块联动线形与环形进度；线形带 ProgressActive 2.4s 扫光，第三个圆环展示 ProgressSteps(8) 分段与 ProgressStepsGapDIP(4) 自定义间隔、300ms 逐段点亮过渡。下方展示 ProgressPercentPosition 的条下居中与外层/内嵌对齐、ProgressFormat 单参文案与 ProgressFormatWithSuccess(percent, successPercent) 双参文案、ProgressStrokeColor/ProgressRailColor 自定义色，以及 ProgressSuccess 的线形成功段（antd 嵌套比例，ProgressSuccessColor 自定义深绿）与环形成功弧（绝对分段）。接着展示 ProgressSize(Small)：线形6px高、Steps每段2×8、Circle直径60及对应小字号，并用 ProgressStrokeColors 数组给五段 Steps 逐段上色；随后展示 ProgressStrokeGradient 的紫→青线形/圆环渐变（线形 Angle 90 按填充宽度铺色；圆环按整圈 conic 取色并切换 butt 线帽）；末行展示数值/数组尺寸：ProgressSizeDIP(96) 的小圆环、ProgressSizePairDIP(220,12) 的线形与 ProgressSizeDIP(12) 六段 Steps，直径/线宽/中心字号按 antd 公式随尺寸缩放。静态默认 / 成功 / 异常三态见「线形与环形」示例。",
 				Code:        samples.Extract(demoSrc, "progress"),
 				View:        ProgressDemo,
 			},
@@ -413,6 +413,18 @@ func ProgressDemo() {
 				ui.Text("线形 / 圆环共用同一组渐变色").Style(
 					s.FontSize(12), s.TextColor(s.Palette.TextMuted),
 				)
+			})
+		})
+		ui.Text("自定义尺寸：ProgressSizeDIP / ProgressSizePairDIP").Style(
+			s.FontSize(12), s.TextColor(s.Palette.TextMuted),
+		)
+		custom := ui.Row().Style(s.Gap(ui.Untrack(c.Theme).Space(4)), s.Align(s.Center))
+		custom.Children(func() {
+			ant.ProgressCircle(64, ant.ProgressSizeDIP(96))
+			cc := ui.Column().Style(s.Grow(1), s.Gap(ui.Untrack(c.Theme).Space(2)))
+			cc.Children(func() {
+				ant.Progress(56, ant.ProgressSizePairDIP(220, 12))
+				ant.Progress(60, ant.ProgressSteps(6), ant.ProgressSizeDIP(12))
 			})
 		})
 	})

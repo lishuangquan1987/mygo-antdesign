@@ -715,6 +715,11 @@ type progressConfig struct {
 	infoPos         ProgressPositionKind
 	height          float32  // 线形轨道高度（主题单位）；0 用默认 2 = 8px
 	size            SizeKind // ProgressSize 预设；Small 为 antd size="small"，其余按默认
+	sizeDIP         float32  // ProgressSizeDIP 数值 size（同时给宽高/直径），0 未设
+	sizeDIPSet      bool
+	sizeWidth       float32 // ProgressSizePairDIP 的 [width,height]（0 表示该维用默认）
+	sizeHeight      float32
+	sizePairSet     bool
 	format          func(int) string
 	format2         func(int, int) string // antd format(percent, successPercent) 双参形式
 	stroke          style.Color
@@ -779,7 +784,49 @@ func ProgressHeight(units float32) ProgressOption {
 // 对 Large 与未知值也按默认中档处理（与 antd 运行时回退一致）。手动
 // ProgressHeight 的线形高度优先于 Small 预设。
 func ProgressSize(s SizeKind) ProgressOption {
-	return func(c *progressConfig) { c.size = s }
+	return func(c *progressConfig) {
+		c.size = s
+		c.sizeDIP, c.sizeDIPSet = 0, false
+		c.sizeWidth, c.sizeHeight, c.sizePairSet = 0, 0, false
+	}
+}
+
+// ProgressSizeDIP 设置 antd Progress 的数值尺寸（裸 DIP；对应 size 的
+// number 形式），并覆盖此前的 ProgressSize 预设。线形同时把总宽度与轨道
+// 高度设为该值；分段 Steps 把每段宽和段高都设为该值；Circle 设为正方形
+// 直径，中心文字/状态图标按直径×0.15+6 缩放（取整，保持 DirectWrite
+// 清晰），圆环线宽为 antd Circle 的 max(3, 直径×0.06) DIP（默认直径 120
+// 即 7.2 DIP；Small 60 为 3.6 DIP），不再是固定的 6 DIP。Circle 直径
+// ≤20 时按 antd smallCircle 隐藏中心文字/状态图标（上游额外包装 Tooltip，
+// 本库不另包提示）。dip≤0 清除数值尺寸并恢复默认（Middle）；传本选项后再传
+// ProgressSize 或 ProgressSizePairDIP 会覆盖它。
+func ProgressSizeDIP(dip float32) ProgressOption {
+	return func(c *progressConfig) {
+		c.size = Middle
+		c.sizeWidth, c.sizeHeight, c.sizePairSet = 0, 0, false
+		if dip > 0 {
+			c.sizeDIP, c.sizeDIPSet = dip, true
+		} else {
+			c.sizeDIP, c.sizeDIPSet = 0, false
+		}
+	}
+}
+
+// ProgressSizePairDIP 设置 antd Progress 的 [width,height]（或
+// {width,height}）尺寸，裸 DIP；只作用于线形与 Steps，并按 antd 的提示
+// 不接受数组/对象的 Circle 忽略（Circle 用 ProgressSizeDIP 或预设）。对
+// 连续线形：width>0 固定整条进度占位宽度；width≤0 保持默认填满可用宽度。
+// 对 Steps：width>0 为每段宽度，width≤0 用默认 14 DIP。height>0 覆盖
+// 轨道或段高且优先于 ProgressHeight；height≤0 沿用 ProgressHeight 或默认
+// 高度。它会清除此前 ProgressSizeDIP / ProgressSize 设置；
+// 后传其中任一又会覆盖本选项。与 antd 一样宽度只接受数值，不支持百分比
+// 等 CSS 字符串。
+func ProgressSizePairDIP(width, height float32) ProgressOption {
+	return func(c *progressConfig) {
+		c.size = Middle
+		c.sizeDIP, c.sizeDIPSet = 0, false
+		c.sizeWidth, c.sizeHeight, c.sizePairSet = width, height, true
+	}
 }
 
 // ProgressFormat 设置进度文字的单参模板（antd format 的简化版，只传取整后
@@ -1141,6 +1188,20 @@ func Progress(value float64, opts ...ProgressOption) ui.Element {
 
 	// antd 线形进度条默认高 8px（= Space(2)）；ProgressHeight 可按主题单位加高。
 	h := t.Space(heightUnits)
+	// antd getSize 的数值/数组覆盖：数值 size 同时给宽高；数组的 width 给
+	// 连续线形总宽或 Steps 每段宽，height 覆盖轨道/段高。显式高度优先于
+	// ProgressHeight 与 Small 预设；宽度 ≤0 保持该形态的默认布局。
+	if cfg.sizeDIPSet {
+		h = cfg.sizeDIP
+	} else if cfg.sizePairSet && cfg.sizeHeight > 0 {
+		h = cfg.sizeHeight
+	}
+	lineWidthDIP := float32(0)
+	if cfg.sizeDIPSet {
+		lineWidthDIP = cfg.sizeDIP
+	} else if cfg.sizePairSet && cfg.sizeWidth > 0 {
+		lineWidthDIP = cfg.sizeWidth
+	}
 	innerLine := cfg.infoPos == ProgressPositionInner && cfg.steps <= 0
 	centerOuter := cfg.steps <= 0 && cfg.infoPos == ProgressPositionOuter && cfg.align == ProgressAlignCenter
 	indicator := func() {
@@ -1158,6 +1219,11 @@ func Progress(value float64, opts ...ProgressOption) ui.Element {
 			stepWidth := t.Space(3.5)
 			if cfg.size == Small {
 				stepWidth = t.Space(0.5) // antd Progress small Steps：每段 2px
+			}
+			if cfg.sizeDIPSet {
+				stepWidth = cfg.sizeDIP
+			} else if cfg.sizePairSet && cfg.sizeWidth > 0 {
+				stepWidth = cfg.sizeWidth
 			}
 			segments := ui.Row().Style(style.Gap(t.Space(0.5)), style.Height(h), style.Align(style.Center))
 			segments.Children(func() {
@@ -1243,13 +1309,20 @@ func Progress(value float64, opts ...ProgressOption) ui.Element {
 	}
 	if innerLine {
 		row := ui.Row().Style(style.Gap(t.Space(2)), style.Align(style.Center))
+		if lineWidthDIP > 0 {
+			row.Style(style.Width(lineWidthDIP))
+		}
 		row.Children(track)
 		return row
 	}
 	if centerOuter {
 		// antd -body-layout-bottom：flex-direction: column; align-items: center;
 		// gap: marginXXS(4px)。DOM 顺序是轨道后数值，所以数值在条下方居中。
-		col := ui.Column().Style(style.Width(style.Fill), style.Gap(t.Space(1)), style.Align(style.Center))
+		widthAttr := style.Width(style.Fill)
+		if lineWidthDIP > 0 {
+			widthAttr = style.Width(lineWidthDIP)
+		}
+		col := ui.Column().Style(widthAttr, style.Gap(t.Space(1)), style.Align(style.Center))
 		col.Children(func() {
 			track()
 			indicator()
@@ -1257,6 +1330,9 @@ func Progress(value float64, opts ...ProgressOption) ui.Element {
 		return col
 	}
 	row := ui.Row().Style(style.Gap(t.Space(2)), style.Align(style.Center))
+	if lineWidthDIP > 0 {
+		row.Style(style.Width(lineWidthDIP))
+	}
 	row.Children(func() {
 		if cfg.align == ProgressAlignStart {
 			indicator()
@@ -1652,12 +1728,12 @@ func ProgressCircle(value float64, opts ...ProgressOption) ui.Element {
 			}
 		}
 	}
-	circleUnits := float32(30)
-	if cfg.size == Small {
-		circleUnits = 15 // antd Progress size="small"：圆直径 60（默认 120）
-	}
-	size := t.Space(circleUnits)
-	thick := t.Space(1.5) // antd circle: max(size*0.05, 6) = 6px
+	// antd Circle.js 先由 getSize 得 width/height（数值 size 即正方形直径），
+	// 再由 rc-progress 的 100 单位 viewBox 映到 CSS 像素：strokeWidth 传
+	// max(3/width*100, 6) 单位，实际线宽 = max(3, width×0.06) DIP。中心
+	// 字号为 width×0.15+6；与 antd 相同随直径缩放（取整保留锐利字形）。
+	size := progressCircleDiameter(t, cfg)
+	thick := progressCircleStrokeDIP(size)
 	circleGradient, circleGradientOn := progressCircleGradient(cfg)
 	circleGradientOn = circleGradientOn && cfg.steps <= 0 && !cfg.successOn
 
@@ -1792,7 +1868,7 @@ func ProgressCircle(value float64, opts ...ProgressOption) ui.Element {
 		})
 	}
 	box.Children(func() {
-		if cfg.showText {
+		if cfg.showText && size > 20 {
 			if cfg.value != nil {
 				ui.Dynamic(func() { progressCircleIndicator(t, cfg, read()) })
 			} else {
@@ -1824,19 +1900,51 @@ func progressCircleIndicator(t *ui.Theme, cfg *progressConfig, value float64) {
 
 func progressCircleText(t *ui.Theme, cfg *progressConfig, value float64) {
 	// 与线形 Progress 一致：文字同样钳制 0–100，并支持自定义 format。
-	font := internal.Rem(t, 1.7)
-	if cfg.size == Small {
-		font = internal.Rem(t, 1.07) // 60*.15+6=15px（默认 120*.15+6=24px）
-	}
+	font := progressCircleFontDIP(progressCircleDiameter(t, cfg))
 	ui.Text(progressText(cfg, value)).
 		Style(style.TextColor(style.Palette.Text), style.FontSize(font))
 }
 
-// progressCircleIconSize 是 Circle 成功/失败中心图标的尺寸。保持既有默认
-// 24px；Small 按 60/120 等比例缩为 15px，避免图标相对小圆环显得过大。
+// progressCircleIconSize 是 Circle 成功/失败中心图标的尺寸，与 antd
+// Circle 的 indicator 字号共用 width×0.15+6 缩放（默认 120 → 24，Small 60 → 15）。
 func progressCircleIconSize(t *ui.Theme, cfg *progressConfig) float32 {
-	if cfg.size == Small {
-		return t.Space(3.75)
+	return progressCircleFontDIP(progressCircleDiameter(t, cfg))
+}
+
+// progressCircleDiameter 是 Circle 的实际直径 DIP：数值 size 原样使用，
+// 否则 Small=60、默认=120（按主题密度单位换算，与既有预设一致）。数组/or
+// object size 按 antd 的 warning 仅适用于 line/steps，Circle 不读取 pair。
+func progressCircleDiameter(t *ui.Theme, cfg *progressConfig) float32 {
+	if cfg.sizeDIPSet {
+		return cfg.sizeDIP
 	}
-	return t.Space(6)
+	units := float32(30)
+	if cfg.size == Small {
+		units = 15
+	}
+	return t.Space(units)
+}
+
+// progressCircleStrokeDIP 复刻 antd Circle.js 的 strokeWidth 默认值经
+// rc-progress 100 单位 viewBox 缩放后的实际线宽 max(3, 0.06×D) DIP；
+// 极小直径时线宽不超过直径本身，避免负半径。数值/预设/密度共用同一式。
+func progressCircleStrokeDIP(diameter float32) float32 {
+	thick := diameter * 0.06
+	if thick < 3 {
+		thick = 3
+	}
+	if thick > diameter {
+		thick = diameter
+	}
+	return thick
+}
+
+// progressCircleFontDIP 是 antd Circle width*.15+6 的整数字号版本。antd
+// 默认 120→24、Small 60→15 与本库既有结果一致；自定义直径按同式同缩放。
+func progressCircleFontDIP(diameter float32) float32 {
+	font := float32(math.Round(float64(diameter*0.15 + 6)))
+	if font < 1 {
+		font = 1
+	}
+	return font
 }

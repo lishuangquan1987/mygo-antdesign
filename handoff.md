@@ -240,6 +240,12 @@
 - **测试/示例**：`ant-mobile/uiux_picker_family_loading_test.go` 追加 `TestPickerLoadingContent`、`TestDatePickerLoadingContent`、`TestCascadeLoadingContent`（含 CascaderView 忽略断言）、`TestLoadingContentNotCalledWhenNotLoading`；targeted go test 通过（`.audit/r42-loading-content-tests.log`），ant-mobile 与 samples/mobile 全包通过。PickerViewDemo 的 PickerView/CascadePickerViewWith 加载示例、DatePickerViewDemo 的 DatePickerView 加载示例改用自定义 loadingContent 并同步 Description。docs/20 §46；CHANGELOG 顶部 Round38。`go test ./... -count=1` 与静态门禁/API/文档覆盖见本轮收尾日志。
 - **仍保留**：自定义内容只替换居中区、由调用方负责布局，loadingContent 是静态闭包而非信号；loading bool 仍静态切换，Cascader loading 头部确定不禁用是上游行为。Notification600ms list height、Menu几何、ReduceMotion、MyGo ghost、success.strokeColor/数值数组size、逐控件精致感等旧 backlog。整体 goal active。Round37/38 的提交/推送结果以 `git status`、`git rev-list --left-right --count origin/main...HEAD` 与本轮最终汇报为准。
 
+### Round 39（goal round 39，2026-12-26 04:xx）
+
+- **已实现**：`ant/feedback.go` 的 `progressConfig` 新增 `sizeDIP/sizeDIPSet` 与 `sizeWidth/sizeHeight/sizePairSet`。新增兼容导出 `ProgressSizeDIP(dip float32)` 与 `ProgressSizePairDIP(width,height float32)`（ProgressOption）。数值 size：Line 总宽+高、Steps 每段宽+高、Circle 直径；Pair：[width,height] 对 Line 为总宽/轨道高、对 Steps 为每段宽/高，width≤0 默认/填充、height≤0 回退 ProgressHeight，Circle 按上游 warning 忽略。尺寸入口与 ProgressSize 共用槽、后调用覆盖；显式数值 height 优先 ProgressHeight。Circle 改为 `progressCircleDiameter`/`progressCircleStrokeDIP`/`progressCircleFontDIP`：线宽 `max(3,D×.06)`（默认120=7.2，Small60=3.6，旧固定6是 viewBox 单位误读）、字体 round(D×.15+6)（紧凑默认22→20，Small14→13）、≤20 不建中心文字/图标（无 Tooltip）。`api/ant.txt` 重生。
+- **测试/示例**：新增 `ant/uiux_progress_size_dip_test.go` 3组：Line 数值44填充22×44、Pair(160,12)80×12、Pair(0,16)==ProgressHeight(4)、高度覆盖/回退；Steps 16→16×16、Pair(20,6)、Pair(0,10)=14×10、尺寸覆盖顺序；Circle 默认==数值120、Small==数值60、默认实红线宽7、D44/200线宽3/12、200字号大于默认、Pair忽略逐像素同默认、D20无文字、紧凑默认==数值90且直径90。ProgressDemo 追加96圆环、220×12线形、六段12 Steps并更新Description；`feedback-04/05/28` 亮暗标准紧凑12张golden重拍逐张目检（04高度576→704，总数1556）；`TestControlScreenshots` PASS。docs/20 §47，纠正§39.1旧线宽结论。`go test ./ant`全包、docs/静态门禁/API见收尾日志。
+- **仍保留**：尺寸是构造期静态选项，无响应式或CSS字符串宽度；Circle≤20隐藏文字但未包 Tooltip；中心状态图标沿用本库与文字同尺寸缩放（非 antd 1.1667em）；success.strokeColor 上游仅string、无渐变；gapDegree/dashboard、渐变Success/Steps。Notification600ms list height、Menu几何、ReduceMotion、MyGo ghost、逐控件精致感等旧 backlog。整体goal active。
+
 ---
 
 ## 0. 用户要求与当前停止点

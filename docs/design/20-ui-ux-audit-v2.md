@@ -925,7 +925,7 @@
 ### 39.1 antd 6.7.2 对照
 
 - `es/progress/progress.d.ts:24-35`：`ProgressSize = Exclude<SizeType, 'large'> | 'default'`，所以 antd Progress **没有 large 预设**；`progress.js:32` 未传 `size` 是 `'medium'`。`es/progress/utils.js:39-73` 的 `getSize`：Line 的字符串 size 为 small→高6，否则8（宽仍100%）；Steps 的 small→每段宽2、默认14，高度对两种预设都是 strokeWidth??8；Circle small→60×60，否则120×120。medium/default 与未传相同。Large 不属于类型，但运行时 string fallback 会按默认值走。
-- `es/progress/style/index.js:252-261`：`.ant-progress-small.ant-progress-line` 的 indicator / icon 字号取 `fontSizeSM=12px`（默认14）。`Circle.js:36-47,94-105`：直径60/120时中心文字 `fontSize = width*0.15+6` →15/24px，圆环线宽 `max(3/width*100,6)` →两种预设都仍为6px；`width<=20` 才隐藏文字并改用 Tooltip，60 的小圆仍显示文字。Steps 两份宽度之间仍保留2px gap。
+- `es/progress/style/index.js:252-261`：`.ant-progress-small.ant-progress-line` 的 indicator / icon 字号取 `fontSizeSM=12px`（默认14）。`Circle.js:36-47,94-105`：直径60/120时中心文字 `fontSize = width*0.15+6` →15/24px，圆环线宽 `max(3/width*100,6)` 是 viewBox 单位（经缩放实际为 max(3,width×.06)：120→7.2px、60→3.6px；§47.1 纠误）；`width<=20` 才隐藏文字并改用 Tooltip，60 的小圆仍显示文字。Steps 两份宽度之间仍保留2px gap。
 - 旧实现固定：线形默认 h=`t.Space(2)=8`、indicator=`t.FontSize=14`；Steps 段宽 `t.Space(3.5)=14`；Circle 直径 `t.Space(30)=120`、字体 `Rem(t,1.7)=24`、线宽 `t.Space(1.5)=6`。线形 success/error 状态徽标固定14px（检查/叉纹8px），Circle 中心图标固定24px。`ProgressHeight(units)` 是此前自定义线高的入口，默认/覆盖规则保持不变。
 
 ### 39.2 实现
@@ -941,7 +941,7 @@
   | Line 成功/失败状态徽标 | 12px（纹7px） | 14px（纹8px） |
   | Circle 中心状态图标 | 15px | 24px（既有默认不变） |
 
-- 线宽仍6px，圆角仍走 `Radius(h)`，Steps gap 仍2px；`ProgressValue` 的300ms宽度/弧长/颜色过渡、success、active、inner/steps 的位置逻辑不变。Small 尺寸全部用 `t.Space`/`internal.Rem` 表达（compact 密度随现有间距机制缩放）。
+- 当时线宽仍6px（后由 §47 校正为随直径缩放），圆角仍走 `Radius(h)`，Steps gap 仍2px；`ProgressValue` 的300ms宽度/弧长/颜色过渡、success、active、inner/steps 的位置逻辑不变。Small 尺寸全部用 `t.Space`/`internal.Rem` 表达（compact 密度随现有间距机制缩放）。
 - 与 antd 精度边界：Circle 中心成功/失败图标 browser CSS 是 indicator 字号的 `14/12 = 1.1667em`（120圆约28、60圆约17.5）；本库既有120圆固定24px（未在本轮改默认），Small 取60/120比例缩为15px。这是相对缩小而非逐像素复制 antd 字号链；其余上述几何与文字字号按 antd 数值。
 
 ### 39.3 测试、示例与证据
@@ -956,7 +956,7 @@
 
 ### 39.4 仍保留 / 边界
 
-- Progress 的预设 Small/Middle 已补齐；antd 的**数值 size**（Line 同时给 width/height、Circle 任意直径、`size` 数组/对象）仍未移植；`Large` 在 antd ProgressSize 类型之外，本库按默认而非另造160px档。未声明可用的 `strokeWidth`/`gapDegree`/`dashboard` 等仍不在范围。
+- Progress 的预设 Small/Middle 已补齐；antd 的数值/数组 size 已由 §47 补齐，`Large` 在 antd ProgressSize 类型之外，本库按默认而非另造160px档。未声明可用的 `strokeWidth`/`gapDegree`/`dashboard` 等仍不在范围。
 - `strokeColor` 渐变对象、`success.strokeColor` 渐变/对象仍未做；Steps 的逐段颜色数组已由 §40 补齐。Notification 600ms 列表容器高度、Menu 几何过渡、ant-mobile Picker/Popup、ReduceMotion 引擎边界、MyGo ghost 子树及逐控件精致感等旧 backlog 不变。整体 goal 保持 active。
 
 ## 40. Round 32：Progress Steps 的逐段 strokeColor 数组（2026-12-26，goal round 32）
@@ -1070,7 +1070,7 @@
 
 ### 43.4 仍保留 / 边界
 
-- 本轮只关闭连续 Line 的 LinearGradient 填充：Circle 的 mask/conic/linear 梯度仍缺（保持状态色），Steps 按上游忽略 object 渐变；`ProgressStrokeColors` 数组元素仍只能是 style.Color，不混合渐变；success.strokeColor 的渐变、数值/数组 size 仍未移植。渐变颜色本身不做多步颜色过渡（CSS 渐变 background-image 也不是可插值属性）；只有原有填充宽 300ms 过渡继续生效。
+- 本轮只关闭连续 Line 的 LinearGradient 填充：Circle 的 mask/conic/linear 梯度仍缺（保持状态色），Steps 按上游忽略 object 渐变；`ProgressStrokeColors` 数组元素仍只能是 style.Color，不混合渐变；success.strokeColor 上游类型仅为 string（无渐变对象接口）；数值/数组 size 已由 §47 关闭。渐变颜色本身不做多步颜色过渡（CSS 渐变 background-image 也不是可插值属性）；只有原有填充宽 300ms 过渡继续生效。
 - Notification 容器 600ms/200ms delay、Menu 几何过渡、ant-mobile loadingContent/DatePicker/Cascade loading、ReduceMotion 引擎边界、MyGo ghost 退场内容子树及逐控件“交互 / 精致感”等旧 backlog 不变；整体 goal 保持 active。
 
 ## 44. Round 36：Progress Circle 的 conic 渐变 strokeColor（2026-12-26，goal round 36）
@@ -1097,7 +1097,7 @@
 
 ### 44.4 仍保留 / 边界
 
-- Circle 渐变已补整圈 conic 取色 + butt cap；不复刻 PtgCircle 的第二层 linear-gradient 与带 alpha 的合成，不提供 antd `gapDegree`/`dashboard`，`ProgressSuccess` 双弧仍不接渐变，Steps 不接渐变，数组元素仍只接受实色；success.strokeColor 渐变、数值/数组 size 未移植。Circle 渐变不会有额外颜色补间（同 CSS），仅沿用既有 300ms 弧长过渡。
+- Circle 渐变已补整圈 conic 取色 + butt cap；不复刻 PtgCircle 的第二层 linear-gradient 与带 alpha 的合成，不提供 antd `gapDegree`/`dashboard`，`ProgressSuccess` 双弧仍不接渐变，Steps 不接渐变，数组元素仍只接受实色；success.strokeColor 上游类型仅为 string、数值/数组 size 已由 §47 关闭。Circle 渐变不会有额外颜色补间（同 CSS），仅沿用既有 300ms 弧长过渡。
 - Notification 容器 600ms/200ms delay、Menu 几何过渡、ReduceMotion 引擎边界、MyGo ghost 退场内容子树及逐控件“交互 / 精致感”等旧 backlog 不变；ant-mobile Picker 家族 loading 与自定义 loadingContent 已分别由 §45/§46 关闭。整体 goal 保持 active。
 
 ## 45. Round 37：ant-mobile DatePicker / Cascade 系列 loading 状态（2026-12-26，goal round 37）
@@ -1130,8 +1130,6 @@
 ### 45.4 仍保留 / 边界
 
 - 本轮补的是 `loading bool` 与默认 SpinLoading：DatePicker/DatePickerView、CascadePicker/CascadePickerView 继承 Picker 的 SpinLoading 语义，Cascader/CascaderView 用 Skeleton；当时尚未暴露的可定制 `loadingContent` 已由 §46 关闭。loading 是静态切换选项（同 Round 33 PickerLoading），不是动态信号；Cascader 的 loading 头部确定不禁用是上游现状，不是遗漏。
-- Notification 容器 600ms/200ms delay、Menu 几何过渡、ReduceMotion 引擎边界、MyGo ghost 退场内容子树、success.strokeColor/Progress 数值数组 size 与逐控件“交互 / 精致感”等旧 backlog 不变；整体 goal 保持 active。
-
 ## 46. Round 38：ant-mobile loadingContent 自定义加载内容（2026-12-26，goal round 38）
 
 ### 46.1 antd-mobile v5.43.0 对照
@@ -1160,4 +1158,33 @@
 ### 46.4 仍保留 / 边界
 
 - 自定义内容只替换 loading 容器中的默认 SpinLoading；容器仍由组件控制，内容尺寸与内部布局由调用方负责。loadingContent 为静态构建闭包而非动态信号；Cascader/CascaderView 按上游无 loadingContent，传入会被忽略并继续 Skeleton（不是遗漏）。loading bool 的静态切换、Cascader loading 头部确定不禁用等 Round 37 边界不变。
-- Notification 容器 600ms/200ms delay、Menu 几何过渡、ReduceMotion 引擎边界、MyGo ghost 退场内容子树、success.strokeColor/Progress 数值数组 size 与逐控件“交互 / 精致感”等旧 backlog 不变；整体 goal 保持 active。
+- Notification 容器 600ms/200ms delay、Menu 几何过渡、ReduceMotion 引擎边界、MyGo ghost 退场内容子树、success.strokeColor（上游仅 string）、Progress 数值/数组 size（已由 §47 关闭）与逐控件“交互 / 精致感”等旧 backlog 不变；整体 goal 保持 active。
+
+## 47. Round 39：Progress 数值/数组 size 与圆环几何校正（2026-12-26，goal round 39）
+
+### 47.1 antd 6.7.2 / rc-progress 1.1.0 对照
+
+- `es/progress/progress.d.ts` 的 `size?: number | [number | string, number] | ProgressSize | { width?: number; height?: number }`；`utils.js getSize`：Line 的数值给出 `[width,height]=[size,size]`，数组/对象缺 width 时为 `-1`（Line.js 用 `width>0 ? width : '100%'` 回落到整行），height 缺省 8；Steps 的数值给出每段 `size×size`，数组/对象 width 缺省 14、height 缺省 8，随后 `width *= steps` 只用于总量、每段宽仍是数组 width；Circle 数值即正方形直径（数组分支在 `progress.js` 被 warning 明确标为不接受，故本库按用法约束忽略）。
+- Line/Steps 的数值/数组尺寸只改变线体：进度百分比字号仍为 14（Small 12），success/error 徽标不跟 size 缩放。Circle 不同：`Circle.js` 中心 `fontSize = width×0.15+6`，`width<=20` 时 `smallCircle` 隐藏全部 children（真实 DOM 另包 Tooltip）。本库本轮复用同一公式并把字号取整以保持 DirectWrite 清晰；≤20 隐藏中心文字/状态图标，但未另包 Tooltip（边界）。
+- **Round 31 的线宽结论纠误**：`Circle.js` 传 `strokeWidth = max(3/width×100, 6)` 是 rc-progress 100 单位 viewBox 中的单位，不是 CSS 像素；经 `viewBox 100 → 直径 width` 缩放后实际线宽为 `max(3, width×0.06)` DIP。旧实现固定 6 DIP，因此默认 120 应约 7.2（旧6）、Small 60 应约3.6（旧6）；紧凑档同时受影响（默认直径 90：5.4、Small 45：3）。本轮改为统一公式，默认/紧凑与数值尺寸使用同一几何来源。
+
+### 47.2 实现
+
+- `progressConfig` 新增 `sizeDIP/sizeDIPSet`（数值尺寸）与 `sizeWidth/sizeHeight/sizePairSet`（数组/对象等价对）。新增兼容导出：**`func ProgressSizeDIP(dip float32) ProgressOption`**（antd `size` 数值；Line 总宽+高、Steps 每段宽+高、Circle 直径）与 **`func ProgressSizePairDIP(width, height float32) ProgressOption`**（[width,height]/对象宽高；Line 总宽和轨道高、Steps 每段宽和段高；Circle 忽略）。三个尺寸入口共用槽，后调用的 `ProgressSize` / `ProgressSizeDIP` / `ProgressSizePairDIP` 覆盖前一个；dip≤0 清除数值并恢复默认，Pair 的 0 表示该维沿用默认或 `ProgressHeight`。`ProgressHeight` 仍是主题单位，数组/数值显式 height 优先于它。宽度只收数值，不支持 antd 数组中允许的百分比/CSS 字符串。
+- Line：数值/数组 height>0 直接覆盖 `h`（DIP）；数值同时固定外框宽与连续轨道宽，数组 width>0 固定连续 Line 的外层 body 宽（center/outer、inner、普通三种排列都套用），width≤0 时保持原 100%/Fill 宽度。Steps：数值让每段 `Width/Height` 都等于 size；Pair width>0 改每段宽、width≤0 用默认 14 DIP，height>0 覆盖段高（Small/ProgressHeight 回退按上）。
+- Circle：`progressCircleDiameter` 取数值 DIP（优先）或预设直径（Small=60 单位、默认=120，仍由 `t.Space` 随密度缩放）；`progressCircleStrokeDIP` 用 `clamp(max(3,D×.06), ≤D)`；`progressCircleFontDIP` 取整 `D×.15+6`，中心文字与现有状态图标（原先与文字同大小）共用此字号缩放，标准 24/15 与既有值一致，紧凑默认 22→20、Small 14→13。窄于等于 20 的圆环不再建中心文字/图标。`ProgressSizePairDIP` 对 Circle 不生效（按上游用法 warning 忽略），也不改变 Circle 的默认/预设/数值几何。
+- 示例 `samples/feedback/demo.go::ProgressDemo` 末尾新增「自定义尺寸：ProgressSizeDIP / ProgressSizePairDIP」：96 DIP 的 64% 圆环、220×12 线形 56% 与每段12 DIP 的六段 Steps 60%；Description 同步。页高 576→704。
+
+### 47.3 测试、示例与证据
+
+- 新增 `ant/uiux_progress_size_dip_test.go` 三组（package ant_test）：
+  - `TestUIUXProgressSizeDIPLine`：`ProgressSizeDIP(44)` 的 50% 填充实测22×44；`ProgressSizePairDIP(160,12)` 为80×12；数值44与 Pair(44,44)逐像素一致。Pair(0,16)+调用方 Fill=240→50%填充120×16，并与 `ProgressHeight(4)`（4单位=16px）逐像素一致；显式 Pair height12 覆盖 ProgressHeight(5)=20，Pair height=0 回退20；数值44也覆盖 ProgressHeight(5)。
+  - `TestUIUXProgressSizeDIPSteps`：数值16→首段16×16；Pair(20,6)→20×6；Pair(0,10)→14×10；Small 后传数值16→16×16，数值16后传 Small→2×8，验证覆盖顺序。
+  - `TestUIUXProgressSizeDIPCircle`：默认120 与数值120、Small60 与数值60逐像素一致（覆盖渐变/Steps/Success 既有路径）；默认 50% 红弧的实红线宽扫描=7，D44=3、D200=12，44/200 上下跨度各为44/200；200 中心文字大于默认；Pair 用于 Circle 与默认整图一致；D20 无「50%」文字；紧凑默认=数值90 且直径90（30单位×Spacing3）。
+- 重拍并逐张目检 `feedback-04-{light,dark}-{standard,compact}.png`（480×576→480×704）与 `feedback-05`、`feedback-28` 的 8 张 480×360（圆环线宽/中心字号变化）；亮暗和标准/紧凑下新行文字不裁切、96 圆环不压右列、Pair 线未溢出、Steps 六段+外置百分比正常。`go test ./samples -run '^TestControlScreenshots$' -count=1` 通过；本轮 golden 共更新12张，基线总数仍1556。
+- `api/ant.txt` 经 apidiff 重生（新增两个导出选项）并校验兼容；`go test ./ant -count=1`、静态门禁/lint/API/文档覆盖及全量 `go test ./... -count=1` 见本轮提交前日志。
+
+### 47.4 仍保留 / 边界
+
+- `ProgressSizeDIP` / `ProgressSizePairDIP` 是构造期静态选项而非信号；未实现 responsive `size` 或字符串宽度；Circle 按上游用法 warning 忽略 Pair（antd 实际代码仍能算出数值，但明确不支持数组/对象）。Circle 的 ≤20 直径隐藏文字但没有上游的 Tooltip 包装。中心状态图标沿用本库“与文字同尺寸”的缩放而非 antd CSS 的 1.1667em 字号链（既有边界，未在本轮改变）。
+- `success.strokeColor` 只是实色 string，无渐变对象接口；不实现 gapDegree/dashboard、成功弧/Steps 渐变；`ProgressValue` 的300ms宽度/弧长/颜色过渡和所有其它既有未变。Notification 容器 600ms/200ms delay、Menu 几何过渡、ReduceMotion 引擎边界、MyGo ghost 退场内容子树与逐控件“交互 / 精致感”等旧 backlog 不变；整体 goal 保持 active。

@@ -4,6 +4,11 @@
 
 ## [Unreleased]
 
+### Round 31：Progress 预设尺寸（2026-12-26，goal round 31）
+
+- **尺寸对齐**：新增 `ProgressSize(SizeKind)` 的 antd `small` 预设。Line 高6px/百分比字号12；Steps 段宽2×高8（gap仍2）；Circle 直径60、中心字号15；线形成功/失败徽标14→12；Circle中心状态图标默认24→Small15（保留既有默认像素）。Middle/零值、Large/未知回退默认；显式 `ProgressHeight` 仍优先级更高。无默认档视觉变化，`api/ant.txt` 重生。
+- **测试/示例**：新增 `ant/uiux_progress_size_test.go`（像素测6/8高、14/2段宽、120/60直径、字号比例、状态图标与默认逐像素一致）；ProgressDemo 末尾展示 Small 圆/线/Steps，`feedback-04-*` 四张 golden 更新（1556不变）。完整 size 的数值/数组形式与渐变/数组 strokeColor 仍未做；详见 docs/20 §39。
+
 ### Round 30：Notification 16px 悬停桥与 stack 列表级暂停（2026-12-26，goal round 30）
 
 - **交互对齐**：按 antd 6.7.2 `notification.js:62-68` 给通知卡加透明 `::after` 等价悬停桥（卡片上方 `t.Space(4)`：标准16px、紧凑12px，随 clip/transform 裁切），指针滑过卡片上方空隙不再中断悬停。

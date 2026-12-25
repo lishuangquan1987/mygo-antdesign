@@ -192,6 +192,12 @@
 - **测试**：新增 `ant/uiux_notification_hover_bridge_test.go`：桥中心(350,16)暂停3s、桥上方(350,4)恢复剩余1.2s；两卡3s悬停新卡全保持；PauseOnHover三种组合按卡开关；stack=false悬停仅本卡。既有 Notification 全集与 `go test ./ant -count=1` PASS。docs/20 §38。
 - **仍保留**：Notification `600ms+200ms delay` list content 高度过渡仍未做（列表级悬停用打开卡hover聚合近似 Content listHovering；空白列表块不算）；Progress渐变/数组色/full size；Menu几何；ant-mobile Picker loading/Popup closeOnSwipe；ReduceMotion、MyGo ghost、逐控件精致感。整体goal active。Round29 abf6150 已推送 origin==HEAD；本轮待提交/推送。
 
+### Round 31（goal round 31，2026-12-26 01:xx）
+
+- **已实现**：`ant/feedback.go` 新增兼容导出 `ProgressSize(SizeKind)`（antd Progress 的 Small 预设）：Line 高6/文字12；Steps 段2×8（gap2）；Circle 直径60/中心文字15；线形 success/error 徽标14→12；Circle中心图标默认24→Small15（既有默认不变）。Middle/零值/未知/Large 回退默认（antd ProgressSize 类型不含 large），显式 ProgressHeight 覆盖 Small 线高。全用 t.Space/Rem；无默认档像素变化。`api/ant.txt` 重生。
+- **测试/示例**：新增 `ant/uiux_progress_size_test.go`：像素量线高8/6、Steps宽14/2且高8、Circle外框120/60、字体 bounds比例、徽标14/12与Circle图标缩小、默认/Middle/Large逐像素一致；`ProgressDemo` 加 Small 圆/线/Steps，`feedback-04-*`四张golden更新(高度424)，基线1556不变。docs/20 §39。
+- **仍保留**：数值/数组 size（任意宽高、直径）、strokeColor 渐变/数组/success渐变；Notification 600ms list height；Menu几何；ant-mobile Picker loading/Popup closeOnSwipe；ReduceMotion、MyGo ghost、逐控件精致感。整体goal active。Round30 36d0739 已推送 origin==HEAD；本轮待提交/推送。
+
 ---
 
 ## 0. 用户要求与当前停止点

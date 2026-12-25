@@ -713,7 +713,8 @@ type progressConfig struct {
 	stepsGapSet bool
 	align       ProgressAlignKind
 	infoPos     ProgressPositionKind
-	height      float32 // 线形轨道高度（主题单位）；0 用默认 2 = 8px
+	height      float32  // 线形轨道高度（主题单位）；0 用默认 2 = 8px
+	size        SizeKind // ProgressSize 预设；Small 为 antd size="small"，其余按默认
 	format      func(int) string
 	format2     func(int, int) string // antd format(percent, successPercent) 双参形式
 	stroke      style.Color
@@ -764,6 +765,17 @@ func ProgressPercentPosition(align ProgressAlignKind, placement ProgressPosition
 // 百分比（ProgressPositionInner）可配 ProgressHeight(5)（20px）等高度。
 func ProgressHeight(units float32) ProgressOption {
 	return func(c *progressConfig) { c.height = units }
+}
+
+// ProgressSize 设置 antd Progress 的预设尺寸（antd Progress size 的
+// small / medium 子集）。Small：线形轨道高 6px、百分比文字 12px；Steps
+// 每段 2×8；Circle 直径 60、中心文字 15px、成功/失败状态图标 15px。
+// Middle/零值保持 antd 默认：线形 8px 高 / 14px 文字，Steps 14×8，Circle
+// 120 直径 / 24px 文字。antd 6.7.2 的 ProgressSize 类型不包含 large，本库
+// 对 Large 与未知值也按默认中档处理（与 antd 运行时回退一致）。手动
+// ProgressHeight 的线形高度优先于 Small 预设。
+func ProgressSize(s SizeKind) ProgressOption {
+	return func(c *progressConfig) { c.size = s }
 }
 
 // ProgressFormat 设置进度文字的单参模板（antd format 的简化版，只传取整后
@@ -945,15 +957,19 @@ func progressStatus(cfg *progressConfig, value float64) Status {
 // statusBadge 线形进度条的状态图标：实心圆 + 白色勾 / 叉（CheckCircleFilled /
 // CloseCircleFilled），14px。图标固定白色（与 alertGlyph 一致）：暗色主题下
 // t.Surface 是深色，用它会在语义色底上画出深色勾叉。
-func statusBadge(ok bool, color style.Color) {
+func statusBadge(ok bool, color style.Color, size SizeKind) {
 	c := ui.Current()
 	t := ui.Untrack(c.Theme)
-	ui.Box().Style(style.Width(t.Space(3.5)), style.Height(t.Space(3.5)), style.Radius(t.Space(1.75)), style.Background(color), style.Align(style.Center), style.Justify(style.Center)).Children(func() {
+	diameter, glyphSize := t.Space(3.5), t.Space(2)
+	if size == Small {
+		diameter, glyphSize = t.Space(3), t.Space(1.75) // antd Progress small 图标 12px
+	}
+	ui.Box().Style(style.Width(diameter), style.Height(diameter), style.Radius(diameter/2), style.Background(color), style.Align(style.Center), style.Justify(style.Center)).Children(func() {
 		glyph := Check
 		if !ok {
 			glyph = Close
 		}
-		Icon(glyph, IconSizeDIP(t.Space(2)), IconColor(white))
+		Icon(glyph, IconSizeDIP(glyphSize), IconColor(white))
 	})
 }
 
@@ -978,6 +994,9 @@ func Progress(value float64, opts ...ProgressOption) ui.Element {
 	heightUnits := cfg.height
 	if heightUnits <= 0 {
 		heightUnits = 2
+		if cfg.size == Small && cfg.steps <= 0 {
+			heightUnits = 1.5 // antd Progress small：线形 6px（默认 8）
+		}
 	}
 	t := ui.Untrack(c.Theme)
 
@@ -1020,6 +1039,10 @@ func Progress(value float64, opts ...ProgressOption) ui.Element {
 	}
 	track := func() {
 		if cfg.steps > 0 {
+			stepWidth := t.Space(3.5)
+			if cfg.size == Small {
+				stepWidth = t.Space(0.5) // antd Progress small Steps：每段 2px
+			}
 			segments := ui.Row().Style(style.Gap(t.Space(0.5)), style.Height(h), style.Align(style.Center))
 			segments.Children(func() {
 				for i := 0; i < cfg.steps; i++ {
@@ -1027,9 +1050,9 @@ func Progress(value float64, opts ...ProgressOption) ui.Element {
 					segColor := func() style.Color { return progressSegmentColor(t, cfg, read(), idx) }
 					if cfg.value != nil {
 						anim := ui.AnimateColorTo(segColor, ui.Animation{Duration: 300 * time.Millisecond, Ease: internal.EaseCSS})
-						ui.Box().Style(style.Width(t.Space(3.5)), style.Height(h), style.Background(func() style.Color { return anim.Get() }))
+						ui.Box().Style(style.Width(stepWidth), style.Height(h), style.Background(func() style.Color { return anim.Get() }))
 					} else {
-						ui.Box().Style(style.Width(t.Space(3.5)), style.Height(h), style.Background(segColor()))
+						ui.Box().Style(style.Width(stepWidth), style.Height(h), style.Background(segColor()))
 					}
 				}
 			})
@@ -1172,9 +1195,9 @@ func progressLineIndicator(t *ui.Theme, cfg *progressConfig, value float64) {
 	switch progressStatus(cfg, value) {
 	case StatusSuccess:
 		// antd：状态为 success / error 时以实心圆图标代替百分比文字。
-		statusBadge(true, style.Palette.Success)
+		statusBadge(true, style.Palette.Success, cfg.size)
 	case StatusError:
-		statusBadge(false, style.Palette.Danger)
+		statusBadge(false, style.Palette.Danger, cfg.size)
 	default:
 		progressLineIndicatorText(t, cfg, value, style.Palette.Text)
 	}
@@ -1183,7 +1206,11 @@ func progressLineIndicator(t *ui.Theme, cfg *progressConfig, value float64) {
 // progressLineIndicatorText 是线形百分比文字：与条形填充同样钳制 0–100
 // （此前 value=150 会显示「150%」，与 godoc 的截断声称不符）。
 func progressLineIndicatorText(t *ui.Theme, cfg *progressConfig, value float64, color style.Color) {
-	ui.Text(progressText(cfg, value)).Style(style.TextColor(color), style.FontSize(t.FontSize), style.SingleLine(true))
+	font := t.FontSize
+	if cfg.size == Small {
+		font = internal.Rem(t, 0.86) // antd Progress small：fontSizeSM=12px
+	}
+	ui.Text(progressText(cfg, value)).Style(style.TextColor(color), style.FontSize(font), style.SingleLine(true))
 }
 
 // progressIndicatorColor 是外置指示文字的状态色：success / error 时与
@@ -1485,7 +1512,11 @@ func ProgressCircle(value float64, opts ...ProgressOption) ui.Element {
 			}
 		}
 	}
-	size := t.Space(30)
+	circleUnits := float32(30)
+	if cfg.size == Small {
+		circleUnits = 15 // antd Progress size="small"：圆直径 60（默认 120）
+	}
+	size := t.Space(circleUnits)
 	thick := t.Space(1.5) // antd circle: max(size*0.05, 6) = 6px
 
 	box := ui.Box().Style(style.Width(size), style.Height(size), style.Align(style.Center), style.Justify(style.Center))
@@ -1615,9 +1646,9 @@ func progressCircleIndicator(t *ui.Theme, cfg *progressConfig, value float64) {
 	}
 	switch progressStatus(cfg, value) {
 	case StatusSuccess:
-		Icon(Check, IconSizeDIP(t.Space(6)), IconColor(style.Palette.Success))
+		Icon(Check, IconSizeDIP(progressCircleIconSize(t, cfg)), IconColor(style.Palette.Success))
 	case StatusError:
-		Icon(Close, IconSizeDIP(t.Space(6)), IconColor(style.Palette.Danger))
+		Icon(Close, IconSizeDIP(progressCircleIconSize(t, cfg)), IconColor(style.Palette.Danger))
 	default:
 		progressCircleText(t, cfg, value)
 	}
@@ -1625,6 +1656,19 @@ func progressCircleIndicator(t *ui.Theme, cfg *progressConfig, value float64) {
 
 func progressCircleText(t *ui.Theme, cfg *progressConfig, value float64) {
 	// 与线形 Progress 一致：文字同样钳制 0–100，并支持自定义 format。
+	font := internal.Rem(t, 1.7)
+	if cfg.size == Small {
+		font = internal.Rem(t, 1.07) // 60*.15+6=15px（默认 120*.15+6=24px）
+	}
 	ui.Text(progressText(cfg, value)).
-		Style(style.TextColor(style.Palette.Text), style.FontSize(internal.Rem(t, 1.7)))
+		Style(style.TextColor(style.Palette.Text), style.FontSize(font))
+}
+
+// progressCircleIconSize 是 Circle 成功/失败中心图标的尺寸。保持既有默认
+// 24px；Small 按 60/120 等比例缩为 15px，避免图标相对小圆环显得过大。
+func progressCircleIconSize(t *ui.Theme, cfg *progressConfig) float32 {
+	if cfg.size == Small {
+		return t.Space(3.75)
+	}
+	return t.Space(6)
 }

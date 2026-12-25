@@ -4,6 +4,11 @@
 
 ## [Unreleased]
 
+### Round 14：Message / Notify Toast 入退场 Motion（2026-12-25，goal round 14）
+
+- **动效**：`antToastViewport` 的 Toast root 增加 200ms `internal.EaseAntdInOut` 的 Pose + Opacity 过渡，Enter/Exit 使用 antd 6.7.2 Message（rc-notification top）的 `translateY(-64px)+opacity 0`；Message 与 Notify 共用 root，退场由 MyGo `For` 保留 ghost 至 200ms 后卸载。无公开 API 变化。
+- **测试**：新增 `ant/uiux_message_motion_test.go` 的 `TestUIUXMessageMotion` / `TestUIUXNotifyMotion`（首/中/终帧、Animating、默认3s仍显示、Close 后退场、200ms ghost 卸载且区域像素恢复）；既有 Message/Notify 测试 PASS；静态1556基线无变。详见 docs/20 §23。
+
 ### Round 13：ProgressFormat 自定义进度文字（2026-12-25，goal round 13）
 
 - **新增兼容 API**：`func ProgressFormat(fn func(int) string) ProgressOption`，对应 antd `format` 的 Go 简化版（仅传入取整钳制后的百分比）。默认 `%d%%`；有模板时 success/error 也显示文字，线形外置文字用主题 success/danger/text 色，inner 白字，Steps inner 强制文字，Circle 使用模板文字。inner 最小宽度按模板实际输出实测，避免长文案被裁。`ProgressValue` 变更时即时调用模板。`api/ant.txt` 已重生。

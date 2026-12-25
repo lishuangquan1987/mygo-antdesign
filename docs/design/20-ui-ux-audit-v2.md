@@ -566,3 +566,21 @@
 ### 22.3 仍保留 / 边界
 
 - 未移植 antd `format` 的第二参数 `successPercent`（本库没有 success 并行进度）；Progress 的 success 分段、`railColor/strokeColor` 自定义色板与完整 `size` 档仍留待后续。Notification 自定义 stack 配置/600ms 容器高度、Message/Toast、ReduceMotion 引擎边界、MyGo ghost 退场子树及逐控件“交互 / 精致感”审查仍在；整体 goal 保持 active。
+
+## 23. Round 14：Message / Notify Toast 入场与退场 Motion（2026-12-25，goal round 14）
+
+### 23.1 对照与实现
+
+- antd 6.7.2 `es/message/PureList.js` 的 Message 直接复用 `@rc-component/notification` 的 `NotificationList placement="top"`（`stack:false`），并非无 Motion 的独立静态提示。`@rc-component/notification@2.1.1 assets/index.css` 的 `.rc-notification-top` 进入/出现从 `translateY(-64px)+opacity 0` 到原位，退场从原位回到 `translateY(-64px)+opacity 0`；antd `notification/style/notification.js` 的 `genNotificationItemMotionStyle` 以 `motionDurationMid=200ms`、`motionEaseInOut`（`cubic-bezier(.645,.045,.355,1)`）过渡 `transform/inset/clip-path/opacity`，覆盖 rc 资源里的 300ms/Quint 默认值。Message 2 秒/3 秒计时仍与 Motion 独立，退场期间保留 ghost。
+- `ant/feedback.go::antToastViewport` 的 `msg.Root.Style(...)` 增加 `ui.Animate(&ui.Transition{Animation: ui.Animation{Duration: 200ms, Ease: internal.EaseAntdInOut}, Pose: true, Opacity: true})` 与 `style.Enter/Exit(style.Pose(style.Transform{Y: -t.Space(16)}), style.Opacity(0))`。标准档 `t.Space(16)=64px`，曲线用 `EaseAntdInOut`；`Pose` 移动由 MyGo 的 `Pose` 过渡负责（ReducedMotion 下遵循既有引擎策略），`Opacity` 同步。`entering/leaving` 都作用于 MyGo `For` 行的根，故退出时自动保留 ghost 到 200ms 再卸载。Message 与 Notify 共用该 root，两者同时补齐；无公开 API 变化，也不改静态外观/示例截图。
+
+### 23.2 回归与证据
+
+- 新增 `ant/uiux_message_motion_test.go`：
+  - `TestUIUXMessageMotion`：点击后 `Animating()==true`；入场首帧标题 y≈−53.7（低于稳态 8.0）、采样中间帧 y≈6.0 位于两端之间且与首帧/稳态像素都不同；300ms 后静止、文案仍在；2 秒后默认 3s 的 Message 仍显示；`MessageDismissAll` 后立即 `Animating()==true`，退场中间帧与起点不同，再 200ms 后文案从文本树移除、居中提示区域与入场前逐像素一致。
+  - `TestUIUXNotifyMotion`：Notify 同样验证入场的上落中间帧、标题与描述到终态、退场中帧、200ms 后 ghost 卸载且区域无残留。残留断言只看居中提示区域（点击按钮自身的 hover/focus 像素不计）。
+- 既有 `TestUIUXMessageWrapsAndDefaultsToThreeSeconds`（默认3s、长文换行）、`TestMessageNotifyReturnKey`、`TestNotifyRendersDescriptionAndAction` 等 Message/Notify 回归全部 PASS；`go test ./ant -count=1` PASS；静态 1556 张基线预期无变化。全量 `go test ./...`、`gofmt`/`go vet`/`internal/check`/`golangci-lint`/API 检查收尾通过（见提交说明）。
+
+### 23.3 仍保留 / 边界
+
+- 本轮关闭“Message/Notify Toast 无独立入场曲线”这一项；仍有 Notification 自定义 stack 配置与 600ms 容器高度、Progress success 分段/自定义色板/完整 size 档、ReduceMotion 对 colors/opacity/radius/shadows 的 MyGo 引擎边界、MyGo ghost 退场内容子树边界，以及逐控件“交互 / 精致感”审查；整体 goal 保持 active。

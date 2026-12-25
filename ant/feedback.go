@@ -579,6 +579,18 @@ func antToastViewport() {
 			style.Shadow(style.BoxShadow{X: 0, Y: t.Space(1.5), Blur: t.Space(4), Spread: 0, Color: internal.PanelShadow(t)}),
 			style.Align(style.Center),
 			style.MaxWidth(style.Percent(100)),
+			// antd 6.7.2 Message 复用 rc-notification top 布局：从
+			// translateY(-64px)+opacity 0 进入，退场回到同一偏移并淡出。
+			// antd 共享 notice 样式覆盖 rc 默认 300ms，给 transform/inset/
+			// clip-path/opacity 200ms motionEaseInOut；MyGo Toast 的 For
+			// 有 Exit，可保留这张卡到 200ms 退场完成再卸载。
+			ui.Animate(&ui.Transition{
+				Animation: ui.Animation{Duration: 200 * time.Millisecond, Ease: internal.EaseAntdInOut},
+				Pose:      true,
+				Opacity:   true,
+			}),
+			style.Enter(style.Pose(style.Transform{Y: -t.Space(16)}), style.Opacity(0)),
+			style.Exit(style.Pose(style.Transform{Y: -t.Space(16)}), style.Opacity(0)),
 		)
 		msg.Root.Children(func() {
 			// 语义色图标（antd message 的 CheckCircleOutlined 等）。

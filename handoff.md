@@ -89,6 +89,12 @@
 - **已实现**：新增兼容 API `ProgressFormat(fn func(int) string)`（antd format 的 Go 简化，fn 收到本库钳制取整后的 0–100 整数）。默认 `%d%%`；传模板时连 success/error 都显示文字（外置线形文字用主题 Success/Danger/Text 色、inner 白字、Steps inner 强制文字、Circle 用模板文字）；inner 最小宽度按实际模板输出 `ui.ShapeText` 实测（长文案 0% 不被裁）；ProgressValue 变化时文案立即用新值重建。旧 `successPercent` 第二参因无 success 分段 API 暂不提供。`api/ant.txt` 已重生。
 - **示例与验证**：`ProgressDemo` 加 `68 / 100` 示例；`feedback-04-*` 4 张基线预期更新（1556 不变）。新增 `TestUIUXProgressFormat`（取整、success/danger 文字色像素、inner 0% 长文案、Circle success、ProgressValue 20→70 文案即时更新）。docs/20 §22。整体 goal 保持 active；远端已在 Round 12 收尾同步（origin==HEAD），本轮提交后需推送。
 
+### Round 14（goal round 14，2026-12-25 18:xx）
+
+- **已实现**：`antToastViewport` 的 `ToastParts.Root` 加 antd 6.7.2 Message（复用 rc-notification top）的 200ms `internal.EaseAntdInOut` Pose+Opacity 入退场；Enter/Exit 从 `translateY(-t.Space(16))`（标准64px）+opacity0 到原位/反向。Message 与 Notify 共用 root，MyGo Toast 的 `For` 保留 Exit ghost 至200ms后卸载。无新 API，示例/静态基线不变。
+- **测试**：新增 `ant/uiux_message_motion_test.go::TestUIUXMessageMotion` / `TestUIUXNotifyMotion`（首帧 y=-53.7→中帧6→稳态8；中间帧像素不同；300ms 后 Animating=false；2秒后默认3秒 Message 仍显示；Close 后 Animating/中帧/200ms ghost 卸载/提示区域无残留）。既有 Message/Notify 时长、key、描述/操作回归 PASS；`go test ./ant` PASS。docs/20 §23。
+- **仍保留**：Notification 自定义 stack 配置/600ms 容器高度、Progress success 分段/自定义色板/完整 size 档、ReduceMotion 引擎边界、MyGo ghost 退场子树、逐控件交互/精致感审查；整体 goal 保持 active。Round 13 提交 e08ad24 已推送，本轮提交后需推送。
+
 ---
 
 ## 0. 用户要求与当前停止点

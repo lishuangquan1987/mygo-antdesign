@@ -154,7 +154,7 @@ func Breadcrumbs(items []BreadcrumbItem, opts ...BreadcrumbsOption) ui.Element {
 						panelHover = in
 						onHoverChange()
 					})
-					internal.PopupPanelSlide(t, panel, false)
+					internal.PopupPanelSlide(t, panel)
 					dropdownMenu(t, it.Menu, func() { menu.Set(false) })
 				})
 			}
@@ -357,7 +357,7 @@ func Dropdown(label string, items []MenuItem, opts ...DropdownOption) ui.Element
 				onHoverChange()
 			})
 		}
-		internal.PopupPanelSlide(t, panel, false)
+		internal.PopupPanelSlide(t, panel)
 		dropdownMenu(t, items, func() { open.Set(false) })
 	})
 	return host

@@ -45,16 +45,14 @@ func PopupPanel(t *ui.Theme, panel ui.Element) ui.Element {
 
 // PopupPanelSlide 同 PopupPanel，但使用 antd Select / Dropdown 的 slide-up /
 // slide-down（scaleY(0.8)→1 + opacity，原点在靠近锚点的一侧）。入场
-// EaseOutQuint、退场 EaseInQuint，200ms（style/motion/slide.js）；originBottom
-// 为 true 时按 slide-down 取右下原点（100% 100%），否则按 slide-up 取左上
-// 原点（0% 0%）。
-func PopupPanelSlide(t *ui.Theme, panel ui.Element, originBottom bool) ui.Element {
-	originY := s.Frac(0)
-	originX := s.Frac(0)
-	if originBottom {
-		originY = s.Frac(1)
-		originX = s.Frac(1)
-	}
+// EaseOutQuint、退场 EaseInQuint，200ms（style/motion/slide.js）。
+//
+// 原点不写死：MyGo 对有 AttachedPlacement 的浮层按实际侧别取锚点边（贴锚点
+// 一侧固定、另一端向锚点收拢），翻到锚点上方会自动从底边展开；这正好覆盖
+// 本库全部 PopupPanelSlide 调用点（请求 bottom、空间不足时向上翻）的
+// slide-up / slide-down 两种来源。此前额外的 originBottom 参数在 Transition
+// 的 Pose 插值里不生效，且把所有调用都写成 false，容易误称「未感知 placement」。
+func PopupPanelSlide(t *ui.Theme, panel ui.Element) ui.Element {
 	return panel.Style(
 		s.Padding(0),
 		s.Radius(t.Radius+t.Space(0.5)),
@@ -63,8 +61,8 @@ func PopupPanelSlide(t *ui.Theme, panel ui.Element, originBottom bool) ui.Elemen
 		s.BorderColor(t.Border),
 		s.Shadow(s.BoxShadow{X: 0, Y: 6, Blur: 16, Spread: 0, Color: PanelShadow(t)}),
 		ui.Animate(&ui.Transition{Animation: MotionSlideIn(), ExitEase: EaseInQuint, Pose: true, Opacity: true}),
-		s.Enter(s.Opacity(0), s.Pose(s.Transform{ScaleY: 0.8, OriginX: originX, OriginY: originY})),
-		s.Exit(s.Opacity(0), s.Pose(s.Transform{ScaleY: 0.8, OriginX: originX, OriginY: originY})),
+		s.Enter(s.Opacity(0), s.Pose(s.Transform{ScaleY: 0.8})),
+		s.Exit(s.Opacity(0), s.Pose(s.Transform{ScaleY: 0.8})),
 	)
 }
 

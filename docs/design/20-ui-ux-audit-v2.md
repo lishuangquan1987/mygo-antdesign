@@ -260,7 +260,7 @@
 | Navigation | Tabs 墨条+roving；Steps hover；Sidebar FocusGroup/键；Transfer 下拉/行禁/搜索/按钮/行高；Breadcrumb 末项+对齐 | 无已知未决 P2（Breadcrumb 末项为 Round3 lead 修改；见 §9.2） |
 | Native | EditableText AriaLabel/Enter；ShortcutRecorder 自绘；IDE 等宽/hover；CodeEditor/RTE 可编辑示例；Scroll 边界；MeterLabel a11y/不只靠色；ChartPlot 宽；PreviewCard；RemoteImage | DecimalInput 同 TextInput 域 BLOCKED-UPSTREAM；RemoteImage loaded 态受无外网环境限制；真实桌面窗口/读屏器未验收 |
 | Gallery 壳层 / 工具条 / 示例卡 | T-05b/T-06/T-07/T-11、769 换行、搜索/gutter/抽屉/面包屑/IDE 标题/skip link/侧栏滚动/GC-03/GC-08、品牌色等 | SH-P2-03 固定页头高度（769×600 仍高）结构性未改；GC-02 仍有少量单示例页（以当前页面统计为准）；GC-06 示例无 import 按 docs/07 文档边界关闭；占位符/Empty 说明色对比偏低仍未统一提升；`T-12` docs 已部分更新，最终见 §9.5 |
-| 动效（新增） | 缓动补齐；Popup/Tooltip/Modal/Drawer enter+exit；TimeInput 面板 slide；Radio/Checkbox；Collapse/Collapsible 箭头；Upload 列表/图片卡片 Enter/Exit（见 §9.8） | Progress 轨道过渡受静态 value API 限制未做；slide 仅按 originBottom 补 X 原点、无 placement 感知；Upload 进度条 / Carousel / Tour / Notification / Message / Tabs 换行 / Rating 颜色过渡未做；ReduceMotion 下 colors/opacity 仍平滑（MyGo 限制） |
+| 动效（新增） | 缓动补齐；Popup/Tooltip/Modal/Drawer enter+exit；TimeInput 面板 slide；Radio/Checkbox；Collapse/Collapsible 箭头；Upload 列表/图片卡片 Enter/Exit（见 §9.8） | Progress 轨道过渡受静态 value API 限制未做（**已由 §14 关闭**）；slide 的 placement 说明见 **§15 更正**；Upload 进度条 / Carousel / Tour / Notification / Message / Tabs 换行 / Rating 颜色过渡未做（后续 §10–§13 已关闭）；ReduceMotion 下 colors/opacity 仍平滑（MyGo 限制） |
 
 ### 9.5 最终验证（2026-12-25 收尾，Windows / Go 1.27.3）
 
@@ -293,7 +293,7 @@
 **已实现（`ant/uiux_motion_test.go` 5 组回归 + `go test ./ant -count=1` 通过）**：
 
 - `internal/motion.go`：新增 `EaseOutCirc`、`EaseInBack`、`EaseInQuint` 与 `MotionZoomIn(200ms/EaseOutCirc)`、`MotionZoomFastIn(100ms/EaseOutCirc)`、`MotionSlideIn(200ms/EaseOutQuint)`、`MotionCollapse(300ms/EaseCSS)`。
-- `internal/popup.go`：`PopupPanel` 入场 200ms EaseOutCirc / 退场 200ms EaseInOutCirc；`PopupPanelSlide` 入场 200ms EaseOutQuint / 退场 200ms EaseInQuint，并补 `(0,0)`/`(1,1)` 的 slide 原点（按 `originBottom` 切）。
+- `internal/popup.go`：`PopupPanel` 入场 200ms EaseOutCirc / 退场 200ms EaseInOutCirc；`PopupPanelSlide` 入场 200ms EaseOutQuint / 退场 200ms EaseInQuint。当时写的 `originBottom` 原点开关在 §15 复核中被删除（实测由 MyGo 按定位结果自动取锚点边）。
 - `ant/overlay.go`：Tooltip 改 zoom-big-fast（100ms，入场 EaseOutCirc / 退场 EaseInOutCirc）。
 - `ant/feedback.go`：Modal/Confirm 遮罩 200ms linear；面板入场 300ms EaseOutCirc、退场 200ms EaseInOutCirc，scale 0.2→1。
 - `ant/drawer.go`：遮罩 300ms EaseCSS；面板 300ms EaseCSS，X 位移 + opacity 0.7→1（退场回 0.7）。
@@ -307,7 +307,7 @@
 **未实现 / 保留**：
 
 - Progress 轨道过渡：`Progress(value float64)` 是静态位置参数，v2 单次视图无信号绑定；`ui.Dynamic` 重建会丢节点身份，直接加过渡不会触发；需 API 变更（信号绑定/内部动画值）后续做。**（已由 §14 的 `ProgressValue` 关闭）**
-- slide 的 **placement 感知**：只按 `originBottom` 补了 X 原点，现有 11 处调用仍固定传 `false`，翻转到锚点上方时未自动切 slide-down 原点。
+- slide 的 **placement 感知**：当时的结论是“只按 `originBottom` 补了原点、11 处传 false”。**§15 复核更正**：该参数在 Transition 中不生效，实际像素证明 MyGo 已按真实侧别取锚点边；本轮删除了误导性的参数与显式原点并补上下翻转的逐帧回归。
 - Upload 进度条过渡、Carousel 250/300ms 收口、Tour/Notification/Message 入场、Tabs 换行/卡片下划线、Rating 颜色过渡未动（见 §9.7）。
 - 静态基线影响：Modal/Drawer/Popup/Tooltip/Checkbox/Radio/Upload 的 settled 终态与改动前一致；**Collapse/Collapsible 默认展开态的箭头形状由 Down 改为 Right 旋转 90°**，相关逐示例基线随本轮全量重拍更新。
 - MyGo `ReduceMotion` 仅让 Pose/Position/Size 立即到位，colors/opacity/radius/shadows 仍会平滑过渡（antd `genNoMotionStyle` 会全禁）；循环动画均已由控件自行判断 `Preferences.ReduceMotion`。属引擎限制，登记后续。
@@ -360,7 +360,7 @@
 ### 11.3 本轮后仍保留（下一轮继续）
 
 - **（已由 §14 以 `ProgressValue` 关闭）** Progress 轨道过渡：原静态位置参数无信号绑定，见 §14。
-- slide 的 placement 感知仍固定 `originBottom=false`（翻转到锚点上方不切 slide-down 原点）。
+- **（已由 §15 更正并关闭）** slide 的 placement 感知：旧记录写的“固定 `originBottom=false` 不切原点”是误判，实际由 MyGo 自动锚点按翻转结果选择。
 - **（已由 §12 关闭）** Upload 进度条：本轮探针发现 `Percent` 改变时 `ui.For` 把同 key 的整行重建（`Animating=true`，行 Enter 过渡重播），不能只在内层加 Width Transition；需先改用 `ui.ForStore` 保持行身份（或引入逐文件动画状态）再接 300ms EaseInOutCirc。
 - **Notification 卡片 enter/exit 已由 §12 关闭**；Message/Notify 仍受 MyGo Toast 底座限制。Notification 的 rc CSS 对照：300ms `translateX(64px)+opacity`、曲线 cubic-bezier(.22,1,.36,1)，列表高度 600ms（见 §12.3 的剩余细分）。
 - MyGo `ReduceMotion` 对 colors/opacity/radius/shadows 仍平滑（Pose/Position/Size 已遵循 ReduceMotion，自动播放 loops 已由控件自行判断）——引擎边界。整体目标保持 active。
@@ -381,7 +381,7 @@
 
 ### 12.3 仍未关闭
 
-- **（已由 §14 关闭）** Progress 轨道（`Progress(value float64)` 静态参数无信号 API）；placement 感知 slide（11 处 PopupPanelSlide 仍固定 originBottom=false）。
+- Progress 轨道（`Progress(value float64)` 静态参数无信号 API）**已由 §14 关闭**；placement 感知 slide **已由 §15 更正并关闭**（删除无效的 originBottom 与显式原点，补上下翻转回归）。
 - Notification 的 **stack 收拢缩放/裁切**与 rc-notification 的列表高度 `600ms + 200ms delay` 近似未全接：当前以卡片 300ms Position 平滑补位；Message/Notify 仍由 MyGo Toast 限制。
 - MyGo ReduceMotion 对 colors/opacity/radius/shadows 的引擎边界。
 - “精致感”与交互层面的逐控件审查仍未完成；整体 goal 保持 active。
@@ -401,7 +401,7 @@
 
 ### 13.3 仍保留
 
-- **（已由 §14 关闭）** Progress 轨道过渡；placement 感知 slide；Notification stack 的 600ms 列表高度/收拢裁切；Message/Notify 的 Toast 底座；ReduceMotion 对 colors/opacity/radius/shadows 的引擎边界。
+- Progress 轨道过渡**已由 §14 关闭**；placement 感知 slide **已由 §15 更正并关闭**；Notification stack 的 600ms 列表高度/收拢裁切；Message/Notify 的 Toast 底座；ReduceMotion 对 colors/opacity/radius/shadows 的引擎边界。
 - 逐控件的“交互 / 精致感”审查仍未完成；整体 goal 保持 active，本轮不宣称结项。Notification 目前只实现默认 `pauseOnHover=true`，尚无对应 antd `pauseOnHover` 的关闭选项（未新增公开 API）。
 
 ## 14. Round 5：Progress 动态值、宽度与状态色过渡（2026-12-25，goal round 5）
@@ -415,9 +415,26 @@
 
 - **线形**：信号变化时由持久的 `ui.Animated` 推动填充宽度（`track.Size().Get().Width × pctAnim/100`）；同时用 `ui.AnimateColorTo` 在 accent / success / danger 间走 300ms EaseInOutCirc。尾部百分比和 success/error 徽标由 `ui.Dynamic` 按目标值即时更新（success icon、100% 文字替换、0–100 钳制同静态路径）。`samples/feedback/demo.go::ProgressDemo` 的线形/环形两条都不再 `ui.Dynamic` 整块重建，拖动滑块能连续看到 300ms 过渡。
 - **环形**：Canvas 自绘（同 Rating 星标需显式 `Repaint`），`pctAnim` 驱动弧长、`colorAnim` 驱动 stroke 色，时长 300ms EaseCSS；`ui.Effect` 订阅这两个动画值并 `box.Repaint()`，中心文字/勾叉仍按目标值即时更新。静态调用保持原路径；`ProgressStatus` 显式 success/error 与自动 ≥100 success 均生效。
-- **边界**：绑定 `ProgressValue(nil)` 不在接口契约内（signal 不可为 nil）；未做 antd `Progress` 的 `steps` / `percentPosition` / `loading` 条纹等未移植维度；ReduceMotion 对 colors/opacity 的 MyGo 引擎边界仍在。placement 感知 slide、Notification stack 600ms 等保留项不变。
+- **边界**：绑定 `ProgressValue(nil)` 不在接口契约内（signal 不可为 nil）；未做 antd `Progress` 的 `steps` / `percentPosition` / `loading` 条纹等未移植维度；ReduceMotion 对 colors/opacity 的 MyGo 引擎边界仍在。placement 感知 slide 已在 §15 复核并关闭；Notification stack 600ms 等保留项不变。
 
 ### 14.3 回归与证据
 
 - 新增 `ant/uiux_progress_motion_test.go` 3 组（instrumented `ui.NewTester`，精确主色像素）：线形 20% 填充宽 **85px → 80ms 154px → 70% 303px**（文字在 `Set(70)` 后即 70%、settle 后不请求帧）；自动 success 时取样点轨道色在 80ms **既非 accent 也非 success 绿**，再等 300ms 后为 success（失败/成功徽标随目标值切换）；环形主色像素 **20%=389 → 80ms 1066 → 70%=1323**，100 时 100% 文字换成勾图标，最终无动画请求。
 - `go test ./ant` 全绿；既有 `TestProgressLine`、`TestProgressCircle`、`TestFeedbackFollowsThemeAndDensity` 通过；全量逐示例截图 `TestControlScreenshots` PASS、1556 张静态基线**无变**（静态路径未动；ProgressDemo 初始 68 的最终像素与旧版一致）。
+
+## 15. Round 6：placement 感知 slide 的实测更正与清理（2026-12-25，goal round 6）
+
+### 15.1 对照与复核
+
+- antd 6.7.2 `es/dropdown/dropdown.js:90-104` 按请求 placement 选 `slide-up`（bottom*）或 `slide-down`（top*）；`es/style/motion/slide.js` 的 `slideUpIn` 是 scaleY(.8)→1、`transformOrigin: 0% 0%`，`slideDownIn` 是 `100% 100%`；`es/select/style/dropdown.js:52-74` 也把 bottomLeft 映到 slideUpIn、topLeft/topRight 映到 slideDownIn。即原点必须跟**实际**贴在锚点的哪一侧走。
+- 用真实 `ui.PopoverBase` 浮层（上方放大内容盒、锚点分别在顶部与底部）复核：顶部锚点 `AttachedPlacement().Side == SideBottom (1)`，底部空间不足会翻成 `SideTop (2)`。把原 `originBottom` 传 `false` 与 `true` 的逐帧主色内容盒边界完全一致：下方时初始 `(25,35)-(142,176)` → 终态 `(25,35)-(142,186)`（**顶边固定 35**，底边展开）；翻上方时初始 `(25,112)-(142,216)` → 终态 `(25,87)-(142,216)`（**底边固定 216**，顶边展开）。两个方向的内容宽度都保持 118px，说明只做 scaleY。故旧参数在 Transition 的 Pose 插值中未生效，实际原点已由 MyGo 的 attached-origin 按翻面结果自动算出；§9.8/§11.3/§12.3 里“仍固定 false、翻上方不从底边展开”的旧结论是误判。
+
+### 15.2 改动
+
+- `internal.PopupPanelSlide` 删除误导性的 `originBottom bool` 参数与 `s.Enter/s.Exit` 里的显式 `OriginX/OriginY`，只保留容器外观、200ms 入场 EaseOutQuint / 退场 EaseInQuint、Opacity 与 `ScaleY(0.8)`。原点交给 MyGo 对 `AttachedPlacement` 浮层的自动锚点（贴锚点侧固定，向锚点收拢）。11 处调用（cascader / combobox / nav×2 / picker / select / select_multi / select_search / transfer / treeselect）全部去掉第三个 `false`；公开 `ant` API 无变化，`api/internal.txt` 因内部 helper 签名清理已重生（内部包、非公开 API；原因与证据即本节）。`api/ant.txt` 本轮未变。
+- 新增 `ant/uiux_slide_placement_test.go::TestUIUXMotionSlideFollowsAttachedPlacement`，对上述两个方向逐帧断言：真实 `Side`；入场 t=0 内容盒比终态短、顶/底哪边固定、方向与 `SideBottom/SideTop` 一致；宽度不变（仅纵向缩放）；80ms 有中间帧；380ms 已静止。**没有把旧参数设为 `true` 当作替代，而是删掉死参数根因。**
+
+### 15.3 仍保留
+
+- Notification stack 的 600ms 列表高度/收拢裁切与 200ms delay 仅部分近似；Message/Notify 的 MyGo Toast 底座无独立入场曲线；ReduceMotion 对 colors/opacity/radius/shadows 的引擎边界；Progress 的 steps/percentPosition/loading 等未移植维度。
+- 退场沿用既有 MyGo 浮层 ghost 路径，本轮只回归入场原点；逐控件的“交互 / 精致感”审查仍未完成，整体 goal 保持 active。

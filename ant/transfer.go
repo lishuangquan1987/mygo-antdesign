@@ -484,7 +484,7 @@ func transferHeaderDropdown(t *ui.Theme, cfg *controlConfig, picked *ui.Set[stri
 			panelHover = in
 			onHoverChange()
 		})
-		internal.PopupPanelSlide(t, panel, false)
+		internal.PopupPanelSlide(t, panel)
 		ui.Dynamic(func() {
 			itemsEnabled := enabled()
 			all := status() == 2

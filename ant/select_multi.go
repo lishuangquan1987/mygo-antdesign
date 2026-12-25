@@ -176,7 +176,7 @@ func SelectMulti(selected *ui.Signal[[]string], options []string, opts ...Contro
 	})
 
 	sel.Popup(func(panel ui.Element) {
-		internal.PopupPanelSlide(t, panel, false)
+		internal.PopupPanelSlide(t, panel)
 		// 下拉宽度对齐触发器：antd 的 Select 下拉最小宽度等于选择框宽度（多选
 		// 全宽时尤其明显，此前固定 224 会缩成一条窄菜单）。触发器已完成布局，
 		// 取它的宽度扣掉面板内边距与描边后作为内容宽度。

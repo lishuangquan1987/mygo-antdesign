@@ -4,6 +4,10 @@
 
 ## [Unreleased]
 
+### Round 6：placement 感知 slide 复核与参数清理（2026-12-25，goal round 6）
+
+- **更正**：探针证明原 `PopupPanelSlide(..., originBottom bool)` 在 Transition Pose 中不生效；MyGo 已按 `AttachedPlacement` 实际侧别自动取锚点边。`internal.PopupPanelSlide` 删除该参数与显式 OriginX/Y，11 处调用去除固定 `false`；`api/internal.txt` 已重生（内部签名清理，公开 API 无变）。新增 `TestUIUXMotionSlideFollowsAttachedPlacement`：下方顶边固定、翻上方底边固定、宽度不变、80ms 中间帧、380ms 静止。详见 docs/20 §15。
+
 ### Round 5：Progress 动态值、宽度与状态色过渡（2026-12-25，goal round 5）
 
 - **新增兼容 API**：`func ProgressValue(v *ui.Signal[float64]) ProgressOption`（`Progress` 与 `ProgressCircle` 共用；绑定后信号为值来源并忽略位置参数 `value`，未绑定仍静态）。`api/ant.txt` 已重生。

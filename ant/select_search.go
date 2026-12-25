@@ -138,7 +138,7 @@ func SelectSearch(selected *ui.Signal[string], options []string, opts ...Control
 	})
 
 	cb.Popup(func(panel ui.Element) {
-		internal.PopupPanelSlide(t, panel, false)
+		internal.PopupPanelSlide(t, panel)
 		panel.Style(s.Padding(t.Space(1)))
 		ui.For(func() []string {
 			q := strings.ToLower(strings.TrimSpace(query.Get()))

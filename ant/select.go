@@ -182,7 +182,7 @@ func selectCore(selected *ui.Signal[string], groups []SelectGroup, opts ...Contr
 
 	// 下拉面板：4px 内边距、8px 圆角、32px 选项高、选项内边距 0 12。
 	sel.Popup(func(panel ui.Element) {
-		internal.PopupPanelSlide(t, panel, false)
+		internal.PopupPanelSlide(t, panel)
 		panel.Style(s.Padding(t.Space(1)))
 		for _, grp := range groups {
 			if grp.Label != "" {

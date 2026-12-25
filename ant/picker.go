@@ -115,7 +115,7 @@ func TimeInput(tm *ui.Signal[time.Time], opts ...ControlOption) ui.Element {
 	ui.PopoverBase(outer, open, func(panel ui.Element) {
 		// antd TimePicker 面板走 slide-up/slide-down（200ms，入场 EaseOutQuint /
 		// 退场 EaseInQuint），不是 zoom-big（date-picker/style/index.js:445）。
-		internal.PopupPanelSlide(t, panel, false)
+		internal.PopupPanelSlide(t, panel)
 		// 面板内容：两列（小时 / 分钟）。每列是可聚焦的 listbox，选项为
 		// RoleOption + 选中态；选项本身不占 Tab 位（键盘在列内用 ↑↓ 调整）。
 		box := ui.Column().Style(s.Width(t.Space(38)), s.Padding(t.Space(2)), s.Gap(t.Space(1)))

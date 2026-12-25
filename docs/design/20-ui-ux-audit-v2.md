@@ -361,7 +361,27 @@
 
 - Progress 轨道过渡仍受 `Progress(value float64)` 静态位置参数无信号 API 限制。
 - slide 的 placement 感知仍固定 `originBottom=false`（翻转到锚点上方不切 slide-down 原点）。
-- Upload 进度条：本轮探针发现 `Percent` 改变时 `ui.For` 把同 key 的整行重建（`Animating=true`，行 Enter 过渡重播），不能只在内层加 Width Transition；需先改用 `ui.ForStore` 保持行身份（或引入逐文件动画状态）再接 300ms EaseInOutCirc。未把该探针保留为测试。
-- Notification / Message：Notification 仍是 `ui.Show` 立即切，未接 `@rc-component/notification@2.1.1` 的 kind（CSS 对照：300ms `translateX(64px)+opacity`、曲线 cubic-bezier(.22,1,.36,1)，以及列表高度 600ms）；Message/Notify 仍受 MyGo Toast 底座限制。
+- **（已由 §12 关闭）** Upload 进度条：本轮探针发现 `Percent` 改变时 `ui.For` 把同 key 的整行重建（`Animating=true`，行 Enter 过渡重播），不能只在内层加 Width Transition；需先改用 `ui.ForStore` 保持行身份（或引入逐文件动画状态）再接 300ms EaseInOutCirc。
+- **Notification 卡片 enter/exit 已由 §12 关闭**；Message/Notify 仍受 MyGo Toast 底座限制。Notification 的 rc CSS 对照：300ms `translateX(64px)+opacity`、曲线 cubic-bezier(.22,1,.36,1)，列表高度 600ms（见 §12.3 的剩余细分）。
 - MyGo `ReduceMotion` 对 colors/opacity/radius/shadows 仍平滑（Pose/Position/Size 已遵循 ReduceMotion，自动播放 loops 已由控件自行判断）——引擎边界。整体目标保持 active。
 - **目标 rev.2 追加**：用户补充“交互等方面”与“还有要有一种精致感”。后续除了上列动效，还需继续做交互细节、跨控件一致性与精细度审查；本文件 §11 只代表动效部分收口，不代表整个 goal 已完成。
+
+## 12. Round 3：Upload 行身份 + Notification Motion（2026-12-25，goal round 3）
+
+### 12.1 落地
+
+- **Upload 行身份（`ant/upload.go`）**：列表和图片卡片的 `ui.For` 改为 `ui.ForStore`，`Percent` / `Status` / `Error` 变化只刷新 `ui.Dynamic` 绑定及行内控件，不重建整行、不重播 300ms Enter。列表进度条使用每行持久的 `ui.Animated`：初值直接到位，Percent 改变后 300ms EaseInOutCirc 移动；宽度在布局后由 `bar.Size().Get().Width × pctAnim/100` 计算，随主题/窗口宽度自动回算。错误→红实线、上传中→虚线、完成→灰线由动态 border 状态映射；错误态不挂主色 hover。移除按钮/卡片点击从 Store 当前值取文件，避免闭包旧值。图片卡片只更新百分比/错误文案，不重播整卡动画。
+- **Notification Motion（`ant/feedback_more.go`）**：对照 `@rc-component/notification@2.1.1/assets/index.css`（antd 6.7.2 依赖 `~2.1.1`，经 unpkg 查阅）：topRight notice enter 从 `translateX(64px)+opacity:0` 到 `0 / 1`，leave 回到 `+64px / 0`，300ms `cubic-bezier(.22,1,.36,1)`（新增 `internal.EaseOutQuintCSS` 以区别于 antd 旧 token 的 `0.23,1,.32,1`）。`ui.Show` 立即卸载改为单行 `ui.For` + `s.Enter/s.Exit`，靠 MyGo ghost 层保留到退场结束再卸载。卡片同时开启 300ms Position，向后卡片在通知增减时跟随上移/下移而不是瞬移。
+- **对照依据**：`@rc-component/notification@2.1.1` 的 `assets/index.css` / `es/Notification.js` / `es/Notifications.js`；unpkg meta 列表确认 antd 6.7.2 依赖版本；`@rc-component/tour@2.4.0/es/Mask.js` 确认 Tour 遮罩无 fade（§11 已同步）。
+
+### 12.2 回归与证据
+
+- 新增 4 个测试（`ant/uiux_motion_r4_test.go`，该文件现 11 个顶层测试）：`TestUIUXMotionUploadProgress`（初始 45% 填充宽 219px → 80ms 258px → 70% 终态 342px；Percent 更新前后移除按钮 bounds 完全相同；Animating 等断言）；`TestUIUXMotionUploadPictureKeepsRow`（Percent 更新/错误态切换都不 Animating、bounds 不变）；`TestUIUXMotionNotificationEnterExit`（打开/关闭均有 100ms 中间帧，ghost 结束后回得到关闭前像素）；`TestUIUXMotionNotificationStackGlide`（第二条 top：147.6 → 80ms 54.4 → 终态44.0，确认是过渡不是跳变）。
+- `go test ./ant -count=1` PASS；`go test ./samples -run '^TestControlScreenshots$' -count=1` PASS（1556 张静态基线无变）。完整门禁见下轮提交日志。
+
+### 12.3 仍未关闭
+
+- Progress 轨道（`Progress(value float64)` 静态参数无信号 API）；placement 感知 slide（11 处 PopupPanelSlide 仍固定 originBottom=false）。
+- Notification 的 **stack 收拢缩放/裁切**与 rc-notification 的列表高度 `600ms + 200ms delay` 近似未全接：当前以卡片 300ms Position 平滑补位；Message/Notify 仍由 MyGo Toast 限制。
+- MyGo ReduceMotion 对 colors/opacity/radius/shadows 的引擎边界。
+- “精致感”与交互层面的逐控件审查仍未完成；整体 goal 保持 active。

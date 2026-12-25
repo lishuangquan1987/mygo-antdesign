@@ -146,22 +146,18 @@ func Upload(files *ui.Signal[[]UploadFile], opts ...UploadOption) ui.Element {
 			// 图片卡片：方形格子 + 末尾「+」格。
 			grid := ui.Row().Style(s.Width(s.Fill), s.Gap(t.Space(2)), s.Wrap(true))
 			grid.Children(func() {
-				ui.For(files, uploadKey, func(f UploadFile) {
+				// ForStore 保持同 key 行的身份：Percent 变化只更新行内绑定，
+				// 不再把整格/整行重建并重播 Enter（此前 ui.For 会重建行）。
+				ui.ForStore(files, uploadKey, func(store *ui.Store[UploadFile]) {
 					// 悬停时显示「移除」文字并把描边转为主色（antd picture-card 的
 					// mask 提示）；用行内信号跟随悬停，避免每帧轮询 Hovered()。
 					// 状态行固定预留一行高度，hover 只改透明度，不再造成内容上移。
 					hovered := ui.NewSignal(false)
-					isErr := f.Status == UploadError
-					borderColor := s.Palette.Border
-					if isErr {
-						borderColor = s.Palette.Danger
-					}
 					attrs := []s.Attr{
 						s.Width(t.Space(26)),
 						s.Height(t.Space(26)),
 						s.Radius(internal.ControlRadius(t, Large)),
 						s.BorderWidth(1),
-						s.BorderColor(borderColor),
 						s.Background(s.Palette.Surface),
 						s.Align(s.Center),
 						s.Justify(s.Center),
@@ -171,59 +167,76 @@ func Upload(files *ui.Signal[[]UploadFile], opts ...UploadOption) ui.Element {
 						s.Enter(s.Collapse(true), s.Opacity(0)),
 						s.Exit(s.Collapse(true), s.Opacity(0)),
 					}
-					if f.Status == UploadUploading {
-						attrs = append(attrs, s.BorderStyle(s.Dashed))
-					}
-					if !cfg.disabled && !isErr {
-						attrs = append(attrs, s.Hover(s.BorderColor(s.Palette.Accent)))
-					}
-					label := sprintf(loc().UploadRemoveFormat, f.Name)
-					if cfg.disabled {
-						label = f.Name
-					}
-					cell := ui.ButtonBase().Style(attrs...).Label(label)
+					// 描边色/虚线样式随文件状态实时更新：错误红实线、上传中虚线、
+					// 完成灰实线；错误行不挂主色 hover。
+					attrs = append(attrs, s.Dynamic(func() s.Attr {
+						f := store.Get()
+						bc, bs := s.Palette.Border, s.Solid
+						switch f.Status {
+						case UploadError:
+							bc = s.Palette.Danger
+						case UploadUploading:
+							bs = s.Dashed
+						}
+						a := []s.Attr{s.BorderColor(bc), s.BorderStyle(bs)}
+						if !cfg.disabled && f.Status != UploadError {
+							a = append(a, s.Hover(s.BorderColor(s.Palette.Accent)))
+						}
+						return s.Of(a...)
+					}))
+					cell := ui.ButtonBase().Style(attrs...).Label(func() string {
+						f := store.Get()
+						if cfg.disabled {
+							return f.Name
+						}
+						return sprintf(loc().UploadRemoveFormat, f.Name)
+					})
 					cell.OnHover(func(in bool) { hovered.Set(in) })
 					cell.Children(func() {
-						body := ui.Column().Style(s.Align(s.Center), s.Gap(t.Space(1)), s.Padding(t.Space(1)))
-						body.Children(func() {
-							iconColor := s.Palette.Accent
-							if isErr {
-								iconColor = s.Palette.Danger
-							}
-							Icon(File, IconSizeDIP(internal.Rem(t, 2.14)), IconColor(iconColor)) // antd 缩略图图标 30px 主色
-							nameColor := s.Palette.TextMuted
-							if isErr {
-								nameColor = s.Palette.Danger
-							}
-							ui.Text(trimName(f.Name, 7)).Style(s.TextColor(nameColor), s.FontSize(internal.FontText(t, 0.86)), s.SingleLine(true))
-							switch f.Status {
-							case UploadUploading:
-								ui.Text(fmt.Sprintf("%d%%", clampPercent(f.Percent))).Style(s.TextColor(s.Palette.Accent), s.FontSize(internal.FontText(t, 0.78)), s.SingleLine(true))
-							case UploadError:
-								msg := f.Error
-								if msg == "" {
-									msg = loc().UploadError
+						ui.Dynamic(func() {
+							f := store.Get()
+							isErr := f.Status == UploadError
+							body := ui.Column().Style(s.Align(s.Center), s.Gap(t.Space(1)), s.Padding(t.Space(1)))
+							body.Children(func() {
+								iconColor := s.Palette.Accent
+								if isErr {
+									iconColor = s.Palette.Danger
 								}
-								ui.Text(trimName(msg, 9)).Style(s.TextColor(s.Palette.Danger), s.FontSize(internal.FontText(t, 0.78)), s.SingleLine(true))
-							default:
-								// 永远占位，只切换透明度：hover 不再改变列内容高度。
-								ui.Text(loc().UploadRemove).Style(
-									s.TextColor(s.Palette.Danger),
-									s.FontSize(internal.FontText(t, 0.78)),
-									s.SingleLine(true),
-									s.Opacity(func() float32 {
-										if hovered.Get() {
-											return 1
-										}
-										return 0
-									}),
-								)
-							}
+								Icon(File, IconSizeDIP(internal.Rem(t, 2.14)), IconColor(iconColor)) // antd 缩略图图标 30px 主色
+								nameColor := s.Palette.TextMuted
+								if isErr {
+									nameColor = s.Palette.Danger
+								}
+								ui.Text(trimName(f.Name, 7)).Style(s.TextColor(nameColor), s.FontSize(internal.FontText(t, 0.86)), s.SingleLine(true))
+								switch f.Status {
+								case UploadUploading:
+									ui.Text(fmt.Sprintf("%d%%", clampPercent(f.Percent))).Style(s.TextColor(s.Palette.Accent), s.FontSize(internal.FontText(t, 0.78)), s.SingleLine(true))
+								case UploadError:
+									msg := f.Error
+									if msg == "" {
+										msg = loc().UploadError
+									}
+									ui.Text(trimName(msg, 9)).Style(s.TextColor(s.Palette.Danger), s.FontSize(internal.FontText(t, 0.78)), s.SingleLine(true))
+								default:
+									// 永远占位，只切换透明度：hover 不再改变列内容高度。
+									ui.Text(loc().UploadRemove).Style(
+										s.TextColor(s.Palette.Danger),
+										s.FontSize(internal.FontText(t, 0.78)),
+										s.SingleLine(true),
+										s.Opacity(func() float32 {
+											if hovered.Get() {
+												return 1
+											}
+											return 0
+										}),
+									)
+								}
+							})
 						})
 					})
 					if !cfg.disabled {
 						cell.OnClick(func() {
-							removeUploadFile(files, f)
+							removeUploadFile(files, store.Peek())
 							fireUpload(cfg, files)
 						})
 					}
@@ -335,13 +348,21 @@ func Upload(files *ui.Signal[[]UploadFile], opts ...UploadOption) ui.Element {
 		zone.Disabled(locked)
 
 		// 文件列表：按 uploadKey 键增量渲染（Path 优先，空 Path 回退 Name）。
-		ui.For(files, uploadKey, func(f UploadFile) {
+		ui.ForStore(files, uploadKey, func(store *ui.Store[UploadFile]) {
 			// 行悬停 / 移除按钮聚焦：浅灰底；移除按钮平时 opacity 0（视觉隐藏但
 			// 仍可聚焦、可被读屏定位），悬停该行或键盘聚焦到它时显现——不能按
 			// 悬停状态把按钮设成 Disabled，否则键盘用户永远 Tab 不到、删不掉文件。
 			hovered := ui.NewSignal(false)
 			focused := ui.NewSignal(false)
-			isErr := f.Status == UploadError
+			// 进度条宽度：Percent 变化时保留同一 Animated，300ms EaseInOutCirc
+			// 移动（antd Progress 轨道过渡）；初值直接到位，不播入场。
+			initialPct := clampPercent(store.Peek().Percent)
+			pctAnim := ui.NewAnimated(float32(initialPct), ui.Animation{Duration: 300 * time.Millisecond, Ease: internal.EaseInOutCirc})
+			ui.Watch(func() int {
+				return clampPercent(store.Get().Percent)
+			}, func(next, _ int) {
+				pctAnim.Set(float32(next))
+			})
 			rowAttrs := []s.Attr{
 				s.Width(s.Fill),
 				s.Gap(t.Space(2)),
@@ -359,77 +380,83 @@ func Upload(files *ui.Signal[[]UploadFile], opts ...UploadOption) ui.Element {
 			row := ui.Row().Style(rowAttrs...)
 			row.OnHover(func(in bool) { hovered.Set(in) })
 			row.Children(func() {
-				iconColor := s.Palette.TextMuted
-				if isErr {
-					iconColor = s.Palette.Danger
-				}
-				Icon(File, IconSizeDIP(t.Space(4)), IconColor(iconColor))
-				nameColor := s.Palette.Text
-				if isErr {
-					nameColor = s.Palette.Danger
-				}
-				if cfg.disabled {
-					nameColor = internal.TextDisabled(t)
-				}
-				if f.Status == UploadDone {
-					// 名称占满剩余宽度，操作按钮靠右（antd .ant-upload-list-item-actions）。
-					ui.Text(f.Name).Style(s.TextColor(nameColor), s.FontSize(t.FontSize), s.Grow(1), s.SingleLine(true))
-				} else {
-					// 上传中 / 失败：名称下方一行进度条（或错误文案），antd 的
-					// list-item-progress 位置。
-					content := ui.Column().Style(s.Grow(1), s.Gap(t.Space(0.5)), s.Align(s.Start))
-					content.Children(func() {
-						ui.Text(f.Name).Style(s.TextColor(nameColor), s.FontSize(t.FontSize), s.SingleLine(true))
-						if f.Status == UploadUploading {
-							pct := clampPercent(f.Percent)
-							bar := ui.Row().Style(
-								s.Width(s.Fill),
-								s.Height(t.Space(0.75)),
-								s.Radius(t.Space(0.375)),
-								s.Background(internal.FillSecondary(t)),
-							)
-							bar.Children(func() {
-								ui.Box().Style(
-									s.Width(s.Percent(float32(pct))),
-									s.Height(s.Fill),
+				ui.Dynamic(func() {
+					f := store.Get()
+					isErr := f.Status == UploadError
+					iconColor := s.Palette.TextMuted
+					if isErr {
+						iconColor = s.Palette.Danger
+					}
+					Icon(File, IconSizeDIP(t.Space(4)), IconColor(iconColor))
+					nameColor := s.Palette.Text
+					if isErr {
+						nameColor = s.Palette.Danger
+					}
+					if cfg.disabled {
+						nameColor = internal.TextDisabled(t)
+					}
+					if f.Status == UploadDone {
+						// 名称占满剩余宽度，操作按钮靠右（antd .ant-upload-list-item-actions）。
+						ui.Text(f.Name).Style(s.TextColor(nameColor), s.FontSize(t.FontSize), s.Grow(1), s.SingleLine(true))
+					} else {
+						// 上传中 / 失败：名称下方一行进度条（或错误文案），antd 的
+						// list-item-progress 位置。
+						content := ui.Column().Style(s.Grow(1), s.Gap(t.Space(0.5)), s.Align(s.Start))
+						content.Children(func() {
+							ui.Text(f.Name).Style(s.TextColor(nameColor), s.FontSize(t.FontSize), s.SingleLine(true))
+							if f.Status == UploadUploading {
+								pct := clampPercent(f.Percent)
+								bar := ui.Row().Style(
+									s.Width(s.Fill),
+									s.Height(t.Space(0.75)),
 									s.Radius(t.Space(0.375)),
-									s.Background(s.Palette.Accent),
-								).Children(func() {})
-							})
-							ui.Text(fmt.Sprintf("%d%%", pct)).Style(s.TextColor(internal.TextTertiary(t)), s.FontSize(internal.FontText(t, 0.86)), s.SingleLine(true))
-						} else {
-							msg := f.Error
-							if msg == "" {
-								msg = loc().UploadError
+									s.Background(internal.FillSecondary(t)),
+								)
+								bar.Children(func() {
+									ui.Box().Style(
+										s.Width(func() float32 {
+											return bar.Size().Get().Width * pctAnim.Get() / 100
+										}),
+										s.Height(s.Fill),
+										s.Radius(t.Space(0.375)),
+										s.Background(s.Palette.Accent),
+									).Children(func() {})
+								})
+								ui.Text(fmt.Sprintf("%d%%", pct)).Style(s.TextColor(internal.TextTertiary(t)), s.FontSize(internal.FontText(t, 0.86)), s.SingleLine(true))
+							} else {
+								msg := f.Error
+								if msg == "" {
+									msg = loc().UploadError
+								}
+								ui.Text(msg).Style(s.TextColor(s.Palette.Danger), s.FontSize(internal.FontText(t, 0.86)), s.SingleLine(true))
 							}
-							ui.Text(msg).Style(s.TextColor(s.Palette.Danger), s.FontSize(internal.FontText(t, 0.86)), s.SingleLine(true))
-						}
-					})
-				}
-				if !cfg.disabled {
-					x := ui.ButtonBase().Style(
-						s.Width(t.Space(5)),
-						s.Height(t.Space(5)),
-						s.Radius(t.Radius*0.67),
-						s.Align(s.Center),
-						s.Justify(s.Center),
-						s.Opacity(func() float32 {
-							if isErr || hovered.Get() || focused.Get() {
-								return 1
-							}
-							return 0
-						}),
-						s.Hover(s.Background(t.Danger.Mix(t.Surface, 0.86))),
-					).Label(sprintf(loc().UploadRemoveFormat, f.Name))
-					x.OnFocus(func(in bool) { focused.Set(in) })
-					x.Children(func() {
-						Icon(Close, IconSizeDIP(t.Space(2.5)), IconColor(s.Palette.TextMuted))
-					})
-					x.OnClick(func() {
-						removeUploadFile(files, f)
-						fireUpload(cfg, files)
-					})
-				}
+						})
+					}
+					if !cfg.disabled {
+						x := ui.ButtonBase().Style(
+							s.Width(t.Space(5)),
+							s.Height(t.Space(5)),
+							s.Radius(t.Radius*0.67),
+							s.Align(s.Center),
+							s.Justify(s.Center),
+							s.Opacity(func() float32 {
+								if isErr || hovered.Get() || focused.Get() {
+									return 1
+								}
+								return 0
+							}),
+							s.Hover(s.Background(t.Danger.Mix(t.Surface, 0.86))),
+						).Label(sprintf(loc().UploadRemoveFormat, f.Name))
+						x.OnFocus(func(in bool) { focused.Set(in) })
+						x.Children(func() {
+							Icon(Close, IconSizeDIP(t.Space(2.5)), IconColor(s.Palette.TextMuted))
+						})
+						x.OnClick(func() {
+							removeUploadFile(files, store.Peek())
+							fireUpload(cfg, files)
+						})
+					}
+				})
 			})
 		})
 	})

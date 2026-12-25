@@ -29,6 +29,11 @@
 - **已实现**：Rating 星芯 200ms 颜色动画（AnimatedColorTo）；Tabs 换行/卡片/竖向下划线 300ms 过渡；Carousel 点宽 300ms/箭头 300ms；Tour zoom-big 200ms 入退场（遮罩不淡变，对照 rc-tour Mask）。回归 `ant/uiux_motion_r4_test.go` 7 组；`go test ./ant`、`TestControlScreenshots` PASS，静态基线无变。详见 docs/20 §11。
 - **仍保留**：Progress 静态 API；placement slide；Upload 进度（`ui.For` 按量重建，需 ForStore）；Notification/Message；ReduceMotion 引擎边界。`git push` 在 round 1 与 round 2 开始时失败（github 443 connection aborted/timeout）；**round 2 收尾时重试已成功**，本地 `d5ff545`（Wave）+ `6b5141a`（本轮）均已推至 `origin/main`，之后核对 HEAD / origin 同步。
 
+### Round 3（goal round 3，2026-12-25 16:xx）
+
+- **已实现**：Upload 列表/图片卡 `ForStore` 行身份 + 进度条 300ms EaseInOutCirc（原 Percent 更新会整行重播 Enter）；Notification 300ms 右侧 slide-in/out + ghost 退场 + stack 300ms Position。回归新增 4 项（motion_r4 文件共 11 个顶层测试），`go test ./ant` 与 samples 1556 张静态基线 PASS；详见 docs/20 §12。
+- **仍保留**：Progress 静态 API、placement slide、Notification stack 600ms 列表高度/收拢裁切、Message/Toast、ReduceMotion 引擎边界及“交互/精致感”逐控件审查。`git push` 当前可用（round 2 末推送已成功）。
+
 ---
 
 ## 0. 用户要求与当前停止点

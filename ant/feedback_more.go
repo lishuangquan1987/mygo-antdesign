@@ -707,7 +707,15 @@ func Notification(open *ui.Signal[bool], title string, opts ...NotificationOptio
 		})
 	}
 	host.Children(func() {
-		ui.Show(open, func() {
+		// antd Notification 的 notice 由 rc-notification 以 CSS Motion 保留至
+		// 退场结束；ui.Show 不支持 Exit，所以用单行 For（s.Exit 存在）让卡片
+		// 退场期间留在 ghost 层，结束后再卸载。
+		ui.For(func() []bool {
+			if open.Get() {
+				return []bool{true}
+			}
+			return nil
+		}, func(v bool) bool { return v }, func(bool) {
 			ui.Overlay(func() {
 				// antd Notification：宽 384、内边距 16px 24px、圆角 8、二级阴影；
 				// 标题 14px/600、描述 14px colorTextDescription、22px outlined 语义色图标、
@@ -724,6 +732,13 @@ func Notification(open *ui.Signal[bool], title string, opts ...NotificationOptio
 					style.Radius(internal.ControlRadius(t, Large)),
 					style.Background(internal.BgElevated(t)),
 					style.Shadow(style.BoxShadow{X: 0, Y: t.Space(1.5), Blur: t.Space(4), Spread: 0, Color: internal.PanelShadow(t)}),
+					// @rc-component/notification@2.1.1 assets/index.css（antd 6.7.2
+					// 依赖 ~2.1.1）：topRight enter 从 translateX(64px)+opacity0
+					// 到 0/opacity1，leave 回到 +64px+opacity0；300ms，曲线
+					// cubic-bezier(.22,1,.36,1)。而不是旧版从顶部 -64px 落下。
+					ui.Animate(&ui.Transition{Animation: ui.Animation{Duration: 300 * time.Millisecond, Ease: internal.EaseOutQuintCSS}, ExitEase: internal.EaseOutQuintCSS, Pose: true, Opacity: true, Position: true}),
+					style.Enter(style.Pose(style.Transform{X: t.Space(16)}), style.Opacity(0)),
+					style.Exit(style.Pose(style.Transform{X: t.Space(16)}), style.Opacity(0)),
 				)
 				card.Children(func() {
 					row := ui.Row().Style(style.Width(style.Fill), style.Gap(t.Space(3)), style.Align(style.Start))

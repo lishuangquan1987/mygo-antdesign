@@ -4,6 +4,12 @@
 
 ## [Unreleased]
 
+### Round 4 后续（goal round 3）：Upload 行身份与 Notification Motion（2026-12-25）
+
+- **Upload**：列表/图片卡片 `ui.For` → `ui.ForStore`，`Percent`/`Status`/`Error` 原地更新不再重播整行 Enter；进度条采用行内持久 `ui.Animated`，300ms EaseInOutCirc 宽度推进（45%=219px → 80ms258px → 70%=342px）；错误红实线/上传虚线/完成灰线随 Store 动态更新。移除按钮 bounds 与可访问名在 Percent 更新前后稳定。
+- **Notification**：对照 `@rc-component/notification@2.1.1` CSS：300ms `translateX(64px)+opacity` 入场/退场，`cubic-bezier(.22,1,.36,1)`（新增 `internal.EaseOutQuintCSS`）；`ui.Show` 换为单行 `ui.For` + Enter/Exit ghost，卡片 stack 增减用 300ms Position 过渡。
+- **测试**：新增 `TestUIUXMotionUploadProgress`、`TestUIUXMotionUploadPictureKeepsRow`、`TestUIUXMotionNotificationEnterExit`、`TestUIUXMotionNotificationStackGlide`（motion_r4 文件共 11 个顶层测试）；ant 与 samples 1556 基线 PASS。剩余见 docs/20 §12.3。
+
 ### Round 4 后续：Rating / Tabs / Carousel / Tour 动效收口（2026-12-25）
 
 - **Rating**：星芯填色由硬切改为 `ui.AnimateColorTo` 200ms EaseCSS（选中/悬停预览/清零共用）；缩放 easing 同步为 antd 的 CSS 默认 ease。

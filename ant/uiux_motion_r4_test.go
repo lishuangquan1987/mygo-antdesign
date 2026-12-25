@@ -2,6 +2,7 @@ package ant_test
 
 import (
 	"image"
+	"slices"
 	"testing"
 	"time"
 
@@ -341,6 +342,258 @@ func TestUIUXMotionTourEnterExit(t *testing.T) {
 	}
 	if uiuxDiff(tt.Image(), closed) != 0 {
 		t.Error("Tour 退场结束后仍有残留像素")
+	}
+	tt.Close()
+}
+
+// uploadAccentSpan scans the row just below the filename for exact Accent
+// pixels (the progress fill) and returns its x span and y.
+func uploadAccentSpan(img *image.RGBA, name ui.Rect, accent uint32) (x0, x1, y int, ok bool) {
+	y0, y1 := int(name.Y+name.H), int(name.Y+name.H+14)
+	for yy := y0; yy <= y1 && yy < img.Bounds().Dy(); yy++ {
+		lo, hi := -1, -1
+		for xx := int(name.X); xx < img.Bounds().Dx(); xx++ {
+			if uiuxPx(img, float32(xx), float32(yy)) == accent {
+				if lo < 0 {
+					lo = xx
+				}
+				hi = xx
+			}
+		}
+		if lo >= 0 && hi-lo >= 4 {
+			return lo, hi, yy, true
+		}
+	}
+	return 0, 0, 0, false
+}
+
+// TestUIUXMotionUploadProgress：Percent 更新不能让整行重新入场；行的
+// Remove 节点 bounds 应稳定，同时进度条宽度按 antd Progress 轨道
+// 300ms EaseInOutCirc 平滑推进。此前 ui.For 会在每次 Percent 变化时重建行。
+func TestUIUXMotionUploadProgress(t *testing.T) {
+	files := ui.NewSignalFunc([]ant.UploadFile{
+		{Name: "a.zip", Path: "/a.zip", Status: ant.UploadUploading, Percent: 45},
+	}, slices.Equal)
+	var accent uint32
+	tt := ui.NewTester(func() {
+		ant.Apply(ant.Light())
+		accent = uiuxColorRGB(ui.Current().Theme().Accent)
+		ui.Column().Style(s.Padding(20), s.Width(s.Fill)).Children(func() {
+			ant.Upload(files)
+		})
+	}, 600, 260)
+	tt.Frame()
+	tt.Frame()
+	remove := func() ui.Rect {
+		for _, n := range tt.Access().Nodes {
+			if n.Label == "移除 a.zip" {
+				return ui.Rect{X: float32(n.Bounds.X), Y: float32(n.Bounds.Y), W: float32(n.Bounds.W), H: float32(n.Bounds.H)}
+			}
+		}
+		t.Fatal("未找到 a.zip 的移除按钮")
+		return ui.Rect{}
+	}
+	name, ok := tt.Find("a.zip")
+	if !ok {
+		t.Fatal("未找到 a.zip 文件名")
+	}
+	before := uiuxCopy(tt.Image())
+	rx0, rx1, _, ok := uploadAccentSpan(before, name, accent)
+	if !ok {
+		t.Fatal("初始 45% 时未找到进度条填充")
+	}
+	w45 := rx1 - rx0 + 1
+	rb := remove()
+
+	files.Set([]ant.UploadFile{{Name: "a.zip", Path: "/a.zip", Status: ant.UploadUploading, Percent: 70}})
+	tt.Frame()
+	if !tt.HasText("70%") || tt.HasText("45%") {
+		t.Fatal("Percent 更新后百分比文案未更新")
+	}
+	if got := remove(); got != rb {
+		t.Errorf("Percent 更新后 Remove 按钮 bounds 从 %+v 变为 %+v（行被重建/重播 Enter）", rb, got)
+	}
+	tt.Advance(80 * time.Millisecond)
+	tt.Frame()
+	mid := uiuxCopy(tt.Image())
+	mx0, mx1, _, ok := uploadAccentSpan(mid, name, accent)
+	if !ok {
+		t.Fatal("Percent 更新 80ms 后未找到进度条填充")
+	}
+	wMid := mx1 - mx0 + 1
+	if wMid <= w45 {
+		t.Errorf("80ms 进度填充宽度=%d 未大于初始 45%% 的 %d", wMid, w45)
+	}
+	if !tt.Animating() {
+		t.Error("Percent 更新 80ms 后宽度动画已静止（应 300ms）")
+	}
+	tt.Advance(400 * time.Millisecond)
+	tt.Frame()
+	final := uiuxCopy(tt.Image())
+	fx0, fx1, _, ok := uploadAccentSpan(final, name, accent)
+	if !ok {
+		t.Fatal("Percent 更新结束后未找到进度条填充")
+	}
+	w70 := fx1 - fx0 + 1
+	if w70 <= wMid {
+		t.Errorf("最终 70%% 进度填充宽度=%d 未大于 80ms 中间值=%d", w70, wMid)
+	}
+	if tt.Animating() {
+		t.Error("Percent 更新 480ms 后仍请求动画帧")
+	}
+	t.Logf("upload progress fill widths: 45%%=%d 80ms=%d 70%%=%d", w45, wMid, w70)
+	tt.Close()
+}
+
+// TestUIUXMotionUploadPictureKeepsRow: 图片卡片同样改走 ForStore，Percent /
+// Status 变化只刷新文字，不应重播卡片 300ms Enter。移除按钮是卡片本体，
+// 其 bounds 和 Name 朗读标签都应保持不变。
+func TestUIUXMotionUploadPictureKeepsRow(t *testing.T) {
+	files := ui.NewSignalFunc([]ant.UploadFile{
+		{Name: "a.zip", Path: "/a.zip", Status: ant.UploadUploading, Percent: 45},
+	}, slices.Equal)
+	tt := ui.NewTester(func() {
+		ant.Apply(ant.Light())
+		ui.Column().Style(s.Padding(20), s.Width(s.Fill)).Children(func() {
+			ant.Upload(files, ant.UploadPictureCard())
+		})
+	}, 500, 260)
+	tt.Frame()
+	tt.Frame()
+	bound := func() ui.Rect {
+		for _, n := range tt.Access().Nodes {
+			if n.Label == "移除 a.zip" {
+				return ui.Rect{X: float32(n.Bounds.X), Y: float32(n.Bounds.Y), W: float32(n.Bounds.W), H: float32(n.Bounds.H)}
+			}
+		}
+		t.Fatal("未找到图片卡片 a.zip")
+		return ui.Rect{}
+	}
+	before := bound()
+	files.Set([]ant.UploadFile{{Name: "a.zip", Path: "/a.zip", Status: ant.UploadUploading, Percent: 70}})
+	tt.Frame()
+	if !tt.HasText("70%") {
+		t.Fatal("图片卡片 Percent 更新后未显示 70%")
+	}
+	if tt.Animating() {
+		t.Error("图片卡片 Percent 更新后仍在播动画（ForStore 行被重建）")
+	}
+	if got := bound(); got != before {
+		t.Errorf("图片卡片 bounds 变化 %+v -> %+v（卡片被重建）", before, got)
+	}
+	files.Set([]ant.UploadFile{{Name: "a.zip", Path: "/a.zip", Status: ant.UploadError, Error: "网络中断"}})
+	tt.Frame()
+	if !tt.HasText("网络中断") {
+		t.Fatal("图片卡片 Status→Error 后未显示错误文案")
+	}
+	if got := bound(); got != before {
+		t.Errorf("图片卡片错误态 bounds 变化 %+v -> %+v", before, got)
+	}
+	if tt.Animating() {
+		t.Error("图片卡片切错误态仍有动画（不应重播 Enter）")
+	}
+	tt.Close()
+}
+
+// TestUIUXMotionNotificationEnterExit: 对照 @rc-component/notification@2.1.1
+// assets/index.css（antd 6.7.2 依赖 ~2.1.1）：topRight notice 300ms
+// translateX(64px)+opacity 0→1 / 1→0，曲线 cubic-bezier(.22,1,.36,1)。
+// 关闭后卡片需在 ghost 层播完退场再卸载（此前 ui.Show 立即消失）。
+func TestUIUXMotionNotificationEnterExit(t *testing.T) {
+	open := ui.NewSignal(false)
+	tt := ui.NewTester(func() {
+		ant.Apply(ant.Light())
+		ant.Notification(open, "部署完成",
+			ant.NotificationDescription("v2 已上线"), ant.NotificationDuration(0))
+	}, 700, 420)
+	tt.Frame()
+	tt.Frame()
+	closed := uiuxCopy(tt.Image())
+
+	open.Set(true)
+	tt.Frame()
+	if !tt.Animating() {
+		t.Fatal("Notification 打开后未开始入场动画")
+	}
+	enter0 := uiuxCopy(tt.Image())
+	tt.Advance(100 * time.Millisecond)
+	tt.Frame()
+	enterMid := uiuxCopy(tt.Image())
+	if uiuxDiff(enter0, enterMid) == 0 {
+		t.Error("Notification 入场 100ms 无中间帧（应为 300ms slide-in+fade）")
+	}
+	tt.Advance(300 * time.Millisecond)
+	tt.Frame()
+	opened := uiuxCopy(tt.Image())
+	if uiuxDiff(enterMid, opened) == 0 {
+		t.Error("Notification 入场 100ms 已到终态（无 300ms 过渡）")
+	}
+	if !tt.HasText("部署完成") || !tt.HasText("v2 已上线") {
+		t.Fatal("Notification 入场结束后标题或描述丢失")
+	}
+	if tt.Animating() {
+		t.Error("Notification 入场 400ms 后仍在动画")
+	}
+
+	open.Set(false)
+	tt.Frame()
+	if !tt.Animating() {
+		t.Fatal("Notification 关闭后立即消失（无退出 Motion）")
+	}
+	exit0 := uiuxCopy(tt.Image())
+	tt.Advance(100 * time.Millisecond)
+	tt.Frame()
+	exitMid := uiuxCopy(tt.Image())
+	if uiuxDiff(exit0, exitMid) == 0 {
+		t.Error("Notification 退场 100ms 无中间帧")
+	}
+	tt.Advance(300 * time.Millisecond)
+	tt.Frame()
+	if tt.HasText("部署完成") {
+		t.Error("Notification 退场 400ms 后卡片仍未卸载")
+	}
+	if uiuxDiff(tt.Image(), closed) != 0 {
+		t.Error("Notification 退场结束后有残留像素")
+	}
+	tt.Close()
+}
+
+// TestUIUXMotionNotificationStackGlide: 第一条通知关闭后，第二条的上移
+// 也走同一 300ms EaseOutQuint Position 过渡（不是瞬间跳上并和退场卡重叠）。
+func TestUIUXMotionNotificationStackGlide(t *testing.T) {
+	a, b := ui.NewSignal(true), ui.NewSignal(true)
+	tt := ui.NewTester(func() {
+		ant.Apply(ant.Light())
+		ui.Column().Children(func() {
+			ant.Notification(a, "部署完成", ant.NotificationDescription("v0.3.0 已上线"), ant.NotificationDuration(0))
+			ant.Notification(b, "构建失败", ant.NotificationDescription("请查看日志"), ant.NotificationDuration(0))
+		})
+	}, 900, 600)
+	tt.Frame()
+	tt.Advance(400 * time.Millisecond)
+	tt.Frame()
+	topB := func() float32 {
+		r, ok := tt.Find("构建失败")
+		if !ok {
+			t.Fatal("未找到第二条通知")
+		}
+		return r.Y
+	}
+	before := topB()
+	a.Set(false)
+	tt.Frame()
+	tt.Advance(80 * time.Millisecond)
+	tt.Frame()
+	mid := topB()
+	tt.Advance(400 * time.Millisecond)
+	tt.Frame()
+	after := topB()
+	t.Logf("notification second top: before=%.1f mid80=%.1f final=%.1f", before, mid, after)
+	if after >= before-10 {
+		t.Fatal("第一条关闭后第二条未上移")
+	}
+	if mid >= before-1 || mid <= after+1 {
+		t.Errorf("第二条在 80ms 时应处于上移途中: before=%.1f mid=%.1f after=%.1f", before, mid, after)
 	}
 	tt.Close()
 }

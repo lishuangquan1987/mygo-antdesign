@@ -67,7 +67,10 @@ var (
 	EaseInQuint   = cubicBezier(0.755, 0.05, 0.855, 0.06)
 	EaseOutBack   = cubicBezier(0.12, 0.4, 0.29, 1.46)
 	EaseOutQuint  = cubicBezier(0.23, 1, 0.32, 1)
-	EaseInOutCirc = cubicBezier(0.78, 0.14, 0.15, 0.86)
+	// @rc-component/notification@2.1.1 assets/index.css 对 notice 的
+	// enter/leave 使用 300ms cubic-bezier(.22,1,.36,1)（标准 easeOutQuint）。
+	EaseOutQuintCSS = cubicBezier(0.22, 1, 0.36, 1)
+	EaseInOutCirc   = cubicBezier(0.78, 0.14, 0.15, 0.86)
 )
 
 // MotionFast / Mid / Slow 返回 antd 6 的 100 / 200 / 300ms 渐入缓出动画。

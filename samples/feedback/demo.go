@@ -44,7 +44,7 @@ func Demo() samples.WidgetDemo {
 			},
 			{
 				Title:       "可交互进度条",
-				Description: "拖动滑块联动线形与环形进度；线形带 ProgressActive 2.4s 扫光，下方展示 ProgressPercentPosition 的条下居中与外层/内嵌对齐，以及 ProgressFormat 自定义文案。静态默认 / 成功 / 异常三态见「线形与环形」示例。",
+				Description: "拖动滑块联动线形与环形进度；线形带 ProgressActive 2.4s 扫光，下方展示 ProgressPercentPosition 的条下居中与外层/内嵌对齐、ProgressFormat 自定义文案，以及 ProgressStrokeColor/ProgressRailColor 自定义色。静态默认 / 成功 / 异常三态见「线形与环形」示例。",
 				Code:        samples.Extract(demoSrc, "progress"),
 				View:        ProgressDemo,
 			},
@@ -375,7 +375,12 @@ func ProgressDemo() {
 		// percentPosition：center + outer 把数值放在轨道下方居中；
 		// inner + start 把白色百分比放进填充轨道左对齐（需足够高的轨道）。
 		ant.Progress(60, ant.ProgressPercentPosition(ant.ProgressAlignCenter, ant.ProgressPositionOuter)).Style(s.Width(s.Fill))
-		ant.Progress(60, ant.ProgressPercentPosition(ant.ProgressAlignStart, ant.ProgressPositionInner), ant.ProgressHeight(5)).Style(s.Width(s.Fill))
+		ant.Progress(60,
+			ant.ProgressPercentPosition(ant.ProgressAlignStart, ant.ProgressPositionInner),
+			ant.ProgressHeight(5),
+			ant.ProgressStrokeColor(s.Hex("#B7EB8F")),
+			ant.ProgressRailColor(s.Hex("#E6F4FF")),
+		).Style(s.Width(s.Fill))
 		ant.Progress(68, ant.ProgressFormat(func(p int) string { return fmt.Sprintf("%d / 100", p) })).Style(s.Width(s.Fill))
 	})
 }

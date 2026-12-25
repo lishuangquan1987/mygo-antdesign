@@ -95,6 +95,12 @@
 - **测试**：新增 `ant/uiux_message_motion_test.go::TestUIUXMessageMotion` / `TestUIUXNotifyMotion`（首帧 y=-53.7→中帧6→稳态8；中间帧像素不同；300ms 后 Animating=false；2秒后默认3秒 Message 仍显示；Close 后 Animating/中帧/200ms ghost 卸载/提示区域无残留）。既有 Message/Notify 时长、key、描述/操作回归 PASS；`go test ./ant` PASS。docs/20 §23。
 - **仍保留**：Notification 自定义 stack 配置/600ms 容器高度、Progress success 分段/自定义色板/完整 size 档、ReduceMotion 引擎边界、MyGo ghost 退场子树、逐控件交互/精致感审查；整体 goal 保持 active。Round 13 提交 e08ad24 已推送，本轮提交后需推送。
 
+### Round 15（goal round 15，2026-12-25 18:xx）
+
+- **已实现**：新增 `ProgressStrokeColor(color)` 与 `ProgressRailColor(color)`。`progressLineColor` 在 strokeSet 时直接返回自定义色，覆盖 default/success/error；连续 fill、Steps 点亮段、Circle 弧线生效；line rail、Steps 未点亮段、Circle 底轨响应 rail。传零值恢复主题色。显式浅色 stroke + line inner 改用黑色45%文字（YIQ 加权阈值128近似 antd indicator-bright）；默认/深色仍白字。`api/ant.txt` 重生。
+- **示例与测试**：`ProgressDemo` 的 inner start 示例用 `#B7EB8F/#E6F4FF`；`feedback-04-*` 4 张基线预期更新（1556不变）。新增 `TestUIUXProgressCustomColors`（40% fill/rail 色区间及占比、100自动success仍自定义、Steps/Circle、亮/暗填充文字色）；`go test ./ant` PASS。docs/20 §24。
+- **仍保留**：Progress 渐变/数组色、success.strokeColor、success 分段、format 第二参、完整 size 档；Notification stack 配置/600ms 高度；ReduceMotion 引擎边界、MyGo ghost 子树、逐控件交互/精致感；整体 goal 保持 active。Round14 `933f263` 已推送，本轮待提交/推送。
+
 ---
 
 ## 0. 用户要求与当前停止点

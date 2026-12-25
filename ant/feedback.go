@@ -713,6 +713,10 @@ type progressConfig struct {
 	infoPos   ProgressPositionKind
 	height    float32 // 线形轨道高度（主题单位）；0 用默认 2 = 8px
 	format    func(int) string
+	stroke    style.Color
+	strokeSet bool
+	rail      style.Color
+	railSet   bool
 }
 
 // ProgressAlignKind 进度数值的水平对齐（antd percentPosition.align）。
@@ -763,6 +767,27 @@ func ProgressHeight(units float32) ProgressOption {
 // 按 ProgressValue 的即时值调用，不由宽度动画驱动。
 func ProgressFormat(fn func(int) string) ProgressOption {
 	return func(c *progressConfig) { c.format = fn }
+}
+
+// ProgressStrokeColor 设置进度填充的自定义实色（antd strokeColor 的实色
+// 子集）：覆盖 default / success / error 状态色，连续线形、分段点亮段与
+// Circle 进度弧都生效，状态徽标/文字色仍按状态语义。传零值恢复主题色。
+// 未移植渐变、数组色与 success.strokeColor；渐变可用样式层实现。线形 inner
+// 在浅色自定义轨道上会按 antd 的 indicator-bright 规则改用黑色 45% 文字，
+// 保证白色百分比不会消失；active 扫光与 300ms 过渡仍照常工作。
+func ProgressStrokeColor(color style.Color) ProgressOption {
+	return func(c *progressConfig) {
+		c.stroke, c.strokeSet = color, color.IsSet()
+	}
+}
+
+// ProgressRailColor 设置未完成轨道的自定义实色（antd railColor，旧名
+// trailColor 不另设）：连续线形/Circle 的 rail 与分段 Steps 的未点亮段
+// 同步使用；传零值恢复主题默认。不影响已完成填充或 active 高光。
+func ProgressRailColor(color style.Color) ProgressOption {
+	return func(c *progressConfig) {
+		c.rail, c.railSet = color, color.IsSet()
+	}
 }
 
 // ProgressShowText 是否显示条尾百分比（antd showInfo，默认显示）；Progress 与
@@ -827,6 +852,11 @@ func progressRead(cfg *progressConfig, value float64) func() float64 {
 // progressLineColor 是线形轨道的状态色：默认主色，显式 success/error 或
 // 自动达成 100 的 success 用语义色。
 func progressLineColor(cfg *progressConfig, value float64) style.Color {
+	if cfg.strokeSet {
+		// antd 的 strokeColor 写在 track 内联 background 上，会覆盖
+		// status-exception/success 的 CSS 状态色。
+		return cfg.stroke
+	}
 	switch progressStatus(cfg, value) {
 	case StatusSuccess:
 		return style.Palette.Success
@@ -937,7 +967,11 @@ func Progress(value float64, opts ...ProgressOption) ui.Element {
 			})
 			return
 		}
-		trackAttrs := []style.Attr{style.Height(h), style.Radius(h), style.Background(style.Palette.SurfacePressed)}
+		railColor := style.Palette.SurfacePressed
+		if cfg.railSet {
+			railColor = cfg.rail
+		}
+		trackAttrs := []style.Attr{style.Height(h), style.Radius(h), style.Background(railColor)}
 		if centerOuter {
 			trackAttrs = append(trackAttrs, style.Width(style.Fill))
 		} else {
@@ -1027,6 +1061,9 @@ func progressSegmentColor(t *ui.Theme, cfg *progressConfig, value float64, index
 	if index <= current-1 {
 		return progressLineColor(cfg, value)
 	}
+	if cfg.railSet {
+		return cfg.rail
+	}
 	return internal.FillSecondary(t)
 }
 
@@ -1043,7 +1080,11 @@ func progressLineIndicator(t *ui.Theme, cfg *progressConfig, value float64) {
 			style.Align(style.Center),
 			style.Justify(progressAlign(cfg.align)),
 		)
-		wrap.Children(func() { progressLineIndicatorText(t, cfg, value, white) })
+		textColor := white
+		if cfg.strokeSet && progressStrokeIsLight(t, cfg.stroke) {
+			textColor = black.Alpha(0.45) // antd indicator-bright
+		}
+		wrap.Children(func() { progressLineIndicatorText(t, cfg, value, textColor) })
 		return
 	}
 	if cfg.infoPos == ProgressPositionInner {
@@ -1087,6 +1128,15 @@ func progressIndicatorColor(cfg *progressConfig, value float64) style.Color {
 	default:
 		return style.Palette.Text
 	}
+}
+
+// progressStrokeIsLight 近似 antd @ant-design/fast-color 的亮度判断（加权
+// 0.299R+0.587G+0.114B ≥128 视为浅色）。仅当调用方显式给出浅色
+// strokeColor 且用 inner 线形时，antd 才启用 indicator-bright 的黑色 45%
+// 文字，避免默认白字在浅底上不可读。
+func progressStrokeIsLight(t *ui.Theme, color style.Color) bool {
+	resolved := t.Resolve(color)
+	return 299*int(resolved.R)+587*int(resolved.G)+114*int(resolved.B) >= 128000
 }
 
 // progressPercent 把值四舍五入并截断到 antd 的 0–100。
@@ -1286,7 +1336,11 @@ func ProgressCircle(value float64, opts ...ProgressOption) ui.Element {
 		cx, cy := r.X+r.W/2, r.Y+r.H/2
 		radius := (r.W - thick) / 2
 		bg := (&ui.Path{}).Circle(cx, cy, radius).Cap(ui.RoundCap)
-		p.StrokePath(bg, thick, internal.FillSecondary(t)) // 轨道 colorFillSecondary
+		railColor := internal.FillSecondary(t) // 轨道 colorFillSecondary
+		if cfg.railSet {
+			railColor = cfg.rail
+		}
+		p.StrokePath(bg, thick, railColor)
 		frac := float32(progressClamp(initial) / 100)
 		arcColor := col
 		if pctAnim != nil {

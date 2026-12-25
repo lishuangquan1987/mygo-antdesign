@@ -753,3 +753,179 @@ func progressColorInRect(img *image.RGBA, color uint32, r ui.Rect) int {
 	}
 	return n
 }
+
+// TestUIUXProgressCustomColors：antd strokeColor / railColor 的实色子集。
+// 自定义填充覆盖 default/success/error 状态色、连续/Steps/Circle 都生效；
+// railColor 改未完成轨道（含 Steps 未点亮段/Circle rail）。inner 线形配浅
+// 自定义填充时 antd 的 indicator-bright 用黑色45%文字，深填充仍用白字。
+func TestUIUXProgressCustomColors(t *testing.T) {
+	const width, height, origin = 480, 140, 24
+	fill := s.Hex("#7c3aed")
+	rail := s.Hex("#e9d5ff")
+	fillRGB := uiuxColorRGB(fill)
+	railRGB := uiuxColorRGB(rail)
+
+	// 连续线形：填充/未完成轨道都用自定义色；40% 填充宽度仍按 432px 轨道。
+	var accentRGB uint32
+	tt := ui.NewTester(func() {
+		ant.Apply(ant.Light())
+		accentRGB = uiuxColorRGB(ui.Current().Theme().Accent)
+		ui.Column().Style(s.Width(s.Fill), s.Padding(origin)).Children(func() {
+			ant.Progress(40, ant.ProgressStrokeColor(fill), ant.ProgressRailColor(rail)).Style(s.Width(s.Fill))
+		})
+	}, width, height)
+	tt.Frame()
+	tt.Frame()
+	img := uiuxCopy(tt.Image())
+	bb, ok := progressColorBounds(img, fillRGB)
+	if !ok {
+		t.Fatal("ProgressStrokeColor 未绘制自定义填充")
+	}
+	railBB, railOK := progressColorBounds(img, railRGB)
+	if !railOK || railBB.Dy() == 0 {
+		t.Fatal("ProgressRailColor 未绘制自定义轨道")
+	}
+	t.Logf("custom color spans: fill=%v rail=%v", bb, railBB)
+	trackSpan := railBB.Max.X - bb.Min.X + 1 // fill+rail 的完整轨道（扣除右侧文字/间距）
+	if ratio := float64(bb.Dx()) / float64(trackSpan); math.Abs(ratio-0.40) > 0.02 {
+		t.Errorf("40%% 自定义填充占轨道%.3f（宽%d / 轨道%d），want≈.40", ratio, bb.Dx(), trackSpan)
+	}
+	if railBB.Min.X < bb.Max.X {
+		t.Errorf("自定义 rail 应在已完成填充之后: fill=%v rail=%v", bb, railBB)
+	}
+	midY := (bb.Min.Y + bb.Max.Y) / 2
+	if got := uiuxPx(img, float32(bb.Min.X+4), float32(midY)); got != fillRGB {
+		t.Errorf("填充取样=%06x，want 自定义 fill %06x", got, fillRGB)
+	}
+	if got := uiuxPx(img, float32(railBB.Max.X-10), float32(midY)); got != railRGB {
+		t.Errorf("未完成轨道取样=%06x，want 自定义 rail %06x", got, railRGB)
+	}
+	if progressColorCount(img, accentRGB) != 0 {
+		t.Error("显式自定义色后仍残留主题 Accent 像素")
+	}
+	tt.Close()
+
+	// 自定义 strokeColor 覆盖自动 success 状态色（填充不看状态）。
+	tt = ui.NewTester(func() {
+		ant.Apply(ant.Light())
+		ui.Column().Style(s.Width(s.Fill), s.Padding(origin)).Children(func() {
+			ant.Progress(100, ant.ProgressStrokeColor(fill)).Style(s.Width(s.Fill))
+		})
+	}, width, height)
+	tt.Frame()
+	tt.Frame()
+	if _, ok := progressColorBounds(uiuxCopy(tt.Image()), fillRGB); !ok {
+		t.Error("value=100 自动 success 时自定义 strokeColor 未覆盖成功绿")
+	}
+	tt.Close()
+
+	// Steps：点亮段用 strokeColor，未点亮段用 railColor。
+	tt = ui.NewTester(func() {
+		ant.Apply(ant.Light())
+		ui.Column().Style(s.Width(s.Fill), s.Padding(origin)).Children(func() {
+			ant.Progress(60, ant.ProgressSteps(5), ant.ProgressStrokeColor(fill), ant.ProgressRailColor(rail)).Style(s.Width(s.Fill))
+		})
+	}, width, height)
+	tt.Frame()
+	tt.Frame()
+	stepsImg := uiuxCopy(tt.Image())
+	if progressColorCount(stepsImg, fillRGB) == 0 {
+		t.Error("ProgressSteps 点亮段未用自定义 strokeColor")
+	}
+	if progressColorCount(stepsImg, railRGB) == 0 {
+		t.Error("ProgressSteps 未点亮段未用自定义 railColor")
+	}
+	tt.Close()
+
+	// Circle：进度弧用自定义 strokeColor，底轨用 railColor。
+	tt = ui.NewTester(func() {
+		ant.Apply(ant.Light())
+		ui.Column().Style(s.Width(s.Fill), s.Padding(origin)).Children(func() {
+			ant.ProgressCircle(40, ant.ProgressStrokeColor(fill), ant.ProgressRailColor(rail))
+		})
+	}, 240, 240)
+	tt.Frame()
+	tt.Frame()
+	circleImg := uiuxCopy(tt.Image())
+	if progressColorCount(circleImg, fillRGB) == 0 {
+		t.Error("ProgressCircle 进度弧未用自定义 strokeColor")
+	}
+	if progressColorCount(circleImg, railRGB) == 0 {
+		t.Error("ProgressCircle 底轨未用自定义 railColor")
+	}
+	tt.Close()
+
+	// inner + 浅色自定义填充：文字改深色（indicator-bright），保证可读。
+	bright := s.Hex("#B7EB8F")
+	brightRGB := uiuxColorRGB(bright)
+	tt = ui.NewTester(func() {
+		ant.Apply(ant.Light())
+		ui.Column().Style(s.Width(s.Fill), s.Padding(origin)).Children(func() {
+			ant.Progress(60,
+				ant.ProgressPercentPosition(ant.ProgressAlignCenter, ant.ProgressPositionInner),
+				ant.ProgressHeight(5),
+				ant.ProgressStrokeColor(bright),
+			).Style(s.Width(s.Fill))
+		})
+	}, width, 160)
+	tt.Frame()
+	tt.Frame()
+	brightImg := uiuxCopy(tt.Image())
+	text, ok := tt.Find("60%")
+	if !ok {
+		t.Fatal("浅色 inner 未显示百分比")
+	}
+	darkPixels, lightPixels := 0, 0
+	for yy := int(text.Y - 1); yy < int(text.Y+text.H)+1; yy++ {
+		for xx := int(text.X - 1); xx < int(text.X+text.W)+1; xx++ {
+			r, g, b, _ := brightImg.At(xx, yy).RGBA()
+			r8, g8, b8 := r>>8, g>>8, b>>8
+			if r8 < 160 && g8 < 180 && b8 < 140 {
+				darkPixels++
+			}
+			if r8 > 235 && g8 > 235 && b8 > 235 {
+				lightPixels++
+			}
+		}
+	}
+	if _, ok := progressColorBounds(brightImg, brightRGB); !ok {
+		t.Fatal("浅色自定义填充未绘制")
+	}
+	t.Logf("bright inner pixels: dark=%d white-like=%d", darkPixels, lightPixels)
+	if darkPixels == 0 {
+		t.Errorf("浅色自定义轨道上的 inner 应用黑色45%%文字: dark=%d white=%d", darkPixels, lightPixels)
+	}
+	tt.Close()
+
+	// 深色自定义填充仍用白字（#001342 的亮度低于 half）。
+	dark := s.Hex("#001342")
+	tt = ui.NewTester(func() {
+		ant.Apply(ant.Light())
+		ui.Column().Style(s.Width(s.Fill), s.Padding(origin)).Children(func() {
+			ant.Progress(60,
+				ant.ProgressPercentPosition(ant.ProgressAlignCenter, ant.ProgressPositionInner),
+				ant.ProgressHeight(5),
+				ant.ProgressStrokeColor(dark),
+			).Style(s.Width(s.Fill))
+		})
+	}, width, 160)
+	tt.Frame()
+	tt.Frame()
+	text, ok = tt.Find("60%")
+	if !ok {
+		t.Fatal("深色 inner 未显示百分比")
+	}
+	whitePixels := 0
+	for yy := int(text.Y - 1); yy < int(text.Y+text.H)+1; yy++ {
+		for xx := int(text.X - 1); xx < int(text.X+text.W)+1; xx++ {
+			r, g, b, _ := tt.Image().At(xx, yy).RGBA()
+			if r>>8 > 200 && g>>8 > 200 && b>>8 > 200 {
+				whitePixels++
+			}
+		}
+	}
+	if whitePixels == 0 {
+		t.Error("深色自定义填充上的 inner 未保持白字")
+	}
+	tt.Close()
+}

@@ -4,6 +4,11 @@
 
 ## [Unreleased]
 
+### Round 15：ProgressStrokeColor / ProgressRailColor 自定义色（2026-12-25，goal round 15）
+
+- **新增兼容 API**：`ProgressStrokeColor(style.Color)`、`ProgressRailColor(style.Color)`。自定义实色覆盖 default/success/error 填充；线形、Steps 点亮段、Circle 弧线，以及线形 rail、Steps 未点亮段、Circle 底轨均生效。零值恢复主题色；`ProgressActive` 与颜色/宽度动画保持。线形 inner 配显式浅色 strokeColor 时按 antd `indicator-bright` 改用黑色45%文字；其余保持白字（亮度为 YIQ 加权阈值近似）。`api/ant.txt` 已重生。
+- **示例与测试**：`ProgressDemo` 的 start+inner 改用 `#B7EB8F` / `#E6F4FF`；`feedback-04-*` 四张基线更新（1556 不变）。新增 `TestUIUXProgressCustomColors`（40%自定义填充/轨道与占比、自动success覆盖、Steps/Circle、浅色inner深字与深色白字）。详见 docs/20 §24。
+
 ### Round 14：Message / Notify Toast 入退场 Motion（2026-12-25，goal round 14）
 
 - **动效**：`antToastViewport` 的 Toast root 增加 200ms `internal.EaseAntdInOut` 的 Pose + Opacity 过渡，Enter/Exit 使用 antd 6.7.2 Message（rc-notification top）的 `translateY(-64px)+opacity 0`；Message 与 Notify 共用 root，退场由 MyGo `For` 保留 ghost 至 200ms 后卸载。无公开 API 变化。

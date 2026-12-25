@@ -584,3 +584,23 @@
 ### 23.3 仍保留 / 边界
 
 - 本轮关闭“Message/Notify Toast 无独立入场曲线”这一项；仍有 Notification 自定义 stack 配置与 600ms 容器高度、Progress success 分段/自定义色板/完整 size 档、ReduceMotion 对 colors/opacity/radius/shadows 的 MyGo 引擎边界、MyGo ghost 退场内容子树边界，以及逐控件“交互 / 精致感”审查；整体 goal 保持 active。
+
+## 24. Round 15：ProgressStrokeColor / ProgressRailColor 自定义色（2026-12-25，goal round 15）
+
+### 24.1 对照与实现
+
+- antd 6.7.2 `es/progress/Line.js` 的 `strokeColor` 把颜色写到 track 的内联 `background`（覆盖 CSS 的 default/success/exception 状态色），`railColor` 是未完成 rail 的 `backgroundColor`；`Circle.js` 从 `getStrokeColor` 取弧线 stroke 并支持 railColor；Steps 的每段用相同 strokeColor（数组）与 `mergedRailColor=railColor ?? trailColor`。`progress.js:48-54,99-116` 的 `strokeColorIsBright` 仅在调用方显式给非数组颜色时计算，line+inner 会加 `indicator-bright`，CSS 把内嵌文字从 white 改成 `rgba(0,0,0,.45)`，确保浅色轨道可读。`strokeLinecap`、渐变/数组/Done 分段等不在本轮范围。
+- `ant/feedback.go` 新增兼容导出：
+  - `func ProgressStrokeColor(color style.Color) ProgressOption`：自定义实色填充；覆盖状态色，作用于连续线形填充、`ProgressSteps` 点亮段与 `ProgressCircle` 进度弧；状态徽标/外置文字仍各按语义色；`ProgressValue` 的 300ms 颜色动画与 `ProgressActive` 的高光继续复用。传零值恢复主题色。
+  - `func ProgressRailColor(color style.Color) ProgressOption`：未完成轨道（线形 rail、Steps 未点亮段、Circle 底轨）的自定义实色；传零值恢复主题默认。
+  - 线形 inner 显式浅色 `strokeColor` 时按 antd `indicator-bright` 改用 `black.Alpha(0.45)` 文字；实现用 YIQ 加权 `(299R+587G+114B)/1000 ≥128` 的亮色判断（@ant-design/fast-color 的亮度思想，边界为近似）；深色/默认主色仍用白字。`ProgressStrokeColor` 不做渐变/数组色与 `success.strokeColor`，godoc 写明。
+- `samples/feedback/demo.go::ProgressDemo` 的 start+inner 示例现在显式用 `ProgressStrokeColor(#B7EB8F)` + `ProgressRailColor(#E6F4FF)` 展示浅底深字；其余示例保持默认色。`feedback-04-*` 四张基线预期更新，1556 张总数不变。`api/ant.txt` 已重生。
+
+### 24.2 回归与证据
+
+- 新增 `ant/uiux_progress_motion_test.go::TestUIUXProgressCustomColors`：40% 连续线形自定义 fill `#7c3aed` 纯色区间 (25..181)、rail `#e9d5ff` (181..418)，填充占整条 fill+rail 轨道 39.6%（≈40%），全图无主题 Accent 残留；`value=100` 自动 success 仍画自定义填充（覆盖成功绿）；Steps(5)60% 的点亮段=fill、未点亮段=rail；Circle(40) 弧=fill、底轨=rail 且两类像素都存在；浅色 `#B7EB8F` inner(60%) 的百分比字形像素含 75 个深色回退像素（白字在浅底上不可读的问题已避免），深色 `#001342` inner 仍采样到白字像素。截图四主题均确认内嵌文字清晰。
+- `go test ./ant -count=1`、`feedback-04-*` 更新后 1556 张静态截图、Gallery、文档站、API 覆盖与全量 `go test ./...` PASS（收尾记录见提交说明）；`gofmt`/`go vet`/`internal/check`/`golangci-lint`/API 检查通过。
+
+### 24.3 仍保留 / 边界
+
+- 未移植 Progress 渐变 `strokeColor`、数组分段色、`success.strokeColor`、success 分段、`format` 第二参和完整 `size` 档；自定义色亮度边界按加权阈值近似，不提供 antd 的 `style`/语义 DOM 覆盖。Notification 自定义 stack 配置/600ms 容器高度、ReduceMotion 引擎边界、MyGo ghost 退场子树及逐控件“交互 / 精致感”审查仍在；整体 goal 保持 active。

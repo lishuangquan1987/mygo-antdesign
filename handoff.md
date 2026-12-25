@@ -220,7 +220,13 @@
 
 - **已实现**：`ant/feedback.go` 新增 `ProgressStrokeGradient(ui.LinearGradient)`（`ProgressOption`），配置字段 `strokeGradient`/`gradientSet`。与单色/数组共用槽、后调用者覆盖（清另两者），复制 Stops；`progressLineGradient` 让 Stops 优先、From/To 缺省回退 Accent，inner 用首个有效色判 bright。连续 Line 静态与 ProgressValue 填充都加 `ui.GradientFill`（仍以原 pctAnim 改宽，渐变按填充矩形伸缩）；Angle 90=to right；Steps 忽略、Circle 仍未支持 gradient（回退状态色）。默认无变化，`api/ant.txt` 重生。
 - **测试/示例**：新增 `ant/uiux_progress_gradient_test.go` 六组：40%填充173px、左(248,_,7)/中(128,_,128)/右(7,_,248)、Stops绿→黄与复制、25→75动态相对宽、solid/array/gradient互相覆盖、Steps逐像素不变、Circle回退、缺省Accent、浅绿首色inner深字(dark620/white31)。`ProgressDemo`末尾加 `ui.LinearGradient{From:#722ed1,To:#13c2c2,Angle:90}` 68%线；feedback-04四张golden更新480×472，总数1556。目检亮/暗标准与亮紧凑。docs/20 §43。
-- **仍保留**：Circle渐变(mask/conic/linear+butt)、渐变数组/Steps渐变、success.strokeColor渐变、数值/数组size；Notification600ms list height、Menu几何、loadingContent/DatePicker/Cascade loading、ReduceMotion、MyGo ghost、逐控件精致感。整体goal active。Round34 c861598 已推送 origin==HEAD；本轮待提交/推送。
+- **仍保留**：Circle渐变(mask/conic/linear+butt)、渐变数组/Steps渐变、success.strokeColor渐变、数值/数组size；Notification600ms list height、Menu几何、loadingContent/DatePicker/Cascade loading、ReduceMotion、MyGo ghost、逐控件精致感。整体goal active。第35轮 commit `edd3b8a` 已推送，origin==HEAD。
+
+### Round 36（goal round 36，2026-12-26 02:xx）
+
+- **已实现**：`ant/feedback.go` 新增 `progressCircleGradient`，复用 `progressLineGradient` 的 Stops/From-To 缺省规则把 `ProgressStrokeGradient(ui.LinearGradient)` 也用于连续 Circle（无新 API）。`ProgressCircle` 在 `gradientSet && steps<=0 && !successOn` 走 `drawGradientArc`：1°折线弧扩展半线宽后的 bbox → 算整圈圆心 (cx,cy) 在 bbox 内的比例 → `ConicGradient.Center` → `StrokePathConicGradient`；`arcPath` 抽出共用，渐变弧 `.Cap(ui.ButtCap)`，实色 RoundCap 不变。Angle 对圆环忽略、Oklab 传递；Steps 忽略、ProgressSuccess 双弧不接渐变边界。
+- **测试/示例**：`ant/uiux_progress_gradient_test.go` 扩展三组：CircleConic（50% M，t.02=(234,21,0)/.25=(0,254,1)/.49=(0,13,242)/.60=bg，minX=84 突变 butt）、CircleFromToDynamic（25→70，.24 取色保持、.60 蓝侧）、CircleSuccessBoundary（Accent 实弧）。删旧的 Circle 忽略断言。ProgressDemo 末行改线形+圆环共用紫→青渐变并加「线形 / 圆环共用同一组渐变色」说明；feedback-04 四张 golden 更新 480×576（1556 不变），目检亮/暗标准与亮紧凑。docs/20 §44。
+- **仍保留**：conic+linear 底层/alpha 合成不复刻、无 gapDegree/dashboard、Circle+ProgressSuccess 不接、渐变数组/Steps 不接、success.strokeColor 渐变、数值/数组 size；Notification600ms list height、Menu几何、loadingContent/DatePicker/Cascade loading、ReduceMotion、MyGo ghost、逐控件精致感。整体 goal active。Round35 edd3b8a 已推送 origin==HEAD；本轮待提交/推送。
 
 ---
 

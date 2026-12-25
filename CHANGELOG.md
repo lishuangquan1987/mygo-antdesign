@@ -4,6 +4,11 @@
 
 ## [Unreleased]
 
+### Round 36：Progress Circle 的 conic 渐变 strokeColor（2026-12-26，goal round 36）
+
+- **视觉对齐**：`ProgressStrokeGradient(ui.LinearGradient)` 现也作用于连续 Circle：Stops/From-To 按整圈 conic 从圆顶 0° 顺时针取色（Angle 对圆环无效、Oklab 跟随输入），并以 arc 包围盒换算整圈圆心比例，修复残缺弧的 MyGo 渐变中心偏移；渐变弧切换 antd 的 butt 线帽。ProgressValue 300ms 弧长扩展仍按整圈相位露色。Steps 忽略、ProgressSuccess 双弧与带 alpha 的 linear 底层未纳入，仍属边界。无新增导出 API。
+- **测试/示例**：扩展 `ant/uiux_progress_gradient_test.go` 三组 Circle 用例（50% 弧红/绿/蓝采样、butt 左界 x=84、25→70 动态整圈相位、Success 边界）；ProgressDemo 末行改线形+圆环共用紫→青渐变并加说明，`feedback-04-*` 四张 golden 更新 480×576（1556 不变）；docs/20 §44。
+
 ### Round 35：Progress 连续线形渐变 strokeColor（2026-12-26，goal round 35）
 
 - **视觉对齐**：新增 `ProgressStrokeGradient(ui.LinearGradient)`（`ProgressOption`）。连续 Line 的填充以 `ui.GradientFill` 画线性渐变（Angle 90 即 antd 默认 to right），Stops 优先于 From/To、缺省回退主题 Accent、复制 Stops；与单色/数组色共用槽并后调用者覆盖。渐变以填充块自身宽度铺色且随 ProgressValue 300ms 宽度重算；inner 取首个渐变色判 indicator-bright；Steps 按 antd strokeColorNotGradient 忽略渐变。默认外观不变，`api/ant.txt` 重生。

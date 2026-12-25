@@ -851,9 +851,13 @@ func ProgressStrokeColors(colors []style.Color) ProgressOption {
 // 渐变随之伸缩。与 ProgressStrokeColor / ProgressStrokeColors 共用槽，
 // 后调用者覆盖；调用时会复制 Stops，之后修改入参不影响已构建控件。
 // From/To 未设置时回退主题 Accent；Stops 优先于 From/To。
-// 仅连续线形使用渐变：Steps 按 antd strokeColorNotGradient 忽略渐变、沿用
-// 状态色（不会把渐变对象传给 Steps）；Circle 的渐变仍属未移植缺口，沿用
-// 状态色。线形 inner 的 indicator-bright 取首个有效渐变色判断亮度。
+// 连续线形与连续 Circle 使用渐变：Circle 把同一 Stops 从圆顶（0）顺时针
+// 铺满一整圈，对应 antd conic-gradient(from 0deg) 的渐变取色，并像 antd
+// 一样把渐变弧的线帽切为 butt；Circle 的 Angle 不参与（圆环只有整圈
+// conic 映射）。Steps 按 antd strokeColorNotGradient 忽略渐变、沿用状态色。
+// Circle 同时使用 ProgressSuccess 双弧时，本轮保留既有成功色/主色实弧，
+// 不把渐变叠进成功分段。线形 inner 的 indicator-bright 取首个有效渐变色
+// 判断亮度。
 func ProgressStrokeGradient(g ui.LinearGradient) ProgressOption {
 	copied := g
 	if len(g.Stops) > 0 {
@@ -1038,6 +1042,23 @@ func progressLineGradient(cfg *progressConfig) (ui.LinearGradient, style.Color, 
 		g.To = style.Palette.Accent
 	}
 	return g, g.From, true
+}
+
+// progressCircleGradient 把 ProgressStrokeGradient 的线性描述转成 Circle 的
+// 整圈 conic：antd 的 Circle 梯度是 getPtgColors 的百分比 stops 加到
+// conic-gradient(from 0deg)（以及被 conic 覆盖的 linear 底层）；这里复用
+// progressLineGradient 已解析的 From/To 缺省与 Stops 优先级，将无 Stops 的
+// 两端映射至 At=0/1。Angle 不参与 Circle；Oklab 跟随用户传入的渐变。
+func progressCircleGradient(cfg *progressConfig) (ui.ConicGradient, bool) {
+	g, _, ok := progressLineGradient(cfg)
+	if !ok {
+		return ui.ConicGradient{}, false
+	}
+	stops := g.Stops
+	if len(stops) == 0 {
+		stops = []ui.GradientStop{{Color: g.From, At: 0}, {Color: g.To, At: 1}}
+	}
+	return ui.ConicGradient{Stops: stops, Oklab: g.Oklab}, true
 }
 
 // progressStatus 生效的状态：未显式设置时 value ≥ 100 自动为 success（antd）。
@@ -1637,6 +1658,8 @@ func ProgressCircle(value float64, opts ...ProgressOption) ui.Element {
 	}
 	size := t.Space(circleUnits)
 	thick := t.Space(1.5) // antd circle: max(size*0.05, 6) = 6px
+	circleGradient, circleGradientOn := progressCircleGradient(cfg)
+	circleGradientOn = circleGradientOn && cfg.steps <= 0 && !cfg.successOn
 
 	box := ui.Box().Style(style.Width(size), style.Height(size), style.Align(style.Center), style.Justify(style.Center))
 	box.Draw(func(p *ui.Painter, r ui.Rect) {
@@ -1658,10 +1681,7 @@ func ProgressCircle(value float64, opts ...ProgressOption) ui.Element {
 		// （Trim 只能从那里开始），所以这里按角度自建折线（1° 一段，
 		// 半径 60px 级别看不出棱角），与 antd Progress 的起点一致。
 		// start/span 都是整圈的比例，用于 Circle success 的绝对分段弧。
-		drawArc := func(start, span float32, color style.Color, capMode ui.LineCap) {
-			if span <= 0 {
-				return
-			}
+		arcPath := func(start, span float32) *ui.Path {
 			arc := (&ui.Path{})
 			steps := int(span * 360)
 			if steps < 1 {
@@ -1677,8 +1697,35 @@ func ProgressCircle(value float64, opts ...ProgressOption) ui.Element {
 					arc.LineTo(x, y)
 				}
 			}
+			return arc
+		}
+		drawArc := func(start, span float32, color style.Color, capMode ui.LineCap) {
+			if span <= 0 {
+				return
+			}
+			arc := arcPath(start, span)
 			arc.Cap(capMode)
 			p.StrokePath(arc, thick, color)
+		}
+		// antd 的 Circle 渐变把线条的 strokeLinecap 强制为 butt，并用整圈的
+		// conic-gradient(from 0deg) 取色（顶部为色标 0、顺时针）。MyGo 的
+		// StrokePathConicGradient 以 arc.Bounds()+半线宽为矩形中心；把该
+		// 矩形的中心换算成相对于圆心 (cx,cy) 的 Center 比例，才能让非满弧
+		// 的渐变仍按整圈角度取色，而不是随残缺包围盒偏移。
+		drawGradientArc := func(start, span float32) {
+			if span <= 0 {
+				return
+			}
+			arc := arcPath(start, span).Cap(ui.ButtCap)
+			b := arc.Bounds()
+			half := thick / 2
+			w, h := b.W+thick, b.H+thick
+			if w <= 0 || h <= 0 {
+				return
+			}
+			g := circleGradient
+			g.Center = ui.Point{X: (cx - (b.X - half)) / w, Y: (cy - (b.Y - half)) / h}
+			p.StrokePathConicGradient(arc, thick, g)
 		}
 		if cfg.steps > 0 {
 			// rc-progress getStepStokeList：stepCount 个等角短弧，stepPtg=1/n，
@@ -1727,6 +1774,8 @@ func ProgressCircle(value float64, opts ...ProgressOption) ui.Element {
 			}
 			drawArc(successFrac, remain, arcColor, ui.RoundCap)
 			drawArc(0, successFrac, successColor, ui.RoundCap)
+		} else if circleGradientOn {
+			drawGradientArc(0, frac)
 		} else {
 			drawArc(0, frac, arcColor, ui.RoundCap)
 		}

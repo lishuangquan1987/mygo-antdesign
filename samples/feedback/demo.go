@@ -44,7 +44,7 @@ func Demo() samples.WidgetDemo {
 			},
 			{
 				Title:       "可交互进度条",
-				Description: "拖动滑块联动线形与环形进度；线形带 ProgressActive 2.4s 扫光，第三个圆环展示 ProgressSteps(8) 分段与 ProgressStepsGapDIP(4) 自定义间隔、300ms 逐段点亮过渡。下方展示 ProgressPercentPosition 的条下居中与外层/内嵌对齐、ProgressFormat 单参文案与 ProgressFormatWithSuccess(percent, successPercent) 双参文案、ProgressStrokeColor/ProgressRailColor 自定义色，以及 ProgressSuccess 的线形成功段（antd 嵌套比例，ProgressSuccessColor 自定义深绿）与环形成功弧（绝对分段）。末尾展示 ProgressSize(Small)：线形6px高、Steps每段2×8、Circle直径60及对应小字号，并用 ProgressStrokeColors 数组给五段 Steps 逐段上色；最后一条展示 ProgressStrokeGradient 的紫→青线形渐变（Angle 90，按填充宽度铺色）。静态默认 / 成功 / 异常三态见「线形与环形」示例。",
+				Description: "拖动滑块联动线形与环形进度；线形带 ProgressActive 2.4s 扫光，第三个圆环展示 ProgressSteps(8) 分段与 ProgressStepsGapDIP(4) 自定义间隔、300ms 逐段点亮过渡。下方展示 ProgressPercentPosition 的条下居中与外层/内嵌对齐、ProgressFormat 单参文案与 ProgressFormatWithSuccess(percent, successPercent) 双参文案、ProgressStrokeColor/ProgressRailColor 自定义色，以及 ProgressSuccess 的线形成功段（antd 嵌套比例，ProgressSuccessColor 自定义深绿）与环形成功弧（绝对分段）。末尾展示 ProgressSize(Small)：线形6px高、Steps每段2×8、Circle直径60及对应小字号，并用 ProgressStrokeColors 数组给五段 Steps 逐段上色；最后一行展示 ProgressStrokeGradient 的紫→青线形/圆环渐变（线形 Angle 90 按填充宽度铺色；圆环按整圈 conic 取色并切换 butt 线帽）。静态默认 / 成功 / 异常三态见「线形与环形」示例。",
 				Code:        samples.Extract(demoSrc, "progress"),
 				View:        ProgressDemo,
 			},
@@ -401,9 +401,20 @@ func ProgressDemo() {
 		ant.Progress(60, ant.ProgressSteps(5), ant.ProgressStrokeColors([]s.Color{
 			s.Hex("#1677ff"), s.Hex("#13c2c2"), s.Hex("#52c41a"), s.Hex("#faad14"), s.Hex("#f5222d"),
 		})).Style(s.Width(s.Fill))
-		ant.Progress(68, ant.ProgressStrokeGradient(ui.LinearGradient{
+		gradient := ui.LinearGradient{
 			From: s.Hex("#722ed1"), To: s.Hex("#13c2c2"), Angle: 90,
-		})).Style(s.Width(s.Fill))
+		}
+		gradRow := ui.Row().Style(s.Gap(ui.Untrack(c.Theme).Space(4)), s.Align(s.Center))
+		gradRow.Children(func() {
+			ant.ProgressCircle(68, ant.ProgressStrokeGradient(gradient))
+			gc := ui.Column().Style(s.Grow(1), s.Gap(ui.Untrack(c.Theme).Space(2)))
+			gc.Children(func() {
+				ant.Progress(68, ant.ProgressStrokeGradient(gradient)).Style(s.Width(s.Fill))
+				ui.Text("线形 / 圆环共用同一组渐变色").Style(
+					s.FontSize(12), s.TextColor(s.Palette.TextMuted),
+				)
+			})
+		})
 	})
 }
 

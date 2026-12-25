@@ -1072,3 +1072,30 @@
 
 - 本轮只关闭连续 Line 的 LinearGradient 填充：Circle 的 mask/conic/linear 梯度仍缺（保持状态色），Steps 按上游忽略 object 渐变；`ProgressStrokeColors` 数组元素仍只能是 style.Color，不混合渐变；success.strokeColor 的渐变、数值/数组 size 仍未移植。渐变颜色本身不做多步颜色过渡（CSS 渐变 background-image 也不是可插值属性）；只有原有填充宽 300ms 过渡继续生效。
 - Notification 容器 600ms/200ms delay、Menu 几何过渡、ant-mobile loadingContent/DatePicker/Cascade loading、ReduceMotion 引擎边界、MyGo ghost 退场内容子树及逐控件“交互 / 精致感”等旧 backlog 不变；整体 goal 保持 active。
+
+## 44. Round 36：Progress Circle 的 conic 渐变 strokeColor（2026-12-26，goal round 36）
+
+### 44.1 antd 6.7.2 / rc-progress 1.1.0 对照
+
+- `@rc-component/progress@1.1.0/es/Circle/index.js:51-54,66-96`：`strokeColorList = toArray(strokeColor)`，找到第一个 object 即 `isConicGradient`，随后 `mergedStrokeLinecap = 'butt'`；PtgCircle 以该 color 绘弧（每个 percent 弧取 `strokeColorList[index] || last`）。antd `progress.js:46-47,159` 把 `strokeColorNotArray` 传给 Circle，因此完整 object 不会被当成数组裁到首项。
+- `Circle/PtgCircle.js:56-74`：渐变的圆环用 `getPtgColors(color, (360-gapDegree)/360)` 生成 `conic-gradient(from 0deg, ...)`（顶部 0、顺时针一整圈）与 `linear-gradient(to top, ...)` 底层；mask 是原 circle stroke。`gapDegree` 默认 0，所以颜色按整圈比例而不是当前弧长分配；线帽变 butt。本库不暴露 gapDegree/dashboard，故只取整圈 conic 的取色；不透明颜色时顶层 conic 覆盖 linear 底层，alpha 色的两层合成不复刻。
+- 上一轮已把 `ProgressStrokeGradient(ui.LinearGradient)` 做到 Line；Circle 当时保守回退状态色。本轮用 MyGo 自带 `StrokePathConicGradient` 把同一个 Stops/From/To 描述映射到 Circle，新增行为不改 API。
+
+### 44.2 实现
+
+- `ant/feedback.go` 新增 `progressCircleGradient(cfg)`：复用 `progressLineGradient` 的 Stops 优先、From/To 缺失回退 Accent 语义；无 Stops 时把 From/To 映成 conic At=0/1，有 Stops 时直接沿用（At 为整圈 0..1）。圆环忽略 `Angle`（对应 antd 固定 from 0deg；Oklab 仍随用户渐变传递）。
+- `ProgressCircle` 计算 `circleGradientOn = gradientSet && steps<=0 && !successOn`。仅连续单弧（含 value=100 自动 Success 状态、渐变仍覆盖）走 `drawGradientArc`：把原 1° 折线弧的 `arc.Bounds()` 扩展到半线宽后，把整圈圆心 (cx,cy) 换算成 `ui.ConicGradient.Center` 在该矩形中的比例，再调用 `StrokePathConicGradient(arc, thick, g)`。这个换算是必要的：StrokePathConicGradient 默认以传入路径包围盒中心为圆心，25%/50% 的残缺弧若不校正会按偏移的包围盒中心取色。`arcPath` 抽成闭包供实色/渐变共用；渐变弧 `.Cap(ui.ButtCap)`，实色路径 RoundCap 行为不变。
+- `ProgressSteps` 仍不接渐变（antd strokeColorNotGradient）；`ProgressSuccess` + Circle 的两条绝对弧本轮仍走既有成功色/主色实弧，不把 gradient 半途叠入成功分段（边界）。`ProgressValue` 的 300ms 弧长动画继续由 pctAnim 驱动，渐变仅在当前可见弧范围显示，新增弧段自动露出其整圈角度对应颜色；ProgressStrokeColor/Colors 仍与 Gradient 后调用者覆盖。
+
+### 44.3 测试、示例与证据
+
+- 扩展 `ant/uiux_progress_gradient_test.go`（旧「Circle 忽略梯度」断言已由实际逻辑替换）：
+  - `TestUIUXProgressStrokeGradientCircleConic`：120 圆 6px 线宽、24 Padding（圆心 84,84、中心线半径57）的 50% 弧，Stops 红0/绿.25/蓝.5/黄1、输入 Angle=23 仍按圆顶起色。采样 t=.02=(234,21,0)、.25=(0,254,1)、.49=(0,13,242)；弧外 .60=(255,255,255) 背景。渐变按 full-circle center 取色，不是按残缺弧包围盒中心。扫描有色像素左界 x=84（圆心 cx=84），未向左伸出 RoundCap 的约 3px，验证 butt 端帽。
+  - `TestUIUXProgressStrokeGradientCircleFromToDynamic`：From 红 / To 蓝、无 Stops 的 25% 弧，弧端内 .24 约红3:蓝1；ProgressValue 25→70 开始 300ms 弧长动画、80ms 仍在动画、停稳后 .24 取色保持(±16)，新露出的 .60 已是蓝侧混色（说明整圈相位未随弧长缩放）。
+  - `TestUIUXProgressStrokeGradientCircleSuccessBoundary`：Circle+ProgressSuccess+渐变时主弧仍为 Accent 实弧、无红/蓝假色（边界按上）。
+- `samples/feedback/demo.go::ProgressDemo` 末行改为「线形 + 圆环共用渐变」：同一 `ui.LinearGradient{From:#722ed1, To:#13c2c2, Angle:90}` 画 68% 线形和 68% 圆环，右侧加「线形 / 圆环共用同一组渐变色」小字，Description 同步。目检亮/暗标准与亮紧凑截图：圆形渐变从顶部紫向弧尾蓝青自然推进、butt 端帽平切，文字与右侧线形不挤压。`feedback-04-*` 四张 golden 更新为 480×576，基线仍 1556。无新增导出 API（`api/ant.txt` 无需改）。
+
+### 44.4 仍保留 / 边界
+
+- Circle 渐变已补整圈 conic 取色 + butt cap；不复刻 PtgCircle 的第二层 linear-gradient 与带 alpha 的合成，不提供 antd `gapDegree`/`dashboard`，`ProgressSuccess` 双弧仍不接渐变，Steps 不接渐变，数组元素仍只接受实色；success.strokeColor 渐变、数值/数组 size 未移植。Circle 渐变不会有额外颜色补间（同 CSS），仅沿用既有 300ms 弧长过渡。
+- Notification 容器 600ms/200ms delay、Menu 几何过渡、ant-mobile loadingContent/DatePicker/Cascade loading、ReduceMotion 引擎边界、MyGo ghost 退场内容子树及逐控件“交互 / 精致感”等旧 backlog 不变；整体 goal 保持 active。

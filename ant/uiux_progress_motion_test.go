@@ -1045,3 +1045,123 @@ func TestUIUXProgressSuccessSegment(t *testing.T) {
 	}
 	tt.Close()
 }
+
+// TestUIUXProgressCircleSuccess：Circle 与 Line 的 success 语义不同。antd
+// 6.7.2 的 Circle 走 @rc-component/progress 的 getPercentage，把
+// [successPercent, percent-successPercent] 画成从12点开始的绝对弧；成功弧
+// 在前，剩余弧从 success% 继续到 percent%，圆帽处成功色在上。验证弧位置、
+// ProgressValue 动态伸展、自定义 success 色，以及 success>percent 时只画
+// 成功弧（与 rc-progress 一致）。
+func TestUIUXProgressCircleSuccess(t *testing.T) {
+	var accent, success uint32
+	tt := ui.NewTester(func() {
+		ant.Apply(ant.Light())
+		accent = uiuxColorRGB(ui.Current().Theme().Accent)
+		success = uiuxColorRGB(ui.Current().Theme().Success)
+		ui.Column().Style(s.Width(s.Fill), s.Padding(24)).Children(func() {
+			ant.ProgressCircle(60, ant.ProgressSuccess(30))
+		})
+	}, 240, 240)
+	tt.Frame()
+	tt.Frame()
+	img := uiuxCopy(tt.Image())
+	title, ok := tt.Find("60%")
+	if !ok {
+		t.Fatal("Circle success 未显示中心百分比")
+	}
+	cx, cy := float64(title.X+title.W/2), float64(title.Y+title.H/2)
+	ringHas := func(img *image.RGBA, deg float64, color uint32) bool {
+		a := deg * math.Pi / 180
+		px := int(math.Round(cx + 57*math.Sin(a)))
+		py := int(math.Round(cy - 57*math.Cos(a)))
+		for dy := -2; dy <= 2; dy++ {
+			for dx := -2; dx <= 2; dx++ {
+				if uiuxPx(img, float32(px+dx), float32(py+dy)) == color {
+					return true
+				}
+			}
+		}
+		return false
+	}
+	t.Logf("Circle success ring center=(%.1f,%.1f)", cx, cy)
+	if !ringHas(img, 20, success) {
+		t.Error("Circle 的 0→30% 弧段（顶部顺时针约20°）应为成功色")
+	}
+	if !ringHas(img, 120, accent) || !ringHas(img, 180, accent) {
+		t.Error("Circle 的 30→60% 剩余弧段（约120°/180°）应为主色")
+	}
+	if ringHas(img, 270, accent) || ringHas(img, 270, success) {
+		t.Error("Circle 的 60% 以外区域不应有填充色（左/下区域应露底轨）")
+	}
+	tt.Close()
+
+	// ProgressValue 60→80：成功弧固定0→30%，剩余弧从30向80平滑延长。
+	value := ui.NewSignal(float64(60))
+	tt = ui.NewTester(func() {
+		ant.Apply(ant.Light())
+		accent = uiuxColorRGB(ui.Current().Theme().Accent)
+		success = uiuxColorRGB(ui.Current().Theme().Success)
+		ui.Column().Style(s.Width(s.Fill), s.Padding(24)).Children(func() {
+			ant.ProgressCircle(0, ant.ProgressValue(value), ant.ProgressSuccess(30))
+		})
+	}, 240, 240)
+	tt.Frame()
+	tt.Frame()
+	a0 := progressColorCount(uiuxCopy(tt.Image()), accent)
+	s0 := progressColorCount(uiuxCopy(tt.Image()), success)
+	value.Set(80)
+	tt.Frame()
+	tt.Advance(80 * time.Millisecond)
+	tt.Frame()
+	aMid := progressColorCount(uiuxCopy(tt.Image()), accent)
+	sMid := progressColorCount(uiuxCopy(tt.Image()), success)
+	tt.Advance(300 * time.Millisecond)
+	tt.Frame()
+	a80 := progressColorCount(uiuxCopy(tt.Image()), accent)
+	s80 := progressColorCount(uiuxCopy(tt.Image()), success)
+	t.Logf("Circle success dynamic accent=%d→%d→%d success=%d→%d→%d", a0, aMid, a80, s0, sMid, s80)
+	if a0 <= 0 || aMid <= a0 || aMid >= a80 {
+		t.Errorf("Circle 剩余弧未按 ProgressValue 动画延长: accent 60=%d mid=%d 80=%d", a0, aMid, a80)
+	}
+	if s0 == 0 || s0 != s80 || s0 != sMid {
+		t.Errorf("Circle 成功弧应固定0→30%%: %d→%d→%d", s0, sMid, s80)
+	}
+	tt.Close()
+
+	// 自定义 success.strokeColor 作用于 Circle 成功弧。
+	custom := s.Hex("#fa541c")
+	customRGB := uiuxColorRGB(custom)
+	tt = ui.NewTester(func() {
+		ant.Apply(ant.Light())
+		ui.Column().Style(s.Width(s.Fill), s.Padding(24)).Children(func() {
+			ant.ProgressCircle(60, ant.ProgressSuccess(30), ant.ProgressSuccessColor(custom))
+		})
+	}, 240, 240)
+	tt.Frame()
+	tt.Frame()
+	if progressColorCount(uiuxCopy(tt.Image()), customRGB) == 0 {
+		t.Error("Circle 的 ProgressSuccessColor 未绘制自定义成功弧")
+	}
+	tt.Close()
+
+	// rc-progress getPercentage：[30, max(20-30,0)] = [30,0]，只看到0→30%
+	// 的成功弧（不因整体percent小于success而裁掉成功弧）。
+	tt = ui.NewTester(func() {
+		ant.Apply(ant.Light())
+		accent = uiuxColorRGB(ui.Current().Theme().Accent)
+		success = uiuxColorRGB(ui.Current().Theme().Success)
+		ui.Column().Style(s.Width(s.Fill), s.Padding(24)).Children(func() {
+			ant.ProgressCircle(20, ant.ProgressSuccess(30))
+		})
+	}, 240, 240)
+	tt.Frame()
+	tt.Frame()
+	small := uiuxCopy(tt.Image())
+	if progressColorCount(small, success) == 0 {
+		t.Error("Circle success>percent 时仍应画 success 绝对弧")
+	}
+	if progressColorCount(small, accent) != 0 {
+		t.Error("Circle success>percent 时剩余弧长度应为0")
+	}
+	tt.Close()
+}

@@ -107,6 +107,12 @@
 - **示例与测试**：`ProgressDemo` 加成功段并显式传 `ProgressSuccessColor(#389e0d)`（满足 API 覆盖守卫）；`feedback-04-*` 4 张基线预期更新（1556不变）。新增 `TestUIUXProgressSuccessSegment`（静态绿/蓝边界占当前填充29.2%、动态60→80绿色69→77→93、自定义色、Steps无成功段）。docs/20 §25。
 - **仍保留**：Circle success、Progress 渐变/数组色、format 第二参、完整 size 档；Notification stack 配置/600ms 高度、ReduceMotion 引擎边界、MyGo ghost 子树、逐控件交互/精致感；整体 goal 保持 active。Round15 已推送，本轮待提交/推送。
 
+### Round 17（goal round 17，2026-12-25 19:xx）
+
+- **已实现**：`ProgressCircle` 的 `ProgressSuccess` 双段弧对齐 antd/rc-progress 1.1.0：Circle 与 Line 语义不同，Circle 用 `[success, percent-success]` 的绝对弧（从12点）；先画剩余弧(success→percent)再画成功弧(0→success)，cap 处成功色在上；success 独立于整体 percent（success>percent 时剩余为0仍画成功弧）；`ProgressSuccessColor` 同步用于 Circle；`ProgressValue` pctAnim 只驱动整体 frac，成功弧固定、剩余弧平滑延长。更新 `ProgressSuccess` godoc，无新增公开 API。
+- **示例与测试**：`ProgressDemo` 首只动态 Circle 旁新增 `ProgressCircle(0, ProgressValue(value), ProgressSuccess(30))`；`feedback-04-*` 四张基线预期更新（1556不变）。新增 `TestUIUXProgressCircleSuccess`（环角度采样成功/剩余/底轨、60→80主色像素554→824→924、成功577固定、自定义色、success>percent）。docs/20 §26。
+- **仍保留**：Progress 渐变/数组色、format 第二参、完整 size 档与 Circle steps；Notification stack 配置/600ms 高度、ReduceMotion 引擎边界、MyGo ghost 子树、逐控件交互/精致感；整体 goal 保持 active。Round16 dcbf861 已推送，本轮待提交/推送。
+
 ---
 
 ## 0. 用户要求与当前停止点

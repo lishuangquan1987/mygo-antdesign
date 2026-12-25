@@ -4,6 +4,11 @@
 
 ## [Unreleased]
 
+### Round 17：Circle 的 ProgressSuccess 双段弧（2026-12-25，goal round 17）
+
+- **补齐**：`ProgressCircle` 支持与 antd 6.7.2 / `@rc-component/progress@1.1.0` 一致的成功双段弧：`getPercentage` 的 `[success, percent-success]` 画成绝对弧（0→success 为成功色，success→percent 为剩余色，后者先绘制、成功色圆帽在上）；`ProgressValue` 动画中成功弧固定、剩余弧平滑延长；`ProgressSuccessColor` 同时作用于 Circle；`success>percent` 仅画成功弧。无新增公开 API，`ProgressSuccess` 的旧“Circle暂不支持”godoc/边界已更新。
+- **示例与测试**：`ProgressDemo` 第一只动态 Circle 旁新增成功弧圆环；`feedback-04-*` 四张基线预期更新（1556不变）。新增 `TestUIUXProgressCircleSuccess`（0→30/30→60 区域采样、60→80 主色像素554→824→924且成功弧577固定、自定义色、success>percent）。详见 docs/20 §26。
+
 ### Round 16：ProgressSuccess 成功段（2026-12-25，goal round 16）
 
 - **新增兼容 API**：`ProgressSuccess(percent float64)`、`ProgressSuccessColor(style.Color)`。对齐 antd 6.7.2 Line 的嵌套 success track：`Progress(60, ProgressSuccess(30))` 的绿色段占当前填充30%（整轨约18%），随 ProgressValue 的 300ms 宽度动画按比例伸缩；默认主题 Success，可自定义实色；Steps 不使用 success，Circle 暂不支持（godoc 写明）。`api/ant.txt` 已重生。

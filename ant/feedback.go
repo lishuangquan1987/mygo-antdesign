@@ -794,23 +794,27 @@ func ProgressRailColor(color style.Color) ProgressOption {
 	}
 }
 
-// ProgressSuccess 在线形 Progress 的已完成填充内叠一段成功色（antd
-// success.percent）。与 antd 6.7.2 的实际 DOM 一致：success 轨嵌在当前
-// 完成 track 内，其宽度是当前填充的 percent%，即整条轨道的
-// value% × successPercent%；例如 Progress(60, ProgressSuccess(30)) 的绿色
-// 段占整条轨道约 18%，蓝段到 60%。success 为 0–100（钳制）；大于 0 才能
-// 看见。只作用于连续线形（Steps 不使用 success，Circle 暂不支持）；默认
-// 成功绿取自主题 Success，可用 ProgressSuccessColor 覆盖。ProgressValue
-// 的 300ms 填充动画中，成功段随当前填充宽度按比例过渡。
+// ProgressSuccess 叠一段成功色（antd success.percent）；成功绿默认取主题
+// Success，可用 ProgressSuccessColor 覆盖；success 为 0–100（钳制）。
+// 线形与 Circle 的 antd 6.7.2 语义不同，本库都按实际实现对齐：
+//   - 线形：success 轨嵌在当前完成 track 内，宽度是当前填充的
+//     successPercent%，整条轨道是 value%×successPercent%。Progress(60,
+//     ProgressSuccess(30)) 的绿色段占当前填充30%、整轨约18%，蓝段到60%。
+//   - Circle：@rc-component/progress 把 [success, percent-success] 画成
+//     从 12 点开始的绝对弧：成功弧 0→success%，剩余弧 success→percent%
+//     （蓝/剩余色在后并覆盖圆帽）；success 可超过当前 percent。
+//
+// Steps 不使用 success（与 antd Steps 一致）。ProgressValue 的 300ms 动画
+// 中线形成功段随填充按比例伸缩、Circle 的成功弧固定而剩余弧平滑延长。
 func ProgressSuccess(percent float64) ProgressOption {
 	return func(c *progressConfig) {
 		c.success, c.successOn = percent, true
 	}
 }
 
-// ProgressSuccessColor 设置 ProgressSuccess 成功段的实色（antd
-// success.strokeColor）；零值恢复主题 Success。它不改变整体 status 或进度
-// 填充的自定义色。
+// ProgressSuccessColor 设置 ProgressSuccess 成功段/成功弧的实色（antd
+// success.strokeColor）；零值恢复主题 Success。它不改变整体 status 或
+// 剩余进度填充的自定义色。
 func ProgressSuccessColor(color style.Color) ProgressOption {
 	return func(c *progressConfig) {
 		c.sucColor, c.sucColorOn = color, color.IsSet()
@@ -1405,17 +1409,21 @@ func ProgressCircle(value float64, opts ...ProgressOption) ui.Element {
 			frac = pctAnim.Peek() / 100
 			arcColor = colorAnim.Peek()
 		}
-		if frac > 0 {
-			// 进度弧从 12 点钟起、顺时针：ui.Path.Circle 的起点在 3 点钟方向
-			// （Trim 只能从那里开始），所以这里按角度自建折线（1° 一段，
-			// 半径 60px 级别看不出棱角），与 antd Progress 的起点一致。
+		// 进度弧从 12 点钟起、顺时针：ui.Path.Circle 的起点在 3 点钟方向
+		// （Trim 只能从那里开始），所以这里按角度自建折线（1° 一段，
+		// 半径 60px 级别看不出棱角），与 antd Progress 的起点一致。
+		// start/span 都是整圈的比例，用于 Circle success 的绝对分段弧。
+		drawArc := func(start, span float32, color style.Color) {
+			if span <= 0 {
+				return
+			}
 			arc := (&ui.Path{})
-			steps := int(frac * 360)
+			steps := int(span * 360)
 			if steps < 1 {
 				steps = 1
 			}
 			for i := 0; i <= steps; i++ {
-				a := -math.Pi/2 + 2*math.Pi*float64(frac)*float64(i)/float64(steps)
+				a := -math.Pi/2 + 2*math.Pi*float64(start+span*float32(i)/float32(steps))
 				x := cx + radius*float32(math.Cos(a))
 				y := cy + radius*float32(math.Sin(a))
 				if i == 0 {
@@ -1425,7 +1433,26 @@ func ProgressCircle(value float64, opts ...ProgressOption) ui.Element {
 				}
 			}
 			arc.Cap(ui.RoundCap)
-			p.StrokePath(arc, thick, arcColor)
+			p.StrokePath(arc, thick, color)
+		}
+		if cfg.successOn {
+			// antd Circle（@rc-component/progress 1.1.0）把 getPercentage 的
+			// [success, percent-success] 画成从12点起的两段绝对弧；路径列表
+			// reverse 后先画剩余段、再画成功段（圆帽重叠处成功色在上）。
+			// success 独立于整体 percent；超过当前进度时也会画到 success 处。
+			successColor := style.Palette.Success
+			if cfg.sucColorOn {
+				successColor = cfg.sucColor
+			}
+			successFrac := float32(progressClamp(cfg.success)) / 100
+			remain := frac - successFrac
+			if remain < 0 {
+				remain = 0
+			}
+			drawArc(successFrac, remain, arcColor)
+			drawArc(0, successFrac, successColor)
+		} else {
+			drawArc(0, frac, arcColor)
 		}
 	})
 	if pctAnim != nil {

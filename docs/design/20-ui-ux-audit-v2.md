@@ -624,3 +624,20 @@
 ### 25.3 仍保留 / 边界
 
 - 未移植 antd Circle 的 success 双段弧、Progress 渐变/数组色（success.strokeColor 的实色已支持）、`format` 第二参 `successPercent`、完整 `size` 档；成功段沿用 antd 当前嵌套比例（不是绝对百分比），不得在文档里误写为整轨 percent%。Notification 自定义 stack 配置/600ms 容器高度、ReduceMotion 引擎边界、MyGo ghost 退场子树及逐控件“交互 / 精致感”审查仍在；整体 goal 保持 active。
+
+## 26. Round 17：Circle 的 ProgressSuccess 双段弧（2026-12-25，goal round 17）
+
+### 26.1 对照与实现
+
+- antd 6.7.2 `es/progress/Circle.js` 调 `getPercentage({percent,success})`（`utils.js:34-42`）得到 `[realSuccessPercent, validProgress(percent-successPercent)]`，再由 `@rc-component/progress@1.1.0 es/Circle/index.js`（[Circle/index.js](https://unpkg.com/@rc-component/progress@1.1.0/es/Circle/index.js)、[util.js](https://unpkg.com/@rc-component/progress@1.1.0/es/Circle/util.js)）按 `stackPtg` 从12点起画两段**绝对弧**：成功段 `0→success%`，剩余段 `success%→percent%`；`percentList.map(...).reverse()` 后剩余段先画、成功段后画（圆帽交界处成功色在上）。`getStrokeColor` 返回成功色（主题绿，可由 `success.strokeColor` 覆盖）与剩余色（`strokeColor` 或状态色）。与 Line 的“嵌套在当前填充内”不同，Circle 的 success 独立于整体 percent；`success>percent` 时剩余长度为0但仍画成功弧。
+- `ant/feedback.go::ProgressCircle` 的 Draw 回调抽出 `drawArc(start,span,color)`：`cfg.successOn` 时计算 `successFrac=clamp(success)/100`、`remain=max(frac-successFrac,0)`，**先** `drawArc(successFrac,remain,arcColor)`、**后** `drawArc(0,successFrac,successColor)`；成功色取主题 Success 或 `ProgressSuccessColor` 的实色。`frac` 仍取 `ProgressValue` 的 pctAnim 值（整圆目标）及状态 `colorAnim`：动态60→80时成功弧固定0→30%，剩余弧从30%平滑延长到80%。自定义 strokeColor/railColor、状态色外环逻辑、中心文字与 percentPosition.inner 行为不变。`ProgressSuccess` godoc 改为同时描述线形嵌套与 Circle 绝对分段；`ProgressSuccessColor` 同步用于两者。
+- `samples/feedback/demo.go::ProgressDemo` 在第一只动态 Circle 旁新增 `ant.ProgressCircle(0, ProgressValue(value), ProgressSuccess(30))`，显示68%时固定的0→30%绿色弧和30→68%蓝色剩余弧；`feedback-04-*` 四张基线预计更新，1556 张总数不变。无需新增公开 API（复用 Round16 的 `ProgressSuccess/ProgressSuccessColor`）。
+
+### 26.2 回归与证据
+
+- 新增 `ant/uiux_progress_motion_test.go::TestUIUXProgressCircleSuccess`：Circle 中心(84,84)、半径57 处顺时针采样：20°（success区）为主题 Success、120°/180°（剩余区）为主色、270°为底轨无色；`ProgressValue` 60→80 时主色弧像素 554→824→924（80ms中间帧后到终态），成功弧像素 577→577→577 固定，证明成功段不随整体伸长；`ProgressSuccessColor(#fa541c)` 在 Circle 上生效；`ProgressCircle(20, ProgressSuccess(30))` 仅绘0→30%成功弧、主色剩余弧像素为0（与 rc-progress 的 `[30,0]` 一致）。四主题截图确认双段弧清晰无断裂。
+- 既有 `TestUIUXProgressSuccessSegment`（线形仍为嵌套比例）、Progress 对齐/高度/Format/颜色/Active/Steps 等回归全部 PASS；`go test ./ant -count=1`、`feedback-04-*` 更新后1556张静态截图、Gallery/文档站/API覆盖及全量 `go test ./...` PASS；`gofmt`/`go vet`/`internal/check`/`golangci-lint`/API检查通过（收尾记录见提交说明）。
+
+### 26.3 仍保留 / 边界
+
+- Circle 的 success 双段弧已补齐，`ProgressSuccessColor` 实色同时支持 Line/Circle；仍未移植 progress 渐变/数组色、`format(percent, successPercent)` 第二参、完整 `size` 档与 Circle steps；Notification 自定义 stack 配置/600ms 容器高度、ReduceMotion 引擎边界、MyGo ghost 退场子树及逐控件“交互 / 精致感”审查仍在；整体 goal 保持 active。

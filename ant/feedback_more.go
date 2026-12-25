@@ -476,12 +476,13 @@ func Tour(open *ui.Signal[bool], steps []TourStep, opts ...TourOption) ui.Elemen
 type NotificationOption func(*notificationConfig)
 
 type notificationConfig struct {
-	typ         Status
-	description string
-	duration    time.Duration
-	durationSet bool
-	actionText  string
-	actionFn    func()
+	typ          Status
+	description  string
+	duration     time.Duration
+	durationSet  bool
+	pauseOnHover bool
+	actionText   string
+	actionFn     func()
 }
 
 // NotificationType 通知类型（antd notification type）：显示语义色图标，取值
@@ -501,6 +502,14 @@ func NotificationDescription(s string) NotificationOption {
 // 上时冻结计时，移出后从剩余时长继续。
 func NotificationDuration(d time.Duration) NotificationOption {
 	return func(c *notificationConfig) { c.duration, c.durationSet = d, true }
+}
+
+// NotificationPauseOnHover 是否在指针停在卡片上时暂停自动关闭计时（antd
+// notification pauseOnHover，默认 true）。默认与 antd 一致：悬停时冻结，
+// 移出后从剩余时长继续；传 false 则悬停也照常计时到点。显式常驻
+// NotificationDuration(0) 时无计时可暂停。
+func NotificationPauseOnHover(b bool) NotificationOption {
+	return func(c *notificationConfig) { c.pauseOnHover = b }
 }
 
 // NotificationAction 卡片底部的操作按钮（antd notification btn / actions）：
@@ -726,7 +735,7 @@ func (n *notifTimer) hover(in bool) {
 // 默认 4.5s 后自动关闭；需常驻请传 NotificationDuration(0)。
 func Notification(open *ui.Signal[bool], title string, opts ...NotificationOption) ui.Element {
 	c := ui.Current()
-	cfg := &notificationConfig{}
+	cfg := &notificationConfig{pauseOnHover: true}
 	for _, o := range opts {
 		if o != nil {
 			o(cfg)
@@ -824,7 +833,13 @@ func Notification(open *ui.Signal[bool], title string, opts ...NotificationOptio
 					style.Exit(style.Pose(style.Transform{X: t.Space(16)}), style.Opacity(0)),
 				)
 				if timer != nil {
-					card.OnHover(timer.hover)
+					// 即使 pauseOnHover=false 仍挂 OnHover：卡片需要像真实 DOM
+					// 通知一样接收悬停命中，不能把指针漏给背后的按钮。
+					card.OnHover(func(in bool) {
+						if cfg.pauseOnHover {
+							timer.hover(in)
+						}
+					})
 				}
 				card.Children(func() {
 					row := ui.Row().Style(style.Width(style.Fill), style.Gap(t.Space(3)), style.Align(style.Start))

@@ -4,6 +4,11 @@
 
 ## [Unreleased]
 
+### Round 7：NotificationPauseOnHover 开关（2026-12-25，goal round 7）
+
+- **新增兼容 API**：`func NotificationPauseOnHover(b bool) NotificationOption`（默认 true）。`false` 时悬停不冻结自动关闭计时，到 `NotificationDuration` 仍关闭；`true`/默认保持悬停暂停与剩余时长续跑。即使 false 卡片仍参与悬停命中、不漏指针给背后按钮。`api/ant.txt` 已重生；示例显式使用该选项。
+- **测试**：新增 `TestUIUXNotificationPauseOnHoverOption`（1.2s 通知悬停 1.5s，disabled 关闭 / enabled 保持）；既有 hover/resume、actions、stack、motion 全过，`TestControlScreenshots` 1556 张无变。详见 docs/20 §16；另记录刚发现的 MyGo ghost 退场子树边界（未修）。
+
 ### Round 6：placement 感知 slide 复核与参数清理（2026-12-25，goal round 6）
 
 - **更正**：探针证明原 `PopupPanelSlide(..., originBottom bool)` 在 Transition Pose 中不生效；MyGo 已按 `AttachedPlacement` 实际侧别自动取锚点边。`internal.PopupPanelSlide` 删除该参数与显式 OriginX/Y，11 处调用去除固定 `false`；`api/internal.txt` 已重生（内部签名清理，公开 API 无变）。新增 `TestUIUXMotionSlideFollowsAttachedPlacement`：下方顶边固定、翻上方底边固定、宽度不变、80ms 中间帧、380ms 静止。详见 docs/20 §15。

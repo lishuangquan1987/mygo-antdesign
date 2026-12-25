@@ -511,6 +511,7 @@ func GuideDemo() {
 		// 通知卡片支持定时自动关闭与底部操作按钮（点击后关闭并回调）。
 		ant.Notification(notice, "部署完成", ant.NotificationDescription("v0.3.0 已上线"),
 			ant.NotificationDuration(5*time.Second),
+			ant.NotificationPauseOnHover(true),
 			ant.NotificationAction("知道了", func() { acted.Set(true) }))
 		ui.Dynamic(func() {
 			if acted.Get() {

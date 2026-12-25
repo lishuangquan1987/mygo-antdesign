@@ -402,7 +402,7 @@
 ### 13.3 仍保留
 
 - Progress 轨道过渡**已由 §14 关闭**；placement 感知 slide **已由 §15 更正并关闭**；Notification stack 的 600ms 列表高度/收拢裁切；Message/Notify 的 Toast 底座；ReduceMotion 对 colors/opacity/radius/shadows 的引擎边界。
-- 逐控件的“交互 / 精致感”审查仍未完成；整体 goal 保持 active，本轮不宣称结项。Notification 目前只实现默认 `pauseOnHover=true`，尚无对应 antd `pauseOnHover` 的关闭选项（未新增公开 API）。
+- 逐控件的“交互 / 精致感”审查仍未完成；整体 goal 保持 active，本轮不宣称结项。Notification 的 `pauseOnHover` 关闭选项当时未提供，**已由 §16 的 `NotificationPauseOnHover(false)` 补齐**。
 
 ## 14. Round 5：Progress 动态值、宽度与状态色过渡（2026-12-25，goal round 5）
 
@@ -438,3 +438,20 @@
 
 - Notification stack 的 600ms 列表高度/收拢裁切与 200ms delay 仅部分近似；Message/Notify 的 MyGo Toast 底座无独立入场曲线；ReduceMotion 对 colors/opacity/radius/shadows 的引擎边界；Progress 的 steps/percentPosition/loading 等未移植维度。
 - 退场沿用既有 MyGo 浮层 ghost 路径，本轮只回归入场原点；逐控件的“交互 / 精致感”审查仍未完成，整体 goal 保持 active。
+
+## 16. Round 7：NotificationPauseOnHover 开关（2026-12-25，goal round 7）
+
+### 16.1 对照与 API
+
+- antd 6.7.2 `es/notification/useNotification.js:55` 的 `pauseOnHover` 默认 `true`，并原始传给 `useRcNotification`；`@rc-component/notification@2.1.1` 的 `useNoticeTimer` 在 false/true 时切换是否暂停已用时间。上一轮已实现默认冻结/续跑，但 Go 侧没有关闭入口；antd 的 API 允许显式 `pauseOnHover: false` 后仍照常计时。
+- `ant/feedback_more.go` 新增兼容导出 **`func NotificationPauseOnHover(b bool) NotificationOption`**；`notificationConfig.pauseOnHover` 默认 `true`（默认开启故用 bool 选项，符合仓库选项约定）。计时仍由 `notifTimer` 管理：`PauseOnHover(false)` 时 `card.OnHover` 不调用 `timer.hover`，到 `NotificationDuration` 仍自动把 `open` 写回 false；`true` 与默认一样冻结并续跑。即使 false 仍挂 `OnHover` 回调，卡片保持与真实通知 DOM 一致的悬停命中、不会把指针漏给背后的按钮。`NotificationDuration(0)` 仍无常驻计时可暂停。`samples/feedback/demo.go::GuideDemo` 的 5s 通知显式带 `NotificationPauseOnHover(true)`；`api/ant.txt` 已重生。
+
+### 16.2 回归与证据
+
+- 新增 `ant/uiux_feedback_test.go::TestUIUXNotificationPauseOnHoverOption` 两个子例（1.2s 通知，指针进入标题后等 1.5s）：`disabled=false` 时 open 到点变 false；`enabled=true` 时仍暂停、open 保持 true。既有 `TestUIUXNotificationHoverPausesAndResumesTimer`（默认暂停与剩余时长续跑）、`TestNotificationActionReopenRestartsDuration`、`TestUIUXNotificationDefaultDuration`、堆叠与 motion 回归全部通过。
+- `go test ./ant -count=1` PASS；`TestControlScreenshots` PASS，1556 张静态基线无变（选项不改变默认外观/初始截图）。`api/ant.txt` 新增该选项导出，`api/internal.txt` 本轮不变。
+
+### 16.3 仍保留 / 新记录边界
+
+- Notification stack 的 600ms 列表高度/收拢裁切与 200ms delay 仍只是部分近似；Message/Notify 的 MyGo Toast 底座、ReduceMotion 对 colors/opacity/radius/shadows 的引擎边界、Progress 的 `steps`/`percentPosition`/`loading` 等未移植维度仍在。
+- **本轮排查中另发现的 MyGo ghost 边界（未修）**：用真实 `Select` 按 Esc 关闭，退场首帧起选项文本已从画面/文本树消失，只面板壳仍缩放淡出；`Tester.Animating()` 在关闭后 380ms/1380ms 仍为 true，到 6380ms 才停（最小自绘 `PopupPanelSlide` 探针在关闭后 400ms 已静止，但内容子树同样随关闭被移除）。这说明退出时内容保持需 MyGo 层 ghost 保留子树，或为所有浮层另建持久内容包装；不在上层控件本轮安全修复范围，待后续评估。逐控件的“交互 / 精致感”审查仍未完成，整体 goal 保持 active。

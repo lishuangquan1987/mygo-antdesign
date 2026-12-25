@@ -786,6 +786,44 @@ func TestUIUXNotificationHoverPausesAndResumesTimer(t *testing.T) {
 	tt.Close()
 }
 
+// NotificationPauseOnHover(false) 对齐 antd 的 pauseOnHover=false：悬停时
+// 不冻结计时，到点仍自动关闭；显式 true 与默认行为一样暂停。卡片本身无论
+// 该选项取值都接收悬停命中（真实通知 DOM 不会把指针漏给背后按钮）。
+func TestUIUXNotificationPauseOnHoverOption(t *testing.T) {
+	for _, tc := range []struct {
+		name  string
+		pause bool
+		open  bool
+	}{
+		{"disabled", false, false},
+		{"enabled", true, true},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			open := ui.NewSignal(true)
+			tt := ui.NewTester(func() {
+				ant.Apply(ant.Light())
+				ant.Notification(open, "部署完成",
+					ant.NotificationDescription("v2 已上线"),
+					ant.NotificationDuration(1200*time.Millisecond),
+					ant.NotificationPauseOnHover(tc.pause))
+			}, 700, 420)
+			tt.Frame()
+			title, ok := tt.Find("部署完成")
+			if !ok {
+				t.Fatal("找不到通知标题")
+			}
+			tt.MoveTo(ui.Point{X: title.X + title.W/2, Y: title.Y + title.H/2})
+			tt.Frame()
+			tt.Advance(1500 * time.Millisecond)
+			tt.Frame()
+			if got := open.Peek(); got != tc.open {
+				t.Fatalf("PauseOnHover=%v 悬停 1.5s 后 open=%v，want %v", tc.pause, got, tc.open)
+			}
+			tt.Close()
+		})
+	}
+}
+
 // FloatButton square + 长 description：按钮固定 40px（紧凑 30px），长文案在
 // 框内换行，不能把按钮横向撑宽（Round 1 button 域遗留 P2）。
 func TestUIUXFloatButtonLongDescriptionStays40(t *testing.T) {

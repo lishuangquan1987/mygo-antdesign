@@ -51,6 +51,12 @@
 - **复核并清理 placement slide**：探针证明旧 `originBottom` bool 在 Transition 中不生效，MyGo `AttachedPlacement` 已自动按真实侧别取锚点边；`internal.PopupPanelSlide` 删除 bool 与显式 OriginX/Y，11 处调用去掉 `false`。新增 `ant/uiux_slide_placement_test.go::TestUIUXMotionSlideFollowsAttachedPlacement`（下方内容盒顶边固定、翻上方底边固定、仅纵向缩放、80ms 中间帧、380ms 静止）；`api/internal.txt` 已重生（内部签名清理，公开 API 无变），`api/ant.txt` 未变。
 - **仍保留**：Notification stack 600ms/收拢裁切、Message/Toast、ReduceMotion 引擎边界、Progress steps/percentPosition/loading 未移植、逐控件“交互/精致感”审查；退场沿用既有 ghost 路径，本轮只回归入场原点。整体 goal 保持 active。
 
+### Round 7（goal round 7，2026-12-25 17:xx）
+
+- **已实现**：新增兼容 API `NotificationPauseOnHover(bool)`（默认 true）；false 悬停仍计时到点，true/默认保持暂停并续跑，卡片始终参与悬停命中。示例 `samples/feedback/demo.go::GuideDemo` 显式使用 true；新增 `TestUIUXNotificationPauseOnHoverOption`；`api/ant.txt` 已重生；`go test ./ant`、1556 张 `TestControlScreenshots` PASS（静态基线无变）；docs/20 §16。
+- **新记录边界（未修）**：真实 Select 按 Esc 关闭后，退场首帧起选项文本已消失、只剩面板壳缩放淡出，动画请求到数秒才停（6380ms false；380/1380ms true）；自绘 PopupPanelSlide 探针关闭 400ms 已静止但内容子树同样丢。这是 MyGo ghost 保留子树的引擎边界，待后续评估。
+- **仍保留**：Notification stack 600ms/收拢裁切、Message/Toast、ReduceMotion、Progress 未移植维度及逐控件“交互/精致感”审查；整体 goal 保持 active。
+
 ---
 
 ## 0. 用户要求与当前停止点

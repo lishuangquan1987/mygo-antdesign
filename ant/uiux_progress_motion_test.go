@@ -235,3 +235,65 @@ func TestUIUXMotionProgressCircleValue(t *testing.T) {
 	}
 	tt.Close()
 }
+
+// TestUIUXProgressActiveStripe：antd 线形 status="active" 在 track::after 上
+// 循环播放 progressActiveMotionDuration=2.4s 的容器色扫光，0–20% 宽度为 0，
+// 20–100% 在 EaseOutQuint 下从左侧展开、透明度 .5→0；ReduceMotion 下不动。
+func TestUIUXProgressActiveStripe(t *testing.T) {
+	var accent, container uint32
+	tt := ui.NewTester(func() {
+		ant.Apply(ant.Light())
+		accent = uiuxColorRGB(ui.Current().Theme().Accent)
+		container = uiuxColorRGB(ui.Current().Theme().Background)
+		ui.Column().Style(s.Width(s.Fill), s.Padding(24)).Children(func() {
+			ant.Progress(60, ant.ProgressActive()).Style(s.Width(s.Fill))
+		})
+	}, 520, 120)
+	tt.Frame()
+	tt.Frame()
+	base := uiuxCopy(tt.Image())
+	x0, _, y, ok := progressColorSpan(base, accent)
+	if !ok {
+		t.Fatal("active 线形进度未找到主色填充")
+	}
+	px := x0 + 6
+	if got := uiuxPx(base, float32(px), float32(y)); got != accent {
+		t.Fatalf("active t=0 扫光应从 0 宽度开始，取样点=%06x want accent=%06x", got, accent)
+	}
+	if !tt.FrameRequested() {
+		t.Fatal("active 线形进度未持续请求动画帧（infinite 扫光未启动）")
+	}
+	tt.Advance(600 * time.Millisecond)
+	tt.Frame()
+	lit := uiuxCopy(tt.Image())
+	got := uiuxPx(lit, float32(px), float32(y))
+	t.Logf("active stripe after 600ms sample=%06x accent=%06x container=%06x", got, accent, container)
+	if got == accent || got == container {
+		t.Errorf("600ms 扫光未处于中间透明度：sample=%06x accent=%06x container=%06x", got, accent, container)
+	}
+	tt.Advance(1800 * time.Millisecond)
+	tt.Frame()
+	if got := uiuxPx(tt.Image(), float32(px), float32(y)); got != accent {
+		t.Errorf("2.4s 一个周期后扫光应回到左侧零点：sample=%06x accent=%06x", got, accent)
+	}
+	tt.Close()
+
+	var accentRM uint32
+	trm := ui.NewTester(func() {
+		ant.Apply(ant.Light())
+		accentRM = uiuxColorRGB(ui.Current().Theme().Accent)
+		ui.Column().Style(s.Width(s.Fill), s.Padding(24)).Children(func() {
+			ant.Progress(60, ant.ProgressActive()).Style(s.Width(s.Fill))
+		})
+	}, 520, 120)
+	trm.SetReduceMotion(true)
+	trm.Frame()
+	trm.Frame()
+	if trm.FrameRequested() {
+		t.Error("ReduceMotion 下 active 扫光仍请求动画帧")
+	}
+	if _, _, _, ok := progressColorSpan(uiuxCopy(trm.Image()), accentRM); !ok {
+		t.Error("ReduceMotion 下 active 填充缺失")
+	}
+	trm.Close()
+}

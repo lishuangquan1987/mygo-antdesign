@@ -4,6 +4,11 @@
 
 ## [Unreleased]
 
+### Round 9：ProgressActive 扫光状态（2026-12-25，goal round 9）
+
+- **新增兼容 API**：`func ProgressActive() ProgressOption`，对应 antd 线形 `status="active"`：在已填充轨道上每 `2.4s` 以 EaseOutQuint 从左侧展开容器色高光并淡出（infinite），显式 active 在 value≥100 也保持；`ProgressCircle` 不带条纹。ReduceMotion 下不绘制/不请求帧。示例 ProgressDemo 已使用；`api/ant.txt` 已重生。
+- **测试**：`TestUIUXProgressActiveStripe`（初始主色 `#1677ff` → 600ms `#5ea1ff` → 2.4s 周期回起点；ReduceMotion 静止）。`go test ./ant` 与 1556 张静态基线 PASS；`TestDemoViewsRenderAllThemes` 的 infiniteMotion 白名单登记 `Feedback/可交互进度条`（2.4s 无限扫光）。详见 docs/20 §18。
+
 ### Round 8：TagOnClick 与点击 Wave（2026-12-25，goal round 8）
 
 - **新增兼容 API**：`func TagOnClick(fn func()) TagOption`（antd Tag onClick）。只有传了回调的 Tag 才启用 Wave（antd `isNeedWave` 规则）；关闭 × 点击只走 `TagOnClose`，不冒泡触发本体点击。

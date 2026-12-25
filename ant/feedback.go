@@ -702,6 +702,16 @@ type progressConfig struct {
 // ProgressCircle 共用。
 func ProgressShowText(b bool) ProgressOption { return func(c *progressConfig) { c.showText = b } }
 
+// ProgressActive 把线形进度条设为 antd 的 active 状态：在已填充的轨道上每
+// 2.4s 扫过一道容器色高光（EaseOutQuint，infinite）。value≥100 也保持 active
+// 而非自动 success；进度值与日志文字不受影响。ProgressCircle 无 active 条纹
+// （antd 的 active 规则只作用于 line track::after），传此选项只改状态。
+func ProgressActive() ProgressOption {
+	return func(c *progressConfig) { c.status, c.statusSet = progressStatusActive, true }
+}
+
+const progressStatusActive Status = "active"
+
 // ProgressValue 把进度值绑定到信号（0–100）。提供后以信号为值来源并忽略位置
 // 参数 value（可传 0 作为初值占位）；百分比与状态标签按目标值即刻更新，线形
 // 填充宽度与轨道色、环形进度弧按 antd 的 300ms 过渡平滑推进。信号不可为 nil。
@@ -818,7 +828,7 @@ func Progress(value float64, opts ...ProgressOption) ui.Element {
 		track := ui.Row().Style(style.Grow(1), style.Height(h), style.Radius(h), style.Background(style.Palette.SurfacePressed))
 		track.Children(func() {
 			if pctAnim != nil {
-				ui.Box().Style(
+				fill := ui.Box().Style(
 					style.Height(h),
 					style.Radius(h),
 					style.Width(func() float32 {
@@ -826,8 +836,14 @@ func Progress(value float64, opts ...ProgressOption) ui.Element {
 					}),
 					style.Background(func() style.Color { return colorAnim.Get() }),
 				)
+				if cfg.status == progressStatusActive {
+					progressActiveStripe(fill)
+				}
 			} else if frac > 0 {
-				ui.Box().Style(style.Height(h), style.Radius(h), style.Basis(style.Percent(float32(frac*100))), style.Background(barColor))
+				fill := ui.Box().Style(style.Height(h), style.Radius(h), style.Basis(style.Percent(float32(frac*100))), style.Background(barColor))
+				if cfg.status == progressStatusActive {
+					progressActiveStripe(fill)
+				}
 			}
 		})
 		if cfg.showText {
@@ -862,6 +878,39 @@ func progressLineIndicator(t *ui.Theme, cfg *progressConfig, value float64) {
 		}
 		ui.Textf("%d%%", pct).Style(style.TextColor(style.Palette.Text), style.FontSize(t.FontSize), style.SingleLine(true))
 	}
+}
+
+// progressActiveStripe 复刻 antd 线形 track::after 的 infinite 扫光：
+// 0–20% 停留在 translateX(-100%) scaleX(0)、opacity .1→.5（宽度为 0 不可见），
+// 20–100% 在 EaseOutQuint 下从左侧展开到整条轨道（opacity .5→0）。颜色是
+// colorBgContainer（style.Palette.Background）并以 ::after 的 alpha 覆盖在填充色上。
+func progressActiveStripe(el ui.Element) {
+	const period = 2400 * time.Millisecond
+	var started time.Time
+	el.DrawOver(func(p *ui.Painter, r ui.Rect) {
+		if r.W <= 0 || p.ReduceMotion() {
+			return
+		}
+		now := p.Now()
+		if started.IsZero() {
+			started = now
+		}
+		p.AnimationFrame()
+		phase := float64(now.Sub(started)%period) / float64(period)
+		if phase <= 0.2 {
+			return
+		}
+		e := internal.EaseOutQuint(float32((phase - 0.2) / 0.8))
+		overlay := style.Palette.Background.Alpha(0.5 * (1 - e))
+		p.Clip(r, r.H/2, func() {
+			p.Fill(ui.Rect{
+				X: r.X - r.W*(1-e)/2,
+				Y: r.Y,
+				W: r.W * e,
+				H: r.H,
+			}, overlay, 0)
+		})
+	})
 }
 
 // Confirm 确认对话框的便捷封装（antd Modal.confirm 观感，与 ant.Modal

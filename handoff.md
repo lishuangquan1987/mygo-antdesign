@@ -63,6 +63,11 @@
 - **回退试验**：`PopupPanel/Slide` 内加 Exit(.9999) 内容包装可保住 ghost 退场内容，但 MyGo 按“当前父节点”归属新增节点，直接 `sel.Item(...)` 等会绕过包装，40 张 popup 基线内边距/布局变化；已全部回退未提交。若修 ghost 必须重写各调用点 children 上下文并重拍，详见 docs/20 §17.3。
 - **注意**：Round 7 的提交 `9301813` 在上轮推送失败后仍未成功同步（本轮开始时重试仍 443/timeout，origin 仍 `d52aeb1`）；本轮提交后本地将再领先 1 个，需网络恢复后一起推送。整体 goal 保持 active。
 
+### Round 9（goal round 9，2026-12-25 18:xx）
+
+- **已实现**：新增兼容 API `ProgressActive() ProgressOption`（antd 线形 status="active"）：2.4s EaseOutQuint 的容器色高光循环扫过已填充轨道，显式 active 即使 value≥100 也不切 success，ProgressCircle 无条纹，ReduceMotion 不画/不请求帧。`samples/feedback/demo.go::ProgressDemo` 线形启用；新增 `TestUIUXProgressActiveStripe`；`api/ant.txt` 已重生；静态基线无变；docs/20 §18。`samples/typography/typography_test.go` infiniteMotion 白名单登记 `Feedback/可交互进度条`。
+- **仍保留**：Notification stack 600ms、Message/Toast、ReduceMotion 引擎边界、Progress steps/percentPosition 等、MyGo ghost 子树边界及逐控件“交互/精致感”审查；整体 goal 保持 active。
+
 ---
 
 ## 0. 用户要求与当前停止点

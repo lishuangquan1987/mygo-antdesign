@@ -67,6 +67,7 @@ func TestDemoViewsRenderAllThemes(t *testing.T) {
 		"Display/状态徽标":    true, // BadgeStatusProcessing 的 1.2s 无限呼吸环
 		"Display/时间轴待办节点": true, // Timeline pending 的旋转加载指示
 		"Display/骨架动画":    true, // SkeletonActive 的 1.4s 无限扫光
+		"Feedback/可交互进度条": true, // ProgressActive 的 2.4s 无限扫光
 	}
 	for _, dc := range demos {
 		for _, s := range dc.d.Samples {

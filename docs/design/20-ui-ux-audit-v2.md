@@ -473,3 +473,20 @@
 
 - Notification stack 600ms 列表高度/收拢裁切、Message/Notify Toast 底座、ReduceMotion 引擎边界、Progress 的 `steps`/`percentPosition`/`loading` 等、MyGo ghost 退场内容子树边界，以及逐控件“交互/精致感”审查仍在；整体 goal 保持 active。
 - **已回退的试验**：尝试在 `PopupPanel`/`PopupPanelSlide` 内加带同周期 `Exit(opacity .9999)` 的透明内容包装来保住 ghost 退场子树——探针中确实能让内容继续绘制（红盒退场首帧仍有完整边界），但 MyGo 以“当前父节点”决定新节点归属，直接 `sel.Item(...)` / 子构造器仍挂到原根，导致 40 张弹出示例最终内边距/布局变化（如 Select 下拉 padding 4 被绕过）。因此已 `git restore` 该试验、未提交。若续作要修 ghost，必须同时重构各调用点的 children 构造上下文（而非只改 helper），并重拍受影响基线；不要直接复活这个半成品。
+
+## 18. Round 9：ProgressActive 扫光状态（2026-12-25，goal round 9）
+
+### 18.1 对照与实现
+
+- antd 6.7.2 `es/progress/style/index.js:5-20,86-98`：线形 `status-active` 时 `.ant-progress-track:after` 使用 `genAntProgressActive` 关键帧——0–20% 为 `translateX(-100%) scaleX(0)`、opacity `.1→.5`；20%→100% 在 `motionEaseOutQuint` 下走到 `translateX(0) scaleX(1)`、opacity 0。`progressActiveMotionDuration=2.4s`（同文件 282 行），infinite。`progress.js:59-64` 把显式 `active` 保留为 active，即使 value≥100 也不自动切 success；`background: colorBgContainer`（`style.Palette.Background`）。
+- `ant/feedback.go` 新增兼容导出 **`func ProgressActive() ProgressOption`**（`progressStatusActive Status = "active"` 显式设置 `statusSet`）。线形 `Progress` 的填充盒（静态宽度或 `ProgressValue` 的 Animated 宽度两种路径）挂 `progressActiveStripe` DrawOver：从首次绘制起算每 2.4s 一周期；只在前 20% 不画，之后 `e=EaseOutQuint((phase-.2)/.8)`，在填充圆角 `Clip` 内叠加 `Background.Alpha(.5*(1-e))`，矩形取 `X=r.X-r.W*(1-e)/2, W=r.W*e`（等价于 CSS 的 translateX(-100%)+scaleX(e) 左侧展开）。回调调用 `p.AnimationFrame()` 无限循环；`p.ReduceMotion()` 时不画且不请求帧。`ProgressCircle` 不画条纹（antd 的 active 规则仅 line track::after），传选项只作为显式 active 状态。`api/ant.txt` 已重生。
+- `samples/feedback/demo.go::ProgressDemo` 线形进度使用 `ProgressActive()`，拖动滑块时扫光随填充盒持续循环；该示例的静态截图相位为 0（无高光），基线哈希不变。
+
+### 18.2 回归与证据
+
+- 新增 `ant/uiux_progress_motion_test.go::TestUIUXProgressActiveStripe`：静态 60% active 的填充取样点初始为主色 `#1677ff`；600ms 后为 `#5ea1ff`（严格介于主色与容器色 `#ffffff` 之间）；再 1.8s（整一周期）回到主色起点；`FrameRequested()` 为 true 证明 infinite 扫光在走帧；ReduceMotion 分支 `FrameRequested()` false 且填充存在。既有静态/`ProgressValue` 线宽、色过渡、环形回归全过。
+- `go test ./ant -count=1`、既有 1556 张静态截图基线不变；文档站 API 覆盖用例随新选项同步（示例已真实调用）。`samples/typography/typography_test.go` 的 infiniteMotion 白名单登记 `Feedback/可交互进度条`（ProgressActive 的 2.4s 无限扫光）；其余示例仍受“持续请求帧即失败”的守卫。
+
+### 18.3 仍保留
+
+- Notification stack 的 600ms 高度/裁切细节、Message/Notify Toast 底座、ReduceMotion 对 colors/opacity/radius/shadows 的引擎边界、Progress 的 `steps`/`percentPosition` 等未移植维度、MyGo ghost 退场内容子树边界，以及逐控件“交互 / 精致感”审查仍在；整体 goal 保持 active。

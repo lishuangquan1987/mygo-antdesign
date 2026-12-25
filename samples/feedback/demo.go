@@ -44,7 +44,7 @@ func Demo() samples.WidgetDemo {
 			},
 			{
 				Title:       "可交互进度条",
-				Description: "拖动滑块联动线形与环形进度；静态默认 / 成功 / 异常三态见「线形与环形」示例。",
+				Description: "拖动滑块联动线形与环形进度；线形带 ProgressActive 2.4s 扫光。静态默认 / 成功 / 异常三态见「线形与环形」示例。",
 				Code:        samples.Extract(demoSrc, "progress"),
 				View:        ProgressDemo,
 			},
@@ -366,7 +366,7 @@ func ProgressDemo() {
 	col.Children(func() {
 		// ProgressValue 把信号直接绑定到进度控件：拖动滑块时填充按 antd 的
 		// 300ms 过渡移动，不再用 ui.Dynamic 整块重建（重建会把过渡截断）。
-		ant.Progress(0, ant.ProgressValue(value)).Style(s.Width(s.Fill))
+		ant.Progress(0, ant.ProgressValue(value), ant.ProgressActive()).Style(s.Width(s.Fill))
 		ant.Slider(value).Style(s.Width(s.Fill))
 		row := ui.Row().Style(s.Gap(ui.Untrack(c.Theme).Space(4)), s.Align(s.Center))
 		row.Children(func() {

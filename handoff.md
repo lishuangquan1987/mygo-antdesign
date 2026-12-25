@@ -155,6 +155,12 @@
 - **示例与测试**：`ProgressDemo` row 新增动态 `ProgressSteps(8)+ProgressStepsGapDIP(4)` 圆环，`feedback-04-*` 四张基线更新（1556不变）。新增 `ant/uiux_progress_circle_steps_test.go`：几何/取整、默认=GapDIP2.4/0/6DIP像素递减/负值/line与连续忽略、12→75→12 的80ms中间色与300ms终态、60+success30四段亮1且无绿弧/20+30全rail。docs/20 §33。全量门禁待本轮提交前跑。
 - **仍保留**：Progress 渐变/数组色、完整size（含 Circle 默认线宽7.2 vs 6）；TableExpandable递归排序；Notification 16px hover桥/列表级pause/600ms容器height；Pagination small；ReduceMotion引擎边界、MyGo ghost子树、逐控件精致感；整体goal active。Round23 201dbdb 已推送，origin==HEAD；本轮待提交/推送。
 
+### Round 25（goal round 25，2026-12-25 23:xx）
+
+- **已实现**：`TableExpandable` 与排序组合对齐 antd `getSortData`：`tableSortLess` 抽出原比较规则（Comparator/数字优先/字符串/降序翻转），`sortTreeIndexes` 用现有 `expandParent` 建 kids/roots，每层 SliceStable 后 DFS 前序（父→子树），父子不互比、同值稳定、取消恢复原序；`order` memo 在树元数据后创建并按 `cfg.expand !=nil` 分支，仍只返回原行下标（展开/选择/渲染/树形分页不变）。排序先于树形分页，保持当前页、后代随根整页。无新 API，apidiff 不变。
+- **示例与测试**：`TableTreeDemo` 名称 Sortable true + Description 更新，`extra-38-*` 4张基线更新（1556不变）。新增 `ant/uiux_table_tree_sort_test.go`：3层4根前序升/降/取消；根/子同值稳定，nil/空slice叶子；分页升序页1 assets/docs、页2 src/tests（含3层），页2切降序与取消、page保持2。docs/20 §34。
+- **仍保留**：多列 sorter 优先级/完整状态控制未移植；Progress 渐变/数组色/完整size；Notification 16px hover桥/列表级pause/600ms容器height；Pagination small；ReduceMotion引擎边界、MyGo ghost子树、逐控件精致感；整体goal active（新增ant-mobile范围，待并行审查选点）。Round24 fd33e51 已推送已核对（origin==HEAD）；本轮待提交/推送。
+
 ---
 
 ## 0. 用户要求与当前停止点

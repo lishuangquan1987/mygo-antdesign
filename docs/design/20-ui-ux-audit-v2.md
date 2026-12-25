@@ -788,4 +788,27 @@
 ### 33.3 仍保留 / 边界
 
 - Circle steps 已关闭旧缺口。仍未移植 Progress 渐变/数组 strokeColor、完整 `size` 档（含 Circle 默认线宽 antd 折算约 7.2px 与本库 6px 的差异）；`ProgressSteps` 的 count 仍是 int（antd `{count,gap}` 的 gap 由 `ProgressStepsGapDIP` 表达）；渐变×Circle steps 因 rc 1.1.0 缺 gradient defs 不作承诺。
-- TableExpandable 递归排序、Notification 16px 悬停桥/列表级暂停与容器 600ms delay200 高度过渡、Pagination small 尺寸、ReduceMotion 引擎边界、MyGo ghost 退场内容子树及逐控件“交互 / 精致感”审查仍在；整体 goal 保持 active。
+- TableExpandable 递归排序随后已在 Round 25 关闭；Notification 16px 悬停桥/列表级暂停与容器 600ms delay200 高度过渡、Pagination small 尺寸、ReduceMotion 引擎边界、MyGo ghost 退场内容子树及逐控件“交互 / 精致感”审查仍在；整体 goal 保持 active。
+
+## 34. Round 25：TableExpandable 树形递归排序（2026-12-25，goal round 25）
+
+### 34.1 对照与实现
+
+- antd 6.7.2 `es/table/hooks/useSorter.js:238-279` 的 `getSortData`：先对当前层数组按活动 sorter 稳定排序，随后 `.map(record => children ? getSortData(children,…) : record)` 对每个父节点的直接 children 独立递归排序；渲染是父→完整子树→下一兄弟的深度优先前序。父子不互相比较：即使父键为 `""`，父仍永远在自己的子之前；同层同值保持原始顺序（JS 稳定排序）；没有 children 的记录不受影响。`InternalTable.js:268-329` 先排序后按顶层 `mergedData` 分页，一页包含该页根及全部可见后代，页数仍按顶层行计。
+- 旧实现 `sortIndexes` 对整张扁平表排序：排序只改 `ord`，但子/孙会按自身键值跨根穿插、甚至排到父之前。例：`根A("")→[根A子]`、`根B("")→[根B子]` 全展开，旧升序 `0,2,3,1` 会把根A子挤到根B子树之后；降序则子出现在父前并被 `TablePageSize(1)` 页内选中，破坏层级。
+- `ant/table.go` 新增私有 `tableSortLess`：从原 `sortIndexes` 抽出“列存在检查 + Column.Comparator / 数字优先 / 字符串 + 降序翻转”比较规则，平面与树形共用防漂移；`sortIndexes` 行为不变。新增私有 `sortTreeIndexes(columns, rows, sortOrder, parent)`：无有效排序（未排/列不存在/取消）返回 `[0..n)` 原序；有效排序时用现有 `expandParent` 邻接生成 roots 与 `kids`（按原行号扫描，初始即稳定），对 roots 与每组兄弟各用 `sort.SliceStable`，再 DFS 输出父→子树前序。visited 防环，异常未访问行按原序补回，保证每行恰好一次。
+- `order` memo 从树元数据之前挪到之后，按 `cfg.expand != nil` 选择 `sortTreeIndexes(..., expandParent)` 或原 `sortIndexes`。不改变任何行下标身份：`expanded`、选择集、`expandRoot/Depth`、`TableRender` 回调仍用原始行号；排好根序后现有树形分页 `roots[start:end]` 自动得到排序后根页与完整子树。排序不改页数、不重置当前页、不按展开态过滤。
+- `TableExpandable` / `Table` godoc 同步声明树形递归排序语义。无新增/改动导出 API，`api/ant.txt` 不需重生。当前 Table 仍只有单一 `ui.SortOrder`；antd 多列 sorter 优先级、controlled/defaultSortOrder、过滤后排序等不在此任务范围；异常环用上述兜底而非算法承诺。
+
+### 34.2 示例与回归
+
+- `samples/extrademo/demo.go::TableTreeDemo` 的名称列改为 `Sortable: true`，Description 说明点击表头体验每层递归排序/子树前序/随根分页；`extra-38-*` 四张基线更新（1556不变）。目检亮色标准：树表表头出现 antd 实心 caret，其余展开/分页布局不变。
+- 新增 `ant/uiux_table_tree_sort_test.go`：
+  - `TestUIUXTableExpandableRecursiveSort`：10行、3层、4根森林全展开。升序 `assets,logo.svg,docs,README.md,src,ant.go,main.go,util.go,tests,smoke_test.go`（src 子树内 ant.go 先于 main.go，util.go 紧随其父 main.go）；降序 `tests,smoke_test.go,src,main.go,util.go,ant.go,docs,README.md,assets,logo.svg`；第三次点击取消恢复原始前序。
+  - `TestUIUXTableExpandableRecursiveSortStable`：根键 `2,2,3` 升/降序都保持 rootB 在 rootA 前（稳定），子键同为1保持 childA1→childA2；显式空 `[]int{}` 与 nil children 均作叶子不丢行；取消恢复原序。
+  - `TestUIUXTableExpandableRecursiveSortPagination`：升序第1页 assets/docs 子树、第2页 src/tests 全部后代；第2页切降序后为 docs/assets 子树，第三次取消恢复 assets/tests；排序切换保持 `page=2`，页数仍按4根/每页2=2页。
+  - 既有平面排序、比较器/数字排序、TableExpandable 展开/收起、TableExpandable+TablePageSize、sorter aria/第三次点击等 Table 测试全部回归通过；全量门禁见提交前日志。
+
+### 34.3 仍保留 / 边界
+
+- TableExpandable 递归排序已关闭；多列 sorter 优先级与 antd 完整排序状态控制仍未移植。Progress 渐变/数组色与完整 size；Notification 16px 悬停桥/列表级暂停与 600ms 容器高度；Pagination small；ReduceMotion 引擎边界、MyGo ghost 退场内容子树及逐控件“交互 / 精致感”审查仍在。整体 goal 保持 active（目标已包含 ant-mobile，另有并行只读审查供后续轮次选点）。

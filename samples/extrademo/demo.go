@@ -283,7 +283,7 @@ func Demo() samples.WidgetDemo {
 			},
 			{
 				Title:       "树形数据",
-				Description: "TableExpandable：按 children 展开/收起子行并逐级缩进（expanded=nil 自管），并与 TablePageSize(2) 组合：按顶层行分页，后代跟随所属顶层行（本示例 4 个顶层行、2 页）。箭头朗读名走 TableExpand/TableCollapse。",
+				Description: "TableExpandable：按 children 展开/收起子行并逐级缩进（expanded=nil 自管），并与 TablePageSize(2) 组合：按顶层行分页，后代跟随所属顶层行（本示例 4 个顶层行、2 页）。点击「名称」表头体验树形递归排序：每层兄弟独立比较、父→子树前序显示、后代随所属顶层行整页归属。箭头朗读名走 TableExpand/TableCollapse。",
 				Code:        samples.Extract(demoSrc, "tabletree"),
 				View:        TableTreeDemo,
 				Page:        "Table",
@@ -1081,7 +1081,7 @@ func TablePageDemo() {
 
 // sample:tabletree
 func TableTreeDemo() {
-	cols := []ant.TableColumn{{Title: "名称"}, {Title: "大小", Width: 90, Align: s.End}}
+	cols := []ant.TableColumn{{Title: "名称", Sortable: true}, {Title: "大小", Width: 90, Align: s.End}}
 	rows := [][]string{
 		{"src", ""},
 		{"main.go", "4.2 KB"},

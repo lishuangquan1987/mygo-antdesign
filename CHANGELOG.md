@@ -4,6 +4,12 @@
 
 ## [Unreleased]
 
+### Round 25：TableExpandable 树形递归排序（2026-12-25，goal round 25）
+
+- **行为对齐**：`TableExpandable` 与表头排序组合现在对齐 antd `getSortData`：每层兄弟独立稳定排序、递归 children 后按父→子树前序输出，父子不互相比较；同值保持原序；取消排序恢复原始行序。现有展开/收起、选择集、行渲染回调与 `TablePageSize` 树形分页沿用原行下标；排序后仍按顶层根分页、后代随根整页、排序不重置当前页。无新增/改动导出 API，`api/ant.txt` 不变。
+- **实现**：抽出共用 `tableSortLess`（原 Comparator/数字优先/字符串/降序翻转）；新增私有 `sortTreeIndexes` 用现有 `expandParent` 建邻接表、每层 `SliceStable`、DFS 前序并 visited 防环；`order` memo 仍派生原行下标，平面 `sortIndexes` 完全保留。
+- **示例与测试**：`TableTreeDemo` 名称列 `Sortable: true`，`extra-38-*` 四张基线更新（1556不变）。新增 `ant/uiux_table_tree_sort_test.go`：3层4根前序升/降/取消、同值稳定、nil/空 children 叶子、树形分页+排序及切排序保持当前页。详见 docs/20 §34。
+
 ### Round 24：ProgressCircle 分段圆环 steps 与 gap（2026-12-25，goal round 24）
 
 - **功能对齐**：既有 `ProgressSteps(n)` 在 `ProgressCircle` 生效（不新增重载）：n 段等角弧、`ButtCap`、不画整圈连续底轨；前 `round(n×value/100)` 段点亮，其余用 rail。新增兼容导出 `ProgressStepsGapDIP(dip float32)`（DIP，负数→0；默认按 antd gap=2 随120px圆折算2.4 DIP；线形 Steps/连续 Circle 忽略；不传播 `{count,gap}` 对象，只加独立 gap 选项）。`ProgressValue` 下每段颜色走300ms ease 过渡、弧位固定。Circle + `ProgressSuccess` 对齐 antd：用 `value−successPercent`（钳0）分段，不画成功弧/成功色。`api/ant.txt` 重生。

@@ -183,7 +183,10 @@ func TableOnSortClear(fn func(col string)) TableOption {
 // 父行的全部后代隐藏（过滤在行序派生阶段完成）。可与 TablePageSize 组合，
 // 语义对齐 antd 树形分页：页数按顶层行计，每页包含该页顶层行的全部可见后代，
 // 展开 / 收起不改变页数；后代跟随所属顶层行，不会被拆到下一页。需要默认
-// 展开时把父行下标预置进 expanded，或先展开再观察。
+// 展开时把父行下标预置进 expanded，或先展开再观察。与排序同用时对齐 antd
+// getSortData：每层兄弟独立按当前排序键稳定排列并递归 children，按父→子
+// 深度优先前序显示；父与子不互相比较，父始终在自己的后代之前，子树整块
+// 随根分页（排序不会重置当前页或把后代拆到下一页）。
 func TableExpandable(children func(row int) []int, expanded *ui.Set[int]) TableOption {
 	return func(c *tableConfig) { c.expand = children; c.expandSet = expanded }
 }
@@ -201,7 +204,8 @@ func TableExpandable(children func(row int) []int, expanded *ui.Set[int]) TableO
 // 需要自定义顺序时给 TableColumn.Comparator 传比较器（antd sorter 的
 // compare）。排序状态由控件内部 ui.Signal 持久化，点击 Sortable 列表头
 // 升序/降序切换，第三次点击取消排序（见 TableOnSortClear），数据顺序自动
-// 重排（排序下标由 memo 派生，表格主体用 ui.Dynamic 跟随排序与页码重建）。
+// 重排（排序下标由 memo 派生，表格主体用 ui.Dynamic 跟随排序与页码重建）；
+// TableExpandable 下每层兄弟递归排序并按前序输出，见 TableExpandable。
 // 重排发生在排序态变化时：rows 是普通切片，调用方需重新构建 Table 才能更新
 // 数据内容。树形数据用 TableExpandable。
 //
@@ -239,9 +243,6 @@ func Table(columns []TableColumn, rows [][]string, opts ...TableOption) ui.Eleme
 	// 分页页码：TableCurrent 绑定时用调用方的，否则由控件自己的信号保存
 	// （TablePageSize 单独传入即分页，不再要求成对传 TableCurrent）。
 	sortOrder := ui.NewSignal(ui.SortOrder{})
-	order := ui.NewMemoFunc(func() []int {
-		return sortIndexes(columns, rows, sortOrder.Get())
-	}, nil)
 	// 树形数据（TableExpandable）：父子关系 / 深度 / 是否有子行；expanded
 	// 集合传 nil 时由控件自管。expandSet.Has(i) 是响应式读取：展开 / 收起
 	// 会重跑行区，隐藏被收起父行的全部后代。
@@ -286,6 +287,15 @@ func Table(columns []TableColumn, rows [][]string, opts ...TableOption) ui.Eleme
 			}
 		}
 	}
+	// 排序下标：平面表沿用 sortIndexes；TableExpandable 按 antd
+	// getSortData 的语义先排每层兄弟、再递归 children，输出深度优先前序
+	// （树形分页/展开/选择仍作用于原始行下标）。无排序保持原行序。
+	order := ui.NewMemoFunc(func() []int {
+		if cfg.expand != nil {
+			return sortTreeIndexes(columns, rows, sortOrder.Get(), expandParent)
+		}
+		return sortIndexes(columns, rows, sortOrder.Get())
+	}, nil)
 	rowVisible := func(idx int) bool {
 		if cfg.expand == nil {
 			return true
@@ -1129,26 +1139,22 @@ func tableColumnID(col TableColumn) string {
 	return col.Title
 }
 
-// sortIndexes 返回按 sortOrder 排好的行下标；无有效排序列时保持原序。
-func sortIndexes(columns []TableColumn, rows [][]string, sortOrder ui.SortOrder) []int {
-	order := make([]int, len(rows))
-	for i := range order {
-		order[i] = i
-	}
+// tableSortLess 返回当前 sortOrder 的行比较器；无排序列/无行/列不存在时为
+// nil。平面与树形排序共用，避免 Comparator、数字优先与降序翻转规则漂移。
+func tableSortLess(columns []TableColumn, rows [][]string, sortOrder ui.SortOrder) func(a, b int) bool {
 	if sortOrder.Column == "" || len(rows) == 0 {
-		return order
+		return nil
 	}
 	col := slices.IndexFunc(columns, func(col TableColumn) bool {
 		return tableColumnID(col) == sortOrder.Column
 	})
 	if col < 0 {
-		return order
+		return nil
 	}
 	cmp := columns[col].Comparator
-	sort.SliceStable(order, func(a, b int) bool {
-		ra, rb := order[a], order[b]
-		cellA := cellAt(rows, ra, col)
-		cellB := cellAt(rows, rb, col)
+	return func(a, b int) bool {
+		cellA := cellAt(rows, a, col)
+		cellB := cellAt(rows, b, col)
 		if cmp != nil {
 			r := cmp(cellA, cellB)
 			if sortOrder.Descending {
@@ -1169,8 +1175,77 @@ func sortIndexes(columns []TableColumn, rows [][]string, sortOrder ui.SortOrder)
 			return cellB < cellA
 		}
 		return cellA < cellB
+	}
+}
+
+// sortIndexes 返回按 sortOrder 排好的行下标；无有效排序列时保持原序。
+func sortIndexes(columns []TableColumn, rows [][]string, sortOrder ui.SortOrder) []int {
+	order := make([]int, len(rows))
+	for i := range order {
+		order[i] = i
+	}
+	less := tableSortLess(columns, rows, sortOrder)
+	if less == nil {
+		return order
+	}
+	sort.SliceStable(order, func(a, b int) bool {
+		return less(order[a], order[b])
 	})
 	return order
+}
+
+// sortTreeIndexes 返回 TableExpandable 按 sortOrder 排好的前序行下标。
+// antd useSorter.getSortData 只对同一父节点的直接 children 排序（顶层根是
+// 一组），排好每个兄弟组后递归 children，渲染为父→子树→下一兄弟的前序。
+// 因此父子不互相比较、父永远在自己的后代之前。排序为 nil 时保持原行序
+// （取消排序即恢复初始扁平序）；parent 是 Table 已按 children 算出的父下标，
+// -1 为根。兄弟同值时按原始行号稳定；异常环/不可达行按原序补回保证每行一次。
+func sortTreeIndexes(columns []TableColumn, rows [][]string, sortOrder ui.SortOrder, parent []int) []int {
+	order := make([]int, len(rows))
+	for i := range order {
+		order[i] = i
+	}
+	less := tableSortLess(columns, rows, sortOrder)
+	if less == nil {
+		return order
+	}
+	kids := make([][]int, len(rows))
+	roots := make([]int, 0, len(rows))
+	for i, p := range parent {
+		if p >= 0 && p < len(rows) {
+			kids[p] = append(kids[p], i)
+		} else {
+			roots = append(roots, i)
+		}
+	}
+	sort.SliceStable(roots, func(a, b int) bool { return less(roots[a], roots[b]) })
+	for _, ks := range kids {
+		if len(ks) > 1 {
+			sort.SliceStable(ks, func(a, b int) bool { return less(ks[a], ks[b]) })
+		}
+	}
+	out := make([]int, 0, len(rows))
+	visited := make([]bool, len(rows))
+	var walk func(int)
+	walk = func(i int) {
+		if i < 0 || i >= len(rows) || visited[i] {
+			return
+		}
+		visited[i] = true
+		out = append(out, i)
+		for _, k := range kids[i] {
+			walk(k)
+		}
+	}
+	for _, root := range roots {
+		walk(root)
+	}
+	for i := range rows {
+		if !visited[i] {
+			out = append(out, i)
+		}
+	}
+	return out
 }
 
 // parseSortNumber 解析去掉千分位逗号与 % 后缀的数值；非数字返回 false。

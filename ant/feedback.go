@@ -721,6 +721,8 @@ type progressConfig struct {
 	strokeSet       bool
 	strokeColors    []style.Color
 	strokeColorsSet bool
+	strokeGradient  ui.LinearGradient
+	gradientSet     bool
 	rail            style.Color
 	railSet         bool
 	success         float64
@@ -810,14 +812,16 @@ func ProgressFormatWithSuccess(fn func(percent, successPercent int) string) Prog
 // ProgressStrokeColor 设置进度填充的自定义实色（antd strokeColor 的实色
 // 子集）：覆盖 default / success / error 状态色，连续线形、分段点亮段与
 // Circle 进度弧都生效，状态徽标/文字色仍按状态语义。传零值恢复主题色。
-// Steps 的逐段数组色用 ProgressStrokeColors；渐变对象与 success.strokeColor
-// 仍未移植。线形 inner 在浅色自定义轨道上会按 antd 的 indicator-bright
-// 规则改用黑色 45% 文字，保证白色百分比不会消失；active 扫光与 300ms
-// 过渡仍照常工作。后调用的 ProgressStrokeColors 会覆盖此处单色，反之亦然。
+// Steps 的逐段数组色用 ProgressStrokeColors，连续线形渐变用
+// ProgressStrokeGradient；success.strokeColor 仍未移植。线形 inner 在浅色
+// 自定义轨道上会按 antd 的 indicator-bright 规则改用黑色 45% 文字，保证
+// 白色百分比不会消失；active 扫光与 300ms 过渡仍照常工作。后调用的
+// ProgressStrokeColors 或 ProgressStrokeGradient 会覆盖此处单色，反之亦然。
 func ProgressStrokeColor(color style.Color) ProgressOption {
 	return func(c *progressConfig) {
 		c.stroke, c.strokeSet = color, color.IsSet()
 		c.strokeColors, c.strokeColorsSet = nil, false
+		c.strokeGradient, c.gradientSet = ui.LinearGradient{}, false
 	}
 }
 
@@ -827,12 +831,38 @@ func ProgressStrokeColor(color style.Color) ProgressOption {
 // backgroundColor 时走默认 class 一致。连续线形与 Circle 按 antd 的
 // strokeColorNotArray=strokeColor[0] 规则只取首个有效色（数组首项为零值时
 // 回退状态色）。传空数组等价恢复默认状态色。会复制切片，之后修改原切片
-// 不影响已构建控件。与 ProgressStrokeColor 共用同一槽，后调用者覆盖。
+// 不影响已构建控件。与 ProgressStrokeColor / ProgressStrokeGradient 共用
+// 同一槽，后调用者覆盖。
 func ProgressStrokeColors(colors []style.Color) ProgressOption {
 	copied := append([]style.Color(nil), colors...)
 	return func(c *progressConfig) {
 		c.strokeColors, c.strokeColorsSet = copied, true
 		c.stroke, c.strokeSet = style.Color{}, false
+		c.strokeGradient, c.gradientSet = ui.LinearGradient{}, false
+	}
+}
+
+// ProgressStrokeGradient 设置连续线形 Progress 的线性渐变填充（antd
+// strokeColor 渐变对象的 MyGo 形式）。传入 ui.LinearGradient：From / To
+// 或 Stops 给色，Angle 是 MyGo 的角度（顺时针从向上起算；与 antd 默认
+// "to right" 等价的是 Angle:90）。渐变铺在填充块自身的宽度上，因此 40%
+// 时终点色落在当前填充右端而非整条轨道末端，与 antd Line 对 track 内联
+// linear-gradient 的行为一致；ProgressValue 宽度动画会持续重算填充宽，
+// 渐变随之伸缩。与 ProgressStrokeColor / ProgressStrokeColors 共用槽，
+// 后调用者覆盖；调用时会复制 Stops，之后修改入参不影响已构建控件。
+// From/To 未设置时回退主题 Accent；Stops 优先于 From/To。
+// 仅连续线形使用渐变：Steps 按 antd strokeColorNotGradient 忽略渐变、沿用
+// 状态色（不会把渐变对象传给 Steps）；Circle 的渐变仍属未移植缺口，沿用
+// 状态色。线形 inner 的 indicator-bright 取首个有效渐变色判断亮度。
+func ProgressStrokeGradient(g ui.LinearGradient) ProgressOption {
+	copied := g
+	if len(g.Stops) > 0 {
+		copied.Stops = append([]ui.GradientStop(nil), g.Stops...)
+	}
+	return func(c *progressConfig) {
+		c.strokeGradient, c.gradientSet = copied, true
+		c.stroke, c.strokeSet = style.Color{}, false
+		c.strokeColors, c.strokeColorsSet = nil, false
 	}
 }
 
@@ -981,6 +1011,35 @@ func progressPrimaryStroke(cfg *progressConfig) (style.Color, bool) {
 	return style.Color{}, false
 }
 
+// progressLineGradient 返回线形 Progress 的有效渐变与用于 inner 文字的
+// 首个有效颜色（与 antd 取 Object.values(strokeColor)[0] 同向近似）：
+// Stops 非空时取首项颜色、优先于 From/To（同 antd handleGradient 的 rest
+// 分支）；否则缺省的 From/To 回退当前主题 Accent（antd 缺省分别回退
+// presetPrimaryColors.blue）。渐变的 Stops 已是 Options 时复制的切片。
+func progressLineGradient(cfg *progressConfig) (ui.LinearGradient, style.Color, bool) {
+	if !cfg.gradientSet {
+		return ui.LinearGradient{}, style.Color{}, false
+	}
+	g := cfg.strokeGradient
+	if len(g.Stops) > 0 {
+		first := style.Color{}
+		for _, st := range g.Stops {
+			if st.Color.IsSet() {
+				first = st.Color
+				break
+			}
+		}
+		return g, first, true
+	}
+	if !g.From.IsSet() {
+		g.From = style.Palette.Accent
+	}
+	if !g.To.IsSet() {
+		g.To = style.Palette.Accent
+	}
+	return g, g.From, true
+}
+
 // progressStatus 生效的状态：未显式设置时 value ≥ 100 自动为 success（antd）。
 func progressStatus(cfg *progressConfig, value float64) Status {
 	if !cfg.statusSet && value >= 100 {
@@ -1040,6 +1099,7 @@ func Progress(value float64, opts ...ProgressOption) ui.Element {
 	frac := progressClamp(initial) / 100
 	// 状态色（antd status）：成功绿 / 异常红 / 默认主色。轨道用浅填充色。
 	barColor := progressLineColor(cfg, initial)
+	lineGradient, _, gradientOn := progressLineGradient(cfg)
 	// antd 线形 track 的 `transition: all 300ms motionEaseInOutCirc`：
 	// 宽度与背景色一起过渡。静态 Progress 不建动画，保持原有布局与像素；
 	// 只有绑定 ProgressValue 时才按目标值推动这两个属性。
@@ -1114,12 +1174,14 @@ func Progress(value float64, opts ...ProgressOption) ui.Element {
 			}
 			if pctAnim != nil {
 				fill := newFill(innerLine)
-				fill.Style(
-					style.Width(func() float32 {
-						return rail.Size().Get().Width * pctAnim.Get() / 100
-					}),
-					style.Background(func() style.Color { return colorAnim.Get() }),
-				)
+				fill.Style(style.Width(func() float32 {
+					return rail.Size().Get().Width * pctAnim.Get() / 100
+				}))
+				if gradientOn {
+					fill.Style(ui.GradientFill(lineGradient))
+				} else {
+					fill.Style(style.Background(func() style.Color { return colorAnim.Get() }))
+				}
 				if innerLine {
 					fill.Children(indicator)
 					fill.Style(style.MinWidth(func() float32 {
@@ -1132,7 +1194,12 @@ func Progress(value float64, opts ...ProgressOption) ui.Element {
 				}
 			} else if frac > 0 || innerLine {
 				fill := newFill(innerLine)
-				fill.Style(style.Basis(style.Percent(float32(frac*100))), style.Background(barColor))
+				fill.Style(style.Basis(style.Percent(float32(frac * 100))))
+				if gradientOn {
+					fill.Style(ui.GradientFill(lineGradient))
+				} else {
+					fill.Style(style.Background(barColor))
+				}
 				if innerLine {
 					fill.Children(indicator)
 					fill.Style(style.MinWidth(progressInnerMinWidth(t, cfg, initial)))
@@ -1226,6 +1293,8 @@ func progressLineIndicator(t *ui.Theme, cfg *progressConfig, value float64) {
 		textColor := white
 		if c, ok := progressPrimaryStroke(cfg); ok && progressStrokeIsLight(t, c) {
 			textColor = black.Alpha(0.45) // antd indicator-bright
+		} else if _, c, ok := progressLineGradient(cfg); ok && progressStrokeIsLight(t, c) {
+			textColor = black.Alpha(0.45) // antd 渐变同样取首色判亮度
 		}
 		wrap.Children(func() { progressLineIndicatorText(t, cfg, value, textColor) })
 		return

@@ -4,6 +4,11 @@
 
 ## [Unreleased]
 
+### Round 35：Progress 连续线形渐变 strokeColor（2026-12-26，goal round 35）
+
+- **视觉对齐**：新增 `ProgressStrokeGradient(ui.LinearGradient)`（`ProgressOption`）。连续 Line 的填充以 `ui.GradientFill` 画线性渐变（Angle 90 即 antd 默认 to right），Stops 优先于 From/To、缺省回退主题 Accent、复制 Stops；与单色/数组色共用槽并后调用者覆盖。渐变以填充块自身宽度铺色且随 ProgressValue 300ms 宽度重算；inner 取首个渐变色判 indicator-bright；Steps 按 antd strokeColorNotGradient 忽略渐变。默认外观不变，`api/ant.txt` 重生。
+- **测试/示例**：新增 `ant/uiux_progress_gradient_test.go` 六组（40% 端点/插值像素、Stops 复制、25→75 动态相对宽度、覆盖/Steps 忽略/Circle 边界/缺省回退、浅绿 inner 深字）；ProgressDemo 末尾加紫→青 68% 渐变，`feedback-04-*` 四张 golden 更新为 480×472（1556 不变）。Circle 渐变与数值 size 仍未做，详见 docs/20 §43。
+
 ### Round 34：ant-mobile Popup closeOnSwipe 手势关闭（2026-12-26，goal round 34）
 
 - **交互对齐**：新增 `PopupCloseOnSwipe(bool)`（`PopupOption`，默认 false）。按 antd-mobile 5.43.0 popup.js / @use-gesture 默认 swipe 阈值，bottom 向下、top 向上在 <250ms 内纵移 >50 DIP 且均速 >0.5 DIP/ms 的快速轻扫会调用 PopupOnClose 并关闭 open；反向、横向、过短/过慢/取消、左右与 CenterPopup 不关闭。不跟手拖动，点内容按钮仍正常。`api/ant-mobile.txt` 重生。

@@ -214,7 +214,13 @@
 
 - **已实现**：`ant-mobile/popup.go` 新增 `PopupCloseOnSwipe(bool)`（默认 false）。仅 bottom 向下 / top 向上，`layer`（mask+body 共同祖先）挂 `DragAxis(s.Vertical).OnPointer`：Press 记窗口起点与 `Context.Now()`；Release 时 `popupSwipeCloses` 判 elapsed<250ms、|dy|>50 DIP、均速>0.5 DIP/ms，成功后 onClose + open.Set(false)。PointerCancel/反方向/横向/过短/过慢/未启用/左右/Center 不关。OnClose godoc 补轻扫。不改弹层动画、遮罩、焦点。
 - **测试/示例**：新增 `ant-mobile/uiux_popup_swipe_test.go`：10 方向表（含默认/显式false、左右/Center）、6 阈值严格边界+PointerCancel、鼠标拖动关闭、启用后按钮点击/ open不关回归。`PopupDemo` 底部弹层加 `PopupCloseOnSwipe(true)` 与“向下轻扫可关闭”，Description 同步；golden不变(1556/mobile8)。`api/ant-mobile.txt` 重生。docs/20 §42。
-- **仍保留**：手势用均速近似而非末段 delta；内嵌 ScrollView/子控件按 MyGo 优先级先消费滚动/拖动；loadingContent/DatePicker/Cascade loading、Notification600ms list height、Menu几何、Progress渐变/数值size、ReduceMotion、MyGo ghost、逐控件精致感。整体goal active。Round33 32b6816 已推送 origin==HEAD；本轮待提交/推送。
+- **仍保留**：手势用均速近似而非末段 delta；内嵌 ScrollView/子控件按 MyGo 优先级先消费滚动/拖动；loadingContent/DatePicker/Cascade loading、Notification600ms list height、Menu几何、Progress渐变/数值size、ReduceMotion、MyGo ghost、逐控件精致感。整体goal active。第34轮 commit `c861598` push 重试一次后成功，origin==HEAD。
+
+### Round 35（goal round 35，2026-12-26 02:xx）
+
+- **已实现**：`ant/feedback.go` 新增 `ProgressStrokeGradient(ui.LinearGradient)`（`ProgressOption`），配置字段 `strokeGradient`/`gradientSet`。与单色/数组共用槽、后调用者覆盖（清另两者），复制 Stops；`progressLineGradient` 让 Stops 优先、From/To 缺省回退 Accent，inner 用首个有效色判 bright。连续 Line 静态与 ProgressValue 填充都加 `ui.GradientFill`（仍以原 pctAnim 改宽，渐变按填充矩形伸缩）；Angle 90=to right；Steps 忽略、Circle 仍未支持 gradient（回退状态色）。默认无变化，`api/ant.txt` 重生。
+- **测试/示例**：新增 `ant/uiux_progress_gradient_test.go` 六组：40%填充173px、左(248,_,7)/中(128,_,128)/右(7,_,248)、Stops绿→黄与复制、25→75动态相对宽、solid/array/gradient互相覆盖、Steps逐像素不变、Circle回退、缺省Accent、浅绿首色inner深字(dark620/white31)。`ProgressDemo`末尾加 `ui.LinearGradient{From:#722ed1,To:#13c2c2,Angle:90}` 68%线；feedback-04四张golden更新480×472，总数1556。目检亮/暗标准与亮紧凑。docs/20 §43。
+- **仍保留**：Circle渐变(mask/conic/linear+butt)、渐变数组/Steps渐变、success.strokeColor渐变、数值/数组size；Notification600ms list height、Menu几何、loadingContent/DatePicker/Cascade loading、ReduceMotion、MyGo ghost、逐控件精致感。整体goal active。Round34 c861598 已推送 origin==HEAD；本轮待提交/推送。
 
 ---
 

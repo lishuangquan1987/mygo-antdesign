@@ -1041,4 +1041,34 @@
 
 ### 42.4 仍保留 / 边界
 
-- closeOnSwipe 已补默认关闭的 top/bottom 快速轻扫判定与 onClose；仍不复制 @use-gesture 的末段采样/delta 计算（本库用 Context.Now 均速近似），也不做拖动跟手、阈值可视化或进度。内嵌 ScrollView/子控件仍按 MyGo 的手势优先级先消费其滚动方向与自身拖动（可在滚动顶端回拉时把整层轻扫交给浮层）。loadingContent、DatePicker/CascadePicker loading，Message/Notification 高度过渡、Menu 几何过渡、Progress 渐变/数值 size、ReduceMotion 引擎边界、MyGo ghost 退场内容子树与逐控件精致感仍在；整体 goal 保持 active。
+- closeOnSwipe 已补默认关闭的 top/bottom 快速轻扫判定与 onClose；仍不复制 @use-gesture 的末段采样/delta 计算（本库用 Context.Now 均速近似），也不做拖动跟手、阈值可视化或进度。内嵌 ScrollView/子控件仍按 MyGo 的手势优先级先消费其滚动方向与自身拖动（可在滚动顶端回拉时把整层轻扫交给浮层）。loadingContent、DatePicker/CascadePicker loading，Message/Notification 高度过渡、Menu 几何过渡、Progress Circle 渐变/数值 size（连续 Line 渐变已由 §43 关闭）、ReduceMotion 引擎边界、MyGo ghost 退场内容子树与逐控件精致感仍在；整体 goal 保持 active。
+
+## 43. Round 35：Progress 连续线形的渐变 strokeColor（2026-12-26，goal round 35）
+
+### 43.1 antd 6.7.2 对照
+
+- `es/progress/progress.js:46-47`：`strokeColorNotArray = Array.isArray(strokeColor) ? strokeColor[0] : strokeColor`，`strokeColorNotGradient = typeof strokeColor === 'string' || Array.isArray(strokeColor) ? strokeColor : undefined`；Line 接 `strokeColorNotArray`，Steps 接 `strokeColorNotGradient`，所以 object 渐变只在 Line 生效、Steps 将其忽略。
+- `es/progress/Line.js:50-70,110-120`：`handleGradient` 缺省 for/to 都是 `presetPrimaryColors.blue`，缺省 direction 为 `to right`（rtl 才 `to left`），其余百分比键排序成 stops；`backgroundProps` 把 `linear-gradient(...)` 设到 `percentTrackStyle` 的 `background`，而该元素的 `width` 正是 `percent%`、高轨也是填充高。渐变盒因此是填充块自身而不是整条 rail：40% 时终点色在 40% 的填充右端。`strokeColorIsBright` 用 object 第一个颜色值判 inner 的 indicator-bright。
+- 本库上一轮已有单实色与 Steps 数组实色；`ProgressStrokeGradient` 是本轮新增的 Line 线性渐变。antd 的 Circle 渐变走 `@rc-component/progress` PtgCircle mask+conic+linear 组合（并把 linecap 改 butt），本轮不实现，仍记在边界。
+
+### 43.2 实现
+
+- `ant/feedback.go` 的 `progressConfig` 新增 `strokeGradient ui.LinearGradient` 与 `gradientSet bool`；新增兼容导出 **`func ProgressStrokeGradient(g ui.LinearGradient) ProgressOption`**。调用时复制 `g.Stops`，防止之后改调用方切片污染构建结果。它和 ProgressStrokeColor / ProgressStrokeColors 共用 `strokeColor` 槽，后调用者清空另两者，先调渐变的单色/数组被覆盖。
+- `progressLineGradient`：Stops 非空优先（同 antd rest 分支）；From / To 某边为零值时分别回退主题 Accent（antd 缺省回退 blue），两边都缺省时得到 Accent 实色渐变而非透明。inner 文字亮度取首个有效 Stops 色（否则 From）判断，沿用既有 `progressStrokeIsLight` weighted 阈值；浅色首色就用黑色 45% 文字。
+- 连续 Line 的静态填充与 ProgressValue 动态填充分支都改用 `ui.GradientFill(lineGradient)`；ProgressValue 仍通过原 pctAnim 300ms 改变填充宽度，渐变按新填充矩形伸缩（渐变无需独立颜色 tween）。Angle 直接遵循 MyGo：0 自向上、90 左→右（等同 antd 默认 to right）。`progressSuccessSegment` 与 `ProgressActive` 的既有 overlay 仍画在渐变之上；无自定义渐变时沿用 barColor/colorAnim，默认外观逐像素不变。Steps 保持 `strokeColorNotGradient` 语义忽略渐变；Circle 仍用状态色，不把 LinearGradient 伪装为实色或近似 conic。
+
+### 43.3 测试、示例与证据
+
+- 新增 `ant/uiux_progress_gradient_test.go`：
+  - `TestUIUXProgressStrokeGradientLine`：40%×432px 轨道的渐变填充实测 x=24..196（173px，期望 172.8px）；中心行左=(248,_,7)、中=(128,_,128)、右=(7,_,248)，红→紫→蓝单调；填充右界外立即回到透明 rail/主题背景（证明不是整轨渐变）。
+  - `TestUIUXProgressStrokeGradientStopsAndCopy`：Stops 优先于 From/To（From/To 红，Stops 绿→黄；实测左=(4,177,79)、右=(251,223,1)）；调用选项后再改 Stops 原切片，渲染仍绿→黄。
+  - `TestUIUXProgressStrokeGradientFillRelativeDynamic`：25% 时填充右端已到蓝（若按整轨渐变则只会到 25% 的混色）；ProgressValue 25→75 的宽度过渡开始、80ms 宽度居中，停稳后按 75% 新宽再铺满渐变。
+  - `TestUIUXProgressStrokeGradientOverrides`：solid→gradient、gradient→solid、array→gradient 都以后调用者为准；Steps+gradient 与未设渐变逐像素等价（忽略）；Circle 渐变未实现时仍回到 Accent，不出现红/蓝假渐变。
+  - `TestUIUXProgressStrokeGradientDefaults`：From/To 缺省为 Accent、40% 填充完整约 173px；`TestUIUXProgressStrokeGradientBrightInner`：首色 #B7EB8F 的渐变 inner 文字变深（dark=620 / white-like=31）。
+- `samples/feedback/demo.go::ProgressDemo` 末尾新增 `Progress(68, ProgressStrokeGradient(ui.LinearGradient{From:#722ed1, To:#13c2c2, Angle:90}))`，Description 同步；`feedback-04-{light,dark}-{standard,compact}.png` 四张 golden 更新为 480×472（基线仍 1556）。目检亮/暗标准与亮紧凑：渐变终色停在 68% 填充右界、68% 文字可读、无裁切。
+- `api/ant.txt` 经 apidiff 重生（新增 `ProgressStrokeGradient`）并校验兼容；全量 Progress 回归、静态门禁/lint/API/文档覆盖及 `go test ./... -count=1` 见本轮提交前日志。
+
+### 43.4 仍保留 / 边界
+
+- 本轮只关闭连续 Line 的 LinearGradient 填充：Circle 的 mask/conic/linear 梯度仍缺（保持状态色），Steps 按上游忽略 object 渐变；`ProgressStrokeColors` 数组元素仍只能是 style.Color，不混合渐变；success.strokeColor 的渐变、数值/数组 size 仍未移植。渐变颜色本身不做多步颜色过渡（CSS 渐变 background-image 也不是可插值属性）；只有原有填充宽 300ms 过渡继续生效。
+- Notification 容器 600ms/200ms delay、Menu 几何过渡、ant-mobile loadingContent/DatePicker/Cascade loading、ReduceMotion 引擎边界、MyGo ghost 退场内容子树及逐控件“交互 / 精致感”等旧 backlog 不变；整体 goal 保持 active。

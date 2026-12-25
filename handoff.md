@@ -84,6 +84,11 @@
 - **已实现**：新增兼容 API `ProgressAlignKind` + `ProgressAlignStart/Center/End`、`ProgressPositionKind` + `ProgressPositionOuter/Inner`、`ProgressPercentPosition(align, placement)`、`ProgressHeight(units)`（主题单位；默认2=8px）。对齐 antd 6.7.2 `percentPosition`：end+outer 默认；start outer 数值在左、center outer 在轨道下方居中 gap4；inner 用白字放进填充轨道，按 start/center/end 对齐并 padding-inline4，MinWidth 用 `ui.ShapeText` 实测文字宽+8，0%/100% 不裁字；inner success/error 也显示百分比；Circle inner success 共享 Text 分支显示100%（布局/高度忽略）；Steps inner 只强制百分比文字。antd 无 Progress `loading` 属性，旧缺口条目移除。`api/ant.txt` 重生；`ProgressDemo` 加 center outer 与 start inner Height5 示例；`feedback-04-*` 4 张基线预期更新；新增 `TestUIUXProgressPercentPosition` / `TestUIUXProgressPercentPositionDynamic`。docs/20 §21。
 - **仍保留**：Progress 的 format 自定义模板、success 分段、自定义 stroke/rail 颜色与完整 size 档位；Notification stack 自定义配置/600ms 容器高度；Message/Toast、ReduceMotion 引擎边界、MyGo ghost 子树边界及逐控件“交互/精致感”审查。整体 goal 保持 active。远端仍待同步（本轮开始时 push 仍被连接重置，本地已领先 2 个）。
 
+### Round 13（goal round 13，2026-12-25 18:xx）
+
+- **已实现**：新增兼容 API `ProgressFormat(fn func(int) string)`（antd format 的 Go 简化，fn 收到本库钳制取整后的 0–100 整数）。默认 `%d%%`；传模板时连 success/error 都显示文字（外置线形文字用主题 Success/Danger/Text 色、inner 白字、Steps inner 强制文字、Circle 用模板文字）；inner 最小宽度按实际模板输出 `ui.ShapeText` 实测（长文案 0% 不被裁）；ProgressValue 变化时文案立即用新值重建。旧 `successPercent` 第二参因无 success 分段 API 暂不提供。`api/ant.txt` 已重生。
+- **示例与验证**：`ProgressDemo` 加 `68 / 100` 示例；`feedback-04-*` 4 张基线预期更新（1556 不变）。新增 `TestUIUXProgressFormat`（取整、success/danger 文字色像素、inner 0% 长文案、Circle success、ProgressValue 20→70 文案即时更新）。docs/20 §22。整体 goal 保持 active；远端已在 Round 12 收尾同步（origin==HEAD），本轮提交后需推送。
+
 ---
 
 ## 0. 用户要求与当前停止点

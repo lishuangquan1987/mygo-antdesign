@@ -1,6 +1,7 @@
 package ant_test
 
 import (
+	"fmt"
 	"image"
 	"math"
 	"testing"
@@ -613,4 +614,142 @@ func TestUIUXProgressPercentPositionDynamic(t *testing.T) {
 		t.Error("内嵌百分比宽度过渡 300ms 后仍请求帧")
 	}
 	tt.Close()
+}
+
+// TestUIUXProgressFormat：antd 的 format 模板。传了自定义模板后，即使
+// success / error 也显示该文字（线形外置文字颜色跟随状态，不再切徽标）；
+// 默认模板的取整/钳制规则不变。inner 的最小宽度要用自定义文案实测（0% 时
+// 仍能完整读到较长文案）；Circle 与 ProgressValue 动态更新同步使用模板。
+func TestUIUXProgressFormat(t *testing.T) {
+	const width, height, origin = 480, 260, 24
+	var success, danger uint32
+	tt := ui.NewTester(func() {
+		ant.Apply(ant.Light())
+		success = uiuxColorRGB(ui.Current().Theme().Success)
+		danger = uiuxColorRGB(ui.Current().Theme().Danger)
+		ui.Column().Style(s.Width(s.Fill), s.Padding(origin), s.Gap(8)).Children(func() {
+			ant.Progress(68.4, ant.ProgressFormat(func(p int) string {
+				return fmt.Sprintf("%d pts", p)
+			})).Style(s.Width(s.Fill))
+			ant.Progress(100, ant.ProgressFormat(func(p int) string {
+				return fmt.Sprintf("done %d", p)
+			})).Style(s.Width(s.Fill))
+			ant.Progress(68, ant.ProgressFormat(func(p int) string {
+				return fmt.Sprintf("bad %d", p)
+			}), ant.ProgressStatus(ant.StatusError)).Style(s.Width(s.Fill))
+		})
+	}, width, height)
+	tt.Frame()
+	tt.Frame()
+	if !tt.HasText("68 pts") {
+		t.Fatal("ProgressFormat 未使用自定义文字（68.4 应按既有规则取整为 68）")
+	}
+	if tt.HasText("68%") {
+		t.Fatal("ProgressFormat 生效后仍显示默认 68% 文案")
+	}
+	successText, ok := tt.Find("done 100")
+	if !ok {
+		t.Fatal("format 下 success 未显示模板文字")
+	}
+	if badText, ok := tt.Find("bad 68"); !ok {
+		t.Fatal("format 下 error 未显示模板文字")
+	} else if danger == 0 {
+		t.Fatal("Danger 主题色未取到")
+	} else {
+		dangerPixels := progressColorInRect(tt.Image(), danger, badText)
+		t.Logf("format danger text %+v pure-danger pixels=%d", badText, dangerPixels)
+		if dangerPixels == 0 {
+			t.Error("format 下 error 外置文字未跟随状态错误色")
+		}
+	}
+	successPixels := progressColorInRect(tt.Image(), success, successText)
+	t.Logf("format success text %+v pure-success pixels=%d", successText, successPixels)
+	if successPixels == 0 {
+		t.Error("format 下 success 外置文字未跟随状态成功色")
+	}
+	if tt.HasText("100%") {
+		t.Error("format 下 success 仍同时显示默认 100% 文案")
+	}
+	tt.Close()
+
+	// inner 的最小宽度用最长自定义文案实测；percent=0 时仍完整可读。
+	var accent uint32
+	tt = ui.NewTester(func() {
+		ant.Apply(ant.Light())
+		accent = uiuxColorRGB(ui.Current().Theme().Accent)
+		ui.Column().Style(s.Width(s.Fill), s.Padding(origin)).Children(func() {
+			ant.Progress(0,
+				ant.ProgressPercentPosition(ant.ProgressAlignCenter, ant.ProgressPositionInner),
+				ant.ProgressHeight(5),
+				ant.ProgressFormat(func(p int) string { return fmt.Sprintf("%d points remaining", p) }),
+			).Style(s.Width(s.Fill))
+		})
+	}, width, 160)
+	tt.Frame()
+	tt.Frame()
+	long, ok := tt.Find("0 points remaining")
+	if !ok {
+		t.Fatal("inner + ProgressFormat 未显示自定义长文案")
+	}
+	bb, _ := progressColorBounds(uiuxCopy(tt.Image()), accent)
+	t.Logf("inner format at 0%%: text=%+v fill=%v", long, bb)
+	if long.W <= 40 || long.X < float32(bb.Min.X) || long.X+long.W > float32(bb.Max.X) {
+		t.Errorf("inner 最小宽度未按自定义文字扩到能容纳文案: text=%+v fill=%v", long, bb)
+	}
+	tt.Close()
+
+	// Circle success 有自定义模板时走文字分支，不再画勾图标。
+	tt = ui.NewTester(func() {
+		ant.Apply(ant.Light())
+		ant.ProgressCircle(100, ant.ProgressFormat(func(p int) string { return fmt.Sprintf("done %d", p) }))
+	}, 220, 220)
+	tt.Frame()
+	tt.Frame()
+	if !tt.HasText("done 100") {
+		t.Error("Circle + ProgressFormat 的 success 未显示模板文字")
+	}
+	tt.Close()
+
+	// ProgressValue 改变目标值时，format 收到新值并即时重建文字。
+	value := ui.NewSignal(float64(20))
+	tt = ui.NewTester(func() {
+		ant.Apply(ant.Light())
+		ui.Column().Style(s.Width(s.Fill), s.Padding(origin)).Children(func() {
+			ant.Progress(0, ant.ProgressValue(value),
+				ant.ProgressFormat(func(p int) string { return fmt.Sprintf("%d pts", p) }),
+			).Style(s.Width(s.Fill))
+		})
+	}, width, 140)
+	tt.Frame()
+	tt.Frame()
+	if !tt.HasText("20 pts") {
+		t.Fatal("ProgressValue+format 初始文案应为 20 pts")
+	}
+	value.Set(70)
+	tt.Frame()
+	if !tt.HasText("70 pts") {
+		t.Fatal("ProgressValue 变更后 format 未即时使用 70")
+	}
+	tt.Advance(400 * time.Millisecond)
+	tt.Frame()
+	if tt.Animating() {
+		t.Error("ProgressFormat 不应让静态目标值动画持续")
+	}
+	tt.Close()
+}
+
+// progressColorInRect 统计给定文字矩形内与目标色完全相同的像素，用于验证
+// 自定义 format 的状态色仍由主题语义色驱动。
+func progressColorInRect(img *image.RGBA, color uint32, r ui.Rect) int {
+	n := 0
+	x0, y0 := int(r.X), int(r.Y)
+	x1, y1 := int(r.X+r.W)+1, int(r.Y+r.H)+1
+	for yy := y0; yy < y1 && yy < img.Bounds().Dy(); yy++ {
+		for xx := x0; xx < x1 && xx < img.Bounds().Dx(); xx++ {
+			if xx >= 0 && yy >= 0 && uiuxPx(img, float32(xx), float32(yy)) == color {
+				n++
+			}
+		}
+	}
+	return n
 }

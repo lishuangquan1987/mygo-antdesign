@@ -4,6 +4,11 @@
 
 ## [Unreleased]
 
+### Round 13：ProgressFormat 自定义进度文字（2026-12-25，goal round 13）
+
+- **新增兼容 API**：`func ProgressFormat(fn func(int) string) ProgressOption`，对应 antd `format` 的 Go 简化版（仅传入取整钳制后的百分比）。默认 `%d%%`；有模板时 success/error 也显示文字，线形外置文字用主题 success/danger/text 色，inner 白字，Steps inner 强制文字，Circle 使用模板文字。inner 最小宽度按模板实际输出实测，避免长文案被裁。`ProgressValue` 变更时即时调用模板。`api/ant.txt` 已重生。
+- **示例与测试**：`ProgressDemo` 增 `68 / 100` 自定义文案；`feedback-04-*` 四张基线更新（1556 不变）。新增 `TestUIUXProgressFormat`（取整文案、success/danger 状态色像素、inner 长文案 0%、Circle success、ProgressValue 20→70 即时更新）。详见 docs/20 §22。
+
 ### Round 12：ProgressPercentPosition 数值位置与 ProgressHeight（2026-12-25，goal round 12）
 
 - **新增兼容 API**：`ProgressAlignKind`（Start/Center/End）、`ProgressPositionKind`（Outer/Inner）、`ProgressPercentPosition(align, placement)` 与 `ProgressHeight(units)`。对齐 antd line 的 percentPosition：默认 end+outer；start 在轨道左、center 在轨道下居中（4px gap）、inner 在填充轨道内白字沿 start/center/end 对齐（padding 4px，min-width 取实测文字宽）；inner 即使 success/error 也显示百分比；Circle/Circle success 沿用共享 Text 分支；Steps 的 inner 只强制文字不分段布局。`ProgressHeight` 默认 2（8px），可加高连续/分段轨道（Circle 忽略）。antd 6.7.2 没有 Progress `loading` 属性，旧台账条目删除。`api/ant.txt` 已重生。

@@ -548,3 +548,21 @@
 ### 21.3 仍保留 / 边界
 
 - 本轮补齐 percentPosition 的四组线形位置 + 可加高轨道；未实现 antd `format` 自定义模板、success 分段、`railColor/strokeColor` 自定义色板与 `size` 的小/任意档完整面，这些仍属未移植的 Progress 维度。旧台账所列 `loading` 不是 antd 6.7.2 的 API，已从缺口清单删除。Notification 自定义 stack 配置/600ms 容器高度、Message/Toast、ReduceMotion 引擎边界、MyGo ghost 退场子树及逐控件“交互 / 精致感”审查仍在；整体 goal 保持 active。
+
+## 22. Round 13：ProgressFormat 自定义进度文字（2026-12-25，goal round 13）
+
+### 22.1 对照与实现
+
+- antd 6.7.2 `es/progress/progress.js:93-116`：`format(percent, successPercent)` 存在时 `progressInfo` 始终走 Text 分支（即使 status 为 success / exception，也不切实心勾/叉）；默认格式是 `${percent}%`。`progress/style/index.js:37-56` 的 `.indicator` 默认 `colorText`，外层 `status-exception` / `status-success` 分别把文字色改成 `colorError` / `colorSuccess`；inner 的 `.indicator-inner { color: colorWhite }` 优先级更高。Circle 的 `.circle .indicator { color: circleTextColor }` 在后续样式覆盖状态色；Steps 不套用 inner 白色/布局样式。
+- `ant/feedback.go` 新增兼容导出 **`func ProgressFormat(fn func(int) string) ProgressOption`**。Go 简化为单参数：fn 收到本库既有规则下钳制并四舍五入的 0–100 整数，返回完整文案（不再传 antd 的 successPercent）。默认 `"%d%%"`；传 nil 恢复默认。传了模板时：线形外置文字即使自动 success（value≥100）或显式 error 也显示模板文字，文字颜色取 `progressIndicatorColor` 对应的主题 Success / Danger / Text；inner 仍为白色；Steps inner 只强制文字并使用状态色；Circle 显示模板文字且保持 circle 文字色。
+- inner 的最小宽度实测从默认 `"%d%%"` 改为实际模板输出（`progressText` → `ui.ShapeText` + 8px padding），所以 `format` 返回较长文案时，0% 也会按文字宽度扩展填充轨道而不裁字。`ProgressValue` 动态改变目标值时，`ui.Dynamic` 立即用新值调用模板重建文案（所以模板应保持轻量、幂等）。
+- `samples/feedback/demo.go::ProgressDemo` 追加 `ant.Progress(68, ant.ProgressFormat(func(p int) string { return fmt.Sprintf("%d / 100", p) }))`，四张 `feedback-04-*` 基线已预期更新，总数仍 1556。`api/ant.txt` 已重生。
+
+### 22.2 回归与证据
+
+- 新增 `ant/uiux_progress_motion_test.go::TestUIUXProgressFormat`：68.4 的模板收到 68 并只显示 `68 pts`（不残留默认 `68%`）；100 的 success 显示 `done 100` 且文字矩形内纯 success 主题色像素 32 个；error 显示 `bad 68` 且纯 danger 主题色像素 77 个（不再夹杂状态徽标）；inner center 0% 的自定义 `0 points remaining` 宽 115.9px、填充包围盒宽 123px 且文字完整落在填充内；Circle success 的 `done 100` 显示文字；ProgressValue 20→70 时文案立即由 `20 pts` 变 `70 pts`，400ms 后无动画帧。既有 Progress 对齐/高度/动态/Circle/Active/Steps 回归全部 PASS。
+- `go test ./ant -count=1`；`feedback-04-*` 更新后 1556 张静态基线、Gallery、文档站、API 覆盖与全量 `go test ./...` 通过（收尾记录见提交说明）。
+
+### 22.3 仍保留 / 边界
+
+- 未移植 antd `format` 的第二参数 `successPercent`（本库没有 success 并行进度）；Progress 的 success 分段、`railColor/strokeColor` 自定义色板与完整 `size` 档仍留待后续。Notification 自定义 stack 配置/600ms 容器高度、Message/Toast、ReduceMotion 引擎边界、MyGo ghost 退场子树及逐控件“交互 / 精致感”审查仍在；整体 goal 保持 active。

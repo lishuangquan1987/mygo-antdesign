@@ -700,6 +700,7 @@ type progressConfig struct {
 	align     ProgressAlignKind
 	infoPos   ProgressPositionKind
 	height    float32 // 线形轨道高度（主题单位）；0 用默认 2 = 8px
+	format    func(int) string
 }
 
 // ProgressAlignKind 进度数值的水平对齐（antd percentPosition.align）。
@@ -740,6 +741,16 @@ func ProgressPercentPosition(align ProgressAlignKind, placement ProgressPosition
 // 百分比（ProgressPositionInner）可配 ProgressHeight(5)（20px）等高度。
 func ProgressHeight(units float32) ProgressOption {
 	return func(c *progressConfig) { c.height = units }
+}
+
+// ProgressFormat 设置进度文字的模板（antd format，Go 版只传取整后的百分比，
+// 不再接收 successPercent）。默认是 "%d%%"；fn 接收本库钳制并四舍五入到
+// 0–100 的整数，返回要显示的完整文案。按 antd 规则，传了自定义模板后即使
+// success / error 也显示该文字（线形外置文字会跟随状态色；不再切状态徽标），
+// inner 与 Circle 同步使用该文案。传 nil 恢复默认模板。fn 会在目标值变化时
+// 按 ProgressValue 的即时值调用，不由宽度动画驱动。
+func ProgressFormat(fn func(int) string) ProgressOption {
+	return func(c *progressConfig) { c.format = fn }
 }
 
 // ProgressShowText 是否显示条尾百分比（antd showInfo，默认显示）；Progress 与
@@ -940,7 +951,7 @@ func Progress(value float64, opts ...ProgressOption) ui.Element {
 				if innerLine {
 					fill.Children(indicator)
 					fill.Style(style.MinWidth(func() float32 {
-						return progressInnerMinWidth(t, read())
+						return progressInnerMinWidth(t, cfg, read())
 					}))
 				}
 				if cfg.status == progressStatusActive {
@@ -951,7 +962,7 @@ func Progress(value float64, opts ...ProgressOption) ui.Element {
 				fill.Style(style.Basis(style.Percent(float32(frac*100))), style.Background(barColor))
 				if innerLine {
 					fill.Children(indicator)
-					fill.Style(style.MinWidth(progressInnerMinWidth(t, initial)))
+					fill.Style(style.MinWidth(progressInnerMinWidth(t, cfg, initial)))
 				}
 				if cfg.status == progressStatusActive {
 					progressActiveStripe(fill)
@@ -1020,13 +1031,19 @@ func progressLineIndicator(t *ui.Theme, cfg *progressConfig, value float64) {
 			style.Align(style.Center),
 			style.Justify(progressAlign(cfg.align)),
 		)
-		wrap.Children(func() { progressLineIndicatorText(t, value, white) })
+		wrap.Children(func() { progressLineIndicatorText(t, cfg, value, white) })
 		return
 	}
 	if cfg.infoPos == ProgressPositionInner {
 		// antd 的 steps 不套用 inner 的白色/布局样式，但 Text 分支仍因
 		// infoPosition === 'inner' 显示百分比（不切成功/失败徽标）。
-		progressLineIndicatorText(t, value, style.Palette.Text)
+		progressLineIndicatorText(t, cfg, value, progressIndicatorColor(cfg, value))
+		return
+	}
+	if cfg.format != nil {
+		// antd progressInfo：传了 format 就始终走文字分支（success/error
+		// 也不再切状态徽标），外置文字颜色仍跟随状态。
+		progressLineIndicatorText(t, cfg, value, progressIndicatorColor(cfg, value))
 		return
 	}
 	switch progressStatus(cfg, value) {
@@ -1036,24 +1053,48 @@ func progressLineIndicator(t *ui.Theme, cfg *progressConfig, value float64) {
 	case StatusError:
 		statusBadge(false, style.Palette.Danger)
 	default:
-		progressLineIndicatorText(t, value, style.Palette.Text)
+		progressLineIndicatorText(t, cfg, value, style.Palette.Text)
 	}
 }
 
 // progressLineIndicatorText 是线形百分比文字：与条形填充同样钳制 0–100
 // （此前 value=150 会显示「150%」，与 godoc 的截断声称不符）。
-func progressLineIndicatorText(t *ui.Theme, value float64, color style.Color) {
-	ui.Text(progressPercentLabel(value)).Style(style.TextColor(color), style.FontSize(t.FontSize), style.SingleLine(true))
+func progressLineIndicatorText(t *ui.Theme, cfg *progressConfig, value float64, color style.Color) {
+	ui.Text(progressText(cfg, value)).Style(style.TextColor(color), style.FontSize(t.FontSize), style.SingleLine(true))
 }
 
-// progressPercentLabel 是 antd 的默认 format：四舍五入并截断到 0–100。
-func progressPercentLabel(value float64) string {
+// progressIndicatorColor 是外置指示文字的状态色：success / error 时与
+// antd base style 的 `status-success/exception .indicator` 一致；inner 的
+// `.indicator-inner { color: colorWhite }` 优先级更高，由调用方覆盖。
+func progressIndicatorColor(cfg *progressConfig, value float64) style.Color {
+	switch progressStatus(cfg, value) {
+	case StatusSuccess:
+		return style.Palette.Success
+	case StatusError:
+		return style.Palette.Danger
+	default:
+		return style.Palette.Text
+	}
+}
+
+// progressPercent 把值四舍五入并截断到 antd 的 0–100。
+func progressPercent(value float64) int {
 	pct := int(value + 0.5)
 	if pct < 0 {
 		pct = 0
 	}
 	if pct > 100 {
 		pct = 100
+	}
+	return pct
+}
+
+// progressText 返回展示的文字：自定义 format（antd 的单参数简化版）或默认
+// "%d%%"。ProgressValue 的目标值变化时，指示文字会立即调用它。
+func progressText(cfg *progressConfig, value float64) string {
+	pct := progressPercent(value)
+	if cfg.format != nil {
+		return cfg.format(pct)
 	}
 	return strconv.Itoa(pct) + "%"
 }
@@ -1062,8 +1103,8 @@ func progressPercentLabel(value float64) string {
 // 较宽（如 0% / 100%）时填充轨道至少容纳文字与 padding-inline 4px×2，避免
 // 低进度下白色百分比被 0 宽轨道裁掉。宽度由 MyGo 的字体排版实测，动态值
 // 变化时随文字即时重算。
-func progressInnerMinWidth(t *ui.Theme, value float64) float32 {
-	label := ui.ShapeText(progressPercentLabel(value), style.Of(style.FontSize(t.FontSize), style.SingleLine(true)), 0)
+func progressInnerMinWidth(t *ui.Theme, cfg *progressConfig, value float64) float32 {
+	label := ui.ShapeText(progressText(cfg, value), style.Of(style.FontSize(t.FontSize), style.SingleLine(true)), 0)
 	return label.Width + 2*t.Space(1)
 }
 
@@ -1288,8 +1329,8 @@ func ProgressCircle(value float64, opts ...ProgressOption) ui.Element {
 // 的共享 Text 分支始终返回百分比，因此此时不切状态图标。绑定 ProgressValue
 // 时由 ui.Dynamic 按目标值即时重建，弧线本身的移动是独立的 300ms 过渡。
 func progressCircleIndicator(t *ui.Theme, cfg *progressConfig, value float64) {
-	if cfg.infoPos == ProgressPositionInner {
-		progressCirclePercent(t, value)
+	if cfg.infoPos == ProgressPositionInner || cfg.format != nil {
+		progressCircleText(t, cfg, value)
 		return
 	}
 	switch progressStatus(cfg, value) {
@@ -1298,19 +1339,12 @@ func progressCircleIndicator(t *ui.Theme, cfg *progressConfig, value float64) {
 	case StatusError:
 		Icon(Close, IconSizeDIP(t.Space(6)), IconColor(style.Palette.Danger))
 	default:
-		progressCirclePercent(t, value)
+		progressCircleText(t, cfg, value)
 	}
 }
 
-func progressCirclePercent(t *ui.Theme, value float64) {
-	// 与线形 Progress 一致：文字同样钳制 0–100。
-	pct := int(value + 0.5)
-	if pct < 0 {
-		pct = 0
-	}
-	if pct > 100 {
-		pct = 100
-	}
-	ui.Textf("%d%%", pct).
+func progressCircleText(t *ui.Theme, cfg *progressConfig, value float64) {
+	// 与线形 Progress 一致：文字同样钳制 0–100，并支持自定义 format。
+	ui.Text(progressText(cfg, value)).
 		Style(style.TextColor(style.Palette.Text), style.FontSize(internal.Rem(t, 1.7)))
 }

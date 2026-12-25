@@ -298,3 +298,201 @@ func TestCascaderLoadingSkeleton(t *testing.T) {
 		t.Error("Cascader loading Skeleton 应在弹层入场停稳后仍扫光改变像素")
 	}
 }
+
+// TestPickerLoadingContent：antd-mobile Picker / PickerView 的
+// loadingContent in loading 容器内取代默认 SpinLoading；该内容仍被
+// 原大小、居中的 placeholder 包围，头部/禁用确定行为保持不变。
+func TestPickerLoadingContent(t *testing.T) {
+	t.Run("PickerView", func(t *testing.T) {
+		calls := 0
+		tt := ui.NewTester(func() {
+			PickerView(ui.NewSignal(0), []string{"甲", "乙"},
+				PickerLoading(true),
+				PickerLoadingContent(func() ui.Element {
+					calls++
+					return ui.Text("正在加载星辰")
+				}))
+		}, 390, 260)
+		defer tt.Close()
+		tt.SetLocale("zh-Hans")
+		tt.Frame()
+		tt.Frame()
+		rect, ok := tt.Find("正在加载星辰")
+		if !ok {
+			t.Fatalf("PickerView loadingContent 未显示：%q", tt.Texts())
+		}
+		if math.Abs(float64(rect.X+rect.W/2-195)) > 2 || math.Abs(float64(rect.Y+rect.H/2-120)) > 2 {
+			t.Errorf("loadingContent 应在 390×240 区域居中：%+v", rect)
+		}
+		if calls != 1 {
+			t.Errorf("loadingContent 闭包调用=%d want 1（loading 时构建一次）", calls)
+		}
+		for _, a := range tt.AccessAll() {
+			if a.Role == ui.RoleProgress {
+				t.Error("自定义 loadingContent 时不应再绘制默认 SpinLoading")
+			}
+		}
+		if tt.HasText("甲") || tt.HasText("乙") {
+			t.Errorf("loadingContent 时应隐藏滚轮选项：%q", tt.Texts())
+		}
+	})
+
+	t.Run("Picker header and disabled confirm", func(t *testing.T) {
+		tt := ui.NewTester(func() {
+			Picker(ui.NewSignal(0), []string{"甲", "乙"}, PickerTitle("选择时段"),
+				PickerLoading(true),
+				PickerLoadingContent(func() ui.Element { return ui.Text("加载时段中") }))
+		}, 390, 600)
+		defer tt.Close()
+		tt.SetLocale("zh-Hans")
+		tt.Frame()
+		if !tt.HasText("选择时段") || !tt.HasText("加载时段中") {
+			t.Errorf("Picker loadingContent 应保留标题并显示自定义内容：%q", tt.Texts())
+		}
+		if confirm, ok := tt.AccessByRole(ui.RoleButton, loc().ConfirmPicker); !ok || !confirm.Disabled {
+			t.Errorf("自定义 loadingContent 不应解除确定禁用：ok=%v disabled=%v", ok, confirm.Disabled)
+		}
+		if tt.HasText("甲") || tt.HasText("乙") {
+			t.Errorf("Picker loadingContent 时应隐藏滚轮：%q", tt.Texts())
+		}
+	})
+}
+
+// TestDatePickerLoadingContent：DatePicker / DatePickerView 的
+// loadingContent 同样取代 SpinLoading，月份滚轮隐藏且确定保持禁用。
+func TestDatePickerLoadingContent(t *testing.T) {
+	day := ui.NewSignal(time.Date(2026, 12, 20, 0, 0, 0, 0, time.UTC))
+	t.Run("DatePicker", func(t *testing.T) {
+		tt := ui.NewTester(func() {
+			DatePicker(day, DatePickerTitle("选择日期"),
+				DatePickerLoading(true),
+				DatePickerLoadingContent(func() ui.Element { return ui.Text("正在加载日期") }))
+		}, 390, 600)
+		defer tt.Close()
+		tt.SetLocale("zh-Hans")
+		tt.Frame()
+		if !tt.HasText("正在加载日期") || !tt.HasText("选择日期") {
+			t.Errorf("DatePicker loadingContent/标题未显示：%q", tt.Texts())
+		}
+		if tt.HasText("12") {
+			t.Errorf("DatePicker loadingContent 时应隐藏月份滚轮：%q", tt.Texts())
+		}
+		if confirm, ok := tt.AccessByRole(ui.RoleButton, loc().ConfirmPicker); !ok || !confirm.Disabled {
+			t.Errorf("DatePicker loadingContent 应保留禁用确定：ok=%v disabled=%v", ok, confirm.Disabled)
+		}
+		for _, a := range tt.AccessAll() {
+			if a.Role == ui.RoleProgress {
+				t.Error("自定义 DatePicker loadingContent 不应有默认 SpinLoading")
+			}
+		}
+	})
+	t.Run("DatePickerView", func(t *testing.T) {
+		tt := ui.NewTester(func() {
+			DatePickerView(day, DatePickerLoading(true),
+				DatePickerLoadingContent(func() ui.Element { return ui.Text("日期准备中") }))
+		}, 390, 260)
+		defer tt.Close()
+		tt.SetLocale("zh-Hans")
+		tt.Frame()
+		rect, ok := tt.Find("日期准备中")
+		if !ok {
+			t.Fatalf("DatePickerView loadingContent 未显示：%q", tt.Texts())
+		}
+		if math.Abs(float64(rect.X+rect.W/2-195)) > 2 || math.Abs(float64(rect.Y+rect.H/2-120)) > 2 {
+			t.Errorf("DatePickerView loadingContent 应在 390×240 区域内居中：%+v", rect)
+		}
+	})
+}
+
+// TestCascadeLoadingContent：CascadePicker / CascadePickerViewWith 的
+// loadingContent 取代 SpinLoading，同时保留禁用确定与隐藏级联滚轮。
+// CascaderViewWith 上游无 loadingContent，传入该选项应不调用闭包、仍走 Skeleton。
+func TestCascadeLoadingContent(t *testing.T) {
+	t.Run("CascadePicker", func(t *testing.T) {
+		open := ui.NewSignal(true)
+		top := ui.NewSignal(0)
+		tt := ui.NewTester(func() {
+			CascadePicker(open, top, pickerFamilyLoadingData(),
+				CascadeTitle("选择地区"), CascadeLoading(true),
+				CascadeLoadingContent(func() ui.Element { return ui.Text("行政区域加载中") }))
+		}, 390, 600)
+		defer tt.Close()
+		tt.SetLocale("zh-Hans")
+		tt.Frame()
+		if !tt.HasText("行政区域加载中") || !tt.HasText("选择地区") {
+			t.Errorf("CascadePicker loadingContent/标题未显示：%q", tt.Texts())
+		}
+		if tt.HasText("浙A") || tt.HasText("杭A") {
+			t.Errorf("CascadePicker loadingContent 时应隐藏级联滚轮：%q", tt.Texts())
+		}
+		if confirm, ok := tt.AccessByRole(ui.RoleButton, loc().ConfirmPicker); !ok || !confirm.Disabled {
+			t.Errorf("CascadePicker loadingContent 应保留禁用确定：ok=%v disabled=%v", ok, confirm.Disabled)
+		}
+	})
+	t.Run("CascadePickerViewWith", func(t *testing.T) {
+		tt := ui.NewTester(func() {
+			CascadePickerViewWith(ui.NewSignal(0), pickerFamilyLoadingData(),
+				CascadeLoading(true),
+				CascadeLoadingContent(func() ui.Element { return ui.Text("级联加载中") }))
+		}, 390, 260)
+		defer tt.Close()
+		tt.SetLocale("zh-Hans")
+		tt.Frame()
+		rect, ok := tt.Find("级联加载中")
+		if !ok {
+			t.Fatalf("CascadePickerView loadingContent 未显示：%q", tt.Texts())
+		}
+		if math.Abs(float64(rect.X+rect.W/2-195)) > 2 || math.Abs(float64(rect.Y+rect.H/2-120)) > 2 {
+			t.Errorf("CascadePickerView loadingContent 应在 390×240 区域内居中：%+v", rect)
+		}
+		if tt.HasText("浙A") || tt.HasText("杭A") {
+			t.Errorf("CascadePickerView loadingContent 时应隐藏级联滚轮：%q", tt.Texts())
+		}
+	})
+	t.Run("CascaderView ignores loadingContent", func(t *testing.T) {
+		calls := 0
+		tt := ui.NewTester(func() {
+			CascaderViewWith(ui.NewSignal(0),
+				[]CascaderOptionData{{Label: "选项甲"}, {Label: "选项乙"}},
+				CascadeLoading(true),
+				CascadeLoadingContent(func() ui.Element {
+					calls++
+					return ui.Text("不支持的自定义内容")
+				}))
+		}, 390, 400)
+		defer tt.Close()
+		tt.SetLocale("zh-Hans")
+		tt.Frame()
+		if calls != 0 || tt.HasText("不支持的自定义内容") {
+			t.Errorf("CascaderView 上游无 loadingContent；闭包不应被调用：calls=%d texts=%q", calls, tt.Texts())
+		}
+		if tt.HasText("选项乙") {
+			t.Errorf("CascaderView 的 loading 仍应显示 Skeleton 而不是选项：%q", tt.Texts())
+		}
+	})
+}
+
+// TestLoadingContentNotCalledWhenNotLoading：loadingContent 仅在 loading=true
+// 时调用；loading=false 时闭包零调用且原滚轮/列表照常。
+func TestLoadingContentNotCalledWhenNotLoading(t *testing.T) {
+	calls := 0
+	content := func() ui.Element {
+		calls++
+		return ui.Text("不应出现")
+	}
+	tt := ui.NewTester(func() {
+		PickerView(ui.NewSignal(0), []string{"甲", "乙"},
+			PickerLoading(false), PickerLoadingContent(content))
+		DatePickerView(ui.NewSignal(time.Date(2026, 12, 20, 0, 0, 0, 0, time.UTC)),
+			DatePickerLoading(false), DatePickerLoadingContent(content))
+		CascadePickerViewWith(ui.NewSignal(0), pickerFamilyLoadingData(),
+			CascadeLoading(false), CascadeLoadingContent(content))
+	}, 390, 900)
+	defer tt.Close()
+	tt.SetLocale("zh-Hans")
+	tt.Frame()
+	tt.Frame()
+	if calls != 0 || tt.HasText("不应出现") {
+		t.Errorf("loading=false 时 loadingContent 不应被调用：calls=%d texts=%q", calls, tt.Texts())
+	}
+}

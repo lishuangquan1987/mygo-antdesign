@@ -459,7 +459,7 @@ func selectDemo() sample.WidgetDemo {
 			},
 			{
 				Title:       "滚轮选择",
-				Description: "PickerView、CascadePickerView 与 PickerLoading/CascadeLoading(true) 的加载态（居中 SpinLoading，隐藏滚轮）",
+				Description: "PickerView、CascadePickerView 与 PickerLoading/CascadeLoading(true) 的加载态（含自定义 loadingContent，隐藏滚轮）",
 				Code:        sample.Extract(demosMoreSrc, "pickerViewDemo"),
 				View:        PickerViewDemo,
 				Page:        "M-Picker",
@@ -538,9 +538,11 @@ func PickerViewDemo() {
 		})
 		ui.Text("加载状态：PickerLoading(true)").Style(s.FontSize(12), s.TextColor(s.Palette.TextMuted))
 		antmobile.PickerView(ui.NewSignal(0), []string{"选项甲", "选项乙"},
-			antmobile.PickerAriaLabel("加载示例"), antmobile.PickerLoading(true))
+			antmobile.PickerAriaLabel("加载示例"), antmobile.PickerLoading(true),
+			antmobile.PickerLoadingContent(func() ui.Element { return ui.Text("正在加载选项…") }))
 		ui.Text("级联加载：CascadeLoading(true)").Style(s.FontSize(12), s.TextColor(s.Palette.TextMuted))
 		antmobile.CascadePickerViewWith(top, cascadeData(), antmobile.CascadeLoading(true),
+			antmobile.CascadeLoadingContent(func() ui.Element { return ui.Text("正在加载地区…") }),
 			antmobile.CascadeAriaLabels([]string{"省份", "城市", "区县"}))
 	})
 }

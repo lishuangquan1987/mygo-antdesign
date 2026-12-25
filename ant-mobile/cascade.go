@@ -31,13 +31,14 @@ type CascaderOptionData struct {
 type CascadeOption func(*cascadeConfig)
 
 type cascadeConfig struct {
-	onSelect   func(path []string)
-	onChange   func(path []string)
-	onCancel   func()
-	onClose    func()
-	title      string
-	ariaLabels []string
-	loading    bool
+	onSelect       func(path []string)
+	onChange       func(path []string)
+	onCancel       func()
+	onClose        func()
+	title          string
+	ariaLabels     []string
+	loading        bool
+	loadingContent func() ui.Element
 }
 
 // CascadeOnSelect 确定回调（参数为各层 label 路径）。
@@ -68,9 +69,19 @@ func CascadeTitle(text string) CascadeOption { return func(c *cascadeConfig) { c
 // 对齐 antd-mobile CascaderView 的 loading：Tabs 保留，当前列表区替换为
 // 4 行动画 Skeleton（宽 80/80/90/60%、高 18px、上下 padding 16/12），
 // Cascader 头部确认不像滚轮 Picker 那样自动禁用（上游也是直接可点）。
-// 自定义 loadingContent 仍未暴露。
+// 滚轮型的自定义 loadingContent 用 CascadeLoadingContent。
 func CascadeLoading(b bool) CascadeOption {
 	return func(c *cascadeConfig) { c.loading = b }
+}
+
+// CascadeLoadingContent 设置滚轮型级联选择器 loading 时的自定义居中内容
+// （antd-mobile CascadePicker / CascadePickerView 继承的 loadingContent）：
+// 仅在 CascadeLoading(true) 时于 loading 容器内调用内容闭包，取代默认
+// SpinLoading；未传或 loading=false 不调用。Cascader / CascaderViewWith
+// 的上游类型没有 loadingContent（loading 只切 Skeleton），这里同样忽略
+// 该闭包。
+func CascadeLoadingContent(content func() ui.Element) CascadeOption {
+	return func(c *cascadeConfig) { c.loadingContent = content }
 }
 
 // CascadeAriaLabels 各列滚轮的无障碍朗读名（按层级顺序，如 {"省份","城市","区县"}；
@@ -301,7 +312,7 @@ func CascadePickerViewWith(selected *ui.Signal[int], data []CascaderOptionData, 
 		if tok == nil {
 			tok = fallbackToken
 		}
-		return pickerLoadingView(tok)
+		return pickerLoadingView(tok, cfg.loadingContent)
 	}
 	sigs := cascadeSignals(selected, data)
 	bindCascadeWheels(data, sigs, nil, cfg.onChange, nil)
@@ -695,7 +706,7 @@ func cascadePopup(open *ui.Signal[bool], data []CascaderOptionData, sigs []*ui.S
 			}
 		}, tok, cfg.loading)
 		if cfg.loading {
-			pickerLoadingBody()
+			pickerLoadingBody(cfg.loadingContent)
 		} else {
 			cascadeColumns(data, sigs, true, cfg.ariaLabels)
 		}

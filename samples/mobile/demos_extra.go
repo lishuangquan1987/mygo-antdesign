@@ -174,7 +174,7 @@ func inputExtraDemo() sample.WidgetDemo {
 			},
 			{
 				Title:       "内嵌日期滚轮",
-				Description: "年月日三列联动，选择结果实时回显；另展示 DatePickerLoading(true) 的 SpinLoading 加载态",
+				Description: "年月日三列联动，选择结果实时回显；另展示 DatePickerLoading(true) 与 DatePickerLoadingContent 自定义加载态",
 				Code:        sample.Extract(demosExtraSrc, "datePickerViewDemo"),
 				View:        DatePickerViewDemo,
 				Page:        "M-DatePickerView",
@@ -705,7 +705,8 @@ func DatePickerViewDemo() {
 		}).Style(s.FontSize(13), s.TextColor(s.Palette.TextMuted))
 		antmobile.DatePickerView(day)
 		ui.Text("加载状态：DatePickerLoading(true)").Style(s.FontSize(12), s.TextColor(s.Palette.TextMuted))
-		antmobile.DatePickerView(ui.NewSignal(day.Get()), antmobile.DatePickerLoading(true))
+		antmobile.DatePickerView(ui.NewSignal(day.Get()), antmobile.DatePickerLoading(true),
+			antmobile.DatePickerLoadingContent(func() ui.Element { return ui.Text("正在加载日期…") }))
 	})
 }
 

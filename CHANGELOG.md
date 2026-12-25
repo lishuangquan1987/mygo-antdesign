@@ -4,6 +4,11 @@
 
 ## [Unreleased]
 
+### Round 38：ant-mobile loadingContent 自定义加载内容（2026-12-26，goal round 38）
+
+- **交互/内容对齐**：新增 `PickerLoadingContent`、`DatePickerLoadingContent`、`CascadeLoadingContent`（分别返回 Picker/DatePicker/Cascade Option），在 loading 容器中调用一次 `func() ui.Element` 内容闭包并取代默认 SpinLoading；nil 保持默认 32×32 SpinLoading，容器尺寸/240 高居中布局、头部确定禁用/取消与滚轮隐藏语义不变；loading=false 时不调用闭包。滚轮型 CascadePicker/CascadePickerViewWith 使用自定义内容；Cascader/CascaderViewWith 上游无 loadingContent，忽略闭包并保持 Skeleton。`api/ant-mobile.txt` 重生。
+- **测试/示例**：`ant-mobile/uiux_picker_family_loading_test.go` 增四组（PickerView/Picker、DatePicker/DatePickerView、CascadePicker/CascadePickerViewWith 与 CascaderView 忽略、不 loading 时不调用）；PickerViewDemo/DatePickerViewDemo 的自定义内容示例与 Description 更新；无 golden 变化。docs/20 §46。
+
 ### Round 37：ant-mobile DatePicker / Cascade 系列 loading 状态（2026-12-26，goal round 37）
 
 - **交互对齐**：新增 `DatePickerLoading(bool)` 与 `CascadeLoading(bool)`（各自 Option 类型，默认 false）。DatePicker/DatePickerView、CascadePicker/CascadePickerViewWith 继承 Picker/PickerView 的 loading：弹层确定 40% 透明度+禁用+点击不写回或关闭，取消仍可用，SpinLoading 居中替换滚轮；CascadePickerViewWith 早返回不改 selected。Cascader/CascaderViewWith 的 CascadeLoading 用 Tabs 保留 + 4 行动画 Skeleton（80/80/90/60%×18，padding16/12），Cascader 的确定不改上游的可点语义。Picker/PickerView 抽共用 loading view/body。`api/ant-mobile.txt` 重生。

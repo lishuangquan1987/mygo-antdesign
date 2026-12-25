@@ -957,4 +957,32 @@
 ### 39.4 仍保留 / 边界
 
 - Progress 的预设 Small/Middle 已补齐；antd 的**数值 size**（Line 同时给 width/height、Circle 任意直径、`size` 数组/对象）仍未移植；`Large` 在 antd ProgressSize 类型之外，本库按默认而非另造160px档。未声明可用的 `strokeWidth`/`gapDegree`/`dashboard` 等仍不在范围。
-- `strokeColor` 渐变对象、Steps 的逐段 `string[]`、`success.strokeColor` 渐变/对象仍未做（实色单色选项已有）；Notification 600ms 列表容器高度、Menu 几何过渡、ant-mobile Picker/Popup、ReduceMotion 引擎边界、MyGo ghost 子树及逐控件精致感等旧 backlog 不变。整体 goal 保持 active。
+- `strokeColor` 渐变对象、`success.strokeColor` 渐变/对象仍未做；Steps 的逐段颜色数组已由 §40 补齐。Notification 600ms 列表容器高度、Menu 几何过渡、ant-mobile Picker/Popup、ReduceMotion 引擎边界、MyGo ghost 子树及逐控件精致感等旧 backlog 不变。整体 goal 保持 active。
+
+## 40. Round 32：Progress Steps 的逐段 strokeColor 数组（2026-12-26，goal round 32）
+
+### 40.1 antd 6.7.2 对照
+
+- `es/progress/progress.js:46-47`：`strokeColorNotArray = Array.isArray(strokeColor) ? strokeColor[0] : strokeColor`，`strokeColorNotGradient = typeof string || Array ? strokeColor : undefined`。Line（连续）与 Circle 拿到的是**首项**；Steps 拿到完整数组。
+- `es/progress/Steps.js:33-35,39-55`：`color = Array.isArray(strokeColor) ? strokeColor[i] : strokeColor`，第 i 个 `.steps-item` 点亮（`i <= round(steps*percent/100)-1`）时 `backgroundColor: color`；未点亮用 `railColor ?? trailColor`。数组缺项/项为 undefined 时内联色不存在，点亮项回退 `style/index.js:236-243` 的 `.steps-item-active { backgroundColor: token.defaultColor }`（本库 Accent/状态色），不会自动取第一项或前一项。渐变对象不进 Steps（被 `strokeColorNotGradient` 排除），Steps 只支持 `string[]`。
+- 本库 `ProgressStrokeColor` 此前只有单实色：Steps 全部点亮段共用这一色，不能按索引表达成功/进度分段的渐变色阶（例如教学/阶梯进度常用 5 段五色）。antd 的渐变 strokeColor、success.strokeColor 仍未移植，本轮不把它们标成已做。
+
+### 40.2 实现
+
+- `ant/feedback.go` 的 `progressConfig` 新增 `strokeColors []style.Color` 与 `strokeColorsSet bool`，新增兼容导出 **`func ProgressStrokeColors(colors []style.Color) ProgressOption`**。本库用 `style.Color`（可由主题/`s.Hex` 等产生），不引入裸字符串色；调用时复制切片，之后修改原切片不会影响已构建控件。`ProgressStrokeColor` 设置单色时清空数组，`ProgressStrokeColors` 设置数组时清空单色；两者是同一槽的“后调用者覆盖”，与既有选项风格一致。
+- Steps 的每段在 `progressSegmentColor` 中优先读取 `strokeColors[index]`（只在点亮时）；数组短于点亮段或该槽为零值时回退当前 default/status 语义色（Accent / Success / Danger）；未点亮段仍取 ProgressRailColor/默认 rail。空数组恢复默认状态色。`ProgressValue` 绑定时的 `ui.AnimateColorTo` 过渡自然复用新目标色，300ms 逐段亮灭不变。
+- 连续 Line/Circle 通过共享 `progressPrimaryStroke` 只取数组第一项；零值首项回退状态色（不偷取后续色）。线形 inner 的 indicator-bright 判断也使用这个有效首色，因此浅色数组首色仍正确切深色百分比文字。无新默认外观变化（未传新选项像素不变），既有无数组颜色路径全保留。
+
+### 40.3 测试、示例与证据
+
+- 新增 `ant/uiux_progress_colors_array_test.go`：
+  - `TestUIUXProgressStrokeColorsSteps`：5段、60%（3段点亮），`[]style.Color{红,绿,紫,橙,青}` 的段0/1/2各自出现、像素数与各自包围盒面积一致且从左到右按索引排序；段3/4仍为 rail 色；数组色不污染外置百分比文字（`ProgressShowText(false)`）。
+  - `TestUIUXProgressStrokeColorsFallbackAndOrder`：短数组〔红,绿〕→前两段红/绿、第3点亮段回退 Accent；空数组恢复 Accent；`StrokeColor→StrokeColors` 与反向均由后调用者覆盖且无残留；生成 option 后修改原切片不影响渲染；value=100 自动 success + 空数组回退 Success 状态色。
+  - `TestUIUXProgressStrokeColorsLineCircleFirst`：Line 的 `[红,绿]` 与单色红整图逐像素一致、无第二色；Circle 同理；首项为零值时回退 Accent 而不是第二色。
+- `samples/feedback/demo.go::ProgressDemo` 末尾追加一行五段 `ProgressSteps(5)+ProgressStrokeColors([]s.Color{ #1677ff,#13c2c2,#52c41a,#faad14,#f5222d })`（Description 同步）；目检亮/暗紧凑：60%点亮前三段为蓝/青/绿，后两段保持浅轨，无文字/宽度溢出。`feedback-04-*` 四张 golden 更新（480×440），基线仍1556张。
+- `api/ant.txt` 重生（新增 `ProgressStrokeColors`）；`go test ./ant -run Progress` 与新增数组测试通过；静态门禁与全量 `go test ./... -count=1` 见本轮提交前日志。
+
+### 40.4 仍保留 / 边界
+
+- 本轮只补 Steps 的逐段数组实色；antd 的 `strokeColor` 渐变对象（线形/环形）、`success.strokeColor`、圆环 gradient、数值/数组 size、success 渐变仍未移植。`ProgressStrokeColors` 不支持数组元素为渐变或字符串格式，空数组/短数组语义按上；不会自动推断颜色。
+- Notification 600ms 列表容器高度、Menu 几何过渡、ant-mobile Picker loading/Popup closeOnSwipe、ReduceMotion 引擎边界、MyGo ghost 退场子树及逐控件“交互 / 精致感”审查仍在；整体 goal 保持 active。

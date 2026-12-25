@@ -198,6 +198,12 @@
 - **测试/示例**：新增 `ant/uiux_progress_size_test.go`：像素量线高8/6、Steps宽14/2且高8、Circle外框120/60、字体 bounds比例、徽标14/12与Circle图标缩小、默认/Middle/Large逐像素一致；`ProgressDemo` 加 Small 圆/线/Steps，`feedback-04-*`四张golden更新(高度424)，基线1556不变。docs/20 §39。
 - **仍保留**：数值/数组 size（任意宽高、直径）、strokeColor 渐变/数组/success渐变；Notification 600ms list height；Menu几何；ant-mobile Picker loading/Popup closeOnSwipe；ReduceMotion、MyGo ghost、逐控件精致感。整体goal active。Round30 36d0739 已推送 origin==HEAD；本轮待提交/推送。
 
+### Round 32（goal round 32，2026-12-26 01:xx）
+
+- **已实现**：`ant/feedback.go`新增 `ProgressStrokeColors([]style.Color) ProgressOption`：Steps 第 i 点亮段用 colors[i]（短数组/零值项回退状态色，未点亮 rail），空数组恢复默认；Line/Circle 按 antd strokeColorNotArray 只取首项；与 ProgressStrokeColor 后调用者覆盖、清另一槽；复制输入切片。默认外观不变，`api/ant.txt` 重生。渐变对象仍未做。
+- **测试/示例**：新增 `ant/uiux_progress_colors_array_test.go`：Steps 五色段序/包围盒/rail、短数组 Accent 回退、空数组、双向覆盖、切片复制、100自动Success、Line/Circle 与单色首项逐像素一致、零值首项回退。ProgressDemo 加五色5段 Steps，feedback-04四张golden更新(480×440)基线1556不变。docs/20 §40。
+- **仍保留**：strokeColor 渐变对象/success渐变、数值/数组 size、success.strokeColor；Notification600ms list height；Menu几何；ant-mobile Picker loading/Popup closeOnSwipe；ReduceMotion、MyGo ghost、逐控件精致感。整体goal active。Round31 429a995 已推送 origin==HEAD；本轮待提交/推送。
+
 ---
 
 ## 0. 用户要求与当前停止点

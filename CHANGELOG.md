@@ -4,6 +4,11 @@
 
 ## [Unreleased]
 
+### Round 32：Progress Steps 的逐段 strokeColor 数组（2026-12-26，goal round 32）
+
+- **颜色对齐**：新增 `ProgressStrokeColors([]style.Color)`，覆盖 antd `strokeColor: string[]` 的 Steps 用法：第 i 个点亮段用 colors[i]，短数组/零值项回退默认状态色，未点亮段仍用 rail；空数组恢复状态色。Line/Circle 按 antd strokeColorNotArray 只取首项；与 ProgressStrokeColor 共用槽、后调用者覆盖；复制切片；动态 300ms 颜色过渡继续沿用。未改默认外观。
+- **测试/示例**：新增 `ant/uiux_progress_colors_array_test.go`（三组：Steps 五色顺序/回退/覆盖顺序/切片复制，Line+Circle 首色与单色逐像素一致）；ProgressDemo 加五色 Steps 行，`feedback-04-*`四张 golden 更新（高度440，基线1556不变），`api/ant.txt` 重生。渐变对象与数值/数组 size 仍未做；详见 docs/20 §40。
+
 ### Round 31：Progress 预设尺寸（2026-12-26，goal round 31）
 
 - **尺寸对齐**：新增 `ProgressSize(SizeKind)` 的 antd `small` 预设。Line 高6px/百分比字号12；Steps 段宽2×高8（gap仍2）；Circle 直径60、中心字号15；线形成功/失败徽标14→12；Circle中心状态图标默认24→Small15（保留既有默认像素）。Middle/零值、Large/未知回退默认；显式 `ProgressHeight` 仍优先级更高。无默认档视觉变化，`api/ant.txt` 重生。

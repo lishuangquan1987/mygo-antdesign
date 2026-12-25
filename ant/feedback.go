@@ -704,27 +704,29 @@ func Notify(title string, opts ...NotifyOption) string {
 type ProgressOption func(*progressConfig)
 
 type progressConfig struct {
-	showText    bool
-	status      Status
-	statusSet   bool // 显式设置过状态；否则 value ≥ 100 自动进入 success（antd）
-	value       *ui.Signal[float64]
-	steps       int
-	stepsGapDIP float32 // ProgressCircle steps 段尾间隔 DIP；默认2.4
-	stepsGapSet bool
-	align       ProgressAlignKind
-	infoPos     ProgressPositionKind
-	height      float32  // 线形轨道高度（主题单位）；0 用默认 2 = 8px
-	size        SizeKind // ProgressSize 预设；Small 为 antd size="small"，其余按默认
-	format      func(int) string
-	format2     func(int, int) string // antd format(percent, successPercent) 双参形式
-	stroke      style.Color
-	strokeSet   bool
-	rail        style.Color
-	railSet     bool
-	success     float64
-	successOn   bool
-	sucColor    style.Color
-	sucColorOn  bool
+	showText        bool
+	status          Status
+	statusSet       bool // 显式设置过状态；否则 value ≥ 100 自动进入 success（antd）
+	value           *ui.Signal[float64]
+	steps           int
+	stepsGapDIP     float32 // ProgressCircle steps 段尾间隔 DIP；默认2.4
+	stepsGapSet     bool
+	align           ProgressAlignKind
+	infoPos         ProgressPositionKind
+	height          float32  // 线形轨道高度（主题单位）；0 用默认 2 = 8px
+	size            SizeKind // ProgressSize 预设；Small 为 antd size="small"，其余按默认
+	format          func(int) string
+	format2         func(int, int) string // antd format(percent, successPercent) 双参形式
+	stroke          style.Color
+	strokeSet       bool
+	strokeColors    []style.Color
+	strokeColorsSet bool
+	rail            style.Color
+	railSet         bool
+	success         float64
+	successOn       bool
+	sucColor        style.Color
+	sucColorOn      bool
 }
 
 // ProgressAlignKind 进度数值的水平对齐（antd percentPosition.align）。
@@ -808,12 +810,29 @@ func ProgressFormatWithSuccess(fn func(percent, successPercent int) string) Prog
 // ProgressStrokeColor 设置进度填充的自定义实色（antd strokeColor 的实色
 // 子集）：覆盖 default / success / error 状态色，连续线形、分段点亮段与
 // Circle 进度弧都生效，状态徽标/文字色仍按状态语义。传零值恢复主题色。
-// 未移植渐变、数组色与 success.strokeColor；渐变可用样式层实现。线形 inner
-// 在浅色自定义轨道上会按 antd 的 indicator-bright 规则改用黑色 45% 文字，
-// 保证白色百分比不会消失；active 扫光与 300ms 过渡仍照常工作。
+// Steps 的逐段数组色用 ProgressStrokeColors；渐变对象与 success.strokeColor
+// 仍未移植。线形 inner 在浅色自定义轨道上会按 antd 的 indicator-bright
+// 规则改用黑色 45% 文字，保证白色百分比不会消失；active 扫光与 300ms
+// 过渡仍照常工作。后调用的 ProgressStrokeColors 会覆盖此处单色，反之亦然。
 func ProgressStrokeColor(color style.Color) ProgressOption {
 	return func(c *progressConfig) {
 		c.stroke, c.strokeSet = color, color.IsSet()
+		c.strokeColors, c.strokeColorsSet = nil, false
+	}
+}
+
+// ProgressStrokeColors 设置 antd strokeColor 的数组形式：Steps 第 i 段点亮时
+// 用 colors[i]（未点亮的段仍用 ProgressRailColor/默认 rail）；数组短于段数或
+// 某项为零值时，该段回退主题的 default/状态色，与 antd 未指定内联
+// backgroundColor 时走默认 class 一致。连续线形与 Circle 按 antd 的
+// strokeColorNotArray=strokeColor[0] 规则只取首个有效色（数组首项为零值时
+// 回退状态色）。传空数组等价恢复默认状态色。会复制切片，之后修改原切片
+// 不影响已构建控件。与 ProgressStrokeColor 共用同一槽，后调用者覆盖。
+func ProgressStrokeColors(colors []style.Color) ProgressOption {
+	copied := append([]style.Color(nil), colors...)
+	return func(c *progressConfig) {
+		c.strokeColors, c.strokeColorsSet = copied, true
+		c.stroke, c.strokeSet = style.Color{}, false
 	}
 }
 
@@ -932,10 +951,10 @@ func progressRead(cfg *progressConfig, value float64) func() float64 {
 // progressLineColor 是线形轨道的状态色：默认主色，显式 success/error 或
 // 自动达成 100 的 success 用语义色。
 func progressLineColor(cfg *progressConfig, value float64) style.Color {
-	if cfg.strokeSet {
+	if color, ok := progressPrimaryStroke(cfg); ok {
 		// antd 的 strokeColor 写在 track 内联 background 上，会覆盖
 		// status-exception/success 的 CSS 状态色。
-		return cfg.stroke
+		return color
 	}
 	switch progressStatus(cfg, value) {
 	case StatusSuccess:
@@ -944,6 +963,22 @@ func progressLineColor(cfg *progressConfig, value float64) style.Color {
 		return style.Palette.Danger
 	}
 	return style.Palette.Accent
+}
+
+// progressPrimaryStroke 取连续 Line/Circle 的 strokeColor：数组按 antd
+// strokeColorNotArray 只认第一项；单色用 ProgressStrokeColor。返回的
+// ok=false 表示没有有效自定义色，应回退当前状态色。
+func progressPrimaryStroke(cfg *progressConfig) (style.Color, bool) {
+	if cfg.strokeColorsSet {
+		if len(cfg.strokeColors) > 0 && cfg.strokeColors[0].IsSet() {
+			return cfg.strokeColors[0], true
+		}
+		return style.Color{}, false
+	}
+	if cfg.strokeSet {
+		return cfg.stroke, true
+	}
+	return style.Color{}, false
 }
 
 // progressStatus 生效的状态：未显式设置时 value ≥ 100 自动为 success（antd）。
@@ -1152,6 +1187,21 @@ func Progress(value float64, opts ...ProgressOption) ui.Element {
 func progressSegmentColor(t *ui.Theme, cfg *progressConfig, value float64, index int) style.Color {
 	current := int(math.Round(float64(cfg.steps) * progressClamp(value) / 100))
 	if index <= current-1 {
+		if cfg.strokeColorsSet {
+			if index >= 0 && index < len(cfg.strokeColors) && cfg.strokeColors[index].IsSet() {
+				return cfg.strokeColors[index]
+			}
+			// antd 数组引用 undefined 时该段走 .ant-progress-steps-item-active
+			// 的 defaultColor，而不是取别的段或第一项。
+			switch progressStatus(cfg, value) {
+			case StatusSuccess:
+				return style.Palette.Success
+			case StatusError:
+				return style.Palette.Danger
+			default:
+				return style.Palette.Accent
+			}
+		}
 		return progressLineColor(cfg, value)
 	}
 	if cfg.railSet {
@@ -1174,7 +1224,7 @@ func progressLineIndicator(t *ui.Theme, cfg *progressConfig, value float64) {
 			style.Justify(progressAlign(cfg.align)),
 		)
 		textColor := white
-		if cfg.strokeSet && progressStrokeIsLight(t, cfg.stroke) {
+		if c, ok := progressPrimaryStroke(cfg); ok && progressStrokeIsLight(t, c) {
 			textColor = black.Alpha(0.45) // antd indicator-bright
 		}
 		wrap.Children(func() { progressLineIndicatorText(t, cfg, value, textColor) })

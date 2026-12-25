@@ -890,4 +890,32 @@
 ### 37.4 仍保留 / 边界
 
 - Pagination 已补齐 small/large；尚未做 antd 的 responsive 自动降 small、simple 模式、showQuickJumper 的 goButton 对象、自定义 pageSizeOptions/受控 sizeChanger、Table footer 的尺寸选项。尺寸切档是构造期 Option，不是运行期信号。
-- Alert 的高度+透明度退场已存在（§37.1 纠误）；精确的 padding-top/bottom、margin-bottom、max-height 同步收束仍缺。Menu 几何过渡（padding、icon margin/font-size、SubMenu展开高度）、Progress 渐变/数组色/完整 size、Notification 16px 悬停桥/列表级暂停/600ms 容器高度、ant-mobile Picker loading/Popup closeOnSwipe、ReduceMotion 引擎边界、MyGo ghost 退场内容子树及逐控件“交互 / 精致感”审查仍在；整体 goal 保持 active。
+- Alert 的高度+透明度退场已存在（§37.1 纠误）；精确的 padding-top/bottom、margin-bottom、max-height 同步收束仍缺。Menu 几何过渡（padding、icon margin/font-size、SubMenu展开高度）、Progress 渐变/数组色/完整 size、Notification 16px 悬停桥与列表级暂停（已由 §38 关闭）/600ms 容器高度、ant-mobile Picker loading/Popup closeOnSwipe、ReduceMotion 引擎边界、MyGo ghost 退场内容子树及逐控件“交互 / 精致感”审查仍在；整体 goal 保持 active。
+
+## 38. Round 30：Notification 16px 悬停桥与 stack 列表级暂停（2026-12-26，goal round 30）
+
+### 38.1 对照与缺口
+
+- antd 6.7.2 `es/notification/style/notification.js:62-68` 给 `.ant-notification-notice` 加了透明 `::after`：`position:absolute; insetInline:0; top:-margin; height:margin`。标准主题 `margin=16px`，它把每张卡上方 16px 空隙也变成悬停命中区，使指针从卡片滑入与上一张之间的间隔、或滑出上沿时悬停不中断。此前本库卡片 `OnHover` 只覆盖卡片自身；指针进空隙就离开通知，计时恢复、堆叠列表立即收拢。紧凑密度夹在同一条「主题单位间距」上（3 单位=12px）。
+- `@rc-component/notification@2.1.1` `es/NotificationList/index.js`（Content 的 `onMouseEnter/onMouseLeave`→`listHovering`，`NotificationListItem` 传 `hovering: stackEnabled && listHovering`、`pauseOnHover: config.pauseOnHover ?? pauseOnHover`）与 `es/Notification.js`（仅 `pauseOnHover=true` 时受 `forcedHovering`/本卡 `hovering` 控制，`onPause`/`onResume` 冻结/续跑剩余时长）：**默认 stack 开启时，悬停列表中任一通知是列表级状态，会暂停全部启用 pauseOnHover 的计时器**；某卡自己的 `pauseOnHover=false` 仍照常计时。`NotificationStack(false)` 时 `forcedHovering` 为 false，只有指针所在卡自己的计时器暂停。此前本库的 `timer.hover(in)` 只作用于被悬停的那一张，其它卡的定时器会继续到点关闭；`pauseOnHover=false` 与 `stack=false` 的静态语义已正确，但缺这层列表协调。
+- 未做：`notification/style/index.js:54-66` 的列表内容容器高度 `height 600ms ease-in-out 200ms`（仅 decrease）以及 pointer over Content 整块区域的 hover 状态仍是后续项。本轮不把它伪装为已对齐。
+
+### 38.2 实现
+
+- `ant/feedback_more.go` 的卡片 `Children` 开头加一枚透明绝对定位子节点：`Position(Absolute)`、`Left(0)`、`Right(0)`、`Top(-t.Space(4))`、`Height(t.Space(4))`，并挂空 `OnHover(func(bool){})` 使其接收指针。它作为卡片子节点继承同一 clip/transform/scale，折叠时随卡片裁切，展开时覆盖上方间距；从卡片移入桥时祖先悬停链仍含卡片，不会先发 `OnHover(false)` 再 true。标准档卡片 top=24、桥覆盖 y∈[8,24)，紧凑按 `t.Space` 等比例缩为 12。
+- `notifEntry` 增加当前 `timer` 与 `pauseOnHover`；`notifRegistry` 增加 context 引用、`listHover` 与 `hoverSync`。`setHover` 更新条目后调用 `refreshListHover`：`active := stack && 任一打开卡片 hover`，false→true 时立即暂停所有 **打开且 pauseOnHover=true** 的条目计时器；true→false 经 `Context.Post` 延迟一拍确认，若仍无悬停才恢复这些计时器。延迟续跑避免 MyGo `moveHover` 先发旧祖先 false、再发新祖先 true 时在卡片间移动造成瞬时 resume；这对应 rc 列表容器连续的 `listHovering` 状态。`stack=false` 保持原语义：`setHover` 只暂停/续跑本条目的 timer。
+- `setTimer` 登记每次构建/重建的 timer（即使 timer 为 nil 也登记以清除旧引用），并按 `fresh` 与 `listHover` 处理新打开通知：列表已悬停时，新条的首次计时器立即暂停（对应 `forcedHovering` effect）。既有条目重建或 Action 点击后重开不会因为悬停残留而被强制暂停——`useNoticeTimer` 的悬停 effect 依赖未变，刚 reset 的新 walking 会继续走；这保留了既有 `TestNotificationActionReopenRestartsDuration` 的语义。`release` 清空 `listHover/hoverSync`。无导出 API 变化，`api/ant.txt` 不变。
+- `NotificationDuration` / `NotificationPauseOnHover` godoc 同步说明默认 stack 的列表级暂停和 stack=false 的局部暂停语义。
+
+### 38.3 测试与证据
+
+- 新增 `ant/uiux_notification_hover_bridge_test.go`：
+  - `TestUIUXNotificationHoverBridgePausesTimer`：单个 2s 通知先走 800ms，指针放于卡片 top=24 上方桥中心 `(350,16)`，计时暂停 3s 不关闭；移出到桥上方 `(350,4)` 后按剩余约1.2s续跑：700ms仍开、再600ms关闭。桥不是卡片本体，旧实现必失败。
+  - `TestUIUXNotificationStackHoverPausesAllTimers`：两条3s通知，800ms 时悬停最新卡 3s，旧/新都未到点关闭（旧实现会有旧卡到期）；移出列表后1.5s仍未到剩余约2.2s，再1s两张都关闭。
+  - `TestUIUXNotificationStackHoverRespectsPauseOnHover`（三组）：旧/新卡 PauseOnHover 为 (false,true)/(true,false)/(false,false)，800ms 后悬停最新卡再走1.3s；到期结果严格跟随各卡自己的开关，而列表悬停仍成立并暂停其它 true 卡。
+  - `TestUIUXNotificationStackDisabledHoverPausesOnlyHovered`：两条2s通知、全部 `NotificationStack(false)`，悬停最新卡再走1.5s，旧卡到期关闭、新卡保留；移出再走1.3s后新卡关闭。
+- 既有 `TestUIUXNotificationHoverPausesAndResumesTimer`、`TestUIUXNotificationPauseOnHoverOption`、`TestNotificationActionReopenRestartsDuration`、stack 折叠/阈值/动态切换/高度回流/清理、timer/progress 等 Notification 测试全部通过；`go test ./ant -count=1` PASS。悬停桥透明且不影响静态布局，黄金基线应保持 1556 张；静态门禁与全量 `go test ./... -count=1` 见提交前日志。
+
+### 38.4 仍保留 / 边界
+
+- 16px 悬停桥与默认 stack 列表级暂停已关闭；`Notification` 的 `600ms + 200ms delay` 列表内容容器高度过渡仍未做（卡片 300ms Position 补位保留）；列表级状态在 Go 侧由打开卡片的 hover 聚合近似 rc 的 Content `listHovering`，指针只悬停在“刚移除的卡留下的空白列表区”时不单独维持该状态，后续 rehover/指针移动会按剩余可见卡更新。Menu 几何、Progress 渐变/数组色/完整 size、ant-mobile Picker loading/Popup closeOnSwipe、ReduceMotion、MyGo ghost 退场子树及逐控件“交互 / 精致感”等旧 backlog 不变；整体 goal 保持 active。

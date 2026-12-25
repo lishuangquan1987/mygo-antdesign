@@ -4,6 +4,12 @@
 
 ## [Unreleased]
 
+### Round 30：Notification 16px 悬停桥与 stack 列表级暂停（2026-12-26，goal round 30）
+
+- **交互对齐**：按 antd 6.7.2 `notification.js:62-68` 给通知卡加透明 `::after` 等价悬停桥（卡片上方 `t.Space(4)`：标准16px、紧凑12px，随 clip/transform 裁切），指针滑过卡片上方空隙不再中断悬停。
+- **计时语义**：按 rc-notification 2.1.1 `listHovering`/`forcedHovering`，默认 stack 下悬停任一通知暂停全部启用 `pauseOnHover` 的计时器；`pauseOnHover=false` 的卡照常计时，`NotificationStack(false)` 只暂停指针所在卡。`Context.Post` 延后一拍再续跑，避免卡间移动时瞬时恢复；新卡在已悬停列表中打开时从首帧暂停，并保持既有的 Action 重开整轮计时。无 API 变化。
+- **测试**：新增 `ant/uiux_notification_hover_bridge_test.go` 四组用例（桥内暂停/桥上边界续跑、两卡列表级暂停、PauseOnHover 三组合、stack=false 局部暂停）；全部既有 Notification 测试与 `go test ./ant -count=1` 通过。列表内容容器的 600ms 高度过渡（200ms delay）尚未做；详见 docs/20 §38。
+
 ### Round 29：Pagination 三档尺寸与紧凑 Small 输入框描边（2026-12-26，goal round 29）
 
 - **功能对齐**：新增 `PaginationSize(SizeKind)`。Small=页码/箭头/省略号24×24、项间距4、options MarginStart 2、快跳框44×24、每页条数 Select高24；Middle/零值=32/8/16/50×32/32；Large=40/12/16/50×40/40。数字均经 `t.Space` 随密度缩放；`pagerEllipsis` 接 itemSize，Table footer 仍固定中档。字号/圆角不变。`api/ant.txt` 重生。

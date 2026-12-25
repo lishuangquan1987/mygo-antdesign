@@ -503,16 +503,19 @@ func NotificationDescription(s string) NotificationOption {
 
 // NotificationDuration 自动关闭时间（antd notification duration）：未传时
 // 默认 4.5s（同 antd DEFAULT_DURATION）；大于 0 时到点自动把 open 写回 false；
-// 显式传 0 表示常驻，需手动关闭。和 antd 默认 pauseOnHover 一样，指针停在卡片
-// 上时冻结计时，移出后从剩余时长继续。
+// 显式传 0 表示常驻，需手动关闭。和 antd 默认 pauseOnHover 一样，指针悬停时
+// 冻结计时，移出后从剩余时长继续；默认 stack 下悬停列表中的任一卡片都会暂停
+// 全部启用 pauseOnHover 的计时器，详见 NotificationPauseOnHover。
 func NotificationDuration(d time.Duration) NotificationOption {
 	return func(c *notificationConfig) { c.duration, c.durationSet = d, true }
 }
 
-// NotificationPauseOnHover 是否在指针停在卡片上时暂停自动关闭计时（antd
-// notification pauseOnHover，默认 true）。默认与 antd 一致：悬停时冻结，
-// 移出后从剩余时长继续；传 false 则悬停也照常计时到点。显式常驻
-// NotificationDuration(0) 时无计时可暂停。
+// NotificationPauseOnHover 是否参与悬停暂停（antd notification pauseOnHover，
+// 默认 true）。antd 默认 stack 开启时，任一通知的悬停（含卡片上方 16px 的
+// 透明悬停桥）是列表级状态，会暂停其他同样启用本选项的计时器；栈关闭
+// （NotificationStack(false)）时，悬停只暂停指针所在的卡片。传 false 的卡
+// 无论自身还是其他卡被悬停都照常计时到点。显式常驻 NotificationDuration(0)
+// 时无计时可暂停。
 func NotificationPauseOnHover(b bool) NotificationOption {
 	return func(c *notificationConfig) { c.pauseOnHover = b }
 }
@@ -564,13 +567,15 @@ func NotificationAction(text string, fn func()) NotificationOption {
 // 信号；打开 / 关闭时递增窗口的 rev，其他卡片通过 Dynamic 重新读取索引，
 // 因此多条同时出现不会叠在同一坐标。
 type notifEntry struct {
-	open   *ui.Signal[bool]
-	height float32 // 估算卡片高 + 间距（主题单位换算后的 px；实测前/无卡时回退）
-	gap    float32 // 与下一条之间的间距
-	card   ui.Element
-	seq    int
-	hover  bool // 指针正在卡片上；>3 条时悬停任意可见卡展开列表
-	last   notifLayout
+	open         *ui.Signal[bool]
+	height       float32 // 估算卡片高 + 间距（主题单位换算后的 px；实测前/无卡时回退）
+	gap          float32 // 与下一条之间的间距
+	card         ui.Element
+	seq          int
+	hover        bool        // 指针正在卡片上；>3 条时悬停任意可见卡展开列表
+	timer        *notifTimer // 当前卡片计时器；悬停暂停由注册表统一协调
+	pauseOnHover bool        // 本卡 NotificationPauseOnHover 值
+	last         notifLayout
 }
 
 type notifRegistry struct {
@@ -581,6 +586,9 @@ type notifRegistry struct {
 	refs      int  // 仍挂在本 Context 上的 Notification 元素数（重建新旧交替不归零）
 	stack     bool // antd stack 配置，默认 true
 	threshold int  // antd stack.threshold，默认 3
+	c         *ui.Context
+	listHover bool // 上次同步时的列表悬停：stack 开启且任一打开卡片被悬停
+	hoverSync bool // 已有一帧末的列表悬停同步待执行
 }
 
 var notifRegistries sync.Map // map[*ui.Context]*notifRegistry
@@ -597,6 +605,7 @@ func notificationRegistry(c *ui.Context) *notifRegistry {
 		seen:      map[*ui.Signal[bool]]*notifEntry{},
 		stack:     true,
 		threshold: notifStackThreshold,
+		c:         c,
 	}
 	notifRegistries.Store(c, r)
 	return r
@@ -620,6 +629,9 @@ func (r *notifRegistry) configure(cfg *notificationConfig) bool {
 		changed = true
 	}
 	r.mu.Unlock()
+	if changed {
+		r.refreshListHover()
+	}
 	return changed
 }
 
@@ -762,6 +774,90 @@ func (r *notifRegistry) pointerEnabled(entry *notifEntry) bool {
 	return newerThan < limit
 }
 
+// anyHoverLocked 报告是否有打开的通知正被悬停。调用方持有 r.mu。
+func (r *notifRegistry) anyHoverLocked() bool {
+	for _, e := range r.entries {
+		if e.open.Peek() && e.hover {
+			return true
+		}
+	}
+	return false
+}
+
+func (r *notifRegistry) hoverTimersLocked() []*notifTimer {
+	var timers []*notifTimer
+	for _, e := range r.entries {
+		if e.timer != nil && e.pauseOnHover && e.open.Peek() {
+			timers = append(timers, e.timer)
+		}
+	}
+	return timers
+}
+
+// refreshListHover 对齐 rc-notification NotificationList 的 listHovering：
+// stack 开启时悬停任意通知（或其悬停桥）是整张列表的悬停，而非只暂停当前
+// 卡片——rc-notification 把 listHovering 作为 forcedHovering 传给每个
+// Notification，只有 pauseOnHover=true 的计时器会暂停。stack=false 时
+// 各卡只由自己的悬停控制。
+//
+// 暂停立即生效；续跑则 Post 到下一帧再确认。MyGo 的 moveHover 会先对旧
+// 祖先发 false、再对新祖先发 true；若在 false 时立刻续跑，从一张卡移到另
+// 一张卡会短暂重启全部计时器。rc 的 listHovering 是列表容器的连续状态，
+// 没有这一瞬间；延后一拍若发现列表仍悬停（或又进入另一张卡）就不续跑。
+func (r *notifRegistry) refreshListHover() {
+	r.mu.Lock()
+	active := r.stack && r.anyHoverLocked()
+	if active == r.listHover {
+		r.mu.Unlock()
+		return
+	}
+	r.listHover = active
+	if active {
+		timers := r.hoverTimersLocked()
+		r.mu.Unlock()
+		for _, t := range timers {
+			t.pause()
+		}
+		return
+	}
+	// 若已有一拍后的确认在排队，由它读取最终状态；不要重复领取同一批计时器。
+	if r.hoverSync {
+		r.mu.Unlock()
+		return
+	}
+	r.hoverSync = true
+	c := r.c
+	r.mu.Unlock()
+	c.Post(func() {
+		r.mu.Lock()
+		r.hoverSync = false
+		if r.listHover {
+			r.mu.Unlock()
+			return
+		}
+		timers := r.hoverTimersLocked()
+		r.mu.Unlock()
+		for _, t := range timers {
+			t.resume()
+		}
+	})
+}
+
+// setTimer 登记一次 Notification 构建所创建的计时器。fresh 表示这是一条
+// 新打开的通知：若此时列表已经被指针悬停，它也应像 rc 的 forcedHovering
+// effect 一样从第一帧起暂停。既有元素重建/动作重试的新一轮计时不在这里
+// 强制暂停——rc 的悬停 effect 依赖未变，不会把刚 rewind 的 walking 再停住。
+func (r *notifRegistry) setTimer(entry *notifEntry, timer *notifTimer, pauseOnHover, fresh bool) {
+	r.mu.Lock()
+	entry.timer = timer
+	entry.pauseOnHover = pauseOnHover
+	pause := timer != nil && pauseOnHover && fresh && r.listHover
+	r.mu.Unlock()
+	if pause {
+		timer.pause()
+	}
+}
+
 // setHover 记录指针是否在卡片上并通知所有卡片的 Dynamic 样式重算。
 func (r *notifRegistry) setHover(entry *notifEntry, in bool) {
 	r.mu.Lock()
@@ -770,7 +866,18 @@ func (r *notifRegistry) setHover(entry *notifEntry, in bool) {
 		return
 	}
 	entry.hover = in
+	stack := r.stack
+	timer, pauseOnHover := entry.timer, entry.pauseOnHover
 	r.mu.Unlock()
+	if stack {
+		r.refreshListHover()
+	} else if timer != nil && pauseOnHover {
+		if in {
+			timer.pause()
+		} else {
+			timer.resume()
+		}
+	}
 	r.rev.Set(r.rev.Peek() + 1)
 }
 
@@ -805,6 +912,8 @@ func (r *notifRegistry) release(c *ui.Context) {
 		r.mu.Lock()
 		r.entries = nil
 		r.seen = map[*ui.Signal[bool]]*notifEntry{}
+		r.listHover = false
+		r.hoverSync = false
 		r.mu.Unlock()
 	}
 }
@@ -896,14 +1005,6 @@ func (n *notifTimer) resume() {
 		return
 	}
 	n.start()
-}
-
-func (n *notifTimer) hover(in bool) {
-	if in {
-		n.pause()
-	} else {
-		n.resume()
-	}
 }
 
 // fraction 是仍剩余的比例 0–1，供 showProgress 的倒计时条逐帧读取。
@@ -1020,6 +1121,7 @@ func Notification(open *ui.Signal[bool], title string, opts ...NotificationOptio
 	ui.Watch(open.Get, func(on, _ bool) {
 		_ = on
 		reg.rev.Set(reg.rev.Peek() + 1)
+		reg.refreshListHover()
 	})
 	// 自动关闭计时不挂在 Show 的分支清理上：事件处理器会合并同一批信号
 	// 写入，动作回调把 open 立刻写回 true 时，Show 看不到中间的 false，
@@ -1043,6 +1145,8 @@ func Notification(open *ui.Signal[bool], title string, opts ...NotificationOptio
 			timer.reset()
 		})
 	}
+	// 即使本轮没有计时器也要登记，清除重建前可能残留的旧 timer / 选项。
+	reg.setTimer(entry, timer, cfg.pauseOnHover, fresh)
 	host.Children(func() {
 		// antd Notification 的 notice 由 rc-notification 以 CSS Motion 保留至
 		// 退场结束；ui.Show 不支持 Exit，所以用单行 For（s.Exit 存在）让卡片
@@ -1119,15 +1223,25 @@ func Notification(open *ui.Signal[bool], title string, opts ...NotificationOptio
 				// 悬停任一可见卡会把 >3 条的默认 stack 展开。
 				card.OnHover(func(in bool) {
 					reg.setHover(entry, in)
-					if timer != nil && cfg.pauseOnHover {
-						timer.hover(in)
-					}
 				})
 				// 折叠 stack 中超过 threshold 的旧卡 pointer-events:none。
 				card.HitTest(func(_, _ float32, _ ui.Rect) bool {
 					return reg.pointerEnabled(entry)
 				})
 				card.Children(func() {
+					// antd notification/style/notification.js:62-68 的 notice::after：
+					// insetInline:0、top:-margin、height:margin，透明但接收指针，补上
+					// 卡片上方与上一张之间的空隙。它作为卡片的子节点，悬停时与
+					// 卡片共享同一条祖先悬停链——从卡片移入桥不会触发卡片的
+					// OnHover(false)，列表级暂停与折叠展开因此连续。桥在卡片的
+					// clip/transform 内，折叠裁切时随卡片一起裁掉，和 CSS 一致。
+					ui.Box().Style(
+						style.Position(style.Absolute),
+						style.Left(0),
+						style.Right(0),
+						style.Top(-t.Space(4)),
+						style.Height(t.Space(4)),
+					).OnHover(func(bool) {})
 					row := ui.Row().Style(style.Width(style.Fill), style.Gap(t.Space(3)), style.Align(style.Start))
 					row.Children(func() {
 						// 类型图标：语义色圆环 + 字形（与 Alert 同一套画法）。

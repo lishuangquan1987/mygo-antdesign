@@ -186,6 +186,12 @@
 - **测试/示例**：新增 `ant/uiux_pagination_size_test.go`（三档 9项按钮几何、间距、Select高、options Margin、快跳像素框、键盘、Middle归一化逐像素、紧凑 Small 18/3/1.5/33×18）；`ant/uiux_textinput_test.go` 加 AllDensities 6组四边描边。`samples/nav/demo.go` PaginationOptionsDemo 加 Small(28页)与Large(4页)含快跳，`nav-06-*`四张golden更新；TextInput修复另更新 `input-04/14/31/60` 的8张紧凑档（diff只落在输入框上下描边带），共12张、基线总数1556不变。目检亮/暗紧凑边框闭合。docs/20 §37。
 - **仍保留**：Pagination responsive/simple/goButton/自定义 options/运行期档位；Alert padding/margin collapse；Menu几何；Progress渐变/数组色/full size；Notification hover桥/列表pause/容器height；ant-mobile Picker loading/Popup closeOnSwipe；ReduceMotion引擎、MyGo ghost子树、逐控件精致感。整体goal active。Round28 fe9cd2c 已推送 origin==HEAD；本轮待提交/推送。
 
+### Round 30（goal round 30，2026-12-26 01:xx）
+
+- **已实现**：`ant/feedback_more.go` Notification 悬停桥＋列表级暂停。卡片加透明绝对子节点（Left/Right0, Top/Height -/+`t.Space(4)`，标准16px/紧凑12px，空 OnHover），作为卡片子节点继承 clip/transform/悬停祖先链；默认 stack 下 `setHover`→`refreshListHover` 暂停全部打开且 `pauseOnHover=true` 的 timer；false 方向 `Context.Post` 延迟一帧再续跑避免两张卡间移动瞬时 resume。`stack=false` 仅暂停本卡。`setTimer`记录 timer/pauseOption按fresh+listHover暂停新开通知，不强行暂停 rebuild/action reopen（保留既有2s全轮计时测试）。无API变更。
+- **测试**：新增 `ant/uiux_notification_hover_bridge_test.go`：桥中心(350,16)暂停3s、桥上方(350,4)恢复剩余1.2s；两卡3s悬停新卡全保持；PauseOnHover三种组合按卡开关；stack=false悬停仅本卡。既有 Notification 全集与 `go test ./ant -count=1` PASS。docs/20 §38。
+- **仍保留**：Notification `600ms+200ms delay` list content 高度过渡仍未做（列表级悬停用打开卡hover聚合近似 Content listHovering；空白列表块不算）；Progress渐变/数组色/full size；Menu几何；ant-mobile Picker loading/Popup closeOnSwipe；ReduceMotion、MyGo ghost、逐控件精致感。整体goal active。Round29 abf6150 已推送 origin==HEAD；本轮待提交/推送。
+
 ---
 
 ## 0. 用户要求与当前停止点

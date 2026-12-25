@@ -2,6 +2,7 @@ package ant_test
 
 import (
 	"testing"
+	"time"
 
 	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
@@ -72,10 +73,80 @@ func TestTourKeyboardAndModalFocus(t *testing.T) {
 	if step.Peek() != 1 {
 		t.Fatalf("→ 后 step=%d, want 1", step.Peek())
 	}
+	tt.Frame()
+	if !tt.Focused(ant.CurrentLocale().TourDone) {
+		t.Fatalf("进入末步后焦点应回到主按钮 %q，实际 focused=%v", ant.CurrentLocale().TourDone, uxleadFocusNames(tt))
+	}
 	tt.Key(0, ui.KeyLeft)
 	tt.Frame()
 	if step.Peek() != 0 {
 		t.Fatalf("← 后 step=%d, want 0", step.Peek())
+	}
+	tt.Frame()
+	if !tt.Focused(ant.CurrentLocale().TourNext) {
+		t.Fatalf("从末步返回首步后焦点应回到「%s」，实际 focused=%v", ant.CurrentLocale().TourNext, uxleadFocusNames(tt))
+	}
+}
+
+func uxleadFocusNames(tt *ui.Tester) []string {
+	var out []string
+	for _, a := range tt.AccessAll() {
+		if a.Focused {
+			out = append(out, a.Name)
+		}
+	}
+	return out
+}
+
+// Anchor 激活墨条 300ms 平滑滑动：点击末项后立即帧仍在旧位置附近，约 400ms
+// 后到达新项位置。通过左侧 2px 轨道的强调色像素带检测。
+func TestAnchorInkSlidesOver300ms(t *testing.T) {
+	active := ui.NewSignal("a1")
+	view := func() {
+		ant.Apply(ant.Light())
+		ui.Column().Style(s.Padding(16)).Children(func() {
+			ant.Anchor(active, []ant.AnchorItem{{ID: "a1", Label: "概览"}, {ID: "a2", Label: "明细"}, {ID: "a3", Label: "设置"}})
+		})
+	}
+	tt := ui.NewTester(view, 500, 240)
+	tt.Frame()
+	tt.Frame()
+	inkTop := func() int {
+		img := tt.Image()
+		top := -1
+		for y := 0; y < 240; y++ {
+			for x := 15; x <= 19; x++ {
+				p := img.RGBAAt(x, y)
+				// 强调色蓝（#1677ff）：B 明显高于 R；灰色轨道 R≈G≈B。
+				if int(p.B) > int(p.R)+40 {
+					if top < 0 {
+						top = y
+					}
+				}
+			}
+		}
+		return top
+	}
+	oldTop := inkTop()
+	if oldTop < 0 {
+		t.Fatal("初始未找到蓝色墨条")
+	}
+	if err := tt.Click("设置"); err != nil {
+		t.Fatalf("点击设置失败: %v", err)
+	}
+	tt.Frame()
+	tt.Advance(100 * time.Millisecond)
+	tt.Frame()
+	mid := inkTop()
+	tt.Advance(400 * time.Millisecond)
+	tt.Frame()
+	tt.Frame()
+	final := inkTop()
+	if final <= oldTop+40 {
+		t.Fatalf("墨条未移动到末项: old=%d final=%d", oldTop, final)
+	}
+	if mid <= oldTop+2 || mid >= final-2 {
+		t.Fatalf("100ms 时墨条应在旧/新位置之间（300ms 过渡），实际 old=%d mid=%d final=%d", oldTop, mid, final)
 	}
 }
 

@@ -73,8 +73,14 @@ func Cascader(path *ui.Signal[[]string], nodes []CascaderNode, opts ...ControlOp
 				cfg.onChg()
 			}
 		},
+		open.Get,
 	)
 	trigger.Role(ui.RolePopUpButton).Focusable().FocusRing(false)
+	if cfg.label == "" {
+		// 显式给触发器一个干净的可访问名（= 当前路径 / 占位），不再由子元素
+		// 文本 + 清除按钮的「清空选择」拼成「浙江 / 杭州 清空选择」。
+		trigger.Label(func() string { return triggerPathText(path.Get(), nodes, cfg.placeholder()) })
+	}
 	if cfg.disabled {
 		trigger.Disabled(true).DimDisabled(false)
 	} else {
@@ -92,26 +98,89 @@ func Cascader(path *ui.Signal[[]string], nodes []CascaderNode, opts ...ControlOp
 			}
 			openFromValue()
 		})
-		trigger.OnKey(func(k ui.KeyEvent) bool {
+		// 键盘导航（SEL-12）：触发器和浮层都通过 idx（当前下钻 / 高亮下标路径）
+		// 工作。↓/↑：未打开时打开并高亮首/末项，已打开时在当前列上下移动；到达
+		// 当前列首项再 ↑ 回到上一列。→：进入高亮分支的下一列；←：回到上一列。
+		// Enter/Space：未打开时打开；已打开时分支下钻、叶子提交并收起。Esc 收起。
+		// 鼠标点击 / 悬停仍按原来的下钻语义工作。
+		commitAt := func(next []int) {
+			nextPath := cascadeValues(nodes, next)
+			changed := !slices.Equal(nextPath, path.Peek())
+			open.Set(false)
+			if changed {
+				path.Set(nextPath)
+			}
+			// OnChange 只在值真正变化时回调（重选同一个叶子不重复触发）。
+			if changed && cfg.onChg != nil {
+				cfg.onChg()
+			}
+		}
+		navKey := func(k ui.KeyEvent) bool {
 			if k.Mods != 0 {
 				return false
 			}
 			switch k.Key {
+			case ui.KeyDown, ui.KeyUp:
+				if !open.Peek() {
+					openFromValue()
+					if len(idx.Peek()) == 0 && len(nodes) > 0 {
+						if k.Key == ui.KeyDown {
+							idx.Set([]int{0})
+						} else {
+							idx.Set([]int{len(nodes) - 1})
+						}
+					}
+					return true
+				}
+				delta := 1
+				if k.Key == ui.KeyUp {
+					delta = -1
+				}
+				idx.Set(cascadeMove(nodes, idx.Peek(), delta))
+				return true
+			case ui.KeyRight:
+				if !open.Peek() {
+					return false
+				}
+				idx.Set(cascadeDrill(nodes, idx.Peek()))
+				return true
+			case ui.KeyLeft:
+				if !open.Peek() {
+					return false
+				}
+				idx.Set(cascadeParent(idx.Peek()))
+				return true
 			case ui.KeyEnter, ui.KeySpace:
 				if open.Peek() {
-					open.Set(false)
+					curIdx := idx.Peek()
+					if len(curIdx) == 0 {
+						if len(nodes) > 0 {
+							idx.Set([]int{0})
+						}
+						return true
+					}
+					node, ok := cascadeNodeAt(nodes, curIdx)
+					if !ok {
+						return true
+					}
+					if len(node.Children) > 0 {
+						idx.Set(cascadeDrill(nodes, curIdx))
+						return true
+					}
+					commitAt(curIdx)
 				} else {
 					openFromValue()
 				}
 				return true
-			case ui.KeyDown:
-				if !open.Peek() {
-					openFromValue()
+			case ui.KeyEscape:
+				if open.Peek() {
+					open.Set(false)
+					return true
 				}
-				return true
 			}
 			return false
-		})
+		}
+		trigger.OnKey(navKey)
 	}
 	ui.PopoverBase(trigger, open, func(panel ui.Element) {
 		internal.PopupPanelSlide(t, panel, false)
@@ -120,7 +189,9 @@ func Cascader(path *ui.Signal[[]string], nodes []CascaderNode, opts ...ControlOp
 		if w := trigger.Bounds().W; w > 0 {
 			panel.Style(s.MinWidth(w))
 		}
-		box := ui.Row().Style(s.Padding(t.Space(1)))
+		// 列自带 padding 4（antd .ant-cascader-menu padding: menuPadding），面板本身
+		// 不再加 padding，否则首列条目会比 antd 多缩进 4px。
+		box := ui.Row()
 		box.Children(func() {
 			// 下钻信号变化时整列重建（一级 → 下一级列）。
 			ui.Dynamic(func() {
@@ -131,13 +202,112 @@ func Cascader(path *ui.Signal[[]string], nodes []CascaderNode, opts ...ControlOp
 	return trigger
 }
 
+// cascadeNodeAt 返回下标路径末端的节点。
+func cascadeNodeAt(nodes []CascaderNode, idx []int) (CascaderNode, bool) {
+	if len(idx) == 0 {
+		return CascaderNode{}, false
+	}
+	cur := nodes
+	for l, at := range idx {
+		if at < 0 || at >= len(cur) {
+			return CascaderNode{}, false
+		}
+		n := cur[at]
+		if l == len(idx)-1 {
+			return n, true
+		}
+		cur = n.Children
+	}
+	return CascaderNode{}, false
+}
+
+// cascadeMove 在当前列（idx 末级）上下移动高亮；↑ 到本列首项再上移到父列。
+func cascadeMove(nodes []CascaderNode, idx []int, delta int) []int {
+	if len(nodes) == 0 {
+		return idx
+	}
+	if len(idx) == 0 {
+		if delta > 0 {
+			return []int{0}
+		}
+		return []int{len(nodes) - 1}
+	}
+	cur := nodes
+	for l := 0; l < len(idx)-1; l++ {
+		if idx[l] < 0 || idx[l] >= len(cur) {
+			return idx
+		}
+		cur = cur[idx[l]].Children
+		if len(cur) == 0 {
+			return idx
+		}
+	}
+	level := len(idx) - 1
+	at := idx[level]
+	if at < 0 || at >= len(cur) {
+		return idx
+	}
+	next := at + delta
+	if next < 0 {
+		if level == 0 {
+			return idx
+		}
+		return append([]int{}, idx[:level]...)
+	}
+	if next >= len(cur) {
+		return idx
+	}
+	out := append([]int{}, idx...)
+	out[level] = next
+	return out
+}
+
+// cascadeParent 把高亮 / 下钻路径退回上一列（根列保持不变）。
+func cascadeParent(idx []int) []int {
+	if len(idx) <= 1 {
+		return idx
+	}
+	return append([]int{}, idx[:len(idx)-1]...)
+}
+
+// cascadeDrill 进入当前高亮分支的第一列；叶子或空路径保持不变。
+func cascadeDrill(nodes []CascaderNode, idx []int) []int {
+	n, ok := cascadeNodeAt(nodes, idx)
+	if !ok || len(n.Children) == 0 {
+		return idx
+	}
+	out := append([]int{}, idx...)
+	return append(out, 0)
+}
+
 // renderCascaderColumns 按 idx 下钻深度逐级渲染选项列（在 ui.Dynamic 中调用：
 // idx.Get() 的读取让列随下钻信号重建）。
 func renderCascaderColumns(t *ui.Theme, nodes []CascaderNode, idx *ui.Signal[[]int], open *ui.Signal[bool], path *ui.Signal[[]string], cfg *controlConfig) {
 	pathIdx := idx.Get()
 	cur := nodes
 	for level := 0; ; level++ {
-		column := ui.Column().Style(s.MinHeight(t.Space(16)), s.MinWidth(t.Space(24)))
+		// 下一列是否存在（决定本列右侧的 1px 分隔线）；与循环末尾的下钻条件一致。
+		nextIdx := -1
+		if level < len(pathIdx) && pathIdx[level] >= 0 && pathIdx[level] < len(cur) &&
+			len(cur[pathIdx[level]].Children) > 0 {
+			nextIdx = pathIdx[level]
+		}
+		// antd 6.7.2 cascader/style：列 minWidth 111（controlItemWidth）、固定高
+		// 180（dropdownHeight）、padding 4、overflow auto，非末列有 1px colorSplit
+		// 竖分隔线。此前列最小宽 96 / 最小高 64 / 无分隔线，列会随条目数忽高忽低。
+		colAttrs := []s.Attr{
+			s.MinWidth(t.Space(27.75)),
+			s.Height(t.Space(45)),
+			s.Padding(t.Space(1)),
+			s.Overflow(s.Scroll),
+		}
+		if nextIdx >= 0 {
+			colAttrs = append(colAttrs,
+				s.BorderWidth(0, 1, 0, 0),
+				s.BorderColor(internal.SplitColor(t)),
+			)
+		}
+		column := ui.Column().Style(colAttrs...)
 		column.Children(func() {
 			for i, n := range cur {
 				lvl, at, node := level, i, n
@@ -149,7 +319,8 @@ func renderCascaderColumns(t *ui.Theme, nodes []CascaderNode, idx *ui.Signal[[]i
 				// （纯 Row 只有鼠标命中区，键盘无法操作）。
 				attrs := []s.Attr{
 					s.Width(s.Fill), s.Height(internal.ControlHeight(t, cfg.controlSize())),
-					s.Padding(0, t.Space(2)),
+					s.Padding(0, t.Space(3)),
+					s.Radius(t.Radius * 0.67),
 					s.Gap(t.Space(2)), s.Align(s.Center), s.Justify(s.Start),
 				}
 				if !cfg.disabled {
@@ -204,14 +375,10 @@ func renderCascaderColumns(t *ui.Theme, nodes []CascaderNode, idx *ui.Signal[[]i
 			}
 		})
 		// 下钻到下一级：cur 为选中节点的 children；无则结束。
-		if level >= len(pathIdx) {
+		if nextIdx < 0 {
 			break
 		}
-		next := pathIdx[level]
-		if next >= len(cur) || len(cur[next].Children) == 0 {
-			break
-		}
-		cur = cur[next].Children
+		cur = cur[nextIdx].Children
 	}
 }
 

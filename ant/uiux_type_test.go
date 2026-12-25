@@ -2,7 +2,9 @@ package ant
 
 import (
 	"math"
+	"strings"
 	"testing"
+	"time"
 
 	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
@@ -147,30 +149,6 @@ func TestKeyboardBottomBorderIsTwoPixels(t *testing.T) {
 	}
 }
 
-// contrastRatio 计算两色（前景可能带 alpha，按不透明背景合成）的 WCAG 对比度。
-func contrastRatio(fg, bg s.Color) float64 {
-	a := float64(fg.A) / 255
-	mix := func(f, b uint8) uint8 {
-		return uint8(math.Round(float64(f)*a + float64(b)*(1-a)))
-	}
-	composite := s.RGB(mix(fg.R, bg.R), mix(fg.G, bg.G), mix(fg.B, bg.B))
-	lin := func(v uint8) float64 {
-		x := float64(v) / 255
-		if x <= 0.04045 {
-			return x / 12.92
-		}
-		return math.Pow((x+0.055)/1.055, 2.4)
-	}
-	lum := func(c s.Color) float64 {
-		return 0.2126*lin(c.R) + 0.7152*lin(c.G) + 0.0722*lin(c.B)
-	}
-	l1, l2 := lum(composite), lum(bg)
-	if l1 < l2 {
-		l1, l2 = l2, l1
-	}
-	return (l1 + 0.05) / (l2 + 0.05)
-}
-
 // TestHighContrastDerivedTextIsReadable 固化 HighContrast 预设对派生文字的
 // 提升，同时确保 Light/Dark 的默认值保持不变：
 //   - Typography 的 secondary（= TextTertiary）在 HighContrast 下取预设的
@@ -178,8 +156,8 @@ func contrastRatio(fg, bg s.Color) float64 {
 //   - 占位/禁用（TextQuaternary / PlaceholderColor / TextDisabled）从
 //     0.25 黑（1.84:1）提到 ≥4.5:1。
 //
-// 边界：焦点环由 bridge.go 的 BorderColor(Accent) 派生（#91caff, 1.74:1），
-// bridge 不在本轮改动范围——见 HighContrast 注释与 R1 报告 P1-02。
+// 焦点环另由 bridge.go 的 HighContrast 分支处理（主色 / 浅主色回退），
+// 见 TestHighContrastCustomLightPrimaryFocusFallback。
 func TestHighContrastDerivedTextIsReadable(t *testing.T) {
 	themeOf := func(tk *AntToken) *ui.Theme {
 		var th *ui.Theme
@@ -226,5 +204,154 @@ func TestHighContrastDerivedTextIsReadable(t *testing.T) {
 	}
 	if got := internal.PlaceholderColor(dark); got != s.RGB(255, 255, 255).Alpha(0.25) {
 		t.Errorf("Dark PlaceholderColor = %v, want 0.25 白（默认值不应变化）", got)
+	}
+}
+
+// TestHighContrastCustomLightPrimaryFocusFallback：HighContrast 的焦点环用
+// 主色（默认 #1677ff 对白底 4.10:1）；调用方 WithPrimary 给了浅主色时（对白底
+// <3:1，如 #faad14 1.90:1）回退到预设正文色（纯黑），不能再把低对比主色当
+// 焦点环。默认 Light / Dark 的 antd Focus（#91caff）保持不变。
+func TestHighContrastCustomLightPrimaryFocusFallback(t *testing.T) {
+	themeOf := func(tk *AntToken) *ui.Theme {
+		var th *ui.Theme
+		ui.NewTester(func() { Apply(tk); th = ui.Current().Theme() }, 20, 20).Frame()
+		return th
+	}
+	hc := themeOf(HighContrast())
+	if hc.Focus != hc.Accent {
+		t.Errorf("HighContrast 默认焦点环 = %v, want 主色 %v", hc.Focus, hc.Accent)
+	}
+	if r := contrastRatio(hc.Focus, hc.Background); r < 3 {
+		t.Errorf("HighContrast 默认焦点环对背景 %.2f:1 < 3:1", r)
+	}
+	for _, c := range []s.Color{s.Hex("#faad14"), s.Hex("#e6a23c"), s.Hex("#fff1b8")} {
+		th := themeOf(HighContrast(WithPrimary(c)))
+		if r := contrastRatio(th.Focus, th.Background); r < 3 {
+			t.Errorf("HighContrast(WithPrimary(#%02x%02x%02x)) 焦点环 #%02x%02x%02x 对背景 %.2f:1 < 3:1",
+				c.R, c.G, c.B, th.Focus.R, th.Focus.G, th.Focus.B, r)
+		}
+		if th.Focus != th.Text {
+			t.Errorf("浅主色 #%02x%02x%02x 应回退到正文色 %v，实际焦点 %v", c.R, c.G, c.B, th.Text, th.Focus)
+		}
+	}
+	if got := themeOf(HighContrast(WithPrimary(s.Hex("#1677ff")))).Focus; got != s.Hex("#1677ff") {
+		t.Errorf("足够对比的主色应保留为焦点环，实际 %v", got)
+	}
+	if got := themeOf(Light()).Focus; got != s.Hex("#91caff") {
+		t.Errorf("Light Focus = %v, want antd 默认 #91caff（不应被高对比分支影响）", got)
+	}
+	if got := themeOf(Dark()).Focus; got == s.Hex("#91caff") {
+		t.Errorf("Dark Focus 不应沿用亮色 #91caff，实际 %v", got)
+	}
+}
+
+// TestEllipsisShowsTooltipOnlyWhenTruncated：TextEllipsis 被实际截断时，悬停
+// 以 Tooltip 显示完整原文（antd ellipsis 默认行为）；未截断的短文本不弹。
+// MyGo 的 TooltipTruncated 按布局判断，所以只挂它、不能再叠无条件的 Tooltip。
+func TestEllipsisShowsTooltipOnlyWhenTruncated(t *testing.T) {
+	long := "Ant Design, a design language for background applications, is refined by Ant UED Team. " +
+		"Ant Design, a design language for background applications, is refined by Ant UED Team. " +
+		"Ant Design, a design language for background applications, is refined by Ant UED Team."
+	const short = "短文本"
+	// tipCount：渲染单段（Tester 宽 240、Padding 16 → 文本宽 208），悬停后数
+	// “全文”出现次数：未截断 = 1（元素本身）；截断 = 2（元素 + Tooltip）。
+	tipCount := func(text string, opts ...TypographyOption) int {
+		t.Helper()
+		view := func() {
+			Apply(Light())
+			col := ui.Column().Style(s.Width(s.Fill), s.Padding(16))
+			col.Children(func() { Paragraph(text, opts...) })
+		}
+		tt := ui.NewTester(view, 240, 160)
+		tt.Frame()
+		tt.Frame()
+		if _, ok := tt.Find(text); !ok {
+			t.Fatalf("未找到段落文本：%.12s…", text)
+		}
+		if err := tt.Hover(text); err != nil {
+			t.Fatalf("悬停段落失败: %v", err)
+		}
+		tt.Frame()
+		tt.Advance(700 * time.Millisecond) // theme.TooltipDelay 默认 100ms，留足余量
+		tt.Frame()
+		n := strings.Count(strings.Join(tt.Texts(), "\n"), text)
+		tt.Close()
+		return n
+	}
+	if n := tipCount(long, TextEllipsis(1)); n != 2 {
+		t.Errorf("单行省略截断后悬停，全文出现 %d 次，want 2（元素 + Tooltip）", n)
+	}
+	if n := tipCount(long, TextEllipsis(2)); n != 2 {
+		t.Errorf("两行省略截断后悬停，全文出现 %d 次，want 2（元素 + Tooltip）", n)
+	}
+	if n := tipCount(short, TextEllipsis(1)); n != 1 {
+		t.Errorf("未截断的短文本不应弹 Tooltip，全文出现 %d 次，want 1", n)
+	}
+}
+
+// TestDividerDottedPeriodMatchesChromium：亮色点线的点距对齐 Chromium 对 1px
+// dotted 边框的画法（不足 3px 的 dotted 画 1px 方点 + 1px 间隙 → 周期 2px、
+// 覆盖率约 50%）。旧的 3px 周期只有约 33%，在亮色 colorSplit（#f0f0f0）下
+// 1280 截图几乎像空行。
+func TestDividerDottedPeriodMatchesChromium(t *testing.T) {
+	if dividerDotPeriod != 2 {
+		t.Fatalf("dividerDotPeriod = %d, want 2（1px 点 + 1px 间隙）", dividerDotPeriod)
+	}
+	view := func() {
+		Apply(Light())
+		ui.Column().Style(s.Width(s.Fill)).Children(func() {
+			Divider(DividerDotted())
+		})
+	}
+	tt := ui.NewTester(view, 200, 80)
+	tt.Frame()
+	img := tt.Image()
+	if img == nil {
+		t.Fatal("无渲染帧")
+	}
+	bestY, best := -1, 0
+	for y := 0; y < 80; y++ {
+		cnt := 0
+		for x := 0; x < 200; x++ {
+			r, g, b, _ := img.At(x, y).RGBA()
+			if r>>8 < 250 || g>>8 < 250 || b>>8 < 250 {
+				cnt++
+			}
+		}
+		if cnt > best {
+			best, bestY = cnt, y
+		}
+	}
+	if bestY < 0 || best < 40 {
+		t.Fatalf("未找到点线行（非白像素 best=%d @y=%d）", best, bestY)
+	}
+	// 200px 宽上 1px 点 / 2px 周期 = 100 个点 → 约 100 个非白像素。允许两端
+	// 取整与抗锯齿的 ±12；旧的 3px 周期约 67 个会落在范围外。
+	if best < 88 || best > 112 {
+		t.Errorf("点线行非白像素 %d/200（%.0f%%），want ≈50%%（Chromium 1px dotted = 1px 方点 + 1px 间隙）",
+			best, float64(best)/2)
+	}
+}
+
+// TestCodeBlockAntdMetrics：antd pre 的 padding 是 0.4em / 0.6em、行高沿用
+// token.lineHeight（1.5715）。14px 基准下两行代码块的盒高应为
+// 2×22.001 + 上下 padding 2×6 + 上下 1px 边框 ≈ 58px（旧实现 1.5 行高 +
+// 4/6 内边距只有约 52px）。
+func TestCodeBlockAntdMetrics(t *testing.T) {
+	const src = "CODE_LINE_A\nCODE_LINE_B"
+	view := func() {
+		Apply(Light())
+		ui.Column().Style(s.Width(s.Fill), s.Padding(16)).Children(func() {
+			CodeBlock(src)
+		})
+	}
+	tt := ui.NewTester(view, 420, 200)
+	tt.Frame()
+	r, ok := tt.Find(src)
+	if !ok {
+		t.Fatalf("未找到代码块文本")
+	}
+	if math.Abs(float64(r.H-58)) > 0.8 {
+		t.Errorf("CodeBlock 两行盒高 = %.2fpx, want ≈58px（2×22.0 行高 + 12 内边距 + 2 边框）", r.H)
 	}
 }

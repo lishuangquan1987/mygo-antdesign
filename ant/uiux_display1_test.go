@@ -2,6 +2,7 @@ package ant_test
 
 import (
 	"bytes"
+	"image"
 	"image/png"
 	"math"
 	"testing"
@@ -297,5 +298,253 @@ func TestDisplay1BadgeAvatarInverseStaysWhite(t *testing.T) {
 	}
 	if whiteAvatar == 0 {
 		t.Fatal("浅主色下 Avatar 首字不是白色（antd avatarColor=colorTextLightSolid）")
+	}
+}
+
+// TestDisplay1CardActionsEachEqualWidths 对应 Round1 P2-15 / docs20 §6
+// 「CardActions 非等宽」：CardActionsEach 每个动作一格，三格等宽、文字居中，
+// 与 antd actions li width:100/n% 一致（旧 CardActions 闭包为 SpaceAround，
+// 三个不等宽动作的中心为 104/300/496，偏 7px；这里应约 111/300/489）。
+func TestDisplay1CardActionsEachEqualWidths(t *testing.T) {
+	view := func() {
+		ant.Apply(ant.Light())
+		ui.Column().Style(s.Width(s.Fill), s.Padding(16)).Children(func() {
+			ant.Card("标题", func() { ant.Paragraph("正文") }, ant.CardActionsEach(
+				func() { ant.Button("编辑", ant.ButtonText()) },
+				func() { ant.Button("复制链接", ant.ButtonText()) },
+				func() { ant.Button("分享", ant.ButtonText()) },
+			))
+		})
+	}
+	tt := ui.NewTester(view, 600, 240)
+	tt.Frame()
+	tt.Frame()
+	left, right := float32(16), float32(584) // 600 画布 - 两侧 16 padding
+	for i, label := range []string{"编辑", "复制链接", "分享"} {
+		r, ok := tt.Find(label)
+		if !ok {
+			t.Fatalf("未找到 CardActionsEach 动作 %q", label)
+		}
+		want := left + (right-left)*(float32(i)+0.5)/3
+		got := r.X + r.W/2
+		if math.Abs(float64(got-want)) > 1.5 {
+			t.Errorf("CardActionsEach 第 %d 格中心 = %.1f，等分应为 %.1f（差 %.1f）", i, got, want, got-want)
+		}
+	}
+
+	// 单动作也应占满整格并居中。
+	single := func() {
+		ant.Apply(ant.Light())
+		ui.Column().Style(s.Width(s.Fill), s.Padding(16)).Children(func() {
+			ant.Card("标题", func() { ant.Paragraph("正文") }, ant.CardActionsEach(
+				func() { ant.Button("唯一动作", ant.ButtonText()) },
+			))
+		})
+	}
+	ts := ui.NewTester(single, 600, 240)
+	ts.Frame()
+	ts.Frame()
+	r, ok := ts.Find("唯一动作")
+	if !ok {
+		t.Fatal("未找到单动作")
+	}
+	if got := r.X + r.W/2; math.Abs(float64(got-300)) > 1.5 {
+		t.Errorf("CardActionsEach 单动作中心 = %.1f，应为 300", got)
+	}
+}
+
+// TestDisplay1CardStateCombinations 覆盖 Card 状态边界：小号 + 无标题但
+// 有 extra（仍贴右）、无边框 + hoverable 组合渲染，以及空 CardActionsEach
+// 不画空操作栏。
+func TestDisplay1CardStateCombinations(t *testing.T) {
+	view := func() {
+		ant.Apply(ant.Light())
+		ui.Column().Style(s.Width(s.Fill), s.Padding(16), s.Gap(12)).Children(func() {
+			ant.Card("", func() { ant.Paragraph("only extra") }, ant.CardExtra(func() {
+				ant.Button("更多S", ant.ButtonText())
+			}), ant.CardSize(ant.Small))
+			ant.Card("无边框悬停", func() { ant.Paragraph("borderless hover") }, ant.CardBordered(false), ant.CardHoverable())
+			ant.Card("空动作", func() { ant.Paragraph("no actions") }, ant.CardActionsEach())
+		})
+	}
+	tt := ui.NewTester(view, 420, 300)
+	tt.Frame()
+	tt.Frame()
+	r, ok := tt.Find("更多S")
+	if !ok {
+		t.Fatal("未找到小号无标题卡片的 extra")
+	}
+	if r.X < 200 {
+		t.Fatalf("小号无标题 Card 的 extra 仍贴左：x=%.1f", r.X)
+	}
+	for _, label := range []string{"无边框悬停", "borderless hover", "空动作", "no actions"} {
+		if !tt.HasText(label) {
+			t.Errorf("Card 组合状态未渲染 %q", label)
+		}
+	}
+}
+
+// d1Luma 返回 sRGB 像素的相对亮度（0..1）。
+func d1Luma(c [3]uint8) float64 {
+	ch := func(v uint8) float64 {
+		x := float64(v) / 255
+		if x <= 0.04045 {
+			return x / 12.92
+		}
+		return math.Pow((x+0.055)/1.055, 2.4)
+	}
+	return 0.2126*ch(c[0]) + 0.7152*ch(c[1]) + 0.0722*ch(c[2])
+}
+
+// d1Contrast 返回两个 sRGB 颜色的对比度（1..21）。
+func d1Contrast(a, b [3]uint8) float64 {
+	la, lb := d1Luma(a), d1Luma(b)
+	if la < lb {
+		la, lb = lb, la
+	}
+	return (la + 0.05) / (lb + 0.05)
+}
+
+// d1BadgeSamples 读取徽标区域的像素：返回最常见底色与最暗像素。anchor 是
+// 40x40 的透明 Box，徽标中心骑在其右上角 (r.X+r.W, r.Y)。
+func d1BadgeSamples(t *testing.T, tt *ui.Tester) (dominant, darkest [3]uint8) {
+	t.Helper()
+	r, ok := tt.Find("anchor")
+	if !ok {
+		t.Fatal("未找到徽标锚点")
+	}
+	img := tt.Image()
+	if img == nil {
+		t.Fatal("d1: 无渲染帧")
+	}
+	cx, cy := int(math.Round(float64(r.X+r.W))), int(math.Round(float64(r.Y)))
+	counts := map[[3]uint8]int{}
+	for y := cy - 9; y <= cy+9; y++ {
+		for x := cx - 9; x <= cx+9; x++ {
+			rr, gg, bb, _ := img.At(x, y).RGBA()
+			c := [3]uint8{uint8(rr >> 8), uint8(gg >> 8), uint8(bb >> 8)}
+			if c[0] >= 245 && c[1] >= 245 && c[2] >= 245 {
+				continue // 白底 / 白色描边
+			}
+			counts[c]++
+			if darkest == [3]uint8{} || d1Luma(c) < d1Luma(darkest) {
+				darkest = c
+			}
+		}
+	}
+	best := 0
+	for c, n := range counts {
+		if n > best {
+			best, dominant = n, c
+		}
+	}
+	if best == 0 {
+		t.Fatal("徽标区域没有可采样的底色像素")
+	}
+	return dominant, darkest
+}
+
+// TestDisplay1BadgeCountContrast 对应 Round1 DISPLAY-14 / docs20 §6「Badge
+// 白字默认对比度」：计数徽标的字/底须达到 WCAG AA 4.5:1（12px 小字）。
+// 亮色默认红白字 3.27→改用同色系 Active 阶约 4.6:1；亮色 success 绿底
+// 白字只有 2.27:1→改深色字约 9:1。暗色默认红也应 ≥4.5。
+func TestDisplay1BadgeCountContrast(t *testing.T) {
+	badge := func(token *ant.AntToken, opts ...ant.BadgeOption) *ui.Tester {
+		view := func() {
+			ant.Apply(token)
+			ui.Row().Style(s.Padding(16)).Children(func() {
+				ant.Badge(5, func() {
+					ui.Box().Style(s.Width(40), s.Height(40), s.Background(s.Palette.Surface)).Label("anchor")
+				}, opts...)
+			})
+		}
+		tt := ui.NewTester(view, 200, 100)
+		tt.Frame()
+		tt.Frame()
+		return tt
+	}
+
+	white := [3]uint8{255, 255, 255}
+	// 默认红（亮 / 暗）：白字对比度须 ≥4.5。
+	for _, tc := range []struct {
+		name  string
+		token *ant.AntToken
+	}{{"light", ant.Light()}, {"dark", ant.Dark()}} {
+		tt := badge(tc.token)
+		bg, _ := d1BadgeSamples(t, tt)
+		if got := d1Contrast(bg, white); got < 4.5 {
+			t.Errorf("%s 默认红徽标底色 %v 对白字对比度 %.2f:1，不足 4.5:1", tc.name, bg, got)
+		}
+	}
+
+	// 亮色 success 绿底：应改用深色字（代码取纯黑 9.27:1；12px 小字栅格化
+	// 后最暗像素是抗锯齿混色，不能直接当字色算 4.5，这里断言确实出现了
+	// 明显比绿底深的文字像素）。
+	tt := badge(ant.Light(), ant.BadgeColor(s.Palette.Success))
+	bg, darkest := d1BadgeSamples(t, tt)
+	if d1Luma(darkest) >= d1Luma(bg)-0.12 {
+		t.Errorf("亮色 success 徽标仍是浅色字（底 %v luma %.3f，最暗像素 %v luma %.3f），应切换深色字",
+			bg, d1Luma(bg), darkest, d1Luma(darkest))
+	}
+}
+
+// TestDisplay1AvatarImageAccessibleName 对应 Avatar 语义残留：图片头像须用
+// 传入的 name 作可访问名称（RoleImage + label），而不是无名的装饰图片。
+func TestDisplay1AvatarImageAccessibleName(t *testing.T) {
+	raw := image.NewRGBA(image.Rect(0, 0, 8, 8))
+	for i := range raw.Pix {
+		raw.Pix[i] = 255
+	}
+	bitmap := ui.NewBitmap(raw)
+	view := func() {
+		ant.Apply(ant.Light())
+		ant.Avatar("图", ant.AvatarImage(bitmap))
+	}
+	tt := ui.NewTester(view, 80, 80)
+	tt.Frame()
+	tt.Frame()
+	if _, ok := tt.AccessByRole(ui.RoleImage, "图"); !ok {
+		t.Fatal("图片头像没有以 name 命名的 RoleImage 可访问节点")
+	}
+}
+
+// TestDisplay1TagGeometry 对应 Tag 视觉残留：antd 6.7.2 tag 内容高
+// lineHeightSM*12 ≈ 18.86 + 1px 上下描边 ≈ 21（原实现固定 22）；水平
+// paddingInline 7（原 6，2 个 12px 汉字总宽从 38→40）。这里只断言与字体
+// 无关的总高 21。
+func TestDisplay1TagGeometry(t *testing.T) {
+	view := func() {
+		ant.Apply(ant.Light())
+		ui.Column().Style(s.Width(s.Fill), s.Padding(16), s.Align(s.Start)).Children(func() {
+			ant.Tag("标签")
+		})
+	}
+	tt := ui.NewTester(view, 200, 80)
+	tt.Frame()
+	tt.Frame()
+	img := tt.Image()
+	if img == nil {
+		t.Fatal("d1: 无渲染帧")
+	}
+	minY, maxY := 1<<30, -1
+	for y := 0; y < 80; y++ {
+		for x := 0; x < 200; x++ {
+			r, g, b, _ := img.At(x, y).RGBA()
+			if r>>8 >= 250 && g>>8 >= 250 && b>>8 >= 250 {
+				continue
+			}
+			if y < minY {
+				minY = y
+			}
+			if y > maxY {
+				maxY = y
+			}
+		}
+	}
+	if maxY < 0 {
+		t.Fatal("Tag 未渲染出像素")
+	}
+	if got := maxY - minY + 1; got != 21 {
+		t.Errorf("Tag 外框高 = %d，antd 6.7.2 为约 21（18.86 行高 + 2px 描边）", got)
 	}
 }

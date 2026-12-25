@@ -74,6 +74,10 @@ func Carousel(pages []func(), opts ...CarouselOption) ui.Element {
 	}
 	t := ui.Untrack(c.Theme)
 	n := len(pages)
+	// 指示点尺寸（antd 6.7.2 token）：非当前 16×3、当前 24×3。dotProgress 是
+	// 自动播放时当前点 16→24 的宽度进度；无自动播放（或减少动态效果）时不启用。
+	dotBase, dotActive := t.Space(4), t.Space(6)
+	autoplayOn := cfg.autoplay > 0 && n > 1 && !ui.Untrack(c.Preferences).ReduceMotion
 
 	// 页面状态：调用方信号或控件自管信号（只在构造时创建一次）。
 	index := cfg.current
@@ -96,6 +100,11 @@ func Carousel(pages []func(), opts ...CarouselOption) ui.Element {
 	// 切页滑入动效：页码变化时内容从方向侧滑入 250ms（减少动态效果时自动就位）。
 	// 首次显示直接就位，不平移。动效只作用于内容层，锚定在页面上的箭头不跟随平移。
 	slide := ui.NewAnimated(0, ui.Animation{Duration: 250 * time.Millisecond, Ease: ui.EaseOut})
+	var dotProgress *ui.Animated
+	if autoplayOn {
+		dotProgress = ui.NewAnimated(dotBase, ui.Animation{Duration: cfg.autoplay, Ease: ui.EaseOut})
+		dotProgress.Set(dotActive)
+	}
 	first := true
 	ui.Watch(func() int { return current() }, func(cur, prev int) {
 		if first {
@@ -109,13 +118,17 @@ func Carousel(pages []func(), opts ...CarouselOption) ui.Element {
 		}
 		slide.Jump(dir * 100)
 		slide.Set(0)
+		if dotProgress != nil {
+			dotProgress.Jump(dotBase)
+			dotProgress.Set(dotActive)
+		}
 		if cfg.onChange != nil {
 			cfg.onChange(cur)
 		}
 	})
 
 	// 自动播放：到点切下一页；悬停暂停（取消耗时器），移出后重新起算完整间隔。
-	if cfg.autoplay > 0 && n > 1 && !ui.Untrack(c.Preferences).ReduceMotion {
+	if autoplayOn {
 		var cancel func()
 		var tick func()
 		tick = func() {
@@ -130,8 +143,14 @@ func Carousel(pages []func(), opts ...CarouselOption) ui.Element {
 					cancel()
 					cancel = nil
 				}
+				if dotProgress != nil {
+					dotProgress.Stop()
+				}
 			} else if cancel == nil {
 				cancel = c.After(cfg.autoplay, tick)
+				if dotProgress != nil {
+					dotProgress.Set(dotActive)
+				}
 			}
 		})
 		ui.OnCleanup(func() {
@@ -172,7 +191,11 @@ func Carousel(pages []func(), opts ...CarouselOption) ui.Element {
 					}
 				})
 			})
-			// 左右切换箭头（antd arrows）：圆形半透明按钮，锚在页面两侧。
+			// 左右切换箭头（antd arrows）：16px 透明 chevron、白色 40%→100%、
+			// 距页边 8px（carousel/style/index.js：arrowSize 16、arrowOffset
+			// marginXS；箭头自身无底 / 无边框）。命中区仍是 32×32，图标居中
+			// 16px，所以视觉上正好离页边 8px；颜色用主题正文色而非常量白，
+			// 以适配本库默认浅灰页面区（亮暗均可见）。
 			if cfg.arrows && n > 1 {
 				arrow := func(svg string, label string, delta int) {
 					anchor := s.AnchorRight
@@ -182,20 +205,16 @@ func Carousel(pages []func(), opts ...CarouselOption) ui.Element {
 					btn := ui.ButtonBase().Style(
 						s.Width(t.Space(8)),
 						s.Height(t.Space(8)),
-						s.Radius(t.Space(4)),
-						s.Background(s.Palette.Surface.Alpha(0.9)),
-						s.BorderWidth(1),
-						s.BorderColor(s.Palette.Border),
+						s.Padding(0),
 						s.Align(s.Center),
 						s.Justify(s.Center),
-						// 箭头贴齐页面内侧（自身左/右锚点对齐父页面左/右锚点），
-						// 与 v1 的 AttachTo(page, AnchorLeft/Right, AnchorCenter) 相比
-						// 整体收在页面内，避免锚在边缘外半颗按钮不可点。
+						s.Opacity(0.4),
+						s.Hover(s.Opacity(1)),
 						s.Attach(anchor, anchor),
-						s.Hover(s.BorderColor(s.Palette.Accent)),
+						ui.Animate(&ui.Transition{Animation: ui.Animation{Duration: 200 * time.Millisecond, Ease: internal.EaseCSS}, Opacity: true}),
 					).Label(label)
 					btn.Children(func() {
-						Icon(svg, IconSizeDIP(t.Space(3)), IconColor(s.Palette.Text))
+						Icon(svg, IconSizeDIP(t.Space(4)), IconColor(s.Palette.Text))
 					})
 					btn.OnClick(func() {
 						index.Set((current() + delta + n) % n)
@@ -204,29 +223,56 @@ func Carousel(pages []func(), opts ...CarouselOption) ui.Element {
 				arrow(Left, loc().PaginationPrev, -1)
 				arrow(Right, loc().PaginationNext, 1)
 			}
+			// 指示点（antd dots）：绝对覆盖在页面底部 12px（dotOffset），不再另占
+			// 一行高度（Carousel 行高 = 页面区高度）。非当前 16×3、当前 24×3；
+			// autoplay 时用 16→24 的宽度进度表示自动播放（dotDuration），悬停
+			// 暂停时冻结进度。颜色随主题正文色，保证默认浅灰页面区上也可读。
+			if cfg.dots && n > 1 {
+				dots := ui.Row().Style(
+					s.Width(s.Fill),
+					s.Gap(t.Space(2)),
+					s.Justify(s.Center),
+					s.Align(s.Center),
+					s.Attach(s.AnchorBottom, s.AnchorBottom),
+					s.Padding(0, 0, t.Space(3), 0),
+				)
+				dots.Children(func() {
+					for i := 0; i < n; i++ {
+						dot := ui.ButtonBase().Style(
+							s.Height(t.Space(3)),
+							s.Padding(0),
+							s.Align(s.Center),
+							s.Justify(s.Center),
+							s.Width(func() float32 {
+								if current() == i {
+									if dotProgress != nil {
+										return dotProgress.Get()
+									}
+									return dotActive
+								}
+								return dotBase
+							}),
+						).Label(sprintf(loc().CarouselPageFormat, i+1)).
+							AccessSelected(func() bool { return current() == i })
+						dot.Children(func() {
+							ui.Box().Style(
+								s.Width(s.Fill),
+								s.Height(t.Space(0.75)),
+								s.Radius(t.Space(0.375)),
+								s.When(func() bool { return current() == i }, s.Background(s.Palette.Accent)),
+								s.When(func() bool { return current() != i },
+									s.Background(internal.TextQuaternary(t)),
+									s.Hover(s.Background(internal.TextTertiary(t))),
+								),
+							).Children(func() {})
+						})
+						dot.OnClick(func() {
+							index.Set(i)
+						})
+					}
+				})
+			}
 		})
-		// 指示点：外层命中区，内含 8×8 视觉圆点胶囊。
-		if cfg.dots && n > 1 {
-			dots := ui.Row().Style(s.Gap(t.Space(2)), s.Justify(s.Center), s.Width(s.Fill))
-			dots.Children(func() {
-				for i := 0; i < n; i++ {
-					dot := ui.ButtonBase().Style(s.Width(t.Space(4)), s.Height(t.Space(3)), s.Align(s.Center), s.Justify(s.Center)).Label(sprintf(loc().CarouselPageFormat, i+1))
-					dot.Children(func() {
-						// antd Carousel 指示点：16×3 圆角胶囊，当前为主色，其余 colorTextQuaternary。
-						ui.Box().Style(
-							s.Width(t.Space(4)),
-							s.Height(t.Space(0.75)),
-							s.Radius(t.Space(0.375)),
-							s.When(func() bool { return current() == i }, s.Background(s.Palette.Accent)),
-							s.When(func() bool { return current() != i }, s.Background(internal.TextQuaternary(t))),
-						).Children(func() {})
-					})
-					dot.OnClick(func() {
-						index.Set(i)
-					})
-				}
-			})
-		}
 	})
 	return host
 }

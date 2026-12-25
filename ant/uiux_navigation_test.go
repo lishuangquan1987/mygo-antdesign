@@ -5,6 +5,7 @@ import (
 	"image"
 	"slices"
 	"testing"
+	"time"
 
 	s "github.com/egoist/mygo/style"
 
@@ -38,6 +39,39 @@ func navAccentCount(img *image.RGBA, r ui.Rect) int {
 		}
 	}
 	return n
+}
+
+// navRectDiff 统计两个帧在矩形内像素不同的个数（用于 hover 前后逐像素比对，
+// 避免 ClearType 彩色亚像素边缘被误认成 Accent 文字）。
+func navRectDiff(a, b *image.RGBA, r ui.Rect) int {
+	n := 0
+	for y := int(r.Y) + 1; y < int(r.Y+r.H)-1; y++ {
+		for x := int(r.X) + 1; x < int(r.X+r.W)-1; x++ {
+			if a.RGBAAt(x, y) != b.RGBAAt(x, y) {
+				n++
+			}
+		}
+	}
+	return n
+}
+
+// navAccentSpan 返回矩形扫描区里 Accent 像素的 x 范围（用于墨条 / rail 几何）。
+func navAccentSpan(img *image.RGBA, x0, x1, y0, y1 int) (int, int, bool) {
+	minX, maxX, n := 0, 0, 0
+	for y := y0; y <= y1; y++ {
+		for x := x0; x <= x1; x++ {
+			if navAccentNear(img, x, y) {
+				if n == 0 || x < minX {
+					minX = x
+				}
+				if n == 0 || x > maxX {
+					maxX = x
+				}
+				n++
+			}
+		}
+	}
+	return minX, maxX, n > 0
 }
 
 // navNode 是测试关心的 AccessTree 节点字段快照（MyGo 的 platform.AccessNode
@@ -151,6 +185,109 @@ func TestUIUXNavigationTabsCenteredInkUnderSelectedTab(t *testing.T) {
 				t.Fatalf("导航最左（x=%d, y=%d）仍有 Accent 墨条残留，应随选中项绘制", x, y)
 			}
 		}
+	}
+}
+
+// TestUIUXNavigationTabsCenteredInkSlides 锁定 Round 3 P2：居中页签保留 antd 的
+// 300ms 墨条滑动，同时几何仍贴着选中文字（不再退回 P1-01 的最左偏移）；窗口
+// 变宽/变窄后重新对齐，动画结束后不持续请求帧。
+func TestUIUXNavigationTabsCenteredInkSlides(t *testing.T) {
+	tab := ui.NewSignal(1)
+	tt := ui.NewTester(func() {
+		ant.Apply(ant.Light())
+		ant.Tabs(tab, []ant.TabItem{ant.Tab("概览"), ant.Tab("明细"), ant.Tab("设置")}, ant.TabsCentered())
+	}, 560, 120)
+	tt.Advance(400 * time.Millisecond)
+
+	old, ok := tt.Find("明细")
+	if !ok {
+		t.Fatal("找不到「明细」")
+	}
+	next, ok := tt.Find("设置")
+	if !ok {
+		t.Fatal("找不到「设置」")
+	}
+	span := func(r ui.Rect, x0, x1 int) (int, int, bool) {
+		img := tt.Image()
+		return navAccentSpan(img, x0, x1, int(r.Y+r.H-4), int(r.Y+r.H+12))
+	}
+	// 初始稳定帧：墨条与「明细」文字左右缘一致（按 ±4px 容差）。
+	if minX, maxX, found := span(old, int(old.X)-12, int(old.X+old.W)+12); !found ||
+		float32(minX) < old.X-4 || float32(maxX) > old.X+old.W+4 {
+		t.Fatalf("初始居中墨条未对齐「明细」：span=%d..%d found=%v，文字 x=[%.0f,%.0f]", minX, maxX, found, old.X, old.X+old.W)
+	}
+
+	// 点击「设置」后 96ms：墨条应处于旧位置与新位置之间（证明有滑动，不是瞬移）。
+	if err := tt.Click("设置"); err != nil {
+		t.Fatalf("点击「设置」失败: %v", err)
+	}
+	tt.Advance(96 * time.Millisecond)
+	midMin, midMax, found := span(next, int(old.X)-24, int(next.X+next.W)+24)
+	if !found {
+		t.Fatal("96ms 时找不到滑动中的 Accent 墨条")
+	}
+	if float32(midMin) <= old.X+2 || float32(midMin) >= next.X-3 {
+		t.Errorf("96ms 时墨条应在旧/新文字之间滑动：minX=%d..%d，旧 x=%.0f，新 x=%.0f（若在 old.X 或 new.X 说明无动画/瞬移）",
+			midMin, midMax, old.X, next.X)
+	}
+	tt.Advance(400 * time.Millisecond)
+	if minX, maxX, found := span(next, int(next.X)-12, int(next.X+next.W)+12); !found ||
+		float32(minX) < next.X-4 || float32(maxX) > next.X+next.W+4 {
+		t.Fatalf("动画结束墨条未对齐「设置」：span=%d..%d found=%v，文字 x=[%.0f,%.0f]", minX, maxX, found, next.X, next.X+next.W)
+	}
+	if tt.FrameRequested() {
+		t.Error("墨条稳定后仍持续请求帧：nav 宽度 Size().Get 订阅可能造成动画循环")
+	}
+
+	// 窗口变宽：居中位置改变，墨条必须重新贴到新的「设置」位置。
+	tt.Resize(720, 120)
+	tt.Advance(400 * time.Millisecond)
+	wide, ok := tt.Find("设置")
+	if !ok {
+		t.Fatal("resize 后找不到「设置」")
+	}
+	if minX, maxX, found := span(wide, int(wide.X)-12, int(wide.X+wide.W)+12); !found ||
+		float32(minX) < wide.X-4 || float32(maxX) > wide.X+wide.W+4 {
+		t.Fatalf("resize 后居中墨条未对齐新位置：span=%d..%d found=%v，文字 x=[%.0f,%.0f]", minX, maxX, found, wide.X, wide.X+wide.W)
+	}
+}
+
+// TestUIUXNavigationTabsRovingTabStop 锁定 Round 3 P2：整组页签只占一个 Tab
+// 停靠点（进入组落在当前选中页签），Tab 不逐个停在其它页签。
+func TestUIUXNavigationTabsRovingTabStop(t *testing.T) {
+	tab := ui.NewSignal(1)
+	tt := ui.NewTester(func() {
+		ant.Apply(ant.Light())
+		ui.Column().Style(s.Gap(8)).Children(func() {
+			ant.Button("之前")
+			ant.Tabs(tab, []ant.TabItem{ant.Tab("常规"), ant.Tab("外观"), ant.Tab("高级")})
+			ant.Button("之后")
+		})
+	}, 560, 180)
+	navFrames(tt)
+	if err := tt.Focus("之前"); err != nil {
+		t.Fatalf("聚焦「之前」失败: %v", err)
+	}
+	tt.Key(0, ui.KeyTab)
+	tt.Frame()
+	if !tt.Focused("外观") {
+		t.Errorf("Tab 进入页签组应落在当前选中的「外观」；focus=%v", tt.Focused("外观"))
+	}
+	tt.Key(0, ui.KeyTab)
+	tt.Frame()
+	if !tt.Focused("之后") {
+		t.Error("Tab 应离开页签组直接到「之后」，而不是停在其它页签")
+	}
+	// 选中项改为「高级」后，Tab 再进入组应落在新的选中页签。
+	tab.Set(2)
+	tt.Frame()
+	if err := tt.Focus("之前"); err != nil {
+		t.Fatalf("聚焦「之前」失败: %v", err)
+	}
+	tt.Key(0, ui.KeyTab)
+	tt.Frame()
+	if !tt.Focused("高级") {
+		t.Error("选中项改变后 Tab 进入组应落在新的 Checked 页签「高级」")
 	}
 }
 
@@ -364,6 +501,22 @@ func TestUIUXNavigationStepsClickableHover(t *testing.T) {
 		ant.Steps(cur, items, ant.StepsClickable())
 	}, 680, 200)
 	navFrames(tt)
+	// 当前步（active）不参与 antd 的 hover 变色：`[role=button]:not(-active):hover`。
+	// 可点击步骤整项是 RoleButton（按内容命名），标题不再单独成 Access 节点；
+	// 用 Tester.Find 取标题文字框。
+	first, ok := tt.Find("第一步")
+	if !ok {
+		t.Fatal("找不到当前步标题「第一步」")
+	}
+	beforeActive := tt.Image()
+	tt.MoveTo(first.Center())
+	navFrames(tt)
+	if diff := navRectDiff(beforeActive, tt.Image(), first); diff > 0 {
+		t.Errorf("悬停当前步「第一步」后标题区域有 %d 个像素变化：antd 只对非 active 的可点击步骤应用 hover 色", diff)
+	}
+	tt.MoveTo(ui.Point{X: 680, Y: 198})
+	navFrames(tt)
+
 	r, ok := tt.Find("第二步")
 	if !ok {
 		t.Fatal("找不到「第二步」")
@@ -613,5 +766,188 @@ func TestUIUXNavigationSidebarMenuSemantics(t *testing.T) {
 	}
 	if n := navFindAccess(tt, "收件箱", ui.RoleMenuItem); n == nil || n.States&navAccessSelected != 0 {
 		t.Errorf("选择后「收件箱」仍为 AccessSelected")
+	}
+}
+
+// TestUIUXNavigationSidebarArrowKeys 锁定 Round 3 P2：Sidebar 用 FocusGroup
+// 占一个 Tab 停靠点；上下方向键 / Home / End 在条目间移动焦点（Enter 选择），
+// 方向键本身不改变 selected（与 antd Menu 的「移动高亮、Enter 选中」一致）。
+func TestUIUXNavigationSidebarArrowKeys(t *testing.T) {
+	sel := ui.NewSignal("inbox")
+	tt := ui.NewTester(func() {
+		ant.Apply(ant.Light())
+		ant.Row().Style(s.Height(220)).Children(func() {
+			ant.Sidebar(sel, func() {
+				ant.SidebarSection("邮件", func() {
+					ant.SidebarItem("inbox", "收件箱")
+					ant.SidebarItem("sent", "已发送")
+					ant.SidebarItem("draft", "草稿箱")
+				})
+			})
+		})
+	}, 320, 260)
+	navFrames(tt)
+	if err := tt.Focus("收件箱"); err != nil {
+		t.Fatalf("聚焦「收件箱」失败: %v", err)
+	}
+	tt.Key(0, ui.KeyDown)
+	tt.Frame()
+	if !tt.Focused("已发送") {
+		t.Error("Down 后焦点应在「已发送」")
+	}
+	if sel.Peek() != "inbox" {
+		t.Errorf("仅移动焦点不应改变 selected（antd Menu 方向键只移动高亮），got %q", sel.Peek())
+	}
+	tt.Key(0, ui.KeyEnter)
+	tt.Frame()
+	if sel.Peek() != "sent" {
+		t.Errorf("在「已发送」上 Enter 应选中它，got %q", sel.Peek())
+	}
+	tt.Key(0, ui.KeyEnd)
+	tt.Frame()
+	if !tt.Focused("草稿箱") {
+		t.Error("End 后焦点应在最后一个条目「草稿箱」")
+	}
+	tt.Key(0, ui.KeyHome)
+	tt.Frame()
+	if !tt.Focused("收件箱") {
+		t.Error("Home 后焦点应在第一个条目「收件箱」")
+	}
+	tt.Key(0, ui.KeyUp)
+	tt.Frame()
+	if !tt.Focused("草稿箱") {
+		t.Error("Up 在第一个条目应循环到最后的「草稿箱」")
+	}
+	// Tab 离开后，组内只占一个 Tab 停靠点（从顶部重新进入不会停在其它条目上）。
+	if err := tt.Focus("草稿箱"); err != nil {
+		t.Fatalf("Focus 草稿箱 失败：%v", err)
+	}
+	tt.Key(0, ui.KeyTab)
+	tt.Frame()
+	if tt.Focused("收件箱") || tt.Focused("已发送") {
+		t.Error("Tab 不应逐个停在 Sidebar 其它条目上（FocusGroup 应使整组只占一个停靠点）")
+	}
+}
+
+// TestUIUXNavigationTransferHeaderDropdown 锁定 Round 3 P2：列表头全选/反选
+// 下拉（hover 唤出），菜单项随三态在「全选」/「取消全选」间切换，反选只作用于
+// 当前可见项。
+func TestUIUXNavigationTransferHeaderDropdown(t *testing.T) {
+	right := ui.NewSignalFunc([]string(nil), slices.Equal)
+	items := []ant.TransferItem{{Key: "a", Label: "候选 A"}, {Key: "b", Label: "候选 B"}, {Key: "c", Label: "候选 C"}}
+	tt := ui.NewTester(func() {
+		ant.Apply(ant.Light())
+		ant.Transfer(right, items)
+	}, 560, 340)
+	navFrames(tt)
+	dl := ant.DefaultLocale()
+	anchor := dl.TransferSelectMenu + " " + dl.TransferLeftTitle
+
+	// 先选 A（状态=部分），反选后应为 B、C 选中（A 取消）。
+	if err := tt.Click("候选 A"); err != nil {
+		t.Fatalf("点击「候选 A」失败: %v", err)
+	}
+	navFrames(tt)
+	if !tt.HasText("1/3 项") {
+		t.Fatal("勾选 A 后计数应为「1/3 项」")
+	}
+	if err := tt.Hover(anchor); err != nil {
+		t.Fatalf("悬停全选下拉箭头 %q 失败: %v", anchor, err)
+	}
+	navFrames(tt)
+	if err := tt.Click(dl.TransferSelectInvert); err != nil {
+		t.Fatalf("点击下拉「%s」失败: %v", dl.TransferSelectInvert, err)
+	}
+	navFrames(tt)
+	if !tt.HasText("2/3 项") {
+		t.Errorf("反选后应为 B、C 选中（计数「2/3 项」）；当前未显示该计数")
+	}
+
+	// 部分选中 → 菜单首项是「全选」，点击后全选 3 项。
+	if err := tt.Hover(anchor); err != nil {
+		t.Fatalf("再次悬停下拉箭头失败: %v", err)
+	}
+	navFrames(tt)
+	if err := tt.Click(dl.TransferSelectAll); err != nil {
+		t.Fatalf("点击下拉「%s」失败: %v", dl.TransferSelectAll, err)
+	}
+	navFrames(tt)
+	if !tt.HasText("3/3 项") {
+		t.Error("部分选中时点「全选」后应显示「3/3 项」")
+	}
+
+	// 全选 → 菜单首项变为「取消全选」，点击后清空勾选（计数回「3 项」）。
+	if err := tt.Hover(anchor); err != nil {
+		t.Fatalf("全选后悬停下拉箭头失败: %v", err)
+	}
+	navFrames(tt)
+	if err := tt.Click(dl.TransferDeselectAll); err != nil {
+		t.Fatalf("点击下拉「%s」失败: %v", dl.TransferDeselectAll, err)
+	}
+	navFrames(tt)
+	if !tt.HasText("3 项") || tt.HasText("3/3 项") {
+		t.Error("全选态点「取消全选」应清空勾选，计数回「3 项」")
+	}
+}
+
+// TestUIUXNavigationTransferDisabledRow 锁定 Round 3 P2：TransferItem.Disabled
+// 行仍显示但不可勾选 / 不可被全选、反选选中 / 不可移动；计数与全选框三态跳过它。
+func TestUIUXNavigationTransferDisabledRow(t *testing.T) {
+	right := ui.NewSignalFunc([]string(nil), slices.Equal)
+	items := []ant.TransferItem{
+		{Key: "a", Label: "候选 A"},
+		{Key: "b", Label: "候选 B", Disabled: true},
+		{Key: "c", Label: "候选 C"},
+	}
+	tt := ui.NewTester(func() {
+		ant.Apply(ant.Light())
+		ant.Transfer(right, items)
+	}, 560, 340)
+	navFrames(tt)
+	dl := ant.DefaultLocale()
+	all := dl.SelectAll + " " + dl.TransferLeftTitle
+
+	// 点击禁用行不勾选（计数不变）。
+	if err := tt.Click("候选 B"); err != nil {
+		t.Fatalf("点击禁用行失败: %v", err)
+	}
+	navFrames(tt)
+	if !tt.HasText("3 项") || tt.HasText("1/3 项") {
+		t.Error("点击单条禁用行不应勾选任何项")
+	}
+	if n := navFindAccess(tt, "候选 B", ui.RoleButton); n == nil || n.States&2 == 0 {
+		t.Errorf("禁用行应暴露 AccessDisabled：%+v", n)
+	}
+
+	// 表头全选只选 A、C（2/3），B 不勾。
+	if err := tt.Click(all); err != nil {
+		t.Fatalf("点击表头全选失败: %v", err)
+	}
+	navFrames(tt)
+	if !tt.HasText("2/3 项") {
+		t.Errorf("全选应跳过禁用行，只勾 A、C，计数「2/3 项」")
+	}
+	// antd checkStatus：启用项全选即 'all'（disabled 项不勾也算 all，不是 mixed）。
+	if n := navFindAccess(tt, all, ui.RoleCheckBox); n == nil || n.States&navAccessChecked == 0 || n.States&navAccessMixed != 0 {
+		t.Errorf("启用项全部勾选后全选框应为全选（checked，而非 mixed）：%+v", n)
+	}
+	// 移到右侧：只移动 A、C。
+	if err := tt.Click(dl.TransferMoveRight); err != nil {
+		t.Fatalf("点击「%s」失败: %v", dl.TransferMoveRight, err)
+	}
+	navFrames(tt)
+	if got := right.Peek(); !slices.Equal(got, []string{"a", "c"}) {
+		t.Errorf("移动后 right=%v，want [a c]（禁用 B 不移动）", got)
+	}
+	// 左侧只剩禁用 B：计数「1 项」，表头全选框禁用；右侧 A、C 全选框可用。
+	if !tt.HasText("1 项") || !tt.HasText("2 项") {
+		t.Error("移动后左右计数应为「1 项」/「2 项」")
+	}
+	if n := navFindAccess(tt, all, ui.RoleCheckBox); n == nil || n.States&2 == 0 {
+		t.Errorf("只剩禁用项时左侧全选框应禁用：%+v", n)
+	}
+	rightAll := dl.SelectAll + " " + dl.TransferRightTitle
+	if n := navFindAccess(tt, rightAll, ui.RoleCheckBox); n == nil || n.States&2 != 0 {
+		t.Errorf("右侧有 2 个可用项，全选框不应禁用：%+v", n)
 	}
 }

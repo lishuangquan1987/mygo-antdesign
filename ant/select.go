@@ -100,6 +100,15 @@ func selectCore(selected *ui.Signal[string], groups []SelectGroup, opts ...Contr
 	}
 	if cfg.label != "" {
 		trigger.Label(cfg.label)
+	} else {
+		// 显式给触发器一个干净的可访问名（当前值 / 占位），不再由子元素文本与
+		// 清除按钮的「清空选择」拼成「上海 清空选择」。与 antd aria-label/值语义一致。
+		trigger.Label(func() string {
+			if v := selected.Get(); v != "" {
+				return v
+			}
+			return cfg.placeholder()
+		})
 	}
 	if cfg.syncFn != nil || cfg.onChg != nil {
 		trigger.OnChange(func() {
@@ -128,6 +137,9 @@ func selectCore(selected *ui.Signal[string], groups []SelectGroup, opts ...Contr
 					return internal.TextDisabled(t)
 				case selected.Get() == "":
 					return internal.PlaceholderColor(t)
+				case sel.Open():
+					// antd 6 select-input.js：single 选择器打开时已选文案 opacity .25
+					return s.Palette.Text.Alpha(0.25)
 				}
 				return s.Palette.Text
 			}),

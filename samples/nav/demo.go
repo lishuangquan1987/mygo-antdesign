@@ -282,10 +282,20 @@ func BreadcrumbDemo() {
 	col := ui.Column().Style(s.Width(s.Fill), s.Gap(ui.Untrack(c.Theme).Space(3)))
 	level := ui.NewSignal(-1)
 	tab := ui.NewSignal(0)
+	current := ui.NewSignal("常规")
 	col.Children(func() {
 		ant.Breadcrumbs([]ant.BreadcrumbItem{ant.Breadcrumb("首页"), ant.Breadcrumb("列表"), ant.Breadcrumb("详情")},
 			ant.BreadcrumbsOnClick(func(i int) { level.Set(i) }))
-		ant.Tabs(tab, []ant.TabItem{ant.Tab("常规"), ant.Tab("外观"), ant.Tab("高级")})
+		labels := []ant.TabItem{ant.Tab("常规"), ant.Tab("外观"), ant.Tab("高级")}
+		ant.Tabs(tab, labels, ant.TabsOnChange(func(i int) {
+			if i >= 0 && i < len(labels) {
+				current.Set(labels[i].Label)
+			}
+		}))
+		// 页签切换的可见反馈：库只渲染导航条，内容由调用方按选中项渲染。
+		ui.Dynamic(func() {
+			ant.Paragraph("当前页签："+current.Get(), ant.TextSecondary())
+		})
 	})
 }
 
@@ -576,7 +586,7 @@ func StepsDoneDemo() {
 func Breadcrumb2Demo() {
 	col := ui.Column().Style(s.Width(s.Fill))
 	col.Children(func() {
-		// 图标放在文字前面；下拉菜单项带箭头、悬停弹出。
+		// 图标放在文字前面，与文字垂直居中并保持间距。
 		ant.Breadcrumbs([]ant.BreadcrumbItem{
 			{Title: "", Icon: ant.Home, Href: "/"},
 			{Title: "应用列表", Icon: ant.User, Href: "/apps"},
@@ -829,11 +839,12 @@ func TabsItemsDemo() {
 // sample:tabsvertical
 func TabsVerticalDemo() {
 	c := ui.Current()
-	host := ui.Row().Style(s.Width(s.Fill), s.Height(ui.Untrack(c.Theme).Space(36)), s.Align(s.Start))
+	host := ui.Row().Style(s.Width(s.Fill), s.Height(ui.Untrack(c.Theme).Space(36)), s.Align(s.Stretch))
 	tab := ui.NewSignal(0)
 	host.Children(func() {
 		ant.Tabs(tab, []ant.TabItem{ant.Tab("概览"), ant.Tab("明细"), ant.Tab("设置")}, ant.TabsVertical())
-		body := ui.Column().Style(s.Width(s.Fill), s.Padding(ui.Untrack(c.Theme).Space(2)))
+		// antd Tabs left：内容区左边距 paddingLG = 24（右侧面板边框由调用方的内容容器承担）。
+		body := ui.Column().Style(s.Width(s.Fill), s.Padding(ui.Untrack(c.Theme).Space(6)))
 		body.Children(func() {
 			ant.Paragraph("左侧页签的内容区由调用方按选中项渲染。", ant.TextSecondary())
 		})

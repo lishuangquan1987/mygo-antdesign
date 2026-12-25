@@ -132,15 +132,20 @@ func tabsBuild(selected *ui.Signal[int], items []TabItem, cfg *tabsConfig) ui.El
 	if cfg.centered {
 		navAttrs = append(navAttrs, s.Justify(s.Center))
 	}
-	// 线型非换行、非居中页签使用全局墨条（antd 6：left / width 300ms ease 过渡）；
-	// 换行 / 居中 / 卡片 / 竖向保持逐页签指示：居中的 nav-list 由布局自动居中，
-	// 而全局墨条依赖 nav 宽度算偏移，首次布局前 nav 宽度还是 0（居中示例的
-	// 下划线曾因此停在导航最左）；逐页签下划线天然跟随自己的文字。
-	slideInk := !cfg.card && !cfg.wrap && !cfg.centered
+	// 线型非换行页签（含居中）使用全局墨条（antd 6：left / width 300ms ease 过渡）；
+	// 换行 / 卡片 / 竖向保持逐页签指示（布局跨行时无法以线性 x 表达）。
+	// 居中模式的偏移不读尚未刷新的 nav 宽度，而是用本帧 tab / nav 的 Bounds 左缘
+	// 求差（见 Effect），这样既保留滑动动画又不会在首帧把墨条画到导航最左。
+	slideInk := !cfg.card && !cfg.wrap
 	if slideInk {
 		navAttrs = append(navAttrs, s.Position(s.Relative))
 	}
-	nav := ui.Row().Style(navAttrs...).Role(ui.RoleTabList)
+	// FocusGroup：整组页签只占一个 Tab 停靠点（进入组时落在 Checked 的当前页签），
+	// 方向键 / Home / End 由各页签的 OnKey（tabsKeyNav）选中并移动焦点；Tab 继续
+	// 前进时由引擎跳过组内其它页签——对应 antd Tabs 的 roving tabindex。
+	// 只给水平方向：其它方向键（如横向页签的 Up/Down）由 tabsKeyNav 拒绝后不应
+	// 被 FocusGroup 拿去只移焦点不改选中（否则出现「焦点高亮 ≠ 选中」）。
+	nav := ui.Row().Style(navAttrs...).Role(ui.RoleTabList).FocusGroup(ui.Horizontal)
 	nav.Children(func() {
 		tabs := make([]ui.Element, len(items))
 		for i, it := range items {
@@ -185,7 +190,6 @@ func tabsBuild(selected *ui.Signal[int], items []TabItem, cfg *tabsConfig) ui.El
 				if total <= 0 {
 					return
 				}
-				total += gap * float32(len(tabs)-1)
 				idx := selected.Get()
 				if idx < 0 {
 					idx = 0
@@ -193,19 +197,23 @@ func tabsBuild(selected *ui.Signal[int], items []TabItem, cfg *tabsConfig) ui.El
 				if idx >= len(tabs) {
 					idx = len(tabs) - 1
 				}
-				off := float32(0)
+				var x, w float32
 				if cfg.centered {
-					// 用 Peek 读导航宽度：读 Get 会让 Effect 订阅 Size 并在动画帧间
-					// 反复唤醒，导致窗口持续请求帧。
-					if navW := nav.Size().Peek().Width; navW > total {
-						off = (navW - total) / 2
+					// 读一次 nav 宽度订阅 resize（窗口变宽/变窄时重新对齐居中墨条）；
+					// 位置用本帧实际布局：tab 左缘 - nav 左缘（两者都是窗口坐标）。
+					_ = nav.Size().Get().Width
+					nb, tb := nav.Bounds(), tabs[idx].Bounds()
+					if nb.W <= 0 || tb.W <= 0 {
+						// 第一帧布局尚未完成（Size 已订阅，布局后 Effect 会再跑）。
+						return
 					}
+					x, w = tb.X-nb.X, tb.W
+				} else {
+					for i := 0; i < idx; i++ {
+						x += widths[i] + gap
+					}
+					w = widths[idx]
 				}
-				x := off
-				for i := 0; i < idx; i++ {
-					x += widths[i] + gap
-				}
-				w := widths[idx]
 				if !inited {
 					inited = true
 					inkX.Jump(x)
@@ -345,7 +353,7 @@ func tabsLineTab(it TabItem, index int, selected *ui.Signal[int], size internal.
 		)
 	}
 	tab := ui.ButtonBase().Style(attrs...).Disabled(it.Disabled).DimDisabled(false).
-		Role(ui.RoleTab).AccessSelected(active)
+		Role(ui.RoleTab).Checked(active).AccessSelected(active)
 	tab.Children(func() {
 		col := ui.Column()
 		col.Children(func() {
@@ -408,7 +416,7 @@ func tabsCardTab(it TabItem, index int, selected *ui.Signal[int], size internal.
 		)
 	}
 	tab := ui.ButtonBase().Style(attrs...).Disabled(it.Disabled).DimDisabled(false).
-		Role(ui.RoleTab).AccessSelected(active)
+		Role(ui.RoleTab).Checked(active).AccessSelected(active)
 	tab.Children(func() {
 		tabsLabel(it, font)
 		// antd 选中卡片页签 border-bottom-color: colorBgContainer：所有页签同高，
@@ -433,20 +441,23 @@ func tabsVertical(selected *ui.Signal[int], items []TabItem, cfg *tabsConfig, fo
 	c := ui.Current()
 	t := ui.Untrack(c.Theme)
 	// 导航宽度随最宽页签（最小 40 = controlHeight × 1.25）且不参与收缩（antd flex: none）；
-	// 右侧 1px colorBorderSecondary。
+	// 右侧 1px colorBorder（antd left 的 content-holder border-left，全高，需在
+	// 调用方 Row 中纵向拉伸；AlignSelf(Stretch) 让 border 贯穿内容高度而不是只到
+	// 最后一个页签底部）。项内边距 8px 24px（antd verticalItemPadding）。
 	col := ui.Column().Style(
 		s.NoShrink(true),
+		s.AlignSelf(s.Stretch),
 		s.BorderWidth(0, 1, 0, 0),
-		s.BorderColor(internal.SplitColor(t)),
+		s.BorderColor(t.Border),
 		s.MinWidth(t.Space(10)),
-	).Role(ui.RoleTabList)
+	).Role(ui.RoleTabList).FocusGroup(ui.Vertical)
 	col.Children(func() {
 		tabs := make([]ui.Element, len(items))
 		for i, it := range items {
 			active := func() bool { return selected.Get() == i }
 			attrs := []s.Attr{
 				s.Width(s.Fill),
-				s.Padding(t.Space(2), t.Space(4)),
+				s.Padding(t.Space(2), t.Space(6)),
 				s.TextColor(t.Text),
 			}
 			if i > 0 {
@@ -468,7 +479,7 @@ func tabsVertical(selected *ui.Signal[int], items []TabItem, cfg *tabsConfig, fo
 				)
 			}
 			tab := ui.ButtonBase().Style(attrs...).Disabled(it.Disabled).DimDisabled(false).
-				Role(ui.RoleTab).AccessSelected(active)
+				Role(ui.RoleTab).Checked(active).AccessSelected(active)
 			tabs[i] = tab
 			tab.Children(func() {
 				tabsLabel(it, font)

@@ -19,7 +19,7 @@ Go 的 v1 不带主版本后缀）与 `github.com/lishuangquan1987/mygo-antdesig
 1. 一套 Ant Design 风格的 MyGo 原生 UI 控件库（换肤 + 缺口补齐）。
 2. 全部控件共用主题，支持运行时切换亮/暗、品牌色、密度。
 3. 提供标准与紧凑两套密度，覆盖上位机 / IDE 场景。
-4. 每个控件配可运行示例（✅ 已达成：105 个控件页 / 365 个片段，每控件一页）。
+4. 每个控件配可运行示例（✅ 已达成：105 个控件页 / 389 个片段，每控件一页）。
 5. 具备 Gallery 展示应用、截图回归、静态一致性检查。
 
 **版本状态**：
@@ -52,11 +52,11 @@ Go 的 v1 不带主版本后缀）与 `github.com/lishuangquan1987/mygo-antdesig
 
 | 指标 | 目标 | 现状（2026-12-25） |
 | --- | --- | --- |
-| 换肤 + 缺口控件构造函数 | ≥ 55 | **145 个导出构造函数**（v2 口径：`ant/` 非测试源码中返回 `ui.Element` / `*ui.ListElement` 的导出函数，另加 `Message` / `Notify` 消息系列；`Sub`/`Icon` 等非控件入口不计；见 `tools/docsite/constructors_test.go` 与 `docs/design/13-api-audit-mygo-alignment.md`） |
+| 换肤 + 缺口控件构造函数 | ≥ 55 | **147 个导出构造函数**（v2 口径：`ant/` 非测试源码中返回 `ui.Element` / `*ui.ListElement` 的导出函数，另加 `Message` / `Notify` 消息系列；`Sub`/`Icon` 等非控件入口不计；见 `tools/docsite/constructors_test.go` 与 `docs/design/13-api-audit-mygo-alignment.md`） |
 | 缺口控件 | ≥ 12 | `ant/` 内 **40+**（Pagination / Steps / Alert / Card / Tag / Badge / Empty / Result / Skeleton / Statistic / Descriptions / Timeline / List / Spinner / Confirm / Tooltip / Popconfirm / Collapse / Form / Drawer / Image / ColorPicker / ColorPanel / ProgressCircle / Toggle / ToggleGroup / Affix / StepsDot / StepsSize / TableSummary / SelectGrouped / CardSize / AlertBanner 等） |
 | 主题预设 | 4 套（亮/暗 × 标准/紧凑） | ✅ 通过 `Light/Dark × Comfortable/Compact` 组合得到 |
-| 示例覆盖率 | 每个控件 ≥ 1 个示例页 | ✅ **14 个示例分组 / 365 个示例片段 / 105 个控件页**，每个控件独立成页；`tools/docsite/coverage_test.go` 守卫每个构造函数与 Option 型导出都有用法 |
-| 视觉回归 | 每个示例 × 主题组合 | ✅ **4 张 Gallery 级基线** + **1460 张逐示例基线**（4 组合：亮/暗 × 标准/紧凑，按平台生效） |
+| 示例覆盖率 | 每个控件 ≥ 1 个示例页 | ✅ **14 个示例分组 / 389 个示例片段 / 105 个控件页**，每个控件独立成页；`tools/docsite/coverage_test.go` 守卫每个构造函数与 Option 型导出都有用法 |
+| 视觉回归 | 每个示例 × 主题组合 | ✅ **4 张 Gallery 级基线** + **1556 张逐示例基线**（4 组合：亮/暗 × 标准/紧凑，按平台生效） |
 
 > 现状与目标之间的差距已收敛：WBS A–F 全部完成（见 §5、§11），示例与截图基线均达目标。剩余仅为 §12 登记的 MyGo 上游能力限制项与下面 §10 的可选增强。
 
@@ -93,8 +93,8 @@ mygo-antdesign/
 ├── samples/                        # 示例源码：真实可编译，go:embed 提取片段
 │   ├── registry.go extract.go pages.go   # 注册表 + // sample: 标记提取 + 聚合为控件页
 │   ├── button/ typography/ divider/ layout/ input/ selectdemo/ ide/ native/ theme/
-│   ├── display/ table/ feedback/ nav/ extrademo/   # 共 14 个示例分组 / 365 个片段 / 105 个控件页
-│   └── testdata/golden/            # gallery-*.png（4 张）+ controls/（1460 张，4 组合）+ manifest.json
+│   ├── display/ table/ feedback/ nav/ extrademo/   # 共 14 个示例分组 / 389 个片段 / 105 个控件页
+│   └── testdata/golden/            # gallery-*.png（4 张）+ controls/（1556 张，4 组合）+ manifest.json
 ├── gallery/
 │   ├── main.go                     # 入口 + 显式注册示例
 │   ├── app.go                      # 侧栏 + 卡片流 + 控制条
@@ -229,7 +229,7 @@ ant.Apply(ant.Light(ant.WithPrimary(style.Hex("#1677ff")), ant.WithDensity(ant.C
 | F3 | 代码视图（真实源码 + 只读展示） | 2 | ✅ | `ui/editor` 只读代码视图（语法高亮 + 行号）+ 复制代码按钮 |
 | F4 | 示例注册表 + 分类 | 1 | ✅ | `samples/registry.go` |
 | F5 | `go:embed` 片段提取 | 2 | ✅ | `samples/extract.go` |
-| F6 | 截图生成与回归 | 3 | ✅ | 4 张 Gallery 级 + 1460 张逐示例基线（365 示例 × 4 组合）；README 嵌图自动化（`TestWriteDocsScreenshots`） |
+| F6 | 截图生成与回归 | 3 | ✅ | 4 张 Gallery 级 + 1556 张逐示例基线（389 示例 × 4 组合）；README 嵌图自动化（`TestWriteDocsScreenshots`） |
 | | **小计** | **14** | | |
 
 **总计估算：约 121 人日**（立项估算；示例编写约 21 人日摊入各控件）。单人约 6 个月，2 人并行约 3.5 个月。
@@ -263,11 +263,11 @@ W13-18 M4 缺口控件 + 缺口示例 + 图标 + 文档嵌图 + 发布
 
 1. **单元测试**：每个控件文件对应 `_test.go`，覆盖变体渲染、点击/键入、禁用、主题与密度组合。
 2. **静态一致性检查**：`go run ./internal/check` 扫描 `ant/`、`ant-mobile/`，禁止裸 `style.Hex` / `style.RGB` / `style.RGBA` / `style.Oklch` 与裸间距字面量（0 与 1px 豁免），并校验模块路径与 MyGo CLI 版本一致。
-3. **视觉回归**：`gallery` 包用 `ui.NewTester` 渲染 **4 种组合**（亮/暗 × 标准/紧凑，末张另叠加大字号），与 `samples/testdata/golden/gallery-*.png` 逐字节比对；另有 **逐示例基线**（`samples/testdata/golden/controls/`，365 示例 × 4 组合）由 `TestControlScreenshots` 比对，移动端基线（`samples/testdata/golden/mobile/`，8 例 × 亮/暗 2 组合）由 `TestMobileScreenshots` 比对。基线均带平台清单（`manifest.json`）：基线平台逐字节比对，其它平台默认只渲染不比对（字体栈不同），设 `GOLDEN_TOLERANCE=1` 时改用像素容差比对（CI visual / nightly macOS 视觉任务开启），详见 [07 §8](07-samples-gallery.md#8-截图生成与文档联动实际)。
+3. **视觉回归**：`gallery` 包用 `ui.NewTester` 渲染 **4 种组合**（亮/暗 × 标准/紧凑，末张另叠加大字号），与 `samples/testdata/golden/gallery-*.png` 逐字节比对；另有 **逐示例基线**（`samples/testdata/golden/controls/`，389 示例 × 4 组合）由 `TestControlScreenshots` 比对，移动端基线（`samples/testdata/golden/mobile/`，8 例 × 亮/暗 2 组合）由 `TestMobileScreenshots` 比对。基线均带平台清单（`manifest.json`）：基线平台逐字节比对，其它平台默认只渲染不比对（字体栈不同），设 `GOLDEN_TOLERANCE=1` 时改用像素容差比对（CI visual / nightly macOS 视觉任务开启），详见 [07 §8](07-samples-gallery.md#8-截图生成与文档联动实际)。
 4. **交互测试**：`TestGalleryInteractions` / `TestGallerySampleInteraction` 验证切换与点击反馈；控件级 `_test.go` 覆盖点击/键入/禁用/加载态。
 5. **CI 门禁**：`gofmt` + `go vet` + `go test ./...` + 静态检查全部通过才允许合并。
 
-> 已全部实现：逐控件/逐示例截图基线（1460 张，365 示例 × 4 组合）、文档嵌图自动化（`TestWriteDocsScreenshots`）、表格千行宏基准（`BenchmarkTable1k`）。
+> 已全部实现：逐控件/逐示例截图基线（1556 张，389 示例 × 4 组合）、文档嵌图自动化（`TestWriteDocsScreenshots`）、表格千行宏基准（`BenchmarkTable1k`）。
 ## 9. 风险登记册
 
 | 风险 | 概率/影响 | 应对 |
@@ -353,7 +353,7 @@ WBS A–F 全部完成（见 §11），v0.3.0 已发布。以下为后续可选�
 | 导出面守卫 | `api/ant.txt` / `api/internal.txt` 基线 + CI `make api-check`（apidiff） | 基线与代码零差异 |
 | 示例覆盖 | `tools/docsite/coverage_test.go`：每个构造函数与 Option 型导出必须在 samples/ 或 gallery/ 有用法；`stats_test.go` 守卫文档计数 | `go test ./tools/docsite` |
 | 文档同步 | README（中英）/ 教程 / 设计文档的过期 API 引用与 0.x 表述修正；`08-migration` §6 给出 0.x → 1.0 改名对照 | 自动化扫描 `ant.*` 引用均存在于导出面 |
-| Gallery | 105 页逐页截图审查（亮 / 暗），对齐 antd 6.7.2；修正项见 CHANGELOG「Gallery 真实渲染逐页审查」各条 | 1460 张逐示例基线 + 4 张 Gallery 级基线 |
+| Gallery | 105 页逐页截图审查（亮 / 暗），对齐 antd 6.7.2；修正项见 CHANGELOG「Gallery 真实渲染逐页审查」各条 | 1556 张逐示例基线 + 4 张 Gallery 级基线 |
 | 版本决策 | ADR 0003：基于 MyGo v0.11.1 冻结，不跟随 MyGo 1.0 beta 的新引擎 | — |
 
 发版步骤（手动）：CHANGELOG 已有 `[1.0.0] - 2026-12-16` 小节（日期与实际发布日不同时改这一处）→

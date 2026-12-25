@@ -4,6 +4,7 @@ import (
 	"slices"
 	"strconv"
 	"strings"
+	"time"
 
 	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
@@ -18,6 +19,9 @@ type TransferItem struct {
 	Key string
 	// Label 显示文字（搜索也按它过滤）。
 	Label string
+	// Disabled 单条禁用（antd dataSource[].disabled）：仍显示，但不勾选、不可
+	// 被全选/反选选中、不参与移动；行与复选框呈禁用色。
+	Disabled bool
 }
 
 // TransferTitles 两列标题（默认「未选」/「已选」）。
@@ -40,6 +44,8 @@ func TransferSearchable() ControlOption {
 //
 // 共享选项 Disabled / OnChange / AriaLabel 与专属选项 TransferTitles /
 // TransferSearchable 可用；Disabled 禁用整个穿梭框（行、搜索框与移动按钮）。
+// 单条禁用用 TransferItem.Disabled；全选 / 反选在列表头的下拉里（antd
+// header-dropdown，hover 或点击箭头唤出）。
 // Size / Loading / Placeholder / AllowClear / Invalid / OnClick 不生效。
 //
 // 与 v1 的差异：right 绑定由 *[]string 改为 *ui.Signal[[]string]；内部的
@@ -65,14 +71,33 @@ func Transfer(right *ui.Signal[[]string], items []TransferItem, opts ...ControlO
 	if rightTitle == "" {
 		rightTitle = loc().TransferRightTitle
 	}
+	// 新增 Locale 字段对旧的自定义 Locale 可能是零值（SetLocale 整体替换），
+	// 这里逐个回退到 DefaultLocale 的默认文案，保持兼容。
+	dl := DefaultLocale()
+	selectAllText, deselectAllText := loc().TransferSelectAll, loc().TransferDeselectAll
+	if selectAllText == "" {
+		selectAllText = dl.TransferSelectAll
+	}
+	if deselectAllText == "" {
+		deselectAllText = dl.TransferDeselectAll
+	}
+	invertText := loc().TransferSelectInvert
+	if invertText == "" {
+		invertText = dl.TransferSelectInvert
+	}
+	selectMenuText := loc().TransferSelectMenu
+	if selectMenuText == "" {
+		selectMenuText = dl.TransferSelectMenu
+	}
 
 	// 控件自管状态：构造时创建一次（不在绑定或回调里新建信号）。
 	picked := ui.NewSet[string]()  // 当前勾选（待移动）的 Key
 	queryLeft := ui.NewSignal("")  // 左列搜索词
 	queryRight := ui.NewSignal("") // 右列搜索词
 
-	// 两列等高（antd Transfer 列表固定高度、容器 align-items: stretch）。
-	host := ui.Row().Style(s.Gap(t.Space(3)), s.Align(s.Stretch))
+	// 两列等高（antd Transfer 列表固定高度、容器 align-items: stretch）；
+	// 列与操作列间距 antd actions margin: 0 8px（Space(2)）。
+	host := ui.Row().Style(s.Gap(t.Space(2)), s.Align(s.Stretch))
 	if cfg.label != "" {
 		host.Label(cfg.label)
 	}
@@ -139,7 +164,7 @@ func Transfer(right *ui.Signal[[]string], items []TransferItem, opts ...ControlO
 		}
 		changed := false
 		for _, it := range items {
-			if !picked.Has(it.Key) {
+			if it.Disabled || !picked.Has(it.Key) {
 				continue
 			}
 			picked.Delete(it.Key)
@@ -179,13 +204,25 @@ func Transfer(right *ui.Signal[[]string], items []TransferItem, opts ...ControlO
 		)
 		// visible 是当前搜索过滤后的可见项；status 0=未选 1=部分 2=全选（antd 三态）。
 		visible := func() []TransferItem { return filterSide(toRight, query) }
-		status := func() int {
+		// enabled 是可见项里未单条禁用的项：全选 / 反选 / 计数只作用于它们
+		// （antd getEnabledItemKeys(filteredItems)）；disabled 行仍计入总数与列表。
+		enabled := func() []TransferItem {
 			shown := visible()
-			if len(shown) == 0 {
+			out := make([]TransferItem, 0, len(shown))
+			for _, it := range shown {
+				if !it.Disabled {
+					out = append(out, it)
+				}
+			}
+			return out
+		}
+		status := func() int {
+			itemsEnabled := enabled()
+			if len(itemsEnabled) == 0 {
 				return 0
 			}
 			n := 0
-			for _, it := range shown {
+			for _, it := range itemsEnabled {
 				if picked.Has(it.Key) {
 					n++
 				}
@@ -193,7 +230,7 @@ func Transfer(right *ui.Signal[[]string], items []TransferItem, opts ...ControlO
 			switch {
 			case n == 0:
 				return 0
-			case n == len(shown):
+			case n == len(itemsEnabled):
 				return 2
 			}
 			return 1
@@ -212,13 +249,14 @@ func Transfer(right *ui.Signal[[]string], items []TransferItem, opts ...ControlO
 				s.BorderColor(internal.SplitColor(t)), // antd 头部底线 colorSplit
 			)
 			head.Children(func() {
-				transferSelectAllBox(t, cfg, picked, visible, status, title)
+				transferSelectAllBox(t, cfg, picked, enabled, status, title)
+				transferHeaderDropdown(t, cfg, picked, enabled, status, title, selectAllText, deselectAllText, invertText, selectMenuText)
 				// 计数随 right / 搜索词更新：勾选后显示「已选/可见总数 项」，否则「总数 项」。
 				ui.Text(func() string {
 					shown := visible()
 					selected := 0
 					for _, it := range shown {
-						if picked.Has(it.Key) {
+						if !it.Disabled && picked.Has(it.Key) {
 							selected++
 						}
 					}
@@ -232,26 +270,19 @@ func Transfer(right *ui.Signal[[]string], items []TransferItem, opts ...ControlO
 				ui.Text(title).Style(s.FontSize(t.FontSize), s.TextColor(s.Palette.Text), s.SingleLine(true))
 			})
 			if cfg.transferSearchable {
-				// 面板宽 Space(45)=180；输入框用显式宽度（180-2 边框-16 左右留白），
-				// 不能用 FillWidth——它按整页宽度解析，会顶出面板右边界。
+				// 用 antd 标准 Input（32px 高、圆角 6、边框、prefix 放大镜、有值时
+				// allowClear 清除按钮）；宽度按面板 180 − 2 边框 − 16 左右留白 = 162。
+				// 不能依赖 FillWidth（它按整页宽度解析，会顶出面板右边界）。
 				ui.Box().Children(func() {
-					inAttrs := []s.Attr{
-						s.Width(t.Space(38)),
-						s.Height(t.Space(7)),
-						s.Margin(t.Space(2)),
-						s.Padding(0, t.Space(2)),
-						s.Radius(t.Radius),
-						s.BorderWidth(1),
-						s.BorderColor(s.Palette.Border),
-						s.FontSize(t.FontSize),
-					}
-					if cfg.disabled {
-						// 禁用态输入框必须与面板同铺 colorBgContainerDisabled 且文字禁用色；
-						// 否则亮色下仍是白底，看起来可编辑（antd .ant-transfer-disabled + Input[disabled]）。
-						inAttrs = append(inAttrs, s.Background(internal.FillDisabled(t)), s.TextColor(internal.TextDisabled(t)))
-					}
-					ui.TextInput(query).Placeholder(loc().Search).Search().Style(inAttrs...).
-						Disabled(cfg.disabled).DimDisabled(false).Label(loc().Search)
+					TextInput(query,
+						Placeholder(loc().Search),
+						AriaLabel(loc().Search),
+						AllowClear(),
+						Disabled(cfg.disabled),
+						InputPrefix(func() {
+							Icon(Search, IconSizeDIP(internal.FontText(t, 1.0)), IconColor(internal.TextTertiary(t)))
+						}),
+					).Style(s.Width(t.Space(40.5)), s.Margin(t.Space(2)))
 				})
 			}
 			// 列表体固定在面板剩余高度内滚动（antd 200 高：header 40 + 搜索 48）。
@@ -263,32 +294,38 @@ func Transfer(right *ui.Signal[[]string], items []TransferItem, opts ...ControlO
 					shown := visible()
 					for _, it := range shown {
 						key, label := it.Key, it.Label
+						rowDisabled := cfg.disabled || it.Disabled
 						// ButtonBase 默认主轴居中：显式 Justify(Start) 让复选框与文字
 						// 左对齐、与搜索框同缘。
-						row := ui.ButtonBase().Style(
+						rowAttrs := []s.Attr{
 							s.Width(s.Fill),
-							s.Height(t.Space(8)),
-							s.Padding(0, t.Space(4)),
+							// antd：min-height 32、padding 5px 12px（长 Label 可换行前先省略）。
+							s.MinHeight(t.Space(8)),
+							s.Padding(t.Space(1.25), t.Space(3)),
 							s.Justify(s.Start),
 							s.Align(s.Center),
 							s.Gap(t.Space(2)),
-							s.Hover(s.Background(s.Palette.SurfaceHover)),
-						).Group().Label(label)
-						if !cfg.disabled {
+						}
+						if !rowDisabled {
+							rowAttrs = append(rowAttrs, s.Hover(s.Background(s.Palette.SurfaceHover)))
+						}
+						row := ui.ButtonBase().Style(rowAttrs...).Group().Label(label)
+						if !rowDisabled {
 							// 勾选行：浅主色底（保持悬停时为勾选底色）。
 							row.Style(s.When(
 								func() bool { return picked.Has(key) },
 								s.Of(s.Background(SelectionBg(t)), s.Hover(s.Background(SelectionBg(t)))),
 							))
 						}
-						row.Disabled(cfg.disabled).DimDisabled(false)
+						row.Disabled(rowDisabled).DimDisabled(false)
 						row.Children(func() {
 							// antd Transfer 行首是方形复选框，选中为主色实心 + 勾。
-							transferCheckbox(t, cfg, picked, key)
-							ui.Text(label).Style(s.TextColor(transferLabelColor(t, cfg)), s.FontSize(t.FontSize))
+							transferCheckbox(t, cfg, picked, key, it.Disabled)
+							// antd `.ant-transfer-list-item-text`：flex 占满余宽、单行省略号。
+							ui.Text(label).Style(s.TextColor(transferLabelColor(t, cfg, it.Disabled)), s.FontSize(t.FontSize), s.SingleLine(true), s.Grow(1))
 						})
 						row.OnClick(func() {
-							if cfg.disabled {
+							if rowDisabled {
 								return
 							}
 							picked.Toggle(key)
@@ -315,11 +352,11 @@ func Transfer(right *ui.Signal[[]string], items []TransferItem, opts ...ControlO
 		panel(leftTitle, false, queryLeft)
 		// 中间操作列：AlignSelf(Center) 让两个按钮在两列之间垂直居中
 		// （宿主 Row 是 Start 对齐，不设的话按钮会贴在顶部）。
-		mid := ui.Column().Style(s.Gap(t.Space(2)), s.Align(s.Center), s.AlignSelf(s.Center))
+		mid := ui.Column().Style(s.Gap(t.Space(1)), s.Align(s.Center), s.AlignSelf(s.Center))
 		mid.Children(func() {
-			// antd 操作按钮：primary small（24×24、圆角 6）；所在列表有勾选行时为
-			// 主色实底 + 白色箭头，否则为禁用态（colorBgContainerDisabled 底 +
-			// colorTextDisabled 箭头）。
+			// antd 操作按钮：primary small（24×24、圆角 4、1px 描边）；所在列表有
+			// 勾选行时主色实底（描边同底色）+ 白色箭头，否则禁用态
+			// （colorBgContainerDisabled 底 + colorBorder 描边 + colorTextDisabled 箭头）。
 			arrow := func(svg string, toRight bool) {
 				// active 读取 right 与 picked 信号：所在源列表里有勾选项且未禁用。
 				active := func() bool {
@@ -328,7 +365,7 @@ func Transfer(right *ui.Signal[[]string], items []TransferItem, opts ...ControlO
 					}
 					m := onRight()
 					for _, it := range items {
-						if picked.Has(it.Key) && m[it.Key] == !toRight {
+						if !it.Disabled && picked.Has(it.Key) && m[it.Key] == !toRight {
 							return true
 						}
 					}
@@ -337,15 +374,19 @@ func Transfer(right *ui.Signal[[]string], items []TransferItem, opts ...ControlO
 				btn := ui.ButtonBase().Style(
 					s.Width(t.Space(6)),
 					s.Height(t.Space(6)),
-					s.Radius(t.Radius),
-					s.BorderWidth(0),
-					s.BorderColor(s.Transparent),
+					s.Radius(internal.ControlRadius(t, Small)),
+					s.BorderWidth(1),
+					s.BorderColor(t.Border),
 					s.Background(internal.FillDisabled(t)),
 					s.Align(s.Center),
 					s.Justify(s.Center),
+					s.Hover(s.Background(internal.FillDisabled(t)), s.BorderColor(t.Border)),
+					s.Pressed(s.Background(internal.FillDisabled(t)), s.BorderColor(t.Border)),
 					s.When(active, s.Of(
 						s.Background(s.Palette.Accent),
-						s.Hover(s.Background(HoverColor(t, t.Accent))),
+						s.BorderColor(s.Palette.Accent),
+						s.Hover(s.Background(HoverColor(t, t.Accent)), s.BorderColor(HoverColor(t, t.Accent))),
+						s.Pressed(s.Background(ActiveColor(t, t.Accent)), s.BorderColor(ActiveColor(t, t.Accent))),
 					)),
 				).Disabled(cfg.disabled).DimDisabled(false)
 				if toRight {
@@ -374,13 +415,114 @@ func Transfer(right *ui.Signal[[]string], items []TransferItem, opts ...ControlO
 	return host
 }
 
+// transferHeaderDropdown 是列表头全选复选框旁的 antd header-dropdown：16px 的
+// 下拉箭头，悬停或点击唤出菜单；菜单项为「全选 / 取消全选」与「反选」，只作用
+// 于当前可见且未单条禁用的项（antd getEnabledItemKeys(filteredItems)）。
+// 文案来自新增 Locale 字段（TransferSelectAll / TransferDeselectAll /
+// TransferSelectInvert / TransferSelectMenu）；旧的自定义 Locale 未填这些字段时
+// 调用方已回退 DefaultLocale。
+func transferHeaderDropdown(t *ui.Theme, cfg *controlConfig, picked *ui.Set[string], enabled func() []TransferItem, status func() int, title, selectAllText, deselectAllText, invertText, menuLabel string) ui.Element {
+	c := ui.Current()
+	open := ui.NewSignal(false)
+	var anchorHover, panelHover bool
+	var closeTimer func()
+	cancelClose := func() {
+		if closeTimer != nil {
+			closeTimer()
+			closeTimer = nil
+		}
+	}
+	onHoverChange := func() {
+		if cfg.disabled {
+			return
+		}
+		if anchorHover || panelHover {
+			cancelClose()
+			open.Set(true)
+			return
+		}
+		cancelClose()
+		closeTimer = c.After(150*time.Millisecond, func() {
+			closeTimer = nil
+			if !anchorHover && !panelHover {
+				open.Set(false)
+			}
+		})
+	}
+	anchor := ui.ButtonBase().Style(
+		s.Width(t.Space(4)),
+		s.Height(t.Space(4)),
+		s.Radius(internal.ControlRadius(t, Small)),
+		s.Align(s.Center),
+		s.Justify(s.Center),
+		s.NoShrink(true),
+		s.Background(s.Transparent),
+		s.Hover(s.Background(internal.FillSecondary(t))),
+		s.When(open.Get, s.Background(internal.FillSecondary(t))),
+	).Label(menuLabel + " " + title).Disabled(cfg.disabled).DimDisabled(false)
+	anchor.Children(func() {
+		Icon(Down, IconSizeDIP(t.Space(3)), IconColor(internal.TextTertiary(t)))
+	})
+	anchor.OnHover(func(in bool) {
+		anchorHover = in
+		onHoverChange()
+	})
+	anchor.OnClick(func() {
+		if cfg.disabled {
+			return
+		}
+		open.Set(!open.Peek())
+	})
+	ui.Watch(open.Get, func(on, _ bool) {
+		if !on {
+			panelHover = false
+			cancelClose()
+		}
+	})
+	ui.PopoverBase(anchor, open, func(panel ui.Element) {
+		panel.OnHover(func(in bool) {
+			panelHover = in
+			onHoverChange()
+		})
+		internal.PopupPanelSlide(t, panel, false)
+		ui.Dynamic(func() {
+			itemsEnabled := enabled()
+			all := status() == 2
+			first := selectAllText
+			if all {
+				first = deselectAllText
+			}
+			items := []MenuItem{
+				{Label: first, OnSelect: func() {
+					if all {
+						for _, it := range itemsEnabled {
+							picked.Delete(it.Key)
+						}
+						return
+					}
+					for _, it := range itemsEnabled {
+						picked.Add(it.Key)
+					}
+				}},
+				{Label: invertText, OnSelect: func() {
+					for _, it := range itemsEnabled {
+						picked.Toggle(it.Key)
+					}
+				}},
+			}
+			dropdownMenu(t, items, func() { open.Set(false) })
+		})
+	})
+	return anchor
+}
+
 // transferSelectAllBox 是列表头的三态全选复选框（antd Section.js
 // showSelectAll 默认开启的 Checkbox）：未选空框 / 部分选中的主色小方块 /
 // 全选主色实底白勾；点击在「全选当前可见项」与「取消当前可见项」间切换，
 // 搜索时只作用于过滤后的可见项（antd getEnabledItemKeys(filteredItems)）。
 // status 0=未选 1=部分 2=全选；空列表（或整控件禁用）时复选框禁用。
-func transferSelectAllBox(t *ui.Theme, cfg *controlConfig, picked *ui.Set[string], visible func() []TransferItem, status func() int, title string) ui.Element {
-	disabledNow := func() bool { return cfg.disabled || len(visible()) == 0 }
+func transferSelectAllBox(t *ui.Theme, cfg *controlConfig, picked *ui.Set[string], enabled func() []TransferItem, status func() int, title string) ui.Element {
+	disabledNow := func() bool { return cfg.disabled || len(enabled()) == 0 }
 	box := ui.ButtonBase().Style(
 		s.Width(t.Space(4)),
 		s.Height(t.Space(4)),
@@ -431,7 +573,7 @@ func transferSelectAllBox(t *ui.Theme, cfg *controlConfig, picked *ui.Set[string
 		if disabledNow() {
 			return
 		}
-		shown := visible()
+		shown := enabled()
 		if status() == 2 {
 			for _, it := range shown {
 				picked.Delete(it.Key)
@@ -445,9 +587,9 @@ func transferSelectAllBox(t *ui.Theme, cfg *controlConfig, picked *ui.Set[string
 	return box
 }
 
-// transferLabelColor 穿梭框行文字色：默认正文色，禁用时取禁用文字色。
-func transferLabelColor(t *ui.Theme, cfg *controlConfig) s.Color {
-	if cfg.disabled {
+// transferLabelColor 穿梭框行文字色：默认正文色，禁用（整列或单条）时取禁用文字色。
+func transferLabelColor(t *ui.Theme, cfg *controlConfig, itemDisabled bool) s.Color {
+	if cfg.disabled || itemDisabled {
 		return internal.TextDisabled(t)
 	}
 	return t.Text
@@ -456,8 +598,9 @@ func transferLabelColor(t *ui.Theme, cfg *controlConfig) s.Color {
 // transferCheckbox 绘制 antd 风格的 16px 复选方框；勾选态由 picked 集合的
 // 响应式读取驱动（点击行只改集合，不重建行）。不复用 checkbox.go 的私有
 // helper，避免分组间签名互锁。
-func transferCheckbox(t *ui.Theme, cfg *controlConfig, picked *ui.Set[string], key string) ui.Element {
+func transferCheckbox(t *ui.Theme, cfg *controlConfig, picked *ui.Set[string], key string, itemDisabled bool) ui.Element {
 	checked := func() bool { return picked.Has(key) }
+	off := cfg.disabled || itemDisabled
 	box := ui.Box().Style(
 		s.Width(t.Space(4)),
 		s.Height(t.Space(4)),
@@ -479,16 +622,18 @@ func transferCheckbox(t *ui.Theme, cfg *controlConfig, picked *ui.Set[string], k
 			s.BorderColor(t.Accent),
 		),
 		// 禁用：浅灰底 + 常规描边（后写覆盖前面的状态）。
-		s.When(cfg.disabled,
+		s.When(off,
 			s.Background(internal.FillDisabled(t)),
 			s.BorderColor(t.Border),
+			s.Hover(s.Background(internal.FillDisabled(t)), s.BorderColor(t.Border)),
+			s.GroupHover(s.BorderColor(t.Border)),
 		),
 	)
 	box.Children(func() {
 		ui.Dynamic(func() {
 			if checked() {
 				fg := s.Color(white)
-				if cfg.disabled {
+				if off {
 					fg = internal.TextDisabled(t)
 				}
 				Icon(Check, IconSizeDIP(t.Space(2.5)), IconColor(fg))

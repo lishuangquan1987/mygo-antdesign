@@ -96,16 +96,16 @@ var controlInteractions = map[string][]string{
 	"主题与本地化/Locale 文案替换": {"click:删除", "wait:300"}, // 抽屉
 	"反馈/抽屉":              {"click:打开抽屉", "wait:400"},
 	"反馈/抽屉宽度":            {"click:默认宽度", "wait:400"},
-	"反馈/可关闭抽屉":           {"click:打开可关闭抽屉", "wait:400"},
+	"反馈/无关闭按钮抽屉":         {"click:打开无关闭按钮抽屉", "wait:400"},
 	// 轻提示 / 通知
 	"反馈/轻提示与通知": {"click:成功消息", "click:通知", "wait:300"},
 	"反馈/通知类型":   {"click:部署完成", "click:有可用更新", "click:磁盘空间不足", "click:构建失败", "wait:300"},
 	"反馈/轻提示类型":  {"click:成功", "click:警告", "click:错误", "click:信息", "wait:300"},
-	"反馈/通知时长":   {"click:短时通知", "wait:300"},
+	"反馈/顶部通知时长": {"click:短时通知", "wait:300"},
 	// MyGo 的轻提示最多同屏 3 条（toastLimit）：先点「信息」让它被挤出，保留警告 / 错误 / 成功
-	"反馈/Notify 通知样式":  {"click:信息", "click:警告", "click:错误", "click:成功", "wait:300"},
+	"反馈/顶部通知样式":       {"click:信息", "click:警告", "click:错误", "click:成功", "wait:300"},
 	"反馈/消息 key 与手动关闭": {"click:推进上传状态", "click:推进上传状态", "wait:300"},
-	"反馈/通知 key":       {"click:刷新同步状态", "wait:300"},
+	"反馈/顶部通知 key":     {"click:刷新同步状态", "wait:300"},
 	"反馈/水印、引导与通知":     {"click:显示通知", "wait:300"},
 	// 预览卡片：悬停延迟 200ms（示例显式设置）后弹出，等待超过延迟再截。
 	"原生补充/预览卡片": {"hover:悬停查看用户", "wait:900"},
@@ -121,7 +121,7 @@ var controlInteractions = map[string][]string{
 	"反馈/右键菜单":   {"right:右键这一行打开菜单", "wait:200"},
 	"导航/下拉菜单":   {"click:点击触发", "wait:300"},
 	"导航/禁用菜单项":  {"click:更多操作", "wait:300"},
-	"导航/下拉悬停延迟": {"hover:悬停 600ms 后弹出", "wait:900"},
+	"导航/下拉关闭延迟": {"hover:移开 600ms 后关闭", "wait:900"},
 	// 下拉 / 级联 / 树选择 / 日期时间
 	"选择控件/下拉选择":   {"combo:0", "wait:300"},
 	"选择控件/多选与可搜索": {"combo:0", "wait:300"},
@@ -134,8 +134,8 @@ var controlInteractions = map[string][]string{
 	"输入框/日期尺寸":    {"popup:0", "wait:300"},
 	"输入框/表单内日期":   {"popup:0", "wait:300"},
 	// 取色
-	"输入框/取色块":  {"click:选择颜色", "wait:300"},
-	"缺口控件/取色块": {"click:选择颜色", "wait:300"},
+	"输入框/取色块":      {"click:选择颜色", "wait:300"},
+	"缺口控件/取色块三档尺寸": {"click:选择颜色", "wait:300"},
 	// 自动补全 / 提及
 	"输入框/自动补全":         {"combo:0", "type:上", "wait:200"},
 	"选择控件/自动补全建议":      {"combo:0", "type:上", "wait:200"},
@@ -167,7 +167,7 @@ var controlForceCanvas = map[string][2]int{
 	// 通知卡片 / 轻提示盖住同一行其余触发器
 	"反馈/通知类型":         {960, controlH},
 	"反馈/轻提示类型":        {960, controlH},
-	"反馈/Notify 通知样式":  {960, controlH},
+	"反馈/顶部通知样式":       {960, controlH},
 	"反馈/消息 key 与手动关闭": {960, controlH},
 }
 

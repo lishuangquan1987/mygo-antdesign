@@ -76,7 +76,8 @@ func (g *Gallery) homePage(query string) {
 		c := ui.Current()
 		t := ui.Untrack(c.Theme)
 		narrow := width > 0 && width < narrowBreakpoint
-		padY, padX := t.Space(8), t.Space(10)
+		// 桌面与控件页页头/内容共用同一水平留白 (t.Space(6)=24)，不再 40 vs 16。
+		padY, padX := t.Space(8), t.Space(6)
 		if narrow {
 			padY, padX = t.Space(4), t.Space(4)
 		}
@@ -109,7 +110,7 @@ func (g *Gallery) homePage(query string) {
 				col.Children(func() {
 					box := ui.Column().Style(s.Width(s.Fill), s.Padding(t.Space(16), 0), s.Align(s.Center))
 					box.Children(func() {
-						ant.Empty(ant.EmptyDescription("未找到匹配的控件，试试其他关键词"))
+						g.noMatchEmpty()
 					})
 				})
 				return
@@ -158,7 +159,7 @@ func (g *Gallery) overviewCardWidth(t *ui.Theme, winW float32) float32 {
 	// t.Space(64)，否则卡片按偏大的可用宽度排布，实际放不下而提前换行、
 	// 右侧留下大片空白。
 	side := sidebarWidth(t)
-	pad := t.Space(10)
+	pad := t.Space(6)
 	minCol := float32(210)
 	if t.FontSize > 14 {
 		// 「大」尺寸把字号抬到 16px；侧栏同时封顶 280 后，若最小列宽仍按 210
@@ -215,17 +216,22 @@ func (g *Gallery) overviewCard(p samples.ControlPage, cat samples.Category, widt
 		name.Children(func() {
 			title := ui.Row().Style(s.Align(s.Center), s.Gap(t.Space(1)))
 			title.Children(func() {
-				ui.Text(samples.PageZh(p.Name)).
+				ui.Text(pageHeading(p.Name)).
 					Style(s.FontSize(fontAt(t, 0.9)), s.FontWeight(600), s.TextColor(s.Palette.Text), s.SingleLine(true))
 				// MyGo 角标在窄卡片里会挤掉中文名，两列排布下只保留中文名 + 英文名。
 				if samples.IsMyGoOnly(p.Name) && !g.narrow() {
 					ant.Tag("MyGo", ant.TagPrimary())
 				}
 			})
-			ui.Text(p.Name).Style(s.TextColor(s.Palette.TextMuted), s.FontSize(fontAt(t, 0.72)), s.SingleLine(true))
+			// 非英文页名（IDE 风格→IDE 布局示例）不再把近义中文名当双语副标题，
+			// 只显示一个名称（与页头 / 侧栏一致）。
+			if isASCIIPageName(p.Name) {
+				ui.Text(p.Name).Style(s.TextColor(s.Palette.TextMuted), s.FontSize(fontAt(t, 0.72)), s.SingleLine(true))
+			}
 		})
 	})
 	card.OnClick(func() {
+		g.searchOrigin = "" // 主动点选结果后清空搜索不回跳
 		g.selected.Set(p.Name)
 		g.codeTab.Set(0)
 		writeHashPage(p.Name) // wasm 在线预览：深链同步（与侧栏导航项一致，桌面为 no-op）

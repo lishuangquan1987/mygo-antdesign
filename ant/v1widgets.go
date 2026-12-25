@@ -146,7 +146,10 @@ func OneTimeCodeInput(value *ui.Signal[string], opts ...OneTimeCodeOption) ui.El
 	// 本地化值，既让 ant.SetLocale 生效，也确保空框的占位与朗读名一致。
 	out = out.Placeholder(defaultLabel)
 	if cfg.disabled {
-		out = out.Disabled(true)
+		// MyGo 1.0 的 OneTimeCode 读外层 Disabled 只拦输入，格子本身仍是
+		// 白底深字；用统一透明度把整组格子做成可辨识的禁用观感（原生不
+		// 暴露逐格禁用色，故不改单格颜色）。
+		out = out.Disabled(true).DimDisabled(false).Style(s.Opacity(0.45))
 	}
 	return out
 }
@@ -167,14 +170,8 @@ func ShortcutRecorderPlaceholder(s string) ShortcutRecorderOption {
 	return func(c *shortcutRecorderConfig) { c.placeholder = s }
 }
 
-// ShortcutRecorderAriaLabel 无障碍名称（挂在录制框外层的名称）。
-//
-// 已知上游限制（MyGo v1.0.0-beta.14）：ui.ShortcutRecorder 把真正可聚焦的
-// 输入区作为内部子元素，Label 只作用于 ant 包装的外层容器（role=group）；
-// 读屏/辅助技术聚焦录制框时读到的按钮名仍是当前快捷键（如 “Ctrl+Shift+K”），
-// 不是这里给的应用名称。ant 层的 Element 无法触达内部子节点，在本仓库内不能
-// 修正；需 MyGo 把 Label 传到其内部 focusable field（或暴露该 field 的句柄）。
-// 选项与字段保留不变，上游修复后自动成为焦点名，无需改 API。
+// ShortcutRecorderAriaLabel 无障碍名称：直接命名可聚焦的录制字段，读屏先读
+// 它再读当前快捷键；未设置时按钮名由占位文字 / 当前快捷键自然给出。
 func ShortcutRecorderAriaLabel(s string) ShortcutRecorderOption {
 	return func(c *shortcutRecorderConfig) { c.ariaLabel = s }
 }
@@ -191,39 +188,168 @@ func ShortcutRecorderOnRecording(fn func(recording bool)) ShortcutRecorderOption
 	return func(c *shortcutRecorderConfig) { c.onRecording = fn }
 }
 
-// ShortcutRecorder 快捷键录制框（MyGo 1.0 新增原生控件 ui.ShortcutRecorder）：
+// ShortcutRecorder 快捷键录制框（ant 层按 MyGo ui.ShortcutRecorder 的行为
+// 自绘，以修正其无障碍名称并让清空按钮跟随 ant.Locale）：
 // 点击或聚焦后按 Enter / Space 开始录制，按下带修饰键的按键或功能键即写入
-// value；Esc 取消、Backspace / Delete 清空。
+// value；Esc 取消、Backspace / Delete 清空。录制中按 Tab 焦点移走也会结束
+// 录制（不改 value）。录到的组合键需带 Shift 以外的修饰键，或为 F1–F12。
 //
-// 无障碍标题目前只命名外层容器，焦点朗读名仍为快捷键值，见
-// ShortcutRecorderAriaLabel 的上游限制说明。
+// 与原生的差异：不接管窗口级按键捕获，也不检测菜单项快捷键冲突；录制只
+// 作用于获得焦点的录制框。Validate 返回的错误文案显示在框内（Danger 色）
+// 并保持录制；清空 / 取消按钮是不可 Tab 聚焦但可被读屏命名的按钮。
 //
 //	keys := ui.NewSignal(ui.KeyShortcut{Mods: ui.Cmd | ui.Shift, Key: ui.KeyK})
 //	ant.ShortcutRecorder(keys, ant.ShortcutRecorderAriaLabel("显示启动器"))
 func ShortcutRecorder(value *ui.Signal[ui.KeyShortcut], opts ...ShortcutRecorderOption) ui.Element {
+	c := ui.Current()
 	cfg := &shortcutRecorderConfig{}
 	for _, o := range opts {
 		if o != nil {
 			o(cfg)
 		}
 	}
-	el := ui.ShortcutRecorder(value)
-	if cfg.placeholder != "" {
-		el = el.Placeholder(cfg.placeholder)
-	} else {
-		el = el.Placeholder(loc().ShortcutRecorderPlaceholder)
+	t := ui.Untrack(c.Theme)
+	placeholder := cfg.placeholder
+	if placeholder == "" {
+		placeholder = loc().ShortcutRecorderPlaceholder
 	}
-	if cfg.validate != nil {
-		el = el.Validate(cfg.validate)
+	recording := ui.NewSignal(false)
+	refused := ui.NewSignal("")
+	stop := func() {
+		if !recording.Peek() {
+			return
+		}
+		recording.Set(false)
+		refused.Set("")
+		if cfg.onRecording != nil {
+			cfg.onRecording(false)
+		}
 	}
-	if cfg.onRecording != nil {
-		el = el.OnRecording(cfg.onRecording)
+	start := func() {
+		if recording.Peek() {
+			return
+		}
+		refused.Set("")
+		recording.Set(true)
+		if cfg.onRecording != nil {
+			cfg.onRecording(true)
+		}
 	}
-	out := el.Element
-	if cfg.ariaLabel != "" {
-		out = out.Label(cfg.ariaLabel)
-	}
-	return out
+
+	frame := inputFrame(t, &controlConfig{size: internal.SizeMiddle})
+	frame.Children(func() {
+		field := ui.ButtonBase().Style(
+			s.Width(s.Fill),
+			s.Height(s.Fill),
+			s.Align(s.Center),
+			s.Justify(s.Start),
+			s.Gap(t.Space(1)),
+			s.Padding(0, t.Space(0.5)),
+			s.Radius(0),
+		)
+		if cfg.ariaLabel != "" {
+			field = field.Label(cfg.ariaLabel)
+		}
+		field.Children(func() {
+			ui.Text(func() string {
+				if recording.Get() {
+					if why := refused.Get(); why != "" {
+						return why
+					}
+					return placeholder
+				}
+				if v := value.Get(); !v.IsZero() {
+					return v.String()
+				}
+				return placeholder
+			}).Style(
+				s.SingleLine(true),
+				s.FontSize(t.FontSize),
+				s.TextColor(func() s.Color {
+					switch {
+					case recording.Get() && refused.Get() != "":
+						return t.Danger
+					case recording.Get() || value.Peek().IsZero():
+						return internal.TextTertiary(t)
+					}
+					return t.Text
+				}),
+			)
+		})
+		field.OnClick(start)
+		field.OnKey(func(k ui.KeyEvent) bool {
+			if !recording.Peek() {
+				return false
+			}
+			switch {
+			case k.Key == ui.KeyUnknown:
+				return true
+			case k.Key == ui.KeyTab && k.Mods&^ui.Shift == 0:
+				// 焦点移走，录制结束；OnFocus(false) 负责 stop。
+				return false
+			case k.Key == ui.KeyEscape && k.Mods == 0:
+				stop()
+				return true
+			case (k.Key == ui.KeyBackspace || k.Key == ui.KeyDelete) && k.Mods == 0:
+				value.Set(ui.KeyShortcut{})
+				stop()
+				return true
+			}
+			mods := k.Mods & (ui.Super | ui.Ctrl | ui.Alt | ui.Shift)
+			if (k.Key < ui.KeyF1 || k.Key > ui.KeyF12) && mods&^ui.Shift == 0 {
+				// 只带 Shift 的输入键 / 无修饰键的普通键不构成快捷键。
+				return true
+			}
+			sc := ui.KeyShortcut{Mods: mods, Key: k.Key}
+			if sc != value.Peek() {
+				if cfg.validate != nil {
+					if err := cfg.validate(sc); err != nil {
+						refused.Set(err.Error())
+						return true
+					}
+				}
+				value.Set(sc)
+			}
+			stop()
+			return true
+		})
+		field.OnFocus(func(in bool) {
+			if !in {
+				stop()
+			}
+		})
+		// 清空 / 取消：保留非聚焦按钮（同原生），但名称走 Locale（不再是
+		// 上游写死的英文 "Clear"），录制中读作「取消」。
+		ui.Show(func() bool {
+			return recording.Get() || !value.Get().IsZero()
+		}, func() {
+			x := ui.Box().Style(
+				s.Width(t.Space(4)),
+				s.Height(t.Space(4)),
+				s.Radius(t.Space(2)),
+				s.Align(s.Center),
+				s.Justify(s.Center),
+				s.NoShrink(true),
+			).Role(ui.RoleButton).Label(func() string {
+				if recording.Get() {
+					return loc().Cancel
+				}
+				return loc().Clear
+			})
+			x.Children(func() {
+				clearIcon()
+			})
+			x.OnClick(func() {
+				if recording.Peek() {
+					stop()
+					return
+				}
+				value.Set(ui.KeyShortcut{})
+			})
+		})
+	})
+	inputFocusRing(frame, t, &controlConfig{size: internal.SizeMiddle})
+	return frame
 }
 
 // PreviewCardOption 定制 PreviewCard。

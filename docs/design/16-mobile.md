@@ -28,7 +28,7 @@
 
 | 不做 | 原因 |
 | --- | --- |
-| 修改 `ant/` 现有控件或导出 API | 桌面规范与移动规范独立，避免破坏 `ant` 的 105 页 / 365 示例与 1460 张基线口径 |
+| 修改 `ant/` 现有控件或导出 API | 桌面规范与移动规范独立，避免破坏 `ant` 的 105 页 / 389 示例与 1556 张基线口径 |
 | 改动 `release/v1`（v1.x 冻结线） | `ant-mobile` 只进 `main`（`/v2` 模块），v1 线不动 |
 | 1:1 复刻 antd-mobile 的 CSS 变量级定制 | MyGo 是保留模式 + Token，不存在 CSS 级联；只映射全局 Token 与常用组件级选项，其余用 Go Option 表达 |
 | 复刻 `ui/mobile` 的 Cupertino / Material 系统外观 | antd-mobile 是自有设计语言；只复用 `ui/mobile` 的手势/滚轮/分页等能力，不调用 `SetLook` 切系统风格 |
@@ -158,7 +158,7 @@ ant-mobile/                     # package antmobile（独立公开包）
 | `internal/check` | `targets` 增加 `ant-mobile`；目录追加豁免 `theme.go` / `token.go` / `cssbase.go`（全局豁免 `icons_gen.go` / `icon.go` / `variant.go` / `locale.go` 同样适用）；其余控件代码同样禁止裸颜色、裸间距、非 ASCII 字面量 |
 | `api/` + `Makefile` | 新增 `api/ant-mobile.txt` 基线；`make api-baseline` / `make api-check` 同时检查 `ant` 与 `ant-mobile`（apidiff 对两个包分别比对） |
 | `tools/geniconsmobile` | 从 `antd-mobile-icons` 生成 `ant-mobile/icons_gen.go`；只生成 antd-mobile 组件实际用到的图标，生成脚本与来源版本写入文件头 |
-| `tools/docsite` | `coverage_test.go` 扫描 `ant-mobile/`（构造函数与 Option 必须有示例用法，平台型控件走白名单）；`stats_test.go` 单独守卫移动端统计，**不改动**桌面 105 / 365 / 1460 的统计口径 |
+| `tools/docsite` | `coverage_test.go` 扫描 `ant-mobile/`（构造函数与 Option 必须有示例用法，平台型控件走白名单）；`stats_test.go` 单独守卫移动端统计，**不改动**桌面 105 / 389 / 1556 的统计口径 |
 | `samples/` | 增加独立移动端注册表与示例包（如 `samples/mobile/...`），不加入 `samples.All()` 的桌面计数；`samples/alldemos` 增加 `RegisterMobile()` / `Mobile()` |
 | `gallery/` | 增加移动端入口与 390px 手机视口展示，见 §8 |
 
@@ -489,7 +489,7 @@ Picker 滚轮惯性等用 MyGo `ui.Animate` / `ui.AnimateTo`（配合 `Transitio
 
 - 新增独立注册表（`samples/mobile` 或 `samples/mobilealldemos`），`Gallery` 通过
   `RegisterMobile()` 单独加载，**不加入 `samples.All()`**：现有 `tools/docsite/stats_test.go`
-  守卫的桌面 105 页 / 365 片段 / 1460 张基线保持不变。
+  守卫的桌面 105 页 / 389 片段 / 1556 张基线保持不变。
 - 新增移动端统计守卫（独立测试）：移动控件页数、示例片段数、基线张数，要求 README 与
   `docs/design/16`（或后续拆出的移动设计文档）口径一致。
 - `samples/mobile/` 按 antd-mobile 官方 9 组分类组织；每个组件一个控件页（变体如
@@ -595,7 +595,7 @@ Picker 滚轮惯性等用 MyGo `ui.Animate` / `ui.AnimateTo`（配合 `Transitio
 | ImageUploader / VirtualInput / NumberKeyboard 依赖设备插件与系统键盘 | 无头环境无法完整验证 | 能力接口抽象 + 测试桩；真机/模拟器冒烟清单；无插件时回退桌面文件对话框/普通输入 |
 | antd-mobile 实验性组件 API 可能变化 | 维护成本 | 标注 Experimental，M4 实施；锁定 5.43.0 基线；升级时先跑清单守卫与差异记录 |
 | MyGo 仍为 beta（beta.14 已发布，1.0 正式版未到） | 底层 API 可能在升级时变化 | 锁定依赖版本；每次升级先跑 `go build ./...`、`go test ./...` 与 `api-check`；破坏性变更单独提交并更新本文基线 |
-| 新增示例/基线破坏现有统计守卫 | 桌面 105 页 / 365 片段 / 1460 张守卫失败 | 移动端使用独立注册表与独立基线目录；统计测试分口径守卫 |
+| 新增示例/基线破坏现有统计守卫 | 桌面 105 页 / 389 片段 / 1556 张守卫失败 | 移动端使用独立注册表与独立基线目录；统计测试分口径守卫 |
 | `ant` 与 `ant-mobile` 被误混用 | 样式与交互不通融 | README/AGENTS/godoc 明确不可混用；依赖规则禁止互相导入；FAQ 说明 |
 | 发布版本节奏（`v2.0.0` 尚未正式发布） | 新包何时对外可见 | `ant-mobile` 随 `main` 下一个 tag 发布（`v2.0.0` 或后续 `v2.x`），完成 M0–M5 前不打移动端相关 tag；`v1.x` 永不包含 |
 
@@ -663,7 +663,7 @@ antd-mobile 5.43.0 的行为偏差、真机验证结果。
   连续两次运行一致。
 - 示例：samples/mobile 独立注册表（M-* 页名前缀；2026-12-18 时为 7 分组 / 24 片段，
   2026-12-20 已扩充至 13 分组 / 61 控件页 / 73 片段，见 §12.8），桌面统计守卫
-  （105 页 / 365 片段）不受影响；alldemos.Mobile() / RegisterMobile() 提供 Gallery 接入。
+  （105 页 / 389 片段）不受影响；alldemos.Mobile() / RegisterMobile() 提供 Gallery 接入。
 - Gallery 移动端展示区：gallery-mobile 独立入口（左列分组导航 + 390×844 手机外框视口），
   antmobile.Apply 在根视图构建期调用（MyGo 主题接口需要窗口上下文）。
 - 待完成：docs/README 与指南教程、WASM / iOS / Android 构建冒烟、Gallery 真实窗口
@@ -1145,7 +1145,7 @@ PasscodeInput、FloatingBubble 等官方组件只混在别的页面里，没有�
   `sample.CategoryOr(smp, fallback)`。一个历史分组（如 `M-Display`）可以包含分属展示 /
   反馈 / 引导的控件页，页面归属由每个示例的有效分类决定，而非分组默认分类。
 - `samples/pages.go`：`CategoryOrder` 末尾追加引导、实验性，供移动端按官网顺序使用；
-  桌面没有这两类示例，Gallery 总览 / 侧栏 / docsite 均按空分类跳过，桌面 105 页 / 365
+  桌面没有这两类示例，Gallery 总览 / 侧栏 / docsite 均按空分类跳过，桌面 105 页 / 389
   片段统计不变。
 - `gallery-mobile`：`catOrder` 改为官网 9 组顺序——通用、布局、导航、数据展示、数据录入、
   反馈、引导、其他、实验性；`compCategory` / `catComponents` 统一走 `CategoryOr`。

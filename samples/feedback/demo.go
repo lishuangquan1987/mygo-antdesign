@@ -43,8 +43,8 @@ func Demo() samples.WidgetDemo {
 				View:        MessageDemo,
 			},
 			{
-				Title:       "进度条",
-				Description: "线形与环形进度条，百分比文本；拖动滑块联动进度，环形演示默认 / 成功 / 异常三态。",
+				Title:       "可交互进度条",
+				Description: "拖动滑块联动线形与环形进度；静态默认 / 成功 / 异常三态见「线形与环形」示例。",
 				Code:        samples.Extract(demoSrc, "progress"),
 				View:        ProgressDemo,
 			},
@@ -85,14 +85,14 @@ func Demo() samples.WidgetDemo {
 			},
 			{
 				Title:       "抽屉宽度",
-				Description: "DrawerWidth 按间距单位控制抽屉宽度：20 单位的窄抽屉与默认宽度对比。",
+				Description: "DrawerWidth 按间距单位控制抽屉宽度：55 单位（约 220px）的窄抽屉与默认宽度对比。",
 				Code:        samples.Extract(demoSrc, "drawerwidth"),
 				View:        DrawerWidthDemo,
 				Page:        "Drawer",
 			},
 			{
-				Title:       "可关闭抽屉",
-				Description: "DrawerClosable 显示关闭按钮。",
+				Title:       "无关闭按钮抽屉",
+				Description: "DrawerClosable(false) 隐藏关闭按钮，仍可用 Esc 或点遮罩关闭。",
 				Code:        samples.Extract(demoSrc, "drawerclose"),
 				View:        DrawerCloseDemo,
 				Page:        "Drawer",
@@ -164,11 +164,11 @@ func Demo() samples.WidgetDemo {
 				Page:        "Message",
 			},
 			{
-				Title:       "通知时长",
-				Description: "NotifyDuration 控制通知停留时间。",
+				Title:       "顶部通知时长",
+				Description: "NotifyDuration 控制顶部 Notify 轻提示停留时间（非右上角 Notification 卡片）。",
 				Code:        samples.Extract(demoSrc, "notifydur"),
 				View:        NotifyDurDemo,
-				Page:        "Notification",
+				Page:        "Message",
 			},
 			{
 				Title:       "长文提示",
@@ -227,11 +227,11 @@ func Demo() samples.WidgetDemo {
 				Page:        "Alert",
 			},
 			{
-				Title:       "Notify 通知样式",
-				Description: "NotifyType 切换成功 / 警告 / 错误 / 信息四种样式。",
+				Title:       "顶部通知样式",
+				Description: "NotifyType 切换成功 / 警告 / 错误 / 信息四种顶部 Notify 样式（通知卡片见 Notification 页）。",
 				Code:        samples.Extract(demoSrc, "notifytypes"),
 				View:        NotifyTypesDemo,
-				Page:        "Notification",
+				Page:        "Message",
 			},
 			{
 				Title:       "横幅提示",
@@ -255,11 +255,11 @@ func Demo() samples.WidgetDemo {
 				Page:        "Message",
 			},
 			{
-				Title:       "通知 key",
-				Description: "相同 NotifyKey 的通知在原位刷新，而不是堆叠多条。",
+				Title:       "顶部通知 key",
+				Description: "相同 NotifyKey 的顶部 Notify 在原位刷新，而不是堆叠多条。",
 				Code:        samples.Extract(demoSrc, "notifykey"),
 				View:        NotifyKeyDemo,
-				Page:        "Notification",
+				Page:        "Message",
 			},
 			{
 				Title:       "悬浮按钮类型与禁用",
@@ -369,14 +369,11 @@ func ProgressDemo() {
 			ant.Progress(value.Get()).Style(s.Width(s.Fill))
 		})
 		ant.Slider(value).Style(s.Width(s.Fill))
-		ant.Progress(100, ant.ProgressShowText(false)).Style(s.Width(s.Fill))
 		row := ui.Row().Style(s.Gap(ui.Untrack(c.Theme).Space(4)), s.Align(s.Center))
 		row.Children(func() {
 			ui.Dynamic(func() {
 				ant.ProgressCircle(value.Get())
 			})
-			ant.ProgressCircle(100, ant.ProgressStatus(ant.StatusSuccess))
-			ant.ProgressCircle(30, ant.ProgressStatus(ant.StatusError))
 		})
 	})
 }
@@ -696,11 +693,11 @@ func DrawerCloseDemo() {
 	col.Children(func() {
 		row := ui.Row()
 		row.Children(func() {
-			ant.Button("打开可关闭抽屉", ant.Primary(), ant.OnClick(func() { open.Set(true) }))
+			ant.Button("打开无关闭按钮抽屉", ant.Primary(), ant.OnClick(func() { open.Set(true) }))
 		})
 		ant.Drawer(open, "设置", func() {
-			ui.Text("右上角带关闭按钮").Style(s.TextColor(s.Palette.Text))
-		}, ant.DrawerClosable(true))
+			ui.Text("DrawerClosable(false)：关闭按钮已隐藏，仍可按 Esc 或点遮罩关闭。").Style(s.TextColor(s.Palette.Text))
+		}, ant.DrawerClosable(false))
 	})
 }
 

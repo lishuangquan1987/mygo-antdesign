@@ -1,6 +1,7 @@
 package ant
 
 import (
+	"math"
 	"strconv"
 	"time"
 
@@ -85,12 +86,14 @@ func Tag(text string, opts ...TagOption) ui.Element {
 	}
 
 	// Row：文字与关闭按钮横向排列（ui.Box 是纵向容器，会把关闭按钮堆到下一行）。
-	el := ui.Row().Style(style.Height(t.Space(5.5)), style.AlignSelf(style.Start), style.Padding(0, t.Space(1.5)), style.Radius(internal.ControlRadius(t, Small)), style.Background(pal.Bg), style.BorderWidth(1), style.BorderColor(pal.Border), ui.Animate(&ui.Transition{Animation: internal.MotionMid(), Colors: true, Opacity: true}))
+	// antd 6.7.2 tag：paddingInline 7、内容高 18.86 + 1px 描边 ≈ 21、圆角 4；
+	// 关闭图标距文字 paddingXXS-lineWidth = 3px（不含描边总宽 8/边）。
+	el := ui.Row().Style(style.Height(t.Space(5.25)), style.AlignSelf(style.Start), style.Padding(0, t.Space(1.75)), style.Radius(internal.ControlRadius(t, Small)), style.Background(pal.Bg), style.BorderWidth(1), style.BorderColor(pal.Border), ui.Animate(&ui.Transition{Animation: internal.MotionMid(), Colors: true, Opacity: true}))
 	el.Children(func() {
 		ui.Text(text).Style(style.TextColor(pal.Fg), style.FontSize(internal.FontText(t, 0.86)), style.SingleLine(true))
 		if cfg.closable {
 			// Group + GroupHover 让关闭按钮悬停时图标转正文色（无需每帧轮询）。
-			x := ui.ButtonBase().Style(style.Width(t.Space(4)), style.Height(t.Space(4)), style.Radius(t.Space(2)), style.Align(style.Center), style.Justify(style.Center), style.MarginStart(t.Space(1))).Group().Label(loc().Close)
+			x := ui.ButtonBase().Style(style.Width(t.Space(4)), style.Height(t.Space(4)), style.Radius(t.Space(2)), style.Align(style.Center), style.Justify(style.Center), style.MarginStart(t.Space(0.75))).Group().Label(loc().Close)
 			x.Children(func() {
 				if cfg.custom != nil {
 					// 实底标签上的关闭图标跟随白字（antd .ant-tag-has-color .ant-tag-close-icon）。
@@ -176,7 +179,9 @@ type badgeConfig struct {
 	overflow int          // 封顶数值，超过显示「N+」（默认 99）
 }
 
-// BadgeColor 设置徽标底色（antd color，如品牌蓝 / 自定义色）。
+// BadgeColor 设置徽标底色（antd color，如品牌蓝 / 自定义色）。计数文字按
+// WCAG AA 自动取白 / 深色：白字不足 4.5:1 时底色改用同色系 Active 阶，
+// 仍不足的亮底（success / warning）改深色字。
 func BadgeColor(col style.Color) BadgeOption { return func(c *badgeConfig) { c.color = &col } }
 
 // BadgeOverflow 设置封顶数值（antd overflowCount，默认 99）。
@@ -212,6 +217,7 @@ func Badge(count int, fn func(), opts ...BadgeOption) ui.Element {
 	t := ui.Untrack(c.Theme)
 	text := ""
 	bg := style.Palette.Danger
+	fg := white
 	var bw, bh float32
 	if count > 0 {
 		text = strconv.Itoa(count)
@@ -221,6 +227,11 @@ func Badge(count int, fn func(), opts ...BadgeOption) ui.Element {
 		if cfg.color != nil {
 			bg = *cfg.color
 		}
+		// antd badgeTextColor = colorTextLightSolid（默认白），但 12px 红/绿底
+		// 白字只有 3.27 / 2.27:1。这里在保持白字优先的前提下，按 WCAG AA
+		// (4.5:1) 选色：白字不够先换同色系 Active 阶；仍不够（warning/success
+		// 等亮底）改深色字，底色不变。
+		bg, fg = badgeCountColors(t, bg)
 		bh = t.Space(5)
 		bw = badgeWidth(t, text, bh)
 	}
@@ -241,7 +252,7 @@ func Badge(count int, fn func(), opts ...BadgeOption) ui.Element {
 		}
 	})
 	if count > 0 {
-		// antd .ant-badge-count：高 20、内边距 8、白字、1px colorBgContainer 描边，
+		// antd .ant-badge-count：高 20、内边距 8、1px colorBgContainer 描边，
 		// 中心骑在内容右上角上。画在 anchor 的 DrawOver 里而不是窗口级
 		// ui.Overlay：Overlay 不随滚动容器裁剪——滚出视口的徽标会浮到粘性
 		// 页头上，还会被 AttachTo 的窗口边缘避让钳到视口边、叠在无关内容上。
@@ -253,8 +264,7 @@ func Badge(count int, fn func(), opts ...BadgeOption) ui.Element {
 			b := ui.Rect{X: r.X + r.W - bw/2, Y: r.Y - bh/2, W: bw, H: bh}
 			p.Fill(b, bg, bh/2)
 			p.Border(b, style.Palette.Surface, 1, bh/2)
-			// antd badgeTextColor = colorTextLightSolid（恒白，不随主色翻转）。
-			p.Text(layout, b.X+(bw-tw)/2, b.Y+(bh-th)/2, white)
+			p.Text(layout, b.X+(bw-tw)/2, b.Y+(bh-th)/2, fg)
 		})
 	}
 	return host
@@ -268,6 +278,52 @@ func badgeWidth(t *ui.Theme, text string, h float32) float32 {
 		w = h
 	}
 	return w
+}
+
+// badgeRelativeLuma 返回 WCAG 2.x 的相对亮度（sRGB 线性化，0..1）。不能用
+// internal.Luma：它是 IsDark 用的加权亮度，没做 sRGB 线性化，算出的对比度
+// 会把 #ff4d4f 的白字 3.27:1 高估成 ~2.1（口径不同）。
+func badgeRelativeLuma(c style.Color) float64 {
+	lin := func(v uint8) float64 {
+		x := float64(v) / 255
+		if x <= 0.04045 {
+			return x / 12.92
+		}
+		return math.Pow((x+0.055)/1.055, 2.4)
+	}
+	return 0.2126*lin(c.R) + 0.7152*lin(c.G) + 0.0722*lin(c.B)
+}
+
+// badgeContrast 返回 a、b 的 WCAG 对比度（1..21）。
+func badgeContrast(a, b style.Color) float64 {
+	la, lb := badgeRelativeLuma(a), badgeRelativeLuma(b)
+	if la < lb {
+		la, lb = lb, la
+	}
+	return (la + 0.05) / (lb + 0.05)
+}
+
+// badgeCountColors 给计数徽标挑底/字色：保底 4.5:1。白字能上就上（antd 观感）；
+// 不够则先用同色系 Active 阶（亮红 / 主色 / 暗色 success 等可达标），仍不够的
+// 亮底（success 亮、warning 亮暗）换深字，避免白字糊在 12px 数字上。
+func badgeCountColors(t *ui.Theme, bg style.Color) (fill, fg style.Color) {
+	// style.Palette.*（以及调用方传的 s.Palette.*）是绘制期才解析的符号色，
+	// 先按当前主题解析，否则对比度会把它当成黑色占位。
+	bg = t.Resolve(bg)
+	if badgeContrast(white, bg) >= 4.5 {
+		return bg, white
+	}
+	if alt := ActiveColor(t, bg); badgeContrast(white, alt) >= 4.5 {
+		return alt, white
+	}
+	dark := internal.Ink(t) // 亮色主题黑字
+	if t.Dark {
+		dark = t.Background // 暗色主题背景为近黑，作暗字
+	}
+	if badgeContrast(dark, bg) > badgeContrast(white, bg) {
+		return bg, dark
+	}
+	return bg, white
 }
 
 // BadgeDot 红点徽标（antd Badge dot）：6px 红点、1px 容器色描边，叠在内容右上角。
@@ -435,7 +491,9 @@ func avatarBuild(name string, img *ui.Bitmap, cfg *avatarConfig) ui.Element {
 	font := t.FontSize
 	el.Children(func() {
 		if img != nil {
-			ui.Image(img).Style(style.Width(size), style.Height(size))
+			// 图片头像用 name 作可访问名称（antd src 头像的 alt；MyGo Image 的
+			// Role 已是 RoleImage）。首字回退被图片取代，但朗读名不回退为空。
+			ui.Image(img).Label(name).Style(style.Width(size), style.Height(size))
 			return
 		}
 		initial := name
@@ -534,14 +592,29 @@ func Card(title string, body func(), opts ...CardOption) ui.Element {
 		}
 		content := ui.Column().Style(style.Width(style.Fill), style.Padding(contentPad), style.Gap(t.Space(2)))
 		content.Children(body)
-		if cfg.actions != nil {
+		if cfg.actions != nil || len(cfg.actionItems) > 0 {
 			line := ui.Box().Style(style.Width(style.Fill), style.Height(internal.LineWidth), style.BorderWidth(1, 0, 0, 0), style.BorderColor(internal.BorderSecondary(t))) // 1px 分隔线（此前盒子 4px 高，头部多出 3px）
 			line.Children(func() {})
-			// 底部操作栏：每项上下外边距 12px（antd actionsLiMargin），均分宽度，
-			// 相邻项之间一条 colorBorderSecondary 竖线（antd li 的 border-inline-start）。
-			foot := ui.Row().Style(style.Width(style.Fill), style.Padding(t.Space(3), 0), style.Gap(t.Space(2)), style.Justify(style.SpaceAround), style.Align(style.Center)).
-				Dividers(style.Rule{Width: 1, Color: internal.BorderSecondary(t)})
-			foot.Children(cfg.actions)
+			if len(cfg.actionItems) > 0 {
+				// CardActionsEach：每个动作一个闭包 → 各占等宽一格（Row 内
+				// Grow(1) 平均分配，等价 antd actions li 的 width:100/n%），内容
+				// 居中，相邻格之间的竖线落在等分处。
+				foot := ui.Row().Style(style.Width(style.Fill), style.Padding(t.Space(3), 0), style.Align(style.Center)).
+					Dividers(style.Rule{Width: 1, Color: internal.BorderSecondary(t)})
+				foot.Children(func() {
+					for _, item := range cfg.actionItems {
+						cell := ui.Row().Style(style.Grow(1), style.Justify(style.Center), style.Align(style.Center))
+						cell.Children(item)
+					}
+				})
+			} else {
+				// 旧 CardActions(fn)：每项上下外边距 12px（antd actionsLiMargin），
+				// 相邻项之间一条 colorBorderSecondary 竖线。单个闭包内子项数量
+				// 构建期不可知（MyGo Children 只追加、不能枚举），保持 SpaceAround。
+				foot := ui.Row().Style(style.Width(style.Fill), style.Padding(t.Space(3), 0), style.Gap(t.Space(2)), style.Justify(style.SpaceAround), style.Align(style.Center)).
+					Dividers(style.Rule{Width: 1, Color: internal.BorderSecondary(t)})
+				foot.Children(cfg.actions)
+			}
 		}
 	})
 	return el
@@ -551,11 +624,12 @@ func Card(title string, body func(), opts ...CardOption) ui.Element {
 type CardOption func(*cardConfig)
 
 type cardConfig struct {
-	extra     func()
-	actions   func()
-	bordered  bool
-	hoverable bool
-	size      SizeKind
+	extra       func()
+	actions     func()
+	actionItems []func()
+	bordered    bool
+	hoverable   bool
+	size        SizeKind
 }
 
 // CardBordered 是否显示边框（antd bordered，默认 true）。
@@ -571,8 +645,27 @@ func CardSize(s SizeKind) CardOption { return func(c *cardConfig) { c.size = s }
 // CardExtra 头部右侧附加内容。
 func CardExtra(fn func()) CardOption { return func(c *cardConfig) { c.extra = fn } }
 
-// CardActions 底部操作区。
+// CardActions 底部操作区（单个闭包，里面的子项全部由调用方放）。旧接口保持
+// SpaceAround 排布：一个闭包里的子项构建期无法枚举/逐格包裹，三个以上不等宽
+// 动作时中点不等分。需要 antd 的等宽操作格（li width:100/n%）请用
+// CardActionsEach。
 func CardActions(fn func()) CardOption { return func(c *cardConfig) { c.actions = fn } }
+
+// CardActionsEach 底部操作区，每个动作一个构建闭包：每个动作各占等宽的一格
+// 并居中，相邻格之间画 colorBorderSecondary 竖线，对齐 antd Card actions 的
+// <li style="width:100/n%"> 等分。示例：
+//
+//	ant.CardActionsEach(
+//	    func() { ant.Button("编辑", ant.ButtonText()) },
+//	    func() { ant.Button("分享", ant.ButtonText()) },
+//	)
+//
+// 旧的 CardActions(fn) 仍可用；它只有一个闭包，构建期无法枚举其中子项来逐格
+// 包裹，所以保持 SpaceAround 排布（三项以上且宽度不等时中点不等分）。需要
+// antd 等分时用 CardActionsEach。
+func CardActionsEach(items ...func()) CardOption {
+	return func(c *cardConfig) { c.actionItems = items }
+}
 
 // cardShadowColor 返回 antd 6.7.2 的阴影颜色：alias 里 boxShadow* 由
 // colorShadow 乘系数派生——亮色 colorShadow = #000（alpha 即系数），暗色

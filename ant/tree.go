@@ -1,6 +1,8 @@
 package ant
 
 import (
+	"time"
+
 	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 
@@ -32,10 +34,14 @@ type treeConfig struct {
 	controlled *ui.Signal[bool]
 	// expanded 逐节点展开集合（MyGo 1.0 的 *ui.Set[string]）；nil 时由控件自管。
 	expanded *ui.Set[string]
+	// activate 仅由 TreeSelect 传入：TreeBase 的 OnActivate（Enter / 双击）触发时
+	// 调用，用来提交键盘高亮的行并收起浮层（普通 Tree 不用）。
+	activate func(key string)
 }
 
-// TreeOnSelect 节点选中回调（叶子或分支被点击时触发；触发前选中绑定已写成
-// 被点节点的 Key）。
+// TreeOnSelect 节点选中回调：用户点击行、方向键移动选中（TreeBase.Select）时
+// 触发；触发前选中绑定已写成被选节点的 Key。程序化写 TreeSelected 不会触发。
+// 分支的切换展开由独立 switcher 命中区 / Enter 触发，不改变选中。
 func TreeOnSelect(fn func(key string)) TreeOption {
 	return func(c *treeConfig) { c.onSelect = fn }
 }
@@ -74,6 +80,12 @@ func TreeExpanded(set *ui.Set[string]) TreeOption {
 // ControlOption，这是包内的尺寸传递，不新增导出 API）。
 func treeSize(s internal.SizeKind) TreeOption { return func(c *treeConfig) { c.size = s } }
 
+// treeOnActivate 由 TreeSelect 用来在 Enter / 双击（ui.TreeBase 的 OnActivate）
+// 提交当前高亮的行；不新增导出 API。
+func treeOnActivate(fn func(key string)) TreeOption {
+	return func(c *treeConfig) { c.activate = fn }
+}
+
 // treeRowHeight 树行的尺寸档高度：中档 28（既有基线），小 / 大档按档缩放。
 func treeRowHeight(t *ui.Theme, s internal.SizeKind) float32 {
 	switch s {
@@ -90,8 +102,9 @@ func treeRowHeight(t *ui.Theme, s internal.SizeKind) float32 {
 // 节点高 28、每层缩进 24、分支带 12px 展开箭头、标题胶囊最小高 24 内边距
 // 0 8px 圆角 6；悬停 colorFillSecondary，选中 colorPrimaryBg + colorText。
 // 选中绑定、展开集合均改为信号/集合（见 TreeSelected / TreeExpanded /
-// TreeAllExpanded）；点击分支先切换展开（TreeAllExpanded 受控时不切换），随后
-// 写入选中绑定并调用 TreeOnSelect。
+// TreeAllExpanded）。选择与键盘交给 MyGo 的 ui.TreeBase（.Select）：单击行或
+// ↑↓/Home/End 选中并移动高亮（带 aria-selected），→/←/Enter 展开/收起分支，
+// Tab 只把树作为一个焦点站；点击分支标题只选中、点独立 switcher 只展开。
 //
 //	chosen := ui.NewSignal("")
 //	open := ui.NewSet[string]()
@@ -148,10 +161,59 @@ func Tree(nodes []TreeNode, opts ...TreeOption) ui.Element {
 		})
 	}
 
+	// ui.TreeBase 的 List 自己持有选择：单击行 / 方向键移动选中，并给
+	// TreeItem 暴露 aria-selected（TreeRow.Selected）。公开的 TreeSelected 仍是
+	// 调用方的真源：把 List 的选择镜像过去，只在用户改动时调用 TreeOnSelect；
+	// 程序写 TreeSelected 时反向同步 List 的选择，不触发 TreeOnSelect。
+	lastSel := selected.Peek()
+	listSel := ui.NewSignal(lastSel)
+	suppress := ""
+	switcherPick := false
+	var switcherTimer func()
+	ui.Watch(selected.Get, func(v, _ string) {
+		if listSel.Peek() != v {
+			suppress = v
+			listSel.Set(v)
+		}
+	})
+	first := true
+	ui.Watch(listSel.Get, func(v, _ string) {
+		if first {
+			first = false
+			return
+		}
+		if switcherPick {
+			// 点箭头只切换展开：TreeBase 的行点击也会选中该分支，这里把这一次
+			// 选择还原回上一值（不触发 TreeOnSelect）。switcherPick 由箭头命中区
+			// 自己的 OnPointer 标记（先于 TreeBase 的指针处理器运行）。
+			switcherPick = false
+			if switcherTimer != nil {
+				switcherTimer()
+				switcherTimer = nil
+			}
+			if v != lastSel {
+				suppress = lastSel
+				listSel.Set(lastSel)
+			}
+			return
+		}
+		if suppress == v {
+			suppress = ""
+			lastSel = v
+			return
+		}
+		lastSel = v
+		selected.Set(v)
+		if cfg.onSelect != nil {
+			cfg.onSelect(v)
+		}
+	})
+
 	host := ui.TreeBase(nodes, key, children, func(n TreeNode, r ui.TreeRow) {
 		k := key(n)
-		// 整行是一个 ButtonBase：点击 / Enter / Space 选中并切换分支展开。
-		row := ui.ButtonBase().Style(
+		// 行是普通 Row：点击选择、焦点、方向键与 aria-selected 都由 TreeBase 的
+		// List（.Select）负责；行内只有分支 switcher 自己处理点击（只展开）。
+		row := ui.Row().Style(
 			s.Width(s.Fill),
 			s.Height(treeRowHeight(t, cfg.size)),
 			s.Padding(0, internal.InputPaddingX(t, Small)),
@@ -161,7 +223,7 @@ func Tree(nodes []TreeNode, opts ...TreeOption) ui.Element {
 			s.Gap(t.Space(1)),
 			s.Align(s.Center),
 			s.Hover(s.Background(internal.FillSecondary(t))),
-		).Label(n.Label)
+		)
 		row.Children(func() {
 			// 展开箭头：分支有，叶子留空占位对齐。switcher 占位 24px
 			// （antd switcherSize = controlHeightSM），根节点标题因此从
@@ -177,9 +239,32 @@ func Tree(nodes []TreeNode, opts ...TreeOption) ui.Element {
 				s.Align(s.Center), s.Justify(s.Center),
 			)
 			if r.HasChildren() && cfg.controlled == nil {
-				switcher = switcher.Style(s.Hover(s.Background(t.SurfaceHover))).OnClick(func() {
-					r.Toggle()
-				})
+				switcher = switcher.Style(s.Hover(s.Background(t.SurfaceHover))).
+					OnClick(func() {
+						r.Toggle()
+						// 若该分支本来就被选中，List 的这次点击不改变选择信号（不会触发
+						// 上面的 watcher）；立刻清掉标记，避免下一次普通点行被误当成箭头。
+						if listSel.Peek() == k && lastSel == k {
+							switcherPick = false
+							if switcherTimer != nil {
+								switcherTimer()
+								switcherTimer = nil
+							}
+						}
+					}).
+					OnPointer(func(ev ui.PointerEvent) {
+						if ev.Button != 0 || (ev.Kind != ui.PointerPress && ev.Kind != ui.PointerRelease) {
+							return
+						}
+						switcherPick = true
+						if switcherTimer != nil {
+							switcherTimer()
+						}
+						switcherTimer = c.After(80*time.Millisecond, func() {
+							switcherTimer = nil
+							switcherPick = false
+						})
+					})
 			}
 			switcher.Children(func() {
 				if r.HasChildren() {
@@ -205,21 +290,22 @@ func Tree(nodes []TreeNode, opts ...TreeOption) ui.Element {
 				ui.Text(n.Label).Style(s.TextColor(t.Text), s.FontSize(internal.ControlFont(t, cfg.size)), s.SingleLine(true))
 			})
 		})
-		// 点击：分支切换展开（受控模式除外），写入选中绑定，并触发选中回调。
-		// 先写绑定再调 onSelect，调用方可在回调内把绑定改回旧值（TreeSelect 回滚分支选中）。
-		row.OnClick(func() {
-			if r.HasChildren() && cfg.controlled == nil {
-				r.Toggle()
-			}
-			selected.Set(k)
-			if cfg.onSelect != nil {
-				cfg.onSelect(k)
-			}
-		})
 	}).
 		Expanded(expanded).
 		RowHeight(treeRowHeight(t, cfg.size)).
+		RowLabel(func(n TreeNode) string { return n.Label }).
+		Select(listSel).
 		Style(s.Width(s.Fill))
+	host.OnActivate(func(n TreeNode) {
+		// Enter / 双击：分支切换展开（受控模式不单独切换），并交给 TreeSelect
+		// 提交当前行（treeOnActivate）；普通 Tree 不设置后者。
+		if cfg.controlled == nil && len(children(n)) > 0 {
+			expanded.Toggle(key(n))
+		}
+		if cfg.activate != nil {
+			cfg.activate(key(n))
+		}
+	})
 	return host.Element
 }
 

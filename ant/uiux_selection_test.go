@@ -669,3 +669,253 @@ func TestUIUXSelectionSwitchLoadingIconColor(t *testing.T) {
 	}
 	tt.Close()
 }
+
+func uiuxPx(img *image.RGBA, x, y float32) uint32 {
+	r, g, b := uiuxRGB(img, int(x), int(y))
+	return uint32(r)<<16 | uint32(g)<<8 | uint32(b)
+}
+
+func uiuxColorRGB(c s.Color) uint32 { return uint32(c.R)<<16 | uint32(c.G)<<8 | uint32(c.B) }
+
+// TestUIUXSelectionHoverColorsUsePrimaryHover: HoverColor / ActiveColor must
+// get the concrete theme colour (t.Accent), not the resolved-at-paint token
+// s.Palette.Accent — HoverColor treats a token as unknown and falls back to
+// Mix(white, 0.2), turning selected Radio / on Switch / Toggle hovers #333333
+// instead of colorPrimaryHover (#4096ff). Covers the R3 fix and guards the
+// three call sites in checkbox.go / switch.go / segmented.go.
+func TestUIUXSelectionHoverColorsUsePrimaryHover(t *testing.T) {
+	t.Run("radio", func(t *testing.T) {
+		val := ui.NewSignal("b")
+		var th *ui.Theme
+		tt := ui.NewTester(func() {
+			ant.Apply(ant.Light())
+			th = ui.Current().Theme()
+			ui.Column().Style(s.Padding(24)).Children(func() {
+				ant.RadioGroup(func() {
+					ant.Radio(val, "a", "甲")
+					ant.Radio(val, "b", "乙")
+				})
+			})
+		}, 360, 120)
+		tt.Frame()
+		tt.Frame()
+		tt.Frame()
+		r, ok := tt.Find("乙")
+		if !ok {
+			t.Fatal("未找到选中 Radio 文字")
+		}
+		circLeft := r.X - 8 - 16
+		// ring pixel (avoid the 6px white inner dot at the centre)
+		pt := ui.Point{X: circLeft + 4, Y: r.Y + r.H/2}
+		base := uiuxCopy(tt.Image())
+		if got := uiuxPx(base, pt.X, pt.Y); got != uiuxColorRGB(th.Accent) {
+			t.Fatalf("Radio 选中底 = %v, want %v", got, uiuxColorRGB(th.Accent))
+		}
+		if err := tt.Hover("乙"); err != nil {
+			t.Fatalf("悬停失败: %v", err)
+		}
+		uiuxSettled(tt)
+		want := uiuxColorRGB(ant.HoverColor(th, th.Accent))
+		if got := uiuxPx(tt.Image(), pt.X, pt.Y); got != want {
+			t.Errorf("Radio 选中悬停底 = %v, want colorPrimaryHover %v（旧实现落到 #333333）", got, want)
+		}
+		tt.Close()
+	})
+
+	t.Run("switch", func(t *testing.T) {
+		on := ui.NewSignal(true)
+		var th *ui.Theme
+		tt := ui.NewTester(func() {
+			ant.Apply(ant.Light())
+			th = ui.Current().Theme()
+			ui.Column().Style(s.Padding(24)).Children(func() {
+				ant.Switch(on, ant.AriaLabel("sw"))
+			})
+		}, 240, 100)
+		tt.Frame()
+		tt.Frame()
+		tt.Frame()
+		info, ok := tt.AccessByRole(ui.RoleSwitch, "sw")
+		if !ok {
+			t.Fatal("未找到 Switch")
+		}
+		pt := ui.Point{X: info.Bounds.X + 5, Y: info.Bounds.Y + info.Bounds.H/2}
+		base := uiuxCopy(tt.Image())
+		if got := uiuxPx(base, pt.X, pt.Y); got != uiuxColorRGB(th.Accent) {
+			t.Fatalf("Switch 开启轨道 = %v, want %v", got, uiuxColorRGB(th.Accent))
+		}
+		if err := tt.Hover("sw"); err != nil {
+			t.Fatalf("悬停失败: %v", err)
+		}
+		uiuxSettled(tt)
+		want := uiuxColorRGB(ant.HoverColor(th, th.Accent))
+		if got := uiuxPx(tt.Image(), pt.X, pt.Y); got != want {
+			t.Errorf("Switch 开启悬停轨道 = %v, want colorPrimaryHover %v（旧实现落到 #333333）", got, want)
+		}
+		tt.Close()
+	})
+
+	t.Run("toggle", func(t *testing.T) {
+		on := ui.NewSignal(true)
+		var th *ui.Theme
+		tt := ui.NewTester(func() {
+			ant.Apply(ant.Light())
+			th = ui.Current().Theme()
+			ui.Column().Style(s.Padding(24)).Children(func() {
+				ant.Toggle(on, "B")
+			})
+		}, 240, 120)
+		tt.Frame()
+		tt.Frame()
+		tt.Frame()
+		r, ok := tt.Find("B")
+		if !ok {
+			t.Fatal("未找到 Toggle 文字")
+		}
+		pt := ui.Point{X: r.X - 6, Y: r.Y + r.H/2}
+		base := uiuxCopy(tt.Image())
+		if got := uiuxPx(base, pt.X, pt.Y); got != uiuxColorRGB(th.Accent) {
+			t.Fatalf("Toggle 选中底 = %v, want %v", got, uiuxColorRGB(th.Accent))
+		}
+		if err := tt.Hover("B"); err != nil {
+			t.Fatalf("悬停失败: %v", err)
+		}
+		uiuxSettled(tt)
+		if got, want := uiuxPx(tt.Image(), pt.X, pt.Y), uiuxColorRGB(ant.HoverColor(th, th.Accent)); got != want {
+			t.Errorf("Toggle 选中悬停底 = %v, want colorPrimaryHover %v", got, want)
+		}
+		tt.Press(ui.Point{X: r.X + r.W/2, Y: r.Y + r.H/2}, 0)
+		tt.Frame()
+		tt.Advance(400 * time.Millisecond)
+		tt.Frame()
+		if got, want := uiuxPx(tt.Image(), pt.X, pt.Y), uiuxColorRGB(ant.ActiveColor(th, th.Accent)); got != want {
+			t.Errorf("Toggle 选中按下底 = %v, want colorPrimaryActive %v", got, want)
+		}
+		tt.CancelPress()
+		tt.Frame()
+		tt.Close()
+	})
+}
+
+// TestUIUXSelectionToggleGroupSolid: ToggleGroupSolid maps to antd
+// Radio.Group buttonStyle="solid": selected background is the accent colour,
+// hover uses colorPrimaryHover and pressed colorPrimaryActive, with inverted
+// text; the default (outline) group keeps its white selected background on
+// hover.
+func TestUIUXSelectionToggleGroupSolid(t *testing.T) {
+	sel := ui.NewSignal(0)
+	var th *ui.Theme
+	tt := ui.NewTester(func() {
+		ant.Apply(ant.Light())
+		th = ui.Current().Theme()
+		ui.Column().Style(s.Padding(24)).Children(func() {
+			ant.ToggleGroup(sel, []string{"左", "中", "右"}, ant.ToggleGroupSolid())
+		})
+	}, 420, 140)
+	tt.Frame()
+	tt.Frame()
+	tt.Frame()
+	r, ok := tt.Find("左")
+	if !ok {
+		t.Fatal("未找到选中按钮文字")
+	}
+	pt := ui.Point{X: r.X - 8, Y: r.Y + r.H/2}
+	base := uiuxCopy(tt.Image())
+	if got, want := uiuxPx(base, pt.X, pt.Y), uiuxColorRGB(th.Accent); got != want {
+		t.Fatalf("ToggleGroupSolid 选中底 = %v, want %v", got, want)
+	}
+	if err := tt.Hover("左"); err != nil {
+		t.Fatalf("悬停失败: %v", err)
+	}
+	uiuxSettled(tt)
+	if got, want := uiuxPx(tt.Image(), pt.X, pt.Y), uiuxColorRGB(ant.HoverColor(th, th.Accent)); got != want {
+		t.Errorf("ToggleGroupSolid 选中悬停底 = %v, want colorPrimaryHover %v", got, want)
+	}
+	tt.Press(ui.Point{X: r.X + r.W/2, Y: r.Y + r.H/2}, 0)
+	tt.Frame()
+	tt.Advance(400 * time.Millisecond)
+	tt.Frame()
+	if got, want := uiuxPx(tt.Image(), pt.X, pt.Y), uiuxColorRGB(ant.ActiveColor(th, th.Accent)); got != want {
+		t.Errorf("ToggleGroupSolid 选中按下底 = %v, want colorPrimaryActive %v", got, want)
+	}
+	tt.CancelPress()
+	tt.Frame()
+	tt.Close()
+
+	// default outline: selected stays white while hovered.
+	sel2 := ui.NewSignal(0)
+	ot := ui.NewTester(func() {
+		ant.Apply(ant.Light())
+		ui.Column().Style(s.Padding(24)).Children(func() {
+			ant.ToggleGroup(sel2, []string{"左", "中", "右"})
+		})
+	}, 420, 140)
+	ot.Frame()
+	ot.Frame()
+	ot.Frame()
+	orr, _ := ot.Find("左")
+	opt := ui.Point{X: orr.X - 8, Y: orr.Y + orr.H/2}
+	if err := ot.Hover("左"); err != nil {
+		t.Fatalf("悬停 outline 组失败: %v", err)
+	}
+	uiuxSettled(ot)
+	if !uiuxNearWhite(ot.Image(), opt.X, opt.Y) {
+		t.Error("outline ToggleGroup 选中项悬停时底不应变为主色（antd 默认白底）")
+	}
+	ot.Close()
+}
+
+// TestUIUXSelectionSegmentedThumbSlides: selected thumb moves over 300ms
+// (antd segmented thumb-motion transform/width 300ms motionEaseInOut), not
+// jumping immediately. At t=0 the old item still holds the white thumb and the
+// new item's right side is still track; 150ms later the right side has not
+// arrived yet; after 300ms it is white.
+func TestUIUXSelectionSegmentedThumbSlides(t *testing.T) {
+	seg := ui.NewSignal(1)
+	tt := ui.NewTester(func() {
+		ant.Apply(ant.Light())
+		ui.Column().Style(s.Padding(24)).Children(func() {
+			ant.Segmented(seg, []string{"一", "二", "三"})
+		})
+	}, 420, 180)
+	tt.Frame()
+	tt.Frame()
+	tt.Frame()
+	_, ok1 := tt.Find("一")
+	r2, ok2 := tt.Find("二")
+	r3, ok3 := tt.Find("三")
+	if !ok1 || !ok2 || !ok3 {
+		t.Fatal("未找到三个分段文字")
+	}
+	cy := r2.Y + r2.H/2
+	oldPt := ui.Point{X: r2.X - 6, Y: cy}         // initial selected item 2
+	edgePt := ui.Point{X: r3.X + r3.W + 5, Y: cy} // near the right edge of item 3
+	if !uiuxNearWhite(tt.Image(), oldPt.X, oldPt.Y) {
+		t.Fatal("初始选中 thumb 不在「二」")
+	}
+	seg.Set(2)
+	tt.Frame()
+	if !uiuxNearWhite(tt.Image(), oldPt.X, oldPt.Y) {
+		t.Error("切换后 thumb 立即离开了旧段（应 300ms 滑动，t=0 仍在旧段）")
+	}
+	if uiuxNearWhite(tt.Image(), edgePt.X, edgePt.Y) {
+		t.Error("t=0 时 thumb 已到达新段（无动画）")
+	}
+	tt.Advance(150 * time.Millisecond)
+	tt.Frame()
+	if uiuxNearWhite(tt.Image(), edgePt.X, edgePt.Y) {
+		t.Error("150ms 时 thumb 已到新段右缘（应 300ms 才到；动画过短或瞬移）")
+	}
+	if uiuxNearWhite(tt.Image(), oldPt.X, oldPt.Y) {
+		t.Error("150ms 时 thumb 仍完全留在旧段（应已开始移动）")
+	}
+	tt.Advance(300 * time.Millisecond)
+	tt.Frame()
+	if !uiuxNearWhite(tt.Image(), edgePt.X, edgePt.Y) {
+		t.Error("300ms 后 thumb 未落到新段")
+	}
+	if uiuxNearWhite(tt.Image(), oldPt.X, oldPt.Y) {
+		t.Error("300ms 后旧段仍留着 thumb")
+	}
+	tt.Close()
+}

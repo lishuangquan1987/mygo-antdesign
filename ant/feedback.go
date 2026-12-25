@@ -141,11 +141,12 @@ func Alert(title string, opts ...AlertOption) ui.Element {
 				radius, borderW = 0, 0
 			}
 			// antd Alert：内边距 8px 12px、圆角 8、底色 colorXxxBg（色板 1 号）、
-			// 描边 colorXxxBorder（色板 3 号）、16px 语义色图标。
+			// 描边 colorXxxBorder（色板 3 号）、语义色图标（antd 默认无显式字号，
+			// 继承正文 14px；带描述时才用 fontSizeHeading3 24px）。
 			// 带描述时（with-description）：图标与关闭按钮顶对齐（flex-start），
 			// 内边距 20px 24px（withDescriptionPadding）、标题 16px、图标 24px
 			// （fontSizeHeading3）、图标后间距 12px（marginSM）。
-			align, titleSize, iconSize := style.Center, t.FontSize, t.Space(4)
+			align, titleSize, iconSize := style.Center, t.FontSize, t.FontSize
 			rowGap := t.Space(2)
 			if cfg.description != "" {
 				align, titleSize, iconSize = style.Start, internal.Rem(t, 1.14), t.Space(6)
@@ -332,7 +333,8 @@ func modalElement(open *ui.Signal[bool], title string, body func(), cfg *modalCo
 				style.Padding(t.Space(25), t.Space(4), t.Space(4), t.Space(4)),
 				style.Align(style.Center),
 				style.Justify(style.Start),
-				ui.Animate(&ui.Transition{Animation: internal.MotionMid(), Opacity: true}),
+				// antd Modal root：mask fade 200ms linear（style/motion/fade.js）。
+				ui.Animate(&ui.Transition{Animation: ui.Animation{Duration: 200 * time.Millisecond, Ease: ui.Linear}, Opacity: true}),
 				style.Enter(style.Opacity(0)), style.Exit(style.Opacity(0)),
 			)
 
@@ -345,11 +347,18 @@ func modalElement(open *ui.Signal[bool], title string, body func(), cfg *modalCo
 			// 正文滚动高度上限：窗口高 − 顶部 100 − 底部 16 − 头部（20+32+8，按关闭
 			// 按钮 32px 预留，标题行实际 24px）− 脚部（12+32+20）。窄窗/长正文时
 			// 只有正文滚动，头部与操作按钮始终留在窗口内。
-			bodyMax := c.Size().Peek().Height - t.Space(60)
-			if bodyMax < t.Space(12) {
-				bodyMax = t.Space(12)
+			// 读 c.Size().Get()（不是 Peek）：打开后改变窗口高度时，样式依赖重新
+			// 求值，正文最大高度随窗口实时重算（antd 的 wrap 滚动行为等价）。
+			bodyMax := func() float32 {
+				h := c.Size().Get().Height - t.Space(60)
+				if h < t.Space(12) {
+					h = t.Space(12)
+				}
+				return h
 			}
-			// 面板从 0.92 缩放 + 淡入（antd Modal 的 open 动效）；阴影按矩形绘制、
+			// 面板是 antd Modal 的 zoom：scale(0.2)→1 + opacity 0→1；入场被 Modal
+			// 样式覆盖为 300ms EaseOutCirc，退场 200ms EaseInOutCirc（modal/style/
+			// index.js:20-27,312；style/motion/zoom.js:9-10,139-140,168-181）。阴影按矩形绘制、
 			// 不跟随圆角，暗色下会留方角黑块（PanelShadow 在暗色返回全透明），
 			// 故只在亮色主题画。
 			attrs := []style.Attr{
@@ -360,9 +369,15 @@ func modalElement(open *ui.Signal[bool], title string, body func(), cfg *modalCo
 				style.Gap(0),
 				style.Radius(t.Radius + t.Space(0.5)),
 				style.Background(style.Palette.Surface),
-				ui.Animate(&ui.Transition{Animation: ui.Animation{Duration: 300 * time.Millisecond, Ease: internal.EaseAntdOut}, Pose: true, Opacity: true}),
-				style.Enter(style.Opacity(0), style.Scale(0.92)),
-				style.Exit(style.Opacity(0), style.Scale(0.92)),
+				ui.Animate(&ui.Transition{
+					Animation:    ui.Animation{Duration: 300 * time.Millisecond, Ease: internal.EaseOutCirc},
+					ExitDuration: 200 * time.Millisecond,
+					ExitEase:     internal.EaseInOutCirc,
+					Pose:         true,
+					Opacity:      true,
+				}),
+				style.Enter(style.Opacity(0), style.Scale(0.2)),
+				style.Exit(style.Opacity(0), style.Scale(0.2)),
 			}
 			if !internal.IsDark(t) {
 				attrs = append(attrs, style.Shadow(style.BoxShadow{X: 0, Y: 6, Blur: 16, Spread: 0, Color: internal.PanelShadow(t)}))

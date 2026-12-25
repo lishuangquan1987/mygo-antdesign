@@ -57,12 +57,11 @@ func List[T any, K comparable, V ui.ListValue[T]](items V, key func(T) K, row fu
 	}
 	t := ui.Untrack(c.Theme)
 	// 行样式合并到原生 List 的默认行样式之上：去掉原生圆角、加 antd 的行内边距
-	// 与分隔线，悬停时给浅灰底。
+	// 与悬停浅灰底。分隔线不放在这里：最后一行不该有底线（antd `.ant-list-item`
+	// 末行 `border-block-end: none`），改为在行回调里给非首行画 1px 顶线。
 	rowStyle := s.Of(
 		s.Radius(0),
 		s.Padding(t.Space(3), 0),
-		s.BorderWidth(0, 0, 1, 0),
-		s.BorderColor(internal.SplitColor(t)),
 		s.Hover(s.Background(internal.FillAlter(t))),
 	)
 	lst := ui.List(items, key, func(it T, r ui.ListRow) {
@@ -70,6 +69,10 @@ func List[T any, K comparable, V ui.ListValue[T]](items V, key func(T) K, row fu
 		ui.Row().Style(s.Width(s.Fill), s.Align(s.Center)).Children(func() {
 			row(it, r)
 		})
+		if r.Index() > 0 {
+			// 每行顶部 1px 分隔线（colorSplit）；最后一行保持干净，无多余底线。
+			r.Element().Style(s.BorderWidth(1, 0, 0, 0), s.BorderColor(internal.SplitColor(t)))
+		}
 	}).SelectionColor(SelectionBg(t)).
 		SelectionTextColor(t.Text).
 		// 选中态：浅主色底 + 正文色（antd 的浅底，而不是原生强调色实底）。

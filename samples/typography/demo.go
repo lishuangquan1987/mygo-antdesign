@@ -54,7 +54,7 @@ func Demo() samples.WidgetDemo {
 			},
 			{
 				Title:       "省略号",
-				Description: "TextEllipsis 限制显示行数：单行或多行溢出以「…」结尾。",
+				Description: "TextEllipsis 限制显示行数：单行或多行溢出以「…」结尾；被截断时悬停或键盘聚焦显示完整原文（Tooltip）。",
 				Code:        samples.Extract(demoSrc, "ellipsis"),
 				View:        EllipsisDemo,
 				Page:        "Paragraph",
@@ -162,7 +162,11 @@ func Copyable() {
 // sample:ellipsis
 func EllipsisDemo() {
 	c := ui.Current()
+	// 四句：默认 1280 宽度下两行放不下（930px 内容宽实测 3 行），保证 rows=2
+	// 的「…」在 Gallery 可见（两句时正好两行，与未省略的第三段不可区分）。
 	long := "Ant Design, a design language for background applications, is refined by Ant UED Team. " +
+		"Ant Design, a design language for background applications, is refined by Ant UED Team. " +
+		"Ant Design, a design language for background applications, is refined by Ant UED Team. " +
 		"Ant Design, a design language for background applications, is refined by Ant UED Team."
 	col := ui.Column().Style(s.Width(s.Fill), s.Gap(ui.Untrack(c.Theme).Space(2)))
 	col.Children(func() {

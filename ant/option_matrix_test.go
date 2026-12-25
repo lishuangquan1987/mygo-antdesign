@@ -92,7 +92,7 @@ func optionMatrix() []matrixRow {
 			return ant.RangeSlider(rngLo, rngHi, o...)
 		}, [9]optionSupport{no, yes, no, yes, no, no, yes, no, no}},
 		{"Rating", func(o ...ant.ControlOption) ui.Element { return ant.Rating(n, o...) },
-			[9]optionSupport{no, yes, no, yes, no, no, yes, no, no}},
+			[9]optionSupport{yes, yes, no, yes, no, no, yes, no, no}},
 		{"DateInput", func(o ...ant.ControlOption) ui.Element { return ant.DateInput(now, o...) },
 			[9]optionSupport{yes, yes, no, yes, no, no, yes, yes, no}},
 		{"TimeInput", func(o ...ant.ControlOption) ui.Element { return ant.TimeInput(now, o...) },

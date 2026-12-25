@@ -1,7 +1,9 @@
 package ant_test
 
 import (
+	"bytes"
 	"testing"
+	"time"
 
 	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
@@ -133,16 +135,22 @@ func TestDataGapsFollowThemeAndDensity(t *testing.T) {
 }
 
 func TestSkeletonActiveRenders(t *testing.T) {
-	// 呼吸动画骨架可渲染不 panic；静态骨架仍是默认行为。
+	// antd Skeleton active 是持续 1.4s 的渐变扫光；应请求后续帧且像素随时间变化。
+	// 静态骨架仍是默认行为（不请求帧，见 TestDataGapsFollowThemeAndDensity）。
 	view := func() {
 		ant.Apply(ant.Light())
-		ant.Skeleton(ant.SkeletonAvatar(), ant.SkeletonActive())
+		ant.Skeleton(ant.SkeletonAvatar(), ant.SkeletonRows(3), ant.SkeletonActive())
 	}
-	tt := ui.NewTester(view, 320, 120)
+	tt := ui.NewTester(view, 320, 160)
 	tt.Frame()
-	tt.Advance(600 * 1e6)
+	if !tt.FrameRequested() {
+		t.Fatal("SkeletonActive 未请求后续帧，1.4s 渐变扫光未启动")
+	}
+	first := append([]byte(nil), tt.Image().Pix...)
+	tt.Advance(300 * time.Millisecond)
 	tt.Frame()
-	if tt.FrameRequested() {
-		t.Error("呼吸动画骨架持续请求帧（应随动画推进收敛）")
+	second := tt.Image().Pix
+	if bytes.Equal(first, second) {
+		t.Fatal("SkeletonActive 300ms 后像素无变化，渐变扫光未生效")
 	}
 }

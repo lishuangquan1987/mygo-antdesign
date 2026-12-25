@@ -192,7 +192,7 @@ func Demo() samples.WidgetDemo {
 			},
 			{
 				Title:       "紧密组合",
-				Description: "SpaceCompact 按 antd inline-flex 自然宽度紧邻按钮；SpaceCompactBlock 撑满并让首项输入框占满剩余宽度。",
+				Description: "SpaceCompact 按 antd inline-flex 自然宽度紧邻按钮；SpaceCompactGrowFirst 撑满并让首项输入框占满剩余宽度。",
 				Code:        samples.Extract(demoSrc, "compact"),
 				View:        CompactDemo,
 				Page:        "Space",
@@ -769,8 +769,8 @@ func CompactDemo() {
 			func() { ant.Button("操作") },
 			func() { ant.Button("", ant.ButtonIcon(ant.Down), ant.AriaLabel("更多")) },
 		)
-		// 输入框 + 按钮：SpaceCompactBlock 撑满并让首项输入框占满剩余宽度。
-		ant.SpaceCompactBlock(
+		// 输入框 + 按钮：SpaceCompactGrowFirst 撑满并让首项输入框占满剩余宽度。
+		ant.SpaceCompactGrowFirst(
 			func() { ant.TextInput(v, ant.Placeholder("请输入关键词")) },
 			func() { ant.Button("搜索", ant.Primary()) },
 		)

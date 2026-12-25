@@ -71,16 +71,24 @@ type controlConfig struct {
 	decStep      string
 
 	// —— 输入类专用 ——
-	readonly  bool
-	maxLen    int
-	rows      int
-	prefix    func()
-	suffix    func()
-	onSub     func() // 单行输入框内按 Enter
-	status    Status // StatusError / StatusWarning（antd status）
-	addonB    string // 前置标签（antd addonBefore）
-	addonA    string // 后置标签（antd addonAfter）
-	showCount bool   // TextArea 字数统计（antd showCount）
+	readonly bool
+	maxLen   int
+	rows     int
+	prefix   func()
+	suffix   func()
+	onSub    func() // 单行输入框内按 Enter
+	onClear  func() // 点击清除按钮、值清空后的附加回调（SearchInput 注入 onSubmit）
+	// searchEnterButton：SearchInput 使用主色实底 Enter 按钮（antd enterButton）；
+	// 默认 false 为白底描边的 icon-only 搜索按钮。
+	searchEnterButton bool
+	status            Status // StatusError / StatusWarning（antd status）
+	addonB            string // 前置标签（antd addonBefore）
+	addonA            string // 后置标签（antd addonAfter）
+	showCount         bool   // TextArea 字数统计（antd showCount）
+	// captureInner 由包内包装控件（Mentions / Autocomplete 等）传入：textInput
+	// 构建时把真正持有焦点的内层 ui.TextInput 写进去，供 Expanded /
+	// ActiveDescendant 等 ARIA 状态挂在焦点元素上（外层 inputFrame 不可聚焦）。
+	captureInner *ui.Element
 
 	// syncFn 由 SelectOf 等泛型包装器注入：值变化后、用户 onChange 前
 	// 执行，把选中文案同步回泛型值（保证回调里读到的是新值）。
@@ -243,12 +251,13 @@ type buildScope struct {
 	group     *checkboxGroupState
 	side      *sidebarScope
 	accordion *accordionScope
-	// explicitLabel 指向所在 FormItem 的「已显式传 AriaLabel」标志（无 FormItem
+	// ariaLabel 指向所在 FormItem 内「显式 AriaLabel」的最近值（无 FormItem
 	// 时为 nil）。显式 AriaLabel 优先于 FormItem 标签：FormItem 的 LabelledBy
-	// 会覆盖控件的本名，因此有 AriaLabel 时必须跳过该连接（帮助 / 错误的
-	// Description 关联不受影响）。各层局部主题共享同一指针，子作用域里设置也
-	// 能传回 FormItem。
-	explicitLabel *bool
+	// 会覆盖控件的本名，因此有 AriaLabel 时要让标签元素的 Label 也取该值再
+	// LabelledBy——读屏名仍是 AriaLabel，同时保留点击标签聚焦（P2-5）。为空时
+	// 保持原样：LabelledBy 用标签文字作为控件名。各层局部主题共享同一指针，
+	// 子作用域里设置也能传回 FormItem。
+	ariaLabel *string
 	// selfNamed 指向所在 FormItem 的「子控件自带可见名称」标志（如 Checkbox /
 	// Radio / SwitchWithLabel 的 label）。MyGo 的 Field 语义是：这类控件保留
 	// 自己的名字，外层容器以 group 命名；FormItem 不能再用 LabelledBy 覆盖它。
@@ -460,7 +469,7 @@ func childScopeTheme(t *ui.Theme, mut func(sc *buildScope)) *buildScope {
 	next := &buildScope{ctx: c, markers: map[*ui.Theme]*ui.Theme{}}
 	if p := buildScopeOf(t); p != nil {
 		next.form, next.invalid, next.group, next.side, next.accordion = p.form, p.invalid, p.group, p.side, p.accordion
-		next.explicitLabel = p.explicitLabel
+		next.ariaLabel = p.ariaLabel
 		next.selfNamed = p.selfNamed
 		next.ctx, next.base = p.ctx, p.base
 	}
@@ -500,7 +509,7 @@ func inheritScopeTheme(t *ui.Theme) *buildScope {
 	sc := &buildScope{ctx: c, markers: map[*ui.Theme]*ui.Theme{}}
 	if p := buildScopeOf(ui.Untrack(c.Theme)); p != nil {
 		sc.form, sc.invalid, sc.group, sc.side, sc.accordion = p.form, p.invalid, p.group, p.side, p.accordion
-		sc.explicitLabel = p.explicitLabel
+		sc.ariaLabel = p.ariaLabel
 		sc.selfNamed = p.selfNamed
 	}
 	base := t
@@ -604,12 +613,13 @@ func AllowClear() ControlOption { return func(c *controlConfig) { c.allowClear =
 
 // AriaLabel 无障碍标签（antd aria-label）：输入框与无文字控件（Switch 等）的朗读名。
 // 在 FormItem 内使用时优先于 FormItem 的 label（antd 的 aria-label 同样覆盖
-// <label for> 带来的名字）；标记记在所在 FormItem 的构建作用域上。
+// <label for> 带来的名字）；最近一次显式值记在所在 FormItem 的构建作用域上，
+// FormItem 据此保留标签点击聚焦，同时读屏名仍是 AriaLabel。
 func AriaLabel(s string) ControlOption {
 	return func(c *controlConfig) {
 		c.label = s
-		if sc := currentBuildScope(); sc != nil && sc.explicitLabel != nil {
-			*sc.explicitLabel = true
+		if sc := currentBuildScope(); sc != nil && sc.ariaLabel != nil && s != "" {
+			*sc.ariaLabel = s
 		}
 	}
 }

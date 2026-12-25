@@ -1,6 +1,7 @@
 package ant
 
 import (
+	"fmt"
 	"sync"
 	"time"
 
@@ -28,19 +29,26 @@ func Link(label, url string, opts ...ControlOption) ui.Element {
 	t := ui.Untrack(c.Theme)
 	attrs := []s.Attr{
 		s.LineHeight(bodyLineHeight),
-		s.Cursor(s.CursorPointer),
 		s.TextColor(t.Accent),
-		s.Hover(s.TextColor(HoverLightColor(t, t.Accent))),
-		s.Pressed(s.TextColor(ActiveColor(t, t.Accent))),
 		s.Disabled(s.TextColor(internal.TextDisabled(t))),
 	}
-	el := ui.Text(label).Role(ui.RoleLink).Focusable().Style(attrs...)
+	el := ui.Text(label).Role(ui.RoleLink)
+	if cfg.disabled {
+		// antd 禁用链接：文字禁用色 + not-allowed，不进入 Tab 序；也不会
+		// 出现悬停 / 按下提亮（否则看起来仍可点）。
+		attrs = append(attrs, s.Cursor(s.CursorNotAllowed))
+		el = el.Disabled(true).DimDisabled(false)
+	} else {
+		attrs = append(attrs,
+			s.Cursor(s.CursorPointer),
+			s.Hover(s.TextColor(HoverLightColor(t, t.Accent))),
+			s.Pressed(s.TextColor(ActiveColor(t, t.Accent))),
+		)
+		el = el.Focusable()
+	}
+	el = el.Style(attrs...)
 	if cfg.label != "" {
 		el.Label(cfg.label)
-	}
-	if cfg.disabled {
-		// 禁用配色由样式显式给出，关闭 MyGo 的自动淡出（与 v1 观感一致）。
-		el = el.Disabled(true).DimDisabled(false)
 	}
 	// 回调内守卫：禁用态不触发 OnClick、不打开链接。
 	el.OnClick(func() {
@@ -87,6 +95,11 @@ func applyControlOpts(el ui.Element, opts []ControlOption) ui.Element {
 // Invalid / Loading / OnClick 暂不支持（原生 ui.DecimalInput 没有对应入口，
 // 见 option_matrix_test.go）：
 //
+// 已知上游限制：−/+ 步进按钮由 MyGo ui.DecimalInput 直接绘制，样式与英文
+// 朗读名（Decrease / Increase）都不可由上层改写，因此仍是原生方按钮、而非
+// antd InputNumber 连体步进列。ant 层能做的只有禁用观感：禁用时关闭原生
+// 自动淡出并对整行施加统一透明度，避免只有输入框变灰、按钮仍白底深字。
+//
 //	amount := ui.NewSignal("12.30")
 //	ant.DecimalInput(amount, ant.DecimalBounds("0", "1000000", "0.01"))
 func DecimalInput(value *ui.Signal[string], opts ...ControlOption) ui.Element {
@@ -94,9 +107,11 @@ func DecimalInput(value *ui.Signal[string], opts ...ControlOption) ui.Element {
 	applyOptions(cfg, opts)
 	lo, hi, step := cfg.decimalBounds()
 	el := ui.DecimalInput(value, lo, hi, step)
-	// 禁用态沿用原生 ui.DecimalInput 的外观：试图在外层铺 colorBgContainerDisabled
-	// 会落到容器上（输入框内仍是白底、按钮右侧多出通栏灰条），原生结构不可控，
-	// 作为已知差异登记（docs/design/14 §5.8）。
+	if cfg.disabled {
+		// 原生按钮只按取值边界禁用、不读外层 disabled，故加整行淡出作为
+		// 禁用观感 workaround（见上）。原生结构与按钮样式仍无法从 ant 层改写。
+		el = el.Disabled(true).DimDisabled(false).Style(s.Opacity(0.55))
+	}
 	applyControlOpts(el, opts)
 	return el
 }
@@ -162,9 +177,10 @@ func TokenField(tokens *ui.Signal[[]string], suggestions []string, opts ...Contr
 //
 // 文字右侧常驻一枚铅笔图标；**单击文字或铅笔按钮**进入编辑（点一下即可，
 // 不必先双击或按 Enter），聚焦后按 Enter / Space 同样进入编辑。编辑框内
-// Enter 提交改动，Esc 取消，失焦保存；只有内容变化时才会写回 value 并触发
-// OnChange 一次（与原生 ui.EditableText 在编辑结束时写回一致）。未改动时
-// Enter 不会关闭编辑框（留给继续输入）；Esc 或失焦可退出。
+// Enter 退出并提交（未改动也退出，同 antd Editable），Esc 取消，失焦保存；
+// 只有内容变化时才会写回 value 并触发 OnChange 一次（与原生 ui.EditableText
+// 在编辑结束时写回一致）。AriaLabel 同时命名展示按钮与编辑态输入框，读屏
+// 聚焦任一时都先读应用名称。
 //
 // 实现说明：MyGo v1.0.0-beta.14 的 ui.EditableText 只提供双击 / Enter 进入
 // 编辑，没有可编程的 StartEditing；ant 层无法让外部按钮触达它的内部开始
@@ -205,18 +221,13 @@ func EditableText(value *ui.Signal[string], opts ...ControlOption) ui.Element {
 		}
 		draft.Set(value.Peek())
 	}
-	// submit 处理 Enter：没有改动时不退出编辑（避免单击进入后立刻按 Enter
-	// 把输入框关掉、后续键入落空）；有改动才提交并关闭。
+	// submit 处理 Enter：与 antd Editable 一致，按 Enter 总是退出；未改动
+	// 时 finish 不写回、不触发 OnChange。
 	submit := func() {
-		if draft.Peek() != value.Peek() {
-			finish(true)
-		}
+		finish(true)
 	}
 
 	root := ui.Row().Style(s.Width(s.Fill))
-	if cfg.label != "" {
-		root.Label(cfg.label)
-	}
 	root.Children(func() {
 		ui.Show(editing, func() {
 			editCfg := &controlConfig{size: internal.SizeMiddle}
@@ -225,6 +236,15 @@ func EditableText(value *ui.Signal[string], opts ...ControlOption) ui.Element {
 				wrap := ui.Box().Style(s.Grow(1))
 				wrap.Children(func() {
 					ti := ui.TextInput(draft)
+					// 编辑态的 TextField 也要有可读名称：优先应用给的
+					// AriaLabel，否则用进入编辑时的当前值（避免匿名输入框）。
+					name := cfg.label
+					if name == "" {
+						name = value.Peek()
+					}
+					if name != "" {
+						ti.Label(name)
+					}
 					ti.Style(
 						s.Width(s.Fill),
 						s.Height(s.Fill),
@@ -287,6 +307,10 @@ func EditableText(value *ui.Signal[string], opts ...ControlOption) ui.Element {
 				Icon(Edit, IconSizeDIP(t.Space(3.5)), IconColor(internal.TextTertiary(t)))
 			})
 			btn.OnClick(start)
+			// 名称挂在真正可聚焦的按钮上；只挂根 Row 会让读屏名仍是可见文字。
+			if cfg.label != "" {
+				btn = btn.Label(cfg.label)
+			}
 			if cfg.disabled {
 				btn.Disabled(true)
 			}
@@ -301,6 +325,7 @@ type MeterOption func(*meterConfig)
 type meterConfig struct {
 	lo, hi float64
 	levels *ui.MeterLevels
+	label  string
 }
 
 // MeterRange 量程（antd Progress 的 0–100 之外的取值范围）。
@@ -311,9 +336,19 @@ func MeterLevels(levels *ui.MeterLevels) MeterOption {
 	return func(c *meterConfig) { c.levels = levels }
 }
 
+// MeterLabel 电平条的朗读名（辅助技术用它命名 RoleMeter）。不传时默认用
+// 「当前值 / 上限」作名称；需要说明用途时传入更具体的文案（如「CPU 使用率」）。
+func MeterLabel(s string) MeterOption {
+	return func(c *meterConfig) { c.label = s }
+}
+
 // Meter 电平/阈值条（antd Progress 的仪表近似）：按阈值显示成功/警告/危险色：
 //
-//	ant.Meter(72, ant.MeterLevels(&ui.MeterLevels{Warning: 60, Critical: 85}))
+//	ant.Meter(72, ant.MeterLabel("CPU 使用率"), ant.MeterLevels(&ui.MeterLevels{Warning: 60, Critical: 85}))
+//
+// 颜色不是唯一信息：调用方应在旁边的文字里写出数值 / 等级（正常、警告、危险）；
+// 读屏名默认是数值 / 上限，或用 MeterLabel 指定。其它 MeterOption 同 MeterRange /
+// MeterLevels。
 func Meter(value float64, opts ...MeterOption) ui.Element {
 	cfg := &meterConfig{lo: 0, hi: 100}
 	for _, o := range opts {
@@ -321,7 +356,12 @@ func Meter(value float64, opts ...MeterOption) ui.Element {
 			o(cfg)
 		}
 	}
-	return ui.Meter(value, cfg.lo, cfg.hi, cfg.levels)
+	out := ui.Meter(value, cfg.lo, cfg.hi, cfg.levels)
+	label := cfg.label
+	if label == "" {
+		label = fmt.Sprintf("%g / %g", value, cfg.hi)
+	}
+	return out.Label(label)
 }
 
 // CollapsibleOption 定制 Collapsible 与 AccordionItem 的展开状态。
@@ -345,7 +385,8 @@ func CollapsibleDefaultOpen() CollapsibleOption {
 }
 
 // Collapsible 单个折叠块（antd Collapse 单项；头部色块 + 箭头随展开旋转）：头部
-// colorFillAlter 底色、12px 16px 内边距、左侧箭头在展开时从「>」转到「∨」。
+// colorFillAlter 底色、12px 16px 内边距、左侧箭头在展开时从「>」转到「∨」，
+// 展开 / 收起同时过渡高度与透明度（MotionMid 200ms）。
 // 展开状态默认由控件自己保存，需要程序控制或初始展开时用选项：
 //
 //	ant.Collapsible("高级设置", func() {
@@ -388,6 +429,8 @@ func collapsibleHead(t *ui.Theme, item *ui.CollapsibleParts, open *ui.Signal[boo
 	head := item.Trigger.Style(
 		s.Width(s.Fill),
 		s.Padding(t.Space(3), t.Space(4)),
+		// antd Collapse header：all 300ms 过渡（collapse/style/index.js:72）。
+		ui.Animate(&ui.Transition{Animation: internal.MotionCollapse(), Colors: true}),
 		s.Background(internal.FillAlter(t)),
 		s.Align(s.Center),
 		s.Hover(s.Background(internal.FillSecondary(t))),
@@ -402,7 +445,11 @@ func collapsibleHead(t *ui.Theme, item *ui.CollapsibleParts, open *ui.Signal[boo
 				}
 				return 0
 			}
-			Icon(Right, IconSizeDIP(t.Space(3)), IconColor(t.Text)).Style(s.Rotate(angle))
+			Icon(Right, IconSizeDIP(t.Space(3)), IconColor(t.Text)).Style(
+				s.Rotate(angle),
+				// antd Collapse 箭头 transform 300ms（collapse/style/index.js:84-92）。
+				ui.Animate(&ui.Transition{Animation: internal.MotionCollapse(), Pose: true}),
+			)
 			ui.Text(title).Style(s.TextColor(t.Text), s.FontSize(t.FontSize))
 		})
 	})
@@ -470,8 +517,8 @@ func accordionFor(t *ui.Theme) *ui.AccordionParts {
 }
 
 // Accordion 手风琴（antd Collapse 的独立展开形态）：外框描边圆角、项之间分隔线，
-// 头部样式与 Collapsible / Collapse 一致（左侧箭头随展开旋转），每项独立开合，
-// 上下方向键在头部间移动：
+// 头部样式与 Collapsible / Collapse 一致（左侧箭头随展开旋转），面板展开 / 收起
+// 带 200ms 高度 + 透明度过渡；每项独立开合，上下方向键在头部间移动：
 //
 //	ant.Accordion(func() {
 //	    ant.AccordionItem("常规", func() { ... })

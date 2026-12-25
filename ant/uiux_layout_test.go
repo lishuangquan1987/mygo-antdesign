@@ -48,16 +48,16 @@ func TestSpaceCompactButtonsNaturalWidth(t *testing.T) {
 	}
 }
 
-// TestSpaceCompactBlockFillsFirstInput 回归 L-01 的新显式入口：
-// SpaceCompactBlock 撑满父容器，并让首项输入框占满剩余宽度（旧 SpaceCompact
-// 的“首项占满”语义迁到这里）。
-func TestSpaceCompactBlockFillsFirstInput(t *testing.T) {
+// TestSpaceCompactGrowFirstFillsFirstInput 回归 L-01 的显式入口：
+// SpaceCompactGrowFirst 撑满父容器，并让首项输入框占满剩余宽度（旧
+// SpaceCompact 的“首项占满”语义迁到这里）；SpaceCompactBlock 是它的旧名。
+func TestSpaceCompactGrowFirstFillsFirstInput(t *testing.T) {
 	v := ui.NewSignal("")
 	view := func() {
 		ant.Apply(ant.Light())
 		root := ui.Column().Style(s.Width(s.Fill), s.Padding(16))
 		root.Children(func() {
-			ant.SpaceCompactBlock(
+			ant.SpaceCompactGrowFirst(
 				func() { ant.TextInput(v, ant.Placeholder("请输入关键词")) },
 				func() { ant.Button("搜索", ant.Primary()) },
 			)
@@ -69,11 +69,11 @@ func TestSpaceCompactBlockFillsFirstInput(t *testing.T) {
 
 	input, ok := tt.AccessByRole(ui.RoleTextField, "请输入关键词")
 	if !ok {
-		t.Fatal("SpaceCompactBlock 里的输入框没有进入无障碍树")
+		t.Fatal("SpaceCompactGrowFirst 里的输入框没有进入无障碍树")
 	}
 	search, ok := tt.AccessByRole(ui.RoleButton, "搜索")
 	if !ok {
-		t.Fatal("SpaceCompactBlock 的「搜索」按钮没有进入无障碍树")
+		t.Fatal("SpaceCompactGrowFirst 的「搜索」按钮没有进入无障碍树")
 	}
 	if input.Bounds.W < 250 {
 		t.Errorf("首项输入框未占满剩余宽度：文本区域宽 %.2f（480 宽容器、左右各 16 内边距，期望 ≈350–360）", input.Bounds.W)
@@ -111,13 +111,13 @@ func TestLayoutCompactDemoGeometry(t *testing.T) {
 		t.Errorf("紧密组合示例的按钮组仍被撑开：操作右缘 %.2f，更多左缘 %.2f，间距 %.2f",
 			op.Bounds.X+op.Bounds.W, more.Bounds.X, gap)
 	}
-	// 同页的 SpaceCompactBlock 输入 + 搜索按钮：搜索仍在容器右缘（示例根宽 900）。
+	// 同页的 SpaceCompactGrowFirst 输入 + 搜索按钮：搜索仍在容器右缘（示例根宽 900）。
 	search, ok := tt.AccessByRole(ui.RoleButton, "搜索")
 	if !ok {
 		t.Fatal("紧密组合示例中找不到「搜索」")
 	}
 	if right := search.Bounds.X + search.Bounds.W; math.Abs(float64(right-900)) > 1.5 {
-		t.Errorf("SpaceCompactBlock 示例未撑满容器：搜索右缘 %.2f，want 900", right)
+		t.Errorf("SpaceCompactGrowFirst 示例未撑满容器：搜索右缘 %.2f，want 900", right)
 	}
 }
 
@@ -202,6 +202,62 @@ func TestLayoutFlexRowDemo(t *testing.T) {
 		}
 		if len(ys) < 2 {
 			t.Errorf("Row 换行示例在限定宽度内仍未折行（Y 值集合 %v）", ys)
+		}
+	})
+}
+
+// TestSplitDividerUpstreamBoundaries 记录 Split 分隔条的两个 MyGo 上游边界
+// （docs/design/20-ui-ux-audit-v2.md §6「Layout」）：
+//   - 读屏名由 MyGo ui.Split 固定为英文 "Divider"（ui/split.go:245），没有
+//     label 选项，ant.Split 拿不到内部 div 节点，无法改中文；
+//   - 分隔条由 MyGo 画成 1px colorBorder、hover/拖拽变主色 Accent
+//     （ui/split.go:271-276），ant 层没有颜色/粗细选项，不能改成 antd
+//     Splitter 的 2px + controlItemBgHover/Active/ActiveHover 浅蓝阶。
+//
+// 上游提供标签 / 样式选项后，这里的 Skip 会变成真实断言（由 ant 包装传值）。
+func TestSplitDividerUpstreamBoundaries(t *testing.T) {
+	size := ui.NewSignal(float32(150))
+	view := func() {
+		ant.Apply(ant.Light())
+		root := ui.Column().Style(s.Width(s.Fill), s.Height(s.Fill), s.Padding(16))
+		root.Children(func() {
+			sp := ant.Split(func() { ui.Text("左窗格") }, func() { ui.Text("右窗格") }, ant.SplitSizeDIP(size))
+			sp.Style(s.Width(s.Fill), s.Height(120))
+		})
+	}
+	tt := ui.NewTester(view, 400, 160)
+	tt.SetLocale("zh-Hans")
+	tt.Frame()
+
+	ai, ok := tt.AccessByRole(ui.RoleSplitter, "")
+	if !ok {
+		t.Fatal("Split 分隔条没有进入无障碍树")
+	}
+	pt := ui.Point{X: ai.Bounds.X + ai.Bounds.W/2, Y: ai.Bounds.Y + ai.Bounds.H/2}
+
+	t.Run("localized accessible name", func(t *testing.T) {
+		if ai.Name == "Divider" {
+			t.Skip("BLOCKED-UPSTREAM: MyGo ui/split.go:245 hardcodes Label(\"Divider\") and ant.Split has no divider-node/label API; remove this guard once upstream allows a localized label.")
+		}
+		if ai.Name == "" {
+			t.Error("Split 分隔条没有可访问名称")
+		}
+	})
+
+	t.Run("antd track color and thickness", func(t *testing.T) {
+		img := tt.Image()
+		if img == nil {
+			t.Fatal("无渲染帧")
+		}
+		def := img.RGBAAt(int(pt.X), int(pt.Y))
+		tt.MoveTo(pt)
+		tt.Frame()
+		img = tt.Image()
+		hover := img.RGBAAt(int(pt.X), int(pt.Y))
+		border := def.R == 217 && def.G == 217 && def.B == 217
+		accent := hover.R == 22 && hover.G == 119 && hover.B == 255
+		if border && accent {
+			t.Skip("BLOCKED-UPSTREAM: MyGo ui/split.go:225/271-276 draws a 1px colorBorder and solid Accent on hover; ant.Split exposes no divider style API; remove this guard once upstream can render antd's 2px controlItemBgHover/Active/ActiveHover track.")
 		}
 	})
 }

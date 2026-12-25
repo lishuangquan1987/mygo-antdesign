@@ -23,7 +23,7 @@ func Demo() samples.WidgetDemo {
 		Name:     "输入框",
 		Package:  "ant",
 		Category: samples.CatInput,
-		Summary:  "Input / TextArea / SearchInput / NumberInput / DateInput / TimeInput：聚焦描边、禁用、前缀后缀。",
+		Summary:  "Input / TextArea / SearchInput / NumberInput / DateInput / TimeInput：聚焦描边、禁用、前缀后缀；TimeInput 可点时钟按钮打开 HH/MM 面板。",
 		Samples: []samples.Sample{
 			{
 				Title:       "基础输入框",
@@ -39,7 +39,7 @@ func Demo() samples.WidgetDemo {
 			},
 			{
 				Title:       "搜索框与数字输入",
-				Description: "SearchInput 回车提交；NumberInput 限定范围与步长。",
+				Description: "SearchInput 回车提交：默认白底描边图标按钮，SearchEnterButton 切主色实底；NumberInput 限定范围与步长。",
 				Code:        samples.Extract(demoSrc, "search"),
 				View:        SearchDemo,
 			},
@@ -51,7 +51,7 @@ func Demo() samples.WidgetDemo {
 			},
 			{
 				Title:       "日期与时间",
-				Description: "DateInput 日期选择与 TimeInput 时间选择。",
+				Description: "DateInput 日期选择与 TimeInput 时间选择：点击右侧时钟按钮打开 HH/MM 面板；仍可键盘分段输入、↑↓ 步进。",
 				Code:        samples.Extract(demoSrc, "picker"),
 				View:        PickerDemo,
 			},
@@ -122,7 +122,7 @@ func Demo() samples.WidgetDemo {
 			},
 			{
 				Title:       "单行字数上限",
-				Description: "InputMaxLength 限定单行输入长度。",
+				Description: "InputMaxLength 限定单行输入长度；InputShowCount 在框内右侧显示 n / max。",
 				Code:        samples.Extract(demoSrc, "maxlen1"),
 				View:        MaxLenInputDemo,
 				Page:        "TextInput",
@@ -157,7 +157,7 @@ func Demo() samples.WidgetDemo {
 			},
 			{
 				Title:       "时间禁用",
-				Description: "禁用的时间选择器，选中时间保持可见。",
+				Description: "禁用的时间选择器，选中时间保持可见；不显示时钟按钮，点击右侧也不会展开面板。",
 				Code:        samples.Extract(demoSrc, "timedisabled"),
 				View:        TimeDisabledDemo,
 				Page:        "TimeInput",
@@ -220,7 +220,7 @@ func Demo() samples.WidgetDemo {
 			},
 			{
 				Title:       "时间尺寸",
-				Description: "TimeInput 小 / 大两档尺寸（中档为默认）。",
+				Description: "TimeInput 小 / 大两档尺寸（中档为默认）；点击右侧时钟按钮打开 HH/MM 面板，仍可键盘分段输入、↑↓ 步进。",
 				Code:        samples.Extract(demoSrc, "timesize"),
 				View:        TimeSizeDemo,
 				Page:        "TimeInput",
@@ -414,6 +414,24 @@ func Demo() samples.WidgetDemo {
 				View:        ColorPickerDisabledDemo,
 				Page:        "ColorPicker",
 			},
+			{
+				Title:       "文本域三档尺寸",
+				Description: "Size 三档：Small / Middle / Large；三个 TextArea 各用独立信号，可分别输入对照。",
+				Code:        samples.Extract(demoSrc, "textareasizes"),
+				View:        TextAreaSizesDemo,
+			},
+			{
+				Title:       "自动补全三档尺寸",
+				Description: "Size 三档：Small / Middle / Large；三个 Autocomplete 各用独立信号与独立候选。",
+				Code:        samples.Extract(demoSrc, "autocompletesizes"),
+				View:        AutoCompleteSizesDemo,
+			},
+			{
+				Title:       "提及三档尺寸",
+				Description: "Size 三档：Small / Middle / Large；三个 Mentions 各用独立信号。",
+				Code:        samples.Extract(demoSrc, "mentionssizes"),
+				View:        MentionsSizesDemo,
+			},
 		},
 	}
 }
@@ -450,11 +468,13 @@ func SearchDemo() {
 	c := ui.Current()
 	col := ui.Column().Style(s.Width(s.Fill), s.Gap(func() float32 { return c.Theme().Space(2) }))
 	q := ui.NewSignal("")
+	q2 := ui.NewSignal("")
 	port := ui.NewSignal(float64(8080))
 	col.Children(func() {
 		ant.SearchInput(q, ant.Placeholder("搜索…"), ant.OnSubmit(func() {
 			ant.Message("搜索：" + q.Get())
 		}))
+		ant.SearchInput(q2, ant.SearchEnterButton(), ant.Placeholder("主色 Enter 按钮"))
 		ant.NumberInput(port, ant.NumberRange(1, 65535), ant.InputPrefix(func() {
 			ui.Text("端口").Style(s.TextColor(s.Palette.TextMuted), s.NoShrink(true))
 		}))
@@ -774,8 +794,10 @@ func ReadOnlyDemo() {
 func MaxLenInputDemo() {
 	col := ui.Column().Style(s.Width(s.Fill))
 	v := ui.NewSignal("")
+	counted := ui.NewSignal("")
 	col.Children(func() {
 		ant.TextInput(v, ant.InputMaxLength(12), ant.Placeholder("最多 12 个字符"))
+		ant.TextInput(counted, ant.InputMaxLength(12), ant.InputShowCount(), ant.Placeholder("带字数统计"))
 	})
 }
 
@@ -1335,6 +1357,48 @@ func ColorPickerDisabledDemo() {
 	color := ui.NewSignal(ui.Untrack(func() s.Color { return c.Theme().Resolve(s.Palette.Accent) }))
 	host.Children(func() {
 		ant.ColorPicker(color, ant.Disabled(true))
+	})
+}
+
+// /sample
+
+// sample:textareasizes
+func TextAreaSizesDemo() {
+	c := ui.Current()
+	col := ui.Column().Style(s.Width(s.Fill), s.Gap(func() float32 { return c.Theme().Space(2) }))
+	small, mid, large := ui.NewSignal(""), ui.NewSignal(""), ui.NewSignal("")
+	col.Children(func() {
+		ant.TextArea(small, ant.Size(ant.Small), ant.TextAreaRows(2), ant.Placeholder("小号 Small"))
+		ant.TextArea(mid, ant.Size(ant.Middle), ant.TextAreaRows(2), ant.Placeholder("中号 Middle"))
+		ant.TextArea(large, ant.Size(ant.Large), ant.TextAreaRows(2), ant.Placeholder("大号 Large"))
+	})
+}
+
+// /sample
+
+// sample:autocompletesizes
+func AutoCompleteSizesDemo() {
+	c := ui.Current()
+	col := ui.Column().Style(s.Width(s.Fill), s.Gap(func() float32 { return c.Theme().Space(2) }))
+	small, mid, large := ui.NewSignal(""), ui.NewSignal(""), ui.NewSignal("")
+	col.Children(func() {
+		ant.Autocomplete(small, []string{"北京", "上海", "广州", "深圳"}, ant.Size(ant.Small), ant.Placeholder("小号 Small"))
+		ant.Autocomplete(mid, []string{"北京", "上海", "广州", "深圳"}, ant.Size(ant.Middle), ant.Placeholder("中号 Middle"))
+		ant.Autocomplete(large, []string{"北京", "上海", "广州", "深圳"}, ant.Size(ant.Large), ant.Placeholder("大号 Large"))
+	})
+}
+
+// /sample
+
+// sample:mentionssizes
+func MentionsSizesDemo() {
+	c := ui.Current()
+	col := ui.Column().Style(s.Width(s.Fill), s.Gap(func() float32 { return c.Theme().Space(2) }))
+	small, mid, large := ui.NewSignal(""), ui.NewSignal(""), ui.NewSignal("")
+	col.Children(func() {
+		ant.Mentions(small, []string{"张三", "李四", "王五"}, ant.Size(ant.Small), ant.Placeholder("小号 Small：@ 提及"))
+		ant.Mentions(mid, []string{"张三", "李四", "王五"}, ant.Size(ant.Middle), ant.Placeholder("中号 Middle：@ 提及"))
+		ant.Mentions(large, []string{"张三", "李四", "王五"}, ant.Size(ant.Large), ant.Placeholder("大号 Large：@ 提及"))
 	})
 }
 

@@ -181,14 +181,15 @@ func compactGroup(cells []compactCell) ui.Element {
 //
 //	ant.SpaceCompact(func() { ant.Button("操作") }, func() { ant.Button("", ant.ButtonIcon(ant.Down)) })
 //
-// 需要组合撑满父容器、输入类子项占据剩余宽度（antd 的 block）时用
-// SpaceCompactBlock：
+// 输入类子项（TextInput / Select 等根节点为 Width Fill、在按内容定宽的包装盒
+// 里没有宽度基准，实测会被压成 0 宽）不要直接传给 SpaceCompact；输入 + 按钮
+// 组合请用 SpaceCompactGrowFirst（撑满父容器并使首项占满剩余宽度）：
 //
-//	ant.SpaceCompactBlock(func() { ant.TextInput(q) }, func() { ant.Button("搜索", ant.Primary()) })
+//	ant.SpaceCompactGrowFirst(func() { ant.TextInput(q) }, func() { ant.Button("搜索", ant.Primary()) })
 //
 // 行为提示（v2.0.0 前）：此前 SpaceCompact 会强制首项 Grow，按钮组因此出现
 // 空隙；现在默认不改任何子项宽度（与 antd inline-flex 一致），输入 + 按钮
-// 组合请改用 SpaceCompactBlock。
+// 组合请改用 SpaceCompactGrowFirst。
 //
 // 子项需自带描边与圆角（TextInput / Button / Select 等均满足）。
 func SpaceCompact(items ...func()) ui.Element {
@@ -199,19 +200,32 @@ func SpaceCompact(items ...func()) ui.Element {
 	return compactGroup(cells)
 }
 
-// SpaceCompactBlock 撑满父容器（antd Space.Compact 的 block）并让首个子项
-// 占满剩余宽度：行宽撑满父容器（Width Fill），首项占据剩余宽度，其余按内容
-// 宽相邻——antd Input + Button 的常见组合。首项应为 TextInput / Select 等
-// 输入类；纯按钮组请用 SpaceCompact（本函数会给首项 Grow，按钮作为首项时它的
-// 包装会被撑宽而按钮不拉伸，是误用；antd 的 block 本身也不拉伸按钮）：
+// SpaceCompactGrowFirst 撑满父容器（Width Fill）并让首个子项占满剩余宽度
+// （Grow(1)），其余按内容宽相邻——antd Space.Compact 的 block 配合
+// Input + Button 的常见组合。**首项必须是 TextInput / Select / NumberInput 等
+// 输入类**；首项若是 Button 等定宽控件，其包装会被 Grow 撑宽、按钮自身不拉伸，
+// 会在按钮与后续项之间留下空隙（误用）。纯按钮组请用 SpaceCompact；需要整行
+// 撑满但子项不拉伸，可用 ant.SpaceCompact(...).Style(s.Width(s.Fill))。
 //
-//	ant.SpaceCompactBlock(func() { ant.TextInput(q) }, func() { ant.Button("搜索", ant.Primary()) })
-func SpaceCompactBlock(items ...func()) ui.Element {
+//	ant.SpaceCompactGrowFirst(func() { ant.TextInput(q) }, func() { ant.Button("搜索", ant.Primary()) })
+func SpaceCompactGrowFirst(items ...func()) ui.Element {
 	cells := make([]compactCell, len(items))
 	for i, it := range items {
 		cells[i] = compactCell{fn: it, grow: i == 0 && len(items) > 1}
 	}
 	return compactGroup(cells).Style(s.Width(s.Fill))
+}
+
+// SpaceCompactBlock 是 SpaceCompactGrowFirst 的旧名（行为完全相同：撑满父容器
+// 并让首项占满）。保留仅为兼容上一轮已在用的调用；新代码请用
+// SpaceCompactGrowFirst，纯按钮组用 SpaceCompact。
+//
+// Deprecated: 用 SpaceCompactGrowFirst。SpaceCompactBlock 的名字容易被当作
+// antd 的 block（只拉满容器、不拉伸子项）而误传 Button 首项，结果是包装被
+// Grow 撑宽、按钮分离；SpaceCompactGrowFirst 的名字明确了“首项占满”，误用
+// 只会在首项本应是输入类时发生。
+func SpaceCompactBlock(items ...func()) ui.Element {
+	return SpaceCompactGrowFirst(items...)
 }
 
 // RowOption 定制 Row。
@@ -509,6 +523,14 @@ func splitHost(bound *ui.Signal[float32], initial float32, inUnits, vertical boo
 //	    ant.Card(...)
 //	})
 //	ant.Split(app.files, app.editor, ant.SplitSizeDIP(app.leftWidth))
+//
+// 引擎边界（MyGo ui.Split，ant 层无法覆盖；见 docs/design/20-ui-ux-audit-v2.md
+// §6「Layout」）：分隔条由 MyGo 绘制为 1px colorBorder、悬停/拖拽变主色
+// Accent，并带 6 DIP 拖拽热区与键盘方向键 / 可访问值；antd Splitter 则是
+// 2px 分隔条 + 浅蓝色阶（controlItemBgHover → controlItemBgActive →
+// controlItemBgActiveHover）。分隔条的读屏名由 MyGo 固定为英文 "Divider"
+// （未走 ant.Locale）。待 MyGo 上游提供分隔条颜色 / 粗细 / 标签选项后再收紧
+// 对齐；SplitVertical / SplitPercent / SplitVerticalPercent 同样适用。
 func Split(first, second func(), opts ...SplitOption) ui.Element {
 	cfg := &splitConfig{}
 	applySplitOptions(cfg, opts)

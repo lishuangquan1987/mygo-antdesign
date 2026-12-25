@@ -53,12 +53,18 @@ func cubicBezier(x1, y1, x2, y2 float64) func(float32) float32 {
 // motionDurationFast 0.1s / Mid 0.2s / Slow 0.3s；motionEaseInOut =
 // cubic-bezier(0.645,0.045,0.355,1)、EaseOut = cubic-bezier(0.215,0.61,0.355,1)、
 // EaseOutBack = cubic-bezier(0.12,0.4,0.29,1.46)、EaseOutQuint = cubic-bezier(0.23,1,0.32,1)、
+// EaseInQuint = cubic-bezier(0.755,0.05,0.855,0.06)、
+// EaseOutCirc = cubic-bezier(0.08,0.82,0.17,1)、
+// EaseInBack = cubic-bezier(0.71,-0.46,0.88,0.6)、
 // EaseInOutCirc = cubic-bezier(0.78,0.14,0.15,0.86)；CSS 默认 ease 与 ease-in-out 也登记。
 var (
 	EaseCSS       = cubicBezier(0.25, 0.1, 0.25, 1)     // CSS "ease"
 	EaseInOutCSS  = cubicBezier(0.42, 0, 0.58, 1)       // CSS "ease-in-out"
 	EaseAntdInOut = cubicBezier(0.645, 0.045, 0.355, 1) // antd motionEaseInOut
 	EaseAntdOut   = cubicBezier(0.215, 0.61, 0.355, 1)  // antd motionEaseOut
+	EaseOutCirc   = cubicBezier(0.08, 0.82, 0.17, 1)    // antd motionEaseOutCirc
+	EaseInBack    = cubicBezier(0.71, -0.46, 0.88, 0.6) // antd motionEaseInBack
+	EaseInQuint   = cubicBezier(0.755, 0.05, 0.855, 0.06)
 	EaseOutBack   = cubicBezier(0.12, 0.4, 0.29, 1.46)
 	EaseOutQuint  = cubicBezier(0.23, 1, 0.32, 1)
 	EaseInOutCirc = cubicBezier(0.78, 0.14, 0.15, 0.86)
@@ -73,4 +79,24 @@ func MotionMid() ui.Animation {
 }
 func MotionSlow() ui.Animation {
 	return ui.Animation{Duration: 300 * time.Millisecond, Ease: EaseAntdInOut}
+}
+
+// antd 浮层 motion 的入场曲线（style/motion/{zoom,slide}.js）：调用方在
+// ui.Transition 里把退场曲线填到 ExitEase（zoom → EaseInOutCirc，slide →
+// EaseInQuint），入场/退场即可各走各的曲线。
+func MotionZoomIn() ui.Animation {
+	return ui.Animation{Duration: 200 * time.Millisecond, Ease: EaseOutCirc}
+}
+func MotionZoomFastIn() ui.Animation {
+	return ui.Animation{Duration: 100 * time.Millisecond, Ease: EaseOutCirc}
+}
+func MotionSlideIn() ui.Animation {
+	return ui.Animation{Duration: 200 * time.Millisecond, Ease: EaseOutQuint}
+}
+
+// MotionCollapse 是 antd Collapse 头部与展开箭头的 300ms 过渡（默认 CSS
+// ease）：header 的 all 300ms 与箭头 transform 300ms（collapse/style/
+// index.js:72,84-92）。
+func MotionCollapse() ui.Animation {
+	return ui.Animation{Duration: 300 * time.Millisecond, Ease: EaseCSS}
 }

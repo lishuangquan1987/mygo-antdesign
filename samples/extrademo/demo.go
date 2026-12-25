@@ -67,7 +67,7 @@ func Demo() samples.WidgetDemo {
 			},
 			{
 				Title:       "穿梭框",
-				Description: "Transfer 点击行选中，▶ 移入右列、◀ 移回。",
+				Description: "Transfer 点击行选中，▶ 移入右列、◀ 移回；行级 Disabled 不可选、全选会跳过它。",
 				Code:        samples.Extract(demoSrc, "transfer"),
 				View:        TransferDemo,
 			},
@@ -113,11 +113,10 @@ func Demo() samples.WidgetDemo {
 				Page:        "Toggle",
 			},
 			{
-				Title:       "取色块",
-				Description: "ColorPicker 触发器（32px 描边框 + 24px 色块），点击展开取色。",
-				Code:        samples.Extract(demoSrc, "colorwell"),
-				View:        ColorWellDemo,
-				Page:        "ColorPicker",
+				Title:       "取色块三档尺寸",
+				Description: "ColorPicker 触发器的 Small / Middle / Large 三档：色块 16 / 24 / 32px，描边随档位变化。",
+				Code:        samples.Extract(demoSrc, "colorpickersize"),
+				View:        ColorPickerSizeDemo,
 			},
 			{
 				Title:       "常驻色板",
@@ -135,7 +134,7 @@ func Demo() samples.WidgetDemo {
 			},
 			{
 				Title:       "可排序表格",
-				Description: "TableColumn.Sortable 点击表头排序。",
+				Description: "TableColumn.Sortable 点击表头切换升序 / 降序，第三次点击取消排序。",
 				Code:        samples.Extract(demoSrc, "tablesort"),
 				View:        TableSortDemo,
 				Page:        "Table",
@@ -205,7 +204,7 @@ func Demo() samples.WidgetDemo {
 			},
 			{
 				Title:       "多文件上传",
-				Description: "UploadMultiple + UploadMaxCount 限制数量与类型；UploadOpenDialog 注入文件选择。",
+				Description: "UploadMultiple + UploadMaxCount 限制数量与类型；超出部分经 UploadOnReject 报告，UploadOpenDialog 注入文件选择。",
 				Code:        samples.Extract(demoSrc, "uploadmulti"),
 				View:        UploadMultiDemo,
 				Page:        "Upload",
@@ -215,6 +214,20 @@ func Demo() samples.WidgetDemo {
 				Description: "UploadHint 自定义提示文案与允许扩展名。",
 				Code:        samples.Extract(demoSrc, "uploadhint"),
 				View:        UploadHintDemo,
+				Page:        "Upload",
+			},
+			{
+				Title:       "上传状态",
+				Description: "UploadFile.Status 驱动行内状态：UploadUploading + Percent 进度、UploadError + Error 错误、UploadDone 完成。",
+				Code:        samples.Extract(demoSrc, "uploadstatus"),
+				View:        UploadStatusDemo,
+				Page:        "Upload",
+			},
+			{
+				Title:       "禁用上传",
+				Description: "UploadDisabled 禁用拖放区与已有文件行的全部操作；已选文件保持可见。",
+				Code:        samples.Extract(demoSrc, "uploaddisabled"),
+				View:        UploadDisabledDemo,
 				Page:        "Upload",
 			},
 			{
@@ -268,7 +281,7 @@ func Demo() samples.WidgetDemo {
 			},
 			{
 				Title:       "树形数据",
-				Description: "TableRender 给首列加缩进与展开箭头，模拟树形表格。",
+				Description: "TableExpandable：按 children 展开/收起子行并逐级缩进（expanded=nil 自管）；箭头朗读名走 TableExpand/TableCollapse。",
 				Code:        samples.Extract(demoSrc, "tabletree"),
 				View:        TableTreeDemo,
 				Page:        "Table",
@@ -302,6 +315,13 @@ func Demo() samples.WidgetDemo {
 				Page:        "Carousel",
 			},
 			{
+				Title:       "二维码状态与配色",
+				Description: "QRCodeStatus 展示过期 / 已扫描 / 加载中；QRCodeOnRefresh 触发刷新，QRCodeColor / QRCodeBgColor 定制码点与底色，QRCodeBordered(false) 为无边框形态。",
+				Code:        samples.Extract(demoSrc, "qrcodeoptions"),
+				View:        QRCodeOptionsDemo,
+				Page:        "QRCode",
+			},
+			{
 				Title:       "禁用穿梭框",
 				Description: "共享选项 Disabled 禁用整个穿梭框（行、搜索框与移动按钮）。",
 				Code:        samples.Extract(demoSrc, "transferdisabled"),
@@ -314,6 +334,18 @@ func Demo() samples.WidgetDemo {
 				Code:        samples.Extract(demoSrc, "treeexpanded"),
 				View:        TreeExpandedDemo,
 				Page:        "Tree",
+			},
+			{
+				Title:       "级联选择三档尺寸",
+				Description: "Cascader 触发器的 Small / Middle / Large 三档尺寸；默认 Middle。",
+				Code:        samples.Extract(demoSrc, "cascadersize"),
+				View:        CascaderSizeDemo,
+			},
+			{
+				Title:       "树形下拉三档尺寸",
+				Description: "TreeSelect 触发器的 Small / Middle / Large 三档尺寸；默认 Middle。",
+				Code:        samples.Extract(demoSrc, "treeselectsize"),
+				View:        TreeSelectSizeDemo,
 			},
 		},
 	}
@@ -345,6 +377,54 @@ func TreeDemo() {
 				ant.Tag("已选 "+key, ant.TagSuccess())
 			}
 		})
+	})
+}
+
+// /sample
+
+// sample:uploadstatus
+func UploadStatusDemo() {
+	col := ui.Column().Style(s.Width(s.Fill))
+	files := ui.NewSignalFunc([]ant.UploadFile{
+		{Name: "报告.pdf", Path: "/tmp/report.pdf", Status: ant.UploadUploading, Percent: 45},
+		{Name: "失败.zip", Path: "/tmp/failed.zip", Status: ant.UploadError, Error: "网络中断"},
+		{Name: "已完成.pdf", Path: "/tmp/done.pdf"},
+	}, slices.Equal)
+	col.Children(func() {
+		ant.Upload(files)
+	})
+}
+
+// /sample
+
+// sample:uploaddisabled
+func UploadDisabledDemo() {
+	col := ui.Column().Style(s.Width(s.Fill))
+	files := ui.NewSignalFunc([]ant.UploadFile{{Name: "设计规范.pdf", Path: "/tmp/spec.pdf"}}, slices.Equal)
+	col.Children(func() {
+		ant.Upload(files, ant.UploadDisabled())
+	})
+}
+
+// /sample
+
+// sample:qrcodeoptions
+func QRCodeOptionsDemo() {
+	c := ui.Current()
+	t := ui.Untrack(c.Theme)
+	row := ui.Row().Style(s.Width(s.Fill), s.Gap(t.Space(5)), s.Wrap(true), s.Align(s.End))
+	row.Children(func() {
+		ant.QRCode("https://ant.design", ant.QRCodeSizeDIP(112),
+			ant.QRCodeStatus(ant.QRCodeExpired),
+			ant.QRCodeOnRefresh(func() { ant.Message("已刷新二维码") }))
+		ant.QRCode("https://ant.design", ant.QRCodeSizeDIP(112),
+			ant.QRCodeStatus(ant.QRCodeScanned))
+		ant.QRCode("https://ant.design", ant.QRCodeSizeDIP(112),
+			ant.QRCodeStatus(ant.QRCodeLoading))
+		ant.QRCode("https://ant.design", ant.QRCodeSizeDIP(112),
+			ant.QRCodeColor(s.Hex("#cf1322")), ant.QRCodeBgColor(s.Hex("#e6f4ff")))
+		ant.QRCode("https://ant.design", ant.QRCodeSizeDIP(112),
+			ant.QRCodeBordered(false))
 	})
 }
 
@@ -425,6 +505,7 @@ func TransferDemo() {
 			{Key: "a", Label: "列表项 A"},
 			{Key: "b", Label: "列表项 B"},
 			{Key: "c", Label: "列表项 C"},
+			{Key: "d", Label: "列表项 D（禁用）", Disabled: true},
 		}
 		ant.Transfer(right, items,
 			ant.TransferTitles("候选", "已选"),
@@ -567,12 +648,57 @@ func ToggleDisabledDemo() {
 
 // /sample
 
-// sample:colorwell
-func ColorWellDemo() {
-	col := ui.Column()
-	colr := ui.NewSignal(s.Palette.Accent) // 初始值取主题主色：暗色 / 切换品牌色时跟随
+// sample:colorpickersize
+func ColorPickerSizeDemo() {
+	c := ui.Current()
+	col := ui.Column().Style(s.Width(s.Fill), s.Gap(ui.Untrack(c.Theme).Space(2)))
+	small := ui.NewSignal(s.Palette.Accent)
+	middle := ui.NewSignal(s.Palette.Accent)
+	large := ui.NewSignal(s.Palette.Accent)
 	col.Children(func() {
-		ant.ColorPicker(colr)
+		ant.ColorPicker(small, ant.Size(ant.Small))
+		ant.ColorPicker(middle)
+		ant.ColorPicker(large, ant.Size(ant.Large))
+	})
+}
+
+// /sample
+
+// sample:cascadersize
+func CascaderSizeDemo() {
+	c := ui.Current()
+	col := ui.Column().Style(s.Width(s.Fill), s.Gap(ui.Untrack(c.Theme).Space(2)))
+	small := ui.NewSignalFunc([]string(nil), slices.Equal)
+	middle := ui.NewSignalFunc([]string(nil), slices.Equal)
+	large := ui.NewSignalFunc([]string(nil), slices.Equal)
+	nodes := []ant.CascaderNode{
+		{Label: "浙江", Children: []ant.CascaderNode{{Label: "杭州"}, {Label: "宁波"}}},
+		{Label: "广东", Children: []ant.CascaderNode{{Label: "广州"}}},
+	}
+	col.Children(func() {
+		ant.Cascader(small, nodes, ant.Size(ant.Small), ant.Placeholder("小号"))
+		ant.Cascader(middle, nodes, ant.Placeholder("中号"))
+		ant.Cascader(large, nodes, ant.Size(ant.Large), ant.Placeholder("大号"))
+	})
+}
+
+// /sample
+
+// sample:treeselectsize
+func TreeSelectSizeDemo() {
+	c := ui.Current()
+	col := ui.Column().Style(s.Width(s.Fill), s.Gap(ui.Untrack(c.Theme).Space(2)))
+	small := ui.NewSignal("")
+	middle := ui.NewSignal("")
+	large := ui.NewSignal("")
+	nodes := []ant.TreeNode{
+		{Label: "研发部", Key: "rd", Children: []ant.TreeNode{{Label: "前端组", Key: "fe"}, {Label: "后端组", Key: "be"}}},
+		{Label: "产品部", Key: "pm"},
+	}
+	col.Children(func() {
+		ant.TreeSelect(small, nodes, ant.Size(ant.Small), ant.Placeholder("小号"))
+		ant.TreeSelect(middle, nodes, ant.Placeholder("中号"))
+		ant.TreeSelect(large, nodes, ant.Size(ant.Large), ant.Placeholder("大号"))
 	})
 }
 
@@ -775,6 +901,9 @@ func UploadMultiDemo() {
 			// 这里不再以「支持」开头），不另传 UploadHint 重复一遍。
 			ant.UploadAcceptHint("PNG / JPG，最多 3 张"),
 			ant.UploadExtensions([]string{".png", ".jpg"}),
+			ant.UploadOnReject(func(rejected []ant.UploadFile) {
+				ant.Message(fmt.Sprintf("超出数量限制，忽略 %d 个文件", len(rejected)))
+			}),
 			// UploadOpenDialog：注入文件选择（示例里不打开系统对话框，直接返回示例路径）。
 			ant.UploadOpenDialog(func() []string { return []string{"/tmp/demo.png", "/tmp/demo2.png"} }),
 		)
@@ -872,8 +1001,8 @@ func TableFixedDemo() {
 	}
 	col := ui.Column().Style(s.Width(s.Fill))
 	col.Children(func() {
-		// 表体高度至少 3 行：40px 比一行还矮，首行文字会被表体视口裁掉半行。
-		ant.Table(cols, rows, ant.TableVirtualHeightDIP(ui.Untrack(c.Theme).Space(30)))
+		// 表体高度约 3.5 行（192px，随密度缩放），表头固定、表体独立滚动。
+		ant.Table(cols, rows, ant.TableVirtualHeightDIP(ui.Untrack(c.Theme).Space(48)))
 	})
 }
 
@@ -935,37 +1064,24 @@ func TableTreeDemo() {
 	cols := []ant.TableColumn{{Title: "名称"}, {Title: "大小", Width: 90, Align: s.End}}
 	rows := [][]string{
 		{"src", ""},
-		{"  main.go", "4.2 KB"},
-		{"  ant.go", "1.8 KB"},
+		{"main.go", "4.2 KB"},
+		{"ant.go", "1.8 KB"},
 		{"docs", ""},
-		{"  README.md", "2.1 KB"},
+		{"README.md", "2.1 KB"},
 	}
 	col := ui.Column().Style(s.Width(s.Fill))
 	col.Children(func() {
-		ant.Table(cols, rows, ant.TableRender(func(row, col int) ui.Element {
-			c := ui.Current()
-			if col != 0 {
-				return ui.Text(rows[row][col]).Style(s.TextColor(s.Palette.Text), s.FontSize(c.Theme().FontSize))
+		// children 返回每行的直接子行下标：展开/收起与层级缩进由 Table 负责，
+		// expanded 传 nil 即由控件自管展开集合。
+		ant.Table(cols, rows, ant.TableExpandable(func(row int) []int {
+			switch row {
+			case 0:
+				return []int{1, 2}
+			case 3:
+				return []int{4}
 			}
-			isBranch := rows[row][1] == ""
-			name := strings.TrimLeft(rows[row][0], " ")
-			indent := len(rows[row][0]) - len(name)
-			attrs := []s.Attr{s.Align(s.Center), s.Gap(c.Theme().Space(1))}
-			// 子项按层级缩进（每级 24px），父项留出箭头位让名称左边缘对齐。
-			if indent > 0 {
-				attrs = append(attrs, s.Padding(0, 0, 0, c.Theme().Space(6)))
-			} else {
-				attrs = append(attrs, s.Padding(0, 0, 0, c.Theme().Space(0.5)))
-			}
-			box := ui.Row().Style(attrs...)
-			box.Children(func() {
-				if isBranch {
-					ant.Icon(ant.Down, ant.IconSizeDIP(ui.Untrack(c.Theme).Space(3)), ant.IconColor(s.Palette.TextMuted))
-				}
-				ui.Text(name).Style(s.TextColor(s.Palette.Text), s.FontSize(ui.Untrack(c.Theme).FontSize))
-			})
-			return box
-		}))
+			return nil
+		}, nil))
 	})
 }
 

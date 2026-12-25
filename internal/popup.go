@@ -35,20 +35,25 @@ func PopupPanel(t *ui.Theme, panel ui.Element) ui.Element {
 		s.BorderWidth(1),
 		s.BorderColor(t.Border),
 		s.Shadow(s.BoxShadow{X: 0, Y: 6, Blur: 16, Spread: 0, Color: PanelShadow(t)}),
-		// antd 6 浮层入场：zoom-big（scale(0.8)→1 + opacity 0→1，200ms
-		// motionEaseInOut）；Popover / Popconfirm / ContextMenu 等共用。
-		ui.Animate(&ui.Transition{Animation: MotionMid(), Pose: true, Opacity: true}),
+		// antd 6 zoom-big：scale(0.8)→1 + opacity 0→1，200ms；入场 EaseOutCirc、
+		// 退场 EaseInOutCirc（style/motion/zoom.js）。Popover / Popconfirm 共用。
+		ui.Animate(&ui.Transition{Animation: MotionZoomIn(), ExitEase: EaseInOutCirc, Pose: true, Opacity: true}),
 		s.Enter(s.Opacity(0), s.Pose(s.Transform{Scale: 0.8})),
 		s.Exit(s.Opacity(0), s.Pose(s.Transform{Scale: 0.8})),
 	)
 }
 
 // PopupPanelSlide 同 PopupPanel，但使用 antd Select / Dropdown 的 slide-up /
-// slide-down 入场（scaleY(0.8)→1 + opacity，原点在靠近锚点的一侧）。
+// slide-down（scaleY(0.8)→1 + opacity，原点在靠近锚点的一侧）。入场
+// EaseOutQuint、退场 EaseInQuint，200ms（style/motion/slide.js）；originBottom
+// 为 true 时按 slide-down 取右下原点（100% 100%），否则按 slide-up 取左上
+// 原点（0% 0%）。
 func PopupPanelSlide(t *ui.Theme, panel ui.Element, originBottom bool) ui.Element {
 	originY := s.Frac(0)
+	originX := s.Frac(0)
 	if originBottom {
 		originY = s.Frac(1)
+		originX = s.Frac(1)
 	}
 	return panel.Style(
 		s.Padding(0),
@@ -57,9 +62,9 @@ func PopupPanelSlide(t *ui.Theme, panel ui.Element, originBottom bool) ui.Elemen
 		s.BorderWidth(1),
 		s.BorderColor(t.Border),
 		s.Shadow(s.BoxShadow{X: 0, Y: 6, Blur: 16, Spread: 0, Color: PanelShadow(t)}),
-		ui.Animate(&ui.Transition{Animation: MotionMid(), Pose: true, Opacity: true}),
-		s.Enter(s.Opacity(0), s.Pose(s.Transform{ScaleY: 0.8, OriginY: originY})),
-		s.Exit(s.Opacity(0), s.Pose(s.Transform{ScaleY: 0.8, OriginY: originY})),
+		ui.Animate(&ui.Transition{Animation: MotionSlideIn(), ExitEase: EaseInQuint, Pose: true, Opacity: true}),
+		s.Enter(s.Opacity(0), s.Pose(s.Transform{ScaleY: 0.8, OriginX: originX, OriginY: originY})),
+		s.Exit(s.Opacity(0), s.Pose(s.Transform{ScaleY: 0.8, OriginX: originX, OriginY: originY})),
 	)
 }
 

@@ -46,6 +46,7 @@ func Demo() samples.WidgetDemo {
 				Description: "无 antd 对应物：antd 靠 CSS overflow，没有滚动容器组件；提供纵向 / 双向 / 横向三种。",
 				Code:        samples.Extract(demoSrc, "scroll"),
 				View:        ScrollDemo,
+				Page:        "Scroll",
 			},
 			{
 				Title:       "RichText 富文本片段",
@@ -70,16 +71,18 @@ func Demo() samples.WidgetDemo {
 				Description: "无 antd 对应物：编辑器查找栏（上一个 / 下一个 / 匹配计数）。",
 				Code:        samples.Extract(demoSrc, "findbar"),
 				View:        FindBarDemo,
+				Page:        "FindBar",
 			},
 			{
 				Title:       "Markdown 文档",
 				Description: "无 antd 对应物：MyGo ui/markdown 子包适配——标题、列表、行内代码与链接。",
 				Code:        samples.Extract(demoSrc, "markdown"),
 				View:        MarkdownDemo,
+				Page:        "Markdown",
 			},
 			{
 				Title:       "CodeEditor 代码编辑器",
-				Description: "无 antd 对应物：MyGo ui/editor 子包适配——语法高亮、行号、只读浏览。",
+				Description: "只读浏览：语法高亮、行号与软换行，不可输入；可编辑示例见本页「可编辑代码」。",
 				Code:        samples.Extract(demoSrc, "codeeditor"),
 				View:        CodeEditorDemo,
 			},
@@ -91,7 +94,7 @@ func Demo() samples.WidgetDemo {
 			},
 			{
 				Title:       "RichTextEditor 富文本",
-				Description: "无 antd 对应物：富文本编辑器，支持段落与加粗，可设为只读浏览。",
+				Description: "只读浏览：展示段落与加粗，不可输入；可编辑示例见本页「可编辑富文本」。",
 				Code:        samples.Extract(demoSrc, "richtexteditor"),
 				View:        RichTextEditorDemo,
 			},
@@ -145,7 +148,7 @@ func Demo() samples.WidgetDemo {
 			},
 			{
 				Title:       "范围日历",
-				Description: "MyGo 1.0 原生 RangeCalendar：常驻双月日历选择起止区间，OnChoose 报告选完的范围。",
+				Description: "MyGo 1.0 原生 RangeCalendar：示例固定并排显示 2 个月（RangeCalendarMonths 可设 1–3），OnChoose 报告选完的范围。",
 				Code:        samples.Extract(demoSrc, "rangecalendar"),
 				View:        RangeCalendarDemo,
 				Page:        "RangeCalendar",
@@ -173,17 +176,79 @@ func Demo() samples.WidgetDemo {
 			},
 			{
 				Title:       "快捷键录制",
-				Description: "ShortcutRecorder 点击后按组合键录制；示例演示占位、无障碍名称、校验与录制状态回调。",
+				Description: "ShortcutRecorder 点击后按组合键录制；含空值占位、校验拒绝与录制状态回调（Ctrl+Space 触发拒绝、Esc 取消）。",
 				Code:        samples.Extract(demoSrc, "shortcutrecorder"),
 				View:        ShortcutRecorderDemo,
 				Page:        "ShortcutRecorder",
 			},
 			{
 				Title:       "预览卡片",
-				Description: "PreviewCard 悬停或聚焦延迟弹出内容预览，支持受控开关、延迟与方位选项。",
+				Description: "PreviewCard 悬停或聚焦延迟弹出内容预览，弹层在触发下方居中偏移 8px；另有受控打开示例验证初始打开与定位。",
 				Code:        samples.Extract(demoSrc, "previewcard"),
 				View:        PreviewCardDemo,
 				Page:        "PreviewCard",
+			},
+			{
+				Title:       "可编辑代码",
+				Description: "无 antd 对应物：MyGo ui/editor 子包适配——可编辑代码视图（语法高亮、行号、软换行），点击代码区即可输入。",
+				Code:        samples.Extract(demoSrc, "codeeditable"),
+				View:        CodeEditorEditableDemo,
+				Page:        "CodeEditor",
+			},
+			{
+				Title:       "可编辑富文本",
+				Description: "无 antd 对应物：可编辑富文本（段落与加粗），点击输入、选中文字后用快捷键格式化；只读浏览见上一示例。",
+				Code:        samples.Extract(demoSrc, "richtexteditable"),
+				View:        RichTextEditorEditableDemo,
+				Page:        "RichTextEditor",
+			},
+			{
+				Title:       "受控打开预览卡片",
+				Description: "PreviewCard 初始 open=true：直接展示弹层及其定位（下方居中、Offset 8）；点外部或 Esc 关闭，按钮可重新打开。",
+				Code:        samples.Extract(demoSrc, "previewcardopen"),
+				View:        PreviewCardOpenDemo,
+				Page:        "PreviewCard",
+			},
+			{
+				Title:       "验证码禁用",
+				Description: "OneTimeCodeDisabled(true)：6 位验证码分 3+3 两组，整体置灰、不可输入也不接收粘贴。",
+				Code:        samples.Extract(demoSrc, "otpdisabled"),
+				View:        OneTimeCodeDisabledDemo,
+				Page:        "OneTimeCodeInput",
+			},
+			{
+				Title:       "查找无匹配项",
+				Description: "FindBar 无匹配态：查询非空但 FindBarMatches(0) 时显示「无匹配项」，上一个 / 下一个按钮置灰。",
+				Code:        samples.Extract(demoSrc, "findbarnomatch"),
+				View:        FindBarNoMatchDemo,
+				Page:        "FindBar",
+			},
+			// 以下 4 个示例不填 Page（标题 → 页名由 samples/pages.go 的 pageOverrides 映射）：
+			// 「大文本缓冲三档尺寸」「大文本缓冲禁用」→ TextInputBuffer；
+			// 「日期范围三档尺寸」「日期范围禁用」→ DateRangeInput。
+			{
+				Title:       "大文本缓冲三档尺寸",
+				Description: "TextInputBuffer 的 Small / Middle / Large 三档：三个独立的单行 TextBuffer，字号与高度随控件尺寸档变化。",
+				Code:        samples.Extract(demoSrc, "buffersizes"),
+				View:        BufferSizesDemo,
+			},
+			{
+				Title:       "大文本缓冲禁用",
+				Description: "TextInputBuffer 禁用态（三档尺寸）：浅灰底、禁用文字色，不可编辑也不可清除。",
+				Code:        samples.Extract(demoSrc, "bufferdisabled"),
+				View:        BufferDisabledDemo,
+			},
+			{
+				Title:       "日期范围三档尺寸",
+				Description: "DateRangeInput 的 Small / Middle / Large 三档：各自绑定日期范围信号，触发器高度随档位变化。",
+				Code:        samples.Extract(demoSrc, "drangesizes"),
+				View:        DateRangeSizesDemo,
+			},
+			{
+				Title:       "日期范围禁用",
+				Description: "DateRangeInput 禁用态（三档尺寸）：灰底禁用色，不可展开范围日历。",
+				Code:        samples.Extract(demoSrc, "drangedisabled"),
+				View:        DateRangeDisabledDemo,
 			},
 		},
 	}
@@ -216,20 +281,32 @@ func ScrollDemo() {
 	// 上下排列并各加小标题：并排时两个容器挤在一行，分不清哪种滚动对应哪个。
 	col := ui.Column().Style(s.Width(s.Fill), s.Gap(t.Space(1)))
 	col.Children(func() {
-		ui.Text("纵向滚动").Style(s.TextColor(s.Palette.TextMuted), s.FontSize(t.FontSize))
+		ui.Text("纵向滚动（固定高度容器，滚轮查看全部 12 行）").Style(s.TextColor(s.Palette.TextMuted), s.FontSize(t.FontSize))
 		// 纵向滚动：固定高度容器内放 12 行。
-		ant.Scroll().Style(s.Height(t.Space(30)), s.Width(t.Space(40))).Children(func() {
+		ant.Scroll().Style(
+			s.Height(t.Space(30)), s.Width(t.Space(40)),
+			s.BorderWidth(1), s.BorderColor(s.Palette.Border), s.Radius(t.Radius),
+			s.Background(s.Palette.Surface),
+		).Children(func() {
 			ui.Column().Style(s.Padding(t.Space(2)), s.Gap(t.Space(1))).Children(func() {
 				for i := 1; i <= 12; i++ {
 					ui.Textf("第 %d 行", i).Style(s.FontSize(t.FontSize))
 				}
 			})
 		})
-		ui.Text("横向滚动").Style(s.TextColor(s.Palette.TextMuted), s.FontSize(t.FontSize), s.Padding(0, t.Space(1)))
+		ui.Text("横向滚动（容器内可水平滚动）").Style(s.TextColor(s.Palette.TextMuted), s.FontSize(t.FontSize), s.Padding(0, t.Space(1)))
 		// 横向滚动：一行超宽内容。
-		ant.ScrollHorizontal().Style(s.Width(t.Space(40))).Children(func() {
+		ant.ScrollHorizontal().Style(
+			s.Width(t.Space(40)),
+			s.BorderWidth(1), s.BorderColor(s.Palette.Border), s.Radius(t.Radius),
+			s.Background(s.Palette.Surface), s.Padding(0, t.Space(1)),
+		).Children(func() {
 			ui.Text("→ 这是一段很长的横向内容，容器宽度不足时出现横向滚动条 →").Style(s.FontSize(t.FontSize))
 		})
+		// MyGo 的滚动条是悬停才显示的叠加条；明确写出边界与可滚动范围，
+		// 避免静态截图里看起来像被裁断。
+		ui.Text("滚动条在悬停时显示；纵向 12 行、横向长句都超出视口，可用滚轮 / 触控板滚动查看。").Style(
+			s.TextColor(s.Palette.TextMuted), s.FontSize(12))
 	})
 }
 
@@ -411,7 +488,7 @@ func ChartPlotDemo() {
 				{chart.X(r, 1.0), chart.Y(r, 0.9)},
 			}, 2, s.Palette.Accent)
 		})
-	}).Style(s.Height(t.Space(45)), s.Width(t.Space(90)), s.Gap(t.Space(3)))
+	}).Style(s.Height(t.Space(45)), s.Width(s.Fill), s.Gap(t.Space(3)))
 }
 
 // /sample
@@ -439,7 +516,7 @@ func RemoteImageDemo() {
 	t := ui.Untrack(c.Theme)
 	ui.Row().Style(s.Gap(t.Space(3)), s.Align(s.Center)).Children(func() {
 		ant.RemoteImage(RemoteImageURL,
-			ant.RemoteImageOptions{MaxSide: 128}).
+			ant.RemoteImageOptions{MaxSide: 256}).
 			Style(s.Width(t.Space(16)), s.Height(t.Space(16)), s.Radius(t.Space(8)))
 		ui.Text("网络图片：占位图加载完成后淡入").Style(s.TextColor(s.Palette.TextMuted), s.FontSize(12))
 	})
@@ -491,7 +568,11 @@ func ScrollBothDemo() {
 	c := ui.Current()
 	t := ui.Untrack(c.Theme)
 	// 内容比视口更宽、更高，两个方向都出现滚动条。
-	ant.ScrollBoth().Style(s.Height(t.Space(22))).Children(func() {
+	ant.ScrollBoth().Style(
+		s.Height(t.Space(22)), s.Width(t.Space(40)),
+		s.BorderWidth(1), s.BorderColor(s.Palette.Border), s.Radius(t.Radius),
+		s.Background(s.Palette.Surface),
+	).Children(func() {
 		ui.Box().Style(s.Width(t.Space(80)), s.Height(t.Space(40)), s.Background(s.Palette.SurfaceHover)).Children(func() {
 			ui.Text("双向滚动区域").Style(s.Padding(t.Space(4)))
 		})
@@ -516,10 +597,18 @@ func MeterRangeDemo() {
 	t := ui.Untrack(ui.Current().Theme)
 	col := ui.Column().Style(s.Width(s.Fill), s.Gap(t.Space(1)))
 	const v = 160
+	// 不只靠颜色表达等级：文字给出当前等级与数值，并用 MeterLabel 关联朗读名。
+	level := "正常"
+	if v >= 180 {
+		level = "危险"
+	} else if v >= 120 {
+		level = "警告"
+	}
 	col.Children(func() {
-		ant.Meter(v, ant.MeterRange(0, 200), ant.MeterLevels(&ui.MeterLevels{Warning: 120, Critical: 180}))
+		ant.Meter(v, ant.MeterRange(0, 200), ant.MeterLevels(&ui.MeterLevels{Warning: 120, Critical: 180}),
+			ant.MeterLabel(fmt.Sprintf("电平 %d / 200，%s", v, level)))
 		// 量程放宽到 200 后，160 落在警告区而非顶满；下方标出当前值 / 量程。
-		ui.Textf("%v / 200", v).Style(s.TextColor(s.Palette.TextMuted))
+		ui.Textf("%s · %d / 200", level, v).Style(s.TextColor(s.Palette.TextMuted))
 	})
 }
 
@@ -635,8 +724,10 @@ func ShortcutRecorderDemo() {
 	t := ui.Untrack(c.Theme)
 	col := ui.Column().Style(s.Width(s.Fill), s.Gap(t.Space(2)))
 	keys := ui.NewSignal(ui.KeyShortcut{Mods: ui.Cmd | ui.Shift, Key: ui.KeyK})
+	empty := ui.NewSignal(ui.KeyShortcut{})
 	recording := ui.NewSignal(false)
 	col.Children(func() {
+		ui.Text("已录制：点击后按组合键").Style(s.TextColor(s.Palette.TextMuted), s.FontSize(12))
 		ant.ShortcutRecorder(keys,
 			ant.ShortcutRecorderPlaceholder("点击后按下快捷键"),
 			ant.ShortcutRecorderAriaLabel("显示启动器快捷键"),
@@ -647,13 +738,21 @@ func ShortcutRecorderDemo() {
 				return nil
 			}),
 			ant.ShortcutRecorderOnRecording(func(on bool) { recording.Set(on) }),
-		)
+		).Style(s.Width(t.Space(80)))
 		ui.Text(func() string {
 			if recording.Get() {
-				return "正在录制，按 Esc 取消"
+				return "正在录制：按带修饰键的组合键；Esc 取消，Backspace/Delete 清空"
 			}
 			return "当前快捷键：" + keys.Get().String()
 		}).Style(s.TextColor(s.Palette.TextMuted))
+		ui.Text("空值占位：未录制时显示 Placeholder").Style(s.TextColor(s.Palette.TextMuted), s.FontSize(12))
+		ant.ShortcutRecorder(empty,
+			ant.ShortcutRecorderPlaceholder("点击后按下快捷键"),
+			ant.ShortcutRecorderAriaLabel("录制备用快捷键"),
+		).Style(s.Width(t.Space(80)))
+		ui.Textf("备用快捷键：%q", empty.Get().String()).Style(s.TextColor(s.Palette.TextMuted))
+		ui.Text("校验：在已录制框中按 Ctrl+Space 会被 Validate 拒绝，错误显示为危险色并保持录制。").Style(
+			s.TextColor(s.Palette.TextMuted), s.FontSize(12))
 	})
 }
 
@@ -670,7 +769,7 @@ func PreviewCardDemo() {
 			ant.Button("悬停查看用户")
 		}, func() {
 			ant.Title("Ada Lovelace", ant.H5)
-			ant.Paragraph("分析机笔记作者，这里展示可交互的悬停预览卡片。")
+			ant.Paragraph("分析机笔记作者，悬停即可预览。")
 		},
 			ant.PreviewCardOpen(open),
 			ant.PreviewCardDelay(200*time.Millisecond),
@@ -683,6 +782,186 @@ func PreviewCardDemo() {
 			}
 			return "将指针移到按钮上查看预览"
 		}).Style(s.TextColor(s.Palette.TextMuted))
+	})
+}
+
+// /sample
+
+// sample:previewcardopen
+func PreviewCardOpenDemo() {
+	c := ui.Current()
+	t := ui.Untrack(c.Theme)
+	col := ui.Column().Style(s.Width(s.Fill), s.Gap(t.Space(2)))
+	open := ui.NewSignal(true)
+	col.Children(func() {
+		ui.Text("初始 open=true：弹层直接在触发下方居中展示（Offset 8）；点外部或 Esc 关闭，再点按钮可重新打开。").Style(
+			s.TextColor(s.Palette.TextMuted), s.FontSize(12))
+		ant.PreviewCard(func() {
+			ant.Button("受控预览用户")
+		}, func() {
+			ant.Title("Grace Hopper", ant.H5)
+			ant.Paragraph("编译器先驱；弹层由受控信号打开。")
+		},
+			ant.PreviewCardOpen(open),
+			ant.PreviewCardDelay(200*time.Millisecond),
+			ant.PreviewCardCloseDelay(200*time.Millisecond),
+			ant.PreviewCardPlacement(ui.Placement{Side: ui.SideBottom, Offset: 8}),
+		)
+		ui.Text(func() string {
+			if open.Get() {
+				return "预览卡片已打开（受控）"
+			}
+			return "预览卡片已关闭：点按钮重新打开"
+		}).Style(s.TextColor(s.Palette.TextMuted))
+	})
+}
+
+// /sample
+
+// sample:codeeditable
+func CodeEditorEditableDemo() {
+	c := ui.Current()
+	t := ui.Untrack(c.Theme)
+	host := ui.Column().Style(s.Width(s.Fill), s.Gap(t.Space(1)))
+	buf := editor.NewBuffer("package main\n\nimport \"fmt\"\n\nfunc main() {\n\tfmt.Println(\"editable mygo\")\n}\n")
+	buf.SetLanguage(editor.LanguageNamed("go"))
+	st := &editor.State{
+		Buffer:   buf,
+		ReadOnly: false,
+		SoftWrap: true,
+	}
+	host.Children(func() {
+		ant.CodeEditor(st).Style(s.Width(s.Fill), s.Height(t.Space(40)))
+		ui.Text("可编辑：点击代码区即可输入；可选中、复制与粘贴。").Style(s.TextColor(s.Palette.TextMuted), s.FontSize(12))
+	})
+}
+
+// /sample
+
+// sample:richtexteditable
+func RichTextEditorEditableDemo() {
+	c := ui.Current()
+	t := ui.Untrack(c.Theme)
+	host := ui.Column().Style(s.Width(s.Fill), s.Gap(t.Space(1)))
+	text := richtext.Text{}
+	text = text.Append("可编辑富文本\n", richtext.Attributes{Weight: 700})
+	text = text.Append("点击输入，选中文字后按快捷键格式化。\n", richtext.Attributes{})
+	doc := richtext.NewDocument(text)
+	host.Children(func() {
+		ant.RichTextEditor(doc).Style(s.Width(s.Fill), s.Height(t.Space(26)))
+		ui.Text("可编辑：点击文档输入；选中文字后使用快捷键格式化（段落与加粗）。").Style(
+			s.TextColor(s.Palette.TextMuted), s.FontSize(12))
+	})
+}
+
+// /sample
+
+// sample:buffersizes
+func BufferSizesDemo() {
+	c := ui.Current()
+	t := ui.Untrack(c.Theme)
+	small := ui.NewTextBuffer("Small：单行缓冲，用于紧凑布局")
+	middle := ui.NewTextBuffer("Middle：单行缓冲，默认档位")
+	large := ui.NewTextBuffer("Large：单行缓冲，用于大字号界面")
+	ui.Column().Style(s.Width(s.Fill), s.Gap(t.Space(2))).Children(func() {
+		ant.TextInputBuffer(small, ant.Size(ant.Small)).Style(s.Width(s.Fill))
+		ant.TextInputBuffer(middle, ant.Size(ant.Middle)).Style(s.Width(s.Fill))
+		ant.TextInputBuffer(large, ant.Size(ant.Large)).Style(s.Width(s.Fill))
+	})
+}
+
+// /sample
+
+// sample:bufferdisabled
+func BufferDisabledDemo() {
+	c := ui.Current()
+	t := ui.Untrack(c.Theme)
+	small := ui.NewTextBuffer("Small 禁用：不可编辑")
+	middle := ui.NewTextBuffer("Middle 禁用：不可编辑")
+	large := ui.NewTextBuffer("Large 禁用：不可编辑")
+	ui.Column().Style(s.Width(s.Fill), s.Gap(t.Space(2))).Children(func() {
+		ant.TextInputBuffer(small, ant.Size(ant.Small), ant.Disabled(true)).Style(s.Width(s.Fill))
+		ant.TextInputBuffer(middle, ant.Size(ant.Middle), ant.Disabled(true)).Style(s.Width(s.Fill))
+		ant.TextInputBuffer(large, ant.Size(ant.Large), ant.Disabled(true)).Style(s.Width(s.Fill))
+	})
+}
+
+// /sample
+
+// sample:drangesizes
+func DateRangeSizesDemo() {
+	c := ui.Current()
+	t := ui.Untrack(c.Theme)
+	from := time.Date(2026, 12, 1, 0, 0, 0, 0, time.Local)
+	to := time.Date(2026, 12, 15, 0, 0, 0, 0, time.Local)
+	small := ui.NewSignal(ui.DateRange{Start: from, End: to})
+	middle := ui.NewSignal(ui.DateRange{Start: from, End: to})
+	large := ui.NewSignal(ui.DateRange{Start: from, End: to})
+	ui.Column().Style(s.Width(s.Fill), s.Gap(t.Space(2))).Children(func() {
+		row := func(label string, rng *ui.Signal[ui.DateRange], size ant.SizeKind) {
+			ui.Row().Style(s.Gap(t.Space(3)), s.Align(s.Center)).Children(func() {
+				ant.DateRangeInput(rng, ant.Size(size), ant.AriaLabel("订单日期 "+label))
+				ui.Text(label).Style(s.TextColor(s.Palette.TextMuted), s.FontSize(12))
+			})
+		}
+		row("Small", small, ant.Small)
+		row("Middle", middle, ant.Middle)
+		row("Large", large, ant.Large)
+	})
+}
+
+// /sample
+
+// sample:otpdisabled
+func OneTimeCodeDisabledDemo() {
+	code := ui.NewSignal("123456")
+	ui.Column().Style(s.Width(s.Fill), s.Gap(ui.Untrack(ui.Current().Theme).Space(2))).Children(func() {
+		ant.OneTimeCodeInput(code,
+			ant.OneTimeCodeLength(6),
+			ant.OneTimeCodeGroups(3, 3),
+			ant.OneTimeCodeDisabled(true),
+			ant.OneTimeCodeAriaLabel("禁用的短信验证码"),
+		)
+		ui.Text("禁用：已填写的 6 位验证码保留显示，格子整体置灰、不可编辑。").Style(
+			s.TextColor(s.Palette.TextMuted), s.FontSize(12))
+	})
+}
+
+// /sample
+
+// sample:findbarnomatch
+func FindBarNoMatchDemo() {
+	open := ui.NewSignal(true)
+	query := ui.NewSignal("zzz")
+	cur := ui.NewSignal(0)
+	ui.Column().Style(s.Width(s.Fill), s.Gap(ui.Untrack(ui.Current().Theme).Space(1))).Children(func() {
+		ant.FindBar(open, query, ant.FindBarMatches(0), ant.FindBarCurrent(cur))
+		ui.Text("查询 zzz 命中 0 项：显示「无匹配项」，上 / 下按钮置灰。").Style(
+			s.TextColor(s.Palette.TextMuted), s.FontSize(12))
+	})
+}
+
+// /sample
+
+// sample:drangedisabled
+func DateRangeDisabledDemo() {
+	c := ui.Current()
+	t := ui.Untrack(c.Theme)
+	from := time.Date(2026, 12, 1, 0, 0, 0, 0, time.Local)
+	to := time.Date(2026, 12, 15, 0, 0, 0, 0, time.Local)
+	small := ui.NewSignal(ui.DateRange{Start: from, End: to})
+	middle := ui.NewSignal(ui.DateRange{Start: from, End: to})
+	large := ui.NewSignal(ui.DateRange{Start: from, End: to})
+	ui.Column().Style(s.Width(s.Fill), s.Gap(t.Space(2))).Children(func() {
+		row := func(label string, rng *ui.Signal[ui.DateRange], size ant.SizeKind) {
+			ui.Row().Style(s.Gap(t.Space(3)), s.Align(s.Center)).Children(func() {
+				ant.DateRangeInput(rng, ant.Size(size), ant.Disabled(true), ant.AriaLabel("订单日期禁用 "+label))
+				ui.Text(label+" 禁用").Style(s.TextColor(s.Palette.TextMuted), s.FontSize(12))
+			})
+		}
+		row("Small", small, ant.Small)
+		row("Middle", middle, ant.Middle)
+		row("Large", large, ant.Large)
 	})
 }
 

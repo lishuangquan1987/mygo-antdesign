@@ -30,8 +30,9 @@ func highContrast(t *ui.Theme) bool {
 }
 
 // HighContrast reports whether t is the library's HighContrast preset. 桥接层
-// 用它把焦点环从 antd 默认的低对比 colorPrimaryBorder 提亮到主色，保证高
-// 对比预设下键盘焦点仍然清晰可见。
+// 用它把焦点环从 antd 默认的低对比 colorPrimaryBorder 改用主色（默认
+// #1677ff 对白底 4.10:1）；浅主色时桥接层再回退到正文色，保证高对比预设下
+// 键盘焦点仍然清晰可见。派生文字 helper 也用同一判定提高对比。
 func HighContrast(t *ui.Theme) bool { return highContrast(t) }
 
 // TextTertiary antd colorTextTertiary：第三级文字（描述文字 colorTextDescription），

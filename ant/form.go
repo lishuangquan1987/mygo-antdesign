@@ -75,6 +75,11 @@ const (
 type formConfig struct {
 	layout     FormLayoutKind
 	labelWidth float32 // 标签列宽（主题单位），水平布局时生效
+	// touched 按 FormItem 的 label 记忆「已触碰」：FormItem 被 ui.Show / ui.Dynamic
+	// 整体重建后仍保留校验时机（antd Form 的字段 touched 状态不随渲染重建丢失）。
+	// FormItem 没有 name 字段，故用 label 作键；同一 Form 内重复 label 的字段共享
+	// touched。整个 Form 被重建时随新的 formConfig 重置（等同表单状态重置）。
+	touched map[string]*ui.Signal[bool]
 }
 
 // FormLayout 设置表单布局（antd layout）：FormLayoutVertical（默认）/
@@ -257,9 +262,10 @@ func FormItemDepends(deps map[string]func() string, fn func(cur string, deps map
 
 // FormItem 表单项（antd Form.Item，纵向布局）：标签（+ 红色必填星号）+
 // 控件（+ 帮助/错误文字），项间距 24px。标签是内部控件的可访问名并支持点击
-// 聚焦（控件显式传 AriaLabel 时以 AriaLabel 为准）；帮助经 DescribedBy、错误经
-// ErrorMessage 关联到控件，错误文案为 role=alert 的 live region。水平布局的
-// 标签后默认显示「:」（antd Form.colon 默认 true，仅 horizontal 生效）：
+// 聚焦（控件显式传 AriaLabel 时读屏名以 AriaLabel 为准，标签点击仍聚焦）；
+// 帮助 / 当前错误经 Description 动态关联到控件，错误文案为 role=alert 的
+// live region；控件在校验失败时带 Invalid 状态与错误描边。水平布局的标签后
+// 默认显示「:」（antd Form.colon 默认 true，仅 horizontal 生效）：
 //
 //	ant.FormItem("用户名", func() { ant.TextInput(name) })
 func FormItem(label string, fn func(), opts ...FormItemOption) ui.Element {
@@ -272,16 +278,32 @@ func FormItem(label string, fn func(), opts ...FormItemOption) ui.Element {
 	}
 	t := ui.Untrack(c.Theme)
 
+	// 当前表单配置在 touched / 校验之前取好：touched 存在 Form 级配置里，
+	// 以便 FormItem 子树整体重建后仍然记得「已触碰」。
+	fc := (*formConfig)(nil)
+	if sc := buildScopeOf(t); sc != nil && sc.form != nil {
+		fc = sc.form
+	}
+	if fc == nil {
+		fc = currentForm()
+	}
+
 	// 校验时机对齐 antd 6.7.2 的默认 validateTrigger="onChange"：固定显示文案
 	// FormItemErrorText（validateStatus="error"）立即显示；由 FormItemValue 驱动
 	// 的必填 / Rules / Depends 只在字段「首次值变化」（键入、选择、清空、程序
 	// 写入）之后才跑，未触碰的空字段不再一挂载就整表单报红、描边变红。
-	// 最早可用的最小 touched 机制就是监听取值函数：值变化一次即置真并保持。
+	// touched 由 ui.Watch 置真：创建时会立刻 apply 一次（prev 为零值），那一次只
+	// 是初始快照、不能算用户交互，所以跳过首次；之后值真的改变才置真。
 	var touched *ui.Signal[bool]
 	if cfg.value != nil {
-		touched = ui.NewSignal(false)
-		// ui.Watch 创建时会立刻 apply 一次（prev 为零值）；那一次只是初始快照，
-		// 不能算用户交互。跳过首次，之后值真的改变（apply 再跑）才置 touched。
+		if fc.touched == nil {
+			fc.touched = map[string]*ui.Signal[bool]{}
+		}
+		touched = fc.touched[label]
+		if touched == nil {
+			touched = ui.NewSignal(false)
+			fc.touched[label] = touched
+		}
 		first := true
 		ui.Watch(cfg.value, func(_, _ string) {
 			if first {
@@ -333,14 +355,6 @@ func FormItem(label string, fn func(), opts ...FormItemOption) ui.Element {
 		errMemo = ui.NewMemo(errOf)
 	}
 
-	fc := (*formConfig)(nil)
-	if sc := buildScopeOf(t); sc != nil && sc.form != nil {
-		fc = sc.form
-	}
-	if fc == nil {
-		fc = currentForm()
-	}
-
 	// 标签行：水平表单右对齐并定宽；纵向表单靠左、占满一行。
 	// labelText 记录标签文字元素，控件列经 LabelledBy(labelText) 把它设为
 	// 内部控件的可访问名，并让点击标签聚焦控件（对齐 antd Form.Item label
@@ -373,9 +387,11 @@ func FormItem(label string, fn func(), opts ...FormItemOption) ui.Element {
 	}
 
 	// 控件在校验失败的 FormItem 内时自动显示错误描边（antd validateStatus 传递）。
-	// 有 FormItemValue 时同时把实时校验结果以 live 形式挂到构建上下文，子控件
-	// 将其绑定到 Invalid 状态 / 动态样式，错误描边随输入即时更新；无取值函数
-	// 时保持创建期快照。
+	// 有 FormItemValue 时把实时校验结果以 live 形式挂到构建上下文，子控件将其
+	// 绑定到 Invalid 状态 / 动态样式，错误描边随输入即时更新；静态
+	// FormItemErrorText（无取值函数）虽然文案恒定，也给出恒为真的 live 绑定，
+	// 这样控件既显示错误描边，也把 AccessInfo.Invalid 报给读屏（此前只走静态
+	// 样式、bindFormInvalidInput 跳过 live==nil，导致 Invalid=false）。
 	invalidState := formItemInvalidState{static: cfg.err != ""}
 	if errMemo != nil {
 		// 创建时快照：Untrack 只读一次，不建立绑定（也不计为未跟踪读取）。
@@ -383,13 +399,16 @@ func FormItem(label string, fn func(), opts ...FormItemOption) ui.Element {
 			static: ui.Untrack(errOf) != "",
 			live:   func() bool { return errMemo.Get() != "" },
 		}
+	} else if cfg.err != "" {
+		invalidState.live = func() bool { return true }
 	}
 	// 校验态的构建上下文同样随局部主题作用域传递：FormItem 的内容经 ui.Show /
 	// ui.Dynamic 延迟重建时，子控件仍能读到这里的 live 校验结果。
-	// explicitLabel：子控件在构建时若显式传了 AriaLabel，会把该标志置真（见
-	// control.go 的 AriaLabel）；此时 AriaLabel 优先，link 不再用 FormItem 标签
-	// 覆盖控件的可访问名（仍保留 DescribedBy / ErrorMessage）。
-	explicitLabel := false
+	// ariaLabel：子控件在构建时若显式传了 AriaLabel，会把该值记下来（见
+	// control.go 的 AriaLabel）。此时 AriaLabel 优先：link 给标签文字元素也
+	// 设同样的可访问名再 LabelledBy，读屏名仍是 AriaLabel，且点击标签聚焦
+	// 控件仍可用（帮助 / 错误的 Description 关联不受影响）。
+	ariaLabel := ""
 	// selfNamed：内容里的 Checkbox / Radio / SwitchWithLabel 等自带可见文案时
 	// 置真；此时 FormItem 标签不应经 LabelledBy 覆盖控件本名（WCAG 2.5.3
 	// label-in-name），改为外层 group 名称，保留读屏可分辨的字段分组。
@@ -397,7 +416,7 @@ func FormItem(label string, fn func(), opts ...FormItemOption) ui.Element {
 	invScope := childScopeTheme(t, func(sc *buildScope) {
 		st := invalidState
 		sc.invalid = &st
-		sc.explicitLabel = &explicitLabel
+		sc.ariaLabel = &ariaLabel
 		sc.selfNamed = &selfNamed
 	})
 	run := func() ui.Element {
@@ -455,17 +474,24 @@ func FormItem(label string, fn func(), opts ...FormItemOption) ui.Element {
 	// link 把一个已建好控件的容器与标签 / 描述关联起来。MyGo 的 LabelledBy /
 	// Description 作用于「holding a control」的容器时会落到其第一个控件上。
 	link := func(ctrl ui.Element) {
-		// 显式 AriaLabel 优先于 FormItem label：antd 中 aria-label 同样覆盖由
-		// <label for> 关联带来的名字。没有显式 AriaLabel 时，LabelledBy 让标签
-		// 成为内部控件的可访问名，并让点击标签聚焦控件。
-		if !explicitLabel {
-			if selfNamed {
-				// 自带文案的控件（如 Checkbox「我已阅读并同意」）不能被 FormItem
-				// 标签覆盖：否则读屏听到的名字与屏幕上勾选项的文字不一致。外层
-				// 改作命名 group，控件仍保留自己的名字（同 MyGo ui.Field）。
-				ctrl.Role(ui.RoleGroup).Label(label)
-			} else {
-				ctrl.LabelledBy(labelText)
+		if selfNamed {
+			// 自带文案的控件（如 Checkbox「我已阅读并同意」）不能被 FormItem
+			// 标签覆盖：否则读屏听到的名字与屏幕上勾选项的文字不一致。外层
+			// 改作命名 group，控件仍保留自己的名字（同 MyGo ui.Field）。
+			ctrl.Role(ui.RoleGroup).Label(label)
+		} else {
+			// 显式 AriaLabel 优先于 FormItem label：antd 中 aria-label 同样覆盖
+			// 由 <label for> 关联带来的名字。先 LabelledBy(labelText) 保留标签的
+			// 点击聚焦（以及无 AriaLabel 时的标签文字名称）；有显式 AriaLabel 时
+			// 再 LabelledBy 一个只负责命名、对读屏隐藏的零尺寸零占位标签：它只
+			// 覆盖可访问名，不改可见标签自身名称，也不参与布局（Attach 绝对定位）。
+			ctrl.LabelledBy(labelText)
+			if ariaLabel != "" {
+				nameOnly := ui.Box().
+					Label(ariaLabel).
+					AccessHidden(true).
+					Style(s.Width(0), s.Height(0), s.Attach(s.AnchorTopLeft, s.AnchorTopLeft))
+				ctrl.LabelledBy(nameOnly)
 			}
 		}
 		ctrl.Description(descOf)

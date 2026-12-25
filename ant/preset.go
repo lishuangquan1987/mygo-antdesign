@@ -91,9 +91,12 @@ func apply(t *AntToken, opts []ThemeOption) {
 // 次要文字（#4d4d4d，白底 8.45:1）与描边（#8c8c8c，3.36:1）直接写入 AntToken。
 // Typography 的 secondary、占位与禁用文字并不都读 Theme.TextMuted，它们由
 // internal/style.go 通过「亮色 + 不透明纯黑正文」识别本预设并提高对比（描述
-// 8.45:1、占位 5.74:1、禁用 4.74:1）。焦点环仍由 bridge 的 colorPrimaryBorder
-// （#91caff，白底 1.74:1）派生：bridge/token 不在本轮范围，待后续扩展显式
-// 高对比焦点色后再处理。
+// 8.45:1、占位 5.74:1、禁用 4.74:1）。
+//
+// 焦点环由 bridge 覆盖：HighContrast 下改用主色（默认 #1677ff 对白底 4.10:1；
+// 不再用 antd 默认的 colorPrimaryBorder #91caff 1.74:1）；若调用方
+// WithPrimary 给了浅主色，焦点环对比不足 3:1 时回退到正文色（纯黑）。
+// 默认 Light / Dark 的 antd colorPrimaryBorder 值保持不变。
 func HighContrast(opts ...ThemeOption) *AntToken {
 	t := Light()
 	t.Text = black

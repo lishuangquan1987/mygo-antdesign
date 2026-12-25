@@ -1,6 +1,7 @@
 package ant_test
 
 import (
+	"strings"
 	"testing"
 	"time"
 
@@ -505,11 +506,13 @@ func TestUIUXDrawerWidthFloorAndFlushHeader(t *testing.T) {
 	if !ok {
 		t.Fatal("找不到 Drawer 关闭按钮")
 	}
-	if closeB.W > 26 || closeB.H > 26 {
-		t.Errorf("Drawer 关闭按钮应 24×24（antd fontSizeLG+paddingXS），实际 %+v", closeB)
+	// 项目 Gallery 工具条统一 36px 触控目标；Drawer 关闭按钮按项目口径取
+	// 36×36（antd 原生 24×24，故意取舍，见 drawer.go 注释）。
+	if closeB.W < 34 || closeB.W > 38 || closeB.H < 34 || closeB.H > 38 {
+		t.Errorf("Drawer 关闭按钮应为项目 36×36 触控目标，实际 %+v", closeB)
 	}
-	if closeB.X+closeB.W < 873 {
-		t.Errorf("Drawer 关闭按钮未贴右（旧 4px 缝 + 32 按钮时右缘 872）: %+v", closeB)
+	if closeB.X+closeB.W < 873 || closeB.X+closeB.W > 880 {
+		t.Errorf("Drawer 关闭按钮未贴右（右缘应≈876）: %+v", closeB)
 	}
 
 	// 合法宽度 320 不应被下限夹小。
@@ -534,5 +537,226 @@ func TestUIUXDrawerWidthFloorAndFlushHeader(t *testing.T) {
 	// 900 - 320 + 24 = 604。
 	if wTitle.X < 596 || wTitle.X > 612 {
 		t.Errorf("DrawerWidth(80) 不应被下限影响: 标题 x=%.1f，期望≈604（宽 320）", wTitle.X)
+	}
+}
+
+// Tooltip 箭头画在气泡外侧（锚点与气泡 6 DIP 间隙内），方向随实际放置侧；
+// 主体外不应被元素矩形裁掉。
+func TestUIUXTooltipArrow(t *testing.T) {
+	view := func() {
+		ant.Apply(ant.Light())
+		root := ui.Column().Style(s.Width(s.Fill), s.Height(s.Fill), s.Padding(24))
+		root.Children(func() {
+			ant.Tooltip("删除后不可恢复", func() { ant.Button("删除", ant.Danger()) })
+		})
+	}
+	tt := ui.NewTester(view, 900, 500)
+	tt.SetLocale("zh-Hans")
+	tt.Frame()
+	tt.Frame()
+	btn, ok := fbuxAccessNamed(tt, "删除")
+	if !ok {
+		t.Fatal("找不到锚点按钮")
+	}
+	tt.MoveTo(btn.Bounds.Center())
+	tt.Frame()
+	tt.Advance(800 * time.Millisecond)
+	tt.Frame()
+	tt.Frame()
+	text, ok := tt.Find("删除后不可恢复")
+	if !ok {
+		t.Fatal("Tooltip 未显示")
+	}
+	tipTop := text.Y - 6 // 气泡上内边距 6
+	cx := btn.Bounds.X + btn.Bounds.W/2
+	arrowY := tipTop - 3 // 气泡外、锚点与气泡的间隙内
+	r, g, b := fbuxPixel(tt, cx, arrowY)
+	if r > 100 || g > 100 || b > 100 {
+		t.Fatalf("锚点正下方的气泡外侧应有深色箭头，实际 (%d,%d)=rgb(%d,%d,%d)", int(cx), int(arrowY), r, g, b)
+	}
+	// 箭头只有 12 宽：同一高度两侧应为空（页面白底）。
+	for _, dx := range []float32{-10, 10} {
+		r, g, b := fbuxPixel(tt, cx+dx, arrowY)
+		if r < 240 || g < 240 || b < 240 {
+			t.Errorf("箭头两侧 %.0fpx 处不应为深色，实际 rgb(%d,%d,%d)", dx, r, g, b)
+		}
+	}
+}
+
+// Notification 堆叠表按元素生命周期引用计数：全部卸载后清空；重新挂载时
+// 不能把上一轮仍 open 的旧信号条目继续计入偏移。
+func TestUIUXNotificationRegistryCleansAfterUnmount(t *testing.T) {
+	show := ui.NewSignal(true)
+	phase := ui.NewSignal(0)
+	a1, b1 := ui.NewSignal(true), ui.NewSignal(true)
+	a2, b2 := ui.NewSignal(true), ui.NewSignal(true)
+	view := func() {
+		ant.Apply(ant.Light())
+		ui.Show(show, func() {
+			if phase.Get() == 0 {
+				ant.Notification(a1, "第一轮甲")
+				ant.Notification(b1, "第一轮乙")
+				return
+			}
+			ant.Notification(a2, "第二轮甲")
+			ant.Notification(b2, "第二轮乙")
+		})
+	}
+	tt := ui.NewTester(view, 1280, 800)
+	tt.Frame()
+	tt.Frame()
+	if _, ok := tt.Find("第一轮甲"); !ok {
+		t.Fatal("第一轮通知未显示")
+	}
+	// 整组卸载（registry refs 归零、表删除），但旧 open 信号故意保持 true。
+	show.Set(false)
+	tt.Frame()
+	tt.Frame()
+	if tt.HasText("第一轮甲") {
+		t.Fatal("show=false 后第一轮通知仍显示")
+	}
+	phase.Set(1)
+	show.Set(true)
+	tt.Frame()
+	tt.Frame()
+	ra, oka := tt.Find("第二轮甲")
+	rb, okb := tt.Find("第二轮乙")
+	if !oka || !okb {
+		t.Fatalf("第二轮通知缺失: a=%v b=%v", oka, okb)
+	}
+	// 若旧注册表未清理，a1/b1 仍 open 会把 a2 推到 ~140 以下。
+	if ra.Y > 70 {
+		t.Fatalf("第二轮首条通知被上一轮残留推下: y=%.1f（应≈44）", ra.Y)
+	}
+	if rb.Y < ra.Y+ra.H+20 {
+		t.Fatalf("第二轮通知未按堆叠排布: a.y=%.1f b.y=%.1f", ra.Y, rb.Y)
+	}
+}
+
+// 高度变化（文案变长换行 / 重建）应推进 rev，后续通知重新计算位置，不能重叠。
+func TestUIUXNotificationHeightChangeReflows(t *testing.T) {
+	a, b := ui.NewSignal(true), ui.NewSignal(true)
+	long := ui.NewSignal(false)
+	view := func() {
+		ant.Apply(ant.Light())
+		ui.Column().Children(func() {
+			ui.Dynamic(func() {
+				desc := "短描述"
+				if long.Get() {
+					desc = strings.Repeat("这是一段会折成多行的通知描述，用来验证高度变化后后续通知会重新排布。", 5)
+				}
+				ant.Notification(a, "高度变化甲", ant.NotificationDescription(desc))
+			})
+			ant.Notification(b, "高度变化乙", ant.NotificationDescription("固定描述"))
+		})
+	}
+	tt := ui.NewTester(view, 1280, 800)
+	tt.Frame()
+	tt.Frame()
+	before, ok := tt.Find("高度变化乙")
+	if !ok {
+		t.Fatal("第二条通知缺失")
+	}
+	long.Set(true)
+	tt.Frame()
+	tt.Frame()
+	tt.Frame()
+	after, ok := tt.Find("高度变化乙")
+	if !ok {
+		t.Fatal("第一条变高后第二条通知缺失")
+	}
+	if after.Y < before.Y+40 {
+		t.Fatalf("第一条通知变高后第二条未下移: before %.1f after %.1f", before.Y, after.Y)
+	}
+}
+
+// ContextMenu 对齐 antd Dropdown 菜单：条目高 32（padding 5×12 + 行高 22），
+// 字号 14，面板圆角 8 无描边有投影（通过可访问 bounds 校验条目）。
+func TestUIUXContextMenuMetrics(t *testing.T) {
+	view := func() {
+		ant.Apply(ant.Light())
+		ui.Column().Style(s.Padding(24)).Children(func() {
+			ant.ContextMenu(func() {
+				ant.Paragraph("右键这一行")
+			}, []ant.ContextMenuItem{{ID: "rename", Label: "重命名"}, {ID: "delete", Label: "删除", Danger: true}})
+		})
+	}
+	tt := ui.NewTester(view, 480, 320)
+	tt.SetLocale("zh-Hans")
+	tt.Frame()
+	tt.Frame()
+	if err := tt.RightClick("右键这一行"); err != nil {
+		t.Fatalf("右键失败: %v", err)
+	}
+	tt.Frame()
+	item, ok := fbuxAccessNamed(tt, "重命名")
+	if !ok {
+		t.Fatal("右键菜单项未显示")
+	}
+	if item.Bounds.H < 30 || item.Bounds.H > 34 {
+		t.Fatalf("ContextMenu 条目高应为 32（antd lineHeight 22 + 上下 5），实际 %.1f (%+v)", item.Bounds.H, item.Bounds)
+	}
+	txt, ok := tt.Find("重命名")
+	if !ok {
+		t.Fatal("找不到菜单项文字")
+	}
+	if txt.X-item.Bounds.X < 10 || txt.X-item.Bounds.X > 14 {
+		t.Errorf("菜单项左内边距应≈12，实际 %.1f（item %+v text %+v）", txt.X-item.Bounds.X, item.Bounds, txt)
+	}
+}
+
+// Notification 未传 Duration 时默认 4.5s 自动关闭（antd DEFAULT_DURATION）；
+// 显式 NotificationDuration(0) 才是常驻。
+func TestUIUXNotificationDefaultDuration(t *testing.T) {
+	open := ui.NewSignal(true)
+	view := func() {
+		ant.Apply(ant.Light())
+		ant.Notification(open, "默认时长通知")
+	}
+	tt := ui.NewTester(view, 640, 360)
+	tt.Frame()
+	if !tt.HasText("默认时长通知") {
+		t.Fatal("通知未显示")
+	}
+	tt.Advance(4300 * time.Millisecond)
+	tt.Frame()
+	if !open.Peek() || !tt.HasText("默认时长通知") {
+		t.Fatal("4.3s 时默认 4.5s 通知不应提前关闭")
+	}
+	tt.Advance(400 * time.Millisecond)
+	tt.Frame()
+	if open.Peek() || tt.HasText("默认时长通知") {
+		t.Fatal("4.7s 后默认 4.5s 通知应已关闭")
+	}
+}
+
+// FloatButton square + 长 description：按钮固定 40px（紧凑 30px），长文案在
+// 框内换行，不能把按钮横向撑宽（Round 1 button 域遗留 P2）。
+func TestUIUXFloatButtonLongDescriptionStays40(t *testing.T) {
+	view := func() {
+		ant.Apply(ant.Light())
+		ui.Column().Style(s.Width(s.Fill), s.Padding(24)).Children(func() {
+			ant.FloatButton(
+				ant.FloatShape(ant.FloatShapeSquare),
+				ant.FloatDescription("LONG DESCRIPTION"),
+				ant.FloatInline(),
+			)
+		})
+	}
+	tt := ui.NewTester(view, 600, 300)
+	tt.SetLocale("zh-Hans")
+	tt.Frame()
+	tt.Frame()
+	found := false
+	for _, a := range tt.AccessAll() {
+		if strings.Contains(a.Name, "LONG DESCRIPTION") {
+			found = true
+			if a.Bounds.W < 38 || a.Bounds.W > 42 {
+				t.Fatalf("FloatButton square 长描述应保持 40px 宽，实际 %+v (%q)", a.Bounds, a.Name)
+			}
+		}
+	}
+	if !found {
+		t.Fatal("找不到 FloatButton 长描述的可访问节点")
 	}
 }

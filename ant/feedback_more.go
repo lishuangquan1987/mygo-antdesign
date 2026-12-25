@@ -32,29 +32,31 @@ func Watermark(text string, content func()) ui.Element {
 		if r.W <= 0 || r.H <= 0 {
 			return
 		}
-		size := internal.Rem(t, 0.9)
+		// antd 6.7.2 Watermark 默认：fontSizeLG=16、gap=[100,100]、rotate=-22°。
+		size := t.Space(4)
 		// antd 水印默认字色 rgba(0,0,0,0.15)；过低的 8% 在浅色底上几乎看不出。
 		col := style.Palette.Text.Alpha(0.15)
-		stepX := t.Space(26)
-		stepY := t.Space(12)
+		line := p.ShapeText(text, style.FontSize(size), 0)
+		stepX := line.Width + t.Space(25) // 文案自然宽 + 默认 gapX 100
+		stepY := size + t.Space(25)       // 字号 + 默认 gapY 100
+		rotation := float32(-22)          // antd 默认 rotate=-22（向左上倾斜）
 		// 显式按宿主矩形裁剪：行末最后一个字块会越出右缘，且 DrawOver 的画笔
 		// 在首个绘制调用前尚未同步到宿主的变换/裁剪（Gallery 里曾表现为字块
 		// 按上一张卡片的位置继续平铺到卡片之外）；Clip 同时解决这两点。
 		p.Clip(r, 0, func() {
-			// 首行/首列从宿主左上角起排（不偏移半格）：宿主高度不足半格时
-			// （例如只包一行文字，22px < stepY/2=36px）原来循环一次都不执行，
-			// 水印整块不渲染，示例看起来像控件坏了。末行/末列用 y+size 判定，
-			// 保证字形不越出宿主矩形（TestWatermarkClipsToHost）。
-			// MyGo 1.0 的 Painter 用 ShapeText 排版、Text 绘制排版结果。
-			line := p.ShapeText(text, style.FontSize(size), r.W)
-			for row, y := 0, r.Y; y+size <= r.Y+r.H; row, y = row+1, y+stepY {
-				// 交错网格（antd gap 翻倍）：偶数行从左上角起排，奇数行右移半格。
-				x0 := r.X
+			// 以旋转前的矩形格子铺满宿主并向四周多铺一圈（宿主比格子小时也能
+			// 看到字形），再围绕每格中心旋转 -22°。Clip 把越出宿主的部分裁掉
+			// （TestWatermarkClipsToHost / ClipsInScroll）。奇偶行错开半格，保持
+			// 斜向水印的均匀密度。
+			for row, cy := 0, r.Y-stepY/2; cy < r.Y+r.H+stepY/2; row, cy = row+1, cy+stepY {
+				x0 := r.X - stepX/2
 				if row%2 == 1 {
 					x0 += stepX / 2
 				}
-				for x := x0; x < r.X+r.W; x += stepX {
-					p.Text(line, x, y, col)
+				for cx := x0; cx < r.X+r.W+stepX/2; cx += stepX {
+					p.Transform(ui.Rotation(rotation).Around(cx, cy), func() {
+						p.Text(line, cx-line.Width/2, cy-line.Height/2, col)
+					})
 				}
 			}
 		})
@@ -82,6 +84,7 @@ func Mentions(value *ui.Signal[string], options []string, opts ...ControlOption)
 	matches := ui.NewSignalFunc([]string(nil), nil)
 	activeIdx := ui.NewSignal(0)
 	var field ui.Element
+	var inner ui.Element
 	host.Children(func() {
 		ph := loc().MentionPlaceholder
 		if cfg.ph != "" {
@@ -91,6 +94,9 @@ func Mentions(value *ui.Signal[string], options []string, opts ...ControlOption)
 		// Invalid / AllowClear / OnChange 等），只把占位默认值放在最前面。
 		all := make([]ControlOption, 0, len(opts)+1)
 		all = append(all, Placeholder(ph))
+		// 捕获真正持有焦点的内层 TextField：Expanded / ActiveDescendant 必须挂在
+		// 它身上（外层 inputFrame 只是不可聚焦的描边容器），否则读屏读不到。
+		all = append(all, captureTextInput(&inner))
 		all = append(all, opts...)
 		field = TextInput(value, all...)
 	})
@@ -137,7 +143,7 @@ func Mentions(value *ui.Signal[string], options []string, opts ...ControlOption)
 	})
 	// 键盘操作与 antd Mentions 一致：↑/↓ 移动高亮、Enter 插入当前候选、
 	// Esc 收起。输入框自身持有焦点，按键先冒泡到外层控件，再交给这里。
-	field = field.Expanded(open)
+	inner.Expanded(open)
 	field.OnKey(func(k ui.KeyEvent) bool {
 		if cfg.disabled || k.Mods != 0 {
 			return false
@@ -173,6 +179,9 @@ func Mentions(value *ui.Signal[string], options []string, opts ...ControlOption)
 		return false
 	})
 
+	// optionEls 记录当前候选对应的 option 节点，供 ActiveDescendant（ARIA
+	// aria-activedescendant）指向高亮项；键盘焦点始终留在文本输入框上。
+	var optionEls []ui.Element
 	ui.PopoverBase(field, open, func(panel ui.Element) {
 		internal.PopupPanel(t, panel)
 		panel.Role(ui.RoleListBox)
@@ -202,11 +211,40 @@ func Mentions(value *ui.Signal[string], options []string, opts ...ControlOption)
 				item.Children(func() {
 					ui.Text(m).Style(style.TextColor(style.Palette.Text), style.FontSize(internal.ControlFont(t, cfg.controlSize())))
 				})
+				// 把候选节点登记到当前下标；重建（matches 变化）时覆盖同一位置。
+				if ms := matches.Peek(); len(ms) > 0 {
+					idx := -1
+					for i, x := range ms {
+						if x == m {
+							idx = i
+							break
+						}
+					}
+					if idx >= 0 {
+						for len(optionEls) <= idx {
+							optionEls = append(optionEls, ui.Element{})
+						}
+						optionEls[idx] = item
+						if open.Peek() && activeIdx.Peek() == idx {
+							inner.ActiveDescendant(item)
+						}
+					}
+				}
 				item.OnClick(func() {
 					insertCandidate(m)
 				})
 			})
 		})
+	})
+	// 高亮移动（↑/↓ 或重算候选重置到 0）时更新 aria-activedescendant。
+	ui.Effect(func() {
+		ms := matches.Get()
+		idx := activeIdx.Get()
+		if !open.Get() || idx < 0 || idx >= len(ms) || idx >= len(optionEls) {
+			inner.ActiveDescendant(ui.Element{})
+			return
+		}
+		inner.ActiveDescendant(optionEls[idx])
 	})
 	return host
 }
@@ -312,6 +350,18 @@ func Tour(open *ui.Signal[bool], steps []TourStep, opts ...TourOption) ui.Elemen
 				style.BorderColor(style.Palette.Border),
 				style.Shadow(style.BoxShadow{X: 0, Y: t.Space(1.5), Blur: t.Space(5), Spread: 0, Color: internal.PanelShadow(t)}),
 			).Role(ui.RoleDialog)
+			// 下一步/完成/上一步按钮随步骤切换由 ui.Show 替换。按钮被替换（尤其
+			// 「下一步」→「完成」）时浏览器/原生焦点会随旧节点消失；在切换后把焦点
+			// 还给当前主按钮，避免键盘用户进入末步后焦点丢到窗口根（antd 的
+			// Next/Finish 是同一按钮，焦点自然保留）。
+			var prevBtn, nextBtn, finishBtn ui.Element
+			focusSoon := func(el *ui.Element) {
+				c.Post(func() {
+					if el.ID() != 0 {
+						el.Focus()
+					}
+				})
+			}
 			keyFn := func(k ui.KeyEvent) bool {
 				if k.Mods != 0 {
 					return false
@@ -319,12 +369,24 @@ func Tour(open *ui.Signal[bool], steps []TourStep, opts ...TourOption) ui.Elemen
 				switch k.Key {
 				case ui.KeyLeft:
 					if cur := clamp(current.Peek()); cur > 0 {
-						current.Set(cur - 1)
+						nxt := cur - 1
+						current.Set(nxt)
+						// 回到首步会移除「上一步」（可能正获焦）；从末步返回会移除
+						// 「完成」。相应把焦点还给仍存在的按钮。
+						if nxt == 0 {
+							focusSoon(&nextBtn)
+						} else if cur == len(steps)-1 {
+							focusSoon(&prevBtn)
+						}
 						return true
 					}
 				case ui.KeyRight:
 					if cur := clamp(current.Peek()); cur < len(steps)-1 {
-						current.Set(cur + 1)
+						nxt := cur + 1
+						current.Set(nxt)
+						if nxt == len(steps)-1 {
+							focusSoon(&finishBtn)
+						}
 						return true
 					}
 				}
@@ -372,21 +434,27 @@ func Tour(open *ui.Signal[bool], steps []TourStep, opts ...TourOption) ui.Elemen
 						open.Set(false)
 					})
 					ui.Show(func() bool { return clamp(current.Get()) > 0 }, func() {
-						Button(loc().TourPrev, Size(Small), OnClick(func() {
+						prevBtn = Button(loc().TourPrev, Size(Small), OnClick(func() {
 							if cur := clamp(current.Peek()); cur > 0 {
 								current.Set(cur - 1)
+								if cur-1 == 0 {
+									focusSoon(&nextBtn)
+								}
 							}
 						}))
 					})
 					ui.Show(func() bool { return clamp(current.Get()) < len(steps)-1 }, func() {
-						Button(loc().TourNext, Primary(), Size(Small), OnClick(func() {
+						nextBtn = Button(loc().TourNext, Primary(), Size(Small), OnClick(func() {
 							cur := clamp(current.Peek())
 							if cur < len(steps)-1 {
 								current.Set(cur + 1)
+								if cur+1 == len(steps)-1 {
+									focusSoon(&finishBtn)
+								}
 							}
 						}))
 					}, func() {
-						Button(cfg.okText, Primary(), Size(Small), OnClick(func() {
+						finishBtn = Button(cfg.okText, Primary(), Size(Small), OnClick(func() {
 							open.Set(false)
 						}))
 					})
@@ -406,6 +474,7 @@ type notificationConfig struct {
 	typ         Status
 	description string
 	duration    time.Duration
+	durationSet bool
 	actionText  string
 	actionFn    func()
 }
@@ -421,11 +490,12 @@ func NotificationDescription(s string) NotificationOption {
 	return func(c *notificationConfig) { c.description = s }
 }
 
-// NotificationDuration 自动关闭时间（antd notification duration）：大于 0 时
-// 卡片显示到点后自动把 open 写回 false；默认 0 表示常驻，需手动关闭。
-// 悬停不会暂停计时（antd 默认悬停暂停，这里是简化实现）。
+// NotificationDuration 自动关闭时间（antd notification duration）：未传时
+// 默认 4.5s（同 antd DEFAULT_DURATION）；大于 0 时到点自动把 open 写回 false；
+// 显式传 0 表示常驻，需手动关闭。悬停不会暂停计时（antd 默认悬停暂停，这里
+// 是简化实现，见 docs/20 §6）。
 func NotificationDuration(d time.Duration) NotificationOption {
-	return func(c *notificationConfig) { c.duration = d }
+	return func(c *notificationConfig) { c.duration, c.durationSet = d, true }
 }
 
 // NotificationAction 卡片底部的操作按钮（antd notification btn / actions）：
@@ -442,7 +512,9 @@ func NotificationAction(text string, fn func()) NotificationOption {
 // 因此多条同时出现不会叠在同一坐标。
 type notifEntry struct {
 	open   *ui.Signal[bool]
-	height float32 // 估算卡片高 + 间距（主题单位换算后的 px）
+	height float32 // 估算卡片高 + 间距（主题单位换算后的 px；实测前/无卡时回退）
+	gap    float32 // 与下一条之间的间距
+	card   ui.Element
 	seq    int
 }
 
@@ -451,6 +523,7 @@ type notifRegistry struct {
 	rev     *ui.Signal[int]
 	entries []*notifEntry
 	seen    map[*ui.Signal[bool]]*notifEntry
+	refs    int // 仍挂在本 Context 上的 Notification 元素数（重建新旧交替不归零）
 }
 
 var notifRegistries sync.Map // map[*ui.Context]*notifRegistry
@@ -467,17 +540,20 @@ func notificationRegistry(c *ui.Context) *notifRegistry {
 	return r
 }
 
-func (r *notifRegistry) register(open *ui.Signal[bool], height float32) (*notifEntry, bool) {
+func (r *notifRegistry) register(open *ui.Signal[bool], height, gap float32) (*notifEntry, bool, bool) {
 	r.mu.Lock()
 	defer r.mu.Unlock()
 	if e, ok := r.seen[open]; ok {
+		changed := e.height != height || e.gap != gap
 		e.height = height
-		return e, false
+		e.gap = gap
+		e.card = ui.Element{} // 旧卡片节点已随重建卸载，等新卡构建后再登记
+		return e, false, changed
 	}
-	e := &notifEntry{open: open, height: height, seq: len(r.entries)}
+	e := &notifEntry{open: open, height: height, gap: gap, seq: len(r.entries)}
 	r.entries = append(r.entries, e)
 	r.seen[open] = e
-	return e, true
+	return e, true, true
 }
 
 func (r *notifRegistry) top(entry *notifEntry) float32 {
@@ -487,12 +563,56 @@ func (r *notifRegistry) top(entry *notifEntry) float32 {
 		if e == entry {
 			break
 		}
-		if e.open.Peek() {
-			off += e.height
+		if !e.open.Peek() {
+			continue
 		}
+		if e.card.ID() != 0 {
+			// 以卡片实测高度为准（支持折行/混合语言/操作区）；Size().Get() 在
+			// Dynamic 样式中建立依赖，卡片高度变化时后续卡片会自动重排。
+			if h := e.card.Size().Get().Height; h > 0 {
+				off += h + e.gap
+				continue
+			}
+		}
+		off += e.height
 	}
 	r.mu.Unlock()
 	return off
+}
+
+// setCard 登记当前构建出的卡片节点（供 top 读取实测高度；不在 r.mu 内访问
+// 节点，避免在样式求值中重入锁）。
+func (r *notifRegistry) setCard(entry *notifEntry, card ui.Element) {
+	r.mu.Lock()
+	if entry.card.ID() != card.ID() {
+		entry.card = card
+	}
+	r.mu.Unlock()
+}
+
+// retain/release 管理 Context 级堆叠表的生命周期：每个 Notification 元素
+// 构建时 retain，元素卸载时 release；全部卸载后从 notifRegistries 删除并清空
+// entries/seen，避免长期进程里按 *ui.Context 无限累积（旧实现永不移除）。
+func (r *notifRegistry) retain() {
+	notifRegistryMu.Lock()
+	r.refs++
+	notifRegistryMu.Unlock()
+}
+
+func (r *notifRegistry) release(c *ui.Context) {
+	notifRegistryMu.Lock()
+	r.refs--
+	remove := r.refs <= 0
+	if remove {
+		notifRegistries.Delete(c)
+	}
+	notifRegistryMu.Unlock()
+	if remove {
+		r.mu.Lock()
+		r.entries = nil
+		r.seen = map[*ui.Signal[bool]]*notifEntry{}
+		r.mu.Unlock()
+	}
 }
 
 // notifLineCount 估算 384px 宽卡片里标题 / 描述折成几行：CJK 按字数，西文按
@@ -517,6 +637,8 @@ func notifLineCount(s string, perLine int) int {
 //	showNotice := ui.NewSignal(true)
 //	ant.Notification(showNotice, "部署完成",
 //	    ant.NotificationDescription("v0.3.0 已上线"))
+//
+// 默认 4.5s 后自动关闭；需常驻请传 NotificationDuration(0)。
 func Notification(open *ui.Signal[bool], title string, opts ...NotificationOption) ui.Element {
 	c := ui.Current()
 	cfg := &notificationConfig{}
@@ -526,6 +648,9 @@ func Notification(open *ui.Signal[bool], title string, opts ...NotificationOptio
 		}
 	}
 	t := ui.Untrack(c.Theme)
+	if !cfg.durationSet {
+		cfg.duration = 4500 * time.Millisecond // antd DEFAULT_DURATION
+	}
 	host := ui.Row()
 	// 高度估算：上下 padding 20 + 标题行高 + 描述 / 操作区 + 16px 间距。
 	// 只用于把后续通知向下推，视觉高度仍由卡片内容自身决定。
@@ -538,7 +663,17 @@ func Notification(open *ui.Signal[bool], title string, opts ...NotificationOptio
 		cardH += t.Space(2) + t.Space(8)
 	}
 	reg := notificationRegistry(c)
-	entry, _ := reg.register(open, cardH+t.Space(4))
+	entry, fresh, changed := reg.register(open, cardH+t.Space(4), t.Space(4))
+	// 按元素生命周期引用计数：全部 Notification 卸载后删除本 Context 的
+	// 堆叠表（含 entries/seen），避免按 *ui.Context 永久累积。
+	reg.retain()
+	ui.OnCleanup(func() { reg.release(c) })
+	if !fresh || changed {
+		// 重建/文案变化会改变卡片节点或估算高度：通知其他卡片的 Dynamic 样式
+		// 重新求值（实测高度在布局后也会通过 Size reader 自动触发）。Post 到
+		// 构建结束之后，避免在构建中同步改信号。
+		c.Post(func() { reg.rev.Set(reg.rev.Peek() + 1) })
+	}
 	// Watch 必须在每次构建时注册：通知所在子树被 ui.Dynamic 重建后，旧分支的
 	// Watch 会随清理失效；若只在首次登记时注册，重建后的卡片再收起就不会推进
 	// rev，后续通知不再上移（会与已关闭的卡片留下空位 / 重叠）。重复构建由
@@ -628,6 +763,7 @@ func Notification(open *ui.Signal[bool], title string, opts ...NotificationOptio
 						})
 					})
 				})
+				reg.setCard(entry, card)
 			})
 		})
 	})
@@ -757,13 +893,12 @@ func FloatButton(opts ...FloatButtonOption) ui.Element {
 			if cfg.shape == FloatShapeSquare {
 				attrs = append(attrs, style.Radius(internal.ControlRadius(t, Large)))
 				if cfg.description != "" {
-					// antd square + description：基准宽 40，图标在上、文字在下；
-					// 用 MinWidth 而不是固定 Width，紧凑档（30px）下 "HELP" 这类
-					// 单词不会被圆角裁成 "HE…"，按钮随文字自然增宽。
-					attrs = append(attrs,
-						style.MinWidth(t.Space(10)),
-						style.Padding(t.Space(1), t.Space(1)),
-					)
+					// antd square + description：固定 40px（紧凑档随主题 30px），
+					// 图标在上、文字在下；长 description 在 40px 内换行，不再把按钮
+					// 横向撑宽（此前 MinWidth + 无 SingleLine 会让长文案按钮变宽）。
+					// 不额外加横向 padding：内容区即整个 40px，紧凑档 "HELP" 也不会
+					// 因左右各 4px 内距被迫折成两行。
+					attrs = append(attrs, style.Width(t.Space(10)))
 				}
 			} else {
 				attrs = append(attrs, style.Radius(internal.CircleRadius(internal.ControlHeight(t, Large))))
@@ -893,24 +1028,42 @@ func Anchor(active *ui.Signal[string], items []AnchorItem, opts ...AnchorOption)
 	items = ids
 	col := ui.Column().Style(style.Width(t.Space(cfg.width)))
 	// antd Anchor：左侧一条贯穿整个目录的 2px colorSplit 轨道（.ant-anchor::before，
-	// height:100%），激活项处叠加 2px 主色墨条。此前每项各画一段深灰短条、项间留空，
-	// 看起来像三枚短划而不是轨道。墨条与轨道都画在列的 DrawOver 里，位置随条目
-	// 高度推算，条目自身不再画指示条。
+	// height:100%），激活项处叠加 2px 主色墨条（高度同标题 22px）。轨道画在列的
+	// DrawOver 里；墨条是绝对定位子元素，随 active 用 300ms easeInOut 滑动。
 	// antd 6.7.2 Anchor：条目上下 padding 4 + 行高 22 = 30px，激活墨条
 	// 与标题同高 22px（此前 36/28 比 antd 大 20%，视觉偏重）。
 	itemH, inkH := t.Space(7.5), t.Space(5.5)
+	inkPos := ui.NewSignal(float32(-1)) // 墨条相对列顶的偏移；-1 表示无激活项
 	col.DrawOver(func(p *ui.Painter, r ui.Rect) {
 		p.Fill(ui.Rect{X: r.X, Y: r.Y, W: 2, H: r.H}, internal.SplitColor(t), 0)
-		// Draw 不跟踪信号：读 Peek，由下方 Effect 在 active 变化时重绘。
-		act := active.Peek()
-		for i := range items {
-			if items[i].ID == act {
-				p.Fill(ui.Rect{X: r.X, Y: r.Y + itemH*float32(i) + (itemH-inkH)/2, W: 2, H: inkH}, style.Palette.Accent, 0)
-			}
+		if y := inkPos.Peek(); y >= 0 {
+			p.Fill(ui.Rect{X: r.X, Y: r.Y + y + (itemH-inkH)/2, W: t.Space(0.125), H: inkH}, style.Palette.Accent, 0)
 		}
 	})
+	// 墨条位置 = 激活项下标 × 条目高 + (条目高 - 墨条高)/2；MyGo AnimateTo 在
+	// 目标变化时从当前位置平滑滑向新项（300ms easeInOut，同 antd motionDurationMid）。
+	// 位移走 LivePose（只改绘制，不逐帧重建样式）。
+	activeIdx := func() int {
+		act := active.Get()
+		for i := range items {
+			if items[i].ID == act {
+				return i
+			}
+		}
+		return -1
+	}
+	inkY := ui.AnimateTo(func() float32 {
+		idx := activeIdx()
+		if idx < 0 {
+			return -1
+		}
+		return float32(idx) * itemH
+	}, ui.Animation{Duration: 300 * time.Millisecond, Ease: ui.EaseInOut})
+	// 墨条不占布局流（仍在列 DrawOver 中画，与轨道同层），但位置由 AnimateTo
+	// 驱动：Effect 每帧读取动画值写回 inkPos 并重绘。这样不依赖绝对定位的
+	// 包含块语义，也不会因为墨条成为子元素而影响条目布局/焦点顺序。
 	ui.Effect(func() {
-		active.Get()
+		inkPos.Set(inkY.Get())
 		col.Repaint()
 	})
 	col.Children(func() {

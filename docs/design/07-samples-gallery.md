@@ -2,7 +2,7 @@
 
 > 对应需求：为**每一个控件**写示例，告诉别人怎么用，并展示不同主题、不同 size 的效果——像 WPF 的 MaterialDesignInXamlToolkit 示例程序那样，让人一眼看到每个控件的全部样子。
 >
-> 本文区分「已实现」与「规划」。当前实现：**105 个控件示例页**（14 个源分组 / 365 个片段聚合，每控件一页）+ 首页 + Gallery 侧栏（开始入口 / 分类 / 搜索 / 计数）+ 卡片流（代码复制 + `ui/editor` 只读代码视图）+ 控制条（主题 / 尺寸 / 对比 / 品牌色）+ 4 张 Gallery 级基线 + 1460 张逐示例基线（4 组合）。
+> 本文区分「已实现」与「规划」。当前实现：**105 个控件示例页**（14 个源分组 / 389 个片段聚合，每控件一页）+ 首页 + Gallery 侧栏（开始入口 / 分类 / 搜索 / 计数）+ 卡片流（代码复制 + `ui/editor` 只读代码视图）+ 控制条（主题 / 尺寸 / 对比 / 品牌色）+ 4 张 Gallery 级基线 + 1556 张逐示例基线（4 组合）。
 
 ## 1. 目标与体验参照
 
@@ -84,7 +84,7 @@ func All() []WidgetDemo
 
 ### 4.1 示例分组 → 控件页（105 页，桌面口径）
 
-源分组 14 个、片段 365 个；`samples/pages.go` 按「分组|片段标题 → 控件页名」映射表聚合为 **每控件一页**（同控件的多个片段合并，一个片段演示多个控件时展开为多页、共享同一代码与预览）。页名对齐 antd 官网英文控件名，MyGo 命名优先（TextInput / DateInput / TimeInput / Autocomplete / Rating …）。
+源分组 14 个、片段 389 个；`samples/pages.go` 按「分组|片段标题 → 控件页名」映射表聚合为 **每控件一页**（同控件的多个片段合并，一个片段演示多个控件时展开为多页、共享同一代码与预览）。页名对齐 antd 官网英文控件名，MyGo 命名优先（TextInput / DateInput / TimeInput / Autocomplete / Rating …）。
 
 | 源分组 | 片段 | 展开的控件页 |
 | --- | --- | --- |
@@ -140,7 +140,7 @@ func All() []WidgetDemo
 | 能力 | 状态 | 说明 |
 | --- | --- | --- |
 | 组件总览（分类分区 + 组件卡片栅格） | ✅ | 对齐 ant.design/components 形制；侧栏「组件总览」进入，默认落地页 |
-| **每控件一页** | ✅ | `samples/pages.go` 把 14 组 / 365 片段聚合为 105 个控件页（页名对齐 antd 官网；MyGo 独有控件归「原生补充」分组并注明无 antd 对应物） |
+| **每控件一页** | ✅ | `samples/pages.go` 把 14 组 / 389 片段聚合为 105 个控件页（页名对齐 antd 官网；MyGo 独有控件归「原生补充」分组并注明无 antd 对应物） |
 | 侧栏按 `Category` 分组 | ✅ | 7 个分类（通用/布局/导航/数据录入/数据展示/反馈/其他，对齐 antd 官网） |
 | 侧栏搜索 / 过滤 | ✅ | 匹配控件名、简介与分类名 |
 | 分类计数（每分类控件数） | ✅ | 分类标题行尾显示控件数量 |
@@ -149,7 +149,7 @@ func All() []WidgetDemo
 | 亮/暗并排 | ✅ | 顶部「对比：亮暗」 |
 | 代码复制按钮 | ✅ | `c.WriteClipboard` |
 | 代码高亮（`ui/editor` 只读） | ✅ | `ui/editor` 只读视图（语法高亮 + 行号 + 复制；「展开代码」时按需构建） |
-| 逐示例截图 | ✅ | 1460 张（4 组合 × 365 示例，`samples/testdata/golden/controls/`，含平台 manifest；画布为容器白底 + 16px 内边距，宽 480 起、高 360 起，内容放不下时按内容加宽 / 加高；弹出类示例截图前先点开触发器，见 §8） |
+| 逐示例截图 | ✅ | 1556 张（4 组合 × 389 示例，`samples/testdata/golden/controls/`，含平台 manifest；画布为容器白底 + 16px 内边距，宽 480 起、高 360 起，内容放不下时按内容加宽 / 加高；弹出类示例截图前先点开触发器，见 §8） |
 
 ### 5.3 本地构建与运行
 
@@ -222,7 +222,7 @@ samples/
     ├── gallery-light-compact.png
     ├── gallery-dark-compact-largefont.png
     ├── manifest.json        # 平台清单（goos/goarch）
-    ├── controls/            # 逐示例基线（1460 张 + manifest.json）
+    ├── controls/            # 逐示例基线（1556 张 + manifest.json）
     └── mobile/              # 移动端亮/暗基线（8 例 × 2 组合 + manifest.json）
 samples/alldemos/
 ├── alldemos.go              # 通用 13 个分组（Common / Web）+ RegisterAll
@@ -266,14 +266,14 @@ go run ./tools/visualcheck -group 数据展示 -theme compact
 3. **跨平台策略**：`samples/testdata/golden/manifest.json` 记录基线生成平台（`goos`/`goarch`）。基线平台逐字节比对；其它平台默认只渲染不比对，设置 `GOLDEN_TOLERANCE=1` 时改用**像素容差**比对（`internal/golden`）：单通道差 > `GOLDEN_DIFF_DELTA`（默认 32）才算「不同像素」，不同像素占比 ≤ `GOLDEN_DIFF_RATIO`（默认 0.25）即通过。它发现的是布局坍塌 / 空白渲染 / 控件丢失这类粗粒度回归；像素级回归仍以基线平台的逐字节比对为准。CI 的 `visual` 任务在 Ubuntu（预装 `fonts-noto-cjk`）与 nightly 的 macOS 视觉任务开启该模式（含 Gallery 级、逐示例与移动端基线），差异占比会打印在日志里，便于按平台校准阈值。
 4. 文档引用真实截图：`docs/images/home.png`（组件总览）、`gallery.png`（Button 页，亮色，展开代码）、`gallery-dark.png`（Alert 页，暗色）、`quickstart.png`（README 最小示例），由 `gallery/screenshot_test.go` 的 `TestWriteDocsScreenshots` 生成（`WRITE_DOCS_SCREENSHOTS=1`），**不进 CI**：每张图用独立的 `Gallery`（避免上一张的侧栏选中 / 滚动 / 展开状态带到下一张），注册清单复用 `registerAllDemos`，与 `main.go` 一致；用 `Tester.SetScale(2)` 以 2 倍像素密度渲染（1280×800 DIP → 2560×1600 PNG），README 在高分屏上缩放显示时文字仍清晰。`tools/docsite` 会把 `gallery.png` 复制为在线预览站的 `og-image.png`。
 5. CI 中跑 `go test ./gallery`，示例或主题一变，截图 diff 立即暴露（基线平台逐字节；Linux / macOS 由 `visual` 任务做容差守卫）。
-6. **逐示例基线**（`samples/golden_test.go` 的 `TestControlScreenshots`，365 示例 × 4 组合 = 1460 张，也是 `tools/docsite` 静态控件页的示例截图；移动端另有 `ant-mobile/golden_test.go` 的 `TestMobileScreenshots`，8 例 × 亮/暗 2 组合 = 16 张，基线在 `samples/testdata/golden/mobile/`，同样按 manifest 平台逐字节比对、其它平台 `GOLDEN_TOLERANCE=1` 容差）：
+6. **逐示例基线**（`samples/golden_test.go` 的 `TestControlScreenshots`，389 示例 × 4 组合 = 1556 张，也是 `tools/docsite` 静态控件页的示例截图；移动端另有 `ant-mobile/golden_test.go` 的 `TestMobileScreenshots`，8 例 × 亮/暗 2 组合 = 16 张，基线在 `samples/testdata/golden/mobile/`，同样按 manifest 平台逐字节比对、其它平台 `GOLDEN_TOLERANCE=1` 容差）：
    - **画布按内容自适应**：先在 480×2400 的洋红底探针画布上量内容外接矩形——宽碰到画布右边缘就按 160 加宽（上限 1200），高超过 328 就按内容加高（上限 1600，8 的倍数）。此前固定 480×360，「四种结果页」「按钮颜色与变体」等 12 个示例被裁掉一半。
    - **铺满 / 固定定位的示例保持 480×360**：`Fill` 示例、遮罩铺满全窗的对话框、贴底边的悬浮按钮（把探针画布减半再量一次，底边随画布上移同样的距离即为固定定位）、贴两侧的走马灯箭头（加到最宽仍「放不下」即退回）。
    - **弹出类示例先点开触发器**（`controlInteractions` 表，54 个示例）：对话框 / 抽屉 / 轻提示 / 通知 / 气泡 / 引导 / 下拉 / 日期 / 取色 / 自动补全 / 提及 / 图片预览 / 折叠与树的展开。步骤是 `click:文案`、`hover:文案`（Tooltip 要 `wait:800`，复用 MyGo 的 0.6s 延迟）、`right:文案`、`combo:N` / `popup:N` / `field:N`（按角色点第 N 个无名触发器）、`type:文本`、`wait:毫秒`；找不到目标直接失败，文案改名后不会悄悄退回「只有触发器」。个别示例用 `controlForceCanvas` 固定宽度：模态对话框 520 宽要 640，通知 / 轻提示卡片会盖住同一行其余按钮的要 960。
    - **固定时钟**（`ui.TesterOptions{Now}`）：加载指示器、骨架呼吸在固定时刻的像素是确定的，含动画的示例不再排除；MyGo 轻提示同屏最多 3 条（`toastLimit`），「Notify 通知样式」先点「信息」让它被挤出。
    - `tools/docsite` 从 PNG 头读实际尺寸写进 `<img width height>`，不再写死 480×360。
 
-> 早期文档写的 `docs/screenshots/<widget>-<variant>-<theme>-<density>.png` 形式已被逐示例基线取代；当前是 4 张 Gallery 级基线 + 1460 张逐示例基线，均带平台属性。并排对比模式包含加载动画（`ui.Spinner`），不进逐字节基线，由交互测试覆盖。
+> 早期文档写的 `docs/screenshots/<widget>-<variant>-<theme>-<density>.png` 形式已被逐示例基线取代；当前是 4 张 Gallery 级基线 + 1556 张逐示例基线，均带平台属性。并排对比模式包含加载动画（`ui.Spinner`），不进逐字节基线，由交互测试覆盖。
 >
 > 重建基线：删除 `samples/testdata/golden/*.png` 与 `manifest.json` 后跑 `go test ./gallery -run TestGalleryBaselines`（会在当前平台生成新基线）。
 >
@@ -297,8 +297,8 @@ go run ./tools/visualcheck -group 数据展示 -theme compact
 | 阶段 | 交付 | 状态 |
 | --- | --- | --- |
 | M1 | Gallery 框架（侧栏/控制条/并排对比/代码视图）+ 基础控件示例 | ✅ |
-| M2 | 随控件开发同步补齐全部换肤控件的示例 | ✅ 105 个控件页（14 组 / 365 片段聚合），每控件一页 |
-| M3 | 全控件示例的四维覆盖审计 + 紧凑并排 + 截图基线全量生成 | ✅ 四维展示（主题/尺寸联动密度与字号/品牌色/状态）、亮暗与密度并排、1460 张逐示例基线 |
+| M2 | 随控件开发同步补齐全部换肤控件的示例 | ✅ 105 个控件页（14 组 / 389 片段聚合），每控件一页 |
+| M3 | 全控件示例的四维覆盖审计 + 紧凑并排 + 截图基线全量生成 | ✅ 四维展示（主题/尺寸联动密度与字号/品牌色/状态）、亮暗与密度并排、1556 张逐示例基线 |
 | M4 | 缺口控件示例 + 文档嵌图 + 发布 | ✅ 缺口示例齐备；文档嵌图自动化见 docs/06 §10 |
 
 ## 11. 工作量补充估算
@@ -307,8 +307,8 @@ go run ./tools/visualcheck -group 数据展示 -theme compact
 | --- | --- | --- |
 | Gallery 框架（侧栏、控制条、并排对比、代码视图、搜索） | 6 | ✅ 全部完成 |
 | 示例注册表 + `go:embed` 片段提取工具 | 2 | ✅ |
-| 全控件示例编写（约 70 个控件 × 0.3） | 21 | ✅ 105 个控件页（14 组 / 365 片段聚合），对照 docs/10 checklist 全覆盖 |
-| 截图生成与文档嵌图联动 | 4 | ✅ Gallery 级 4 张 + 逐示例 1460 张基线 + README / 文档嵌图 |
+| 全控件示例编写（约 70 个控件 × 0.3） | 21 | ✅ 105 个控件页（14 组 / 389 片段聚合），对照 docs/10 checklist 全覆盖 |
+| 截图生成与文档嵌图联动 | 4 | ✅ Gallery 级 4 张 + 逐示例 1556 张基线 + README / 文档嵌图 |
 | **小计** | **约 33 人日** | |
 
 > 这部分工作并入 `06-development-plan.md` 的 WS-F，并计入每个控件的 DoD。示例不必等控件全部完成才写——**每个控件完成时立即配示例**，避免后期补写遗漏。

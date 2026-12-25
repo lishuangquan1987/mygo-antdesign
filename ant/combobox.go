@@ -137,13 +137,12 @@ func comboboxCore(selected *ui.Signal[string], optionsFn func() []string, opts [
 				})
 			})
 		}
-		// 程序写值 / 外部重置同步落定值；用户自由编辑（dirty）不写 committed。
-		// Watch 在事件处理器之后触发：候选落定已由 OnClick 清 dirty 并写
-		// committed，因此这里也会看到 dirty=false 并保持一致。
+		// 程序写值 / 外部重置 / 用户自由编辑都同步 committed 与 notified：外部重置后若
+		// 保留旧 notified，随后重新键入同一文本，或点选与旧文本同名的候选，会被误判为
+		// 「值未变化」而漏一次 Autocomplete 的 OnChange（P2-1）。用户键入时 inp.OnChange
+		// 也已同步过同一 v；候选落定的 dirty 仍为真，Item.OnClick 仍会处理（不重复回调）。
+		// Watch 在事件处理器之后触发，不会抢在 inp.OnChange / Item.OnClick 之前吞掉落定。
 		ui.Watch(selected.Get, func(v, _ string) {
-			if dirty {
-				return
-			}
 			committed = v
 			notified = v
 		})
@@ -207,9 +206,11 @@ func comboboxCore(selected *ui.Signal[string], optionsFn func() []string, opts [
 //	ant.Autocomplete(city, []string{"北京", "上海", "广州"})
 //
 // 基于自绘的 Combobox 触发器与候选面板（与 Select 同款观感）；键入的
-// 自由文本保留在 value，不限于候选之一。OnChange 只在候选被选中时触发，
-// 键入自由文本不触发；suggestions 是控件创建时的候选切片，过滤在绑定中按
-// 键入信号实时进行（需要候选随其它状态变化时，把控件放进 ui.Dynamic 重建）。
+// 自由文本保留在 value，不限于候选之一。OnChange 对齐 antd 6.7.2 AutoComplete：
+// input 的 value 变化就触发（键入 / 粘贴 / 清空 / 候选落定造成文本变化）——
+// 与 Combobox 不同（后者只在候选落定时触发）；值未变（点选与当前文本相同的
+// 候选、重复点选同一项）不重复回调。suggestions 是控件创建时的候选切片，过滤在
+// 绑定中按键入信号实时进行（需要候选随其它状态变化时，把控件放进 ui.Dynamic 重建）。
 // 共享选项生效范围同 Combobox（含 Placeholder / AllowClear）。
 func Autocomplete(value *ui.Signal[string], suggestions []string, opts ...ControlOption) ui.Element {
 	filtered := func() []string {

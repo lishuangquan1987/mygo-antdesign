@@ -74,10 +74,22 @@ func Layout() {
 									}
 									return s.Transparent
 								}),
+								// hover 用主题常量色（s.Hover 内不能放函数/信号）；
+								// 悬停时给出可点击反馈。
+								s.Hover(s.Background(s.Palette.SurfaceHover)),
 							)
 							row.Children(func() {
 								ant.Icon(ant.File, ant.IconSizeDIP(t.Space(3)), ant.IconColor(s.Palette.TextMuted))
-								ui.Text(f.name).Style(s.TextColor(s.Palette.Text), s.FontSize(t.Rem(0.92)))
+								// 选中行在 hover 变灰底时仍保留主色文字，选中状态不丢。
+								ui.Text(f.name).Style(
+									s.TextColor(func() s.Color {
+										if tab.Get() == i {
+											return t.Accent
+										}
+										return s.Palette.Text
+									}),
+									s.FontSize(t.Rem(0.92)),
+								)
 							})
 							row.OnClick(func() {
 								tab.Set(i)
@@ -101,12 +113,15 @@ func Layout() {
 						code := ui.Column().Style(s.Width(s.Fill), s.Height(s.Fill), s.Padding(t.Space(2)), s.Gap(t.Space(1)))
 						code.Children(func() {
 							// 代码随当前页签切换：Dynamic 读取 tab 信号后重建行。
+							// 代码区用等宽字体（与 ant.CodeBlock / CodeEditor 一致），
+							// 保证缩进对齐；UI 文本仍保持原字体。
+							const mono = "Consolas, 'Courier New', monospace"
 							ui.Dynamic(func() {
 								for i, line := range strings.Split(files[tab.Get()].code, "\n") {
 									row := ui.Row().Style(s.Gap(t.Space(2)))
 									row.Children(func() {
-										ui.Textf("%d", i+1).Style(s.TextColor(s.Palette.TextMuted), s.FontSize(t.Rem(0.92)))
-										ui.Text(line).Style(s.TextColor(s.Palette.Text), s.FontSize(t.Rem(0.92)))
+										ui.Textf("%d", i+1).Style(s.TextColor(s.Palette.TextMuted), s.FontSize(t.Rem(0.92)), s.Font(mono))
+										ui.Text(line).Style(s.TextColor(s.Palette.Text), s.FontSize(t.Rem(0.92)), s.Font(mono))
 									})
 								}
 							})

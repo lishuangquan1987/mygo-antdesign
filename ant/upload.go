@@ -1,8 +1,10 @@
 package ant
 
 import (
+	"fmt"
 	"path/filepath"
 	"strings"
+	"time"
 
 	"github.com/egoist/mygo"
 	s "github.com/egoist/mygo/style"
@@ -11,10 +13,30 @@ import (
 	"github.com/lishuangquan1987/mygo-antdesign/v2/internal"
 )
 
+// UploadStatus 上传文件在列表中的状态（antd UploadFile.status）。
+type UploadStatus int
+
+const (
+	// UploadDone 已完成（零值）：列表行只显示文件名。
+	UploadDone UploadStatus = iota
+	// UploadUploading 上传中：行内显示进度条与百分比；图片卡片显示百分比。
+	UploadUploading
+	// UploadError 上传失败：行内显示 Error（为空时用 Locale.UploadError），
+	// 名称 / 图标 / 图片卡片描边转 Danger 色；移除按钮常显。
+	UploadError
+)
+
 // UploadFile 已加入上传列表的一个文件。
 type UploadFile struct {
 	Name string // 文件名（不含目录）
 	Path string // 完整路径
+	// Status 文件状态（antd file.status）：零值 UploadDone；上传中用
+	// UploadUploading 并在 Percent 里给 0–100 的进度；失败用 UploadError。
+	Status UploadStatus
+	// Percent 上传进度 0–100（超出按 0–100 钳制），仅 UploadUploading 显示。
+	Percent int
+	// Error 失败原因（仅 UploadError）；留空时显示 Locale.UploadError。
+	Error string
 }
 
 // UploadOption 定制 Upload。
@@ -24,7 +46,9 @@ type uploadConfig struct {
 	accept   string // 提示的文件类型说明
 	multiple bool
 	onChange func(files []UploadFile)
+	onReject func(files []UploadFile) // 被扩展名过滤掉的路径
 	hint     string
+	disabled bool
 	exts     []string        // 允许的扩展名（含点，如 ".png"）；空表示不限
 	maxCount int             // 最多文件数；0 表示不限
 	picture  bool            // 图片卡片样式（antd picture-card）
@@ -44,18 +68,34 @@ func UploadMultiple() UploadOption { return func(c *uploadConfig) { c.multiple =
 func UploadAcceptHint(desc string) UploadOption { return func(c *uploadConfig) { c.accept = desc } }
 
 // UploadExtensions 限定可选文件类型（antd accept）：扩展名可带点（".png"）
-// 也可不带（"png"），不区分大小写；不在列表中的文件会被忽略。
+// 也可不带（"png"），不区分大小写；不在列表中的文件会被忽略并报告给
+// UploadOnReject。系统文件对话框也按该列表设置 Filters（若平台支持），
+// 避免用户先选到不支持的类型再被静默丢弃。
 func UploadExtensions(exts []string) UploadOption {
 	return func(c *uploadConfig) { c.exts = append(c.exts, exts...) }
 }
 
-// UploadMaxCount 最多文件数（antd maxCount）：达到上限后新增文件被忽略；
-// 图片卡片样式下最后的上传格在达到上限时隐藏。
+// UploadMaxCount 最多文件数（antd maxCount）：达到上限后新增文件被忽略，
+// 拖放区进入禁用观感（不响应点击 / 悬停高亮、不进入焦点）；图片卡片样式下
+// 最后的上传格在达到上限时隐藏。
 func UploadMaxCount(n int) UploadOption { return func(c *uploadConfig) { c.maxCount = n } }
 
 // UploadHint 拖放区的主提示文字（默认「点击选择或拖拽文件到此处」）；
 // 文件类型的第二行说明用 UploadAcceptHint。
 func UploadHint(s string) UploadOption { return func(c *uploadConfig) { c.hint = s } }
+
+// UploadDisabled 禁用整个上传（antd Upload disabled，默认 false）：拖放区 /
+// 图片卡片上传格变灰，不可点击、不可拖入、不进入焦点；已选文件的移除按钮
+// 与图片卡片的删除点击也一并禁用（文件仍显示）。状态由调用方在构建期决定；
+// 需要动态禁用请重建控件。
+func UploadDisabled() UploadOption { return func(c *uploadConfig) { c.disabled = true } }
+
+// UploadOnReject 被 UploadExtensions 过滤掉的已选文件回调（antd beforeUpload
+// 拒绝的本地化提示需求）：files 是本次被拒绝的文件（Name + Path）。对话框
+// 已按扩展名过滤时通常不会触发；拖入 / 注入路径时可用于提示用户。
+func UploadOnReject(fn func(files []UploadFile)) UploadOption {
+	return func(c *uploadConfig) { c.onReject = fn }
+}
 
 // UploadOpenDialog 替换「打开系统文件对话框」的注入点：设置后点击拖放区不再
 // 打开系统对话框（其调用是同步阻塞的，无窗口的 Tester 环境无法触发），
@@ -78,6 +118,11 @@ func UploadOnChange(fn func(files []UploadFile)) UploadOption {
 //
 //	files := ui.NewSignalFunc([]ant.UploadFile(nil), slices.Equal)
 //	ant.Upload(files, ant.UploadMultiple(), ant.UploadOnChange(func(fs []ant.UploadFile) { ... }))
+//
+// 文件状态用 UploadFile.Status / Percent / Error 表达（antd file.status）：
+// UploadUploading 在行内显示进度条与百分比，UploadError 显示错误文案与
+// Danger 态并常显移除按钮；UploadDisabled 禁用全部交互。这些状态由调用方
+// 写入 files 信号（控件不自行推进进度）。
 //
 // 与 v1 的差异：files 绑定由 *[]UploadFile 改为 *ui.Signal[[]UploadFile]
 // （切片不可比较，请用 ui.NewSignalFunc 创建；相等函数可用 slices.Equal 或
@@ -104,36 +149,88 @@ func Upload(files *ui.Signal[[]UploadFile], opts ...UploadOption) ui.Element {
 				ui.For(files, uploadKey, func(f UploadFile) {
 					// 悬停时显示「移除」文字并把描边转为主色（antd picture-card 的
 					// mask 提示）；用行内信号跟随悬停，避免每帧轮询 Hovered()。
+					// 状态行固定预留一行高度，hover 只改透明度，不再造成内容上移。
 					hovered := ui.NewSignal(false)
-					cell := ui.ButtonBase().Style(
+					isErr := f.Status == UploadError
+					borderColor := s.Palette.Border
+					if isErr {
+						borderColor = s.Palette.Danger
+					}
+					attrs := []s.Attr{
 						s.Width(t.Space(26)),
 						s.Height(t.Space(26)),
 						s.Radius(internal.ControlRadius(t, Large)),
 						s.BorderWidth(1),
-						s.BorderColor(s.Palette.Border),
+						s.BorderColor(borderColor),
 						s.Background(s.Palette.Surface),
 						s.Align(s.Center),
 						s.Justify(s.Center),
-						s.Hover(s.BorderColor(s.Palette.Accent)),
-					).Label(sprintf(loc().UploadRemoveFormat, f.Name))
+						// antd picture-card 增删：300ms EaseInOutCirc 的 size/opacity
+						// （upload/style/motion.js:26-39 的 animate-inline）。
+						ui.Animate(&ui.Transition{Animation: ui.Animation{Duration: 300 * time.Millisecond, Ease: internal.EaseInOutCirc}, Opacity: true, Size: true}),
+						s.Enter(s.Collapse(true), s.Opacity(0)),
+						s.Exit(s.Collapse(true), s.Opacity(0)),
+					}
+					if f.Status == UploadUploading {
+						attrs = append(attrs, s.BorderStyle(s.Dashed))
+					}
+					if !cfg.disabled && !isErr {
+						attrs = append(attrs, s.Hover(s.BorderColor(s.Palette.Accent)))
+					}
+					label := sprintf(loc().UploadRemoveFormat, f.Name)
+					if cfg.disabled {
+						label = f.Name
+					}
+					cell := ui.ButtonBase().Style(attrs...).Label(label)
 					cell.OnHover(func(in bool) { hovered.Set(in) })
 					cell.Children(func() {
 						body := ui.Column().Style(s.Align(s.Center), s.Gap(t.Space(1)), s.Padding(t.Space(1)))
 						body.Children(func() {
-							Icon(File, IconSizeDIP(internal.Rem(t, 2.14)), IconColor(s.Palette.Accent)) // antd 缩略图图标 30px 主色
-							ui.Text(trimName(f.Name, 7)).Style(s.TextColor(s.Palette.TextMuted), s.FontSize(internal.FontText(t, 0.86)), s.SingleLine(true))
-							ui.Show(hovered, func() {
-								ui.Text(loc().UploadRemove).Style(s.TextColor(s.Palette.Danger), s.FontSize(internal.FontText(t, 0.78)), s.SingleLine(true))
-							})
+							iconColor := s.Palette.Accent
+							if isErr {
+								iconColor = s.Palette.Danger
+							}
+							Icon(File, IconSizeDIP(internal.Rem(t, 2.14)), IconColor(iconColor)) // antd 缩略图图标 30px 主色
+							nameColor := s.Palette.TextMuted
+							if isErr {
+								nameColor = s.Palette.Danger
+							}
+							ui.Text(trimName(f.Name, 7)).Style(s.TextColor(nameColor), s.FontSize(internal.FontText(t, 0.86)), s.SingleLine(true))
+							switch f.Status {
+							case UploadUploading:
+								ui.Text(fmt.Sprintf("%d%%", clampPercent(f.Percent))).Style(s.TextColor(s.Palette.Accent), s.FontSize(internal.FontText(t, 0.78)), s.SingleLine(true))
+							case UploadError:
+								msg := f.Error
+								if msg == "" {
+									msg = loc().UploadError
+								}
+								ui.Text(trimName(msg, 9)).Style(s.TextColor(s.Palette.Danger), s.FontSize(internal.FontText(t, 0.78)), s.SingleLine(true))
+							default:
+								// 永远占位，只切换透明度：hover 不再改变列内容高度。
+								ui.Text(loc().UploadRemove).Style(
+									s.TextColor(s.Palette.Danger),
+									s.FontSize(internal.FontText(t, 0.78)),
+									s.SingleLine(true),
+									s.Opacity(func() float32 {
+										if hovered.Get() {
+											return 1
+										}
+										return 0
+									}),
+								)
+							}
 						})
 					})
-					cell.OnClick(func() {
-						removeUploadFile(files, f)
-						fireUpload(cfg, files)
-					})
+					if !cfg.disabled {
+						cell.OnClick(func() {
+							removeUploadFile(files, f)
+							fireUpload(cfg, files)
+						})
+					}
+					cell.Disabled(cfg.disabled)
 				})
 				// antd picture-card 上传格：1px 虚线描边 + colorFillAlter 底、主色上传图标。
-				add := ui.ButtonBase().Style(
+				addAttrs := []s.Attr{
 					s.Width(t.Space(26)),
 					s.Height(t.Space(26)),
 					s.Radius(internal.ControlRadius(t, Large)),
@@ -143,8 +240,11 @@ func Upload(files *ui.Signal[[]UploadFile], opts ...UploadOption) ui.Element {
 					s.Background(internal.FillAlter(t)),
 					s.Align(s.Center),
 					s.Justify(s.Center),
-					s.Hover(s.BorderColor(s.Palette.Accent)),
-				).Label(loc().UploadClick)
+				}
+				if !cfg.disabled {
+					addAttrs = append(addAttrs, s.Hover(s.BorderColor(s.Palette.Accent)))
+				}
+				add := ui.ButtonBase().Style(addAttrs...).Label(loc().UploadClick)
 				add.Children(func() {
 					body := ui.Column().Style(s.Align(s.Center), s.Gap(t.Space(1)))
 					body.Children(func() {
@@ -153,13 +253,17 @@ func Upload(files *ui.Signal[[]UploadFile], opts ...UploadOption) ui.Element {
 					})
 				})
 				add.OnClick(func() {
-					openDialog(cfg, files)
+					if !cfg.disabled {
+						openDialog(cfg, files)
+					}
 				})
 				// 达到数量上限后隐藏上传格（antd picture-card 行为）：不再弹出
-				// 文件对话框、也不接收拖放新增。
+				// 文件对话框、也不接收拖放新增；禁用态保留置灰的上传格（antd
+				// disabled）。
 				add.Hidden(func() bool {
-					return cfg.maxCount > 0 && len(files.Get()) >= cfg.maxCount
+					return !cfg.disabled && cfg.maxCount > 0 && len(files.Get()) >= cfg.maxCount
 				})
+				add.Disabled(cfg.disabled)
 			})
 			return
 		}
@@ -167,6 +271,12 @@ func Upload(files *ui.Signal[[]UploadFile], opts ...UploadOption) ui.Element {
 		// 拖放区：ButtonBase 提供点击，同时是原生拖放目的地。
 		// 文件拖入时边框与底色切换为品牌色（OnFileDragOver 写入信号，样式响应）。
 		dragOver := ui.NewSignal(false)
+		// locked：禁用，或达到 UploadMaxCount。达到上限后拖放区进入禁用观感
+		// （不再响应点击 / 悬停、不进入焦点、读屏报告 disabled），避免“看似还能
+		// 上传、点了没反应”。
+		locked := func() bool {
+			return cfg.disabled || (cfg.maxCount > 0 && len(files.Get()) >= cfg.maxCount)
+		}
 		zone := ui.ButtonBase().Style(
 			s.Width(s.Fill),
 			s.MinHeight(t.Space(24)),
@@ -178,22 +288,31 @@ func Upload(files *ui.Signal[[]UploadFile], opts ...UploadOption) ui.Element {
 			s.BorderColor(s.Palette.Border),
 			s.BorderStyle(s.Dashed),
 			s.Background(internal.FillAlter(t)),
-			s.Hover(s.BorderColor(s.Palette.Accent)), // antd Dragger 悬停描边主色
+			// antd Dragger 悬停描边主色；禁用 / 已满时不应用 hover。
+			s.When(func() bool { return !locked() }, s.Hover(s.BorderColor(s.Palette.Accent))),
 			s.When(dragOver,
 				s.Background(BgColor(t, t.Accent)),
 				s.BorderColor(s.Palette.Accent),
 				s.BorderStyle(s.Solid),
 			),
 		)
-		zone.OnFileDragOver(func(over bool) { dragOver.Set(over) })
-		zone.OnFileDrop(func(paths []string) {
-			dragOver.Set(false)
-			if len(paths) == 0 {
+		zone.OnFileDragOver(func(over bool) {
+			if locked() {
+				dragOver.Set(false)
 				return
 			}
-			if addPaths(cfg, files, paths) {
+			dragOver.Set(over)
+		})
+		zone.OnFileDrop(func(paths []string) {
+			dragOver.Set(false)
+			if cfg.disabled || len(paths) == 0 {
+				return
+			}
+			changed, rejected := addPaths(cfg, files, paths)
+			if changed {
 				fireUpload(cfg, files)
 			}
+			fireReject(cfg, rejected)
 		})
 		zone.Children(func() {
 			body := ui.Column().Style(s.Gap(t.Space(2)), s.Align(s.Center))
@@ -207,8 +326,13 @@ func Upload(files *ui.Signal[[]UploadFile], opts ...UploadOption) ui.Element {
 		})
 		// 点击打开系统文件对话框（阻塞至对话框关闭）。
 		zone.OnClick(func() {
-			openDialog(cfg, files)
+			if !cfg.disabled {
+				openDialog(cfg, files)
+			}
 		})
+		// 禁用 / 已满：不进入焦点、不接受输入、读屏报告 disabled；用 MyGo 的
+		// DisabledOpacity 统一置灰（不再单独画禁用色，避免叠两层）。
+		zone.Disabled(locked)
 
 		// 文件列表：按 uploadKey 键增量渲染（Path 优先，空 Path 回退 Name）。
 		ui.For(files, uploadKey, func(f UploadFile) {
@@ -217,45 +341,110 @@ func Upload(files *ui.Signal[[]UploadFile], opts ...UploadOption) ui.Element {
 			// 悬停状态把按钮设成 Disabled，否则键盘用户永远 Tab 不到、删不掉文件。
 			hovered := ui.NewSignal(false)
 			focused := ui.NewSignal(false)
-			row := ui.Row().Style(
+			isErr := f.Status == UploadError
+			rowAttrs := []s.Attr{
 				s.Width(s.Fill),
 				s.Gap(t.Space(2)),
 				s.Align(s.Center),
 				s.Padding(t.Space(1), t.Space(2)),
-				s.Radius(t.Radius*0.67),
-				s.Hover(s.Background(s.Palette.SurfaceHover)),
-			)
+				s.Radius(t.Radius * 0.67),
+				// antd Upload 列表项增删：opacity/height 300ms（upload/style/list.js:95）。
+				ui.Animate(&ui.Transition{Animation: ui.Animation{Duration: 300 * time.Millisecond, Ease: internal.EaseCSS}, Opacity: true, Size: true}),
+				s.Enter(s.Collapse(true), s.Opacity(0)),
+				s.Exit(s.Collapse(true), s.Opacity(0)),
+			}
+			if !cfg.disabled {
+				rowAttrs = append(rowAttrs, s.Hover(s.Background(s.Palette.SurfaceHover)))
+			}
+			row := ui.Row().Style(rowAttrs...)
 			row.OnHover(func(in bool) { hovered.Set(in) })
 			row.Children(func() {
-				Icon(File, IconSizeDIP(t.Space(4)), IconColor(s.Palette.TextMuted))
-				// 名称占满剩余宽度，操作按钮靠右（antd .ant-upload-list-item-actions）。
-				ui.Text(f.Name).Style(s.TextColor(s.Palette.Text), s.FontSize(t.FontSize), s.Grow(1), s.SingleLine(true))
-				x := ui.ButtonBase().Style(
-					s.Width(t.Space(5)),
-					s.Height(t.Space(5)),
-					s.Radius(t.Radius*0.67),
-					s.Align(s.Center),
-					s.Justify(s.Center),
-					s.Opacity(func() float32 {
-						if hovered.Get() || focused.Get() {
-							return 1
+				iconColor := s.Palette.TextMuted
+				if isErr {
+					iconColor = s.Palette.Danger
+				}
+				Icon(File, IconSizeDIP(t.Space(4)), IconColor(iconColor))
+				nameColor := s.Palette.Text
+				if isErr {
+					nameColor = s.Palette.Danger
+				}
+				if cfg.disabled {
+					nameColor = internal.TextDisabled(t)
+				}
+				if f.Status == UploadDone {
+					// 名称占满剩余宽度，操作按钮靠右（antd .ant-upload-list-item-actions）。
+					ui.Text(f.Name).Style(s.TextColor(nameColor), s.FontSize(t.FontSize), s.Grow(1), s.SingleLine(true))
+				} else {
+					// 上传中 / 失败：名称下方一行进度条（或错误文案），antd 的
+					// list-item-progress 位置。
+					content := ui.Column().Style(s.Grow(1), s.Gap(t.Space(0.5)), s.Align(s.Start))
+					content.Children(func() {
+						ui.Text(f.Name).Style(s.TextColor(nameColor), s.FontSize(t.FontSize), s.SingleLine(true))
+						if f.Status == UploadUploading {
+							pct := clampPercent(f.Percent)
+							bar := ui.Row().Style(
+								s.Width(s.Fill),
+								s.Height(t.Space(0.75)),
+								s.Radius(t.Space(0.375)),
+								s.Background(internal.FillSecondary(t)),
+							)
+							bar.Children(func() {
+								ui.Box().Style(
+									s.Width(s.Percent(float32(pct))),
+									s.Height(s.Fill),
+									s.Radius(t.Space(0.375)),
+									s.Background(s.Palette.Accent),
+								).Children(func() {})
+							})
+							ui.Text(fmt.Sprintf("%d%%", pct)).Style(s.TextColor(internal.TextTertiary(t)), s.FontSize(internal.FontText(t, 0.86)), s.SingleLine(true))
+						} else {
+							msg := f.Error
+							if msg == "" {
+								msg = loc().UploadError
+							}
+							ui.Text(msg).Style(s.TextColor(s.Palette.Danger), s.FontSize(internal.FontText(t, 0.86)), s.SingleLine(true))
 						}
-						return 0
-					}),
-					s.Hover(s.Background(t.Danger.Mix(t.Surface, 0.86))),
-				).Label(sprintf(loc().UploadRemoveFormat, f.Name))
-				x.OnFocus(func(in bool) { focused.Set(in) })
-				x.Children(func() {
-					Icon(Close, IconSizeDIP(t.Space(2.5)), IconColor(s.Palette.TextMuted))
-				})
-				x.OnClick(func() {
-					removeUploadFile(files, f)
-					fireUpload(cfg, files)
-				})
+					})
+				}
+				if !cfg.disabled {
+					x := ui.ButtonBase().Style(
+						s.Width(t.Space(5)),
+						s.Height(t.Space(5)),
+						s.Radius(t.Radius*0.67),
+						s.Align(s.Center),
+						s.Justify(s.Center),
+						s.Opacity(func() float32 {
+							if isErr || hovered.Get() || focused.Get() {
+								return 1
+							}
+							return 0
+						}),
+						s.Hover(s.Background(t.Danger.Mix(t.Surface, 0.86))),
+					).Label(sprintf(loc().UploadRemoveFormat, f.Name))
+					x.OnFocus(func(in bool) { focused.Set(in) })
+					x.Children(func() {
+						Icon(Close, IconSizeDIP(t.Space(2.5)), IconColor(s.Palette.TextMuted))
+					})
+					x.OnClick(func() {
+						removeUploadFile(files, f)
+						fireUpload(cfg, files)
+					})
+				}
 			})
 		})
 	})
 	return host
+}
+
+// clampPercent 把上传进度钳到 0–100。
+func clampPercent(p int) int {
+	if p < 0 {
+		return 0
+	}
+	if p > 100 {
+		return 100
+	}
+	return p
 }
 
 // trimName 截断过长的文件名：保留前 max-1 个字符并以省略号结尾
@@ -269,10 +458,31 @@ func trimName(name string, max int) string {
 	return string(r[:max-1]) + "…"
 }
 
-// openDialog 打开系统文件选择对话框并合并结果。已达 UploadMaxCount 上限时
-// 直接返回（非 picture-card 模式的点击入口也受门控，与 picture-card 的
-// 隐藏「+」格行为一致）。
+// uploadDialogFilters 把 UploadExtensions 的扩展名列表变成系统对话框的
+// FileFilter（去掉前导点；MyGo 的 FileFilter.Extensions 两者都接受）。
+// 返回 nil 表示不限类型。
+func uploadDialogFilters(cfg *uploadConfig) []mygo.FileFilter {
+	exts := make([]string, 0, len(cfg.exts))
+	for _, e := range cfg.exts {
+		e = strings.TrimSpace(strings.ToLower(e))
+		e = strings.TrimPrefix(e, ".")
+		if e != "" {
+			exts = append(exts, e)
+		}
+	}
+	if len(exts) == 0 {
+		return nil
+	}
+	return []mygo.FileFilter{{Name: loc().UploadDialog, Extensions: exts}}
+}
+
+// openDialog 打开系统文件选择对话框并合并结果。禁用或已达 UploadMaxCount
+// 上限时直接返回（非 picture-card 模式的点击入口受拖放区 Disabled 门控，
+// 与 picture-card 的隐藏「+」格行为一致）。
 func openDialog(cfg *uploadConfig, files *ui.Signal[[]UploadFile]) {
+	if cfg.disabled {
+		return
+	}
 	if cfg.maxCount > 0 && len(files.Peek()) >= cfg.maxCount {
 		return
 	}
@@ -284,6 +494,7 @@ func openDialog(cfg *uploadConfig, files *ui.Signal[[]UploadFile]) {
 		paths, err = mygo.Dialog.Open(mygo.OpenDialogOptions{
 			Title:    loc().UploadDialog,
 			Multiple: cfg.multiple,
+			Filters:  uploadDialogFilters(cfg),
 		})
 		if err != nil {
 			return
@@ -292,22 +503,28 @@ func openDialog(cfg *uploadConfig, files *ui.Signal[[]UploadFile]) {
 	if len(paths) == 0 {
 		return
 	}
-	if addPaths(cfg, files, paths) {
+	changed, rejected := addPaths(cfg, files, paths)
+	if changed {
 		fireUpload(cfg, files)
 	}
+	fireReject(cfg, rejected)
 }
 
-// addPaths 把路径加入列表（按路径去重，按扩展名与数量上限过滤），写回 files 信号；
-// 返回列表是否实际发生变化（用于决定是否触发 UploadOnChange）。
-func addPaths(cfg *uploadConfig, files *ui.Signal[[]UploadFile], paths []string) bool {
+// addPaths 把路径加入列表（按路径去重，按扩展名与数量上限过滤），写回 files
+// 信号；返回列表是否实际发生变化（用于决定是否触发 UploadOnChange），以及
+// 因扩展名不符被拒的文件（供 UploadOnReject 报告；数量超限的按 antd maxCount
+// 截断，不计入 rejected）。
+func addPaths(cfg *uploadConfig, files *ui.Signal[[]UploadFile], paths []string) (bool, []UploadFile) {
 	cur := files.Peek()
 	next := append([]UploadFile(nil), cur...)
 	changed := false
+	var rejected []UploadFile
 	for _, p := range paths {
 		if cfg.maxCount > 0 && len(next) >= cfg.maxCount {
 			break
 		}
 		if !allowedExt(cfg, p) {
+			rejected = append(rejected, UploadFile{Name: filepath.Base(p), Path: p})
 			continue
 		}
 		f := UploadFile{Name: filepath.Base(p), Path: p}
@@ -326,7 +543,7 @@ func addPaths(cfg *uploadConfig, files *ui.Signal[[]UploadFile], paths []string)
 	if changed {
 		files.Set(next)
 	}
-	return changed
+	return changed, rejected
 }
 
 // allowedExt 判断扩展名是否在允许列表内（不区分大小写；"png" 与 ".png" 等价）。
@@ -383,5 +600,12 @@ func removeUploadFile(files *ui.Signal[[]UploadFile], target UploadFile) {
 func fireUpload(cfg *uploadConfig, files *ui.Signal[[]UploadFile]) {
 	if cfg.onChange != nil {
 		cfg.onChange(files.Peek())
+	}
+}
+
+// fireReject 被扩展名拒绝的文件回调。
+func fireReject(cfg *uploadConfig, rejected []UploadFile) {
+	if cfg.onReject != nil && len(rejected) > 0 {
+		cfg.onReject(rejected)
 	}
 }

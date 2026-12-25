@@ -140,9 +140,11 @@ func TestCarouselSwitchPage(t *testing.T) {
 	if !tt.HasText("第一页") {
 		t.Fatal("首页未渲染")
 	}
-	// 指示点无文字：页面区高 80 + 间距 8 → 点中心 y≈96；
-	// 两点总宽 24 居中于 360，第二点中心 x≈188。
-	tt.ClickAt(ui.Point{X: 188, Y: 96})
+	// 指示点覆盖在页面底部（不再另占一行），用其读屏名定位点击，
+	// 避免依赖旧版“页面下方另起一行”的固定坐标。
+	if err := tt.Click("第 2 页"); err != nil {
+		t.Fatalf("点击第二页指示点失败: %v", err)
+	}
 	tt.Frame()
 	if !tt.HasText("第二页") {
 		t.Error("点击指示点未切换到第二页")
@@ -320,13 +322,16 @@ func TestTreeSelectChoose(t *testing.T) {
 	}
 }
 
-// TestTreeSelectBranchExpandsWithoutSelecting 点击分支只展开、不选中也不关闭
-// 浮层（曾把分支选中并立即收起，二级节点无法点到）。
-func TestTreeSelectBranchExpandsWithoutSelecting(t *testing.T) {
+// TestTreeSelectParentSelectableAndSwitcherExpands 对齐 antd TreeSelect 的默认
+// 行为（SEL-21，有意语义变更）：点击分支标题行 = 选中父分支并收起浮层（父分支
+// 默认可选）；点击节点前的展开箭头（switcher）只展开 / 折叠、不选中、不收起，
+// 展开后仍可继续点叶子。旧实现只有叶子可选、点分支只能展开，已废弃。
+func TestTreeSelectParentSelectableAndSwitcherExpands(t *testing.T) {
 	selected := ui.NewSignal("")
 	nodes := []ant.TreeNode{
 		{Label: "研发部", Key: "rd", Children: []ant.TreeNode{
 			{Label: "前端组", Key: "fe"},
+			{Label: "后端组", Key: "be"},
 		}},
 	}
 	view := func() {
@@ -343,18 +348,44 @@ func TestTreeSelectBranchExpandsWithoutSelecting(t *testing.T) {
 		t.Fatalf("点击分支失败: %v", err)
 	}
 	tt.Frame()
-	if got := selected.Get(); got != "" {
-		t.Fatalf("点击分支不应选中：selected = %q", got)
+	if got := selected.Get(); got != "rd" {
+		t.Fatalf("点击分支标题应选中父分支：selected = %q, want rd", got)
 	}
+	if tt.HasText("前端组") {
+		t.Fatal("选中父分支后浮层应收起（前端组不应还可见）")
+	}
+
+	// 重开浮层：点分支前的 switcher 箭头只展开，不改选中、不收起浮层。
+	trig, ok := tt.AccessByRole(ui.RolePopUpButton, "")
+	if !ok {
+		t.Fatal("重开时未找到 TreeSelect 触发器")
+	}
+	tt.ClickAt(trig.Bounds.Center())
+	tt.Frame()
+	row, ok := tt.AccessByRole(ui.RoleTreeItem, "研发部")
+	if !ok {
+		t.Fatal("重开后未找到分支行「研发部」")
+	}
+	// switcher 是行左端 24px 的命中区（x+12 为其中心）。
+	tt.ClickAt(ui.Point{X: row.Bounds.X + 12, Y: row.Bounds.Y + row.Bounds.H/2})
+	tt.Frame()
 	if !tt.HasText("前端组") {
-		t.Fatal("点击分支后应展开子节点并保持浮层打开")
+		t.Fatal("点击 switcher 箭头后应展开子节点")
 	}
+	if got := selected.Get(); got != "rd" {
+		t.Fatalf("点击 switcher 箭头不应改选中：selected = %q, want rd", got)
+	}
+
+	// 展开后点叶子：选中叶子并收起。
 	if err := tt.Click("前端组"); err != nil {
 		t.Fatalf("点击子节点失败: %v", err)
 	}
 	tt.Frame()
 	if got := selected.Get(); got != "fe" {
 		t.Errorf("selected = %q, want fe", got)
+	}
+	if tt.HasText("后端组") {
+		t.Error("选中叶子后浮层应收起（后端组不应还可见）")
 	}
 }
 

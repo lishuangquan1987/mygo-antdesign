@@ -142,16 +142,23 @@ func VerticalDivider(opts ...DividerOption) ui.Element {
 	return line
 }
 
+// dividerDotPeriod 点线的点距：Chromium 对 1px dotted 边框画 1px 方点 + 1px
+// 间隙（不足 3px 的 dotted 走方点路径），周期 2px。此前用 3px 周期只有 1/3
+// 覆盖率，亮色 colorSplit（#f0f0f0）下与白底几乎无差；2px 与 antd 在 Chromium
+// 的 dotted 观感一致。
+const dividerDotPeriod = 2
+
 // dividerRail 一条 1px 分割线（以 t.Space(0.25) 高 / 宽的盒子 + 单侧描边表达）：
-// 实线与虚线用描边，点线用 Draw 逐点绘制（MyGo 没有 dotted 描边样式）。
-// vertical 决定线的方向。
+// 实线与虚线用描边，点线用 Draw 逐点绘制（MyGo 的 BorderStyle 只有 Solid /
+// Dashed，没有 dotted）。点线：1px 方点、dividerDotPeriod 周期，颜色仍是
+// antd 的 colorSplit。vertical 决定线的方向。
 func dividerRail(t *ui.Theme, color s.Color, variant dividerVariant, vertical bool) ui.Element {
 	if vertical {
 		line := ui.Box().Style(s.Width(t.Space(0.25)))
 		switch variant {
 		case dividerDotted:
 			line.Draw(func(p *ui.Painter, r ui.Rect) {
-				for y := r.Y; y < r.Y+r.H; y += 3 {
+				for y := r.Y; y < r.Y+r.H; y += dividerDotPeriod {
 					p.Fill(ui.Rect{X: r.X, Y: y, W: 1, H: 1}, color, 0.5)
 				}
 			})
@@ -166,7 +173,7 @@ func dividerRail(t *ui.Theme, color s.Color, variant dividerVariant, vertical bo
 	switch variant {
 	case dividerDotted:
 		line.Draw(func(p *ui.Painter, r ui.Rect) {
-			for x := r.X; x < r.X+r.W; x += 3 {
+			for x := r.X; x < r.X+r.W; x += dividerDotPeriod {
 				p.Fill(ui.Rect{X: x, Y: r.Y, W: 1, H: 1}, color, 0.5)
 			}
 		})

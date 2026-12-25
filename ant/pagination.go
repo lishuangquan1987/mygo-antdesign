@@ -79,6 +79,9 @@ func Pagination(current *ui.Signal[int], total int, opts ...PaginationOption) ui
 	// 与快跳输入框；都在顶层创建一次，不放进 ui.Dynamic 的构建回调。
 	size := ui.NewSignal(cfg.pageSize)
 	jump := ui.NewSignal("")
+	// 省略号悬停态：antd 的 jump-prev / jump-next 悬停时把 ••• 换成双箭头。
+	// 页码窗口最多两个省略号，用两个信号（不放进 Dynamic 里重建）。
+	jumpHover := [2]*ui.Signal[bool]{ui.NewSignal(false), ui.NewSignal(false)}
 	// 每页条数选择器的选中标签信号（Select 受控于此信号）。
 	var perPage *ui.Signal[string]
 	if cfg.pageSize > 0 {
@@ -161,7 +164,7 @@ func Pagination(current *ui.Signal[int], total int, opts ...PaginationOption) ui
 				case active:
 					// antd 选中页：容器底色 + 主色描边 + 主色文字 + 600 字重；
 					// 悬停描边 / 文字取 hover 阶。
-					hover := HoverColor(t, s.Palette.Accent)
+					hover := HoverColor(t, t.Accent)
 					fg, weight = s.Palette.Accent, 600
 					attrs = append(attrs,
 						s.BorderColor(s.Palette.Accent),
@@ -176,6 +179,8 @@ func Pagination(current *ui.Signal[int], total int, opts ...PaginationOption) ui
 				}
 				attrs = append(attrs, s.TextColor(fg))
 				btn := ui.ButtonBase().Style(attrs...)
+				// 当前页向读屏报告 selected（antd 的 active page 语义）。
+				btn.AccessSelected(active)
 				btn.Children(func() {
 					ui.Text(label).Style(s.FontSize(t.FontSize), s.FontWeight(s.Weight(weight)), s.SingleLine(true))
 				})
@@ -234,13 +239,33 @@ func Pagination(current *ui.Signal[int], total int, opts ...PaginationOption) ui
 				current.Set(cur - 1)
 				fire()
 			})
+			ellipsis := 0
+			seenCur := false
 			for _, p := range pageWindow(cur, pageCount) {
-				if p == 0 { // 省略号（antd jump-prev/next 的 •••，禁用色）
-					box := ui.Box().Style(s.Width(t.Space(8)), s.Height(t.Space(8)), s.Align(s.Center), s.Justify(s.Center))
-					box.Children(func() {
-						ui.Text("•••").Style(s.TextColor(internal.TextDisabled(t)), s.FontSize(t.FontSize))
+				if p == 0 {
+					// 省略号（antd jump-prev / jump-next）：悬停显示双箭头、点击
+					// 按方向跳 5 页；普通态是 •••，禁用态不可交互（保持 •••）。
+					hs := jumpHover[ellipsis%2]
+					ellipsis++
+					delta := -5
+					label := loc().PaginationPrev
+					if seenCur {
+						delta = 5
+						label = loc().PaginationNext
+					}
+					target := clampPage(cur+delta, pageCount)
+					hsig := hs
+					pagerEllipsis(t, delta, cfg.disabled, hsig, label, func() {
+						hsig.Set(false)
+						if target != current.Peek() {
+							current.Set(target)
+							fire()
+						}
 					})
 					continue
+				}
+				if p == cur {
+					seenCur = true
 				}
 				page := p
 				item(fmt.Sprintf("%d", page), page == cur, false, func() {
@@ -338,6 +363,56 @@ func Pagination(current *ui.Signal[int], total int, opts ...PaginationOption) ui
 		}
 	})
 	return row
+}
+
+// pagerEllipsis 构建 antd Pagination 的 jump-prev / jump-next 省略号：
+// 常态是禁用色的 •••，悬停时换成主色双箭头（方向由 delta 的正负决定），
+// 点击由调用方按 5 页（rc-pagination 的默认 jump 步长）钳制跳页。
+// disabled 时保持 ••• 文本、不可交互；label 复用上一页 / 下一页的读屏名
+// （antd 的 jump 按钮同样使用该 title）。
+func pagerEllipsis(t *ui.Theme, delta int, disabled bool, hover *ui.Signal[bool], label string, jump func()) ui.Element {
+	attrs := []s.Attr{
+		s.Width(t.Space(8)),
+		s.MinWidth(t.Space(8)),
+		s.Height(t.Space(8)),
+		s.Padding(0),
+		s.Radius(t.Radius),
+		s.Align(s.Center),
+		s.Justify(s.Center),
+		s.Background(s.Transparent),
+		ui.Animate(&ui.Transition{Animation: ui.Animation{Duration: 200 * time.Millisecond, Ease: internal.EaseCSS}, Colors: true}),
+	}
+	if !disabled {
+		attrs = append(attrs,
+			s.Hover(s.Background(internal.FillSecondary(t))),
+			s.Pressed(s.Background(internal.Fill(t))),
+		)
+	}
+	btn := ui.ButtonBase().Style(attrs...).Label(label)
+	btn.Children(func() {
+		ui.Dynamic(func() {
+			if !disabled && hover.Get() {
+				row := ui.Row().Style(s.Gap(0), s.Align(s.Center), s.Justify(s.Center))
+				row.Children(func() {
+					for i := 0; i < 2; i++ {
+						if delta < 0 {
+							Icon(Left, IconSizeDIP(t.Space(2.25)), IconColor(s.Palette.Accent))
+						} else {
+							Icon(Right, IconSizeDIP(t.Space(2.25)), IconColor(s.Palette.Accent))
+						}
+					}
+				})
+				return
+			}
+			ui.Text("•••").Style(s.TextColor(internal.TextDisabled(t)), s.FontSize(t.FontSize))
+		})
+	})
+	if !disabled {
+		btn.OnHover(func(in bool) { hover.Set(in) })
+		btn.OnClick(jump)
+	}
+	btn.Disabled(disabled).DimDisabled(false)
+	return btn
 }
 
 // pageWindow 生成分页页码序列：0 表示省略号。

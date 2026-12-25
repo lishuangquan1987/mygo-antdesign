@@ -54,7 +54,7 @@ func Demo() samples.WidgetDemo {
 			},
 			{
 				Title:       "排序变化回调",
-				Description: "TableOnSort 在点击表头切换升降序时回调（首帧不触发），可据此请求服务端排序。",
+				Description: "TableOnSort 在点击表头切换升降序时回调（首帧不触发）；第三次点击取消排序走 TableOnSortClear，两者可据此请求服务端排序。",
 				Code:        samples.Extract(demoSrc, "tableonsort"),
 				View:        TableOnSortDemo,
 				Page:        "Table",
@@ -179,6 +179,8 @@ func TableOnSortDemo() {
 				order = "降序"
 			}
 			ant.Message("服务端排序：按 " + col + " " + order)
+		}), ant.TableOnSortClear(func(col string) {
+			ant.Message("已取消排序：" + col)
 		}))
 	})
 }

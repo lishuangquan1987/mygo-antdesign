@@ -115,7 +115,7 @@ func Demo() samples.WidgetDemo {
 			},
 			{
 				Title:       "开关加载中",
-				Description: "Loading 在切换请求期间显示加载指示，期间不可切换。",
+				Description: "Loading 在切换请求期间显示加载指示，期间不可切换；开启 / 关闭两态都展示滑块内加载指示。",
 				Code:        samples.Extract(demoSrc, "switchloading"),
 				View:        SwitchLoadingDemo,
 				Page:        "Switch",
@@ -185,7 +185,7 @@ func Demo() samples.WidgetDemo {
 			},
 			{
 				Title:       "开关带文字",
-				Description: "SwitchWithLabel 带文案开关，禁用保持状态。",
+				Description: "SwitchWithLabel：点击文案或轨道都能切换；两个独立文案开关初始一开一关，可直接交互。",
 				Code:        samples.Extract(demoSrc, "switchlabel"),
 				View:        SwitchLabelDemo,
 				Page:        "Switch",
@@ -209,6 +209,13 @@ func Demo() samples.WidgetDemo {
 				Description: "Rating 最大分值可配置。",
 				Code:        samples.Extract(demoSrc, "ratesix"),
 				View:        RateSixDemo,
+				Page:        "Rating",
+			},
+			{
+				Title:       "评分尺寸",
+				Description: "Rating 的 Size：Small 15px / Middle 20px / Large 25px 星标。",
+				Code:        samples.Extract(demoSrc, "ratesize"),
+				View:        RateSizeDemo,
 				Page:        "Rating",
 			},
 			{
@@ -241,7 +248,7 @@ func Demo() samples.WidgetDemo {
 			},
 			{
 				Title:       "多选尺寸",
-				Description: "多选下拉同样支持尺寸档。",
+				Description: "SelectMulti 三档尺寸：Small / Middle / Large 并列，高度、字号、内边距与圆角随档缩放。",
 				Code:        samples.Extract(demoSrc, "multisize"),
 				View:        MultiSizeDemo,
 				Page:        "Select",
@@ -309,6 +316,36 @@ func Demo() samples.WidgetDemo {
 				View:        CheckboxGroupDisabledDemo,
 				Page:        "CheckboxGroup",
 			},
+			{
+				Title:       "Toggle 三档尺寸",
+				Description: "Size 三档：Small 24 / Middle 32 / Large 40；字号、内边距与圆角随档缩放（小号 12px / 内边距 7 / 圆角 4，大号 16px / 15 / 8）。",
+				Code:        samples.Extract(demoSrc, "togglesize"),
+				View:        ToggleSizeDemo,
+			},
+			{
+				Title:       "按钮组三档尺寸",
+				Description: "ToggleGroup 的 Size 三档：Small 24 / Middle 32 / Large 40；字号、内边距与圆角同步缩放。",
+				Code:        samples.Extract(demoSrc, "togglegroupsize"),
+				View:        ToggleGroupSizeDemo,
+			},
+			{
+				Title:       "单个单选",
+				Description: "单个 Radio（不进 RadioGroup）：各自独立的信号；已选中 / 未选 / 禁用三种形态并列。",
+				Code:        samples.Extract(demoSrc, "radiobasic"),
+				View:        RadioBasicDemo,
+			},
+			{
+				Title:       "竖向单选组",
+				Description: "RadioGroup 默认横向；在返回的 Element 上设 Direction(Vertical) 即为竖排（antd vertical 语义）。",
+				Code:        samples.Extract(demoSrc, "radiovertical"),
+				View:        RadioVerticalDemo,
+			},
+			{
+				Title:       "按钮组实底",
+				Description: "ToggleGroupSolid 切到 antd Radio.Group 的 buttonStyle=\"solid\"：选中项主色实底 + 反色文字，悬停 / 按下取 colorPrimaryHover / colorPrimaryActive。",
+				Code:        samples.Extract(demoSrc, "radiobuttonsolid"),
+				View:        RadioButtonSolidDemo,
+			},
 		},
 	}
 }
@@ -318,11 +355,13 @@ func CheckboxDemo() {
 	c := ui.Current()
 	col := ui.Column().Style(s.Gap(ui.Untrack(c.Theme).Space(1.5)))
 	// 初始即展示三种状态：选中（协议）、禁用选中（隐私政策）、半选（全选）。
+	// 禁用项用独立信号：否则点「同意用户协议」会连带改动禁用项，看起来像禁用失效。
 	agree := ui.NewSignal(true)
+	privacy := ui.NewSignal(true)
 	all := ui.NewSignal(ui.CheckMixed)
 	col.Children(func() {
 		ant.Checkbox(agree, "同意用户协议")
-		ant.Checkbox(agree, "同意隐私政策", ant.Disabled(true))
+		ant.Checkbox(privacy, "同意隐私政策", ant.Disabled(true))
 		ant.CheckboxState(all, "全选（三态）")
 	})
 }
@@ -433,7 +472,7 @@ func ToggleDemo() {
 	// 不 FillWidth：预览宿主会把内容宽度居中，与同页其它示例一致。
 	c := ui.Current()
 	host := ui.Column().Style(s.Gap(ui.Untrack(c.Theme).Space(2)))
-	// 加粗初始按下：演示「保持按下」的选中态（antd Toggle 默认按下为浅灰底）。
+	// 加粗初始按下：演示「保持按下」的选中态（主色实底 + 反色文字的单按钮开关）。
 	bold := ui.NewSignal(true)
 	italic := ui.NewSignal(false)
 	host.Children(func() {
@@ -525,10 +564,14 @@ func SwitchDisabledDemo() {
 // sample:switchloading
 func SwitchLoadingDemo() {
 	c := ui.Current()
-	row := ui.Row().Style(s.Gap(ui.Untrack(c.Theme).Space(4)), s.Align(s.Center))
-	busy := ui.NewSignal(true)
-	row.Children(func() {
-		ant.SwitchWithLabel(busy, "同步中…", ant.Loading(true))
+	t := ui.Untrack(c.Theme)
+	// 加载中不可切换（Loading 语义）；开 / 关两种轨道与滑块内指示都要覆盖。
+	col := ui.Column().Style(s.Gap(t.Space(2)))
+	onBusy := ui.NewSignal(true)
+	offBusy := ui.NewSignal(false)
+	col.Children(func() {
+		ant.SwitchWithLabel(onBusy, "保存中…", ant.Loading(true))
+		ant.SwitchWithLabel(offBusy, "同步中…", ant.Loading(true))
 	})
 }
 
@@ -666,12 +709,14 @@ func SelectSearchDemo2() {
 // sample:switchlabel
 func SwitchLabelDemo() {
 	c := ui.Current()
-	row := ui.Row().Style(s.Gap(ui.Untrack(c.Theme).Space(4)), s.Align(s.Center))
-	on := ui.NewSignal(true)
-	off := ui.NewSignal(false)
-	row.Children(func() {
-		ant.SwitchWithLabel(on, "已启用（禁用）", ant.Disabled(true))
-		ant.SwitchWithLabel(off, "已停用（禁用）", ant.Disabled(true))
+	t := ui.Untrack(c.Theme)
+	// 两个独立、可交互的文案开关：点轨道或点文案都能切换，初始一开一关。
+	col := ui.Column().Style(s.Gap(t.Space(2)))
+	mail := ui.NewSignal(true)
+	sms := ui.NewSignal(false)
+	col.Children(func() {
+		ant.SwitchWithLabel(mail, "邮件通知")
+		ant.SwitchWithLabel(sms, "短信通知")
 	})
 }
 
@@ -725,6 +770,20 @@ func RateSixDemo() {
 	v := ui.NewSignal(4)
 	col.Children(func() {
 		ant.Rating(v, ant.RatingMax(6))
+	})
+}
+
+// /sample
+
+// sample:ratesize
+func RateSizeDemo() {
+	c := ui.Current()
+	col := ui.Column().Style(s.Width(s.Fill), s.Gap(ui.Untrack(c.Theme).Space(2)))
+	small, middle, large := ui.NewSignal(3), ui.NewSignal(3), ui.NewSignal(3)
+	col.Children(func() {
+		ant.Rating(small, ant.Size(ant.Small))
+		ant.Rating(middle)
+		ant.Rating(large, ant.Size(ant.Large))
 	})
 }
 
@@ -786,9 +845,14 @@ func SelectSizeDemo() {
 func MultiSizeDemo() {
 	c := ui.Current()
 	col := ui.Column().Style(s.Width(s.Fill), s.Gap(ui.Untrack(c.Theme).Space(2)))
-	tags := ui.NewSignalFunc([]string{"北京", "上海"}, slices.Equal)
+	a := ui.NewSignalFunc([]string{"北京", "上海"}, slices.Equal)
+	b := ui.NewSignalFunc([]string{"北京", "上海"}, slices.Equal)
+	d := ui.NewSignalFunc([]string{"北京", "上海"}, slices.Equal)
+	opts := []string{"北京", "上海", "广州"}
 	col.Children(func() {
-		ant.SelectMulti(tags, []string{"北京", "上海", "广州"}, ant.Size(ant.Small))
+		ant.SelectMulti(a, opts, ant.Size(ant.Small))
+		ant.SelectMulti(b, opts, ant.Size(ant.Middle))
+		ant.SelectMulti(d, opts, ant.Size(ant.Large))
 	})
 }
 
@@ -930,6 +994,87 @@ func CheckboxGroupDisabledDemo() {
 			ant.Checkbox(a, "邮件")
 			ant.Checkbox(b, "短信")
 		}, ant.Disabled(true))
+	})
+}
+
+// /sample
+
+// sample:togglesize
+func ToggleSizeDemo() {
+	c := ui.Current()
+	t := ui.Untrack(c.Theme)
+	row := ui.Row().Style(s.Gap(t.Space(2)), s.Align(s.Center))
+	small, middle, large := ui.NewSignal(true), ui.NewSignal(true), ui.NewSignal(true)
+	row.Children(func() {
+		ant.Toggle(small, "小", ant.Size(ant.Small))
+		ant.Toggle(middle, "中", ant.Size(ant.Middle))
+		ant.Toggle(large, "大", ant.Size(ant.Large))
+	})
+}
+
+// /sample
+
+// sample:togglegroupsize
+func ToggleGroupSizeDemo() {
+	c := ui.Current()
+	t := ui.Untrack(c.Theme)
+	// 一行三档：Small / Middle / Large 并列，便于比较高度、字号、内边距与圆角。
+	row := ui.Row().Style(s.Gap(t.Space(2)), s.Align(s.Center))
+	small, middle, large := ui.NewSignal(0), ui.NewSignal(0), ui.NewSignal(0)
+	row.Children(func() {
+		ant.ToggleGroup(small, []string{"左", "中", "右"}, ant.Size(ant.Small))
+		ant.ToggleGroup(middle, []string{"左", "中", "右"}, ant.Size(ant.Middle))
+		ant.ToggleGroup(large, []string{"左", "中", "右"}, ant.Size(ant.Large))
+	})
+}
+
+// /sample
+
+// sample:radiobasic
+func RadioBasicDemo() {
+	c := ui.Current()
+	t := ui.Untrack(c.Theme)
+	row := ui.Row().Style(s.Gap(t.Space(4)), s.Align(s.Center))
+	// 三个各自独立的 Radio（不进 RadioGroup）：已选中 / 未选 / 禁用并列。
+	chosen := ui.NewSignal("a")
+	other := ui.NewSignal("x")
+	locked := ui.NewSignal("c")
+	row.Children(func() {
+		ant.Radio(chosen, "a", "已选中")
+		ant.Radio(other, "b", "未选中")
+		ant.Radio(locked, "c", "禁用", ant.Disabled(true))
+	})
+}
+
+// /sample
+
+// sample:radiovertical
+func RadioVerticalDemo() {
+	c := ui.Current()
+	t := ui.Untrack(c.Theme)
+	col := ui.Column().Style(s.Width(s.Fill))
+	pick := ui.NewSignal("b")
+	col.Children(func() {
+		// RadioGroup 默认横向；返回的 Element 可继续 .Style 覆写为竖向（antd vertical）。
+		ant.RadioGroup(func() {
+			ant.Radio(pick, "a", "选项 A")
+			ant.Radio(pick, "b", "选项 B")
+			ant.Radio(pick, "c", "选项 C")
+		}).Style(s.Direction(s.Vertical), s.Align(s.Start), s.Gap(t.Space(2)))
+	})
+}
+
+// /sample
+
+// sample:radiobuttonsolid
+func RadioButtonSolidDemo() {
+	c := ui.Current()
+	t := ui.Untrack(c.Theme)
+	col := ui.Column().Style(s.Gap(t.Space(3)))
+	pick := ui.NewSignal(1)
+	col.Children(func() {
+		// ToggleGroupSolid：antd Radio.Group buttonStyle="solid" 的实底按钮组。
+		ant.ToggleGroup(pick, []string{"日", "周", "月"}, ant.ToggleGroupSolid())
 	})
 }
 

@@ -1,7 +1,7 @@
 # 20 · v2 全控件 + Gallery 深度 UI/UX 审核（antd 6.7.2）
 
-> 执行日期：2026-12-24 ~ 2026-12-25。范围：v2 桌面 `ant` 全控件、105 个控件页 / 365 个示例，以及 Gallery 壳层（首页 / 侧栏 / 页头 / 工具条 / 示例卡 / 代码区）。
-> 基线提交：`ee8e7e9`。原始审核报告、探针与截图在 `.audit/round1/`、`.audit/round2/`、`.audit/round3/`（gitignore，不入库）；**结论、修复与剩余项以本文为准**。
+> 执行日期：2026-12-24 ~ 2026-12-25（Round 3 追加至 2026-12-25）。范围：v2 桌面 `ant` 全控件、**105 个控件页 / 389 个示例**，以及 Gallery 壳层（首页 / 侧栏 / 页头 / 工具条 / 示例卡 / 代码区）。
+> 基线提交：Round 1/2 起点 `ee8e7e9`，Round 3 起点 `f8963ca`。原始审核报告、探针与截图在 `.audit/round1/`、`.audit/round2/`、`.audit/round3/`（gitignore，不入库）；**§4–§8 是 Round 1/2 当时的历史记录，最终状态与 Round 3 结果以 §9 为准**。
 > 本文是 [11 · antd 6.7.2 一致性审核台账](11-antd-audit.md)（v1.0 时期）的 v2 续篇，并更正其中若干已经过时的结论；未覆盖的旧台账内容仍作历史参考。
 
 ## 1. 目标、范围与方法
@@ -26,6 +26,7 @@
 2. **Round 1 修复**：Lead 建立 `.audit/round1/findings-index.md` 并拆分互不重叠的写范围；14 个修复任务 + Lead 负责跨域项（`feedback_more.go`、`bridge.go`、`internal/style.go`、`samples/`、`tools/statecapture/`）。每个域只改自己的文件，测试辅助函数加域前缀避免重名。
 3. **Round 2 复审**：同一 16 个代理只读复看，逐项核对 P0/P1、回归与新风险。共发现 **4 项新 P1**，再由 Lead 修复并补测试，4 项均闭环后签收。
 4. **集成**：全量重拍截图基线、跑全仓测试与静态检查，统一清理文档计数与旧结论。
+5. **Round 3（P2 清零）**：用户指出 NumberInput 截图问题并要求“未解决项全部解决”；14 个域并行修复仍开放的 P2（并补做原接受边界 TimeInput 面板、ShortcutRecorder 自绘等），2 个域只读盘点 Gallery 示例覆盖并转交修复；随后追加“动效重点对齐 antd”。结果见 §9。
 
 **不在范围**：`ant-mobile` 的 antd-mobile 规范审核（见 [16-mobile](16-mobile.md)）；真实屏幕阅读器 / 真机触屏的人工验收；RTL 与系统缩放可访问性；MyGo 上游引擎缺陷（仅登记边界）。
 
@@ -61,7 +62,9 @@
 | --- | --- | --- |
 | D2-P0-01 | `CollapseGhost` 展开后的内容被画成全空白（滚到视口内仍无正文） | `ant/collapse.go` 在 ghost 模式下仍套 `ClipInset` / Overlay 裁剪，把内容裁掉；ghost 改回只保留 `Width(Fill)`，不上 `ClipInset`。有滚动态像素回归测试 `TestDisplay2CollapseGhostPaintsInScrolledHost`；Gallery 亮/暗截图复核。 |
 
-### 3.2 P1（63 项）：**59 项完全关闭，1 项部分关闭，3 项明确接受 / 转后续**
+### 3.2 Round 1/2 P1（63 项，历史）：**59 项完全关闭，1 项部分关闭，3 项明确接受 / 转后续**
+
+> Round 3 已关闭其中的 ⚠️ 项（Slider 值气泡、TimeInput 面板、Transfer 全选/反选下拉、ShortcutRecorder 自绘、HighContrast 浅主色焦点），详见 §9.3；下表保留 Round 1/2 当时状态。
 
 状态：✅ 已关闭；⚠️ 部分关闭或按边界接受（均在 §5 记录）。
 
@@ -69,7 +72,7 @@
 | --- | --- | --- |
 | Button/Slider | P1-01 ✅ P1-02 ✅ **P1-03 ⚠️ 部分** P1-04 ✅ | 紧凑档 RangeSlider 用应用层高度钉住原生 20/28px，消除游离刻度/月牙残影；Slider 焦点手柄 12px + 2.5px 主色 + halo，RangeSlider `FocusWithin` 并抹掉原生括号；**所有 Slider/RangeSlider 示例补实时读数**（`音量：30 · 评分：3` / `当前区间：…`），控件级 hover/focus 值气泡仍留后续；FloatButton square+description 去掉 `SingleLine` + `MinWidth` + 横向 padding，紧凑档 `HELP` 不再截成 `HE…`。 |
 | Typography/Theme | 4/4 ✅ | Title H1–H5 用 `FixedLineHeight` 精确落 46/38/32/28/24px；HighContrast 派生文字色加深、焦点环改主色（默认主色对白 4.10:1）、默认主题外 Focus 不变；Link 示例/godoc 改为“系统浏览器打开，应用内路由请用原生 `ui.Link` / OnClick”；Locale 示例 `OnCleanup` 复位 + **Gallery 切页前复位**（Round 2 补），消除离开页面后首个新页仍显示 OK/Cancel。 |
-| Layout | 2/2 ✅ | `SpaceCompact` 默认不再强制首项 `Grow`（自然宽）；新增 `SpaceCompactBlock` 专用于输入占满；Example 同步。Anchor 当前项加 `Current(ui.CurrentLocation)`，点击 / 回车都能读屏感知。 |
+| Layout | 2/2 ✅ | `SpaceCompact` 默认不再强制首项 `Grow`（自然宽）；新增 `SpaceCompactGrowFirst`（`SpaceCompactBlock` 保留为兼容别名并标 `Deprecated:`）用于输入占满；Example 同步。Anchor 当前项加 `Current(ui.CurrentLocation)`，点击 / 回车都能读屏感知。 |
 | TextInput | 4/4 ✅ | TextArea clear 移入框内右上角（Row 内 `Grow` 输入区 + 固定宽 clear）；TextInputBuffer 外层/内层 `Height(Fill)/MinHeight(0)/Overflow(Clip)`，多行 buffer 不再溢出 32px 框；EditableText 重写为常驻铅笔 + 单击/键盘进入、Enter/失焦保存、Esc 取消；`tools/statecapture` 加 `settle()` 推进 `Transition` 后再截图（hover / pressed 像素断言）。 |
 | Forms | 5/6 ✅，F06 ⚠️ 接受 | Autocomplete 键入即触发 OnChange（去重）；Mentions ↑↓/Enter/Esc + listbox/option/selected 语义；Inline Form 内 Date/Time/DateRange 改 `Width(Fill)` 不压右侧按钮；FormItem 校验改 touched 门控（首帧不报错、首次值变化后校验，静态错误仍立即）；label→可访问名 / 点标签聚焦 / 错误 RoleAlert / 描述关联，显式 AriaLabel 优先；ColorPicker 尺寸与打开光环；RangeCalendar 按内容宽排布、翻月箭头回位；水平 Form 标签显示冒号。F06 TimeInput 是 MyGo 分段式输入、无 antd 下拉时间面板，按原生边界记录。 |
 | Selection | 7/7 ✅ | ToggleGroup 文案改 **outline**（主色描边 + 主色字）；Segmented / ToggleGroup 补 hover / pressed；Checkbox/Radio 焦点环只圈 16px 本体；Switch 紧凑档扩轨宽/缩间隙，轨道文字不裁；RadioGroup 默认横向；SwitchWithLabel 可用可见文案作可访问名，显式 AriaLabel 优先。 |
@@ -84,7 +87,7 @@
 | Gallery 示例卡 | 2/2 ✅ | FloatButton 页避让修复；Collapsible / Accordion / Masonry / BorderBeam 四个原“共享单卡”页面各补独立示例（追加在注册表末尾，既有示例索引不位移；共享卡改为只映射 Meter / Anchor）；示例说明与实现对齐（ToggleGroup outline、Table 档位、Pagination 500 页、Masonry 轮流、OTP 初始空、Tooltip、EditableText 等）。 |
 | Gallery 工具条 | 4/4 ✅ | T-01 标签截断→换行不缩；T-02 密度对比失真→专用 `densityCompareToken`；T-03 搜索空态占位→中性页头 + 移动顶栏同一页名；T-04 123 次 Tab→skip link + `FocusBind`。品牌色色块补 `RoleToggleButton + Checked`、hover 外环、浅色块深色对勾；对比度低的选中项已修。 |
 
-**P1 统计**：63 = 59 完全关闭 + 1 部分（Slider 值反馈：示例读数已补，控件 Tooltip 留后续）+ 3 接受/后续（F06 TimeInput 原生边界、NAT-02 上游限制、NAV-P1-06 全选/反选下拉）。
+**P1 统计（Round 1/2 当时）**：63 = 59 完全关闭 + 1 部分（Slider 值反馈：示例读数已补，控件 Tooltip 留后续）+ 3 接受/后续（F06 TimeInput 原生边界、NAT-02 上游限制、NAV-P1-06 全选/反选下拉）。Round 3 已将上述 4 项全部解决（§9.3）。
 
 ### 3.3 Round 2 新发现并修复（4 项新 P1）
 
@@ -99,11 +102,13 @@
 
 **Round 2 签收**：16/16 个域均无未决 P0/P1；4 项新 P1 与 1 项 P2 文案/动效在签收前闭环。所有域仍保留 P2 清单（§6）。
 
-## 4. 行为 / API 变更与有意取舍
+## 4. Round 1/2 行为 / API 变更与有意取舍（历史；Round 3 见 §9.1）
+
+> 本章记录 Round 1/2 当时新增的 API 与取舍；Round 3 又新增了一批 API 并改变若干行为，**当前完整清单以 §9.1 为准**。
 
 **新增导出 API（均为兼容新增）**：
 
-- `ant.SpaceCompactBlock(opts ...ControlOption) ui.Element`：用于把输入框 / 选择器等占满宽度；`SpaceCompact` 默认回到自然宽（修复被撑成两端）。
+- `ant.SpaceCompactGrowFirst(items ...func()) ui.Element`：撑满可用宽度且仅首项 `Grow`，用于「输入框 + 按钮」等组合；`ant.SpaceCompactBlock(items ...func())` 保留为兼容别名并标 `Deprecated:`（同行为）。`SpaceCompact` 默认回到自然宽（修复被撑成两端）。
 - `ant.Locale.FindPrevious` / `ant.Locale.FindNext`：FindBar 上一处 / 下一处，默认「上一个 / 下一个」。
 - `internal.HighContrast(t *ui.Theme) bool`（internal 助手，供桥接判定高对比预设）。
 - 因此控件构造函数口径由 **144 → 145**；`README` / `README.zh-CN` / 文档计数与 `api/ant.txt`、`api/internal.txt`、`api/ant-mobile.txt` 基线已重新生成。`api/ant-mobile.txt` 只是工具生成顺序差异，无新增 API。**未引入新依赖，未改 Go / MyGo 版本。**
@@ -121,7 +126,7 @@
 - ShortcutRecorder 与 TimeInput 是 MyGo 原生能力边界，不在 ant 层硬造替代控件。
 - Tooltip / Slider 值气泡等需浮层锚点 / 上溢的交互留后续；本轮已用示例实时读数缓解无法读值的问题。
 
-## 5. 已接受 / 转后续的高优先项
+## 5. Round 1/2 已接受 / 转后续的高优先项（历史；Round 3 关闭结果见 §9.3）
 
 | 项 | 状态 | 说明 / 后续建议 |
 | --- | --- | --- |
@@ -132,15 +137,15 @@
 | HighContrast + 自定义浅主色 | **P2** | 默认 HighContrast 焦点 4.10:1 已修；浅色品牌主色下仍可能不足 3:1，建议按对比度回退。 |
 | Collapsible/Accordion 的展开动画 | **已在本轮补** | Round 2 新发现文案失实；现已加 200ms 高度/透明度动效与测试（不再是后续）。 |
 
-## 6. P2 清单（未全清，按域留后续）
+## 6. Round 1/2 P2 清单（历史；Round 3 清零与剩余边界见 §9.4）
 
-> 177 项 P2 不是全部已修。本轮修复了与 P1/核心体验直接相关且位于写范围内的 P2（如 Segmented hover、Checkbox/Radio 焦点、Table 行 hover/aria-sort、Collapse 动效、ColorPicker 尺寸、Drawer 宽度下限、Toolbar 选中对比度、代码区展开体验等）；下面按域列出已知剩余 / 边界。**不把 P2 清零当作发布阻断条件**，但它们是下一轮 polish 的输入。
+> 下表是 Round 1/2 当时的 P2 剩余；**Round 3 已逐域修复并给出证据，最终已关闭项与真正剩余/上游边界见 §9.4**。历史文字中“未全清/留后续”不表示当前状态。
 
 | 域 | 主要剩余 P2 / 边界 |
 | --- | --- |
 | Button / Slider | 值气泡（见上）；RangeSlider 组内聚焦时两颗手柄同亮（MyGo 不暴露具体 knob）；无 200/300ms 过渡；marks 不支持点击；Rating 焦点语义；暗色 defaultShadow 未做像素对照；FloatButton 长 description 撑宽而非 40px 内换行。 |
 | Typography / Theme / Divider | 省略号无溢出 Tooltip；两行省略示例 1280 下不溢出；HighContrast+浅主色（见 §5）；Divider 点线亮色可见性待对照；预设指向 4.17:1 亮色注释对比度；`ant/preset.go` 等过期注释。 |
-| Layout | Anchor 墨条无过渡动画；Split 分隔条 1px / hover 主色与 antd 2px / 浅蓝阶（MyGo 引擎 `split.go` 上游）；Split 读屏名仍 "Divider"；`SpaceCompactBlock` 首项若误放非输入控件仍会被 Grow 撑宽（godoc 已警告，可后续加显式 grow 参数）。 |
+| Layout | Anchor 墨条 300ms 过渡（`feedback_more.go`，由 feedback 域处理）；Split 分隔条 1px / hover 主色与 antd 2px / `controlItemBgHover → Active → ActiveHover`（MyGo 引擎 `split.go` 上游，无宽度/颜色 API）；Split 读屏名仍 "Divider"（MyGo 硬编码，BLOCKED-UPSTREAM）；`SpaceCompactGrowFirst` 的首项须为输入类（godoc 已明示），纯按钮组应使用 `SpaceCompact`。 |
 | TextInput | SearchInput clear 不触发 OnSubmit；DecimalInput 仍是 MyGo 原生 `−/+` 按钮（禁用态像可点）；Password 单眼图标；showCount 单行不显示；校验态 hover 无变化；TextArea 行高；DateRangeInput 仅 1 示例；`States` 已拆独立信号。 |
 | Forms / 日期 | Autocomplete 外部 reset 后旧 notified 未同步（重新键入同文本可能漏一次 OnChange）；Mentions `expanded` 挂外层 group、无 `aria-activedescendant`；FormItem touched 为局部信号、整棵 Dynamic 重建会丢失；静态错误字段 `AccessInfo.Invalid=false`；显式 AriaLabel 字段失去点击标签聚焦（取舍）。 |
 | Selection | CheckboxGroup 示例启用/禁用项仍共用 `agree`（会串联）；Switch 带文字示例全禁用且与“开关禁用”重复；Toggle/ToggleGroup 无 Size 示例；Segmented 无 300ms thumb 滑动；Toggle 无 pressed 态。 |
@@ -156,7 +161,7 @@
 
 **跨域浏览器 / 可访问性说明**：所有视觉与可访问性验证均基于 `ui.Tester` / 离屏截图 / 像素与几何探针，未做真实屏幕阅读器、触屏、RTL 或非 100% 缩放的逐项人工验收；带环境的端到端检查仍应以 Gallery 实际窗口与 CI 的跨平台容差基线补充。
 
-## 7. 验证
+## 7. Round 1/2 验证（历史；最终验证见 §9.5）
 
 本轮最终自测（2026-12-25，Windows / Go 1.27.3）：
 
@@ -176,9 +181,133 @@
 
 **新增回归测试（主要在 `ant/uiux_*_test.go`、`gallery/uiux_*.go`）**：覆盖各域 P1/P2 修复、焦点可见性、像素 / 几何断言、A11y 角色/名称/状态、Notification 重建、FormItem 自名、Gallery 搜索空态、工具条换行、密度对比、skip link、Locale 切页、大尺寸首页列宽、代码展开/收起等。另有 `tools/statecapture/main_test.go` 验证过渡态推进。
 
-## 8. 证据索引
+## 8. Round 1/2 证据索引（Round 3 证据见 §9.6）
 
 - Round 1 报告：`.audit/round1/audit-{button,type,layout,textinput,forms,selection,select,display1,display2,data,feedback,navigation,native,gallery-shell,gallery-cards,gallery-toolbar}.md`；索引 `.audit/round1/findings-index.md`。
 - Round 2 复审：`.audit/round2/<domain>/`（多数含 `verdict.md`、探针日志、复拍截图；Gallery 壳层 Round 3 复验在 `.audit/round3/gallery-shell/`）。
 - 修复后截图 / 探针：各域 `.audit/audit-*/`（Round 1 修复）、`.audit/round2/*/shots`。这些目录均被 `.gitignore` 忽略，**不作为发布产物提交**；关键结论已固化到本文与测试。
 - 关联文档：[11 · antd 6.7.2 审核台账](11-antd-audit.md)、[07 · 示例与 Gallery](07-samples-gallery.md)、[16 · 移动端](16-mobile.md)、[06 · 开发计划](06-development-plan.md)。
+
+## 9. Round 3：P2 清零、NumberInput 与动效对齐（2026-12-25，最终状态）
+
+### 9.0 触发与范围
+
+- 用户截图指出 **NumberInput** 默认态无上下步进箭头、Small 框只剩括号状边框、箭头游离；并要求把 Round 1/2 仍未解决的 P2 “全部解决”。随后补充“**动画方面重点与 ant design 对齐**”。
+- 14 个域并行修复 P2（另 2 个 Gallery 只读盘点域、1 个动效审计域），统一在 `f8963ca` 之上的工作区完成；所有证据在 `.audit/round3/`（不提交）。
+- 动效：以“**对齐 antd 6.7.2 的进入/退出曲线与关键流程动效**”为目标；`audit-motion` 先完成源码级审计（见 §9.7），高优先级项已在最终冻结前落地（结果见 §9.8）。若某些项确受 MyGo 引擎/API 限制，登记在 §9.4，不夸大。
+
+### 9.1 Round 3 新增 API（均为兼容新增）
+
+| 类别 | 新增 | 说明 |
+| --- | --- | --- |
+| 布局 | `SpaceCompactGrowFirst(items ...func()) ui.Element` | 撑满且只让首项 `Grow`，用于「输入 + 按钮」；旧 `SpaceCompactBlock` 保留为 `Deprecated:` 兼容别名。 |
+| 展示 | `CardActionsEach(items ...func()) CardOption`、`ImageGroup(items []ui.ImageSource, opts ...ImageOption) ui.Element`、`MeterLabel(s string) MeterOption` | 卡片 actions 等宽、组图共享预览与左右切换、Meter 自定义朗读名。 |
+| 输入 | `SearchEnterButton() ControlOption`、`InputShowCount() ControlOption` | SearchInput 主色实底 Enter 按钮；单行 TextInput 框内字数 `n / max`。 |
+| 选择 | `ToggleGroupSolid() ControlOption`、`TransferItem.Disabled bool` | Radio.Button 实底样式；穿梭框行级禁用。 |
+| 数据 | `TableOnSortClear(func(col string)) TableOption`、`TableExpandable(children func(row int) []int, expanded *ui.Set[int]) TableOption`、`UploadStatus`（`UploadDone`/`UploadUploading`/`UploadError`）、`UploadFile.Status/Percent/Error`、`UploadDisabled()`、`UploadOnReject(func([]UploadFile))`、`QRCodeStatusKind`（`QRCodeActive/Loading/Expired/Scanned`）、`QRCodeColor/QRCodeBgColor/QRCodeBordered/QRCodeStatus/QRCodeOnRefresh` | 第三次点击取消排序、树形表格、上传进度/错误/禁用/拒绝、二维码状态与配色。 |
+| Locale | `QRCodeExpired/QRCodeScanned/QRCodeRefresh/UploadError`、`NumberIncrease/NumberDecrease`、`TableExpand/TableCollapse`、`TransferSelectAll/TransferDeselectAll/TransferSelectInvert/TransferSelectMenu` | 默认中文；选择类旧自定义 Locale 字段为空时回退默认值。 |
+
+- **构造口径**：144（Round1 前）→ 145（Round1）→ **147**（Round3 新增 `SpaceCompactGrowFirst`、`ImageGroup`、`CardActionsEach`、`MeterLabel`、`TableExpandable` 等按 `tools/docsite/constructors_test.go` 口径计入；实际以 `tools/docsite` 统计与 `api/ant.txt` 为准）。
+- **示例口径**：105 页 / 365 片段 → **105 页 / 389 片段**（Round 3 新增示例都归入既有页面，页数不变；Web/WASM 口径 86/341 → **86/356**）；逐示例基线与 4 张 Gallery 基线全量重拍（**1556** 张，`tools/docsite` stats 测试通过）。
+- `api/ant.txt`、`api/internal.txt`、`api/ant-mobile.txt` 用固定版本 apidiff 重新生成；没有删除或改签名。
+
+### 9.2 Round 3 行为变化与设计取舍
+
+- **NumberInput**：enabled 时步进按钮**常显**（与 antd 6.7.2 默认 `handleVisible="auto"` 不同，是为可发现性有意采用）；disabled / readonly 隐藏。步进按钮有 `NumberIncrease/NumberDecrease` 朗读名，可 Tab 聚焦、Enter 步进。外框内输入区 `MinWidth(0)/MinHeight(0)`、高度扣描边；Small/Middle/Large 与紧凑密度都不再溢出。修复根因是 MyGo `ui.TextInput` 基础样式带 `MinWidth(80)/MinHeight(28)`，而外框固定 90px。
+- **SearchInput**：默认改为白底描边的 icon-only 按钮（antd 默认），`SearchEnterButton()` 切主色实底；`AllowClear` 清除也触发 `OnSubmit`。单行 `InputShowCount()`；Password 二态显示用 Eye + 斜线绘制（MyGo 无 EyeInvisible 图标）；Input status 悬停走语义 hover 色；TextArea 行高按 antd 1.5715。
+- **TimeInput**：在原生 12/24 小时分段编辑之上增加**右侧时钟按钮 + HH/MM 两列面板**（listbox/option、选中/active descendant、↑↓/→/Enter/Esc、点击小时保持/点击分钟提交并关闭）；原分段键入与 ↑↓ 步进保持。Disabled/ReadOnly 不出按钮；零值以当天承载。
+- **ShortcutRecorder**：改为 **ant 自绘**（不再只是 MyGo 原生控件）：可聚焦 ButtonBase 接受 AriaLabel，清空/取消走 Locale，录制组合键、校验拒绝（Danger/保持录制）、Esc 取消、Delete 清空、失焦结束。NAT-02 上游限制解除。
+- **EditableText**：Enter 总是退出（未改动不写回、不触发 OnChange）；AriaLabel 落可聚焦按钮，编辑态 TextField 继承命名。
+- **Mentions a11y**：`TextInput` 提供包内 `captureTextInput`，Mentions 把 `Expanded` / `ActiveDescendant` 挂在真正持焦点的内层 TextField（此前挂外层包装，读屏看不到）；listbox/option/selected 与高亮项 active descendant 生效。
+- **SEL-13 SelectSearch 弹层**：因 MyGo `ComboboxBase` 的 `anchorTo` 未导出且 `Popup` 固定以输入元素为锚，ant 层把 SelectSearch 输入撑满外框（高度=外框、内边距移到输入、右端箭头/清除按钮改为绝对定位叠加），使弹层与外框同宽、顶部在外框底 +4，不再压住 3px 底边框；有 `TestUIUXTooltip...` 之外不影响其它弹层。Small/Middle/Large 与紧凑一致。**残余**：左缘相对外框约有 4px 缩进（MyGo popup 定位内部），无 expose API 可调。
+- **Select 家族**：Tree 接 `ui.TreeBase(...).Select`（aria-selected + 方向键/Home/End/←→ 等）；TreeSelect 父分支可选中，点 switcher 仅展开；Cascader 列宽 111/高 180/边框/键盘；trigger 打开后已选文案淡化。旧测试 `TestTreeSelectBranchExpandsWithoutSelecting` 改名 `TestTreeSelectParentSelectableAndSwitcherExpands`。
+- **Breadcrumb**：末项若配置 Href/OnClick/Menu 也按 antd 渲染为可交互链接（当前正文色、可聚焦/展开菜单）；未配置交互的末项仍为纯文本。链接加 `margin-inline: -4px` 抵消 4px 内边距，首项文字与内容左缘对齐、文字末到分隔符为 8px。
+- **Form**：`AutoComplete/Combobox` 外部 reset 后同步 `notified`（reset→重新键入/点选同名候选都能再触发 OnChange）；FormItem `touched` 提升到 `formConfig.touched`（按 label 复用，Dynamic 无关重建不丢错误；同一 Form 同 label 共享，整 Form 重建重置）；静态 `FormItemErrorText` 使字段 `AccessInfo.Invalid=true`；显式 AriaLabel 字段点击标签仍聚焦（隐藏命名标签覆盖读屏名，可见标签不改名）。
+- **Table**：`TableOnSortClear` 让第三次点击取消排序时不误报 OnSort；`TableExpandable`（`expanded=nil` 自管、受控 Set、箭头展开/收起、逐级缩进、隐藏后代）；空态走 `Empty`；分页省略号悬停双箭头 ±5 页；表头全选 HitSlop 32×32 但可见框仍 32×16；`TableExpandable + TablePageSize` 组合**未实现**（godoc 注明）。
+- **Upload / QRCode / Carousel / Pagination**：Upload 行内 uploading 进度/error/disabled/picker Filters/OnReject；QRCode 状态覆盖层/颜色/bg/bordered/onRefresh；Carousel 32px hit 箭头（16px 透明 chevron）、当前点 24px、16→24 自动进度、hover 暂停、dots 不占行；Pagination 省略号交互与 `AccessSelected`。
+- **Feedback**：Tour 末步/方向键后焦点回当前主按钮；Notification 注册表引用计数 + 卸载清理、卡片实测高度变化重排、默认 4.5s（显式 0 常驻；hover 暂停未做）；Tooltip 箭头；ContextMenu 度量；Watermark 16px/-22° 奇偶错位；Anchor 墨条 300ms；FloatButton 长 description 固定 40px 换行；Modal bodyMax 随窗高重算；Alert 默认图标 14；Drawer 关闭按钮 36×36（项目触控口径取舍，antd 为 24）。
+- **Navigation**：Tabs 居中恢复全局墨条 300ms（基于本帧 tab 几何求差，resize 对齐）、roving tabindex；Steps 当前步 hover 不变；Sidebar RoleMenu + FocusGroup 方向键/Home/End/循环 + 缩进重算；Transfer 头部全选/取消全选/反选（只作用可见未禁用）、行级 Disabled、标准 TextInput 搜索（放大镜前缀+AllowClear+32px）、24×24 操作按钮、行高/ellipsis/空态。
+- **Display**：Badge 对比自适应；Tag 高 21/padding 7/关闭 icon 距 3；Avatar image Label；SkeletonActive 1.4s 无限渐变扫光（ReduceMotion 静态）+ 间距/圆角；Result 48/32 留白；Timeline 6.x 三列 + pending 主色旋转；Descriptions bordered 无冒号；Image hover/focus 遮罩 + 预览工具条 + `ImageGroup` 组图；List 末行不再有底边（改为非首行顶线）。
+- **Native**：IDE 等宽字体/常量 hover；ChartPlot Fill；PreviewCard 受控打开示例；Scroll 边界提示；OTP/FindBar 新示例；RemoteImage 256 解码；`MeterLabel` + 示例文字不只靠颜色；Link disabled 不可聚焦/NotAllowed。
+- **Gallery**：390 顶栏 36 高；搜索清空 24/36；769 工具条不越界；T-11 对比 pane 同高 174 + pane 内滚；品牌色 Tooltip 名称 #HEX（390 常显）；搜索清空回原页；抽屉深页不自动滚；gutter 24/16；面包屑可点；IDE 标题单一；skip link 首个 Tab 且 FocusVisible 才显示；侧栏翻页滚动；sticky 收起代码条；亮色代码注释 #57606a 对比 5.86:1。
+- **Round 3 示例**：新增三档尺寸（ColorPicker/Cascader/TreeSelect/TextArea/Autocomplete/Mentions/DateRange/TextInputBuffer）、Rating 尺寸、Selection 变体、Native 9 例、Upload 状态/禁用、QRCode 状态配色、ImageGroup、Table 树形/排序取消回调等；ColorPicker 两张「取色块」重名消除（extrademo 改「取色块三档尺寸」）；新增 `pageOverrides` 与 pageSummary 同步。
+
+### 9.3 Round 3 对原高优先项 / 接受边界的关闭结果
+
+| 原项 | Round 3 结果 |
+| --- | --- |
+| Button P1-03 Slider/RangeSlider 值反馈 | **已关闭**：控件级值气泡（悬停/按下/FocusVisible；RangeSlider 只活动柄显示气泡与 halo）；200/300ms 过渡；marks 点击；Rating 语义与三档尺寸 15/20/25px；Button 阴影 token。RangeSlider 精确“哪只 knob 有焦点”仍为近似（见 §9.4）。 |
+| Forms F06 TimeInput 面板 | **已关闭**：时钟按钮 + HH/MM 两列面板（见 §9.2）；不再是“非 antd 面板”的接受边界。 |
+| Navigation NAV-P1-06 Transfer 全选/反选 | **已关闭**：头部下拉全选/取消全选/反选 + 只作用可见未禁用项；新增 4 个 Locale 字段。 |
+| Native NAT-02 ShortcutRecorder | **已关闭**：ant 层自绘，AriaLabel 落可聚焦按钮、Clear/Cancel 走 Locale、录制/校验/清空/Esc 全有测试。 |
+| HighContrast + 浅自定义主色焦点 | **已关闭**：按对比度回退 `out.Text`；#faad14 等浅主色 <3:1 时回退，默认 #1677ff 保持。 |
+| Collapsible/Accordion | 之前已补 200ms 内容区动画；Round 3 追加 header 颜色 300ms + 箭头 Right 旋转 90° 的 Pose 300ms 对齐（已落地并有测试）。 |
+
+### 9.4 Round 3 P2 逐域最终状态与真正剩余
+
+| 域 | 本轮关闭（代表项） | 仍剩余 / 上游边界 |
+| --- | --- | --- |
+| Button / Slider / Rating | 值气泡、过渡、marks、Rating 语义+Size、阴影、disabled/hover、FloatButton 长描述（feedback 域） | RangeSlider Tab 到高柄不改值时活动柄不切换（MyGo 引擎消费 Tab、`FocusWithin` 仅 bool，无 focused 子节点 API）；值气泡画在 DrawOver、贴顶可能裁剪；Rating 每星一个 Tab 站（同 rc-rate） |
+| Typography / Theme / Divider | Ellipsis 截断才出 Tooltip、两行省略示例真溢出、浅主色焦点回退、点线 2px、CodeBlock 行高、注释清理 | 示例代码在 Gallery 编辑器亮色注释对比度由 Gallery 主题单独修；其余视觉/语义以回执为准 |
+| Layout | SpaceCompactGrowFirst 明确首项 Grow；Anchor 墨条 300ms（feedback）；示例同步 | **Splitter**：MyGo `ui/split.go` 只有 1px colorBorder、hover 主色、读屏名硬编码 "Divider"，无宽度/颜色 API（BLOCKED-UPSTREAM，SKIP 守卫）；`SpaceCompactGrowFirst` 首项须为输入类 |
+| TextInput | NumberInput 常显/框内/键盘/紧凑；Search 形态+EnterButton+clear→OnSubmit；showCount；Password 二态；clear hover；TextArea 行高；status hover；输入圆角 | **DecimalInput −/+**：MyGo `ui/number.go` 原生按钮不读外层 disabled、英文 Decrease/Increase，ant 仅统一灰显（BLOCKED-UPSTREAM）；单行输入字号 Small 仍 14（共享 `ControlFont`，改会影响全库）；占位符 `colorTextPlaceholder .25` 对比偏低（antd token 一致性取舍） |
+| Forms / 日期 / Mentions / ColorPicker | reset notified、touched、静态错误 Invalid、AriaLabel 标签聚焦、TimeInput 面板、Mentions a11y 内层接线 | ColorPicker F11 仍是 MyGo 原生面板结构（接受边界；F12/F15 已修）；ColorPicker 另有 themed fixes 见 media；其余回执若有残余以 `.audit/round3/forms/` 为准 |
+| Selection | CheckboxGroup 独立信号；Switch 可交互/加载；Toggle/ToggleGroup Size 与 pressed；Segmented 300ms thumb；色阶函数传 token bug；`ToggleGroupSolid`；Radio 示例 | 无已知未决 P2（以 selection 回执） |
+| Select / Tree / TreeSelect / Cascader / Dropdown | SEL-11 aria-selected；SEL-12 键盘；SEL-21 父分支可选；SEL-19 列宽/高/分隔；SEL-22 打开淡化；SEL-18/20/23 示例与命名 | SEL-13 为 ant workaround（左缘 ~4px 缩进，无上游 anchor API）；Cascader 选项内部焦点方向键有限（trigger 上完整）；AllowClear/Invalid 示例覆盖少；TreeSelect parent+switcher 语义与 antd 默认有取舍 |
+| Display 基础 / 高级 | Badge/Tag/Avatar/Card 残余；Skeleton 扫光/间距/圆角；Result 留白；Timeline 6.x；Descriptions；Image 遮罩/预览/ImageGroup；List 末行底边；示例去重 | 无已知阻断；Descriptions“个别主题像素”无可复现项；Image 组图仅在示例/组图 API 中支持，非通用全局预览 |
+| Data | Table 第三次取消/树形/空态；Pagination 省略号；Carousel 箭头/点/进度/行高；Upload 状态/禁用/拒绝；QRCode 状态/颜色 | Table P2-07 实心 caret 图标缺（`icons_gen.go` 无 CaretUp/Down）；`TableExpandable + TablePageSize` 未支持；QRCode `icon`/`errorLevel`/`type` 未做；Table total 语义为文档化取舍 |
+| Feedback / Overlay | Tour 焦点；Notification registry/高度/默认 4.5s；Tooltip 箭头；ContextMenu 度量；Watermark；Anchor 墨条；FloatButton 40px 换行；Modal bodyMax；Alert 图标；Drawer 关闭 36；Tour 末步；Mentions 已接线 | **Tour 目标镂空/锚点**：`TourStep` 无 target/placement 字段（BLOCKED-UPSTREAM，需新增公开 API）；Notification hover 暂停计时未做（godoc 已注明）；Message/Notify 走 MyGo Toast 无独立入场曲线 |
+| Navigation | Tabs 墨条+roving；Steps hover；Sidebar FocusGroup/键；Transfer 下拉/行禁/搜索/按钮/行高；Breadcrumb 末项+对齐 | 无已知未决 P2（Breadcrumb 末项为 Round3 lead 修改；见 §9.2） |
+| Native | EditableText AriaLabel/Enter；ShortcutRecorder 自绘；IDE 等宽/hover；CodeEditor/RTE 可编辑示例；Scroll 边界；MeterLabel a11y/不只靠色；ChartPlot 宽；PreviewCard；RemoteImage | DecimalInput 同 TextInput 域 BLOCKED-UPSTREAM；RemoteImage loaded 态受无外网环境限制；真实桌面窗口/读屏器未验收 |
+| Gallery 壳层 / 工具条 / 示例卡 | T-05b/T-06/T-07/T-11、769 换行、搜索/gutter/抽屉/面包屑/IDE 标题/skip link/侧栏滚动/GC-03/GC-08、品牌色等 | SH-P2-03 固定页头高度（769×600 仍高）结构性未改；GC-02 仍有少量单示例页（以当前页面统计为准）；GC-06 示例无 import 按 docs/07 文档边界关闭；占位符/Empty 说明色对比偏低仍未统一提升；`T-12` docs 已部分更新，最终见 §9.5 |
+| 动效（新增） | 缓动补齐；Popup/Tooltip/Modal/Drawer enter+exit；TimeInput 面板 slide；Radio/Checkbox；Collapse/Collapsible 箭头；Upload 列表/图片卡片 Enter/Exit（见 §9.8） | Progress 轨道过渡受静态 value API 限制未做；slide 仅按 originBottom 补 X 原点、无 placement 感知；Upload 进度条 / Carousel / Tour / Notification / Message / Tabs 换行 / Rating 颜色过渡未做；ReduceMotion 下 colors/opacity 仍平滑（MyGo 限制） |
+
+### 9.5 最终验证（2026-12-25 收尾，Windows / Go 1.27.3）
+
+- `go test ./ant -count=1`：**PASS**（最终全量运行中 11.4s；含新增 `uiux_motion_test.go`、`uiux_r3_lead_test.go`）。
+- `go test ./... -count=1`：**全部通过**（ant / ant-mobile / docs tutorial / gallery / gallery-mobile / habit-mobile / internal… / samples / tools…）。含 1556 张逐示例基线、4 张 Gallery 级基线、`tools/docsite` stats/coverage。
+- `go test ./gallery -run '^TestGalleryBaselines$' -count=1`：4 张 PASS（删除旧图自动重生成后二次比对）。
+- `go test ./tools/docsite -run 'TestDocsStatsUpToDate|TestSamplesCoverExportedAPI' -count=1`：**PASS**（147 构造 / 105 页 / 389 片段 / 1556 基线 / Web 86 页 356 示例）。
+- `gofmt -l ant internal samples gallery tools`：空；`go vet ./...`：无输出；`golangci-lint run ./...`（v2.15.0）：**0 issues**；`go run ./internal/check`：通过（无裸色/裸间距，Locale 合规）；`git diff --check`：无输出。
+- API：固定 apidiff 重新生成 `api/ant.txt` / `api/internal.txt` / `api/ant-mobile.txt`；不带 `-w` 的比对无任何输出（无 `Incompatible changes`；仅预期的新增导出）。
+- 基线：`samples/testdata/golden/controls/` = **1556** PNG（389×4）+ manifest（windows/amd64）；`gallery-light-standard.png`、`gallery-dark-standard.png`、`gallery-light-compact.png`、`gallery-dark-compact-largefont.png` 4 张重拍并 PASS。
+- 失败过的两项已修复：`TestPageOverridesValid`（反馈「可交互进度条」改名导致 stale override）与 `TestDemoViewsRenderAllThemes`（Timeline pending / Skeleton 无限动画登记 allowlist）；同时纠正统计为 **105 页 / 86 Web 页**（此前短暂误算 106/87，原因是 stale override 把示例落到默认分组「反馈」）。
+
+### 9.6 Round 3 证据索引
+
+- 逐域回执：`.audit/round3/{button,type,layout,textinput,select,forms,selection,display1,display2,data,native,feedback,navigation,gallery-shell,gallery-cards,gallery-toolbar}/…`（`report.md` / `receipt.md` / `verdict.md` / `*.log`；feedback 另有 `.audit/audit-feedback/`）。
+- NumberInput 探针：`.audit/numprobe/`；SEL-13 探针：`.audit/sel13probe/main.go`；动效审计见 §9.7。
+- 完整交接（含恢复步骤、命令、未完成清单）：仓库根 `handoff.md`。
+
+### 9.7 动效对齐审计发现（Round 3 追加；以最终实现为准）
+
+只读审计基于 antd 6.7.2 源码（`.audit/audit-display1/antd-pkg/package/es`），初始 **0 文件改动**；随后按优先级实现，最终改动/测试以提交前代码为准。初始发现（供复核是否关闭）：
+
+- `internal/motion.go` 缺 `EaseOutCirc(0.08,0.82,0.17,1)`、`EaseInQuint(0.755,0.05,0.855,0.06)`、`EaseInBack(0.71,-0.46,0.88,0.6)`；浮层 `/PopupPanel`/`PopupPanelSlide`/Tooltip 需 enter/exit 分曲线（zoom-big: enter EaseOutCirc / exit EaseInOutCirc 200ms；zoom-big-fast: 100ms；slide-up/down: enter EaseOutQuint / exit EaseInQuint 200ms；MyGo `ui.Transition` 支持 `ExitDuration/ExitEase/ExitDelay`）。
+- Modal/Confirm：mask 200ms linear；面板 enter 300ms EaseOutCirc / exit 200ms EaseInOutCirc、scale 0.2→1；Drawer：mask 300ms、面板 300ms CSS default ease、opacity .7→1；TimeInput 面板应 slide 而非 zoom（DateInput 用原生选择层，无自绘面板）；Radio 内点 300ms EaseInOutCirc scale 0→1+opacity；Collapse/Collapsible 箭头 300ms 旋转；Progress 轨道 300ms / active 条纹 2.4s、Checkbox box 300ms/勾 delay 100ms/exit 100ms EaseInBack、Carousel dot 300ms、Upload 列表项 300ms、Tour/Notification（200ms/600ms）。
+- **MyGo 能力边界**：`ui/transition.go` 支持 Exit（见源码 `:35-41`、`:61-73`、`:1204-1210`、`:1587-1600`），旧文档“关闭即卸载无退场”过时；DialogBase/PopoverBase 的真实 exit 中帧已在 Round 3 测试中验证（见 §9.8）。`ReduceMotion` 只让 Pose/Position/Size 直达，colors/opacity/radius/shadows 仍平滑，与 antd `genNoMotionStyle` 有差异（循环动画仍需控件自行判断）。
+- 已对齐不必动：Switch 200ms EaseInOutCSS、Segmented 300ms thumb/200ms item、Tabs 线型墨条 300ms EaseCSS、Collapse 内容 200ms、Skeleton 1.4s+ReduceMotion、Slider 200/300ms AnimateTo、Button 200ms EaseInOut、Rating 缩放 200ms。
+
+### 9.8 动效落地结果（最终）
+
+**已实现（`ant/uiux_motion_test.go` 5 组回归 + `go test ./ant -count=1` 通过）**：
+
+- `internal/motion.go`：新增 `EaseOutCirc`、`EaseInBack`、`EaseInQuint` 与 `MotionZoomIn(200ms/EaseOutCirc)`、`MotionZoomFastIn(100ms/EaseOutCirc)`、`MotionSlideIn(200ms/EaseOutQuint)`、`MotionCollapse(300ms/EaseCSS)`。
+- `internal/popup.go`：`PopupPanel` 入场 200ms EaseOutCirc / 退场 200ms EaseInOutCirc；`PopupPanelSlide` 入场 200ms EaseOutQuint / 退场 200ms EaseInQuint，并补 `(0,0)`/`(1,1)` 的 slide 原点（按 `originBottom` 切）。
+- `ant/overlay.go`：Tooltip 改 zoom-big-fast（100ms，入场 EaseOutCirc / 退场 EaseInOutCirc）。
+- `ant/feedback.go`：Modal/Confirm 遮罩 200ms linear；面板入场 300ms EaseOutCirc、退场 200ms EaseInOutCirc，scale 0.2→1。
+- `ant/drawer.go`：遮罩 300ms EaseCSS；面板 300ms EaseCSS，X 位移 + opacity 0.7→1（退场回 0.7）。
+- `ant/picker.go`：**TimeInput（TimePicker 风格）面板** 由 zoom-big 改走 `PopupPanelSlide`（slide-up/down，与 antd date/time picker 一致）。注：`DateInput` 本身是 MyGo 原生选择层，没有自绘面板。
+- `ant/checkbox.go`：Checkbox 方块 300ms EaseCSS；勾入场 200ms EaseOutBack + 100ms delay、退场 100ms EaseInBack；半选点 100ms EaseInBack；Radio 内点 300ms EaseInOutCirc、scale(0)→1 + opacity 0→1。
+- `ant/collapse.go` + `ant/native.go`：Collapse/Collapsible 的 header 颜色 300ms；箭头统一 `Right` + Rotate 0/90° + Pose 300ms（替换 Down/Right 硬切换）。
+- `ant/upload.go`：Upload 列表项 Enter/Exit（Collapse + Opacity，300ms EaseCSS）；图片卡片 Enter/Exit（300ms EaseInOutCirc，Size + Opacity）。
+
+回归测试覆盖：Popover 入场中间帧 + 退场全程（Tester 可观察退出中间帧与 ghost 清理）、Modal 入场/退场中间帧、Drawer 150ms 中间帧与退场、Collapse/Collapsible 箭头 220ms 中间帧与 90° 终态、Upload list/picture 增删中间帧。由此确认 **MyGo beta.14 的 `Exit` 在 PopoverBase/DialogBase 上真实可播放**，“关闭即卸载无退场”的旧说法作废。
+
+**未实现 / 保留**：
+
+- Progress 轨道过渡：`Progress(value float64)` 是静态位置参数，v2 单次视图无信号绑定；`ui.Dynamic` 重建会丢节点身份，直接加过渡不会触发；需 API 变更（信号绑定/内部动画值）后续做。
+- slide 的 **placement 感知**：只按 `originBottom` 补了 X 原点，现有 11 处调用仍固定传 `false`，翻转到锚点上方时未自动切 slide-down 原点。
+- Upload 进度条过渡、Carousel 250/300ms 收口、Tour/Notification/Message 入场、Tabs 换行/卡片下划线、Rating 颜色过渡未动（见 §9.7）。
+- 静态基线影响：Modal/Drawer/Popup/Tooltip/Checkbox/Radio/Upload 的 settled 终态与改动前一致；**Collapse/Collapsible 默认展开态的箭头形状由 Down 改为 Right 旋转 90°**，相关逐示例基线随本轮全量重拍更新。
+- MyGo `ReduceMotion` 仅让 Pose/Position/Size 立即到位，colors/opacity/radius/shadows 仍会平滑过渡（antd `genNoMotionStyle` 会全禁）；循环动画均已由控件自行判断 `Preferences.ReduceMotion`。属引擎限制，登记后续。

@@ -209,6 +209,8 @@ func Collapse(items []CollapseItem, opts ...CollapseOption) ui.Element {
 			headAttrs := []s.Attr{
 				s.Width(s.Fill),
 				s.Padding(t.Space(3), t.Space(4)),
+				// antd Collapse header：all 300ms 过渡（collapse/style/index.js:72）。
+				ui.Animate(&ui.Transition{Animation: internal.MotionCollapse(), Colors: true}),
 				s.Background(internal.FillAlter(t)),
 				s.Hover(s.Background(internal.FillSecondary(t))),
 			}
@@ -221,10 +223,18 @@ func Collapse(items []CollapseItem, opts ...CollapseOption) ui.Element {
 			head.Children(func() {
 				row := ui.Row().Style(s.Width(s.Fill), s.Align(s.Center), s.Gap(t.Space(2)))
 				row.Children(func() {
-					// 展开箭头：收起 ▸、展开 ▾（随展开信号切换）。
-					ui.Show(isOpen,
-						func() { Icon(Down, IconSizeDIP(t.Space(3)), IconColor(s.Palette.Text)) },
-						func() { Icon(Right, IconSizeDIP(t.Space(3)), IconColor(s.Palette.Text)) },
+					// 展开箭头：antd 始终 RightOutlined，展开时 rotate 90°，transform
+					// 300ms（collapse/Collapse.js:70-71、collapse/style/index.js:84-92）。
+					// 始终复用同一元素，旋转过渡才能从当前角度继续。
+					angle := func() float32 {
+						if isOpen() {
+							return 90
+						}
+						return 0
+					}
+					Icon(Right, IconSizeDIP(t.Space(3)), IconColor(s.Palette.Text)).Style(
+						s.Rotate(angle),
+						ui.Animate(&ui.Transition{Animation: internal.MotionCollapse(), Pose: true}),
 					)
 					ui.Text(it.Header).Style(s.TextColor(s.Palette.Text), s.FontSize(t.FontSize))
 				})

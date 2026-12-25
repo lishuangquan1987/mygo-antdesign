@@ -14,6 +14,8 @@
 > - **Masonry（第 145 行）**：实现是把条目按 `i % cols` 轮流放入各列、顶部对齐，**不是**按最短列均衡；示例文案与独立示例已更正。
 > - **Accordion（第 142 行）**：本库 `ant.Accordion` 的各项**独立开合**（与 `Collapsible` 同机制），并非「同一时刻只展开一项」的互斥手风琴；需要互斥请在业务层控制展开 key。
 > - **Collapsible / Accordion 动效**：旧示例声称有展开动画但实现硬切；v2 已补 200ms 高度 + 透明度过渡（与 `ant.Collapse` 共用 Show + Enter/Exit 机制），并有中间帧回归测试。
+> - **Split / Splitter（第 103 行）**：实际为 MyGo 引擎绘制的 1px `colorBorder` 分隔线，hover / drag 变主色；antd 6.7.2 是 2px 分隔条、hover 走 `controlItemBgHover → controlItemBgActive → controlItemBgActiveHover`。MyGo `ui/split.go` 无宽度/颜色 API，读屏名硬编码 "Divider"，**引擎限制**（已在本库 godoc 登记并加 SKIP 守卫）；并非「颜色行为已与 antd 接近」。
+> - **Anchor（第 155 行）**：实际是左侧 2px 轨道 + 22px 墨条、行高 30px，没有「右侧指示条」或缩进层级；当前项用 `AccessCurrent(CurrentLocation)`（aria-current），点击 / 回车都会更新。示例为「概览 / 明细 / 设置」等页面样例，不是「基本 / 宽度」。
 > - 其余未清项（如 List 末行 1px 底边、Tree 选中语义、Slider 控件级值气泡、Transfer 全选/反选下拉等）与 P2 backlog 见 20 §6，不把本文旧结论当作当前状态。
 
 > 目标：对每一个控件及其 Gallery 示例做四项审核——① 是否符合 antd 6.7.2 规范；

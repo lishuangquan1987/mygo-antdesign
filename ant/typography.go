@@ -154,7 +154,9 @@ func TextCopyable() TypographyOption { return func(c *paraConfig) { c.copyable =
 func TextCopyContent(text string) TypographyOption { return func(c *paraConfig) { c.copyText = text } }
 
 // TextEllipsis 文本溢出省略（antd ellipsis.rows）：1 为单行省略，≥2 为最多显示
-// rows 行后以「…」结尾。
+// rows 行后以「…」结尾。被实际截断时，悬停或键盘聚焦会以 Tooltip 显示完整
+// 原文（antd ellipsis 默认的溢出提示；由 MyGo 的 TooltipTruncated 按布局是否
+// 真的截断判断，未截断的短文本不会弹）。
 func TextEllipsis(rows int) TypographyOption { return func(c *paraConfig) { c.ellipsis = rows } }
 
 // Paragraph 正文段落 / 行内文本（antd Typography.Paragraph 与 Typography.Text 共用
@@ -231,7 +233,14 @@ func typographyText(text string, cfg *paraConfig, size, lineHeight float32, weig
 	case cfg.ellipsis >= 2:
 		attrs = append(attrs, s.MaxLines(cfg.ellipsis))
 	}
-	return ui.Text(text).Style(attrs...)
+	el := ui.Text(text).Style(attrs...)
+	if cfg.ellipsis > 0 {
+		// 只挂 TooltipTruncated（不要再叠无条件的 Tooltip：那会让未截断文本
+		// 也弹）。MyGo 仅在布局真的截断（单行超宽或 MaxLines 出「…」）时显示
+		// 元素全文；文本节点本身始终保留全文，读屏无碍。
+		el = el.TooltipTruncated()
+	}
+	return el
 }
 
 // markBackground 返回 antd <mark> 的高亮底色。antd 6.7.2 的 reset 样式硬编码
@@ -358,7 +367,9 @@ func Code(text string) ui.Element {
 }
 
 // CodeBlock 代码块（antd Typography 的 pre 样式）：等宽多行文本、浅灰底、
-// 灰描边、3px 圆角，自动换行。
+// 灰描边、3px 圆角，自动换行。行高沿用正文 1.5715，内边距 0.4em / 0.6em
+// （14px 基准 ≈ 6 / 8px，经 t.Space 随密度缩放；antd pre 的 padding 是
+// `0.4em 0.6em`，行高 token.lineHeight）。
 //
 //	ant.CodeBlock("ant.Apply(ant.Light())\nant.Button(\"保存\")")
 func CodeBlock(src string) ui.Element {
@@ -368,12 +379,12 @@ func CodeBlock(src string) ui.Element {
 		s.FontSize(t.FontSize),
 		s.Font(codeFont),
 		s.TextColor(s.Palette.Text),
-		s.LineHeight(1.5),
+		s.LineHeight(bodyLineHeight),
 		s.Background(internal.CodeBg),
 		s.BorderWidth(1),
 		s.BorderColor(internal.CodeBorder),
 		s.Radius(t.Space(0.75)),
-		s.Padding(t.Space(1), t.Space(1.5)),
+		s.Padding(t.Space(1.5), t.Space(2)),
 		s.Width(s.Fill),
 	)
 }

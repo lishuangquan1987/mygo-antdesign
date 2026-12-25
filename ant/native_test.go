@@ -100,12 +100,9 @@ func TestNativeWrapperOnChange(t *testing.T) {
 			tt := ui.NewTester(view, 320, 80)
 			tt.Frame()
 			tt.ClickAt(ui.Point{X: 40, Y: 16})
-			if p.name == "EditableText" {
-				// 原生 ui.EditableText：聚焦后按 Enter 才进入编辑。
-				tt.Key(0, ui.KeyEnter)
-			}
+			// EditableText 的展示态是整行 ButtonBase，单击（ClickAt）已经进入
+			// 编辑；其它控件仍先聚焦，再输入。所有值都在末尾 Enter 提交。
 			tt.Type(p.typed)
-			// TokenField / EditableText 的值在按 Enter 时提交。
 			tt.Key(0, ui.KeyEnter)
 			tt.Frame()
 			if fired == 0 {

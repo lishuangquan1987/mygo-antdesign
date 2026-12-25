@@ -13,9 +13,13 @@ import (
 // 描边；AriaLabel 为朗读名；AllowClear 在有值且悬停 / 聚焦 / 触屏上以清除按钮替代箭头。
 // text / isPlaceholder 是读取选中值信号的函数（保留模式下文案与占位态随信号变化）；
 // onClear 在点击清除按钮时调用。
-func triggerBox(t *ui.Theme, text func() string, isPlaceholder func() bool, cfg *controlConfig, onClear func()) ui.Element {
+// openFns（可选）报告浮层是否展开：展开时已选文字按 antd 6 的
+// `.ant-select-open .ant-select-content-has-value { opacity: .25 }` 淡化，并保留
+// 主色描边 / 光环（与聚焦一致）。省略时行为与旧调用方完全相同。
+func triggerBox(t *ui.Theme, text func() string, isPlaceholder func() bool, cfg *controlConfig, onClear func(), openFns ...func() bool) ui.Element {
 	size := cfg.controlSize()
 	disabled := cfg.disabled
+	open := func() bool { return len(openFns) > 0 && openFns[0] != nil && openFns[0]() }
 	inv := formItemInvalidSnapshot()
 	invalid := inv.staticForStyle()
 	bg, border := t.Surface, controlBorderWith(t, cfg, invalid)
@@ -49,6 +53,10 @@ func triggerBox(t *ui.Theme, text func() string, isPlaceholder func() bool, cfg 
 				s.BorderColor(stateCol),
 				s.Shadow(s.BoxShadow{X: 0, Y: 0, Blur: 0, Spread: 2, Color: stateCol.Alpha(0.1)}),
 			),
+			// 展开中（即使 Tab 把焦点移进浮层）：保留主色描边 + 光环（antd Select
+			// 浮层打开期间一直处于 focused 外观）。
+			s.When(open, s.BorderColor(stateCol),
+				s.Shadow(s.BoxShadow{X: 0, Y: 0, Blur: 0, Spread: 2, Color: stateCol.Alpha(0.1)})),
 		)
 	}
 	joinRadius(el, t.Radius)
@@ -65,6 +73,9 @@ func triggerBox(t *ui.Theme, text func() string, isPlaceholder func() bool, cfg 
 				return internal.TextDisabled(t)
 			case isPlaceholder():
 				return internal.PlaceholderColor(t)
+			case open():
+				// antd 6 select-input.js：single 选择器打开时，已选文案 opacity .25
+				return t.Text.Alpha(0.25)
 			}
 			return t.Text
 		}

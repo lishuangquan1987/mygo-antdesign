@@ -47,6 +47,16 @@ func SelectSearch(selected *ui.Signal[string], options []string, opts ...Control
 	frame := inputFrame(t, cfg)
 	// FocusWithin 状态描边 + 光环：输入聚焦时自动应用（v2 不再轮询 Focused）。
 	inputFocusRing(frame, t, cfg)
+	// MyGo 的 ComboboxBase 把弹层固定锚在内层输入元素上（anchorTo 未导出，
+	// Popup 的 MinWidth 也取输入宽）。若输入只占外框内容区（中档 x=12、
+	// 宽 292、高 18），弹层就会窄于触发器 40px、顶边又上移盖住外框底边。
+	// 这里去掉外框水平内边距与间距，让输入撑满整个外框并把内边距移到输入
+	// 自身；箭头 / 清除按钮绝对定位叠在右端不参与布局。这样锚点几何等于
+	// 外框：弹层 x=外框 x、top=外框底+4、宽=外框宽，三档尺寸与紧凑密度一致。
+	frame.Style(s.Padding(0), s.Gap(0), s.Position(s.Relative))
+	h := internal.ControlHeight(t, size)
+	padX := internal.InputPaddingX(t, size)
+	padY := (h - internal.ControlFont(t, size)*1.32) / 2
 	// 箭头继承外框文字色：colorTextQuaternary；悬停 colorTextTertiary；禁用 colorTextDisabled。
 	if cfg.disabled {
 		frame.Style(s.TextColor(internal.TextDisabled(t)))
@@ -59,7 +69,7 @@ func SelectSearch(selected *ui.Signal[string], options []string, opts ...Control
 	var cb *ui.ComboboxParts
 	frame.Children(func() {
 		// 包一层 Box：避免与上一页同位置的 TextArea 节点复用编辑器状态（同 TextInput）。
-		ui.Box().Style(s.Grow(1)).Children(func() {
+		ui.Box().Style(s.Grow(1), s.Width(s.Fill)).Children(func() {
 			cb = ui.ComboboxBase(query)
 			inp := cb.Input
 			inp.Placeholder(cfg.placeholder()).Label(label)
@@ -78,7 +88,9 @@ func SelectSearch(selected *ui.Signal[string], options []string, opts ...Control
 				})
 			}
 			attrs := []s.Attr{
-				s.Grow(1), s.Padding(0), s.Radius(0), s.BorderWidth(0),
+				s.Grow(1), s.Width(s.Fill), s.Height(h), s.MinHeight(0), s.MinWidth(0),
+				s.Padding(padY, padX, padY, padX+t.Space(7)),
+				s.Radius(0), s.BorderWidth(0),
 				s.Background(s.Palette.Surface),
 				s.FontSize(internal.ControlFont(t, size)),
 				s.PlaceholderColor(internal.PlaceholderColor(t)), // antd 占位 colorTextPlaceholder
@@ -92,28 +104,37 @@ func SelectSearch(selected *ui.Signal[string], options []string, opts ...Control
 			}
 			inp.Style(attrs...)
 		})
-		// 清除按钮（antd allowClear）：有选中项即出现，替代下拉箭头。
-		arrow := func() {
-			Icon(Down, IconSizeDIP(t.Space(3)))
-		}
-		if cfg.allowClear {
-			ui.Show(func() bool {
-				return selected.Get() != "" && !cfg.disabled
-			}, func() {
-				clearControl(t, func() {
-					if selected.Peek() == "" {
-						return
-					}
-					selected.Set("")
-					query.Set("")
-					if cfg.onChg != nil {
-						cfg.onChg()
-					}
-				})
-			}, arrow)
-		} else {
-			arrow()
-		}
+	})
+	// 右端叠加层：清除按钮（antd allowClear，有选中项即出现并替代箭头）或
+	// 下拉箭头。绝对定位在外框右缘，不参与输入框宽度计算，保证锚点=外框。
+	frame.Children(func() {
+		overlay := ui.Row().Style(
+			s.Position(s.Absolute), s.Right(0), s.Top(0), s.Bottom(0), s.Width(t.Space(7)),
+			s.Align(s.Center), s.Justify(s.Center), s.Gap(0),
+		)
+		overlay.Children(func() {
+			arrow := func() {
+				Icon(Down, IconSizeDIP(t.Space(3)))
+			}
+			if cfg.allowClear {
+				ui.Show(func() bool {
+					return selected.Get() != "" && !cfg.disabled
+				}, func() {
+					clearControl(t, func() {
+						if selected.Peek() == "" {
+							return
+						}
+						selected.Set("")
+						query.Set("")
+						if cfg.onChg != nil {
+							cfg.onChg()
+						}
+					})
+				}, arrow)
+			} else {
+				arrow()
+			}
+		})
 	})
 
 	cb.Popup(func(panel ui.Element) {

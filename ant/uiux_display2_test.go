@@ -2,6 +2,8 @@ package ant_test
 
 import (
 	"fmt"
+	"image"
+	"image/color"
 	"strings"
 	"testing"
 	"time"
@@ -302,5 +304,239 @@ func TestDisplay2CollapsibleAnimatesClose(t *testing.T) {
 	}
 	if tt.HasText("折叠块正文") {
 		t.Error("收起动画结束后正文仍显示")
+	}
+}
+
+// Round 3：antd 6.7.2 Timeline 是三列左右分布（左 title 右对齐、右 content），
+// pending 是主色旋转 loading 图标；不能退回 v5 的标题/说明上下堆叠或空心灰点。
+func TestDisplay2TimelineSixLayoutAndPendingSpin(t *testing.T) {
+	tt := ui.NewTester(func() {
+		ant.Apply(ant.Light())
+		ant.Timeline([]ant.TimelineItem{
+			{Title: "2026-11-27 09:00", Description: "创建订单"},
+			{Title: "2026-11-27 09:05", Description: "已支付", Color: ant.TimelineGreen},
+		}, ant.TimelinePending("等待发货"))
+	}, 640, 220)
+	tt.Frame()
+	tt.Frame()
+
+	ttl := display2Rect(t, tt, "2026-11-27 09:00")
+	des := display2Rect(t, tt, "创建订单")
+	if ttl.X+ttl.W > 320 {
+		t.Errorf("Title 应位于左列（右对齐、右边界在中心线左侧）: %+v", ttl)
+	}
+	if des.X < 320 {
+		t.Errorf("Description 应位于右列（起点在中心线右侧）: %+v", des)
+	}
+	if d := ttl.Y - des.Y; d < -4 || d > 4 {
+		t.Errorf("同一项 Title 与 Description 应同行，Y 差 %v（title=%v desc=%v）", d, ttl.Y, des.Y)
+	}
+	if !tt.HasText("等待发货") {
+		t.Error("TimelinePending 文案未渲染")
+	}
+	if !tt.FrameRequested() {
+		t.Error("pending loading 图标未请求后续帧，旋转动画未启动")
+	}
+
+	// 无 pending 时不应有持续动画。
+	ts := ui.NewTester(func() {
+		ant.Apply(ant.Light())
+		ant.Timeline([]ant.TimelineItem{{Title: "09:00", Description: "创建"}})
+	}, 480, 120)
+	ts.Frame()
+	if ts.FrameRequested() {
+		t.Error("无 pending 的 Timeline 不应持续请求帧")
+	}
+}
+
+// Round 3：bordered Descriptions 的 antd 标签不显示冒号；非边框仍带冒号。
+func TestDisplay2DescriptionsBorderedLabelNoColon(t *testing.T) {
+	tt := ui.NewTester(func() {
+		ant.Apply(ant.Light())
+		ant.Descriptions([]ant.DescriptionItem{
+			{Label: "用户名", Value: "张三"},
+		}, ant.DescriptionsBordered())
+	}, 480, 180)
+	tt.Frame()
+	tt.Frame()
+	if tt.HasText("用户名:") {
+		t.Error("bordered Descriptions 标签仍带冒号（antd bordered 隐藏 ::after）")
+	}
+	if !tt.HasText("用户名") {
+		t.Error("bordered Descriptions 标签未渲染")
+	}
+
+	tn := ui.NewTester(func() {
+		ant.Apply(ant.Light())
+		ant.Descriptions([]ant.DescriptionItem{
+			{Label: "用户名", Value: "张三"},
+		})
+	}, 480, 180)
+	tn.Frame()
+	tn.Frame()
+	if !tn.HasText("用户名:") {
+		t.Error("非边框 Descriptions 标签应保留冒号")
+	}
+}
+
+// Round 3：Skeleton 间距对齐 antd —— 标题到段落 24（无头像）/28（有头像）、
+// 段落行间 16、有头像标题上留 12。用纯白底逐行扫描 x=80 上的骨架条。
+func TestDisplay2SkeletonSpacing(t *testing.T) {
+	view := func(avatar bool) func() {
+		return func() {
+			ant.Apply(ant.Light())
+			ui.Column().Style(s.Width(s.Fill), s.Height(s.Fill), s.Background(s.Hex("#ffffff"))).Children(func() {
+				opts := []ant.SkeletonOption{ant.SkeletonRows(2)}
+				if avatar {
+					opts = append(opts, ant.SkeletonAvatar())
+				}
+				ant.Skeleton(opts...)
+			})
+		}
+	}
+	measure := func(avatar bool) (int, []int) {
+		tt := ui.NewTester(view(avatar), 400, 220)
+		tt.Frame()
+		img := tt.Image()
+		var runs [][2]int
+		in := false
+		start := 0
+		for y := 0; y < img.Bounds().Dy(); y++ {
+			c := img.RGBAAt(80, y)
+			dark := c.R < 250 || c.G < 250 || c.B < 250
+			if dark && !in {
+				start = y
+				in = true
+			} else if !dark && in {
+				runs = append(runs, [2]int{start, y})
+				in = false
+			}
+		}
+		if len(runs) != 3 {
+			t.Fatalf("avatar=%v: 期望 3 条骨架（标题+2 行），实测 %v", avatar, runs)
+		}
+		for i, r := range runs {
+			if h := r[1] - r[0]; h < 15 || h > 18 {
+				t.Errorf("avatar=%v: 第 %d 条骨架高度 %d，期望 ≈16（t.Space(4)）", avatar, i, h)
+			}
+		}
+		return runs[0][0], []int{runs[1][0] - runs[0][1], runs[2][0] - runs[1][1]}
+	}
+
+	if top, gaps := measure(false); top != 0 || absInt(gaps[0]-24) > 2 || absInt(gaps[1]-16) > 2 {
+		t.Errorf("无头像 Skeleton 间距不符：title 顶 %d（期望 0），gaps=%v（期望 24、16）", top, gaps)
+	}
+	if top, gaps := measure(true); absInt(top-12) > 2 || absInt(gaps[0]-28) > 2 || absInt(gaps[1]-16) > 2 {
+		t.Errorf("有头像 Skeleton 间距不符：title 顶 %d（期望 12），gaps=%v（期望 28、16）", top, gaps)
+	}
+}
+
+func absInt(v int) int {
+	if v < 0 {
+		return -v
+	}
+	return v
+}
+
+func display2SolidBitmap(r, g, b uint8) ui.ImageSource {
+	img := image.NewRGBA(image.Rect(0, 0, 64, 64))
+	for y := 0; y < 64; y++ {
+		for x := 0; x < 64; x++ {
+			img.SetRGBA(x, y, color.RGBA{R: r, G: g, B: b, A: 255})
+		}
+	}
+	return ui.NewBitmap(img)
+}
+
+// Round 3：Image 缩略图在 hover 和键盘 focus-visible 时显示 30% 黑遮罩与眼睛图标。
+func TestDisplay2ImageHoverAndFocusCover(t *testing.T) {
+	white := display2SolidBitmap(255, 255, 255)
+	tt := ui.NewTester(func() {
+		ant.Apply(ant.Light())
+		ant.Image(white, ant.ImageWidth(8))
+	}, 240, 160)
+	tt.Frame()
+	tt.Frame()
+
+	r := display2Rect(t, tt, "放大预览")
+	cx, cy := int(r.X+r.W/2), int(r.Y+r.H/2)
+	sample := func() color.RGBA { return tt.Image().RGBAAt(cx, cy) }
+	before := sample()
+	if before.R < 250 {
+		t.Fatalf("初始缩略图中心不是白色: %+v（rect=%+v）", before, r)
+	}
+
+	if err := tt.Hover("放大预览"); err != nil {
+		t.Fatalf("Hover 失败: %v", err)
+	}
+	tt.Advance(350 * time.Millisecond)
+	tt.Frame()
+	hovered := sample()
+	if hovered.R > before.R-25 {
+		t.Errorf("hover 后缩略图中心未变暗: before=%v after=%v（遮罩 30%% 黑应约 178）", before, hovered)
+	}
+
+	// 移开指针待遮罩淡出，再用键盘焦点检查 focus-visible 同样显示遮罩。
+	tt.MoveTo(ui.Point{X: 235, Y: 155})
+	tt.Advance(350 * time.Millisecond)
+	tt.Frame()
+	if err := tt.Focus("放大预览"); err != nil {
+		t.Fatalf("Focus 失败: %v", err)
+	}
+	tt.Advance(350 * time.Millisecond)
+	tt.Frame()
+	focused := sample()
+	if focused.R > before.R-25 {
+		t.Errorf("键盘焦点缩略图中心未变暗: before=%v focused=%v", before, focused)
+	}
+}
+
+// Round 3：ImageGroup 共用预览层；点击左右按钮或键盘 ←/→ 切换图片。
+func TestDisplay2ImageGroupSwitch(t *testing.T) {
+	red := display2SolidBitmap(255, 0, 0)
+	blue := display2SolidBitmap(0, 0, 255)
+	tt := ui.NewTester(func() {
+		ant.Apply(ant.Light())
+		ant.ImageGroup([]ui.ImageSource{red, blue}, ant.ImageWidth(8))
+	}, 480, 360)
+	tt.Frame()
+	tt.Frame()
+
+	if err := tt.Click("放大预览"); err != nil {
+		t.Fatalf("点击第一个缩略图失败: %v", err)
+	}
+	tt.Frame()
+	tt.Frame()
+	center := func() color.RGBA { return tt.Image().RGBAAt(240, 180) }
+	if c := center(); c.R < 200 || c.B > 80 || c.G > 80 {
+		t.Fatalf("打开预览后中心应为第一张（红）: %+v", c)
+	}
+	for _, want := range []string{"上一个", "下一个"} {
+		if !tt.HasText(want) {
+			t.Fatalf("组图预览缺少 %q 按钮", want)
+		}
+	}
+
+	if err := tt.Click("下一个"); err != nil {
+		t.Fatalf("点击下一个失败: %v", err)
+	}
+	tt.Frame()
+	tt.Frame()
+	if c := center(); c.B < 200 || c.R > 80 || c.G > 80 {
+		t.Fatalf("点击「下一个」后中心应为第二张（蓝）: %+v", c)
+	}
+
+	tt.Key(0, ui.KeyLeft)
+	tt.Frame()
+	tt.Frame()
+	if c := center(); c.R < 200 || c.B > 80 || c.G > 80 {
+		t.Fatalf("键盘 ← 后中心应回到第一张（红）: %+v", c)
+	}
+
+	tt.Key(0, ui.KeyRight)
+	tt.Frame()
+	tt.Frame()
+	if c := center(); c.B < 200 || c.R > 80 || c.G > 80 {
+		t.Fatalf("键盘 → 后中心应为第二张（蓝）: %+v", c)
 	}
 }

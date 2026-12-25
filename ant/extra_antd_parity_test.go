@@ -1,6 +1,7 @@
 package ant
 
 import (
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -114,5 +115,23 @@ func TestUploadOpenDialog(t *testing.T) {
 	}
 	if len(got) != 1 || got[0].Name != "a.png" {
 		t.Errorf("文件列表 = %v, want [a.png]", got)
+	}
+}
+
+// TestUploadDialogFilters: UploadExtensions 规范化后传给系统文件对话框
+// （去空白 / 转小写 / 去前导点）；未限定类型时不过滤。
+func TestUploadDialogFilters(t *testing.T) {
+	if got := uploadDialogFilters(&uploadConfig{}); got != nil {
+		t.Errorf("无 UploadExtensions 时 filters = %+v，期望 nil（不限类型）", got)
+	}
+	got := uploadDialogFilters(&uploadConfig{exts: []string{"PNG", ".jpg", " ", ".JPEG"}})
+	if len(got) != 1 {
+		t.Fatalf("filters 数 = %d，期望 1", len(got))
+	}
+	if got[0].Name != loc().UploadDialog {
+		t.Errorf("filter 名称 = %q，期望 Locale.UploadDialog %q", got[0].Name, loc().UploadDialog)
+	}
+	if want := []string{"png", "jpg", "jpeg"}; !slices.Equal(got[0].Extensions, want) {
+		t.Errorf("filter 扩展名 = %v，期望 %v", got[0].Extensions, want)
 	}
 }

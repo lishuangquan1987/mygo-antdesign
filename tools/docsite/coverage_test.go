@@ -24,13 +24,15 @@ import (
 // 新增导出后若零调用，本测试失败：要么补示例，要么在白名单里写明理由。
 
 var coverageCtorAllowlist = map[string]string{
-	"Video":      "需要平台媒体框架（video.Open 可能 ErrUnsupported），截图不可控",
-	"WebView":    "需要平台 WebView 资源",
-	"NativeView": "需要平台原生视图句柄",
+	"Video":             "需要平台媒体框架（video.Open 可能 ErrUnsupported），截图不可控",
+	"WebView":           "需要平台 WebView 资源",
+	"NativeView":        "需要平台原生视图句柄",
+	"SpaceCompactBlock": "Deprecated 兼容别名（同 SpaceCompactGrowFirst），示例统一用 SpaceCompactGrowFirst",
 }
 
 var coverageOptionAllowlist = map[string]string{
 	"MarkdownLinkMenu": "需要 ui.Menu 构建 API；主路径由 MarkdownOnLink 示例覆盖",
+	"CardActions":      "旧的单闭包 API，保留兼容；等宽推荐 CardActionsEach，示例已覆盖新 API",
 }
 
 type apiKind int

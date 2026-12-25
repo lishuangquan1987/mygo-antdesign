@@ -53,6 +53,8 @@ type Locale struct {
 	UploadHint, UploadClick, UploadText, UploadRemove string
 	UploadDialog, UploadAcceptFormat                  string
 	UploadRemoveFormat                                string // fmt：%s
+	// UploadError 文件行处于 error 状态且未提供 Error 时的默认错误文案。
+	UploadError string
 	// OneTimeCodeLabelFormat 验证码输入框的默认占位与朗读名（fmt：%d = 位数）。
 	OneTimeCodeLabelFormat string
 	// ShortcutRecorderPlaceholder 快捷键录制框未录制时的占位文案。
@@ -86,6 +88,8 @@ type Locale struct {
 	ColorPickerLabel string
 	// QRCode 空内容与生成失败的占位文案。
 	QRCodeEmpty, QRCodeError string
+	// QRCode 过期 / 已扫描覆盖层与刷新按钮文案（antd zh_CN）。
+	QRCodeExpired, QRCodeScanned, QRCodeRefresh string
 	// 多选下拉触发器朗读名；RemoveTagFormat 移除标签朗读（fmt：%s = 标签）。
 	SelectMultiLabel string
 	RemoveTagFormat  string // fmt：%s
@@ -93,9 +97,19 @@ type Locale struct {
 	SelectSearchLabel, NoMatches string
 	// Rating / Switch 无默认文字时的朗读名。
 	RatingLabel, SwitchLabel string
+	// NumberIncrease / NumberDecrease 数字输入框上下步进按钮的朗读名。
+	NumberIncrease, NumberDecrease string
+	// TableExpand / TableCollapse 表格树形展开 / 收起箭头的朗读名
+	// （antd zh_CN Table.expand / Table.collapse）。
+	TableExpand, TableCollapse string
 	// Transfer 标题默认值与条目计数（fmt：%d）。
 	TransferLeftTitle, TransferRightTitle string
 	ItemCountFormat                       string // fmt：%d
+	// TransferSelectAll / TransferDeselectAll / TransferSelectInvert 是列表头
+	// 全选下拉菜单的三项（antd Transfer header-dropdown：全选 / 取消全选 / 反选）；
+	// TransferSelectMenu 是该下拉箭头的朗读名（默认「全选菜单」）。
+	TransferSelectAll, TransferDeselectAll   string
+	TransferSelectInvert, TransferSelectMenu string
 	// Steps 步骤状态朗读名。
 	StepFinish, StepError, StepProcess, StepWait string
 }
@@ -129,6 +143,7 @@ func DefaultLocale() Locale {
 		UploadDialog:                "选择文件",
 		UploadAcceptFormat:          "支持 %s",
 		UploadRemoveFormat:          "移除 %s",
+		UploadError:                 "上传错误",
 		OneTimeCodeLabelFormat:      "%d 位验证码",
 		ShortcutRecorderPlaceholder: "录制快捷键",
 		FormRequired:                "此项为必填项",
@@ -158,15 +173,26 @@ func DefaultLocale() Locale {
 		ColorPickerLabel:            "选择颜色",
 		QRCodeEmpty:                 "无内容",
 		QRCodeError:                 "生成失败",
+		QRCodeExpired:               "二维码过期",
+		QRCodeScanned:               "已扫描",
+		QRCodeRefresh:               "点击刷新",
 		SelectMultiLabel:            "多选下拉",
 		RemoveTagFormat:             "移除 %s",
 		SelectSearchLabel:           "搜索选择",
 		NoMatches:                   "无匹配项",
 		RatingLabel:                 "评分",
 		SwitchLabel:                 "开关",
+		NumberIncrease:              "增加数值",
+		NumberDecrease:              "减少数值",
+		TableExpand:                 "展开行",
+		TableCollapse:               "收起行",
 		TransferLeftTitle:           "未选",
 		TransferRightTitle:          "已选",
 		ItemCountFormat:             "%d 项",
+		TransferSelectAll:           "全选",
+		TransferDeselectAll:         "取消全选",
+		TransferSelectInvert:        "反选",
+		TransferSelectMenu:          "全选菜单",
 		StepFinish:                  "已完成",
 		StepError:                   "出错",
 		StepProcess:                 "进行中",

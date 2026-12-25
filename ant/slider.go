@@ -1,8 +1,10 @@
 package ant
 
 import (
+	"fmt"
 	"math"
 	"sort"
+	"strconv"
 
 	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
@@ -33,7 +35,66 @@ func Slider(value *ui.Signal[float64], opts ...ControlOption) ui.Element {
 	}
 	// 刻度激活判定：手柄已到（含）的刻度为已激活（在绑定中读取信号）。
 	cfg.markActive = func(k float64) bool { return k <= value.Get() }
-	return sliderWithMarks(build, cfg, lo, hi, cfg.markActive)
+	// 点击刻度文字：同 antd marks 点击 → 值直接跳到该刻度（不经过 step 吸附）。
+	pick := func(k float64) {
+		if cfg.disabled {
+			return
+		}
+		if k < lo {
+			k = lo
+		}
+		if k > hi {
+			k = hi
+		}
+		if k == value.Peek() {
+			return
+		}
+		value.Set(k)
+		if cfg.onChg != nil {
+			cfg.onChg()
+		}
+	}
+	return sliderWithMarks(build, cfg, lo, hi, cfg.markActive, pick)
+}
+
+// formatSliderValue 把滑块值格式化为 antd default tipFormatter 的样式
+// （isNumber(val) ? val.toString() : ”），如 30、0.5、12.5。
+func formatSliderValue(v float64) string {
+	return strconv.FormatFloat(v, 'f', -1, 64)
+}
+
+// sliderHandleHot 报告指针（元素框内 x）是否落在手柄命中区：手柄中心相对
+// 元素框为 thumb/2 + (width-thumb)·frac，命中区为半径 thumb/2+2（贴近 antd
+// handle ::before 的扩展选区）。
+func sliderHandleHot(x, width float32, v, lo, hi float64, thumb float32) bool {
+	if width <= 0 || hi <= lo {
+		return false
+	}
+	f := float32((v - lo) / (hi - lo))
+	if f < 0 {
+		f = 0
+	}
+	if f > 1 {
+		f = 1
+	}
+	d := x - (thumb/2 + (width-thumb)*f)
+	if d < 0 {
+		d = -d
+	}
+	return d <= thumb/2+2
+}
+
+// sliderValueBubble 在滑轨上方画 antd SliderTooltip 式的当前值气泡（反色底
+// + 反色文字，沿用仓库 Tooltip 的配色与 6px/8px 内边距、圆角 token；无箭头）。
+// cx 是活动手柄中心 x，attachY 是手柄上缘 y；气泡底边在手柄上方留 8px 间隙。
+func sliderValueBubble(p *ui.Painter, t *ui.Theme, text string, cx, attachY float32) {
+	font := t.FontSize
+	layout := ui.ShapeText(text, s.FontSize(font), 1e9)
+	padX, padY, gap := t.Space(2), t.Space(1.5), t.Space(2)
+	bw, bh := layout.Width+2*padX, layout.Height+2*padY
+	b := ui.Rect{X: cx - bw/2, Y: attachY - gap - bh, W: bw, H: bh}
+	p.Fill(b, internal.InverseFill(t), t.Radius)
+	p.Text(layout, b.X+padX, b.Y+padY, internal.InverseText(t))
 }
 
 // antSlider 自绘 antd Slider（6.7.2 slider/style）：4px 轨道 colorFillTertiary、
@@ -52,6 +113,9 @@ func antSlider(value *ui.Signal[float64], lo, hi float64, cfg *controlConfig) ui
 	// ptr 是指针在元素框内的 x（-1 = 不在元素上）。antd 只有手柄自己的
 	// :hover 放大手柄；滑轨 hover 只提亮 rail / track / 未激活 dot。
 	ptr := ui.NewSignal(float32(-1))
+	// hot：指针当前是否落在手柄命中区（由 OnPointerMove 用元素宽度算出），
+	// 供 200ms 过渡的目标函数读取；Draw 里仍用同一几何即时判定显示气泡。
+	hot := ui.NewSignal(false)
 	var so ui.SliderOptions
 	if cfg.step > 0 {
 		so.Step = cfg.step
@@ -79,12 +143,37 @@ func antSlider(value *ui.Signal[float64], lo, hi float64, cfg *controlConfig) ui
 			hover.Set(in)
 			if !in {
 				ptr.Set(-1)
+				hot.Set(false)
 			}
 		})
 		el.OnPress(func(down bool) { press.Set(down) })
 		el.OnFocus(func(in bool) { focus.Set(in) })
-		el.OnPointerMove(func(x, y float32) { ptr.Set(x) })
+		el.OnPointerMove(func(x, y float32) {
+			ptr.Set(x)
+			hot.Set(sliderHandleHot(x, el.Bounds().W, value.Peek(), lo, hi, thumb))
+		})
 	}
+	// antd slider/style 的过渡：轨道 / 手柄颜色与尺寸 200ms（motionDurationMid），
+	// dot 边框 300ms（motionDurationSlow）。自绘用 MyGo AnimateTo 驱动三个进度：
+	// hoverP（滑轨 hover）、activeP（手柄活动：命中 / 按下 / 焦点）、dotP（dot）。
+	hoverP := ui.AnimateTo(func() float32 {
+		if !cfg.disabled && hover.Get() {
+			return 1
+		}
+		return 0
+	}, internal.MotionMid())
+	activeP := ui.AnimateTo(func() float32 {
+		if !cfg.disabled && (hot.Get() || press.Get() || focus.Get()) {
+			return 1
+		}
+		return 0
+	}, internal.MotionMid())
+	dotP := ui.AnimateTo(func() float32 {
+		if !cfg.disabled && hover.Get() {
+			return 1
+		}
+		return 0
+	}, internal.MotionSlow())
 	if cfg.onChg != nil {
 		el.OnChange(cfg.onChg)
 	}
@@ -103,9 +192,14 @@ func antSlider(value *ui.Signal[float64], lo, hi float64, cfg *controlConfig) ui
 		start := r.X + thumb/2
 		x := start + (r.W-thumb)*frac
 
-		railBg := internal.FillTertiary(t)
-		fill := BorderColor(t, s.Palette.Accent)
-		ring, ringW, size := BorderColor(t, s.Palette.Accent), float32(2), thumb
+		// 过渡进度（200ms 轨道/手柄；300ms dot）驱动尺寸与颜色插值：
+		// 0 → 默认态，hoverP=1 → 滑轨 hover，activeP=1 → antd 手柄活动态。
+		hp, ap, dp := hoverP.Peek(), activeP.Peek(), dotP.Peek()
+		railBg := internal.FillTertiary(t).Mix(internal.FillSecondary(t), hp)
+		fill := BorderColor(t, t.Accent).Mix(HoverLightColor(t, t.Accent), hp)
+		ring := BorderColor(t, t.Accent).Mix(HoverLightColor(t, t.Accent), hp).Mix(s.Palette.Accent, ap)
+		ringW := float32(2) + 0.5*ap
+		size := thumb + (t.Space(3)-thumb)*ap
 		hovered := !cfg.disabled && hover.Peek()
 		// 指针是否落在当前手柄的命中区里（指针 x 相对元素框；手柄中心相对框
 		// 为 thumb/2 + (W-thumb)·frac）。命中区比可见手柄略宽，贴近 antd
@@ -118,26 +212,16 @@ func antSlider(value *ui.Signal[float64], lo, hi float64, cfg *controlConfig) ui
 			}
 			onHandle = d <= thumb/2+2
 		}
-		// antd .ant-slider:hover：rail → colorFillSecondary、track → colorPrimaryBorderHover、
-		// 未激活 dot 描边 → colorFillContentHover；手柄只换成 2px hover 色描边，不放大。
-		if hovered {
-			railBg = internal.FillSecondary(t)
-			fill = HoverLightColor(t, s.Palette.Accent)
-			ring = HoverLightColor(t, s.Palette.Accent)
-		}
 		// antd .ant-slider-handle:hover / :active / :focus：12px、2.5px 主色描边、
 		// 外圈 6px 的 20% 主色光环（slider/style/index.js 的 handle 段，
 		// prepareComponentToken 的 handleSizeHover / handleLineWidthHover /
-		// handleActiveOutlineColor）。键盘 Tab 聚焦手柄也走这一态。
-		active := !cfg.disabled && (onHandle || press.Peek() || focus.Peek())
-		if active {
-			size = t.Space(3)
-			ring, ringW = s.Palette.Accent, 2.5
-		}
+		// handleActiveOutlineColor）。键盘 Tab 聚焦手柄也走这一态；过渡由
+		// activeP 驱动。antd .ant-slider:hover 只提亮 rail/track/未激活 dot。
 		if cfg.disabled {
 			railBg = internal.FillDisabled(t)
 			fill = internal.FillDisabled(t)
 			ring = t.Surface.Mix(internal.Ink(t), 0.25)
+			ringW = 2
 			size = thumb
 		}
 		p.Fill(ui.Rect{X: start, Y: cy - rail/2, W: r.W - thumb, H: rail}, railBg, rail/2)
@@ -145,16 +229,24 @@ func antSlider(value *ui.Signal[float64], lo, hi float64, cfg *controlConfig) ui
 			p.Fill(ui.Rect{X: start, Y: cy - rail/2, W: x - start, H: rail}, fill, rail/2)
 		}
 		if len(cfg.marks) > 0 {
-			sliderMarkDots(p, t, cfg, lo, hi, start, r.W-thumb, cy, func(f float32) bool { return f <= frac }, hovered)
+			sliderMarkDots(p, t, cfg, lo, hi, start, r.W-thumb, cy, func(f float32) bool { return f <= frac }, dp)
 		}
-		if active {
-			// antd handleActiveOutlineColor：6px、主色 20%；画在手柄白底之下。
-			halo := size + 12
-			p.Fill(ui.Rect{X: x - halo/2, Y: cy - halo/2, W: halo, H: halo}, s.Palette.Accent.Alpha(0.2), halo/2)
+		if !cfg.disabled && ap > 0.001 {
+			// antd handleActiveOutlineColor：6px、主色 20%；画在手柄白底之下，
+			// 随 activeP 淡入并外扩（0 → 6px 每边）。
+			halo := size + 12*ap
+			p.Fill(ui.Rect{X: x - halo/2, Y: cy - halo/2, W: halo, H: halo}, s.Palette.Accent.Alpha(0.2*ap), halo/2)
 		}
 		k := ui.Rect{X: x - size/2, Y: cy - size/2, W: size, H: size}
 		p.Fill(k, s.Palette.Surface, size/2)
 		p.Border(k, ring, ringW, size/2)
+		// antd SliderTooltip：指针悬停在手柄上、按下拖动、或键盘聚焦时，在手柄
+		// 上方显示当前值（tipFormatter 默认是值的字符串）。鼠标只点一下后
+		// 仍保留 :focus 的活动手柄，但 FocusVisible 为假 → 气泡不再停留（同
+		// antd 在 mouseup 后收起 tooltip）。
+		if !cfg.disabled && (onHandle || press.Peek() || el.FocusVisible()) {
+			sliderValueBubble(p, t, formatSliderValue(value.Peek()), x, cy-size/2)
+		}
 	})
 	ui.Effect(func() {
 		value.Get()
@@ -162,6 +254,10 @@ func antSlider(value *ui.Signal[float64], lo, hi float64, cfg *controlConfig) ui
 		press.Get()
 		focus.Get()
 		ptr.Get()
+		hoverP.Get()
+		activeP.Get()
+		dotP.Get()
+		_ = el.FocusVisible()
 		el.Repaint()
 	})
 	return el
@@ -171,7 +267,7 @@ func antSlider(value *ui.Signal[float64], lo, hi float64, cfg *controlConfig) ui
 // 使其与标注在同一列布局），标注按取值比例定位（antd Slider marks 的
 // left: percent% + translateX(-50%)，即刻度文字以刻度值为中心），第 k 个标注
 // 落在 (k-lo)/(hi-lo) 处。active 在绑定中读取信号，决定刻度文字是否激活。
-func sliderWithMarks(build func() ui.Element, cfg *controlConfig, lo, hi float64, active func(k float64) bool) ui.Element {
+func sliderWithMarks(build func() ui.Element, cfg *controlConfig, lo, hi float64, active func(k float64) bool, pick func(k float64)) ui.Element {
 	c := ui.Current()
 	t := ui.Untrack(c.Theme)
 	col := ui.Column().Style(s.Width(s.Fill), s.Gap(t.Space(1.5)))
@@ -210,7 +306,7 @@ func sliderWithMarks(build func() ui.Element, cfg *controlConfig, lo, hi float64
 				if span > 0 {
 					frac = float32((key - lo) / span)
 				}
-				ui.Text(cfg.marks[key]).Style(
+				txt := ui.Text(cfg.marks[key]).Style(
 					s.Position(s.Absolute),
 					s.InsetStart(s.Percent(pct)),
 					s.TranslatePercent(-50, 0),
@@ -218,6 +314,16 @@ func sliderWithMarks(build func() ui.Element, cfg *controlConfig, lo, hi float64
 					s.TextColor(func() s.Color { return markColor(key, t, active) }),
 					s.FontSize(t.FontSize), s.SingleLine(true), s.NoShrink(true), // antd 刻度文字 14px（colorTextDescription；已激活为正文色）
 				)
+				// antd 的 mark / dot 可点击把值跳到该刻度（rc-slider Slider.js
+				// mergeProps `Marks onClick: changeToCloseValue`；Mark.js onClick）。
+				// 文字可点；轨道的原生点击仍覆盖 dot 附近（点击位置 → 吸附值）。
+				if !cfg.disabled {
+					txt.Style(s.Cursor(s.CursorPointer))
+					if pick != nil {
+						kk := key
+						txt.OnClick(func() { pick(kk) })
+					}
+				}
 			}
 		})
 	})
@@ -241,7 +347,7 @@ func markColor(k float64, t *ui.Theme, active func(float64) bool) s.Color {
 // 已激活（active 返回 true）的圆点描边为 colorPrimaryBorder。须在画手柄之前
 // 调用，手柄经过刻度时盖在圆点上。start / width 为轨道（扣掉手柄宽度后）
 // 的起点与长度。
-func sliderMarkDots(p *ui.Painter, t *ui.Theme, cfg *controlConfig, lo, hi float64, start, width, cy float32, active func(f float32) bool, hovered bool) {
+func sliderMarkDots(p *ui.Painter, t *ui.Theme, cfg *controlConfig, lo, hi float64, start, width, cy float32, active func(f float32) bool, hover float32) {
 	span := hi - lo
 	if span <= 0 {
 		span = 1
@@ -250,10 +356,11 @@ func sliderMarkDots(p *ui.Painter, t *ui.Theme, cfg *controlConfig, lo, hi float
 	idle, live := internal.BorderSecondary(t), BorderColor(t, t.Accent)
 	if cfg.disabled {
 		idle, live = internal.FillDisabled(t), internal.FillDisabled(t)
-	} else if hovered {
+	} else if hover > 0 {
 		// antd `.ant-slider:hover .ant-slider-dot { border-color: colorFillContentHover }`
 		// （= colorFill，亮 0.15 / 暗 0.18）；已激活的 dot 仍回到 dotActiveBorderColor。
-		idle = internal.Fill(t)
+		// 300ms 过渡（dotP）：hover 0→1 时边框颜色渐变。
+		idle = idle.Mix(internal.Fill(t), hover)
 	}
 	for k := range cfg.marks {
 		f := float32((k - lo) / span)
@@ -316,7 +423,42 @@ func RangeSlider(low, high *ui.Signal[float64], opts ...ControlOption) ui.Elemen
 	}
 	// 刻度激活判定：落在当前区间内的刻度为已激活（在绑定中读取信号）。
 	cfg.markActive = func(k float64) bool { return k >= low.Get() && k <= high.Get() }
-	return sliderWithMarks(build, cfg, lo, hi, cfg.markActive)
+	// 点击刻度文字：同 antd（rc-slider changeToCloseValue）把离 k 最近的手柄
+	// 移到 k（等距优先低柄；不越过另一柄，即钳制在另一柄内侧）。
+	pick := func(k float64) {
+		if cfg.disabled {
+			return
+		}
+		if k < lo {
+			k = lo
+		}
+		if k > hi {
+			k = hi
+		}
+		lv, hv := low.Peek(), high.Peek()
+		if math.Abs(k-lv) <= math.Abs(k-hv) {
+			if k > hv {
+				k = hv
+			}
+			if k != lv {
+				low.Set(k)
+				if cfg.onChg != nil {
+					cfg.onChg()
+				}
+			}
+			return
+		}
+		if k < lv {
+			k = lv
+		}
+		if k != hv {
+			high.Set(k)
+			if cfg.onChg != nil {
+				cfg.onChg()
+			}
+		}
+	}
+	return sliderWithMarks(build, cfg, lo, hi, cfg.markActive, pick)
 }
 
 // rangeSliderLayoutHeight 返回原生 ui.RangeSlider 对同一区间 / 步长绘制时使用的
@@ -337,22 +479,70 @@ func rangeSliderTrack(el ui.Element, cfg *controlConfig, t *ui.Theme, low, high 
 	thumb := t.Space(2.5)
 	rail := t.Space(1)
 	hover := ui.NewSignal(false)
-	// ptr 为指针在元素框内的 x（-1 = 不在元素上）；用来只放大指针所在的那颗手柄。
+	// ptr 为指针在元素框内的 x（-1 = 不在元素上）。
 	ptr := ui.NewSignal(float32(-1))
+	pressed := ui.NewSignal(false)
+	// focusWithin：焦点在范围滑块里（某个原生 knob 聚焦）。activeKnob 是当前
+	// “活动”的 knob（0 低 / 1 高 / -1 无）。MyGo 不暴露聚焦的是哪个原生 knob
+	// （ui.FocusWithin 只有布尔；Tab 在引擎层消费、不进 OnKey，见 Round3 回执）：
+	// 进入时若指针正悬停某柄就取该柄，否则取低柄（Tab 先到 low）；之后哪一柄的值
+	// 发生变化（方向键 / 拖动），活动柄就切到它。Tab 只换到另一 knob、不改值时，
+	// 高亮会慢半拍到第一次改值 —— 这是上游限制下的最佳近似（不再两柄同亮）。
+	focusWithin := ui.NewSignal(false)
+	activeKnob := ui.NewSignal(-1)
+	keyboardFocus := ui.NewSignal(false)
+	hot0 := ui.NewSignal(false)
+	hot1 := ui.NewSignal(false)
+	prevLo, prevHi := low.Peek(), high.Peek()
 	if !cfg.disabled {
 		el.OnHover(func(in bool) {
 			hover.Set(in)
 			if !in {
 				ptr.Set(-1)
+				hot0.Set(false)
+				hot1.Set(false)
 			}
 		})
-		el.OnPointerMove(func(x, y float32) { ptr.Set(x) })
+		el.OnPress(func(down bool) {
+			pressed.Set(down)
+			if down {
+				keyboardFocus.Set(false)
+			}
+		})
+		el.OnPointerMove(func(x, y float32) {
+			ptr.Set(x)
+			w := el.Bounds().W
+			hot0.Set(sliderHandleHot(x, w, low.Peek(), lo, hi, thumb))
+			hot1.Set(sliderHandleHot(x, w, high.Peek(), lo, hi, thumb))
+		})
 	}
+	// antd 过渡：rail/track/handle 200ms（motionDurationMid），dot 300ms。
+	hoverP := ui.AnimateTo(func() float32 {
+		if !cfg.disabled && hover.Get() {
+			return 1
+		}
+		return 0
+	}, internal.MotionMid())
+	act0P := ui.AnimateTo(func() float32 {
+		if !cfg.disabled && ((focusWithin.Get() && activeKnob.Get() == 0) || hot0.Get()) {
+			return 1
+		}
+		return 0
+	}, internal.MotionMid())
+	act1P := ui.AnimateTo(func() float32 {
+		if !cfg.disabled && ((focusWithin.Get() && activeKnob.Get() == 1) || hot1.Get()) {
+			return 1
+		}
+		return 0
+	}, internal.MotionMid())
+	dotP := ui.AnimateTo(func() float32 {
+		if !cfg.disabled && hover.Get() {
+			return 1
+		}
+		return 0
+	}, internal.MotionSlow())
 	el.DrawOver(func(p *ui.Painter, r ui.Rect) {
-		// 原生两个 knob 各自可聚焦，但 MyGo 没有暴露“当前聚焦的是哪个 knob”；
-		// FocusWithin 只知道焦点在范围滑块里。所以组内聚焦时两个手柄都显示 antd
-		// 的焦点态（至少键盘焦点可见；无法像 antd 那样只点亮被聚焦的那颗）。
-		within := !cfg.disabled && el.FocusWithin()
+		within := !cfg.disabled && focusWithin.Peek()
 		if within {
 			// 原生 knob 还带着 MyGo 的焦点环（ant 主题为 3px 宽 + 1px 外扩），
 			// 它画在 knob 盒之外、也伸出了根矩形；只盖 r 会留下上下两截蓝色
@@ -387,31 +577,12 @@ func rangeSliderTrack(el ui.Element, cfg *controlConfig, t *ui.Theme, low, high 
 		start, width := r.X+thumb/2, r.W-thumb
 		lowV, highV := low.Peek(), high.Peek()
 		x0, x1 := start+width*frac(lowV), start+width*frac(highV)
-		hovered := !cfg.disabled && hover.Peek()
-		active0, active1 := within, within
-		if hovered && ptr.Peek() >= 0 {
-			dx0 := ptr.Peek() - (thumb/2 + width*frac(lowV))
-			if dx0 < 0 {
-				dx0 = -dx0
-			}
-			if dx0 <= thumb/2+2 {
-				active0 = true
-			}
-			dx1 := ptr.Peek() - (thumb/2 + width*frac(highV))
-			if dx1 < 0 {
-				dx1 = -dx1
-			}
-			if dx1 <= thumb/2+2 {
-				active1 = true
-			}
-		}
-		railBg, fill, ring := internal.FillTertiary(t), BorderColor(t, t.Accent), BorderColor(t, t.Accent)
+		hp, a0, a1, dp := hoverP.Peek(), act0P.Peek(), act1P.Peek(), dotP.Peek()
+		railBg := internal.FillTertiary(t).Mix(internal.FillSecondary(t), hp)
+		fill := BorderColor(t, t.Accent).Mix(HoverLightColor(t, t.Accent), hp)
+		ring := BorderColor(t, t.Accent).Mix(HoverLightColor(t, t.Accent), hp)
 		if cfg.disabled {
 			railBg, fill, ring = internal.FillDisabled(t), internal.FillDisabled(t), t.Surface.Mix(internal.Ink(t), 0.25)
-		} else if hovered {
-			// antd .ant-slider:hover：rail → colorFillSecondary、track → colorPrimaryBorderHover、
-			// 手柄（未活动时）2px hover 描边。
-			railBg, fill, ring = internal.FillSecondary(t), HoverLightColor(t, t.Accent), HoverLightColor(t, t.Accent)
 		}
 		p.Fill(ui.Rect{X: start, Y: cy - rail/2, W: width, H: rail}, railBg, rail/2)
 		if x1 > x0 {
@@ -420,27 +591,76 @@ func rangeSliderTrack(el ui.Element, cfg *controlConfig, t *ui.Theme, low, high 
 		if len(cfg.marks) > 0 {
 			sliderMarkDots(p, t, cfg, lo, hi, start, width, cy, func(f float32) bool {
 				return f >= frac(lowV) && f <= frac(highV)
-			}, hovered)
+			}, dp)
 		}
+		szAt := func(ap float32) float32 { return thumb + (t.Space(3)-thumb)*ap }
 		for i, x := range []float32{x0, x1} {
-			sz, rw, col := thumb, float32(2), ring
-			if (i == 0 && active0) || (i == 1 && active1) {
+			ap := a0
+			if i == 1 {
+				ap = a1
+			}
+			sz := szAt(ap)
+			rw := float32(2) + 0.5*ap
+			col := ring.Mix(t.Accent, ap)
+			if cfg.disabled {
+				sz, rw, col = thumb, 2, ring
+			} else if ap > 0.001 {
 				// antd handle 活动态：12px、2.5px 主色、外圈 6px 的 20% 主色光环。
-				sz, rw, col = t.Space(3), 2.5, t.Accent
-				halo := sz + 12
-				p.Fill(ui.Rect{X: x - halo/2, Y: cy - halo/2, W: halo, H: halo}, t.Accent.Alpha(0.2), halo/2)
+				halo := sz + 12*ap
+				p.Fill(ui.Rect{X: x - halo/2, Y: cy - halo/2, W: halo, H: halo}, t.Accent.Alpha(0.2*ap), halo/2)
 			}
 			k := ui.Rect{X: x - sz/2, Y: cy - sz/2, W: sz, H: sz}
 			p.Fill(k, t.Surface, sz/2)
 			p.Border(k, col, rw, sz/2)
 		}
+		if !cfg.disabled {
+			// antd SliderTooltip（range）：悬停/拖动某柄或键盘聚焦活动柄时显示该柄的值。
+			// 鼠标点击后（keyboardFocus=false、pressed 已释放、hot 由指针决定）气泡
+			// 收起，同 antd mouseup 后 focusOpen 关闭；手柄的 :focus 活动态仍保留。
+			showLow := hot0.Peek() || (pressed.Peek() && activeKnob.Peek() == 0) || (keyboardFocus.Peek() && activeKnob.Peek() == 0)
+			showHigh := hot1.Peek() || (pressed.Peek() && activeKnob.Peek() == 1) || (keyboardFocus.Peek() && activeKnob.Peek() == 1)
+			if showLow {
+				sliderValueBubble(p, t, formatSliderValue(lowV), x0, cy-szAt(a0)/2)
+			}
+			if showHigh {
+				sliderValueBubble(p, t, formatSliderValue(highV), x1, cy-szAt(a1)/2)
+			}
+		}
 	})
 	ui.Effect(func() {
-		low.Get()
-		high.Get()
+		lv, hv := low.Get(), high.Get()
+		withinNow := el.FocusWithin()
+		if withinNow {
+			if !focusWithin.Peek() {
+				focusWithin.Set(true)
+				ak := 0 // Tab 进入范围滑块先到低柄
+				if hot1.Peek() {
+					ak = 1 // 指针点按的是高柄（click 前的 PointerMove 命中它）
+				}
+				activeKnob.Set(ak)
+				keyboardFocus.Set(!pressed.Peek())
+			}
+			// 值变即活动柄：方向键 / 拖动作用于哪一柄，就把焦点高亮与气泡切到它。
+			if lv != prevLo {
+				activeKnob.Set(0)
+			}
+			if hv != prevHi {
+				activeKnob.Set(1)
+			}
+		} else if focusWithin.Peek() {
+			focusWithin.Set(false)
+			keyboardFocus.Set(false)
+			activeKnob.Set(-1)
+		}
+		prevLo, prevHi = lv, hv
 		hover.Get()
 		ptr.Get()
-		_ = el.FocusWithin() // 响应式读取：原生 knob 焦点进出时重绘，焦点态才跟得上
+		pressed.Get()
+		keyboardFocus.Get()
+		hoverP.Get()
+		act0P.Get()
+		act1P.Get()
+		dotP.Get()
 		el.Repaint()
 	})
 	return el
@@ -451,16 +671,20 @@ func RatingMax(max int) ControlOption {
 	return func(c *controlConfig) { c.ratingMax = max }
 }
 
-// Rating 评分（antd Rate）：20px 五角星，选中为 yellow-6 实心，未选中为浅灰描边；
-// 悬停预览并放大 1.1；再次点击当前分值清零。满分默认 5（antd count 默认值），
-// 用 RatingMax(n) 调整：
+// Rating 评分（antd Rate）：五角星 20px（尺寸档 Small 15 / Middle 20 /
+// Large 25，按 antd `starSize = controlHeight × 0.625` 随密度缩放）；选中为
+// yellow-6 实心，未选中为 colorFillContent；悬停预览并放大 1.1（200ms 过渡）；
+// 再次点击当前分值清零。满分默认 5（antd count 默认值），用 RatingMax(n) 调整：
 //
 //	ant.Rating(score, ant.OnChange(app.submit))
-//	ant.Rating(score, ant.RatingMax(10))
+//	ant.Rating(score, ant.RatingMax(10), ant.Size(ant.Large))
 //
-// 状态绑定为 *ui.Signal[int]（0 表示未评分）；悬停预览用 OnHover + 信号驱动自绘与缩放。
-// 共享选项中 Disabled / OnChange / AriaLabel 生效；Size 暂不支持（antd Rate
-// 无尺寸档，星标固定 20px）。
+// 无障碍对齐 antd Rate：行是 RoleRadioGroup，每颗星是 RoleRadio + Checked
+// （value > index）+ PositionInSet；每颗星可聚焦（Tab 逐星 / 点击 / AT），
+// 方向键 / Home / End 改值，Enter/Space 选中该星（再按清零，与点击一致）。
+// 键盘聚焦的星画 1px 黄色虚线框（同 antd `:focus-visible` 的 starColor 虚线）
+// 并放大 1.1。状态绑定为 *ui.Signal[int]（0 表示未评分）。
+// 共享选项中 Size / Disabled / OnChange / AriaLabel 生效。
 func Rating(value *ui.Signal[int], opts ...ControlOption) ui.Element {
 	c := ui.Current()
 	cfg := &controlConfig{}
@@ -470,16 +694,18 @@ func Rating(value *ui.Signal[int], opts ...ControlOption) ui.Element {
 		max = 5
 	}
 	t := ui.Untrack(c.Theme)
-	size := t.Space(5) // antd starSize = controlHeight × 0.625 = 20
+	// antd rate/style prepareComponentToken: starSize = controlHeight × 0.625,
+	// starSizeSM = controlHeightSM × 0.625, starSizeLG = controlHeightLG × 0.625。
+	size := internal.ControlHeight(t, cfg.size) * starSizeRatio
 	// 悬停预览到第几颗（-1 为无）；在绑定中读取，驱动缩放与自绘。
 	hover := ui.NewSignal(-1)
-	row := ui.Row().Style(s.AlignSelf(s.Start), s.Gap(t.Space(2))).Focusable().Role(ui.RoleSlider).
-		Range(0, float64(max), func() float64 { return float64(value.Get()) }).Step(1)
-	if cfg.label != "" {
-		row.Label(cfg.label)
-	} else {
-		row.Label(loc().RatingLabel)
+	baseLabel := cfg.label
+	if baseLabel == "" {
+		baseLabel = loc().RatingLabel
 	}
+	row := ui.Row().Style(s.AlignSelf(s.Start), s.Gap(t.Space(2)))
+	row.Role(ui.RoleRadioGroup)
+	row.Label(baseLabel)
 	// setValue 统一改值与回调（键盘 / 点击共用）；越界钳制到 [0, max]。
 	setValue := func(v int) {
 		if cfg.disabled {
@@ -499,9 +725,10 @@ func Rating(value *ui.Signal[int], opts ...ControlOption) ui.Element {
 			cfg.onChg()
 		}
 	}
-	// 键盘：方向键 ±1、Home 清零、End 满分（评分整体是一个 slider 角色，
-	// 由行元素持有焦点，星标不再各自进入 Tab 顺序）。
-	row.OnKey(func(k ui.KeyEvent) bool {
+	// 键盘：任一颗星聚焦时，方向键 ±1、Home 清零、End 满分（星标自身处理，
+	// 不在根行上再挂一份以免重复）。Enter / Space 由 MyGo 的 activateKey
+	// 自动触发该星的 OnClick（与 antd：星上 Enter → 点击一致）。
+	onKey := func(k ui.KeyEvent) bool {
 		if k.Mods != 0 {
 			return false
 		}
@@ -518,21 +745,28 @@ func Rating(value *ui.Signal[int], opts ...ControlOption) ui.Element {
 			return false
 		}
 		return true
-	})
+	}
 	var stars []ui.Element
 	row.Children(func() {
 		for i := 0; i < max; i++ {
 			idx := i
-			star := ui.Box().Style(
+			var star ui.Element
+			star = ui.Box().Style(
 				s.Width(size), s.Height(size), s.Align(s.Center), s.Justify(s.Center),
 				s.NoShrink(true), // 与原 ButtonBase 一致：窄容器下星星不被压缩
+				ui.Animate(&ui.Transition{Animation: internal.MotionMid(), Pose: true}),
 				s.Scale(func() float32 {
-					if !cfg.disabled && hover.Get() == idx {
-						return 1.1 // 悬停预览并放大 1.1
+					if !cfg.disabled && (hover.Get() == idx || star.FocusVisible()) {
+						return 1.1 // 悬停预览 / 键盘焦点放大 1.1（antd starHoverScale）
 					}
 					return 1
 				}),
 			)
+			star.Focusable().Role(ui.RoleRadio).
+				Checked(func() bool { return value.Get() > idx }).
+				PositionInSet(idx+1, max).
+				Label(fmt.Sprintf("%s %d", baseLabel, idx+1))
+			star.OnKey(onKey)
 			if !cfg.disabled {
 				star.OnHover(func(in bool) {
 					if in {
@@ -568,6 +802,12 @@ func Rating(value *ui.Signal[int], opts ...ControlOption) ui.Element {
 				} else {
 					p.FillPath(path, internal.FillSecondary(t)) // antd 未选中星：colorFillContent 实心
 				}
+				if !cfg.disabled && star.FocusVisible() {
+					// antd rate/style: `&-star > div:focus-visible { outline:
+					// lineWidthFocus dashed starColor; transform: scale(1.1) }`。
+					// 星盒外扩 1px 画 1px 黄色虚线框（outline 默认在 border 外）。
+					p.StrokeDashed(ui.Rect{X: r.X - 1, Y: r.Y - 1, W: r.W + 2, H: r.H + 2}, antdYellow, 1, 1)
+				}
 			})
 			stars = append(stars, star)
 		}
@@ -585,6 +825,9 @@ func Rating(value *ui.Signal[int], opts ...ControlOption) ui.Element {
 	row.Disabled(cfg.disabled).DimDisabled(false)
 	return row
 }
+
+// starSizeRatio 是 antd Rate 的星标相对控件高度的比例（starSize = controlHeight × 0.625）。
+const starSizeRatio = 0.625
 
 // rateStarPath 返回 r 内的五角星路径（与 MyGo ui.Rating 同形）。
 func rateStarPath(r ui.Rect) *ui.Path {

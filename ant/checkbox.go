@@ -77,15 +77,31 @@ func checkboxLabelColor(t *ui.Theme, cfg *controlConfig) s.Color {
 // 白底灰描边 + 8px 主色方块点；未选中白底灰描边，悬停描边主色；禁用浅灰底。
 // state 在绑定里读取 (checked / mixed) 信号，方块与图标随状态就地更新。
 func checkboxFace(t *ui.Theme, cfg *controlConfig, state func() ui.CheckState) ui.Element {
+	// antd Checkbox：勾选图标入场 200ms EaseOutBack + 延迟 100ms，退场 100ms
+	// EaseInBack（checkbox/style/index.js:84,137）；半选点走基础过渡 100ms
+	// EaseInBack。退场不沿用入场的延迟（ExitDelay 负值 = 不等）。
 	pop := []s.Attr{
-		ui.Animate(&ui.Transition{Animation: ui.Animation{Duration: 200 * time.Millisecond, Ease: internal.EaseOutBack}, Pose: true, Opacity: true}),
+		ui.Animate(&ui.Transition{
+			Animation:    ui.Animation{Duration: 200 * time.Millisecond, Ease: internal.EaseOutBack, Delay: 100 * time.Millisecond},
+			ExitDuration: 100 * time.Millisecond,
+			ExitEase:     internal.EaseInBack,
+			ExitDelay:    -time.Nanosecond,
+			Pose:         true,
+			Opacity:      true,
+		}),
+		s.Enter(s.Pose(s.Transform{Scale: 0.3}), s.Opacity(0)),
+		s.Exit(s.Pose(s.Transform{Scale: 0.3}), s.Opacity(0)),
+	}
+	mixedPop := []s.Attr{
+		ui.Animate(&ui.Transition{Animation: ui.Animation{Duration: 100 * time.Millisecond, Ease: internal.EaseInBack}, Pose: true, Opacity: true}),
 		s.Enter(s.Pose(s.Transform{Scale: 0.3}), s.Opacity(0)),
 		s.Exit(s.Pose(s.Transform{Scale: 0.3}), s.Opacity(0)),
 	}
 	box := ui.Box().Style(
 		s.Width(t.Space(4)), s.Height(t.Space(4)), s.Radius(internal.ControlRadius(t, Small)),
 		s.Align(s.Center), s.Justify(s.Center), s.NoShrink(true),
-		ui.Animate(&ui.Transition{Animation: internal.MotionMid(), Colors: true}),
+		// antd Checkbox 方块：all 300ms（默认 CSS ease，checkbox/style/index.js:66）。
+		ui.Animate(&ui.Transition{Animation: ui.Animation{Duration: 300 * time.Millisecond, Ease: internal.EaseCSS}, Colors: true}),
 		s.Dynamic(func() s.Attr {
 			switch {
 			case cfg.disabled:
@@ -123,7 +139,7 @@ func checkboxFace(t *ui.Theme, cfg *controlConfig, state func() ui.CheckState) u
 				if cfg.disabled {
 					dot = internal.TextDisabled(t)
 				}
-				ui.Box().Style(append(pop, s.Width(t.Space(2)), s.Height(t.Space(2)), s.Background(dot))...)
+				ui.Box().Style(append(mixedPop, s.Width(t.Space(2)), s.Height(t.Space(2)), s.Background(dot))...)
 			}
 		})
 	})
@@ -417,7 +433,7 @@ func Radio[T comparable](selected *ui.Signal[T], value T, label string, opts ...
 				case cfg.disabled:
 					return s.Of(s.Background(internal.FillDisabled(t)), s.BorderWidth(1), s.BorderColor(s.Palette.Border))
 				case selected.Get() == value:
-					hover := HoverColor(t, s.Palette.Accent)
+					hover := HoverColor(t, t.Accent)
 					return s.Of(
 						s.Background(s.Palette.Accent), s.BorderWidth(1), s.BorderColor(s.Palette.Accent),
 						s.Hover(s.Background(hover), s.BorderColor(hover)),
@@ -438,9 +454,11 @@ func Radio[T comparable](selected *ui.Signal[T], value T, label string, opts ...
 					ui.Box().Style(
 						s.Width(t.Space(1.5)), s.Height(t.Space(1.5)), s.Radius(t.Space(0.75)),
 						s.Background(inner),
-						ui.Animate(&ui.Transition{Animation: ui.Animation{Duration: 200 * time.Millisecond, Ease: internal.EaseOutBack}, Pose: true, Opacity: true}),
-						s.Enter(s.Pose(s.Transform{Scale: 0.1}), s.Opacity(0)),
-						s.Exit(s.Pose(s.Transform{Scale: 0.1}), s.Opacity(0)),
+						// antd Radio 内点：300ms EaseInOutCirc，scale(0)→1 + opacity 0→1
+						// （radio/style/index.js:161-174,195-201）；圆环另走 200ms。
+						ui.Animate(&ui.Transition{Animation: ui.Animation{Duration: 300 * time.Millisecond, Ease: internal.EaseInOutCirc}, Pose: true, Opacity: true}),
+						s.Enter(s.Pose(s.Transform{Scale: 0}), s.Opacity(0)),
+						s.Exit(s.Pose(s.Transform{Scale: 0}), s.Opacity(0)),
 					)
 				}
 			})

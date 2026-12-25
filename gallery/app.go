@@ -72,6 +72,9 @@ type Gallery struct {
 	// skipFocus 键盘「跳到示例内容」的目标：1 表示把焦点交给首张示例卡的
 	// 首个操作（复制代码）；FocusBind 在焦点移走时把它清回 0。
 	skipFocus *ui.Signal[int]
+	// searchOrigin 搜索自动跳到命中第一页之前所在的页：清空搜索时回到它
+	// （用户在侧栏/卡片主动点选结果会清空此值，清空后停在新页不回跳）。
+	searchOrigin string
 	// navScroll / homeScroll：侧栏目录与总览页的滚动位置。主题切换会重建根
 	// 视图，绑定 ScrollState 后重建的容器停在上次的位置。
 	navScroll  *ui.ScrollState
@@ -312,8 +315,16 @@ func (g *Gallery) View() {
 	// 搜索词变化时回到总览顶部：搜索结果是另一份列表，不能沿用上一份
 	// 列表的滚动位置。这个监听放在根视图（而非 homePage）里，主题重建
 	// 根视图时仍保留用户搜索期间的滚动位置。
-	ui.Watch(g.query.Get, func(_, _ string) {
+	ui.Watch(g.query.Get, func(q, prev string) {
 		g.homeScroll.ScrollTo(0, 0)
+		// 清空搜索：回到输入搜索词之前所在的控件页（搜索自动跳到命中第一页
+		// 会丢失原阅读位置）。主动点选搜索结果时 navItem/overviewCard 已把
+		// searchOrigin 清空，不会回跳。
+		if strings.TrimSpace(q) == "" && strings.TrimSpace(prev) != "" && g.searchOrigin != "" {
+			origin := g.searchOrigin
+			g.searchOrigin = ""
+			g.selected.Set(origin)
+		}
 	})
 	ui.Watch(g.themeKey, func(_, _ galleryTheme) {
 		ant.Apply(g.token())
@@ -349,6 +360,11 @@ func (g *Gallery) root() {
 		return ""
 	}, func(effective, _ string) {
 		if effective != "" && effective != homeName && g.selected.Peek() != effective {
+			if g.searchOrigin == "" {
+				if cur := g.selected.Peek(); cur != "" && cur != homeName {
+					g.searchOrigin = cur
+				}
+			}
 			g.selected.Set(effective)
 		}
 	})
@@ -472,14 +488,17 @@ func (g *Gallery) mobileTopBar() {
 		}).Style(style.FontSize(fontAt(t, 0.95)), style.FontWeight(600), style.TextColor(style.Palette.Text), style.SingleLine(true), style.Grow(1))
 
 		// 亮暗切换收进顶栏（手机上最常用的操作一键直达，且不再占用工具条
-		// 一行）：默认档 32px 高的触控目标，48px 的顶栏容得下。
+		// 一行）：Large 档 40px 高（项高 36px），居中对齐 48px 顶栏。
 		themeIdx := 0
 		if g.dark.Peek() {
 			themeIdx = 1
 		}
-		seg(themeIdx, []string{"亮", "暗"}, func(sel int) {
+		themeSeg := seg(themeIdx, []string{"亮", "暗"}, func(sel int) {
 			g.dark.Set(sel == 1)
-		})
+		}, ant.Size(ant.Large))
+		// ant.Segmented 自带 AlignSelf(Start)（工具条里左对齐）；顶栏里要覆盖为
+		// Center，否则 40px 高的控件贴在 48px 顶栏的上缘。
+		themeSeg.Style(style.AlignSelf(style.Center))
 	})
 }
 
@@ -513,13 +532,72 @@ func fontAt(t *ui.Theme, ratio float32) float32 {
 	return 12
 }
 
+// isASCIIPageName 报告页名是否为英文（antd 官网式「英文名 + 中文名」的双语
+// 标题只适用于英文页名）。「IDE 风格」这类中文页名再并排中文名会变成
+// 「IDE 风格 IDE 布局示例」的近义重复：标题 / 侧栏 / 首页卡片一律只显示
+// 一个名称（PageZh 优先，即「IDE 布局示例」）。
+func isASCIIPageName(name string) bool {
+	for _, r := range name {
+		if r > 127 {
+			return false
+		}
+	}
+	return true
+}
+
+// pageHeading 返回该页的单一显示标题：英文页名返回原名；非 ASCII 页名返回
+// 其中文名（未收录时回落原名）。
+func pageHeading(name string) string {
+	if !isASCIIPageName(name) {
+		if zh := samples.PageZh(name); zh != "" {
+			return zh
+		}
+	}
+	return name
+}
+
+// crumbLink 面包屑的可点祖先项：muted 文字 + hover 浅底 + 正常 focus 环。
+func (g *Gallery) crumbLink(label string, onClick func()) ui.Element {
+	c := ui.Current()
+	t := ui.Untrack(c.Theme)
+	b := ui.ButtonBase().Style(style.Padding(0, t.Space(1)), style.Radius(t.Radius), style.Hover(style.Background(style.Palette.SurfaceHover))).Label(label)
+	b.Children(func() {
+		ui.Text(label).Style(style.TextColor(style.Palette.TextMuted), style.FontSize(fontAt(t, 0.72)), style.SingleLine(true))
+	})
+	b.OnClick(onClick)
+	return b
+}
+
+// crumbSep 面包屑的「 / 」分隔符；末项用正文色（antd Breadcrumb lastItemColor）。
+func (g *Gallery) crumbSep() ui.Element {
+	c := ui.Current()
+	t := ui.Untrack(c.Theme)
+	return ui.Text(" / ").Style(style.TextColor(style.Palette.TextMuted), style.FontSize(fontAt(t, 0.72)))
+}
+
+// noMatchEmpty 是 Gallery 的搜索空态（首页与控件页共用）：与 ant.Empty 同形
+// （56px 文件夹线性图标 + 说明），但说明文字用 TextMuted（0.65）而不是
+// antd colorTextDescription（0.45，亮色 #878787 on #f5f5f5 = 3.08:1）。
+// 图标纯装饰；文字达到 4.5:1 以上。
+func (g *Gallery) noMatchEmpty() ui.Element {
+	c := ui.Current()
+	t := ui.Untrack(c.Theme)
+	col := ui.Column().Style(style.Align(style.Center), style.Gap(t.Space(2)))
+	col.Children(func() {
+		ant.Icon(ant.Folder, ant.IconSizeDIP(t.Space(14)), ant.IconColor(style.Palette.TextMuted.Alpha(0.55)))
+		ui.Text("未找到匹配的控件，试试其他关键词").Style(style.TextColor(style.Palette.TextMuted), style.FontSize(t.FontSize))
+	})
+	return col
+}
+
 // seg 渲染工具条上的分段控制器：Gallery 吃自己的狗粮，直接用 ant.Segmented。
 // index 为当前选中下标（由 Gallery 状态推导，受控），用户切换时经 onChange
 // 写回状态；选中信号是本次构建的局部信号，区域重建时按最新状态重新初始化。
 // opts 追加选项（窄屏传 ant.Size(ant.Large) 保证触控目标 ≥40px）。
-func seg(index int, labels []string, onChange func(sel int), opts ...ant.ControlOption) {
+// 返回分段控件本身，调用方可追加对齐等样式（如窄屏顶栏居中）。
+func seg(index int, labels []string, onChange func(sel int), opts ...ant.ControlOption) ui.Element {
 	sel := ui.NewSignal(index)
-	ant.Segmented(sel, labels, append(opts, ant.OnChange(func() { onChange(sel.Peek()) }))...)
+	return ant.Segmented(sel, labels, append(opts, ant.OnChange(func() { onChange(sel.Peek()) }))...)
 }
 
 // toolGroup 控制条上的一组「标签 + 控件」。
@@ -554,13 +632,29 @@ func toolGroupAfterDivider(label string, body func()) ui.Element {
 func (g *Gallery) header(k pageKey) {
 	c := ui.Current()
 	t := ui.Untrack(c.Theme)
+	// 桌面页头与总览使用同一水平留白 (t.Space(6)=24)：旧实现首页 40 / 控件页 16，
+	// 从总览点进控件页时文字与卡片整体左移 24px；窄屏两者同为 16。
+	padX := t.Space(6)
+	if g.narrow() {
+		padX = t.Space(4)
+	}
+	head := ui.Column().Style(style.Width(style.Fill), style.Padding(t.Space(4), padX), style.Gap(t.Space(2)), style.Background(style.Palette.Surface), style.BorderWidth(1), style.BorderWidth(0, 0, 1, 0), style.BorderColor(style.Palette.Border))
 	// 搜索无结果：中性「搜索结果」页头。旧实现会回退到未注册的
 	// ControlPage{Gallery} 占位，显示 “Gallery Gallery”“组件总览 / / Gallery”
 	// 和内部注册说明，既误导用户，又与移动端顶栏的旧页名矛盾。
 	if k.page == "" {
-		head := ui.Column().Style(style.Width(style.Fill), style.Padding(t.Space(4), t.Space(4)), style.Gap(t.Space(2)), style.Background(style.Palette.Surface), style.BorderWidth(1), style.BorderWidth(0, 0, 1, 0), style.BorderColor(style.Palette.Border))
 		head.Children(func() {
-			ui.Textf("%s / %s", homeName, "搜索").Style(style.TextColor(style.Palette.TextMuted), style.FontSize(fontAt(t, 0.72)))
+			crumb := ui.Row().Style(style.Align(style.Center))
+			crumb.Children(func() {
+				g.crumbLink(homeName, func() {
+					g.query.Set("")
+					g.selected.Set(homeName)
+					g.homeScroll.ScrollTo(0, 0)
+					writeHashPage(homeName)
+				})
+				g.crumbSep()
+				ui.Text("搜索").Style(style.TextColor(style.Palette.Text), style.FontSize(fontAt(t, 0.72)))
+			})
 			ui.Text("搜索结果").Style(style.FontSize(t.Rem(1.71)), style.FontWeight(600), style.TextColor(style.Palette.Text))
 			ui.Text("没有与搜索词匹配的控件，试试更短的关键词，或清空搜索。").Style(style.TextColor(style.Palette.TextMuted), style.FontSize(fontAt(t, 0.9)))
 			g.tools(true)
@@ -573,17 +667,40 @@ func (g *Gallery) header(k pageKey) {
 		return
 	}
 
-	// 左右内边距与内容区一致（Space(4)）：页头文字与卡片外框左对齐，
-	// 不再相对卡片标题内缩 9px、相对卡片外框外凸 8px。
-	head := ui.Column().Style(style.Width(style.Fill), style.Padding(t.Space(4), t.Space(4)), style.Gap(t.Space(2)), style.Background(style.Palette.Surface), style.BorderWidth(1), style.BorderWidth(0, 0, 1, 0), style.BorderColor(style.Palette.Border))
 	head.Children(func() {
-		ui.Textf("%s / %s / %s", homeName, d.Category, d.Name).
-			Style(style.TextColor(style.Palette.TextMuted), style.FontSize(fontAt(t, 0.72)))
+		// 面包屑：祖先可点（组件总览→回总览；分类→回总览并按该分类过滤），
+		// 末项用正文色（antd Breadcrumb lastItemColor=colorText）；旧实现是
+		// 一整段 TextMuted 静态文字，既无层级也无返回入口。
+		crumb := ui.Row().Style(style.Align(style.Center))
+		crumb.Children(func() {
+			g.crumbLink(homeName, func() {
+				g.query.Set("")
+				g.selected.Set(homeName)
+				g.homeScroll.ScrollTo(0, 0)
+				g.codeTab.Set(0)
+				writeHashPage(homeName)
+			})
+			g.crumbSep()
+			cat := string(d.Category)
+			g.crumbLink(cat, func() {
+				g.query.Set(cat)
+				g.selected.Set(homeName)
+				g.homeScroll.ScrollTo(0, 0)
+				g.codeTab.Set(0)
+				writeHashPage(homeName)
+			})
+			g.crumbSep()
+			ui.Text(pageHeading(d.Name)).Style(style.TextColor(style.Palette.Text), style.FontSize(fontAt(t, 0.72)))
+		})
 
 		title := ui.Row().Style(style.Align(style.Center), style.Gap(t.Space(2)))
 		title.Children(func() {
-			ui.Text(d.Name).Style(style.FontSize(t.Rem(1.71)), style.FontWeight(600), style.TextColor(style.Palette.Text))
-			if zh := samples.PageZh(d.Name); zh != "" && zh != d.Name {
+			ui.Text(pageHeading(d.Name)).Style(style.FontSize(t.Rem(1.71)), style.FontWeight(600), style.TextColor(style.Palette.Text))
+			if isASCIIPageName(d.Name) {
+				zh := samples.PageZh(d.Name)
+				if zh == "" || zh == d.Name {
+					return
+				}
 				ui.Text(zh).Style(style.FontSize(t.Rem(1.14)), style.TextColor(style.Palette.TextMuted))
 			}
 		})
@@ -682,9 +799,28 @@ func (g *Gallery) toolsNarrow(t *ui.Theme, withCompare bool) {
 		})
 		row2 := ui.Row().Style(style.Align(style.Center), style.Gap(t.Space(4)), style.Wrap(true))
 		row2.Children(func() {
-			toolGroup("品牌色", func() { g.brandSwatches() })
+			toolGroup("品牌色", func() {
+				g.brandSwatches()
+				// 触屏没有 hover：当前选中色的名称 + HEX 常显在色板右侧，
+				// 不让有视力用户（尤其色觉障碍）只能靠猜色点。
+				name, hex := brandChoice(g.brand.Peek())
+				ui.Text(name+" "+hex).Style(style.TextColor(style.Palette.TextMuted), style.FontSize(fontAt(t, 0.72)), style.SingleLine(true))
+			})
 		})
 	})
+}
+
+// brandChoice 把 brand 信号值映射成展示用的「名称 #HEX」：空值 = 默认拂晓蓝。
+func brandChoice(brand string) (name, hex string) {
+	if brand == "" {
+		return brandColors[0].name, brandColors[0].hex
+	}
+	for _, bc := range brandColors {
+		if bc.hex == brand {
+			return bc.name, bc.hex
+		}
+	}
+	return brand, brand
 }
 
 // brandSwatches 品牌色色板（宽屏/窄屏工具条共用）。窄屏（触屏）加大到
@@ -728,7 +864,9 @@ func (g *Gallery) brandSwatches() {
 				attrs = append(attrs, style.Shadow(style.BoxShadow{X: 0, Y: 0, Blur: 0, Spread: 1, Color: style.Palette.Border}))
 			}
 			// 选中态进入可访问树：toggle button + Checked（aria-pressed 等价物）。
-			sw := ui.ButtonBase().Style(attrs...).Label("品牌色·" + bc.name).Role(ui.RoleToggleButton).Checked(on)
+			// 可见提示：悬停 600ms 出「拂晓蓝 #1677ff」；仅有色点的界面无法
+			// 让有视力用户（尤其色觉障碍）知道名称与 HEX，朗读名也一并保留。
+			sw := ui.ButtonBase().Style(attrs...).Label("品牌色·" + bc.name).Role(ui.RoleToggleButton).Checked(on).Tooltip(bc.name + " " + bc.hex)
 			sw.Children(func() {
 				if on {
 					// 白勾在浅色块上不足 3:1（青柠 #13c2c2 仅 2.21:1）时改用深色勾；
@@ -757,7 +895,7 @@ func (g *Gallery) content(k pageKey) {
 	d, ok := pageByName(k.page)
 	if !ok {
 		ui.Column().Style(style.Width(style.Fill), style.Height(style.Fill), style.Align(style.Center), style.Justify(style.Center), style.Gap(t.Space(4))).Children(func() {
-			ant.Empty(ant.EmptyDescription("未找到匹配的控件，试试其他关键词"))
+			g.noMatchEmpty()
 			// 空态给出可执行的下一步：清空搜索回到之前的控件页（搜索词为空时
 			// 页面本来就不会走到这里）。
 			ui.Row().Style(style.Width(style.Fill), style.Justify(style.Center)).Children(func() {
@@ -783,7 +921,11 @@ func (g *Gallery) content(k pageKey) {
 			// 内容溢出卡片绘制，滚动到底也看不到卡片底部）。
 			// 底部多留 Space(8)：FloatButton 这类固定浮层会压住最后一张卡的
 			// 操作条，滚到底时留出安全区。
-			col := ui.Column().Style(style.Width(style.Fill), style.NoShrink(true), style.Padding(t.Space(4), t.Space(4), t.Space(24), t.Space(4)), style.Gap(t.Space(4))) // 底部安全区 96px：固定的悬浮按钮占底部 48 + 40 = 88px，留少了会压住最后一张卡的操作条
+			padX := t.Space(6)
+			if g.narrow() {
+				padX = t.Space(4)
+			}
+			col := ui.Column().Style(style.Width(style.Fill), style.NoShrink(true), style.Padding(t.Space(4), padX, t.Space(24), padX), style.Gap(t.Space(4))) // 底部安全区 96px：固定的悬浮按钮占底部 48 + 40 = 88px，留少了会压住最后一张卡的操作条
 			col.Children(func() {
 				// 对比模式：一次只展示当前示例（亮暗/密度上下分栏），
 				// 示例用页签切换；页签绑定 Gallery 的 codeTab 信号，点击后
@@ -854,15 +996,18 @@ func (g *Gallery) demoCard(page string, index int, smp samples.Sample, bindSkip 
 			// 对比模式由 pageKey 驱动重建，这里读一次当前值即可。
 			switch g.compare.Peek() {
 			case compareTheme:
-				// 两个子面板上下排列（各占一半面板高度）；
-				// 各自内容超出时由 comparePane 内部的 Scroll 滚动，不截断。
-				col := ui.Column().Style(style.Width(style.Fill), style.Height(style.Fill), style.Gap(t.Space(2)))
+				// 两个子面板上下排列（各占一半面板高度）；高度用固定上限
+				// t.Space(100)（标准档 400px → 每栏约 196px），各自内容超出时
+				// 由 comparePane 内部的 Scroll 滚动。此前 Height(Fill) 在内容自适应
+				// 的 body 里等于内容高：Table/Upload 的暗色栏与第二栏落到首屏外，
+				// “各占一半、面板内滚动”从未成立。
+				col := ui.Column().Style(style.Width(style.Fill), style.Height(t.Space(100)), style.Gap(t.Space(2)))
 				col.Children(func() {
 					g.comparePane("亮色", g.tokenOf(false, g.density.Peek()), smp.View)
 					g.comparePane("暗色", g.tokenOf(true, g.density.Peek()), smp.View)
 				})
 			case compareDensity:
-				col := ui.Column().Style(style.Width(style.Fill), style.Height(style.Fill), style.Gap(t.Space(2)))
+				col := ui.Column().Style(style.Width(style.Fill), style.Height(t.Space(100)), style.Gap(t.Space(2)))
 				col.Children(func() {
 					g.comparePane("标准密度", g.densityCompareToken(g.dark.Peek(), ant.Comfortable), smp.View)
 					g.comparePane("紧凑密度", g.densityCompareToken(g.dark.Peek(), ant.Compact), smp.View)
@@ -1030,7 +1175,9 @@ func (g *Gallery) codeView(key string, smp samples.Sample) {
 		if narrow {
 			btnSize = ant.Size(ant.Middle)
 		}
-		bar := ui.Row().Style(style.Width(style.Fill), style.Align(style.Center), style.Justify(style.End), style.Gap(t.Space(2)), style.Padding(0, 0, t.Space(2), 0))
+		// Sticky：页面外层滚动时「收起代码」条贴在内容视口顶部（背景与代码区
+		// 同色，盖住滚到下面的代码），用户不必滚回来找收起入口。
+		bar := ui.Row().Style(style.Width(style.Fill), style.Align(style.Center), style.Justify(style.End), style.Gap(t.Space(2)), style.Padding(0, 0, t.Space(2), 0), style.Position(style.Sticky), style.Top(0), style.ZIndex(2), style.Background(etk.BgLayout))
 		bar.Children(func() {
 			ant.Button("收起代码", btnSize, ant.ButtonText(), ant.OnClick(func() {
 				g.expanded.Delete(key)
@@ -1052,8 +1199,30 @@ func (g *Gallery) codeView(key string, smp samples.Sample) {
 		// 结构体（会使编辑器渲染异常），必须走 AntToken → ant.Sub 正规通道。
 		ui.ScrollView().Style(style.Width(style.Fill), style.MaxHeight(t.Space(120))).Children(func() {
 			ant.Sub(etk).Style(style.Width(style.Fill)).Children(func() {
+				// GC-08：亮色 GitHub 默认注释 #6e7781 在 #f5f5f5 上仅 4.17:1；
+				// 用局部 editor 主题把注释覆为 #57606a（≥5.8:1），暗色保持
+				// 默认 #8b949e（5.99:1）。必须先进入 ant.Sub 再取当前主题，
+				// 让背景 / 文字与代码区实际底色一致。
+				st.Theme = editorThemeFor(ui.Untrack(ui.Current().Theme))
 				ant.CodeEditor(st).Style(style.Width(style.Fill))
 			})
 		})
 	})
+}
+
+// codeCommentColor 是代码注释 token 在 Gallery 代码区里的颜色：亮色比
+// GitHub 默认 #6e7781 更深（在 #f5f5f5 上 4.17→≥4.5:1）；暗色沿用默认。
+func codeCommentColor(dark bool) style.Color {
+	if dark {
+		return style.Hex("#8b949e")
+	}
+	return style.Hex("#57606a")
+}
+
+// editorThemeFor 生成 Gallery 代码区使用的局部 editor 主题：默认 GitHub 配色，
+// 仅覆写注释 token 的对比度（其余 token 保持 MyGo 默认；暗色不回归）。
+func editorThemeFor(t *ui.Theme) *editor.Theme {
+	th := editor.DefaultTheme(t)
+	th.Tokens[editor.TokenComment].Color = codeCommentColor(t.Dark)
+	return th
 }

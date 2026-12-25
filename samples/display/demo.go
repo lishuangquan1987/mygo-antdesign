@@ -28,7 +28,7 @@ func Demo() samples.WidgetDemo {
 		Samples: []samples.Sample{
 			{
 				Title:       "标签",
-				Description: "语义色系从主题派生；TagPreset 取色板预设色，TagColor 传任意色值。",
+				Description: "基础与扩展色系；TagPreset 取色板预设色，TagColor 传任意色值。语义色标签见「状态标签」，可关闭标签见下文。",
 				Code:        samples.Extract(demoSrc, "tags"),
 				View:        Tags,
 			},
@@ -76,7 +76,7 @@ func Demo() samples.WidgetDemo {
 			},
 			{
 				Title:       "时间轴待办节点",
-				Description: "末尾追加空心灰点，表示尚未发生的步骤。",
+				Description: "末尾以旋转的 loading 图标追加待办节点，表示尚未发生的步骤。",
 				Code:        samples.Extract(demoSrc, "timelinependingnode"),
 				View:        TimelinePendingNodeDemo,
 				Page:        "Timeline",
@@ -259,7 +259,7 @@ func Demo() samples.WidgetDemo {
 				Page:        "Skeleton",
 			},
 			{
-				Title:       "金色与青色标签",
+				Title:       "扩展色系标签",
 				Description: "TagGold / TagCyan / TagMagenta 扩展色系；TagPreset 取色板预设色，TagColor 传任意色值。",
 				Code:        samples.Extract(demoSrc, "taggold"),
 				View:        TagGoldDemo,
@@ -379,7 +379,7 @@ func Demo() samples.WidgetDemo {
 			},
 			{
 				Title:       "骨架动画",
-				Description: "SkeletonActive 开启呼吸动画（系统「减少动态效果」时自动保持静态）。",
+				Description: "SkeletonActive 开启 1.4s 渐变扫光动画（系统「减少动态效果」时自动保持静态）。",
 				Code:        samples.Extract(demoSrc, "skeletonactive"),
 				View:        SkeletonActiveDemo,
 				Page:        "Skeleton",
@@ -420,6 +420,13 @@ func Demo() samples.WidgetDemo {
 				View:        BorderBeamStandaloneDemo,
 				Page:        "BorderBeam",
 			},
+			{
+				Title:       "组图预览切换",
+				Description: "ImageGroup 把多张图并入同一预览层：左右按钮或键盘 ←/→ 切换，切换后缩放 / 旋转重置。",
+				Code:        samples.Extract(demoSrc, "imagegroup"),
+				View:        ImageGroupDemo,
+				Page:        "Image",
+			},
 		},
 	}
 }
@@ -430,15 +437,31 @@ func Tags() {
 	row := ui.Row().Style(s.Gap(ui.Untrack(c.Theme).Space(2)), s.Wrap(true))
 	row.Children(func() {
 		ant.Tag("默认")
-		ant.Tag("成功", ant.TagSuccess())
-		ant.Tag("警告", ant.TagWarning())
-		ant.Tag("错误", ant.TagError())
-		ant.Tag("品牌", ant.TagPrimary())
 		ant.Tag("洋红", ant.TagMagenta())
 		ant.Tag("青色", ant.TagCyan())
 		ant.Tag("金色", ant.TagGold())
-		ant.Tag("紫色", ant.TagPreset(ant.PresetPurple), ant.TagClosable())
+		ant.Tag("紫色", ant.TagPreset(ant.PresetPurple))
 		ant.Tag("自定义色", ant.TagColor(s.Hex("#87d068")))
+	})
+}
+
+// /sample
+
+// sample:imagegroup
+func ImageGroupDemo() {
+	c := ui.Current()
+	svgs := make([]ui.ImageSource, 0, 3)
+	for _, raw := range []string{pictureSVG, pictureSVG2, pictureSVG3} {
+		svg, err := ui.ParseSVG([]byte(raw))
+		if err != nil {
+			return
+		}
+		svgs = append(svgs, svg)
+	}
+	col := ui.Column().Style(s.Width(s.Fill), s.Gap(ui.Untrack(c.Theme).Space(2)))
+	col.Children(func() {
+		ant.ImageGroup(svgs, ant.ImageWidth(16))
+		ant.TextMuted("点击任一缩略图打开预览；左右按钮或键盘 ←/→ 切换组图。")
 	})
 }
 
@@ -500,11 +523,11 @@ func CardDemo() {
 		ant.CardExtra(func() {
 			ant.Button("更多", ant.ButtonText())
 		}),
-		ant.CardActions(func() {
-			// 底部操作区对齐 antd：两个小号文字按钮（取消 / 确定）。
-			ant.Button("取消", ant.ButtonText(), ant.Size(ant.Small))
-			ant.Button("确定", ant.ButtonText(), ant.Size(ant.Small))
-		}))
+		ant.CardActionsEach(
+			// 底部操作区对齐 antd：两个小号文字按钮各占等宽一格、居中。
+			func() { ant.Button("取消", ant.ButtonText(), ant.Size(ant.Small)) },
+			func() { ant.Button("确定", ant.ButtonText(), ant.Size(ant.Small)) },
+		))
 }
 
 // /sample
@@ -555,10 +578,8 @@ func SkeletonStatDemo() {
 func DescTimelineDemo() {
 	c := ui.Current()
 	t := ui.Untrack(c.Theme)
-	// 紧凑间距：Descriptions + Timeline 合计高度需在预览面板内完整
-	// 展示（含末项），不留被底边截断的半行。描述 3 列压成单行，
-	// 时间轴 3 项，保证 800px 视口下完整收尾。
-	col := ui.Column().Style(s.Width(s.Fill), s.Gap(t.Space(1)))
+	// 组合示例间距：Descriptions 与 Timeline 留 12px，避免时间轴首节点贴住描述行。
+	col := ui.Column().Style(s.Width(s.Fill), s.Gap(t.Space(3)))
 	col.Children(func() {
 		ant.Descriptions([]ant.DescriptionItem{
 			{Label: "用户名", Value: "张三"},
@@ -566,9 +587,9 @@ func DescTimelineDemo() {
 			{Label: "状态", Value: "已启用"},
 		}, ant.DescriptionsColumns(3))
 		ant.Timeline([]ant.TimelineItem{
-			{Title: "创建订单", Description: "2026-11-27 09:00"},
-			{Title: "已支付", Description: "2026-11-27 09:05", Color: ant.TimelineGreen},
-			{Title: "已完成", Color: ant.TimelineGray},
+			{Title: "2026-11-27 09:00", Description: "创建订单"},
+			{Title: "2026-11-27 09:05", Description: "已支付", Color: ant.TimelineGreen},
+			{Description: "已完成", Color: ant.TimelineGray},
 		})
 	})
 }
@@ -629,6 +650,12 @@ func ListDemo() {
 
 // pictureSVG 是 Image 示例用的风景占位图（蓝天、太阳与山丘）。
 const pictureSVG = `<?xml version="1.0" encoding="utf-8"?><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 120"><rect width="160" height="120" fill="#e6f4ff"/><circle cx="118" cy="34" r="16" fill="#ffd666"/><path d="M0 96 L44 50 L84 96 Z" fill="#95de64"/><path d="M50 96 L100 38 L160 96 Z" fill="#52c41a"/><rect y="96" width="160" height="24" fill="#d9f7be"/></svg>`
+
+// pictureSVG2 / pictureSVG3 是组图示例用的另外两张风景（与第一张配色不同，
+// 方便确认左右切换确实换了图）。
+const pictureSVG2 = `<?xml version="1.0" encoding="utf-8"?><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 120"><rect width="160" height="120" fill="#fff1f0"/><circle cx="42" cy="30" r="15" fill="#ff7875"/><path d="M0 96 L52 44 L96 96 Z" fill="#ffa39e"/><path d="M70 96 L118 42 L160 96 Z" fill="#ff4d4f"/><rect y="96" width="160" height="24" fill="#ffccc7"/></svg>`
+
+const pictureSVG3 = `<?xml version="1.0" encoding="utf-8"?><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 120"><rect width="160" height="120" fill="#f9f0ff"/><circle cx="112" cy="32" r="16" fill="#b37feb"/><path d="M0 96 L40 54 L80 96 Z" fill="#d3adf7"/><path d="M58 96 L104 42 L160 96 Z" fill="#9254de"/><rect y="96" width="160" height="24" fill="#efdbff"/></svg>`
 
 // sample:image
 func ImageDemo() {
@@ -758,9 +785,11 @@ func AccordionDemo() {
 		})
 		// 电平条不加水平内边距：左右边缘与上方折叠面板的边线对齐。本示例经
 		// pages.go 的「折叠块与电平条」映射同时作为 Meter 页的示例，不能移除。
-		meterRow := ui.Column().Style(s.Width(s.Fill))
+		meterRow := ui.Column().Style(s.Width(s.Fill), s.Gap(ui.Untrack(c.Theme).Space(1)))
 		meterRow.Children(func() {
-			ant.Meter(72, ant.MeterLevels(&ui.MeterLevels{Warning: 60, Critical: 85}))
+			ant.Meter(72, ant.MeterLabel("资源占用 72 / 100，警告"),
+				ant.MeterLevels(&ui.MeterLevels{Warning: 60, Critical: 85}))
+			ui.Text("警告 · 72 / 100").Style(s.TextColor(s.Palette.TextMuted), s.FontSize(12))
 		})
 	})
 }
@@ -822,11 +851,11 @@ func CardExtraDemo() {
 			ant.Paragraph("本周提交 42 次，合并 7 个 PR。")
 		}, ant.CardExtra(func() {
 			ant.Button("更多", ant.Size(ant.Small), ant.ButtonText())
-		}), ant.CardActions(func() {
-			// 直接把按钮作为操作栏子项：CardActions 会均分宽度并在相邻项之间画分隔线。
-			ant.Button("编辑", ant.Size(ant.Small), ant.ButtonText())
-			ant.Button("分享", ant.Size(ant.Small), ant.ButtonText())
-		}))
+		}), ant.CardActionsEach(
+			// 每个动作一格：等宽并居中，相邻格之间画分隔线。
+			func() { ant.Button("编辑", ant.Size(ant.Small), ant.ButtonText()) },
+			func() { ant.Button("分享", ant.Size(ant.Small), ant.ButtonText()) },
+		))
 	})
 }
 
@@ -865,8 +894,8 @@ func TimelinePendingNodeDemo() {
 	col := ui.Column().Style(s.Width(s.Fill))
 	col.Children(func() {
 		ant.Timeline([]ant.TimelineItem{
-			{Title: "创建订单", Description: "2026-11-27 09:00"},
-			{Title: "支付完成", Description: "2026-11-27 09:05"},
+			{Title: "2026-11-27 09:00", Description: "创建订单"},
+			{Title: "2026-11-27 09:05", Description: "支付完成"},
 		}, ant.TimelinePending("等待发货"))
 	})
 }
@@ -1338,9 +1367,9 @@ func TimelineColorsDemo() {
 	col := ui.Column().Style(s.Width(s.Fill))
 	col.Children(func() {
 		ant.Timeline([]ant.TimelineItem{
-			{Title: "构建通过", Description: "2026-11-29 10:02", Color: ant.TimelineGreen},
-			{Title: "灰度发布", Description: "2026-11-29 10:20", Color: ant.TimelineBlue},
-			{Title: "监控告警", Description: "2026-11-29 10:41", Color: ant.TimelineRed},
+			{Title: "2026-11-29 10:02", Description: "构建通过", Color: ant.TimelineGreen},
+			{Title: "2026-11-29 10:20", Description: "灰度发布", Color: ant.TimelineBlue},
+			{Title: "2026-11-29 10:41", Description: "监控告警", Color: ant.TimelineRed},
 		})
 	})
 }

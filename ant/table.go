@@ -41,6 +41,7 @@ type tableConfig struct {
 	keySel       *ui.Set[string]
 	keys         []string
 	onSort       func(col string, descending bool)
+	onSortClear  func(col string)
 	render       func(row, col int) ui.Element
 	pageSize     int
 	current      *ui.Signal[int]
@@ -51,6 +52,8 @@ type tableConfig struct {
 	bordered     bool
 	emptyText    string
 	summary      func()
+	expand       func(row int) []int
+	expandSet    *ui.Set[int]
 }
 
 // TableSummary 汇总行（antd Table.Summary）：在数据行之后渲染一条容器底色、
@@ -157,8 +160,31 @@ func TableSelectionOf(sel *ui.Set[string]) TableOption {
 // TableOnSort 排序变化回调（点击表头切换升 / 降序时触发；首次显示与行数变化
 // 不触发）：col 为列标识（TableColumn.ID，留空时为 Title），descending 为
 // 是否降序。排序状态由库内信号持久化，调用方无需回写。
+// 排序循环对齐 antd 6.7.2（useSorter 的 asc → desc → 取消）：第三次点击同一
+// 表头会取消排序；取消不会以 (col,false) 误报成一次升序，而是由
+// TableOnSortClear 报告（见下）。需要感知“取消排序”的调用方请同时传它。
 func TableOnSort(fn func(col string, descending bool)) TableOption {
 	return func(c *tableConfig) { c.onSort = fn }
+}
+
+// TableOnSortClear 取消排序回调：点击已降序的同一表头第三次时触发（antd
+// table sortDirections 的第三态，恢复原始行序）。col 为被取消的列标识
+// （TableColumn.ID，留空时为 Title）。该选项是 TableOnSort 的补充——原
+// `(col, descending bool)` 签名无法表达“取消”，因此不改 TableOnSort 的
+// 语义、只新增这个回调。
+func TableOnSortClear(fn func(col string)) TableOption {
+	return func(c *tableConfig) { c.onSortClear = fn }
+}
+
+// TableExpandable 树形数据表格（antd Table 的 tree data / expandable）：
+// children 返回某一行（0 起行号）的直接子行下标；expanded 为展开中的父行
+// 下标集合，传 nil 时由控件自管（初始全部收起）。有子行的行首显示展开 /
+// 收起箭头（读屏名 TableExpand / TableCollapse），子行按层级缩进，被收起
+// 父行的全部后代隐藏（过滤在行序派生阶段完成，排序 / 分页仍作用于行）。
+// 当前不支持与 TablePageSize 组合（页数仍按全部行计算）；需要默认展开时
+// 把根行下标预置进 expanded，或先展开再观察。
+func TableExpandable(children func(row int) []int, expanded *ui.Set[int]) TableOption {
+	return func(c *tableConfig) { c.expand = children; c.expandSet = expanded }
 }
 
 // Table 数据表格（antd Table）。rows 为字符串单元格（行为主序）。
@@ -173,9 +199,10 @@ func TableOnSort(fn func(col string, descending bool)) TableOption {
 // 排序默认「数字列按数值比较（「9」排在「10」前），其余按字符串比较」；
 // 需要自定义顺序时给 TableColumn.Comparator 传比较器（antd sorter 的
 // compare）。排序状态由控件内部 ui.Signal 持久化，点击 Sortable 列表头
-// 升序/降序切换，数据顺序自动重排（排序下标由 memo 派生，表格主体用
-// ui.Dynamic 跟随排序与页码重建）。重排发生在排序态变化时：rows 是普通切片，
-// 调用方需重新构建 Table 才能更新数据内容。
+// 升序/降序切换，第三次点击取消排序（见 TableOnSortClear），数据顺序自动
+// 重排（排序下标由 memo 派生，表格主体用 ui.Dynamic 跟随排序与页码重建）。
+// 重排发生在排序态变化时：rows 是普通切片，调用方需重新构建 Table 才能更新
+// 数据内容。树形数据用 TableExpandable。
 //
 // 样式对齐 antd 6.7.2 的默认表格：8px 圆角外框、#fafafa 表头（深色
 // 主题自动派生）、16px 单元格内边距、1px 行分隔线；启用 TableSelection 时
@@ -214,6 +241,52 @@ func Table(columns []TableColumn, rows [][]string, opts ...TableOption) ui.Eleme
 	order := ui.NewMemoFunc(func() []int {
 		return sortIndexes(columns, rows, sortOrder.Get())
 	}, nil)
+	// 树形数据（TableExpandable）：父子关系 / 深度 / 是否有子行；expanded
+	// 集合传 nil 时由控件自管。expandSet.Has(i) 是响应式读取：展开 / 收起
+	// 会重跑行区，隐藏被收起父行的全部后代。
+	expandSet := cfg.expandSet
+	var expandParent, expandDepth []int
+	var hasChild []bool
+	if cfg.expand != nil {
+		if expandSet == nil {
+			expandSet = ui.NewSet[int]()
+		}
+		expandParent = make([]int, len(rows))
+		for i := range expandParent {
+			expandParent[i] = -1
+		}
+		hasChild = make([]bool, len(rows))
+		for i := range rows {
+			kids := cfg.expand(i)
+			if len(kids) > 0 {
+				hasChild[i] = true
+			}
+			for _, kid := range kids {
+				if kid >= 0 && kid < len(rows) {
+					expandParent[kid] = i
+				}
+			}
+		}
+		expandDepth = make([]int, len(rows))
+		for i := range rows {
+			d := 0
+			for p := expandParent[i]; p >= 0 && d <= len(rows); p = expandParent[p] {
+				d++
+			}
+			expandDepth[i] = d
+		}
+	}
+	rowVisible := func(idx int) bool {
+		if cfg.expand == nil {
+			return true
+		}
+		for p, n := expandParent[idx], 0; p >= 0 && n <= len(rows); p, n = expandParent[p], n+1 {
+			if !expandSet.Has(p) {
+				return false
+			}
+		}
+		return true
+	}
 	page := cfg.current
 	if page == nil {
 		page = ui.NewSignal(1)
@@ -331,6 +404,43 @@ func Table(columns []TableColumn, rows [][]string, opts ...TableOption) ui.Eleme
 	// bodySortBg（colorFillAlterSolid），便于横向扫读。
 	buildCells := func(idx int, rowEl ui.Element, sortedCol int) {
 		rowEl.Children(func() {
+			if cfg.expand != nil {
+				// 展开列（antd tree data 的行首 expand icon 列）：只有分支行放
+				// 箭头，子行留空以保持列对齐。
+				exp := ui.Row().Style(
+					style.Width(t.Space(8)),
+					style.Height(internal.ControlHeight(t, cfg.size)),
+					style.NoShrink(true),
+					style.Align(style.Center),
+					style.Justify(style.Center),
+				)
+				if hasChild[idx] {
+					exp.Children(func() {
+						expanded := expandSet.Has(idx)
+						label := loc().TableExpand
+						if expanded {
+							label = loc().TableCollapse
+						}
+						toggle := ui.ButtonBase().Style(
+							style.Width(t.Space(8)),
+							style.Height(t.Space(8)),
+							style.Padding(0),
+							style.Radius(t.Radius),
+							style.Align(style.Center),
+							style.Justify(style.Center),
+							style.Hover(style.Background(internal.FillSecondary(t))),
+						).Label(label)
+						toggle.Children(func() {
+							if expanded {
+								Icon(Down, IconSizeDIP(t.Space(3)), IconColor(style.Palette.TextMuted))
+							} else {
+								Icon(Right, IconSizeDIP(t.Space(3)), IconColor(style.Palette.TextMuted))
+							}
+						})
+						toggle.OnClick(func() { expandSet.Toggle(idx) })
+					})
+				}
+			}
 			for col := range columns {
 				cellStyle := []style.Attr{
 					style.Padding(padV, padH),
@@ -358,8 +468,18 @@ func Table(columns []TableColumn, rows [][]string, opts ...TableOption) ui.Eleme
 					cellStyle = append(cellStyle, style.Grow(1))
 				}
 				cell := ui.Row().Style(cellStyle...)
+				// 树形缩进：首列内容前按深度加空白（每级 6 个主题单位 = 24px）。
+				indent := float32(0)
+				if cfg.expand != nil && col == 0 && expandDepth[idx] > 0 {
+					indent = float32(expandDepth[idx]) * t.Space(6)
+				}
 				if cfg.render != nil {
-					cell.Children(func() { cfg.render(idx, col) })
+					cell.Children(func() {
+						if indent > 0 {
+							ui.Box().Style(style.Width(indent), style.Height(t.Space(0.5)), style.NoShrink(true)).Children(func() {})
+						}
+						cfg.render(idx, col)
+					})
 					continue
 				}
 				value := ""
@@ -367,6 +487,9 @@ func Table(columns []TableColumn, rows [][]string, opts ...TableOption) ui.Eleme
 					value = rows[idx][col]
 				}
 				cell.Children(func() {
+					if indent > 0 {
+						ui.Box().Style(style.Width(indent), style.Height(t.Space(0.5)), style.NoShrink(true)).Children(func() {})
+					}
 					ui.Text(value).Style(style.TextColor(style.Palette.Text), style.FontSize(t.FontSize))
 				})
 			}
@@ -406,6 +529,9 @@ func Table(columns []TableColumn, rows [][]string, opts ...TableOption) ui.Eleme
 					// 选择列（antd rowSelection 表头全选框）：全选 / 半选 / 未选。
 					hc := ui.ButtonBase().Style(
 						style.Width(t.Space(8)),
+						// 可见按钮 32×16 与 antd 全选框一致；HitSlop 上下各扩 8px，
+						// 物理点击区达到 32×32（与行内选择格同大）而不撑高表头。
+						style.HitSlop(t.Space(2)),
 						style.Align(style.Center),
 						style.Justify(style.Center),
 					).Group().Label(loc().SelectAll)
@@ -420,6 +546,14 @@ func Table(columns []TableColumn, rows [][]string, opts ...TableOption) ui.Eleme
 					hc.OnClick(func() {
 						selSetAll(!allSelected())
 					})
+				}
+				if cfg.expand != nil {
+					// 树形数据的展开列头：空白格，与行首展开列等宽。
+					ui.Row().Style(
+						style.Width(t.Space(8)),
+						style.Height(internal.ControlHeight(t, cfg.size)),
+						style.NoShrink(true),
+					).Children(func() {})
 				}
 				for ci, col := range columns {
 					id := tableColumnID(col)
@@ -495,12 +629,25 @@ func Table(columns []TableColumn, rows [][]string, opts ...TableOption) ui.Eleme
 					if col.Sortable {
 						cell.OnClick(func() {
 							prev := sortOrder.Peek()
-							next := ui.SortOrder{Column: id, Descending: false}
-							if prev.Column == id {
-								next.Descending = !prev.Descending
+							// antd useSorter.nextSortDirection：空 → 升序 → 降序 → 取消
+							// （第三次点击同一列表头恢复原始行序，sortOrder 置空）。
+							var next ui.SortOrder
+							switch {
+							case prev.Column != id:
+								next = ui.SortOrder{Column: id}
+							case !prev.Descending:
+								next = ui.SortOrder{Column: id, Descending: true}
+							default:
+								next = ui.SortOrder{}
 							}
 							sortOrder.Set(next)
-							if cfg.onSort != nil {
+							if next.Column == "" {
+								// 取消排序：不向 TableOnSort 误报为一次升序；
+								// 需要感知取消的调用方用 TableOnSortClear。
+								if cfg.onSortClear != nil {
+									cfg.onSortClear(id)
+								}
+							} else if cfg.onSort != nil {
 								cfg.onSort(id, next.Descending)
 							}
 						})
@@ -543,6 +690,11 @@ func Table(columns []TableColumn, rows [][]string, opts ...TableOption) ui.Eleme
 					idx := r
 					if r < len(ord) {
 						idx = ord[r]
+					}
+					// 树形数据：被收起父行的后代不进入可见行（rowVisible 里的
+					// expandSet.Has 是响应式的，点箭头会重跑本 Dynamic）。
+					if !rowVisible(idx) {
+						continue
 					}
 					view = append(view, idx)
 				}
@@ -661,9 +813,10 @@ func Table(columns []TableColumn, rows [][]string, opts ...TableOption) ui.Eleme
 				if empty == "" {
 					empty = loc().Empty
 				}
-				// antd 占位行：文案居中、颜色 colorTextDisabled。
-				ui.Row().Style(style.Width(style.Fill), style.Justify(style.Center), style.Padding(t.Space(6), 0)).Children(func() {
-					ui.Text(empty).Style(style.TextColor(internal.TextDisabled(t)), style.FontSize(t.FontSize))
+				// antd Table 空态：Empty 的 simple 插画 + 描述（而非一行灰字）；
+				// TableEmpty 的自定义文案仍是 Empty 的描述。
+				ui.Column().Style(style.Width(style.Fill)).Children(func() {
+					Empty(EmptyDescription(empty))
 				})
 			}
 		})
@@ -815,6 +968,7 @@ func tablePager(t *ui.Theme, page *ui.Signal[int], pageCount int, onChange func(
 			ui.Text(label).Style(style.FontSize(t.FontSize), style.SingleLine(true))
 		})
 		btn.OnClick(func() { goPage(p) })
+		btn.AccessSelected(isCurrent)
 	}
 	itemIcon := func(svg string, label string, disabled func() bool, onClick func()) {
 		btn := ui.ButtonBase().Style(
@@ -848,18 +1002,43 @@ func tablePager(t *ui.Theme, page *ui.Signal[int], pageCount int, onChange func(
 		btn.Disabled(disabled).DimDisabled(false)
 	}
 
+	// 省略号悬停态（与 nav.Pagination 的 pagerEllipsis 共用）：两个信号，
+	// 不放进 Dynamic 里重建。
+	jumpHover := [2]*ui.Signal[bool]{ui.NewSignal(false), ui.NewSignal(false)}
+
 	row.Children(func() {
 		itemIcon(Left, loc().PaginationPrev, func() bool { return eff() <= 1 }, func() { goPage(eff() - 1) })
 		// 页码窗口随当前页变化（ui.Dynamic 跟随 page 信号重建页码项）。
 		ui.Dynamic(func() {
+			ellipsis := 0
+			seenCur := false
 			for _, p := range tablePageWindow(eff(), pageCount) {
 				if p == 0 {
-					// 省略号：灰字占位，不响应点击。
-					box := ui.Box().Style(style.Width(t.Space(8)), style.Height(t.Space(8)), style.Align(style.Center), style.Justify(style.Center))
-					box.Children(func() {
-						ui.Text("•••").Style(style.TextColor(internal.TextDisabled(t)), style.FontSize(t.FontSize))
+					// 省略号：悬停双箭头、点击跳 5 页（antd jump-prev / jump-next）。
+					hs := jumpHover[ellipsis%2]
+					ellipsis++
+					delta := -5
+					label := loc().PaginationPrev
+					if seenCur {
+						delta = 5
+						label = loc().PaginationNext
+					}
+					target := eff() + delta
+					if target < 1 {
+						target = 1
+					}
+					if target > pageCount {
+						target = pageCount
+					}
+					hsig := hs
+					pagerEllipsis(t, delta, false, hsig, label, func() {
+						hsig.Set(false)
+						goPage(target)
 					})
 					continue
+				}
+				if p == eff() {
+					seenCur = true
 				}
 				item(strconv.Itoa(p), p, func() bool { return eff() == p })
 			}

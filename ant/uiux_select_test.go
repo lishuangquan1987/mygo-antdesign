@@ -418,3 +418,379 @@ func TestUIUXDropdownMenuRolesAndHeight(t *testing.T) {
 		t.Error("危险项「删除」缺少 RoleMenuItem")
 	}
 }
+
+// TestUIUXTreeAriaSelectedAndKeyboard 回归 SEL-11 / SEL-12：Tree 的选中项要暴露
+// aria-selected，方向键（TreeBase.List.Select）要能展开、移动、收起。
+func TestUIUXTreeAriaSelectedAndKeyboard(t *testing.T) {
+	sel := ui.NewSignal("rd")
+	picked := ui.NewSignal("")
+	nodes := []ant.TreeNode{
+		{Label: "研发中心", Key: "rd", Children: []ant.TreeNode{
+			{Label: "前端组", Key: "fe"},
+			{Label: "后端组", Key: "be"},
+		}},
+		{Label: "产品部", Key: "pm"},
+	}
+	view := func() {
+		ant.Apply(ant.Light())
+		ui.Column().Style(s.Padding(24), s.Width(380)).Children(func() {
+			ant.Tree(nodes, ant.TreeSelected(sel), ant.TreeOnSelect(func(k string) { picked.Set(k) }))
+		})
+	}
+	tt := ui.NewTester(view, 440, 240)
+	tt.SetLocale("zh-Hans")
+	tt.Frame()
+	tt.Frame()
+	chosen, ok := uiuxSelAccessItem(tt, ui.RoleTreeItem, "研发中心")
+	if !ok {
+		t.Fatal("未找到研发中心 TreeItem")
+	}
+	if !chosen.Selected {
+		t.Error("SEL-11: TreeItem 研发中心 Selected=false，选中态未暴露给无障碍树")
+	}
+	if other, ok := uiuxSelAccessItem(tt, ui.RoleTreeItem, "前端组"); ok && other.Selected {
+		t.Error("未选中的前端组被暴露为 Selected")
+	}
+
+	// 键盘：Tab 进入树（一个焦点站）→ Right 展开 → Right 进首个子节点 →
+	// Down 到兄弟节点 → Left 回到父级 → Left 折叠。
+	tt.Key(0, ui.KeyTab)
+	tt.Frame()
+	tt.Frame()
+	tt.Key(0, ui.KeyRight)
+	tt.Frame()
+	tt.Frame()
+	if !tt.HasText("前端组") {
+		t.Fatal("SEL-12: 树聚焦后 Right 未展开所选分支")
+	}
+	tt.Key(0, ui.KeyRight)
+	tt.Frame()
+	tt.Frame()
+	if got := sel.Get(); got != "fe" {
+		t.Errorf("Right 进入子节点后 selected=%q, want fe", got)
+	}
+	if picked.Get() != "fe" {
+		t.Errorf("键盘移动选中后 TreeOnSelect 得到 %q, want fe", picked.Get())
+	}
+	tt.Key(0, ui.KeyDown)
+	tt.Frame()
+	tt.Frame()
+	if got := sel.Get(); got != "be" {
+		t.Errorf("Down 后 selected=%q, want be", got)
+	}
+	tt.Key(0, ui.KeyLeft)
+	tt.Frame()
+	tt.Frame()
+	if got := sel.Get(); got != "rd" {
+		t.Errorf("Left 从子节点回父级后 selected=%q, want rd", got)
+	}
+	tt.Key(0, ui.KeyLeft)
+	tt.Frame()
+	tt.Frame()
+	if tt.HasText("前端组") {
+		t.Error("对已选分支再次 Left 未折叠（前端组仍可见）")
+	}
+	// 点击行仍能选中，并把 Selected 移到新行。
+	leaf, ok := uiuxSelAccessItem(tt, ui.RoleTreeItem, "产品部")
+	if !ok {
+		t.Fatal("未找到产品部 TreeItem")
+	}
+	tt.ClickAt(leaf.Bounds.Center())
+	tt.Frame()
+	tt.Frame()
+	if sel.Get() != "pm" || picked.Get() != "pm" {
+		t.Errorf("点击行后 sel=%q picked=%q, want pm/pm", sel.Get(), picked.Get())
+	}
+	if pm, ok := uiuxSelAccessItem(tt, ui.RoleTreeItem, "产品部"); !ok || !pm.Selected {
+		t.Errorf("点击后产品部 TreeItem Selected=%v ok=%v, want true", pm.Selected, ok)
+	}
+}
+
+// TestUIUXTreeSelectKeyboardAndParentSelect 回归 SEL-12 / SEL-21：TreeSelect 的
+// 父分支可点击选中；键盘 Tab 进树后 ↑↓ 只移动高亮、Enter 提交并收起；switcher
+// 只展开、不改选中。
+func TestUIUXTreeSelectKeyboardAndParentSelect(t *testing.T) {
+	nodes := []ant.TreeNode{
+		{Label: "研发部", Key: "rd", Children: []ant.TreeNode{
+			{Label: "前端组", Key: "fe"},
+			{Label: "后端组", Key: "be"},
+		}},
+		{Label: "产品部", Key: "pm"},
+	}
+	newTester := func(org *ui.Signal[string], fired *int) *ui.Tester {
+		view := func() {
+			ant.Apply(ant.Light())
+			ui.Column().Style(s.Padding(24), s.Width(380)).Children(func() {
+				ant.TreeSelect(org, nodes, ant.Placeholder("选择部门"), ant.OnChange(func() { *fired++ }))
+			})
+		}
+		tt := ui.NewTester(view, 440, 380)
+		tt.SetLocale("zh-Hans")
+		tt.Frame()
+		tt.Frame()
+		tr, ok := uiuxSelAccessItem(tt, ui.RolePopUpButton, "")
+		if !ok {
+			t.Fatal("未找到 TreeSelect 触发器")
+		}
+		tt.ClickAt(tr.Bounds.Center())
+		uiuxSelSettle(tt)
+		return tt
+	}
+	// A. 键盘：Tab 进树，↓ 只移动高亮（selected 不变、浮层不关），Enter 提交并关闭。
+	org, fired := ui.NewSignal(""), 0
+	tt := newTester(org, &fired)
+	tt.Key(0, ui.KeyTab)
+	tt.Frame()
+	tt.Frame()
+	tt.Key(0, ui.KeyDown)
+	tt.Frame()
+	tt.Frame()
+	if org.Get() != "" {
+		t.Errorf("SEL-12: 方向键移动高亮不应立即提交 selected（got %q）", org.Get())
+	}
+	if _, ok := uiuxSelAccessItem(tt, ui.RoleTreeItem, "研发部"); !ok {
+		t.Fatal("方向键移动后浮层不应收起")
+	}
+	if hl, ok := uiuxSelAccessItem(tt, ui.RoleTreeItem, "研发部"); !ok || !hl.Selected {
+		t.Errorf("↓ 后高亮行研发部 TreeItem Selected=%v ok=%v, want true", hl.Selected, ok)
+	}
+	tt.Key(0, ui.KeyEnter)
+	uiuxSelSettle(tt)
+	if org.Get() != "rd" {
+		t.Errorf("Enter 后提交 selected=%q, want rd", org.Get())
+	}
+	if fired != 1 {
+		t.Errorf("Enter 提交后 OnChange 触发 %d 次, want 1", fired)
+	}
+	if _, ok := uiuxSelAccessItem(tt, ui.RoleTreeItem, "研发部"); ok {
+		t.Error("Enter 提交后浮层未收起")
+	}
+
+	// B. 点击父分支标题行 = 选中并收起（antd 默认父分支可选）。
+	org2, fired2 := ui.NewSignal(""), 0
+	tt2 := newTester(org2, &fired2)
+	branch, ok := uiuxSelAccessItem(tt2, ui.RoleTreeItem, "研发部")
+	if !ok {
+		t.Fatal("未找到分支行研发部")
+	}
+	tt2.ClickAt(branch.Bounds.Center())
+	uiuxSelSettle(tt2)
+	if org2.Get() != "rd" || fired2 != 1 {
+		t.Errorf("SEL-21: 点击父分支后 selected=%q fired=%d, want rd/1", org2.Get(), fired2)
+	}
+	if _, ok := uiuxSelAccessItem(tt2, ui.RoleTreeItem, "研发部"); ok {
+		t.Error("点击父分支选中后浮层未收起")
+	}
+
+	// C. 点 switcher 箭头只展开、不改选中、不收起；随后点叶子提交。
+	org3, fired3 := ui.NewSignal(""), 0
+	tt3 := newTester(org3, &fired3)
+	row, ok := uiuxSelAccessItem(tt3, ui.RoleTreeItem, "研发部")
+	if !ok {
+		t.Fatal("未找到分支行研发部")
+	}
+	tt3.ClickAt(ui.Point{X: row.Bounds.X + 12, Y: row.Bounds.Y + row.Bounds.H/2})
+	uiuxSelSettle(tt3)
+	if !tt3.HasText("前端组") {
+		t.Fatal("点击 switcher 箭头未展开子节点")
+	}
+	if org3.Get() != "" || fired3 != 0 {
+		t.Errorf("点 switcher 不应改选中：selected=%q fired=%d", org3.Get(), fired3)
+	}
+	leaf, ok := uiuxSelAccessItem(tt3, ui.RoleTreeItem, "前端组")
+	if !ok {
+		t.Fatal("展开后未找到叶子行前端组")
+	}
+	tt3.ClickAt(leaf.Bounds.Center())
+	uiuxSelSettle(tt3)
+	if org3.Get() != "fe" || fired3 != 1 {
+		t.Errorf("展开后点叶子 selected=%q fired=%d, want fe/1", org3.Get(), fired3)
+	}
+	if tt3.HasText("后端组") {
+		t.Error("点叶子选中后浮层未收起")
+	}
+}
+
+// TestUIUXCascaderColumnMetrics 回归 SEL-19：antd 6.7.2 Cascader 的列最小宽 111、
+// 固定高 180、面板 2 列 224 宽；第二列相对第一列右移 111（含 1px 分隔线）。
+func TestUIUXCascaderColumnMetrics(t *testing.T) {
+	region := ui.NewSignalFunc([]string(nil), slices.Equal)
+	nodes := []ant.CascaderNode{
+		{Label: "浙江", Children: []ant.CascaderNode{{Label: "杭州"}, {Label: "宁波"}}},
+		{Label: "广东", Children: []ant.CascaderNode{{Label: "广州"}}},
+	}
+	view := func() {
+		ant.Apply(ant.Light())
+		ui.Column().Style(s.Padding(24), s.Width(380)).Children(func() {
+			ant.Cascader(region, nodes, ant.Placeholder("请选择地区"))
+		})
+	}
+	tt := ui.NewTester(view, 440, 440)
+	tt.SetLocale("zh-Hans")
+	tt.Frame()
+	tt.Frame()
+	tr, ok := uiuxSelAccessItem(tt, ui.RolePopUpButton, "")
+	if !ok {
+		t.Fatal("未找到 Cascader 触发器")
+	}
+	tt.ClickAt(tr.Bounds.Center())
+	uiuxSelSettle(tt)
+	popup, ok := uiuxSelAccessItem(tt, ui.RolePopup, "")
+	if !ok {
+		t.Fatal("未找到 Cascader Popup")
+	}
+	if popup.Bounds.H < 180 || popup.Bounds.H > 186 {
+		t.Errorf("Cascader 拆开一列时面板高 = %.0f, want ≈182（列固定高 180 + 2px 边框）", popup.Bounds.H)
+	}
+	first, ok := uiuxSelAccessItem(tt, ui.RoleButton, "浙江")
+	if !ok {
+		t.Fatal("未找到第一列条目浙江")
+	}
+	if first.Bounds.W < 100 || first.Bounds.W > 106 {
+		t.Errorf("Cascader 列宽 = %.0f（条目宽）, want ≈103（列 111 - 2×4 padding）", first.Bounds.W)
+	}
+	tt.ClickAt(first.Bounds.Center())
+	uiuxSelSettle(tt)
+	second, ok := uiuxSelAccessItem(tt, ui.RoleButton, "杭州")
+	if !ok {
+		t.Fatal("下钻后未找到第二列条目杭州")
+	}
+	if dx := second.Bounds.X - first.Bounds.X; dx < 110 || dx > 112 {
+		t.Errorf("第二列条目相对第一列右移 %.0f, want 111（列宽 111）", dx)
+	}
+	if popup2, ok := uiuxSelAccessItem(tt, ui.RolePopup, ""); ok {
+		if popup2.Bounds.W < 224 || popup2.Bounds.W > 230 {
+			t.Errorf("两列面板宽 = %.0f, want ≈224（2×111 + 2px 边框）", popup2.Bounds.W)
+		}
+	}
+}
+
+// TestUIUXCascaderKeyboardNavigation 回归 SEL-12：Cascader 触发器聚焦后
+// ↓ 打开并高亮首项，→ 下钻分支、↑↓ 在当前列移动、← 回上一列，Enter 提交叶子。
+func TestUIUXCascaderKeyboardNavigation(t *testing.T) {
+	path := ui.NewSignalFunc([]string(nil), slices.Equal)
+	nodes := []ant.CascaderNode{
+		{Label: "浙江", Children: []ant.CascaderNode{{Label: "杭州"}, {Label: "宁波"}}},
+		{Label: "广东", Children: []ant.CascaderNode{{Label: "广州"}}},
+		{Label: "四川", Children: []ant.CascaderNode{{Label: "成都"}}},
+	}
+	view := func() {
+		ant.Apply(ant.Light())
+		ui.Column().Style(s.Padding(24), s.Width(380)).Children(func() {
+			ant.Cascader(path, nodes, ant.Placeholder("请选择地区"))
+		})
+	}
+	tt := ui.NewTester(view, 440, 440)
+	tt.SetLocale("zh-Hans")
+	tt.Frame()
+	tt.Frame()
+	// 触发器是唯一焦点站：Tab 聚焦它。
+	tt.Key(0, ui.KeyTab)
+	tt.Frame()
+	// ↓ 打开浮层并高亮第一列首项（浙江）；→ 进入浙江的下一列（杭州）；
+	// ↓ 到宁波；Enter 提交 浙江 / 宁波 并收起。
+	tt.Key(0, ui.KeyDown)
+	uiuxSelSettle(tt)
+	if !tt.HasText("浙江") {
+		t.Fatal("↓ 未打开 Cascader 浮层")
+	}
+	tt.Key(0, ui.KeyRight)
+	tt.Frame()
+	tt.Frame()
+	if !tt.HasText("杭州") {
+		t.Fatal("→ 未下钻高亮分支浙江")
+	}
+	tt.Key(0, ui.KeyDown)
+	tt.Frame()
+	tt.Frame()
+	tt.Key(0, ui.KeyEnter)
+	uiuxSelSettle(tt)
+	if got := path.Peek(); !slices.Equal(got, []string{"浙江", "宁波"}) {
+		t.Errorf("键盘选中 path = %v, want [浙江 宁波]", got)
+	}
+	if _, ok := uiuxSelAccessItem(tt, ui.RolePopup, ""); ok {
+		t.Error("Enter 提交叶子后浮层未收起")
+	}
+	// 再次 ↓（重开并恢复已选路径）→ ← 回浙江列 → ↓ 到广东 → → 进广州 → Enter。
+	tt.Key(0, ui.KeyDown)
+	uiuxSelSettle(tt)
+	tt.Key(0, ui.KeyLeft)
+	tt.Frame()
+	tt.Frame()
+	tt.Key(0, ui.KeyDown)
+	tt.Frame()
+	tt.Frame()
+	tt.Key(0, ui.KeyRight)
+	tt.Frame()
+	tt.Frame()
+	tt.Key(0, ui.KeyEnter)
+	uiuxSelSettle(tt)
+	if got := path.Peek(); !slices.Equal(got, []string{"广东", "广州"}) {
+		t.Errorf("第二次键盘选择 path = %v, want [广东 广州]", got)
+	}
+	if _, ok := uiuxSelAccessItem(tt, ui.RolePopup, ""); ok {
+		t.Error("第二次 Enter 提交后浮层未收起")
+	}
+}
+
+// TestUIUXAccessibleNamesClean 回归 SEL-23：AllowClear 的选中值触发器，其可访问名
+// 只应是当前值（显式 AriaLabel 时仍用 AriaLabel），不再拼上子元素清除按钮的
+// 「清空选择」。
+func TestUIUXAccessibleNamesClean(t *testing.T) {
+	// Select
+	city := ui.NewSignal("上海")
+	t1 := ui.NewTester(func() {
+		ant.Apply(ant.Light())
+		ui.Column().Style(s.Padding(24), s.Width(360)).Children(func() {
+			ant.Select(city, []string{"北京", "上海"}, ant.AllowClear())
+		})
+	}, 400, 100)
+	t1.SetLocale("zh-Hans")
+	t1.Frame()
+	t1.Frame()
+	if a, ok := uiuxSelAccessItem(t1, ui.RolePopUpButton, ""); !ok || a.Name != "上海" {
+		t.Errorf("Select 可访问名 = %q ok=%v, want 上海（不应含清空选择）", a.Name, ok)
+	}
+	// 显式 AriaLabel 仍生效
+	city2 := ui.NewSignal("上海")
+	t2 := ui.NewTester(func() {
+		ant.Apply(ant.Light())
+		ui.Column().Style(s.Padding(24), s.Width(360)).Children(func() {
+			ant.Select(city2, []string{"北京", "上海"}, ant.AllowClear(), ant.AriaLabel("城市"))
+		})
+	}, 400, 100)
+	t2.SetLocale("zh-Hans")
+	t2.Frame()
+	t2.Frame()
+	if a, ok := uiuxSelAccessItem(t2, ui.RolePopUpButton, ""); !ok || a.Name != "城市" {
+		t.Errorf("Select AriaLabel 后可访问名 = %q ok=%v, want 城市", a.Name, ok)
+	}
+	// Cascader
+	reg := ui.NewSignalFunc([]string{"浙江", "杭州"}, slices.Equal)
+	t3 := ui.NewTester(func() {
+		ant.Apply(ant.Light())
+		ui.Column().Style(s.Padding(24), s.Width(360)).Children(func() {
+			ant.Cascader(reg, []ant.CascaderNode{{Label: "浙江", Children: []ant.CascaderNode{{Label: "杭州"}}}}, ant.AllowClear())
+		})
+	}, 400, 100)
+	t3.SetLocale("zh-Hans")
+	t3.Frame()
+	t3.Frame()
+	if a, ok := uiuxSelAccessItem(t3, ui.RolePopUpButton, ""); !ok || a.Name != "浙江 / 杭州" {
+		t.Errorf("Cascader 可访问名 = %q ok=%v, want 浙江 / 杭州", a.Name, ok)
+	}
+	// TreeSelect
+	org := ui.NewSignal("fe")
+	t4 := ui.NewTester(func() {
+		ant.Apply(ant.Light())
+		ui.Column().Style(s.Padding(24), s.Width(360)).Children(func() {
+			ant.TreeSelect(org, []ant.TreeNode{{Label: "研发部", Key: "rd", Children: []ant.TreeNode{{Label: "前端组", Key: "fe"}}}}, ant.AllowClear())
+		})
+	}, 400, 100)
+	t4.SetLocale("zh-Hans")
+	t4.Frame()
+	t4.Frame()
+	if a, ok := uiuxSelAccessItem(t4, ui.RolePopUpButton, ""); !ok || a.Name != "前端组" {
+		t.Errorf("TreeSelect 可访问名 = %q ok=%v, want 前端组", a.Name, ok)
+	}
+}

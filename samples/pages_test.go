@@ -92,9 +92,10 @@ func TestPagesSampleCounts(t *testing.T) {
 	if counts["TextInput"] != 12 {
 		t.Errorf("Input 片段数 = %d, want 12", counts["TextInput"])
 	}
-	// TextArea：多行文本 + 多行禁用 + 多行行数 + 可清除文本域 + 字数统计 5 个片段。
-	if counts["TextArea"] != 6 {
-		t.Errorf("TextArea 片段数 = %d, want 6", counts["TextArea"])
+	// TextArea：多行文本 + 多行禁用 + 多行行数 + 可清除文本域 + 字数统计 +
+	// 三档尺寸 7 个片段。
+	if counts["TextArea"] != 7 {
+		t.Errorf("TextArea 片段数 = %d, want 7", counts["TextArea"])
 	}
 	// Table：基础表格 + 自定义排序（比较器）等 16 个片段。
 	if counts["Table"] != 16 {

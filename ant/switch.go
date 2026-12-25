@@ -62,7 +62,7 @@ func switchControl(on *ui.Signal[bool], cfg *controlConfig) ui.Element {
 			case on.Get():
 				bg = s.Palette.Accent
 				if hover.Get() {
-					bg = HoverColor(t, s.Palette.Accent)
+					bg = HoverColor(t, t.Accent)
 				}
 			default:
 				if hover.Get() {

@@ -1,6 +1,7 @@
 package ant
 
 import (
+	"math"
 	"runtime"
 	"time"
 
@@ -79,9 +80,14 @@ func (t *AntToken) toTheme() *ui.Theme {
 
 	// HighContrast 预设的 colorPrimaryBorder (#91caff) 在纯白上只有 1.74:1，
 	// 不满足 WCAG 2.2 焦点外观建议的 3:1。高对比预设改用主色作 3px 焦点环
-	// （默认 #1677ff 对白底 4.1:1）；默认 Light / Dark 的 antd 值保持不变。
+	// （默认 #1677ff 对白底 4.10:1）；若调用方给了浅主色（如 #faad14 对白底
+	// 1.90:1），回退到预设正文色（HighContrast 下为纯黑，21:1）保证焦点可见。
+	// 默认 Light / Dark 的 antd 值保持不变。
 	if internal.HighContrast(out) {
 		out.Focus = t.Primary
+		if contrastRatio(out.Focus, out.Background) < 3 {
+			out.Focus = out.Text
+		}
 	}
 
 	// 静态渲染场景禁用焦点环（见 WithoutFocusRing）。必须在 WithAccent
@@ -90,4 +96,26 @@ func (t *AntToken) toTheme() *ui.Theme {
 		out.Focus = s.Transparent
 	}
 	return out
+}
+
+// contrastRatio 返回前景与不透明背景的 WCAG 对比度（前景带 alpha 时先按
+// 背景合成）。用于高对比预设的焦点环回退：主色对背景不足 3:1 时换更深的
+// 正文色，避免 HighContrast(WithPrimary(浅色)) 的焦点环不可见。
+func contrastRatio(fg, bg s.Color) float64 {
+	a := float64(fg.A) / 255
+	mix := func(f, b uint8) uint8 { return uint8(math.Round(float64(f)*a + float64(b)*(1-a))) }
+	lin := func(v uint8) float64 {
+		x := float64(v) / 255
+		if x <= 0.04045 {
+			return x / 12.92
+		}
+		return math.Pow((x+0.055)/1.055, 2.4)
+	}
+	lum := func(r, g, b uint8) float64 { return 0.2126*lin(r) + 0.7152*lin(g) + 0.0722*lin(b) }
+	l1 := lum(mix(fg.R, bg.R), mix(fg.G, bg.G), mix(fg.B, bg.B))
+	l2 := lum(bg.R, bg.G, bg.B)
+	if l1 < l2 {
+		l1, l2 = l2, l1
+	}
+	return (l1 + 0.05) / (l2 + 0.05)
 }

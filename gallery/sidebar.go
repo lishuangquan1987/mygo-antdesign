@@ -52,7 +52,9 @@ func (g *Gallery) sidebarSkip() {
 	t := ui.Untrack(c.Theme)
 	row := ui.Row().Style(s.Width(s.Fill), s.Padding(t.Space(1), t.Space(4), 0, t.Space(4)), s.Justify(s.End))
 	row.Children(func() {
-		link := ui.ButtonBase().Style(s.Height(t.Space(6)), s.Padding(0, t.Space(2)), s.Radius(t.Radius+t.Space(0.5)), s.Hover(s.Background(s.Palette.SurfaceHover))).Label("跳到示例内容")
+		// 真正的 skip link：平时透明（常驻的可见文字会抢品牌区），键盘 Tab 聚焦
+		// 后由 FocusWithin 显示文字与焦点环；仍是第一个 Tab 站。
+		link := ui.ButtonBase().Style(s.Height(t.Space(6)), s.Padding(0, t.Space(2)), s.Radius(t.Radius+t.Space(0.5)), s.Opacity(0), s.FocusWithin(s.Opacity(1)), s.Hover(s.Background(s.Palette.SurfaceHover))).Label("跳到示例内容")
 		link.Children(func() {
 			ui.Text("跳到示例内容").Style(s.TextColor(s.Palette.TextMuted), s.FontSize(fontAt(t, 0.72)), s.SingleLine(true))
 		})
@@ -62,15 +64,19 @@ func (g *Gallery) sidebarSkip() {
 	})
 }
 
-// drawerSidebarBody 窄屏抽屉里的侧栏内容：与宽屏侧栏共用品牌/搜索/目录/统计，
-// 但不套内层 Scroll——抽屉自身已提供滚动容器。width 为抽屉内容区可用宽度
-// （已扣掉抽屉内边距）。点任意导航项后自动关抽屉（afterPick）。
+// drawerSidebarBody 窄屏抽屉里的侧栏内容：品牌 / 搜索固定在顶部，目录独占
+// 剩余高度并自身滚动（与宽屏 sidebar() 同构），页脚固定在底部。旧实现整段
+// 内容共用抽屉外层滚动：从深页打开抽屉时 ScrollIntoView 会把品牌 + 搜索
+// 一起滚出视口，用户找不到搜索入口。width 为抽屉内容区可用宽度（已扣掉
+// 抽屉内边距）。点任意导航项后自动关抽屉（afterPick）。
 // 触屏版（touch=true）：导航项与分类头的触控高度加大到 44 / 36px——抽屉只
 // 在手机上出现，桌面侧栏不受影响。
 func (g *Gallery) drawerSidebarBody(width float32) {
 	g.sidebarBrand()
 	g.sidebarSearch(width)
-	g.sidebarNavItems(func() { g.navOpen.Set(false) }, true)
+	ui.ScrollView().Style(s.Width(s.Fill), s.Height(s.Fill), s.Grow(1)).Children(func() {
+		g.sidebarNavItems(func() { g.navOpen.Set(false) }, true)
+	})
 	g.sidebarFooter()
 }
 
@@ -99,26 +105,39 @@ func (g *Gallery) sidebarBrand() {
 func (g *Gallery) sidebarSearch(width float32) {
 	c := ui.Current()
 	t := ui.Untrack(c.Theme)
-	ant.TextInput(g.query,
-		ant.InputPrefix(func() {
-			ant.Icon(ant.Search, ant.IconSizeDIP(t.Space(4)), ant.IconColor(s.Palette.TextMuted))
-			pad := ui.Box().Style(s.Width(t.Space(1)))
-			pad.Children(func() {})
-		}),
-		ant.InputSuffix(func() {
-			ui.Show(func() bool { return g.query.Get() != "" }, func() {
-				clr := ui.ButtonBase().Style(s.Width(t.Space(4)), s.Height(t.Space(4)), s.Align(s.Center), s.Justify(s.Center), s.Radius(t.Space(2))).Label("清空搜索")
-				clr.Children(func() {
-					ant.Icon(ant.Close, ant.IconSizeDIP(t.Space(2.5)), ant.IconColor(s.Palette.TextMuted))
+	// 可见标签替代低对比占位符：antd 的 colorTextPlaceholder（0.25 alpha）亮色
+	// 在 #fff 上仅 1.84:1、暗色 2.25:1，而搜索框此前只有占位符文字提示。现在
+	// 上方常显「搜索控件 / 分类」（TextMuted 0.65 → 7:1/8:1），输入框不再依赖
+	// 低对比 placeholder。
+	box := ui.Column().Style(s.Width(s.Fill), s.Gap(t.Space(1)))
+	box.Children(func() {
+		ui.Text("搜索控件 / 分类").Style(s.TextColor(s.Palette.TextMuted), s.FontSize(fontAt(t, 0.72)), s.SingleLine(true), s.Padding(0, t.Space(4)))
+		ant.TextInput(g.query,
+			ant.InputPrefix(func() {
+				ant.Icon(ant.Search, ant.IconSizeDIP(t.Space(4)), ant.IconColor(s.Palette.TextMuted))
+				pad := ui.Box().Style(s.Width(t.Space(1)))
+				pad.Children(func() {})
+			}),
+			ant.InputSuffix(func() {
+				ui.Show(func() bool { return g.query.Get() != "" }, func() {
+					// 命中区：桌面 24×24（WCAG 2.5.8 最小目标），抽屉/触屏 36×36
+					// （与项目触控基准一致）；图标仍 10px，不放大外观。
+					hit := t.Space(6)
+					if g.narrow() {
+						hit = t.Space(9)
+					}
+					clr := ui.ButtonBase().Style(s.Width(hit), s.Height(hit), s.Align(s.Center), s.Justify(s.Center), s.Radius(t.Space(2))).Label("清空搜索")
+					clr.Children(func() {
+						ant.Icon(ant.Close, ant.IconSizeDIP(t.Space(2.5)), ant.IconColor(s.Palette.TextMuted))
+					})
+					clr.OnClick(func() {
+						g.query.Set("")
+					})
 				})
-				clr.OnClick(func() {
-					g.query.Set("")
-				})
-			})
-		}),
-		ant.Placeholder("搜索控件 / 分类"),
-		ant.AriaLabel("搜索控件"),
-	).Style(s.Width(width-t.Space(8)), s.Margin(0, t.Space(4))) // 侧栏宽 - 左右各 Space(4)
+			}),
+			ant.AriaLabel("搜索控件"),
+		).Style(s.Width(width-t.Space(8)), s.Margin(0, t.Space(4))) // 侧栏宽 - 左右各 Space(4)
+	})
 }
 
 // navKey 决定侧栏目录列表何时重建：搜索词变化（条目集合）或当前页变化
@@ -253,9 +272,17 @@ func (g *Gallery) navItem(name string, selected bool, after func(), touch bool) 
 	if selected && g.revealed != name {
 		// 切页后的首次构建把选中项滚入视野（搜索 / 深链 / 上一页下一页导航时
 		// 选中项可能在目录首屏之外）；只在切页时调用一次。
-		// 居中滚入：默认的「最小滚动」会把选中项贴到搜索框下沿（上方的
-		// 顶部留白被滚走、上一条目露出半行残影）。
-		item.ScrollIntoView(ui.ScrollIntoViewOptions{Align: s.Center})
+		// 用 Align 零值（最小滚动）：选中项已完整可见时不跳（旧 Center 每次
+		// 都把列表居中、连点相邻页也会整列移动）；需要滚时才滚动到刚好看全。
+		// 注意不能用 NearestContainer：导航刚构建时外层 ScrollView 的滚动范围
+		// 尚未布局，该模式不会把深页选中项滚出来（实测 Y 恒为 0）。
+		// 抽屉（touch）里不自动滚：抽屉内容高于视口时，把深页选中项滚入视野
+		// 会把顶部的品牌 + 搜索一起滚出首屏（正是 SH-P2-04 的原问题）。打开
+		// 抽屉时保持顶部品牌/搜索可见，由用户自己滚动目录；宽屏侧栏不滚动
+		// 页面其他部分，仍自动滚到选中项。
+		if !touch {
+			item.ScrollIntoView(ui.ScrollIntoViewOptions{})
+		}
 		g.revealed = name
 	}
 	item.Children(func() {
@@ -267,9 +294,15 @@ func (g *Gallery) navItem(name string, selected bool, after func(), touch bool) 
 			// 主色色系。
 			textColor = selectionTextColor(t)
 		}
-		ui.Text(samples.PageZh(name)).
+		zh := samples.PageZh(name)
+		if zh == "" {
+			zh = name
+		}
+		ui.Text(zh).
 			Style(s.TextColor(textColor), s.FontSize(fontAt(t, 0.9)), s.SingleLine(true))
-		if name != homeName {
+		// 英文页名才加英文副标题（antd 官网双语形制）；「IDE 风格」这类中文页名
+		// 只显示中文名「IDE 布局示例」，不再出现「IDE 布局示例 IDE 风格」近义重复。
+		if name != homeName && isASCIIPageName(name) {
 			subColor := s.Palette.TextMuted
 			if selected {
 				subColor = selectionTextColor(t)
@@ -279,6 +312,7 @@ func (g *Gallery) navItem(name string, selected bool, after func(), touch bool) 
 		}
 	})
 	item.OnClick(func() {
+		g.searchOrigin = "" // 用户主动挑选搜索结果：清空搜索后停在本页，不回搜索前页
 		g.selected.Set(name)
 		g.codeTab.Set(0)
 		writeHashPage(name) // wasm 在线预览：深链同步（桌面为 no-op）

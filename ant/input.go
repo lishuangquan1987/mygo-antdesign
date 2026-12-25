@@ -26,6 +26,11 @@ func InputAddonAfter(s string) ControlOption { return func(c *controlConfig) { c
 // TextAreaShowCount TextArea 显示字数统计（antd showCount）：右下角「当前 / 上限」。
 func TextAreaShowCount() ControlOption { return func(c *controlConfig) { c.showCount = true } }
 
+// InputShowCount 单行 TextInput 显示字数统计（antd Input showCount）：输入框
+// 右侧 suffix 区内的「当前 / 上限」（未设 InputMaxLength 时只显示当前数）。
+// 计数口径与 InputMaxLength 一致，按 UTF-16 码元（emoji 算 2）。
+func InputShowCount() ControlOption { return func(c *controlConfig) { c.showCount = true } }
+
 // InputReadOnly 只读（antd readOnly，默认 false）：内容可选中不可编辑。
 func InputReadOnly() ControlOption { return func(c *controlConfig) { c.readonly = true } }
 
@@ -66,9 +71,10 @@ func inputFrameColors(t *ui.Theme, cfg *controlConfig, invalid bool) (bg, border
 	bg, border = t.Surface, t.Border
 	hover = inputStatusColorWith(t, cfg.inputStatus(), invalid)
 	if inputEffectiveStatusWith(cfg.inputStatus(), invalid) != "" {
-		// 校验态常驻描边（Invalid / Warning / 所在 FormItem 校验失败）。
+		// 校验态常驻描边（Invalid / Warning / 所在 FormItem 校验失败）；悬停
+		// 仍取对应语义色的 hover 阶（antd hoverBorderColor = colorErrorBorderHover /
+		// colorWarningBorderHover），不能停在静态色上没反馈。
 		border = inputStatusBaseWith(t, cfg.inputStatus(), invalid)
-		hover = border
 	}
 	if cfg.disabled {
 		bg = internal.FillDisabled(t)
@@ -84,11 +90,13 @@ func inputFrameColors(t *ui.Theme, cfg *controlConfig, invalid bool) (bg, border
 func inputFrame(t *ui.Theme, cfg *controlConfig) ui.Element {
 	inv := formItemInvalidSnapshot()
 	bg, border, hover := inputFrameColors(t, cfg, inv.staticForStyle())
+	r := internal.ControlRadius(t, cfg.size)
 	attrs := []s.Attr{
 		s.Width(s.Fill),
 		s.Height(internal.ControlHeight(t, cfg.size)),
 		s.Padding(0, internal.InputPaddingX(t, cfg.size)),
-		s.Radius(t.Radius),
+		// 尺寸圆角：small 4 / middle 6 / large 8（antd borderRadiusSM / LG）。
+		s.Radius(r),
 		s.Background(bg),
 		s.Align(s.Center),
 		s.Gap(t.Space(1)),
@@ -101,12 +109,13 @@ func inputFrame(t *ui.Theme, cfg *controlConfig) ui.Element {
 		attrs = append(attrs, s.Hover(s.BorderColor(hover)))
 	}
 	el := ui.Row().Style(attrs...)
-	el = joinRadius(el, t.Radius)
+	el = joinRadius(el, r)
 	return bindFormInvalidInput(el, t, cfg, inv)
 }
 
-// clearIcon antd allowClear 的清除图标：实心圆叉（CloseCircleFilled，12px），
-// 底色随悬停加深（colorTextQuaternary → colorText）。
+// clearIcon antd allowClear 的清除图标：实心圆叉（CloseCircleFilled，12px）。
+// 色阶对齐 antd genAllowClearStyle：colorTextQuaternary（25%）→ hover
+// colorIcon（45%）→ active colorText（88%）；不再一悬停就跳到正文色。
 func clearIcon() {
 	c := ui.Current()
 	t := ui.Untrack(c.Theme)
@@ -115,7 +124,8 @@ func clearIcon() {
 		s.Height(t.Space(3)),
 		s.Radius(t.Space(1.5)),
 		s.Background(internal.TextQuaternary(t)),
-		s.Hover(s.Background(t.Text)),
+		s.Hover(s.Background(internal.TextTertiary(t))),
+		s.Pressed(s.Background(t.Text)),
 		s.Align(s.Center),
 		s.Justify(s.Center),
 	).Children(func() {
@@ -266,6 +276,14 @@ func fireInputEvents(el ui.Element, cfg *controlConfig) {
 // Invalid 与 Warning 可用；Loading / OnClick 暂不支持。专属选项 InputPrefix /
 // InputSuffix / InputAddonBefore / InputAddonAfter / InputMaxLength /
 // InputReadOnly / OnSubmit 见本文件与 control.go。
+// captureTextInput 仅供包内包装控件使用（不导出）：把 textInput 实际构建出的
+// 内层 ui.TextInput 原语写进 out。外层 inputFrame 本身不可聚焦；Mentions /
+// Autocomplete 等包装控件要把 Expanded / ActiveDescendant 挂到真正持有焦点的
+// 内层输入框上，读屏才读得到（挂在外层包装上无效）。
+func captureTextInput(out *ui.Element) ControlOption {
+	return func(c *controlConfig) { c.captureInner = out }
+}
+
 func TextInput(value *ui.Signal[string], opts ...ControlOption) ui.Element {
 	return textInput(value, opts, nil)
 }
@@ -340,10 +358,31 @@ func textInput(value *ui.Signal[string], opts []ControlOption, password func() b
 					attrs = append(attrs, s.PlaceholderColor(inputPlaceholderColor(t, cfg)))
 				}
 				inp = ti.Style(attrs...)
+				// 包内包装控件需要拿到内层可聚焦的输入框（见 captureTextInput）。
+				// ti 是 *ui.TextInputElement，Style 返回的 inp 即该 TextField 节点
+				// 的 ui.Element 句柄；ARIA 状态挂到它上面才生效。
+				if cfg.captureInner != nil {
+					*cfg.captureInner = inp
+				}
 			})
 			fireInputEvents(inp, cfg)
 			if cfg.suffix != nil {
 				cfg.suffix()
+			}
+			// 单行 showCount：antd 把计数作为 affix suffix 放在框内右侧（颜色
+			// colorTextDescription 45%）；与 TextArea 的右下 data-count 位置不同。
+			if cfg.showCount {
+				limit := ""
+				if cfg.maxLen > 0 {
+					limit = " / " + strconv.Itoa(cfg.maxLen)
+				}
+				ui.Text(func() string {
+					return strconv.Itoa(len(utf16.Encode([]rune(value.Get())))) + limit
+				}).Style(
+					s.TextColor(internal.TextTertiary(t)),
+					s.FontSize(internal.ControlFont(t, cfg.size)),
+					s.SingleLine(true),
+				)
 			}
 			// 清除按钮（antd allowClear）：输入类有值即显示，不依赖悬停——对齐
 			// antd 6.7.2 的 genAllowClearStyle（clear-icon 只在没有值时
@@ -355,6 +394,10 @@ func textInput(value *ui.Signal[string], opts []ControlOption, password func() b
 						value.Set("")
 						if cfg.onChg != nil {
 							cfg.onChg()
+						}
+						// SearchInput 注入：清除（antd onSearch source='clear'）也要提交。
+						if cfg.onClear != nil {
+							cfg.onClear()
 						}
 					})
 				})
@@ -402,14 +445,26 @@ func PasswordInput(value *ui.Signal[string], opts ...ControlOption) ui.Element {
 			}
 			return loc().PasswordShow
 		})
-		// 内置图标集只有 Eye：隐藏态用灰色眼睛，显示态用主色眼睛表示「明文已显示」。
+		// 内置图标集只有 Eye（无 EyeInvisible）：隐藏态是灰色睁眼；显示明文时
+		// 在眼睛上叠一条斜线（Draw），对应 antd 的 EyeInvisibleOutlined 二态，
+		// 不再只靠颜色区分。颜色对齐 colorIcon（45%）/ 显示态主色。
 		btn.Children(func() {
-			Icon(Eye, IconSizeDIP(t.Space(3.5))).Style(s.TextColor(func() s.Color {
-				if shown.Get() {
-					return s.Palette.Accent
-				}
-				return internal.TextTertiary(t)
-			}))
+			sz := t.Space(3.5)
+			ui.ZStack().Style(s.Width(sz), s.Height(sz)).Children(func() {
+				Icon(Eye, IconSizeDIP(sz)).Style(s.TextColor(func() s.Color {
+					if shown.Get() {
+						return s.Palette.Accent
+					}
+					return internal.TextTertiary(t)
+				}))
+				ui.Show(shown, func() {
+					ui.Box().Style(s.Width(sz), s.Height(sz)).Draw(func(p *ui.Painter, r ui.Rect) {
+						var slash ui.Path
+						slash.MoveTo(r.X+r.W*0.16, r.Y+r.H*0.84).LineTo(r.X+r.W*0.84, r.Y+r.H*0.16)
+						p.StrokePath(&slash, 1.5, s.Palette.Accent)
+					})
+				})
+			})
 		})
 		btn.OnClick(func() {
 			shown.Set(!shown.Peek())
@@ -447,10 +502,23 @@ func TextArea(value *ui.Signal[string], opts ...ControlOption) ui.Element {
 	build := func() ui.Element {
 		invalid := inv.staticForStyle()
 		bg, border, hover := inputFrameColors(t, cfg, invalid)
+		// 行高对齐 antd：lineHeight 1.5715 × fontSize（标准档 14→22px），
+		// 外框高 = 上下 padding 8 + rows×22 + 上下 1px 描边（antd rows=3 → 76，
+		// rows=6 → 142；此前 1.7×14=24/行 偏高了 2px/行）。
+		r := internal.ControlRadius(t, cfg.size)
+		font := internal.ControlFont(t, cfg.size)
+		lineRatio := float32(1.5715)
+		padV := t.Space(1)
+		if cfg.size == internal.SizeLarge {
+			// antd large：fontSizeLG 16 / lineHeightLG 1.5（24/行）/ paddingBlockLG 7。
+			lineRatio = 1.5
+			padV = t.Space(1.75)
+		}
+		minH := 2*padV + float32(rows)*font*lineRatio + 2*internal.LineWidth
 		attrs := []s.Attr{
-			s.MinHeight(t.Space(2) + internal.Rem(t, 1.7)*float32(rows)),
-			s.Padding(t.Space(1), internal.InputPaddingX(t, cfg.size)),
-			s.Radius(t.Radius),
+			s.MinHeight(minH),
+			s.Padding(padV, internal.InputPaddingX(t, cfg.size)),
+			s.Radius(r),
 			s.Background(bg),
 			s.Align(s.Start),
 			s.BorderWidth(1),
@@ -460,7 +528,7 @@ func TextArea(value *ui.Signal[string], opts ...ControlOption) ui.Element {
 			attrs = append(attrs, s.Hover(s.BorderColor(hover)))
 		}
 		el := ui.Row().Style(attrs...)
-		el = joinRadius(el, t.Radius)
+		el = joinRadius(el, r)
 		var inp ui.Element
 		el.Children(func() {
 			// 外层 TextArea 容器负责边框与内边距。内层再包一层 Grow Box：否则
@@ -501,7 +569,10 @@ func TextArea(value *ui.Signal[string], opts ...ControlOption) ui.Element {
 					s.Padding(0),
 					s.Radius(0),
 					s.Background(s.Palette.Surface),
-					s.FontSize(internal.ControlFont(t, cfg.size)),
+					s.FontSize(font),
+					// MyGo TextArea 默认行高 1.7em；显式压到 antd 的 1.5715，
+					// 否则内容/插入符与按 22px 算出的外框对不齐。
+					s.LineHeight(lineRatio),
 				}
 				if cfg.disabled {
 					tattrs = append(tattrs, s.Background(internal.FillDisabled(t)), s.TextColor(internal.TextDisabled(t)))
@@ -569,8 +640,15 @@ func TextArea(value *ui.Signal[string], opts ...ControlOption) ui.Element {
 	return build()
 }
 
-// SearchInput 搜索框（antd Input.Search）：输入框 + 右侧附着的主色
-// 搜索按钮（antd 的 .ant-input-search-button），Enter 提交触发 OnSubmit。
+// SearchEnterButton 搜索框右侧显示主色实底 Enter 按钮（antd Input.Search 的
+// enterButton）：默认 false 是 antd 默认的白底描边 icon-only 按钮；传入本选项
+// 后为 primary solid（主色实底 + 白图标）。按钮始终是 icon-only 方形。
+func SearchEnterButton() ControlOption { return func(c *controlConfig) { c.searchEnterButton = true } }
+
+// SearchInput 搜索框（antd Input.Search）：输入框 + 右侧附着的搜索按钮（antd
+// 的 .ant-input-search-button）。默认按钮为白底描边 icon-only（antd 默认）；
+// SearchEnterButton() 切换为主色实底。Enter、点击按钮、点击 AllowClear 清除
+// 都触发 OnSubmit（清除对应 antd onSearch(..., {source:'clear'})）。
 // 共享选项的生效范围同 TextInput（Loading / OnClick 暂不支持）：
 //
 //	q := ui.NewSignal("")
@@ -582,26 +660,44 @@ func SearchInput(query *ui.Signal[string], opts ...ControlOption) ui.Element {
 	t := ui.Untrack(c.Theme)
 	size := cfg.size
 
-	// 与右侧主色按钮首尾相接（antd Input.Search + Space.Compact）：
-	// 按钮复用 Button 的 solid 色板（悬停提亮、按下加深、禁用配色），
-	// 悬停 / 按下 / 禁用用样式状态表达。
+	// 与右侧按钮首尾相接（antd Input.Search + Space.Compact）：默认按钮复用
+	// Button 默认描边色板，SearchEnterButton 的实底色板（悬停 / 按下 / 禁用）。
+	// 清理由 TextInput 内部执行，这里追加一个内部选项挂上 onClear → OnSubmit。
+	inputOpts := make([]ControlOption, 0, len(opts)+1)
+	inputOpts = append(inputOpts, opts...)
+	inputOpts = append(inputOpts, func(cc *controlConfig) {
+		cc.onClear = func() {
+			if cfg.onSub != nil {
+				cfg.onSub()
+			}
+		}
+	})
 	build := func() ui.Element {
-		inp := TextInput(query, opts...)
+		inp := TextInput(query, inputOpts...)
 		return inp.Style(s.Grow(1))
 	}
 	search := func() {
 		h := internal.ControlHeight(t, size)
-		pal := buttonPalette2(t, "solid", "primary", false)
-		if cfg.disabled {
-			pal = buttonDisabled(t, "solid")
+		// antd：默认 color=default（白底 1px 描边 icon-only，宽 = 按钮高）；
+		// enterButton 才有 color=primary + variant=solid。
+		palVariant, palColor := "outlined", ""
+		if cfg.searchEnterButton {
+			palVariant, palColor = "solid", "primary"
 		}
+		pal := buttonPalette2(t, palVariant, palColor, false)
+		if cfg.disabled {
+			pal = buttonDisabled(t, palVariant)
+		}
+		// 方形 icon-only：宽度 = 高度（antd .ant-btn-icon-only { width: btn-height }），
+		// 不再用 h+8 的宽按钮，否则白底默认态的轮廓会显成矩形。
 		attrs := []s.Attr{
+			s.Width(h),
+			s.MinWidth(h),
 			s.Height(h),
-			s.MinWidth(h + t.Space(2)),
 			s.Align(s.Center),
 			s.Justify(s.Center),
 			s.Radius(0),
-			s.Padding(0, t.Space(2)),
+			s.Padding(0),
 			s.Background(pal.Bg),
 			s.BorderWidth(1),
 			s.BorderColor(pal.Border),
@@ -675,6 +771,10 @@ func NumberInput(value *ui.Signal[float64], opts ...ControlOption) ui.Element {
 	}
 	t := ui.Untrack(c.Theme)
 	h := internal.ControlHeight(t, cfg.size)
+	r := internal.ControlRadius(t, cfg.size)
+	// 外框内容高（扣掉上下 1px 描边）：步进列与内层 TextInput 都按这个高度，
+	// 小号 / 紧凑档才不会顶破上下描边。
+	contentH := h - 2*internal.LineWidth
 	// 步进按钮列宽（antd 约 22px）。
 	handlerW := t.Space(5.5)
 	// 输入框与按钮列之间留 4px，避免数字贴住按钮。
@@ -683,6 +783,12 @@ func NumberInput(value *ui.Signal[float64], opts ...ControlOption) ui.Element {
 	width := t.Space(numberInputWidthUnits)
 	if cfg.prefix != nil || cfg.suffix != nil {
 		width = t.Space(numberInputWidthAffixUnits)
+	}
+	// 步进列紧贴外框右内缘（antd actions 在 border 内缘不留 padding）；禁用 /
+	// 只读没有步进列，恢复 Input 常规右内边距（11），文字两侧对称。
+	framePadR := internal.InputPaddingX(t, cfg.size)
+	if !cfg.disabled && !cfg.readonly {
+		framePadR = 0
 	}
 
 	decimals := stepDecimals(step)
@@ -699,16 +805,14 @@ func NumberInput(value *ui.Signal[float64], opts ...ControlOption) ui.Element {
 	// 编辑缓冲：用户键入的原文保留到失焦，不做逐帧格式化（否则输入
 	// “1.” 会被改写成 “1”）。
 	text := ui.NewSignal(format(value.Peek()))
-	// 是否悬停在外框上（含内部子元素）：步进按钮列的显隐门槛。
-	hovered := ui.NewSignal(false)
-
 	inv := formItemInvalidSnapshot()
 	bg, border, hover := inputFrameColors(t, cfg, inv.staticForStyle())
 	frameAttrs := []s.Attr{
 		s.Width(width),
 		s.Height(h),
-		s.Padding(0, t.Space(1), 0, internal.InputPaddingX(t, cfg.size)),
-		s.Radius(t.Radius),
+		s.Padding(0, framePadR, 0, internal.InputPaddingX(t, cfg.size)),
+		// 尺寸圆角：small 4 / middle 6 / large 8（antd borderRadiusSM / LG）。
+		s.Radius(r),
 		s.Background(bg),
 		s.Align(s.Center),
 		s.Gap(t.Space(1)),
@@ -719,10 +823,7 @@ func NumberInput(value *ui.Signal[float64], opts ...ControlOption) ui.Element {
 		frameAttrs = append(frameAttrs, s.Hover(s.BorderColor(hover)))
 	}
 	frame := ui.Row().Style(frameAttrs...)
-	frame = joinRadius(frame, t.Radius)
-	frame.OnHover(func(in bool) {
-		hovered.Set(in)
-	})
+	frame = joinRadius(frame, r)
 
 	stepBy := func(delta float64) {
 		cur := value.Peek()
@@ -742,7 +843,10 @@ func NumberInput(value *ui.Signal[float64], opts ...ControlOption) ui.Element {
 			cfg.prefix()
 		}
 		// 同 TextInput：包一层 Box，避免与上一页同位置的 TextArea 节点复用编辑器状态。
-		numWrap := ui.Box().Style(s.Grow(1))
+		// MinWidth(0)：让输入区在固定总宽（默认 90px）里允许收缩，为步进列
+		// 让位；否则内层输入的最小宽度把它顶出外框，右侧描边 / 步进箭头会
+		// 溢出到框外（NumberInput 窄宽度被裁成 "[12]"、箭头游离）。
+		numWrap := ui.Box().Style(s.Grow(1), s.MinWidth(0))
 		numWrap.Children(func() {
 			ti := ui.TextInput(text)
 			if cfg.label != "" {
@@ -799,6 +903,14 @@ func NumberInput(value *ui.Signal[float64], opts ...ControlOption) ui.Element {
 			}
 			attrs := []s.Attr{
 				s.Width(s.Fill),
+				s.MinWidth(0),
+				// MyGo TextInput 基础样式带 MinHeight(28)：小号外框内容高只有
+				// 22px，不清掉这个下限会向上/下溢出并盖住外框上下描边。
+				s.MinHeight(0),
+				// 内层输入只占外框的内容高（扣掉上下各 1px 描边）。不设时 MyGo
+				// TextInput 保持默认 32px，小号（24px）会上下各溢出 4px、盖住
+				// 外框的上下边，只剩左右括号状残线。
+				s.Height(contentH),
 				s.BorderWidth(0),
 				s.BorderColor(s.Transparent),
 				s.Padding(0),
@@ -851,27 +963,27 @@ func NumberInput(value *ui.Signal[float64], opts ...ControlOption) ui.Element {
 			cfg.suffix()
 		}
 
-		// antd InputNumber：禁用 / 只读时隐藏步进按钮列（display:none）；默认态也不显示
-		// （handleOpacity 0），悬停或聚焦时才展开。v2 用 OnHover 信号 + Focused 绑定
-		// 驱动 ui.Show（样式状态无法切换子元素显隐）。
-		ui.Show(func() bool {
-			return !cfg.disabled && !cfg.readonly && (hovered.Get() || inp.Focused())
-		}, func() {
+		// 步进按钮列常显，保证「数字输入」一屏就能看出可步进（antd 6.7.2 默认
+		// handleVisible="auto" 会隐藏到悬停 / 聚焦才出现；这里采用更可发现的
+		// 常显交互，同时禁用 / 只读时仍隐藏）。按钮占固定列宽，靠输入区的
+		// MinWidth(0) 收缩让位，整个外框保持完整。
+		if !cfg.disabled && !cfg.readonly {
 			handlers := ui.Column().Style(
-				s.Height(h-t.Space(0.5)),
+				s.Height(contentH),
 				s.Width(handlerW),
 				// 与输入区之间的 1px 分隔线（antd action 的左边框）。
 				s.BorderWidth(0, 0, 0, 1),
 				s.BorderColor(s.Palette.Border),
 			)
 			handlers.Children(func() {
-				half := (h - t.Space(0.5)) / 2
+				half := contentH / 2
 				for _, ar := range []struct {
-					icon string
-					dir  float64
+					icon  string
+					label string
+					dir   float64
 				}{
-					{Up, step},
-					{Down, -step},
+					{Up, loc().NumberIncrease, step},
+					{Down, loc().NumberDecrease, -step},
 				} {
 					exhausted := func() bool {
 						// 用 Get：在 Disabled 绑定里读取时跟随 value 变化。
@@ -882,7 +994,7 @@ func NumberInput(value *ui.Signal[float64], opts ...ControlOption) ui.Element {
 						s.Height(half),
 						s.Align(s.Center),
 						s.Justify(s.Center),
-						s.Radius(t.Radius * 0.5),
+						s.Radius(r * 0.5),
 						s.TextColor(s.Palette.TextMuted),
 						s.Hover(s.Background(s.Palette.SurfaceHover), s.TextColor(s.Palette.Text)),
 						// 到达边界（或禁用）时保持静默外观，不残留悬停高亮。
@@ -892,7 +1004,9 @@ func NumberInput(value *ui.Signal[float64], opts ...ControlOption) ui.Element {
 						// antd action-down 的上边框：上下两个步进按钮之间的分隔线。
 						battrs = append(battrs, s.BorderWidth(1, 0, 0, 0), s.BorderColor(s.Palette.Border))
 					}
-					btn := ui.ButtonBase().Style(battrs...).Disabled(func() bool {
+					// 朗读名走 Locale（antd 无该步进按钮的可访问名，antd 用方向键；
+					// 这里按钮可 Tab 聚焦，需要「增加数值 / 减少数值」的名称）。
+					btn := ui.ButtonBase().Style(battrs...).Label(ar.label).Disabled(func() bool {
 						return cfg.disabled || exhausted()
 					}).DimDisabled(false)
 					btn.Children(func() {
@@ -907,7 +1021,7 @@ func NumberInput(value *ui.Signal[float64], opts ...ControlOption) ui.Element {
 					})
 				}
 			})
-		})
+		}
 	})
 	frame = frame.Disabled(cfg.disabled).DimDisabled(false)
 	if cfg.readonly {

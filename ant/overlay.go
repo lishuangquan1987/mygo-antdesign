@@ -52,8 +52,8 @@ func Tooltip(text string, anchor func(), opts ...TooltipOption) ui.Element {
 		anchorEl = ui.Row()
 		anchorEl.Children(anchor)
 	})
-	// 反色小气泡；箭头在无头 Tester 中无法稳定绘制（见 docs/09），暂不实现。
-	// 默认 maxWidth=250 由 antd tooltipMaxWidth 复刻；超长文案在宽度内换行。
+	// 反色小气泡：主体 + 朝向锚点的小三角箭头。默认 maxWidth=250 由
+	// antd tooltipMaxWidth 复刻；超长文案在宽度内换行。
 	bg := internal.InverseFill(t)
 	fg := internal.InverseText(t)
 	if cfg.color != nil {
@@ -71,8 +71,9 @@ func Tooltip(text string, anchor func(), opts ...TooltipOption) ui.Element {
 			style.Padding(t.Space(1.5), t.Space(2)),
 			style.Radius(t.Radius),
 			style.Background(bg),
-			// antd Tooltip 入场：zoom-big-fast 100ms scale(0.8)→1 + 淡入。
-			ui.Animate(&ui.Transition{Animation: internal.MotionFast(), Pose: true, Opacity: true}),
+			// antd Tooltip：zoom-big-fast 100ms scale(0.8)→1 + 淡入；入场
+			// EaseOutCirc、退场 EaseInOutCirc（style/motion/zoom.js）。
+			ui.Animate(&ui.Transition{Animation: internal.MotionZoomFastIn(), ExitEase: internal.EaseInOutCirc, Pose: true, Opacity: true}),
 			style.Enter(style.Opacity(0), style.Pose(style.Transform{Scale: 0.8})),
 			style.Exit(style.Opacity(0), style.Pose(style.Transform{Scale: 0.8})),
 		}
@@ -80,11 +81,62 @@ func Tooltip(text string, anchor func(), opts ...TooltipOption) ui.Element {
 			attrs = append(attrs, style.MaxWidth(cfg.maxWidth))
 		}
 		tip.Style(attrs...)
+		// 箭头用 DrawOver 画在气泡外侧（锚点与气泡间 6 DIP 的间隙里），不占用
+		// 文本布局宽度；实际方向取该浮层布局后的 AttachedPlacement（空间不足
+		// 时 MyGo 会把气泡翻到另一侧），水平方向跟随锚点中心并夹在气泡边缘内。
+		tip.DrawOver(func(p *ui.Painter, r ui.Rect) {
+			if r.W <= 0 || r.H <= 0 {
+				return
+			}
+			ab := anchorEl.Bounds()
+			side := tip.AttachedPlacement().Side
+			if side == 0 {
+				if r.Y >= ab.Y+ab.H {
+					side = ui.SideBottom
+				} else {
+					side = ui.SideTop
+				}
+			}
+			const half, arrow = float32(6), float32(5)
+			drawTri := func(ax, ay, bx, by, cx, cy float32) {
+				var tri ui.Path
+				tri.MoveTo(ax, ay).LineTo(bx, by).LineTo(cx, cy).Close()
+				p.FillPath(&tri, bg)
+			}
+			switch side {
+			case ui.SideBottom: // 气泡在锚点下方，箭头在顶边向上
+				x := clampF(ab.X+ab.W/2, r.X+half+2, r.X+r.W-half-2)
+				drawTri(x-half, r.Y+1, x+half, r.Y+1, x, r.Y-arrow)
+			case ui.SideTop: // 气泡在锚点上方，箭头在底边向下
+				x := clampF(ab.X+ab.W/2, r.X+half+2, r.X+r.W-half-2)
+				drawTri(x-half, r.Y+r.H-1, x+half, r.Y+r.H-1, x, r.Y+r.H+arrow)
+			case ui.SideLeft: // 气泡在锚点左侧，箭头在右边向右
+				y := clampF(ab.Y+ab.H/2, r.Y+half+2, r.Y+r.H-half-2)
+				drawTri(r.X+r.W-1, y-half, r.X+r.W-1, y+half, r.X+r.W+arrow, y)
+			case ui.SideRight: // 气泡在锚点右侧，箭头在左边向左
+				y := clampF(ab.Y+ab.H/2, r.Y+half+2, r.Y+r.H-half-2)
+				drawTri(r.X+1, y-half, r.X+1, y+half, r.X-arrow, y)
+			}
+		})
 		tip.Children(func() {
 			ui.Text(text).Style(style.TextColor(fg), style.FontSize(t.FontSize))
 		})
 	})
 	return host
+}
+
+// clampF 把 v 夹到 [lo, hi]；lo > hi（气泡比箭头还窄）时返回中点。
+func clampF(v, lo, hi float32) float32 {
+	if lo > hi {
+		return (lo + hi) / 2
+	}
+	if v < lo {
+		return lo
+	}
+	if v > hi {
+		return hi
+	}
+	return v
 }
 
 // ---------- Popconfirm ----------
@@ -390,26 +442,34 @@ func ContextMenu(target func(),
 	open := ui.NewSignal(false)
 	m := ui.ContextMenuBase(targetEl, open)
 	m.Popup(func(panel ui.Element) {
+		// antd 6.7.2 Dropdown 菜单：内边距 4、圆角 borderRadiusLG(8)、
+		// boxShadowSecondary，无描边（此前 1px border + radius 6 且无投影）。
 		panel.Style(
 			style.Padding(t.Space(1)),
-			style.Radius(t.Radius),
+			style.Radius(internal.ControlRadius(t, Large)),
 			style.Background(style.Palette.Surface),
-			style.BorderWidth(1),
-			style.BorderColor(style.Palette.Border),
+			style.Shadow(style.BoxShadow{X: 0, Y: t.Space(1.5), Blur: t.Space(4), Spread: 0, Color: internal.PanelShadow(t)}),
 		)
 		for _, it := range items {
 			fg := style.Palette.Text
 			if it.Danger {
 				fg = style.Palette.Danger
 			}
-			// antd 菜单项悬停：colorBgTextHover 浅底（危险项同样浅底、文字保持 colorError）。
+			// antd 菜单项：padding 5×12、字号 14、lineHeight 22 → 32 高，圆角
+			// borderRadiusSM(4)，悬停 controlItemBgHover=colorFillTertiary(0.04)
+			//（危险项同样浅底、文字保持 colorError）。
 			item := m.Item().Style(
-				style.Padding(t.Space(1), t.Space(2)),
-				style.Radius(t.Radius*0.67),
-				style.Hover(style.Background(internal.FillSecondary(t))),
+				style.Padding(t.Space(1.25), t.Space(3)),
+				style.Radius(internal.ControlRadius(t, Small)),
+				style.Hover(style.Background(internal.FillTertiary(t))),
 			)
 			item.Children(func() {
-				ui.Text(it.Label).Style(style.TextColor(fg), style.FontSize(internal.FontText(t, 0.9)), style.SingleLine(true))
+				ui.Text(it.Label).Style(
+					style.TextColor(fg),
+					style.FontSize(t.FontSize),
+					style.FixedLineHeight(t.Space(5.5)), // antd lineHeight 22 → 条目 32 高
+					style.SingleLine(true),
+				)
 			})
 			// MenuParts.Item 被选中时会先关闭弹层再运行 OnClick（MyGo 1.0 行为）。
 			item.OnClick(func() {

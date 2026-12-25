@@ -1,6 +1,7 @@
 package ant_test
 
 import (
+	"errors"
 	"testing"
 
 	s "github.com/egoist/mygo/style"
@@ -8,6 +9,8 @@ import (
 
 	"github.com/lishuangquan1987/mygo-antdesign/v2/ant"
 )
+
+var errReservedSpace = errors.New("空格键保留给播放器")
 
 // editableView builds a single EditableText with generous room so pointer
 // targets are unambiguous.
@@ -167,11 +170,10 @@ func TestEditableTextDisabledCannotEdit(t *testing.T) {
 	}
 }
 
-// TestEditableTextUnchangedEnterKeepsEditing: clicking enters editing with
-// the draft equal to value; Enter without typing must not close the field
-// (the next keystroke still belongs to the editor). This also keeps the
-// native click→Enter→type→Enter flow in native_test.go working.
-func TestEditableTextUnchangedEnterKeepsEditing(t *testing.T) {
+// TestEditableTextUnchangedEnterClosesEditing: antd Editable confirms on
+// Enter even without changes; the field must close, and a later keystroke
+// must not land in the editor. Clicking again can reopen it.
+func TestEditableTextUnchangedEnterClosesEditing(t *testing.T) {
 	value := ui.NewSignal("保持")
 	tt := ui.NewTester(editableView(value, nil), 360, 120)
 	tt.SetLocale("zh-Hans")
@@ -182,17 +184,28 @@ func TestEditableTextUnchangedEnterKeepsEditing(t *testing.T) {
 	tt.Frame()
 	tt.Key(0, ui.KeyEnter)
 	tt.Frame()
+	// Editor must be closed now: typing does nothing.
+	tt.Type("中")
+	tt.Frame()
+	if got := value.Get(); got != "保持" {
+		t.Fatalf("未改动按 Enter 未退出编辑：value=%q", got)
+	}
+	// Reopen and test that a changed draft is still saved on Enter.
+	if err := tt.Click("保持"); err != nil {
+		t.Fatalf("重新单击文字失败: %v", err)
+	}
+	tt.Frame()
 	tt.Type("中")
 	tt.Frame()
 	tt.Key(0, ui.KeyEnter)
 	tt.Frame()
 	if got := value.Get(); got != "保持中" {
-		t.Fatalf("未改动时按 Enter 不应关闭编辑；随后输入后 value=%q，want 保持中", got)
+		t.Fatalf("重新编辑后 value=%q，want 保持中", got)
 	}
 }
 
-// TestEditableTextAriaLabel: AriaLabel still names the whole control (shared
-// option contract / option matrix).
+// TestEditableTextAriaLabel: AriaLabel names the focusable display button,
+// and the edit-mode TextField keeps the same name.
 func TestEditableTextAriaLabel(t *testing.T) {
 	value := ui.NewSignal("改名")
 	view := func() {
@@ -204,23 +217,48 @@ func TestEditableTextAriaLabel(t *testing.T) {
 	tt := ui.NewTester(view, 320, 100)
 	tt.SetLocale("zh-Hans")
 	tt.Frame()
-	if _, ok := tt.Find("编辑名称"); !ok {
-		t.Fatal("AriaLabel 未挂到控件根元素")
+	btn, ok := tt.AccessByRole(ui.RoleButton, "编辑名称")
+	if !ok || !btn.Focusable {
+		t.Fatalf("AriaLabel 未命名可聚焦展示按钮: ok=%v info=%+v", ok, btn)
+	}
+	tt.ClickAt(ui.Point{X: btn.Bounds.Center().X, Y: btn.Bounds.Center().Y})
+	tt.Frame()
+	if got := value.Get(); got != "改名" {
+		// 单击只应进入编辑，不应改值。
+		t.Fatalf("单击后 value=%q，want 改名", got)
+	}
+	field, ok := tt.AccessByRole(ui.RoleTextField, "编辑名称")
+	if !ok {
+		t.Fatal("编辑态 TextField 未继承 AriaLabel 名称")
+	}
+	if !field.Focusable {
+		t.Errorf("编辑态 TextField 不可聚焦: %+v", field)
 	}
 }
 
-// TestShortcutRecorderAriaLabelNamesFocusable guards the upstream limitation
-// documented on ant.ShortcutRecorderAriaLabel. MyGo v1.0.0-beta.14 labels the
-// outer row (role=group) while the focusable field is an inner button, so the
-// accessible name of the thing that takes focus is only the shortcut text.
-// This test skips while the limitation holds and starts asserting as soon as
-// MyGo passes Label to its focusable field.
+// TestShortcutRecorderAriaLabelNamesFocusable: the ant-drawn recorder names
+// its focusable ButtonBase with AriaLabel (no longer only the outer group),
+// localizes clear/cancel, records a valid combination, refuses an invalid
+// one through Validate and keeps recording, and clears through the localized
+// button.
 func TestShortcutRecorderAriaLabelNamesFocusable(t *testing.T) {
 	keys := ui.NewSignal(ui.KeyShortcut{Mods: ui.Cmd | ui.Shift, Key: ui.KeyK})
+	recording := ui.NewSignal(false)
+	loc := ant.DefaultLocale()
 	view := func() {
 		ant.Apply(ant.Light())
 		ui.Column().Style(s.Width(s.Fill), s.Padding(8)).Children(func() {
-			ant.ShortcutRecorder(keys, ant.ShortcutRecorderPlaceholder("点击后按下快捷键"), ant.ShortcutRecorderAriaLabel("显示启动器快捷键"))
+			ant.ShortcutRecorder(keys,
+				ant.ShortcutRecorderPlaceholder("点击后按下快捷键"),
+				ant.ShortcutRecorderAriaLabel("显示启动器快捷键"),
+				ant.ShortcutRecorderValidate(func(k ui.KeyShortcut) error {
+					if k.Key == ui.KeySpace {
+						return errReservedSpace
+					}
+					return nil
+				}),
+				ant.ShortcutRecorderOnRecording(func(on bool) { recording.Set(on) }),
+			)
 		})
 	}
 	tt := ui.NewTester(view, 360, 100)
@@ -228,9 +266,111 @@ func TestShortcutRecorderAriaLabelNamesFocusable(t *testing.T) {
 	tt.Frame()
 	info, ok := tt.AccessByRole(ui.RoleButton, "显示启动器快捷键")
 	if !ok {
-		t.Skip("上游 MyGo v1.0.0-beta.14：AriaLabel 只命名外层 group，可聚焦 field 的朗读名仍是快捷键值；见 ant.ShortcutRecorderAriaLabel 注释")
+		t.Fatal("AriaLabel 未命名可聚焦录制按钮")
 	}
 	if !info.Focusable {
 		t.Errorf("按 AriaLabel 命名的按钮不可聚焦: %+v", info)
+	}
+	if _, ok := tt.AccessByRole(ui.RoleButton, loc.Clear); !ok {
+		t.Errorf("清空按钮未使用 Locale.Clear（%q）作为朗读名", loc.Clear)
+	}
+
+	// Click starts recording; the same button's name remains the AriaLabel.
+	tt.ClickAt(ui.Point{X: info.Bounds.Center().X, Y: info.Bounds.Center().Y})
+	tt.Frame()
+	if !recording.Get() {
+		t.Fatal("单击录制框未进入录制态")
+	}
+
+	// Ctrl+Space is recordable but Validate refuses it: error shown, still recording.
+	tt.Key(ui.Cmd, ui.KeySpace)
+	tt.Frame()
+	if !keys.Get().IsZero() && keys.Get().Key != ui.KeyK {
+		t.Fatalf("被拒绝的组合键改写了 value: %+v", keys.Get())
+	}
+	if !tt.HasText(errReservedSpace.Error()) {
+		t.Errorf("Validate 错误未显示在录制框: texts=%v", tt.Texts())
+	}
+	if !recording.Get() {
+		t.Error("拒绝后应保持录制态")
+	}
+
+	// A valid combination is stored and ends recording.
+	tt.Key(ui.Cmd|ui.Shift, ui.KeyJ)
+	tt.Frame()
+	if keys.Get().Key != ui.KeyJ || keys.Get().Mods != (ui.Cmd|ui.Shift) {
+		t.Errorf("录制结果 = %+v，want Cmd+Shift+J", keys.Get())
+	}
+	if recording.Get() {
+		t.Error("录制有效快捷键后应结束录制")
+	}
+
+	// Clearing via the localized button resets the signal.
+	if err := tt.Click(loc.Clear); err != nil {
+		t.Fatalf("点击清空按钮失败: %v", err)
+	}
+	tt.Frame()
+	if !keys.Get().IsZero() {
+		t.Errorf("清空按钮未清空 value: %+v", keys.Get())
+	}
+	if !tt.HasText("点击后按下快捷键") {
+		t.Errorf("清空后未显示 Placeholder: texts=%v", tt.Texts())
+	}
+
+	// Esc cancels recording without changing value.
+	tt.ClickAt(ui.Point{X: info.Bounds.Center().X, Y: info.Bounds.Center().Y})
+	tt.Frame()
+	if !recording.Get() {
+		t.Fatal("再次单击未进入录制态")
+	}
+	tt.Key(0, ui.KeyEscape)
+	tt.Frame()
+	if recording.Get() || !keys.Get().IsZero() {
+		t.Errorf("Esc 未取消录制: recording=%v value=%+v", recording.Get(), keys.Get())
+	}
+}
+
+// TestMeterAccessibleName: Meter gets a RoleMeter name from MeterLabel; when
+// omitted it still has a numeric value/limit name instead of being anonymous.
+func TestMeterAccessibleName(t *testing.T) {
+	view := func() {
+		ant.Apply(ant.Light())
+		ui.Column().Style(s.Width(s.Fill), s.Padding(8)).Children(func() {
+			ant.Meter(160, ant.MeterRange(0, 200), ant.MeterLabel("电平 160 / 200，警告"))
+			ant.Meter(72)
+		})
+	}
+	tt := ui.NewTester(view, 360, 160)
+	tt.SetLocale("zh-Hans")
+	tt.Frame()
+	if _, ok := tt.AccessByRole(ui.RoleMeter, "电平 160 / 200，警告"); !ok {
+		t.Fatal("MeterLabel 未成为 RoleMeter 的朗读名")
+	}
+	if _, ok := tt.AccessByRole(ui.RoleMeter, "72 / 100"); !ok {
+		t.Fatal("未传 MeterLabel 时没有缺省的「值 / 上限」朗读名")
+	}
+}
+
+// TestLinkDisabledNotFocusable: a disabled Link keeps its disabled colour/cursor
+// but leaves the Tab order; an enabled Link is still focusable.
+func TestLinkDisabledNotFocusable(t *testing.T) {
+	view := func() {
+		ant.Apply(ant.Light())
+		ui.Column().Style(s.Width(s.Fill), s.Padding(8), s.Gap(8)).Children(func() {
+			ant.Link("可点击链接", "https://example.com")
+			ant.Link("禁用链接", "/x", ant.Disabled(true))
+		})
+	}
+	tt := ui.NewTester(view, 360, 120)
+	tt.SetLocale("zh-Hans")
+	tt.Frame()
+	if err := tt.Focus("可点击链接"); err != nil {
+		t.Errorf("可点击 Link 应可聚焦: %v", err)
+	}
+	if err := tt.Focus("禁用链接"); err == nil {
+		t.Error("禁用 Link 不应进入 Tab 聚焦（否则焦点落在看似不可点的文字上）")
+	}
+	if info, ok := tt.AccessNamed("禁用链接"); !ok || !info.Disabled {
+		t.Errorf("禁用 Link 的无障碍 Disabled 状态缺失: ok=%v info=%+v", ok, info)
 	}
 }

@@ -67,53 +67,104 @@ func Segmented(selected *ui.Signal[int], labels []string, opts ...ControlOption)
 	if cfg.label != "" {
 		group.Label(cfg.label)
 	}
+	pad := t.Space(0.5)
+	itemH := h - t.Space(1)
+	thumbRadius := segmentedItemRadius(t, size)
+	// 选中 thumb 画在容器背景之上、item 文字之下：位置 / 宽度 300ms EaseAntdInOut
+	// 缓动（antd segmented thumb-motion: transform / width 300ms motionEaseInOut）。
+	// 首次布局 Jump 到位、不播动画；之后选中变化才 Set 过渡。
+	thumbAnim := ui.Animation{Duration: 300 * time.Millisecond, Ease: internal.EaseAntdInOut}
+	thumbX := ui.NewAnimated(0, thumbAnim)
+	thumbW := ui.NewAnimated(0, thumbAnim)
+	group.Draw(func(p *ui.Painter, r ui.Rect) {
+		w := thumbW.Peek()
+		if w <= 0 {
+			return
+		}
+		tr := ui.Rect{X: r.X + thumbX.Peek(), Y: r.Y + pad, W: w, H: itemH}
+		p.Shadow(tr, thumbRadius, 0, t.Space(0.5), t.Space(2), -t.Space(0.5), s.Palette.Text.Alpha(0.05))
+		p.Fill(tr, internal.BgElevated(t), thumbRadius)
+	})
 	group.Children(func() {
-		for _, lb := range labels {
+		items := make([]ui.Element, 0, len(labels))
+		for i, lb := range labels {
 			it := parts.Segment()
 			base := []s.Attr{
-				s.Height(h - t.Space(1)),
+				s.Height(itemH),
 				s.Padding(0, padX),
-				s.Radius(segmentedItemRadius(t, size)),
+				s.Radius(thumbRadius),
 				s.Align(s.Center), s.Justify(s.Center),
-				ui.Animate(&ui.Transition{Animation: internal.MotionMid(), Colors: true, Shadow: true}),
+				ui.Animate(&ui.Transition{Animation: internal.MotionMid(), Colors: true}),
 			}
 			if cfg.disabled {
-				// 禁用：选中项保留白色 thumb（antd 禁用 Segment 仍有 thumb），
-				// 但 antd 的 `.ant-segmented-disabled .ant-segmented-item` 把选中
-				// 文字也统一成 colorTextDisabled，且选中 thumb 没有描边——不再给
-				// 选中项单独加 1px 边框 / 0.45 文字色，只用白底区分选中。
-				base = append(base,
-					s.Background(internal.LayoutBg(t)),
-					s.TextColor(internal.TextDisabled(t)),
-					s.Checked(s.Background(s.Palette.Surface)),
-				)
+				// 禁用：选中 thumb 仍由上面的选中层画（antd 禁用分段仍有 thumb），
+				// 文字统一 colorTextDisabled；item 本身透明（不能铺 LayoutBg，否则
+				// 会盖住容器 Draw 里画的 thumb）。
+				base = append(base, s.TextColor(internal.TextDisabled(t)))
 			} else {
+				notPicked := func() bool { return selected.Get() != i }
 				base = append(base,
 					s.TextColor(s.Palette.Text),
 					// antd 未选中项：hover 出 colorFillSecondary 整块底，按下出
-					// colorFill；选中项的 Checked 底合并顺序在 Hover / Pressed 之后，
-					// 因此选中项不会跟着变灰。
-					s.Hover(s.Background(internal.FillSecondary(t))),
-					s.Pressed(s.Background(internal.Fill(t))),
-					s.Checked(
-						s.Background(internal.BgElevated(t)), // antd itemSelectedBg = colorBgElevated（亮 #FFF / 暗 #1F1F1F），无描边
-						s.Shadow(s.BoxShadow{
-							Y: t.Space(0.5), Blur: t.Space(2), Spread: -t.Space(0.5),
-							Color: s.Palette.Text.Alpha(0.05),
-						}),
-					),
+					// colorFill。选中项不参与（antd 规则排除 selected）；它的底由
+					// 独立的滑动 thumb 层画，避免切换时背景在两点间跳变。
+					s.When(notPicked, s.Of(
+						s.Hover(s.Background(internal.FillSecondary(t))),
+						s.Pressed(s.Background(internal.Fill(t))),
+					)),
 				)
 			}
 			it.Style(base...)
 			it.Children(func() {
 				ui.Text(lb).Style(s.FontSize(font)) // antd 选中项只改底色不改字重；字号随尺寸档
 			})
+			items = append(items, it)
+		}
+		if len(items) > 0 {
+			// Effect 里读 item 宽度（订阅 Size）：窗口 / 密度变化后 thumb 尺寸跟上。
+			inited := false
+			ui.Effect(func() {
+				idx := selected.Get()
+				if idx < 0 {
+					idx = 0
+				}
+				if idx >= len(items) {
+					idx = len(items) - 1
+				}
+				x := pad
+				w := float32(0)
+				for i := range items {
+					iw := items[i].Size().Get().Width
+					if i < idx {
+						x += iw
+					}
+					if i == idx {
+						w = iw
+					}
+				}
+				if w <= 0 {
+					return // 还没布局
+				}
+				if !inited {
+					inited = true
+					thumbX.Jump(x)
+					thumbW.Jump(w)
+					return
+				}
+				thumbX.Set(x)
+				thumbW.Set(w)
+			})
+			ui.Effect(func() {
+				thumbX.Get()
+				thumbW.Get()
+				group.Repaint()
+			})
 		}
 	})
 	applyControl(group, cfg)
 	if cfg.disabled {
-		// 关闭 MyGo 的 50% 自动淡出：禁用态的显式配色（禁用文字、0.45 选中
-		// 文字、白色 thumb）已按 antd 绘制，级联淡出会把 0.45 洗成约 0.225。
+		// 关闭 MyGo 的 50% 自动淡出：禁用态的显式配色（禁用文字、选中 thumb）
+		// 已按 antd 绘制，级联淡出会把禁用文字洗成约 0.125。
 		group.DimDisabled(false)
 	}
 	if cfg.onChg != nil {
@@ -145,6 +196,7 @@ func Toggle(on *ui.Signal[bool], label string, opts ...ControlOption) ui.Element
 	// 自绘 antd 外观（MyGo 原生 Toggle 按下为 SurfacePressed 灰底，
 	// 与 antd 的主色高亮不一致），用 ToggleBase 保留点击/键盘语义。
 	hover := ui.NewSignal(false)
+	pressed := ui.NewSignal(false)
 	var el ui.Element
 	host := ui.Row().Style(s.Align(s.Center))
 	host.Children(func() {
@@ -168,20 +220,27 @@ func Toggle(on *ui.Signal[bool], label string, opts ...ControlOption) ui.Element
 						s.TextColor(internal.TextDisabled(t)),
 					)
 				case on.Get():
-					// Toggle 按下态：主色实底 + 反色文字（悬停取 colorPrimaryHover）；
-					// 连体 ToggleGroup 另按 Radio.Button 默认 outline 实现。
+					// Toggle 按下态：主色实底 + 反色文字（悬停取 colorPrimaryHover，
+					// 按压取 colorPrimaryActive，对齐 antd Radio.Button solid 的
+					// checked hover / active）；连体 ToggleGroup 默认 outline。
 					bg := s.Palette.Accent
-					if hover.Get() {
-						bg = HoverColor(t, s.Palette.Accent)
+					switch {
+					case pressed.Get():
+						bg = ActiveColor(t, t.Accent)
+					case hover.Get():
+						bg = HoverColor(t, t.Accent)
 					}
 					return s.Of(
 						s.Background(bg), s.BorderWidth(1), s.BorderColor(bg),
 						s.TextColor(s.Palette.AccentText),
 					)
 				default:
-					bg, fg, border := s.Palette.Surface, s.Palette.Text, s.Palette.Border
-					if hover.Get() {
-						border, fg = inputStatusColor(t, ""), s.Palette.Accent
+					// 未选中：antd Radio.Button 的 hover 只把文字变主色，描边保持
+					// colorBorder；按下沿用主色文字（antd 未选中无单独 active 底）。
+					bg, border := s.Palette.Surface, s.Palette.Border
+					fg := s.Palette.Text
+					if hover.Get() || pressed.Get() {
+						fg = s.Palette.Accent
 					}
 					return s.Of(
 						s.Background(bg), s.BorderWidth(1), s.BorderColor(border),
@@ -195,6 +254,7 @@ func Toggle(on *ui.Signal[bool], label string, opts ...ControlOption) ui.Element
 		}
 		if !cfg.disabled {
 			el.OnHover(func(in bool) { hover.Set(in) })
+			el.OnPress(func(down bool) { pressed.Set(down) })
 		}
 		el.Children(func() {
 			ui.Text(label).Style(s.FontSize(fontSize), s.SingleLine(true))
@@ -212,15 +272,29 @@ func Toggle(on *ui.Signal[bool], label string, opts ...ControlOption) ui.Element
 }
 
 // ToggleGroup 连体状态按钮组（antd Radio.Button 组）：外侧圆角、内侧 1px
-// 分隔，选中项主色描边 + 主色文字。selected 为选中下标的信号。
+// 分隔，默认 outline（选中项主色描边 + 主色文字）；传 ToggleGroupSolid() 则
+// 切到 antd Radio.Group 的实底按钮组（buttonStyle="solid"，选中项主色实底 +
+// 反色文字）。selected 为选中下标的信号。
 //
 // 注意：与 MyGo 原生 ui.ToggleGroup（无选中态的开关按钮闭包组）同名不同义——
 // 本控件是 antd Radio.Button 单选语义，selected 指向选中项下标。
 //
 //	ant.ToggleGroup(app.align, []string{"左", "中", "右"}, ant.OnChange(app.save))
+//	ant.ToggleGroup(app.align, []string{"左", "中", "右"}, ant.ToggleGroupSolid())
 //
-// 共享选项中 Size / Disabled / OnChange / AriaLabel 生效；其余共享选项不生效。
-// OnChange 只在用户切换到不同按钮时触发；键盘方向键由 SegmentedBase 提供。
+// 共享选项中 Size / Disabled / OnChange / AriaLabel 生效；其余共享选项不生效
+// （ToggleGroupSolid 是 ToggleGroup 专属的外观选项）。
+// OnChange 只在用户切换到不同按钮时触发；键盘方向键、Home / End 由
+// SegmentedBase 提供。
+//
+// ToggleGroupSolid 把 ToggleGroup 切成实底按钮组（antd Radio.Group
+// buttonStyle="solid"）：选中项主色实底 + 反色文字，悬停 / 按下取
+// colorPrimaryHover / colorPrimaryActive；不传时是默认 outline（白底 + 主色
+// 描边 + 主色文字）。只对 ToggleGroup 生效，其它控件忽略。
+func ToggleGroupSolid() ControlOption {
+	return func(c *controlConfig) { c.variant = VariantSolid }
+}
+
 func ToggleGroup(selected *ui.Signal[int], labels []string, opts ...ControlOption) ui.Element {
 	c := ui.Current()
 	cfg := &controlConfig{}
@@ -229,6 +303,7 @@ func ToggleGroup(selected *ui.Signal[int], labels []string, opts ...ControlOptio
 	size := cfg.controlSize()
 	fontSize := toggleFontSize(t, size)
 	itemRadius := internal.ControlRadius(t, size)
+	solid := cfg.variant == VariantSolid
 	// 自绘 antd Radio.Button：MyGo 原生 ToggleGroup 的槽为浅灰承托容器、
 	// 按下为灰底且随父容器撑满宽度，与 antd 的连体按钮组不一致。
 	parts := ui.SegmentedBase(selected)
@@ -252,6 +327,9 @@ func ToggleGroup(selected *ui.Signal[int], labels []string, opts ...ControlOptio
 						return internal.TextDisabled(t)
 					}
 					if picked() {
+						if solid {
+							return s.Palette.AccentText
+						}
 						return s.Palette.Accent
 					}
 					return s.Palette.Text
@@ -296,20 +374,31 @@ func ToggleGroup(selected *ui.Signal[int], labels []string, opts ...ControlOptio
 						return s.BoxShadow{}
 					}),
 				)
-				// antd Radio.Button（outline）：未选中 hover 只把文字变主色；
-				// 选中 hover 的文字 / 描边（及左侧接缝的 1px 阴影）取
-				// colorPrimaryHover，按下取 colorPrimaryActive。When 排在基础
-				// 状态之后，选中项以 When 里的 Hover / Pressed 为准。
-				hoverFg := HoverColor(t, s.Palette.Accent)
-				activeFg := ActiveColor(t, s.Palette.Accent)
+				if solid {
+					// 实底按钮组：选中项背景用主色；hover / pressed 在下方 When 覆盖。
+					style = append(style, s.When(picked, s.Background(s.Palette.Accent)))
+				}
+				// antd Radio.Button：未选中 hover 只把文字变主色；选中 hover 的
+				// 文字 / 描边（及左侧接缝的 1px 阴影）取 colorPrimaryHover，按下取
+				// colorPrimaryActive；solid 选中项的背景同步变色、文字保持反色。
+				// When 排在基础状态之后，选中项以 When 里的 Hover / Pressed 为准。
+				hoverFg := HoverColor(t, t.Accent)
+				activeFg := ActiveColor(t, t.Accent)
 				style = append(style,
 					s.Hover(s.TextColor(s.Palette.Accent)),
 					s.Pressed(s.TextColor(s.Palette.Accent)),
-					s.When(picked, s.Of(
+				)
+				if solid {
+					style = append(style, s.When(picked, s.Of(
+						s.Hover(s.Background(hoverFg), s.BorderColor(hoverFg), s.TextColor(s.Palette.AccentText)),
+						s.Pressed(s.Background(activeFg), s.BorderColor(activeFg), s.TextColor(s.Palette.AccentText)),
+					)))
+				} else {
+					style = append(style, s.When(picked, s.Of(
 						s.Hover(s.TextColor(hoverFg), s.BorderColor(hoverFg)),
 						s.Pressed(s.TextColor(activeFg), s.BorderColor(activeFg)),
-					)),
-				)
+					)))
+				}
 				if i > 0 {
 					style = append(style, s.When(picked, s.Of(
 						s.Hover(s.Shadow(s.BoxShadow{X: -1, Color: hoverFg})),

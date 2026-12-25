@@ -69,7 +69,7 @@ func Sidebar(selected *ui.Signal[string], fn func(), opts ...SidebarOption) ui.E
 	t := ui.Untrack(c.Theme)
 	sidebarSelPush(selected)
 	defer sidebarSelPop()
-	sidebarDepthPush(0)
+	sidebarDepthPushState(sidebarIndent{})
 	defer sidebarDepthPop()
 	// 侧栏选中信号与嵌套深度随局部主题作用域传下去：ui.Show / ui.Dynamic
 	// 延迟构建的 SidebarItem / SidebarSection 仍能找回所在侧栏。
@@ -84,29 +84,36 @@ func Sidebar(selected *ui.Signal[string], fn func(), opts ...SidebarOption) ui.E
 		s.BorderWidth(0, 1, 0, 0),
 		s.BorderColor(internal.SplitColor(t)),
 		s.Background(s.Transparent),
-	).Role(ui.RoleMenu)
+	).Role(ui.RoleMenu).FocusGroup(ui.Vertical)
 	col.Children(fn)
 	return col
 }
 
-// sidebarScope 是通过局部主题作用域继承的侧栏上下文：当前侧栏的选中信号与
-// 条目所在的分区嵌套深度。
-type sidebarScope struct {
-	selected *ui.Signal[string]
-	depth    int
+// sidebarIndent 描述条目缩进：nest 是可折叠 SubMenu 层数（antd inline menu
+// 每层缩进 24px，顶层 16px → 40/64/…）；group 为真表示位于不可折叠 ItemGroup
+// 内（antd item-group-list 固定 padding-inline: 28px 16px）。
+type sidebarIndent struct {
+	nest  int
+	group bool
 }
 
-// sidebarDepth 栈：SidebarSection 构建期间记录嵌套深度，条目据此缩进
-// （antd 分组内条目 padding-inline 为 2em = 28px）。它是同步构建期间的
+// sidebarScope 是通过局部主题作用域继承的侧栏上下文：当前侧栏的选中信号与
+// 条目所在的分区缩进状态。
+type sidebarScope struct {
+	selected *ui.Signal[string]
+	indent   sidebarIndent
+}
+
+// sidebarDepth 栈：SidebarSection 构建期间记录缩进状态，条目据此缩进。它是同步构建期间的
 // 后备路径；ui.Show / ui.Dynamic 延迟重建走 buildScope 的 side。
 var sidebarDepth struct {
 	mu     sync.Mutex
-	levels []int
+	levels []sidebarIndent
 }
 
-func sidebarDepthPush(n int) {
+func sidebarDepthPushState(st sidebarIndent) {
 	sidebarDepth.mu.Lock()
-	sidebarDepth.levels = append(sidebarDepth.levels, n)
+	sidebarDepth.levels = append(sidebarDepth.levels, st)
 	sidebarDepth.mu.Unlock()
 }
 
@@ -116,13 +123,18 @@ func sidebarDepthPop() {
 	sidebarDepth.mu.Unlock()
 }
 
-func sidebarDepthCurrent() int {
+func sidebarDepthCurrentState() sidebarIndent {
 	sidebarDepth.mu.Lock()
 	defer sidebarDepth.mu.Unlock()
 	if n := len(sidebarDepth.levels); n > 0 {
 		return sidebarDepth.levels[n-1]
 	}
-	return 0
+	return sidebarIndent{}
+}
+
+// sidebarDepthCurrent 保留原有 int 形态（nest 层数），供既有测试与调用方使用。
+func sidebarDepthCurrent() int {
+	return sidebarDepthCurrentState().nest
 }
 
 // SidebarItemOption 定制 SidebarItem。
@@ -165,21 +177,28 @@ func SidebarItem(id, label string, opts ...SidebarItemOption) ui.Element {
 	return sidebarItem(id, label, cfg.icon)
 }
 
-// sidebarItem 自绘 antd Menu 条目：40px 高、左右各 4px 外边距、圆角 8、内边距 16
-// （分区内 28），点击写回 selected 信号；选中态由 s.When 跟随信号。
+// sidebarItem 自绘 antd Menu 条目：40px 高、左右各 4px 外边距、圆角 8、内边距 16；
+// 不可折叠 ItemGroup 内为 antd 的 28px/16px；可折叠 SubMenu 内按层级每层 +24px
+// （40/64/…，右 16）。点击写回 selected 信号；选中态由 s.When 跟随信号。
 func sidebarItem(id, label string, svg *ui.SVG) ui.Element {
 	c := ui.Current()
 	t := ui.Untrack(c.Theme)
 	sel := sidebarSelPtr()
-	depth := sidebarDepthCurrent()
+	indent := sidebarDepthCurrentState()
 	if sc := buildScopeOf(t); sc != nil && sc.side != nil {
 		// 优先读随主题继承的侧栏上下文（延迟重建的条目也成立）。
 		sel = sc.side.selected
-		depth = sc.side.depth
+		indent = sc.side.indent
 	}
-	padX := t.Space(4)
-	if depth > 0 {
-		padX = internal.Rem(t, 2)
+	padStart, padEnd := t.Space(4), t.Space(4)
+	switch {
+	case indent.group:
+		// antd `.ant-menu-item-group-list .ant-menu-item`：
+		// padding-inline: 2em 16px（2em = 28px）。
+		padStart, padEnd = internal.Rem(t, 2), t.Space(4)
+	case indent.nest > 0:
+		// antd inline SubMenu：顶层 16px + 每层 inlineIndent 24px。
+		padStart = t.Space(4 + float32(indent.nest)*6)
 	}
 	chosen := func() bool {
 		return sel != nil && sel.Get() == id
@@ -190,7 +209,7 @@ func sidebarItem(id, label string, svg *ui.SVG) ui.Element {
 	el := ui.ButtonBase().Style(
 		s.Height(internal.ControlHeight(t, Large)),
 		s.Margin(0, t.Space(1)),
-		s.Padding(0, padX),
+		s.Padding(0, padEnd, 0, padStart),
 		s.Radius(internal.ControlRadius(t, Large)),
 		s.Gap(internal.Rem(t, 0.71)),
 		s.Justify(s.Start),
@@ -270,12 +289,21 @@ func SidebarSection(title string, fn func(), opts ...SidebarSectionOption) ui.El
 		}
 	}
 	t := ui.Untrack(c.Theme)
-	baseDepth, baseSel := sidebarDepthCurrent(), sidebarSelPtr()
+	baseIndent, baseSel := sidebarDepthCurrentState(), sidebarSelPtr()
+	// 可折叠分区是 antd SubMenu：子项每层 +24px（40/64/…）；不可折叠分区是
+	// antd ItemGroup：子项固定 28px 起、右 16。两者不能共用同一 depth。
+	childIndent := sidebarIndent{group: true}
+	if cfg.open != nil || cfg.collapsible {
+		childIndent = sidebarIndent{nest: baseIndent.nest + 1}
+	}
 	scope := childScopeTheme(t, func(sc *buildScope) {
 		if sc.side != nil {
-			baseDepth, baseSel = sc.side.depth, sc.side.selected
+			baseIndent, baseSel = sc.side.indent, sc.side.selected
+			if cfg.open != nil || cfg.collapsible {
+				childIndent = sidebarIndent{nest: baseIndent.nest + 1}
+			}
 		}
-		sc.side = &sidebarScope{selected: baseSel, depth: baseDepth + 1}
+		sc.side = &sidebarScope{selected: baseSel, indent: childIndent}
 	})
 	col := scopeThemed(scope).Style(s.Width(s.Fill), s.Background(s.Transparent)).Role(ui.RoleGroup)
 	col.Children(func() {
@@ -289,7 +317,7 @@ func SidebarSection(title string, fn func(), opts ...SidebarSectionOption) ui.El
 			head.Children(func() {
 				ui.Text(title).Style(s.TextColor(internal.TextTertiary(t)), s.FontSize(t.FontSize), s.LineHeight(bodyLineHeight), s.SingleLine(true))
 			})
-			sidebarDepthPush(baseDepth + 1)
+			sidebarDepthPushState(childIndent)
 			defer sidebarDepthPop()
 			fn()
 			return
@@ -319,7 +347,7 @@ func SidebarSection(title string, fn func(), opts ...SidebarSectionOption) ui.El
 		// 子项在构建期一次性建好（嵌套分区的缩进依赖构建期深度栈），收起时用
 		// Hidden 隐藏：不占空间、不绘制、不接收输入，同时保留子项状态。
 		// 延迟重建的子树另由本 Section 派生的局部主题作用域携带深度。
-		sidebarDepthPush(baseDepth + 1)
+		sidebarDepthPushState(childIndent)
 		defer sidebarDepthPop()
 		body := ui.Column().Style(s.Width(s.Fill)).Hidden(func() bool { return !open.Get() })
 		body.Children(func() {

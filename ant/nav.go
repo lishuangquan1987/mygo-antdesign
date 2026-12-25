@@ -45,8 +45,11 @@ func BreadcrumbsOnClick(fn func(index int)) BreadcrumbsOption {
 }
 
 // Breadcrumbs 面包屑（antd Breadcrumb）：显示当前页面在层级结构中的位置；
-// 非末项为 45% 文字色的链接（悬停变正文色并出浅底），末项为正文色当前页，
-// 分隔符「/」两侧各留 8px。与原生 ui.Breadcrumbs（v1 为 chosen 指针，v2 为
+// 非末项为 45% 文字色的链接（悬停变正文色并出浅底），未配置交互的末项为
+// 正文色当前页；末项若配置了 Href / OnClick / Menu 也按 antd 渲染为可交互项
+// （当前色、可聚焦/点击/展开菜单），分隔符「/」两侧各留 8px，链接的 4px
+// 左右内边距用等量负外边距抵消，首项文字仍与内容左缘对齐。与原生
+// ui.Breadcrumbs（v1 为 chosen 指针，v2 为
 // onPick 回调）不同：ant 没有选中状态，末项即当前页，点击走 Href / OnClick；条目为
 // []BreadcrumbItem（纯文字项用 Breadcrumb）：
 //
@@ -75,20 +78,31 @@ func Breadcrumbs(items []BreadcrumbItem, opts ...BreadcrumbsOption) ui.Element {
 				ui.Text(cfg.separator).Style(s.TextColor(internal.TextTertiary(t)), s.Margin(0, t.Space(2)), s.FontSize(t.FontSize))
 			}
 			last := i == len(items)-1
-			if last {
+			interactive := !last || it.Href != "" || it.OnClick != nil || len(it.Menu) > 0
+			if !interactive {
+				// 未配置交互的末项：当前页纯文本（antd 渲染为 span，不可聚焦）。
 				lastColor := s.Palette.Text
 				bcItem(it.Title, it.Icon, internal.Rem(t, 1), &lastColor)
 				continue
 			}
-			// 非末项链接：文字色设在链接元素上（后代继承），悬停变正文色并出
-			// 浅底（取代 v1 的 Hovered() 轮询）。
-			link := ui.ButtonBase().Style(
+			// 链接项：文字色设在链接元素上（后代继承），悬停变正文色并出浅底
+			// （取代 v1 的 Hovered() 轮询）。末项带交互时仍用正文色（antd 对
+			// 所有 <a> 都给 colorText，当前项只差在 separator 为空）。
+			linkAttrs := []s.Attr{
 				s.Padding(0, t.Space(1)),
+				// antd `a { margin-inline: -4px }`：抵消左右 4px 内边距，首项
+				// 文字左缘与内容对齐、文字末尾到分隔符为 8px（不是 12px）。
+				s.Margin(0, t.Space(-1)),
 				s.Radius(internal.ControlRadius(t, Small)),
 				s.Align(s.Center), s.Justify(s.Center),
-				s.TextColor(internal.TextTertiary(t)),
 				s.Hover(s.TextColor(s.Palette.Text), s.Background(internal.FillSecondary(t))),
-			)
+			}
+			if last {
+				linkAttrs = append(linkAttrs, s.TextColor(s.Palette.Text))
+			} else {
+				linkAttrs = append(linkAttrs, s.TextColor(internal.TextTertiary(t)))
+			}
+			link := ui.ButtonBase().Style(linkAttrs...)
 			link.Children(func() {
 				bcItem(it.Title, it.Icon, internal.Rem(t, 1), nil)
 				if len(it.Menu) > 0 {
@@ -385,7 +399,7 @@ func dropdownMenu(t *ui.Theme, items []MenuItem, onPick func()) ui.Element {
 					// （BgColor / BgHoverColor 为 v1 antd 4/5 观感）。
 					attrs = append(attrs,
 						s.Hover(s.Background(s.Palette.Danger), s.TextColor(white)),
-						s.Pressed(s.Background(ActiveColor(t, s.Palette.Danger)), s.TextColor(white)),
+						s.Pressed(s.Background(ActiveColor(t, t.Danger)), s.TextColor(white)),
 					)
 				} else {
 					attrs = append(attrs,

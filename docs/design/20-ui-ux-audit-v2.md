@@ -490,3 +490,20 @@
 ### 18.3 仍保留
 
 - Notification stack 的 600ms 高度/裁切细节、Message/Notify Toast 底座、ReduceMotion 对 colors/opacity/radius/shadows 的引擎边界、Progress 的 `steps`/`percentPosition` 等未移植维度、MyGo ghost 退场内容子树边界，以及逐控件“交互 / 精致感”审查仍在；整体 goal 保持 active。
+
+## 19. Round 10：ProgressSteps 分段进度（2026-12-25，goal round 10）
+
+### 19.1 对照与实现
+
+- antd 6.7.2 `es/progress/Steps.js` + `progress/style/index.js:219-245`：`steps` 时 line progress 改为 n 个独立 `.ant-progress-steps-item`，每段默认宽 14px、高 8px、间隔 2px（`progressStepMarginInlineEnd = marginXXS/2`）、无圆角；`current = customRounding(steps × percent /100)`（默认 `Math.round`），索引 `i <= current-1` 点亮为 `defaultColor`，其余 `remainingColor=colorFillSecondary`。`steps-item` 的 `transition: all 300ms`（CSS 默认 ease）；`steps` 不会进入 continuous track 的 active `::after` 扫光。
+- `ant/feedback.go` 新增兼容导出 **`func ProgressSteps(n int) ProgressOption`**：n>0 时改渲染 n 段 `t.Space(3.5) × h`（14×8 标准档）的方段，间距 `t.Space(0.5)`（2px），余段 `internal.FillSecondary(t)`（colorFillSecondary）。静态值直接按 `round(n × clamp(value)/100)` 点亮；配 `ProgressValue` 时每段用 `ui.AnimateColorTo` 在点亮/未点亮色间做 300ms EaseCSS 过渡。状态色仍走既有 default/success/error 语义，分段模式不叠加 `ProgressActive` 的 continuous 扫光；n≤0 回退连续线形。`api/ant.txt` 已重生。
+- `samples/feedback/demo.go::ProgressStatusDemo` 增加 `ant.Progress(60, ant.ProgressSteps(7))`（`round(7×0.6)=4` 段点亮，亮 4 段/余 3 段）；`feedback-05-*` 四张基线已重拍，总数仍 1556。
+
+### 19.2 回归与证据
+
+- 新增 `ant/uiux_progress_motion_test.go::TestUIUXProgressSteps`：5 段 60% 点亮前 3 段（单段纯主色连续宽 14px）；第 4 段初始非主色，`ProgressValue.Set(80)`（`round(4)=4` 应点亮索引 0–3）后 80ms 为 `#5399fb`（主色 `#1677ff` 过渡途中），再 300ms 到主色；最终不请求帧。60/80% 文字即时更新。既有 Progress（静态/动态线宽、状态色、环形、active 扫光）与全部 ant 回归通过。
+- `go test ./ant -count=1`；`TestControlScreenshots`（`feedback-05-*` 预期更新后）1556 张通过；示例/API 覆盖与文档站门禁通过。
+
+### 19.3 仍保留
+
+- Notification stack 的 600ms 高度/裁切细节、Message/Notify Toast 底座、ReduceMotion 对 colors/opacity/radius/shadows 的引擎边界、Progress 的 `percentPosition` 等未移植维度、MyGo ghost 退场内容子树边界，以及逐控件“交互 / 精致感”审查仍在；整体 goal 保持 active。

@@ -593,6 +593,7 @@ func ProgressStatusDemo() {
 	col := ui.Column().Style(s.Width(s.Fill), s.Gap(ui.Untrack(c.Theme).Space(3)))
 	col.Children(func() {
 		ant.Progress(45).Style(s.Width(s.Fill))
+		ant.Progress(60, ant.ProgressSteps(7))
 		ant.Progress(100, ant.ProgressStatus(ant.StatusSuccess)).Style(s.Width(s.Fill))
 		ant.Progress(68, ant.ProgressStatus(ant.StatusError)).Style(s.Width(s.Fill))
 		row := ui.Row().Style(s.Gap(ui.Untrack(c.Theme).Space(4)), s.Align(s.Center))

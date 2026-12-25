@@ -68,6 +68,11 @@
 - **已实现**：新增兼容 API `ProgressActive() ProgressOption`（antd 线形 status="active"）：2.4s EaseOutQuint 的容器色高光循环扫过已填充轨道，显式 active 即使 value≥100 也不切 success，ProgressCircle 无条纹，ReduceMotion 不画/不请求帧。`samples/feedback/demo.go::ProgressDemo` 线形启用；新增 `TestUIUXProgressActiveStripe`；`api/ant.txt` 已重生；静态基线无变；docs/20 §18。`samples/typography/typography_test.go` infiniteMotion 白名单登记 `Feedback/可交互进度条`。
 - **仍保留**：Notification stack 600ms、Message/Toast、ReduceMotion 引擎边界、Progress steps/percentPosition 等、MyGo ghost 子树边界及逐控件“交互/精致感”审查；整体 goal 保持 active。
 
+### Round 10（goal round 10，2026-12-25 18:xx）
+
+- **已实现**：新增兼容 API `ProgressSteps(n int) ProgressOption`（antd line steps）：每段14×8、gap2、无圆角，round(n×percent/100) 点亮前几段，未点亮 colorFillSecondary；绑 ProgressValue 时每段点亮/熄灭 300ms EaseCSS 过渡；状态色沿用 default/success/error；分段不叠加 ProgressActive 扫光；n≤0 连续线形。`ProgressStatusDemo` 新增 7 段 60%（亮4段），`feedback-05-*` 4 张基线已预期更新（1556不变）；新增 `TestUIUXProgressSteps`。`api/ant.txt` 已重生；docs/20 §19。
+- **仍保留**：Notification stack 600ms/裁切、Message/Toast、ReduceMotion 引擎边界、Progress percentPosition 等、MyGo ghost 子树边界及逐控件“交互/精致感”审查；整体 goal 保持 active。
+
 ---
 
 ## 0. 用户要求与当前停止点

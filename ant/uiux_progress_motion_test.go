@@ -297,3 +297,61 @@ func TestUIUXProgressActiveStripe(t *testing.T) {
 	}
 	trm.Close()
 }
+
+// TestUIUXProgressSteps：antd Progress steps 默认每段 14×8、间隔 2px，
+// current = round(steps × percent /100)，索引 ≤ current-1 的段点亮；remaining
+// 用 colorFillSecondary，active 用 defaultColor。绑 ProgressValue 时新增点亮段
+// 走 300ms CSS ease 颜色过渡，而不是硬切。
+func TestUIUXProgressSteps(t *testing.T) {
+	value := ui.NewSignal(float64(60))
+	var accent uint32
+	tt := ui.NewTester(func() {
+		ant.Apply(ant.Light())
+		accent = uiuxColorRGB(ui.Current().Theme().Accent)
+		ui.Column().Style(s.Width(s.Fill), s.Padding(24)).Children(func() {
+			ant.Progress(0, ant.ProgressValue(value), ant.ProgressSteps(5))
+		})
+	}, 520, 120)
+	tt.Frame()
+	tt.Frame()
+	if !tt.HasText("60%") {
+		t.Fatal("ProgressSteps 未显示 60%")
+	}
+	base := uiuxCopy(tt.Image())
+	x0, x1, y, ok := progressColorSpan(base, accent)
+	if !ok {
+		t.Fatal("ProgressSteps(5) 60% 未找到点亮段")
+	}
+	if w := x1 - x0 + 1; w != 14 {
+		t.Errorf("单个点亮段宽=%d，want 14（antd stepWidth）", w)
+	}
+	// 第 4 段（索引 3）在 60% 时未点亮；第 5 段（索引 4）在 80% 时仍未点亮。
+	firstNew := x0 + 3*(14+2) + 7
+	if got := uiuxPx(base, float32(firstNew), float32(y)); got == accent {
+		t.Fatal("60% / 5 段时第 4 段不应已点亮")
+	}
+	value.Set(80)
+	tt.Frame()
+	if !tt.HasText("80%") {
+		t.Fatal("ProgressSteps 目标值 80 后文字未更新")
+	}
+	tt.Advance(80 * time.Millisecond)
+	tt.Frame()
+	mid := uiuxPx(uiuxCopy(tt.Image()), float32(firstNew), float32(y))
+	t.Logf("ProgressSteps segment width=%d firstNewColor=%06x accent=%06x", x1-x0+1, mid, accent)
+	if mid == accent {
+		t.Error("80ms 时新点亮段已为纯主色（应还在 300ms 过渡途中）")
+	}
+	tt.Advance(300 * time.Millisecond)
+	tt.Frame()
+	final := uiuxPx(uiuxCopy(tt.Image()), float32(firstNew), float32(y))
+	if final != accent {
+		t.Errorf("300ms 后第 4 段颜色=%06x，want accent %06x", final, accent)
+	}
+	tt.Advance(200 * time.Millisecond)
+	tt.Frame()
+	if tt.Animating() {
+		t.Error("ProgressSteps 颜色过渡超过 300ms 后仍请求帧")
+	}
+	tt.Close()
+}

@@ -4,6 +4,11 @@
 
 ## [Unreleased]
 
+### Round 10：ProgressSteps 分段进度（2026-12-25，goal round 10）
+
+- **新增兼容 API**：`func ProgressSteps(n int) ProgressOption`，对应 antd 线形 steps：每段 14×8、间隔 2、无圆角，按 `round(n×percent/100)` 点亮；与 ProgressValue 联用时点亮/熄灭 300ms EaseCSS 过渡；状态色/文字沿用既有语义，分段模式不加 continuous active 扫光。示例 `ProgressStatusDemo` 增加 7 段 60%（点亮 4 段）；`feedback-05-*` 四张基线预期更新，总数仍 1556；`api/ant.txt` 已重生。
+- **测试**：新增 `TestUIUXProgressSteps`（单段宽14、60→80% 第4段 80ms 中间色 `#5399fb`→终态主色、文字即时、300ms 后停）。详见 docs/20 §19。
+
 ### Round 9：ProgressActive 扫光状态（2026-12-25，goal round 9）
 
 - **新增兼容 API**：`func ProgressActive() ProgressOption`，对应 antd 线形 `status="active"`：在已填充轨道上每 `2.4s` 以 EaseOutQuint 从左侧展开容器色高光并淡出（infinite），显式 active 在 value≥100 也保持；`ProgressCircle` 不带条纹。ReduceMotion 下不绘制/不请求帧。示例 ProgressDemo 已使用；`api/ant.txt` 已重生。

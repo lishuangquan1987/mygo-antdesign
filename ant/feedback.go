@@ -696,6 +696,7 @@ type progressConfig struct {
 	status    Status
 	statusSet bool // 显式设置过状态；否则 value ≥ 100 自动进入 success（antd）
 	value     *ui.Signal[float64]
+	steps     int
 }
 
 // ProgressShowText 是否显示条尾百分比（antd showInfo，默认显示）；Progress 与
@@ -711,6 +712,14 @@ func ProgressActive() ProgressOption {
 }
 
 const progressStatusActive Status = "active"
+
+// ProgressSteps 把线形 Progress 渲染成 n 段分段进度条（antd steps）。每段
+// 14×8、间隔 2，按 round(n × value / 100) 点亮前几段；与 ProgressValue 联用时
+// 段的亮灭以 300ms CSS ease 过渡，单段状态色随 success / error 变化。n≤0 时
+// 保持连续线形。分段模式不叠加 continuous track 的 ProgressActive 扫光。
+func ProgressSteps(n int) ProgressOption {
+	return func(c *progressConfig) { c.steps = n }
+}
 
 // ProgressValue 把进度值绑定到信号（0–100）。提供后以信号为值来源并忽略位置
 // 参数 value（可传 0 作为初值占位）；百分比与状态标签按目标值即刻更新，线形
@@ -825,27 +834,43 @@ func Progress(value float64, opts ...ProgressOption) ui.Element {
 	h := t.Space(2)
 	row := ui.Row().Style(style.Gap(t.Space(2)), style.Align(style.Center))
 	row.Children(func() {
-		track := ui.Row().Style(style.Grow(1), style.Height(h), style.Radius(h), style.Background(style.Palette.SurfacePressed))
-		track.Children(func() {
-			if pctAnim != nil {
-				fill := ui.Box().Style(
-					style.Height(h),
-					style.Radius(h),
-					style.Width(func() float32 {
-						return track.Size().Get().Width * pctAnim.Get() / 100
-					}),
-					style.Background(func() style.Color { return colorAnim.Get() }),
-				)
-				if cfg.status == progressStatusActive {
-					progressActiveStripe(fill)
+		if cfg.steps > 0 {
+			segments := ui.Row().Style(style.Gap(t.Space(0.5)), style.Height(h), style.Align(style.Center))
+			segments.Children(func() {
+				for i := 0; i < cfg.steps; i++ {
+					idx := i
+					segColor := func() style.Color { return progressSegmentColor(t, cfg, read(), idx) }
+					if cfg.value != nil {
+						anim := ui.AnimateColorTo(segColor, ui.Animation{Duration: 300 * time.Millisecond, Ease: internal.EaseCSS})
+						ui.Box().Style(style.Width(t.Space(3.5)), style.Height(h), style.Background(func() style.Color { return anim.Get() }))
+					} else {
+						ui.Box().Style(style.Width(t.Space(3.5)), style.Height(h), style.Background(segColor()))
+					}
 				}
-			} else if frac > 0 {
-				fill := ui.Box().Style(style.Height(h), style.Radius(h), style.Basis(style.Percent(float32(frac*100))), style.Background(barColor))
-				if cfg.status == progressStatusActive {
-					progressActiveStripe(fill)
+			})
+		} else {
+			track := ui.Row().Style(style.Grow(1), style.Height(h), style.Radius(h), style.Background(style.Palette.SurfacePressed))
+			track.Children(func() {
+				if pctAnim != nil {
+					fill := ui.Box().Style(
+						style.Height(h),
+						style.Radius(h),
+						style.Width(func() float32 {
+							return track.Size().Get().Width * pctAnim.Get() / 100
+						}),
+						style.Background(func() style.Color { return colorAnim.Get() }),
+					)
+					if cfg.status == progressStatusActive {
+						progressActiveStripe(fill)
+					}
+				} else if frac > 0 {
+					fill := ui.Box().Style(style.Height(h), style.Radius(h), style.Basis(style.Percent(float32(frac*100))), style.Background(barColor))
+					if cfg.status == progressStatusActive {
+						progressActiveStripe(fill)
+					}
 				}
-			}
-		})
+			})
+		}
 		if cfg.showText {
 			if cfg.value != nil {
 				ui.Dynamic(func() { progressLineIndicator(t, cfg, read()) })
@@ -855,6 +880,17 @@ func Progress(value float64, opts ...ProgressOption) ui.Element {
 		}
 	})
 	return row
+}
+
+// progressSegmentColor 是分段 Progress 一段的状态色：antd current =
+// round(steps × percent /100)，索引 ≤ current-1 的段点亮为 defaultColor
+// （随 success / error 状态改变），其余为 remainingColor=colorFillSecondary。
+func progressSegmentColor(t *ui.Theme, cfg *progressConfig, value float64, index int) style.Color {
+	current := int(math.Round(float64(cfg.steps) * progressClamp(value) / 100))
+	if index <= current-1 {
+		return progressLineColor(cfg, value)
+	}
+	return internal.FillSecondary(t)
 }
 
 // progressLineIndicator 画出线形进度条尾部的状态徽标或百分比文字。绑定

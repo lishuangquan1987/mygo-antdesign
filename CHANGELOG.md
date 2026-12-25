@@ -4,6 +4,11 @@
 
 ## [Unreleased]
 
+### Round 28：Menu / Sidebar / Dropdown 的 300ms 颜色过渡（2026-12-26，goal round 28）
+
+- **动效对齐**：antd Menu 的 item/submenu-title 背景/边框/文字图标颜色为 300ms CSS ease（仅 padding 等几何用 EaseInOut）。新增包内 `menuColorMotion`（300ms EaseCSS），接入 `sidebarItem`、可折叠 `SidebarSection` 标题及复用同一 `dropdownMenu` 的 Dropdown/Breadcrumb/Transfer 菜单行（`ui.Animate Colors:true`）；选中切换、hover/pressed/危险项 hover 不再硬切。无 API/静态外观变化。
+- **测试**：新增 `ant/uiux_menu_motion_test.go`：Sidebar 新旧项 96ms 进度 .560 vs EaseCSS(.32)=.552、文字 minG 119→70→31、288ms仍动/304ms停；折叠标题 hover 中间色；Dropdown 普通项 .600、危险项 .551、危险 pressed .565。既有 ant 相关测试全部通过。详见 docs/20 §36。
+
 ### Round 27：Input / NumberInput 焦点边框与步进按钮过渡（2026-12-25，goal round 27）
 
 - **动效对齐**：antd Input 是 `transition: all .2s`（CSS ease，非 motionEaseInOut），InputNumber 继承该框过渡且 action 为 `.2s linear`。`inputFrame` 由 `MotionMid()`（EaseInOut）改为 200ms `internal.EaseCSS`；`NumberInput` 外框补 200ms EaseCSS 的 Colors+Shadow Transition（点击聚焦时 1px 状态色边+2px 光环不再硬切）；步进按钮加 200ms `ui.Linear`+Colors 过渡。无 API / 静态外观变化。

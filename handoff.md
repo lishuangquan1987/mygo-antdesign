@@ -173,6 +173,12 @@
 - **测试**：新增 `ant/uiux_input_focus_motion_test.go`：`TestUIUXInputFocusMotionCSSEase`（TextInput/NumberInput 96ms 边框R 217→65→22，归一.779 vs EaseCSS(.48)=.782±.035；外光环255→237→231；192ms animating/208ms停）；`TestUIUXNumberInputHoverMotionCSSEase`（hover .784，移出中间色且回初始）；`TestUIUXNumberInputStepMotionLinear`（hover 96ms .500 vs linear .48）。docs/20 §35。
 - **仍保留**：步进按钮状态配色/高度几何；Progress渐变/数组色/完整size；Notification hover桥/列表pause/容器height；Pagination small；Menu 300ms颜色；Alert高度退场；ReduceMotion引擎边界、MyGo ghost子树、逐控件精致感。整体goal active。Round26 b2b7cff 已推送 origin==HEAD；本轮待提交/推送。
 
+### Round 28（goal round 28，2026-12-26 00:xx）
+
+- **已实现**：`ant/nav.go` 新增 `menuColorMotion`（300ms `internal.EaseCSS`）；给 `sidebarItem`、`SidebarSection` 可折叠标题及 `dropdownMenu`（Dropdown/Breadcrumb/Transfer 共用）的行加 `ui.Animate(&ui.Transition{Animation:menuColorMotion, Colors:true})`。对齐 antd Menu item/submenu-title 的 background/border/文字颜色300ms CSS ease；选中切换/hover/pressed/危险项不再硬切。无 API/静态变化，未做 padding/icon margin/展开高度等几何过渡。
+- **测试**：新增 `ant/uiux_menu_motion_test.go`：`TestUIUXSidebarMenuColorMotion`（新旧选中项96ms进度.560 vs EaseCSS(.32)=.552±.05，288ms仍动/304ms停，文字minG119→70→31）；`TestUIUXSidebarSectionHoverMotion`（中间色+时长）；`TestUIUXDropdownMenuColorMotion`（普通项R .600±.09，危险项G .551±.04，按下态G .565±.09）。`go test ./ant -count=1` PASS。docs/20 §36。
+- **仍保留**：Menu 几何过渡（padding/icon margin/font-size、SubMenu展开高度）；Progress渐变/数组色/完整size；Notification hover桥/列表pause/容器height；Pagination small；Alert高度退场；ant-mobile Picker loading/Popup closeOnSwipe；ReduceMotion引擎边界、MyGo ghost子树、逐控件精致感。整体goal active。Round27 40d5767 已推送 origin==HEAD；本轮待提交/推送。
+
 ---
 
 ## 0. 用户要求与当前停止点

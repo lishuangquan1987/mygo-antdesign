@@ -363,6 +363,10 @@ func Dropdown(label string, items []MenuItem, opts ...DropdownOption) ui.Element
 	return host
 }
 
+// menuColorMotion 是 antd Menu item 的 300ms CSS ease 颜色过渡
+// （menu/style/index.js:23-38,194-195）；Dropdown 的菜单项直接复用 Menu 样式。
+var menuColorMotion = ui.Animation{Duration: 300 * time.Millisecond, Ease: internal.EaseCSS}
+
 // dropdownMenu 渲染下拉菜单面板的内容（Dropdown 与 BreadcrumbItem.Menu 共用）：
 // 分隔线 + 菜单项；项高 32px、悬停出浅底、危险项红字、禁用项 25% 文字。点击
 // 禁用项无效，否则先调 onPick（关闭菜单）再调 OnSelect。
@@ -383,6 +387,7 @@ func dropdownMenu(t *ui.Theme, items []MenuItem, onPick func()) ui.Element {
 				s.Padding(0, t.Space(3)),
 				s.Radius(internal.ControlRadius(t, Small)),
 				s.Gap(t.Space(2)),
+				ui.Animate(&ui.Transition{Animation: menuColorMotion, Colors: true}),
 			}
 			fg := s.Palette.Text
 			switch {

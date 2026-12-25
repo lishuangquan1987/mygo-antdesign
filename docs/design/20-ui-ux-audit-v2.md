@@ -833,3 +833,24 @@
 ### 35.3 仍保留 / 边界
 
 - 本轮已关闭“NumberInput 焦点框无过渡 / inputFrame 用错曲线”缺口。步进按钮常显与 hover/active 配色/高度几何仍按既有简化，未冒充逐状态像素对齐；Progress 渐变/数组色与完整 size、Notification 16px 悬停桥/列表级暂停/600ms 容器高度、Pagination small、Menu 300ms 颜色过渡、Alert 高度退场、ReduceMotion 引擎边界、MyGo ghost 退场内容子树及逐控件“交互 / 精致感”审查仍在；整体 goal 保持 active。
+
+## 36. Round 28：Menu / Sidebar / Dropdown 的 300ms 颜色过渡（2026-12-26，goal round 28）
+
+### 36.1 对照与实现
+
+- antd 6.7.2 `es/menu/style/index.js:23-38,194-195`：`menu-item` / `submenu-title` 的 `border-color`、`background-color` 及图标/标题 `color` 为 `motionDurationSlow=300ms`，这些声明未写 timing-function，即 **CSS 默认 ease**（`padding` 才另用 `motionEaseInOut`，本库不做该项几何动画）。`menu/style/theme.js:82-98` 给未选中项的 hover/active 背景（itemHoverBg / itemActiveBg），危险项另有状态色；Dropdown 直接复用 Menu 样式（`dropdown/dropdown.js:19,164-176`），Breadcrumb.Item.Menu 与 Transfer 表头菜单也复用本库同一个 `dropdownMenu`。
+- 此前 `sidebarItem`（`ant/sidebar.go:209-225`）只有 `s.Hover` / `s.When(chosen)` / `s.Pressed`，`SidebarSection` 可折叠标题（`:326-342`）只有 `s.Hover`，`dropdownMenu` 的普通/危险项行（`ant/nav.go:377-410`）也只有状态样式；切换选中项、hover、按下时颜色都下一帧硬切。选中/悬停的静态配色早已按 antd，无本次修改。
+- `ant/nav.go` 新增包内 `menuColorMotion = ui.Animation{Duration:300ms,Ease:internal.EaseCSS}`；给侧栏项、可折叠分区标题、Dropdown/Breadcrumb/Transfer 菜单行统一挂 `ui.Animate(&ui.Transition{Animation: menuColorMotion, Colors:true})`。`Colors` 同时覆盖背景、边框与继承文字/图标色，State（Hover/Pressed/When(chosen)/Disabled）变化会自动过渡；静态终态、尺寸、API 均不变。
+- 边界：只补齐颜色/背景过渡；antd Menu 还有 padding（300ms+.1s EaseInOut）、图标 margin/font-size 等几何过渡，以及 SubMenu inline 展开的高度动画，本轮未扩。Sidebar 的键盘焦点/选中语义和既有 geometry 保持不变。
+
+### 36.2 测试与证据
+
+- 新增 `ant/uiux_menu_motion_test.go`：
+  - `TestUIUXSidebarMenuColorMotion`：初始 inbox 选中/已发送未选中的背景 R 通道分别为 230/255；点击「已发送」后 96ms（t=.32），新旧两项的归一进度均 `.560`，对齐 `internal.EaseCSS(.32)=.552`（±.05）；第18帧288ms仍 `Animating()`，第19帧304ms停；终态两项背景互换。旧选中项文字 `minG=119→70→31`，证明继承文字色也平滑过渡而非仅背景。
+  - `TestUIUXSidebarSectionHoverMotion`：可折叠标题 hover 后 96ms 有中间背景色，288ms 仍动画、304ms 停。
+  - `TestUIUXDropdownMenuColorMotion`：普通项 96ms R 进度 `.600`（白→245，10级色差量化误差，±.09）、危险项 G 进度 `.551`（255→157→77，±.04）对齐 CSS ease；按下态 G 进度 `.565`（77→64→54，±.09）也对齐 300ms ease。浮层打开用既有 `uiuxSelSettle` 先稳定，hover/pressed 单独计帧。
+- 既有 `Sidebar|Dropdown|Breadcrumb|Transfer` 测试与整个 `go test ./ant -count=1` 通过；仅中途帧变化，静态 golden / API 基线不变（收尾全量门禁见提交前日志）。
+
+### 36.3 仍保留 / 边界
+
+- Menu 颜色过渡已关闭；Menu 几何过渡（padding、icon margin/font-size）、SubMenu 展开高度动画仍未做。Pagination small、Alert 高度退场、Progress 渐变/数组色与完整 size、Notification 16px 悬停桥/列表级暂停/600ms 容器高度、ant-mobile Picker/PickerView loading 与 Popup closeOnSwipe、ReduceMotion 引擎边界、MyGo ghost 退场内容子树及逐控件“交互 / 精致感”审查仍在；整体 goal 保持 active。

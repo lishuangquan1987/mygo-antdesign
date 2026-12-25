@@ -215,6 +215,9 @@ func sidebarItem(id, label string, svg *ui.SVG) ui.Element {
 		s.Justify(s.Start),
 		s.Align(s.Center),
 		s.TextColor(s.Palette.Text),
+		// antd 6.7.2 menu item / submenu-title：border-color、background-color、
+		// 文字/图标 color 都是 300ms CSS ease（未写 timing-function）。
+		ui.Animate(&ui.Transition{Animation: menuColorMotion, Colors: true}),
 		s.Hover(s.Background(internal.FillSecondary(t))),
 		// 选中项：主色浅底 + 主色文字；悬停时保持选中底色（v1: chosen 优先）。
 		s.When(chosen, s.Of(
@@ -330,6 +333,8 @@ func SidebarSection(title string, fn func(), opts ...SidebarSectionOption) ui.El
 			s.Padding(0, t.Space(4)),
 			s.Radius(internal.ControlRadius(t, Large)),
 			s.Justify(s.SpaceBetween),
+			// antd SubMenu 标题与 Menu item 同用 300ms CSS ease 颜色过渡。
+			ui.Animate(&ui.Transition{Animation: menuColorMotion, Colors: true}),
 			s.Hover(s.Background(internal.FillSecondary(t))),
 		).Label(title).Role(ui.RoleMenuItem).Expanded(isOpen)
 		head.Children(func() {

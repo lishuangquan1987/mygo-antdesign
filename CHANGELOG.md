@@ -4,6 +4,11 @@
 
 ## [Unreleased]
 
+### Round 34：ant-mobile Popup closeOnSwipe 手势关闭（2026-12-26，goal round 34）
+
+- **交互对齐**：新增 `PopupCloseOnSwipe(bool)`（`PopupOption`，默认 false）。按 antd-mobile 5.43.0 popup.js / @use-gesture 默认 swipe 阈值，bottom 向下、top 向上在 <250ms 内纵移 >50 DIP 且均速 >0.5 DIP/ms 的快速轻扫会调用 PopupOnClose 并关闭 open；反向、横向、过短/过慢/取消、左右与 CenterPopup 不关闭。不跟手拖动，点内容按钮仍正常。`api/ant-mobile.txt` 重生。
+- **测试/示例**：新增 `ant-mobile/uiux_popup_swipe_test.go` 四组（10 方向用例、严格 50/250/0.5 阈值与 PointerCancel、鼠标拖动、内容按钮点击回归）。PopupDemo 底部弹层启用轻扫并加提示，Description 同步；无 golden 更新。仍保留滚动嵌套优先级与近似速度等边界，详见 docs/20 §42。
+
 ### Round 33：ant-mobile Picker / PickerView loading 状态（2026-12-26，goal round 33）
 
 - **交互对齐**：新增 `PickerLoading(bool)`（`PickerOption`）。PickerView loading 用宽100%×240、主题背景居中的 32×32 `SpinLoading` 替换滚轮、选项与遮罩；Picker 保留取消/标题/确定，确定 40% 不透明度 + 禁用 + 点击早退（不写回、不触发 onSelect/onClose），取消仍可用；false 保持原滚轮与确定行为。不暴露 antd-mobile 的 `loadingContent` 自定义节点，`api/ant-mobile.txt` 重生。

@@ -1,6 +1,8 @@
 package antmobile
 
 import (
+	"time"
+
 	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 )
@@ -35,6 +37,7 @@ type popupConfig struct {
 	onClose       func()
 	topRadius     float32 // Picker / Cascader 弹层顶部 8px 圆角
 	closeOnMaskFn func()
+	closeOnSwipe  bool
 }
 
 // PopupPositionOf 设置弹出方向（默认 bottom；center 即 CenterPopup）。
@@ -43,11 +46,20 @@ func PopupPositionOf(p PopupPosition) PopupOption { return func(c *popupConfig) 
 // PopupCloseOnMaskClick 点击遮罩关闭（antd-mobile Popup 默认关；false 关闭该行为）。
 func PopupCloseOnMaskClick(b bool) PopupOption { return func(c *popupConfig) { c.closeOnMask = b } }
 
+// PopupCloseOnSwipe 向屏幕外侧快速轻扫关闭浮层（antd-mobile Popup closeOnSwipe，
+// 默认 false）。仅 PopupBottom 向下、PopupTop 向上生效：在 250ms 内纵向移动
+// 超过 50 DIP、均速超过 0.5 DIP/ms 的轻扫会触发 PopupOnClose 并关闭信号；
+// 反向、过短、过慢或被取消的手势不关闭。左右侧弹层与 CenterPopup 不响应
+// （CenterPopup 上游并无 closeOnSwipe 属性）。阈值取 antd-mobile 5.43.0
+// 所用 @use-gesture/core 10.3.0 useDrag 的默认 swipe 参数，均速按整段指针
+// 手势近似其末段速度。
+func PopupCloseOnSwipe(b bool) PopupOption { return func(c *popupConfig) { c.closeOnSwipe = b } }
+
 // PopupShowCloseIcon 显示右上 / 内侧关闭图标（默认关）。
 func PopupShowCloseIcon(b bool) PopupOption { return func(c *popupConfig) { c.showCloseIcon = b } }
 
-// PopupOnClose 关闭回调（遮罩 / 图标 / 应用侧 Set(false) 不触发——与
-// antd-mobile 一致，只有用户交互关闭才回调）。
+// PopupOnClose 用户交互关闭回调（遮罩点击 / 关闭图标 / 启用后的轻扫均触发；
+// 仅应用侧 Set(false) 不触发），与 antd-mobile 的 onClose 一致。
 func PopupOnClose(fn func()) PopupOption { return func(c *popupConfig) { c.onClose = fn } }
 
 // popupTopRadius 仅供同包 Picker / Cascader 弹层设置顶部 8px 圆角。
@@ -163,9 +175,73 @@ func Popup(open *ui.Signal[bool], content func(), opts ...PopupOption) ui.Elemen
 					popupCloseIcon(body, tok, spot, open, cfg)
 				}
 			})
+			if cfg.closeOnSwipe && (cfg.position == PopupBottom || cfg.position == PopupTop) {
+				var (
+					swipeStart ui.Point
+					swipeAt    time.Time
+					swipeOn    bool
+				)
+				layer.DragAxis(s.Vertical).OnPointer(func(ev ui.PointerEvent) {
+					switch ev.Kind {
+					case ui.PointerPress:
+						if ev.Button != 0 {
+							return
+						}
+						swipeStart = ev.Window
+						swipeAt = c.Now()
+						swipeOn = true
+					case ui.PointerRelease, ui.PointerCancel:
+						if !swipeOn {
+							return
+						}
+						swipeOn = false
+						if ev.Kind != ui.PointerRelease || !open.Peek() {
+							return
+						}
+						if !popupSwipeCloses(cfg.position, ev.Window.Y-swipeStart.Y, c.Now().Sub(swipeAt)) {
+							return
+						}
+						if cfg.onClose != nil {
+							cfg.onClose()
+						}
+						open.Set(false)
+					}
+				})
+			}
 		})
 	})
 	return ui.Box()
+}
+
+const (
+	popupSwipeDistanceDIP         = float32(50)
+	popupSwipeMaxDuration         = 250 * time.Millisecond
+	popupSwipeMinVelocityDIPPerMS = float32(0.5)
+)
+
+// popupSwipeCloses 判读一次纵向手势是否达到 antd-mobile Popup closeOnSwipe
+// 的关闭阈值。dy 为窗口 DIP 位移，elapsed 为按压至松开的时长；elapsed 为零
+// （同一时钟刻度的快速样本或 Tester 未推进时钟）按极短轻扫处理。方向由
+// position 决定：bottom 只认向下（dy>0），top 只认向上（dy<0）。
+func popupSwipeCloses(position PopupPosition, dy float32, elapsed time.Duration) bool {
+	if position != PopupBottom && position != PopupTop {
+		return false
+	}
+	if elapsed < 0 || elapsed >= popupSwipeMaxDuration {
+		return false
+	}
+	if position == PopupBottom && dy <= 0 || position == PopupTop && dy >= 0 {
+		return false
+	}
+	dist := absf(dy)
+	if dist <= popupSwipeDistanceDIP {
+		return false
+	}
+	if elapsed == 0 {
+		return true
+	}
+	velocity := dist / (float32(elapsed) / float32(time.Millisecond))
+	return velocity > popupSwipeMinVelocityDIPPerMS
 }
 
 // buildCenterPopup 渲染 CenterPopup：overlay 顶层的白色圆角卡片直接居中

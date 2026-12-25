@@ -221,7 +221,7 @@ func feedbackDemo() sample.WidgetDemo {
 			},
 			{
 				Title:       "弹出层",
-				Description: "Popup 底部弹出与 CenterPopup 居中弹出",
+				Description: "Popup 底部弹出（含向下轻扫关闭）与 CenterPopup 居中弹出",
 				Code:        sample.Extract(demosSrc, "popupDemo"),
 				View:        PopupDemo,
 				Page:        "M-Popup",
@@ -325,9 +325,11 @@ func PopupDemo() {
 		antmobile.Popup(popupOpen, func() {
 			ui.Column().Style(s.Padding(16)).Children(func() {
 				ui.Text("弹出内容")
+				ui.Text("向下轻扫可关闭")
 			})
 		}, antmobile.PopupPositionOf(antmobile.PopupBottom),
-			antmobile.PopupShowCloseIcon(true), antmobile.PopupCloseOnMaskClick(true))
+			antmobile.PopupShowCloseIcon(true), antmobile.PopupCloseOnMaskClick(true),
+			antmobile.PopupCloseOnSwipe(true))
 		antmobile.Button("居中弹出", antmobile.ButtonOnClick(func() { centerOpen.Set(true) }))
 		antmobile.CenterPopup(centerOpen, func() {
 			ui.Column().Style(s.Padding(16)).Children(func() {

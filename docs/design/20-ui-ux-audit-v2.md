@@ -1013,4 +1013,32 @@
 
 ### 41.4 仍保留 / 边界
 
-- loading 只补 antd-mobile Picker / PickerView 的默认 SpinLoading 语义；上游的 `loadingContent` 自定义节点、DatePicker/CascadePicker 系列是否继承 loading 的 API 仍未移植。底部 Popup 的 closeOnSwipe 手势关闭、ReduceMotion 引擎边界、MyGo ghost 退场内容子树与其他逐控件“交互 / 精致感”项仍未做；整体 goal 保持 active。
+- loading 只补 antd-mobile Picker / PickerView 的默认 SpinLoading 语义；上游的 `loadingContent` 自定义节点、DatePicker/CascadePicker 系列是否继承 loading 的 API 仍未移植。底部 Popup 的 closeOnSwipe 手势关闭已由 §42 关闭；ReduceMotion 引擎边界、MyGo ghost 退场内容子树与其他逐控件“交互 / 精致感”项仍未做；整体 goal 保持 active。
+
+## 42. Round 34：ant-mobile Popup closeOnSwipe 手势关闭（2026-12-26，goal round 34）
+
+### 42.1 antd-mobile v5.43.0 对照
+
+- `es/components/popup/popup.d.ts` 的 `PopupProps` 在 position 之外有 `closeOnSwipe?: boolean`；`popup.js` 的 defaultProps 为 `closeOnSwipe: false`。`CenterPopupProps`（center-popup.d.ts）只继承 `PopupBaseProps`，没有 closeOnSwipe。
+- `popup.js` 把 `useDrag(({swipe:[, swipeY]}) => { if (!props.closeOnSwipe) return; if (swipeY === 1 && position === 'bottom' || swipeY === -1 && position === 'top') props.onClose?.(); }, { axis:'y', enabled:['top','bottom'].includes(position) })` 的 bind 挂在包含 mask 与 body 的 `.adm-popup` 根节点。即只有 top/bottom 响应纵向手势，bottom 向下、top 向上才调 onClose；左右侧与 CenterPopup 不生效。它只在不满足 swipe 判定时发出 onClose，并不让 body 跟手位移。
+- `@use-gesture/core` 10.3.0（antd-mobile 依赖 @use-gesture/react 10.3.0）`dragConfigResolver.ts` 的 swipe 默认值是 velocity 0.5、distance 50、duration 250；`DragEngine.ts:pointerUp` 以 `elapsedTime < duration`、末次 delta 速度 > velocity、`|movement| > distance` 设置 swipe 的方向符号。本库没有直接读指针末次 delta，改用整段手势的均速近似；50 DIP / 250ms / 0.5 DIP/ms 的严格阈值一致。
+- 此前 PopupOption 只有遮罩点击 / 关闭图标 / onClose，没有 closeOnSwipe，本轮补上。docs/16 的早期 Popup/Picker 遗留只作历史；此条为 Round 34 新增并已关闭的顶层层手势缺口。
+
+### 42.2 实现
+
+- `ant-mobile/popup.go` 的 `popupConfig` 新增 `closeOnSwipe bool`，新增兼容导出 **`func PopupCloseOnSwipe(b bool) PopupOption`**（默认 false；显式 false 与未传均不安装手势；`PopupOnClose(fn)` 的用户交互触发范围同步补充轻扫）。选项对 `CenterPopup` 也可传入但无效果，和上游 CenterPopupProps 不带该属性一致。
+- 仅当 closeOnSwipe 为 true 且 position 为 PopupBottom / PopupTop 时，在覆盖整屏的 `layer`（mask + body 的共同祖先）挂 `DragAxis(s.Vertical).OnPointer`。PointerPress（primary button）记录窗口起点与 `Context.Now()`；PointerRelease 时且 open 仍为 true，计算窗口 dy 与按压-松手 elapsed，经 `popupSwipeCloses` 判定成功则先调用 onClose、再 open.Set(false)。PointerCancel 只清除按压态，不触发回调。反向（bottom 向上 / top 向下）、横向、过短、过慢、未启用、左右侧与 Center 都不关闭。
+- `popupSwipeCloses` 的严格边界：`elapsed >= 250ms`、`|dy| <= 50 DIP`、或均速 `<= 0.5 DIP/ms` 拒绝；elapsed 为 0 的极短样本在距离够时视为够快。仅新增手势触发，不改遮罩、关闭图标、弹层入场/退场的弹簧、默认外观和焦点模态逻辑；普通点击内容按钮不触发手势关闭。
+
+### 42.3 测试、示例与证据
+
+- 新增 `ant-mobile/uiux_popup_swipe_test.go`：
+  - `TestUIUXPopupCloseOnSwipeDirections`（10 组）：bottom 向下 100 DIP/80ms 关闭且 onClose=1；bottom 向上、top 向下、横向、未传/显式 false、left/right/CenterPopup 均不关闭；top 向上关闭。方向表用独立新开的 390×500 Popup，文本在 240×240 内容中心。
+  - `TestUIUXPopupCloseOnSwipeThresholds`：50 DIP 拒/51 DIP 收；250ms 拒/249ms 收；均速 0.5 拒/0.505 收；PointerCancel 不关闭（onClose=0）。Tester 的 FingerMove/Advance 末尾会各补 16ms 帧，助手按实测偏移补偿 Advance，使 249/250 的松手时间精确落在边界上。
+  - `TestUIUXPopupCloseOnSwipeMouse`：用 PressButton/MoveTo/ReleaseButton 的鼠标纵向拖动也关闭（use-gesture 本就绑 pointer 而不是只绑 touch）；`TestUIUXPopupCloseOnSwipeKeepsContentClicks`：启用 closeOnSwipe 后点 Popup 内按钮仍点击 1 次、open 保持 true、onClose=0。
+- `samples/mobile/demos.go::PopupDemo` 的底部 Popup 增加 `PopupCloseOnSwipe(true)`，弹层内容增加「向下轻扫可关闭」提示，注册 Description 更新为包含向下轻扫关闭；CenterPopup 不加入该选项。移动 golden 的 8 个固定截图 shots 不拍这个样例且默认关闭时无外观变化，桌面 1556 张 golden 未改。
+- `api/ant-mobile.txt` 经 apidiff 重生并校验兼容（新增 PopupCloseOnSwipe）；`go test ./ant-mobile -count=1`、`go test ./samples/mobile -count=1`、全量 `go test ./... -count=1`、静态门禁/lint/API/文档覆盖检查见本轮提交前日志。
+
+### 42.4 仍保留 / 边界
+
+- closeOnSwipe 已补默认关闭的 top/bottom 快速轻扫判定与 onClose；仍不复制 @use-gesture 的末段采样/delta 计算（本库用 Context.Now 均速近似），也不做拖动跟手、阈值可视化或进度。内嵌 ScrollView/子控件仍按 MyGo 的手势优先级先消费其滚动方向与自身拖动（可在滚动顶端回拉时把整层轻扫交给浮层）。loadingContent、DatePicker/CascadePicker loading，Message/Notification 高度过渡、Menu 几何过渡、Progress 渐变/数值 size、ReduceMotion 引擎边界、MyGo ghost 退场内容子树与逐控件精致感仍在；整体 goal 保持 active。

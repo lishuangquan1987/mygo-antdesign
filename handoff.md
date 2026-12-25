@@ -208,7 +208,13 @@
 
 - **已实现**：`ant-mobile/picker.go` 新增 `PickerLoading(bool) PickerOption`。PickerView loading 用 240 高、主题背景、宽填满的 Row 居中 32×32 `SpinLoading()` 替换滚轮；Picker 仍留 header（cancel/title/confirm），confirm `Disabled(true).DimDisabled(false)` + Opacity .4 + CursorNotAllowed，onOK 在 `cfg.loading` 时早退（不写回、不 onSelect/onClose），cancel 正常关闭；无 loading 或 false 原路径不变。内部 `pickerHeader` 加 `okDisabled bool`，DatePicker/cascade 调用传 false。未暴露 loadingContent。
 - **测试/示例**：新增 `ant-mobile/uiux_picker_loading_test.go`：PickerView spinner 32×32、中心(195,120)、选项文本消失、selected 不变；Picker spinner 中心(195,173.27)、确认 Disabled 且 cancel 可用、点确定 val/onSelect/onClose 全 0、点取消 onClose=1；PickerLoading(false) 原滚轮与确认回调正常。`samples/mobile/demos_more.go::PickerViewDemo` 加 loading 示例，Description 同步。`api/ant-mobile.txt` 重生；移动 golden 的8张shots独立且不含该示例，故无 golden 变更（1556 不变）。docs/20 §41。
-- **仍保留**：loadingContent 自定义节点、DatePicker/CascadePicker 的 loading、Popup closeOnSwipe、ReduceMotion 引擎、MyGo ghost、逐控件精致感；Progress渐变/success渐变、数值size；Notification600ms list height；Menu几何。整体goal active。**Round32 bc601f9 仍未推送**（第33轮开头再 push 仍 github:443 超时，origin 仍429a995，本地领先1+本轮）；本轮 commit 后需重试 push。
+- **仍保留**：loadingContent 自定义节点、DatePicker/CascadePicker 的 loading、Popup closeOnSwipe、ReduceMotion 引擎、MyGo ghost、逐控件精致感；Progress渐变/success渐变、数值size；Notification600ms list height；Menu几何。整体goal active。第33轮 commit `32b6816` 后 push 最终成功，`bc601f9`（Round32）+`32b6816`（Round33）均已在 origin，origin==HEAD。
+
+### Round 34（goal round 34，2026-12-26 02:xx）
+
+- **已实现**：`ant-mobile/popup.go` 新增 `PopupCloseOnSwipe(bool)`（默认 false）。仅 bottom 向下 / top 向上，`layer`（mask+body 共同祖先）挂 `DragAxis(s.Vertical).OnPointer`：Press 记窗口起点与 `Context.Now()`；Release 时 `popupSwipeCloses` 判 elapsed<250ms、|dy|>50 DIP、均速>0.5 DIP/ms，成功后 onClose + open.Set(false)。PointerCancel/反方向/横向/过短/过慢/未启用/左右/Center 不关。OnClose godoc 补轻扫。不改弹层动画、遮罩、焦点。
+- **测试/示例**：新增 `ant-mobile/uiux_popup_swipe_test.go`：10 方向表（含默认/显式false、左右/Center）、6 阈值严格边界+PointerCancel、鼠标拖动关闭、启用后按钮点击/ open不关回归。`PopupDemo` 底部弹层加 `PopupCloseOnSwipe(true)` 与“向下轻扫可关闭”，Description 同步；golden不变(1556/mobile8)。`api/ant-mobile.txt` 重生。docs/20 §42。
+- **仍保留**：手势用均速近似而非末段 delta；内嵌 ScrollView/子控件按 MyGo 优先级先消费滚动/拖动；loadingContent/DatePicker/Cascade loading、Notification600ms list height、Menu几何、Progress渐变/数值size、ReduceMotion、MyGo ghost、逐控件精致感。整体goal active。Round33 32b6816 已推送 origin==HEAD；本轮待提交/推送。
 
 ---
 

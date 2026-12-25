@@ -868,3 +868,48 @@ func TestUIUXFindBarAccessibleStatusAndNames(t *testing.T) {
 		t.Errorf("FindBar 无匹配时未以 RoleStatus 公告 %q；无障碍树名称：%v", loc.NoMatches, names)
 	}
 }
+
+// TestUIUXTextInputFrameAllDensities：标准三档与紧凑三档（Spacing=3）的
+// 外框上下描边都必须完整。紧凑 Small 外框仅18px，旧的 Fill 内层按自然行高
+// 溢出，不透明底色盖住上下边，只留下左右括号。
+func TestUIUXTextInputFrameAllDensities(t *testing.T) {
+	cases := []struct {
+		name string
+		tok  *ant.AntToken
+		opts []ant.ControlOption
+		h    float32
+	}{
+		{"standard-small", ant.Light(), []ant.ControlOption{ant.Size(ant.Small)}, 24},
+		{"standard-middle", ant.Light(), nil, 32},
+		{"standard-large", ant.Light(), []ant.ControlOption{ant.Size(ant.Large)}, 40},
+		{"compact-small", ant.Light(ant.WithDensity(ant.Compact)), []ant.ControlOption{ant.Size(ant.Small)}, 18},
+		{"compact-middle", ant.Light(ant.WithDensity(ant.Compact)), nil, 24},
+		{"compact-large", ant.Light(ant.WithDensity(ant.Compact)), []ant.ControlOption{ant.Size(ant.Large)}, 30},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			v := ui.NewSignal("abc")
+			tt := ui.NewTester(func() {
+				ant.Apply(tc.tok)
+				ui.Column().Style(s.Padding(20), s.Width(s.Fill)).Children(func() {
+					opts := append([]ant.ControlOption{ant.AriaLabel("输入框")}, tc.opts...)
+					ant.TextInput(v, opts...)
+				})
+			}, 360, 110)
+			tt.SetLocale("zh-Hans")
+			tt.Frame()
+			tt.Frame()
+			img := tt.Image()
+			const x0, y0, w = 20, 20, 320
+			for _, x := range []int{x0 + 40, x0 + w/2, x0 + w - 40} {
+				if !ux3AnyDark(img, x, int(y0)-2, x, int(y0)+2) {
+					t.Errorf("%s 外框上描边缺失，x=%d", tc.name, x)
+				}
+				if !ux3AnyDark(img, x, int(y0+tc.h)-2, x, int(y0+tc.h)+2) {
+					t.Errorf("%s 外框下描边缺失，x=%d", tc.name, x)
+				}
+			}
+			tt.Close()
+		})
+	}
+}

@@ -4,6 +4,12 @@
 
 ## [Unreleased]
 
+### Round 29：Pagination 三档尺寸与紧凑 Small 输入框描边（2026-12-26，goal round 29）
+
+- **功能对齐**：新增 `PaginationSize(SizeKind)`。Small=页码/箭头/省略号24×24、项间距4、options MarginStart 2、快跳框44×24、每页条数 Select高24；Middle/零值=32/8/16/50×32/32；Large=40/12/16/50×40/40。数字均经 `t.Space` 随密度缩放；`pagerEllipsis` 接 itemSize，Table footer 仍固定中档。字号/圆角不变。`api/ant.txt` 重生。
+- **修复**：紧凑密度 Small TextInput（18px外框、16px内容区）的 `Height(Fill)` 自然行高溢出会盖住上下描边；仅在 `ControlHeight−2 < FontSize×1.5` 时显式设为内容高（同 NumberInput 规则），标准档与紧凑中/大档不变。Paginator 快捷输入框因此在紧凑下四边完整。
+- **测试/示例**：新增 `ant/uiux_pagination_size_test.go`（三档逐项几何/像素外框/间距/Select/键盘，归一化，紧凑 Small）与 `TestUIUXTextInputFrameAllDensities`；PaginationOptionsDemo 增加 Small/Large 两条，`nav-06-*` 四张 golden 更新；受 TextInput 修复影响另更新 `input-04/14/31/60` 的8张紧凑档（逐像素 diff 只在小号输入框上下描边带）。本轮累计12张 golden 更新（总数1556不变）。另纠正：Alert 高度+透明度退场已存在，剩 padding/margin 收束，见 docs/20 §37.1。
+
 ### Round 28：Menu / Sidebar / Dropdown 的 300ms 颜色过渡（2026-12-26，goal round 28）
 
 - **动效对齐**：antd Menu 的 item/submenu-title 背景/边框/文字图标颜色为 300ms CSS ease（仅 padding 等几何用 EaseInOut）。新增包内 `menuColorMotion`（300ms EaseCSS），接入 `sidebarItem`、可折叠 `SidebarSection` 标题及复用同一 `dropdownMenu` 的 Dropdown/Breadcrumb/Transfer 菜单行（`ui.Animate Colors:true`）；选中切换、hover/pressed/危险项 hover 不再硬切。无 API/静态外观变化。

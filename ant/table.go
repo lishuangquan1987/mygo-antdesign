@@ -1113,7 +1113,7 @@ func tablePager(t *ui.Theme, page *ui.Signal[int], pageCount int, onChange func(
 						target = pageCount
 					}
 					hsig := hs
-					pagerEllipsis(t, delta, false, hsig, label, func() {
+					pagerEllipsis(t, delta, false, hsig, label, t.Space(8), func() {
 						hsig.Set(false)
 						goPage(target)
 					})

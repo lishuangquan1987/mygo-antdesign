@@ -854,3 +854,40 @@
 ### 36.3 仍保留 / 边界
 
 - Menu 颜色过渡已关闭；Menu 几何过渡（padding、icon margin/font-size）、SubMenu 展开高度动画仍未做。Pagination small、Alert 高度退场、Progress 渐变/数组色与完整 size、Notification 16px 悬停桥/列表级暂停/600ms 容器高度、ant-mobile Picker/PickerView loading 与 Popup closeOnSwipe、ReduceMotion 引擎边界、MyGo ghost 退场内容子树及逐控件“交互 / 精致感”审查仍在；整体 goal 保持 active。
+
+## 37. Round 29：Pagination size 三档与紧凑 Small 输入框描边（2026-12-26，goal round 29）
+
+### 37.1 先纠错：Alert 高度退场不是缺口
+
+- 开始本轮前计划从 Alert 关闭切入，依据是旧实现注释只提透明度。临时逐帧探针（已删除，日志在 ignored `.audit/`）推翻了这个推断：480×300 的测试视图里，关闭第一条 Alert 后下一条的 Y 是 77.5 → 77.1（第1帧）→ 58.2（第9帧）→ 41.3（第18帧，仍 Animating）→ 41.0（第19帧停止），并在后续帧稳定。MyGo `ui.Transition.props()` 末尾始终把 `propCollapse` 计入动画属性，`style.Collapse` 的 godoc 也明确“在 Column 里收起高度并裁剪内容，在 Enter/Exit 中推动兄弟”。所以 `Alert` 现有的 `Exit(Collapse(true), Opacity(0))` **已经在做约 300ms 的高度+透明度退场**，无需重做。
+- 对照 antd 6.7.2 `es/alert/Alert.js:201-220` 与 `style/index.js`，真正的剩余差异是关闭时同时把 padding-top / padding-bottom、margin-bottom、max-height 一起收束。MyGo `Transition` 没有内边距/外边距过渡属性，改这项需要另造内容收缩容器，收益与风险不匹配，本轮不冒险改 Alert。**§35.3、§36.3 与 Round 27/28 handoff 中“Alert 高度退场未做”的待办均为误记，以本节为准。**
+
+### 37.2 antd 6.7.2 对照与实现
+
+- antd `es/pagination/style/index.js:464-474` 用 CSS 变量 `item-size-actual` / `item-spacing-actual` 随 `size` 切换：默认 `itemSize=controlHeight=32`、`item-spacing=marginXS=8`；`small` 用 `itemSizeSM=controlHeightSM=24`、`item-spacing=marginXXS=4`；`large` 用 `itemSizeLG=controlHeightLG=40`、`item-spacing=marginSM=12`。`genPaginationSmallStyle`（:80-94）把 options 的 `marginInlineStart` 从 `margin=16` 改为 `marginXXS/2=2`，并给小档快跳输入框套 `genInputSmallStyle`、宽改为 `controlHeightLG*1.1=44`（高随 Input 24）；`genPaginationLargeStyle`（:96-108）给大档快跳输入框套 `genInputLargeStyle`（高40、宽仍50）。默认快跳框宽 `controlHeightLG*1.25=50`、高32。`Pagination.js:132` 把同一个 `mergedSize` 传给 SizeChanger Select，`SizeContext.d.ts` 的 SizeType 接受 small/middle/large。
+- 旧 `Pagination` 把页码项 32×32、项间距8、快跳框50×32、options 左外边距16、每页条数 Select 中档全部写死，没有尺寸选项。本轮在 `ant/pagination.go` 新增 `PaginationSize(s SizeKind) PaginationOption`（`Small`/`Middle`/`Large`，零值即 Middle；非法值归一化为 Middle），用 `t.Space(...)` 表达三套数值：
+
+  | 档位 | 页码 / 箭头 / 省略号 | 项间距 | options MarginStart | 快跳输入框 宽×高 | 每页条数 Select 高 |
+  | --- | --- | --- | --- | --- | --- |
+  | Small | 24×24 | 4 | 2 | 44×24 | 24 |
+  | Middle（默认） | 32×32 | 8 | 16 | 50×32 | 32 |
+  | Large | 40×40 | 12 | 16 | 50×40 | 40 |
+
+- 根 Row 的 Gap、页码项 Height/MinWidth（含 padding 仍为6px）、上下箭头宽高、`pagerEllipsis` 的宽/最小宽/高、快跳外框宽、`TextInput Size`、每页条数 Select `Size` 及其两个 options 块的 MarginStart 全部按档取值。圆形/字号沿用原值（antd 这三档只改 item size/spacing 与 Input 尺寸；item padding、圆角和14px 字号不随档变）。`pagerEllipsis` 新增 `itemSize float32` 形参，`ant/table.go` 的调用固定传 `t.Space(8)`，Table footer 的32×32行为不变。紧凑密度的 `t.Space` 单位为3，按比例得到 Small 18/3/1.5/33×18 等，与既有密度机制一致。
+- **顺带修复既有紧凑 Small `TextInput` 描边缺口**：新增的 Pagination Small + QuickJumper 在紧凑密度截图里快跳框只剩左右括号。根因不在 Pagination：外框高18、内容区16，而 `TextInput` 内层用 `Height(Fill)` 时 MyGo 仍按约17.2px 的自然单行行高绘制不透明底色，上下盖住1px描边（标准档内容区足够高，所以以前没暴露）。`ant/input.go` 现在仅当 `ContentHeight < FontSize*1.5` 时把内层显式设为 `Height(ControlHeight−2)`，与 NumberInput 的内容高规则一致；标准三档、紧凑 Middle/Large 不触发，既有可访问框矩形与视觉不变。这样紧凑 Small 的完整四边描边恢复，其他密度/尺寸不受影响。
+- 新增导出 `PaginationSize` 已写入 `api/ant.txt`（该二进制基线也包含配置里的私有 `sizeKind` 字段）；`go vet` 与 apidiff 通过。没有改 Table footer、没有加 TableSize↔Pagination 的联动。
+
+### 37.3 测试、示例与证据
+
+- 新增 `ant/uiux_pagination_size_test.go`：
+  - `TestUIUXPaginationSizeGeometry`（Small / Middle / Large）：42条、每页5条得到9页窗口，9 个页码/箭头/省略号按钮每个都严格等于档位宽高；相邻页码项间距4/8/12；SizeChanger Select 高24/32/40；由 Select、快跳文案的 X 反推 options MarginStart 分别2/16/16；像素扫空输入框中央的外框，实测44×24 / 50×32 / 50×40；三档键盘输入2回车都能跳页。
+  - `TestUIUXPaginationSizeNormalization`：不传、显式 Middle、非法值99的画面逐像素相同；Small 与它们不同，证明零值归一化未吞掉小档。
+  - `TestUIUXPaginationCompactSmallGeometry`：紧凑 Small 页码高18、箭头宽18、数字页宽≥18；项间距3、两个 options MarginStart 1.5、Select 高18；快跳外框33×18（修复前高度像素扫描找不到上下描边，只见左右括号）。
+- `ant/uiux_textinput_test.go` 增 `TestUIUXTextInputFrameAllDensities`：标准 Small/Middle/Large 与紧凑 Small/Middle/Large 共6组，在框顶/底的三处横向采样都要求有描边像素，守住本次紧凑 Small 外框回归。
+- `samples/nav/demo.go::PaginationOptionsDemo` 追加 Small（28页，含快跳）与 Large（4页，含快跳）两条，Description 同步；`nav-06-{light,dark}-{standard,compact}.png` 四张 golden 更新，基线仍为1556张。放大目检亮/暗紧凑：快跳框四边闭合，大档页码40px，小档页码24px，无文字/边框溢出。TextInput 修复还使使用小号输入框/搜索框/提及的 `input-04`（尺寸与状态）、`input-14`（输入尺寸）、`input-31`（搜索框尺寸）、`input-60`（提及三档尺寸）的 light/dark compact 共8张基线更新；逐像素 diff 仅落在18px高输入框的上/下1px描边带，标准8张重拍与基线哈希一致，累计本轮12张 golden、总数不变。
+- 既有 Pagination/Input/Form 测试与 `go test ./ant -count=1` 通过；静态门禁与全量 `go test ./... -count=1` 见本轮提交前日志。
+
+### 37.4 仍保留 / 边界
+
+- Pagination 已补齐 small/large；尚未做 antd 的 responsive 自动降 small、simple 模式、showQuickJumper 的 goButton 对象、自定义 pageSizeOptions/受控 sizeChanger、Table footer 的尺寸选项。尺寸切档是构造期 Option，不是运行期信号。
+- Alert 的高度+透明度退场已存在（§37.1 纠误）；精确的 padding-top/bottom、margin-bottom、max-height 同步收束仍缺。Menu 几何过渡（padding、icon margin/font-size、SubMenu展开高度）、Progress 渐变/数组色/完整 size、Notification 16px 悬停桥/列表级暂停/600ms 容器高度、ant-mobile Picker loading/Popup closeOnSwipe、ReduceMotion 引擎边界、MyGo ghost 退场内容子树及逐控件“交互 / 精致感”审查仍在；整体 goal 保持 active。

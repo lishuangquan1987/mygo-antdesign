@@ -22,6 +22,7 @@ type paginationConfig struct {
 	showTotal bool
 	pageSize  int // 初始每页条数；0 表示不启用每页条数选择
 	quickJump bool
+	sizeKind  SizeKind // PaginationSize；零值即 SizeMiddle（默认32px项）
 }
 
 // PaginationOnChange 页码变化回调。
@@ -52,6 +53,16 @@ func PaginationQuickJumper() PaginationOption {
 	return func(c *paginationConfig) { c.quickJump = true }
 }
 
+// PaginationSize 设置分页尺寸档（antd Pagination size）：Small 对齐 antd 的
+// size="small"（页码/箭头/省略号 24×24、项间距4px、快跳输入框24高44宽、
+// options 左外边距2px，size changer 为 Small Select）；Large 为 40×40、
+// 项间距12px、快跳输入框40高50宽、options 左外边距16px；Middle/零值为
+// antd 默认 32×32、间距8px、快跳框32高50宽、options 左距16px。圆角与14px
+// 文字字号三档不变（antd small/large 只改 item-size/spacing 与 Input 尺寸）。
+func PaginationSize(s SizeKind) PaginationOption {
+	return func(c *paginationConfig) { c.sizeKind = s }
+}
+
 // Pagination 分页器（antd Pagination）。current 为页码信号（*ui.Signal[int]，
 // 由调用方 ui.NewSignal 创建并持有，1 起）。total 的含义随 PaginationPageSize
 // 变化：不传时 total 是总页数；传了 PaginationPageSize 后 total 是条目总数，
@@ -63,8 +74,9 @@ func PaginationQuickJumper() PaginationOption {
 //	ant.Pagination(page, 42, ant.PaginationOnChange(app.loadPage)) // 共 42 页
 //	ant.Pagination(page, 420, ant.PaginationPageSize(10))           // 共 420 条
 //
-// 样式对齐 antd 6.7.2：32×32 页码项、6px 圆角；选中页白底 + 主色描边 + 主色文字
-// （600 字重），非选中项悬停 / 按下出灰底，首尾带上一页 / 下一页箭头。
+// 样式对齐 antd 6.7.2：默认 32×32 页码项、6px 圆角（PaginationSize 可选
+// Small 24×24 / Large 40×40 及其项间距、快跳框尺寸）；选中页白底 + 主色描边 +
+// 主色文字（600 字重），非选中项悬停 / 按下出灰底，首尾带上一页 / 下一页箭头。
 func Pagination(current *ui.Signal[int], total int, opts ...PaginationOption) ui.Element {
 	c := ui.Current()
 	cfg := &paginationConfig{}
@@ -74,6 +86,24 @@ func Pagination(current *ui.Signal[int], total int, opts ...PaginationOption) ui
 		}
 	}
 	t := ui.Untrack(c.Theme)
+	switch cfg.sizeKind {
+	case Small, Large:
+	default:
+		cfg.sizeKind = Middle
+	}
+	// antd pagination/style/index.js:464-474 的 item-size-actual 与
+	// item-spacing-actual（controlHeight / controlHeightSM / controlHeightLG、
+	// marginXS / marginXXS / marginSM）及 quick-jumper 的小/大输入档。
+	itemUnits, gapUnits, optionsMarginUnits, quickWidthUnits := float32(8), float32(2), float32(4), float32(12.5)
+	quickSize := Middle
+	switch cfg.sizeKind {
+	case Small:
+		itemUnits, gapUnits, optionsMarginUnits, quickWidthUnits = 6, 1, 0.5, 11
+		quickSize = Small
+	case Large:
+		itemUnits, gapUnits, quickWidthUnits = 10, 3, 12.5
+		quickSize = Large
+	}
 
 	// 组件内状态：每页条数（初始值由 PaginationPageSize 给出，之后由控件保存）
 	// 与快跳输入框；都在顶层创建一次，不放进 ui.Dynamic 的构建回调。
@@ -124,7 +154,7 @@ func Pagination(current *ui.Signal[int], total int, opts ...PaginationOption) ui
 		}
 	}
 
-	row := ui.Row().Style(s.Gap(t.Space(2)), s.Align(s.Center))
+	row := ui.Row().Style(s.Gap(t.Space(gapUnits)), s.Align(s.Center))
 	row.Children(func() {
 		ui.Dynamic(func() {
 			cur := current.Get()
@@ -136,12 +166,12 @@ func Pagination(current *ui.Signal[int], total int, opts ...PaginationOption) ui
 			}
 			cur = clampPage(cur, pageCount)
 
-			// 页码项：32×32、圆角 6、容器底色 + 透明描边；内边距 6px（marginXXS×1.5）。
+			// 页码项（默认 32×32，PaginationSize 三档）：圆角 6、容器底色 + 透明描边；内边距 6px（marginXXS×1.5）。
 			item := func(label string, active, disabled bool, onClick func()) ui.Element {
 				disabled = disabled || cfg.disabled
 				attrs := []s.Attr{
-					s.Height(t.Space(8)),
-					s.MinWidth(t.Space(8)),
+					s.Height(t.Space(itemUnits)),
+					s.MinWidth(t.Space(itemUnits)),
 					s.Padding(0, t.Space(1.5)),
 					s.Radius(t.Radius),
 					s.BorderWidth(1),
@@ -199,8 +229,8 @@ func Pagination(current *ui.Signal[int], total int, opts ...PaginationOption) ui
 				disabled = disabled || cfg.disabled
 				fg := s.Palette.Text
 				attrs := []s.Attr{
-					s.Width(t.Space(8)),
-					s.Height(t.Space(8)),
+					s.Width(t.Space(itemUnits)),
+					s.Height(t.Space(itemUnits)),
 					s.Padding(0),
 					s.Radius(t.Radius),
 					s.Align(s.Center),
@@ -255,7 +285,7 @@ func Pagination(current *ui.Signal[int], total int, opts ...PaginationOption) ui
 					}
 					target := clampPage(cur+delta, pageCount)
 					hsig := hs
-					pagerEllipsis(t, delta, cfg.disabled, hsig, label, func() {
+					pagerEllipsis(t, delta, cfg.disabled, hsig, label, t.Space(itemUnits), func() {
 						hsig.Set(false)
 						if target != current.Peek() {
 							current.Set(target)
@@ -299,8 +329,8 @@ func Pagination(current *ui.Signal[int], total int, opts ...PaginationOption) ui
 				for i, n := range presets {
 					labels[i] = sprintf(loc().PaginationPerPageFormat, n)
 				}
-				// antd .ant-pagination-options：marginInlineStart 16px（与前面的页码项间距合计 24px）。
-				Select(perPage, labels, Disabled(cfg.disabled), OnChange(func() {
+				// antd .ant-pagination-options：MarginStart 默认16px（与前面的页码项间距8px合计24px）；small 为2px（加4px项间距合计6px）。
+				Select(perPage, labels, Size(cfg.sizeKind), Disabled(cfg.disabled), OnChange(func() {
 					if cfg.disabled {
 						return
 					}
@@ -315,7 +345,7 @@ func Pagination(current *ui.Signal[int], total int, opts ...PaginationOption) ui
 					size.Set(n)
 					current.Set(1)
 					fire()
-				})).Style(s.MarginStart(t.Space(4)))
+				})).Style(s.MarginStart(t.Space(optionsMarginUnits)))
 			})
 		}
 		// 页码快跳（antd showQuickJumper）：输入页码按 Enter 跳转。
@@ -327,17 +357,17 @@ func Pagination(current *ui.Signal[int], total int, opts ...PaginationOption) ui
 				if pageCountOf(sz) <= 1 {
 					return
 				}
-				// antd 的快跳是「跳至 [50px 输入框] 页」：输入框定宽、与页码项同高，
+				// antd 的快跳是「跳至 [默认50px 输入框；small 44px] 页」：输入框定宽、与页码项同高，
 				// 不能 FillWidth（否则会拉成整行大空框）。
-				jumpHost := ui.Row().Style(s.Align(s.Center), s.Gap(t.Space(1)), s.MarginStart(t.Space(4))) // 同 options：左外边距 16px
+				jumpHost := ui.Row().Style(s.Align(s.Center), s.Gap(t.Space(1)), s.MarginStart(t.Space(optionsMarginUnits))) // 同 options：默认左外边距 16px
 				jumpHost.Children(func() {
 					// 可见文案与无障碍名分开：可见「跳至 … 页」（对齐 antd zh-CN），
 					// 无障碍名仍用 loc().PaginationJumpLabel，避免与可见文本同字
 					// 造成定位歧义。
 					ui.Text(loc().PaginationJumpTo).Style(s.TextColor(s.Palette.Text), s.FontSize(t.FontSize), s.SingleLine(true))
-					box := ui.Row().Style(s.Width(t.Space(12.5))) // antd quickJumperInputWidth = 50px
+					box := ui.Row().Style(s.Width(t.Space(quickWidthUnits))) // antd quickJumperInputWidth 50px；small 44px
 					box.Children(func() {
-						TextInput(jump, Size(Middle), AriaLabel(loc().PaginationJumpLabel), Disabled(cfg.disabled), OnSubmit(func() {
+						TextInput(jump, Size(quickSize), AriaLabel(loc().PaginationJumpLabel), Disabled(cfg.disabled), OnSubmit(func() {
 							if cfg.disabled {
 								return
 							}
@@ -370,11 +400,11 @@ func Pagination(current *ui.Signal[int], total int, opts ...PaginationOption) ui
 // 点击由调用方按 5 页（rc-pagination 的默认 jump 步长）钳制跳页。
 // disabled 时保持 ••• 文本、不可交互；label 复用上一页 / 下一页的读屏名
 // （antd 的 jump 按钮同样使用该 title）。
-func pagerEllipsis(t *ui.Theme, delta int, disabled bool, hover *ui.Signal[bool], label string, jump func()) ui.Element {
+func pagerEllipsis(t *ui.Theme, delta int, disabled bool, hover *ui.Signal[bool], label string, itemSize float32, jump func()) ui.Element {
 	attrs := []s.Attr{
-		s.Width(t.Space(8)),
-		s.MinWidth(t.Space(8)),
-		s.Height(t.Space(8)),
+		s.Width(itemSize),
+		s.MinWidth(itemSize),
+		s.Height(itemSize),
 		s.Padding(0),
 		s.Radius(t.Radius),
 		s.Align(s.Center),

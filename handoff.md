@@ -179,6 +179,13 @@
 - **测试**：新增 `ant/uiux_menu_motion_test.go`：`TestUIUXSidebarMenuColorMotion`（新旧选中项96ms进度.560 vs EaseCSS(.32)=.552±.05，288ms仍动/304ms停，文字minG119→70→31）；`TestUIUXSidebarSectionHoverMotion`（中间色+时长）；`TestUIUXDropdownMenuColorMotion`（普通项R .600±.09，危险项G .551±.04，按下态G .565±.09）。`go test ./ant -count=1` PASS。docs/20 §36。
 - **仍保留**：Menu 几何过渡（padding/icon margin/font-size、SubMenu展开高度）；Progress渐变/数组色/完整size；Notification hover桥/列表pause/容器height；Pagination small；Alert高度退场；ant-mobile Picker loading/Popup closeOnSwipe；ReduceMotion引擎边界、MyGo ghost子树、逐控件精致感。整体goal active。Round27 40d5767 已推送 origin==HEAD；本轮待提交/推送。
 
+### Round 29（goal round 29，2026-12-26 01:xx）
+
+- **先纠误**：Alert 关闭的高度+透明度过渡已存在——临时逐帧探针关闭首条后下方项 Y 77.5→77.1(第1帧)→41.3(第18帧仍 Animating)→41.0(第19帧停)，MyGo `Transition.props()`总含 `propCollapse`，`style.Collapse` godoc也说明 Column 内高度裁剪/推兄弟。旧 docs §35.3/§36.3 与 Round27/28 handoff 的“Alert高度退场未做”是误记。仍缺 antd 的 padding-top/bottom、margin-bottom、max-height 同步收束（MyGo 无 padding transition，未冒险改）。
+- **已实现**：`ant/pagination.go` 新增 `PaginationSize(s SizeKind) PaginationOption`：Small 24×24/间距4/options MarginStart2/快跳44×24/SizeChanger24；Middle 32/8/16/50×32/32；Large 40/12/16/50×40/40。用 `t.Space` 三类密度缩放，非法值归一Middle；`pagerEllipsis` 加 itemSize 参数，`ant/table.go` footer 传 t.Space(8) 不变。字号、圆角不变。`api/ant.txt` 已重生。顺手修 `ant/input.go`：紧凑 Small TextInput 18高框内容16，Fill 自然行高把上下描边盖住（快跳框例）；仅当 `ControlHeight−2 < FontSize*1.5` 时显式高度=内容高（标准档/紧凑中大都未触发，可访问框旧语义保持）。紧凑 Small 快跳框四边恢复。
+- **测试/示例**：新增 `ant/uiux_pagination_size_test.go`（三档 9项按钮几何、间距、Select高、options Margin、快跳像素框、键盘、Middle归一化逐像素、紧凑 Small 18/3/1.5/33×18）；`ant/uiux_textinput_test.go` 加 AllDensities 6组四边描边。`samples/nav/demo.go` PaginationOptionsDemo 加 Small(28页)与Large(4页)含快跳，`nav-06-*`四张golden更新；TextInput修复另更新 `input-04/14/31/60` 的8张紧凑档（diff只落在输入框上下描边带），共12张、基线总数1556不变。目检亮/暗紧凑边框闭合。docs/20 §37。
+- **仍保留**：Pagination responsive/simple/goButton/自定义 options/运行期档位；Alert padding/margin collapse；Menu几何；Progress渐变/数组色/full size；Notification hover桥/列表pause/容器height；ant-mobile Picker loading/Popup closeOnSwipe；ReduceMotion引擎、MyGo ghost子树、逐控件精致感。整体goal active。Round28 fe9cd2c 已推送 origin==HEAD；本轮待提交/推送。
+
 ---
 
 ## 0. 用户要求与当前停止点

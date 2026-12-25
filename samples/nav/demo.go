@@ -59,7 +59,7 @@ func Demo() samples.WidgetDemo {
 			},
 			{
 				Title:       "分页器选项",
-				Description: "三只分页器各用独立页码信号：PaginationShowTotal 显示总数文案，PaginationPageSize 启用每页条数选择，PaginationDisabled 禁用。",
+				Description: "三只分页器各用独立页码信号：PaginationShowTotal 显示总数文案，PaginationPageSize 启用每页条数选择，PaginationDisabled 禁用；再用 Small / Large 两档演示 PaginationSize 的 24px / 40px 页码、间距与快跳框。",
 				Code:        samples.Extract(demoSrc, "paginationoptions"),
 				View:        PaginationOptionsDemo,
 				Page:        "Pagination",
@@ -377,12 +377,18 @@ func PaginationOptionsDemo() {
 	pageFull := ui.NewSignal(1)
 	pagePaged := ui.NewSignal(1)
 	pageDisabled := ui.NewSignal(1)
+	pageSmall := ui.NewSignal(1)
+	pageLarge := ui.NewSignal(1)
 	col.Children(func() {
 		// 三个分页器各演示一项能力，避免单行内容过宽被卡片裁切。
 		ant.Pagination(pageFull, 28, ant.PaginationShowTotal())
 		// 每页条数给初始值即可，之后的切换由控件自己保存。
 		ant.Pagination(pagePaged, 28, ant.PaginationPageSize(20))
 		ant.Pagination(pageDisabled, 8, ant.PaginationDisabled())
+		// Small：24px 页码 / 4px 间距 / 44×24 快跳框。Large：40px 页码 / 12px
+		// 间距 / 50×40 快跳框。
+		ant.Pagination(pageSmall, 28, ant.PaginationSize(ant.Small), ant.PaginationQuickJumper())
+		ant.Pagination(pageLarge, 4, ant.PaginationSize(ant.Large), ant.PaginationQuickJumper())
 	})
 }
 

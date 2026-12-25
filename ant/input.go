@@ -341,13 +341,22 @@ func textInput(value *ui.Signal[string], opts []ControlOption, password func() b
 						onSub()
 					})
 				}
+				// 常规尺寸下 MyGo 输入框的自然行高放得进外框内容区（Fill 即可）；
+				// 紧凑密度 Small 的外框只有 18px，内容区 16px 小于自然行高，内层
+				// 不透明底色会上下盖住描边，只剩左右括号。此时像 NumberInput
+				// 一样显式收束到内容高，避免文字以外的高度溢出。
+				innerH := internal.ControlHeight(t, cfg.size) - 2*internal.LineWidth
+				heightAttr := s.Height(s.Fill)
+				if innerH < t.FontSize*1.5 {
+					heightAttr = s.Height(innerH)
+				}
 				attrs := []s.Attr{
 					s.Width(s.Fill),
-					s.Height(s.Fill),
+					heightAttr,
 					// MyGo 1.0 原生输入框默认有最小宽度；置于固定宽容器（如分页快跳）
 					// 时要允许收窄到容器宽度（同 v1 行为）。
 					s.MinWidth(0),
-					// 小档外框仅 24px 高，去掉原生最小高度限制，避免内层盖住上下描边。
+					// 小档外框仅 24px 高（紧凑 Small 18px），去掉原生最小高度限制，避免内层盖住上下描边。
 					s.MinHeight(0),
 					s.FontSize(internal.ControlFont(t, cfg.size)),
 					s.BorderWidth(0),

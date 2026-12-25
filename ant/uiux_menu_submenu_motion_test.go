@@ -1,6 +1,7 @@
 package ant_test
 
 import (
+	"bytes"
 	"math"
 	"testing"
 	"time"
@@ -16,6 +17,65 @@ func menuSubmenuY(t *testing.T, tt *ui.Tester, label string) float64 {
 		t.Fatalf("未找到菜单项 %q", label)
 	}
 	return float64(n.Bounds.Y)
+}
+
+// TestUIUXSidebarSubmenuArrowFlipMotion：antd SubMenu arrow 的两条笔画
+// transform 是 300ms motionEaseInOut，合拢成横线再张成反向箭头（外观同
+// ScaleY 1→-1）。这里空子项、程序改 open、无指针 hover，只观察标题箭头：
+// 96ms 中段必须不等于收起/展开终态，300ms 后精确等于原 Up/Down 图标终态。
+func TestUIUXSidebarSubmenuArrowFlipMotion(t *testing.T) {
+	sel := ui.NewSignal("")
+	open := ui.NewSignal(false)
+	tt := ui.NewTester(func() {
+		ant.Apply(ant.Light())
+		ant.Sidebar(sel, func() {
+			ant.SidebarSection("高级设置", func() {}, ant.SidebarSectionOpen(open))
+		})
+	}, 240, 160)
+	defer tt.Close()
+	tt.Frame()
+	tt.Frame()
+	closed := uiuxCopy(tt.Image())
+	if tt.Animating() {
+		t.Fatal("初始收起状态不应有箭头动画")
+	}
+	open.Set(true)
+	if !tt.Animating() {
+		t.Fatal("展开未启动箭头纵向翻转")
+	}
+	for i := 0; i < 5; i++ {
+		tt.Frame()
+	}
+	openMid := uiuxCopy(tt.Image())
+	if !menuSubmenuWaitUntil(tt, 24, func() bool { return !tt.Animating() }) {
+		t.Fatal("箭头展开翻转未在24帧内停稳")
+	}
+	opened := uiuxCopy(tt.Image())
+	if bytes.Equal(openMid.Pix, closed.Pix) || bytes.Equal(openMid.Pix, opened.Pix) {
+		t.Error("展开96ms时箭头应在纵向翻转中段，不能等于收起或展开终态")
+	}
+	if bytes.Equal(closed.Pix, opened.Pix) {
+		t.Error("展开终态箭头应与收起态不同")
+	}
+
+	open.Set(false)
+	if !tt.Animating() {
+		t.Fatal("收起未启动箭头纵向翻转")
+	}
+	for i := 0; i < 5; i++ {
+		tt.Frame()
+	}
+	closeMid := uiuxCopy(tt.Image())
+	if !menuSubmenuWaitUntil(tt, 24, func() bool { return !tt.Animating() }) {
+		t.Fatal("箭头收起翻转未在24帧内停稳")
+	}
+	closedAgain := uiuxCopy(tt.Image())
+	if bytes.Equal(closeMid.Pix, opened.Pix) || bytes.Equal(closeMid.Pix, closedAgain.Pix) {
+		t.Error("收起96ms时箭头应在翻转中段")
+	}
+	if !bytes.Equal(closedAgain.Pix, closed.Pix) {
+		t.Error("收起终态箭头应逐像素回到初始 Down 图标位置（旋转回到恒等）")
+	}
 }
 
 // menuSubmenuWaitUntil 推进帧直到 ok 为真；超时返回 false。
@@ -138,9 +198,8 @@ func TestUIUXSidebarSubmenuExpandCollapseMotion(t *testing.T) {
 	if peak := menuSubmenuMaxStep(closeYs); peak <= 2*menuSubmenuFirstStep(closeYs) {
 		t.Errorf("收起应是 ease-in-out 的 S 形：首步=%.2f 峰值=%.2f", menuSubmenuFirstStep(closeYs), peak)
 	}
-	tt.Frame()
-	if tt.Animating() {
-		t.Error("收起结束一帧后仍 Animating")
+	if !menuSubmenuWaitUntil(tt, 12, func() bool { return !tt.Animating() }) {
+		t.Error("收起后300ms箭头旋转未在12帧内停稳")
 	}
 	t.Logf("submenu close ys=%v", closeYs)
 }

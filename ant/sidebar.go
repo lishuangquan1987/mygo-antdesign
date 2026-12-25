@@ -326,6 +326,20 @@ func SidebarSection(title string, fn func(), opts ...SidebarSectionOption) ui.El
 			return
 		}
 		isOpen := func() bool { return open.Get() }
+		// antd SubMenu arrow 的伪元素 transform 是 300ms motionEaseInOut，
+		// 两条笔画从 ∨ 合拢成横线再张成 ∧（视觉等价于 ScaleY 1→-1），不是
+		// 平面旋转。保留现有 Up/Down 终态像素；切换时把 ScaleY 跳到当前
+		// 朝向的镜像（-当前值）再回到1，展开/收起沿同一条纵向曲线翻转。
+		arrowFlip := ui.NewAnimated(1, internal.MotionSlow())
+		lastOpen := open.Peek()
+		ui.Watch(open.Get, func(on, _ bool) {
+			if on == lastOpen {
+				return
+			}
+			arrowFlip.Jump(-arrowFlip.Peek())
+			lastOpen = on
+			arrowFlip.Set(1)
+		})
 		head := ui.ButtonBase().Style(
 			s.Width(s.Fill),
 			s.Height(internal.ControlHeight(t, Large)),
@@ -340,11 +354,16 @@ func SidebarSection(title string, fn func(), opts ...SidebarSectionOption) ui.El
 		head.Children(func() {
 			// 可折叠分区标题（antd SubMenu 标题）取 colorText；仅不可折叠分组才是灰色。
 			ui.Text(title).Style(s.TextColor(s.Palette.Text), s.FontSize(t.FontSize), s.SingleLine(true))
-			// 箭头随展开信号切换：收起 ▾、展开 ▴。
-			ui.Show(isOpen,
-				func() { Icon(Up, IconSizeDIP(t.Space(3)), IconColor(internal.TextTertiary(t))) },
-				func() { Icon(Down, IconSizeDIP(t.Space(3)), IconColor(internal.TextTertiary(t))) },
-			)
+			// 箭头随展开信号切换：收起 ▾、展开 ▴；切换过程由 arrowFlip 翻转。
+			ui.Box().Style(
+				s.Width(t.Space(3)), s.Height(t.Space(3)),
+				s.ScaleY(func() float32 { return arrowFlip.Get() }),
+			).Children(func() {
+				ui.Show(isOpen,
+					func() { Icon(Up, IconSizeDIP(t.Space(3)), IconColor(internal.TextTertiary(t))) },
+					func() { Icon(Down, IconSizeDIP(t.Space(3)), IconColor(internal.TextTertiary(t))) },
+				)
+			})
 		})
 		head.OnClick(func() {
 			open.Set(!open.Peek())

@@ -4,6 +4,11 @@
 
 ## [Unreleased]
 
+### Round 41：Sidebar SubMenu 标题箭头纵向翻转动效（2026-12-26，goal round 41）
+
+- **动效对齐**：`ant/sidebar.go::SidebarSection` 的 inline SubMenu 箭头由瞬换 Up/Down 改为 300ms `MotionSlow` 纵向翻转（`ui.Animated` + `s.ScaleY`，视觉等价 antd 两笔画 ∨→横线→∧ 的 motion）。切换时先镜像当前 ScaleY 再回1，保留既有 Up/Down 终态像素；ReduceMotion 直接到终态。不新增导出 API，无 golden 变化。
+- **测试**：`ant/uiux_menu_submenu_motion_test.go` 增 `TestUIUXSidebarSubmenuArrowFlipMotion`（96ms 中段不同于起终态、300ms 后停稳、收起终态逐像素还原）；更新展开/收起主测试等箭头额外100ms结束。离屏预览目检后已删临时测试；全量测试与门禁通过。docs/20 §49。
+
 ### Round 40：Sidebar inline SubMenu 展开/收起高度与透明度动效（2026-12-26，goal round 40）
 
 - **动效对齐**：`ant/sidebar.go::SidebarSection` 的可折叠/受控子项区不再 `Hidden` 硬切；按 antd `motion-collapse` 以 200ms `motionEaseInOut` 同时过渡 Height 与 Opacity。高度用显式 `ui.Animated` + 动态 `s.Px`，Opacity 走 MyGo Transition；子项区持久挂载保留嵌套展开状态。收起完成后或 ReduceMotion 才 Hidden（延迟退出时取消/清理 timer）；首次受控展开首帧 Auto 直接全高，不做假入场；已停稳父级下嵌套展开即时跟随。无新导出 API，无 golden 变化。

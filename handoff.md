@@ -252,6 +252,12 @@
 - **测试/证据**：新增 `ant/uiux_menu_submenu_motion_test.go` 四组：主组用底部条目 Y 44↔124 的帧序列证明多个中间高度、S形缓动（首步0.89/峰值16.83）、展开末停稳、收起文本在退场后消失并回44；嵌套可折叠展开状态跨父收起保留（24帧settle）；ReduceMotion 无中间几何即时隐藏；快速重开取消隐藏 timer，`Advance(300ms)` 后仍展开。`go test ./ant`、`go test ./samples -run '^TestControlScreenshots$'`通过；临时离屏预览目检后已删。docs/20 §48；golden=1556不变。本轮先尝试 Transition+Auto 时 nav-08/12/18/22 初始展开误入场导致16张假失败，已通过 ready/Auto+manual Animated/Px(0) 修好并复验。
 - **仍保留**：Menu padding/icon margin/font-size 几何过渡与 SubMenu 箭头旋转仍缺；Notification600ms list height、Alert padding/margin/max-height精确退场、ReduceMotion 颜色等引擎边界、MyGo ghost 退场内容子树、逐控件精致感等旧 backlog。整体goal active。
 
+### Round 41（goal round 41，2026-12-26 06:xx）
+
+- **已实现**：`ant/sidebar.go::SidebarSection` 标题箭头不再 `ui.Show` 瞬换 Up/Down：新增 `arrowFlip := ui.NewAnimated(1, internal.MotionSlow())`（300ms EaseAntdInOut）+ `ui.Watch(open.Get)`，open 改变时 `arrowFlip.Jump(-arrowFlip.Peek())` 后再 `Set(1)`，图标切到目标 Up/Down 后以 ScaleY 镜像为上一朝向、向恒等1纵向展开。外层 12×12 Box `s.ScaleY(func(){arrowFlip.Get()})`；不改 Up/Down 终态、颜色、aria、高度/透明度/body状态。ReduceMotion Set 即终态；无新导出 API，无 golden 变化。
+- **测试/证据**：`ant/uiux_menu_submenu_motion_test.go` 追加 `TestUIUXSidebarSubmenuArrowFlipMotion`（空子项无hover：初始不 Animating；展开96ms中段不同于收起/展开终态，300ms停稳；收起96ms中段不同，停稳整图逐像素==初始Down图）；既有主测试等待箭头额外100ms后停稳再断言；4组旧测试通过。临时 `.audit/r45-arrow-preview` 帧序列目检（80ms仍向下、160ms横线、240ms向上、opened）；临时测试已删。`go test ./ant`、samples golden 通过（1556）。docs/20 §49。
+- **仍保留**：Menu padding/icon margin/font-size 几何过渡；未复刻antd箭头 -2px位移/两伪元素笔画独立transform（ScaleY等价近似）。Notification600ms list height、Alert padding/margin/max-height退场、ReduceMotion引擎边界、MyGo ghost、逐控件精致感等旧 backlog。整体goal active。
+
 ---
 
 ## 0. 用户要求与当前停止点

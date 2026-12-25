@@ -1187,7 +1187,7 @@
 ### 47.4 仍保留 / 边界
 
 - `ProgressSizeDIP` / `ProgressSizePairDIP` 是构造期静态选项而非信号；未实现 responsive `size` 或字符串宽度；Circle 按上游用法 warning 忽略 Pair（antd 实际代码仍能算出数值，但明确不支持数组/对象）。Circle 的 ≤20 直径隐藏文字但没有上游的 Tooltip 包装。中心状态图标沿用本库“与文字同尺寸”的缩放而非 antd CSS 的 1.1667em 字号链（既有边界，未在本轮改变）。
-- `success.strokeColor` 只是实色 string，无渐变对象接口；不实现 gapDegree/dashboard、成功弧/Steps 渐变；`ProgressValue` 的300ms宽度/弧长/颜色过渡和所有其它既有未变。Notification 容器 600ms/200ms delay、Menu padding/icon margin/font-size 几何过渡与箭头旋转（inline SubMenu 展开/收起高度+透明度已由 §48 关闭）、ReduceMotion 引擎边界、MyGo ghost 退场内容子树与逐控件“交互 / 精致感”等旧 backlog 不变；整体 goal 保持 active。
+- `success.strokeColor` 只是实色 string，无渐变对象接口；不实现 gapDegree/dashboard、成功弧/Steps 渐变；`ProgressValue` 的300ms宽度/弧长/颜色过渡和所有其它既有未变。Notification 容器 600ms/200ms delay、Menu padding/icon margin/font-size 几何过渡（inline SubMenu 展开/收起高度+透明度已由 §48 关闭，标题箭头翻转已由 §49 关闭）、ReduceMotion 引擎边界、MyGo ghost 退场内容子树与逐控件“交互 / 精致感”等旧 backlog 不变；整体 goal 保持 active。
 
 ## 48. Round 40：Sidebar inline SubMenu 展开/收起高度与透明度动效（2026-12-26，goal round 40）
 
@@ -1218,4 +1218,27 @@
 ### 48.4 仍保留 / 边界
 
 - 展开/收起 body 保有 200ms 高度+透明度；首个用户展开在测量帧后起步约1帧。嵌套父级已经停稳时子展开即时跟随；若父级子展开同时发生，父目标仍可能继续用 Set 延伸动画（罕见），但终态正确。持久挂载的隐藏 inner 会占少量节点/内存，是保留嵌套状态的必要代价。
-- Menu padding/icon margin/font-size 几何过渡与 SubMenu 标题箭头旋转仍缺；Notification 600ms/200ms 容器高度、Alert padding/margin/max-height 精确退场、ReduceMotion 引擎对颜色等其它属性边界、MyGo ghost 退场内容子树与逐控件“交互 / 精致感”仍属旧 backlog。整体 goal 保持 active。
+- Menu padding/icon margin/font-size 几何过渡仍缺；SubMenu 标题箭头翻转已由 §49 关闭。Notification 600ms/200ms 容器高度、Alert padding/margin/max-height 精确退场、ReduceMotion 引擎对颜色等其它属性边界、MyGo ghost 退场内容子树与逐控件“交互 / 精致感”仍属旧 backlog。整体 goal 保持 active。
+
+## 49. Round 41：Sidebar SubMenu 标题箭头纵向翻转动效（2026-12-26，goal round 41）
+
+### 49.1 antd 6.7.2 对照
+
+- `es/menu/style/index.js:68-107,315-333`：inline SubMenu 箭头是两个伪元素笔画 `.ant-menu-submenu-arrow::before/::after`。收起时伪元素各 `rotate(±45deg)` 拼成 ↓；`.ant-menu-submenu-open ... > .ant-menu-submenu-arrow` 时两条各换到 `rotate(∓45deg)` 并拼成 ↑，容器同时 `translateY(-menuArrowSize×0.2)`。箭头/笔画 `transform` 与 `opacity` transition 均 300ms，笔画 transform 用 `motionEaseInOut`。这是**两条斜线各转90°、视觉上箭头由∨合拢为横线再张成∧**的纵向翻转，不是把整只箭头平面旋转180°；其间也无渐隐换图标。
+- 本库 Round 40 已补 inline SubMenu 内容区 200ms height+opacity，但标题右侧箭头仍 `ui.Show(isOpen, Icon(Up), Icon(Down))`：展开/收起瞬间换图标，无过渡。本轮补上 300ms 翻转，同时保持既有 Up/Down 终态（两头像素不变，golden 不变）。
+
+### 49.2 实现
+
+- `ant/sidebar.go::SidebarSection` 在标题构建前创建 `arrowFlip := ui.NewAnimated(1, internal.MotionSlow())`（300ms EaseAntdInOut）与 `lastOpen := open.Peek()`。`ui.Watch(open.Get, …)` 仅在值改变时执行：`arrowFlip.Jump(-arrowFlip.Peek())`，再 `arrowFlip.Set(1)`。触发器与 `ui.Show(isOpen, Up, Down)` 在同一 open 改动里切到目标图标；ScaleY 负值让目标图标先呈现上一朝向，随后纵向展开到恒等 ScaleY=1。收起时同理从 Up 镜像（ScaleY=-1）翻回 Down。终态 `arrowFlip=1`，所以 Up/Down 图标像素与 Round40 完全相同。快速反向时以当前 ScaleY 镜像接续，不重置为固定-1（中途视觉连续）。
+- 图标外层 `ui.Box().Style(Width/Height t.Space(3), s.ScaleY(func() float32 { return arrowFlip.Get() }))`；保留原 Up/Down 的 `IconSizeDIP(t.Space(3))` 与 `TextTertiary` 色。`reduceMotion` 时 Animated.Set 直接到1，初始 `arrowFlip=1` 为恒等 ScaleY、无入场动画。中途 ScaleY 经过0时箭头合拢为一条横向细线，对应 antd 两笔画合拢的中间形态。
+- 只改图标动效，不修改逻辑 Expanded/aria、颜色 hover、高度/透明度、嵌套 body 状态；不新增导出 API。未复刻 antd 的 -2px 容器位移和伪元素各自 CSS transform/anti-alias 路径（本库用等价 ScaleY，终态旧图标保留）；这是表现近似边界。
+
+### 49.3 测试、示例与证据
+
+- `ant/uiux_menu_submenu_motion_test.go` 追加 `TestUIUXSidebarSubmenuArrowFlipMotion`：空子项、程序改 open、无 hover 干扰，仅看标题箭头。初始不 Animating；展开后 96ms 中段图与收起/展开终态均不逐像素相同，300ms 级别停稳后与收起终态不同；收起 96ms 中段也不同，停稳后整图逐像素==初始 Down 图（恒等 ScaleY 还原）。同时验证切换确实创建动画而不仅是颜色/高度。
+- 既有 `TestUIUXSidebarSubmenuExpandCollapseMotion` 的收起断言改为：内容200ms Hidden 后再等箭头300ms停稳（`menuSubmenuWaitUntil` 12帧），说明箭头比内容晚100ms结束；其余嵌套/ReduceMotion/快速重开三组分项测试通过。
+- 临时离屏预览 `.audit/r45-arrow-preview`：closed、open-80ms（仍近向下）、open-160ms（两笔画合拢成横向细线）、open-240ms（向上）、opened；目检后已删除临时预览测试。`go test ./ant -count=1`、`go test ./samples -run '^TestControlScreenshots$' -count=1` 通过；golden 仍1556，无 API 基线变化。
+
+### 49.4 仍保留 / 边界
+
+- SubMenu 标题箭头翻转已补（ScaleY 等价纵向折叠，300ms EaseAntdInOut；不复刻 -2px 位移与两条伪元素笔画各自 transform）。Menu padding/icon margin/font-size 几何过渡仍未做；Notification 600ms 容器高度、Alert padding/margin/max-height 精确退场、ReduceMotion 引擎对颜色等其它属性边界、MyGo ghost 退场内容子树、成功/Steps 渐变与逐控件“交互 / 精致感”仍是旧 backlog。整体 goal 保持 active。

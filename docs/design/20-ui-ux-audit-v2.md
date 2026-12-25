@@ -1098,4 +1098,36 @@
 ### 44.4 仍保留 / 边界
 
 - Circle 渐变已补整圈 conic 取色 + butt cap；不复刻 PtgCircle 的第二层 linear-gradient 与带 alpha 的合成，不提供 antd `gapDegree`/`dashboard`，`ProgressSuccess` 双弧仍不接渐变，Steps 不接渐变，数组元素仍只接受实色；success.strokeColor 渐变、数值/数组 size 未移植。Circle 渐变不会有额外颜色补间（同 CSS），仅沿用既有 300ms 弧长过渡。
-- Notification 容器 600ms/200ms delay、Menu 几何过渡、ant-mobile loadingContent/DatePicker/Cascade loading、ReduceMotion 引擎边界、MyGo ghost 退场内容子树及逐控件“交互 / 精致感”等旧 backlog 不变；整体 goal 保持 active。
+- Notification 容器 600ms/200ms delay、Menu 几何过渡、ant-mobile loadingContent（DatePicker/Cascade loading 已由 §45 关闭）、ReduceMotion 引擎边界、MyGo ghost 退场内容子树及逐控件“交互 / 精致感”等旧 backlog 不变；整体 goal 保持 active。
+
+## 45. Round 37：ant-mobile DatePicker / Cascade 系列 loading 状态（2026-12-26，goal round 37）
+
+### 45.1 antd-mobile v5.43.0 对照
+
+- `date-picker.d.ts` 的 `DatePickerProps` 用 `Pick<PickerProps, ... 'loading' | 'loadingContent' ...>`，`date-picker-view.d.ts` 的 `DatePickerViewProps` 用 `Pick<PickerViewProps, 'style' | 'mouseWheel' | 'loading' | 'loadingContent'>`；两者把 loading 传给 Picker / PickerView。`date-picker-view.js` 直接把 `loading`/`loadingContent` 传给 `<PickerView>`；DatePicker 同样由 Picker 承载。因此 DatePicker loading 时应禁用头部确定（opacity .4、cursor not-allowed、点击 early return）并保留取消，DatePickerView 用居中 32×32 SpinLoading 替换轮盘。
+- `cascade-picker.d.ts` 的 `CascadePickerProps = Omit<PickerProps,'columns'>`、`cascade-picker-view.d.ts` 的 `CascadePickerViewProps = Omit<PickerViewProps,'columns'>`，因此 CascadePicker / CascadePickerView 同样带 loading；行为继承 Pickers：弹层确认禁用、取消可用，内嵌视图为居中 SpinLoading 替换级联滚轮。
+- `cascader.d.ts` / `cascader-view.d.ts` 也有 loading；但 CascaderView 的 loading 不是 SpinLoading。`cascader-view.js` 的 `whetherLoading = options => props.loading || options === optionSkeleton` 决定当前 level 内容换成 `.adm-cascader-view-skeleton`（4 行 Skeleton；tabs 保留）；`cascader-view.css` 给该块 padding 16px 12px、每行高18、宽80%/80%/90%/60%、下间距16、圆角2。`cascader.js` 的 confirm onClick 没有 loading 早退，所以 Cascader 头部确定不像 Picker 那样自动禁用。此前只覆盖 Picker/PickerView（Round 33），其余 Picker 家族是 §41.4 的遗留。
+
+### 45.2 实现
+
+- `ant-mobile/picker.go` 抽出两个内部 helper：`pickerLoadingView(tok)` 为 PickerView 形态（宽填满 × 240、主题背景、裁切、AlignSelf Stretch、中心 32×32 SpinLoading），`pickerLoadingBody()` 为 Picker 弹层形态（Stretch/Grow/Shrink + 中心 SpinLoading）；Picker/PickerView 改用它们，输出不变，new 家族复用同一 loading 语义。
+- `datePickerConfig` 新增 `loading bool`，新增兼容导出 **`func DatePickerLoading(b bool) DatePickerOption`**。DatePicker：header 传 `cfg.loading`，确定 onOK 顶部 `if cfg.loading { return }`，header 下加载区改为 `pickerLoadingBody()`，否则原 `datePickerWheels(draft,true)`；DatePickerView 在构造滚轮前返回 `pickerLoadingView(tok)`，不再建滚轮/改 value。
+- `cascadeConfig` 新增 `loading bool`，新增兼容导出 **`func CascadeLoading(b bool) CascadeOption`**。
+  - 滚轮型：CascadePickerViewWith 在 cfg 后早返回 `pickerLoadingView(tok)`（不建级联信号/滚轮）；cascadePopup 给 `pickerHeader` 传 `cfg.loading`，onConfirm 早退，loading 时在 header 下 `pickerLoadingBody()`，否则 `cascadeColumns`。取消/关闭/回滚仍走原路。
+  - 列表型：Cascader 把含 loading 的 cfg 传给 `cascaderViewWith`（头部 confirm 不禁用，对齐上游）；CascaderViewWith loading 时 `renderList` 在 Tabs 头下返回 `ui.Column`（宽度填满、Padding(16,12)）里 4 个现有 `skeletonBlock(width,18,true)`，宽依次 80/80/90/60、MarginBottom(16)，自带渐变扫光且 ReduceMotion 下静止。切换 loading=false 恢复原 CheckList/Dynamic 分支。
+
+### 45.3 测试、示例与证据
+
+- 新增 `ant-mobile/uiux_picker_family_loading_test.go` 8 个测试（含 2 个 false 回归）：
+  - `TestDatePickerLoadingState`：保留「选择日期」；无「12」月份滚轮文本；SpinLoading 32×32 中心 (195,173.27)；确定 Disabled、取消可用；点确定不改日期/onSelect0/onClose0；点取消 onClose1 且日期不变。`TestDatePickerLoadingFalseKeepsWheels`：仍见「12」，确定触发 onSelect=1。
+  - `TestDatePickerViewLoadingState`：无「12」，32×32 SpinLoading 居中 (195,120)，日期值不变。
+  - `TestCascadePickerLoadingState`：保留「选择地区」，五组级联标签都不在文本树；32×32 SpinLoading 在 600 高 bottom Popup 的中心 (195,473.27)；确定 Disabled，点确定 open/top/回调全不变；取消后 open=false、onCancel=1、onClose=1、onSelect=0。
+  - `TestCascadePickerViewLoadingState`：无五组级联标签，SpinLoading 32×32 居中 (195,120)，selected/onChange 未动；`…LoadingFalseKeepsWheels`：浙A/苏B 滚轮可见、无 RoleProgress。
+  - `TestCascadeViewLoadingSkeleton`：loading 时「选项乙」不在文本树、无 RoleProgress；Advance 200ms 后像素变化（Skeleton 扫光），false 后仍见「选项乙」。`TestCascaderLoadingSkeleton`：保留标题、无选项乙/无 RoleProgress；确定 AccessByRole 仍 Disabled=false；入场 600ms 停稳后再 Advance200ms 像素仍变化（持续扫光）。
+- 示例：`samples/mobile/demos.go::DatePickerDemo` 增 `DatePickerLoading(true)` 日期弹层；`demos_extra.go::DatePickerViewDemo` 增 loading 内嵌日期滚轮；`demos_more.go::PickerViewDemo` 增 `CascadePickerViewWith(...CascadeLoading(true))`，`CascadeDemo` 增 `CascaderViewWith(...CascadeLoading(true))` 的 Skeleton；对应注册 Description 全部同步。`go test ./samples/mobile -count=1` 通过（原 DatePicker/Cascade 交互测试无歧义）；重新用 GALLERY_MOBILE_SHOTS 渲染并目检 DatePicker/Cascader 页 Description 换行无裁切；无 golden 变更（mobile 固定8张 + 桌面1556张均未改）。
+- 另用临时离屏图目检：DatePicker loading（390×320，标题/取消/淡化确定/SpinLoading）、CascadePicker loading（390×600，底部面板/禁用确定）、CascadeView Skeleton（390×400，Tabs + 4行）及 Cascader loading（390×600，保留可点确定）均正常。`api/ant-mobile.txt` 经 apidiff 重生（新增两个导出选项）并校验兼容；全量 `go test ./... -count=1`、静态门禁/lint/API/文档覆盖见本轮提交前日志。
+
+### 45.4 仍保留 / 边界
+
+- 本轮补的是 `loading bool` 默认 loadingContent：DatePicker/DatePickerView、CascadePicker/CascadePickerView 继承 Picker 的 SpinLoading 语义，Cascader/CascaderView 用 Skeleton；仍未暴露可定制 `loadingContent`。loading 是静态切换选项（同 Round 33 PickerLoading），不是动态信号；Cascader 的 loading 头部确定不禁用是上游现状，不是遗漏。
+- Notification 容器 600ms/200ms delay、Menu 几何过渡、ReduceMotion 引擎边界、MyGo ghost 退场内容子树、success.strokeColor/Progress 数值数组 size、ant-mobile loadingContent 与逐控件“交互 / 精致感”等旧 backlog 不变；整体 goal 保持 active。

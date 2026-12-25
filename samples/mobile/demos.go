@@ -310,6 +310,8 @@ func DatePickerDemo() {
 			antmobile.DatePicker(day, antmobile.DatePickerTitle("选择日期"),
 				antmobile.DatePickerOnClose(func() { open.Set(false) }))
 		}, antmobile.PopupPositionOf(antmobile.PopupBottom))
+		ui.Text("加载状态：DatePickerLoading(true)").Style(s.FontSize(12), s.TextColor(s.Palette.TextMuted))
+		antmobile.DatePicker(day, antmobile.DatePickerTitle("加载中的日期"), antmobile.DatePickerLoading(true))
 	})
 }
 

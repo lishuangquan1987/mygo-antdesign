@@ -4,6 +4,11 @@
 
 ## [Unreleased]
 
+### Round 37：ant-mobile DatePicker / Cascade 系列 loading 状态（2026-12-26，goal round 37）
+
+- **交互对齐**：新增 `DatePickerLoading(bool)` 与 `CascadeLoading(bool)`（各自 Option 类型，默认 false）。DatePicker/DatePickerView、CascadePicker/CascadePickerViewWith 继承 Picker/PickerView 的 loading：弹层确定 40% 透明度+禁用+点击不写回或关闭，取消仍可用，SpinLoading 居中替换滚轮；CascadePickerViewWith 早返回不改 selected。Cascader/CascaderViewWith 的 CascadeLoading 用 Tabs 保留 + 4 行动画 Skeleton（80/80/90/60%×18，padding16/12），Cascader 的确定不改上游的可点语义。Picker/PickerView 抽共用 loading view/body。`api/ant-mobile.txt` 重生。
+- **测试/示例**：新增 `ant-mobile/uiux_picker_family_loading_test.go` 八组（DatePicker 标题/禁用确定/取消、false 回归、DatePickerView、CascadePicker 确认/取消及 bottom Popup 中心、CascadePickerView、false 回归、CascaderView Skeleton 像素扫光、Cascader loading 头部确定仍可点）；四个 demos 增加载示例并同步描述；无 golden 变化。仍未暴露 `loadingContent`，详见 docs/20 §45。
+
 ### Round 36：Progress Circle 的 conic 渐变 strokeColor（2026-12-26，goal round 36）
 
 - **视觉对齐**：`ProgressStrokeGradient(ui.LinearGradient)` 现也作用于连续 Circle：Stops/From-To 按整圈 conic 从圆顶 0° 顺时针取色（Angle 对圆环无效、Oklab 跟随输入），并以 arc 包围盒换算整圈圆心比例，修复残缺弧的 MyGo 渐变中心偏移；渐变弧切换 antd 的 butt 线帽。ProgressValue 300ms 弧长扩展仍按整圈相位露色。Steps 忽略、ProgressSuccess 双弧与带 alpha 的 linear 底层未纳入，仍属边界。无新增导出 API。

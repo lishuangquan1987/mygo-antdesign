@@ -174,14 +174,14 @@ func inputExtraDemo() sample.WidgetDemo {
 			},
 			{
 				Title:       "内嵌日期滚轮",
-				Description: "年月日三列联动，选择结果实时回显",
+				Description: "年月日三列联动，选择结果实时回显；另展示 DatePickerLoading(true) 的 SpinLoading 加载态",
 				Code:        sample.Extract(demosExtraSrc, "datePickerViewDemo"),
 				View:        DatePickerViewDemo,
 				Page:        "M-DatePickerView",
 			},
 			{
 				Title:       "级联选择弹层",
-				Description: "省 → 市 → 区，确认后回显完整路径",
+				Description: "省 → 市 → 区，确认后回显完整路径；另见级联列表 CascadeLoading(true) 的 Skeleton 加载态",
 				Code:        sample.Extract(demosExtraSrc, "cascaderDemo"),
 				View:        CascaderDemo,
 				Page:        "M-Cascader",
@@ -704,6 +704,8 @@ func DatePickerViewDemo() {
 			return "当前日期：" + day.Get().Format("2006-01-02")
 		}).Style(s.FontSize(13), s.TextColor(s.Palette.TextMuted))
 		antmobile.DatePickerView(day)
+		ui.Text("加载状态：DatePickerLoading(true)").Style(s.FontSize(12), s.TextColor(s.Palette.TextMuted))
+		antmobile.DatePickerView(ui.NewSignal(day.Get()), antmobile.DatePickerLoading(true))
 	})
 }
 

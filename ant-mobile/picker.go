@@ -64,6 +64,35 @@ func PickerOnClose(fn func()) PickerOption { return func(c *pickerConfig) { c.on
 // （32×32）；antd-mobile 的自定义 loadingContent 选项尚未暴露。
 func PickerLoading(b bool) PickerOption { return func(c *pickerConfig) { c.loading = b } }
 
+// pickerLoadingView 是 PickerView 形态（日期/级联内嵌滚轮）的加载区：
+// 240 高、主题背景、裁切、居中 32×32 SpinLoading。对齐 antd-mobile
+// picker-view.css 的 .adm-picker-view-loading-content（width/height100%，
+// flex 居中）与 spin-loading.css 默认 --size:32px。
+func pickerLoadingView(tok *MobileToken) ui.Element {
+	loaded := ui.Row().Style(
+		s.Width(s.Fill),
+		s.Height(pickerWheelHeightDIP),
+		s.Background(tok.Background),
+		s.Overflow(s.Clip),
+		s.AlignSelf(s.Stretch),
+		s.Align(s.Center), s.Justify(s.Center),
+	)
+	loaded.Children(func() { SpinLoading() })
+	return loaded
+}
+
+// pickerLoadingBody 是 Picker 弹层形态（Picker / DatePicker / CascadePicker）
+// 头部下方面板：撑满剩余高度并把 32×32 SpinLoading 居中。
+func pickerLoadingBody() ui.Element {
+	body := ui.Box().Style(
+		s.AlignSelf(s.Stretch),
+		s.Grow(1), s.Shrink(1),
+		s.Align(s.Center), s.Justify(s.Center),
+	)
+	body.Children(func() { SpinLoading() })
+	return body
+}
+
 func columnsOf(cols []PickerColumn) [][]string {
 	out := make([][]string, len(cols))
 	for i := range cols {
@@ -277,12 +306,7 @@ func Picker(selected *ui.Signal[int], options []string, opts ...PickerOption) ui
 			}
 		}, tok, cfg.loading)
 		if cfg.loading {
-			body := ui.Box().Style(
-				s.AlignSelf(s.Stretch),
-				s.Grow(1), s.Shrink(1),
-				s.Align(s.Center), s.Justify(s.Center),
-			)
-			body.Children(func() { SpinLoading() })
+			pickerLoadingBody()
 		} else {
 			pickerWheelsRow(drafts, cols, wheelLabels(cfg, len(cols)))
 		}
@@ -321,16 +345,7 @@ func PickerView(selected *ui.Signal[int], options []string, opts ...PickerOption
 		tok = fallbackToken
 	}
 	if cfg.loading {
-		loaded := ui.Row().Style(
-			s.Width(s.Fill),
-			s.Height(pickerWheelHeightDIP),
-			s.Background(tok.Background),
-			s.Overflow(s.Clip),
-			s.AlignSelf(s.Stretch),
-			s.Align(s.Center), s.Justify(s.Center),
-		)
-		loaded.Children(func() { SpinLoading() })
-		return loaded
+		return pickerLoadingView(tok)
 	}
 	row := ui.Row().Style(
 		s.Width(s.Fill),
@@ -377,11 +392,23 @@ type datePickerConfig struct {
 	title    string
 	onSelect func()
 	onClose  func()
+	loading  bool
 }
 
 // DatePickerTitle 弹层标题（DatePicker 用；DatePickerView 无头部）。
 func DatePickerTitle(text string) DatePickerOption {
 	return func(c *datePickerConfig) { c.title = text }
+}
+
+// DatePickerLoading 设置日期选择器的加载状态（antd-mobile DatePicker /
+// DatePickerView 继承自 Picker/PickerView 的 loading，默认 false）。加载时：
+// DatePicker 保留取消/标题/确定头部，确定 40% 透明度并禁用且点击不会写回
+// 日期或关闭，取消仍可用，头部下方由居中 32×32 SpinLoading 替换年月日
+// 滚轮；DatePickerView 用同尺寸居中 SpinLoading（240 高、主题背景）替换
+// 年月日滚轮。DatePickerLoading(false) 保持原滚轮与提交行为。默认
+// loadingContent 即 SpinLoading；自定义 loadingContent 仍未暴露。
+func DatePickerLoading(b bool) DatePickerOption {
+	return func(c *datePickerConfig) { c.loading = b }
 }
 
 // DatePickerOnSelect 选择回调（值由信号持有）：DatePicker 在确定时回调；
@@ -603,6 +630,9 @@ func DatePicker(value *ui.Signal[time.Time], opts ...DatePickerOption) ui.Elemen
 				cfg.onClose()
 			}
 		}, func() {
+			if cfg.loading {
+				return
+			}
 			chosen := draft.Peek()
 			if !chosen.Equal(value.Peek()) {
 				value.Set(chosen)
@@ -613,8 +643,12 @@ func DatePicker(value *ui.Signal[time.Time], opts ...DatePickerOption) ui.Elemen
 			if cfg.onClose != nil {
 				cfg.onClose()
 			}
-		}, tok, false)
-		datePickerWheels(draft, true)
+		}, tok, cfg.loading)
+		if cfg.loading {
+			pickerLoadingBody()
+		} else {
+			datePickerWheels(draft, true)
+		}
 	})
 	return root
 }
@@ -633,6 +667,14 @@ func DatePickerView(value *ui.Signal[time.Time], opts ...DatePickerOption) ui.El
 		if o != nil {
 			o(&cfg)
 		}
+	}
+	if cfg.loading {
+		c := ui.Current()
+		tok := tokenOf(c)
+		if tok == nil {
+			tok = fallbackToken
+		}
+		return pickerLoadingView(tok)
 	}
 	el := datePickerWheels(value, false)
 	if cfg.onSelect != nil {

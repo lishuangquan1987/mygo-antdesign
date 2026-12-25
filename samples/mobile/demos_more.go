@@ -60,7 +60,7 @@ func inputDemo() sample.WidgetDemo {
 			},
 			{
 				Title:       "日期选择",
-				Description: "按钮唤起底部日期滚轮；取消不改值，确定才写回",
+				Description: "按钮唤起底部日期滚轮；取消不改值，确定才写回；另展示 DatePickerLoading(true) 的标题/禁用确定/SpinLoading",
 				Code:        sample.Extract(demosSrc, "datePickerDemo"),
 				View:        DatePickerDemo,
 				Page:        "M-DatePicker",
@@ -459,7 +459,7 @@ func selectDemo() sample.WidgetDemo {
 			},
 			{
 				Title:       "滚轮选择",
-				Description: "PickerView、CascadePickerView 与 PickerLoading(true) 的加载态（居中 SpinLoading，隐藏滚轮）",
+				Description: "PickerView、CascadePickerView 与 PickerLoading/CascadeLoading(true) 的加载态（居中 SpinLoading，隐藏滚轮）",
 				Code:        sample.Extract(demosMoreSrc, "pickerViewDemo"),
 				View:        PickerViewDemo,
 				Page:        "M-Picker",
@@ -473,7 +473,7 @@ func selectDemo() sample.WidgetDemo {
 			},
 			{
 				Title:       "多列与级联弹层",
-				Description: "多列 Picker、CascadePicker 与任意深度 CascaderView",
+				Description: "多列 Picker、CascadePicker、CascaderView 与 CascadeLoading(true) 的 Skeleton 加载态",
 				Code:        sample.Extract(demosMoreSrc, "cascadeDemo"),
 				View:        CascadeDemo,
 				Page:        "M-CascadePicker",
@@ -539,6 +539,9 @@ func PickerViewDemo() {
 		ui.Text("加载状态：PickerLoading(true)").Style(s.FontSize(12), s.TextColor(s.Palette.TextMuted))
 		antmobile.PickerView(ui.NewSignal(0), []string{"选项甲", "选项乙"},
 			antmobile.PickerAriaLabel("加载示例"), antmobile.PickerLoading(true))
+		ui.Text("级联加载：CascadeLoading(true)").Style(s.FontSize(12), s.TextColor(s.Palette.TextMuted))
+		antmobile.CascadePickerViewWith(top, cascadeData(), antmobile.CascadeLoading(true),
+			antmobile.CascadeAriaLabels([]string{"省份", "城市", "区县"}))
 	})
 }
 
@@ -586,6 +589,8 @@ func CascadeDemo() {
 		antmobile.CascadePicker(open, top, cascadeData(), antmobile.CascadeTitle("选择地区"),
 			antmobile.CascadeAriaLabels([]string{"省份", "城市", "区县"}))
 		antmobile.CascaderView(cascaderTop, cascadeData())
+		ui.Text("列表加载：CascadeLoading(true)（Skeleton）").Style(s.FontSize(12), s.TextColor(s.Palette.TextMuted))
+		antmobile.CascaderViewWith(ui.NewSignal(0), cascadeData(), antmobile.CascadeLoading(true))
 	})
 }
 

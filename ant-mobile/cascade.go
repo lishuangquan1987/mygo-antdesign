@@ -37,6 +37,7 @@ type cascadeConfig struct {
 	onClose    func()
 	title      string
 	ariaLabels []string
+	loading    bool
 }
 
 // CascadeOnSelect 确定回调（参数为各层 label 路径）。
@@ -58,6 +59,19 @@ func CascadeOnClose(fn func()) CascadeOption { return func(c *cascadeConfig) { c
 
 // CascadeTitle 弹层标题。
 func CascadeTitle(text string) CascadeOption { return func(c *cascadeConfig) { c.title = text } }
+
+// CascadeLoading 设置级联选择器的加载状态（antd-mobile 默认 false）。
+// 对滚轮形态的 CascadePicker / CascadePickerViewWith 继承 Picker / PickerView
+// 的 loading：弹层保留取消/标题/确定，确定 40% 透明度并禁用、点击不提交
+// 或关闭，头部下方由居中 32×32 SpinLoading 替换级联滚轮；内嵌视图为 240 高
+// 主题背景居中 SpinLoading。对列表形态的 Cascader / CascaderViewWith 则
+// 对齐 antd-mobile CascaderView 的 loading：Tabs 保留，当前列表区替换为
+// 4 行动画 Skeleton（宽 80/80/90/60%、高 18px、上下 padding 16/12），
+// Cascader 头部确认不像滚轮 Picker 那样自动禁用（上游也是直接可点）。
+// 自定义 loadingContent 仍未暴露。
+func CascadeLoading(b bool) CascadeOption {
+	return func(c *cascadeConfig) { c.loading = b }
+}
 
 // CascadeAriaLabels 各列滚轮的无障碍朗读名（按层级顺序，如 {"省份","城市","区县"}；
 // 长度不足的列保持无名）。用于 CascadePicker / CascadePickerViewWith 的滚轮列。
@@ -281,6 +295,14 @@ func CascadePickerViewWith(selected *ui.Signal[int], data []CascaderOptionData, 
 			o(&cfg)
 		}
 	}
+	if cfg.loading {
+		c := ui.Current()
+		tok := tokenOf(c)
+		if tok == nil {
+			tok = fallbackToken
+		}
+		return pickerLoadingView(tok)
+	}
 	sigs := cascadeSignals(selected, data)
 	bindCascadeWheels(data, sigs, nil, cfg.onChange, nil)
 	return cascadeColumns(data, sigs, false, cfg.ariaLabels)
@@ -493,6 +515,23 @@ func cascaderViewWith(st *cascadeState, cfg *cascadeConfig, height float32) ui.E
 		})
 
 		renderList := func() {
+			if cfg != nil && cfg.loading {
+				// antd-mobile CascaderView loading：Tabs 头仍可见，当前 tab 的
+				// .adm-cascader-view-content 内改画 4 行动画 Skeleton；样式按
+				// cascader-view.css：padding 16px 12px、每行高18px/宽
+				// 80%/80%/90%/60%、底部间距16、圆角2（skeletonBlock 共用）。
+				sk := ui.Column().Style(
+					s.Width(s.Fill),
+					s.Padding(dip16, dip12),
+				)
+				sk.Children(func() {
+					for _, width := range []float32{80, 80, 90, 60} {
+						line := skeletonBlock(width, 18, true)
+						line.Style(s.MarginBottom(dip16))
+					}
+				})
+				return
+			}
 			ui.Dynamic(func() {
 				levels := st.levels()
 				if len(levels) == 0 {
@@ -639,6 +678,9 @@ func cascadePopup(open *ui.Signal[bool], data []CascaderOptionData, sigs []*ui.S
 				cfg.onClose()
 			}
 		}, func() {
+			if cfg.loading {
+				return
+			}
 			if onConfirm != nil {
 				onConfirm()
 			}
@@ -651,8 +693,12 @@ func cascadePopup(open *ui.Signal[bool], data []CascaderOptionData, sigs []*ui.S
 			if cfg.onClose != nil {
 				cfg.onClose()
 			}
-		}, tok, false)
-		cascadeColumns(data, sigs, true, cfg.ariaLabels)
+		}, tok, cfg.loading)
+		if cfg.loading {
+			pickerLoadingBody()
+		} else {
+			cascadeColumns(data, sigs, true, cfg.ariaLabels)
+		}
 	})
 	return col
 }

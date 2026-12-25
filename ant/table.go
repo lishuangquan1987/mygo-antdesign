@@ -589,7 +589,8 @@ func Table(columns []TableColumn, rows [][]string, opts ...TableOption) ui.Eleme
 						// 仅可排序列用按钮底座：让列头可通过键盘聚焦/激活；
 						// 不可排序列用普通行，避免每个表头都进入 Tab 顺序并被
 						// 读屏误报为按钮。可排序列同时是列头（aria-sort 的载体）。
-						cell = ui.ButtonBase().Style(cellStyle...).Role(ui.RoleColumnHeader).Label(col.Title)
+						// Group 让排序指示随整格（标题 + 箭头）悬停着色。
+						cell = ui.ButtonBase().Style(cellStyle...).Role(ui.RoleColumnHeader).Label(col.Title).Group()
 					} else {
 						cell = ui.Row().Style(cellStyle...)
 					}
@@ -602,28 +603,55 @@ func Table(columns []TableColumn, rows [][]string, opts ...TableOption) ui.Eleme
 						})
 					}
 					cell.Children(func() {
-						title := ui.Text(col.Title).Style(style.TextColor(style.Palette.Text), style.FontWeight(600), style.FontSize(t.FontSize))
+						titleStyle := func(text string) ui.Element {
+							return ui.Text(text).Style(style.TextColor(style.Palette.Text), style.FontWeight(600), style.FontSize(t.FontSize))
+						}
 						if col.Sortable {
 							// 名称已由可排序列头自身（Label）朗读；隐藏可见标题文本
 							// 的读屏节点，避免读两遍（同 MyGo 原生 Table 的做法）。
-							title.AccessHidden(true)
-							// antd 排序指示：上下双箭头叠放，激活方向高亮（useSorter）。
+							// antd .column-title { flex:1; min-width:0 }：可排序
+							// 标题占满剩余宽度，把 sorter 推到列右缘；标题文字
+							// 仍在自己的弹性区内按 column.align 对齐，对应 th 的
+							// text-align 继承（居中/右对齐的列表头样式不丢失）。
+							titleBox := ui.Row().Style(style.Grow(1), cellJustify(col.Align))
+							titleBox.Children(func() { titleStyle(col.Title).AccessHidden(true) })
+							// antd 6.7.2 useSorter 用实心 CaretUp/CaretDown：大小
+							// fontSizeIcon=fontSizeSM(12px)，叠放时 down 上移
+							// -0.3em；默认 headerIconColor=colorIcon×.65，
+							// 表头悬停变 headerIconHoverColor=colorText×.65，
+							// 激活方向 colorPrimary 且不被悬停覆盖；sorter color
+							// 过渡 motionDurationSlow=300ms。
 							ui.Dynamic(func() {
 								so := sortOrder.Get()
-								up, down := style.Palette.TextMuted, style.Palette.TextMuted
+								idle := internal.TextTertiary(t).Alpha(0.65)
+								idleHover := style.Palette.Text.Alpha(0.65)
+								up, down := idle, idle
+								upHover, downHover := idleHover, idleHover
 								if so.Column == id {
 									if so.Descending {
 										down = style.Palette.Accent
+										downHover = style.Palette.Accent
 									} else {
 										up = style.Palette.Accent
+										upHover = style.Palette.Accent
 									}
 								}
 								col2 := ui.Column().Style(style.Align(style.Center), style.NoShrink(true))
 								col2.Children(func() {
-									Icon(Up, IconSizeDIP(internal.Rem(t, 0.79)), IconColor(up))
-									Icon(Down, IconSizeDIP(internal.Rem(t, 0.79)), IconColor(down))
+									size := internal.Rem(t, 0.86)
+									Icon(CaretUp, IconSizeDIP(size)).Style(
+										style.TextColor(up),
+										style.GroupHover(style.TextColor(upHover)),
+										ui.Animate(&ui.Transition{Animation: internal.MotionSlow(), Colors: true}))
+									Icon(CaretDown, IconSizeDIP(size)).Style(
+										style.TextColor(down),
+										style.GroupHover(style.TextColor(downHover)),
+										style.MarginTop(-size*0.3),
+										ui.Animate(&ui.Transition{Animation: internal.MotionSlow(), Colors: true}))
 								})
 							})
+						} else {
+							titleStyle(col.Title)
 						}
 					})
 					if col.Sortable {

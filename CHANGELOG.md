@@ -4,6 +4,11 @@
 
 ## [Unreleased]
 
+### Round 20：Table 排序指示实心 Caret 与列右缘对齐（2026-12-25，goal round 20）
+
+- **视觉/交互修复（P2-07）**：Table 可排序表头原为线形 Up/Down、紧贴标题且无悬停着色；对齐 antd 6.7.2 改用实心 `CaretUp/CaretDown`（新增两个 outlined 图标常量到 `icons_gen.go`，来源 @ant-design/icons-svg 4.4.2 与 @ant-design/icons 6.3.4 一致），12px、down 上叠 -0.3em；默认色 colorTextTertiary×.65，表头 GroupHover 变 colorText×.65 并走 300ms Colors 过渡，激活方向保持主色。可排序标题改 flex:1 弹性区，sorter 推到列右缘并保留 column.align。`api/ant.txt` 重生。
+- **基线/测试**：新增 `TestUIUXTableSorterCaret`（位置、实心轮廓、idle #b0→100ms #7f→settled #67、移出恢复、升/降/取消三态蓝/灰）与 `TestUIUXTableSortableHeaderAlign`（左/中/右标题像素位置）；`table-01/02/03/05`、`extra-17` 五示例 × 四主题=20张基线更新，总数仍1556。详见 docs/20 §29。
+
 ### Round 19：Notification 列表 stack 配置（2026-12-25，goal round 19）
 
 - **新增兼容 API**：`NotificationStack(b bool) NotificationOption`（antd `stack` 开关，默认开启；false 时始终线性全宽、无缩放/裁切/隐藏/指针限制）与 `NotificationStackThreshold(n int) NotificationOption`（antd `stack.threshold`，默认3，负数按0；折叠时最多露出最新3条）。两者是当前 Context 通知列表的共享设置，显式传值才会覆盖且保留到全部通知卸载，后构建者优先；恢复默认需显式再传 true/3。更正：antd 6.7.2 公开配置不含 offset，offset 固定内部默认8。`api/ant.txt` 已重生。

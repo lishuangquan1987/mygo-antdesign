@@ -125,6 +125,12 @@
 - **示例与测试**：`NotificationTypeDemo` 加四条常驻通知与「显示4条/关闭全部/关闭堆叠/恢复阈值2」按钮（各自 Dynamic 读 stacked 信号，始终传 Threshold2）；`feedback-18-*` 4张基线更新（960×360，1556总数不变）。新增 `ant/uiux_notification_stack_config_test.go` 四组：Disabled（5条全宽302、y44..634.4、hover不改像素、旧卡动作可点、关闭最新后下张到顶）；ThresholdLower(1)（4条折叠.94/.88、悬停展开全宽302/线性、移出恢复、关闭隐藏卡像素不变）；ThresholdRaised(4)（4条自动全宽；6条折叠、隐藏卡关闭后到4条自动全宽；6条外观与默认threshold3字节一致）；DynamicToggle（true→false→true）。docs/20 §28。
 - **仍保留**：列表内容容器600ms delay200高度过渡；Progress 渐变/数组色、format第二参、完整size/Circle steps、ReduceMotion 引擎边界、MyGo ghost 退场子树、逐控件交互/精致感；整体 goal 保持 active。Round18 bf30bc2 已推送，本轮待提交/推送。
 
+### Round 20（goal round 20，2026-12-25 21:xx）
+
+- **已实现**：Table P2-07 排序指示。`icons_gen.go` 加 `CaretDown/CaretUp`（@ant-design/icons-svg 4.4.2 ASN 路径，同 @ant-design/icons 6.3.4，临时 genicons 后补丁加入）；`api/ant.txt` 重生。`table.go` 可排序标题包 `Row Grow(1) cellJustify(col.Align)`（antd column-title flex1 + th 继承 text-align），排序 cell `.Group()`；图标 `CaretUp/CaretDown` 12px、down `MarginTop(-size*0.3)`；idle `TextTertiary(t).Alpha(.65)`、hover `Palette.Text.Alpha(.65)`、active Accent（悬停不覆盖 active，另一端悬停灰），`GroupHover`+`ui.Animate Colors MotionSlow(300ms)`。
+- **示例与测试**：新增 `ant/uiux_table_sorter_test.go` 两顶层：SorterCaret（位置中心239.5 vs239.67；实心上下轮廓2→8、8→2；idle #b0→100ms #7f→settled #67；移出逐字节恢复；升序上蓝28灰0/下灰103、降序互换、第三次取消无蓝后恢复初始）与 HeaderAlign（左中右标题 x42..81/274..299/492..531）。`go test ./ant -count=1` PASS。20张静态基线更新：table-01/02/03/05 + extra-17（5示例×4主题），1556总数不变，另1536不变；抽查 light table01/02、dark extra17。docs/20 §29。
+- **仍保留**：TableExpandable+TablePageSize 未支持；Notification 容器600ms、Progress 渐变/数组色/format第二参/完整size/Circle steps、ReduceMotion 引擎边界、MyGo ghost 子树、逐控件交互/精致感；整体 goal 保持 active。Round19 7e14be5 本地已提交，截至本轮开始 push 因 github.com:443 不可达仍积压1提交；本轮完成后需一并补推。
+
 ---
 
 ## 0. 用户要求与当前停止点

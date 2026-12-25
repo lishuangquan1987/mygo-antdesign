@@ -686,3 +686,22 @@
 ### 28.3 仍保留 / 边界
 
 - Notification 列表内容容器 `height 600ms delay 200ms` 的容器层过渡仍未复刻（当前每张卡独立 300ms 位移动画）；`styles/classNames` 语义覆盖不提供。Progress 渐变/数组色、`format` 第二参、完整 `size` 档/Circle steps、ReduceMotion 引擎边界、MyGo ghost 退场内容子树及逐控件“交互 / 精致感”审查仍在；整体 goal 保持 active。
+
+## 29. Round 20：Table 排序指示实心 Caret 与列右缘对齐（2026-12-25，goal round 20）
+
+### 29.1 对照与实现
+
+- antd 6.7.2 `es/table/hooks/useSorter.js` 导入 `CaretUpOutlined`/`CaretDownOutlined`，`sortOrder === ascend/descend` 给对应箭头加 `active`。`es/table/style/sorter.js`：`.column-sorters` 为 `display:flex; flex:auto; align-items:center; justify-content:space-between`，`.column-title` 为 `position:relative; z-index:1; flex:1; minWidth:0`；sorter `marginInlineStart:marginXXS(4px)`、整体 `color:headerIconColor`、`transition:color motionDurationSlow(300ms)`，箭头字号 `fontSizeIcon`、激活 `colorPrimary`，`up + down { marginTop:-0.3em }`；悬停整格时 `.column-sorters:hover .column-sorter { color:headerIconHoverColor }`，激活子节点因自身 colorPrimary 不被继承色覆盖。`theme/util/alias.js:72` 的 `fontSizeIcon=fontSizeSM(12px)`；`table/style/index.js:193,230-231` 的 `headerIconColor=colorIcon(colorTextTertiary)×opacityLoading(.65)`、`headerIconHoverColor=colorIconHover(colorText)×.65`。此前本库用线形 `Up`/`Down`、约 11px、紧贴标题、恒为 `TextMuted(.65)` 且无悬停着色/过渡，未对齐 P2-07 所述的实心 caret。
+- `ant/icons_gen.go` 增加两个 outlined SVG 常量 `CaretDown`、`CaretUp`：路径来自 [@ant-design/icons-svg@4.4.2 CaretUpOutlined](https://unpkg.com/@ant-design/icons-svg@4.4.2/es/asn/CaretUpOutlined.js) 与 [CaretDownOutlined](https://unpkg.com/@ant-design/icons-svg@4.4.2/es/asn/CaretDownOutlined.js)，并与 antd 6.7.2 实际依赖的 [@ant-design/icons@6.3.4 CaretUpOutlined](https://unpkg.com/@ant-design/icons@6.3.4/es/icons/CaretUpOutlined.js) / [CaretDownOutlined](https://unpkg.com/@ant-design/icons@6.3.4/es/icons/CaretDownOutlined.js) 核对路径一致；在 `.audit` 临时目录经 `go run ./tools/genicons` 生成常量文本后以补丁加入生成文件。`api/ant.txt` 因新增两个导出常量而重生（纯新增，无破坏性变更）。
+- `ant/table.go` 可排序表头：标题包进 `Grow(1)` 的 Row，并按 `cellJustify(col.Align)` 对齐文字（对应 antd `.column-title` flex1 与 th 的 `text-align` 继承）；可排序 `cell` 标记 `Group()`，箭头用 `style.TextColor` + `style.GroupHover(TextColor)` + `ui.Animate(&ui.Transition{Animation: internal.MotionSlow(), Colors:true})` 对齐整格悬停颜色与 300ms 过渡。图标为 `CaretUp`/`CaretDown`，尺寸 `internal.Rem(t,0.86)`≈12px，`CaretDown` 的 `MarginTop(-size*0.3)`≈-3.6px（-0.3em）；idle=`internal.TextTertiary(t).Alpha(.65)`，hover=`style.Palette.Text.Alpha(.65)`；激活方向与 hover 都用 `style.Palette.Accent`（激活时悬停仍主色，另一端悬停灰）。非排序表头和单元格保持原路径。
+
+### 29.2 回归与证据
+
+- 新增 `ant/uiux_table_sorter_test.go::TestUIUXTableSorterCaret`：760×260 标准亮色表格中，首个排序箭头像素中心 x=239.5，对应表头列右缘−padding16−6=239.67；idle 最深灰 #b0b0b0（56 个灰像素，0 蓝像素），行轮廓上三角宽 2→4→6→8→8、下三角宽 8→8→6→4→2（实心方向正确，末行49到下首行52仅隔2空行，体现 -0.3em 叠放）；悬停表头100ms 箭头灰为 #7f7f7f 中间态，400ms 到 #676767 且动画结束，移出400ms 回到 #b0 且整图像素与初始逐字节一致。点击表头升序：上箭头 `bluePixels=28, gray=0`、下箭头保持悬停灰103；第二次降序上下互换；第三次取消排序无蓝像素，移出后整图恢复初始。
+- 新增 `TestUIUXTableSortableHeaderAlign`：三个180px可排序列表头在左/中/右 align 下标题暗像素范围分别 x=42..81（距单元格左17px）、274..299（中心286.5，与扣除 sorter/gap 后的标题弹性区中心287对齐）、492..531（距标题区右缘约2px内），证明 flex:1 标题区保留列对齐且 sorter 在列右缘。
+- `go test ./ant -count=1` PASS。既有 `table-01/02/03/05` 与 `extra-17` 五个可排序表示例 × 四主题共20张静态基线随新 caret/颜色/右对齐更新（总数仍1556，其他1536张不变）；已抽查 `table-01-light-standard`、`table-02-light-standard`、`extra-17-dark-standard`，标题对齐/选择列/行底色未回退。本轮无需新增示例，既有可排序示例直接展示。
+- 收尾 `gofmt`/`go vet`/`internal/check`/`golangci-lint`/API 检查/全量 `go test ./... -count=1` 全部通过（含20张更新基线在内的1556张静态截图、Gallery、文档站与 API 覆盖）。
+
+### 29.3 仍保留 / 边界
+
+- P2-07 的实心 caret 已关闭。Table 的 `TableExpandable + TablePageSize` 组合仍不支持（godoc 已注明）；Notification 列表容器 600ms delay200 高度过渡、Progress 渐变/数组色、`format` 第二参、完整 `size` 档/Circle steps、ReduceMotion 引擎边界、MyGo ghost 退场内容子树及逐控件“交互 / 精致感”审查仍在；整体 goal 保持 active。

@@ -1788,3 +1788,45 @@ IndexBar 已具备 selected + 键盘，但 **Segmented** 只有外层 `Segmented
   无其它既有控件默认外观变化。`api/ant-mobile.txt` 未重生成：本轮仅新增兼容导出常量
   （`ResultSuccess` / `ResultError` / `ResultInfo` / `ResultWaiting`），按仓库惯例不强制更新
   基线，`apidiff` 应为 Compatible additions。
+
+### 12.20 Toast spring 淡入淡出与视口居中（2026-12-25，goal round 26）
+
+#### 12.20.1 对照与实现
+
+- antd-mobile 5.43.0 `es/components/toast/toast.js` 用 `<Mask visible destroyOnClose opacity={0}>`
+  包住提示（Toast 自己把 Mask 的黑色背景调成透明度0，因此可见的是整张提示淡入淡出）；
+  `es/components/mask/mask.js:48-69` 的 `useSpring` 对 opacity 用 `precision:.01, mass:1,
+  tension:250, friction:30, clamp:true`，`onRest` 后才 `destroyOnClose`；入场/退场都是
+  透明度弹簧，Toast 本身没有位移动画。本库此前 Toast 根一帧硬切，`docs` 早记需淡出但未落地。
+- `ant-mobile/toast.go::installToastViewport`：给 `msg.Root` 的样式追加
+  `ui.Animate(&ui.Transition{Animation: maskSpring, Opacity: true})` 与
+  `s.Enter(s.Opacity(0)) / s.Exit(s.Opacity(0))`；复用 `popup.go` 已有的 `maskSpring`
+  （`SpringOptions{Mass:1, Stiffness:250, Damping:30, Precision:.01}`）。MyGo `ui.For`
+  的 Exit 会保留 ghost 到弹簧 rest 再卸载，故退场可实际淡出；静态终态未变。
+- **顺带修复的定位缺陷**：原 Toast 视口只设 `Align(Center)/Justify(Center)` 却没有
+  `Width(Fill)/Height(Fill)`，而 `Column` 高度默认随内容，默认 center Toast 稳定后其实在
+  Y=0 而非窗口中央（top/bottom 的 ±0.3H 偏移也错位）。补上视口 Fill 后，300px 高窗口
+  实测中心 Y=60（top 20%）/150（center 50%）/240（bottom 80%），各减半高为
+  36.8/126.8/216.8 的 top；`PassThrough(true)` 保持视口内可点背后按钮（新测试点击
+  “清空提示”成功）。另按 antd-mobile Toast 默认 `maskClickable=true`（Mask 遮罩
+  pointer-events:none）给 Toast 根加 `IgnoreInput(true)`：视口只自身 PassThrough
+  不足以让卡片子树透传，居中后的「主题已更新」Toast 会挡住背后的「新建主题」按钮
+  （habit-mobile 回归）；IgnoreInput 仍把 RoleStatus/标题留给读屏。
+- 边界：MyGo `SpringOptions` 没有 `clamp` 字段，配置其余参数与上游一致，ζ≈0.95 的
+  极小数过冲不夹紧；`Precision:.01` 不变。未新增/修改导出 API，`api/ant-mobile.txt` 不变。
+
+#### 12.20.2 测试与基线
+
+- 新增 `ant-mobile/toast_motion_test.go`：
+  - `TestToastSpringFade`：390×300，点击后 `Animating()` 且首帧背景只从 765（白底）
+    降到 714、100ms 为 360、弹簧 rest 终态 228（正好是 70% 黑叠加后的背景）；稳定中心
+    Y=126.8→centerY=150±2；清空后 `Animating()` 仍真、首帧 ghost 仍暗（<765）、100ms
+    为 633、rest 后 `!HasText("提示文案")` 且采样恢复 765/无残留。验证入场/退场全程
+    非硬切，不要求首帧恰好 opacity=0（事件后首帧弹簧已前进极小量）。
+  - `TestToastViewportPositions`：top/center/bottom 稳定中心 Y 分别为 60/150/240±1.5。
+  - `TestToastMaskClickablePassesPointer`：背景按钮中心落在 Toast 矩形内（实测
+    X195,Y169.9 在 X153..237/Y126.75..173.25），Toast 稳定后 `tt.Click("背后按钮")`
+    仍成功计数，`HasText("提示文案")` 仍真（IgnoreInput 不隐藏读屏）。
+  - 既有 `TestToastShowAndClear`、`TestToastOnCloseOnTimeoutAndClear`、多窗口安装等
+    Toast 测试、habit-mobile 的 `TestHabitCustomThemeEditAndSortUI` 与整个
+    `go test ./ant-mobile` 回归通过；Toast 示例静态截图无变化（仅点击后出现，无 golden 更新）。

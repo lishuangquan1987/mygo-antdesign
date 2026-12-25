@@ -161,6 +161,12 @@
 - **示例与测试**：`TableTreeDemo` 名称 Sortable true + Description 更新，`extra-38-*` 4张基线更新（1556不变）。新增 `ant/uiux_table_tree_sort_test.go`：3层4根前序升/降/取消；根/子同值稳定，nil/空slice叶子；分页升序页1 assets/docs、页2 src/tests（含3层），页2切降序与取消、page保持2。docs/20 §34。
 - **仍保留**：多列 sorter 优先级/完整状态控制未移植；Progress 渐变/数组色/完整size；Notification 16px hover桥/列表级pause/600ms容器height；Pagination small；ReduceMotion引擎边界、MyGo ghost子树、逐控件精致感；整体goal active（新增ant-mobile范围，待并行审查选点）。Round24 fd33e51 已推送已核对（origin==HEAD）；本轮待提交/推送。
 
+### Round 26（goal round 26，2026-12-25 23:xx）
+
+- **已实现**：`ant-mobile/toast.go` Toast 根加 `ui.Animate(Transition{Animation:maskSpring,Opacity:true})` + `Enter/Exit Opacity(0)`。对齐 antd-mobile5.43.0 toast.js Mask+react-spring：mass1/tension250/friction30/precision.01，onRest才destroyOnClose；MyGo For Exit 保留 ghost 到 rest。同时修复视口未填满高度导致 Toast 贴Y=0：viewport 加 Width(Fill)/Height(Fill)，300px下 top/center/bottom centerY=60/150/240；Toast 根 `IgnoreInput(true)` 对齐默认 maskClickable=true，修复居中后卡片挡住背后按钮（habit-mobile主题更新后新建主题曾失败），RoleStatus 读屏仍可见。无 API 变化。
+- **测试**：新增 `ant-mobile/toast_motion_test.go`：`TestToastSpringFade`（入场765→714→360→228，退场228→633→765，Animating/ghost/rest卸载/无残留）；`TestToastViewportPositions`（top/center/bottom 20/50/80% ±1.5）；`TestToastMaskClickablePassesPointer`（按钮中心在Toast矩形内仍可点且HasText仍在）。`go test ./ant-mobile -count=1`、habit `TestHabitCustomThemeEditAndSortUI` PASS。未动 golden（Toast 仅在点击出现）。docs/16 §12.20。
+- **仍保留**：MyGo SpringOptions 无 clamp（其余同参）；Picker/PickerView loading、Popup closeOnSwipe、PullToRefresh四态仍在；桌面 NumberInput焦点框/步进按钮200ms过渡、Menu 300ms颜色过渡、Alert高度退场仍未做。整体goal active。Round25 06b7f7d 已推送 origin==HEAD；本轮待提交/推送。
+
 ---
 
 ## 0. 用户要求与当前停止点

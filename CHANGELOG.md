@@ -4,6 +4,12 @@
 
 ## [Unreleased]
 
+### Round 26：Toast spring 淡入淡出与视口居中（2026-12-25，goal round 26）
+
+- **移动端动效对齐**：`ant-mobile.Toast` 根节点接入与 antd-mobile 5.43.0 Mask 同参的 `maskSpring`（mass1/stiffness250/damping30/precision.01）及 `Enter/Exit Opacity(0)`，`ui.For` Exit 保留 ghost 至 spring rest 后卸载；此前显示/清空均一帧硬切。无公开 API 变化，`api/ant-mobile.txt` 不变。
+- **修复定位与点击穿透**：Toast 视口补 `Width(Fill)/Height(Fill)`。此前只设 Align/Justify(Center) 而 Column 高度随内容，stable center Toast 实际贴在 Y=0；修复后 300px 高窗口 top/center/bottom 的 centerY 精确为 60/150/240。Toast 根加 `IgnoreInput(true)` 对齐 antd-mobile 默认 `maskClickable=true`：卡片覆盖处仍能点到背后按钮（修复居中后 habit-mobile「主题已更新」Toast 挡住「新建主题」），读屏 RoleStatus/Title 仍可见。
+- **测试**：新增 `ant-mobile/toast_motion_test.go`：入场 765→714→360→228、退场 228→633→765、`Animating()`/ghost 保留与 rest 卸载、无残留像素；三档 position 20/50/80% 中心；Toast 矩形内按钮仍可点击且读屏仍在。整个 ant-mobile 包、habit-mobile 回归通过。详见 docs/16 §12.20。
+
 ### Round 25：TableExpandable 树形递归排序（2026-12-25，goal round 25）
 
 - **行为对齐**：`TableExpandable` 与表头排序组合现在对齐 antd `getSortData`：每层兄弟独立稳定排序、递归 children 后按父→子树前序输出，父子不互相比较；同值保持原序；取消排序恢复原始行序。现有展开/收起、选择集、行渲染回调与 `TablePageSize` 树形分页沿用原行下标；排序后仍按顶层根分页、后代随根整页、排序不重置当前页。无新增/改动导出 API，`api/ant.txt` 不变。

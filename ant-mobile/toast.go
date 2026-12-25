@@ -127,8 +127,13 @@ func installToastViewport() {
 	toastViewportInstalls.Add(1)
 	toastViewportMu.Unlock()
 	ui.ToastViewportBase(func(viewport ui.Element) {
-		// 视口铺满窗口、透传指针（与 ant 同理）：没有 toast 时不能挡住页面。
+		// 视口铺满窗口，Align/Justify(Center) 才能让根按中心定位（antd
+		// top 20% / center 50% / bottom 80% 的 translateY(-50%) 语义）；
+		// 透传指针（与 ant 同理）：没有 toast 时不能挡住页面，有 toast 时
+		// 也要能点击其后的按钮。
 		viewport.Style(
+			s.Width(s.Fill),
+			s.Height(s.Fill),
 			s.Align(s.Center),
 			s.Justify(s.Center),
 		).PassThrough(true)
@@ -153,6 +158,13 @@ func installToastViewport() {
 			s.MaxWidth(dip204),
 			s.Shrink(0),
 			s.Overflow(s.Clip),
+			// antd-mobile 5.43.0 toast.js 经 Mask 的 react-spring opacity
+			// （mass 1 / tension 250 / friction 30 / precision .01）淡入淡出，
+			// rest 后才 destroyOnClose。maskSpring 与 Mask/Popup 同参；
+			// MyGo 的 ui.For Exit 会保留退场 ghost 至动画完成再卸载。
+			ui.Animate(&ui.Transition{Animation: maskSpring, Opacity: true}),
+			s.Enter(s.Opacity(0)),
+			s.Exit(s.Opacity(0)),
 		}
 		if hasIcon {
 			attrs = append(attrs,
@@ -176,6 +188,10 @@ func installToastViewport() {
 			return s.Top(0)
 		}))
 		root.Style(attrs...)
+		// antd-mobile Toast 默认 maskClickable=true：遮罩 pointer-events:none，
+		// 整张提示不拦截背后点击（仍保留 RoleStatus 给读屏朗读）。IgnoreInput
+		// 让卡片及其文字一起透传指针；只为视觉的 Toast 不承载可交互按钮。
+		root.IgnoreInput(true)
 		root.Children(func() {
 			switch kind {
 			case ToastSuccess:

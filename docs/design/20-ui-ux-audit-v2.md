@@ -942,7 +942,7 @@
   | Circle 中心状态图标 | 15px | 24px（既有默认不变） |
 
 - 当时线宽仍6px（后由 §47 校正为随直径缩放），圆角仍走 `Radius(h)`，Steps gap 仍2px；`ProgressValue` 的300ms宽度/弧长/颜色过渡、success、active、inner/steps 的位置逻辑不变。Small 尺寸全部用 `t.Space`/`internal.Rem` 表达（compact 密度随现有间距机制缩放）。
-- 与 antd 精度边界：Circle 中心成功/失败图标 browser CSS 是 indicator 字号的 `14/12 = 1.1667em`（120圆约28、60圆约17.5）；本库既有120圆固定24px（未在本轮改默认），Small 取60/120比例缩为15px。这是相对缩小而非逐像素复制 antd 字号链；其余上述几何与文字字号按 antd 数值。
+- 与 antd 精度边界：Circle 中心成功/失败图标 browser CSS 是 indicator 字号的 `14/12 = 1.1667em`（120圆约28、60圆约17.5）；本库当时120圆固定24px，Small 取60/120比例缩为15px。该字号链差距已由 §51 关闭；其余上述几何与文字字号按 antd 数值。
 
 ### 39.3 测试、示例与证据
 
@@ -1186,7 +1186,7 @@
 
 ### 47.4 仍保留 / 边界
 
-- `ProgressSizeDIP` / `ProgressSizePairDIP` 是构造期静态选项而非信号；未实现 responsive `size` 或字符串宽度；Circle 按上游用法 warning 忽略 Pair（antd 实际代码仍能算出数值，但明确不支持数组/对象）。Circle 的 ≤20 直径隐藏文字但没有上游的 Tooltip 包装。中心状态图标沿用本库“与文字同尺寸”的缩放而非 antd CSS 的 1.1667em 字号链（既有边界，未在本轮改变）。
+- `ProgressSizeDIP` / `ProgressSizePairDIP` 是构造期静态选项而非信号；未实现 responsive `size` 或字符串宽度；Circle 按上游用法 warning 忽略 Pair（antd 实际代码仍能算出数值，但明确不支持数组/对象）。Circle 的 ≤20 直径隐藏文字但没有上游的 Tooltip 包装。中心状态图标的 antd 1.1667em 字号倍率已由 §51 关闭；其更早的“与文字同尺寸”边界不再成立。
 - `success.strokeColor` 只是实色 string，无渐变对象接口；不实现 gapDegree/dashboard、成功弧/Steps 渐变；`ProgressValue` 的300ms宽度/弧长/颜色过渡和所有其它既有未变。Notification 容器 600ms/200ms delay、Menu padding/icon margin/font-size 几何过渡（inline SubMenu 展开/收起高度+透明度已由 §48 关闭，标题箭头翻转已由 §49 关闭）、ReduceMotion 引擎边界、MyGo ghost 退场内容子树与逐控件“交互 / 精致感”等旧 backlog 不变；整体 goal 保持 active。
 
 ## 48. Round 40：Sidebar inline SubMenu 展开/收起高度与透明度动效（2026-12-26，goal round 40）
@@ -1268,3 +1268,25 @@
 
 - BorderBeam 仍是自建装饰非 antd 规格：3s/线性的周期与方向是本轮自定设计，不是 antd token；只旋转整圈 conic 渐变，不做多段拖尾、发光模糊、每段不同速度或方向/速度选项。`ReduceMotion` 保留原静态外观；主题/密度切换仍按既有重建机制。每帧经动态样式重算边框渐变角度，会比较整盒样式但不重建布局/子树；没有独立的 per-frame Painter 优化（实测只改边框像素）。
 - Notification 600ms/200ms 列表容器高度、Menu padding/icon margin/font-size 几何过渡、Alert padding/margin/max-height 精确退场、ReduceMotion 引擎对颜色等其它属性边界、MyGo ghost 退场内容子树及逐控件“交互 / 精致感”仍是旧 backlog；整体 goal 保持 active。
+
+## 51. Round 43：Progress Circle 状态图标按 antd fontSize/fontSizeSM 比例（2026-12-26，goal round 43）
+
+### 51.1 对照与缺口
+
+- Round 39 把 Circle 中心文字与状态图标都按 `width×0.15+6` 缩放，并在 §47.4 登记后者仍是“与文字同字号”的边界。antd 6.7.2 `progress/style/index.js:275` 定义 `circleIconFontSize: token.fontSize / token.fontSizeSM em`，圆形 indicator 中 icon 才用这个倍率（`fontSize: token.circleIconFontSize`，同文件 `circleIconFontSize` 应用处）；text 仍是 `1em`。默认 fontSize=14/fontSizeSM=12，所以中心字号24时状态图标28 DIP（不是24）；Small 字号15时17.5 DIP（不是15）。
+- 此前本库默认 120 圆成功/失败图标请求24 DIP（实测外接框20×16），Small 请求15 DIP（11×10）；图标相对圆环偏小约14%。线形 state badge 的字号/徽标（默认14/Small12）不受影响，本轮只改 Circle 的状态图标。
+
+### 51.2 实现
+
+- `ant/feedback.go::progressCircleIconSize` 改为 `font := progressCircleFontDIP(diameter) ; font × t.FontSize / internal.MinFont(12)`（t.FontSize<=0 回退14，避免除零/缺省）。默认 24×14/12=28 → 实测外接框22×18；Small 15×14/12=17.5 → 实测14×12；紧凑/自定义直径随之按同一倍率缩放（紧凑默认字体20、t.FontSize13 →21.67）。`progressCircleText` 仍用原 `progressCircleFontDIP` 不改。线形徽标与 Steps 不受影响。
+- 没有新增导出 API。`ProgressSize` 的 godoc 里旧的“状态图标15px”说明同步改为 14/12 倍率与默认/Small 请求尺寸；`ProgressSizeDIP` 文档说明文字按 D×.15+6、图标再乘字体小号比例。
+
+### 51.3 测试与证据
+
+- `ant/uiux_progress_size_test.go::TestUIUXProgressSizeStatusIcons` 的 Circle 子测由“Small 比默认小”升级为精确像素外接框：默认 `(69,71)-(91,89)` 即22×18；Small `(43,44)-(57,56)` 即14×12（此前分别是20×16与11×10）。线形 badge 仍14/12。
+- `TestUIUXProgressSizeCircle`（120/60直径与文字）、`TestUIUXProgressSizeDIPCircle`（数值/预设/紧凑/渐变等路径）及 `go test ./ant -count=1` 全通过。只更新 `feedback-05-{light,dark}-{standard,compact}.png` 4张：成功勾/失败叉变大但未超出圆轨、不挤压中心；目检亮暗标准/紧凑无裁切，生成后 `TestControlScreenshots` 通过，总数仍1556。无其它示例/文档文句变化。
+- `api/ant.txt` 无变化（未增导出）；全量 `go test ./... -count=1` 与静态门禁/lint/API/文档覆盖见本轮提交前日志。
+
+### 51.4 仍保留 / 边界
+
+- MyGo Theme 无独立 fontSizeSM 字段，本库以 `internal.MinFont(12)` 为小号基准，compact t.FontSize=13 得到13/12倍率；antd compact 算法下的小号字号亦是12，故标准档精确对齐。图标先使用取整后的字号再乘倍率（避免非整数字体栅格化），自定义直径与 antd 的分数 em 可能有 <1px 的取整差。无 Tooltip、gapDegree/dashboard、成功/Steps 渐变等旧边界不变；Notification 容器高度、Menu padding/icon margin/font-size、Alert 精确退场、ReduceMotion 引擎与 MyGo ghost 等旧 backlog 仍保持 active。

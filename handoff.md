@@ -264,6 +264,12 @@
 - **测试/证据**：`ant/feedback_more_test.go::TestBorderBeamRenders` 更新为 FrameRequested true、750ms后整图变化、再2250ms仍请求帧；新Tester SetReduceMotion(true)后不请求帧且750ms像素静止。samples/typography infiniteMotion（Display/两名）、samples/golden_test animated、samples/animated_test endlessAnimations（数据展示/两名）登记这两个明确无限动效的示例（不放宽其它）；typography 与 animated smoke 通过。临时 `.audit/r46-borderbeam-preview` t750/1500/2250/3000ms 目检色段顺时针绕边、圆角连续（约880边框像素变，内容/布局不变）；临时测试已删。`GOLDEN_OUT` 重拍 `display-15`、`display-58` 亮暗标准紧凑8张（Display15内嵌+Masonry，Display58独立页新正文），`TestControlScreenshots` PASS、总数1556；docs/20 §50。
 - **仍保留**：BorderBeam自建非antd，3s线性/方向是自定；只转整圈conic无拖尾/发光/速度方向API；ReduceMotion静态。Notification600ms list height、Menu padding/icon margin/font-size几何、Alert精确退场、ReduceMotion引擎边界、MyGo ghost、逐控件精致感等旧backlog。整体goal active。
 
+### Round 43（goal round 43，2026-12-26 07:xx）
+
+- **已实现**：`ant/feedback.go::progressCircleIconSize` 从“与中心文字同字号”改为 antd 6.7.2 `circleIconFontSize = fontSize/fontSizeSM em` 倍率：`font := progressCircleFontDIP(diameter)` 后返回 `font * t.FontSize / internal.MinFont(12)`（t.FontSize<=0回退14）。默认文字24→图标请求28 DIP（实测外接框22×18，旧20×16）；Small 15→17.5（14×12，旧11×10）；紧凑/自定义直径同倍率。中心文字仍D×.15+6，线形 status badge 不受影响。同步 `ProgressSize`/`ProgressSizeDIP` godoc 旧15/24图标说明。无新导出API。
+- **测试/基线**：`ant/uiux_progress_size_test.go::TestUIUXProgressSizeStatusIcons` Circle 子测由仅比较大小升级为固定像素外接框（22×18默认 /14×12 Small；线形仍14/12）。`go test ./ant` 全包通过；仅 `feedback-05-{light,dark}-{standard,compact}.png` 4张金图更新，目检成功勾/失败叉放大不挤文字、不越圆轨、无裁切；`TestControlScreenshots` PASS，总1556。docs/20 §51，更新§39/§47旧边界。全量门禁/测试见收尾日志。
+- **仍保留**：倍率基准 `internal.MinFont(12)` 非独立fontSizeSM；取整字号后再乘倍率，自定义直径 vs antd 分数em可能<1px差；无Tooltip/gapDegree/dashboard/成功Steps渐变。Notification600ms容器高度、Menu padding/icon margin/font-size几何、Alert精确退场、ReduceMotion引擎边界、MyGo ghost、逐控件精致感等旧backlog。整体goal active。
+
 ---
 
 ## 0. 用户要求与当前停止点

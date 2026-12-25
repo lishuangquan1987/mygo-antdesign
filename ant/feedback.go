@@ -778,7 +778,8 @@ func ProgressHeight(units float32) ProgressOption {
 
 // ProgressSize 设置 antd Progress 的预设尺寸（antd Progress size 的
 // small / medium 子集）。Small：线形轨道高 6px、百分比文字 12px；Steps
-// 每段 2×8；Circle 直径 60、中心文字 15px、成功/失败状态图标 15px。
+// 每段 2×8；Circle 直径 60、中心文字 15px，成功/失败状态图标为文字字号的
+// 14/12 倍（antd circleIconFontSize；Small 请求 17.5 DIP、默认 28 DIP）。
 // Middle/零值保持 antd 默认：线形 8px 高 / 14px 文字，Steps 14×8，Circle
 // 120 直径 / 24px 文字。antd 6.7.2 的 ProgressSize 类型不包含 large，本库
 // 对 Large 与未知值也按默认中档处理（与 antd 运行时回退一致）。手动
@@ -794,8 +795,9 @@ func ProgressSize(s SizeKind) ProgressOption {
 // ProgressSizeDIP 设置 antd Progress 的数值尺寸（裸 DIP；对应 size 的
 // number 形式），并覆盖此前的 ProgressSize 预设。线形同时把总宽度与轨道
 // 高度设为该值；分段 Steps 把每段宽和段高都设为该值；Circle 设为正方形
-// 直径，中心文字/状态图标按直径×0.15+6 缩放（取整，保持 DirectWrite
-// 清晰），圆环线宽为 antd Circle 的 max(3, 直径×0.06) DIP（默认直径 120
+// 直径，中心文字按直径×0.15+6 缩放（取整，保持 DirectWrite 清晰），状态
+// 图标再乘 t.FontSize/12（antd fontSize/fontSizeSM em）；圆环线宽为 antd
+// Circle 的 max(3, 直径×0.06) DIP（默认直径 120
 // 即 7.2 DIP；Small 60 为 3.6 DIP），不再是固定的 6 DIP。Circle 直径
 // ≤20 时按 antd smallCircle 隐藏中心文字/状态图标（上游额外包装 Tooltip，
 // 本库不另包提示）。dip≤0 清除数值尺寸并恢复默认（Middle）；传本选项后再传
@@ -1905,10 +1907,17 @@ func progressCircleText(t *ui.Theme, cfg *progressConfig, value float64) {
 		Style(style.TextColor(style.Palette.Text), style.FontSize(font))
 }
 
-// progressCircleIconSize 是 Circle 成功/失败中心图标的尺寸，与 antd
-// Circle 的 indicator 字号共用 width×0.15+6 缩放（默认 120 → 24，Small 60 → 15）。
+// progressCircleIconSize 是 Circle 成功/失败中心图标的尺寸：antd
+// circleIconFontSize = fontSize/fontSizeSM em 相对 indicator 字号（默认
+// 24×14/12=28，Small 15×14/12=17.5），与 Circle 的 width×.15+6 字号一起缩放。
+// 本库无独立 fontSizeSM，以 internal.MinFont(12) 为小号基准。
 func progressCircleIconSize(t *ui.Theme, cfg *progressConfig) float32 {
-	return progressCircleFontDIP(progressCircleDiameter(t, cfg))
+	font := progressCircleFontDIP(progressCircleDiameter(t, cfg))
+	base := t.FontSize
+	if base <= 0 {
+		base = 14
+	}
+	return font * base / internal.MinFont
 }
 
 // progressCircleDiameter 是 Circle 的实际直径 DIP：数值 size 原样使用，

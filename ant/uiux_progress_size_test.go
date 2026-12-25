@@ -308,7 +308,8 @@ func progressSizeGreenBounds(img *image.RGBA) image.Rectangle {
 // TestUIUXProgressSizeStatusIcons：antd small 线形的 indicator 用 12px
 // 状态图标（默认14，style/index.js:252-261）。Blue 的自定义 stroke 让填充
 // 与状态徽标分色，绿色夹层的外接框即可量徽标；Circle 的绿色成功/失败图标
-// 也随 Small 缩小（本库默认24→Small15，保持既有默认图标不变）。
+// 走 antd circleIconFontSize=fontSize/fontSizeSM em：默认 indicator 字号24
+// ×14/12=28（像素外接框22×18）、Small 15×14/12=17.5（14×12），随 Small 缩小。
 func TestUIUXProgressSizeStatusIcons(t *testing.T) {
 	lineBadge := func(use bool) image.Rectangle {
 		tt := ui.NewTester(func() {
@@ -342,7 +343,10 @@ func TestUIUXProgressSizeStatusIcons(t *testing.T) {
 	}
 	defCircle, smallCircle := circleIcon(false), circleIcon(true)
 	t.Logf("circle success icon default=%v small=%v", defCircle, smallCircle)
-	if smallCircle.Dx() >= defCircle.Dx() || smallCircle.Dy() >= defCircle.Dy() {
-		t.Errorf("Circle 状态图标未随 Small 缩小：default=%v small=%v", defCircle, smallCircle)
+	if defCircle.Dx() != 22 || defCircle.Dy() != 18 {
+		t.Errorf("Circle 状态图标 default 像素外接框=%v，want 22×18（24×14/12 的渲染结果）", defCircle)
+	}
+	if smallCircle.Dx() != 14 || smallCircle.Dy() != 12 {
+		t.Errorf("Circle 状态图标 Small 像素外接框=%v，want 14×12（15×14/12 的渲染结果）", smallCircle)
 	}
 }

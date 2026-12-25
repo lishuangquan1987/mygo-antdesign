@@ -4,6 +4,11 @@
 
 ## [Unreleased]
 
+### Round 43：Progress Circle 状态图标按 antd fontSize/fontSizeSM 比例（2026-12-26，goal round 43）
+
+- **细节对齐**：`progressCircleIconSize` 由与中心文字同字号改为 antd `circleIconFontSize = fontSize/fontSizeSM em` 的倍率（`t.FontSize/internal.MinFont(12)`）：默认24中心字号→图标请求28 DIP（实测像素盒22×18，原20×16），Small15→17.5 DIP（14×12，原11×10），紧凑/自定义直径同比例。文字、线形徽标、布局不变；无新导出 API。
+- **测试/基线**：`TestUIUXProgressSizeStatusIcons` Circle 子测改为固定像素外接框22×18 / 14×12；重拍目检 `feedback-05` 亮暗标准紧凑4张 golden（成功勾/失败叉不压圆、不裁切），总数1556；docs/20 §51，更新 §39.1/§47.4 旧图标边界。
+
 ### Round 42：BorderBeam 旋转流光描边（2026-12-26，goal round 42）
 
 - **动效/精致感**：`ant/feedback_more.go::BorderBeam` 从静态 conic 渐变改为每3秒一圈的线性顺时针旋转（`ui.Loop` 相位 → `style.Dynamic` 的 `ConicGradient.Angle`），保留原三条主题色 stops、描边/圆角/布局；`ReduceMotion` 退回原静态渐变且不请求帧。无新导出 API、无 API 变化。

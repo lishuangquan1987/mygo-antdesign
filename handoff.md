@@ -622,6 +622,12 @@
 - **测试/证据**：新增 `ant/uiux_notification_close_motion_test.go::TestUIUXNotificationCloseColorMotion`（第 21 行；open=true 持久 NotificationDuration(0)+Description，等入场停稳；RoleButton 关闭 bounds `{830,44,22,22}`）：旧探针 bg ffffff/min435 → hover 立即 f5f5f5/min117、FrameRequested=false → Press 仍 f5f5f5；新 hover 96ms bg f1f1f1/min141 → 300ms f0f0f0/min117 停，红通道 progress `.933` vs EaseCSS(.64)=.910；Press 经中间色→d9d9d9 停，CancelPress 经中间色→f0f0f0 停。全 ant、1556 golden（无静态变化）通过；探针 r106 已删；docs/20 §109。
 - **仍保留**：只改 Notification 关闭按钮 hover 背景/active 背景与 200ms Colors；不改几何/初始色/hover 文字/点击关闭、Notification stack/hover 暂停/timer/progress/入场动画/列表容器 600ms+200ms 高度 backlog；整体 goal active。
 
+### Round 102（goal round 102，2026-12-26 18:xx）
+
+- **已实现**：`ant/select_multi.go` 的标签小 ×（每个 selected chip 的移除按钮）：删除 `Hover(Background(Palette.Text.Alpha(.08)))`，加 `TextColor(internal.TextTertiary(t))`、`Hover(TextColor(Palette.Text))`，子 `Icon(Close, IconSizeDIP(t.Space(2)))` 去常量 IconColor 继承父色；未加 ui.Animate（antd select-input-multiple.js:88-104 的 remove 无 transition）。依据 antd `.selection-item-remove` 初始 colorIcon/TextTertiary、hover colorIconHover/Palette.Text、无背景。14×14 命中框/圆角/Label/点击/disabled guard 不变。
+- **测试/证据**：新增 `ant/uiux_select_multi_tag_remove_test.go::TestUIUXSelectMultiTagRemoveColorTargets`（第 22 行；420×140 Column padding24/Width360，tags 北京/上海；`tt.Find("移除 北京")` rect `{73,33,14,14}`）：旧探针 bg f0f0f0/min594 → MoveTo 立即 bg #dfdfdf/min552、图标未变；新初始 min492、hover 立即 bg 仍 f0f0f0/min276（Palette.Text）、350ms 仍 276（无颜色 transition，父 trigger 300ms 停帧），移出回 492/f0f0f0。全 ant 通过；探针 r107 已删；docs/20 §110。Golden 16 张（select-07/22/34/37 ×4 主题）：RGB diff 只在标签小 ×（compact 单 × 16、standard 28；双标签 32/56；三档尺寸 96/168=3×），验证白名单后删除重生成、二次重跑通过。
+- **仍保留**：只改标签 remove 图标初始/hover 色与去灰底；不改 14×14 几何/圆角/Label/点击/disabled guard，不加 remove 过渡；SelectMulti 主 clear 200ms、`opacity` 显隐、Notification 容器高度与旧 backlog 不变；整体 goal active。
+
 ---
 
 ## 0. 用户要求与当前停止点

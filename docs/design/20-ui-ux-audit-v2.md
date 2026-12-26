@@ -2618,7 +2618,7 @@
 ### 107.4 仍保留 / 边界
 
 - 本轮只改 7 个 Select 家族触发器的外框 300ms Colors+Shadow、focus/hover 目标与 SelectMulti 的 Focused/Open 状态；不改选择选项的 300ms 背景过渡、clear 的 200ms 颜色、几何/文案/点击/键盘/弹层/API。SelectSearch/Combobox/Autocomplete 仍用 `inputFrame` 几何与 Hover/Focus helper，仅其 frame 的 Animate 被 300ms Select motion 覆盖；其它 Input 控件的 200ms 不变。当时箭头颜色目标未改（Select/SelectSearch hover/focus 仍变深、triggerBox 默认仍 Tertiary），已由 Round 100 §108 修正。
-- SelectMulti 标签内小 ×、`opacity` 显隐过渡、旧 backlog（Menu 几何、Notification 容器高度、ghost 退场、成功/Steps 渐变等）未改；整体 goal 保持 active。
+- SelectMulti 标签内小 ×（已由 Round 102 §110 补齐）、`opacity` 显隐过渡、旧 backlog（Menu 几何、Notification 容器高度、ghost 退场、成功/Steps 渐变等）未改；整体 goal 保持 active。
 
 ## 108. Round 100：Select 家族箭头恢复 antd 静态 colorTextQuaternary（去除 hover/focus 变深）（2026-12-26，goal round 100）
 
@@ -2641,7 +2641,7 @@
 
 ### 108.4 仍保留 / 边界
 
-- 本轮只改启用态箭头的静态颜色目标（向 Quaternary 对齐）；不做箭头尺寸/位置/几何调整，不改 disabled/clear/text/popup 等其它目标。Select/SelectSearch 的 300ms 外框与 clear 200ms 过渡保持 §107 / §102；SelectMulti 标签内小 ×、`opacity` 显隐与旧 backlog 未改；整体 goal 保持 active。
+- 本轮只改启用态箭头的静态颜色目标（向 Quaternary 对齐）；不做箭头尺寸/位置/几何调整，不改 disabled/clear/text/popup 等其它目标。Select/SelectSearch 的 300ms 外框与 clear 200ms 过渡保持 §107 / §102；SelectMulti 标签内小 ×（已由 Round 102 §110 补齐）、`opacity` 显隐与旧 backlog 未改；整体 goal 保持 active。
 
 ## 109. Round 101：Notification 关闭按钮 color/background 200ms 过渡与 hover/active 色目标（2026-12-26，goal round 101）
 
@@ -2663,3 +2663,23 @@
 ### 109.4 仍保留 / 边界
 
 - 本轮只改 Notification 关闭按钮的 hover 背景目标/active 背景与 200ms Colors 过渡；未改 22×22 尺寸、初始 TextTertiary/hover Text、点击关闭、Notification 的 stack/hover 暂停/timer/progress/动画入场或列表容器 600ms+200ms 高度过渡旧 backlog。其它 Alert/Drawer/Modal/Tour 关闭按钮已各自完成；整体 goal 保持 active。
+
+## 110. Round 102：SelectMulti 标签内小 × 移除图标对齐 antd remove（TextTertiary→hover Text，无灰底/无过渡）（2026-12-26，goal round 102）
+
+### 110.1 对照与缺口
+
+- antd 6.7.2 `select/style/select-input-multiple.js:88-104` 的 `.ant-select-selection-item-remove`：`color: colorIcon`（本库 `TextTertiary`）、`&:hover { color: colorIconHover }`（本库 `Palette.Text`）、无背景、remove 自身没有 `transition`（父 `.selection-item` 的 transition 只列 height/line-height/padding，且不继承）。
+- 本库 `ant/select_multi.go` 的标签小 × 旧 ButtonBase：固定 `IconColor(internal.TextQuaternary(t))`，hover 只有 `Background(Palette.Text.Alpha(.08))`，无图标变色；因此初始过淡、hover 只是灰底而非变深色。旧探针（420×140，Column padding24/Width360，SelectMulti 值北京/上海，`tt.Find("移除 北京")` rect `{73,33,14,14}`，bg 点 `(b.X+2,cy)`、`uploadMinRGBSum`）：初始 bg f0f0f0、min594；`MoveTo(center)` 后立即 bg #dfdfdf、min552（父 trigger 300ms 边框仍请求帧，但图标对象未变）；96ms 同；350ms 停帧 min552。
+
+### 110.2 实现
+
+- `ant/select_multi.go` 标签内小 × 的 ButtonBase：删除 hover 灰底；加 `s.TextColor(internal.TextTertiary(t))` 与 `s.Hover(s.TextColor(s.Palette.Text))`；子 `Icon(Close, IconSizeDIP(t.Space(2)))` 删除常量 `IconColor(TextQuaternary)` 改为继承父文字色。按 antd 不给 remove 加 `ui.Animate`（无颜色 transition，hover 应硬切）。14×14 命中框、圆角、Label `移除 <tag>`、点击移除与 disabled guard 均不变；无新 API。
+
+### 110.3 测试
+
+- 新增 `ant/uiux_select_multi_tag_remove_test.go::TestUIUXSelectMultiTagRemoveColorTargets`（第 22 行；布局 420×140 Column padding24/Width360，tags 北京/上海）：`tt.Find` rect `{73,33,14,14}`；初始 bg f0f0f0、min492；MoveTo 后立即 bg 仍 f0f0f0、min276（Palette.Text）；350ms 后 min 仍 276（无颜色 transition）、父框过渡停帧；移出 350ms 后 min492/bg f0f0f0 且停帧。旧实现（初始 594、hover bg #dfdfdf/min552）会失败。
+- Golden 首次报告 16 张：`select-07`（多选与可搜索）/`select-22`（多选禁用）/`select-34`（多选尺寸）/`select-37`（多选上限）×4 主题。临时重渲染到 `.audit/r107-golden-new` 后 RGB diff 只在各标签小 × 字形：单个 compact bbox `(57,22)-(61,26)` 16px、standard `(69,29)-(75,35)` 28px；双标签 32/56px；多选尺寸三档 96/168px（=3 倍）。验证白名单绝对路径后删除重生成、二次重跑通过。
+
+### 110.4 仍保留 / 边界
+
+- 本轮只改 SelectMulti 标签 remove 的图标初始/hover 色与去灰底；不改 14×14 几何/圆角/Label/点击/disabled guard，也不给 remove 加过渡（antd 无 transition）。SelectMulti 主 clear 200ms、`opacity` 显隐、Notification 容器高度与其它旧 backlog 未改；整体 goal 保持 active。

@@ -4,6 +4,12 @@
 
 ## [Unreleased]
 
+### Round 102：SelectMulti 标签内小 × 移除图标对齐 antd remove（TextTertiary→hover Text，无灰底/无过渡）（2026-12-26，goal round 102）
+
+- **状态目标对齐**：antd 6.7.2 `select/style/select-input-multiple.js:88-104` 的 `.ant-select-selection-item-remove`：`colorIcon`（TextTertiary）、hover `colorIconHover`（Palette.Text）、无背景、自身无 transition。本库旧实现子图标恒定 `TextQuaternary` + `Hover(Background(Text.Alpha(.08)))`。`select_multi.go` 的标签小 × 改为 Button `TextColor(TextTertiary)` + `Hover(TextColor(Palette.Text))`，删 hover 灰底，子 Close 图标去掉常量色改为继承；不加 Animate（antd remove 无 transition）。14×14 命中框/圆角/Label/点击/disabled guard 不变。
+- **测试**：新增 `ant/uiux_select_multi_tag_remove_test.go::TestUIUXSelectMultiTagRemoveColorTargets`（`tt.Find("移除 北京")` rect `{73,33,14,14}`）：初始 bg f0f0f0/min594→新 min492；hover 旧立即 bg #dfdfdf/min552，新 bg 仍 f0f0f0、min276（Palette.Text）且 350ms 仍 276（hard switch）、父框停帧；移出回落。全 `ant` 通过。Golden 16 张（select-07/22/34/37 ×4 主题）仅标签 × 字形 diff（单 × 16/28px、双标签 32/56px、三档尺寸 96/168px=3×）；白名单验证后删除重生成、二次重跑通过。
+- **边界**：只改标签 remove 的初始/hover 色与去灰底；不改 14×14 几何/圆角/Label/点击/disabled guard，不给 remove 加过渡；主 clear 200ms、`opacity` 与旧 backlog 不变；整体 goal active。
+
 ### Round 101：Notification 关闭按钮 color/background 200ms 过渡与 hover/active 色目标（2026-12-26，goal round 101）
 
 - **状态/动效对齐**：antd 6.7.2 `notification/style/notification.js:178-200` 的 `.ant-notification-notice-close` 有 `color/background-color 200ms`（默认 ease），hover `colorIconHover + colorBgTextHover`（alias `FillSecondary #f0f0f0`），active `colorBgTextActive`（`Fill #d9d9d9`）。本库 Notification 关闭 ButtonBase 旧为 `Hover(Text, SurfaceHover)`、无 Animate、无 Pressed（`SurfaceHover #f5f5f5`）；新增 `notificationCloseColorMotion` 200ms `EaseCSS`，改 hover 背景为 `internal.FillSecondary`，加 `Pressed(Text, Background(internal.Fill))` 并挂 Colors；几何/label/点击/其它 Notification 行为不变。

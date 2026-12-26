@@ -115,7 +115,9 @@ func SelectMulti(selected *ui.Signal[[]string], options []string, opts ...Contro
 				for _, v := range vals {
 					tag := v
 					// antd 标签高度 multipleItemHeight：small 16 / middle 24 / large 32，
-					// 文字继承 14px；内边距 inline-start 8 / inline-end 4，移除图标 colorTextQuaternary。
+					// 文字继承 14px；内边距 inline-start 8 / inline-end 4。移除图标初始
+					// colorIcon（TextTertiary）、hover colorIconHover（Palette.Text），
+					// antd select-input-multiple.js:89-104 对 remove 自身无 transition、无背景。
 					chipH := t.Space(6)
 					switch size {
 					case internal.SizeSmall:
@@ -145,10 +147,11 @@ func SelectMulti(selected *ui.Signal[[]string], options []string, opts ...Contro
 						x := ui.ButtonBase().Style(
 							s.Width(t.Space(3.5)), s.Height(t.Space(3.5)), s.Radius(t.Space(1.75)),
 							s.Align(s.Center), s.Justify(s.Center),
-							s.Hover(s.Background(s.Palette.Text.Alpha(0.08))),
+							s.TextColor(internal.TextTertiary(t)),
+							s.Hover(s.TextColor(s.Palette.Text)),
 						).Label(sprintf(loc().RemoveTagFormat, tag))
 						x.Children(func() {
-							Icon(Close, IconSizeDIP(t.Space(2)), IconColor(internal.TextQuaternary(t)))
+							Icon(Close, IconSizeDIP(t.Space(2)))
 						})
 						x.OnClick(func() {
 							if cfg.disabled {

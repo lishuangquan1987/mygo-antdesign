@@ -389,6 +389,12 @@ func Transfer(right *ui.Signal[[]string], items []TransferItem, opts ...ControlO
 					s.Background(internal.FillDisabled(t)),
 					s.Align(s.Center),
 					s.Justify(s.Center),
+					// antd transfer/style/index.js:267-277 的 actions 直接使用
+					// antd Button（small primary）；button/style/index.js:34 对其
+					// color/background-color/border-color/opacity 声明
+					// motionDurationMid 200ms + motionEaseInOut。本库自绘
+					// ButtonBase 的 active/inactive hover、pressed 色此前硬切。
+					ui.Animate(&ui.Transition{Animation: internal.MotionMid(), Colors: true}),
 					s.Hover(s.Background(internal.FillDisabled(t)), s.BorderColor(t.Border)),
 					s.Pressed(s.Background(internal.FillDisabled(t)), s.BorderColor(t.Border)),
 					s.When(active, s.Of(

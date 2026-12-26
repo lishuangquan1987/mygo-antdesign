@@ -676,6 +676,13 @@
 - **验证**：`go test ./ant -run Progress -count=1`、`go test ./ant-mobile -count=1`（含 Progress success/渐变与 16 张 mobile golden）通过；gofmt、git diff --check 干净。docs20 §117、CHANGELOG Round109。无 golden/API/行为变化。
 - **仍保留**：Notification 600ms/200ms 容器高度、Menu 几何（本地无独立 Menu 状态）、ghost 退场内容子树、ReduceMotion 等旧 backlog 不变；整体 goal active。
 
+### Round 116（goal round 116，2026-12-26 23:xx）
+
+- **缺口/旧探针**：antd transfer/style/index.js:267-277 actions 是 antd Button small primary；button/style/index.js:34 transition color,bg,border-color,box-shadow,opacity motionDurationMid motionEaseInOut（200ms EaseAntdInOut）。本地 transfer.go arrow 自绘 ButtonBase hover/pressed颜色缺 Animate。旧探针 560×340 Light 3项、Click候选A 后必须先移指到(4,330)+Advance600等行300ms settle（否则行hover回程干扰）→active右移按钮 bounds{188,74,24,24}、采样(192,86)：初始1677ff，MoveTo直接4096ff frame/anim=false。
+- **实现**：`ant/transfer.go:397` arrow ButtonBase Style 加 `ui.Animate(&ui.Transition{Animation: internal.MotionMid(), Colors: true})`（200ms EaseAntdInOut）；left/right 共用一个 arrow。只动画既有 active/inactive hover/pressed 色，不改几何/箭头/active判定/移动/选择/API。
+- **验证**：`uiux_transfer_action_motion_test.go:21::TestUIUXTransferActionHoverColorTransition`：初始1677ff→MoveTo首帧未到→96ms3890ff→200停帧4096ff→移出200回1677ff。既有 Transfer 行300ms测试同跑通过；full ant PASS、1556 golden PASS无变化；探针删、docs20 §124；日志 `.audit/r124-*`。
+- **仍保留**：只补移动按钮 Colors200ms；hover 有回归、pressed共用Transition未另测；不迁 Button其它属性/其它Transfer或旧 backlog；整体 goal active。
+
 ### Round 115（goal round 115，2026-12-26 23:xx）
 
 - **缺口/旧探针**：antd pagination/style/index.js:431-434 非当前页 hover transition all motionDurationMid（200ms CSS ease）+ colorBgTextHover；Table 复用 Pagination。本地独立 Pagination 已有200ms，但 table.go::tablePager 的页码/箭头 ButtonBase 无 Animate。旧探针 640×520 Light，5行×2列，TablePageSize2：按钮2 bounds `{528,167.43262,32,32}`、下一页 `{608,...}`；初始白，MoveTo后立即 f0f0f0 frame/anim=false。

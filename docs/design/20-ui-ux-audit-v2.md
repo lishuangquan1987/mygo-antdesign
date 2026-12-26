@@ -2983,3 +2983,25 @@
 
 - 本轮只给 Table 内嵌 pager 的页码/箭头既有 hover/pressed/current-hover 颜色变化补 200ms Colors；不改独立 Pagination、省略号（已有200ms opacity 交叉）、按钮几何/32×32、点击跳页/页数/disabled/aria/动态重建或 API。当前页切换仍由 `ui.Dynamic` 重建页码项，切换本身不因新 Transition 变成跨项补间；本过渡针对稳定节点的 hover/按下颜色。
 - Table filter/fixed/其它 transition、Notification 600ms/200ms 容器高度、Menu 几何、ghost 退场内容子树、ReduceMotion 等旧 backlog 不变；整体 goal 保持 active。
+
+## 124. Round 116：Transfer 中间移动按钮补齐 antd Button 的 200ms 颜色过渡（2026-12-26，goal round 116）
+
+### 124.1 对照与缺口
+
+- antd 6.7.2 `transfer/style/index.js:267-277` 的 `.ant-transfer-actions` 直接放 antd `Button`（small primary，24×24）；`button/style/index.js:34` 对 `color/background-color/border-color/box-shadow/opacity` 声明 `motionDurationMid motionEaseInOut`（200ms，EaseAntdInOut）。本库 `ant/transfer.go` 没有用通用 Button，而是按 antd 目标自绘 24×24 ButtonBase（`:383-399`），active 时 Accent 底 hover `HoverColor(Accent)`、pressed `ActiveColor(Accent)`，但完全没有 `ui.Animate`。
+- **旧探针**（560×340 Light，3 个候选，先 Click 候选A 使「移到右侧」从禁用灰变 active，再把指针移到外并 Advance600 等选中行 300ms 过渡停稳；若不等会误把行 hover 回程当成按钮动画）：按钮 `{188,74,24,24}`、采样左内4px `(192,86)`；初始 `1677ff`；MoveTo 后**立即 `4096ff` 且 `FrameRequested=false / Animating=false`**——active hover 硬切。
+
+### 124.2 实现
+
+- `ant/transfer.go:392-397` 的 `arrow` 共用 ButtonBase Style 加 `ui.Animate(&ui.Transition{Animation:internal.MotionMid(), Colors:true})`。`internal.MotionMid()` = 200ms `EaseAntdInOut`，对齐 antd Button 的 motionDurationMid + motionEaseInOut。一个 `arrow` 构造同时用于左右两个方向（移到右侧/移回左侧），均获得过渡。
+- 只补既有 active/inactive hover/pressed/disabled 配色的 Colors 插值；button 尺寸/圆角/箭头 Icon/禁用灰底/“有勾选项才 active”的判定/点击移动/Selection/回调/API 不变。本地移动按钮无 box-shadow/opacity 状态，故不用 Shadow/Opacity。`s.Hover` 和 `s.Pressed` 的 active 分支在同一 Button 上，随 Transition 一并补间。
+
+### 124.3 验证
+
+- 新增 `ant/uiux_transfer_action_motion_test.go:21::TestUIUXTransferActionHoverColorTransition`：560×340，Click 候选 A 勾选→MoveTo(4,330)+Advance600 settle→`AccessByRole(RoleButton, TransferMoveRight)` bounds 24×24、采样左内4px `(b.X+4, b.Y+b.H/2)`；active 初始 `1677ff`→MoveTo 按钮中心 Animating/FrameRequested、首帧未到 `4096ff`→Advance(96ms) `3890ff`（中间色）仍 Animating→Advance(104ms) 停帧 `4096ff`。移出至空白后 200ms 回程经中间色精确回 `1677ff`。旧实现 MoveTo 首帧即 `4096ff` 且无帧/动画（会失败）。
+- `go test ./ant -run '^TestUIUXTransfer(ActionHoverColorTransition|ListItemColorTransitions)$' -count=1 -v` PASS（行 300ms 既有测试保持）；`go test ./ant -count=1` PASS；`go test ./samples -run '^TestControlScreenshots$' -count=1` PASS（1556 golden 无变化）；临时探针 `ant/r124_transfer_action_probe_test.go` 已删，日志 `.audit/r124-*`。
+
+### 124.4 仍保留 / 边界
+
+- 本轮只给 Transfer 中间左右移动 ButtonBase 的 Colors 补 `internal.MotionMid()` 200ms EaseAntdInOut（hover 路径有像素回归；pressed 共用同一 Transition、未另写按下帧测试）；不改 antd Button 的 box-shadow/opacity 等其它属性、按钮几何/图标/禁用/移动/选择/回调/API。
+- 不改 Transfer header-dropdown 箭头、search、checkbox、列表行 300ms、popup 内过渡等其它既有路径；Notification 600ms/200ms 容器高度、Menu 几何、ghost 退场内容子树、ReduceMotion 等旧 backlog 不变；整体 goal 保持 active。

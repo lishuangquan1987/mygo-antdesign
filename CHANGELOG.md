@@ -4,6 +4,12 @@
 
 ## [Unreleased]
 
+### Round 116：Transfer 中间移动按钮补齐 antd Button 的 200ms 颜色过渡（2026-12-26，goal round 116）
+
+- **动效对齐**：antd 6.7.2 `transfer/style/index.js:267-277` 的 actions 使用 antd Button（small primary 24×24）；`button/style/index.js:34` 对 color/background/border/box-shadow/opacity 声明 `motionDurationMid motionEaseInOut`（200ms EaseAntdInOut）。本地 `ant/transfer.go` 自绘 ButtonBase 具备相同 hover/pressed 色目标但无 `ui.Animate`：旧探针（560×340 Light，勾选候选A并移走指针等行300ms settle）active 按钮 `{188,74,24,24}` hover 从 `1677ff` 立即硬切 `4096ff` 且无帧。现 `:397` 的共享 arrow Style 加 `ui.Animate(internal.MotionMid(), Colors:true)`（`:392-397`），左右移动共用。
+- **测试/证据**：新增 `ant/uiux_transfer_action_motion_test.go:21::TestUIUXTransferActionHoverColorTransition`：初始 active `1677ff`→MoveTo 后启动、首帧未到终态→96ms `3890ff`→200ms停帧`4096ff`；移出200ms回程精确`1677ff`。现有 Transfer 行 300ms 测试也通过；全 `ant` PASS、1556 golden PASS 无变化；探针删，日志 `.audit/r124-*`。
+- **边界**：只补左右移动 ButtonBase 的 Colors200ms EaseAntdInOut；不改尺寸/箭头/禁用判定/移动/选择/回调/API 或 Button 其它属性；hover 有像素回归、pressed 共用同 Transition 未另测；其它 Transfer/旧 backlog 不变，整体 goal active。
+
 ### Round 115：Table 内嵌 pager 的页码/箭头按钮补齐 hover 200ms Colors 过渡（2026-12-26，goal round 115）
 
 - **动效对齐**：antd 6.7.2 `pagination/style/index.js:431-434` 非当前页 hover `transition: all motionDurationMid`（200ms CSS ease）+ `colorBgTextHover`，Table 复用该 Pagination；本地独立 Pagination 已有 200ms，但 `ant/table.go::tablePager` 的页码与箭头按钮没有 `ui.Animate`。旧探针（640×520 Light，TablePageSize2）：页码2/下一页按钮32×32，初始白 `ffffff`→hover 立即 `f0f0f0` 且无帧/动画。现 `ant/table.go:48` 新增 `tablePagerColorMotion`（200ms EaseCSS），`:1122` 的 item 与 `:1142` 的 itemIcon 各加 `Colors:true` 过渡；保留原 hover/pressed/current 色与点击/页数/API。

@@ -4,6 +4,12 @@
 
 ## [Unreleased]
 
+### Round 124：Card Tabs 键盘焦点环改为 antd genFocusOutline(-3) 内缩几何（2026-12-27，goal round 124）
+
+- **焦点对齐**：antd 6.7.2 `tabs/style/index.js:6-32 genCardStyle` 的 `:29` 对卡片页签外层用 `genFocusOutline(token,-3)`（3px colorPrimaryBorder，offset -3），`:30-32` 关掉内层 btn outline；普通线型页签 `:595` 用默认 offset1 外扩。本地 `tabsCardTab` 原依赖主题 `FocusRingOffset=1`，旧探针 560×180 Light padding24：卡片「概览」62×40，Tab 后外环 y20-22/x20-22/底65-67，与卡片内缩不符。现 `ant/tabs.go:432-437` 仅给 card ButtonBase 链加 `FocusRingOffset(-3)`。
+- **测试/证据**：新增 `ant/uiux_tabs_focus_ring_test.go:18::TestUIUXTabsFocusRingGeometry`：`:45 line-outside` 线型仍外环；`:71 card-inside` 卡片外侧 -4..-1 全白、top/left内沿0..2及底部-3..-1 为 #91caff、+3白。旧卡片实现失败。formal PASS、full ant PASS、1556 golden PASS无变化；探针删，日志 `.audit/r131-*`。
+- **边界**：只改 Card Tabs 焦点环内缩，不改普通/换行/竖向 Tabs、颜色目标/尺寸/点击/aria/API；Light standard 未选中卡像素断言，其它尺寸/暗色/HighContrast/disabled/selected 未各测；旧 backlog 不变，整体 goal active。
+
 ### Round 123：复核并固化桌面 Button 的 antd 3px 焦点环几何（2026-12-27，goal round 123）
 
 - **复核/结论**：antd 6.7.2 `button/style/index.js:63` genFocusStyle → `style/index.js:60-66` outline 3px solid colorPrimaryBorder（Light #91caff）、offset1、transition 0s；`alias.js:74` lineWidthFocus=3。本地 Button 依赖 ButtonBase 默认环，`bridge.go:75-79` 已映射 Focus=BorderColor(primary)、宽3、offset1。旧探针（420×180 Light，padding24，default+primary）Tab 后环 y20-22/左侧x20-22=`91caff`，外/内间隔均1px白，主色按钮环也为91caff；与 antd 一致，无生产源码缺口。

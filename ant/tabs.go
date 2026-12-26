@@ -429,7 +429,12 @@ func tabsCardTab(it TabItem, index int, selected *ui.Signal[int], size internal.
 		)
 	}
 	tab := ui.ButtonBase().Style(attrs...).Disabled(it.Disabled).DimDisabled(false).
-		Role(ui.RoleTab).Checked(active).AccessSelected(active)
+		Role(ui.RoleTab).Checked(active).AccessSelected(active).
+		// antd tabs/style/index.js:29（genCardStyle）：卡片页签的键盘焦点用
+		// genFocusOutline(token, -3)，3px colorPrimaryBorder 环沿边框内缩
+		// （不是普通线型页签 :595 的默认外扩）。MyGo 的负 offset 同 CSS
+		// outline-offset：FocusRingOffset(-3) 保持页签圆角并把环画在内沿。
+		FocusRingOffset(-3)
 	tab.Children(func() {
 		tabsLabel(it, font)
 		// antd 选中卡片页签 border-bottom-color: colorBgContainer，且

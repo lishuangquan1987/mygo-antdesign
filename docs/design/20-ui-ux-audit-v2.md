@@ -3154,3 +3154,24 @@
 
 - 本轮只固化 Light standard 下默认/主色 Button 的键盘 `:focus-visible` 环像素几何；不重新验证鼠标点击是否无环、disabled 不聚焦、HighContrast（bridge 有意将焦点改为主色/正文色以保证 3:1 可读，非 antd 的 #91caff）、Dark、其它 Button 变体或 API；无生产源码改动。
 - 旧 backlog（Notification 600ms/200ms 容器高度、Menu 几何、ghost 退场内容子树、ReduceMotion 等）不变；整体 goal 保持 active。
+
+## 132. Round 124：Card Tabs 键盘焦点环改为 antd `genFocusOutline(-3)` 内缩几何（2026-12-27，goal round 124）
+
+### 132.1 对照与缺口
+
+- antd 6.7.2 `tabs/style/index.js:6-32` 的 `genCardStyle` 在 `:29` 给卡片页签外层 `.ant-tabs-tab-focus:has(.ant-tabs-tab-btn:focus-visible)` 应用 `genFocusOutline(token, -3)`（`style/index.js:60-66`：3px solid `colorPrimaryBorder`，offset **-3**）；`:30-32` 再关掉内部 tab-btn 的 outline。普通线型页签在 `:595` 使用默认 `genFocusOutline(token)`（offset 1，外扩）。本地 `ant/tabs.go::tabsCardTab` 的 ButtonBase 原先未设 offset，沿用 `bridge.go:78-79` 的主题外扩 `FocusRingOffset=1`，于是卡片页签也画成外环，与 antd 的卡片内缩规则不符；线型 Tabs 本来正确。
+- **旧探针**（560×180 Light standard，Column padding24，`Tabs(signal0,[概览,明细])` 与 `Tabs(...,TabsCard())`，Tab 聚焦「概览」）：线型 bounds `{24,24,28,30.478}`，顶部环在 y20-22（外4px），未动；卡片 bounds `{24,24,62,40}`，修复前顶部环 y20-22、左侧 x20-22、底部 y65-67，都是外扩，不是 antd 的内缩。
+
+### 132.2 实现
+
+- `ant/tabs.go:432-437` 仅给 `tabsCardTab` 的 ButtonBase 链追加 `FocusRingOffset(-3)`（`AccessSelected(active)` 之后），注释引用 `tabs/style/index.js:29 genCardStyle` 与普通页签 `:595` 的差异。MyGo `FocusRingOffset` 采用 CSS outline-offset 语义：负值把 3px 环沿页签原圆角向内画；颜色仍由主题 Focus=`BorderColor(Primary)`（Light #91caff）决定。只改卡片页签焦点环位置，不改形状/边框/背景/文字/选中/点击/键盘逻辑/API。
+
+### 132.3 验证
+
+- 新增 `ant/uiux_tabs_focus_ring_test.go:18::TestUIUXTabsFocusRingGeometry`：`:45 line-outside` 验线型 Tab（28×约30.48）环仍在外 top/left offsets -4..-2=`91caff`、-5/-1白；`:71 card-inside` 验 Card Tab（62×40）外部 offsets -4..-1 全白、内沿 top/left offsets0..2 与底部 offsets -3..-1 均 `91caff`、+3 为白。旧实现卡片仍画外环（失败）。
+- `go test ./ant -run '^TestUIUXTabsFocusRingGeometry$' -count=1 -v` PASS；`go test ./ant -count=1` PASS；`go test ./samples -run '^TestControlScreenshots$' -count=1` PASS（1556 golden 无变化）。临时探针 `ant/r131_tabs_focus_probe_test.go` 已删，日志 `.audit/r131-*`。
+
+### 132.4 仍保留 / 边界
+
+- 本轮只改 Card Tabs（含 `TabsCard`）的键盘焦点环内缩位置；未改普通/换行/竖向 Tabs 的焦点环（线型回归断言确认不误伤），未改颜色目标/尺寸/几何/点击/aria/API。像素断言覆盖 Light standard 的未选中卡片页签；其它尺寸、暗色、HighContrast、disabled/selected 的组合沿用同一 ButtonBase 链/主题，未各写像素测试。
+- 旧 backlog（Notification 600ms/200ms 容器高度、Menu 几何、ghost 退场内容子树、ReduceMotion 等）不变；整体 goal 保持 active。

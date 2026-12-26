@@ -676,6 +676,14 @@
 - **验证**：`go test ./ant -run Progress -count=1`、`go test ./ant-mobile -count=1`（含 Progress success/渐变与 16 张 mobile golden）通过；gofmt、git diff --check 干净。docs20 §117、CHANGELOG Round109。无 golden/API/行为变化。
 - **仍保留**：Notification 600ms/200ms 容器高度、Menu 几何（本地无独立 Menu 状态）、ghost 退场内容子树、ReduceMotion 等旧 backlog 不变；整体 goal active。
 
+### Round 124（goal round 124，2026-12-27 00:xx）
+
+- **缺口/旧探针**：antd tabs/style/index.js:6-32 genCardStyle 的 :29 对卡片页签外层 `genFocusOutline(token,-3)`，:595 普通线型用默认 offset1。本地 tabsCardTab 没设 offset→主题外扩。旧探针 560×180 Light padding24，Tab聚焦「概览」：线型 bounds28×30.478 环 y20-22 x20-22 正常；卡片 bounds62×40 旧环 y20-22/x20-22/底65-67 应为内缩。
+- **实现**：ant/tabs.go:432-437 仅 tabsCardTab ButtonBase 链 AccessSelected 后加 `FocusRingOffset(-3)`（MyGo 同 CSS outline-offset，保持原圆角）；注释引 genCardStyle:29。线型/换行/竖向 Tabs 不动；不改色/尺寸/点击/aria/API。
+- **验证**：新增 `ant/uiux_tabs_focus_ring_test.go:18::TestUIUXTabsFocusRingGeometry`：`:45 line-outside` 外环 offsets-4..-2 #91caff、-5/-1白；`:71 card-inside` 62×40 外侧 -4..-1白，top/left0..2与底H-3..H-1 #91caff，+3白。formal PASS、full ant PASS、1556 golden PASS无变化；探针删，docs20 §132，日志 `.audit/r131-*`。
+- **同步**：本轮开头补推 Round123 `33081af0` 两次仍网络失败；本轮提交后再一起推，以最终 origin/main...HEAD 核实。
+- **边界**：Light standard 未选中卡像素断言，其它尺寸/暗色/HighContrast/disabled/selected 未各测；旧 backlog 不变；整体 goal active。
+
 ### Round 123（goal round 123，2026-12-27 00:xx）
 
 - **缺口复核**：Button antd focus-visible：`button/style/index.js:63` genFocusStyle→`style/index.js:60-66` outline3px colorPrimaryBorder(#91caff Light)/offset1；`alias.js:74` lineWidthFocus=3。本地 Button 依赖 ButtonBase 默认环，`bridge.go:75-79` 已映射 Focus=BorderColor(primary)、FocusRingWidth3、Offset1。旧探针 420×180 Light padding24 default+primary：idle bounds88×32；Tab后 default 顶部 y20-22/左侧x20-22=91caff、y19/x19白、y23/x23白 gap、y24 d9d9d9；再Tab primary y52-54=91caff。与antd一致，无源码缺口。

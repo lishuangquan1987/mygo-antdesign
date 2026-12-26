@@ -54,6 +54,20 @@ func TestUIUXNumberInputStepPressedBackgroundTransition(t *testing.T) {
 		v := uiuxPx(tt.Image(), float32(ix), float32(iy))
 		return uint8(v >> 16), uint8(v >> 8), uint8(v)
 	}
+	// hover 后按钮增高、arrow 随之位移，不能再用固定像素判断 hover 色；
+	// 改在每次读取的当前 bounds 内量 max(B-R) 是否达到主色（Round108）。
+	blueMax := func(r ui.Rect) int {
+		m := 0
+		for y := int(r.Y); y < int(r.Y+r.H); y++ {
+			for x := int(r.X); x < int(r.X+r.W); x++ {
+				p := tt.Image().RGBAAt(x, y)
+				if d := int(p.B) - int(p.R); d > m {
+					m = d
+				}
+			}
+		}
+		return m
+	}
 	baseR, baseG, baseB := inkAt()
 	if baseR != baseG || baseG != baseB || baseR < 172 || baseR > 182 {
 		t.Fatalf("初始 icon 最暗像素=%d,%d,%d，应为 colorIcon/TextTertiary 灰（约177）", baseR, baseG, baseB)
@@ -71,9 +85,12 @@ func TestUIUXNumberInputStepPressedBackgroundTransition(t *testing.T) {
 	if got := bg(); got != 0xffffff {
 		t.Fatalf("antd hover 只改文字色，背景应保持 ffffff，实际 %06x", got)
 	}
-	hoverR, hoverG, hoverB := inkAt()
-	if int(hoverB) <= int(hoverR)+80 {
-		t.Errorf("NumberInput 步进按钮 hover icon=%d,%d,%d，应为 colorPrimary 22,119,255", hoverR, hoverG, hoverB)
+	incNow, ok := tt.AccessByRole(ui.RoleButton, ant.DefaultLocale().NumberIncrease)
+	if !ok {
+		t.Fatal("hover 后找不到「增加数值」步进按钮")
+	}
+	if hoverBlue := blueMax(incNow.Bounds); hoverBlue < 100 {
+		t.Errorf("NumberInput 步进按钮 hover 的 max(B-R)=%d，应为 colorPrimary 蓝（约159）", hoverBlue)
 	}
 	tt.Press(center, 0)
 	tt.Frame()
@@ -133,8 +150,12 @@ func TestUIUXNumberInputStepPressedBackgroundTransition(t *testing.T) {
 	if v.Peek() != 12 {
 		t.Fatalf("取消按下不应改值：%v", v.Peek())
 	}
-	if r, g, b := inkAt(); int(b) <= int(r)+80 {
-		t.Errorf("取消按下后仍应保持 hover colorPrimary，icon=%d,%d,%d", r, g, b)
+	incNow, ok = tt.AccessByRole(ui.RoleButton, ant.DefaultLocale().NumberIncrease)
+	if !ok {
+		t.Fatal("取消按下后找不到「增加数值」步进按钮")
+	}
+	if cancelBlue := blueMax(incNow.Bounds); cancelBlue < 100 {
+		t.Errorf("取消按下后仍应保持 hover colorPrimary，max(B-R)=%d", cancelBlue)
 	}
 
 	// 移出：hover 文字色回 colorIcon/TextTertiary，背景保持白。

@@ -659,9 +659,16 @@
 ### Round 107（goal round 107，2026-12-26 20:xx）
 
 - **目标/缺口**：antd InputNumber action 基础 colorIcon/TextTertiary、hover 只改 colorPrimary、disabled colorTextDisabled，200ms linear；本库 `ant/input.go` 旧 TextMuted 初始/disabled + hover SurfaceHover 灰底+Text。旧探针 360×180：初始 arrow 最暗142、bg白；hover bg f5、最暗98、minSum294；press fafafa；新初始177/白底，hover 96,162,255/白底，移出回177，耗尽 disabled 211 灰。
-- **实现**：`ant/input.go:1038-1044` 初始 TextTertiary、hover 改 `s.Palette.Accent` 并删除 SurfaceHover 背景、disabled TextDisabled；沿用 200ms Linear Colors + Pressed(FillAlter)。**未做** hover 高度50%→60% 与 actions 宽度/opacity 展开（§82.4 边界仍保留）；几何/步骤/键盘/API 不变。
-- **验证**：改写 `uiux_input_focus_motion_test.go:285`（arrow 最暗像素 R 177→125→96，progress .642/.640；hover 白底+蓝；停帧/值不变）与 `uiux_numberinput_pressed_motion_test.go:21`（初始177、hover白底、press fafafa、cancel ffffff、移出177、耗尽211、值不变）；golden 16 张 input-03/11/27/45×4 只变箭头列（compact34、standard32、input-45 68/64）已重生成二次通过；全 ant/1556 golden 通过；探针 r113 已删；docs/20 §115。
-- **仍保留**：只改 initial/hover/disabled 配色目标；常显、hover 高度几何、actions 展开、键盘/点击/API 不变；其它旧 backlog 不变；整体 goal active。
+- **实现**：`ant/input.go:1038-1044` 初始 TextTertiary、hover 改 `s.Palette.Accent` 并删除 SurfaceHover 背景、disabled TextDisabled；沿用 200ms Linear Colors + Pressed(FillAlter)。**未做** hover 高度50%→60% 与 actions 宽度/opacity 展开（§82.4 边界仍保留；hover 高度已由 Round108 §116 补齐，actions 展开仍保留）；几何/步骤/键盘/API 不变。
+- **验证**：改写 `uiux_input_focus_motion_test.go:285`（arrow 最暗像素 R 177→125→96，progress .642/.640；hover 白底+蓝；停帧/值不变）与 `uiux_numberinput_pressed_motion_test.go:21`（初始177、hover白底、press fafafa、cancel ffffff、移出177、耗尽211、值不变）；golden 16 张 input-03/11/27/45×4 只变箭头列（compact34、standard32、input-45 68/64）已重生成二次通过；全 ant/1556 golden 通过；探针 r113 已删；docs/20 §115。（Round108 加入高度后线性/按压测试已改写以适配移动 icon，见 §116.3。）
+- **仍保留**：只改 initial/hover/disabled 配色目标；常显、hover 高度几何、actions 展开、键盘/点击/API 不变；其它旧 backlog 不变；整体 goal active。（Round108 已补齐 hover 高度几何；常显与 actions 展开仍保留。）
+
+### Round 108（goal round 108，2026-12-26 20:xx）
+
+- **目标/缺口**：antd `input-number/style/index.js:146-166` 的 action 自带 200ms linear transition；`:201-208` input-mode 常态 height50、hover 非 disabled 60%；`.actions` 为 flex 列、两项 `flex:auto`、overflow hidden。Edge159 实测 100px 容器 hover 上项 **54.5469/45.4531**（60/110 与 50/110），不是 60/40；MyGo 仅用 `s.Hover(Height)` 时先声明上项 18/12、hover 下项不增高，故改为两侧 hover 信号等效。
+- **实现**：`ant/input.go:1015` Overflow Clip；`:1018,1035,1094` 两 hover 信号，`:1031-1034` `otherExhausted`；`:1044-1057` 动态 Height 以 50/60 basis 比例分配（basis 起始 50，仅非耗尽 hover 升 60，`contentH*self/(self+other)`）：无有效 hover 15/15、单侧 16.36/13.64 对称、双方 15/15；耗尽项仍 50 参与 shrink（v=99 下项 hover 上13.636/下16.363，v0 对称；复核发现 early `exhausted→half` 错给15/16.363 和31.364，已改）。`:1079-1083` 既有 200ms Linear 加 `Height:true`；`:1070` Hover 仍只转文字主色。无新 API/宽度/常显/边框/步骤/键盘变更。
+- **验证**：新增 `ant/uiux_numberinput_height_motion_test.go:20::TestUIUXNumberInputStepHoverHeightMotion`：初始 15/15；上 hover 96ms 15.872726/14.127274 progress .640，稳 16.363636/13.636364；移出 15/15；下 hover 14.127274/15.872726 → 稳 13.636364/16.363636；首帧/停帧/和 30/值不变；另含悬停中 v=99 回 15/15、v=12 恢复 16.36/13.64 回归；新增 `uiux_numberinput_height_motion_test.go:175::TestUIUXNumberInputStepExhaustedSiblingHeightMotion`（v=99/v=0 耗尽 sibling→13.636/16.363 对称、恢复值、直接跨项；和恒30）。改写 `uiux_input_focus_motion_test.go:284` 为 v=99 disabled 固定像素 177→196→211（.559/.560）；`uiux_numberinput_pressed_motion_test.go:21` hover/cancel 改当前 bounds `max(B−R)`（0→159，cancel>100），press/cancel 背景 fafafa↔ffffff、离开177、耗尽211、值不变。全 ant、1556 golden（无静态变化）通过；探针 r114（height + exhaust_hover）已删；docs20 §116。
+- **仍保留**：只补 hover 高度几何；`.actions` 宽度/opacity 展开、常显、边框/分隔线、步进/键盘/点击/语义/API 不变；其它旧 backlog 不变；整体 goal active。
 
 ---
 

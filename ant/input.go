@@ -1010,10 +1010,13 @@ func NumberInput(value *ui.Signal[float64], opts ...ControlOption) ui.Element {
 				// 与输入区之间的 1px 分隔线（antd action 的左边框）。
 				s.BorderWidth(0, 0, 0, 1),
 				s.BorderColor(s.Palette.Border),
+				// antd .actions { overflow: hidden }：hover 高度 50%→60% 时
+				// 另一按钮被顶到列底之外的部分裁掉，不溢出外框/相邻控件。
+				s.Overflow(s.Clip),
 			)
 			handlers.Children(func() {
-				half := contentH / 2
-				for _, ar := range []struct {
+				hovers := []*ui.Signal[bool]{ui.NewSignal(false), ui.NewSignal(false)}
+				for i, ar := range []struct {
 					icon  string
 					label string
 					dir   float64
@@ -1025,9 +1028,33 @@ func NumberInput(value *ui.Signal[float64], opts ...ControlOption) ui.Element {
 						// 用 Get：在 Disabled 绑定里读取时跟随 value 变化。
 						return ar.dir > 0 && value.Get() >= hi || ar.dir < 0 && value.Get() <= lo
 					}
+					otherExhausted := func() bool {
+						// 另一按钮耗尽时它的 hover 也不应让当前项按 sibling 缩小。
+						return ar.dir > 0 && value.Get() <= lo || ar.dir < 0 && value.Get() >= hi
+					}
+					selfHover, otherHover := hovers[i], hovers[1-i]
 					battrs := []s.Attr{
 						s.Width(s.Fill),
-						s.Height(half),
+						// antd :205-208 声明 hover 高度 60%（另一项仍 50%），但
+						// browser 的 flex:auto 会按 flex-shrink 分配：实测
+						// Edge159 100px 容器最终 hovered 54.547 / sibling
+						// 45.453（60/110 与 50/110）。用两侧 hover 信号同步
+						// 驱动 Height（和恒等于 contentH），不依赖 MyGo Column
+						// 只压缩后一项的高度。
+						s.Height(func() float32 {
+							// antd 两项都 flex:auto：hover 只把该项的 basis 50→60；
+							// exhausted/disabled 项不增高但仍以 50 参与 shrink
+							// （不能 early return half：上项耗尽、悬停下项时应
+							// 50/110=13.636364 / 60/110=16.363636）。
+							selfBasis, otherBasis := float32(0.5), float32(0.5)
+							if selfHover.Get() && !exhausted() {
+								selfBasis = 0.6
+							}
+							if otherHover.Get() && !otherExhausted() {
+								otherBasis = 0.6
+							}
+							return contentH * selfBasis / (selfBasis + otherBasis)
+						}),
 						s.Align(s.Center),
 						s.Justify(s.Center),
 						s.Radius(r * 0.5),
@@ -1036,6 +1063,10 @@ func NumberInput(value *ui.Signal[float64], opts ...ControlOption) ui.Element {
 						// handleHoverColor=colorPrimary（不换背景），disabled 色
 						// 为 colorTextDisabled。
 						s.TextColor(internal.TextTertiary(t)),
+						// antd input-number/style/index.js:205-208：hover 非
+						// disabled 的 action 高度 50%→60%（200ms linear 随
+						// action 的 transition: all 过渡）；高度由上方两侧
+						// hover 信号驱动，s.Hover 这里只负责文字色。
 						s.Hover(s.TextColor(s.Palette.Accent)),
 						// antd input-number/style/index.js:156-157 的 :active 背景
 						// handleActiveBg = colorFillAlter（本地 internal.FillAlter(t)）。
@@ -1048,6 +1079,7 @@ func NumberInput(value *ui.Signal[float64], opts ...ControlOption) ui.Element {
 						ui.Animate(&ui.Transition{
 							Animation: ui.Animation{Duration: 200 * time.Millisecond, Ease: ui.Linear},
 							Colors:    true,
+							Height:    true,
 						}),
 					}
 					if ar.dir < 0 {
@@ -1059,6 +1091,7 @@ func NumberInput(value *ui.Signal[float64], opts ...ControlOption) ui.Element {
 					btn := ui.ButtonBase().Style(battrs...).Label(ar.label).Disabled(func() bool {
 						return cfg.disabled || exhausted()
 					}).DimDisabled(false)
+					btn.OnHover(func(in bool) { selfHover.Set(in) })
 					btn.Children(func() {
 						// 图标颜色跟随按钮文字色（含 Hover 状态）。
 						Icon(ar.icon, IconSizeDIP(internal.Rem(t, 0.55)))

@@ -276,12 +276,11 @@ func TestUIUXAllowClearIconHoverColorTransition(t *testing.T) {
 }
 
 // TestUIUXNumberInputStepMotionLinear：antd InputNumber 的 action 用
-// `transition: all .2s linear`。Round27/80 已加 Colors 过渡，但旧目标仍是
-// hover SurfaceHover 底 + Text 色；本轮对齐为 action 初始 colorIcon
-// （TextTertiary）、hover 只把文字色转 handleHoverColor=colorPrimary 并去
-// hover 底（input-number/style/index.js:146-166）。因此背景保持白色，用
-// arrow 最暗像素 (101,33) 的 R 通道 177→96 验证 200ms linear（96ms 后
-// MoveTo 一帧 + Advance96 = 128ms，期望 .64）。
+// `transition: all .2s linear`（200ms linear）。Round107 已对齐 action
+// 初始 colorIcon/TextTertiary、hover colorPrimary、disabled TextDisabled。
+// Round108 加入 hover 高度后 arrow 随高度下移，固定像素的 R 通道不再能做
+// hover 曲线进度；改用 v=99 耗尽 disabled 的颜色过渡（高度仍 half、icon
+// 不动、固定像素可测）：177→96ms 196→终态211，`.559` 对 200ms linear。
 func TestUIUXNumberInputStepMotionLinear(t *testing.T) {
 	v := ui.NewSignal(12.0)
 	tt := ui.NewTester(func() {
@@ -296,8 +295,6 @@ func TestUIUXNumberInputStepMotionLinear(t *testing.T) {
 	tt.Frame()
 	inc := ux3AllNamed(tt, ant.DefaultLocale().NumberIncrease)[0]
 	b := inc.Bounds
-	bgx, bgy := int(b.X)+4, int(b.Y+b.H/2) // 按钮左侧空背景，避开箭头
-	bg := func() uint32 { return uiuxPx(tt.Image(), float32(bgx), float32(bgy)) }
 	img := uiuxCopy(tt.Image())
 	ix, iy, minSum := int(b.X), int(b.Y), 10000
 	for y := int(b.Y); y < int(b.Y+b.H); y++ {
@@ -316,16 +313,16 @@ func TestUIUXNumberInputStepMotionLinear(t *testing.T) {
 	if baseR != baseG || baseG != baseB || baseR < 172 || baseR > 182 {
 		t.Fatalf("初始 icon 最暗像素=%d,%d,%d，应为 colorIcon/TextTertiary 灰（约177）", baseR, baseG, baseB)
 	}
-	if got := bg(); got != 0xffffff {
-		t.Fatalf("初始步进按钮背景=%06x，want ffffff", got)
+	if tt.FrameRequested() {
+		t.Fatal("初始静止不应请求帧")
 	}
-	tt.MoveTo(ux3Center(b)) // MoveTo 自带一帧
+	v.Set(99)
 	if !tt.Animating() || !tt.FrameRequested() {
-		t.Fatal("步进按钮 hover 未开始颜色过渡")
+		t.Fatal("NumberInput 耗尽 disabled 未开始颜色过渡")
 	}
 	tt.Advance(96 * time.Millisecond)
 	if !tt.FrameRequested() {
-		t.Fatal("步进按钮 hover 96ms 时应仍在 200ms 过渡中")
+		t.Fatal("NumberInput 耗尽 disabled 96ms 时应仍在 200ms 过渡中")
 	}
 	midR, _, _ := inkAt()
 	for i := 0; i < 40 && tt.FrameRequested(); i++ {
@@ -333,26 +330,20 @@ func TestUIUXNumberInputStepMotionLinear(t *testing.T) {
 		tt.Frame()
 	}
 	if tt.FrameRequested() || tt.Animating() {
-		t.Fatal("步进按钮 hover 过渡超过预期帧仍未停稳")
+		t.Fatal("NumberInput 耗尽 disabled 过渡超过预期帧仍未停稳")
 	}
 	finR, finG, finB := inkAt()
 	if finR == baseR {
-		t.Fatalf("步进按钮 hover 未改变 icon 色：%d,%d,%d", baseR, baseG, baseB)
+		t.Fatalf("NumberInput 耗尽 disabled 未改变 icon 色：%d,%d,%d", baseR, baseG, baseB)
 	}
-	if int(finB) <= int(finR)+80 {
-		t.Errorf("步进按钮 hover icon 终色=%d,%d,%d，应为 colorPrimary 22,119,255", finR, finG, finB)
-	}
-	if got := bg(); got != 0xffffff {
-		t.Errorf("antd hover 只改文字色，背景应保持 ffffff，实际 %06x", got)
+	if finR != finG || finG != finB || finR < 205 || finR > 215 {
+		t.Errorf("NumberInput 耗尽 disabled icon=%d,%d,%d，应为 colorTextDisabled 灰约211", finR, finG, finB)
 	}
 	got := inputMotionProgress(baseR, midR, finR)
-	want := 0.64 // MoveTo 自带帧 + Advance96 = 128ms / 200ms linear
-	t.Logf("step hover icon R: base=%d mid=%d final=%d progress=%.3f want linear %.3f", baseR, midR, finR, got, want)
+	want := 0.56 // 该采样点约112ms / 200ms，linear
+	t.Logf("step disabled icon R: base=%d mid=%d final=%d progress=%.3f want linear %.3f", baseR, midR, finR, got, want)
 	if inputMotionAbs(got-want) > 0.06 {
-		t.Errorf("步进按钮 hover 96ms 进度=%.3f，want linear %.3f", got, want)
-	}
-	if v.Peek() != 12 {
-		t.Errorf("仅 hover 不应改值: %v", v.Peek())
+		t.Errorf("NumberInput 耗尽 disabled 颜色进度=%.3f，want linear %.3f", got, want)
 	}
 }
 

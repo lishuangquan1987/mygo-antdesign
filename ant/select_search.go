@@ -60,14 +60,12 @@ func SelectSearch(selected *ui.Signal[string], options []string, opts ...Control
 	h := internal.ControlHeight(t, size)
 	padX := internal.InputPaddingX(t, size)
 	padY := (h - internal.ControlFont(t, size)*1.32) / 2
-	// 箭头继承外框文字色：colorTextQuaternary；悬停 colorTextTertiary；禁用 colorTextDisabled。
+	// 箭头继承外框文字色：antd .ant-select-suffix 启用恒 colorTextQuaternary，
+	// 无 hover 变色；禁用 colorTextDisabled。
 	if cfg.disabled {
 		frame.Style(s.TextColor(internal.TextDisabled(t)))
 	} else {
-		frame.Style(
-			s.TextColor(internal.TextQuaternary(t)),
-			s.Hover(s.TextColor(internal.TextTertiary(t))),
-		)
+		frame.Style(s.TextColor(internal.TextQuaternary(t)))
 	}
 	var cb *ui.ComboboxParts
 	frame.Children(func() {

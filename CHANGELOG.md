@@ -4,6 +4,12 @@
 
 ## [Unreleased]
 
+### Round 100：Select 家族箭头恢复 antd 静态 colorTextQuaternary（去除 hover/focus 变深）（2026-12-26，goal round 100）
+
+- **状态目标对齐**：antd 6.7.2 `select/style/select-input.js:159-164` 的 `.ant-select-suffix` 恒 `colorTextQuaternary`，源码没有 hover/focus 变深规则。本库旧探针（箭头区 `uploadMinRGBSum`）：Select `597→hover/focus 462`、SelectSearch `597→hover 462`、Cascader/TreeSelect 初始/hover/focus 全 327（TextTertiary）；SelectMulti 已正确恒 597。`select.go` focus/hover 的箭头 `TextColor` 改回 Quaternary（value/placeholder 不变），`select_search.go` frame 删除 `Hover(TextColor(Tertiary))`，`trigger.go` 启用箭头从 `t.TextMuted` 改 `internal.TextQuaternary(t)`；disabled 分支/SelectMulti/无箭头的 Combobox/Autocomplete 不动。
+- **测试**：新增 `ant/uiux_select_arrow_target_test.go::TestUIUXSelectArrowColorNoHoverOrFocusChange`（7 控件表跳过无箭头两项，箭头区 `bx+bw-30,by+6,24,bh-12`）：初始约 597、hover/focus 仍 597±8 且停帧；旧 Select/SelectSearch 462 与 triggerBox 327 会失败。全 `ant` 通过。Golden 28 张（select-06/33/41、extra-02/04/46/47 ×4 主题）仅箭头字形 diff（如 select-06 standard bbox `(441,29)-(451,35)` 26px / compact 20px；三档尺寸 extra-46/47 87/60px）；验证白名单后删除重生成，二次重跑通过。
+- **边界**：只改启用态箭头的静态颜色目标；不改箭头几何/间距、disabled/clear/text/popup、300ms 外框与 200ms clear 过渡；SelectMulti 标签小 ×、`opacity` 与旧 backlog 不变；整体 goal active。
+
 ### Round 99：Select 家族触发器对齐 300ms 边框/光环、修正 focus 目标并补 SelectMulti 焦点态（2026-12-26，goal round 99）
 
 - **状态/动效对齐**：antd 6.7.2 `.ant-select` 基类 `transition: all 300ms`（`select-input.js:104`）；`select/style/token.js:59-60` 的 `activeBorderColor=colorPrimary`、`hoverBorderColor=colorPrimaryHover`。新增 `selectTriggerMotion` 300ms `EaseCSS`，Select / SelectMulti / SelectSearch / Combobox / Autocomplete / triggerBox（Cascader/TreeSelect）的外框 Colors+Shadow 共用；Select core 与 triggerBox 的 focus 由 primaryHover 改为 primary（hover 仍 primaryHover）；SelectMulti 增加 `focus` signal/OnFocus 与 focused/open 的 `colorPrimary` 描边 + 2px 10% 光环（原 hover/开态硬切且无 focused 边框）。

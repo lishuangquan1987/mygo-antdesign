@@ -2617,5 +2617,28 @@
 
 ### 107.4 仍保留 / 边界
 
-- 本轮只改 7 个 Select 家族触发器的外框 300ms Colors+Shadow、focus/hover 目标与 SelectMulti 的 Focused/Open 状态；不改选择选项的 300ms 背景过渡、clear 的 200ms 颜色、几何/文案/点击/键盘/弹层/API。SelectSearch/Combobox/Autocomplete 仍用 `inputFrame` 几何与 Hover/Focus helper，仅其 frame 的 Animate 被 300ms Select motion 覆盖；其它 Input 控件的 200ms 不变。
+- 本轮只改 7 个 Select 家族触发器的外框 300ms Colors+Shadow、focus/hover 目标与 SelectMulti 的 Focused/Open 状态；不改选择选项的 300ms 背景过渡、clear 的 200ms 颜色、几何/文案/点击/键盘/弹层/API。SelectSearch/Combobox/Autocomplete 仍用 `inputFrame` 几何与 Hover/Focus helper，仅其 frame 的 Animate 被 300ms Select motion 覆盖；其它 Input 控件的 200ms 不变。当时箭头颜色目标未改（Select/SelectSearch hover/focus 仍变深、triggerBox 默认仍 Tertiary），已由 Round 100 §108 修正。
 - SelectMulti 标签内小 ×、`opacity` 显隐过渡、旧 backlog（Menu 几何、Notification 容器高度、ghost 退场、成功/Steps 渐变等）未改；整体 goal 保持 active。
+
+## 108. Round 100：Select 家族箭头恢复 antd 静态 colorTextQuaternary（去除 hover/focus 变深）（2026-12-26，goal round 100）
+
+### 108.1 对照与缺口
+
+- antd 6.7.2 `select/style/select-input.js:159-164` 的 `.ant-select-suffix` 固定 `color: token.colorTextQuaternary`，`transition: opacity/color 200ms ease` 只是 suffix 显隐/开关用的过渡；select 样式目录没有 suffix 的 `&:hover`/focus 变深规则（`colorTextTertiary` 未出现在 select 样式中；`index.js:81,84` 的 `colorIcon` 属于 `.ant-select-clear`）。因此箭头启用时恒为 Quaternary，不应在 hover/focus 变深。
+- 本地旧探针（420×140，Column padding24/Width360，箭头区域取触发框右端 `X=bx+bw-30,Y=by+6,W=24,H=bh-12` 的 `uploadMinRGBSum`）：Select `base 597 → hover 462 → focus 462`；SelectSearch `597 → hover 462 → focus 597`；Cascader/TreeSelect 初始/hover/focus 全 `327`（`t.TextMuted` 即 `TextTertiary`，默认就比 Quaternary 深）；SelectMulti 全 597（已正确）。Combobox/Autocomplete 没有箭头（与 antd AutoComplete 默认无 showArrow 相符）。
+
+### 108.2 实现
+
+- `ant/select.go`：Select core 的 Dynamic focus/hover 分支把箭头继承的 `s.TextColor` 从 `TextTertiary` 改为 `TextQuaternary`（disabled 仍 `TextDisabled`，默认分支本已 Quaternary），并更新箭头注释；value/placeholder 文本各有自己的 `TextColor` 动态，不受影响。
+- `ant/select_search.go`：frame 启用分支仅设 `TextColor(TextQuaternary)`，删掉 `Hover(TextColor(Tertiary))`，箭头 hover 不再变深；disabled 分支不变。
+- `ant/trigger.go`：triggerBox 启用箭头 `arrowColor` 从 `t.TextMuted` 改为 `internal.TextQuaternary(t)`；disabled 仍 `TextDisabled`。`select_multi.go` 的 Quaternary 箭头保持不动（无改动）；Combobox/Autocomplete 无箭头。
+- 只改箭头静态颜色目标；不改几何/尺寸/间距、边框/光环 300ms 过渡、箭头在 AllowClear 显隐切换、clear 200ms、点击/键盘/弹层/API。
+
+### 108.3 测试
+
+- 新增 `ant/uiux_select_arrow_target_test.go::TestUIUXSelectArrowColorNoHoverOrFocusChange`：复用 7 控件表驱动，跳过无箭头的 Combobox/Autocomplete；与外框 test 同布局（420×140，Column padding24/Width360），箭头扫描区域同旧探针。断言初始约 597（590..605）、hover（MoveTo 中心 + Advance350）仍 597±8、focus（移开 -> Tab + Advance350）仍 597±8 且均停帧。旧实现 Select hover/focus 462、SelectSearch hover 462、triggerBox 327 会失败。
+- 全 `ant` 通过；golden 首次报告 28 张差异 = `select-06`（下拉选择）/`select-33`（下拉尺寸）/`select-41`（泛型下拉）与 `extra-02`（级联选择）/`extra-04`（树形下拉选择）/`extra-46`（级联选择三档尺寸）/`extra-47`（树形下拉三档尺寸） ×4 主题；`select-07` 未变（打开的是 SelectMulti，箭头本就正确），`select-39` 未变（AllowClear 时箭头被 Clear 替代隐藏）。临时重渲染到 `.audit/r105-golden-new` 后 RGB diff 全部只在箭头字形：如 select-06-light-standard bbox `(441,29)-(451,35)` 26px、compact `(451,22)-(458,27)` 20px；extra-46/47 三档尺寸 bbox standards `(193,25)-(207,111)` 87px、compact `(145,19)-(155,84)` 60px；其余小箭头 extra-02/04 等 20/29px。验证 28 个白名单绝对路径后删除重生成、二次重跑通过。
+
+### 108.4 仍保留 / 边界
+
+- 本轮只改启用态箭头的静态颜色目标（向 Quaternary 对齐）；不做箭头尺寸/位置/几何调整，不改 disabled/clear/text/popup 等其它目标。Select/SelectSearch 的 300ms 外框与 clear 200ms 过渡保持 §107 / §102；SelectMulti 标签内小 ×、`opacity` 显隐与旧 backlog 未改；整体 goal 保持 active。

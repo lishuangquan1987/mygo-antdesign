@@ -104,8 +104,9 @@ func triggerBox(t *ui.Theme, text func() string, isPlaceholder func() bool, cfg 
 				onClear()
 			})
 		}, func() {
-			// 下拉箭头使用 antd 的 chevron-down 图标。
-			arrowColor := t.TextMuted
+			// 下拉箭头使用 antd 的 chevron-down 图标；.ant-select-suffix 启用恒
+			// colorTextQuaternary（无 hover/focus 变色），禁用为 colorTextDisabled。
+			arrowColor := internal.TextQuaternary(t)
 			if disabled {
 				arrowColor = internal.TextDisabled(t)
 			}

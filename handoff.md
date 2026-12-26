@@ -610,6 +610,12 @@
 - **测试/证据**：新增 `ant/uiux_select_trigger_motion_test.go`（第 76 行 hover、第 150 行 focus），7 控件表驱动：hover 7× 全是 `217→211,215,218→96ms 107,169,244→200ms 67,151,254→304ms 64,150,255` 停帧，progress `.719` vs `.719`；focus 全是 `217→210,213,218→77,147,244→26,121,254→22,119,255`（primary）停帧，progress `.718`，光环 `238,245,255→231,241,255`。同步 5 个 clear 测试：clear 200ms 终态后同一 hover 父框 300ms 仍请求帧，补 Advance104 停帧、移出 320ms。Golden 28 张聚焦示例（select-06/07/33/39/41、extra-02/04 ×4）：RGB diff 只在触发器边框/光环（内缩 4px 后仅四角 4 点），验证后删除重生成、二次重跑通过；全 ant/golden 全量通过；探针 r104 已删；docs/20 §107。
 - **仍保留**：只改 7 个 Select 家族触发器外框 300ms、focus/hover 目标与 SelectMulti 焦点态；选项/clear 过渡、几何/文案/点击/键盘/弹层/API 不变；其它输入 `inputFrame` 200ms 不受影响；标签小 ×、`opacity` 与旧 backlog 不变；整体 goal active。
 
+### Round 100（goal round 100，2026-12-26 18:xx）
+
+- **已实现**：antd `.ant-select-suffix` 恒 `colorTextQuaternary`（select-input.js:159-164，无 hover/focus 变深）。`ant/select.go` Dynamic focus/hover 的箭头继承色从 TextTertiary 改 TextQuaternary；`ant/select_search.go` frame 启用分支去掉 `Hover(TextColor(Tertiary))` 仅留 TextColor(Quaternary)；`ant/trigger.go` 启用 arrowColor 从 t.TextMuted 改 `internal.TextQuaternary(t)`（disabled 仍 TextDisabled）。Select core value/placeholder 各自颜色不变；SelectMulti 已正确恒 Quaternary 未改；Combobox/Autocomplete 没有箭头（与 AutoComplete 默认一致）。
+- **测试/证据**：新增 `ant/uiux_select_arrow_target_test.go::TestUIUXSelectArrowColorNoHoverOrFocusChange`（第 17 行，复用 7 控件表跳过无箭头两项；箭头扫描区 bx+bw-30,by+6,24,bh-12）：旧探针 Select 597→hover/focus 462、SelectSearch 597→hover 462、Cascader/TreeSelect 初始/hover/focus 327、SelectMulti 597 恒；新 5 个有箭头控件初始/hover/focus 全 597（350ms 均停帧）。全 ant 通过。Golden 28 张（select-06/33/41、extra-02/04/46/47 ×4）：RGB diff 只在右侧箭头字形（select-06 standard bbox (441,29)-(451,35)26px、compact 20px；extra-46/47 三档尺寸 87/60px）；验证白名单后删除重生成，二次重跑通过；探针 r105 已删；docs/20 §108。
+- **仍保留**：只改启用态箭头静态色（Quaternary）；不改几何/间距、disabled/clear/text/popup、300ms 外框/200ms clear 过渡；标签小 ×、`opacity` 与旧 backlog 不变；整体 goal active。
+
 ---
 
 ## 0. 用户要求与当前停止点

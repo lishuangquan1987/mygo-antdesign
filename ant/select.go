@@ -121,12 +121,13 @@ func selectCore(selected *ui.Signal[string], groups []SelectGroup, opts ...Contr
 				return s.Of(
 					s.BorderColor(focusCol),
 					s.Shadow(s.BoxShadow{Spread: 2, Color: focusCol.Alpha(0.1)}),
-					s.TextColor(internal.TextTertiary(t)), // 箭头悬停 / 聚焦时 colorTextTertiary
+					// antd .ant-select-suffix 恒 colorTextQuaternary（无 hover/focus 变色）
+					s.TextColor(internal.TextQuaternary(t)),
 				)
 			case hover.Get():
 				return s.Of(
 					s.BorderColor(hoverBorder),
-					s.TextColor(internal.TextTertiary(t)),
+					s.TextColor(internal.TextQuaternary(t)),
 				)
 			default:
 				return s.Of(s.BorderColor(border), s.TextColor(internal.TextQuaternary(t)))
@@ -186,8 +187,8 @@ func selectCore(selected *ui.Signal[string], groups []SelectGroup, opts ...Contr
 		// 清除图标（antd allowClear）：colorTextQuaternary，悬停 colorIcon。
 		// v2 改为有选中项即出现，替代 v1 的悬停门控（触屏 / 键盘可达）。
 		showClear := func() bool { return !cfg.disabled && selected.Get() != "" }
-		// 箭头（antd .ant-select-arrow）：colorTextQuaternary，悬停 colorTextTertiary；
-		// 颜色继承触发器 TextColor（Dynamic 随焦点 / 悬停 / 禁用切换）。
+		// 箭头（antd .ant-select-suffix）：启用恒 colorTextQuaternary，无 hover/focus
+		// 变色；颜色继承触发器 TextColor（Dynamic；disabled 为 TextDisabled）。
 		arrow := func() {
 			Icon(Down, IconSizeDIP(t.Space(3)))
 		}

@@ -11,6 +11,11 @@ import (
 	"github.com/lishuangquan1987/mygo-antdesign/v2/internal"
 )
 
+// radioRingColorMotion 对齐 antd 6.7.2 radio/style/index.js:143-158：
+// `.ant-radio` 外环本体的 transition: all 200ms 未写 timing-function → CSS
+// 默认 ease；内点另有 300ms EaseInOutCirc（见下方 Radio 内点 Transition）。
+var radioRingColorMotion = ui.Animation{Duration: 200 * time.Millisecond, Ease: internal.EaseCSS}
+
 // Checkbox 复选框（antd Checkbox）。16px 方块、圆角 4，选中为主色实底 + 白勾，
 // 悬停时未选中描边变主色、选中底色取 hover 阶；禁用为浅灰底 + 灰描边 + 25% 勾：
 //
@@ -534,7 +539,7 @@ func Radio[T comparable](selected *ui.Signal[T], value T, label string, opts ...
 		dot := ui.Box().Style(
 			s.Width(t.Space(4)), s.Height(t.Space(4)), s.Radius(t.Space(2)), s.NoShrink(true),
 			s.Align(s.Center), s.Justify(s.Center),
-			ui.Animate(&ui.Transition{Animation: internal.MotionMid(), Colors: true, Shadow: true}),
+			ui.Animate(&ui.Transition{Animation: radioRingColorMotion, Colors: true, Shadow: true}),
 			s.Dynamic(func() s.Attr {
 				switch {
 				case cfg.disabled:
@@ -562,7 +567,7 @@ func Radio[T comparable](selected *ui.Signal[T], value T, label string, opts ...
 						s.Width(t.Space(1.5)), s.Height(t.Space(1.5)), s.Radius(t.Space(0.75)),
 						s.Background(inner),
 						// antd Radio 内点：300ms EaseInOutCirc，scale(0)→1 + opacity 0→1
-						// （radio/style/index.js:161-174,195-201）；圆环另走 200ms。
+						// （radio/style/index.js:161-174,195-201）；圆环另走 200ms CSS ease。
 						ui.Animate(&ui.Transition{Animation: ui.Animation{Duration: 300 * time.Millisecond, Ease: internal.EaseInOutCirc}, Pose: true, Opacity: true}),
 						s.Enter(s.Pose(s.Transform{Scale: 0}), s.Opacity(0)),
 						s.Exit(s.Pose(s.Transform{Scale: 0}), s.Opacity(0)),

@@ -4,6 +4,12 @@
 
 ## [Unreleased]
 
+### Round 82：Radio 外环 hover 200ms 过渡改 CSS ease（2026-12-26，goal round 82）
+
+- **动效曲线对齐**：antd 6.7.2 `radio/style/index.js:143-158` 的 `.ant-radio` 外环为 `transition: all 200ms`（未写 timing-function → CSS 默认 ease），内点另走 300ms EaseInOutCirc。`ant/checkbox.go` 新增 `radioRingColorMotion = ui.Animation{200ms, internal.EaseCSS}`，把 Radio 外环的 `ui.Animate` 从 `internal.MotionMid()`（200ms antd easeInOut）换为它；同一 Colors+Shadow 200ms、hover 目标/圆环几何/焦点/点击/波形不变，无新 API。
+- **测试**：新增 `ant/uiux_radio_ring_motion_test.go::TestUIUXRadioRingHoverCSSEase`（360×140，val="b"，RadioGroup 甲/乙/丙）：未选「甲」hover 96ms 后环顶 `(31,25)` R `218→43→26`，progress .911 vs EaseCSS(.64)=.910（旧 .821）。全 Radio/Checkbox、ant、1556 golden（无变化）通过；探针 r86 已删。
+- **边界**：只改 Radio 外环曲线；antd 选中 hover border transparent 的静态目标仍留边界；旧 backlog 不变；整体 goal active。
+
 ### Round 81：CardHoverable 200ms 阴影/边框过渡改 CSS ease（2026-12-26，goal round 81）
 
 - **动效曲线对齐**：antd 6.7.2 `card/style/index.js:253-259` 的 `.ant-card-hoverable` 为 `transition: box-shadow 200ms, border-color 200ms`（未写 timing-function → CSS 默认 ease）。`ant/display.go` 新增 `cardHoverMotion = ui.Animation{200ms, internal.EaseCSS}`，把 CardHoverable 上 `internal.MotionMid()`（200ms antd easeInOut）换为它；仍是同一 Shadow+Colors 200ms，不改 hover 目标/阴影/布局/任意 API。

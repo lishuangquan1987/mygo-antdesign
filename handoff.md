@@ -499,6 +499,12 @@
 - **测试/证据**：新增 `ant/uiux_card_hover_motion_test.go::TestUIUXCardHoverBorderCSSEase`（300×200，Column padding16 Card 悬停查看/CardHoverable）。扫描初始底边框 #f0f0f0 横线中点；Hover→96ms 底边框 `240→254→255` progress .933 vs EaseCSS(.64)=.910（旧 .80），300ms 停帧，终态白。全 Card/ant 通过；1556 golden 无变化；探针 r85 已删；docs/20 §89。
 - **仍保留**：只修 CardHoverable 曲线；CardGrid transition、actions/meta hover color 等未动；ReduceMotion Colors/Shadow 仍平滑；其余旧 backlog 不变；整体 goal active。
 
+### Round 82（goal round 82，2026-12-26 15:xx）
+
+- **已实现**：`ant/checkbox.go` 新增 `radioRingColorMotion = ui.Animation{200ms, internal.EaseCSS}`；Radio 外环 dot 的 `ui.Animate{Animation: internal.MotionMid(), Colors:true, Shadow:true}` 换为 `radioRingColorMotion`。对齐 antd 6.7.2 radio/style/index.js:143-158 的 `.ant-radio` 外环 `transition: all 200ms`（默认 CSS ease）；内点 300ms EaseInOutCirc 原样，几何/目标/焦点/Wave/点击不变，无新 API。
+- **测试/证据**：新增 `ant/uiux_radio_ring_motion_test.go::TestUIUXRadioRingHoverCSSEase`（360×140，Column padding24，val="b"，RadioGroup 甲/乙/丙）。未选「甲」hover→96ms 在 RoleRadio bounds 内取最大变化像素 `(31,25)`：R `218→43→26`，progress .911 vs `EaseCSS(.64)=.910`（旧 EaseAntdInOut .821），300ms 停帧、终态主色、静止不请求帧。全 Radio/Checkbox、ant、1556 golden（无变化）过；探针 r86 已删；docs/20 §90。
+- **仍保留**：只改 Radio 外环曲线；内点/时长/目标色不动；另记 antd 选中 hover border transparent 的静态差仍未改；ReduceMotion Colors 仍平滑；其余旧 backlog 不变；整体 goal active。
+
 ---
 
 ## 0. 用户要求与当前停止点

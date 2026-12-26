@@ -2225,3 +2225,24 @@
 
 - 只修 CardHoverable 的 200ms 阴影/边框过渡曲线（同一时长、目标与阴影不变）；未迁 `card/style/index.js:72` 的 CardGrid `all 200ms`，也未给 `card-actions`/`card-meta` 的 a/icon hover color 200ms 新加相应路径（本地 actions 内容为调用方任意闭包，沿用既有实现）。Card 尺寸/内边距/阴影形状/标题/extra/actions 布局未改。
 - MyGo ReduceMotion 仅让 moves 直达，Colors/Shadow 仍平滑（既有边界）。Upload list.js 文件图标/`picture.js:181` 图标 hover、Menu 几何、Notification 600ms/200ms 列表容器高度、MyGo ghost 退场内容子树、成功/Steps 渐变与逐控件“交互 / 精致感”等旧 backlog 不变；整体 goal 保持 active。
+
+## 90. Round 82：Radio 外环 hover 200ms 过渡改 CSS ease（2026-12-26，goal round 82）
+
+### 90.1 对照与缺口
+
+- antd 6.7.2 `radio/style/index.js:143-158`：`.ant-radio` 外环本体（16px）有 `transition: all ${motionDurationMid}`（200ms，未写 timing-function → CSS 默认 ease）；`:188-189` 的未禁 hover 设 `borderColor: colorPrimary`。内点 `:after`（`:161-174`）另走 `300ms motionEaseInOutCirc`，不在本轮改动。
+- 本库 `ant/checkbox.go` 的 Radio 外环 `dot`（16px Box）此前挂 `ui.Animate(&ui.Transition{Animation: internal.MotionMid(), Colors: true, Shadow: true})`——`internal.MotionMid()` 是 200ms antd EaseAntdInOut，注释只记“圆环另走 200ms”。旧探针（360×140，Column padding24，`val="b"`，RadioGroup：甲/乙/丙）RoleRadio「甲」bounds `{24,24,38,18.47754}`；`Hover("甲")` 后 `FrameRequested=true`，96ms 像素 `(31,25)`：`#dadada(218,218,218) → #3c8bf8(60,139,248) → #1a79ff(26,121,255)`，R/G/B progress `.823/.814/.811`，与 EaseAntdInOut(.64)=.821 相符而非 CSS ease(.64)=.910。静止不请求帧，300ms 停帧。
+
+### 90.2 实现
+
+- `ant/checkbox.go` 顶部新增 `radioRingColorMotion = ui.Animation{Duration: 200ms, Ease: internal.EaseCSS}`；把 Radio 外环 `dot` 的 `ui.Animate` 从 `internal.MotionMid()` 换为 `radioRingColorMotion`（仍 `Colors:true, Shadow:true`、200ms）。内点 300ms EaseInOutCirc 路径不动；尺寸/圆角/颜色/disabled/未选 hover 目标（border→Accent）与点击/焦点/波形语义不变，无新 API。
+
+### 90.3 测试、证据
+
+- 新增 `ant/uiux_radio_ring_motion_test.go::TestUIUXRadioRingHoverCSSEase`（360×140，Column padding24，val="b"，RadioGroup 甲/乙/丙）：对未选「甲」`Hover` 后 96ms 在 RoleRadio bounds 内扫描变化最大像素，得 `(31,25)`；R `218→43→26`，progress `.911`，对 `EaseCSS(.64)=.910`（旧 EaseAntdInOut 同点约 .821）。断言中间非端点、终态主色色相、300ms 停帧、之后 Advance16ms 不再请求帧；静止不请求帧。
+- 全 Radio/Checkbox 测试通过（`TestRadioGroupSelection`、`TestUIUXSelectionRadioGroupHorizontal`、`TestUIUXClickWaveRadioQuick`、Checkbox 组/重建/禁用等）；`go test ./ant -count=1` 通过；1556 张 `TestControlScreenshots` 通过且无静态变化；临时探针 `ant/r86_radio_hover_probe_test.go` 已删（日志 `.audit/r86-*`）。
+
+### 90.4 仍保留 / 边界
+
+- 只改 Radio 外环的颜色过渡曲线；内点 300ms EaseInOutCirc、200ms 时长、目标色、圆形尺寸、焦点环/点击 Wave/选中逻辑均不动。另记录未改的静态目标差异：antd `radio/style/index.js:191-193` 选中 hover 时背景为 `colorPrimaryHover` 且 border 为 `transparent`，本库选中分支当前 hover 仍把 border 设为 HoverColor(Accent)（`s.Hover(...BorderColor(hover))`）——这属静态 hover 目标，本轮只为曲线改名，不做该视觉改动。
+- MyGo ReduceMotion 仅让 moves 直达，Colors 仍平滑（既有边界）。Upload list.js 文件图标/`picture.js:181` 图标 hover、Menu 几何、Notification 600ms/200ms 列表容器高度、MyGo ghost 退场内容子树、成功/Steps 渐变与逐控件“交互 / 精致感”等旧 backlog 不变；整体 goal 保持 active。

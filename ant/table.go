@@ -974,6 +974,8 @@ func tableCheckboxFace(t *ui.Theme, checked, mixed func() bool) ui.Element {
 		style.Justify(style.Center),
 		style.NoShrink(true),
 		style.BorderWidth(1),
+		// antd checkbox/style/index.js:66：方块 transition: all 300ms（默认 CSS ease）。
+		ui.Animate(&ui.Transition{Animation: ui.Animation{Duration: 300 * time.Millisecond, Ease: internal.EaseCSS}, Colors: true}),
 		// 未选中：容器色底 + 常规描边，悬停（含所在行 / 按钮悬停）描边转主色。
 		style.When(unchecked,
 			style.Background(t.Surface),
@@ -988,11 +990,13 @@ func tableCheckboxFace(t *ui.Theme, checked, mixed func() bool) ui.Element {
 			style.Hover(style.BorderColor(t.Accent)),
 			style.GroupHover(style.BorderColor(t.Accent)),
 		),
-		// 全选 / 选中：主色实底 + 白勾。
+		// 全选 / 选中：主色实底 + 白勾；hover 时 background colorPrimaryHover、
+		// border transparent（antd checkbox/style/index.js:121-124,142-145）。
 		style.When(checked,
 			style.Background(t.Accent),
 			style.BorderColor(t.Accent),
-			style.Hover(style.Background(t.Accent)),
+			style.Hover(style.Background(HoverColor(t, t.Accent)), style.BorderColor(style.Transparent)),
+			style.GroupHover(style.Background(HoverColor(t, t.Accent)), style.BorderColor(style.Transparent)),
 		),
 	)
 	box.Children(func() {

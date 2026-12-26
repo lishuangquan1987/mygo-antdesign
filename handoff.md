@@ -647,7 +647,14 @@
 - **目标/缺口**：antd 6.7.2 `checkbox/style/index.js:121-124,142-145` 选中项 hover（wrapper 与自身 :hover）为 background colorPrimaryHover + borderColor transparent；本库 `ant/checkbox.go::checkboxFace` 选中分支 Hover/GroupHover 旧都设 `BorderColor(hover)`。旧探针 360×140 预勾选「同意协议」：初始填充 22,119,255；hover 后填充 64,150,255，顶边 `(26,25)`=82,160,255；直边中心新旧都等于填充，不能判回归。
 - **实现**：`ant/checkbox.go:152-153` 两处 `s.BorderColor(hover)` → `s.BorderColor(s.Transparent)`，背景仍 HoverColor，1px BorderWidth 不变；未选中/mixed、disabled、300ms Colors、Wave/焦点/几何/API 不变。共享 checkboxFace 覆盖 Checkbox / CheckboxGroup 子项 / 全选主框。
 - **验证**：新增 `ant/uiux_checkbox_checked_hover_border_test.go:21::TestUIUXCheckboxCheckedHoverTransparentBorder`：GroupHover hover 标签 + 直接 Hover 方块均需填充 64,150,255、顶边 `(26,25)` 新 123,182,255（旧 82,160,255）、R≥100 且 border.R−fill.R≥40（旧 18 会失败）；初始/移出回 22,119,255。新旧 PNG：仅 bbox `(24,25)-(40,41)` 28 个外缘像素、初始 0 差异。全 ant、1556 golden 无变化通过；探针 r111 已删；docs/20 §113。
-- **仍保留**：只改 Checkbox 选中 hover border transparent；未选中/mixed hover、背景、勾选动画、disabled/焦点/Wave/几何/文字/API 不变；直边中心像素相同，视觉差只在 1px 外缘抗锯齿 28 像素。独立视觉复选框 Table `tableCheckboxFace`、Transfer `transferSelectAllBox`/`transferCheckbox` 仍有 checked hover 目标差（Table 未到 colorPrimaryHover/transparent，Transfer 全选 border=hover 色，行框 checked 无 hover 分支），留后续候选；其余旧 backlog 不变；整体 goal active。
+- **仍保留**：只改 Checkbox 选中 hover border transparent；未选中/mixed hover、背景、勾选动画、disabled/焦点/Wave/几何/文字/API 不变；直边中心像素相同，视觉差只在 1px 外缘抗锯齿 28 像素。独立视觉复选框 Table `tableCheckboxFace`、Transfer `transferSelectAllBox`/`transferCheckbox` 的 checked hover 与 300ms Colors 已由 Round 106 §114 补齐；其余旧 backlog 不变；整体 goal active。
+
+### Round 106（goal round 106，2026-12-26 20:xx）
+
+- **目标/缺口**：Table 的 `tableCheckboxFace`、Transfer 的 `transferSelectAllBox` / `transferCheckbox` 是独立视觉复选框；antd Checkbox `checkbox/style/index.js:66,121-124,142-145` 的 checked hover 应为 bg colorPrimaryHover + border transparent，方块 Colors 300ms。旧：Table checked hover 只 Background(Accent)、无 GroupHover；Transfer 全选 hover border 仍 HoverColor；Transfer 行框 checked 无 hover；三处均无 300ms Colors。旧探针：Table 全选 22/44→仍22/44，行22/37→22/37；Transfer 全选 64/82（border 错），行框 22/37→22/37。
+- **实现**：`ant/table.go:978` 挂 300ms EaseCSS Colors；`:998-999` checked Hover/GroupHover 改 `Background(HoverColor)+BorderColor(Transparent)`。`ant/transfer.go:544` 全选挂 `transferItemColorMotion` 300ms，`:554` checked Hover border→Transparent；`transferCheckbox :626` 挂同行 transition，`:639-640` 补 checked Hover/GroupHover。未选中/mixed/disabled/行背景/几何/API 不变。
+- **验证**：新增 `ant/uiux_table_transfer_checkbox_hover_test.go:57::TestUIUXTableTransferCheckboxCheckedHover` 四路径（Table 全选/行、Transfer 全选/行），wrapper-only GroupHover + face Hover 都覆盖；初始 fill22,119,255；hover fill64,150,255，border R 121/102/123/102（R≥90、差≥25）；96ms fill R52 progress .714 对 EaseCSS(128/300)=.719，首帧/96ms 请求帧、300ms 停帧、移出回初始。全 ant、1556 golden 无变化通过；探针 r112 已删；docs/20 §114。
+- **仍保留**：只补三处独立视觉复选框 checked hover 与 300ms Colors；不改未选中/mixed/disabled、勾图标动画、行/列表项 motion、尺寸/点击语义/API；其余旧 backlog 不变；整体 goal active。
 
 ---
 

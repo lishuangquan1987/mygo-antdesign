@@ -540,6 +540,8 @@ func transferSelectAllBox(t *ui.Theme, cfg *controlConfig, picked *ui.Set[string
 		s.Justify(s.Center),
 		s.NoShrink(true),
 		s.BorderWidth(1),
+		// antd checkbox/style/index.js:66：方块 transition: all 300ms（默认 CSS ease）。
+		ui.Animate(&ui.Transition{Animation: transferItemColorMotion, Colors: true}),
 		s.Background(t.Surface),
 		s.BorderColor(t.Border),
 		// 未选 / 半选：悬停描边转主色；全选：主色实底 + 主色 hover 阶。
@@ -547,7 +549,9 @@ func transferSelectAllBox(t *ui.Theme, cfg *controlConfig, picked *ui.Set[string
 		s.When(func() bool { return status() == 2 },
 			s.Background(t.Accent),
 			s.BorderColor(t.Accent),
-			s.Hover(s.Background(HoverColor(t, t.Accent)), s.BorderColor(HoverColor(t, t.Accent))),
+			// antd checkbox/style/index.js:121-124,142-145：checked hover 的
+			// borderColor transparent（背景仍是 colorPrimaryHover）。
+			s.Hover(s.Background(HoverColor(t, t.Accent)), s.BorderColor(s.Transparent)),
 		),
 		// 禁用（整控件禁用或当前没有可见项）最后覆盖，保持灰底 + 常规描边。
 		s.When(disabledNow,
@@ -618,6 +622,8 @@ func transferCheckbox(t *ui.Theme, cfg *controlConfig, picked *ui.Set[string], k
 		s.Justify(s.Center),
 		s.NoShrink(true),
 		s.BorderWidth(1),
+		// antd checkbox/style/index.js:66：方块 transition: all 300ms（默认 CSS ease）。
+		ui.Animate(&ui.Transition{Animation: transferItemColorMotion, Colors: true}),
 		// 未勾选：容器色底 + 常规描边，悬停（含所在行悬停）描边转主色。
 		s.When(func() bool { return !checked() },
 			s.Background(t.Surface),
@@ -625,10 +631,13 @@ func transferCheckbox(t *ui.Theme, cfg *controlConfig, picked *ui.Set[string], k
 			s.Hover(s.BorderColor(t.Accent)),
 			s.GroupHover(s.BorderColor(t.Accent)),
 		),
-		// 勾选：主色实底 + 白勾。
+		// 勾选：主色实底 + 白勾；hover/组 hover 时 background
+		// colorPrimaryHover、border transparent（antd checkbox :121-124,142-145）。
 		s.When(checked,
 			s.Background(t.Accent),
 			s.BorderColor(t.Accent),
+			s.Hover(s.Background(HoverColor(t, t.Accent)), s.BorderColor(s.Transparent)),
+			s.GroupHover(s.Background(HoverColor(t, t.Accent)), s.BorderColor(s.Transparent)),
 		),
 		// 禁用：浅灰底 + 常规描边（后写覆盖前面的状态）。
 		s.When(off,

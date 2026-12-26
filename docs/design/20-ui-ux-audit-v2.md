@@ -2752,5 +2752,29 @@
 ### 113.4 仍保留 / 边界
 
 - 本轮只改 Checkbox 选中态 hover 的 border 目标色；不改变未选中/mixed hover、背景/勾选动画、disabled/焦点/Wave/几何/文字或 API。如实边界：直边中心像素不变，视觉差只在 1px 外缘抗锯齿（28 像素、顶边 R 82→123），不应宣称显著肉眼改善；同 Radio §101 的原则。
-- 独立实现的视觉复选框尚未纳入本轮：`ant/table.go::tableCheckboxFace` 的 checked hover 仍只 Background(Accent)、未设 colorPrimaryHover/transparent；`ant/transfer.go::transferSelectAllBox` 的 checked hover 仍 `BorderColor(HoverColor)`；`transferCheckbox` 的 checked 没有 hover 分支。这些属同形态的后续候选，不能误称本轮已覆盖 Table/Transfer 的复选框。
+- 独立实现的视觉复选框在 Round105 时尚未纳入：`ant/table.go::tableCheckboxFace` 与 `ant/transfer.go::transferSelectAllBox` / `transferCheckbox` 的 checked hover 目标与 300ms Colors 差，已由 Round 106 §114 补齐。
+- 其余旧 backlog（Notification 600ms/200ms 容器高度、Menu 几何、ghost 退场内容子树、ReduceMotion 等）不变；整体 goal 保持 active。
+
+## 114. Round 106：Table / Transfer 独立复选框补齐 checked hover 与 300ms Colors 过渡（2026-12-26，goal round 106）
+
+### 114.1 对照与缺口
+
+- antd Checkbox 同一规则：`checkbox/style/index.js:121-124,142-145` 的 checked hover（wrapper hover 与自身 `:hover`）为 `backgroundColor: colorPrimaryHover`、`borderColor: transparent`；`:66` 方块基础 `transition: all 300ms`（默认 CSS ease）。Table 选择列与 Transfer 的复选框在 antd 都直接使用 Checkbox，因此同样适用；Transfer 全选/行框不能例外。
+- 本库三个独立视觉复选框仍各有旧差：`ant/table.go::tableCheckboxFace` 的 checked 分支只有 `Background(t.Accent)`+`BorderColor(t.Accent)`+`Hover(Background(t.Accent))`（无 GroupHover、无 Colors Animate；checked hover 完全不改目标）；`ant/transfer.go::transferSelectAllBox` 的 checked hover 已把背景改为 HoverColor，但 border 仍 HoverColor；`transferCheckbox` 的 checked 分支只有 Accent 背景/边框、完全没有 hover 分支，三处均无 300ms Colors。
+- 旧探针：Table 420×280、一行「甲」+`TableSelection`，点击行选中全部后移出指针等 320ms：表头「全选」bounds `{1,18.23877,32,16}`、accent box `{minX:9,cy0:18,cy1:33}`，初始 border `(44,131,254)`/fill `(22,119,255)`，hover 标签或方块仍 `(44,131,254)/(22,119,255)`；行「选择第 1 行」bounds `{1,61.71631,32,32}`、box `{minX:9,cy0:70,cy1:85}`，初始 `(42,131,255)/(22,119,255)`，hover 仍 fill22（border 37,129,255 只因行 hover 底变更）。Transfer 600×380、Column padding12、点击「候选 A/B」后：全选「全选 未选」bounds `{25,24.5,16,16}`、box `{minX:25,cy0:25,cy1:40}`，初始 `(44,132,255)/(22,119,255)`，旧 hover `(82,160,255)/(64,150,255)`（背景对、border 非 transparent）；行「候选 A」bounds `{13,53,178,32}`、box `{minX:25,cy0:61,cy1:76}`，初始 `(42,131,255)/(22,119,255)`，旧 label/face hover 均仍 fill22。
+
+### 114.2 实现
+
+- `ant/table.go::tableCheckboxFace`：新建方块挂 `ui.Animate{300ms EaseCSS, Colors:true}`（table.go:978）；checked 分支的 Hover 改为 `Background(HoverColor(t,t.Accent)), BorderColor(style.Transparent)`，并补同值 `GroupHover`（:998-999）。未选中/mixed 的 hover 边框→Accent、disabled 分支/勾/半选图标/几何/点击不变。
+- `ant/transfer.go::transferSelectAllBox`：挂 `ui.Animate{transferItemColorMotion, Colors:true}`（:544；已有 `transferItemColorMotion` 为 300ms EaseCSS）；checked Hover 的 `BorderColor` 由 HoverColor 改 `s.Transparent`（:554）。`transferCheckbox`：挂同款 Colors（:626）；checked 分支补 `Hover` 与 `GroupHover` 的 `Background(HoverColor), BorderColor(s.Transparent)`（:639-640）；off/disabled 分支不动。
+- Table 两处 ButtonBase（hc/cb）与 Transfer 行已有 `.Group()`，Transfer 全选是自身 Hover；无新导出 API、无状态语义变更。
+
+### 114.3 验证
+
+- 新增 `ant/uiux_table_transfer_checkbox_hover_test.go:57::TestUIUXTableTransferCheckboxCheckedHover`：Table 一行全选后逐项测「全选」与「选择第 1 行」，分别移入 wrapper-only（GroupHover）与方块中心（Hover）；Transfer 点击两行后测「全选 未选」与「候选 A」行框（行标签 GroupHover + 方块中心 Hover）。四路径均断言初始 fill `(22,119,255)`；hover 终态 fill `(64,150,255)`，border R≥90 且 border.R−fill.R≥25（新 R 121/102/123/102；旧 44/37/82/37 会失败）；96ms fill R=52 → progress `.714` 对 `EaseCSS(128/300)=.719`（容差 .04），首帧/96ms `FrameRequested=true`、300ms 后停帧并回初始色。
+- 全 `ant` 通过；1556 张 golden 通过（hover-only + mid-frame 改动，无静态变化）。临时探针 `ant/r112_table_transfer_checkbox_hover_probe_test.go` 已删，日志 `.audit/r112-*`。
+
+### 114.4 仍保留 / 边界
+
+- 本轮只补齐 Table/Transfer 三个独立视觉复选框 checked 态的 hover 目标（含 GroupHover）与 300ms Colors 过渡；不改未选中/mixed/disabled、check 图标入场/退场、行/列表项背景过渡、尺寸/圆角/1px 边框、点击/键盘/集合语义或 API。Table 的 `tableColorMotion` 是 200ms（td/th 行底色）与本轮 checkbox 300ms 分开，未混用。
 - 其余旧 backlog（Notification 600ms/200ms 容器高度、Menu 几何、ghost 退场内容子树、ReduceMotion 等）不变；整体 goal 保持 active。

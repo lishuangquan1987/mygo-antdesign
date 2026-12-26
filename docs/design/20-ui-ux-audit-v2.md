@@ -1639,3 +1639,28 @@
 
 - 本轮只关闭已选 picture-card 文件格 hover 描边。Upload 列表的文件名/操作图标 `transition: all 300ms`（list.js:37/51）与 list.js:37 文本色路径仍未做；Dragger 的 Colors 对 dragOver 背景的额外补间边界不变（§63.4）。覆盖层让状态切换时描边色也平滑 300ms（新增的合法行为）。
 - MyGo ReduceMotion 仅让 moves（Pose/Position/Size）直达，Colors 仍平滑（既有边界）。Steps `current` 状态重建过渡仍未做（§57.4）；Table 表头 th/其它 transition（§58.4）、Menu 几何、Notification 600ms/200ms 列表容器高度、MyGo ghost 退场内容子树、成功/Steps 渐变与逐控件“交互 / 精致感”等旧 backlog 不变；整体 goal 保持 active。
+
+> **后续（Round 58，§66）：** 已选 picture-card 的「移除」提示 hover opacity 0→1 300ms 已关闭；list.js:37/51 的文件名/操作图标与 list.js 文本色路径仍未做。
+
+## 66. Round 58：Upload picture-card「移除」提示 hover opacity 300ms 淡入（2026-12-26，goal round 58）
+
+### 66.1 对照与缺口
+
+- antd 6.7.2 `upload/style/picture.js:157-170`：picture-card item hover 时 `actions` 容器 `opacity: 1`，actions 容器声明 `transition: all 300ms`（默认 CSS ease，line 170），初始 opacity 0；图标子项另有 `all 300ms`。
+- 本库 `ant/upload.go` 的已选 picture-card 文件格把「移除」提示做成一个始终占位、固定行高的 `ui.Text`（避免 hover 引起高度跳动），其 `s.Opacity(func() { hovered ? 1 : 0 })` 是硬切。这一 hover 提示对应 antd actions 的 0→1 opacity 过渡，但此前没有 `ui.Animate`。
+
+### 66.2 实现
+
+- 在 `ui.Text(loc().UploadRemove).Style(...)` 的 Style 末尾追加 `ui.Animate(&ui.Transition{Animation: uploadHoverColorMotion, Opacity: true})`（复用 300ms `EaseCSS` 共享动画）。hover 只在透明度 0↔1 间渐变；布局占位、字号、Danger 色、文本内容都不变。
+- 仅 picture-card 的「移除」提示；没有给 Upload 列表行移除按钮的 `opacity` 加过渡——antd list.js 的 list action 没有声明 opacity transition（仅 icon color `all 300ms`，不是本轮目标），保持瞬时显示。
+
+### 66.3 测试、证据
+
+- 扩展 `ant/uiux_upload_hover_motion_test.go::TestUIUXUploadHoverColorTransitions` 第五段 `picture_file_remove_text_fade`（800×420；`Upload([封面.png], UploadPictureCard())`）。`tt.Find(dl.UploadRemove)` 的 Text bounds `{X:52,Y:95,W:48,H:15.84}`；在矩形内取最深像素的 RGB 和作 opacity 指标（白底/全透明 = 765，全显 Danger #ff4d4f = 255+77+79 = 411）。
+- 初始 metric 765（全透明、无帧请求）；`Hover("封面.png")` 后 `FrameRequested`，首帧 727，随后 `608 → 511 → 455 → 425 → 413 → 411` 停帧（中间透明度均异于 765/411）；`MoveTo(4,400)` 移出后 `FrameRequested`，淡出经中间值回 765 停帧。
+- 探针日志 `.audit/r62-upload-fade-probe.log`（临时 `ant/r62_upload_fade_probe_test.go` 已删）。`go test ./ant -count=1`、`go test ./samples -run '^TestControlScreenshots$' -count=1`（1556 张 golden，静态无 hover 无变化）通过；静态门禁/lint/API 兼容/文档覆盖与全量 `go test ./... -count=1` 见收尾日志。
+
+### 66.4 仍保留 / 边界
+
+- 只给 picture-card actions 的「移除」提示 opacity 铺了 300ms；list.js:37 的 file name `all 300ms`、list.js:51 的 action icon color transition、picture.js:181 的图标 color hover 尚未迁移（部分还在 `ui.Dynamic` 重建路径上）。Upload 列表的移除按钮 opacity 在 antd 中无 transition，故意保持瞬时。
+- MyGo ReduceMotion 仅让 moves（Pose/Position/Size）直达，Opacity/Colors 仍平滑（既有边界）。Steps `current` 状态重建过渡仍未做（§57.4）；Table 表头 th/其它 transition（§58.4）、Menu 几何、Notification 600ms/200ms 列表容器高度、MyGo ghost 退场内容子树、成功/Steps 渐变与逐控件“交互 / 精致感”等旧 backlog 不变；整体 goal 保持 active。

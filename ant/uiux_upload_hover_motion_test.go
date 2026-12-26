@@ -38,6 +38,21 @@ func uploadColorLoop(tt *ui.Tester, sample func() uint32) []uint32 {
 	return out
 }
 
+// uploadMinRGBSum 返回矩形内最深像素的 RGB 和，用作透明度渐显（0 → 1）的
+// 单一数值指标：白底 765，全显 Danger 红约 411。
+func uploadMinRGBSum(img *image.RGBA, r ui.Rect) int {
+	best := 765
+	for y := int(r.Y); y < int(r.Y+r.H); y++ {
+		for x := int(r.X); x < int(r.X+r.W); x++ {
+			c := img.RGBAAt(x, y)
+			if sum := int(c.R) + int(c.G) + int(c.B); sum < best {
+				best = sum
+			}
+		}
+	}
+	return best
+}
+
 // TestUIUXUploadHoverColorTransitions：antd upload/style/dragger.js:18 与
 // picture.js:103 的 dashed 上传区 border-color 300ms（缺省 CSS ease），
 // list.js:27 的 list-item background-color 300ms（controlItemBgHover
@@ -268,6 +283,92 @@ func TestUIUXUploadHoverColorTransitions(t *testing.T) {
 		tt.Frame()
 		if got := pix(); got != start {
 			t.Errorf("已选 picture-card 文件格移出应回初始 border：got=%06x want=%06x", got, start)
+		}
+	})
+
+	// 已选 picture-card 的「移除」提示占用固定行高，hover 时通过透明度显示。
+	// antd picture.js:162-170 的 actions 容器 transition: all 300ms，opacity
+	// 0→1；此前本库只有 s.Opacity 硬切，现挂 uploadHoverColorMotion Opacity。
+	t.Run("picture file remove text fade", func(t *testing.T) {
+		files := ui.NewSignalFunc([]ant.UploadFile{{Name: "封面.png", Path: "/c.png"}}, slices.Equal)
+		tt := ui.NewTester(func() {
+			ant.Apply(ant.Light())
+			ui.Column().Style(s.Padding(24), s.Width(700)).Children(func() {
+				ant.Upload(files, ant.UploadPictureCard())
+			})
+		}, 800, 420)
+		defer tt.Close()
+		tt.SetLocale("zh-Hans")
+		tt.Frame()
+		tt.Frame()
+		text, ok := tt.Find(dl.UploadRemove)
+		if !ok {
+			t.Fatalf("找不到 picture-card 悬停提示 %q", dl.UploadRemove)
+		}
+		metric := func() int { return uploadMinRGBSum(tt.Image(), text) }
+		start := metric()
+		if start != 765 {
+			t.Fatalf("初始化 %q 应为全透明（白底 RGB 和=765），got=%d", dl.UploadRemove, start)
+		}
+		if tt.FrameRequested() {
+			t.Fatal("Upload 静止时不应请求帧")
+		}
+		if err := tt.Hover("封面.png"); err != nil {
+			t.Fatal(err)
+		}
+		tt.Frame()
+		if !tt.FrameRequested() {
+			t.Fatal("picture-card 文件格悬停应启动 300ms 移除文字淡入并请求帧")
+		}
+		first := metric()
+		var fadeIn []int
+		for i := 0; i < 24 && tt.FrameRequested(); i++ {
+			tt.Advance(16 * time.Millisecond)
+			tt.Frame()
+			fadeIn = append(fadeIn, metric())
+		}
+		if tt.FrameRequested() {
+			t.Fatal("picture-card 移除文字淡入超过预期帧仍未停稳")
+		}
+		const shown = 411 // Danger #ff4d4f 全显时最深的 RGB 和
+		if got := fadeIn[len(fadeIn)-1]; got != shown {
+			t.Errorf("picture-card 移除文字 hover 终态 metric=%d，want %d（全显 Danger）", got, shown)
+		}
+		sawMid := first != start && first != shown
+		for _, v := range fadeIn {
+			if v != start && v != shown {
+				sawMid = true
+			}
+		}
+		if !sawMid {
+			t.Errorf("picture-card 移除文字淡入未经过中间透明度：first=%d samples=%v", first, fadeIn)
+		}
+		// 移出：300ms 淡出回全透明。
+		tt.MoveTo(ui.Point{X: 4, Y: 400})
+		tt.Frame()
+		if !tt.FrameRequested() {
+			t.Fatal("picture-card 文件格移出应启动 300ms 移除文字淡出并请求帧")
+		}
+		var fadeOut []int
+		for i := 0; i < 24 && tt.FrameRequested(); i++ {
+			tt.Advance(16 * time.Millisecond)
+			tt.Frame()
+			fadeOut = append(fadeOut, metric())
+		}
+		if tt.FrameRequested() {
+			t.Fatal("picture-card 移除文字淡出超过预期帧仍未停稳")
+		}
+		if got := fadeOut[len(fadeOut)-1]; got != start {
+			t.Errorf("picture-card 移除文字移出终态 metric=%d，want 白底 %d", got, start)
+		}
+		sawOutMid := false
+		for _, v := range fadeOut {
+			if v != start && v != shown {
+				sawOutMid = true
+			}
+		}
+		if !sawOutMid {
+			t.Errorf("picture-card 移除文字淡出未经过中间透明度：samples=%v", fadeOut)
 		}
 	})
 }

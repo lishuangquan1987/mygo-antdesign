@@ -220,6 +220,9 @@ func Upload(files *ui.Signal[[]UploadFile], opts ...UploadOption) ui.Element {
 											}
 											return 0
 										}),
+										// antd picture.js:162-170：actions 容器 transition: all 300ms，
+										// hover 时 opacity 0→1；文字占位固定、仅透明度渐变。
+										ui.Animate(&ui.Transition{Animation: uploadHoverColorMotion, Opacity: true}),
 									)
 								}
 							})

@@ -4,6 +4,11 @@
 
 ## [Unreleased]
 
+### Round 58：Upload picture-card「移除」提示 hover opacity 300ms 淡入（2026-12-26，goal round 58）
+
+- **动效对齐**：`ant/upload.go` 已选 picture-card 的 fixed-slot「移除」Text Style 追加 `ui.Animate{Animation: uploadHoverColorMotion, Opacity:true}`（300ms EaseCSS），对齐 antd `upload/style/picture.js:157-170` actions hover opacity 0→1 的 `transition: all 300ms`；不再硬切，行高/占位/文本不变，无新 API。列表行移除按钮 opacity 在 antd 无 transition，故意不加。
+- **测试**：`TestUIUXUploadHoverColorTransitions` 新增第五段 `picture_file_remove_text_fade`：最深像素 RGB 和 765（透明白底）→727→608→511→455→425→413→411（全显 Danger #ff4d4f）停帧；移出经中间值回 765。`go test ./ant`、`TestControlScreenshots`（1556 无变化）通过；docs/20 §66。
+
 ### Round 57：Upload 已选 picture-card 文件格 hover 描边 300ms（2026-12-26，goal round 57）
 
 - **动效对齐**：关闭 §63.4 边界。`ant/upload.go` 的已选 picture-card cell 保留 1px 透明边框占位与原 300ms EaseInOutCirc Enter/Exit Transition；描边改由绝对覆盖层 Box（Insets -1、`PassThrough`）独立挂 300ms EaseCSS `Colors`，状态描边（错误红实线/上传中虚线/灰实线）与 hover 主色 #1677ff 都随 300ms 补间。静态像素/布局不变，无新 API。

@@ -354,6 +354,12 @@
 - **测试/证据**：`uiux_upload_hover_motion_test` 第四段 picture_file_border：RoleButton `移除 封面.png` bounds {24,24,104,104}，顶边 (32,24) d9d9d9→c4cfdd→82adea→4d93f4→2e83fa→1e7bfd→1777ff→1677ff 停帧，移出500ms回 d9d9d9。`TestUIUXMotionUploadPictureKeepsRow` 改为错误态立即 bounds 不变，Advance(400)+Frame 后 !Animating 且 bounds 仍不变（描边合法动画非重播 Enter）。`go test ./ant -count=1`、`TestControlScreenshots`（1556 无变化）通过。探针 `.audit/r61-picture-border-probe.log` 已删；docs/20 §65。
 - **仍保留**：Upload 列表文件名/操作图标 all 300ms（list.js:37/51）未做；Dragger dragOver 背景额外补间（§63.4）；状态描边色现也平滑 300ms（border-style 离散切换即时）。ReduceMotion Colors 仍平滑；Steps current、Table表头其余、Menu几何、Notification600ms/200ms高度、MyGo ghost、逐控件精致感等旧backlog。整体goal active。
 
+### Round 58（goal round 58，2026-12-26 10:xx）
+
+- **已实现**：`ant/upload.go` picture-card 已选文件格的固定占位「移除」Text（`ui.Text(loc().UploadRemove)`）在 `s.Opacity(hovered ?1:0)` 后追加 `ui.Animate{Animation: uploadHoverColorMotion, Opacity:true}`（300ms EaseCSS）。对齐 antd `upload/style/picture.js:157-170` actions hover `opacity 0→1` + actions `transition: all 300ms`。只改透明度，行高/占位/字号/Danger 色不变，无新API；列表行移除按钮 opacity 在 antd 无 transition，未加。
+- **测试/证据**：`uiux_upload_hover_motion_test` 第五段 `picture_file_remove_text_fade`：800×420, 封面.png picture card；`tt.Find(dl.UploadRemove)` bounds {52,95,48,15.84}，矩形内最深像素 RGB 和：初始765（白/透明）、hover首帧727→608→511→455→425→413→411（#ff4d4f全显）停，移出 req 后中间值回765。`go test ./ant -count=1`、`TestControlScreenshots`（1556无变化）通过。探针 `.audit/r62-upload-fade-probe.log` 已删；docs/20 §66。
+- **仍保留**：list.js:37 filename all 300ms、list.js:51 action icon color、picture.js:181 icon hover color 未迁；Upload列表移除按钮 opacity 故意保持瞬时（antd 无transition）。ReduceMotion Opacity/Colors 仍平滑；Steps current、Table表头其余、Menu几何、Notification600ms/200ms高度、MyGo ghost、逐控件精致感等旧backlog。整体goal active。
+
 ---
 
 ## 0. 用户要求与当前停止点

@@ -66,7 +66,8 @@ func inputPlaceholderColor(t *ui.Theme, cfg *controlConfig) s.Color {
 }
 
 // inputFrameColors 输入框外框三态配色的单一来源（TextInput / TextArea /
-// NumberInput 共用，避免状态色规则三处漂移）：返回底色、常规描边、悬停描边。
+// NumberInput 与 DateInput / TimeInput / DateRangeInput 共用，避免状态色
+// 规则漂移）：返回底色、常规描边、悬停描边。
 // 禁用态由 antd 配色显式绘制（灰底 + 常规描边），悬停描边不生效。
 func inputFrameColors(t *ui.Theme, cfg *controlConfig, invalid bool) (bg, border, hover s.Color) {
 	bg, border = t.Surface, t.Border
@@ -90,7 +91,7 @@ func inputFrameColors(t *ui.Theme, cfg *controlConfig, invalid bool) (bg, border
 // 容器本身不可聚焦，内层原语聚焦时生效）。
 func inputFrame(t *ui.Theme, cfg *controlConfig) ui.Element {
 	inv := formItemInvalidSnapshot()
-	bg, border, hover := inputFrameColors(t, cfg, inv.staticForStyle())
+	bg, border, _ := inputFrameColors(t, cfg, inv.staticForStyle())
 	r := internal.ControlRadius(t, cfg.size)
 	attrs := []s.Attr{
 		s.Width(s.Fill),
@@ -112,9 +113,9 @@ func inputFrame(t *ui.Theme, cfg *controlConfig) ui.Element {
 			Shadow:    true,
 		}),
 	}
-	if !cfg.disabled {
-		attrs = append(attrs, s.Hover(s.BorderColor(hover)))
-	}
+	// 悬停/聚焦边色由 inputFocusRing 的互斥 When 层负责：MyGo 的状态合并
+	// 顺序 Hover 晚于 FocusWithin（style/attr.go:190-193），若保留
+	// s.Hover(BorderColor())，鼠标悬停中点击聚焦会停在 hover 色。
 	el := ui.Row().Style(attrs...)
 	el = joinRadius(el, r)
 	return bindFormInvalidInput(el, t, cfg, inv)
@@ -216,16 +217,34 @@ func inputEffectiveStatusWith(status Status, invalid bool) Status {
 	return status
 }
 
-// inputFocusRing 聚焦态：1px 状态色描边 + 2px 10% 同色光环（antd box-shadow
-// controlOutline），不改变布局尺寸。v2 中作为 FocusWithin 状态样式追加到
-// 容器上（内层原语聚焦时生效）；调用方应在构建期调用一次，不要放进
-// `if inp.Focused()` 这类一次性判断里。
+// inputFocusRing 开关态：聚焦为 1px 状态色描边 + 2px 10% 同色光环（antd
+// box-shadow controlOutline），悬停为对应语义的 hover 边色，不改变布局尺寸。
+// 调用方应在构建期调用一次，不要放进 `if inp.Focused()` 这类一次性判断里。
+// 边框色不能直接用 s.Hover(BorderColor)：MyGo 状态合并顺序 FocusWithin 在前、
+// Hover 在后（style/attr.go:190-193），鼠标悬停中点击聚焦时 hover 边色会盖掉
+// 聚焦 active 边色（实测 TextInput 点击后停在 64,150,255）。因此 hover 用
+// OnHover 信号，悬停/聚焦边色由互斥的 When 层决定，FocusWithin 只保留 shadow。
 func inputFocusRing(el ui.Element, t *ui.Theme, cfg *controlConfig) {
-	col := inputStatusBaseWith(t, cfg.inputStatus(), formItemInvalidSnapshot().staticForStyle())
+	col := inputFocusBorder(el, t, cfg)
 	el.Style(s.FocusWithin(
-		s.BorderColor(col),
 		s.Shadow(s.BoxShadow{X: 0, Y: 0, Blur: 0, Spread: 2, Color: col.Alpha(0.1)}),
 	))
+}
+
+// inputFocusBorder 只安装 inputFocusRing 的悬停/聚焦边色，返回 active 边色。
+// 复合输入控件若自带分段原生焦点指示（TimeInput），由调用方只调用本函数而
+// 不叠加外框 shadow，避免键盘 Tab 时原生分段环与外层光环形成双环。
+func inputFocusBorder(el ui.Element, t *ui.Theme, cfg *controlConfig) s.Color {
+	invalid := formItemInvalidSnapshot().staticForStyle()
+	col := inputStatusBaseWith(t, cfg.inputStatus(), invalid)
+	_, _, hoverCol := inputFrameColors(t, cfg, invalid)
+	hovered := ui.NewSignal(false)
+	el.Style(
+		s.When(func() bool { return hovered.Get() && !el.FocusWithin() }, s.BorderColor(hoverCol)),
+		s.When(func() bool { return el.FocusWithin() }, s.BorderColor(col)),
+	)
+	el.OnHover(func(in bool) { hovered.Set(in) })
+	return col
 }
 
 // addonBox 前置 / 后置标签块（antd addon）：colorFillAlter 底、colorBorder 描边、
@@ -530,7 +549,7 @@ func TextArea(value *ui.Signal[string], opts ...ControlOption) ui.Element {
 	inv := formItemInvalidSnapshot()
 	build := func() ui.Element {
 		invalid := inv.staticForStyle()
-		bg, border, hover := inputFrameColors(t, cfg, invalid)
+		bg, border, _ := inputFrameColors(t, cfg, invalid)
 		// 行高对齐 antd：lineHeight 1.5715 × fontSize（标准档 14→22px），
 		// 外框高 = 上下 padding 8 + rows×22 + 上下 1px 描边（antd rows=3 → 76，
 		// rows=6 → 142；此前 1.7×14=24/行 偏高了 2px/行）。
@@ -553,9 +572,7 @@ func TextArea(value *ui.Signal[string], opts ...ControlOption) ui.Element {
 			s.BorderWidth(1),
 			s.BorderColor(border),
 		}
-		if !cfg.disabled {
-			attrs = append(attrs, s.Hover(s.BorderColor(hover)))
-		}
+		// 悬停/聚焦边色由 inputFocusRing 的互斥 When 层负责（同上）。
 		el := ui.Row().Style(attrs...)
 		el = joinRadius(el, r)
 		var inp ui.Element
@@ -835,7 +852,7 @@ func NumberInput(value *ui.Signal[float64], opts ...ControlOption) ui.Element {
 	// “1.” 会被改写成 “1”）。
 	text := ui.NewSignal(format(value.Peek()))
 	inv := formItemInvalidSnapshot()
-	bg, border, hover := inputFrameColors(t, cfg, inv.staticForStyle())
+	bg, border, _ := inputFrameColors(t, cfg, inv.staticForStyle())
 	frameAttrs := []s.Attr{
 		s.Width(width),
 		s.Height(h),
@@ -855,9 +872,7 @@ func NumberInput(value *ui.Signal[float64], opts ...ControlOption) ui.Element {
 			Shadow:    true,
 		}),
 	}
-	if !cfg.disabled {
-		frameAttrs = append(frameAttrs, s.Hover(s.BorderColor(hover)))
-	}
+	// 悬停/聚焦边色由 inputFocusRing 的互斥 When 层负责（同上）。
 	frame := ui.Row().Style(frameAttrs...)
 	frame = joinRadius(frame, r)
 

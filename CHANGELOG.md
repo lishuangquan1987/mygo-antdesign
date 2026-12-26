@@ -4,6 +4,13 @@
 
 ## [Unreleased]
 
+### Round 110：DateInput / TimeInput / DateRangeInput 对齐 outlined 焦点环与 200ms 过渡，并修复输入框 hover 覆盖 focus 边色（2026-12-26，goal round 110）
+
+- **动效/状态对齐**：antd 6.7.2 `date-picker/style/index.js:94` picker root `transition: border / box-shadow / background-color 200ms`（CSS ease），并经 `variants.js` 套用 input outlined：hover 只换 border 并保持白底，`:focus-within` 为 1px primary 边 + 2px 10% 光环。本地 `wrapPickerWidth` 之前无 focus 样式/过渡；DateInput/DateRangeInput 还误继承 MyGo buttonStyle 的灰色 hover 底与偏深即时 focus ring，TimeInput 只有硬切主色边。现 `ant/picker.go:421` 起用 `inputFrameColors`、`FocusRing(false)` 与 200ms EaseCSS Colors+Shadow：DateInput/DateRangeInput 调 `inputFocusRing` 得 1px active 边 + 2px halo；TimeInput 的 `focusHalo=false` 只调 `inputFocusBorder` 过渡边框、不叠外框 halo（保留分段原生 pill/ring，防键盘双环）；picker 的 Hover 仅覆盖 `Background(bg)` 保持白底。无 API/面板行为变更。
+- **额外修复（全局输入框）**：MyGo 状态顺序 FocusWithin 早于 Hover（`style/attr.go:190-199`），实测 **TextInput 悬停中聚焦** 边框停在 64,150,255 而非 primary 22,119,255（旧测试只无 hover 的 tt.Focus 未覆盖）。`ant/input.go:237::inputFocusBorder` 改 `OnHover` 信号 + 互斥 `When(focus)` / `When(hover && !focus)`；`inputFocusRing`（`:227`）保留 `FocusWithin` shadow；`inputFrame`/TextArea/NumberInput 移除状态 hover 边色，所有经 inputFrame/inputFocusRing 的输入路径统一 focus 覆盖 hover。
+- **测试/证据**：新增 `ant/uiux_picker_focus_motion_test.go:23::TestUIUXPickerHoverFocusRingMotion` 四路径（TextInput/DateInput/DateRangeInput/TimeInput）：初始边217/光环白/背景白；hover 96ms 中间→终态边64,150,255、白底；hover 中聚焦 96ms→终态边22,119,255、白底，前三者光环→231,241,255，TimeInput 不叠外 halo（白）；指针移出但焦点保持时色/环不回落；再失焦回217/白。另 `:201::TestUIUXTimeInputKeyboardFocusRing` 验证键盘 Tab 后外框边22,119,255、外 halo 白，同时分段原生环145,202,255仍在。全 ant 通过；1556 golden 32 张变化（input-05/08/12/29/50、select-21/23/32 ×4），Pillow diff 确认仅边框/光环及 DateInput hover 背景245→255（dark39→20）修复，白名单重生成二次通过；探针已删，日志 `.audit/r118-*`。
+- **边界**：只修 outlined 输入/选择器包装层 hover/focus 与全局 inputFocusRing 优先级；不改 picker 面板内部其它 transition、逻辑/API 或 Checkbox/Radio/Select trigger 等独立状态层。TimeInput 不叠外框 halo（保留 MyGo 分段原生 pill/ring；键盘时非 antd 完整外环）；MyGo `OnHover` 是单回调赋值，调用方若在返回的 ant 输入控件上再次 `.OnHover` 会覆盖内部悬停信号（与 Button/Checkbox/Select/Slider 等其它内部占用 OnHover 的控件一致，无叠加 API）。旧 backlog 不变；整体 goal active。
+
 ### Round 109：审查台账校准——关闭 ProgressSuccessColor 与移动端初始偏差的过期记录（2026-12-26，goal round 109）
 
 - **台账/注释校准**：`ant/feedback.go::ProgressStrokeColor` 仍写“success.strokeColor 仍未移植”，但 `ProgressSuccessColor` 已由 Round16/17（§25/§26）实现；antd `progress.d.ts:40-42` 的 `SuccessProps.strokeColor?: string` 仅接受 string，无渐变形式。改正 godoc；docs/20 §40.1/§38 旧边界加历史注记（Round35/36 §43/§44 `ProgressStrokeGradient` 等）；docs/16 §12.2 的 2026-12-18 初始偏差清单加状态提示，并标注 §12.4 已关闭的 #4 NumberKeyboard、#5 ImageViewer、#8 Stepper、#9 WaterMark、#10 PickerView 等条目。

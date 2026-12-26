@@ -676,6 +676,13 @@
 - **验证**：`go test ./ant -run Progress -count=1`、`go test ./ant-mobile -count=1`（含 Progress success/渐变与 16 张 mobile golden）通过；gofmt、git diff --check 干净。docs20 §117、CHANGELOG Round109。无 golden/API/行为变化。
 - **仍保留**：Notification 600ms/200ms 容器高度、Menu 几何（本地无独立 Menu 状态）、ghost 退场内容子树、ReduceMotion 等旧 backlog 不变；整体 goal active。
 
+### Round 110（goal round 110，2026-12-26 22:xx）
+
+- **目标/缺口**：antd `date-picker/style/index.js:94` root 走 input outlined（`input/style/variants.js:25-39`）：border/box-shadow/background-color 200ms CSS ease；hover 只换 border、白底不变，`:focus-within` 为 1px primary 边 + 2px 10% 光环。旧探针（420×180）：DateInput/DateRangeInput 初始边217/光环白/背景白→hover 灰底245、边仍217→聚焦即时深蓝环145,202,255、边仍217、无帧；TimeInput focus 边硬切22,119,255无光环。额外发现 MyGo 状态顺序 FocusWithin→Hover（`style/attr.go:190-199`），TextInput 先 hover 再聚焦边框永久停在64,150,255（旧测试只 Focus 未 hover）。
+- **实现**：`input.go:237::inputFocusBorder` 改 OnHover 信号 + 互斥 When：`When(hovered && !FocusWithin)` hoverCol、`When(FocusWithin)` activeCol；`inputFocusRing`（`:227`）在其上叠 FocusWithin 2px halo；移除 inputFrame/TextArea/NumberInput/picker 的 s.Hover(BorderColor)；`picker.go:421::wrapPickerWidth` 接 `inputFrameColors` + 200ms EaseCSS Colors/Shadow、`FocusRing(false)` 关外层原生即时环、Hover Background(bg) 保白底。DateInput/DateRangeInput `focusHalo=true` 调 inputFocusRing；**TimeInput `focusHalo=false` 只调 inputFocusBorder，不叠外框 halo**（MyGo 分段自身在键盘 Tab 有原生 pill/ring，叠加会双环；`FocusRing(false)` 只作用 wrapper，无子节点 API）。无 API/面板行为变更。
+- **验证**：新增 `ant/uiux_picker_focus_motion_test.go:23::TestUIUXPickerHoverFocusRingMotion` 四路径 TextInput/DateInput/DateRangeInput/TimeInput：初始217/白/白；hover 96ms中间→终态64,150,255白底；hover中focus 96ms→终态22,119,255/白底，前三者光环231,241,255，TimeInput 外 halo 白；移出但焦点保持时边/环不回落；失焦回217/白。另 `:201::TestUIUXTimeInputKeyboardFocusRing`：Tab 后外框边22,119,255、外 halo 白，分段原生环145,202,255仍在。全ant通过；1556 golden 32张变化（input-05/08/12/29/50、select-21/23/32 ×4），Pillow diff确认只边框/光环与DateInput hover背景245→255（dark39→20）修复，白名单重生成二次通过。探针已删；docs20 §118。
+- **仍保留**：只改 outlined 输入/选择器包装层与 inputFocusRing 优先级；不改 picker 面板内部其它 transition、逻辑/API 或 Checkbox/Radio/Select trigger 等独立状态层。TimeInput 不叠外框 halo、保留分段原生 pill/ring（键盘时非 antd 完整外环）；MyGo OnHover 单回调赋值，调用方再 `.OnHover` 会覆盖内部悬停信号，与 Button/Checkbox/Select/Slider 等其它内部占用 OnHover 的控件同一边界，无叠加 API。旧 backlog 不变；整体 goal active。
+
 ---
 
 ## 0. 用户要求与当前停止点

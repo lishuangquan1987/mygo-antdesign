@@ -63,7 +63,9 @@ func TimeInput(tm *ui.Signal[time.Time], opts ...ControlOption) ui.Element {
 	outer := ui.Box().Style(widthAttr, s.Height(height))
 	var clock ui.Element
 	outer.Children(func() {
-		pick := wrapPickerWidth(func() ui.Element { return ui.TimeInput(tm) }, opts, 56)
+		// TimeInput 的每个分段自带原生焦点 pill/ring（键盘 Tab 可见），
+		// 这里只接 outlined 边框的 hover/focus 过渡，不再叠加外框 2px halo。
+		pick := wrapPickerWidth(func() ui.Element { return ui.TimeInput(tm) }, opts, 56, false)
 		pick.Style(s.Width(s.Fill), s.Height(s.Fill))
 		if cfg.disabled || cfg.readonly {
 			return
@@ -306,7 +308,7 @@ const iconClockCircle = `<?xml version="1.0" standalone="no"?><svg xmlns="http:/
 //	range := ui.NewSignal(ui.DateRange{Start: from, End: to})
 //	ant.DateRangeInput(range, ant.AriaLabel("订单日期"))
 func DateRangeInput(r *ui.Signal[ui.DateRange], opts ...ControlOption) ui.Element {
-	return wrapPickerWidth(func() ui.Element { return ui.DateRangeInput(r) }, opts, 76)
+	return wrapPickerWidth(func() ui.Element { return ui.DateRangeInput(r) }, opts, 76, true)
 }
 
 // RangeCalendar 日期范围日历（MyGo 1.0 新增原生控件 ui.RangeCalendar）：常驻展示
@@ -410,12 +412,13 @@ func DateRangePicker(start, end *ui.Signal[time.Time], opts ...ControlOption) ui
 // wrapPicker 统一的日期/时间包装：原语自带边框与弹出交互，这里对齐
 // antd 的控件高度、字号与圆角，并接上通用选项。
 func wrapPicker(build func() ui.Element, opts []ControlOption) ui.Element {
-	return wrapPickerWidth(build, opts, 56)
+	return wrapPickerWidth(build, opts, 56, true)
 }
 
 // wrapPickerWidth 同 wrapPicker，widthUnits 为自然宽度（主题单位数；默认 56 即
-// 224px，日期范围单框更长故用 76 即 304px）。
-func wrapPickerWidth(build func() ui.Element, opts []ControlOption, widthUnits float32) ui.Element {
+// 224px，日期范围单框更长故用 76 即 304px）；focusHalo 控制聚焦时是否叠加
+// 外框 2px shadow（TimeInput 为 false，保留分段原生 pill/ring 避免双环）。
+func wrapPickerWidth(build func() ui.Element, opts []ControlOption, widthUnits float32, focusHalo bool) ui.Element {
 	c := ui.Current()
 	cfg := &controlConfig{size: internal.SizeMiddle}
 	applyOptions(cfg, opts)
@@ -429,24 +432,49 @@ func wrapPickerWidth(build func() ui.Element, opts []ControlOption, widthUnits f
 	if sc := buildScopeOf(t); sc != nil && sc.form != nil && sc.form.layout == FormLayoutInline {
 		widthAttr = s.Width(s.Fill)
 	}
+	// 日期 / 时间选择器在 antd 6.7.2 与 Input 同为 outlined 变体：
+	// date-picker/style/index.js:94 root transition border / box-shadow /
+	// background-color 200ms（默认 CSS ease）；input/style/variants.js:25-39
+	// hover 只换 border（hoverBorderColor）并保持白底，:focus-within 换
+	// activeBorderColor=primary + activeShadow=controlOutline。此前这三个
+	// wrapper 只继承 MyGo DateInput 的 buttonStyle：hover 变灰底、DateInput
+	// 的原生即时 focus ring 颜色偏深且无过渡，TimeInput 则只有硬切主色边。
+	inv := formItemInvalidSnapshot()
+	invalid := inv.staticForStyle()
+	bg, border, _ := inputFrameColors(t, cfg, invalid)
 	attrs := []s.Attr{
 		widthAttr,
 		s.Height(internal.ControlHeight(t, cfg.size)),
 		s.FontSize(internal.ControlFont(t, cfg.size)),
 		s.Radius(t.Radius),
+		s.Background(bg),
+		s.BorderWidth(1),
+		s.BorderColor(border),
+		ui.Animate(&ui.Transition{
+			Animation: ui.Animation{Duration: 200 * time.Millisecond, Ease: internal.EaseCSS},
+			Colors:    true,
+			Shadow:    true,
+		}),
 	}
-	// 校验态（antd status="error" / "warning"）：静态描边取语义色，与
-	// TextInput 一致；所在 FormItem 校验失败时同样变红（实时校验走 Invalid 绑定）。
-	inv := formItemInvalidSnapshot()
-	invalid := inv.staticForStyle()
-	if st := inputEffectiveStatusWith(cfg.inputStatus(), invalid); st != "" && !cfg.disabled {
-		attrs = append(attrs, s.BorderWidth(1), s.BorderColor(inputStatusBaseWith(t, cfg.inputStatus(), invalid)))
+	if !cfg.disabled {
+		// MyGo 原生 DateInput 的 buttonStyle 自带 Hover(SurfaceHover)，antd
+		// picker hover 背景仍是容器色；只覆盖 Background，边框 hover 交回
+		// inputFocusRing 的互斥 When 层（见其注释）。
+		attrs = append(attrs, s.Hover(s.Background(bg)))
 	}
 	if cfg.disabled {
 		// antd 禁用：浅灰底（colorBgContainerDisabled）+ colorTextDisabled，与 TextInput 一致。
-		attrs = append(attrs, s.Background(internal.FillDisabled(t)), s.TextColor(internal.TextDisabled(t)))
+		attrs = append(attrs, s.TextColor(internal.TextDisabled(t)))
 	}
 	el := build().Style(attrs...)
+	el = el.FocusRing(false)
+	if !cfg.disabled {
+		if focusHalo {
+			inputFocusRing(el, t, cfg)
+		} else {
+			inputFocusBorder(el, t, cfg)
+		}
+	}
 	el = bindFormInvalidInput(el, t, cfg, inv)
 	if cfg.label != "" {
 		el.Label(cfg.label)

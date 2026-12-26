@@ -1559,7 +1559,7 @@
 
 ### 62.4 仍保留 / 边界
 
-- 只迁 `TimeInput` HH/MM 单元格的 `Colors`；antd 时间面板其它 transition（列 background、date cells、header button color 等）与 `DateInput` 原生选择层未做；TimeInput 输入区 caret/原生焦点会保持 `FrameRequested`（`Animating()==false`），测试只在过渡段判帧，不把它当作动画。Tree 静态色按 §62.1 已更正；§59 的相关旧数值以本节更正为准。
+- 只迁 `TimeInput` HH/MM 单元格的 `Colors`；antd 时间面板其它 transition（列 background、date cells、header button color 等）与 `DateInput` 原生选择层未做；TimeInput 输入区 caret/原生焦点会保持 `FrameRequested`（`Animating()==false`），测试只在过渡段判帧，不把它当作动画。Tree 静态色按 §62.1 已更正；§59 的相关旧数值以本节更正为准。（Round110 §118 已补 DateInput / TimeInput / DateRangeInput 输入区的 outlined focus ring 与 200ms 过渡；面板内部其它 transition 仍如前。）
 - MyGo ReduceMotion 仅让 moves（Pose/Position/Size）直达，Colors 仍平滑（既有边界）。Steps `current` 状态颜色过渡已由 Round 76（§84）补齐；Table 表头 th/其它 transition（§58.4）、Menu padding/icon margin/font-size 几何过渡、Notification 600ms/200ms 列表容器高度、MyGo ghost 退场内容子树、成功/Steps 渐变与逐控件“交互 / 精致感”等旧 backlog 不变；整体 goal 保持 active。
 
 ## 63. Round 55：Upload 上传区/列表行 hover 300ms 颜色过渡与 Dragger hover 色更正（2026-12-26，goal round 55）
@@ -2843,4 +2843,30 @@
 ### 117.2 验证与边界
 
 - 代码仅改 `ant/feedback.go` 注释与文档；`go test ./ant -run Progress -count=1` 与 `go test ./ant-mobile -count=1` 通过（含 `TestUIUXProgressSuccessSegment`、Circle success/渐变测试、`TestMobileScreenshots` 16 张），`gofmt`/`git diff --check` 通过。无 golden、API、语义变化。
+- 其余旧 backlog（Notification 600ms/200ms 容器高度、Menu 几何、ghost 退场内容子树、ReduceMotion 等）不变；整体 goal 保持 active。
+
+## 118. Round 110：DateInput / TimeInput / DateRangeInput 对齐 outlined 焦点环与 200ms 过渡，并修复输入框 hover 覆盖 focus 边色（2026-12-26，goal round 110）
+
+### 118.1 对照与缺口
+
+- antd 6.7.2 `date-picker/style/index.js:94`：picker root 声明 `transition: border / box-shadow / background-color 200ms`（默认 CSS ease）；root 经 `variants.js:6` 套用 `input/style/variants.js:25-39` 的 outlined 规则：hover 只换 `hoverBorderColor` 并维持容器白底，`:focus-within` 为 1px `activeBorderColor`（primary）+ 2px `activeShadow`（controlOutline 10%）。本地 `wrapPickerWidth` 旧实现只管宽高/字号/圆角与 Invalid 边，没有 focus 状态样式或过渡。
+- **旧探针**（420×180，Column padding24；DateInput/DateRangeInput 宽 224/304）：初始 top 边 217、外 2px 光环带白；hover 后**背景变 245**（MyGo DateInput 继承的 buttonStyle 灰 hover 底）而边仍 217；聚焦瞬间外环直接变 `145,202,255`（原生即时环）、边仍 217、无 `FrameRequested` / `Animating`。TimeInput hover 无变化；点击小时段聚焦边从 217 **硬切** 22,119,255，无光环。
+- **额外发现（全局输入框）**：MyGo 状态合并顺序 `… FocusWithin, Hover, Pressed, Focused …`（`style/attr.go:190-199`），Hover 晚于 FocusWithin 会覆盖同属性。实测 TextInput **先 hover 再聚焦** 时 shadow 到 231,241,255，但边框永久停在 hover 的 64,150,255（不到 primary 22,119,255）；DateInput/DateRangeInput 同理。此前的 focus 测试只用无 hover 的 `tt.Focus`，漏掉了指针悬停中聚焦这条常见路径（hover 信号与聚焦状态并存，与真实点击后的样式状态一致）。
+
+### 118.2 实现
+
+- `ant/input.go:227::inputFocusRing` 不再依赖会被 Hover 覆盖的 `s.Hover(BorderColor)`：`ant/input.go:237::inputFocusBorder` 安装 `ui.NewSignal(false)` + `el.OnHover`，边色由互斥动态层 `s.When(hovered && !el.FocusWithin(), hoverCol)`（`:243`）与 `s.When(el.FocusWithin(), activeCol)`（`:244`）决定；`inputFocusRing` 再叠 `s.FocusWithin` 的 2px 10% `Shadow`。TextInput/TextArea/NumberInput/Combobox/SelectSearch/Native 等所有经 `inputFrame` 或 `inputFocusRing` 的路径统一获得“focus 覆盖 hover”。
+- 移除 `inputFrame`（`ant/input.go:92` 起）、TextArea、NumberInput 里的 `s.Hover(s.BorderColor(hover))` 状态边色（保留 200ms Colors/Shadow）；picker 的 `s.Hover` 只覆盖 `Background(bg)`，让 DateInput/DateRangeInput hover 保持白底。
+- `ant/picker.go:421::wrapPickerWidth` 改用 `inputFrameColors` 的 bg/border/hover + 200ms `EaseCSS` `Colors+Shadow` transition；新增 `focusHalo` 分支：DateInput/DateRangeInput 走 `inputFocusRing`（`:473`，1px active 边 + 2px halo），TimeInput 走 `inputFocusBorder`（`:475`，只有 1px 边过渡，**不叠外框 halo**）。`el.FocusRing(false)`（`:470`）关闭外层原生即时环，但 MyGo 分段节点自己的焦点 pill/环仍在：键盘 Tab 时若再叠外框 halo 会形成双环，因此 TimeInput 保留其原生分段焦点指示，只补 antd outlined 边框的 200ms 过渡。Invalid/Warning 状态色、disabled 灰底/TextDisabled、只读/标签/值回调/键盘/面板行为均不变，无 API 改变。
+
+### 118.3 验证
+
+- 新增 `ant/uiux_picker_focus_motion_test.go:23::TestUIUXPickerHoverFocusRingMotion`（420×180，Light，四路径 TextInput/DateInput/DateRangeInput/TimeInput）：初始边 217/光环白/背景白；hover 96ms 中间态 → 终态边 **64,150,255**、光环白、背景白；随后指针仍悬停时聚焦（TextInput/Date 用 `tt.Focus`，TimeInput 点击 hours 段）：Animating/FrameRequested、96ms 边框为 hover→primary 中间态 → 终态边 **22,119,255**、背景白；前三者 96ms/终态光环为浅蓝→**231,241,255**；TimeInput 的 `focusHalo=false`，96ms 及终态光环均为白（不双环）。指针移出但焦点仍在时边保持 22,119,255、光环按各自方案保持；再点击空白失焦后 200ms 回边 217、光环白。新增 `:201::TestUIUXTimeInputKeyboardFocusRing`：Light 下 `tt.Key(0, Tab)` 后外框 200ms 到 22,119,255、外 2px 带保持白，同时分段仍保留原生焦点环 145,202,255（防止键盘双环回归）。
+- 全 `ant` 通过。1556 golden 首次报 **32 张** 变化：`input-05/08/12/29/50 ×4`（日期与时间、自动补全、提及、日期尺寸、表单内日期）与 `select-21/23/32 ×4`（提及候选、自动补全建议、自定义候选）。用 `GOLDEN_ONLY` 重渲染到 `.audit/r118-golden-new` + Pillow RGB diff 确认：autocomplete/Mentions 12 张只变边框/2px 光环（旧 hover 蓝 64,150,255 → primary 22,119,255；dark 60,137,232 → 22,104,220；changed 558/972px）；DateInput 三组 20 张还包含 hover 背景由旧 245→255（dark 39→20），diff 覆盖整个框内但文本/布局无位移。White-list 验证后删除重生成、二次重跑通过。临时探针 `ant/r118_picker_focus_probe_test.go` 已删；日志 `.audit/r118-*`。
+
+### 118.4 仍保留 / 边界
+
+- 本轮只修 outlined 输入/选择器包装层的 hover/focus 边色与光环过渡（含全局 `inputFocusRing` 的 focus-over-hover 优先级）；不改 DatePicker/TimePicker 面板内部其它 transition、面板打开/选择逻辑、尺寸/padding 或其它非 `inputFrame` 控件（如 Checkbox/Radio/Select trigger 的独立状态层）。原 `s.Hover` 边色改为 `OnHover` 信号 + When 后，所有既有 hover/focus/移出测试与静态/交互 golden 均已复核。
+- **TimeInput 边界**：不叠外框 halo，保留 MyGo 分段原生焦点 pill/ring（`FocusRing(false)` 只作用于 wrapper 自身，MyGo 无子节点 ring 开关）；鼠标点击可见分段 pill + 1px primary 边过渡，键盘 Tab 为分段原生环 + 外框边，非 antd 完整外环。这是为避免键盘内外双环的取舍，不宣称 TimeInput 与 antd 整套焦点环完全一致。
+- **OnHover 回调边界**：MyGo `Element.OnHover` 是单回调赋值（`ui/engine.go:1860-1864`），无 `Hovered()` 状态读取或叠加 API；`GroupHover` 只作用于组内子孙，重构 inputFrame 包裹层会影响既有布局/标签/尺寸。`inputFocusBorder` 因此预留了调用元素自身的 `OnHover`，若调用方在返回的 ant 输入控件上再次 `.OnHover(...)` 会覆盖内部悬停信号（hover 边色可能不更新），与 Button/Checkbox/Select/Slider 等本库其它内部使用 OnHover 的控件模型一致；本轮未新增叠加回调 API。
 - 其余旧 backlog（Notification 600ms/200ms 容器高度、Menu 几何、ghost 退场内容子树、ReduceMotion 等）不变；整体 goal 保持 active。

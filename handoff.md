@@ -676,6 +676,12 @@
 - **验证**：`go test ./ant -run Progress -count=1`、`go test ./ant-mobile -count=1`（含 Progress success/渐变与 16 张 mobile golden）通过；gofmt、git diff --check 干净。docs20 §117、CHANGELOG Round109。无 golden/API/行为变化。
 - **仍保留**：Notification 600ms/200ms 容器高度、Menu 几何（本地无独立 Menu 状态）、ghost 退场内容子树、ReduceMotion 等旧 backlog 不变；整体 goal active。
 
+### Round 123（goal round 123，2026-12-27 00:xx）
+
+- **缺口复核**：Button antd focus-visible：`button/style/index.js:63` genFocusStyle→`style/index.js:60-66` outline3px colorPrimaryBorder(#91caff Light)/offset1；`alias.js:74` lineWidthFocus=3。本地 Button 依赖 ButtonBase 默认环，`bridge.go:75-79` 已映射 Focus=BorderColor(primary)、FocusRingWidth3、Offset1。旧探针 420×180 Light padding24 default+primary：idle bounds88×32；Tab后 default 顶部 y20-22/左侧x20-22=91caff、y19/x19白、y23/x23白 gap、y24 d9d9d9；再Tab primary y52-54=91caff。与antd一致，无源码缺口。
+- **测试**：新增 `ant/uiux_button_focus_ring_test.go:19::TestUIUXButtonFocusVisibleRing`：idle offsets -5..-2全白；Tab default top+left：-5白、-4..-2 #91caff、-1白gap；第二Tab primary top也3px #91caff、-5白。formal PASS、full ant PASS、1556 golden PASS无变化；探针删，docs20 §131，日志 `.audit/r130-*`。
+- **边界**：只固化 Light standard 默认/主色键盘焦点环；无生产源码改动，不覆盖 disabled/HighContrast/Dark/其它变体；旧 backlog 不变；整体 goal active。
+
 ### Round 122（goal round 122，2026-12-27 00:xx）
 
 - **复核背景**：Round121 发现 Button 有 Animate 但实际变化 Pressed Background 未带 Colors；本轮按同样标准逐项核对 antd-mobile 其它 transition：Collapse `collapse.css:6`/本地 Pose、Switch `switch.css:45,60,72`/本地 Colors+Pose+textShift、Segmented `segmented.css:13,33,79`/本地 item Colors+thumb、Progress CSS width .3/offset .35/本地 NewAnimated、Rate .3/本地 AnimateColorTo、FloatingBubble opacity/本地 NewAnimated；均一致。

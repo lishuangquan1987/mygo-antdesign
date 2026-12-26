@@ -4,6 +4,12 @@
 
 ## [Unreleased]
 
+### Round 123：复核并固化桌面 Button 的 antd 3px 焦点环几何（2026-12-27，goal round 123）
+
+- **复核/结论**：antd 6.7.2 `button/style/index.js:63` genFocusStyle → `style/index.js:60-66` outline 3px solid colorPrimaryBorder（Light #91caff）、offset1、transition 0s；`alias.js:74` lineWidthFocus=3。本地 Button 依赖 ButtonBase 默认环，`bridge.go:75-79` 已映射 Focus=BorderColor(primary)、宽3、offset1。旧探针（420×180 Light，padding24，default+primary）Tab 后环 y20-22/左侧x20-22=`91caff`，外/内间隔均1px白，主色按钮环也为91caff；与 antd 一致，无生产源码缺口。
+- **测试**：新增 `ant/uiux_button_focus_ring_test.go:19::TestUIUXButtonFocusVisibleRing`：默认/idle无环、Tab 后顶部+左侧3px #91caff +1px间隔、再Tab主色按钮同样3px colorPrimaryBorder；bounds88×32。
+- **证据/边界**：formal PASS、full ant PASS、1556 golden PASS 无变化（无生产源码改动）；探针删，日志 `.audit/r130-*`。只固化 Light standard 默认/主色键盘焦点环，不覆盖 disabled/HighContrast/Dark/其它变体；旧 backlog 不变，整体 goal active。
+
 ### Round 122：复核 ant-mobile 状态过渡并固化真实激活回归测试（2026-12-27，goal round 122）
 
 - **复核/结论**：Round121 的 Button 假覆盖提醒“有 Animate 不等于实际属性被补间”。逐项重读 ant-mobile 5.43 CSS 与本地变化属性：Collapse 箭头 Pose、Switch 轨道 Colors/内层把手 Pose/文字偏移、Segmented item Colors/thumb x,width、ProgressBar width/ProgressCircle dashoffset、Rate 星色均有同值 motion 且真实驱动；FloatingBubble opacity 由 NewAnimated 覆盖，Dropdown 简化形态无独立箭头。临时探针五项 Set 后 `anim/frame=true`，停稳 false，无第二个源码缺口；本轮不猜改生产源码，转为正式回归测试。

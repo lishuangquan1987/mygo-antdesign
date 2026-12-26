@@ -3134,3 +3134,23 @@
 
 - 本轮仅补测试保护：不声称重新逐像素验证 Collapse/Switch/Segmented/Progress/Rate 的完整 easing/duration（只验证过渡实际启动、100ms 仍中间、最终停稳）；Button 的 150ms 按压已有 Round121 §129 像素测试。FloatingBubble 拖动 opacity、Toast/Popup/Tabs 等其它 MyGo 动画、Dropdown 简化形态、桌面控件不在本轮新增测试范围。
 - 无生产源码/API/几何/文案改动；旧 backlog（Notification 600ms/200ms 容器高度、Menu 几何、ghost 退场内容子树、ReduceMotion 等）不变；整体 goal 保持 active。
+
+## 131. Round 123：复核并固化桌面 Button 的 antd 3px 焦点环几何（2026-12-27，goal round 123）
+
+### 131.1 对照与缺口
+
+- antd 6.7.2 `button/style/index.js:63` 对 `&:not(:disabled)` 展开 `genFocusStyle(token)`；`style/index.js:60-66` 的焦点外轮廓为 `outline: lineWidthFocus solid colorPrimaryBorder`、`outlineOffset: 1`，`outline/offset` 的 transition 为 0s。`theme/util/alias.js:74` 的 `lineWidthFocus = lineWidth * 3`（1px 基准 → 3px）；Light 的 `colorPrimaryBorder` 为 `#91caff`。本库 `ant/button.go` 不另写焦点外观，依赖 ButtonBase 默认环；`ant/bridge.go:75-79` 已将 MyGo FocusRing 映射为 `Focus=BorderColor(out,t.Primary)`、`FocusRingWidth=3`、`FocusRingOffset=1`。
+- **旧探针**（420×180 Light standard，Column padding24，默认按钮与 `Primary()` 各一）：idle bounds 分别 `{24,24,88,32}`、`{24,56,88,32}`，未聚焦上方 offset -5..-2 全白；Tab 聚焦默认按钮后，顶部中线 y20/21/22=`91caff`，y19 白、y23 白（1px 间隔）、y24 为原边框 `d9d9d9`，左侧中线 x20/21/22 同样；再 Tab 到主色按钮，环仍为 `91caff`（y52-54），不是主色 `1677ff`。与 antd 外轮廓一致，**无生产源码缺口**。
+
+### 131.2 实现（测试）
+
+- 新增 `ant/uiux_button_focus_ring_test.go:19::TestUIUXButtonFocusVisibleRing`：同 420×180 / Column padding24 默认按钮与主色按钮；断言 88×32 bounds、未聚焦外侧无环（offset -5..-2 全白）、Tab 后默认按钮顶部与左侧均外侧 -5 白 + `-4..-2` 3px `#91caff` + `-1` 白间隔；第二次 Tab 后主色按钮顶部同样 3px `#91caff`，外 -5 白。像素采样在直边中点，避开圆角。
+
+### 131.3 验证
+
+- `go test ./ant -run '^TestUIUXButtonFocusVisibleRing$' -count=1 -v` PASS；`go test ./ant -count=1` PASS；`go test ./samples -run '^TestControlScreenshots$' -count=1` PASS（1556 golden 无变化；无生产源码改动）。临时探针 `ant/r130_button_focus_probe_test.go` 已删，日志 `.audit/r130-*`。
+
+### 131.4 仍保留 / 边界
+
+- 本轮只固化 Light standard 下默认/主色 Button 的键盘 `:focus-visible` 环像素几何；不重新验证鼠标点击是否无环、disabled 不聚焦、HighContrast（bridge 有意将焦点改为主色/正文色以保证 3:1 可读，非 antd 的 #91caff）、Dark、其它 Button 变体或 API；无生产源码改动。
+- 旧 backlog（Notification 600ms/200ms 容器高度、Menu 几何、ghost 退场内容子树、ReduceMotion 等）不变；整体 goal 保持 active。

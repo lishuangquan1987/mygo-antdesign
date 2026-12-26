@@ -94,8 +94,8 @@ func Step(title string) StepItem { return StepItem{Title: title} }
 
 // Steps 步骤条（antd Steps）。current 为当前步骤下标的信号（*ui.Signal[int]，
 // 由调用方 ui.NewSignal 创建并持有），之前的步骤为完成态。v2 保留模式下，
-// 步骤的外观随 current 信号变化由内部 ui.Dynamic 重建整段步骤条（无内部
-// 持久状态，等价 v1 的逐帧重算）：
+// 步骤的外观随 current 信号变化由内部 ui.Dynamic 重建整段步骤条；状态颜色由
+// 持久 stepMotion（AnimatedColor）跨重建补间（hover 与 current 共用 300ms）：
 //
 //	step := ui.NewSignal(0)
 //	ant.Steps(step, []ant.StepItem{ant.Step("填写信息"), ant.Step("确认订单"), ant.Step("支付")})
@@ -140,6 +140,9 @@ func Steps(current *ui.Signal[int], items []StepItem, opts ...StepsOption) ui.El
 		}
 	})
 	t := ui.Untrack(c.Theme)
+	// 每个步骤的当前态颜色和 hover 色都用持久 AnimatedColor；current 变化时
+	// 整段 Dynamic 重建，新节点读取同一组动画值继续补间（见 stepsMotionSet）。
+	stepMotions := stepsMotionSet(t, current, items, cfg)
 	// 宿主保持 v1 的「宽度撑满」；整段步骤条在 ui.Dynamic 中按 current 重建，
 	// current 信号变化时状态（图标 / 连接线 / 文字色 / 进度环）整体刷新。
 	host := ui.Box().Style(s.Width(s.Fill))
@@ -148,17 +151,11 @@ func Steps(current *ui.Signal[int], items []StepItem, opts ...StepsOption) ui.El
 	stepWave := newStableClickWave(host, t.Accent)
 	host.Children(func() {
 		ui.Dynamic(func() {
-			cur := current.Get()
-			if cur < 0 {
-				cur = 0
-			}
-			if len(items) > 0 && cur > len(items) {
-				cur = len(items) - 1
-			}
+			cur := stepsClampCurrent(current.Get(), len(items))
 			if cfg.vertical {
-				stepsVertical(t, cur, current, items, cfg, stepWave)
+				stepsVertical(t, cur, current, items, cfg, stepWave, stepMotions)
 			} else {
-				stepsHorizontal(t, cur, current, items, cfg, stepWave)
+				stepsHorizontal(t, cur, current, items, cfg, stepWave, stepMotions)
 			}
 		})
 	})
@@ -183,29 +180,178 @@ func stepsStatusOf(items []StepItem, current int, cfg *stepsConfig, i int) StepS
 	return StepWait
 }
 
+// stepsClampCurrent 对齐 Steps 的越界语义：负值夹到 0；超过 len(items) 夹到
+// len-1；current == len(items) 合法（全部完成）。
+func stepsClampCurrent(cur, n int) int {
+	if cur < 0 {
+		cur = 0
+	}
+	if n > 0 && cur > n {
+		cur = n - 1
+	}
+	return cur
+}
+
+// stepMotion 收集单个 StepItem 的持久颜色补间。current 变化、hover 进入/离开
+// 都会改动这些 AnimatedColor 的目标；Dynamic 重建后的新节点只读取 .Get()。
+// bg/border/fg 是图标（filled/outlined/error/wait/disabled 状态）；
+// title/content 是标题/详情；rail 是该步之后的连接线；dot 是点状模式的圆点。
+type stepMotion struct {
+	hovered *ui.Signal[bool]
+	bg      *ui.AnimatedColor
+	border  *ui.AnimatedColor
+	fg      *ui.AnimatedColor
+	numFg   *ui.AnimatedColor
+	title   *ui.AnimatedColor
+	content *ui.AnimatedColor
+	rail    *ui.AnimatedColor
+	dot     *ui.AnimatedColor
+}
+
+func stepsMotionSet(t *ui.Theme, current *ui.Signal[int], items []StepItem, cfg *stepsConfig) []*stepMotion {
+	out := make([]*stepMotion, len(items))
+	for i := range items {
+		idx := i
+		it := items[i]
+		hovered := ui.NewSignal(false)
+		status := func() StepStatus {
+			return stepsStatusOf(items, stepsClampCurrent(current.Get(), len(items)), cfg, idx)
+		}
+		active := func() bool { return idx == stepsClampCurrent(current.Get(), len(items)) }
+		hoverOn := func() bool {
+			return cfg.onChange != nil && !it.Disabled && hovered.Get() && !active()
+		}
+		bg := ui.AnimateColorTo(func() s.Color {
+			bg, _, _ := stepsIconPalette(t, it, status(), cfg)
+			if hoverOn() && it.Icon == "" && !cfg.outlined {
+				if status() == StepError {
+					return errorBgFilledHover(t, t.Danger)
+				}
+				return BgHoverColor(t, t.Accent)
+			}
+			return bg
+		}, stepColorMotion)
+		border := ui.AnimateColorTo(func() s.Color {
+			_, border, _ := stepsIconPalette(t, it, status(), cfg)
+			if hoverOn() && it.Icon == "" && cfg.outlined {
+				if status() == StepError {
+					return HoverColor(t, t.Danger)
+				}
+				return HoverColor(t, t.Accent)
+			}
+			return border
+		}, stepColorMotion)
+		fg := ui.AnimateColorTo(func() s.Color {
+			_, _, fg := stepsIconPalette(t, it, status(), cfg)
+			return fg
+		}, stepColorMotion)
+		numFg := ui.AnimateColorTo(func() s.Color {
+			_, _, fg := stepsIconPalette(t, it, status(), cfg)
+			st := status()
+			if hoverOn() && it.Icon == "" && st != StepFinish && st != StepError {
+				return HoverColor(t, t.Accent)
+			}
+			return fg
+		}, stepColorMotion)
+		title := ui.AnimateColorTo(func() s.Color {
+			st := status()
+			if hoverOn() {
+				if st == StepError {
+					return HoverColor(t, t.Danger)
+				}
+				return HoverColor(t, t.Accent)
+			}
+			return stepsTitleColorFor(t, it, st)
+		}, stepColorMotion)
+		content := ui.AnimateColorTo(func() s.Color {
+			st := status()
+			if hoverOn() {
+				if st == StepError {
+					return HoverColor(t, t.Danger)
+				}
+				return HoverColor(t, t.Accent)
+			}
+			return stepsContentColorFor(t, it, st)
+		}, stepColorMotion)
+		rail := ui.AnimateColorTo(func() s.Color {
+			cur := stepsClampCurrent(current.Get(), len(items))
+			return stepsRailColor(t, stepsRailStatus(items, cur, cfg, idx))
+		}, stepColorMotion)
+		dot := ui.AnimateColorTo(func() s.Color {
+			return stepsDotColor(t, it, status())
+		}, stepColorMotion)
+		out[i] = &stepMotion{
+			hovered: hovered, bg: bg, border: border, fg: fg, numFg: numFg,
+			title: title, content: content, rail: rail, dot: dot,
+		}
+	}
+	return out
+}
+
+// stepsIconPalette 按状态 × 变体产出 filled/outlined 图标的 bg / border / fg：
+// finish/process 主色、error 危险色、wait 中性灰，disabled 统一禁用色。
+func stepsIconPalette(t *ui.Theme, it StepItem, st StepStatus, cfg *stepsConfig) (bg, border, fg s.Color) {
+	switch st {
+	case StepFinish, StepProcess:
+		bg, border, fg = BgColor(t, t.Accent), s.Transparent, t.Accent
+		if cfg.outlined {
+			bg, border = t.Surface, t.Accent
+		}
+	case StepError:
+		bg, border, fg = BgColor(t, t.Danger), s.Transparent, t.Danger
+		if cfg.outlined {
+			bg, border = t.Surface, t.Danger
+		}
+	default:
+		// antd filled wait：编号文字 colorTextLabel = colorTextSecondary（0.65）；
+		// custom icon 的 wait 色才是 colorTextDisabled（0.25）。
+		bg, border, fg = internal.FillTertiary(t), s.Transparent, internal.Ink(t).Alpha(0.65)
+		if it.Icon != "" {
+			fg = internal.TextDisabled(t)
+		}
+		if cfg.outlined {
+			bg, border, fg = t.Surface, internal.TextDisabled(t), internal.TextDisabled(t)
+		}
+	}
+	if it.Disabled {
+		// antd 禁用步骤：图标与文字统一取禁用色（不参与状态高亮）。
+		bg, border, fg = internal.FillDisabled(t), s.Transparent, internal.TextDisabled(t)
+		if cfg.outlined {
+			bg, border = t.Surface, internal.TextDisabled(t)
+		}
+	}
+	return
+}
+
+// stepsDotColor 点状模式的圆点色：等待/禁用为 colorTextDisabled，完成/当前
+// 主色，错误危险色。
+func stepsDotColor(t *ui.Theme, it StepItem, st StepStatus) s.Color {
+	color := internal.TextDisabled(t)
+	switch st {
+	case StepProcess, StepFinish:
+		color = t.Accent
+	case StepError:
+		color = t.Danger
+	}
+	if it.Disabled {
+		color = internal.TextDisabled(t)
+	}
+	return color
+}
+
 // stepsIcon 绘制步骤图标：编号 / 对勾 / 叉 / 自定义图标；filled 变体为浅底 + 彩色
 // 字，outlined 为白底 + 彩色描边。
-func stepsIcon(t *ui.Theme, it StepItem, st StepStatus, cfg *stepsConfig, index int, active bool, hostWave *stableClickWave) (ui.Element, func(StepStatus)) {
+func stepsIcon(t *ui.Theme, it StepItem, st StepStatus, cfg *stepsConfig, index int, hostWave *stableClickWave, m *stepMotion) (ui.Element, func(StepStatus)) {
 	size := internal.ControlHeight(t, cfg.size)
 	if cfg.dot {
 		// 点状：8px 圆点（当前 10px），放在 32px 见方的占位里保持行高一致。
 		d := t.Space(2)
-		color := internal.TextDisabled(t)
-		switch st {
-		case StepProcess, StepFinish:
-			color = t.Accent
-			if st == StepProcess {
-				d = t.Space(2.5)
-			}
-		case StepError:
-			color = t.Danger
-		}
-		if it.Disabled {
-			color = internal.TextDisabled(t)
+		if st == StepProcess {
+			d = t.Space(2.5)
 		}
 		box := ui.Box().Style(s.Width(internal.ControlHeight(t, Middle)), s.Height(internal.ControlHeight(t, Middle)), s.Align(s.Center), s.Justify(s.Center))
 		box.Children(func() {
-			ui.Box().Style(s.Width(d), s.Height(d), s.Radius(d/2), s.Background(color))
+			ui.Box().Style(s.Width(d), s.Height(d), s.Radius(d/2), s.Background(func() s.Color { return m.dot.Get() }))
 		})
 		trigger := func(nextStep StepStatus) {
 			if hostWave == nil || !cfg.clickable(it) {
@@ -226,60 +372,16 @@ func stepsIcon(t *ui.Theme, it StepItem, st StepStatus, cfg *stepsConfig, index 
 		return box, trigger
 	}
 	icon := ui.Box().Style(s.Width(size), s.Height(size), s.Radius(size/2), s.Align(s.Center), s.Justify(s.Center))
-	// 文字 / 图标色与底色按状态 × 变体取（antd steps/style/status.js）。
-	var bg, border, fg s.Color
-	switch st {
-	case StepFinish, StepProcess:
-		bg, border, fg = BgColor(t, t.Accent), s.Transparent, t.Accent
-		if cfg.outlined {
-			bg, border = t.Surface, t.Accent
-		}
-	case StepError:
-		bg, border, fg = BgColor(t, t.Danger), s.Transparent, t.Danger
-		if cfg.outlined {
-			bg, border = t.Surface, t.Danger
-		}
-	default:
-		// antd filled wait：编号文字 colorTextLabel = colorTextSecondary（0.65）；
-		// custom icon 的 wait 色才是 colorTextDisabled（0.25）。之前误用了
-		// PlaceholderColor（0.25），等待步骤的编号几乎看不清。
-		bg, border, fg = internal.FillTertiary(t), s.Transparent, internal.Ink(t).Alpha(0.65)
-		if it.Icon != "" {
-			fg = internal.TextDisabled(t)
-		}
-		if cfg.outlined {
-			bg, border, fg = t.Surface, internal.TextDisabled(t), internal.TextDisabled(t)
-		}
-	}
-
-	if it.Disabled {
-		// antd 禁用步骤：图标与文字统一取禁用色（不参与状态高亮）。
-		bg, border, fg = internal.FillDisabled(t), s.Transparent, internal.TextDisabled(t)
-		if cfg.outlined {
-			bg, border = t.Surface, internal.TextDisabled(t)
-		}
-	}
-	icon = icon.Style(s.Background(bg), s.BorderWidth(1), s.BorderColor(border),
-		ui.Animate(&ui.Transition{Animation: stepColorMotion, Colors: true}))
+	// 文字 / 图标色与底色由持久 stepMotion 驱动（状态 × 变体 + hover 都并入
+	// AnimateColorTo target，见 stepsMotionSet）。
+	icon = icon.Style(
+		s.Background(func() s.Color { return m.bg.Get() }),
+		s.BorderWidth(1),
+		s.BorderColor(func() s.Color { return m.border.Get() }),
+	)
 	if it.Icon != "" {
 		// 自定义图标（antd item-custom）：不加底色与描边，仅按状态着色。
 		icon = icon.Style(s.Background(s.Transparent), s.BorderWidth(0))
-	}
-	// 可点击步骤的图标悬停（antd status.js）：filled 图标底色取 primaryBgHover
-	// （出错取 errorBgFilledHover）；outlined 描边取 primaryHover / errorHover。
-	// 自定义图标没有底 / 描边，不改底色。
-	if cfg.onChange != nil && !it.Disabled && !active && it.Icon == "" {
-		if st == StepError {
-			if cfg.outlined {
-				icon = icon.Style(s.GroupHover(s.BorderColor(HoverColor(t, t.Danger))))
-			} else {
-				icon = icon.Style(s.GroupHover(s.Background(errorBgFilledHover(t, t.Danger))))
-			}
-		} else if cfg.outlined {
-			icon = icon.Style(s.GroupHover(s.BorderColor(HoverColor(t, t.Accent))))
-		} else {
-			icon = icon.Style(s.GroupHover(s.Background(BgHoverColor(t, t.Accent))))
-		}
 	}
 	// 无障碍名称与状态一致（Tester 的 HasText 也能据此定位）。
 	switch st {
@@ -295,20 +397,15 @@ func stepsIcon(t *ui.Theme, it StepItem, st StepStatus, cfg *stepsConfig, index 
 	icon.Children(func() {
 		switch {
 		case it.Icon != "":
-			Icon(it.Icon, IconSizeDIP(internal.ControlHeight(t, Small)), IconColor(fg)) // antd customIconFontSize = controlHeightSM（24px）
+			Icon(it.Icon, IconSizeDIP(internal.ControlHeight(t, Small))).Style(s.TextColor(func() s.Color { return m.fg.Get() })) // antd customIconFontSize = controlHeightSM（24px）
 		case st == StepFinish:
-			Icon(Check, IconSizeDIP(t.FontSize), IconColor(fg))
+			Icon(Check, IconSizeDIP(t.FontSize)).Style(s.TextColor(func() s.Color { return m.fg.Get() }))
 		case st == StepError:
-			Icon(Close, IconSizeDIP(t.FontSize), IconColor(fg))
+			Icon(Close, IconSizeDIP(t.FontSize)).Style(s.TextColor(func() s.Color { return m.fg.Get() }))
 		default:
-			numAttrs := []s.Attr{s.TextColor(fg), s.FontSize(t.FontSize)}
-			if cfg.onChange != nil && !it.Disabled && !active {
-				hover := HoverColor(t, t.Accent)
-				if st == StepError {
-					hover = HoverColor(t, t.Danger)
-				}
-				numAttrs = append(numAttrs, s.GroupHover(s.TextColor(hover)),
-					ui.Animate(&ui.Transition{Animation: stepColorMotion, Colors: true}))
+			numAttrs := []s.Attr{
+				s.TextColor(func() s.Color { return m.numFg.Get() }),
+				s.FontSize(t.FontSize),
 			}
 			ui.Textf("%d", index+1).Style(numAttrs...)
 		}
@@ -442,35 +539,15 @@ func stepsRailColor(t *ui.Theme, st StepStatus) s.Color {
 // stepsRail 连接线（antd rail）：1px（点状 2px）；颜色按该段线「到达的步」的状态
 // （stepsRailStatus 取下一步）：通向已完成 / 当前步的线为主色，通向等待步的为
 // colorTextDisabled，通向出错步的为 colorError。
-func stepsRail(t *ui.Theme, st StepStatus, cfg *stepsConfig, vertical bool) ui.Element {
-	color := stepsRailColor(t, st)
+func stepsRail(t *ui.Theme, cfg *stepsConfig, vertical bool, color *ui.AnimatedColor) ui.Element {
 	w := internal.LineWidth // antd rail lineWidth 1px，不随密度缩放（Space(0.25) 在紧凑档只有 0.75px，会被舍入成 0 而消失）
 	if cfg.dot {
 		w = t.Space(0.5)
 	}
 	if vertical {
-		return ui.Box().Style(s.Width(w), s.Grow(1), s.Background(color))
+		return ui.Box().Style(s.Width(w), s.Grow(1), s.Background(func() s.Color { return color.Get() }))
 	}
-	return ui.Box().Style(s.Height(w), s.Grow(1), s.Background(color))
-}
-
-// stepsTextHover 给可点击步骤的标题 / 描述加 antd 的悬停色：antd 的
-// `[role='button']:not(-active):hover` 把 title/content 变成 colorPrimaryHover，
-// 出错项变成 colorErrorHover。GroupHover 依赖尺寸 wrap 上的 Group（见
-// stepsClickable）；不可点击（无 onChange）、禁用、或当前步（active）时没有
-// 悬停反馈（当前步的标题/描述/图标保持当前态颜色）。
-func stepsTextHover(t *ui.Theme, cfg *stepsConfig, it StepItem, st StepStatus, active bool) []s.Attr {
-	if cfg.onChange == nil || it.Disabled || active {
-		return nil
-	}
-	hover := HoverColor(t, t.Accent)
-	if st == StepError {
-		hover = HoverColor(t, t.Danger)
-	}
-	return []s.Attr{
-		s.GroupHover(s.TextColor(hover)),
-		ui.Animate(&ui.Transition{Animation: stepColorMotion, Colors: true}),
-	}
+	return ui.Box().Style(s.Height(w), s.Grow(1), s.Background(func() s.Color { return color.Get() }))
 }
 
 // stepsTitleColor 标题色：等待 colorTextTertiary、出错 colorError、其余 colorText。
@@ -493,9 +570,14 @@ func stepsTitleColorFor(t *ui.Theme, it StepItem, st StepStatus) s.Color {
 }
 
 // stepsTitle 横向布局的标题（图标右侧）。
-func stepsTitle(t *ui.Theme, cfg *stepsConfig, it StepItem, st StepStatus, active bool) {
-	attrs := []s.Attr{s.FontSize(internal.ControlFont(t, Large)), s.FontWeight(600), s.LineHeight(1.4), s.TextColor(stepsTitleColorFor(t, it, st)), s.NoShrink(true)}
-	attrs = append(attrs, stepsTextHover(t, cfg, it, st, active)...)
+func stepsTitle(t *ui.Theme, it StepItem, m *stepMotion) {
+	attrs := []s.Attr{
+		s.FontSize(internal.ControlFont(t, Large)),
+		s.FontWeight(600),
+		s.LineHeight(1.4),
+		s.TextColor(func() s.Color { return m.title.Get() }),
+		s.NoShrink(true),
+	}
 	ui.Text(it.Title).Style(attrs...)
 }
 
@@ -521,9 +603,13 @@ func stepsContentColorFor(t *ui.Theme, it StepItem, st StepStatus) s.Color {
 
 // stepsSection 标题 / 副标题 / 详情（titleBelow / 竖向布局共用）。标题 16px
 // （antd fontSizeLG）、600 字重；副标题与详情 14px。below 为 true 时居中放在图标下方。
-func stepsSection(t *ui.Theme, cfg *stepsConfig, it StepItem, st StepStatus, below bool, active bool) {
-	titleAttrs := []s.Attr{s.FontSize(internal.ControlFont(t, Large)), s.FontWeight(600), s.LineHeight(1.4), s.TextColor(stepsTitleColorFor(t, it, st))}
-	titleAttrs = append(titleAttrs, stepsTextHover(t, cfg, it, st, active)...)
+func stepsSection(t *ui.Theme, it StepItem, below bool, m *stepMotion) {
+	titleAttrs := []s.Attr{
+		s.FontSize(internal.ControlFont(t, Large)),
+		s.FontWeight(600),
+		s.LineHeight(1.4),
+		s.TextColor(func() s.Color { return m.title.Get() }),
+	}
 	title := func() {
 		ui.Text(it.Title).Style(titleAttrs...)
 	}
@@ -535,9 +621,12 @@ func stepsSection(t *ui.Theme, cfg *stepsConfig, it StepItem, st StepStatus, bel
 		ui.Text(it.SubTitle).Style(s.FontSize(t.FontSize), s.LineHeight(bodyLineHeight), s.TextColor(subColor)) // antd 副标题：colorTextDescription
 	}
 	content := func(align s.Alignment) {
-		attrs := []s.Attr{s.FontSize(t.FontSize), s.LineHeight(bodyLineHeight), s.TextColor(stepsContentColorFor(t, it, st)), s.TextAlign(align)}
-		attrs = append(attrs, stepsTextHover(t, cfg, it, st, active)...)
-		ui.Text(it.Content).Style(attrs...)
+		ui.Text(it.Content).Style(
+			s.FontSize(t.FontSize),
+			s.LineHeight(bodyLineHeight),
+			s.TextColor(func() s.Color { return m.content.Get() }),
+			s.TextAlign(align),
+		)
 	}
 	if below {
 		col := ui.Column().Style(s.Align(s.Center), s.Gap(t.Space(0.5)))
@@ -569,7 +658,7 @@ func stepsSection(t *ui.Theme, cfg *stepsConfig, it StepItem, st StepStatus, bel
 
 // stepsClickable 可点击步骤：非禁用项点击后切换 current 信号（回调在信号写入后
 // 触发；整条步骤条的 ui.Dynamic 已随信号刷新）。
-func stepsClickable(el ui.Element, items []StepItem, it StepItem, cfg *stepsConfig, current *ui.Signal[int], i int, trigger func(StepStatus)) {
+func stepsClickable(el ui.Element, items []StepItem, it StepItem, cfg *stepsConfig, current *ui.Signal[int], i int, trigger func(StepStatus), m *stepMotion) {
 	if cfg.onChange == nil {
 		return
 	}
@@ -581,6 +670,11 @@ func stepsClickable(el ui.Element, items []StepItem, it StepItem, cfg *stepsConf
 	// 可点击的整项作为 Group：标题 / 描述 / 图标的 GroupHover 样式跟随整项悬停，
 	// 对应 antd `[role='button']:not(-active):hover` 的配色。悬停不改布局。
 	el.Group()
+	if m != nil && m.hovered != nil {
+		// 悬停状态持久化到信号，由 stepMotion 的 AnimatedColor 目标消费；
+		// Dynamic 重建后仍用同一个 hover 状态，且悬停与 current 颜色共用 300ms。
+		el.OnHover(func(in bool) { m.hovered.Set(in) })
+	}
 	// 可点击步骤：补焦点与按钮角色，Enter/Space 由 MyGo 的焦点激活逻辑
 	// 转为 OnClick，保证键盘可达。
 	el.Focusable().Role(ui.RoleButton).OnClick(func() {
@@ -597,7 +691,7 @@ func stepsClickable(el ui.Element, items []StepItem, it StepItem, cfg *stepsConf
 }
 
 // stepsHorizontal 横向步骤条：图标在左、标题在右（或下方），连接线在图标中线高度。
-func stepsHorizontal(t *ui.Theme, current int, currentSig *ui.Signal[int], items []StepItem, cfg *stepsConfig, stepWave *stableClickWave) ui.Element {
+func stepsHorizontal(t *ui.Theme, current int, currentSig *ui.Signal[int], items []StepItem, cfg *stepsConfig, stepWave *stableClickWave, stepMotions []*stepMotion) ui.Element {
 	rowAttrs := []s.Attr{s.Width(s.Fill), s.Align(s.Start)}
 	if cfg.titleBelow {
 		// 标题置底 / 点状使用行级覆盖层画 rail（见下），它相对整行定位。
@@ -610,18 +704,18 @@ func stepsHorizontal(t *ui.Theme, current int, currentSig *ui.Signal[int], items
 			iconSize = internal.ControlHeight(t, Middle)
 		}
 		for i, it := range items {
+			m := stepMotions[i]
 			st := stepsStatusOf(items, current, cfg, i)
 			last := i == len(items)-1
-			active := i == current
 			if cfg.titleBelow {
 				// 项等宽（antd flex: 1 1 0%），图标与文字居中；连接线在行级
 				// 覆盖层里画（见循环之后）：每一步的列宽相同，rail 从本项图标
 				// 右缘 + 4px 到下一项图标左缘 - 4px（antd label-placement）。
 				item := ui.Column().Style(s.Align(s.Center), s.Width(s.Fill))
 				item.Children(func() {
-					_, trigger := stepsIcon(t, it, st, cfg, i, active, stepWave)
-					stepsClickable(item, items, it, cfg, currentSig, i, trigger)
-					stepsSection(t, cfg, it, st, true, active)
+					_, trigger := stepsIcon(t, it, st, cfg, i, stepWave, m)
+					stepsClickable(item, items, it, cfg, currentSig, i, trigger, m)
+					stepsSection(t, it, true, m)
 				})
 				continue
 			}
@@ -648,8 +742,8 @@ func stepsHorizontal(t *ui.Theme, current int, currentSig *ui.Signal[int], items
 				}
 				head := ui.Row().Style(headAttrs...)
 				head.Children(func() {
-					_, trigger = stepsIcon(t, it, st, cfg, i, active, stepWave)
-					stepsTitle(t, cfg, it, st, active)
+					_, trigger = stepsIcon(t, it, st, cfg, i, stepWave, m)
+					stepsTitle(t, it, m)
 					if it.SubTitle != "" {
 						ui.Text(it.SubTitle).Style(s.FontSize(t.FontSize), s.LineHeight(bodyLineHeight), s.TextColor(internal.TextTertiary(t)), s.NoShrink(true)) // antd 副标题：colorTextDescription；窄窗口由 rail 让出宽度，标题/副标题不折行
 					}
@@ -658,16 +752,19 @@ func stepsHorizontal(t *ui.Theme, current int, currentSig *ui.Signal[int], items
 						// marginInlineStart 16 是相对标题/副标题末尾的总间距）。
 						// 若这里再写 MarginStart(16)，与 Gap 相加为 24，比 antd 多 8px，
 						// 窄窗口下正好把「进行中」/「剩余 00:00:08」挤到折行。
-						stepsRail(t, stepsRailStatus(items, current, cfg, i), cfg, false).Style(s.MarginStart(t.Space(2)))
+						stepsRail(t, cfg, false, m.rail).Style(s.MarginStart(t.Space(2)))
 					}
 				})
 				if it.Content != "" {
-					attrs := []s.Attr{s.FontSize(t.FontSize), s.LineHeight(bodyLineHeight), s.PaddingStart(iconSize + t.Space(2)), s.TextColor(stepsContentColorFor(t, it, st))}
-					attrs = append(attrs, stepsTextHover(t, cfg, it, st, active)...)
-					ui.Text(it.Content).Style(attrs...)
+					ui.Text(it.Content).Style(
+						s.FontSize(t.FontSize),
+						s.LineHeight(bodyLineHeight),
+						s.PaddingStart(iconSize+t.Space(2)),
+						s.TextColor(func() s.Color { return m.content.Get() }),
+					)
 				}
 			})
-			stepsClickable(item, items, it, cfg, currentSig, i, trigger)
+			stepsClickable(item, items, it, cfg, currentSig, i, trigger, m)
 		}
 		// 标题置底 / 点状的 rail：antd 的 rail 宽 = 项宽 - 图标宽 - 2×gap，
 		// 起点 = 项中心 + iconSize/2 + gap。之前把 rail 放在本项内部并 Right(0)，
@@ -700,13 +797,13 @@ func stepsHorizontal(t *ui.Theme, current int, currentSig *ui.Signal[int], items
 }
 
 // stepsVertical 竖向步骤条：左列图标与向下的连接线，右列标题与详情。
-func stepsVertical(t *ui.Theme, current int, currentSig *ui.Signal[int], items []StepItem, cfg *stepsConfig, stepWave *stableClickWave) ui.Element {
+func stepsVertical(t *ui.Theme, current int, currentSig *ui.Signal[int], items []StepItem, cfg *stepsConfig, stepWave *stableClickWave, stepMotions []*stepMotion) ui.Element {
 	col := ui.Column().Style(s.Width(s.Fill))
 	col.Children(func() {
 		for i, it := range items {
+			m := stepMotions[i]
 			st := stepsStatusOf(items, current, cfg, i)
 			last := i == len(items)-1
-			active := i == current
 			// antd steps/style/vertical：项最小高 controlHeight×1.5（48）、非末项
 			// paddingBottom 12；wrapper 列间距 margin 16。之前图标之间只加
 			// MarginTop(12)，标题/描述列没有下边距，下一标题紧贴上一描述（实测
@@ -722,9 +819,9 @@ func stepsVertical(t *ui.Theme, current int, currentSig *ui.Signal[int], items [
 				left.Children(func() {
 					// 项间距由上一行的 padding-bottom 提供，连接线从本图标底部一直
 					// 延伸到下一图标顶部。
-					_, trigger = stepsIcon(t, it, st, cfg, i, active, stepWave)
+					_, trigger = stepsIcon(t, it, st, cfg, i, stepWave, m)
 					if !last {
-						stepsRail(t, stepsRailStatus(items, current, cfg, i), cfg, true)
+						stepsRail(t, cfg, true, m.rail)
 					}
 				})
 				iconSize := internal.ControlHeight(t, cfg.size)
@@ -748,9 +845,12 @@ func stepsVertical(t *ui.Theme, current int, currentSig *ui.Signal[int], items [
 					}
 					head := ui.Row().Style(headAttrs...)
 					head.Children(func() {
-						titleAttrs := []s.Attr{s.FontSize(internal.ControlFont(t, Large)), s.FontWeight(600), s.LineHeight(1.4), s.TextColor(stepsTitleColorFor(t, it, st))}
-						titleAttrs = append(titleAttrs, stepsTextHover(t, cfg, it, st, active)...)
-						ui.Text(it.Title).Style(titleAttrs...)
+						ui.Text(it.Title).Style(
+							s.FontSize(internal.ControlFont(t, Large)),
+							s.FontWeight(600),
+							s.LineHeight(1.4),
+							s.TextColor(func() s.Color { return m.title.Get() }),
+						)
 						if it.SubTitle != "" {
 							subColor := internal.TextTertiary(t)
 							if it.Disabled {
@@ -760,13 +860,15 @@ func stepsVertical(t *ui.Theme, current int, currentSig *ui.Signal[int], items [
 						}
 					})
 					if it.Content != "" {
-						attrs := []s.Attr{s.FontSize(t.FontSize), s.LineHeight(bodyLineHeight), s.TextColor(stepsContentColorFor(t, it, st))}
-						attrs = append(attrs, stepsTextHover(t, cfg, it, st, active)...)
-						ui.Text(it.Content).Style(attrs...)
+						ui.Text(it.Content).Style(
+							s.FontSize(t.FontSize),
+							s.LineHeight(bodyLineHeight),
+							s.TextColor(func() s.Color { return m.content.Get() }),
+						)
 					}
 				})
 			})
-			stepsClickable(row, items, it, cfg, currentSig, i, trigger)
+			stepsClickable(row, items, it, cfg, currentSig, i, trigger, m)
 		}
 	})
 	return col

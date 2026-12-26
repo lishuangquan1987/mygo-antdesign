@@ -1419,7 +1419,7 @@
 ### 57.1 对照与缺口
 
 - antd 6.7.2 `steps/style/index.js:82-85`：`item-title, item-subtitle, item-content, item-rail { transition: all ${motionDurationSlow} }`（300ms，未写 timing-function → CSS 默认 `ease`）；`style/icon.js:32` 对 item-icon 声明 `background-color / border / color / inset / transform` 300ms。可点击步骤 hover 时标题/描述主色、图标底/边框、编号文字换色都由 CSS 过渡。
-- 本库 `ant/steps.go` 此前没有 `ui.Animate`：可点击非当前步的 `GroupHover`（图标背景/描边、编号色、title/content 色）全部硬切；本轮只关闭这个悬停状态路径。当前步骤变化（`current.Set`）仍由 `ui.Dynamic` 重建整段 Steps，状态切换的 300ms 过渡尚未做（见 §57.4）。
+- 本库 `ant/steps.go` 此前没有 `ui.Animate`：可点击非当前步的 `GroupHover`（图标背景/描边、编号色、title/content 色）全部硬切；本轮只关闭这个悬停状态路径。当前步骤变化（`current.Set`）仍由 `ui.Dynamic` 重建整段 Steps，状态切换的 300ms 过渡当时尚未做（见 §57.4；已由 Round 76 §84 补齐）。
 
 ### 57.2 实现
 
@@ -1435,7 +1435,7 @@
 
 ### 57.4 仍保留 / 边界
 
-- **只补了可点击步骤的 hover 颜色过渡**。`current` 信号改变时 Steps 仍整段 `ui.Dynamic` 重建，图标/连接线/文字色状态切换仍即时；antd `transition: all` 对其余状态变化（以及 subtitle/rail、transform/inset）的补间未迁移。若要关闭，需要把 Steps 列表改成保留节点的动态样式结构（类似 §55 Cascader）。
+- **本轮只补了可点击步骤的 hover 颜色过渡**。当时 `current` 信号改变时 Steps 仍整段 `ui.Dynamic` 重建，图标/连接线/文字色状态切换仍即时；antd `transition: all` 对其余状态变化（以及 subtitle/rail、transform/inset）的补间未迁移。其中 current 切换的图标/标题/详情/rail 颜色已由 Round 76（§84）用持久 `stepMotion` 补齐；titleBelow/dot 的 overlay rail、dot 尺寸、icon transform/inset 几何仍未迁。
 - MyGo ReduceMotion 引擎仅让 moves 属性直达，颜色仍会平滑（既有边界）。Menu padding/icon margin/font-size 几何过渡、Notification 600ms/200ms 列表容器高度、MyGo ghost 退场内容子树、成功/Steps 渐变与逐控件“交互 / 精致感”等旧 backlog 不变；整体 goal 保持 active。
 
 ## 58. Round 50：Table 数据行悬停底色 200ms 过渡（2026-12-26，goal round 50）
@@ -1458,7 +1458,7 @@
 ### 58.4 仍保留 / 边界
 
 - 只覆盖数据行 hover 的 200ms 底色（普通与限高 `ui.List` 行均挂属性；自动化像素验证只做了普通行）。antd Table 的 filter 下拉 all 300ms、fixed 阴影等尚未迁移；expand 图标 300ms ease-out 旋转已由 Round 75（§83）补齐；可排序表头的 background-color 200ms 过渡已由 Round 65（§73）补齐（普通表头没有状态色变化）；自定义列背景/行状态导致的其它 CSS transition 也未逐项对齐。
-- MyGo ReduceMotion 引擎仅让 moves 属性直达，Colors 仍平滑（既有边界）。Steps 仅 hover 已做、current 状态重建仍未做（§57.4）；Menu padding/icon margin/font-size 几何过渡、Notification 600ms/200ms 列表容器高度、MyGo ghost 退场内容子树、成功/Steps 渐变与逐控件“交互 / 精致感”等旧 backlog 不变；整体 goal 保持 active。
+- MyGo ReduceMotion 引擎仅让 moves 属性直达，Colors 仍平滑（既有边界）。Steps hover 与 current 状态颜色过渡已由 Round 76（§84）补齐；Menu padding/icon margin/font-size 几何过渡、Notification 600ms/200ms 列表容器高度、MyGo ghost 退场内容子树、成功/Steps 渐变与逐控件“交互 / 精致感”等旧 backlog 不变；整体 goal 保持 active。
 
 ## 59. Round 51：Tree 节点悬停/选中与 switcher 悬停颜色过渡（2026-12-26，goal round 51）
 
@@ -1486,7 +1486,7 @@
 ### 59.4 仍保留 / 边界
 
 - 只迁 `Colors`（行 hover 200ms、标题胶囊 hover/selected 背景 200ms、switcher hover 底 300ms）；antd `transition: all` 的其它属性未迁：树根 `background-color` 300ms（`tree/style/index.js:71`）无对应动态状态，switcher 箭头 `transform` 300ms 也没做（本库仍用 `ui.Dynamic` 在 `Right`/`Down` 图标间切换，未做旋转补间）。树展开/收起内容布局过渡未做；数据/结构变化仍按原逻辑重建。
-- MyGo ReduceMotion 引擎仅让 moves 属性直达，Colors 仍平滑（既有边界）。Steps 仅 hover 已做、`current` 状态重建仍未做（§57.4）；Table 表头 th/其它 transition 未迁（§58.4）；Menu padding/icon margin/font-size 几何过渡、Notification 600ms/200ms 列表容器高度、MyGo ghost 退场内容子树、成功/Steps 渐变与逐控件“交互 / 精致感”等旧 backlog 不变；整体 goal 保持 active。
+- MyGo ReduceMotion 引擎仅让 moves 属性直达，Colors 仍平滑（既有边界）。Steps hover 与 current 状态颜色过渡已由 Round 76（§84）补齐；Table 表头 th/其它 transition 未迁（§58.4）；Menu padding/icon margin/font-size 几何过渡、Notification 600ms/200ms 列表容器高度、MyGo ghost 退场内容子树、成功/Steps 渐变与逐控件“交互 / 精致感”等旧 backlog 不变；整体 goal 保持 active。
 
 ## 60. Round 52：Transfer 列表项状态色 300ms 过渡与已选 hover 底色修正（2026-12-26，goal round 52）
 
@@ -1511,7 +1511,7 @@
 ### 60.4 仍保留 / 边界
 
 - 只迁列表项 `Colors` 300ms（hover / checked / checked:hover / 取消）；antd `transition: all` 中的布局类属性不随结构/尺寸变化补间，搜索过滤导致的行增删（`ui.Dynamic`）没有 enter/exit 动画；Transfer 的按钮、头部下拉菜单（已有 §51 前 `menuColorMotion`）等路径未改。
-- MyGo ReduceMotion 引擎仅让 moves 属性直达，Colors 仍平滑（既有边界）。Steps 仅 hover 已做、`current` 状态重建仍未做（§57.4）；Tree 箭头旋转/树根背景等边界（§59.4）；Table 表头 th/其它 transition（§58.4）；Menu padding/icon margin/font-size 几何过渡、Notification 600ms/200ms 列表容器高度、MyGo ghost 退场内容子树、成功/Steps 渐变与逐控件“交互 / 精致感”等旧 backlog 不变；整体 goal 保持 active。
+- MyGo ReduceMotion 引擎仅让 moves 属性直达，Colors 仍平滑（既有边界）。Steps hover 与 current 状态颜色过渡已由 Round 76（§84）补齐；Tree 箭头旋转/树根背景等边界（§59.4）；Table 表头 th/其它 transition（§58.4）；Menu padding/icon margin/font-size 几何过渡、Notification 600ms/200ms 列表容器高度、MyGo ghost 退场内容子树、成功/Steps 渐变与逐控件“交互 / 精致感”等旧 backlog 不变；整体 goal 保持 active。
 
 ## 61. Round 53：Tree switcher 箭头 300ms 旋转过渡（2026-12-26，goal round 53）
 
@@ -1535,7 +1535,7 @@
 ### 61.4 仍保留 / 边界
 
 - 树根 `background-color` 300ms（`tree/style/index.js:71`）仍无动态状态未迁；`transition: all` 的其它属性（节点 wrapper 的 border/line-height 等）与展开/收起内容布局过渡未做。展开箭头改用 RightOutlined 旋转 90°（与 Collapse 一致），不是 antd Tree 默认的 Caret/Outlined Down 字形，但视觉近似，静态 golden 已目检仅箭头抗锯齿差异。
-- MyGo ReduceMotion 仅让 moves（Pose/Position/Size）直达，Colors 仍平滑（既有边界）。Steps 仅 hover 已做、`current` 状态重建仍未做（§57.4）；Table 表头 th/其它 transition（§58.4）；Menu padding/icon margin/font-size 几何过渡、Notification 600ms/200ms 列表容器高度、MyGo ghost 退场内容子树、成功/Steps 渐变与逐控件“交互 / 精致感”等旧 backlog 不变；整体 goal 保持 active。
+- MyGo ReduceMotion 仅让 moves（Pose/Position/Size）直达，Colors 仍平滑（既有边界）。Steps hover 与 current 状态颜色过渡已由 Round 76（§84）补齐；Table 表头 th/其它 transition（§58.4）；Menu padding/icon margin/font-size 几何过渡、Notification 600ms/200ms 列表容器高度、MyGo ghost 退场内容子树、成功/Steps 渐变与逐控件“交互 / 精致感”等旧 backlog 不变；整体 goal 保持 active。
 
 ## 62. Round 54：TimeInput 时间格 200ms 背景过渡与 hover 静态色更正（2026-12-26，goal round 54）
 
@@ -1560,7 +1560,7 @@
 ### 62.4 仍保留 / 边界
 
 - 只迁 `TimeInput` HH/MM 单元格的 `Colors`；antd 时间面板其它 transition（列 background、date cells、header button color 等）与 `DateInput` 原生选择层未做；TimeInput 输入区 caret/原生焦点会保持 `FrameRequested`（`Animating()==false`），测试只在过渡段判帧，不把它当作动画。Tree 静态色按 §62.1 已更正；§59 的相关旧数值以本节更正为准。
-- MyGo ReduceMotion 仅让 moves（Pose/Position/Size）直达，Colors 仍平滑（既有边界）。Steps `current` 状态重建过渡仍未做（§57.4；需整体持久节点化，下一轮候选）；Table 表头 th/其它 transition（§58.4）、Menu padding/icon margin/font-size 几何过渡、Notification 600ms/200ms 列表容器高度、MyGo ghost 退场内容子树、成功/Steps 渐变与逐控件“交互 / 精致感”等旧 backlog 不变；整体 goal 保持 active。
+- MyGo ReduceMotion 仅让 moves（Pose/Position/Size）直达，Colors 仍平滑（既有边界）。Steps `current` 状态颜色过渡已由 Round 76（§84）补齐；Table 表头 th/其它 transition（§58.4）、Menu padding/icon margin/font-size 几何过渡、Notification 600ms/200ms 列表容器高度、MyGo ghost 退场内容子树、成功/Steps 渐变与逐控件“交互 / 精致感”等旧 backlog 不变；整体 goal 保持 active。
 
 ## 63. Round 55：Upload 上传区/列表行 hover 300ms 颜色过渡与 Dragger hover 色更正（2026-12-26，goal round 55）
 
@@ -1588,7 +1588,7 @@
 - 只补 Dragger hover / list-item hover / picture-card 上传格（select）hover 的颜色过渡；**已选 picture-card 文件格**（已有 300ms EaseInOutCirc 的 Enter/Exit + Size/Opacity Transition，MyGo 单槽无法再叠 Colors）hover 描边仍硬切，antd picture.js:103 的 border-color 300ms 尚未对已选卡片迁移；upload list.js 的文件名/操作图标 `transition: all 300ms`、list.js:37/51 文本色路径也未做。Dragger 的 Colors 会把 dragOver 的背景色也补间 300ms（antd 此处只声明 border-color）。
 
 > **后续（Round 57，§65）：** 已选 picture-card 文件格 hover 描边已用独立覆盖层关闭；upload list.js 文件名/操作图标与 Dragger dragOver 边界仍如本段。
-- MyGo ReduceMotion 仅让 moves（Pose/Position/Size）直达，Colors 仍平滑（既有边界）。Steps `current` 状态重建过渡仍未做（§57.4）；Tree token 已由 §62 更正；Table 表头 th/其它 transition（§58.4）、Menu 几何、Notification 600ms/200ms 列表容器高度、MyGo ghost 退场内容子树、成功/Steps 渐变与逐控件“交互 / 精致感”等旧 backlog 不变；整体 goal 保持 active。
+- MyGo ReduceMotion 仅让 moves（Pose/Position/Size）直达，Colors 仍平滑（既有边界）。Steps `current` 状态颜色过渡已由 Round 76（§84）补齐；Tree token 已由 §62 更正；Table 表头 th/其它 transition（§58.4）、Menu 几何、Notification 600ms/200ms 列表容器高度、MyGo ghost 退场内容子树、成功/Steps 渐变与逐控件“交互 / 精致感”等旧 backlog 不变；整体 goal 保持 active。
 
 ## 64. Round 56：ColorPicker trigger hover / 展开 200ms 颜色与阴影过渡（2026-12-26，goal round 56）
 
@@ -1613,7 +1613,7 @@
 ### 64.4 仍保留 / 边界
 
 - 只迁 ColorPicker **trigger** 的 `all 200ms` 颜色/阴影路径；内部色块 `Background(color)` 换色、清除按钮（index.js:54 `all 50ms`）、presets 色块 `border-color 200ms EaseInBack`/`transform 200ms EaseOutBack` 等 popup 内过渡未做；Popup 内容仍然是 MyGo 原生 `ui.ColorPicker` 面板，未重写。ColorPanel 常驻面板未改。
-- MyGo ReduceMotion 仅让 moves（Pose/Position/Size）直达，Colors/Shadow 仍平滑（既有边界）。Steps `current` 状态重建过渡仍未做（§57.4）；已选 picture-card 文件格 hover 描边（§63.4）已由 §65 关闭；Table 表头 th/其它 transition（§58.4）、Menu 几何、Notification 600ms/200ms 列表容器高度、MyGo ghost 退场内容子树、成功/Steps 渐变与逐控件“交互 / 精致感”等旧 backlog 不变；整体 goal 保持 active。
+- MyGo ReduceMotion 仅让 moves（Pose/Position/Size）直达，Colors/Shadow 仍平滑（既有边界）。Steps `current` 状态颜色过渡已由 Round 76（§84）补齐；已选 picture-card 文件格 hover 描边（§63.4）已由 §65 关闭；Table 表头 th/其它 transition（§58.4）、Menu 几何、Notification 600ms/200ms 列表容器高度、MyGo ghost 退场内容子树、成功/Steps 渐变与逐控件“交互 / 精致感”等旧 backlog 不变；整体 goal 保持 active。
 
 ## 65. Round 57：Upload 已选 picture-card 文件格 hover 描边 300ms（覆盖层解耦单槽 Transition）（2026-12-26，goal round 57）
 
@@ -1638,7 +1638,7 @@
 ### 65.4 仍保留 / 边界
 
 - 本轮只关闭已选 picture-card 文件格 hover 描边。Upload 列表的文件名/操作图标 `transition: all 300ms`（list.js:37/51）与 list.js:37 文本色路径仍未做；Dragger 的 Colors 对 dragOver 背景的额外补间边界不变（§63.4）。覆盖层让状态切换时描边色也平滑 300ms（新增的合法行为）。
-- MyGo ReduceMotion 仅让 moves（Pose/Position/Size）直达，Colors 仍平滑（既有边界）。Steps `current` 状态重建过渡仍未做（§57.4）；Table 表头 th/其它 transition（§58.4）、Menu 几何、Notification 600ms/200ms 列表容器高度、MyGo ghost 退场内容子树、成功/Steps 渐变与逐控件“交互 / 精致感”等旧 backlog 不变；整体 goal 保持 active。
+- MyGo ReduceMotion 仅让 moves（Pose/Position/Size）直达，Colors 仍平滑（既有边界）。Steps `current` 状态颜色过渡已由 Round 76（§84）补齐；Table 表头 th/其它 transition（§58.4）、Menu 几何、Notification 600ms/200ms 列表容器高度、MyGo ghost 退场内容子树、成功/Steps 渐变与逐控件“交互 / 精致感”等旧 backlog 不变；整体 goal 保持 active。
 
 > **后续（Round 58，§66）：** 已选 picture-card 的「移除」提示 hover opacity 0→1 300ms 已关闭；list.js:37/51 的文件名/操作图标与 list.js 文本色路径仍未做。
 
@@ -1663,7 +1663,7 @@
 ### 66.4 仍保留 / 边界
 
 - 只给 picture-card actions 的「移除」提示 opacity 铺了 300ms；list.js:37 的 file name `all 300ms` 已由 Round 67（§75）用持久行 TextColor 继承补齐；list.js:51 的 action icon color transition 已由 Round 69（§77）用持久 AnimatedColor 补齐；picture.js:181 的图标 color hover 尚未迁移（部分还在 `ui.Dynamic` 重建路径上）。Upload 列表的移除按钮 opacity 在 antd 中无 transition，故意保持瞬时。
-- MyGo ReduceMotion 仅让 moves（Pose/Position/Size）直达，Opacity/Colors 仍平滑（既有边界）。Steps `current` 状态重建过渡仍未做（§57.4）；Table 表头 th/其它 transition（§58.4）、Menu 几何、Notification 600ms/200ms 列表容器高度、MyGo ghost 退场内容子树、成功/Steps 渐变与逐控件“交互 / 精致感”等旧 backlog 不变；整体 goal 保持 active。
+- MyGo ReduceMotion 仅让 moves（Pose/Position/Size）直达，Opacity/Colors 仍平滑（既有边界）。Steps `current` 状态颜色过渡已由 Round 76（§84）补齐；Table 表头 th/其它 transition（§58.4）、Menu 几何、Notification 600ms/200ms 列表容器高度、MyGo ghost 退场内容子树、成功/Steps 渐变与逐控件“交互 / 精致感”等旧 backlog 不变；整体 goal 保持 active。
 
 ## 67. Round 59：Select 家族下拉选项 300ms 背景过渡（2026-12-26，goal round 59）
 
@@ -1688,7 +1688,7 @@
 ### 67.4 仍保留 / 边界
 
 - 这轮只迁选项的 `background-color` 过渡，未改变 active/focus 的语义：鼠标离开下拉后 antd 的 active option 保持高亮（本库同样保持）。antd `option-selected + option-active` 的静态色当时未修；**Round 61 已修**（§69）：选中项同时 active 时取 `controlItemBgActiveHover #bae0ff`（暗色 `#15417e`），不再是 `SelectionBg #e6f4ff`。menu item font-weight 600 是离散切换（antd 未声明 font-weight transition）。
-- MyGo ReduceMotion 仅让 moves（Pose/Position/Size）直达，Colors 仍平滑（既有边界）。Steps `current` 状态重建过渡仍未做（§57.4）；Upload list.js 文件名/操作图标未做（§66.4）；Table 表头 th/其它 transition（§58.4）、Menu 几何、Notification 600ms/200ms 列表容器高度、MyGo ghost 退场内容子树、成功/Steps 渐变与逐控件“交互 / 精致感”等旧 backlog 不变；整体 goal 保持 active。
+- MyGo ReduceMotion 仅让 moves（Pose/Position/Size）直达，Colors 仍平滑（既有边界）。Steps `current` 状态颜色过渡已由 Round 76（§84）补齐；Upload list.js 文件名/操作图标未做（§66.4）；Table 表头 th/其它 transition（§58.4）、Menu 几何、Notification 600ms/200ms 列表容器高度、MyGo ghost 退场内容子树、成功/Steps 渐变与逐控件“交互 / 精致感”等旧 backlog 不变；整体 goal 保持 active。
 
 ## 68. Round 60：FloatButton / BackTop hover 200ms 颜色过渡（2026-12-26，goal round 60）
 
@@ -1711,7 +1711,7 @@
 ### 68.4 仍保留 / 边界
 
 - 只补 FloatButton（及 BackTop 包装）的 `Colors + Shadow` 200ms 过渡；antd float-button 的进度/Group 组动效、Badge 数字对 FloatButton 叠加、自定义 tooltip 动效未改。BackTop 的滚动显隐 API 未改（当前由调用方控制）。
-- MyGo ReduceMotion 仅让 moves（Pose/Position/Size）直达，Colors 仍平滑（既有边界）。Steps `current` 状态重建过渡仍未做（§57.4）；Select option selected+active 静态色已由 Round 61 修复（§69）；Table 表头 th/其它 transition（§58.4）、Menu 几何、Notification 600ms/200ms 列表容器高度、MyGo ghost 退场内容子树、成功/Steps 渐变与逐控件“交互 / 精致感”等旧 backlog 不变；整体 goal 保持 active。
+- MyGo ReduceMotion 仅让 moves（Pose/Position/Size）直达，Colors 仍平滑（既有边界）。Steps `current` 状态颜色过渡已由 Round 76（§84）补齐；Select option selected+active 静态色已由 Round 61 修复（§69）；Table 表头 th/其它 transition（§58.4）、Menu 几何、Notification 600ms/200ms 列表容器高度、MyGo ghost 退场内容子树、成功/Steps 渐变与逐控件“交互 / 精致感”等旧 backlog 不变；整体 goal 保持 active。
 
 ## 69. Round 61：Select 家族 selected+active 底色更正为 controlItemBgActiveHover（2026-12-26，goal round 61）
 
@@ -1743,7 +1743,7 @@
 ### 69.4 仍保留 / 边界
 
 - 只改 selected+active 的静态底色；active 在键鼠间如何移动不改。MyGo `ComboboxBase` 打开时不会把已有值设为高亮（需要键入/↓/指针），本轮未改这个焦点/高亮语义；SelectBase 的打开即聚焦选中项保持原样。
-- 只给选项 `background-color` 300ms 过渡；文字 font-weight 600 仍是离散切换（antd 未声明字体过渡）。Steps `current`、Upload list.js 文件名/图标、Table 表头其余、Menu 几何、Notification 600ms/200ms 列表容器高度、MyGo ghost、ReduceMotion 下 Colors 仍平滑等旧 backlog 不变；整体 goal 保持 active。
+- 只给选项 `background-color` 300ms 过渡；文字 font-weight 600 仍是离散切换（antd 未声明字体过渡）。Steps `current` 颜色过渡已由 Round 76（§84）补齐、Upload list.js 文件名/图标、Table 表头其余、Menu 几何、Notification 600ms/200ms 列表容器高度、MyGo ghost、ReduceMotion 下 Colors 仍平滑等旧 backlog 不变；整体 goal 保持 active。
 
 ## 70. Round 62：Alert 关闭图标 hover 200ms 颜色过渡（2026-12-26，goal round 62）
 
@@ -1766,7 +1766,7 @@
 ### 70.4 仍保留 / 边界
 
 - 只补 Alert 关闭图标的 hover 文字色过渡；Alert 的 300ms 退场（既有）与其它 Alert 静态色/布局不变。antd close icon 的 disabled 规则本库 Alert 无 Disabled 选项，不适用。
-- MyGo ReduceMotion 仅让 moves（Pose/Position/Size）直达，Colors 仍平滑（既有边界）。Steps `current`、Upload list.js 文件名/图标、Table 表头其余、Menu 几何、Notification 600ms/200ms 列表容器高度、MyGo ghost 退场内容子树、成功/Steps 渐变与逐控件“交互 / 精致感”等旧 backlog 不变；整体 goal 保持 active。
+- MyGo ReduceMotion 仅让 moves（Pose/Position/Size）直达，Colors 仍平滑（既有边界）。Steps `current` 颜色过渡已由 Round 76（§84）补齐、Upload list.js 文件名/图标、Table 表头其余、Menu 几何、Notification 600ms/200ms 列表容器高度、MyGo ghost 退场内容子树、成功/Steps 渐变与逐控件“交互 / 精致感”等旧 backlog 不变；整体 goal 保持 active。
 
 ## 71. Round 63：AllowClear 清除图标 300ms 颜色过渡（2026-12-26，goal round 63）
 
@@ -1789,7 +1789,7 @@
 ### 71.4 仍保留 / 边界
 
 - 只补 AllowClear 共享圆叉图标的颜色过渡；PasswordInput 的眼睛图标当时未改（antd `input/style/index.js:411-418` 的 `all 300ms` 颜色路径仍硬切）——**Round 64 已修**（§72）：hover `colorIcon`→`colorIconHover` 与 300ms Colors 已补，保留显示态主色+斜线。其他 Input 的其它 transition（如 TextArea `all 300ms`）与旧 backlog 不变。
-- MyGo ReduceMotion 仅让 moves（Pose/Position/Size）直达，Colors 仍平滑（既有边界）。Steps `current`、Upload list.js 文件名/图标、Table 表头其余、Menu 几何、Notification 600ms/200ms 列表容器高度、MyGo ghost 退场内容子树、成功/Steps 渐变与逐控件“交互 / 精致感”等旧 backlog 不变；整体 goal 保持 active。
+- MyGo ReduceMotion 仅让 moves（Pose/Position/Size）直达，Colors 仍平滑（既有边界）。Steps `current` 颜色过渡已由 Round 76（§84）补齐、Upload list.js 文件名/图标、Table 表头其余、Menu 几何、Notification 600ms/200ms 列表容器高度、MyGo ghost 退场内容子树、成功/Steps 渐变与逐控件“交互 / 精致感”等旧 backlog 不变；整体 goal 保持 active。
 
 ## 72. Round 64：PasswordInput 眼睛图标 hover 300ms 颜色过渡（2026-12-26，goal round 64）
 
@@ -1813,7 +1813,7 @@
 ### 72.4 仍保留 / 边界
 
 - 本轮只补眼睛 Icon 的 hover 颜色过渡与二态换色的平滑；斜线 Draw 仍是固定 Accent（不随 hover 变 colorIconHover），显示态静止色也仍是 Accent 而不是 antd 的 colorIcon（保留原有二态强化）。这两点作为既有视觉适配边界保留。
-- 其他 Input transition（例如 TextArea `all 300ms`）与 Steps `current`、Upload list.js 文件名/图标、Table 表头其余、Menu 几何、Notification 600ms/200ms 列表容器高度、MyGo ghost 退场内容子树、ReduceMotion 下 Colors 仍平滑等旧 backlog 不变；整体 goal 保持 active。
+- 其他 Input transition（例如 TextArea `all 300ms`）与 Steps `current` 颜色过渡已由 Round 76（§84）补齐、Upload list.js 文件名/图标、Table 表头其余、Menu 几何、Notification 600ms/200ms 列表容器高度、MyGo ghost 退场内容子树、ReduceMotion 下 Colors 仍平滑等旧 backlog 不变；整体 goal 保持 active。
 
 ## 73. Round 65：Table 可排序表头背景 200ms 过渡（2026-12-26，goal round 65）
 
@@ -1836,7 +1836,7 @@
 ### 73.4 仍保留 / 边界
 
 - 只补可排序表头背景色路径；非排序列头无状态背景变化故未额外挂动画。Table 其余 CSS transition：filter 下拉 `all 300ms`、fixed 阴影、自定义列/行背景等仍未迁移（§58.4）；expand 图标 transform 已由 Round 75（§83）补齐。
-- MyGo ReduceMotion 仅让 moves（Pose/Position/Size）直达，Colors 仍平滑（既有边界）。Steps `current`、Upload list.js 文件名/图标、Menu 几何、Notification 600ms/200ms 列表容器高度、MyGo ghost 退场内容子树、成功/Steps 渐变与逐控件“交互 / 精致感”等旧 backlog 不变；整体 goal 保持 active。
+- MyGo ReduceMotion 仅让 moves（Pose/Position/Size）直达，Colors 仍平滑（既有边界）。Steps `current` 颜色过渡已由 Round 76（§84）补齐、Upload list.js 文件名/图标、Menu 几何、Notification 600ms/200ms 列表容器高度、MyGo ghost 退场内容子树、成功/Steps 渐变与逐控件“交互 / 精致感”等旧 backlog 不变；整体 goal 保持 active。
 
 ## 74. Round 66：Breadcrumb 链接文字色 200ms 过渡（颜色专用，背景即时）（2026-12-26，goal round 66）
 
@@ -1860,7 +1860,7 @@
 ### 74.4 仍保留 / 边界
 
 - 只补 Breadcrumb 链接文字色路径；静态色仍沿用原实现（非末项 TextTertiary / 末项可交互 Text）。link 的 hover 背景即时（与 antd 一致），未对其它 Breadcrumb 像素/分隔符做改动。
-- MyGo ReduceMotion 仅让 moves（Pose/Position/Size）直达，Colors 仍平滑（既有边界）。Steps `current`、Upload list.js 操作图标/文件图标、Table expand 图标旋转已由 Round 75（§83）补齐、Table 其余 transition、Menu 几何、Notification 600ms/200ms 列表容器高度、MyGo ghost 退场内容子树、成功/Steps 渐变与逐控件“交互 / 精致感”等旧 backlog 不变；整体 goal 保持 active。
+- MyGo ReduceMotion 仅让 moves（Pose/Position/Size）直达，Colors 仍平滑（既有边界）。Steps `current` 颜色过渡已由 Round 76（§84）补齐、Upload list.js 操作图标/文件图标、Table expand 图标旋转已由 Round 75（§83）补齐、Table 其余 transition、Menu 几何、Notification 600ms/200ms 列表容器高度、MyGo ghost 退场内容子树、成功/Steps 渐变与逐控件“交互 / 精致感”等旧 backlog 不变；整体 goal 保持 active。
 
 ## 75. Round 67：Upload 列表文件名状态色 300ms 过渡（持久行 TextColor 继承）（2026-12-26，goal round 67）
 
@@ -1884,7 +1884,7 @@
 ### 75.4 仍保留 / 边界
 
 - 只补 list.js:37 的文件名状态色路径；list.js:51 的 action icon color transition 已由 Round 69（§77）补齐；picture.js:181 的图标 color hover 仍未做（部分在 Dynamic 重建/Draw 路径上），文件图标在 Error 下的颜色过渡也未新增（antd list.js 对其无 transition 声明）。其它 Upload 颜色/布局保持。
-- MyGo ReduceMotion 仅让 moves（Pose/Position/Size）直达，Colors 仍平滑（既有边界）。Steps `current`、Upload list.js 操作图标/文件图标、Table expand 图标旋转已由 Round 75（§83）补齐、Table 其余 transition、Menu 几何、Notification 600ms/200ms 列表容器高度、MyGo ghost 退场内容子树、成功/Steps 渐变与逐控件“交互 / 精致感”等旧 backlog 不变；整体 goal 保持 active。
+- MyGo ReduceMotion 仅让 moves（Pose/Position/Size）直达，Colors 仍平滑（既有边界）。Steps `current` 颜色过渡已由 Round 76（§84）补齐、Upload list.js 操作图标/文件图标、Table expand 图标旋转已由 Round 75（§83）补齐、Table 其余 transition、Menu 几何、Notification 600ms/200ms 列表容器高度、MyGo ghost 退场内容子树、成功/Steps 渐变与逐控件“交互 / 精致感”等旧 backlog 不变；整体 goal 保持 active。
 
 ## 76. Round 68：Image preview 控制按钮 / 工具条 300ms 过渡（2026-12-26，goal round 68）
 
@@ -1910,7 +1910,7 @@
 ### 76.4 仍保留 / 边界
 
 - 只补 preview 关闭/切换按钮 hover 背景、工具条图标/1:1 文字 opacity（另给切换按钮 atEnd opacity 同一 `all 300ms`）；未改 Image preview 背景 backdrop-filter blur、入场/落场 mask 的其它 antd transition（预览层本身走既有 Dialog 动画）。缩略图 hover/focus 遮罩 300ms 已有。
-- MyGo ReduceMotion 仅让 moves（Pose/Position/Size）直达，Colors/Opacity 仍平滑（既有边界）。Steps `current`、Upload list.js 文件图标、Table expand 图标旋转已由 Round 75（§83）补齐、Table 其余 transition、Menu 几何、Notification 600ms/200ms 列表容器高度、MyGo ghost 退场内容子树、成功/Steps 渐变与逐控件“交互 / 精致感”等旧 backlog 不变；整体 goal 保持 active。
+- MyGo ReduceMotion 仅让 moves（Pose/Position/Size）直达，Colors/Opacity 仍平滑（既有边界）。Steps `current` 颜色过渡已由 Round 76（§84）补齐、Upload list.js 文件图标、Table expand 图标旋转已由 Round 75（§83）补齐、Table 其余 transition、Menu 几何、Notification 600ms/200ms 列表容器高度、MyGo ghost 退场内容子树、成功/Steps 渐变与逐控件“交互 / 精致感”等旧 backlog 不变；整体 goal 保持 active。
 
 ## 77. Round 69：Upload 列表操作图标 error 态颜色 300ms 过渡（持久 AnimatedColor）（2026-12-26，goal round 69）
 
@@ -1934,7 +1934,7 @@
 ### 77.4 仍保留 / 边界
 
 - 只补 action icon 的 error 色 300ms；picture.js:181 的图标 color hover 未迁移；文件图标 Error 色过渡未新增（antd list.js 对其无 transition 声明）。Upload 列表动作按钮 opacity 仍按 antd 无 transition（瞬时）设计，未改。
-- MyGo ReduceMotion 仅让 moves（Pose/Position/Size）直达，Colors 仍平滑（既有边界）。Steps `current`、Upload list.js 文件图标、Table expand 图标旋转已由 Round 75（§83）补齐、Table 其余 transition、Menu 几何、Notification 600ms/200ms 列表容器高度、MyGo ghost 退场内容子树、成功/Steps 渐变与逐控件“交互 / 精致感”等旧 backlog 不变；整体 goal 保持 active。
+- MyGo ReduceMotion 仅让 moves（Pose/Position/Size）直达，Colors 仍平滑（既有边界）。Steps `current` 颜色过渡已由 Round 76（§84）补齐、Upload list.js 文件图标、Table expand 图标旋转已由 Round 75（§83）补齐、Table 其余 transition、Menu 几何、Notification 600ms/200ms 列表容器高度、MyGo ghost 退场内容子树、成功/Steps 渐变与逐控件“交互 / 精致感”等旧 backlog 不变；整体 goal 保持 active。
 
 ## 78. Round 70：Typography 复制按钮 hover 颜色 300ms 过渡（operationUnit）（2026-12-26，goal round 70）
 
@@ -1958,7 +1958,7 @@
 ### 78.4 仍保留 / 边界
 
 - 只补 operationUnit 的 hover 颜色 300ms；本库未实现 Typography 展开/折叠/编辑操作按钮，也未改链接下划线、focus 文字色等 operationUnit 其余属性；复制成功后 `ui.Show` 仍直接换 Check 节点（Success 三态一致，无可见颜色补间）。
-- MyGo ReduceMotion 仅让 moves（Pose/Position/Size）直达，Colors 仍平滑（既有边界）。Steps `current`、Upload list.js 文件图标/`picture.js:181` 图标 hover、Table expand 图标旋转已由 Round 75（§83）补齐、Table 其余 transition、Menu 几何、Notification 600ms/200ms 列表容器高度、MyGo ghost 退场内容子树、成功/Steps 渐变与逐控件“交互 / 精致感”等旧 backlog 不变；整体 goal 保持 active。
+- MyGo ReduceMotion 仅让 moves（Pose/Position/Size）直达，Colors 仍平滑（既有边界）。Steps `current` 颜色过渡已由 Round 76（§84）补齐、Upload list.js 文件图标/`picture.js:181` 图标 hover、Table expand 图标旋转已由 Round 75（§83）补齐、Table 其余 transition、Menu 几何、Notification 600ms/200ms 列表容器高度、MyGo ghost 退场内容子树、成功/Steps 渐变与逐控件“交互 / 精致感”等旧 backlog 不变；整体 goal 保持 active。
 
 ## 83. Round 75：Table 展开箭头 300ms ease-out 旋转（持久 Animated angle）（2026-12-26，goal round 75）
 
@@ -1982,7 +1982,7 @@
 ### 83.4 仍保留 / 边界
 
 - 只补展开/收起箭头的 300ms ease-out 旋转（用 Right chevron 旋转 90° 近似 antd 方框 +/− 双线，未复刻 `::before/::after` 两条线的独立 transform 与边框几何）；未改展开列宽/行高/缩进/子行出现时机。
-- Table filter 下拉 `all 300ms`（本库无 TableFilter API）、fixed 阴影等其余 transition 未迁；`TableExpandable + TablePageSize` 已支持。MyGo ReduceMotion 仅让 moves 直达，Colors 仍平滑（既有边界）；Steps `current`、Upload list.js 文件图标/`picture.js:181` 图标 hover、Menu 几何、Notification 600ms/200ms 列表容器高度、MyGo ghost 退场内容子树、成功/Steps 渐变与逐控件“交互 / 精致感”等旧 backlog 不变；整体 goal 保持 active。
+- Table filter 下拉 `all 300ms`（本库无 TableFilter API）、fixed 阴影等其余 transition 未迁；`TableExpandable + TablePageSize` 已支持。MyGo ReduceMotion 仅让 moves 直达，Colors 仍平滑（既有边界）；Steps `current` 颜色过渡已由 Round 76（§84）补齐、Upload list.js 文件图标/`picture.js:181` 图标 hover、Menu 几何、Notification 600ms/200ms 列表容器高度、MyGo ghost 退场内容子树、成功/Steps 渐变与逐控件“交互 / 精致感”等旧 backlog 不变；整体 goal 保持 active。
 
 ## 79. Round 71：Modal 关闭按钮图标/背景 200ms 过渡（hover + active）（2026-12-26，goal round 71）
 
@@ -2008,7 +2008,7 @@
 ### 79.4 仍保留 / 边界
 
 - 只补 Modal 自身关闭按钮的 hover/active 颜色与背景 200ms 路径；未改 Confirm 的关闭策略、Tour 等其它关闭按钮、时间/尺寸/位置。Drawer 关闭按钮已由 Round 72（§80）补齐。未对 active 单独采样图标色（antd `:active` 也只改背景，图标沿 hover 的 colorIconHover）。
-- MyGo ReduceMotion 仅让 moves（Pose/Position/Size）直达，Colors 仍平滑（既有边界）。Steps `current`、Upload list.js 文件图标/`picture.js:181` 图标 hover、Table expand 图标旋转已由 Round 75（§83）补齐、Table 其余 transition、Menu 几何、Notification 600ms/200ms 列表容器高度、MyGo ghost 退场内容子树、成功/Steps 渐变与逐控件“交互 / 精致感”等旧 backlog 不变；整体 goal 保持 active。
+- MyGo ReduceMotion 仅让 moves（Pose/Position/Size）直达，Colors 仍平滑（既有边界）。Steps `current` 颜色过渡已由 Round 76（§84）补齐、Upload list.js 文件图标/`picture.js:181` 图标 hover、Table expand 图标旋转已由 Round 75（§83）补齐、Table 其余 transition、Menu 几何、Notification 600ms/200ms 列表容器高度、MyGo ghost 退场内容子树、成功/Steps 渐变与逐控件“交互 / 精致感”等旧 backlog 不变；整体 goal 保持 active。
 
 ## 80. Round 72：Drawer 关闭按钮图标/背景 200ms 过渡（hover + active）（2026-12-26，goal round 72）
 
@@ -2034,7 +2034,7 @@
 ### 80.4 仍保留 / 边界
 
 - 只补 Drawer 自身关闭按钮的 hover/active 颜色与背景 200ms；保留 36×36 项目触控口径（antd 24）。未改 Confirm / Tour 等其它关闭按钮、宽度/布局/关闭策略；未单独采样 active 图标色（antd `:active` 只改背景，图标沿 hover）。
-- MyGo ReduceMotion 仅让 moves（Pose/Position/Size）直达，Colors 仍平滑（既有边界）。Steps `current`、Upload list.js 文件图标/`picture.js:181` 图标 hover、Table expand 图标旋转已由 Round 75（§83）补齐、Table 其余 transition、Menu 几何、Notification 600ms/200ms 列表容器高度、MyGo ghost 退场内容子树、成功/Steps 渐变与逐控件“交互 / 精致感”等旧 backlog 不变；整体 goal 保持 active。
+- MyGo ReduceMotion 仅让 moves（Pose/Position/Size）直达，Colors 仍平滑（既有边界）。Steps `current` 颜色过渡已由 Round 76（§84）补齐、Upload list.js 文件图标/`picture.js:181` 图标 hover、Table expand 图标旋转已由 Round 75（§83）补齐、Table 其余 transition、Menu 几何、Notification 600ms/200ms 列表容器高度、MyGo ghost 退场内容子树、成功/Steps 渐变与逐控件“交互 / 精致感”等旧 backlog 不变；整体 goal 保持 active。
 
 ## 81. Round 73：Anchor 激活标题文字色 300ms 过渡（持久 AnimatedColor）（2026-12-26，goal round 73）
 
@@ -2059,7 +2059,7 @@
 ### 81.4 仍保留 / 边界
 
 - 只补 antd 声明的 `.ant-anchor-link-title` 颜色 300ms；本地非激活项 hover 浅底仍按原样硬切（antd 无此 hover 规则，未为额外交互新增过渡）。墨水条 300ms ease-in-out 与条目几何/滚读语义不变。
-- MyGo ReduceMotion 仅让 moves（Pose/Position/Size）直达，Colors 仍平滑（既有边界）。Steps `current`、Upload list.js 文件图标/`picture.js:181` 图标 hover、Table expand 图标旋转已由 Round 75（§83）补齐、Table 其余 transition、Menu 几何、Notification 600ms/200ms 列表容器高度、MyGo ghost 退场内容子树、成功/Steps 渐变与逐控件“交互 / 精致感”等旧 backlog 不变；整体 goal 保持 active。
+- MyGo ReduceMotion 仅让 moves（Pose/Position/Size）直达，Colors 仍平滑（既有边界）。Steps `current` 颜色过渡已由 Round 76（§84）补齐、Upload list.js 文件图标/`picture.js:181` 图标 hover、Table expand 图标旋转已由 Round 75（§83）补齐、Table 其余 transition、Menu 几何、Notification 600ms/200ms 列表容器高度、MyGo ghost 退场内容子树、成功/Steps 渐变与逐控件“交互 / 精致感”等旧 backlog 不变；整体 goal 保持 active。
 
 ## 82. Round 74：NumberInput 步进按钮 active 背景 200ms linear（handleActiveBg）（2026-12-26，goal round 74）
 
@@ -2082,4 +2082,30 @@
 ### 82.4 仍保留 / 边界
 
 - 只补 step action 的 active 背景 colorFillAlter；hover 的发现性简化（SurfaceHover 背景+Text，非 antd 的 colorPrimary 文字）与 hover 高度 50%→60% 几何仍保留（§35.4 旧边界）。未改 disabled/exhausted 透明态、尺寸/布局/步进键盘语义。
-- MyGo ReduceMotion 仅让 moves（Pose/Position/Size）直达，Colors 仍平滑（既有边界）。Steps `current`、Upload list.js 文件图标/`picture.js:181` 图标 hover、Table expand 图标旋转已由 Round 75（§83）补齐、Table 其余 transition、Menu 几何、Notification 600ms/200ms 列表容器高度、MyGo ghost 退场内容子树、成功/Steps 渐变与逐控件“交互 / 精致感”等旧 backlog 不变；整体 goal 保持 active。
+- MyGo ReduceMotion 仅让 moves（Pose/Position/Size）直达，Colors 仍平滑（既有边界）。Steps `current` 颜色过渡已由 Round 76（§84）补齐、Upload list.js 文件图标/`picture.js:181` 图标 hover、Table expand 图标旋转已由 Round 75（§83）补齐、Table 其余 transition、Menu 几何、Notification 600ms/200ms 列表容器高度、MyGo ghost 退场内容子树、成功/Steps 渐变与逐控件“交互 / 精致感”等旧 backlog 不变；整体 goal 保持 active。
+
+## 84. Round 76：Steps current 切换颜色 300ms 过渡（持久 stepMotion）（2026-12-26，goal round 76）
+
+### 84.1 对照与缺口
+
+- antd 6.7.2 `steps/style/index.js:82-85` 的 `item-title / item-subtitle / item-content / item-rail` 与 `style/icon.js:31-35` 的 `item-icon`（`background-color / border / color / inset / transform`）声明 300ms transition（未写 timing-function → CSS 默认 ease）。`current` 从一步切到下一步时，等待步的图标底/描边/编号/标题/详情/rail 从 wait 灰转 process 主色；hover（Round 49）同用到这组状态色。
+- 本库 `ant/steps.go` 的整段 Steps 在 `ui.Dynamic` 中按 current 重建：§57.4 已登记图标/连接线/文字状态即时切换；hover 虽然已有 300ms `GroupHover + ui.Animate`，但 current 重建节点、补间丢失。直接用 `ui.AnimateColorTo` 与既有 `ui.Animate` 会双重缓动，因此把 hover 也并入持久颜色 target，移除 GroupHover 过渡。
+
+### 84.2 实现
+
+- `ant/steps.go` 新增 `stepMotion`：每个 StepItem 一个持久 `hovered *ui.Signal[bool]` 与 8 个 `AnimateColorTo`（`bg、border、fg、numFg、title、content、rail、dot`），由 `stepsMotionSet(t, current, items, cfg)` 在 Steps 顶部（Dynamic 外）创建一次；target 的 `status()` 用 `stepsClampCurrent(current.Get(), len(items))` + `stepsStatusOf` 推导，hover 条件保持 `cfg.onChange != nil && !it.Disabled && hovered.Get() && !active()` 并以原色阶（`HoverColor(t,t.Accent)` / `BgHoverColor` / error 的 Danger 对应 helper）返回。
+- 提取 `stepsIconPalette`（原 `stepsIcon` 的 state/disabled filled/outlined 配色 switch）供 AnimatedColor target 与动态绑定共用；`stepsDotColor` 产出点状圆点 target。`stepsIcon` 改为 `m *stepMotion`：bg/border/fg 通过 `s.Background/BorderColor/TextColor(func() s.Color)`，dot 色用 `m.dot`；数字用 `m.numFg`（hover 数字色也从此来），Check/Close/自定义图标用 `m.fg`；删除静态颜色 switch 与 `GroupHover/ui.Animate` hover 分支，状态语义/Label/ring 绘制/尺寸不变。
+- 标题/详情（`stepsTitle`、`stepsSection`、横向 inline content、竖向 title/content）改用 `m.title/m.content` 绑定；删除 `stepsTextHover`。`stepsRail` 改收 `m.rail` 动态背景（默认横向与竖向 rail 都过渡）；`stepsClickable` 在可点击非禁用步骤挂 `OnHover` 写 `m.hovered`。`stepsWaveColor` 仍按 nextStep 取色（Wave 跨重建保持）。
+- 颜色补间使用既有 `stepColorMotion`（300ms EaseCSS）。current 变化触发 Dynamic 重建，但新节点读取同一组持久 AnimatedColor，从旧值继续补间；无新公开 API，初始静态色/布局不变。
+
+### 84.3 测试、证据
+
+- 新增 `ant/uiux_steps_current_motion_test.go::TestUIUXStepsCurrentColorTransitions`：720×240，Column padding24 width680，三步 StepsClickable，current=0。第二步 item bounds `{296,24,256,56.001}`、标题 rect `{336,28.8,48,22.4}`、内容 rect `{296,58,256,22.001}`；图标底采样 `(b2.X+9,b2.Y+16)`、图标 24×24 矩形 `uploadMinRGBSum`、rail 采样 `(b1.X+176,b1.Y+16)=(200,40)`。
+- 初始：title/content minSum `420`、icon minSum `258`、图标底 `#f5f5f5`、rail `#bfbfbf`。`cur.Set(1)` 请求帧，title/content `420→408→312→210→147→114→96→93`；icon min `258→262→302→345→373→387→394→396`，图标底 `#f5f5f5→#f4f5f5→#f0f5f8→#ebf4fb→#e8f4fd→#e7f4fe→#e6f4ff`，rail `#bfbfbf→#b9bcc1→#88a8d4→#5290e8→#3283f5→#217bfb→#1878fe→#1677ff` 停帧。`cur.Set(0)` 回程也经中间色并精确回到 `420/420/258/#f5f5f5/#bfbfbf` 停帧。
+- 新增 `TestUIUXStepsOutlinedCurrentColorTransition`（同布局 StepsOutlined）：图标 24×24 minSum 自 wait `573` 经 `566→516→458→426→407→398→396` 停到 process Accent 色，验证 border/fg 的持久补间。既有 `TestUIUXStepsHoverColorTransition` 仍完全通过且像素序列与改前一致（title `8c8c8c→898d90→7c8ea4→6292cc→4495f8→4096ff`；icon `f5f5f5→e9f1f7→d4e9fb→bde1fe→bae0ff`）。
+- 全部 Steps 测试（布局变体/状态/点击语义/Wave 跨重建/窄屏）/ `go test ./ant -count=1` 通过；1556 张 `TestControlScreenshots` 通过且无静态变化；临时探针 `ant/r80_steps_current_probe_test.go` 已删（日志 `.audit/r80-*`）。
+
+### 84.4 仍保留 / 边界
+
+- 本轮补 `current` 变化下的图标 bg/border/fg、title/content、默认横向与竖向 rail、dot 颜色（既有 hover 合并到同组 AnimatedColor，hover 行为/像素不变）。**未补**：titleBelow/dot 横向用 `overlay.Draw` 画的 rail（仍按 current 重建取静态色，即时切换）；dot 8→10 的直径几何、icon transform/inset、subtitle 静态色（不随 current 变化）；glyph 数字↔Check↔Close 仍是离散替换（antd 亦只过渡状态色）。`Progress` 百分比环未包含。
+- MyGo ReduceMotion 仅让 moves（Pose/Position/Size）直达，Colors 仍平滑（既有边界）。Upload list.js 文件图标/`picture.js:181` 图标 hover、Menu 几何、Notification 600ms/200ms 列表容器高度、MyGo ghost 退场内容子树、成功/Steps 渐变与逐控件“交互 / 精致感”等旧 backlog 不变；整体 goal 保持 active。

@@ -462,6 +462,12 @@
 - **测试/证据**：新增 `ant/uiux_table_expand_arrow_motion_test.go::TestUIUXTableExpandArrowRotation`（600×320，Column padding16 1父2子）。RoleButton「展开行」bounds {17,77.71631,32,32}；按钮内16×16 ink bbox 初始 5×8（高>宽）→ 展开首帧 6×8→6×7→7×7→8×7→8×6 停（宽>高）→ 「收起行」反向 8×7→7×7→6×7→7×7→6×8 回高>宽；子行出现/隐藏、label 语义不变。全 Table 测试、ant、1556 golden（无变化）过；探针 r79 已删；docs/20 §83；更新 §58.4 与旧边界行。
 - **仍保留**：只用 Right chevron 旋转90°近似 antd 方框 +/− 双线（未复刻双线/边框几何）；未改行高/列宽/展开子行出现时机；Table filter/fixed 等其余 transition 未迁。ReduceMotion Colors 仍平滑；Steps current、Upload list.js 文件图标/picture.js:181 图标 hover、Menu 几何、Notification 高度、MyGo ghost、逐控件精致感等旧 backlog；整体 goal active。
 
+### Round 76（goal round 76，2026-12-26 13:xx）
+
+- **已实现**：`ant/steps.go` 新增 `stepMotion`（每 StepItem：`hovered *ui.Signal[bool]` + `bg,border,fg,numFg,title,content,rail,dot *ui.AnimatedColor`），`stepsMotionSet` 在 Steps 顶部 Dynamic 外创建；target 用 `stepsClampCurrent(current.Get(), len(items))` + `stepsStatusOf` 推导状态，hover 条件与色阶沿用旧 GroupHover（`HoverColor(Accent)`/`BgHoverColor`/error 对应 helper）。提取 `stepsIconPalette` 共用 filled/outlined 配色；`stepsIcon`/`stepsTitle`/`stepsSection`/`stepsRail`/inline content 改用持久颜色，删除 `stepsTextHover` 与旧 GroupHover/ui.Animate hover 分支；`stepsClickable` 挂 `OnHover` 写 hovered。颜色用既有 300ms EaseCSS `stepColorMotion`；无新公开 API，静态色/布局不变。
+- **测试/证据**：新增 `ant/uiux_steps_current_motion_test.go::TestUIUXStepsCurrentColorTransitions`（720×240，Column padding24 width680，三步 current0→1→0）：title/content minSum 420→408→312→210→147→114→96→93；icon min 258→262→302→345→373→387→394→396，bg `#f5f5f5→#f4f5f5→#f0f5f8→#ebf4fb→#e8f4fd→#e7f4fe→#e6f4ff`，rail `#bfbfbf→#b9bcc1→#88a8d4→#5290e8→#3283f5→#217bfb→#1878fe→#1677ff`；回程精确回初始。另有 `TestUIUXStepsOutlinedCurrentColorTransition` iconMin 573→566→516→458→426→407→398→396。既有 hover 像素序列不变（title 8c8c8c→…→4096ff，icon f5f5f5→…→bae0ff）。全 Steps、ant、1556 golden（无变化）过；探针 r80 已删；docs/20 §84。
+- **仍保留**：titleBelow/dot 横向 overlay Draw rail 仍即时（默认横/竖 rail 已补）；dot 8→10 直径/icon transform/inset 几何未补；subtitle 无 current 变色；glyph 数字↔Check↔Close 离散替换；Progress 百分比环未包含。ReduceMotion Colors 仍平滑；Upload list.js 文件图标/picture.js:181 hover、Menu 几何、Notification 高度、MyGo ghost、逐控件精致感等旧 backlog；整体 goal active。
+
 ---
 
 ## 0. 用户要求与当前停止点

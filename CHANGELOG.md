@@ -4,6 +4,11 @@
 
 ## [Unreleased]
 
+### Round 76：Steps current 切换颜色 300ms 过渡（持久 stepMotion）（2026-12-26，goal round 76）
+
+- **动效对齐**：antd 6.7.2 `steps/style/index.js:82-85` title/content/rail 与 `steps/style/icon.js:31-35` 图标 bg/border/color 均 300ms transition（CSS ease）。本库 current 变化会 `ui.Dynamic` 重建整段 Steps，状态色硬切。`ant/steps.go` 新增持久 `stepMotion`（每项 hovered 信号 + bg/border/fg/numFg/title/content/rail/dot AnimatedColor，hover 也并入 target），`stepsIconPalette` 提取共用配色；`stepsIcon`/`stepsTitle`/`stepsSection`/`stepsRail` 改读持久颜色，`stepsClickable` 用 `OnHover` 写持久 hovered 信号。无新公开 API，静态色/布局不变。
+- **测试/截图**：新增 `uiux_steps_current_motion_test.go::TestUIUXStepsCurrentColorTransitions`（720×240，三步；current0→1→0）：title/content minSum 420→408→312→210→147→114→96→93；icon bg `#f5f5f5→…→#e6f4ff`；rail `#bfbfbf→…→#1677ff`；回程精确回初态。另有 `TestUIUXStepsOutlinedCurrentColorTransition`（icon minSum 573→396）。既有 hover 像素序列不变；全 Steps、全 ant、1556 golden（无变化）通过；docs/20 §84。
+
 ### Round 75：Table 展开箭头 300ms ease-out 旋转（持久 Animated angle）（2026-12-26，goal round 75）
 
 - **动效对齐**：antd 6.7.2 `table/style/expand.js:62-87` 展开图标 `&::before, &::after` 为 `transition: transform 300ms ease-out`（CSS ease-out）。本库展开列此前在 `ui.Dynamic` 内按 expanded 切换 `Icon(Down)`/`Icon(Right)`，重建导致无法补间。`internal/motion.go` 新增 `EaseOutCSS`；`ant/table.go` 新增 `tableExpandArrowMotion`（300ms EaseOutCSS），在 Dynamic 外为每个分支行预建持久 `expandAngles[i] := ui.AnimateTo(expanded?90:0)`；箭头统一 Right + `style.Rotate(angle.Get())`（展开90°/折叠0°），label/toggle 语义不变。无新公开 API。

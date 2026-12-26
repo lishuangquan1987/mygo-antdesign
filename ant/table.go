@@ -677,10 +677,12 @@ func Table(columns []TableColumn, rows [][]string, opts ...TableOption) ui.Eleme
 						// 垂直居中、colorBorderSecondary；末列不画。sorter.js:17-21
 						// 覆盖可排序表头 hover：::before 变 transparent（通用
 						// thead::before 的 background-color 200ms，缺省 CSS ease）。
+						// sorter.js:34-39 的 column-sort 还要求“已排序”表头即使
+						// 不 hover 也保持 transparent。
 						sepColor := func() style.Color { return internal.BorderSecondary(t) }
 						if sortHover != nil {
 							sepAnim := ui.AnimateColorTo(func() style.Color {
-								if sortHover.Get() {
+								if sortHover.Get() || sortOrder.Get().Column == id {
 									return style.Transparent
 								}
 								return internal.BorderSecondary(t)

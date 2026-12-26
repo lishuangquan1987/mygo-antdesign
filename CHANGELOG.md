@@ -4,6 +4,12 @@
 
 ## [Unreleased]
 
+### Round 126：已排序 Table 表头分隔线在未 hover 时也保持透明（2026-12-27，goal round 126）
+
+- **缺口/修复**：antd `table/style/sorter.js:34-39` `th.column-sort` 把表头底切 `tableHeaderSortBg` 且其 `::before { transparent !important }`，与 `:17-21` hover 独立。Round125 本地只在 sortHover 时 Transparent，排序后移开指针线回 BorderSecondary。Dark 旧探针（760×260 padding24，表头y51 线x261）：已排序无 hover 底303030但线2e2e2e（Light 均量化 f0 看不出）。现 `ant/table.go:680-688` 同一 AnimateColorTo 目标扩为 `sortHover.Get() || sortOrder.Get().Column == id`，仍200ms EaseCSS；取消排序自动淡回，其它不动。
+- **测试/证据**：新增 `ant/uiux_table_sorted_separator_motion_test.go:19::TestUIUXTableSortedSeparatorStaysTransparent`：Dark idle线2e2e2e/底1d1d1d→Click部门→移开停稳底=线303030（旧失败）→再点两次取消+移开停稳底1d1d1d/线2e2e2e。formal/full ant PASS、1556 golden PASS无变化；探针删，日志 `.audit/r133-*`。
+- **边界**：只补 column-sort 非hover持久透明与取消回色，不改hover淡出/非排序/bordered/底色几何/排序/焦点/aria/API；未逐帧采样排序切换曲线或键盘排序；旧 backlog 不变，整体 goal active。
+
 ### Round 125：可排序 Table 表头分隔线补齐 hover 200ms 淡出（2026-12-27，goal round 125）
 
 - **缺口/修复**：antd `table/style/index.js:95-104` th::before `background-color motionDurationMid` 200ms（默认 ease），`sorter.js:17-21` 可排序表头 hover 时 `::before` 目标 `transparent !important`；本地 DrawOver 旧静态画 `internal.BorderSecondary(t)`，父背景 300ms 到同色只造成“假消失”（暗色旧线 46,46,46 vs hover 底 39,39,39）。现 `ant/table.go:663-693` 的 sortable cell 增加 `sortHover`（NewSignal/OnHover），`AnimateColorTo` 200ms EaseCSS 在 hover 目标 Transparent/否则 BorderSecondary，DrawOver 用动画色；非排序格保持静态。

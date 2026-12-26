@@ -3197,3 +3197,24 @@
 
 - 本轮只给可排序 Table 表头的既有短竖分隔线补 hover/移出 200ms CSS ease 颜色淡出；非排序表头、bordered 表头（用 border-inline-end，无这条伪线）、线宽/位置/长度、表头背景 300ms、排序箭头/排序状态、焦点、点击/aria/API 均不改。只像素采样 Light standard 的可排序表头 hover，暗色通过 `table-05` golden 覆盖了最终透明态；未另测其余主题/尺寸中间帧。
 - 旧 backlog（Notification 600ms/200ms 容器高度、Menu 几何、ghost 退场内容子树、ReduceMotion 等）不变；整体 goal 保持 active。
+
+## 134. Round 126：已排序 Table 表头分隔线在未 hover 时也保持透明（2026-12-27，goal round 126）
+
+### 134.1 对照与缺口
+
+- antd 6.7.2 `table/style/sorter.js:34-39` 的 `.ant-table-thead th.ant-table-column-sort` 把表头底切为 `tableHeaderSortBg`，并同时声明其 `::before { background-color: transparent !important }`；这是与 `:17-21` 的 hover 透明**独立**的条件。Round125 本地 `ant/table.go` 的 `sepAnim` 只在 `sortHover` 时目标 Transparent，排序状态本身未参与：点击排序后把指针移开，线会淡回 `colorBorderSecondary`，与 antd 不符。
+- **旧探针**（760×260 Dark standard，Column padding24，可排序列 部门/人数 + 备注；表头 y=51，线 x=261）：idle 线 `2e2e2e` / 底 `1d1d1d`；点击「部门」后已排序且指针仍 hover 时线/底停稳均 `272727`（hover 条件本来透明，正常）；再移开指针、停稳后**底为排序表头色 `303030`，但线回到 `2e2e2e`**（旧实现）；Light 下底与线都量化到 `f0f0f0`，故光看 Light 或原 golden 无法发现。
+
+### 134.2 实现
+
+- `ant/table.go:680-688` 的同一 `AnimateColorTo` 目标条件由 `sortHover.Get()` 扩为 `sortHover.Get() || sortOrder.Get().Column == id`：可排序表头在 hover 或该列正是当前排序激活列时都走向 `style.Transparent`，否则回到 `internal.BorderSecondary(t)`。读取 `sortOrder.Get` 使点击/键盘排序切换会驱动同一 200ms `EaseCSS` 颜色过渡；取消排序后无 hover 时线自动淡回分隔线色。只改该目标条件，不改线宽/位置/长度、排序表头底 300ms、排序箭头、排序循环、焦点/点击/aria/API。
+
+### 134.3 验证
+
+- 新增 `ant/uiux_table_sorted_separator_motion_test.go:19::TestUIUXTableSortedSeparatorStaysTransparent`：Dark standard 同 760×260 fixture，先确认 idle 线 `2e2e2e`/底 `1d1d1d`；`Click("部门")` 进入排序→`MoveTo(4,4)` 移出并等停稳→底须 `303030`、线须等于底 `303030`（旧实现线为 `2e2e2e`，失败）；再点同一表头两次（升序→降序→取消）并移开等停稳→底回 `1d1d1d`、线回 `2e2e2e`。
+- `go test ./ant -run '^TestUIUXTableSortedSeparatorStaysTransparent$' -count=1 -v` PASS；`go test ./ant -count=1` PASS；`go test ./samples -run '^TestControlScreenshots$' -count=1` PASS（1556 golden 无变化）。临时探针 `ant/r133_table_sorted_separator_probe_test.go` 已删，日志 `.audit/r133-*`。
+
+### 134.4 仍保留 / 边界
+
+- 本轮只补齐 `column-sort` 条件下（不 hover）的分隔线透明持久态与取消排序后的回线色；不再改 hover 淡出本身（Round125 §133 的测试仍覆盖），不改非排序列、bordered 表头、表头/数据格底色、排序算法/箭头/焦点/点击/aria/API。像素仅 Dark standard 未选中已排序表头与取消后终态；未逐帧采样「排序切换本身」的颜色曲线，排序状态由鼠标点击建立（未另测键盘激活排序）。
+- 旧 backlog（Notification 600ms/200ms 容器高度、Menu 几何、ghost 退场内容子树、ReduceMotion 等）不变；整体 goal 保持 active。

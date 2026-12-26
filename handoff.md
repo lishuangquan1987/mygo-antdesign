@@ -676,6 +676,13 @@
 - **验证**：`go test ./ant -run Progress -count=1`、`go test ./ant-mobile -count=1`（含 Progress success/渐变与 16 张 mobile golden）通过；gofmt、git diff --check 干净。docs20 §117、CHANGELOG Round109。无 golden/API/行为变化。
 - **仍保留**：Notification 600ms/200ms 容器高度、Menu 几何（本地无独立 Menu 状态）、ghost 退场内容子树、ReduceMotion 等旧 backlog 不变；整体 goal active。
 
+### Round 126（goal round 126，2026-12-27 00:xx）
+
+- **缺口/旧探针**：antd table/style/sorter.js:34-39 th.column-sort 底 tableHeaderSortBg 且 ::before transparent !important（独立于:17-21 hover）。Round125本地 target只sortHover，排序后移开指针回BorderSecondary。Dark旧探针 760×260 padding24：idle线2e2e2e/底1d1d1d；Click部门重hover后线底272727；移开停稳底303030但线2e2e2e（Light均f0看不出）。
+- **实现**：ant/table.go:680-688 AnimateColorTo条件 `sortHover.Get() || sortOrder.Get().Column == id` → Transparent，否则BorderSecondary；同200ms EaseCSS，取消排序自动淡回；其它不动。
+- **验证**：新增 `ant/uiux_table_sorted_separator_motion_test.go:19::TestUIUXTableSortedSeparatorStaysTransparent`：idle线2e2/底1d1d→Click部门→移开停稳底=线303030（旧失败）→再点两次取消+移开停稳底1d1d/线2e2e。formal/full ant PASS、1556 golden PASS无变化；探针删，docs20 §134，日志 `.audit/r133-*`。
+- **边界**：只补 column-sort 非hover持久透明+取消回色；未逐帧排序切换曲线、未测键盘排序；旧 backlog 不变；整体 goal active。
+
 ### Round 125（goal round 125，2026-12-27 00:xx）
 
 - **缺口/旧探针**：antd table/style/index.js:95-104 th::before background-color 200ms，sorter.js:17-21 sortable hover `::before transparent !important`；本地 DrawOver 静态 BorderSecondary，只有父背景300到同色后假消失。旧探针760×260 Light padding24 部门可排序：线x261 idle f0/bg fafafa，hover 首帧 f0/bg f9，16ms仍f0/bg f5；暗色 table-05 golden 旧线46,46,46 vs hover底39,39,39。

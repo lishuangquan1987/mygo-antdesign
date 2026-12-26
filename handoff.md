@@ -474,6 +474,12 @@
 - **测试/证据**：在 `ant/uiux_steps_current_motion_test.go` 新增 `TestUIUXStepsTitleBelowRailColorTransition`（720×240，padding24 Fill，StepsTitleVertical；StepProcess 图标 {120,24,32,32}，最长 #bfbfbf 段 x=155 len185，采样(247,40)）：初始 #bfbfbf → cur.Set(1) `#b9bcc1→#88a8d4→#5290e8→#3283f5→#217bfb→#1878fe→#1677ff` 停帧 → Set(0) 回中间色并精确回 #bfbfbf。全 Steps/ant、1556 golden（无变化）过；探针 r81 已删；docs/20 §85。
 - **仍保留**：只补 titleBelow/dot 横向 overlay rail 颜色；dot 8→10直径/icon transform/inset/ subtitle 静态色/ glyph 离散/Progress环 等 §84.4 边界仍留。ReduceMotion Colors 仍平滑；Upload list.js 文件图标/picture.js:181 hover、Menu 几何、Notification 高度、MyGo ghost、逐控件精致感等旧 backlog；整体 goal active。
 
+### Round 79（goal round 79，2026-12-26 14:xx）
+
+- **已实现**：`ant/feedback_more.go` 新增 `tourCloseColorMotion = ui.Animation{200ms, internal.EaseCSS}`；Tour 关闭按钮由 `Button("", ButtonText(), ButtonIcon(Close), Size(Small), …)` 改为赋给 `closeBtn` 后 `.Style(...)` 覆盖：Width/Height=`t.FontSize*bodyLineHeight`（22.001）、TextColor=TextTertiary、Hover Background=FillSecondary + Text=Palette.Text、Pressed Background=Fill、`ui.Animate{Colors:true}` 改用 tourCloseColorMotion。对齐 antd 6.7.2 tour/style/index.js:65-87,197-199（closeBtnSize=fontSize×lineHeight、colorIcon/colorIconHover、colorBgTextHover/Active、color/bg 200ms 默认 CSS ease）；保留 RoleButton/焦点/键盘/点击关闭/Wave，无新 API。
+- **测试/证据**：新增 `ant/uiux_tour_close_motion_test.go::TestUIUXTourCloseColorAndGeometry`（800×500，open=false→true 停稳）。关闭 bounds `{732.999,340.998,22.000977,22.001007}`（旧 24×24），初始 minSum 435/白（旧 123）；hover 96ms 背景 #ffffff→#f1f1f1→#f0f0f0、minSum 435→141→117，R progress .933 vs EaseCSS(.64)=.910（±.04；旧 easeInOut 理论 .821），300ms 停帧；Press #ebebeb→#e0e0e0→#dbdbdb→#d9d9d9 停，CancelPress #e2e2e2→#ebebeb→#efefef→#f0f0f0 停。全 Tour/ant 通过；1556 golden 只有 4 张 feedback-12（引导文案 Tour）因 24→22 与初色变化，审过 bbox 后重建并 SHA 一致，再跑全套过；探针 r83 已删；docs/20 §87。旧 Modal/Drawer 边界已注明 Tour 已补。
+- **仍保留**：只对齐关闭按钮自身；仍在 header Row 流式布局（非 antd absolute top/right + header width calc），head/卡片高度收 2px（4 张 golden 更新）。不改 Tour 定位/目标镂空/其它按钮。ReduceMotion Colors 仍平滑；Upload list.js 文件图标/picture.js:181 hover、Menu 几何、Notification 高度、MyGo ghost、逐控件精致感等旧 backlog；整体 goal active。
+
 ### Round 78（goal round 78，2026-12-26 14:xx）
 
 - **已实现**：`ant/display.go` 新增包级 `tagColorMotion = ui.Animation{200ms, internal.EaseCSS}`，把 Tag 本体（Colors+Opacity）与关闭图标（Colors）的 `ui.Animate{internal.MotionMid()}` 换成 `tagColorMotion`。对齐 antd 6.7.2 tag/style/index.js:32,42-50 `transition: all 200ms` 未写 timing-function（CSS 默认 ease）。颜色/尺寸/GroupHover/Wave/回调不变，无新 API。

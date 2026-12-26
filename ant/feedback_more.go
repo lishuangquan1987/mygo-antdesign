@@ -293,6 +293,13 @@ func TourSkipText(s string) TourOption { return func(c *tourConfig) { c.skipText
 // TourCurrent 当前步骤下标（可写：上一步/下一步会修改它）；不设置时用组件内信号。
 func TourCurrent(cur *ui.Signal[int]) TourOption { return func(c *tourConfig) { c.current = cur } }
 
+// tourCloseColorMotion 对齐 antd 6.7.2 tour/style/index.js:65-87：
+// `.ant-tour-close` 的 color/background-color 为 200ms（motionDurationMid），
+// 未写 timing-function → CSS 默认 ease；尺寸为 closeBtnSize =
+// fontSize × lineHeight（默认 14×1.5715≈22），初始 colorIcon、hover
+// colorIconHover + colorBgTextHover、active colorBgTextActive。
+var tourCloseColorMotion = ui.Animation{Duration: 200 * time.Millisecond, Ease: internal.EaseCSS}
+
 // Tour 漫游引导（antd Tour，简化版）：右下角浮动卡片 + 上一步/下一步，
 // 高亮锚定目标由应用自行处理；open 为开关，当前步骤下标经 TourCurrent
 // 设置（不设置时组件内部自持信号）：
@@ -408,9 +415,21 @@ func Tour(open *ui.Signal[bool], steps []TourStep, opts ...TourOption) ui.Elemen
 					ui.Text(func() string {
 						return steps[clamp(current.Get())].Title
 					}).Style(style.Grow(1), style.TextColor(style.Palette.Text), style.FontSize(internal.Rem(t, 1.14)), style.FontWeight(600))
-					Button("", ButtonText(), ButtonIcon(Close), Size(Small), AriaLabel(loc().Close), OnClick(func() {
+					closeBtn := Button("", ButtonText(), ButtonIcon(Close), Size(Small), AriaLabel(loc().Close), OnClick(func() {
 						open.Set(false)
 					}))
+					// ButtonText 默认是 colorText 初始 + colorFillTertiary hover、
+					// 200ms easeInOut；Tour 的关闭按钮另有 antd 规则（见
+					// tourCloseColorMotion 注释）。后置 Style 覆盖 Button 分层，
+					// 保留其 RoleButton、焦点环、键盘激活、点击与图标继承。
+					closeBtn.Style(
+						style.Width(t.FontSize*bodyLineHeight),
+						style.Height(t.FontSize*bodyLineHeight),
+						style.TextColor(internal.TextTertiary(t)),
+						style.Hover(style.Background(internal.FillSecondary(t)), style.TextColor(style.Palette.Text)),
+						style.Pressed(style.Background(internal.Fill(t)), style.TextColor(style.Palette.Text)),
+						ui.Animate(&ui.Transition{Animation: tourCloseColorMotion, Colors: true}),
+					)
 				})
 				ui.Text(func() string {
 					return steps[clamp(current.Get())].Description

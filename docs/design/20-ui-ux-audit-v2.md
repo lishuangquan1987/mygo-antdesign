@@ -2007,7 +2007,7 @@
 
 ### 79.4 仍保留 / 边界
 
-- 只补 Modal 自身关闭按钮的 hover/active 颜色与背景 200ms 路径；未改 Confirm 的关闭策略、Tour 等其它关闭按钮、时间/尺寸/位置。Drawer 关闭按钮已由 Round 72（§80）补齐。未对 active 单独采样图标色（antd `:active` 也只改背景，图标沿 hover 的 colorIconHover）。
+- 只补 Modal 自身关闭按钮的 hover/active 颜色与背景 200ms 路径；未改 Confirm 的关闭策略、时间/尺寸/位置。Drawer 关闭按钮已由 Round 72（§80）补齐；Tour 关闭按钮已由 Round 79（§87）补齐。未对 active 单独采样图标色（antd `:active` 也只改背景，图标沿 hover 的 colorIconHover）。
 - MyGo ReduceMotion 仅让 moves（Pose/Position/Size）直达，Colors 仍平滑（既有边界）。Steps `current` 颜色过渡已由 Round 76（§84）补齐、Upload list.js 文件图标/`picture.js:181` 图标 hover、Table expand 图标旋转已由 Round 75（§83）补齐、Table 其余 transition、Menu 几何、Notification 600ms/200ms 列表容器高度、MyGo ghost 退场内容子树、成功/Steps 渐变与逐控件“交互 / 精致感”等旧 backlog 不变；整体 goal 保持 active。
 
 ## 80. Round 72：Drawer 关闭按钮图标/背景 200ms 过渡（hover + active）（2026-12-26，goal round 72）
@@ -2033,7 +2033,7 @@
 
 ### 80.4 仍保留 / 边界
 
-- 只补 Drawer 自身关闭按钮的 hover/active 颜色与背景 200ms；保留 36×36 项目触控口径（antd 24）。未改 Confirm / Tour 等其它关闭按钮、宽度/布局/关闭策略；未单独采样 active 图标色（antd `:active` 只改背景，图标沿 hover）。
+- 只补 Drawer 自身关闭按钮的 hover/active 颜色与背景 200ms；保留 36×36 项目触控口径（antd 24）。未改 Confirm 等其它关闭按钮、宽度/布局/关闭策略（Tour 关闭按钮已由 Round 79 §87 补齐）；未单独采样 active 图标色（antd `:active` 只改背景，图标沿 hover）。
 - MyGo ReduceMotion 仅让 moves（Pose/Position/Size）直达，Colors 仍平滑（既有边界）。Steps `current` 颜色过渡已由 Round 76（§84）补齐、Upload list.js 文件图标/`picture.js:181` 图标 hover、Table expand 图标旋转已由 Round 75（§83）补齐、Table 其余 transition、Menu 几何、Notification 600ms/200ms 列表容器高度、MyGo ghost 退场内容子树、成功/Steps 渐变与逐控件“交互 / 精致感”等旧 backlog 不变；整体 goal 保持 active。
 
 ## 81. Round 73：Anchor 激活标题文字色 300ms 过渡（持久 AnimatedColor）（2026-12-26，goal round 73）
@@ -2109,6 +2109,32 @@
 
 - 本轮补 `current` 变化下的图标 bg/border/fg、title/content、默认横向与竖向 rail、dot 颜色（既有 hover 合并到同组 AnimatedColor，hover 行为/像素不变）。**未补**：titleBelow/dot 横向用 `overlay.Draw` 画的 rail 当时仍按 current 重建取静态色、即时切换（已由 Round 77（§85）补齐）；subtitle 静态色（不随 current 变化）；glyph 数字↔Check↔Close 仍是离散替换（antd 亦只过渡状态色）。`Progress` 百分比环未包含。**Round 78 更正**：dot active 的 8→10 在 antd 只改未注册的 CSS 变量 `--icon-size`，`steps/style/icon.js:32` 的 transition 列表不含 width/height（故直径在 antd 也是瞬时）；`transform/inset` 仅在 transition 列表声明，`status.js` 无状态改其值。本库保持 dot 直径/几何瞬时且不新增 transform、inset 动画，非漏迁。
 - MyGo ReduceMotion 仅让 moves（Pose/Position/Size）直达，Colors 仍平滑（既有边界）。Upload list.js 文件图标/`picture.js:181` 图标 hover、Menu 几何、Notification 600ms/200ms 列表容器高度、MyGo ghost 退场内容子树、成功/Steps 渐变与逐控件“交互 / 精致感”等旧 backlog 不变；整体 goal 保持 active。
+
+## 87. Round 79：Tour 关闭按钮对齐 antd（22×22 / colorIcon / #f0f0f0 hover / 200ms CSS ease）（2026-12-26，goal round 79）
+
+### 87.1 对照与缺口
+
+- antd 6.7.2 `tour/style/index.js:65-87` 的 `.ant-tour-close`：`color: colorIcon`、`background: none`、无边框、`width/height: closeBtnSize`、`borderRadiusSM`；`transition: color/background-color ${motionDurationMid}`（200ms，未写 timing-function → CSS 默认 ease）；`&:hover { color: colorIconHover; background-color: colorBgTextHover }`，`&:active { background-color: colorBgTextActive }`，并有 `genFocusStyle`。`tour/style/index.js:197-199` 的 `prepareComponentToken` 定义 `closeBtnSize = token.fontSize * token.lineHeight`（默认 14×1.5715≈22）。
+- 本库 `ant/feedback_more.go::Tour` 此前直接复用 `Button("", ButtonText(), ButtonIcon(Close), Size(Small), …)`：Small 按钮 24×24（`internal.ControlHeight`），初始/文字为正文色、BgHover 为 `internal.FillTertiary`（#f5f5f5）、active 为 Fill、过渡来自 ButtonBase 的 `internal.MotionMid()`（200ms antd motionEaseInOut）。旧探针（800×500：背景 App 按钮 + Tour，`open=false→true` 等入场停稳，locale zh-Hans）量得 RoleButton「关闭」bounds `{X:731,Y:338.999,W:24,H:24}`、初始 minSum 123、bg #ffffff；hover 背景 `#fcfcfc→#f7f7f7→#f5f5f5` 停帧、minSum 123→117；按下背景 `#f4f4f4→#ededed→#dedede→#d9d9d9` 停帧。与 antd 的尺寸、初始图标色、hover 色及曲线均不一致。
+
+### 87.2 实现
+
+- `ant/feedback_more.go` 新增包级 `tourCloseColorMotion = ui.Animation{Duration: 200ms, Ease: internal.EaseCSS}`，并放在 `Tour` 的 godoc 之前（不截断其注释）。
+- Tour 关闭 Button 改为先建 `closeBtn := Button("", ButtonText(), ButtonIcon(Close), Size(Small), AriaLabel(loc().Close), OnClick(...))`，再后置 `closeBtn.Style(...)` 覆盖分层：`style.Width(t.FontSize*bodyLineHeight)`、`style.Height(...)`、`TextColor(internal.TextTertiary(t))`、`Hover(Background(internal.FillSecondary(t)), TextColor(style.Palette.Text))`、`Pressed(Background(internal.Fill(t)), TextColor(style.Palette.Text))`、`ui.Animate(&ui.Transition{Animation: tourCloseColorMotion, Colors: true})`。
+- `internal.TextTertiary`/`Palette.Text`/`FillSecondary`/`Fill` 对应 antd `colorIcon`/`colorIconHover`/`colorBgTextHover`/`colorBgTextActive`；Small 的圆角仍为 `ControlRadius(Small)=4`（=borderRadiusSM），图标仍继承按钮 TextColor（图标字号 = Small ControlFont = t.FontSize = 14）。保留 Button 的 RoleButton、可读 Label、焦点/键盘激活、点击关闭、透明描边与图标尺寸；无新公开 API。后置 `Style` 的同名常量层覆盖 Button 自身的 Width/Height/颜色与 Transition（MyGo 的 style 分层语义，见 `Element.Style`）。
+
+### 87.3 测试、证据
+
+- 新增 `ant/uiux_tour_close_motion_test.go::TestUIUXTourCloseColorAndGeometry`：800×500、背景 App 按钮 + `Tour(open, …)`，`open=false→true` 等入场停稳。关闭 RoleButton bounds `{X:732.999,Y:340.998,W:22.000977,H:22.001007}`（旧 24×24），初始 bg #ffffff、`uploadMinRGBSum` 435（旧 123，TextTertiary/colorIcon）；静止不请求帧。
+- hover 请求帧；`tt.Advance(96ms)`（同 Tag 测试的取样时点）背景 R `255→241→240`（#ffffff→#f1f1f1→#f0f0f0），minSum `435→141→117`，96ms 采样时仍请求帧、300ms 停帧且终态精确 #f0f0f0。背景 R progress=`(255−241)/(255−240)=0.933`，对 `EaseCSS(.64)=.910`（8bit 量化；旧 easeInOut 理论约 .821，会偏离 .04 容差）；测试断言 |progress−.910|≤.04。
+- `tt.Press(center,0)` 后逐帧：`#ebebeb→#e0e0e0→#dbdbdb→#d9d9d9→#d9d9d9` 停帧；`tt.CancelPress()` 后：`#e2e2e2→#ebebeb→#efefef→#f0f0f0→#f0f0f0` 停帧，精确回 hover 色；各段断中间色/终态/停帧，hover 结束再 Advance(16ms) 不请求帧。全 Tour 测试（`TestTourInternalCurrent`、`TestTourSteps`、`TestTourKeyboardAndModalFocus`、`TestUIUXMotionTourEnterExit`）通过；`go test ./ant -count=1` 通过；临时探针 `ant/r83_tour_close_probe_test.go` 已删（日志 `.audit/r83-*`）。
+- `go test ./samples -run '^TestControlScreenshots$' -count=1`：1556 张中仅 4 张 `feedback-12-{light,dark}-{standard,compact}.png`（「引导文案」Tour）变化，系 24→22 的静态尺寸 + TextTertiary 初色导致；已用 Pillow 比对旧/新 bbox（如 light standard 旧白底 179–334 → 新 181–334，底边固定、卡片因 header 行矮 2px；dark compact 仅 73 px 图标区 x431–442、y238–247 变化），确认后重建这 4 张并核对与审过的新图 SHA256 一致，重新跑全套通过。
+
+### 87.4 仍保留 / 边界
+
+- 只对齐 Tour 关闭按钮自身：尺寸 22×22、圆角/图标字号沿用原 Button Small、初始/hover/active 色及 200ms CSS ease。关闭按钮仍在 header Row 的流式布局中（Grow 标题 + Gap 8）；未改成 antd `.ant-tour-close` 的绝对定位（top/right=padding + header 宽度 calc），故 24→22 会让 head 行高与卡片高度收 2px（4 张 golden 已按预期更新）。Tour 卡片定位/目标镂空（待公开 target/placement API）、方向键候选/卡片布局等既有边界不变。
+- 不改 Confirm 策略，不改 Tour 其它按钮/文案/回调/退出动画/焦点隔离。ReduceMotion 仅让 moves 直达、Colors 仍平滑（既有引擎边界）。
+- MyGo ReduceMotion Colors 仍平滑；Upload list.js 文件图标/`picture.js:181` 图标 hover、Menu 几何、Notification 600ms/200ms 列表容器高度、MyGo ghost 退场内容子树、成功/Steps 渐变与逐控件“交互 / 精致感”等旧 backlog 不变；整体 goal 保持 active。
 
 ## 85. Round 77：Steps titleBelow/dot 横向 overlay rail 300ms 过渡（Effect 重绘）（2026-12-26，goal round 77）
 

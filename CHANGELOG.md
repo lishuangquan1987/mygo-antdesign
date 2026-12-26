@@ -4,6 +4,12 @@
 
 ## [Unreleased]
 
+### Round 79：Tour 关闭按钮对齐 antd（22×22 / colorIcon / #f0f0f0 hover / 200ms CSS ease）（2026-12-26，goal round 79）
+
+- **静态与动效对齐**：antd 6.7.2 `tour/style/index.js:65-87,197-199` 的 `.ant-tour-close` 是 `closeBtnSize=fontSize×lineHeight≈22`、初始 `colorIcon`、hover `colorIconHover+colorBgTextHover`（#f0f0f0）、active `colorBgTextActive`（#d9d9d9）、`color/background-color 200ms`（默认 CSS ease）。本库此前复用 ButtonText/Small：24×24、初始正文深色、hover FillTertiary（#f5f5f5）、200ms easeInOut。`ant/feedback_more.go` 新增 `tourCloseColorMotion`（200ms EaseCSS）并在 Tour 关闭 Button 后置 `Style` 覆盖宽高（`t.FontSize*bodyLineHeight`）、TextTertiary、hover FillSecondary+Text、pressed Fill、Colors transition；保留 RoleButton/焦点/键盘/Wave/点击关闭，无新 API。
+- **测试**：新增 `ant/uiux_tour_close_motion_test.go::TestUIUXTourCloseColorAndGeometry`：bounds 22.000977×22.001007；初始 minSum 435/bg #ffffff → hover 96ms 背景 R 255→241→240、minSum 435→141→117，progress .933 vs EaseCSS(.64)=.910（±.04），300ms 停帧；Press #ebebeb→…→#d9d9d9 停，CancelPress #e2e2e2→…→#f0f0f0 停。全 Tour/ant 通过；1556 golden 仅 4 张 feedback-12（Tour「引导文案」）因尺寸/初色预期变化并已重建；探针 r83 已删。
+- **边界**：只对齐关闭按钮自身；仍在 header Row 流式布局（非 antd 绝对定位 top/right + header calc），页面/卡片高度收 2px；不改其它按钮/Tour 定位/目标镂空或旧 backlog（Upload picture.js hover、Menu 几何、Notification 容器高度、MyGo ghost、逐控件精致感等）；整体 goal active。
+
 ### Round 78：Tag 颜色过渡 200ms 改 CSS ease（含 Steps dot 几何边界更正）（2026-12-26，goal round 78）
 
 - **动效曲线对齐**：antd 6.7.2 `tag/style/index.js:32,42-50` 的 `.ant-tag` 与 `.ant-tag-close-icon` 均为 `transition: all 200ms`（默认 CSS ease）。本库两处用 `internal.MotionMid()`（200ms antd motionEaseInOut），旧探针 96ms progress=.814（理论 .8205）。`ant/display.go` 新增 `tagColorMotion`（200ms EaseCSS）并替换两处 Animations；颜色/尺寸/GroupHover/Wave 等语义不变，无新 API。

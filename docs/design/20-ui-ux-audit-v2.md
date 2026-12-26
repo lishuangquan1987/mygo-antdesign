@@ -834,7 +834,7 @@
 
 - 本轮已关闭“NumberInput 焦点框无过渡 / inputFrame 用错曲线”缺口。步进按钮常显与 hover 配色/高度几何仍按既有简化（active 背景已由 Round 74（§82）补齐），未冒充逐状态像素对齐；Progress 渐变/数组色与完整 size、Notification 16px 悬停桥/列表级暂停/600ms 容器高度、Pagination small、Menu 300ms 颜色过渡、Alert 高度退场、ReduceMotion 引擎边界、MyGo ghost 退场内容子树及逐控件“交互 / 精致感”审查仍在；整体 goal 保持 active。
 
-## 36. Round 28：Menu / Sidebar / Dropdown 的 300ms 颜色过渡（2026-12-26，goal round 28）
+## 36. Round 28：Menu / Sidebar / Dropdown 的 300ms 颜色过渡（2026-12-26，goal round 28；Dropdown 条目 200ms 更正见 §100）
 
 ### 36.1 对照与实现
 
@@ -2441,4 +2441,25 @@
 ### 99.4 仍保留 / 边界
 
 - 本轮只改 jump-prev/jump-next 省略号按钮 hover 的双层 opacity 曲线/组织方式；Pagination 其它 200ms 颜色/边框过渡与尺寸/页码窗口/点击逻辑不变。文本节点改常驻 opacity 0 后 `tt.HasText` 语义变化已在旧测试改用像素断言记录。
+- MyGo ReduceMotion 仅让 moves 直达，Colors/Opacity 仍平滑（既有边界）。Menu 几何（本地无控件）、Notification 600ms/200ms 容器高度、MyGo ghost 退场内容子树、成功/Steps 渐变与逐控件“交互 / 精致感”等旧 backlog 不变；整体 goal 保持 active。
+
+## 100. Round 92：Dropdown 菜单项颜色过渡改 200ms CSS ease（2026-12-26，goal round 92）
+
+### 100.1 对照与缺口
+
+- antd 6.7.2 `dropdown/dropdown.js:191-192` 通过 `OverrideProvider prefixCls = \`${prefixCls}-menu\`` 把内嵌 Menu 的类名前缀换成 `ant-dropdown-menu`；因此菜单项生效的是 `dropdown/style/index.js:201-214`：`.ant-dropdown-menu-item` 的 `transition: all motionDurationMid`（**200ms**，未写 timing-function → CSS 默认 ease），而不是 `menu/style/index.js` 的 300ms。`description` / `item-extra` / group title 也各自是 200ms（:161,183,210）。
+- 本库 `ant/nav.go::dropdownMenu`（Dropdown、BreadcrumbItem.Menu、Transfer 表头下拉共用）此前沿用 `menuColorMotion`（300ms），并在注释里误写“Dropdown 的菜单项直接复用 Menu 样式”。旧测试 `TestUIUXDropdownMenuColorMotion` 也按 300ms 断言（96ms want EaseCSS(.32)=.552，288ms 仍 Animating）；实测旧 96ms 普通项 R progress `.600`（白→245 只有 10 级，量化粗）、危险项 G `.551`、按下 G `.565`。
+
+### 100.2 实现
+
+- `ant/nav.go` 新增 `dropdownMenuMotion = ui.Animation{Duration: 200ms, Ease: internal.EaseCSS}`，并把 `dropdownMenu` 菜单项行的 `ui.Animate{Colors:true}` 从 `menuColorMotion` 换成它；更正 `menuColorMotion` 的注释，仍供 Sidebar 的 antd Menu item（`sidebar.go:220,351`，300ms）使用。颜色目标/危险态/按下/禁用/几何/点击/API 均不变。
+
+### 100.3 测试
+
+- 更新 `ant/uiux_menu_motion_test.go::TestUIUXDropdownMenuColorMotion`：96ms 的 want 改为 `EaseCSS(96/200=.48)=.782`；96ms 采样后 6 Frame 到 192ms 仍 Animating、再 1 Frame 208ms 停（普通、危险项 hover 与危险项按下三段均同步）。实测 96ms：普通 R `.800`（色差小、±.09）、危险 G `.781`、按下 G `.783`，均对齐 `.782`；`TestUIUXSidebarMenuColorMotion` 300ms 断言（96ms `.560` vs `.552`）通过，未受牵连。
+- 全 Menu/Dropdown/ant、1556 张 golden（无静态变化）通过；本轮只跑旧测试日志 `.audit/r96-*`，无临时探针文件。
+
+### 100.4 仍保留 / 边界
+
+- 本轮只改 Dropdown 共享菜单项（Dropdown/BreadcrumbItem.Menu/Transfer 表头）Colors 过渡的 **200ms** 时长；Sidebar 的 antd Menu 仍是 300ms；菜单几何/子菜单/其他过渡不变。§36 旧记录把 Dropdown 归入 Menu 300ms 属误判，本条更正。
 - MyGo ReduceMotion 仅让 moves 直达，Colors/Opacity 仍平滑（既有边界）。Menu 几何（本地无控件）、Notification 600ms/200ms 容器高度、MyGo ghost 退场内容子树、成功/Steps 渐变与逐控件“交互 / 精致感”等旧 backlog 不变；整体 goal 保持 active。

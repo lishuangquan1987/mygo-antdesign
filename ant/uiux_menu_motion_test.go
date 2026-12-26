@@ -172,10 +172,11 @@ func TestUIUXSidebarSectionHoverMotion(t *testing.T) {
 }
 
 // TestUIUXDropdownMenuColorMotion：Dropdown（及 BreadcrumbItem.Menu、Transfer
-// 表头下拉共用的 dropdownMenu）的菜单项复用 antd Menu 的 300ms CSS ease。
-// 验证普通项 hover 浅底、危险项 hover 实底红 + 白字背景的中间帧；危险项 G
-// 通道 96ms 进度应精确到 CSS ease(.32)=.552。触发器打开浮层后先 settle，再
-// 单独计 hover 的帧。
+// 表头下拉共用的 dropdownMenu）的菜单项使用 antd dropdown/style/index.js:201-214
+// 自己的 200ms CSS ease（Dropdown 把 Menu 的 prefixCls 换为 ant-dropdown-menu），
+// 不是 antd Menu 的 300ms。验证普通项 hover 浅底、危险项 hover 实底红 + 白字
+// 背景的中间帧；96ms 进度应精确到 CSS ease(.48)=.782。触发器打开浮层后先
+// settle，再单独计 hover 的帧（200ms 过渡在 192ms 仍 Animating、208ms 停）。
 func TestUIUXDropdownMenuColorMotion(t *testing.T) {
 	tt := ui.NewTester(func() {
 		ant.Apply(ant.Light())
@@ -213,18 +214,18 @@ func TestUIUXDropdownMenuColorMotion(t *testing.T) {
 		tt.Frame()
 	}
 	midEdit := tt.Image().RGBAAt(ex, ey)
-	for i := 0; i < 12; i++ {
+	for i := 0; i < 6; i++ {
 		tt.Frame()
 	}
 	if !tt.Animating() {
-		t.Error("Dropdown 普通项 hover 288ms 时应仍在过渡中")
+		t.Error("Dropdown 普通项 hover 192ms 时应仍在过渡中")
 	}
 	tt.Frame()
 	if tt.Animating() {
-		t.Error("Dropdown 普通项 hover 304ms 后仍在动画")
+		t.Error("Dropdown 普通项 hover 208ms 后仍在动画")
 	}
 	finEdit := tt.Image().RGBAAt(ex, ey)
-	want := menuMotionWant()
+	want := float64(internal.EaseCSS(96.0 / 200.0)) // 96ms / 200ms
 	gotEdit := menuMotionProgress(baseEdit.R, midEdit.R, finEdit.R)
 	t.Logf("Dropdown normal 96ms R progress=%.3f want %.3f; %v→%v→%v", gotEdit, want, baseEdit, midEdit, finEdit)
 	if gotEdit < 0 || gotEdit > 1 || menuMotionAbs(gotEdit-want) > 0.09 {
@@ -241,15 +242,15 @@ func TestUIUXDropdownMenuColorMotion(t *testing.T) {
 		tt.Frame()
 	}
 	midDel := tt.Image().RGBAAt(dx, dy)
-	for i := 0; i < 12; i++ {
+	for i := 0; i < 6; i++ {
 		tt.Frame()
 	}
 	if !tt.Animating() {
-		t.Error("Dropdown 危险项 hover 288ms 时应仍在过渡中")
+		t.Error("Dropdown 危险项 hover 192ms 时应仍在过渡中")
 	}
 	tt.Frame()
 	if tt.Animating() {
-		t.Error("Dropdown 危险项 hover 304ms 后仍在动画")
+		t.Error("Dropdown 危险项 hover 208ms 后仍在动画")
 	}
 	finDel := tt.Image().RGBAAt(dx, dy)
 	gotDel := menuMotionProgress(baseDel.G, midDel.G, finDel.G)
@@ -267,12 +268,12 @@ func TestUIUXDropdownMenuColorMotion(t *testing.T) {
 		tt.Frame()
 	}
 	midPress := tt.Image().RGBAAt(dx, dy)
-	for i := 0; i < 12; i++ {
+	for i := 0; i < 6; i++ {
 		tt.Frame()
 	}
 	tt.Frame()
 	if tt.Animating() {
-		t.Error("Dropdown 危险项按下 304ms 后仍在动画")
+		t.Error("Dropdown 危险项按下 208ms 后仍在动画")
 	}
 	press := tt.Image().RGBAAt(dx, dy)
 	gotPress := menuMotionProgress(finDel.G, midPress.G, press.G)

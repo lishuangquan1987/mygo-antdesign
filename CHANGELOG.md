@@ -4,6 +4,12 @@
 
 ## [Unreleased]
 
+### Round 92：Dropdown 菜单项颜色过渡 300ms→200ms CSS ease（2026-12-26，goal round 92）
+
+- **动效曲线/时长对齐**：antd 6.7.2 Dropdown 经 `OverrideProvider` 把 Menu 前缀换为 `ant-dropdown-menu`，生效的是 `dropdown/style/index.js:201-214` 的 `transition: all 200ms`（CSS 默认 ease），不是 Menu 的 300ms。`nav.go` 新增 `dropdownMenuMotion`（200ms `EaseCSS`），`dropdownMenu` 菜单项（Dropdown/BreadcrumbItem.Menu/Transfer 表头）从 `menuColorMotion` 换它；Sidebar 仍 300ms。颜色目标/几何/API 不变。
+- **测试**：更新 `TestUIUXDropdownMenuColorMotion`：96ms want `EaseCSS(.48)=.782`，192ms 仍 Animating、208ms 停（普通/危险 hover/危险 pressed）。实测 96ms R `.800`、G `.781`、按下 G `.783`（旧 `.600/.551/.565`，对 .552）；Sidebar 300ms 测试仍过。全 Menu/Dropdown/ant、1556 golden（无变化）通过；日志 `.audit/r96-*`。
+- **边界**：只改 Dropdown 共享菜单项的 200ms Colors；Sidebar 300ms 与其它过渡/旧 backlog 不变；整体 goal active。
+
 ### Round 91：Pagination 省略号 hover 双层 opacity 200ms 交叉过渡（2026-12-26，goal round 91）
 
 - **动效对齐**：antd 6.7.2 `pagination/style/index.js:264-301` 的 jump-prev/jump-next 省略号按钮是常驻双层——`item-link-icon` 双箭头 opacity 0、`item-ellipsis` ••• opacity 1，均 `transition: all 200ms`（CSS 默认 ease），hover 时 1↔0 交叉淡入淡出。本库 `pagerEllipsis` 原用 `ui.Dynamic` 硬切。`pagination.go` 新增 `paginationJumpMotion`（200ms `EaseCSS`），改为两层 absolute inset0 常驻叠放+Opacity 过渡，AccessHidden 只暴露当前层；几何/点击/label 不变，无新 API。

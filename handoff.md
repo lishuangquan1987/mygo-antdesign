@@ -562,6 +562,12 @@
 - **核实无缺口**：Upload list.js icon hover 不改色且 action opacity 无 transition；picture.js:181 icon hover 同色；ant-mobile v5.43 Calendar CSS/JS 无月份切换过渡；本地无 Menu/TableFilter API。未改。
 - **仍保留**：只改省略号 hover 交叉过渡；其它过渡/旧 backlog 不变；整体 goal active。
 
+### Round 92（goal round 92，2026-12-26 16:xx）
+
+- **已实现**：`ant/nav.go` 新增 `dropdownMenuMotion = ui.Animation{200ms, internal.EaseCSS}`；`dropdownMenu` 菜单项（Dropdown / BreadcrumbItem.Menu / Transfer 表头共用）的 `ui.Animate{Colors:true}` 从 300ms `menuColorMotion` 换成它，并更正注释。依据 antd 6.7.2 dropdown/dropdown.js:191-192 经 OverrideProvider 把 prefixCls 换为 `ant-dropdown-menu`，生效 dropdown/style/index.js:201-214 `transition: all 200ms` 默认 ease；Sidebar 的 antd Menu 仍 300ms，颜色目标/几何/API 不变。
+- **测试/证据**：更新 `ant/uiux_menu_motion_test.go::TestUIUXDropdownMenuColorMotion`：96ms want `EaseCSS(96/200=.48)=.782`，改 12→6 帧循环使 192ms 仍 Animating、208ms 停（普通/危险 hover/危险 pressed）。实测 96ms R `.800`、G `.781`、按下 G `.783`（旧 300ms 为 `.600/.551/.565`）。全 Menu/Dropdown/ant、1556 golden（无变化）过；无临时探针，日志 `.audit/r96-*`；docs/20 §100。
+- **仍保留**：只改 Dropdown 共享菜单项的 200ms Colors；Sidebar `menuColorMotion` 300ms 与其它过渡/旧 backlog 不变；整体 goal active。
+
 ---
 
 ## 0. 用户要求与当前停止点

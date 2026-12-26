@@ -374,8 +374,15 @@ func Dropdown(label string, items []MenuItem, opts ...DropdownOption) ui.Element
 }
 
 // menuColorMotion 是 antd Menu item 的 300ms CSS ease 颜色过渡
-// （menu/style/index.js:23-38,194-195）；Dropdown 的菜单项直接复用 Menu 样式。
+// （menu/style/index.js:23-38,194-195）。Dropdown 的菜单项不用它：antd
+// dropdown.js:191-192 通过 OverrideProvider 把菜单 prefixCls 换成
+// ant-dropdown-menu，生效的是 dropdown/style/index.js:201-214 的 200ms。
 var menuColorMotion = ui.Animation{Duration: 300 * time.Millisecond, Ease: internal.EaseCSS}
+
+// dropdownMenuMotion 对齐 antd 6.7.2 dropdown/style/index.js:201-214：
+// `.ant-dropdown-menu-item` 的 `transition: all motionDurationMid` = 200ms，
+// 未写 timing-function → CSS 默认 ease；hover/active 的底色与危险项文字色走它。
+var dropdownMenuMotion = ui.Animation{Duration: 200 * time.Millisecond, Ease: internal.EaseCSS}
 
 // dropdownMenu 渲染下拉菜单面板的内容（Dropdown 与 BreadcrumbItem.Menu 共用）：
 // 分隔线 + 菜单项；项高 32px、悬停出浅底、危险项红字、禁用项 25% 文字。点击
@@ -397,7 +404,7 @@ func dropdownMenu(t *ui.Theme, items []MenuItem, onPick func()) ui.Element {
 				s.Padding(0, t.Space(3)),
 				s.Radius(internal.ControlRadius(t, Small)),
 				s.Gap(t.Space(2)),
-				ui.Animate(&ui.Transition{Animation: menuColorMotion, Colors: true}),
+				ui.Animate(&ui.Transition{Animation: dropdownMenuMotion, Colors: true}),
 			}
 			fg := s.Palette.Text
 			switch {

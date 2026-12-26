@@ -2503,7 +2503,7 @@
 
 ### 102.4 仍保留 / 边界
 
-- 本轮只补 Select core 清除按钮 hover 的 Colors 200ms；antd clear 的 `opacity` 过渡（显隐）本库仍 `ui.Show` 硬切，未复刻。SelectMulti 的清除按钮已由 Round 95 §103 补齐；SelectSearch / Cascader / TreeSelect 的清除按钮各有实现，仍各有边界。
+- 本轮只补 Select core 清除按钮 hover 的 Colors 200ms；antd clear 的 `opacity` 过渡（显隐）本库仍 `ui.Show` 硬切，未复刻。SelectMulti 的清除按钮已由 Round 95 §103 补齐；Cascader / TreeSelect 的清除按钮已由 Round 96 §104 补齐；SelectSearch 的清除按钮另有实现，仍有边界。
 - MyGo ReduceMotion 仅让 moves 直达，Colors/Opacity 仍平滑（既有边界）。Menu 几何（本地无控件）、Notification 600ms/200ms 容器高度、MyGo ghost 退场内容子树、成功/Steps 渐变与逐控件“交互 / 精致感”等旧 backlog 不变；整体 goal 保持 active。
 
 ## 103. Round 95：SelectMulti 清除按钮 hover 颜色补 200ms CSS ease 过渡（2026-12-26，goal round 95）
@@ -2524,5 +2524,26 @@
 
 ### 103.4 仍保留 / 边界
 
-- 本轮只补 SelectMulti 主清除按钮的 hover Colors 200ms；antd clear 的 `opacity` 显隐过渡本库仍 `ui.Show` 硬切，未复刻。SelectSearch（输入类 `clearControl`）及 Cascader / TreeSelect（`triggerBox`）的清除按钮各有实现、样式不同，未一并统一；SelectMulti 每个标签内的小 × 也未改。
+- 本轮只补 SelectMulti 主清除按钮的 hover Colors 200ms；antd clear 的 `opacity` 显隐过渡本库仍 `ui.Show` 硬切，未复刻。Cascader / TreeSelect（`triggerBox`）的清除按钮已由 Round 96 §104 补齐；SelectSearch（输入类 `clearControl`）的清除按钮仍是另一套实现，未统一；SelectMulti 每个标签内的小 × 也未改。
+- MyGo ReduceMotion 仅让 moves 直达，Colors/Opacity 仍平滑（既有边界）。Menu 几何（本地无控件）、Notification 600ms/200ms 容器高度、MyGo ghost 退场内容子树、成功/Steps 渐变与逐控件“交互 / 精致感”等旧 backlog 不变；整体 goal 保持 active。
+
+## 104. Round 96：Cascader / TreeSelect 清除按钮对齐 Select clear hover 目标与 200ms 过渡（2026-12-26，goal round 96）
+
+### 104.1 对照与缺口
+
+- antd 6.7.2 `cascader/index.js:25,168` 与 `tree-select/index.js:23,125` 都导入并调用 `useSelectStyle(prefixCls, rootCls)`，所以二者共享 Select 的 `.ant-select-clear` 规则（`select/style/index.js:48-82`）：初始 `colorTextQuaternary`、`&:hover` / `&:focus-visible`→`colorIcon`、`transition: color 200ms ease, opacity 200ms ease`，无 hover 背景。
+- 本库 `ant/trigger.go::triggerBox` 被 Cascader（`cascader.go:64`）与 TreeSelect（`treeselect.go:111`）共用。其清除按钮此前 Style 设 `s.Hover(s.Background(t.SurfaceHover))`，子 `Close` 图标恒定 `IconColor(t.TextMuted)`、无 `ui.Animate`：默认色比 antd Quaternary 深，hover 只出现灰底，图标色不变且无帧请求。
+- 旧探针（360×160，Column padding20，Cascader 值 `["zj","hz"]` / TreeSelect `"hz"` + AllowClear，`tt.Find("清空选择")` rect `{X:192,Y:28,W:16,H:16}`）：双控件初始 `minSum=360`，`Hover` 后 345（仅灰背景），96/200ms 同值，`FrameRequested=false`。
+
+### 104.2 实现
+
+- `ant/trigger.go` 的 triggerBox 清除按钮移除 `Hover(s.Background(t.SurfaceHover))`，改为 `TextColor(internal.TextQuaternary(t))`、`Hover(TextColor(internal.TextTertiary(t)))` 与 `ui.Animate(&ui.Transition{Animation: selectClearColorMotion, Colors: true})`（复用 §102 的 200ms `EaseCSS` motion，即 `colorIcon` 对齐 `TextTertiary`）；子 Close 图标去掉常量 `TextMuted`，改为继承父按钮 TextColor。只改该 clear 的颜色目标/hover 过渡；不改变尺寸/圆角/label、`ui.Show` 显隐、点击清空、占位/下拉箭头和 API。
+
+### 104.3 测试
+
+- 新增 `ant/uiux_trigger_clear_motion_test.go::TestUIUXCascaderTreeSelectClearHoverColorCSSEase`（360×160，Cascader/TreeSelect 两个子测）：rect `{192,28,16,16}`；`minSum` `base 609 → early 603 → Advance96 后 mid 498 → Advance104 后 final 486` 停帧，progress `.902` 对 `EaseCSS(.64)=.910`，且基线 ≥560 锁住旧 TextMuted 360；移出 MoveTo(2,150)+Advance240 回基线。全 `ant`、1556 golden（无变化）通过；探针 r101 已删，日志 `.audit/r101-*`。
+
+### 104.4 仍保留 / 边界
+
+- 本轮只补 triggerBox（Cascader / TreeSelect）清除按钮的 hover 颜色、去除灰底并加 200ms Colors；`opacity` 显隐过渡仍 `ui.Show` 硬切。SelectSearch 仍使用输入类 `clearControl` 的清除按钮（圆形实底图标、300ms），未统一；SelectMulti 标签内小 × 未改。
 - MyGo ReduceMotion 仅让 moves 直达，Colors/Opacity 仍平滑（既有边界）。Menu 几何（本地无控件）、Notification 600ms/200ms 容器高度、MyGo ghost 退场内容子树、成功/Steps 渐变与逐控件“交互 / 精致感”等旧 backlog 不变；整体 goal 保持 active。

@@ -87,10 +87,15 @@ func triggerBox(t *ui.Theme, text func() string, isPlaceholder func() bool, cfg 
 			x := ui.ButtonBase().Style(
 				s.Width(t.Space(4)), s.Height(t.Space(4)), s.Radius(t.Radius),
 				s.Align(s.Center), s.Justify(s.Center),
-				s.Hover(s.Background(t.SurfaceHover)),
+				// antd Cascader/TreeSelect 经 useSelectStyle 共享 .ant-select-clear：
+				// colorTextQuaternary→hover colorIcon（本库 TextTertiary），
+				// color/opacity 200ms ease；无 hover 背景色。
+				s.TextColor(internal.TextQuaternary(t)),
+				s.Hover(s.TextColor(internal.TextTertiary(t))),
+				ui.Animate(&ui.Transition{Animation: selectClearColorMotion, Colors: true}),
 			).Label(loc().ClearSelect)
 			x.Children(func() {
-				Icon(Close, IconSizeDIP(t.Space(2.5)), IconColor(t.TextMuted))
+				Icon(Close, IconSizeDIP(t.Space(2.5)))
 			})
 			x.OnClick(func() {
 				onClear()

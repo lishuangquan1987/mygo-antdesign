@@ -586,6 +586,12 @@
 - **测试/证据**：新增 `ant/uiux_select_multi_clear_motion_test.go::TestUIUXSelectMultiClearHoverColorCSSEase`（360×140，`tags=[]string{"北京"}` + AllowClear，rect `{335,8,16,16}`）：`minSum` base609 → Hover603 → Advance96 mid498 → Advance104 final486 停帧，progress `.902` vs `EaseCSS(.64)=.910`（旧实现恒 609、FrameRequested=false）；移出淡回基线。Select 全族/全 ant、1556 golden（无变化）过；探针 r100 已删；docs/20 §103。
 - **仍保留**：只补 SelectMulti 主清除按钮的 hover Colors 200ms；`opacity` 显隐未做；SelectSearch/Cascader/TreeSelect clear 未统一，标签内小 × 未改；旧 backlog 不变；整体 goal active。
 
+### Round 96（goal round 96，2026-12-26 17:xx）
+
+- **已实现**：`ant/trigger.go::triggerBox`（Cascader/TreeSelect 共用）的清除按钮移除 `Hover(s.Background(t.SurfaceHover))`，改为 `TextColor(internal.TextQuaternary(t))`、`Hover(TextColor(internal.TextTertiary(t)))` 与复用 §102 的 `selectClearColorMotion`（200ms `EaseCSS`）Colors 过渡；子 Close 图标去掉常量 `IconColor(t.TextMuted)` 改为继承父按钮 TextColor。依据 antd cascader/index.js:25,168 与 tree-select/index.js:23,125 都调用 useSelectStyle，共享 .ant-select-clear。几何/label/显隐/点击/API 不变。
+- **测试/证据**：新增 `ant/uiux_trigger_clear_motion_test.go::TestUIUXCascaderTreeSelectClearHoverColorCSSEase`（360×160，双子测，rect `{192,28,16,16}`）：旧 `minSum` 360 → hover 灰底 345 → 无帧请求；新 base609 → Hover603 → Advance96 mid498 → final486 停帧，progress `.902` vs `EaseCSS(.64)=.910`，移出淡回基线。全 ant、1556 golden（无变化）过；探针 r101 已删；docs/20 §104。
+- **仍保留**：只补 triggerBox clear 的 hover Colors 200ms；`opacity` 显隐未做；SelectSearch 的输入类 clearControl 清除按钮未统一；标签内小 × / 旧 backlog 不变；整体 goal active。
+
 ---
 
 ## 0. 用户要求与当前停止点

@@ -4,6 +4,11 @@
 
 ## [Unreleased]
 
+### Round 60：FloatButton / BackTop hover 200ms 颜色过渡（2026-12-26，goal round 60）
+
+- **动效对齐**：antd FloatButton 继承 Button 的 `color/background-color/border-color/box-shadow 200ms easeInOut` transition。`ant/feedback_more.go::FloatButton` attrs 追加与 Button 相同的 `ui.Animate{Animation: internal.MotionMid(), Colors:true, Shadow:true}`，修复漏挂；BackTop 包装自动继承。实底 primary 按钮 hover 背景 `#1677ff→…→#4096ff`，移出平滑回 `#1677ff`。尺寸/布局/交互/语义不变，无新 API。
+- **测试**：新增 `ant/uiux_floatbutton_motion_test.go::TestUIUXFloatButtonHoverColorTransition` 两段（FloatButton、BackTop，均验证中间帧/终态/移出回程）。`go test ./ant`、`TestControlScreenshots`（1556 无变化）通过；docs/20 §68。
+
 ### Round 59：Select 家族下拉选项 300ms 背景过渡（2026-12-26，goal round 59）
 
 - **动效对齐**：`ant/select.go` 新增 `selectOptionColorMotion`（300ms `EaseCSS`，对齐 antd `select/style/dropdown.js:87` 的 option `background-color 300ms ease`），给 Select、SelectMulti、SelectSearch、Combobox/Autocomplete 四处 option 行追加 `ui.Transition{Colors:true}`：hover active 底淡入 `#f5f5f5`、programmatic selected 切换旧选中淡出、新选中淡入 `#e6f4ff` 停帧。布局/选中/键盘语义不变，无新 API。

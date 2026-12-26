@@ -366,6 +366,12 @@
 - **测试/证据**：新增 `ant/uiux_select_option_motion_test.go::TestUIUXSelectOptionColorTransitions` 六段。单 option bounds {29,65,182,32}，x=199 sample；hover 北京 ffffff→fefefe→fbfbfb→f8f8f8→f6f6f6→f5f5f5；hover移 active 后 city.Set 广州：旧 上海 e6f4ff→e7f4ff→eef8ff→f6fbff→fbfdff→fdfeff→ffffff；新广州 ffffff→feffff→f7fbff→eff8ff→eaf6ff→e8f5ff→e6f4ff。Multi bounds W216 hover前端同序列，tags.Set 设计旧/新同序列淡出淡入。Search/Autocomplete/Combobox hover 上海/北海/重启网关均 ffffff→fefefe→…→f5f5f5。Auto 三示例 golden 因 wait200 截到新过渡中间帧：`samples/golden_test.go:142-144` wait 200→400，重渲染后12张与旧PNG字节一致；全1556通过。`go test ./ant`通过；docs/20 §67。探针 `.audit/r63-*` 已删。
 - **仍保留**：只改 background-color 过渡；未修 selected+active 静态色（antd controlItemBgActiveHover #bae0ff，本库 Checked 仍压 Focused 成 SelectionBg e6f4ff），菜单项 font-weight没有过渡；active 离开后保持高亮为antd行为未改。Steps current、Upload list.js 文本/icon、Table表头其余、Menu几何、Notification600ms/200ms高度、MyGo ghost、逐控件精致感等旧backlog。整体goal active。
 
+### Round 60（goal round 60，2026-12-26 10:xx）
+
+- **已实现**：`ant/feedback_more.go::FloatButton` attrs 追加 `ui.Animate{Animation: internal.MotionMid(), Colors:true, Shadow:true}`（与 Button 相同，antd FloatButton 以 ant-btn 外观渲染、继承 button/style/index.js:34 的 200ms easeInOut color/background/border/box-shadow transition）。Hover/Pressed Background/TextColor/BorderColor 与 Shadow 平滑；BackTop 包装自动继承。不改 40px 尺寸/布局/目标色/点击语义，无新API。
+- **测试/证据**：新增 `ant/uiux_floatbutton_motion_test.go::TestUIUXFloatButtonHoverColorTransition` 两段（FloatButton、BackTop，FloatInline+FloatPrimary，300×220, Column padding24）。Access bounds {24,24,40,40}，纯背景点(56,44)：初始1677ff；hover首帧1878ff→2280ff→3890ff→3f96ff→4096ff 停帧；移出请求帧、中间值平滑回1677ff（两段均过）。探针日志 `.audit/r64-floatbutton-probe*.log` 已删；`go test ./ant -count=1`、`TestControlScreenshots`（1556无变化）通过；docs/20 §68。
+- **仍保留**：仅 FloatButton/BackTop Colors+Shadow 200ms；FloatButton Group/进度组动效、Badge 叠加、tooltip 未改；BackTop 显隐 API 未改。ReduceMotion Colors 仍平滑；Steps current、Select selected+active 静态色（§67.4）、Table表头其余、Menu几何、Notification600ms/200ms高度、MyGo ghost、逐控件精致感等旧backlog。整体goal active。
+
 ---
 
 ## 0. 用户要求与当前停止点

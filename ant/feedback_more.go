@@ -1414,6 +1414,10 @@ func FloatButton(opts ...FloatButtonOption) ui.Element {
 				style.TextColor(pal.Fg),
 				style.BorderWidth(1),
 				style.BorderColor(pal.Border),
+				// antd FloatButton 复用 ant-btn 的外观规则：color / background /
+				// border / box-shadow 200ms easeInOut（button/style/index.js:34）。
+				// 与 Button 相同用 MotionMid + Colors + Shadow。
+				ui.Animate(&ui.Transition{Animation: internal.MotionMid(), Colors: true, Shadow: true}),
 				// 独立悬浮按钮带二级阴影（boxShadowSecondary）；暗色主题阴影几乎不可见。
 				style.Shadow(style.BoxShadow{X: 0, Y: t.Space(1.5), Blur: t.Space(4), Spread: 0, Color: internal.PanelShadow(t)}),
 			}

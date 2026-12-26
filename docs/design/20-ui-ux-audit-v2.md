@@ -1689,3 +1689,26 @@
 
 - 只迁选项的 `background-color` 过渡，未改变 active/focus 的语义：鼠标离开下拉后 antd 的 active option 保持高亮（本库同样保持）。**未修** antd `option-selected + option-active` 应为 `controlItemBgActiveHover #bae0ff` 的静态色（本库 ticked/Checked 仍压过 Focused 显示 `SelectionBg #e6f4ff`），见 §54 的同类 Table/Transfer 已修，Select 留待后续；menu item font-weight 600 是离散切换（antd 未声明 font-weight transition）。
 - MyGo ReduceMotion 仅让 moves（Pose/Position/Size）直达，Colors 仍平滑（既有边界）。Steps `current` 状态重建过渡仍未做（§57.4）；Upload list.js 文件名/操作图标未做（§66.4）；Table 表头 th/其它 transition（§58.4）、Menu 几何、Notification 600ms/200ms 列表容器高度、MyGo ghost 退场内容子树、成功/Steps 渐变与逐控件“交互 / 精致感”等旧 backlog 不变；整体 goal 保持 active。
+
+## 68. Round 60：FloatButton / BackTop hover 200ms 颜色过渡（2026-12-26，goal round 60）
+
+### 68.1 对照与缺口
+
+- antd 6.7.2 FloatButton 以 `ant-btn` 外观渲染（`float-button/style/button.js:65-85` 也直接使用 `${antCls}-btn` 选择器）；Button 基础样式 `button/style/index.js:34` 声明 `color / background-color / border-color / box-shadow` 200ms `motionEaseInOut`。因此 FloatButton 的 hover/pressed 配色（含 BackTop 用的默认内容）应从旧色平滑过渡。
+- 本库 `ant/feedback_more.go::FloatButton` 复用 `buttonPalette2` 并实现 Hover/Pressed（`Background/TextColor/BorderColor`），但漏了 Button 已有的 `ui.Animate{Animation: internal.MotionMid(), Colors:true, Shadow:true}`。`BackTop` 只是 `FloatButton` 的包装（Up 图标 + 文案），同样缺失。
+
+### 68.2 实现
+
+- `ant/feedback_more.go::FloatButton` 的 `attrs` 追加 `ui.Animate(&ui.Transition{Animation: internal.MotionMid(), Colors: true, Shadow: true})`（`internal.MotionMid()` = 200ms antd ease-in-out，与 Button 同一写法）。Hover/Pressed 的 `Background / TextColor / BorderColor` 与可能变化的 Shadow 都平滑过渡；`BackTop` 自动继承。
+- 不改 40px 圆形/方形尺寸、图标/文字布局、Hover/Pressed 目标色、点击/Disabled 语义，无新 API。
+
+### 68.3 测试、证据
+
+- 新增 `ant/uiux_floatbutton_motion_test.go::TestUIUXFloatButtonHoverColorTransition` 两段：`FloatButton(FloatInline(), FloatPrimary())` 与 `BackTop(FloatInline(), FloatPrimary())`（300×220 Tester；Column padding24）。
+- 按钮 Access bounds `{24,24,40,40}`；实底纯背景点 (56,44)（右缘内 8px、行中心）。初始 `#1677ff`（colorPrimary）。`MoveTo` hover 后 `FrameRequested`，首帧 `#1878ff`，随后 `#2280ff → #3890ff → #3f96ff → #4096ff`（colorPrimaryHover）停帧；移出后同样请求帧、经过中间色平滑回到 `#1677ff`。FloatButton 与 BackTop 两段均通过。
+- 探针日志 `.audit/r64-floatbutton-probe*.log`（临时 `ant/r64_floatbutton_probe_test.go` 已删）。默认 outlined 版在探针里也请求过渡帧（文字/描边颜色变化）；本轮像素断言用实底 primary 的背景变化做量化。`go test ./ant -count=1`、`go test ./samples -run '^TestControlScreenshots$' -count=1`（1556 张，无变化）通过；静态门禁/lint/API 兼容/文档覆盖与全量 `go test ./... -count=1` 见收尾日志。
+
+### 68.4 仍保留 / 边界
+
+- 只补 FloatButton（及 BackTop 包装）的 `Colors + Shadow` 200ms 过渡；antd float-button 的进度/Group 组动效、Badge 数字对 FloatButton 叠加、自定义 tooltip 动效未改。BackTop 的滚动显隐 API 未改（当前由调用方控制）。
+- MyGo ReduceMotion 仅让 moves（Pose/Position/Size）直达，Colors 仍平滑（既有边界）。Steps `current` 状态重建过渡仍未做（§57.4）；Select option selected+active 静态色未修（§67.4）；Table 表头 th/其它 transition（§58.4）、Menu 几何、Notification 600ms/200ms 列表容器高度、MyGo ghost 退场内容子树、成功/Steps 渐变与逐控件“交互 / 精致感”等旧 backlog 不变；整体 goal 保持 active。

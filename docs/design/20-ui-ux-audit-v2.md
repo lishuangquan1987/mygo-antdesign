@@ -1767,3 +1767,26 @@
 
 - 只补 Alert 关闭图标的 hover 文字色过渡；Alert 的 300ms 退场（既有）与其它 Alert 静态色/布局不变。antd close icon 的 disabled 规则本库 Alert 无 Disabled 选项，不适用。
 - MyGo ReduceMotion 仅让 moves（Pose/Position/Size）直达，Colors 仍平滑（既有边界）。Steps `current`、Upload list.js 文件名/图标、Table 表头其余、Menu 几何、Notification 600ms/200ms 列表容器高度、MyGo ghost 退场内容子树、成功/Steps 渐变与逐控件“交互 / 精致感”等旧 backlog 不变；整体 goal 保持 active。
+
+## 71. Round 63：AllowClear 清除图标 300ms 颜色过渡（2026-12-26，goal round 63）
+
+### 71.1 对照与缺口
+
+- antd 6.7.2 `input/style/index.js:307-337 genAllowClearStyle` 给 `.ant-input-clear-icon` 声明 `colorTextQuaternary` 与 `transition: color 300ms`（未写 timing-function → CSS 默认 ease）；hover 转 `colorIcon`、active 转 `colorText`（focus-visible 也转 `colorIcon`）。
+- 本库 `ant/input.go::clearIcon()` 用 12px 圆底 Box 的 `Background` 模拟 antd currentColor 的实心圆叉：初始 `internal.TextQuaternary(t)`、Hover `TextTertiary(t)`、Pressed `t.Text`，但 Box 没有 `ui.Animate`，颜色都硬切。`clearControl(t, …)` 是该圆叉的共享按钮，被 TextInput / TextArea / NumberInput / Combobox / SelectSearch 与 native_skins 共 7 处调用，因此一次修复覆盖多个输入类控件。
+
+### 71.2 实现
+
+- `ant/input.go::clearIcon()` 的圆底 Box Style 追加 `ui.Animate(&ui.Transition{Animation: ui.Animation{Duration: 300 * time.Millisecond, Ease: internal.EaseCSS}, Colors: true})`（CSS ease 对齐 antd 缺省时序）。本库被过渡的可视属性是圆底 Box 的 Background（等价 antd SVG 的 currentColor 填充），所以 hover / active / 移出都统一补间。
+- 不改 16×16 清除 Button 的命中区、Label（清除内容）、圆叉/白 X 造型、点击清空行为与 `Disabled` / `Readonly` 门控；无新 API。
+
+### 71.3 测试、证据
+
+- `ant/uiux_input_focus_motion_test.go` 新增 `TestUIUXAllowClearIconHoverColorTransition`（360×160 Tester；Column padding24 width240；`ant.TextInput(ui.NewSignal("abc"), ant.AllowClear())`）。Access 清除按钮 RoleButton 名“清除内容” bounds `{X:188,Y:32,W:16,H:16}`；用 `uploadMinRGBSum` 扫按钮矩形内最深像素的 RGB 和（圆底越深越小）。
+- 初始 minSum=`573`（`colorTextQuaternary`）；`MoveTo` 按钮中心后请求帧：首帧 `558` → `504` → `462` → `438` → `426` → `420`（`colorIcon`）停帧；移出请求帧：`435` → `489` → `531` → `555` → `567` → `573` 停帧，精确回到初始，输入值仍为 "abc"。测试断言初始约 573（550–600）、hover 终态约 420（400–440）、去程/回程都有中间值、回程终态等于初始。
+- 既有 `TestUIUXInputFocusMotionCSSEase` / `TestUIUXNumberInputHoverMotionCSSEase` / `TestUIUXNumberInputStepMotionLinear` 仍通过；`go test ./ant -count=1` 通过；`TestControlScreenshots`（1556 张，无变化）通过。临时探针 `ant/r67_allowclear_probe_test.go` 已删（日志 `.audit/r67-allowclear-probe.log`）。
+
+### 71.4 仍保留 / 边界
+
+- 只补 AllowClear 共享圆叉图标的颜色过渡；未改 PasswordInput 的眼睛图标（antd `input/style/index.js:411-418` 的 `all 300ms` 颜色路径仍硬切），其他 Input 的其它 transition（如 TextArea `all 300ms`）与旧 backlog 不变。
+- MyGo ReduceMotion 仅让 moves（Pose/Position/Size）直达，Colors 仍平滑（既有边界）。Steps `current`、Upload list.js 文件名/图标、Table 表头其余、Menu 几何、Notification 600ms/200ms 列表容器高度、MyGo ghost 退场内容子树、成功/Steps 渐变与逐控件“交互 / 精致感”等旧 backlog 不变；整体 goal 保持 active。

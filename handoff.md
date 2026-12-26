@@ -384,6 +384,12 @@
 - **测试/证据**：`ant/uiux_alert_exit_motion_test.go::TestUIUXAlertCloseIconHoverColorTransition`（480×140，Column padding24，AlertClosable）。Access 关闭按钮 RoleButton bounds {427,34.23877,16,16}；用 uploadMinRGBSum 扫矩形最深像素 RGB 和：初始 434；MoveTo 后请求帧首帧 377→243→180→158→155 停帧；移出请求帧 212→343→409→431→434 回初始（去/回都有中间值，断言初始约 434/hover 约155）。既有 Alert 退场/描述/ReduceMotion 测试过；全 ant 与 TestControlScreenshots（1556 无变化）过；探针 r66 已删；docs/20 §70。
 - **仍保留**：只补 Alert 关闭图标 hover 文字色过渡；Alert 退场/静态色/布局不变；Alert 无 Disabled 选项（antd close-icon disabled 不适用）。ReduceMotion Colors 仍平滑；Steps current、Upload list.js 文本/icon、Table 表头其余、Menu 几何、Notification 高度、MyGo ghost、逐控件精致感等旧 backlog；整体 goal active。
 
+### Round 63（goal round 63，2026-12-26 11:xx）
+
+- **已实现**：`ant/input.go::clearIcon()` 圆底 Box Style 追加 `ui.Animate(&ui.Transition{Animation: ui.Animation{Duration: 300 * time.Millisecond, Ease: internal.EaseCSS}, Colors: true})`（antd 6.7.2 input/style/index.js:307-337 genAllowClearStyle 清除图标 `transition: color 300ms`，缺省 CSS ease；colorTextQuaternary→hover colorIcon→active colorText）。本库用圆底 Box Background 模拟 currentColor 圆叉，故挂 Colors；clearControl 共享 7 处（TextInput/TextArea/NumberInput/Combobox/SelectSearch/native_skins）均受益。不改命中区/Label/点击/门控，无新 API。
+- **测试/证据**：`ant/uiux_input_focus_motion_test.go::TestUIUXAllowClearIconHoverColorTransition`（360×160，Column padding24 width240，TextInput "abc"+AllowClear）。Access 清除按钮 RoleButton 名“清除内容” bounds {188,32,16,16}；uploadMinRGBSum 扫矩形最深像素和：初始 573；MoveTo 后请求帧首帧 558→504→462→438→426→420 停帧；移出 435→489→531→555→567→573 回初始，输入值未变。断言初始约573/hover约420/中间值/回程精确；既有 input focus/hover/step 测试过；全 ant 与 TestControlScreenshots（1556 无变化）过；探针 r67 已删；docs/20 §71。
+- **仍保留**：只补 AllowClear 共享圆叉颜色过渡；PasswordInput 眼睛图标 antd `all 300ms` 路径未做；其他 Input transition/旧 backlog（Steps current、Upload list.js 文本/icon、Table 表头、Menu 几何、Notification 高度、MyGo ghost、ReduceMotion Colors 仍平滑）不变；整体 goal active。
+
 ---
 
 ## 0. 用户要求与当前停止点

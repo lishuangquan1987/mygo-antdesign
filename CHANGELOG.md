@@ -4,6 +4,11 @@
 
 ## [Unreleased]
 
+### Round 63：AllowClear 清除图标 300ms 颜色过渡（2026-12-26，goal round 63）
+
+- **动效对齐**：antd 6.7.2 `input/style/index.js:307-337 genAllowClearStyle` 的清除图标声明 `transition: color 300ms`（缺省 CSS ease），`colorTextQuaternary → hover colorIcon → active colorText`。本库共享 `ant/input.go::clearIcon()` 圆底 Box 的 Background 模拟 currentColor 圆叉，此前硬切；追加 `ui.Animate{Animation: 300ms EaseCSS, Colors:true}` 后 hover/pressed/移出平滑，覆盖共享的 TextInput / TextArea / NumberInput / Combobox / SelectSearch 等调用。布局/点击/清空语义不变，无新 API。
+- **测试**：`uiux_input_focus_motion_test.go` 新增 `TestUIUXAllowClearIconHoverColorTransition`：清除按钮 bounds `{188,32,16,16}`，最深像素 RGB 和 `573→558→504→462→438→426→420` 停帧，移出 `435→489→531→555→567→573` 回初始；全 ant 与 1556 golden（无变化）通过；docs/20 §71。
+
 ### Round 62：Alert 关闭图标 hover 200ms 颜色过渡（2026-12-26，goal round 62）
 
 - **动效对齐**：antd 6.7.2 `alert/style/index.js:170-175` 的关闭图标声明 `transition: color 200ms`（CSS 默认 ease），hover 从 `colorIcon` 转 `colorIconHover`。`ant/feedback.go::Alert` 的关闭 ButtonBase Style 追加 `ui.Animate{Animation: 200ms EaseCSS, Colors:true}`，子 Close Icon 继承色平滑；不改点击/退场 300ms alertMotion/布局，无新 API。

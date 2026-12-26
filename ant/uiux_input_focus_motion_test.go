@@ -2,6 +2,7 @@ package ant_test
 
 import (
 	"testing"
+	"time"
 
 	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
@@ -169,6 +170,109 @@ func TestUIUXNumberInputHoverMotionCSSEase(t *testing.T) {
 		t.Errorf("移出过渡结束边框应回到初始 %v，实际 %v", base, back)
 	}
 	tt.Close()
+}
+
+// TestUIUXAllowClearIconHoverColorTransition：antd 6.7.2
+// input/style/index.js:307-337 genAllowClearStyle 的清除图标声明
+// `transition: color 300ms`（缺省 CSS ease），默认 colorTextQuaternary
+// → hover colorIcon（→ active colorText）。本库 clearIcon 用圆底 Box 的
+// Background 模拟 currentColor 的实心圆叉；给同一 Box 挂 300ms EaseCSS
+// Colors，让 hover / pressed / 移出的背景色补间共享覆盖所有 clearControl
+// 调用控件（TextInput / TextArea / NumberInput / Combobox / SelectSearch 等）。
+func TestUIUXAllowClearIconHoverColorTransition(t *testing.T) {
+	text := ui.NewSignal("abc")
+	tt := ui.NewTester(func() {
+		ant.Apply(ant.Light())
+		ui.Column().Style(s.Padding(24), s.Width(240)).Children(func() {
+			ant.TextInput(text, ant.AllowClear())
+		})
+	}, 360, 160)
+	defer tt.Close()
+	tt.SetLocale("zh-Hans")
+	tt.Frame()
+	tt.Frame()
+	if tt.FrameRequested() {
+		t.Fatal("静止 AllowClear 输入框不应请求帧")
+	}
+	var btn ui.AccessInfo
+	for _, a := range tt.AccessAll() {
+		if a.Name == ant.CurrentLocale().Clear && a.Role == ui.RoleButton {
+			btn = a
+			break
+		}
+	}
+	if btn.Bounds.W == 0 {
+		t.Fatal("找不到 AllowClear 清除按钮")
+	}
+	// 按钮矩形内最深像素的 RGB 和（圆底颜色越深越小；白色 X 比圆底浅）。
+	minSum := func() int { return uploadMinRGBSum(tt.Image(), btn.Bounds) }
+	before := minSum()
+	if before < 550 || before > 600 {
+		t.Errorf("AllowClear 初始 minSum=%d，want colorTextQuaternary≈573", before)
+	}
+	tt.MoveTo(ui.Point{X: btn.Bounds.X + btn.Bounds.W/2, Y: btn.Bounds.Y + btn.Bounds.H/2})
+	tt.Frame()
+	if !tt.FrameRequested() {
+		t.Fatal("AllowClear 图标 hover 应启动 300ms 颜色过渡并请求帧")
+	}
+	first := minSum()
+	if first == before {
+		t.Errorf("AllowClear 图标 hover 首帧仍为初始色：minSum=%d", first)
+	}
+	hoverSamples := []int{first}
+	for i := 0; i < 24 && tt.FrameRequested(); i++ {
+		tt.Advance(16 * time.Millisecond)
+		tt.Frame()
+		hoverSamples = append(hoverSamples, minSum())
+	}
+	if tt.FrameRequested() {
+		t.Fatal("AllowClear 图标 hover 过渡超过预期帧仍未停稳")
+	}
+	final := hoverSamples[len(hoverSamples)-1]
+	if final < 400 || final > 440 {
+		t.Errorf("AllowClear 图标 hover 终态 minSum=%d，want colorIcon≈420", final)
+	}
+	hasMiddle := false
+	for _, v := range hoverSamples {
+		if v != before && v != final {
+			hasMiddle = true
+			break
+		}
+	}
+	if !hasMiddle {
+		t.Errorf("AllowClear 图标 hover 应经过中间色：before=%d samples=%v", before, hoverSamples)
+	}
+	// 指针移出：同样请求帧并平滑回到初始圆底颜色。
+	tt.MoveTo(ui.Point{X: 4, Y: 4})
+	tt.Frame()
+	if !tt.FrameRequested() {
+		t.Fatal("AllowClear 图标 hover 移出应启动回程过渡并请求帧")
+	}
+	leaveSamples := []int{minSum()}
+	for i := 0; i < 24 && tt.FrameRequested(); i++ {
+		tt.Advance(16 * time.Millisecond)
+		tt.Frame()
+		leaveSamples = append(leaveSamples, minSum())
+	}
+	if tt.FrameRequested() {
+		t.Fatal("AllowClear 图标移出过渡超过预期帧仍未停稳")
+	}
+	if got := leaveSamples[len(leaveSamples)-1]; got != before {
+		t.Errorf("AllowClear 图标移出终态 minSum=%d，want 初始 %d", got, before)
+	}
+	hasMiddle = false
+	for _, v := range leaveSamples {
+		if v != final && v != before {
+			hasMiddle = true
+			break
+		}
+	}
+	if !hasMiddle {
+		t.Errorf("AllowClear 图标移出应经过中间色：final=%d samples=%v", final, leaveSamples)
+	}
+	if text.Peek() != "abc" {
+		t.Errorf("仅 hover 不应改值：%q", text.Peek())
+	}
 }
 
 // TestUIUXNumberInputStepMotionLinear：antd InputNumber 的 action 用

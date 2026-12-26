@@ -133,6 +133,12 @@ func clearIcon() {
 		s.Background(internal.TextQuaternary(t)),
 		s.Hover(s.Background(internal.TextTertiary(t))),
 		s.Pressed(s.Background(t.Text)),
+		// antd input/style/index.js:307-337 genAllowClearStyle：清除图标
+		// `transition: color 300ms`（未写 timing-function → CSS ease），
+		// hover 从 colorTextQuaternary 到 colorIcon、active 到 colorText。
+		// 本库用圆底 Box 的 Background 模拟 currentColor 的实心圆叉，故
+		// 给同一 Box 的背景色挂同一 300ms Colors 过渡。
+		ui.Animate(&ui.Transition{Animation: ui.Animation{Duration: 300 * time.Millisecond, Ease: internal.EaseCSS}, Colors: true}),
 		s.Align(s.Center),
 		s.Justify(s.Center),
 	).Children(func() {

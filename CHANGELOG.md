@@ -4,6 +4,11 @@
 
 ## [Unreleased]
 
+### Round 69：Upload 列表操作图标 error 态颜色 300ms 过渡（2026-12-26，goal round 69）
+
+- **动效/静态色对齐**：antd 6.7.2 `upload/style/list.js:49-51` 操作区 icon `transition: all 300ms`（缺省 CSS ease），`:85-89` error 态转 `colorError`。`ant/upload.go` 在 ForStore 行作用域创建持久 `actionColor := ui.AnimateColorTo(Error→Danger / 否则 TextMuted, 300ms EaseCSS)`；移除 Close Icon 改用 `s.TextColor(func(){ return actionColor.Get() })`，重建的 ui.Dynamic 子 Icon 仍承接同一补间。尺寸/Label/点击/disabled 语义不变，无新 API。
+- **测试/截图**：新增 `uiux_upload_action_motion_test.go::TestUIUXUploadActionIconStatusColorTransition`：移除按钮 bounds `{552,159.12,20,20}`，初始 minSum 345；Error 350→387→428→453→464→471→472 停帧，Done 432→389→369→351→346→345 回初始。`extra-29`（缺口控件/上传状态）4 张 golden 更新为 error 移除图标 Danger（差异 21–40px 灰色→红），全 1556 通过；全 ant 通过；docs/20 §77。
+
 ### Round 68：Image preview 控制按钮 / 工具条 300ms 过渡（2026-12-26，goal round 68）
 
 - **动效对齐**：antd 6.7.2 `image/style/index.js:191-224` 的 preview `singleBtn` `transition: all 300ms`（缺省 CSS ease）——关闭/上一个/下一个按钮 hover 背景 `colorBgMask@.1→.2`；`:306-323` 工具条 action hover 图标 opacity `.65→.85`。`ant/media.go` 新增 `imagePreviewMotion`；关闭按钮加 `Colors`，切换按钮加 `Colors+Opacity`（覆盖 atEnd opacity），底部工具图标与 1:1 Reset Text 加 `Opacity`。不改布局/切换/缩放/键盘/读屏，无新 API。

@@ -1662,7 +1662,7 @@
 
 ### 66.4 仍保留 / 边界
 
-- 只给 picture-card actions 的「移除」提示 opacity 铺了 300ms；list.js:51 的 action icon color transition、picture.js:181 的图标 color hover 尚未迁移（部分还在 `ui.Dynamic` 重建路径上）；list.js:37 的 file name `all 300ms` 已由 Round 67（§75）用持久行 TextColor 继承补齐。Upload 列表的移除按钮 opacity 在 antd 中无 transition，故意保持瞬时。
+- 只给 picture-card actions 的「移除」提示 opacity 铺了 300ms；list.js:37 的 file name `all 300ms` 已由 Round 67（§75）用持久行 TextColor 继承补齐；list.js:51 的 action icon color transition 已由 Round 69（§77）用持久 AnimatedColor 补齐；picture.js:181 的图标 color hover 尚未迁移（部分还在 `ui.Dynamic` 重建路径上）。Upload 列表的移除按钮 opacity 在 antd 中无 transition，故意保持瞬时。
 - MyGo ReduceMotion 仅让 moves（Pose/Position/Size）直达，Opacity/Colors 仍平滑（既有边界）。Steps `current` 状态重建过渡仍未做（§57.4）；Table 表头 th/其它 transition（§58.4）、Menu 几何、Notification 600ms/200ms 列表容器高度、MyGo ghost 退场内容子树、成功/Steps 渐变与逐控件“交互 / 精致感”等旧 backlog 不变；整体 goal 保持 active。
 
 ## 67. Round 59：Select 家族下拉选项 300ms 背景过渡（2026-12-26，goal round 59）
@@ -1883,7 +1883,7 @@
 
 ### 75.4 仍保留 / 边界
 
-- 只补 list.js:37 的文件名状态色路径；list.js:51 的 action icon color transition 与 picture.js:181 的图标 color hover 仍未做（部分在 Dynamic 重建/Draw 路径上），文件图标在 Error 下的颜色过渡也未新增（antd list.js 对其无 transition 声明）。其它 Upload 颜色/布局保持。
+- 只补 list.js:37 的文件名状态色路径；list.js:51 的 action icon color transition 已由 Round 69（§77）补齐；picture.js:181 的图标 color hover 仍未做（部分在 Dynamic 重建/Draw 路径上），文件图标在 Error 下的颜色过渡也未新增（antd list.js 对其无 transition 声明）。其它 Upload 颜色/布局保持。
 - MyGo ReduceMotion 仅让 moves（Pose/Position/Size）直达，Colors 仍平滑（既有边界）。Steps `current`、Upload list.js 操作图标/文件图标、Table expand 图标 transform/其余 transition、Menu 几何、Notification 600ms/200ms 列表容器高度、MyGo ghost 退场内容子树、成功/Steps 渐变与逐控件“交互 / 精致感”等旧 backlog 不变；整体 goal 保持 active。
 
 ## 76. Round 68：Image preview 控制按钮 / 工具条 300ms 过渡（2026-12-26，goal round 68）
@@ -1910,4 +1910,28 @@
 ### 76.4 仍保留 / 边界
 
 - 只补 preview 关闭/切换按钮 hover 背景、工具条图标/1:1 文字 opacity（另给切换按钮 atEnd opacity 同一 `all 300ms`）；未改 Image preview 背景 backdrop-filter blur、入场/落场 mask 的其它 antd transition（预览层本身走既有 Dialog 动画）。缩略图 hover/focus 遮罩 300ms 已有。
-- MyGo ReduceMotion 仅让 moves（Pose/Position/Size）直达，Colors/Opacity 仍平滑（既有边界）。Steps `current`、Upload list.js 操作图标/文件图标、Table expand 图标 transform/其余 transition、Menu 几何、Notification 600ms/200ms 列表容器高度、MyGo ghost 退场内容子树、成功/Steps 渐变与逐控件“交互 / 精致感”等旧 backlog 不变；整体 goal 保持 active。
+- MyGo ReduceMotion 仅让 moves（Pose/Position/Size）直达，Colors/Opacity 仍平滑（既有边界）。Steps `current`、Upload list.js 文件图标、Table expand 图标 transform/其余 transition、Menu 几何、Notification 600ms/200ms 列表容器高度、MyGo ghost 退场内容子树、成功/Steps 渐变与逐控件“交互 / 精致感”等旧 backlog 不变；整体 goal 保持 active。
+
+## 77. Round 69：Upload 列表操作图标 error 态颜色 300ms 过渡（持久 AnimatedColor）（2026-12-26，goal round 69）
+
+### 77.1 对照与缺口
+
+- antd 6.7.2 `upload/style/list.js:49-51` 的 actions `iconCls` 声明 `color: actionsColor`（colorIcon）与 `transition: all 300ms`（未写 timing-function → CSS 默认 ease）；`list.js:85-89` 的 error 态把 actions 的 icon（含 `:hover`）设为 `colorError`。因此 Error 态移除（Close）Icon 应从灰色转为 Danger，且是 300ms 补间。
+- 本库 `ant/upload.go` 列表操作的 Close Icon 位于随 Status 重建的 `ui.Dynamic` 内，此前 `IconColor(s.Palette.TextMuted)` 恒为灰：Error 态静态色不对也没有过渡；在重建子树上直接挂 `ui.Animate` 无法保留节点身份（与 §75 文件名同一问题）。
+
+### 77.2 实现
+
+- 在 Upload 列表行的 ForStore 闭包（`hovered`/`focused` 旁）创建持久的 `actionColor := ui.AnimateColorTo(func() s.Color { if store.Get().Status == UploadError { return s.Palette.Danger }; return s.Palette.TextMuted }, uploadHoverColorMotion)`（300ms EaseCSS）；它位于 Dynamic 之外，重建前后仍保留同一补间。
+- 操作按钮的 Close Icon 从 `IconColor(s.Palette.TextMuted)` 改为 `.Style(s.TextColor(func() s.Color { return actionColor.Get() }))`。Done / Uploading 仍用 TextMuted；Error 转 Danger；:hover 下仍走 button hover 背景，icon 颜色在 Error 自然保持 Danger。不改 20px 按钮/Close 12px 尺寸、Label「移除 a.zip」、点击删除/键盘焦点语义；无新 API。
+
+### 77.3 测试、证据
+
+- 新增 `ant/uiux_upload_action_motion_test.go::TestUIUXUploadActionIconStatusColorTransition`（600×260 Tester；Column padding20 Fill；Upload a.zip Done → Error → Done）。先 hover 文件名让 row hover 显示移除按钮并等行背景 300ms 停稳；RoleButton「移除 a.zip」bounds `{X:552,Y:159.11719,W:20,H:20}`；用 `uploadMinRGBSum` 扫按钮矩形最深像素和。
+- Hover 行后初始 minSum=`345`（TextMuted）；`files.Set(Error 网络中断)` 请求帧：首帧 `350` → `387` → `428` → `453` → `464` → `471` → `472`（colorError）停帧；回 Done：`432` → `389` → `369` → `351` → `346` → `345` 停帧回初始。测试断言两端约值（330–360 / 460–480）、中间色、回程精确回初始与停帧。
+- **golden**：`缺口控件/上传状态 (extra-29)` 4 主题变化（初始文件含 UploadError，移除图标原为 TextMuted，现为 colorError）。逐像素对比 old/new：仅 21–40 像素，bbox 5–8px，灰色变红（如亮色 compact `#606060→#ff5557`、暗色 `#a7a7a7→#d44244`）。删除这 4 张旧 PNG 后重跑 `TestControlScreenshots` 重生成，全 1556 张通过。
+- 全 Upload 测试通过；`go test ./ant -count=1` 通过。临时探针 `ant/r73_upload_action_probe_test.go` 已删（日志 `.audit/r73-upload-action-probe*.log`）。
+
+### 77.4 仍保留 / 边界
+
+- 只补 action icon 的 error 色 300ms；picture.js:181 的图标 color hover 未迁移；文件图标 Error 色过渡未新增（antd list.js 对其无 transition 声明）。Upload 列表动作按钮 opacity 仍按 antd 无 transition（瞬时）设计，未改。
+- MyGo ReduceMotion 仅让 moves（Pose/Position/Size）直达，Colors 仍平滑（既有边界）。Steps `current`、Upload list.js 文件图标、Table expand 图标 transform/其余 transition、Menu 几何、Notification 600ms/200ms 列表容器高度、MyGo ghost 退场内容子树、成功/Steps 渐变与逐控件“交互 / 精致感”等旧 backlog 不变；整体 goal 保持 active。

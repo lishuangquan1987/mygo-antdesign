@@ -378,6 +378,17 @@ func Upload(files *ui.Signal[[]UploadFile], opts ...UploadOption) ui.Element {
 			// 悬停状态把按钮设成 Disabled，否则键盘用户永远 Tab 不到、删不掉文件。
 			hovered := ui.NewSignal(false)
 			focused := ui.NewSignal(false)
+			// antd upload/style/list.js:49-51/85-89：操作区 icon color
+			// actionsColor（colorIcon）→ error 态 colorError，transition all
+			// 300ms。Close Icon 位于随 Status 重建的 ui.Dynamic 内，所以把颜色
+			// 做成在 ForStore 行作用域里的持久 AnimatedColor，由子 Icon 用
+			// TextColor 绑定读取，在重建前后继续同一条补间。
+			actionColor := ui.AnimateColorTo(func() s.Color {
+				if store.Get().Status == UploadError {
+					return s.Palette.Danger
+				}
+				return s.Palette.TextMuted
+			}, uploadHoverColorMotion)
 			// 进度条宽度：Percent 变化时保留同一 Animated，300ms EaseInOutCirc
 			// 移动（antd Progress 轨道过渡）；初值直接到位，不播入场。
 			initialPct := clampPercent(store.Peek().Percent)
@@ -482,7 +493,7 @@ func Upload(files *ui.Signal[[]UploadFile], opts ...UploadOption) ui.Element {
 						).Label(sprintf(loc().UploadRemoveFormat, f.Name))
 						x.OnFocus(func(in bool) { focused.Set(in) })
 						x.Children(func() {
-							Icon(Close, IconSizeDIP(t.Space(2.5)), IconColor(s.Palette.TextMuted))
+							Icon(Close, IconSizeDIP(t.Space(2.5))).Style(s.TextColor(func() s.Color { return actionColor.Get() }))
 						})
 						x.OnClick(func() {
 							removeUploadFile(files, store.Peek())

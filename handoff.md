@@ -420,6 +420,12 @@
 - **测试/证据**：新增 `ant/uiux_image_preview_motion_test.go::TestUIUXImagePreviewControlTransitions`（480×360，ImageGroup 两图 + 先「放大预览」并等打开动画停稳）。关闭按钮 bounds {436,12,32,32} 采样(452,17) 初始 #858585：hover #838383→#818181→#808080→#7f7f7f 停帧，移出 #828282→#848484→#858585（背景同序列）；下一个按钮 {428,160,40,40} 采样(433,180) 同序列；放大工具 {202.10498,296,32,32} 中心(218,312) 初始 #c7c7c7 → #c9c9c9→#d0d0d0→#d6d6d6→#d9d9d9→#dbdbdb→#dcdcdc 停帧，移出 #d3d3d3→#cdcdcd→#cacaca→#c8c8c8→#c7c7c7。既有 Image 测试过；全 ant 与 TestControlScreenshots（1556 无变化）过；docs/20 §76；探针 r72 已删。
 - **仍保留**：只补 preview 控制 background/opacity 路径；preview mask backdrop-filter blur、入场/落场 mask 等未做；缩略图 cover 已有。ReduceMotion Colors/Opacity 仍平滑；Steps current、Upload list.js 操作/文件 icon、Table expand transform/其余、Menu 几何、Notification 高度、MyGo ghost、逐控件精致感等旧 backlog；整体 goal active。
 
+### Round 69（goal round 69，2026-12-26 12:xx）
+
+- **已实现**：`ant/upload.go` Upload 列表 ForStore 闭包中新增持久 `actionColor := ui.AnimateColorTo(func() s.Color { if store.Get().Status==UploadError { return s.Palette.Danger }; return s.Palette.TextMuted }, uploadHoverColorMotion)`（300ms EaseCSS）；移除 Close Icon 从 `IconColor(TextMuted)` 改为 `.Style(s.TextColor(func() s.Color { return actionColor.Get() }))`。对齐 antd upload/style/list.js:49-51 action icon all 300ms 与 :85-89 error colorError；造型/20px 按钮/Label/点击/disabled 不变，无新 API。
+- **测试/证据**：新增 `ant/uiux_upload_action_motion_test.go::TestUIUXUploadActionIconStatusColorTransition`（600×260，Column padding20，Upload a.zip；先 hover 行显示移除按钮并等行背景停稳）。移除按钮 bounds {552,159.11719,20,20}；uploadMinRGBSum 初始 345 → Set Error 首帧 350→387→428→453→464→471→472 停帧；回 Done 432→389→369→351→346→345 停帧。golden：extra-29（缺口控件/上传状态）四主题变化 21–40px（bbox 5–8px 灰→红），删除重生成后全 1556 张 TestControlScreenshots 通过；全 Upload 测试过；探针 r73 已删；docs/20 §77。
+- **仍保留**：只补 action icon error 色；picture.js:181 图标 color hover 未做；文件图标 Error 色过渡未加（antd 无 transition 声明）；动作按钮 opacity 仍瞬时（antd 无 transition）。ReduceMotion Colors 仍平滑；Steps current、Table expand transform/其余、Menu 几何、Notification 高度、MyGo ghost、逐控件精致感等旧 backlog；整体 goal active。
+
 ---
 
 ## 0. 用户要求与当前停止点

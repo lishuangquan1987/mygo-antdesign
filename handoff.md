@@ -312,6 +312,12 @@
 - **测试/证据**：新增 `ant/uiux_table_hover_motion_test.go::TestUIUXTableRowHoverColorTransition`：800×340 两行表，x=500 纯行底：初始ffffff 表头fafafa；Hover 平台研发后 requested、首帧 fefefe、中间 fcfcfc、终态 fafafa 停帧；MoveTo(4,330) 后 fbfbfb→fdfdfd→ffffff 停帧。既有 `TestTableRowHoverMatchesHeaderFill` 改为等 `Advance(300ms)+Frame` 后比终态，`TestTableSelectedRowHover` 仍过。`go test ./ant -count=1`、`TestControlScreenshots`（1556 无变化）通过；docs/20 §58。临时像素探针 `.audit/r54-*` 已删。
 - **仍保留**：只覆盖数据行 hover 底色（虚拟行同挂属性，未单独像素测试）；Table 表头 th bg、filter all 300ms、expand transform、fixed 阴影等 transition 未迁；ReduceMotion Colors 仍平滑；Steps current 状态过渡仍未做；Menu几何、Notification600ms容器高度、MyGo ghost、逐控件精致感等旧backlog。整体goal active。
 
+### Round 51（goal round 51，2026-12-26 08:xx）
+
+- **已实现**：`ant/tree.go` 新增 `treeNodeColorMotion=200ms/EaseCSS` 与 `treeSwitcherColorMotion=300ms/EaseCSS`（time 已有）。节点外层 Row 与标题选中胶囊（When SelectionBg）各挂 `ui.Transition{Colors:true}` 200ms；switcher 基础 Style 挂 Colors 300ms（hover SurfaceHover）。对齐 antd `tree/style/index.js:293` node-content-wrapper all 200ms、`:231` switcher all 300ms（默认 CSS ease）。不改布局/缩进/展开/选择语义，无新导出 API；箭头旋转（Right/Down Dynamic 硬切）与树根 background-color 300ms 未迁。
+- **测试/证据**：新增 `ant/uiux_tree_motion_test.go` 两组。`HighlightColorTransitions`：行点 X+W-8 初始 ffffff→悬停首帧 fcfcfc→f5f5f5/f1f1f1/f0f0f0 停帧；移出400ms后 sel.Set(be)，胶囊纯底点 X+56：旧 fe e6f4ff→e8f5ff→f4faff→fbfdff→feffff→ffffff，新 be ffffff→eff0f1→eaf2f8→e8f4fd→e7f4ff→e6f4ff，停帧。`SwitcherHoverColorTransition`：root X+2 中心行，悬停经中间色到 f5f5f5 SurfaceHover，移出回白停帧（探针日志 `.audit/r55-tree-probe*.log`，临时探针已删）。`go test ./ant -count=1`、`TestControlScreenshots`（1556无变化）通过；docs/20 §59。
+- **仍保留**：只迁 Colors；树根 background 300ms、箭头 transform/rotation、展开/收起内容布局过渡未做；ReduceMotion Colors 仍平滑；Steps current、Table 表头等其余 transition、Menu几何、Notification600ms容器高度、MyGo ghost、逐控件精致感等旧backlog。整体goal active。
+
 ---
 
 ## 0. 用户要求与当前停止点

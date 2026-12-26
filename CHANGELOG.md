@@ -4,6 +4,11 @@
 
 ## [Unreleased]
 
+### Round 51：Tree 节点悬停/选中与 switcher 悬停颜色过渡（2026-12-26，goal round 51）
+
+- **动效对齐**：`ant/tree.go` 对齐 antd `tree/style/index.js`：新增 `treeNodeColorMotion`（200ms `EaseCSS`）并给节点整行行悬停底色与标题选中胶囊背景挂 `ui.Transition{Colors:true}`，新增 `treeSwitcherColorMotion`（300ms `EaseCSS`）并给 switcher 的 `SurfaceHover` 悬停底挂同过渡。点击/程序切换 `TreeSelected` 时旧/新胶囊同步淡出淡入；布局、缩进、展开/选中语义不变，无新导出 API。箭头旋转与树根背景等其它 `transition: all` 属性未迁。
+- **测试**：新增 `ant/uiux_tree_motion_test.go` 两组：行 hover `ffffff→fcfcfc→f5f5f5→f1f1f1→f0f0f0`（FillSecondary）并停帧；选中胶囊 `e6f4ff→e8f5ff→f4faff→fbfdff→feffff→ffffff` / `ffffff→eff0f1→eaf2f8→e8f4fd→e7f4ff→e6f4ff`；switcher 悬停经中间色到 `f5f5f5`（SurfaceHover），移出精确回白。`go test ./ant`、`TestControlScreenshots`（1556 无变化）通过；docs/20 §59。
+
 ### Round 50：Table 数据行悬停底色 200ms 过渡（2026-12-26，goal round 50）
 
 - **动效对齐**：`ant/table.go` 新增包级 `tableColorMotion`（200ms `EaseCSS`）并给普通数据行与限高 `ui.List` 虚拟化行挂 `ui.Transition{Colors:true}`；行 hover 白底 `#ffffff`→FillAlter `#fafafa` 再移出平滑回白，选中行底色变化也随行过渡。布局/分隔线/选择/排序逻辑不变；无新导出 API。

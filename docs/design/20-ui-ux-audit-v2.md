@@ -1459,3 +1459,29 @@
 
 - 只覆盖数据行 hover 的 200ms 底色（普通与限高 `ui.List` 行均挂属性；自动化像素验证只做了普通行）。antd Table 的表头 th background-color 过渡、filter 下拉 all 300ms、expand 图标 transform、fixed 阴影等尚未迁移；自定义列背景/行状态导致的其它 CSS transition 也未逐项对齐。
 - MyGo ReduceMotion 引擎仅让 moves 属性直达，Colors 仍平滑（既有边界）。Steps 仅 hover 已做、current 状态重建仍未做（§57.4）；Menu padding/icon margin/font-size 几何过渡、Notification 600ms/200ms 列表容器高度、MyGo ghost 退场内容子树、成功/Steps 渐变与逐控件“交互 / 精致感”等旧 backlog 不变；整体 goal 保持 active。
+
+## 59. Round 51：Tree 节点悬停/选中与 switcher 悬停颜色过渡（2026-12-26，goal round 51）
+
+### 59.1 对照与缺口
+
+- antd 6.7.2 `tree/style/index.js:293` 的 `node-content-wrapper` 声明 `transition: all 200ms`（未写 timing-function → CSS 默认 `ease`）：hover 的 `nodeHoverBg` 与选中的 `nodeSelectedBg`（本库对应内层标题胶囊 `SelectionBg`）都由 CSS 补间；`:231` 的 switcher 声明 `transition: all 300ms`，hover 底（本库 `SurfaceHover`，与整个行 hover 的 `FillSecondary` 不同）也是 300ms 渐变。
+- 本库 `ant/tree.go` 此前外层 Row 的 `s.Hover(Background(FillSecondary))`、内层标题胶囊的 `s.When(selected==k, Background(SelectionBg))`、switcher 的 `Hover(Background(t.SurfaceHover))` 都没有 `ui.Transition`，悬停与选中背景硬切。本轮只补这些状态颜色路径。
+
+### 59.2 实现
+
+- `ant/tree.go` 新增包级变量 `treeNodeColorMotion = ui.Animation{Duration: 200ms, Ease: internal.EaseCSS}` 与 `treeSwitcherColorMotion = ui.Animation{Duration: 300ms, Ease: internal.EaseCSS}`（`time` 原本已导入）。
+- 树节点整行 Row 的 Style 追加 `ui.Animate(&ui.Transition{Animation: treeNodeColorMotion, Colors: true})`：行 `Hover(FillSecondary)` 底色 200ms 插值。
+- 内层标题胶囊（含 `When(selected==k, Background(SelectionBg))` 的 Row）同样追加 200ms `Colors`：程序或点击切换 `TreeSelected` 时，旧胶囊淡出、新胶囊淡入同时发生。
+- switcher 的基础 Style 追加 `ui.Animate(&ui.Transition{Animation: treeSwitcherColorMotion, Colors: true})`：其 `Hover(SurfaceHover)` 300ms 插值。不改变 switcher 命中区、展开/选中语义、行高、缩进或布局；无新导出 API。
+
+### 59.3 测试、证据
+
+- 新增 `ant/uiux_tree_motion_test.go` 两组（440×260 Tester；Column padding24 width380；Tree 研发中心(rd)→前端组(fe)/后端组(be)、产品部(pm)；`TreeDefaultExpand`、`TreeSelected(sel)` 初始 `fe`、`TreeOnSelect` 空回调）。Access `后端组` 的 TreeItem bounds 为整行 `{X:24,Y:80,W:332,H:28}`。
+- `TestUIUXTreeHighlightColorTransitions`：① 行 hover 采样 `X+W-8`、行中心纯行底：初始 `#ffffff`、无帧请求；`Hover("后端组")` 后 `FrameRequested`，首帧 `#fcfcfc`，随后 `#f5f5f5 → #f1f1f1 → #f0f0f0`（FillSecondary），停帧并出现中间色。② `MoveTo(4,250)`、`Advance(400ms)` 稳定后 `sel.Set("be")`：旧选中胶囊（`fe`）`#e6f4ff → #e8f5ff → #f4faff → #fbfdff → #feffff → #ffffff`；新选中胶囊（`be`）`#ffffff → #eff0f1 → #eaf2f8 → #e8f4fd → #e7f4ff → #e6f4ff`，终态正确、停帧。胶囊纯底采样点为行 X+56、y 为各级行中心（避开文字）。
+- `TestUIUXTreeSwitcherHoverColorTransition`：研发中心 TreeItem 内 (`X+2`, 行中心) 采样；`MoveTo` 到 switcher 后 `FrameRequested`，采样含中间色，最终 `#f5f5f5`（SurfaceHover）并停帧；`MoveTo(4,250)`、400ms 后精确回白且无帧请求。
+- 探针时序日志 `.audit/r55-tree-probe*.log`（临时 `ant/r55_tree_probe_test.go` 已删除）。既有 Tree/TreeSelect 测试无需改动：`go test ./ant -count=1` 通过；`go test ./samples -run '^TestControlScreenshots$' -count=1` 通过（1556 张 golden 无变化）。静态门禁/lint/API 兼容/文档覆盖与全量 `go test ./... -count=1` 见收尾日志。
+
+### 59.4 仍保留 / 边界
+
+- 只迁 `Colors`（行 hover 200ms、标题胶囊 hover/selected 背景 200ms、switcher hover 底 300ms）；antd `transition: all` 的其它属性未迁：树根 `background-color` 300ms（`tree/style/index.js:71`）无对应动态状态，switcher 箭头 `transform` 300ms 也没做（本库仍用 `ui.Dynamic` 在 `Right`/`Down` 图标间切换，未做旋转补间）。树展开/收起内容布局过渡未做；数据/结构变化仍按原逻辑重建。
+- MyGo ReduceMotion 引擎仅让 moves 属性直达，Colors 仍平滑（既有边界）。Steps 仅 hover 已做、`current` 状态重建仍未做（§57.4）；Table 表头 th/其它 transition 未迁（§58.4）；Menu padding/icon margin/font-size 几何过渡、Notification 600ms/200ms 列表容器高度、MyGo ghost 退场内容子树、成功/Steps 渐变与逐控件“交互 / 精致感”等旧 backlog 不变；整体 goal 保持 active。

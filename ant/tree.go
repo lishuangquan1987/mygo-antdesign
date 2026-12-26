@@ -9,6 +9,15 @@ import (
 	"github.com/lishuangquan1987/mygo-antdesign/v2/internal"
 )
 
+// antd tree/style/index.js 的 CSS transition：node-content-wrapper 声明
+// all 200ms（hover/selected 背景），switcher 声明 all 300ms（hover 底）。
+// 两处都没写 timing-function → CSS 默认 ease；本库对应外层 Row 悬停、内层
+// 选中胶囊和 switcher 的 GroupHover/When 状态变化。
+var (
+	treeNodeColorMotion     = ui.Animation{Duration: 200 * time.Millisecond, Ease: internal.EaseCSS}
+	treeSwitcherColorMotion = ui.Animation{Duration: 300 * time.Millisecond, Ease: internal.EaseCSS}
+)
+
 // TreeNode 树节点（antd Tree 的 treeData 项）。
 type TreeNode struct {
 	// Label 节点文字。
@@ -223,6 +232,7 @@ func Tree(nodes []TreeNode, opts ...TreeOption) ui.Element {
 			s.Gap(t.Space(1)),
 			s.Align(s.Center),
 			s.Hover(s.Background(internal.FillSecondary(t))),
+			ui.Animate(&ui.Transition{Animation: treeNodeColorMotion, Colors: true}),
 		)
 		row.Children(func() {
 			// 展开箭头：分支有，叶子留空占位对齐。switcher 占位 24px
@@ -237,6 +247,7 @@ func Tree(nodes []TreeNode, opts ...TreeOption) ui.Element {
 				s.Width(t.Space(6)), s.Height(t.Space(6)),
 				s.Radius(t.Radius),
 				s.Align(s.Center), s.Justify(s.Center),
+				ui.Animate(&ui.Transition{Animation: treeSwitcherColorMotion, Colors: true}),
 			)
 			if r.HasChildren() && cfg.controlled == nil {
 				switcher = switcher.Style(s.Hover(s.Background(t.SurfaceHover))).
@@ -286,6 +297,7 @@ func Tree(nodes []TreeNode, opts ...TreeOption) ui.Element {
 				s.Radius(t.Radius),
 				s.Align(s.Center),
 				s.When(func() bool { return selected.Get() == k }, s.Background(SelectionBg(t))),
+				ui.Animate(&ui.Transition{Animation: treeNodeColorMotion, Colors: true}),
 			).Children(func() {
 				ui.Text(n.Label).Style(s.TextColor(t.Text), s.FontSize(internal.ControlFont(t, cfg.size)), s.SingleLine(true))
 			})

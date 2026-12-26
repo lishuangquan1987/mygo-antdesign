@@ -1983,5 +1983,31 @@
 
 ### 79.4 仍保留 / 边界
 
-- 只补 Modal 自身关闭按钮的 hover/active 颜色与背景 200ms 路径；未改 Confirm 的关闭策略、Drawer/Tour 等其它关闭按钮、时间/尺寸/位置。未对 active 单独采样图标色（antd `:active` 也只改背景，图标沿 hover 的 colorIconHover）。
+- 只补 Modal 自身关闭按钮的 hover/active 颜色与背景 200ms 路径；未改 Confirm 的关闭策略、Tour 等其它关闭按钮、时间/尺寸/位置。Drawer 关闭按钮已由 Round 72（§80）补齐。未对 active 单独采样图标色（antd `:active` 也只改背景，图标沿 hover 的 colorIconHover）。
+- MyGo ReduceMotion 仅让 moves（Pose/Position/Size）直达，Colors 仍平滑（既有边界）。Steps `current`、Upload list.js 文件图标/`picture.js:181` 图标 hover、Table expand 图标 transform/其余 transition、Menu 几何、Notification 600ms/200ms 列表容器高度、MyGo ghost 退场内容子树、成功/Steps 渐变与逐控件“交互 / 精致感”等旧 backlog 不变；整体 goal 保持 active。
+
+## 80. Round 72：Drawer 关闭按钮图标/背景 200ms 过渡（hover + active）（2026-12-26，goal round 72）
+
+### 80.1 对照与缺口
+
+- antd 6.7.2 `drawer/style/index.js:145-183` 的 `.ant-drawer-close` 与 Modal 关闭按钮同族：`:152` 默认 `colorIcon`，`:163` 声明 `transition: all ${motionDurationMid}`（200ms，未写 timing-function → CSS 默认 ease），`:174-181` hover 为 `colorIconHover` + `colorBgTextHover`、active 为 `colorBgTextActive`（只改背景）。默认尺寸 24×24（fontSizeLG 16 + paddingXS 8）。
+- 本库 `ant/drawer.go` 的 36×36 关闭按钮是有意的项目触控口径（项目中已登记的取舍，antd 24），此前只给 `Hover(Background(internal.FillSecondary(t)))`，无 `ui.Animate`；Close Icon 显式固定 `IconColor(internal.TextTertiary(t))`，hover 不变色、背景硬切、无 active。改前探针：hover `FrameRequested=false`、`#ffffff→#f0f0f0`、minSum `423→399`（仅背景合成）。
+
+### 80.2 实现
+
+- `ant/drawer.go` Drawer 标题栏 closeBtn Style 增加 `TextColor(internal.TextTertiary(t))`；`Hover(Background(internal.FillSecondary(t)), TextColor(s.Palette.Text))`；`Pressed(Background(internal.Fill(t)))`；并挂 `ui.Animate(&ui.Transition{Animation: 200ms EaseCSS, Colors: true})`。
+- Close Icon 去掉固定的 `IconColor(internal.TextTertiary(t))`，继承按钮文字色（同 Modal / Alert：TextTertiary ↔ Palette.Text 对应 colorIcon/colorIconHover）。
+- 项目口径 36px 触控尺寸、圆角、图标 16px、Label「关闭」与点击关闭语义不变；36×36 与 antd 24×24 的既有取舍继续保留；不新增 API，静态初态不变。
+
+### 80.3 测试、证据
+
+- 新增 `ant/uiux_drawer_close_motion_test.go::TestUIUXDrawerCloseHoverColorTransitions`：Drawer `open=false` 创建（720×400，locale zh-Hans），`open.Set(true)` 等入场停稳；RoleButton「关闭」bounds `{X:660,Y:9.5,W:36,H:36}`。背景采样按钮左侧中点 `(b.X+3, cy)`，图标色用 `uploadMinRGBSum` 扫整个按钮矩形。
+- 初始背景 `#ffffff`、最深色 minSum `423`（中心 `#8d8d8d`）。hover：请求帧，首帧 minSum `354` / bg `#fcfcfc` → `192`/`#f5f5f5` → `123`/`#f1f1f1` → `96`/`#f0f0f0` → `93`/`#f0f0f0` 停帧。
+- `tt.Press(center,0)`：请求帧，bg 首帧 `#ebebeb` → `#e0e0e0` → `#dbdbdb` → `#d9d9d9` → `#d9d9d9` 停帧。`tt.CancelPress()`（指针仍在按钮上）：首帧 `#e2e2e2` → `#ebebeb` → `#efefef` → `#f0f0f0` 停帧，且「抽屉内容」仍在（取消按下不关闭）。
+- 移出到 (2,2)：请求帧，首帧 minSum `312` / bg `#fafafa` → `390`/`#fefefe` → `420`/`#ffffff` → `423`/`#ffffff` 精确回初始并停帧。测试断言静止/各段停稳、初始与 hover 终态约值（395–440 / 75–120）、hover/active/release/leave 中间色、终态精确与停帧。
+- 既有 Drawer 测试（`TestDrawerOpensAndCloses`、`TestUIUXDrawerWidthFloorAndFlushHeader`、`TestUIUXMotionDrawerSlide`）全部通过；`go test ./ant -count=1` 通过；1556 张 `TestControlScreenshots` 通过且无静态变化；临时探针 `ant/r76_drawer_close_probe_test.go` 已删（日志 `.audit/r76-*`）。
+
+### 80.4 仍保留 / 边界
+
+- 只补 Drawer 自身关闭按钮的 hover/active 颜色与背景 200ms；保留 36×36 项目触控口径（antd 24）。未改 Confirm / Tour 等其它关闭按钮、宽度/布局/关闭策略；未单独采样 active 图标色（antd `:active` 只改背景，图标沿 hover）。
 - MyGo ReduceMotion 仅让 moves（Pose/Position/Size）直达，Colors 仍平滑（既有边界）。Steps `current`、Upload list.js 文件图标/`picture.js:181` 图标 hover、Table expand 图标 transform/其余 transition、Menu 几何、Notification 600ms/200ms 列表容器高度、MyGo ghost 退场内容子树、成功/Steps 渐变与逐控件“交互 / 精致感”等旧 backlog 不变；整体 goal 保持 active。

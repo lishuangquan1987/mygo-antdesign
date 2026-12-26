@@ -91,7 +91,7 @@ func Drawer(open *ui.Signal[bool], title string, body func(), opts ...DrawerOpti
 
 		panel.Children(func() {
 			// 标题栏：内边距 16px 24px（高 56）、标题 16px/600、底线 colorSplit；
-			// 关闭按钮悬停出浅底、图标 colorTextTertiary。
+			// 关闭按钮 colorIcon→hover colorIconHover、浅底、200ms 过渡。
 			head := ui.Row().Style(
 				s.Width(s.Fill),
 				s.Height(t.Space(14)),
@@ -115,10 +115,17 @@ func Drawer(open *ui.Signal[bool], title string, body func(), opts ...DrawerOpti
 						s.Radius(internal.ControlRadius(t, Small)),
 						s.Align(s.Center),
 						s.Justify(s.Center),
-						s.Hover(s.Background(internal.FillSecondary(t))),
+						s.TextColor(internal.TextTertiary(t)),
+						s.Hover(s.Background(internal.FillSecondary(t)), s.TextColor(s.Palette.Text)),
+						// antd 6.7.2 drawer/style/index.js:145-183 的 .ant-drawer-close：
+						// all 200ms（motionDurationMid，未写 timing-function → CSS ease），
+						// color colorIcon→colorIconHover，hover 背景 colorBgTextHover，
+						// active 背景 colorBgTextActive（本地 Fill(t)，同 Modal）。
+						s.Pressed(s.Background(internal.Fill(t))),
+						ui.Animate(&ui.Transition{Animation: ui.Animation{Duration: 200 * time.Millisecond, Ease: internal.EaseCSS}, Colors: true}),
 					).Label(loc().Close)
 					closeBtn.Children(func() {
-						Icon(Close, IconSizeDIP(t.Space(4)), IconColor(internal.TextTertiary(t)))
+						Icon(Close, IconSizeDIP(t.Space(4)))
 					})
 					closeBtn.OnClick(func() {
 						open.Set(false)

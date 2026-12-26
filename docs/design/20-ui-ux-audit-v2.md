@@ -2310,3 +2310,25 @@
 
 - 本轮只改排序表头两枚 caret 的 color 300ms 曲线；不改 sorter 位置/大小/实心形状，不改 click 排序方向/aria-sort/键盘，不改表头背景 200ms `tableColorMotion` 或 `sorter.js:16` `.column-has-sorters` 的 `transition: all 300ms` 其它属性/其它 transition。
 - MyGo ReduceMotion 仅让 moves 直达，Colors 仍平滑（既有边界）。Upload list.js 文件图标/`picture.js:181` 图标 hover、Menu 几何、Notification 600ms/200ms 列表容器高度、MyGo ghost 退场内容子树、成功/Steps 渐变与逐控件“交互 / 精致感”等旧 backlog 不变；整体 goal 保持 active。
+
+## 94. Round 86：Tabs 线型页签 hover/激活 300ms 颜色过渡改 CSS ease（2026-12-26，goal round 86）
+
+### 94.1 对照与缺口
+
+- antd 6.7.2 `tabs/style/index.js:544-546` 的线型 `.ant-tabs-tab-btn` 声明 `transition: all 300ms`（`motionDurationSlow`，未写 timing-function → CSS 默认 ease）；hover/激活改变 color，也由该 transition 补间。卡片页签在 :799 处另显式 `motionEaseInOut`，不应混用；竖向 tabs 由独立 `tabsVertical` 实现。
+- 本库 `ant/tabs.go` 的 `tabsLineTab` 原在 attrs 中挂 `ui.Animate(&ui.Transition{Animation: internal.MotionSlow(), Colors: true})`（300ms EaseAntdInOut），并把注释误写为“antd Tabs：页签颜色 / 底色 / 边框 300ms easeInOut 过渡”。旧探针（560×120，Column padding24，val=0，Tabs 概览/明细/设置）：`tt.Find("明细")` rect `{X:84,Y:36,W:28,H:18.47754}`，`stepsDarkestPixel` 得 `(92,40)`；初始 `(31,31,31)`，Hover 后 96ms `(42,71,105)`、300ms `(64,150,255)`（HoverColor Accent），B progress `.330`，对 EaseAntdInOut(128/300=.4267)=.329（CSS ease 应 .719）。
+
+### 94.2 实现
+
+- `ant/tabs.go` 顶部新增包级 `tabsLineColorMotion = ui.Animation{Duration: 300ms, Ease: internal.EaseCSS}`；把 `tabsLineTab` 的 Colors `ui.Animate` 从 `internal.MotionSlow()` 换为它，并改正注释为“线型 `.ant-tabs-tab-btn` 300ms 默认 CSS ease”。
+- 仅这条线型 tab 的 Colors 动画改动；`tabsCardTab` 的 402/439 两处 `MotionSlow()`（antd 明确 easeInOut）保留；`tabsVertical` 的独立实现/墨条/换行/居中 ink 的 EaseCSS 路径均未改；颜色目标、字号/内边距、选中/禁用/键盘/aria、点击切换与布局不变，无新 API。
+
+### 94.3 测试、证据
+
+- 新增 `ant/uiux_tabs_line_motion_test.go::TestUIUXTabsLineItemHoverCSSEase`（560×120，Column padding24，val=0，Tabs 概览/明细/设置）：取未选「明细」rect 的最暗像素 `(92,40)`，`Hover` 后 96ms 为 `(55,117,192)`、300ms `(64,150,255)`，B progress `.719`，对 `EaseCSS(.4267)=.719`（旧 .330）；断言中间非端点、终态 accent 色相、300ms 停帧、之后 Advance16ms 不再请求帧。初始无帧请求。
+- 全 Tabs 测试通过（`TestTabsClampsOutOfRange`、`TestTabsDisabledNotSelectable`、`TestTabsOnChange`、`TestUIUXMotionTabsCardUnderline`、`…WrapUnderline`、`…VerticalIndicator`、`TestUIUXNavigationTabs*`/居中 ink/roving、`ExampleTabs` 等）；`go test ./ant -count=1` 通过；1556 张 `TestControlScreenshots` 通过且无静态变化；临时探针 `ant/r90_tabs_line_probe_test.go` 已删（日志 `.audit/r90-*`）。
+
+### 94.4 仍保留 / 边界
+
+- 本轮只改线型 Tabs 的 Colors 300ms 曲线；不改卡片 tabs 的 easeInOut/MotionSlow、竖向 tabs、墨条几何/opacity、Tabs 的其它 `all 300ms` 属性、颜色目标、选中/键盘/aria/布局。`line188` 下拉菜单项等其它 Tabs transition 未涉及。
+- MyGo ReduceMotion 仅让 moves 直达，Colors 仍平滑（既有边界）。Image 缩略图 hover 遮罩、Sidebar 箭头等剩余 MotionSlow/MotionMid 用法仍需后续核对；Upload list.js 文件图标/`picture.js:181` 图标 hover、Menu 几何、Notification 600ms/200ms 列表容器高度、MyGo ghost 退场内容子树、成功/Steps 渐变与逐控件“交互 / 精致感”等旧 backlog 不变；整体 goal 保持 active。

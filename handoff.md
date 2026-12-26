@@ -523,6 +523,12 @@
 - **测试/证据**：新增 `ant/uiux_table_sorter_motion_test.go::TestUIUXTableSorterColorCSSEase`（760×260，Table 部门/人数/备注，Column padding24）：MoveTo header Center→96ms darkestGray `176→122→103` progress .740 vs EaseCSS(128/300)=.719（旧 .384），300ms 停帧。全 Table/ant、1556 golden（无变化）过；探针 r89 已删；docs/20 §93。
 - **仍保留**：只改 sorter caret 颜色曲线；`sorter.js:16` other transition / tableColorMotion etc 与其它旧 backlog 不变；整体 goal active。
 
+### Round 86（goal round 86，2026-12-26 15:xx）
+
+- **已实现**：`ant/tabs.go` 新增 `tabsLineColorMotion = ui.Animation{300ms, internal.EaseCSS}`；`tabsLineTab` 的 Colors `ui.Animate` 从 `internal.MotionSlow()` 换为它，并更正旧 easeInOut 注释。对齐 antd 6.7.2 tabs/style/index.js:544-546 线型 `.ant-tabs-tab-btn { transition: all 300ms }`（未写 timing-function → CSS 默认 ease）；card tabs 显式 easeInOut 两处 MotionSlow 保留，几何/颜色目标/选中/键盘/aria/Wave 不变，无新 API。
+- **测试/证据**：新增 `ant/uiux_tabs_line_motion_test.go::TestUIUXTabsLineItemHoverCSSEase`（560×120，val=0，Tabs 概览/明细/设置）：未选「明细」最暗像素 `(92,40)`，Hover 96ms B `31→192→255`，progress .719 vs EaseCSS(.4267)=.719（旧 .330），300ms 停帧。全 Tabs/ant、1556 golden（无变化）过；探针 r90 已删；docs/20 §94。
+- **仍保留**：只改线型 Tabs Colors 曲线；卡片/竖向/墨条/其它 transition 未动；Image 遮罩、Sidebar 箭头等剩余 Motion 项待后续核对；旧 backlog 不变；整体 goal active。
+
 ---
 
 ## 0. 用户要求与当前停止点

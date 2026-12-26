@@ -4,6 +4,12 @@
 
 ## [Unreleased]
 
+### Round 86：Tabs 线型页签 hover/激活 300ms 颜色过渡改 CSS ease（2026-12-26，goal round 86）
+
+- **动效曲线对齐**：antd 6.7.2 `tabs/style/index.js:544-546` 的线型 `.ant-tabs-tab-btn` 声明 `transition: all 300ms`（未写 timing-function → CSS 默认 ease）；卡片 tabs line799 为显式 easeInOut。`ant/tabs.go` 新增 `tabsLineColorMotion = ui.Animation{300ms, internal.EaseCSS}`，替换 tabsLineTab 的 MotionSlow Colors；卡片两处 MotionSlow/竖向/墨条/几何/语义不变，无新 API。
+- **测试**：新增 `ant/uiux_tabs_line_motion_test.go::TestUIUXTabsLineItemHoverCSSEase`（560×120，val=0）：未选「明细」最暗像素 `(92,40)`，Hover 96ms B `31→192→255`，progress .719 vs `EaseCSS(.4267)=.719`（旧 .330）。全 Tabs/ant、1556 golden（无变化）通过；探针 r90 已删。
+- **边界**：只改线型 tab Colors 曲线；card easeInOut、vertical、墨条/其它 transition 与旧 backlog 不变；整体 goal active。
+
 ### Round 85：Table 排序表头 caret 300ms 颜色过渡改 CSS ease（2026-12-26，goal round 85）
 
 - **动效曲线对齐**：antd 6.7.2 `table/style/sorter.js:67-88` 的 `.ant-table-column-sorter` 为 `transition: color 300ms`（未写 timing-function → CSS 默认 ease）；idle→hover→active colorPrimary。`ant/table.go` 新增 `tableSorterColorMotion = ui.Animation{300ms, internal.EaseCSS}`，替换两枚 CaretUp/CaretDown 的 `internal.MotionSlow()`（300ms antd easeInOut）；颜色目标/几何/排序/aria/背景 200ms 过渡不变，无新 API。

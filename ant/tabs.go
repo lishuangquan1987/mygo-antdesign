@@ -9,6 +9,12 @@ import (
 	"github.com/lishuangquan1987/mygo-antdesign/v2/internal"
 )
 
+// tabsLineColorMotion 对齐 antd 6.7.2 tabs/style/index.js:544-546：
+// 线型 `.ant-tabs-tab-btn` 的 transition: all 300ms（未写 timing-function
+// → CSS 默认 ease）。本地 tabsLineTab 的颜色/底色/边框 Colors 过渡用它；
+// 卡片页签另有 line799 显式 motionEaseInOut（tabsCardTab 的 MotionSlow）。
+var tabsLineColorMotion = ui.Animation{Duration: 300 * time.Millisecond, Ease: internal.EaseCSS}
+
 // TabsOption 定制 Tabs。
 type TabsOption func(*tabsConfig)
 
@@ -333,8 +339,8 @@ func tabsLineTab(it TabItem, index int, selected *ui.Signal[int], size internal.
 	attrs := []s.Attr{
 		s.Padding(padY, 0, 0, 0),
 		s.TextColor(t.Text),
-		// antd Tabs：页签颜色 / 底色 / 边框 300ms easeInOut 过渡。
-		ui.Animate(&ui.Transition{Animation: internal.MotionSlow(), Colors: true}),
+		// antd 线型 Tabs 的 .ant-tabs-tab-btn：颜色/底色/边框 300ms 默认 CSS ease。
+		ui.Animate(&ui.Transition{Animation: tabsLineColorMotion, Colors: true}),
 	}
 	if it.Disabled {
 		// 禁用项：colorTextDisabled，不响应悬停 / 按下，也不显示选中主色

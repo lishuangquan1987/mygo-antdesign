@@ -2266,4 +2266,26 @@
 ### 91.4 仍保留 / 边界
 
 - 只改 Segmented item 的 Colors 200ms 曲线；不改 item 文本的独立 hover 颜色目标（antd itemHoverColor 相关未另加路径）、不改选中 thumb 300ms EaseAntdInOut、container 的 `all 200ms`、尺寸/内边距/圆角/选中逻辑/焦点/Wave。`button.go` / `floatbutton` / Collapse/Collapsible 的 MotionMid 经核对是 antd 显式 easeInOut，未动。
-- MyGo ReduceMotion 仅让 moves 直达，Colors 仍平滑（既有边界）。Slider 200/300ms 曲线的审查仍待做；Upload list.js 文件图标/`picture.js:181` 图标 hover、Menu 几何、Notification 600ms/200ms 列表容器高度、MyGo ghost 退场内容子树、成功/Steps 渐变与逐控件“交互 / 精致感”等旧 backlog 不变；整体 goal 保持 active。
+- MyGo ReduceMotion 仅让 moves 直达，Colors 仍平滑（既有边界）。Slider 200/300ms 曲线已由 Round 84（§92）补齐；Upload list.js 文件图标/`picture.js:181` 图标 hover、Menu 几何、Notification 600ms/200ms 列表容器高度、MyGo ghost 退场内容子树、成功/Steps 渐变与逐控件“交互 / 精致感”等旧 backlog 不变；整体 goal 保持 active。
+
+## 92. Round 84：Slider rail/track/handle/dot 过渡改 CSS ease（2026-12-26，goal round 84）
+
+### 92.1 对照与缺口
+
+- antd 6.7.2 `slider/style/index.js:49-57` 的 rail / track `background-color` 是 200ms transition；`:85-133` 的 handle `::after` 对 `inset-inline-start / inset-block-start / width / height / box-shadow / outline` 各声明 200ms；`:162-170` 的 dot `border-color` 为 300ms。均 `motionDuration*` 未写 timing-function → CSS 默认 ease。本库 `ant/slider.go` 的 hoverP/activeP 用 `ui.AnimateTo(..., internal.MotionMid())`（200ms EaseAntdInOut），dotP 用 `internal.MotionSlow()`（300ms EaseAntdInOut），曲线不对。
+- 旧探针（480×96，Column padding24/Width Fill，value=50，AriaLabel「音量」，Width360；slider rect `{24,24,360,20}`）：① root hover 25% 处：96ms 最大变化像素 `(201,30)` `(145,202,255)→(112,181,255)→(105,177,255)`，R progress `.825`、G `.840`，对 EaseAntdInOut(.64)=.821（CSS .910）；② MoveTo 50% handle center 后：距中心 (+9,0) 的 halo 点 `(213,34)` `(240,240,240)→(204,220,243)→(196,216,243)`，R progress `.818`（G .833），对 EaseAntdInOut；最大差异像素 `(203,28)` 是值气泡文本出现，未用作曲线采样；③ marks 0/50/100 时非激活 100 的 dot 最大差异 `(378,30)` `241→233→218`，R progress `.348`，对 EaseAntdInOut(128/300=.4267)=.329（CSS .719）。
+
+### 92.2 实现
+
+- `ant/slider.go` 顶部新增 `sliderStateMotion = ui.Animation{Duration:200ms, Ease:internal.EaseCSS}` 与 `sliderDotStateMotion = ui.Animation{Duration:300ms, Ease:internal.EaseCSS}`；把唯一 7 处 AnimateTo 的 animation 换掉：单值 Slider 的 hoverP/activeP→sliderStateMotion、dotP→sliderDotStateMotion；RangeSlider 的 hoverP/act0P/act1P→sliderStateMotion、dotP→sliderDotStateMotion。时长/插值目标/各颜色、尺寸与 halo 公式不变；无新 API。
+- 注释补明 rail/track/handle（200ms）与 dot（300ms）均默认 CSS ease。未改 Slider/RangeSlider 的几何、命中、按键、焦点、标尺点击、value bubble、disabled 等。
+
+### 92.3 测试、证据
+
+- 新增 `ant/uiux_slider_state_motion_test.go` 三测：`TestUIUXSliderHoverTrackColorCSSEase`（root hover 96ms 自动取 bounds 内最大差异点 `(201,30)`；改后 mid `(109,179,255)`，progress `.900 / .920`）；`TestUIUXSliderHandleActiveHaloCSSEase`（root hover 停稳→MoveTo handle→96ms：halo `(213,34)` mid `(201,218,243)`，R progress `.886`，旧 .818）；`TestUIUXSliderDotBorderCSSEase`（marks 0/50/100→root hover→96ms：dot `(378,30)` mid 224，progress `.739` vs `EaseCSS(128/300)=.719`，旧 .348）。三测各断言中间色、300ms 停帧、之后 Advance16ms 不请求；误差容差 ±.04。
+- 全部 Slider/RangeSlider 测试通过（`TestSliderSetValue`、`TestSliderMarksRenders`、`TestUIUXSliderHoverScope`、`TestUIUXSliderKeyboardFocusVisible`、`TestUIUXRangeSliderKeyboardFocusVisible`、气泡/标尺点击/紧凑覆盖等）；`go test ./ant -count=1` 通过；1556 张 `TestControlScreenshots` 通过且无静态变化；临时探针 `ant/r88_slider_hover_probe_test.go` 已删（日志 `.audit/r88-*`）。
+
+### 92.4 仍保留 / 边界
+
+- 本轮只改 Slider/RangeSlider 的 200/300ms 曲线，不改插值目标或过渡属性。像素曲线断言使用单值 Slider；RangeSlider 同源 4 处 AnimateTo 一并换为同两个 motion，仅由既有 RangeSlider 测试覆盖（未新增 RangeSlider 像素曲线断言）。Slider marks 的文本颜色旁路（`sliderMarkText` 等）与 dot 的 live/idle 颜色目标不变。
+- MyGo ReduceMotion 仅让 moves 直达，Colors 仍平滑（既有边界）。Upload list.js 文件图标/`picture.js:181` 图标 hover、Menu 几何、Notification 600ms/200ms 列表容器高度、MyGo ghost 退场内容子树、成功/Steps 渐变与逐控件“交互 / 精致感”等旧 backlog 不变；整体 goal 保持 active。

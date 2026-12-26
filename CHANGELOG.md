@@ -4,6 +4,12 @@
 
 ## [Unreleased]
 
+### Round 84：Slider rail/track/handle/dot 过渡改 CSS ease（2026-12-26，goal round 84）
+
+- **动效曲线对齐**：antd 6.7.2 `slider/style/index.js:49-57,85-133,162-170` 的 rail/track background-color、handle 的 inset/size/box-shadow/outline 均 200ms，dot border-color 300ms，均未写 timing-function → CSS 默认 ease。`ant/slider.go` 新增 `sliderStateMotion`(200ms EaseCSS) 与 `sliderDotStateMotion`(300ms EaseCSS)，替换 7 处 AnimateTo（单值 Slider 3 + RangeSlider 4）；目标/几何/语义不变，无新 API。
+- **测试**：新增 `ant/uiux_slider_state_motion_test.go` 三测：hover track `(201,30)` R progress .900（旧 .825）；handle halo `(213,34)` .886（旧 .818）；dot `(378,30)` `.739` vs `EaseCSS(128/300)=.719`（旧 .348）；300ms 停帧。全 Slider/RangeSlider、ant、1556 golden（无变化）通过；探针 r88 已删。
+- **边界**：只改曲线，RangeSlider 仅既有测试覆盖（未加像素曲线断言）；旧 backlog 不变；整体 goal active。
+
 ### Round 83：Segmented 分段 hover/pressed 200ms 过渡改 CSS ease（2026-12-26，goal round 83）
 
 - **动效曲线对齐**：antd 6.7.2 `segmented/style/index.js:76-107` 的 item color 与 `::after` opacity/background-color 都是 200ms、未写 timing-function → CSS 默认 ease；只有 thumb transform/width 为显式 300ms EaseInOut。`ant/segmented.go` 新增 `segmentedItemColorMotion = ui.Animation{200ms, internal.EaseCSS}`，替换 item 的 `ui.Animate{internal.MotionMid(), Colors:true}`；时长/状态色/几何/选中逻辑/Wave 不变，thumb EaseAntdInOut 未动，无新 API。

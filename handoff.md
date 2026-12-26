@@ -511,6 +511,12 @@
 - **测试/证据**：新增 `ant/uiux_segmented_item_motion_test.go::TestUIUXSegmentedItemPressedCSSEase`（420×180，val=1，Segmented 一/二/三）；hover 停稳后 Press→96ms 背景 R `240→219→217`，progress .913 vs EaseCSS(.64)=.910（旧 EaseAntdInOut .826），300ms 停帧、终态 #d9d9d9。全 Segmented/ant、1556 golden（无变化）过；探针 r87 已删；docs/20 §91。
 - **仍保留**：只改 Segmented item Colors 曲线；thumb 300ms EaseInOut/container 等未动；Slider 200/300ms 曲线审查仍待做；其它旧 backlog 不变；整体 goal active。
 
+### Round 84（goal round 84，2026-12-26 15:xx）
+
+- **已实现**：`ant/slider.go` 新增 `sliderStateMotion = ui.Animation{200ms, internal.EaseCSS}`、`sliderDotStateMotion = ui.Animation{300ms, internal.EaseCSS}`；7 处 AnimateTo 全换：单值 Slider 的 hoverP/activeP/dotP 与 RangeSlider 的 hoverP/act0P/act1P/dotP。对齐 antd 6.7.2 slider/style/index.js:49-57,85-133,162-170（rail/track bg 200ms、handle inset/size/box-shadow/outline 200ms、dot border 300ms，均默认 CSS ease）；插值/时长/几何/语义不变，无新 API。
+- **测试/证据**：新增 `ant/uiux_slider_state_motion_test.go` 三测：hover track `(201,30)` mid109 progress .900（旧 .825）；handle halo `(213,34)` mid201 R progress .886（旧 .818）；dot `(378,30)` mid224 progress .739 vs EaseCSS(128/300)=.719（旧 .348）。300ms 停帧。全 Slider/RangeSlider、ant、1556 golden（无变化）过；探针 r88 已删；docs/20 §92。
+- **仍保留**：只改曲线；RangeSlider 仅既有测试覆盖、未加像素曲线断言；Slider marks text 等旁路未动；其余旧 backlog 不变；整体 goal active。
+
 ---
 
 ## 0. 用户要求与当前停止点

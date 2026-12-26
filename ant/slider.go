@@ -13,6 +13,17 @@ import (
 	"github.com/lishuangquan1987/mygo-antdesign/v2/internal"
 )
 
+// sliderStateMotion 对齐 antd 6.7.2 slider/style/index.js:49-57,85-133：
+// rail/track 的 background-color 与 handle 的 inset/size/box-shadow/outline
+// 都是 200ms transition（motionDurationMid，未写 timing-function → CSS 默认
+// ease）。本地 hoverP/activeP 两个 AnimateTo 驱动这些值。
+var sliderStateMotion = ui.Animation{Duration: 200 * time.Millisecond, Ease: internal.EaseCSS}
+
+// sliderDotStateMotion 对齐 antd slider/style/index.js:162-170：dot 的
+// border-color 为 300ms transition（motionDurationSlow，未写 timing-function
+// → CSS 默认 ease）；本地 dotP 驱动非激活 dot 的边框颜色插值。
+var sliderDotStateMotion = ui.Animation{Duration: 300 * time.Millisecond, Ease: internal.EaseCSS}
+
 // Slider 滑动条（antd Slider）。宽度默认随父容器，可用返回值链式
 // .Style(s.Width(…)) 调整。取值区间默认 0–100（antd 的 min / max
 // 默认值），需要别的区间用共享选项 NumberRange(lo, hi)：
@@ -155,26 +166,27 @@ func antSlider(value *ui.Signal[float64], lo, hi float64, cfg *controlConfig) ui
 		})
 	}
 	// antd slider/style 的过渡：轨道 / 手柄颜色与尺寸 200ms（motionDurationMid），
-	// dot 边框 300ms（motionDurationSlow）。自绘用 MyGo AnimateTo 驱动三个进度：
+	// dot 边框 300ms（motionDurationSlow），均未写 timing-function → CSS ease。
+	// 自绘用 MyGo AnimateTo 驱动三个进度：
 	// hoverP（滑轨 hover）、activeP（手柄活动：命中 / 按下 / 焦点）、dotP（dot）。
 	hoverP := ui.AnimateTo(func() float32 {
 		if !cfg.disabled && hover.Get() {
 			return 1
 		}
 		return 0
-	}, internal.MotionMid())
+	}, sliderStateMotion)
 	activeP := ui.AnimateTo(func() float32 {
 		if !cfg.disabled && (hot.Get() || press.Get() || focus.Get()) {
 			return 1
 		}
 		return 0
-	}, internal.MotionMid())
+	}, sliderStateMotion)
 	dotP := ui.AnimateTo(func() float32 {
 		if !cfg.disabled && hover.Get() {
 			return 1
 		}
 		return 0
-	}, internal.MotionSlow())
+	}, sliderDotStateMotion)
 	if cfg.onChg != nil {
 		el.OnChange(cfg.onChg)
 	}
@@ -523,25 +535,25 @@ func rangeSliderTrack(el ui.Element, cfg *controlConfig, t *ui.Theme, low, high 
 			return 1
 		}
 		return 0
-	}, internal.MotionMid())
+	}, sliderStateMotion)
 	act0P := ui.AnimateTo(func() float32 {
 		if !cfg.disabled && ((focusWithin.Get() && activeKnob.Get() == 0) || hot0.Get()) {
 			return 1
 		}
 		return 0
-	}, internal.MotionMid())
+	}, sliderStateMotion)
 	act1P := ui.AnimateTo(func() float32 {
 		if !cfg.disabled && ((focusWithin.Get() && activeKnob.Get() == 1) || hot1.Get()) {
 			return 1
 		}
 		return 0
-	}, internal.MotionMid())
+	}, sliderStateMotion)
 	dotP := ui.AnimateTo(func() float32 {
 		if !cfg.disabled && hover.Get() {
 			return 1
 		}
 		return 0
-	}, internal.MotionSlow())
+	}, sliderDotStateMotion)
 	el.DrawOver(func(p *ui.Painter, r ui.Rect) {
 		within := !cfg.disabled && focusWithin.Peek()
 		if within {

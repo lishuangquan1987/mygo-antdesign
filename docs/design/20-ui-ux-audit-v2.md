@@ -1837,3 +1837,27 @@
 
 - 只补可排序表头背景色路径；非排序列头无状态背景变化故未额外挂动画。Table 其余 CSS transition：filter 下拉 `all 300ms`、expand 图标 transform、fixed 阴影、自定义列/行背景等仍未迁移（§58.4）。
 - MyGo ReduceMotion 仅让 moves（Pose/Position/Size）直达，Colors 仍平滑（既有边界）。Steps `current`、Upload list.js 文件名/图标、Menu 几何、Notification 600ms/200ms 列表容器高度、MyGo ghost 退场内容子树、成功/Steps 渐变与逐控件“交互 / 精致感”等旧 backlog 不变；整体 goal 保持 active。
+
+## 74. Round 66：Breadcrumb 链接文字色 200ms 过渡（颜色专用，背景即时）（2026-12-26，goal round 66）
+
+### 74.1 对照与缺口
+
+- antd 6.7.2 `breadcrumb/style/index.js:25-36` 的链接规则：`color: linkColor`、`transition: color 200ms`（未写 timing-function → CSS 默认 ease）、hover `color: linkHoverColor` + `background: colorBgTextHover`。只对 `color` 声明 transition，hover 背景是即时切换的。
+- 本库 `ant/nav.go::Breadcrumbs` 的链接此前在 link ButtonBase 上直接 `s.Hover(s.TextColor(s.Palette.Text), s.Background(internal.FillSecondary(t)))`，没有 `ui.Animate`，文字与背景都硬切。简单给 link 加 `Colors` 会把背景也一起补间（antd 没这条），所以本轮把文字色移到 link 内的内容 Row，改用 GroupHover + Colors 单独过渡；link 只保留 Hover(Background)。
+
+### 74.2 实现
+
+- 每个链接先算 `baseColor`（末项可交互 link → `s.Palette.Text`，否则 `internal.TextTertiary(t)`），linkAttrs 的 Hover 改为只有 `s.Background(internal.FillSecondary(t))`；`link := ui.ButtonBase().Style(linkAttrs...).Group()`。
+- link.Children 内包一个 `content := ui.Row().Style(s.Align(s.Center), s.Justify(s.Center), s.TextColor(baseColor), s.GroupHover(s.TextColor(s.Palette.Text)), ui.Animate(&ui.Transition{Animation: ui.Animation{Duration: 200 * time.Millisecond, Ease: internal.EaseCSS}, Colors: true}))`；原 bcItem 与菜单下拉箭头移进 content.Children。bcItem 的 icon 与文字继承 content 的文字色，因此一起补间。
+- 不改链接 padding/margin/radius、分隔符、菜单 hover 打开逻辑（link.OnHover 仍只处理菜单）、整行 wrapping、OnClick/Href、末项纯文本行为或无障碍角色；无新 API。
+
+### 74.3 测试、证据
+
+- 新增 `ant/uiux_breadcrumb_motion_test.go::TestUIUXBreadcrumbLinkColorTransition`（480×100 Tester；Column padding24 Fill；Breadcrumbs 首页(OnClick)/组件(OnClick)/按钮）。`tt.Find("首页")` 文本 rect `{X:24,Y:24,W:28,H:18.47754}`；首页链接按钮 bounds `{X:20,Y:24,W:36,H:18.47754}`；文字用 `uploadMinRGBSum(rect)`，纯背景点取 link 左上 +2：(22,26)。
+- 初始文字 minSum=`420`（TextTertiary）、背景白；`MoveTo` 文本中心后请求帧：文字首帧 `333` → `186` → `117` → `90` → `87` 停帧；背景**首帧即为 `#f0f0f0` 并在整个文字过渡期间保持**（断言不参与 Colors）。移出：文字 `159` → `315` → `390` → `417` → `420` 停帧；背景首帧回白并保持。测试断言文字去/回程中间值、终态，以及背景即时切换。
+- 既有 `TestBreadcrumbAndTabs`、`TestUIUXR3LeadBreadcrumbLastItemInteractive` 通过；`go test ./ant -count=1`、`TestControlScreenshots`（1556 张，无变化）通过。临时探针 `ant/r70_breadcrumb_probe_test.go` 已删（日志 `.audit/r70-breadcrumb-probe.log`）。
+
+### 74.4 仍保留 / 边界
+
+- 只补 Breadcrumb 链接文字色路径；静态色仍沿用原实现（非末项 TextTertiary / 末项可交互 Text）。link 的 hover 背景即时（与 antd 一致），未对其它 Breadcrumb 像素/分隔符做改动。
+- MyGo ReduceMotion 仅让 moves（Pose/Position/Size）直达，Colors 仍平滑（既有边界）。Steps `current`、Upload list.js 文件名/图标、Table expand 图标 transform/剩余 transition、Menu 几何、Notification 600ms/200ms 列表容器高度、MyGo ghost 退场内容子树、成功/Steps 渐变与逐控件“交互 / 精致感”等旧 backlog 不变；整体 goal 保持 active。

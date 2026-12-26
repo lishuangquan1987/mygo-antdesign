@@ -85,9 +85,16 @@ func Breadcrumbs(items []BreadcrumbItem, opts ...BreadcrumbsOption) ui.Element {
 				bcItem(it.Title, it.Icon, internal.Rem(t, 1), &lastColor)
 				continue
 			}
-			// 链接项：文字色设在链接元素上（后代继承），悬停变正文色并出浅底
-			// （取代 v1 的 Hovered() 轮询）。末项带交互时仍用正文色（antd 对
-			// 所有 <a> 都给 colorText，当前项只差在 separator 为空）。
+			// 链接项：悬停变正文色并出浅底（取代 v1 的 Hovered() 轮询）。
+			// 末项带交互时仍用正文色（antd 对所有 <a> 都给 colorText，当前项
+			// 只差在 separator 为空）。antd breadcrumb/style/index.js:25-36 的
+			// 链接只对 color 声明 200ms transition（background 即时）；因此文字
+			// 色放到 GroupHover 的内容 Row 上并挂 Colors，背景仍由链接的
+			// Hover(Background) 立即切换。
+			baseColor := internal.TextTertiary(t)
+			if last {
+				baseColor = s.Palette.Text
+			}
 			linkAttrs := []s.Attr{
 				s.Padding(0, t.Space(1)),
 				// antd `a { margin-inline: -4px }`：抵消左右 4px 内边距，首项
@@ -95,21 +102,24 @@ func Breadcrumbs(items []BreadcrumbItem, opts ...BreadcrumbsOption) ui.Element {
 				s.Margin(0, t.Space(-1)),
 				s.Radius(internal.ControlRadius(t, Small)),
 				s.Align(s.Center), s.Justify(s.Center),
-				s.Hover(s.TextColor(s.Palette.Text), s.Background(internal.FillSecondary(t))),
+				s.Hover(s.Background(internal.FillSecondary(t))),
 			}
-			if last {
-				linkAttrs = append(linkAttrs, s.TextColor(s.Palette.Text))
-			} else {
-				linkAttrs = append(linkAttrs, s.TextColor(internal.TextTertiary(t)))
-			}
-			link := ui.ButtonBase().Style(linkAttrs...)
+			link := ui.ButtonBase().Style(linkAttrs...).Group()
 			link.Children(func() {
-				bcItem(it.Title, it.Icon, internal.Rem(t, 1), nil)
-				if len(it.Menu) > 0 {
-					// 下拉箭头（antd dropdownIcon），12px、与文字间隔 4px。
-					ui.Box().Style(s.Width(t.Space(1)))
-					Icon(Down, IconSizeDIP(internal.FontText(t, 0.86)))
-				}
+				content := ui.Row().Style(
+					s.Align(s.Center), s.Justify(s.Center),
+					s.TextColor(baseColor),
+					s.GroupHover(s.TextColor(s.Palette.Text)),
+					ui.Animate(&ui.Transition{Animation: ui.Animation{Duration: 200 * time.Millisecond, Ease: internal.EaseCSS}, Colors: true}),
+				)
+				content.Children(func() {
+					bcItem(it.Title, it.Icon, internal.Rem(t, 1), nil)
+					if len(it.Menu) > 0 {
+						// 下拉箭头（antd dropdownIcon），12px、与文字间隔 4px。
+						ui.Box().Style(s.Width(t.Space(1)))
+						Icon(Down, IconSizeDIP(internal.FontText(t, 0.86)))
+					}
+				})
 			})
 			// 带菜单的项：悬停弹出 antd 风格下拉菜单（鼠标可移入菜单选择），指针
 			// 离开触发器与菜单后延迟关闭；与 Dropdown 悬停模式同一套逻辑。

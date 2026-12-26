@@ -402,6 +402,12 @@
 - **测试/证据**：`ant/uiux_table_hover_motion_test.go::TestUIUXTableHeaderHoverColorTransition`（760×260；三列 部门/人数/备注 前两可排序）。RoleColumnHeader「部门」bounds {25,25,236.66669,52.4}；采样 (29,29) 初始 #fafafa；MoveTo cell 中心后请求帧首帧 #f8f8f8→#f3f3f3→#f1f1f1→#f0f0f0 停帧；移出 #f2f2f2→#f7f7f7→#f9f9f9→#fafafa 回初始。既有 Table row hover/sorter caret 测试过；全 ant 与 TestControlScreenshots（1556 无变化）过；探针 r69 已删；docs/20 §73。
 - **仍保留**：只补可排序表头背景过渡；普通表头无状态变化未加动画；Table filter 下拉 all300ms、expand transform、fixed 阴影、自定义列/行 transition 未做（§58.4）。Steps current、Upload list.js 文本/icon、Menu 几何、Notification 高度、MyGo ghost、ReduceMotion Colors 仍平滑等旧 backlog；整体 goal active。
 
+### Round 66（goal round 66，2026-12-26 11:xx）
+
+- **已实现**：`ant/nav.go::Breadcrumbs` 链接精确只过渡文字色：链接 hover 的 `s.TextColor` 从 link 移到 content Row，link `.Group()` 且 `Hover(Background)` 保留；content Row Style = Align/Justify Center + `s.TextColor(baseColor)` + `s.GroupHover(s.TextColor(s.Palette.Text))` + `ui.Animate{Animation: 200ms EaseCSS, Colors:true}`。baseColor 末项可交互→Palette.Text、否则 TextTertiary（沿用原静态色）。bcItem/菜单箭头移入 content.Children。背景即时（对齐 antd 只 transition color）；无新 API，布局/菜单 OnHover/点击不变。
+- **测试/证据**：新增 `ant/uiux_breadcrumb_motion_test.go::TestUIUXBreadcrumbLinkColorTransition`（480×100，Column padding24 Fill；Breadcrumbs 首页/组件 OnClick + 按钮）。tt.Find("首页") rect {24,24,28,18.47754}，link RoleButton bounds {20,24,36,18.47754}，纯背景点(22,26)。初始文字 minSum 420、背景白；MoveTo 文本中心后：文字 333→186→117→90→87 停帧，背景首帧即 #f0f0f0 且全程保持；移出文字159→315→390→417→420，背景首帧回白并保持。现有 BreadcrumbAndTabs、BreadcrumbLastItemInteractive 过；全 ant 与 TestControlScreenshots（1556 无变化）过；探针 r70 已删；docs/20 §74。
+- **仍保留**：只补 Breadcrumb 链接文字色过渡；静态色沿用原实现；背景即时（符合 antd）。ReduceMotion Colors 仍平滑；Steps current、Upload list.js 文本/icon、Table expand transform/其余 Table transition、Menu 几何、Notification 高度、MyGo ghost、逐控件精致感等旧 backlog；整体 goal active。
+
 ---
 
 ## 0. 用户要求与当前停止点

@@ -4,6 +4,11 @@
 
 ## [Unreleased]
 
+### Round 66：Breadcrumb 链接文字色 200ms 过渡（2026-12-26，goal round 66）
+
+- **动效对齐**：antd 6.7.2 `breadcrumb/style/index.js:25-36` 的链接 `transition: color 200ms`（缺省 CSS ease）只过渡文字色，hover 背景 `colorBgTextHover` 是即时的。`ant/nav.go::Breadcrumbs` 把基础文字色移到 link 内的 content Row（`GroupHover(TextColor)` + 200ms `EaseCSS Colors`），link `.Group()` 且只保留 `Hover(Background)`；文字与图标颜色平滑，背景即时，布局/分隔符/菜单 hover/点击/读屏不变，无新 API。
+- **测试**：新增 `uiux_breadcrumb_motion_test.go::TestUIUXBreadcrumbLinkColorTransition`：文字 rect `{24,24,28,18.48}`、link bounds `{20,24,36,18.48}`，纯背景点 (22,26) 首帧即 `#f0f0f0` 且不参与动画；文字 minSum `420→333→186→117→90→87` 停帧，移出 `159→315→390→417→420` 回初始；全 ant、1556 golden（无变化）通过；docs/20 §74。
+
 ### Round 65：Table 可排序表头背景 200ms 过渡（2026-12-26，goal round 65）
 
 - **动效对齐**：antd 6.7.2 `table/style/index.js:91/142` 的表头格 `background-color 200ms ease`。给 `ant/table.go` 的 `col.Sortable` 表头 cellStyle（已有 `When(sorted→FillSecondary)` / `Hover(FillContent)`）追加 `ui.Animate{Animation: tableColorMotion(200ms EaseCSS), Colors:true}`；普通表头无状态色变化不额外挂动画，子级排序箭头 300ms sorter 颜色过渡保持不变。无新 API。

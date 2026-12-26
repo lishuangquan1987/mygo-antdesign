@@ -4,6 +4,11 @@
 
 ## [Unreleased]
 
+### Round 49：Steps 可点击悬停反馈 300ms 颜色过渡（2026-12-26，goal round 49）
+
+- **动效对齐**：`ant/steps.go` 新增包级 `stepColorMotion`（300ms `EaseCSS`，对齐 antd `transition: all 300ms` 缺省 ease）；可点击非当前步骤 hover 时，图标背景/描边、编号文字、title/content 颜色由 `GroupHover` 硬切改为 `Transition.Colors` 300ms 插值并平滑恢复。Wave、布局、disabled/active 语义不变；仅 hover 路径，`current` 变化仍整段重建即时切换。无新导出 API。
+- **测试**：新增 `ant/uiux_steps_motion_test.go::TestUIUXStepsHoverColorTransition`，采样标题 `8c8c8c→898d90→7c8ea4→6292cc→4495f8→4096ff`、图标底 `f5f5f5→e9f1f7→d4e9fb→bde1fe→bae0ff`，移出 16ms 中间态并最终回初始色停帧；`go test ./ant`、`TestControlScreenshots`（1556 无变化）通过；docs/20 §57。
+
 ### Round 48：Form 校验说明 Enter/Exit 100ms 动效（2026-12-26，goal round 48）
 
 - **动效对齐**：`ant/form.go::FormItem` 的动态错误/帮助文案按 antd `form/style/explain.js` 的 100ms `EaseAntdInOut` 接入 `Transition{Opacity, Pose}` + Enter/Exit `Collapse+Opacity+translateY(-5px)`：错误出现撑开高度并落位、修正后收起，help 与错误互相让位/回位。`RoleAlert` live region、touched 门控、Description 关联与 Invalid 描边不变，无新导出 API；静态错误/帮助固定文案仍即时显示。

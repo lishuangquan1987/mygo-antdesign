@@ -2,12 +2,18 @@ package ant
 
 import (
 	"math"
+	"time"
 
 	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 
 	"github.com/lishuangquan1987/mygo-antdesign/v2/internal"
 )
+
+// stepColorMotion 对齐 antd steps 的 CSS transition：steps 的图标/标题/
+// 副标题/内容/rail 是 300ms（未写 timing-function → CSS 默认 ease），
+// icon.js 的图标则列 background-color/border/color/inset/transform 300ms。
+var stepColorMotion = ui.Animation{Duration: 300 * time.Millisecond, Ease: internal.EaseCSS}
 
 // StepStatus 步骤的生命周期状态（antd items[].status：wait / process / finish /
 // error），不是语义状态，故不复用 ant.Status。零值 StepAuto 表示由 current 推导。
@@ -245,6 +251,7 @@ func stepsIcon(t *ui.Theme, it StepItem, st StepStatus, cfg *stepsConfig, index 
 			bg, border, fg = t.Surface, internal.TextDisabled(t), internal.TextDisabled(t)
 		}
 	}
+
 	if it.Disabled {
 		// antd 禁用步骤：图标与文字统一取禁用色（不参与状态高亮）。
 		bg, border, fg = internal.FillDisabled(t), s.Transparent, internal.TextDisabled(t)
@@ -252,7 +259,8 @@ func stepsIcon(t *ui.Theme, it StepItem, st StepStatus, cfg *stepsConfig, index 
 			bg, border = t.Surface, internal.TextDisabled(t)
 		}
 	}
-	icon = icon.Style(s.Background(bg), s.BorderWidth(1), s.BorderColor(border))
+	icon = icon.Style(s.Background(bg), s.BorderWidth(1), s.BorderColor(border),
+		ui.Animate(&ui.Transition{Animation: stepColorMotion, Colors: true}))
 	if it.Icon != "" {
 		// 自定义图标（antd item-custom）：不加底色与描边，仅按状态着色。
 		icon = icon.Style(s.Background(s.Transparent), s.BorderWidth(0))
@@ -299,7 +307,8 @@ func stepsIcon(t *ui.Theme, it StepItem, st StepStatus, cfg *stepsConfig, index 
 				if st == StepError {
 					hover = HoverColor(t, t.Danger)
 				}
-				numAttrs = append(numAttrs, s.GroupHover(s.TextColor(hover)))
+				numAttrs = append(numAttrs, s.GroupHover(s.TextColor(hover)),
+					ui.Animate(&ui.Transition{Animation: stepColorMotion, Colors: true}))
 			}
 			ui.Textf("%d", index+1).Style(numAttrs...)
 		}
@@ -458,7 +467,10 @@ func stepsTextHover(t *ui.Theme, cfg *stepsConfig, it StepItem, st StepStatus, a
 	if st == StepError {
 		hover = HoverColor(t, t.Danger)
 	}
-	return []s.Attr{s.GroupHover(s.TextColor(hover))}
+	return []s.Attr{
+		s.GroupHover(s.TextColor(hover)),
+		ui.Animate(&ui.Transition{Animation: stepColorMotion, Colors: true}),
+	}
 }
 
 // stepsTitleColor 标题色：等待 colorTextTertiary、出错 colorError、其余 colorText。

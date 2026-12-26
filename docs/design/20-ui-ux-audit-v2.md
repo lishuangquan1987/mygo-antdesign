@@ -1413,3 +1413,27 @@
 
 - 只动画动态错误/帮助条目的 Enter/Exit；静态 `FormItemErrorText` / `FormItemHelp` 与同为动态分支内“错误文案从 A 变成 B（条件仍为真）”只即时换文字，不重新进入。未单独做 antd `.ant-form-item-explain` 外层容器的 opacity 过渡（本库条目自身已过渡 opacity）。`-5px` 用 `t.Space(1.25)` 随密度缩放，紧凑档与 antd 固定像素略有差。
 - MyGo 的 ReduceMotion 只让 Collapse/Pose 等“moves”属性直达，opacity 仍平滑（既有引擎边界）；本轮未给 explain 增加额外 ReduceMotion 分支。Menu padding/icon margin/font-size 几何过渡、Notification 600ms/200ms 列表容器高度、MyGo ghost 退场内容子树、成功/Steps 渐变与逐控件“交互 / 精致感”等旧 backlog 不变；整体 goal 保持 active。
+
+## 57. Round 49：Steps 可点击悬停反馈 300ms 颜色过渡（2026-12-26，goal round 49）
+
+### 57.1 对照与缺口
+
+- antd 6.7.2 `steps/style/index.js:82-85`：`item-title, item-subtitle, item-content, item-rail { transition: all ${motionDurationSlow} }`（300ms，未写 timing-function → CSS 默认 `ease`）；`style/icon.js:32` 对 item-icon 声明 `background-color / border / color / inset / transform` 300ms。可点击步骤 hover 时标题/描述主色、图标底/边框、编号文字换色都由 CSS 过渡。
+- 本库 `ant/steps.go` 此前没有 `ui.Animate`：可点击非当前步的 `GroupHover`（图标背景/描边、编号色、title/content 色）全部硬切；本轮只关闭这个悬停状态路径。当前步骤变化（`current.Set`）仍由 `ui.Dynamic` 重建整段 Steps，状态切换的 300ms 过渡尚未做（见 §57.4）。
+
+### 57.2 实现
+
+- `ant/steps.go` 新增包级 `stepColorMotion = ui.Animation{Duration: 300ms, Ease: internal.EaseCSS}`（并导入 `time`）— 对齐 antd 省略 timing-function 时的 CSS `ease`。
+- `stepsIcon` 的图标基础 Style 追加入 `ui.Animate(&ui.Transition{Animation: stepColorMotion, Colors: true})`：`GroupHover` 改动的 `Background` / `BorderColor` 走 300ms 插值。编号的 `numAttrs` 在可点击悬停分支中同样附上该 `Transition Colors`，编号文字颜色平滑过渡。
+- `stepsTextHover` 返回的 hover attrs 加 `ui.Animate(&ui.Transition{Animation: stepColorMotion, Colors: true})`；所有 title/content 调用点自动得到平滑文字色。该 helper 在无 `onChange` / disabled / active 时仍返回 nil，不改变原 hover 适用范围；`SubTitle` 与 rail 未参与 hover 变色，本轮不改它们的样式。
+- 布局、圆角、字重、点击 Wave（稳定 host）、可用性与 API 均不变；`Colors: true` 只负责颜色轨道，不新增位移/border 宽度补间。无新导出 API。
+
+### 57.3 测试、证据
+
+- 新增 `ant/uiux_steps_motion_test.go::TestUIUXStepsHoverColorTransition`：三步 `StepsClickable`（current=0），取第二步可点击项 bounds、其图标内部底点与第二步标题最暗像素。初始标题 `#8c8c8c`、图标底 `#f5f5f5`、无帧请求。`Hover("第二步")` 后 `FrameRequested` true 且首帧标题已离开灰；随后按 16/32/100/200ms 逐段取样，标题 `8c8c8c → 898d90 → 7c8ea4 → 6292cc → 4495f8 → 4096ff`，图标底 `f5f5f5 → e9f1f7 → d4e9fb → bde1fe → bae0ff`，中间样本均不同于首帧/终态，结束后停帧。`MoveTo(714,210)` 移出后再次请求帧，16ms 有中间色，再 300ms 精确回到初始标题/图标色并停帧。
+- 既有 `TestUIUXNavigationStepsClickableHover`（悬停曲线/恢复等待色）仍通过；`go test ./ant -count=1`、`go test ./samples -run '^TestControlScreenshots$' -count=1` 通过，静态基线 1556 张无变化。静态门禁/lint/API 兼容/文档覆盖与全量 `go test ./... -count=1` 见收尾日志。
+
+### 57.4 仍保留 / 边界
+
+- **只补了可点击步骤的 hover 颜色过渡**。`current` 信号改变时 Steps 仍整段 `ui.Dynamic` 重建，图标/连接线/文字色状态切换仍即时；antd `transition: all` 对其余状态变化（以及 subtitle/rail、transform/inset）的补间未迁移。若要关闭，需要把 Steps 列表改成保留节点的动态样式结构（类似 §55 Cascader）。
+- MyGo ReduceMotion 引擎仅让 moves 属性直达，颜色仍会平滑（既有边界）。Menu padding/icon margin/font-size 几何过渡、Notification 600ms/200ms 列表容器高度、MyGo ghost 退场内容子树、成功/Steps 渐变与逐控件“交互 / 精致感”等旧 backlog 不变；整体 goal 保持 active。

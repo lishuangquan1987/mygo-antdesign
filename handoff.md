@@ -300,6 +300,12 @@
 - **测试/证据**：新增 `ant/uiux_form_explain_motion_test.go` 两组。`…EnterExitMotion`（无help）：错误出现 FrameRequested、首帧下方 y90.48→91.19、中间 106.76、终态110.32，errY 80.86→82.48；`name.Set("abc")` 后 err HasText 即 false、下方 110.32→109.60→94.04→90.48，约100ms 停帧。`…SwapMotion`（有help）：错误呈现 help 立即让位，errY 92.93→84.42→82.48，修正 help 回来 84.42→82.48 并回到原 y。全 `ant` 与既有 Form 测试通过；`TestControlScreenshots`（1556 无变化）通过；docs/20 §56（探针 `.audit/r52-form-explain-*` 已删）。
 - **仍保留**：静态 explain 文案/同分支文案 A→B 不重进；只动画条目未做 explain 外层 opacity；-5px 用 `t.Space(1.25)` 随密度缩放（紧凑与 antd 固定像素略差）；MyGo ReduceMotion 只直达 Collapse/Pose，opacity 仍平滑（既有引擎边界）。Menu几何、Notification600ms容器高度、MyGo ghost、逐控件精致感等旧backlog。整体goal active。
 
+### Round 49（goal round 49，2026-12-26 08:xx）
+
+- **已实现**：`ant/steps.go` 新增包级 `stepColorMotion=ui.Animation{Duration:300ms,Ease:internal.EaseCSS}`（time import）；可点击非当前步 hover：`stepsIcon` 基础 Style 加 `ui.Animate(&ui.Transition{Animation:stepColorMotion, Colors:true})`（GroupHover 背景/描边过渡）、编号 `numAttrs` 悬停分支加同过渡、`stepsTextHover` 另返回同 `Transition Colors` 给所有 title/content 调用点。无新增 API、布局/字重/Wave/适用条件不变；仅 hover 路径，current 变化仍整段 Dynamic 重建即时切换（未对齐边界）。
+- **测试/证据**：新增 `ant/uiux_steps_motion_test.go::TestUIUXStepsHoverColorTransition`：三步 StepsClickable current=0，取第二步 item 图标内点和标题最暗像素；初始 `#8c8c8c/#f5f5f5`、无帧；Hover 后 FrameRequested、首帧已离开灰；16/32/100/200ms 样本标题 `8c8c8c→898d90→7c8ea4→6292cc→4495f8→4096ff`、图标 `f5f5f5→e9f1f7→d4e9fb→bde1fe→bae0ff`，中间异于首终、结束后停帧；MoveTo(714,210) 16ms 中间态、300ms 精确回初始色/停帧。既有 `TestUIUXNavigationStepsClickableHover` 通过；`go test ./ant -count=1`、`TestControlScreenshots`（1556 无变化）通过。docs/20 §57。探针日志 `.audit/r53-steps-*`（临时探针已删）。
+- **仍保留**：只补 hover 颜色；`current` 变化/其它状态仍由 ui.Dynamic 整段重建，无颜色补间；subtitle/rail/transform/inset 未迁。MyGo ReduceMotion 颜色仍平滑。Menu几何、Notification600ms容器高度、MyGo ghost、逐控件精致感等旧backlog。整体goal active。
+
 ---
 
 ## 0. 用户要求与当前停止点

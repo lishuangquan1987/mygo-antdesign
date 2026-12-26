@@ -505,6 +505,13 @@ func Tour(open *ui.Signal[bool], steps []TourStep, opts ...TourOption) ui.Elemen
 
 // ---------- Notification ----------
 
+// notificationCloseColorMotion 对齐 antd 6.7.2
+// notification/style/notification.js:178-200：`.ant-notification-notice-close`
+// 的 color/background-color 200ms（motionDurationMid，未写 timing-function
+// → CSS 默认 ease）；初始 colorIcon、hover colorIconHover +
+// colorBgTextHover（FillSecondary），active colorBgTextActive（Fill）。
+var notificationCloseColorMotion = ui.Animation{Duration: 200 * time.Millisecond, Ease: internal.EaseCSS}
+
 // NotificationOption 定制 Notification。
 type NotificationOption func(*notificationConfig)
 
@@ -1309,7 +1316,9 @@ func Notification(open *ui.Signal[bool], title string, opts ...NotificationOptio
 							style.Align(style.Center),
 							style.Justify(style.Center),
 							style.TextColor(internal.TextTertiary(t)),
-							style.Hover(style.TextColor(style.Palette.Text), style.Background(style.Palette.SurfaceHover)),
+							style.Hover(style.TextColor(style.Palette.Text), style.Background(internal.FillSecondary(t))),
+							style.Pressed(style.TextColor(style.Palette.Text), style.Background(internal.Fill(t))),
+							ui.Animate(&ui.Transition{Animation: notificationCloseColorMotion, Colors: true}),
 						).Label(loc().Close)
 						closeBtn.Children(func() { Icon(Close, IconSizeDIP(t.Space(3.5))) })
 						closeBtn.OnClick(func() {

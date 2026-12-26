@@ -2642,3 +2642,24 @@
 ### 108.4 仍保留 / 边界
 
 - 本轮只改启用态箭头的静态颜色目标（向 Quaternary 对齐）；不做箭头尺寸/位置/几何调整，不改 disabled/clear/text/popup 等其它目标。Select/SelectSearch 的 300ms 外框与 clear 200ms 过渡保持 §107 / §102；SelectMulti 标签内小 ×、`opacity` 显隐与旧 backlog 未改；整体 goal 保持 active。
+
+## 109. Round 101：Notification 关闭按钮 color/background 200ms 过渡与 hover/active 色目标（2026-12-26，goal round 101）
+
+### 109.1 对照与缺口
+
+- antd 6.7.2 `notification/style/notification.js:178-200` 的 `.ant-notification-notice-close`：`color: colorIcon`、`background: none`、`transition: color/background-color motionDurationMid`（200ms，未写 timing-function → CSS 默认 ease）；`&:hover { color: colorIconHover; backgroundColor: colorBgTextHover }`、`&:active { backgroundColor: colorBgTextActive }`。`theme/util/alias.js:60-63`：`colorBgTextHover=colorFillSecondary`、`colorBgTextActive=colorFill`、`colorIconHover=colorText`。
+- 本库 `ant/feedback_more.go` Notification 的关闭 ButtonBase 旧样式只有 `TextColor(TextTertiary)`、`Hover(TextColor(Palette.Text), Background(SurfaceHover))`：无 `ui.Animate`、无 `Pressed`，且 `SurfaceHover` 是 `controlItemBgHover`（亮 #f5f5f5），不是 antd 的 `colorBgTextHover`（`FillSecondary` #f0f0f0）。
+- 旧探针（900×600，open=true 的持久 NotificationDuration(0) 通知 + Description，等入场停稳；RoleButton「关闭」bounds `{830,44,22,22}`，背景点 `(b.X+3, cy)`，`uploadMinRGBSum` 扫按钮）：before bg=`ffffff`、min=`435`、`FrameRequested=false`；`MoveTo(center)` 后立刻 bg=`f5f5f5`、min=`117`、`FrameRequested=false`；96/300ms 不变；`Press(center,0)` 后及 240ms 后仍 `f5f5f5`、min117。
+
+### 109.2 实现
+
+- `ant/feedback_more.go` Notification 段新增 `notificationCloseColorMotion = ui.Animation{200ms, internal.EaseCSS}`（注释节引 notification.js:178-200 与 alias）；关闭按钮的 `Hover` 背景从 `t.SurfaceHover` 改为 `internal.FillSecondary(t)`；新增 `Pressed(TextColor(Palette.Text), Background(internal.Fill(t)))`；Style 追加 `ui.Animate(&ui.Transition{Animation: notificationCloseColorMotion, Colors: true})`。默认 TextTertiary、hover Text `Palette.Text`、22×22 几何/Label `Close`/点击关闭与 Notification 的其它行为均不变；无新 API。
+
+### 109.3 测试
+
+- 新增 `ant/uiux_notification_close_motion_test.go::TestUIUXNotificationCloseColorMotion`（21 行）：等待 Notification 入场停稳后测关闭按钮。初始 bg ffffff/min435；`MoveTo(center)` 请求帧；96ms bg=`f1f1f1`、min=`141`、仍请求帧；`Advance204` 后 bg=`f0f0f0`、min=`117` 停帧；红通道 progress `.933` 对 `EaseCSS(.64)=.910`（±.04；旧硬切 1）。`Press` 经中间背景走 200ms 到 `d9d9d9` 停；`CancelPress` 经中间背景回 `f0f0f0` 停，均验证中间色与 stop。旧实现（无 `FrameRequested`、hover f5f5f5、无 Pressed）会失败。
+- 全 `ant`、1556 张 golden（无静态变化）通过；临时探针 `ant/r106_notification_close_probe_test.go` 已删，日志 `.audit/r106-*`。
+
+### 109.4 仍保留 / 边界
+
+- 本轮只改 Notification 关闭按钮的 hover 背景目标/active 背景与 200ms Colors 过渡；未改 22×22 尺寸、初始 TextTertiary/hover Text、点击关闭、Notification 的 stack/hover 暂停/timer/progress/动画入场或列表容器 600ms+200ms 高度过渡旧 backlog。其它 Alert/Drawer/Modal/Tour 关闭按钮已各自完成；整体 goal 保持 active。

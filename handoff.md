@@ -616,6 +616,12 @@
 - **测试/证据**：新增 `ant/uiux_select_arrow_target_test.go::TestUIUXSelectArrowColorNoHoverOrFocusChange`（第 17 行，复用 7 控件表跳过无箭头两项；箭头扫描区 bx+bw-30,by+6,24,bh-12）：旧探针 Select 597→hover/focus 462、SelectSearch 597→hover 462、Cascader/TreeSelect 初始/hover/focus 327、SelectMulti 597 恒；新 5 个有箭头控件初始/hover/focus 全 597（350ms 均停帧）。全 ant 通过。Golden 28 张（select-06/33/41、extra-02/04/46/47 ×4）：RGB diff 只在右侧箭头字形（select-06 standard bbox (441,29)-(451,35)26px、compact 20px；extra-46/47 三档尺寸 87/60px）；验证白名单后删除重生成，二次重跑通过；探针 r105 已删；docs/20 §108。
 - **仍保留**：只改启用态箭头静态色（Quaternary）；不改几何/间距、disabled/clear/text/popup、300ms 外框/200ms clear 过渡；标签小 ×、`opacity` 与旧 backlog 不变；整体 goal active。
 
+### Round 101（goal round 101，2026-12-26 18:xx）
+
+- **已实现**：`ant/feedback_more.go` Notification 段新增 `notificationCloseColorMotion`（200ms `EaseCSS`）；关闭 ButtonBase 的 `Hover` 背景从 `t.SurfaceHover` 改 `internal.FillSecondary(t)`，新增 `Pressed(TextColor(Palette.Text), Background(internal.Fill(t)))`，随后挂 `ui.Animate{Colors:true}`。依据 antd notification/style/notification.js:178-200：color/background 200ms 默认 ease，hover colorIconHover+colorBgTextHover（alias FillSecondary），active colorBgTextActive（Fill）。几何22×22、默认 TextTertiary、hover Text、label/点击关闭/其它 Notification 行为不变；无新 API。
+- **测试/证据**：新增 `ant/uiux_notification_close_motion_test.go::TestUIUXNotificationCloseColorMotion`（第 21 行；open=true 持久 NotificationDuration(0)+Description，等入场停稳；RoleButton 关闭 bounds `{830,44,22,22}`）：旧探针 bg ffffff/min435 → hover 立即 f5f5f5/min117、FrameRequested=false → Press 仍 f5f5f5；新 hover 96ms bg f1f1f1/min141 → 300ms f0f0f0/min117 停，红通道 progress `.933` vs EaseCSS(.64)=.910；Press 经中间色→d9d9d9 停，CancelPress 经中间色→f0f0f0 停。全 ant、1556 golden（无静态变化）通过；探针 r106 已删；docs/20 §109。
+- **仍保留**：只改 Notification 关闭按钮 hover 背景/active 背景与 200ms Colors；不改几何/初始色/hover 文字/点击关闭、Notification stack/hover 暂停/timer/progress/入场动画/列表容器 600ms+200ms 高度 backlog；整体 goal active。
+
 ---
 
 ## 0. 用户要求与当前停止点

@@ -4,6 +4,12 @@
 
 ## [Unreleased]
 
+### Round 101：Notification 关闭按钮 color/background 200ms 过渡与 hover/active 色目标（2026-12-26，goal round 101）
+
+- **状态/动效对齐**：antd 6.7.2 `notification/style/notification.js:178-200` 的 `.ant-notification-notice-close` 有 `color/background-color 200ms`（默认 ease），hover `colorIconHover + colorBgTextHover`（alias `FillSecondary #f0f0f0`），active `colorBgTextActive`（`Fill #d9d9d9`）。本库 Notification 关闭 ButtonBase 旧为 `Hover(Text, SurfaceHover)`、无 Animate、无 Pressed（`SurfaceHover #f5f5f5`）；新增 `notificationCloseColorMotion` 200ms `EaseCSS`，改 hover 背景为 `internal.FillSecondary`，加 `Pressed(Text, Background(internal.Fill))` 并挂 Colors；几何/label/点击/其它 Notification 行为不变。
+- **测试**：新增 `ant/uiux_notification_close_motion_test.go::TestUIUXNotificationCloseColorMotion`（持久通知等入场稳定，关闭按钮 bounds `{830,44,22,22}`）：旧探针 hover 立即 `f5f5f5/min117`、`FrameRequested=false`、Press 仍 f5；新初始 ffffff/min435 → 96ms f1f1f1/min141 → 300ms f0f0f0/min117 停，progress `.933` 对 `EaseCSS(.64)=.910`；Press 经中间色到 d9d9d9、CancelPress 经中间色回 f0f0f0 停。全 `ant`、1556 golden（无静态变化）通过；探针 r106 已删。
+- **边界**：只改 Notification 关闭按钮 hover 背景/active 背景与 200ms Colors；不改 22×22/初始 TextTertiary/hover Text/点击、Notification stack/hover 暂停/timer/progress/入场动画与列表容器 600ms+200ms 高度旧 backlog；整体 goal active。
+
 ### Round 100：Select 家族箭头恢复 antd 静态 colorTextQuaternary（去除 hover/focus 变深）（2026-12-26，goal round 100）
 
 - **状态目标对齐**：antd 6.7.2 `select/style/select-input.js:159-164` 的 `.ant-select-suffix` 恒 `colorTextQuaternary`，源码没有 hover/focus 变深规则。本库旧探针（箭头区 `uploadMinRGBSum`）：Select `597→hover/focus 462`、SelectSearch `597→hover 462`、Cascader/TreeSelect 初始/hover/focus 全 327（TextTertiary）；SelectMulti 已正确恒 597。`select.go` focus/hover 的箭头 `TextColor` 改回 Quaternary（value/placeholder 不变），`select_search.go` frame 删除 `Hover(TextColor(Tertiary))`，`trigger.go` 启用箭头从 `t.TextMuted` 改 `internal.TextQuaternary(t)`；disabled 分支/SelectMulti/无箭头的 Combobox/Autocomplete 不动。

@@ -4,6 +4,12 @@
 
 ## [Unreleased]
 
+### Round 127：线型/换行 Tabs 焦点环改为围 `.tab-btn` 内容区（2026-12-27，goal round 127）
+
+- **焦点几何修正**：antd `tabs/style/index.js:595` genFocusOutline 作用于 `.ant-tabs-tab-btn`；rc-tabs 2.0.0 TabNode 证明其只包 icon/label，不含外层 tab 上下12px horizontalItemPadding。Round124 把本地整枚 ButtonBase（含顶部 padY）外环当正确（`line-outside`）属误判；旧探针 560×180 Light「概览」bounds `{24,24,28,30.478}`，旧环顶部 y20-22；antd 对应内容区应 y32-34。现 `ant/tabs.go:363-370` 加 `FocusRing(false)`，`:394-398` DrawOver 在 FocusVisible 时用 `p.FocusRing(rect扣padY,0)` 画内容区环（3px #91caff, offset1）；Card 的 -3 内缩、竖向 Tabs 不改。
+- **测试/证据**：更新 `ant/uiux_tabs_focus_ring_test.go:19::TestUIUXTabsFocusRingGeometry`：`:46 line-content` 旧顶 -5..-1 白、+8..+10 #91caff、+7/+11白，左侧 -4..-2 #91caff/-5,-1白；`:83 card-inside` 保持。底部环因本地无底部padding仍 y55-57。formal/full ant PASS、1556 golden PASS无变化；探针删，日志 `.audit/r135-*`，docs20 §135 + §124更正注记。
+- **边界**：仅修横向线型/换行 Tabs 内容区环；不改竖向 Tabs 的整项环、Card/尺寸/墨条/文本/点击/键盘/aria/API；其它主题尺寸态未另测；旧 backlog 不变，整体 goal active。
+
 ### Round 126：已排序 Table 表头分隔线在未 hover 时也保持透明（2026-12-27，goal round 126）
 
 - **缺口/修复**：antd `table/style/sorter.js:34-39` `th.column-sort` 把表头底切 `tableHeaderSortBg` 且其 `::before { transparent !important }`，与 `:17-21` hover 独立。Round125 本地只在 sortHover 时 Transparent，排序后移开指针线回 BorderSecondary。Dark 旧探针（760×260 padding24，表头y51 线x261）：已排序无 hover 底303030但线2e2e2e（Light 均量化 f0 看不出）。现 `ant/table.go:680-688` 同一 AnimateColorTo 目标扩为 `sortHover.Get() || sortOrder.Get().Column == id`，仍200ms EaseCSS；取消排序自动淡回，其它不动。

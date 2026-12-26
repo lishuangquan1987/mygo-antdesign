@@ -361,7 +361,13 @@ func tabsLineTab(it TabItem, index int, selected *ui.Signal[int], size internal.
 		)
 	}
 	tab := ui.ButtonBase().Style(attrs...).Disabled(it.Disabled).DimDisabled(false).
-		Role(ui.RoleTab).Checked(active).AccessSelected(active)
+		Role(ui.RoleTab).Checked(active).AccessSelected(active).
+		// antd 的 line Tabs focus 规则（tabs/style/index.js:595）落在
+		// `.ant-tabs-tab-btn` 内容 div；rc-tabs TabNode 里它只包 icon/label，
+		// 不含外层 tab 的 padding（horizontalItemPadding 上下各12）。本地
+		// ButtonBase 把顶部 padding 算进盒子，默认整盒环会多包12px高并压到
+		// 墨条；关闭自动环，DrawOver 改围 padY 以下的内容区（同 offset1/3px）。
+		FocusRing(false)
 	tab.Children(func() {
 		col := ui.Column()
 		col.Children(func() {
@@ -384,6 +390,11 @@ func tabsLineTab(it TabItem, index int, selected *ui.Signal[int], size internal.
 				).PassThrough(true)
 			}
 		})
+	})
+	tab.DrawOver(func(p *ui.Painter, r ui.Rect) {
+		if tab.FocusVisible() {
+			p.FocusRing(ui.Rect{X: r.X, Y: r.Y + padY, W: r.W, H: r.H - padY}, 0)
+		}
 	})
 	return tab
 }

@@ -3176,6 +3176,8 @@
 - 本轮只改 Card Tabs（含 `TabsCard`）的键盘焦点环内缩位置；未改普通/换行/竖向 Tabs 的焦点环（线型回归断言确认不误伤），未改颜色目标/尺寸/几何/点击/aria/API。像素断言覆盖 Light standard 的未选中卡片页签；其它尺寸、暗色、HighContrast、disabled/selected 的组合沿用同一 ButtonBase 链/主题，未各写像素测试。
 - 旧 backlog（Notification 600ms/200ms 容器高度、Menu 几何、ghost 退场内容子树、ReduceMotion 等）不变；整体 goal 保持 active。
 
+> **后续更正（Round127 §135）：** 本轮曾把线型 Tabs 的“整枚 ButtonBase 外环”当作正确结论（`line-outside` 子测）；Round127 查 `@rc-component/tabs` TabNode 后确认 antd `:595` 的 `genFocusOutline(token)` 作用在内部 `.ant-tabs-tab-btn` 内容 div（不含外层 tab padding），已改为线型/换行内容区自绘环并把子测更新为 `line-content`。Card Tabs 的 `-3` 内缩规则与结论不变；竖向 Tabs 本轮未改、Round127 亦未改。
+
 ## 133. Round 125：可排序 Table 表头分隔线补齐 hover 200ms 淡出（2026-12-27，goal round 125）
 
 ### 133.1 对照与缺口
@@ -3217,4 +3219,25 @@
 ### 134.4 仍保留 / 边界
 
 - 本轮只补齐 `column-sort` 条件下（不 hover）的分隔线透明持久态与取消排序后的回线色；不再改 hover 淡出本身（Round125 §133 的测试仍覆盖），不改非排序列、bordered 表头、表头/数据格底色、排序算法/箭头/焦点/点击/aria/API。像素仅 Dark standard 未选中已排序表头与取消后终态；未逐帧采样「排序切换本身」的颜色曲线，排序状态由鼠标点击建立（未另测键盘激活排序）。
+- 旧 backlog（Notification 600ms/200ms 容器高度、Menu 几何、ghost 退场内容子树、ReduceMotion 等）不变；整体 goal 保持 active。
+
+## 135. Round 127：线型/换行 Tabs 焦点环改为围 `.tab-btn` 内容区（2026-12-27，goal round 127）
+
+### 135.1 对照与缺口
+
+- antd 6.7.2 `tabs/style/index.js:595` 的 `genFocusOutline(token)` 目标是 `.ant-tabs-tab-btn`；`tabs/style/index.js:526-533` 的 `.ant-tabs-tab` 外层另有上下 `horizontalItemPadding` 12px。`@rc-component/tabs@2.0.0 es/TabNavList/TabNode.js` 证明 `.tab-btn` 是只包 icon/label 的 flex item，外层 tab 的 padding 不在 outline 内。本地 Round124 用 ButtonBase 默认环围了整个 tab 盒子（含顶部 padY），探针 Light standard 560×180：线型 `Tabs([概览,明细])` 的「概览」bounds `{24,24,28,30.478}`，焦点环在顶部 b.Y-4..-2 = y20-22，包围顶部12px padding 并延伸到墨条下方；antd 对应内容区只应是 y32-34（相对 b.Y +8..+10）。
+- **旧探针**（同上，Tab 后）：顶部环 y20-22、左侧环 x20-22、底部环 y55-57。**Round124 的 `line-outside` 断言把整盒环视为正确，属误判**；Card Tabs 的 `genFocusOutline(token,-3)`（§132）不受影响。
+
+### 135.2 实现
+
+- `ant/tabs.go:363-370` 的 `tabsLineTab` ButtonBase 链追加 `FocusRing(false)` 关闭整盒自动环；`:394-398` 新增 `DrawOver`：`tab.FocusVisible()` 时用 `p.FocusRing(ui.Rect{X:r.X,Y:r.Y+padY,W:r.W,H:r.H-padY},0)` 画内容区环，沿用主题 3px `colorPrimaryBorder`、offset1。该 builder 同时被普通横向线型与 `TabsWrap` 复用（换行亦受影响）；Card 用独立 `tabsCardTab` 的内缩环，竖向 `tabsVertical` 仍走各自 ButtonBase，未改。
+
+### 135.3 验证
+
+- 更新 `ant/uiux_tabs_focus_ring_test.go:19::TestUIUXTabsFocusRingGeometry`：`:46 line-content` 现在断言顶部旧 `-5..-1` 全白（无 padding 区整盒环）、`+8..+10` 为 `91caff`、`+7/+11` 白；左侧因横向 padding=0 仍 `-4..-2` 为 `91caff`、`-5/-1` 白；`:83 card-inside` 的 62×40 卡片内缩环断言保持通过。新探针读数：顶部新环 y32-34，旧 y20-22 已白；底部 y55-57 保持不变（本地无底部 padding 的紧凑布局）。
+- `go test ./ant -run '^TestUIUXTabsFocusRingGeometry$' -count=1 -v` PASS；`go test ./ant -count=1` PASS；`go test ./samples -run '^TestControlScreenshots$' -count=1` PASS（1556 golden 无变化）。临时探针 `ant/r135_tabs_line_content_probe_test.go` 已删，日志 `.audit/r135-*`。
+
+### 135.4 仍保留 / 边界
+
+- 本轮只把横向线型/换行 Tabs（共用 `tabsLineTab`）的键盘焦点环从整枚 ButtonBase 改围内容区；不改 Card Tabs 外层 -3 内缩、竖向 Tabs 的整项环（仍为旧几何，未在本地复刻内容区内环）、Tabs 高度/墨条/文字色/点击/键盘/aria/API。像素断言仅 Light standard 的「概览」未选中/已聚焦页签；其它尺寸/暗色/HighContrast/disabled/选中态未另测；底部环因本地顶部 Padding-only 结构仍在墨条下方，未强行改墨条几何。
 - 旧 backlog（Notification 600ms/200ms 容器高度、Menu 几何、ghost 退场内容子树、ReduceMotion 等）不变；整体 goal 保持 active。

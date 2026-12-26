@@ -9,12 +9,13 @@ import (
 	"github.com/lishuangquan1987/mygo-antdesign/v2/ant"
 )
 
-// TestUIUXTabsFocusRingGeometry：antd 6.7.2 tabs/style/index.js 的普通线型
-// 页签焦点（:595）用默认 genFocusOutline(token)（offset 1，环在页签外），
-// Card 页签由 genCardStyle（:6-32）在 :29 单独用 genFocusOutline(token,-3)
-// （3px ring 沿边框内缩）。本地 Card 页签是 ButtonBase，Round123 前沿用
-// 主题外扩环；现 tabsCardTab 设 FocusRingOffset(-3) 对齐 antd。普通线型
-// Tabs 不设 offset，保持外侧环；两端都固定 3px colorPrimaryBorder #91caff。
+// TestUIUXTabsFocusRingGeometry：antd 6.7.2 tabs/style/index.js 普通线型
+// 焦点规则（:595）应用在 rc-tabs 的 `.ant-tabs-tab-btn` 内容 div（只包
+// icon/label，不含外层 tab 的 horizontalItemPadding），用默认
+// genFocusOutline(token)（offset 1）；Card 页签则由 genCardStyle（:6-32）
+// 在 :29 对整枚外层 tab 用 genFocusOutline(token,-3)（3px ring 沿边框内缩）。
+// Round124 曾误把线型整枚含顶部 padding 的 ButtonBase 外环当正确（line-outside）；
+// Round127 改为 FocusRing(false)+DrawOver 围顶部 padY 以下内容区；Card 不变。
 func TestUIUXTabsFocusRingGeometry(t *testing.T) {
 	boundsOfFocusedTab := func(t *testing.T, opts ...ant.TabsOption) (*ui.Tester, ui.Rect) {
 		t.Helper()
@@ -42,7 +43,7 @@ func TestUIUXTabsFocusRingGeometry(t *testing.T) {
 		return tt, info.Bounds
 	}
 
-	t.Run("line-outside", func(t *testing.T) {
+	t.Run("line-content", func(t *testing.T) {
 		tt, b := boundsOfFocusedTab(t)
 		defer tt.Close()
 		if b.W != 28 || b.H < 30 || b.H > 31 {
@@ -50,20 +51,31 @@ func TestUIUXTabsFocusRingGeometry(t *testing.T) {
 		}
 		px := func(x, y int) uint32 { return uiuxPx(tt.Image(), float32(x), float32(y)) }
 		cx, cy := int(b.X+b.W/2), int(b.Y+b.H/2)
-		if got := px(cx, int(b.Y)-5); got != 0xffffff {
-			t.Errorf("线型 tab 环外 offset -5=%06x，未改动应保持白底", got)
-		}
-		for _, off := range []int{-4, -3, -2} {
-			if got := px(cx, int(b.Y)+off); got != 0x91caff {
-				t.Errorf("线型 tab 顶部外侧环 offset %d=%06x，want 91caff", off, got)
-			}
-			if got := px(int(b.X)+off, cy); got != 0x91caff {
-				t.Errorf("线型 tab 左侧外侧环 offset %d=%06x，want 91caff", off, got)
-			}
-		}
-		for _, off := range []int{-5, -1} {
+		// Round124 旧环在顶部 -4..-2；现在这些位置应是白底（不再围顶部 padding）。
+		for _, off := range []int{-5, -4, -3, -2, -1} {
 			if got := px(cx, int(b.Y)+off); got != 0xffffff {
-				t.Errorf("线型 tab 顶部外侧 offset %d=%06x，want 白底", off, got)
+				t.Errorf("线型 tab 顶部 padding 区 offset %d=%06x，应无焦点环", off, got)
+			}
+		}
+		// 扣去 top pad 后内容区上沿约在 b.Y+12，外扩 -4..-2 = 相对 b.Y +8..+10。
+		for _, off := range []int{8, 9, 10} {
+			if got := px(cx, int(b.Y)+off); got != 0x91caff {
+				t.Errorf("线型 tab 内容区顶部焦点环 offset +%d=%06x，want 91caff", off, got)
+			}
+		}
+		for _, off := range []int{7, 11} {
+			if got := px(cx, int(b.Y)+off); got != 0xffffff {
+				t.Errorf("线型 tab 内容区顶部环外侧 offset +%d=%06x，want 白底", off, got)
+			}
+		}
+		// 横向 padding 为0，内容区左右沿=tab 左右沿，环仍在外侧 -4..-2。
+		for _, off := range []int{-5, -4, -3, -2, -1} {
+			want := uint32(0x91caff)
+			if off == -5 || off == -1 {
+				want = 0xffffff
+			}
+			if got := px(int(b.X)+off, cy); got != want {
+				t.Errorf("线型 tab 左侧焦点环 offset %d=%06x，want %06x", off, got, want)
 			}
 		}
 	})

@@ -676,6 +676,13 @@
 - **验证**：`go test ./ant -run Progress -count=1`、`go test ./ant-mobile -count=1`（含 Progress success/渐变与 16 张 mobile golden）通过；gofmt、git diff --check 干净。docs20 §117、CHANGELOG Round109。无 golden/API/行为变化。
 - **仍保留**：Notification 600ms/200ms 容器高度、Menu 几何（本地无独立 Menu 状态）、ghost 退场内容子树、ReduceMotion 等旧 backlog 不变；整体 goal active。
 
+### Round 127（goal round 127，2026-12-27 00:xx）
+
+- **更正 Round124 误判/缺口**：antd tabs/style/index.js:595 genFocusOutline 作用于 `.ant-tabs-tab-btn`；rc-tabs@2.0.0 TabNode 证明只包 icon/label，不含外层 tab padding（12px上下）。Round124把整枚ButtonBase外环当正确。旧探针560×180 Light Column padding24 `概览` bounds `{24,24,28,30.478}`，旧环顶y20-22应只是padding外；antd对应内容区 y32-34。
+- **实现**：ant/tabs.go:363-370 tabsLineTab ButtonBase链加 `FocusRing(false)`；:394-398 DrawOver 当 FocusVisible 用 `p.FocusRing({X:r.X,Y:r.Y+padY,W:r.W,H:r.H-padY},0)`。共用 builder 普通线型/TabsWrap 生效；Card独立仍内缩-3，竖向不改。
+- **验证**：更新 `ant/uiux_tabs_focus_ring_test.go:19::TestUIUXTabsFocusRingGeometry`：`:46 line-content` 顶旧-5..-1白、+8..+10 #91caff、+7/+11白；左-4..-2 #91caff、-5/-1白；`:83 card-inside` 保持。新探针顶 y32-34，旧y20-22白，底y55-57保持。formal/full ant PASS、1556 golden PASS无变化；探针删，docs20 §135（§124追加更正注记），日志 `.audit/r135-*`。
+- **边界**：只修横向线型/换行内容区焦点环；竖向 Tabs 仍整项环；不改Card/尺寸/墨条/文字/点击/键盘/aria/API；其它主题尺寸态未另测；旧 backlog 不变；整体 goal active。
+
 ### Round 126（goal round 126，2026-12-27 00:xx）
 
 - **缺口/旧探针**：antd table/style/sorter.js:34-39 th.column-sort 底 tableHeaderSortBg 且 ::before transparent !important（独立于:17-21 hover）。Round125本地 target只sortHover，排序后移开指针回BorderSecondary。Dark旧探针 760×260 padding24：idle线2e2e2e/底1d1d1d；Click部门重hover后线底272727；移开停稳底303030但线2e2e2e（Light均f0看不出）。

@@ -580,6 +580,12 @@
 - **测试/证据**：新增 `ant/uiux_select_clear_motion_test.go::TestUIUXSelectClearHoverColorCSSEase`（320×120，Select 北京+AllowClear，`tt.Find("清空选择")` rect `{292,8,16,16}`）：`minSum` base609 → Hover603 → Advance96 mid498 → Advance104 final486（停帧），progress `.902` vs `EaseCSS(.64)=.910`（旧 Hover 立即 486 硬切）；移出淡回基线。全 Select/ant、1556 golden（无变化）过；探针 r99 已删；docs/20 §102。
 - **仍保留**：只补 Select core clear 的 hover Colors 200ms；`opacity` 显隐未做；SelectMulti/Search/Cascader/TreeSelect clear 未统一；旧 backlog 不变；整体 goal active。
 
+### Round 95（goal round 95，2026-12-26 17:xx）
+
+- **已实现**：`ant/select_multi.go` 的主清除按钮 Style 增加 `s.TextColor(internal.TextQuaternary(t))`、`s.Hover(s.TextColor(internal.TextTertiary(t)))` 与 `ui.Animate(&ui.Transition{Animation: selectClearColorMotion, Colors: true})`（复用 §102 的 200ms `EaseCSS` motion）；子 Close 图标去掉常量 `IconColor`，改为继承父按钮的 TextColor。Aligned antd `.ant-select-clear` 对 mode="multiple" 同样适用。标签内小 ×、`ui.Show` 显隐、点击清空、尺寸/圆角/label/disabled/API 不变。
+- **测试/证据**：新增 `ant/uiux_select_multi_clear_motion_test.go::TestUIUXSelectMultiClearHoverColorCSSEase`（360×140，`tags=[]string{"北京"}` + AllowClear，rect `{335,8,16,16}`）：`minSum` base609 → Hover603 → Advance96 mid498 → Advance104 final486 停帧，progress `.902` vs `EaseCSS(.64)=.910`（旧实现恒 609、FrameRequested=false）；移出淡回基线。Select 全族/全 ant、1556 golden（无变化）过；探针 r100 已删；docs/20 §103。
+- **仍保留**：只补 SelectMulti 主清除按钮的 hover Colors 200ms；`opacity` 显隐未做；SelectSearch/Cascader/TreeSelect clear 未统一，标签内小 × 未改；旧 backlog 不变；整体 goal active。
+
 ---
 
 ## 0. 用户要求与当前停止点

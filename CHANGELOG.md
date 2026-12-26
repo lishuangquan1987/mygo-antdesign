@@ -10,6 +10,12 @@
 - **测试**：新增 `ant/uiux_select_clear_motion_test.go::TestUIUXSelectClearHoverColorCSSEase`（320×120，Select 值北京+AllowClear，rect `{292,8,16,16}`）：`minSum` `609 → Hover603 → Advance96 mid498 → final486` 停帧，progress `.902` vs `EaseCSS(.64)=.910`（旧 Hover 立即 486 硬切）；移出淡回基线。全 Select/ant、1556 golden（无变化）通过；探针 r99 已删。
 - **边界**：只补 Select core clear 的 hover Colors 200ms；`opacity` 显隐仍 `ui.Show` 硬切；SelectMulti/Search/Cascader/TreeSelect 的清除按钮未统一；旧 backlog 不变；整体 goal active。
 
+### Round 95：SelectMulti 清除按钮 hover 颜色补 200ms CSS ease 过渡（2026-12-26，goal round 95）
+
+- **动效对齐**：antd 6.7.2 的 `.ant-select-clear`（`select/style/index.js:48-82`）对 Select `mode="multiple"` 同样适用：初始 `colorTextQuaternary`、hover/focus-visible→`colorIcon`，`transition: color 200ms ease, opacity 200ms ease`。本库 SelectMulti 主清除按钮此前只有几何样式，子 Close 图标写死 `IconColor(TextQuaternary)`，无 hover 色、无 `ui.Animate`。`select_multi.go` 给父按钮加 `TextColor(TextQuaternary)`、`Hover(TextColor(TextTertiary))` 与复用 §102 的 `selectClearColorMotion`（200ms `EaseCSS`）的 Colors 过渡；Close 图标去掉常量色改为继承。标签内小 ×、显隐、点击清空、几何/API 不变。
+- **测试**：新增 `ant/uiux_select_multi_clear_motion_test.go::TestUIUXSelectMultiClearHoverColorCSSEase`（360×140，SelectMulti 北京+AllowClear，rect `{335,8,16,16}`）：`minSum` `609 → Hover 后 603 → Advance96 后 498 → Advance104 后 486` 停帧，progress `.902` 对 `EaseCSS(.64)=.910`（旧实现恒 609、无帧请求）；移出后淡回基线。Select 全族 / 全 `ant`、1556 golden（无变化）通过；探针 r100 已删。
+- **边界**：只补 SelectMulti 主清除按钮的 hover Colors 200ms；`opacity` 显隐仍 `ui.Show` 硬切；SelectSearch/Cascader/TreeSelect 的清除按钮未统一，标签内小 × 未改；旧 backlog 不变；整体 goal active。
+
 ### Round 93：Radio 选中 hover 的 border 目标改 transparent（2026-12-26，goal round 93）
 
 - **状态样式对齐**：antd 6.7.2 `radio/style/index.js:188-193` 选中项 hover 为 `backgroundColor: colorPrimaryHover` + `borderColor: transparent`；本库选中分支此前 hover/GroupHover 把 border 设为 HoverColor。`ant/checkbox.go` 改 `BorderColor(s.Transparent)`（背景仍 hover），补注释；未选中项/禁用/内点/过渡/Wave/几何不变，无新 API。

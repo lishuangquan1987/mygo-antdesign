@@ -158,9 +158,14 @@ func SelectMulti(selected *ui.Signal[[]string], options []string, opts ...Contro
 				x := ui.ButtonBase().Style(
 					s.Width(t.Space(4)), s.Height(t.Space(4)), s.Radius(t.Space(2)),
 					s.Align(s.Center), s.Justify(s.Center),
+					// antd .ant-select-clear：colorTextQuaternary→hover colorIcon
+					// （本库 TextTertiary），color/opacity 200ms ease。
+					s.TextColor(internal.TextQuaternary(t)),
+					s.Hover(s.TextColor(internal.TextTertiary(t))),
+					ui.Animate(&ui.Transition{Animation: selectClearColorMotion, Colors: true}),
 				).Label(loc().ClearSelect)
 				x.Children(func() {
-					Icon(Close, IconSizeDIP(t.Space(2.5)), IconColor(internal.TextQuaternary(t)))
+					Icon(Close, IconSizeDIP(t.Space(2.5)))
 				})
 				x.OnClick(func() {
 					if cfg.disabled || len(selected.Peek()) == 0 {

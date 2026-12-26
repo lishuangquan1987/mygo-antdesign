@@ -2503,5 +2503,26 @@
 
 ### 102.4 仍保留 / 边界
 
-- 本轮只补 Select core 清除按钮 hover 的 Colors 200ms；antd clear 的 `opacity` 过渡（显隐）本库仍 `ui.Show` 硬切，未复刻。SelectMulti / SelectSearch / Cascader / TreeSelect 的清除按钮各有实现，本轮未一并统一。
+- 本轮只补 Select core 清除按钮 hover 的 Colors 200ms；antd clear 的 `opacity` 过渡（显隐）本库仍 `ui.Show` 硬切，未复刻。SelectMulti 的清除按钮已由 Round 95 §103 补齐；SelectSearch / Cascader / TreeSelect 的清除按钮各有实现，仍各有边界。
+- MyGo ReduceMotion 仅让 moves 直达，Colors/Opacity 仍平滑（既有边界）。Menu 几何（本地无控件）、Notification 600ms/200ms 容器高度、MyGo ghost 退场内容子树、成功/Steps 渐变与逐控件“交互 / 精致感”等旧 backlog 不变；整体 goal 保持 active。
+
+## 103. Round 95：SelectMulti 清除按钮 hover 颜色补 200ms CSS ease 过渡（2026-12-26，goal round 95）
+
+### 103.1 对照与缺口
+
+- antd 6.7.2 的 `.ant-select-clear`（`select/style/index.js:48-82`）对 Select `mode="multiple"` 同样生效：初始 `colorTextQuaternary`，`&:hover` / `&:focus-visible` 转 `colorIcon`，声明 `transition: color 200ms ease, opacity 200ms ease`。本库 `ant/select_multi.go` 的主清除按钮此前 Style 只有尺寸/圆角/居中，子 `Icon(Close, ...)` 写死 `IconColor(internal.TextQuaternary(t))`，既无 hover 色也无 `ui.Animate`，所以悬停完全无响应（也不请求帧）。§102 已修单选 Select，但多选另有实现、未覆盖。
+- 旧探针（360×140，`tags=[]string{"北京"}` + SelectMulti AllowClear，`tt.Find("清空选择")` rect `{X:335,Y:8,W:16,H:16}`，`uploadMinRGBSum`）：初始 `609`；`Hover` 后仍 `609`、`FrameRequested=false`；96/200ms 后也恒 609，无过渡。
+
+### 103.2 实现
+
+- `ant/select_multi.go` 的主清除按钮 Style 增加 `s.TextColor(internal.TextQuaternary(t))`、`s.Hover(s.TextColor(internal.TextTertiary(t)))` 与 `ui.Animate(&ui.Transition{Animation: selectClearColorMotion, Colors: true})`（复用 §102 的 200ms `EaseCSS` motion）；子 Close 图标去掉常量 `IconColor`，改为继承父按钮的 `TextColor`。仍只改主 allowClear 按钮的 hover 颜色过渡；每个已选标签内的小 × 移除按钮、`ui.Show` 显隐/opacity、点击清空行为、尺寸/圆角/label/disabled 与 API 不变。
+
+### 103.3 测试
+
+- 新增 `ant/uiux_select_multi_clear_motion_test.go::TestUIUXSelectMultiClearHoverColorCSSEase`（360×140）：`Hover("清空选择")` 后 `minSum`：`base 609 → early 603 → Advance96 后 mid 498 → Advance104 后 final 486` 且停帧；progress `.902` 对 `EaseCSS(128/200=.64)=.910`（旧实现恒 609、无帧请求）；移出 `MoveTo(2,130)` + Advance240 淡回基线附近。断言 early 仅略降、mid 严格在中间、终态区间、停帧与移出回落。
+- Select 全族 / 全 `ant`、1556 张 golden（无静态变化）通过；临时探针 `ant/r100_select_multi_clear_probe_test.go` 已删，日志 `.audit/r100-*`。
+
+### 103.4 仍保留 / 边界
+
+- 本轮只补 SelectMulti 主清除按钮的 hover Colors 200ms；antd clear 的 `opacity` 显隐过渡本库仍 `ui.Show` 硬切，未复刻。SelectSearch（输入类 `clearControl`）及 Cascader / TreeSelect（`triggerBox`）的清除按钮各有实现、样式不同，未一并统一；SelectMulti 每个标签内的小 × 也未改。
 - MyGo ReduceMotion 仅让 moves 直达，Colors/Opacity 仍平滑（既有边界）。Menu 几何（本地无控件）、Notification 600ms/200ms 容器高度、MyGo ghost 退场内容子树、成功/Steps 渐变与逐控件“交互 / 精致感”等旧 backlog 不变；整体 goal 保持 active。

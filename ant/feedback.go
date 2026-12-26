@@ -466,10 +466,20 @@ func modalElement(open *ui.Signal[bool], title string, body func(), cfg *modalCo
 						style.Radius(internal.ControlRadius(t, Small)),
 						style.Align(style.Center),
 						style.Justify(style.Center),
-						style.Hover(style.Background(internal.FillSecondary(t))),
+						style.TextColor(internal.TextTertiary(t)),
+						style.Hover(style.Background(internal.FillSecondary(t)), style.TextColor(style.Palette.Text)),
+						// antd 6.7.2 modal/style/index.js:129-162 的 .ant-modal-close
+						// 声明 color 与 background-color 各 200ms（motionDurationMid，
+						// 未写 timing-function → CSS ease）；:159-166 默认 colorIcon、
+						// hover colorIconHover / colorBgTextHover、active
+						// colorBgTextActive（本地 Fill(t)，同 pagination）。本库用
+						// TextTertiary / Text 对齐 colorIcon 体系（同 Alert 关闭按钮），
+						// 并让图标继承按钮色。
+						style.Pressed(style.Background(internal.Fill(t))),
+						ui.Animate(&ui.Transition{Animation: ui.Animation{Duration: 200 * time.Millisecond, Ease: internal.EaseCSS}, Colors: true}),
 					).Label(loc().Close)
 					x.Children(func() {
-						Icon(Close, IconSizeDIP(t.Space(4)), IconColor(internal.TextTertiary(t)))
+						Icon(Close, IconSizeDIP(t.Space(4)))
 					})
 					x.OnClick(func() {
 						userClose.Set(true)

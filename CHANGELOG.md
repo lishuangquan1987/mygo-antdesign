@@ -4,6 +4,11 @@
 
 ## [Unreleased]
 
+### Round 71：Modal 关闭按钮图标 / 背景 200ms 过渡（hover + active）（2026-12-26，goal round 71）
+
+- **动效/静态色对齐**：antd 6.7.2 `modal/style/index.js:129-166` 的 `.ant-modal-close` 对 color 与 background-color 各声明 200ms（motionDurationMid，缺省 CSS ease）；默认 colorIcon、hover colorIconHover / colorBgTextHover、active colorBgTextActive。本库 Modal 关闭按钮此前图标固定 TextTertiary（hover 不变色）、背景硬切、无 active。`ant/feedback.go` 改为按钮 TextColor（TextTertiary）+ Hover TextColor（Palette.Text）/ Background（FillSecondary）+ Pressed Background（Fill(t)）并挂 200ms EaseCSS `Colors:true`；Close Icon 去掉固定 IconColor 继承按钮色。尺寸/位置/Label/点击关闭不变，无新 API。
+- **测试/截图**：新增 `uiux_modal_close_motion_test.go::TestUIUXModalCloseHoverColorTransitions`：640×420、等入场停稳，RoleButton「关闭」bounds `{536,112,32,32}`；背景采样 `(b.X+3,cy)`、图标色 `uploadMinRGBSum`。初始 423 / `#ffffff`；hover 首帧 354/`#fcfcfc` → 192/`#f5f5f5` → 123/`#f1f1f1` → 96/`#f0f0f0` → 93/`#f0f0f0` 停帧；Pressed bg `#ebebeb→#e0e0e0→#dbdbdb→#d9d9d9` 停帧；CancelPress 后 `#e2e2e2→#ebebeb→#efefef→#f0f0f0`；移出 312/`#fafafa` → 390/`#fefefe` → 420/`#ffffff` → 423/`#ffffff` 回初始。全 Modal/Feedback 测试、全 ant、1556 golden（无变化）通过；docs/20 §79。
+
 ### Round 70：Typography 复制按钮 hover 颜色 300ms 过渡（2026-12-26，goal round 70）
 
 - **动效对齐**：antd 6.7.2 `typography/style/index.js:51-76` 的复制/展开/编辑操作按钮共用 `style/index.js:145-165` 的 `operationUnit`，声明 `transition: all 300ms`（motionDurationSlow，缺省 CSS ease），hover `colorLink→colorLinkHover`。本库 `ant/typography.go` 的复制按钮此前 Hover/Pressed 颜色硬切；新增 `typographyActionMotion`（300ms EaseCSS），给 Copy / Check 的 ButtonBase 挂 `Colors:true`。三态色值、复制内容、3 秒成功计时、按钮尺寸/标签不变，无新 API。

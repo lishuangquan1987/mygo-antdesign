@@ -432,6 +432,12 @@
 - **测试/证据**：新增 `ant/uiux_typography_action_motion_test.go::TestUIUXTypographyCopyHoverColorTransition`（480×120，Row padding20，Paragraph “订单号 202411260001” + TextCopyable）。RoleButton「复制」bounds {168.66211,23.0005,16,16}；`uploadMinRGBSum` 初始 402（colorLink）→ hover 首帧 417→464→502→524→535→540（colorLinkHover）停帧→移出 525→479→440→418→407→402 回初始停帧。全 Typography/Copy 测试、全 ant、1556 golden（无变化）过；探针 r74 已删；docs/20 §78。
 - **仍保留**：只补 operationUnit 复制按钮 hover 颜色 300ms；本库无 Typography 展开/折叠/编辑按钮；复制成功 `ui.Show` 仍节点切换且 Success 三态一致。ReduceMotion Colors 仍平滑；Steps current、Upload list.js 文件图标/picture.js:181 图标 hover、Table expand transform/其余、Menu 几何、Notification 高度、MyGo ghost、逐控件精致感等旧 backlog；整体 goal active。
 
+### Round 71（goal round 71，2026-12-26 12:xx）
+
+- **已实现**：`ant/feedback.go` Modal 关闭按钮 Style 加 `TextColor(internal.TextTertiary(t))`、`Hover(Background(FillSecondary), TextColor(Palette.Text))`、`Pressed(Background(internal.Fill(t)))`，并挂 200ms EaseCSS `ui.Animate{Colors:true}`；Close Icon 去掉固定 IconColor，继承按钮色。对齐 antd 6.7.2 modal/style/index.js:129-166 的 color/background-color 200ms、colorIcon/colorIconHover、colorBgTextHover/Active。尺寸/位置/圆角/Label/点击关闭不变，无新 API。
+- **测试/证据**：新增 `ant/uiux_modal_close_motion_test.go::TestUIUXModalCloseHoverColorTransitions`（640×420，open=true，等入场停稳）。RoleButton「关闭」bounds {536,112,32,32}；背景点 `(b.X+3,cy)`，图标色 uploadMinRGBSum：初始 423/#ffffff → hover 首帧 354/#fcfcfc→192/#f5f5f5→123/#f1f1f1→96/#f0f0f0→93/#f0f0f0 停帧；Pressed bg #ebebeb→#e0e0e0→#dbdbdb→#d9d9d9 停帧；CancelPress #e2e2e2→#ebebeb→#efefef→#f0f0f0；移出 312/#fafafa→390/#fefefe→420/#ffffff→423/#ffffff 回初始停帧。全 Modal/Feedback、ant、1556 golden（无变化）过；探针 r75/r75b 已删；docs/20 §79。
+- **仍保留**：只补 Modal 自身关闭按钮 hover/active 颜色与背景 200ms；无 Confirm/Drawer/Tour 关闭策略/按钮改动；active 图标未单独采样（antd active 只改背景，图标沿 hover）。ReduceMotion Colors 仍平滑；Steps current、Upload list.js 文件图标/picture.js:181 图标 hover、Table expand transform/其余、Menu 几何、Notification 高度、MyGo ghost、逐控件精致感等旧 backlog；整体 goal active。
+
 ---
 
 ## 0. 用户要求与当前停止点

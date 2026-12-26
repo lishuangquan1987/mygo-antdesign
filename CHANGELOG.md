@@ -4,6 +4,11 @@
 
 ## [Unreleased]
 
+### Round 50：Table 数据行悬停底色 200ms 过渡（2026-12-26，goal round 50）
+
+- **动效对齐**：`ant/table.go` 新增包级 `tableColorMotion`（200ms `EaseCSS`）并给普通数据行与限高 `ui.List` 虚拟化行挂 `ui.Transition{Colors:true}`；行 hover 白底 `#ffffff`→FillAlter `#fafafa` 再移出平滑回白，选中行底色变化也随行过渡。布局/分隔线/选择/排序逻辑不变；无新导出 API。
+- **测试**：新增 `ant/uiux_table_hover_motion_test.go::TestUIUXTableRowHoverColorTransition`（采样 `ffffff→fefefe→fcfcfc→fafafa` 与回程 `fbfbfb→fdfdfd→ffffff`，帧请求后停稳）；既有 `TestTableRowHoverMatchesHeaderFill` 改为等 200ms 后比终态。`go test ./ant`、`TestControlScreenshots`（1556 无变化）通过；docs/20 §58。
+
 ### Round 49：Steps 可点击悬停反馈 300ms 颜色过渡（2026-12-26，goal round 49）
 
 - **动效对齐**：`ant/steps.go` 新增包级 `stepColorMotion`（300ms `EaseCSS`，对齐 antd `transition: all 300ms` 缺省 ease）；可点击非当前步骤 hover 时，图标背景/描边、编号文字、title/content 颜色由 `GroupHover` 硬切改为 `Transition.Colors` 300ms 插值并平滑恢复。Wave、布局、disabled/active 语义不变；仅 hover 路径，`current` 变化仍整段重建即时切换。无新导出 API。

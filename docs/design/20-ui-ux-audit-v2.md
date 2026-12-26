@@ -1437,3 +1437,25 @@
 
 - **只补了可点击步骤的 hover 颜色过渡**。`current` 信号改变时 Steps 仍整段 `ui.Dynamic` 重建，图标/连接线/文字色状态切换仍即时；antd `transition: all` 对其余状态变化（以及 subtitle/rail、transform/inset）的补间未迁移。若要关闭，需要把 Steps 列表改成保留节点的动态样式结构（类似 §55 Cascader）。
 - MyGo ReduceMotion 引擎仅让 moves 属性直达，颜色仍会平滑（既有边界）。Menu padding/icon margin/font-size 几何过渡、Notification 600ms/200ms 列表容器高度、MyGo ghost 退场内容子树、成功/Steps 渐变与逐控件“交互 / 精致感”等旧 backlog 不变；整体 goal 保持 active。
+
+## 58. Round 50：Table 数据行悬停底色 200ms 过渡（2026-12-26，goal round 50）
+
+### 58.1 对照与缺口
+
+- antd 6.7.2 `table/style/index.js:114-116` 给 `tbody > tr > th/td` 声明 `background-color` 与 `border-color` 各 200ms（无 timing-function → CSS 默认 ease）；表头 th 也有 background-color 200ms ease。行悬停时 `rowHoverBg = colorFillAlterSolid`（与表头同 FillAlter），行底色应由白平滑过渡到 #fafafa。
+- 本库 `ant/table.go` 数据行（普通路径与限高虚拟化 `ui.List` 路径）只有 `style.Hover(style.Background(internal.FillAlter(t)))` 和选中行 `SelectionBg` 的 When 分支，没有 `ui.Transition`，悬停/选中背景瞬时切换。
+
+### 58.2 实现
+
+- `ant/table.go` 新增包级 `tableColorMotion = ui.Animation{Duration:200ms, Ease:internal.EaseCSS}`（导入 `time`）。普通数据行在 `rowEl.Style(rowStyle...)` 之后追加 `ui.Animate(&ui.Transition{Animation: tableColorMotion, Colors: true})`；`ui.List` 限高虚拟化的行 Style 同样加该 Transition。
+- 只追加颜色过渡，不改行高/分隔线/选中判定/排序/固定列/表头样式。`Colors` 覆盖行级 `Background` 变化（白→FillAlter→BgHoverColor(selected) 等）、因行 Transition 也在选中态变化时生效（与 antd td background-color 过渡一致）。表头、filter dropdown 等其它 Table CSS transition 未迁，见 §58.4。无新导出 API。
+
+### 58.3 测试、证据
+
+- 新增 `ant/uiux_table_hover_motion_test.go::TestUIUXTableRowHoverColorTransition`（800×340，Table「部门/人数」，两行）：在宽列空白点 x=500 取行背景。初始行底 `#ffffff`、表头 `#fafafa`、无帧请求。`Hover("平台研发")` 后 `FrameRequested` true，首帧 `#fefefe`；逐帧采样出现 `#fcfcfc` 等中间色，最后到 `#fafafa`（等于表头 FillAlter）且停帧。`MoveTo(4,330)` 移出后首帧 `#fbfbfb`，继续过 `#fdfdfd` 回 `#ffffff` 并停帧。中间样本均不同于起/终态。
+- 既有 `TestTableRowHoverMatchesHeaderFill` 在同帧断言前加 `Advance(300ms)+Frame`（原来只等 `Frame()` 就比终态，加入真实 200ms 过渡后首帧中间色不再等于头底）；`TestTableSelectedRowHover` 仍通过。`go test ./ant -count=1`、`go test ./samples -run '^TestControlScreenshots$' -count=1` 通过；静止外观不变、1556 张 golden 无变化。静态门禁/lint/API 兼容/文档覆盖与全量 `go test ./... -count=1` 见收尾日志。
+
+### 58.4 仍保留 / 边界
+
+- 只覆盖数据行 hover 的 200ms 底色（普通与限高 `ui.List` 行均挂属性；自动化像素验证只做了普通行）。antd Table 的表头 th background-color 过渡、filter 下拉 all 300ms、expand 图标 transform、fixed 阴影等尚未迁移；自定义列背景/行状态导致的其它 CSS transition 也未逐项对齐。
+- MyGo ReduceMotion 引擎仅让 moves 属性直达，Colors 仍平滑（既有边界）。Steps 仅 hover 已做、current 状态重建仍未做（§57.4）；Menu padding/icon margin/font-size 几何过渡、Notification 600ms/200ms 列表容器高度、MyGo ghost 退场内容子树、成功/Steps 渐变与逐控件“交互 / 精致感”等旧 backlog 不变；整体 goal 保持 active。

@@ -306,6 +306,12 @@
 - **测试/证据**：新增 `ant/uiux_steps_motion_test.go::TestUIUXStepsHoverColorTransition`：三步 StepsClickable current=0，取第二步 item 图标内点和标题最暗像素；初始 `#8c8c8c/#f5f5f5`、无帧；Hover 后 FrameRequested、首帧已离开灰；16/32/100/200ms 样本标题 `8c8c8c→898d90→7c8ea4→6292cc→4495f8→4096ff`、图标 `f5f5f5→e9f1f7→d4e9fb→bde1fe→bae0ff`，中间异于首终、结束后停帧；MoveTo(714,210) 16ms 中间态、300ms 精确回初始色/停帧。既有 `TestUIUXNavigationStepsClickableHover` 通过；`go test ./ant -count=1`、`TestControlScreenshots`（1556 无变化）通过。docs/20 §57。探针日志 `.audit/r53-steps-*`（临时探针已删）。
 - **仍保留**：只补 hover 颜色；`current` 变化/其它状态仍由 ui.Dynamic 整段重建，无颜色补间；subtitle/rail/transform/inset 未迁。MyGo ReduceMotion 颜色仍平滑。Menu几何、Notification600ms容器高度、MyGo ghost、逐控件精致感等旧backlog。整体goal active。
 
+### Round 50（goal round 50，2026-12-26 08:xx）
+
+- **已实现**：`ant/table.go` 新增包级 `tableColorMotion=ui.Animation{Duration:200ms,Ease:internal.EaseCSS}`（`time` import），对齐 antd `table/style/index.js:114-116` td 的 background-color/border-color 200ms。普通行在 `rowEl.Style(rowStyle...)` 后追加 `ui.Animate(&ui.Transition{Animation:tableColorMotion,Colors:true})`；`ui.List` 限高虚拟行 Style 也加同过渡。行白→FillAlter→selected hover 底色平滑；不改布局/分隔线/选择/排序逻辑，无新导出 API。
+- **测试/证据**：新增 `ant/uiux_table_hover_motion_test.go::TestUIUXTableRowHoverColorTransition`：800×340 两行表，x=500 纯行底：初始ffffff 表头fafafa；Hover 平台研发后 requested、首帧 fefefe、中间 fcfcfc、终态 fafafa 停帧；MoveTo(4,330) 后 fbfbfb→fdfdfd→ffffff 停帧。既有 `TestTableRowHoverMatchesHeaderFill` 改为等 `Advance(300ms)+Frame` 后比终态，`TestTableSelectedRowHover` 仍过。`go test ./ant -count=1`、`TestControlScreenshots`（1556 无变化）通过；docs/20 §58。临时像素探针 `.audit/r54-*` 已删。
+- **仍保留**：只覆盖数据行 hover 底色（虚拟行同挂属性，未单独像素测试）；Table 表头 th bg、filter all 300ms、expand transform、fixed 阴影等 transition 未迁；ReduceMotion Colors 仍平滑；Steps current 状态过渡仍未做；Menu几何、Notification600ms容器高度、MyGo ghost、逐控件精致感等旧backlog。整体goal active。
+
 ---
 
 ## 0. 用户要求与当前停止点

@@ -5,12 +5,18 @@ import (
 	"sort"
 	"strconv"
 	"strings"
+	"time"
 
 	"github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 
 	"github.com/lishuangquan1987/mygo-antdesign/v2/internal"
 )
+
+// tableColorMotion 对齐 antd table/style/index.js:116 对 tbody td/th 声明的
+// background-color/border-color 200ms（默认 CSS ease）；行 hover、选中底色随
+// 状态变化时平滑过渡，而不是硬切。
+var tableColorMotion = ui.Animation{Duration: 200 * time.Millisecond, Ease: internal.EaseCSS}
 
 // TableColumn 表格列定义（antd Table 的 columns）。
 type TableColumn struct {
@@ -795,6 +801,7 @@ func Table(columns []TableColumn, rows [][]string, opts ...TableOption) ui.Eleme
 							style.Width(style.Fill),
 							style.BorderWidth(0, 0, 1, 0),
 							style.BorderColor(internal.SplitColor(t)),
+							ui.Animate(&ui.Transition{Animation: tableColorMotion, Colors: true}),
 							// antd rowHoverBg = colorFillAlterSolid（= colorFillAlter
 							// 叠容器，亮 #fafafa / 暗色同表头底），不是 0.06 的
 							// colorBgTextHover。
@@ -836,6 +843,7 @@ func Table(columns []TableColumn, rows [][]string, opts ...TableOption) ui.Eleme
 							))
 						}
 						rowEl.Style(rowStyle...)
+						rowEl.Style(ui.Animate(&ui.Transition{Animation: tableColorMotion, Colors: true}))
 						if multi {
 							idx := idx
 							rowEl.Children(func() {

@@ -106,6 +106,9 @@ func TestTableRowHoverMatchesHeaderFill(t *testing.T) {
 		t.Fatal(err)
 	}
 	tt.Frame()
+	// 行 hover 底色按 antd td 的 background-color 200ms 过渡，等停稳后再比终态。
+	tt.Advance(300 * time.Millisecond)
+	tt.Frame()
 	after := tt.Image().RGBAAt(x, y)
 	if after != headerBg {
 		t.Errorf("行 hover 底色 = %v，期望与表头相同（antd rowHoverBg=colorFillAlterSolid / FillAlter）", after)

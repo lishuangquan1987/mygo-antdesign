@@ -4,6 +4,11 @@
 
 ## [Unreleased]
 
+### Round 64：PasswordInput 眼睛图标 hover 300ms 颜色过渡（2026-12-26，goal round 64）
+
+- **动效对齐**：antd 6.7.2 `input/style/index.js:411-418` 的密码眼睛图标 `all 300ms`（缺省 CSS ease），hover `colorIcon → colorIconHover`（=colorText，本库 `Palette.Text`）。`ant/input.go::PasswordInput` 新增 eye hover 信号，Icon 的 TextColor 优先级改为 hover→Text / shown→Accent / 默认 TextTertiary，并追加 `ui.Animate{Animation: 300ms EaseCSS, Colors:true}`。保留「Eye+斜线+显示态主色」二态强化，不改点击/读屏名/几何，无新 API。
+- **测试**：新增 `TestUIUXPasswordEyeHoverColorTransition`：眼睛按钮 bounds `{432,28,16,16}`，最深像素 RGB 和 `459→429→330→249→204→177→168` 停帧，移出 `195→294→375→420→447→456→459` 回初始；全 ant、1556 golden（无变化）通过；docs/20 §72。
+
 ### Round 63：AllowClear 清除图标 300ms 颜色过渡（2026-12-26，goal round 63）
 
 - **动效对齐**：antd 6.7.2 `input/style/index.js:307-337 genAllowClearStyle` 的清除图标声明 `transition: color 300ms`（缺省 CSS ease），`colorTextQuaternary → hover colorIcon → active colorText`。本库共享 `ant/input.go::clearIcon()` 圆底 Box 的 Background 模拟 currentColor 圆叉，此前硬切；追加 `ui.Animate{Animation: 300ms EaseCSS, Colors:true}` 后 hover/pressed/移出平滑，覆盖共享的 TextInput / TextArea / NumberInput / Combobox / SelectSearch 等调用。布局/点击/清空语义不变，无新 API。

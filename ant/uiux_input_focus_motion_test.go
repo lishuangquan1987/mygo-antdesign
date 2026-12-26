@@ -327,3 +327,98 @@ func TestUIUXNumberInputStepMotionLinear(t *testing.T) {
 	}
 	tt.Close()
 }
+
+// TestUIUXPasswordEyeHoverColorTransition：antd 6.7.2
+// input/style/index.js:411-418 的 `.ant-input-password-icon` 声明
+// `transition: all 300ms`（缺省 CSS ease），hover 由 colorIcon 转
+// colorIconHover（colorText）。本库 PasswordInput 的眼睛 Icon 之前只在
+// shown 时硬切 TextTertiary/Accent，也无 hover 色；现在用按钮 hover 信号
+// 把 hover 色（Palette.Text）纳入同一 TextColor 绑定并挂 300ms EaseCSS
+// Colors。保留显示态主色+斜线这一原有二态强化，不改点击语义。
+func TestUIUXPasswordEyeHoverColorTransition(t *testing.T) {
+	loc := ant.DefaultLocale()
+	v := ui.NewSignal("secret")
+	tt := ui.NewTester(func() {
+		ant.Apply(ant.Light())
+		ui.Column().Style(s.Padding(20), s.Width(s.Fill)).Children(func() {
+			ant.PasswordInput(v, ant.AriaLabel("密码"))
+		})
+	}, 480, 100)
+	defer tt.Close()
+	tt.SetLocale("zh-Hans")
+	tt.Frame()
+	tt.Frame()
+	if tt.FrameRequested() {
+		t.Fatal("静止 PasswordInput 不应请求帧")
+	}
+	show, ok := tt.AccessByRole(ui.RoleButton, loc.PasswordShow)
+	if !ok {
+		t.Fatal("找不到「显示密码」眼睛按钮")
+	}
+	minSum := func() int { return uploadMinRGBSum(tt.Image(), show.Bounds) }
+	before := minSum()
+	if before < 440 || before > 480 {
+		t.Errorf("密码眼睛初始 minSum=%d，want colorIcon≈459", before)
+	}
+	center := ui.Point{X: show.Bounds.X + show.Bounds.W/2, Y: show.Bounds.Y + show.Bounds.H/2}
+	tt.MoveTo(center)
+	tt.Frame()
+	if !tt.FrameRequested() {
+		t.Fatal("密码眼睛 hover 应启动 300ms 颜色过渡并请求帧")
+	}
+	first := minSum()
+	if first == before {
+		t.Errorf("密码眼睛 hover 首帧仍为初始色：minSum=%d", first)
+	}
+	hoverSamples := []int{first}
+	for i := 0; i < 24 && tt.FrameRequested(); i++ {
+		tt.Advance(16 * time.Millisecond)
+		tt.Frame()
+		hoverSamples = append(hoverSamples, minSum())
+	}
+	if tt.FrameRequested() {
+		t.Fatal("密码眼睛 hover 过渡超过预期帧仍未停稳")
+	}
+	final := hoverSamples[len(hoverSamples)-1]
+	if final < 150 || final > 190 {
+		t.Errorf("密码眼睛 hover 终态 minSum=%d，want colorIconHover≈168", final)
+	}
+	hasMiddle := false
+	for _, v := range hoverSamples {
+		if v != before && v != final {
+			hasMiddle = true
+			break
+		}
+	}
+	if !hasMiddle {
+		t.Errorf("密码眼睛 hover 应经过中间色：before=%d samples=%v", before, hoverSamples)
+	}
+	// 指针移出：同样请求帧并平滑回到 colorIcon 初始色。
+	tt.MoveTo(ui.Point{X: 4, Y: 4})
+	tt.Frame()
+	if !tt.FrameRequested() {
+		t.Fatal("密码眼睛 hover 移出应启动回程过渡并请求帧")
+	}
+	leaveSamples := []int{minSum()}
+	for i := 0; i < 24 && tt.FrameRequested(); i++ {
+		tt.Advance(16 * time.Millisecond)
+		tt.Frame()
+		leaveSamples = append(leaveSamples, minSum())
+	}
+	if tt.FrameRequested() {
+		t.Fatal("密码眼睛移出过渡超过预期帧仍未停稳")
+	}
+	if got := leaveSamples[len(leaveSamples)-1]; got != before {
+		t.Errorf("密码眼睛移出终态 minSum=%d，want 初始 %d", got, before)
+	}
+	hasMiddle = false
+	for _, v := range leaveSamples {
+		if v != final && v != before {
+			hasMiddle = true
+			break
+		}
+	}
+	if !hasMiddle {
+		t.Errorf("密码眼睛移出应经过中间色：final=%d samples=%v", final, leaveSamples)
+	}
+}

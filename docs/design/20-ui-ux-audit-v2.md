@@ -1788,5 +1788,29 @@
 
 ### 71.4 仍保留 / 边界
 
-- 只补 AllowClear 共享圆叉图标的颜色过渡；未改 PasswordInput 的眼睛图标（antd `input/style/index.js:411-418` 的 `all 300ms` 颜色路径仍硬切），其他 Input 的其它 transition（如 TextArea `all 300ms`）与旧 backlog 不变。
+- 只补 AllowClear 共享圆叉图标的颜色过渡；PasswordInput 的眼睛图标当时未改（antd `input/style/index.js:411-418` 的 `all 300ms` 颜色路径仍硬切）——**Round 64 已修**（§72）：hover `colorIcon`→`colorIconHover` 与 300ms Colors 已补，保留显示态主色+斜线。其他 Input 的其它 transition（如 TextArea `all 300ms`）与旧 backlog 不变。
 - MyGo ReduceMotion 仅让 moves（Pose/Position/Size）直达，Colors 仍平滑（既有边界）。Steps `current`、Upload list.js 文件名/图标、Table 表头其余、Menu 几何、Notification 600ms/200ms 列表容器高度、MyGo ghost 退场内容子树、成功/Steps 渐变与逐控件“交互 / 精致感”等旧 backlog 不变；整体 goal 保持 active。
+
+## 72. Round 64：PasswordInput 眼睛图标 hover 300ms 颜色过渡（2026-12-26，goal round 64）
+
+### 72.1 对照与缺口
+
+- antd 6.7.2 `input/style/index.js:411-418` 的 `.ant-input-password-icon` 声明 `color: colorIcon`、`transition: all 300ms`（未写 timing-function → CSS 默认 ease）、hover `color: colorIconHover`。antd 运行时 alias `colorIconHover: mergedToken.colorText`，即本库 `s.Palette.Text`；`Password.js` 默认二态用 `EyeOutlined` / `EyeInvisibleOutlined`，两枚 outlined 图标都继承这个颜色。
+- 本库 `ant/input.go::PasswordInput` 的内置眼睛 Icon 颜色由 `s.TextColor(func())` 在 shown 时 `s.Palette.Accent`、隐藏时 `internal.TextTertiary(t)` 间切换，且没有 hover 颜色和 `ui.Animate`：此前点击显示是硬切，指针悬停眼睛也不变色。保留现有「Eye + 斜线 + 显示态主色」的二态强化，本轮补 antd 的 hover 色和 300ms 补间。
+
+### 72.2 实现
+
+- `PasswordInput` 的 eye 闭包新增 `hover := ui.NewSignal(false)`，`btn.OnHover(func(in bool) { hover.Set(in) })`。
+- Icon 的 `s.TextColor(func())` 优先级改为：hover → `s.Palette.Text`（colorIconHover），否则 shown → `s.Palette.Accent`，否则 `internal.TextTertiary(t)`（colorIcon）。同一 Icon Style 追加 `ui.Animate(&ui.Transition{Animation: ui.Animation{Duration: 300 * time.Millisecond, Ease: internal.EaseCSS}, Colors: true})`，hover 进出与点击显示态换色都平滑。
+- 不改 PasswordShow/PasswordHide 读屏名、`shown` 信号、点击显示/隐藏、斜线 Draw（仍是 Accent）、掩码输入语义或 16×16 眼睛按钮几何；无新 API。
+
+### 72.3 测试、证据
+
+- `ant/uiux_input_focus_motion_test.go` 新增 `TestUIUXPasswordEyeHoverColorTransition`（480×100 Tester；Column padding20 width Fill；`ant.PasswordInput(ui.NewSignal("secret"), ant.AriaLabel("密码"))`）。Access 眼睛按钮 RoleButton 名 PasswordShow，bounds `{X:432,Y:28,W:16,H:16}`；`uploadMinRGBSum` 扫按钮矩形内最深像素的 RGB 和。
+- 初始 minSum=`459`；`MoveTo` 按钮中心后请求帧：首帧 `429` → `330` → `249` → `204` → `177` → `168`（colorIconHover=`Palette.Text`）停帧；移出请求帧：`195` → `294` → `375` → `420` → `447` → `456` → `459` 停帧，精确回到初始。测试断言初始约 459（440–480）、hover 终态约 168（150–190）、去程/回程都有中间值、回程终态等于初始。既有 `TestUIUXPasswordToggleRevealsValue` 仍通过；`go test ./ant -count=1`、`TestControlScreenshots`（1556 张，无变化）通过。
+- 临时探针 `ant/r68_password_eye_probe_test.go` 已删（日志 `.audit/r68-password-eye-probe.log`）。文档门禁/lint/API 兼容/全量 `go test ./... -count=1` 见收尾日志。
+
+### 72.4 仍保留 / 边界
+
+- 本轮只补眼睛 Icon 的 hover 颜色过渡与二态换色的平滑；斜线 Draw 仍是固定 Accent（不随 hover 变 colorIconHover），显示态静止色也仍是 Accent 而不是 antd 的 colorIcon（保留原有二态强化）。这两点作为既有视觉适配边界保留。
+- 其他 Input transition（例如 TextArea `all 300ms`）与 Steps `current`、Upload list.js 文件名/图标、Table 表头其余、Menu 几何、Notification 600ms/200ms 列表容器高度、MyGo ghost 退场内容子树、ReduceMotion 下 Colors 仍平滑等旧 backlog 不变；整体 goal 保持 active。

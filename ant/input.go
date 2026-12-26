@@ -456,6 +456,7 @@ func PasswordInput(value *ui.Signal[string], opts ...ControlOption) ui.Element {
 	// 所述以后传入的为准（覆盖眼睛按钮）。
 	eye := InputSuffix(func() {
 		t := ui.Untrack(c.Theme)
+		hover := ui.NewSignal(false)
 		btn := ui.ButtonBase().Style(
 			s.Width(t.Space(4)),
 			s.Height(t.Space(4)),
@@ -467,18 +468,24 @@ func PasswordInput(value *ui.Signal[string], opts ...ControlOption) ui.Element {
 			}
 			return loc().PasswordShow
 		})
+		btn.OnHover(func(in bool) { hover.Set(in) })
 		// 内置图标集只有 Eye（无 EyeInvisible）：隐藏态是灰色睁眼；显示明文时
 		// 在眼睛上叠一条斜线（Draw），对应 antd 的 EyeInvisibleOutlined 二态，
-		// 不再只靠颜色区分。颜色对齐 colorIcon（45%）/ 显示态主色。
+		// 不再只靠颜色区分。颜色沿用 colorIcon（45%）/ 显示态主色，hover 与
+		// antd input/style/index.js:411-418 一样转 colorIconHover（colorText）：
+		// 该图标 `transition: all 300ms`（缺省 CSS ease）也随之补间。
 		btn.Children(func() {
 			sz := t.Space(3.5)
 			ui.ZStack().Style(s.Width(sz), s.Height(sz)).Children(func() {
 				Icon(Eye, IconSizeDIP(sz)).Style(s.TextColor(func() s.Color {
+					if hover.Get() {
+						return s.Palette.Text
+					}
 					if shown.Get() {
 						return s.Palette.Accent
 					}
 					return internal.TextTertiary(t)
-				}))
+				}), ui.Animate(&ui.Transition{Animation: ui.Animation{Duration: 300 * time.Millisecond, Ease: internal.EaseCSS}, Colors: true}))
 				ui.Show(shown, func() {
 					ui.Box().Style(s.Width(sz), s.Height(sz)).Draw(func(p *ui.Painter, r ui.Rect) {
 						var slash ui.Path

@@ -390,6 +390,12 @@
 - **测试/证据**：`ant/uiux_input_focus_motion_test.go::TestUIUXAllowClearIconHoverColorTransition`（360×160，Column padding24 width240，TextInput "abc"+AllowClear）。Access 清除按钮 RoleButton 名“清除内容” bounds {188,32,16,16}；uploadMinRGBSum 扫矩形最深像素和：初始 573；MoveTo 后请求帧首帧 558→504→462→438→426→420 停帧；移出 435→489→531→555→567→573 回初始，输入值未变。断言初始约573/hover约420/中间值/回程精确；既有 input focus/hover/step 测试过；全 ant 与 TestControlScreenshots（1556 无变化）过；探针 r67 已删；docs/20 §71。
 - **仍保留**：只补 AllowClear 共享圆叉颜色过渡；PasswordInput 眼睛图标 antd `all 300ms` 路径未做；其他 Input transition/旧 backlog（Steps current、Upload list.js 文本/icon、Table 表头、Menu 几何、Notification 高度、MyGo ghost、ReduceMotion Colors 仍平滑）不变；整体 goal active。
 
+### Round 64（goal round 64，2026-12-26 11:xx）
+
+- **已实现**：`ant/input.go::PasswordInput` 的 eye 闭包加 `hover := ui.NewSignal(false)` + `btn.OnHover(hover.Set)`；eye Icon 的 `s.TextColor(func())` 改为 hover→`s.Palette.Text`（antd colorIconHover=colorText）、否则 shown→Accent、否则 `internal.TextTertiary(t)`（colorIcon），并加 `ui.Animate{Animation: 300ms EaseCSS, Colors:true}`。保留显示态 Accent + Eye 斜线二态强化；不改点击/读屏 Label/几何，无新 API。
+- **测试/证据**：`ant/uiux_input_focus_motion_test.go::TestUIUXPasswordEyeHoverColorTransition`（480×100，Column padding20，PasswordInput "secret" AriaLabel 密码）。Access 眼睛 RoleButton PasswordShow bounds {432,28,16,16}；uploadMinRGBSum：初始 459；hover 首帧 429→330→249→204→177→168 停帧；移出 195→294→375→420→447→456→459 回初始（断言初始约459/hover约168/中间值/回程精确）。既有 PasswordToggle 与所有输入 motion 测试过；全 ant 与 TestControlScreenshots（1556 无变化）过；探针 r68 已删；docs/20 §72。
+- **仍保留**：眼睛斜线 Draw 固定 Accent、不随 hover 变 colorIconHover；显示态静止色仍 Accent 而非 antd colorIcon（保留原有二态强化）；其他 Input transition/旧 backlog（Steps current、Upload list.js 文本/icon、Table 表头、Menu 几何、Notification 高度、MyGo ghost、ReduceMotion Colors 仍平滑）不变；整体 goal active。
+
 ---
 
 ## 0. 用户要求与当前停止点

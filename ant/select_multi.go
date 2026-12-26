@@ -31,8 +31,10 @@ func SelectMulti(selected *ui.Signal[[]string], options []string, opts ...Contro
 	sel := ui.SelectBaseMultiple(selected)
 	trigger := sel.Trigger
 	hover := ui.NewSignal(false)
+	focus := ui.NewSignal(false)
 	if !cfg.disabled {
 		trigger.OnHover(func(in bool) { hover.Set(in) })
+		trigger.OnFocus(func(in bool) { focus.Set(in) })
 	}
 	trigger.Style(
 		// 高度与单选 Select 一致：32（antd controlHeight，MyGo 的 Height/MinHeight 已含
@@ -44,17 +46,28 @@ func SelectMulti(selected *ui.Signal[[]string], options []string, opts ...Contro
 		s.Padding(t.Space(0.25), t.Space(2)),
 		s.Radius(t.Radius), s.BorderWidth(1),
 		s.Align(s.Center), s.Justify(s.Start), s.Gap(t.Space(1)),
+		// antd .ant-select 基础 `transition: all 300ms`（select-input.js:104）。
+		ui.Animate(&ui.Transition{Animation: selectTriggerMotion, Colors: true, Shadow: true}),
 		s.Dynamic(func() s.Attr {
 			invalid := inv.value()
 			status := controlStatusWith(cfg, invalid)
+			focusCol := inputStatusBaseWith(t, status, false)
+			hoverCol := inputStatusColorWith(t, status, false)
 			switch {
 			case cfg.disabled:
 				// antd 禁用选择器（含 multiple）底色 colorBgContainerDisabled
 				// （select-input.js &-disabled / token multipleSelectorBgDisabled）。
 				return s.Of(s.Background(internal.FillDisabled(t)), s.BorderColor(t.Border))
+			case focus.Get() || sel.Open():
+				// antd Select focused/open：activeBorderColor（colorPrimary）+ 2px 10% 光环。
+				return s.Of(
+					s.Background(s.Palette.Surface),
+					s.BorderColor(focusCol),
+					s.Shadow(s.BoxShadow{Spread: 2, Color: focusCol.Alpha(0.1)}),
+				)
 			case hover.Get():
 				// antd hoverBorderColor（悬停描边取主色 / 语义色）
-				return s.Of(s.Background(s.Palette.Surface), s.BorderColor(inputStatusColorWith(t, status, false)))
+				return s.Of(s.Background(s.Palette.Surface), s.BorderColor(hoverCol))
 			default:
 				return s.Of(s.Background(s.Palette.Surface), s.BorderColor(controlBorderWith(t, cfg, invalid)))
 			}

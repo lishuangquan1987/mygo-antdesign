@@ -20,6 +20,13 @@ var selectOptionColorMotion = ui.Animation{Duration: 300 * time.Millisecond, Eas
 // 本库用 TextTertiary）。
 var selectClearColorMotion = ui.Animation{Duration: 200 * time.Millisecond, Ease: internal.EaseCSS}
 
+// selectTriggerMotion 对齐 antd 6.7.2 select/style/select-input.js:104：
+// `.ant-select` 基类声明 `transition: all 300ms`（CSS 默认 ease）。
+// Select / SelectMulti / SelectSearch / Combobox / Autocomplete 与
+// Cascader / TreeSelect 的 triggerBox 外框共用；边框/文字/焦点光环随
+// Colors+Shadow 300ms 过渡。`.ant-select-clear` 另有 200ms 规则，见上。
+var selectTriggerMotion = ui.Animation{Duration: 300 * time.Millisecond, Ease: internal.EaseCSS}
+
 // selectOptionBackground 计算 SelectBase 单选/多选 option 行的当前底色。
 // 平时无底；active（item.Focused()，指针悬停 / 键盘高亮）用 optionActiveBg
 // （#f5f5f5）；selected 用 optionSelectedBg；selected 且 active 用
@@ -90,17 +97,19 @@ func selectCore(selected *ui.Signal[string], groups []SelectGroup, opts ...Contr
 		s.Padding(0, internal.InputPaddingX(t, size)),
 		s.Radius(t.Radius),
 		s.BorderWidth(1),
-		// antd Select：触发器颜色 / 阴影 200ms ease 过渡。
-		ui.Animate(&ui.Transition{Animation: ui.Animation{Duration: 200 * time.Millisecond, Ease: internal.EaseCSS}, Colors: true, Shadow: true}),
+		// antd .ant-select 基础 `transition: all 300ms`（select-input.js:104）。
+		ui.Animate(&ui.Transition{Animation: selectTriggerMotion, Colors: true, Shadow: true}),
 		s.Background(s.Palette.Surface),
 		s.Align(s.Center), s.Justify(s.SpaceBetween), s.Gap(t.Space(1)),
 		s.Dynamic(func() s.Attr {
 			invalid := inv.value()
 			status := controlStatusWith(cfg, invalid)
 			border := controlBorderWith(t, cfg, invalid)
-			// 聚焦（含展开中）：主色描边 + 2px 10% 光环（antd activeOutlineColor）。
-			focusCol := inputStatusColorWith(t, status, false)
-			hoverBorder := focusCol
+			// antd Select token：activeBorderColor=colorPrimary（focus），
+			// hoverBorderColor=colorPrimaryHover（hover）；2px 10% 光环
+			// 对齐 activeOutlineColor（controlOutline）。
+			focusCol := inputStatusBaseWith(t, status, false)
+			hoverBorder := inputStatusColorWith(t, status, false)
 			switch {
 			case cfg.disabled:
 				return s.Of(

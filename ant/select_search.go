@@ -45,6 +45,9 @@ func SelectSearch(selected *ui.Signal[string], options []string, opts ...Control
 	// 内边距 / 圆角，外框统一描边，右端带下拉箭头（antd Select showSearch
 	// 仍是 Select，保留箭头）。禁用态 / 悬停描边由 inputFrame 统一给出。
 	frame := inputFrame(t, cfg)
+	// SelectSearch 是 Select 而非输入框：antd .ant-select 基础是 `transition:
+	// all 300ms`（select-input.js:104），覆盖 inputFrame 的 Input 200ms。
+	frame.Style(ui.Animate(&ui.Transition{Animation: selectTriggerMotion, Colors: true, Shadow: true}))
 	// FocusWithin 状态描边 + 光环：输入聚焦时自动应用（v2 不再轮询 Focused）。
 	inputFocusRing(frame, t, cfg)
 	// MyGo 的 ComboboxBase 把弹层固定锚在内层输入元素上（anchorTo 未导出，

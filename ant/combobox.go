@@ -59,6 +59,10 @@ func comboboxCore(selected *ui.Signal[string], optionsFn func() []string, opts [
 	// 边框 / 内边距 / 圆角，外框统一描边（与 SelectSearch 同一结构），
 	// 右端可放 allowClear 的清除按钮。
 	frame := inputFrame(t, cfg)
+	// Combobox/Autocomplete 在 antd 是 Select（AutoComplete 用 Select 渲染），
+	// 外框是 `.ant-select` 的 `transition: all 300ms`，覆盖 inputFrame 的
+	// Input 200ms；Hover/Focus 目标色与 inputFrame 相同（hover/active）。
+	frame.Style(ui.Animate(&ui.Transition{Animation: selectTriggerMotion, Colors: true, Shadow: true}))
 	// FocusWithin 状态描边 + 光环：输入聚焦时由引擎就地切换（v2 不再轮询 Focused）。
 	inputFocusRing(frame, t, cfg)
 	var cb *ui.ComboboxParts

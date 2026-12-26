@@ -64,8 +64,17 @@ func TestUIUXSelectSearchClearHoverColorCSSEase(t *testing.T) {
 	}
 	tt.Advance(104 * time.Millisecond)
 	final, _ := stats()
+	// 清除按钮自身 200ms Colors 已到终态；同一 hover 还触发触发器
+	// 300ms 边框过渡（selectTriggerMotion），此刻窗口仍应请求帧。
+	if !tt.FrameRequested() {
+		t.Fatal("SelectSearch 清除按钮 200ms 已到终态，但触发器 300ms 边框过渡仍应请求帧")
+	}
+	tt.Advance(104 * time.Millisecond)
 	if tt.FrameRequested() {
-		t.Fatal("SelectSearch 清除按钮 hover 200ms 后应停帧")
+		t.Fatal("SelectSearch 触发器 300ms 边框过渡结束后应停帧")
+	}
+	if got, _ := stats(); got != final {
+		t.Errorf("SelectSearch clear 300ms 后 minSum=%d，应保持在 200ms 终态 %d", got, final)
 	}
 	want128 := float64(internal.EaseCSS(0.64))
 	got128 := (float64(base) - float64(mid)) / (float64(base) - float64(final))
@@ -91,8 +100,11 @@ func TestUIUXSelectSearchClearHoverColorCSSEase(t *testing.T) {
 	}
 	// 移出后原路淡回 colorTextQuaternary。
 	tt.MoveTo(ui.Point{X: 2, Y: 150})
-	tt.Advance(240 * time.Millisecond)
+	tt.Advance(320 * time.Millisecond)
 	if got := uploadMinRGBSum(tt.Image(), rect); got > base+15 {
 		t.Errorf("SelectSearch clear 移出后 minSum=%d，应淡回基线约 %d", got, base)
+	}
+	if tt.FrameRequested() {
+		t.Error("SelectSearch clear 移出 320ms 后应停帧")
 	}
 }

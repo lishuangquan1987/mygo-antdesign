@@ -604,6 +604,12 @@
 - **测试/证据**：新增 `ant/uiux_combobox_clear_motion_test.go::TestUIUXComboboxAutocompleteClearHoverColorCSSEase`（360×160，双子测，rect `{312,28,16,16}`）：旧 dark=120、minSum 573→Hover567→96ms462→200ms423（仍动）→304ms420；新 dark=12、base609→603→498→486 停帧，progress `.902` vs `.910`，移出淡回基线。Combobox/Autocomplete/AllowClear/全 ant 通过；探针 r103 已删；docs/20 §106。Golden 更新 4 张 `samples/testdata/golden/controls/select-32-*`（ComboboxCustomDemo）：RGB diff 仅标准 (438,26)-(450,38) 124px / 紧凑 (449,20)-(458,29) 69px，6× 裁剪确认旧灰圆白叉→新透明底线形 ×；删除验证后重生成、二次重跑通过。
 - **仍保留**：只改 comboboxCore clear 视觉/过渡；保留 `Clear` 朗读名；`opacity` 显隐未做；SelectMulti 标签内小 × / 旧 backlog 不变；整体 goal active。
 
+### Round 99（goal round 99，2026-12-26 17:xx）
+
+- **已实现**：`ant/select.go` 新增 `selectTriggerMotion`（300ms `EaseCSS`，对齐 select-input.js:104 `.ant-select { transition: all 300ms }`）；Select core 触发器的 `ui.Animate` 改用它 + Colors/Shadow，并按 `select/style/token.js:59-61` 拆开 `focusCol=inputStatusBaseWith`（colorPrimary）与 `hoverBorder=inputStatusColorWith`（colorPrimaryHover）。`select_multi.go` 新增 `focus` signal + `trigger.OnFocus`、加 300ms 动画与 focused/open 的 primary 描边 + `Shadow(Spread:2, focusCol.Alpha(.1))`；hover 用 primaryHover。`trigger.go` 基础 Style 加 300ms，focus/hover 拆 `focusCol/hoverCol`。`select_search.go`、`combobox.go` 在 `inputFrame` 后覆盖 frame 的 Animate 为 `selectTriggerMotion`（不影响其它 inputFrame 的 200ms）。无新 API。
+- **测试/证据**：新增 `ant/uiux_select_trigger_motion_test.go`（第 76 行 hover、第 150 行 focus），7 控件表驱动：hover 7× 全是 `217→211,215,218→96ms 107,169,244→200ms 67,151,254→304ms 64,150,255` 停帧，progress `.719` vs `.719`；focus 全是 `217→210,213,218→77,147,244→26,121,254→22,119,255`（primary）停帧，progress `.718`，光环 `238,245,255→231,241,255`。同步 5 个 clear 测试：clear 200ms 终态后同一 hover 父框 300ms 仍请求帧，补 Advance104 停帧、移出 320ms。Golden 28 张聚焦示例（select-06/07/33/39/41、extra-02/04 ×4）：RGB diff 只在触发器边框/光环（内缩 4px 后仅四角 4 点），验证后删除重生成、二次重跑通过；全 ant/golden 全量通过；探针 r104 已删；docs/20 §107。
+- **仍保留**：只改 7 个 Select 家族触发器外框 300ms、focus/hover 目标与 SelectMulti 焦点态；选项/clear 过渡、几何/文案/点击/键盘/弹层/API 不变；其它输入 `inputFrame` 200ms 不受影响；标签小 ×、`opacity` 与旧 backlog 不变；整体 goal active。
+
 ---
 
 ## 0. 用户要求与当前停止点

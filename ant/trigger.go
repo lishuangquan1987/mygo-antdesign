@@ -40,23 +40,26 @@ func triggerBox(t *ui.Theme, text func() string, isPlaceholder func() bool, cfg 
 		s.Background(bg),
 		s.BorderWidth(1),
 		s.BorderColor(border),
+		// antd .ant-select 基础 `transition: all 300ms`（select-input.js:104）。
+		ui.Animate(&ui.Transition{Animation: selectTriggerMotion, Colors: true, Shadow: true}),
 	)
 	if !disabled {
 		// antd hoverBorderColor：悬停时描边取主色 / 语义色。
 		// 聚焦态（Focused）：antd Select / Cascader / TreeSelect 的聚焦是
 		// 「状态色描边 + 2px 10% 光环」（select/style/select-input.js :focus）。
 		// 之前只有 Hover，Tab 进入时 Access 报 Focused 但视觉零变化。
-		stateCol := inputStatusColorWith(t, cfg.inputStatus(), invalid)
+		focusCol := inputStatusBaseWith(t, cfg.inputStatus(), invalid)
+		hoverCol := inputStatusColorWith(t, cfg.inputStatus(), invalid)
 		el = el.Style(
-			s.Hover(s.BorderColor(stateCol)),
+			s.Hover(s.BorderColor(hoverCol)),
 			s.Focused(
-				s.BorderColor(stateCol),
-				s.Shadow(s.BoxShadow{X: 0, Y: 0, Blur: 0, Spread: 2, Color: stateCol.Alpha(0.1)}),
+				s.BorderColor(focusCol),
+				s.Shadow(s.BoxShadow{X: 0, Y: 0, Blur: 0, Spread: 2, Color: focusCol.Alpha(0.1)}),
 			),
 			// 展开中（即使 Tab 把焦点移进浮层）：保留主色描边 + 光环（antd Select
 			// 浮层打开期间一直处于 focused 外观）。
-			s.When(open, s.BorderColor(stateCol),
-				s.Shadow(s.BoxShadow{X: 0, Y: 0, Blur: 0, Spread: 2, Color: stateCol.Alpha(0.1)})),
+			s.When(open, s.BorderColor(focusCol),
+				s.Shadow(s.BoxShadow{X: 0, Y: 0, Blur: 0, Spread: 2, Color: focusCol.Alpha(0.1)})),
 		)
 	}
 	joinRadius(el, t.Radius)

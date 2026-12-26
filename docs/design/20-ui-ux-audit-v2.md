@@ -2489,7 +2489,7 @@
 
 ### 102.1 对照与缺口
 
-- antd 6.7.2 `select/style/index.js:48-82` 的 `.ant-select-clear`：`color: colorTextQuaternary`、`transition: color 200ms ease, opacity 200ms ease`（CSS 默认 ease）；`&:hover` / `&:focus-visible` 转 `colorIcon`（本库对应 `TextTertiary`）。本库 `select.go` 的 Select 清除按钮自己设了 `s.TextColor(internal.TextQuaternary(t))` 与 `Hover(TextTertiary)`，但没有 `ui.Animate`；触发器的 200ms Colors 不覆盖这个另行设置 TextColor 的子按钮，所以 hover 硬切。
+- antd 6.7.2 `select/style/index.js:48-82` 的 `.ant-select-clear`：`color: colorTextQuaternary`、`transition: color 200ms ease, opacity 200ms ease`（CSS 默认 ease）；`&:hover` / `&:focus-visible` 转 `colorIcon`（本库对应 `TextTertiary`）。本库 `select.go` 的 Select 清除按钮自己设了 `s.TextColor(internal.TextQuaternary(t))` 与 `Hover(TextTertiary)`，但没有 `ui.Animate`；当时触发器自身的 200ms Colors 不覆盖这个另行设置 TextColor 的子按钮，所以 hover 硬切（触发器时长已由 Round 99 §107 更正为 300ms）。
 - 旧探针（320×120，Select 值「北京」+AllowClear，`tt.Find("清空选择")` rect `{X:292,Y:8,W:16,H:16}`，`uploadMinRGBSum` 取按钮最暗 RGB 和）：初始 `609` → `Hover` 后**立即** `486`（之后 96/200ms 都是 486 停帧），无过渡。
 
 ### 102.2 实现
@@ -2588,3 +2588,34 @@
 
 - 本轮只改 comboboxCore（Combobox / Autocomplete）主清除按钮的线形 ×、颜色目标与 200ms Colors；保留 `Clear` 朗读名。`opacity` 显隐过渡仍 `ui.Show` 硬切；SelectMulti 标签内小 × 未改；其它输入控件 `clearControl` 不变。
 - MyGo ReduceMotion 仅让 moves 直达，Colors/Opacity 仍平滑（既有边界）。Menu 几何（本地无控件）、Notification 600ms/200ms 容器高度、MyGo ghost 退场内容子树、成功/Steps 渐变与逐控件“交互 / 精致感”等旧 backlog 不变；整体 goal 保持 active。
+
+## 107. Round 99：Select 家族触发器对齐 300ms 边框/光环，修正 focus 目标色并补 SelectMulti 焦点态（2026-12-26，goal round 99）
+
+### 107.1 对照与缺口
+
+- antd 6.7.2 `select/style/select-input.js:104` 的 `.ant-select` 基类为 `transition: all 300ms`（CSS 默认 ease，覆盖 border/color/shadow）；`select/style/token.js:59-61`：`hoverBorderColor=colorPrimaryHover`、`activeBorderColor=colorPrimary`、`activeOutlineColor=controlOutline`；`select-input.js:32` 的聚焦阴影为 `0 0 0 2px <outline>`。
+- 本地旧探针（420×140，Column padding24/Width360，7 个控件均带值；边框采样取外框左边中点，高32中点为 (24,40)）：
+  - Select core：外框 hover/focus 200ms，但 focus 用 `inputStatusColorWith` 的 primaryHover`(64,150,255)`；93/94 行内联 200ms Animate。
+  - SelectSearch / Combobox / Autocomplete 共用 `inputFrame` 的 Input 200ms；焦点目标 primary 正确但时长比 Select 少 100ms。
+  - SelectMulti：hover 边框从 `(217,217,217)` 立即跳到 `(64,150,255)`、`FrameRequested=false`；Tab 聚焦后触发器边框仍为 `217`（只有 MyGo 默认焦点外观，未进入 antd focused 边框/光环）。
+  - Cascader / TreeSelect 共用 `triggerBox`：hover/focus 全硬切（`FrameRequested=false`），且 focus 最终也用 primaryHover `(64,150,255)` 而非 primary。
+  - 旧 200ms 家族 hover 序列：`217→Move后 207,213,220→96ms 78,156,252→200ms 64,150,255` 停；hard-cut 家族 `Move` 后立刻 `64,150,255`。
+
+### 107.2 实现
+
+- `ant/select.go` 新增包级 `selectTriggerMotion = ui.Animation{300ms, internal.EaseCSS}`（对齐 `select-input.js:104`；与只需 200ms 的 `.ant-select-clear` 分开）。Select core 的触发器 `ui.Animate` 换成该 motion + `Colors/Shadow`；`focusCol` 改用 `inputStatusBaseWith`（colorPrimary），`hoverBorder` 改用 `inputStatusColorWith`（colorPrimaryHover），状态 Error/Warning 继续经 helper；Shadow 用 `focusCol.Alpha(.1)`。
+- `ant/select_multi.go`：新增 `focus := ui.NewSignal(false)` 并仅在非 disabled 时挂 `trigger.OnFocus`；触发器 Style 加 `selectTriggerMotion` Colors+Shadow；Dynamic 增加 `case focus.Get() || sel.Open()`：`Background(Surface)`、`BorderColor(focusCol)`、`Shadow(BoxShadow{Spread:2, Color:focusCol.Alpha(.1)})`；hover 用 `hoverCol`，disabled/default 保持原样。已有标签换行/删除/几何不变。
+- `ant/trigger.go::triggerBox`：基础 Style 加 `selectTriggerMotion` Colors+Shadow；`stateCol` 拆成 `focusCol = inputStatusBaseWith` 与 `hoverCol = inputStatusColorWith`；Hover 用 hoverCol，Focused 与 `When(open)` 用 focusCol + 同一 2px 10% 光环。
+- `ant/select_search.go` / `ant/combobox.go`：在 `frame := inputFrame(t,cfg)` 后追加 `frame.Style(ui.Animate(selectTriggerMotion, Colors/Shadow))`，覆盖 Input 的 200ms；不改共享 `inputFrame` 及其它输入控件。无新 API。
+
+### 107.3 测试
+
+- 新增 `ant/uiux_select_trigger_motion_test.go`：`TestUIUXSelectTriggerHoverColorCSSEase`（76 行）与 `TestUIUXSelectTriggerFocusRingCSSEase`（150 行），表驱动覆盖 Select / SelectMulti / SelectSearch / Combobox / Autocomplete / Cascader / TreeSelect；按 Access 的 PopUpButton/ComboBox 找触发器，hover 采样左边框 (24,40)，Tab focus 采样顶边上方 1px (cx,23) 的光环。
+- 新值 7 控件一致：hover `217 → 211,215,218 → 96ms 107,169,244 → 约200ms 67,151,254 → 304ms 64,150,255` 停帧，progress `.719` 对 `EaseCSS(128/300=.4267)=.719`；focus 边框 `217 → 210,213,218 → 77,147,244 → 26,121,254 → 22,119,255`（primary）停帧，progress `.718`；光环像素 `mid 238,245,255 → 200ms/final 231,241,255`，且 96/200 仍请求帧。旧实现 200ms 或硬切、focus 目标错误会失败。
+- 旧 5 个 clear motion 测试同步：清除按钮自身 200ms 颜色仍按原断言终态，但同一 hover 现在还触发父触发器 300ms（`FrameRequested=true`）；测试 Advance104 后再断言 300ms 停帧、clear 值保持，移出等待由 240 改 320ms 并断言停帧。
+- Golden：首次报告 28 张差异 = 7 个聚焦/展开示例 ×4 主题：`select-06/07/33/39/41`、`extra-02/04`（下拉选择、多选与可搜索、下拉尺寸、可清除下拉、泛型下拉、级联选择、树形下拉选择）；`controlInteractions` 均为 combo/popup/click 打开 + wait300。临时重渲染到 `.audit/r104-golden-new` 后 RGB diff：例如 select-06-light-standard bbox `(14,14)-(466,50)`、2892 像素；内缩 4px 后只剩圆角四角 `(18,18),(461,18),(18,45),(461,45)` 4 点，框内文字/背景/选项不变。验证绝对路径后删除这 28 张基线，重跑 `TestControlScreenshots` 重生成，二次重跑通过。
+
+### 107.4 仍保留 / 边界
+
+- 本轮只改 7 个 Select 家族触发器的外框 300ms Colors+Shadow、focus/hover 目标与 SelectMulti 的 Focused/Open 状态；不改选择选项的 300ms 背景过渡、clear 的 200ms 颜色、几何/文案/点击/键盘/弹层/API。SelectSearch/Combobox/Autocomplete 仍用 `inputFrame` 几何与 Hover/Focus helper，仅其 frame 的 Animate 被 300ms Select motion 覆盖；其它 Input 控件的 200ms 不变。
+- SelectMulti 标签内小 ×、`opacity` 显隐过渡、旧 backlog（Menu 几何、Notification 容器高度、ghost 退场、成功/Steps 渐变等）未改；整体 goal 保持 active。

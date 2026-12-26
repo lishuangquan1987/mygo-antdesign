@@ -4,6 +4,13 @@
 
 ## [Unreleased]
 
+### Round 99：Select 家族触发器对齐 300ms 边框/光环、修正 focus 目标并补 SelectMulti 焦点态（2026-12-26，goal round 99）
+
+- **状态/动效对齐**：antd 6.7.2 `.ant-select` 基类 `transition: all 300ms`（`select-input.js:104`）；`select/style/token.js:59-60` 的 `activeBorderColor=colorPrimary`、`hoverBorderColor=colorPrimaryHover`。新增 `selectTriggerMotion` 300ms `EaseCSS`，Select / SelectMulti / SelectSearch / Combobox / Autocomplete / triggerBox（Cascader/TreeSelect）的外框 Colors+Shadow 共用；Select core 与 triggerBox 的 focus 由 primaryHover 改为 primary（hover 仍 primaryHover）；SelectMulti 增加 `focus` signal/OnFocus 与 focused/open 的 `colorPrimary` 描边 + 2px 10% 光环（原 hover/开态硬切且无 focused 边框）。
+- **测试**：新增 `ant/uiux_select_trigger_motion_test.go` 的两个函数（7 控件 × hover/focus）：hover 新序列 `217→211→107→67→64,150,255`、304ms 停帧、progress `.719` 对 `EaseCSS(.4267)=.719`（旧为 200ms 或硬切）；focus 新序列 `217→210→77→26→22,119,255`、光环 `238→231`、progress `.718`，旧实现焦点目标/时长错误会失败。同步 5 个 clear motion 测试：200ms clear 本身已终态但同 hover 的父框 300ms 仍请求帧，补 Advance104 后停帧，移出等待 320ms。
+- **Golden**：28 张聚焦/展开示例（`select-06/07/33/39/41`、`extra-02/04` ×4 主题）按预期更新；RGB diff 仅在触发器边框/光环（内缩 4px 仅四角 4 点变化，文字/背景/选项不变），验证后删除重生成、二次重跑通过。
+- **边界**：仅改 7 个 Select 家族触发器的外框 300ms 与 focus/hover 目标、SelectMulti 焦点态；不改选项 300ms 背景、clear 200ms 颜色、几何/文案/点击/键盘/弹层/API；`inputFrame` 其它输入控件 200ms 不变；SelectMulti 标签小 ×、`opacity` 显隐与旧 backlog 不变；整体 goal active。
+
 ### Round 98：Combobox / Autocomplete 清除按钮对齐 Select 线形 × 与 200ms CSS ease（2026-12-26，goal round 98）
 
 - **状态/动效对齐**：antd 6.7.2 `auto-complete/AutoComplete.js:9,101,152-159` 用 Select 渲染（`mode: Select.SECRET_COMBOBOX_MODE_DO_NOT_USE`），清除按钮走 `.ant-select-clear`（`colorTextQuaternary`→hover `colorIcon`、200ms ease、线形 ×），不是输入类实心圆叉+300ms。本库 `comboboxCore`（Combobox/Autocomplete 共用）此前用 `clearControl`。改为 16×16 线形 Close 按钮、`TextQuaternary` / hover `TextTertiary`、复用 §102 的 `selectClearColorMotion` 200ms `EaseCSS` Colors；图标继承父色。保留 `Clear` 朗读名与原清空/OnChange，输入/弹层/布局/API 不变。

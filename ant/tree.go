@@ -16,6 +16,9 @@ import (
 var (
 	treeNodeColorMotion     = ui.Animation{Duration: 200 * time.Millisecond, Ease: internal.EaseCSS}
 	treeSwitcherColorMotion = ui.Animation{Duration: 300 * time.Millisecond, Ease: internal.EaseCSS}
+	// 展开箭头：antd tree/style/index.js:18-24 对 switcher-icon svg 声明
+	// transition: transform 300ms（缺省 CSS ease）；折叠时 rotate(-90deg)。
+	treeSwitcherArrowMotion = ui.Animation{Duration: 300 * time.Millisecond, Ease: internal.EaseCSS}
 )
 
 // TreeNode 树节点（antd Tree 的 treeData 项）。
@@ -279,13 +282,19 @@ func Tree(nodes []TreeNode, opts ...TreeOption) ui.Element {
 			}
 			switcher.Children(func() {
 				if r.HasChildren() {
-					ui.Dynamic(func() {
-						arrow := Right // 折叠时朝右，展开时朝下（antd switcher）
+					// 始终同一枚 Right 图标，展开转 90°（朝下）；折叠回 0°。
+					// 与 Collapse 的箭头一致（antd Tree 的 svg transform 300ms，
+					// 缺省 CSS ease）；保留同一元素，旋转才能从当前角度继续。
+					angle := func() float32 {
 						if r.Expanded() {
-							arrow = Down
+							return 90
 						}
-						Icon(arrow, IconSizeDIP(t.Space(3)), IconColor(internal.TextTertiary(t)))
-					})
+						return 0
+					}
+					Icon(Right, IconSizeDIP(t.Space(3)), IconColor(internal.TextTertiary(t))).Style(
+						s.Rotate(angle),
+						ui.Animate(&ui.Transition{Animation: treeSwitcherArrowMotion, Pose: true}),
+					)
 				}
 			})
 			// antd 默认（非 blockNode）：选中底色只包住标题（padding 0 8px、圆角 6 的

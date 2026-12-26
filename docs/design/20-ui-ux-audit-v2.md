@@ -1510,3 +1510,27 @@
 
 - 只迁列表项 `Colors` 300ms（hover / checked / checked:hover / 取消）；antd `transition: all` 中的布局类属性不随结构/尺寸变化补间，搜索过滤导致的行增删（`ui.Dynamic`）没有 enter/exit 动画；Transfer 的按钮、头部下拉菜单（已有 §51 前 `menuColorMotion`）等路径未改。
 - MyGo ReduceMotion 引擎仅让 moves 属性直达，Colors 仍平滑（既有边界）。Steps 仅 hover 已做、`current` 状态重建仍未做（§57.4）；Tree 箭头旋转/树根背景等边界（§59.4）；Table 表头 th/其它 transition（§58.4）；Menu padding/icon margin/font-size 几何过渡、Notification 600ms/200ms 列表容器高度、MyGo ghost 退场内容子树、成功/Steps 渐变与逐控件“交互 / 精致感”等旧 backlog 不变；整体 goal 保持 active。
+
+## 61. Round 53：Tree switcher 箭头 300ms 旋转过渡（2026-12-26，goal round 53）
+
+### 61.1 对照与缺口
+
+- antd 6.7.2 `tree/style/index.js:18-24` 对 `.tree-switcher-icon svg` 声明 `transition: transform 300ms`（未写 timing-function → CSS 默认 `ease`）；`:252-254` 在折叠态把同一枚向下箭头 `transform: rotate(-90deg)`，展开时回到基础朝向。§59.4 已登记本库仍用 `ui.Dynamic` 在 `Right` / `Down` 两枚图标间硬切换，没有旋转补间。
+- 本库现改为与 Collapse 箭头相同的做法（Round 早期已把 Collapse 的 `Down/Right` 硬切换成统一 `Right` + Rotate + Pose）：常驻同一枚 `Right` 图标，折叠 0°（保持原 Right 静态字形）、展开顺时针 90°（原 Down 朝向），旋转由 `Transition{Pose:true}` 补间。
+
+### 61.2 实现
+
+- `ant/tree.go` 的包级动效变量新增 `treeSwitcherArrowMotion = ui.Animation{Duration: 300ms, Ease: internal.EaseCSS}`。
+- 分支 switcher 内删除 `ui.Dynamic(func(){ arrow := Right; if r.Expanded() { arrow = Down }; Icon(arrow,...) })`，改为同一 `Icon(Right, IconSizeDIP(t.Space(3)), IconColor(internal.TextTertiary(t)))`：`s.Rotate(func() float32 { if r.Expanded() { return 90 }; return 0 })` + `ui.Animate(&ui.Transition{Animation: treeSwitcherArrowMotion, Pose: true})`。旋转作用于 12px 图标本身，Pose 只改变绘制位置，switcher 24px 命中区、28px 行高、缩进/布局与展开/选中语义都不变；无新导出 API。ReduceMotion 下 MyGo 的 Pose 直接到位（既有引擎行为）。
+
+### 61.3 测试、证据
+
+- 新增 `ant/uiux_tree_arrow_motion_test.go::TestUIUXTreeSwitcherArrowRotation`（440×260 Tester；Column padding24 width380；Tree 研发中心(rd)→前端组(fe)/后端组(be)、产品部(pm)；`TreeExpanded(open)` 初始 `ui.NewSet("rd")`、`TreeSelected(sel=fe)`，不依赖 default expand）。研发中心 TreeItem bounds `{X:24,Y:24,W:332,H:28}`，取 switcher 槽 rect `(24,24)-(48,52)` 做帧 diff。
+- `open.Toggle("rd")` 折叠：`FrameRequested`；`Advance(100ms)+Frame` 后仍请求帧，mid 与初始/final 都不同；`Advance(400ms)+Frame` 后停帧，final 与初始不同（90°→0°）。再 `Toggle("rd")` 展开：`FrameRequested`，100ms mid 与折叠终态/展开初始都不同，400ms 后停帧且与初始 `motionDiffRect == 0`（逐像素回到 90° 状态）。全程未移动指针，不含 hover 色干扰。
+- 静态基线：展开箭头由旧 `Down` 字形改为 `Right` 旋转 90°，与旧图仅箭头抗锯齿像素不同。重新生成并目检 4 个 Tree 示例 × 4 主题组合共 16 张 golden：`extra-01`（树形控件）、`extra-25`（默认展开树）、`extra-26`（受控展开树）、`extra-45`（受控展开集合）。像素 diff 32–105 px/张，变化区域只在各级箭头槽（x17–56，y 对应各分支行），无文字/布局变化；其余 1540 张不变。第一次 `TestControlScreenshots` 报这 16 张不一致，更新后重跑通过（1556 张）。
+- `go test ./ant -count=1` 通过；探针日志 `.audit/r57-tree-arrow-probe*.log`（临时探针已删）。静态门禁/lint/API 兼容/文档覆盖与全量 `go test ./... -count=1` 见收尾日志。
+
+### 61.4 仍保留 / 边界
+
+- 树根 `background-color` 300ms（`tree/style/index.js:71`）仍无动态状态未迁；`transition: all` 的其它属性（节点 wrapper 的 border/line-height 等）与展开/收起内容布局过渡未做。展开箭头改用 RightOutlined 旋转 90°（与 Collapse 一致），不是 antd Tree 默认的 Caret/Outlined Down 字形，但视觉近似，静态 golden 已目检仅箭头抗锯齿差异。
+- MyGo ReduceMotion 仅让 moves（Pose/Position/Size）直达，Colors 仍平滑（既有边界）。Steps 仅 hover 已做、`current` 状态重建仍未做（§57.4）；Table 表头 th/其它 transition（§58.4）；Menu padding/icon margin/font-size 几何过渡、Notification 600ms/200ms 列表容器高度、MyGo ghost 退场内容子树、成功/Steps 渐变与逐控件“交互 / 精致感”等旧 backlog 不变；整体 goal 保持 active。

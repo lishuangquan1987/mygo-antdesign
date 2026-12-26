@@ -324,6 +324,12 @@
 - **测试/证据**：新增 `ant/uiux_transfer_motion_test.go::TestUIUXTransferListItemColorTransitions`（560×340, right 空, A/B/C；RoleButton 候选 B bounds {1,73,178,32}，纯底点 163,89）。hover ffffff→fefefe→fbfbfb/f8f8f8/f6f6f6/f5f5f5 停帧，移出500ms回白；Focus+Space 勾选 fcfeff→f4faff/edf7ff/e9f5ff/e7f4ff/e6f4ff 停；再Space取消首帧 e9f5ff→f1f9ff/f8fcff/fcfeff/feffff/ffffff 停；再选后 hover e6f4ff→e1f2ff→d2ebff/c6e6ff/bfe2ff/bce1ff/bae0ff 停，移出500ms回 e6f4ff。`go test ./ant -count=1`、`TestControlScreenshots`（1556无变化）通过；docs/20 §60。探针 `.audit/r56-transfer-probe*.log` 已删。
 - **仍保留**：只迁 Colors；antd all 布局类属性不迁，搜索过滤行增删无 enter/exit；Transfer 按钮/头部菜单未动；ReduceMotion Colors 仍平滑；Tree箭头/根背景、Steps current、Table 表头其余 transition、Menu几何、Notification600ms容器高度、MyGo ghost、逐控件精致感等旧backlog。整体goal active。
 
+### Round 53（goal round 53，2026-12-26 09:xx）
+
+- **已实现**：`ant/tree.go` 新增 `treeSwitcherArrowMotion=300ms/EaseCSS`；删除 switcher 内 `ui.Dynamic` 的 Right/Down 硬换，改为常驻 `Icon(Right)` + `s.Rotate(func()90/0)` + `ui.Animate(Transition{Pose:true})`（折叠0°、展开90°），对齐 antd `tree/style/index.js:18-24` svg transform 300ms、`:252-254` close rotate -90°。与 Collapse 的 Right+Rotate 一致；布局/命中/语义未改，无新API；ReduceMotion Pose 直达。
+- **测试/证据**：新增 `ant/uiux_tree_arrow_motion_test.go::TestUIUXTreeSwitcherArrowRotation`：440×260，TreeExpanded(open rd)、sel fe，root bounds {24,24,332,28}，switcher rect(24,24)-(48,52)。open.Toggle 折叠 req=true→Advance100+Frame 仍 req、mid 异初终→Advance400 final req=false、异初始；展开同100ms中间帧、final `motionDiffRect(initial, now)==0`。全 `go test ./ant` 通过。Golden：4 Tree示例×4主题16张仅箭头字形抗锯齿变（extra-01/25/26/45；diff 32–105px，x17–56 各级箭头槽），已目检、复制新图并复跑1556通过；其余1540未变。探针 `.audit/r57-tree-arrow-probe*.log` 已删；docs/20 §61。
+- **仍保留**：tree根bg300ms、wrapper其它all属性、展开/收起内容布局过渡未做；展开箭头为 Right旋转90（Collapse先例）非antd默认Down字形，视觉近似；ReduceMotion Colors仍平滑；Steps current、Table表头其余、Menu几何、Notification600ms容器高度、MyGo ghost、逐控件精致感等旧backlog。整体goal active。
+
 ---
 
 ## 0. 用户要求与当前停止点

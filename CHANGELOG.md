@@ -4,6 +4,11 @@
 
 ## [Unreleased]
 
+### Round 53：Tree switcher 箭头 300ms 旋转过渡（2026-12-26，goal round 53）
+
+- **动效对齐**：`ant/tree.go` 对齐 antd `tree/style/index.js:18-24,252-254`（switcher-icon svg `transform 300ms`，折叠 rotate -90°）。删除 `ui.Dynamic` 在 `Right`/`Down` 图标间硬换，改为常驻同一枚 `Right` 图标：折叠 `s.Rotate(0)`、展开 `s.Rotate(90)`，新增 `treeSwitcherArrowMotion`（300ms `EaseCSS`）+ `Pose` 过渡；同一元素连续旋转可逆，switcher 命中区/行高/展开选择语义不变，无新导出 API。展开态静态字形变为 Right 旋转 90°，仅箭头抗锯齿像素与旧 Down 有差。
+- **测试/基线**：新增 `ant/uiux_tree_arrow_motion_test.go::TestUIUXTreeSwitcherArrowRotation`（折叠/展开双向 100ms 中间帧、300ms 停帧、展开后逐像素回初始）。`TestControlScreenshots` 初次报 4 个 Tree 示例×4 主题共 16 张 golden 不一致，diff 32–105 px/张且仅在箭头槽；目检后更新 `extra-01/25/26/45` 的新基线，复跑全 1556 张通过。docs/20 §61。
+
 ### Round 52：Transfer 列表项状态色 300ms 过渡与已选 hover 底色修正（2026-12-26，goal round 52）
 
 - **动效/视觉对齐**：`ant/transfer.go` 新增 `transferItemColorMotion`（300ms `EaseCSS`，对齐 antd `transfer/style/index.js:175` list-content-item `transition: all 300ms`），列表行挂 `ui.Transition{Colors:true}`：未选 hover 白→`#f5f5f5` SurfaceHover、勾选白→`#e6f4ff` SelectionBg、取消回白均平滑过渡。同时修正已选行 hover 底色：按 antd `:202-204` 由保持 `SelectionBg` 改为 `controlItemBgActiveHover`（`BgHoverColor(t,t.Accent)`，亮色 `#bae0ff`），与 Table 选中 hover 同源。布局/复选框/搜索/移动语义不变，无新导出 API。

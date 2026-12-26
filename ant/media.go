@@ -15,6 +15,11 @@ import (
 // 与工具条图标 opacity。
 var imagePreviewMotion = ui.Animation{Duration: 300 * time.Millisecond, Ease: internal.EaseCSS}
 
+// imageHoverCoverMotion 对齐 antd 6.7.2 image/style/index.js:18-33：
+// `.ant-image-cover` 的 `transition: opacity ${motionDurationSlow}`（300ms，
+// 未写 timing-function → CSS 默认 ease）；hover / focus-visible 显示遮罩。
+var imageHoverCoverMotion = ui.Animation{Duration: 300 * time.Millisecond, Ease: internal.EaseCSS}
+
 // ImageOption 定制 Image。
 type ImageOption func(*imageConfig)
 
@@ -157,7 +162,7 @@ func imageThumb(t *ui.Theme, cfg *imageConfig, src func() ui.ImageSource, onOpen
 				}
 				return 0
 			}),
-			ui.Animate(&ui.Transition{Animation: internal.MotionSlow(), Opacity: true}),
+			ui.Animate(&ui.Transition{Animation: imageHoverCoverMotion, Opacity: true}),
 			s.GroupHover(s.Opacity(1)),
 		)
 		cover.Children(func() {

@@ -529,6 +529,12 @@
 - **测试/证据**：新增 `ant/uiux_tabs_line_motion_test.go::TestUIUXTabsLineItemHoverCSSEase`（560×120，val=0，Tabs 概览/明细/设置）：未选「明细」最暗像素 `(92,40)`，Hover 96ms B `31→192→255`，progress .719 vs EaseCSS(.4267)=.719（旧 .330），300ms 停帧。全 Tabs/ant、1556 golden（无变化）过；探针 r90 已删；docs/20 §94。
 - **仍保留**：只改线型 Tabs Colors 曲线；卡片/竖向/墨条/其它 transition 未动；Image 遮罩、Sidebar 箭头等剩余 Motion 项待后续核对；旧 backlog 不变；整体 goal active。
 
+### Round 87（goal round 87，2026-12-26 15:xx）
+
+- **已实现**：`ant/media.go` 新增 `imageHoverCoverMotion = ui.Animation{300ms, internal.EaseCSS}`；imageThumb cover 的 `ui.Animate{Opacity:true}` 从 internal.MotionSlow() 换为它。对齐 antd 6.7.2 image/style/index.js:18-33 `.ant-image-cover` opacity 300ms 无 easing → CSS 默认 ease；hover/focus-visible 共用，遮罩/图标/尺寸/点击语义不变，无新API。
+- **测试/证据**：新增 `ant/uiux_image_cover_motion_test.go::TestUIUXImageCoverHoverCSSEase`（240×160白bitmap，中心(16,32) R）：旧 255→243→220 progress .343（EaseAntd .329）；新 255→230→220 progress .714 vs EaseCSS(128/300)=.719。全Image/ant、1556 golden（无变化）过；探针 r91 已删；docs/20 §95。
+- **仍保留**：只改 Image 缩略图 cover opacity 曲线；preview 层/背板 blur/img transform 等未动；Sidebar arrow 与 SidebarSection Motion root 待后续核对；旧 backlog 不变；整体 goal active。
+
 ---
 
 ## 0. 用户要求与当前停止点

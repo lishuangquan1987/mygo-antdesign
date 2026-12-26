@@ -2331,4 +2331,25 @@
 ### 94.4 仍保留 / 边界
 
 - 本轮只改线型 Tabs 的 Colors 300ms 曲线；不改卡片 tabs 的 easeInOut/MotionSlow、竖向 tabs、墨条几何/opacity、Tabs 的其它 `all 300ms` 属性、颜色目标、选中/键盘/aria/布局。`line188` 下拉菜单项等其它 Tabs transition 未涉及。
-- MyGo ReduceMotion 仅让 moves 直达，Colors 仍平滑（既有边界）。Image 缩略图 hover 遮罩、Sidebar 箭头等剩余 MotionSlow/MotionMid 用法仍需后续核对；Upload list.js 文件图标/`picture.js:181` 图标 hover、Menu 几何、Notification 600ms/200ms 列表容器高度、MyGo ghost 退场内容子树、成功/Steps 渐变与逐控件“交互 / 精致感”等旧 backlog 不变；整体 goal 保持 active。
+- MyGo ReduceMotion 仅让 moves 直达，Colors 仍平滑（既有边界）。Image 缩略图 hover 遮罩已由 Round 87（§95）补齐；Sidebar 箭头等剩余 MotionSlow/MotionMid 用法仍需后续核对；Upload list.js 文件图标/`picture.js:181` 图标 hover、Menu 几何、Notification 600ms/200ms 列表容器高度、MyGo ghost 退场内容子树、成功/Steps 渐变与逐控件“交互 / 精致感”等旧 backlog 不变；整体 goal 保持 active。
+
+## 95. Round 87：Image 缩略图 hover 遮罩 300ms opacity 过渡改 CSS ease（2026-12-26，goal round 87）
+
+### 95.1 对照与缺口
+
+- antd 6.7.2 `image/style/index.js:18-33` 的 `.ant-image-cover` 是 `transition: opacity ${motionDurationSlow}`（300ms，未写 timing-function → CSS 默认 ease）；根 `:hover, :focus-visible` 把 cover opacity 设 1（初始 0）。本库 `ant/media.go::imageThumb` 的 cover 用 `ui.Animate{Animation: internal.MotionSlow(), Opacity: true}` 驱动 hover GroupHover 与 FocusVisible opacity 1，`MotionSlow()` 是 300ms EaseAntdInOut，曲线不对。
+- 旧探针（240×160，白 bitmap，`Image(width=8)`，`display2Rect` 得缩略图 rect `{0,0,32,64}`）：中心 `(16,32)` R 通道初始 255，Hover→96ms 243→300ms 220（mask 略低于纯30%合成；以实际端值为基准），progress `(255−243)/(255−220)=.343`，对 EaseAntdInOut(128/300=.4267)=.329（CSS ease 应 .719）。
+
+### 95.2 实现
+
+- `ant/media.go` 顶部新增 `imageHoverCoverMotion = ui.Animation{Duration: 300ms, Ease: internal.EaseCSS}`（紧跟 imagePreviewMotion）；把 `imageThumb` cover Style 的 `ui.Animate{...Opacity:true}` 从 `internal.MotionSlow()` 换成该 motion。hover/focus-visible 的同一 opacity 过渡都换用 CSS ease；遮罩 30% 黑底、Eye 图标、尺寸/圆角/点击预览与 helper 不变，无新 API。
+
+### 95.3 测试、证据
+
+- 新增 `ant/uiux_image_cover_motion_test.go::TestUIUXImageCoverHoverCSSEase`（240×160，白 bitmap，ImageWidth8，`display2Rect(tt,"放大预览")` 缩略图 `{0,0,32,64}`，采样中心 `(16,32)`）：初始 R255（无帧请求）→Hover 96ms=230、300ms=220，progress `.714`，对 `EaseCSS(128/300)=.719`（旧 .343）；断言中间非端点、终态变暗、300ms 停帧、之后 Advance16ms 不再请求。原 `TestDisplay2ImageHoverAndFocusCover`（hover + focus-visible 遮罩）通过。
+- 全 Image 测试通过（`TestImageAndColorPickerRender`、`TestImagePreviewToolbar`、`TestDisplay2ImageGroupSwitch`、`TestUIUXImagePreviewControlTransitions` 三子测等）；`go test ./ant -count=1` 通过；1556 张 `TestControlScreenshots` 通过且无静态变化；临时探针 `ant/r91_image_cover_probe_test.go` 已删（日志 `.audit/r91-*`）。
+
+### 95.4 仍保留 / 边界
+
+- 本轮只改 Image 缩略图 cover 的 opacity 300ms 曲线；不改预览层本身（Dialog 入场/退场、mask backdrop-filter、img transform、preview 控制按钮与工具条已分别走 EaseCSS）。不改遮罩颜色/30% alpha/Eye 图标尺寸/缩略图布局；焦点可见性显示遮罩的行为仍由既有 FocusVisible 绑定。
+- MyGo ReduceMotion 仅让 moves 直达，Opacity/Colors 仍平滑（既有边界）。Sidebar 箭头 MotionSlow 与 SidebarSection MotionMid 的 antd 依据仍待后续核对；Upload list.js 文件图标/`picture.js:181` 图标 hover、Menu 几何、Notification 600ms/200ms 列表容器高度、MyGo ghost 退场内容子树、成功/Steps 渐变与逐控件“交互 / 精致感”等旧 backlog 不变；整体 goal 保持 active。

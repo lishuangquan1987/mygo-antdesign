@@ -4,6 +4,12 @@
 
 ## [Unreleased]
 
+### Round 87：Image 缩略图 hover 遮罩 300ms opacity 过渡改 CSS ease（2026-12-26，goal round 87）
+
+- **动效曲线对齐**：antd 6.7.2 `image/style/index.js:18-33` 的 `.ant-image-cover` 为 `transition: opacity 300ms`（未写 timing-function → CSS 默认 ease）；本库 `imageThumb` cover 原用 `internal.MotionSlow()`（EaseAntdInOut）。`ant/media.go` 新增 `imageHoverCoverMotion = ui.Animation{300ms, internal.EaseCSS}` 并替换该 Opacity 动画；遮罩/图标/尺寸/点击语义不变，无新 API。
+- **测试**：新增 `ant/uiux_image_cover_motion_test.go::TestUIUXImageCoverHoverCSSEase`（240×160，白 bitmap）：中心 `(16,32)` R `255→230→220`，progress .714 vs `EaseCSS(128/300)=.719`（旧 .343），300ms 停帧。全 Image/ant、1556 golden（无变化）通过；探针 r91 已删。
+- **边界**：只改缩略图 cover opacity 曲线；preview 层/背板 blur/img transform、颜色/alpha/图标/布局与旧 backlog 不变；整体 goal active。
+
 ### Round 86：Tabs 线型页签 hover/激活 300ms 颜色过渡改 CSS ease（2026-12-26，goal round 86）
 
 - **动效曲线对齐**：antd 6.7.2 `tabs/style/index.js:544-546` 的线型 `.ant-tabs-tab-btn` 声明 `transition: all 300ms`（未写 timing-function → CSS 默认 ease）；卡片 tabs line799 为显式 easeInOut。`ant/tabs.go` 新增 `tabsLineColorMotion = ui.Animation{300ms, internal.EaseCSS}`，替换 tabsLineTab 的 MotionSlow Colors；卡片两处 MotionSlow/竖向/墨条/几何/语义不变，无新 API。

@@ -493,6 +493,12 @@
 - **测试/证据**：新增 `ant/uiux_tour_close_motion_test.go::TestUIUXTourCloseAbsolutePositionAndHeaderWidth`（short「欢迎」/long 31字，800×500）：panel RoleDialog 520，close 距上/右 21.000；标题宽 448→455.999（=panel.W−42−button.W），长标题 H42.234 换行后标题 Y=close Y 320.765；panel H 仍 156.00201/176.23538。全 Tour/ant 通过；1556 golden 无变化；探针 r84 已删（日志 `.audit/r84-*`）；docs/20 §88。
 - **仍保留**：只补 absolute + header calc；未重写 antd inner/header/description/footer padding 结构（本地仍统一 panel padding20）；Tour 定位/目标镂空/其它按钮、Notify 高度等旧 backlog 不变；整体 goal active。
 
+### Round 81（goal round 81，2026-12-26 14:xx）
+
+- **已实现**：`ant/display.go` 新增 `cardHoverMotion = ui.Animation{200ms, internal.EaseCSS}`；CardHoverable 的 `ui.Animate(&ui.Transition{Animation: internal.MotionMid(), Shadow:true, Colors:true})` 换为 cardHoverMotion。对齐 antd 6.7.2 card/style/index.js:253-259（hoverable 的 box-shadow/border-color 200ms 未写 timing-function → CSS ease）；同一时长/阴影目标/布局/语义，无新 API。
+- **测试/证据**：新增 `ant/uiux_card_hover_motion_test.go::TestUIUXCardHoverBorderCSSEase`（300×200，Column padding16 Card 悬停查看/CardHoverable）。扫描初始底边框 #f0f0f0 横线中点；Hover→96ms 底边框 `240→254→255` progress .933 vs EaseCSS(.64)=.910（旧 .80），300ms 停帧，终态白。全 Card/ant 通过；1556 golden 无变化；探针 r85 已删；docs/20 §89。
+- **仍保留**：只修 CardHoverable 曲线；CardGrid transition、actions/meta hover color 等未动；ReduceMotion Colors/Shadow 仍平滑；其余旧 backlog 不变；整体 goal active。
+
 ---
 
 ## 0. 用户要求与当前停止点

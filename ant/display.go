@@ -17,6 +17,12 @@ import (
 // antd motionEaseInOut。
 var tagColorMotion = ui.Animation{Duration: 200 * time.Millisecond, Ease: internal.EaseCSS}
 
+// cardHoverMotion 对齐 antd 6.7.2 card/style/index.js:253-259：
+// `.ant-card-hoverable` 的 box-shadow / border-color 都是 200ms transition
+// （motionDurationMid，未写 timing-function → CSS 默认 ease）；此前误用
+// internal.MotionMid 的 antd motionEaseInOut。
+var cardHoverMotion = ui.Animation{Duration: 200 * time.Millisecond, Ease: internal.EaseCSS}
+
 // tagColor 标签预设色系（antd Tag 的 color 属性常用子集）。包内类型：外部经
 // TagSuccess / TagWarning 等 Option 设置，不直接使用枚举值。
 type tagColor string
@@ -576,7 +582,7 @@ func Card(title string, body func(), opts ...CardOption) ui.Element {
 		shadows := cardShadowHover(t)
 		elStyle = append(elStyle,
 			style.Hover(style.BorderColor(style.Transparent), style.Shadow(shadows[0], shadows[1:]...)),
-			ui.Animate(&ui.Transition{Animation: internal.MotionMid(), Shadow: true, Colors: true}),
+			ui.Animate(&ui.Transition{Animation: cardHoverMotion, Shadow: true, Colors: true}),
 		)
 	}
 	el := ui.Column().Style(elStyle...)

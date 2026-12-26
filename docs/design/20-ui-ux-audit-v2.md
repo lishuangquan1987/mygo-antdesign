@@ -2204,3 +2204,24 @@
 
 - 本轮只把 Tour 关闭按钮移出 header flow、改为 antd 的 absolute top/right=padding，并用 header 右留白补 `calc(100%−closeBtnSize)`；未改关闭按钮自身的尺寸/颜色/200ms CSS ease（Round79），也未改 Tour 的定位（右下浮动、无 target/placement API）、文字样式、统一 panel padding20 与其它 padding/结构拆分（antd 的 inner/header/description/footer 各自 padding 未重写）。
 - 不改 Confirm/Tour 其它按钮、文案、回调、入退场动画或焦点隔离；ReduceMotion 仅让 moves 直达、Colors 仍平滑（引擎边界）。Upload list.js 文件图标/`picture.js:181` 图标 hover、Menu 几何、Notification 600ms/200ms 列表容器高度、MyGo ghost 退场内容子树、成功/Steps 渐变与逐控件“交互 / 精致感”等旧 backlog 不变；整体 goal 保持 active。
+
+## 89. Round 81：CardHoverable 200ms 阴影/边框过渡改 CSS ease（2026-12-26，goal round 81）
+
+### 89.1 对照与缺口
+
+- antd 6.7.2 `card/style/index.js:253-259` 的 `.ant-card-hoverable` 声明 `transition: box-shadow 200ms, border-color 200ms`（`motionDurationMid`，未写 timing-function → CSS 默认 ease）：hover 时 `borderColor:transparent` 并换成 `boxShadow:cardShadow`。本库 `ant/display.go` 的 CardHoverable 已有 `Hover(Transparent border, cardShadow)` + `ui.Animate(&ui.Transition{Animation: internal.MotionMid(), Shadow: true, Colors: true})`，但 `internal.MotionMid()` 是 200ms **antd motionEaseInOut**（EaseAntdInOut，见 `internal/motion.go`），与 antd 的 CSS 默认 ease 不一致。
+- 旧探针（300×200，Column padding16，`Card("悬停查看", Paragraph("说明"), CardHoverable())`）：初始底边框为 `colorBorderSecondary` #f0f0f0，静止不请求帧；Hover 后请求帧，96ms 采样底边框 `#fcfcfc`，300ms 终态白色并停帧。边框红通道 progress=`(240−252)/(240−255)=0.80`，对 EaseAntdInOut(.64)=.821（8bit 量化），而非 CSS ease(.64)=.910。阴影下方固定像素轨迹随模糊/透明度非线性（最高差异像素 .745），不用于曲线断言。
+
+### 89.2 实现
+
+- `ant/display.go` 新增包级 `cardHoverMotion = ui.Animation{Duration: 200ms, Ease: internal.EaseCSS}`（对齐上述 card/style 的默认 ease），并把 CardHoverable 的 `ui.Animate` 从 `internal.MotionMid()` 换为 `cardHoverMotion`；仍为同一 `Shadow:true, Colors:true` 过渡(200ms)、同一 hover 目标（透明边框 + cardShadow 三层阴影）、同尺寸/布局/语义，无新 API。`display.go` 中 `MotionMid()` 仅此一处使用，无其它 Card 过渡被改。
+
+### 89.3 测试、证据
+
+- 新增 `ant/uiux_card_hover_motion_test.go::TestUIUXCardHoverBorderCSSEase`（300×200，Light standard，locale zh-Hans）：从初始图底向上扫描一条 ≥120px 的 #f0f0f0 连续底边框横线并取中点（避开圆角）。Hover 后 96ms 采样：`240→254→255`，R progress=`(240−254)/(240−255)=0.933`，对 `EaseCSS(.64)=.910`（旧 EaseAntdInOut 同点为 .80）；测试断言 |progress−.910|≤.04、中间非端点、终态 #ffffff、300ms 停帧及 hover 后 Advance16ms 不再请求帧。
+- 全 Card 测试通过（`TestDisplay1CardHoverableShadow`、`TestDisplay1CardStateCombinations`、`TestCardLayout` 等）；`go test ./ant -count=1` 通过；1556 张 `TestControlScreenshots` 通过且无静态变化；临时探针 `ant/r85_card_hover_probe_test.go` 已删（日志 `.audit/r85-*`）。
+
+### 89.4 仍保留 / 边界
+
+- 只修 CardHoverable 的 200ms 阴影/边框过渡曲线（同一时长、目标与阴影不变）；未迁 `card/style/index.js:72` 的 CardGrid `all 200ms`，也未给 `card-actions`/`card-meta` 的 a/icon hover color 200ms 新加相应路径（本地 actions 内容为调用方任意闭包，沿用既有实现）。Card 尺寸/内边距/阴影形状/标题/extra/actions 布局未改。
+- MyGo ReduceMotion 仅让 moves 直达，Colors/Shadow 仍平滑（既有边界）。Upload list.js 文件图标/`picture.js:181` 图标 hover、Menu 几何、Notification 600ms/200ms 列表容器高度、MyGo ghost 退场内容子树、成功/Steps 渐变与逐控件“交互 / 精致感”等旧 backlog 不变；整体 goal 保持 active。

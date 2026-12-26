@@ -4,6 +4,12 @@
 
 ## [Unreleased]
 
+### Round 81：CardHoverable 200ms 阴影/边框过渡改 CSS ease（2026-12-26，goal round 81）
+
+- **动效曲线对齐**：antd 6.7.2 `card/style/index.js:253-259` 的 `.ant-card-hoverable` 为 `transition: box-shadow 200ms, border-color 200ms`（未写 timing-function → CSS 默认 ease）。`ant/display.go` 新增 `cardHoverMotion = ui.Animation{200ms, internal.EaseCSS}`，把 CardHoverable 上 `internal.MotionMid()`（200ms antd easeInOut）换为它；仍是同一 Shadow+Colors 200ms，不改 hover 目标/阴影/布局/任意 API。
+- **测试**：新增 `ant/uiux_card_hover_motion_test.go::TestUIUXCardHoverBorderCSSEase`（300×200）：初始扫描底边框 `#f0f0f0` 横线中点，Hover 96ms 后 `240→254→255`，progress .933 vs `EaseCSS(.64)=.910`（旧值 .80）；300ms 停帧、终态白、结束不再请求帧。全 Card/ant 通过；1556 golden 无变化；探针 r85 已删。
+- **边界**：只改 CardHoverable 曲线；CardGrid/actions 等其它 Card transition 与全部旧 backlog 不变；整体 goal active。
+
 ### Round 80：Tour 关闭按钮绝对定位 + header 宽度 calc(100%−closeBtnSize)（2026-12-26，goal round 80）
 
 - **布局对齐**：antd 6.7.2 `tour/style/index.js:65-79,96-102` 的 `.ant-tour-close` 为 `position:absolute; top/right=padding`，header 宽 `calc(100%-closeBtnSize)`。本库 Round79 后仍把 close 放 header Row（Title Grow + Close + Gap8），标题宽 448（panel 内宽478−close22−gap8），antd 应为456。`ant/feedback_more.go::Tour` 改为 header `MinHeight/PaddingEnd=closeSize`（22.000977，无 Gap），close 成为 panel 直接子级并加 `Position(Absolute), Top(t.Space(5)), Right(t.Space(5))`；MyGo padding-box 语义使上/右仍距21（边框1+padding20）。保留 RoleButton/焦点/键盘/点击/Wave 与 Round79 颜色/过渡；无新 API。

@@ -163,6 +163,9 @@ func Upload(files *ui.Signal[[]UploadFile], opts ...UploadOption) ui.Element {
 						s.Height(t.Space(26)),
 						s.Radius(internal.ControlRadius(t, Large)),
 						s.BorderWidth(1),
+						// 边框颜色/虚线由下面的覆盖层绘制（要有独立的 Colors 过渡，
+						// 不能占用本 cell 的 EaseInOutCirc Enter/Exit Transition）。
+						s.BorderColor(s.Transparent),
 						s.Background(s.Palette.Surface),
 						s.Align(s.Center),
 						s.Justify(s.Center),
@@ -172,23 +175,6 @@ func Upload(files *ui.Signal[[]UploadFile], opts ...UploadOption) ui.Element {
 						s.Enter(s.Collapse(true), s.Opacity(0)),
 						s.Exit(s.Collapse(true), s.Opacity(0)),
 					}
-					// 描边色/虚线样式随文件状态实时更新：错误红实线、上传中虚线、
-					// 完成灰实线；错误行不挂主色 hover。
-					attrs = append(attrs, s.Dynamic(func() s.Attr {
-						f := store.Get()
-						bc, bs := s.Palette.Border, s.Solid
-						switch f.Status {
-						case UploadError:
-							bc = s.Palette.Danger
-						case UploadUploading:
-							bs = s.Dashed
-						}
-						a := []s.Attr{s.BorderColor(bc), s.BorderStyle(bs)}
-						if !cfg.disabled && f.Status != UploadError {
-							a = append(a, s.Hover(s.BorderColor(s.Palette.Accent)))
-						}
-						return s.Of(a...)
-					}))
 					cell := ui.ButtonBase().Style(attrs...).Label(func() string {
 						f := store.Get()
 						if cfg.disabled {
@@ -238,6 +224,33 @@ func Upload(files *ui.Signal[[]UploadFile], opts ...UploadOption) ui.Element {
 								}
 							})
 						})
+						// 已选 picture-card 文件格的描边：antd picture.js:103
+						// border-color 300ms。覆盖层覆盖 cell 的透明 1px 边框，
+						// 独立 Colors 过渡不和 cell 的 Enter/Exit Transition 冲突。
+						// 状态驱动态：错误红实线、上传中虚线、其余灰实线；
+						// 错误行不挂主色 hover，hover 色为 colorPrimary。
+						ui.Box().Style(
+							s.Position(s.Absolute),
+							s.Left(-internal.LineWidth), s.Top(-internal.LineWidth),
+							s.Right(-internal.LineWidth), s.Bottom(-internal.LineWidth),
+							s.Radius(internal.ControlRadius(t, Large)),
+							s.BorderWidth(1),
+							s.Dynamic(func() s.Attr {
+								f := store.Get()
+								bc, bs := s.Palette.Border, s.Solid
+								switch f.Status {
+								case UploadError:
+									bc = s.Palette.Danger
+								case UploadUploading:
+									bs = s.Dashed
+								}
+								if !cfg.disabled && f.Status != UploadError && hovered.Get() {
+									bc = s.Palette.Accent
+								}
+								return s.Of(s.BorderColor(bc), s.BorderStyle(bs))
+							}),
+							ui.Animate(&ui.Transition{Animation: uploadHoverColorMotion, Colors: true}),
+						).PassThrough(true)
 					})
 					if !cfg.disabled {
 						cell.OnClick(func() {

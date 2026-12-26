@@ -489,8 +489,17 @@ func TestUIUXMotionUploadPictureKeepsRow(t *testing.T) {
 	if got := bound(); got != before {
 		t.Errorf("图片卡片错误态 bounds 变化 %+v -> %+v", before, got)
 	}
+	// 状态切换现在合法地过渡描边色 300ms（antd picture.js:103 border-color）；
+	// 这不是重播 Enter，bounds 在过渡前后都不变。等描边过渡完后必须停稳。
 	if tt.Animating() {
-		t.Error("图片卡片切错误态仍有动画（不应重播 Enter）")
+		tt.Advance(400 * time.Millisecond)
+		tt.Frame()
+	}
+	if tt.Animating() {
+		t.Error("图片卡片切错误态描边过渡结束后仍有动画（不应重播 Enter）")
+	}
+	if got := bound(); got != before {
+		t.Errorf("图片卡片错误态过渡后 bounds 变化 %+v -> %+v（卡片被重建）", before, got)
 	}
 	tt.Close()
 }

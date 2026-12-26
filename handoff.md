@@ -348,6 +348,12 @@
 - **测试/证据**：新增 `ant/uiux_colorpicker_motion_test.go::TestUIUXColorPickerTriggerColorTransitions`（480×320, Column padding24 width240, ColorPicker signal #1677ff）。RoleButton “选择颜色” bounds {24,24,32,32}，顶边最深像素(30,24) 初始 d9d9d9。hover：b9cbe1→71abf3→4e9cfc→4197ff→4096ff 停帧；展开（指针仍在 trigger，border 保持 4096ff）halo (40,22)：ffffff→e9f2ff→e7f1ff 停；MoveTo(4,310) 后 border：3790ff→2381ff→1a7aff→1677ff 停。`go test ./ant -count=1`、`TestControlScreenshots`（1556无变化）通过。探针 `.audit/r60-colorpicker-probe*.log` 已删；docs/20 §64。
 - **仍保留**：只迁 trigger；内部色块换色、清除按钮 50ms、presets 色块/transform、Popup 内 MyGo 原生 ColorPicker 面板等过渡未做；ColorPanel 未改。ReduceMotion Colors/Shadow 仍平滑；Steps current、已选 picture-card 文件格 hover、Table表头其余、Menu几何、Notification600ms/200ms高度、MyGo ghost、逐控件精致感等旧backlog。整体goal active。
 
+### Round 57（goal round 57，2026-12-26 09:xx）
+
+- **已实现**：关闭 §63.4 已选 picture-card 文件格 hover 描边边界。`ant/upload.go` cell：保留 BorderWidth(1) 但 BorderColor(Transparent)，删除硬切 Dynamic 描边；cell.Children 增 absolute 覆盖 Box（Left/Top/Right/Bottom -1、同 Radius、BorderWidth1、PassThrough(true)），挂 uploadHoverColorMotion Colors 300ms + Dynamic（状态：Error Danger 实线/Uploading Dashed/其余 Border 实线；!disabled && !Error && hovered → Accent #1677ff）。cell 原 300ms EaseInOutCirc Opacity+Size Enter/Exit 不动；复用既有 hovered 信号。无新 API；静态像素/布局不变（golden 通过）。
+- **测试/证据**：`uiux_upload_hover_motion_test` 第四段 picture_file_border：RoleButton `移除 封面.png` bounds {24,24,104,104}，顶边 (32,24) d9d9d9→c4cfdd→82adea→4d93f4→2e83fa→1e7bfd→1777ff→1677ff 停帧，移出500ms回 d9d9d9。`TestUIUXMotionUploadPictureKeepsRow` 改为错误态立即 bounds 不变，Advance(400)+Frame 后 !Animating 且 bounds 仍不变（描边合法动画非重播 Enter）。`go test ./ant -count=1`、`TestControlScreenshots`（1556 无变化）通过。探针 `.audit/r61-picture-border-probe.log` 已删；docs/20 §65。
+- **仍保留**：Upload 列表文件名/操作图标 all 300ms（list.js:37/51）未做；Dragger dragOver 背景额外补间（§63.4）；状态描边色现也平滑 300ms（border-style 离散切换即时）。ReduceMotion Colors 仍平滑；Steps current、Table表头其余、Menu几何、Notification600ms/200ms高度、MyGo ghost、逐控件精致感等旧backlog。整体goal active。
+
 ---
 
 ## 0. 用户要求与当前停止点

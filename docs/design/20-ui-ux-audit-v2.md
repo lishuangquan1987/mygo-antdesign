@@ -1586,6 +1586,8 @@
 ### 63.4 仍保留 / 边界
 
 - 只补 Dragger hover / list-item hover / picture-card 上传格（select）hover 的颜色过渡；**已选 picture-card 文件格**（已有 300ms EaseInOutCirc 的 Enter/Exit + Size/Opacity Transition，MyGo 单槽无法再叠 Colors）hover 描边仍硬切，antd picture.js:103 的 border-color 300ms 尚未对已选卡片迁移；upload list.js 的文件名/操作图标 `transition: all 300ms`、list.js:37/51 文本色路径也未做。Dragger 的 Colors 会把 dragOver 的背景色也补间 300ms（antd 此处只声明 border-color）。
+
+> **后续（Round 57，§65）：** 已选 picture-card 文件格 hover 描边已用独立覆盖层关闭；upload list.js 文件名/操作图标与 Dragger dragOver 边界仍如本段。
 - MyGo ReduceMotion 仅让 moves（Pose/Position/Size）直达，Colors 仍平滑（既有边界）。Steps `current` 状态重建过渡仍未做（§57.4）；Tree token 已由 §62 更正；Table 表头 th/其它 transition（§58.4）、Menu 几何、Notification 600ms/200ms 列表容器高度、MyGo ghost 退场内容子树、成功/Steps 渐变与逐控件“交互 / 精致感”等旧 backlog 不变；整体 goal 保持 active。
 
 ## 64. Round 56：ColorPicker trigger hover / 展开 200ms 颜色与阴影过渡（2026-12-26，goal round 56）
@@ -1611,4 +1613,29 @@
 ### 64.4 仍保留 / 边界
 
 - 只迁 ColorPicker **trigger** 的 `all 200ms` 颜色/阴影路径；内部色块 `Background(color)` 换色、清除按钮（index.js:54 `all 50ms`）、presets 色块 `border-color 200ms EaseInBack`/`transform 200ms EaseOutBack` 等 popup 内过渡未做；Popup 内容仍然是 MyGo 原生 `ui.ColorPicker` 面板，未重写。ColorPanel 常驻面板未改。
-- MyGo ReduceMotion 仅让 moves（Pose/Position/Size）直达，Colors/Shadow 仍平滑（既有边界）。Steps `current` 状态重建过渡仍未做（§57.4）；已选 picture-card 文件格 hover 描边（§63.4）未做；Table 表头 th/其它 transition（§58.4）、Menu 几何、Notification 600ms/200ms 列表容器高度、MyGo ghost 退场内容子树、成功/Steps 渐变与逐控件“交互 / 精致感”等旧 backlog 不变；整体 goal 保持 active。
+- MyGo ReduceMotion 仅让 moves（Pose/Position/Size）直达，Colors/Shadow 仍平滑（既有边界）。Steps `current` 状态重建过渡仍未做（§57.4）；已选 picture-card 文件格 hover 描边（§63.4）已由 §65 关闭；Table 表头 th/其它 transition（§58.4）、Menu 几何、Notification 600ms/200ms 列表容器高度、MyGo ghost 退场内容子树、成功/Steps 渐变与逐控件“交互 / 精致感”等旧 backlog 不变；整体 goal 保持 active。
+
+## 65. Round 57：Upload 已选 picture-card 文件格 hover 描边 300ms（覆盖层解耦单槽 Transition）（2026-12-26，goal round 57）
+
+### 65.1 对照与缺口
+
+- antd 6.7.2 `upload/style/picture.js:103` 给已选 picture-card 文件格（`.ant-upload-select` 同级 `.ant-upload-list-item` 的外层）声明 `transition: border-color 300ms`（缺省 CSS ease）；hover 时 `borderColor: token.colorPrimary`（`#1677ff`）。
+- §63.4 已登记：本库 `ant/upload.go` 的已选 picture-card cell 已有一个 300ms `EaseInOutCirc` 的 `Opacity:true, Size:true` Transition 用于 Enter/Exit（upload/style/motion.js），而 MyGo 的 `ui.Animate` 只存一个 Transition；直接再加 Colors 会覆盖或改变原有 Enter/Exit 曲线。本轮用**独立覆盖层**解耦：cell 原 Transition 不动，描边交给覆盖 Box 自己的 300ms Colors。
+
+### 65.2 实现
+
+- `ant/upload.go` 的已选 picture-card cell：
+  - cell 保留 `s.BorderWidth(1)` 占位但 `s.BorderColor(s.Transparent)`；删除 cell 上原本硬切的 `s.Dynamic{BorderColor/BorderStyle/Hover}` 块。cell 的 300ms `EaseInOutCirc` `Opacity+Size` Transition 与 Enter/Exit 保持不变。
+  - cell.Children 末尾新增一个 `ui.Box()` 覆盖层：`s.Position(s.Absolute)`、`Left/Top/Right/Bottom(-1)`（相对父级 border 内的 padding box，正好盖住外 1px 边框）、相同 `Radius`、`s.BorderWidth(1)`，`.PassThrough(true)` 不抢点击/焦点；挂 `ui.Animate(&ui.Transition{Animation: uploadHoverColorMotion, Colors: true})` 与 `s.Dynamic`：从原 cell 逻辑迁移状态描边（错误红实线、上传中虚线、其余灰实线），错误/禁用不挂主色；`hovered.Get()` 为真时 hover 色取 `s.Palette.Accent`（colorPrimary）。
+- 复用既有 `hovered` 信号（cell.OnHover 写入，原用于显示「移除」文案）；覆盖层透明的其余区域不影响内容。静态像素/布局不变；无新导出 API。状态切换（如 Uploading→Error）的描边色也因同一覆盖层走 300ms Colors；BorderStyle 离散切换（dashed/solid）不补间，与 antd border-color-only 一致。
+
+### 65.3 测试、证据
+
+- 扩展 `ant/uiux_upload_hover_motion_test.go::TestUIUXUploadHoverColorTransitions`，新增第四段 `picture_file_border`（800×420 Tester；`Upload(files=[封面.png], UploadPictureCard())`）。Access RoleButton `移除 封面.png` bounds `{24,24,104,104}`；顶边 y24 最深边框像素 (32,24) 初始 `#d9d9d9`。`Hover("封面.png")` 后 `FrameRequested`，首帧 `#c4cfdd`，逐帧 `#82adea → #4d93f4 → #2e83fa → #1e7bfd → #1777ff → #1677ff`（colorPrimary）停帧；移出 500ms 回 `#d9d9d9`。
+- 原 `ant/uiux_motion_r4_test.go::TestUIUXMotionUploadPictureKeepsRow` 之前把错误态切换 `Animating()==false` 当作“不重播 Enter”；现在描边色合法地走 300ms，改为：立即检查 bounds 不变，再 `Advance(400ms)+Frame` 等描边结束后断言 `!Animating()` 且 bounds 仍不变（仍能抓整卡重建）。
+- 探针日志 `.audit/r61-picture-border-probe.log`（临时 `ant/r61_picture_border_probe_test.go` 已删）。`go test ./ant -count=1`、`go test ./samples -run '^TestControlScreenshots$' -count=1`（1556 张，静态边框位置/像素无变化）通过；静态门禁/lint/API 兼容/文档覆盖与全量 `go test ./... -count=1` 见收尾日志。
+
+### 65.4 仍保留 / 边界
+
+- 本轮只关闭已选 picture-card 文件格 hover 描边。Upload 列表的文件名/操作图标 `transition: all 300ms`（list.js:37/51）与 list.js:37 文本色路径仍未做；Dragger 的 Colors 对 dragOver 背景的额外补间边界不变（§63.4）。覆盖层让状态切换时描边色也平滑 300ms（新增的合法行为）。
+- MyGo ReduceMotion 仅让 moves（Pose/Position/Size）直达，Colors 仍平滑（既有边界）。Steps `current` 状态重建过渡仍未做（§57.4）；Table 表头 th/其它 transition（§58.4）、Menu 几何、Notification 600ms/200ms 列表容器高度、MyGo ghost 退场内容子树、成功/Steps 渐变与逐控件“交互 / 精致感”等旧 backlog 不变；整体 goal 保持 active。

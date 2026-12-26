@@ -4,6 +4,11 @@
 
 ## [Unreleased]
 
+### Round 57：Upload 已选 picture-card 文件格 hover 描边 300ms（2026-12-26，goal round 57）
+
+- **动效对齐**：关闭 §63.4 边界。`ant/upload.go` 的已选 picture-card cell 保留 1px 透明边框占位与原 300ms EaseInOutCirc Enter/Exit Transition；描边改由绝对覆盖层 Box（Insets -1、`PassThrough`）独立挂 300ms EaseCSS `Colors`，状态描边（错误红实线/上传中虚线/灰实线）与 hover 主色 #1677ff 都随 300ms 补间。静态像素/布局不变，无新 API。
+- **测试**：`TestUIUXUploadHoverColorTransitions` 新增第四段 `picture_file_border`（初始 `#d9d9d9→#c4cfdd→…→#1677ff` 停帧，移出回 `#d9d9d9`）；`TestUIUXMotionUploadPictureKeepsRow` 更新为等待合法描边色过渡后确认未重播 Enter。`go test ./ant`、`TestControlScreenshots`（1556 无变化）通过；docs/20 §65。
+
 ### Round 56：ColorPicker trigger hover / 展开 200ms 颜色与阴影过渡（2026-12-26，goal round 56）
 
 - **动效对齐**：`ant/media.go` 的 ColorPicker trigger 追加 `ui.Animate{Animation: 200ms EaseCSS, Colors:true, Shadow:true}`，对齐 antd `color-picker/style/index.js:203-213` 的 trigger `transition: all 200ms`：hover 描边 `#d9d9d9→…→#4096ff`（colorPrimaryHover）；展开时 2px 10% 光环从白淡入 `#e7f1ff`；展开态指针移出 hover 后描边 `#4096ff→…→#1677ff`（colorPrimary）。trigger 尺寸/圆角/点击/面板不变，无新 API。

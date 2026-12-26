@@ -1,6 +1,7 @@
 package ant_test
 
 import (
+	"fmt"
 	"image"
 	"slices"
 	"testing"
@@ -209,6 +210,64 @@ func TestUIUXUploadHoverColorTransitions(t *testing.T) {
 		tt.Frame()
 		if got := pix(); got != start {
 			t.Errorf("picture-card 上传格移出应回初始 border：got=%06x want=%06x", got, start)
+		}
+	})
+
+	// 已选 picture-card 文件格：cell 自己的单槽 Transition 已被 300ms
+	// EaseInOutCirc Enter/Exit 占用，故改由独立绝对覆盖层承担边框 Colors
+	// 300ms（antd picture.js:103）；hover 时描边→colorPrimary #1677ff。
+	t.Run("picture file border", func(t *testing.T) {
+		files := ui.NewSignalFunc([]ant.UploadFile{{Name: "封面.png", Path: "/c.png"}}, slices.Equal)
+		tt := ui.NewTester(func() {
+			ant.Apply(ant.Light())
+			ui.Column().Style(s.Padding(24), s.Width(700)).Children(func() {
+				ant.Upload(files, ant.UploadPictureCard())
+			})
+		}, 800, 420)
+		defer tt.Close()
+		tt.SetLocale("zh-Hans")
+		tt.Frame()
+		tt.Frame()
+		cell, ok := tt.AccessByRole(ui.RoleButton, fmt.Sprintf(dl.UploadRemoveFormat, "封面.png"))
+		if !ok {
+			t.Fatal("找不到已选 picture-card 文件格")
+		}
+		if cell.Bounds.W != 104 || cell.Bounds.H != 104 {
+			t.Fatalf("已选 picture-card bounds=%+v，want 104×104", cell.Bounds)
+		}
+		topY := int(cell.Bounds.Y)
+		bx, start := uploadDarkestTopPixel(tt.Image(),
+			int(cell.Bounds.X)+1, int(cell.Bounds.X+cell.Bounds.W)-1, topY)
+		if start != 0xd9d9d9 {
+			t.Fatalf("已选 picture-card 初始边框=%06x，want colorBorder #d9d9d9", start)
+		}
+		pix := func() uint32 { return uiuxPx(tt.Image(), float32(bx), float32(topY)) }
+		if err := tt.Hover("封面.png"); err != nil {
+			t.Fatal(err)
+		}
+		tt.Frame()
+		if !tt.FrameRequested() {
+			t.Fatal("已选 picture-card 文件格悬停应启动 300ms border-color 过渡并请求帧")
+		}
+		first := pix()
+		if first == start || first == 0x1677ff {
+			t.Errorf("已选 picture-card 文件格 hover 首帧应在 border→colorPrimary 之间：got=%06x", first)
+		}
+		samples := append([]uint32{first}, uploadColorLoop(tt, pix)...)
+		if tt.FrameRequested() {
+			t.Fatal("已选 picture-card 文件格 hover 过渡超过预期帧仍未停稳")
+		}
+		if got := samples[len(samples)-1]; got != 0x1677ff {
+			t.Errorf("已选 picture-card 文件格 hover 终态=%06x，want colorPrimary #1677ff", got)
+		}
+		if !containsOtherThan(samples, start, 0x1677ff) {
+			t.Errorf("已选 picture-card 文件格 hover 应经过中间色：samples=%06x", samples)
+		}
+		tt.MoveTo(ui.Point{X: 4, Y: 400})
+		tt.Advance(500 * time.Millisecond)
+		tt.Frame()
+		if got := pix(); got != start {
+			t.Errorf("已选 picture-card 文件格移出应回初始 border：got=%06x want=%06x", got, start)
 		}
 	})
 }

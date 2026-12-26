@@ -676,6 +676,14 @@
 - **验证**：`go test ./ant -run Progress -count=1`、`go test ./ant-mobile -count=1`（含 Progress success/渐变与 16 张 mobile golden）通过；gofmt、git diff --check 干净。docs20 §117、CHANGELOG Round109。无 golden/API/行为变化。
 - **仍保留**：Notification 600ms/200ms 容器高度、Menu 几何（本地无独立 Menu 状态）、ghost 退场内容子树、ReduceMotion 等旧 backlog 不变；整体 goal active。
 
+### Round 119（goal round 119，2026-12-27 00:xx）
+
+- **缺口/旧探针**：antd date-picker/style/index.js:156-171 picker suffix transition opacity/color motionDurationMid 200ms CSS ease；本地 TimeInput 显式可点时钟 ButtonBase（28×28 hover FillSecondary 是既有适配）无 Animate。旧探针 420×180 Light padding24 Width420，RoleButton bounds{216,26,28,28}、采样顶内2px(230,28)：初始ffffff→MoveTo立即f0f0f0 frame/anim=false。
+- **实现**：`ant/picker.go:18::pickerCellColorMotion` 200ms EaseCSS 复用到时钟；`:84-85` 时钟 ButtonBase Style Hover 后加 `ui.Animate(Colors:true)`；注释引 suffix 200ms。只给既有 hover 背景加 Colors，不改28×28命中/位置/Icon/面板/点击/键盘/aria/Disabled/ReadOnly/API。
+- **验证**：`uiux_timeinput_clock_motion_test.go:20::TestUIUXTimeInputClockHoverColorTransition`：白→首帧fefefe→96 f1f1f1→200停帧f0f0f0→移出200回白。full ant PASS、1556 golden PASS无变化；探针删，docs20 §127，日志 `.audit/r127-*`。
+- **额外审计**：下载 antd-mobile 5.43 tgz 到 .audit（非源码），检索全部 CSS transition：button/collapse/dropdown/floating-bubble/progress-bar/progress-circle/rate/segmented/switch；本地对应已各有 Animate（Dropdown 简化无独立箭头节点）；本轮无 mobile 代码改。
+- **仍保留**：只补时钟 hover底色200ms；不改其它时间面板/焦点环/Disabled等或 API；旧 backlog 不变；整体 goal active。
+
 ### Round 118（goal round 118，2026-12-26 23:xx）
 
 - **缺口/旧探针**：antd `typography/style/mixins.js:40-66 getLinkStyles` 对 Link 展开 `operationUnit(token)`（typography/style/index.js:145-165 transition all motionDurationSlow 300ms CSS ease；colorLink→LinkHover/Active）。本库 Typography 复制按钮 Round70 §78 已用 typographyActionMotion300，但 `native.go::Link`（ant Typography.Link）没有 Animate。旧探针 420×120 Light padding24，RoleLink bounds{24,24,372,22.001}，最深文字和初始396→MoveTo立即537 frame/anim=false。

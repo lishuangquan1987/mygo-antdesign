@@ -3049,3 +3049,25 @@
 
 - 本轮只给 ant.Link 既有 hover/pressed 文字色补 operationUnit 300ms CSS ease Colors（hover 与移出有像素回归；pressed 与 hover 共用同一 Transition、未另写按下采样）；不改 antd Typography.Link 的其它 operationUnit 属性（未实现操作按钮）、下划线/焦点环/链接语义/API。Typography 复制按钮的动画/目标仍按 §78；原生 ui.Link 不在本库 ant.Link 的调色范围。
 - 旧 backlog（Notification 600ms/200ms 容器高度、Menu 几何、ghost 退场内容子树、ReduceMotion 等）不变；整体 goal 保持 active。
+
+## 127. Round 119：TimeInput 时钟后缀按钮补齐 200ms CSS ease 的悬停底色过渡（2026-12-26，goal round 119）
+
+### 127.1 对照与缺口
+
+- antd 6.7.2 `date-picker/style/index.js:156-171` 的 `.ant-picker-suffix` 声明 `transition: opacity 200ms, color 200ms`（`motionDurationMid`，未写 timing-function → CSS 默认 ease），是 TimePicker/DatePicker 后缀的 200ms 颜色/透明度时序；antd 的 suffix 本身 `pointerEvents:none`（整个 picker 点击打开）。本库 TimeInput 在原生分段输入上另设**显式可点**时钟 ButtonBase（28×28、hover 背景 FillSecondary、用于打开自建 HH/MM 面板），是既有交互适配；但该按钮没有 `ui.Animate`，hover 背景从白硬切 `f0f0f0`。
+- **旧探针**（420×180 Light，Column padding24/Width420，`TimeInput(now, AriaLabel("开始时间"))`；Access RoleButton「开始时间」bounds `{216,26,28,28}`，采样顶内2px 中点 `(230,28)` 避开居中16px 时钟图标）：初始 `ffffff`、frame/anim=false；MoveTo 后立即 `f0f0f0` 且仍 `FrameRequested=false / Animating=false`（无任何外层/按钮过渡残留）。
+
+### 127.2 实现
+
+- 复用 `ant/picker.go:18::pickerCellColorMotion`（200ms EaseCSS；原用于时间面板 HH/MM cell）；`:13-18` 注释补记同一 motion 也用于时钟后缀的 picker suffix 200ms 依据。
+- `ant/picker.go:84-85` 时钟 ButtonBase Style 在既有 `s.Hover(s.Background(internal.FillSecondary(t)))` 后追加 `ui.Animate(&ui.Transition{Animation:pickerCellColorMotion, Colors:true})`。只给已有 hover 背景补间；不改变按钮 28×28 命中区/Attach 右侧位置/时钟 Icon 色/点击展开/打开态/面板/键盘/aria/Disabled/ReadOnly/API。
+
+### 127.3 验证
+
+- 新增 `ant/uiux_timeinput_clock_motion_test.go:20::TestUIUXTimeInputClockHoverColorTransition`：同 420×180/Column padding24 布局；RoleButton bounds 28×28、采样 `(b.X+b.W/2,b.Y+2)`；初始白→MoveTo 按钮中心 Animating/FrameRequested、首帧 `fefefe`→Advance(96ms) `f1f1f1` 仍动画中→Advance(104ms) 停帧 `f0f0f0`；移出 (2,170) 后 200ms 回程经中间色回白并停帧。旧实现 MoveTo 首帧即 `f0f0f0` 且无帧/动画（失败）。
+- `go test ./ant -run '^TestUIUXTimeInputClockHoverColorTransition$' -count=1 -v` PASS；`go test ./ant -count=1` PASS（既有时间面板 cell 200ms 等测试保持）；`go test ./samples -run '^TestControlScreenshots$' -count=1` PASS（1556 golden 无变化）；临时探针 `ant/r127_timeinput_clock_hover_probe_test.go` 已删，日志 `.audit/r127-*`。
+
+### 127.4 仍保留 / 边界
+
+- 本轮只给 TimeInput 时钟按钮既有 hover 背景补 200ms EaseCSS Colors；不改 antd suffix 的 `pointerEvents:none` / clear 互斥显隐（本地 TimeInput 无 clear，显式时钟按钮是既有适配）、Icon 静态色/面板 slide/时间 cell 200ms/外框 outlined 焦点环（Round110）/Disabled/ReadOnly 不出时钟按钮等；不改按钮几何/点击/aria/API。
+- mobile 审定：antd-mobile 5.43.0 CSS 中仅 button/collapse/dropdown/floating-bubble/progress-bar/progress-circle/rate/segmented/switch 含 transition，本地对应已各有 Animate（Rate 300ms、Segmented颜色、Progress 300/350ms、Collapse 箭头、Switch、Button 150ms opacity）；Dropdown 的标题箭头在本地简化 `Dropdown(open, anchor, options)` 无独立箭头节点，不另造 API。其余旧 backlog 不变；整体 goal 保持 active。

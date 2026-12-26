@@ -12,7 +12,9 @@ import (
 
 // pickerCellColorMotion 对齐 antd date-picker/style/panel.js:478-497：
 // time-panel-cell-inner 的 background-color 200ms（未写 timing-function → CSS
-// 默认 ease）。本库 TimeInput 的小时 / 分钟选项在选中底与悬停底间切换。
+// 默认 ease）。本库 TimeInput 的小时 / 分钟选项在选中底与悬停底间切换；
+// 同时复用于时钟后缀按钮的 hover 背景：picker suffix 声明 opacity/color
+// motionDurationMid（date-picker/style/index.js:156-164，200ms CSS ease）。
 var pickerCellColorMotion = ui.Animation{Duration: 200 * time.Millisecond, Ease: internal.EaseCSS}
 
 // DateInput 日期选择框（antd DatePicker）。date 由调用方以信号持有（v2）：
@@ -80,6 +82,7 @@ func TimeInput(tm *ui.Signal[time.Time], opts ...ControlOption) ui.Element {
 			s.Attach(s.AnchorRight, s.AnchorRight),
 			s.Margin(0, t.Space(1), 0, 0),
 			s.Hover(s.Background(internal.FillSecondary(t))),
+			ui.Animate(&ui.Transition{Animation: pickerCellColorMotion, Colors: true}),
 		).Label(timePickerTriggerLabel(cfg))
 		clock.Children(func() {
 			Icon(iconClockCircle, IconSizeDIP(t.Space(4)), IconColor(internal.TextTertiary(t)))

@@ -4,6 +4,12 @@
 
 ## [Unreleased]
 
+### Round 98：Combobox / Autocomplete 清除按钮对齐 Select 线形 × 与 200ms CSS ease（2026-12-26，goal round 98）
+
+- **状态/动效对齐**：antd 6.7.2 `auto-complete/AutoComplete.js:9,101,152-159` 用 Select 渲染（`mode: Select.SECRET_COMBOBOX_MODE_DO_NOT_USE`），清除按钮走 `.ant-select-clear`（`colorTextQuaternary`→hover `colorIcon`、200ms ease、线形 ×），不是输入类实心圆叉+300ms。本库 `comboboxCore`（Combobox/Autocomplete 共用）此前用 `clearControl`。改为 16×16 线形 Close 按钮、`TextQuaternary` / hover `TextTertiary`、复用 §102 的 `selectClearColorMotion` 200ms `EaseCSS` Colors；图标继承父色。保留 `Clear` 朗读名与原清空/OnChange，输入/弹层/布局/API 不变。
+- **测试**：新增 `ant/uiux_combobox_clear_motion_test.go::TestUIUXComboboxAutocompleteClearHoverColorCSSEase`（360×160，双子测，rect `{312,28,16,16}`）：旧 `dark=120`、`minSum 573→567→462→423→420`（300ms）；新 `dark=12`、`609→603→498→486` 停帧，progress `.902` 对 `.910`；移出淡回基线。Combobox/Autocomplete/AllowClear/全 `ant` 通过；探针 r103 已删。更新 4 张 `select-32-*` golden（`ComboboxCustomDemo`）：RGB diff 仅标准 bbox 12×12=124px / 紧凑 9×9=69px，确认旧灰圆白叉→新透明底线形 ×；删除验证后重生成并二次通过。
+- **边界**：只改 comboboxCore clear 视觉/过渡；保留 `Clear` 朗读名；`opacity` 显隐仍硬切；SelectMulti 标签内小 × / 旧 backlog 不变；整体 goal active。
+
 ### Round 97：SelectSearch 清除按钮改为 Select 线形 × 并补 200ms CSS ease（2026-12-26，goal round 97）
 
 - **状态/动效对齐**：antd 6.7.2 SelectSearch 仍是 Select `showSearch`，清除按钮走 `.ant-select-clear`（`select/style/index.js:48-82`：`colorTextQuaternary`→hover `colorIcon`，200ms ease），不是输入类的实心圆叉+300ms。本库 `select_search.go` 此前误用 `clearControl`。改为 16×16 线形 Close 按钮，`TextQuaternary` / hover `TextTertiary`，复用 §102 的 `selectClearColorMotion` 200ms `EaseCSS` Colors；图标继承父色。输入/弹层/箭头/点击/布局/API 不变，朗读名保留 `Clear`。

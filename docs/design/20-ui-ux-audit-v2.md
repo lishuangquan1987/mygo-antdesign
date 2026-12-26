@@ -2567,3 +2567,24 @@
 
 - 本轮只改 SelectSearch 清除按钮的线形 ×、颜色目标与 200ms Colors；保留其朗读名 `Clear`（未改成 ClearSelect 以避免跨输入类测试/契约变更），且不改输入、过滤、弹层、箭头、点击逻辑、几何/API。`opacity` 显隐过渡仍 `ui.Show` 硬切；SelectMulti 标签内小 × 未改。
 - MyGo ReduceMotion 仅让 moves 直达，Colors/Opacity 仍平滑（既有边界）。Menu 几何（本地无控件）、Notification 600ms/200ms 容器高度、MyGo ghost 退场内容子树、成功/Steps 渐变与逐控件“交互 / 精致感”等旧 backlog 不变；整体 goal 保持 active。
+
+## 106. Round 98：Combobox / Autocomplete 清除按钮对齐 Select 线形 × 与 200ms CSS ease（2026-12-26，goal round 98）
+
+### 106.1 对照与缺口
+
+- antd 6.7.2 `auto-complete/AutoComplete.js:9,101,152-159` 用 Select 渲染：`prefixCls = getPrefixCls('select', customizePrefixCls)`，`mode: Select.SECRET_COMBOBOX_MODE_DO_NOT_USE`。因此 AutoComplete/Combobox 的清除按钮同样走 `.ant-select-clear`（`select/style/index.js:48-82`）：线形 Close 图标、`colorTextQuaternary`→hover `colorIcon`、`color/opacity 200ms ease`；不是输入类 `genAllowClearStyle` 的 12px 实心圆叉+300ms。本库 `ant/combobox.go::comboboxCore` 被 Combobox 与 Autocomplete 共用（27-29、217-231 行），AllowClear 仍调用 `clearControl(t, ...)`（`input.go:152`）。
+- 旧探针（360×160，Column padding20，分别 Combobox / Autocomplete，值「北京」+AllowClear，`tt.Find("清除内容")` rect `{X:312,Y:28,W:16,H:16}`，RGB 和 <700 的暗像素计数）：两者初始 `dark=120`（实心圆）；`minSum 573→Hover567→Advance96 462→Advance200 423`（仍请求帧）→304ms 420 才停，即 300ms。
+
+### 106.2 实现
+
+- `ant/combobox.go::comboboxCore` 的 AllowClear 分支把 `clearControl(t, ...)` 换成自绘 `ui.ButtonBase`（16×16，`Radius(Space(2))`）：`TextColor(internal.TextQuaternary(t))`、`Hover(TextColor(internal.TextTertiary(t)))`、`ui.Animate(&ui.Transition{Animation: selectClearColorMotion, Colors: true})`；子 `Icon(Close, IconSizeDIP(t.Space(2.5)))` 继承父色。保留 Label `loc().Clear` 与原清空逻辑（`selected.Set("")`、committed/notified/dirty 重置、OnChange）；输入、外框、弹层、布局、几何/API 不变，共享输入 `clearControl` 未动。
+
+### 106.3 测试
+
+- 新增 `ant/uiux_combobox_clear_motion_test.go::TestUIUXComboboxAutocompleteClearHoverColorCSSEase`（360×160，Combobox/Autocomplete 双子测，rect `{312,28,16,16}`）：初始 `dark=12`（旧 120，断言 4..40）；`minSum base609→early603→Advance96 mid498→Advance104 final486` 停帧，progress `.902` 对 `EaseCSS(.64)=.910`（旧 96ms 约 `.725`）；移出 MoveTo(2,150)+Advance240 淡回基线。Combobox/Autocomplete/AllowClear/全 `ant` 通过；探针 r103 已删，日志 `.audit/r103-*`。
+- Golden 首次报告 4 张 `samples/testdata/golden/controls/select-32-{light,dark}-{standard,compact}.png` 差异：`ControlFile` index+1 → i=31「自定义候选」`ComboboxCustomDemo`，含带值 AllowClear Combobox。重新渲染到 `.audit/r103-golden-new` 后 RGB diff：standard bbox `(438,26)-(450,38)` 124px，compact bbox `(449,20)-(458,29)` 69px，其它像素完全一致；6× 裁剪确认旧为灰圆白叉、新为透明底线形 ×。验证绝对路径后删除这 4 张基线并重跑 `TestControlScreenshots` 重生成，二次重跑通过；无其它 golden 变化。
+
+### 106.4 仍保留 / 边界
+
+- 本轮只改 comboboxCore（Combobox / Autocomplete）主清除按钮的线形 ×、颜色目标与 200ms Colors；保留 `Clear` 朗读名。`opacity` 显隐过渡仍 `ui.Show` 硬切；SelectMulti 标签内小 × 未改；其它输入控件 `clearControl` 不变。
+- MyGo ReduceMotion 仅让 moves 直达，Colors/Opacity 仍平滑（既有边界）。Menu 几何（本地无控件）、Notification 600ms/200ms 容器高度、MyGo ghost 退场内容子树、成功/Steps 渐变与逐控件“交互 / 精致感”等旧 backlog 不变；整体 goal 保持 active。

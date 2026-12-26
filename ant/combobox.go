@@ -123,7 +123,21 @@ func comboboxCore(selected *ui.Signal[string], optionsFn func() []string, opts [
 			ui.Show(func() bool {
 				return selected.Get() != "" && !cfg.disabled
 			}, func() {
-				clearControl(t, func() {
+				// antd AutoComplete 由 Select 渲染（AutoComplete.js:9,101,152-159），
+				// 清除按钮走 .ant-select-clear（select/style/index.js:48-82）：
+				// 线形 Close 图标继承 colorTextQuaternary→hover colorIcon（本库
+				// TextTertiary），color/opacity 200ms ease；不是输入类实心圆叉。
+				x := ui.ButtonBase().Style(
+					s.Width(t.Space(4)), s.Height(t.Space(4)), s.Radius(t.Space(2)),
+					s.Align(s.Center), s.Justify(s.Center),
+					s.TextColor(internal.TextQuaternary(t)),
+					s.Hover(s.TextColor(internal.TextTertiary(t))),
+					ui.Animate(&ui.Transition{Animation: selectClearColorMotion, Colors: true}),
+				).Label(loc().Clear)
+				x.Children(func() {
+					Icon(Close, IconSizeDIP(t.Space(2.5)))
+				})
+				x.OnClick(func() {
 					if selected.Peek() == "" {
 						return
 					}

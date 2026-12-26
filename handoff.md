@@ -598,6 +598,12 @@
 - **测试/证据**：新增 `ant/uiux_select_search_clear_motion_test.go::TestUIUXSelectSearchClearHoverColorCSSEase`（360×160，rect `{317,28,16,16}`）：旧探针 dark=120 实心圆、minSum 573→567→462→423→420（300ms）；新 dark=12、base609→603→498→486 停帧，progress `.902` vs `.910`，移出淡回基线。SelectSearch/AllowClear/Select 全族、全 ant、1556 golden（无变化）过；探针 r102 已删；docs/20 §105。
 - **仍保留**：只改 SelectSearch clear 视觉/过渡；保留 `Clear` 朗读名；`opacity` 显隐未做；SelectMulti 标签内小 × / 旧 backlog 不变；整体 goal active。
 
+### Round 98（goal round 98，2026-12-26 17:xx）
+
+- **已实现**：`ant/combobox.go::comboboxCore`（Combobox/Autocomplete 共用）的 AllowClear 分支把 `clearControl` 换成自绘 `ui.ButtonBase`（16×16，Radius Space(2)）：`TextColor(internal.TextQuaternary(t))`、`Hover(TextColor(internal.TextTertiary(t)))`、复用 §102 的 `selectClearColorMotion`（200ms `EaseCSS`）Colors 过渡，子 `Icon(Close, IconSizeDIP(t.Space(2.5)))` 继承；保留 Label `loc().Clear` 与原清空逻辑（selected/committed/notified/dirty 重置、OnChange）。依据 antd AutoComplete 由 Select 渲染（auto-complete/AutoComplete.js:9,101,152-159），走 `.ant-select-clear`。输入/弹层/布局/API 不变。
+- **测试/证据**：新增 `ant/uiux_combobox_clear_motion_test.go::TestUIUXComboboxAutocompleteClearHoverColorCSSEase`（360×160，双子测，rect `{312,28,16,16}`）：旧 dark=120、minSum 573→Hover567→96ms462→200ms423（仍动）→304ms420；新 dark=12、base609→603→498→486 停帧，progress `.902` vs `.910`，移出淡回基线。Combobox/Autocomplete/AllowClear/全 ant 通过；探针 r103 已删；docs/20 §106。Golden 更新 4 张 `samples/testdata/golden/controls/select-32-*`（ComboboxCustomDemo）：RGB diff 仅标准 (438,26)-(450,38) 124px / 紧凑 (449,20)-(458,29) 69px，6× 裁剪确认旧灰圆白叉→新透明底线形 ×；删除验证后重生成、二次重跑通过。
+- **仍保留**：只改 comboboxCore clear 视觉/过渡；保留 `Clear` 朗读名；`opacity` 显隐未做；SelectMulti 标签内小 × / 旧 backlog 不变；整体 goal active。
+
 ---
 
 ## 0. 用户要求与当前停止点

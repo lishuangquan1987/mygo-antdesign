@@ -2939,3 +2939,25 @@
 
 - 只补可排序表头标题的 `:focus-visible` 文字色目标与 300ms Colors 过渡；不改背景 hover/已排序 300ms、caret 300ms、表头几何/字体、排序/点击/键盘行为、原生焦点环或其它 Table transition。鼠标点击不激活该颜色（`FocusVisible=false`），但排序照常进行。
 - Round112 的 `/sorter/ 300ms` 与通用表体行/普通表头 200ms 边界不变；Notification 600ms/200ms 容器高度、Menu 几何、ghost 退场内容子树、ReduceMotion 等旧 backlog 不变；整体 goal 保持 active。
+
+## 122. Round 114：Table 展开图标补齐 operationUnit `all 300ms` 的悬停底色过渡（2026-12-26，goal round 114）
+
+### 122.1 对照与缺口
+
+- antd 6.7.2 `table/style/expand.js:48` 的 `.ant-table-row-expand-icon` 先展开 `operationUnit(token)`（`style/index.js:145-165`）：该 unit 声明 `transition: all motionDurationSlow`（300ms，未写 timing-function → CSS 默认 ease），expand.js 还给它 `&:focus, &:hover, &:active { border-color: currentcolor }`；图标两枚伪元素的 `transform 300ms ease-out` 是另一条规则（Round75 §83 已对齐旋转，本库 TypeScript 近似为 Right 图标）。
+- 本库 `ant/table.go` 展开按钮的既有表现是 32×32 ButtonBase 上 `Hover(Background(FillSecondary))`（目标色是本地既有可发现性适配），但该按钮没有 `ui.Animate`：行 hover 的 200ms 底色已停稳后，指针移入按钮会立即 `fafafa→f0f0f0`。**旧探针**（600×320 Light，Column padding16/Width Fill，TableExpandable 父级+子A/子B，展开按钮 bounds `{17,77.71631,32,32}`，采样按钮左上内 4px 即 `(21,81)`）：初始白，行 hover settle `fafafa` 且 frame/anim=false；MoveTo 按钮后立即 `f0f0f0`、`FrameRequested=false / Animating=false`（无过渡）。
+
+### 122.2 实现
+
+- `ant/table.go:41` 新增包内 `tableExpandIconColorMotion = ui.Animation{Duration:300ms, Ease:internal.EaseCSS}`；注释引 `expand.js:48` 经 `operationUnit` 的 `all motionDurationSlow`，与箭头 `tableExpandArrowMotion`（300ms EaseOutCSS）分开。
+- `ant/table.go:497` 展开按钮 ButtonBase 的 Style 追加 `ui.Animate(&ui.Transition{Animation:tableExpandIconColorMotion, Colors:true})`。只给既有 `Hover(Background(FillSecondary))` 背景补间；不改变按钮 32×32 命中区/箭头造型/焦点/点击/展开语义或 API，也不把 antd 的 `border-color: currentcolor` 目标另加进来。
+
+### 122.3 验证
+
+- 新增 `ant/uiux_table_expand_arrow_motion_test.go:158::TestUIUXTableExpandIconHoverColorTransition`：同 600×320/16 padding 布局；先移到同一行空白列并 `Advance(400ms)`，确认行 hover 底 `fafafa` 且停帧（隔离行 200ms Colors）；再移入展开按钮：Animating/FrameRequested，首帧 `f9f9f9`→`Advance(96ms)` `f3f3f3`→`Advance(104ms)` 到约 200ms 仍 Animating（不是行 200ms）→`Advance(104ms)` 停帧终态 `f0f0f0`。指针移出按钮但仍留行内：300ms 回程经中间色到 `fafafa`。
+- `go test ./ant -run '^TestUIUXTableExpand(ArrowRotation|IconHoverColorTransition)$' -count=1 -v` PASS（箭头旋转回归仍通过）；`go test ./ant -count=1` PASS；`go test ./samples -run '^TestControlScreenshots$' -count=1` PASS（1556 golden 无变化）；临时探针 `ant/r122_table_expand_hover_probe_test.go` 已删，日志 `.audit/r122-*`。
+
+### 122.4 仍保留 / 边界
+
+- 本轮只补展开按钮既有 hover 底色的 300ms Colors 过渡；不改箭头 300ms EaseOutCSS Rotate、按钮几何/命中区/先展开图标近似、焦点/点击/展开状态或 API。antd `operationUnit` 的其它属性/focus/active 边框目标不迁移；Table filter/fixed/自定义列等其它 transition 旧边界不变。
+- Notification 600ms/200ms 容器高度、Menu 几何、ghost 退场内容子树、ReduceMotion 等旧 backlog 不变；整体 goal 保持 active。

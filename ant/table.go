@@ -33,6 +33,13 @@ var tableSorterColorMotion = ui.Animation{Duration: 300 * time.Millisecond, Ease
 // 重建，因此每行角度用 Dynamic 外的持久 ui.AnimateTo，新图标只绑定 Rotate。
 var tableExpandArrowMotion = ui.Animation{Duration: 300 * time.Millisecond, Ease: internal.EaseOutCSS}
 
+// tableExpandIconColorMotion 对齐 antd 6.7.2 table/style/expand.js:48 的
+// row-expand-icon 经 style/index.js operationUnit(token) 获得的
+// `transition: all motionDurationSlow`（300ms，缺省 CSS 默认 ease）：其
+// hover/focus/active 变色及本地展开按钮的 hover 底色（SurfaceHover）均
+// 按 Colors 300ms 补间，与箭头 transform 的 300ms ease-out 各司其职。
+var tableExpandIconColorMotion = ui.Animation{Duration: 300 * time.Millisecond, Ease: internal.EaseCSS}
+
 // TableColumn 表格列定义（antd Table 的 columns）。
 type TableColumn struct {
 	// Title 表头文字。
@@ -487,6 +494,7 @@ func Table(columns []TableColumn, rows [][]string, opts ...TableOption) ui.Eleme
 							style.Align(style.Center),
 							style.Justify(style.Center),
 							style.Hover(style.Background(internal.FillSecondary(t))),
+							ui.Animate(&ui.Transition{Animation: tableExpandIconColorMotion, Colors: true}),
 						).Label(label)
 						angle := expandAngles[idx]
 						toggle.Children(func() {

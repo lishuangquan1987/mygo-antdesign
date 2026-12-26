@@ -147,3 +147,104 @@ func TestUIUXTableExpandArrowRotation(t *testing.T) {
 		t.Fatal("收起后子行应隐藏（展开语义不变）")
 	}
 }
+
+// TestUIUXTableExpandIconHoverColorTransition：antd 6.7.2
+// table/style/expand.js:48 把 row-expand-icon 交给 operationUnit(token)，
+// 后者声明 transition: all motionDurationSlow（300ms CSS 默认 ease）；
+// hover/focus/active 的 border/color 及本地展开按钮的 hover 底色均应补间。
+// 本库展开按钮（32×32 命中区）的 Hover(FillSecondary) 旧无 ui.Animate，背景
+// 从行 hover 的 FillAlter #fafafa 硬切到 #f0f0f0。测试先停在行 hover 上
+// 排除行 200ms 过渡，再移入按钮验证 300ms 中间色、终点与移出回程。
+func TestUIUXTableExpandIconHoverColorTransition(t *testing.T) {
+	children := func(row int) []int {
+		if row == 0 {
+			return []int{1, 2}
+		}
+		return nil
+	}
+	cols := []ant.TableColumn{{Title: "名称"}, {Title: "大小", Width: 90}}
+	rows := [][]string{{"父级", ""}, {"子A", "1"}, {"子B", "2"}}
+	tt := ui.NewTester(func() {
+		ant.Apply(ant.Light())
+		ui.Column().Style(s.Padding(16), s.Width(s.Fill)).Children(func() {
+			ant.Table(cols, rows, ant.TableExpandable(children, nil))
+		})
+	}, 600, 320)
+	defer tt.Close()
+	tt.SetLocale("zh-Hans")
+	tt.Frame()
+	tt.Frame()
+	btn, ok := tt.AccessByRole(ui.RoleButton, ant.DefaultLocale().TableExpand)
+	if !ok {
+		t.Fatal("找不到「展开行」箭头按钮")
+	}
+	b := btn.Bounds
+	if b.W != 32 || b.H != 32 {
+		t.Fatalf("展开按钮 bounds=%+v，want 32×32 既有命中区", b)
+	}
+	x, y := int(b.X)+4, int(b.Y)+4
+	px := func() uint32 { return uiuxPx(tt.Image(), float32(x), float32(y)) }
+	const rowHover, toggleHover = 0xfafafa, 0xf0f0f0
+	if got := px(); got != 0xffffff {
+		t.Fatalf("展开按钮初始背景=%06x，want 白", got)
+	}
+	// 指针先到同一行空白列并等行 hover 的 200ms 完成，隔离按钮自身过渡。
+	tt.MoveTo(ui.Point{X: 300, Y: b.Y + b.H/2})
+	tt.Advance(400 * time.Millisecond)
+	if tt.FrameRequested() || tt.Animating() {
+		t.Fatal("行 hover settle 后应停帧，避免混淆按钮自身过渡")
+	}
+	if got := px(); got != rowHover {
+		t.Fatalf("行 hover 底=%06x，want FillAlter #fafafa", got)
+	}
+
+	tt.MoveTo(ui.Point{X: b.X + b.W/2, Y: b.Y + b.H/2})
+	if !tt.Animating() || !tt.FrameRequested() {
+		t.Fatal("移入展开按钮应启动 300ms CSS ease 背景过渡")
+	}
+	first := px()
+	if first == rowHover || first == toggleHover {
+		t.Errorf("展开按钮 hover 首帧=%06x，应为 FillAlter→FillSecondary 中间色", first)
+	}
+	tt.Advance(96 * time.Millisecond)
+	mid := px()
+	if mid == rowHover || mid == toggleHover {
+		t.Errorf("展开按钮 hover 96ms=%06x，应为中间色", mid)
+	}
+	if !tt.Animating() || !tt.FrameRequested() {
+		t.Fatal("展开按钮 hover 96ms 时应仍在 300ms 过渡中")
+	}
+	// 到旧 200ms 窗口仍须 Animating（与普通 td 的 200ms 行底区分）。
+	tt.Advance(104 * time.Millisecond)
+	if !tt.Animating() || !tt.FrameRequested() {
+		t.Fatal("展开按钮 hover 200ms 时应仍在 300ms 过渡中（不是行 200ms）")
+	}
+	tt.Advance(104 * time.Millisecond)
+	if tt.Animating() || tt.FrameRequested() {
+		t.Fatal("展开按钮 hover 300ms 后应停稳")
+	}
+	if got := px(); got != toggleHover {
+		t.Errorf("展开按钮 hover 终态=%06x，want FillSecondary #f0f0f0", got)
+	}
+
+	// 指针移出按钮但仍在该行：行 hover 保持，按钮底色应 300ms 回 FillAlter。
+	tt.MoveTo(ui.Point{X: 300, Y: b.Y + b.H/2})
+	if !tt.Animating() || !tt.FrameRequested() {
+		t.Fatal("移出展开按钮应启动 300ms 背景回程过渡")
+	}
+	tt.Advance(96 * time.Millisecond)
+	backMid := px()
+	if backMid == toggleHover || backMid == rowHover {
+		t.Errorf("展开按钮移出 96ms=%06x，应为 FillSecondary→FillAlter 中间色", backMid)
+	}
+	for i := 0; i < 24 && tt.FrameRequested(); i++ {
+		tt.Advance(16 * time.Millisecond)
+		tt.Frame()
+	}
+	if tt.FrameRequested() {
+		t.Fatal("展开按钮移出回程超过预期仍未停稳")
+	}
+	if got := px(); got != rowHover {
+		t.Errorf("展开按钮移出终态=%06x，want 行 hover 底 #fafafa", got)
+	}
+}

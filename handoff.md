@@ -676,6 +676,13 @@
 - **验证**：`go test ./ant -run Progress -count=1`、`go test ./ant-mobile -count=1`（含 Progress success/渐变与 16 张 mobile golden）通过；gofmt、git diff --check 干净。docs20 §117、CHANGELOG Round109。无 golden/API/行为变化。
 - **仍保留**：Notification 600ms/200ms 容器高度、Menu 几何（本地无独立 Menu 状态）、ghost 退场内容子树、ReduceMotion 等旧 backlog 不变；整体 goal active。
 
+### Round 114（goal round 114，2026-12-26 23:xx）
+
+- **缺口/旧探针**：antd `table/style/expand.js:48` row-expand-icon 复用 `operationUnit`（style/index.js:145-165）的 transition all motionDurationSlow（300ms CSS ease）；本地 expand ButtonBase 的 Hover(Background(FillSecondary)) 没有 Animate。旧探针 600×320 Light TableExpandable，按钮 `{17,77.71631,32,32}`、采样(21,81)：行 hover settle fafafa 后 MoveTo按钮立即 f0f0f0、frame/anim=false（确认与行200ms无关）。
+- **实现**：`ant/table.go:41::tableExpandIconColorMotion` 300ms EaseCSS；`:497` 展开按钮 Style 加 `ui.Animate(Colors:true)`。箭头 `tableExpandArrowMotion`（300ms EaseOutCSS）与旋转逻辑不动；不改32×32命中/焦点/点击/API。
+- **验证**：`uiux_table_expand_arrow_motion_test.go:158::TestUIUXTableExpandIconHoverColorTransition`：先移同行空白列 Advance400 停帧 fafafa，再移入按钮 f9f9f9→96 f3f3f3→约200仍 Animating→300停帧 f0f0f0；移出但留行内 300 回 fafafa。旧既有 arrow rotation test 同跑 PASS；full ant PASS、1556 golden PASS无变化；探针删，docs20 §122，日志 `.audit/r122-*`。
+- **仍保留**：只补展开按钮 hover 底色 Colors300；不改箭头旋转、32×32命中/icon近似/焦点/点击/API；不迁 operationUnit 其它属性/边框目标或其它 Table transition；旧 backlog 不变；整体 goal active。
+
 ### Round 113（goal round 113，2026-12-26 23:xx）
 
 - **缺口/旧探针**：antd `table/style/sorter.js:23-25` 可排序 `th.column-has-sorters:focus-visible { color: colorPrimary }`，`:16 transition: all 300ms` 补间；鼠标点击焦点不触发 `:focus-visible`。本地可排序标题显式 TextColor(Text)，未读 `cell.FocusVisible()`。旧探针 760×260 Light：`tt.Find("部门")` rect `{25,25,236.66667,52.4}`，最深 RGB 和初始90；Tab 后 Focused=true 仍90、frame/anim=false。

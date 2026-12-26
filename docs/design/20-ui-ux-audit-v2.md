@@ -1587,3 +1587,28 @@
 
 - 只补 Dragger hover / list-item hover / picture-card 上传格（select）hover 的颜色过渡；**已选 picture-card 文件格**（已有 300ms EaseInOutCirc 的 Enter/Exit + Size/Opacity Transition，MyGo 单槽无法再叠 Colors）hover 描边仍硬切，antd picture.js:103 的 border-color 300ms 尚未对已选卡片迁移；upload list.js 的文件名/操作图标 `transition: all 300ms`、list.js:37/51 文本色路径也未做。Dragger 的 Colors 会把 dragOver 的背景色也补间 300ms（antd 此处只声明 border-color）。
 - MyGo ReduceMotion 仅让 moves（Pose/Position/Size）直达，Colors 仍平滑（既有边界）。Steps `current` 状态重建过渡仍未做（§57.4）；Tree token 已由 §62 更正；Table 表头 th/其它 transition（§58.4）、Menu 几何、Notification 600ms/200ms 列表容器高度、MyGo ghost 退场内容子树、成功/Steps 渐变与逐控件“交互 / 精致感”等旧 backlog 不变；整体 goal 保持 active。
+
+## 64. Round 56：ColorPicker trigger hover / 展开 200ms 颜色与阴影过渡（2026-12-26，goal round 56）
+
+### 64.1 对照与缺口
+
+- antd 6.7.2 `color-picker/style/index.js:203-213` 的 trigger 声明 `transition: all 200ms`（未写 timing-function → CSS 默认 `ease`）：hover 描边转 `colorPrimaryHover`，展开时描边转 `colorPrimary` 并出现 2px 10% 的 `controlOutline` 阴影，全由该 transition 补间。
+- 本库 `ant/media.go::ColorPicker` 的 trigger 此前只有 `s.Hover(s.BorderColor(inputStatusColorWith(...)))`（默认 `#4096ff`）和 `s.Dynamic` 在 `open` 时返回 `BorderColor(statusColor #1677ff)+Shadow(spread 2, alpha .1)`，没有 `ui.Animate`，hover 边框、展开描边与光环都硬切。
+
+### 64.2 实现
+
+- `ant/media.go` 导入 `time`；ColorPicker trigger 的 `attrs` 追加 `ui.Animate(&ui.Transition{Animation: ui.Animation{Duration: 200ms, Ease: internal.EaseCSS}, Colors: true, Shadow: true})`。覆盖 hover 边框、open 展开描边与 2px 10% 光环阴影、以及展开态指针移出 hover 后描边色的过渡。
+- 不改 trigger 32px 尺寸/圆角/边框、色块、点击开关、Popup/原生 `ui.ColorPicker` 面板与 API。无新导出 API。
+
+### 64.3 测试、证据
+
+- 新增 `ant/uiux_colorpicker_motion_test.go::TestUIUXColorPickerTriggerColorTransitions`（480×320 Tester；Column padding24 width240；`ColorPicker(ui.NewSignal(s.Hex("#1677ff")))`）。Access `选择颜色` RoleButton bounds `{24,24,32,32}`；顶边 y24 scan 得最深描边像素 (30,24) 初始 `#d9d9d9`；光环采样在顶边外 2px 中线 `(x=40,y=22)`。
+- ① `Hover` 后 `FrameRequested`，首帧 `#b9cbe1`，逐帧 `#71abf3 → #4e9cfc → #4197ff → #4096ff`（colorPrimaryHover）停帧；hover 不出现 open 光环。
+- ② 点击展开（指针仍在 trigger 上，hover 色压过 open 色，border 全程 `#4096ff`）：`FrameRequested`；光环从 `#ffffff` → `#e9f2ff` → `#e7f1ff`（2px 10% 主色叠白结果）淡入并停帧，证明 `Shadow:true` 生效。
+- ③ `MoveTo(4,310)` 移出 hover（面板保持打开）：border `#4096ff → #3790ff → #2381ff → #1a7aff → #1677ff`（colorPrimary）停帧。三段断言均含中间色与终态。
+- 探针日志 `.audit/r60-colorpicker-probe*.log`（临时 `ant/r60_colorpicker_probe_test.go` 已删）。`go test ./ant -count=1`、`go test ./samples -run '^TestControlScreenshots$' -count=1`（1556 张，静态无 hover 的 golden 无变化）通过；静态门禁/lint/API 兼容/文档覆盖与全量 `go test ./... -count=1` 见收尾日志。
+
+### 64.4 仍保留 / 边界
+
+- 只迁 ColorPicker **trigger** 的 `all 200ms` 颜色/阴影路径；内部色块 `Background(color)` 换色、清除按钮（index.js:54 `all 50ms`）、presets 色块 `border-color 200ms EaseInBack`/`transform 200ms EaseOutBack` 等 popup 内过渡未做；Popup 内容仍然是 MyGo 原生 `ui.ColorPicker` 面板，未重写。ColorPanel 常驻面板未改。
+- MyGo ReduceMotion 仅让 moves（Pose/Position/Size）直达，Colors/Shadow 仍平滑（既有边界）。Steps `current` 状态重建过渡仍未做（§57.4）；已选 picture-card 文件格 hover 描边（§63.4）未做；Table 表头 th/其它 transition（§58.4）、Menu 几何、Notification 600ms/200ms 列表容器高度、MyGo ghost 退场内容子树、成功/Steps 渐变与逐控件“交互 / 精致感”等旧 backlog 不变；整体 goal 保持 active。

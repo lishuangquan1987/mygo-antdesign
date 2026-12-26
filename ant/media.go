@@ -1,6 +1,8 @@
 package ant
 
 import (
+	"time"
+
 	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 
@@ -356,6 +358,10 @@ func ColorPicker(color *ui.Signal[s.Color], opts ...ControlOption) ui.Element {
 			s.BorderWidth(1),
 			s.BorderColor(baseBorder),
 			s.Background(s.Palette.Surface),
+			// antd color-picker/style/index.js:203-213 的 trigger 声明
+			// transition: all 200ms（缺省 CSS ease）。本库 hover 边框、展开后
+			// 描边主色与 2px 10% 光环都由 Colors / Shadow 补间。
+			ui.Animate(&ui.Transition{Animation: ui.Animation{Duration: 200 * time.Millisecond, Ease: internal.EaseCSS}, Colors: true, Shadow: true}),
 		}
 		if cfg.disabled {
 			attrs = append(attrs, s.Background(internal.FillDisabled(t)))

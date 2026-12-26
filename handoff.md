@@ -342,6 +342,12 @@
 - **测试/证据**：新增 `ant/uiux_upload_hover_motion_test.go::TestUIUXUploadHoverColorTransitions`（800×420, Column width700）三段。Dragger bounds {24,24,652,127.1} 顶边最深像素(32,24) d9d9d9→c9d2dd→95bbea→6ba9f4→539efa→4699fd→4196ff→4096ff 停帧，移出500ms回 d9d9d9。List file 完成.pdf 文本宽584，x=540 行中心：ffffff→fefefe→fbfbfb→f8f8f8→f6f6f6→f5f5f5 停，移出回白。Picture add bounds {24,24,104,104} 顶边(36,24)：d9d9d9→c4cfdd→82adea→4d93f4→2e83fa→1e7bfd→1777ff→1677ff 停，移出回 d9d9d9。`go test ./ant -count=1`、`TestControlScreenshots`（1556无变化）通过。探针 `.audit/r59-*` 已删；docs/20 §63。
 - **仍保留**：已选 picture-card 文件格 hover 描边仍硬切（既有 EaseInOutCirc Enter/Exit Transition 单槽，不能再叠 Colors）；文件名/操作图标 `all 300ms` 未迁；Dragger 的 Colors 也额外补间 dragOver 背景。ReduceMotion Colors 仍平滑；Steps current、Table表头其余、Menu几何、Notification600ms/200ms高度、MyGo ghost、逐控件精致感等旧backlog。整体goal active。
 
+### Round 56（goal round 56，2026-12-26 09:xx）
+
+- **已实现**：`ant/media.go` 导入 `time`，ColorPicker trigger attrs 追加 `ui.Animate{Animation: 200ms/EaseCSS, Colors:true, Shadow:true}`，对齐 antd `color-picker/style/index.js:203-213` trigger `transition: all 200ms`。覆盖 hover 描边（colorPrimaryHover #4096ff）、open 展开描边（colorPrimary #1677ff）+2px 10% 光环 Shadow 淡入、展开态指针移出 hover 后描边渐变。不改 trigger 32px 尺寸/圆角/色块/点击/面板，无新 API。
+- **测试/证据**：新增 `ant/uiux_colorpicker_motion_test.go::TestUIUXColorPickerTriggerColorTransitions`（480×320, Column padding24 width240, ColorPicker signal #1677ff）。RoleButton “选择颜色” bounds {24,24,32,32}，顶边最深像素(30,24) 初始 d9d9d9。hover：b9cbe1→71abf3→4e9cfc→4197ff→4096ff 停帧；展开（指针仍在 trigger，border 保持 4096ff）halo (40,22)：ffffff→e9f2ff→e7f1ff 停；MoveTo(4,310) 后 border：3790ff→2381ff→1a7aff→1677ff 停。`go test ./ant -count=1`、`TestControlScreenshots`（1556无变化）通过。探针 `.audit/r60-colorpicker-probe*.log` 已删；docs/20 §64。
+- **仍保留**：只迁 trigger；内部色块换色、清除按钮 50ms、presets 色块/transform、Popup 内 MyGo 原生 ColorPicker 面板等过渡未做；ColorPanel 未改。ReduceMotion Colors/Shadow 仍平滑；Steps current、已选 picture-card 文件格 hover、Table表头其余、Menu几何、Notification600ms/200ms高度、MyGo ghost、逐控件精致感等旧backlog。整体goal active。
+
 ---
 
 ## 0. 用户要求与当前停止点

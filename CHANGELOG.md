@@ -4,6 +4,11 @@
 
 ## [Unreleased]
 
+### Round 56：ColorPicker trigger hover / 展开 200ms 颜色与阴影过渡（2026-12-26，goal round 56）
+
+- **动效对齐**：`ant/media.go` 的 ColorPicker trigger 追加 `ui.Animate{Animation: 200ms EaseCSS, Colors:true, Shadow:true}`，对齐 antd `color-picker/style/index.js:203-213` 的 trigger `transition: all 200ms`：hover 描边 `#d9d9d9→…→#4096ff`（colorPrimaryHover）；展开时 2px 10% 光环从白淡入 `#e7f1ff`；展开态指针移出 hover 后描边 `#4096ff→…→#1677ff`（colorPrimary）。trigger 尺寸/圆角/点击/面板不变，无新 API。
+- **测试**：新增 `ant/uiux_colorpicker_motion_test.go::TestUIUXColorPickerTriggerColorTransitions`，实测 hover 边框中间色、展开 shadow 中间帧、展开态移出 hover 的边框中间色，`go test ./ant`、`TestControlScreenshots`（1556 无变化）通过；docs/20 §64。
+
 ### Round 55：Upload 悬停 300ms 颜色过渡与 Dragger hover 色更正（2026-12-26，goal round 55）
 
 - **动效对齐**：`ant/upload.go` 新增 `uploadHoverColorMotion`（300ms `EaseCSS`）：Dragger 上传区与 picture-card「+ 上传」格挂 `ui.Transition{Colors:true}`，hover 描边 `#d9d9d9→…→#4096ff`/`#1677ff` 平滑；Upload 列表行把 `Colors:true` 合入既有 300ms EaseCSS Enter/Exit Transition，hover 行底 `#ffffff→#f5f5f5` 平滑。对齐 antd upload/style/dragger.js:18、picture.js:103、list.js:27。

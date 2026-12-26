@@ -487,6 +487,12 @@
 - **测试/证据**：新增 `ant/uiux_tour_close_motion_test.go::TestUIUXTourCloseColorAndGeometry`（800×500，open=false→true 停稳）。关闭 bounds `{732.999,340.998,22.000977,22.001007}`（旧 24×24），初始 minSum 435/白（旧 123）；hover 96ms 背景 #ffffff→#f1f1f1→#f0f0f0、minSum 435→141→117，R progress .933 vs EaseCSS(.64)=.910（±.04；旧 easeInOut 理论 .821），300ms 停帧；Press #ebebeb→#e0e0e0→#dbdbdb→#d9d9d9 停，CancelPress #e2e2e2→#ebebeb→#efefef→#f0f0f0 停。全 Tour/ant 通过；1556 golden 只有 4 张 feedback-12（引导文案 Tour）因 24→22 与初色变化，审过 bbox 后重建并 SHA 一致，再跑全套过；探针 r83 已删；docs/20 §87。旧 Modal/Drawer 边界已注明 Tour 已补。
 - **仍保留**：只对齐关闭按钮自身；仍在 header Row 流式布局（非 antd absolute top/right + header width calc），head/卡片高度收 2px（4 张 golden 更新）。不改 Tour 定位/目标镂空/其它按钮。ReduceMotion Colors 仍平滑；Upload list.js 文件图标/picture.js:181 hover、Menu 几何、Notification 高度、MyGo ghost、逐控件精致感等旧 backlog；整体 goal active。
 
+### Round 80（goal round 80，2026-12-26 14:xx）
+
+- **已实现**：`ant/feedback_more.go::Tour` 对齐 antd 6.7.2 tour/style/index.js:65-79,96-102。算 `closeSize := t.FontSize*bodyLineHeight`（22.000977）；header Row 改 `Width(Fill), Align(Center), MinHeight(closeSize), Padding(0, closeSize, 0, 0)` 并去掉 close 子级与 Gap；close Button 成为 panel 直接子级（head 后、Description 前），Style 加 `Position(Absolute), Top(t.Space(5)), Right(t.Space(5))`，保留 Round79 尺寸/三态/ tourCloseColorMotion、RoleButton/焦点/键盘/点击关闭/Wave，无新 API。MyGo padding-box + panel 1px 边框使距上/右仍 21。
+- **测试/证据**：新增 `ant/uiux_tour_close_motion_test.go::TestUIUXTourCloseAbsolutePositionAndHeaderWidth`（short「欢迎」/long 31字，800×500）：panel RoleDialog 520，close 距上/右 21.000；标题宽 448→455.999（=panel.W−42−button.W），长标题 H42.234 换行后标题 Y=close Y 320.765；panel H 仍 156.00201/176.23538。全 Tour/ant 通过；1556 golden 无变化；探针 r84 已删（日志 `.audit/r84-*`）；docs/20 §88。
+- **仍保留**：只补 absolute + header calc；未重写 antd inner/header/description/footer padding 结构（本地仍统一 panel padding20）；Tour 定位/目标镂空/其它按钮、Notify 高度等旧 backlog 不变；整体 goal active。
+
 ---
 
 ## 0. 用户要求与当前停止点

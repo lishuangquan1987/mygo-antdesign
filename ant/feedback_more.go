@@ -410,27 +410,38 @@ func Tour(open *ui.Signal[bool], steps []TourStep, opts ...TourOption) ui.Elemen
 			backdrop.OnKey(keyFn)
 			panel.OnKey(keyFn)
 			panel.Children(func() {
-				head := ui.Row().Style(style.Width(style.Fill), style.Align(style.Center), style.Gap(t.Space(2)))
+				closeSize := t.FontSize * bodyLineHeight
+				// antd tour/style/index.js:96-102：header 宽 calc(100%-closeBtnSize)，
+				// 关闭按钮不再占 header 流式布局。右侧留 closeBtnSize 相当于该 calc；
+				// MinHeight 保持 antd 14×1.5715 的标题行高，避免去掉按钮后 header 矮 1px。
+				head := ui.Row().Style(style.Width(style.Fill), style.Align(style.Center), style.MinHeight(closeSize), style.Padding(0, closeSize, 0, 0))
 				head.Children(func() {
 					ui.Text(func() string {
 						return steps[clamp(current.Get())].Title
 					}).Style(style.Grow(1), style.TextColor(style.Palette.Text), style.FontSize(internal.Rem(t, 1.14)), style.FontWeight(600))
-					closeBtn := Button("", ButtonText(), ButtonIcon(Close), Size(Small), AriaLabel(loc().Close), OnClick(func() {
-						open.Set(false)
-					}))
-					// ButtonText 默认是 colorText 初始 + colorFillTertiary hover、
-					// 200ms easeInOut；Tour 的关闭按钮另有 antd 规则（见
-					// tourCloseColorMotion 注释）。后置 Style 覆盖 Button 分层，
-					// 保留其 RoleButton、焦点环、键盘激活、点击与图标继承。
-					closeBtn.Style(
-						style.Width(t.FontSize*bodyLineHeight),
-						style.Height(t.FontSize*bodyLineHeight),
-						style.TextColor(internal.TextTertiary(t)),
-						style.Hover(style.Background(internal.FillSecondary(t)), style.TextColor(style.Palette.Text)),
-						style.Pressed(style.Background(internal.Fill(t)), style.TextColor(style.Palette.Text)),
-						ui.Animate(&ui.Transition{Animation: tourCloseColorMotion, Colors: true}),
-					)
 				})
+				closeBtn := Button("", ButtonText(), ButtonIcon(Close), Size(Small), AriaLabel(loc().Close), OnClick(func() {
+					open.Set(false)
+				}))
+				// antd tour/style/index.js:65-79：close 是 panel 直接子级且
+				// position:absolute（top/insetInlineEnd=padding），不参与 header
+				// 高度。Top/Right 按 MyGo 的 padding box 语义等于 panel 边框内沿
+				// + padding（1+20=21，与旧 flow 位置相同）。
+				// ButtonText 默认是 colorText 初始 + colorFillTertiary hover、
+				// 200ms easeInOut；Tour 的关闭按钮另有 antd 规则（见
+				// tourCloseColorMotion 注释）。后置 Style 覆盖 Button 分层，
+				// 保留其 RoleButton、焦点环、键盘激活、点击与图标继承。
+				closeBtn.Style(
+					style.Position(style.Absolute),
+					style.Top(t.Space(5)),
+					style.Right(t.Space(5)),
+					style.Width(closeSize),
+					style.Height(closeSize),
+					style.TextColor(internal.TextTertiary(t)),
+					style.Hover(style.Background(internal.FillSecondary(t)), style.TextColor(style.Palette.Text)),
+					style.Pressed(style.Background(internal.Fill(t)), style.TextColor(style.Palette.Text)),
+					ui.Animate(&ui.Transition{Animation: tourCloseColorMotion, Colors: true}),
+				)
 				ui.Text(func() string {
 					return steps[clamp(current.Get())].Description
 				}).Style(style.MarginTop(t.Space(2)), style.TextColor(style.Palette.TextMuted), style.FontSize(t.FontSize), style.LineHeight(1.5715))

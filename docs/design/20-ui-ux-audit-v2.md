@@ -2179,6 +2179,28 @@
 
 ### 87.4 仍保留 / 边界
 
-- 只对齐 Tour 关闭按钮自身：尺寸 22×22、圆角/图标字号沿用原 Button Small、初始/hover/active 色及 200ms CSS ease。关闭按钮仍在 header Row 的流式布局中（Grow 标题 + Gap 8）；未改成 antd `.ant-tour-close` 的绝对定位（top/right=padding + header 宽度 calc），故 24→22 会让 head 行高与卡片高度收 2px（4 张 golden 已按预期更新）。Tour 卡片定位/目标镂空（待公开 target/placement API）、方向键候选/卡片布局等既有边界不变。
+- 只对齐 Tour 关闭按钮自身：尺寸 22×22、圆角/图标字号沿用原 Button Small、初始/hover/active 色及 200ms CSS ease。Round 79 时关闭按钮仍在 header Row 的流式布局中（Grow 标题 + Gap 8）；此后 Round 80（§88）已把它改为 antd `.ant-tour-close` 的绝对定位（top/right=padding）并把 header 宽度改为 calc(100%−closeBtnSize)，24→22 的卡片高度问题随之解决。Tour 卡片定位/目标镂空（待公开 target/placement API）、方向键候选/卡片布局等既有边界不变。
 - 不改 Confirm 策略，不改 Tour 其它按钮/文案/回调/退出动画/焦点隔离。ReduceMotion 仅让 moves 直达、Colors 仍平滑（既有引擎边界）。
 - MyGo ReduceMotion Colors 仍平滑；Upload list.js 文件图标/`picture.js:181` 图标 hover、Menu 几何、Notification 600ms/200ms 列表容器高度、MyGo ghost 退场内容子树、成功/Steps 渐变与逐控件“交互 / 精致感”等旧 backlog 不变；整体 goal 保持 active。
+
+## 88. Round 80：Tour 关闭按钮绝对定位 + header 宽度 calc(100%−closeBtnSize)（2026-12-26，goal round 80）
+
+### 88.1 对照与缺口
+
+- antd 6.7.2 `tour/style/index.js:65-79` 的 `.ant-tour-close` 是 `position:absolute; top:padding; insetInlineEnd:padding`，不占 header 的流式宽度；`:96-102` 的 `.ant-tour-header` 声明 `width:calc(100% - closeBtnSize)`（并 `wordBreak:break-word`）。Round 79 后本库仍把关闭 Button 放在 header Row 里（Title `Grow(1)` + Close + `Gap(t.Space(2))`）：标题内容宽被减少 closeBtnSize+gap=30。
+- 改前探针（800×500，Light standard，RoleDialog panel 520 宽）：短标题 panel `{X:256,Y:319.998,W:520,H:156.00201}`、标题 rect `{X:277,Y:341.43988,W:447.99902,H:21.117188}`；close `{X:732.999,Y:340.998,W:22.000977,H:22.001007}`，距 panel 上/右各 21（1px 边框+20px padding）。长标题（31 字）panel `{256,299.76462,520,176.23538}`、标题 `{277,320.76462,447.99902,42.234375}`；close `{732.999,320.76462,22.000977,22.001007}`，仍距上/右 21。即标题宽 448=panel 内宽478−close22−gap8，antd 的 header 宽度基准应为456=478−close22；关闭按钮仍参与 header Row 的流式布局。
+
+### 88.2 实现
+
+- `ant/feedback_more.go::Tour` 在 `panel.Children` 内先算 `closeSize := t.FontSize * bodyLineHeight`（Light standard 22.000977）。header Row 改为 `Width(Fill), Align(Center), MinHeight(closeSize), Padding(0, closeSize, 0, 0)` 并去掉原 `Gap(t.Space(2))`；title 仍是唯一 flow 子级（Grow(1) 占满 header 内容宽）。`PaddingEnd=closeSize` 等价 antd `header width:calc(100%-closeBtnSize)`；`MinHeight(closeSize)` 保持 antd 14×1.5715 标题行高（约22），避免去掉22px按钮后短标题行缩到21.117、整卡矮 0.885px。
+- 关闭 Button 从 header.Children 移出，成为 panel 的直接子级（在 head 之后、Description 之前）。它的 Style 在 Round 79 的尺寸/三态色/`tourCloseColorMotion` 之前新增 `style.Position(style.Absolute), style.Top(t.Space(5)), style.Right(t.Space(5))`。MyGo 绝对定位按父级 border 内沿（padding box）起算：1px panel 边框+20px padding → 距 panel 上/右 21，与旧 flow 位置逐像素一致。保留 Button 的 RoleButton、Label/关闭动作、焦点/键盘与 Wave；圆角/图标/`closeSize` 不变；无新公开 API。像素 raster 与 1556 张 golden 无变化。
+
+### 88.3 测试、证据
+
+- 在 `ant/uiux_tour_close_motion_test.go` 新增 `TestUIUXTourCloseAbsolutePositionAndHeaderWidth`，short「欢迎」/ long 31 字两子测（800×500，open→true 停稳，locale zh-Hans）：RoleDialog panel 520 宽，RoleButton「关闭」距 panel 上/右均 `21.000`（容差 .1）；标题宽 `455.999`（旧 448）且等于 `panel.W−42−closeButton.W`（容差 .25，范围 455–457）；长标题高 42.234>40 确认换行、标题 Y 与关闭按钮 Y（320.765）在 .2 内一致（absolute 不随 header 高度移动）。改后探针确认短/长 panel H 仍 156.00201/176.23538，close bounds 仍 `{732.999,340.998,22.000977,22.001007}` / `{732.999,320.76462,…}`。临时探针 `ant/r84_tour_layout_probe_test.go` 已删（日志 `.audit/r84-*`）。
+- 现有 `TestUIUXTourCloseColorAndGeometry` 仍通过（bounds/颜色/96ms CSS-ease 进度 .933/按下序列/停帧）；全 Tour 测试（`TestTourInternalCurrent`、`TestTourSteps`、`TestTourKeyboardAndModalFocus`、`TestUIUXMotionTourEnterExit`）通过；`go test ./ant -count=1` 通过；1556 张 `TestControlScreenshots` 通过且无静态变化。
+
+### 88.4 仍保留 / 边界
+
+- 本轮只把 Tour 关闭按钮移出 header flow、改为 antd 的 absolute top/right=padding，并用 header 右留白补 `calc(100%−closeBtnSize)`；未改关闭按钮自身的尺寸/颜色/200ms CSS ease（Round79），也未改 Tour 的定位（右下浮动、无 target/placement API）、文字样式、统一 panel padding20 与其它 padding/结构拆分（antd 的 inner/header/description/footer 各自 padding 未重写）。
+- 不改 Confirm/Tour 其它按钮、文案、回调、入退场动画或焦点隔离；ReduceMotion 仅让 moves 直达、Colors 仍平滑（引擎边界）。Upload list.js 文件图标/`picture.js:181` 图标 hover、Menu 几何、Notification 600ms/200ms 列表容器高度、MyGo ghost 退场内容子树、成功/Steps 渐变与逐控件“交互 / 精致感”等旧 backlog 不变；整体 goal 保持 active。

@@ -4,6 +4,12 @@
 
 ## [Unreleased]
 
+### Round 80：Tour 关闭按钮绝对定位 + header 宽度 calc(100%−closeBtnSize)（2026-12-26，goal round 80）
+
+- **布局对齐**：antd 6.7.2 `tour/style/index.js:65-79,96-102` 的 `.ant-tour-close` 为 `position:absolute; top/right=padding`，header 宽 `calc(100%-closeBtnSize)`。本库 Round79 后仍把 close 放 header Row（Title Grow + Close + Gap8），标题宽 448（panel 内宽478−close22−gap8），antd 应为456。`ant/feedback_more.go::Tour` 改为 header `MinHeight/PaddingEnd=closeSize`（22.000977，无 Gap），close 成为 panel 直接子级并加 `Position(Absolute), Top(t.Space(5)), Right(t.Space(5))`；MyGo padding-box 语义使上/右仍距21（边框1+padding20）。保留 RoleButton/焦点/键盘/点击/Wave 与 Round79 颜色/过渡；无新 API。
+- **测试**：新增 `ant/uiux_tour_close_motion_test.go::TestUIUXTourCloseAbsolutePositionAndHeaderWidth`（short「欢迎」/ long 31字）：标题宽 448→455.999（=panel.W−42−button.W）；close 距 panel 上/右均21；长标题高42.234换行后 close Y 仍等于标题 Y，不随 header 高度移动；panel H 保持156.00201/176.23538。全 Tour/ant 通过；1556 golden 无变化；探针 r84 已删。
+- **边界**：只补 absolute 与 header width；未重写 Tour inner/header/body/footer padding 结构，未改定位/目标镂空及其它旧 backlog；整体 goal active。
+
 ### Round 79：Tour 关闭按钮对齐 antd（22×22 / colorIcon / #f0f0f0 hover / 200ms CSS ease）（2026-12-26，goal round 79）
 
 - **静态与动效对齐**：antd 6.7.2 `tour/style/index.js:65-87,197-199` 的 `.ant-tour-close` 是 `closeBtnSize=fontSize×lineHeight≈22`、初始 `colorIcon`、hover `colorIconHover+colorBgTextHover`（#f0f0f0）、active `colorBgTextActive`（#d9d9d9）、`color/background-color 200ms`（默认 CSS ease）。本库此前复用 ButtonText/Small：24×24、初始正文深色、hover FillTertiary（#f5f5f5）、200ms easeInOut。`ant/feedback_more.go` 新增 `tourCloseColorMotion`（200ms EaseCSS）并在 Tour 关闭 Button 后置 `Style` 覆盖宽高（`t.FontSize*bodyLineHeight`）、TextTertiary、hover FillSecondary+Text、pressed Fill、Colors transition；保留 RoleButton/焦点/键盘/Wave/点击关闭，无新 API。

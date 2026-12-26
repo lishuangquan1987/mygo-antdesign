@@ -4,6 +4,12 @@
 
 ## [Unreleased]
 
+### Round 94：Select 清除按钮 hover 颜色补 200ms CSS ease 过渡（2026-12-26，goal round 94）
+
+- **动效对齐**：antd 6.7.2 `select/style/index.js:48-82` 的 `.ant-select-clear` 有 `transition: color 200ms ease, opacity 200ms ease`，hover/focus-visible 由 `colorTextQuaternary`→`colorIcon`。本库 Select 清除按钮自设 TextColor + Hover 但无 `ui.Animate`（触发器 Colors 不覆盖），hover 硬切。`select.go` 新增 `selectClearColorMotion`（200ms `EaseCSS`）并挂到清除按钮；只改颜色过渡，显隐/点击/几何/API 不变。
+- **测试**：新增 `ant/uiux_select_clear_motion_test.go::TestUIUXSelectClearHoverColorCSSEase`（320×120，Select 值北京+AllowClear，rect `{292,8,16,16}`）：`minSum` `609 → Hover603 → Advance96 mid498 → final486` 停帧，progress `.902` vs `EaseCSS(.64)=.910`（旧 Hover 立即 486 硬切）；移出淡回基线。全 Select/ant、1556 golden（无变化）通过；探针 r99 已删。
+- **边界**：只补 Select core clear 的 hover Colors 200ms；`opacity` 显隐仍 `ui.Show` 硬切；SelectMulti/Search/Cascader/TreeSelect 的清除按钮未统一；旧 backlog 不变；整体 goal active。
+
 ### Round 93：Radio 选中 hover 的 border 目标改 transparent（2026-12-26，goal round 93）
 
 - **状态样式对齐**：antd 6.7.2 `radio/style/index.js:188-193` 选中项 hover 为 `backgroundColor: colorPrimaryHover` + `borderColor: transparent`；本库选中分支此前 hover/GroupHover 把 border 设为 HoverColor。`ant/checkbox.go` 改 `BorderColor(s.Transparent)`（背景仍 hover），补注释；未选中项/禁用/内点/过渡/Wave/几何不变，无新 API。

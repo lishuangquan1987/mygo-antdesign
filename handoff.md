@@ -574,6 +574,12 @@
 - **测试/证据**：新增 `ant/uiux_radio_checked_hover_test.go::TestUIUXRadioCheckedHoverTransparentBorder`（360×140，val=b，Radio 甲乙丙）：AccessByRole 乙 bounds `{70,24,38,18.47754}`；Hover 后稳定 16px 面内 edge=`(67,152,255)`、fill=`(64,150,255)`，旧 edge=(64,150,255)==fill（差异仅 1px 抗锯齿 R64→67）；断言 edge.R>fill.R。既有 Radio 测试（外环 96ms .911 vs .910 等）全过；全 Radio/ant、1556 golden（无变化）过；探针 r97 已删；docs/20 §101。
 - **仍保留**：只改选中 Radio hover border 目标（视觉差极微）；其它 Radio 过渡/旧 backlog 不变；整体 goal active。
 
+### Round 94（goal round 94，2026-12-26 17:xx）
+
+- **已实现**：`ant/select.go` 新增 `selectClearColorMotion = ui.Animation{200ms, internal.EaseCSS}`；Select core 的清除按钮 Style 追加 `ui.Animate{Colors:true}`，并更正注释（antd select/style/index.js:48-82 `.ant-select-clear` color/opacity 200ms ease，hover/focus-visible→colorIcon，无 active）。只改颜色过渡；`ui.Show` 显隐/opacity、点击清空/OnChange、几何/label/disabled/其它样式不变。
+- **测试/证据**：新增 `ant/uiux_select_clear_motion_test.go::TestUIUXSelectClearHoverColorCSSEase`（320×120，Select 北京+AllowClear，`tt.Find("清空选择")` rect `{292,8,16,16}`）：`minSum` base609 → Hover603 → Advance96 mid498 → Advance104 final486（停帧），progress `.902` vs `EaseCSS(.64)=.910`（旧 Hover 立即 486 硬切）；移出淡回基线。全 Select/ant、1556 golden（无变化）过；探针 r99 已删；docs/20 §102。
+- **仍保留**：只补 Select core clear 的 hover Colors 200ms；`opacity` 显隐未做；SelectMulti/Search/Cascader/TreeSelect clear 未统一；旧 backlog 不变；整体 goal active。
+
 ---
 
 ## 0. 用户要求与当前停止点

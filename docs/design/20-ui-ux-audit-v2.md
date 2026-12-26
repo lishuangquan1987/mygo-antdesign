@@ -2484,3 +2484,24 @@
 
 - 本轮只改选中 Radio hover 的 border 目标色；未选中 hover、内点入场、外环 200ms/内点 300ms 过渡、焦点/波形都不改。**如实边界**：border transparent 露出自身 hover 背景，视觉差只在最外缘抗锯齿 1px（R 64→67），不应宣称显著的肉眼观感改善。
 - MyGo ReduceMotion 仅让 moves 直达，Colors/Opacity 仍平滑（既有边界）。Menu 几何（本地无控件）、Notification 600ms/200ms 容器高度、MyGo ghost 退场内容子树、成功/Steps 渐变与逐控件“交互 / 精致感”等旧 backlog 不变；整体 goal 保持 active。
+
+## 102. Round 94：Select 清除按钮 hover 颜色补 200ms CSS ease 过渡（2026-12-26，goal round 94）
+
+### 102.1 对照与缺口
+
+- antd 6.7.2 `select/style/index.js:48-82` 的 `.ant-select-clear`：`color: colorTextQuaternary`、`transition: color 200ms ease, opacity 200ms ease`（CSS 默认 ease）；`&:hover` / `&:focus-visible` 转 `colorIcon`（本库对应 `TextTertiary`）。本库 `select.go` 的 Select 清除按钮自己设了 `s.TextColor(internal.TextQuaternary(t))` 与 `Hover(TextTertiary)`，但没有 `ui.Animate`；触发器的 200ms Colors 不覆盖这个另行设置 TextColor 的子按钮，所以 hover 硬切。
+- 旧探针（320×120，Select 值「北京」+AllowClear，`tt.Find("清空选择")` rect `{X:292,Y:8,W:16,H:16}`，`uploadMinRGBSum` 取按钮最暗 RGB 和）：初始 `609` → `Hover` 后**立即** `486`（之后 96/200ms 都是 486 停帧），无过渡。
+
+### 102.2 实现
+
+- `ant/select.go` 顶部新增 `selectClearColorMotion = ui.Animation{Duration: 200ms, Ease: internal.EaseCSS}`；Select core 的清除按钮 Style 追加 `ui.Animate(&ui.Transition{Animation: selectClearColorMotion, Colors: true})`，并补 antd `.ant-select-clear` 依据注释（hover/focus-visible→colorIcon，无 active 色）。只改清除按钮的颜色过渡；`ui.Show` 显隐、`opacity` 显隐过渡、点击清空/OnChange、尺寸/圆角/label、disabled 与其它 Select 样式不变，无新 API。
+
+### 102.3 测试
+
+- 新增 `ant/uiux_select_clear_motion_test.go::TestUIUXSelectClearHoverColorCSSEase`（320×120）：`Hover("清空选择")` 后 `minSum`：`base 609 → early 603 → Advance96 后 mid 498 → Advance104 后 final 486` 且停帧；progress `.902` 对 `EaseCSS(128/200=.64)=.910`（旧硬切 .000/立即到 486）；移出 `MoveTo(2,110)` + Advance240 淡回基线附近。断言 early 仍近基线、mid 严格在中间、终态区间与停帧。
+- 全 Select/ant、1556 张 golden（无静态变化）通过；临时探针 `ant/r99_select_clear_probe_test.go` 已删，日志 `.audit/r99-*`。
+
+### 102.4 仍保留 / 边界
+
+- 本轮只补 Select core 清除按钮 hover 的 Colors 200ms；antd clear 的 `opacity` 过渡（显隐）本库仍 `ui.Show` 硬切，未复刻。SelectMulti / SelectSearch / Cascader / TreeSelect 的清除按钮各有实现，本轮未一并统一。
+- MyGo ReduceMotion 仅让 moves 直达，Colors/Opacity 仍平滑（既有边界）。Menu 几何（本地无控件）、Notification 600ms/200ms 容器高度、MyGo ghost 退场内容子树、成功/Steps 渐变与逐控件“交互 / 精致感”等旧 backlog 不变；整体 goal 保持 active。

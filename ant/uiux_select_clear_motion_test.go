@@ -1,0 +1,77 @@
+package ant_test
+
+import (
+	"testing"
+	"time"
+
+	"github.com/egoist/mygo/ui"
+
+	"github.com/lishuangquan1987/mygo-antdesign/v2/ant"
+	"github.com/lishuangquan1987/mygo-antdesign/v2/internal"
+)
+
+// TestUIUXSelectClearHoverColorCSSEase：antd 6.7.2 select/style/index.js:48-82
+// 的 `.ant-select-clear` 声明 `transition: color, opacity 200ms ease`（未写
+// timing-function 的等价 → CSS 默认 ease）；hover 由 colorTextQuaternary→
+// colorIcon。本库 Select 的清除按钮设了自己的 TextColor + Hover，原本没有
+// ui.Animate（触发器外框的 Colors 过渡不覆盖它），hover 硬切；旧探针
+// minSum 609→486 立即到终态。
+func TestUIUXSelectClearHoverColorCSSEase(t *testing.T) {
+	city := ui.NewSignal("北京")
+	tt := ui.NewTester(func() {
+		ant.Apply(ant.Light())
+		ant.Select(city, []string{"北京", "上海"}, ant.AllowClear())
+	}, 320, 120)
+	defer tt.Close()
+	tt.SetLocale("zh-Hans")
+	tt.Frame()
+	tt.Frame()
+	rect, ok := tt.Find(ant.CurrentLocale().ClearSelect)
+	if !ok {
+		t.Fatal("找不到 Select 的清除按钮")
+	}
+	minSum := func() int { return uploadMinRGBSum(tt.Image(), rect) }
+	base := minSum()
+	if tt.FrameRequested() {
+		t.Fatal("静止 Select 不应请求帧")
+	}
+	if err := tt.Hover(ant.CurrentLocale().ClearSelect); err != nil {
+		t.Fatalf("悬停清除按钮失败：%v", err)
+	}
+	if !tt.FrameRequested() {
+		t.Fatal("Select 清除按钮 hover 应启动 200ms Colors 过渡")
+	}
+	early := minSum()
+	tt.Advance(96 * time.Millisecond)
+	mid := minSum()
+	if !tt.FrameRequested() {
+		t.Fatal("Select 清除按钮 hover 96ms 时应仍在 200ms 过渡中")
+	}
+	tt.Advance(104 * time.Millisecond)
+	final := minSum()
+	if tt.FrameRequested() {
+		t.Fatal("Select 清除按钮 hover 200ms 后应停帧")
+	}
+	want128 := float64(internal.EaseCSS(0.64))
+	got128 := (float64(base) - float64(mid)) / (float64(base) - float64(final))
+	t.Logf("Select clear minSum: base=%d early=%d mid=%d final=%d progress(t128)=%.3f want EaseCSS(.64)=%.3f",
+		base, early, mid, final, got128, want128)
+	if early >= base || early < 560 {
+		t.Errorf("Select clear hover 首帧 minSum=%d，应仅略低于基线 %d 而非跳到终态（旧硬切为 486）", early, base)
+	}
+	if mid <= final || mid >= base {
+		t.Errorf("Select clear hover 96ms minSum=%d 已到终态 %d（应仍在中间色）", mid, final)
+	}
+	if inputMotionAbs(got128-want128) > 0.04 {
+		t.Errorf("Select clear hover 96ms 进度=%.3f，want CSS ease %.3f", got128, want128)
+	}
+	if mid < 460 || mid > 540 || final > 510 {
+		t.Errorf("Select clear minSum 中间/终态=%d/%d 不在预期区间", mid, final)
+	}
+	// 移出后原路淡回 colorTextQuaternary。
+	tt.MoveTo(ui.Point{X: 2, Y: 110})
+	tt.Advance(240 * time.Millisecond)
+	if got := minSum(); got > base+15 {
+		t.Errorf("Select clear 移出后 minSum=%d，应淡回基线约 %d", got, base)
+	}
+}

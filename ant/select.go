@@ -14,6 +14,12 @@ import (
 // Select / SelectMulti / SelectSearch / Combobox 共用（同一包）。
 var selectOptionColorMotion = ui.Animation{Duration: 300 * time.Millisecond, Ease: internal.EaseCSS}
 
+// selectClearColorMotion 对齐 antd 6.7.2 select/style/index.js:48-82：
+// `.ant-select-clear` 声明 transition: color, opacity 200ms ease（CSS 默认
+// ease）；hover / focus-visible 由 colorTextQuaternary→colorIcon（colorIcon
+// 本库用 TextTertiary）。
+var selectClearColorMotion = ui.Animation{Duration: 200 * time.Millisecond, Ease: internal.EaseCSS}
+
 // selectOptionBackground 计算 SelectBase 单选/多选 option 行的当前底色。
 // 平时无底；active（item.Focused()，指针悬停 / 键盘高亮）用 optionActiveBg
 // （#f5f5f5）；selected 用 optionSelectedBg；selected 且 active 用
@@ -186,6 +192,8 @@ func selectCore(selected *ui.Signal[string], groups []SelectGroup, opts ...Contr
 					s.Align(s.Center), s.Justify(s.Center),
 					s.TextColor(internal.TextQuaternary(t)),
 					s.Hover(s.TextColor(internal.TextTertiary(t))),
+					// antd .ant-select-clear 的 color/opacity 200ms ease。
+					ui.Animate(&ui.Transition{Animation: selectClearColorMotion, Colors: true}),
 				).Label(loc().ClearSelect)
 				x.Children(func() {
 					Icon(Close, IconSizeDIP(t.Space(2.5)))

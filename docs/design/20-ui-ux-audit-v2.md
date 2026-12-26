@@ -1885,3 +1885,29 @@
 
 - 只补 list.js:37 的文件名状态色路径；list.js:51 的 action icon color transition 与 picture.js:181 的图标 color hover 仍未做（部分在 Dynamic 重建/Draw 路径上），文件图标在 Error 下的颜色过渡也未新增（antd list.js 对其无 transition 声明）。其它 Upload 颜色/布局保持。
 - MyGo ReduceMotion 仅让 moves（Pose/Position/Size）直达，Colors 仍平滑（既有边界）。Steps `current`、Upload list.js 操作图标/文件图标、Table expand 图标 transform/其余 transition、Menu 几何、Notification 600ms/200ms 列表容器高度、MyGo ghost 退场内容子树、成功/Steps 渐变与逐控件“交互 / 精致感”等旧 backlog 不变；整体 goal 保持 active。
+
+## 76. Round 68：Image preview 控制按钮 / 工具条 300ms 过渡（2026-12-26，goal round 68）
+
+### 76.1 对照与缺口
+
+- antd 6.7.2 `image/style/index.js:191-224` 的 `singleBtn`（preview 关闭、上一个、下一个按钮）声明 `transition: all 300ms`（未写 timing-function → CSS 默认 ease）：默认 `colorBgMask@.1`，hover `colorBgMask@.2`，active 回 `.1`。`:306-323` 的 preview actions-action（底部工具条按钮）同样 `all 300ms`，图标默认 `previewOperationColor`（white .65）、hover `.85`；disabled 有专属颜色。
+- 本库 `ant/media.go::imagePreview` 的 closeBtn/switchBtn 只有 `s.Background(Mask.Alpha(0.1))` + `Hover(Background(.2))`，没有 `ui.Animate`；切换按钮 atEnd 的 `s.Opacity(.25/1)` 也硬切；工具条 Icon 与 Reset Text 的 `Opacity(.65)` + `GroupHover(.85)` 同样硬切。
+
+### 76.2 实现
+
+- `ant/media.go` 新增包级 `imagePreviewMotion = ui.Animation{Duration: 300ms, Ease: internal.EaseCSS}`，对齐 antd `all 300ms` 缺省 ease。
+- 关闭按钮 Style 追加 `ui.Animate{Animation: imagePreviewMotion, Colors:true}`；上一个/下一个切换按钮追加 `{imagePreviewMotion, Colors:true, Opacity:true}`（hover 背景与 atEnd opacity 共用同一条 transition）。
+- 底部工具条 `tool` 的 Icon Style 追加 `{imagePreviewMotion, Opacity:true}`；Reset（1:1）Text Style 同样追加 `{imagePreviewMotion, Opacity:true}`。未改 `Opacity(.65/.85)`、按钮尺寸/挂接、预览切换/缩放/旋转/Reset 行为、键盘 ←→、标签或无障碍语义；无新 API。
+
+### 76.3 测试、证据
+
+- 新增 `ant/uiux_image_preview_motion_test.go::TestUIUXImagePreviewControlTransitions`，三子测试（helper 先点「放大预览」并等打开动画停稳）：
+  - 关闭按钮 RoleButton「关闭」bounds `{X:436,Y:12,W:32,H:32}`，采样 (452,17)：初始 `#858585`；hover 后 `#838383` → `#818181` → `#808080` → `#7f7f7f` 停帧；移出 `#828282` → `#848484` → `#858585` 回初始。
+  - 下一个按钮 bounds `{X:428,Y:160,W:40,H:40}`，采样 (433,180)：hover `#858585 → #838383 → #818181 → #808080 → #7f7f7f` 停帧，返程回 `#858585`（与关闭同 300ms 背景路径）。
+  - 放大工具 RoleButton「放大」bounds `{X:202.10498,Y:296,W:32,H:32}`，采样中心 (218,312)：初始 `#c7c7c7`；hover `#c9c9c9` → `#d0d0d0` → `#d6d6d6` → `#d9d9d9` → `#dbdbdb` → `#dcdcdc`（opacity .85）停帧；移出 `#d3d3d3` → `#cdcdcd` → `#cacaca` → `#c8c8c8` → `#c7c7c7` 回初始。测试断言三组去/回程有中间值、精确终态及停帧。
+- 既有 Image 测试（缩略图 hover/focus 遮罩、preview 工具条、组图切换/键盘、Bitmap preview）通过；`go test ./ant -count=1`、`TestControlScreenshots`（1556 张，无变化）通过。临时探针 `ant/r72_image_preview_probe_test.go` 已删（日志 `.audit/r72-image-preview-probe*.log`）。
+
+### 76.4 仍保留 / 边界
+
+- 只补 preview 关闭/切换按钮 hover 背景、工具条图标/1:1 文字 opacity（另给切换按钮 atEnd opacity 同一 `all 300ms`）；未改 Image preview 背景 backdrop-filter blur、入场/落场 mask 的其它 antd transition（预览层本身走既有 Dialog 动画）。缩略图 hover/focus 遮罩 300ms 已有。
+- MyGo ReduceMotion 仅让 moves（Pose/Position/Size）直达，Colors/Opacity 仍平滑（既有边界）。Steps `current`、Upload list.js 操作图标/文件图标、Table expand 图标 transform/其余 transition、Menu 几何、Notification 600ms/200ms 列表容器高度、MyGo ghost 退场内容子树、成功/Steps 渐变与逐控件“交互 / 精致感”等旧 backlog 不变；整体 goal 保持 active。

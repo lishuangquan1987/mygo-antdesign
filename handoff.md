@@ -414,6 +414,12 @@
 - **测试/证据**：新增 `ant/uiux_upload_filename_motion_test.go::TestUIUXUploadFilenameStatusColorTransition`（600×260，Column padding20，Upload a.zip Done）。tt.Find("a.zip") 初始 rect {52,159.87842,492,18.47754}（Error 后变 {52,150.95947,30.65918,18.47754}）；采样初始 rect 的 uploadMinRGBSum：初始 93；Set Error("网络中断") 后请求帧首帧 105→197→298→359→391→406→411 停帧；Set Done 400→307→208→146→112→99→93 回初始。所有 Upload 测试过；全 ant 与 TestControlScreenshots（1556 无变化）过；探针 r71 已删；docs/20 §75。
 - **仍保留**：list.js:51 action icon color transition、picture.js:181 图标 color hover 未做；文件图标 Error 色过渡未加（antd 该 icon 无 transition）。ReduceMotion Colors 仍平滑；Steps current、Table expand transform/其余、Menu 几何、Notification 高度、MyGo ghost、逐控件精致感等旧 backlog；整体 goal active。
 
+### Round 68（goal round 68，2026-12-26 12:xx）
+
+- **已实现**：`ant/media.go` 新增 `imagePreviewMotion = ui.Animation{300ms, internal.EaseCSS}`；Image preview 关闭按钮 + `ui.Animate{Colors:true}`；上一个/下一个切换按钮 + `ui.Animate{Colors:true, Opacity:true}`（hover 背景 + atEnd opacity）；底部 tool Icon 与 Reset 1:1 Text 加 `ui.Animate{Opacity:true}`，对齐 antd image/style/index.js:191-224 singleBtn 与 :306-323 actions-action 的 all 300ms。Layout/labels/切换/缩放/键盘/读屏不变，无新 API。
+- **测试/证据**：新增 `ant/uiux_image_preview_motion_test.go::TestUIUXImagePreviewControlTransitions`（480×360，ImageGroup 两图 + 先「放大预览」并等打开动画停稳）。关闭按钮 bounds {436,12,32,32} 采样(452,17) 初始 #858585：hover #838383→#818181→#808080→#7f7f7f 停帧，移出 #828282→#848484→#858585（背景同序列）；下一个按钮 {428,160,40,40} 采样(433,180) 同序列；放大工具 {202.10498,296,32,32} 中心(218,312) 初始 #c7c7c7 → #c9c9c9→#d0d0d0→#d6d6d6→#d9d9d9→#dbdbdb→#dcdcdc 停帧，移出 #d3d3d3→#cdcdcd→#cacaca→#c8c8c8→#c7c7c7。既有 Image 测试过；全 ant 与 TestControlScreenshots（1556 无变化）过；docs/20 §76；探针 r72 已删。
+- **仍保留**：只补 preview 控制 background/opacity 路径；preview mask backdrop-filter blur、入场/落场 mask 等未做；缩略图 cover 已有。ReduceMotion Colors/Opacity 仍平滑；Steps current、Upload list.js 操作/文件 icon、Table expand transform/其余、Menu 几何、Notification 高度、MyGo ghost、逐控件精致感等旧 backlog；整体 goal active。
+
 ---
 
 ## 0. 用户要求与当前停止点

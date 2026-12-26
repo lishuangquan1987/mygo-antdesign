@@ -4,6 +4,11 @@
 
 ## [Unreleased]
 
+### Round 68：Image preview 控制按钮 / 工具条 300ms 过渡（2026-12-26，goal round 68）
+
+- **动效对齐**：antd 6.7.2 `image/style/index.js:191-224` 的 preview `singleBtn` `transition: all 300ms`（缺省 CSS ease）——关闭/上一个/下一个按钮 hover 背景 `colorBgMask@.1→.2`；`:306-323` 工具条 action hover 图标 opacity `.65→.85`。`ant/media.go` 新增 `imagePreviewMotion`；关闭按钮加 `Colors`，切换按钮加 `Colors+Opacity`（覆盖 atEnd opacity），底部工具图标与 1:1 Reset Text 加 `Opacity`。不改布局/切换/缩放/键盘/读屏，无新 API。
+- **测试**：新增 `uiux_image_preview_motion_test.go::TestUIUXImagePreviewControlTransitions` 三段：关闭/下一个按钮背景 `#858585→#838383→#818181→#808080→#7f7f7f` 停帧、移出回 `#858585`；放大工具 `#c7c7c7→#c9c9c9→…→#dcdcdc` 停帧、移出回 `#c7c7c7`。全 ant、1556 golden（无变化）通过；docs/20 §76。
+
 ### Round 67：Upload 列表文件名状态色 300ms 过渡（2026-12-26，goal round 67）
 
 - **动效对齐**：antd 6.7.2 `upload/style/list.js:37` 文件名 `transition: all 300ms`（缺省 CSS ease），error 态 `colorError`。本库文件名在 `ui.Dynamic` 中随 Status 重建，无法在子 Text 上保留过渡；改为在持久 ForStore 行上挂响应式 `s.TextColor(func())`（Error→Danger / disabled→TextDisabled / 否则 Text），删掉子 Text 的硬切 nameColor；新 Text 继承行上既有 300ms `Colors` 的补间文字色。无新 API、布局/Progress/删除语义不变。

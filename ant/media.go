@@ -9,6 +9,12 @@ import (
 	"github.com/lishuangquan1987/mygo-antdesign/v2/internal"
 )
 
+// imagePreviewMotion 对齐 antd image/style/index.js:191-224（singleBtn 的
+// `transition: all 300ms`）、:306-318（preview actions-action 的 `all 300ms`）：
+// 未写 timing-function → CSS 默认 ease。作用于预览关闭/切换按钮的 hover 底色
+// 与工具条图标 opacity。
+var imagePreviewMotion = ui.Animation{Duration: 300 * time.Millisecond, Ease: internal.EaseCSS}
+
 // ImageOption 定制 Image。
 type ImageOption func(*imageConfig)
 
@@ -216,6 +222,7 @@ func imagePreview(t *ui.Theme, st *imagePreviewState) {
 				s.Justify(s.Center),
 				s.Background(internal.Mask().Alpha(0.1)),
 				s.Hover(s.Background(internal.Mask().Alpha(0.2))),
+				ui.Animate(&ui.Transition{Animation: imagePreviewMotion, Colors: true}),
 				s.Attach(s.AnchorTopRight, s.AnchorTopRight),
 				s.Margin(t.Space(3), t.Space(3), 0, 0),
 			).Label(loc().Close)
@@ -236,6 +243,7 @@ func imagePreview(t *ui.Theme, st *imagePreviewState) {
 						s.Justify(s.Center),
 						s.Background(internal.Mask().Alpha(0.1)),
 						s.Hover(s.Background(internal.Mask().Alpha(0.2))),
+						ui.Animate(&ui.Transition{Animation: imagePreviewMotion, Colors: true, Opacity: true}),
 						s.Attach(anchor, anchor),
 						margin,
 						s.Opacity(func() float32 {
@@ -276,7 +284,8 @@ func imagePreview(t *ui.Theme, st *imagePreviewState) {
 					).Label(label).Group()
 					btn.Children(func() {
 						Icon(svg, IconSizeDIP(t.Space(4)), IconColor(internal.OnMask())).
-							Style(s.Opacity(0.65), s.GroupHover(s.Opacity(0.85)))
+							Style(s.Opacity(0.65), s.GroupHover(s.Opacity(0.85)),
+								ui.Animate(&ui.Transition{Animation: imagePreviewMotion, Opacity: true}))
 					})
 					btn.OnClick(func() {
 						fn()
@@ -304,8 +313,9 @@ func imagePreview(t *ui.Theme, st *imagePreviewState) {
 					ui.Text("1:1").Style(
 						s.TextColor(internal.OnMask()),
 						s.Opacity(0.65),
-						s.FontSize(internal.ControlFont(t, internal.SizeSmall)),
 						s.GroupHover(s.Opacity(0.85)),
+						s.FontSize(internal.ControlFont(t, internal.SizeSmall)),
+						ui.Animate(&ui.Transition{Animation: imagePreviewMotion, Opacity: true}),
 					)
 				})
 				reset.OnClick(func() {

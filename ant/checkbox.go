@@ -548,8 +548,11 @@ func Radio[T comparable](selected *ui.Signal[T], value T, label string, opts ...
 					hover := HoverColor(t, t.Accent)
 					return s.Of(
 						s.Background(s.Palette.Accent), s.BorderWidth(1), s.BorderColor(s.Palette.Accent),
-						s.Hover(s.Background(hover), s.BorderColor(hover)),
-						s.GroupHover(s.Background(hover), s.BorderColor(hover)),
+						// antd radio/style/index.js:191-193：选中项 hover 背景
+						// colorPrimaryHover 且 borderColor transparent（不是 hover
+						// border 色）。未选中项 hover 仍是 border→colorPrimary。
+						s.Hover(s.Background(hover), s.BorderColor(s.Transparent)),
+						s.GroupHover(s.Background(hover), s.BorderColor(s.Transparent)),
 					)
 				default:
 					return s.Of(

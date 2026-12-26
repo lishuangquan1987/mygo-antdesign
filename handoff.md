@@ -568,6 +568,12 @@
 - **测试/证据**：更新 `ant/uiux_menu_motion_test.go::TestUIUXDropdownMenuColorMotion`：96ms want `EaseCSS(96/200=.48)=.782`，改 12→6 帧循环使 192ms 仍 Animating、208ms 停（普通/危险 hover/危险 pressed）。实测 96ms R `.800`、G `.781`、按下 G `.783`（旧 300ms 为 `.600/.551/.565`）。全 Menu/Dropdown/ant、1556 golden（无变化）过；无临时探针，日志 `.audit/r96-*`；docs/20 §100。
 - **仍保留**：只改 Dropdown 共享菜单项的 200ms Colors；Sidebar `menuColorMotion` 300ms 与其它过渡/旧 backlog 不变；整体 goal active。
 
+### Round 93（goal round 93，2026-12-26 16:xx）
+
+- **已实现**：`ant/checkbox.go` 的 Radio 选中分支 `s.Hover`/`s.GroupHover` 的 BorderColor 从 `HoverColor(t,t.Accent)` 改为 `s.Transparent`（背景仍 hover），对齐 antd 6.7.2 radio/style/index.js:188-193 选中 hover `backgroundColor: colorPrimaryHover` + `borderColor: transparent`；补注释。未选中 hover/禁用/内点 300ms EaseInOutCirc/外环 200ms/焦点/Wave/几何/API 不变。
+- **测试/证据**：新增 `ant/uiux_radio_checked_hover_test.go::TestUIUXRadioCheckedHoverTransparentBorder`（360×140，val=b，Radio 甲乙丙）：AccessByRole 乙 bounds `{70,24,38,18.47754}`；Hover 后稳定 16px 面内 edge=`(67,152,255)`、fill=`(64,150,255)`，旧 edge=(64,150,255)==fill（差异仅 1px 抗锯齿 R64→67）；断言 edge.R>fill.R。既有 Radio 测试（外环 96ms .911 vs .910 等）全过；全 Radio/ant、1556 golden（无变化）过；探针 r97 已删；docs/20 §101。
+- **仍保留**：只改选中 Radio hover border 目标（视觉差极微）；其它 Radio 过渡/旧 backlog 不变；整体 goal active。
+
 ---
 
 ## 0. 用户要求与当前停止点

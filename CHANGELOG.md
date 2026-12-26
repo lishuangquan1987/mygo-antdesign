@@ -4,6 +4,12 @@
 
 ## [Unreleased]
 
+### Round 93：Radio 选中 hover 的 border 目标改 transparent（2026-12-26，goal round 93）
+
+- **状态样式对齐**：antd 6.7.2 `radio/style/index.js:188-193` 选中项 hover 为 `backgroundColor: colorPrimaryHover` + `borderColor: transparent`；本库选中分支此前 hover/GroupHover 把 border 设为 HoverColor。`ant/checkbox.go` 改 `BorderColor(s.Transparent)`（背景仍 hover），补注释；未选中项/禁用/内点/过渡/Wave/几何不变，无新 API。
+- **测试**：新增 `ant/uiux_radio_checked_hover_test.go::TestUIUXRadioCheckedHoverTransparentBorder`（360×140，val=b）：Hover「乙」稳定后填充 `(64,150,255)`、最外缘 `(67,152,255)`（旧与填充同为 64,150,255；差异仅 1px 抗锯齿 R 64→67），断言 edge.R>fill.R。既有 Radio 测试全过。全 Radio/ant、1556 golden（无变化）通过；探针 r97 已删。
+- **边界**：只改选中 Radio hover border 目标，视觉差极微（抗锯齿 1px）；其它过渡/旧 backlog 不变；整体 goal active。
+
 ### Round 92：Dropdown 菜单项颜色过渡 300ms→200ms CSS ease（2026-12-26，goal round 92）
 
 - **动效曲线/时长对齐**：antd 6.7.2 Dropdown 经 `OverrideProvider` 把 Menu 前缀换为 `ant-dropdown-menu`，生效的是 `dropdown/style/index.js:201-214` 的 `transition: all 200ms`（CSS 默认 ease），不是 Menu 的 300ms。`nav.go` 新增 `dropdownMenuMotion`（200ms `EaseCSS`），`dropdownMenu` 菜单项（Dropdown/BreadcrumbItem.Menu/Transfer 表头）从 `menuColorMotion` 换它；Sidebar 仍 300ms。颜色目标/几何/API 不变。

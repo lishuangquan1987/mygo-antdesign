@@ -2244,7 +2244,7 @@
 
 ### 90.4 仍保留 / 边界
 
-- 只改 Radio 外环的颜色过渡曲线；内点 300ms EaseInOutCirc、200ms 时长、目标色、圆形尺寸、焦点环/点击 Wave/选中逻辑均不动。另记录未改的静态目标差异：antd `radio/style/index.js:191-193` 选中 hover 时背景为 `colorPrimaryHover` 且 border 为 `transparent`，本库选中分支当前 hover 仍把 border 设为 HoverColor(Accent)（`s.Hover(...BorderColor(hover))`）——这属静态 hover 目标，本轮只为曲线改名，不做该视觉改动。
+- 只改 Radio 外环的颜色过渡曲线；内点 300ms EaseInOutCirc、200ms 时长、目标色、圆形尺寸、焦点环/点击 Wave/选中逻辑均不动。另记录未改的静态目标差异：antd `radio/style/index.js:191-193` 选中 hover 时背景为 `colorPrimaryHover` 且 border 为 `transparent`，本库选中分支当前 hover 仍把 border 设为 HoverColor(Accent)（`s.Hover(...BorderColor(hover))`）——这属静态 hover 目标，本轮只为曲线改名；该目标差已由 Round 93 §101 补齐。
 - MyGo ReduceMotion 仅让 moves 直达，Colors 仍平滑（既有边界）。Upload list.js 文件图标/`picture.js:181` 图标 hover、Menu 几何、Notification 600ms/200ms 列表容器高度、MyGo ghost 退场内容子树、成功/Steps 渐变与逐控件“交互 / 精致感”等旧 backlog 不变；整体 goal 保持 active。
 
 ## 91. Round 83：Segmented 分段 hover/pressed 200ms 过渡改 CSS ease（2026-12-26，goal round 83）
@@ -2462,4 +2462,25 @@
 ### 100.4 仍保留 / 边界
 
 - 本轮只改 Dropdown 共享菜单项（Dropdown/BreadcrumbItem.Menu/Transfer 表头）Colors 过渡的 **200ms** 时长；Sidebar 的 antd Menu 仍是 300ms；菜单几何/子菜单/其他过渡不变。§36 旧记录把 Dropdown 归入 Menu 300ms 属误判，本条更正。
+- MyGo ReduceMotion 仅让 moves 直达，Colors/Opacity 仍平滑（既有边界）。Menu 几何（本地无控件）、Notification 600ms/200ms 容器高度、MyGo ghost 退场内容子树、成功/Steps 渐变与逐控件“交互 / 精致感”等旧 backlog 不变；整体 goal 保持 active。
+
+## 101. Round 93：Radio 选中项 hover 的 border 目标改 transparent（2026-12-26，goal round 93）
+
+### 101.1 对照与缺口
+
+- antd 6.7.2 `radio/style/index.js:188-193`：未选中项 hover `borderColor: colorPrimary`；`&:hover ${componentCls}-checked:not(disabled)` 为 **`backgroundColor: colorPrimaryHover` + `borderColor: transparent`**。本库 `ant/checkbox.go::Radio` 的选中分支此前 hover / GroupHover 把背景与 border 都设为 `HoverColor(t,t.Accent)`（§90.4 已记为“静态目标差异”），与 antd 的 border transparent 不符。
+- 探针（360×140，Column padding24，`val="b"`，RadioGroup 甲/乙/丙）：AccessByRole Radio「乙」bounds `{X:70,Y:24,W:38,H:18.47754}`。`Hover("乙")` 后 96+204ms 稳定，16px 面内蓝像素 215、bbox 不变。旧代码中心行最外缘 `(70,32)` 为 `(64,150,255)`，与填充 `(64,150,255)` 相同；改后最外缘 `(67,152,255)`、填充仍 `(64,150,255)`。差异仅在 1px 外缘抗锯齿（R+3,G+2），肉眼极微，但 hover 目标与 antd 规则一致。
+
+### 101.2 实现
+
+- `ant/checkbox.go` 的 Radio 选中分支中，`s.Hover(s.Background(hover), ...)` 与 `s.GroupHover(...)` 的 BorderColor 从 `hover` 改为 `s.Transparent`，背景仍 `HoverColor(t, t.Accent)`（等于 antd colorPrimaryHover）；并补 antd radio/style/index.js:191-193 注释。未选中项 hover border→Accent、disabled 分支、内点 300ms EaseInOutCirc、外环 200ms 过渡、点击 Wave/焦点/尺寸/点击语义均不变；无新 API。
+
+### 101.3 测试
+
+- 新增 `ant/uiux_radio_checked_hover_test.go::TestUIUXRadioCheckedHoverTransparentBorder`（360×140）：`Hover("乙")` 稳定后扫描面内 accent 像素，断言填充约 `(64,150,255)` 且最外缘 R 严格大于填充 R（旧代码 edge==fill 会失败）；日志 `edge={67,152,255} fill={64,150,255}`。既有 `TestUIUXRadioRingHoverCSSEase`（96ms R progress .911 vs EaseCSS .910）、`TestRadioGroupSelection`、`TestUIUXSelectionRadioGroupHorizontal`、`TestUIUXClickWaveRadioQuick` 全部通过。
+- 全 Radio/ant、1556 张 golden（无静态变化）通过；临时探针 `ant/r97_radio_checked_hover_probe_test.go` 已删，日志 `.audit/r97-*`。
+
+### 101.4 仍保留 / 边界
+
+- 本轮只改选中 Radio hover 的 border 目标色；未选中 hover、内点入场、外环 200ms/内点 300ms 过渡、焦点/波形都不改。**如实边界**：border transparent 露出自身 hover 背景，视觉差只在最外缘抗锯齿 1px（R 64→67），不应宣称显著的肉眼观感改善。
 - MyGo ReduceMotion 仅让 moves 直达，Colors/Opacity 仍平滑（既有边界）。Menu 几何（本地无控件）、Notification 600ms/200ms 容器高度、MyGo ghost 退场内容子树、成功/Steps 渐变与逐控件“交互 / 精致感”等旧 backlog 不变；整体 goal 保持 active。

@@ -676,6 +676,13 @@
 - **验证**：`go test ./ant -run Progress -count=1`、`go test ./ant-mobile -count=1`（含 Progress success/渐变与 16 张 mobile golden）通过；gofmt、git diff --check 干净。docs20 §117、CHANGELOG Round109。无 golden/API/行为变化。
 - **仍保留**：Notification 600ms/200ms 容器高度、Menu 几何（本地无独立 Menu 状态）、ghost 退场内容子树、ReduceMotion 等旧 backlog 不变；整体 goal active。
 
+### Round 112（goal round 112，2026-12-26 22:xx）
+
+- **缺口/旧探针**：antd `table/style/index.js:91` 通用 thead th 200ms 被 `table/style/sorter.js:11-16` `.ant-table-wrapper .ant-table-thead th.ant-table-column-has-sorters { transition: all 300ms, left 0s }` 覆盖。Round65 用了 `tableColorMotion` 200ms，Round85 只改 caret 色。旧探针 760×260 Light 可排序表头左上+4：初始 fafafa→MoveTo f8f8f8→Advance96 f1f1f1→Advance104（旧200窗口）f0f0f0 且 Animating/FrameRequested=false。
+- **实现**：`ant/table.go:27::tableSorterColorMotion` 300ms EaseCSS 注释补 sorter.js:16 可排序头背景；`:634` col.Sortable cellStyle 的 Colors Animate 从 tableColorMotion 换 tableSorterColorMotion。通用 tbody 行 hover/选中 `:876` 与普通表头仍200ms；无 API/状态/布局改动。
+- **验证**：`uiux_table_hover_motion_test.go:213::TestUIUXTableSortableHeaderHoverCSSEase300`：96ms f2f2f2、Advance(96)+Advance(104) 后仍 Animating/FrameRequested（new300 vs old200 分界），最终 f0f0f0 停帧、移出300回 fafafa；旧 TestHeaderHover改为300口径。探针实测新300: MoveTo f9→96 f2→+104仍 Animating（f0量化）→ settle；旧200:+104 已停。full ant PASS、1556 golden PASS无变化，探针已删；docs20 §120 + §73.4校正。日志 `.audit/r120-*`。
+- **仍保留**：只改可排序表头背景 Colors 时长；不改通用行/普通头200、sorter caret、排序/布局/aria/API 或 all 其它属性；旧 backlog 不变；整体 goal active。
+
 ### Round 111（goal round 111，2026-12-26 22:xx）
 
 - **缺口/旧探针**：antd 6.7.2 `input/style/textarea.js:16` raw textarea `transition: all motionDurationSlow`（300ms CSS ease），覆盖 outlined border/focus shadow；单行 Input 是 200ms。旧探针（420×220 Light，Column padding24/Width420，控件 Width360，topY24 midX204）：TextArea/TextAreaBuffer 初始217/光环白→MoveTo 立即64且无帧；focus 无过渡；TextArea 立即22/光环231，**TextAreaBuffer 悬停中聚焦仍停64**（残留 `style.Hover(BorderColor)` 压过 FocusWithin，Round110 漏网）。

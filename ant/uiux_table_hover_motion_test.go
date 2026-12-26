@@ -118,10 +118,11 @@ func TestUIUXTableRowHoverColorTransition(t *testing.T) {
 }
 
 // TestUIUXTableHeaderHoverColorTransition：antd 6.7.2
-// table/style/index.js:91（thead th）与 :142（树形表头）给表头格声明
-// background-color 200ms ease。本库可排序表头 ButtonBase 的已排序/hover
-// 底色（FillSecondary / FillContent）此前没有 ui.Animate，和无样式的
-// 普通 thead 没两样；这里给可排序 cell 追加 200ms EaseCSS Colors。
+// table/style/sorter.js:11-16 的 `.ant-table-thead th.ant-table-column-has-sorters`
+// 比通用 thead th（table/style/index.js:91 的 200ms）更具体，声明
+// transition: all 300ms（motionDurationSlow，CSS 默认 ease）。可排序表头
+// ButtonBase 的已排序/hover 底色（FillSecondary / FillContent）用该 300ms
+// EaseCSS Colors 过渡；具体时长回归见下方 TestUIUXTableSortableHeaderHoverCSSEase300。
 func TestUIUXTableHeaderHoverColorTransition(t *testing.T) {
 	tt := ui.NewTester(func() {
 		ant.Apply(ant.Light())
@@ -160,7 +161,7 @@ func TestUIUXTableHeaderHoverColorTransition(t *testing.T) {
 	tt.MoveTo(ui.Point{X: header.Bounds.X + header.Bounds.W/2, Y: header.Bounds.Y + header.Bounds.H/2})
 	tt.Frame()
 	if !tt.FrameRequested() {
-		t.Fatal("Table 可排序表头 hover 应启动 200ms 背景色过渡并请求帧")
+		t.Fatal("Table 可排序表头 hover 应启动 300ms 背景色过渡并请求帧")
 	}
 	first := px()
 	if first == before || first == 0xf0f0f0 {
@@ -201,5 +202,82 @@ func TestUIUXTableHeaderHoverColorTransition(t *testing.T) {
 	}
 	if !containsOtherThan(leaveSamples, 0xf0f0f0, before) {
 		t.Errorf("Table 表头移出应经过中间底色：samples=%06x", leaveSamples)
+	}
+}
+
+// TestUIUXTableSortableHeaderHoverCSSEase300：antd table/style/sorter.js:11-16
+// 对可排序 th 声明 transition: all 300ms，覆盖通用 thead 的 200ms。旧实现
+// 复用 tableColorMotion(200ms)，在 Tester 时钟约 200ms 处已停帧；本测试在
+// 同一时点仍须 Animating/FrameRequested，并在之后 300ms 窗口内经过中间色、
+// 到 FillContent #f0f0f0 停帧，防止误用通用 200ms。
+func TestUIUXTableSortableHeaderHoverCSSEase300(t *testing.T) {
+	tt := ui.NewTester(func() {
+		ant.Apply(ant.Light())
+		ui.Column().Style(style.Width(style.Fill), style.Padding(24)).Children(func() {
+			ui.Column().Style(style.Width(style.Fill)).Children(func() {
+				ant.Table([]ant.TableColumn{{Title: "部门", Sortable: true}, {Title: "人数", Sortable: true}, {Title: "备注"}},
+					[][]string{{"平台研发", "32", "第一行"}, {"产品设计", "12", "第二行"}})
+			})
+		})
+	}, 760, 260)
+	defer tt.Close()
+	tt.SetLocale("zh-Hans")
+	tt.Frame()
+	tt.Frame()
+	var header ui.AccessInfo
+	for _, a := range tt.AccessAll() {
+		if a.Role == ui.RoleColumnHeader && a.Name == "部门" {
+			header = a
+			break
+		}
+	}
+	if header.Bounds.W == 0 {
+		t.Fatal("找不到可排序表头「部门」")
+	}
+	x, y := int(header.Bounds.X)+4, int(header.Bounds.Y)+4
+	px := func() uint32 { return uiuxPx(tt.Image(), float32(x), float32(y)) }
+	const before, final = 0xfafafa, 0xf0f0f0
+	if got := px(); got != before {
+		t.Fatalf("Table 表头初始纯背景=%06x，want FillAlter #fafafa", got)
+	}
+	tt.MoveTo(ui.Point{X: header.Bounds.X + header.Bounds.W/2, Y: header.Bounds.Y + header.Bounds.H/2})
+	if !tt.Animating() || !tt.FrameRequested() {
+		t.Fatal("Table 可排序表头 hover 未启动 300ms CSS ease 过渡")
+	}
+	tt.Advance(96 * time.Millisecond)
+	mid := px()
+	if mid == before || mid == final {
+		t.Fatalf("Table 表头 hover 96ms=%06x，应为 FillAlter→FillContent 中间色", mid)
+	}
+	if !tt.Animating() || !tt.FrameRequested() {
+		t.Fatal("Table 表头 hover 96ms 时应仍在 300ms 过渡中")
+	}
+	// 到旧 200ms 终点时仍须在跑：300/200 在这里分界（Tester 时钟按帧推进，
+	// 200ms 旧实现此前在 Advance(96)+Advance(104) 后已 FrameRequested=false）。
+	tt.Advance(104 * time.Millisecond)
+	if !tt.Animating() || !tt.FrameRequested() {
+		t.Fatal("Table 表头 hover 200ms 时应仍在 300ms 过渡中（旧 200ms 实现会已停帧）")
+	}
+	settle := func() {
+		for i := 0; i < 20 && tt.FrameRequested(); i++ {
+			tt.Advance(16 * time.Millisecond)
+			tt.Frame()
+		}
+	}
+	settle()
+	if tt.FrameRequested() {
+		t.Fatal("Table 表头 hover 过渡超过 300ms 窗口仍未停稳")
+	}
+	if got := px(); got != final {
+		t.Errorf("Table 表头 hover 终态=%06x，want FillContent #f0f0f0", got)
+	}
+	// 移出：同样走 300ms 回程。
+	tt.MoveTo(ui.Point{X: 4, Y: 4})
+	if !tt.Animating() {
+		t.Fatal("Table 表头移出未启动 300ms 回程过渡")
+	}
+	settle()
+	if got := px(); got != before {
+		t.Errorf("Table 表头移出终态=%06x，want FillAlter #fafafa", got)
 	}
 }

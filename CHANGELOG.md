@@ -4,6 +4,12 @@
 
 ## [Unreleased]
 
+### Round 112：可排序 Table 表头背景过渡改为 antd sorter 覆盖的 300ms CSS ease（2026-12-26，goal round 112）
+
+- **动效更正**：antd 6.7.2 `table/style/index.js:91` 通用 thead th 是 200ms，但 `table/style/sorter.js:11-16` 的 `.ant-table-thead th.ant-table-column-has-sorters` 更具体，声明 `transition: all motionDurationSlow, left 0s`（300ms CSS 默认 ease），覆盖可排序表头 hover/已排序背景。Round65 误用 `tableColorMotion` 200ms；旧探针 MoveTo `f8f8f8`→96ms `f1f1f1`→再104ms `f0f0f0` 且 `Animating=false`。现 `ant/table.go:634` 可排序表头改用已有 `tableSorterColorMotion`（`:27`，300ms EaseCSS，仅 Colors）；通用表体行/普通表头 200ms 不变，无 API 改变。
+- **测试/证据**：更新 `ant/uiux_table_hover_motion_test.go:126` 口径；新增 `:213::TestUIUXTableSortableHeaderHoverCSSEase300`：96ms `f2f2f2` 中间色，Advance(96)+Advance(104) 到旧 200ms 窗口仍须 `Animating/FrameRequested`（旧实现已停），settle 到 `f0f0f0`；移出 300ms 回 `fafafa`。全 `ant` PASS、1556 golden PASS 无变化；探针已删，日志 `.audit/r120-*`。
+- **边界**：只改可排序表头背景颜色时长（hover/已排序共用）；不改通用行/普通表头 200ms、sorter caret、排序/布局/aria/API 或 `transition: all` 其它属性；旧 backlog 不变，整体 goal active。
+
 ### Round 111：TextArea / TextAreaBuffer 对齐 antd 300ms 边框与焦点阴影过渡，并修复 buffer 悬停覆盖 focus（2026-12-26，goal round 111）
 
 - **动效/状态修复**：antd 6.7.2 `input/style/textarea.js:16` 的 raw `textarea` 为 `transition: all motionDurationSlow`（300ms，CSS 默认 ease），覆盖 outlined 的 border 与 focus box-shadow（单行 Input 是 `input/style/index.js:56` 的 200ms）。旧探针：TextArea 与 TextAreaBuffer 的 hover/focus 边和光环全部硬切、`FrameRequested/Animating=false`；TextAreaBuffer 还残留 `s.Hover(BorderColor)` 使悬停中聚焦边停在 64,150,255（与 Round110 同源）。现 `ant/input.go:72::textAreaMotion`（300ms EaseCSS）挂到 `ant/input.go:544::TextArea` 自建外框（`:582`）与 `ant/native_skins.go:412::TextAreaBuffer` 外框（`:431`，Colors+Shadow）；删除 TextAreaBuffer 状态 hover 边色，由 `inputFocusRing`（`:514`）互斥 When 管 hover/focus。无 API 改变。

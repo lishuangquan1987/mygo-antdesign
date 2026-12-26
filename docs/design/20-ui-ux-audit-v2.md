@@ -1836,6 +1836,7 @@
 ### 73.4 仍保留 / 边界
 
 - 只补可排序表头背景色路径；非排序列头无状态背景变化故未额外挂动画。Table 其余 CSS transition：filter 下拉 `all 300ms`、fixed 阴影、自定义列/行背景等仍未迁移（§58.4）；expand 图标 transform 已由 Round 75（§83）补齐。
+- **Round112 §120 更正**：可排序 `th.ant-table-column-has-sorters` 由更具体的 `sorter.js:11-16 transition: all 300ms` 覆盖通用 thead 的 `index.js:91` 200ms，因此本轮当时用 `tableColorMotion`(200ms) 的时长不对；Round112 改为 300ms CSS ease，行 hover/普通表头仍保留 200ms。
 - MyGo ReduceMotion 仅让 moves（Pose/Position/Size）直达，Colors 仍平滑（既有边界）。Steps `current` 颜色过渡已由 Round 76（§84）补齐、Upload list.js 文件名/图标、Menu 几何、Notification 600ms/200ms 列表容器高度、MyGo ghost 退场内容子树、成功/Steps 渐变与逐控件“交互 / 精致感”等旧 backlog 不变；整体 goal 保持 active。
 
 ## 74. Round 66：Breadcrumb 链接文字色 200ms 过渡（颜色专用，背景即时）（2026-12-26，goal round 66）
@@ -2894,3 +2895,25 @@
 
 - 本轮只改 TextArea 与 TextAreaBuffer 外框的边框/阴影颜色补间与 TextAreaBuffer 的 hover→focus 优先级（antd 的 raw textarea `all` 中本库能补间的 Colors/Shadow 属性）；不改 typing/caret/IME、rows/尺寸/行高、校验态目标、disabled/readonly 语义、clear 图标或回调，也不动其它控件。TextAreaBuffer 仍为本库无 antd 对应物的高性能变体，仅外观/焦点动效对齐 TextArea。
 - Round110 的 TimeInput 无外框 halo、OnHover 单回调等边界不变；Notification 600ms/200ms 容器高度、Menu 几何、MyGo ghost 退场内容子树、ReduceMotion 等旧 backlog 不变；整体 goal 保持 active。
+
+## 120. Round 112：可排序 Table 表头背景过渡改为 antd sorter 覆盖的 300ms CSS ease（2026-12-26，goal round 112）
+
+### 120.1 对照与缺口
+
+- antd 6.7.2 `table/style/index.js:91` 的通用 thead th 是 `transition: background-color motionDurationMid ease`（200ms）；但 `table/style/sorter.js:11-16` 的 `.ant-table-wrapper .ant-table-thead th.ant-table-column-has-sorters` 声明 `transition: all motionDurationSlow, left 0s`（**300ms CSS 默认 ease**）。前者选择器是 thead 下通用 th（0,2,3 级），后者多一个 `.ant-table-column-has-sorters` 类（0,3,1 级）且样式更具体，因此可排序表头 hover/已排序的 background 应走 300ms，而不是通用 200ms。
+- Round65（§73）给可排序表头挂 `tableColorMotion`(200ms)，Round85（§93）只把排序 caret 色改成 300ms，把可排序 th 背景 200ms 误当成通用规则保留。**旧探针**（760×260，Light，Column padding24，Table 可排序列 部门/人数/备注，采样 header 左上内 4px 纯底）：初始 `fafafa`；MoveTo 后 `f8f8f8`、`Animating=true`；`Advance(96ms)` 后 `f1f1f1`；再 `Advance(104ms)`（到旧 200ms 窗口）终色 `f0f0f0` 且 **`Animating=false / FrameRequested=false`**。可排序表头实际只跑了 200ms。
+
+### 120.2 实现
+
+- `ant/table.go:22-27` 的 `tableSorterColorMotion` 注释补充 `sorter.js:16` 的 `th.column-has-sorters` `all 300ms` 来源；该变量已是 300ms `internal.EaseCSS`，与 caret 共用同一 sorter 时机（`:705,710` 不变）。
+- `ant/table.go:634` 的 `col.Sortable` header cellStyle 由 `tableColorMotion` 换为 `tableSorterColorMotion`（仍 `Colors:true`，只补颜色）。通用表体行 hover/选中（`:876`）及普通表头的 200ms 规则不改；静态色、列宽/对齐、排序方向/aria/键盘/点击回调/API 不变。
+
+### 120.3 验证
+
+- 更新 `ant/uiux_table_hover_motion_test.go:126::TestUIUXTableHeaderHoverColorTransition` 注释/报错为可排序 300ms 口径（既有中间色/终态断言保持通过）。新增 `:213::TestUIUXTableSortableHeaderHoverCSSEase300`：同样 760×260/宽度 Fill/可排序三列、采样点 header 左上 +4；初始 `fafafa`，MoveTo 后 `Animating+FrameRequested`；`Advance(96ms)` 得中间色 `f2f2f2`、仍动画中；再 `Advance(104ms)`（旧 200ms 实现此时已停帧）新实现仍须 `Animating+FrameRequested`；随后 settle 到 `f0f0f0` 且停帧，指针移出也经 300ms 回程到 `fafafa`。探针实测新实现 96ms 为 `f2f2f2`、200ms 时仍 `Animating=true`（颜色因 CSS ease 已量化到 `f0f0f0`，但时钟未停）。
+- `go test ./ant -run '^TestUIUXTable(SortableHeaderHoverCSSEase300|HeaderHoverColorTransition|RowHoverColorTransition)$'` PASS；`go test ./ant -count=1` PASS；`go test ./samples -run '^TestControlScreenshots$' -count=1` PASS（1556 golden 无变化）；临时探针 `ant/r120_table_sort_head_probe_test.go` 已删，日志 `.audit/r120-*`。
+
+### 120.4 仍保留 / 边界
+
+- 本轮只改可排序表头背景的过渡时长（hover 与已排序状态共用 300ms CSS ease，只补 Colors）；不改 sorter 位置/形状/300ms caret、通用表体行与普通表头 200ms、排序/点击/aria、尺寸/列宽或 API。`sorter.js:16 transition: all` 的其它属性/其它 Table transition 旧边界不变。
+- `tableColorMotion` 仍用于 tbody 行 hover/选中（本轮不混用）；旧 backlog（Notification 600ms/200ms 容器高度、Menu 几何、ghost 退场内容子树、ReduceMotion 等）不变；整体 goal 保持 active。

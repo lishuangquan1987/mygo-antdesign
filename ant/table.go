@@ -15,14 +15,15 @@ import (
 
 // tableColorMotion 对齐 antd table/style/index.js:116 对 tbody td/th 声明的
 // background-color/border-color 200ms（默认 CSS ease）；行 hover、选中底色随
-// 状态变化时平滑过渡，而不是硬切。thead th 的 index.js:91 同样有
-// background-color 200ms ease：可排序表头的已排序/hover 底色也复用此动画。
+// 状态变化时平滑过渡，而不是硬切。普通 thead th 的 index.js:91 与此一致；
+// 可排序 th 另有更具体的 300ms all 覆盖，见 tableSorterColorMotion。
 var tableColorMotion = ui.Animation{Duration: 200 * time.Millisecond, Ease: internal.EaseCSS}
 
-// tableSorterColorMotion 对齐 antd 6.7.2 table/style/sorter.js:67-88：
-// `.ant-table-column-sorter` 的 color 为 300ms transition（motionDurationSlow，
-// 未写 timing-function → CSS 默认 ease）；两枚排序 caret 的 idle→hover 灰与
-// 激活 colorPrimary 都走该过渡。
+// tableSorterColorMotion 对齐 antd 6.7.2 table/style/sorter.js:16 与 :67-88：
+// `.ant-table-wrapper .ant-table-thead th.ant-table-column-has-sorters` 的
+// transition: all motionDurationSlow（300ms，未写 timing-function → CSS 默认
+// ease）比通用 thead th 的 200ms 更具体：可排序表头 hover/已排序底色也须
+// 300ms（两枚排序 caret 的 idle→hover 灰与激活 colorPrimary 同用本时机）。
 var tableSorterColorMotion = ui.Animation{Duration: 300 * time.Millisecond, Ease: internal.EaseCSS}
 
 // tableExpandArrowMotion 对齐 antd 6.7.2 table/style/expand.js:47-90：
@@ -628,7 +629,9 @@ func Table(columns []TableColumn, rows [][]string, opts ...TableOption) ui.Eleme
 							style.When(func() bool { return sortOrder.Get().Column == id },
 								style.Background(internal.FillSecondary(t))),
 							style.Hover(style.Background(internal.FillContent(t))),
-							ui.Animate(&ui.Transition{Animation: tableColorMotion, Colors: true}),
+							// sorter.js:16 的 transition: all 300ms 覆盖通用 thead
+							// 的 200ms：悬停/排序背景都走同一 300ms CSS ease。
+							ui.Animate(&ui.Transition{Animation: tableSorterColorMotion, Colors: true}),
 						)
 					}
 					if cfg.bordered && ci > 0 {

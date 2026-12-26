@@ -676,6 +676,14 @@
 - **验证**：`go test ./ant -run Progress -count=1`、`go test ./ant-mobile -count=1`（含 Progress success/渐变与 16 张 mobile golden）通过；gofmt、git diff --check 干净。docs20 §117、CHANGELOG Round109。无 golden/API/行为变化。
 - **仍保留**：Notification 600ms/200ms 容器高度、Menu 几何（本地无独立 Menu 状态）、ghost 退场内容子树、ReduceMotion 等旧 backlog 不变；整体 goal active。
 
+### Round 121（goal round 121，2026-12-27 00:xx）
+
+- **缺口/旧探针**：antd-mobile 5.43 button.css:23 `.adm-button transition opacity ease .15s`，:40-45 `::before` opacity0→:active .08。本地 ant-mobile/button.go:148-169 用 Pressed Background 模拟该叠层，:171 原 `ui.Animate{150ms, easeCSS, Opacity:true}` 未带 Colors，背景硬切。旧探针 390×160 Light、padding16、ButtonColor(ColorPrimary)「确定」：bounds `{16,16,60,39.8}`、采样 `(22,35)` 初始 1677ff→Press 立即 146deb、无帧/动画→CancelPress 立即回 1677ff。
+- **实现**：`ant-mobile/button.go:171-174` 同一 150ms easeCSS Transition 加 `Colors:true`（保留 Opacity），注释说明 antd ::before opacity vs 本地 Pressed Background；Pressed 目标色/几何/文字/回调/disabled/loading 不变。
+- **验证**：新增 `ant-mobile/uiux_button_press_motion_test.go:18::TestUIUXButtonPressColorTransitionCSSEase`：rest→Press 启动→中间→stop 146deb；CancelPress 启动→中间→stop 回1677ff。full ant-mobile PASS、1556 golden PASS无变化；探针删，docs20 §129，日志 `.audit/r128-mobile-button-*`。
+- **同步**：Round120 本地 commit `63f3dfd0` 在本轮开头补推两次仍网络失败（lowSpeed/timeout、443 connect fail）；本轮提交后会一起再推，需在最终状态核实 origin/main...HEAD。
+- **仍保留**：只补移动端主色 Button 按压 Colors（透明/描边共用路径未另测）；不改其它 mobile/桌面或 API；旧 backlog 不变；整体 goal active。
+
 ### Round 120（goal round 120，2026-12-27 00:xx）
 
 - **缺口/旧探针**：antd 6.7.2 typography/style/index.js:51-63 edit action → operationUnit(token)，es/style/index.js:145-169 `transition: all motionDurationSlow` 300ms CSS ease；本地 `native.go::EditableText` 展示态整行 ButtonBase（文字+常驻铅笔）启用态 hover FillTertiary 无 Animate。旧探针 420×180 Light，Column padding24：RoleButton bounds `{24,24,372,22.478}`、采样 `(210,26)` 初始 ffffff→MoveTo 立即 f5f5f5 且无帧动画。

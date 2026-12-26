@@ -3092,3 +3092,24 @@
 
 - 本轮只给启用态 EditableText 展示按钮既有 hover 背景补 300ms EaseCSS Colors；不改编辑态输入框/焦点环/保存取消、单击/键盘进入编辑、Disabled、文字与铅笔静态色/按钮几何/可访问名/API。operationUnit 的其它属性（无中划线下划线、颜色目标等）不另造；整行可点比 antd 独立铅笔按钮更易发现，是保留的既有适配。
 - 旧 backlog（Notification 600ms/200ms 容器高度、Menu 几何、ghost 退场内容子树、ReduceMotion 等）不变；整体 goal 保持 active。
+
+## 129. Round 121：ant-mobile Button 按压叠层补齐 150ms CSS ease Colors 过渡（2026-12-27，goal round 121）
+
+### 129.1 对照与缺口
+
+- antd-mobile 5.43.0 `es/components/button/button.css:23` 给 `.adm-button` 声明 `transition: opacity ease 0.15s`（CSS ease）；`:40-45` 的空 `::before` 常驻 `opacity:0`，`:active` 时叠层 `opacity:.08`。本库 `ant-mobile/button.go:148-169` 用 `Pressed(Background(pressedBg))` 模拟同一按压层（主色实底 `darken(bg,.08)`，透明底叠黑 8%），实际变化的是 Background。原 `ui.Animate` 在 `:171` 只有 `Opacity:true`，未带 `Colors:true`，因此按压背景没有走该 150ms 过渡。
+- **旧探针**（390×160 Light，Column padding16，`Button("确定", ButtonColor(ColorPrimary))`；RoleButton bounds `{16,16,60,39.8}`，采样行中点左侧内边距 `(22,35)`）：初始 `1677ff`、frame/anim=false；`Press` 后**立即 `146deb`、`FrameRequested=false / Animating=false`**；`CancelPress` 立即回 `1677ff` 且无帧（无任何残留动画）。
+
+### 129.2 实现
+
+- `ant-mobile/button.go:171-174` 的 150ms `easeCSS` Transition 在同一对象上补 `Colors:true`（保留原 `Opacity:true`）；注释说明 antd-mobile 按压层是 `::before` opacity `.08` 过渡、本地等价的按压层是 Pressed Background，因此需要颜色补间。按压目标色（实底 darken 8% / 透明底黑 8%）、字号/内边距/圆角/描边、点击守卫/回调、loading/disabled 与 API 均不变。
+
+### 129.3 验证
+
+- 新增 `ant-mobile/uiux_button_press_motion_test.go:18::TestUIUXButtonPressColorTransitionCSSEase`：同 390×160 / Column padding16 主色「确定」；初始 `1677ff` 无帧→`Press` 启动 Animating/FrameRequested 且首帧不是终态→逐帧到停稳，终态 `146deb`，中间存在非端点色；`CancelPress` 启动回程且首帧为中间值→停稳回 `1677ff`，全回程有中间色。旧实现 Press 后已是 `146deb` 且无帧（失败）。
+- `go test ./ant-mobile -run '^TestUIUXButtonPressColorTransitionCSSEase$' -count=1 -v` PASS；`go test ./ant-mobile -count=1` PASS；`go test ./samples -run '^TestControlScreenshots$' -count=1` PASS（1556 golden 无变化）；临时探针 `ant-mobile/r128_button_press_probe_test.go` 已删，日志 `.audit/r128-mobile-button-*`。
+
+### 129.4 仍保留 / 边界
+
+- 本轮只补移动端 Button 既有按压叠层的 150ms CSS ease Colors（像素回归采样主色实底；透明/描边变体共用同一 Transition/按压分支，未另写像素断言）；不改 Pressed 目标色、蓝色主色、按钮几何/文字/回调/disabled/loading，也不改桌面 Button 或其它 ant-mobile 控件/API。
+- 旧 backlog（Notification 600ms/200ms 容器高度、Menu 几何、ghost 退场内容子树、ReduceMotion 等）不变；整体 goal 保持 active。

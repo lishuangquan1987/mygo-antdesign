@@ -4,6 +4,12 @@
 
 ## [Unreleased]
 
+### Round 121：ant-mobile Button 按压叠层补齐 150ms CSS ease Colors 过渡（2026-12-27，goal round 121）
+
+- **动效对齐**：antd-mobile 5.43.0 `button.css:23` `.adm-button { transition: opacity ease 0.15s }`，`:40-45` 的 `::before` 从 `opacity:0` 到 `:active opacity:.08`。本地用 Pressed Background 模拟按压层（实底 darken 8% / 透明底黑 8%），但原 `ui.Animate` 只有 `Opacity:true`、没有 `Colors:true`，按下硬切。旧探针 390×160 Light，Column padding16：min bounds `{16,16,60,39.8}`、采样 `(22,35)` 初始 `1677ff`→Press 立即 `146deb` 无帧；CancelPress 立即回 `1677ff` 无帧。现 `ant-mobile/button.go:171-174` 同一 150ms CSS ease Transition 补 `Colors:true`。
+- **测试/证据**：新增 `ant-mobile/uiux_button_press_motion_test.go:18::TestUIUXButtonPressColorTransitionCSSEase`：主色「确定」初始 1677ff 无帧→Press 中间帧→停稳 146deb；CancelPress 中间→停稳回 1677ff。全 `ant-mobile` PASS、1556 golden PASS无变化；探针删，日志 `.audit/r128-mobile-button-*`。
+- **边界**：只补移动端 Button 既有按压叠层 Colors（透明/描边共用路径未另测）；不改目标色/几何/文字/回调/disabled/loading、桌面 Button、其它 mobile 控件/API；旧 backlog 不变，整体 goal active。
+
 ### Round 120：EditableText 展示态悬停底色补齐 Typography operationUnit 的 300ms Colors 过渡（2026-12-27，goal round 120）
 
 - **动效对齐**：antd 6.7.2 `typography/style/index.js:51-63` 把 edit 操作归入 `operationUnit(token)`；`es/style/index.js:145-169` 声明 `transition: all motionDurationSlow`（300ms，缺省 CSS 默认 ease）。本地 `ant/native.go::EditableText` 把展示态文字 + 常驻铅笔做成整行 ButtonBase（既有可发现性适配），启用态 hover 背景 `FillTertiary` 原先无 Animate、立即硬切。旧探针（420×180 Light，padding24）：RoleButton bounds `{24,24,372,22.478}`、采样 `(210,26)`，初始 `ffffff`→MoveTo 立即 `f5f5f5` 且无帧/动画。现 `ant/native.go:305-313` 启用态追加 `ui.Animate(typographyActionMotion, Colors:true)`（`typography.go:297` 300ms EaseCSS，和 ant.Link 共用）。

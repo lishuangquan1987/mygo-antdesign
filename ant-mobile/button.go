@@ -167,8 +167,11 @@ func Button(label string, opts ...ButtonOption) ui.Element {
 		s.BorderWidth(borderW),
 		s.BorderColor(border),
 		s.Pressed(s.Background(pressedBg)),
-		// button.css: transition: opacity ease 0.15s。
-		ui.Animate(&ui.Transition{Animation: ui.Animation{Duration: 150 * time.Millisecond, Ease: easeCSS}, Opacity: true}),
+		// button.css: transition: opacity ease 0.15s。antd-mobile 的按压层是
+		// ::before 的 opacity 0→.08 过渡；本库用 Pressed Background 模拟该
+		// 叠层（solid 为 darken 8%，透明底为黑 8%），实际变化的是背景色，
+		// 因此同一 150ms CSS ease 还要带 Colors 才会补间按压/松开。
+		ui.Animate(&ui.Transition{Animation: ui.Animation{Duration: 150 * time.Millisecond, Ease: easeCSS}, Opacity: true, Colors: true}),
 	}
 	switch cfg.shape {
 	case ShapeRounded:

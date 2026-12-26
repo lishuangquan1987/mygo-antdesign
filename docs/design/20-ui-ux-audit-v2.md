@@ -2503,7 +2503,7 @@
 
 ### 102.4 仍保留 / 边界
 
-- 本轮只补 Select core 清除按钮 hover 的 Colors 200ms；antd clear 的 `opacity` 过渡（显隐）本库仍 `ui.Show` 硬切，未复刻。SelectMulti 的清除按钮已由 Round 95 §103 补齐；Cascader / TreeSelect 的清除按钮已由 Round 96 §104 补齐；SelectSearch 的清除按钮另有实现，仍有边界。
+- 本轮只补 Select core 清除按钮 hover 的 Colors 200ms；antd clear 的 `opacity` 过渡（显隐）本库仍 `ui.Show` 硬切，未复刻。SelectMulti 的清除按钮已由 Round 95 §103 补齐；Cascader / TreeSelect 的清除按钮已由 Round 96 §104 补齐；SelectSearch 的清除按钮已由 Round 97 §105 补齐。
 - MyGo ReduceMotion 仅让 moves 直达，Colors/Opacity 仍平滑（既有边界）。Menu 几何（本地无控件）、Notification 600ms/200ms 容器高度、MyGo ghost 退场内容子树、成功/Steps 渐变与逐控件“交互 / 精致感”等旧 backlog 不变；整体 goal 保持 active。
 
 ## 103. Round 95：SelectMulti 清除按钮 hover 颜色补 200ms CSS ease 过渡（2026-12-26，goal round 95）
@@ -2524,7 +2524,7 @@
 
 ### 103.4 仍保留 / 边界
 
-- 本轮只补 SelectMulti 主清除按钮的 hover Colors 200ms；antd clear 的 `opacity` 显隐过渡本库仍 `ui.Show` 硬切，未复刻。Cascader / TreeSelect（`triggerBox`）的清除按钮已由 Round 96 §104 补齐；SelectSearch（输入类 `clearControl`）的清除按钮仍是另一套实现，未统一；SelectMulti 每个标签内的小 × 也未改。
+- 本轮只补 SelectMulti 主清除按钮的 hover Colors 200ms；antd clear 的 `opacity` 显隐过渡本库仍 `ui.Show` 硬切，未复刻。Cascader / TreeSelect（`triggerBox`）的清除按钮已由 Round 96 §104 补齐；SelectSearch 的清除按钮已由 Round 97 §105 对齐 Select 线形 clear；SelectMulti 每个标签内的小 × 也未改。
 - MyGo ReduceMotion 仅让 moves 直达，Colors/Opacity 仍平滑（既有边界）。Menu 几何（本地无控件）、Notification 600ms/200ms 容器高度、MyGo ghost 退场内容子树、成功/Steps 渐变与逐控件“交互 / 精致感”等旧 backlog 不变；整体 goal 保持 active。
 
 ## 104. Round 96：Cascader / TreeSelect 清除按钮对齐 Select clear hover 目标与 200ms 过渡（2026-12-26，goal round 96）
@@ -2545,5 +2545,25 @@
 
 ### 104.4 仍保留 / 边界
 
-- 本轮只补 triggerBox（Cascader / TreeSelect）清除按钮的 hover 颜色、去除灰底并加 200ms Colors；`opacity` 显隐过渡仍 `ui.Show` 硬切。SelectSearch 仍使用输入类 `clearControl` 的清除按钮（圆形实底图标、300ms），未统一；SelectMulti 标签内小 × 未改。
+- 本轮只补 triggerBox（Cascader / TreeSelect）清除按钮的 hover 颜色、去除灰底并加 200ms Colors；`opacity` 显隐过渡仍 `ui.Show` 硬切。SelectSearch 的清除按钮已由 Round 97 §105 对齐 Select 线形 clear；SelectMulti 标签内小 × 未改。
+- MyGo ReduceMotion 仅让 moves 直达，Colors/Opacity 仍平滑（既有边界）。Menu 几何（本地无控件）、Notification 600ms/200ms 容器高度、MyGo ghost 退场内容子树、成功/Steps 渐变与逐控件“交互 / 精致感”等旧 backlog 不变；整体 goal 保持 active。
+
+## 105. Round 97：SelectSearch 清除按钮改为 Select 线形 × 并补 200ms CSS ease（2026-12-26，goal round 97）
+
+### 105.1 对照与缺口
+
+- antd 6.7.2 的 SelectSearch 仍是 `Select showSearch`（`select/index.js:74` 接收 showSearch），清除按钮使用 `.ant-select-clear`（`select/style/index.js:48-82`）：`colorTextQuaternary`、`&:hover` / `&:focus-visible`→`colorIcon`、`color/opacity 200ms ease`；不是输入框 `genAllowClearStyle` 的实心圆叉+300ms（`input/style/index.js:307-337`）。本库 `ant/select_search.go` 误用输入类 `clearControl(t, ...)`，渲染成 12px 实心圆叉，颜色 300ms 过渡。
+- 旧探针（360×160，Column padding20，`selected="北京"` + SelectSearch AllowClear，`tt.Find("清除内容")` rect `{X:317,Y:28,W:16,H:16}`，rect 内 RGB 和 <700 的暗像素计数）：初始 `dark=120`（实心圆）；`minSum 573 → Hover 567（FrameRequested=true）→ Advance96 462 → Advance200 423（仍请求帧）→ Advance304 420` 才停帧，即 300ms 曲线。
+
+### 105.2 实现
+
+- `ant/select_search.go` 的 overlay 清除按钮替换 `clearControl(...)` 为自绘 `ui.ButtonBase`（16×16，`Radius(Space(2))`）：`TextColor(internal.TextQuaternary(t))`、`Hover(TextColor(internal.TextTertiary(t)))`、`ui.Animate(&ui.Transition{Animation: selectClearColorMotion, Colors: true})`（复用 §102 的 200ms `EaseCSS`），子 `Icon(Close, IconSizeDIP(t.Space(2.5)))` 继承父文字色。只改清除按钮视觉与过渡；保留朗读名 `loc().Clear` 与原有点击（`selected.Set("")`、`query.Set("")`、触发 OnChange）及输入/弹层/箭头/布局/API 不变；共享输入 `clearControl` 未动。
+
+### 105.3 测试
+
+- 新增 `ant/uiux_select_search_clear_motion_test.go::TestUIUXSelectSearchClearHoverColorCSSEase`（360×160，rect `{317,28,16,16}`）：初始 `dark=12`（旧实心圆 120，断言 4..40）；`minSum base 609 → early 603 → Advance96 mid 498 → Advance104 final 486` 停帧；progress `.902` 对 `EaseCSS(.64)=.910`（旧 96ms 进度约 `.725`）；移出 MoveTo(2,150)+Advance240 淡回基线。SelectSearch / AllowClear / Select 全族、全 `ant`、1556 golden（无变化）通过；探针 r102 已删，日志 `.audit/r102-*`。
+
+### 105.4 仍保留 / 边界
+
+- 本轮只改 SelectSearch 清除按钮的线形 ×、颜色目标与 200ms Colors；保留其朗读名 `Clear`（未改成 ClearSelect 以避免跨输入类测试/契约变更），且不改输入、过滤、弹层、箭头、点击逻辑、几何/API。`opacity` 显隐过渡仍 `ui.Show` 硬切；SelectMulti 标签内小 × 未改。
 - MyGo ReduceMotion 仅让 moves 直达，Colors/Opacity 仍平滑（既有边界）。Menu 几何（本地无控件）、Notification 600ms/200ms 容器高度、MyGo ghost 退场内容子树、成功/Steps 渐变与逐控件“交互 / 精致感”等旧 backlog 不变；整体 goal 保持 active。

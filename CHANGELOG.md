@@ -4,11 +4,17 @@
 
 ## [Unreleased]
 
+### Round 97：SelectSearch 清除按钮改为 Select 线形 × 并补 200ms CSS ease（2026-12-26，goal round 97）
+
+- **状态/动效对齐**：antd 6.7.2 SelectSearch 仍是 Select `showSearch`，清除按钮走 `.ant-select-clear`（`select/style/index.js:48-82`：`colorTextQuaternary`→hover `colorIcon`，200ms ease），不是输入类的实心圆叉+300ms。本库 `select_search.go` 此前误用 `clearControl`。改为 16×16 线形 Close 按钮，`TextQuaternary` / hover `TextTertiary`，复用 §102 的 `selectClearColorMotion` 200ms `EaseCSS` Colors；图标继承父色。输入/弹层/箭头/点击/布局/API 不变，朗读名保留 `Clear`。
+- **测试**：新增 `ant/uiux_select_search_clear_motion_test.go::TestUIUXSelectSearchClearHoverColorCSSEase`（360×160，rect `{317,28,16,16}`）：旧探针 `dark=120`（实心圆）、`minSum 573→Hover567→96ms462→200ms423`（仍动）→304ms420；新 `dark=12`、`minSum 609→603→498→486` 停帧，progress `.902` 对 `EaseCSS(.64)=.910`；移出淡回基线。SelectSearch/AllowClear/Select 全族、全 `ant`、1556 golden（无变化）通过；探针 r102 已删。
+- **边界**：只改 SelectSearch 清除按钮视觉/过渡；保留 `Clear` 朗读名；`opacity` 显隐仍硬切；SelectMulti 标签内小 × / 旧 backlog 不变；整体 goal active。
+
 ### Round 96：Cascader / TreeSelect 清除按钮对齐 Select clear hover 目标与 200ms 过渡（2026-12-26，goal round 96）
 
 - **状态/动效对齐**：antd 6.7.2 Cascader 与 TreeSelect 调用 `useSelectStyle`，共享 `.ant-select-clear`（初始 `colorTextQuaternary`、hover/focus-visible→`colorIcon`、200ms ease、无 hover 背景）。本库 `ant/trigger.go::triggerBox` 清除按钮此前子图标恒定 `TextMuted` 且 `Hover(SurfaceHover)` 灰底、无 `ui.Animate`。改为 `TextColor(TextQuaternary)`、`Hover(TextColor(TextTertiary))`、复用 §102 的 `selectClearColorMotion` 200ms `EaseCSS` Colors 过渡；Close 图标继承父色，移除灰底 Hover。几何/显隐/点击/API 不变。
 - **测试**：新增 `ant/uiux_trigger_clear_motion_test.go::TestUIUXCascaderTreeSelectClearHoverColorCSSEase`（360×160，双子测，rect `{192,28,16,16}`）：旧探针 `minSum` 基线 360、hover 灰底 345、无帧请求；新 `609 → 603 → 498 → 486` 停帧，progress `.902` 对 `EaseCSS(.64)=.910`，移出淡回基线。全 `ant`、1556 golden（无变化）通过；探针 r101 已删。
-- **边界**：只补 triggerBox（Cascader/TreeSelect）clear 的 hover Colors 200ms 并去除灰底；`opacity` 显隐仍硬切；SelectSearch 的输入类 `clearControl` 清除按钮未统一；标签内小 × / 旧 backlog 不变；整体 goal active。
+- **边界**：只补 triggerBox（Cascader/TreeSelect）clear 的 hover Colors 200ms 并去除灰底；`opacity` 显隐仍硬切；SelectSearch 的输入类 `clearControl` 清除按钮已由 Round 97 §105 对齐 Select 线形 clear；标签内小 × / 旧 backlog 不变；整体 goal active。
 
 ### Round 95：SelectMulti 清除按钮 hover 颜色补 200ms CSS ease 过渡（2026-12-26，goal round 95）
 

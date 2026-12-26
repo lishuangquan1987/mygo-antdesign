@@ -520,10 +520,16 @@ func tabsVertical(selected *ui.Signal[int], items []TabItem, cfg *tabsConfig, fo
 				)
 			}
 			tab := ui.ButtonBase().Style(attrs...).Disabled(it.Disabled).DimDisabled(false).
-				Role(ui.RoleTab).Checked(active).AccessSelected(active)
+				Role(ui.RoleTab).Checked(active).AccessSelected(active).
+				// antd vertical Tabs 的 focus（tabs/style/index.js:595）同样落在
+				// `.ant-tabs-tab-btn` 的 icon/label 内容，不含外层 8×24 padding；
+				// 本地 ButtonBase 是整列全宽，默认环会横跨整列，改由 DrawOver 围
+				// tabsLabel 的实际尺寸（居中）画同一个 offset1/3px 主题环。
+				FocusRing(false)
 			tabs[i] = tab
+			var label ui.Element
 			tab.Children(func() {
-				tabsLabel(it, font)
+				label = tabsLabel(it, font)
 				// 右侧 2px 指示条（antd 竖向 ink-bar）。antd 的
 				// height/top 过渡为 300ms；逐项常驻并用 300ms EaseCSS
 				// 交叉淡出，避免换项时旧条消失、新条硬切（不跨行移动）。
@@ -538,6 +544,16 @@ func tabsVertical(selected *ui.Signal[int], items []TabItem, cfg *tabsConfig, fo
 					s.When(active, s.Background(s.Palette.Accent)),
 				).PassThrough(true)
 			})
+			tab.DrawOver(func(p *ui.Painter, r ui.Rect) {
+				if !tab.FocusVisible() {
+					return
+				}
+				lr := label.Bounds()
+				if lr.W <= 0 || lr.H <= 0 {
+					return
+				}
+				p.FocusRing(lr, 0)
+			})
 			tab.OnClick(func() { tabsSelect(selected, items, cfg, i) })
 			tab.OnKey(tabsKeyNav(selected, items, cfg, i, tabs))
 		}
@@ -547,7 +563,8 @@ func tabsVertical(selected *ui.Signal[int], items []TabItem, cfg *tabsConfig, fo
 
 // tabsLabel 渲染「图标 + 文字」：图标与文字间距 8px（antd tab-icon marginInlineEnd）。
 // 文字色由外层页签元素设置并被后代继承（含 hover / pressed / 选中 / 禁用状态）。
-func tabsLabel(it TabItem, font float32) {
+// 返回 Row 供竖向 Tabs 用其实际 Size 画 antd .tab-btn 内容区焦点环。
+func tabsLabel(it TabItem, font float32) ui.Element {
 	c := ui.Current()
 	row := ui.Row().Style(s.Gap(ui.Untrack(c.Theme).Space(2)), s.Align(s.Center))
 	row.Children(func() {
@@ -556,4 +573,5 @@ func tabsLabel(it TabItem, font float32) {
 		}
 		ui.Text(it.Label).Style(s.FontSize(font), s.SingleLine(true))
 	})
+	return row
 }

@@ -4,6 +4,12 @@
 
 ## [Unreleased]
 
+### Round 128：竖向 Tabs 焦点环由整列收窄到居中 label 内容（2026-12-27，goal round 128）
+
+- **焦点对齐**：antd `tabs/style/index.js:595` 同一 `.tab-btn:focus-visible` 规则也覆盖竖向 Tabs（rc-tabs TabNode `.tab-btn` 只包 icon/label）。旧探针 420×220 Light，Column padding24，TabsVertical：ButtonBase bounds `{24,24,371,34.478}`，默认环围整列（顶20-22/左20-22/右396-398）；label bounds `{195.5,32,28,18.478}` 才是 antd 目标。现 `ant/tabs.go:522-528` 竖向 tab 加 `FocusRing(false)`，`tabsLabel` 返回 Row 存到 `label`，`:547-556` DrawOver 在 FocusVisible 用已布局 `label.Bounds()` 调 `p.FocusRing(lr,0)`，同 offset1/3px 主题环；Card/横向不改。
+- **测试/证据**：`ant/uiux_tabs_focus_ring_test.go:20::TestUIUXTabsFocusRingGeometry` 新增 `:118 vertical-content`：label四向5px窄带各恰3个 `91caff`（top28-30，left192-194，right225-227，bottom51-53），整列旧环边缘无ring。3子测PASS、full ant PASS、1556 golden PASS无变化；探针删，日志 `.audit/r136-*`，docs20 §136（§135追加更正注记）。
+- **边界**：只收窄竖向Tabs键盘焦点环到label；不改列宽布局/墨条/文字色/点击/键盘/aria/API、Card/横向；其它尺寸/主题/态未另测；旧 backlog 不变，整体 goal active。
+
 ### Round 127：线型/换行 Tabs 焦点环改为围 `.tab-btn` 内容区（2026-12-27，goal round 127）
 
 - **焦点几何修正**：antd `tabs/style/index.js:595` genFocusOutline 作用于 `.ant-tabs-tab-btn`；rc-tabs 2.0.0 TabNode 证明其只包 icon/label，不含外层 tab 上下12px horizontalItemPadding。Round124 把本地整枚 ButtonBase（含顶部 padY）外环当正确（`line-outside`）属误判；旧探针 560×180 Light「概览」bounds `{24,24,28,30.478}`，旧环顶部 y20-22；antd 对应内容区应 y32-34。现 `ant/tabs.go:363-370` 加 `FocusRing(false)`，`:394-398` DrawOver 在 FocusVisible 时用 `p.FocusRing(rect扣padY,0)` 画内容区环（3px #91caff, offset1）；Card 的 -3 内缩、竖向 Tabs 不改。

@@ -676,6 +676,14 @@
 - **验证**：`go test ./ant -run Progress -count=1`、`go test ./ant-mobile -count=1`（含 Progress success/渐变与 16 张 mobile golden）通过；gofmt、git diff --check 干净。docs20 §117、CHANGELOG Round109。无 golden/API/行为变化。
 - **仍保留**：Notification 600ms/200ms 容器高度、Menu 几何（本地无独立 Menu 状态）、ghost 退场内容子树、ReduceMotion 等旧 backlog 不变；整体 goal active。
 
+### Round 128（goal round 128，2026-12-27 00:xx）
+
+- **缺口/旧探针**：antd tabs/style/index.js:595 `.tab-btn:focus-visible` 同样覆盖竖向；rc-tabs TabNode .tab-btn只包icon/label。旧探针420×220 Light Column padding24 TabsVertical、Tab聚焦概览：ButtonBase bounds `{24,24,371,34.478}`，整列环 y20-22/x20-22/x396-398/底59-61；label bounds `{195.5,32,28,18.478}` 应只围它。
+- **实现**：ant/tabs.go:522-528 竖向tab ButtonBase链 FocusRing(false)；tabsLabel返回ui.Row（私有），保存label；:547-556 DrawOver `FocusVisible`时 `lr:=label.Bounds(); p.FocusRing(lr,0)`。权重/颜色/offset同主题，Card/横向未动；不改布局/墨条/键盘/aria/API。
+- **验证**：更新 `ant/uiux_tabs_focus_ring_test.go:20::TestUIUXTabsFocusRingGeometry` 新增 `:118 vertical-content`：四向5px带各恰3个91caff（top28-30/left192-194/right225-227/bottom51-53），旧整列边缘无环；3子测PASS。full ant PASS、1556 golden PASS无变化；探针删，docs20 §136，§135追加更正注记，日志 `.audit/r136-*`。
+- **同步**：本轮开头补推Round127 `57b1879f` 两次仍失败；本轮提交后再推，最终核实 origin/main...HEAD。
+- **边界**：仅竖向Tabs环到label；列宽/布局/Card/横向/其它态未改；旧 backlog 不变；整体 goal active。
+
 ### Round 127（goal round 127，2026-12-27 00:xx）
 
 - **更正 Round124 误判/缺口**：antd tabs/style/index.js:595 genFocusOutline 作用于 `.ant-tabs-tab-btn`；rc-tabs@2.0.0 TabNode 证明只包 icon/label，不含外层 tab padding（12px上下）。Round124把整枚ButtonBase外环当正确。旧探针560×180 Light Column padding24 `概览` bounds `{24,24,28,30.478}`，旧环顶y20-22应只是padding外；antd对应内容区 y32-34。

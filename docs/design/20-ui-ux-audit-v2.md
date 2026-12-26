@@ -3241,3 +3241,25 @@
 
 - 本轮只把横向线型/换行 Tabs（共用 `tabsLineTab`）的键盘焦点环从整枚 ButtonBase 改围内容区；不改 Card Tabs 外层 -3 内缩、竖向 Tabs 的整项环（仍为旧几何，未在本地复刻内容区内环）、Tabs 高度/墨条/文字色/点击/键盘/aria/API。像素断言仅 Light standard 的「概览」未选中/已聚焦页签；其它尺寸/暗色/HighContrast/disabled/选中态未另测；底部环因本地顶部 Padding-only 结构仍在墨条下方，未强行改墨条几何。
 - 旧 backlog（Notification 600ms/200ms 容器高度、Menu 几何、ghost 退场内容子树、ReduceMotion 等）不变；整体 goal 保持 active。
+
+> **后续更正（Round128 §136）：** 本条称“竖向 Tabs 仍为旧整项环”已在下一轮关闭：antd 同一 `:595` 内容 `.tab-btn` 规则也适用于竖向页签，Round128 已将竖向 ButtonBase 的整列宽环改为围居中 `tabsLabel.Bounds()` 的内容区环并新增 `vertical-content` 像素子测。
+
+## 136. Round 128：竖向 Tabs 焦点环由整列收窄到居中 label 内容（2026-12-27，goal round 128）
+
+### 136.1 对照与缺口
+
+- antd 6.7.2 `tabs/style/index.js:595` 的 `genFocusOutline(token)`（`.ant-tabs-tab-focus .ant-tabs-tab-btn:focus-visible`）同样作用于竖向 Tabs；rc-tabs `TabNode.js` 的 `.tab-btn` 只包 icon/label。**旧探针**（420×220 Light standard，Column padding24，`Tabs(..., TabsVertical())`，Tab 聚焦「概览」）：本地 ButtonBase bounds `{24,24,371,34.478}`（整列全宽），默认环在整个外沿——顶部 y20-22、左 x20-22、右 x396-398、底 y59-61（探针旧记录）；而 `tt.Find("概览")` label bounds `{195.5,32,28,18.478}`，antd 的环应只围这块文字内容。旧 Auto 环横跨 371px，明显过宽且碰到竖向右侧指示条附近，属真实视觉偏差。
+
+### 136.2 实现
+
+- `ant/tabs.go:522-528` 的竖向 `tab` ButtonBase 链追加 `FocusRing(false)` 关闭整列自动环；`tabsLabel` 改为返回其 `ui.Row`（仍是私有 helper），`:530-532` 在子构建中保存 `label = tabsLabel(it,font)`；`:547-556` 对每个竖向 tab 挂 `DrawOver`：`tab.FocusVisible()` 时取已布局的 `lr := label.Bounds()`（Size().Get 在 Draw 内取不到有效值时改用 Bounds），`p.FocusRing(lr,0)` 用同一主题 offset1 / 3px `colorPrimaryBorder` 环围内容区。Card/横向线型未动；不改竖向列宽/几何/墨条/文字/点击/键盘/aria/API。
+
+### 136.3 验证
+
+- 更新 `ant/uiux_tabs_focus_ring_test.go:20::TestUIUXTabsFocusRingGeometry` 新增 `:118 vertical-content`（沿用 560×180/Column24 helper，`TabsVertical()`）：竖向 tab bounds 仍全列宽 `>300`/高约34.48，label 宽28/高约18.48；在 label 四向外侧 5px 窄带各恰有3个 `91caff` 像素（顶部实际 y28-30、左侧 x192-194、右侧 x225-227、底部 y51-53）；旧整列边缘左/右/顶不再有 `91caff` 环。探针实测新环相对 label 外扩 1px gap 的3px环，修复后通过。
+- `go test ./ant -run '^TestUIUXTabsFocusRingGeometry$' -count=1 -v` PASS（3 子测：line-content/card-inside/vertical-content）；`go test ./ant -count=1` PASS；`go test ./samples -run '^TestControlScreenshots$' -count=1` PASS（1556 golden 无变化）。临时探针 `ant/r136_tabs_vertical_focus_probe_test.go` 已删，日志 `.audit/r136-*`。
+
+### 136.4 仍保留 / 边界
+
+- 本轮只收窄竖向 Tabs 的键盘焦点环到居中 label 内容区；不改竖向列宽/布局（本地仍全列宽大于 antd 的内容列）、Card Tabs 外层 -3 环、横向线型/换行内容环、Tabs 高度/墨条/文字色/点击/键盘导航/aria/API。像素仅 Light standard 的已聚焦选中「概览」；其它尺寸/暗色/HighContrast/未选中/禁用未另测；tabsLabel 返回值是私有实现细节，无导出 API 变化。
+- 旧 backlog（Notification 600ms/200ms 容器高度、Menu 几何、ghost 退场内容子树、ReduceMotion 等）不变；整体 goal 保持 active。

@@ -4,6 +4,12 @@
 
 ## [Unreleased]
 
+### Round 115：Table 内嵌 pager 的页码/箭头按钮补齐 hover 200ms Colors 过渡（2026-12-26，goal round 115）
+
+- **动效对齐**：antd 6.7.2 `pagination/style/index.js:431-434` 非当前页 hover `transition: all motionDurationMid`（200ms CSS ease）+ `colorBgTextHover`，Table 复用该 Pagination；本地独立 Pagination 已有 200ms，但 `ant/table.go::tablePager` 的页码与箭头按钮没有 `ui.Animate`。旧探针（640×520 Light，TablePageSize2）：页码2/下一页按钮32×32，初始白 `ffffff`→hover 立即 `f0f0f0` 且无帧/动画。现 `ant/table.go:48` 新增 `tablePagerColorMotion`（200ms EaseCSS），`:1122` 的 item 与 `:1142` 的 itemIcon 各加 `Colors:true` 过渡；保留原 hover/pressed/current 色与点击/页数/API。
+- **测试/证据**：新增 `ant/uiux_table_pager_motion_test.go:19::TestUIUXTablePagerHoverColorCSSEase`：页码2 白→首帧 fefefe→96ms f1f1f1→200ms 停帧 f0f0f0，下一页箭头路径同验，移出200ms 回白。全 `ant` PASS、1556 golden PASS 无变化；探针删，日志 `.audit/r123-*`。
+- **边界**：只补 Table 内嵌 pager 页码/箭头的 hover/pressed/current-hover Colors200ms；不改独立 Pagination、ellipsis、几何/点击/disabled/aria/API；当前页切换由 Dynamic 重建、不变成跨项补间；当前页 hover 也走 200ms（沿用本地 Pagination 口径）；旧 backlog 不变，整体 goal active。
+
 ### Round 114：Table 展开图标补齐 operationUnit `all 300ms` 的悬停底色过渡（2026-12-26，goal round 114）
 
 - **动效对齐**：antd 6.7.2 `table/style/expand.js:48` 的 row-expand-icon 复用 `operationUnit(token)`（`style/index.js:145-165`）的 `transition: all motionDurationSlow`（300ms CSS 默认 ease）；本地展开按钮的既有 `Hover(Background(FillSecondary))` 无 `ui.Animate`。旧探针（600×320 Light，TableExpandable，按钮32×32，采样左上内4px）：行 hover settle `fafafa` 后移入按钮立即 `f0f0f0` 且 `FrameRequested/Animating=false`。现 `ant/table.go:41` 新增 `tableExpandIconColorMotion`（300ms EaseCSS），`:497` 展开按钮追加 `Colors:true` 过渡；不改按钮几何/箭头/焦点/点击/API 或箭头 `tableExpandArrowMotion`。

@@ -40,6 +40,13 @@ var tableExpandArrowMotion = ui.Animation{Duration: 300 * time.Millisecond, Ease
 // 按 Colors 300ms 补间，与箭头 transform 的 300ms ease-out 各司其职。
 var tableExpandIconColorMotion = ui.Animation{Duration: 300 * time.Millisecond, Ease: internal.EaseCSS}
 
+// tablePagerColorMotion 对齐 antd 6.7.2 pagination/style/index.js:431-434：
+// 非当前页 `.ant-pagination-item:not(.ant-pagination-item-active):hover`
+// 声明 transition: all motionDurationMid（200ms CSS 默认 ease），hover 背景转
+// colorBgTextHover；与独立 Pagination 的页码/箭头按钮同一 200ms EaseCSS，
+// 但跟随颜色变化而非布局（本库 Table 内嵌 pager 此前完全无过渡）。
+var tablePagerColorMotion = ui.Animation{Duration: 200 * time.Millisecond, Ease: internal.EaseCSS}
+
 // TableColumn 表格列定义（antd Table 的 columns）。
 type TableColumn struct {
 	// Title 表头文字。
@@ -1112,6 +1119,7 @@ func tablePager(t *ui.Theme, page *ui.Signal[int], pageCount int, onChange func(
 				style.FontWeight(600),
 				style.Hover(style.BorderColor(HoverColor(t, t.Accent)), style.TextColor(HoverColor(t, t.Accent))),
 			),
+			ui.Animate(&ui.Transition{Animation: tablePagerColorMotion, Colors: true}),
 		)
 		btn.Children(func() {
 			ui.Text(label).Style(style.FontSize(t.FontSize), style.SingleLine(true))
@@ -1131,6 +1139,7 @@ func tablePager(t *ui.Theme, page *ui.Signal[int], pageCount int, onChange func(
 				style.Hover(style.Background(internal.FillSecondary(t))),
 				style.Pressed(style.Background(internal.Fill(t))),
 			),
+			ui.Animate(&ui.Transition{Animation: tablePagerColorMotion, Colors: true}),
 		).Label(label)
 		btn.Children(func() {
 			ui.Dynamic(func() {

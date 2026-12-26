@@ -2961,3 +2961,25 @@
 
 - 本轮只补展开按钮既有 hover 底色的 300ms Colors 过渡；不改箭头 300ms EaseOutCSS Rotate、按钮几何/命中区/先展开图标近似、焦点/点击/展开状态或 API。antd `operationUnit` 的其它属性/focus/active 边框目标不迁移；Table filter/fixed/自定义列等其它 transition 旧边界不变。
 - Notification 600ms/200ms 容器高度、Menu 几何、ghost 退场内容子树、ReduceMotion 等旧 backlog 不变；整体 goal 保持 active。
+
+## 123. Round 115：Table 内嵌 pager 的页码/箭头按钮补齐 hover 200ms Colors 过渡（2026-12-26，goal round 115）
+
+### 123.1 对照与缺口
+
+- antd 6.7.2 `pagination/style/index.js:431-434` 的非当前页 `.ant-pagination-item:not(.ant-pagination-item-active):hover` 声明 `transition: all motionDurationMid`（200ms，缺省 CSS 默认 ease）并 `background: colorBgTextHover`；`:122-135` 的 prev/next `.ant-pagination-item-link` 有 hover/active 底色目标。Table 的 `usePagination`/antd Table 分页直接复用整个 Pagination，所以 Table 内分页没有另一套时长。
+- 本库独立 `Pagination` 早已有 200ms EaseCSS Colors（`ant/pagination.go`），但 `ant/table.go::tablePager` 自建的页码按钮与左右箭头 ButtonBase 都没有 `ui.Animate`：通用翻页按钮 hover/按下与已选中的当前页 hover 描边/文字都会硬切。**旧探针**（640×520 Light，5 行×2列，`TablePageSize(2)`，当前默认第1页）：Access 按钮「2」bounds `{528,167.43262,32,32}`、「下一页」`{608,167.43262,32,32}`，采样各自左上内4px；页码2 初始 `ffffff`、无帧/动画 → MoveTo 后立即 `f0f0f0` 且 `FrameRequested=false / Animating=false`；下一页同理。
+
+### 123.2 实现
+
+- `ant/table.go:48` 新增包内 `tablePagerColorMotion = ui.Animation{Duration:200ms, Ease:internal.EaseCSS}`（引 pagination/style 的 200ms motion 依据）。
+- `ant/table.go:1122` 的 `tablePager.item` 页码 ButtonBase 与 `:1142` 的 `itemIcon` 左右箭头 ButtonBase 的 Style 各追加 `ui.Animate(&ui.Transition{Animation:tablePagerColorMotion, Colors:true})`。沿用既有 hover/current 目标色（未选中 hover `FillSecondary`、按下 `Fill`、当前页 hover `HoverColor(Accent)`）与点击/页数/省略号逻辑。与独立 Pagination 的 200ms 对齐；为保持组件内一致，当前页的 hover 边/字也统一走 200ms（antd 该过渡只在非当前 hover 选择器上显式声明，属本库既有 Pagination 适配口径）。
+
+### 123.3 验证
+
+- 新增 `ant/uiux_table_pager_motion_test.go:19::TestUIUXTablePagerHoverColorCSSEase`（640×520，同表 5 行×2列，TablePageSize2）：页码2 初始白→MoveTo 后 Animating/FrameRequested、首帧 `fefefe`→Advance(96ms) `f1f1f1` 仍动画中→Advance(104ms) 停帧并到 `f0f0f0`；再移到「下一页」箭头：首帧 `fefefe`→96ms `f1f1f1`→200ms 停帧 `f0f0f0`（两条路径都验）。指针移出 pager 后 200ms 回程经中间色至白并停帧。旧实现 MoveTo 首帧即 `f0f0f0` 且 frame/anim=false（时间/中间色断言会失败）。
+- `go test ./ant -run '^TestUIUXTablePagerHoverColorCSSEase$' -count=1 -v` PASS；`go test ./ant -count=1` PASS；`go test ./samples -run '^TestControlScreenshots$' -count=1` PASS（1556 golden 无变化）；临时探针 `ant/r123_table_pager_probe_test.go` 已删，日志 `.audit/r123-*`。
+
+### 123.4 仍保留 / 边界
+
+- 本轮只给 Table 内嵌 pager 的页码/箭头既有 hover/pressed/current-hover 颜色变化补 200ms Colors；不改独立 Pagination、省略号（已有200ms opacity 交叉）、按钮几何/32×32、点击跳页/页数/disabled/aria/动态重建或 API。当前页切换仍由 `ui.Dynamic` 重建页码项，切换本身不因新 Transition 变成跨项补间；本过渡针对稳定节点的 hover/按下颜色。
+- Table filter/fixed/其它 transition、Notification 600ms/200ms 容器高度、Menu 几何、ghost 退场内容子树、ReduceMotion 等旧 backlog 不变；整体 goal 保持 active。

@@ -676,6 +676,13 @@
 - **验证**：`go test ./ant -run Progress -count=1`、`go test ./ant-mobile -count=1`（含 Progress success/渐变与 16 张 mobile golden）通过；gofmt、git diff --check 干净。docs20 §117、CHANGELOG Round109。无 golden/API/行为变化。
 - **仍保留**：Notification 600ms/200ms 容器高度、Menu 几何（本地无独立 Menu 状态）、ghost 退场内容子树、ReduceMotion 等旧 backlog 不变；整体 goal active。
 
+### Round 115（goal round 115，2026-12-26 23:xx）
+
+- **缺口/旧探针**：antd pagination/style/index.js:431-434 非当前页 hover transition all motionDurationMid（200ms CSS ease）+ colorBgTextHover；Table 复用 Pagination。本地独立 Pagination 已有200ms，但 table.go::tablePager 的页码/箭头 ButtonBase 无 Animate。旧探针 640×520 Light，5行×2列，TablePageSize2：按钮2 bounds `{528,167.43262,32,32}`、下一页 `{608,...}`；初始白，MoveTo后立即 f0f0f0 frame/anim=false。
+- **实现**：`ant/table.go:48::tablePagerColorMotion` 200ms EaseCSS；`:1122` item ButtonBase / `:1142` itemIcon ButtonBase 各加 `ui.Animate(Colors:true)`。保留 hover/current 目标色、省略号、点击/几何/API。当前页 hover 也同走200ms（沿用本地 Pagination 口径；antd 显式 transition 仅非当前hover）。
+- **验证**：`uiux_table_pager_motion_test.go:19::TestUIUXTablePagerHoverColorCSSEase`：页码2 白→首帧 fefefe→96 f1f1f1→200停帧 f0f0f0；下一页箭头同；移出200ms回白。full ant PASS、1556 golden PASS无变化；探针删，docs20 §123；日志 `.audit/r123-*`。
+- **仍保留**：只补 Table 内嵌 pager 页码/箭头 hover/pressed/current-hover Colors200ms；不改独立 Pagination/ellipsis/几何/点击/disabled/aria/API；当前页切换 Dynamic 重建不跨项补间；旧 backlog 不变；整体 goal active。
+
 ### Round 114（goal round 114，2026-12-26 23:xx）
 
 - **缺口/旧探针**：antd `table/style/expand.js:48` row-expand-icon 复用 `operationUnit`（style/index.js:145-165）的 transition all motionDurationSlow（300ms CSS ease）；本地 expand ButtonBase 的 Hover(Background(FillSecondary)) 没有 Animate。旧探针 600×320 Light TableExpandable，按钮 `{17,77.71631,32,32}`、采样(21,81)：行 hover settle fafafa 后 MoveTo按钮立即 f0f0f0、frame/anim=false（确认与行200ms无关）。

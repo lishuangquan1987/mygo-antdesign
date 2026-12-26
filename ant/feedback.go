@@ -223,6 +223,10 @@ func Alert(title string, opts ...AlertOption) ui.Element {
 						style.Justify(style.Center),
 						style.TextColor(internal.TextTertiary(t)),
 						style.Hover(style.TextColor(style.Palette.Text)),
+						// antd 6.7.2 alert/style/index.js:170-175：关闭图标
+						// color 200ms（未写 timing-function → CSS ease），hover
+						// 由 colorIcon 过渡到 colorIconHover（本库 Text）。
+						ui.Animate(&ui.Transition{Animation: ui.Animation{Duration: 200 * time.Millisecond, Ease: internal.EaseCSS}, Colors: true}),
 					).Label(loc().Close)
 					x.Children(func() {
 						Icon(Close, IconSizeDIP(t.Space(3)))

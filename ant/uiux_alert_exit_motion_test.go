@@ -195,3 +195,102 @@ func TestUIUXAlertCloseReduceMotion(t *testing.T) {
 		t.Errorf("ReduceMotion 下 AlertOnClose 触发 %d 次，want 1", closed)
 	}
 }
+
+// TestUIUXAlertCloseIconHoverColorTransition：antd 6.7.2
+// alert/style/index.js:170-175 的关闭图标声明 `transition: color 200ms`
+// （未写 timing-function → CSS 默认 ease），hover 由 colorIcon 过渡到
+// colorIconHover。本库关闭按钮只在父级 TextColor/Hover 间硬切，图标继承色
+// 因此也瞬间跳变。给关闭按钮挂 200ms EaseCSS Colors；不碰 Alert 退场的
+// 300ms alertMotion（在另一个 el 上）。
+func TestUIUXAlertCloseIconHoverColorTransition(t *testing.T) {
+	tt := ui.NewTester(func() {
+		ant.Apply(ant.Light())
+		ui.Column().Style(s.Padding(24), s.Width(s.Fill)).Children(func() {
+			ant.Alert("即将关闭的提示", ant.AlertClosable())
+		})
+	}, 480, 140)
+	defer tt.Close()
+	tt.SetLocale("zh-Hans")
+	tt.Frame()
+	tt.Frame()
+	if tt.FrameRequested() {
+		t.Fatal("静止 Alert 不应请求帧")
+	}
+	var btn ui.AccessInfo
+	for _, a := range tt.AccessAll() {
+		if a.Name == "关闭" && a.Role == ui.RoleButton {
+			btn = a
+			break
+		}
+	}
+	if btn.Bounds.W == 0 {
+		t.Fatal("找不到 Alert 关闭按钮")
+	}
+	// 关闭图标是 16×16 的矢量叉号，用按钮矩形内最深像素的 RGB 和作为
+	// 文字色（TextTertiary → Text）的连续量：越深越小。
+	minSum := func() int { return uploadMinRGBSum(tt.Image(), btn.Bounds) }
+	before := minSum()
+	tt.MoveTo(ui.Point{X: btn.Bounds.X + btn.Bounds.W/2, Y: btn.Bounds.Y + btn.Bounds.H/2})
+	tt.Frame()
+	if !tt.FrameRequested() {
+		t.Fatal("Alert 关闭按钮 hover 应启动 200ms 文字色过渡并请求帧")
+	}
+	first := minSum()
+	if first == before {
+		t.Errorf("Alert 关闭图标 hover 首帧仍为初始色：minSum=%d", first)
+	}
+	hoverSamples := []int{first}
+	for i := 0; i < 24 && tt.FrameRequested(); i++ {
+		tt.Advance(16 * time.Millisecond)
+		tt.Frame()
+		hoverSamples = append(hoverSamples, minSum())
+	}
+	if tt.FrameRequested() {
+		t.Fatal("Alert 关闭图标 hover 过渡超过预期帧仍未停稳")
+	}
+	final := hoverSamples[len(hoverSamples)-1]
+	if before < 400 || before > 470 {
+		t.Errorf("Alert 关闭图标初始 minSum=%d，want colorIcon≈434", before)
+	}
+	if final < 130 || final > 190 {
+		t.Errorf("Alert 关闭图标 hover 终态 minSum=%d，want colorIconHover≈155", final)
+	}
+	hasMiddle := false
+	for _, v := range hoverSamples {
+		if v != before && v != final {
+			hasMiddle = true
+			break
+		}
+	}
+	if !hasMiddle {
+		t.Errorf("Alert 关闭图标 hover 应经过中间色：before=%d samples=%v", before, hoverSamples)
+	}
+	// 指针移出：同样请求帧，200ms 平滑回到初始图标色。
+	tt.MoveTo(ui.Point{X: 4, Y: 4})
+	tt.Frame()
+	if !tt.FrameRequested() {
+		t.Fatal("Alert 关闭按钮 hover 移出应启动回程过渡并请求帧")
+	}
+	leaveSamples := []int{minSum()}
+	for i := 0; i < 24 && tt.FrameRequested(); i++ {
+		tt.Advance(16 * time.Millisecond)
+		tt.Frame()
+		leaveSamples = append(leaveSamples, minSum())
+	}
+	if tt.FrameRequested() {
+		t.Fatal("Alert 关闭图标移出过渡超过预期帧仍未停稳")
+	}
+	if got := leaveSamples[len(leaveSamples)-1]; got != before {
+		t.Errorf("Alert 关闭图标移出终态 minSum=%d，want 初始 %d", got, before)
+	}
+	hasMiddle = false
+	for _, v := range leaveSamples {
+		if v != final && v != before {
+			hasMiddle = true
+			break
+		}
+	}
+	if !hasMiddle {
+		t.Errorf("Alert 关闭图标移出应经过中间色：final=%d samples=%v", final, leaveSamples)
+	}
+}

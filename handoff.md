@@ -378,6 +378,12 @@
 - **测试/证据**：`ant/uiux_select_option_motion_test.go::TestUIUXSelectOptionSelectedActiveColor` 五段：Select 打开上海 bae0ff，移北京上海 e6f4ff/北京 f5f5f5，移回上海首帧 e1f2ff 经中间色→bae0ff；SelectMulti 同理（后端 bae0ff→e6f4ff→bae0ff）；SelectSearch city 上海打开 e6f4ff 按↓→首帧 e1f2ff→bae0ff；Combobox q 重启网关打开网关 e6f4ff，↓服务 f5f5f5，再↓网关 e6f4ff→bae0ff，指针移服务网关 bae0ff→bfe2ff→…→e6f4ff；Autocomplete q 北海按↓ e6f4ff→e1f2ff→bae0ff。Golden：select-06/07/33/39/41 各 4 主题共 20 张，主差异亮 e6f4ff→bae0ff、暗 15325b→15417e（其余抗锯齿）；删除后重生成，全 1556 张 `TestControlScreenshots` 通过。`go test ./ant -count=1` 过；探针 r65 已删。docs/20 §69。
 - **仍保留**：仅修 selected+active 静态色，不改 ComboboxBase 打开时不自动高亮已有值（需键入/↓/悬停）；入位/键盘/选中语义不变；font-weight 600 仍离散。Steps current、Upload list.js 文本/icon、Table表头其余、Menu几何、Notification600ms/200ms高度、MyGo ghost、ReduceMotion Colors 仍平滑等旧 backlog；整体 goal active。
 
+### Round 62（goal round 62，2026-12-26 11:xx）
+
+- **已实现**：`ant/feedback.go::Alert` 的关闭 ButtonBase Style 追加 `ui.Animate(&ui.Transition{Animation: ui.Animation{Duration: 200 * time.Millisecond, Ease: internal.EaseCSS}, Colors: true})`（antd 6.7.2 alert/style/index.js:170-175 关闭图标 `transition: color 200ms`，缺省 CSS ease；hover colorIcon→colorIconHover）。子 Icon(Close) 继承按钮 TextColor；不改命中区/Label/点击/退场 300ms alertMotion/布局，无新 API。
+- **测试/证据**：`ant/uiux_alert_exit_motion_test.go::TestUIUXAlertCloseIconHoverColorTransition`（480×140，Column padding24，AlertClosable）。Access 关闭按钮 RoleButton bounds {427,34.23877,16,16}；用 uploadMinRGBSum 扫矩形最深像素 RGB 和：初始 434；MoveTo 后请求帧首帧 377→243→180→158→155 停帧；移出请求帧 212→343→409→431→434 回初始（去/回都有中间值，断言初始约 434/hover 约155）。既有 Alert 退场/描述/ReduceMotion 测试过；全 ant 与 TestControlScreenshots（1556 无变化）过；探针 r66 已删；docs/20 §70。
+- **仍保留**：只补 Alert 关闭图标 hover 文字色过渡；Alert 退场/静态色/布局不变；Alert 无 Disabled 选项（antd close-icon disabled 不适用）。ReduceMotion Colors 仍平滑；Steps current、Upload list.js 文本/icon、Table 表头其余、Menu 几何、Notification 高度、MyGo ghost、逐控件精致感等旧 backlog；整体 goal active。
+
 ---
 
 ## 0. 用户要求与当前停止点

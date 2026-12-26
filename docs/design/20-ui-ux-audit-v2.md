@@ -1744,3 +1744,26 @@
 
 - 只改 selected+active 的静态底色；active 在键鼠间如何移动不改。MyGo `ComboboxBase` 打开时不会把已有值设为高亮（需要键入/↓/指针），本轮未改这个焦点/高亮语义；SelectBase 的打开即聚焦选中项保持原样。
 - 只给选项 `background-color` 300ms 过渡；文字 font-weight 600 仍是离散切换（antd 未声明字体过渡）。Steps `current`、Upload list.js 文件名/图标、Table 表头其余、Menu 几何、Notification 600ms/200ms 列表容器高度、MyGo ghost、ReduceMotion 下 Colors 仍平滑等旧 backlog 不变；整体 goal 保持 active。
+
+## 70. Round 62：Alert 关闭图标 hover 200ms 颜色过渡（2026-12-26，goal round 62）
+
+### 70.1 对照与缺口
+
+- antd 6.7.2 `alert/style/index.js:170-175` 的关闭图标 `.ant-alert-close-icon .anticon-close` 声明 `colorIcon` 与 `transition: color 200ms`（未写 timing-function → CSS 默认 ease）；hover 时 `colorIconHover`（本库对应 `s.Palette.Text`）。
+- 本库 `ant/feedback.go::Alert` 的关闭 ButtonBase 只有 `TextColor(internal.TextTertiary(t))` + `Hover(TextColor(s.Palette.Text))`，子 `Icon(Close)` 继承按钮文字色，因此 hover 是瞬时跳变；Alert 外层已有的 300ms `alertMotion` 只做关闭退场 Opacity/Collapse，不带颜色过渡，二者在不同元素上。
+
+### 70.2 实现
+
+- `ant/feedback.go::Alert` 的关闭 ButtonBase（仅 `cfg.closable`）Style 追加 `ui.Animate(&ui.Transition{Animation: ui.Animation{Duration: 200 * time.Millisecond, Ease: internal.EaseCSS}, Colors: true})`。使用 `EaseCSS` 而不是 `internal.MotionMid()`（后者是 antd easeInOut，antd 此规则缺省 timing-function 是 CSS ease）。
+- 只增加文字色补间（关闭图标继承），初始/终态色、32×32 命中区、Label「关闭」、点击回调与 300ms 退场 `alertMotion` 都不改；无新 API。
+
+### 70.3 测试、证据
+
+- `ant/uiux_alert_exit_motion_test.go` 新增 `TestUIUXAlertCloseIconHoverColorTransition`（480×140 Tester；Column padding24；`ant.Alert("即将关闭的提示", ant.AlertClosable())`）。Access 关闭按钮 RoleButton bounds `{X:427,Y:34.23877,W:16,H:16}`；用 `uploadMinRGBSum` 扫矩形内最深像素的 RGB 和。
+- 初始 minSum=`434`（`colorIcon`）；`MoveTo` 按钮中心后请求帧：首帧 `377` → `243` → `180` → `158` → `155`（`colorIconHover`）停帧；移出请求帧：`212` → `343` → `409` → `431` → `434` 停帧，精确回到初始。测试断言初始约 434（400–470）、hover 终态约 155（130–190）、去程/回程都有中间值、回程终态等于初始；既有 Alert 退场/描述内边距/ReduceMotion 三条测试仍通过。
+- 临时探针 `ant/r66_alert_closeprobe_test.go` 已删（日志 `.audit/r66-alert-close-probe.log`）。`go test ./ant -count=1`、`TestControlScreenshots`（1556 张，无变化）通过；静态门禁/lint/API 兼容/文档覆盖与全量 `go test ./... -count=1` 见收尾日志。
+
+### 70.4 仍保留 / 边界
+
+- 只补 Alert 关闭图标的 hover 文字色过渡；Alert 的 300ms 退场（既有）与其它 Alert 静态色/布局不变。antd close icon 的 disabled 规则本库 Alert 无 Disabled 选项，不适用。
+- MyGo ReduceMotion 仅让 moves（Pose/Position/Size）直达，Colors 仍平滑（既有边界）。Steps `current`、Upload list.js 文件名/图标、Table 表头其余、Menu 几何、Notification 600ms/200ms 列表容器高度、MyGo ghost 退场内容子树、成功/Steps 渐变与逐控件“交互 / 精致感”等旧 backlog 不变；整体 goal 保持 active。

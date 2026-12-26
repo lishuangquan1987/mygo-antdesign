@@ -4,6 +4,11 @@
 
 ## [Unreleased]
 
+### Round 62：Alert 关闭图标 hover 200ms 颜色过渡（2026-12-26，goal round 62）
+
+- **动效对齐**：antd 6.7.2 `alert/style/index.js:170-175` 的关闭图标声明 `transition: color 200ms`（CSS 默认 ease），hover 从 `colorIcon` 转 `colorIconHover`。`ant/feedback.go::Alert` 的关闭 ButtonBase Style 追加 `ui.Animate{Animation: 200ms EaseCSS, Colors:true}`，子 Close Icon 继承色平滑；不改点击/退场 300ms alertMotion/布局，无新 API。
+- **测试**：新增 `TestUIUXAlertCloseIconHoverColorTransition`：关闭按钮 bounds `{427,34.24,16,16}`，最深像素 RGB 和 `434→377→243→180→158→155` 停帧，移出 `212→343→409→431→434` 回初始；Alert 既有退场测试通过；1556 golden 无变化。`go test ./ant` 通过；docs/20 §70。
+
 ### Round 61：Select 选项 selected+active 底色对齐 controlItemBgActiveHover（2026-12-26，goal round 61）
 
 - **静态色对齐**：关闭 §67.4。`ant/select.go` 新增 `selectOptionBackground`：Select/SelectGrouped/SelectOf 与 SelectMulti 的选项用 `s.Dynamic` 读取每项 `item.Focused()`，按 selected+active → `BgHoverColor(t,t.Accent)`（亮 `#bae0ff`/暗 `#15417e`）、selected → `#e6f4ff`、active → `#f5f5f5` 画底；SelectSearch 与 Combobox/Autocomplete 在已选分支把 `ComboboxBase` 的逐项 `s.Checked`（active 高亮）覆盖为 `BgHoverColor`。保留既有 300ms Colors，布局/键盘/选中语义不变，无新 API。

@@ -3027,3 +3027,25 @@
 
 - 本轮只给 `tabsVertical` 页签本体的既有 hover/selected/pressed Colors 补 300ms EaseCSS；不改横向/卡片/换行 Tabs、右侧 2px 指示条逐项交叉淡出几何、antd 单一 ink-bar 的 height/top 过渡、标签几何/字体/点击切换/键盘/aria/API。悬停浅底为本地既有额外交互，沿用既有目标色，仅加颜色过渡。
 - 旧 backlog（Notification 600ms/200ms 容器高度、Menu 几何、ghost 退场内容子树、ReduceMotion 等）不变；整体 goal 保持 active。
+
+## 126. Round 118：ant.Link 补齐 Typography.Link / operationUnit 的 300ms 颜色过渡（2026-12-26，goal round 118）
+
+### 126.1 对照与缺口
+
+- antd 6.7.2 `typography/style/mixins.js:40-66` 的 `getLinkStyles` 对 `&.ant-typography-link` 展开 `operationUnit(token)`；operationUnit（`typography/style/index.js:145-165`）声明 `transition: all ${motionDurationSlow}`（300ms，未写 timing-function → CSS 默认 ease）以及 `color: colorLink`、`:hover colorLinkHover`、`:active colorLinkActive`。因此 `Typography.Link` 的 hover/active 文字色由同一 300ms 过渡补间。本库 `typography.go` 的复制操作按钮已在 Round70（§78）复用 `typographyActionMotion` 300ms EaseCSS，但 `native.go::Link`（对应 Typography.Link，不是原生 ui.Link）有 Hover/Pressed 色目标却没有 `ui.Animate`。
+- **旧探针**（420×120 Light，Column padding24，`ant.Link("示例链接","https://example.com")`；Access RoleLink bounds `{24,24,372,22.001}`，`uploadMinRGBSum(bounds)` 取最深文字像素）：初始 RGB 和 396（colorLink `#1677ff`）、无帧；MoveTo 后**立即 537 且 `FrameRequested=false / Animating=false`**（HoverColor 硬切）。
+
+### 126.2 实现
+
+- `ant/native.go:34-40` 的 `Link` 基础 `attrs` 追加 `ui.Animate(&ui.Transition{Animation:typographyActionMotion, Colors:true})`；`typographyActionMotion`（`ant/typography.go:297`）= 300ms `internal.EaseCSS`。同一过渡覆盖默认→hover、hover→pressed/active 与移出回程；Disabled 分支只有静态 TextDisabled、没有 hover/pressed，不会被错误着色。
+- 不改 `ant.Link` 的主色/`HoverLightColor`/`ActiveColor` 目标、无下划线与 lineHeight、RoleLink/Focusable/键盘、OpenURL/OnClick/Disabled 语义/API；不改原生 `ui.Link`、Breadcrumb/Anchor 的各自颜色路径或 Typography 复制按钮的已有动画。
+
+### 126.3 验证
+
+- 新增 `ant/uiux_link_color_motion_test.go:21::TestUIUXLinkHoverColorTransitionCSSEase`（420×120 Light，Column padding24）：初始最深文字 RGB 和 396（385–410）；MoveTo 后 Animating/FrameRequested、首帧 401（介于 colorLink 与 Hover 之间）→Advance(96ms) 498→Advance(104ms) 到约200ms 仍 Animating（排除 200ms）→Advance(104ms) 停帧终态 537（525–550）。移出 (2,110) 后 300ms 回程经中间色精确回初始 396（385–410）并停帧。旧实现 MoveTo 首帧即 537 且无帧/动画（测试失败）。
+- `go test ./ant -run '^TestUIUXLinkHoverColorTransitionCSSEase$' -count=1 -v` PASS；`go test ./ant -count=1` PASS；`go test ./samples -run '^TestControlScreenshots$' -count=1` PASS（1556 golden 无变化）；临时探针 `ant/r126_link_hover_probe_test.go` 已删，日志 `.audit/r126-*`。
+
+### 126.4 仍保留 / 边界
+
+- 本轮只给 ant.Link 既有 hover/pressed 文字色补 operationUnit 300ms CSS ease Colors（hover 与移出有像素回归；pressed 与 hover 共用同一 Transition、未另写按下采样）；不改 antd Typography.Link 的其它 operationUnit 属性（未实现操作按钮）、下划线/焦点环/链接语义/API。Typography 复制按钮的动画/目标仍按 §78；原生 ui.Link 不在本库 ant.Link 的调色范围。
+- 旧 backlog（Notification 600ms/200ms 容器高度、Menu 几何、ghost 退场内容子树、ReduceMotion 等）不变；整体 goal 保持 active。

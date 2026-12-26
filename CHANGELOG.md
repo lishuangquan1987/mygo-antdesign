@@ -4,6 +4,12 @@
 
 ## [Unreleased]
 
+### Round 118：ant.Link 补齐 Typography.Link / operationUnit 的 300ms 颜色过渡（2026-12-26，goal round 118）
+
+- **动效对齐**：antd 6.7.2 `typography/style/mixins.js:40-66 getLinkStyles` 对 Link 展开 `operationUnit(token)`，后者在 `typography/style/index.js:145-165` 声明 `transition: all motionDurationSlow`（300ms CSS 默认 ease）及 hover colorLinkHover / active colorLinkActive。本地 Typography 复制按钮 Round70 §78 已有 `typographyActionMotion` 300ms，但 `native.go::Link`（Typography.Link）有 Hover/Pressed 色目标却无 Animate。旧探针（420×120 Light，Column padding24）：RoleLink bounds `{24,24,372,22.001}`，初始最深文字 RGB 和396→MoveTo 立即537且无帧。现 `ant/native.go:34-40` Link attrs 加 `ui.Animate(typographyActionMotion, Colors:true)`（`typography.go:297` 300ms EaseCSS）。
+- **测试/证据**：新增 `ant/uiux_link_color_motion_test.go:21::TestUIUXLinkHoverColorTransitionCSSEase`：初始396→首帧401→96ms 498→约200ms仍 Animating→300ms停帧537（525–550）；移出300ms回程经中间色回396。全 `ant` PASS、1556 golden PASS无变化；探针删，日志 `.audit/r126-*`。
+- **边界**：只补 ant.Link 既有 hover/pressed 文字色 Colors300ms（hover/移出有像素回归，pressed共用 Transition 未另测）；不改目标色/下划线/焦点/键盘/URL/Disabled/API、原生 ui.Link、Breadcrumb/Anchor 或 Typography 复制按钮既有路径；旧 backlog 不变，整体 goal active。
+
 ### Round 117：竖向 Tabs 页签本体补齐共享 `tab-btn` 的 300ms CSS ease Colors 过渡（2026-12-26，goal round 117）
 
 - **动效对齐**：antd 6.7.2 `tabs/style/index.js:544-546` 的 `.ant-tabs-tab-btn transition:all motionDurationSlow`（300ms CSS 默认 ease）是横向/竖向共享基础，vertical 只覆写 padding 等布局；本地独立 `tabsVertical` 只给右侧指示条挂 Animate，页签本体 hover/selected/pressed 文字与浅底硬切。旧探针（420×180 Light，两个竖向页签，明细 bounds `{24,74.47754,371,34.47754}`，采样右下内8px/最深文字）：初始 `ffffff`/RGB和93→MoveTo 立即 `f5f5f5`/468且无帧。现 `ant/tabs.go:486` 的 tabsVertical attrs 加 `ui.Animate(tabsLineColorMotion, Colors:true)`（`:18` 300ms EaseCSS）。

@@ -31,6 +31,13 @@ func Link(label, url string, opts ...ControlOption) ui.Element {
 		s.LineHeight(bodyLineHeight),
 		s.TextColor(t.Accent),
 		s.Disabled(s.TextColor(internal.TextDisabled(t))),
+		// antd typography/style/mixins.js:40-66 的 getLinkStyles 把
+		// operationUnit(token) 应用到 Typography.Link；operationUnit 在
+		// style/index.js:145-165 声明 transition: all motionDurationSlow
+		// （300ms，缺省 CSS 默认 ease）。复用 typography.go 的
+		// typographyActionMotion；hover→colorLinkHover / active→colorLinkActive
+		// 与移出回程均按该 300ms 补间。
+		ui.Animate(&ui.Transition{Animation: typographyActionMotion, Colors: true}),
 	}
 	el := ui.Text(label).Role(ui.RoleLink)
 	if cfg.disabled {

@@ -676,6 +676,13 @@
 - **验证**：`go test ./ant -run Progress -count=1`、`go test ./ant-mobile -count=1`（含 Progress success/渐变与 16 张 mobile golden）通过；gofmt、git diff --check 干净。docs20 §117、CHANGELOG Round109。无 golden/API/行为变化。
 - **仍保留**：Notification 600ms/200ms 容器高度、Menu 几何（本地无独立 Menu 状态）、ghost 退场内容子树、ReduceMotion 等旧 backlog 不变；整体 goal active。
 
+### Round 118（goal round 118，2026-12-26 23:xx）
+
+- **缺口/旧探针**：antd `typography/style/mixins.js:40-66 getLinkStyles` 对 Link 展开 `operationUnit(token)`（typography/style/index.js:145-165 transition all motionDurationSlow 300ms CSS ease；colorLink→LinkHover/Active）。本库 Typography 复制按钮 Round70 §78 已用 typographyActionMotion300，但 `native.go::Link`（ant Typography.Link）没有 Animate。旧探针 420×120 Light padding24，RoleLink bounds{24,24,372,22.001}，最深文字和初始396→MoveTo立即537 frame/anim=false。
+- **实现**：`ant/native.go:34-40` Link attrs 加 `ui.Animate(&ui.Transition{Animation: typographyActionMotion, Colors:true})`（typography.go:297 为300ms EaseCSS）；同时覆盖 hover/pressed/回程、Disabled仅静态不参与。目标色/下划线/角色/键盘/URL/OnClick/API 不动；不改原生 ui.Link/Breadcrumb/Anchor。
+- **验证**：`uiux_link_color_motion_test.go:21::TestUIUXLinkHoverColorTransitionCSSEase`：396→首帧401→96 498→约200仍 Animating→300停帧537；移出300回396。full ant PASS、1556 golden PASS无变化；探针删，docs20 §126；日志 `.audit/r126-*`。
+- **仍保留**：只补 ant.Link hover/pressed Colors300ms（pressed共用未另测）；不改其它属性/路径/API；旧 backlog 不变；整体 goal active。
+
 ### Round 117（goal round 117，2026-12-26 23:xx）
 
 - **缺口/旧探针**：antd tabs/style/index.js:544-546 `.tab-btn transition: all motionDurationSlow` 300ms CSS ease 是横/竖共享基础；vertical 仅覆写 padding 等布局。本地 tabsVertical 独立实现只给指示条挂 Animate，页签本体（hover FillTertiary/HoverColor、Pressed、selected）硬切。旧探针 420×180 Light padding24，未选中明细 bounds{24,74.47754,371,34.47754}、采样(387,91)/文字min：初始ffffff/93→MoveTo f5f5f5/468 frame/anim=false。

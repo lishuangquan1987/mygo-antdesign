@@ -542,6 +542,12 @@
 - **本轮核对（未改）**：Sidebar arrow antd 伪元素 300ms motionEaseInOut；SidebarSection collapse 200ms easeInOut；Segmented thumb 300ms easeInOut；Upload picture-card 300ms easeInOutCirc；Progress path easeInOutCirc、steps item 默认 ease。均有 antd 依据。
 - **仍保留**：只改 Anchor 墨条 top 曲线；其它 MyGo 通用缓动（Carousel `ui.EaseOut` 等）未审计；旧 backlog 不变；整体 goal active。
 
+### Round 89（goal round 89，2026-12-26 15:xx）
+
+- **已实现**：`ant/display.go::BadgeStatus` 的 processing 脉冲 scale/fade 两个 `ui.Keyframes` 从 MyGo 三次方 `ui.EaseInOut` 改为 `internal.EaseInOutCSS`，注释补准 antd badge/style/index.js:188-191 `animationTimingFunction: 'ease-in-out'`。1200ms 循环/0.8→2.4/.5→0/环几何/ReduceMotion 行为不变，无新 API。
+- **测试/证据**：新增 `ant/uiux_badge_ring_motion_test.go::TestUIUXBadgeProcessingRingCSSEaseInOut`（240×40，x<21 纯 dot/环区域）: t0/288/384ms `changed/sumDef` = `32/10090→44/10826→60/12336`（旧 cubic `32/10264→52/11568`）；需用三次 96ms Advance 才能与探针帧时点一致。`display-03` 4 张 golden 重生成并通过（light-standard 旧/新只差 12px，x16–21,y50–54）；全 Badge/ant、1556 golden 过；探针 r93 已删；docs/20 §97。
+- **仍保留**：只改 processing 圆环 keyframe 曲线；其它 Badge 状态/几何未动；Carousel `ui.EaseOut` 等 MyGo 通用缓动仍未审计；旧 backlog 不变；整体 goal active。
+
 ---
 
 ## 0. 用户要求与当前停止点

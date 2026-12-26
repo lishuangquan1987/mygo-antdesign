@@ -4,6 +4,12 @@
 
 ## [Unreleased]
 
+### Round 89：Badge processing 脉冲圆环 keyframes 改 CSS ease-in-out（2026-12-26，goal round 89）
+
+- **动效曲线对齐**：antd 6.7.2 `badge/style/index.js:188-191` 的 `.ant-badge-status-processing::after` 为 1.2s 无限循环、`animationTimingFunction: 'ease-in-out'`（CSS 关键字）；`antStatusProcessing` 从 scale(.8)/opacity .5 到 scale(2.4)/opacity 0。本库 `display.go::BadgeStatus` 的 scale/fade 两个 Keyframes 原用 MyGo 三次方 `ui.EaseInOut`；改用 `internal.EaseInOutCSS`，时长/端点/几何不变，无新 API。
+- **测试与 golden**：新增 `ant/uiux_badge_ring_motion_test.go::TestUIUXBadgeProcessingRingCSSEaseInOut`：t0/288/384ms 的 `changed/sumDef` 为 `32/10090→44/10826→60/12336`（旧 cubic `32/10264→52/11568`）。含该 processing Badge 的 `display-03` 4 张 golden（亮/暗×标准/紧凑）重新生成并通过，light-standard 旧/新只差 12 个像素（x16–21,y50–54 圆环区域）；全 Badge/ant、1556 golden 通过；探针 r93 已删。
+- **边界**：只改 processing 脉冲圆环的 keyframe 曲线；其它 Badge 状态/几何、其它动画与旧 backlog 不变；Carousel `ui.EaseOut` 等 MyGo 通用缓动未审计；整体 goal active。
+
 ### Round 88：Anchor 墨条 top 300ms 过渡改 CSS ease-in-out（2026-12-26，goal round 88）
 
 - **动效曲线对齐**：antd 6.7.2 `anchor/style/index.js:59-64` 的 `.ant-anchor-ink` 为 `transition: top 300ms ease-in-out`（CSS ease-in-out 关键字，cubic-bezier(.42,0,.58,1)）；本库 `feedback_more.go::Anchor` 的 `inkY` 原用 MyGo 三次方 `ui.EaseInOut`。改用 `internal.EaseInOutCSS`，只改墨条 top 位置曲线；几何/标题色/点击语义不变，无新 API。

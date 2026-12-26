@@ -433,18 +433,19 @@ func BadgeStatus(kind BadgeStatusKind, text string) ui.Element {
 		dot := ui.Box().Style(style.Width(t.Space(1.5)), style.Height(t.Space(1.5)), style.Radius(t.Space(0.75)), style.Background(color))
 		dot.Children(func() {
 			if kind == BadgeStatusProcessing && !ui.Untrack(c.Preferences).ReduceMotion {
-				// antd .ant-badge-status-processing::after：1px 描边的圆环以
-				// 1.2s ease-in-out 无限从 0.8 放大到 2.4、透明度 0.5→0（badge/style
-				// 的 antStatusProcessing）。用两个绘制期 Keyframes 动画
+				// antd 6.7.2 .ant-badge-status-processing::after（badge/style/index.js:188-191）：
+				// 1px 描边的圆环以 badgeProcessingDuration 1.2s、CSS ease-in-out
+				// （animationTimingFunction: 'ease-in-out'）无限从 0.8 放大到 2.4、
+				// 透明度 0.5→0（同文件 antStatusProcessing keyframes）。用两个绘制期 Keyframes 动画
 				// （LivePose/LiveOpacity）：只改绘制，不跑绑定、不重建样式，只在
 				// 存在「进行中」状态时请求帧；减少动态效果时不创建，等同静态。
 				scale := ui.Keyframes([]ui.Keyframe{
 					{At: 0, Value: 0.8},
-					{At: 1200 * time.Millisecond, Value: 2.4, Ease: ui.EaseInOut},
+					{At: 1200 * time.Millisecond, Value: 2.4, Ease: internal.EaseInOutCSS},
 				}, ui.KeyframeOptions{Repeat: ui.RepeatForever})
 				fade := ui.Keyframes([]ui.Keyframe{
 					{At: 0, Value: 0.5},
-					{At: 1200 * time.Millisecond, Value: 0, Ease: ui.EaseInOut},
+					{At: 1200 * time.Millisecond, Value: 0, Ease: internal.EaseInOutCSS},
 				}, ui.KeyframeOptions{Repeat: ui.RepeatForever})
 				ring := ui.Box().Style(
 					style.Position(style.Absolute), style.Left(0), style.Top(0),

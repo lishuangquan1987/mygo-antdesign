@@ -77,7 +77,7 @@
 | Forms | 5/6 ✅，F06 ⚠️ 接受 | Autocomplete 键入即触发 OnChange（去重）；Mentions ↑↓/Enter/Esc + listbox/option/selected 语义；Inline Form 内 Date/Time/DateRange 改 `Width(Fill)` 不压右侧按钮；FormItem 校验改 touched 门控（首帧不报错、首次值变化后校验，静态错误仍立即）；label→可访问名 / 点标签聚焦 / 错误 RoleAlert / 描述关联，显式 AriaLabel 优先；ColorPicker 尺寸与打开光环；RangeCalendar 按内容宽排布、翻月箭头回位；水平 Form 标签显示冒号。F06 TimeInput 是 MyGo 分段式输入、无 antd 下拉时间面板，按原生边界记录。 |
 | Selection | 7/7 ✅ | ToggleGroup 文案改 **outline**（主色描边 + 主色字）；Segmented / ToggleGroup 补 hover / pressed；Checkbox/Radio 焦点环只圈 16px 本体；Switch 紧凑档扩轨宽/缩间隙，轨道文字不裁；RadioGroup 默认横向；SwitchWithLabel 可用可见文案作可访问名，显式 AriaLabel 优先。 |
 | Select 家族 | 5/5 ✅ | TreeSelect 弹层内部滚动；SelectMulti 标签 Wrap、触发器随行增高；Cascader/TreeSelect 聚焦主色描边 + 2px 光环；Cascader 重开恢复路径、active 列；暗色浮层用 `BgElevated`；Dropdown 32px/危险/hover、菜单语义；Tree 展开箭头不选中节点；Select clear/arrow 互斥、多选禁用/上限/高度。SEL-11（Tree aria-selected）、SEL-13（Search popup 下边框 3px）定为 P2。 |
-| Display 基础 | 3/3 ✅ | `CardBordered(false)` 加阴影；`CardHoverable` 三层阴影过渡；无标题 `CardExtra` 始终右对齐；Result 长标题/副标题换行；Badge processing 1.2s 脉冲；Avatar 方形圆角 / 各档字号；Badge/Avatar 反色恒白；Tag 预设/自定义色示例补齐。 |
+| Display 基础 | 3/3 ✅ | `CardBordered(false)` 加阴影；`CardHoverable` 三层阴影过渡；无标题 `CardExtra` 始终右对齐；Result 长标题/副标题换行；Badge processing 1.2s 脉冲（曲线已由 Round 89 §97 对齐 CSS ease-in-out）；Avatar 方形圆角 / 各档字号；Badge/Avatar 反色恒白；Tag 预设/自定义色示例补齐。 |
 | Display 高级 | 1/1 + P0 ✅ | Collapse `Expanded(isOpen)` + 200ms 高度/透明度动效；CollapseGhost 修复；Result/Descriptions 间距与换行；新增独立 Collapsible / Accordion / Masonry / BorderBeam 示例；**Collapsible / Accordion 补 200ms 高度 + 透明度过渡**（Round 2 发现旧文案称有动画但实际硬切，已补实现并加中间帧测试）。List 末行 1px 底边仍为 P2。 |
 | Data | 3/3 ✅ | Table 尺寸重新映射（不传 16×16 / Middle 12×8 / Small 8×8 / Large 16×16）并补测试与示例第三张；分页“选项”三只各自独立 page 信号（不再 28 页被钳回 2 页）；Upload 用唯一 Key（空路径也稳定）并修正删除；行 hover / 排序底色 / 选中 hover / 汇总行 / 表头边框 / aria-sort / Pagination disabled 语义。 |
 | Feedback | 8/8 ✅ | Modal 窄窗边距 + 长文滚动（footer 固定）；Confirm 默认 416px / 无关闭 / warning 图标；Notification 默认 stack（最新在顶、>3 条折叠缩放/裁切、悬停展开，Round 11 对齐；含 Dynamic 重建后的重排，Round 2 NEW-01）；Tour 改真模态（DialogBase，Esc / 方向键 / 焦点隔离）；Tooltip 长文 250px 换行、默认延迟 100ms；Drawer 贴边 / 关闭按钮 / 宽度下限 160px；Message 长文换行 + 默认 3s；Alert 带描述度量；Banner 默认 warning；Popconfirm 图标/描述色；Popover 去多余分割线。Mentions / Anchor / FloatButton 由 Lead 补。 |
@@ -2374,4 +2374,25 @@
 ### 96.4 仍保留 / 边界
 
 - 本轮只改垂直 Anchor 墨条 top 的 300ms 曲线；标题色仍走 §81 的 `anchorTitleMotion`（300ms EaseCSS），不改水平 Anchor（本地未实现）、条目几何/滚动/点击语义。其它 MyGo 通用缓动（如 Carousel `ui.EaseOut`）未在本次核对范围内，未动。
+- MyGo ReduceMotion 仅让 moves 直达，Colors/Opacity 仍平滑（既有边界）。Upload `list.js` 文件图标/`picture.js:181` 图标 hover、Menu 几何、Notification 600ms/200ms 列表容器高度、MyGo ghost 退场内容子树、成功/Steps 渐变与逐控件“交互 / 精致感”等旧 backlog 不变；整体 goal 保持 active。
+
+## 97. Round 89：Badge processing 脉冲圆环 1.2s 循环 keyframes 改 CSS ease-in-out（2026-12-26，goal round 89）
+
+### 97.1 对照与缺口
+
+- antd 6.7.2 `badge/style/index.js:188-191` 的 `.ant-badge-status-processing::after`：`animationName: antStatusProcessing`、`animationDuration: badgeProcessingDuration`（1.2s）、`animationIterationCount: infinite`、`animationTimingFunction: 'ease-in-out'`（CSS 关键字 cubic-bezier(.42,0,.58,1)，即 `internal.EaseInOutCSS`）；`antStatusProcessing` keyframes（:4-12）为 0% scale(.8)/opacity .5 → 100% scale(2.4)/opacity 0。
+- 本库 `ant/display.go::BadgeStatus` 用两个绘制期 `ui.Keyframes` 复刻该脉冲（1200ms、RepeatForever、0.8→2.4 与 .5→0），但 Ease 用 MyGo 三次方 `ui.EaseInOut`（t<.5 → 4t³）：t=.24 时 .0553（CSS .1188），t=.32 时 .1311（CSS .2135）。旧探针（240×40，Row padding8，BadgeStatusProcessing「部署中」，text rect X=22，采样 x<21 的纯 dot/环区域，背景 (255,255,255)，阈值 d>9）：基线 `changed=32, sumDef=10090`；旧 cubic 288ms `changed 32 / sumDef 10264`、384ms `52 / 11568`（maxR² 13→20）。
+
+### 97.2 实现
+
+- `ant/display.go` 中 `BadgeStatusProcessing` 的 scale 与 fade 两个 `ui.Keyframes` 末帧 Ease 改为 `internal.EaseInOutCSS`，并补准注释（badge/style/index.js:188-191 的 `animationTimingFunction: 'ease-in-out'`）。1200ms 时长、RepeatForever、0.8→2.4 / .5→0 端点、1px 环颜色/几何、dot/文字位置、ReduceMotion 时不建动画等均不变，无新 API。
+
+### 97.3 测试与 golden
+
+- 新增 `ant/uiux_badge_ring_motion_test.go::TestUIUXBadgeProcessingRingCSSEaseInOut`（240×40，`ui.Row` padding8）：用与探针相同的三次 96ms Advance（一次 Advance(288ms) 会少算末帧）测 t0 / 288ms / 384ms：`changed/sumDef` 为 `32/10090 → 44/10826 → 60/12336`（旧 cubic `32/10264 → 52/11568`），断言 288ms 色差增量 ≥600、384ms ≥1900 且环像素数增长（旧曲线达不到）。全 Badge 测试（含 `TestDisplay1BadgeProcessingPulse`、`TestDisplay1BadgeCountContrast` 等）通过。
+- 4 张 `samples/testdata/golden/controls/display-03-{light,dark}-{standard,compact}.png` 因该示例含 processing Badge，重新生成并通过：以 light-standard 字节对比，旧/新 PNG 仅 12 个像素变化（x16–21、y50–54，即徽标圆环左上区域），其余静态画面完全一致；golden 1556 张随后全过。临时探针 `ant/r93_badge_ring_probe_test.go` 已删，日志 `.audit/r93-*`。
+
+### 97.4 仍保留 / 边界
+
+- 本轮只改 processing 状态脉冲圆环 scale/fade 的 keyframe 曲线；其它 Badge 状态/计数/点、其它动画、data/geometry 均未动。Carousel 的 `ui.EaseOut` 等 MyGo 通用缓动仍未审计。
 - MyGo ReduceMotion 仅让 moves 直达，Colors/Opacity 仍平滑（既有边界）。Upload `list.js` 文件图标/`picture.js:181` 图标 hover、Menu 几何、Notification 600ms/200ms 列表容器高度、MyGo ghost 退场内容子树、成功/Steps 渐变与逐控件“交互 / 精致感”等旧 backlog 不变；整体 goal 保持 active。

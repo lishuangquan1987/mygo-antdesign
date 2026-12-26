@@ -12,6 +12,12 @@ import (
 	"github.com/lishuangquan1987/mygo-antdesign/v2/internal"
 )
 
+// transferItemColorMotion 对齐 antd transfer/style/index.js:170-175：列表项
+// list-content-item 声明 transition: all 300ms（未写 timing-function → CSS
+// 默认 ease）。本库行的 hover（SurfaceHover）与勾选底色（SelectionBg）状态
+// 变化由 Colors 过渡补间。
+var transferItemColorMotion = ui.Animation{Duration: 300 * time.Millisecond, Ease: internal.EaseCSS}
+
 // TransferItem 穿梭框的一项。
 type TransferItem struct {
 	// Key 唯一标识（已选列表 *right 写的是 Key）；留空时用 Label。
@@ -305,16 +311,19 @@ func Transfer(right *ui.Signal[[]string], items []TransferItem, opts ...ControlO
 							s.Justify(s.Start),
 							s.Align(s.Center),
 							s.Gap(t.Space(2)),
+							ui.Animate(&ui.Transition{Animation: transferItemColorMotion, Colors: true}),
 						}
 						if !rowDisabled {
 							rowAttrs = append(rowAttrs, s.Hover(s.Background(s.Palette.SurfaceHover)))
 						}
 						row := ui.ButtonBase().Style(rowAttrs...).Group().Label(label)
 						if !rowDisabled {
-							// 勾选行：浅主色底（保持悬停时为勾选底色）。
+							// 勾选行：浅主色底；悬停取 antd
+							// controlItemBgActiveHover（= BgHoverColor / colorPrimaryBgHover，
+							// 同 Table 选中行），不是保持 SelectionBg。
 							row.Style(s.When(
 								func() bool { return picked.Has(key) },
-								s.Of(s.Background(SelectionBg(t)), s.Hover(s.Background(SelectionBg(t)))),
+								s.Of(s.Background(SelectionBg(t)), s.Hover(s.Background(BgHoverColor(t, t.Accent)))),
 							))
 						}
 						row.Disabled(rowDisabled).DimDisabled(false)

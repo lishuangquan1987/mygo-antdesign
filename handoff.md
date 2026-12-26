@@ -318,6 +318,12 @@
 - **测试/证据**：新增 `ant/uiux_tree_motion_test.go` 两组。`HighlightColorTransitions`：行点 X+W-8 初始 ffffff→悬停首帧 fcfcfc→f5f5f5/f1f1f1/f0f0f0 停帧；移出400ms后 sel.Set(be)，胶囊纯底点 X+56：旧 fe e6f4ff→e8f5ff→f4faff→fbfdff→feffff→ffffff，新 be ffffff→eff0f1→eaf2f8→e8f4fd→e7f4ff→e6f4ff，停帧。`SwitcherHoverColorTransition`：root X+2 中心行，悬停经中间色到 f5f5f5 SurfaceHover，移出回白停帧（探针日志 `.audit/r55-tree-probe*.log`，临时探针已删）。`go test ./ant -count=1`、`TestControlScreenshots`（1556无变化）通过；docs/20 §59。
 - **仍保留**：只迁 Colors；树根 background 300ms、箭头 transform/rotation、展开/收起内容布局过渡未做；ReduceMotion Colors 仍平滑；Steps current、Table 表头等其余 transition、Menu几何、Notification600ms容器高度、MyGo ghost、逐控件精致感等旧backlog。整体goal active。
 
+### Round 52（goal round 52，2026-12-26 09:xx）
+
+- **已实现**：`ant/transfer.go` 新增 `transferItemColorMotion=300ms/EaseCSS`（time已有），列表行 ButtonBase 的 rowAttrs 挂 `ui.Transition{Colors:true}`，对齐 antd `transfer/style/index.js:170-175` list-content-item all 300ms。并修正选中行 hover 底色：`When(picked)` 内 `Hover(Background(SelectionBg))` → `Hover(Background(BgHoverColor(t,t.Accent)))`（controlItemBgActiveHover，与 Table 一致，亮色 bae0ff）。不改布局/复选框/搜索/移动语义，无新 API。
+- **测试/证据**：新增 `ant/uiux_transfer_motion_test.go::TestUIUXTransferListItemColorTransitions`（560×340, right 空, A/B/C；RoleButton 候选 B bounds {1,73,178,32}，纯底点 163,89）。hover ffffff→fefefe→fbfbfb/f8f8f8/f6f6f6/f5f5f5 停帧，移出500ms回白；Focus+Space 勾选 fcfeff→f4faff/edf7ff/e9f5ff/e7f4ff/e6f4ff 停；再Space取消首帧 e9f5ff→f1f9ff/f8fcff/fcfeff/feffff/ffffff 停；再选后 hover e6f4ff→e1f2ff→d2ebff/c6e6ff/bfe2ff/bce1ff/bae0ff 停，移出500ms回 e6f4ff。`go test ./ant -count=1`、`TestControlScreenshots`（1556无变化）通过；docs/20 §60。探针 `.audit/r56-transfer-probe*.log` 已删。
+- **仍保留**：只迁 Colors；antd all 布局类属性不迁，搜索过滤行增删无 enter/exit；Transfer 按钮/头部菜单未动；ReduceMotion Colors 仍平滑；Tree箭头/根背景、Steps current、Table 表头其余 transition、Menu几何、Notification600ms容器高度、MyGo ghost、逐控件精致感等旧backlog。整体goal active。
+
 ---
 
 ## 0. 用户要求与当前停止点

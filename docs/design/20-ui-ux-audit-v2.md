@@ -1485,3 +1485,28 @@
 
 - 只迁 `Colors`（行 hover 200ms、标题胶囊 hover/selected 背景 200ms、switcher hover 底 300ms）；antd `transition: all` 的其它属性未迁：树根 `background-color` 300ms（`tree/style/index.js:71`）无对应动态状态，switcher 箭头 `transform` 300ms 也没做（本库仍用 `ui.Dynamic` 在 `Right`/`Down` 图标间切换，未做旋转补间）。树展开/收起内容布局过渡未做；数据/结构变化仍按原逻辑重建。
 - MyGo ReduceMotion 引擎仅让 moves 属性直达，Colors 仍平滑（既有边界）。Steps 仅 hover 已做、`current` 状态重建仍未做（§57.4）；Table 表头 th/其它 transition 未迁（§58.4）；Menu padding/icon margin/font-size 几何过渡、Notification 600ms/200ms 列表容器高度、MyGo ghost 退场内容子树、成功/Steps 渐变与逐控件“交互 / 精致感”等旧 backlog 不变；整体 goal 保持 active。
+
+## 60. Round 52：Transfer 列表项状态色 300ms 过渡与已选 hover 底色修正（2026-12-26，goal round 52）
+
+### 60.1 对照与缺口
+
+- antd 6.7.2 `transfer/style/index.js:170-175` 的 `list-content-item` 声明 `transition: all 300ms`（未写 timing-function → CSS 默认 `ease`）；`:197-208` 规定 hover=`controlItemBgHover`、checked=`controlItemBgActive`、checked:hover=`controlItemBgActiveHover`。
+- 本库 `ant/transfer.go` 的行此前没有 `ui.Transition`：`s.Hover(Background(SurfaceHover))` 与 `s.When(picked, Background(SelectionBg), Hover(Background(SelectionBg)))` 都硬切。并且选中行 hover 仍保持 `SelectionBg #e6f4ff`，与 antd `controlItemBgActiveHover`（本库同源 `BgHoverColor(t,t.Accent)`=`#bae0ff`，Table 选中 hover 已用）不一致，是同一状态路径上的静态色差，本轮一并修正。
+
+### 60.2 实现
+
+- `ant/transfer.go` 新增包级 `transferItemColorMotion = ui.Animation{Duration: 300ms, Ease: internal.EaseCSS}`（`time` 原本已导入）。
+- 列表行 `rowAttrs`（`ui.ButtonBase().Style(rowAttrs...)`）追加 `ui.Animate(&ui.Transition{Animation: transferItemColorMotion, Colors: true})`：行 hover 白→SurfaceHover；选中 `When` 白→SelectionBg；取消选择回白；以及已选行 hover 选中底→ActiveHover，全部 300ms 插值。
+- 选中行 `When` 分支的 hover 色由 `SelectionBg(t)` 改为 `BgHoverColor(t, t.Accent)`（antd `controlItemBgActiveHover` / `colorPrimaryBgHover`，与 §58 Table 选中 hover 同源），并更新注释。行高、padding、复选框、搜索、全选、移动/`right` 信号语义均未改；无新导出 API。
+
+### 60.3 测试、证据
+
+- 新增 `ant/uiux_transfer_motion_test.go::TestUIUXTransferListItemColorTransitions`（560×340 Tester；`Transfer(right, A/B/C)`，right 初始为空）。Access `候选 B` RoleButton 的整行 bounds 为 `{X:1,Y:73,W:178,H:32}`；在行右侧纯底点 (163,89) 采样（探针扫描 x=103..163 均为白）。
+- ① 未选行 hover：初始 `#ffffff`、无帧请求；`MoveTo` 后 `FrameRequested`，首帧 `#fefefe`，随后 `#fbfbfb → #f8f8f8 → #f6f6f6 → #f5f5f5`（SurfaceHover/controlItemBgHover）并停帧；`MoveTo(4,330)`、`Advance(500ms)` 后精确回白且无帧请求。
+- ② `Focus("候选 B")` 后 `KeySpace`（不移动指针，避免 hover 叠加）：首帧 `#fcfeff`，随后 `#f4faff → #edf7ff → #e9f5ff → #e7f4ff → #e6f4ff`（SelectionBg），停帧。③ 再按 Space 取消选择：首帧 `#e9f5ff`，随后 `#f1f9ff → #f8fcff → #fcfeff → #feffff → #ffffff` 回白，停帧（测试只断言中间色存在与终态，不锁死每一帧）。④ 重新勾选后 `MoveTo` 已选行：`#e6f4ff → #e1f2ff → #d2ebff → #c6e6ff → #bfe2ff → #bce1ff → #bae0ff`（controlItemBgActiveHover）停帧；移出 500ms 后回 `#e6f4ff`，仍为勾选态。
+- 探针日志 `.audit/r56-transfer-probe*.log`（临时 `ant/r56_transfer_probe_test.go` 已删）。`go test ./ant -count=1`、`go test ./samples -run '^TestControlScreenshots$' -count=1` 通过（1556 张 golden 无变化）；静态门禁/lint/API 兼容/文档覆盖与全量 `go test ./... -count=1` 见收尾日志。
+
+### 60.4 仍保留 / 边界
+
+- 只迁列表项 `Colors` 300ms（hover / checked / checked:hover / 取消）；antd `transition: all` 中的布局类属性不随结构/尺寸变化补间，搜索过滤导致的行增删（`ui.Dynamic`）没有 enter/exit 动画；Transfer 的按钮、头部下拉菜单（已有 §51 前 `menuColorMotion`）等路径未改。
+- MyGo ReduceMotion 引擎仅让 moves 属性直达，Colors 仍平滑（既有边界）。Steps 仅 hover 已做、`current` 状态重建仍未做（§57.4）；Tree 箭头旋转/树根背景等边界（§59.4）；Table 表头 th/其它 transition（§58.4）；Menu padding/icon margin/font-size 几何过渡、Notification 600ms/200ms 列表容器高度、MyGo ghost 退场内容子树、成功/Steps 渐变与逐控件“交互 / 精致感”等旧 backlog 不变；整体 goal 保持 active。

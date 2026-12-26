@@ -4,6 +4,11 @@
 
 ## [Unreleased]
 
+### Round 52：Transfer 列表项状态色 300ms 过渡与已选 hover 底色修正（2026-12-26，goal round 52）
+
+- **动效/视觉对齐**：`ant/transfer.go` 新增 `transferItemColorMotion`（300ms `EaseCSS`，对齐 antd `transfer/style/index.js:175` list-content-item `transition: all 300ms`），列表行挂 `ui.Transition{Colors:true}`：未选 hover 白→`#f5f5f5` SurfaceHover、勾选白→`#e6f4ff` SelectionBg、取消回白均平滑过渡。同时修正已选行 hover 底色：按 antd `:202-204` 由保持 `SelectionBg` 改为 `controlItemBgActiveHover`（`BgHoverColor(t,t.Accent)`，亮色 `#bae0ff`），与 Table 选中 hover 同源。布局/复选框/搜索/移动语义不变，无新导出 API。
+- **测试**：新增 `ant/uiux_transfer_motion_test.go::TestUIUXTransferListItemColorTransitions`，量得 hover `ffffff→fefefe→fbfbfb→f8f8f8→f6f6f6→f5f5f5`、勾选 `fcfeff→f4faff→edf7ff→e9f5ff→e7f4ff→e6f4ff`、取消回白、已选 hover `e6f4ff→e1f2ff→d2ebff→c6e6ff→bfe2ff→bce1ff→bae0ff` 并移出回 `e6f4ff`，各段停帧。`go test ./ant`、`TestControlScreenshots`（1556 无变化）通过；docs/20 §60。
+
 ### Round 51：Tree 节点悬停/选中与 switcher 悬停颜色过渡（2026-12-26，goal round 51）
 
 - **动效对齐**：`ant/tree.go` 对齐 antd `tree/style/index.js`：新增 `treeNodeColorMotion`（200ms `EaseCSS`）并给节点整行行悬停底色与标题选中胶囊背景挂 `ui.Transition{Colors:true}`，新增 `treeSwitcherColorMotion`（300ms `EaseCSS`）并给 switcher 的 `SurfaceHover` 悬停底挂同过渡。点击/程序切换 `TreeSelected` 时旧/新胶囊同步淡出淡入；布局、缩进、展开/选中语义不变，无新导出 API。箭头旋转与树根背景等其它 `transition: all` 属性未迁。

@@ -2,6 +2,7 @@ package ant
 
 import (
 	"slices"
+	"strconv"
 	"strings"
 	"time"
 
@@ -194,10 +195,13 @@ func Cascader(path *ui.Signal[[]string], nodes []CascaderNode, opts ...ControlOp
 		// 不再加 padding，否则首列条目会比 antd 多缩进 4px。
 		box := ui.Row()
 		box.Children(func() {
-			// 下钻信号变化时整列重建（一级 → 下一级列）。
-			ui.Dynamic(func() {
-				renderCascaderColumns(t, nodes, idx, open, path, cfg)
-			})
+			// 列按「层级 + 父级下标前缀」作 key 保留：同列内 active 移动只更新
+			// 动态样式（选中底可走 200ms 过渡），只有前缀变化/下钻才换列。
+			ui.For(
+				func() []cascadeColumn { return cascadeColumns(nodes, idx.Get()) },
+				func(c cascadeColumn) string { return strconv.Itoa(c.level) + ":" + c.prefix },
+				func(c cascadeColumn) { renderCascadeColumn(t, nodes, c, idx, open, path, cfg) },
+			)
 		})
 	})
 	return trigger
@@ -281,110 +285,140 @@ func cascadeDrill(nodes []CascaderNode, idx []int) []int {
 	return append(out, 0)
 }
 
-// renderCascaderColumns 按 idx 下钻深度逐级渲染选项列（在 ui.Dynamic 中调用：
-// idx.Get() 的读取让列随下钻信号重建）。
-func renderCascaderColumns(t *ui.Theme, nodes []CascaderNode, idx *ui.Signal[[]int], open *ui.Signal[bool], path *ui.Signal[[]string], cfg *controlConfig) {
-	pathIdx := idx.Get()
-	cur := nodes
+// cascadeColumn 是一列选项及决定它的下标前缀。同一层的列以 level+prefix 作
+// key：键盘在同列内移动 active 时 key 不变，节点可保留做颜色过渡；换分支/
+// 下钻时前缀变化，For 才换成新列重建。
+type cascadeColumn struct {
+	level  int
+	prefix string
+	cur    []CascaderNode
+}
+
+// cascadeColumns 按 idx 下钻深度列出要显示的列（与原来逐列循环的语义一致）。
+func cascadeColumns(nodes []CascaderNode, pathIdx []int) []cascadeColumn {
+	cols := make([]cascadeColumn, 0, len(pathIdx)+1)
+	cur, prefix := nodes, ""
 	for level := 0; ; level++ {
-		// 下一列是否存在（决定本列右侧的 1px 分隔线）；与循环末尾的下钻条件一致。
+		cols = append(cols, cascadeColumn{level, prefix, cur})
 		nextIdx := -1
 		if level < len(pathIdx) && pathIdx[level] >= 0 && pathIdx[level] < len(cur) &&
 			len(cur[pathIdx[level]].Children) > 0 {
 			nextIdx = pathIdx[level]
 		}
-		// antd 6.7.2 cascader/style：列 minWidth 111（controlItemWidth）、固定高
-		// 180（dropdownHeight）、padding 4、overflow auto，非末列有 1px colorSplit
-		// 竖分隔线。此前列最小宽 96 / 最小高 64 / 无分隔线，列会随条目数忽高忽低。
-		colAttrs := []s.Attr{
-			s.MinWidth(t.Space(27.75)),
-			s.Height(t.Space(45)),
-			s.Padding(t.Space(1)),
-			s.Overflow(s.Scroll),
-		}
-		if nextIdx >= 0 {
-			colAttrs = append(colAttrs,
-				s.BorderWidth(0, 1, 0, 0),
-				s.BorderColor(internal.SplitColor(t)),
-			)
-		}
-		column := ui.Column().Style(colAttrs...)
-		column.Children(func() {
-			for i, n := range cur {
-				lvl, at, node := level, i, n
-				hasChild := len(node.Children) > 0
-				// antd Cascader 的「当前路径」active 项：optionSelectedBg + 600 字重，
-				// hover 也保持选中底色（cascader/style/columns.js :active:not(disabled)）。
-				active := lvl < len(pathIdx) && pathIdx[lvl] == at
-				// ButtonBase 让每个选项可聚焦：Tab 移动、Enter/Space 选择
-				// （纯 Row 只有鼠标命中区，键盘无法操作）。
-				attrs := []s.Attr{
-					s.Width(s.Fill), s.Height(internal.ControlHeight(t, cfg.controlSize())),
-					s.Padding(0, t.Space(3)),
-					s.Radius(t.Radius * 0.67),
-					s.Gap(t.Space(2)), s.Align(s.Center), s.Justify(s.Start),
-					// antd cascader/style/columns.js:56-68 的 menu-item：
-					// transition: all 200ms（CSS ease）。悬停背景不再硬切；
-					// active 路径改变会由 ui.Dynamic 整列重建，仍属未对齐边界。
-					ui.Animate(&ui.Transition{Animation: ui.Animation{Duration: 200 * time.Millisecond, Ease: internal.EaseCSS}, Colors: true}),
-				}
-				if !cfg.disabled {
-					// 悬停高亮：antd menu-item-hover。
-					hoverBg := t.SurfaceHover
-					if active {
-						hoverBg = SelectionBg(t)
-					}
-					attrs = append(attrs, s.Hover(s.Background(hoverBg)))
-				}
-				if active {
-					attrs = append(attrs, s.Background(SelectionBg(t)))
-				}
-				item := ui.ButtonBase().Style(attrs...).Label(node.Label)
-				textAttrs := []s.Attr{
-					s.TextColor(t.Text), s.FontSize(internal.ControlFont(t, cfg.controlSize())), s.Grow(1),
-				}
-				if active {
-					textAttrs = append(textAttrs, s.FontWeight(s.Semibold))
-				}
-				item.Children(func() {
-					ui.Text(node.Label).Style(textAttrs...)
-					if hasChild {
-						Icon(Right, IconSizeDIP(t.Space(2.5)), IconColor(t.TextMuted))
-					}
-				})
-				item.OnClick(func() {
-					if cfg.disabled {
-						return
-					}
-					// 更新下钻路径到本层（截断更深层的旧选择）。
-					prev := idx.Peek()
-					keep := min(lvl, len(prev))
-					next := append(append([]int{}, prev[:keep]...), at)
-					idx.Set(next)
-					if !hasChild {
-						// 叶子：写入选中路径并收起浮层。
-						nextPath := cascadeValues(nodes, next)
-						changed := !slices.Equal(nextPath, path.Peek())
-						// 保留 next 作为选中路径的 active 下标；重开时 openFromValue 会
-						// 再按 path 重算，下钻列保持有 active 项而不退回第一列空白态。
-						open.Set(false)
-						if changed {
-							path.Set(nextPath)
-						}
-						// OnChange 只在值真正变化时回调（重选同一个叶子不重复触发）。
-						if changed && cfg.onChg != nil {
-							cfg.onChg()
-						}
-					}
-				})
-			}
-		})
-		// 下钻到下一级：cur 为选中节点的 children；无则结束。
 		if nextIdx < 0 {
 			break
 		}
+		if prefix == "" {
+			prefix = strconv.Itoa(nextIdx)
+		} else {
+			prefix += "/" + strconv.Itoa(nextIdx)
+		}
 		cur = cur[nextIdx].Children
 	}
+	return cols
+}
+
+// renderCascadeColumn 渲染一列：列右侧分隔线、选项 active 底色/字重都从 idx
+// 动态读取，因此列内键盘移动高亮时列节点与选项节点保留，Transition.Colors
+// 能把选中底从旧项淡出、新项淡入（antd columns.js:64 的 transition: all 200ms）。
+func renderCascadeColumn(t *ui.Theme, nodes []CascaderNode, col cascadeColumn, idx *ui.Signal[[]int], open *ui.Signal[bool], path *ui.Signal[[]string], cfg *controlConfig) {
+	cur, level := col.cur, col.level
+	// antd 6.7.2 cascader/style：列 minWidth 111（controlItemWidth）、固定高
+	// 180（dropdownHeight）、padding 4、overflow auto，非末列有 1px colorSplit
+	// 竖分隔线。此前列最小宽 96 / 最小高 64 / 无分隔线，列会随条目数忽高忽低。
+	colAttrs := []s.Attr{
+		s.MinWidth(t.Space(27.75)),
+		s.Height(t.Space(45)),
+		s.Padding(t.Space(1)),
+		s.Overflow(s.Scroll),
+		// 下一列是否存在取决于当前 active 节点有没有 children；用动态样式让
+		// 列节点保留时也能随同列高亮移动切换右分隔线。
+		s.Dynamic(func() s.Attr {
+			p := idx.Get()
+			if level < len(p) && p[level] >= 0 && p[level] < len(cur) && len(cur[p[level]].Children) > 0 {
+				return s.Of(s.BorderWidth(0, 1, 0, 0), s.BorderColor(internal.SplitColor(t)))
+			}
+			return s.Of(s.BorderWidth(0))
+		}),
+	}
+	column := ui.Column().Style(colAttrs...)
+	column.Children(func() {
+		for i, n := range cur {
+			lvl, at, node := level, i, n
+			hasChild := len(node.Children) > 0
+			// ButtonBase 让每个选项可聚焦：Tab 移动、Enter/Space 选择
+			// （纯 Row 只有鼠标命中区，键盘无法操作）。
+			attrs := []s.Attr{
+				s.Width(s.Fill), s.Height(internal.ControlHeight(t, cfg.controlSize())),
+				s.Padding(0, t.Space(3)),
+				s.Radius(t.Radius * 0.67),
+				s.Gap(t.Space(2)), s.Align(s.Center), s.Justify(s.Start),
+				// antd cascader/style/columns.js:56-68 的 menu-item：
+				// transition: all 200ms（CSS ease）。Colors 覆盖背景色：hover
+				// 与当前路径 active（同列移动时不重建）都走这条 200ms 过渡。
+				ui.Animate(&ui.Transition{Animation: ui.Animation{Duration: 200 * time.Millisecond, Ease: internal.EaseCSS}, Colors: true}),
+				s.Dynamic(func() s.Attr {
+					p := idx.Get()
+					active := lvl < len(p) && p[lvl] == at
+					var out []s.Attr
+					if !cfg.disabled {
+						// antd Cascader 的「当前路径」active 项：optionSelectedBg +
+						// 600 字重，hover 也保持选中底色（columns.js :active:not(disabled)）。
+						hoverBg := t.SurfaceHover
+						if active {
+							hoverBg = SelectionBg(t)
+						}
+						out = append(out, s.Hover(s.Background(hoverBg)))
+					}
+					if active {
+						out = append(out, s.Background(SelectionBg(t)))
+					}
+					return s.Of(out...)
+				}),
+			}
+			item := ui.ButtonBase().Style(attrs...).Label(node.Label)
+			item.Children(func() {
+				ui.Text(node.Label).Style(
+					s.TextColor(t.Text), s.FontSize(internal.ControlFont(t, cfg.controlSize())), s.Grow(1),
+					s.FontWeight(func() s.Weight {
+						p := idx.Get()
+						if lvl < len(p) && p[lvl] == at {
+							return s.Semibold
+						}
+						return s.Regular
+					}),
+				)
+				if hasChild {
+					Icon(Right, IconSizeDIP(t.Space(2.5)), IconColor(t.TextMuted))
+				}
+			})
+			item.OnClick(func() {
+				if cfg.disabled {
+					return
+				}
+				// 更新下钻路径到本层（截断更深层的旧选择）。
+				prev := idx.Peek()
+				keep := min(lvl, len(prev))
+				next := append(append([]int{}, prev[:keep]...), at)
+				idx.Set(next)
+				if !hasChild {
+					// 叶子：写入选中路径并收起浮层。
+					nextPath := cascadeValues(nodes, next)
+					changed := !slices.Equal(nextPath, path.Peek())
+					// 保留 next 作为选中路径的 active 下标；重开时 openFromValue 会
+					// 再按 path 重算，下钻列保持有 active 项而不退回第一列空白态。
+					open.Set(false)
+					if changed {
+						path.Set(nextPath)
+					}
+					// OnChange 只在值真正变化时回调（重选同一个叶子不重复触发）。
+					if changed && cfg.onChg != nil {
+						cfg.onChg()
+					}
+				}
+			})
+		}
+	})
 }
 
 // cascadeValues 按下标路径取各级的 Value（未设置时为 Label）。

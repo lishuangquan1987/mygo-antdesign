@@ -4,6 +4,11 @@
 
 ## [Unreleased]
 
+### Round 47：Cascader 同列 active 高亮路径也走 200ms 过渡（2026-12-26，goal round 47）
+
+- **动效对齐**：消除上轮 active 边界。`ant/cascader.go` 的列由 `ui.Dynamic` 整列重建改为 `ui.For` 按「层级 + 父级下标前缀」keyed 保留（`cascadeColumn` / `cascadeColumns` / `renderCascadeColumn`）：同列 ↑/↓ 移动 active 只更新 `style.Dynamic` 的底色与 dynamic `FontWeight`，旧项选中底淡出、新项淡入各有 200ms `EaseCSS` 插值；列右 1px 分隔线也随有无下一列动态切换。下钻/换分支仍按前缀更换列；悬停、点击、disabled、键盘语义与布局不变。无新导出 API。
+- **测试**：`ant/uiux_cascader_motion_test.go` 新增 `TestUIUXCascaderActivePathColorTransition`：Tab+↓ 打开高亮浙江→再↓到广东，断言旧项蓝底进入中间态并回白、新项白底进入中间态并到蓝底、逐帧请求、200ms 停稳；原 hover 测试提取 `cascaderOptionPoint` 复用。探针 `e6f4ff→ebf6ff→f7fcff→ffffff` / `ffffff→fafdff→eef7ff→e6f4ff`；`go test ./ant`、`TestControlScreenshots`（1556 无变化）通过；docs/20 §55（并更正 §54 边界）。
+
 ### Round 46：Cascader 选项悬停背景 200ms 过渡（2026-12-26，goal round 46）
 
 - **动效对齐**：`ant/cascader.go::renderCascaderColumns` 候选项按 antd `cascader/style/columns.js:56-68` 的 `transition: all 200ms` 加 `ui.Transition{Animation: 200ms EaseCSS, Colors: true}`；悬停背景从硬切改为逐帧插值、200ms 后停稳，移出平滑回白。仅背景色动画，布局/圆角/文字/禁用逻辑不变，无新导出 API。active 路径切换仍随 `ui.Dynamic` 整列重建即时切换（未对齐边界）。

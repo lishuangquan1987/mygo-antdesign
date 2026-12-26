@@ -1345,7 +1345,7 @@
 ### 54.1 对照与缺口
 
 - antd 6.7.2 `cascader/style/columns.js:56-68`：`.ant-cascader-menu-item` 声明 `transition: all ${motionDurationMid}`（200ms；没写 timing-function 即 CSS 默认 `ease`）。`&:hover` 背景 `controlItemBgHover`；`&-active:not(&-disabled)` 的底色 `optionSelectedBg`。
-- 本库 `ant/cascader.go::renderCascaderColumns` 的候选项有 `s.Hover(s.Background(hoverBg))` 与 active 的 `SelectionBg(t)`，但没挂 `ui.Transition`，移入移出选项背景硬切。antd 的 `transition: all` 也覆盖 active 变色，但本库 `idx` 改变时外层 `ui.Dynamic` 会整列重建（`cascader.go:198`），节点不能保留做补间；本轮明确只补**悬停**，不把 active 路径切换宣称为已对齐。
+- 本库 `ant/cascader.go::renderCascaderColumns` 的候选项有 `s.Hover(s.Background(hoverBg))` 与 active 的 `SelectionBg(t)`，但没挂 `ui.Transition`，移入移出选项背景硬切。antd 的 `transition: all` 也覆盖 active 变色，但本库 `idx` 改变时外层 `ui.Dynamic` 会整列重建（`cascader.go:198`），节点不能保留做补间；本轮当时明确只补**悬停**。同列 active 过渡的边界随后由 §55 关闭。
 
 ### 54.2 实现
 
@@ -1359,5 +1359,32 @@
 
 ### 54.4 仍保留 / 边界
 
-- **active 路径切换仍未做过渡**：键盘或下钻更改 `idx` 会让 `ui.Dynamic` 重建整列节点，旧的选中底直接消失，新的选中底直接出现（这是重建边界，不是挂 `Transition` 就能补上的）。已对齐的仅是指针悬停的 200ms `EaseCSS` 背景。antd 的 `transition: all` 还涵盖 fontWeight 等属性，MyGo 字体粗细不参与补间；本库文字色未随 active 变化。
+- **同列 active 过渡已由 §55 关闭**（列改 keyed 保留、同列 active 走动态样式后，旧/新选中底同时 200ms 插值）。antd `transition: all` 还涵盖 fontWeight 等属性，MyGo 字体粗细不参与补间；本库文字色未随 active 变化。跨列/下钻到另一分支时仍换列重建，新列选项不继承旧列表中不存在节点的过渡。
+- Menu padding/icon margin/font-size 几何过渡、Notification 600ms/200ms 列表容器高度、ReduceMotion 引擎对颜色等其它属性边界、MyGo ghost 退场内容子树、成功/Steps 渐变与逐控件“交互 / 精致感”仍是旧 backlog；整体 goal 保持 active。
+
+## 55. Round 47：Cascader 同列 active 路径颜色过渡（2026-12-26，goal round 47）
+
+### 55.1 为什么改列结构
+
+- §54.4 登记了边界：键盘 ↓/↑ 移动当前路径高亮或下钻后，`idx` 改变会让外层 `ui.Dynamic` 整列重建（`renderCascaderColumns` 顶部读取 `idx.Get()`），旧节点消失，新节点直接带选中底出现；已挂上的 200ms `Transition.Colors` 只能处理节点存活的样式变化，不能补“节点被换掉”的过渡。
+- antd 中同一列的选项 `<li>` 节点保留，active 只是 class 变化，所以 `transition: all 200ms` 会让旧项选中底淡出、新项淡入。本轮把列改为按 key 保留，并把 active 从构建期布尔改为动态样式；下钻/换父分支仍按前缀换列（新节点理应直接呈现）。
+
+### 55.2 实现
+
+- `ant/cascader.go` 新增 `cascadeColumn{level int; prefix string; cur []CascaderNode}` 与 `cascadeColumns(nodes, pathIdx)`（复现原逐列循环：沿 `pathIdx` 的有效分支取 children，`prefix` 为父级下标路径字符串）；`ui.PopoverBase` 内层不再是 `ui.Dynamic`，改为 `ui.For(func() []cascadeColumn {...}, key = strconv.Itoa(level)+":"+prefix, row = renderCascadeColumn(...))`。原 `renderCascaderColumns` 整个删除，重建逻辑拆到 `renderCascadeColumn(t, nodes, col, idx, open, path, cfg)`。
+- `ui.For` 对同 key 且 item 深等价的列保留节点：`idx` 仅移动同列 active 时，列 0 的 key（"0:"）与 `cur` 都不变；其它列按父前缀重新键控。`renderCascadeColumn` 内：
+  - 列右侧 1px 分隔线改为 `s.Dynamic`，读 `idx.Get()` 判断当前 active 节点是否有 children；同列 active 移动时无须重建列即可增删分隔线。
+  - 选项底色改为 `s.Dynamic`：读 `idx.Get()` 计算 `active`；`active` 时 `SelectionBg(t)`（hover 同样维持），否则 hover 用 `t.SurfaceHover`；disabled 仍不挂 hover。原来挂上的 200ms `EaseCSS` `Transition.Colors` 保留，于是旧/新 active 底色同时插值；hover 的 200ms 过渡也保留。
+  - 选中字重由构建期条件改为 `s.FontWeight(func() s.Weight { active ? s.Semibold : s.Regular })`，语义即时切换（字重不参与 CSS 可插值属性补间）；文字色仍为 `t.Text`（antd 选中色变化未移植）。
+  - 点击回调、下钻 `idx.Set(next)`、叶子 `open.Set(false)` / `path.Set(nextPath)` / `onChg` 的原逻辑与顺序不变。
+- 无新增导出 API。`ui.For` 自带的按 key 复用只改变列节点的生命周期，不改变布局、间距、焦点、语义。
+
+### 55.3 测试、证据
+
+- 新增 `TestUIUXCascaderActivePathColorTransition`（`ant/uiux_cascader_motion_test.go`）：`Tab` 后 `↓` 打开并高亮浙江，候选项与入场停稳；随后再按 `↓` 使 active 移到广东。断言 `FrameRequested` true；首帧浙江底既非选中蓝也非普通白，广东底也非白/蓝；`Advance(32ms)` 后两者继续为新的中间色且仍请求帧；再 `Advance(200ms)` 旧项回到普通白、新项到选中蓝，`FrameRequested` false。hover 测试提取 `cascaderOptionPoint` 共用采样点。
+- 探针 `.audit/r51-cascader-active-probe.log`（临时测试已删）：浙江 `#e6f4ff→#ebf6ff→#f7fcff→#ffffff`；广东 `#ffffff→#fafdff→#eef7ff→#e6f4ff`。既有 9 组 Cascader 测试（列度量、键盘导航、选值/重选、禁用、触发器开合、option 高度按 Size 等）全部通过；`go test ./ant -count=1`、`go test ./samples -run '^TestControlScreenshots$' -count=1` 通过，初始外观与 1556 张 golden 无变化。静态门禁/lint/API 兼容/文档覆盖与全量 `go test ./... -count=1` 见收尾日志。
+
+### 55.4 仍保留 / 边界
+
+- 跨列/下钻后新出现的列选项没有旧节点，直接呈现；本库只补同列旧/新 active 的状态过渡。antd `transition: all` 的 `fontWeight` 等离散属性不补间，文字色也保持 `t.Text`。列分隔线宽度为 1px 的显隐，尚未做 border 的逐帧过渡。
 - Menu padding/icon margin/font-size 几何过渡、Notification 600ms/200ms 列表容器高度、ReduceMotion 引擎对颜色等其它属性边界、MyGo ghost 退场内容子树、成功/Steps 渐变与逐控件“交互 / 精致感”仍是旧 backlog；整体 goal 保持 active。

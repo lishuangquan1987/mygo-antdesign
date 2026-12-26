@@ -1636,8 +1636,10 @@ func Anchor(active *ui.Signal[string], items []AnchorItem, opts ...AnchorOption)
 			p.Fill(ui.Rect{X: r.X, Y: r.Y + y + (itemH-inkH)/2, W: t.Space(0.125), H: inkH}, style.Palette.Accent, 0)
 		}
 	})
-	// 墨条位置 = 激活项下标 × 条目高 + (条目高 - 墨条高)/2；MyGo AnimateTo 在
-	// 目标变化时从当前位置平滑滑向新项（300ms easeInOut，同 antd motionDurationMid）。
+	// 墨条位置 = 激活项下标 × 条目高 + (条目高 - 墨条高)/2；antd 6.7.2
+	// anchor/style/index.js:59-64 的 `.ant-anchor-ink` 为 `transition: top
+	// 300ms ease-in-out`（CSS ease-in-out，即 internal.EaseInOutCSS，不是
+	// MyGo 的三次方 EaseInOut）。目标变化时从当前位置沿该曲线滑向新项。
 	// 位移走 LivePose（只改绘制，不逐帧重建样式）。
 	activeIdx := func() int {
 		act := active.Get()
@@ -1654,7 +1656,7 @@ func Anchor(active *ui.Signal[string], items []AnchorItem, opts ...AnchorOption)
 			return -1
 		}
 		return float32(idx) * itemH
-	}, ui.Animation{Duration: 300 * time.Millisecond, Ease: ui.EaseInOut})
+	}, ui.Animation{Duration: 300 * time.Millisecond, Ease: internal.EaseInOutCSS})
 	// 墨条不占布局流（仍在列 DrawOver 中画，与轨道同层），但位置由 AnimateTo
 	// 驱动：Effect 每帧读取动画值写回 inkPos 并重绘。这样不依赖绝对定位的
 	// 包含块语义，也不会因为墨条成为子元素而影响条目布局/焦点顺序。

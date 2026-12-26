@@ -535,6 +535,13 @@
 - **测试/证据**：新增 `ant/uiux_image_cover_motion_test.go::TestUIUXImageCoverHoverCSSEase`（240×160白bitmap，中心(16,32) R）：旧 255→243→220 progress .343（EaseAntd .329）；新 255→230→220 progress .714 vs EaseCSS(128/300)=.719。全Image/ant、1556 golden（无变化）过；探针 r91 已删；docs/20 §95。
 - **仍保留**：只改 Image 缩略图 cover opacity 曲线；preview 层/背板 blur/img transform 等未动；Sidebar arrow 与 SidebarSection Motion root 待后续核对；旧 backlog 不变；整体 goal active。
 
+### Round 88（goal round 88，2026-12-26 15:xx）
+
+- **已实现**：`ant/feedback_more.go::Anchor` 的 inkY AnimateTo 从 `ui.EaseInOut`（MyGo 三次方）改为 `internal.EaseInOutCSS`，注释更正为 antd 6.7.2 anchor/style/index.js:59-64 `.ant-anchor-ink { transition: top 300ms ease-in-out }`（CSS ease-in-out）。只改墨条 top 曲线；几何/标题色/点击/语义不变，无新 API。
+- **测试/证据**：新增 `ant/uiux_anchor_ink_motion_test.go::TestUIUXAnchorInkCSSEaseInOut`（500×240，padding16）：点「设置」96ms top `20→43→80`，progress .383 vs EaseInOutCSS(128/300)=.375（旧 .317 / 三次方 .311），300ms 停帧。全 Anchor/ant、1556 golden（无变化）过；探针 r92 已删；docs/20 §96。
+- **本轮核对（未改）**：Sidebar arrow antd 伪元素 300ms motionEaseInOut；SidebarSection collapse 200ms easeInOut；Segmented thumb 300ms easeInOut；Upload picture-card 300ms easeInOutCirc；Progress path easeInOutCirc、steps item 默认 ease。均有 antd 依据。
+- **仍保留**：只改 Anchor 墨条 top 曲线；其它 MyGo 通用缓动（Carousel `ui.EaseOut` 等）未审计；旧 backlog 不变；整体 goal active。
+
 ---
 
 ## 0. 用户要求与当前停止点

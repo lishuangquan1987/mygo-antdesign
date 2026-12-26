@@ -4,6 +4,12 @@
 
 ## [Unreleased]
 
+### Round 88：Anchor 墨条 top 300ms 过渡改 CSS ease-in-out（2026-12-26，goal round 88）
+
+- **动效曲线对齐**：antd 6.7.2 `anchor/style/index.js:59-64` 的 `.ant-anchor-ink` 为 `transition: top 300ms ease-in-out`（CSS ease-in-out 关键字，cubic-bezier(.42,0,.58,1)）；本库 `feedback_more.go::Anchor` 的 `inkY` 原用 MyGo 三次方 `ui.EaseInOut`。改用 `internal.EaseInOutCSS`，只改墨条 top 位置曲线；几何/标题色/点击语义不变，无新 API。
+- **测试**：新增 `ant/uiux_anchor_ink_motion_test.go::TestUIUXAnchorInkCSSEaseInOut`（500×240，padding16）：点「设置」96ms 墨条 top `20→43→80`，progress .383 vs `EaseInOutCSS(128/300)=.375`（旧 .317 / 三次方 .311），300ms 停帧。全 Anchor/ant、1556 golden（无变化）通过；探针 r92 已删。
+- **边界**：只改垂直 Anchor 墨条 top 曲线；标题色/条目几何/点击/aria 与旧 backlog 不变。本轮已核对 Sidebar 箭头、SidebarSection、Segmented thumb、Upload/Progress 的显式 easeInOut 曲线有 antd 依据，未改；整体 goal active。
+
 ### Round 87：Image 缩略图 hover 遮罩 300ms opacity 过渡改 CSS ease（2026-12-26，goal round 87）
 
 - **动效曲线对齐**：antd 6.7.2 `image/style/index.js:18-33` 的 `.ant-image-cover` 为 `transition: opacity 300ms`（未写 timing-function → CSS 默认 ease）；本库 `imageThumb` cover 原用 `internal.MotionSlow()`（EaseAntdInOut）。`ant/media.go` 新增 `imageHoverCoverMotion = ui.Animation{300ms, internal.EaseCSS}` 并替换该 Opacity 动画；遮罩/图标/尺寸/点击语义不变，无新 API。

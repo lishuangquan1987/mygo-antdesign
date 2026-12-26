@@ -2058,7 +2058,7 @@
 
 ### 81.4 仍保留 / 边界
 
-- 只补 antd 声明的 `.ant-anchor-link-title` 颜色 300ms；本地非激活项 hover 浅底仍按原样硬切（antd 无此 hover 规则，未为额外交互新增过渡）。墨水条 300ms ease-in-out 与条目几何/滚读语义不变。
+- 只补 antd 声明的 `.ant-anchor-link-title` 颜色 300ms；本地非激活项 hover 浅底仍按原样硬切（antd 无此 hover 规则，未为额外交互新增过渡）。墨水条 300ms ease-in-out（具体曲线已由 Round 88 §96 精确对齐为 CSS ease-in-out）与条目几何/滚读语义不变。
 - MyGo ReduceMotion 仅让 moves（Pose/Position/Size）直达，Colors 仍平滑（既有边界）。Steps `current` 颜色过渡已由 Round 76（§84）补齐、Upload list.js 文件图标/`picture.js:181` 图标 hover、Table expand 图标旋转已由 Round 75（§83）补齐、Table 其余 transition、Menu 几何、Notification 600ms/200ms 列表容器高度、MyGo ghost 退场内容子树、成功/Steps 渐变与逐控件“交互 / 精致感”等旧 backlog 不变；整体 goal 保持 active。
 
 ## 82. Round 74：NumberInput 步进按钮 active 背景 200ms linear（handleActiveBg）（2026-12-26，goal round 74）
@@ -2352,4 +2352,26 @@
 ### 95.4 仍保留 / 边界
 
 - 本轮只改 Image 缩略图 cover 的 opacity 300ms 曲线；不改预览层本身（Dialog 入场/退场、mask backdrop-filter、img transform、preview 控制按钮与工具条已分别走 EaseCSS）。不改遮罩颜色/30% alpha/Eye 图标尺寸/缩略图布局；焦点可见性显示遮罩的行为仍由既有 FocusVisible 绑定。
-- MyGo ReduceMotion 仅让 moves 直达，Opacity/Colors 仍平滑（既有边界）。Sidebar 箭头 MotionSlow 与 SidebarSection MotionMid 的 antd 依据仍待后续核对；Upload list.js 文件图标/`picture.js:181` 图标 hover、Menu 几何、Notification 600ms/200ms 列表容器高度、MyGo ghost 退场内容子树、成功/Steps 渐变与逐控件“交互 / 精致感”等旧 backlog 不变；整体 goal 保持 active。
+- MyGo ReduceMotion 仅让 moves 直达，Opacity/Colors 仍平滑（既有边界）。Sidebar 箭头 MotionSlow 与 SidebarSection MotionMid 的 antd 依据已由 Round 88（§96）核对：antd 对应伪元素/折叠规则明确 easeInOut，无需改。Upload list.js 文件图标/`picture.js:181` 图标 hover、Menu 几何、Notification 600ms/200ms 列表容器高度、MyGo ghost 退场内容子树、成功/Steps 渐变与逐控件“交互 / 精致感”等旧 backlog 不变；整体 goal 保持 active。
+
+## 96. Round 88：Anchor 墨条 top 300ms 过渡改 CSS ease-in-out（2026-12-26，goal round 88）
+
+### 96.1 对照与缺口
+
+- antd 6.7.2 `anchor/style/index.js:59-64` 的垂直 `.ant-anchor-ink` 声明 `transition: top ${motionDurationSlow} ease-in-out`：300ms，**CSS ease-in-out 关键字**（cubic-bezier(0.42, 0, 0.58, 1)，即 `internal.EaseInOutCSS`）；水平 Anchor（:111-117）的 `left, width` 也是 `ease-in-out`。本库只实现垂直 Anchor。
+- `ant/feedback_more.go::Anchor` 的 `inkY` 原用 `ui.Animation{Duration: 300ms, Ease: ui.EaseInOut}`——`ui.EaseInOut` 是 MyGo 的三次方 ease-in-out（t<0.5 时 4t³），不是 CSS 贝塞尔 ease-in-out；注释误写“同 antd motionDurationMid”。旧探针（500×240，Column padding16，Anchor 概览/明细/设置，active=a1）：墨条 top 初始 20，点击「设置」→96ms top 39→300ms top 80；progress `(39−20)/(80−20)=.317`，对三次方 `ui.EaseInOut(128/300=.4267)=.311`（CSS ease-in-out 应 .375）。
+
+### 96.2 实现
+
+- `ant/feedback_more.go` 的 `inkY` AnimateTo 改为 `ui.Animation{Duration: 300ms, Ease: internal.EaseInOutCSS}`，并更正注释为 anchor/style/index.js:59-64 的 `top 300ms ease-in-out`。只改墨条 top 位置曲线；激活项下标→目标 y 的算法、墨条 2px 宽 22px 高几何、标题色 300ms EaseCSS、点击/回读/语义不变。
+- 本轮同时核对了前几轮 backlog 中悬而未决的 `MotionSlow/MotionMid`：antd `menu/style/index.js:88-96` 的 SubMenu 箭头伪元素 transform 是 300ms `motionEaseInOut`（:79-86 的容器 transform/opacity 无 easing，但 inline ∨→∧ 实际由伪元素旋转完成；本地 ScaleY 近似用 MotionSlow 正确）；`style/motion/collapse.js:10-13` 的 motion-collapse 为 height/opacity 200ms `motionEaseInOut`（本地 SidebarSection MotionMid 正确）；Segmented thumb `segmented/style/index.js:201` 为 300ms 显式 easeInOut；Upload picture-card `upload/style/motion.js:30-31` 为 300ms easeInOutCirc；Progress 线形 :106 为 300ms easeInOutCirc、steps item :240 为 `all 300ms` 默认 ease（本地分别已用 EaseInOutCirc / EaseCSS）。以上均不改。
+
+### 96.3 测试
+
+- 新增 `ant/uiux_anchor_ink_motion_test.go::TestUIUXAnchorInkCSSEaseInOut`（500×240，padding16，active=a1）：点「设置」后 96ms 墨条 top `20→43→80`，progress `.383` vs `EaseInOutCSS(128/300)=.375`（1px 量化≈.017；旧 `.317`/三次方 `.311`），300ms 停帧、之后 16ms 不再请求。锚点/标题色/几何不变。
+- 全 Anchor 相关测试、`go test ./ant -count=1`、1556 张 `TestControlScreenshots`（无静态变化）通过；临时探针 `ant/r92_anchor_ink_probe_test.go` 已删，日志 `.audit/r92-*`。门禁与全量测试随后同 §96 提交记录。
+
+### 96.4 仍保留 / 边界
+
+- 本轮只改垂直 Anchor 墨条 top 的 300ms 曲线；标题色仍走 §81 的 `anchorTitleMotion`（300ms EaseCSS），不改水平 Anchor（本地未实现）、条目几何/滚动/点击语义。其它 MyGo 通用缓动（如 Carousel `ui.EaseOut`）未在本次核对范围内，未动。
+- MyGo ReduceMotion 仅让 moves 直达，Colors/Opacity 仍平滑（既有边界）。Upload `list.js` 文件图标/`picture.js:181` 图标 hover、Menu 几何、Notification 600ms/200ms 列表容器高度、MyGo ghost 退场内容子树、成功/Steps 渐变与逐控件“交互 / 精致感”等旧 backlog 不变；整体 goal 保持 active。

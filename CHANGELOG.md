@@ -4,6 +4,12 @@
 
 ## [Unreleased]
 
+### Round 120：EditableText 展示态悬停底色补齐 Typography operationUnit 的 300ms Colors 过渡（2026-12-27，goal round 120）
+
+- **动效对齐**：antd 6.7.2 `typography/style/index.js:51-63` 把 edit 操作归入 `operationUnit(token)`；`es/style/index.js:145-169` 声明 `transition: all motionDurationSlow`（300ms，缺省 CSS 默认 ease）。本地 `ant/native.go::EditableText` 把展示态文字 + 常驻铅笔做成整行 ButtonBase（既有可发现性适配），启用态 hover 背景 `FillTertiary` 原先无 Animate、立即硬切。旧探针（420×180 Light，padding24）：RoleButton bounds `{24,24,372,22.478}`、采样 `(210,26)`，初始 `ffffff`→MoveTo 立即 `f5f5f5` 且无帧/动画。现 `ant/native.go:305-313` 启用态追加 `ui.Animate(typographyActionMotion, Colors:true)`（`typography.go:297` 300ms EaseCSS，和 ant.Link 共用）。
+- **测试/证据**：新增 `ant/uiux_editable_motion_test.go:22::TestUIUXEditableTextHoverColorTransition`：初始白→hover 启动帧→96ms 中间色仍 Animating→约 200ms 仍 Animating→300ms 停帧 `f5f5f5`；移出 300ms 中间色停帧回白。全 `ant` PASS、1556 golden PASS无变化；探针删，日志 `.audit/r128-*`。
+- **边界**：只补启用态展示按钮既有 hover 背景的 300ms Colors；不改编辑态/焦点环/单击键盘编辑/Disabled/文字铅笔静态色/几何/aria/API；旧 backlog 不变，整体 goal active。
+
 ### Round 119：TimeInput 时钟后缀按钮补齐 200ms CSS ease 的悬停底色过渡（2026-12-26，goal round 119）
 
 - **动效对齐**：antd 6.7.2 `date-picker/style/index.js:156-171` picker suffix `transition: opacity/color motionDurationMid`（200ms CSS ease）；本地 TimeInput 显式可点时钟 ButtonBase（28×28，hover FillSecondary）是既有交互适配但无 Animate。旧探针（420×180 Light，padding24）：RoleButton bounds `{216,26,28,28}`、采样 `(230,28)`，初始 `ffffff`→MoveTo 立即 `f0f0f0` 且无帧/动画。现 `ant/picker.go:84-85` 时钟 ButtonBase 详情追加 `ui.Animate(pickerCellColorMotion, Colors:true)`（`:18` 200ms EaseCSS；复用于时间 cell 与 suffix）。

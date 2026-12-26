@@ -676,6 +676,13 @@
 - **验证**：`go test ./ant -run Progress -count=1`、`go test ./ant-mobile -count=1`（含 Progress success/渐变与 16 张 mobile golden）通过；gofmt、git diff --check 干净。docs20 §117、CHANGELOG Round109。无 golden/API/行为变化。
 - **仍保留**：Notification 600ms/200ms 容器高度、Menu 几何（本地无独立 Menu 状态）、ghost 退场内容子树、ReduceMotion 等旧 backlog 不变；整体 goal active。
 
+### Round 120（goal round 120，2026-12-27 00:xx）
+
+- **缺口/旧探针**：antd 6.7.2 typography/style/index.js:51-63 edit action → operationUnit(token)，es/style/index.js:145-169 `transition: all motionDurationSlow` 300ms CSS ease；本地 `native.go::EditableText` 展示态整行 ButtonBase（文字+常驻铅笔）启用态 hover FillTertiary 无 Animate。旧探针 420×180 Light，Column padding24：RoleButton bounds `{24,24,372,22.478}`、采样 `(210,26)` 初始 ffffff→MoveTo 立即 f5f5f5 且无帧动画。
+- **实现**：`ant/native.go:305-313` 启用态 ButtonBase Style 在既有 Hover(FillTertiary) 后追加 `ui.Animate(typographyActionMotion, Colors:true)`（`typography.go:297` 300ms EaseCSS，与 ant.Link 同）；Disabled 分支无 hover/过渡。只补既有背景，不改几何/编辑/焦点环/文字与图标/aria/API。
+- **验证**：`uiux_editable_motion_test.go:22::TestUIUXEditableTextHoverColorTransition`：白→启动帧→96ms 中间色→约200仍 Animating→300停帧 f5f5f5；移出96中间→300回白。full ant PASS、1556 golden PASS无变化；探针删，docs20 §128，日志 `.audit/r128-*`。
+- **仍保留**：只补启用态 hover 底色300ms；operationUnit 其它属性/编辑态不改；旧 backlog（Notification 600ms/200ms 容器高度、Menu 几何、ghost 退场内容子树、ReduceMotion 等）不变；整体 goal active。
+
 ### Round 119（goal round 119，2026-12-27 00:xx）
 
 - **缺口/旧探针**：antd date-picker/style/index.js:156-171 picker suffix transition opacity/color motionDurationMid 200ms CSS ease；本地 TimeInput 显式可点时钟 ButtonBase（28×28 hover FillSecondary 是既有适配）无 Animate。旧探针 420×180 Light padding24 Width420，RoleButton bounds{216,26,28,28}、采样顶内2px(230,28)：初始ffffff→MoveTo立即f0f0f0 frame/anim=false。

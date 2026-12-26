@@ -303,7 +303,14 @@ func EditableText(value *ui.Signal[string], opts ...ControlOption) ui.Element {
 				s.Radius(t.Radius),
 			)
 			if !cfg.disabled {
-				btn = btn.Style(s.Hover(s.Background(internal.FillTertiary(t))))
+				btn = btn.Style(
+					s.Hover(s.Background(internal.FillTertiary(t))),
+					// antd typography/style/index.js:55-62 的 edit action 走
+					// operationUnit(token)：transition: all motionDurationSlow
+					// （300ms，缺省 CSS 默认 ease）。整行可点是本地编辑操作的
+					// 可发现性适配，沿用同一 motion 给 hover 底色补间。
+					ui.Animate(&ui.Transition{Animation: typographyActionMotion, Colors: true}),
+				)
 			}
 			btn.Children(func() {
 				ui.Text(value.Get()).Style(

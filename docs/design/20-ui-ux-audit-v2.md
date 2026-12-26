@@ -3071,3 +3071,24 @@
 
 - 本轮只给 TimeInput 时钟按钮既有 hover 背景补 200ms EaseCSS Colors；不改 antd suffix 的 `pointerEvents:none` / clear 互斥显隐（本地 TimeInput 无 clear，显式时钟按钮是既有适配）、Icon 静态色/面板 slide/时间 cell 200ms/外框 outlined 焦点环（Round110）/Disabled/ReadOnly 不出时钟按钮等；不改按钮几何/点击/aria/API。
 - mobile 审定：antd-mobile 5.43.0 CSS 中仅 button/collapse/dropdown/floating-bubble/progress-bar/progress-circle/rate/segmented/switch 含 transition，本地对应已各有 Animate（Rate 300ms、Segmented颜色、Progress 300/350ms、Collapse 箭头、Switch、Button 150ms opacity）；Dropdown 的标题箭头在本地简化 `Dropdown(open, anchor, options)` 无独立箭头节点，不另造 API。其余旧 backlog 不变；整体 goal 保持 active。
+
+## 128. Round 120：EditableText 展示态悬停底色补齐 Typography operationUnit 的 300ms Colors 过渡（2026-12-27，goal round 120）
+
+### 128.1 对照与缺口
+
+- antd 6.7.2 `typography/style/index.js:51-63` 把 `.ant-typography-edit` 归入 `operationUnit(token)`；`es/style/index.js:145-169` 的 operationUnit 声明 `transition: all motionDurationSlow`（300ms，未写 timing-function → CSS 默认 ease）。本库 `ant/native.go::EditableText` 的展示态把文字 + 常驻铅笔做成整行 ButtonBase（单击 / Enter / Space 进入编辑的既有适配，铅笔不再单独占命中区），启用态 hover 背景为 `FillTertiary`，但原先没有 `ui.Animate`，背景从白立即硬切 `f5f5f5`。
+- **旧探针**（420×180 Light，Column padding24，`EditableText(value)`）：RoleButton bounds `{24,24,372,22.478}`，采样顶部内 2px 的横向中点 `(210,26)` 避开左对齐的文字与铅笔；初始 `ffffff`、frame/anim=false；MoveTo 到按钮中心后立即 `f5f5f5` 且 `FrameRequested=false / Animating=false`，96/200/304ms 均无变化（无残留动画）。
+
+### 128.2 实现
+
+- `ant/native.go:305-313` 启用态展示 ButtonBase 的既有 `s.Hover(s.Background(internal.FillTertiary(t)))` 同组追加 `ui.Animate(&ui.Transition{Animation:typographyActionMotion, Colors:true})`；复用 `ant/typography.go:297` 的 300ms `internal.EaseCSS`（`ant.Link` 的 operationUnit 颜色过渡同用）。只给既有悬停背景补间，不改变文字/铅笔图标/内边距/按钮几何；Disabled 分支没有 hover 也没有该过渡。
+
+### 128.3 验证
+
+- 新增 `ant/uiux_editable_motion_test.go:22::TestUIUXEditableTextHoverColorTransition`：同 420×180 / Column padding24 布局；初始纯白→MoveTo 启动帧→96ms 中间底色且仍 Animating→约 200ms 仍 Animating（排除 200ms `motionDurationMid`）→约 300ms 停帧为 `FillTertiary` `f5f5f5`；移出 96ms 中间色→300ms 停帧回白。旧实现 MoveTo 首帧即 `f5f5f5` 且无帧（失败）。
+- `go test ./ant -run '^TestUIUXEditableTextHoverColorTransition$' -count=1 -v` PASS；`go test ./ant -count=1` PASS；`go test ./samples -run '^TestControlScreenshots$' -count=1` PASS（1556 golden 无变化）；临时探针 `ant/r128_editable_hover_probe_test.go` 已删，日志 `.audit/r128-*`。
+
+### 128.4 仍保留 / 边界
+
+- 本轮只给启用态 EditableText 展示按钮既有 hover 背景补 300ms EaseCSS Colors；不改编辑态输入框/焦点环/保存取消、单击/键盘进入编辑、Disabled、文字与铅笔静态色/按钮几何/可访问名/API。operationUnit 的其它属性（无中划线下划线、颜色目标等）不另造；整行可点比 antd 独立铅笔按钮更易发现，是保留的既有适配。
+- 旧 backlog（Notification 600ms/200ms 容器高度、Menu 几何、ghost 退场内容子树、ReduceMotion 等）不变；整体 goal 保持 active。

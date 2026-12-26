@@ -139,9 +139,9 @@ var controlInteractions = map[string][]string{
 	"输入框/取色块":      {"click:选择颜色", "wait:300"},
 	"缺口控件/取色块三档尺寸": {"click:选择颜色", "wait:300"},
 	// 自动补全 / 提及
-	"输入框/自动补全":         {"combo:0", "type:上", "wait:200"},
-	"选择控件/自动补全建议":      {"combo:0", "type:上", "wait:200"},
-	"选择控件/自定义候选":       {"combo:0", "type:产", "wait:200"},
+	"输入框/自动补全":         {"combo:0", "type:上", "wait:400"},
+	"选择控件/自动补全建议":      {"combo:0", "type:上", "wait:400"},
+	"选择控件/自定义候选":       {"combo:0", "type:产", "wait:400"},
 	"输入框/提及（Mentions）": {"field:0", "type:@", "wait:200"},
 	"选择控件/提及候选":        {"field:0", "type:@", "wait:200"},
 	// 图片预览

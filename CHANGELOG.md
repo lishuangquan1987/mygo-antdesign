@@ -4,6 +4,11 @@
 
 ## [Unreleased]
 
+### Round 59：Select 家族下拉选项 300ms 背景过渡（2026-12-26，goal round 59）
+
+- **动效对齐**：`ant/select.go` 新增 `selectOptionColorMotion`（300ms `EaseCSS`，对齐 antd `select/style/dropdown.js:87` 的 option `background-color 300ms ease`），给 Select、SelectMulti、SelectSearch、Combobox/Autocomplete 四处 option 行追加 `ui.Transition{Colors:true}`：hover active 底淡入 `#f5f5f5`、programmatic selected 切换旧选中淡出、新选中淡入 `#e6f4ff` 停帧。布局/选中/键盘语义不变，无新 API。
+- **测试/截图**：新增 `ant/uiux_select_option_motion_test.go::TestUIUXSelectOptionColorTransitions` 六段（四族 hover + 单/多选选中切换，含中间值断言）。三个 Autocomplete 示例的截图步骤 `wait:200` 落在新 transition 中间帧，`samples/golden_test.go:142-144` 延长到 400ms 后重渲染与旧基线字节一致；全 1556 golden 通过。`go test ./ant` 通过；docs/20 §67。
+
 ### Round 58：Upload picture-card「移除」提示 hover opacity 300ms 淡入（2026-12-26，goal round 58）
 
 - **动效对齐**：`ant/upload.go` 已选 picture-card 的 fixed-slot「移除」Text Style 追加 `ui.Animate{Animation: uploadHoverColorMotion, Opacity:true}`（300ms EaseCSS），对齐 antd `upload/style/picture.js:157-170` actions hover opacity 0→1 的 `transition: all 300ms`；不再硬切，行高/占位/文本不变，无新 API。列表行移除按钮 opacity 在 antd 无 transition，故意不加。

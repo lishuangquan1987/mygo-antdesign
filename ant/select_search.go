@@ -170,6 +170,7 @@ func SelectSearch(selected *ui.Signal[string], options []string, opts ...Control
 					// 高亮（指针悬停 / 方向键）= Checked 状态；悬停浅底。
 					return s.Of(s.Checked(s.Background(s.Palette.SurfaceHover)))
 				}),
+				ui.Animate(&ui.Transition{Animation: selectOptionColorMotion, Colors: true}),
 			)
 			item.Children(func() {
 				ui.Text(o).Style(

@@ -210,6 +210,7 @@ func SelectMulti(selected *ui.Signal[[]string], options []string, opts ...Contro
 					// 选中行与 antd 一致：controlItemBgActive 浅底（选中优先于焦点 /
 					// 悬停）；字重 600 与右侧 CheckOutlined 由下面的 children 给出。
 					s.Checked(s.Background(SelectionBg(t))),
+					ui.Animate(&ui.Transition{Animation: selectOptionColorMotion, Colors: true}),
 				)
 				if cfg.maxCount > 0 {
 					// 达到上限后禁用未选项（已选项仍可取消）；关闭自动淡化以保持与 v1 相同观感。

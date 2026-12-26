@@ -360,6 +360,12 @@
 - **测试/证据**：`uiux_upload_hover_motion_test` 第五段 `picture_file_remove_text_fade`：800×420, 封面.png picture card；`tt.Find(dl.UploadRemove)` bounds {52,95,48,15.84}，矩形内最深像素 RGB 和：初始765（白/透明）、hover首帧727→608→511→455→425→413→411（#ff4d4f全显）停，移出 req 后中间值回765。`go test ./ant -count=1`、`TestControlScreenshots`（1556无变化）通过。探针 `.audit/r62-upload-fade-probe.log` 已删；docs/20 §66。
 - **仍保留**：list.js:37 filename all 300ms、list.js:51 action icon color、picture.js:181 icon hover color 未迁；Upload列表移除按钮 opacity 故意保持瞬时（antd 无transition）。ReduceMotion Opacity/Colors 仍平滑；Steps current、Table表头其余、Menu几何、Notification600ms/200ms高度、MyGo ghost、逐控件精致感等旧backlog。整体goal active。
 
+### Round 59（goal round 59，2026-12-26 10:xx）
+
+- **已实现**：`ant/select.go` 新增 `selectOptionColorMotion=300ms/EaseCSS`（antd select/style/dropdown.js:87 option background-color 300ms ease）。Select 单选项、SelectMulti 项、SelectSearch ui.For 项、Combobox/Autocomplete 候选四处 option Style 各追加 `ui.Animate{Colors:true}`，让 Focused/Checked/Dynamic 的 hover/选定背景走 300ms。不改 option 高/padding/字重/选中逻辑/键盘，无新API。
+- **测试/证据**：新增 `ant/uiux_select_option_motion_test.go::TestUIUXSelectOptionColorTransitions` 六段。单 option bounds {29,65,182,32}，x=199 sample；hover 北京 ffffff→fefefe→fbfbfb→f8f8f8→f6f6f6→f5f5f5；hover移 active 后 city.Set 广州：旧 上海 e6f4ff→e7f4ff→eef8ff→f6fbff→fbfdff→fdfeff→ffffff；新广州 ffffff→feffff→f7fbff→eff8ff→eaf6ff→e8f5ff→e6f4ff。Multi bounds W216 hover前端同序列，tags.Set 设计旧/新同序列淡出淡入。Search/Autocomplete/Combobox hover 上海/北海/重启网关均 ffffff→fefefe→…→f5f5f5。Auto 三示例 golden 因 wait200 截到新过渡中间帧：`samples/golden_test.go:142-144` wait 200→400，重渲染后12张与旧PNG字节一致；全1556通过。`go test ./ant`通过；docs/20 §67。探针 `.audit/r63-*` 已删。
+- **仍保留**：只改 background-color 过渡；未修 selected+active 静态色（antd controlItemBgActiveHover #bae0ff，本库 Checked 仍压 Focused 成 SelectionBg e6f4ff），菜单项 font-weight没有过渡；active 离开后保持高亮为antd行为未改。Steps current、Upload list.js 文本/icon、Table表头其余、Menu几何、Notification600ms/200ms高度、MyGo ghost、逐控件精致感等旧backlog。整体goal active。
+
 ---
 
 ## 0. 用户要求与当前停止点

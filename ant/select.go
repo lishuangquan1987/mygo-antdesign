@@ -9,6 +9,11 @@ import (
 	"github.com/lishuangquan1987/mygo-antdesign/v2/internal"
 )
 
+// selectOptionColorMotion 对齐 antd select/style/dropdown.js:87：选项行
+// `background-color 300ms ease`（未写 timing-function → CSS 默认 ease）。
+// Select / SelectMulti / SelectSearch / Combobox 共用（同一包）。
+var selectOptionColorMotion = ui.Animation{Duration: 300 * time.Millisecond, Ease: internal.EaseCSS}
+
 // SelectGroup 下拉分组（antd OptGroup）：组标题 + 一组选项。
 type SelectGroup struct {
 	Label   string
@@ -201,6 +206,7 @@ func selectCore(selected *ui.Signal[string], groups []SelectGroup, opts ...Contr
 					s.Align(s.Center),
 					s.Focused(s.Background(internal.FillTertiary(t))),
 					s.Checked(s.Background(SelectionBg(t))),
+					ui.Animate(&ui.Transition{Animation: selectOptionColorMotion, Colors: true}),
 				)
 				item.Children(func() {
 					ui.Text(opt).Style(

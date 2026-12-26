@@ -1664,3 +1664,28 @@
 
 - 只给 picture-card actions 的「移除」提示 opacity 铺了 300ms；list.js:37 的 file name `all 300ms`、list.js:51 的 action icon color transition、picture.js:181 的图标 color hover 尚未迁移（部分还在 `ui.Dynamic` 重建路径上）。Upload 列表的移除按钮 opacity 在 antd 中无 transition，故意保持瞬时。
 - MyGo ReduceMotion 仅让 moves（Pose/Position/Size）直达，Opacity/Colors 仍平滑（既有边界）。Steps `current` 状态重建过渡仍未做（§57.4）；Table 表头 th/其它 transition（§58.4）、Menu 几何、Notification 600ms/200ms 列表容器高度、MyGo ghost 退场内容子树、成功/Steps 渐变与逐控件“交互 / 精致感”等旧 backlog 不变；整体 goal 保持 active。
+
+## 67. Round 59：Select 家族下拉选项 300ms 背景过渡（2026-12-26，goal round 59）
+
+### 67.1 对照与缺口
+
+- antd 6.7.2 `select/style/dropdown.js:87` 给 dropdown option 行声明 `background-color 300ms ease`；hover / active 用 `optionActiveBg`（=controlItemBgHover，本库 `#f5f5f5`），selected 用 `optionSelectedBg`（`#e6f4ff`）。
+- 本库 Select 家族四控件的下拉选项此前都没有 `ui.Animate`：`ant/select.go` 单选用 `s.Focused(Background(FillTertiary))` + `s.Checked(Background(SelectionBg))`，`ant/select_multi.go` 用 `Focused(Background(SurfaceHover))` + `Checked(SelectionBg)`，`ant/select_search.go` 与 `ant/combobox.go` 用 `s.Dynamic` 在 `Background(SelectionBg)` / `Checked(Background(SurfaceHover))` 间硬切。
+
+### 67.2 实现
+
+- `ant/select.go` 新增包级 `selectOptionColorMotion = ui.Animation{Duration: 300ms, Ease: internal.EaseCSS}`，注释引用 dropdown.js:87。
+- 四处 option 行 Style 各追加 `ui.Animate(&ui.Transition{Animation: selectOptionColorMotion, Colors: true})`：Select 单选项、SelectMulti 多项、SelectSearch 可搜索选项（`ui.For` 持久项）、Combobox/Autocomplete 候选。仅给已有 Focused/Checked/Dynamic 背景状态加 300ms 颜色补间；不改 option 高度、padding、字体权重、选中/回调、键盘导航，无新 API。
+
+### 67.3 测试、证据
+
+- 新增 `ant/uiux_select_option_motion_test.go::TestUIUXSelectOptionColorTransitions`，六段：`select_hover`、`select_selected_change`、`selectmulti_hover_and_selected_change`、`selectsearch_hover`、`autocomplete_hover`、`combobox_hover`。
+- Select 面板 option Access bounds `{X:29,Y:65,W:182,H:32}`（sample x=199），初始未选白。hover 北京：`#ffffff → #fefefe → #fbfbfb → #f8f8f8 → #f6f6f6 → #f5f5f5`（optionActiveBg）停帧。打开后 active 在旧选中 上海；先 hover 北京移走 active，再 `city.Set("广州")`：旧上海 `#e6f4ff → #e7f4ff → #eef8ff → #f6fbff → #fbfdff → #fdfeff → #ffffff`，新广州 `#ffffff → #feffff → #f7fbff → #eff8ff → #eaf6ff → #e8f5ff → #e6f4ff`，停帧。
+- SelectMulti option bounds 宽 216；hover 前端同样经 `#fefefe → … → #f5f5f5`；`tags.Set(["设计"])` 时旧后端 `#e6f4ff→…→#ffffff`、新设计 `#ffffff→…→#e6f4ff` 停帧。SelectSearch / Autocomplete / Combobox 的 option hover（上海 / 北海 / 重启网关）均 `#ffffff → #fefefe → #fbfbfb → #f8f8f8 → #f6f6f6 → #f5f5f5` 停帧。
+- 探针日志 `.audit/r63-select-option-probe.log`、`.audit/r63-select-family-probe.log`（临时探针已删）。**截图步骤修正**：`TestControlScreenshots` 发现 `input-08/select-23/select-32` 三个 Autocomplete 示例（`combo:0 type:上/产 wait:200`）在新 transition 的 200ms 中间帧截图，`samples/golden_test.go:142-144` 的 wait 延长为 400ms；只重渲染这三组后所有 PNG 与旧 golden 字节一致（无需更新基线），全 1556 张 `TestControlScreenshots` 通过。
+- `go test ./ant -count=1` 通过；静态门禁/lint/API 兼容/文档覆盖与全量 `go test ./... -count=1` 见收尾日志。
+
+### 67.4 仍保留 / 边界
+
+- 只迁选项的 `background-color` 过渡，未改变 active/focus 的语义：鼠标离开下拉后 antd 的 active option 保持高亮（本库同样保持）。**未修** antd `option-selected + option-active` 应为 `controlItemBgActiveHover #bae0ff` 的静态色（本库 ticked/Checked 仍压过 Focused 显示 `SelectionBg #e6f4ff`），见 §54 的同类 Table/Transfer 已修，Select 留待后续；menu item font-weight 600 是离散切换（antd 未声明 font-weight transition）。
+- MyGo ReduceMotion 仅让 moves（Pose/Position/Size）直达，Colors 仍平滑（既有边界）。Steps `current` 状态重建过渡仍未做（§57.4）；Upload list.js 文件名/操作图标未做（§66.4）；Table 表头 th/其它 transition（§58.4）、Menu 几何、Notification 600ms/200ms 列表容器高度、MyGo ghost 退场内容子树、成功/Steps 渐变与逐控件“交互 / 精致感”等旧 backlog 不变；整体 goal 保持 active。

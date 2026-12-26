@@ -14,6 +14,25 @@ import (
 // Select / SelectMulti / SelectSearch / Combobox 共用（同一包）。
 var selectOptionColorMotion = ui.Animation{Duration: 300 * time.Millisecond, Ease: internal.EaseCSS}
 
+// selectOptionBackground 计算 SelectBase 单选/多选 option 行的当前底色。
+// 平时无底；active（item.Focused()，指针悬停 / 键盘高亮）用 optionActiveBg
+// （#f5f5f5）；selected 用 optionSelectedBg；selected 且 active 用
+// dropdown.js 的 option-selected + option-active 规则 =
+// controlItemBgActiveHover（主色浅底的 hover 阶，亮 #bae0ff）。
+// ComboboxBase 的 active 是其 Checked 状态（不是 Focused），由
+// SelectSearch / Combobox 在 Dynamic 里用 s.Checked 状态色处理。
+func selectOptionBackground(t *ui.Theme, selected, active bool, activeBg s.Color) s.Attr {
+	switch {
+	case selected && active:
+		return s.Background(BgHoverColor(t, t.Accent))
+	case selected:
+		return s.Background(SelectionBg(t))
+	case active:
+		return s.Background(activeBg)
+	}
+	return s.Attr{}
+}
+
 // SelectGroup 下拉分组（antd OptGroup）：组标题 + 一组选项。
 type SelectGroup struct {
 	Label   string
@@ -198,14 +217,17 @@ func selectCore(selected *ui.Signal[string], groups []SelectGroup, opts ...Contr
 			}
 			for _, opt := range grp.Options {
 				// 选项高亮 = 焦点（键盘 / 指针悬停），选中 = Checked；
-				// 状态合并顺序 Focused 后于普通属性、Checked 后于 Focused，选中项恒为选中浅底。
-				item := sel.Item(opt).Label(opt).Style(
+				// 选中且 active 用 controlItemBgActiveHover（antd dropdown.js
+				// option-selected + option-active），由下面按运行时状态求底色。
+				item := sel.Item(opt).Label(opt)
+				item.Style(
 					s.Height(internal.ControlHeight(t, size)),
 					s.Padding(0, t.Space(3)),
 					s.Radius(internal.ControlRadius(t, Small)),
 					s.Align(s.Center),
-					s.Focused(s.Background(internal.FillTertiary(t))),
-					s.Checked(s.Background(SelectionBg(t))),
+					s.Dynamic(func() s.Attr {
+						return selectOptionBackground(t, selected.Get() == opt, item.Focused(), internal.FillTertiary(t))
+					}),
 					ui.Animate(&ui.Transition{Animation: selectOptionColorMotion, Colors: true}),
 				)
 				item.Children(func() {

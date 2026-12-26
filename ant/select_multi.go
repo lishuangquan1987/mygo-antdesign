@@ -202,14 +202,17 @@ func SelectMulti(selected *ui.Signal[[]string], options []string, opts ...Contro
 					cur := selected.Get()
 					return len(cur) >= cfg.maxCount && !slices.Contains(cur, o)
 				}
-				item := sel.Item(o).Label(o).Style(
+				item := sel.Item(o).Label(o)
+				item.Style(
 					s.Width(s.Fill), s.Height(internal.ControlHeight(t, size)),
 					s.Padding(0, t.Space(3)), s.Radius(t.Radius*0.67),
 					s.Justify(s.Start), s.Align(s.Center), s.Gap(t.Space(2)),
-					s.Focused(s.Background(t.SurfaceHover)),
 					// 选中行与 antd 一致：controlItemBgActive 浅底（选中优先于焦点 /
-					// 悬停）；字重 600 与右侧 CheckOutlined 由下面的 children 给出。
-					s.Checked(s.Background(SelectionBg(t))),
+					// 悬停）；选中且 active（Focused）用 controlItemBgActiveHover
+					// #bae0ff。字重 600 与右侧 CheckOutlined 由下面的 children 给出。
+					s.Dynamic(func() s.Attr {
+						return selectOptionBackground(t, slices.Contains(selected.Get(), o), item.Focused(), t.SurfaceHover)
+					}),
 					ui.Animate(&ui.Transition{Animation: selectOptionColorMotion, Colors: true}),
 				)
 				if cfg.maxCount > 0 {

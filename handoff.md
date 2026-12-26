@@ -372,6 +372,12 @@
 - **测试/证据**：新增 `ant/uiux_floatbutton_motion_test.go::TestUIUXFloatButtonHoverColorTransition` 两段（FloatButton、BackTop，FloatInline+FloatPrimary，300×220, Column padding24）。Access bounds {24,24,40,40}，纯背景点(56,44)：初始1677ff；hover首帧1878ff→2280ff→3890ff→3f96ff→4096ff 停帧；移出请求帧、中间值平滑回1677ff（两段均过）。探针日志 `.audit/r64-floatbutton-probe*.log` 已删；`go test ./ant -count=1`、`TestControlScreenshots`（1556无变化）通过；docs/20 §68。
 - **仍保留**：仅 FloatButton/BackTop Colors+Shadow 200ms；FloatButton Group/进度组动效、Badge 叠加、tooltip 未改；BackTop 显隐 API 未改。ReduceMotion Colors 仍平滑；Steps current、Select selected+active 静态色（§67.4）、Table表头其余、Menu几何、Notification600ms/200ms高度、MyGo ghost、逐控件精致感等旧backlog。整体goal active。
 
+### Round 61（goal round 61，2026-12-26 11:xx）
+
+- **已实现**：关闭 §67.4。`ant/select.go` 新增 `selectOptionBackground(t, chosen, active bool, activeBg s.Color) s.Attr`：selected+active → `s.Background(BgHoverColor(t,t.Accent))`（antd select/style/dropdown.js option-selected + option-active = controlItemBgActiveHover；亮 bae0ff/暗 15417e），selected → SelectionBg e6f4ff，仅 active → 传入 activeBg f5f5f5。Select 单选（SelectGrouped/SelectOf 共用）与 SelectMulti 用 `item.Focused()`；SelectSearch 与 comboboxCore（Combobox/Autocomplete）在已选分支把 ComboboxBase 的逐项 `s.Checked`（active 高亮）覆盖为 BgHoverColor。四 option Style 的 Focused/Checked 静态底替换为 Dynamic/状态色，保留 300ms selectOptionColorMotion Colors、高度/字重/CheckOutlined/键盘/AccessSelected/回调，无新 API。
+- **测试/证据**：`ant/uiux_select_option_motion_test.go::TestUIUXSelectOptionSelectedActiveColor` 五段：Select 打开上海 bae0ff，移北京上海 e6f4ff/北京 f5f5f5，移回上海首帧 e1f2ff 经中间色→bae0ff；SelectMulti 同理（后端 bae0ff→e6f4ff→bae0ff）；SelectSearch city 上海打开 e6f4ff 按↓→首帧 e1f2ff→bae0ff；Combobox q 重启网关打开网关 e6f4ff，↓服务 f5f5f5，再↓网关 e6f4ff→bae0ff，指针移服务网关 bae0ff→bfe2ff→…→e6f4ff；Autocomplete q 北海按↓ e6f4ff→e1f2ff→bae0ff。Golden：select-06/07/33/39/41 各 4 主题共 20 张，主差异亮 e6f4ff→bae0ff、暗 15325b→15417e（其余抗锯齿）；删除后重生成，全 1556 张 `TestControlScreenshots` 通过。`go test ./ant -count=1` 过；探针 r65 已删。docs/20 §69。
+- **仍保留**：仅修 selected+active 静态色，不改 ComboboxBase 打开时不自动高亮已有值（需键入/↓/悬停）；入位/键盘/选中语义不变；font-weight 600 仍离散。Steps current、Upload list.js 文本/icon、Table表头其余、Menu几何、Notification600ms/200ms高度、MyGo ghost、ReduceMotion Colors 仍平滑等旧 backlog；整体 goal active。
+
 ---
 
 ## 0. 用户要求与当前停止点

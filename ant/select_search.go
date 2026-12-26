@@ -161,10 +161,11 @@ func SelectSearch(selected *ui.Signal[string], options []string, opts ...Control
 				s.Align(s.Center),
 				s.Dynamic(func() s.Attr {
 					if selected.Get() == o {
-						// 已选：强调浅底（且已选优先于高亮）。
+						// 已选且高亮（ComboboxBase 的 Checked = active，指针悬停 /
+						// 方向键）用 controlItemBgActiveHover。
 						return s.Of(
 							s.Background(SelectionBg(t)),
-							s.Checked(s.Background(SelectionBg(t))),
+							s.Checked(s.Background(BgHoverColor(t, t.Accent))),
 						)
 					}
 					// 高亮（指针悬停 / 方向键）= Checked 状态；悬停浅底。

@@ -4,6 +4,11 @@
 
 ## [Unreleased]
 
+### Round 61：Select 选项 selected+active 底色对齐 controlItemBgActiveHover（2026-12-26，goal round 61）
+
+- **静态色对齐**：关闭 §67.4。`ant/select.go` 新增 `selectOptionBackground`：Select/SelectGrouped/SelectOf 与 SelectMulti 的选项用 `s.Dynamic` 读取每项 `item.Focused()`，按 selected+active → `BgHoverColor(t,t.Accent)`（亮 `#bae0ff`/暗 `#15417e`）、selected → `#e6f4ff`、active → `#f5f5f5` 画底；SelectSearch 与 Combobox/Autocomplete 在已选分支把 `ComboboxBase` 的逐项 `s.Checked`（active 高亮）覆盖为 `BgHoverColor`。保留既有 300ms Colors，布局/键盘/选中语义不变，无新 API。
+- **测试/截图**：新增 `TestUIUXSelectOptionSelectedActiveColor` 五段，实测打开即 selected+active、active 移开/移回与 300ms 中间色；20 张 Select golden（5 示例×4 主题）更新为 `controlItemBgActiveHover` 终态，全 1556 张通过。`go test ./ant` 通过；docs/20 §69。
+
 ### Round 60：FloatButton / BackTop hover 200ms 颜色过渡（2026-12-26，goal round 60）
 
 - **动效对齐**：antd FloatButton 继承 Button 的 `color/background-color/border-color/box-shadow 200ms easeInOut` transition。`ant/feedback_more.go::FloatButton` attrs 追加与 Button 相同的 `ui.Animate{Animation: internal.MotionMid(), Colors:true, Shadow:true}`，修复漏挂；BackTop 包装自动继承。实底 primary 按钮 hover 背景 `#1677ff→…→#4096ff`，移出平滑回 `#1677ff`。尺寸/布局/交互/语义不变，无新 API。

@@ -1687,7 +1687,7 @@
 
 ### 67.4 仍保留 / 边界
 
-- 只迁选项的 `background-color` 过渡，未改变 active/focus 的语义：鼠标离开下拉后 antd 的 active option 保持高亮（本库同样保持）。**未修** antd `option-selected + option-active` 应为 `controlItemBgActiveHover #bae0ff` 的静态色（本库 ticked/Checked 仍压过 Focused 显示 `SelectionBg #e6f4ff`），见 §54 的同类 Table/Transfer 已修，Select 留待后续；menu item font-weight 600 是离散切换（antd 未声明 font-weight transition）。
+- 这轮只迁选项的 `background-color` 过渡，未改变 active/focus 的语义：鼠标离开下拉后 antd 的 active option 保持高亮（本库同样保持）。antd `option-selected + option-active` 的静态色当时未修；**Round 61 已修**（§69）：选中项同时 active 时取 `controlItemBgActiveHover #bae0ff`（暗色 `#15417e`），不再是 `SelectionBg #e6f4ff`。menu item font-weight 600 是离散切换（antd 未声明 font-weight transition）。
 - MyGo ReduceMotion 仅让 moves（Pose/Position/Size）直达，Colors 仍平滑（既有边界）。Steps `current` 状态重建过渡仍未做（§57.4）；Upload list.js 文件名/操作图标未做（§66.4）；Table 表头 th/其它 transition（§58.4）、Menu 几何、Notification 600ms/200ms 列表容器高度、MyGo ghost 退场内容子树、成功/Steps 渐变与逐控件“交互 / 精致感”等旧 backlog 不变；整体 goal 保持 active。
 
 ## 68. Round 60：FloatButton / BackTop hover 200ms 颜色过渡（2026-12-26，goal round 60）
@@ -1711,4 +1711,36 @@
 ### 68.4 仍保留 / 边界
 
 - 只补 FloatButton（及 BackTop 包装）的 `Colors + Shadow` 200ms 过渡；antd float-button 的进度/Group 组动效、Badge 数字对 FloatButton 叠加、自定义 tooltip 动效未改。BackTop 的滚动显隐 API 未改（当前由调用方控制）。
-- MyGo ReduceMotion 仅让 moves（Pose/Position/Size）直达，Colors 仍平滑（既有边界）。Steps `current` 状态重建过渡仍未做（§57.4）；Select option selected+active 静态色未修（§67.4）；Table 表头 th/其它 transition（§58.4）、Menu 几何、Notification 600ms/200ms 列表容器高度、MyGo ghost 退场内容子树、成功/Steps 渐变与逐控件“交互 / 精致感”等旧 backlog 不变；整体 goal 保持 active。
+- MyGo ReduceMotion 仅让 moves（Pose/Position/Size）直达，Colors 仍平滑（既有边界）。Steps `current` 状态重建过渡仍未做（§57.4）；Select option selected+active 静态色已由 Round 61 修复（§69）；Table 表头 th/其它 transition（§58.4）、Menu 几何、Notification 600ms/200ms 列表容器高度、MyGo ghost 退场内容子树、成功/Steps 渐变与逐控件“交互 / 精致感”等旧 backlog 不变；整体 goal 保持 active。
+
+## 69. Round 61：Select 家族 selected+active 底色更正为 controlItemBgActiveHover（2026-12-26，goal round 61）
+
+### 69.1 对照与缺口
+
+- antd 6.7.2 `select/style/dropdown.js` 的 dropdown option 规则：普通无底、active/hover 用 `optionActiveBg`（=controlItemBgHover，本库 `#f5f5f5`）、selected 用 `optionSelectedBg`（本库 `#e6f4ff`），而 `option-selected + option-active` 叠加用 `controlItemBgActiveHover`（=colorPrimaryBgHover；亮 `#bae0ff`、暗 `#15417e`）。Round 59 只加了 300ms 过渡，选中且 active 的静态底仍是 `SelectionBg`，即 §67.4 留的边界。
+- MyGo 的状态没有合并选择器：`SelectBase.Item` 的 `Checked`=已选、`Focused`=实际焦点/active（`SelectParts.Item` 在打开时把焦点给选中项）；`SelectBaseMultiple` 的 active 也是 `Focused`。`ComboboxBase` 正相反：其 `Checked` 是当前高亮（active）。SelectSearch / Combobox / Autocomplete 的选中不是 MyGo 状态，是控件按信号另画，所以要在选中分支里用 `s.Checked(...)` 把 active 时的底色覆盖成 `controlItemBgActiveHover`。
+
+### 69.2 实现
+
+- `ant/select.go` 新增 `selectOptionBackground(t *ui.Theme, selected, active bool, activeBg s.Color) s.Attr`：`selected && active → Background(BgHoverColor(t,t.Accent))`、`selected → Background(SelectionBg(t))`、`active → Background(activeBg)`，否则 `s.Attr{}`（无底）。全部颜色来自主题 token，无新 API。
+- 四个 option 的 Style 把原 `s.Focused/s.Checked/Background` 硬切换成一个 `s.Dynamic`：
+  - `ant/select.go` 单选（含 SelectGrouped / SelectOf）：`selected.Get() == opt` 且 `item.Focused()`；
+  - `ant/select_multi.go`：`slices.Contains(selected.Get(), o)` 且 `item.Focused()`；
+  - `ant/select_search.go` 的 `ui.For` 项与 `ant/combobox.go::comboboxCore`（覆盖 Combobox/Autocomplete）：保留 `s.Dynamic` 的选中分支，已选时返回普通 `Background(SelectionBg)` + `s.Checked(Background(BgHoverColor(t,t.Accent)))`；未选时仍是 `s.Checked(Background(SurfaceHover))`（`Checked` = active 高亮，逐项状态，不按值匹配）。
+- 移除 option 行上旧的 `s.Focused(...)`/`s.Checked(...)` 底色，改由 Dynamic 按优先级只返回一个 Background；保留 `selectOptionColorMotion` 300ms `EaseCSS` Colors、高度/padding/圆角/布局、选中文字 600 字重与 CheckOutlined、键盘/焦点/AccessSelected 与回调。`item` 先声明再 `item.Style`，使 `s.Dynamic` 闭包能调用 `item.Focused()`。
+
+### 69.3 测试、证据
+
+- `ant/uiux_select_option_motion_test.go` 新增 `TestUIUXSelectOptionSelectedActiveColor` 五段（Select / SelectMulti / SelectSearch / Combobox / Autocomplete），复用 `selectOptionAccess` 的纯背景采样与 `containsOtherThan`：
+  - Select 已选“上海”打开并停稳：上海 `#bae0ff`、北京白；`MoveTo` 北京停稳后上海 `#e6f4ff`、北京 `#f5f5f5`；再 `MoveTo` 上海：请求帧，首帧 `#e1f2ff`，经中间色，终态 `#bae0ff`，北京回白。
+  - SelectMulti 已选“后端”打开：后端 `#bae0ff`、前端白；悬停前端停稳后后端 `#e6f4ff`、前端 `#f5f5f5`；再悬停后端首帧 `#e1f2ff` → … → `#bae0ff`，前端回白。
+  - SelectSearch `city="上海"` 打开：过滤后仅上海，未高亮时 `#e6f4ff`；按 ↓ 高亮它后首帧 `#e1f2ff` → 中间色 → `#bae0ff`。
+  - Combobox `q="重启网关"` 打开：已选网关 `#e6f4ff`、服务白；↓ 第一次服务 `#ffffff→…→#f5f5f5`、网关仍 `#e6f4ff`；↓ 到网关后 `#e6f4ff→#e1f2ff→…#bae0ff`、服务回白；指针移到服务后网关 `#bae0ff→#bfe2ff→…#e6f4ff`、服务 `#f5f5f5`。
+  - Autocomplete `q="北海"`（过滤后仅北海）打开 `#e6f4ff`；按 ↓ 后 `#e6f4ff→#e1f2ff→…#bae0ff`。
+- **golden**：5 个示例×4 主题共 20 张变化：`选择控件/下拉选择 (select-06)`、`多选与可搜索 (select-07)`、`下拉尺寸 (select-33)`、`可清除下拉 (select-39)`、`泛型下拉 (select-41)`。逐像素对比新渲染与旧基线：主差异恰为浅色 `#e6f4ff→#bae0ff`（如 select-06-light-standard 13800 像素）、暗色 `#15325b→#15417e`（13800）；其余为文字/图标抗锯齿随新底色的少量混合差异。按提示删除这 20 张旧 PNG 后重跑 `TestControlScreenshots` 自动重生成，全 1556 张通过。
+- 临时探针 `ant/r65_select_selected_active_probe_test.go` 与 `samples/r65_titles_test.go` 已删（日志在 `.audit/r65-*`）。`go test ./ant -count=1` 通过；静态门禁/lint/API 兼容/文档覆盖与全量 `go test ./... -count=1` 见收尾日志。
+
+### 69.4 仍保留 / 边界
+
+- 只改 selected+active 的静态底色；active 在键鼠间如何移动不改。MyGo `ComboboxBase` 打开时不会把已有值设为高亮（需要键入/↓/指针），本轮未改这个焦点/高亮语义；SelectBase 的打开即聚焦选中项保持原样。
+- 只给选项 `background-color` 300ms 过渡；文字 font-weight 600 仍是离散切换（antd 未声明字体过渡）。Steps `current`、Upload list.js 文件名/图标、Table 表头其余、Menu 几何、Notification 600ms/200ms 列表容器高度、MyGo ghost、ReduceMotion 下 Colors 仍平滑等旧 backlog 不变；整体 goal 保持 active。

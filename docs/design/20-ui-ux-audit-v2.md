@@ -2917,3 +2917,25 @@
 
 - 本轮只改可排序表头背景的过渡时长（hover 与已排序状态共用 300ms CSS ease，只补 Colors）；不改 sorter 位置/形状/300ms caret、通用表体行与普通表头 200ms、排序/点击/aria、尺寸/列宽或 API。`sorter.js:16 transition: all` 的其它属性/其它 Table transition 旧边界不变。
 - `tableColorMotion` 仍用于 tbody 行 hover/选中（本轮不混用）；旧 backlog（Notification 600ms/200ms 容器高度、Menu 几何、ghost 退场内容子树、ReduceMotion 等）不变；整体 goal 保持 active。
+
+## 121. Round 113：可排序 Table 表头补齐 focus-visible 文字主色与 300ms 过渡（2026-12-26，goal round 113）
+
+### 121.1 对照与缺口
+
+- antd 6.7.2 `table/style/sorter.js:23-25`：`th.column-has-sorters` 的 `&:focus-visible { color: colorPrimary }`；同一 `th` 在 `:16` 的 `transition: all motionDurationSlow`（300ms CSS 默认 ease）也覆盖 title 的继承颜色，因此只有键盘焦点可见时标题转为 primary 且平滑补间，鼠标点击后的焦点不触发 `:focus-visible`。
+- 本库 `ant/table.go` 的可排序表头是 ButtonBase，但标题文字使用 `titleStyle` 的显式 `TextColor(style.Palette.Text)`，父级颜色无法传入；alias 后也没有读取 `cell.FocusVisible()` 的规则。**旧探针**（760×260 Light，可排序列 部门/人数/备注；`tt.Find("部门")` 标题/表头 rect `{X:25,Y:25,W:236.66667,H:52.4}`，用 `uploadMinRGBSum` 取最深文字像素）：初始 RGB 和 90；Tab 后 `tt.Focused("部门")=true` 但 RGB 和仍 90、`FrameRequested=false / Animating=false`，完全没有 focus-visible 变色。
+
+### 121.2 实现
+
+- `ant/table.go:667-681` 的 `titleStyle` 仅对 `col.Sortable` 分支把标题 `TextColor` 改为动态函数：`cell.FocusVisible()` 为真返回 `style.Palette.Accent`（colorPrimary），否则 `style.Palette.Text`；同一标题追加 `ui.Animate(&ui.Transition{Animation:tableSorterColorMotion, Colors:true})`（300ms CSS ease，`:681`）。非排序列标题仍用原静态 TextColor。
+- 不改表头背景/caret 的 `tableSorterColorMotion` 路径、列宽/对齐/排序方向/aria-sort/点击与键盘激活、原生焦点环/焦点语义/API；鼠标点击时 `FocusVisible` 为假，标题会平滑回到 Text，不把普通点击误作键盘可见焦点。
+
+### 121.3 验证
+
+- 新增 `ant/uiux_table_hover_motion_test.go:292::TestUIUXTableSorterHeaderFocusVisibleColorTransition`：同样 760×260 Table；`tt.Find("部门")` 扫描正文标题，初始最深 RGB 和 90；`tt.Key(0,Tab)` 后 `tt.Focused("部门")=true`、Animating/FrameRequested、首帧和 102（正文→primary 之间）→`Advance(96ms)` 和 311 →在约 200ms 和 392 且仍 Animating（不是普通 200ms 色变）→再 104ms 停帧、终态和 395（primary 约 396，±16 断言）。鼠标点击同一表头后 `Focused=true` 但 `Animating=true`、和 318 开始回落，settle 到 80–105（正文约 90）。旧实现在 Tab 后无帧且始终 90（该测试会失败）。
+- `go test ./ant -run '^TestUIUXTable(SorterHeaderFocusVisibleColorTransition|SortableHeaderHoverCSSEase300|HeaderHoverColorTransition|RowHoverColorTransition)$' -count=1 -v` PASS；`go test ./ant -count=1` PASS；`go test ./samples -run '^TestControlScreenshots$' -count=1` PASS（1556 golden 无变化）；临时探针 `ant/r121_table_sorter_focus_probe_test.go` 已删，日志 `.audit/r121-*`。
+
+### 121.4 仍保留 / 边界
+
+- 只补可排序表头标题的 `:focus-visible` 文字色目标与 300ms Colors 过渡；不改背景 hover/已排序 300ms、caret 300ms、表头几何/字体、排序/点击/键盘行为、原生焦点环或其它 Table transition。鼠标点击不激活该颜色（`FocusVisible=false`），但排序照常进行。
+- Round112 的 `/sorter/ 300ms` 与通用表体行/普通表头 200ms 边界不变；Notification 600ms/200ms 容器高度、Menu 几何、ghost 退场内容子树、ReduceMotion 等旧 backlog 不变；整体 goal 保持 active。

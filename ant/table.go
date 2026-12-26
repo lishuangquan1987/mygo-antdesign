@@ -664,6 +664,23 @@ func Table(columns []TableColumn, rows [][]string, opts ...TableOption) ui.Eleme
 					}
 					cell.Children(func() {
 						titleStyle := func(text string) ui.Element {
+							if col.Sortable {
+								// antd table/style/sorter.js:23-25：
+								// `th.column-has-sorters:focus-visible { color: colorPrimary }`，
+								// 且该 th 的 transition: all 300ms 也补间这项颜色变化。
+								// 标题文字当前显式 Text，需跟随可排序头的键盘焦点。
+								return ui.Text(text).Style(
+									style.TextColor(func() style.Color {
+										if cell.FocusVisible() {
+											return style.Palette.Accent
+										}
+										return style.Palette.Text
+									}),
+									style.FontWeight(600),
+									style.FontSize(t.FontSize),
+									ui.Animate(&ui.Transition{Animation: tableSorterColorMotion, Colors: true}),
+								)
+							}
 							return ui.Text(text).Style(style.TextColor(style.Palette.Text), style.FontWeight(600), style.FontSize(t.FontSize))
 						}
 						if col.Sortable {

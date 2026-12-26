@@ -281,3 +281,101 @@ func TestUIUXTableSortableHeaderHoverCSSEase300(t *testing.T) {
 		t.Errorf("Table 表头移出终态=%06x，want FillAlter #fafafa", got)
 	}
 }
+
+// TestUIUXTableSorterHeaderFocusVisibleColorTransition：antd 6.7.2
+// table/style/sorter.js:23-25 对 `th.column-has-sorters:focus-visible` 声明
+// color: colorPrimary；该 th 的 transition: all 300ms（:16）也补间这项颜色。
+// 可排序标题文字原本被显式 TextColor(Text #262626) 钉住，键盘 Tab 聚焦后
+// 文字仍黑且无帧。本测试验证标题在键盘 focus-visible 时 300ms 过渡到
+// colorPrimary #1677ff（最深墨像素 RGB 和约 396），鼠标点击同一表头则
+// focus-visible 不成立并回落到正文色（约 90），不冒充 antd 的键盘专属规则。
+func TestUIUXTableSorterHeaderFocusVisibleColorTransition(t *testing.T) {
+	tt := ui.NewTester(func() {
+		ant.Apply(ant.Light())
+		ui.Column().Style(style.Width(style.Fill), style.Padding(24)).Children(func() {
+			ui.Column().Style(style.Width(style.Fill)).Children(func() {
+				ant.Table([]ant.TableColumn{{Title: "部门", Sortable: true}, {Title: "人数", Sortable: true}, {Title: "备注"}},
+					[][]string{{"平台研发", "32", "第一行"}, {"产品设计", "12", "第二行"}})
+			})
+		})
+	}, 760, 260)
+	defer tt.Close()
+	tt.SetLocale("zh-Hans")
+	tt.Frame()
+	tt.Frame()
+	title, ok := tt.Find("部门")
+	if !ok {
+		t.Fatal("找不到可排序表头标题「部门」")
+	}
+	minSum := func() int { return int(uploadMinRGBSum(tt.Image(), title)) }
+	const textSumApprox, accentSumApprox = 90, 396
+	base := minSum()
+	if base < 80 || base > 105 {
+		t.Fatalf("可排序表头标题初始最暗 RGB 和=%d，want 正文色约 %d", base, textSumApprox)
+	}
+	if tt.FrameRequested() || tt.Animating() {
+		t.Fatal("静止 Table 表头不应请求帧")
+	}
+
+	tt.Key(0, ui.KeyTab)
+	if !tt.Focused("部门") {
+		t.Fatal("首 Tab 应聚焦第一个可排序表头「部门」")
+	}
+	if !tt.Animating() || !tt.FrameRequested() {
+		t.Fatal("可排序表头 focus-visible 应启动 300ms primary 文字色过渡")
+	}
+	first := minSum()
+	if first <= base || first >= accentSumApprox {
+		t.Errorf("Tab 聚焦首帧文字最暗 RGB 和=%d，应在正文 %d→primary %d 之间", first, base, accentSumApprox)
+	}
+	tt.Advance(96 * time.Millisecond)
+	mid := minSum()
+	if mid <= first || mid >= accentSumApprox {
+		t.Errorf("Tab 聚焦 96ms 文字 RGB 和=%d（首帧 %d），仍应在向 primary 的过渡中", mid, first)
+	}
+	if !tt.Animating() || !tt.FrameRequested() {
+		t.Fatal("可排序表头 focus-visible 96ms 时应仍在 300ms 过渡中")
+	}
+	tt.Advance(104 * time.Millisecond)
+	late := minSum()
+	if late <= mid || late > accentSumApprox {
+		t.Errorf("Tab 聚焦约 200ms 文字 RGB 和=%d，应继续接近 primary %d", late, accentSumApprox)
+	}
+	if !tt.Animating() {
+		t.Fatal("Tab 聚焦约 200ms 时应仍在 300ms 过渡中（不是普通 200ms 色变）")
+	}
+	tt.Advance(104 * time.Millisecond)
+	finalSum := minSum()
+	if tt.FrameRequested() || tt.Animating() {
+		t.Fatal("Tab 聚焦 300ms 后文字色过渡应停稳")
+	}
+	if finalSum < accentSumApprox-16 || finalSum > accentSumApprox+16 {
+		t.Errorf("focus-visible 终态文字 RGB 和=%d，want colorPrimary 约 %d", finalSum, accentSumApprox)
+	}
+
+	// 鼠标点击同一表头会排序，但 focus-visible 不成立（仅键盘可见焦点）。
+	// 标题文字应经 300ms 平滑回到正文色，而不是继续停在 primary。
+	tt.ClickAt(ui.Point{X: title.X + title.W/2, Y: title.Y + title.H/2})
+	if !tt.Focused("部门") {
+		t.Fatal("鼠标点击后表头仍应持有焦点")
+	}
+	if !tt.Animating() || !tt.FrameRequested() {
+		t.Fatal("鼠标点击取走 focus-visible 后标题色应启动回程过渡")
+	}
+	if got := minSum(); got >= finalSum {
+		t.Errorf("鼠标点击后文字 RGB 和=%d，应从 primary %d 开始回落", got, finalSum)
+	}
+	settle := func() {
+		for i := 0; i < 24 && tt.FrameRequested(); i++ {
+			tt.Advance(16 * time.Millisecond)
+			tt.Frame()
+		}
+	}
+	settle()
+	if tt.FrameRequested() {
+		t.Fatal("鼠标点击后的标题色回程超过预期仍未停稳")
+	}
+	if got := minSum(); got < 80 || got > 105 {
+		t.Errorf("鼠标点击后标题文字 RGB 和=%d，want 回到正文色约 %d", got, textSumApprox)
+	}
+}

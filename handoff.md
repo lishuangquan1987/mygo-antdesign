@@ -676,6 +676,13 @@
 - **验证**：`go test ./ant -run Progress -count=1`、`go test ./ant-mobile -count=1`（含 Progress success/渐变与 16 张 mobile golden）通过；gofmt、git diff --check 干净。docs20 §117、CHANGELOG Round109。无 golden/API/行为变化。
 - **仍保留**：Notification 600ms/200ms 容器高度、Menu 几何（本地无独立 Menu 状态）、ghost 退场内容子树、ReduceMotion 等旧 backlog 不变；整体 goal active。
 
+### Round 113（goal round 113，2026-12-26 23:xx）
+
+- **缺口/旧探针**：antd `table/style/sorter.js:23-25` 可排序 `th.column-has-sorters:focus-visible { color: colorPrimary }`，`:16 transition: all 300ms` 补间；鼠标点击焦点不触发 `:focus-visible`。本地可排序标题显式 TextColor(Text)，未读 `cell.FocusVisible()`。旧探针 760×260 Light：`tt.Find("部门")` rect `{25,25,236.66667,52.4}`，最深 RGB 和初始90；Tab 后 Focused=true 仍90、frame/anim=false。
+- **实现**：`ant/table.go:667-681` 可排序 titleStyle 用 `TextColor(func(){ if cell.FocusVisible() return Palette.Accent; return Palette.Text })`，标题追加 `ui.Animate(tableSorterColorMotion, Colors:true)` 300ms CSS ease；非排序列标题仍静态 Text。不改背景/caret/几何/排序/焦点环/API；鼠标点击 FocusVisible=false 时平滑回 Text。
+- **验证**：`uiux_table_hover_motion_test.go:292::TestUIUXTableSorterHeaderFocusVisibleColorTransition`：Tab 后和102→96ms 311→约200ms 392仍 Animating→300ms停帧395（primary≈396）；鼠标点击后仍 Focused、和318起回落→正文约90。全ant PASS、1556 golden PASS无变化；探针删、docs20 §121；日志 `.audit/r121-*`。
+- **仍保留**：只补可排序头标题 focus-visible 文字色/300ms Colors；背景 hover/已排序300ms、caret、几何/排序/aria/焦点环/API不动；旧 backlog 不变；整体 goal active。
+
 ### Round 112（goal round 112，2026-12-26 22:xx）
 
 - **缺口/旧探针**：antd `table/style/index.js:91` 通用 thead th 200ms 被 `table/style/sorter.js:11-16` `.ant-table-wrapper .ant-table-thead th.ant-table-column-has-sorters { transition: all 300ms, left 0s }` 覆盖。Round65 用了 `tableColorMotion` 200ms，Round85 只改 caret 色。旧探针 760×260 Light 可排序表头左上+4：初始 fafafa→MoveTo f8f8f8→Advance96 f1f1f1→Advance104（旧200窗口）f0f0f0 且 Animating/FrameRequested=false。

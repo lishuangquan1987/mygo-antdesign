@@ -4,6 +4,12 @@
 
 ## [Unreleased]
 
+### Round 113：可排序 Table 表头补齐 focus-visible 文字主色与 300ms 过渡（2026-12-26，goal round 113）
+
+- **交互/动效对齐**：antd 6.7.2 `table/style/sorter.js:23-25` 对可排序 `th.column-has-sorters:focus-visible` 声明 `color: colorPrimary`，并由该 th 的 `transition: all motionDurationSlow`（`:16`，300ms CSS ease）补间；鼠标点击后焦点不触发 `:focus-visible`。旧探针（760×260 Light，部门/人数/备注三列）：初始标题最暗 RGB 和90；Tab 后 `Focused("部门")=true` 但仍90且无 Animating/FrameRequested。现 `ant/table.go:667-681` 的可排序 `titleStyle` 以 `cell.FocusVisible()` 动态返回 `Palette.Accent`/`Palette.Text`，标题挂 `tableSorterColorMotion` 300ms `Colors:true`；非排序列不变。
+- **测试/证据**：新增 `ant/uiux_table_hover_motion_test.go:292::TestUIUXTableSorterHeaderFocusVisibleColorTransition`：Tab 后首帧和102、96ms 311、约200ms 392 且仍 Animating、300ms 停帧终态395（primary≈396）；鼠标点击后仍 Focused 但颜色从 318 平滑回正文和约90。全 `ant` PASS、1556 golden PASS 无变化；临时探针已删，日志 `.audit/r121-*`。
+- **边界**：只补可排序表头标题的键盘 focus-visible 文字色与 Colors 过渡；不改背景 hover/已排序300ms、caret、几何/排序/aria/原生焦点环/API；鼠标点击不启用 focus-visible 色；旧 backlog 不变，整体 goal active。
+
 ### Round 112：可排序 Table 表头背景过渡改为 antd sorter 覆盖的 300ms CSS ease（2026-12-26，goal round 112）
 
 - **动效更正**：antd 6.7.2 `table/style/index.js:91` 通用 thead th 是 200ms，但 `table/style/sorter.js:11-16` 的 `.ant-table-thead th.ant-table-column-has-sorters` 更具体，声明 `transition: all motionDurationSlow, left 0s`（300ms CSS 默认 ease），覆盖可排序表头 hover/已排序背景。Round65 误用 `tableColorMotion` 200ms；旧探针 MoveTo `f8f8f8`→96ms `f1f1f1`→再104ms `f0f0f0` 且 `Animating=false`。现 `ant/table.go:634` 可排序表头改用已有 `tableSorterColorMotion`（`:27`，300ms EaseCSS，仅 Colors）；通用表体行/普通表头 200ms 不变，无 API 改变。

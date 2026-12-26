@@ -4,6 +4,12 @@
 
 ## [Unreleased]
 
+### Round 83：Segmented 分段 hover/pressed 200ms 过渡改 CSS ease（2026-12-26，goal round 83）
+
+- **动效曲线对齐**：antd 6.7.2 `segmented/style/index.js:76-107` 的 item color 与 `::after` opacity/background-color 都是 200ms、未写 timing-function → CSS 默认 ease；只有 thumb transform/width 为显式 300ms EaseInOut。`ant/segmented.go` 新增 `segmentedItemColorMotion = ui.Animation{200ms, internal.EaseCSS}`，替换 item 的 `ui.Animate{internal.MotionMid(), Colors:true}`；时长/状态色/几何/选中逻辑/Wave 不变，thumb EaseAntdInOut 未动，无新 API。
+- **测试**：新增 `ant/uiux_segmented_item_motion_test.go::TestUIUXSegmentedItemPressedCSSEase`（420×180，val=1，一/二/三）：hover 停稳后 Press→96ms 背景 R `240→219→217`，progress .913 vs `EaseCSS(.64)=.910`（旧 .826），300ms 停帧/终态 #d9d9d9。全 Segmented/ant、1556 golden（无变化）通过；探针 r87 已删。
+- **边界**：只改 item Colors 曲线；thumb 300ms EaseInOut、container all200ms 与其余旧 backlog 不变；整体 goal active。
+
 ### Round 82：Radio 外环 hover 200ms 过渡改 CSS ease（2026-12-26，goal round 82）
 
 - **动效曲线对齐**：antd 6.7.2 `radio/style/index.js:143-158` 的 `.ant-radio` 外环为 `transition: all 200ms`（未写 timing-function → CSS 默认 ease），内点另走 300ms EaseInOutCirc。`ant/checkbox.go` 新增 `radioRingColorMotion = ui.Animation{200ms, internal.EaseCSS}`，把 Radio 外环的 `ui.Animate` 从 `internal.MotionMid()`（200ms antd easeInOut）换为它；同一 Colors+Shadow 200ms、hover 目标/圆环几何/焦点/点击/波形不变，无新 API。

@@ -9,6 +9,13 @@ import (
 	"github.com/lishuangquan1987/mygo-antdesign/v2/internal"
 )
 
+// segmentedItemColorMotion 对齐 antd 6.7.2 segmented/style/index.js:76-107：
+// `.ant-segmented-item` 的 color 与 ::after 的 opacity/background-color 都是
+// 200ms transition（motionDurationMid，未写 timing-function → CSS 默认 ease）。
+// 选中 thumb 的 transform/width 300ms 另走 motionEaseInOut（segmented.go 的
+// thumbAnim），不在本变量内。
+var segmentedItemColorMotion = ui.Animation{Duration: 200 * time.Millisecond, Ease: internal.EaseCSS}
+
 // segmentedItemRadius 分段项圆角（antd segmented/style）：middle 取
 // borderRadiusSM（4）、large 取 borderRadius（6）、small 取 borderRadiusXS（2）。
 // 轨道圆角另由 internal.ControlRadius 给（6 / 8 / 4）。
@@ -94,7 +101,7 @@ func Segmented(selected *ui.Signal[int], labels []string, opts ...ControlOption)
 				s.Padding(0, padX),
 				s.Radius(thumbRadius),
 				s.Align(s.Center), s.Justify(s.Center),
-				ui.Animate(&ui.Transition{Animation: internal.MotionMid(), Colors: true}),
+				ui.Animate(&ui.Transition{Animation: segmentedItemColorMotion, Colors: true}),
 			}
 			if cfg.disabled {
 				// 禁用：选中 thumb 仍由上面的选中层画（antd 禁用分段仍有 thumb），

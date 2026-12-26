@@ -2246,3 +2246,24 @@
 
 - 只改 Radio 外环的颜色过渡曲线；内点 300ms EaseInOutCirc、200ms 时长、目标色、圆形尺寸、焦点环/点击 Wave/选中逻辑均不动。另记录未改的静态目标差异：antd `radio/style/index.js:191-193` 选中 hover 时背景为 `colorPrimaryHover` 且 border 为 `transparent`，本库选中分支当前 hover 仍把 border 设为 HoverColor(Accent)（`s.Hover(...BorderColor(hover))`）——这属静态 hover 目标，本轮只为曲线改名，不做该视觉改动。
 - MyGo ReduceMotion 仅让 moves 直达，Colors 仍平滑（既有边界）。Upload list.js 文件图标/`picture.js:181` 图标 hover、Menu 几何、Notification 600ms/200ms 列表容器高度、MyGo ghost 退场内容子树、成功/Steps 渐变与逐控件“交互 / 精致感”等旧 backlog 不变；整体 goal 保持 active。
+
+## 91. Round 83：Segmented 分段 hover/pressed 200ms 过渡改 CSS ease（2026-12-26，goal round 83）
+
+### 91.1 对照与缺口
+
+- antd 6.7.2 `segmented/style/index.js:76-107`：`.ant-segmented-item` 的 `color` 为 200ms transition（:80），`&::after` 的 `opacity` / `background-color` 也是 200ms（:107）；均 `motionDurationMid` 未写 timing-function → CSS 默认 ease。只有 thumb 的 `transform`/`width` 是显式 `300ms motionEaseInOut`（:198-201）。本库 `ant/segmented.go` 的 item 级 `ui.Animate{Animation: internal.MotionMid(), Colors:true}`（原 :97）用 200ms antd EaseAntdInOut，管的是 Hover/pressed 背景（FillSecondary/Fill）等 Colors；thumb 的 `thumbAnim` 已用 300ms EaseAntdInOut，正确。
+- 旧探针（420×180，Column padding24，val=1，Segmented 一/二/三）：未选「一」label rect `{37,30.76123,14,18.47754}`，采样点 `(31,40)` 初始 `#f5f5f5`(245)。Hover→96ms=241→300ms=240（query req=true→false），5 个 RGB 阶的 8bit 量化把旧 .821 与 CSS .910 都压到 .8/1.0，不能判曲线。改以 hover 停稳（#f0=240）后 `tt.Press(pt,0)`（自带一次 Frame，不再额外 Frame）→96ms=221→300ms=217（#d9d9d9，colorFill）：旧 progress `(240−221)/(240−217)=.826`，对应 EaseAntdInOut(.64)=.821（新 CSS ease 应 .910）。
+
+### 91.2 实现
+
+- `ant/segmented.go` 新增包级 `segmentedItemColorMotion = ui.Animation{Duration: 200ms, Ease: internal.EaseCSS}`，并把 item base 的 `ui.Animate(&ui.Transition{Animation: internal.MotionMid(), Colors:true})` 换为该 motion（仍 `Colors:true`，200ms）。`thumbAnim` 的 transform/width 300ms EaseAntdInOut 不变；item 高度/内边距/圆角、hover/pressed 目标色、选中 thumb 的几何/滑移、disabled、焦点/键盘、Wave、无障碍语义均不变，无新 API。
+
+### 91.3 测试、证据
+
+- 新增 `ant/uiux_segmented_item_motion_test.go::TestUIUXSegmentedItemPressedCSSEase`（420×180，Light standard，locale zh-Hans）：初始 p=(31,40)；`Hover("一")` 请求帧并等 300ms 停帧；`Press(pt,0)` 后 96ms=219（中途 req=true），300ms=217（#d9d9d9）且 req=false，progress `(240−219)/(240−217)=.913`，对 `EaseCSS(.64)=.910`（旧 EaseAntdInOut 同法 .826）；断言中间非端点、终态精确 #d9d9d9、之后 Advance16ms 不请求、选中值仍为1。改动后 hover 96ms 采样为 240（5 阶量化变 1.0，不用于断言）。
+- 全 Segmented 测试通过（`TestRateAndSegmented`、`TestUIUXSelectionSegmentedHoverAndPressed`、`…Disabled`、`…ItemRadius`、`TestUIUXSelectionSegmentedThumbSlides`）；`go test ./ant -count=1` 通过；1556 张 `TestControlScreenshots` 通过且无静态变化；临时探针 `ant/r87_segmented_hover_probe_test.go` 已删（日志 `.audit/r87-*`）。
+
+### 91.4 仍保留 / 边界
+
+- 只改 Segmented item 的 Colors 200ms 曲线；不改 item 文本的独立 hover 颜色目标（antd itemHoverColor 相关未另加路径）、不改选中 thumb 300ms EaseAntdInOut、container 的 `all 200ms`、尺寸/内边距/圆角/选中逻辑/焦点/Wave。`button.go` / `floatbutton` / Collapse/Collapsible 的 MotionMid 经核对是 antd 显式 easeInOut，未动。
+- MyGo ReduceMotion 仅让 moves 直达，Colors 仍平滑（既有边界）。Slider 200/300ms 曲线的审查仍待做；Upload list.js 文件图标/`picture.js:181` 图标 hover、Menu 几何、Notification 600ms/200ms 列表容器高度、MyGo ghost 退场内容子树、成功/Steps 渐变与逐控件“交互 / 精致感”等旧 backlog 不变；整体 goal 保持 active。

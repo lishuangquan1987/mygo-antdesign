@@ -505,6 +505,12 @@
 - **测试/证据**：新增 `ant/uiux_radio_ring_motion_test.go::TestUIUXRadioRingHoverCSSEase`（360×140，Column padding24，val="b"，RadioGroup 甲/乙/丙）。未选「甲」hover→96ms 在 RoleRadio bounds 内取最大变化像素 `(31,25)`：R `218→43→26`，progress .911 vs `EaseCSS(.64)=.910`（旧 EaseAntdInOut .821），300ms 停帧、终态主色、静止不请求帧。全 Radio/Checkbox、ant、1556 golden（无变化）过；探针 r86 已删；docs/20 §90。
 - **仍保留**：只改 Radio 外环曲线；内点/时长/目标色不动；另记 antd 选中 hover border transparent 的静态差仍未改；ReduceMotion Colors 仍平滑；其余旧 backlog 不变；整体 goal active。
 
+### Round 83（goal round 83，2026-12-26 15:xx）
+
+- **已实现**：`ant/segmented.go` 新增 `segmentedItemColorMotion = ui.Animation{200ms, internal.EaseCSS}`；Segmented item base 的 `ui.Animate{Animation: internal.MotionMid(), Colors:true}` 换为它。对齐 antd 6.7.2 segmented/style/index.js:76-107（item color 与 ::after opacity/bg 200ms 未写 timing-function → CSS ease）；thumb transform/width 300ms EaseAntdInOut 未动；尺寸/状态色/选中/焦点/Wave 不变，无新 API。
+- **测试/证据**：新增 `ant/uiux_segmented_item_motion_test.go::TestUIUXSegmentedItemPressedCSSEase`（420×180，val=1，Segmented 一/二/三）；hover 停稳后 Press→96ms 背景 R `240→219→217`，progress .913 vs EaseCSS(.64)=.910（旧 EaseAntdInOut .826），300ms 停帧、终态 #d9d9d9。全 Segmented/ant、1556 golden（无变化）过；探针 r87 已删；docs/20 §91。
+- **仍保留**：只改 Segmented item Colors 曲线；thumb 300ms EaseInOut/container 等未动；Slider 200/300ms 曲线审查仍待做；其它旧 backlog 不变；整体 goal active。
+
 ---
 
 ## 0. 用户要求与当前停止点

@@ -19,6 +19,12 @@ import (
 // background-color 200ms ease：可排序表头的已排序/hover 底色也复用此动画。
 var tableColorMotion = ui.Animation{Duration: 200 * time.Millisecond, Ease: internal.EaseCSS}
 
+// tableSorterColorMotion 对齐 antd 6.7.2 table/style/sorter.js:67-88：
+// `.ant-table-column-sorter` 的 color 为 300ms transition（motionDurationSlow，
+// 未写 timing-function → CSS 默认 ease）；两枚排序 caret 的 idle→hover 灰与
+// 激活 colorPrimary 都走该过渡。
+var tableSorterColorMotion = ui.Animation{Duration: 300 * time.Millisecond, Ease: internal.EaseCSS}
+
 // tableExpandArrowMotion 对齐 antd 6.7.2 table/style/expand.js:47-90：
 // 展开图标 `&::before, &::after` 声明 `transition: transform 300ms ease-out`
 // （CSS ease-out）。本库用同一枚 Right 图标近似 antd 的 +/− 方框线图标：
@@ -693,12 +699,12 @@ func Table(columns []TableColumn, rows [][]string, opts ...TableOption) ui.Eleme
 									Icon(CaretUp, IconSizeDIP(size)).Style(
 										style.TextColor(up),
 										style.GroupHover(style.TextColor(upHover)),
-										ui.Animate(&ui.Transition{Animation: internal.MotionSlow(), Colors: true}))
+										ui.Animate(&ui.Transition{Animation: tableSorterColorMotion, Colors: true}))
 									Icon(CaretDown, IconSizeDIP(size)).Style(
 										style.TextColor(down),
 										style.GroupHover(style.TextColor(downHover)),
 										style.MarginTop(-size*0.3),
-										ui.Animate(&ui.Transition{Animation: internal.MotionSlow(), Colors: true}))
+										ui.Animate(&ui.Transition{Animation: tableSorterColorMotion, Colors: true}))
 								})
 							})
 						} else {

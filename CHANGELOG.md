@@ -4,6 +4,12 @@
 
 ## [Unreleased]
 
+### Round 85：Table 排序表头 caret 300ms 颜色过渡改 CSS ease（2026-12-26，goal round 85）
+
+- **动效曲线对齐**：antd 6.7.2 `table/style/sorter.js:67-88` 的 `.ant-table-column-sorter` 为 `transition: color 300ms`（未写 timing-function → CSS 默认 ease）；idle→hover→active colorPrimary。`ant/table.go` 新增 `tableSorterColorMotion = ui.Animation{300ms, internal.EaseCSS}`，替换两枚 CaretUp/CaretDown 的 `internal.MotionSlow()`（300ms antd easeInOut）；颜色目标/几何/排序/aria/背景 200ms 过渡不变，无新 API。
+- **测试**：新增 `ant/uiux_table_sorter_motion_test.go::TestUIUXTableSorterColorCSSEase`（760×260）：header hover→96ms darkestGray `176→122→103`，progress .740 vs `EaseCSS(128/300)=.719`（旧 .384），300ms 停帧。全 Table/ant、1556 golden（无变化）通过；探针 r89 已删。
+- **边界**：只改 sorter caret 颜色曲线；sorter 几何/排序语义/表头背景与其它 transition 不变；旧 backlog 不变；整体 goal active。
+
 ### Round 84：Slider rail/track/handle/dot 过渡改 CSS ease（2026-12-26，goal round 84）
 
 - **动效曲线对齐**：antd 6.7.2 `slider/style/index.js:49-57,85-133,162-170` 的 rail/track background-color、handle 的 inset/size/box-shadow/outline 均 200ms，dot border-color 300ms，均未写 timing-function → CSS 默认 ease。`ant/slider.go` 新增 `sliderStateMotion`(200ms EaseCSS) 与 `sliderDotStateMotion`(300ms EaseCSS)，替换 7 处 AnimateTo（单值 Slider 3 + RangeSlider 4）；目标/几何/语义不变，无新 API。

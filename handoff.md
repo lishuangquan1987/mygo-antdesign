@@ -517,6 +517,12 @@
 - **测试/证据**：新增 `ant/uiux_slider_state_motion_test.go` 三测：hover track `(201,30)` mid109 progress .900（旧 .825）；handle halo `(213,34)` mid201 R progress .886（旧 .818）；dot `(378,30)` mid224 progress .739 vs EaseCSS(128/300)=.719（旧 .348）。300ms 停帧。全 Slider/RangeSlider、ant、1556 golden（无变化）过；探针 r88 已删；docs/20 §92。
 - **仍保留**：只改曲线；RangeSlider 仅既有测试覆盖、未加像素曲线断言；Slider marks text 等旁路未动；其余旧 backlog 不变；整体 goal active。
 
+### Round 85（goal round 85，2026-12-26 15:xx）
+
+- **已实现**：`ant/table.go` 新增 `tableSorterColorMotion = ui.Animation{300ms, internal.EaseCSS}`；两枚 CaretUp/CaretDown 的 ui.Animate 从 internal.MotionSlow() 换成它。对齐 antd 6.7.2 table/style/sorter.js:67-88 `.ant-table-column-sorter` color 300ms 无 easing → CSS 默认 ease；颜色目标/几何/排序/aria/表头背景200ms不变，无新API。
+- **测试/证据**：新增 `ant/uiux_table_sorter_motion_test.go::TestUIUXTableSorterColorCSSEase`（760×260，Table 部门/人数/备注，Column padding24）：MoveTo header Center→96ms darkestGray `176→122→103` progress .740 vs EaseCSS(128/300)=.719（旧 .384），300ms 停帧。全 Table/ant、1556 golden（无变化）过；探针 r89 已删；docs/20 §93。
+- **仍保留**：只改 sorter caret 颜色曲线；`sorter.js:16` other transition / tableColorMotion etc 与其它旧 backlog 不变；整体 goal active。
+
 ---
 
 ## 0. 用户要求与当前停止点

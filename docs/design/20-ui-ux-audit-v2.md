@@ -2289,3 +2289,24 @@
 
 - 本轮只改 Slider/RangeSlider 的 200/300ms 曲线，不改插值目标或过渡属性。像素曲线断言使用单值 Slider；RangeSlider 同源 4 处 AnimateTo 一并换为同两个 motion，仅由既有 RangeSlider 测试覆盖（未新增 RangeSlider 像素曲线断言）。Slider marks 的文本颜色旁路（`sliderMarkText` 等）与 dot 的 live/idle 颜色目标不变。
 - MyGo ReduceMotion 仅让 moves 直达，Colors 仍平滑（既有边界）。Upload list.js 文件图标/`picture.js:181` 图标 hover、Menu 几何、Notification 600ms/200ms 列表容器高度、MyGo ghost 退场内容子树、成功/Steps 渐变与逐控件“交互 / 精致感”等旧 backlog 不变；整体 goal 保持 active。
+
+## 93. Round 85：Table 排序表头 caret 300ms 颜色过渡改 CSS ease（2026-12-26，goal round 85）
+
+### 93.1 对照与缺口
+
+- antd 6.7.2 `table/style/sorter.js:67-88` 的 `.ant-table-column-sorter`：`color: headerIconColor`、`transition: color ${motionDurationSlow}`（300ms，未写 timing-function → CSS 默认 ease）；`.active` 为 `colorPrimary`，整列表头 `.column-sorters:hover .column-sorter` 为 `headerIconHoverColor`（hover 整格时箭头从 idle 灰→hover 灰；激活方向保持主色）。
+- 本库 `ant/table.go` 的两枚实心 CaretUp/CaretDown 各挂 `ui.Animate(&ui.Transition{Animation: internal.MotionSlow(), Colors: true})`——`internal.MotionSlow()` 是 300ms EaseAntdInOut；旧探针（760×260 Table，可排序列 部门/人数，Column padding24，等 400ms 后 Role 区域 idle）MoveTo `部门` 表头 Center→96ms：最深灰 `176→148→103`，progress `.384`（EaseAntdInOut(128/300=.4267)=.329；灰度合成/抗锯齿有量化偏差），CSS ease 应为 .719。
+
+### 93.2 实现
+
+- `ant/table.go` 顶部新增 `tableSorterColorMotion = ui.Animation{Duration: 300ms, Ease: internal.EaseCSS}`（紧跟 tableColorMotion）；把两枚 CaretUp/CaretDown 的 `ui.Animate{Animation: internal.MotionSlow(), Colors:true}` 换为该 motion。仍 `Colors:true`、300ms；idle/hover/active 色阶、sorter 几何、标题排序循环、aria-sort/键盘、表头背景 200ms `tableColorMotion` 均不变，无新 API。
+
+### 93.3 测试、证据
+
+- 新增 `ant/uiux_table_sorter_motion_test.go::TestUIUXTableSorterColorCSSEase`（760×260，Column padding24，Table 部门/人数/备注），沿用 `uiuxCaretStatIn` 的 sorter 几何采样：`MoveTo(header.Center())`→96ms `darkestGray 176→122→103`，progress `.740`，对 `EaseCSS(128/300)=.719`（旧 .384），300ms 停帧；断言中间值/终态约 103、之后 Advance16ms 不请求帧。`MoveTo` 后 `FrameRequested`、96ms 仍在过渡中均由测试锁定。
+- 全 Table 测试通过（`TestUIUXTableSorterCaret` 原有三态/移出/三次点击断言、`TestUIUXTableSorterCaret` 原 hover 100ms 仍通过；`TestUIUXTableHeaderHoverColorTransition`、`TestUIUXTableRowHoverColorTransition`、`TestUIUXTableExpandArrowRotation`、排序/分页/展开/无障碍等）；`go test ./ant -count=1` 通过；1556 张 `TestControlScreenshots` 通过且无静态变化；临时探针 `ant/r89_table_sorter_probe_test.go` 已删（日志 `.audit/r89-*`）。
+
+### 93.4 仍保留 / 边界
+
+- 本轮只改排序表头两枚 caret 的 color 300ms 曲线；不改 sorter 位置/大小/实心形状，不改 click 排序方向/aria-sort/键盘，不改表头背景 200ms `tableColorMotion` 或 `sorter.js:16` `.column-has-sorters` 的 `transition: all 300ms` 其它属性/其它 transition。
+- MyGo ReduceMotion 仅让 moves 直达，Colors 仍平滑（既有边界）。Upload list.js 文件图标/`picture.js:181` 图标 hover、Menu 几何、Notification 600ms/200ms 列表容器高度、MyGo ghost 退场内容子树、成功/Steps 渐变与逐控件“交互 / 精致感”等旧 backlog 不变；整体 goal 保持 active。

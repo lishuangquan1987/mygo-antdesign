@@ -4,6 +4,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 
 	"github.com/lishuangquan1987/mygo-antdesign/v2/ant"
@@ -113,5 +114,92 @@ func TestUIUXTableRowHoverColorTransition(t *testing.T) {
 	}
 	if !sawOffMid {
 		t.Errorf("Table 行 hover 回白应经过中间底色：before=%06x final=%06x samples=%06x", before, final, offSamples)
+	}
+}
+
+// TestUIUXTableHeaderHoverColorTransition：antd 6.7.2
+// table/style/index.js:91（thead th）与 :142（树形表头）给表头格声明
+// background-color 200ms ease。本库可排序表头 ButtonBase 的已排序/hover
+// 底色（FillSecondary / FillContent）此前没有 ui.Animate，和无样式的
+// 普通 thead 没两样；这里给可排序 cell 追加 200ms EaseCSS Colors。
+func TestUIUXTableHeaderHoverColorTransition(t *testing.T) {
+	tt := ui.NewTester(func() {
+		ant.Apply(ant.Light())
+		ui.Column().Style(style.Width(style.Fill), style.Padding(24)).Children(func() {
+			ui.Column().Style(style.Width(style.Fill)).Children(func() {
+				ant.Table([]ant.TableColumn{{Title: "部门", Sortable: true}, {Title: "人数", Sortable: true}, {Title: "备注"}},
+					[][]string{{"平台研发", "32", "第一行"}, {"产品设计", "12", "第二行"}})
+			})
+		})
+	}, 760, 260)
+	defer tt.Close()
+	tt.SetLocale("zh-Hans")
+	tt.Frame()
+	tt.Frame()
+	if tt.FrameRequested() {
+		t.Fatal("静止 Table 不应请求帧")
+	}
+	var header ui.AccessInfo
+	for _, a := range tt.AccessAll() {
+		if a.Role == ui.RoleColumnHeader && a.Name == "部门" {
+			header = a
+			break
+		}
+	}
+	if header.Bounds.W == 0 {
+		t.Fatal("找不到可排序表头「部门」")
+	}
+	// 表头左上内边距处是纯 FillAlter 底（避开标题、箭头与列分隔线）。
+	x := int(header.Bounds.X) + 4
+	y := int(header.Bounds.Y) + 4
+	px := func() uint32 { return uiuxPx(tt.Image(), float32(x), float32(y)) }
+	before := px()
+	if before != 0xfafafa {
+		t.Fatalf("Table 表头初始纯背景=%06x，want FillAlter #fafafa", before)
+	}
+	tt.MoveTo(ui.Point{X: header.Bounds.X + header.Bounds.W/2, Y: header.Bounds.Y + header.Bounds.H/2})
+	tt.Frame()
+	if !tt.FrameRequested() {
+		t.Fatal("Table 可排序表头 hover 应启动 200ms 背景色过渡并请求帧")
+	}
+	first := px()
+	if first == before || first == 0xf0f0f0 {
+		t.Errorf("Table 表头 hover 首帧应处于 FillAlter→FillContent 之间：got=%06x", first)
+	}
+	hoverSamples := []uint32{first}
+	for i := 0; i < 24 && tt.FrameRequested(); i++ {
+		tt.Advance(16 * time.Millisecond)
+		tt.Frame()
+		hoverSamples = append(hoverSamples, px())
+	}
+	if tt.FrameRequested() {
+		t.Fatal("Table 表头 hover 过渡超过预期帧仍未停稳")
+	}
+	if got := hoverSamples[len(hoverSamples)-1]; got != 0xf0f0f0 {
+		t.Errorf("Table 表头 hover 终态=%06x，want FillContent #f0f0f0", got)
+	}
+	if !containsOtherThan(hoverSamples, 0xfafafa, 0xf0f0f0) {
+		t.Errorf("Table 表头 hover 应经过中间底色：samples=%06x", hoverSamples)
+	}
+	// 指针移出表头：从 FillContent 平滑回 FillAlter 并停帧。
+	tt.MoveTo(ui.Point{X: 4, Y: 4})
+	tt.Frame()
+	if !tt.FrameRequested() {
+		t.Fatal("Table 表头 hover 移出应启动回程过渡")
+	}
+	leaveSamples := []uint32{px()}
+	for i := 0; i < 24 && tt.FrameRequested(); i++ {
+		tt.Advance(16 * time.Millisecond)
+		tt.Frame()
+		leaveSamples = append(leaveSamples, px())
+	}
+	if tt.FrameRequested() {
+		t.Fatal("Table 表头移出过渡超过预期帧仍未停稳")
+	}
+	if got := leaveSamples[len(leaveSamples)-1]; got != before {
+		t.Errorf("Table 表头移出终态=%06x，want %06x", got, before)
+	}
+	if !containsOtherThan(leaveSamples, 0xf0f0f0, before) {
+		t.Errorf("Table 表头移出应经过中间底色：samples=%06x", leaveSamples)
 	}
 }

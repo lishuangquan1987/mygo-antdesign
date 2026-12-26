@@ -396,6 +396,12 @@
 - **测试/证据**：`ant/uiux_input_focus_motion_test.go::TestUIUXPasswordEyeHoverColorTransition`（480×100，Column padding20，PasswordInput "secret" AriaLabel 密码）。Access 眼睛 RoleButton PasswordShow bounds {432,28,16,16}；uploadMinRGBSum：初始 459；hover 首帧 429→330→249→204→177→168 停帧；移出 195→294→375→420→447→456→459 回初始（断言初始约459/hover约168/中间值/回程精确）。既有 PasswordToggle 与所有输入 motion 测试过；全 ant 与 TestControlScreenshots（1556 无变化）过；探针 r68 已删；docs/20 §72。
 - **仍保留**：眼睛斜线 Draw 固定 Accent、不随 hover 变 colorIconHover；显示态静止色仍 Accent 而非 antd colorIcon（保留原有二态强化）；其他 Input transition/旧 backlog（Steps current、Upload list.js 文本/icon、Table 表头、Menu 几何、Notification 高度、MyGo ghost、ReduceMotion Colors 仍平滑）不变；整体 goal active。
 
+### Round 65（goal round 65，2026-12-26 11:xx）
+
+- **已实现**：`ant/table.go` 的 `col.Sortable` header cellStyle（已有 When(sorted→FillSecondary)/Hover(FillContent)）追加 `ui.Animate(&ui.Transition{Animation: tableColorMotion, Colors:true})`（200ms EaseCSS，对齐 antd table/style/index.js:91 thead th / :142 tbody th 的 background-color 200ms ease）；tableColorMotion 注释补记 thead。普通非排序列头无状态色变化；不动高度/列宽/排序箭头/排序语义/Access role，无新 API。
+- **测试/证据**：`ant/uiux_table_hover_motion_test.go::TestUIUXTableHeaderHoverColorTransition`（760×260；三列 部门/人数/备注 前两可排序）。RoleColumnHeader「部门」bounds {25,25,236.66669,52.4}；采样 (29,29) 初始 #fafafa；MoveTo cell 中心后请求帧首帧 #f8f8f8→#f3f3f3→#f1f1f1→#f0f0f0 停帧；移出 #f2f2f2→#f7f7f7→#f9f9f9→#fafafa 回初始。既有 Table row hover/sorter caret 测试过；全 ant 与 TestControlScreenshots（1556 无变化）过；探针 r69 已删；docs/20 §73。
+- **仍保留**：只补可排序表头背景过渡；普通表头无状态变化未加动画；Table filter 下拉 all300ms、expand transform、fixed 阴影、自定义列/行 transition 未做（§58.4）。Steps current、Upload list.js 文本/icon、Menu 几何、Notification 高度、MyGo ghost、ReduceMotion Colors 仍平滑等旧 backlog；整体 goal active。
+
 ---
 
 ## 0. 用户要求与当前停止点

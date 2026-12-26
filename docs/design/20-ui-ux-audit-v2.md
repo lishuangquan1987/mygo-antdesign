@@ -1457,7 +1457,7 @@
 
 ### 58.4 仍保留 / 边界
 
-- 只覆盖数据行 hover 的 200ms 底色（普通与限高 `ui.List` 行均挂属性；自动化像素验证只做了普通行）。antd Table 的表头 th background-color 过渡、filter 下拉 all 300ms、expand 图标 transform、fixed 阴影等尚未迁移；自定义列背景/行状态导致的其它 CSS transition 也未逐项对齐。
+- 只覆盖数据行 hover 的 200ms 底色（普通与限高 `ui.List` 行均挂属性；自动化像素验证只做了普通行）。antd Table 的 filter 下拉 all 300ms、expand 图标 transform、fixed 阴影等尚未迁移；可排序表头的 background-color 200ms 过渡已由 Round 65（§73）补齐（普通表头没有状态色变化）；自定义列背景/行状态导致的其它 CSS transition 也未逐项对齐。
 - MyGo ReduceMotion 引擎仅让 moves 属性直达，Colors 仍平滑（既有边界）。Steps 仅 hover 已做、current 状态重建仍未做（§57.4）；Menu padding/icon margin/font-size 几何过渡、Notification 600ms/200ms 列表容器高度、MyGo ghost 退场内容子树、成功/Steps 渐变与逐控件“交互 / 精致感”等旧 backlog 不变；整体 goal 保持 active。
 
 ## 59. Round 51：Tree 节点悬停/选中与 switcher 悬停颜色过渡（2026-12-26，goal round 51）
@@ -1814,3 +1814,26 @@
 
 - 本轮只补眼睛 Icon 的 hover 颜色过渡与二态换色的平滑；斜线 Draw 仍是固定 Accent（不随 hover 变 colorIconHover），显示态静止色也仍是 Accent 而不是 antd 的 colorIcon（保留原有二态强化）。这两点作为既有视觉适配边界保留。
 - 其他 Input transition（例如 TextArea `all 300ms`）与 Steps `current`、Upload list.js 文件名/图标、Table 表头其余、Menu 几何、Notification 600ms/200ms 列表容器高度、MyGo ghost 退场内容子树、ReduceMotion 下 Colors 仍平滑等旧 backlog 不变；整体 goal 保持 active。
+
+## 73. Round 65：Table 可排序表头背景 200ms 过渡（2026-12-26，goal round 65）
+
+### 73.1 对照与缺口
+
+- antd 6.7.2 `table/style/index.js:91`（thead `> tr > th, > tr > td`）与 `:142`（tbody `> tr > th`）都声明 `transition: background-color ${motionDurationMid} ease`，即 200ms CSS ease（`motionDurationMid`=200ms）。
+- 本库 `tableColorMotion`（200ms `EaseCSS`）此前只挂在数据行（Round 50，§58）：可排序表头的 ButtonBase 有 `When(sorted→FillSecondary)` 与 `Hover(FillContent)` 的背景，但没有 `ui.Animate`，所以 hover / 已排序状态的表头底色硬切。普通非排序列头只继承 header 的 FillAlter、无状态色变化，这条规则在视觉上是空的。
+
+### 73.2 实现
+
+- `tableColorMotion` 注释补记 thead `index.js:91` 同规则；`ant/table.go` 的 `col.Sortable` header cellStyle 在 `style.When(sorted→FillSecondary)` / `Hover(FillContent)` 后追加 `ui.Animate(&ui.Transition{Animation: tableColorMotion, Colors: true})`。同一 cell 只此一个 Transition，不覆盖子级箭头各自的 300ms sorter 颜色 Animate。
+- 仅动背景色；表头高度 52.4、列宽、padding、分隔线 DrawOver、排序箭头颜色/排序语义、可排序 cell 的 RoleColumnHeader 与键盘/点击不变；无新 API。
+
+### 73.3 测试、证据
+
+- `ant/uiux_table_hover_motion_test.go` 追加 `TestUIUXTableHeaderHoverColorTransition`（760×260 Tester；`ant.Table` 三列 `部门/人数/备注`，前两列 Sortable，两行数据）。Access RoleColumnHeader 名「部门」bounds `{X:25,Y:25,W:236.66669,H:52.4}`；在 cell 左上内边距处 (X+4,Y+4)=(29,29) 取纯背景（避开标题/箭头/列分隔线），初始 `#fafafa`（FillAlter）。
+- `MoveTo` cell 中心后请求帧：首帧 `#f8f8f8` → `#f3f3f3` → `#f1f1f1` → `#f0f0f0`（FillContent）停帧；移出后 `#f2f2f2` → `#f7f7f7` → `#f9f9f9` → `#fafafa` 回初始。测试断言行去程/回程都有中间底色并最终停帧（hover 抽样期间排序箭头的 300ms 颜色过渡仍在跑，所以帧数略多于背景段）。
+- 既有 `TestUIUXTableRowHoverColorTransition` 与 `TestUIUXTableSorterCaret`（排序箭头颜色/排序状态）通过；`go test ./ant -count=1`、`TestControlScreenshots`（1556 张，无变化）通过。临时探针 `ant/r69_table_header_probe_test.go` 已删（日志 `.audit/r69-table-header-probe.log`）。
+
+### 73.4 仍保留 / 边界
+
+- 只补可排序表头背景色路径；非排序列头无状态背景变化故未额外挂动画。Table 其余 CSS transition：filter 下拉 `all 300ms`、expand 图标 transform、fixed 阴影、自定义列/行背景等仍未迁移（§58.4）。
+- MyGo ReduceMotion 仅让 moves（Pose/Position/Size）直达，Colors 仍平滑（既有边界）。Steps `current`、Upload list.js 文件名/图标、Menu 几何、Notification 600ms/200ms 列表容器高度、MyGo ghost 退场内容子树、成功/Steps 渐变与逐控件“交互 / 精致感”等旧 backlog 不变；整体 goal 保持 active。

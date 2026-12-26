@@ -4,6 +4,11 @@
 
 ## [Unreleased]
 
+### Round 65：Table 可排序表头背景 200ms 过渡（2026-12-26，goal round 65）
+
+- **动效对齐**：antd 6.7.2 `table/style/index.js:91/142` 的表头格 `background-color 200ms ease`。给 `ant/table.go` 的 `col.Sortable` 表头 cellStyle（已有 `When(sorted→FillSecondary)` / `Hover(FillContent)`）追加 `ui.Animate{Animation: tableColorMotion(200ms EaseCSS), Colors:true}`；普通表头无状态色变化不额外挂动画，子级排序箭头 300ms sorter 颜色过渡保持不变。无新 API。
+- **测试**：`uiux_table_hover_motion_test.go` 追加 `TestUIUXTableHeaderHoverColorTransition`：RoleColumnHeader「部门」bounds `{25,25,236.67,52.4}`，采样 (29,29) 初始 `#fafafa`；hover 首帧 `#f8f8f8→#f3f3f3→#f1f1f1→#f0f0f0` 停帧，移出 `#f2f2f2→#f7f7f7→#f9f9f9→#fafafa` 回初始；全 ant、1556 golden（无变化）通过；docs/20 §73。
+
 ### Round 64：PasswordInput 眼睛图标 hover 300ms 颜色过渡（2026-12-26，goal round 64）
 
 - **动效对齐**：antd 6.7.2 `input/style/index.js:411-418` 的密码眼睛图标 `all 300ms`（缺省 CSS ease），hover `colorIcon → colorIconHover`（=colorText，本库 `Palette.Text`）。`ant/input.go::PasswordInput` 新增 eye hover 信号，Icon 的 TextColor 优先级改为 hover→Text / shown→Accent / 默认 TextTertiary，并追加 `ui.Animate{Animation: 300ms EaseCSS, Colors:true}`。保留「Eye+斜线+显示态主色」二态强化，不改点击/读屏名/几何，无新 API。

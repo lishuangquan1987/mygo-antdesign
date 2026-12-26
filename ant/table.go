@@ -15,7 +15,8 @@ import (
 
 // tableColorMotion 对齐 antd table/style/index.js:116 对 tbody td/th 声明的
 // background-color/border-color 200ms（默认 CSS ease）；行 hover、选中底色随
-// 状态变化时平滑过渡，而不是硬切。
+// 状态变化时平滑过渡，而不是硬切。thead th 的 index.js:91 同样有
+// background-color 200ms ease：可排序表头的已排序/hover 底色也复用此动画。
 var tableColorMotion = ui.Animation{Duration: 200 * time.Millisecond, Ease: internal.EaseCSS}
 
 // TableColumn 表格列定义（antd Table 的 columns）。
@@ -602,6 +603,7 @@ func Table(columns []TableColumn, rows [][]string, opts ...TableOption) ui.Eleme
 							style.When(func() bool { return sortOrder.Get().Column == id },
 								style.Background(internal.FillSecondary(t))),
 							style.Hover(style.Background(internal.FillContent(t))),
+							ui.Animate(&ui.Transition{Animation: tableColorMotion, Colors: true}),
 						)
 					}
 					if cfg.bordered && ci > 0 {

@@ -4,6 +4,12 @@
 
 ## [Unreleased]
 
+### Round 54：TimeInput 时间格 200ms 背景过渡与 hover 静态色更正（2026-12-26，goal round 54）
+
+- **动效对齐**：`ant/picker.go` 新增 `pickerCellColorMotion`（200ms `EaseCSS`），给 TimeInput HH/MM 选项 Box（`s.Dynamic` 选中/悬停背景）挂 `ui.Transition{Colors:true}`：按 ↓ 切换小时时旧选中淡出、新选中淡入，未选格 hover 平滑进入/离开。对齐 antd `date-picker/style/panel.js:478-497` 的 `background-color 200ms`。panel slide/滚动/选中语义不变，无新 API。
+- **静态色更正**：核对 antd alias，`controlItemBgHover = colorFillTertiary #f5f5f5`（TimeInput 时间格 hover 与 Tree 节点行 hover），`colorBgTextHover = colorFillSecondary #f0f0f0`（Tree switcher hover）。TimeInput hover 由 `FillSecondary` 改 `SurfaceHover`；Tree 行/switcher 两个 hover 色（Round 51 写反）对调修正，两个 Tree 动画测试增加精确终态断言；§59 加更正注记。
+- **测试**：新增 `ant/uiux_time_cell_motion_test.go::TestUIUXTimeInputCellColorTransitions`：按 ↓ 后 14 淡出 `e6f4ff→e8f5ff→f4faff→fbfdff→feffff→ffffff`，15 淡入 `ffffff→fdfeff→f1f9ff→eaf6ff→e7f4ff→e6f4ff`（滚动后重新取点）；未选 16 hover `ffffff→fdfdfd→f8f8f8→f6f6f6→f5f5f5`，移出回白。更正后的 Tree 行 `ffffff→f8f8f8→f6f6f6→f5f5f5`、switcher `ffffff→f4f4f4→f1f1f1→f0f0f0`。`go test ./ant`、`TestControlScreenshots`（1556 无变化）通过；docs/20 §62。
+
 ### Round 53：Tree switcher 箭头 300ms 旋转过渡（2026-12-26，goal round 53）
 
 - **动效对齐**：`ant/tree.go` 对齐 antd `tree/style/index.js:18-24,252-254`（switcher-icon svg `transform 300ms`，折叠 rotate -90°）。删除 `ui.Dynamic` 在 `Right`/`Down` 图标间硬换，改为常驻同一枚 `Right` 图标：折叠 `s.Rotate(0)`、展开 `s.Rotate(90)`，新增 `treeSwitcherArrowMotion`（300ms `EaseCSS`）+ `Pose` 过渡；同一元素连续旋转可逆，switcher 命中区/行高/展开选择语义不变，无新导出 API。展开态静态字形变为 Right 旋转 90°，仅箭头抗锯齿像素与旧 Down 有差。

@@ -30,7 +30,9 @@ func treeColorTestView(sel *ui.Signal[string]) func() {
 // node-content-wrapper 声明 transition: all 200ms（hover 与 selected 背景）；
 // 本库此前 Tree 的外层行 Hover(FillSecondary) 与内层选中胶囊的 When
 // (SelectionBg) 都硬切。现在两者各带 200ms EaseCSS Colors：行 hover 变色、
-// 程序改选中（TreeSelected）旧/新胶囊背景同时淡出淡入。
+// 程序改选中（TreeSelected）旧/新胶囊背景同时淡出淡入。行 hover 终态由
+// Round 54 更正为 antd nodeHoverBg=controlItemBgHover=colorFillTertiary
+// （SurfaceHover #f5f5f5），此前误用 FillSecondary #f0f0f0。
 func TestUIUXTreeHighlightColorTransitions(t *testing.T) {
 	sel := ui.NewSignal("fe")
 	tt := ui.NewTester(treeColorTestView(sel), 440, 260)
@@ -46,8 +48,8 @@ func TestUIUXTreeHighlightColorTransitions(t *testing.T) {
 	rowPt := ui.Point{X: float32(item.Bounds.X+item.Bounds.W) - 8, Y: float32(rowY)}
 	pix := func(p ui.Point) uint32 { return uiuxPx(tt.Image(), p.X, p.Y) }
 	before := pix(rowPt)
-	if before == 0xf0f0f0 {
-		t.Fatal("Tree 行 hover 前已是 FillSecondary 底色")
+	if before == 0xf5f5f5 {
+		t.Fatal("Tree 行 hover 前已是 nodeHoverBg 底色")
 	}
 	if tt.FrameRequested() {
 		t.Fatal("Tree 静止时不应请求帧")
@@ -77,6 +79,9 @@ func TestUIUXTreeHighlightColorTransitions(t *testing.T) {
 	hEnd := hs[len(hs)-1]
 	if hEnd == before {
 		t.Fatal("Tree 行 hover 终态应与初始白不同")
+	}
+	if hEnd != 0xf5f5f5 {
+		t.Errorf("Tree 行 hover 终态=%06x，want nodeHoverBg=controlItemBgHover #f5f5f5", hEnd)
 	}
 	sawHoverMid := false
 	for _, c := range append([]uint32{hover0}, hs...) {
@@ -143,9 +148,10 @@ func TestUIUXTreeHighlightColorTransitions(t *testing.T) {
 }
 
 // TestUIUXTreeSwitcherHoverColorTransition：antd tree/style/index.js:231 的
-// switcher 声明 transition: all 300ms（其 hover 底 SurfaceHover 与行的
-// FillSecondary 不同）。本库 switcher 的 Hover(SurfaceHover) 之前硬切；现在
-// switcher 的基础 Style 挂 300ms EaseCSS Colors，进入/离开均逐帧插值。
+// switcher 声明 transition: all 300ms（其 hover:before 底 colorBgTextHover=
+// colorFillSecondary #f0f0f0，与节点 nodeHoverBg=colorFillTertiary #f5f5f5
+// 不同）。本库 switcher 的 hover 底色也在 Round 54 更正为 FillSecondary；其
+// 基础 Style 挂 300ms EaseCSS Colors，进入/离开逐帧插值。
 func TestUIUXTreeSwitcherHoverColorTransition(t *testing.T) {
 	sel := ui.NewSignal("fe")
 	tt := ui.NewTester(treeColorTestView(sel), 440, 260)
@@ -181,6 +187,9 @@ func TestUIUXTreeSwitcherHoverColorTransition(t *testing.T) {
 	end := samples[len(samples)-1]
 	if end == before {
 		t.Fatal("Tree switcher hover 终态应改变背景")
+	}
+	if end != 0xf0f0f0 {
+		t.Errorf("Tree switcher hover 终态=%06x，want colorBgTextHover #f0f0f0", end)
 	}
 	sawMid := false
 	for _, c := range samples {

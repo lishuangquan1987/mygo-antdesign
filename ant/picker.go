@@ -10,6 +10,11 @@ import (
 	"github.com/lishuangquan1987/mygo-antdesign/v2/internal"
 )
 
+// pickerCellColorMotion 对齐 antd date-picker/style/panel.js:478-497：
+// time-panel-cell-inner 的 background-color 200ms（未写 timing-function → CSS
+// 默认 ease）。本库 TimeInput 的小时 / 分钟选项在选中底与悬停底间切换。
+var pickerCellColorMotion = ui.Animation{Duration: 200 * time.Millisecond, Ease: internal.EaseCSS}
+
 // DateInput 日期选择框（antd DatePicker）。date 由调用方以信号持有（v2）：
 // 选项复用 ControlOption（Size / Disabled / OnChange / AriaLabel / Invalid 与
 // Warning 生效；Loading / Placeholder / AllowClear / OnSubmit 不生效）。
@@ -147,8 +152,11 @@ func TimeInput(tm *ui.Signal[time.Time], opts ...ControlOption) ui.Element {
 								if active == idx {
 									return s.Of(s.Background(SelectionBg(t)))
 								}
-								return s.Of(s.Hover(s.Background(internal.FillSecondary(t))))
+								// antd time cell hoverBg = controlItemBgHover =
+								// colorFillTertiary（SurfaceHover #f5f5f5），不是 FillSecondary。
+								return s.Of(s.Hover(s.Background(t.SurfaceHover)))
 							}),
+							ui.Animate(&ui.Transition{Animation: pickerCellColorMotion, Colors: true}),
 						).Role(ui.RoleOption).Label(fmt.Sprintf("%02d", idx)).AccessSelected(func() bool {
 							if isHour {
 								return tm.Get().Hour() == idx

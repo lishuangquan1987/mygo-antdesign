@@ -330,6 +330,12 @@
 - **测试/证据**：新增 `ant/uiux_tree_arrow_motion_test.go::TestUIUXTreeSwitcherArrowRotation`：440×260，TreeExpanded(open rd)、sel fe，root bounds {24,24,332,28}，switcher rect(24,24)-(48,52)。open.Toggle 折叠 req=true→Advance100+Frame 仍 req、mid 异初终→Advance400 final req=false、异初始；展开同100ms中间帧、final `motionDiffRect(initial, now)==0`。全 `go test ./ant` 通过。Golden：4 Tree示例×4主题16张仅箭头字形抗锯齿变（extra-01/25/26/45；diff 32–105px，x17–56 各级箭头槽），已目检、复制新图并复跑1556通过；其余1540未变。探针 `.audit/r57-tree-arrow-probe*.log` 已删；docs/20 §61。
 - **仍保留**：tree根bg300ms、wrapper其它all属性、展开/收起内容布局过渡未做；展开箭头为 Right旋转90（Collapse先例）非antd默认Down字形，视觉近似；ReduceMotion Colors仍平滑；Steps current、Table表头其余、Menu几何、Notification600ms容器高度、MyGo ghost、逐控件精致感等旧backlog。整体goal active。
 
+### Round 54（goal round 54，2026-12-26 09:xx）
+
+- **已实现**：`ant/picker.go` 新增 `pickerCellColorMotion=200ms/EaseCSS`，TimeInput HH/MM 选项 Box 挂 `ui.Transition{Colors:true}`，对齐 antd `date-picker/style/panel.js:478-497` time-panel-cell-inner background-color 200ms；hover 改 `t.SurfaceHover`（controlItemBgHover #f5f5f5，原 FillSecondary 错）。**静态色更正**：antd alias 证 `controlItemBgHover=colorFillTertiary`、`colorBgTextHover=colorFillSecondary`；Tree 节点行 hover 改 `t.SurfaceHover` #f5f5f5、switcher hover 改 `internal.FillSecondary` #f0f0f0（Round51 对调），`uiux_tree_motion_test` 增精确终态断言并修正注释；docs §59 加更正注记。
+- **测试/证据**：新增 `ant/uiux_time_cell_motion_test.go::TestUIUXTimeInputCellColorTransitions`：640×580, TimeInput 14:30，打开等 slide，hour option 60×32 右 x+W-10 纯底；↓ 后 reveal 滚 32px（14 y129→97,15 y161→129，按新 bounds 取点）：14 e6f4ff→e8f5ff→f4faff→fbfdff→feffff→ffffff；15 ffffff→fdfeff→f1f9ff→eaf6ff→e7f4ff→e6f4ff；未选16 hover ffffff→fdfdfd→f8f8f8→f6f6f6→f5f5f5，移出500ms回白。Tree 复测行 ffffff→f8f8f8→f6f6f6→f5f5f5、switcher ffffff→f4f4f4→f1f1f1→f0f0f0。`go test ./ant`、`TestControlScreenshots`（1556 无变化）通过。探针 `.audit/r58-*` 已删；docs/20 §62。
+- **仍保留**：只迁 TimeInput HH/MM Colors；antd 时间面板其它 transition/DateInput 原生层未做；TimeInput 输入区原生焦点会让 FrameRequested 持续但 Animating=false，测试只判过渡段。Steps current 状态重建过渡仍未做（候选）；Tree token 已更正。ReduceMotion Colors 后平滑；Menu几何、Notification600ms/200ms高度、MyGo ghost、逐控件精致感等旧backlog。整体goal active。
+
 ---
 
 ## 0. 用户要求与当前停止点

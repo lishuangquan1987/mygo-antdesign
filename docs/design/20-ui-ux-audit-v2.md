@@ -1462,6 +1462,8 @@
 
 ## 59. Round 51：Tree 节点悬停/选中与 switcher 悬停颜色过渡（2026-12-26，goal round 51）
 
+> **更正（Round 54，§62）：** 本节当时把 Tree 整行 hover 当作 `FillSecondary #f0f0f0`、switcher hover 当作 `SurfaceHover #f5f5f5`；核对 antd alias 后两者正好相反：Tree `nodeHoverBg = controlItemBgHover = colorFillTertiary`（`#f5f5f5`），`switcher:hover:before` 的 `colorBgTextHover = colorFillSecondary`（`#f0f0f0`）。Round 54 已对调修正并更新像素断言；下文 §59.3 的旧数值仅保留为历史记录。
+
 ### 59.1 对照与缺口
 
 - antd 6.7.2 `tree/style/index.js:293` 的 `node-content-wrapper` 声明 `transition: all 200ms`（未写 timing-function → CSS 默认 `ease`）：hover 的 `nodeHoverBg` 与选中的 `nodeSelectedBg`（本库对应内层标题胶囊 `SelectionBg`）都由 CSS 补间；`:231` 的 switcher 声明 `transition: all 300ms`，hover 底（本库 `SurfaceHover`，与整个行 hover 的 `FillSecondary` 不同）也是 300ms 渐变。
@@ -1534,3 +1536,28 @@
 
 - 树根 `background-color` 300ms（`tree/style/index.js:71`）仍无动态状态未迁；`transition: all` 的其它属性（节点 wrapper 的 border/line-height 等）与展开/收起内容布局过渡未做。展开箭头改用 RightOutlined 旋转 90°（与 Collapse 一致），不是 antd Tree 默认的 Caret/Outlined Down 字形，但视觉近似，静态 golden 已目检仅箭头抗锯齿差异。
 - MyGo ReduceMotion 仅让 moves（Pose/Position/Size）直达，Colors 仍平滑（既有边界）。Steps 仅 hover 已做、`current` 状态重建仍未做（§57.4）；Table 表头 th/其它 transition（§58.4）；Menu padding/icon margin/font-size 几何过渡、Notification 600ms/200ms 列表容器高度、MyGo ghost 退场内容子树、成功/Steps 渐变与逐控件“交互 / 精致感”等旧 backlog 不变；整体 goal 保持 active。
+
+## 62. Round 54：TimeInput 时间格 200ms 背景过渡与 hover 静态色更正（2026-12-26，goal round 54）
+
+### 62.1 对照与缺口
+
+- antd 6.7.2 `date-picker/style/panel.js:478-497` 的 `time-panel-cell-inner` 声明 `transition: background-color 200ms`（未写 timing-function → CSS 默认 `ease`）；hover 取 `cellHoverBg = controlItemBgHover = colorFillTertiary`（亮色 `#f5f5f5`），selected 取 `controlItemBgActive`（`#e6f4ff`）。
+- 本库 `ant/picker.go` 的 `TimeInput` 小时 / 分钟选项（`buildColumn`）是 `ui.Box` + `s.Dynamic` 在 `Background(SelectionBg)` 与 `Hover(Background(...))` 间直接切换，没有 `ui.Transition`；且 hover 使用了 `internal.FillSecondary`（`#f0f0f0`）而非 antd `controlItemBgHover`。核对 token 时还发现 Round 51 的 Tree 两个 hover 色也对调了。
+- antd alias 确证：`controlItemBgHover = colorFillTertiary`（本库 `t.SurfaceHover`，`#f5f5f5`）；`colorBgTextHover = colorFillSecondary`（本库 `internal.FillSecondary`，`#f0f0f0`）。Tree `nodeHoverBg = controlItemBgHover`（行 `#f5f5f5`），`switcher:hover:before` 用 `colorBgTextHover`（`#f0f0f0`）。Round 51 把两者写反；TimeInput 时间格 hover 沿用了 `FillSecondary`，同样应改 `#f5f5f5`。
+
+### 62.2 实现
+
+- `ant/picker.go` 新增包级 `pickerCellColorMotion = ui.Animation{Duration: 200ms, Ease: internal.EaseCSS}`；`TimeInput` 的每个 HH/MM 选项 Box Style 追加 `ui.Animate(&ui.Transition{Animation: pickerCellColorMotion, Colors: true})`，`s.Dynamic` 返回的选中/悬停背景变化走 200ms 插值。hover 分支 `internal.FillSecondary(t)` 改 `t.SurfaceHover`（antd cellHoverBg=controlItemBgHover）。面板 slide、键盘滚动 reveal、选中语义不变；无新 API；只有 HH/MM 自绘时间格，日期/日历仍走 MyGo 原生选择层，不在本轮范围。
+- `ant/tree.go` 静态色更正（无布局/行为改动）：节点行 `s.Hover(Background(internal.FillSecondary(t)))` → `s.Hover(Background(t.SurfaceHover))`（nodeHoverBg=controlItemBgHover=`#f5f5f5`）；switcher `s.Hover(Background(t.SurfaceHover))` → `s.Hover(Background(internal.FillSecondary(t)))`（colorBgTextHover=`#f0f0f0`）。注释一并更正。`ant/uiux_tree_motion_test.go` 两个测试增加精确终态断言（行 `f5f5f5`、switcher `f0f0f0`），原中间色断言保留。
+
+### 62.3 测试、证据
+
+- 新增 `ant/uiux_time_cell_motion_test.go::TestUIUXTimeInputCellColorTransitions`（640×580 Tester；Column padding24 width600 height500；`TimeInput(tm=2026-11-27 14:30, AriaLabel("开始时间"))`）。点时钟按钮打开面板、等 slide 稳定；小时选项 bounds 宽 60 高 32，取右侧 x+W-10 纯底点（探针确认 30px 内无字形）。
+- `Key(0, ui.KeyDown)` 后 `tm.Hour` 14→15、`AccessSelected` 随之为 15；列表 reveal 滚动 32px（14 由 y129→y97，15 由 y161→y129，采样必须按滚动后的 bounds 重取）。旧 14：`#e6f4ff → #e8f5ff → #f4faff → #fbfdff → #feffff → #ffffff`；新 15：`#ffffff → #fdfeff → #f1f9ff → #eaf6ff → #e7f4ff → #e6f4ff`；逐帧 `FrameRequested`，停帧。未选 16 hover：`#ffffff → #fdfdfd → #f8f8f8 → #f6f6f6 → #f5f5f5`（controlItemBgHover/SurfaceHover），移出 500ms 回白且无帧请求。
+- 更正后 Tree 复测（临时探针，已删）：行 hover `#ffffff → #f8f8f8 → #f6f6f6 → #f5f5f5`，switcher hover `#ffffff → #f4f4f4 → #f1f1f1 → #f0f0f0`，均经中间色并停帧；两个既有动画测试通过。探针日志 `.audit/r58-*`（临时 `r58_*_probe_test.go`、`r58_tree_reprobe_test.go` 已删）。
+- `go test ./ant -count=1`、`go test ./samples -run '^TestControlScreenshots$' -count=1`（1556 张，静态无 hover 的 golden 无变化）通过；静态门禁/lint/API 兼容/文档覆盖与全量 `go test ./... -count=1` 见收尾日志。
+
+### 62.4 仍保留 / 边界
+
+- 只迁 `TimeInput` HH/MM 单元格的 `Colors`；antd 时间面板其它 transition（列 background、date cells、header button color 等）与 `DateInput` 原生选择层未做；TimeInput 输入区 caret/原生焦点会保持 `FrameRequested`（`Animating()==false`），测试只在过渡段判帧，不把它当作动画。Tree 静态色按 §62.1 已更正；§59 的相关旧数值以本节更正为准。
+- MyGo ReduceMotion 仅让 moves（Pose/Position/Size）直达，Colors 仍平滑（既有边界）。Steps `current` 状态重建过渡仍未做（§57.4；需整体持久节点化，下一轮候选）；Table 表头 th/其它 transition（§58.4）、Menu padding/icon margin/font-size 几何过渡、Notification 600ms/200ms 列表容器高度、MyGo ghost 退场内容子树、成功/Steps 渐变与逐控件“交互 / 精致感”等旧 backlog 不变；整体 goal 保持 active。

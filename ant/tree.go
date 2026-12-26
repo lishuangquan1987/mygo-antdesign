@@ -112,7 +112,8 @@ func treeRowHeight(t *ui.Theme, s internal.SizeKind) float32 {
 // Tree 树形控件（antd Tree）。与 v1 相同，以 []TreeNode 数据驱动；v2 起基于
 // MyGo 1.0 的数据驱动 ui.TreeBase（内部仍是虚拟化列表），保留 antd 外观：
 // 节点高 28、每层缩进 24、分支带 12px 展开箭头、标题胶囊最小高 24 内边距
-// 0 8px 圆角 6；悬停 colorFillSecondary，选中 colorPrimaryBg + colorText。
+// 0 8px 圆角 6；悬停 nodeHoverBg=controlItemBgHover=colorFillTertiary（t.SurfaceHover），
+// 选中 colorPrimaryBg + colorText。
 // 选中绑定、展开集合均改为信号/集合（见 TreeSelected / TreeExpanded /
 // TreeAllExpanded）。选择与键盘交给 MyGo 的 ui.TreeBase（.Select）：单击行或
 // ↑↓/Home/End 选中并移动高亮（带 aria-selected），→/←/Enter 展开/收起分支，
@@ -234,7 +235,9 @@ func Tree(nodes []TreeNode, opts ...TreeOption) ui.Element {
 			s.Justify(s.Start),
 			s.Gap(t.Space(1)),
 			s.Align(s.Center),
-			s.Hover(s.Background(internal.FillSecondary(t))),
+			// antd nodeHoverBg = controlItemBgHover = colorFillTertiary（#f5f5f5），
+			// 不是 colorFillSecondary（那是 switcher 的 colorBgTextHover）。
+			s.Hover(s.Background(t.SurfaceHover)),
 			ui.Animate(&ui.Transition{Animation: treeNodeColorMotion, Colors: true}),
 		)
 		row.Children(func() {
@@ -253,7 +256,9 @@ func Tree(nodes []TreeNode, opts ...TreeOption) ui.Element {
 				ui.Animate(&ui.Transition{Animation: treeSwitcherColorMotion, Colors: true}),
 			)
 			if r.HasChildren() && cfg.controlled == nil {
-				switcher = switcher.Style(s.Hover(s.Background(t.SurfaceHover))).
+				// antd switcher:hover:before 用 colorBgTextHover = colorFillSecondary
+				// （#f0f0f0），比节点的 nodeHoverBg（#f5f5f5）更深。
+				switcher = switcher.Style(s.Hover(s.Background(internal.FillSecondary(t)))).
 					OnClick(func() {
 						r.Toggle()
 						// 若该分支本来就被选中，List 的这次点击不改变选择信号（不会触发

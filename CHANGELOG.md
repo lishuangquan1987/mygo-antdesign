@@ -4,6 +4,12 @@
 
 ## [Unreleased]
 
+### Round 117：竖向 Tabs 页签本体补齐共享 `tab-btn` 的 300ms CSS ease Colors 过渡（2026-12-26，goal round 117）
+
+- **动效对齐**：antd 6.7.2 `tabs/style/index.js:544-546` 的 `.ant-tabs-tab-btn transition:all motionDurationSlow`（300ms CSS 默认 ease）是横向/竖向共享基础，vertical 只覆写 padding 等布局；本地独立 `tabsVertical` 只给右侧指示条挂 Animate，页签本体 hover/selected/pressed 文字与浅底硬切。旧探针（420×180 Light，两个竖向页签，明细 bounds `{24,74.47754,371,34.47754}`，采样右下内8px/最深文字）：初始 `ffffff`/RGB和93→MoveTo 立即 `f5f5f5`/468且无帧。现 `ant/tabs.go:486` 的 tabsVertical attrs 加 `ui.Animate(tabsLineColorMotion, Colors:true)`（`:18` 300ms EaseCSS）。
+- **测试/证据**：新增 `ant/uiux_tabs_vertical_motion_test.go:20::TestUIUXTabsVerticalHoverColorCSSEase`：MoveTo 启动→96ms 底`f8f8f8`/文字364→约200ms仍 Animating→300ms 停帧底`f5f5f5`/文字约468；移出300ms回白/正文约93。全 `ant` PASS、1556 golden PASS无变化；探针删，日志 `.audit/r125-*`。
+- **边界**：只补竖向页签本体 Colors300ms；不改横向/卡片/换行、指示条交叉淡出/antd几何ink、几何/键盘/aria/API；本地悬停浅底目标沿用既有，仅加过渡；旧 backlog 不变，整体 goal active。
+
 ### Round 116：Transfer 中间移动按钮补齐 antd Button 的 200ms 颜色过渡（2026-12-26，goal round 116）
 
 - **动效对齐**：antd 6.7.2 `transfer/style/index.js:267-277` 的 actions 使用 antd Button（small primary 24×24）；`button/style/index.js:34` 对 color/background/border/box-shadow/opacity 声明 `motionDurationMid motionEaseInOut`（200ms EaseAntdInOut）。本地 `ant/transfer.go` 自绘 ButtonBase 具备相同 hover/pressed 色目标但无 `ui.Animate`：旧探针（560×340 Light，勾选候选A并移走指针等行300ms settle）active 按钮 `{188,74,24,24}` hover 从 `1677ff` 立即硬切 `4096ff` 且无帧。现 `:397` 的共享 arrow Style 加 `ui.Animate(internal.MotionMid(), Colors:true)`（`:392-397`），左右移动共用。

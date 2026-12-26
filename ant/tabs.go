@@ -11,8 +11,10 @@ import (
 
 // tabsLineColorMotion 对齐 antd 6.7.2 tabs/style/index.js:544-546：
 // 线型 `.ant-tabs-tab-btn` 的 transition: all 300ms（未写 timing-function
-// → CSS 默认 ease）。本地 tabsLineTab 的颜色/底色/边框 Colors 过渡用它；
-// 卡片页签另有 line799 显式 motionEaseInOut（tabsCardTab 的 MotionSlow）。
+// → CSS 默认 ease）。该基础规则同样作用于 vertical 的 `.ant-tabs-tab-btn`
+// （左侧/右侧只覆盖 padding 等布局）；本地 tabsLineTab 与 tabsVertical 的
+// 颜色/底色/边框 Colors 过渡用它。卡片页签另有 line799 显式 motionEaseInOut
+// （tabsCardTab 的 MotionSlow），不混用。
 var tabsLineColorMotion = ui.Animation{Duration: 300 * time.Millisecond, Ease: internal.EaseCSS}
 
 // TabsOption 定制 Tabs。
@@ -478,6 +480,10 @@ func tabsVertical(selected *ui.Signal[int], items []TabItem, cfg *tabsConfig, fo
 				s.Width(s.Fill),
 				s.Padding(t.Space(2), t.Space(6)),
 				s.TextColor(t.Text),
+				// antd tabs/style/index.js:544-546 的 tab-btn `transition: all
+				// 300ms`（CSS 默认 ease）也作用在竖向页签，补 hover/pressed/
+				// selected 的文字和悬停浅底颜色。
+				ui.Animate(&ui.Transition{Animation: tabsLineColorMotion, Colors: true}),
 			}
 			if i > 0 {
 				attrs = append(attrs, s.MarginTop(t.Space(4)))

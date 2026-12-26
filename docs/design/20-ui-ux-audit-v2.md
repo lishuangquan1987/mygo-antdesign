@@ -3005,3 +3005,25 @@
 
 - 本轮只给 Transfer 中间左右移动 ButtonBase 的 Colors 补 `internal.MotionMid()` 200ms EaseAntdInOut（hover 路径有像素回归；pressed 共用同一 Transition、未另写按下帧测试）；不改 antd Button 的 box-shadow/opacity 等其它属性、按钮几何/图标/禁用/移动/选择/回调/API。
 - 不改 Transfer header-dropdown 箭头、search、checkbox、列表行 300ms、popup 内过渡等其它既有路径；Notification 600ms/200ms 容器高度、Menu 几何、ghost 退场内容子树、ReduceMotion 等旧 backlog 不变；整体 goal 保持 active。
+
+## 125. Round 117：竖向 Tabs 页签本体补齐共享 `tab-btn` 的 300ms CSS ease Colors 过渡（2026-12-26，goal round 117）
+
+### 125.1 对照与缺口
+
+- antd 6.7.2 `tabs/style/index.js:526-591` 的 `.ant-tabs-tab` 本体声明 `color: itemColor` 与 `&:hover { color: itemHoverColor }`；对应内容层 `.ant-tabs-tab-btn` 在 `:544-546` 统一 `transition: all ${motionDurationSlow}`（300ms，未写 timing-function → CSS 默认 ease）。左侧/右侧仅覆盖 `padding` 等布局（`:315-326`），不覆盖该 transition，因此竖向页签 hover/激活时文字色同样走 300ms。本地 `tabsLineTab` 已使用 `tabsLineColorMotion`(300ms EaseCSS) Colors，但独立实现 `tabsVertical` 只在页签内右侧指示条挂 Animate，页签本体（`:477-500` 旧的 hover FillTertiary/HoverColor、Pressed ActiveColor、Active Accent）没有 Transition。
+- **旧探针**（420×180 Light，Column padding24，TabsVertical，两项 概览/明细，当前第一项；未选中的「明细」RoleTab bounds `{24,74.47754,371,34.47754}`，右侧内8px `(387,91)` 是纯悬停底采样、拒绝文字/指示条；`uploadMinRGBSum(bounds)` 取最深文字像素）：初始底 `ffffff`、文字 RGB 和 93、frame/anim=false；MoveTo 后立即底 `f5f5f5`、文字和 468、仍 `FrameRequested=false / Animating=false`。文字与底色均硬切。
+
+### 125.2 实现
+
+- `ant/tabs.go:20` 的 `tabsLineColorMotion` 注释补记：tabs/style/index.js:544-546 的基础 `tab-btn` 也作用于 vertical，垂直只覆写布局；本地 `tabsLineTab` 与 `tabsVertical` 共用该 300ms EaseCSS Colors（`tabsLineColorMotion` 定义在 `:18`）。
+- `ant/tabs.go:480-486` 的 `tabsVertical` 页签 `attrs` 追加 `ui.Animate(&ui.Transition{Animation:tabsLineColorMotion, Colors:true})`，在既有 TextColor/hover/pressed/active When 规则之上只加颜色补间。横向/卡片/换行、页签几何/选中切换/方向键/RoleTab/aria/指示条 300ms 路径均不变；无新 API。
+
+### 125.3 验证
+
+- 新增 `ant/uiux_tabs_vertical_motion_test.go:20::TestUIUXTabsVerticalHoverColorCSSEase`：同一 420×180 竖向两项布局；初始底白、文字和最暗约93；MoveTo 后 Animating/FrameRequested，首帧底尚未到 `f5f5f5`（文字约107）；Advance(96ms) 底 `f8f8f8`、文字和约364 且仍整理；Advance(104ms) 到约200ms 仍 Animating（不是200ms），Advance(104ms) 停帧底 `f5f5f5`、文字和约468（±范围断言）。移出 (4,170) 后 300ms 回程经中间色至白底/正文色停帧。旧实现 MoveTo 首帧即 f5f5f5/text468 且无帧（失败）。
+- `go test ./ant -run '^TestUIUXTabsVerticalHoverColorCSSEase$' -count=1 -v` PASS；`go test ./ant -count=1` PASS（既有 `TestUIUXMotionTabsVerticalIndicator` 等 Tabs 测试保持）；`go test ./samples -run '^TestControlScreenshots$' -count=1` PASS（1556 golden 无变化）；临时探针 `ant/r125_tabs_vertical_hover_probe_test.go` 已删，日志 `.audit/r125-*`。
+
+### 125.4 仍保留 / 边界
+
+- 本轮只给 `tabsVertical` 页签本体的既有 hover/selected/pressed Colors 补 300ms EaseCSS；不改横向/卡片/换行 Tabs、右侧 2px 指示条逐项交叉淡出几何、antd 单一 ink-bar 的 height/top 过渡、标签几何/字体/点击切换/键盘/aria/API。悬停浅底为本地既有额外交互，沿用既有目标色，仅加颜色过渡。
+- 旧 backlog（Notification 600ms/200ms 容器高度、Menu 几何、ghost 退场内容子树、ReduceMotion 等）不变；整体 goal 保持 active。

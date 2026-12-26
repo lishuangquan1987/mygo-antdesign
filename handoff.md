@@ -676,6 +676,13 @@
 - **验证**：`go test ./ant -run Progress -count=1`、`go test ./ant-mobile -count=1`（含 Progress success/渐变与 16 张 mobile golden）通过；gofmt、git diff --check 干净。docs20 §117、CHANGELOG Round109。无 golden/API/行为变化。
 - **仍保留**：Notification 600ms/200ms 容器高度、Menu 几何（本地无独立 Menu 状态）、ghost 退场内容子树、ReduceMotion 等旧 backlog 不变；整体 goal active。
 
+### Round 117（goal round 117，2026-12-26 23:xx）
+
+- **缺口/旧探针**：antd tabs/style/index.js:544-546 `.tab-btn transition: all motionDurationSlow` 300ms CSS ease 是横/竖共享基础；vertical 仅覆写 padding 等布局。本地 tabsVertical 独立实现只给指示条挂 Animate，页签本体（hover FillTertiary/HoverColor、Pressed、selected）硬切。旧探针 420×180 Light padding24，未选中明细 bounds{24,74.47754,371,34.47754}、采样(387,91)/文字min：初始ffffff/93→MoveTo f5f5f5/468 frame/anim=false。
+- **实现**：`ant/tabs.go:18::tabsLineColorMotion` 注释补 vertical 共享；`:486` tabsVertical attrs 追加 `ui.Animate(&ui.Transition{Animation:tabsLineColorMotion, Colors:true})`（300ms EaseCSS）。既有的文字/浅底/按下/选中目标色和几何/键盘/指示条不动。
+- **验证**：`uiux_tabs_vertical_motion_test.go:20::TestUIUXTabsVerticalHoverColorCSSEase`：hover 首帧/96ms 底 f8/文364→约200仍 Animating→300停帧 f5/文约468；移出300回白/93。全ant PASS（既有VerticalIndicator也过）、1556 golden PASS无变化；探针删，docs20 §125；日志 `.audit/r125-*`。
+- **仍保留**：只补竖向页签本体 Colors300ms；不改横/卡/换行、指示条/antd ink几何、几何/键盘/aria/API；悬停浅底是本地额外目标沿用；旧 backlog 不变；整体 goal active。
+
 ### Round 116（goal round 116，2026-12-26 23:xx）
 
 - **缺口/旧探针**：antd transfer/style/index.js:267-277 actions 是 antd Button small primary；button/style/index.js:34 transition color,bg,border-color,box-shadow,opacity motionDurationMid motionEaseInOut（200ms EaseAntdInOut）。本地 transfer.go arrow 自绘 ButtonBase hover/pressed颜色缺 Animate。旧探针 560×340 Light 3项、Click候选A 后必须先移指到(4,330)+Advance600等行300ms settle（否则行hover回程干扰）→active右移按钮 bounds{188,74,24,24}、采样(192,86)：初始1677ff，MoveTo直接4096ff frame/anim=false。

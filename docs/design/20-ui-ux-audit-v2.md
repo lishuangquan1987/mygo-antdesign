@@ -2420,3 +2420,25 @@
 
 - 本轮只对齐 slide 的 500ms/CSS ease 与 dotProgress 的 CSS ease-out；本地仍用“当前页内容从 ±100% 滑回 0”的近似，并非 antd slick 整条 track 同时移动相邻两页；dotProgress 仍是 16→24 宽度近似而非 antd ::after 的 0→dotActiveWidth 分层进度。未新增 `speed`/`cssEase` 公开选项。
 - MyGo ReduceMotion 仅让 moves 直达，Colors/Opacity 仍平滑（既有边界）。Upload `list.js` 文件图标/`picture.js:181` 图标 hover、Menu 几何、Notification 600ms/200ms 列表容器高度、MyGo ghost 退场内容子树、成功/Steps 渐变与逐控件“交互 / 精致感”等旧 backlog 不变；整体 goal 保持 active。
+
+## 99. Round 91：Pagination 省略号 hover 双箭头/••• 200ms opacity 交叉过渡（2026-12-26，goal round 91）
+
+### 99.1 对照与缺口
+
+- antd 6.7.2 `pagination/style/index.js:264-301` 的 jump-prev/jump-next 省略号按钮为**常驻双层**：`.ant-pagination-item-link-icon`（双箭头）`opacity: 0`、`transition: all 200ms`（`motionDurationMid`，未写 timing-function → CSS 默认 ease）；`.ant-pagination-item-ellipsis`（•••）`opacity: 1`、同样 `transition: all 200ms`，`&:hover` 时图标 1 / 省略号 0。两层同时存在，hover 做 200ms 交叉淡入淡出，不是 DOM 切换。
+- 本库 `ant/pagination.go::pagerEllipsis` 原用 `ui.Dynamic`：`hover` 为真渲染两颗 accent 双箭头，否则渲染 `•••`——状态切换硬切。旧探针（800×120，`Pagination(page,42)` 默认 Middle；无障碍树中 label 同 `PaginationNext` 的前一个候选是省略号按钮 rect `{240,0,32,32}`）：初始 accent 蓝墨量 `ink=310`（blue 8）；`MoveTo` 后**立即** `ink=3028`（blue 28），即首帧已满（无过渡）。
+
+### 99.2 实现
+
+- `ant/pagination.go` 顶部新增 `paginationJumpMotion = ui.Animation{Duration: 200ms, Ease: internal.EaseCSS}`。`pagerEllipsis` 把 `ui.Dynamic` 改为两层常驻、绝对 inset 0 居中的叠层：省略号 Box + 双箭头 Row；各挂 `ui.Animate{Opacity:true}`、由同一个 `hover` 信号做 opacity `1↔0` 的 200ms 交叉过渡。`PassThrough(true)` 保持点击落在按钮上；`AccessHidden` 用相反的可见条件，读屏只看到当前显示层（未 hover 省略号、hover 双箭头），disabled 时 hover 不设置、始终省略号。按钮的 label/尺寸/点击跳页语义不变。
+
+### 99.3 测试
+
+- 新增 `ant/uiux_pagination_jump_motion_test.go::TestUIUXPaginationEllipsisHoverCrossfade`：初始 `ink=310`（静止无帧；旧硬切 MoveTo 首帧即 3028）；`MoveTo` 结束仍 `310`（hover 样式下一帧起跳）→ `Frame()` 后 `400` → `Advance(96ms)` 后 `2874` → 再 `Advance(104ms)` `3028` 且停帧；移出 `MoveTo(2,100)` 后 `Advance(240ms)` 淡回 `310`。用按钮 rect 内 accent 蓝墨量做像素验证，不依赖文本节点是否存在。
+- 既有 `TestPaginationEllipsisHoverAndJump` 的 `!tt.HasText("•••")`（旧 DOM 移除式断言）改为：hover 后 `Advance(200ms)` 按钮区 accent 像素 ≥20（双箭头已显示），随后点击跳 5 页、窗口/回读等原断言不变。全 Pagination/ant、1556 张 golden（无静态变化）通过；临时探针 `ant/r95_pagination_ellipsis_probe_test.go` 已删，日志 `.audit/r95-*`。
+- 本轮另行核实、无缺口不改：Upload `list.js:49-51` 的 icon color 在普通/错误态有 300ms 过渡但 hover 不改色（`:77-79` 的 action opacity 本身无 transition）；`picture.js:181` 图标非 hover 同为 `colorTextLightSolid`；ant-mobile v5.43.0 Calendar 的 CSS/JS 源码本身没有月份切换 transition/animation（16-mobile 的“无过渡”不是偏离）。本地无 Menu 独立控件、无 TableFilter/fixed 列 API，相关 antd transition 不适用。
+
+### 99.4 仍保留 / 边界
+
+- 本轮只改 jump-prev/jump-next 省略号按钮 hover 的双层 opacity 曲线/组织方式；Pagination 其它 200ms 颜色/边框过渡与尺寸/页码窗口/点击逻辑不变。文本节点改常驻 opacity 0 后 `tt.HasText` 语义变化已在旧测试改用像素断言记录。
+- MyGo ReduceMotion 仅让 moves 直达，Colors/Opacity 仍平滑（既有边界）。Menu 几何（本地无控件）、Notification 600ms/200ms 容器高度、MyGo ghost 退场内容子树、成功/Steps 渐变与逐控件“交互 / 精致感”等旧 backlog 不变；整体 goal 保持 active。

@@ -555,6 +555,13 @@
 - **时计注意**：Tester Click 结束在 t=16ms，Advance(d) 末尾还会 Frame(+16ms)；所以 Advance96 后 t=128ms。
 - **仍保留**：只对齐 slide 500ms/EaseCSS 与 dotProgress EaseOutCSS；仍是当前页滑入近似（非整条 track 双页同移）与 dot 宽度 16→24 近似；未新增 speed/cssEase API；旧 backlog 不变；整体 goal active。
 
+### Round 91（goal round 91，2026-12-26 16:xx）
+
+- **已实现**：`ant/pagination.go` 新增 `paginationJumpMotion = ui.Animation{200ms, internal.EaseCSS}`；`pagerEllipsis` 的 `ui.Dynamic` 硬切改为常驻双层（••• Box + 双箭头 Row，absolute inset0 居中）用 hover 信号驱动 Opacity 1↔0；PassThrough 保持点击，AccessHidden 只暴露当前层；disabled 仍只显示省略号。对齐 antd pagination/style/index.js:264-301 的 `item-link-icon`/`item-ellipsis` 均 `transition: all 200ms` 默认 ease；几何/点击/label/API 不变。
+- **测试/证据**：新增 `ant/uiux_pagination_jump_motion_test.go::TestUIUXPaginationEllipsisHoverCrossfade`（800×120，Pagination(1,42)）：按钮 rect `{240,0,32,32}`，accent 蓝墨量 `base310 → MoveTo 仍310（旧硬切3028）→ Frame400 → Advance96 后2874 → 终态3028 停帧`，移出 Advance240 淡回310。既有 `TestPaginationEllipsisHoverAndJump` 的 `!tt.HasText("•••")` 改为 hover200ms 后 accent 像素≥20（文本层现在常驻 opacity0），后续点击跳5页断言不变。全 Pagination/ant、1556 golden（无变化）过；探针 r95 已删；docs/20 §99。
+- **核实无缺口**：Upload list.js icon hover 不改色且 action opacity 无 transition；picture.js:181 icon hover 同色；ant-mobile v5.43 Calendar CSS/JS 无月份切换过渡；本地无 Menu/TableFilter API。未改。
+- **仍保留**：只改省略号 hover 交叉过渡；其它过渡/旧 backlog 不变；整体 goal active。
+
 ---
 
 ## 0. 用户要求与当前停止点

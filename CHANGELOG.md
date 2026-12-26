@@ -4,6 +4,12 @@
 
 ## [Unreleased]
 
+### Round 91：Pagination 省略号 hover 双层 opacity 200ms 交叉过渡（2026-12-26，goal round 91）
+
+- **动效对齐**：antd 6.7.2 `pagination/style/index.js:264-301` 的 jump-prev/jump-next 省略号按钮是常驻双层——`item-link-icon` 双箭头 opacity 0、`item-ellipsis` ••• opacity 1，均 `transition: all 200ms`（CSS 默认 ease），hover 时 1↔0 交叉淡入淡出。本库 `pagerEllipsis` 原用 `ui.Dynamic` 硬切。`pagination.go` 新增 `paginationJumpMotion`（200ms `EaseCSS`），改为两层 absolute inset0 常驻叠放+Opacity 过渡，AccessHidden 只暴露当前层；几何/点击/label 不变，无新 API。
+- **测试**：新增 `ant/uiux_pagination_jump_motion_test.go::TestUIUXPaginationEllipsisHoverCrossfade`（800×120）：accent 蓝墨量 `base310 → MoveTo 仍310（旧硬切3028）→ Frame400 → Advance96 后2874 → 终态3028` 停帧，移出淡回 310；旧 `TestPaginationEllipsisHoverAndJump` 改用 200ms 后 accent 像素代替 `!HasText("•••")`。全 Pagination/ant、1556 golden（无变化）通过；探针 r95 已删。
+- **边界**：只改省略号 hover 的交叉过渡；其它 Pagination 过渡/逻辑不变；另核实 Upload 图标 hover 无缺口、ant-mobile Calendar 上游也无月份过渡、本地无 Menu/TableFilter API；旧 backlog 不变；整体 goal active。
+
 ### Round 90：Carousel 切页 500ms CSS ease + autoplay 点进度 CSS ease-out（2026-12-26，goal round 90）
 
 - **动效曲线/时长对齐**：antd 6.7.2 Carousel 所用 `@ant-design/react-slick@2.0.0` default-props 为 `speed:500`、`cssEase:"ease"`，getTrackAnimateCSS 生成 `transform 500ms ease`。本库 `carousel.go` slide 原用 `250ms ui.EaseOut`；新增 `carouselSlideMotion`（500ms `EaseCSS`）并替换。autoplay `dotProgress` 的 `ui.EaseOut` 改 `internal.EaseOutCSS`（antd dot :253 `animationTimingFunction:'ease-out'`）；方向/几何/API/其它 Carousel 过渡不变。

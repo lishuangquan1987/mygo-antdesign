@@ -13,6 +13,12 @@ import (
 	"github.com/lishuangquan1987/mygo-antdesign/v2/internal"
 )
 
+// paginationJumpMotion 对齐 antd 6.7.2 pagination/style/index.js:264-301：
+// jump-prev/jump-next 的 `.ant-pagination-item-link-icon` 与
+// `.ant-pagination-item-ellipsis` 都是 `transition: all 200ms`（未写
+// timing-function → CSS 默认 ease）；hover 时图标 opacity 0→1、省略号 1→0。
+var paginationJumpMotion = ui.Animation{Duration: 200 * time.Millisecond, Ease: internal.EaseCSS}
+
 // PaginationOption 定制 Pagination。
 type PaginationOption func(*paginationConfig)
 
@@ -420,21 +426,41 @@ func pagerEllipsis(t *ui.Theme, delta int, disabled bool, hover *ui.Signal[bool]
 	}
 	btn := ui.ButtonBase().Style(attrs...).Label(label)
 	btn.Children(func() {
-		ui.Dynamic(func() {
-			if !disabled && hover.Get() {
-				row := ui.Row().Style(s.Gap(0), s.Align(s.Center), s.Justify(s.Center))
-				row.Children(func() {
-					for i := 0; i < 2; i++ {
-						if delta < 0 {
-							Icon(Left, IconSizeDIP(t.Space(2.25)), IconColor(s.Palette.Accent))
-						} else {
-							Icon(Right, IconSizeDIP(t.Space(2.25)), IconColor(s.Palette.Accent))
-						}
-					}
-				})
-				return
-			}
+		// 两层常驻、同位置叠放，hover 时只切 opacity（不再用 ui.Dynamic 硬切）；
+		// 不可见层同时 AccessHidden，读屏只看到当前显示的那一层。
+		ellipsisLayer := ui.Box().Style(
+			s.Position(s.Absolute), s.Left(0), s.Right(0), s.Top(0), s.Bottom(0),
+			s.Align(s.Center), s.Justify(s.Center),
+			ui.Animate(&ui.Transition{Animation: paginationJumpMotion, Opacity: true}),
+			s.Opacity(func() float32 {
+				if !disabled && hover.Get() {
+					return 0
+				}
+				return 1
+			}),
+		).PassThrough(true).AccessHidden(func() bool { return !disabled && hover.Get() })
+		ellipsisLayer.Children(func() {
 			ui.Text("•••").Style(s.TextColor(internal.TextDisabled(t)), s.FontSize(t.FontSize))
+		})
+		iconLayer := ui.Row().Style(
+			s.Position(s.Absolute), s.Left(0), s.Right(0), s.Top(0), s.Bottom(0),
+			s.Gap(0), s.Align(s.Center), s.Justify(s.Center),
+			ui.Animate(&ui.Transition{Animation: paginationJumpMotion, Opacity: true}),
+			s.Opacity(func() float32 {
+				if !disabled && hover.Get() {
+					return 1
+				}
+				return 0
+			}),
+		).PassThrough(true).AccessHidden(func() bool { return disabled || !hover.Get() })
+		iconLayer.Children(func() {
+			for i := 0; i < 2; i++ {
+				if delta < 0 {
+					Icon(Left, IconSizeDIP(t.Space(2.25)), IconColor(s.Palette.Accent))
+				} else {
+					Icon(Right, IconSizeDIP(t.Space(2.25)), IconColor(s.Palette.Accent))
+				}
+			}
 		})
 	})
 	if !disabled {

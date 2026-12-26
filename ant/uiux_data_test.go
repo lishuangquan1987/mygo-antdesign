@@ -705,8 +705,22 @@ func TestPaginationEllipsisHoverAndJump(t *testing.T) {
 	}
 	tt.MoveTo(pt)
 	tt.Frame()
-	if tt.HasText("•••") {
-		t.Error("悬停省略号后仍显示静态 •••；期望换成双箭头")
+	// antd 的 jump 省略号与双箭头是常驻两层、200ms opacity 交叉过渡；文字
+	// 节点 hover 后仍在树中（只透明度为 0），所以这里改看双箭头的 accent
+	// 像素是否出现，而不是要求 ••• 文本从 DOM 消失。
+	tt.Advance(200 * time.Millisecond)
+	img := tt.Image()
+	accent := 0
+	for y := int(pt.Y - 16); y < int(pt.Y+16); y++ {
+		for x := int(pt.X - 16); x < int(pt.X+16); x++ {
+			p := img.RGBAAt(x, y)
+			if int(p.B) > int(p.R)+30 {
+				accent++
+			}
+		}
+	}
+	if accent < 20 {
+		t.Errorf("悬停省略号 200ms 后双箭头 accent 像素=%d，期望显示主色双箭头", accent)
 	}
 	tt.ClickAt(pt)
 	tt.Frame()

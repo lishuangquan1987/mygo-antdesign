@@ -676,6 +676,13 @@
 - **验证**：`go test ./ant -run Progress -count=1`、`go test ./ant-mobile -count=1`（含 Progress success/渐变与 16 张 mobile golden）通过；gofmt、git diff --check 干净。docs20 §117、CHANGELOG Round109。无 golden/API/行为变化。
 - **仍保留**：Notification 600ms/200ms 容器高度、Menu 几何（本地无独立 Menu 状态）、ghost 退场内容子树、ReduceMotion 等旧 backlog 不变；整体 goal active。
 
+### Round 122（goal round 122，2026-12-27 00:xx）
+
+- **复核背景**：Round121 发现 Button 有 Animate 但实际变化 Pressed Background 未带 Colors；本轮按同样标准逐项核对 antd-mobile 其它 transition：Collapse `collapse.css:6`/本地 Pose、Switch `switch.css:45,60,72`/本地 Colors+Pose+textShift、Segmented `segmented.css:13,33,79`/本地 item Colors+thumb、Progress CSS width .3/offset .35/本地 NewAnimated、Rate .3/本地 AnimateColorTo、FloatingBubble opacity/本地 NewAnimated；均一致。
+- **探针**：五项（Collapse active-1→0、Switch false→true、Segmented 0→1、Progress bar/circle 10→80、Rate0→3）Set 后 `anim=true/frame=true`，最终 false。无第二个源码缺口、本轮未改生产源码。
+- **测试**：新增 `ant-mobile/uiux_motion_activation_test.go:16::runMobileMotionActivation`、`:52::TestUIUXMobileStateMotionActivation`（`:53 Collapse`, `:66 Switch`, `:74 Segmented`, `:84 Progress`, `:99 Rate`）：初态图→trigger 启动→100ms 图已变仍 anim→循环到停帧→终态图不同。formal 5/5 PASS、full ant-mobile PASS、1556 golden PASS无变化；探针删，docs20 §130，日志 `.audit/r129-*`。
+- **边界**：只验激活/中间图/停稳，未固定这五项精确曲线/逐毫秒；Button 像素见 §129；FloatingBubble/Toast/Popup/Tabs 等其它动画不在新测试；旧 backlog 不变；整体 goal active。
+
 ### Round 121（goal round 121，2026-12-27 00:xx）
 
 - **缺口/旧探针**：antd-mobile 5.43 button.css:23 `.adm-button transition opacity ease .15s`，:40-45 `::before` opacity0→:active .08。本地 ant-mobile/button.go:148-169 用 Pressed Background 模拟该叠层，:171 原 `ui.Animate{150ms, easeCSS, Opacity:true}` 未带 Colors，背景硬切。旧探针 390×160 Light、padding16、ButtonColor(ColorPrimary)「确定」：bounds `{16,16,60,39.8}`、采样 `(22,35)` 初始 1677ff→Press 立即 146deb、无帧/动画→CancelPress 立即回 1677ff。

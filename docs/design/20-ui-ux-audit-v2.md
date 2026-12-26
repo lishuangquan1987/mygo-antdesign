@@ -3113,3 +3113,24 @@
 
 - 本轮只补移动端 Button 既有按压叠层的 150ms CSS ease Colors（像素回归采样主色实底；透明/描边变体共用同一 Transition/按压分支，未另写像素断言）；不改 Pressed 目标色、蓝色主色、按钮几何/文字/回调/disabled/loading，也不改桌面 Button 或其它 ant-mobile 控件/API。
 - 旧 backlog（Notification 600ms/200ms 容器高度、Menu 几何、ghost 退场内容子树、ReduceMotion 等）不变；整体 goal 保持 active。
+
+## 130. Round 122：复核 ant-mobile 状态过渡并固化真实激活回归测试（2026-12-27，goal round 122）
+
+### 130.1 对照与缺口
+
+- Round121 的 Button 案例说明“有 `ui.Animate`”不等于实际变化属性被覆盖。逐项重读 antd-mobile 5.43.0 CSS 与实际变化属性：Collapse `collapse.css:6` 箭头 `transition: all ease 0.3s` 对应本地 `ant-mobile/collapse.go:60,119-125` 的 300ms CSS ease Pose 旋转；Switch `switch.css:45,60,72` 的 200ms 对应 `switch.go:79,83-89,118,133,141,182`（轨道 Colors、内层/把手 Pose、文字偏移）；Segmented `segmented.css:13,33,79` 的 300ms cubic-bezier 对应 `segmented.go:75-77,142`（item Colors、thumb x/width）；ProgressBar `progress-bar.css:16` width .3s / ProgressCircle `progress-circle.css:32` dashoffset .35s 对应 `progress.go:112,215` 的两个 NewAnimated；Rate `rate.css:23` all .3s 对应 `numeric.go:142` 的 star Colors。FloatingBubble `floating-bubble.css:41` 的 150ms opacity 已由 `float.go:298,318,355,388` 的 NewAnimated 驱动；Dropdown 的独立标题箭头在本地简化形态没有对应节点（§127.4）。
+- 旧状：这些组件已有功能测试，但未逐项固定“切换后确实请求帧→中间画面变化→停稳终态变化”。临时探针（各状态信号一次 Set，不检查曲线，仅检查 Animating/FrameRequested 与画面）显示五项在 Set 后均 `anim=true/frame=true`，最终 `anim=false/frame=false`；未发现第二个假覆盖。**本轮无生产源码缺陷需要修**，只把探针转为正式回归测试。
+
+### 130.2 实现（测试）
+
+- 新增 `ant-mobile/uiux_motion_activation_test.go:16::runMobileMotionActivation`：两次 Frame 稳定后复制初态像素；trigger 后 `Frame()` 必须 `Animating && FrameRequested`；`Advance(100ms)+Frame()` 后整图像必须已与初态不同且仍过渡中；循环最多 10×`Advance(100ms)+Frame()` 直至停帧，最终 `Animating/FrameRequested` 为 false 且终态像素与初态不同。
+- `ant-mobile/uiux_motion_activation_test.go:52::TestUIUXMobileStateMotionActivation` 五个子测：`:53 Collapse`（active -1→0，含内容展开/箭头旋转）、`:66 Switch`（false→true）、`:74 Segmented`（0→1，多标签）、`:84 Progress`（ProgressBar 10→80 与 ProgressCircle 10→80 同时）、`:99 Rate`（0→3 星色）。仅断言真实激活/中间图/停稳/终态差，不固定这五项的精确 Bezier 曲线或逐毫秒时长；它们沿用 Round119 审计对应并在本轮核过来源的同值 motion。
+
+### 130.3 验证
+
+- `go test ./ant-mobile -run '^TestUIUXMobileStateMotionActivation$' -count=1 -v` PASS（5/5 子测）；`go test ./ant-mobile -count=1` PASS；`go test ./samples -run '^TestControlScreenshots$' -count=1` PASS（1556 golden 无变化；本轮无生产源码改动）。临时探针 `ant-mobile/r129_motion_coverage_probe_test.go` 已删，日志 `.audit/r129-mobile-motion-*` 与 `.audit/r129-golden.log`。
+
+### 130.4 仍保留 / 边界
+
+- 本轮仅补测试保护：不声称重新逐像素验证 Collapse/Switch/Segmented/Progress/Rate 的完整 easing/duration（只验证过渡实际启动、100ms 仍中间、最终停稳）；Button 的 150ms 按压已有 Round121 §129 像素测试。FloatingBubble 拖动 opacity、Toast/Popup/Tabs 等其它 MyGo 动画、Dropdown 简化形态、桌面控件不在本轮新增测试范围。
+- 无生产源码/API/几何/文案改动；旧 backlog（Notification 600ms/200ms 容器高度、Menu 几何、ghost 退场内容子树、ReduceMotion 等）不变；整体 goal 保持 active。

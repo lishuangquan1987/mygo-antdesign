@@ -4,6 +4,12 @@
 
 ## [Unreleased]
 
+### Round 122：复核 ant-mobile 状态过渡并固化真实激活回归测试（2026-12-27，goal round 122）
+
+- **复核/结论**：Round121 的 Button 假覆盖提醒“有 Animate 不等于实际属性被补间”。逐项重读 ant-mobile 5.43 CSS 与本地变化属性：Collapse 箭头 Pose、Switch 轨道 Colors/内层把手 Pose/文字偏移、Segmented item Colors/thumb x,width、ProgressBar width/ProgressCircle dashoffset、Rate 星色均有同值 motion 且真实驱动；FloatingBubble opacity 由 NewAnimated 覆盖，Dropdown 简化形态无独立箭头。临时探针五项 Set 后 `anim/frame=true`，停稳 false，无第二个源码缺口；本轮不猜改生产源码，转为正式回归测试。
+- **测试**：新增 `ant-mobile/uiux_motion_activation_test.go:16::runMobileMotionActivation` / `:52::TestUIUXMobileStateMotionActivation` 五个子测（`:53 Collapse`、`:66 Switch`、`:74 Segmented`、`:84 Progress`、`:99 Rate`）：初态→Set 后必须请求帧且 Animating→100ms 整图已变仍过渡→最终停帧且终态图不同。
+- **证据/边界**：formal 5/5 PASS、full ant-mobile PASS、1556 golden PASS 无变化（无生产源码改动）；探针删，日志 `.audit/r129-*`。本轮只测激活/中间图/停稳，不固定这五项的完整 easing/时长像素曲线；旧 backlog 不变，整体 goal active。
+
 ### Round 121：ant-mobile Button 按压叠层补齐 150ms CSS ease Colors 过渡（2026-12-27，goal round 121）
 
 - **动效对齐**：antd-mobile 5.43.0 `button.css:23` `.adm-button { transition: opacity ease 0.15s }`，`:40-45` 的 `::before` 从 `opacity:0` 到 `:active opacity:.08`。本地用 Pressed Background 模拟按压层（实底 darken 8% / 透明底黑 8%），但原 `ui.Animate` 只有 `Opacity:true`、没有 `Colors:true`，按下硬切。旧探针 390×160 Light，Column padding16：min bounds `{16,16,60,39.8}`、采样 `(22,35)` 初始 `1677ff`→Press 立即 `146deb` 无帧；CancelPress 立即回 `1677ff` 无帧。现 `ant-mobile/button.go:171-174` 同一 150ms CSS ease Transition 补 `Colors:true`。

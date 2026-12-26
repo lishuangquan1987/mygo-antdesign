@@ -642,6 +642,13 @@
 - **验证**：新增 `ant-mobile/uiux_button_loading_opacity_test.go:19::TestUIUXButtonLoadingOpacity`：loading==disabled `162,201,255`、普通 `22,119,255` 不变、差量≥50、loading Access Disabled 且点击不回调；旧实现 loading==普通会失败。全 `ant-mobile`（含 TestMobileScreenshots 8×2）通过，16 张 mobile golden 无 loading 示例、无变化；`samples/mobile::BtnLoadDisable` 示例随上游变 40%（不在固定 golden）；探针 r110 已删。docs/20 §112、docs/16 §12.21。
 - **仍保留**：只改 ant-mobile Button loading 整体 40% opacity；不改点击语义、内容替换、配色/几何/API、disabled 或其它控件；ant-mobile Picker/Toast backlog 与桌面 Notification 高度等不变；整体 goal active。
 
+### Round 105（goal round 105，2026-12-26 19:xx）
+
+- **目标/缺口**：antd 6.7.2 `checkbox/style/index.js:121-124,142-145` 选中项 hover（wrapper 与自身 :hover）为 background colorPrimaryHover + borderColor transparent；本库 `ant/checkbox.go::checkboxFace` 选中分支 Hover/GroupHover 旧都设 `BorderColor(hover)`。旧探针 360×140 预勾选「同意协议」：初始填充 22,119,255；hover 后填充 64,150,255，顶边 `(26,25)`=82,160,255；直边中心新旧都等于填充，不能判回归。
+- **实现**：`ant/checkbox.go:152-153` 两处 `s.BorderColor(hover)` → `s.BorderColor(s.Transparent)`，背景仍 HoverColor，1px BorderWidth 不变；未选中/mixed、disabled、300ms Colors、Wave/焦点/几何/API 不变。共享 checkboxFace 覆盖 Checkbox / CheckboxGroup 子项 / 全选主框。
+- **验证**：新增 `ant/uiux_checkbox_checked_hover_border_test.go:21::TestUIUXCheckboxCheckedHoverTransparentBorder`：GroupHover hover 标签 + 直接 Hover 方块均需填充 64,150,255、顶边 `(26,25)` 新 123,182,255（旧 82,160,255）、R≥100 且 border.R−fill.R≥40（旧 18 会失败）；初始/移出回 22,119,255。新旧 PNG：仅 bbox `(24,25)-(40,41)` 28 个外缘像素、初始 0 差异。全 ant、1556 golden 无变化通过；探针 r111 已删；docs/20 §113。
+- **仍保留**：只改 Checkbox 选中 hover border transparent；未选中/mixed hover、背景、勾选动画、disabled/焦点/Wave/几何/文字/API 不变；直边中心像素相同，视觉差只在 1px 外缘抗锯齿 28 像素。独立视觉复选框 Table `tableCheckboxFace`、Transfer `transferSelectAllBox`/`transferCheckbox` 仍有 checked hover 目标差（Table 未到 colorPrimaryHover/transparent，Transfer 全选 border=hover 色，行框 checked 无 hover 分支），留后续候选；其余旧 backlog 不变；整体 goal active。
+
 ---
 
 ## 0. 用户要求与当前停止点

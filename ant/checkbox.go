@@ -147,8 +147,10 @@ func checkboxFace(t *ui.Theme, cfg *controlConfig, state func() ui.CheckState) u
 				hover := HoverColor(t, t.Accent)
 				return s.Of(
 					s.Background(bg), s.BorderWidth(1), s.BorderColor(bg),
-					s.Hover(s.Background(hover), s.BorderColor(hover)),
-					s.GroupHover(s.Background(hover), s.BorderColor(hover)),
+					// antd checkbox/style/index.js:121-124,142-145：选中项 hover
+					// colorPrimaryHover + borderColor transparent（边框仍 1px）。
+					s.Hover(s.Background(hover), s.BorderColor(s.Transparent)),
+					s.GroupHover(s.Background(hover), s.BorderColor(s.Transparent)),
 				)
 			default: // 未选中或半选：白底灰描边，悬停描边主色
 				return s.Of(

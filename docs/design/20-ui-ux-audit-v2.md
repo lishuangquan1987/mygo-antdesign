@@ -2730,3 +2730,27 @@
 
 - 本轮只改 ant-mobile Button loading 态的整按钮不透明度（与 disabled 共用 40%）；不改 disabled/loading 的点击语义、loading content 替换、Outer/Inner 配色、尺寸/圆角/描边、press 叠加、过渡时长/曲线或 API，也不改 antd `Button`/其它 ant-mobile 控件。
 - antd-mobile 的其它旧 backlog（Picker loading/Popup、ReduceMotion、真实设备验收等）与桌面 Notification 容器高度、Menu 几何、ghost 退场内容子树等不变；整体 goal 保持 active。
+
+## 113. Round 105：Checkbox 选中态 hover 边框对齐 antd transparent（2026-12-26，goal round 105）
+
+### 113.1 对照与缺口
+
+- antd 6.7.2 `checkbox/style/index.js:121-124`（wrapper hover）与 `:142-145`（自身 `:hover`）规定选中项 hover：`backgroundColor: colorPrimaryHover`、`borderColor: transparent`（未选中项 `:116-118` 仍是 border→colorPrimary，mixed/disabled 不变）。
+- 本库 `ant/checkbox.go::checkboxFace` 的选中分支此前在两处都是 `s.Hover(s.Background(hover), s.BorderColor(hover))` / `s.GroupHover(..., s.BorderColor(hover))`，与 antd 的透明边框不符。共享 `checkboxFace` 覆盖 Checkbox、CheckboxGroup 子项与全选主框。
+- 旧探针（360×140，Column padding24，预勾选 Checkbox「同意协议」）：accent 面 bbox 约 x24–39/y25–40；初始填充 `(22,119,255)`；hover 标签（GroupHover）与 hover 方块（Hover）后填充均 `(64,150,255)`，顶边偏内 `(minX+2,cy0)=(26,25)` 为 `(82,160,255)`；旧、新在直边中心 `(24,32)` 都等于填充，必须看 1px 外缘才区分。新旧 hover 图 RGB 差异仅在 bbox `(24,25)-(40,41)` 的 **28 个边框/圆角像素**；初始图 0 差异。
+
+### 113.2 实现
+
+- `ant/checkbox.go:152-153`：选中分支 `s.Hover` 与 `s.GroupHover` 的 `s.BorderColor(hover)` 改为 `s.BorderColor(s.Transparent)`，背景仍 `HoverColor(t,t.Accent)`（即 colorPrimaryHover），`s.BorderWidth(1)` 不变；未选中/mixed 的 hover→Accent、disabled 分支、300ms Colors 过渡、Wave/焦点/几何/点击语义均不变。无新 API。
+- 旧/新 PNG 逐像素比较：hover 后顶边 `(26,25)` 由 `(82,160,255)` 变 `(123,182,255)`（更浅的透明边框抗锯齿），填充仍 `(64,150,255)`；旧→新仅 28 个外缘像素改变。
+
+### 113.3 验证
+
+- 新增 `ant/uiux_checkbox_checked_hover_border_test.go:21::TestUIUXCheckboxCheckedHoverTransparentBorder`：360×140，预勾选 Checkbox，扫描 16px 面求 accent bbox；断言初始填充 `(22,119,255)`；`tt.Hover("同意协议")` 的 GroupHover 与指针落面中心的 Hover 都使填充 `(64,150,255)`、顶边 R≥100 且 `border.R-fill.R≥40`（新 123−64=59；旧 82−64=18 会失败）；移出后填充回初始色。
+- 全 `ant` 通过；1556 张 golden 通过（hover-only 改动，无静态基线变化）。临时探针 `ant/r111_checkbox_checked_hover_probe_test.go` 已删，日志 `.audit/r111-*`。
+
+### 113.4 仍保留 / 边界
+
+- 本轮只改 Checkbox 选中态 hover 的 border 目标色；不改变未选中/mixed hover、背景/勾选动画、disabled/焦点/Wave/几何/文字或 API。如实边界：直边中心像素不变，视觉差只在 1px 外缘抗锯齿（28 像素、顶边 R 82→123），不应宣称显著肉眼改善；同 Radio §101 的原则。
+- 独立实现的视觉复选框尚未纳入本轮：`ant/table.go::tableCheckboxFace` 的 checked hover 仍只 Background(Accent)、未设 colorPrimaryHover/transparent；`ant/transfer.go::transferSelectAllBox` 的 checked hover 仍 `BorderColor(HoverColor)`；`transferCheckbox` 的 checked 没有 hover 分支。这些属同形态的后续候选，不能误称本轮已覆盖 Table/Transfer 的复选框。
+- 其余旧 backlog（Notification 600ms/200ms 容器高度、Menu 几何、ghost 退场内容子树、ReduceMotion 等）不变；整体 goal 保持 active。

@@ -4,6 +4,11 @@
 
 ## [Unreleased]
 
+### Round 74：NumberInput 步进按钮 active 背景 200ms linear（handleActiveBg）（2026-12-26，goal round 74）
+
+- **动效/状态色对齐**：antd 6.7.2 `input-number/style/index.js:146-166` 的 step action 为 `all 200ms linear`，`:active` 背景 `handleActiveBg`，`token.js:12` 定义其等于 `colorFillAlter`。本库步进按钮已有 200ms Linear Colors，但缺 `Pressed` 背景（按下后仍 hover 的 `#f5f5f5`）。`ant/input.go` battrs 补 `s.Pressed(s.Background(internal.FillAlter(t)))`；保留既有发现性简化（常显、hover SurfaceHover 背景+Text）与高度/步进语义，无新 API。
+- **测试/截图**：新增 `uiux_numberinput_pressed_motion_test.go::TestUIUXNumberInputStepPressedBackgroundTransition`：360×180，step 按钮 bounds `{92,25,21,15}`，采点 `(b.X+4,b.Y+b.H/2)`。初始 `#ffffff`、hover 停稳 `#f5f5f5`；Press 首帧 `#f6f6f6→#f7f7f7→#f8f8f8→#f9f9f9→#fafafa` 停帧；CancelPress `#f9f9f9→#f8f8f8→#f6f6f6→#f5f5f5` 回 hover；value 保持 12。全 NumberInput、全 ant、1556 golden（无变化）通过；docs/20 §82。
+
 ### Round 73：Anchor 激活标题文字色 300ms 过渡（持久 AnimatedColor）（2026-12-26，goal round 73）
 
 - **动效对齐**：antd 6.7.2 `anchor/style/index.js:29-42` 的 `.ant-anchor-link-title` 声明 `transition: all 300ms`（motionDurationSlow，缺省 CSS ease），normal colorText、active colorPrimary。本库 Anchor 条目在 `ui.Dynamic` 中随 active 重建，此前静态设置 fg 硬切；`ant/feedback_more.go` 新增 `anchorTitleMotion`（300ms EaseCSS），在条目循环持久作用域创建 `titleColor := ui.AnimateColorTo(active?Accent:Text)`，新建 Text 读取 `titleColor.Get()`。active 语义、墨水条、几何/点击不变，无新 API。

@@ -450,6 +450,12 @@
 - **测试/证据**：新增 `ant/uiux_anchor_title_motion_test.go::TestUIUXAnchorTitleColorTransitions`（500×240，Column padding16，a1 概览a2 明细a3 设置）。概览 rect {32,21.76123,28,18.47754}、设置 {32,81.76123,28,18.47754}；uploadMinRGBSum 初始激活 396/未激活 93 → 点击设置首帧 概览364/设置126 → 262/227 → 178/311 → 130/359 → 106/384 → 95/394 → 93/396 停帧；切回概览也经过中间色并精确回 396/93。全 Anchor 测试、ant、1556 golden（无变化）过；探针 r77 已删；docs/20 §81。
 - **仍保留**：只补 antd `.ant-anchor-link-title` active 颜色 300ms；本地额外非激活 hover 浅底仍硬切（antd 无此规则）。ReduceMotion Colors 仍平滑；Steps current、Upload list.js 文件图标/picture.js:181 图标 hover、Table expand transform/其余、Menu 几何、Notification 高度、MyGo ghost、逐控件精致感等旧 backlog；整体 goal active。
 
+### Round 74（goal round 74，2026-12-26 13:xx）
+
+- **已实现**：`ant/input.go` NumberInput 步进按钮 battrs 在 Hover 后加 `s.Pressed(s.Background(internal.FillAlter(t)))`，对齐 antd 6.7.2 input-number/style/index.js:146-166 `all 200ms linear` 与 token.js:12 `handleActiveBg=colorFillAlter`；复用按钮已有 200ms Linear Colors，pressed `#fafafa` ↔ hover `#f5f5f5`。保留发现性简化（常显、hover SurfaceHover+Text、高度 50%→60% 未做）/Disabled/步进语义，无新 API。已更新 §35.4 旧边界。
+- **测试/证据**：新增 `ant/uiux_numberinput_pressed_motion_test.go::TestUIUXNumberInputStepPressedBackgroundTransition`（360×180，padding24，NumberInput 值12/Range0–99/AriaLabel数量）。RoleButton「增加数值」bounds {92,25,21,15}；采样 `(b.X+4,b.Y+b.H/2)`。初始 #ffffff → hover #f5f5f5 → Press 首帧 #f6f6f6→#f7f7f7→#f8f8f8→#f9f9f9→#fafafa 停帧 → CancelPress #f9f9f9→#f8f8f8→#f6f6f6→#f5f5f5 停帧；value 一直12。全 NumberInput、ant、1556 golden（无变化）过；探针 r78 已删；docs/20 §82。
+- **仍保留**：只补 step active 背景 colorFillAlter；hover 发现性简化（SurfaceHover 背景+Text 而非 colorPrimary）与 hover 高度 50%→60% 几何仍保留；Disabled/exhausted 不变。ReduceMotion Colors 仍平滑；Steps current、Upload list.js 文件图标/picture.js:181 图标 hover、Table expand transform/其余、Menu 几何、Notification 高度、MyGo ghost、逐控件精致感等旧 backlog；整体 goal active。
+
 ---
 
 ## 0. 用户要求与当前停止点

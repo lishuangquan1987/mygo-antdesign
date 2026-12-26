@@ -2869,4 +2869,28 @@
 - 本轮只修 outlined 输入/选择器包装层的 hover/focus 边色与光环过渡（含全局 `inputFocusRing` 的 focus-over-hover 优先级）；不改 DatePicker/TimePicker 面板内部其它 transition、面板打开/选择逻辑、尺寸/padding 或其它非 `inputFrame` 控件（如 Checkbox/Radio/Select trigger 的独立状态层）。原 `s.Hover` 边色改为 `OnHover` 信号 + When 后，所有既有 hover/focus/移出测试与静态/交互 golden 均已复核。
 - **TimeInput 边界**：不叠外框 halo，保留 MyGo 分段原生焦点 pill/ring（`FocusRing(false)` 只作用于 wrapper 自身，MyGo 无子节点 ring 开关）；鼠标点击可见分段 pill + 1px primary 边过渡，键盘 Tab 为分段原生环 + 外框边，非 antd 完整外环。这是为避免键盘内外双环的取舍，不宣称 TimeInput 与 antd 整套焦点环完全一致。
 - **OnHover 回调边界**：MyGo `Element.OnHover` 是单回调赋值（`ui/engine.go:1860-1864`），无 `Hovered()` 状态读取或叠加 API；`GroupHover` 只作用于组内子孙，重构 inputFrame 包裹层会影响既有布局/标签/尺寸。`inputFocusBorder` 因此预留了调用元素自身的 `OnHover`，若调用方在返回的 ant 输入控件上再次 `.OnHover(...)` 会覆盖内部悬停信号（hover 边色可能不更新），与 Button/Checkbox/Select/Slider 等本库其它内部使用 OnHover 的控件模型一致；本轮未新增叠加回调 API。
+- **Round111 §119 更正/补齐**：上文“保留 200ms Colors/Shadow”的 TextArea 实际是自建外框而非 `inputFrame`，当时没有 `ui.Animate`（hover/focus 仍硬切），且 `TextAreaBuffer` 还残留状态 `s.Hover(BorderColor)` 使悬停中聚焦停在 64,150,255。两者已由 Round111 按 antd raw textarea 的 `all 300ms` 补齐，并移除 TextAreaBuffer 的隐式状态边色。
 - 其余旧 backlog（Notification 600ms/200ms 容器高度、Menu 几何、ghost 退场内容子树、ReduceMotion 等）不变；整体 goal 保持 active。
+
+## 119. Round 111：TextArea / TextAreaBuffer 对齐 antd 300ms 边框与焦点阴影过渡，并修复 buffer 悬停覆盖 focus（2026-12-26，goal round 111）
+
+### 119.1 对照与缺口
+
+- antd 6.7.2 `input/style/index.js:56` 的共享 Input 基础声明 `transition: all ${motionDurationMid}`（200ms）；`input/style/textarea.js:16` 的 raw `textarea` 另声明 `transition: all ${motionDurationSlow}`（300ms，未写 timing-function → **CSS 默认 ease**），覆盖 TextArea 的边框与 `:focus-within` box-shadow 等属性。outlined 目标仍来自 `input/style/variants.js:25-39`：hover `hoverBorderColor`，focus 1px `activeBorderColor`（primary）+ 2px 10% `activeShadow`。
+- **旧探针**（420×220，Light，Column padding24/Width420，控件 `.Style(Width360)`；外框 x24..384、topY24、中轴 x204）：TextArea 与 TextAreaBuffer 初始边217/外2px带白 → MoveTo 后**立即**边64,150,255（`FrameRequested=false`、`Animating=false`）→ 聚焦仍无任何过渡。TextArea 聚焦立即22,119,255/光环231,241,255；TextAreaBuffer 因 `ant/native_skins.go:448` 的旧状态 `style.Hover(BorderColor)` 在 MyGo 状态合并中压过 FocusWithin，**悬停中聚焦后边永久停在 64,150,255**（光环已231,241,255）——与 Round110 修复的 `inputFocusRing` 同源，但这条自建外框漏在上一轮清单外。
+
+### 119.2 实现
+
+- `ant/input.go:72` 新增包内 `textAreaMotion = ui.Animation{Duration:300ms, Ease:internal.EaseCSS}`。`ant/input.go:544::TextArea` 的自建 Row 外框在 border 属性后追加 `ui.Animate(&ui.Transition{Animation:textAreaMotion, Colors:true, Shadow:true})`（`:582`）。
+- `ant/native_skins.go:412::TextAreaBuffer` 的外框同样追加 300ms Colors+Shadow（`:431`），并删除 `style.Hover(style.BorderColor(...))`；其 hover/focus 边色改由已调用的 `inputFocusRing`（`:514`）互斥 When 动态层处理，因此 focus 可靠覆盖 hover。校验态静态描边、disabled 分支、行高/行数/内边距/清除图标/输入值/回调均不变，无 API 改变。
+- 只对 TextArea 家族补动效与边色优先级；TextInput 系仍按共享 outlined `all 200ms`，不把两者时长混用。
+
+### 119.3 验证
+
+- 新增 `ant/uiux_textarea_focus_motion_test.go:19::TestUIUXTextAreaHoverFocusMotion`（TextArea / TextAreaBuffer 两子测试，420×220 Light，外框 topY24、中轴 x204）：初始边217/光环白；MoveTo 后 Animating；96ms 边框 `89,161,249`（217→64 中间态）→ settle 边 **64,150,255**、光环白。悬停中 `tt.Focus("简介")`：FrameRequested/Animating，96ms 边 `29,124,255`（hover→primary 中间态）、光环 `235,243,255`（非白非终态）→ settle 边 **22,119,255**、光环 **231,241,255**。移出但焦点仍在：边/光环保持；点空白失焦：96ms 回落中间态，终态边217/光环白。旧实现同探针下无帧且 TextAreaBuffer 聚焦后停在64（测试会失败）。
+- `go test ./ant -count=1` PASS；`go test ./samples -run '^TestControlScreenshots$' -count=1` PASS（1556 golden 无静态/交互基线变化）；临时探针 `ant/r119_textarea_motion_probe_test.go` 已删，日志 `.audit/r119-textarea-motion-probe-{before,after}.log` / `.audit/r119-textarea-focus-formal-test.log` / `.audit/r119-ant-all.log` / `.audit/r119-golden.log`。
+
+### 119.4 仍保留 / 边界
+
+- 本轮只改 TextArea 与 TextAreaBuffer 外框的边框/阴影颜色补间与 TextAreaBuffer 的 hover→focus 优先级（antd 的 raw textarea `all` 中本库能补间的 Colors/Shadow 属性）；不改 typing/caret/IME、rows/尺寸/行高、校验态目标、disabled/readonly 语义、clear 图标或回调，也不动其它控件。TextAreaBuffer 仍为本库无 antd 对应物的高性能变体，仅外观/焦点动效对齐 TextArea。
+- Round110 的 TimeInput 无外框 halo、OnHover 单回调等边界不变；Notification 600ms/200ms 容器高度、Menu 几何、MyGo ghost 退场内容子树、ReduceMotion 等旧 backlog 不变；整体 goal 保持 active。

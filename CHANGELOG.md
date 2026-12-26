@@ -4,6 +4,12 @@
 
 ## [Unreleased]
 
+### Round 111：TextArea / TextAreaBuffer 对齐 antd 300ms 边框与焦点阴影过渡，并修复 buffer 悬停覆盖 focus（2026-12-26，goal round 111）
+
+- **动效/状态修复**：antd 6.7.2 `input/style/textarea.js:16` 的 raw `textarea` 为 `transition: all motionDurationSlow`（300ms，CSS 默认 ease），覆盖 outlined 的 border 与 focus box-shadow（单行 Input 是 `input/style/index.js:56` 的 200ms）。旧探针：TextArea 与 TextAreaBuffer 的 hover/focus 边和光环全部硬切、`FrameRequested/Animating=false`；TextAreaBuffer 还残留 `s.Hover(BorderColor)` 使悬停中聚焦边停在 64,150,255（与 Round110 同源）。现 `ant/input.go:72::textAreaMotion`（300ms EaseCSS）挂到 `ant/input.go:544::TextArea` 自建外框（`:582`）与 `ant/native_skins.go:412::TextAreaBuffer` 外框（`:431`，Colors+Shadow）；删除 TextAreaBuffer 状态 hover 边色，由 `inputFocusRing`（`:514`）互斥 When 管 hover/focus。无 API 改变。
+- **测试/证据**：新增 `ant/uiux_textarea_focus_motion_test.go:19::TestUIUXTextAreaHoverFocusMotion` 两子测试：初始边217/光环白；hover 96ms 89,161,249→终态64,150,255；悬停中聚焦 96ms 29,124,255 / 光环235,243,255 → 终态22,119,255 / 231,241,255；移出焦点保持、失焦 96ms 中间态→217/白。全 `ant` 通过，1556 golden 通过且无变化；临时探针已删，日志 `.audit/r119-*`。
+- **边界**：只补 TextArea/TextAreaBuffer 外框的 Colors+Shadow 300ms 与 priority；不改文本输入/caret/IME、rows/尺寸/行高、校验目标、clear 图标/回调/API；TextAreaBuffer 仍无 antd 对应物。Round110 TimeInput/OnHover 边界与旧 backlog 不变；整体 goal active。
+
 ### Round 110：DateInput / TimeInput / DateRangeInput 对齐 outlined 焦点环与 200ms 过渡，并修复输入框 hover 覆盖 focus 边色（2026-12-26，goal round 110）
 
 - **动效/状态对齐**：antd 6.7.2 `date-picker/style/index.js:94` picker root `transition: border / box-shadow / background-color 200ms`（CSS ease），并经 `variants.js` 套用 input outlined：hover 只换 border 并保持白底，`:focus-within` 为 1px primary 边 + 2px 10% 光环。本地 `wrapPickerWidth` 之前无 focus 样式/过渡；DateInput/DateRangeInput 还误继承 MyGo buttonStyle 的灰色 hover 底与偏深即时 focus ring，TimeInput 只有硬切主色边。现 `ant/picker.go:421` 起用 `inputFrameColors`、`FocusRing(false)` 与 200ms EaseCSS Colors+Shadow：DateInput/DateRangeInput 调 `inputFocusRing` 得 1px active 边 + 2px halo；TimeInput 的 `focusHalo=false` 只调 `inputFocusBorder` 过渡边框、不叠外框 halo（保留分段原生 pill/ring，防键盘双环）；picker 的 Hover 仅覆盖 `Background(bg)` 保持白底。无 API/面板行为变更。

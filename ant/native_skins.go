@@ -426,6 +426,9 @@ func TextAreaBuffer(value *ui.TextBuffer, opts ...ControlOption) ui.Element {
 		style.Radius(t.Radius),
 		style.Background(style.Palette.Surface),
 		style.Align(style.Start),
+		// 外观复用 TextArea：antd raw textarea 的 all 300ms CSS ease 同样
+		// 覆盖边框与焦点阴影。
+		ui.Animate(&ui.Transition{Animation: textAreaMotion, Colors: true, Shadow: true}),
 	)
 	if cfg.disabled {
 		el = el.Style(
@@ -435,7 +438,7 @@ func TextAreaBuffer(value *ui.TextBuffer, opts ...ControlOption) ui.Element {
 		)
 	} else {
 		// 校验态静态描边，与 TextArea 一致：默认 colorBorder，自定义校验态
-		// 取状态本色；悬停描边取对应 hover 色。
+		// 取状态本色；悬停/聚焦边色交回 inputFocusRing 的互斥 When 层。
 		inv := formItemInvalidSnapshot()
 		invalid := inv.staticForStyle()
 		border := style.Palette.Border
@@ -445,7 +448,6 @@ func TextAreaBuffer(value *ui.TextBuffer, opts ...ControlOption) ui.Element {
 		el = el.Style(
 			style.BorderWidth(1),
 			style.BorderColor(border),
-			style.Hover(style.BorderColor(inputStatusColorWith(t, cfg.inputStatus(), invalid))),
 		)
 	}
 	el = bindFormInvalidInput(el, t, cfg, formItemInvalidSnapshot())

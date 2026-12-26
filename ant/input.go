@@ -65,6 +65,12 @@ func inputPlaceholderColor(t *ui.Theme, cfg *controlConfig) s.Color {
 	return internal.PlaceholderColor(t)
 }
 
+// textAreaMotion antd input/style/textarea.js:16：原生 textarea 声明
+// transition: all motionDurationSlow（300ms，未写 timing-function → CSS 默认
+// ease），覆盖共享 outlined 的边框与 :focus-within 阴影。TextArea 与
+// TextAreaBuffer 两个自建外框使用同一时长/曲线。
+var textAreaMotion = ui.Animation{Duration: 300 * time.Millisecond, Ease: internal.EaseCSS}
+
 // inputFrameColors 输入框外框三态配色的单一来源（TextInput / TextArea /
 // NumberInput 与 DateInput / TimeInput / DateRangeInput 共用，避免状态色
 // 规则漂移）：返回底色、常规描边、悬停描边。
@@ -571,6 +577,9 @@ func TextArea(value *ui.Signal[string], opts ...ControlOption) ui.Element {
 			s.Align(s.Start),
 			s.BorderWidth(1),
 			s.BorderColor(border),
+			// antd input/style/textarea.js:16 的 all 300ms CSS ease 覆盖
+			// outlined border 与 focus-within 阴影（TextInput 为 200ms）。
+			ui.Animate(&ui.Transition{Animation: textAreaMotion, Colors: true, Shadow: true}),
 		}
 		// 悬停/聚焦边色由 inputFocusRing 的互斥 When 层负责（同上）。
 		el := ui.Row().Style(attrs...)

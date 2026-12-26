@@ -676,6 +676,13 @@
 - **验证**：`go test ./ant -run Progress -count=1`、`go test ./ant-mobile -count=1`（含 Progress success/渐变与 16 张 mobile golden）通过；gofmt、git diff --check 干净。docs20 §117、CHANGELOG Round109。无 golden/API/行为变化。
 - **仍保留**：Notification 600ms/200ms 容器高度、Menu 几何（本地无独立 Menu 状态）、ghost 退场内容子树、ReduceMotion 等旧 backlog 不变；整体 goal active。
 
+### Round 111（goal round 111，2026-12-26 22:xx）
+
+- **缺口/旧探针**：antd 6.7.2 `input/style/textarea.js:16` raw textarea `transition: all motionDurationSlow`（300ms CSS ease），覆盖 outlined border/focus shadow；单行 Input 是 200ms。旧探针（420×220 Light，Column padding24/Width420，控件 Width360，topY24 midX204）：TextArea/TextAreaBuffer 初始217/光环白→MoveTo 立即64且无帧；focus 无过渡；TextArea 立即22/光环231，**TextAreaBuffer 悬停中聚焦仍停64**（残留 `style.Hover(BorderColor)` 压过 FocusWithin，Round110 漏网）。
+- **实现**：`ant/input.go:72::textAreaMotion`=300ms EaseCSS；TextArea 自建外框（`:544`，`:582` Animate Colors+Shadow）与 TextAreaBuffer 外框（`ant/native_skins.go:412`，`:431`）各挂一个 `ui.Animate`；删 TextAreaBuffer `style.Hover(BorderColor)`，hover/focus 走 `inputFocusRing`（`:514`）互斥 When。TextArea 本身不再说成 inputFrame；无 API。
+- **验证**：`ant/uiux_textarea_focus_motion_test.go:19::TestUIUXTextAreaHoverFocusMotion`：hover96 89,161,249→64,150,255；hover 中 focus96 边29,124,255/光环235,243,255→22,119,255/231,241,255；移出保持、失焦96中间态→217/白。全ant PASS、1556 golden PASS无变化；探针已删；docs20 §119（§118.4 加 Round111 更正）。日志 `.audit/r119-*`。
+- **仍保留**：只补 TextArea 家族外框 Colors+Shadow 300ms 与 TextAreaBuffer hover/focus 优先级；不改输入行为/几何/校验/clear/API；TextAreaBuffer 无 antd 对应物；Round110 TimeInput 无外框 halo、OnHover 单回调等边界及旧 backlog 不变；整体 goal active。
+
 ### Round 110（goal round 110，2026-12-26 22:xx）
 
 - **目标/缺口**：antd `date-picker/style/index.js:94` root 走 input outlined（`input/style/variants.js:25-39`）：border/box-shadow/background-color 200ms CSS ease；hover 只换 border、白底不变，`:focus-within` 为 1px primary 边 + 2px 10% 光环。旧探针（420×180）：DateInput/DateRangeInput 初始边217/光环白/背景白→hover 灰底245、边仍217→聚焦即时深蓝环145,202,255、边仍217、无帧；TimeInput focus 边硬切22,119,255无光环。额外发现 MyGo 状态顺序 FocusWithin→Hover（`style/attr.go:190-199`），TextInput 先 hover 再聚焦边框永久停在64,150,255（旧测试只 Focus 未 hover）。

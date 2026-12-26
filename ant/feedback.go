@@ -918,7 +918,8 @@ func ProgressFormatWithSuccess(fn func(percent, successPercent int) string) Prog
 // 子集）：覆盖 default / success / error 状态色，连续线形、分段点亮段与
 // Circle 进度弧都生效，状态徽标/文字色仍按状态语义。传零值恢复主题色。
 // Steps 的逐段数组色用 ProgressStrokeColors，连续线形渐变用
-// ProgressStrokeGradient；success.strokeColor 仍未移植。线形 inner 在浅色
+// ProgressStrokeGradient；success.strokeColor 的实色由 ProgressSuccessColor
+// 支持（antd SuccessProps 该字段类型为 string，无渐变形式）。线形 inner 在浅色
 // 自定义轨道上会按 antd 的 indicator-bright 规则改用黑色 45% 文字，保证
 // 白色百分比不会消失；active 扫光与 300ms 过渡仍照常工作。后调用的
 // ProgressStrokeColors 或 ProgressStrokeGradient 会覆盖此处单色，反之亦然。

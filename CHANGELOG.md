@@ -4,6 +4,11 @@
 
 ## [Unreleased]
 
+### Round 109：审查台账校准——关闭 ProgressSuccessColor 与移动端初始偏差的过期记录（2026-12-26，goal round 109）
+
+- **台账/注释校准**：`ant/feedback.go::ProgressStrokeColor` 仍写“success.strokeColor 仍未移植”，但 `ProgressSuccessColor` 已由 Round16/17（§25/§26）实现；antd `progress.d.ts:40-42` 的 `SuccessProps.strokeColor?: string` 仅接受 string，无渐变形式。改正 godoc；docs/20 §40.1/§38 旧边界加历史注记（Round35/36 §43/§44 `ProgressStrokeGradient` 等）；docs/16 §12.2 的 2026-12-18 初始偏差清单加状态提示，并标注 §12.4 已关闭的 #4 NumberKeyboard、#5 ImageViewer、#8 Stepper、#9 WaterMark、#10 PickerView 等条目。
+- **验证/边界**：仅注释/文档，无行为、API、golden 变化；`go test ./ant -run Progress` 与全 `ant-mobile` 通过。其余旧 backlog 不变；整体 goal active。
+
 ### Round 108：InputNumber 步进按钮补齐 hover 高度 50%→60% 的 flex 等效过渡（2026-12-26，goal round 108）
 
 - **几何/动效对齐**：antd 6.7.2 `input-number/style/index.js:146-166,171-208` 的 action 自带 `transition: all 200ms linear`，input-mode 常态 height 50%、hover 非 disabled 60%；`.actions` 为 flex 列、两项 flex:auto、overflow hidden。Edge159 实测 100px 容器 hover 上项终态 **54.5469 / 45.4531**（60/110 与 50/110），不是 60/40。本库 `ant/input.go:1015` 加 overflow clip；`:1018,1035,1094` 两侧 hover 信号，`:1031-1034` `otherExhausted`；`:1044-1057` 动态 Height 以 50/60 basis 比例分配（双方 basis 起始 50，仅非耗尽 hover 升60，`contentH*self/(self+other)`）：无有效 hover 15/15、单侧 16.36/13.64 对称、双方 15/15；耗尽项仍以 50 参与 shrink（v=99 悬停下项→上13.636364/下16.363636，v=0 对称），`:1079-1083` 既有 200ms Linear transition 追加 `Height:true`。移出回 15/15；无新 API。

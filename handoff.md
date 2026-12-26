@@ -670,6 +670,12 @@
 - **验证**：新增 `ant/uiux_numberinput_height_motion_test.go:20::TestUIUXNumberInputStepHoverHeightMotion`：初始 15/15；上 hover 96ms 15.872726/14.127274 progress .640，稳 16.363636/13.636364；移出 15/15；下 hover 14.127274/15.872726 → 稳 13.636364/16.363636；首帧/停帧/和 30/值不变；另含悬停中 v=99 回 15/15、v=12 恢复 16.36/13.64 回归；新增 `uiux_numberinput_height_motion_test.go:175::TestUIUXNumberInputStepExhaustedSiblingHeightMotion`（v=99/v=0 耗尽 sibling→13.636/16.363 对称、恢复值、直接跨项；和恒30）。改写 `uiux_input_focus_motion_test.go:284` 为 v=99 disabled 固定像素 177→196→211（.559/.560）；`uiux_numberinput_pressed_motion_test.go:21` hover/cancel 改当前 bounds `max(B−R)`（0→159，cancel>100），press/cancel 背景 fafafa↔ffffff、离开177、耗尽211、值不变。全 ant、1556 golden（无静态变化）通过；探针 r114（height + exhaust_hover）已删；docs20 §116。
 - **仍保留**：只补 hover 高度几何；`.actions` 宽度/opacity 展开、常显、边框/分隔线、步进/键盘/点击/语义/API 不变；其它旧 backlog 不变；整体 goal active。
 
+### Round 109（goal round 109，2026-12-26 21:xx）
+
+- **目标/结果**：本轮不改变行为/API/视觉；核对代码、测试与 antd 6.7.2 类型后，校正互相矛盾的过期注释/初始台账。`ant/feedback.go::ProgressStrokeColor` 的 godoc 原称“success.strokeColor 仍未移植”，实际 `ProgressSuccessColor` 已由 Round16/17 §25/§26 实现（antd `progress.d.ts` 的 `SuccessProps.strokeColor?: string` 仅 string，无渐变）；改为指向 ProgressSuccessColor 并注明类型边界。docs20 §40.1/§38 旧句加注：Round35/36 §43/§44 已补 `ProgressStrokeGradient`。docs16 §12.2 初始偏差清单加状态提示，并标注 §12.4 已关闭的 #4 NumberKeyboard 右侧列、#5 ImageViewer 缩放、#8 Stepper 换肤、#9 WaterMark 旋转、#10 PickerView 选中行高亮/1px 分割线；未确认关闭的 #1/#2/#3/#6/#7 保留。
+- **验证**：`go test ./ant -run Progress -count=1`、`go test ./ant-mobile -count=1`（含 Progress success/渐变与 16 张 mobile golden）通过；gofmt、git diff --check 干净。docs20 §117、CHANGELOG Round109。无 golden/API/行为变化。
+- **仍保留**：Notification 600ms/200ms 容器高度、Menu 几何（本地无独立 Menu 状态）、ghost 退场内容子树、ReduceMotion 等旧 backlog 不变；整体 goal active。
+
 ---
 
 ## 0. 用户要求与当前停止点

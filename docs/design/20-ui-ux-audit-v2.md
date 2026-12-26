@@ -957,7 +957,7 @@
 ### 39.4 仍保留 / 边界
 
 - Progress 的预设 Small/Middle 已补齐；antd 的数值/数组 size 已由 §47 补齐，`Large` 在 antd ProgressSize 类型之外，本库按默认而非另造160px档。未声明可用的 `strokeWidth`/`gapDegree`/`dashboard` 等仍不在范围。
-- `strokeColor` 渐变对象、`success.strokeColor` 渐变/对象仍未做；Steps 的逐段颜色数组已由 §40 补齐。Notification 600ms 列表容器高度、Menu 几何过渡、ant-mobile Picker/Popup、ReduceMotion 引擎边界、MyGo ghost 子树及逐控件精致感等旧 backlog 不变。整体 goal 保持 active。
+- `success.strokeColor` 实色已由 Round16/17（§25/§26）的 `ProgressSuccessColor` 支持（antd `SuccessProps.strokeColor` 类型仅 string，无渐变/对象形式）；`strokeColor` 渐变对象后续由 Round35/36（§43/§44）的 `ProgressStrokeGradient` 支持；Steps 的逐段颜色数组已由 §40 补齐。Notification 600ms 列表容器高度、Menu 几何过渡、ant-mobile Picker/Popup、ReduceMotion 引擎边界、MyGo ghost 子树及逐控件精致感等旧 backlog 不变。整体 goal 保持 active。
 
 ## 40. Round 32：Progress Steps 的逐段 strokeColor 数组（2026-12-26，goal round 32）
 
@@ -965,7 +965,7 @@
 
 - `es/progress/progress.js:46-47`：`strokeColorNotArray = Array.isArray(strokeColor) ? strokeColor[0] : strokeColor`，`strokeColorNotGradient = typeof string || Array ? strokeColor : undefined`。Line（连续）与 Circle 拿到的是**首项**；Steps 拿到完整数组。
 - `es/progress/Steps.js:33-35,39-55`：`color = Array.isArray(strokeColor) ? strokeColor[i] : strokeColor`，第 i 个 `.steps-item` 点亮（`i <= round(steps*percent/100)-1`）时 `backgroundColor: color`；未点亮用 `railColor ?? trailColor`。数组缺项/项为 undefined 时内联色不存在，点亮项回退 `style/index.js:236-243` 的 `.steps-item-active { backgroundColor: token.defaultColor }`（本库 Accent/状态色），不会自动取第一项或前一项。渐变对象不进 Steps（被 `strokeColorNotGradient` 排除），Steps 只支持 `string[]`。
-- 本库 `ProgressStrokeColor` 此前只有单实色：Steps 全部点亮段共用这一色，不能按索引表达成功/进度分段的渐变色阶（例如教学/阶梯进度常用 5 段五色）。antd 的渐变 strokeColor、success.strokeColor 仍未移植，本轮不把它们标成已做。
+- 本库 `ProgressStrokeColor` 此前只有单实色：Steps 全部点亮段共用这一色，不能按索引表达成功/进度分段的渐变色阶（例如教学/阶梯进度常用 5 段五色）。当轮 antd 的渐变 strokeColor、success.strokeColor 尚未移植，本轮不把它们标成已做。（后续：Round35/36 §43/§44 已补 `ProgressStrokeGradient`；Round16/17 §25/§26 的 `ProgressSuccessColor` 已补 success.strokeColor 实色——antd `SuccessProps` 该字段类型仅 string，无渐变形式。）
 
 ### 40.2 实现
 
@@ -2829,4 +2829,18 @@
 ### 116.4 仍保留 / 边界
 
 - 本轮只补齐 NumberInput input-mode 步进按钮的 hover 高度几何（200ms linear、等效终态 60/110 与 50/110）；**未做** antd `.actions` 的宽度/opacity 展开（常显仍保留）；边框/分隔线、步进值/键盘/点击/语义或 API 不变；不修改 MyGo Column 的全局布局语义。
+- 其余旧 backlog（Notification 600ms/200ms 容器高度、Menu 几何、ghost 退场内容子树、ReduceMotion 等）不变；整体 goal 保持 active。
+
+## 117. Round 109：审查台账校准——关闭 ProgressSuccessColor 与移动端初始偏差的过期记录（2026-12-26，goal round 109）
+
+### 117.1 校准内容
+
+- 本轮不改变任何控件行为/API/视觉基线；在核对当前代码、测试与 antd 6.7.2 类型后发现注释与初始台账互相矛盾：
+  - `ant/feedback.go::ProgressStrokeColor` godoc 仍写“success.strokeColor 仍未移植”，但 `ProgressSuccessColor` 已由 Round16/17（§25/§26）实现并支持 `success.strokeColor` 实色（`antd progress/progress.d.ts:40-42` 的 `SuccessProps.strokeColor?: string` 只接受 string，没有渐变/对象形式）。godoc 改为指向 `ProgressSuccessColor`，并注明该字段类型仅 string。
+  - docs/20 §40.1 及 §38 旧边界仍把 `success.strokeColor` / `strokeColor` 渐变分别写“未移植/仍未做”。加历史注记：`ProgressSuccessColor`（Round16/17 §25/§26）与 `ProgressStrokeGradient`（Round35/36 §43/§44）后续已关闭，避免读者误当当前缺口。
+  - [docs/design/16-mobile.md §12.2](16-mobile.md) 的 10 条“已知偏差”是 2026-12-18 建包快照；其中 §12.4 后已关闭的 #4 NumberKeyboard 右侧列、#5 ImageViewer 缩放、#8 Stepper 换肤、#9 WaterMark 旋转、#10 PickerView/CascadePickerView 选中行高亮与上下 1px 线，直接在旧条目上标注已关闭并加状态提示。未确认关闭的 #1/#2/#3/#6/#7 保留原记录。
+
+### 117.2 验证与边界
+
+- 代码仅改 `ant/feedback.go` 注释与文档；`go test ./ant -run Progress -count=1` 与 `go test ./ant-mobile -count=1` 通过（含 `TestUIUXProgressSuccessSegment`、Circle success/渐变测试、`TestMobileScreenshots` 16 张），`gofmt`/`git diff --check` 通过。无 golden、API、语义变化。
 - 其余旧 backlog（Notification 600ms/200ms 容器高度、Menu 几何、ghost 退场内容子树、ReduceMotion 等）不变；整体 goal 保持 active。

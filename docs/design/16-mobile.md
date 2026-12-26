@@ -638,21 +638,22 @@ antd-mobile 5.43.0 的行为偏差、真机验证结果。
 - 实验性：CalendarPickerView、CalendarPicker、TreeSelect、NumberKeyboard（全部按 §4.6
   标注 Experimental）
 
-与 antd-mobile 的已知偏差（行为台账）：
+与 antd-mobile 的已知偏差（2026-12-18 建包时的初始台账）：
+
+> 状态提示（2026-12-26）：下列为历史快照，§12.4 及后续各轮已关闭其中多项。
+> 已关闭项直接在条目里标注；本文旧标记不作当前完成状态，当前进度与边界以
+> [20-ui-ux-audit-v2.md](20-ui-ux-audit-v2.md) 各轮记录和当前代码为准。
 
 1. CSS 变量级定制不复刻——组件级变量映射为 Token 字段或 Option（§5.1）。
 2. Swiper 按当前页驱动单页重建（MyGo 保留模式），翻页手势随 PageView 后续接入。
 3. Picker 为受控形态（滚轮常驻 + 按钮行），「点开即选」的命令式形态由应用包 Popup 组合。
-4. NumberKeyboard 为 3×4 网格基础形态；右侧竖排删除/确认列随 §6.8 后续细化。
-5. ImageViewer 提供遮罩/页码/关闭骨架，捏合缩放由应用配 mobile.Zoomable。
+4. NumberKeyboard 为 3×4 网格基础形态；右侧竖排删除/确认列随 §6.8 后续细化。**已关闭**——§12.4 已补右侧退格/确认列。
+5. ImageViewer 提供遮罩/页码/关闭骨架，捏合缩放由应用配 mobile.Zoomable。**已关闭**——§12.4 改用 `mobile.PageView` + `mobile.Zoomable`。
 6. Toast 视口与 ui.ToastViewport / ant.Apply 互斥（一个窗口一个视口）。
 7. Ellipsis 为单行截断基础形态；多行省略/展开收起待后续扩展。
-8. Stepper 直接包装 `ui.Stepper`（MyGo 原生加减外观），未按 antd-mobile 的
-   「− 值 +」样式换肤；`ant-mobile/numeric.go` 后续细化。
-9. WaterMark 不支持旋转：MyGo `Painter` 无旋转变换，`WaterMarkRotation` 选项
-   当前不生效（godoc 已注明）；平铺水印与透明度语义一致。
-10. PickerView / CascadePickerView 沿用 `mobile.Wheel` 原生外观，无 antd-mobile
-    的中间行选中高亮与上下分割线，随换肤批次处理。
+8. Stepper：建包初期直接包装 `ui.Stepper`（MyGo 原生加减外观），未换肤。**已关闭**——§12.4 已重写为 antd-mobile「− 值 +」1px 描边圆角框（`ant-mobile/numeric.go`）。
+9. WaterMark：建包初期 `WaterMarkRotation` 不生效（`Painter` 无旋转变换）。**已关闭**——§12.4 已用 `p.Transform` 旋转绘制，旋转选项生效；平铺水印与透明度语义一致。
+10. PickerView / CascadePickerView：建包初期沿用 `mobile.Wheel` 原生外观，无中间行选中高亮与上下分割线。**已关闭**——§12.4 已自绘滚轮选中行上下 1px 线及中间高亮。
 
 ### 12.3 M5（2026-12-18 部分完成）
 

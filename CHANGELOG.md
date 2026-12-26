@@ -4,6 +4,12 @@
 
 ## [Unreleased]
 
+### Round 55：Upload 悬停 300ms 颜色过渡与 Dragger hover 色更正（2026-12-26，goal round 55）
+
+- **动效对齐**：`ant/upload.go` 新增 `uploadHoverColorMotion`（300ms `EaseCSS`）：Dragger 上传区与 picture-card「+ 上传」格挂 `ui.Transition{Colors:true}`，hover 描边 `#d9d9d9→…→#4096ff`/`#1677ff` 平滑；Upload 列表行把 `Colors:true` 合入既有 300ms EaseCSS Enter/Exit Transition，hover 行底 `#ffffff→#f5f5f5` 平滑。对齐 antd upload/style/dragger.js:18、picture.js:103、list.js:27。
+- **静态色更正**：Dragger hover 描边由 `s.Palette.Accent`（主色 #1677ff）改为 antd `colorPrimaryHover`（`HoverColor(t,t.Accent)` #4096ff）；picture-card 上传格保持主色 #1677ff 不变。无布局/点击语义变化，无新 API。
+- **测试**：新增 `ant/uiux_upload_hover_motion_test.go::TestUIUXUploadHoverColorTransitions` 三段，实测边框/行底逐帧中间色与精确终态，并验证移出回原色、停帧。`go test ./ant`、`TestControlScreenshots`（1556 无变化）通过；docs/20 §63。
+
 ### Round 54：TimeInput 时间格 200ms 背景过渡与 hover 静态色更正（2026-12-26，goal round 54）
 
 - **动效对齐**：`ant/picker.go` 新增 `pickerCellColorMotion`（200ms `EaseCSS`），给 TimeInput HH/MM 选项 Box（`s.Dynamic` 选中/悬停背景）挂 `ui.Transition{Colors:true}`：按 ↓ 切换小时时旧选中淡出、新选中淡入，未选格 hover 平滑进入/离开。对齐 antd `date-picker/style/panel.js:478-497` 的 `background-color 200ms`。panel slide/滚动/选中语义不变，无新 API。

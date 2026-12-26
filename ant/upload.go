@@ -13,6 +13,11 @@ import (
 	"github.com/lishuangquan1987/mygo-antdesign/v2/internal"
 )
 
+// uploadHoverColorMotion 对齐 antd upload/style/dragger.js:18、picture.js:103
+// 的 border-color 300ms（未写 timing-function → CSS 默认 ease），以及 list.js:27
+// 的 background-color 300ms。悬停 / 拖入 / 状态切换的颜色都按这个曲线过渡。
+var uploadHoverColorMotion = ui.Animation{Duration: 300 * time.Millisecond, Ease: internal.EaseCSS}
+
 // UploadStatus 上传文件在列表中的状态（antd UploadFile.status）。
 type UploadStatus int
 
@@ -251,6 +256,7 @@ func Upload(files *ui.Signal[[]UploadFile], opts ...UploadOption) ui.Element {
 					s.BorderColor(s.Palette.Border),
 					s.BorderStyle(s.Dashed),
 					s.Background(internal.FillAlter(t)),
+					ui.Animate(&ui.Transition{Animation: uploadHoverColorMotion, Colors: true}),
 					s.Align(s.Center),
 					s.Justify(s.Center),
 				}
@@ -301,8 +307,10 @@ func Upload(files *ui.Signal[[]UploadFile], opts ...UploadOption) ui.Element {
 			s.BorderColor(s.Palette.Border),
 			s.BorderStyle(s.Dashed),
 			s.Background(internal.FillAlter(t)),
-			// antd Dragger 悬停描边主色；禁用 / 已满时不应用 hover。
-			s.When(func() bool { return !locked() }, s.Hover(s.BorderColor(s.Palette.Accent))),
+			// antd Dragger 悬停描边 colorPrimaryHover；禁用 / 已满时不应用 hover。
+			// border-color 300ms（dragger.js:18），Colors 也会补 dragOver 的背景/描边。
+			s.When(func() bool { return !locked() }, s.Hover(s.BorderColor(HoverColor(t, t.Accent)))),
+			ui.Animate(&ui.Transition{Animation: uploadHoverColorMotion, Colors: true}),
 			s.When(dragOver,
 				s.Background(BgColor(t, t.Accent)),
 				s.BorderColor(s.Palette.Accent),
@@ -370,7 +378,9 @@ func Upload(files *ui.Signal[[]UploadFile], opts ...UploadOption) ui.Element {
 				s.Padding(t.Space(1), t.Space(2)),
 				s.Radius(t.Radius * 0.67),
 				// antd Upload 列表项增删：opacity/height 300ms（upload/style/list.js:95）。
-				ui.Animate(&ui.Transition{Animation: ui.Animation{Duration: 300 * time.Millisecond, Ease: internal.EaseCSS}, Opacity: true, Size: true}),
+				// antd list.js:27：background-color 300ms；同一行 Enter/Exit 的
+				// opacity/height 也是 300ms EaseCSS，Colors 合并进同一条 Transition。
+				ui.Animate(&ui.Transition{Animation: uploadHoverColorMotion, Opacity: true, Size: true, Colors: true}),
 				s.Enter(s.Collapse(true), s.Opacity(0)),
 				s.Exit(s.Collapse(true), s.Opacity(0)),
 			}

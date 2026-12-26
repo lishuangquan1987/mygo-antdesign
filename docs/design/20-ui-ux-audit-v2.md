@@ -1561,3 +1561,29 @@
 
 - 只迁 `TimeInput` HH/MM 单元格的 `Colors`；antd 时间面板其它 transition（列 background、date cells、header button color 等）与 `DateInput` 原生选择层未做；TimeInput 输入区 caret/原生焦点会保持 `FrameRequested`（`Animating()==false`），测试只在过渡段判帧，不把它当作动画。Tree 静态色按 §62.1 已更正；§59 的相关旧数值以本节更正为准。
 - MyGo ReduceMotion 仅让 moves（Pose/Position/Size）直达，Colors 仍平滑（既有边界）。Steps `current` 状态重建过渡仍未做（§57.4；需整体持久节点化，下一轮候选）；Table 表头 th/其它 transition（§58.4）、Menu padding/icon margin/font-size 几何过渡、Notification 600ms/200ms 列表容器高度、MyGo ghost 退场内容子树、成功/Steps 渐变与逐控件“交互 / 精致感”等旧 backlog 不变；整体 goal 保持 active。
+
+## 63. Round 55：Upload 上传区/列表行 hover 300ms 颜色过渡与 Dragger hover 色更正（2026-12-26，goal round 55）
+
+### 63.1 对照与缺口
+
+- antd 6.7.2 `upload/style/dragger.js:18` 给 `.ant-upload-drag` 声明 `transition: border-color 300ms`（未写 timing-function → CSS 默认 `ease`），`:36-41` hover/`-hover` 描边取 `colorPrimaryHover`；`picture.js:103` 给 picture-card 上传格（select）声明 `border-color 300ms`，`:111-113` hover 描边取 `colorPrimary`；`list.js:27` 给 list-item 声明 `background-color 300ms`，hover 取 `controlItemBgHover`。
+- 本库 `ant/upload.go` 此前 dragger 的 `Hover(BorderColor(s.Palette.Accent))`、picture-card 上传格的 `Hover(BorderColor(s.Palette.Accent))` 以及列表行 `Hover(Background(SurfaceHover))` 都没有颜色过渡（既有三处 `ui.Animate` 只负责增删 Enter/Exit、Size/Opacity）。并且 Dragger hover 用了主色 `Accent #1677ff`，antd 此处是 `colorPrimaryHover #4096ff`；picture-card 上传格用主色才是对的。
+
+### 63.2 实现
+
+- `ant/upload.go` 新增包级 `uploadHoverColorMotion = ui.Animation{Duration: 300ms, Ease: internal.EaseCSS}`；Dragger zone Style 与 picture-card「+ 上传」格 Style 各追加 `ui.Animate(&ui.Transition{Animation: uploadHoverColorMotion, Colors: true})`。
+- Dragger hover 色改为 `HoverColor(t, t.Accent)`（colorPrimaryHover）；picture-card 上传格继续保持 `s.Palette.Accent`（colorPrimary）。Dragger `s.When(dragOver, ...)` 的既有背景/描边也由同一条 Colors 补间（antd dragger 只声明 border-color；这是 MyGo 颜色整体过渡带来的超出，见 §63.4）。
+- Upload 列表行原本已有 `ui.Animate{Animation: 300ms EaseCSS, Opacity:true, Size:true}`（list.js:95 Enter/Exit）。本轮把 `Colors: true` 合并进同一条 Transition：同一元素不能再叠第二条 `ui.Animate`（MyGo 单槽），而且 antd list-item 的 background-color 与 Enter/Exit 同用 300ms 缺省 CSS ease，合并没有缓动误差。行 hover 底色仍 `SurfaceHover #f5f5f5` = controlItemBgHover。
+
+### 63.3 测试、证据
+
+- 新增 `ant/uiux_upload_hover_motion_test.go::TestUIUXUploadHoverColorTransitions`，三段子测试（800×420 Tester；Column padding24 width700）：
+  - **Dragger**：Access RoleButton `dl.UploadHint` bounds `{24,24,652,127.1}`；顶边 y24 虚线扫描取最深像素 (32,24) 初始 `#d9d9d9`。`Hover(UploadHint)` 后 `FrameRequested`，首帧 `#c9d2dd`，随后 `#95bbea → #6ba9f4 → #539efa → #4699fd → #4196ff → #4096ff`（colorPrimaryHover）停帧；`MoveTo(4,400)+Advance(500ms)` 回 `#d9d9d9` 且无帧请求。
+  - **列表行**：文件 `完成.pdf` 的文本 Access bounds 宽 584；取 `x=text.X+text.W-100`（=540）、行中心为纯行底（避开字形/移除按钮）。初始 `#ffffff`；`Hover("完成.pdf")` 后首帧 `#fefefe`，随后 `#fbfbfb → #f8f8f8 → #f6f6f6 → #f5f5f5` 停帧；移出 500ms 回白。
+  - **picture-card 上传格**：Access RoleButton `dl.UploadClick` bounds `{24,24,104,104}`；顶边虚线取最深像素 (36,24) `#d9d9d9`。`Hover(UploadClick)` 后首帧 `#c4cfdd`，随后 `#82adea → #4d93f4 → #2e83fa → #1e7bfd → #1777ff → #1677ff`（colorPrimary）停帧；移出回 `#d9d9d9`。
+- 探针日志 `.audit/r59-upload-probe*.log` 与截图 `.audit/r59-{dragger,list,picture}.png`（临时 `ant/r59_upload_probe_test.go` 已删）。`go test ./ant -count=1`、`go test ./samples -run '^TestControlScreenshots$' -count=1`（1556 张，静态无 hover 的 golden 无变化）通过；静态门禁/lint/API 兼容/文档覆盖与全量 `go test ./... -count=1` 见收尾日志。
+
+### 63.4 仍保留 / 边界
+
+- 只补 Dragger hover / list-item hover / picture-card 上传格（select）hover 的颜色过渡；**已选 picture-card 文件格**（已有 300ms EaseInOutCirc 的 Enter/Exit + Size/Opacity Transition，MyGo 单槽无法再叠 Colors）hover 描边仍硬切，antd picture.js:103 的 border-color 300ms 尚未对已选卡片迁移；upload list.js 的文件名/操作图标 `transition: all 300ms`、list.js:37/51 文本色路径也未做。Dragger 的 Colors 会把 dragOver 的背景色也补间 300ms（antd 此处只声明 border-color）。
+- MyGo ReduceMotion 仅让 moves（Pose/Position/Size）直达，Colors 仍平滑（既有边界）。Steps `current` 状态重建过渡仍未做（§57.4）；Tree token 已由 §62 更正；Table 表头 th/其它 transition（§58.4）、Menu 几何、Notification 600ms/200ms 列表容器高度、MyGo ghost 退场内容子树、成功/Steps 渐变与逐控件“交互 / 精致感”等旧 backlog 不变；整体 goal 保持 active。

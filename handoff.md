@@ -336,6 +336,12 @@
 - **测试/证据**：新增 `ant/uiux_time_cell_motion_test.go::TestUIUXTimeInputCellColorTransitions`：640×580, TimeInput 14:30，打开等 slide，hour option 60×32 右 x+W-10 纯底；↓ 后 reveal 滚 32px（14 y129→97,15 y161→129，按新 bounds 取点）：14 e6f4ff→e8f5ff→f4faff→fbfdff→feffff→ffffff；15 ffffff→fdfeff→f1f9ff→eaf6ff→e7f4ff→e6f4ff；未选16 hover ffffff→fdfdfd→f8f8f8→f6f6f6→f5f5f5，移出500ms回白。Tree 复测行 ffffff→f8f8f8→f6f6f6→f5f5f5、switcher ffffff→f4f4f4→f1f1f1→f0f0f0。`go test ./ant`、`TestControlScreenshots`（1556 无变化）通过。探针 `.audit/r58-*` 已删；docs/20 §62。
 - **仍保留**：只迁 TimeInput HH/MM Colors；antd 时间面板其它 transition/DateInput 原生层未做；TimeInput 输入区原生焦点会让 FrameRequested 持续但 Animating=false，测试只判过渡段。Steps current 状态重建过渡仍未做（候选）；Tree token 已更正。ReduceMotion Colors 后平滑；Menu几何、Notification600ms/200ms高度、MyGo ghost、逐控件精致感等旧backlog。整体goal active。
 
+### Round 55（goal round 55，2026-12-26 09:xx）
+
+- **已实现**：`ant/upload.go` 新增 `uploadHoverColorMotion=300ms/EaseCSS`。Dragger zone Style 与 picture-card「+上传」格 Style 追加 `ui.Animate{Colors:true}`；列表行既有 `Animate{300ms EaseCSS,Opacity,Size}` 合入 `Colors:true`（MyGo 单槽不能叠两条，list.js:95 与 hover bg 同 300ms CSS ease）。对齐 antd `dragger.js:18` border-color、`picture.js:103` border-color、`list.js:27` background-color。Dragger hover 描边由 Accent 改为 `HoverColor(t,t.Accent)`（colorPrimaryHover #4096ff；picture add 保持 colorPrimary #1677ff）。无布局/语义/API 变化。
+- **测试/证据**：新增 `ant/uiux_upload_hover_motion_test.go::TestUIUXUploadHoverColorTransitions`（800×420, Column width700）三段。Dragger bounds {24,24,652,127.1} 顶边最深像素(32,24) d9d9d9→c9d2dd→95bbea→6ba9f4→539efa→4699fd→4196ff→4096ff 停帧，移出500ms回 d9d9d9。List file 完成.pdf 文本宽584，x=540 行中心：ffffff→fefefe→fbfbfb→f8f8f8→f6f6f6→f5f5f5 停，移出回白。Picture add bounds {24,24,104,104} 顶边(36,24)：d9d9d9→c4cfdd→82adea→4d93f4→2e83fa→1e7bfd→1777ff→1677ff 停，移出回 d9d9d9。`go test ./ant -count=1`、`TestControlScreenshots`（1556无变化）通过。探针 `.audit/r59-*` 已删；docs/20 §63。
+- **仍保留**：已选 picture-card 文件格 hover 描边仍硬切（既有 EaseInOutCirc Enter/Exit Transition 单槽，不能再叠 Colors）；文件名/操作图标 `all 300ms` 未迁；Dragger 的 Colors 也额外补间 dragOver 背景。ReduceMotion Colors 仍平滑；Steps current、Table表头其余、Menu几何、Notification600ms/200ms高度、MyGo ghost、逐控件精致感等旧backlog。整体goal active。
+
 ---
 
 ## 0. 用户要求与当前停止点

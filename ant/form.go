@@ -4,6 +4,7 @@ import (
 	"regexp"
 	"strings"
 	"sync"
+	"time"
 	"unicode/utf8"
 
 	s "github.com/egoist/mygo/style"
@@ -436,6 +437,14 @@ func FormItem(label string, fn func(), opts ...FormItemOption) ui.Element {
 	//   - link 里用 MyGo 的 Description(func() string) 把「当前错误，否则帮助」
 	//     作为控件的可访问描述（容器 holding a control 时落到首个控件上）：
 	//     错误显示时读屏读错误，正常时读帮助；不额外新建常驻空节点。
+	// antd form/style/explain.js：校验说明容器与条目的 appear/enter/leave
+	// 用 motionDurationFast(100ms) + motionEaseInOut，条目同时过渡 height
+	// (overflow hidden)、opacity 与 translateY(-5px)。这里用 Enter/Exit 的
+	// Collapse+Opacity+Pose 做同曲线动画；静态文案不会变化，不挂动画。
+	explainMotion := ui.Animation{Duration: 100 * time.Millisecond, Ease: internal.EaseAntdInOut}
+	explainHidden := func() []s.Attr {
+		return []s.Attr{s.Opacity(0), s.Collapse(true), s.Pose(s.Transform{Y: -t.Space(1.25)})}
+	}
 	messages := func() {
 		fontSize := internal.FontText(t, 0.86)
 		if errMemo == nil {
@@ -449,11 +458,19 @@ func FormItem(label string, fn func(), opts ...FormItemOption) ui.Element {
 		ui.Show(
 			func() bool { return errMemo.Get() != "" },
 			func() {
-				ui.Text(errMemo.Get).Style(s.TextColor(s.Palette.Danger), s.FontSize(fontSize)).Role(ui.RoleAlert)
+				ui.Text(errMemo.Get).Style(
+					s.TextColor(s.Palette.Danger), s.FontSize(fontSize),
+					ui.Animate(&ui.Transition{Animation: explainMotion, Opacity: true, Pose: true}),
+					s.Enter(explainHidden()...), s.Exit(explainHidden()...),
+				).Role(ui.RoleAlert)
 			},
 			func() {
 				if cfg.help != "" {
-					ui.Text(cfg.help).Style(s.TextColor(internal.TextTertiary(t)), s.FontSize(fontSize))
+					ui.Text(cfg.help).Style(
+						s.TextColor(internal.TextTertiary(t)), s.FontSize(fontSize),
+						ui.Animate(&ui.Transition{Animation: explainMotion, Opacity: true, Pose: true}),
+						s.Enter(explainHidden()...), s.Exit(explainHidden()...),
+					)
 				}
 			},
 		)

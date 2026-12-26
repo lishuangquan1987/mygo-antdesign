@@ -4,6 +4,11 @@
 
 ## [Unreleased]
 
+### Round 48：Form 校验说明 Enter/Exit 100ms 动效（2026-12-26，goal round 48）
+
+- **动效对齐**：`ant/form.go::FormItem` 的动态错误/帮助文案按 antd `form/style/explain.js` 的 100ms `EaseAntdInOut` 接入 `Transition{Opacity, Pose}` + Enter/Exit `Collapse+Opacity+translateY(-5px)`：错误出现撑开高度并落位、修正后收起，help 与错误互相让位/回位。`RoleAlert` live region、touched 门控、Description 关联与 Invalid 描边不变，无新导出 API；静态错误/帮助固定文案仍即时显示。
+- **测试**：新增 `ant/uiux_form_explain_motion_test.go` 两组（无 help 的高度 90.48→91.19→106.76→110.32 与退出回 90.48；help 交换时 y 92.93→84.42→82.48，help 回位 82.48）并验证中间态、停帧。`go test ./ant`、`TestControlScreenshots`（1556 无变化）通过；docs/20 §56。
+
 ### Round 47：Cascader 同列 active 高亮路径也走 200ms 过渡（2026-12-26，goal round 47）
 
 - **动效对齐**：消除上轮 active 边界。`ant/cascader.go` 的列由 `ui.Dynamic` 整列重建改为 `ui.For` 按「层级 + 父级下标前缀」keyed 保留（`cascadeColumn` / `cascadeColumns` / `renderCascadeColumn`）：同列 ↑/↓ 移动 active 只更新 `style.Dynamic` 的底色与 dynamic `FontWeight`，旧项选中底淡出、新项淡入各有 200ms `EaseCSS` 插值；列右 1px 分隔线也随有无下一列动态切换。下钻/换分支仍按前缀更换列；悬停、点击、disabled、键盘语义与布局不变。无新导出 API。

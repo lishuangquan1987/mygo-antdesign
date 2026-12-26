@@ -294,6 +294,12 @@
 - **测试/证据**：`ant/uiux_cascader_motion_test.go` 增 `TestUIUXCascaderActivePathColorTransition`（Tab+↓热开高亮浙江→↓广东：旧/新项在首帧与再 Advance32ms 均为中间色，旧=白新=蓝，200ms 停稳无帧请求）；提取 `cascaderOptionPoint` 给 hover 测试复用。探针 `.audit/r51-cascader-active-probe.log`：浙江 `e6f4ff→ebf6ff→f7fcff→ffffff`，广东 `ffffff→fafdff→eef7ff→e6f4ff`。全部 Cascader 既测 + `go test ./ant -count=1`、`TestControlScreenshots` 通过（1556 无变化）；docs/20 §55，并更新 §54.1/§54.4 旧边界。临时探针已删。
 - **仍保留**：跨列/下钻的新列选项不继承旧节点过渡（新 DOM 同样无前态）；antd `transition: all` 的 fontWeight 等属性不补间，文字色未随 active 变化（本库保持 t.Text）。Menu几何、Notification600ms容器高度、ReduceMotion引擎边界、MyGo ghost、逐控件精致感等旧backlog。整体goal active。
 
+### Round 48（goal round 48，2026-12-26 08:xx）
+
+- **已实现**：`ant/form.go::FormItem` 动态校验说明补 antd `form/style/explain.js` 的 100ms `EaseAntdInOut` 动效。`messages` 前加局部 `explainMotion` 与 `explainHidden()`（`Opacity(0)+Collapse(true)+Pose(Transform{Y:-t.Space(1.25)})`）；动态错误 Text（仍 RoleAlert）与 help Text 加 `ui.Animate(&ui.Transition{Animation: explainMotion, Opacity:true, Pose:true})` + `s.Enter/s.Exit(explainHidden()...)`，MyGo Transition 自带 propCollapse → 高度+透明度+上移同步 100ms。touched/Rules/Depends/Invalid/Description 关联不变，静态错误/帮助不挂动画；`form.go` 加 `time` import，无导出 API 变化，初始画面/golden 不变。
+- **测试/证据**：新增 `ant/uiux_form_explain_motion_test.go` 两组。`…EnterExitMotion`（无help）：错误出现 FrameRequested、首帧下方 y90.48→91.19、中间 106.76、终态110.32，errY 80.86→82.48；`name.Set("abc")` 后 err HasText 即 false、下方 110.32→109.60→94.04→90.48，约100ms 停帧。`…SwapMotion`（有help）：错误呈现 help 立即让位，errY 92.93→84.42→82.48，修正 help 回来 84.42→82.48 并回到原 y。全 `ant` 与既有 Form 测试通过；`TestControlScreenshots`（1556 无变化）通过；docs/20 §56（探针 `.audit/r52-form-explain-*` 已删）。
+- **仍保留**：静态 explain 文案/同分支文案 A→B 不重进；只动画条目未做 explain 外层 opacity；-5px 用 `t.Space(1.25)` 随密度缩放（紧凑与 antd 固定像素略差）；MyGo ReduceMotion 只直达 Collapse/Pose，opacity 仍平滑（既有引擎边界）。Menu几何、Notification600ms容器高度、MyGo ghost、逐控件精致感等旧backlog。整体goal active。
+
 ---
 
 ## 0. 用户要求与当前停止点

@@ -1388,3 +1388,28 @@
 
 - 跨列/下钻后新出现的列选项没有旧节点，直接呈现；本库只补同列旧/新 active 的状态过渡。antd `transition: all` 的 `fontWeight` 等离散属性不补间，文字色也保持 `t.Text`。列分隔线宽度为 1px 的显隐，尚未做 border 的逐帧过渡。
 - Menu padding/icon margin/font-size 几何过渡、Notification 600ms/200ms 列表容器高度、ReduceMotion 引擎对颜色等其它属性边界、MyGo ghost 退场内容子树、成功/Steps 渐变与逐控件“交互 / 精致感”仍是旧 backlog；整体 goal 保持 active。
+
+## 56. Round 48：Form 校验说明 Enter/Exit 100ms 动效（2026-12-26，goal round 48）
+
+### 56.1 对照与缺口
+
+- antd 6.7.2 `form/style/explain.js` 的 `genFormValidateMotionStyle`：help 容器 opacity `motionDurationFast`(100ms) `motionEaseInOut`；help item 有 `overflow:hidden` 并 `transition: height 100ms ease-in-out, opacity 100ms ease-in-out, transform 100ms ease-in-out !important`；enter/appear 从 `translateY(-5px); opacity:0` 到 `translateY(0); opacity:1`，leave-active 回到 `translateY(-5px)`。
+- 本库 `ant/form.go::FormItem` 的动态消息（`FormItemValue` + `Rules` / `Required` / `Depends`）只用 `ui.Show(errMemo.Get()!="", error, help)` 直接换分支：错误出现/修正时整条高度、文字出现和消失都硬切，没有 enter/exit 过渡；静态 `FormItemErrorText` / `FormItemHelp` 不变，本轮不需动。
+
+### 56.2 实现
+
+- `FormItem` 的 `messages` 前新增局部 `explainMotion = ui.Animation{Duration:100ms, Ease:internal.EaseAntdInOut}` 与 `explainHidden()`（返回 `Opacity(0)`、`Collapse(true)`、`Pose(Transform{Y: -t.Space(1.25)})`，标准档 5px）。
+- 动态分支的错误 Text 与帮助 Text 都加 `ui.Animate(&ui.Transition{Animation: explainMotion, Opacity:true, Pose:true})` 及 `s.Enter(explainHidden()...)` / `s.Exit(explainHidden()...)`。MyGo 的 Transition 总把 `propCollapse` 计入属性，于是 Collapse 高度过渡 + 透明度 + 上移位移同时 100ms；错误仍保留 `Role(ui.RoleAlert)` live region，帮助/错误的 `Description` 关联、touched 门控、Invalid 描边逻辑不动。
+- 默认使用 `t.Space(1.25)` 表达 antd 固定 `-5px`，随密度档缩放（紧凑档小于 5px）；`form.go` 新增 `time` import。无新增导出 API。
+
+### 56.3 测试、证据
+
+- 新增 `ant/uiux_form_explain_motion_test.go` 两组：
+  - `TestUIUXFormExplainEnterExitMotion`（无 help）：`name` 从 `"x"` 清空触发 touched；错误出现时同帧 `HasText`/`FrameRequested`、首帧字段下方内容 y 从 90.48 开始下移（91.19）；随后 8 轮帧序列有 106.76 的中间高度并最终稳定在 110.32（>初始+15），错误文字 y 在入场偏上位置 80.86 → 落位 82.48（-5px translate）；约 100ms 后停止请求帧。修正为 `"abc"` 后错误立即离开文本树、下方内容 110.32→109.60→94.04 中间高度→90.48 回到初始，再停帧。
+  - `TestUIUXFormExplainSwapMotion`（有 help）：错误出现时 help 立即让位，错误文本 y 92.93 → 84.42 → 82.48 经中间位置落位，之后停帧；修正后 help 回来，help y 84.42 → 82.48，回位到初始 y（82.48），结束停帧。
+- `go test ./ant -count=1`、`go test ./samples -run '^TestControlScreenshots$' -count=1` 通过；错误/帮助只在交互后出现，初始渲染与 1556 张 golden 无变化（未重拍）。全部既有 Form 校验/touched/Rules/Depends/Invalid/模板测试通过。静态门禁/lint/API 兼容/文档覆盖与全量 `go test ./... -count=1` 见收尾日志。
+
+### 56.4 仍保留 / 边界
+
+- 只动画动态错误/帮助条目的 Enter/Exit；静态 `FormItemErrorText` / `FormItemHelp` 与同为动态分支内“错误文案从 A 变成 B（条件仍为真）”只即时换文字，不重新进入。未单独做 antd `.ant-form-item-explain` 外层容器的 opacity 过渡（本库条目自身已过渡 opacity）。`-5px` 用 `t.Space(1.25)` 随密度缩放，紧凑档与 antd 固定像素略有差。
+- MyGo 的 ReduceMotion 只让 Collapse/Pose 等“moves”属性直达，opacity 仍平滑（既有引擎边界）；本轮未给 explain 增加额外 ReduceMotion 分支。Menu padding/icon margin/font-size 几何过渡、Notification 600ms/200ms 列表容器高度、MyGo ghost 退场内容子树、成功/Steps 渐变与逐控件“交互 / 精致感”等旧 backlog 不变；整体 goal 保持 active。

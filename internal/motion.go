@@ -56,10 +56,11 @@ func cubicBezier(x1, y1, x2, y2 float64) func(float32) float32 {
 // EaseInQuint = cubic-bezier(0.755,0.05,0.855,0.06)、
 // EaseOutCirc = cubic-bezier(0.08,0.82,0.17,1)、
 // EaseInBack = cubic-bezier(0.71,-0.46,0.88,0.6)、
-// EaseInOutCirc = cubic-bezier(0.78,0.14,0.15,0.86)；CSS 默认 ease 与 ease-in-out 也登记。
+// EaseInOutCirc = cubic-bezier(0.78,0.14,0.15,0.86)；CSS 默认 ease、ease-in-out 与 ease-out 也登记。
 var (
 	EaseCSS       = cubicBezier(0.25, 0.1, 0.25, 1)     // CSS "ease"
 	EaseInOutCSS  = cubicBezier(0.42, 0, 0.58, 1)       // CSS "ease-in-out"
+	EaseOutCSS    = cubicBezier(0, 0, 0.58, 1)          // CSS "ease-out"
 	EaseAntdInOut = cubicBezier(0.645, 0.045, 0.355, 1) // antd motionEaseInOut
 	EaseAntdOut   = cubicBezier(0.215, 0.61, 0.355, 1)  // antd motionEaseOut
 	EaseOutCirc   = cubicBezier(0.08, 0.82, 0.17, 1)    // antd motionEaseOutCirc

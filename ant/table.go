@@ -19,6 +19,13 @@ import (
 // background-color 200ms ease：可排序表头的已排序/hover 底色也复用此动画。
 var tableColorMotion = ui.Animation{Duration: 200 * time.Millisecond, Ease: internal.EaseCSS}
 
+// tableExpandArrowMotion 对齐 antd 6.7.2 table/style/expand.js:47-90：
+// 展开图标 `&::before, &::after` 声明 `transition: transform 300ms ease-out`
+// （CSS ease-out）。本库用同一枚 Right 图标近似 antd 的 +/− 方框线图标：
+// 展开时旋转 90°（朝下）、折叠 0°（朝右）。tbody 在 ui.Dynamic 中随展开集合
+// 重建，因此每行角度用 Dynamic 外的持久 ui.AnimateTo，新图标只绑定 Rotate。
+var tableExpandArrowMotion = ui.Animation{Duration: 300 * time.Millisecond, Ease: internal.EaseOutCSS}
+
 // TableColumn 表格列定义（antd Table 的 columns）。
 type TableColumn struct {
 	// Title 表头文字。
@@ -256,6 +263,7 @@ func Table(columns []TableColumn, rows [][]string, opts ...TableOption) ui.Eleme
 	expandSet := cfg.expandSet
 	var expandParent, expandDepth, expandRoot []int
 	var hasChild []bool
+	var expandAngles []*ui.Animated
 	rootCount := len(rows)
 	if cfg.expand != nil {
 		if expandSet == nil {
@@ -275,6 +283,18 @@ func Table(columns []TableColumn, rows [][]string, opts ...TableOption) ui.Eleme
 				if kid >= 0 && kid < len(rows) {
 					expandParent[kid] = i
 				}
+			}
+		}
+		expandAngles = make([]*ui.Animated, len(rows))
+		for i := range rows {
+			if hasChild[i] {
+				idx := i
+				expandAngles[i] = ui.AnimateTo(func() float32 {
+					if expandSet.Has(idx) {
+						return 90
+					}
+					return 0
+				}, tableExpandArrowMotion)
 			}
 		}
 		expandDepth = make([]int, len(rows))
@@ -461,12 +481,11 @@ func Table(columns []TableColumn, rows [][]string, opts ...TableOption) ui.Eleme
 							style.Justify(style.Center),
 							style.Hover(style.Background(internal.FillSecondary(t))),
 						).Label(label)
+						angle := expandAngles[idx]
 						toggle.Children(func() {
-							if expanded {
-								Icon(Down, IconSizeDIP(t.Space(3)), IconColor(style.Palette.TextMuted))
-							} else {
-								Icon(Right, IconSizeDIP(t.Space(3)), IconColor(style.Palette.TextMuted))
-							}
+							Icon(Right, IconSizeDIP(t.Space(3)), IconColor(style.Palette.TextMuted)).Style(
+								style.Rotate(func() float32 { return angle.Get() }),
+							)
 						})
 						toggle.OnClick(func() { expandSet.Toggle(idx) })
 					})

@@ -4,6 +4,11 @@
 
 ## [Unreleased]
 
+### Round 75：Table 展开箭头 300ms ease-out 旋转（持久 Animated angle）（2026-12-26，goal round 75）
+
+- **动效对齐**：antd 6.7.2 `table/style/expand.js:62-87` 展开图标 `&::before, &::after` 为 `transition: transform 300ms ease-out`（CSS ease-out）。本库展开列此前在 `ui.Dynamic` 内按 expanded 切换 `Icon(Down)`/`Icon(Right)`，重建导致无法补间。`internal/motion.go` 新增 `EaseOutCSS`；`ant/table.go` 新增 `tableExpandArrowMotion`（300ms EaseOutCSS），在 Dynamic 外为每个分支行预建持久 `expandAngles[i] := ui.AnimateTo(expanded?90:0)`；箭头统一 Right + `style.Rotate(angle.Get())`（展开90°/折叠0°），label/toggle 语义不变。无新公开 API。
+- **测试/截图**：新增 `uiux_table_expand_arrow_motion_test.go::TestUIUXTableExpandArrowRotation`：600×320，1父2子，RoleButton「展开行」bounds `{17,77.71631,32,32}`，扫内区 ink bbox：初始 `5×8` → 展开首帧 `6×8→6×7→7×7→8×7→8×6` 停（宽>高）；点「收起行」反向 `8×7→7×7→6×7→7×7→6×8` 回高>宽；子行出现/隐藏与 label 不变。全 Table 测试、全 ant、1556 golden（无变化）通过；docs/20 §83。
+
 ### Round 74：NumberInput 步进按钮 active 背景 200ms linear（handleActiveBg）（2026-12-26，goal round 74）
 
 - **动效/状态色对齐**：antd 6.7.2 `input-number/style/index.js:146-166` 的 step action 为 `all 200ms linear`，`:active` 背景 `handleActiveBg`，`token.js:12` 定义其等于 `colorFillAlter`。本库步进按钮已有 200ms Linear Colors，但缺 `Pressed` 背景（按下后仍 hover 的 `#f5f5f5`）。`ant/input.go` battrs 补 `s.Pressed(s.Background(internal.FillAlter(t)))`；保留既有发现性简化（常显、hover SurfaceHover 背景+Text）与高度/步进语义，无新 API。

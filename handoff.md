@@ -456,6 +456,12 @@
 - **测试/证据**：新增 `ant/uiux_numberinput_pressed_motion_test.go::TestUIUXNumberInputStepPressedBackgroundTransition`（360×180，padding24，NumberInput 值12/Range0–99/AriaLabel数量）。RoleButton「增加数值」bounds {92,25,21,15}；采样 `(b.X+4,b.Y+b.H/2)`。初始 #ffffff → hover #f5f5f5 → Press 首帧 #f6f6f6→#f7f7f7→#f8f8f8→#f9f9f9→#fafafa 停帧 → CancelPress #f9f9f9→#f8f8f8→#f6f6f6→#f5f5f5 停帧；value 一直12。全 NumberInput、ant、1556 golden（无变化）过；探针 r78 已删；docs/20 §82。
 - **仍保留**：只补 step active 背景 colorFillAlter；hover 发现性简化（SurfaceHover 背景+Text 而非 colorPrimary）与 hover 高度 50%→60% 几何仍保留；Disabled/exhausted 不变。ReduceMotion Colors 仍平滑；Steps current、Upload list.js 文件图标/picture.js:181 图标 hover、Table expand transform/其余、Menu 几何、Notification 高度、MyGo ghost、逐控件精致感等旧 backlog；整体 goal active。
 
+### Round 75（goal round 75，2026-12-26 13:xx）
+
+- **已实现**：`internal/motion.go` 新增 `EaseOutCSS=cubicBezier(0,0,0.58,1)`；`ant/table.go` 新增 `tableExpandArrowMotion{300ms,EaseOutCSS}`，在 cfg.expand 的 hasChild 循环后（Dynamic 外）为分支行预建 `expandAngles[i] = ui.AnimateTo(expanded?90:0, motion)`；buildCells 的 toggle 箭头统一 `Icon(Right,...).Style(style.Rotate(func(){return angle.Get()}))`，删除 Down/Right 条件分支。对齐 antd table/style/expand.js:62-87 transform 300ms ease-out；label/展开收起/子行/列宽/缩进不变，无新公开 API。
+- **测试/证据**：新增 `ant/uiux_table_expand_arrow_motion_test.go::TestUIUXTableExpandArrowRotation`（600×320，Column padding16 1父2子）。RoleButton「展开行」bounds {17,77.71631,32,32}；按钮内16×16 ink bbox 初始 5×8（高>宽）→ 展开首帧 6×8→6×7→7×7→8×7→8×6 停（宽>高）→ 「收起行」反向 8×7→7×7→6×7→7×7→6×8 回高>宽；子行出现/隐藏、label 语义不变。全 Table 测试、ant、1556 golden（无变化）过；探针 r79 已删；docs/20 §83；更新 §58.4 与旧边界行。
+- **仍保留**：只用 Right chevron 旋转90°近似 antd 方框 +/− 双线（未复刻双线/边框几何）；未改行高/列宽/展开子行出现时机；Table filter/fixed 等其余 transition 未迁。ReduceMotion Colors 仍平滑；Steps current、Upload list.js 文件图标/picture.js:181 图标 hover、Menu 几何、Notification 高度、MyGo ghost、逐控件精致感等旧 backlog；整体 goal active。
+
 ---
 
 ## 0. 用户要求与当前停止点

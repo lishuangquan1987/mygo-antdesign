@@ -4,6 +4,12 @@
 
 ## [Unreleased]
 
+### Round 90：Carousel 切页 500ms CSS ease + autoplay 点进度 CSS ease-out（2026-12-26，goal round 90）
+
+- **动效曲线/时长对齐**：antd 6.7.2 Carousel 所用 `@ant-design/react-slick@2.0.0` default-props 为 `speed:500`、`cssEase:"ease"`，getTrackAnimateCSS 生成 `transform 500ms ease`。本库 `carousel.go` slide 原用 `250ms ui.EaseOut`；新增 `carouselSlideMotion`（500ms `EaseCSS`）并替换。autoplay `dotProgress` 的 `ui.EaseOut` 改 `internal.EaseOutCSS`（antd dot :253 `animationTimingFunction:'ease-out'`）；方向/几何/API/其它 Carousel 过渡不变。
+- **测试**：新增 `ant/uiux_carousel_motion_test.go::TestUIUXCarouselSlide500msCSSEase`（600×300）：t128 progress `.422` vs `EaseCSS(.256)=.4217`（旧 .884），t192 `.659` vs `.6591`，累计约 512ms 才停帧（旧 ~320），终态 X=264。`TestUIUXCarouselDotProgressCSSEaseOut`：t128/548ms 宽度 16.234/17.600（旧 cubic 16.406/18.521）。全 Carousel/ant、1556 golden（无变化）通过；探针 r94 已删。
+- **边界**：只对齐 500ms 曲线与 dot 进度 ease-out；仍为当前页滑入近似（非整条 slick track 双页同移）、dot 宽度 16→24 近似；未新增 speed/cssEase API；旧 backlog 不变；整体 goal active。
+
 ### Round 89：Badge processing 脉冲圆环 keyframes 改 CSS ease-in-out（2026-12-26，goal round 89）
 
 - **动效曲线对齐**：antd 6.7.2 `badge/style/index.js:188-191` 的 `.ant-badge-status-processing::after` 为 1.2s 无限循环、`animationTimingFunction: 'ease-in-out'`（CSS 关键字）；`antStatusProcessing` 从 scale(.8)/opacity .5 到 scale(2.4)/opacity 0。本库 `display.go::BadgeStatus` 的 scale/fade 两个 Keyframes 原用 MyGo 三次方 `ui.EaseInOut`；改用 `internal.EaseInOutCSS`，时长/端点/几何不变，无新 API。

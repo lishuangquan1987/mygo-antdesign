@@ -2396,3 +2396,27 @@
 
 - 本轮只改 processing 状态脉冲圆环 scale/fade 的 keyframe 曲线；其它 Badge 状态/计数/点、其它动画、data/geometry 均未动。Carousel 的 `ui.EaseOut` 等 MyGo 通用缓动仍未审计。
 - MyGo ReduceMotion 仅让 moves 直达，Colors/Opacity 仍平滑（既有边界）。Upload `list.js` 文件图标/`picture.js:181` 图标 hover、Menu 几何、Notification 600ms/200ms 列表容器高度、MyGo ghost 退场内容子树、成功/Steps 渐变与逐控件“交互 / 精致感”等旧 backlog 不变；整体 goal 保持 active。
+
+## 98. Round 90：Carousel 切页 500ms CSS ease + autoplay 点进度 CSS ease-out（2026-12-26，goal round 90）
+
+### 98.1 对照与缺口
+
+- antd 6.7.2 `carousel/index.js` 把 Carousel 属性透传给 `@ant-design/react-slick`（~2.0.0），只显式传 `autoplaySpeed` 等，不覆盖 `speed` / `cssEase`。该包 `es/default-props.js` 默认 **`speed: 500`、`cssEase: "ease"`**；`es/utils/innerSliderUtils.js::getTrackAnimateCSS` 写 `style.transition = "transform " + spec.speed + "ms " + spec.cssEase` → **`transform 500ms ease`**（CSS 默认 ease）。本库 `ant/carousel.go` 的 slide 原用 `250ms ui.EaseOut`（MyGo 三次方），时长与曲线都不对。
+- autoplay 当前点进度：antd `carousel/style/index.js:160-166,243-254` 对 `.slick-active::after` 的 width 0→dotActiveWidth 动画声明 `animationTimingFunction: 'ease-out'`（CSS ease-out 关键字）。本库 `dotProgress` 用 16→24 的宽度进度近似，原先也用 `ui.EaseOut`（三次方）。⇒ 改 `internal.EaseOutCSS`。
+- 旧探针（600×300，两页 H3「第一页/第二页」+ 默认 dots）：第一页 rect.X=264。Tester 的 Click 自身结束在 t=16ms（末尾 Frame），`Advance(d)` 末尾再 Frame → `Advance(96)` 后 t=128ms。旧 250ms EaseOut 在 t=128ms 得 X=333.73 → progress `(864−333.73)/600=.884`，精确等于 EaseOut(.512)=1−.488³=.8838；约 256ms 到 X=264，~320ms 停帧。autoplay 2s 下 dot 可见宽度（叠加 dot 自身 300ms Size EaseCSS 过渡）128ms=16.406、548ms=18.521。
+
+### 98.2 实现
+
+- `ant/carousel.go` 顶部新增 `carouselSlideMotion = ui.Animation{Duration: 500ms, Ease: internal.EaseCSS}`，`slide := ui.NewAnimated(0, carouselSlideMotion)`；注释 250ms→500ms CSS ease，并注明 slick default-props / getTrackAnimateCSS 依据。
+- `dotProgress` 的 Ease 从 `ui.EaseOut` 换为 `internal.EaseOutCSS`（Duration 仍为 `cfg.autoplay`；antd :243-254 的 ease-out 关键字）。仍然只改当前页内容层的滑入与自动点进度；方向判定、页面/Dynamic、dot Size/Colors 300ms、箭头 300ms、点击/键盘/aria 与 API 不变。§11 旧 backlog 的 “Carousel 250/300ms” 中 250ms slide 至此关闭（300ms dots/arrow 已在 §11 完成）。
+
+### 98.3 测试
+
+- 新增 `ant/uiux_carousel_motion_test.go::TestUIUXCarouselSlide500msCSSEase`：点「第 2 页」后 t16 progress `.018` vs `EaseCSS(.032)=.018`；`Advance(96)` 后 t128 X=610.99 → progress `.422` vs `EaseCSS(.256)=.4217`（旧 .884）；再 `Advance(48)` 后 t192 progress `.659` vs `EaseCSS(.384)=.6591`；FrameRequested 持续到累计 ~512ms（断言 448..600，旧 ~320 停），终态 X=264 后停帧、之后 Advance16 不再请求。
+- 新增 `TestUIUXCarouselDotProgressCSSEaseOut`（autoplay 2s）：自开始 t128ms width=16.234、t548ms width=17.600（旧 cubic 16.406 / 18.521；叠加 300ms Size 平滑后观测），断言 CSS ease-out 的较早/较慢区间；现有 `TestCarouselDotsAndProgress`、`TestCarouselAutoplay`、`TestCarouselHoverPausesAutoplay` 等全部通过。
+- 全 Carousel/ant、1556 张 golden（无静态变化，autoplay 示例截图未受影响）通过；临时探针 `ant/r94_carousel_slide_probe_test.go`、`ant/r94_carousel_dot_probe_test.go` 已删，日志 `.audit/r94-*`。
+
+### 98.4 仍保留 / 边界
+
+- 本轮只对齐 slide 的 500ms/CSS ease 与 dotProgress 的 CSS ease-out；本地仍用“当前页内容从 ±100% 滑回 0”的近似，并非 antd slick 整条 track 同时移动相邻两页；dotProgress 仍是 16→24 宽度近似而非 antd ::after 的 0→dotActiveWidth 分层进度。未新增 `speed`/`cssEase` 公开选项。
+- MyGo ReduceMotion 仅让 moves 直达，Colors/Opacity 仍平滑（既有边界）。Upload `list.js` 文件图标/`picture.js:181` 图标 hover、Menu 几何、Notification 600ms/200ms 列表容器高度、MyGo ghost 退场内容子树、成功/Steps 渐变与逐控件“交互 / 精致感”等旧 backlog 不变；整体 goal 保持 active。

@@ -548,6 +548,13 @@
 - **测试/证据**：新增 `ant/uiux_badge_ring_motion_test.go::TestUIUXBadgeProcessingRingCSSEaseInOut`（240×40，x<21 纯 dot/环区域）: t0/288/384ms `changed/sumDef` = `32/10090→44/10826→60/12336`（旧 cubic `32/10264→52/11568`）；需用三次 96ms Advance 才能与探针帧时点一致。`display-03` 4 张 golden 重生成并通过（light-standard 旧/新只差 12px，x16–21,y50–54）；全 Badge/ant、1556 golden 过；探针 r93 已删；docs/20 §97。
 - **仍保留**：只改 processing 圆环 keyframe 曲线；其它 Badge 状态/几何未动；Carousel `ui.EaseOut` 等 MyGo 通用缓动仍未审计；旧 backlog 不变；整体 goal active。
 
+### Round 90（goal round 90，2026-12-26 15:xx）
+
+- **已实现**：`ant/carousel.go` 新增 `carouselSlideMotion = ui.Animation{500ms, internal.EaseCSS}` 并替换 slide（原 250ms ui.EaseOut），依据 antd 所用 @ant-design/react-slick@2.0.0 默认 speed=500/cssEase="ease" 与 getTrackAnimateCSS `transform 500ms ease`；`dotProgress` 的 Ease 从 ui.EaseOut 改 internal.EaseOutCSS（antd carousel/style/index.js:253 animationTimingFunction:'ease-out'）。注释 250→500ms；几何/方向/API/其它过渡不变。
+- **测试/证据**：新增 `ant/uiux_carousel_motion_test.go::TestUIUXCarouselSlide500msCSSEase`（600×300）：Click 后 t16→EaseCSS(.032)，Advance96 t128 X610.99 progress .422=EaseCSS(.256)（旧 .884），+48 t192 .659=EaseCSS(.384)，累计 ~512ms 停帧（旧 ~320）；`TestUIUXCarouselDotProgressCSSEaseOut`（autoplay2s）t128/548ms width16.234/17.600（旧 16.406/18.521）。全 Carousel/ant、1556 golden（无变化）过；探针 r94 已删；docs/20 §98。
+- **时计注意**：Tester Click 结束在 t=16ms，Advance(d) 末尾还会 Frame(+16ms)；所以 Advance96 后 t=128ms。
+- **仍保留**：只对齐 slide 500ms/EaseCSS 与 dotProgress EaseOutCSS；仍是当前页滑入近似（非整条 track 双页同移）与 dot 宽度 16→24 近似；未新增 speed/cssEase API；旧 backlog 不变；整体 goal active。
+
 ---
 
 ## 0. 用户要求与当前停止点

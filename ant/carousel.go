@@ -9,6 +9,12 @@ import (
 	"github.com/lishuangquan1987/mygo-antdesign/v2/internal"
 )
 
+// carouselSlideMotion 对齐 antd 6.7.2 Carousel 所用的
+// @ant-design/react-slick 2.0.0 默认值：default-props speed=500、cssEase="ease"
+// （CSS 默认 ease）；getTrackAnimateCSS 为 track 写
+// `transition: transform 500ms ease`。本地切页内容从 ±100% 滑回 0 的 Pose 用它。
+var carouselSlideMotion = ui.Animation{Duration: 500 * time.Millisecond, Ease: internal.EaseCSS}
+
 // CarouselOption 定制 Carousel。
 type CarouselOption func(*carouselConfig)
 
@@ -55,7 +61,7 @@ func CarouselOnChange(fn func(index int)) CarouselOption {
 
 // Carousel 走马灯（antd Carousel）：一次显示一页，底部指示点切换，可选左右
 // 箭头与自动播放。pages 为各页的构建函数；v2 保留模式下仅当前页被构建，
-// 切页时用 ui.Dynamic 重建当前页，并带 250ms 滑入动效（减少动态效果时就位）。
+// 切页时用 ui.Dynamic 重建当前页，并带 500ms CSS ease 滑入动效（减少动态效果时就位）。
 //
 //	ant.Carousel([]func(){
 //	    func() { ant.Title("第一页", ant.H3) },
@@ -97,12 +103,15 @@ func Carousel(pages []func(), opts ...CarouselOption) ui.Element {
 		return host
 	}
 
-	// 切页滑入动效：页码变化时内容从方向侧滑入 250ms（减少动态效果时自动就位）。
+	// 切页滑入动效：页码变化时内容从方向侧沿 antd slick 的 500ms CSS ease 滑入
+	//（减少动态效果时自动就位）。
 	// 首次显示直接就位，不平移。动效只作用于内容层，锚定在页面上的箭头不跟随平移。
-	slide := ui.NewAnimated(0, ui.Animation{Duration: 250 * time.Millisecond, Ease: ui.EaseOut})
+	slide := ui.NewAnimated(0, carouselSlideMotion)
 	var dotProgress *ui.Animated
 	if autoplayOn {
-		dotProgress = ui.NewAnimated(dotBase, ui.Animation{Duration: cfg.autoplay, Ease: ui.EaseOut})
+		// antd carousel/style/index.js:243-254 的 dot 进度动画
+		// animationTimingFunction: 'ease-out'（CSS ease-out 关键字）。
+		dotProgress = ui.NewAnimated(dotBase, ui.Animation{Duration: cfg.autoplay, Ease: internal.EaseOutCSS})
 		dotProgress.Set(dotActive)
 	}
 	first := true

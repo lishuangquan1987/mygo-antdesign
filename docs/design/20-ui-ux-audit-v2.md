@@ -3263,3 +3263,28 @@
 
 - 本轮只收窄竖向 Tabs 的键盘焦点环到居中 label 内容区；不改竖向列宽/布局（本地仍全列宽大于 antd 的内容列）、Card Tabs 外层 -3 环、横向线型/换行内容环、Tabs 高度/墨条/文字色/点击/键盘导航/aria/API。像素仅 Light standard 的已聚焦选中「概览」；其它尺寸/暗色/HighContrast/未选中/禁用未另测；tabsLabel 返回值是私有实现细节，无导出 API 变化。
 - 旧 backlog（Notification 600ms/200ms 容器高度、Menu 几何、ghost 退场内容子树、ReduceMotion 等）不变；整体 goal 保持 active。
+
+## 137. Round 129：Tree 状态底色收窄到标题胶囊，键盘焦点环改围 active 节点内容（2026-12-27，goal round 129）
+
+### 137.1 对照与缺口
+
+- antd 6.7.2 `tree/style/index.js:79-85` 的 `.ant-tree-list:focus-visible` 先 `outline:none`，只对 `.ant-tree-treenode-active .ant-tree-node-content-wrapper` 用 `genFocusOutline(token)`（默认 3px solid `colorPrimaryBorder` #91caff、offset 1）。`@rc-component/tree@1.5.3 es/Tree.js:824-844` 的 onFocus 把 `activeKey` 设为“可见的已选行，否则第一可见行”，方向键移动时随之更新。内容 `.ant-tree-node-content-wrapper` 是标题胶囊（`:285-301`：minHeight 24、paddingInline 8、圆角6，hover/selected 背景也只在这块上；`:170-172` active 另给 `controlItemBgHover`），**不含缩进和独立 24px switcher**。
+- **旧焦点探针**（440×260 Light standard，Column padding24 width380，`TreeDefaultExpand` + 两子一兄弟）：Tree 可访问 bounds `{24,24,332,112}`；Tab 聚焦后本地 List 自动把 3px 环画到**整棵树**外沿，`91caff` 包围盒 `x20..359 / y20..139`（2724 像素）。这与 antd 仅围 active 胶囊不符，视觉上像整块列表被圈住。
+- **旧状态底色**：本地 `ui.TreeBase(...).Select(listSel)` 由 MyGo List 的 chosen 样式给整行涂色——聚焦时 `Accent`（#1677ff），失焦时 `SurfacePressed`（Light #f0f0f0 / Dark #303030）；旧探针两次 ↓ 选中子行后截图中整行 332px 变亮蓝，只有胶囊内被本地 `SelectionBg` 覆成 #e6f4ff。外层 row 的 `s.Hover(t.SurfaceHover)` 也把 hover 涂到整行。antd 的 hover、selected、active 三种底色均只落在标题胶囊（hover/active `controlItemBgHover`，selected `nodeSelectedBg=colorPrimaryBg`）。静态 golden `extra-25`（`TreeDefaultDemo` 初始 `TreeSelected("fe")`）旧图正因此把整行涂成 #f0f0f0（Dark #303030），胶囊仍是 #e6f4ff。
+
+### 137.2 实现
+
+- `ant/tree.go:225-259`：记录每个可见行的 `titleWrap` 到 `titleWraps`，`keyVisible` 用 `expanded.Has(nk)` 递归判断 selected 是否当前可见；`activeTreeKey` 优先 `listSel.Get()`（可见 selected），否则复用 rc-tree onFocus 的“第一可见行”即首 root 的 key。`expanded.Has`/`listSel.Get` 保持按 key 的响应式订阅。`@rc-tree` 的首行 active 语义因此在未选时也能显示。
+- `ant/tree.go:263,266-278,342-367`：每行新增 `hovered` 信号，移除外层 row 的整行 `s.Hover`；`titleWrap` 的 `s.Background(func() s.Color)` 按优先级返回：`selected.Get()==k → SelectionBg(t)`；否则 `host.Element.FocusVisible() && activeTreeKey()==k → t.SurfaceHover`；否则 `hovered.Get() → t.SurfaceHover`；否则透明。`titleWrap.OnHover` 更新 `hovered`；仍用原有 `treeNodeColorMotion`（200ms EaseCSS `Colors:true`）对胶囊作颜色过渡。选中仍优先于 hover/active。
+- `ant/tree.go:379`：`host.SelectionColor(s.Transparent)` 关闭 MyGo List 对 selected 整行的 Accent/SurfacePressed 填充（该调用返回底层 List 类型，故独立调用），文字仍由本地 `s.TextColor(t.Text)` 明确控制；胶囊自己的 `SelectionBg` 负责 #e6f4ff。
+- `ant/tree.go:380-393`：`host.Element.FocusRing(false).DrawOver(...)` 关闭整树默认自动环；仅 `FocusVisible()` 时取 `titleWraps[activeTreeKey()].Bounds()`（已布局的标题胶囊；不用 Draw 内可能为 0 的 Size），调用 `p.FocusRing(b, t.Radius)` 画同一主题 3px `#91caff`、offset1、圆角6 的环。`TreeSelect` 在 `ant/treeselect.go:176` 复用 `Tree`，弹层树同样继承该修复；无导出 API 变化。
+
+### 137.3 验证
+
+- 新增 `ant/uiux_tree_focus_ring_test.go:55::TestUIUXTreeFocusRingOnActiveCapsule`（440×260 Light，根胶囊 `{52,26,72,24}`、缩进子胶囊 `{76,54,58,24}`）：`:132 tab-first-then-arrow` 验 Tab 后 Tree 角色 Focused、树 bounds `{24,24,332,112}`，根胶囊四边各3px `#91caff`（顶部 y22-24、左 x48-50、右 x125-127、底 y51-53）、间隔/环外白、胶囊内 active `#f5f5f5`、整行其他位置白，旧整树环位置 12 点均不再出现；第一次 ↓ 根行 Selected 且胶囊变 `#e6f4ff`、环保留、胶囊外白；第二次 ↓ 仅前端组 Selected，环移到子胶囊（`x72..137 / y50..81`），根旧环/旧胶囊位置全白、子胶囊内 `#e6f4ff`、胶囊外白。`:192 visible-selected-child` 验初始已选可见 fe 时 Tab 直接 active 子胶囊并是选中底；`:210 hidden-selected-falls-back` 验 fe 被折叠隐藏时 active 回退首 root、灰底只染 root 胶囊。3 子测全 PASS。
+- 更新 `ant/uiux_tree_motion_test.go:34::TestUIUXTreeHighlightColorTransitions`：旧测试在行最右端采样整行 hover；现改为在胶囊内 `rowPt` MoveTo，仍验 hover 首帧已离开白、中间色、200ms 稳定到 #f5f5f5，并新增 `:83 farPt`（行右侧胶囊外）终态必须白。该测试与 `TestUIUXTreeSwitcherHoverColorTransition`/`TestUIUXTreeSwitcherArrowRotation`/新焦点测试定向全 PASS。
+- **golden**：完整 golden 初跑只报 `extra-25-{light,dark}-{standard,compact}.png` 4 张不同（1552 张无变化）。隔离重渲染并逐像素对比：旧图外胶囊整行 #f0f0f0→新白（Light）/#303030→#141414（Dark），胶囊 e6f4ff 不变；标准 11208 diff px（bbox x16..463/y44..71）、紧凑 8690 diff px（bbox x12..467/y33..53），其余为零散抗锯齿像素。旧图备份 `.audit/r137-golden-old`、候选 `.audit/r137-golden-new`，仅删除白名单 4 张后重跑完整 `go test ./samples -run '^TestControlScreenshots$' -count=1` PASS（1556 golden）。探针 `ant/r137_tree_focus_probe_test.go` 已删，日志 `.audit/r137-*`。
+
+### 137.4 仍保留 / 边界
+
+- 本轮只改 Tree 节点的状态底色归属与键盘焦点区域（+ 关闭 MyGo 默认 selected 整行填充）；不改行高/缩进/switcher 尺寸、开关分支/选中的事件语义、MyGo TreeBase 既有键盘语义（例如第一次 ↓ 在本地是选中首行，rc-tree 聚焦后的第一下 ↓ 移动 active 到下一行）及 aria/API。active 灰底仅在 `FocusVisible` 时由本控件自绘；指针悬停走 hover 信号，已覆盖相同灰底。未单独为 Dark/Compact/HighContrast 的焦点环另写像素测试，其底色/文字走主题令牌；Dark/Compact 选中态 goldens 已更新审核。旧 backlog（Notification 600ms/200ms 容器高度、Menu 几何、ghost 退场内容子树、ReduceMotion 等）不变，整体 goal 保持 active。

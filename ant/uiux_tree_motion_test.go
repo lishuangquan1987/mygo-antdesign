@@ -26,13 +26,11 @@ func treeColorTestView(sel *ui.Signal[string]) func() {
 	}
 }
 
-// TestUIUXTreeHighlightColorTransitions：antd tree/style/index.js:293 的
-// node-content-wrapper 声明 transition: all 200ms（hover 与 selected 背景）；
-// 本库此前 Tree 的外层行 Hover(FillSecondary) 与内层选中胶囊的 When
-// (SelectionBg) 都硬切。现在两者各带 200ms EaseCSS Colors：行 hover 变色、
-// 程序改选中（TreeSelected）旧/新胶囊背景同时淡出淡入。行 hover 终态由
-// Round 54 更正为 antd nodeHoverBg=controlItemBgHover=colorFillTertiary
-// （SurfaceHover #f5f5f5），此前误用 FillSecondary #f0f0f0。
+// TestUIUXTreeHighlightColorTransitions：antd tree/style/index.js:285-301 的
+// node-content-wrapper 声明 transition: all 200ms（hover 与 selected 背景）。
+// Round54 起选中胶囊带 200ms EaseCSS Colors；Round129 把悬停底也从整行
+// 收窄到标题胶囊（nodeHoverBg=colorFillTertiary=SurfaceHover #f5f5f5），
+// 整行其余保持白。程序改选中（TreeSelected）旧/新胶囊背景同时淡出淡入。
 func TestUIUXTreeHighlightColorTransitions(t *testing.T) {
 	sel := ui.NewSignal("fe")
 	tt := ui.NewTester(treeColorTestView(sel), 440, 260)
@@ -45,23 +43,22 @@ func TestUIUXTreeHighlightColorTransitions(t *testing.T) {
 		t.Fatal("找不到 后端组 TreeItem")
 	}
 	rowY := int(item.Bounds.Y + item.Bounds.H/2)
-	rowPt := ui.Point{X: float32(item.Bounds.X+item.Bounds.W) - 8, Y: float32(rowY)}
+	rowPt := ui.Point{X: float32(item.Bounds.X) + 56, Y: float32(rowY)}
+	farPt := ui.Point{X: float32(item.Bounds.X+item.Bounds.W) - 8, Y: float32(rowY)}
 	pix := func(p ui.Point) uint32 { return uiuxPx(tt.Image(), p.X, p.Y) }
 	before := pix(rowPt)
 	if before == 0xf5f5f5 {
-		t.Fatal("Tree 行 hover 前已是 nodeHoverBg 底色")
+		t.Fatal("Tree 胶囊 hover 前已是 nodeHoverBg 底色")
 	}
 	if tt.FrameRequested() {
 		t.Fatal("Tree 静止时不应请求帧")
 	}
 
-	// 行 hover：白底→FillSecondary 200ms。
-	if err := tt.Hover("后端组"); err != nil {
-		t.Fatal(err)
-	}
+	// 标题胶囊 hover：白底→SurfaceHover 200ms；整行其他位置（胶囊外）保持白。
+	tt.MoveTo(rowPt)
 	tt.Frame()
 	if !tt.FrameRequested() {
-		t.Fatal("Tree 行悬停应启动 200ms 背景过渡并请求帧")
+		t.Fatal("Tree 胶囊悬停应启动 200ms 背景过渡并请求帧")
 	}
 	hover0 := pix(rowPt)
 	if hover0 == before {
@@ -81,7 +78,10 @@ func TestUIUXTreeHighlightColorTransitions(t *testing.T) {
 		t.Fatal("Tree 行 hover 终态应与初始白不同")
 	}
 	if hEnd != 0xf5f5f5 {
-		t.Errorf("Tree 行 hover 终态=%06x，want nodeHoverBg=controlItemBgHover #f5f5f5", hEnd)
+		t.Errorf("Tree 胶囊 hover 终态=%06x，want nodeHoverBg=controlItemBgHover #f5f5f5", hEnd)
+	}
+	if got := pix(farPt); got != 0xffffff {
+		t.Errorf("Tree 胶囊 hover 终态把胶囊外整行染底：far=%06x，want 白底", got)
 	}
 	sawHoverMid := false
 	for _, c := range append([]uint32{hover0}, hs...) {
@@ -90,7 +90,7 @@ func TestUIUXTreeHighlightColorTransitions(t *testing.T) {
 		}
 	}
 	if !sawHoverMid {
-		t.Errorf("Tree 行 hover 应经过中间色：before=%06x end=%06x samples=%06x", before, hEnd, hs)
+		t.Errorf("Tree 胶囊 hover 应经过中间色：before=%06x end=%06x samples=%06x", before, hEnd, hs)
 	}
 	// 指针移开并等回白。
 	tt.MoveTo(ui.Point{X: 4, Y: 250})

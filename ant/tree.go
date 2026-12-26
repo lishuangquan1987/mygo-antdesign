@@ -222,8 +222,45 @@ func Tree(nodes []TreeNode, opts ...TreeOption) ui.Element {
 		}
 	})
 
-	host := ui.TreeBase(nodes, key, children, func(n TreeNode, r ui.TreeRow) {
+	// antd tree/style/index.js:79-85 的键盘焦点只画在
+	// `.ant-tree-treenode-active .ant-tree-node-content-wrapper`（标题胶囊），
+	// 不包含缩进和独立 switcher。@rc-component/tree 的 onFocus（Tree.js:824-844）
+	// 在聚焦时把 activeKey 设为可见的已选行，否则第一可见行；键盘移动时随之
+	// 更新。本地 MyGo List 的焦点在整个树上，默认会画整盒环；这里记下每行
+	// 标题胶囊元素，在列表 DrawOver 里只围 active 胶囊。
+	titleWraps := map[string]ui.Element{}
+	var host *ui.TreeElement[TreeNode, string]
+	keyVisible := func(target string) bool {
+		var visit func([]TreeNode) bool
+		visit = func(ns []TreeNode) bool {
+			for _, n := range ns {
+				nk := key(n)
+				if nk == target {
+					return true
+				}
+				// expanded.Has(nk) 只订阅该分支的展开状态（reactive.Set 按 key 通知）。
+				if expanded.Has(nk) && visit(children(n)) {
+					return true
+				}
+			}
+			return false
+		}
+		return visit(nodes)
+	}
+	activeTreeKey := func() string {
+		sel := listSel.Get()
+		if sel != "" && keyVisible(sel) {
+			return sel
+		}
+		if len(nodes) > 0 {
+			return key(nodes[0])
+		}
+		return ""
+	}
+
+	host = ui.TreeBase(nodes, key, children, func(n TreeNode, r ui.TreeRow) {
 		k := key(n)
+		hovered := ui.NewSignal(false)
 		// 行是普通 Row：点击选择、焦点、方向键与 aria-selected 都由 TreeBase 的
 		// List（.Select）负责；行内只有分支 switcher 自己处理点击（只展开）。
 		row := ui.Row().Style(
@@ -235,9 +272,6 @@ func Tree(nodes []TreeNode, opts ...TreeOption) ui.Element {
 			s.Justify(s.Start),
 			s.Gap(t.Space(1)),
 			s.Align(s.Center),
-			// antd nodeHoverBg = controlItemBgHover = colorFillTertiary（#f5f5f5），
-			// 不是 colorFillSecondary（那是 switcher 的 colorBgTextHover）。
-			s.Hover(s.Background(t.SurfaceHover)),
 			ui.Animate(&ui.Transition{Animation: treeNodeColorMotion, Colors: true}),
 		)
 		row.Children(func() {
@@ -305,16 +339,32 @@ func Tree(nodes []TreeNode, opts ...TreeOption) ui.Element {
 			// antd 默认（非 blockNode）：选中底色只包住标题（padding 0 8px、圆角 6 的
 			// 胶囊），整行只做悬停提亮。选中文字为 colorText（nodeSelectedColor），
 			// 不是主色——主色文字 + 浅底是 antd 4 的样式。
-			ui.Row().Style(
+			titleWrap := ui.Row().Style(
 				s.MinHeight(t.Space(6)),
 				s.Padding(0, t.Space(2)),
 				s.Radius(t.Radius),
 				s.Align(s.Center),
-				s.When(func() bool { return selected.Get() == k }, s.Background(SelectionBg(t))),
+				// antd nodeHoverBg = controlItemBgHover = colorFillTertiary（#f5f5f5），
+				// 不是 colorFillSecondary（那是 switcher 的 colorBgTextHover）。
+				// 选中底色与 `.treenode-active .node-content-wrapper` 的
+				// controlItemBgHover 也都只落在标题胶囊，不染整行；选中优先。
+				s.Background(func() s.Color {
+					if selected.Get() == k {
+						return SelectionBg(t)
+					}
+					if host.Element.FocusVisible() && activeTreeKey() == k {
+						return t.SurfaceHover
+					}
+					if hovered.Get() {
+						return t.SurfaceHover
+					}
+					return s.Transparent
+				}),
 				ui.Animate(&ui.Transition{Animation: treeNodeColorMotion, Colors: true}),
-			).Children(func() {
+			).OnHover(func(in bool) { hovered.Set(in) }).Children(func() {
 				ui.Text(n.Label).Style(s.TextColor(t.Text), s.FontSize(internal.ControlFont(t, cfg.size)), s.SingleLine(true))
 			})
+			titleWraps[k] = titleWrap
 		})
 	}).
 		Expanded(expanded).
@@ -322,6 +372,26 @@ func Tree(nodes []TreeNode, opts ...TreeOption) ui.Element {
 		RowLabel(func(n TreeNode) string { return n.Label }).
 		Select(listSel).
 		Style(s.Width(s.Fill))
+	// MyGo List choosing a row paints the whole chosen row with Accent
+	// (and AccentText). antd Tree 的选中底只在 node-content-wrapper 胶囊
+	// （nodeSelectedBg = colorPrimaryBg #e6f4ff）；整行保持中立。置透明，
+	// 由下方 capsule 的 SelectionBg 自绘，避免选中后整行亮蓝。
+	host.SelectionColor(s.Transparent)
+	host.FocusRing(false).DrawOver(func(p *ui.Painter, r ui.Rect) {
+		if !host.FocusVisible() {
+			return
+		}
+		wrap, ok := titleWraps[activeTreeKey()]
+		if !ok {
+			return
+		}
+		b := wrap.Bounds()
+		if b.W <= 0 || b.H <= 0 {
+			return
+		}
+		// antd 的 genFocusOutline 默认 3px、offset 1；胶囊自身圆角6。
+		p.FocusRing(b, t.Radius)
+	})
 	host.OnActivate(func(n TreeNode) {
 		// Enter / 双击：分支切换展开（受控模式不单独切换），并交给 TreeSelect
 		// 提交当前行（treeOnActivate）；普通 Tree 不设置后者。

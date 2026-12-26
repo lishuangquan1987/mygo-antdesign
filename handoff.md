@@ -676,6 +676,14 @@
 - **验证**：`go test ./ant -run Progress -count=1`、`go test ./ant-mobile -count=1`（含 Progress success/渐变与 16 张 mobile golden）通过；gofmt、git diff --check 干净。docs20 §117、CHANGELOG Round109。无 golden/API/行为变化。
 - **仍保留**：Notification 600ms/200ms 容器高度、Menu 几何（本地无独立 Menu 状态）、ghost 退场内容子树、ReduceMotion 等旧 backlog 不变；整体 goal active。
 
+### Round 129（goal round 129，2026-12-27 02:xx）
+
+- **Tree 焦点环 + 全状态底色缺口**：antd `tree/style/index.js:79-85` 键盘焦点仅 `.ant-tree-treenode-active .ant-tree-node-content-wrapper`（标题胶囊，不含缩进/switcher），`genFocusOutline(token)` 默认3px #91caff offset1；`@rc-component/tree@1.5.3 es/Tree.js:824-844` onFocus activeKey=可见selected否则第一可见行。旧探针440×260 Light Column24宽380 Tree bounds `{24,24,332,112}`，Tab后整树环bbox x20..359/y20..139（2724 px）。旧 MyGo List selected 整行Accent聚焦/ SurfacePressed失焦（Two Down截图整行亮蓝），外层row hover整行；antd hover/selected/active均只染包装器。
+- **实现** `ant/tree.go:225-259` `titleWraps`+`keyVisible`(expanded.Has)+`activeTreeKey`(listSel可见否则首root)；`:263,342-367`每行hovered信号，去row整行Hover，titleWrap background func优先级 selected→SelectionBg, FocusVisible&&active→SurfaceHover, hover→SurfaceHover, else透明，保留200ms Colors；`:379`独立 `host.SelectionColor(s.Transparent)` 去List整行Accent/SurfacePressed；`:380-393` `FocusRing(false).DrawOver`仅在FocusVisible时取active胶囊Bounds调`p.FocusRing(b,t.Radius)`。TreeSelect在treeselect.go:176复用Tree继承；API无变。
+- **验证** 新 `ant/uiux_tree_focus_ring_test.go:55::TestUIUXTreeFocusRingOnActiveCapsule` 3子测PASS：首行 root capsule `{52,26,72,24}` 4向3px环/active f5/整行其余白/旧整树12点无环；↓↓后 root Selected e6f4ff→child capsule `{76,54,58,24}` 环bbox x72..137/y50..81且old root白；初始可见fe直接active，fe折叠隐藏回退root；Light standard 440×260。更新 `ant/uiux_tree_motion_test.go:34::TestUIUXTreeHighlightColorTransitions` capsule内MoveTo采样hover、farPt行右白；定向Tree焦点/颜色/switcher/箭头全PASS。
+- **Golden** 初跑仅 extra-25 4张不同；隔离候选 `.audit/r137-golden-new` vs old `.audit/r137-golden-old`：TreeDefaultDemo初始fe，旧图整行Light #f0f0f0→白、Dark #303030→#141414，胶囊 e6f4ff 不变；标准11208、紧凑8690 diff px，bbox standard x16..463/y44..71 compact x12..467/y33..53；仅删除4张白名单后完整1556 golden PASS；探针 `ant/r137_tree_focus_probe_test.go` 已删，日志 `.audit/r137-*`，docs20 §137，CHANGELOG已记。
+- **边界/同步** 只Tree状态视觉/焦点区，不改行高/缩进/方向键语义（local第一下↓选中首行）/aria/API；active仅FocusVisible自绘，hover信号；Dark/Compact无独立焦点环像素测；旧backlog不变，goal active。本轮开头补推Round127/128两次仍失败（origin/main...HEAD 0 2），提交后本轮再试，最终以git sync核实。
+
 ### Round 128（goal round 128，2026-12-27 00:xx）
 
 - **缺口/旧探针**：antd tabs/style/index.js:595 `.tab-btn:focus-visible` 同样覆盖竖向；rc-tabs TabNode .tab-btn只包icon/label。旧探针420×220 Light Column padding24 TabsVertical、Tab聚焦概览：ButtonBase bounds `{24,24,371,34.478}`，整列环 y20-22/x20-22/x396-398/底59-61；label bounds `{195.5,32,28,18.478}` 应只围它。

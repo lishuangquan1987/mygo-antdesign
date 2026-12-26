@@ -4,6 +4,13 @@
 
 ## [Unreleased]
 
+### Round 129：Tree 状态底色收窄到标题胶囊，键盘焦点环改围 active 节点内容（2026-12-27，goal round 129）
+
+- **焦点环几何**：antd `tree/style/index.js:79-85` 只给 `.ant-tree-treenode-active .ant-tree-node-content-wrapper` 画 `genFocusOutline`（3px #91caff，offset1）；rc-tree 1.5.3 `Tree.js:824-844` activeKey 为可见 selected 否则第一可见行。旧探针 440×260 Light Tree bounds `{24,24,332,112}`，Tab 后整树自动环 bbox x20..359/y20..139；现 `ant/tree.go:225-259,380-393` 关闭 List 整盒环并用 active 标题胶囊 Bounds 自绘，根胶囊 `{52,26,72,24}` 环 bbox x48..127/y22..53，子胶囊 `{76,54,58,24}` 随 ↓ 更新。
+- **状态底色**：`ant/tree.go:263,342-367,379` 把 hover 从整行移到胶囊（原 200ms Colors 过渡保留），加 active `t.SurfaceHover` 胶囊底；`SelectionColor(s.Transparent)` 关闭 MyGo List 给选中整行的 Accent（聚焦 #1677ff）/SurfacePressed（失焦 #f0f0f0/#303030），只留本地选中胶囊 SelectionBg #e6f4ff。`TreeSelect` 复用 Tree 自动继承；无导出 API 变化。
+- **测试/golden**：新增 `ant/uiux_tree_focus_ring_test.go:55::TestUIUXTreeFocusRingOnActiveCapsule`（3 子测：Tab+↓↓、初始可见选中、隐藏 selected 回退首行）PASS；更新 `ant/uiux_tree_motion_test.go:34::TestUIUXTreeHighlightColorTransitions` 采样胶囊并断言行外白。4 张 `extra-25` golden 因旧整行灰底移除而合理变化（Light #f0f0f0→白、Dark #303030→#141414；标准11208/紧凑8690 diff px），旧图 `.audit/r137-golden-old` 备份、候选 `.audit/r137-golden-new`，白名单更新后1556 golden PASS。探针删、日志 `.audit/r137-*`、docs20 §137。
+- **边界**：仅 Tree 节点状态视觉与焦点区域；不改行高/缩进/展开/选择键语义/aria/API；active 灰底仅 FocusVisible 自绘，hover 走信号；Dark/Compact 的焦点环未另写独立像素测；旧 backlog 不变，整体 goal active。
+
 ### Round 128：竖向 Tabs 焦点环由整列收窄到居中 label 内容（2026-12-27，goal round 128）
 
 - **焦点对齐**：antd `tabs/style/index.js:595` 同一 `.tab-btn:focus-visible` 规则也覆盖竖向 Tabs（rc-tabs TabNode `.tab-btn` 只包 icon/label）。旧探针 420×220 Light，Column padding24，TabsVertical：ButtonBase bounds `{24,24,371,34.478}`，默认环围整列（顶20-22/左20-22/右396-398）；label bounds `{195.5,32,28,18.478}` 才是 antd 目标。现 `ant/tabs.go:522-528` 竖向 tab 加 `FocusRing(false)`，`tabsLabel` 返回 Row 存到 `label`，`:547-556` DrawOver 在 FocusVisible 用已布局 `label.Bounds()` 调 `p.FocusRing(lr,0)`，同 offset1/3px 主题环；Card/横向不改。

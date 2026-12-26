@@ -468,6 +468,12 @@
 - **测试/证据**：新增 `ant/uiux_steps_current_motion_test.go::TestUIUXStepsCurrentColorTransitions`（720×240，Column padding24 width680，三步 current0→1→0）：title/content minSum 420→408→312→210→147→114→96→93；icon min 258→262→302→345→373→387→394→396，bg `#f5f5f5→#f4f5f5→#f0f5f8→#ebf4fb→#e8f4fd→#e7f4fe→#e6f4ff`，rail `#bfbfbf→#b9bcc1→#88a8d4→#5290e8→#3283f5→#217bfb→#1878fe→#1677ff`；回程精确回初始。另有 `TestUIUXStepsOutlinedCurrentColorTransition` iconMin 573→566→516→458→426→407→398→396。既有 hover 像素序列不变（title 8c8c8c→…→4096ff，icon f5f5f5→…→bae0ff）。全 Steps、ant、1556 golden（无变化）过；探针 r80 已删；docs/20 §84。
 - **仍保留**：titleBelow/dot 横向 overlay Draw rail 仍即时（默认横/竖 rail 已补）；dot 8→10 直径/icon transform/inset 几何未补；subtitle 无 current 变色；glyph 数字↔Check↔Close 离散替换；Progress 百分比环未包含。ReduceMotion Colors 仍平滑；Upload list.js 文件图标/picture.js:181 hover、Menu 几何、Notification 高度、MyGo ghost、逐控件精致感等旧 backlog；整体 goal active。
 
+### Round 77（goal round 77，2026-12-26 14:xx）
+
+- **已实现**：`ant/steps.go::stepsHorizontal` 的 titleBelow/dot overlay.Draw 颜色从构建期 `stepsRailColor(t, stepsRailStatus(items,current,cfg,i))` 改为 `stepMotions[i].rail.Get()`；Draw 后加 `ui.Effect(func(){ for i:=0;i+1<len(items);i++ { stepMotions[i].rail.Get() }; overlay.Repaint() })` 订阅持久 rail AnimatedColor 并每帧重绘。dot 因 cfg.dot 强制 titleBelow=true 走同一路径。补 `item-rail` 300ms EaseCSS 过渡；几何/布局/无新 API。
+- **测试/证据**：在 `ant/uiux_steps_current_motion_test.go` 新增 `TestUIUXStepsTitleBelowRailColorTransition`（720×240，padding24 Fill，StepsTitleVertical；StepProcess 图标 {120,24,32,32}，最长 #bfbfbf 段 x=155 len185，采样(247,40)）：初始 #bfbfbf → cur.Set(1) `#b9bcc1→#88a8d4→#5290e8→#3283f5→#217bfb→#1878fe→#1677ff` 停帧 → Set(0) 回中间色并精确回 #bfbfbf。全 Steps/ant、1556 golden（无变化）过；探针 r81 已删；docs/20 §85。
+- **仍保留**：只补 titleBelow/dot 横向 overlay rail 颜色；dot 8→10直径/icon transform/inset/ subtitle 静态色/ glyph 离散/Progress环 等 §84.4 边界仍留。ReduceMotion Colors 仍平滑；Upload list.js 文件图标/picture.js:181 hover、Menu 几何、Notification 高度、MyGo ghost、逐控件精致感等旧 backlog；整体 goal active。
+
 ---
 
 ## 0. 用户要求与当前停止点

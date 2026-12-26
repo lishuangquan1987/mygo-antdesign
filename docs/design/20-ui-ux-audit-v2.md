@@ -1435,7 +1435,7 @@
 
 ### 57.4 仍保留 / 边界
 
-- **本轮只补了可点击步骤的 hover 颜色过渡**。当时 `current` 信号改变时 Steps 仍整段 `ui.Dynamic` 重建，图标/连接线/文字色状态切换仍即时；antd `transition: all` 对其余状态变化（以及 subtitle/rail、transform/inset）的补间未迁移。其中 current 切换的图标/标题/详情/rail 颜色已由 Round 76（§84）用持久 `stepMotion` 补齐；titleBelow/dot 的 overlay rail、dot 尺寸、icon transform/inset 几何仍未迁。
+- **本轮只补了可点击步骤的 hover 颜色过渡**。当时 `current` 信号改变时 Steps 仍整段 `ui.Dynamic` 重建，图标/连接线/文字色状态切换仍即时；antd `transition: all` 对其余状态变化（以及 subtitle/rail、transform/inset）的补间未迁移。其中 current 切换的图标/标题/详情/rail 颜色已由 Round 76（§84）用持久 `stepMotion` 补齐；titleBelow/dot 的 overlay rail 已由 Round 77（§85）补齐；dot 尺寸、icon transform/inset 几何仍未迁。
 - MyGo ReduceMotion 引擎仅让 moves 属性直达，颜色仍会平滑（既有边界）。Menu padding/icon margin/font-size 几何过渡、Notification 600ms/200ms 列表容器高度、MyGo ghost 退场内容子树、成功/Steps 渐变与逐控件“交互 / 精致感”等旧 backlog 不变；整体 goal 保持 active。
 
 ## 58. Round 50：Table 数据行悬停底色 200ms 过渡（2026-12-26，goal round 50）
@@ -2107,5 +2107,28 @@
 
 ### 84.4 仍保留 / 边界
 
-- 本轮补 `current` 变化下的图标 bg/border/fg、title/content、默认横向与竖向 rail、dot 颜色（既有 hover 合并到同组 AnimatedColor，hover 行为/像素不变）。**未补**：titleBelow/dot 横向用 `overlay.Draw` 画的 rail（仍按 current 重建取静态色，即时切换）；dot 8→10 的直径几何、icon transform/inset、subtitle 静态色（不随 current 变化）；glyph 数字↔Check↔Close 仍是离散替换（antd 亦只过渡状态色）。`Progress` 百分比环未包含。
+- 本轮补 `current` 变化下的图标 bg/border/fg、title/content、默认横向与竖向 rail、dot 颜色（既有 hover 合并到同组 AnimatedColor，hover 行为/像素不变）。**未补**：titleBelow/dot 横向用 `overlay.Draw` 画的 rail 当时仍按 current 重建取静态色、即时切换（已由 Round 77（§85）补齐）；dot 8→10 的直径几何、icon transform/inset、subtitle 静态色（不随 current 变化）；glyph 数字↔Check↔Close 仍是离散替换（antd 亦只过渡状态色）。`Progress` 百分比环未包含。
+- MyGo ReduceMotion 仅让 moves（Pose/Position/Size）直达，Colors 仍平滑（既有边界）。Upload list.js 文件图标/`picture.js:181` 图标 hover、Menu 几何、Notification 600ms/200ms 列表容器高度、MyGo ghost 退场内容子树、成功/Steps 渐变与逐控件“交互 / 精致感”等旧 backlog 不变；整体 goal 保持 active。
+
+## 85. Round 77：Steps titleBelow/dot 横向 overlay rail 300ms 过渡（Effect 重绘）（2026-12-26，goal round 77）
+
+### 85.1 对照与缺口
+
+- antd 6.7.2 `steps/style/index.js:82-85` 的 `item-rail` 声明 `transition: all ${motionDurationSlow}`（300ms，缺省 CSS ease）；titleBelow/dot 横向的 rail 同样必须随 current 平滑变色。
+- 本库 `ant/steps.go::stepsHorizontal` 的 titleBelow/dot 分支因 rail 跨项，用行级 `overlay.Draw` 画（`cfg.dot` 强制 titleBelow=true），颜色取自构建时 `stepsRailColor(t, stepsRailStatus(items,current,…))`。§84 已让默认横/竖 rail 用持久 `stepMotions[i].rail`，但 overlay 的 Draw 闭包不在样式绑定里：`current.Set(1)` 后整块重建时直接取新态色，rail 从 `#bfbfbf` 一帧硬跳 `#1677ff`（改前探针，720×240 StepsTitleVertical）。
+
+### 85.2 实现
+
+- `stepsHorizontal` 的 overlay.Draw 循环中 `color := stepMotions[i].rail.Get()`（不复用构建期 `stepsRailColor`）。Draw 不是响应式样式绑定，因此紧接着用 `ui.Effect(func() { for i := 0; i+1 < len(items); i++ { stepMotions[i].rail.Get() }; overlay.Repaint() })`：Effect 读取全部 rail AnimatedColor 订阅变化，每次补间帧重绘 overlay。Dynamic 重建时新 overlay 读到同一组持久 rail 值，继续补间。
+- 默认横/竖 rail 的 `stepsRail` 路径不动；titleBelow 的 dot 模式共用这条 overlay 路径，因此同步修复。布局/rail 起止几何/宽度/垂直坐标不变；无新公开 API，静态外观不变。`stepsRailColor` 仍由 `stepsMotionSet` 使用（另一路 target）。
+
+### 85.3 测试、证据
+
+- 在 `ant/uiux_steps_current_motion_test.go` 新增 `TestUIUXStepsTitleBelowRailColorTransition`：720×240，Column padding24 Fill，steps `StepsTitleVertical` current=0。以 StepProcess 图标的 bounds `{120,24,32,32}` 取中线 y=40，行内最长 `#bfbfbf` 段 x=155 长185（第一步→第二步 rail），采样 `(247,40)`。
+- 初始 rail `#bfbfbf`；`cur.Set(1)` 请求帧，`#bfbfbf→#b9bcc1→#88a8d4→#5290e8→#3283f5→#217bfb→#1878fe→#1677ff` 停帧；`cur.Set(0)` 回程同样经过中间色并精确回到 `#bfbfbf`。测试断言静止不请求帧、两个方向的中间色、终态与停帧。
+- 既有 Steps current filled/outlined/ hover/布局/Wave 测试全部通过；`go test ./ant -count=1` 通过；1556 张 `TestControlScreenshots` 通过且无静态变化；临时探针 `ant/r81_steps_titlebelow_probe_test.go` 已删（日志 `.audit/r81-*`）。
+
+### 85.4 仍保留 / 边界
+
+- 只补 titleBelow/dot 横向 overlay rail 颜色（默认横/竖 rail、dot 色等在 §84；dot 8→10 直径、icon transform/inset、subtitle 静态、glyph 数字↔Check↔Close 离散切换、Progress 百分比环仍未补）。未改 overlay 线起止/宽度/位置。
 - MyGo ReduceMotion 仅让 moves（Pose/Position/Size）直达，Colors 仍平滑（既有边界）。Upload list.js 文件图标/`picture.js:181` 图标 hover、Menu 几何、Notification 600ms/200ms 列表容器高度、MyGo ghost 退场内容子树、成功/Steps 渐变与逐控件“交互 / 精致感”等旧 backlog 不变；整体 goal 保持 active。

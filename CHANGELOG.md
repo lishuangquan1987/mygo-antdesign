@@ -4,6 +4,11 @@
 
 ## [Unreleased]
 
+### Round 77：Steps titleBelow/dot 横向 overlay rail 300ms 过渡（Effect 重绘）（2026-12-26，goal round 77）
+
+- **动效对齐**：antd 6.7.2 `steps/style/index.js:82-85` 的 `item-rail` 300ms transition（CSS ease）。本库 titleBelow/dot 横向 rail 用 `overlay.Draw` 画，颜色只取构建期 current，`cur.Set(1)` 时 `#bfbfbf` 一帧跳 `#1677ff`。`ant/steps.go` 让 Draw 读 `stepMotions[i].rail.Get()`，并加 `ui.Effect` 订阅 rail 的 AnimatedColor 后 `overlay.Repaint()`；dot 共用同一路径。几何/布局不变，无新 API。
+- **测试/截图**：在 `uiux_steps_current_motion_test.go` 新增 `TestUIUXStepsTitleBelowRailColorTransition`：720×240，StepsTitleVertical，Process图标 `{120,24,32,32}`、rail 采样 `(247,40)`：`#bfbfbf→#b9bcc1→#88a8d4→#5290e8→#3283f5→#217bfb→#1878fe→#1677ff` 停帧，回程经中间色回 `#bfbfbf`。全 Steps/ant、1556 golden（无变化）通过；docs/20 §85。
+
 ### Round 76：Steps current 切换颜色 300ms 过渡（持久 stepMotion）（2026-12-26，goal round 76）
 
 - **动效对齐**：antd 6.7.2 `steps/style/index.js:82-85` title/content/rail 与 `steps/style/icon.js:31-35` 图标 bg/border/color 均 300ms transition（CSS ease）。本库 current 变化会 `ui.Dynamic` 重建整段 Steps，状态色硬切。`ant/steps.go` 新增持久 `stepMotion`（每项 hovered 信号 + bg/border/fg/numFg/title/content/rail/dot AnimatedColor，hover 也并入 target），`stepsIconPalette` 提取共用配色；`stepsIcon`/`stepsTitle`/`stepsSection`/`stepsRail` 改读持久颜色，`stepsClickable` 用 `OnHover` 写持久 hovered 信号。无新公开 API，静态色/布局不变。

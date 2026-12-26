@@ -781,7 +781,7 @@ func stepsHorizontal(t *ui.Theme, current int, currentSig *ui.Signal[int], items
 				}
 				railGap := t.Space(1)
 				for i := 0; i+1 < len(items); i++ {
-					color := stepsRailColor(t, stepsRailStatus(items, current, cfg, i))
+					color := stepMotions[i].rail.Get()
 					x1 := r.X + (float32(i)+0.5)*itemW + iconSize/2 + railGap
 					x2 := r.X + (float32(i)+1.5)*itemW - iconSize/2 - railGap
 					if x2 <= x1 {
@@ -790,6 +790,14 @@ func stepsHorizontal(t *ui.Theme, current int, currentSig *ui.Signal[int], items
 					y := r.Y + iconSize/2 - w/2
 					p.Fill(ui.Rect{X: x1, Y: y, W: x2 - x1, H: w}, color, 0)
 				}
+			})
+			// overlay 的 Draw 不在样式绑定里；订阅持久 rail 动画值并每帧重绘，
+			// 让 titleBelow/dot 的横向 rail 也随 current 走 300ms 补间。
+			ui.Effect(func() {
+				for i := 0; i+1 < len(items); i++ {
+					stepMotions[i].rail.Get()
+				}
+				overlay.Repaint()
 			})
 		}
 	})

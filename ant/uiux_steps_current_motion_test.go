@@ -220,3 +220,103 @@ func TestUIUXStepsOutlinedCurrentColorTransition(t *testing.T) {
 		t.Fatal("outlined Steps current 切换后图标颜色未改变")
 	}
 }
+
+// TestUIUXStepsTitleBelowRailColorTransition：titleBelow 的横向 rail 不用
+// stepsRail Box，而是在行级 overlay.Draw 里绘制（dot 也走这条路径）。
+// Draw 不在样式绑定内：此前只在 current 重建时用静态状态色，所以 rail 从
+// wait #bfbfbf 一帧硬跳 Accent #1677ff。Round 77 让 Draw 读持久
+// stepMotions[i].rail.Get()，并用 ui.Effect 订阅这些 AnimatedColor 后
+// overlay.Repaint()，于是与其它状态色同走 300ms EaseCSS 补间。
+func TestUIUXStepsTitleBelowRailColorTransition(t *testing.T) {
+	cur := ui.NewSignal(0)
+	items := []ant.StepItem{
+		{Title: "第一步", Content: "说明一"},
+		{Title: "第二步", Content: "说明二"},
+		{Title: "第三步", Content: "说明三"},
+	}
+	tt := ui.NewTester(func() {
+		ant.Apply(ant.Light())
+		ui.Column().Style(s.Padding(24), s.Width(s.Fill)).Children(func() {
+			ant.Steps(cur, items, ant.StepsTitleVertical())
+		})
+	}, 720, 240)
+	defer tt.Close()
+	tt.SetLocale("zh-Hans")
+	tt.Frame()
+	tt.Frame()
+	var icon ui.Rect
+	for _, a := range tt.AccessAll() {
+		if a.Name == ant.DefaultLocale().StepProcess {
+			icon = ui.Rect{X: float32(a.Bounds.X), Y: float32(a.Bounds.Y), W: float32(a.Bounds.W), H: float32(a.Bounds.H)}
+			break
+		}
+	}
+	if icon.W == 0 {
+		t.Fatal("找不到 StepsTitleVertical 当前步图标")
+	}
+	cy := int(icon.Y + icon.H/2)
+	img := tt.Image()
+	// 在图标中线行找最长的 #bfbfbf 段（第一步之后到第二步之前的等待 rail）。
+	runX, runLen, start := 0, 0, 0
+	for x := 1; x <= 720; x++ {
+		same := x < 720 && uiuxPx(img, float32(x), float32(cy)) == 0xbfbfbf
+		if !same {
+			if x-start > runLen {
+				runX, runLen = start, x-start
+			}
+			start = x
+		}
+	}
+	if runLen < 8 {
+		t.Fatalf("titleBelow overlay 找不到 rail（灰色段长 %d）", runLen)
+	}
+	railPt := ui.Point{X: float32(runX + runLen/2), Y: float32(cy)}
+	rail := func() uint32 { return uiuxPx(tt.Image(), railPt.X, railPt.Y) }
+	before := rail()
+	if before != 0xbfbfbf {
+		t.Fatalf("titleBelow wait rail=%06x，want bfbfbf", before)
+	}
+	if tt.FrameRequested() {
+		t.Fatal("静止 titleBelow Steps 不应请求帧")
+	}
+	cur.Set(1)
+	tt.Frame()
+	if !tt.FrameRequested() {
+		t.Fatal("titleBelow Steps current 切换应启动 rail 颜色过渡")
+	}
+	seq := []uint32{rail()}
+	for i := 0; i < 30 && tt.FrameRequested(); i++ {
+		tt.Advance(16 * time.Millisecond)
+		tt.Frame()
+		seq = append(seq, rail())
+	}
+	if tt.FrameRequested() {
+		t.Fatal("titleBelow overlay rail 过渡超过预期帧仍未停稳")
+	}
+	if got := rail(); got != 0x1677ff {
+		t.Errorf("titleBelow process rail=%06x，want Accent 1677ff", got)
+	}
+	if !containsOtherThan(seq, before, 0x1677ff) {
+		t.Fatalf("titleBelow overlay rail 应经过中间色（不能一帧硬跳）：%06x", seq)
+	}
+	cur.Set(0)
+	tt.Frame()
+	if !tt.FrameRequested() {
+		t.Fatal("titleBelow rail 回程应启动颜色过渡")
+	}
+	back := []uint32{rail()}
+	for i := 0; i < 30 && tt.FrameRequested(); i++ {
+		tt.Advance(16 * time.Millisecond)
+		tt.Frame()
+		back = append(back, rail())
+	}
+	if tt.FrameRequested() {
+		t.Fatal("titleBelow overlay rail 回程超过预期帧仍未停稳")
+	}
+	if got := rail(); got != before {
+		t.Errorf("titleBelow rail 回程终态=%06x，want 初始 %06x", got, before)
+	}
+	if !containsOtherThan(back, 0x1677ff, before) {
+		t.Fatalf("titleBelow overlay rail 回程应经过中间色：%06x", back)
+	}
+}

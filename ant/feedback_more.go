@@ -1559,6 +1559,13 @@ func AnchorOnSelect(fn func(id string)) AnchorOption {
 	return func(c *anchorConfig) { c.onSelect = fn }
 }
 
+// anchorTitleMotion 对齐 antd 6.7.2 anchor/style/index.js:29-42：
+// `.ant-anchor-link-title` 声明 `transition: all ${motionDurationSlow}`
+// （300ms，未写 timing-function → CSS 默认 ease）；active 项的 title 由
+// colorText 转 colorPrimary。本库条目在 ui.Dynamic 中随 active 重建，所以把
+// AnimatedColor 放在条目循环的持久作用域，由新建的 Text 读取延续补间。
+var anchorTitleMotion = ui.Animation{Duration: 300 * time.Millisecond, Ease: internal.EaseCSS}
+
 // Anchor 锚点导航（antd Anchor 的目录部分）：高亮当前项，点击回调经
 // AnchorOnSelect 设置。active 是当前锚点的 AnchorItem.ID 信号（与 AnchorOnSelect
 // 的参数同一类型）：点击某项时先写回 active 再触发回调；ID 不匹配任何项
@@ -1627,6 +1634,12 @@ func Anchor(active *ui.Signal[string], items []AnchorItem, opts ...AnchorOption)
 	})
 	col.Children(func() {
 		for _, it := range items {
+			titleColor := ui.AnimateColorTo(func() style.Color {
+				if it.ID == active.Get() {
+					return style.Palette.Accent
+				}
+				return style.Palette.Text
+			}, anchorTitleMotion)
 			// antd 垂直 Anchor 条目左对齐 + 左侧指示条：ButtonBase 默认居中，
 			// 不定 Justify(Start) 时文字会在整列里水平居中、左边缘与
 			// 卡片标题对不齐，标签长短不同时还会参差。
@@ -1648,13 +1661,13 @@ func Anchor(active *ui.Signal[string], items []AnchorItem, opts ...AnchorOption)
 					item = item.Current(ui.CurrentLocation)
 				}
 				item.Children(func() {
-					fg := style.Palette.Text // antd link-title 为 colorText，仅激活项为 colorPrimary
-					if current {
-						fg = style.Palette.Accent
-					}
 					// 左侧 2px 轨道与激活墨条统一由列上的 DrawOver 绘制（见上），
 					// 条目内不再放指示条占位元素。
-					ui.Text(it.Label).Style(style.TextColor(fg), style.FontSize(t.FontSize), style.SingleLine(true))
+					ui.Text(it.Label).Style(
+						style.TextColor(func() style.Color { return titleColor.Get() }),
+						style.FontSize(t.FontSize),
+						style.SingleLine(true),
+					)
 				})
 				item.OnClick(func() {
 					active.Set(it.ID)

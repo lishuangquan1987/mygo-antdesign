@@ -4,6 +4,11 @@
 
 ## [Unreleased]
 
+### Round 73：Anchor 激活标题文字色 300ms 过渡（持久 AnimatedColor）（2026-12-26，goal round 73）
+
+- **动效对齐**：antd 6.7.2 `anchor/style/index.js:29-42` 的 `.ant-anchor-link-title` 声明 `transition: all 300ms`（motionDurationSlow，缺省 CSS ease），normal colorText、active colorPrimary。本库 Anchor 条目在 `ui.Dynamic` 中随 active 重建，此前静态设置 fg 硬切；`ant/feedback_more.go` 新增 `anchorTitleMotion`（300ms EaseCSS），在条目循环持久作用域创建 `titleColor := ui.AnimateColorTo(active?Accent:Text)`，新建 Text 读取 `titleColor.Get()`。active 语义、墨水条、几何/点击不变，无新 API。
+- **测试/截图**：新增 `uiux_anchor_title_motion_test.go::TestUIUXAnchorTitleColorTransitions`：500×240，Column padding16，三锚点。概览 rect `{32,21.76123,28,18.47754}`、设置 `{32,81.76123,28,18.47754}`；初始激活 396 / 未激活 93；点击设置后首帧 364/126 → 262/227 → 178/311 → 130/359 → 106/384 → 95/394 → 93/396 停帧，切回概览反向也有中间色并回 396/93。既有 Anchor 测试、全 ant、1556 golden（无变化）通过；docs/20 §81。
+
 ### Round 72：Drawer 关闭按钮图标 / 背景 200ms 过渡（hover + active）（2026-12-26，goal round 72）
 
 - **动效/静态色对齐**：antd 6.7.2 `drawer/style/index.js:145-183` 的 `.ant-drawer-close` 声明 `transition: all 200ms`（motionDurationMid，缺省 CSS ease）；默认 colorIcon、hover colorIconHover / colorBgTextHover、active colorBgTextActive。本库 Drawer 关闭按钮此前图标固定 TextTertiary（hover 不变色）、背景硬切、无 active。`ant/drawer.go` 改为按钮 TextColor（TextTertiary）+ Hover TextColor（Palette.Text）/ Background（FillSecondary）+ Pressed Background（Fill(t)）并挂 200ms EaseCSS `Colors:true`；Close Icon 去掉固定 IconColor 继承按钮色。项目 36×36 触控尺寸/位置/Label/点击关闭不变，无新 API。

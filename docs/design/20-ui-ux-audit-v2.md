@@ -2011,3 +2011,28 @@
 
 - 只补 Drawer 自身关闭按钮的 hover/active 颜色与背景 200ms；保留 36×36 项目触控口径（antd 24）。未改 Confirm / Tour 等其它关闭按钮、宽度/布局/关闭策略；未单独采样 active 图标色（antd `:active` 只改背景，图标沿 hover）。
 - MyGo ReduceMotion 仅让 moves（Pose/Position/Size）直达，Colors 仍平滑（既有边界）。Steps `current`、Upload list.js 文件图标/`picture.js:181` 图标 hover、Table expand 图标 transform/其余 transition、Menu 几何、Notification 600ms/200ms 列表容器高度、MyGo ghost 退场内容子树、成功/Steps 渐变与逐控件“交互 / 精致感”等旧 backlog 不变；整体 goal 保持 active。
+
+## 81. Round 73：Anchor 激活标题文字色 300ms 过渡（持久 AnimatedColor）（2026-12-26，goal round 73）
+
+### 81.1 对照与缺口
+
+- antd 6.7.2 `anchor/style/index.js:29-42` 的 `.ant-anchor-link-title` 声明 `transition: all ${motionDurationSlow}`（300ms，未写 timing-function → CSS 默认 ease），常态 `colorText`，`&-active > title` 为 `colorPrimary`。antd 没有 title hover 底色规则（本地既有非激活项 `Hover(Background(FillSecondary))` 是额外交互，未由 antd 声明）。
+- 本库 `ant/feedback_more.go::Anchor` 每条目在 `ui.Dynamic` 内随 `active.Get()` 重建，并在每次重建时用静态 `fg := Text / Accent` 设 TextColor：点击后旧选中项立即变 Text、新项立即变 Accent，无中间色。改前探针初始 minSum：概览 396（激活）、设置 93（未激活）；点击「设置」后立即 概览 93 / 设置 396，随后 6 帧仅是已有墨水条补间（标题无颜色中间帧）。
+
+### 81.2 实现
+
+- `ant/feedback_more.go` 新增包级 `anchorTitleMotion = ui.Animation{Duration: 300 * time.Millisecond, Ease: internal.EaseCSS}`。
+- Anchor 的 `for _, it := range items` 循环（`ui.Dynamic` 之外、每项持久作用域）创建 `titleColor := ui.AnimateColorTo(func() style.Color { if it.ID == active.Get() { return style.Palette.Accent }; return style.Palette.Text }, anchorTitleMotion)`；Dynamic 内新建的 Text 改用 `style.TextColor(func() style.Color { return titleColor.Get() })`，删除静态 fg 分支。active 切换导致 Dynamic 重建时，新 Text 读取同一持久 AnimatedColor，继续原补间。
+- `current` 仍用于 `item.Current(ui.CurrentLocation)`、非激活项 hover 底色与可访问语义；已有墨水条位置 300ms 过渡、条目高度/宽度/文案/点击回调均不变。无新 API，静态初态不变。
+
+### 81.3 测试、证据
+
+- 新增 `ant/uiux_anchor_title_motion_test.go::TestUIUXAnchorTitleColorTransitions`：500×240，Column padding16，`active="a1"`，三项 概览/明细/设置。`tt.Find` rect：概览 `{X:32,Y:21.76123,W:28,H:18.47754}`、设置 `{X:32,Y:81.76123,W:28,H:18.47754}`；`uploadMinRGBSum` 扫文字矩形。
+- 初始：激活概览 `396`、未激活设置 `93`；静止不请求帧。点击「设置」后请求帧，首帧 概览 `364` / 设置 `126` → `262`/`227` → `178`/`311` → `130`/`359` → `106`/`384` → `95`/`394` → `93`/`396` 停帧（旧项 Accent→Text，新项 Text→Accent）。
+- 再点击「概览」切回：同样请求帧并经过中间色，终态精确回到 概览 `396` / 设置 `93`，停帧后不再请求。测试断言两端约值（385–410 / 85–105）、双向中间色、终态精确与停稳。
+- 既有 Anchor 测试（`TestAnchorSelects`、`TestAnchorInkSlidesOver300ms`、`TestAnchorCurrentSemantics`）全部通过；`go test ./ant -count=1` 通过；1556 张 `TestControlScreenshots` 通过且无静态变化；临时探针 `ant/r77_anchor_title_probe_test.go` 已删（日志 `.audit/r77-*`）。
+
+### 81.4 仍保留 / 边界
+
+- 只补 antd 声明的 `.ant-anchor-link-title` 颜色 300ms；本地非激活项 hover 浅底仍按原样硬切（antd 无此 hover 规则，未为额外交互新增过渡）。墨水条 300ms ease-in-out 与条目几何/滚读语义不变。
+- MyGo ReduceMotion 仅让 moves（Pose/Position/Size）直达，Colors 仍平滑（既有边界）。Steps `current`、Upload list.js 文件图标/`picture.js:181` 图标 hover、Table expand 图标 transform/其余 transition、Menu 几何、Notification 600ms/200ms 列表容器高度、MyGo ghost 退场内容子树、成功/Steps 渐变与逐控件“交互 / 精致感”等旧 backlog 不变；整体 goal 保持 active。

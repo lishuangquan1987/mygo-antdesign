@@ -444,6 +444,12 @@
 - **测试/证据**：新增 `ant/uiux_drawer_close_motion_test.go::TestUIUXDrawerCloseHoverColorTransitions`（720×400，open=false→true 等入场停稳）。RoleButton「关闭」bounds {660,9.5,36,36}；背景点 `(b.X+3,cy)`，图标色 uploadMinRGBSum：初始 423/#ffffff → hover 首帧 354/#fcfcfc→192/#f5f5f5→123/#f1f1f1→96/#f0f0f0→93/#f0f0f0 停帧；Pressed bg #ebebeb→#e0e0e0→#dbdbdb→#d9d9d9 停帧；CancelPress #e2e2e2→#ebebeb→#efefef→#f0f0f0；移出 312/#fafafa→390/#fefefe→420/#ffffff→423/#ffffff 回初始停帧。全 Drawer、ant、1556 golden（无变化）过；探针 r76 已删；docs/20 §80。
 - **仍保留**：只补 Drawer 关闭按钮 hover/active 颜色与背景 200ms；保留 36×36 项目触控口径（antd 24）；未改 Confirm/Tour 等其它关闭按钮、宽度/布局/关闭策略；active 图标未单独采样。ReduceMotion Colors 仍平滑；Steps current、Upload list.js 文件图标/picture.js:181 图标 hover、Table expand transform/其余、Menu 几何、Notification 高度、MyGo ghost、逐控件精致感等旧 backlog；整体 goal active。
 
+### Round 73（goal round 73，2026-12-26 13:xx）
+
+- **已实现**：`ant/feedback_more.go` 新增 `anchorTitleMotion = ui.Animation{300ms, internal.EaseCSS}`；在 Anchor 条目循环持久作用域创建 `titleColor := ui.AnimateColorTo(func() style.Color { if it.ID == active.Get() { return style.Palette.Accent }; return style.Palette.Text }, anchorTitleMotion)`，`ui.Dynamic` 内新建 Text 用 `style.TextColor(func() style.Color { return titleColor.Get() })`，删除静态 fg 分支。对齐 antd 6.7.2 anchor/style/index.js:29-42 `.ant-anchor-link-title` all 300ms、colorText→colorPrimary（active）；current/Current 语义、墨水条与几何不变，无新 API。
+- **测试/证据**：新增 `ant/uiux_anchor_title_motion_test.go::TestUIUXAnchorTitleColorTransitions`（500×240，Column padding16，a1 概览a2 明细a3 设置）。概览 rect {32,21.76123,28,18.47754}、设置 {32,81.76123,28,18.47754}；uploadMinRGBSum 初始激活 396/未激活 93 → 点击设置首帧 概览364/设置126 → 262/227 → 178/311 → 130/359 → 106/384 → 95/394 → 93/396 停帧；切回概览也经过中间色并精确回 396/93。全 Anchor 测试、ant、1556 golden（无变化）过；探针 r77 已删；docs/20 §81。
+- **仍保留**：只补 antd `.ant-anchor-link-title` active 颜色 300ms；本地额外非激活 hover 浅底仍硬切（antd 无此规则）。ReduceMotion Colors 仍平滑；Steps current、Upload list.js 文件图标/picture.js:181 图标 hover、Table expand transform/其余、Menu 几何、Notification 高度、MyGo ghost、逐控件精致感等旧 backlog；整体 goal active。
+
 ---
 
 ## 0. 用户要求与当前停止点

@@ -289,6 +289,13 @@ func copyActionColors(t *ui.Theme, success bool) (base, hover, pressed s.Color) 
 	return t.Accent, HoverLightColor(t, t.Accent), ActiveColor(t, t.Accent)
 }
 
+// typographyActionMotion 对齐 antd 6.7.2 style/index.js:145-165 的 operationUnit：
+// 复制/展开/编辑等 Typography 操作单元声明 `transition: all 300ms`
+// （motionDurationSlow，未写 timing-function → CSS 默认 ease）。本库已实现的
+// 操作单元是复制按钮（Copy / Check），hover 的 colorLink→colorLinkHover 需要
+// 补间；copy-success 态三色均为 colorSuccess，hover 不改变颜色。
+var typographyActionMotion = ui.Animation{Duration: 300 * time.Millisecond, Ease: internal.EaseCSS}
+
 func withCopyAction(build func() ui.Element, cfg *paraConfig, text string) ui.Element {
 	c := ui.Current()
 	t := ui.Untrack(c.Theme)
@@ -319,6 +326,7 @@ func withCopyAction(build func() ui.Element, cfg *paraConfig, text string) ui.El
 					s.TextColor(base),
 					s.Hover(s.TextColor(hover)),
 					s.Pressed(s.TextColor(pressed)),
+					ui.Animate(&ui.Transition{Animation: typographyActionMotion, Colors: true}),
 				).Label(tip)
 				btn.Children(func() { Icon(svg, IconSizeDIP(t.Space(3.5))) })
 				// 写入剪贴板并进入「复制成功」态；3 秒后恢复（期间再次点击会顺延）。

@@ -1935,3 +1935,27 @@
 
 - 只补 action icon 的 error 色 300ms；picture.js:181 的图标 color hover 未迁移；文件图标 Error 色过渡未新增（antd list.js 对其无 transition 声明）。Upload 列表动作按钮 opacity 仍按 antd 无 transition（瞬时）设计，未改。
 - MyGo ReduceMotion 仅让 moves（Pose/Position/Size）直达，Colors 仍平滑（既有边界）。Steps `current`、Upload list.js 文件图标、Table expand 图标 transform/其余 transition、Menu 几何、Notification 600ms/200ms 列表容器高度、MyGo ghost 退场内容子树、成功/Steps 渐变与逐控件“交互 / 精致感”等旧 backlog 不变；整体 goal 保持 active。
+
+## 78. Round 70：Typography 复制按钮 hover 颜色 300ms 过渡（operationUnit）（2026-12-26，goal round 70）
+
+### 78.1 对照与缺口
+
+- antd 6.7.2 `typography/style/index.js:51-76` 把 `typography-expand / collapse / edit / copy` 操作按钮交给 `style/index.js:145-165` 的 `operationUnit(token)`：声明 `transition: all ${motionDurationSlow}`（300ms；未写 timing-function → CSS 默认 ease），`color: colorLink`、`:hover colorLinkHover`、`:active colorLinkActive`。复制成功态按 `typography/style/mixins.js:250` 起保持 `colorSuccess`（含 hover）。
+- 本库已实现的 operationUnit 操作只有复制按钮（`ant/typography.go::withCopyAction` 的 Copy / Check）。其 ButtonBase `.Style` 已有 `s.TextColor(base)`、`s.Hover(s.TextColor(hover))`、`s.Pressed(s.TextColor(pressed))`，但没有任何 `ui.Animate`：hover 从 `colorLink` 到 `colorLinkHover` 硬切。
+
+### 78.2 实现
+
+- `ant/typography.go` 新增包级 `typographyActionMotion = ui.Animation{Duration: 300 * time.Millisecond, Ease: internal.EaseCSS}`，对齐 antd operationUnit 的 `all 300ms` 缺省 ease。
+- `withCopyAction` 的 `copyBtn` ButtonBase Style 追加 `ui.Animate(&ui.Transition{Animation: typographyActionMotion, Colors: true})`。Copy 与 Check 两个按钮都经同一 `copyBtn` 构造（`ui.Show(copied, …)`），因此两者均带 300ms Colors；Check（复制成功）三态同为 `colorSuccess`，颜色本身不变。
+- 不改 `copyActionColors` 的三态色值、按钮 16×16/图标尺寸、Label、点击/剪贴板、3 秒成功计时、`ui.Show` 的节点切换；无新 API。展开/编辑操作本库未实现，不在本轮。
+
+### 78.3 测试、证据
+
+- 新增 `ant/uiux_typography_action_motion_test.go::TestUIUXTypographyCopyHoverColorTransition`：480×120 Tester，`Row` padding20，`Paragraph("订单号 202411260001", TextCopyable())`，locale zh-Hans。RoleButton「复制」bounds `{X:168.66211,Y:23.0005,W:16,H:16}`；用 `uploadMinRGBSum` 扫按钮矩形最深像素和。
+- 初始 minSum=`402`（colorLink `#1677ff` 抗锯齿后约值）。`MoveTo` 按钮中心：请求帧，首帧 `417` → `464` → `502` → `524` → `535` → `540`（colorLinkHover `#69b1ff`）停帧。再移出到 (2,2)：请求帧，首帧 `525` → `479` → `440` → `418` → `407` → `402` 精确回初始并停帧。测试断言静止不请求帧、两端约值（395–410 / 530–550）、两级间有中间色、回程精确回初值、预算内停稳。
+- 既有 Typography / Copy 测试全部通过（`TestTypographyCopyTimerResets`、`TestCopyActionColorsFollowOperationUnit`、`TestTitleTypographyOptions`、`TestCopyableButtonInlineWithText`、`TestTypographyThemeAndDensity`）；`go test ./ant -count=1` 通过；1556 张 `TestControlScreenshots` 通过且无静态变化；临时探针 `ant/r74_typography_copy_probe_test.go` 已删（日志 `.audit/r74-*`）。
+
+### 78.4 仍保留 / 边界
+
+- 只补 operationUnit 的 hover 颜色 300ms；本库未实现 Typography 展开/折叠/编辑操作按钮，也未改链接下划线、focus 文字色等 operationUnit 其余属性；复制成功后 `ui.Show` 仍直接换 Check 节点（Success 三态一致，无可见颜色补间）。
+- MyGo ReduceMotion 仅让 moves（Pose/Position/Size）直达，Colors 仍平滑（既有边界）。Steps `current`、Upload list.js 文件图标/`picture.js:181` 图标 hover、Table expand 图标 transform/其余 transition、Menu 几何、Notification 600ms/200ms 列表容器高度、MyGo ghost 退场内容子树、成功/Steps 渐变与逐控件“交互 / 精致感”等旧 backlog 不变；整体 goal 保持 active。

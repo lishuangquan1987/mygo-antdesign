@@ -426,6 +426,12 @@
 - **测试/证据**：新增 `ant/uiux_upload_action_motion_test.go::TestUIUXUploadActionIconStatusColorTransition`（600×260，Column padding20，Upload a.zip；先 hover 行显示移除按钮并等行背景停稳）。移除按钮 bounds {552,159.11719,20,20}；uploadMinRGBSum 初始 345 → Set Error 首帧 350→387→428→453→464→471→472 停帧；回 Done 432→389→369→351→346→345 停帧。golden：extra-29（缺口控件/上传状态）四主题变化 21–40px（bbox 5–8px 灰→红），删除重生成后全 1556 张 TestControlScreenshots 通过；全 Upload 测试过；探针 r73 已删；docs/20 §77。
 - **仍保留**：只补 action icon error 色；picture.js:181 图标 color hover 未做；文件图标 Error 色过渡未加（antd 无 transition 声明）；动作按钮 opacity 仍瞬时（antd 无 transition）。ReduceMotion Colors 仍平滑；Steps current、Table expand transform/其余、Menu 几何、Notification 高度、MyGo ghost、逐控件精致感等旧 backlog；整体 goal active。
 
+### Round 70（goal round 70，2026-12-26 12:xx）
+
+- **已实现**：`ant/typography.go` 新增 `typographyActionMotion = ui.Animation{300ms, internal.EaseCSS}`，并在 `withCopyAction` 的 `copyBtn` ButtonBase Style 追加 `ui.Animate{Animation: typographyActionMotion, Colors:true}`，对齐 antd 6.7.2 `style/index.js:145-165` operationUnit 的 `all 300ms`（Typography 复制/展开/编辑操作共用；本库只实现复制）。Copy / Check 同经 `copyBtn` 构造；三态色值、Label、点击/剪贴板、3 秒成功计时、尺寸不变，无新 API。
+- **测试/证据**：新增 `ant/uiux_typography_action_motion_test.go::TestUIUXTypographyCopyHoverColorTransition`（480×120，Row padding20，Paragraph “订单号 202411260001” + TextCopyable）。RoleButton「复制」bounds {168.66211,23.0005,16,16}；`uploadMinRGBSum` 初始 402（colorLink）→ hover 首帧 417→464→502→524→535→540（colorLinkHover）停帧→移出 525→479→440→418→407→402 回初始停帧。全 Typography/Copy 测试、全 ant、1556 golden（无变化）过；探针 r74 已删；docs/20 §78。
+- **仍保留**：只补 operationUnit 复制按钮 hover 颜色 300ms；本库无 Typography 展开/折叠/编辑按钮；复制成功 `ui.Show` 仍节点切换且 Success 三态一致。ReduceMotion Colors 仍平滑；Steps current、Upload list.js 文件图标/picture.js:181 图标 hover、Table expand transform/其余、Menu 几何、Notification 高度、MyGo ghost、逐控件精致感等旧 backlog；整体 goal active。
+
 ---
 
 ## 0. 用户要求与当前停止点

@@ -4,6 +4,11 @@
 
 ## [Unreleased]
 
+### Round 70：Typography 复制按钮 hover 颜色 300ms 过渡（2026-12-26，goal round 70）
+
+- **动效对齐**：antd 6.7.2 `typography/style/index.js:51-76` 的复制/展开/编辑操作按钮共用 `style/index.js:145-165` 的 `operationUnit`，声明 `transition: all 300ms`（motionDurationSlow，缺省 CSS ease），hover `colorLink→colorLinkHover`。本库 `ant/typography.go` 的复制按钮此前 Hover/Pressed 颜色硬切；新增 `typographyActionMotion`（300ms EaseCSS），给 Copy / Check 的 ButtonBase 挂 `Colors:true`。三态色值、复制内容、3 秒成功计时、按钮尺寸/标签不变，无新 API。
+- **测试/截图**：新增 `uiux_typography_action_motion_test.go::TestUIUXTypographyCopyHoverColorTransition`：480×120，RoleButton「复制」bounds `{168.66211,23.0005,16,16}`，用 `uploadMinRGBSum`：初始 `402`（colorLink）；hover 首帧 `417→464→502→524→535→540`（colorLinkHover）停帧；移出 `525→479→440→418→407→402` 回初始并停帧。全 Typography/Copy 测试、全 ant、1556 golden（无变化）通过；docs/20 §78。
+
 ### Round 69：Upload 列表操作图标 error 态颜色 300ms 过渡（2026-12-26，goal round 69）
 
 - **动效/静态色对齐**：antd 6.7.2 `upload/style/list.js:49-51` 操作区 icon `transition: all 300ms`（缺省 CSS ease），`:85-89` error 态转 `colorError`。`ant/upload.go` 在 ForStore 行作用域创建持久 `actionColor := ui.AnimateColorTo(Error→Danger / 否则 TextMuted, 300ms EaseCSS)`；移除 Close Icon 改用 `s.TextColor(func(){ return actionColor.Get() })`，重建的 ui.Dynamic 子 Icon 仍承接同一补间。尺寸/Label/点击/disabled 语义不变，无新 API。

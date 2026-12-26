@@ -4,6 +4,12 @@
 
 ## [Unreleased]
 
+### Round 125：可排序 Table 表头分隔线补齐 hover 200ms 淡出（2026-12-27，goal round 125）
+
+- **缺口/修复**：antd `table/style/index.js:95-104` th::before `background-color motionDurationMid` 200ms（默认 ease），`sorter.js:17-21` 可排序表头 hover 时 `::before` 目标 `transparent !important`；本地 DrawOver 旧静态画 `internal.BorderSecondary(t)`，父背景 300ms 到同色只造成“假消失”（暗色旧线 46,46,46 vs hover 底 39,39,39）。现 `ant/table.go:663-693` 的 sortable cell 增加 `sortHover`（NewSignal/OnHover），`AnimateColorTo` 200ms EaseCSS 在 hover 目标 Transparent/否则 BorderSecondary，DrawOver 用动画色；非排序格保持静态。
+- **测试/证据**：新增 `ant/uiux_table_sorter_separator_motion_test.go:21::TestUIUXTableSortableSeparatorHoverFade`：hover 首帧线已离开 f0（且不等于底）、停稳线=底=f0、移出首帧线与底同色、移出停稳回 f0/fafafa；旧实现失败。Golden 审核：light 不变；仅暗色 `table-05` 2 张变化，Pillow 确认 standard 8px/compact6px `46,46,46→39,39,39` 等于 hover 底，备份 `.audit/r132-golden-old` 后白名单重生成并通过 1556 全量。探针删，日志 `.audit/r132-*`。
+- **边界**：只补 sortable 表头既有分隔线 hover/移出 200ms 颜色；非排序、bordered、几何/位置、背景300、排序/焦点/点击/aria/API不改；暗色覆盖终态、未另测其它主题/尺寸中间帧；旧 backlog 不变，整体 goal active。
+
 ### Round 124：Card Tabs 键盘焦点环改为 antd genFocusOutline(-3) 内缩几何（2026-12-27，goal round 124）
 
 - **焦点对齐**：antd 6.7.2 `tabs/style/index.js:6-32 genCardStyle` 的 `:29` 对卡片页签外层用 `genFocusOutline(token,-3)`（3px colorPrimaryBorder，offset -3），`:30-32` 关掉内层 btn outline；普通线型页签 `:595` 用默认 offset1 外扩。本地 `tabsCardTab` 原依赖主题 `FocusRingOffset=1`，旧探针 560×180 Light padding24：卡片「概览」62×40，Tab 后外环 y20-22/x20-22/底65-67，与卡片内缩不符。现 `ant/tabs.go:432-437` 仅给 card ButtonBase 链加 `FocusRingOffset(-3)`。

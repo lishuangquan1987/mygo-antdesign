@@ -676,6 +676,14 @@
 - **验证**：`go test ./ant -run Progress -count=1`、`go test ./ant-mobile -count=1`（含 Progress success/渐变与 16 张 mobile golden）通过；gofmt、git diff --check 干净。docs20 §117、CHANGELOG Round109。无 golden/API/行为变化。
 - **仍保留**：Notification 600ms/200ms 容器高度、Menu 几何（本地无独立 Menu 状态）、ghost 退场内容子树、ReduceMotion 等旧 backlog 不变；整体 goal active。
 
+### Round 125（goal round 125，2026-12-27 00:xx）
+
+- **缺口/旧探针**：antd table/style/index.js:95-104 th::before background-color 200ms，sorter.js:17-21 sortable hover `::before transparent !important`；本地 DrawOver 静态 BorderSecondary，只有父背景300到同色后假消失。旧探针760×260 Light padding24 部门可排序：线x261 idle f0/bg fafafa，hover 首帧 f0/bg f9，16ms仍f0/bg f5；暗色 table-05 golden 旧线46,46,46 vs hover底39,39,39。
+- **实现**：ant/table.go:663-693：sortable cell `sortHover=ui.NewSignal(false)`、`cell.OnHover` 写入；sepColor 用 `AnimateColorTo`（200ms EaseCSS）hover→Transparent/否则 BorderSecondary；DrawOver 用动态 sepColor；非sortable静态。几何/父背景/排序/点击不动。
+- **验证**：新增 `ant/uiux_table_sorter_separator_motion_test.go:21::TestUIUXTableSortableSeparatorHoverFade`：hover首帧线非f0且非底、停稳线=底=f0；移出首帧线与底同色、停稳回f0/fafafa。Golden：light两张一致；仅table-05暗standard8px/compact6px 46→39等于hover底；旧图存 `.audit/r132-golden-old`，白名单删除重生成后完整1556二次通过。full ant PASS；探针删，docs20 §133，日志 `.audit/r132-*`。
+- **同步**：本轮开头补推前两commit两次仍网络失败；本轮提交后再一起推，最终以 origin/main...HEAD 核实。
+- **边界**：只给sortable表头既有分隔线补hover/移出200ms；其它主题/尺寸中间帧未另测；旧 backlog 不变；整体 goal active。
+
 ### Round 124（goal round 124，2026-12-27 00:xx）
 
 - **缺口/旧探针**：antd tabs/style/index.js:6-32 genCardStyle 的 :29 对卡片页签外层 `genFocusOutline(token,-3)`，:595 普通线型用默认 offset1。本地 tabsCardTab 没设 offset→主题外扩。旧探针 560×180 Light padding24，Tab聚焦「概览」：线型 bounds28×30.478 环 y20-22 x20-22 正常；卡片 bounds62×40 旧环 y20-22/x20-22/底65-67 应为内缩。

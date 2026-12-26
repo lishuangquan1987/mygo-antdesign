@@ -3175,3 +3175,25 @@
 
 - 本轮只改 Card Tabs（含 `TabsCard`）的键盘焦点环内缩位置；未改普通/换行/竖向 Tabs 的焦点环（线型回归断言确认不误伤），未改颜色目标/尺寸/几何/点击/aria/API。像素断言覆盖 Light standard 的未选中卡片页签；其它尺寸、暗色、HighContrast、disabled/selected 的组合沿用同一 ButtonBase 链/主题，未各写像素测试。
 - 旧 backlog（Notification 600ms/200ms 容器高度、Menu 几何、ghost 退场内容子树、ReduceMotion 等）不变；整体 goal 保持 active。
+
+## 133. Round 125：可排序 Table 表头分隔线补齐 hover 200ms 淡出（2026-12-27，goal round 125）
+
+### 133.1 对照与缺口
+
+- antd 6.7.2 `table/style/index.js:95-104` 给表头 `th::before` 短竖分隔线声明 `background-color motionDurationMid`（200ms，缺省 CSS 默认 ease）；`table/style/sorter.js:17-21` 的 `th.column-has-sorters:hover::before { background-color: transparent !important }` 让可排序表头 hover 时把这条线变为透明（过渡仍由 ::before 自己的 200ms transition 执行）。本地 `ant/table.go` 的 DrawOver 原先始终用静态 `internal.BorderSecondary(t)` 画 1px 线，只有父表头背景在 300ms 内跑到同色后“看似消失”，线本身没有淡出。
+- **旧探针**（760×260 Light standard，Column padding24，可排序列 部门/人数 + 备注；表头「部门」bounds 中 y=51；线在 x=261）：idle 线 `f0f0f0`、底 `fafafa`；hover 首帧线仍 `f0f0f0`（底 `f9f9f9`），16ms 仍 `f0f0f0`（底 `f5f5f5`）；到 96ms 父底 `f0f0f0` 后线与底同色。**暗色 golden** `table-05`（示例「排序变化回调」，点击「姓名」后等 200ms，指针仍悬停）更直接：旧线 `RGB(46,46,46)` 与 hover 底 `RGB(39,39,39)` 不同，线保持可见。
+
+### 133.2 实现
+
+- `ant/table.go:663-693`：可排序表头每格新增 `sortHover = ui.NewSignal(false)`（`:669`），`cell.OnHover` 写入（`:671`）；表头分隔线 `sepColor()` 在可排序格用 `ui.AnimateColorTo`（`:682-688`，200ms `internal.EaseCSS`）在 `sortHover` 为真时目标 `style.Transparent`、否则 `internal.BorderSecondary(t)`；非排序列仍静态色。`cell.DrawOver`（`:690-692`）改画 `sepColor()`，因此线自身随 hover 在 200ms 内淡出/移出淡回；宽度/位置/1.6em 长度/末列不画/排序背景 Arrow 等均不改。
+
+### 133.3 验证
+
+- 新增 `ant/uiux_table_sorter_separator_motion_test.go:21::TestUIUXTableSortableSeparatorHoverFade`：同 760×260 fixture，找线 x=261；idle 线 f0/底 fafafa；hover 首帧线已非 f0 且非邻居底，随后停稳线=底=f0；移出首帧线仍与底同色（旧静态线会留下 f0 差），移出停稳回线 f0/底 fafafa。旧实现会在 hover 首帧 `firstLine == lineRest` 处失败。
+- **Golden 审核**：`go test ./samples -run '^TestControlScreenshots$'` 首次只差 `table-05-dark-standard/compact`。用 `GOLDEN_OUT=.audit/r132-golden-new` 渲染并 Pillow 比对：light 两张逐字节相同；dark standard 仅 bbox `(239,46,240,54)` 的 8 像素、compact 仅 bbox `(239,39,240,45)` 的 6 像素，全部 `(46,46,46)→(39,39,39)`，新像素等于相邻 hover 表头底；旧图备份 `.audit/r132-golden-old`，两文件与新候选 SHA256 相等。备份后仅删除这 2 个白名单基线、重跑完整 1556 张截图通过，二次比对通过。
+- 其余：`go test ./ant -run '^TestUIUXTableSortableSeparatorHoverFade$' -count=1 -v` PASS；`go test ./ant -count=1` PASS；`TestControlScreenshots` PASS（1556，2 张预期暗色表头更新）。临时探针 `ant/r132_table_separator_probe_test.go` 已删，日志 `.audit/r132-*`。
+
+### 133.4 仍保留 / 边界
+
+- 本轮只给可排序 Table 表头的既有短竖分隔线补 hover/移出 200ms CSS ease 颜色淡出；非排序表头、bordered 表头（用 border-inline-end，无这条伪线）、线宽/位置/长度、表头背景 300ms、排序箭头/排序状态、焦点、点击/aria/API 均不改。只像素采样 Light standard 的可排序表头 hover，暗色通过 `table-05` golden 覆盖了最终透明态；未另测其余主题/尺寸中间帧。
+- 旧 backlog（Notification 600ms/200ms 容器高度、Menu 几何、ghost 退场内容子树、ReduceMotion 等）不变；整体 goal 保持 active。

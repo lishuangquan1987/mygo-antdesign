@@ -660,21 +660,36 @@ func Table(columns []TableColumn, rows [][]string, opts ...TableOption) ui.Eleme
 						cellStyle = append(cellStyle, style.Grow(1))
 					}
 					var cell ui.Element
+					var sortHover *ui.Signal[bool]
 					if col.Sortable {
 						// 仅可排序列用按钮底座：让列头可通过键盘聚焦/激活；
 						// 不可排序列用普通行，避免每个表头都进入 Tab 顺序并被
 						// 读屏误报为按钮。可排序列同时是列头（aria-sort 的载体）。
 						// Group 让排序指示随整格（标题 + 箭头）悬停着色。
+						sortHover = ui.NewSignal(false)
 						cell = ui.ButtonBase().Style(cellStyle...).Role(ui.RoleColumnHeader).Label(col.Title).Group()
+						cell.OnHover(func(in bool) { sortHover.Set(in) })
 					} else {
 						cell = ui.Row().Style(cellStyle...)
 					}
 					if !cfg.bordered && ci < len(columns)-1 {
 						// antd 表头单元格分隔线（th::before）：1px × 1.6em 的短竖线、
-						// 垂直居中、colorBorderSecondary；末列不画。
+						// 垂直居中、colorBorderSecondary；末列不画。sorter.js:17-21
+						// 覆盖可排序表头 hover：::before 变 transparent（通用
+						// thead::before 的 background-color 200ms，缺省 CSS ease）。
+						sepColor := func() style.Color { return internal.BorderSecondary(t) }
+						if sortHover != nil {
+							sepAnim := ui.AnimateColorTo(func() style.Color {
+								if sortHover.Get() {
+									return style.Transparent
+								}
+								return internal.BorderSecondary(t)
+							}, ui.Animation{Duration: 200 * time.Millisecond, Ease: internal.EaseCSS})
+							sepColor = func() style.Color { return sepAnim.Peek() }
+						}
 						cell.DrawOver(func(p *ui.Painter, r ui.Rect) {
 							h := internal.Rem(t, 1.6)
-							p.Fill(ui.Rect{X: r.X + r.W - 1, Y: r.Y + (r.H-h)/2, W: 1, H: h}, internal.BorderSecondary(t), 0)
+							p.Fill(ui.Rect{X: r.X + r.W - 1, Y: r.Y + (r.H-h)/2, W: 1, H: h}, sepColor(), 0)
 						})
 					}
 					cell.Children(func() {

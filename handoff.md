@@ -408,6 +408,12 @@
 - **测试/证据**：新增 `ant/uiux_breadcrumb_motion_test.go::TestUIUXBreadcrumbLinkColorTransition`（480×100，Column padding24 Fill；Breadcrumbs 首页/组件 OnClick + 按钮）。tt.Find("首页") rect {24,24,28,18.47754}，link RoleButton bounds {20,24,36,18.47754}，纯背景点(22,26)。初始文字 minSum 420、背景白；MoveTo 文本中心后：文字 333→186→117→90→87 停帧，背景首帧即 #f0f0f0 且全程保持；移出文字159→315→390→417→420，背景首帧回白并保持。现有 BreadcrumbAndTabs、BreadcrumbLastItemInteractive 过；全 ant 与 TestControlScreenshots（1556 无变化）过；探针 r70 已删；docs/20 §74。
 - **仍保留**：只补 Breadcrumb 链接文字色过渡；静态色沿用原实现；背景即时（符合 antd）。ReduceMotion Colors 仍平滑；Steps current、Upload list.js 文本/icon、Table expand transform/其余 Table transition、Menu 几何、Notification 高度、MyGo ghost、逐控件精致感等旧 backlog；整体 goal active。
 
+### Round 67（goal round 67，2026-12-26 12:xx）
+
+- **已实现**：`ant/upload.go` Upload 列表行 `rowAttrs` 追加 `s.TextColor(func() s.Color { f:=store.Get(); Error→s.Palette.Danger; disabled→internal.TextDisabled(t); else s.Palette.Text })`；删除 `ui.Dynamic` 内的 `nameColor` 和三处文件名 `s.TextColor(nameColor)`，让 Done/Uploading/Error 的 name Text 继承持久行文字色，借行已有 300ms `uploadHoverColorMotion Colors` 完成 `transition: all 300ms`（antd upload/style/list.js:37 + error color list.js:82-87）。不改结构/布局/进度/删除/无障碍，无新 API。
+- **测试/证据**：新增 `ant/uiux_upload_filename_motion_test.go::TestUIUXUploadFilenameStatusColorTransition`（600×260，Column padding20，Upload a.zip Done）。tt.Find("a.zip") 初始 rect {52,159.87842,492,18.47754}（Error 后变 {52,150.95947,30.65918,18.47754}）；采样初始 rect 的 uploadMinRGBSum：初始 93；Set Error("网络中断") 后请求帧首帧 105→197→298→359→391→406→411 停帧；Set Done 400→307→208→146→112→99→93 回初始。所有 Upload 测试过；全 ant 与 TestControlScreenshots（1556 无变化）过；探针 r71 已删；docs/20 §75。
+- **仍保留**：list.js:51 action icon color transition、picture.js:181 图标 color hover 未做；文件图标 Error 色过渡未加（antd 该 icon 无 transition）。ReduceMotion Colors 仍平滑；Steps current、Table expand transform/其余、Menu 几何、Notification 高度、MyGo ghost、逐控件精致感等旧 backlog；整体 goal active。
+
 ---
 
 ## 0. 用户要求与当前停止点

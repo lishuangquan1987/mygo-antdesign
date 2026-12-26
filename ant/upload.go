@@ -399,6 +399,20 @@ func Upload(files *ui.Signal[[]UploadFile], opts ...UploadOption) ui.Element {
 				ui.Animate(&ui.Transition{Animation: uploadHoverColorMotion, Opacity: true, Size: true, Colors: true}),
 				s.Enter(s.Collapse(true), s.Opacity(0)),
 				s.Exit(s.Collapse(true), s.Opacity(0)),
+				// antd upload/style/list.js:37：文件名 `transition: all 300ms`。
+				// 文件名由下面的 ui.Dynamic 随 Status 重建，子 Text 无法自己
+				// 保留过渡；把颜色放在持久的行上，让新 Text 继承正在补间的
+				// 行文字色（Colors 已在上面的 300ms Transition 里）。
+				s.TextColor(func() s.Color {
+					f := store.Get()
+					if f.Status == UploadError {
+						return s.Palette.Danger
+					}
+					if cfg.disabled {
+						return internal.TextDisabled(t)
+					}
+					return s.Palette.Text
+				}),
 			}
 			if !cfg.disabled {
 				rowAttrs = append(rowAttrs, s.Hover(s.Background(s.Palette.SurfaceHover)))
@@ -414,22 +428,15 @@ func Upload(files *ui.Signal[[]UploadFile], opts ...UploadOption) ui.Element {
 						iconColor = s.Palette.Danger
 					}
 					Icon(File, IconSizeDIP(t.Space(4)), IconColor(iconColor))
-					nameColor := s.Palette.Text
-					if isErr {
-						nameColor = s.Palette.Danger
-					}
-					if cfg.disabled {
-						nameColor = internal.TextDisabled(t)
-					}
 					if f.Status == UploadDone {
 						// 名称占满剩余宽度，操作按钮靠右（antd .ant-upload-list-item-actions）。
-						ui.Text(f.Name).Style(s.TextColor(nameColor), s.FontSize(t.FontSize), s.Grow(1), s.SingleLine(true))
+						ui.Text(f.Name).Style(s.FontSize(t.FontSize), s.Grow(1), s.SingleLine(true))
 					} else {
 						// 上传中 / 失败：名称下方一行进度条（或错误文案），antd 的
 						// list-item-progress 位置。
 						content := ui.Column().Style(s.Grow(1), s.Gap(t.Space(0.5)), s.Align(s.Start))
 						content.Children(func() {
-							ui.Text(f.Name).Style(s.TextColor(nameColor), s.FontSize(t.FontSize), s.SingleLine(true))
+							ui.Text(f.Name).Style(s.FontSize(t.FontSize), s.SingleLine(true))
 							if f.Status == UploadUploading {
 								pct := clampPercent(f.Percent)
 								bar := ui.Row().Style(

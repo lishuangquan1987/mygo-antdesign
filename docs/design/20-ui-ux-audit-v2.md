@@ -1662,7 +1662,7 @@
 
 ### 66.4 仍保留 / 边界
 
-- 只给 picture-card actions 的「移除」提示 opacity 铺了 300ms；list.js:37 的 file name `all 300ms`、list.js:51 的 action icon color transition、picture.js:181 的图标 color hover 尚未迁移（部分还在 `ui.Dynamic` 重建路径上）。Upload 列表的移除按钮 opacity 在 antd 中无 transition，故意保持瞬时。
+- 只给 picture-card actions 的「移除」提示 opacity 铺了 300ms；list.js:51 的 action icon color transition、picture.js:181 的图标 color hover 尚未迁移（部分还在 `ui.Dynamic` 重建路径上）；list.js:37 的 file name `all 300ms` 已由 Round 67（§75）用持久行 TextColor 继承补齐。Upload 列表的移除按钮 opacity 在 antd 中无 transition，故意保持瞬时。
 - MyGo ReduceMotion 仅让 moves（Pose/Position/Size）直达，Opacity/Colors 仍平滑（既有边界）。Steps `current` 状态重建过渡仍未做（§57.4）；Table 表头 th/其它 transition（§58.4）、Menu 几何、Notification 600ms/200ms 列表容器高度、MyGo ghost 退场内容子树、成功/Steps 渐变与逐控件“交互 / 精致感”等旧 backlog 不变；整体 goal 保持 active。
 
 ## 67. Round 59：Select 家族下拉选项 300ms 背景过渡（2026-12-26，goal round 59）
@@ -1860,4 +1860,28 @@
 ### 74.4 仍保留 / 边界
 
 - 只补 Breadcrumb 链接文字色路径；静态色仍沿用原实现（非末项 TextTertiary / 末项可交互 Text）。link 的 hover 背景即时（与 antd 一致），未对其它 Breadcrumb 像素/分隔符做改动。
-- MyGo ReduceMotion 仅让 moves（Pose/Position/Size）直达，Colors 仍平滑（既有边界）。Steps `current`、Upload list.js 文件名/图标、Table expand 图标 transform/剩余 transition、Menu 几何、Notification 600ms/200ms 列表容器高度、MyGo ghost 退场内容子树、成功/Steps 渐变与逐控件“交互 / 精致感”等旧 backlog 不变；整体 goal 保持 active。
+- MyGo ReduceMotion 仅让 moves（Pose/Position/Size）直达，Colors 仍平滑（既有边界）。Steps `current`、Upload list.js 操作图标/文件图标、Table expand 图标 transform/剩余 transition、Menu 几何、Notification 600ms/200ms 列表容器高度、MyGo ghost 退场内容子树、成功/Steps 渐变与逐控件“交互 / 精致感”等旧 backlog 不变；整体 goal 保持 active。
+
+## 75. Round 67：Upload 列表文件名状态色 300ms 过渡（持久行 TextColor 继承）（2026-12-26，goal round 67）
+
+### 75.1 对照与缺口
+
+- antd 6.7.2 `upload/style/list.js:37` 的 `.ant-upload-list-item-name` 声明 `transition: all 300ms`（未写 timing-function → CSS 默认 ease）；`list.js:82-87` 的 error 态把 `list-item-name` 设为 `colorError`。本库的 Upload 列表文件名在 `ui.Dynamic` 中随 Status 重建：Done 是 direct Text，Uploading/Error 在 Column 中的 Text；旧代码给新 Text 直接 `s.TextColor(nameColor)` 硬切，Dynamic 重建后节点身份不保留，无法在该子 Text 上挂 `ui.Animate`。
+- 行本身由 `ForStore` 持久保留，已有 300ms `ui.Animate{Animation: uploadHoverColorMotion(300ms EaseCSS), Opacity: true, Size:true, Colors:true}`（hover / Enter / Exit）。本轮把响应式 `TextColor` 移到这个持久的行 Styles 上，让 Dynamic 重建的新 Text 继承正在补间的行文字色。
+
+### 75.2 实现
+
+- `ant/upload.go` 的 Upload 列表行 `rowAttrs` 追加 `s.TextColor(func() s.Color { f := store.Get(); if f.Status == UploadError { return s.Palette.Danger }; if cfg.disabled { return internal.TextDisabled(t) }; return s.Palette.Text })`。
+- 删除 `ui.Dynamic` 内的 `nameColor` 变量和三处文件名 `s.TextColor(nameColor)`；Done 分支的 Text 与 Uploading/Error 分支 Column 内的 name Text 都继承行文字色。现有 row `Colors`（300ms）同时补间 hover 背景与状态文字色，未加第二条 Animate。
+- 颜色优先级与旧代码一致：Error→Danger；disabled 时→TextDisabled。不改状态结构、布局/宽度、错误文案、进度条/Percent 动画、删除按钮、点击或读屏语义；无新 API。
+
+### 75.3 测试、证据
+
+- 新增 `ant/uiux_upload_filename_motion_test.go::TestUIUXUploadFilenameStatusColorTransition`（600×260 Tester；Column padding20 Fill；`ant.Upload(ui.NewSignalFunc([]UploadFile{{Name:"a.zip",Path:"/a.zip"}}, slices.Equal))`）。
+- `tt.Find("a.zip")` 初始 rect `{X:52,Y:159.87842,W:492,H:18.47754}`（Done）；切 Error 后文件名矩形变 `{X:52,Y:150.95947,W:30.65918,H:18.47754}`（上移到上行），测试固定用初始矩形扫同一行区域（它覆盖 name 仍在的像素、避开 Error 文案红字）。初始 `uploadMinRGBSum=93`（colorText）；`files.Set(Error 网络中断)` 后请求帧，首帧 `105` → `197` → `298` → `359` → `391` → `406` → `411`（colorError）停帧；错误文案出现。再 Set 回 Done：请求帧，首帧 `400` → `307` → `208` → `146` → `112` → `99` → `93` 停帧，文件名矩形回到初始；两向测试均断言行去/回程有中间色、终态及停帧。
+- 全 Upload 测试（Percent 动画、picture-card 保持行、hover/允许删除、Disable/Reject 等）通过；`go test ./ant -count=1`、`TestControlScreenshots`（1556 张，无变化）通过。临时探针 `ant/r71_upload_filename_probe_test.go` 已删（日志 `.audit/r71-upload-filename-probe*.log`）。
+
+### 75.4 仍保留 / 边界
+
+- 只补 list.js:37 的文件名状态色路径；list.js:51 的 action icon color transition 与 picture.js:181 的图标 color hover 仍未做（部分在 Dynamic 重建/Draw 路径上），文件图标在 Error 下的颜色过渡也未新增（antd list.js 对其无 transition 声明）。其它 Upload 颜色/布局保持。
+- MyGo ReduceMotion 仅让 moves（Pose/Position/Size）直达，Colors 仍平滑（既有边界）。Steps `current`、Upload list.js 操作图标/文件图标、Table expand 图标 transform/其余 transition、Menu 几何、Notification 600ms/200ms 列表容器高度、MyGo ghost 退场内容子树、成功/Steps 渐变与逐控件“交互 / 精致感”等旧 backlog 不变；整体 goal 保持 active。

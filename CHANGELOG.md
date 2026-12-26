@@ -4,6 +4,11 @@
 
 ## [Unreleased]
 
+### Round 67：Upload 列表文件名状态色 300ms 过渡（2026-12-26，goal round 67）
+
+- **动效对齐**：antd 6.7.2 `upload/style/list.js:37` 文件名 `transition: all 300ms`（缺省 CSS ease），error 态 `colorError`。本库文件名在 `ui.Dynamic` 中随 Status 重建，无法在子 Text 上保留过渡；改为在持久 ForStore 行上挂响应式 `s.TextColor(func())`（Error→Danger / disabled→TextDisabled / 否则 Text），删掉子 Text 的硬切 nameColor；新 Text 继承行上既有 300ms `Colors` 的补间文字色。无新 API、布局/Progress/删除语义不变。
+- **测试**：新增 `uiux_upload_filename_motion_test.go::TestUIUXUploadFilenameStatusColorTransition`：文件名 rect `{52,159.88,492,18.48}`，初始 minSum 93；Done→Error 首帧 105→197→298→359→391→406→411 停帧；Error→Done 400→307→208→146→112→99→93 回初始。全 Upload 测试、全 ant、1556 golden（无变化）通过；docs/20 §75。
+
 ### Round 66：Breadcrumb 链接文字色 200ms 过渡（2026-12-26，goal round 66）
 
 - **动效对齐**：antd 6.7.2 `breadcrumb/style/index.js:25-36` 的链接 `transition: color 200ms`（缺省 CSS ease）只过渡文字色，hover 背景 `colorBgTextHover` 是即时的。`ant/nav.go::Breadcrumbs` 把基础文字色移到 link 内的 content Row（`GroupHover(TextColor)` + 200ms `EaseCSS Colors`），link `.Group()` 且只保留 `Hover(Background)`；文字与图标颜色平滑，背景即时，布局/分隔符/菜单 hover/点击/读屏不变，无新 API。

@@ -2107,7 +2107,7 @@
 
 ### 84.4 仍保留 / 边界
 
-- 本轮补 `current` 变化下的图标 bg/border/fg、title/content、默认横向与竖向 rail、dot 颜色（既有 hover 合并到同组 AnimatedColor，hover 行为/像素不变）。**未补**：titleBelow/dot 横向用 `overlay.Draw` 画的 rail 当时仍按 current 重建取静态色、即时切换（已由 Round 77（§85）补齐）；dot 8→10 的直径几何、icon transform/inset、subtitle 静态色（不随 current 变化）；glyph 数字↔Check↔Close 仍是离散替换（antd 亦只过渡状态色）。`Progress` 百分比环未包含。
+- 本轮补 `current` 变化下的图标 bg/border/fg、title/content、默认横向与竖向 rail、dot 颜色（既有 hover 合并到同组 AnimatedColor，hover 行为/像素不变）。**未补**：titleBelow/dot 横向用 `overlay.Draw` 画的 rail 当时仍按 current 重建取静态色、即时切换（已由 Round 77（§85）补齐）；subtitle 静态色（不随 current 变化）；glyph 数字↔Check↔Close 仍是离散替换（antd 亦只过渡状态色）。`Progress` 百分比环未包含。**Round 78 更正**：dot active 的 8→10 在 antd 只改未注册的 CSS 变量 `--icon-size`，`steps/style/icon.js:32` 的 transition 列表不含 width/height（故直径在 antd 也是瞬时）；`transform/inset` 仅在 transition 列表声明，`status.js` 无状态改其值。本库保持 dot 直径/几何瞬时且不新增 transform、inset 动画，非漏迁。
 - MyGo ReduceMotion 仅让 moves（Pose/Position/Size）直达，Colors 仍平滑（既有边界）。Upload list.js 文件图标/`picture.js:181` 图标 hover、Menu 几何、Notification 600ms/200ms 列表容器高度、MyGo ghost 退场内容子树、成功/Steps 渐变与逐控件“交互 / 精致感”等旧 backlog 不变；整体 goal 保持 active。
 
 ## 85. Round 77：Steps titleBelow/dot 横向 overlay rail 300ms 过渡（Effect 重绘）（2026-12-26，goal round 77）
@@ -2130,5 +2130,29 @@
 
 ### 85.4 仍保留 / 边界
 
-- 只补 titleBelow/dot 横向 overlay rail 颜色（默认横/竖 rail、dot 色等在 §84；dot 8→10 直径、icon transform/inset、subtitle 静态、glyph 数字↔Check↔Close 离散切换、Progress 百分比环仍未补）。未改 overlay 线起止/宽度/位置。
+- 只补 titleBelow/dot 横向 overlay rail 颜色（默认横/竖 rail、dot 色等在 §84；subtitle 静态、glyph 数字↔Check↔Close 离散切换、Progress 百分比环仍未补；dot 8→10 的 width/height 与 transform/inset 经 Round 78 更正为 antd 本身无状态过渡，不补）。未改 overlay 线起止/宽度/位置。
+- MyGo ReduceMotion 仅让 moves（Pose/Position/Size）直达，Colors 仍平滑（既有边界）。Upload list.js 文件图标/`picture.js:181` 图标 hover、Menu 几何、Notification 600ms/200ms 列表容器高度、MyGo ghost 退场内容子树、成功/Steps 渐变与逐控件“交互 / 精致感”等旧 backlog 不变；整体 goal 保持 active。
+
+## 86. Round 78：Tag 颜色过渡 200ms 改 CSS ease（含 Steps dot 几何边界更正）（2026-12-26，goal round 78）
+
+### 86.1 对照与缺口
+
+- antd 6.7.2 `tag/style/index.js:32` 的 `.ant-tag` 与 `:42-50` 的 `.ant-tag-close-icon` 都声明 `transition: all ${motionDurationMid}`（200ms，未写 timing-function → CSS 默认 ease）。`&:hover` 把关闭图标 `colorIcon` 改为 `colorTextHeading`。
+- 本库 `ant/display.go::Tag` 在 Tag 本体和关闭图标各用 `ui.Animate(&ui.Transition{Animation: internal.MotionMid(), Colors:true})`；`internal.MotionMid()` 是 200ms **antd motionEaseInOut**（实为 cubic-bezier(0.645,0.045,0.355,1)，见 internal/motion.go）。旧探针（360×120、`Tag("可关闭", TagClosable())`）最暗像素红通道：初始 156 → 96ms Advance 后 86 → 终态 70，progress 0.814（与 EaseAntdInOut(.64)=0.8205 相符），而非 CSS ease(.64)=0.9103；确认曲线缺失而非硬切。
+
+### 86.2 实现
+
+- `ant/display.go` 新增包级 `tagColorMotion = ui.Animation{Duration: 200ms, Ease: internal.EaseCSS}`，并把 Tag 本体的 `ui.Animate`（Colors+Opacity）与关闭图标的 `ui.Animate`（Colors）从 `internal.MotionMid()` 换为 `tagColorMotion`。
+- 不改任何颜色/尺寸/GroupHover 状态、Tag 静态外观、Wave 或回调语义；无新 API。`internal.EaseCSS` 已存在，本轮不改 internal。
+
+### 86.3 测试、证据
+
+- 新增 `ant/uiux_tag_close_motion_test.go::TestUIUXTagCloseHoverColorCSSEase`：360×120，Row padding24，`Tag("可关闭", TagClosable())`，locale zh-Hans；RoleButton「关闭」bounds `{X:71,Y:26.5,W:16,H:16}`，最暗像素 `(76,32)`（`stepsDarkestPixel`）。
+- 初始红通道 156；`tt.Hover(关闭)` 后请求帧；`tt.Advance(96ms)` 采样 78（仍在过渡中），`tt.Advance(204ms)` 终态 70 并停帧。按红通道 progress=`(156−78)/(156−70)=0.907`，对齐 CSS ease 理论 `EaseCSS(0.64)=0.910`（旧 easeInOut 约 .814）；测试断言 |progress−0.910|≤0.04、非硬切/终态、停帧。另执行 `Advance(16ms)` 确认 hover 结束后不再请求帧。
+- 既有 Tag / Display1 相关测试全部通过（TagPresetFill、TagColorCustomFill、TagVariants、Display1TagGeometry、ClickWaveTag、TagOnClickCloseDoesNotBubble 等）；`go test ./ant -count=1` 通过；1556 张 `TestControlScreenshots` 通过且无静态变化；临时探针 `ant/r82_tag_close_probe_test.go` 已删（日志 `.audit/r82-*`）。
+
+### 86.4 边界与更正
+
+- 只修 Tag 两处 200ms 过渡曲线（Tag 本体同为 CSS ease，但当前 Tag API 没有会改其颜色/透明度的状态切换，故像素测试针对可观察的关闭图标 hover）。不改 Tag 的颜色/几何/尺寸/动作语义；Wave 的 400ms 慢速环（§wave）另属既有已对齐项。
+- **Steps dot 几何更正**：`steps/style/progress-dot.js:31-47` 的 dot active 通过 `--icon-size` 变量从 dotSize=8 改 dotCurrentSize=10；`steps/style/icon.js:32` 的 transition-property 只有 `background-color, border, color, inset, transform`，不含 width/height，且 CSS 自定义属性未注册为可动画。`steps/style/status.js` 不改变 transform/inset（全仓仅 `progress-dot.js:42` 的固定 translate 和 `progress.js:28` 的静态 inset）。所以 dot 8→10 直径在 antd 也瞬时，`transform/inset` 无状态值可过渡；本库保持瞬时并不是漏迁，前两节旧边界已按此更正，不新增假动画。
 - MyGo ReduceMotion 仅让 moves（Pose/Position/Size）直达，Colors 仍平滑（既有边界）。Upload list.js 文件图标/`picture.js:181` 图标 hover、Menu 几何、Notification 600ms/200ms 列表容器高度、MyGo ghost 退场内容子树、成功/Steps 渐变与逐控件“交互 / 精致感”等旧 backlog 不变；整体 goal 保持 active。

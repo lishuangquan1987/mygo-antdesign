@@ -4,6 +4,12 @@
 
 ## [Unreleased]
 
+### Round 78：Tag 颜色过渡 200ms 改 CSS ease（含 Steps dot 几何边界更正）（2026-12-26，goal round 78）
+
+- **动效曲线对齐**：antd 6.7.2 `tag/style/index.js:32,42-50` 的 `.ant-tag` 与 `.ant-tag-close-icon` 均为 `transition: all 200ms`（默认 CSS ease）。本库两处用 `internal.MotionMid()`（200ms antd motionEaseInOut），旧探针 96ms progress=.814（理论 .8205）。`ant/display.go` 新增 `tagColorMotion`（200ms EaseCSS）并替换两处 Animations；颜色/尺寸/GroupHover/Wave 等语义不变，无新 API。
+- **测试/截图**：新增 `uiux_tag_close_motion_test.go::TestUIUXTagCloseHoverColorCSSEase`：360×120，关闭按钮 bounds `{71,26.5,16,16}`、最暗像素 (76,32)：R 156→78(mid)/70(final)，progress .907 vs `EaseCSS(.64)=.910`（旧 easeInOut .814）；300ms 停帧。全 Tag/Display1、全 ant、1556 golden（无变化）通过；docs/20 §86。
+- **边界更正**：antd Steps dot active 只改未注册的 `--icon-size`，icon transition 列表不含 width/height；status.js 不改 transform/inset。dot 直径/几何瞬时在 antd 也如此，不是未迁项；§84.4/§85.4 已更正。
+
 ### Round 77：Steps titleBelow/dot 横向 overlay rail 300ms 过渡（Effect 重绘）（2026-12-26，goal round 77）
 
 - **动效对齐**：antd 6.7.2 `steps/style/index.js:82-85` 的 `item-rail` 300ms transition（CSS ease）。本库 titleBelow/dot 横向 rail 用 `overlay.Draw` 画，颜色只取构建期 current，`cur.Set(1)` 时 `#bfbfbf` 一帧跳 `#1677ff`。`ant/steps.go` 让 Draw 读 `stepMotions[i].rail.Get()`，并加 `ui.Effect` 订阅 rail 的 AnimatedColor 后 `overlay.Repaint()`；dot 共用同一路径。几何/布局不变，无新 API。

@@ -11,6 +11,12 @@ import (
 	"github.com/lishuangquan1987/mygo-antdesign/v2/internal"
 )
 
+// tagColorMotion 对齐 antd 6.7.2 tag/style/index.js:32,42-50：.ant-tag 与
+// .ant-tag-close-icon 都声明 `transition: all 200ms`（motionDurationMid，
+// 未写 timing-function → CSS 默认 ease）；此前误用 internal.MotionMid 的
+// antd motionEaseInOut。
+var tagColorMotion = ui.Animation{Duration: 200 * time.Millisecond, Ease: internal.EaseCSS}
+
 // tagColor 标签预设色系（antd Tag 的 color 属性常用子集）。包内类型：外部经
 // TagSuccess / TagWarning 等 Option 设置，不直接使用枚举值。
 type tagColor string
@@ -89,7 +95,7 @@ func Tag(text string, opts ...TagOption) ui.Element {
 	// Row：文字与关闭按钮横向排列（ui.Box 是纵向容器，会把关闭按钮堆到下一行）。
 	// antd 6.7.2 tag：paddingInline 7、内容高 18.86 + 1px 描边 ≈ 21、圆角 4；
 	// 关闭图标距文字 paddingXXS-lineWidth = 3px（不含描边总宽 8/边）。
-	el := ui.Row().Style(style.Height(t.Space(5.25)), style.AlignSelf(style.Start), style.Padding(0, t.Space(1.75)), style.Radius(internal.ControlRadius(t, Small)), style.Background(pal.Bg), style.BorderWidth(1), style.BorderColor(pal.Border), ui.Animate(&ui.Transition{Animation: internal.MotionMid(), Colors: true, Opacity: true}))
+	el := ui.Row().Style(style.Height(t.Space(5.25)), style.AlignSelf(style.Start), style.Padding(0, t.Space(1.75)), style.Radius(internal.ControlRadius(t, Small)), style.Background(pal.Bg), style.BorderWidth(1), style.BorderColor(pal.Border), ui.Animate(&ui.Transition{Animation: tagColorMotion, Colors: true, Opacity: true}))
 	el.Children(func() {
 		ui.Text(text).Style(style.TextColor(pal.Fg), style.FontSize(internal.FontText(t, 0.86)), style.SingleLine(true))
 		if cfg.closable {
@@ -101,7 +107,7 @@ func Tag(text string, opts ...TagOption) ui.Element {
 					Icon(Close, IconSizeDIP(t.Space(2.5)), IconColor(white))
 				} else {
 					// antd 关闭图标 colorIcon（0.45），悬停 colorTextHeading。
-					Icon(Close, IconSizeDIP(t.Space(2.5))).Style(style.TextColor(internal.TextTertiary(t)), style.GroupHover(style.TextColor(style.Palette.Text)), ui.Animate(&ui.Transition{Animation: internal.MotionMid(), Colors: true}))
+					Icon(Close, IconSizeDIP(t.Space(2.5))).Style(style.TextColor(internal.TextTertiary(t)), style.GroupHover(style.TextColor(style.Palette.Text)), ui.Animate(&ui.Transition{Animation: tagColorMotion, Colors: true}))
 				}
 			})
 			x.OnClick(func() {

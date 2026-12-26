@@ -474,6 +474,13 @@
 - **测试/证据**：在 `ant/uiux_steps_current_motion_test.go` 新增 `TestUIUXStepsTitleBelowRailColorTransition`（720×240，padding24 Fill，StepsTitleVertical；StepProcess 图标 {120,24,32,32}，最长 #bfbfbf 段 x=155 len185，采样(247,40)）：初始 #bfbfbf → cur.Set(1) `#b9bcc1→#88a8d4→#5290e8→#3283f5→#217bfb→#1878fe→#1677ff` 停帧 → Set(0) 回中间色并精确回 #bfbfbf。全 Steps/ant、1556 golden（无变化）过；探针 r81 已删；docs/20 §85。
 - **仍保留**：只补 titleBelow/dot 横向 overlay rail 颜色；dot 8→10直径/icon transform/inset/ subtitle 静态色/ glyph 离散/Progress环 等 §84.4 边界仍留。ReduceMotion Colors 仍平滑；Upload list.js 文件图标/picture.js:181 hover、Menu 几何、Notification 高度、MyGo ghost、逐控件精致感等旧 backlog；整体 goal active。
 
+### Round 78（goal round 78，2026-12-26 14:xx）
+
+- **已实现**：`ant/display.go` 新增包级 `tagColorMotion = ui.Animation{200ms, internal.EaseCSS}`，把 Tag 本体（Colors+Opacity）与关闭图标（Colors）的 `ui.Animate{internal.MotionMid()}` 换成 `tagColorMotion`。对齐 antd 6.7.2 tag/style/index.js:32,42-50 `transition: all 200ms` 未写 timing-function（CSS 默认 ease）。颜色/尺寸/GroupHover/Wave/回调不变，无新 API。
+- **测试/证据**：新增 `ant/uiux_tag_close_motion_test.go::TestUIUXTagCloseHoverColorCSSEase`（360×120 Row padding24 Tag 可关闭；RoleButton 关闭 bounds {71,26.5,16,16}，最暗像素(76,32)）。旧探针：R 156→86(mid)/70(final), progress .814≈EaseAntdInOut(.64)；改后 156→78/70, progress .907 vs EaseCSS(.64)=.910，300ms 停帧。全 Tag/Display1、ant、1556 golden（无变化）过；探针 r82 已删；docs/20 §86。
+- **边界更正（重要）**：antd Steps dot active 8→10 只改 `--icon-size`，icon.js:32 transition-property 不含 width/height 且 CSS 变量未注册；status.js 无 transform/inset 状态改动。dot 直径/geometry 在 antd 也是瞬时，不应新增；§84.4/§85.4 已更正（§86.4）。
+- **仍保留**：只改 Tag 两处过渡曲线（Tag 本体无状态色切换，像素验证针对关闭图标 hover）；其余旧 backlog（Upload list.js 文件图标/picture.js:181 hover、Menu 几何、Notification 高度、MyGo ghost、逐控件精致感）不变；整体 goal active。
+
 ---
 
 ## 0. 用户要求与当前停止点

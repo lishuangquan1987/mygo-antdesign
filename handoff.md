@@ -628,6 +628,13 @@
 - **测试/证据**：新增 `ant/uiux_select_multi_tag_remove_test.go::TestUIUXSelectMultiTagRemoveColorTargets`（第 22 行；420×140 Column padding24/Width360，tags 北京/上海；`tt.Find("移除 北京")` rect `{73,33,14,14}`）：旧探针 bg f0f0f0/min594 → MoveTo 立即 bg #dfdfdf/min552、图标未变；新初始 min492、hover 立即 bg 仍 f0f0f0/min276（Palette.Text）、350ms 仍 276（无颜色 transition，父 trigger 300ms 停帧），移出回 492/f0f0f0。全 ant 通过；探针 r107 已删；docs/20 §110。Golden 16 张（select-07/22/34/37 ×4 主题）：RGB diff 只在标签小 ×（compact 单 × 16、standard 28；双标签 32/56；三档尺寸 96/168=3×），验证白名单后删除重生成、二次重跑通过。
 - **仍保留**：只改标签 remove 图标初始/hover 色与去灰底；不改 14×14 几何/圆角/Label/点击/disabled guard，不加 remove 过渡；SelectMulti 主 clear 200ms、`opacity` 显隐、Notification 容器高度与旧 backlog 不变；整体 goal active。
 
+### Round 103（goal round 103，2026-12-26 19:xx）
+
+- **目标/缺口**：antd 6.7.2 `select/style/index.js:48-88` 的 `.ant-select-clear` 有 color/opacity 200ms ease 且基础 opacity 0，`:hover,:focus-within` 与 `hoverShowClearStyle` 令 clear opacity1、`.ant-select-suffix:not(:last-child)` opacity0；`select-input.js:159-165` 的 suffix 也有 opacity/color 200ms ease。**但 antd 由 hover/focus 门控，值清空时 rc-select 直接卸载 clear（无值切换淡出）**。本库 v2 沿用有值即显，仍 `ui.Show(clear, arrow)` 硬切。旧探针 Select：clear settled rect `{292,8,16,16}` min609；清空首帧立即 arrow min597、`FrameRequested=false`；重选立即 clear min609 无帧。
+- **实现**：`ant/select.go` 新增 `selectClearVisibilityTransition()`（`selectClearColorMotion` 200ms `EaseCSS`，Colors+Opacity）；Select core arrow/clear、SelectMulti arrow/clear、SelectSearch arrow/clear、Combobox·Autocomplete clear、triggerBox（Cascader/TreeSelect）clear/arrow 挂 Enter/Exit `Opacity(0)`，作为 v2 有值即显取舍下对 antd 时长/ease 的**适配扩展（不是 hover 门控原样复刻）**。依赖 MyGo `ui.Show` 退场 ghost/Enter，无需常驻双层；朗读名、点击/OnChange、几何、静态色目标、disabled guard 不变；arrow Colors 同步补 suffix color 200ms；修正 triggerBox 过期 godoc。
+- **验证**：新测试 `ant/uiux_select_clear_visibility_motion_test.go::TestUIUXSelectFamilyClearVisibilityOpacityMotion`（七入口/五路径参数化）：Select/SelectMulti/Cascader/TreeSelect exit 609/600/597、enter 600/612/609（arrow 终态 597）；SelectSearch exit 615/609/597、enter 606/618/609；Combobox/Autocomplete 无 arrow 终态白 765，exit 618/750/765、enter 756/624/609，96ms opacity 进度 .904 对 `EaseCSS(.64)=.910`。首帧/96ms 请求帧，200ms 停帧，即时/中间不相等终态，rect 重现不变。全 ant 与 1556 golden（无变化）通过；探针 r108 已删；docs/20 §111。
+- **仍保留**：只改 Select 家族 clear/arrow opacity 值驱动显隐与 arrow color 200ms；不改静态色目标、几何/朗读名/点击/过滤/弹层/disabled guard、输入类 clearControl；未复刻 antd hover/focus 门控、suffix pointer-events none、clear 值清即卸载；Notification 容器高度等旧 backlog 不变；整体 goal active。
+
 ---
 
 ## 0. 用户要求与当前停止点

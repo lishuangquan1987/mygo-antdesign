@@ -20,6 +20,17 @@ var selectOptionColorMotion = ui.Animation{Duration: 300 * time.Millisecond, Eas
 // 本库用 TextTertiary）。
 var selectClearColorMotion = ui.Animation{Duration: 200 * time.Millisecond, Ease: internal.EaseCSS}
 
+// selectClearVisibilityTransition 供 .ant-select-clear 与 .ant-select-suffix
+// 共用：两者都有 opacity/color 200ms ease。antd 的 opacity 由
+// :hover/:focus-within 门控，且 clear 在值清空时直接卸载；本库沿用 v2
+// 「有值即显 clear、否则 arrow」取舍，把同一过渡用于值驱动的分支切换。
+// clear 栏位仍由 ui.Show 切换，Enter/Exit Opacity(0) 让旧节点退场淡出、
+// 新节点淡入（Show 自动保留退场 ghost 并从 Enter 起播）；Colors 保持既有
+// hover 与 disabled / 主题色的过渡。
+func selectClearVisibilityTransition() *ui.Transition {
+	return &ui.Transition{Animation: selectClearColorMotion, Colors: true, Opacity: true}
+}
+
 // selectTriggerMotion 对齐 antd 6.7.2 select/style/select-input.js:104：
 // `.ant-select` 基类声明 `transition: all 300ms`（CSS 默认 ease）。
 // Select / SelectMulti / SelectSearch / Combobox / Autocomplete 与
@@ -190,12 +201,15 @@ func selectCore(selected *ui.Signal[string], groups []SelectGroup, opts ...Contr
 		// 箭头（antd .ant-select-suffix）：启用恒 colorTextQuaternary，无 hover/focus
 		// 变色；颜色继承触发器 TextColor（Dynamic；disabled 为 TextDisabled）。
 		arrow := func() {
-			Icon(Down, IconSizeDIP(t.Space(3)))
+			Icon(Down, IconSizeDIP(t.Space(3))).Style(
+				s.Enter(s.Opacity(0)), s.Exit(s.Opacity(0)),
+				ui.Animate(selectClearVisibilityTransition()),
+			)
 		}
 		if cfg.allowClear {
 			// antd select/style/index.js：清除图标出现时隐藏箭头（suffix:not(:last-child)
-			// opacity 0），不是「× 与 ⌄ 并排」。与 SelectMulti / SelectSearch /
-			// Cascader / TreeSelect 的 ui.Show(clear, arrow) 实现保持一致。
+			// opacity 0），200ms 淡出/淡入；不是「× 与 ⌄ 并排」。分支切换仍由
+			// ui.Show(clear, arrow) + selectClearVisibilityTransition 的 Enter/Exit 实现。
 			ui.Show(showClear, func() {
 				x := ui.ButtonBase().Style(
 					s.Width(t.Space(4)), s.Height(t.Space(4)), s.Radius(t.Space(2)),
@@ -203,7 +217,8 @@ func selectCore(selected *ui.Signal[string], groups []SelectGroup, opts ...Contr
 					s.TextColor(internal.TextQuaternary(t)),
 					s.Hover(s.TextColor(internal.TextTertiary(t))),
 					// antd .ant-select-clear 的 color/opacity 200ms ease。
-					ui.Animate(&ui.Transition{Animation: selectClearColorMotion, Colors: true}),
+					s.Enter(s.Opacity(0)), s.Exit(s.Opacity(0)),
+					ui.Animate(selectClearVisibilityTransition()),
 				).Label(loc().ClearSelect)
 				x.Children(func() {
 					Icon(Close, IconSizeDIP(t.Space(2.5)))

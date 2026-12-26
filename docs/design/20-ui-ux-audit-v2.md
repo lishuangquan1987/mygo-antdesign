@@ -2503,7 +2503,7 @@
 
 ### 102.4 仍保留 / 边界
 
-- 本轮只补 Select core 清除按钮 hover 的 Colors 200ms；antd clear 的 `opacity` 过渡（显隐）本库仍 `ui.Show` 硬切，未复刻。SelectMulti 的清除按钮已由 Round 95 §103 补齐；Cascader / TreeSelect 的清除按钮已由 Round 96 §104 补齐；SelectSearch 的清除按钮已由 Round 97 §105 补齐。
+- 本轮只补 Select core 清除按钮 hover 的 Colors 200ms；antd clear 的 `opacity` 过渡（显隐）本库当时仍 `ui.Show` 硬切，未复刻（已由 Round 103 §111 以 v2 有值即显适配补齐）。SelectMulti 的清除按钮已由 Round 95 §103 补齐；Cascader / TreeSelect 的清除按钮已由 Round 96 §104 补齐；SelectSearch 的清除按钮已由 Round 97 §105 补齐。
 - MyGo ReduceMotion 仅让 moves 直达，Colors/Opacity 仍平滑（既有边界）。Menu 几何（本地无控件）、Notification 600ms/200ms 容器高度、MyGo ghost 退场内容子树、成功/Steps 渐变与逐控件“交互 / 精致感”等旧 backlog 不变；整体 goal 保持 active。
 
 ## 103. Round 95：SelectMulti 清除按钮 hover 颜色补 200ms CSS ease 过渡（2026-12-26，goal round 95）
@@ -2524,7 +2524,7 @@
 
 ### 103.4 仍保留 / 边界
 
-- 本轮只补 SelectMulti 主清除按钮的 hover Colors 200ms；antd clear 的 `opacity` 显隐过渡本库仍 `ui.Show` 硬切，未复刻。Cascader / TreeSelect（`triggerBox`）的清除按钮已由 Round 96 §104 补齐；SelectSearch 的清除按钮已由 Round 97 §105 对齐 Select 线形 clear；SelectMulti 每个标签内的小 × 也未改。
+- 本轮只补 SelectMulti 主清除按钮的 hover Colors 200ms；antd clear 的 `opacity` 显隐过渡本库当时仍 `ui.Show` 硬切，未复刻（已由 Round 103 §111 以 v2 有值即显适配补齐）。Cascader / TreeSelect（`triggerBox`）的清除按钮已由 Round 96 §104 补齐；SelectSearch 的清除按钮已由 Round 97 §105 对齐 Select 线形 clear；SelectMulti 每个标签内的小 × 也未改。
 - MyGo ReduceMotion 仅让 moves 直达，Colors/Opacity 仍平滑（既有边界）。Menu 几何（本地无控件）、Notification 600ms/200ms 容器高度、MyGo ghost 退场内容子树、成功/Steps 渐变与逐控件“交互 / 精致感”等旧 backlog 不变；整体 goal 保持 active。
 
 ## 104. Round 96：Cascader / TreeSelect 清除按钮对齐 Select clear hover 目标与 200ms 过渡（2026-12-26，goal round 96）
@@ -2545,7 +2545,7 @@
 
 ### 104.4 仍保留 / 边界
 
-- 本轮只补 triggerBox（Cascader / TreeSelect）清除按钮的 hover 颜色、去除灰底并加 200ms Colors；`opacity` 显隐过渡仍 `ui.Show` 硬切。SelectSearch 的清除按钮已由 Round 97 §105 对齐 Select 线形 clear；SelectMulti 标签内小 × 未改。
+- 本轮只补 triggerBox（Cascader / TreeSelect）清除按钮的 hover 颜色、去除灰底并加 200ms Colors；`opacity` 显隐过渡当时仍 `ui.Show` 硬切（已由 Round 103 §111 以 v2 有值即显适配补齐）。SelectSearch 的清除按钮已由 Round 97 §105 对齐 Select 线形 clear；SelectMulti 标签内小 × 未改。
 - MyGo ReduceMotion 仅让 moves 直达，Colors/Opacity 仍平滑（既有边界）。Menu 几何（本地无控件）、Notification 600ms/200ms 容器高度、MyGo ghost 退场内容子树、成功/Steps 渐变与逐控件“交互 / 精致感”等旧 backlog 不变；整体 goal 保持 active。
 
 ## 105. Round 97：SelectSearch 清除按钮改为 Select 线形 × 并补 200ms CSS ease（2026-12-26，goal round 97）
@@ -2565,7 +2565,7 @@
 
 ### 105.4 仍保留 / 边界
 
-- 本轮只改 SelectSearch 清除按钮的线形 ×、颜色目标与 200ms Colors；保留其朗读名 `Clear`（未改成 ClearSelect 以避免跨输入类测试/契约变更），且不改输入、过滤、弹层、箭头、点击逻辑、几何/API。`opacity` 显隐过渡仍 `ui.Show` 硬切；SelectMulti 标签内小 × 未改。
+- 本轮只改 SelectSearch 清除按钮的线形 ×、颜色目标与 200ms Colors；保留其朗读名 `Clear`（未改成 ClearSelect 以避免跨输入类测试/契约变更），且不改输入、过滤、弹层、箭头、点击逻辑、几何/API。`opacity` 显隐过渡当时仍 `ui.Show` 硬切（已由 Round 103 §111 以 v2 有值即显适配补齐）；SelectMulti 标签内小 × 未改。
 - MyGo ReduceMotion 仅让 moves 直达，Colors/Opacity 仍平滑（既有边界）。Menu 几何（本地无控件）、Notification 600ms/200ms 容器高度、MyGo ghost 退场内容子树、成功/Steps 渐变与逐控件“交互 / 精致感”等旧 backlog 不变；整体 goal 保持 active。
 
 ## 106. Round 98：Combobox / Autocomplete 清除按钮对齐 Select 线形 × 与 200ms CSS ease（2026-12-26，goal round 98）
@@ -2586,7 +2586,7 @@
 
 ### 106.4 仍保留 / 边界
 
-- 本轮只改 comboboxCore（Combobox / Autocomplete）主清除按钮的线形 ×、颜色目标与 200ms Colors；保留 `Clear` 朗读名。`opacity` 显隐过渡仍 `ui.Show` 硬切；SelectMulti 标签内小 × 未改；其它输入控件 `clearControl` 不变。
+- 本轮只改 comboboxCore（Combobox / Autocomplete）主清除按钮的线形 ×、颜色目标与 200ms Colors；保留 `Clear` 朗读名。`opacity` 显隐过渡当时仍 `ui.Show` 硬切（已由 Round 103 §111 以 v2 有值即显适配补齐）；SelectMulti 标签内小 × 未改；其它输入控件 `clearControl` 不变。
 - MyGo ReduceMotion 仅让 moves 直达，Colors/Opacity 仍平滑（既有边界）。Menu 几何（本地无控件）、Notification 600ms/200ms 容器高度、MyGo ghost 退场内容子树、成功/Steps 渐变与逐控件“交互 / 精致感”等旧 backlog 不变；整体 goal 保持 active。
 
 ## 107. Round 99：Select 家族触发器对齐 300ms 边框/光环，修正 focus 目标色并补 SelectMulti 焦点态（2026-12-26，goal round 99）
@@ -2618,7 +2618,7 @@
 ### 107.4 仍保留 / 边界
 
 - 本轮只改 7 个 Select 家族触发器的外框 300ms Colors+Shadow、focus/hover 目标与 SelectMulti 的 Focused/Open 状态；不改选择选项的 300ms 背景过渡、clear 的 200ms 颜色、几何/文案/点击/键盘/弹层/API。SelectSearch/Combobox/Autocomplete 仍用 `inputFrame` 几何与 Hover/Focus helper，仅其 frame 的 Animate 被 300ms Select motion 覆盖；其它 Input 控件的 200ms 不变。当时箭头颜色目标未改（Select/SelectSearch hover/focus 仍变深、triggerBox 默认仍 Tertiary），已由 Round 100 §108 修正。
-- SelectMulti 标签内小 ×（已由 Round 102 §110 补齐）、`opacity` 显隐过渡、旧 backlog（Menu 几何、Notification 容器高度、ghost 退场、成功/Steps 渐变等）未改；整体 goal 保持 active。
+- SelectMulti 标签内小 ×（已由 Round 102 §110 补齐）、`opacity` 显隐过渡（已由 Round 103 §111 以 v2 有值即显适配补齐）、旧 backlog（Menu 几何、Notification 容器高度、ghost 退场、成功/Steps 渐变等）未改；整体 goal 保持 active。
 
 ## 108. Round 100：Select 家族箭头恢复 antd 静态 colorTextQuaternary（去除 hover/focus 变深）（2026-12-26，goal round 100）
 
@@ -2641,7 +2641,7 @@
 
 ### 108.4 仍保留 / 边界
 
-- 本轮只改启用态箭头的静态颜色目标（向 Quaternary 对齐）；不做箭头尺寸/位置/几何调整，不改 disabled/clear/text/popup 等其它目标。Select/SelectSearch 的 300ms 外框与 clear 200ms 过渡保持 §107 / §102；SelectMulti 标签内小 ×（已由 Round 102 §110 补齐）、`opacity` 显隐与旧 backlog 未改；整体 goal 保持 active。
+- 本轮只改启用态箭头的静态颜色目标（向 Quaternary 对齐）；不做箭头尺寸/位置/几何调整，不改 disabled/clear/text/popup 等其它目标。Select/SelectSearch 的 300ms 外框与 clear 200ms 过渡保持 §107 / §102；SelectMulti 标签内小 ×（已由 Round 102 §110 补齐）、`opacity` 显隐（已由 Round 103 §111 以 v2 有值即显适配补齐）与旧 backlog 未改；整体 goal 保持 active。
 
 ## 109. Round 101：Notification 关闭按钮 color/background 200ms 过渡与 hover/active 色目标（2026-12-26，goal round 101）
 
@@ -2682,4 +2682,29 @@
 
 ### 110.4 仍保留 / 边界
 
-- 本轮只改 SelectMulti 标签 remove 的图标初始/hover 色与去灰底；不改 14×14 几何/圆角/Label/点击/disabled guard，也不给 remove 加过渡（antd 无 transition）。SelectMulti 主 clear 200ms、`opacity` 显隐、Notification 容器高度与其它旧 backlog 未改；整体 goal 保持 active。
+- 本轮只改 SelectMulti 标签 remove 的图标初始/hover 色与去灰底；不改 14×14 几何/圆角/Label/点击/disabled guard，也不给 remove 加过渡（antd 无 transition）。SelectMulti 主 clear 200ms、`opacity` 显隐（已由 Round 103 §111 以 v2 有值即显适配补齐）、Notification 容器高度与其它旧 backlog 未改；整体 goal 保持 active。
+
+## 111. Round 103：Select 家族 clear/arrow 补 200ms opacity 显隐淡化（v2 有值即显适配，沿用 antd 时长与 ease）（2026-12-26，goal round 103）
+
+### 111.1 对照与缺口
+
+- antd 6.7.2 `select/style/index.js:48-88` 的 `.ant-select-clear`：基础 `opacity: 0`，`transition: color 200ms ease, opacity 200ms ease`；`:hover, :focus-within` 与 `@media(hover:none)` 的 `hoverShowClearStyle`（`:15-26`、`:89-90`）把 clear 设为 `opacity: 1`，并把 `.ant-select-suffix:not(:last-child)` 设为 `opacity: 0; pointer-events: none`；`select/style/select-input.js:159-165` 的 `.ant-select-suffix` 也声明 `transition: opacity 200ms ease, color 200ms ease`。但 antd 的 opacity 由 hover/focus 门控，值变化不是触发条件：rc-select 的 `useAllowClear` 在值为空时给 `clearIcon=null`，clear 节点随值存在而挂载、清空即卸载，所以 antd 没有“值切换时 clear 退场淡出/arrow 淡入”的过渡。
+- 本库 6 条实现路径（7 个公开入口）此前都用 `ui.Show(clear, arrow)` 切分支：clear 的 `ui.Animate` 只有 `Colors: true`、没有 `Opacity`，arrow 也没有 transition；换分支时新节点直接全量出现、旧节点立即消失。本库 v2 沿用「有值即显 clear、否则 arrow」的既有可发现性取舍，本轮把 antd 的 200ms ease 用到这个值驱动的显隐切换（v2 适配扩展，不是 antd hover/focus 门控原样复刻）。旧探针（320×120 Select 有值）：clear rect `{292,8,16,16}`、minSum 609、`FrameRequested=false`；`Set("")` + Frame 后首帧立即 arrow minSum 597、`FrameRequested=false`，96/200/216ms 仍 597 且不请求帧；再 `Set("北京")` 后首帧 clear 立即 minSum 609、无帧请求。（`minSum` 为 `uploadMinRGBSum`。）
+
+### 111.2 实现
+
+- `ant/select.go:30` 新增 `selectClearVisibilityTransition()`：返回 `&ui.Transition{Animation: selectClearColorMotion, Colors: true, Opacity: true}`（复用 §102 的 200ms `EaseCSS`）。clear 与 arrow 挂 `s.Enter(s.Opacity(0)), s.Exit(s.Opacity(0))`；挂 `ui.Animate(selectClearVisibilityTransition())` 的调用点为：Select core `select.go:206`（arrow）与 `:221`（clear）；SelectMulti `select_multi.go:96`（arrow）与 `:185`（clear）；SelectSearch `select_search.go:120`（arrow）与 `:137`（clear）；Combobox/Autocomplete 共用的 comboboxCore `combobox.go:140`（clear，无 arrow，清空后该栏位淡出为空）；Cascader / TreeSelect 的 triggerBox `trigger.go:99`（clear）与 `:116`（arrow）。
+- 依赖 MyGo 的 `ui.Show` 语义：旧分支移除时保留退场 ghost（播 `Exit`，期间不占布局、不接收输入、不向读屏暴露，结束后才移除），新分支从 `Enter` 起播。因此无需改成常驻双层（不需要 Pagination 那种 `PassThrough`），仍由现有 `ui.Show(clear, arrow)` 决定逻辑显隐；`Clear` / `ClearSelect` 朗读名、点击清空/OnChange、宽高/圆角/位置、hover/active 色目标、disabled guard 均不变。arrow 的 `Colors` 同步补上 antd suffix 的 color 200ms（启用/禁用/主题切换颜色也平滑）。同时修正 `triggerBox` godoc 中“有值且悬停/聚焦/触屏才显示”的过期描述为 v2 有值即显。
+
+### 111.3 验证
+
+- 新增 `ant/uiux_select_clear_visibility_motion_test.go:30` 的 `TestUIUXSelectFamilyClearVisibilityOpacityMotion`（360×150，Column padding20）：参数化七入口（Select / SelectMulti / SelectSearch / Combobox / Autocomplete / Cascader / TreeSelect，覆盖 5 条实现路径），初态有值等两帧取 clear rect 与 minSum，再 `set(false)`→Frame、Advance 96ms、Advance 104ms、Advance 16ms 取 0/96/200/216ms 的值；随后 `set(true)` 同法。断言首帧与 96ms 均 `FrameRequested=true`、200ms 后停帧；即时与中间 minSum 不得等于 settled（旧硬切会首帧就终态）；清空终态 `emptyFinal` 为 arrow 597 / 无 arrow 空白 765；重现 clear rect 不变、终态回初始 settled。
+  - Select / SelectMulti / Cascader / TreeSelect：clear settled 609；exit 0/96/200 = 609/600/597；enter = 600/612/609。
+  - SelectSearch：609；exit 615/609/597；enter 606/618/609。
+  - Combobox / Autocomplete：609；exit 618/750/765（无 arrow，淡出至白）；enter 756/624/609；96ms 以白底归一化的 opacity 进度 exit/enter=`0.904/0.904`，对 `EaseCSS(.64)=0.910`（容差 0.04）。
+- 全 `ant` 通过；1556 张 golden 通过（settled 终态不变，无 golden 更新）。临时探针 `ant/r108_select_clear_visibility_probe_test.go` 已删，日志 `.audit/r108-*`。
+
+### 111.4 仍保留 / 边界
+
+- 本轮只改 Select 家族主 clear / 下拉箭头在 Show 分支切换时的 opacity 200ms 淡入淡出与 arrow 的 color 200ms；不改 `Clear` vs `ClearSelect` 朗读名、值/点击/过滤/弹层行为、控件几何、静态色目标（Quaternary→hover TextTertiary），也不改输入类 `clearControl` 的实心圆叉、Label、disabled guard。
+- 本库 v2 继续采用「有选中值即显示 clear（替代箭头）」的既有可发现性取舍，未复刻 antd `:hover, :focus-within` / `@media(hover:none)` 的 clear 显隐门控、`pointer-events:none` 的 suffix 隐藏，以及 clear 节点随值清空立即卸载的原生时序；本轮值驱动 200ms 淡入/淡出（含清空后 clear ghost 退场）是对 antd 时长/ease 的适配扩展，不是逐帧复刻。Notification 600ms/200ms 列表容器高度、Menu 几何、ghost 退场内容子树、ReduceMotion 引擎边界等旧 backlog 不变；整体 goal 保持 active。

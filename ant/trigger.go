@@ -10,7 +10,7 @@ import (
 // triggerBox Cascader / TreeSelect 共用的下拉触发器，对齐 antd Select
 // 触发器样式：按尺寸档取高度、11px 水平内边距、6px 圆角、右端下拉箭头，
 // 占位文字弱化，悬停时描边转品牌色；Invalid / Warning 为错误 / 警告
-// 描边；AriaLabel 为朗读名；AllowClear 在有值且悬停 / 聚焦 / 触屏上以清除按钮替代箭头。
+// 描边；AriaLabel 为朗读名；AllowClear 在有值时以清除按钮替代箭头（v2 有值即显，不做悬停门控）。
 // text / isPlaceholder 是读取选中值信号的函数（保留模式下文案与占位态随信号变化）；
 // onClear 在点击清除按钮时调用。
 // openFns（可选）报告浮层是否展开：展开时已选文字按 antd 6 的
@@ -95,7 +95,8 @@ func triggerBox(t *ui.Theme, text func() string, isPlaceholder func() bool, cfg 
 				// color/opacity 200ms ease；无 hover 背景色。
 				s.TextColor(internal.TextQuaternary(t)),
 				s.Hover(s.TextColor(internal.TextTertiary(t))),
-				ui.Animate(&ui.Transition{Animation: selectClearColorMotion, Colors: true}),
+				s.Enter(s.Opacity(0)), s.Exit(s.Opacity(0)),
+				ui.Animate(selectClearVisibilityTransition()),
 			).Label(loc().ClearSelect)
 			x.Children(func() {
 				Icon(Close, IconSizeDIP(t.Space(2.5)))
@@ -110,7 +111,10 @@ func triggerBox(t *ui.Theme, text func() string, isPlaceholder func() bool, cfg 
 			if disabled {
 				arrowColor = internal.TextDisabled(t)
 			}
-			Icon(Down, IconSizeDIP(t.Space(3)), IconColor(arrowColor))
+			Icon(Down, IconSizeDIP(t.Space(3)), IconColor(arrowColor)).Style(
+				s.Enter(s.Opacity(0)), s.Exit(s.Opacity(0)),
+				ui.Animate(selectClearVisibilityTransition()),
+			)
 		})
 	})
 	return el

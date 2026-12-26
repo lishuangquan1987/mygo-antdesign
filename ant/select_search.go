@@ -115,7 +115,10 @@ func SelectSearch(selected *ui.Signal[string], options []string, opts ...Control
 		)
 		overlay.Children(func() {
 			arrow := func() {
-				Icon(Down, IconSizeDIP(t.Space(3)))
+				Icon(Down, IconSizeDIP(t.Space(3))).Style(
+					s.Enter(s.Opacity(0)), s.Exit(s.Opacity(0)),
+					ui.Animate(selectClearVisibilityTransition()),
+				)
 			}
 			if cfg.allowClear {
 				ui.Show(func() bool {
@@ -130,7 +133,8 @@ func SelectSearch(selected *ui.Signal[string], options []string, opts ...Control
 						s.Align(s.Center), s.Justify(s.Center),
 						s.TextColor(internal.TextQuaternary(t)),
 						s.Hover(s.TextColor(internal.TextTertiary(t))),
-						ui.Animate(&ui.Transition{Animation: selectClearColorMotion, Colors: true}),
+						s.Enter(s.Opacity(0)), s.Exit(s.Opacity(0)),
+						ui.Animate(selectClearVisibilityTransition()),
 					).Label(loc().Clear)
 					x.Children(func() {
 						Icon(Close, IconSizeDIP(t.Space(2.5)))

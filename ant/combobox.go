@@ -136,7 +136,8 @@ func comboboxCore(selected *ui.Signal[string], optionsFn func() []string, opts [
 					s.Align(s.Center), s.Justify(s.Center),
 					s.TextColor(internal.TextQuaternary(t)),
 					s.Hover(s.TextColor(internal.TextTertiary(t))),
-					ui.Animate(&ui.Transition{Animation: selectClearColorMotion, Colors: true}),
+					s.Enter(s.Opacity(0)), s.Exit(s.Opacity(0)),
+					ui.Animate(selectClearVisibilityTransition()),
 				).Label(loc().Clear)
 				x.Children(func() {
 					Icon(Close, IconSizeDIP(t.Space(2.5)))

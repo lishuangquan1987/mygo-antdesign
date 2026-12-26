@@ -4,6 +4,12 @@
 
 ## [Unreleased]
 
+### Round 103：Select 家族 clear/arrow 补 200ms opacity 显隐淡化（v2 有值即显适配）（2026-12-26，goal round 103）
+
+- **动效适配**：antd 6.7.2 `select/style/index.js:48-88` 的 `.ant-select-clear` 与 `select/style/select-input.js:159-165` 的 `.ant-select-suffix` 均有 color/opacity 200ms ease，但 antd 由 `:hover, :focus-within` 门控、值为空时卸载 clear，值切换本身不做淡出。本库 v2 沿用「有值即显 clear、否则 arrow」取舍，把同一 200ms ease 用于该值驱动的显隐：`ant/select.go` 新增 `selectClearVisibilityTransition()`（Colors+Opacity，`EaseCSS`）；Select/SelectMulti/SelectSearch/Combobox·Autocomplete/triggerBox（Cascader·TreeSelect）的 clear 与 arrow 挂 `Enter/Exit Opacity(0)`，依赖 MyGo `ui.Show` 的退场 ghost/Enter，无需常驻叠层。朗读名、点击/OnChange、几何、静态色目标不变；arrow 的 Colors 同步补 suffix color 200ms；并修正 triggerBox 过期 godoc。
+- **测试**：新增 `ant/uiux_select_clear_visibility_motion_test.go::TestUIUXSelectFamilyClearVisibilityOpacityMotion`，七入口（Select/SelectMulti/SelectSearch/Combobox/Autocomplete/Cascader/TreeSelect）参数化：Select/SelectMulti/Cascader/TreeSelect exit 0/96/200=609/600/597、enter 600/612/609（clear settled 609、arrow 终态 597）；SelectSearch exit 615/609/597、enter 606/618/609；Combobox/Autocomplete 无 arrow 终态白 765，exit 618/750/765、enter 756/624/609，96ms opacity 进度 .904 对 `EaseCSS(.64)=.910`。旧探针 Select 清空首帧立即 arrow 597、`FrameRequested=false`，重选首帧 clear 609；新首帧/96ms 均请求帧、200ms 停帧。全 `ant` 与 1556 golden（无静态变化）通过；探针 r108 已删。
+- **边界**：本实现是 v2「有值即显」取舍下对 antd 时长/ease 的适配扩展，不是 antd hover/focus 门控、`pointer-events:none` suffix 隐藏或 clear 值清即卸载时序的逐帧复刻。只改 Select 家族主 clear/arrow 的 opacity 显隐与 arrow color 200ms；不改静态色目标、几何、朗读名、点击/过滤/弹层、disabled guard 或输入类 clearControl；Notification 容器高度等旧 backlog 不变；整体 goal active。
+
 ### Round 102：SelectMulti 标签内小 × 移除图标对齐 antd remove（TextTertiary→hover Text，无灰底/无过渡）（2026-12-26，goal round 102）
 
 - **状态目标对齐**：antd 6.7.2 `select/style/select-input-multiple.js:88-104` 的 `.ant-select-selection-item-remove`：`colorIcon`（TextTertiary）、hover `colorIconHover`（Palette.Text）、无背景、自身无 transition。本库旧实现子图标恒定 `TextQuaternary` + `Hover(Background(Text.Alpha(.08)))`。`select_multi.go` 的标签小 × 改为 Button `TextColor(TextTertiary)` + `Hover(TextColor(Palette.Text))`，删 hover 灰底，子 Close 图标去掉常量色改为继承；不加 Animate（antd remove 无 transition）。14×14 命中框/圆角/Label/点击/disabled guard 不变。

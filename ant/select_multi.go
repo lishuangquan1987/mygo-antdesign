@@ -91,7 +91,10 @@ func SelectMulti(selected *ui.Signal[[]string], options []string, opts ...Contro
 	}
 
 	arrow := func() {
-		Icon(Down, IconSizeDIP(t.Space(3)), IconColor(internal.TextQuaternary(t))) // antd 箭头 colorTextQuaternary（与单选 Select 一致）
+		Icon(Down, IconSizeDIP(t.Space(3)), IconColor(internal.TextQuaternary(t))).Style(
+			s.Enter(s.Opacity(0)), s.Exit(s.Opacity(0)),
+			ui.Animate(selectClearVisibilityTransition()),
+		) // antd 箭头 colorTextQuaternary（与单选 Select 一致）
 	}
 	trigger.Children(func() {
 		// antd multiple 的 content 是 flex-wrap: wrap（select-input-multiple.js）：标签
@@ -178,7 +181,8 @@ func SelectMulti(selected *ui.Signal[[]string], options []string, opts ...Contro
 					// （本库 TextTertiary），color/opacity 200ms ease。
 					s.TextColor(internal.TextQuaternary(t)),
 					s.Hover(s.TextColor(internal.TextTertiary(t))),
-					ui.Animate(&ui.Transition{Animation: selectClearColorMotion, Colors: true}),
+					s.Enter(s.Opacity(0)), s.Exit(s.Opacity(0)),
+					ui.Animate(selectClearVisibilityTransition()),
 				).Label(loc().ClearSelect)
 				x.Children(func() {
 					Icon(Close, IconSizeDIP(t.Space(2.5)))

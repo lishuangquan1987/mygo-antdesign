@@ -276,9 +276,12 @@ func TestUIUXAllowClearIconHoverColorTransition(t *testing.T) {
 }
 
 // TestUIUXNumberInputStepMotionLinear：antd InputNumber 的 action 用
-// `transition: all .2s linear`。此前步进按钮的 hover/边界禁用颜色是硬切；
-// 现在加 Colors 过渡，hover 96ms 的背景应从 255→250→245（20 级色差）线性
-// 走到 .48（CSS ease 会到 ~.78，硬切会到 1，都不在 ±.06 内）。
+// `transition: all .2s linear`。Round27/80 已加 Colors 过渡，但旧目标仍是
+// hover SurfaceHover 底 + Text 色；本轮对齐为 action 初始 colorIcon
+// （TextTertiary）、hover 只把文字色转 handleHoverColor=colorPrimary 并去
+// hover 底（input-number/style/index.js:146-166）。因此背景保持白色，用
+// arrow 最暗像素 (101,33) 的 R 通道 177→96 验证 200ms linear（96ms 后
+// MoveTo 一帧 + Advance96 = 128ms，期望 .64）。
 func TestUIUXNumberInputStepMotionLinear(t *testing.T) {
 	v := ui.NewSignal(12.0)
 	tt := ui.NewTester(func() {
@@ -287,45 +290,70 @@ func TestUIUXNumberInputStepMotionLinear(t *testing.T) {
 			ant.NumberInput(v, ant.NumberRange(0, 99), ant.AriaLabel("数量"))
 		})
 	}, 360, 180)
+	defer tt.Close()
 	tt.SetLocale("zh-Hans")
 	tt.Frame()
 	tt.Frame()
 	inc := ux3AllNamed(tt, ant.DefaultLocale().NumberIncrease)[0]
 	b := inc.Bounds
-	px, py := int(b.X)+4, int(b.Y+b.H/2) // 按钮左侧空背景，避开箭头
-	base := uiuxCopy(tt.Image()).RGBAAt(px, py)
+	bgx, bgy := int(b.X)+4, int(b.Y+b.H/2) // 按钮左侧空背景，避开箭头
+	bg := func() uint32 { return uiuxPx(tt.Image(), float32(bgx), float32(bgy)) }
+	img := uiuxCopy(tt.Image())
+	ix, iy, minSum := int(b.X), int(b.Y), 10000
+	for y := int(b.Y); y < int(b.Y+b.H); y++ {
+		for x := int(b.X); x < int(b.X+b.W); x++ {
+			p := img.RGBAAt(x, y)
+			if sum := int(p.R) + int(p.G) + int(p.B); sum < minSum {
+				ix, iy, minSum = x, y, sum
+			}
+		}
+	}
+	inkAt := func() (r, g, b uint8) {
+		v := uiuxPx(tt.Image(), float32(ix), float32(iy))
+		return uint8(v >> 16), uint8(v >> 8), uint8(v)
+	}
+	baseR, baseG, baseB := inkAt()
+	if baseR != baseG || baseG != baseB || baseR < 172 || baseR > 182 {
+		t.Fatalf("初始 icon 最暗像素=%d,%d,%d，应为 colorIcon/TextTertiary 灰（约177）", baseR, baseG, baseB)
+	}
+	if got := bg(); got != 0xffffff {
+		t.Fatalf("初始步进按钮背景=%06x，want ffffff", got)
+	}
 	tt.MoveTo(ux3Center(b)) // MoveTo 自带一帧
-	if !tt.Animating() {
+	if !tt.Animating() || !tt.FrameRequested() {
 		t.Fatal("步进按钮 hover 未开始颜色过渡")
 	}
-	for i := 0; i < 5; i++ {
+	tt.Advance(96 * time.Millisecond)
+	if !tt.FrameRequested() {
+		t.Fatal("步进按钮 hover 96ms 时应仍在 200ms 过渡中")
+	}
+	midR, _, _ := inkAt()
+	for i := 0; i < 40 && tt.FrameRequested(); i++ {
+		tt.Advance(16 * time.Millisecond)
 		tt.Frame()
 	}
-	mid := tt.Image().RGBAAt(px, py)
-	for i := 0; i < 6; i++ {
-		tt.Frame()
+	if tt.FrameRequested() || tt.Animating() {
+		t.Fatal("步进按钮 hover 过渡超过预期帧仍未停稳")
 	}
-	if !tt.Animating() {
-		t.Error("步进按钮 hover 192ms 时应仍在 200ms 过渡中")
+	finR, finG, finB := inkAt()
+	if finR == baseR {
+		t.Fatalf("步进按钮 hover 未改变 icon 色：%d,%d,%d", baseR, baseG, baseB)
 	}
-	tt.Frame()
-	if tt.Animating() {
-		t.Error("步进按钮 hover 208ms 后仍在动画")
+	if int(finB) <= int(finR)+80 {
+		t.Errorf("步进按钮 hover icon 终色=%d,%d,%d，应为 colorPrimary 22,119,255", finR, finG, finB)
 	}
-	fin := tt.Image().RGBAAt(px, py)
-	if base == fin {
-		t.Fatalf("步进按钮 hover 未改变背景色: %v", base)
+	if got := bg(); got != 0xffffff {
+		t.Errorf("antd hover 只改文字色，背景应保持 ffffff，实际 %06x", got)
 	}
-	got := inputMotionProgress(base.R, mid.R, fin.R)
-	want := 0.48 // 96ms / 200ms，linear 的进度
-	t.Logf("step hover 96ms bg: base=%v mid=%v final=%v progress=%.3f want linear %.3f", base, mid, fin, got, want)
+	got := inputMotionProgress(baseR, midR, finR)
+	want := 0.64 // MoveTo 自带帧 + Advance96 = 128ms / 200ms linear
+	t.Logf("step hover icon R: base=%d mid=%d final=%d progress=%.3f want linear %.3f", baseR, midR, finR, got, want)
 	if inputMotionAbs(got-want) > 0.06 {
 		t.Errorf("步进按钮 hover 96ms 进度=%.3f，want linear %.3f", got, want)
 	}
 	if v.Peek() != 12 {
 		t.Errorf("仅 hover 不应改值: %v", v.Peek())
 	}
-	tt.Close()
 }
 
 // TestUIUXPasswordEyeHoverColorTransition：antd 6.7.2

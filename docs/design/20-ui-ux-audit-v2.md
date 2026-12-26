@@ -820,7 +820,7 @@
 - antd 6.7.2 `es/input/style/index.js:56` 是 `transition: all ${token.motionDurationMid}`，未写 timing-function，所以 `motionDurationMid=0.2s` 配的是 **CSS 默认 ease** `cubic-bezier(.25,.1,.25,1)`，不是 `motionEaseInOut`。`input/style/variants.js:25-39` 的 hover 改 borderColor；`:focus/:focus-within` 同时改 borderColor、boxShadow（activeShadow = 2px 10%）与 backgroundColor。`input-number/style/index.js:46-48` 继承该基本样式，其 action 与内层 input 另声明 `all .2s linear`（`:154` / `:123`）。
 - 此前 `ant/input.go:106` 的共享 `inputFrame` 用 `internal.MotionMid()`（antd motionEaseInOut），与真实 CSS ease 的中间帧不同；NumberInput 的自建 `frameAttrs` 更完全没有 `ui.Animate`，点击聚焦后的 1px 状态色边和外侧 2px 10% 光环在下一帧硬切，步进按钮 hover/到达边界禁用颜色也硬切。
 - `ant/input.go`：`inputFrame` 的 Transition 改为 `ui.Animation{Duration: 200ms, Ease: internal.EaseCSS}`（Colors+Shadow，TextInput/TextArea 等共用）；NumberInput 的 `frameAttrs` 加同款 200ms CSS ease 的 Colors+Shadow Transition；步进按钮 battrs 加 200ms `ui.Linear` + Colors（与 antd action 的 `.2s linear` 一致）。静态外观、尺寸、现有 hover/pressed 配色与步骤逻辑不变，无新导出 API。
-- 边界：本轮只对齐既有状态变化的时长/缓动；步进按钮保持此前“常显、hover 用 SurfaceHover 背景+Text 色”的发现性简化，未改 antd 默认 hover 的高度 50%→60% 几何或 hover 仅变主色文字/active 用 colorFillAlter（这些是状态配色/布局差，留待后续控件级审查；其中 active 背景已由 Round 74（§82）补齐）。`MotionMid()` 仍是 antd motionEaseInOut 的共用 helper，其它控件按其各自 antd 源使用，不能全局替换成 CSS ease。
+- 边界：本轮只对齐既有状态变化的时长/缓动；步进按钮保持此前“常显、hover 用 SurfaceHover 背景+Text 色”的发现性简化，未改 antd 默认 hover 的高度 50%→60% 几何或 hover 仅变主色文字/active 用 colorFillAlter（这些是状态配色/布局差，留待后续控件级审查；其中 active 背景已由 Round 74（§82）补齐）。`MotionMid()` 仍是 antd motionEaseInOut 的共用 helper，其它控件按其各自 antd 源使用，不能全局替换成 CSS ease。Round 107（§115）已补齐步进按钮初始/hover/disabled 配色；常显与 hover 高度 50%→60% 几何仍保留。
 
 ### 35.2 测试与证据
 
@@ -832,7 +832,7 @@
 
 ### 35.3 仍保留 / 边界
 
-- 本轮已关闭“NumberInput 焦点框无过渡 / inputFrame 用错曲线”缺口。步进按钮常显与 hover 配色/高度几何仍按既有简化（active 背景已由 Round 74（§82）补齐），未冒充逐状态像素对齐；Progress 渐变/数组色与完整 size、Notification 16px 悬停桥/列表级暂停/600ms 容器高度、Pagination small、Menu 300ms 颜色过渡、Alert 高度退场、ReduceMotion 引擎边界、MyGo ghost 退场内容子树及逐控件“交互 / 精致感”审查仍在；整体 goal 保持 active。
+- 本轮已关闭“NumberInput 焦点框无过渡 / inputFrame 用错曲线”缺口。步进按钮常显与 hover 配色/高度几何仍按既有简化（active 背景已由 Round 74（§82）补齐），未冒充逐状态像素对齐；Progress 渐变/数组色与完整 size、Notification 16px 悬停桥/列表级暂停/600ms 容器高度、Pagination small、Menu 300ms 颜色过渡、Alert 高度退场、ReduceMotion 引擎边界、MyGo ghost 退场内容子树及逐控件“交互 / 精致感”审查仍在；整体 goal 保持 active。Round 107（§115）已补齐步进按钮配色（初始/hover/disabled）；常显与高度 50%→60% 几何仍保留。
 
 ## 36. Round 28：Menu / Sidebar / Dropdown 的 300ms 颜色过渡（2026-12-26，goal round 28；Dropdown 条目 200ms 更正见 §100）
 
@@ -2065,13 +2065,13 @@
 
 ### 82.1 对照与缺口
 
-- antd 6.7.2 `input-number/style/index.js:146-166` 的 step action 声明 `transition: all ${motionDurationMid} linear`（200ms linear），`:active`（未越界/未禁用时）背景为 `handleActiveBg`；`input-number/style/token.js:12` 的 `handleActiveBg: colorFillAlter`。同文件 `:160-162` hover 只把 color 转 `handleHoverColor=colorPrimary`，另 `:205` 起有 hover 高度 50%→60% 几何。本库 Round 27 起有意采用“步进按钮常显、hover 用 SurfaceHover 背景 + Text 色”的发现性简化，不含 antd 的 hover 几何/文字主色。
+- antd 6.7.2 `input-number/style/index.js:146-166` 的 step action 声明 `transition: all ${motionDurationMid} linear`（200ms linear），`:active`（未越界/未禁用时）背景为 `handleActiveBg`；`input-number/style/token.js:12` 的 `handleActiveBg: colorFillAlter`。同文件 `:160-162` hover 只把 color 转 `handleHoverColor=colorPrimary`，另 `:205` 起有 hover 高度 50%→60% 几何。本库 Round 27 起有意采用“步进按钮常显、hover 用 SurfaceHover 背景 + Text 色”的发现性简化，不含 antd 的 hover 几何/文字主色。Round 107（§115）已补齐初始/hover/disabled 配色目标；常显与高度几何仍保留。
 - 本库 `ant/input.go::NumberInput` 的 battrs 有 `ui.Animate{200ms, Linear, Colors:true}`（覆盖 hover/到达边界禁用），但没有 `Pressed` 背景。改前探针：RoleButton「增加数值」bounds `{X:92,Y:25,W:21,H:15}`；初始背景 `#ffffff`，hover 停稳 `#f5f5f5`；`tt.Press(center,0)` 后虽然有帧请求，背景全程仍 `#f5f5f5`（无 active 底色），值为 12。
 
 ### 82.2 实现
 
-- `ant/input.go` 的步进按钮 battrs 在 `s.Hover(...)` 后补 `s.Pressed(s.Background(internal.FillAlter(t)))`（`internal.FillAlter` 即 colorFillAlter）。沿用按钮已有 `ui.Animate{200ms Linear, Colors:true}`，因此 hover `#f5f5f5` ↔ pressed `#fafafa` 走同一 200ms linear 过渡；无需新增动画变量或 API。
-- 不改既有发现性简化（按钮常显、hover SurfaceHover 背景+Text）、到达边界 Disabled（透明/TextMuted）、按钮尺寸/步进值/键盘/点击逻辑与高度几何。
+- `ant/input.go` 的步进按钮 battrs 在 `s.Hover(...)` 后补 `s.Pressed(s.Background(internal.FillAlter(t)))`（`internal.FillAlter` 即 colorFillAlter）。沿用按钮已有 `ui.Animate{200ms Linear, Colors:true}`，因此 hover `#f5f5f5` ↔ pressed `#fafafa` 走同一 200ms linear 过渡；无需新增动画变量或 API。（Round 107 §115 已撤销 hover 灰底并改 hover 主色文字；press 仍 FillAlter。）
+- 不改既有发现性简化（按钮常显、hover SurfaceHover 背景+Text）、到达边界 Disabled（透明/TextMuted）、按钮尺寸/步进值/键盘/点击逻辑与高度几何。（Round 107 §115 已补齐初始/hover/disabled 配色并撤销 hover 灰底；常显/高度几何仍保留。）
 
 ### 82.3 测试、证据
 
@@ -2081,7 +2081,7 @@
 
 ### 82.4 仍保留 / 边界
 
-- 只补 step action 的 active 背景 colorFillAlter；hover 的发现性简化（SurfaceHover 背景+Text，非 antd 的 colorPrimary 文字）与 hover 高度 50%→60% 几何仍保留（§35.4 旧边界）。未改 disabled/exhausted 透明态、尺寸/布局/步进键盘语义。
+- 只补 step action 的 active 背景 colorFillAlter；hover 的发现性简化（SurfaceHover 背景+Text，非 antd 的 colorPrimary 文字）与 hover 高度 50%→60% 几何仍保留（§35.4 旧边界）。未改 disabled/exhausted 透明态、尺寸/布局/步进键盘语义。Round 107（§115）已补齐初始/hover/disabled 配色并撤销 hover 灰底；高度几何仍保留。
 - MyGo ReduceMotion 仅让 moves（Pose/Position/Size）直达，Colors 仍平滑（既有边界）。Steps `current` 颜色过渡已由 Round 76（§84）补齐、Upload list.js 文件图标/`picture.js:181` 图标 hover、Table expand 图标旋转已由 Round 75（§83）补齐、Table 其余 transition、Menu 几何、Notification 600ms/200ms 列表容器高度、MyGo ghost 退场内容子树、成功/Steps 渐变与逐控件“交互 / 精致感”等旧 backlog 不变；整体 goal 保持 active。
 
 ## 84. Round 76：Steps current 切换颜色 300ms 过渡（持久 stepMotion）（2026-12-26，goal round 76）
@@ -2755,6 +2755,8 @@
 - 独立实现的视觉复选框在 Round105 时尚未纳入：`ant/table.go::tableCheckboxFace` 与 `ant/transfer.go::transferSelectAllBox` / `transferCheckbox` 的 checked hover 目标与 300ms Colors 差，已由 Round 106 §114 补齐。
 - 其余旧 backlog（Notification 600ms/200ms 容器高度、Menu 几何、ghost 退场内容子树、ReduceMotion 等）不变；整体 goal 保持 active。
 
+
+
 ## 114. Round 106：Table / Transfer 独立复选框补齐 checked hover 与 300ms Colors 过渡（2026-12-26，goal round 106）
 
 ### 114.1 对照与缺口
@@ -2777,4 +2779,27 @@
 ### 114.4 仍保留 / 边界
 
 - 本轮只补齐 Table/Transfer 三个独立视觉复选框 checked 态的 hover 目标（含 GroupHover）与 300ms Colors 过渡；不改未选中/mixed/disabled、check 图标入场/退场、行/列表项背景过渡、尺寸/圆角/1px 边框、点击/键盘/集合语义或 API。Table 的 `tableColorMotion` 是 200ms（td/th 行底色）与本轮 checkbox 300ms 分开，未混用。
+- 其余旧 backlog（Notification 600ms/200ms 容器高度、Menu 几何、ghost 退场内容子树、ReduceMotion 等）不变；整体 goal 保持 active。
+
+## 115. Round 107：InputNumber 步进按钮对齐 antd 初始/hover/disabled 配色（仍保留常显与 hover 高度几何）（2026-12-26，goal round 107）
+
+### 115.1 对照与缺口
+
+- antd 6.7.2 `input-number/style/index.js:146-166` 的 step action：`transition: all ${motionDurationMid} linear`（200ms linear）；`:160-162` hover **只**把文字色转 `handleHoverColor`（`token.js:15` = `colorPrimary`），不改背景；`:163-166` disabled 色 `colorTextDisabled`。`:201-208` 的 input-mode action 初始色 `colorIcon`（`theme/util/alias.js:62` = `colorTextTertiary`），并声明 hover 高度 50%→60%。
+- 本库 Round27 起有意保留「步进按钮常显、hover 用 `SurfaceHover` 背景 + `Palette.Text` 色」的发现性简化；`ant/input.go` 旧 battrs 初始 `Palette.TextMuted`（`bridge.go:30` 实为 TextSecondary 0.65）、hover 同时改灰底与 Text、disabled 仍 TextMuted。旧探针（360×180，Column padding24，值12）：初始背景 `ffffff`、arrow 最暗像素 `(101,33)=(142,142,142)`、minSum426；hover 停稳背景 `f5f5f5`、最暗 `(98,98,98)`、minSum294；press 背景 `fafafa`、取消回 f5；移出回初始。
+
+### 115.2 实现
+
+- `ant/input.go:1038` 初始 icon 改 `internal.TextTertiary(t)`（antd colorIcon）；`:1039` hover 改 `s.Hover(s.TextColor(s.Palette.Accent))`（handleHoverColor=colorPrimary，删除 SurfaceHover 背景）；`:1044` disabled 改 `internal.TextDisabled(t)`（colorTextDisabled=TextQuaternary）。沿用已有的 `ui.Animate{200ms, ui.Linear, Colors: true}` 与 `Pressed(Background(FillAlter))`，不改几何/值/键盘/点击逻辑/API。
+- **未改** hover 高度 50%→60% 与 actions 宽度/opacity 展开（仍沿用本库常显、固定列宽的发现性取舍）；`TextTertiary` / `TextDisabled` 同步使用高对比度 helper 的既有语义。
+
+### 115.3 验证
+
+- 改写 `ant/uiux_input_focus_motion_test.go:285::TestUIUXNumberInputStepMotionLinear`：以 arrow 固定最暗像素 R 通道验证 200ms linear（初始177→约128ms采样125→终态96，progress `.642` 对 `.640`；旧测试测灰底 255→245）；断言 hover 背景保持 `ffffff`、终态 icon 为 colorPrimary（96,162,255 抗锯齿）、首帧 Animating/FrameRequested 与停帧、值不变。
+- 改写 `ant/uiux_numberinput_pressed_motion_test.go:21::TestUIUXNumberInputStepPressedBackgroundTransition`：初始最暗灰177；hover 白底+主色文字；press 背景 `fafafa`（经过中间色），cancel 回 `ffffff`，移出 icon 回177，耗尽 `v=99` 后 icon 变灰 `211,211,211`（colorTextDisabled，比初始更浅）、背景仍白、值不变。旧实现初始142 / hover 灰底 f5 / disabled 与初始同色会失败。
+- Golden 16 张（`input-03/11/27/45 × light/dark/standard/compact`）只变步进箭头列：compact 单组34、standard32；`input-45` 两组68/64；bbox 宽6–7，无文字/边框/背景差异。验证白名单绝对路径后删除重生成、二次重跑通过。全 `ant` 通过；1556 张 golden 重生成后通过。临时探针 `ant/r113_numberinput_hover_colors_probe_test.go` 已删，日志 `.audit/r113-*`。
+
+### 115.4 仍保留 / 边界
+
+- 本轮只改 NumberInput 步进按钮初始/hover/disabled 的配色目标（及依赖它们的旧测试族）；不改 hover 高度 50%→60%、actions 宽度/opacity 展开、按钮常显、边框/分隔线、步进值/键盘/点击/语义或 API。高度几何仍按 §82.4 旧边界保留。
 - 其余旧 backlog（Notification 600ms/200ms 容器高度、Menu 几何、ghost 退场内容子树、ReduceMotion 等）不变；整体 goal 保持 active。

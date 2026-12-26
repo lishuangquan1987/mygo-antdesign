@@ -656,6 +656,13 @@
 - **验证**：新增 `ant/uiux_table_transfer_checkbox_hover_test.go:57::TestUIUXTableTransferCheckboxCheckedHover` 四路径（Table 全选/行、Transfer 全选/行），wrapper-only GroupHover + face Hover 都覆盖；初始 fill22,119,255；hover fill64,150,255，border R 121/102/123/102（R≥90、差≥25）；96ms fill R52 progress .714 对 EaseCSS(128/300)=.719，首帧/96ms 请求帧、300ms 停帧、移出回初始。全 ant、1556 golden 无变化通过；探针 r112 已删；docs/20 §114。
 - **仍保留**：只补三处独立视觉复选框 checked hover 与 300ms Colors；不改未选中/mixed/disabled、勾图标动画、行/列表项 motion、尺寸/点击语义/API；其余旧 backlog 不变；整体 goal active。
 
+### Round 107（goal round 107，2026-12-26 20:xx）
+
+- **目标/缺口**：antd InputNumber action 基础 colorIcon/TextTertiary、hover 只改 colorPrimary、disabled colorTextDisabled，200ms linear；本库 `ant/input.go` 旧 TextMuted 初始/disabled + hover SurfaceHover 灰底+Text。旧探针 360×180：初始 arrow 最暗142、bg白；hover bg f5、最暗98、minSum294；press fafafa；新初始177/白底，hover 96,162,255/白底，移出回177，耗尽 disabled 211 灰。
+- **实现**：`ant/input.go:1038-1044` 初始 TextTertiary、hover 改 `s.Palette.Accent` 并删除 SurfaceHover 背景、disabled TextDisabled；沿用 200ms Linear Colors + Pressed(FillAlter)。**未做** hover 高度50%→60% 与 actions 宽度/opacity 展开（§82.4 边界仍保留）；几何/步骤/键盘/API 不变。
+- **验证**：改写 `uiux_input_focus_motion_test.go:285`（arrow 最暗像素 R 177→125→96，progress .642/.640；hover 白底+蓝；停帧/值不变）与 `uiux_numberinput_pressed_motion_test.go:21`（初始177、hover白底、press fafafa、cancel ffffff、移出177、耗尽211、值不变）；golden 16 张 input-03/11/27/45×4 只变箭头列（compact34、standard32、input-45 68/64）已重生成二次通过；全 ant/1556 golden 通过；探针 r113 已删；docs/20 §115。
+- **仍保留**：只改 initial/hover/disabled 配色目标；常显、hover 高度几何、actions 展开、键盘/点击/API 不变；其它旧 backlog 不变；整体 goal active。
+
 ---
 
 ## 0. 用户要求与当前停止点

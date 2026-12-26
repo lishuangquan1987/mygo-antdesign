@@ -1031,13 +1031,17 @@ func NumberInput(value *ui.Signal[float64], opts ...ControlOption) ui.Element {
 						s.Align(s.Center),
 						s.Justify(s.Center),
 						s.Radius(r * 0.5),
-						s.TextColor(s.Palette.TextMuted),
-						s.Hover(s.Background(s.Palette.SurfaceHover), s.TextColor(s.Palette.Text)),
+						// antd input-number/style/index.js:146-166：action 初始
+						// colorIcon（本库 TextTertiary），hover 只把文字色改为
+						// handleHoverColor=colorPrimary（不换背景），disabled 色
+						// 为 colorTextDisabled。
+						s.TextColor(internal.TextTertiary(t)),
+						s.Hover(s.TextColor(s.Palette.Accent)),
 						// antd input-number/style/index.js:156-157 的 :active 背景
 						// handleActiveBg = colorFillAlter（本地 internal.FillAlter(t)）。
 						s.Pressed(s.Background(internal.FillAlter(t))),
 						// 到达边界（或禁用）时保持静默外观，不残留悬停高亮。
-						s.Disabled(s.Background(s.Transparent), s.TextColor(s.Palette.TextMuted)),
+						s.Disabled(s.Background(s.Transparent), s.TextColor(internal.TextDisabled(t))),
 						// antd input-number action：`transition: all .2s linear`
 						//（悬停 / 按下 / 到达边界禁用的底色与文字色都走 200ms）；
 						// Pressed background handleActiveBg→colorFillAlter。

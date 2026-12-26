@@ -4,6 +4,12 @@
 
 ## [Unreleased]
 
+### Round 107：InputNumber 步进按钮对齐 antd 初始/hover/disabled 配色（2026-12-26，goal round 107）
+
+- **状态目标对齐**：antd 6.7.2 `input-number/style/index.js:146-166` action `transition: all 200ms linear`，hover 只转 `handleHoverColor=colorPrimary`（无背景）、disabled `colorTextDisabled`，input-mode 初始 `colorIcon`=`colorTextTertiary`。本库 `ant/input.go:1038-1044` 旧初始 `Palette.TextMuted`（TextSecondary 0.65）、hover `SurfaceHover` 灰底 + `Palette.Text`、disabled 仍 TextMuted。现初始 → `internal.TextTertiary`，hover → `s.Palette.Accent` 且删除灰底，disabled → `internal.TextDisabled`；沿用 200ms Linear Colors 与 Pressed(FillAlter)。未改几何/语义/API；hover 高度 50%→60% 与 actions 展开仍未做（边界）。
+- **测试/证据**：旧探针初始 arrow 最暗 142、hover bg f5/fixed98、minSum294（press fafafa）；新初始177（白底）、hover 96,162,255（白底）、press fafafa、cancel 回白、移出回177、v=99 耗尽 disabled 211 灰。改写 `uiux_input_focus_motion_test.go:285` 线性测试（R progress .642 对 .640）及 `uiux_numberinput_pressed_motion_test.go:21` 按压测试。Golden 16 张 `input-03/11/27/45 ×4` 仅步进箭头像素（compact34/standard32；input-45 两组68/64）更新并重跑通过；全 ant、1556 golden 通过；探针 r113 已删。
+- **边界**：只改初始/hover/disabled 配色目标；常显、hover 高度 50%→60%、actions 宽度/opacity、按键/语义/API 不变；其余旧 backlog 不变；整体 goal active。
+
 ### Round 106：Table / Transfer 独立复选框补齐 checked hover 与 300ms Colors 过渡（2026-12-26，goal round 106）
 
 - **状态/动效对齐**：Table `tableCheckboxFace`、Transfer `transferSelectAllBox`、`transferCheckbox` 是独立视觉复选框，但 antd 使用同一 Checkbox：checked hover bg `colorPrimaryHover` + border `transparent`，方块 `transition: all 300ms`（`checkbox/style/index.js:66,121-124,142-145`）。三处旧都缺目标/过渡。`table.go:978,998-999` 挂 300ms EaseCSS Colors，table checked Hover/GroupHover 改 HoverColor+Transparent；`transfer.go:544,554`（全选）挂 `transferItemColorMotion` 300ms，checked Hover border→Transparent；`transferCheckbox` `:626,639-640` 挂 300ms 并补 checked Hover/GroupHover。未选中/mixed/disabled/行背景/几何/API 不变。

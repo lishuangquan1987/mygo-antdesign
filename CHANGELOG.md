@@ -4,6 +4,12 @@
 
 ## [Unreleased]
 
+### Round 104：ant-mobile Button loading 态并入 disabled 的 40% 整体不透明度（2026-12-26，goal round 104）
+
+- **状态对齐**：antd-mobile 5.43.0 `es/components/button/button.js:26` 的 `disabled = props.disabled || loading` 让 loading 也套用 `adm-button-disabled`；`button.css:85-87` 该 class `opacity:0.4`。本库 `ant-mobile/button.go:186` 旧 `if cfg.disabled` 只给 disabled 加 `s.Opacity(0.4)`，且 `DimDisabled(false)` 关闭 ButtonBase 自身淡化，所以 loading 主色按钮保持全不透明（仅内层 DotLoading 0.6）。改为 `if cfg.disabled || cfg.loading` 共用 40%（复用已有 150ms `EaseCSS` Opacity 过渡）；godoc 同步；点击 guard/Disabled、loader/loadingText、布局/配色/几何/API 不变。
+- **测试**：新增 `ant-mobile/uiux_button_loading_opacity_test.go::TestUIUXButtonLoadingOpacity`（390×260）：旧探针 loading `22,119,255` == 普通（Access Disabled=true、点击不回调），disabled 为 `162,201,255`；新 loading 像素 == disabled，普通仍 `22,119,255`、差量 ≥50、点击不回调。全 `ant-mobile`（含 16 张移动 golden）通过，无 golden 变化；临时探针 r110 已删；docs/20 §112、docs/16 §12.21。
+- **边界**：只改 ant-mobile Button loading 的整按钮 40% 不透明度（与 disabled 同 class）；不改点击语义、loading 内容替换、配色/几何/API、disabled 或其它 ant-mobile 控件；`samples/mobile` 的 `BtnLoadDisable` 会随上游在示例中变 40%；整体 goal active。
+
 ### Round 103：Select 家族 clear/arrow 补 200ms opacity 显隐淡化（v2 有值即显适配）（2026-12-26，goal round 103）
 
 - **动效适配**：antd 6.7.2 `select/style/index.js:48-88` 的 `.ant-select-clear` 与 `select/style/select-input.js:159-165` 的 `.ant-select-suffix` 均有 color/opacity 200ms ease，但 antd 由 `:hover, :focus-within` 门控、值为空时卸载 clear，值切换本身不做淡出。本库 v2 沿用「有值即显 clear、否则 arrow」取舍，把同一 200ms ease 用于该值驱动的显隐：`ant/select.go` 新增 `selectClearVisibilityTransition()`（Colors+Opacity，`EaseCSS`）；Select/SelectMulti/SelectSearch/Combobox·Autocomplete/triggerBox（Cascader·TreeSelect）的 clear 与 arrow 挂 `Enter/Exit Opacity(0)`，依赖 MyGo `ui.Show` 的退场 ghost/Enter，无需常驻叠层。朗读名、点击/OnChange、几何、静态色目标不变；arrow 的 Colors 同步补 suffix color 200ms；并修正 triggerBox 过期 godoc。

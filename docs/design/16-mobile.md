@@ -1830,3 +1830,16 @@ IndexBar 已具备 selected + 键盘，但 **Segmented** 只有外层 `Segmented
   - 既有 `TestToastShowAndClear`、`TestToastOnCloseOnTimeoutAndClear`、多窗口安装等
     Toast 测试、habit-mobile 的 `TestHabitCustomThemeEditAndSortUI` 与整个
     `go test ./ant-mobile` 回归通过；Toast 示例静态截图无变化（仅点击后出现，无 golden 更新）。
+
+### 12.21 ant-mobile Button loading 态并入 disabled 的 40% 不透明度（2026-12-26，goal round 104）
+
+#### 12.21.1 对照与实现
+
+- antd-mobile 5.43.0 `es/components/button/button.js:26` 定义 `const disabled = props.disabled || loading;`，`:54` 给 loading 也加 `adm-button-disabled` class；`button.css:85-87` 的 `.adm-button-disabled { opacity: 0.4 }`。loading 应与 disabled 一样整颗按钮 40% 不透明（含 loader/loadingText）。
+- 本库 `ant-mobile/button.go` 的 `guard := cfg.disabled || cfg.loading` 已用于 Disabled/点击拦截，但 `if cfg.disabled` 旧条件只给 disabled 加 `s.Opacity(0.4)`，且 `DimDisabled(false)` 关闭 ButtonBase 淡化，所以 loading 主色实底保持全不透明。旧探针（390×260，Column padding16/gap12）普通/加载/禁用均 primary：普通 `22,119,255`；loading 同样 `22,119,255`（Access Disabled=true、点击不回调）；disabled 已是 40% 合成 `162,201,255`。
+- 修改 `ant-mobile/button.go:186` 为 `if cfg.disabled || cfg.loading` 追加 `s.Opacity(0.4)`，复用已有 150ms `EaseCSS` Opacity 过渡；顶部与 `ButtonLoading` godoc 注明整按钮 40%。点击 guard、`el.Disabled(guard).DimDisabled(false)`、loader 0.6、loadingText/ButtonContent、配色/尺寸/描边/API 不变。
+
+#### 12.21.2 测试与基线
+
+- 新增 `ant-mobile/uiux_button_loading_opacity_test.go:19::TestUIUXButtonLoadingOpacity`（390×260，普通/加载/禁用 primary 实底采样 `(b.X+4,b.Y+b.H/2)`）：普通 `22,119,255`；loading Access Disabled、像素等于 disabled 的 `162,201,255` 且不等于普通，差量 ≥50；loading 点击不回调；普通未受牵连。旧实现会因 loading == 普通而失败。
+- 全 `ant-mobile`（含 `TestMobileScreenshots` 8 示例 ×2 主题）通过；16 张移动 golden 的 button 示例不含 loading，无基线变化；`samples/mobile` 的 `BtnLoadDisable` 加载态按上游变 40%（不在 16 张固定截图内）。临时探针 r110 已删；日志 `.audit/r110-*`。

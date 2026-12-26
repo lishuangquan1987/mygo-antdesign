@@ -15,8 +15,8 @@ import (
 // color 非 default 时整颗按钮以语义色为底、白字；fill=outline 反转为透明底 +
 // 语义色文字；fill=none 无描边。尺寸三档：mini/small 上下 3px（mini 字号
 // 主档 13px、small 第 7 档 15px）、middle 默认、large 上下 11px + 第 10 档
-// 18px。disabled 整体 40% 不透明度。loading 替换内容为 DotLoading + 可选
-// loadingText，点击被拦截。
+// 18px。disabled 与 loading 均整体 40% 不透明度；loading 另把内容替换为
+// DotLoading + 可选 loadingText，点击被拦截。
 //
 // 与 ui.Button / ant.Button 语义不同：antd-mobile 没有 danger 独立属性
 // （danger 用 ColorDanger 表达），shape 的 rounded 是全圆角胶囊。
@@ -50,7 +50,8 @@ func ButtonBlock() ButtonOption { return func(c *controlConfig) { c.block = true
 // ButtonDisabled 禁用（不响应点击，40% 不透明度）。
 func ButtonDisabled(b bool) ButtonOption { return func(c *controlConfig) { c.disabled = b } }
 
-// ButtonLoading 加载中：内容替换为加载圈，点击被拦截。
+// ButtonLoading 加载中：整按钮 40% 不透明度（antd-mobile 将 loading 并入
+// disabled class），内容替换为加载圈，点击被拦截。
 func ButtonLoading(b bool) ButtonOption { return func(c *controlConfig) { c.loading = b } }
 
 // ButtonLoadingText 加载中的替换文字（与加载圈并排）。
@@ -182,8 +183,10 @@ func Button(label string, opts ...ButtonOption) ui.Element {
 	} else {
 		attrs = append(attrs, s.AlignSelf(s.Start))
 	}
-	if cfg.disabled {
-		// disabled：40% 不透明度（button.less），不响应点击。
+	if cfg.disabled || cfg.loading {
+		// antd-mobile Button：disabled = props.disabled || loading，loading
+		// 也套用 adm-button-disabled 的 40% 整体不透明度（button.css:85-87）；
+		// 点击由下方 guard 拦截。
 		attrs = append(attrs, s.Opacity(0.4))
 	}
 

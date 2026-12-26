@@ -2708,3 +2708,25 @@
 
 - 本轮只改 Select 家族主 clear / 下拉箭头在 Show 分支切换时的 opacity 200ms 淡入淡出与 arrow 的 color 200ms；不改 `Clear` vs `ClearSelect` 朗读名、值/点击/过滤/弹层行为、控件几何、静态色目标（Quaternary→hover TextTertiary），也不改输入类 `clearControl` 的实心圆叉、Label、disabled guard。
 - 本库 v2 继续采用「有选中值即显示 clear（替代箭头）」的既有可发现性取舍，未复刻 antd `:hover, :focus-within` / `@media(hover:none)` 的 clear 显隐门控、`pointer-events:none` 的 suffix 隐藏，以及 clear 节点随值清空立即卸载的原生时序；本轮值驱动 200ms 淡入/淡出（含清空后 clear ghost 退场）是对 antd 时长/ease 的适配扩展，不是逐帧复刻。Notification 600ms/200ms 列表容器高度、Menu 几何、ghost 退场内容子树、ReduceMotion 引擎边界等旧 backlog 不变；整体 goal 保持 active。
+
+## 112. Round 104：ant-mobile Button loading 态并入 disabled 的整体 40% 不透明度（2026-12-26，goal round 104）
+
+### 112.1 对照与缺口
+
+- antd-mobile 5.43.0 `es/components/button/button.js:26`：`const disabled = props.disabled || loading;`；`:54` 给 loading 也加 `adm-button-disabled` class；`button.css:85-87` 的 `.adm-button-disabled { opacity: 0.4 }`。loading 与 disabled 一样，整颗按钮（含 loader/loadingText）40% 不透明度。
+- 本库 `ant-mobile/button.go` 的 `guard := cfg.disabled || cfg.loading` 已用于 `el.Disabled(guard)` 与点击拦截，但 `s.Opacity(0.4)` 旧条件只有 `cfg.disabled`；`el.Disabled(guard).DimDisabled(false)` 又关闭了 ButtonBase 自带淡化，因此 loading 主色实底按钮保持全不透明（仅内层 DotLoading 自身 0.6）。旧探针（390×260，Column padding16/gap12，普通/加载/禁用均 primary 实底，采样 `(b.X+4, b.Y+b.H/2)`）：普通 `22,119,255`；loading 也 `22,119,255`（但 Access `Disabled=true`、点击不回调）；disabled 为 40% 合成 `162,201,255`。
+- 既有 `Button` godoc 只写 disabled 40%、loading 替换内容并拦截点击，未说明 loading 也要整体 40%。
+
+### 112.2 实现
+
+- `ant-mobile/button.go:186` 把 `if cfg.disabled` 改为 `if cfg.disabled || cfg.loading`，同样追加 `s.Opacity(0.4)`（已有 `150ms EaseCSS` 的 Opacity 过渡复用）。点击 guard、`el.Disabled(guard)`、`DimDisabled(false)`、loader 的 0.6、loadingText/ButtonContent 替换、布局/配色/几何/API 均不变；顶部 godoc 与 `ButtonLoading` godoc 补“整按钮 40% 不透明度”并与 disabled 对齐。
+
+### 112.3 验证
+
+- 新增 `ant-mobile/uiux_button_loading_opacity_test.go:19` 的 `TestUIUXButtonLoadingOpacity`（390×260，普通/加载/禁用 primary 实底）：断言普通像素 `22,119,255`、loading Access 为 Disabled、loading 像素等于 disabled 的 40% 合成 `162,201,255` 且不等于普通（旧实现 loading == 普通，会失败）、差量 ≥50、loading 点击不回调、普通 primary 未被牵连。
+- 全 `ant-mobile`（含 `TestMobileScreenshots` 8 示例 ×2 主题）通过；16 张移动 golden 的 button 示例不含 loading，无基线变化。临时探针 `ant-mobile/r110_button_loading_opacity_probe_test.go` 已删，日志 `.audit/r110-*`。`samples/mobile` 的 `BtnLoadDisable` 加载态会按上游从全不透明变为 40%（示例不在 16 张固定截图内）。
+
+### 112.4 仍保留 / 边界
+
+- 本轮只改 ant-mobile Button loading 态的整按钮不透明度（与 disabled 共用 40%）；不改 disabled/loading 的点击语义、loading content 替换、Outer/Inner 配色、尺寸/圆角/描边、press 叠加、过渡时长/曲线或 API，也不改 antd `Button`/其它 ant-mobile 控件。
+- antd-mobile 的其它旧 backlog（Picker loading/Popup、ReduceMotion、真实设备验收等）与桌面 Notification 容器高度、Menu 几何、ghost 退场内容子树等不变；整体 goal 保持 active。

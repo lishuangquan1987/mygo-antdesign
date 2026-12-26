@@ -635,6 +635,13 @@
 - **验证**：新测试 `ant/uiux_select_clear_visibility_motion_test.go::TestUIUXSelectFamilyClearVisibilityOpacityMotion`（七入口/五路径参数化）：Select/SelectMulti/Cascader/TreeSelect exit 609/600/597、enter 600/612/609（arrow 终态 597）；SelectSearch exit 615/609/597、enter 606/618/609；Combobox/Autocomplete 无 arrow 终态白 765，exit 618/750/765、enter 756/624/609，96ms opacity 进度 .904 对 `EaseCSS(.64)=.910`。首帧/96ms 请求帧，200ms 停帧，即时/中间不相等终态，rect 重现不变。全 ant 与 1556 golden（无变化）通过；探针 r108 已删；docs/20 §111。
 - **仍保留**：只改 Select 家族 clear/arrow opacity 值驱动显隐与 arrow color 200ms；不改静态色目标、几何/朗读名/点击/过滤/弹层/disabled guard、输入类 clearControl；未复刻 antd hover/focus 门控、suffix pointer-events none、clear 值清即卸载；Notification 容器高度等旧 backlog 不变；整体 goal active。
 
+### Round 104（goal round 104，2026-12-26 19:xx）
+
+- **目标/缺口**：antd-mobile 5.43.0 `es/components/button/button.js:26` 的 `disabled = props.disabled || loading` + `:54` loading 也加 `adm-button-disabled`，`button.css:85-87` opacity .4。本库 `ant-mobile/button.go` 的 `guard := cfg.disabled || cfg.loading` 用于 Disabled/点击拦截，但 `s.Opacity(0.4)` 仅 `if cfg.disabled`，`DimDisabled(false)` 又关掉自动淡化 → loading 主色实底不透明。旧探针（390×260）普通/加载/禁用 primary 采样：普通 22,119,255；loading 也 22,119,255（Access Disabled=true、click=0）；disabled 162,201,255。
+- **实现**：`ant-mobile/button.go:186` 改 `if cfg.disabled || cfg.loading` 追加 `s.Opacity(0.4)`（复用 150ms `EaseCSS` opacity 过渡）；godoc 注明 loading 同样 40%。`el.Disabled(guard).DimDisabled(false)`、点击 guard、loader 0.6、loadingText/ButtonContent、布局/配色/几何/API 不变。
+- **验证**：新增 `ant-mobile/uiux_button_loading_opacity_test.go:19::TestUIUXButtonLoadingOpacity`：loading==disabled `162,201,255`、普通 `22,119,255` 不变、差量≥50、loading Access Disabled 且点击不回调；旧实现 loading==普通会失败。全 `ant-mobile`（含 TestMobileScreenshots 8×2）通过，16 张 mobile golden 无 loading 示例、无变化；`samples/mobile::BtnLoadDisable` 示例随上游变 40%（不在固定 golden）；探针 r110 已删。docs/20 §112、docs/16 §12.21。
+- **仍保留**：只改 ant-mobile Button loading 整体 40% opacity；不改点击语义、内容替换、配色/几何/API、disabled 或其它控件；ant-mobile Picker/Toast backlog 与桌面 Notification 高度等不变；整体 goal active。
+
 ---
 
 ## 0. 用户要求与当前停止点

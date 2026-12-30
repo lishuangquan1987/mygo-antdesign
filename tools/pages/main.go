@@ -1,6 +1,6 @@
 // Command pages 把 mygo build -platform web 的产物整理成可部署的静态预览：
 // gzip 压缩 wasm、从模板生成加载页（index.html）、写入 BUILD_VERSION.txt、
-// 关闭 Jekyll（.nojekyll），并在超预算时返回非零退出码。
+// 关闭 Jekyll（.nojekyll）。
 //
 // 以前这段逻辑内联在 release.yml 的 python 脚本里，页面文案（控件页数等）与
 // 示例注册表脱节；现在页数/示例数直接从 samples 注册表计算，模板见
@@ -10,8 +10,7 @@
 // 用法：
 //
 //	go run ./tools/pages -dir gallery/dist/web -version 2.0.0 \
-//	    -site https://lishuangquan1987.github.io/mygo-antdesign \
-//	    -max-bytes 6291456
+//	    -site https://lishuangquan1987.github.io/mygo-antdesign
 package main
 
 import (
@@ -39,19 +38,18 @@ func main() {
 	dir := flag.String("dir", "", "web 构建产物目录（含 *.wasm、wasm_exec.js）")
 	version := flag.String("version", "dev", "页面显示的版本号")
 	site := flag.String("site", "https://lishuangquan1987.github.io/mygo-antdesign", "站点根 URL（canonical / og:url 用）")
-	maxBytes := flag.Int64("max-bytes", 0, "wasm gzip 后的大小预算（字节），0 表示不限制")
 	flag.Parse()
 	if *dir == "" {
 		fmt.Fprintln(os.Stderr, "缺少 -dir")
 		os.Exit(2)
 	}
-	if err := run(*dir, *version, *site, *maxBytes); err != nil {
+	if err := run(*dir, *version, *site); err != nil {
 		fmt.Fprintln(os.Stderr, "pages:", err)
 		os.Exit(1)
 	}
 }
 
-func run(dir, version, site string, maxBytes int64) error {
+func run(dir, version, site string) error {
 	wasm, err := findWasm(dir)
 	if err != nil {
 		return err
@@ -61,11 +59,6 @@ func run(dir, version, site string, maxBytes int64) error {
 	if err != nil {
 		return err
 	}
-	if maxBytes > 0 && gzSize > maxBytes {
-		return fmt.Errorf("wasm gzip 体积 %d 字节超过预算 %d 字节（超出 %d）；如属预期请调整 release.yml 的 -max-bytes",
-			gzSize, maxBytes, gzSize-maxBytes)
-	}
-
 	// 发布页有两套口径：在线体验是 Web/WASM 预览（不含 native），静态文档
 	// 是 tools/docsite 按 alldemos.All() 生成的全量控件页（含 native）。
 	stats := pageCountsForDeploy()

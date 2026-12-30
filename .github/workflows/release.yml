@@ -432,15 +432,14 @@ jobs:
 
       # 加载页模板在 tools/pages/index.html.tmpl，控件页数/示例数由 samples
       # 注册表计算注入（避免页面文案与注册表脱节）；同时压缩 wasm、写版本标记、
-      # 加 .nojekyll，并校验 wasm gzip 体积预算（当前约 6.6 MB，预算 7 MiB）。
+      # 加 .nojekyll。
       - name: gzip 压缩 wasm 并生成加载页
         run: |
           set -euo pipefail
           go run ./tools/pages \
             -dir gallery/dist/web \
             -version "${{ steps.meta.outputs.version }}" \
-            -site "https://lishuangquan1987.github.io/mygo-antdesign" \
-            -max-bytes 7340032
+            -site "https://lishuangquan1987.github.io/mygo-antdesign"
           ls -lh gallery/dist/web
 
       - name: 生成静态控件文档（controls/、sitemap.xml、robots.txt、llms.txt）

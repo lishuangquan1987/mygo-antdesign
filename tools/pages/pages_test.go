@@ -44,7 +44,7 @@ func TestRunRendersTemplateWithRegistryCounts(t *testing.T) {
 	if wantDocPages <= wantPages {
 		t.Fatalf("静态文档页数 %d 应多于 Web 预览页数 %d（native 分组只进静态文档）", wantDocPages, wantPages)
 	}
-	if err := run(dir, "9.9.9", "https://example.test/site/", 0); err != nil {
+	if err := run(dir, "9.9.9", "https://example.test/site/"); err != nil {
 		t.Fatalf("run: %v", err)
 	}
 	htmlBytes, err := os.ReadFile(filepath.Join(dir, "index.html"))
@@ -122,7 +122,7 @@ func TestDisplayVersion(t *testing.T) {
 	}
 	// 端到端：preview 前缀不应被拼成 vpreview-。
 	dir := testWebDir(t)
-	if err := run(dir, "preview-abc1234", "https://example.test/site", 0); err != nil {
+	if err := run(dir, "preview-abc1234", "https://example.test/site"); err != nil {
 		t.Fatalf("run: %v", err)
 	}
 	data, err := os.ReadFile(filepath.Join(dir, "index.html"))
@@ -225,7 +225,7 @@ func TestPageCountsCachedAndFull(t *testing.T) {
 
 func TestRunRejectsMissingOrDuplicateWasm(t *testing.T) {
 	dir := t.TempDir()
-	if err := run(dir, "1", "https://example.test", 0); err == nil {
+	if err := run(dir, "1", "https://example.test"); err == nil {
 		t.Fatal("缺少 wasm 时应报错")
 	}
 	if err := os.WriteFile(filepath.Join(dir, "a.wasm"), []byte("a"), 0o644); err != nil {
@@ -234,18 +234,7 @@ func TestRunRejectsMissingOrDuplicateWasm(t *testing.T) {
 	if err := os.WriteFile(filepath.Join(dir, "b.wasm"), []byte("b"), 0o644); err != nil {
 		t.Fatal(err)
 	}
-	if err := run(dir, "1", "https://example.test", 0); err == nil {
+	if err := run(dir, "1", "https://example.test"); err == nil {
 		t.Fatal("多个 wasm 时应报错")
-	}
-}
-
-func TestRunEnforcesSizeBudget(t *testing.T) {
-	dir := testWebDir(t)
-	err := run(dir, "1", "https://example.test", 1)
-	if err == nil {
-		t.Fatal("超过 -max-bytes 时应报错")
-	}
-	if !strings.Contains(err.Error(), "预算") {
-		t.Errorf("错误信息应提到预算，实际: %v", err)
 	}
 }

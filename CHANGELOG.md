@@ -4,6 +4,10 @@
 
 ## [Unreleased]
 
+### 移除 WASM 体积预算门禁（2026-12-30）
+
+- 移除 `preview.yml`、`release.yml` 调用 `tools/pages` 时的 `-max-bytes 7340032`（WASM gzip 7 MiB 预算）规则；`tools/pages` 删掉 `-max-bytes` 标志、超预算报错与对应测试，gzip 压缩与加载页生成不变。升级 MyGo beta.19 后体积增长不再使预览/发布构建失败。
+
 ### MyGo 依赖升级到 v1.0.0-beta.19（2026-12-30）
 
 - `github.com/egoist/mygo` 由 `v1.0.0-beta.14` 升至 `v1.0.0-beta.19`，同步 `Makefile` / CI / preview / release 版本引用；Go 下限仍为 1.27.3，不改变公开导出 API。

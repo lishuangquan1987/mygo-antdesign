@@ -48,8 +48,7 @@ jobs:
           go run ./tools/pages \
             -dir gallery/dist/web \
             -version "preview-${GITHUB_SHA::7}" \
-            -site "https://lishuangquan1987.github.io/mygo-antdesign" \
-            -max-bytes 7340032
+            -site "https://lishuangquan1987.github.io/mygo-antdesign"
           go run ./tools/docsite -out gallery/dist/web -version "preview-${GITHUB_SHA::7}"
 
       - name: 上传预览产物

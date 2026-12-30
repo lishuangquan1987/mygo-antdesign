@@ -187,12 +187,13 @@ func ImageViewer(open *ui.Signal[bool], page *ui.Signal[int], count int, build f
 		// Enter/Exit 的视觉根；退场先 shown=false，For 的 ghost 走完 spring 后
 		// OnCleanup 再 alive=false 关层并归还焦点。初始 open=true 时两信号同帧
 		// 为 true（与上游 visible 初始为 true 一样直接显示终态，不播 Enter）。
-		alive := ui.NewSignal(open.Get())
-		shown := ui.NewSignal(open.Get())
-		rows := ui.NewSignal(0)
+		alive := ui.NewSignal(open.Peek())
+		shown := ui.NewSignal(open.Peek())
+		// rows 是仅通过 Peek 使用的内部引用计数，由 For 构建 / OnCleanup 维护。
+		rows := ui.NewSignal(0).OwnedWrite()
 		// 退场中重开时 For 复活 ghost 行不会重跑行构造，需要 AfterFrame
 		// 把焦点重新放回层内；首次/完整重开由行构造内的 closeBtn.Focus 完成。
-		needFocus := open.Get()
+		needFocus := open.Peek()
 		ui.Watch(open.Get, func(on, _ bool) {
 			if on {
 				alive.Set(true)

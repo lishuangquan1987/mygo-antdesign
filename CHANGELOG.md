@@ -4,6 +4,13 @@
 
 ## [Unreleased]
 
+### MyGo 依赖升级到 v1.0.0-beta.19（2026-12-30）
+
+- `github.com/egoist/mygo` 由 `v1.0.0-beta.14` 升至 `v1.0.0-beta.19`，同步 `Makefile` / CI / preview / release 版本引用；Go 下限仍为 1.27.3，不改变公开导出 API。
+- 适配 beta.15–19 的 `NumberInputElement` / `TimeInputElement`、`MarkdownOptions.OnLink`、Access API 迁移；修复 Select / TreeSelect / TreeSelectShowSearch / Cascader / TimeInput（含 12 小时与 NeedConfirm）选择后失焦校验误触发、移动 Popup 关闭后焦点归还和 VirtualInput 清除按钮在 Enter 前卸载；`EditableText` 展示文本现随外部信号刷新。
+- beta.19 `mygo vet` 新增信号检查的 35 条发现已全部修正（内部模型镜像 `OwnedWrite`、Peek / 响应式读取、同步 one-shot Watch apply），`golangci-lint` 0 issues；更新 30 张桌面 + 2 张移动端基线、TimeInput 紧凑 hash，并保留完整语义断言。详见 `docs/design/15-v2-migration.md` §3.6 与 `docs/design/20-ui-ux-audit-v2.md` §425。
+- 验证：`go vet ./...`、`go run ./internal/check`、`golangci-lint run`、beta.19 `mygo vet .`、`go test -count=1 ./...`、`TestGalleryBaselines` 与 `TestMobileScreenshots` 全部通过（ant 87.74s、ant-mobile 78.67s、samples 65.00s、docs/tutorial 155.97s、gallery 8.32s、gallery-mobile 1.67s）。
+
 ### Round 256：ant-mobile Cascader 补齐 onTabsChange（新 Option CascadeOnTabsChange(func(index int))；对应上游 Cascader/CascaderView onTabsChange；本地只收零起索引、无事件对象；观察 Cascader/CascaderViewWith 的 activeTab，初始/同值不调；点击页签、选中/取消后自动跳至最深可见层、首层外部变化引发索引变化时触发；OnChange 同步先于下帧 tabsChange；滚轮形态 CascadePicker/CascadePickerViewWith 无页签不触发；nil 不挂 Effect）（2026-12-28，goal round 256）
 
 - **对照/发现**：antd-mobile 5.43.0 cascader.d.ts:27 与 cascader-view.d.ts:27 均有 onTabsChange?(index:number):void（零起页签 index）；cascader-view.js:34 useState(0) tabActiveIndex，:59-62 useUpdateEffect(...,[tabActiveIndex]) 调 props.onTabsChange(tabActiveIndex)（跳过初次 mount），:63-65 value/levels变化后 setTabActiveIndex(levels.length-1) 自动跳到最深可见层，:66-71 index超max钳回最大，:83-88 Tabs onChange setTabActiveIndex(parseInt(key))（用户点页签也变index并回调），:72-78 选项选择截断/改写value后由上述effect自动跳。故上游 onTabsChange在有效tabActiveIndex变化后调用、初始/同值不调，用户点Tab与选择/清空导致自动跳层都覆盖，渲染后触发。本地 Cascader/CascaderViewWith列表视图内部 activeTab信号此前无onTabsChange；旧审计未单独登记该边界；滚轮形态无Tabs不走activeTab。

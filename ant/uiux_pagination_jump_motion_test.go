@@ -29,9 +29,9 @@ func TestUIUXPaginationEllipsisHoverCrossfade(t *testing.T) {
 	dl := ant.DefaultLocale()
 	var rect ui.Rect
 	found := false
-	for _, n := range tt.Access().Nodes {
-		if n.Label == dl.PaginationNext {
-			rect = ui.Rect{X: float32(n.Bounds.X), Y: float32(n.Bounds.Y), W: float32(n.Bounds.W), H: float32(n.Bounds.H)}
+	for _, n := range tt.AccessAll() {
+		if n.Name == dl.PaginationNext {
+			rect = n.Bounds
 			found = true
 			break
 		}

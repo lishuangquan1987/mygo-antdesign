@@ -101,8 +101,8 @@ func TestFormItemExtraDefaultAndEmptyPixelsUnchanged(t *testing.T) {
 			if fa.Invalid || fa.Description != "" {
 				t.Fatalf("%s 初始 Access 状态不应改变: Invalid=%v Description=%q", name, fa.Invalid, fa.Description)
 			}
-			if len(tt.Texts()) != 1 || tt.Texts()[0] != "字段" {
-				t.Fatalf("%s 初始可见文本=%v, want 仅标签字段", name, tt.Texts())
+			if len(tt.Texts()) != 2 || tt.Texts()[0] != "字段" || tt.Texts()[1] != "x" {
+				t.Fatalf("%s 初始可见文本=%v, want [字段 x]（标签 + TextInput 值）", name, tt.Texts())
 			}
 		}
 

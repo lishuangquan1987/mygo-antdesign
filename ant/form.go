@@ -35,8 +35,8 @@ func Form(fn func(), opts ...FormOption) ui.Element {
 	t := ui.Untrack(c.Theme)
 	cfg := &formConfig{
 		labelWidth:       24,
-		labelColNeed:     ui.NewSignal[float32](0),
-		labelColAdaptive: ui.NewSignal(false),
+		labelColNeed:     ui.NewSignal[float32](0).OwnedWrite(),
+		labelColAdaptive: ui.NewSignal(false).OwnedWrite(),
 	}
 	for _, o := range opts {
 		if o != nil {
@@ -2621,7 +2621,7 @@ func FormItem(label string, fn func(), opts ...FormItemOption) ui.Element {
 		}
 		blurErr = fc.blurErrs[label]
 		if blurErr == nil {
-			blurErr = ui.NewSignal("")
+			blurErr = ui.NewSignal("").OwnedWrite()
 			fc.blurErrs[label] = blurErr
 		}
 	}
@@ -2645,8 +2645,20 @@ func FormItem(label string, fn func(), opts ...FormItemOption) ui.Element {
 			}
 			reg := blurSelf
 			if fc.noCtrlBlur.register(label, reg) {
-				if err := fc.blurErrs[label]; err != nil {
-					err.Set("")
+				if err := fc.blurErrs[label]; err != nil && err.Peek() != "" {
+					// 新注册取代旧活动注册：清掉可能残留的共享错误。只清这一次
+					// （之后本字段的新的校验错误必须能正常显示）；通过同步执行的
+					// Watch apply 写入，避免在 FormItem 构建体中写信号。
+					erased := false
+					ui.Watch(err.Get, func(msg, _ string) {
+						if erased {
+							return
+						}
+						erased = true
+						if msg != "" {
+							err.Set("")
+						}
+					})
 				}
 			}
 			ui.OnCleanup(func() {

@@ -732,7 +732,7 @@ func DatePickerViewDemo() {
 			antmobile.DatePickerMax(time.Now().AddDate(1, 0, 0)),
 			antmobile.DatePickerPrecision(antmobile.DatePickerPrecisionDay))
 		ui.Text("加载状态：DatePickerLoading(true)").Style(s.FontSize(12), s.TextColor(s.Palette.TextMuted))
-		antmobile.DatePickerView(ui.NewSignal(day.Get()), antmobile.DatePickerLoading(true),
+		antmobile.DatePickerView(ui.NewSignal(day.Peek()), antmobile.DatePickerLoading(true),
 			antmobile.DatePickerLoadingContent(func() ui.Element { return ui.Text("正在加载日期…") }))
 	})
 }

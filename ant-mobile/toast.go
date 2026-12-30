@@ -186,12 +186,14 @@ func (h *toastHost) putState(key string, st *toastState) {
 
 func newToastState(key, title string, cfg toastConfig) *toastState {
 	return &toastState{
-		key:           key,
-		title:         ui.NewSignal(title),
-		desc:          ui.NewSignal(""),
-		kind:          ui.NewSignal(cfg.kind),
-		pos:           ui.NewSignal(cfg.position),
-		maskClickable: ui.NewSignal(cfg.maskClickable),
+		key: key,
+		// 这些是命令式 Toast 模型在视口中的镜像，Toast 替换时同步写入；属于
+		// 控件自己的内部状态，故 OwnedWrite（不改变事件处理器中的普通写入语义）。
+		title:         ui.NewSignal(title).OwnedWrite(),
+		desc:          ui.NewSignal("").OwnedWrite(),
+		kind:          ui.NewSignal(cfg.kind).OwnedWrite(),
+		pos:           ui.NewSignal(cfg.position).OwnedWrite(),
+		maskClickable: ui.NewSignal(cfg.maskClickable).OwnedWrite(),
 		overflow:      ui.NewSignal(false),
 	}
 }

@@ -8473,3 +8473,70 @@
   5. **Tree/TreeSelect**：TreeSelectChecked ShowSearch（多轮）；tags/labelInValue/maxCount、无复选框 multiple、ActiveDescendant、搜索虚拟滚动；switcherLoadingIcon/loadData/draggable/逐节点 Selectable·Checkable、TreeNode.Disabled 语义变更；TreeOnExpand 低价值；RoleTreeItem 子节点 presentational 读屏边界。
   6. **移动端**：onChange 实时缺值源、异步/initialValues/normalize/非字符串/依赖自动重算；ImageUploader 队列/onUploadQueueChange/accept/multiple/capture 无 File/任务模型；StepperNullable、Calendar 月年格、Popup/Cascader/DatePicker/Tabs 无新切片；36 张 golden 不变。
   7. **Upload/其它与既有 P3**：Upload customRequest/showUploadList 整体对象/actions/替换式 itemRender/picture/picture-circle/progress 对象/按文件 show*Icon；TimeInput 自定义 format/period-first/AM-PM 独立禁用/毫秒/12h 段名；DateInput/DateRangePicker 完整面板；DatePicker tillNow/mouseWheel；AlertOnClick 冒泡取舍、Sidebar hover 焦点策略、ValidateFields 中止/通过均 nil、DatePicker filter 窗口、Table 一帧焦点环、Popconfirm 等值 Set(false) 取消 hover enter、无控制器重复 label getter 重入共享快照、移动 onBlur 程序化浮层/Form-in-Popup 非字段焦点边界、DescriptionsExtra 空闭包、FormValidateMessages 能力边界；stats 守卫可再扩展覆盖 Web 86/357 与 FAQ。MyGo/上游低收益边界（Tooltip 离场 100ms、Tree 子树高度、PullToRefresh 阶段文案、PageView/Swiper 过冲、Notification 共享容器）保留观察。
+
+## 425. MyGo 升级到 v1.0.0-beta.19（2026-12-30）
+
+- **范围**：v2 主线 `github.com/egoist/mygo` 由 `v1.0.0-beta.14` 升级到
+  `v1.0.0-beta.19`；同步 `Makefile` 的 `MYGO_VERSION` 与 CI/preview/release
+  的 `mygo@...`，`go` 下限保持 1.27.3，`release/v1` 未动。当前版本说明和升级台账见
+  [15](15-v2-migration.md) §3.6，历史 Round 记录保留原文。
+- **契约适配**：beta.16 的 `*ui.NumberInputElement`（DecimalInput）与 beta.19 的
+  `*ui.TimeInputElement` 改取 `.Element` 后继续组合成 `ui.Element`；beta.15 的
+  `MarkdownOptions.OnLink func(string) bool` 保留本地 `MarkdownOnLink(func(string))`
+  替代默认打开的既有语义；beta.15 移除 `Access/AccessChildren` 后测试改用
+  `AccessAll/AccessByRole/AccessNamed` 与 `ui.AccessInfo` 字段。导出的 ant /
+  ant-mobile API 无变更，`api/` 基线未改；`internal` 的 `EaseOutCSS` / `PanelShadows`
+  是基线已有的兼容新增。
+- **行为修复**：beta.19 的浮层退场焦点清理使 Select/TreeSelect 选择后误触表单失焦
+  校验，已在 choose 关闭时把焦点交回触发器；独立审查第一轮复核发现同类路径仍漏
+  ShowSearch / Cascader / TimeInput，现已补齐：TreeSelectShowSearch 回到搜索输入框，
+  Cascader 鼠标叶子与键盘 commitAt 回触发器，TimeInput 保留 `*ui.TimeInputElement`
+  将焦点还给首段（12 小时自绘字段归还小时段），覆盖选项、此刻、确认/取消与键盘
+  Enter 关闭。第二轮独立审查又发现焦点在浮层内部（Select/SelectMulti 选项、
+  TreeSelect/TreeSelectChecked 树、ShowSearch 树、Cascader 分支项、TimeInput 页脚
+  按钮）按 Esc 会绕过 commit 直接走层 dismiss，同样误校验；已给这些面板的 OnKey
+  先归回字段 / 触发器再关闭（TimeInput NeedConfirm 仍丢弃草稿），并补 12 个
+  `TestFormBlur*` 回归覆盖（含 ShowSearch / Cascader / TimeInput 点击、12h、
+  NeedConfirm 确认与取消、此刻、Esc、SelectMulti 与 TreeSelectChecked），验证选择
+  期间不误校验、归还字段后真正移走才校验。ant-mobile Popup 先挂 ticket layer 再唤醒内容（恢复关闭后的焦点
+  归还）；VirtualInput 改用根 `OnFocus`（仅进入）+ `OnFocusLeave`，清除按钮保留
+  `KeepFocus`，不再在 Enter 前被卸载。`EditableText` 展示态改为响应式文本，外部
+  改写绑定信号会更新画面与可访问名（`TestEditableTextFollowsExternalValue`）。
+- **beta.19 mygo vet 与 lint**：升级后的 `mygo vet .` 从通过变为 35 条信号检查；
+  全部逐条修正，未关闭检查。控件内部模型镜像状态使用 `OwnedWrite`（Form 标签列、
+  RangeSlider 焦点/活动柄、ImageViewer rows、DatePickerView 年份边界、Tabs
+  stretchExtra、Toast 内容镜像）；Anchor 墨条改为 DrawOver `Peek` Animated + Effect
+  只读 Repaint；DatePickerView 初始静默夹取改为同步 one-shot Watch apply；Switch /
+  Step 在已被外层订阅的闭包内用 `Peek`；Table 展开按钮 Label 保留响应式
+  `expandSet.Has(idx)`（否决了一度使用的 `PeekHas`：过滤后只剩父行时不刷新），
+  新增 `TestUIUXTableFilteredExpandLabelFollowsSet`；Table 初始
+  RTL 读取用 `ui.Untrack`。golangci-lint 0 issues（删除测试迁移遗留的 3 个未使用
+  Access 常量）。
+- **保留的对齐待办**：`DecimalInput` 仍用原生方步进按钮（未用 beta.16 的
+  Input/Decrease/Increase 访问器改样式/Label），godoc 已删去“上游无法改写”的过期
+  说法并登记为后续 API/视觉对齐项；本轮不扩大该控件外观改造。
+- **独立审查与复核（AGENTS §8）**：三轮只读子智能体均基于未提交 diff 独立审查。
+  第一轮发现 P1（TreeSelectShowSearch / Cascader / TimeInput 提交后未归回字段焦点）
+  及 P2/P3 文档、测试日志问题；第二轮发现 P1（浮层内获焦后 Esc 绕过归焦）和 P2
+  （Table `PeekHas` 在过滤只剩父行时不刷新标签名）及 P3 两处测试/注释问题；均已
+  复现、修复并加回归。第三轮仅余 P3（TimeInput 页脚按钮 Esc 用例未先改草稿，未
+  断言丢弃草稿），已在该测试先改草稿为 14:31 再 Esc，断言 tm 仍 14:30、OnChange
+  未触发、重开后仍选中 14:30；第三轮无 P1/P2 阻断。Descriptions 的语义比较现将
+  ID 归一为 AccessAll 位置并映射 ParentID（保留父子结构断言），DatePickerView
+  年份边界注释按实际 Get 用法改正。
+- **测试与视觉基线**：更新 30 张桌面逐示例基线（TimeInput compact input-20/21/30，
+  Slider 刻度 extra-11 / select-16 / select-27，DecimalInput extra-16 / input-36 /
+  input-56）与 2 张移动端 switch 基线；像素核对仅为上游字形/抗锯齿微差，DecimalInput
+  紧凑原生宽度随 beta.16+ 密度缩放由 141→113 DIP、标准档几何不变，无布局坍塌。更新
+  TimeInput 紧凑整图 hash；Popup 无动效目标帧允许 beta.19 的一次收束绘制，afterClose
+  后仍断言无动画/无 timer/无后续帧。Descriptions/表格筛选/Form extra 等测试按 beta.15+
+  更完整的 AccessInfo 语义调整，未移除行为断言。无头环境未做真实读屏/真机人工验收
+  （与既有边界一致）。
+- **验证**：`gofmt`（改动 Go 文件）、`go vet ./...`、`go run ./internal/check`、
+  `golangci-lint run` v2.15.0（0 issues）、
+  `go run github.com/egoist/mygo/cmd/mygo@v1.0.0-beta.19 vet .`（0 issues）通过；
+  apidiff 对 ant/ant-mobile 无输出；Esc / Table 修复及第三轮 P3 用例加强后的最终
+  `go test -count=1 ./...` 全绿（ant 87.739s、ant-mobile 78.674s、samples 65.004s、
+  docs/tutorial 155.972s、gallery 8.320s、gallery-mobile 1.666s、habit-mobile
+  29.906s、tools/docsite 69.863s 等）；`go test ./gallery -run TestGalleryBaselines` 与
+  `go test ./ant-mobile -run TestMobileScreenshots` 通过。

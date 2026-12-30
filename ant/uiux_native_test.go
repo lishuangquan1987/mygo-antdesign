@@ -60,6 +60,24 @@ func TestEditableTextSingleClickEntersEdit(t *testing.T) {
 	}
 }
 
+// TestEditableTextFollowsExternalValue 外部改写绑定信号时，展示态文本与
+// 可访问名要跟随；beta.19 的 mygo vet 指出原实现只在构建时 value.Get()
+// 一次，故展示改为响应式 Text（不改编辑 / 回调语义）。
+func TestEditableTextFollowsExternalValue(t *testing.T) {
+	value := ui.NewSignal("旧名字")
+	tt := ui.NewTester(editableView(value, nil), 360, 120)
+	tt.SetLocale("zh-Hans")
+	tt.Frame()
+	value.Set("新名字")
+	tt.Frame()
+	if !tt.HasText("新名字") || tt.HasText("旧名字") {
+		t.Fatalf("外部改值后展示文本未跟随: texts=%v", tt.Texts())
+	}
+	if _, ok := tt.AccessByRole(ui.RoleButton, "新名字"); !ok {
+		t.Fatalf("外部改值后可访问名未跟随: access=%v", tt.AccessAll())
+	}
+}
+
 // TestEditableTextEnterOnFocusedButton: keyboard users tab to the text (it is
 // a ButtonBase, so Enter/Space activates it) and can edit without a pointer.
 func TestEditableTextEnterOnFocusedButton(t *testing.T) {

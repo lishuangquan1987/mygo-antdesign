@@ -14,14 +14,6 @@ import (
 	"github.com/lishuangquan1987/mygo-antdesign/v2/ant"
 )
 
-// MyGo platform.AccessStates 的位值（ui 未再导出）：Focusable=1, Disabled=2,
-// Checked=4, Mixed=8, Selected=16（internal/platform/access.go）。
-const (
-	navAccessChecked  = 4
-	navAccessMixed    = 8
-	navAccessSelected = 16
-)
-
 // navAccentNear 判断颜色是否接近 antd 亮色主色 #1677ff（含 hover #4096ff）：
 // 文字 / 墨条 / rail 都取 Accent 色族，用通道范围而不是精确相等，避免抗锯齿误判。
 func navAccentNear(img *image.RGBA, x, y int) bool {
@@ -74,25 +66,24 @@ func navAccentSpan(img *image.RGBA, x0, x1, y0, y1 int) (int, int, bool) {
 	return minX, maxX, n > 0
 }
 
-// navNode 是测试关心的 AccessTree 节点字段快照（MyGo 的 platform.AccessNode
-// 是 internal 类型，无法在包外命名，因此取出 Label/Role/States/Bounds）。
+// navNode 是测试关心的 AccessInfo 字段快照（名称、角色、状态与边界）。
 type navNode struct {
-	Label  string
-	Role   ui.AccessRole
-	States uint32
-	X, Y   float64
-	W, H   float64
+	Label                              string
+	Role                               ui.AccessRole
+	Selected, Checked, Mixed, Disabled bool
+	X, Y, W, H                         float32
 }
 
-// navNodes 把当前 AccessTree 拷成测试可用的快照。
+// navNodes 把当前 AccessAll 拷成测试可用的快照。
 func navNodes(tt *ui.Tester) []navNode {
-	tree := tt.Access()
-	out := make([]navNode, 0, len(tree.Nodes))
-	for i := range tree.Nodes {
-		n := &tree.Nodes[i]
+	all := tt.AccessAll()
+	out := make([]navNode, 0, len(all))
+	for _, n := range all {
+		b := n.Bounds
 		out = append(out, navNode{
-			Label: n.Label, Role: ui.AccessRole(n.Role), States: uint32(n.States),
-			X: n.Bounds.X, Y: n.Bounds.Y, W: n.Bounds.W, H: n.Bounds.H,
+			Label: n.Name, Role: n.Role,
+			Selected: n.Selected, Checked: n.Checked, Mixed: n.Mixed, Disabled: n.Disabled,
+			X: b.X, Y: b.Y, W: b.W, H: b.H,
 		})
 	}
 	return out
@@ -311,7 +302,7 @@ func TestUIUXNavigationTabsKeyboardAndAria(t *testing.T) {
 		}
 		if n.Role == ui.RoleTab {
 			if _, seen := selStates[n.Label]; !seen {
-				selStates[n.Label] = n.States&navAccessSelected != 0
+				selStates[n.Label] = n.Selected
 			}
 		}
 	}
@@ -355,10 +346,10 @@ func TestUIUXNavigationTabsKeyboardAndAria(t *testing.T) {
 		t.Errorf("Home 后 tab=%d，want 0", tab.Peek())
 	}
 	// 可访问性状态同步：现在 selected 是「常规」。
-	if n := navFindAccess(tt, "常规", ui.RoleTab); n == nil || n.States&navAccessSelected == 0 {
+	if n := navFindAccess(tt, "常规", ui.RoleTab); n == nil || !n.Selected {
 		t.Errorf("键盘切换后「常规」tab 未更新 AccessSelected")
 	}
-	if n := navFindAccess(tt, "高级", ui.RoleTab); n == nil || n.States&navAccessSelected != 0 {
+	if n := navFindAccess(tt, "高级", ui.RoleTab); n == nil || n.Selected {
 		t.Errorf("键盘切换后「高级」tab 仍为 AccessSelected")
 	}
 }
@@ -632,8 +623,8 @@ func TestUIUXNavigationTransferSelectAllCountAndTitle(t *testing.T) {
 	if all == nil {
 		t.Fatalf("列表头缺少三态全选复选框（RoleCheckBox, Label=%q）", leftAll)
 	}
-	if all.States&navAccessChecked != 0 || all.States&navAccessMixed != 0 {
-		t.Errorf("初始未勾选时全选框不应 checked/mixed：states=%d", all.States)
+	if all.Checked || all.Mixed {
+		t.Errorf("初始未勾选时全选框不应 checked/mixed：checked=%v mixed=%v", all.Checked, all.Mixed)
 	}
 
 	// 全选：三行全勾，计数 3/3 项，全选框 checked。
@@ -644,7 +635,7 @@ func TestUIUXNavigationTransferSelectAllCountAndTitle(t *testing.T) {
 	if !tt.HasText("3/3 项") {
 		t.Error("全选后计数应为「3/3 项」（antd getSelectAllLabel: selected/total 项）")
 	}
-	if n := navFindAccess(tt, leftAll, ui.RoleCheckBox); n == nil || n.States&navAccessChecked == 0 {
+	if n := navFindAccess(tt, leftAll, ui.RoleCheckBox); n == nil || !n.Checked {
 		t.Errorf("全选后全选框应为 checked：%+v", n)
 	}
 
@@ -656,7 +647,7 @@ func TestUIUXNavigationTransferSelectAllCountAndTitle(t *testing.T) {
 	if !tt.HasText("2/3 项") {
 		t.Error("取消一行后计数应为「2/3 项」")
 	}
-	if n := navFindAccess(tt, leftAll, ui.RoleCheckBox); n == nil || n.States&navAccessMixed == 0 || n.States&navAccessChecked != 0 {
+	if n := navFindAccess(tt, leftAll, ui.RoleCheckBox); n == nil || !n.Mixed || n.Checked {
 		t.Errorf("部分选中时全选框应 mixed 且未 checked：%+v", n)
 	}
 
@@ -677,14 +668,14 @@ func TestUIUXNavigationTransferSelectAllCountAndTitle(t *testing.T) {
 	if !tt.HasText("3 项") || tt.HasText("3/3 项") {
 		t.Error("全选态再次点击应取消全部，计数回到「3 项」")
 	}
-	if n := navFindAccess(tt, leftAll, ui.RoleCheckBox); n == nil || n.States&(navAccessChecked|navAccessMixed) != 0 {
+	if n := navFindAccess(tt, leftAll, ui.RoleCheckBox); n == nil || n.Checked || n.Mixed {
 		t.Errorf("取消全选后全选框应回到未选：%+v", n)
 	}
 	// 右侧空列表的全选框存在且禁用（没有可见项）。
 	if rn := navFindAccess(tt, rightAll, ui.RoleCheckBox); rn == nil {
 		t.Errorf("右侧空列表也应显示禁用的全选复选框（Label=%q）", rightAll)
-	} else if rn.States&2 == 0 { // AccessDisabled=2
-		t.Errorf("右侧空列表的全选框应禁用：states=%d", rn.States)
+	} else if !rn.Disabled {
+		t.Errorf("右侧空列表的全选框应禁用：disabled=%v", rn.Disabled)
 	}
 }
 
@@ -741,7 +732,7 @@ func TestUIUXNavigationSidebarMenuSemantics(t *testing.T) {
 		}
 		if n.Role == ui.RoleMenuItem {
 			if _, seen := states[n.Label]; !seen {
-				states[n.Label] = n.States&navAccessSelected != 0
+				states[n.Label] = n.Selected
 			}
 		}
 	}
@@ -761,10 +752,10 @@ func TestUIUXNavigationSidebarMenuSemantics(t *testing.T) {
 	if sel.Peek() != "sent" {
 		t.Fatalf("点击后 Sidebar selected=%q，want sent", sel.Peek())
 	}
-	if n := navFindAccess(tt, "已发送", ui.RoleMenuItem); n == nil || n.States&navAccessSelected == 0 {
+	if n := navFindAccess(tt, "已发送", ui.RoleMenuItem); n == nil || !n.Selected {
 		t.Errorf("选择后「已发送」未暴露 AccessSelected")
 	}
-	if n := navFindAccess(tt, "收件箱", ui.RoleMenuItem); n == nil || n.States&navAccessSelected != 0 {
+	if n := navFindAccess(tt, "收件箱", ui.RoleMenuItem); n == nil || n.Selected {
 		t.Errorf("选择后「收件箱」仍为 AccessSelected")
 	}
 }
@@ -915,7 +906,7 @@ func TestUIUXNavigationTransferDisabledRow(t *testing.T) {
 	if !tt.HasText("3 项") || tt.HasText("1/3 项") {
 		t.Error("点击单条禁用行不应勾选任何项")
 	}
-	if n := navFindAccess(tt, "候选 B", ui.RoleButton); n == nil || n.States&2 == 0 {
+	if n := navFindAccess(tt, "候选 B", ui.RoleButton); n == nil || !n.Disabled {
 		t.Errorf("禁用行应暴露 AccessDisabled：%+v", n)
 	}
 
@@ -928,7 +919,7 @@ func TestUIUXNavigationTransferDisabledRow(t *testing.T) {
 		t.Errorf("全选应跳过禁用行，只勾 A、C，计数「2/3 项」")
 	}
 	// antd checkStatus：启用项全选即 'all'（disabled 项不勾也算 all，不是 mixed）。
-	if n := navFindAccess(tt, all, ui.RoleCheckBox); n == nil || n.States&navAccessChecked == 0 || n.States&navAccessMixed != 0 {
+	if n := navFindAccess(tt, all, ui.RoleCheckBox); n == nil || !n.Checked || n.Mixed {
 		t.Errorf("启用项全部勾选后全选框应为全选（checked，而非 mixed）：%+v", n)
 	}
 	// 移到右侧：只移动 A、C。
@@ -943,11 +934,11 @@ func TestUIUXNavigationTransferDisabledRow(t *testing.T) {
 	if !tt.HasText("1 项") || !tt.HasText("2 项") {
 		t.Error("移动后左右计数应为「1 项」/「2 项」")
 	}
-	if n := navFindAccess(tt, all, ui.RoleCheckBox); n == nil || n.States&2 == 0 {
+	if n := navFindAccess(tt, all, ui.RoleCheckBox); n == nil || !n.Disabled {
 		t.Errorf("只剩禁用项时左侧全选框应禁用：%+v", n)
 	}
 	rightAll := dl.SelectAll + " " + dl.TransferRightTitle
-	if n := navFindAccess(tt, rightAll, ui.RoleCheckBox); n == nil || n.States&2 != 0 {
+	if n := navFindAccess(tt, rightAll, ui.RoleCheckBox); n == nil || n.Disabled {
 		t.Errorf("右侧有 2 个可用项，全选框不应禁用：%+v", n)
 	}
 }

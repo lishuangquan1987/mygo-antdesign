@@ -577,9 +577,11 @@ func rangeSliderTrack(el ui.Element, cfg *controlConfig, t *ui.Theme, low, high 
 	// 进入时若指针正悬停某柄就取该柄，否则取低柄（Tab 先到 low）；之后哪一柄的值
 	// 发生变化（方向键 / 拖动），活动柄就切到它。Tab 只换到另一 knob、不改值时，
 	// 高亮会慢半拍到第一次改值 —— 这是上游限制下的最佳近似（不再两柄同亮）。
-	focusWithin := ui.NewSignal(false)
-	activeKnob := ui.NewSignal(-1)
-	keyboardFocus := ui.NewSignal(false)
+	// 这些状态由本控件根据原生 RangeSlider 的焦点 / 值变化镜像（Effect 中同步），
+	// 是控件自身模型的一部分，故采用 OwnedWrite（beta.19 起 Effect 写入会被报告）。
+	focusWithin := ui.NewSignal(false).OwnedWrite()
+	activeKnob := ui.NewSignal(-1).OwnedWrite()
+	keyboardFocus := ui.NewSignal(false).OwnedWrite()
 	hot0 := ui.NewSignal(false)
 	hot1 := ui.NewSignal(false)
 	prevLo, prevHi := low.Peek(), high.Peek()

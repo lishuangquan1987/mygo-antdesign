@@ -153,8 +153,8 @@ func TestTimeInputMoreDefaultPixelHashes(t *testing.T) {
 		if h, _ := mtiCapture(t, std, false); h != 0xa8ecad11 {
 			t.Errorf("标准字段关闭整图 hash=%08x，want a8ecad11", h)
 		}
-		if h, _ := mtiCapture(t, cmp, false); h != 0x01fa84de {
-			t.Errorf("紧凑字段关闭整图 hash=%08x，want 01fa84de", h)
+		if h, _ := mtiCapture(t, cmp, false); h != 0xd436e59d {
+			t.Errorf("紧凑字段关闭整图 hash=%08x，want d436e59d", h)
 		}
 		if h, _ := mtiCapture(t, std, false, ant.TimeInputNeedConfirm(),
 			ant.TimeInputDisabledHours(nil), ant.TimeInputDisabledMinutes(nil),
@@ -167,8 +167,8 @@ func TestTimeInputMoreDefaultPixelHashes(t *testing.T) {
 		if h, _ := mtiCapture(t, std, true); h != 0x2398f4e5 {
 			t.Errorf("标准默认面板整图 hash=%08x，want 2398f4e5", h)
 		}
-		if h, _ := mtiCapture(t, cmp, true); h != 0xd0d802d6 {
-			t.Errorf("紧凑默认面板整图 hash=%08x，want d0d802d6", h)
+		if h, _ := mtiCapture(t, cmp, true); h != 0xb28b5a58 {
+			t.Errorf("紧凑默认面板整图 hash=%08x，want b28b5a58", h)
 		}
 		_, def := mtiCapture(t, std, true)
 		_, nilOpts := mtiCapture(t, std, true,
@@ -183,8 +183,8 @@ func TestTimeInputMoreDefaultPixelHashes(t *testing.T) {
 		if h, _ := mtiCapture(t, std, true, ant.TimeInputShowNow()); h != 0xe579b057 {
 			t.Errorf("标准 ShowNow 面板整图 hash=%08x，want e579b057", h)
 		}
-		if h, _ := mtiCapture(t, cmp, true, ant.TimeInputShowNow()); h != 0x093f284d {
-			t.Errorf("紧凑 ShowNow 面板整图 hash=%08x，want 093f284d", h)
+		if h, _ := mtiCapture(t, cmp, true, ant.TimeInputShowNow()); h != 0x6b6c70c3 {
+			t.Errorf("紧凑 ShowNow 面板整图 hash=%08x，want 6b6c70c3", h)
 		}
 	})
 }

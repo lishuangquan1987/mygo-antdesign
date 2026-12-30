@@ -272,7 +272,7 @@ type TableColumn struct {
 	//
 	// 无障碍边界：全选行是可达 RoleCheckBox（Checked/Mixed）；树沿用 Tree /
 	// TreeCheckable 的 RoleTree / RoleTreeItem 与子节点 RoleCheckBox，但 MyGo
-	// v1.0.0-beta.14 把 RoleTreeItem 子节点视为 presentational，因此树内复选框
+	// v1.0.0-beta.14 引入（beta.19 复核仍在）的 RoleTreeItem 子节点 presentational 限制使树内复选框
 	// 的 RoleCheckBox/Checked/AccessMixed/Disabled/Label 不进入平台无障碍树
 	// （只暴露 RoleTree / RoleTreeItem 的 Selected/Expanded/焦点）——这是既有
 	// 登记边界，本轮不修改 Tree、不发明替代 a11y 模型，也不宣称完整读屏复选
@@ -1384,11 +1384,6 @@ func Table(columns []TableColumn, rows [][]string, opts ...TableOption) ui.Eleme
 				exp := ui.Row().Style(expStyle...)
 				if hasChild[idx] {
 					exp.Children(func() {
-						expanded := expandSet.Has(idx)
-						label := loc().TableExpand
-						if expanded {
-							label = loc().TableCollapse
-						}
 						// antd 6.7.2 ExpandIcon.js 只渲染空的 button，
 						// table/style/expand.js:47-90 用 border + ::before/::after
 						// 画出方框加减线。逻辑框 expandIconSize = 2*halfInner +
@@ -1430,7 +1425,16 @@ func Table(columns []TableColumn, rows [][]string, opts ...TableOption) ui.Eleme
 							style.Scale(interactive/iconSize),
 							style.Align(style.Center),
 							style.Justify(style.Center),
-						).Label(label)
+							// Label 用响应式函数：过滤后仅剩已展开父行时，外层 Dynamic
+							// 不一定对 expandSet.Has(idx) 订阅（其可见性计算只追踪仍存在
+							// 的子行祖先），因此名称必须自己跟随集合变化，不能构建时
+							// 捕获一次（PeekHas）。
+						).Label(func() string {
+							if expandSet.Has(idx) {
+								return loc().TableCollapse
+							}
+							return loc().TableExpand
+						})
 						toggle.OnHover(func(in bool) { hover.Set(in) })
 						toggle.OnPress(func(down bool) { press.Set(down) })
 						toggle.OnFocus(func(in bool) { focus.Set(in) })
@@ -1691,7 +1695,7 @@ func Table(columns []TableColumn, rows [][]string, opts ...TableOption) ui.Eleme
 	// 上下文里运行，因此既跟随窗口级 SetDirection，也尊重外层显式 Direction
 	// 的 RTL/LTR；DrawOver / AfterFrame 等没有构建上下文的回调不能直接调用
 	// ui.Current().Direction()（拿不到祖先元素的方向），统一读这个变量。
-	tableRTL := c.Direction() == ui.RightToLeft
+	tableRTL := ui.Untrack(func() bool { return c.Direction() == ui.RightToLeft })
 
 	host.Children(func() {
 		ui.Effect(func() {

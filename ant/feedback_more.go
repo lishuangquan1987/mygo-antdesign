@@ -1640,10 +1640,10 @@ func Anchor(active *ui.Signal[string], items []AnchorItem, opts ...AnchorOption)
 	// antd 6.7.2 Anchor：条目上下 padding 4 + 行高 22 = 30px，激活墨条
 	// 与标题同高 22px（此前 36/28 比 antd 大 20%，视觉偏重）。
 	itemH, inkH := t.Space(7.5), t.Space(5.5)
-	inkPos := ui.NewSignal(float32(-1)) // 墨条相对列顶的偏移；-1 表示无激活项
+	var inkY *ui.Animated
 	col.DrawOver(func(p *ui.Painter, r ui.Rect) {
 		p.Fill(ui.Rect{X: r.X, Y: r.Y, W: 2, H: r.H}, internal.SplitColor(t), 0)
-		if y := inkPos.Peek(); y >= 0 {
+		if y := inkY.Peek(); y >= 0 {
 			p.Fill(ui.Rect{X: r.X, Y: r.Y + y + (itemH-inkH)/2, W: t.Space(0.125), H: inkH}, style.Palette.Accent, 0)
 		}
 	})
@@ -1651,7 +1651,7 @@ func Anchor(active *ui.Signal[string], items []AnchorItem, opts ...AnchorOption)
 	// anchor/style/index.js:59-64 的 `.ant-anchor-ink` 为 `transition: top
 	// 300ms ease-in-out`（CSS ease-in-out，即 internal.EaseInOutCSS，不是
 	// MyGo 的三次方 EaseInOut）。目标变化时从当前位置沿该曲线滑向新项。
-	// 位移走 LivePose（只改绘制，不逐帧重建样式）。
+	// 位移走 AnimateTo（只改绘制，不逐帧重建样式）。
 	activeIdx := func() int {
 		act := active.Get()
 		for i := range items {
@@ -1661,7 +1661,7 @@ func Anchor(active *ui.Signal[string], items []AnchorItem, opts ...AnchorOption)
 		}
 		return -1
 	}
-	inkY := ui.AnimateTo(func() float32 {
+	inkY = ui.AnimateTo(func() float32 {
 		idx := activeIdx()
 		if idx < 0 {
 			return -1
@@ -1669,10 +1669,10 @@ func Anchor(active *ui.Signal[string], items []AnchorItem, opts ...AnchorOption)
 		return float32(idx) * itemH
 	}, ui.Animation{Duration: 300 * time.Millisecond, Ease: internal.EaseInOutCSS})
 	// 墨条不占布局流（仍在列 DrawOver 中画，与轨道同层），但位置由 AnimateTo
-	// 驱动：Effect 每帧读取动画值写回 inkPos 并重绘。这样不依赖绝对定位的
-	// 包含块语义，也不会因为墨条成为子元素而影响条目布局/焦点顺序。
+	// 驱动：DrawOver 用 Peek 画当前值，Effect 订阅动画值并重绘。这样不依赖
+	// 绝对定位的包含块语义，也不会因为墨条成为子元素而影响条目布局/焦点顺序。
 	ui.Effect(func() {
-		inkPos.Set(inkY.Get())
+		inkY.Get()
 		col.Repaint()
 	})
 	col.Children(func() {

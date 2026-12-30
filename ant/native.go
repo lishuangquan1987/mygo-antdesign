@@ -102,10 +102,11 @@ func applyControlOpts(el ui.Element, opts []ControlOption) ui.Element {
 // Invalid / Loading / OnClick 暂不支持（原生 ui.DecimalInput 没有对应入口，
 // 见 option_matrix_test.go）：
 //
-// 已知上游限制：−/+ 步进按钮由 MyGo ui.DecimalInput 直接绘制，样式与英文
-// 朗读名（Decrease / Increase）都不可由上层改写，因此仍是原生方按钮、而非
-// antd InputNumber 连体步进列。ant 层能做的只有禁用观感：禁用时关闭原生
-// 自动淡出并对整行施加统一透明度，避免只有输入框变灰、按钮仍白底深字。
+// 对齐待办（已非上游不可改的限制）：−/+ 步进按钮仍由 ui.DecimalInput 原生
+// 结构绘制，当前仍为原生方按钮而非 antd InputNumber 连体步进列。beta.16 起
+// 已可经 Input / Decrease / Increase 访问器改写子部件样式与 Label，但本封装
+// 尚未使用；禁用态仍关闭原生自动淡出并给整行统一透明度，避免只有输入框变灰、
+// 按钮仍白底深字。这是后续的 API / 视觉对齐项，不是声称上游无法改写。
 //
 //	amount := ui.NewSignal("12.30")
 //	ant.DecimalInput(amount, ant.DecimalBounds("0", "1000000", "0.01"))
@@ -113,10 +114,14 @@ func DecimalInput(value *ui.Signal[string], opts ...ControlOption) ui.Element {
 	cfg := &controlConfig{}
 	applyOptions(cfg, opts)
 	lo, hi, step := cfg.decimalBounds()
-	el := ui.DecimalInput(value, lo, hi, step)
+	// MyGo beta.16 起 DecimalInput 返回带 Input / Decrease / Increase 子元素访问器的
+	// *ui.NumberInputElement；它覆盖了 Style 等链式方法，不再直接满足 ui.Element。
+	// ant.DecimalInput 对外仍保持 ui.Element，内部显式取嵌入的根元素套用外观。
+	el := ui.DecimalInput(value, lo, hi, step).Element
 	if cfg.disabled {
 		// 原生按钮只按取值边界禁用、不读外层 disabled，故加整行淡出作为
-		// 禁用观感 workaround（见上）。原生结构与按钮样式仍无法从 ant 层改写。
+		// 禁用观感 workaround（见上）。beta.16 起可经 Input/Decrease/Increase 子部件
+		// 改写样式，但本封装当前仍沿用整行淡出，未替换原生按钮布局或设置 Label。
 		el = el.Disabled(true).DimDisabled(false).Style(s.Opacity(0.55))
 	}
 	applyControlOpts(el, opts)
@@ -189,7 +194,7 @@ func TokenField(tokens *ui.Signal[[]string], suggestions []string, opts ...Contr
 // 在编辑结束时写回一致）。AriaLabel 同时命名展示按钮与编辑态输入框，读屏
 // 聚焦任一时都先读应用名称。
 //
-// 实现说明：MyGo v1.0.0-beta.14 的 ui.EditableText 只提供双击 / Enter 进入
+// 实现说明：截至 MyGo v1.0.0-beta.19，ui.EditableText 仍只提供双击 / Enter 进入
 // 编辑，没有可编程的 StartEditing；ant 层无法让外部按钮触达它的内部开始
 // 编辑闭包。因此这里用 ant 的 Input（Button + 输入框）重做一层，换来可靠的
 // 单击入口、可见编辑图标与 hover 反馈；输入框外观复用 TextInput 的 frame /
@@ -313,7 +318,7 @@ func EditableText(value *ui.Signal[string], opts ...ControlOption) ui.Element {
 				)
 			}
 			btn.Children(func() {
-				ui.Text(value.Get()).Style(
+				ui.Text(func() string { return value.Get() }).Style(
 					s.TextColor(t.Text),
 					s.FontSize(t.FontSize),
 					s.SingleLine(true),

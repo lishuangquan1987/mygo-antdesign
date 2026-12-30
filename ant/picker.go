@@ -563,6 +563,7 @@ func TimeInput(tm *ui.Signal[time.Time], opts ...ControlOption) ui.Element {
 	// 时钟按钮绝对定位叠在右端空白处，不挤占小时 / 分钟 / AM-PM 分段。
 	outer := ui.Box().Style(widthAttr, s.Height(height))
 	var clock ui.Element
+	var fieldFocus func()
 	// onClockClick 在候选 / 草稿状态声明后赋值（点击回调只会在构建完成后触发）。
 	var onClockClick func()
 	outer.Children(func() {
@@ -573,9 +574,17 @@ func TimeInput(tm *ui.Signal[time.Time], opts ...ControlOption) ui.Element {
 		// 分段字段。默认（不传）仍是原生 ui.TimeInput，逐字节不变。
 		buildField := func() ui.Element {
 			if cfg.timeUse12Hours {
-				return timeInput12Field(t, cfg, tm)
+				el, focus := timeInput12Field(t, cfg, tm)
+				fieldFocus = focus
+				return el
 			}
-			return ui.TimeInput(tm)
+			// beta.19 起 ui.TimeInput 返回带 SegmentStyle / SeparatorStyle / Focus 的
+			// *ui.TimeInputElement；其 Style 覆盖了 Element.Style（返回自身类型）。
+			// 外框包装仍用嵌入的根元素，但保留元素以在浮层关闭后把焦点还给首个
+			// 分段（Element.Focus 不能定位到 TimeInput 的分段上）。
+			nativeTime := ui.TimeInput(tm)
+			fieldFocus = func() { nativeTime.Focus() }
+			return nativeTime.Element
 		}
 		pick := wrapPickerWidth(buildField, opts, 56, false)
 		pick.Style(s.Width(s.Fill), s.Height(s.Fill))
@@ -602,6 +611,11 @@ func TimeInput(tm *ui.Signal[time.Time], opts ...ControlOption) ui.Element {
 	})
 	if cfg.disabled || cfg.readonly {
 		return outer
+	}
+	refocusField := func() {
+		if fieldFocus != nil {
+			fieldFocus()
+		}
 	}
 
 	// 候选列表只由步长决定（默认 1 即旧的全集）。showSecond 关闭时忽略秒步进。
@@ -1001,6 +1015,7 @@ func TimeInput(tm *ui.Signal[time.Time], opts ...ControlOption) ui.Element {
 	onClockClick = func() {
 		if open.Peek() {
 			open.Set(false)
+			refocusField()
 			resetDraft()
 			return
 		}
@@ -1029,12 +1044,14 @@ func TimeInput(tm *ui.Signal[time.Time], opts ...ControlOption) ui.Element {
 		if next.Equal(cur) {
 			if close {
 				open.Set(false)
+				refocusField()
 			}
 			return
 		}
 		tm.Set(next)
 		if close {
 			open.Set(false)
+			refocusField()
 		}
 		if cfg.onChg != nil {
 			cfg.onChg()
@@ -1075,11 +1092,13 @@ func TimeInput(tm *ui.Signal[time.Time], opts ...ControlOption) ui.Element {
 		next := time.Date(base.Year(), base.Month(), base.Day(), d[0], d[1], d[2], 0, base.Location())
 		if next.Equal(cur) {
 			open.Set(false)
+			refocusField()
 			resetDraft()
 			return
 		}
 		tm.Set(next)
 		open.Set(false)
+		refocusField()
 		resetDraft()
 		if cfg.onChg != nil {
 			cfg.onChg()
@@ -1100,6 +1119,7 @@ func TimeInput(tm *ui.Signal[time.Time], opts ...ControlOption) ui.Element {
 	cancelDraft := func() {
 		resetDraft()
 		open.Set(false)
+		refocusField()
 	}
 	// NeedConfirm 下任何关闭（取消 / Esc / 外部点击 / 再次点击时钟按钮）都丢弃
 	// 未确认草稿；打开时不重置，由 onClockClick 在打开前归位。
@@ -1112,6 +1132,19 @@ func TimeInput(tm *ui.Signal[time.Time], opts ...ControlOption) ui.Element {
 	}
 
 	ui.PopoverBase(outer, open, func(panel ui.Element) {
+		// 列内的 Escape 由各列的 OnKey 处理；焦点在页脚「此刻 / 取消 / 确定」
+		// 时也会走层的默认 dismiss，必须同样先把焦点还给时间分段再关闭。
+		panel.OnKey(func(k ui.KeyEvent) bool {
+			if k.Mods != 0 || k.Key != ui.KeyEscape || !open.Peek() {
+				return false
+			}
+			if needConfirm {
+				resetDraft()
+			}
+			refocusField()
+			open.Set(false)
+			return true
+		})
 		// antd TimePicker 面板走 slide-up/slide-down（200ms，入场 EaseOutQuint /
 		// 退场 EaseInQuint），不是 zoom-big（date-picker/style/index.js:445）。
 		internal.PopupPanelSlide(t, panel)
@@ -1648,6 +1681,7 @@ func TimeInput(tm *ui.Signal[time.Time], opts ...ControlOption) ui.Element {
 							okBtn.Focus(ui.FocusOptions{PreventScroll: true})
 						} else {
 							open.Set(false)
+							refocusField()
 						}
 						return true
 					case ui.KeyEscape:
@@ -1655,6 +1689,7 @@ func TimeInput(tm *ui.Signal[time.Time], opts ...ControlOption) ui.Element {
 							resetDraft()
 						}
 						open.Set(false)
+						refocusField()
 						return true
 					}
 					return false
@@ -1721,6 +1756,7 @@ func TimeInput(tm *ui.Signal[time.Time], opts ...ControlOption) ui.Element {
 						okBtn.Focus(ui.FocusOptions{PreventScroll: true})
 					} else {
 						open.Set(false)
+						refocusField()
 					}
 					return true
 				case ui.KeyEscape:
@@ -1728,6 +1764,7 @@ func TimeInput(tm *ui.Signal[time.Time], opts ...ControlOption) ui.Element {
 						resetDraft()
 					}
 					open.Set(false)
+					refocusField()
 					return true
 				}
 				return false
@@ -1774,7 +1811,9 @@ func TimeInput(tm *ui.Signal[time.Time], opts ...ControlOption) ui.Element {
 // 则）；字段编辑不套用 Steps、不检查禁用回调（禁用只约束面板）；每次真实变化
 // 写 tm 并 SetChanged 触发一次 OnChange（NeedConfirm 只约束面板）。Disabled /
 // InputReadOnly 时不可编辑。默认 24 小时制不经此函数（仍为原生 ui.TimeInput）。
-func timeInput12Field(t *ui.Theme, cfg *controlConfig, tm *ui.Signal[time.Time]) ui.Element {
+// 第二个返回值在面板提交 / 取消关闭后把焦点还给首段（自绘 Row 没有
+// TimeInputElement.Focus 那种“聚焦首个分段”的语义）。
+func timeInput12Field(t *ui.Theme, cfg *controlConfig, tm *ui.Signal[time.Time]) (ui.Element, func()) {
 	c := ui.Current()
 	showSecond := cfg.timeShowSecond
 	amLabel, pmLabel := loc().TimeAM, loc().TimePM
@@ -2090,7 +2129,11 @@ func timeInput12Field(t *ui.Theme, cfg *controlConfig, tm *ui.Signal[time.Time])
 			segs[kind] = seg
 		}
 	})
-	return row
+	return row, func() {
+		if segs[0].ID() != 0 {
+			segs[0].Focus(ui.FocusOptions{PreventScroll: true})
+		}
+	}
 }
 
 // timePickerTriggerLabel 时钟按钮的可访问名：显式标签（AriaLabel / FormItem

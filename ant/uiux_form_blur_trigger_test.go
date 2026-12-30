@@ -907,6 +907,599 @@ func TestFormBlurTreeSelectOverlay(t *testing.T) {
 	}
 }
 
+// TreeSelectShowSearch 的提交由独立 commit 关闭浮层：选择后任何瞬时失焦
+// 都不得触发 onBlur 校验，焦点必须回到搜索输入框而不是落到空焦点。
+func TestFormBlurTreeSelectShowSearchOverlay(t *testing.T) {
+	inst := ant.NewFormInstance()
+	sel := ui.NewSignal("")
+	note := ui.NewSignal("")
+	tt := fiMount(t, 420, func() {
+		ant.FormItem("部门", func() {
+			ant.TreeSelect(sel, []ant.TreeNode{{Key: "a", Label: "甲"}, {Key: "b", Label: "乙"}},
+				ant.TreeSelectShowSearch(), ant.Placeholder("请选择部门"), ant.AriaLabel("部门搜索"))
+		}, ant.FormItemValueBinding(sel.Get, sel.Set),
+			ant.FormItemRules(ant.FormRule{
+				Check: func(s string) bool { return s != "b" }, Message: "不能选择乙",
+			}))
+		ant.FormItem("备注", func() {
+			ant.TextInput(note, ant.Placeholder("备注输入"))
+		})
+	}, ant.FormController(inst), ant.FormValidateTriggerOnBlur())
+	defer tt.Close()
+	tt.SetLocale("zh-Hans")
+	tt.Frame()
+
+	fbtClickAccess(t, tt, ui.RoleComboBox, "部门搜索")
+	if tt.HasText("不能选择乙") || inst.GetFieldError("部门") != "" {
+		t.Fatal("打开 ShowSearch 浮层不应触发失焦校验")
+	}
+	fbtClickAccess(t, tt, ui.RoleTreeItem, "乙")
+	if tt.HasText("不能选择乙") || inst.GetFieldError("部门") != "" {
+		t.Fatalf("ShowSearch 树内选择期间不应触发失焦校验: shown=%v err=%q",
+			tt.HasText("不能选择乙"), inst.GetFieldError("部门"))
+	}
+	if sel.Peek() != "b" {
+		t.Fatalf("ShowSearch 选择后 sel=%q, want b", sel.Peek())
+	}
+	if inp, ok := tt.AccessByRole(ui.RoleComboBox, "部门搜索"); !ok || !inp.Focused {
+		t.Fatalf("ShowSearch 提交后焦点应回到搜索输入框: ok=%v info=%+v", ok, inp)
+	}
+	fbtClickField(t, tt, "备注")
+	fiSettle(tt)
+	if !tt.HasText("不能选择乙") || inst.GetFieldError("部门") != "不能选择乙" {
+		t.Fatalf("ShowSearch 关闭回字段后再移走应触发校验: shown=%v err=%q",
+			tt.HasText("不能选择乙"), inst.GetFieldError("部门"))
+	}
+}
+
+// Cascader 叶节点点击（以及键盘 commitAt）关闭浮层时同样先归回触发器焦点：
+// 选择期间不触发 onBlur，移走焦点后才校验。
+func TestFormBlurCascaderOverlay(t *testing.T) {
+	inst := ant.NewFormInstance()
+	path := ui.NewSignalFunc([]string(nil), slices.Equal)
+	note := ui.NewSignal("")
+	tt := fiMount(t, 500, func() {
+		ant.FormItem("地区", func() {
+			ant.Cascader(path, []ant.CascaderNode{
+				{Label: "浙江", Children: []ant.CascaderNode{{Label: "杭州"}, {Label: "宁波"}}},
+			}, ant.Placeholder("请选择地区"), ant.AriaLabel("地区下拉"))
+		}, ant.FormItemValueBinding(
+			func() string { return strings.Join(path.Peek(), "/") },
+			func(string) {}),
+			ant.FormItemRules(ant.FormRule{
+				Check: func(s string) bool { return s != "浙江/杭州" }, Message: "不能选杭州",
+			}))
+		ant.FormItem("备注", func() {
+			ant.TextInput(note, ant.Placeholder("备注输入"))
+		})
+	}, ant.FormController(inst), ant.FormValidateTriggerOnBlur())
+	defer tt.Close()
+	tt.SetLocale("zh-Hans")
+	tt.Frame()
+
+	fbtClickAccess(t, tt, ui.RolePopUpButton, "地区下拉")
+	if tt.HasText("不能选杭州") || inst.GetFieldError("地区") != "" {
+		t.Fatal("打开 Cascader 浮层不应触发失焦校验")
+	}
+	if err := tt.Click("浙江"); err != nil {
+		t.Fatalf("点击一级选项失败: %v", err)
+	}
+	tt.Frame()
+	if err := tt.Click("杭州"); err != nil {
+		t.Fatalf("点击叶子选项失败: %v", err)
+	}
+	tt.Frame()
+	if got := strings.Join(path.Peek(), "/"); got != "浙江/杭州" {
+		t.Fatalf("Cascader 选择后 path=%q, want 浙江/杭州", got)
+	}
+	if tt.HasText("不能选杭州") || inst.GetFieldError("地区") != "" {
+		t.Fatalf("Cascader 叶子选择期间不应触发失焦校验: shown=%v err=%q",
+			tt.HasText("不能选杭州"), inst.GetFieldError("地区"))
+	}
+	if trigger, ok := tt.AccessByRole(ui.RolePopUpButton, "地区下拉"); !ok || !trigger.Focused {
+		t.Fatalf("Cascader 提交后焦点应回到触发器: ok=%v info=%+v", ok, trigger)
+	}
+	fbtClickField(t, tt, "备注")
+	fiSettle(tt)
+	if !tt.HasText("不能选杭州") || inst.GetFieldError("地区") != "不能选杭州" {
+		t.Fatalf("Cascader 关闭回触发器后再移走应触发校验: shown=%v err=%q",
+			tt.HasText("不能选杭州"), inst.GetFieldError("地区"))
+	}
+}
+
+// TimeInput 选择分钟提交关闭后，把焦点交回首个时间分段（而非时钟按钮）；
+// 面板内的失焦瞬态不触发 onBlur，移走焦点后才校验。
+func TestFormBlurTimeInputOverlay(t *testing.T) {
+	inst := ant.NewFormInstance()
+	tm := ui.NewSignal(time.Date(2026, 11, 27, 14, 30, 0, 0, time.Local))
+	note := ui.NewSignal("")
+	tt := fiMount(t, 580, func() {
+		ant.FormItem("时间", func() {
+			ant.TimeInput(tm, ant.AriaLabel("开始时间"))
+		}, ant.FormItemValueBinding(
+			func() string { return tm.Peek().Format("15:04") },
+			func(string) {}),
+			ant.FormItemRules(ant.FormRule{
+				Check: func(s string) bool { return s != "14:31" }, Message: "不能选 31 分",
+			}))
+		ant.FormItem("备注", func() {
+			ant.TextInput(note, ant.Placeholder("备注输入"))
+		})
+	}, ant.FormController(inst), ant.FormValidateTriggerOnBlur())
+	defer tt.Close()
+	tt.SetLocale("zh-Hans")
+	tt.Frame()
+
+	tixOpenPanel(t, tt, "开始时间")
+	if tt.HasText("不能选 31 分") || inst.GetFieldError("时间") != "" {
+		t.Fatal("打开 TimeInput 浮层不应触发失焦校验")
+	}
+	mm := tixCol(t, tt, "MM")
+	o31, ok := tixOpt(tt, mm, "31")
+	if !ok {
+		t.Fatal("面板中未找到分钟 31")
+	}
+	tt.ClickAt(fxCenterOf(o31))
+	tt.Frame()
+	tixWait(tt)
+	if got := tm.Peek().Format("15:04"); got != "14:31" {
+		t.Fatalf("点分钟 31 后 tm=%s, want 14:31", got)
+	}
+	if tt.HasText("不能选 31 分") || inst.GetFieldError("时间") != "" {
+		t.Fatalf("TimeInput 选择期间不应触发失焦校验: shown=%v err=%q",
+			tt.HasText("不能选 31 分"), inst.GetFieldError("时间"))
+	}
+	if clock, ok := tt.AccessByRole(ui.RoleButton, "开始时间"); ok && clock.Focused {
+		t.Fatal("TimeInput 提交后焦点不应留在时钟按钮")
+	}
+	focusedField := false
+	for _, a := range tt.AccessAll() {
+		if a.Focused && a.Role != ui.RoleButton {
+			focusedField = true
+			break
+		}
+	}
+	if !focusedField {
+		t.Fatal("TimeInput 提交后焦点应回到时间分段")
+	}
+	fbtClickField(t, tt, "备注")
+	fiSettle(tt)
+	if !tt.HasText("不能选 31 分") || inst.GetFieldError("时间") != "不能选 31 分" {
+		t.Fatalf("TimeInput 关闭回分段后再移走应触发校验: shown=%v err=%q",
+			tt.HasText("不能选 31 分"), inst.GetFieldError("时间"))
+	}
+}
+
+// TimeInputNeedConfirm 的「确定」/「取消」从面板按钮关闭后，都要把焦点交回
+// 时间分段；未确认的草稿不改值。只有之后真的移走焦点才触发 onBlur 校验。
+func TestFormBlurTimeInputNeedConfirmOverlay(t *testing.T) {
+	for _, tc := range []struct {
+		name         string
+		button       string
+		invalidValue string
+	}{
+		{name: "confirm", button: "确定", invalidValue: "14:31"},
+		{name: "cancel", button: "取消", invalidValue: "14:30"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			inst := ant.NewFormInstance()
+			tm := ui.NewSignal(time.Date(2026, 11, 27, 14, 30, 0, 0, time.Local))
+			note := ui.NewSignal("")
+			msg := "不能选 " + tc.invalidValue
+			tt := fiMount(t, 580, func() {
+				ant.FormItem("时间", func() {
+					ant.TimeInput(tm, ant.AriaLabel("开始时间"), ant.TimeInputNeedConfirm())
+				}, ant.FormItemValueBinding(
+					func() string { return tm.Peek().Format("15:04") },
+					func(string) {}),
+					ant.FormItemRules(ant.FormRule{
+						Check: func(s string) bool { return s != tc.invalidValue }, Message: msg,
+					}))
+				ant.FormItem("备注", func() {
+					ant.TextInput(note, ant.Placeholder("备注输入"))
+				})
+			}, ant.FormController(inst), ant.FormValidateTriggerOnBlur())
+			defer tt.Close()
+			tt.SetLocale("zh-Hans")
+			tt.Frame()
+
+			tixOpenPanel(t, tt, "开始时间")
+			mtiClick(t, tt, "MM", "31")
+			mtiClickButton(t, tt, tc.button)
+			tixWait(tt)
+			if got := tm.Peek().Format("15:04"); got != tc.invalidValue {
+				t.Fatalf("%s 后 tm=%s, want %s", tc.button, got, tc.invalidValue)
+			}
+			if tt.HasText(msg) || inst.GetFieldError("时间") != "" {
+				t.Fatalf("%s 关闭面板不应触发失焦校验: shown=%v err=%q",
+					tc.button, tt.HasText(msg), inst.GetFieldError("时间"))
+			}
+			focusedStepper := false
+			for _, a := range tt.AccessAll() {
+				if a.Role == ui.RoleStepper && a.Focused {
+					focusedStepper = true
+					break
+				}
+			}
+			if !focusedStepper {
+				t.Fatalf("%s 关闭后焦点应回到时间分段", tc.button)
+			}
+			fbtClickField(t, tt, "备注")
+			fiSettle(tt)
+			if !tt.HasText(msg) || inst.GetFieldError("时间") != msg {
+				t.Fatalf("%s 后移走焦点应触发校验: shown=%v err=%q",
+					tc.button, tt.HasText(msg), inst.GetFieldError("时间"))
+			}
+		})
+	}
+}
+
+// 「此刻」按钮与面板内 Esc 也是从面板关闭的路径：同样不误触失焦校验，
+// 焦点回到时间分段；之后真正移走才按当前值校验。
+func TestFormBlurTimeInputDismissalPaths(t *testing.T) {
+	for _, tc := range []struct {
+		name   string
+		opts   []ant.ControlOption
+		action func(t *testing.T, tt *ui.Tester)
+	}{
+		{
+			name: "show-now",
+			opts: []ant.ControlOption{ant.TimeInputShowNow()},
+			action: func(t *testing.T, tt *ui.Tester) {
+				t.Helper()
+				mtiClickButton(t, tt, "此刻")
+				tixWait(tt)
+			},
+		},
+		{
+			name: "escape",
+			action: func(t *testing.T, tt *ui.Tester) {
+				t.Helper()
+				tt.Key(0, ui.KeyEscape)
+				tt.Frame()
+				tixWait(tt)
+			},
+		},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			inst := ant.NewFormInstance()
+			tm := ui.NewSignal(time.Date(2026, 11, 27, 14, 30, 0, 0, time.Local))
+			note := ui.NewSignal("")
+			const msg = "时间不合法"
+			tt := fiMount(t, 580, func() {
+				opts := append([]ant.ControlOption{ant.AriaLabel("开始时间")}, tc.opts...)
+				ant.FormItem("时间", func() {
+					ant.TimeInput(tm, opts...)
+				}, ant.FormItemValueBinding(
+					func() string { return tm.Peek().Format("15:04") },
+					func(string) {}),
+					ant.FormItemRules(ant.FormRule{
+						Check: func(string) bool { return false }, Message: msg,
+					}))
+				ant.FormItem("备注", func() {
+					ant.TextInput(note, ant.Placeholder("备注输入"))
+				})
+			}, ant.FormController(inst), ant.FormValidateTriggerOnBlur())
+			defer tt.Close()
+			tt.SetLocale("zh-Hans")
+			tt.Frame()
+
+			tixOpenPanel(t, tt, "开始时间")
+			tc.action(t, tt)
+			if tt.HasText(msg) || inst.GetFieldError("时间") != "" {
+				t.Fatalf("%s 关闭面板不应触发失焦校验: shown=%v err=%q",
+					tc.name, tt.HasText(msg), inst.GetFieldError("时间"))
+			}
+			focusedStepper := false
+			for _, a := range tt.AccessAll() {
+				if a.Role == ui.RoleStepper && a.Focused {
+					focusedStepper = true
+					break
+				}
+			}
+			if !focusedStepper {
+				t.Fatalf("%s 关闭后焦点应回到时间分段", tc.name)
+			}
+			fbtClickField(t, tt, "备注")
+			fiSettle(tt)
+			if !tt.HasText(msg) || inst.GetFieldError("时间") != msg {
+				t.Fatalf("%s 关闭回字段后再移走应触发校验: shown=%v err=%q",
+					tc.name, tt.HasText(msg), inst.GetFieldError("时间"))
+			}
+		})
+	}
+}
+
+// Select 的 Escape 路径不经过选项 OnClick：焦点在选项上时按 Esc 仍须先回
+// 触发器再关闭，关闭后不误校验，之后真正移走才校验。
+func TestFormBlurSelectEscapeFromOption(t *testing.T) {
+	inst := ant.NewFormInstance()
+	sel := ui.NewSignal("上海")
+	note := ui.NewSignal("")
+	tt := fiMount(t, 360, func() {
+		ant.FormItem("城市", func() {
+			ant.Select(sel, []string{"北京", "上海"}, ant.Placeholder("请选择城市"), ant.AriaLabel("城市下拉"))
+		}, ant.FormItemValueBinding(sel.Get, sel.Set),
+			ant.FormItemRules(ant.FormRule{Check: func(string) bool { return false }, Message: "不应失焦"}))
+		ant.FormItem("备注", func() {
+			ant.TextInput(note, ant.Placeholder("备注输入"))
+		})
+	}, ant.FormController(inst), ant.FormValidateTriggerOnBlur())
+	defer tt.Close()
+	tt.SetLocale("zh-Hans")
+	tt.Frame()
+
+	fbtClickAccess(t, tt, ui.RolePopUpButton, "城市下拉")
+	if option, ok := tt.AccessByRole(ui.RoleListItem, "上海"); !ok || !option.Focused {
+		t.Fatalf("前置条件：Select 打开后焦点应在已选项上，ok=%v option=%+v", ok, option)
+	}
+	tt.Key(0, ui.KeyEscape)
+	tt.Frame()
+	uiuxSelSettle(tt)
+	fiSettle(tt)
+	if tt.HasText("不应失焦") || inst.GetFieldError("城市") != "" {
+		t.Fatalf("Esc 从选项关闭 Select 时误触失焦校验: shown=%v err=%q",
+			tt.HasText("不应失焦"), inst.GetFieldError("城市"))
+	}
+	if trigger, ok := tt.AccessByRole(ui.RolePopUpButton, "城市下拉"); !ok || !trigger.Focused {
+		t.Fatalf("Select Esc 后焦点未回触发器: ok=%v info=%+v", ok, trigger)
+	}
+	fbtClickField(t, tt, "备注")
+	fiSettle(tt)
+	if !tt.HasText("不应失焦") || inst.GetFieldError("城市") != "不应失焦" {
+		t.Fatalf("Select Esc 回触发器后再移走应校验: shown=%v err=%q",
+			tt.HasText("不应失焦"), inst.GetFieldError("城市"))
+	}
+}
+
+// TreeSelect / TreeSelectShowSearch 在树内获焦后按 Esc：不经过 commit 也要
+// 先归回触发器/搜索框再关闭，不误触失焦校验。
+func TestFormBlurTreeSelectEscapeFromTree(t *testing.T) {
+	for _, tc := range []struct {
+		name   string
+		search bool
+	}{
+		{name: "plain"},
+		{name: "show-search", search: true},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			inst := ant.NewFormInstance()
+			sel := ui.NewSignal("a")
+			note := ui.NewSignal("")
+			tt := fiMount(t, 420, func() {
+				ant.FormItem("部门", func() {
+					opts := []ant.ControlOption{
+						ant.Placeholder("请选择部门"),
+					}
+					if tc.search {
+						opts = append(opts, ant.TreeSelectShowSearch(), ant.AriaLabel("部门搜索"))
+					} else {
+						opts = append(opts, ant.AriaLabel("部门下拉"))
+					}
+					ant.TreeSelect(sel, []ant.TreeNode{{Key: "a", Label: "甲"}, {Key: "b", Label: "乙"}}, opts...)
+				}, ant.FormItemValueBinding(sel.Get, sel.Set),
+					ant.FormItemRules(ant.FormRule{Check: func(string) bool { return false }, Message: "不应失焦"}))
+				ant.FormItem("备注", func() {
+					ant.TextInput(note, ant.Placeholder("备注输入"))
+				})
+			}, ant.FormController(inst), ant.FormValidateTriggerOnBlur())
+			defer tt.Close()
+			tt.SetLocale("zh-Hans")
+			tt.Frame()
+
+			triggerName, triggerRole := "部门下拉", ui.RolePopUpButton
+			if tc.search {
+				triggerName, triggerRole = "部门搜索", ui.RoleComboBox
+			}
+			fbtClickAccess(t, tt, triggerRole, triggerName)
+			tt.Key(0, ui.KeyTab)
+			tt.Frame()
+			if !tssTreeFocused(tt) {
+				t.Fatal("前置条件：Tab 后焦点应在树内")
+			}
+			tt.Key(0, ui.KeyEscape)
+			tt.Frame()
+			uiuxSelSettle(tt)
+			fiSettle(tt)
+			if tt.HasText("不应失焦") || inst.GetFieldError("部门") != "" {
+				t.Fatalf("Esc 从树内关闭 TreeSelect 时误触失焦校验: shown=%v err=%q",
+					tt.HasText("不应失焦"), inst.GetFieldError("部门"))
+			}
+			if trigger, ok := tt.AccessByRole(triggerRole, triggerName); !ok || !trigger.Focused {
+				t.Fatalf("TreeSelect Esc 后焦点未回字段: ok=%v info=%+v", ok, trigger)
+			}
+			fbtClickField(t, tt, "备注")
+			fiSettle(tt)
+			if !tt.HasText("不应失焦") || inst.GetFieldError("部门") != "不应失焦" {
+				t.Fatalf("TreeSelect Esc 回字段后再移走应校验: shown=%v err=%q",
+					tt.HasText("不应失焦"), inst.GetFieldError("部门"))
+			}
+		})
+	}
+}
+
+// Cascader 点击分支后焦点留在列项上，Esc 不经过 commitAt：同样应先回触发器
+// 再关闭，不误触失焦校验。
+func TestFormBlurCascaderEscapeAfterBranch(t *testing.T) {
+	inst := ant.NewFormInstance()
+	path := ui.NewSignalFunc([]string{"浙江", "杭州"}, slices.Equal)
+	note := ui.NewSignal("")
+	tt := fiMount(t, 500, func() {
+		ant.FormItem("地区", func() {
+			ant.Cascader(path, []ant.CascaderNode{
+				{Label: "浙江", Children: []ant.CascaderNode{{Label: "杭州"}, {Label: "宁波"}}},
+			}, ant.Placeholder("请选择地区"), ant.AriaLabel("地区下拉"))
+		}, ant.FormItemValueBinding(
+			func() string { return strings.Join(path.Peek(), "/") },
+			func(string) {}),
+			ant.FormItemRules(ant.FormRule{Check: func(string) bool { return false }, Message: "不应失焦"}))
+		ant.FormItem("备注", func() {
+			ant.TextInput(note, ant.Placeholder("备注输入"))
+		})
+	}, ant.FormController(inst), ant.FormValidateTriggerOnBlur())
+	defer tt.Close()
+	tt.SetLocale("zh-Hans")
+	tt.Frame()
+
+	fbtClickAccess(t, tt, ui.RolePopUpButton, "地区下拉")
+	if err := tt.Click("浙江"); err != nil {
+		t.Fatalf("点击一级选项失败: %v", err)
+	}
+	tt.Frame()
+	focused := ""
+	for _, a := range tt.AccessAll() {
+		if a.Focused {
+			focused = a.Name
+			break
+		}
+	}
+	if focused != "浙江" {
+		t.Fatalf("前置条件：点击分支后焦点应在该选项上，实际 %q", focused)
+	}
+	tt.Key(0, ui.KeyEscape)
+	tt.Frame()
+	uiuxSelSettle(tt)
+	fiSettle(tt)
+	if tt.HasText("不应失焦") || inst.GetFieldError("地区") != "" {
+		t.Fatalf("Esc 从已下钻选项关闭 Cascader 时误触失焦校验: shown=%v err=%q",
+			tt.HasText("不应失焦"), inst.GetFieldError("地区"))
+	}
+	if trigger, ok := tt.AccessByRole(ui.RolePopUpButton, "地区下拉"); !ok || !trigger.Focused {
+		t.Fatalf("Cascader Esc 后焦点未回触发器: ok=%v info=%+v", ok, trigger)
+	}
+	fbtClickField(t, tt, "备注")
+	fiSettle(tt)
+	if !tt.HasText("不应失焦") || inst.GetFieldError("地区") != "不应失焦" {
+		t.Fatalf("Cascader Esc 回触发器后再移走应校验: shown=%v err=%q",
+			tt.HasText("不应失焦"), inst.GetFieldError("地区"))
+	}
+}
+
+// TimeInput 有页脚时，焦点在「此刻 / 取消 / 确定」按钮上按 Esc 也要归回
+// 时间分段再关闭；NeedConfirm 下丢弃草稿，不误触失焦校验。
+func TestFormBlurTimeInputEscapeFromFooter(t *testing.T) {
+	for _, button := range []string{"此刻", "取消", "确定"} {
+		t.Run(button, func(t *testing.T) {
+			inst := ant.NewFormInstance()
+			tm := ui.NewSignal(time.Date(2026, 11, 27, 14, 30, 0, 0, time.Local))
+			note := ui.NewSignal("")
+			changed := 0
+			tt := fiMount(t, 580, func() {
+				ant.FormItem("时间", func() {
+					ant.TimeInput(tm, ant.AriaLabel("开始时间"), ant.TimeInputNeedConfirm(), ant.TimeInputShowNow(),
+						ant.OnChange(func() { changed++ }))
+				}, ant.FormItemValueBinding(
+					func() string { return tm.Peek().Format("15:04") },
+					func(string) {}),
+					ant.FormItemRules(ant.FormRule{Check: func(string) bool { return false }, Message: "不应失焦"}))
+				ant.FormItem("备注", func() {
+					ant.TextInput(note, ant.Placeholder("备注输入"))
+				})
+			}, ant.FormController(inst), ant.FormValidateTriggerOnBlur())
+			defer tt.Close()
+			tt.SetLocale("zh-Hans")
+			tt.Frame()
+
+			tixOpenPanel(t, tt, "开始时间")
+			// 先改草稿到 14:31 再 Tab 到页脚按钮：Esc 时必须丢弃草稿。
+			mtiClick(t, tt, "MM", "31")
+			if got := tm.Peek().Format("15:04"); got != "14:30" || changed != 0 {
+				t.Fatalf("改草稿不应写回：tm=%s changed=%d", got, changed)
+			}
+			mtiTabTo(t, tt, button)
+			if b, ok := tt.AccessByRole(ui.RoleButton, button); !ok || !b.Focused {
+				t.Fatalf("前置条件：焦点应在页脚按钮 %q 上", button)
+			}
+			tt.Key(0, ui.KeyEscape)
+			tt.Frame()
+			tixWait(tt)
+			fiSettle(tt)
+			if tt.HasText("不应失焦") || inst.GetFieldError("时间") != "" {
+				t.Fatalf("Esc 从页脚 %s 关闭 TimeInput 时误触失焦校验: shown=%v err=%q",
+					button, tt.HasText("不应失焦"), inst.GetFieldError("时间"))
+			}
+			focusedStepper := false
+			for _, a := range tt.AccessAll() {
+				if a.Role == ui.RoleStepper && a.Focused {
+					focusedStepper = true
+					break
+				}
+			}
+			if !focusedStepper {
+				t.Fatalf("TimeInput 页脚 %s 上 Esc 后焦点未回时间分段", button)
+			}
+			if got := tm.Peek().Format("15:04"); got != "14:30" || changed != 0 {
+				t.Fatalf("页脚 %s 上 Esc 后草稿应丢弃：tm=%s changed=%d", button, got, changed)
+			}
+			tixOpenPanel(t, tt, "开始时间")
+			mtiSel(t, tt, "HH", "14", true)
+			mtiSel(t, tt, "MM", "30", true)
+			tixCloseByClock(t, tt, "开始时间")
+			fbtClickField(t, tt, "备注")
+			fiSettle(tt)
+			if !tt.HasText("不应失焦") || inst.GetFieldError("时间") != "不应失焦" {
+				t.Fatalf("TimeInput 页脚 Esc 回分段后再移走应校验: shown=%v err=%q",
+					tt.HasText("不应失焦"), inst.GetFieldError("时间"))
+			}
+		})
+	}
+}
+
+// TimeInputUse12Hours 的自绘字段也应归回首段（自定义字段的 Focus 不在
+// Element 上）；12 小时面板末列 AM/PM 提交关闭时同样不误触失焦校验。
+func TestFormBlurTimeInput12HourOverlay(t *testing.T) {
+	inst := ant.NewFormInstance()
+	tm := ui.NewSignal(time.Date(2026, 11, 27, 14, 30, 0, 0, time.Local))
+	note := ui.NewSignal("")
+	tt := fiMount(t, 580, func() {
+		ant.FormItem("时间", func() {
+			ant.TimeInput(tm, ant.AriaLabel("开始时间"), ant.TimeInputUse12Hours())
+		}, ant.FormItemValueBinding(
+			func() string { return tm.Peek().Format("15:04") },
+			func(string) {}),
+			ant.FormItemRules(ant.FormRule{
+				Check: func(s string) bool { return s != "14:31" }, Message: "不能选 31 分",
+			}))
+		ant.FormItem("备注", func() {
+			ant.TextInput(note, ant.Placeholder("备注输入"))
+		})
+	}, ant.FormController(inst), ant.FormValidateTriggerOnBlur())
+	defer tt.Close()
+	tt.SetLocale("zh-Hans")
+	tt.Frame()
+
+	tixOpenPanel(t, tt, "开始时间")
+	mtiClick(t, tt, "MM", "31")
+	if tt.HasText("不能选 31 分") || inst.GetFieldError("时间") != "" {
+		t.Fatal("12 小时面板选分钟未到末列，不应关闭或校验")
+	}
+	mtiClick(t, tt, "AM/PM", "下午")
+	tixWait(tt)
+	if got := tm.Peek().Format("15:04"); got != "14:31" {
+		t.Fatalf("12 小时面板提交后 tm=%s, want 14:31", got)
+	}
+	if tt.HasText("不能选 31 分") || inst.GetFieldError("时间") != "" {
+		t.Fatalf("12 小时面板提交不应触发失焦校验: shown=%v err=%q",
+			tt.HasText("不能选 31 分"), inst.GetFieldError("时间"))
+	}
+	focusedStepper := false
+	for _, a := range tt.AccessAll() {
+		if a.Role == ui.RoleStepper && a.Focused {
+			focusedStepper = true
+			break
+		}
+	}
+	if !focusedStepper {
+		t.Fatal("12 小时面板提交后焦点应回到小时段")
+	}
+	fbtClickField(t, tt, "备注")
+	fiSettle(tt)
+	if !tt.HasText("不能选 31 分") || inst.GetFieldError("时间") != "不能选 31 分" {
+		t.Fatalf("12 小时面板关闭回字段后再移走应触发校验: shown=%v err=%q",
+			tt.HasText("不能选 31 分"), inst.GetFieldError("时间"))
+	}
+}
+
 // 焦点路径：点击 FormItemHelp 文本（runEl 外）/Tab 到其它字段/点击空白/窗口失焦
 // 都触发失焦校验；Disabled 字段不可聚焦，不会误触发自己的失焦校验。
 func TestFormBlurHelpTabDisabledAndWindowBlur(t *testing.T) {

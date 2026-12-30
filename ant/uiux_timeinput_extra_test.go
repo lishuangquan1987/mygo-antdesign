@@ -154,7 +154,7 @@ func tixLoc(name string, offset int) *time.Location {
 // TestTimeInputExtraDefaultUnchanged：不传新 Option（与显式传默认步进
 // TimeInputSteps(1,1,1)）时，两列 HH/MM 的几何、选项位置、选中 / 焦点与整图像素
 // 都与改动前基线完全一致（隔离探针记录改动前后整图 CRC32 相同：标准
-// 2398f4e5、紧凑 d0d802d6）；不出现 SS 列、页脚或「此刻」。
+// 2398f4e5、紧凑 b28b5a58）；不出现 SS 列、页脚或「此刻」。
 func TestTimeInputExtraDefaultUnchanged(t *testing.T) {
 	type geo struct {
 		name             string

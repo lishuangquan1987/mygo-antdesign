@@ -291,6 +291,17 @@ func selectCore(selected *ui.Signal[string], groups []SelectGroup, opts ...Contr
 
 	// 下拉面板：4px 内边距、8px 圆角、32px 选项高、选项内边距 0 12。
 	sel.Popup(func(panel ui.Element) {
+		// 浮层内有焦点时按 Esc 同样会经过 beta.19 的退场清焦点瞬态；在
+		// SelectBase 的 layer 关闭前把焦点交回触发器并关闭（后设置的 OnKey
+		// 先运行，命中后不把 Esc 交给层的默认 dismiss）。
+		panel.OnKey(func(k ui.KeyEvent) bool {
+			if k.Mods != 0 || k.Key != ui.KeyEscape || !sel.Open() {
+				return false
+			}
+			trigger.Focus()
+			sel.Close()
+			return true
+		})
 		internal.PopupPanelSlide(t, panel)
 		panel.Style(s.Padding(t.Space(1)))
 		for _, grp := range groups {
@@ -303,6 +314,13 @@ func selectCore(selected *ui.Signal[string], groups []SelectGroup, opts ...Contr
 			for _, opt := range grp.Options {
 				disabled := selectLabelDisabled(cfg, opt, grp.Disabled)
 				item := sel.Item(opt).Label(opt)
+				// MyGo beta.15 起，带 Exit 的浮层在开始退场时就把它内部的焦点
+				// 清到 0，随后 popLayer 才归还锚点。选择后若让焦点停在选项上，
+				// Form 的 OnFocusLeave 会在这一段瞬态里误判为真实失焦（即使
+				// 点击后焦点马上回到触发器）。选择项自己的 OnClick 在关闭
+				// 浮层的 choose 之后、反应式刷新之前运行：先归还触发器焦点，
+				// 与 antd 选择后焦点留在触发器的行为一致，也避免失焦校验误发。
+				item.OnClick(func() { trigger.Focus() })
 				if disabled {
 					// MyGo SelectBase 自动跳过 Disabled 项的点击、聚焦、方向键 /
 					// Home / End、type-ahead 与悬停高亮；这里只补 antd 的禁用

@@ -235,9 +235,8 @@ func TestTableHeaderBorderMatchesRowSeparator(t *testing.T) {
 }
 
 // TestTableSortableHeaderA11y: a sortable header is a column header to
-// assistive tech and exposes aria-sort (ascending/descending) that follows
-// clicks, like antd's useSorter onHeaderCell. AccessStates values are not
-// exported by ui, so the test asserts the role and that the state changes.
+// assistive tech and exposes Sort (ascending/descending) that follows
+// clicks, like antd's useSorter onHeaderCell.
 func TestTableSortableHeaderA11y(t *testing.T) {
 	view := dataFillView(func() {
 		ant.Table(
@@ -248,34 +247,23 @@ func TestTableSortableHeaderA11y(t *testing.T) {
 	tt.SetLocale("zh-Hans")
 	tt.Frame()
 
-	find := func() (role, states int, ok bool) {
-		for _, n := range tt.Access().Nodes {
-			if n.Label == "部门" {
-				return int(n.Role), int(n.States), true
-			}
-		}
-		return 0, 0, false
-	}
-	role, states, ok := find()
+	header, ok := tt.AccessByRole(ui.RoleColumnHeader, "部门")
 	if !ok {
 		t.Fatal("无障碍树中未找到 部门 表头")
 	}
-	if role != int(ui.RoleColumnHeader) {
-		t.Fatalf("可排序表头 role = %d，期望 RoleColumnHeader(%d)", role, int(ui.RoleColumnHeader))
+	if header.Sort != ui.SortNone {
+		t.Fatalf("未排序表头 Sort = %v，期望 SortNone", header.Sort)
 	}
 	if err := tt.Click("部门"); err != nil {
 		t.Fatalf("点击表头失败: %v", err)
 	}
 	tt.Frame()
-	role2, states2, ok := find()
+	header, ok = tt.AccessByRole(ui.RoleColumnHeader, "部门")
 	if !ok {
 		t.Fatal("排序后无障碍树中未找到 部门 表头")
 	}
-	if role2 != int(ui.RoleColumnHeader) {
-		t.Fatalf("排序后可排序表头 role = %d，期望 RoleColumnHeader", role2)
-	}
-	if states2 == states {
-		t.Errorf("排序后无障碍 states 未变（%d）；期望 aria-sort=ascending 被设置", states2)
+	if header.Sort != ui.SortAscending {
+		t.Errorf("排序后表头 Sort = %v，期望 SortAscending", header.Sort)
 	}
 }
 
@@ -284,7 +272,7 @@ func TestTableSortableHeaderA11y(t *testing.T) {
 // library used to only skip OnClick. AccessStates is not exported, so compare
 // the same page button in the enabled and disabled paginations.
 func TestPaginationDisabledSemantics(t *testing.T) {
-	stateOf := func(disabled bool) (role, states int) {
+	stateOf := func(disabled bool) (role ui.AccessRole, isDisabled bool) {
 		view := func() {
 			ant.Apply(ant.Light())
 			page := ui.NewSignal(1)
@@ -297,21 +285,19 @@ func TestPaginationDisabledSemantics(t *testing.T) {
 		tt := ui.NewTester(view, 600, 120)
 		tt.SetLocale("zh-Hans")
 		tt.Frame()
-		for _, n := range tt.Access().Nodes {
-			if n.Label == "2" {
-				return int(n.Role), int(n.States)
-			}
+		if n, ok := tt.AccessNamed("2"); ok {
+			return n.Role, n.Disabled
 		}
 		t.Fatalf("无障碍树中未找到页码 2（disabled=%v）", disabled)
-		return 0, 0
+		return 0, false
 	}
-	r1, s1 := stateOf(false)
-	r2, s2 := stateOf(true)
+	r1, d1 := stateOf(false)
+	r2, d2 := stateOf(true)
 	if r1 != r2 {
 		t.Errorf("启用 / 禁用分页页码 role 不一致: %d vs %d", r1, r2)
 	}
-	if s1 == s2 {
-		t.Errorf("禁用分页页码 states 与启用时相同（%d）；期望带 disabled 状态", s2)
+	if d1 || !d2 {
+		t.Errorf("分页页码 Disabled = %v/%v，期望启用 false、禁用 true", d1, d2)
 	}
 }
 
@@ -398,19 +384,20 @@ func TestTableSortThirdClickCancels(t *testing.T) {
 		}
 		return "?"
 	}
-	headerStates := func() int {
-		for _, n := range tt.Access().Nodes {
-			if n.Label == "编号" {
-				return int(n.States)
-			}
+	headerSort := func() ui.SortDirection {
+		header, ok := tt.AccessByRole(ui.RoleColumnHeader, "编号")
+		if !ok {
+			t.Fatal("无障碍树中未找到 编号 表头")
 		}
-		t.Fatal("无障碍树中未找到 编号 表头")
-		return 0
+		return header.Sort
 	}
 	if got := order(); got != "cab" {
 		t.Fatalf("初始行序 = %s，期望 cab", got)
 	}
-	initialStates := headerStates()
+	initialSort := headerSort()
+	if initialSort != ui.SortNone {
+		t.Fatalf("初始表头 Sort = %v，期望 SortNone", initialSort)
+	}
 	for i, want := range []string{"abc", "cba", "cab"} {
 		if err := tt.Click("编号"); err != nil {
 			t.Fatalf("第 %d 次点击表头失败: %v", i+1, err)
@@ -419,13 +406,9 @@ func TestTableSortThirdClickCancels(t *testing.T) {
 		if got := order(); got != want {
 			t.Errorf("第 %d 次点击后行序 = %s，期望 %s（升→降→取消）", i+1, got, want)
 		}
-		gotState := headerStates()
-		if i == 2 {
-			if gotState != initialStates {
-				t.Errorf("取消排序后 aria-sort states = %d，期望回到初始 %d", gotState, initialStates)
-			}
-		} else if gotState == initialStates {
-			t.Errorf("第 %d 次点击后 aria-sort states 未变化（%d）", i+1, gotState)
+		wantSort := []ui.SortDirection{ui.SortAscending, ui.SortDescending, ui.SortNone}[i]
+		if gotSort := headerSort(); gotSort != wantSort {
+			t.Errorf("第 %d 次点击后表头 Sort = %v，期望 %v", i+1, gotSort, wantSort)
 		}
 	}
 	wantEvents := []string{"sort:编号:false", "sort:编号:true", "clear:编号"}
@@ -623,21 +606,11 @@ func TestTableSelectAllHitSlop(t *testing.T) {
 	tt.SetLocale("zh-Hans")
 	tt.Frame()
 	label := ant.DefaultLocale().SelectAll
-	var box ui.Rect
-	found := false
-	for _, n := range tt.Access().Nodes {
-		if n.Label == label {
-			box = ui.Rect{
-				X: float32(n.Bounds.X), Y: float32(n.Bounds.Y),
-				W: float32(n.Bounds.W), H: float32(n.Bounds.H),
-			}
-			found = true
-			break
-		}
-	}
+	all, found := tt.AccessNamed(label)
 	if !found {
 		t.Fatalf("无障碍树中未找到全选按钮 %q", label)
 	}
+	box := all.Bounds
 	if box.H > 20 {
 		t.Errorf("全选按钮可见高度 = %.1f，期望 16（用 HitSlop 扩命中区，不撑高表头）", box.H)
 	}
@@ -666,28 +639,26 @@ func TestPaginationEllipsisHoverAndJump(t *testing.T) {
 	tt.SetLocale("zh-Hans")
 	tt.Frame()
 	dl := ant.DefaultLocale()
-	stateOf := func(label string) int {
-		for _, n := range tt.Access().Nodes {
-			if n.Label == label {
-				return int(n.States)
-			}
+	stateOf := func(label string) ui.AccessInfo {
+		n, ok := tt.AccessNamed(label)
+		if !ok {
+			t.Fatalf("无障碍树中未找到 %q", label)
 		}
-		t.Fatalf("无障碍树中未找到 %q", label)
-		return 0
+		return n
 	}
-	if stateOf("1") == stateOf("2") {
-		t.Error("当前页 1 与普通页 2 的读屏 states 相同；期望当前页带 selected")
+	if stateOf("1").Selected == stateOf("2").Selected {
+		t.Error("当前页 1 与普通页 2 的 AccessInfo.Selected 相同；期望当前页为选中")
 	}
 	if !tt.HasText("•••") {
 		t.Fatal("初始应显示省略号")
 	}
 	ellipsis := func(label string, last bool) (ui.Point, bool) {
 		var found []ui.Point
-		for _, n := range tt.Access().Nodes {
-			if n.Label == label {
+		for _, n := range tt.AccessAll() {
+			if n.Name == label {
 				found = append(found, ui.Point{
-					X: float32(n.Bounds.X + n.Bounds.W/2),
-					Y: float32(n.Bounds.Y + n.Bounds.H/2),
+					X: n.Bounds.X + n.Bounds.W/2,
+					Y: n.Bounds.Y + n.Bounds.H/2,
 				})
 			}
 		}
@@ -750,9 +721,9 @@ func TestCarouselDotsAndProgress(t *testing.T) {
 		return func() { ant.Title(title, ant.H3) }
 	}
 	dotW := func(tt *ui.Tester, label string) float32 {
-		for _, n := range tt.Access().Nodes {
-			if n.Label == label {
-				return float32(n.Bounds.W)
+		for _, n := range tt.AccessAll() {
+			if n.Name == label {
+				return n.Bounds.W
 			}
 		}
 		t.Fatalf("无障碍树中未找到指示点 %q", label)
@@ -882,8 +853,8 @@ func TestUploadDisabledAndReject(t *testing.T) {
 	if fs := files.Peek(); len(fs) != 1 || fs[0].Name != "a.png" {
 		t.Errorf("禁用时文件列表被改动: %+v", fs)
 	}
-	for _, n := range tt.Access().Nodes {
-		if n.Label == "移除 a.png" {
+	for _, n := range tt.AccessAll() {
+		if n.Name == "移除 a.png" {
 			t.Error("禁用时不应生成移除按钮")
 		}
 	}
@@ -946,7 +917,7 @@ func TestUploadPictureCardHoverDoesNotShiftName(t *testing.T) {
 
 // TestUploadMaxCountDisablesZone: 达到 maxCount 后拖放区对读屏报告 disabled。
 func TestUploadMaxCountDisablesZone(t *testing.T) {
-	stateOf := func(preload int) int {
+	stateOf := func(preload int) bool {
 		var seed []ant.UploadFile
 		for i := 0; i < preload; i++ {
 			seed = append(seed, ant.UploadFile{Name: "a.png", Path: fmt.Sprintf("/tmp/a%d.png", i)})
@@ -958,17 +929,17 @@ func TestUploadMaxCountDisablesZone(t *testing.T) {
 		}, 800, 320)
 		tt.SetLocale("zh-Hans")
 		tt.Frame()
-		for _, n := range tt.Access().Nodes {
-			if n.Label == ant.DefaultLocale().UploadHint {
-				return int(n.States)
+		for _, n := range tt.AccessAll() {
+			if n.Name == ant.DefaultLocale().UploadHint {
+				return n.Disabled
 			}
 		}
 		t.Fatalf("未找到上传拖放区（preload=%d）", preload)
-		return 0
+		return false
 	}
 	s0, s1 := stateOf(0), stateOf(1)
-	if s0 == s1 {
-		t.Error("达到 maxCount 后拖放区 states 与未满时相同；期望带 disabled")
+	if s0 || !s1 {
+		t.Error("达到 maxCount 后拖放区 Disabled 应为 true，未满时 false")
 	}
 }
 

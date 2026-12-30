@@ -37,7 +37,7 @@ jobs:
 
       # 版本需与 go.mod 中 github.com/egoist/mygo 保持一致
       - name: 安装 mygo CLI
-        run: go install github.com/egoist/mygo/cmd/mygo@v1.0.0-beta.14
+        run: go install github.com/egoist/mygo/cmd/mygo@v1.0.0-beta.19
 
       - name: 构建 Web/WASM 预览与加载页
         env:

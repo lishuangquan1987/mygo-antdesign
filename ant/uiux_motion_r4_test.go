@@ -219,9 +219,9 @@ func TestUIUXMotionCarouselDots(t *testing.T) {
 	tt.Frame()
 	dotW := func(label string) float32 {
 		t.Helper()
-		for _, n := range tt.Access().Nodes {
-			if n.Label == label {
-				return float32(n.Bounds.W)
+		for _, n := range tt.AccessAll() {
+			if n.Name == label {
+				return n.Bounds.W
 			}
 		}
 		t.Fatalf("未找到指示点 %q", label)
@@ -385,9 +385,9 @@ func TestUIUXMotionUploadProgress(t *testing.T) {
 	tt.Frame()
 	tt.Frame()
 	remove := func() ui.Rect {
-		for _, n := range tt.Access().Nodes {
-			if n.Label == "移除 a.zip" {
-				return ui.Rect{X: float32(n.Bounds.X), Y: float32(n.Bounds.Y), W: float32(n.Bounds.W), H: float32(n.Bounds.H)}
+		for _, n := range tt.AccessAll() {
+			if n.Name == "移除 a.zip" {
+				return n.Bounds
 			}
 		}
 		t.Fatal("未找到 a.zip 的移除按钮")
@@ -461,9 +461,9 @@ func TestUIUXMotionUploadPictureKeepsRow(t *testing.T) {
 	tt.Frame()
 	tt.Frame()
 	bound := func() ui.Rect {
-		for _, n := range tt.Access().Nodes {
-			if n.Label == "移除 a.zip" {
-				return ui.Rect{X: float32(n.Bounds.X), Y: float32(n.Bounds.Y), W: float32(n.Bounds.W), H: float32(n.Bounds.H)}
+		for _, n := range tt.AccessAll() {
+			if n.Name == "移除 a.zip" {
+				return n.Bounds
 			}
 		}
 		t.Fatal("未找到图片卡片 a.zip")

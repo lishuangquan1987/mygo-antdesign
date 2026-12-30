@@ -365,7 +365,7 @@ func TreeDemo() {
 	col := ui.Column().Style(s.Width(s.Fill))
 	picked := ui.NewSignal("")
 	checked := ui.NewSet("main", "btn")
-	checkedCount := ui.NewSignal(checked.Len())
+	checkedCount := ui.NewSignal(checked.PeekLen())
 	col.Children(func() {
 		nodes := []ant.TreeNode{
 			{Label: "src", Icon: ant.Folder, Children: []ant.TreeNode{

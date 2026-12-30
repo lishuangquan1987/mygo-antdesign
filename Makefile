@@ -52,7 +52,7 @@ vet:
 	$(GO) vet ./...
 
 # MyGo 1.x 模型检查（与 CI 同步；固定 CLI 版本）。
-MYGO_VERSION := v1.0.0-beta.14
+MYGO_VERSION := v1.0.0-beta.19
 MYGO_CLI := github.com/egoist/mygo/cmd/mygo@$(MYGO_VERSION)
 mygo-vet:
 	$(GO) run $(MYGO_CLI) vet .

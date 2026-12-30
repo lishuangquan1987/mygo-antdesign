@@ -152,6 +152,33 @@ func vcAccessStats(tt *ui.Tester) (buttons, focusables int) {
 	return buttons, focusables
 }
 
+// vcAccessSemantic 把节点分配 ID 归一成 AccessAll 中的 1 起位置，并把
+// ParentID 映射成父节点位置（0=根，缺失父节点用 max 标记），保留父子结构
+// 断言。beta.16 起 AccessInfo 暴露 ID/ParentID，而零值回落会先建临时节点
+// 再丢弃，后续节点编号因此出现空号；规范化后只比较真实的名称、角色、状态、
+// 边界、描述与树结构。
+func vcAccessSemantic(all []ui.AccessInfo) []ui.AccessInfo {
+	out := append([]ui.AccessInfo(nil), all...)
+	pos := make(map[uint64]uint64, len(all))
+	for i := range all {
+		if all[i].ID != 0 {
+			pos[all[i].ID] = uint64(i + 1)
+		}
+	}
+	for i := range out {
+		parent := all[i].ParentID
+		out[i].ID = uint64(i + 1)
+		if parent == 0 {
+			out[i].ParentID = 0
+		} else if p, ok := pos[parent]; ok {
+			out[i].ParentID = p
+		} else {
+			out[i].ParentID = ^uint64(0)
+		}
+	}
+	return out
+}
+
 // TestDescriptionsValueContentLegacyFallbackHashes 锁定旧 hash：四种布局在亮/
 // 暗主题下不传 ValueContent、显式 nil、闭包返回零值 Element、以及闭包先创建临时
 // 节点再返回零值，整图均与改动前基线逐字节一致，Texts / AccessAll 也保持旧树。
@@ -191,7 +218,7 @@ func TestDescriptionsValueContentLegacyFallbackHashes(t *testing.T) {
 				if !reflect.DeepEqual(ttBase.Texts(), ttNil.Texts()) {
 					t.Errorf("%s %s 显式 nil 改变 Texts", lc.name, themeName)
 				}
-				if !reflect.DeepEqual(ttBase.AccessAll(), ttNil.AccessAll()) {
+				if !reflect.DeepEqual(vcAccessSemantic(ttBase.AccessAll()), vcAccessSemantic(ttNil.AccessAll())) {
 					t.Errorf("%s %s 显式 nil 改变 AccessAll", lc.name, themeName)
 				}
 
@@ -209,7 +236,7 @@ func TestDescriptionsValueContentLegacyFallbackHashes(t *testing.T) {
 				if !reflect.DeepEqual(ttBase.Texts(), ttZero.Texts()) {
 					t.Errorf("%s %s 零值回落改变 Texts", lc.name, themeName)
 				}
-				if !reflect.DeepEqual(ttBase.AccessAll(), ttZero.AccessAll()) {
+				if !reflect.DeepEqual(vcAccessSemantic(ttBase.AccessAll()), vcAccessSemantic(ttZero.AccessAll())) {
 					t.Errorf("%s %s 零值回落改变 AccessAll", lc.name, themeName)
 				}
 

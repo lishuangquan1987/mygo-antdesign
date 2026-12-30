@@ -750,7 +750,7 @@ func ShortcutRecorderDemo() {
 			ant.ShortcutRecorderPlaceholder("点击后按下快捷键"),
 			ant.ShortcutRecorderAriaLabel("录制备用快捷键"),
 		).Style(s.Width(t.Space(80)))
-		ui.Textf("备用快捷键：%q", empty.Get().String()).Style(s.TextColor(s.Palette.TextMuted))
+		ui.Text(func() string { return fmt.Sprintf("备用快捷键：%q", empty.Get().String()) }).Style(s.TextColor(s.Palette.TextMuted))
 		ui.Text("校验：在已录制框中按 Ctrl+Space 会被 Validate 拒绝，错误显示为危险色并保持录制。").Style(
 			s.TextColor(s.Palette.TextMuted), s.FontSize(12))
 	})

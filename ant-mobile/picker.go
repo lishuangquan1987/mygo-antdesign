@@ -1823,8 +1823,11 @@ func datePickerWheelsWithLabel(value *ui.Signal[time.Time], fill bool, model dat
 	init := value.Peek()
 	initEff := model.effective(init, now)
 	baseLo, baseHi := datePickerDefaultBounds(now)
-	loYearS := ui.NewSignal(baseLo.Year())
-	hiYearS := ui.NewSignal(baseHi.Year())
+	// 两个年份边界在构建期初始化（其后不再改）；后续年份列标签的 ui.Dynamic
+	// 仍以 Get 读取它们。OwnedWrite 只表示这里的初始化 Set 是控件自己的模型
+	// 状态，而非在视图主体同步外部信号。
+	loYearS := ui.NewSignal(baseLo.Year()).OwnedWrite()
+	hiYearS := ui.NewSignal(baseHi.Year()).OwnedWrite()
 	if model.strict {
 		loYearS.Set(model.min.Year())
 		hiYearS.Set(model.max.Year())
@@ -2565,7 +2568,17 @@ func DatePickerView(value *ui.Signal[time.Time], opts ...DatePickerOption) ui.El
 		// 显式范围下初始非零值也夹进 [min,max]；filter 把初始值夹到另一可选
 		// 项时同样静默写回。构建期回调 watcher 尚未安装，因此不触发
 		// OnSelect / OnChange。
-		value.Set(effFiltered(initial))
+		corrected := effFiltered(initial)
+		applied := false
+		// 构建期静默夹取是 DatePickerView 的既有契约。用同步执行一次 apply 的
+		// Watch 写回受控信号（apply 中才允许写），之后 done 阻止再写。
+		ui.Watch(value.Get, func(_, _ time.Time) {
+			if applied {
+				return
+			}
+			applied = true
+			value.Set(corrected)
+		})
 	}
 	el := datePickerWheelsWithLabel(value, false, model, now, yearWin, cfg.renderLabel)
 	if model.strict || model.filter != nil || cfg.onSelect != nil || cfg.onChange != nil {

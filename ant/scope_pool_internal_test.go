@@ -52,7 +52,7 @@ func TestRound4MarkerPoolDoesNotRetainClosedWindow(t *testing.T) {
 // round4ScopeDimsLen 经 reflect + unsafe 读 MyGo 未导出的 Tester.e → engine.dims
 // 长度，是 scope 池「不随重建增长」的断言依据。
 //
-// 与 MyGo 内部结构强耦合（本仓库锁定 v1.0.0-beta.14）：升级 MyGo 后若字段被
+// 与 MyGo 内部结构强耦合（本仓库锁定 v1.0.0-beta.19）：升级 MyGo 后若字段被
 // 重命名 / 移除，本文件依赖它的用例会以「MyGo Tester engine has no dims field」
 // 集体失败——这是提示重新核对该结构，而不是产品回归；届时改用公开度量或
 // 同步字段名。集中改这一处即可。

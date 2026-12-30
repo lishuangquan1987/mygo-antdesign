@@ -85,6 +85,7 @@ func TreeSelect(selected *ui.Signal[string], nodes []TreeNode, opts ...ControlOp
 			treeSel.Set(selected.Peek())
 		}
 	})
+	var trigger ui.Element
 	commit := func(key string) {
 		keyNav = false
 		if keyTimer != nil {
@@ -96,6 +97,9 @@ func TreeSelect(selected *ui.Signal[string], nodes []TreeNode, opts ...ControlOp
 			selected.Set(key)
 		}
 		open.Set(false)
+		// 同 ant.Select：浮层退场开始时 MyGo 会先清掉内部焦点再归还锚点；
+		// 选完后先把焦点交回触发器，避免 Form onBlur 在瞬态空焦点上误校验。
+		trigger.Focus()
 		// OnChange 只在值真正变化时回调（重选同一个节点不重复触发）。
 		if changed && cfg.onChg != nil {
 			cfg.onChg()
@@ -124,7 +128,7 @@ func TreeSelect(selected *ui.Signal[string], nodes []TreeNode, opts ...ControlOp
 	})
 
 	// 触发器本身作为浮层的 anchor（保证浮层紧贴触发器下方）。
-	trigger := triggerBox(t,
+	trigger = triggerBox(t,
 		func() string { return triggerSelectedText(selected.Get(), nodes, cfg.placeholder()) },
 		func() bool { return selected.Get() == "" },
 		cfg,
@@ -170,6 +174,16 @@ func TreeSelect(selected *ui.Signal[string], nodes []TreeNode, opts ...ControlOp
 		})
 	}
 	ui.PopoverBase(trigger, open, func(panel ui.Element) {
+		// 焦点在树内时 Esc 不经过 commit：同样先把焦点交回触发器再关闭，
+		// 避免 beta.19 退场清内部焦点的瞬态误触 Form onBlur 校验。
+		panel.OnKey(func(k ui.KeyEvent) bool {
+			if k.Mods != 0 || k.Key != ui.KeyEscape || !open.Peek() {
+				return false
+			}
+			trigger.Focus()
+			open.Set(false)
+			return true
+		})
 		internal.PopupPanelSlide(t, panel)
 		// 与 Select / Cascader 一致：下拉最小宽度对齐触发器（antd
 		// popupMatchSelectWidth 默认开启）。
@@ -686,6 +700,15 @@ func TreeSelectChecked(checked *ui.Set[string], nodes []TreeNode, opts ...Contro
 		})
 	}
 	ui.PopoverBase(trigger, open, func(panel ui.Element) {
+		// 同 TreeSelect：树内 / 面板内的 Esc 也要先归回触发器再关闭。
+		panel.OnKey(func(k ui.KeyEvent) bool {
+			if k.Mods != 0 || k.Key != ui.KeyEscape || !open.Peek() {
+				return false
+			}
+			trigger.Focus()
+			open.Set(false)
+			return true
+		})
 		internal.PopupPanelSlide(t, panel)
 		// 与旧 TreeSelect / Select / Cascader 一致：下拉最小宽度对齐触发器。
 		if w := trigger.Bounds().W; w > 0 {
@@ -1246,6 +1269,12 @@ func treeSelectSearch(selected *ui.Signal[string], nodes []TreeNode, cfg *contro
 			selected.Set(k)
 		}
 		open.Set(false)
+		// 与基础 TreeSelect 同一焦点契约：beta.19 浮层退场会先清掉面板内
+		// 焦点再归还锚点；先把焦点交回 ShowSearch 输入框，避免 Form onBlur
+		// 在瞬态空焦点上误校验。
+		if inp != nil {
+			inp.Focus()
+		}
 		if changed && cfg.onChg != nil {
 			cfg.onChg()
 		}
@@ -1595,6 +1624,18 @@ func treeSelectSearch(selected *ui.Signal[string], nodes []TreeNode, cfg *contro
 	})
 
 	ui.PopoverBase(inp.Element, open, func(panel ui.Element) {
+		// Tab 进树或焦点在面板内任何位置时按 Esc 都不经过 commit：先把焦点
+		// 交回搜索输入框再关闭，避免 beta.19 退场清焦点的瞬态误触 Form onBlur。
+		panel.OnKey(func(k ui.KeyEvent) bool {
+			if k.Mods != 0 || k.Key != ui.KeyEscape || !open.Peek() {
+				return false
+			}
+			if inp != nil {
+				inp.Focus()
+			}
+			open.Set(false)
+			return true
+		})
 		internal.PopupPanelSlide(t, panel)
 		if w := inp.Bounds().W; w > 0 {
 			panel.Style(s.MinWidth(w))

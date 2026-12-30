@@ -83,6 +83,7 @@ func Cascader(path *ui.Signal[[]string], nodes []CascaderNode, opts ...ControlOp
 		// 文本 + 清除按钮的「清空选择」拼成「浙江 / 杭州 清空选择」。
 		trigger.Label(func() string { return triggerPathText(path.Get(), nodes, cfg.placeholder()) })
 	}
+	var commitAt func([]int)
 	if cfg.disabled {
 		trigger.Disabled(true).DimDisabled(false)
 	} else {
@@ -105,10 +106,14 @@ func Cascader(path *ui.Signal[[]string], nodes []CascaderNode, opts ...ControlOp
 		// 当前列首项再 ↑ 回到上一列。→：进入高亮分支的下一列；←：回到上一列。
 		// Enter/Space：未打开时打开；已打开时分支下钻、叶子提交并收起。Esc 收起。
 		// 鼠标点击 / 悬停仍按原来的下钻语义工作。
-		commitAt := func(next []int) {
+		commitAt = func(next []int) {
 			nextPath := cascadeValues(nodes, next)
 			changed := !slices.Equal(nextPath, path.Peek())
 			open.Set(false)
+			// 同 ant.Select / TreeSelect：beta.19 浮层退场会先清掉面板内
+			// 焦点再归还锚点；在退场刷新前把焦点交回触发器，避免 Form 的
+			// OnFocusLeave 在瞬态空焦点上误触发失焦校验。
+			trigger.Focus()
 			if changed {
 				path.Set(nextPath)
 			}
@@ -185,6 +190,16 @@ func Cascader(path *ui.Signal[[]string], nodes []CascaderNode, opts ...ControlOp
 		trigger.OnKey(navKey)
 	}
 	ui.PopoverBase(trigger, open, func(panel ui.Element) {
+		// 焦点在列项 / 分支项上时 Esc 直接关闭也会先清内部焦点；在面板的
+		// Escape 路径上先归回触发器，覆盖不经过 commitAt 的取消关闭。
+		panel.OnKey(func(k ui.KeyEvent) bool {
+			if k.Mods != 0 || k.Key != ui.KeyEscape || !open.Peek() {
+				return false
+			}
+			trigger.Focus()
+			open.Set(false)
+			return true
+		})
 		internal.PopupPanelSlide(t, panel)
 		// 面板最小宽度对齐触发器（antd popupMatchSelectWidth 默认开启）：
 		// 否则单列时比触发器窄一截，看起来像缩水的菜单。
@@ -200,7 +215,7 @@ func Cascader(path *ui.Signal[[]string], nodes []CascaderNode, opts ...ControlOp
 			ui.For(
 				func() []cascadeColumn { return cascadeColumns(nodes, idx.Get()) },
 				func(c cascadeColumn) string { return strconv.Itoa(c.level) + ":" + c.prefix },
-				func(c cascadeColumn) { renderCascadeColumn(t, nodes, c, idx, open, path, cfg) },
+				func(c cascadeColumn) { renderCascadeColumn(t, nodes, c, idx, open, path, cfg, commitAt) },
 			)
 		})
 	})
@@ -321,7 +336,7 @@ func cascadeColumns(nodes []CascaderNode, pathIdx []int) []cascadeColumn {
 // renderCascadeColumn 渲染一列：列右侧分隔线、选项 active 底色/字重都从 idx
 // 动态读取，因此列内键盘移动高亮时列节点与选项节点保留，Transition.Colors
 // 能把选中底从旧项淡出、新项淡入（antd columns.js:64 的 transition: all 200ms）。
-func renderCascadeColumn(t *ui.Theme, nodes []CascaderNode, col cascadeColumn, idx *ui.Signal[[]int], open *ui.Signal[bool], path *ui.Signal[[]string], cfg *controlConfig) {
+func renderCascadeColumn(t *ui.Theme, nodes []CascaderNode, col cascadeColumn, idx *ui.Signal[[]int], open *ui.Signal[bool], path *ui.Signal[[]string], cfg *controlConfig, commitAt func([]int)) {
 	cur, level := col.cur, col.level
 	// antd 6.7.2 cascader/style：列 minWidth 111（controlItemWidth）、固定高
 	// 180（dropdownHeight）、padding 4、overflow auto，非末列有 1px colorSplit
@@ -403,18 +418,9 @@ func renderCascadeColumn(t *ui.Theme, nodes []CascaderNode, col cascadeColumn, i
 				idx.Set(next)
 				if !hasChild {
 					// 叶子：写入选中路径并收起浮层。
-					nextPath := cascadeValues(nodes, next)
-					changed := !slices.Equal(nextPath, path.Peek())
 					// 保留 next 作为选中路径的 active 下标；重开时 openFromValue 会
 					// 再按 path 重算，下钻列保持有 active 项而不退回第一列空白态。
-					open.Set(false)
-					if changed {
-						path.Set(nextPath)
-					}
-					// OnChange 只在值真正变化时回调（重选同一个叶子不重复触发）。
-					if changed && cfg.onChg != nil {
-						cfg.onChg()
-					}
+					commitAt(next)
 				}
 			})
 		}

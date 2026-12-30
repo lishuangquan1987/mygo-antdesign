@@ -370,12 +370,8 @@ func TestSubPreservesFormItemInvalidState(t *testing.T) {
 
 func fieldInvalidState(t *testing.T, tt *ui.Tester, label string) (bool, bool) {
 	t.Helper()
-	tree := tt.Access()
-	for i := range tree.Nodes {
-		n := &tree.Nodes[i]
-		if n.Role == ui.RoleTextField && n.Label == label {
-			return true, n.States&(1<<14) != 0 // platform.AccessInvalid
-		}
+	if n, ok := tt.AccessByRole(ui.RoleTextField, label); ok {
+		return true, n.Invalid
 	}
 	return false, false
 }
@@ -623,14 +619,12 @@ func TestTableMultiSelectRowIsNotAnUnnamedPressableGroup(t *testing.T) {
 	}
 	tt := ui.NewTester(view, 420, 280)
 	tt.Frame()
-	tree := tt.Access()
-	for i := range tree.Nodes {
-		n := &tree.Nodes[i]
-		if n.Role == ui.RoleGroup && n.Label == "" {
-			t.Errorf("多选行仍暴露无名可按的 RoleGroup 节点: id=%d actions=%d bounds=%+v", n.ID, n.Actions, n.Bounds)
+	for _, n := range tt.AccessAll() {
+		if n.Role == ui.RoleGroup && n.Name == "" {
+			t.Errorf("多选行仍暴露无名可按的 RoleGroup 节点: id=%d focusable=%v bounds=%+v", n.ID, n.Focusable, n.Bounds)
 		}
 		if n.Role == ui.RoleGroup {
-			t.Logf("group node: label=%q actions=%d states=%d", n.Label, n.Actions, n.States)
+			t.Logf("group node: name=%q focusable=%v disabled=%v", n.Name, n.Focusable, n.Disabled)
 		}
 	}
 	// 行点击（不是点 checkbox）仍必须切换选择。

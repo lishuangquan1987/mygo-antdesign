@@ -545,7 +545,7 @@ Round 1 交付后，把三条已登记的体验边界收掉，并验证更多控
   -no-boot-anim -gpu host -no-window -no-audio -no-metrics -memory 2048`；
   `wm size 624x1350`、`wm density 240`（=390×844dp 验证视口；`input tap` 用该视口坐标，控件精确
   位置可用 `uiautomator dump` 的 bounds 确认，截图目测易差 ~30px）。
-- **构建**：`go run github.com/egoist/mygo/cmd/mygo@v1.0.0-beta.14 build -platform android/amd64
+- **构建**：`go run github.com/egoist/mygo/cmd/mygo@v1.0.0-beta.19 build -platform android/amd64
   -debug -o .mygopreview/android-debug ./habit-mobile`（`-o` 相对应用目录）。产出
   `habit-mobile/.mygopreview/android-debug/android/xiaobu-habit-1.0.0.apk`（Round 4 时约 32.2 MB
   debug 签名；Round 6.1 最终 23:32:52 / 33,901,073 字节见 §14，

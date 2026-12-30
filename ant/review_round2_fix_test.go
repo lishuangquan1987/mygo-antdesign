@@ -11,13 +11,6 @@ import (
 	"github.com/lishuangquan1987/mygo-antdesign/v2/ant"
 )
 
-// MyGo platform.AccessStates 的位值（internal 包，ui 未再导出）：
-// AccessFocusable=1, AccessDisabled=2, AccessChecked=4, AccessMixed=8。
-const (
-	accessChecked = 4
-	accessMixed   = 8
-)
-
 func rectOrFail(t *testing.T, tt *ui.Tester, name string) ui.Rect {
 	t.Helper()
 	r, ok := tt.Find(name)
@@ -261,26 +254,24 @@ func TestTableSelectionCheckboxesExposeStateAndRowNames(t *testing.T) {
 	r := rectOrFail(t, tt, "甲")
 	tt.ClickAt(r.Center())
 	tt.Frame()
-	tree := tt.Access()
 	var headerChecked, rowChecked, row2Checked, mixed bool
 	var sawHeader, sawRow1, sawRow2 bool
-	for i := range tree.Nodes {
-		n := &tree.Nodes[i]
+	for _, n := range tt.AccessAll() {
 		if n.Role != ui.RoleCheckBox {
 			continue
 		}
-		t.Logf("checkbox node label=%q states=%v", n.Label, n.States)
-		switch n.Label {
+		t.Logf("checkbox node name=%q checked=%v mixed=%v", n.Name, n.Checked, n.Mixed)
+		switch n.Name {
 		case "全选":
 			sawHeader = true
-			headerChecked = n.States&accessChecked != 0
-			mixed = n.States&accessMixed != 0
+			headerChecked = n.Checked
+			mixed = n.Mixed
 		case "选择第 1 行":
 			sawRow1 = true
-			rowChecked = n.States&accessChecked != 0
+			rowChecked = n.Checked
 		case "选择第 2 行":
 			sawRow2 = true
-			row2Checked = n.States&accessChecked != 0
+			row2Checked = n.Checked
 		}
 	}
 	if !sawHeader || !sawRow1 || !sawRow2 {
@@ -431,7 +422,6 @@ func TestTreeSelectOptionHeightFollowsSize(t *testing.T) {
 // TestFormItemLateBuiltKeepsInvalidState ui.Show 延迟创建的控件仍要拿到 FormItem
 // 的实时校验态（accessibility Invalid 状态）。
 func TestFormItemLateBuiltKeepsInvalidState(t *testing.T) {
-	const accessInvalid = 1 << 14 // platform.AccessInvalid
 	show, val := ui.NewSignal(false), ui.NewSignal("")
 	view := func() {
 		ant.Apply(ant.Light())
@@ -446,12 +436,9 @@ func TestFormItemLateBuiltKeepsInvalidState(t *testing.T) {
 	show.Set(true)
 	tt.Frame()
 	fieldState := func() (found bool, invalid bool) {
-		tree := tt.Access()
-		for i := range tree.Nodes {
-			n := &tree.Nodes[i]
-			if n.Role == ui.RoleTextField && n.Label == "条件输入" {
-				return true, n.States&accessInvalid != 0
-			}
+		n, ok := tt.AccessByRole(ui.RoleTextField, "条件输入")
+		if ok {
+			return true, n.Invalid
 		}
 		return false, false
 	}

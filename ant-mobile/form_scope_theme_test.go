@@ -22,7 +22,7 @@ func reviewPixelAt(t *testing.T, tt *ui.Tester, label string) color.RGBA {
 // 测试专用：读 MyGo 未导出的 engine.dims 长度，看动态表单在非活动窗口下
 // 是否每次重建都留下一个被缓存的淡化主题副本。
 //
-// 与 MyGo 内部结构强耦合（本仓库锁定 v1.0.0-beta.14）：升级 MyGo 后若字段被
+// 与 MyGo 内部结构强耦合（本仓库锁定 v1.0.0-beta.19）：升级 MyGo 后若字段被
 // 重命名 / 移除，依赖它的用例会以「MyGo Tester engine has no dims field」集体
 // 失败——这是提示重新核对该结构，而不是产品回归；届时改用公开度量或同步
 // 字段名。ant/scope_pool_internal_test.go 的 round4ScopeDimsLen 与此相同。

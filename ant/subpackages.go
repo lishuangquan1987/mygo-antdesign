@@ -35,7 +35,20 @@ type MarkdownOption func(*MarkdownOptions)
 
 // MarkdownOnLink 点击链接的回调（替代默认的打开行为）。
 func MarkdownOnLink(fn func(url string)) MarkdownOption {
-	return func(o *MarkdownOptions) { o.OnLink = fn }
+	return func(o *MarkdownOptions) {
+		if fn == nil {
+			o.OnLink = nil
+			return
+		}
+		// MyGo beta.15 起 OnLink 返回 bool：false 时交回内置打开行为。本选项的
+		// 既有语义是「替代默认的打开行为」，因此保留 func(string) 签名并恒返回
+		// true；需要仅拦截部分链接、其余交回内置行为的调用方可直接设置
+		// MarkdownOptions.OnLink（经 MarkdownOption 的函数字面量）。
+		o.OnLink = func(url string) bool {
+			fn(url)
+			return true
+		}
+	}
 }
 
 // MarkdownLinkMenu 自定义链接右键菜单。

@@ -263,7 +263,9 @@ func Tabs(selected *ui.Signal[int], items []string, opts ...TabsOption) ui.Eleme
 	lineX := ui.NewAnimated(0, inkSpring)
 	lineW := ui.NewAnimated(0, inkSpring)
 	scrollState := ui.NewScrollState()
-	stretchExtra := ui.NewSignal[float32](0)
+	// stretchExtra 是由本控件按可用宽度算出的布局模型状态（测量 Effect 中写入），
+	// 属于内部状态，应允许在 Effect 中同步。
+	stretchExtra := ui.NewSignal[float32](0).OwnedWrite()
 
 	disabledAt := func(i int) bool { return i >= 0 && i < len(cfg.disabled) && cfg.disabled[i] }
 	nextEnabled := func(from, dir int) int {

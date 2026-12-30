@@ -122,9 +122,9 @@ func TestUIUXCarouselDotProgressCSSEaseOut(t *testing.T) {
 	tt.SetLocale("zh-Hans")
 	tt.Frame()
 	dotW := func(label string) float32 {
-		for _, n := range tt.Access().Nodes {
-			if n.Label == label {
-				return float32(n.Bounds.W)
+		for _, n := range tt.AccessAll() {
+			if n.Name == label {
+				return n.Bounds.W
 			}
 		}
 		t.Fatalf("未找到指示点 %q", label)

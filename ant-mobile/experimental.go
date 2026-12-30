@@ -599,11 +599,12 @@ func VirtualInput(value *ui.Signal[string], opts ...VirtualInputOption) ui.Eleme
 					value.Set("")
 					root.Focus()
 				})
-				// 焦点从根移到清除按钮时根会 OnFocus(false)；清除按钮自己接住
-				// 焦点并保持 focused=true，否则 Dynamic 会把它重建掉，点击/Enter
-				// 还没触发回调按钮就消失了。
+				// 焦点从根移到清除按钮时根会 OnFocus(false)；若在那里直接写
+				// focused=false，beta.19 会把这次信号更新先刷新掉，Dynamic
+				// 随即将清除按钮卸载，点击/Enter 永远到不了回调。根的
+				// OnFocusLeave 只在焦点离开整个根（含清除按钮）时才为真，
+				// 因此旧的 focused 在按钮仍接住焦点时保持不变。
 				clear.KeepFocus()
-				clear.OnFocus(func(in bool) { focused.Set(in) })
 			}
 		})
 	})
@@ -662,9 +663,10 @@ func VirtualInput(value *ui.Signal[string], opts ...VirtualInputOption) ui.Eleme
 	root.OnFocus(func(in bool) {
 		if in {
 			focusAt = c.Now()
+			focused.Set(true)
 		}
-		focused.Set(in)
 	})
+	root.OnFocusLeave(func() { focused.Set(false) })
 	root.OnClick(func() {
 		root.Focus()
 		if cfg.onClick != nil {

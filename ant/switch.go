@@ -119,7 +119,8 @@ func switchControl(on *ui.Signal[bool], cfg *controlConfig) ui.Element {
 				// antd：开态 loading 图标取 switchColor（主色）；关态取
 				// switchLoadingIconColor = rgba(0,0,0,0.65)。
 				icon := s.Palette.Accent
-				if !on.Get() {
+				// 父级 ui.Dynamic 已读取 on.Get() 决定重建，这里用 Peek 拿同一帧值。
+				if !on.Peek() {
 					icon = black.Alpha(0.65)
 				}
 				glyph := Icon(IconLoading, IconSizeDIP(internal.Rem(t, 0.86)*0.75))

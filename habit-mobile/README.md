@@ -324,7 +324,7 @@ MyGo `ui` 仅用于布局（`Column / Row / Box`）、文本排版（`Text`）�
   ```powershell
   $env:ANDROID_HOME='D:\Install\Andorid_SDK'; $env:ANDROID_SDK_ROOT=$env:ANDROID_HOME
   $env:ANDROID_NDK_HOME='D:\Install\Android_NDK\android-ndk-r27c'
-  go run github.com/egoist/mygo/cmd/mygo@v1.0.0-beta.14 build -platform android/amd64 -debug -o .mygopreview/android-debug ./habit-mobile
+  go run github.com/egoist/mygo/cmd/mygo@v1.0.0-beta.19 build -platform android/amd64 -debug -o .mygopreview/android-debug ./habit-mobile
   ```
 
   产物：`xiaobu-habit-1.0.0.apk`（32.3 MB / 33,901,073 字节，debug 签名，x86_64）、`.aab` 8.7 MB；`aapt2 dump badging`

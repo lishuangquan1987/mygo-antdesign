@@ -1245,7 +1245,7 @@ func TestUIUXTreeSelectCheckedAriaBoundary(t *testing.T) {
 		t.Errorf("RolePopUpButton 数量=%d，want 1", got)
 	}
 	if _, ok := tt.AccessByRole(ui.RoleCheckBox, "前端组"); !ok {
-		t.Log("已知无障碍边界：MyGo v1.0.0-beta.14 的 presentational(RoleTreeItem)=true 使树内复选框不出现在 AccessAll/AccessByRole；RoleCheckBox/Checked/AccessMixed/Disabled/Label 绑定已由 Tree 设置，当前读屏树只暴露 Tree/TreeItem。")
+		t.Log("已知无障碍边界：MyGo v1.0.0-beta.14 引入、beta.19 复核仍存在的 presentational(RoleTreeItem)=true 使树内复选框不出现在 AccessAll/AccessByRole；RoleCheckBox/Checked/AccessMixed/Disabled/Label 绑定已由 Tree 设置，当前读屏树只暴露 Tree/TreeItem。")
 	} else {
 		t.Log("MyGo 现已暴露树内复选框，按 ARIA 语义校验状态。")
 		if cb, ok := tt.AccessByRole(ui.RoleCheckBox, "前端组"); ok && !cb.Checked {

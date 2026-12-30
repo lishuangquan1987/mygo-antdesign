@@ -1407,7 +1407,7 @@ func TestUIUXTreeCheckableTreeSelectUnchanged(t *testing.T) {
 // ---------------------------------------------------------------------
 
 // TestUIUXTreeCheckableAriaBoundaryAndTabStops 实测并记录无障碍边界：
-//   - MyGo v1.0.0-beta.14 的 presentational(RoleTreeItem) 把 TreeItem 当叶子，
+//   - MyGo v1.0.0-beta.14 引入（beta.19 复核仍在）的 presentational(RoleTreeItem) 把 TreeItem 当叶子，
 //     因此树内子元素（即使我们设置了 RoleCheckBox / Checked / AccessMixed /
 //     Disabled / Label）不会出现在 Tester.AccessAll / AccessByRole 中；本测试
 //     明确断言这一已知边界，并在 MyGo 将来放开时按 ARIA 语义校验 Checked/Mixed；
@@ -1433,7 +1433,7 @@ func TestUIUXTreeCheckableAriaBoundaryAndTabStops(t *testing.T) {
 
 	// 已知边界。
 	if _, ok := tt.AccessByRole(ui.RoleCheckBox, "前端组"); !ok {
-		t.Logf("已知无障碍边界：MyGo v1.0.0-beta.14 的 presentational(RoleTreeItem)=true 使树内复选框不出现在 AccessAll/AccessByRole；RoleCheckBox/Checked/AccessMixed/Disabled 绑定已设置，但当前读屏树只暴露 Tree/TreeItem。")
+		t.Logf("已知无障碍边界：MyGo v1.0.0-beta.14 引入、beta.19 复核仍存在的 presentational(RoleTreeItem)=true 使树内复选框不出现在 AccessAll/AccessByRole；RoleCheckBox/Checked/AccessMixed/Disabled 绑定已设置，但当前读屏树只暴露 Tree/TreeItem。")
 	} else {
 		t.Log("MyGo 现已暴露树内复选框，按 ARIA 语义校验状态。")
 	}

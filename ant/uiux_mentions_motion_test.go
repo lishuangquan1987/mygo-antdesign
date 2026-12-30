@@ -15,11 +15,11 @@ import (
 // option row (away from its text), for sampling the row's background.
 func mentionsOptionPoint(t *testing.T, tt *ui.Tester, label string) ui.Point {
 	t.Helper()
-	for _, n := range tt.Access().Nodes {
-		if strings.Contains(n.Label, label) && n.Bounds.W > 80 {
+	for _, n := range tt.AccessAll() {
+		if strings.Contains(n.Name, label) && n.Bounds.W > 80 {
 			return ui.Point{
-				X: float32(n.Bounds.X+n.Bounds.W) - 8,
-				Y: float32(n.Bounds.Y + n.Bounds.H/2),
+				X: n.Bounds.X + n.Bounds.W - 8,
+				Y: n.Bounds.Y + n.Bounds.H/2,
 			}
 		}
 	}

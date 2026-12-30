@@ -6,7 +6,7 @@
 
 ## 1. 基线与工具
 
-- 依赖：`github.com/egoist/mygo v1.0.0-beta.14`（目前模块代理上最新的 1.x 预发布；
+- 依赖：`github.com/egoist/mygo v1.0.0-beta.19`（目前模块代理上最新的 1.x 预发布；
   v1.0 正式版发布后只需升级 `go.mod` 并复跑全量回归）。
 - 模块路径：`github.com/lishuangquan1987/mygo-antdesign/v2`（Go 的语义化版本规则要求；
   2026-12-17 已切换：全仓 142 个 Go/go.mod 文件的模块路径与 docs/tutorial 示例统一改为 `/v2`，
@@ -14,11 +14,11 @@
   v2 及以上的模块使用 `/vN` 后缀，`/v1` 不是合法模块路径（`go` 报错：*major version
   suffixes … are only allowed for v2 or later*）；因此两条线的导入路径是
   `.../mygo-antdesign/ant`（v1.x）与 `.../mygo-antdesign/v2/ant`（v2.x）。
-  当前已在 `main` 打预发布 tag **`v2.0.0-rc.2`**（2026-12-18，打 tag 时依赖 MyGo v1.0.0-beta.13；main 后续已升级至 v1.0.0-beta.14）；
+  当前已在 `main` 打预发布 tag **`v2.0.0-rc.2`**（2026-12-18，打 tag 时依赖 MyGo v1.0.0-beta.13；main 后续已升级至 v1.0.0-beta.19）；
   正式 `v2.0.0` 待 MyGo 1.0 正式版发布、升级依赖并复跑全量回归后再打（预发布 tag 不会被
   `@latest` 当作稳定版）。`v2.0.0-rc.1` 的 tag 树含非 ASCII 基线文件名，无法经模块代理打包，
   已由 `v2.0.0-rc.2` 取代（见 §3.5）。
-- 官方工具：`mygo migrate-ui -write .`（MyGo v1.0.0-beta.14）。
+- 官方工具：`mygo migrate-ui -write .`（MyGo v1.0.0-beta.19）。
   - 已对全仓 124 个 Go 文件执行，机械改写 1 处，剩余手工 TODO 1858 条（迁移后）。
   - **上游工具 bug（已绕开）**：`Theme.Space(n)` 与项目自有的 `ant.Space(c, …)` 同名，
     beta.13 的迁移器按「函数名」查上下文参数，把 `t.Space(2)` 的 `2` 当成 context 丢掉
@@ -26,7 +26,7 @@
     `internal/uimigrate/migrate.go`——`own`（本包带 context 的函数）只对直接标识符调用
     生效，方法调用不再按同名函数删参；用该修补副本重新从干净基线迁移（`mygo-fixed.exe`）。
     该修补只影响工具、不改 MyGo 模块依赖。
-- 迁移文档：`$(go env GOMODCACHE)/github.com/egoist/mygo@v1.0.0-beta.14/docs-zh/ui/migration.md`。
+- 迁移文档：`$(go env GOMODCACHE)/github.com/egoist/mygo@v1.0.0-beta.19/docs-zh/ui/migration.md`。
 
 ### 升级 MyGo 依赖的检查清单（正式 v1.0.0 发布后照此执行）
 
@@ -158,7 +158,7 @@
   105 控件页）两线一一对应；仅 `GridView` / `List` / 信号绑定等按 MyGo 1.0 数据驱动签名
   重构，无缺失控件。
   （2026-12-25 全控件 UI/UX 审核与 Round 3 后为 148 个构造函数 / 390 片段 / 105 页，见 [20](20-ui-ux-audit-v2.md)。）
-- **MyGo v1.0 新增控件复核补齐（对照 v1.0.0-beta.14 导出面）**：补齐 5 个 v1.0 才有原生对应物的
+- **MyGo v1.0 新增控件复核补齐（对照当时 v1.0.0-beta.14 导出面；beta.19 复核见 §3.6）**：补齐 5 个 v1.0 才有原生对应物的
   控件封装与示例——`DateRangeInput`、`RangeCalendar`、`OneTimeCodeInput`、
   `ShortcutRecorder`、`PreviewCard`（均带 godoc、选项、单测、Gallery 页与 4 组合截图基线）；
   其余 v1.0 新原语（`MultiSelect` / `ScrollView` / `ProgressBar` / `ToolbarOverflow` / `Spans` /
@@ -227,6 +227,86 @@
   文本改为信号绑定；CI / Makefile 增加 `mygo vet .`。
 - **`ModalOnCancel` 语义**：程序化 `open.Set(false)` 不再触发取消回调（内部代理信号
   区分用户关闭与受控关闭），有回归测试 `TestModalProgrammaticCloseNoCancel`。
+
+### 3.6 MyGo v1.0.0-beta.19 升级（2026-12-30）
+
+- **升级范围**：`github.com/egoist/mygo` 由 `v1.0.0-beta.14` 升至 `v1.0.0-beta.19`；
+  `go.mod` / `go.sum`、`Makefile` 的 `MYGO_VERSION` 与 CI / preview / release 工作流中的
+  `mygo@...` 同步。`go` 指令仍固定为 **1.27.3**，未升 Go 下限；`release/v1` 不动。
+- **上游契约变化及生产代码适配**：
+  - beta.16 起 `ui.NumberInput(...).Element` 为 `*ui.NumberInputElement`（提供 `Input`
+    / `Decrease` / `Increase` 部件），beta.19 `ui.TimeInput(...).Element` 为
+    `*ui.TimeInputElement`；`DecimalInput` 与 TimeInput 的 `buildField` 改取 `.Element`，
+    继续作为 `ui.Element` 组合，不改变本地原型外观或公开选项。
+    `DecimalInput` 的原生方步进按钮本轮未改用这些访问器重做，godoc 已从“上游无法
+    改写”改为明确的后续对齐待办（保留原生布局与默认 Label，不扩大改造范围）。
+  - beta.15 起 `MarkdownOptions.OnLink` 为 `func(url string) bool`（`false` 表示交回内置
+    打开行为）。公开 `ant.MarkdownOnLink(func(string))` 签名保留，内部仍在本层替代默认
+    打开；需要“处理后再交回默认”时直接使用 `ant.MarkdownOptions`（即
+    `ui/markdown.Options` 别名）的返回 bool 契约。
+  - beta.19 的浮层退场会先清内部焦点：Select / TreeSelect 的选项 choose 关闭浮层后把
+    焦点交回调用方触发器；`TreeSelectShowSearch`、`Cascader` 的叶子提交、
+    `TimeInput`（原生与 12 小时自绘字段、点击与确认 / 取消 / 键盘关闭）也统一归回
+    字段焦点，避免 Form 的 `OnFocusLeave` 把正常选择误报成失焦校验；保持原有
+    OnChange 与关闭语义。
+  - 第二轮独立审查补齐“面板内获焦后按 Esc”路径：Select / SelectMulti / TreeSelect
+    三形态 / Cascader / TimeInput 的面板 OnKey 在层默认 dismiss 之前先归回触发
+    字段再关闭（TimeInput NeedConfirm 同时丢弃草稿）；不覆盖外部点击（那是真实
+    失焦，应按当前值校验）。新增的 `TestFormBlur*` 回归覆盖点击提交、12 小时字段、
+    确认/取消、此刻、树/选项获焦后的 Esc、页脚按钮 Esc 等路径；第三轮仅指出页脚
+    Esc 用例未先改草稿，已补改草稿 / 丢弃与重开选中断言，第三轮无 P1/P2。
+- **移动端 beta.19 调度适配**：
+  - Popup 打开分支改为先 `alive.Set(true)` 再 `visited.Set(true)`：让 ticket layer 先挂载，
+    内容层随后接管；否则 beta.19 的 Show 调度会使 `visited` 先唤醒内容层、焦点归还记录
+    落到随即卸载的内容节点，关闭后无法归还触发元素。测试覆盖的场景焦点归还恢复。
+  - VirtualInput 根 `OnFocus` 只在 `in==true` 时写 `focused`，新增根
+    `OnFocusLeave` 清 `focused`，并去掉清除按钮上的 `OnFocus`（保留 `KeepFocus`）。
+    beta.19 会先刷新根 `OnFocus(false)` 的写值，旧写法会在 Enter 到达前卸载清除按钮；
+    改后清除仍可点击 / Enter，清除后焦点回输入框，离开整个输入才隐藏按钮。
+- **测试适配（不放宽既有行为契约）**：
+  - beta.15 移除 `Element.Access` / `Tester.Access`：相关测试改用
+    `AccessAll` / `AccessByRole` / `AccessNamed` 与 `ui.AccessInfo` 字段
+    （Selected / Checked / Mixed / Disabled / Bounds、排序方向等）；不再存在旧结构体
+    字段读取。树内复选框仍被 `RoleTreeItem` 的 presentational 边界挡住，beta.19 重新
+    实测确认这一既有边界仍在，注释不再把它当作 beta.14 独有。
+  - Descriptions 的 ValueContent 语义比较忽略临时节点 `AccessInfo.ID` / `ParentID`；
+    FormItem extra 的 texts 期望包含输入框当前值；Table 筛选行可见性先从 TextField 的
+    `AccessInfo.Value` 排除查询框文字。三者均对应 beta.15 起更完整暴露的语义数据。
+  - Popup 无动效路径的两个目标帧断言不再要求 `FrameRequested==false`，但仍在 afterClose
+    后断言无动画 / 无 timer / 无后续帧请求（beta.19 在 instant 退场或初始 open=true 的
+    退场目标帧允许一次收束绘制，下一帧即可静止）；不掩盖循环请求。
+  - TimeInput 的 3 组紧凑密度整图 hash 随新字形更新：关闭 `0xd436e59d`、默认面板
+    `0xb28b5a58`、ShowNow `0x6b6c70c3`；非紧凑标准 hash 不变。
+- **视觉基线**：覆盖 `samples/testdata/golden/controls/` 30 张（TimeInput compact 的
+  input-20/21/30；Slider 刻度 extra-11 / select-16 / select-27；DecimalInput 的
+  extra-16 / input-36 / input-56）与 `samples/testdata/golden/mobile/` 2 张
+  （switch 示例 `group-410f-01-{light,dark}`）。像素核对：
+  TimeInput / Slider 仅为刻度或文字字形小差异（TimeInput compact `14:30` 的 112 像素
+  子像素变化、几何不变）；DecimalInput 标准档几何不变、仅 +/- 字形差，紧凑档原生宽度
+  按 beta.16+ 上游随密度缩放由 141 → 113 DIP，控件完整未坍塌；移动 Switch 仅圆钮
+  61/81 像素抗锯齿差异，位置尺寸不变。这些是接受的 MyGo 渲染 / 密度度量变化，不修改
+  控件去追逐旧像素。
+- **beta.19 的 mygo vet 信号检查**：升级后 beta.19 的 `mygo vet .` 从旧版通过变为报
+  35 条（beta.18 起覆盖 Show 分支、stores 与更新的回调）；逐条修正后为 0，未关闭检查：
+  - 确属控件内部模型镜像的状态改用 `OwnedWrite()`（Form 自适应标签列聚合、
+    RangeSlider 焦点 / 活动柄 / 键盘焦点并保留镜像 Effect、
+    ImageViewer rows 计数、DatePickerView 年份边界、Tabs stretchExtra、Toast 内容
+    镜像字段）；不把调用方受控信号改成 OwnedWrite。
+  - DatePickerView 初始越界静默夹取仍同步生效：改为一次同步执行的 `ui.Watch` apply
+    写外部 `value`，之后不再写；Anchor 的 DrawOver 直接 `Peek` Animated 值，Effect
+    只读动画值并 Repaint；Step / Switch 在已由外层 Dynamic/Effect 订阅的闭包内改 `Peek`；
+    Table 展开按钮的 Label 改用响应式函数读取 `expandSet.Has(idx)`（过滤后只剩
+    已展开父行时外层 Dynamic 不一定订阅该父行，不能用 `PeekHas` 捕获一次），并加
+    `TestUIUXTableFilteredExpandLabelFollowsSet` 回归；Table 初始方向读取用
+    `ui.Untrack`。
+  - `EditableText` 展示态原为构建时 `value.Get()` 一次（beta.19 vet 同时指出）：改为
+    响应式 `ui.Text(func() string { ... value.Get() ... })`，并新增
+    `TestEditableTextFollowsExternalValue` 覆盖外部更新文本与可访问名。
+  - golangci-lint 报出的 3 个未使用 Access 旧常量已删（测试迁移遗留）。
+- **导出面与验证**：apidiff 对 `api/ant.txt` 与 `api/ant-mobile.txt` 无输出（无导出变更）；
+  `api/internal.txt` 仅列出既有基线兼容新增 `EaseOutCSS`、`PanelShadows`（非本次新增，
+  未改基线）。最终 `go build` / vet / lint / test / Gallery 等门禁结果见 §425 的最终验证
+  记录。
 
 ## 4. 并行分组的负责范围（仅非测试源码，写入前同步）
 

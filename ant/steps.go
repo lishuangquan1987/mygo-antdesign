@@ -797,7 +797,9 @@ func stepsHorizontal(t *ui.Theme, current int, currentSig *ui.Signal[int], items
 				}
 				railGap := t.Space(1)
 				for i := 0; i+1 < len(items); i++ {
-					color := stepMotions[i].rail.Get()
+					// overlay.Draw 不在样式绑定里；下方 Effect 已 Get 订阅并 Repaint，
+					// 这里用 Peek 读当前帧的补间值即可（Draw 内不能用会订阅的 Get）。
+					color := stepMotions[i].rail.Peek()
 					x1 := r.X + (float32(i)+0.5)*itemW + iconSize/2 + railGap
 					x2 := r.X + (float32(i)+1.5)*itemW - iconSize/2 - railGap
 					if x2 <= x1 {

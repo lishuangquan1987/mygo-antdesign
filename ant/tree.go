@@ -34,8 +34,8 @@ type TreeNode struct {
 	Children []TreeNode
 	// Disabled 禁用该节点的复选框（antd TreeNode.disabled 的勾选语义）：复选框
 	// 显示禁用灰态，鼠标点击、复选框自身按键与树上 Space 都不会切换它；复选框
-	// 元素另绑定 RoleCheckBox / Checked / AccessMixed / Disabled / Label，但当前
-	// MyGo v1.0.0-beta.14 把 RoleTreeItem 的子节点视为 presentational，这些节点
+	// 元素另绑定 RoleCheckBox / Checked / AccessMixed / Disabled / Label；但 MyGo
+	// 自 v1.0.0-beta.14 起把 RoleTreeItem 的子节点视为 presentational（beta.19 复核仍存在），这些节点
 	// 不进入无障碍树（见 TreeCheckable 说明）。它不参与父/子勾选传导：父勾选/取消
 	// 只作用于经未禁用节点可达的后代（遇到禁用节点即停止，不进入其子树）；由未
 	// 禁用子节点推导父节点全选/半选时忽略禁用子节点；禁用节点自身只能由
@@ -151,7 +151,7 @@ func TreeExpanded(set *ui.Set[string]) TreeOption {
 // 键盘焦点移到该复选框，Space / Enter 切换它；树自身聚焦时 Space 切换当前 active
 // 节点（带修饰键不处理）。
 //
-// 无障碍边界：MyGo v1.0.0-beta.14 的 presentational(RoleTreeItem)=true 将树节点的
+// 无障碍边界：MyGo v1.0.0-beta.14 引入（beta.19 复核仍在）的 presentational(RoleTreeItem)=true 将树节点的
 // 子元素视为 presentational，因此上述复选框的角色/Checked/Mixed/Disabled 当前
 // 不会出现在 Tester.AccessAll / AccessByRole 或平台无障碍树里（只暴露 RoleTree /
 // RoleTreeItem 的 Selected / Expanded / 焦点）；待 MyGo 允许 TreeItem 子节点后
@@ -277,7 +277,7 @@ func TreeBlockNode() TreeOption {
 //
 // 无障碍：树行 RoleTreeItem 的 RowLabel / 读屏名仍来自 n.Label（复选框 Label
 // 同为 n.Label）；自定义标题里的文字不会成为新的读屏名，也不新增角色节点。
-// 这是 MyGo v1.0.0-beta.14 将 RoleTreeItem 子树视为 presentational 的既有边界，
+// 这是 MyGo v1.0.0-beta.14 引入、beta.19 复核仍存在的 RoleTreeItem 子树 presentational 边界，
 // 上游 titleRender 返回的可达文本在本库不进入无障碍树；不承诺与上游完整读屏
 // 等价。
 func TreeTitleRender(fn func(n TreeNode) ui.Element) TreeOption {

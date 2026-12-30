@@ -382,9 +382,11 @@ func Popup(open *ui.Signal[bool], content func(), opts ...PopupOption) ui.Elemen
 			case popupHidden:
 				life.shownRound = false
 				// 先开焦点归还层（记住此刻的触发元素），再让内容层出现并取得
-				// 模态焦点。
-				visited.Set(true)
+				// 模态焦点。visited 会单独唤醒内容层，必须先于它设置 alive，
+				// 否则 beta.19 的 Show 绑定会先跑内容分支，把归还层要记的触发
+				// 元素改成内容内部的焦点（关闭后该节点已卸，焦点变空）。
 				alive.Set(true)
+				visited.Set(true)
 				phase.Set(popupEnter)
 			case popupExiting:
 				if exitingAtRest {

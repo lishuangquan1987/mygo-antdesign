@@ -164,8 +164,22 @@ func tfDarkSpan(img *image.RGBA, r ui.Rect, threshold int) (minX, maxX, count in
 
 func tfHasRow(t *testing.T, tt *ui.Tester, names []string, want bool) {
 	t.Helper()
+	// MyGo beta.15 起 Tester.Texts 也包含文本框当前值；搜索框里的查询词不是
+	// 表格行文本，比较行可见性前按 AccessInfo.Value 去掉输入框内容。
+	texts := tt.Texts()
+	for _, a := range tt.AccessAll() {
+		if a.Role != ui.RoleTextField || a.Value == "" {
+			continue
+		}
+		for i := len(texts) - 1; i >= 0; i-- {
+			if texts[i] == a.Value {
+				texts = append(texts[:i], texts[i+1:]...)
+				break
+			}
+		}
+	}
 	for _, name := range names {
-		if got := tt.HasExactText(name); got != want {
+		if got := slices.Contains(texts, name); got != want {
 			t.Errorf("行 %q 可见=%v，期望 %v；texts=%v", name, got, want, tt.Texts())
 		}
 	}

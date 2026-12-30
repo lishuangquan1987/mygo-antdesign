@@ -48,8 +48,8 @@ func TestUIUXAlertCloseExitMotion(t *testing.T) {
 		t.Fatal("Alert 关闭应请求退场动画帧")
 	}
 	// 退场动画不该等到 300ms 后才从无障碍树消失。
-	for _, n := range tt.Access().Nodes {
-		if strings.Contains(n.Label, "即将关闭的提示") {
+	for _, n := range tt.AccessAll() {
+		if strings.Contains(n.Name, "即将关闭的提示") {
 			t.Error("退场开始时提示仍在无障碍树中")
 		}
 	}

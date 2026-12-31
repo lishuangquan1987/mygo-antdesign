@@ -205,6 +205,27 @@
   `colorTextQuaternary` 的静态差异未改。详细范围见
   `docs/design/16-v1-v2-parity.md` §2 Round 10。
 
+### 动效对齐（Round 11）：SelectMulti / SelectSearch 触发器 300ms 状态色与焦点光环
+
+- 复用的 `internal.MotionSelectTrigger`（300ms EaseCSS）扩展到
+  `SelectMulti` 与 `SelectSearch` 触发器：均挂 `Colors+Shadows`
+  `ElementTransition`，不新增 token。
+- `SelectMulti` 补 v2 的 `Focused() || open` 状态：主色
+  `inputStatusBase` 描边 + 2px 10% 焦点环，hover 用 `inputStatusColor`，
+  优先级 focus/open > hover；状态移到 subchildren 之前，`controlStatus`
+  纳入 FormItem error。
+- `SelectSearch` 外框接入同一 300ms 过渡；focus 改用 `controlStatus` 的
+  base 色，hover 覆盖整个 frame（含箭头/内边距），invalid 分支也纳入
+  FormItem 状态。
+- 新增 `ant/uiux_select_multi_search_motion_test.go` 2 个顶层
+  （`TestUIUXMotion*` 27→29、token 22）：SelectMulti hover/focus/blur/open
+  （Tab 移走焦点 open 仍保持主色环）与 SelectSearch hover/focus/blur 的
+  精确中间色、终点、停帧。两个测试各内含 `status_colors_and_disabled`
+  子测：Invalid / Warning / FormItem error（含 Warning 升级 Error）focus
+  状态色与光环、FormItem error hover、disabled 不响应、Search 箭头区
+  hover。golden 无变化；Cascader / TreeSelect 触发器仍留 §3。详细范围见
+  `docs/design/16-v1-v2-parity.md` §2 Round 11。
+
 ## [1.0.2] - 2026-12-17
 
 ### 修复（v1.0.2）

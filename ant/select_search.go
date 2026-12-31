@@ -47,6 +47,15 @@ func SelectSearch(c *ui.Context, selected *string, options []string, opts ...Con
 		AlignItems(ui.Center).
 		Gap(t.Space(1))
 	joinRadius(frame, t.Radius)
+	// antd `.ant-select` 根 `transition: all 300ms`（select-input.js:104）：
+	// 搜索选择仍沿用 Select 触发器状态色与焦点阴影的同一过渡。
+	triggerMotion := internal.MotionSelectTrigger()
+	frame.Transition(ui.ElementTransition{
+		Duration: triggerMotion.Duration,
+		Ease:     triggerMotion.Ease,
+		Colors:   true,
+		Shadows:  true,
+	})
 	if cfg.disabled {
 		frame.Background(internal.FillDisabled(t))
 	}
@@ -72,11 +81,12 @@ func SelectSearch(c *ui.Context, selected *string, options []string, opts ...Con
 		if !cfg.disabled {
 			switch {
 			case cb.Input.Focused():
-				inputFocusRing(frame, t, cfg)
-			case cb.Input.Hovered():
+				col := inputStatusBase(t, controlStatus(cfg))
+				frame.Border(1, col).Shadow(0, 0, 0, 2, col.Alpha(0.1))
+			case cb.Input.Hovered() || frame.Hovered():
 				frame.Border(1, inputStatusColor(t, controlStatus(cfg)))
-			case inputEffectiveStatus(cfg.inputStatus()) != "":
-				frame.Border(1, inputStatusBase(t, cfg.inputStatus()))
+			case controlStatus(cfg) != "":
+				frame.Border(1, inputStatusBase(t, controlStatus(cfg)))
 			}
 			if frame.Hovered() {
 				arrowColor = internal.TextTertiary(t)

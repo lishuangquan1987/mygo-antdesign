@@ -650,6 +650,76 @@
   `gallery` 基线无 diff。`TestUIUXMotion*` 25→27 个、token 子测 22 个。
   无头 Tester 未做真实桌面窗口人工验收（既有边界）。
 
+### Round 11（2026-12-31）：SelectMulti / SelectSearch 触发器 300ms 状态色与焦点光环
+
+- **背景**：Round 10 只补了共享 `selectCore` 的 Select 触发器；§3 剩下的
+  SelectMulti / SelectSearch 仍用瞬变色。antd 6.7.2 的 `.ant-select` 根
+  `transition: all 300ms`（select-input.js:104，CSS ease）同样覆盖多选与
+  搜索选择；v2 对两者也用 `selectTriggerMotion{300ms, EaseCSS}` +
+  `Colors: true, Shadow: true`。v1 SelectSearch 已有 hover 描边与 focus
+  焦点环，SelectMulti 旧实现只有 hover 描边、完全没有 focus/open 主色
+  描边与 2px 10% 光环。
+- **实现**：两者复用已有 `MotionSelectTrigger`，不新增 token。
+  - `SelectMulti`：触发器挂 300ms `ElementTransition{Colors, Shadows}`；
+    状态优先级 `disabled > Focused() || *open > Hovered > 默认`，focus/open
+    用 `inputStatusBase(t, controlStatus(cfg))` 主色描边 + 2px 10% 光环，
+    hover 用 `inputStatusColor(t, controlStatus(cfg))`；把旧 hover 分支从
+    `trigger.Children` 内移到子项构建前，避免覆盖 focus，并让
+    FormItem 的 error 也参与状态色。
+  - `SelectSearch`：外框挂同一 300ms Transition；focus 改用
+    `inputStatusBase(t, controlStatus(cfg))` + 自身 2px 10% 光环，hover
+    条件扩为 `cb.Input.Hovered() || frame.Hovered()`（覆盖右箭头/内边距），
+    invalid 分支从 `cfg.inputStatus()` 改为含 FormItem 的 `controlStatus(cfg)`。
+- **回归**：新增 `ant/uiux_select_multi_search_motion_test.go` 2 个顶层
+  （`TestUIUXMotion*` 27→29、token 22 不变），均用
+  `WithoutFocusRing` 隔离 MyGo 自动环，采样外框 top/top-1：
+  - `TestUIUXMotionSelectMultiTriggerTransition`：hover 首帧基色、80ms
+    `149,187,234`、320ms `#4096ff`、移出 80ms `132,180,238`、320ms 回
+    `#d9d9d9`；Tab focus 80ms 描边/阴影 `130,173,234`/`244,249,255`，
+    300ms `#1677ff`/`231,241,255` 停帧；blur 80ms
+    `109,163,238`/`242,248,255`，300ms 回 `#d9d9d9`/白；点击打开面板后
+    主色/光环保持，Tab 把焦点移走后 open 仍 true 也保持，停帧。
+  - `TestUIUXMotionSelectSearchTriggerTransition`：从内层输入框 bounds 上方
+    扫描外框 top（`#d9d9d9`）定位像素；hover/focus/blur 中间值、终点、停帧
+    与核心 Select 完全相同；focus 期间输入框可访问 Focused=true，blur 后
+    false，且焦点环独立于 MyGo 自动环。
+  - 两个顶层测试各加 `status_colors_and_disabled` 子测（顶层计数仍 29）：
+    Invalid / Warning / FormItem error / Warning+FormItem error 的 focus
+    终点分别锁错误色 `255,77,79`/光环 `255,237,237`、警告色
+    `250,173,20`/光环 `254,247,231`，Warning 被 FormItem error 升级为
+    Error；FormItem error hover 为 `255,120,117`；disabled 不响应 hover/Tab
+    （Multi 描边 `#ececec`、Search 描边 `#d9d9d9` 均不变）；验证 Search
+    右箭头区 hover 300ms 到 `#4096ff`。
+- **边界**：本轮仅完成 Select 核心 + SelectMulti + SelectSearch；
+  Cascader / TreeSelect 触发器仍未做（§3）。v1 Select/SelectSearch hover
+  把箭头改 `TextTertiary` 的静态差异仍未改，§3 登记。静态 golden 无变化：
+  `选择控件/多选与可搜索` 的 `combo:0` 只枚举 ComboBox/PopUpButton，点到
+  的是 SelectSearch 输入框；该图本来就包含展开且聚焦的 SelectSearch
+  （select-07），`wait:300` 后新 Transition 已到达旧 `inputFocusRing` 的
+  相同终点（描边/光环同色、选区与布局不变），故逐字节不变。SelectMulti
+  新 focus/open 态未出现在控件截图的交互步骤里。
+- **独立审查**：只读子智能体对照 antd `.ant-select` `all 300ms`、v2
+  `selectTriggerMotion` 与 MyGo v0.11.1 Transition / Hover / Focused /
+  PopoverBase 语义，核对状态优先级、FormItem `controlStatus` 取色、hover
+  命中范围、快速反转无跳变/挂起；并把两条新测放 HEAD 旧实现临时副本，
+  分别因 hover 首帧已跳到 `#4096ff`/瞬变而 FAIL，旧 SelectMulti focus
+  确实无主色环，确认测试非假过。首轮无 P1/P2，指出 1 条 P3 文档事实错误
+  （golden 无变化原因误写为 Search focus 不在截图中）与 1 条可选测试
+  覆盖不足（新增的 Invalid/Warning/FormItem error/disabled 分支无断言），
+  并提示 §3 箭头差异措辞仍只写 Round 10。三项均已修正：改写为 select-07
+  已是打开的 focused SelectSearch、wait:300 到同一终点所以逐字节不变；
+  新增上述 `status_colors_and_disabled` 子测；§3 改 Round 10/11。复核后
+  **P1/P2/P3=0**，目标子测 `-count=3`、`./ant` 与静态检查独立复跑 PASS。
+- **最终验证**：`go test -count=1 ./...` 全绿（ant 14.656s、samples 53.107s、
+  gallery 8.571s、docs/tutorial 32.417s、tools/docsite 20.122s、internal
+  1.059s 等）；`go test -count=1 ./samples -run '^TestControlScreenshots$'`
+  PASS 36.041s、`go test -count=1 ./gallery -run '^TestGalleryBaselines$'`
+  PASS 0.529s；`gofmt -l .` 无输出，`go vet ./...`、`golangci-lint run ./...`
+  （0 issues）、`go run ./internal/check`、`git diff --check` 通过；
+  `samples/testdata/golden` 与 `gallery` 基线无 diff。`TestUIUXMotion*`
+  27→29 个、token 子测 22 个；新增状态子测 Multi 6 / Search 7 个叶用例
+  全过。无头 Tester 未做真实桌面窗口人工验收（既有边界）。
+
 ## 3. 后续候选（待做，不声称完成）
 
 - Switch inner 的 padding/margin 文字滑动仍未做；Round 9 只补了按下
@@ -659,12 +729,14 @@
 - Segmented 禁用态仍沿用 v1 既有 item 静态底色/描边分支；v2 的禁用选中
   thumb 是否归类进统一绘制层，留后续逐个对照（本轮只扩展非禁用动效路径）。
 - v2 的点击 Wave（v0.11.1 有 DrawOver，但需要按该版本 Painter API 重写验证）。
-- Round 10 只补 Select 核心（`Select` / `SelectGrouped` / `SelectOf`）触发器
-  的 hover / focus 描边与焦点阴影 300ms 过渡；SelectMulti / SelectSearch /
-  Cascader / TreeSelect 等触发器仍缺同类状态色过渡（v1 目前仍是瞬变）。
-- v1 Select 在 hover 时把箭头从 `TextQuaternary` 改成 `TextTertiary`；
+- Round 10/11 已补 Select 核心（`Select` / `SelectGrouped` / `SelectOf`）、
+  SelectMulti 与 SelectSearch 触发器的 hover / focus 描边与焦点阴影
+  300ms 过渡；Cascader / TreeSelect 等触发器仍缺同类状态色过渡（v1 目前
+  仍是瞬变）。
+- v1 Select / SelectSearch 在 hover 时把箭头从 `TextQuaternary` 改成
+  `TextTertiary`；
   antd 6.7.2 `.ant-select-suffix` 恒为 `colorTextQuaternary`，此静态差异
-  Round 10 未改。
+  Round 10/11 未改。
 - 浮层进入/退出（Tooltip/Popover/Modal/Drawer/Select 等）的 antd zoom/slide 曲线；v0.11.1
   DialogBase 关闭即返回 nil，需先验证退出 Transition / ghost 是否可用，不可假设 v2 原样可移。
 - 其余控件的动效与交互/无障碍对齐（以 v2 审计 §9.7 起、以及 v2 后续 UI/UX 台账为对照做

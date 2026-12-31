@@ -37,6 +37,15 @@ func SelectMulti(c *ui.Context, selected *[]string, options []string, opts ...Co
 		Background(t.Surface).
 		AlignItems(ui.Center).
 		Gap(t.Space(1))
+	// antd `.ant-select` 根 `transition: all 300ms`（select-input.js:104）：
+	// hover 与 focus/open 的描边/焦点阴影沿 MotionSelectTrigger 的 CSS ease。
+	triggerMotion := internal.MotionSelectTrigger()
+	trigger.Transition(ui.ElementTransition{
+		Duration: triggerMotion.Duration,
+		Ease:     triggerMotion.Ease,
+		Colors:   true,
+		Shadows:  true,
+	})
 	if cfg.label != "" {
 		trigger.Label(cfg.label)
 	} else {
@@ -45,11 +54,19 @@ func SelectMulti(c *ui.Context, selected *[]string, options []string, opts ...Co
 	if cfg.disabled {
 		trigger.Disabled(true)
 	}
+	// v2/antd Select focused/open：activeBorderColor（colorPrimary）+ 2px
+	// 10% 光环；hover 用 hoverBorderColor。焦点态优先于 hover，禁用不响应。
+	if !cfg.disabled {
+		switch {
+		case trigger.Focused() || *open:
+			col := inputStatusBase(t, controlStatus(cfg))
+			trigger.Border(1, col).Shadow(0, 0, 0, 2, col.Alpha(0.1))
+		case trigger.Hovered():
+			trigger.Border(1, inputStatusColor(t, controlStatus(cfg)))
+		}
+	}
 	trigger.Children(func() {
 		chips := ui.Row(c).Gap(t.Space(1)).AlignItems(ui.Center).Grow(1)
-		if trigger.Hovered() && !cfg.disabled {
-			trigger.Border(1, inputStatusColor(t, cfg.inputStatus())) // antd hoverBorderColor
-		}
 		chips.Children(func() {
 			if len(*selected) == 0 {
 				ui.Text(c, cfg.placeholder()).TextColor(map[bool]ui.Color{true: internal.TextDisabled(t), false: internal.PlaceholderColor(t)}[cfg.disabled]).

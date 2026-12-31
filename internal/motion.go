@@ -111,6 +111,19 @@ func MotionSwitchHandle() ui.Animation {
 	return ui.Animation{Duration: MotionMid().Duration, Ease: EaseInOutCSS}
 }
 
+// MotionSegmentedItem 是 antd 6.7.2 Segmented item 的状态色过渡：
+// `.ant-segmented-item` 的 color 与 `::after` 的 opacity/background-color
+// 都是 200ms（未写 timing-function → CSS 默认 ease）。
+func MotionSegmentedItem() ui.Animation {
+	return ui.Animation{Duration: MotionMid().Duration, Ease: EaseCSS}
+}
+
+// MotionSegmentedThumb 是 antd 6.7.2 Segmented 选中 thumb 的位移/宽度
+// 过渡：`transform / width 300ms motionEaseInOut`。
+func MotionSegmentedThumb() ui.Animation {
+	return ui.Animation{Duration: MotionSlow().Duration, Ease: EaseAntdInOut}
+}
+
 // MotionCheckboxCheck / MotionCheckboxCheckExit 是 antd 6.7.2 Checkbox 勾的
 // 入场（200ms EaseOutBack，延迟 100ms）与退场（100ms EaseInBack）；
 // MotionCheckboxMixed 是半选中心点（100ms EaseInBack）。

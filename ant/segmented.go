@@ -1,6 +1,9 @@
 package ant
 
 import (
+	"fmt"
+	"strconv"
+
 	"github.com/egoist/mygo/ui"
 
 	"github.com/lishuangquan1987/mygo-antdesign/internal"
@@ -26,45 +29,29 @@ func Segmented(c *ui.Context, selected *int, labels []string, opts ...ControlOpt
 	font := internal.ControlFont(t, size)
 	// 项内边距 11px（antd segmented itemPaddingInline，与输入框一致）；字号随尺寸档。
 	padX := internal.InputPaddingX(t, size)
+	itemMotion := internal.MotionSegmentedItem()
+	thumbMotion := internal.MotionSegmentedThumb()
+	itemRadius := t.Radius * 0.67
 	group := ui.Row(c).
 		AlignSelf(ui.Start). // antd Segmented 默认行内宽度（block 属性才撑满）
 		Padding(t.Space(0.5)).
 		Radius(internal.ControlRadius(t, size)). // antd 容器圆角 = borderRadius（6；large 为 8）
 		Background(internal.LayoutBg(t)).
 		AlignItems(ui.Center)
+	var items []ui.Element
+	texts := make([]ui.Element, len(labels))
+	prevSelected := ui.Local(group, "ant.segmented.selected", func() int { return *selected })
+	prevGeom := ui.Local(group, "ant.segmented.geometry", func() string { return "" })
 	group.Children(func() {
 		for i, lb := range labels {
 			it := ui.ButtonBase(c).
 				Height(h-t.Space(1)).
 				Padding(0, padX).
-				Radius(t.Radius * 0.67).
-				Center()
-			if cfg.disabled {
-				// 禁用：选中项保留白色 thumb（antd 禁用 Segment 仍有 thumb），
-				// 否则白底与承托灰底只差 1/255、选中不可辨；文字统一禁用色，
-				// 选中项再深一档以便区分。
-				bg := internal.LayoutBg(t)
-				textColor := internal.TextDisabled(t)
-				if *selected == i {
-					bg = t.Surface
-					it.Border(1, t.Border)
-					textColor = t.Text.Alpha(0.45)
-				}
-				it.Background(bg)
-				it.Children(func() {
-					ui.Text(c, lb).TextColor(textColor).FontSize(font)
-				})
-			} else if *selected == i {
-				it.Background(internal.BgElevated(t)) // antd itemSelectedBg = colorBgElevated（亮 #FFF / 暗 #1F1F1F），无描边
-				it.Shadow(0, t.Space(0.5), t.Space(2), -t.Space(0.5), t.Text.Alpha(0.05))
-				it.Children(func() {
-					ui.Text(c, lb).TextColor(t.Text).FontSize(font) // antd 选中项只改底色不改字重
-				})
-			} else {
-				it.Children(func() {
-					ui.Text(c, lb).TextColor(t.Text).FontSize(font)
-				})
-			}
+				Radius(itemRadius).
+				Center().
+				Key("ant.segmented.item." + strconv.Itoa(i))
+			items = append(items, it)
+			it.Children(func() { texts[i] = ui.Text(c, lb).FontSize(font) })
 			if it.Clicked() && !cfg.disabled {
 				*selected = i
 				if cfg.onChg != nil {
@@ -73,6 +60,122 @@ func Segmented(c *ui.Context, selected *int, labels []string, opts ...ControlOpt
 			}
 		}
 	})
+	// antd Segmented 的 thumb 只在选中值变化时移动（transform / width 300ms
+	// motionEaseInOut）；同一选中下 Size / 密度 / labels 宽度等布局变化应即时
+	// 重排到新 bounds。keyed item 在第 2 帧起能读到上一帧布局；本帧先记下
+	// 影响尺寸的输入（字号 / 行高 / 内边距 / 字体 / labels），变化时请求下一
+	// 帧来拿新 bounds，否则窗口静止时 thumb 会停用旧几何。选中未变而目标
+	// 变化就在下一帧 Jump，不让布局变化误播 300ms 手势。
+	geomSig := fmt.Sprintf("%d|%.3f|%.3f|%.3f|%.3f|%q|%s|%.3f",
+		int(size), h, font, padX, itemRadius, labels, t.Font, t.Spacing)
+	if old := *prevGeom; old != "" && old != geomSig {
+		c.AnimationFrame()
+	}
+	*prevGeom = geomSig
+	thumbReady := false
+	var thumbX, thumbW, thumbY, thumbH float32
+	if idx := *selected; !cfg.disabled && idx >= 0 && idx < len(items) {
+		b := items[idx].Bounds()
+		gb := group.Bounds()
+		if b.W > 0 && b.H > 0 && gb.W > 0 {
+			tx, tw := b.X-gb.X, b.W
+			prevTX := ui.Local(group, "ant.segmented.thumb.targetX", func() float32 { return -1 })
+			prevTW := ui.Local(group, "ant.segmented.thumb.targetW", func() float32 { return -1 })
+			switch {
+			case *prevSelected != idx:
+				// 选中变化：同一个 group 的 AnimateTo 通道从当前几何补间到新目标。
+				// 真实启动首帧没有 bounds，因此上一帧的 fallback thumb 还
+				// 没建立通道；第一次交互若在首帧后立刻改选中，先用上一帧
+				// 被选中项的几何 Jump 建立起点，再从该点补向新目标，不能
+				// 让首次 AnimateTo 直接返回新目标（会瞬移）。
+				if *prevTX < 0 {
+					if pidx := *prevSelected; pidx >= 0 && pidx < len(items) {
+						if pb := items[pidx].Bounds(); pb.W > 0 && gb.W > 0 {
+							group.Jump("ant.segmented.thumb.x", pb.X-gb.X)
+							group.Jump("ant.segmented.thumb.w", pb.W)
+						}
+					}
+				}
+				thumbX = group.AnimateTo("ant.segmented.thumb.x", tx, thumbMotion)
+				thumbW = group.AnimateTo("ant.segmented.thumb.w", tw, thumbMotion)
+			case *prevTX != tx || *prevTW != tw:
+				// 仅布局变化：即时落到新几何（首次有 bounds 时也走这里）。
+				group.Jump("ant.segmented.thumb.x", tx)
+				group.Jump("ant.segmented.thumb.w", tw)
+				thumbX, thumbW = tx, tw
+			default:
+				thumbX = group.AnimateTo("ant.segmented.thumb.x", tx, thumbMotion)
+				thumbW = group.AnimateTo("ant.segmented.thumb.w", tw, thumbMotion)
+			}
+			*prevTX, *prevTW = tx, tw
+			thumbY, thumbH = b.Y-gb.Y, b.H
+			thumbReady = true
+		}
+	}
+	*prevSelected = *selected
+	for i, it := range items {
+		if cfg.disabled {
+			// 禁用：文字统一禁用色，选中项再深一档以便区分；选中项保留
+			// 白色底（antd 禁用 Segment 仍有 thumb），否则白底与承托灰底
+			// 只差 1/255、选中不可辨。该分支保持既有静态外观，不参与本轮
+			// 起用的滑动 thumb 层。
+			textColor := internal.TextDisabled(t)
+			bg := internal.LayoutBg(t)
+			if *selected == i {
+				textColor = t.Text.Alpha(0.45)
+				bg = t.Surface
+				it.Border(1, t.Border)
+			}
+			texts[i].TextColor(textColor)
+			it.Background(bg)
+			continue
+		}
+		// antd `.ant-segmented-item` 的 color 与 ::after 的 opacity /
+		// background-color 均为 200ms CSS ease。颜色 Transition 从首帧起
+		// 无条件注册；v0.11.1 的 Colors 不补间文字，所以文字色用
+		// AnimateColor 走同一曲线（未选中默认 TextMuted=0.65，hover /
+		// pressed / 选中为 Text=0.88）。
+		it.Transition(ui.ElementTransition{
+			Duration: itemMotion.Duration,
+			Ease:     itemMotion.Ease,
+			Colors:   true,
+		})
+		fg := t.TextMuted
+		if *selected == i || it.Hovered() || it.Pressed() {
+			fg = t.Text
+		}
+		texts[i].TextColor(it.AnimateColor("ant.segmented.item.fg", fg, itemMotion))
+		if *selected != i {
+			bg := ui.Transparent
+			if it.Hovered() {
+				bg = internal.FillSecondary(t)
+			}
+			if it.Pressed() {
+				bg = internal.Fill(t)
+			}
+			it.Background(bg)
+			continue
+		}
+		if !thumbReady {
+			// 首帧尚无上一帧 bounds 时用 item.Draw 回退（不再写 item
+			// Background，使颜色 Transition 的首帧目标保持透明，下一帧
+			// thumb 接管不会触发白底淡出）。绘制结果与旧选中底一致。
+			it.Draw(func(p *ui.Painter, r ui.Rect) {
+				p.Shadow(r, itemRadius, 0, t.Space(0.5), t.Space(2), -t.Space(0.5), t.Text.Alpha(0.05))
+				p.Fill(r, internal.BgElevated(t), itemRadius) // antd itemSelectedBg = colorBgElevated，无描边
+			})
+		}
+	}
+	if thumbReady {
+		group.Draw(func(p *ui.Painter, r ui.Rect) {
+			if thumbW <= 0 {
+				return
+			}
+			tr := ui.Rect{X: r.X + thumbX, Y: r.Y + thumbY, W: thumbW, H: thumbH}
+			p.Shadow(tr, itemRadius, 0, t.Space(0.5), t.Space(2), -t.Space(0.5), t.Text.Alpha(0.05))
+			p.Fill(tr, internal.BgElevated(t), itemRadius)
+		})
+	}
 	if cfg.label != "" {
 		group.Label(cfg.label)
 	}

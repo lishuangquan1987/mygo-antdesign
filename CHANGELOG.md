@@ -73,6 +73,31 @@
   升至 18 子测。
   详细范围与边界见 `docs/design/16-v1-v2-parity.md` §2 Round 4。
 
+### 动效对齐（Round 5）：Segmented 状态色、文字过渡与滑动选中 thumb
+
+- 新增 `MotionSegmentedItem`（200ms `EaseCSS`）与
+  `MotionSegmentedThumb`（300ms `EaseAntdInOut`）token；`ant.Segmented`
+  的非禁用 item 从首帧起接 200ms `ElementTransition` Colors，未选中项 hover
+  `FillSecondary`、按下 `Fill`，并排除选中项。默认未选中文字按 antd
+  `itemColor=colorTextLabel` 改为 `t.TextMuted`（0.65），hover/pressed/选中
+  为 `t.Text`（0.88），用 `AnimateColor` 走 200ms CSS ease（旧实现一律 Text，
+  本轮纠正并更新基线）。
+- 选中 thumb 改为 `group.Draw` 的独立层（文字之下），用 keyed item 的上一帧
+  bounds：首选 `Jump` 落位、选中变化才 `AnimateTo` 300ms `motionEaseInOut`
+  滑动（正反向与不同宽度 x+w）；同选中下 Size/密度/labels 宽度变化用几何
+  signature + `AnimationFrame` 下一帧 `Jump` 即时重排，不会停旧几何或误播
+  300ms。首帧无 bounds 时 `item.Draw` 回退（首两帧逐像素相同）。
+- 默认未选中文字色变化的可见结果是 12 张 Segmented 控件截图
+  （select-05/29/34 × 4 主题组合）和 4 张 Gallery 组合基线；逐像素核对只有
+  标签文字区域变化，已重生成并通过。
+- 新增 `ant/uiux_segmented_motion_test.go` 4 个顶层虚拟时钟像素回归
+  （`TestUIUXMotion*` 累计 22 个）：hover/pressed 中间色、文字 86→47→29 与
+  取消按下恢复；thumb 宽度 50→57→64 及反向、无挂起帧；仅 1 帧启动后立即
+  hover/改 selected 仍补间且首两帧相同；Size/密度/labels 单帧即时重排。
+  `internal/motion_test.go` 升至 20 个 token 子测。禁用态旧分支、
+  Toggle/ToggleGroup 留在 §3 待办；范围见
+  `docs/design/16-v1-v2-parity.md` §2 Round 5。
+
 ## [1.0.2] - 2026-12-17
 
 ### 修复（v1.0.2）

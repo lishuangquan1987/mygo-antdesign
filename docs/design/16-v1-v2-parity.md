@@ -257,10 +257,92 @@
   截图基线（`samples/testdata/golden/controls/select-14/15/25-*`）已更新并全量
   通过。无头 Tester 未做真实桌面窗口人工验收（既有边界）。
 
+### Round 5（2026-12-31）：Segmented 状态色、文字过渡与滑动选中 thumb
+
+- **规范依据**：antd 6.7.2 `segmented/style/index.js:76-121` 给
+  `.ant-segmented-item` 声明 `transition: color 200ms`，给 `::after` 声明
+  `opacity/background-color 200ms`（都未写 timing-function → CSS 默认 ease）；
+  未选中默认文字色 `itemColor = colorTextLabel = colorTextSecondary`（0.65），
+  hover / active 的 `itemHoverColor` 与选中 `itemSelectedColor` 是
+  `colorText`（0.88）；
+  未选中项 hover 的 `::after` 底色是 `itemHoverBg = colorFillSecondary`，按下是
+  `itemActiveBg = colorFill`，选中项不参与该底色规则（`:not(selected)`）。
+  选中 thumb 的 `transform / width` 才是 300ms `motionEaseInOut`
+  （`:198-201`），底为 `itemSelectedBg = colorBgElevated`。
+- **状态色**：新增 `MotionSegmentedItem`（200ms `EaseCSS`）；`ant/segmented.go`
+  从首帧起给非禁用 item 无条件接 `ui.ElementTransition{Colors: true}`（否则
+  启动仅 1 帧后的首次 hover 没有前帧可补间）；未选中项按
+  `Hovered()/Pressed()` 写 `FillSecondary` / `Fill`（Pressed 优先），选中项
+  不铺 hover 底色。文字色另用 `it.AnimateColor` 走同一条 200ms CSS ease：
+  未选中默认 `t.TextMuted`（0.65），hover / pressed / 选中为 `t.Text`（0.88）。
+  之前 v1 非禁用项一律 `t.Text`，把默认未选中文字画成了 0.88；v2 审计也把它
+  登记为遗留边界，本轮补齐并有意更新相关静态基线（见下）。
+- **滑动 thumb**：选中底不再直接画在 item 上，而是 `group.Draw`（在容器背景
+  之上、子项文字之下）按选中项的真实 bounds 画 `p.Shadow` + `p.Fill`；
+  `group.AnimateTo("ant.segmented.thumb.x"/".w", ...)` 用新增
+  `MotionSegmentedThumb`（300ms `EaseAntdInOut`）从旧几何滑到新几何。item
+  用 `Key("ant.segmented.item.N")` 保持身份，第 2 帧起可读到上一帧 bounds。
+  首帧尚无 bounds 时用 `item.Draw` 画同样的阴影+底色作回退（不写 item
+  Background，避免与颜色 Transition 的初始目标冲突）；下一帧由 group.Draw
+  thumb 接管，首两帧逐像素相同。选中变化才 `AnimateTo` 补间（含反向、不同
+  标签宽度的 x+w）；若真实首帧后立即改选中（此前尚无 bounds/通道），先用
+  上一帧旧选中项 bounds `Jump` 建立旧 thumb 起点，再补向新目标。同一选中下
+  用 `ui.Local` 记下 Size/密度/字号/行高/字体/
+  内边距/labels 等几何输入，变化时 `Context.AnimationFrame()` 请求下一帧，
+  选中未变而目标变化用 `group.Jump` 即时重排（不误播 300ms 手势）。
+- **回归**：新增 `ant/uiux_segmented_motion_test.go` 4 个顶层测试
+  （`TestUIUXMotion*` 累计 22 个）：
+  - `TestUIUXMotionSegmentedHoverPressedTransition`：未选中项 hover 底
+    245→中间色→240；按下 80ms 实测 224（±2，CSS ease(0.4)=0.6825；若误用
+    `motionEaseInOut` 约为 234）→240ms `#d9d9d9`；取消按下补回 240；
+    选中项 hover 仍为白 thumb 且不请求帧；按下/取消不改变选中值；文字最深
+    像素 86（TextMuted）→ hover 80ms 中间色 47 → 再 240ms 后（总 320ms）
+    29（Text）；各过渡结束无挂起帧。
+  - `TestUIUXMotionSegmentedThumbTransition`：初始 thumb 在「二零」→ 选到较宽
+    「三百三」t=0 仍在旧段、150ms 未到新段右缘、300ms 旧段清空且新段白色；
+    最宽行实测宽 50→57→64，断言 150ms 确在宽度的中间态；再反向选到较短的
+    「一」t=0 仍在旧段、150ms 途中、300ms 落到新段，宽 64→约50→36；结束无
+    挂起帧。
+  - `TestUIUXMotionSegmentedStartupInteraction`（3 子测）：`NewTester` 构造
+    时已 build/paint 首帧，测试不再额外 `tt.Frame()` 预热；首两帧逐像素相同；
+    真首帧后直接 hover 也走 245→中间→240 并持续请求帧；真首帧后直接改
+    selected 也从旧 thumb 出发（宽 36→51→64）用 300ms 到位。
+  - `TestUIUXMotionSegmentedLayoutReflow`（3 子测）：选中不变，只改 Size /
+    密度 / labels 宽度时，单次 rebuild 后 thumb 宽分别即时 50→54 / 50→42 /
+    50→78，且不请求 300ms 补间（Jump 新几何，不停旧位置）。
+  - `internal/motion_test.go` 新增 2 个 token 子测（累计 20 个），锁定
+    Segmented item = 200ms CSS ease、thumb = 300ms motionEaseInOut。
+- **截图基线**：默认未选中文字 0.88→0.65（colorTextLabel）是可见变化；只
+  改文字像素的差异已逐项核实（bbox 全落在标签文字行，无几何/背景变化）。
+  有意更新 12 张 Segmented 控件截图（select-05/29/34 × 4 主题组合）和 4 张
+  Gallery 组合基线（light-standard / dark-standard / light-compact /
+  dark-compact-largefont）；其余基线不变。
+- **边界**：本轮不改 Segmented 禁用态的既有静态 item 底色/描边分支，也尚未
+  补 Toggle / ToggleGroup 状态色；它们留 §3，不声称完成。
+- **独立审查**：只读子智能体对照 antd 6.7.2 源码与外部探针，首轮指出 3 个
+  P2：启动首帧后才注册颜色 Transition（首次 hover 无补间）、同选中布局
+  变化只读上一帧 bounds（可能停旧几何）、默认未选中文字色及 200ms color
+  过渡缺失；另有 2 个 P3：width 中间态断言不足、文档“首次落位/无需补间”
+  过强。已全部修正：无条件从首帧挂颜色 Transition、文字用 AnimateColor
+  从 TextMuted 0.65→Text 0.88；几何 signature + `AnimationFrame` 下一帧
+  Jump（选中未变）或 AnimateTo（选中变化，真首帧无通道时先用旧选中项
+  bounds Jump 建起点）；width 正反向中间值断言；文档口径重写。最终复核
+  P1/P2=0，仅剩补本验证/审查节的 P3，现已补齐；16 张 golden 经独立逐像素
+  核实差异只在标签文字带（alpha 均不变），无几何/背景变化。
+- **最终验证**：`go test -count=1 ./...` 全绿（ant 14.492s、samples 76.495s、
+  gallery 15.723s、docs/tutorial 36.053s、internal 3.932s、tools/docsite
+  20.165s 等）；控件截图与 Gallery 基线测试通过；`gofmt -l .` 无输出，
+  `go vet ./...`、`golangci-lint run ./...`（0 issues）、
+  `go run ./internal/check`、`git diff --check` 通过。16 张预期基线已更新
+  （12 control + 4 Gallery），其余 1400 张控件基线未变。无头 Tester 未做真实
+  桌面窗口人工验收（既有边界）。
+
 ## 3. 后续候选（待做，不声称完成）
 
 - Switch inner 的 padding/margin 文字滑动与按下时 handle `::before` 的 -30%
-  拉伸；Toggle / ToggleGroup / Segmented 的状态色过渡。
+  拉伸；Toggle / ToggleGroup 的状态色过渡。
+- Segmented 禁用态仍沿用 v1 既有 item 静态底色/描边分支；v2 的禁用选中
+  thumb 是否归类进统一绘制层，留后续逐个对照（本轮只扩展非禁用动效路径）。
 - v2 的点击 Wave（v0.11.1 有 DrawOver，但需要按该版本 Painter API 重写验证）。
 - Select / SelectMulti / SelectSearch / Cascader / TreeSelect 等触发器的
   hover / focus 描边、焦点阴影状态色过渡（v1 目前仍是瞬变）；本轮没有覆盖 Select。

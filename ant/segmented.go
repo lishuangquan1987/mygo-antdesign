@@ -2,7 +2,6 @@ package ant
 
 import (
 	"fmt"
-	"strconv"
 
 	"github.com/egoist/mygo/ui"
 
@@ -13,6 +12,11 @@ import (
 // ui.Segmented(c, &sel, labels...) 的映射：变参标签收敛为 []string，位置参数顺序不变：
 //
 //	ant.Segmented(c, &tab, []string{"全部", "进行中", "已完成"}, ant.OnChange(app.filter))
+//
+// 整组是单一 Tab 停留点，Right/Left 循环、Home/End 跳端点、焦点跟随选中项；
+// 无障碍角色为 radiogroup/radio，Space/Enter 可激活当前焦点项。OnChange
+// 仅在真正换值时触发（重复点击当前项不触发）；*selected 越界保持原值
+// （无选中项），不静默改写调用方状态。
 //
 // 共享选项中 Size / Disabled / OnChange / AriaLabel 生效；Loading / Placeholder /
 // AllowClear / Invalid / OnClick 不生效。
@@ -32,32 +36,44 @@ func Segmented(c *ui.Context, selected *int, labels []string, opts ...ControlOpt
 	itemMotion := internal.MotionSegmentedItem()
 	thumbMotion := internal.MotionSegmentedThumb()
 	itemRadius := t.Radius * 0.67
-	group := ui.Row(c).
+	// 用 v0.11.1 的 SegmentedBase 提供 role=RadioGroup、多项共用一个 Tab
+	// 停留点、方向键 / Home / End roving 与只在真正换值时的 Changed；
+	// 外观仍按 antd（灰轨道、白 thumb），由本控件自绘。
+	origSelected := *selected
+	parts := ui.SegmentedBase(c, selected, len(labels))
+	// v0.11.1 SegmentedBase 会夹取越界 *selected，但 v2 main 和旧 v1
+	// Segmented 都不夹。恢复原值保持「无效下标 → 无选中项」且不改写调用方。
+	if len(labels) > 0 && (origSelected < 0 || origSelected >= len(labels)) {
+		*selected = origSelected
+	}
+	group := parts.Track.
+		Shrink(0).
 		AlignSelf(ui.Start). // antd Segmented 默认行内宽度（block 属性才撑满）
 		Padding(t.Space(0.5)).
 		Radius(internal.ControlRadius(t, size)). // antd 容器圆角 = borderRadius（6；large 为 8）
 		Background(internal.LayoutBg(t)).
 		AlignItems(ui.Center)
+	if cfg.disabled {
+		// 构建子项前禁用整组，使 radio 子项也得到 Disabled；同时关闭 MyGo
+		// 的 50% 自动淡出：禁用态配色已显式按 antd 绘制。
+		group.Disabled(true).DimDisabled(false)
+	}
 	var items []ui.Element
 	texts := make([]ui.Element, len(labels))
 	prevSelected := ui.Local(group, "ant.segmented.selected", func() int { return *selected })
 	prevGeom := ui.Local(group, "ant.segmented.geometry", func() string { return "" })
 	group.Children(func() {
 		for i, lb := range labels {
-			it := ui.ButtonBase(c).
+			// SegmentedBase 的 Segment 已初始化 widget，构造后不能再 .Key；
+			// 在构造前用同一构建上下文给 key，coreRadioBase 会消费它。
+			c.Key("ant.segmented.item." + fmt.Sprint(i))
+			it := parts.Segment(i).
 				Height(h-t.Space(1)).
 				Padding(0, padX).
 				Radius(itemRadius).
-				Center().
-				Key("ant.segmented.item." + strconv.Itoa(i))
+				Center()
 			items = append(items, it)
 			it.Children(func() { texts[i] = ui.Text(c, lb).FontSize(font) })
-			if it.Clicked() && !cfg.disabled {
-				*selected = i
-				if cfg.onChg != nil {
-					cfg.onChg()
-				}
-			}
 		}
 	})
 	// antd Segmented 的 thumb 只在选中值变化时移动（transform / width 300ms
@@ -181,8 +197,7 @@ func Segmented(c *ui.Context, selected *int, labels []string, opts ...ControlOpt
 	}
 	applyControl(group, cfg)
 	if cfg.disabled {
-		// 关闭 MyGo 的 50% 自动淡出：禁用态的显式配色（禁用文字、0.45 选中
-		// 文字、白色 thumb）已按 antd 绘制，级联淡出会把 0.45 洗成约 0.225。
+		// 构建期已关闭自动淡出，这里保留原有末尾调用（幂等）。
 		group.DimDisabled(false)
 	}
 	return group

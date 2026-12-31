@@ -140,6 +140,28 @@
   普通 ButtonBase（role=button、3 个 Tab 点、方向键不改值），登记 §3 留
   独立切片。详细范围见 `docs/design/16-v1-v2-parity.md` §2 Round 7。
 
+### 交互对齐（Round 8）：Segmented 的 radiogroup / 键盘 / OnChange
+
+- `ant.Segmented` 内部由 `ui.ButtonBase` 改为
+  `ui.SegmentedBase(c, selected, len(labels))`：整组是 radiogroup、子项是
+  radio（Checked 跟随），单一 Tab 停留 + 方向键/Home/End roving；`OnChange`
+  改由 Track 的 Changed 触发，仅在实际换值时回调，重复点击已选项不回调，
+  Space/Enter 可激活焦点项。原 antd 灰轨道/白 thumb 外观与 Round 5 的
+  200ms 颜色/文字过渡、300ms 位移、布局重排全部保留（构造 Segment 前先
+  `c.Key` 保持 keyed bounds）。v0.11.1 SegmentedBase 会夹取越界
+  `*selected`，但 v2 与旧 v1 都不夹；保存原值并在 Segment 构造前恢复，
+  保持“越界 → 无选中项”、不改写调用方状态、不回调。
+- 禁用整组的 Disabled/DimDisabled 提前到子项构建前，子 radio 现在正确
+  继承 Disabled，显式禁用配色仍照旧（末尾调用幂等保留）。
+- 新增 `ant/uiux_segmented_a11y_test.go` 3 个顶层测试：真实点击换值
+  +1 且 thumb t=0/150/300ms 仍滑动；radiogroup/radio、Tab/Shift+Tab、
+  Right 循环/Left/Home/End、每步 OnChange +1、焦点跟随、重复点击不回调、
+  越界保持与点击/Enter/Space 恢复、禁用组三项 Disabled/Tab 跳过/点击无效/
+  越界保持。
+  `TestUIUXMotion*` 24 个 / token 21 子测不变；静态 golden 无变化。
+- 禁用态 item 静态绘制分支等 §3 候选取舍见
+  `docs/design/16-v1-v2-parity.md` §2 Round 8 与 §3。
+
 ## [1.0.2] - 2026-12-17
 
 ### 修复（v1.0.2）

@@ -457,16 +457,72 @@
   `go run ./internal/check`、`git diff --check` 通过；1412 控件截图与 Gallery
   基线不变。无头 Tester 未做真实桌面窗口人工验收（既有边界）。
 
+### Round 8（2026-12-31）：Segmented 的 radiogroup / 键盘 roving / OnChange 语义
+
+- **背景**：Round 7 新探到 `ant.Segmented` 仍是普通 `ButtonBase`：每项
+  role=button、三个 Tab 停留点、Right 不换值、每次点击都已选项也会
+  OnChange。v2 的 Segmented 用 `ui.SegmentedBase`，v0.11.1 也提供该原语
+  （`ui/toggle.go:104-141`）：Track 是 `RoleRadioGroup` + `FocusGroup` +
+  `groupSelects`，`Segment(i)` 是 `RadioBase`（`RoleRadio`、Checked 跟
+  `*selected`），`Track.Changed()` 只在真正换值时置位。
+- **实现**：`ant/segmented.go::Segmented` 改用
+  `parts := ui.SegmentedBase(c, selected, len(labels))`，`group` 取
+  `parts.Track` 后施加原有 antd 轨道样式；每项用 `parts.Segment(i)` 替代
+  `ui.ButtonBase(c)`，删除逐项 `Clicked()` 手动回写 `*selected`/`cfg.onChg()`，
+  末尾统一 `applyControl(group, cfg)` 读取 Changed。`parts.Segment(i)` 的
+  RadioBase 已初始化 widget，不能再 `.Key`，因此在构造前调用同一构建上下文的
+  `c.Key("ant.segmented.item."+fmt.Sprint(i))`，由 coreRadioBase 消费；
+  Round 5 的 keyed bounds/thumb 通道与原有 200ms 颜色/文字过渡、300ms thumb
+  位移及布局重排全部保持。v0.11.1 `SegmentedBase` 会夹取越界 `*selected`，但
+  v2 main 与旧 v1 Segmented 都不夹：保存原值，在 `SegmentedBase` 返回后、
+  `parts.Segment(i)` 之前恢复，保持旧 v1“无效下标 → 无选中项”、不改写调用方、
+  不回调。`group.Disabled(true).DimDisabled(false)` 提前到构建子项之前，让子
+  radio 继承 Disabled 并保留既有显式禁用配色（末尾调用仍幂等保留）。
+- **回归**：新增 `ant/uiux_segmented_a11y_test.go` 3 个顶层测试（不属于动效计数，
+  `TestUIUXMotion*` 仍 24、token 仍 21）：
+  - `TestUIUXSegmentedClickOnChangeAndThumbTransition`：真实点击「三百三」
+    写入 selected=2、OnChange 恰 +1，启动 300ms thumb；t=0 仍在旧段、
+    150ms 处于新旧之间、300ms 落到新段且无挂起帧（确认真实 RadioBase
+    输入路径仍保留 Round 5 动画）。
+  - `TestUIUXSegmentedKeyboardAndAria`：`RoleRadioGroup "视图"` + 三项
+    `RoleRadio` Checked 正确，无普通 button/togglebutton；Tab 前 → 选中
+    「左」→ 后 → 前，Shift+Tab 回「左」；Right 1→2→0（循环）、Left→2、
+    Home→0、End→2，每步 focus 跟随且 OnChange 恰 +1；End 后 Tab 离开、
+    Shift+Tab 回「右」；重复点击「右」不改值/不回调，点击「中」改 1 且
+    回调 +1、ARIA Checked 更新；启用组 selected=-1 保持原值、全部未选、
+    不回调，点击「右」恢复为 2 并回调 +1；启用组 selected=99 连续两帧
+    保持原值、全部未选、不回调。初始越界时第 2 个 Tab 落「左」，Enter
+    激活并回调一次、Right 换值、Enter 对已选项不重复回调、Left 换回；
+    重置越界后焦点仍在「左」，Space 同样能激活并回调一次。
+  - `TestUIUXSegmentedDisabledAndOutOfRange`：禁用组仍有 Disabled radiogroup
+    与三项全 Disabled 的 radio（仅选中「左」Checked），Tab 前→后→前 跳过
+    整组，点击不改值/不回调；`selected=-1`/`99` 保持原值、全部 radio
+    未选、不触发 OnChange。
+- **边界**：`ToggleGroupSolid` 等 §3 候选未做；Segmented 禁用态仍沿用既有
+  item 静态底色/描边分支，本轮不把它改成统一 thumb 绘制，也不声称已对齐。
+  静态截图/Gallery 基线保持原样，无 golden 更新。
+- **独立审查**：只读子智能体核对 v0.11.1 `SegmentedBase`/`RadioBase` 的
+  Changed→afterInput→Track 单次回调、`c.Key` 由首个 `coreRadioBase` 的
+  `coreRow` 消费、越界恢复与 Disabled 继承；临时探针验证 Enter/Space
+  激活未选项、启用组 99、三项 Disabled 与连续点击只在换值时回调，也确认
+  旧的键盘/禁用测试在 HEAD 实现上失败（非假过）。首轮唯一 2 条 P3 为测试
+  覆盖建议（未断言 Enter 激活未选项；未查非选中 radio Disabled/启用 99），
+  已补断言并复核关闭；最终 **P1/P2/P3=0**。
+- **最终验证**：`go test -count=1 ./...` 全绿（ant 13.714s、samples 56.904s、
+  gallery 11.207s、docs/tutorial 30.571s、tools/docsite 18.345s、internal
+  0.666s 等），
+  `go test -count=1 ./gallery -run '^TestGalleryBaselines$'` PASS；
+  `gofmt -l .` 无输出，`go vet ./...`、`golangci-lint run ./...`（0 issues）、
+  `go run ./internal/check`、`git diff --check` 通过；`samples/testdata/golden`
+  与 `gallery` 基线文件无 diff。新增 3 个顶层测试、`TestUIUXMotion*` 24 个、
+  token 子测 21 个。无头 Tester 未做真实桌面窗口人工验收（既有边界）。
+
 ## 3. 后续候选（待做，不声称完成）
 
 - Switch inner 的 padding/margin 文字滑动与按下时 handle `::before` 的 -30%
   拉伸。
 - v2 的 `ToggleGroupSolid`（solid 实底按钮组）尚未在 v1 暴露/实现；
   本轮只补 v1 已有 outline `ToggleGroup` 与 `Toggle` 单按钮的状态色。
-- `ant.Segmented` 仍用普通 `ButtonBase`：role=button、每项一个 Tab 停留点、
-  Right 等方向键不改值（v2 的 Segmented 用 `SegmentedBase`，是
-  radiogroup + 单选 roving + Home/End）。因 v1 这里还带 Keyed bounds 与
-  自绘 thumb 动画，需单独验证后再迁 `SegmentedBase`，不声称已对齐。
 - Segmented 禁用态仍沿用 v1 既有 item 静态底色/描边分支；v2 的禁用选中
   thumb 是否归类进统一绘制层，留后续逐个对照（本轮只扩展非禁用动效路径）。
 - v2 的点击 Wave（v0.11.1 有 DrawOver，但需要按该版本 Painter API 重写验证）。

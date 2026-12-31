@@ -181,6 +181,30 @@
 - Switch inner 的 padding/margin 文字滑动仍未做（§3），本轮只补 handle
   按下拉伸。详细范围见 `docs/design/16-v1-v2-parity.md` §2 Round 9。
 
+### 动效对齐（Round 10）：Select 触发器 hover / focus 的 300ms 状态色过渡
+
+- 新增 `internal.MotionSelectTrigger`（300ms `EaseCSS`，antd
+  `select/style/select-input.js:104` 的 `.ant-select` 根 `transition: all
+  300ms`）；token 子测 21→22。
+- `ant/select.go::selectCore` 给触发器挂 300ms
+  `ElementTransition{Colors: true, Shadows: true}`：hover 描边
+  `#d9d9d9→#4096ff`，focus 主色描边与 2px 10% 焦点阴影 300ms 起落，blur
+  同样回基色；同时纠正 focus 原用 `inputStatusColor` hover helper 的
+  错色为 `inputStatusBase` active 色（默认 #1677ff），Select /
+  SelectGrouped / SelectOf 共享 core 一并生效。默认/禁用/加载静态像素不变；
+  修复 focus 色后更新 16 张焦点态截图基线（select-06/32/38/40 × 四主题，
+  仅描边/焦点环由旧 hover 色改主色，形状/布局/文字不变），其余不变。
+- 新增 `ant/uiux_select_trigger_motion_test.go` 2 个顶层：hover 首帧基色、
+  80ms 精确中间色 `149,187,234`→320ms `#4096ff`→移出 80ms
+  `132,180,238`→320ms 回 `#d9d9d9`；Tab focus 关自动 FocusRing 后
+  80ms `130,173,234`/阴影`244,249,255`→300ms `#1677ff`/阴影
+  `231,241,255`→blur 80ms `109,163,238`/阴影`242,248,255`→300ms 回白。
+  `TestUIUXMotion*` 25→27。
+- 边界：SelectMulti / SelectSearch / Cascader / TreeSelect 触发器仍未做
+  （§3）；另记 v1 Select hover 箭头发色与 antd 6.7.2 恒定
+  `colorTextQuaternary` 的静态差异未改。详细范围见
+  `docs/design/16-v1-v2-parity.md` §2 Round 10。
+
 ## [1.0.2] - 2026-12-17
 
 ### 修复（v1.0.2）

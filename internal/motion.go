@@ -92,6 +92,13 @@ func MotionTextArea() ui.Animation {
 	return ui.Animation{Duration: MotionSlow().Duration, Ease: EaseCSS}
 }
 
+// MotionSelectTrigger 是 antd 6.7.2 Select 触发器根 `.ant-select` 的
+// `transition: all 300ms`（未写 timing-function → CSS 默认 ease）：
+// hover / focus 的描边、焦点阴影与背景色按该时长补间。
+func MotionSelectTrigger() ui.Animation {
+	return ui.Animation{Duration: MotionSlow().Duration, Ease: EaseCSS}
+}
+
 // MotionCheckbox / MotionRadioRing / MotionSwitch 是选择类控件的 antd 6.7.2
 // 状态色过渡：Checkbox 方块 300ms CSS ease，Radio 外环 200ms CSS ease，
 // Switch 根轨道 transition: all 200ms（未写 timing-function → CSS 默认 ease）。

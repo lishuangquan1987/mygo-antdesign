@@ -55,9 +55,18 @@ func selectCore(c *ui.Context, selected *string, groups []SelectGroup, opts ...C
 		Justify(ui.SpaceBetween).
 		Gap(t.Space(1))
 	joinRadius(sel.Trigger, t.Radius)
+	// antd 6.7.2 `.ant-select` 根 `transition: all 300ms`（select-input.js:104；
+	// 未写 timing-function → CSS 默认 ease）：hover/focus 描边与焦点阴影补间。
+	triggerMotion := internal.MotionSelectTrigger()
+	sel.Trigger.Transition(ui.ElementTransition{
+		Duration: triggerMotion.Duration,
+		Ease:     triggerMotion.Ease,
+		Colors:   true,
+		Shadows:  true,
+	})
 	// 聚焦（含展开中）：主色描边 + 2px 10% 光环（antd activeOutlineColor）。
 	if !cfg.disabled && sel.Trigger.Focused() {
-		col := inputStatusColor(t, controlStatus(cfg))
+		col := inputStatusBase(t, controlStatus(cfg))
 		sel.Trigger.Border(1, col).Shadow(0, 0, 0, 2, col.Alpha(0.1))
 	}
 	if cfg.disabled {

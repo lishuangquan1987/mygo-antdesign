@@ -583,6 +583,73 @@
   24→25 个、token 子测 21 个。无头 Tester 未做真实桌面窗口人工验收
   （既有边界）。
 
+### Round 10（2026-12-31）：Select 触发器 hover / focus 的 300ms 状态色过渡
+
+- **背景**：antd 6.7.2 `select/style/select-input.js:104` 给 `.ant-select`
+  根节点 `transition: all 300ms`（未写 timing-function → CSS 默认 ease）；
+  v2 已用 `selectTriggerMotion{300ms, EaseCSS}` + `Colors: true, Shadow: true`
+  覆盖 Select 家族。v1 的 `ant/select.go::selectCore` 仍逐帧按 Hovered/Focused
+  直接换描边与焦点阴影。本轮只补共享 `selectCore` 的
+  `Select` / `SelectGrouped` / `SelectOf`，Multi/Search/Cascader/TreeSelect
+  等其他触发器仍留 §3。
+- **实现**：`internal/motion.go` 新增 `MotionSelectTrigger`
+  （300ms `EaseCSS`），`internal/motion_test.go` 新增 1 个 token 子测
+  （21→22）。`selectCore` 在原有描边/焦点光环代码之前给 `sel.Trigger`
+  挂 300ms `ElementTransition{Colors: true, Shadows: true}`；状态优先级
+  不变，hover 仍 `#4096ff`。独立审查实测发现 focus 原用
+  `inputStatusColor`（hover 色阶，默认 #4096ff）而非 antd
+  `activeBorderColor`/v2 的 `inputStatusBase` 主色：本轮顺带改为
+  `inputStatusBase(t, controlStatus(cfg))`（默认 #1677ff，error/warning
+  取各自 base），焦点 2px 10% 光环也取该主色。原有 `SelectOf`/
+  `SelectGrouped` 都复用 `selectCore` 因而一并生效。静态默认/禁用/加载
+  像素不变；修复 focus 主色后仅 16 张焦点态示例基线更新：
+  `select-06/32/38/40`（下拉选择 / 下拉尺寸 / 可清除下拉 / 泛型下拉）×4
+  主题组合；旧→新逐像素 diff 约 1990–2016px，都是旧 hover 色及其 10% 阴影
+  变为主色及其 10% 阴影，形状/布局/文字不变；其余控件截图与 Gallery 不变。
+  测试用 `WithoutFocusRing` 关掉 MyGo 自身自动 `FocusRing`，才可独立观察
+  antd 的焦点 `box-shadow`。
+- **回归**：新增 `ant/uiux_select_trigger_motion_test.go` 2 个顶层
+  （`TestUIUXMotion*` 25→27）：
+  - `TestUIUXMotionSelectTriggerHoverTransition`：描边 `#d9d9d9` → hover
+    首帧仍基色 → 80ms 精确 CSS ease 中间色 `rgb(149 187 234)`（从
+    217,217,217 → 64,150,255）→ 320ms `#4096ff` 且停帧；移出首帧仍终态、
+    80ms `rgb(132 180 238)`、320ms 回 `#d9d9d9` 且停帧。
+  - `TestUIUXMotionSelectTriggerFocusTransition`：Tab 聚焦后首帧描边仍
+    `#d9d9d9`、焦点阴影仍白；80ms 描边 `rgb(130 173 234)`、阴影
+    `≈rgb(244 249 255)`；300ms 描边 `#1677ff`、阴影
+    `≈rgb(231 241 255)` 且停帧；Tab 到后置按钮离开后首帧保持终态，80ms
+    描边 `rgb(109 163 238)`、阴影 `≈rgb(242 248 255)`，300ms 回基色/白
+    且停帧。
+- **边界**：只覆盖 v1 `selectCore` 的触发器，SelectMulti / SelectSearch /
+  Cascader / TreeSelect 等的触发器状态色过渡仍未做（§3）。新观察到但本轮
+  不顺手改的静态差异：v1 Select hover 把箭头从 `TextQuaternary` 改成
+  `TextTertiary`，而 antd 6.7.2 `.ant-select-suffix` 恒为
+  `colorTextQuaternary`；已记 §3。focus 的 `inputStatusColor →
+  inputStatusBase` 色差已在上面修复，不属于遗留。
+- **独立审查**：只读子智能体对照 antd
+  `select/style/select-input.js:104` 的 `all 300ms`、`token.js` 的
+  `hoverBorderColor=colorPrimaryHover` / `activeBorderColor=colorPrimary`
+  与 v2 `selectTriggerMotion` 核对：300ms `EaseCSS` + Colors/Shadows 的
+  实际变化属性覆盖正确，状态优先级与 disabled 守卫未变；临时中途反向/
+  部分 hover 后聚焦/移出探针无丢帧或跳变。首轮实测 1 条 P2：focus 分支
+  原先误用 hover helper `inputStatusColor`（默认 #4096ff），且新测试/
+  文档把错色钉成预期；已改 `inputStatusBase`（默认 #1677ff，error/warning
+  取各自 base），更新测试与文档后的 focus 中间/终点、blur 均独立复测。
+  修复后仅 16 张焦点态 golden 更新，独立逐像素核对确认只是边框/焦点环
+  旧 hover 蓝→主色（浅色 64,150,255→22,119,255，阴影
+  236,244,255→231,241,255；暗色同规律），内容区零改动，形状/布局/文字
+  不变；其余 golden 无 diff。另指出 1 条 P3 文档病句并已修。最终
+  **P1/P2/P3=0**。
+- **最终验证**：`go test -count=1 ./...` 全绿（ant 11.969s、samples 55.512s、
+  gallery 9.106s、docs/tutorial 27.230s、tools/docsite 17.149s、internal
+  0.604s 等）；`go test -count=1 ./samples -run '^TestControlScreenshots$'`
+  PASS 43.114s、`go test -count=1 ./gallery -run '^TestGalleryBaselines$'`
+  PASS 1.017s；`gofmt -l .` 无输出，`go vet ./...`、`golangci-lint run ./...`
+  （0 issues）、`go run ./internal/check`、`git diff --check` 通过；
+  `samples/testdata/golden` 恰有上述 16 张焦点态截图更新，其余 golden 与
+  `gallery` 基线无 diff。`TestUIUXMotion*` 25→27 个、token 子测 22 个。
+  无头 Tester 未做真实桌面窗口人工验收（既有边界）。
+
 ## 3. 后续候选（待做，不声称完成）
 
 - Switch inner 的 padding/margin 文字滑动仍未做；Round 9 只补了按下
@@ -592,8 +659,12 @@
 - Segmented 禁用态仍沿用 v1 既有 item 静态底色/描边分支；v2 的禁用选中
   thumb 是否归类进统一绘制层，留后续逐个对照（本轮只扩展非禁用动效路径）。
 - v2 的点击 Wave（v0.11.1 有 DrawOver，但需要按该版本 Painter API 重写验证）。
-- Select / SelectMulti / SelectSearch / Cascader / TreeSelect 等触发器的
-  hover / focus 描边、焦点阴影状态色过渡（v1 目前仍是瞬变）；本轮没有覆盖 Select。
+- Round 10 只补 Select 核心（`Select` / `SelectGrouped` / `SelectOf`）触发器
+  的 hover / focus 描边与焦点阴影 300ms 过渡；SelectMulti / SelectSearch /
+  Cascader / TreeSelect 等触发器仍缺同类状态色过渡（v1 目前仍是瞬变）。
+- v1 Select 在 hover 时把箭头从 `TextQuaternary` 改成 `TextTertiary`；
+  antd 6.7.2 `.ant-select-suffix` 恒为 `colorTextQuaternary`，此静态差异
+  Round 10 未改。
 - 浮层进入/退出（Tooltip/Popover/Modal/Drawer/Select 等）的 antd zoom/slide 曲线；v0.11.1
   DialogBase 关闭即返回 nil，需先验证退出 Transition / ghost 是否可用，不可假设 v2 原样可移。
 - 其余控件的动效与交互/无障碍对齐（以 v2 审计 §9.7 起、以及 v2 后续 UI/UX 台账为对照做

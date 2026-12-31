@@ -272,6 +272,10 @@ func Toggle(c *ui.Context, on *bool, label string, opts ...ControlOption) ui.Ele
 //
 //	ant.ToggleGroup(c, &app.align, []string{"左", "中", "右"}, ant.OnChange(app.save))
 //
+// 整组是单一 Tab 停留点，Right/Left 循环、Home/End 跳端点，焦点跟随选中项；
+// 无障碍角色为 radiogroup/radio。OnChange 仅在真正换项时触发（重复点击当前
+// 项不触发）；*selected 越界保持原值（无选中项），不静默改写调用方状态。
+//
 // 共享选项中 Size / Disabled / OnChange / AriaLabel 生效；其余共享选项不生效。
 func ToggleGroup(c *ui.Context, selected *int, labels []string, opts ...ControlOption) ui.Element {
 	cfg := &controlConfig{}
@@ -279,9 +283,18 @@ func ToggleGroup(c *ui.Context, selected *int, labels []string, opts ...ControlO
 	t := c.Theme()
 	radioMotion := internal.MotionRadioButton()
 	hoverFg, activeFg := HoverColor(t, t.Accent), ActiveColor(t, t.Accent)
-	// 自绘 antd Radio.Button：MyGo 原生 ToggleGroup 的槽为浅灰承托容器、
-	// 按下为灰底且随父容器撑满宽度，与 antd 的连体按钮组不一致。
-	group := ui.Row(c).Shrink(0).AlignSelf(ui.Start).Gap(0).Radius(t.Radius).AlignItems(ui.Center)
+	// 自绘 antd Radio.Button：用 MyGo 的 SegmentedBase 提供 role=RadioGroup、
+	// 单一 Tab 停留、方向键 / Home / End roving 以及只在真正换值时的
+	// Changed(); 外观仍按 antd outline（不是原生灰槽）。
+	origSelected := *selected
+	parts := ui.SegmentedBase(c, selected, len(labels))
+	// v0.11.1 SegmentedBase 会把越界 *selected 夹到 [0,n-1]；v2 不夹，旧
+	// v1 ToggleGroup 也不夹。为免冻结 API 静默改写调用方状态，越界时恢复
+	// 原值，保持「无选中项」（不触发 OnChange）。
+	if len(labels) > 0 && (origSelected < 0 || origSelected >= len(labels)) {
+		*selected = origSelected
+	}
+	group := parts.Track.Shrink(0).AlignSelf(ui.Start).Gap(0).Radius(t.Radius).AlignItems(ui.Center)
 	if cfg.label != "" {
 		group.Label(cfg.label)
 	}
@@ -293,7 +306,7 @@ func ToggleGroup(c *ui.Context, selected *int, labels []string, opts ...ControlO
 		for i, lb := range labels {
 			last := i == len(labels)-1
 			picked := *selected == i
-			it := ui.ToggleBase(c, new(bool)).
+			it := parts.Segment(i).
 				Height(internal.ControlHeight(t, cfg.controlSize())).
 				Padding(0, t.Space(4)).
 				Center()
@@ -359,13 +372,8 @@ func ToggleGroup(c *ui.Context, selected *int, labels []string, opts ...ControlO
 				}
 				it.Shadow(-1, 0, 0, 0, seam)
 			}
-			if it.Clicked() && !cfg.disabled {
-				*selected = i
-				if cfg.onChg != nil {
-					cfg.onChg()
-				}
-			}
 		}
 	})
+	applyControl(group, cfg)
 	return group
 }

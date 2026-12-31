@@ -121,6 +121,25 @@
   键盘/ARIA/重复点击 OnChange 缺口留 §3。
   详细范围见 `docs/design/16-v1-v2-parity.md` §2 Round 6。
 
+### 交互对齐（Round 7）：ToggleGroup 的 radiogroup / 键盘 / OnChange
+
+- `ant.ToggleGroup` 内部由 `Row + 多项 ToggleBase` 改为 MyGo
+  `ui.SegmentedBase(c, selected, n)`：Track 是 role=radiogroup、单一 Tab
+  停留点 + 方向键/Home/End roving、`Segment(i)` 为 radio；`OnChange` 改由
+  `applyControl` 读取 Changed，仅在实际换项时回调，重复点击当前项不再触发。
+  原 outline 外观、颜色过渡、禁用渲染不变。v0.11.1 SegmentedBase 会夹取
+  越界 `*selected`，但 v2 不夹、旧 v1 也不夹；ToggleGroup 在 Segment
+  构造前恢复原值，保留旧 v1“越界→无选中项”、不改写调用方状态、不回调。
+- 新增 `ant/uiux_togglegroup_a11y_test.go` 2 个顶层测试：Tab 顺序
+  前→选中项→后→前、Shift+Tab 回选中项；Right 循环/Left/Home/End 改值并
+  移动焦点、每步 OnChange +1、ARIA radiogroup/radio Checked 同步、无
+  togglebutton role；禁用组跳过 Tab/点击且 Disabled 标志正确；启用/禁用
+  组越界 selected 都保持原值、ARIA 全未选、不回调（启用组再点击可恢复
+  合法选中并回调）。`TestUIUXMotion*`/token 计数不变；静态 golden 无变化。
+- v2 的 `ToggleGroupSolid` 仍未在 v1 暴露；本轮新探到 `ant.Segmented` 仍为
+  普通 ButtonBase（role=button、3 个 Tab 点、方向键不改值），登记 §3 留
+  独立切片。详细范围见 `docs/design/16-v1-v2-parity.md` §2 Round 7。
+
 ## [1.0.2] - 2026-12-17
 
 ### 修复（v1.0.2）

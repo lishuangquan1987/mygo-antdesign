@@ -4,6 +4,11 @@
 
 ## [Unreleased]
 
+### 修复 #17：输入框占位文字颜色可配置（2026-12-31）
+
+- 新增 `ant.PlaceholderColor(s.Color)` ControlOption，可为 TextInput、PasswordInput、SearchInput、TextArea、NumberInput、TextInputBuffer、TextAreaBuffer、Mentions 及旧单值 TreeSelect 的 ShowSearch 搜索框单独指定占位文字颜色；未指定时仍用 antd `colorTextPlaceholder`，禁用态仍优先用 `colorTextDisabled`，已有输入值不受影响。其它接收 ControlOption 的控件（含 Combobox、Autocomplete、SelectSearch、TokenField、Select、Cascader、日期时间）忽略该选项，详见 godoc。
+- 默认 Light / Dark 占位色保持 antd 的 25% 低对比 token（实测 1.84:1 / 2.25:1）；传 `ui.Current().Theme().TextMuted` 后实测达到 7.00:1 / 8.21:1（≥4.5:1 WCAG AA）。`HighContrast` 预设原有 5.74:1 不变。新增 `ant/uiux_placeholder_color_test.go` 覆盖 9 类控件亮/暗空值着色、8 类控件禁用态与 9 类已有值语义，并以 TextInput 真实像素验证默认与新颜色的对比度；示例见 `samples/input/demo.go`。记录见 `docs/design/20-ui-ux-audit-v2.md` §426。
+
 ### 移除 WASM 体积预算门禁（2026-12-30）
 
 - 移除 `preview.yml`、`release.yml` 调用 `tools/pages` 时的 `-max-bytes 7340032`（WASM gzip 7 MiB 预算）规则；`tools/pages` 删掉 `-max-bytes` 标志、超预算报错与对应测试，gzip 压缩与加载页生成不变。升级 MyGo beta.19 后体积增长不再使预览/发布构建失败。

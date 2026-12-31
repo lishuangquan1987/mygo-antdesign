@@ -250,7 +250,7 @@
 | Button / Slider / Rating | 值气泡、过渡、marks、Rating 语义+Size、阴影、disabled/hover、FloatButton 长描述（feedback 域） | RangeSlider Tab 到高柄不改值时活动柄不切换（MyGo 引擎消费 Tab、`FocusWithin` 仅 bool，无 focused 子节点 API）；值气泡画在 DrawOver、贴顶可能裁剪（**后续 Round142 §150 补窗口顶部翻转、Round143 §151 补左右边界夹取；父容器局部裁切等其它边界仍保留**）；Rating 每星一个 Tab 站（同 rc-rate） |
 | Typography / Theme / Divider | Ellipsis 截断才出 Tooltip、两行省略示例真溢出、浅主色焦点回退、点线 2px、CodeBlock 行高、注释清理 | 示例代码在 Gallery 编辑器亮色注释对比度由 Gallery 主题单独修；其余视觉/语义以回执为准 |
 | Layout | SpaceCompactGrowFirst 明确首项 Grow；Anchor 墨条 300ms（feedback）；示例同步 | **Splitter**：MyGo `ui/split.go` 只有 1px colorBorder、hover 主色、读屏名硬编码 "Divider"，无宽度/颜色 API（BLOCKED-UPSTREAM，SKIP 守卫）；`SpaceCompactGrowFirst` 首项须为输入类 |
-| TextInput | NumberInput（常显取舍后由 §158 改为悬停展开）/框内/键盘/紧凑；Search 形态+EnterButton+clear→OnSubmit；showCount；Password 二态；clear hover；TextArea 行高；status hover；输入圆角 | **DecimalInput −/+**：MyGo `ui/number.go` 原生按钮不读外层 disabled、英文 Decrease/Increase，ant 仅统一灰显（BLOCKED-UPSTREAM）；单行输入字号 Small 仍 14（共享 `ControlFont`，改会影响全库）；占位符 `colorTextPlaceholder .25` 对比偏低（antd token 一致性取舍） |
+| TextInput | NumberInput（常显取舍后由 §158 改为悬停展开）/框内/键盘/紧凑；Search 形态+EnterButton+clear→OnSubmit；showCount；Password 二态；clear hover；TextArea 行高；status hover；输入圆角 | **DecimalInput −/+**：MyGo `ui/number.go` 原生按钮不读外层 disabled、英文 Decrease/Increase，ant 仅统一灰显（BLOCKED-UPSTREAM）；单行输入字号 Small 仍 14（共享 `ControlFont`，改会影响全库）；占位符 `colorTextPlaceholder .25` 默认对比偏低（antd token 一致性取舍；默认保留，已由 §426 的 `PlaceholderColor` 提供按调用方提高对比度的入口） |
 | Forms / 日期 / Mentions / ColorPicker | reset notified、touched、静态错误 Invalid、AriaLabel 标签聚焦、TimeInput 面板、Mentions a11y 内层接线 | ColorPicker F11 仍是 MyGo 原生面板结构（接受边界；F12/F15 已修）；ColorPicker 另有 themed fixes 见 media；其余回执若有残余以 `.audit/round3/forms/` 为准 |
 | Selection | CheckboxGroup 独立信号；Switch 可交互/加载；Toggle/ToggleGroup Size 与 pressed；Segmented 300ms thumb；色阶函数传 token bug；`ToggleGroupSolid`；Radio 示例 | 无已知未决 P2（以 selection 回执） |
 | Select / Tree / TreeSelect / Cascader / Dropdown | SEL-11 aria-selected；SEL-12 键盘；SEL-21 父分支可选；SEL-19 列宽/高/分隔；SEL-22 打开淡化；SEL-18/20/23 示例与命名 | SEL-13 为 ant workaround（左缘 ~4px 缩进，无上游 anchor API）；Cascader 选项内部焦点方向键有限（trigger 上完整）；AllowClear/Invalid 示例覆盖少；TreeSelect parent+switcher 语义与 antd 默认有取舍 |
@@ -8540,3 +8540,52 @@
   docs/tutorial 155.972s、gallery 8.320s、gallery-mobile 1.666s、habit-mobile
   29.906s、tools/docsite 69.863s 等）；`go test ./gallery -run TestGalleryBaselines` 与
   `go test ./ant-mobile -run TestMobileScreenshots` 通过。
+
+## 426. Issue #17：输入框占位文字颜色可配置（2026-12-31）
+
+- **问题确认（基线与当前 main）**：在 `b6090bc0` 上按 #17 的 360×100 Tester
+  取样复现，`ant.Light()` 的 `TextInput` 最深占位像素为 `[191,191,191]`，对比度
+  **1.84:1**；默认 `Dark()` 为 **2.25:1**，均低于 WCAG AA 的 4.5:1。
+  `internal.PlaceholderColor` 仍返回 `Ink 25%`，调用方没有只改占位颜色的公开
+  API，问题仍存在。该默认值来自 antd 6.7.2 的 `colorTextPlaceholder` token，
+  为保持视觉规范对齐不改默认；`HighContrast` 预设原有的 5.74:1 保留。
+- **修复**：`ant/input.go` 新增 `PlaceholderColor(col s.Color) ControlOption`，
+   通过共享 `controlConfig.placeholderColor` 覆盖占位文字色；未指定时继续使用
+   `internal.PlaceholderColor`（`colorTextPlaceholder`），`Disabled(true)` 时
+   `colorTextDisabled` 仍优先，已有输入值时不显示占位文字、正文色不受影响。
+   适用 TextInput、PasswordInput、SearchInput、TextArea、NumberInput、
+   TextInputBuffer、TextAreaBuffer、Mentions 及旧单值 TreeSelect 的 ShowSearch
+   搜索输入框。其它接收 ControlOption 的控件忽略该选项，包括 Combobox、
+   Autocomplete、SelectSearch、TokenField、Select、Cascader 与日期时间；
+   `TreeSelectChecked` 不提供 ShowSearch，其触发器占位也不受该选项影响。传
+   `ui.Current().Theme().TextMuted` 实测亮 / 暗达到 **7.00:1 / 8.21:1**；
+   `samples/input/demo.go` 的基础示例注释给出该用法。未改变默认 Light / Dark
+   的主题 token。
+- **回归**：新增 `ant/uiux_placeholder_color_test.go`。
+  `TestPlaceholderColorAppliesToInputs` 对 9 类控件在 Light / Dark 下验证空值
+  时 `PlaceholderColor` 真实改到占位像素且默认画面不出现红色；NumberInput 先
+  聚焦并清空编辑缓冲。`TestPlaceholderColorDisabledAndFilledKeepSemantics`
+  对 9 类控件验证已有值时整图与未传选项逐字节一致；禁用态在 8 类可显示禁用
+  占位的控件（NumberInput 禁用时信号仍有值、无法进入空占位态，未含该子测）上
+  验证仍保留既有 disabled 呈现、红线自定义色不会泄漏。这两个矩阵只在 Light
+  跑。`TestPlaceholderColorTextMutedRaisesRenderedContrast` 仅以 TextInput
+  的 Light / Dark 真实像素测 WCAG 对比度，断言默认 <4.5、`TextMuted` ≥4.5。
+  默认 0.25 token 另有既有 `uiux_type_test.go` 断言。
+- **独立只读审查（AGENTS §8）**：首轮发现 2 条 P2 —— §426 误称
+  `TreeSelectChecked` 共用 ShowSearch 输入路径（实际不支持搜索，triggerBox 也不
+  读该选项），以及禁用态测试只覆盖 7 类而文档写成逐控件；已删错误说法、补
+  `Mentions`（它有经 TextInput 透传选项而实际生效）并订正为 9 类空值/已有值、
+  8 类禁用、执行矩阵只在 Light、像素对比度只测 TextInput。首轮 P3（未列出
+  Mentions、未点名 Combobox/Autocomplete/SelectSearch/TokenField 等忽略范围、
+  禁用断言被写成直接证明 token）均已按实际范围更正。复核确认没有剩余
+  P1/P2/P3。
+- **最终验证**：改动 Go 文件 `gofmt -l` 空；`go vet ./...`、`go run ./internal/check`、
+  `golangci-lint run ./...`（0 issues）、`git diff --check` 通过；beta.19
+  `mygo vet .` 0 issues。apidiff：`api/ant.txt` 仅 Compatible `PlaceholderColor:
+  added`、无 Incompatible；`api/internal.txt` 仅既有 `EaseOutCSS` / `PanelShadows`
+  兼容新增；`api/ant-mobile.txt` 无输出。`go test -count=1 ./...` 全绿（ant
+  89.333s、ant-mobile 81.991s、samples 78.508s、docs/tutorial 119.633s、gallery
+  13.319s、gallery-mobile 8.037s、habit-mobile 41.301s、tools/docsite 33.878s
+  等），`go test -count=1 ./gallery -run '^TestGalleryBaselines$'` 与
+  `go test -count=1 ./ant-mobile -run '^TestMobileScreenshots$'` 通过。无头测试
+  未做真实读屏/真机验收（与既有边界一致）。

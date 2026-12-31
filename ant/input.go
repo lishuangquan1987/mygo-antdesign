@@ -56,11 +56,28 @@ func InputSuffix(fn func()) ControlOption {
 // OnSubmit 单行输入框内按 Enter 回调（antd onPressEnter）。
 func OnSubmit(fn func()) ControlOption { return func(c *controlConfig) { c.onSub = fn } }
 
+// PlaceholderColor 自定义输入框的占位文字颜色，仅由 TextInput、PasswordInput、
+// SearchInput、TextArea、NumberInput、TextInputBuffer、TextAreaBuffer、Mentions
+// 及旧单值 TreeSelect 的 ShowSearch 搜索输入框读取。其它接收 ControlOption 的
+// 控件（如 Combobox、Autocomplete、SelectSearch、TokenField、Select、Cascader、
+// 日期时间）会忽略此选项。未指定时沿用 antd colorTextPlaceholder；禁用时始终
+// 使用 colorTextDisabled，已有输入值时不显示占位文字。
+//
+// 默认 Light / Dark 保留 antd 的低对比 colorTextPlaceholder（约 1.84:1 / 2.25:1），
+// 不改变默认视觉；需要更高可读性时，可传 ui.Current().Theme().TextMuted
+// （约 7.00:1 / 8.21:1），或改用已经提高该 token 的 HighContrast 预设。
+func PlaceholderColor(col s.Color) ControlOption {
+	return func(c *controlConfig) { c.placeholderColor = &col }
+}
+
 // inputPlaceholderColor 占位文字色：禁用态用 colorTextDisabled（antd），其余为
-// colorTextPlaceholder。
+// 调用方指定的 PlaceholderColor，未指定时回退 colorTextPlaceholder。
 func inputPlaceholderColor(t *ui.Theme, cfg *controlConfig) s.Color {
 	if cfg.disabled {
 		return internal.TextDisabled(t)
+	}
+	if cfg.placeholderColor != nil {
+		return *cfg.placeholderColor
 	}
 	return internal.PlaceholderColor(t)
 }

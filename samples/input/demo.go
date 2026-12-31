@@ -444,6 +444,7 @@ func Basic() {
 	col.Children(func() {
 		ant.TextInput(name,
 			ant.Placeholder("请输入姓名"),
+			// 需要更高对比度时可用 ant.PlaceholderColor(c.Theme().TextMuted)。
 			ant.AriaLabel("姓名"))
 		ant.TextInput(name, ant.Disabled(true), ant.Placeholder("禁用状态"))
 	})

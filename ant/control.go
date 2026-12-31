@@ -97,6 +97,8 @@ type controlConfig struct {
 	addonB            string // 前置标签（antd addonBefore）
 	addonA            string // 后置标签（antd addonAfter）
 	showCount         bool   // TextArea 字数统计（antd showCount）
+	// placeholderColor 自定义占位文字色；nil 时沿用主题 colorTextPlaceholder。
+	placeholderColor *style.Color
 	// captureInner 由包内包装控件（Mentions / Autocomplete 等）传入：textInput
 	// 构建时把真正持有焦点的内层 ui.TextInput 写进去，供 Expanded /
 	// ActiveDescendant 等 ARIA 状态挂在焦点元素上（外层 inputFrame 不可聚焦）。

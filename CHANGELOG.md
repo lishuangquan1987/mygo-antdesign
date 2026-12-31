@@ -162,6 +162,25 @@
 - 禁用态 item 静态绘制分支等 §3 候选取舍见
   `docs/design/16-v1-v2-parity.md` §2 Round 8 与 §3。
 
+### 动效对齐（Round 9）：Switch 按下 handle 的 -30% 拉伸
+
+- `ant/switch.go::knobEl` 把 handle 拆成固定滑块尺寸的 keyed 外框 + 内层
+  face 白底/阴影：`track.Pressed()` 时用既有 `MotionSwitchHandle` 的
+  200ms ease-in-out 分别驱动左右 inset 的 `AnimateTo`：关态 inline-end、
+  开态 inline-start 目标 knob×30%，faceW=knob+两 inset，逻辑
+  `MarginStart(-insetStart)` 实现 LTR/RTL 镜像扩展；
+  外层宽/Position 位移不变，不挤轨道文字或布局。disabled/loading（antd
+  mergedDisabled）不启动；t0 仍原宽、80ms 中间、200ms 到 1.3×，松开按
+  同一曲线 200ms 收回。两 inset 独立补间使松开真实点击时 t0 保持按下末帧、
+  不因 on 翻转跳边。face 宽度由 AnimateTo 驱动，不叠 Width Transition，
+  只保留 Colors/Shadows 的 200ms 过渡。
+- 新增 `ant/uiux_switch_stretch_test.go` 1 个顶层、11 子测：off/on 默认、
+  off/on 小号、文字 80ms/200ms bounds 不变、RTL off/on、双向按住→松开
+  点击、disabled 不拉伸、loading 不启动帧；
+  `TestUIUXMotion*` 24→25，token 子测仍 21，控件截图与 Gallery 基线无变化。
+- Switch inner 的 padding/margin 文字滑动仍未做（§3），本轮只补 handle
+  按下拉伸。详细范围见 `docs/design/16-v1-v2-parity.md` §2 Round 9。
+
 ## [1.0.2] - 2026-12-17
 
 ### 修复（v1.0.2）

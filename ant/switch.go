@@ -6,6 +6,10 @@ import (
 	"github.com/lishuangquan1987/mygo-antdesign/internal"
 )
 
+// switchHandleActiveInset 对应 antd 6.7.2 switchHandleActiveInset: '-30%'：
+// 按下时 handle 白底只向轨道内侧多伸出 handle 宽度的 30%。
+const switchHandleActiveInset = float32(0.30)
+
 // Switch 开关（antd Switch）。开为品牌色：
 //
 //	ant.Switch(c, &app.enabled, ant.OnChange(app.toggle))
@@ -93,31 +97,64 @@ func switchControl(c *ui.Context, on *bool, cfg *controlConfig) ui.Element {
 		ui.Text(c, s).TextColor(t.AccentText).FontSize(internal.FontText(t, 0.86)).SingleLine()
 	}
 	knobEl := func() {
-		// 把手固定为白色（antd switch.handleBg 默认 #fff，不随主题取 colorBgContainer），
-		// 暗色下才不会与深色轨道融为「镂空」。
-		k := ui.Box(c).Size(knob, knob).Radius(knob / 2).Center().Background(white)
+		handleMotion := internal.MotionSwitchHandle()
+		// antd `.ant-switch:not(.ant-switch-disabled):active
+		// .ant-switch-handle::before`：按下时 inset-inline-end/start 从 0
+		// 变到 -30%（200ms ease-in-out），只向轨道内侧拉长 handle 的白底；
+		// handle 自身 18×18 的布局和 Position 位移不变。loading 在 antd
+		// Switch 里并入 mergedDisabled，因此同样不触发 active。
+		var insetStartTarget, insetEndTarget float32
+		if !cfg.disabled && !cfg.loading && track.Pressed() {
+			if *on {
+				insetStartTarget = knob * switchHandleActiveInset
+			} else {
+				insetEndTarget = knob * switchHandleActiveInset
+			}
+		}
+		// 两个 inset 各自补间，像 antd 的两个 CSS 属性一样在松开/换态时
+		// 从当前值转向新目标（不会因锚点立刻翻转而跳边）。
+		insetStart := track.AnimateTo("ant.switch.handle.insetStart", insetStartTarget, handleMotion)
+		insetEnd := track.AnimateTo("ant.switch.handle.insetEnd", insetEndTarget, handleMotion)
+		faceW := knob + insetStart + insetEnd
+		// 外层固定为滑块尺寸：按下只放大内层脸，不挤动文字或轨道布局。
+		// 外层跨轴用逻辑 Start、face 用逻辑 MarginStart(-insetStart)：
+		// LTR 的 Start 在左/RTL 在右，两侧 inset 均与 antd RTL 镜像一致。
+		k := ui.Box(c).Size(knob, knob).Center().AlignItems(ui.Start)
 		// 开/关时文字与滑块的子元素顺序互换；Key 让滑块身份跟着自身走，
 		// 否则 Position Transition 会把新节点直接摆到终点。
 		k.Key("ant.switch.handle")
-		// antd：handle 的 all 200ms ease-in-out（位移与阴影一起过渡）；根轨道
-		// 底色仍是 Round 2 的 200ms CSS ease。
-		handleMotion := internal.MotionSwitchHandle()
+		// antd：handle 的 all 200ms ease-in-out；外层 k 保持 Position 位移，
+		// face 自己挂 Colors/Shadows Transition；根轨道底色仍是 Round 2
+		// 的 200ms CSS ease。
 		k.Transition(ui.ElementTransition{
 			Duration: handleMotion.Duration,
 			Ease:     handleMotion.Ease,
 			Position: true,
-			Shadows:  true,
 		})
-		// antd：handle::before 的阴影在所有状态都存在；disabled/loading 只把 root
-		// opacity 降到 65%。`.ant-switch-disabled *` 不命中 ::before。
-		k.Shadow(0, t.Space(0.5), t.Space(1), 0, internal.HandleShadow(t))
-		if cfg.loading {
-			// 滑块里的旋转指示：Spinner 的布局尺寸是字号的 1.25 倍，
-			// 用 Scale 缩到滑块内部，布局仍占一个滑块宽。
-			k.Children(func() {
-				ui.Spinner(c).TextColor(t.Accent).Scale(0.62, 0.62)
+		k.Children(func() {
+			// antd handle::before 的白色胶囊（handleBg 固定 #fff，不随主题取
+			// colorBgContainer）与阴影。disabled/loading 时阴影仍保留：
+			// `.ant-switch-disabled *` 不命中伪元素；只降 root opacity。
+			face := ui.Box(c).Height(knob).Width(faceW).Shrink(0).Center().
+				MarginStart(-insetStart).
+				Radius(knob / 2).Background(white)
+			// 宽度已经由上面两个 AnimateTo 的 inset 逐帧算好；不能再挂 Width
+			// Transition，否则二次插值会让 200ms 到不了目标宽度。
+			face.Transition(ui.ElementTransition{
+				Duration: handleMotion.Duration,
+				Ease:     handleMotion.Ease,
+				Colors:   true,
+				Shadows:  true,
 			})
-		}
+			face.Shadow(0, t.Space(0.5), t.Space(1), 0, internal.HandleShadow(t))
+			if cfg.loading {
+				// 滑块里的旋转指示：Spinner 的布局尺寸是字号的 1.25 倍，
+				// 用 Scale 缩到滑块内部，布局仍占一个滑块宽。
+				face.Children(func() {
+					ui.Spinner(c).TextColor(t.Accent).Scale(0.62, 0.62)
+				})
+			}
+		})
 	}
 	track.Children(func() {
 		// 关：滑块在左、文字在右；开：文字在左、滑块在右（antd inner 布局）。

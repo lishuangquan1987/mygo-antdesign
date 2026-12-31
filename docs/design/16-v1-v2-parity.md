@@ -517,10 +517,76 @@
   与 `gallery` 基线文件无 diff。新增 3 个顶层测试、`TestUIUXMotion*` 24 个、
   token 子测 21 个。无头 Tester 未做真实桌面窗口人工验收（既有边界）。
 
+### Round 9（2026-12-31）：Switch 按下 handle 的 -30% 拉伸
+
+- **背景**：antd 6.7.2 `switch/style/index.js` 的 `switchHandleActiveInset`
+  为 `'-30%'`；非禁用态 `:active` 把 `.ant-switch-handle::before` 的
+  `inset-inline-end/start` 从 0 改到 -30%，只向轨道内侧拉长白底，且
+  `handle`/`::before` 的 `all 200ms ease-in-out` 与 Round 4 共用
+  `MotionSwitchHandle`。loading 在 antd Switch 中并入 mergedDisabled，也不
+  触发 active。Round 4 已登记此缺口（§3），本轮只做这项 handle 按下动效。
+- **实现**：`ant/switch.go::knobEl` 把原来直接画白底/阴影的 `k` 拆成固定
+  滑块尺寸的外框（仍 `Key("ant.switch.handle")`、200ms Position 位移）与
+  内层 `face`。`track.Pressed()` 且非禁用/加载时：关态令右 inset 目标
+  `knob*0.30`、开态令左 inset 目标 `knob*0.30`，否则两侧均为 0。左右
+  inset 分别走 `track.AnimateTo("ant.switch.handle.insetStart"/"insetEnd",
+  target, MotionSwitchHandle)`（200ms ease-in-out）；`faceW = knob +
+  insetStart + insetEnd`，外层固定逻辑 `AlignItems(Start)`，face 用逻辑
+  `MarginStart(-insetStart)`（不是物理左 margin）同时实现扩展，LTR/RTL
+  都与 antd 各自补间的两个逻辑 CSS inset 属性镜像一致：关态固定 inline
+  start 边、开态固定 inline end 边。松开点击时 `on` 翻转、target 归 0，但
+  两个 inset 从
+  当前值各自收回：t0 保持按下末帧，不再因新 on 立刻翻锚点跳边（也覆盖
+  按住期间换态的平滑换边）；到 200ms 回到新开关态的静止滑块。
+  外层宽度始终是 knob，face 只是视觉溢出，不会改变轨道排版或文字位置。
+  face 的宽度已由 `AnimateTo` 驱动，所以不再挂 `ElementTransition.Width`
+  （实测二次插值会滞后，200ms 只到 18.7px）；face 保留 200ms Colors/Shadows
+  Transition，disabled/loading 下 target=0 且不启动拉伸帧。移动白底/阴影到
+  face 后，默认/禁用/加载静态像素与旧 golden 完全一致。
+- **回归**：新增 `ant/uiux_switch_stretch_test.go` 1 个顶层
+  `TestUIUXMotionSwitchPressedHandleStretch`、11 个子测：
+  - `off_default`/`on_default`：按下 t0 仍 18px，80ms 中间宽，200ms 约
+    1.3×（像素 18→20→23）；关态左缘固定、开态右缘固定；取消按下 t0 仍
+    23px、80ms 中间、200ms 回到 18px 且无挂起帧；按下/取消都不改 on、不回调。
+  - `off_small`/`on_small`：12px knob 同样 12→13→16、锚定方向与收回报真。
+  - `label_stays_put`：带「开/关」轨道文字时，拉伸前、80ms 中间与 200ms
+    终点的文字 bounds 逐项不变。
+  - `rtl_off_default`/`rtl_on_default`：RTL 下关态 handle 在右、固定右缘
+    向物理左扩，开态在左、固定左缘向物理右扩；原宽→80ms 中间→200ms
+    1.3×，再用取消按下收回（修掉物理左 margin 在 RTL 向外越界的问题）。
+  - `release_click_off_to_on`/`release_click_on_to_off`：按住拉长 200ms
+    后 `Release`（真实点击）：on 翻转、OnChange 恰 +1；t0 白底与按下末帧
+    完全一致（不跳边/不瞬回），80ms 位移与收回均在中间，200ms 到新开关态
+    静止位置且无挂起帧。
+  - `disabled`/`loading`：按下不拉伸白底（disabled）、不启动挂起帧，on/calls
+    不变。
+- **边界**：Switch inner 的 padding/margin 文字滑动仍未实现，继续在 §3；
+  本轮不声称 inner 已对齐。`ToggleGroupSolid`、其他 §3 候选未做。
+- **独立审查**：只读子智能体对照 antd 6.7.2 `switch/style/index.js` 的
+  `-30%` inset、`:active`/disabled/loading 与 200ms ease-in-out；探针覆盖
+  LTR/RTL、按压/取消、双向松开点击、按住中改 on/disabled、短按后松开与
+  回程中再按，确认从当前值继续补间、无跳边、OnChange 恰一次。首轮实测
+  1 条 P2：face 的物理左 margin 配合逻辑 AlignItems(Start) 在 RTL 开态
+  按下时向轨道外侧扩展；已改逻辑 `MarginStart(-insetStart)`，新增 RTL
+  两态与 label 80ms 中段断言（1 顶层/11 子测），复核 RTL 开态
+  `254..271→254..276`、关态 `276..293→271..293`，LTR 逐字节不变；把
+  新 RTL 测试放回物理 margin 快照会 FAIL。新测试在原 9 子测中有 7 个在
+  HEAD 旧实现上 FAIL（disabled/loading 只保护既有 guard，非假过）。最终
+  **P1/P2/P3=0**。
+- **最终验证**：`go test -count=1 ./...` 全绿（ant 14.012s、samples 67.914s、
+  gallery 12.694s、docs/tutorial 30.718s、tools/docsite 23.035s、internal
+  1.803s 等）；`go test -count=1 ./samples -run '^TestControlScreenshots$'`
+  PASS 39.122s、`go test -count=1 ./gallery -run '^TestGalleryBaselines$'`
+  PASS 0.671s；`gofmt -l .` 无输出，`go vet ./...`、`golangci-lint run ./...`
+  （0 issues）、`go run ./internal/check`、`git diff --check` 通过；
+  `samples/testdata/golden` 与 `gallery` 基线文件无 diff。`TestUIUXMotion*`
+  24→25 个、token 子测 21 个。无头 Tester 未做真实桌面窗口人工验收
+  （既有边界）。
+
 ## 3. 后续候选（待做，不声称完成）
 
-- Switch inner 的 padding/margin 文字滑动与按下时 handle `::before` 的 -30%
-  拉伸。
+- Switch inner 的 padding/margin 文字滑动仍未做；Round 9 只补了按下
+  handle 的 -30% 拉伸。
 - v2 的 `ToggleGroupSolid`（solid 实底按钮组）尚未在 v1 暴露/实现；
   本轮只补 v1 已有 outline `ToggleGroup` 与 `Toggle` 单按钮的状态色。
 - Segmented 禁用态仍沿用 v1 既有 item 静态底色/描边分支；v2 的禁用选中

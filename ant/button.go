@@ -217,6 +217,9 @@ func Button(c *ui.Context, label string, opts ...ControlOption) ui.Element {
 			bg, fg, border = pal.BgHover, pal.FgHover, pal.BorderHover
 		}
 	}
+	// v0.11.1 的 ElementTransition 只补间背景 / 描边 / 阴影，文字色不随之
+	// 过渡；这里用 AnimateColor 驱动按钮文字与图标共用的前景色。
+	fg = el.AnimateColor("ant.button.fg", fg, internal.MotionMid())
 
 	el.Background(bg)
 	// antd 所有按钮都保留 1px 描边（无描边变体用透明描边），否则 text/link/
@@ -229,6 +232,17 @@ func Button(c *ui.Context, label string, opts ...ControlOption) ui.Element {
 	} else {
 		el.Border(1, ui.Transparent)
 	}
+
+	// antd 6.7.2 Button 根节点：color / background / border / box-shadow
+	// 200ms motionEaseInOut。v1 每帧按 Hovered/Pressed 取色，需要显式挂
+	// ElementTransition 才会在状态切换时逐帧补间，而不是硬切。
+	buttonMotion := internal.MotionMid()
+	el.Transition(ui.ElementTransition{
+		Duration: buttonMotion.Duration,
+		Ease:     buttonMotion.Ease,
+		Colors:   true,
+		Shadows:  true,
+	})
 
 	// loading：整颗按钮 65% 不透明度（antd opacityLoading），点击被拦截。
 	if cfg.loading {

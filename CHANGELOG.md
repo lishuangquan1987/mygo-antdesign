@@ -2,6 +2,22 @@
 
 本文件记录 mygo-antdesign 的版本变更。格式参考 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，版本号遵循 [语义化版本](https://semver.org/lang/zh-CN/)。**当前版本以 [Releases](https://github.com/lishuangquan1987/mygo-antdesign/releases) 为准**，本文件不手写"当前版本号"，避免与 README / `mygo.json` 漂移。
 
+## [Unreleased]
+
+### 动效对齐（2026-12-31，Round 1）：Button 与输入家族状态色过渡
+
+- 新增 `internal/motion.go`：antd 6.7.2 的 `motionEaseInOut` / CSS ease 等曲线与
+  100/200/300ms `MotionFast/Mid/Slow`，并移植浮层 zoom/slide 与 Collapse 的后续复用常量。
+- `ant.Button` 背景、描边、阴影使用 200ms `motionEaseInOut` 的 `ui.ElementTransition`；文字/图标
+  前景色用 `el.AnimateColor` 同步补间。TextInput（含 Password / Search / Buffer）与 NumberInput
+  描边/阴影 200ms CSS ease，TextArea / TextAreaBuffer 300ms CSS ease，SearchInput 右侧搜索按钮
+  200ms `motionEaseInOut`（图标前景色同步 `AnimateColor`）。默认 / 禁用状态取色不变，默认静态
+  渲染与旧 golden 不变。新增 `MotionInput` / `MotionTextArea` 专用时长/曲线 token 复用。
+- 新增 `ant/uiux_motion_test.go` 8 个虚拟时钟像素回归（Button 底色/文字、TextInput、TextArea、
+  TextAreaBuffer、NumberInput、SearchInput 按钮 hover 及图标 disabled 切换；中间帧 + 到位 +
+  无后续帧）。详细台账见
+  `docs/design/16-v1-v2-parity.md` §2 Round 1。
+
 ## [1.0.2] - 2026-12-17
 
 ### 修复（v1.0.2）

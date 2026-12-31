@@ -75,6 +75,15 @@ func inputFrame(c *ui.Context, t *ui.Theme, cfg *controlConfig) ui.Element {
 			el.Border(1, inputStatusColor(t, cfg.inputStatus()))
 		}
 	}
+	// antd 6 Input: `transition: all .2s`（CSS ease）；悬停 / 聚焦描边与
+	// 聚焦光环都随 200ms 过渡，而不是逐帧硬切。
+	inputMotion := internal.MotionInput()
+	el.Transition(ui.ElementTransition{
+		Duration: inputMotion.Duration,
+		Ease:     inputMotion.Ease,
+		Colors:   true,
+		Shadows:  true,
+	})
 	return el
 }
 
@@ -396,6 +405,15 @@ func TextArea(c *ui.Context, value *string, opts ...ControlOption) ui.Element {
 			}
 		}
 		fireInputEvents(inp, cfg)
+		// antd textarea/style: `transition: all 300ms`（CSS ease）：边框与
+		// 聚焦光环用 300ms 过渡。
+		textAreaMotion := internal.MotionTextArea()
+		el.Transition(ui.ElementTransition{
+			Duration: textAreaMotion.Duration,
+			Ease:     textAreaMotion.Ease,
+			Colors:   true,
+			Shadows:  true,
+		})
 		return el
 	}
 	if cfg.showCount {
@@ -455,6 +473,15 @@ func SearchInput(c *ui.Context, query *string, opts ...ControlOption) ui.Element
 			}
 		}
 		btn.Background(bg).Border(1, border)
+		fg = btn.AnimateColor("ant.input.search.fg", fg, internal.MotionMid())
+		// 右侧 Search 按钮沿用 Button 的 200ms motionEaseInOut 状态色过渡。
+		searchMotion := internal.MotionMid()
+		btn.Transition(ui.ElementTransition{
+			Duration: searchMotion.Duration,
+			Ease:     searchMotion.Ease,
+			Colors:   true,
+			Shadows:  true,
+		})
 		btn.Children(func() {
 			Icon(c, Search, IconSizeDIP(internal.Rem(t, 1.0)), IconColor(fg))
 		})
@@ -675,6 +702,14 @@ func NumberInput(c *ui.Context, value *float64, opts ...ControlOption) ui.Elemen
 	if !cfg.disabled && inp.Focused() {
 		inputFocusRing(frame, t, cfg)
 	}
+	// antd InputNumber 继承 Input 的 `transition: all .2s`（CSS ease）。
+	inputMotion := internal.MotionInput()
+	frame.Transition(ui.ElementTransition{
+		Duration: inputMotion.Duration,
+		Ease:     inputMotion.Ease,
+		Colors:   true,
+		Shadows:  true,
+	})
 	return frame
 }
 

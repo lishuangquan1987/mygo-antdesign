@@ -264,6 +264,15 @@ func TextAreaBuffer(c *ui.Context, value *ui.TextBuffer, opts ...ControlOption) 
 		inputFocusRing(el, t, cfg)
 	}
 	fireInputEvents(inp, cfg)
+	// TextAreaBuffer 复用 TextArea 的外观与交互状态；沿用 textarea 的
+	// 300ms CSS ease 描边/阴影过渡。
+	textAreaMotion := internal.MotionTextArea()
+	el.Transition(ui.ElementTransition{
+		Duration: textAreaMotion.Duration,
+		Ease:     textAreaMotion.Ease,
+		Colors:   true,
+		Shadows:  true,
+	})
 	return el
 }
 

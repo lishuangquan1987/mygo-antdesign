@@ -14,6 +14,16 @@ func uiuxMotionRGB(c color.RGBA, r, g, b uint8) bool {
 	return c.R == r && c.G == g && c.B == b && c.A == 255
 }
 
+func uiuxMotionNearRGB(c color.RGBA, r, g, b uint8, tol int) bool {
+	diff := func(a, b uint8) int {
+		if a > b {
+			return int(a - b)
+		}
+		return int(b - a)
+	}
+	return c.A == 255 && diff(c.R, r) <= tol && diff(c.G, g) <= tol && diff(c.B, b) <= tol
+}
+
 func uiuxMotionButton(t *testing.T, tt *ui.Tester, name string) ui.Rect {
 	t.Helper()
 	a, ok := tt.AccessByRole(ui.RoleButton, name)
@@ -388,5 +398,131 @@ func TestUIUXMotionSearchInputButtonIconTransition(t *testing.T) {
 	}
 	if tt.FramePending() {
 		t.Fatal("搜索按钮图标过渡结束后仍请求帧")
+	}
+}
+
+// Round 2 用例的 “Advance(80ms) 中间色” 是 Tester 推进后的末帧（默认 60Hz
+// 约 66.7ms），不是 80ms 的理论进度；断言固定该帧的实测颜色。
+//
+// TestUIUXMotionCheckboxStateColorTransition：antd Checkbox 方块的状态色
+// 过渡 300ms CSS ease；v1 选中/取消与 hover 都直接改 box 背景/描边，需要
+// 补间。取方块左上内部像素，避开居中白勾。
+func TestUIUXMotionCheckboxStateColorTransition(t *testing.T) {
+	checked := false
+	tt := ui.NewTester(func(c *ui.Context) {
+		ant.Apply(c, ant.Light())
+		ui.Column(c).Padding(24).Children(func() {
+			ant.Checkbox(c, &checked, "同意协议")
+		})
+	}, 320, 120)
+	tt.Frame()
+	tt.Move(2, 2)
+	tt.Frame()
+	tt.Advance(time.Second)
+	tt.Frame()
+	px := func() color.RGBA { return tt.Image().RGBAAt(28, 26) }
+	white := color.RGBA{R: 255, G: 255, B: 255, A: 255}
+	accent := color.RGBA{R: 22, G: 119, B: 255, A: 255}
+	if got := px(); got != white {
+		t.Fatalf("未选 Checkbox 方块内部 = %v，want #ffffff", got)
+	}
+	checked = true
+	tt.Frame()
+	if got := px(); got != white {
+		t.Fatalf("选中首帧方格已跳到目标色: %v", got)
+	}
+	tt.Advance(80 * time.Millisecond)
+	mid := px()
+	if !uiuxMotionNearRGB(mid, 174, 208, 255, 2) {
+		t.Fatalf("Checkbox 选中 Advance(80ms) 中间色 = %v，want ≈ rgb(174 208 255)（EaseCSS 曲线）", mid)
+	}
+	tt.Advance(300 * time.Millisecond)
+	if got := px(); got != accent {
+		t.Fatalf("Checkbox 选中 380ms 方块 = %v，want #1677ff", got)
+	}
+	if tt.FramePending() {
+		t.Fatal("Checkbox 方块过渡结束后仍请求帧")
+	}
+}
+
+// TestUIUXMotionRadioStateColorTransition：antd Radio 外环状态色 200ms
+// CSS ease（内点几何另属后续）；选中时环体/底色从白变主色应有中间帧。
+func TestUIUXMotionRadioStateColorTransition(t *testing.T) {
+	selected := "b"
+	tt := ui.NewTester(func(c *ui.Context) {
+		ant.Apply(c, ant.Light())
+		ui.Column(c).Padding(24).Children(func() {
+			ant.Radio(c, &selected, "a", "选项")
+		})
+	}, 320, 120)
+	tt.Frame()
+	tt.Move(2, 2)
+	tt.Frame()
+	tt.Advance(time.Second)
+	tt.Frame()
+	px := func() color.RGBA { return tt.Image().RGBAAt(29, 27) }
+	white := color.RGBA{R: 255, G: 255, B: 255, A: 255}
+	accent := color.RGBA{R: 22, G: 119, B: 255, A: 255}
+	if got := px(); got != white {
+		t.Fatalf("未选 Radio 环内底色 = %v，want #ffffff", got)
+	}
+	selected = "a"
+	tt.Frame()
+	if got := px(); got != white {
+		t.Fatalf("Radio 选中首帧外环已跳到目标色: %v", got)
+	}
+	tt.Advance(80 * time.Millisecond)
+	mid := px()
+	if !uiuxMotionNearRGB(mid, 121, 177, 255, 2) {
+		t.Fatalf("Radio 选中 Advance(80ms) 中间色 = %v，want ≈ rgb(121 177 255)（EaseCSS 曲线）", mid)
+	}
+	tt.Advance(200 * time.Millisecond)
+	if got := px(); got != accent {
+		t.Fatalf("Radio 选中 280ms 外环 = %v，want #1677ff", got)
+	}
+	if tt.FramePending() {
+		t.Fatal("Radio 外环过渡结束后仍请求帧")
+	}
+}
+
+// TestUIUXMotionSwitchStateColorTransition：antd Switch 轨道底色 200ms
+// CSS ease（根 transition 未指定 timing-function；200ms 时选中主色）。取打开前被白色滑块盖住、打开后露出的
+// 轨道像素；打开首帧先显示旧关闭色，再经中间色到主色。
+func TestUIUXMotionSwitchStateColorTransition(t *testing.T) {
+	on := false
+	tt := ui.NewTester(func(c *ui.Context) {
+		ant.Apply(c, ant.Light())
+		ui.Column(c).Padding(24).Children(func() {
+			ant.Switch(c, &on, ant.AriaLabel("动效开关"))
+		})
+	}, 320, 120)
+	tt.Frame()
+	tt.Move(2, 2)
+	tt.Frame()
+	tt.Advance(time.Second)
+	tt.Frame()
+	track, ok := tt.AccessByRole(ui.RoleSwitch, "动效开关")
+	if !ok {
+		t.Fatal("找不到 Switch")
+	}
+	x, y := int(track.Bounds.X)+16, int(track.Bounds.Y+track.Bounds.H/2)
+	px := func() color.RGBA { return tt.Image().RGBAAt(x, y) }
+	on = true
+	tt.Frame()
+	first := px()
+	if !uiuxMotionRGB(first, 191, 191, 191) {
+		t.Fatalf("Switch 打开首帧轨道 = %v，want 关闭色 #bfbfbf", first)
+	}
+	tt.Advance(80 * time.Millisecond)
+	mid := px()
+	if !uiuxMotionNearRGB(mid, 94, 149, 228, 2) {
+		t.Fatalf("Switch 打开 Advance(80ms) 中间色 = %v，want ≈ rgb(94 149 228)（EaseCSS 曲线）", mid)
+	}
+	tt.Advance(200 * time.Millisecond)
+	if got := px(); !uiuxMotionRGB(got, 22, 119, 255) {
+		t.Fatalf("Switch 打开 280ms 轨道 = %v，want #1677ff", got)
+	}
+	if tt.FramePending() {
+		t.Fatal("Switch 轨道过渡结束后仍请求帧")
 	}
 }

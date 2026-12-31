@@ -60,6 +60,15 @@ func switchControl(c *ui.Context, on *bool, cfg *controlConfig) ui.Element {
 			track.Background(internal.TextTertiary(t))
 		}
 	}
+	// antd 6.7.2 Switch 根 `.ant-switch` 是 transition: all 200ms，不写
+	// timing-function → CSS 默认 ease（ease-in-out 属于 handle/inner 几何）。
+	// 本轮只声明并实现轨道底色；滑块位移/阴影留待后续几何动效。
+	switchMotion := internal.MotionSwitch()
+	track.Transition(ui.ElementTransition{
+		Duration: switchMotion.Duration,
+		Ease:     switchMotion.Ease,
+		Colors:   true,
+	})
 	if cfg.disabled || cfg.loading {
 		track.Disabled(true)
 		// antd 禁用 / 加载：整体 opacity 0.65，而非 MyGo 的 50% 置灰。

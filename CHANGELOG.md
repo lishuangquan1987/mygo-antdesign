@@ -18,6 +18,19 @@
   无后续帧）。详细台账见
   `docs/design/16-v1-v2-parity.md` §2 Round 1。
 
+### 动效对齐（Round 2）：Checkbox / Radio / Switch 状态色过渡
+
+- 新增 `internal.MotionCheckbox`（300ms CSS ease）、`MotionRadioRing`（200ms CSS ease）与
+  `MotionSwitch`（200ms CSS ease；antd 根 Switch 的 `transition: all` 未指定 timing-function）
+  token；Checkbox 方块背景/描边、Radio 外环/圆底、Switch 轨道接入 `ui.ElementTransition`
+  颜色过渡。勾/半选中心点颜色及 scale/opacity、Switch 滑块位移/阴影仍为后续几何动效，
+  未在本次声称完成。
+- `ant/uiux_motion_test.go` 追加 3 个虚拟时钟像素回归（文件累计 11 个）：Checkbox 选中、
+  Radio 选中、Switch 打开的首帧/`Advance(80ms)` 末帧实测中间色（±2）/到位色/无挂起帧
+  （默认 60Hz 末帧约 66.7ms）；新增
+  `internal/motion_test.go` 固定全部 Motion token 的时长与曲线归属。默认静态颜色与旧 golden
+  不变。详细范围与边界见 `docs/design/16-v1-v2-parity.md` §2 Round 2。
+
 ## [1.0.2] - 2026-12-17
 
 ### 修复（v1.0.2）

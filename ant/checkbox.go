@@ -100,6 +100,13 @@ func checkboxFace(c *ui.Context, t *ui.Theme, cfg *controlConfig, checked, mixed
 			ui.Box(c).Size(t.Space(2), t.Space(2)).Background(dot)
 		}
 	})
+	// antd 6.7.2 checkbox/style/index.js:66：方块 all 300ms（默认 CSS ease）。
+	boxTransition := internal.MotionCheckbox()
+	box.Transition(ui.ElementTransition{
+		Duration: boxTransition.Duration,
+		Ease:     boxTransition.Ease,
+		Colors:   true,
+	})
 	return box
 }
 
@@ -294,6 +301,14 @@ func Radio[T comparable](c *ui.Context, selected *T, value T, label string, opts
 				d := t.Space(1.5)
 				p.Fill(ui.Rect{X: r.X + (r.W-d)/2, Y: r.Y + (r.H-d)/2, W: d, H: d}, inner, d/2)
 			}
+		})
+		// antd radio/style/index.js:143-158：外环 transition: all 200ms（CSS ease）。
+		radioMotion := internal.MotionRadioRing()
+		dot.Transition(ui.ElementTransition{
+			Duration: radioMotion.Duration,
+			Ease:     radioMotion.Ease,
+			Colors:   true,
+			Shadows:  true,
 		})
 		ui.Text(c, label).TextColor(checkboxLabelColor(t, cfg)).FontSize(t.FontSize)
 	})

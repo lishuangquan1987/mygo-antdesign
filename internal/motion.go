@@ -92,6 +92,19 @@ func MotionTextArea() ui.Animation {
 	return ui.Animation{Duration: MotionSlow().Duration, Ease: EaseCSS}
 }
 
+// MotionCheckbox / MotionRadioRing / MotionSwitch 是选择类控件的 antd 6.7.2
+// 状态色过渡：Checkbox 方块 300ms CSS ease，Radio 外环 200ms CSS ease，
+// Switch 根轨道 transition: all 200ms（未写 timing-function → CSS 默认 ease）。
+func MotionCheckbox() ui.Animation {
+	return ui.Animation{Duration: MotionSlow().Duration, Ease: EaseCSS}
+}
+func MotionRadioRing() ui.Animation {
+	return ui.Animation{Duration: MotionMid().Duration, Ease: EaseCSS}
+}
+func MotionSwitch() ui.Animation {
+	return ui.Animation{Duration: MotionMid().Duration, Ease: EaseCSS}
+}
+
 // MotionZoomIn / MotionZoomFastIn / MotionSlideIn 是 antd 浮层 motion 的入场
 // 曲线（style/motion/{zoom,slide}.js）。v1 的 ui.ElementTransition 用
 // ExitEase 填退场曲线（zoom → EaseInOutCirc，slide → EaseInQuint）。

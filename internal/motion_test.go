@@ -1,0 +1,47 @@
+package internal
+
+import (
+	"testing"
+	"time"
+
+	"github.com/egoist/mygo/ui"
+)
+
+// TestMotionTimingTokens 固定内部动效 token 的时长与曲线归属，防止把
+// Switch 根轨道（CSS 默认 ease）错配成 ease-in-out 或把 Input 的 CSS ease
+// 错换为 motionEaseInOut；控件测试另有像素补间断言。
+func TestMotionTimingTokens(t *testing.T) {
+	cases := []struct {
+		name string
+		got  ui.Animation
+		want ui.Animation
+	}{
+		{"MotionFast", MotionFast(), ui.Animation{Duration: 100 * time.Millisecond, Ease: EaseAntdInOut}},
+		{"MotionMid", MotionMid(), ui.Animation{Duration: 200 * time.Millisecond, Ease: EaseAntdInOut}},
+		{"MotionSlow", MotionSlow(), ui.Animation{Duration: 300 * time.Millisecond, Ease: EaseAntdInOut}},
+		{"MotionInput", MotionInput(), ui.Animation{Duration: 200 * time.Millisecond, Ease: EaseCSS}},
+		{"MotionTextArea", MotionTextArea(), ui.Animation{Duration: 300 * time.Millisecond, Ease: EaseCSS}},
+		{"MotionCheckbox", MotionCheckbox(), ui.Animation{Duration: 300 * time.Millisecond, Ease: EaseCSS}},
+		{"MotionRadioRing", MotionRadioRing(), ui.Animation{Duration: 200 * time.Millisecond, Ease: EaseCSS}},
+		{"MotionSwitch", MotionSwitch(), ui.Animation{Duration: 200 * time.Millisecond, Ease: EaseCSS}},
+		{"MotionZoomIn", MotionZoomIn(), ui.Animation{Duration: 200 * time.Millisecond, Ease: EaseOutCirc}},
+		{"MotionZoomFastIn", MotionZoomFastIn(), ui.Animation{Duration: 100 * time.Millisecond, Ease: EaseOutCirc}},
+		{"MotionSlideIn", MotionSlideIn(), ui.Animation{Duration: 200 * time.Millisecond, Ease: EaseOutQuint}},
+		{"MotionCollapse", MotionCollapse(), ui.Animation{Duration: 300 * time.Millisecond, Ease: EaseCSS}},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			if tc.got.Duration != tc.want.Duration {
+				t.Errorf("duration = %v，want %v", tc.got.Duration, tc.want.Duration)
+			}
+			if tc.got.Delay != 0 || tc.got.Spring != tc.want.Spring {
+				t.Errorf("delay/spring changed: %+v", tc.got)
+			}
+			for _, x := range []float32{0.25, 0.4, 0.75} {
+				if got, want := tc.got.Ease(x), tc.want.Ease(x); got != want {
+					t.Errorf("ease(%v) = %v，want %v", x, got, want)
+				}
+			}
+		})
+	}
+}

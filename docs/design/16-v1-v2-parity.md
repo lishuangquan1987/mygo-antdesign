@@ -77,10 +77,59 @@
   tools/docsite 13.892s 等）；`go test -count=1 ./gallery -run '^TestGalleryBaselines$'`
   通过，旧基线无改动。无头 Tester 未做真实桌面窗口人工验收（既有边界）。
 
+### Round 2（2026-12-31）：Checkbox / Radio / Switch 状态色过渡
+
+- **Checkbox**：`ant/checkbox.go::checkboxFace` 给 16px 方块挂
+  `MotionCheckbox` 的 300ms `EaseCSS` Colors 过渡（antd checkbox/style index
+  `transition: all 300ms`）。`Checkbox` / `CheckboxState` / `CheckboxGroup` 主框
+  共用此 helper，方块背景/描边的 hover、选中、取消、半选（含配置切换）路径走
+  过渡。半选中心 8px 子块与勾图标的出现/颜色（含 disabled 图标/点色）仍是硬切；
+  勾/半选点的 scale/opacity 入场（antd 200ms EaseOutBack + 100ms delay）尚未做，
+  继续列在 §3。
+- **Radio**：`ant/checkbox.go::Radio` 外环/圆底挂 `MotionRadioRing` 的 200ms
+  `EaseCSS` Colors+Shadows 过渡（antd radio/style/ index 外环 `transition: all
+  200ms`）。内点 300ms EaseInOutCirc 的 scale/opacity 与 DrawOver 几何尚未做，
+  继续列在 §3。
+- **Switch**：`ant/switch.go::switchControl` 轨道挂 `MotionSwitch` 的 200ms
+  `EaseCSS` Colors 过渡（已对照 `antd-6.7.2/package/es/switch/style/index.js:250`
+  `transition: all ${motionDurationMid}` 未写 timing-function → CSS 默认 ease；
+  ease-in-out 只用于 handle/inner 几何）；开启/关闭与 off hover 走同一轨道颜色目标。
+  滑块位移、阴影变化（v2 的 Position/Shadow 项）尚未做，继续列在 §3。
+- **回归**：`ant/uiux_motion_test.go` 追加 3 个顶层测试（文件累计 11 个）：
+  - `TestUIUXMotionCheckboxStateColorTransition`：方块内部像素白 → `Advance(80ms)`
+    后实测中间色
+    ≈ `rgb(174 208 255)`（容差 ±2）→ 380ms `#1677ff`，最后无挂起帧；
+  - `TestUIUXMotionRadioStateColorTransition`：外环内部像素白 → `Advance(80ms)`
+    后实测中间色
+    ≈ `rgb(121 177 255)`（容差 ±2）→ 280ms `#1677ff` 主色，最后无挂起帧；
+  - `TestUIUXMotionSwitchStateColorTransition`：取打开前被滑块盖住、打开后露出的
+    轨道像素，打开首帧 `#bfbfbf`、`Advance(80ms)` 后实测中间色 ≈
+    `rgb(94 149 228)`（容差 ±2）、280ms `#1677ff`，最后无挂起帧。
+  三者均用 v0.11.1 虚拟时钟 `Advance`。中间色断言能抓住曲线或时长错配；新增
+  `internal/motion_test.go` 固定全部时长/曲线 token 的归属（尤其 Switch = EaseCSS
+  而非 EaseInOutCSS）。本轮像素回归直接断言的是 Checkbox 未选→选中、Radio
+  未选→选中、Switch 关闭→打开；hover、反向取消、半选与 disabled 只由同一实现
+  路径覆盖，未另设像素子测。这里的 `Advance(80ms)` 中值取自 Tester 该次推进的末帧
+  （默认 60Hz 下约 66.7ms），不是 80ms 的理论进度值。默认静态帧与旧 golden 不变。
+- **独立审查**：只读子智能体确认 P1=0，提出 1 条 P2（`MotionSwitch` 错用了
+  `EaseInOutCSS`，antd 6.7.2 根规则缺省为 CSS ease）与 4 条 P3（测试未钉曲线、
+  台账漏掉 Select 待办、Checkbox/测试覆盖措辞偏宽）。已改 `EaseCSS`、新增 token
+  单测与 80ms 末帧中间色断言、恢复 Select 待办并收窄覆盖口径；复核确认 P1/P2=0，
+  最后的采样时刻措辞修正也复跑通过。
+- **最终验证**：`go test -count=1 ./...` 全绿（ant 6.592s、samples 58.709s、
+  docs/tutorial 38.838s、gallery 7.089s、tools/docsite 18.473s 等）；
+  `go test -count=1 ./gallery -run '^TestGalleryBaselines$'` 通过；`gofmt -l .`
+  无输出，`go vet ./...`、`golangci-lint run ./...`（0 issues）、
+  `go run ./internal/check`、`git diff --check` 通过。无头 Tester 未做真实桌面
+  窗口人工验收（既有边界）。
+
 ## 3. 后续候选（待做，不声称完成）
 
-- 选择 / Checkbox / Radio / Switch / Toggle 的 hover、按下、勾选状态色过渡，以及
+- Radio 内点 / Checkbox 勾的 scale+opacity 入场（固定时长、延迟、Ease 曲线），
+  Switch 滑块的位移/阴影，以及 Toggle / ToggleGroup / Segmented 的状态色过渡；
   v2 的点击 Wave（v0.11.1 有 DrawOver，但需要按该版本 Painter API 重写验证）。
+- Select / SelectMulti / SelectSearch / Cascader / TreeSelect 等触发器的
+  hover / focus 描边、焦点阴影状态色过渡（v1 目前仍是瞬变）；本轮没有覆盖 Select。
 - 浮层进入/退出（Tooltip/Popover/Modal/Drawer/Select 等）的 antd zoom/slide 曲线；v0.11.1
   DialogBase 关闭即返回 nil，需先验证退出 Transition / ghost 是否可用，不可假设 v2 原样可移。
 - 其余控件的动效与交互/无障碍对齐（以 v2 审计 §9.7 起、以及 v2 后续 UI/UX 台账为对照做

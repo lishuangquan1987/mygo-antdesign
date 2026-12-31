@@ -190,7 +190,7 @@ func Transfer(c *ui.Context, right *[]string, items []TransferItem, opts ...Cont
 					AlignItems(ui.Center).Gap(t.Space(2))
 				row.Children(func() {
 					// antd Transfer 行首是方形复选框，选中为主色实心 + 勾。
-					checkboxFace(c, t, cfg, (*picked)[key], false, row.Hovered())
+					checkboxFace(c, t, cfg, (*picked)[key], false, row.Hovered(), true)
 					ui.Text(c, label).TextColor(checkboxLabelColor(t, cfg)).FontSize(t.FontSize)
 				})
 				if cfg.disabled {

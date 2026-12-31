@@ -480,8 +480,10 @@ func TestUIUXMotionRadioStateColorTransition(t *testing.T) {
 	if got := px(); got != accent {
 		t.Fatalf("Radio 选中 280ms 外环 = %v，want #1677ff", got)
 	}
+	// 外环 200ms 已到位，但 300ms 内点几何仍在走；再到 380ms 才真正 settle。
+	tt.Advance(100 * time.Millisecond)
 	if tt.FramePending() {
-		t.Fatal("Radio 外环过渡结束后仍请求帧")
+		t.Fatal("Radio 外环与内点过渡结束后仍请求帧")
 	}
 }
 
@@ -524,5 +526,362 @@ func TestUIUXMotionSwitchStateColorTransition(t *testing.T) {
 	}
 	if tt.FramePending() {
 		t.Fatal("Switch 轨道过渡结束后仍请求帧")
+	}
+}
+
+// TestUIUXMotionCheckboxCheckTransition：antd Checkbox 勾入场 200ms
+// EaseOutBack、延迟 100ms；退场 scale 100ms EaseInBack、opacity 100ms
+// CSS 默认 ease。v1 用常驻勾 + AnimateTo→Scale / AnimateTo→Opacity
+// （Element.Opacity 钳制 0..1），隐藏态 scale(0)。采样点用 AccessByRole 的
+// Checkbox 行左缘 (x,y)；方块 16px，勾在 x+9,y+8，不受勾影响的底色内部点
+// 取 x+6,y+8。
+func TestUIUXMotionCheckboxCheckTransition(t *testing.T) {
+	checked := false
+	tt := ui.NewTester(func(c *ui.Context) {
+		ant.Apply(c, ant.Light())
+		ui.Column(c).Padding(24).Children(func() {
+			ant.Checkbox(c, &checked, "同意协议")
+		})
+	}, 320, 120)
+	tt.Frame()
+	tt.Move(2, 2)
+	tt.Frame()
+	tt.Advance(time.Second)
+	tt.Frame()
+	row, ok := tt.AccessByRole(ui.RoleCheckBox, "同意协议")
+	if !ok {
+		t.Fatal("找不到 Checkbox")
+	}
+	x, y := int(row.Bounds.X), int(row.Bounds.Y)
+	px := func(dx int) color.RGBA { return tt.Image().RGBAAt(x+dx, y+8) }
+	white := color.RGBA{R: 255, G: 255, B: 255, A: 255}
+	accent := color.RGBA{R: 22, G: 119, B: 255, A: 255}
+	if px(9) != white || px(6) != white {
+		t.Fatalf("未选中基线 = mark %v / bg %v，want 双白", px(9), px(6))
+	}
+	checked = true
+	tt.Frame()
+	if px(9) != white || px(6) != white {
+		t.Fatalf("选中首帧不该立即出现勾: mark %v / bg %v", px(9), px(6))
+	}
+	tt.Advance(80 * time.Millisecond)
+	tt.Frame()
+	if mark, bg := px(9), px(6); mark != bg {
+		t.Fatalf("勾在 100ms 延迟前已出现: mark %v / bg %v", mark, bg)
+	}
+	tt.Advance(50 * time.Millisecond)
+	tt.Frame()
+	if got := px(9); !uiuxMotionNearRGB(got, 116, 174, 255, 2) {
+		t.Fatalf("Checkbox 勾进场 130ms = %v，want ≈ rgb(116 174 255) 中间色", got)
+	}
+	tt.Advance(150 * time.Millisecond)
+	tt.Frame()
+	if px(9) == px(6) {
+		t.Fatalf("Checkbox 勾进场 280ms 仍与背景同色 %v", px(9))
+	}
+	tt.Advance(100 * time.Millisecond)
+	tt.Frame()
+	if got := px(9); !uiuxMotionNearRGB(got, 208, 228, 255, 2) {
+		t.Fatalf("Checkbox 勾进场 380ms = %v，want ≈ rgb(208 228 255)", got)
+	}
+	if got := px(6); got != accent {
+		t.Fatalf("Checkbox 选中底色 380ms = %v，want #1677ff", got)
+	}
+	if tt.FramePending() {
+		t.Fatal("Checkbox 勾进场结束后仍请求帧")
+	}
+
+	// 退场 100ms EaseInBack，不沿用入场的 100ms 延迟。
+	checked = false
+	tt.Frame()
+	if px(9) == px(6) {
+		t.Fatalf("Checkbox 勾退场首帧已消失: mark %v / bg %v", px(9), px(6))
+	}
+	tt.Advance(20 * time.Millisecond)
+	tt.Frame()
+	if got := px(9); !uiuxMotionNearRGB(got, 140, 188, 255, 2) {
+		t.Fatalf("Checkbox 勾退场 20ms = %v，want ≈ rgb(140 188 255)", got)
+	}
+	tt.Advance(80 * time.Millisecond)
+	tt.Frame()
+	if mark, bg := px(9), px(6); mark != bg {
+		t.Fatalf("Checkbox 勾退场 100ms 后仍可见: mark %v / bg %v", mark, bg)
+	}
+	tt.Advance(300 * time.Millisecond)
+	tt.Frame()
+	if px(9) != white || px(6) != white {
+		t.Fatalf("Checkbox 勾退场 settle = %v / %v，want 双白", px(9), px(6))
+	}
+	if tt.FramePending() {
+		t.Fatal("Checkbox 勾退场结束后仍请求帧")
+	}
+}
+
+// TestUIUXMotionCheckboxMixedTransition：Checkbox 半选中心 8×8 点在
+// 100ms EaseInBack 中缩放淡入/淡出；底色一直是 Surface，所以中心像素能
+// 直接分辨点。常驻点放在覆盖内容盒的绝对层里，不挤偏同框的勾。
+func TestUIUXMotionCheckboxMixedTransition(t *testing.T) {
+	state := ui.CheckOff
+	tt := ui.NewTester(func(c *ui.Context) {
+		ant.Apply(c, ant.Light())
+		ui.Column(c).Padding(24).Children(func() {
+			ant.CheckboxState(c, &state, "全选")
+		})
+	}, 320, 120)
+	tt.Frame()
+	tt.Move(2, 2)
+	tt.Frame()
+	tt.Advance(time.Second)
+	tt.Frame()
+	row, ok := tt.AccessByRole(ui.RoleCheckBox, "全选")
+	if !ok {
+		t.Fatal("找不到 CheckboxState")
+	}
+	x, y := int(row.Bounds.X), int(row.Bounds.Y)
+	px := func() color.RGBA { return tt.Image().RGBAAt(x+8, y+8) }
+	white := color.RGBA{R: 255, G: 255, B: 255, A: 255}
+	accent := color.RGBA{R: 22, G: 119, B: 255, A: 255}
+	if px() != white {
+		t.Fatalf("未选 CheckboxState 中心 = %v，want 白", px())
+	}
+	state = ui.CheckMixed
+	tt.Frame()
+	if px() != white {
+		t.Fatalf("半选首帧不该立即出现 8×8 点: %v", px())
+	}
+	for i := 0; i < 7; i++ {
+		tt.Advance(10 * time.Millisecond)
+		tt.Frame()
+	}
+	if got := px(); !uiuxMotionNearRGB(got, 228, 239, 255, 2) {
+		t.Fatalf("Checkbox 半选点 70ms = %v，want ≈ rgb(228 239 255)", got)
+	}
+	tt.Advance(30 * time.Millisecond)
+	tt.Frame()
+	if px() != accent {
+		t.Fatalf("Checkbox 半选点 100ms = %v，want #1677ff", px())
+	}
+	if tt.FramePending() {
+		t.Fatal("Checkbox 半选点入场结束后仍请求帧")
+	}
+
+	state = ui.CheckOff
+	tt.Frame()
+	if px() != accent {
+		t.Fatalf("半选点退场首帧 = %v，want 仍为 #1677ff", px())
+	}
+	for i := 0; i < 5; i++ {
+		tt.Advance(10 * time.Millisecond)
+		tt.Frame()
+	}
+	if got := px(); !uiuxMotionNearRGB(got, 209, 228, 255, 2) {
+		t.Fatalf("Checkbox 半选点退场 50ms = %v，want ≈ rgb(209 228 255)", got)
+	}
+	tt.Advance(50 * time.Millisecond)
+	tt.Frame()
+	if px() != white {
+		t.Fatalf("Checkbox 半选点退场 100ms = %v，want 白", px())
+	}
+	if tt.FramePending() {
+		t.Fatal("Checkbox 半选点退场结束后仍请求帧")
+	}
+}
+
+// TestUIUXMotionRadioDotTransition：Radio 内点 300ms EaseInOutCirc 缩放淡入/
+// 淡出。中心取圆环左上缘 (x+8,y+8)，外环底色对照取 (x+5,y+5)，避开内点。
+// 内点在 140ms 仍是中间半径/透明度，320ms 才 settle。
+func TestUIUXMotionRadioDotTransition(t *testing.T) {
+	selected := "b"
+	tt := ui.NewTester(func(c *ui.Context) {
+		ant.Apply(c, ant.Light())
+		ui.Column(c).Padding(24).Children(func() {
+			ant.Radio(c, &selected, "a", "选项")
+		})
+	}, 320, 120)
+	tt.Frame()
+	tt.Move(2, 2)
+	tt.Frame()
+	tt.Advance(time.Second)
+	tt.Frame()
+	row, ok := tt.AccessByRole(ui.RoleRadio, "选项")
+	if !ok {
+		t.Fatal("找不到 Radio")
+	}
+	x, y := int(row.Bounds.X), int(row.Bounds.Y)
+	pxCenter := func() color.RGBA { return tt.Image().RGBAAt(x+8, y+8) }
+	pxRing := func() color.RGBA { return tt.Image().RGBAAt(x+5, y+5) }
+	white := color.RGBA{R: 255, G: 255, B: 255, A: 255}
+	accent := color.RGBA{R: 22, G: 119, B: 255, A: 255}
+	if pxCenter() != white || pxRing() != white {
+		t.Fatalf("未选 Radio 基线 = %v / %v，want 双白", pxCenter(), pxRing())
+	}
+	selected = "a"
+	tt.Frame()
+	for i := 0; i < 7; i++ {
+		tt.Advance(20 * time.Millisecond)
+		tt.Frame()
+	}
+	if got := pxCenter(); !uiuxMotionNearRGB(got, 138, 187, 255, 2) {
+		t.Fatalf("Radio 内点 140ms 中心 = %v，want ≈ rgb(138 187 255)", got)
+	}
+	if got := pxRing(); !uiuxMotionNearRGB(got, 36, 127, 255, 2) {
+		t.Fatalf("Radio 外环 140ms = %v，want ≈ rgb(36 127 255)", got)
+	}
+	if pxCenter() == pxRing() {
+		t.Fatalf("Radio 内点 140ms 仍与环底同色: %v", pxCenter())
+	}
+	tt.Advance(180 * time.Millisecond)
+	tt.Frame()
+	if pxCenter() != white || pxRing() != accent {
+		t.Fatalf("Radio 内点 320ms = 中心 %v / 环 %v，want 白 / #1677ff", pxCenter(), pxRing())
+	}
+	if tt.FramePending() {
+		t.Fatal("Radio 内点入场结束后仍请求帧")
+	}
+
+	// 改选 b：内点同样 300ms 退出；外环只做 200ms 颜色过渡。
+	selected = "b"
+	tt.Frame()
+	for i := 0; i < 4; i++ {
+		tt.Advance(20 * time.Millisecond)
+		tt.Frame()
+	}
+	if got := pxCenter(); !uiuxMotionNearRGB(got, 248, 251, 255, 2) {
+		t.Fatalf("Radio 内点退场 80ms 中心 = %v，want ≈ rgb(248 251 255)", got)
+	}
+	if got := pxRing(); !uiuxMotionNearRGB(got, 181, 212, 255, 2) {
+		t.Fatalf("Radio 外环退场 80ms = %v，want ≈ rgb(181 212 255)", got)
+	}
+	if pxCenter() == pxRing() {
+		t.Fatalf("Radio 内点退场 80ms 已消失（与环底同色 %v）", pxCenter())
+	}
+	tt.Advance(240 * time.Millisecond)
+	tt.Frame()
+	if pxCenter() != white || pxRing() != white {
+		t.Fatalf("Radio 内点退场 320ms = %v / %v，want 双白", pxCenter(), pxRing())
+	}
+	if tt.FramePending() {
+		t.Fatal("Radio 内点退场结束后仍请求帧")
+	}
+}
+
+// TestUIUXMotionCheckboxGroupStartupSettled：CheckboxGroup 的主力状态从
+// 上一帧子项列表推导，首帧 items 还为空、第二帧才拿到初始 true/false。这个
+// “同步”不是用户切换，必须立即落位；否则固定时钟首帧会停在 off，且持续请求帧。
+func TestUIUXMotionCheckboxGroupStartupSettled(t *testing.T) {
+	run := func(t *testing.T, a, b bool, dx, dy int) {
+		t.Helper()
+		tt := ui.NewTester(func(c *ui.Context) {
+			ant.Apply(c, ant.Light())
+			ui.Column(c).Padding(24).Children(func() {
+				ant.CheckboxGroup(c, "通知方式", func() {
+					ant.Checkbox(c, &a, "邮件")
+					ant.Checkbox(c, &b, "短信")
+				})
+			})
+		}, 360, 200)
+		tt.Frame()
+		if tt.FramePending() {
+			t.Fatal("CheckboxGroup 首次同步仍在请求帧（初始状态不该发起补间）")
+		}
+		row, ok := tt.AccessByRole(ui.RoleCheckBox, "通知方式")
+		if !ok {
+			t.Fatal("找不到 CheckboxGroup 主框")
+		}
+		got := tt.Image().RGBAAt(int(row.Bounds.X)+dx, int(row.Bounds.Y)+dy)
+		if !uiuxMotionRGB(got, 22, 119, 255) {
+			t.Fatalf("CheckboxGroup 首次同步主框采样 = %v，want 立即落位主色 #1677ff", got)
+		}
+		tt.Frame()
+		if tt.FramePending() {
+			t.Fatal("CheckboxGroup 静置后仍在请求帧")
+		}
+	}
+	// a=true,b=false → 半选：中心采样半选点；a=true,b=true → 全选：取底色内部点，
+	// 验证 Round 2 的方块颜色 Transition 同样没有被首次同步误触发。
+	t.Run("mixed initial", func(t *testing.T) { run(t, true, false, 8, 8) })
+	t.Run("all selected initial", func(t *testing.T) { run(t, true, true, 4, 2) })
+	t.Run("first change after sync animates", func(t *testing.T) {
+		a, b := true, false
+		tt := ui.NewTester(func(c *ui.Context) {
+			ant.Apply(c, ant.Light())
+			ui.Column(c).Padding(24).Children(func() {
+				ant.CheckboxGroup(c, "通知方式", func() {
+					ant.Checkbox(c, &a, "邮件")
+					ant.Checkbox(c, &b, "短信")
+				})
+			})
+		}, 360, 200)
+		tt.Frame()
+		if tt.FramePending() {
+			t.Fatal("CheckboxGroup 首次同步仍在请求帧")
+		}
+		row, ok := tt.AccessByRole(ui.RoleCheckBox, "通知方式")
+		if !ok {
+			t.Fatal("找不到 CheckboxGroup 主框")
+		}
+		// 同步后不插入任何无变化的 Frame，立刻把 b 从 false 改为 true（mixed→on）。
+		// 同步帧的 box.Transition 必须以 Duration -1 注册过，否则 v0.11.1 把这
+		// 次 Transition 当 fresh，底色会直接跳到 #1677ff，跳过 300ms 补间。
+		b = true
+		tt.Frame()
+		tt.Advance(80 * time.Millisecond)
+		tt.Frame()
+		got := tt.Image().RGBAAt(int(row.Bounds.X)+4, int(row.Bounds.Y)+2)
+		if uiuxMotionRGB(got, 255, 255, 255) || uiuxMotionRGB(got, 22, 119, 255) {
+			t.Fatalf("CheckboxGroup 同步后首次变色直接到端点色 %v（缺 300ms 补间）", got)
+		}
+	})
+}
+
+// TestUIUXMotionCheckboxRetoggleDuringExit：勾退场 60ms（仍在 100ms 退场中）
+// 重新勾选。antd transition-delay 会冻结切换瞬间的中间值 100ms 再往 1 补；
+// v0.11.1 AnimateTo 的 Delay 则会让旧退场继续跑完，造成“先消失再入场”的闪烁。
+// checkboxMarkMotion 在目标带 Delay 且刚变化时先 Jump 到当前值再挂 Delay。
+func TestUIUXMotionCheckboxRetoggleDuringExit(t *testing.T) {
+	checked := true
+	tt := ui.NewTester(func(c *ui.Context) {
+		ant.Apply(c, ant.Light())
+		ui.Column(c).Padding(24).Children(func() {
+			ant.Checkbox(c, &checked, "同意协议")
+		})
+	}, 320, 120)
+	tt.Frame()
+	tt.Move(2, 2)
+	tt.Frame()
+	tt.Advance(time.Second)
+	tt.Frame()
+	row, ok := tt.AccessByRole(ui.RoleCheckBox, "同意协议")
+	if !ok {
+		t.Fatal("找不到 Checkbox")
+	}
+	x, y := int(row.Bounds.X), int(row.Bounds.Y)
+	px := func(dx int) color.RGBA { return tt.Image().RGBAAt(x+dx, y+8) }
+	accent := color.RGBA{R: 22, G: 119, B: 255, A: 255}
+
+	checked = false
+	tt.Frame()
+	tt.Advance(60 * time.Millisecond)
+	tt.Frame()
+	if px(9) == px(6) {
+		t.Fatalf("退场 60ms 勾已不可见（测试前置失败）: mark %v bg %v", px(9), px(6))
+	}
+	checked = true
+	tt.Frame()
+	tt.Advance(50 * time.Millisecond)
+	tt.Frame()
+	if px(9) == px(6) {
+		t.Fatalf("重新勾选 50ms 后勾已消失（旧退场走完，Delay 未冻结）: mark %v bg %v", px(9), px(6))
+	}
+	tt.Advance(350 * time.Millisecond)
+	tt.Frame()
+	if got := px(9); !uiuxMotionNearRGB(got, 208, 228, 255, 2) {
+		t.Fatalf("重新勾选 settle 后勾 = %v，want ≈ rgb(208 228 255)", got)
+	}
+	if got := px(6); got != accent {
+		t.Fatalf("重新勾选 settle 后底色 = %v，want #1677ff", got)
+	}
+	if tt.FramePending() {
+		t.Fatal("重新勾选退场重定向结束后仍请求帧")
 	}
 }

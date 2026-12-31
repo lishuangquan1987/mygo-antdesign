@@ -302,7 +302,7 @@ func Table(c *ui.Context, columns []TableColumn, rows [][]string, opts ...TableO
 					}
 					hc := ui.ButtonBase(c).Width(t.Space(8)).Center().Label(loc().SelectAll)
 					hc.Children(func() {
-						checkboxFace(c, t, &controlConfig{}, all, !all && some, hc.Hovered())
+						checkboxFace(c, t, &controlConfig{}, all, !all && some, hc.Hovered(), true)
 					})
 					if hc.Clicked() {
 						if all {
@@ -500,7 +500,7 @@ func Table(c *ui.Context, columns []TableColumn, rows [][]string, opts ...TableO
 							cb = ui.ButtonBase(c).Width(t.Space(8)).Height(internal.ControlHeight(t, cfg.size)).
 								Center().Label(loc().SelectAll)
 							cb.Children(func() {
-								checkboxFace(c, t, &controlConfig{}, selected, false, cb.Hovered())
+								checkboxFace(c, t, &controlConfig{}, selected, false, cb.Hovered(), true)
 							})
 						})
 						if cb.Clicked() {

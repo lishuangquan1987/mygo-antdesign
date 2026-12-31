@@ -31,6 +31,28 @@
   `internal/motion_test.go` 固定全部 Motion token 的时长与曲线归属。默认静态颜色与旧 golden
   不变。详细范围与边界见 `docs/design/16-v1-v2-parity.md` §2 Round 2。
 
+### 动效对齐（Round 3）：Checkbox 勾/半选点与 Radio 内点几何动效
+
+- Checkbox 勾入场 200ms `EaseOutBack` + 100ms 延迟（Scale 0→1、透明度 0→1），退场
+  Scale 100ms `EaseInBack`、透明度的 antd 基础规则 `opacity 100ms` 为默认 ease；半选
+  8×8 点缩放 100ms `EaseInBack`、透明度 100ms 默认 ease。v1 用 `AnimateTo→Scale` /
+  `AnimateTo→Opacity` 分管理两条曲线（Opacity 自带钳制，避免 `Motion.Opacity` 的超调
+  暗帧）；勾/点在状态切换时从当前值补间；勾退场途中重新勾选会先冻结当前值再走
+  100ms Delay（CSS transition-delay 语义，避免“先消失再入场”）。静态居中与旧 golden 不变。
+- Radio 内点由 `DrawOver` 改为常驻子节点，接 300ms `EaseInOutCirc` 的 Scale/Fade；
+  `v0.11.1` 的 Scale 0 为默认 1，隐藏态用 0.01 近似 antd 的 `scale(0)`，退场同为 300ms。
+- CheckboxGroup 首次由子项同步主框状态时（上一帧 items 为空 → 第二帧得到初始值）用
+  `Jump` 让勾/半选点立即落位；方框仍注册颜色 Transition 但同步帧 `Duration: -1`，
+  立即显示又保留记录，避免首帧停在未选和固定时钟空转，同时同步后下一帧立即改状态
+  仍走第一次真实颜色补间。
+- 新增 `MotionCheckboxCheck/CheckboxCheckExit/CheckboxMixed/CheckboxMarkFade/RadioDot`
+  token 及 17 个 token
+  时长/延迟/曲线子测；`ant/uiux_motion_test.go` 追加 5 个虚拟时钟像素回归（累计 16 个），
+  覆盖 Checkbox 勾入口延迟/中间帧/到位/退场、退场中重勾冻结、半选点入/出、Radio
+  内点入/出、组首次同步（mixed / all selected）立即落位及无挂起帧，并修正 Radio
+  颜色用例的 settle 时刻（内点 300ms）。范围与边界见
+  `docs/design/16-v1-v2-parity.md` §2 Round 3。
+
 ## [1.0.2] - 2026-12-17
 
 ### 修复（v1.0.2）

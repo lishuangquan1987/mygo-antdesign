@@ -105,6 +105,30 @@ func MotionSwitch() ui.Animation {
 	return ui.Animation{Duration: MotionMid().Duration, Ease: EaseCSS}
 }
 
+// MotionCheckboxCheck / MotionCheckboxCheckExit 是 antd 6.7.2 Checkbox 勾的
+// 入场（200ms EaseOutBack，延迟 100ms）与退场（100ms EaseInBack）；
+// MotionCheckboxMixed 是半选中心点（100ms EaseInBack）。
+// MotionRadioDot 是 Radio 内点（300ms EaseInOutCirc）。
+func MotionCheckboxCheck() ui.Animation {
+	return ui.Animation{Duration: MotionMid().Duration, Ease: EaseOutBack, Delay: MotionFast().Duration}
+}
+func MotionCheckboxCheckExit() ui.Animation {
+	return ui.Animation{Duration: MotionFast().Duration, Ease: EaseInBack}
+}
+func MotionCheckboxMixed() ui.Animation {
+	return ui.Animation{Duration: MotionFast().Duration, Ease: EaseInBack}
+}
+
+// MotionCheckboxMarkFade 是 antd checkbox ::after 基础规则里单独声明的
+// `opacity 100ms`（未写 timing-function → CSS 默认 ease）；checked 进入时
+// 由 200ms EaseOutBack 延迟 100ms 的 all 规则覆盖。
+func MotionCheckboxMarkFade() ui.Animation {
+	return ui.Animation{Duration: MotionFast().Duration, Ease: EaseCSS}
+}
+func MotionRadioDot() ui.Animation {
+	return ui.Animation{Duration: MotionSlow().Duration, Ease: EaseInOutCirc}
+}
+
 // MotionZoomIn / MotionZoomFastIn / MotionSlideIn 是 antd 浮层 motion 的入场
 // 曲线（style/motion/{zoom,slide}.js）。v1 的 ui.ElementTransition 用
 // ExitEase 填退场曲线（zoom → EaseInOutCirc，slide → EaseInQuint）。

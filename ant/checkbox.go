@@ -35,7 +35,7 @@ func Checkbox(c *ui.Context, checked *bool, label string, opts ...ControlOption)
 		row.Label(cfg.label)
 	}
 	row.Children(func() {
-		checkboxFace(c, t, cfg, *checked, false, row.Hovered())
+		checkboxFace(c, t, cfg, *checked, false, row.Hovered(), true)
 		ui.Text(c, label).TextColor(checkboxLabelColor(t, cfg)).FontSize(t.FontSize)
 	})
 	if cfg.disabled {
@@ -58,23 +58,59 @@ func checkboxLabelColor(t *ui.Theme, cfg *controlConfig) ui.Color {
 	return t.Text
 }
 
+// checkboxMarkMotion 把一个标记的 Scale 与透明度各自用 AnimateTo 补间，再写回元素。
+// 两条值可各走 antd 的曲线（v0.11.1 的 Pose 只有一条 Easing）；animate=false 时
+// 用 Jump 立即落位，供 CheckboxGroup 首次推导主框状态（上一帧尚无子项）用，避免
+// 初始同步也发起补间。Scale 走 AnimateTo 而不是 AnimatePose 是为了能用 Jump。
+// freeze=true 用于带 Delay 的重新入场：v0.11.1 的 Delay 会让旧退场继续跑完，
+// 而 CSS transition-delay 会冻结当下值；先把刚读到的当前值 Jump 落定，再挂
+// 同一个带 Delay 的 AnimateTo，才能延迟结束后从该值补向新目标。
+func checkboxMarkMotion(mark ui.Element, key string, scale, opacity float32,
+	scaleAnim, fadeAnim ui.Animation, animate, freeze bool) {
+	if animate {
+		s := mark.AnimateTo(key+".scale", scale, scaleAnim)
+		o := mark.AnimateTo(key+".opacity", opacity, fadeAnim)
+		if freeze && scaleAnim.Delay > 0 {
+			mark.Jump(key+".scale", s)
+			s = mark.AnimateTo(key+".scale", scale, scaleAnim)
+		}
+		if freeze && fadeAnim.Delay > 0 {
+			mark.Jump(key+".opacity", o)
+			o = mark.AnimateTo(key+".opacity", opacity, fadeAnim)
+		}
+		mark.Scale(s, s).Opacity(o)
+		return
+	}
+	s := mark.Jump(key+".scale", scale)
+	o := mark.Jump(key+".opacity", opacity)
+	mark.Scale(s, s).Opacity(o)
+}
+
 // checkboxFace 绘制 16px 复选方块（antd checkbox）：checked 实底 + 白勾；mixed 为
 // 白底灰描边 + 8px 主色方块点；未选中白底灰描边，悬停描边主色；禁用浅灰底。
-func checkboxFace(c *ui.Context, t *ui.Theme, cfg *controlConfig, checked, mixed, hovered bool) ui.Element {
+// animate=false 只用于 CheckboxGroup 首次状态同步，详见 checkboxMarkMotion。
+func checkboxFace(c *ui.Context, t *ui.Theme, cfg *controlConfig, checked, mixed, hovered, animate bool) ui.Element {
 	box := ui.Box(c).Size(t.Space(4), t.Space(4)).
 		Radius(internal.ControlRadius(t, Small)).Center().Shrink(0)
-	var fg ui.Color
+	checkFG := white
+	if cfg.disabled {
+		checkFG = internal.TextDisabled(t)
+	}
+	prevChecked := ui.Local(box, "ant.checkbox.prevChecked", func() bool { return checked })
+	prevMixed := ui.Local(box, "ant.checkbox.prevMixed", func() bool { return mixed })
+	checkChanged := *prevChecked != checked
+	mixedChanged := *prevMixed != mixed
+	*prevChecked = checked
+	*prevMixed = mixed
 	switch {
 	case cfg.disabled:
 		box.Background(internal.FillDisabled(t)).Border(1, t.Border)
-		fg = internal.TextDisabled(t)
 	case checked:
 		bg := t.Accent
 		if hovered {
 			bg = HoverColor(t, t.Accent)
 		}
 		box.Background(bg).Border(1, bg)
-		fg = white
 	case mixed:
 		box.Background(t.Surface).Border(1, t.Border)
 		if hovered {
@@ -87,26 +123,53 @@ func checkboxFace(c *ui.Context, t *ui.Theme, cfg *controlConfig, checked, mixed
 		}
 	}
 	box.Children(func() {
-		switch {
-		case checked:
-			Icon(c, Check, IconSizeDIP(t.Space(2.5)), IconColor(fg))
-		case mixed:
-			// antd 6 indeterminate：底色 colorBgContainer、描边 colorBorder（悬停才变主色，
-			// 已由上方 hovered 分支处理），中央 8×8 主色方块（::after scale(1)，无圆角）。
-			dot := t.Accent
-			if cfg.disabled {
-				dot = internal.TextDisabled(t)
-			}
-			ui.Box(c).Size(t.Space(2), t.Space(2)).Background(dot)
+		// antd Checkbox 勾：入场 200ms EaseOutBack + 100ms 延迟；退场 transform
+		// 100ms EaseInBack，而基础规则单独声明 opacity 100ms（CSS 默认 ease）。
+		// Scale 与透明度都走 AnimateTo→元素属性（Opacity 自带 0..1 钳制），因为
+		// v0.11.1 的 Pose 只有一条曲线，而 Motion.Opacity 超调不钳制。
+		check := Icon(c, Check, IconSizeDIP(t.Space(2.5)), IconColor(checkFG))
+		if checked {
+			checkboxMarkMotion(check, "ant.checkbox.check", 1, 1,
+				internal.MotionCheckboxCheck(), internal.MotionCheckboxCheck(), animate, checkChanged)
+		} else {
+			checkboxMarkMotion(check, "ant.checkbox.check", 0, 0,
+				internal.MotionCheckboxCheckExit(), internal.MotionCheckboxMarkFade(), animate, checkChanged)
 		}
+		// antd 6 indeterminate：中央 8×8 主色方块（::after scale(1)，无圆角）。
+		// 半选点 100ms EaseInBack 入场/退场，隐藏态同 antd 的 scale(0)。
+		dot := t.Accent
+		if cfg.disabled {
+			dot = internal.TextDisabled(t)
+		}
+		// 常驻勾仍占原来的居中流式位置；半选点用同内容盒大小的绝对层覆盖，
+		// 避免两个标记同时存在时并排布局把勾挤偏。
+		mixedLayer := ui.Box(c).Absolute().Left(0).Top(0).
+			Size(t.Space(4)-2, t.Space(4)-2).Center()
+		mixedLayer.Children(func() {
+			mixedMark := ui.Box(c).Size(t.Space(2), t.Space(2)).Background(dot)
+			mixedMotion := internal.MotionCheckboxMixed()
+			if mixed {
+				checkboxMarkMotion(mixedMark, "ant.checkbox.mixed", 1, 1,
+					mixedMotion, internal.MotionCheckboxMarkFade(), animate, mixedChanged)
+			} else {
+				checkboxMarkMotion(mixedMark, "ant.checkbox.mixed", 0, 0,
+					mixedMotion, internal.MotionCheckboxMarkFade(), animate, mixedChanged)
+			}
+		})
 	})
 	// antd 6.7.2 checkbox/style/index.js:66：方块 all 300ms（默认 CSS ease）。
+	// 组首次同步（animate=false）用负 Duration：颜色立即显示，同时保留 transition
+	// 记录，下一帧的真实状态切换才不会被当 fresh 而直接跳色。
 	boxTransition := internal.MotionCheckbox()
-	box.Transition(ui.ElementTransition{
+	boxMotion := ui.ElementTransition{
 		Duration: boxTransition.Duration,
 		Ease:     boxTransition.Ease,
 		Colors:   true,
-	})
+	}
+	if !animate {
+		boxMotion.Duration = -1
+	}
+	box.Transition(boxMotion)
 	return box
 }
 
@@ -126,7 +189,7 @@ func CheckboxState(c *ui.Context, state *ui.CheckState, label string, opts ...Co
 		row.Label(cfg.label)
 	}
 	row.Children(func() {
-		checkboxFace(c, t, cfg, *state == ui.CheckOn, *state == ui.CheckMixed, row.Hovered())
+		checkboxFace(c, t, cfg, *state == ui.CheckOn, *state == ui.CheckMixed, row.Hovered(), true)
 		ui.Text(c, label).TextColor(checkboxLabelColor(t, cfg)).FontSize(t.FontSize)
 	})
 	if cfg.disabled {
@@ -163,6 +226,7 @@ func CheckboxGroup(c *ui.Context, label string, fn func(), opts ...ControlOption
 	// 子项状态指针跨帧稳定：上一帧登记的指针与本帧相同，主框按其绘制，
 	// 子项紧随其后构建并刷新登记（首帧主框可能晚一帧更新，settle 后一致）。
 	stored := ui.Local(wrap, "ant.checkboxgroup.items", func() []*bool { return nil })
+	motionReady := ui.Local(wrap, "ant.checkboxgroup.motionReady", func() bool { return false })
 	items := *stored
 	*stored = nil
 	checkboxGroup.mu.Lock()
@@ -194,12 +258,18 @@ func CheckboxGroup(c *ui.Context, label string, fn func(), opts ...ControlOption
 		case on > 0:
 			state = ui.CheckMixed
 		}
+		animate := *motionReady
+		if len(items) > 0 {
+			// 首帧 items 为空（子项还没构建）→ 主框先按未选画；第二帧拿到子项状态
+			// 是“同步”不是用户切换，必须立即落位，不能像状态切换那样补间。
+			*motionReady = true
+		}
 		all := ui.CheckboxStateBase(c, &state).Gap(t.Space(2)).AlignItems(ui.Center)
 		if cfg.label != "" {
 			all.Label(cfg.label)
 		}
 		all.Children(func() {
-			checkboxFace(c, t, cfg, state == ui.CheckOn, state == ui.CheckMixed, all.Hovered())
+			checkboxFace(c, t, cfg, state == ui.CheckOn, state == ui.CheckMixed, all.Hovered(), animate)
 			ui.Text(c, label).TextColor(checkboxLabelColor(t, cfg)).FontSize(t.FontSize)
 		})
 		if cfg.disabled {
@@ -273,15 +343,17 @@ func Radio[T comparable](c *ui.Context, selected *T, value T, label string, opts
 		row.Label(cfg.label)
 	}
 	row.Children(func() {
-		dot := ui.Box(c).Size(t.Space(4), t.Space(4)).Radius(t.Space(2)).Shrink(0)
+		dot := ui.Box(c).Size(t.Space(4), t.Space(4)).Radius(t.Space(2)).Shrink(0).Center()
 		inner := white
+		if cfg.disabled {
+			inner = internal.TextDisabled(t)
+		}
 		switch {
 		case cfg.disabled && on:
 			// antd：禁用态（无论是否选中）圆内底都是 colorBgContainerDisabled、描边
 			// colorBorder，选中时内点为 colorTextDisabled（此前禁用选中误用白底，
 			// 与紧邻的禁用未选中底色不一致）。
 			dot.Background(internal.FillDisabled(t)).Border(1, t.Border)
-			inner = internal.TextDisabled(t)
 		case cfg.disabled:
 			dot.Background(internal.FillDisabled(t)).Border(1, t.Border)
 		case on:
@@ -296,12 +368,6 @@ func Radio[T comparable](c *ui.Context, selected *T, value T, label string, opts
 				dot.Border(1, t.Accent)
 			}
 		}
-		dot.DrawOver(func(p *ui.Painter, r ui.Rect) {
-			if on {
-				d := t.Space(1.5)
-				p.Fill(ui.Rect{X: r.X + (r.W-d)/2, Y: r.Y + (r.H-d)/2, W: d, H: d}, inner, d/2)
-			}
-		})
 		// antd radio/style/index.js:143-158：外环 transition: all 200ms（CSS ease）。
 		radioMotion := internal.MotionRadioRing()
 		dot.Transition(ui.ElementTransition{
@@ -309,6 +375,19 @@ func Radio[T comparable](c *ui.Context, selected *T, value T, label string, opts
 			Ease:     radioMotion.Ease,
 			Colors:   true,
 			Shadows:  true,
+		})
+		dot.Children(func() {
+			// antd Radio 内点：300ms EaseInOutCirc，scale(0)→1 + opacity 0→1
+			// （radio/style/index.js:161-174,195-201）。v0.11.1 的 Pose/Motion
+			// 把 Scale 0 当作默认 1，用 0.01 近似 antd 的 scale(0)；Pose.Fade
+			// 0=不透明、1=透明，常驻子节点以便状态切换时从当前 pose 补间。
+			mark := ui.Box(c).Size(t.Space(1.5), t.Space(1.5)).Radius(t.Space(0.75)).Background(inner)
+			dotMotion := internal.MotionRadioDot()
+			if on {
+				mark.AnimatePose(ui.Pose{Scale: 1}, dotMotion)
+			} else {
+				mark.AnimatePose(ui.Pose{Scale: 0.01, Fade: 1}, dotMotion)
+			}
 		})
 		ui.Text(c, label).TextColor(checkboxLabelColor(t, cfg)).FontSize(t.FontSize)
 	})

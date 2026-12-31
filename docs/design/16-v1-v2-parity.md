@@ -123,11 +123,89 @@
   `go run ./internal/check`、`git diff --check` 通过。无头 Tester 未做真实桌面
   窗口人工验收（既有边界）。
 
+### Round 3（2026-12-31）：Checkbox 勾 / 半选点与 Radio 内点的几何动效
+
+- **Checkbox 勾**：`ant/checkbox.go::checkboxFace` 常驻勾图标。入场缩放
+  `Scale 0→1`（200ms `EaseOutBack` + 100ms 延迟）、退场缩放 `1→0`
+  （100ms `EaseInBack`），均走 `AnimateTo→Scale`；透明度另走
+  `AnimateTo→Opacity`：入场与缩放同为 `MotionCheckboxCheck`，退场为 antd
+ 基础规则单独声明的 `opacity 100ms`（未写 timing-function → CSS 默认 ease，
+  `MotionCheckboxMarkFade`）。`checkbox/style/index.js:84,137` 的 `all` 与
+  `opacity` 两条 transition 因此都对齐。未用 `ElementTransition.Enter/Exit`：
+  v0.11.1 的 `Motion.Opacity` 超调不钳制，实测半选退场 20ms 会出现更暗的
+  `rgb(0,106,255)` 帧；`AnimateTo→Opacity` 则自带 0..1 钳制。Scale 也不用
+  `Pose`：Pose 只有一条 Easing，且 `CheckboxGroup` 首次同步需要用 `Jump`
+  立即落位（见下）。
+- **Checkbox 半选点**：8×8 中心点入场/退场，缩放 `0↔1` 为 100ms
+  `EaseInBack`（`AnimateTo→Scale`，隐藏态精确为 antd 的 `scale(0)`），透明度为 100ms CSS 默认 ease
+  （`AnimateTo→Opacity`），与基础 `::after` 规则一致。常驻点放在覆盖内容盒的
+  绝对层里（内容盒 `t.Space(4)-2`），避免常驻勾与点同时参与流式布局时把勾
+  挤偏。勾仍是 Box 的流式居中子节点，静态位置与旧 golden 一致。
+- **Radio 内点**：由外环的 `DrawOver` 手绘改为 `dot.Children` 内 6px 圆点，
+  走 `300ms EaseInOutCirc` 的 Scale/Fade；`v0.11.1` 把 `Scale 0` 当作默认 1，
+  以 `0.01` 近似 antd 的 `scale(0)`。退场同样 300ms；未选/禁用时圆点处于
+  `Fade 1`，禁用点色始终用 `colorTextDisabled`。外环颜色仍是 Round 2 的
+  200ms CSS ease。
+- **CheckboxGroup 首次同步**：主框状态由上一帧子项列表推导（首帧 `items`
+  为空 → 先按未选画，第二帧才拿到初始 true/false）。本轮在组内加
+  `motionReady` Local：第一次拿到非空 items 的那帧对两个标记用 `Jump` 立即
+  落位、不补间；方框仍注册 Round 2 的 Colors Transition，但同步帧传
+  `Duration: -1`（立即显示）。这样首帧仍不补间，又保留 transition 记录，
+  “同步后下一帧立刻改状态”不会被 v0.11.1 当 fresh 直接跳色，第一次真实
+  状态变化仍有 300ms 补间。否则固定时钟截图会停在 off 且持续请求帧（全量
+  发现的 `select-20`/`select-42` golden 回归即此）。回归新增全选初始分支
+  （内部底色点 x+4,y+2 立即 `#1677ff`）及“同步后不加空帧、立即 mixed→on”
+  的 80ms 非端点色断言。
+- **退场中重新勾选**：v0.11.1 `AnimateTo` 的 `Delay` 会让旧退场在延迟期间
+  继续走完；antd/CSS 的 `transition-delay` 冻结切换瞬间值。`checkboxMarkMotion`
+  用上一帧勾/半选目标的 Local 检测“刚变为带 Delay 的入场”，先 `Jump` 刚
+  读到的当前 scale/opacity，再挂带回 100ms Delay 的 `AnimateTo`，使快速
+  双击不出现“先消失再入场”。
+- **回归**：`ant/uiux_motion_test.go` 追加 5 个顶层测试（文件累计 16 个：
+  Round 1 8 + Round 2 3 + Round 3 5），全部用虚拟时钟像素：
+  - `TestUIUXMotionCheckboxCheckTransition`：入场 `Advance(80ms)` 时勾仍与
+    底色同色（100ms 延迟未开始）；130ms 为 `rgb(116 174 255)`；280ms 仍在
+    中间态；380ms `rgb(208 228 255)`、底色 `#1677ff`、`FramePending=false`。
+    退场首帧保留勾、20ms `rgb(140 188 255)`、100ms 与底色同色、400ms
+    双白且无挂起帧。
+  - `TestUIUXMotionCheckboxMixedTransition`：半选点 70ms
+    `rgb(228 239 255)`、100ms `#1677ff` 且 settle；退场 50ms
+    `rgb(209 228 255)`、100ms 白且无挂起帧。
+  - `TestUIUXMotionRadioDotTransition`：选中 140ms 中心 `rgb(138 187 255)`
+    （环底 `rgb(36 127 255)`）、320ms 中心白且环主色、无挂起帧；改选 80ms
+    中心 `rgb(248 251 255)`（环底 `rgb(181 212 255)`）、320ms 双白、无挂起帧。
+  - `TestUIUXMotionCheckboxGroupStartupSettled`：初始 `a=true,b=false` 的组
+    首次 `tt.Frame()` 后 `FramePending=false`、主框中心立即 `#1677ff`；
+    `a=true,b=true` 的全选组同样立即落位底色 `#1677ff`（取 x+4,y+2 内部点）；
+    两者再 `Frame()` 均无挂起帧。第三子测在同步后不插空帧立刻把 b 改为
+    true，`Advance(80ms)` 底色为非端点中间色（验证首次真实变色仍补间）。
+  - `TestUIUXMotionCheckboxRetoggleDuringExit`：退场 60ms 时重新勾选，再过
+    50ms 勾仍可见（不被旧退场走完）；settle 后回到 `rgb(208 228 255)` /
+    底色 `#1677ff` 且无挂起帧。
+  `TestUIUXMotionRadioStateColorTransition` 中 280ms 只保证外环颜色到位；
+  新增内点后把 `FramePending` 断言移到 380ms。`internal/motion_test.go`
+  现为 17 个时长/延迟/曲线 token 子测（含 `MotionCheckboxMarkFade`）。像素
+  回归直接断言 Checkbox 未选→选中、半选入/出、Radio 选中/改选与
+  CheckboxGroup 首次同步；Checkbox `CheckboxState` 的其他入/出方向仍由同一
+  Scale/透明度实现路径覆盖，未逐一另设像素子测。默认静态帧与旧 golden 不变。
+- **独立审查**：只读子智能体多轮复核。全量样例先暴露 CheckboxGroup 首次同步
+  请求帧（`select-20`/`select-42` 基线回归）；审查随后指出 2 条 P2（全选初始
+  的方框颜色仍补间、退场中 100ms 内重勾会让旧退场先走完）与 3 条 P3（测试旧
+  注释、隐藏 Scale 0.3 近似、Wave 待办 bullet）。已改为同步帧负 Duration 的
+  Transition 注册 + Local 目标变化冻结，并把隐藏 Scale 精确为 0；最终复核
+  P1/P2/P3 均清零。
+- **最终验证**：`go test -count=1 ./...` 全绿（ant 10.525s、samples 60.263s、
+  docs/tutorial 27.839s、gallery 13.106s、tools/docsite 17.751s 等）；
+  `go test -count=1 ./gallery -run '^TestGalleryBaselines$'` 通过；`gofmt -l .`
+  无输出，`go vet ./...`、`golangci-lint run ./...`（0 issues）、
+  `go run ./internal/check`、`git diff --check` 通过。无头 Tester 未做真实
+  桌面窗口人工验收（既有边界）。
+
 ## 3. 后续候选（待做，不声称完成）
 
-- Radio 内点 / Checkbox 勾的 scale+opacity 入场（固定时长、延迟、Ease 曲线），
-  Switch 滑块的位移/阴影，以及 Toggle / ToggleGroup / Segmented 的状态色过渡；
-  v2 的点击 Wave（v0.11.1 有 DrawOver，但需要按该版本 Painter API 重写验证）。
+- Switch 滑块的位移/阴影（handle/inner 几何 ease-in-out），以及 Toggle / ToggleGroup /
+  Segmented 的状态色过渡。
+- v2 的点击 Wave（v0.11.1 有 DrawOver，但需要按该版本 Painter API 重写验证）。
 - Select / SelectMulti / SelectSearch / Cascader / TreeSelect 等触发器的
   hover / focus 描边、焦点阴影状态色过渡（v1 目前仍是瞬变）；本轮没有覆盖 Select。
 - 浮层进入/退出（Tooltip/Popover/Modal/Drawer/Select 等）的 antd zoom/slide 曲线；v0.11.1

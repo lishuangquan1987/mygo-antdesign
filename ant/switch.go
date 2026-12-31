@@ -61,18 +61,30 @@ func switchControl(c *ui.Context, on *bool, cfg *controlConfig) ui.Element {
 		}
 	}
 	// antd 6.7.2 Switch 根 `.ant-switch` 是 transition: all 200ms，不写
-	// timing-function → CSS 默认 ease（ease-in-out 属于 handle/inner 几何）。
-	// 本轮只声明并实现轨道底色；滑块位移/阴影留待后续几何动效。
+	// timing-function → CSS 默认 ease；轨道底色与 root opacity 共用它；
+	// handle 的位移/阴影是独立的 200ms ease-in-out（见下方 knobEl）。
 	switchMotion := internal.MotionSwitch()
 	track.Transition(ui.ElementTransition{
 		Duration: switchMotion.Duration,
 		Ease:     switchMotion.Ease,
 		Colors:   true,
 	})
+	// antd disabled/loading 的 root 是 `transition: all 200ms`（CSS ease）：
+	// root opacity 会补到 0.65，而不是直接瞬变。筛选器里的 `* { boxShadow:none }`
+	// 匹配后代元素，不匹配 handle 的 ::before，所以滑块阴影保持。
+	rootOpacity := float32(1)
+	if cfg.disabled || cfg.loading {
+		rootOpacity = 0.65
+	}
+	if faded := track.AnimateTo("ant.switch.root.opacity", rootOpacity, switchMotion); faded < 1 {
+		// 启用态本来就默认 opacity=1，不必显式再乘积（会引入 1 级取整差、改动
+		// 无关的启用截图）；禁用/回程时写成动画值。
+		track.Opacity(faded)
+	}
 	if cfg.disabled || cfg.loading {
 		track.Disabled(true)
-		// antd 禁用 / 加载：整体 opacity 0.65，而非 MyGo 的 50% 置灰。
-		track.DimDisabled(false).Opacity(0.65)
+		// 关掉 MyGo 的 50% 置灰，改画 antd 的 root opacity 0.65（已在上方过渡）。
+		track.DimDisabled(false)
 	}
 	text := func(s string) {
 		if s == "" {
@@ -84,10 +96,21 @@ func switchControl(c *ui.Context, on *bool, cfg *controlConfig) ui.Element {
 		// 把手固定为白色（antd switch.handleBg 默认 #fff，不随主题取 colorBgContainer），
 		// 暗色下才不会与深色轨道融为「镂空」。
 		k := ui.Box(c).Size(knob, knob).Radius(knob / 2).Center().Background(white)
-		if !cfg.disabled && !cfg.loading {
-			// antd：禁用 / 加载态把手不带阴影（box-shadow: none）。
-			k.Shadow(0, t.Space(0.5), t.Space(1), 0, internal.HandleShadow(t))
-		}
+		// 开/关时文字与滑块的子元素顺序互换；Key 让滑块身份跟着自身走，
+		// 否则 Position Transition 会把新节点直接摆到终点。
+		k.Key("ant.switch.handle")
+		// antd：handle 的 all 200ms ease-in-out（位移与阴影一起过渡）；根轨道
+		// 底色仍是 Round 2 的 200ms CSS ease。
+		handleMotion := internal.MotionSwitchHandle()
+		k.Transition(ui.ElementTransition{
+			Duration: handleMotion.Duration,
+			Ease:     handleMotion.Ease,
+			Position: true,
+			Shadows:  true,
+		})
+		// antd：handle::before 的阴影在所有状态都存在；disabled/loading 只把 root
+		// opacity 降到 65%。`.ant-switch-disabled *` 不命中 ::before。
+		k.Shadow(0, t.Space(0.5), t.Space(1), 0, internal.HandleShadow(t))
 		if cfg.loading {
 			// 滑块里的旋转指示：Spinner 的布局尺寸是字号的 1.25 倍，
 			// 用 Scale 缩到滑块内部，布局仍占一个滑块宽。

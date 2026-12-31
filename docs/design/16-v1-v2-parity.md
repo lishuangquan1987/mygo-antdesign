@@ -104,7 +104,8 @@
     ≈ `rgb(121 177 255)`（容差 ±2）→ 280ms `#1677ff` 主色，最后无挂起帧；
   - `TestUIUXMotionSwitchStateColorTransition`：取打开前被滑块盖住、打开后露出的
     轨道像素，打开首帧 `#bfbfbf`、`Advance(80ms)` 后实测中间色 ≈
-    `rgb(94 149 228)`（容差 ±2）、280ms `#1677ff`，最后无挂起帧。
+    `rgb(94 149 228)`（容差 ±2）、280ms `#1677ff`，最后无挂起帧（Round 4
+    滑块开始运动后，采样点改到轨道顶边内沿 `y+1` 避开滑块遮挡，时序值不变）。
   三者均用 v0.11.1 虚拟时钟 `Advance`。中间色断言能抓住曲线或时长错配；新增
   `internal/motion_test.go` 固定全部时长/曲线 token 的归属（尤其 Switch = EaseCSS
   而非 EaseInOutCSS）。本轮像素回归直接断言的是 Checkbox 未选→选中、Radio
@@ -198,13 +199,68 @@
   docs/tutorial 27.839s、gallery 13.106s、tools/docsite 17.751s 等）；
   `go test -count=1 ./gallery -run '^TestGalleryBaselines$'` 通过；`gofmt -l .`
   无输出，`go vet ./...`、`golangci-lint run ./...`（0 issues）、
-  `go run ./internal/check`、`git diff --check` 通过。无头 Tester 未做真实
+   `go run ./internal/check`、`git diff --check` 通过。无头 Tester 未做真实
   桌面窗口人工验收（既有边界）。
+
+### Round 4（2026-12-31）：Switch 滑块位移、阴影与禁用透明度过渡
+
+- **handle 几何/阴影**：antd 6.7.2 Switch 根轨道是 `transition: all 200ms`
+  （缺省 CSS ease，Round 2 已做），而 `.ant-switch-handle` 及其 `::before`
+  是 `transition: all 200ms ease-in-out`（`switch/style/index.js:123,134,140`）：
+  左右位移与阴影都随 200ms 几何曲线。新增 `MotionSwitchHandle`（200ms
+  `EaseInOutCSS`）；`ant/switch.go::knobEl` 给滑块挂 `ElementTransition`
+  `Position+Shadows`，`Key("ant.switch.handle")` 保持节点身份——checked /
+  unchecked children 使子元素顺序互换时，若按位置匹配会变成“新滑块直接到终点”。
+- **disabled/loading 与阴影**：antd 的 `&.ant-switch-loading, &.ant-switch-disabled`
+  规则里 `'*': { boxShadow: 'none' }` 编译为 `.ant-switch-disabled *`，不匹配
+  handle 的 `::before`；实测 Chrome computed style 在 disabled/loading 仍是
+  `0 2px 4px 0 rgba(0,35,11,.2)`。v1 之前与 v2 注释都误把禁用把手阴影去掉，
+  本轮恢复所有状态都画 `internal.HandleShadow(t)`。真正变化的是 root
+  opacity 1→0.65，它属于 root 的 `transition: all 200ms`（CSS ease）：
+  `AnimateTo("ant.switch.root.opacity", 0.65|1, MotionSwitch)` 得到 `faded`，
+  仅当 `faded < 1` 时 `track.Opacity(faded)`（启用态保持默认 1，不额外套层，
+  避免无关像素取整），取代原来的静态 `.Opacity(0.65)`。
+- **回归**：`ant/uiux_motion_test.go` 追加 2 个顶层测试（Round 4 2 个，文件
+  累计 18 个 = 8+3+5+2）：
+  - `TestUIUXMotionSwitchHandleTransition`（default / with children / small
+    三子测）：取轨道中心上方 1px 行最长的近白连续段作滑块左右缘（中心行在
+    带 children 反向 80ms 会与“关”字白笔画合并为 41..62；上移 1px 同一
+    时刻是干净圆段 41..57）。off 左缘 26 → 打开首帧仍在 26 → `Advance(80ms)`
+    在 26→48 中间 → 200ms 到 48 且无挂起帧；带
+    `SwitchCheckedChildren("开")/SwitchUncheckedChildren("关")` 时同样。关闭
+    反向 80ms 中间、200ms 回 26；`Size(Small)` 子测实跑同一路径。
+  - `TestUIUXMotionSwitchDisabledTransition`：禁用首帧 root opacity 仍未变；
+    +100ms 顶边底色 `rgb(209 209 209)`、阴影点 `rgb(194 197 195)`；+200ms
+    顶边 `rgb(213 213 213)`、阴影点 `rgb(200 202 200)`（若阴影被去掉会是
+    213）且 settle；重新启用 +100ms `rgb(195 195 195)` / `rgb(176 180 177)`；
+    +200ms 回到 `#bfbfbf` / `rgb(170 174 171)`、无挂起帧。
+  - Round 2 的 `TestUIUXMotionSwitchStateColorTransition` 仍断言轨道底色
+    200ms CSS ease 的 94→22 中间色；采样点改为顶边内沿。
+- **边界**：本次只做 handle 位移与阴影、disabled/loading 的 root opacity；
+  antd 的 inner 文字 padding/margin 滑动、按下时 `::before` 的 `-30%` 拉伸
+  仍未做，留在 §3。`internal/motion_test.go` 升至 18 个 token 子测（新增
+  `MotionSwitchHandle`）。禁用态恢复 handle 阴影会改变相关示例截图，基线
+  已更新 12 张（select-14/15/25 × 四主题；详见以下验证节）。
+- **独立审查**：只读子智能体核对 antd 6.7.2 的真实 SSR CSS / Chrome computed
+  style，纠正了 disabled/loading handle 阴影的旧误配：`.ant-switch-disabled *`
+  不命中 `::before`，阴影始终保留；root opacity 1↔0.65 才属 root 的
+  `all 200ms` ease。本轮恢复 handle 阴影、给 root opacity 加
+  `AnimateTo→Opacity`，并更新 12 张禁用/加载 Switch 截图基线。其余复核指出
+  且已修：旧 Switch 注释、opacity 守卫文档、带文字时中心行白段与文字合并的
+  采样 helper（改为中心上方 1px）、Small 实跑子测、验证节。最终 P1/P2/P3
+  清零。
+- **最终验证**：`go test -count=1 ./...` 全绿（ant 10.936s、samples 73.277s、
+  gallery 10.193s、docs/tutorial 64.782s、tools/docsite 29.775s 等）；
+  `go test -count=1 ./gallery -run '^TestGalleryBaselines$'` 通过；`gofmt -l .`
+  无输出，`go vet ./...`、`golangci-lint run ./...`（0 issues）、
+  `go run ./internal/check`、`git diff --check` 通过。12 张禁用/加载 Switch
+  截图基线（`samples/testdata/golden/controls/select-14/15/25-*`）已更新并全量
+  通过。无头 Tester 未做真实桌面窗口人工验收（既有边界）。
 
 ## 3. 后续候选（待做，不声称完成）
 
-- Switch 滑块的位移/阴影（handle/inner 几何 ease-in-out），以及 Toggle / ToggleGroup /
-  Segmented 的状态色过渡。
+- Switch inner 的 padding/margin 文字滑动与按下时 handle `::before` 的 -30%
+  拉伸；Toggle / ToggleGroup / Segmented 的状态色过渡。
 - v2 的点击 Wave（v0.11.1 有 DrawOver，但需要按该版本 Painter API 重写验证）。
 - Select / SelectMulti / SelectSearch / Cascader / TreeSelect 等触发器的
   hover / focus 描边、焦点阴影状态色过渡（v1 目前仍是瞬变）；本轮没有覆盖 Select。

@@ -33,6 +33,33 @@ func uiuxMotionButton(t *testing.T, tt *ui.Tester, name string) ui.Rect {
 	return a.Bounds
 }
 
+// uiuxMotionKnobRun 返回 Switch 轨道中心上方 1px 行里最长的近白连续段。
+// AccessByRole 只给整条轨道的 bounds；中心行在带 checked/unchecked children
+// 的反向 80ms 会与“关”字白笔画合并（41..62），上移 1px 的该行是干净滑块圆
+// （同一时刻 41..57），可作滑块左右缘。
+func uiuxMotionKnobRun(tt *ui.Tester, r ui.Rect) (int, int) {
+	y := int(r.Y+r.H/2) - 1
+	img := tt.Image()
+	bestStart, bestLen, start := -1, 0, -1
+	for x := int(r.X) + 2; x < int(r.X+r.W)-2; x++ {
+		c := img.RGBAAt(x, y)
+		if c.R >= 250 && c.G >= 250 && c.B >= 250 {
+			if start < 0 {
+				start = x
+			}
+		} else if start >= 0 {
+			if x-start > bestLen {
+				bestStart, bestLen = start, x-start
+			}
+			start = -1
+		}
+	}
+	if start >= 0 && int(r.X+r.W)-2-start > bestLen {
+		bestStart, bestLen = start, int(r.X+r.W)-2-start
+	}
+	return bestStart, bestStart + bestLen - 1
+}
+
 // TestUIUXMotionButtonHoverTransition：antd 6.7.2 Button 根节点
 // color / background / border 为 200ms motionEaseInOut。v1 的 Hovered/Pressed
 // 是逐帧取色，必须显式过渡；中间帧既不能停在基色，也不能瞬间到达目标色。
@@ -488,8 +515,9 @@ func TestUIUXMotionRadioStateColorTransition(t *testing.T) {
 }
 
 // TestUIUXMotionSwitchStateColorTransition：antd Switch 轨道底色 200ms
-// CSS ease（根 transition 未指定 timing-function；200ms 时选中主色）。取打开前被白色滑块盖住、打开后露出的
-// 轨道像素；打开首帧先显示旧关闭色，再经中间色到主色。
+// CSS ease（根 transition 未指定 timing-function；200ms 时选中主色）。取轨道
+// 顶边内沿（y+1）：滑块上下各有 2px 内边距，运动中也不遮这一行，能稳定读到底色。
+// 打开首帧先显示旧关闭色，再经中间色到主色。
 func TestUIUXMotionSwitchStateColorTransition(t *testing.T) {
 	on := false
 	tt := ui.NewTester(func(c *ui.Context) {
@@ -507,7 +535,7 @@ func TestUIUXMotionSwitchStateColorTransition(t *testing.T) {
 	if !ok {
 		t.Fatal("找不到 Switch")
 	}
-	x, y := int(track.Bounds.X)+16, int(track.Bounds.Y+track.Bounds.H/2)
+	x, y := int(track.Bounds.X+track.Bounds.W/2), int(track.Bounds.Y)+1
 	px := func() color.RGBA { return tt.Image().RGBAAt(x, y) }
 	on = true
 	tt.Frame()
@@ -883,5 +911,173 @@ func TestUIUXMotionCheckboxRetoggleDuringExit(t *testing.T) {
 	}
 	if tt.FramePending() {
 		t.Fatal("重新勾选退场重定向结束后仍请求帧")
+	}
+}
+
+// TestUIUXMotionSwitchHandleTransition：antd Switch handle 的 `all 200ms
+// ease-in-out`。轨道中心上方 1px 行最长的近白连续段是滑块；Key 让它在 checked/
+// unchecked children 顺序互换后仍是同一个节点。取轨道顶边内沿读底色可避开
+// 滑块；Position 与 Shadows 都由运动自己的 Transition 驱动（根底色仍是
+// Round 2 的 200ms CSS ease）。
+func TestUIUXMotionSwitchHandleTransition(t *testing.T) {
+	run := func(t *testing.T, label string, opts ...ant.ControlOption) {
+		t.Helper()
+		on := false
+		tt := ui.NewTester(func(c *ui.Context) {
+			ant.Apply(c, ant.Light())
+			ui.Column(c).Padding(24).Children(func() {
+				swOpts := append([]ant.ControlOption{ant.AriaLabel(label)}, opts...)
+				ant.Switch(c, &on, swOpts...)
+			})
+		}, 320, 120)
+		tt.Frame()
+		tt.Move(2, 2)
+		tt.Frame()
+		tt.Advance(time.Second)
+		tt.Frame()
+		track, ok := tt.AccessByRole(ui.RoleSwitch, label)
+		if !ok {
+			t.Fatal("找不到 Switch")
+		}
+		startL, startR := uiuxMotionKnobRun(tt, track.Bounds)
+		if startL < 0 {
+			t.Fatal("找不到滑块白色核心")
+		}
+		knobW := startR - startL + 1
+		if knobW < 12 || knobW > 22 {
+			t.Fatalf("滑块白色核心宽 = %d，不符合 18px（小号 12px）量级", knobW)
+		}
+		finalL := int(track.Bounds.X+track.Bounds.W) - 2 - knobW
+		if finalL <= startL {
+			t.Fatalf("滑块终点 %d 不应在起点 %d 左侧", finalL, startL)
+		}
+		on = true
+		tt.Frame()
+		if got, _ := uiuxMotionKnobRun(tt, track.Bounds); got != startL {
+			t.Fatalf("打开首帧滑块就跳到 %d（起点 %d），Position 未补间", got, startL)
+		}
+		tt.Advance(80 * time.Millisecond)
+		tt.Frame()
+		midL, _ := uiuxMotionKnobRun(tt, track.Bounds)
+		if midL <= startL || midL >= finalL {
+			t.Fatalf("打开 80ms 滑块左缘 = %d，不处于 %d→%d 中间", midL, startL, finalL)
+		}
+		tt.Advance(120 * time.Millisecond)
+		tt.Frame()
+		if got, _ := uiuxMotionKnobRun(tt, track.Bounds); got != finalL {
+			t.Fatalf("打开 200ms 滑块左缘 = %d，want %d", got, finalL)
+		}
+		if tt.FramePending() {
+			t.Fatal("Switch 滑块打开 200ms 后仍请求帧")
+		}
+		// 反向关闭也走同一路径。
+		on = false
+		tt.Frame()
+		tt.Advance(80 * time.Millisecond)
+		tt.Frame()
+		midL, _ = uiuxMotionKnobRun(tt, track.Bounds)
+		if midL <= startL || midL >= finalL {
+			t.Fatalf("关闭 80ms 滑块左缘 = %d，不处于 %d→%d 中间", midL, finalL, startL)
+		}
+		tt.Advance(120 * time.Millisecond)
+		tt.Frame()
+		if got, _ := uiuxMotionKnobRun(tt, track.Bounds); got != startL {
+			t.Fatalf("关闭 200ms 滑块左缘 = %d，want %d", got, startL)
+		}
+		if tt.FramePending() {
+			t.Fatal("Switch 滑块关闭 200ms 后仍请求帧")
+		}
+	}
+	t.Run("default", func(t *testing.T) { run(t, "动效滑块") })
+	t.Run("with children", func(t *testing.T) {
+		run(t, "文字动效滑块",
+			ant.SwitchCheckedChildren("开"), ant.SwitchUncheckedChildren("关"))
+	})
+	t.Run("small", func(t *testing.T) { run(t, "小号动效滑块", ant.Size(ant.Small)) })
+}
+
+// TestUIUXMotionSwitchDisabledTransition：antd 6.7.2 的 disabled/loading
+// 规则是 `.ant-switch-disabled * { box-shadow:none }`（不命中 handle 的
+// ::before），所以 handle 阴影始终存在；真正变化的是 root opacity 从 1
+// 补到 0.65（root `transition: all 200ms`，CSS ease）。同时断言：
+//   - 顶边内沿（y+1）读出 root opacity 的 191→209→213 中间渐变；
+//   - 阴影点（x+10,y+21）在禁用 settle 后是 200（阴影仍在），而不是去掉阴影
+//     后的 213；重新启用再平滑回 170，且没有挂起帧。
+func TestUIUXMotionSwitchDisabledTransition(t *testing.T) {
+	disabled, on := false, false
+	tt := ui.NewTester(func(c *ui.Context) {
+		ant.Apply(c, ant.Light())
+		ui.Column(c).Padding(24).Children(func() {
+			ant.Switch(c, &on, ant.AriaLabel("阴影开关"), ant.Disabled(disabled))
+		})
+	}, 320, 160)
+	tt.Frame()
+	tt.Move(2, 2)
+	tt.Frame()
+	tt.Advance(time.Second)
+	tt.Frame()
+	track, ok := tt.AccessByRole(ui.RoleSwitch, "阴影开关")
+	if !ok {
+		t.Fatal("找不到 Switch")
+	}
+	pxShadow := func() color.RGBA {
+		return tt.Image().RGBAAt(int(track.Bounds.X)+10, int(track.Bounds.Y)+21)
+	}
+	pxTop := func() color.RGBA {
+		return tt.Image().RGBAAt(int(track.Bounds.X+track.Bounds.W/2), int(track.Bounds.Y)+1)
+	}
+	enabled := pxShadow()
+	disabled = true
+	tt.Frame()
+	if pxTop() != (color.RGBA{R: 191, G: 191, B: 191, A: 255}) {
+		t.Fatalf("禁用首帧 root opacity 已跳: top %v", pxTop())
+	}
+	for i := 0; i < 4; i++ {
+		tt.Advance(25 * time.Millisecond)
+		tt.Frame()
+	}
+	if got := pxTop(); !uiuxMotionNearRGB(got, 209, 209, 209, 2) {
+		t.Fatalf("禁用 100ms root opacity 底色 = %v，want ≈ rgb(209 209 209) 中间态", got)
+	}
+	if got := pxShadow(); !uiuxMotionNearRGB(got, 194, 197, 195, 2) {
+		t.Fatalf("禁用 100ms 阴影点 = %v，want ≈ rgb(194 197 195) 中间态", got)
+	}
+	for i := 0; i < 4; i++ {
+		tt.Advance(25 * time.Millisecond)
+		tt.Frame()
+	}
+	if got := pxTop(); !uiuxMotionNearRGB(got, 213, 213, 213, 2) {
+		t.Fatalf("禁用 200ms root opacity 底色 = %v，want ≈ rgb(213 213 213)", got)
+	}
+	if got := pxShadow(); !uiuxMotionNearRGB(got, 200, 202, 200, 2) {
+		t.Fatalf("禁用 200ms 阴影点 = %v，want ≈ rgb(200 202 200)（阴影仍在）", got)
+	}
+	if tt.FramePending() {
+		t.Fatal("Switch 禁用 opacity 过渡结束后仍请求帧")
+	}
+	disabled = false
+	tt.Frame()
+	for i := 0; i < 4; i++ {
+		tt.Advance(25 * time.Millisecond)
+		tt.Frame()
+	}
+	if got := pxTop(); !uiuxMotionNearRGB(got, 195, 195, 195, 2) {
+		t.Fatalf("重新启用 100ms root opacity 底色 = %v，want ≈ rgb(195 195 195) 中间态", got)
+	}
+	if got := pxShadow(); !uiuxMotionNearRGB(got, 176, 180, 177, 2) {
+		t.Fatalf("重新启用 100ms 阴影点 = %v，want ≈ rgb(176 180 177) 中间态", got)
+	}
+	for i := 0; i < 4; i++ {
+		tt.Advance(25 * time.Millisecond)
+		tt.Frame()
+	}
+	if got := pxTop(); !uiuxMotionRGB(got, 191, 191, 191) {
+		t.Fatalf("重新启用 200ms root opacity 底色 = %v，want #bfbfbf", got)
+	}
+	if got := pxShadow(); !uiuxMotionNearRGB(got, enabled.R, enabled.G, enabled.B, 2) {
+		t.Fatalf("重新启用 200ms 阴影像素 = %v，want 回到启用态 %v", got, enabled)
+	}
+	if tt.FramePending() {
+		t.Fatal("Switch 重新启用 opacity 过渡结束后仍请求帧")
 	}
 }

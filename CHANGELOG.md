@@ -53,6 +53,26 @@
   颜色用例的 settle 时刻（内点 300ms）。范围与边界见
   `docs/design/16-v1-v2-parity.md` §2 Round 3。
 
+### 动效对齐（Round 4）：Switch 滑块位移、阴影与禁用透明度过渡
+
+- 新增 `MotionSwitchHandle` token（200ms `EaseInOutCSS`）；Switch 滑块挂
+  `ElementTransition` 的 Position+Shadows（antd handle/`::before` 的 all 200ms
+  ease-in-out），并用 `Key` 保持 checked/unchecked children 顺序互换时的节点身份。
+  根轨道底色仍是 Round 2 的 200ms CSS ease。带文字选项的滑块位移也有过渡。
+- 更正 disabled/loading：antd 的 `.ant-switch-disabled *` 不命中 handle 的
+  `::before`，阴影始终保留（v1 之前与 v2 注释误去掉）。恢复所有状态绘制
+  handle 阴影；root opacity 的 1↔0.65 改走 200ms CSS ease 的
+  `AnimateTo→Opacity`（原静态 `.Opacity(0.65)` 瞬变），禁用/重启用时都补间。
+- `ant/uiux_motion_test.go` 追加 2 个虚拟时钟像素回归（累计 18 个）：滑块
+  位移/反向/带文字选项，以及 disabled 的 root opacity 渐变与 handle 阴影保留
+  （禁用终点 213 顶边 / 200 阴影点）、重启用恢复；Round 2 颜色用例的采样点
+  改到轨道顶边内沿避开运动中的滑块。已更新 12 张禁用/加载 Switch 截图基线
+  （select-14/15/25 × 四种主题组合）。新增 default / with children / Small
+  三子测（Small 实跑）。
+  inner 文字滑动、按下 handle 拉伸仍未做（§3 待办）；`internal/motion_test.go`
+  升至 18 子测。
+  详细范围与边界见 `docs/design/16-v1-v2-parity.md` §2 Round 4。
+
 ## [1.0.2] - 2026-12-17
 
 ### 修复（v1.0.2）

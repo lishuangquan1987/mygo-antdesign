@@ -27,6 +27,7 @@ func TestMotionTimingTokens(t *testing.T) {
 		{"MotionSwitchHandle", MotionSwitchHandle(), ui.Animation{Duration: 200 * time.Millisecond, Ease: EaseInOutCSS}},
 		{"MotionSegmentedItem", MotionSegmentedItem(), ui.Animation{Duration: 200 * time.Millisecond, Ease: EaseCSS}},
 		{"MotionSegmentedThumb", MotionSegmentedThumb(), ui.Animation{Duration: 300 * time.Millisecond, Ease: EaseAntdInOut}},
+		{"MotionRadioButton", MotionRadioButton(), ui.Animation{Duration: 200 * time.Millisecond, Ease: EaseCSS}},
 		{"MotionCheckboxCheck", MotionCheckboxCheck(), ui.Animation{Duration: 200 * time.Millisecond, Ease: EaseOutBack, Delay: 100 * time.Millisecond}},
 		{"MotionCheckboxCheckExit", MotionCheckboxCheckExit(), ui.Animation{Duration: 100 * time.Millisecond, Ease: EaseInBack}},
 		{"MotionCheckboxMixed", MotionCheckboxMixed(), ui.Animation{Duration: 100 * time.Millisecond, Ease: EaseInBack}},

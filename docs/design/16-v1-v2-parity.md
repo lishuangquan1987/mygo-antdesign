@@ -337,10 +337,84 @@
   （12 control + 4 Gallery），其余 1400 张控件基线未变。无头 Tester 未做真实
   桌面窗口人工验收（既有边界）。
 
+### Round 6（2026-12-31）：Toggle / ToggleGroup 状态色与 200ms 过渡
+
+- **规范依据**：antd 6.7.2 `radio/style/index.js:282` 给
+  `.ant-radio-button-wrapper` 声明 `transition: color, background-color,
+  box-shadow 200ms`（未写 timing-function → CSS 默认 ease）；**只有这三项**，
+  `border-color` 不在 transition-property，checked 的 `::before` 主色接缝
+  也没有自身 transition，应即时取目标色。`:384-387`
+  的 `&:hover { color: colorPrimary }` 对未选中项只改文字；`:395-419` 的
+  checked 项为 `colorPrimary` / `borderColor: colorPrimary` /
+  `background: buttonCheckedBg = colorBgContainer`，其 hover / active 的
+  文字、描边与 `::before` 主色接缝分别为 `colorPrimaryHover` /
+  `colorPrimaryActive`。v2 把单个 Toggle 映射为 solid checked（主色实底 +
+  反白字，hover / active 换底色），ToggleGroup 当前只暴露 outline 形态；
+  v1 按 antd 的 transition-property 严格拆分（v1 没有 ToggleGroupSolid
+  API，见边界）；v2 的 `Colors: true, Shadow: true` 会把描边/接缝也补间，是它的
+  既有近似，本轮 v1 不沿用该近似。
+- **公共 token**：新增 `MotionRadioButton`（200ms `EaseCSS`）；
+  `internal/motion_test.go` 新增 1 个子测（累计 21 个）。
+- **Toggle**：非禁用态用 `AnimateColor` 分别补间背景（`ant.toggle.bg`）与
+  文字（`ant.toggle.fg`），各 200ms CSS ease；描边不算过渡属性，直接取目标
+  色。选中实底当前主色 → hover `HoverColor`（#4096ff）→ 按下
+  `ActiveColor`（#0958d9），按下覆盖 hover；描边目标跟底色同色但立即切换；
+  未选中 hover/pressed 只把文字变主色，描边保持 `t.Border`（修掉旧实现
+  hover 时把描边误改成主色）。点击从关到开也先保持旧白底再过渡，再点关回
+  白底同样补间。禁用分支保持既有静态绘制，不接过渡。
+- **ToggleGroup（outline）**：未选中保持 `Surface` / `Border` / `Text`，
+  hover 或 pressed 只把文字变 `Accent`（200ms）；选中项底色仍 `Surface`，
+  文字默认 `Accent`，hover → `HoverColor`，按下 → `ActiveColor`，文字由
+  `AnimateColor` 走 200ms CSS ease。描边与非首项左侧
+  `Shadow(-1, 0, 0, 0, seam)` 接缝按 antd 直接切到目标色（`Accent` /
+  `HoverColor` / `ActiveColor`，不补间）。选中切到另一项时旧描边直接回
+  `t.Border`、新描边直接到主色，新选中文字从 `Text` 用 200ms 淡入主色。
+- **回归**：新增 `ant/uiux_toggle_motion_test.go` 2 个顶层测试、8 个子测
+  （`TestUIUXMotion*` 累计 24 个），都从 NewTester 构造首帧直接交互：
+  - `TestUIUXMotionToggleStateColorTransition`（3 子测）：选中实底
+    `22,119,255 → 51,140,255@80ms → 64,150,255`；按下
+    `26,108,229@80ms → 9,88,217`；取消 `47,130,243@80ms → 64,150,255`；
+    未选中文字 `31,31,31 → 25,91,184@80ms → 22,119,255` 且底为白、描边
+    保持 217；点击关→开 `255,255,255 → 125,183,255@80ms → 64,150,255`
+    （仍 hover），再点开→关 `64,150,255 → 194,222,255@80ms → 255`；每段
+    检查选中值、结束无挂起帧。
+  - `TestUIUXMotionToggleGroupStateColorTransition`（5 子测）：未选中
+    hover / direct pressed 文字同上且底保持白；选中文字
+    `22,119,255 → 51,140,255@80ms → 64,150,255`，按下
+    `26,108,229@80ms → 9,88,217`，取消 `47,130,243@80ms → 64`；描边在
+    hover/pressed 直接是 `64,150,255` / `9,88,217`（不补间）；选中中间项
+    左侧接缝也直接取这些目标色；真实点击「中」并移开指针后，旧描边直接
+    217、新描边直接主色，新文字 `31→25,91,184@80ms→22,119,255`，结束无
+    挂起帧。
+- **独立审查**：两轮只读复核最终 P1/P2=0。首轮指出 3 条 P3：最初用 v2 的
+  `Colors: true, Shadow: true` 误把描边/接缝也补间（已按 antd
+  transition-property 改为只补背景/文字，描边/接缝即时）；ToggleGroup
+  既有 `ToggleBase` 键盘/ARIA/重复点击 OnChange 缺口未登记（已补 §3）；
+  取消按下、未选中 pressed 与真实点击选择缺断言（已补 Toggle 开↔关、
+  ToggleGroup cancel、未选中直接按下及真实点击切换断言）。第二轮确认
+  strict 实现/断言/计数通过，仅剩二处文字 P3（v2 字段名应为 `Shadow`、
+  CHANGELOG 点击顺序应为关→开→关），已修。审查外部探针另确认选中 1→2
+  旧接缝清除、hover 退出颜色/FramePending 正确（未另设子测）。
+- **边界**：v1 1.x API 冻结只增不删，`ToggleGroup` 仍只有 outline，未新增
+  v2 的 `ToggleGroupSolid`；禁用/焦点等其他既有分支本轮不改。静态默认色
+  未变，1412 张控件截图与 Gallery 基线全部保持原样，本轮没有 golden 更新。
+- **最终验证**：`go test -count=1 ./...` 全绿（ant 10.286s、samples 67.718s、
+  gallery 8.432s、docs/tutorial 40.759s、internal 0.956s、tools/docsite
+  20.790s 等）；
+  `gofmt -l .` 无输出，`go vet ./...`、`golangci-lint run ./...`（0 issues）、
+  `go run ./internal/check`、`git diff --check` 通过；1412 张控件截图与
+  Gallery 基线全部保持原样。无头 Tester 未做真实桌面窗口人工验收（既有边界）。
+
 ## 3. 后续候选（待做，不声称完成）
 
 - Switch inner 的 padding/margin 文字滑动与按下时 handle `::before` 的 -30%
-  拉伸；Toggle / ToggleGroup 的状态色过渡。
+  拉伸。
+- v2 的 `ToggleGroupSolid`（solid 实底按钮组）尚未在 v1 暴露/实现；
+  本轮只补 v1 已有 outline `ToggleGroup` 与 `Toggle` 单按钮的状态色。
+- ToggleGroup 仍是普通 `Row` + 逐项 `ToggleBase`：三个 Tab 停留点、
+  role 为 togglebutton 而非 radiogroup、无方向键/Home/End roving；再次点击
+  已选项仍会触发 OnChange（v2 只在不同项切换时回调）。留后续交互/无障碍
+  切片，不声称已对齐。
 - Segmented 禁用态仍沿用 v1 既有 item 静态底色/描边分支；v2 的禁用选中
   thumb 是否归类进统一绘制层，留后续逐个对照（本轮只扩展非禁用动效路径）。
 - v2 的点击 Wave（v0.11.1 有 DrawOver，但需要按该版本 Painter API 重写验证）。

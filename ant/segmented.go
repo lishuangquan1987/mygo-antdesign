@@ -201,6 +201,7 @@ func Toggle(c *ui.Context, on *bool, label string, opts ...ControlOption) ui.Ele
 	cfg := &controlConfig{}
 	applyOptions(cfg, opts)
 	t := c.Theme()
+	radioMotion := internal.MotionRadioButton()
 	// 自绘 antd 外观（MyGo 原生 Toggle 按下为 SurfacePressed 灰底，
 	// 与 antd 的主色高亮不一致），用 ToggleBase 保留点击/键盘语义。
 	var el ui.Element
@@ -226,21 +227,29 @@ func Toggle(c *ui.Context, on *bool, label string, opts ...ControlOption) ui.Ele
 			el.Children(func() {
 				ui.Text(c, label).TextColor(internal.TextDisabled(t)).FontSize(t.FontSize).SingleLine()
 			})
-		} else if *on {
-			// antd Radio.Button 选中态：主色实底 + 白字（悬停取 colorPrimaryHover）。
-			bg := t.Accent
-			if el.Hovered() {
-				bg = HoverColor(t, t.Accent)
-			}
-			el.Background(bg).Border(1, bg)
-			el.Children(func() {
-				ui.Text(c, label).TextColor(t.AccentText).FontSize(t.FontSize).SingleLine()
-			})
 		} else {
-			bg, fg, border := t.Surface, t.Text, t.Border
-			if el.Hovered() {
-				border, fg = inputStatusColor(t, ""), t.Accent
+			// Toggle 是 antd Radio.Button 的 solid 选中态（v2 同口径）：
+			// 选中时主色实底 + 反白字，hover → colorPrimaryHover、按下 →
+			// colorPrimaryActive；未选中 hover / pressed 只改文字主色，
+			// 描边保持 colorBorder（原实现 hover 误改描边）。
+			bg, border, fg := t.Surface, t.Border, t.Text
+			if *on {
+				bg = t.Accent
+				if el.Hovered() {
+					bg = HoverColor(t, t.Accent)
+				}
+				if el.Pressed() {
+					bg = ActiveColor(t, t.Accent)
+				}
+				border, fg = bg, t.AccentText
+			} else if el.Hovered() || el.Pressed() {
+				fg = t.Accent
 			}
+			// antd Radio.Button wrapper 的 transition-property 只有 color /
+			// background-color / box-shadow（不含 border-color）：用
+			// AnimateColor 分别补背景下和文字，描边按目标色立即取色。
+			bg = el.AnimateColor("ant.toggle.bg", bg, radioMotion)
+			fg = el.AnimateColor("ant.toggle.fg", fg, radioMotion)
 			el.Background(bg).Border(1, border)
 			el.Children(func() {
 				ui.Text(c, label).TextColor(fg).FontSize(t.FontSize).SingleLine()
@@ -268,6 +277,8 @@ func ToggleGroup(c *ui.Context, selected *int, labels []string, opts ...ControlO
 	cfg := &controlConfig{}
 	applyOptions(cfg, opts)
 	t := c.Theme()
+	radioMotion := internal.MotionRadioButton()
+	hoverFg, activeFg := HoverColor(t, t.Accent), ActiveColor(t, t.Accent)
 	// 自绘 antd Radio.Button：MyGo 原生 ToggleGroup 的槽为浅灰承托容器、
 	// 按下为灰底且随父容器撑满宽度，与 antd 的连体按钮组不一致。
 	group := ui.Row(c).Shrink(0).AlignSelf(ui.Start).Gap(0).Radius(t.Radius).AlignItems(ui.Center)
@@ -307,15 +318,29 @@ func ToggleGroup(c *ui.Context, selected *int, labels []string, opts ...ControlO
 				it.Children(func() {
 					ui.Text(c, lb).TextColor(internal.TextDisabled(t)).FontSize(t.FontSize).SingleLine()
 				})
-			} else if picked {
-				it.Background(t.Surface).Border(1, t.Accent)
-				it.Children(func() {
-					ui.Text(c, lb).TextColor(t.Accent).FontSize(t.FontSize).SingleLine()
-				})
 			} else {
-				it.Background(t.Surface).Border(1, t.Border)
+				// antd Radio.Button outline：未选中底色 colorBgContainer、描边
+				// colorBorder、字 colorText，hover / pressed 只把字变主色；
+				// 选中项描边+字为主色，hover → colorPrimaryHover、按下 →
+				// colorPrimaryActive（::before 接缝也同步取色）。
+				bg, border, fg := t.Surface, t.Border, t.Text
+				if picked {
+					border, fg = t.Accent, t.Accent
+					if it.Hovered() {
+						border, fg = hoverFg, hoverFg
+					}
+					if it.Pressed() {
+						border, fg = activeFg, activeFg
+					}
+				} else if it.Hovered() || it.Pressed() {
+					fg = t.Accent
+				}
+				// wrapper transition 的 transition-property 不含 border-color；
+				// outline 组只有文字（color）走 200ms，描边取目标色立即更新。
+				fg = it.AnimateColor("ant.togglegroup.fg", fg, radioMotion)
+				it.Background(bg).Border(1, border)
 				it.Children(func() {
-					ui.Text(c, lb).TextColor(t.Text).FontSize(t.FontSize).SingleLine()
+					ui.Text(c, lb).TextColor(fg).FontSize(t.FontSize).SingleLine()
 				})
 			}
 			// 连体按钮（antd Radio.Button）：首项四边描边，其余项不画左边框——
@@ -325,7 +350,14 @@ func ToggleGroup(c *ui.Context, selected *int, labels []string, opts ...ControlO
 				it.BorderWidth(1, 1, 1, 0)
 			}
 			if picked && i > 0 && !cfg.disabled {
-				it.Shadow(-1, 0, 0, 0, t.Accent)
+				seam := t.Accent
+				if it.Hovered() {
+					seam = hoverFg
+				}
+				if it.Pressed() {
+					seam = activeFg
+				}
+				it.Shadow(-1, 0, 0, 0, seam)
 			}
 			if it.Clicked() && !cfg.disabled {
 				*selected = i

@@ -98,6 +98,29 @@
   Toggle/ToggleGroup 留在 §3 待办；范围见
   `docs/design/16-v1-v2-parity.md` §2 Round 5。
 
+### 动效对齐（Round 6）：Toggle / ToggleGroup 状态色与 200ms 过渡
+
+- 新增 `MotionRadioButton`（200ms `EaseCSS`，antd Radio.Button wrapper 的
+  color / background-color / box-shadow 过渡）；`internal/motion_test.go`
+  升至 21 个 token 子测。按 antd `transition-property` 严格只补
+  color / background-color：Toggle 背景与文字、ToggleGroup 文字用
+  `AnimateColor` 走 200ms CSS ease；border-color 与 `::before` 接缝不在
+  该属性中，直接取目标色（不沿用 v2 `Colors: true, Shadow: true` 连描边也补间的
+  近似）。
+- Toggle：选中实底 hover→`HoverColor`、按下→`ActiveColor`；未选中
+  hover/pressed 只把文字变主色，修正旧实现误改描边；点击关↔开均补间。
+  ToggleGroup（outline）：未选中 hover/pressed 主色文字；选中文字
+  `Accent → HoverColor → ActiveColor`，描边与非首项左接缝即时换到同一
+  目标色；切换选中时旧描边退灰、新描边即时、新文字淡入。禁用态不改，
+  静态默认色与全部 golden 不变。
+- 新增 `ant/uiux_toggle_motion_test.go` 2 个顶层、8 个子测的虚拟时钟像素
+ 回归（`TestUIUXMotion*` 累计 24 个）：Toggle 选中 hover/按下/取消、
+  未选中文字 hover/描边保持、点击关→开→关；ToggleGroup 未选中 hover、
+  未选中直接按下、选中 hover/pressed/取消、接缝即时取色、真实点击切选的
+  文字 80ms CSS ease 中间色与最终色/无挂起帧。v2 的 `ToggleGroupSolid` 与既有 ToggleGroup
+  键盘/ARIA/重复点击 OnChange 缺口留 §3。
+  详细范围见 `docs/design/16-v1-v2-parity.md` §2 Round 6。
+
 ## [1.0.2] - 2026-12-17
 
 ### 修复（v1.0.2）

@@ -124,6 +124,13 @@ func MotionSegmentedThumb() ui.Animation {
 	return ui.Animation{Duration: MotionSlow().Duration, Ease: EaseAntdInOut}
 }
 
+// MotionRadioButton 是 antd 6.7.2 Radio.Button wrapper 的状态色过渡：
+// `transition: color, background-color, box-shadow 200ms`（未写
+// timing-function → CSS 默认 ease）。Toggle / ToggleGroup 均映射该按钮。
+func MotionRadioButton() ui.Animation {
+	return ui.Animation{Duration: MotionMid().Duration, Ease: EaseCSS}
+}
+
 // MotionCheckboxCheck / MotionCheckboxCheckExit 是 antd 6.7.2 Checkbox 勾的
 // 入场（200ms EaseOutBack，延迟 100ms）与退场（100ms EaseInBack）；
 // MotionCheckboxMixed 是半选中心点（100ms EaseInBack）。

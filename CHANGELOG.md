@@ -545,6 +545,37 @@
   select-26×4/总数1416 不变。详见 `docs/design/16-v1-v2-parity.md`
   §2 Round 22。
 
+### 静态/交互对齐（Round 23）：Select 家族 clear 颜色 200ms ease 过渡
+
+- antd 6.7.2 `.ant-select-clear`（select/style/index.js:72）的
+  `transition: color 200ms ease, opacity 200ms ease`；Round15 已对齐
+  静态 Quaternary/TextTertiary 端色，v1 hover/focus-visible 变色仍瞬时。
+  本轮只补 color 200ms ease 过渡；opacity、出现/消失与 suffix 淡入淡出、
+  clear 绝对定位/12×12 仍留 §3，未声称完成。
+- `ant/variant.go::selectClearIconColor` 改接持久 host 的
+  `AnimateColor("ant.select.clear.color", target, internal.MotionInput())`
+  （200ms CSS ease，不新增 token）；7 控件 5 处调用（Select、
+  SelectMulti、SelectSearch、Combobox/Autocomplete 共用 comboboxCore、
+  Cascader/TreeSelect 共用 triggerBox）在隐藏帧也保持常态目标，所以隐藏
+  ≥200ms 停稳后从外部直接移入 clear 仍 191→140（<200ms 从当前中间态
+  继续）。门控/点击/焦点/布局不变，未改 opacity/suffix/v2/golden。
+- 新增顶层 `TestUIUXMotionSelectFamilyClearColor`（motion 39→40、
+  token22）8子测：7 kind hover 进/出 clear t0→80ms≈156/175→200ms
+  191↔140 停帧，hover clear 到140后直接移出 root 隐藏400ms、再直接
+  移入 clear 同曲线（隐藏帧不喂 baseline 的 mutant 首帧140 FAIL；
+  x-host mutant 8子测 PASS、未覆盖，docs 已如实记），Select focus-visible
+  同曲线；现有 ClearIcon/ClearFocus 的 Tab 循环等200ms后看140。
+- 旧 HEAD d846653e 在7 kind hover t0 即140（应191）与 focus-visible
+  t0 FAIL；审查中 B 发现旧 direct-entry 子测不锁隐藏 baseline，已改
+  abrupt-leave（隐藏不喂 baseline mutant 现 select 首帧140 FAIL；x-host
+  mutant 8子测 PASS、未覆盖）；A/B 复核纠正 x-host 表述、7控件5处调用、
+  suffix 行号并补 dynamic AllowClear 边界。最终 P1/P2=0、可提交。
+- 最终全量全绿（ant71.225s/samples56.493s/docs28.874s/docsite15.211s/
+  gallery7.656s）、三个 Clear 顶层 `-count=3` PASS35.021s、截图22.272s/
+  Gallery0.557s、gofmt/vet/lint/internal-check/diff-check全过、
+  motion40/token22/golden diff0 总数1416 不变。详见
+  `docs/design/16-v1-v2-parity.md` §2 Round 23。
+
 ## [1.0.2] - 2026-12-17
 
 ### 修复（v1.0.2）

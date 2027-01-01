@@ -252,8 +252,15 @@ func TestUIUXMotionSelectFamilyClearIcon(t *testing.T) {
 			for i := 0; i < 10; i++ {
 				tt.Key(0, ui.KeyTab)
 				tt.Frame()
+				if _, ok := tt.Find(clearLabel); !ok { // 触发器还没焦点时 clear 尚未出现
+					continue
+				}
+				// clear 的 color 200ms CSS ease 过渡：焦点刚落到 clear 的
+				// 当前帧仍是常态 191，等 200ms 后再看 focus-visible 的140。
+				tt.Advance(200 * time.Millisecond)
+				tt.Frame()
 				r, ok := tt.Find(clearLabel)
-				if !ok { // 触发器还没焦点时 clear 尚未出现
+				if !ok {
 					continue
 				}
 				// SelectBase 的 trigger 是可聚焦容器，clear 不在 AccessAll

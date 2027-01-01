@@ -116,19 +116,25 @@ func SelectMulti(c *ui.Context, selected *[]string, options []string, opts ...Co
 				})
 			}
 		})
-		if cfg.allowClear && len(*selected) > 0 && !cfg.disabled && selectClearVisible(c, trigger) {
-			// 清除图标（antd allowClear）：有选中项且悬停 / 聚焦 / 触屏上出现，替代下拉箭头。
-			x := ui.ButtonBase(c).Size(t.Space(4), t.Space(4)).Radius(t.Space(2)).
-				Center().Label(loc().ClearSelect).KeepFocus()
-			iconColor := selectClearIconColor(t, x.Hovered() || x.FocusVisible())
-			x.Children(func() { clearIcon(c, iconColor) })
-			if x.Clicked() {
-				*selected = nil
-				trigger.Focus()
+		if cfg.allowClear {
+			showClear := len(*selected) > 0 && !cfg.disabled && selectClearVisible(c, trigger)
+			var x ui.Element
+			if showClear {
+				// 清除图标（antd allowClear）：有选中项且悬停 / 聚焦 / 触屏上出现，替代下拉箭头。
+				x = ui.ButtonBase(c).Size(t.Space(4), t.Space(4)).Radius(t.Space(2)).
+					Center().Label(loc().ClearSelect).KeepFocus()
 			}
-		} else {
-			Icon(c, Down, IconSizeDIP(t.Space(3)), IconColor(internal.TextQuaternary(t))) // antd 箭头 colorTextQuaternary（与单选 Select 一致）
+			iconColor := selectClearIconColor(t, trigger, showClear && (x.Hovered() || x.FocusVisible()))
+			if showClear {
+				x.Children(func() { clearIcon(c, iconColor) })
+				if x.Clicked() {
+					*selected = nil
+					trigger.Focus()
+				}
+				return
+			}
 		}
+		Icon(c, Down, IconSizeDIP(t.Space(3)), IconColor(internal.TextQuaternary(t))) // antd 箭头 colorTextQuaternary（与单选 Select 一致）
 	})
 	if trigger.Clicked() && !cfg.disabled {
 		*open = !*open

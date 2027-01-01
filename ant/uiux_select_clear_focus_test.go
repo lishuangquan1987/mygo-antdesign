@@ -152,6 +152,13 @@ func TestUIUXMotionSelectFamilyClearFocus(t *testing.T) {
 			for i := 0; i < 10; i++ {
 				tt.Key(0, ui.KeyTab)
 				tt.Frame()
+				if _, ok := tt.Find(clearLabel); !ok {
+					continue
+				}
+				// color 200ms CSS ease：焦点落到 clear 的当帧仍为191，
+				// 等过渡到位后才出现 focus-visible 的140。
+				tt.Advance(200 * time.Millisecond)
+				tt.Frame()
 				r, ok := tt.Find(clearLabel)
 				if !ok {
 					continue

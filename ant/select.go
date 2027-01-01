@@ -93,24 +93,30 @@ func selectCore(c *ui.Context, selected *string, groups []SelectGroup, opts ...C
 		// 会把箭头挤出触发器可视区）。
 		ui.Text(c, label).TextColor(color).
 			FontSize(internal.ControlFont(t, cfg.controlSize())).SingleLine().Grow(1)
-		if cfg.allowClear && *selected != "" && !cfg.disabled && selectClearVisible(c, sel.Trigger) {
-			// 清除图标（antd allowClear 的默认 CloseCircleFilled）：colorTextQuaternary，
-			// 悬停或 focus-visible 为 colorIcon。
-			// 有选中项且悬停 / 聚焦 / 触屏上出现（与 SelectMulti / Cascader 的门控一致）。
-			x := ui.ButtonBase(c).Size(t.Space(4), t.Space(4)).Radius(t.Space(2)).
-				Center().Label(loc().ClearSelect).KeepFocus()
-			iconColor := selectClearIconColor(t, x.Hovered() || x.FocusVisible())
-			x.Children(func() { clearIcon(c, iconColor) })
-			if x.Clicked() {
-				// 只清值：泛型值同步与 OnChange 统一交给函数末尾的「值变化」
-				// 块（与 SelectMulti / Cascader 的清除路径一致），这里不再单独
-				// 触发，否则同一帧会回调两次。
-				*selected = ""
-				sel.Trigger.Focus()
+		if cfg.allowClear {
+			showClear := *selected != "" && !cfg.disabled && selectClearVisible(c, sel.Trigger)
+			var x ui.Element
+			if showClear {
+				// 清除图标（antd allowClear 的默认 CloseCircleFilled）：colorTextQuaternary，
+				// 悬停或 focus-visible 为 colorIcon，切换走 200ms CSS ease color 补间。
+				// 有选中项且悬停 / 聚焦 / 触屏上出现（与 SelectMulti / Cascader 的门控一致）。
+				x = ui.ButtonBase(c).Size(t.Space(4), t.Space(4)).Radius(t.Space(2)).
+					Center().Label(loc().ClearSelect).KeepFocus()
 			}
-			// antd select/style/index.js：clear 可见时 `suffix:not(:last-child)`
-			// opacity 0（v2 用 ui.Show(clear, arrow)）；同槽互斥，clear return。
-			return
+			iconColor := selectClearIconColor(t, sel.Trigger, showClear && (x.Hovered() || x.FocusVisible()))
+			if showClear {
+				x.Children(func() { clearIcon(c, iconColor) })
+				if x.Clicked() {
+					// 只清值：泛型值同步与 OnChange 统一交给函数末尾的「值变化」
+					// 块（与 SelectMulti / Cascader 的清除路径一致），这里不再单独
+					// 触发，否则同一帧会回调两次。
+					*selected = ""
+					sel.Trigger.Focus()
+				}
+				// antd select/style/index.js：clear 可见时 `suffix:not(:last-child)`
+				// opacity 0（v2 用 ui.Show(clear, arrow)）；同槽互斥，clear return。
+				return
+			}
 		}
 		// 箭头（antd .ant-select-suffix）：启用恒 colorTextQuaternary，无
 		// hover/focus 变色；禁用 colorTextDisabled。

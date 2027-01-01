@@ -167,14 +167,19 @@ func buttonDisabled(t *ui.Theme, variant string) buttonPalette {
 	return p
 }
 
-// selectClearIconColor 返回 antd 6.7.2 `.ant-select-clear` 的图标色：
-// colorTextQuaternary，悬停或 :focus-visible 为 colorIcon（默认 seed
-// 映射到 colorTextTertiary）。
+// selectClearIconColor 计算 antd 6.7.2 `.ant-select-clear` 的图标色并用
+// host 上的动画通道补间：常态 colorTextQuaternary，悬停或 :focus-visible
+// 为 colorIcon（默认映射到 colorTextTertiary）。CSS 的 clear 是
+// `transition: color 200ms ease, opacity 200ms ease`；本 helper 只覆盖
+// color（200ms CSS ease，复用 MotionInput）；opacity / suffix 淡入淡出
+// 仍是 §3 边界。通道挂在持续存在的 trigger host 上并在 clear 隐藏时也
+// 保持 target=常态，保证从别处直接移入 clear 时仍从常态色起补间。
 // Select / SelectMulti / SelectSearch / Combobox / Autocomplete 与共享
 // triggerBox 的 Cascader / TreeSelect 共用；clear 的悬停只换图标色，无背景。
-func selectClearIconColor(t *ui.Theme, active bool) ui.Color {
+func selectClearIconColor(t *ui.Theme, host ui.Element, active bool) ui.Color {
+	target := internal.TextQuaternary(t)
 	if active {
-		return internal.TextTertiary(t)
+		target = internal.TextTertiary(t)
 	}
-	return internal.TextQuaternary(t)
+	return host.AnimateColor("ant.select.clear.color", target, internal.MotionInput())
 }

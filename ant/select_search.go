@@ -108,24 +108,30 @@ func SelectSearch(c *ui.Context, selected *string, options []string, opts ...Con
 		// 触屏上出现，替代下拉箭头。antd rc-select useAllowClear 的条件是
 		// displayValues.length || mergedSearchValue；SelectSearch 的
 		// `*query` 就承担后者（空选中但输入了搜索词时也要显示 clear）。
-		if cfg.allowClear && (*selected != "" || *query != "") && !cfg.disabled && selectClearVisible(c, frame) {
-			x := ui.ButtonBase(c).Size(t.Space(4), t.Space(4)).Radius(t.Space(2)).
-				Center().Label(loc().Clear).KeepFocus()
-			iconColor := selectClearIconColor(t, x.Hovered() || x.FocusVisible())
-			x.Children(func() { clearIcon(c, iconColor) })
-			if x.Clicked() {
-				hadValue := *selected != ""
-				*selected = ""
-				*query = ""
-				*lastSel = ""
-				cb.Input.Focus()
-				// OnChange 是值变化回调：只有清掉真实选中值才触发；仅清
-				// 搜索词时 selected 未变，不报 OnChange。
-				if hadValue && cfg.onChg != nil {
-					cfg.onChg()
-				}
+		if cfg.allowClear {
+			showClear := (*selected != "" || *query != "") && !cfg.disabled && selectClearVisible(c, frame)
+			var x ui.Element
+			if showClear {
+				x = ui.ButtonBase(c).Size(t.Space(4), t.Space(4)).Radius(t.Space(2)).
+					Center().Label(loc().Clear).KeepFocus()
 			}
-			return
+			iconColor := selectClearIconColor(t, frame, showClear && (x.Hovered() || x.FocusVisible()))
+			if showClear {
+				x.Children(func() { clearIcon(c, iconColor) })
+				if x.Clicked() {
+					hadValue := *selected != ""
+					*selected = ""
+					*query = ""
+					*lastSel = ""
+					cb.Input.Focus()
+					// OnChange 是值变化回调：只有清掉真实选中值才触发；仅清
+					// 搜索词时 selected 未变，不报 OnChange。
+					if hadValue && cfg.onChg != nil {
+						cfg.onChg()
+					}
+				}
+				return
+			}
 		}
 		if !cfg.disabled && cb.Open() {
 			// antd 6.7.2 select/useIcons.js: open && showSearch 时 suffix

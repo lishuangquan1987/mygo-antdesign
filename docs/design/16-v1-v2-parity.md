@@ -1633,6 +1633,76 @@
   select-26 ×4）、总数 1416。最终文档回填后复跑 `docs/tutorial` /
   `tools/docsite` PASS。
 
+### Round 23（2027-01-01）：Select 家族 clear 颜色 200ms ease 过渡
+
+- **背景**：antd 6.7.2 `select/style/index.js:48-90` 的 `.ant-select-clear`
+  在 :hover 或 :focus-visible 从 `colorTextQuaternary` 变到 `colorIcon`
+  （默认映射 `TextTertiary`），并明确有 `transition: color 200ms ease,
+  opacity 200ms ease`（:72）；`select-input.js:159-168`（transition :164）
+  的 suffix 同样有
+  opacity/color 200ms ease。Round 15 只对齐了静态端点色，v1 的 hover /
+  focus-visible 变色仍瞬时；本轮只补 color 过渡，opacity 与 clear 出现/
+  消失、suffix 淡入淡出和 clear 绝对定位/尺寸仍列 §3，未声称已对齐。
+- **实现**：`ant/variant.go::selectClearIconColor` 改为
+  `(t, host ui.Element, active bool)`：端点色仍 Quaternary → Tertiary，
+  返回 `host.AnimateColor("ant.select.clear.color", target,
+  internal.MotionInput())`（MotionInput 是 200ms CSS 默认 ease，和 antd
+  clear 的 color 时长/曲线一致，不新增 token）。7 个控件、5 处调用点
+  （Select、SelectMulti、SelectSearch、Combobox/Autocomplete 共用
+  comboboxCore、Cascader/TreeSelect 共用 triggerBox）都在持久 trigger
+  host（sel.Trigger / trigger / frame / el）上建通道；clear 隐藏的帧也
+  以 active=false 调 helper 保持常态目标，因此隐藏≥200ms 停稳后从外部
+  直接移入 clear 所在位置仍从 191 开始补间（隐藏<200ms 则 host 从当前
+  中间态继续，这是保留过渡状态而非错误）。showClear 门控、点击清值、焦点/KeepFocus、
+  Access/TabStop、布局都不变；未改 opacity/suffix/token/v2/golden。
+- **回归**：新增 `ant/uiux_select_clear_color_motion_test.go` 顶层
+  `TestUIUXMotionSelectFamilyClearColor`（`TestUIUXMotion*` 39→40、
+  token22 不变）：7 个 kind 子测 hover 进 clear 时 t0=191/pending →
+  80ms≈156（191→140 的 CSS ease(0.4)=0.6825）→200ms=140 停帧；移回
+  触发器中心 t0=140 →80ms≈175 →200ms=191 停帧；再次 hover clear 到
+  140 后直接移出 root、隐藏 400ms 停稳，再直接移到原 clear rect，
+  t0=191 →80ms≈156 →200ms=140（root trigger 的 300ms 边框动效还在，
+  故 400ms 再断停帧且仍140）。这条 abrupt-leave 路径能区分“隐藏帧是否
+  调用 baseline”：只跳过隐藏帧调用的 mutant 在 select 首帧 140≠191
+  FAIL。把通道仅挂 clear x 的变体因新 x 首帧 `Hovered=false` 会先
+  seed 191 再补间，8 子测仍 PASS；本测不区分 host 与 x（host 额外保留
+  隐藏期间 <200ms 的过渡状态，是更稳、贴近 antd 持久节点的选择），
+  记为未覆盖写法。
+  `focus_visible_select` 子测：Tab 到 trigger 时 clear 191；再 Tab 到
+  clear 的 focus-visible t0=191/pending →80ms≈156 →200ms=140，400ms
+  后停帧。现有 `TestUIUXMotionSelectFamilyClearIcon` 与
+  `TestUIUXMotionSelectFamilyClearFocus` 的 Tab 搜索 clear 循环改为
+  等 200ms 颜色到位后再看 140（不是削弱，是过渡后不应再即时）；回退
+  这一等待会让两个旧测的 5 组 focus/keyboard_enter 全 FAIL。
+  `select-input.js` 的 suffix 引用为 159-168（transition:164）。
+- **边界**：仅做 clear 的 color；opacity / clear 出现消失 / suffix 淡入
+  淡出与绝对定位 12×12 仍列 §3。把通道仅挂 `clear x` 的 mutant 8子测
+  PASS、现有用例不能区分，记为未覆盖；host 额外保留隐藏期<200ms 中间
+  态，是更稳的选择。动态把 `AllowClear()` 跨帧 true→false→true 切换
+  未测（false 帧不喂 helper，可能保留旧 target，在 temp 探针复现了
+  140 停留的陈旧回程）。
+- **独立审查与修订**：两名只读子智能体核对 antd CSS/端点色/曲线、
+  7 个控件、测试与 docs 并做 mutation。首轮核心 **P1=0**；B 发现旧
+  direct-entry 子测先经中心把颜色回191才隐藏，不能锁隐藏 baseline
+  （x-host 与“隐藏不喂 baseline”两 mutant 都存活）——已改
+  abrupt-leave 路径，后者现 select 首帧 140≠191 FAIL；前者在当前
+  MyGo 新 x 首帧 Hovered=false 会先 seed191 再补间，8子测仍 PASS，
+  故删去不实论证并记为未覆盖。A/B 另核对：立即色 8子测全FAIL、单改
+  SelectMulti 只 multi FAIL、错曲线/时长/180ms 均被156±2抓；删除旧
+  Tab 等待使5组 focus/keyboard_enter 全FAIL，等待必要。`select-input.js`
+  引用改159-168（transition:164），“7控件5处调用”已写准，边界补
+  dynamic AllowClear。最终复核 **P1=0、P2=0，可提交**。
+- **最终验证**：`go test -count=1 ./...` 全绿（ant 71.225s、samples
+  56.493s、docs/tutorial 28.874s、tools/docsite 15.211s、gallery
+  7.656s、internal 0.659s 等）；三个 Clear 顶层测试 `-count=3` PASS
+  35.021s；`TestControlScreenshots` PASS 22.272s、`TestGalleryBaselines`
+  PASS 0.557s；`gofmt -l .` 空、`go vet ./...`、`golangci-lint run ./...`
+  （0 issues）、`go run ./internal/check`、`git diff --check` 全过。
+  `TestUIUXMotion*` 顶层 40、motion token 22、golden diff 0（总数仍
+  1416）。旧 HEAD（d846653e）+最新测试：新顶层 7 kind hover t0=140
+  （应191）与 focus-visible t0 全 FAIL；现有 ClearIcon/ClearFocus 端色
+  测试通过。最终文档回填后复跑 `docs/tutorial` / `tools/docsite` PASS。
+
 ## 3. 后续候选（待做，不声称完成）
 
 - Segmented 的 disabled cursor 与禁用↔启用文字/背景过渡已在 Round 20
@@ -1642,8 +1712,9 @@
 - v2 的点击 Wave（v0.11.1 有 DrawOver，但需要按该版本 Painter API 重写验证）。
 - Select 家族 clear 的 12px CloseCircleFilled、静态/hover/focus-visible
   色、disabled 隐藏与 Select clear 显示时隐藏 suffix 已在 Round 15 对齐；
-  仍未做：antd `.ant-select-clear` 的 color/opacity 200ms 过渡、clear
-  出现/消失与 suffix 的 200ms 淡入淡出（v1 当前瞬时）；antd clear 为绝对
+  color 的 200ms ease 过渡已在 Round 23 对齐；仍未做：antd
+  `.ant-select-clear` 的 opacity 200ms 过渡、clear 出现/消失与 suffix
+  的 200ms 淡入淡出（v1 当前瞬时）；antd clear 为绝对
   定位 12×12（insetInlineEnd）、v1 用流内 16×16 点击区（5 个 Select 系
   radius2，triggerBox 为 t.Radius），Select 移除流内 12px 箭头会改文本
   宽度；Round 17 已对齐全部 7 控件 clear 点击后的焦点保持/归还（见

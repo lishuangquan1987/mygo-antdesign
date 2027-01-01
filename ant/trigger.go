@@ -92,22 +92,28 @@ func triggerBox(c *ui.Context, t *ui.Theme, text string, isPlaceholder bool, cfg
 		ui.Text(c, text).TextColor(color).
 			FontSize(internal.ControlFont(t, size)).SingleLine()
 		// 清除按钮（antd allowClear）：有值且悬停 / 聚焦 / 触屏上出现，替代下拉箭头。
-		if cfg.allowClear && !disabled && !isPlaceholder && selectClearVisible(c, el) {
-			// antd 6.7.2 clear 是原生 <button>（SelectInput/index.js:218-221，
-			// 默认可 Tab 聚焦）；v1 这里沿用既有的 TabStop(false) 边界（§3，
-			// 本轮未改），隐藏进 leaf 树后不让键盘落到读屏看不到的焦点。
-			// 点击清值仍可用；KeepFocus 阻止 pointerdown 抢焦点，清值后
-			// Focus 回触发器（Round17，对齐 antd 的 preventDefault +
-			// container.focus）。
-			x := ui.ButtonBase(c).Size(t.Space(4), t.Space(4)).Radius(t.Radius).Center().
-				Label(loc().ClearSelect).TabStop(false).FocusRing(false).KeepFocus()
-			iconColor := selectClearIconColor(t, x.Hovered() || x.FocusVisible())
-			x.Children(func() { clearIcon(c, iconColor) })
-			if x.Clicked() && !disabled && onClear != nil {
-				el.Focus()
-				onClear()
+		if cfg.allowClear {
+			showClear := !disabled && !isPlaceholder && selectClearVisible(c, el)
+			var x ui.Element
+			if showClear {
+				// antd 6.7.2 clear 是原生 <button>（SelectInput/index.js:218-221，
+				// 默认可 Tab 聚焦）；v1 这里沿用既有的 TabStop(false) 边界（§3，
+				// 本轮未改），隐藏进 leaf 树后不让键盘落到读屏看不到的焦点。
+				// 点击清值仍可用；KeepFocus 阻止 pointerdown 抢焦点，清值后
+				// Focus 回触发器（Round17，对齐 antd 的 preventDefault +
+				// container.focus）。
+				x = ui.ButtonBase(c).Size(t.Space(4), t.Space(4)).Radius(t.Radius).Center().
+					Label(loc().ClearSelect).TabStop(false).FocusRing(false).KeepFocus()
 			}
-			return
+			iconColor := selectClearIconColor(t, el, showClear && (x.Hovered() || x.FocusVisible()))
+			if showClear {
+				x.Children(func() { clearIcon(c, iconColor) })
+				if x.Clicked() && !disabled && onClear != nil {
+					el.Focus()
+					onClear()
+				}
+				return
+			}
 		}
 		// 下拉箭头使用 antd 的 chevron-down 图标。
 		// .ant-select-suffix 启用恒 colorTextQuaternary，无 hover/focus 变色；

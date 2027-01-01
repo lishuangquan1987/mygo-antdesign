@@ -305,7 +305,8 @@ func ContextMenu(c *ui.Context, target func(),
 			if it.Danger {
 				fg = t.Danger
 			}
-			item := m.Item().Padding(t.Space(1), t.Space(2)).Radius(t.Radius * 0.67)
+			item := m.Item().Padding(t.Space(1), t.Space(2)).Radius(t.Radius * 0.67).
+				Cursor(ui.CursorPointer)
 			// antd 菜单项悬停：colorBgTextHover 浅底（危险项同样浅底、文字保持 colorError）。
 			if item.Hovered() {
 				item.Background(internal.FillSecondary(t))

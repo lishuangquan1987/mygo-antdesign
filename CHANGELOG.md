@@ -856,6 +856,52 @@
   motion40/token22/golden1416不变；回填后 docs 两包 PASS。
   详见 `docs/design/16-v1-v2-parity.md` §2 Round 31。
 
+### 静态/交互对齐（Round 32）：Dropdown / ContextMenu / Breadcrumbs 菜单项 cursor
+
+- antd 6.7.2 `menu/style/index.js:23-64` 的 `.ant-menu-item, .ant-menu-submenu-title`
+  启用 pointer、`-item-disabled / -submenu-disabled` not-allowed；
+  `dropdown/style/index.js:201-234` 的 `.ant-dropdown-menu-item` pointer、
+  `&-disabled` not-allowed（hover 也）。v1 此前 Dropdown 的 MenuItem row
+  cursor 全 0、Disabled 行 Access.Disabled=false/Focusable=true；
+  ContextMenu 的 m.Item() 行 cursor 全 0；Breadcrumbs Menu 自绘项普通/禁用
+  cursor 均 0。Dropdown 触发 Button 已在 Round24 对齐，本轮未改。
+- `ant/nav.go` 新增 `menuItemCursor(disabled)`；Dropdown row 加
+  `.Disabled(it.Disabled).DimDisabled(false).Cursor(menuItemCursor(it.Disabled))`，
+  保留手工禁用色/hover/Clicked guard。Breadcrumbs 传
+  `ui.PopoverMenuOptions{Item: func(item ui.Element)}`：MyGo 只把菜单禁用
+  标成 AccessDisabled/unavailable（item.IsDisabled() 也 false），按 MyGo
+  0.11.1 popovermenu.go:1357-1359 对每个非分隔菜单行按构建顺序调用一次的
+  回调，用非分隔 MenuItem.Disabled 列表+本帧 seen 映射后设 cursor。
+  `ant/overlay.go` ContextMenu 的 m.Item() 行加 `.Cursor(ui.CursorPointer)`。
+  未改 token/Transition/颜色/几何/API/golden/v2，1416 张 golden 不变。
+- 新增顶层 `TestUIUXMenuItemCursor`（ant/uiux_menu_item_cursor_test.go；非
+  TestUIUXMotion*，motion40/token22）264 行 4 顶层子测：dropdown_items
+  （编辑 pointer/Disabled=false/Focusable=true、归档 notallowed/Disabled=true/
+  Focusable=false、删除 Danger pointer；cursor center/X+1/右缘/顶底；
+  禁用中央最暗 R 180–200：基线191、缺 DimDisabled(false) 223、删禁用 fg 31；
+  separator gap Default；禁用点击不选不关）；context_menu_items（RightClick；
+  重命名/删除 pointer、panel padding Default、点击仍选择）；breadcrumb_menu_items
+  （RightClick「入口」Menu：普通/Danger pointer、选项乙 notallowed/
+  Disabled=true/Focusable=false、separator Default、禁用不选、启用选择）；
+  dropdown_dynamic（运行中 Disabled 翻转 cursor/Access/点击，重新启用后
+  选择并关闭，固定禁用 notallowed）。边界：Breadcrumb 顺序映射依赖 MyGo
+  0.11.1 popovermenu.go:1357-1359 的 Item 回调顺序（当前平铺 MenuItem
+  无 submenu；升级须重测）；ContextMenuItem 无 Disabled API；
+  Dropdown 无 submenu；禁用点击 guard 保留，启用行键盘语义未改、禁用行
+  按 Disabled 传播变 Access.Disabled=true/Focusable=false 是有意对齐；
+  B 发现既有 out-of-scope：BreadcrumbItem godoc 写「悬停弹出菜单」而实际
+  悬停不打开、RightClick 才打开（旧 HEAD 同），未改后续另案。
+  旧 HEAD 0fdc35eb + 终稿 264 行测试 4 顶层全 FAIL（:100/:141/:185/:230）；
+  当前 PASS、-count3 1.373s/-count20 6.162s；Lead 23 个最终源码 mutation
+  全抓（helper 2、Dropdown 10、ContextMenu 4、Breadcrumb 7）；A 初审 P2
+  指出 Breadcrumb 可按公开 Item 回调顺序映射实现，Lead 实现并加子测；B
+  初审指出删禁用 fg 的 mutant 存活，改像素阈值 180–200 后抓回；A/B 终稿
+  复核 P1/P2=0（A 独立 10 mutation、B 独立 29 mutation 全抓）。全量全绿
+  （ant98.938s/samples67.071s/docs48.497s/docsite34.792s/gallery7.380s/
+  internal0.812s）、gofmt/vet/lint0/internal-check/diff-check 过、
+  motion40/token22/golden1416 不变；回填后 docs 两包 PASS。
+  详见 `docs/design/16-v1-v2-parity.md` §2 Round 32。
+
 ## [1.0.2] - 2026-12-17
 
 ### 修复（v1.0.2）

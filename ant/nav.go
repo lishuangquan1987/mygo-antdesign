@@ -94,6 +94,17 @@ func Breadcrumbs(c *ui.Context, items []BreadcrumbItem, opts ...BreadcrumbsOptio
 				}
 			})
 			if len(it.Menu) > 0 {
+				// MyGo 0.11.1 PopoverMenuOptions.Item 在 popovermenu.go:1357-1359
+				// 按构建顺序对每个非分隔菜单行调用一次，但菜单禁用只标
+				// AccessDisabled/unavailable，Element.IsDisabled() 读不到。
+				// 按同一顺序把 MenuItem.Disabled 映射到行，逐行设 cursor。
+				disabledItems := make([]bool, 0, len(it.Menu))
+				for _, mi := range it.Menu {
+					if !mi.Separator {
+						disabledItems = append(disabledItems, mi.Disabled)
+					}
+				}
+				seen := 0
 				link.PopoverMenu(func(m *ui.Menu) {
 					for _, mi := range it.Menu {
 						if mi.Separator {
@@ -111,7 +122,14 @@ func Breadcrumbs(c *ui.Context, items []BreadcrumbItem, opts ...BreadcrumbsOptio
 							mi.OnSelect()
 						}
 					}
-				})
+				}, ui.PopoverMenuOptions{Item: func(item ui.Element) {
+					disabled := false
+					if seen < len(disabledItems) {
+						disabled = disabledItems[seen]
+					}
+					seen++
+					item.Cursor(menuItemCursor(disabled))
+				}})
 			}
 			if link.Clicked() {
 				if it.Href != "" {
@@ -203,6 +221,15 @@ type MenuItem struct {
 	OnSelect  func()
 }
 
+// menuItemCursor：antd 6.7.2 menu/style/index.js:23-64 与 dropdown/style/
+// index.js:201-234 的菜单项启用 pointer、禁用项 not-allowed（悬停也一样）。
+func menuItemCursor(disabled bool) ui.Cursor {
+	if disabled {
+		return ui.CursorNotAllowed
+	}
+	return ui.CursorPointer
+}
+
 // Dropdown 下拉菜单（antd Dropdown + Menu）：触发按钮为 default 型 + 下拉箭头，
 // 默认悬停弹出、移开关闭；菜单项 32px 高、悬停出浅底、危险项红字、禁用项 25% 文字：
 //
@@ -282,7 +309,8 @@ func Dropdown(c *ui.Context, label string, items []MenuItem, opts ...DropdownOpt
 					Height(internal.ControlHeight(t, Small)).
 					Padding(0, t.Space(3)).
 					Radius(internal.ControlRadius(t, Small)).
-					Gap(t.Space(2))
+					Gap(t.Space(2)).
+					Disabled(it.Disabled).DimDisabled(false).Cursor(menuItemCursor(it.Disabled))
 				fg := t.Text
 				switch {
 				case it.Disabled:

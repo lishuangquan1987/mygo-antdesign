@@ -2329,6 +2329,97 @@
   `-count=20` 0.865s、TestControlScreenshots 37.542s。回填后复跑
   `go test -count=1 ./docs/tutorial ./tools/docsite` PASS。
 
+### Round 32（2027-01-01）：Dropdown / ContextMenu 菜单项 cursor
+
+- **背景**：antd 6.7.2 `menu/style/index.js:23-64` 的
+  `.ant-menu-item, .ant-menu-submenu-title` 启用 cursor:pointer，
+  `-item-disabled, -submenu-disabled` 为 not-allowed（含 a /
+  > submenu-title）；`dropdown/style/index.js:201-234` 的
+  `.ant-dropdown-menu-item` 同样 pointer、`&-disabled` not-allowed
+  （hover 也 not-allowed）。v1 Dropdown 的 MenuItem row（ui.ButtonBase）
+  此前 cursor 全 default(0)、Disabled 行 Access.Disabled=false/
+  Focusable=true；ContextMenu 的 m.Item() 行 cursor 全 0（Focusable=false）；
+  Breadcrumbs 的 `BreadcrumbItem.Menu []MenuItem` 用 MyGo PopoverMenu
+  自绘，普通 / 禁用项 cursor 也全 0（禁用行 Access.Disabled=true、
+  Focusable=false）。Dropdown 触发 Button 已在 Round24 对齐，本轮未改。
+- **实现**：`ant/nav.go` 新增 `menuItemCursor(disabled)`；Dropdown 的 row
+  ButtonBase 链加 `.Disabled(it.Disabled).DimDisabled(false).Cursor(menuItemCursor(it.Disabled))`，
+  保留原手工 fg 禁用色、hover guard 与 Clicked guard。Breadcrumbs 的
+  PopoverMenu 传 `ui.PopoverMenuOptions{Item: func(item ui.Element) { … }}`：
+  MyGo 只把菜单禁用标成 AccessDisabled/unavailable，item.IsDisabled()
+  对普通 / 禁用行都 false，不能直接读取；按 MyGo 0.11.1
+  popovermenu.go:1357-1359 对每个非分隔菜单行按构建顺序调用一次的公开
+  回调顺序，把构建前收集的 `disabledItems` 与本帧 `seen` 索引映射回
+  `MenuItem.Disabled`，再 `item.Cursor(menuItemCursor(disabled))`
+  （Danger 启用行也 pointer）。`ant/overlay.go` ContextMenu 的
+  `m.Item()` 行加 `.Cursor(ui.CursorPointer)`。未改 token/Transition/
+  颜色/几何/API/golden/v2；1416 张 golden 不变。
+- **回归**：新增 `ant/uiux_menu_item_cursor_test.go` 顶层
+  `TestUIUXMenuItemCursor`（非 TestUIUXMotion*，motion 顶层仍 40、token 22）
+  264 行、4 顶层子测（无嵌套）：
+  - dropdown_items：TriggerClick 打开；编辑 pointer / Disabled=false /
+    Focusable=true；归档（Disabled）not-allowed / Disabled=true /
+    Focusable=false；删除（Danger）pointer。每项 cursor 点 center/X+1/
+    右缘/顶/底均过；禁用标签中央 1/2×1/2 最暗 R 须在 180–200（基线
+    191；缺 `DimDisabled(false)` 变 223，删手工禁用 fg 分支变 31）；
+    Separator 空隙 CursorDefault；ClickAt 禁用不触发 OnSelect、不关菜单。
+  - context_menu_items：RightClick 打开；重命名 / 删除 pointer、
+    Disabled=false / Focusable=false；面板 padding X-2 为 Default；
+    点击重命名仍 chosen=rename。
+  - breadcrumb_menu_items：RightClick 打开「入口」Menu（选项甲、
+    Separator、选项乙 Disabled、删除 Danger）；普通 / Danger pointer、
+    选项乙 not-allowed / Disabled=true / Focusable=false；Separator
+    空隙 Default；ClickAt 禁用不选、点击选项甲 picked=选项甲（每项
+    5 个 cursor 点与多次 Frame 也验证本帧顺序映射没有错位）。
+  - dropdown_dynamic：运行中把「待切换」Disabled true→false，
+    not-allowed/Disabled/Focusable 翻转，ClickAt 禁用不选不关；
+    false→pointer 后点击 picked=待切换/calls=1 并关闭；固定禁用仍
+    not-allowed。
+- **边界**：Breadcrumbs 的 cursor 依赖 MyGo 0.11.1 PopoverMenuOptions.Item
+  对每个非分隔菜单行按构建顺序调用一次的公开回调行为（popovermenu.go:
+  1357-1359）；当前 `BreadcrumbItem.Menu []MenuItem` 只支持平铺项（无
+  Submenu），若未来支持子菜单或 MyGo 改变回调顺序须重测。ContextMenuItem
+  无 Disabled API，所以 ContextMenu 只做启用 pointer；Dropdown 无 submenu，
+  menu/style:191 cursor:initial 与 :265-269 submenu disabled 无对应节点。
+  新增 Dropdown disabled cursor/Disabled 传播只走 MenuItem.Disabled
+  路径；返回的 Dropdown Element 后链式/祖先 disabled 未接入。未改 Dropdown
+  禁用点击 guard；启用行的既有键盘语义未改，禁用行按 Disabled 传播
+  变为 Access.Disabled=true、Focusable=false 是有意对齐。
+- **旧 HEAD 与独立审查**：旧 HEAD `0fdc35eb` + 终稿 264 行测试 4 顶层
+  全 FAIL：`:100`（Dropdown 编辑 cursor 0≠1）、`:141`（ContextMenu 重命名
+  0≠1）、`:185`（Breadcrumb 选项甲 0≠1）、`:230`（dynamic 常规 0≠1）。
+  当前 4/4 PASS，Lead `-count=3` 1.373s / `-count=20` 6.162s；A 独立
+  `-count=20` 3.015s，B 独立 `-count=3` 1.029s / `-count=20` 4.657s。
+  Lead 23 个最终源码 mutation 全抓：helper pointer/notallowed 2；
+  Dropdown no-cursor / no-Disabled / AccessDisabled / 去 DimDisabled(false) /
+  `DimDisabled(true)` / cursor 恒 pointer/notallowed / 仅 label cursor /
+  menu 根 pointer / 删手工禁用 fg 10；ContextMenu no-cursor / notallowed /
+  panel pointer / 仅 label cursor 4；Breadcrumb cursor default /
+  恒 pointer / 恒 notallowed / includes separators / ignore disabled /
+  no seen++ / panel pointer 7（B 自己从新源独立重生成 29 个、A 10 个也全抓）。
+  A 初审发现 Breadcrumb“无法逐行区分”的边界不成立：可用公开
+  `PopoverMenuOptions.Item` 的逐行回调顺序映射已知的 `MenuItem.Disabled`
+  （A 的 PoC 普通=1、禁用=8、Danger=1、separator 未误设）；Lead 按此实现
+  Breadcrumb cursor 并加 `breadcrumb_menu_items` 子测后 A 复核通过
+  （A 另验证动态翻转/多帧）。B 初审找出存活 mutant：删 Dropdown 手工
+  禁用 fg 分支后文字变深 31，旧 R<=200 断言仍 PASS；Lead 把断言改为
+  180–200（基线 191；过淡 223、过深 31 都抓）后 B 复核通过。A 的 P3
+  “文档键盘措辞”已改精确：启用行键盘语义未改，禁用行按 Disabled 传播
+  变 Access.Disabled=true/Focusable=false 是有意对齐。两名终稿复核
+  **P1/P2=0**。B 另发现既有 out-of-scope：BreadcrumbItem godoc 写
+  “悬停弹出菜单”，实际（旧 HEAD 同）悬停不打开、RightClick 才打开；
+  非本轮 cursor 改动，未改，后续另案。
+- **最终验证**：终稿 test `C7B59307...`（264 行；nav `8DB1F9DF...`、
+  overlay `C09BD9BB...`）。最新 `go test -count=1 ./...` 全绿（ant
+  98.938s、samples 67.071s、docs/tutorial 48.497s、tools/docsite
+  34.792s、gallery 7.380s、internal 0.812s）；目标 `-count=3` PASS
+  1.373s、`-count=20` PASS 6.162s；既有 Dropdown / ContextMenu /
+  Breadcrumb / Tabs 回归 PASS；全量截图/Gallery PASS，controls golden
+  1416 未变；gofmt/vet/golangci-lint（0 issues）/internal-check/
+  diff-check 全过；motion 顶层 40、token 22。A 独立全量全绿并跑 10
+  mutation，B 独立全量全绿并跑 29 mutation。回填后复跑
+  `go test -count=1 ./docs/tutorial ./tools/docsite` PASS。
+
 ## 3. 后续候选（待做，不声称完成）
 
 - Segmented 的 disabled cursor 与禁用↔启用文字/背景过渡已在 Round 20
@@ -2357,8 +2448,12 @@
    Buffer 皮肤 disabled 等边界见 §2 Round 30）；Tabs 线型/卡片/竖向
    页签 pointer、禁用 not-allowed 与 `TabItem.Disabled` 的 Disabled/
    DimDisabled 语义已在 Round 31 对齐（v1 无 overflow dropdown/关闭/
-   新增节点，详见 §2 Round 31）；其余控件仍未逐一处理（v2 的 cursor
-   仍未改）。
+   新增节点，详见 §2 Round 31）；Dropdown 菜单项 pointer、禁用
+   not-allowed 与 Disabled/Focusable/DimDisabled 传播、ContextMenu 启用项
+   pointer、Breadcrumbs Menu 的 pointer/禁用 not-allowed 已在 Round 32
+   对齐（Breadcrumbs 用 MyGo PopoverMenuOptions.Item 回调顺序映射；
+   ContextMenuItem 无 Disabled API、Dropdown 无 submenu 等边界见
+   §2 Round 32）；其余控件仍未逐一处理（v2 的 cursor 仍未改）。
   Select dropdown 滚动条
   （dropdown.js:79）仍待做：Round 29 核查 v1 SelectBase.Popup 无高度
   上限/ui.Scroll，30 项探针在 760×1400 窗口的 ListBox 高 970px

@@ -90,7 +90,7 @@ func Segmented(c *ui.Context, selected *int, labels []string, opts ...ControlOpt
 	*prevGeom = geomSig
 	thumbReady := false
 	var thumbX, thumbW, thumbY, thumbH float32
-	if idx := *selected; !cfg.disabled && idx >= 0 && idx < len(items) {
+	if idx := *selected; idx >= 0 && idx < len(items) {
 		b := items[idx].Bounds()
 		gb := group.Bounds()
 		if b.W > 0 && b.H > 0 && gb.W > 0 {
@@ -129,21 +129,25 @@ func Segmented(c *ui.Context, selected *int, labels []string, opts ...ControlOpt
 		}
 	}
 	*prevSelected = *selected
+	drawThumbFallback := func(it ui.Element) {
+		// 首帧尚无上一帧 bounds 时用 item.Draw 回退（不再写 item
+		// Background，使颜色 Transition 的首帧目标保持透明，下一帧
+		// thumb 接管不会触发白底淡出）。绘制结果与旧选中底一致。
+		it.Draw(func(p *ui.Painter, r ui.Rect) {
+			p.Shadow(r, itemRadius, 0, t.Space(0.5), t.Space(2), -t.Space(0.5), t.Text.Alpha(0.05))
+			p.Fill(r, internal.BgElevated(t), itemRadius) // antd itemSelectedBg = colorBgElevated，无描边
+		})
+	}
 	for i, it := range items {
 		if cfg.disabled {
-			// 禁用：文字统一禁用色，选中项再深一档以便区分；选中项保留
-			// 白色底（antd 禁用 Segment 仍有 thumb），否则白底与承托灰底
-			// 只差 1/255、选中不可辨。该分支保持既有静态外观，不参与本轮
-			// 起用的滑动 thumb 层。
-			textColor := internal.TextDisabled(t)
-			bg := internal.LayoutBg(t)
-			if *selected == i {
-				textColor = t.Text.Alpha(0.45)
-				bg = t.Surface
-				it.Border(1, t.Border)
+			// antd 禁用只有文字统一 colorTextDisabled；选中 thumb（白底
+			// + 轻阴影）仍由上方统一层绘制，item 本身透明（不能铺
+			// LayoutBg，否则盖住 thumb）。v2 Segmented 同口径。
+			texts[i].TextColor(internal.TextDisabled(t))
+			it.Background(ui.Transparent)
+			if *selected == i && !thumbReady {
+				drawThumbFallback(it)
 			}
-			texts[i].TextColor(textColor)
-			it.Background(bg)
 			continue
 		}
 		// antd `.ant-segmented-item` 的 color 与 ::after 的 opacity /
@@ -173,13 +177,7 @@ func Segmented(c *ui.Context, selected *int, labels []string, opts ...ControlOpt
 			continue
 		}
 		if !thumbReady {
-			// 首帧尚无上一帧 bounds 时用 item.Draw 回退（不再写 item
-			// Background，使颜色 Transition 的首帧目标保持透明，下一帧
-			// thumb 接管不会触发白底淡出）。绘制结果与旧选中底一致。
-			it.Draw(func(p *ui.Painter, r ui.Rect) {
-				p.Shadow(r, itemRadius, 0, t.Space(0.5), t.Space(2), -t.Space(0.5), t.Text.Alpha(0.05))
-				p.Fill(r, internal.BgElevated(t), itemRadius) // antd itemSelectedBg = colorBgElevated，无描边
-			})
+			drawThumbFallback(it)
 		}
 	}
 	if thumbReady {

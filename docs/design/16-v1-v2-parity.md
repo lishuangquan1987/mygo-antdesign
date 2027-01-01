@@ -1337,13 +1337,100 @@
   `-count=3` PASS 1.828s；最终文案改动后复跑 `docs/tutorial` /
   `tools/docsite` PASS。
 
+### Round 19（2027-01-01）：Segmented 禁用态并入统一 thumb 层
+
+- **背景**：antd 6.7.2 的 `@rc-component/segmented@1.4.0`
+  `es/index.js:210-226` 无条件渲染 `MotionThumb` 与每个 radio item
+  （`disabled` 只传给 item / root，不移除 thumb）；antd
+  `segmented/style/index.js:5-10,195-197` 的 disabled 规则只覆盖
+  `color: colorTextDisabled` / cursor，不取消 selected item 的
+  `itemSelectedBg`、`boxShadowTertiary` 或 thumb 的 300ms 过渡（旧 v1
+  的 disabled 分支把 item 自绘成静态 `t.Surface` 底 + `colorBorder` 1px 边框 +
+  `t.Text.Alpha(.45)` 的选中文字，且完全跳过 thumb）。v2
+  `ant/segmented.go:106-123,131-170` 已是“透明 item + 统一 thumb +
+  统一 TextDisabled”。本轮按此对齐 v1，未改 v2。
+- **实现**：`ant/segmented.go` 的 thumb 几何计算去掉 `!cfg.disabled`
+  限制（合法 selected 的禁用组也建立同一 `AnimateTo` 通道与
+  `thumbReady`）；抽出的 `drawThumbFallback` 仍供首帧无上一帧 bounds
+  时使用。disabled 分支改为 `TextColor(internal.TextDisabled(t))`、
+  `Background(ui.Transparent)`，仅在 `!thumbReady` 时调用统一 fallback
+  （不再手写 `t.Surface`、`it.Border(1, t.Border)` 或选中的深一档
+  alpha）。原有 outline / 非禁用过渡路径、hover/pressed 与 token
+  未动；默认 light/dark 和 standard/compact 下禁用组现在都由
+  `thumb` 画 `BgElevated(t)` 底 + 轻阴影（light 白、dark #1f1f1f）。
+- **回归**：新增 `ant/uiux_segmented_disabled_test.go` 顶层
+  `TestUIUXMotionSegmentedDisabledThumb`（`TestUIUXMotion*` 37→38、
+  token 22 不变）。`first_frame_fallback` 子测断 NewTester 首帧与第 2
+  帧逐像素一致且无 pending（overlay 删 disabled 的
+  `drawThumbFallback(it)` 调用会 FAIL：“会闪烁”）。标准亮色下 3 个
+  `tt.Frame` 后断：无 pending；
+  thumb 宽度 55–80（实测 64）；选中项空白处 255 白底；
+  `uiuxToggleDarkest` 选中文字最深 191（旧 HEAD 154，旧该子测在
+  首个文本断言即 FAIL）、未选中 184（同一 TextDisabled 在 #f5 上的
+  混色）；选中 item 顶边内沿 >230（旧 `colorBorder` 217）；thumb
+  左下缘阴影 242 <245（旧白块处 245）。随后程序改 `selected=2`：
+  t=0 旧段仍白、新段不白且 `FramePending`；`Advance(300ms)` 后旧段
+  不白、新段白、停帧（rc-segmented MotionThumb 不看 disabled）。
+- **截图基线**：仅 `select-18`（分段禁用）×4 主题（light/dark ×
+  standard/compact）变化：standard bbox (63,15)-(199,52)、137×38、
+  1745/3025 changed（light/dark）；compact (52,12)-(168,39)、117×28、
+  1327/2058 changed。差异全在禁用 Segmented 控件内；以下为 light：
+  selected 由白底+1px border 转为白底 thumb + 轻阴影；unselected 的
+  245 轨底不变；选中文字由 154 浅为 191、未选中 184 保持；top edge
+  217→白/244。dark 选中 thumb 是 `BgElevated` #1f1f1f，仍无旧 border。
+  未选中项因由 LayoutBg 底改为透明，个别亚像素 AA fringe 也随底色
+  微变（例如 light-standard (165,35) 245→210,184,210），最深 184 与
+  轨底/几何不变；并非未选中区域逐像素未动。
+  其余 golden 与 Gallery 不变。`TestControlScreenshots` PASS 17.672s、
+  `TestGalleryBaselines` PASS 1.050s。
+- **边界**：本轮只对齐 disabled Segmented 的统一 thumb/文字/阴影；
+  ToggleGroup 点击 Wave、Switch inner 文字滑动等仍留 §3。disabled
+  改选只断言 t=0 与 300ms 端点（150ms 中间态已有同机制的启用
+  `TestUIUXMotionSegmentedThumbTransition` 覆盖）；dark 只由 4 张
+  新 golden 覆盖，未新增 dark 像素子测；disabled hover/pressed 不变
+  仅临时探针验证未加永久断言；disabled cursor 仍 default（antd CSS
+  `cursor:not-allowed`，v1/v2 同样未做）；disabled 分支未注册 200ms
+  color Transition（静态色不变无差异，运行中切 Disabled 无过渡）。
+- **独立审查**：两名只读子智能体在临时副本核对 antd/rc-segmented、
+  v2 映射、测试/golden/文档并做 mutation；未改工作树。首轮指出并已
+  修：① A 发现当前 3 帧后才验，删 disabled `drawThumbFallback(it)`
+  调用仍会漏过（首帧会从白变 #f5 闪烁）；补 `first_frame_fallback`
+  子测“首帧与第2帧逐像素一致”（overlay 删 fallback 已实测 FAIL）。
+  ② B 指出文档把 light 的 154/191/184/217/245 等值泛化到 dark；
+  已限定这些为 light，并写 dark thumb `BgElevated` #1f1f1f（golden
+  实测 dark 选中底 #1f1f1f、旧选中字 110→新 87、旧 border 66）；
+  另补“未选中 AA fringe 也因透明底微变，最深 184/轨底/几何不变”。
+  ③ 文档初验/待复跑与 CHANGELOG 悬空 §3 引用已回填；测试错误文案把
+  184 的底改为 #f5。复核 mutations 均被抓住：旧 disabled 分支+
+  `!cfg.disabled`→154≠191；仅加回 Border→217 非硬边；去 shadow→245
+  非<245；Text.Alpha(.45)→154；仅恢复 gate 或去 300ms transition→
+  programmatic change FAIL；删 disabled fallback→首帧逐像素不一致。
+  A 确认 disabled 静态白/阴影来自 antd item-selected、MotionThumb
+  只在位移过渡期间可见，v1/v2 “统一 thumb” 是实现映射、视觉结论
+  正确；disabled hover/press 不响应、越界保护、v2 未改均核对。两位
+  最终 **P1/P2=0**，可提交；disabled cursor default、disabled 分支
+  Transition 未注册、dark hover/pressed 无单独像素断言、hover/press
+  不变量无永久断言作为边界保留。
+- **最终验证**：`go test -count=1 ./...` 全绿（ant 48.423s、samples
+  43.314s、docs/tutorial 22.196s、tools/docsite 12.608s、gallery
+  6.045s、internal 0.173s 等）；`TestControlScreenshots` PASS 17.672s、
+  `TestGalleryBaselines` PASS 1.050s；`gofmt -l .` 无输出、`go vet ./...`、
+  `golangci-lint run ./...`（0 issues）、`go run ./internal/check`、
+  `git diff --check` 通过；`TestUIUXMotion*` 37→38、token 子测 22、
+  golden diff 4（select-18 ×4）、总数不变 1416；新目标测试
+  `-count=3` PASS 3.228s。旧 HEAD + 最新测试在 154≠191 FAIL。最终
+  文案改动后复跑 `docs/tutorial` / `tools/docsite` PASS（11.368s /
+  5.598s）。
+
 ## 3. 后续候选（待做，不声称完成）
 
 - Switch inner 的 padding/margin 文字滑动仍未做；Round 9 只补了按下
   handle 的 -30% 拉伸。
-- Segmented 禁用态仍沿用 v1 既有 item 静态底色/描边分支；v2 的禁用选中
-  thumb 是否归类进统一绘制层，留后续逐个对照（本轮只扩展非禁用动效路径）。
 - v2 的点击 Wave（v0.11.1 有 DrawOver，但需要按该版本 Painter API 重写验证）。
+- Segmented 禁用态统一 thumb 已在 Round 19 对齐；仍余 disabled
+  cursor 未设 `CursorNotAllowed`（antd CSS `cursor:not-allowed`，
+  v1/v2 当前都是 default）与 disabled 分支未注册 200ms color
+  Transition（静态无差；运行中切 Disabled 无补间）。
 - Select 家族 clear 的 12px CloseCircleFilled、静态/hover/focus-visible
   色、disabled 隐藏与 Select clear 显示时隐藏 suffix 已在 Round 15 对齐；
   仍未做：antd `.ant-select-clear` 的 color/opacity 200ms 过渡、clear

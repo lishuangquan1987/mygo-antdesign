@@ -428,6 +428,36 @@
   disabled 分支（未新增像素子测）；其它控件忽略 ToggleGroupSolid。
   详见 `docs/design/16-v1-v2-parity.md` §2 Round 18。
 
+### 静态/交互对齐（Round 19）：Segmented 禁用态统一 thumb 层
+
+- antd 6.7.2 的 `@rc-component/segmented@1.4.0` 无条件渲染
+  MotionThumb（禁用只作用于 item/root）；`segmented/style/index.js`
+  disabled 只覆盖 `color:colorTextDisabled`/cursor，不取消 selected
+  thumb 的浅色底（light 白、dark #1f1f1f）+ 轻阴影，也不加 border。
+  v1 旧 disabled 分支是静态 t.Surface 底 + colorBorder 1px + 选中字
+  Text.Alpha(.45)（最深 light154/dark110）并跳过 thumb；v2 已用统一
+  thumb + TextDisabled（对齐映射见 `docs/design/16-v1-v2-parity.md`
+  §2 Round 19）。
+- 修复：`ant/segmented.go` 的 thumb 几何/`thumbReady` 计算去掉
+  `!cfg.disabled`；抽 `drawThumbFallback` 供首帧；disabled 分支只设
+  `TextDisabled` 与透明底，不再手写 Surface/border/深 alpha；统一
+  thumb 继续用 300ms 过渡，outline / 非禁用路径与 token 不动。
+- 新增 `ant/uiux_segmented_disabled_test.go` 顶层
+  `TestUIUXMotionSegmentedDisabledThumb`（`TestUIUXMotion*` 37→38、
+  token22、无新增/减少 golden 总数）：`first_frame_fallback` 子测断
+  首帧与第2帧逐像素一致；标准亮色断 thumb 宽64、选中白底、选中
+  文字191/未选中184、顶边无旧217 border、左缘阴影242<245，以及
+  程序改选中 t0 旧段白/新段非白、300ms 后交换且停帧。旧 HEAD 在新
+  测试主文本断言 FAIL（154≠191）。
+- 截图：仅 `select-18` ×4 主题变化（standard 1745/3025 changed，
+  compact 1327/2058，light/dark，差异在禁用 Segmented 控件内）；
+  其余 golden 与 Gallery 不变；`TestControlScreenshots` PASS 17.672s、
+  `TestGalleryBaselines` PASS 1.050s；旧 HEAD 红；详见
+  `docs/design/16-v1-v2-parity.md` §2 Round 19。
+- 边界：disabled 改选只验端点（同机制 150ms 已由启用态 thumb 测试
+  覆盖）；dark 由 golden 覆盖无单独像素子测；ToggleGroup Wave/
+  Switch inner 等仍留 §3。
+
 ## [1.0.2] - 2026-12-17
 
 ### 修复（v1.0.2）

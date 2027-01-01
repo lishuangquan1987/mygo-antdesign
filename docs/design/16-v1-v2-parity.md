@@ -2666,6 +2666,79 @@
   diff-check 全过；motion 顶层 40、token 22；v2 clean @9dbf0bc2，无
   API/几何/动画/样式改动。回填后复跑 docs/tutorial 与 tools/docsite PASS。
 
+### Round 36（2027-01-02）：Rating 星标 cursor
+
+- **背景**：antd 6.7.2 `rate/style/index.js:9-13` 的 `.ant-rate-star`
+  cursor:pointer；:80-84 的 `.ant-rate-disabled .ant-rate-star` cursor:default
+  （不是 not-allowed）。v1 ant/slider.go 的 Rating 每颗星是 ui.ButtonBase
+  Size(size,size)，整行 RoleSlider/朗读名「评分」，星不单独进 AccessAll；
+  改前探针启用/禁用星中心 cursor 全 default(0)、禁用行
+  Access.Disabled=true/Focusable=false；standard 行 132×20，星20×20、
+  gap8、冷采样星间 gap 中点 Default。边界：v1 Rating 无 antd allowHalf/
+  tooltips/character 等 API；不设置整行 pointer。hover 1.1 缩放使原星框
+  命中向外约 1px（antd 缩放子节点同理），且按下星后拖到 gap/行外仍
+  pointer 是 MyGo `rt.pressed.cursor` 对可点击元素通则（Round24 Button
+  同口径）；本轮只声明冷采样/未 hover 的 gap 中点 Default。disabled cursor
+  只覆盖 `ant.Disabled(true)` option；链式 `.Disabled(true)` 或禁用祖先为
+  既存通用边界（行禁用但星内部仍 pointer，Round34 Tabs 先例），本轮未改。
+  直接依据 antd（不称 v2 当前实现已一致）。
+- **实现**：`ant/slider.go` Rating 星：禁用分支在 Disabled/DimDisabled 后加
+  `.Cursor(ui.CursorDefault)`（antd 禁用为 default 非 not-allowed）；else
+  分支加 `star.Cursor(ui.CursorPointer)`，hover 1.1 缩放仍在 else 内（行为
+  保持）。未改点击/清零/OnChange/几何/颜色/动画/API/token/golden/v2；
+  1416 张 golden 不变。
+- **回归**：新增 `ant/uiux_rating_cursor_test.go` 顶层 `TestUIUXRatingCursor`
+  （非 TestUIUXMotion*，motion 顶层仍 40、token 22）297 行、5 顶层子测
+  （theme_density_matrix 含 4 主题× enabled_no_callback/disabled 嵌套）：
+  - enabled：score=3、OnChange；行 Disabled=false；5 颗星各五点 pointer；
+    星间 gap 中点 Default；点第 4 颗→4/fired=1 且该星仍 pointer；再点清零
+    →0/fired=2 且星1仍 pointer。
+  - disabled：行 Access.Disabled=true；5 星各五点 CursorDefault（不是
+    not-allowed）、gap 中点 Default；点击星2 score仍3/fired0。
+  - hover_preview_and_scale：初始 1-3 星中心实星(250,219,20)、4-5 空星
+    (240,240,240)；星5左外0.5px冷采样 Default；hover 第5颗→5星中心全实、
+    cursor pointer、score/fired仍3/0；再采星5左外0.5px为 pointer（1.1
+    缩放外扩）；移回 gap 中点→Default并恢复1-3实/4-5空；hover 第2颗→仅
+    1-2星实且 pointer；移出→Default并恢复1-3实。
+  - max_count：RatingMax(3)/score0：3 星五点 pointer、gap 中点 Default、第 4
+    颗位置 Default；点第3→3/fired1。
+  - theme_density_matrix：Light/Dark × standard/Compact ×
+    enabled_no_callback/disabled，各 5 星五点 pointer/Default 与 gap 中点 Default。
+  星矩形由行 bounds 反推 starW=row.H、gap=(W−n×H)/(n−1)，不写死密度像素。
+- **边界**：同背景；未改 Rating 无障碍角色/键盘/点击/清零/回调/hover/几何；
+  其它控件未逐一处理见 §3。
+- **旧 HEAD 与独立审查**：旧 HEAD `1f960afe` + 297 行终稿 4 顶层 FAIL
+  （enabled `:108`、hover_preview_and_scale `:176`、max_count `:250`、
+  theme_density_matrix `:277`；disabled 在旧 HEAD PASS 属预期：旧默认就是
+  antd default）。当前 5 顶层 PASS（含嵌套），Lead `-count=3` 0.349s /
+  `-count=20` 0.890s；既有 Rating 测试 PASS。Lead 16 个有效 mutation 全为
+  断言抓：enabled no-pointer/notallowed/text `:108`、filled-only `:108`、
+  first-star-only `:108`、value-positive-only `:124`、disabled pointer/
+  notallowed `:138`、row-pointer/gap `:109`、max5-only `:250`、callback/
+  theme-light/spacing-comfortable gate `:277`、no-hover-block `:180`、
+  no-scale `:186`、hover-no-index `:180`；初版密度 gate 用不存在的
+  t.Density 编译失败后以 `t.Spacing==4` 重跑。A/B 初审 205 版：B
+  P1/P2=0（P3 含 hover 覆盖等），A P1=0/P2=1（hover 预览/1.1 缩放无断言，
+  本轮重构了该块）。补 hover_preview_and_scale 后 A 独立复核 297：5 顶层
+  PASS、`-count=20` 0.757s，hover 块整删 `:180`、只删 Scale `:186`、只删
+  hover=i `:180`，另构造无条件 Scale 被冷采样 `:171` 抓，最终 **P1/P2=0**
+  （余 P3：hover 预览只在 Light standard；test 头 shorthand 仍略写 gap）。
+  B 对 297 增量独立全绿（ant 41.196s、samples 31.139s、docs/tutorial
+  20.233s、tools/docsite 10.948s、gallery 6.088s、internal 0.793s），新增
+  10 个 hover/无可视化等 mutant 全抓、旧 HEAD 同 4 失败点，最终 **P1/P2=0**
+  （余 P3：精确 1.1 缩放幅度未钉，1.05/1.2 可存活）。两份复核均确认
+  disabled 仅 `ant.Disabled(true)` option 路径正确；链式/祖先 disabled
+  与 pressed-drag 为已登记通用边界（不声称修复）。
+- **最终验证**：终稿 `ant/slider.go` `867F4F3B...2A73`、
+  `ant/uiux_rating_cursor_test.go` `19C90472...43D2`（297 行、5 顶层子测）。
+  最新 `go test -count=1 ./...` 全绿（ant 54.183s、samples 34.788s、
+  docs/tutorial 21.650s、tools/docsite 12.673s、gallery 5.859s、internal
+  0.329s）；目标 `-count=3/-count=20` PASS 0.349s/0.890s；既有 Rating
+  测试 PASS；全量截图/Gallery PASS、controls golden 1416 未变；gofmt 0、
+  vet、golangci-lint 0 issues、internal-check、diff-check 全过；motion
+  顶层 40、token 22；v2 clean @9dbf0bc2，无 API/几何/动画/样式改动。
+  回填后复跑 docs/tutorial 与 tools/docsite PASS。
+
 ## 3. 后续候选（待做，不声称完成）
 
 - Segmented 的 disabled cursor 与禁用↔启用文字/背景过渡已在 Round 20
@@ -2706,8 +2779,10 @@
    属性、v1 没有 antd 的 collapsible 选项（详见 §2 Round 34）；Alert /
    Modal / Drawer / Tag 的关闭按钮 pointer cursor 已在 Round 35 对齐
    （四处均无禁用关闭 API、v1 Tag 无 checkable tag；Notification/Image
-   preview 等其它关闭形态仍未覆盖，详见 §2 Round 35）；其余控件仍未
-   逐一处理（v2 的 cursor 仍未改）。
+   preview 等其它关闭形态仍未覆盖，详见 §2 Round 35）；Rating 星标
+   pointer、禁用 default 已在 Round 36 对齐（v1 无 allowHalf/tooltips/
+   character API；未 hover/冷采样 gap 中点 Default，详见 §2 Round 36）；
+   其余控件仍未逐一处理（v2 的 cursor 仍未改）。
   Select dropdown 滚动条
   （dropdown.js:79）仍待做：Round 29 核查 v1 SelectBase.Popup 无高度
   上限/ui.Scroll，30 项探针在 760×1400 窗口的 ListBox 高 970px

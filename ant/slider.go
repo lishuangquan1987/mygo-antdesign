@@ -315,10 +315,14 @@ func Rating(c *ui.Context, value *int, opts ...ControlOption) ui.Element {
 				// antd Rate 禁用只禁交互（实星仍是 yellow-6）；星级的 flagDisabled
 				// 会触发 MyGo 的 50% 自动淡出、把实星整体洗淡（与注释宣称的
 				// 「不整体淡出」相反），这里关掉（外层 row 的处理救不到星层）。
-				star.Disabled(true).DimDisabled(false)
-			} else if star.Hovered() {
-				hover = i
-				star.Scale(1.1, 1.1)
+				// antd Rate 禁用星 cursor:default（不是 not-allowed）。
+				star.Disabled(true).DimDisabled(false).Cursor(ui.CursorDefault)
+			} else {
+				star.Cursor(ui.CursorPointer)
+				if star.Hovered() {
+					hover = i
+					star.Scale(1.1, 1.1)
+				}
 			}
 			if star.Clicked() && !cfg.disabled {
 				if *value == i+1 {

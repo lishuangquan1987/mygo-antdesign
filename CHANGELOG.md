@@ -1031,6 +1031,54 @@
   golden1416 不变、v2 clean@9dbf0bc2；回填后 docs 两包复跑 PASS。
   详见 `docs/design/16-v1-v2-parity.md` §2 Round 35。
 
+### 静态/交互对齐（Round 36）：Rating 星标 cursor
+
+- antd 6.7.2 `rate/style/index.js:9-13` 的 `.ant-rate-star` cursor:pointer；
+  :80-84 的 `.ant-rate-disabled .ant-rate-star` cursor:default（不是
+  not-allowed）。v1 ant/slider.go Rating 每颗星是 ui.ButtonBase
+  Size(size,size)，整行 RoleSlider/朗读名「评分」，星不单独进 AccessAll；
+  改前启用/禁用星中心 cursor 全 default(0)、禁用行
+  Access.Disabled=true/Focusable=false；standard 行132×20、星20×20/gap8，
+  冷采样 gap 中点 Default。边界：v1 无 antd allowHalf/tooltips/character
+  API；整行/gap 不设 pointer；hover 1.1 缩放使命中外扩约1px、按下拖动
+  gap/行外 pointer 为 MyGo `rt.pressed.cursor` 通则；disabled cursor 只覆盖
+  `ant.Disabled(true)` option，链式 `.Disabled(true)` 或禁用祖先为既存
+  通用边界（行禁用但星内部仍 pointer，Round34 Tabs 先例）。直接依据 antd，
+  不称 v2 当前实现已一致。
+- `ant/slider.go` Rating 星：禁用分支加 `.Cursor(ui.CursorDefault)`；else
+  分支加 `star.Cursor(ui.CursorPointer)`，hover 1.1 缩放在 else 内保持。
+  未改点击/清零/OnChange/几何/颜色/动画/API/token/golden/v2；1416 张
+  golden 不变。
+- 新增顶层 `TestUIUXRatingCursor`（ant/uiux_rating_cursor_test.go；非
+  TestUIUXMotion*，motion40/token22）297 行 5 顶层子测（theme_density_matrix
+  含 4 主题×enabled_no_callback/disabled 嵌套）：enabled（5星五点pointer、
+  gap中点Default、点4→4/fired1且pointer、再点→0/fired2且星1 pointer）；
+  disabled（行Disabled=true、5星五点Default非not-allowed、gap中点Default、
+  点击score/fired不变）；hover_preview_and_scale（初始1-3实星250,219,20/
+  4-5空星240,240,240，冷边0.5px Default；hover5→5星实+pointer+score/fired
+  不变；暖边pointer；回gap中点→Default并恢复；hover2仅1-2实；移出恢复）；
+  max_count（RatingMax3/score0：3星pointer、gap中点/第4外点Default，点3→3/
+  fired1）；theme_density_matrix（Light/Dark×standard/Compact
+  enabled_no_callback/disabled 各5星五点+gap中点）。星矩形由行bounds反推
+  starW=row.H/gap=(W−nH)/(n−1)。
+- 旧 HEAD 1f960afe + 297 行test 4顶层FAIL（enabled :108、hover :176、
+  max_count :250、theme :277；disabled旧PASS属预期旧默认=antd default）；
+  当前PASS、-count3 .349s/-count20 .890s；既有Rating测试PASS。Lead 16个
+  有效mutation全断言抓（含enabled/disabled、row/gap、filled/value/max、
+  callback/theme/spacing、no-hover-block :180、no-scale :186、hover-index
+  :180）；初版密度gate用不存在的 t.Density 编译失败后用 t.Spacing==4
+  重跑。A初审205给出P1=0/P2=1（本轮重构hover块但无断言），补
+  hover_preview_and_scale 与297后 A/B 新hash复核均 **P1/P2=0**；A另做
+  无条件Scale :171、B做10个hover/无可视化等mutant全抓；余P3可选（hover
+  断言仅Light standard、1.05/1.2幅度未钉、test头shorthand）。链式/祖先
+  disabled与pressed-drag边界已写入docs。
+- 最终验证：test `19C90472...43D2`、slider `867F4F3B...2A73`。最终
+  `go test -count=1 ./...` 全绿（ant54.183s/samples34.788s/
+  docs/tutorial21.650s/tools/docsite12.673s/gallery5.859s/internal.329s）；
+  gofmt/vet/lint0/internal-check/diff-check过、motion40/token22/
+  golden1416不变、v2 clean@9dbf0bc2；回填后 docs两包复跑PASS。
+  详见 `docs/design/16-v1-v2-parity.md` §2 Round 36。
+
 ## [1.0.2] - 2026-12-17
 
 ### 修复（v1.0.2）

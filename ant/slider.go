@@ -58,7 +58,10 @@ func antSlider(c *ui.Context, value *float64, lo, hi float64, cfg *controlConfig
 	if cfg.disabled {
 		// 关闭 MyGo 的 50% 自动淡出：禁用配色已在 Draw 里按 antd token 显式
 		// 绘制（FillDisabled 轨道 / 0.25 手柄环），再叠淡出会比 antd 淡一档。
-		el.DimDisabled(false)
+		// antd Slider：启用根/手柄 pointer，disabled 根/手柄 not-allowed。
+		el.DimDisabled(false).Cursor(ui.CursorNotAllowed)
+	} else {
+		el.Cursor(ui.CursorPointer)
 	}
 	// AriaLabel：显式朗读名（此前被静默忽略，矩阵却标为支持）。
 	if cfg.label != "" {
@@ -213,7 +216,9 @@ func RangeSlider(c *ui.Context, low, high *float64, opts ...ControlOption) ui.El
 	applyControl(el, cfg)
 	if cfg.disabled {
 		// 同 Slider：禁用配色已显式绘制，关闭自动淡出。
-		el.DimDisabled(false)
+		el.DimDisabled(false).Cursor(ui.CursorNotAllowed)
+	} else {
+		el.Cursor(ui.CursorPointer)
 	}
 	if cfg.label != "" {
 		el.Label(cfg.label)

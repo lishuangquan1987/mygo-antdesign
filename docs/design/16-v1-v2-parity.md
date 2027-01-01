@@ -2739,6 +2739,92 @@
   顶层 40、token 22；v2 clean @9dbf0bc2，无 API/几何/动画/样式改动。
   回填后复跑 docs/tutorial 与 tools/docsite PASS。
 
+### Round 37（2027-01-02）：Slider / RangeSlider 根与手柄 cursor
+
+- **背景**：antd 6.7.2 `slider/style/index.js:34-41` 的 `.ant-slider`
+  pointer；:109-116 的 `.ant-slider-handle` pointer；:145-151 的
+  mark-text pointer；:162-169 的 `.ant-slider-dot` pointer；:176-200 的
+  disabled 根/handle/dot/mark-text not-allowed。v1 ant/slider.go 的
+  Slider 根是 MyGo SliderBase（RoleSlider、默认空名，AriaLabel 可命名）；
+  RangeSlider 根 RoleGroup，两个子 RoleSlider 手柄为 minimum/maximum
+  （AriaLabel 时 nameJoin 成「价格区间 minimum/maximum」）。改前根/手柄
+  cursor 全 default(0)、Access.Disabled 准确。MyGo updateCursor 遇
+  flagClickable 才停止；knob 是 flagDraggable|flagHover 非 clickable，因此
+  根 cursor 覆盖手柄。边界：SliderMarks 标注是根外纯文本（v1 无 antd
+  mark 点击），`.ant-slider-mark-text` pointer 不在本切片；dot 在根内由根
+  cursor 覆盖；disabled 为 not-allowed（不是 Rating 的 default）。disabled
+  cursor 仅覆盖 `ant.Disabled(true)` option；链式 `.Disabled(true)` 或禁用
+  祖先为 MyGo 通用既存边界（Access.Disabled/点击阻断生效但 cursor 仍
+  pointer；带 marks 返回 Column 上链式 Disabled 不生效等，Round36 同口径，
+  本轮未改）；按下后拖出根外仍 pointer、松手 default 属 `rt.pressed.cursor`
+  通用语义（Round24 Button 同口径），不声称 antd rc-slider 根外 default。
+  直接依据 antd（不称 v2 当前实现已一致）。
+- **实现**：`ant/slider.go` 两处 disabled 分支
+  `el.DimDisabled(false).Cursor(ui.CursorNotAllowed)`，else
+  `el.Cursor(ui.CursorPointer)`（Slider 约58-65、Range 约217-222）。未改
+  拖拽/步长/OnChange/几何/颜色/动画/API/token/golden/v2；1416 张 golden 不变。
+- **回归**：新增 `ant/uiux_slider_cursor_test.go` 顶层 `TestUIUXSliderCursor`
+  （非 TestUIUXMotion*，motion 顶层仍40、token22）355行、7顶层子测
+  （range_default_and_overlap 4例与 theme_density_matrix 4主题×
+  enabled/disabled 为嵌套）：
+  - slider_enabled：value20/AriaLabel音量/OnChange；Access RoleSlider
+    Disabled=false；根五点 pointer、根外点 Default；点击75%后 fired>0/
+    value>20 且根仍 pointer；程序设 value=0/100 端点仍 pointer；
+    Press/Release 期间仍 pointer。
+  - slider_disabled：AriaLabel 禁用音量/Disabled(true)/NumberRange0-100/
+    SliderMarks/OnChange；Access.Disabled=true；根五点 CursorNotAllowed
+    （非 default）、根外 Default；点击后 value/fired不变；value0/100端点仍
+    CursorNotAllowed。
+  - range_enabled：low20/high80/NumberRange0-100/AriaLabel 价格区间/
+    SliderMarks 0,50,100/OnChange；RoleGroup根 Disabled=false；根五点
+    pointer；两knob（价格区间 minimum/maximum）五点 pointer；点击0.9后
+    high>80/fired>0/low=20 并重查移动后的 maximum pointer；low0/high100
+    两端点 knob 五点 pointer；Press/Release 期间 pointer。
+  - range_disabled：AriaLabel 禁用价格区间/SliderMarks/Disabled(true)；
+    根/两 knobs Access.Disabled=true 且五点 CursorNotAllowed；点击后
+    low/high/fired 不变；low0/high100 两端点 knob 仍 CursorNotAllowed。
+  - slider_with_marks：NumberRange0-3+SliderMarks低中高极高+AriaLabel带刻度
+    音量+value1；标注文本渲染；根五点 pointer；点击后 value>1/fired>0。
+  - range_default_and_overlap：不传 NumberRange 的默认区间，enabled/disabled ×
+    normal(20/80)/overlap(40/40) 四例：RoleGroup根与 minimum/maximum 手柄的
+    Access.Disabled 匹配配置、五点 pointer/NotAllowed。
+  - theme_density_matrix：Light/Dark×standard/Compact × enabled/disabled，
+    每例检查 Slider根、Range Group根、minimum/maximum手柄 Access.Disabled
+    与五点 cursor（pointer 或 notallowed）。
+- **边界**：同背景；未改 Slider/RangeSlider 拖拽/步长/点击/OnChange/几何/
+  颜色/无障碍；其它控件见 §3。
+- **旧 HEAD 与独立审查**：旧 HEAD `0a586aff` + 355行终稿 7顶层全 FAIL
+  （`:76` slider_enabled、`:125` slider_disabled、`:159` range_enabled、
+  `:214` range_disabled、`:259` slider_with_marks、`:299`
+  range_default_and_overlap、`:337` theme_density_matrix；首败点均在
+  checkRect/根检查，overlap 4例与主题8例含嵌套失败）。当前7顶层 PASS
+  （含嵌套），Lead `-count=3` 0.561s/`-count=20` 1.303s；既有 Slider三测
+  PASS。Lead 30个有效 mutation 全断言抓：Slider启用/禁用 no-pointer/
+  notallowed/text/default `:76/:125`，Range同 `:159/:214`；Slider
+  marks-only `:76`/no-marks `:259`/label/callback/light-only/compact-only
+  `:337`/value>0端点 `:95`；Range label/marks/numRange/low<high 默认选项
+  `:299`；value-inside端点 `:184`；pressed 时 default `:100/:189`；
+  disabled value端点 `:139/:234`；disabled 仅无 marks/label/NumberRange
+  `:125/:214/:299`。A/B 初审 271 版：B P1/P2=0；A 起初倾向把链式/祖先
+  disabled 报 P2，核实为既存通用边界并确认范围后定为 P3（本切片仅
+  `ant.Disabled(true)` option），另提出 disabled 值端点、disabled×marks/label、numRange、
+  `low==high` 等覆盖缺口——均已在 355 版补测关闭。A 对 355 的
+  16 mutants 15 抓、余 m11 删 DimDisabled(false) 为既有视觉淡出 P3，
+  确认无 P1/P2 产品缺陷。B 对 355 终审独立复跑 PASS、`-count=20`
+  2.463s，旧 HEAD 同组 7 首败点；此前唯一 P3 `low<high` mutant 已被
+  `:299` 抓，最终 **P1/P2=0**，无需再改源/测试（余 P3：m11 既有
+  DimDisabled(false) 视觉淡出无防回退断言、marks 文本边界未钉；链式/
+  祖先 disabled 与 pressed-drag 已登记为不阻塞通用边界）。
+- **最终验证**：终稿 `ant/slider.go` `A6CA9FAC...BFF5`、
+  `ant/uiux_slider_cursor_test.go` `9D67F1BB...6304`（355 行、7 顶层子测）。
+  最新 `go test -count=1 ./...` 全绿（ant 65.417s、samples 43.327s、
+  docs/tutorial 29.038s、tools/docsite 19.756s、gallery 6.570s、internal
+  0.534s）；目标 `-count=3/-count=20` PASS 0.561s/1.303s；既有 Slider
+  三测 PASS；全量截图/Gallery PASS、controls golden 1416 未变；gofmt 0、
+  vet、golangci-lint 0 issues、internal-check、diff-check 全过；motion
+  顶层 40、token 22；v2 clean @9dbf0bc2，无 API/几何/动画/样式改动。
+  回填后复跑 docs/tutorial 与 tools/docsite PASS。
+
 ## 3. 后续候选（待做，不声称完成）
 
 - Segmented 的 disabled cursor 与禁用↔启用文字/背景过渡已在 Round 20
@@ -2782,7 +2868,10 @@
    preview 等其它关闭形态仍未覆盖，详见 §2 Round 35）；Rating 星标
    pointer、禁用 default 已在 Round 36 对齐（v1 无 allowHalf/tooltips/
    character API；未 hover/冷采样 gap 中点 Default，详见 §2 Round 36）；
-   其余控件仍未逐一处理（v2 的 cursor 仍未改）。
+   Slider / RangeSlider 的根/手柄 pointer、disabled not-allowed 已在
+   Round 37 对齐（v1 SliderMarks 文本仍是根外纯文本，antd mark-text
+   的 pointer/点击未覆盖，详见 §2 Round 37）；其余控件仍未逐一处理
+   （v2 的 cursor 仍未改）。
   Select dropdown 滚动条
   （dropdown.js:79）仍待做：Round 29 核查 v1 SelectBase.Popup 无高度
   上限/ui.Scroll，30 项探针在 760×1400 窗口的 ListBox 高 970px

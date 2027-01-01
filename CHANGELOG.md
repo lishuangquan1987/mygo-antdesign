@@ -1079,6 +1079,61 @@
   golden1416不变、v2 clean@9dbf0bc2；回填后 docs两包复跑PASS。
   详见 `docs/design/16-v1-v2-parity.md` §2 Round 36。
 
+### 静态/交互对齐（Round 37）：Slider / RangeSlider 根与手柄 cursor
+
+- antd 6.7.2 `slider/style/index.js:34-41` 的 `.ant-slider` pointer；
+  :109-116 `.ant-slider-handle` pointer；:145-151 mark-text pointer；
+  :162-169 `.ant-slider-dot` pointer；:176-200 disabled 根/handle/dot/
+  mark-text not-allowed。v1 ant/slider.go 的 Slider 根是 MyGo SliderBase
+  （RoleSlider、默认空名，AriaLabel 可命名）；RangeSlider 根 RoleGroup，
+  两个子 RoleSlider 手柄为 minimum/maximum（AriaLabel 时 nameJoin 成
+  「价格区间 minimum/maximum」）。改前根/手柄 cursor 全 default(0)、
+  Access.Disabled 准确。MyGo updateCursor 遇 flagClickable 才停止；
+  knob 是 flagDraggable|flagHover 非 clickable，因此根 cursor 覆盖手柄。
+  边界：SliderMarks 标注是根外纯文本（v1 无 antd mark 点击），
+  `.ant-slider-mark-text` pointer 不在本切片；dot 在根内随根 cursor；
+  disabled 为 not-allowed（不是 Rating default）。disabled cursor 仅覆盖
+  `ant.Disabled(true)` option；链式 `.Disabled(true)` 或禁用祖先为 MyGo
+  通用既存边界（Access.Disabled/点击阻断生效但 cursor 仍 pointer；带
+  marks 返回 Column 上链式 Disabled 不生效等，Round36 同口径，本轮未改）；
+  按下后拖出根外仍 pointer、松手 default 属 `rt.pressed.cursor` 通用语义
+  （Round24 Button 同口径），不声称 antd rc-slider 根外 default。直接
+  依据 antd（不称 v2 当前实现已一致）。
+- `ant/slider.go` 两处 disabled 分支
+  `el.DimDisabled(false).Cursor(ui.CursorNotAllowed)`，else
+  `el.Cursor(ui.CursorPointer)`（Slider 约58-65、Range 约217-222）。未改
+  拖拽/步长/OnChange/几何/颜色/动画/API/token/golden/v2；1416 张 golden 不变。
+- 新增顶层 `TestUIUXSliderCursor`（ant/uiux_slider_cursor_test.go；非
+  TestUIUXMotion*，motion40/token22）355 行 7 顶层子测（range_default_
+  and_overlap 4例与 theme_density_matrix 4主题×enabled/disabled 嵌套）：
+  slider_enabled（value20/AriaLabel音量/OnChange，根五点pointer、根外
+  Default、点击75%→fired>0/value>20、value0/100端点pointer、Press/Release
+  pointer）；slider_disabled（NumberRange0-100+SliderMarks+Disabled；根
+  五点NotAllowed、点击不变、value0/100端点仍NotAllowed）；range_enabled
+  （low20/high80+NumberRange+价格区间AriaLabel+marks+OnChange；根+两knob
+  五点pointer、点击0.9→high>80/移动后maximum pointer、low0/high100端点
+  pointer、Press/Release pointer）；range_disabled（AriaLabel禁用价格区间+
+  marks+Disabled；根/两knob五点NotAllowed、点击不变、端点仍NotAllowed）；
+  slider_with_marks（range0-3 marks低中高极高+AriaLabel+value1）；新增
+  range_default_and_overlap（无NumberRange默认区间：enabled/disabled×
+  normal20/80/overlap40/40，RoleGroup根与min/max手柄Access.Disabled及
+  五点pointer/NotAllowed）；theme_density_matrix（Light/Dark×standard/
+  Compact×enabled/disabled，Slider根、Range根、两knob）。
+- 旧 HEAD `0a586aff` + 355 行 test 7 顶层全 FAIL（76,125,159,214,259,299,
+  337）；当前 PASS、-count3 .561s/-count20 1.303s；既有 Slider 三测 PASS。
+  Lead 30 个有效 mutation 全断言抓（含 marks/label/callback/theme/compact/
+  numRange/low<high gates、pressed-default、disabled 值端点及仅无 marks/
+  label/numRange 门控）。A/B 初审 271 版：B P1/P2=0，A 提链式/祖先 disabled
+  P3 边界并确认 355 的 16 mutants 15 抓（余 m11 DimDisabled(false) 视觉
+  淡出为 P3）；B 对 355 终审独立 PASS、-count20 2.463s，唯一 P3 low<high
+  mutant 已被 :299 抓，最终 **A/B P1/P2=0**。
+- 最终验证：slider `A6CA9FAC...BFF5`、test `9D67F1BB...6304`。最终
+  `go test -count=1 ./...` 全绿（ant65.417s/samples43.327s/
+  docs/tutorial29.038s/tools/docsite19.756s/gallery6.570s/internal0.534s）；
+  gofmt/vet/lint0/internal-check/diff-check过、motion40/token22/
+  golden1416不变、v2 clean@9dbf0bc2；回填后 docs 两包复跑PASS。
+  详见 `docs/design/16-v1-v2-parity.md` §2 Round 37。
+
 ## [1.0.2] - 2026-12-17
 
 ### 修复（v1.0.2）

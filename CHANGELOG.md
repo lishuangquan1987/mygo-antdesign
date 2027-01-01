@@ -226,6 +226,29 @@
   hover。golden 无变化；Cascader / TreeSelect 触发器仍留 §3。详细范围见
   `docs/design/16-v1-v2-parity.md` §2 Round 11。
 
+### 动效对齐（Round 12）：Cascader / TreeSelect 触发器 300ms、focus/open 光环与键盘开合
+
+- 共享 `ant/trigger.go::triggerBox` 挂 300ms `MotionSelectTrigger`
+  `ElementTransition{Colors, Shadows}`；状态优先级
+  `disabled > FocusWithin() || open > Hovered > 默认`，focus/open 用
+  `controlStatus` 主色描边 + 2px 10% 光环，hover 也纳入 FormItem error。
+- 触发器加 `RolePopUpButton`、`HasPopup(PopupListBox)`、`Expanded(open)`、
+  `Value(text)`；无 AriaLabel 时 `Label(text)`，有 AriaLabel 时 Value 仍保留
+  选中值。非禁用 `Focusable().FocusRing(false)`；clear 子按钮移出 Tab 顺序
+  （`TabStop(false)`，leaf role 下读屏不可见的子按钮不再被 Tab 落到），指针
+  清值仍可用（清值后卸载失焦为旧行为，§3）。`FocusWithin() || open` 维持环；
+  Cascader / TreeSelect 传 open
+  状态，既有 toggle 对接 Enter/Space 开合；Tab 进浮层后 open 环保持，Esc
+  收起并归还焦点。完整方向键导航与打开时文字淡化仍未做。
+- 新增 `ant/uiux_cascader_treeselect_trigger_motion_test.go` 2 个顶层
+  （`TestUIUXMotion*` 29→31、token 22），每项含 hover/focus/blur/open
+  像素时序、keyboard_toggle、status_colors_and_disabled 与
+  accessibility_state_and_clear 子测；默认主题新增 top-2/top-3 断言，
+  临时移除 FocusRing(false) 会以 `145,202,255` FAIL。8 张
+  打开态截图基线（extra-02/04 ×4 主题）由旧 hover 色更新为主色和 10%
+  光环，逐像素仅描边/环带变化，其余 golden/gallery 不变。
+  详见 `docs/design/16-v1-v2-parity.md` §2 Round 12。
+
 ## [1.0.2] - 2026-12-17
 
 ### 修复（v1.0.2）

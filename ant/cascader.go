@@ -60,7 +60,7 @@ func Cascader(c *ui.Context, path *[]string, nodes []CascaderNode, opts ...Contr
 		if cfg.onChg != nil {
 			cfg.onChg()
 		}
-	})
+	}, func() bool { return *open })
 	if trigger.Clicked() && !cfg.disabled {
 		// 与 SelectMulti / Popconfirm / ColorPicker 同款 toggle：再点触发器收起
 		// 浮层（此前只置开、只能靠选中叶子 / Esc / 点外关闭）。

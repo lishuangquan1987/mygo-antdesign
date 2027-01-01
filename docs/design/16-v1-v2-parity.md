@@ -720,6 +720,110 @@
   27→29 个、token 子测 22 个；新增状态子测 Multi 6 / Search 7 个叶用例
   全过。无头 Tester 未做真实桌面窗口人工验收（既有边界）。
 
+### Round 12（2027-01-01）：Cascader / TreeSelect 触发器 300ms、focus/open 光环与键盘开合
+
+- **背景**：Round 10/11 补齐 Select 核心与 Multi/Search 后，剩下 Cascader /
+  TreeSelect 共用 v1 `ant/trigger.go::triggerBox`：此前只有 hover 描边，且
+  取 `cfg.inputStatus()` 会漏 FormItem error；没有 Focused/open 主色描边与
+  2px 10% 光环，也不可 Tab 聚焦。antd 6.7.2 `.ant-select` 根
+  `transition: all 300ms`（CSS ease）同样覆盖这两个触发器；v2 共享
+  `triggerBox` 已对两者用 `selectTriggerMotion` + `Colors+Shadow`、
+  `Hover` / `Focused` / `When(open)` 主色环，调用方设 PopUpButton Role、
+  `Focusable().FocusRing(false)`。
+- **实现**：只改共享 `ant/trigger.go::triggerBox` 与两个调用点。
+  - `triggerBox` 加可选 `openFns ...func() bool`；Cascader / TreeSelect 传入
+    `func() bool { return *open }`。加 `Role(ui.RolePopUpButton)`、
+    `HasPopup(ui.PopupListBox)`、`Expanded(open)`、`Value(text)`：MyGo 的
+    `RolePopUpButton` 是 leaf role，子文本不再有独立无障碍节点，故用 Value
+    暴露当前显示值（如 `浙江 / 杭州`）、Expanded 随 open 更新。无 `cfg.label`
+    时 `Label(text)` 用当前显示值作 Name（v2 同款）；显式 `AriaLabel` 时
+    仍用自定义 Name，并用 Value 保留选中值。
+  - 非禁用设 `Focusable().FocusRing(false)`，用 antd 的描边/光环而不是
+    MyGo 自动 FocusRing，禁用不获焦。clear 子按钮加
+    `TabStop(false).FocusRing(false)`（像 MyGo combobox 的 clear 一样不占
+    Tab 位，避免 leaf role 下读屏不可见的子按钮被键盘聚焦）；指针点击
+    仍可清值。焦点环条件从 `Focused()` 扩为 `FocusWithin() || open`，
+    触发器自身、子级焦点期间与打开中均保持主色环。指针点 clear 清值后
+    子节点卸载，焦点随旧实现丢失、环回落 hover（旧 HEAD 同，§3）。
+  - 触发器挂既有 `MotionSelectTrigger`（300ms `EaseCSS`）的
+    `ElementTransition{Colors: true, Shadows: true}`；状态优先级
+    `disabled > FocusWithin() || open > Hovered > 默认`。focus/open 用
+    `inputStatusBase(t, controlStatus(cfg))` 描边 + 2px 10% 光环；hover 用
+    `inputStatusColor(t, controlStatus(cfg))`，纳入 FormItem error；默认与
+    禁用取色不变。
+  - 既有 `trigger.Clicked()` toggle 与 MyGo 的 focusable+clickable
+    Enter/Space 激活对接，两个控件现在可 Tab 聚焦、Enter/Space 开合；
+    浮层内 Tab 后 open 环保持，Esc 走既有关闭路径并归还焦点。
+- **回归**：新增 `ant/uiux_cascader_treeselect_trigger_motion_test.go`
+  2 个顶层（`TestUIUXMotion*` 29→31、token 22 不变），均用默认
+  `ant.Light()`（不靠 `WithoutFocusRing`）验证 `triggerBox` 自己的
+  FocusRing(false) 不会叠出 MyGo 自动环：focus 300ms 时断言 top-2 为 antd
+  10% 主色环 `231,241,255`、top-3 为白（top-4 实测也白）；临时拿掉 `FocusRing(false)`
+  后两控件在该断言实测 `145,202,255` 而 FAIL。辅助点名在找不到
+  PopUpButton role 时兜底按名查找，便于旧实现继续走到 hover/focus 断言
+  （Role 本身由下面的 accessibility 子测硬断言）：
+  - 每个顶层含 `hover_focus_blur_open`：初始 `#d9d9d9`/白；hover 首帧
+    基色→80ms `149,187,234`→320ms `#4096ff`→移出 80ms
+    `132,180,238`→320ms 回基色；Tab focus 80ms 描边/阴影
+    `130,173,234`/`244,249,255`→300ms `#1677ff`/`231,241,255` 停帧；
+    blur 80ms `109,163,238`/`242,248,255`→300ms 回基色/白；点击打开
+    320ms 主色/光环（Access 报 `Expanded=true`、`HasPopup=PopupListBox`），
+    Tab 把焦点移入浮层选项（断言 Focused 的 Access 名为 浙江/北京）后
+    open 环保持且停帧，Esc 收起、Expanded=false 并归还焦点。
+  - `keyboard_toggle`：Tab 聚焦并 320ms 到主色环；Enter 与 Space 各按一次
+    开、再按一次收，焦点留在触发器。
+  - `status_colors_and_disabled`：Invalid / Warning / FormItem error /
+    Warning 被 FormItem error 升级为 Error 的 focus 终点
+    `255,77,79`/`255,237,237` 与 `250,173,20`/`254,247,231`；FormItem
+    error hover `255,120,117`；disabled 不响应 hover/Tab（`#d9d9d9`/白
+    不变）。Cascader 与 TreeSelect 两份各自覆盖。
+  - `accessibility_state_and_clear`：带选中值 + AllowClear 时初始
+    `Name=AriaLabel`、`Value=浙江 / 杭州`、`HasPopup=PopupListBox`、
+    Expanded=false、Focusable=true；Tab 聚焦后 clear 显示但不在 leaf 的
+    `AccessAll` 中，再 Tab 直接到后置按钮（clear `TabStop(false)`）；
+    Shift+Tab 回触发器、Enter 打开后 Expanded=true 且 Value 仍保留；Esc
+    后 Expanded=false 焦点归还；指针点 clear 后 path/selected 清空、Value
+    更新为 placeholder。另测无 AriaLabel 时 Name 为当前显示值且聚焦显示
+    clear 后也不混入「清空选择」。
+- **截图基线**：只有 `缺口控件/级联选择`（extra-02）与
+  `缺口控件/树形下拉选择`（extra-04）×4 主题共 8 张打开态截图变化。
+  候选逐像素核对：标准档 1018–1026px（diff bbox 204×36）、紧凑档
+  762–770px（154×28），差异全在触发框外 1–2px 环带与 1px 描边内；
+  标准档另有 4 个框内 2px 的圆角抗锯齿像素（如浅色
+  `169,208,255`→`150,194,255`；坐标 (18,18)/(213,18)/(18,45)/(213,45)），
+  不是阴影，也无其他正文/面板/布局变化。浅色旧 hover `64,150,255`→主色
+  `22,119,255`、环底白→`231,241,255`；暗色 `60,137,232`→`22,104,220`、
+  `20,20,20`→`20,29,40`。其余 golden 与 `gallery` 基线无 diff。
+- **边界**：本轮只做 Cascader / TreeSelect 触发器。v2 的完整方向键
+  （列/树高亮移动、左右下钻）导航、打开时已选文字 opacity .25、选项
+  200ms 颜色/列面板动效仍未做；`RolePopUpButton` leaf 下 clear 子按钮
+  仍在 `AccessAll` 外，本轮已从 Tab 顺序移除并保留指针清除，未提供
+  读屏可独立调用的 clear 节点；指针点 clear 后失焦（旧 HEAD 同）亦未改。
+  §3 登记，不声称二者所有交互已对齐。
+- **独立审查**：独立只读子智能体对照 antd / v2 `triggerBox` / MyGo
+  `RolePopUpButton` leaf 及 FocusRing 语义。首轮 P1=0、2 个 P2：① 只采
+  top/top-1 不能证明 `FocusRing(false)` 无叠加（移掉后测试仍绿）；② 新
+  `RolePopUpButton` 把 selected text 与 clear 从无障碍树吞掉，且未设
+  Value/Expanded/HasPopup。另有 2 个 P3：截图 diff 描述精度、Tab 进浮层
+  选项无断言。已逐项修：新增 top-2/top-3 采样，反向探针移掉
+  FocusRing(false) 得 `145,202,255` FAIL；补 Value/Expanded/HasPopup、
+  动态 Label、FocusWithin、clear TabStop(false) 与 Accessibility 子测；
+  按实测改截图 diff/bounding box 文案；Tab 后断 AccessAll 的 Focused 名
+  为 浙江/北京，并给 Role 缺失旧树加按名兜底。复核后 **P1/P2/P3=0**；
+  仅余 1 条可选 P3（指针 clear 清值后失焦，旧 HEAD 同）已改精确文案并
+  登记 §3。审查员独立复跑全量、目标 `-count=3`、旧 HEAD 红灯（现在到
+  hover/focus 断言）与 8 张 golden 逐像素均通过。
+- **最终验证**：`go test -count=1 ./...` 全绿（ant 14.175s、samples 61.525s、
+  gallery 11.382s、docs/tutorial 31.347s、tools/docsite 20.704s、internal
+  2.067s 等）；`go test -count=1 ./samples -run '^TestControlScreenshots$'`
+  PASS 37.203s、`go test -count=1 ./gallery -run '^TestGalleryBaselines$'`
+  PASS 0.794s；`gofmt -l .` 无输出，`go vet ./...`、`golangci-lint run ./...`
+  （0 issues）、`go run ./internal/check`、`git diff --check` 通过；
+  `samples/testdata/golden` 恰有上述 8 张打开态截图变化（gallery 不变）。
+  `TestUIUXMotion*` 29→31 个、token 子测 22 个；新增
+  accessibility_state_and_clear 及 top-2/top-3 环断言全过。无头 Tester
+  未做真实桌面窗口人工验收（既有边界）。
+
 ## 3. 后续候选（待做，不声称完成）
 
 - Switch inner 的 padding/margin 文字滑动仍未做；Round 9 只补了按下
@@ -729,14 +833,16 @@
 - Segmented 禁用态仍沿用 v1 既有 item 静态底色/描边分支；v2 的禁用选中
   thumb 是否归类进统一绘制层，留后续逐个对照（本轮只扩展非禁用动效路径）。
 - v2 的点击 Wave（v0.11.1 有 DrawOver，但需要按该版本 Painter API 重写验证）。
-- Round 10/11 已补 Select 核心（`Select` / `SelectGrouped` / `SelectOf`）、
-  SelectMulti 与 SelectSearch 触发器的 hover / focus 描边与焦点阴影
-  300ms 过渡；Cascader / TreeSelect 等触发器仍缺同类状态色过渡（v1 目前
-  仍是瞬变）。
 - v1 Select / SelectSearch 在 hover 时把箭头从 `TextQuaternary` 改成
   `TextTertiary`；
   antd 6.7.2 `.ant-select-suffix` 恒为 `colorTextQuaternary`，此静态差异
-  Round 10/11 未改。
+  Round 10–12 未改。
+- Cascader / TreeSelect 本轮只补共享触发器：v2 的完整方向键导航（列/树
+  高亮移动、左右下钻）、打开时已选文字 opacity .25、选项 200ms 状态色与
+  列面板动效仍未做；`RolePopUpButton` leaf 下 clear 子按钮不在
+  `AccessAll`，已移出 Tab 顺序且指针清除可用，但还没有读屏可独立调用的
+  clear 节点；指针点 clear 清值后 clear 卸载导致焦点丢失、环回落 hover
+  是旧 HEAD 已有行为，尚未做「clear 不取焦/清值后归还触发器焦点」。
 - 浮层进入/退出（Tooltip/Popover/Modal/Drawer/Select 等）的 antd zoom/slide 曲线；v0.11.1
   DialogBase 关闭即返回 nil，需先验证退出 Transition / ghost 是否可用，不可假设 v2 原样可移。
 - 其余控件的动效与交互/无障碍对齐（以 v2 审计 §9.7 起、以及 v2 后续 UI/UX 台账为对照做

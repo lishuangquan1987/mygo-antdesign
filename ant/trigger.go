@@ -10,10 +10,13 @@ import (
 // 触发器样式：按尺寸档取高度、11px 水平内边距、6px 圆角、右端下拉箭头，
 // 占位文字弱化，悬停时描边转品牌色；Invalid / Warning 为错误 / 警告
 // 描边；AriaLabel 为朗读名；AllowClear 在有值且悬停 / 聚焦 / 触屏上以清除按钮替代箭头。
+// openFns（可选）报告浮层是否展开：展开时与 Focused 一样保留主色描边与
+// 2px 10% 焦点光环（antd Select 打开期间一直是 focused 外观）。
 // isPlaceholder 为 true 时显示占位文字，onClear 在点击清除按钮时调用。
-func triggerBox(c *ui.Context, t *ui.Theme, text string, isPlaceholder bool, cfg *controlConfig, onClear func()) ui.Element {
+func triggerBox(c *ui.Context, t *ui.Theme, text string, isPlaceholder bool, cfg *controlConfig, onClear func(), openFns ...func() bool) ui.Element {
 	size := cfg.controlSize()
 	disabled := cfg.disabled
+	open := len(openFns) > 0 && openFns[0] != nil && openFns[0]()
 	el := ui.Row(c).
 		Height(internal.ControlHeight(t, size)).
 		Padding(0, internal.InputPaddingX(t, size)).
@@ -27,8 +30,29 @@ func triggerBox(c *ui.Context, t *ui.Theme, text string, isPlaceholder bool, cfg
 		Justify(ui.SpaceBetween)
 	joinRadius(el, t.Radius).
 		AlignItems(ui.Center)
+	el.Role(ui.RolePopUpButton).
+		HasPopup(ui.PopupListBox).
+		Expanded(open).
+		Value(text)
+	if !disabled {
+		// 与 v2 一致：触发器可 Tab 聚焦，用 antd 的描边/光环而不是
+		// MyGo 自动 FocusRing；Enter/Space 经 Clicked 走调用方现有 toggle。
+		el.Focusable().FocusRing(false)
+	}
+	triggerMotion := internal.MotionSelectTrigger()
+	el.Transition(ui.ElementTransition{
+		Duration: triggerMotion.Duration,
+		Ease:     triggerMotion.Ease,
+		Colors:   true,
+		Shadows:  true,
+	})
 	if cfg.label != "" {
 		el.Label(cfg.label)
+	} else {
+		// RolePopUpButton 是 leaf role，子文字不再单独进无障碍树；像 v2
+		// triggerBox 一样把当前显示值当 Name。显式 AriaLabel 时则用
+		// Value(text) 暴露选中值，不把自定义朗读名覆盖掉。
+		el.Label(text)
 	}
 	if disabled {
 		// 禁用底色用统一 helper（亮 #F5F5F5 / 暗比容器略亮），不能用
@@ -37,8 +61,18 @@ func triggerBox(c *ui.Context, t *ui.Theme, text string, isPlaceholder bool, cfg
 	} else {
 		el.Background(t.Surface).Border(1, controlBorder(t, cfg))
 	}
-	if !disabled && el.Hovered() {
-		el.Border(1, inputStatusColor(t, cfg.inputStatus())) // antd hoverBorderColor
+	if !disabled {
+		switch {
+		case el.FocusWithin() || open:
+			// antd activeBorderColor + 2px 10% 光环；打开中即使 Tab 把焦点
+			// 移进浮层也保持主色环。FocusWithin 在焦点落到子级（clear）
+			// 期间也维持外框；clear 被 Tab 聚焦的路径已由 TabStop(false)
+			// 移除，指针点清值后子节点卸载导致失焦仍是旧行为（§3）。
+			col := inputStatusBase(t, controlStatus(cfg))
+			el.Border(1, col).Shadow(0, 0, 0, 2, col.Alpha(0.1))
+		case el.Hovered():
+			el.Border(1, inputStatusColor(t, controlStatus(cfg))) // antd hoverBorderColor
+		}
 	}
 	el.Children(func() {
 		// 占位文字用 placeholder 色（0.25），次要文字色会让空下拉看起来像已选值；
@@ -54,7 +88,12 @@ func triggerBox(c *ui.Context, t *ui.Theme, text string, isPlaceholder bool, cfg
 			FontSize(internal.ControlFont(t, size)).SingleLine()
 		// 清除按钮（antd allowClear）：有值且悬停 / 聚焦 / 触屏上出现，替代下拉箭头。
 		if cfg.allowClear && !isPlaceholder && selectClearVisible(c, el) {
-			x := ui.ButtonBase(c).Size(t.Space(4), t.Space(4)).Radius(t.Radius).Center().Label(loc().ClearSelect)
+			// antd 的 clear 是图标点击区，不是键盘 Tab 停靠点；与 MyGo
+			// combobox 的 clear 一样不占 Tab 位（隐藏进 leaf 树后也不让
+			// 键盘落到读屏看不到的焦点）。点击清值仍可用；清值后 clear
+			// 卸载引发的失焦/环回落是旧行为（§3）。
+			x := ui.ButtonBase(c).Size(t.Space(4), t.Space(4)).Radius(t.Radius).Center().
+				Label(loc().ClearSelect).TabStop(false).FocusRing(false)
 			x.Children(func() {
 				Icon(c, Close, IconSizeDIP(t.Space(2.5)), IconColor(t.TextMuted))
 			})

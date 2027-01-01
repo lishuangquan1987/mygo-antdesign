@@ -294,6 +294,42 @@
   词、动态禁用关 popup、关闭态 query 同步，并把主测 Esc 前输入纳入）。
   详见 `docs/design/16-v1-v2-parity.md` §2 Round 14。
 
+### 静态/交互对齐（Round 15）：Select 家族 CloseCircleFilled clear 与同槽互斥
+
+- antd 6.7.2 `useAllowClear.js:4,28` 的默认 clear 图标是 12px
+  `CloseCircleFilled`（Select/Cascader/TreeSelect 共用；`useIcons.js` 不返回
+  clearIcon）；`select/style/index.js:48-87` 给 `.ant-select-clear`
+  colorTextQuaternary、hover colorIcon（TextTertiary）、透明背景；clear 可见
+  时 `suffix:not(:last-child)` 隐藏。v1 Round14 后仍有：SelectSearch/
+  Combobox/Autocomplete 实心圆叉正确但 hover 用 `t.Text`；SelectMulti 无
+  hover 色；triggerBox 用 `TextMuted`+`SurfaceHover` 背景；Select clear
+  显示时仍画 Down。v2 的 10px 线形 Close 属既有误读，v1 本轮按 antd 对齐，
+  未改 v2。
+- 修复：`ant/variant.go` 新增 `selectClearIconColor`（Quaternary → hover/
+  FocusVisible 的 Tertiary）；7 控件统一用 `clearIcon` 画 12px
+  CloseCircleFilled，输入类 `clearControl` 不改；`select.go` clear 分支
+  return 隐藏 suffix；triggerBox 去 hover 背景。未新增 token；外框仍流内
+  16×16（Select 系 radius2，triggerBox `t.Radius`），Select 隐藏 12px 箭头
+  会改文本宽度，几何差记 §3。SelectClearDemo 文案改“清除时隐藏箭头”。
+- 审查补漏：`trigger.go` clear 条件补 `!disabled`（旧 HEAD 下
+  Cascader/TreeSelect 禁用悬停/触屏仍显示且可清值/OnChange 1；点击处理
+  再防御）；7 个 `disabled_` × hover/no_hover 子测。5 个可 Tab 到 clear
+  的控件接入 `x.FocusVisible()`，加 5 个 `focus_` 子测。另纠正形状前提：
+  初版按 v2 改成线形是错的，核对 antd useAllowClear 后全 7 恢复/改为
+  CloseCircleFilled，expected/golden 据实重算。
+- 新增 `ant/uiux_select_clear_icon_test.go` 顶层
+  `TestUIUXMotionSelectFamilyClearIcon`（`TestUIUXMotion*` 33→34、token
+  22）：7 基础 + 7 disabled(×hover/no_hover) + 5 focus；静态最深 191、
+  hover/focus-visible 140、内角白底；Select 右侧零箭头暗像素；点击 clear
+  清值、OnChange 恰 1 次、clear 消失。最终仅 select-38×4 golden 变化：
+  标准 165(亮)/164(暗)、紧凑96，bbox27×12/20×9；select-31 已与 HEAD
+  一致，不计 diff；其余 golden/Gallery 不变。
+- 边界：clear color/opacity 200ms 过渡、出现/消失/后缀淡入淡出仍未做
+  （v1 瞬时）；antd absolute 12×12/insetEnd vs v1 流内16×16几何、全部7
+  控件点 clear 后失焦、Select/SelectMulti clear 可 Tab 但不在 AccessAll、
+  v2 仍线形均记 §3。clear 显示条件仍按 antd hover/focus/触屏。详见
+  `docs/design/16-v1-v2-parity.md` §2 Round 15。
+
 ## [1.0.2] - 2026-12-17
 
 ### 修复（v1.0.2）

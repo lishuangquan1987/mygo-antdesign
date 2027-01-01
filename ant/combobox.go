@@ -85,12 +85,20 @@ func comboboxCore(c *ui.Context, selected *string, options []string, opts []Cont
 		// 清除按钮（antd allowClear）：有内容且悬停 / 聚焦 / 触屏上出现（与 Select 一致），
 		// 点击清空输入并触发 OnChange。
 		if cfg.allowClear && *selected != "" && !cfg.disabled && selectClearVisible(c, frame) {
-			clearControl(c, t, func() {
+			// antd AutoComplete 由 Select 渲染，走 useAllowClear 的默认
+			// CloseCircleFilled：clearIcon 继承 colorTextQuaternary→hover/
+			// focus-visible colorIcon（TextTertiary）；不是输入 clearControl 的
+			// hover t.Text。
+			x := ui.ButtonBase(c).Size(t.Space(4), t.Space(4)).Radius(t.Space(2)).
+				Center().Label(loc().Clear)
+			iconColor := selectClearIconColor(t, x.Hovered() || x.FocusVisible())
+			x.Children(func() { clearIcon(c, iconColor) })
+			if x.Clicked() {
 				*selected = ""
 				if cfg.onChg != nil {
 					cfg.onChg()
 				}
-			})
+			}
 		}
 	})
 

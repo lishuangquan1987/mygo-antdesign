@@ -962,8 +962,8 @@
 - **边界**：本轮只改 SelectSearch 的打开态图标，以及审查补漏涉及的
   搜索词驱动 clear、动态禁用关闭 popup、关闭态 query 同步；没有逐控件
   复核其他控件的 disabled-open 行为。Select 系 clear 图标颜色/hover
-  背景、Cascader / TreeSelect 完整方向键导航以及打开文字淡化等待办
-  仍按 §3。
+  背景（clear 图标颜色/hover 背景已于 Round15 对齐，剩余边界见 §3）、
+  Cascader / TreeSelect 完整方向键导航以及打开文字淡化等待办仍按 §3。
 - **独立审查**：只读子智能体对照 antd 6.7.2 `select/useIcons.js` / rc-select
   `useAllowClear` / `BaseSelect` 与 MyGo v0.11.1。确认核心图标、测试、
   4 张 golden 属实：回退 `select_search.go` 到 HEAD 后 `go test -a` 主测
@@ -988,6 +988,109 @@
   `docs/tutorial` 21.689s、`tools/docsite` 12.560s PASS。无头 Tester 未做真实桌面窗口
   人工验收（既有边界）。
 
+### Round 15（2027-01-01）：Select 家族 clear 图标形状/色/悬停与 Select 同槽互斥
+
+- **背景**：antd 6.7.2 `_util/hooks/useAllowClear.js:4,28` 的默认 clear 图标
+  是 12px `CloseCircleFilled`（`es/select/index.js:174-181,271` 把它交给
+  rc-select；Cascader/TreeSelect 也走同一 hook；`select/useIcons.js:67-70`
+  不返回 clearIcon）；`select/style/index.js:48-87` 只给
+  `.ant-select-clear` 设 `colorTextQuaternary`、`:hover { color: colorIcon }`、
+  transparent 背景，`es/theme/util/alias.js:62` 的 `colorIcon =
+  colorTextTertiary`。同文件 `:15-24` 的 hoverShowClearStyle 在 clear 显示
+  时让 `suffix:not(:last-child)` opacity 0。Round14 后 v1 仍有：选择类三
+  键入控件沿用输入类实心圆叉但有 hover 用 `t.Text`；SelectMulti 无 hover
+  色；triggerBox 用 `TextMuted` + hover `SurfaceHover`；Select 静态/hover
+  色已对但 clear 显示时仍画 Down。另有 v2 既有误读：v2 的 clear 是 10px
+  线形 Close，不是 antd 默认；v1 本轮按 antd 对齐为实心圆叉，不改 v2。
+- **实现**：`ant/variant.go` 新增集中映射 `selectClearIconColor(t, active)`
+  = `TextQuaternary` → hover 或 `:focus-visible` 的 `TextTertiary`（无
+  背景）；`select.go` 用它，并在 clear 分支末尾 `return` 使 suffix 与
+  clear 同槽互斥。7 个控件都改用共用的 `clearIcon(c, iconColor)` 画 12px
+  CloseCircleFilled（`input.go` 的实心圆叉 helper；输入类自己的
+  `clearControl` 不变），标签仍 `Clear` / `ClearSelect`。SelectMulti 和
+  triggerBox 改颜色，triggerBox 去掉 hover `SurfaceHover` 背景并保留
+  `TabStop(false)` / `FocusRing(false)`。未新增 token。外框仍是流内
+  16×16 按钮（Select 系 5 个 radius 2；triggerBox 用 `t.Radius`）；
+  Select clear `return` 会从 flex 行移除 12px 箭头并改变文本可用宽度。
+- **审查补漏（disabled + focus-visible）**：独立审查在临时副本实测：
+  1. `triggerBox` 的 clear 条件漏 `!disabled`：Disabled + AllowClear 且
+     Cascader / TreeSelect 有值时，桌面悬停与 `NoHover:true` 触屏仍显示
+     clear，点击后 `path`/`dept` 被清、OnChange 1 次（旧 HEAD 已有，非本
+     轮引入）。条件补 `&& !disabled`，点击处理再防御 `!disabled`；新增
+     7 个 `disabled_<kind>` 子测，各含 hover / no_hover 两种输入。
+  2. 新 helper 原只接 `Hovered()`，缺 antd `select/style/index.js:83-87`
+     的 `:focus-visible { color: colorIcon }`。现 5 个可 Tab 到 clear 的
+     控件把 `x.FocusVisible()` 一并传入；MyGo bridge 的 3px
+     `colorPrimaryBorder` 外扩 1px 焦点环本已是 antd genFocusOutline。
+     新增 focus_select / focus_multi / focus_search / focus_combobox /
+     focus_autocomplete 子测：指针保持 (2,2) 远离，逐次 Tab（SelectMulti
+     的两个标签删除按钮先占 Tab 位），确认 clear 像素从静态 191 变 140。
+     triggerBox clear 已 `TabStop(false)`，不在 Tab 顺序，不在此 5 个内。
+  3. 第二轮审查纠正图标形状前提：初版误把 v2 的 10px 线形 Close 当
+     antd 默认，把 Search/Combobox/Autocomplete 改成线形；核对
+     `useAllowClear.js:4,28` 后恢复并把 7 控件统一为 antd 的
+     `CloseCircleFilled` 12px（v2 不改）。测试像素据实改为静态 191 /
+     hover·focus 140，golden 从 8 张缩为 select-38×4（见下）。
+- **回归**：新增 `ant/uiux_select_clear_icon_test.go` 顶层
+  `TestUIUXMotionSelectFamilyClearIcon`（`TestUIUXMotion*` 33→34、token
+  22 不变）：7 个基础子测覆盖 Select / SelectMulti / SelectSearch /
+  Combobox / Autocomplete / Cascader / TreeSelect，另有 7 个 `disabled_`
+  （各含 hover/no_hover）与 5 个 `focus_` 子测。标准亮色、指针在触发器
+  （clear 刚出现）：clear 盒内 12px 实心圆叉最深 = 191（colorTextQuaternary
+  满覆盖）、内角白底；指针移到 clear 上：最深 = 140（colorIcon/TextTertiary
+  满覆盖），内角仍白（无 SurfaceHover 背景）。Select 另断 clear 右侧
+  （排除 1px 边框及抗锯齿的最后 2px）零暗像素，旧实现多 24 个 Down 箭头
+  像素。逐控件点击 clear，断值清空、OnChange 恰 1 次、clear 消失（7 控件
+  均通过）。旧 HEAD 的 hover 全部到不了 140：Select 162、SelectMulti
+  203、Search/Combobox/Autocomplete 31、Cascader/TreeSelect 115（旧
+  triggerBox 另带 245 hover 背景）；旧线形 Select/Multi 静态 203、
+  Cascader/Tree 120 也会被静态断言抓到，3 个旧实心圆叉 static 本已 191，
+  只错在 hover 色。5 个 focus 子测要静态 191 的 clear 进入键盘焦点后变
+  140；未接入 FocusVisible 的对照会停在 191。disabled 7×2 子测中旧 HEAD
+  只有 Cascader/TreeSelect 的 4 个 hover/no_hover 叶子会失败，其余为守护。
+- **截图基线**：最终仅 `select-38`（可清除下拉，Select 点击打开）×4 主题
+  与 HEAD 不同：标准 165px(亮)/164px(暗)、紧凑 96px，bbox 27×12 / 20×9，
+  旧 HEAD 的 10px 线形 Close + Down 变为 antd 默认的 12px 实心圆叉且不再
+  画箭头。`select-31`（自定义候选，Combobox 输入后）恢复为 HEAD 的
+  `CloseCircleFilled` 后与 HEAD 原始基线逐字节一致，不计 diff；此前线形
+  试验的 8 张已随形状纠正缩回 4 张。其余 golden 与 Gallery 不变。
+- **边界**：本轮对齐 7 控件的 12px CloseCircleFilled、静态色、hover/
+  focus-visible 色、无背景、disabled 隐藏与 Select suffix 隐藏。仍未做：
+  antd `.ant-select-clear` 的 color/opacity 200ms 过渡及出现/消失与 suffix
+  的 200ms 淡入淡出（v1 当前瞬时）；antd clear 是绝对定位 12×12（
+  insetInlineEnd = inputPaddingHorizontalBase），v1 用流内 16×16 点击区
+  （5 个 Select 系按钮 radius 2；triggerBox 用 `t.Radius`），Select clear
+  `return` 移除 12px 箭头还会改变文本可用宽度；全部 7 控件的指针点击
+  clear 清值后焦点随按钮卸载丢失（antd rc-select `onMouseDown`
+  `preventDefault()` 保持输入焦点）；Select / SelectMulti 的 clear 可 Tab
+  聚焦但不在 `AccessAll`（Search / Combobox / Autocomplete 的 clear 在
+  AccessAll；triggerBox clear 仍 TabStop(false)）；v2 仍用 10px 线形
+  Close（与 antd 默认不符，本轮按 antd 改 v1，未改 v2）。Cascader /
+  TreeSelect 完整键盘导航、打开文字淡化不在本轮。
+- **独立审查**：两名只读子智能体并行对照 antd 6.7.2 / rc-select /
+  MyGo v0.11.1 / v2 并做临时副本探针。修了 triggerBox 漏 `!disabled`
+  （旧 HEAD 下 Cascader/TreeSelect 禁用 hover/no_hover 仍可清值；点击再
+  防御，7×2 子测中旧条件 4 叶必挂）、5 个可 Tab clear 缺
+  `:focus-visible` 色（接 `FocusVisible()`，新增 5 子测；3px
+  `colorPrimaryBorder`/offset1 焦点环已由 bridge 对齐 antd）。第二轮
+  纠正图标形状前提：`useAllowClear.js:4,28` 默认是 `CloseCircleFilled`
+  12px，不是 v2 的 10px 线形；已统一 7 控件并把测试 191/140 与 golden
+  重算（v2 仍线形误读记录于 §3）。另按意见补 OnChange=1 断言与
+  disabled/focus 子测、把“未动几何”改写为真实几何残余、修正 disabled
+  旧叶范围/focus 旧值/alias 路径/排除最后2px 等文档精度。独立复跑
+  `-count=10`、全量、lint、截图/Gallery 均过；mutation 探针显示旧
+  disabled 条件 4 叶、去 FocusVisible 5 叶、回退形状/Select return 均
+  被对应测试抓到。最终双方确认 **P1/P2/P3=0**，只读审查未改工作树。
+- **最终验证**：`go test -count=1 ./...` 全绿（ant 40.678s、samples 77.394s、
+  docs/tutorial 47.463s、tools/docsite 25.683s、gallery 10.839s、internal
+  2.430s 等）；`TestControlScreenshots` PASS 39.215s、`TestGalleryBaselines`
+  PASS 1.655s；`gofmt -l .` 无输出，`go vet ./...`、`golangci-lint run ./...`
+  （0 issues）、`go run ./internal/check`、`git diff --check` 通过；
+  `TestUIUXMotion*` 33→34 个、token 子测 22 个、golden diff 恰 4 张；
+  新 clear 目标测试 `-count=10` PASS；最终文案改动后复跑
+  `docs/tutorial` / `tools/docsite` PASS。无头 Tester 未做真实桌面窗口
+  人工验收（既有边界）。
+
 ## 3. 后续候选（待做，不声称完成）
 
 - Switch inner 的 padding/margin 文字滑动仍未做；Round 9 只补了按下
@@ -997,17 +1100,21 @@
 - Segmented 禁用态仍沿用 v1 既有 item 静态底色/描边分支；v2 的禁用选中
   thumb 是否归类进统一绘制层，留后续逐个对照（本轮只扩展非禁用动效路径）。
 - v2 的点击 Wave（v0.11.1 有 DrawOver，但需要按该版本 Painter API 重写验证）。
-- Select 家族 clear 图标静态色/hover 仍未完整对齐 antd/v2：SelectSearch
-  的共享 `clearControl` hover 用 `t.Text` 而非 `TextTertiary`；SelectMulti
-  clear 无 hover 色；Cascader/TreeSelect `triggerBox` clear 用 `TextMuted`
-  + `SurfaceHover` 背景，而 v2 为 `TextQuaternary`→hover `TextTertiary`
-  且无 hover 背景。此差异 Round 13 只修了 suffix 箭头，未动 clear。
+- Select 家族 clear 的 12px CloseCircleFilled、静态/hover/focus-visible
+  色、disabled 隐藏与 Select clear 显示时隐藏 suffix 已在 Round 15 对齐；
+  仍未做：antd `.ant-select-clear` 的 color/opacity 200ms 过渡、clear
+  出现/消失与 suffix 的 200ms 淡入淡出（v1 当前瞬时）；antd clear 为绝对
+  定位 12×12（insetInlineEnd）、v1 用流内 16×16 点击区（5 个 Select 系
+  radius2，triggerBox 为 t.Radius），Select 移除流内 12px 箭头会改文本
+  宽度；全部 7 控件指针点击 clear 清值后焦点丢失（antd rc-select
+  onMouseDown preventDefault 保持输入焦点）；Select / SelectMulti 的
+  clear 可 Tab 聚焦但不在 AccessAll（Search / Combobox / Autocomplete
+  在）；v2 仍用 10px 线形 Close，与 antd 默认不符（本轮 v1 按 antd 对齐，
+  未改 v2）。clear 的出现条件仍按 antd hover/focus/触屏（v2 为有选中项
+  即显示，二者语义不同，未改）。
 - Cascader / TreeSelect 本轮只补共享触发器：v2 的完整方向键导航（列/树
   高亮移动、左右下钻）、打开时已选文字 opacity .25、选项 200ms 状态色与
-  列面板动效仍未做；`RolePopUpButton` leaf 下 clear 子按钮不在
-  `AccessAll`，已移出 Tab 顺序且指针清除可用，但还没有读屏可独立调用的
-  clear 节点；指针点 clear 清值后 clear 卸载导致焦点丢失、环回落 hover
-  是旧 HEAD 已有行为，尚未做「clear 不取焦/清值后归还触发器焦点」。
+  列面板动效仍未做；clear 的读屏/焦点边界见上一条。
 - 浮层进入/退出（Tooltip/Popover/Modal/Drawer/Select 等）的 antd zoom/slide 曲线；v0.11.1
   DialogBase 关闭即返回 nil，需先验证退出 Transition / ghost 是否可用，不可假设 v2 原样可移。
 - 其余控件的动效与交互/无障碍对齐（以 v2 审计 §9.7 起、以及 v2 后续 UI/UX 台账为对照做

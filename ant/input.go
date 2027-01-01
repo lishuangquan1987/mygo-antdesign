@@ -87,8 +87,9 @@ func inputFrame(c *ui.Context, t *ui.Theme, cfg *controlConfig) ui.Element {
 	return el
 }
 
-// clearIcon antd allowClear 的清除图标：实心圆叉（CloseCircleFilled，12px），
-// 底色随悬停加深（colorTextQuaternary → colorText）。
+// clearIcon antd allowClear 的清除图标：实心圆叉（CloseCircleFilled，12px）。
+// 颜色由调用方给：输入类 colorTextQuaternary → hover colorText，Select 系
+// colorTextQuaternary → hover/focus-visible colorIcon（TextTertiary）。
 func clearIcon(c *ui.Context, color ui.Color) {
 	ui.Box(c).Size(c.Theme().Space(3), c.Theme().Space(3)).Radius(c.Theme().Space(1.5)).
 		Background(color).Center().Children(func() {

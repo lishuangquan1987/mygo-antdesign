@@ -109,7 +109,11 @@ func SelectSearch(c *ui.Context, selected *string, options []string, opts ...Con
 		// displayValues.length || mergedSearchValue；SelectSearch 的
 		// `*query` 就承担后者（空选中但输入了搜索词时也要显示 clear）。
 		if cfg.allowClear && (*selected != "" || *query != "") && !cfg.disabled && selectClearVisible(c, frame) {
-			clearControl(c, t, func() {
+			x := ui.ButtonBase(c).Size(t.Space(4), t.Space(4)).Radius(t.Space(2)).
+				Center().Label(loc().Clear)
+			iconColor := selectClearIconColor(t, x.Hovered() || x.FocusVisible())
+			x.Children(func() { clearIcon(c, iconColor) })
+			if x.Clicked() {
 				hadValue := *selected != ""
 				*selected = ""
 				*query = ""
@@ -119,7 +123,7 @@ func SelectSearch(c *ui.Context, selected *string, options []string, opts ...Con
 				if hadValue && cfg.onChg != nil {
 					cfg.onChg()
 				}
-			})
+			}
 			return
 		}
 		if !cfg.disabled && cb.Open() {

@@ -166,3 +166,15 @@ func buttonDisabled(t *ui.Theme, variant string) buttonPalette {
 	p.Border, p.BorderHover, p.BorderPressed = border, border, border
 	return p
 }
+
+// selectClearIconColor 返回 antd 6.7.2 `.ant-select-clear` 的图标色：
+// colorTextQuaternary，悬停或 :focus-visible 为 colorIcon（默认 seed
+// 映射到 colorTextTertiary）。
+// Select / SelectMulti / SelectSearch / Combobox / Autocomplete 与共享
+// triggerBox 的 Cascader / TreeSelect 共用；clear 的悬停只换图标色，无背景。
+func selectClearIconColor(t *ui.Theme, active bool) ui.Color {
+	if active {
+		return internal.TextTertiary(t)
+	}
+	return internal.TextQuaternary(t)
+}

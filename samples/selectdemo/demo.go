@@ -823,7 +823,7 @@ func SelectClearDemo(c *ui.Context) {
 	v := ui.Local(col, "ant.sample.select.clear", func() string { return "上海" })
 	col.Children(func() {
 		ant.Select(c, v, []string{"北京", "上海", "广州"}, ant.AllowClear())
-		ui.Text(c, "点击右侧 × 清空选择，箭头仍在右侧").TextColor(c.Theme().TextMuted)
+		ui.Text(c, "点击右侧 × 清空选择，清除时隐藏箭头").TextColor(c.Theme().TextMuted)
 	})
 }
 

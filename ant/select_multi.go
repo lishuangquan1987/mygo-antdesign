@@ -120,9 +120,8 @@ func SelectMulti(c *ui.Context, selected *[]string, options []string, opts ...Co
 			// 清除图标（antd allowClear）：有选中项且悬停 / 聚焦 / 触屏上出现，替代下拉箭头。
 			x := ui.ButtonBase(c).Size(t.Space(4), t.Space(4)).Radius(t.Space(2)).
 				Center().Label(loc().ClearSelect)
-			x.Children(func() {
-				Icon(c, Close, IconSizeDIP(t.Space(2.5)), IconColor(internal.TextQuaternary(t)))
-			})
+			iconColor := selectClearIconColor(t, x.Hovered() || x.FocusVisible())
+			x.Children(func() { clearIcon(c, iconColor) })
 			if x.Clicked() {
 				*selected = nil
 			}

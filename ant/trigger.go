@@ -87,20 +87,16 @@ func triggerBox(c *ui.Context, t *ui.Theme, text string, isPlaceholder bool, cfg
 		ui.Text(c, text).TextColor(color).
 			FontSize(internal.ControlFont(t, size)).SingleLine()
 		// 清除按钮（antd allowClear）：有值且悬停 / 聚焦 / 触屏上出现，替代下拉箭头。
-		if cfg.allowClear && !isPlaceholder && selectClearVisible(c, el) {
+		if cfg.allowClear && !disabled && !isPlaceholder && selectClearVisible(c, el) {
 			// antd 的 clear 是图标点击区，不是键盘 Tab 停靠点；与 MyGo
 			// combobox 的 clear 一样不占 Tab 位（隐藏进 leaf 树后也不让
 			// 键盘落到读屏看不到的焦点）。点击清值仍可用；清值后 clear
 			// 卸载引发的失焦/环回落是旧行为（§3）。
 			x := ui.ButtonBase(c).Size(t.Space(4), t.Space(4)).Radius(t.Radius).Center().
 				Label(loc().ClearSelect).TabStop(false).FocusRing(false)
-			x.Children(func() {
-				Icon(c, Close, IconSizeDIP(t.Space(2.5)), IconColor(t.TextMuted))
-			})
-			if x.Hovered() {
-				x.Background(t.SurfaceHover)
-			}
-			if x.Clicked() && onClear != nil {
+			iconColor := selectClearIconColor(t, x.Hovered() || x.FocusVisible())
+			x.Children(func() { clearIcon(c, iconColor) })
+			if x.Clicked() && !disabled && onClear != nil {
 				onClear()
 			}
 			return

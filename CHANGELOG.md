@@ -939,6 +939,54 @@
   不变；回填后 docs 两包 PASS。详见 `docs/design/16-v1-v2-parity.md`
   §2 Round 33。
 
+### 静态/交互对齐（Round 34）：Collapse 家族 header cursor
+
+- antd 6.7.2 `collapse/style/index.js:62-73` 的 `.ant-collapse >
+  .ant-collapse-item > .ant-collapse-header` cursor:pointer。v1 Collapse 的
+  head 是整块 ButtonBase（arrow Icon + Header Text + padding），点击展开/
+  收起；改前 normal/ghost/accordion header cursor 全 default(0)、
+  Disabled=false/Focusable=true，内容区 cursor 0。v1 另有独立单项
+  `ant.Collapsible` 与 `ant.Accordion/AccordionItem`（native.go:200/268/291），
+  共享 `collapsibleHead`（native.go:222-238），改前同为 default，本轮一起
+  覆盖。边界：v1 CollapseItem 没有 Disabled 属性，v1 没有 antd Collapse
+  的 collapsible 选项；antd :114-129 collapsible-header 与 :179-183
+  item-disabled 规则无对应节点。
+- `ant/collapse.go` head ButtonBase 链在 `Background(internal.FillAlter(t))`
+  后加 `.Cursor(ui.CursorPointer)`；`ant/native.go` 共享 collapsibleHead 在
+  `AlignItems(ui.Center)` 后加同样 cursor。根 pointer 覆盖标题/箭头/整块
+  padding。未改展开/手风琴/ghost/动画/颜色/几何/API/token/Transition/golden/
+  v2；1416 张 golden 不变。
+- 新增顶层 `TestUIUXCollapseCursor`（ant/uiux_collapse_cursor_test.go；非
+  TestUIUXMotion*，motion40/token22）259 行 6 顶层子测：
+  normal_toggle_and_content（normal 两 header Disabled=false/Focusable=true +
+  center/X+1/右缘/顶/底五点 pointer、基础内容中心/X-10 Default；收起后
+  checkHeader；展开高级 header pointer + 内容 Default）；ghost（两 header
+  pointer、内容 Default）；accordion（两 header pointer、内容一 Default；
+  点第二项 40 帧内 FramePending=false、仅内容二可见，两 header pointer、
+  内容二 Default）；collapsible_native（CollapsibleDefaultOpen 的 header
+  五点 pointer/内容 Default，点 + Advance 600ms + Frame 收起、header 仍
+  pointer，再点展开并检查内容 Default——重开后未再 checkHeader，docs
+  已明示）；accordion_native（甲 DefaultOpen、乙初始隐藏，两 header
+  pointer、甲内容 Default；点乙 + Advance 600ms + Frame 两者可见、乙
+  内容 Default）；controlled_and_nil_content（CollapseActiveKeys(&keys)
+  受控 + Content:nil 无内容项：两 header pointer、基础内容 Default；点后
+  header 仍 pointer 且 keys 含它）。
+- 旧 HEAD 3d4c760a + 259 行 test 6 顶层全 FAIL（:86/:124/:140/:171/:209/:240）；
+  当前 PASS、-count3 0.880s/-count20 1.521s；Lead 22 个最终源 mutation 全
+  为断言抓（Collapse 13 个 + native 9 个；含 Content nil :241、
+  activeKeys nil :240、ghost/defaultOpen-only 形态等）。A 独立：6 子测
+  PASS、-count20 2.518s、ant 114.496s、只回退 native 只红 :171/:209；
+  B 独立：6 子测 PASS、-count20 3.964s、ant 44.655s、20/20 mutant 全抓。
+  B 指出 docs 原稿“重开后 header 仍 pointer”不实，已改为如实披露并复核
+  关闭；A/B 259 终稿 **P1/P2=0**（P3 仅可选加固：重开补 checkHeader、
+  40 帧 loop 未 t.Fatal FramePending、Advance 只断言内容切换）。
+- 最终验证：259 行 test `08853803...1175`、collapse `C7DC2B78...588A`、
+  native `432E31D0...DE8B`。最终 `go test -count=1 ./...` 全绿
+  （ant111.616s/samples68.441s/docs/tutorial32.243s/tools/docsite17.022s/
+  gallery8.617s/internal1.487s）；gofmt/vet/lint0/internal-check/diff-check
+  过、motion40/token22/golden1416 不变、v2 clean@9dbf0bc2；回填后 docs
+  两包复跑 PASS。详见 `docs/design/16-v1-v2-parity.md` §2 Round 34。
+
 ## [1.0.2] - 2026-12-17
 
 ### 修复（v1.0.2）

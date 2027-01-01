@@ -2486,6 +2486,93 @@
   复核（A `-count=20` 4.763s、B 3.036s；B 独立 15 mutation 全抓，A 4
   key mutant 全抓）。回填后复跑 docs/tutorial 与 tools/docsite PASS。
 
+### Round 34（2027-01-01）：Collapse header cursor
+
+- **背景**：antd 6.7.2 `collapse/style/index.js:62-73` 的
+  `.ant-collapse > .ant-collapse-item > .ant-collapse-header` cursor:pointer。
+  v1 Collapse 的 head 是整块 ui.ButtonBase（内含 arrow Icon 与 Header
+  Text，点击切换展开）；改前探针 normal/ghost/accordion 的 header cursor
+  全 default(0)、Access.Disabled=false/Focusable=true；展开内容区 cursor 0。
+  v1 支持 CollapseGhost/CollapseAccordion/CollapseDefaultOpen/
+  CollapseActiveKeys/CollapseOnChange；另有独立的单项 ant.Collapsible 与
+  ant.Accordion/AccordionItem（native.go:200/268/291），共享
+  collapsibleHead（native.go:222-238）构建 header，改前 cursor 也是 0。
+  边界：v1 CollapseItem 没有 Disabled 属性，v1 没有 antd Collapse 的
+  collapsible 选项（v1 的 Collapsible/Accordion 是同族独立控件，不是该
+  选项）；所以 antd :114-129 的 collapsible-header（header default、
+  title/expand-icon pointer）与 :179-183 的 item-disabled header/arrow
+  not-allowed 无对应节点。
+- **实现**：`ant/collapse.go` 的 head ButtonBase 链在
+  `Background(internal.FillAlter(t))` 后加 `.Cursor(ui.CursorPointer)`；
+  `ant/native.go` 的共享 collapsibleHead 在 `AlignItems(ui.Center)` 后也加
+  `.Cursor(ui.CursorPointer)`，同时覆盖 Collapsible 与 AccordionItem。
+  header 根 pointer 覆盖标题、展开箭头与整块 padding。未改展开/手风琴/
+  ghost/动画/颜色/几何/API/token/Transition/golden/v2；1416 张 golden 不变。
+- **回归**：新增 `ant/uiux_collapse_cursor_test.go` 顶层
+  `TestUIUXCollapseCursor`（非 TestUIUXMotion*，motion 顶层仍 40、token 22）
+  259 行、6 顶层子测（无嵌套）：
+  - normal_toggle_and_content：默认展开「基础设置」；两 header 检查
+    Access.Disabled=false/Focusable=true 与 center/X+1/右缘/顶/底五点
+    pointer；「基础内容」中心与 bounds.X-10 为 CursorDefault；点基础设置
+    收起并 checkHeader；点高级设置展开，checkHeader 高级 + 内容 Default。
+  - ghost：CollapseGhost + 默认展开：两 header 五点 pointer、基础内容
+    两点 Default。
+  - accordion：CollapseAccordion + DefaultOpen 第一项：两 header pointer、
+    内容一 Default；点第二项最多 40 帧等 FramePending=false，只显示内容二；
+    两 header pointer、内容二 Default。
+  - collapsible_native：ant.Collapsible（CollapsibleDefaultOpen）的
+    header 五点 pointer、折叠内容中心/X-10 Default；点 header + Advance
+    600ms + Frame 收起，header 仍 pointer；再点 + Advance/Frame 展开并
+    检查内容 Default（重开后未再 checkHeader；header 在初始展开与收起后
+    均已检查 pointer）。
+  - accordion_native：ant.Accordion 的甲（DefaultOpen）/乙两 header
+    pointer、甲内容 Default、乙初始隐藏；点乙 + Advance 600ms + Frame
+    后两者可见，两 header pointer、乙内容 Default。
+  - controlled_and_nil_content：CollapseActiveKeys(&keys) 受控 + 一项
+    Content:nil 的「无内容项」：两 header 五点 pointer、基础内容
+    Default；点无内容项 + Frame 后 header 仍 pointer 且 keys 包含它。
+- **边界**：v1 CollapseItem 没有 Disabled 属性，v1 没有 antd Collapse
+  的 collapsible 选项（v1 的 Collapsible/Accordion 是同族独立控件，已由
+  共享 collapsibleHead 覆盖）；antd collapsible-header 与 item-disabled
+  相关 cursor 规则无对应节点；未改 Collapse 无障碍/键盘/展开语义；其它
+  未完成控件见 §3。
+- **旧 HEAD 与独立审查**：旧 HEAD `3d4c760a` + 259 行终稿 test 6 顶层
+  全 FAIL：`:86`（normal 基础设置）、`:124`（ghost 基础设置）、`:140`
+  （accordion 第一项）、`:171`（collapsible_native 高级设置）、`:209`
+  （accordion_native 甲）、`:240`（controlled 基础设置）。当前 6/6 PASS；
+  Lead `-count=3` 0.880s / `-count=20` 1.521s。Lead 22 个最终源 mutation
+  全为断言抓：Collapse 13 个（no-cursor :86、notallowed :86、text :86、
+  label-only :86、arrow-only :86、row-only :86、expanded-only :87、
+  collapsed-only :86、ghost-no-cursor :124、host-pointer :88、body-pointer
+  :88、cursor-only-content :241、cursor-only-uncontrolled :240）＋native
+  9 个（no-cursor :171、notallowed :171、text :171、label-only :171、
+  arrow-only :171、row-only :171、collapsible-host-pointer :172、
+  accordion-host-pointer :211、panel-pointer :172）。A 独立复核：6 子测
+  PASS、`-count=20` 2.518s、ant 全包 114.496s；旧 HEAD 两文件 + 新测试
+  6 顶层按上述行号 FAIL；只回退 native 只红 `:171/:209`；其初始两项 P3
+  （`Content != nil`、`activeKeys == nil` 才设 pointer）被新增
+  controlled_and_nil_content 抓于 `:241/:240`，终稿 **P1/P2/P3=0**（另有
+  非阻塞观察：v2 启用 header 实际未显式 pointer，本轮依据 antd :71，
+  不称“与 v2 当前实现一致”）。B 独立复核：6 子测 PASS、`-count=20`
+  3.964s、ant 44.655s；旧 HEAD 两文件 + 测试 6 顶层同六行 FAIL；20/20
+  独立 mutant 全抓（其 157/227 版曾存活的 defaultOpen-only 已被
+  controlled 无 DefaultOpen 杀于 `:240`；Collapsible-only 只红 `:209`、
+  Accordion-only 只红 `:171`）；终稿 **P1/P2=0**。B 指出
+  collapsible_native 原稿误称重开后检查 header 仍 pointer（测试只检查
+  内容 Default、重开未 checkHeader）——已把 docs 改为如实披露，B 复核
+  关闭。终稿 P3 仅可选加固：重开补 checkHeader、40 帧循环未显式
+  `t.Fatal` FramePending、Advance 600ms 只断言内容切换。
+- **最终验证**：终稿 `ant/collapse.go` `C7DC2B78...588A`、`ant/native.go`
+  `432E31D0...DE8B`、`ant/uiux_collapse_cursor_test.go` `08853803...1175`
+  （259 行、6 顶层子测）。最新 `go test -count=1 ./...` 全绿（ant
+  111.616s、samples 68.441s、docs/tutorial 32.243s、tools/docsite 17.022s、
+  gallery 8.617s、internal 1.487s）；目标 `-count=3/-count=20` PASS
+  0.880s/1.521s；既有 Collapse/Accordion/Collapsible 测试 PASS；全量截图/
+  Gallery PASS、controls golden 1416 未变；gofmt 0、vet、golangci-lint
+  0 issues、internal-check、diff-check 全过；motion 顶层 40、token 22；
+  v2 clean @9dbf0bc2，无 API/几何/动画/样式改动。回填后复跑
+  docs/tutorial 与 tools/docsite PASS。
+
 ## 3. 后续候选（待做，不声称完成）
 
 - Segmented 的 disabled cursor 与禁用↔启用文字/背景过渡已在 Round 20
@@ -2520,7 +2607,10 @@
    对齐（Breadcrumbs 用 MyGo PopoverMenuOptions.Item 回调顺序映射；
    ContextMenuItem 无 Disabled API、Dropdown 无 submenu 等边界见
    §2 Round 32）；Carousel arrows/dots 的 pointer cursor 已在 Round 33
-   对齐（v1 无 disabled API/slick-disabled，详见 §2 Round 33）；其余控件
+   对齐（v1 无 disabled API/slick-disabled，详见 §2 Round 33）；Collapse
+   header 的 pointer cursor 已在 Round 34 对齐，并覆盖共享 collapsibleHead
+   的 native Collapsible/Accordion header；v1 CollapseItem 没有 Disabled
+   属性、v1 没有 antd 的 collapsible 选项（详见 §2 Round 34）；其余控件
    仍未逐一处理（v2 的 cursor 仍未改）。
   Select dropdown 滚动条
   （dropdown.js:79）仍待做：Round 29 核查 v1 SelectBase.Popup 无高度

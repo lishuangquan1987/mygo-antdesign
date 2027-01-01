@@ -222,7 +222,8 @@ func Collapsible(c *ui.Context, label string, fn func(), opts ...CollapsibleOpti
 // collapsibleHead antd Collapse 头部：箭头 + 标题，点击开合（Trigger 自带）。
 func collapsibleHead(c *ui.Context, t *ui.Theme, item ui.CollapsibleParts, title string) {
 	head := item.Trigger.FillWidth().Padding(t.Space(3), t.Space(4)).
-		Background(internal.FillAlter(t)).AlignItems(ui.Center)
+		Background(internal.FillAlter(t)).AlignItems(ui.Center).
+		Cursor(ui.CursorPointer)
 	if head.Hovered() {
 		head.Background(internal.FillSecondary(t))
 	}

@@ -155,7 +155,8 @@ func Collapse(c *ui.Context, items []CollapseItem, opts ...CollapseOption) ui.El
 			// 文字常规字重、左侧 12px 展开箭头（antd expandIconPosition="start"）。
 			head := ui.ButtonBase(c).FillWidth().
 				Padding(t.Space(3), t.Space(4)).
-				Background(internal.FillAlter(t))
+				Background(internal.FillAlter(t)).
+				Cursor(ui.CursorPointer)
 			if cfg.ghost {
 				head.Background(ui.Transparent)
 			}

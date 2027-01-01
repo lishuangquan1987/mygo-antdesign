@@ -2001,6 +2001,58 @@
   diff。回填后复跑 `go test -count=1 ./docs/tutorial ./tools/docsite`
   PASS。
 
+### Round 28（2027-01-01）：SelectMulti 标签移除按钮 cursor 与 disabled 可见性
+
+- **背景**：antd 6.7.2 `select/style/select-input-multiple.js:89-97`
+  `.ant-select-selection-item-remove { cursor:pointer }`；同包 rc-select
+  `MultipleContent.js:109`（`dist/antd.js.map` sourcesContent）
+  `closable = !disabled && !itemDisabled`，`:77-83` 只在 `closable` 时
+  渲染 remove。v1 探针：启用/禁用时 `移除 北京` / `移除 上海` 的
+  14×14 ButtonBase 中心 cursor=0；Round27 的 trigger 根 `CursorText`
+  被自身 cursor 0 的 clickable 断链。禁用时 v1 仍渲染移除按钮，只靠
+  点击回调的 `!cfg.disabled` 阻止删除。
+- **实现**：`ant/select_multi.go` 的标签移除按钮启用时加
+  `CursorPointer`；仅在 `!cfg.disabled` 时创建该按钮，禁用只保留标签
+  文字（无移除图标/无障碍名）。启用点击移除仍更新 selected 且不打开
+  浮层。未改 token/Transition/颜色/API/v2；禁用标签因移除按钮自然
+  收缩（4 张 golden 更新），其余控件几何不变；Dropdown 滚动条
+  （dropdown.js:79）仍留 §3。
+- **回归**：新增 `ant/uiux_select_multi_tag_remove_test.go` 顶层
+  `TestUIUXSelectMultiTagRemove`（非 `TestUIUXMotion*`，motion 顶层仍
+  40、token 22）4 子测：
+  - enabled_pointer：北京/上海的移除按钮中心与左 1px 均 pointer；
+    离开控件 default；移除按钮外的 trigger 根仍 CursorText（Round27）。
+  - disabled_remove_absent：禁用两移除按钮及文案消失，标签文字保留，
+    selected 不变。
+  - toggle_disabled：启用 pointer → disabled 移除按钮消失 → 恢复 pointer。
+  - click_remove_enabled：点击移除北京后 selected=[上海]，北京移除按钮
+    消失、上海保留，浮层未打开（Expanded=false）。
+  4 张 golden 更新（`samples/testdata/golden/controls/select-22-{dark,light}-
+  {compact,standard}.png`）反映禁用标签不再有 ×；其余 1412 张不变。
+- **边界（审查 P3）**：禁用态若只留下无 Label/无图标的空 ButtonBase，
+  目标 4 子测无法识别（Find/HasText 看不到它），但完整
+  `TestControlScreenshots` 的 4 张 golden 会 FAIL，门禁仍能抓住；已如实
+  记为 P3 盲点。`click_remove_enabled` 只点首个标签北京（删除实现本轮
+  未改，保留作行为回归）；新测硬编码默认中文 RemoveTagFormat，当前无
+  并行测试稳定，未来本地化重构可换 Locale 字段。
+- **旧 HEAD 与独立审查**：旧 HEAD `b570d086` 源码 + 新测 3 FAIL/1 PASS
+  （`:63` enabled pointer 0≠1、`:95` disabled 仍渲染、`:118` toggle
+  0≠1；`click_remove_enabled` 旧版本就通过，保留作行为回归）；当前
+  4/4 PASS，`-count=3`、两名审查 `-count=20` PASS。Lead 5 个 overlay
+  mutation 全抓；审查员 A 独立 8 个、B 独立 6 个定向 mutation 全抓。
+  A 发现 CHANGELOG Round28 误插在 Round27 前（P2，已移到升序末尾）及
+  “未改几何”措辞（P3，已改为禁用标签自然收缩、其余控件几何不变）；
+  B 复核 antd 源、golden、docs 并确认两项已修。两名审查最终 P1/P2=0。
+- **最终验证**：`go test -count=1 ./...` 全绿（ant 92.101s、samples
+  57.296s、docs/tutorial 33.608s、tools/docsite 20.724s、gallery
+  11.339s、internal 1.317s）；目标 `-count=3` PASS 0.389s、两名审查
+  `-count=20` PASS（2.055s / 2.034s）；Round26/27 clear/trigger 回归
+  PASS；全量 `TestControlScreenshots` PASS 20.584s（仅 4 张 select-22
+  更新，其余 1412 不变）；gofmt/vet/golangci-lint 0 issues/
+  internal-check/diff-check 全过；motion 顶层 40、token 22、controls
+  golden 1416。回填后复跑 `go test -count=1 ./docs/tutorial ./tools/docsite`
+  PASS。
+
 ## 3. 后续候选（待做，不声称完成）
 
 - Segmented 的 disabled cursor 与禁用↔启用文字/背景过渡已在 Round 20
@@ -2017,8 +2069,10 @@
   Select 家族 9 个公开触发器入口的根 cursor（base pointer / show-search
   text（含 multiple 默认）/ disabled not-allowed；Cascader/TreeSelect 复用
   Select root）已在
-  Round 27 对齐；SelectMulti 标签 remove、滚动条等仍待做；其余控件仍未
-  逐一处理（v2 的 cursor 仍未改）。
+  Round 27 对齐；SelectMulti 标签 remove pointer 与 disabled 时
+  `closable=false` 不渲染 remove 已在 Round 28 对齐（4 张 disabled
+  golden 更新）；dropdown 滚动条等仍待做；其余控件仍未逐一处理
+  （v2 的 cursor 仍未改）。
 - v2 的点击 Wave（v0.11.1 有 DrawOver，但需要按该版本 Painter API 重写验证）。
 - Select 家族 clear 的 12px CloseCircleFilled、静态/hover/focus-visible
   色、disabled 隐藏与 Select clear 显示时隐藏 suffix 已在 Round 15 对齐；

@@ -114,16 +114,24 @@ func SelectMulti(c *ui.Context, selected *[]string, options []string, opts ...Co
 						tagColor = internal.TextDisabled(t)
 					}
 					ui.Text(c, v).TextColor(tagColor).FontSize(tagFont).PaddingStart(t.Space(1)).SingleLine()
-					x := ui.ButtonBase(c).Size(t.Space(3.5), t.Space(3.5)).
-						Radius(t.Space(1.75)).Center().Label(sprintf(loc().RemoveTagFormat, v))
-					if x.Hovered() {
-						x.Background(t.Text.Alpha(0.08))
-					}
-					x.Children(func() {
-						Icon(c, Close, IconSizeDIP(t.Space(2)), IconColor(internal.TextQuaternary(t)))
-					})
-					if x.Clicked() && !cfg.disabled {
-						*selected = slices.DeleteFunc(*selected, func(s string) bool { return s == v })
+					// antd select-input-multiple.js:97
+					// `.ant-select-selection-item-remove { cursor:pointer }`；
+					// rc-select MultipleContent.js:109 closable=!disabled&&
+					// !itemDisabled，:77-83 仅 closable 时渲染 remove。禁用
+					// 标签只保留文本，不显示不可点的移除按钮。
+					if !cfg.disabled {
+						x := ui.ButtonBase(c).Cursor(ui.CursorPointer).
+							Size(t.Space(3.5), t.Space(3.5)).
+							Radius(t.Space(1.75)).Center().Label(sprintf(loc().RemoveTagFormat, v))
+						if x.Hovered() {
+							x.Background(t.Text.Alpha(0.08))
+						}
+						x.Children(func() {
+							Icon(c, Close, IconSizeDIP(t.Space(2)), IconColor(internal.TextQuaternary(t)))
+						})
+						if x.Clicked() {
+							*selected = slices.DeleteFunc(*selected, func(s string) bool { return s == v })
+						}
 					}
 				})
 			}

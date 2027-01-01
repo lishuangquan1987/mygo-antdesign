@@ -706,6 +706,33 @@
   截图验证见 docs §2 Round 27。详见
   `docs/design/16-v1-v2-parity.md` §2 Round 27。
 
+### 静态/交互对齐（Round 28）：SelectMulti 标签移除按钮 cursor 与禁用可见性
+
+- antd 6.7.2 `select-input-multiple.js:89-97`
+  `.ant-select-selection-item-remove { cursor:pointer }`；rc-select
+  `MultipleContent.js:109` `closable=!disabled&&!itemDisabled`，:77-83
+  仅 closable 时渲染 remove。v1 此前启用/禁用 `移除 北京` 14×14 按钮
+  中心 cursor=0（Round27 根 CursorText 被 clickable 断链），禁用仍显示
+  无效移除按钮。
+- `ant/select_multi.go` 启用移除按钮加 `CursorPointer`，且仅
+  `!cfg.disabled` 创建按钮；禁用只保留标签文字。点击移除仍更新 selected
+  不打开浮层。未改 API/token/Transition/颜色/v2；禁用标签因移除按钮
+  自然收缩（4 张 golden 更新），Dropdown 滚动条仍留 §3。
+- 新增顶层 `TestUIUXSelectMultiTagRemove`（ant/uiux_select_multi_tag_remove_test.go；
+  非 TestUIUXMotion*，motion顶层40/token22）4子测：enabled pointer（两
+  标签中心/左1px、离开 default、trigger 根仍 text）、disabled 移除按钮
+  与文案消失且保留标签/selected、启用↔禁用往返、点击移除更新值且
+  Expanded=false。更新 `select-22-*` 4 张 disabled golden（其余 1412
+  张不变）。旧 HEAD b570d086 源码 + 新测 3 FAIL/1 PASS（:63/:95/:118，
+  click 旧版本就通过）；当前 4/4 PASS，-count=3 与两名审查 -count=20
+  PASS。Lead 5 个与 A 8 个、B 6 个定向 mutation 全抓；两名独立审查
+  最终 P1/P2=0（A 的 CHANGELOG 顺序 P2/几何措辞 P3 已修；B P3 空
+  ButtonBase 只由 golden 门禁抓住，已记边界）。全量全绿（ant92.101s/
+  samples57.296s/docs33.608s/docsite20.724s/gallery11.339s/
+  internal1.317s）、截图20.584s PASS、gofmt/vet/lint(0 issues)/
+  internal-check/diff-check 全过、motion40/token22/golden1416（4 张
+  select-22 更新）。详见 `docs/design/16-v1-v2-parity.md` §2 Round 28。
+
 ## [1.0.2] - 2026-12-17
 
 ### 修复（v1.0.2）

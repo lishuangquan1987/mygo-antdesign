@@ -987,6 +987,50 @@
   过、motion40/token22/golden1416 不变、v2 clean@9dbf0bc2；回填后 docs
   两包复跑 PASS。详见 `docs/design/16-v1-v2-parity.md` §2 Round 34。
 
+### 静态/交互对齐（Round 35）：Alert / Modal / Drawer / Tag 关闭按钮 cursor
+
+- antd 6.7.2 `alert/style/index.js:160-168` 的 `.ant-alert-close-icon`、
+  `modal/style/index.js:129-146` 的 `.ant-modal-close`、
+  `drawer/style/index.js:145-163` 的 `.ant-drawer-close`、
+  `tag/style/index.js:42-46` 的 `.ant-tag-close-icon` 均显式 cursor:pointer。
+  v1 四处都是 ui.ButtonBase（Label(loc().Close)，朗读名「关闭」）：
+  feedback.go 的 Alert x/Modal x、drawer.go 的 closeBtn、display.go 的
+  Tag x；改前中心 cursor default(0)、Disabled=false/Focusable=true，
+  标题/文本/内容 Default。边界：v1 四处无禁用关闭 API、v1 Tag 无 checkable
+  tag；antd Alert/Tag disabled close not-allowed 与 Modal/Drawer `:disabled`
+  pointer-events:none 无对应状态；Notification/Image preview 等其它关闭
+  形态未覆盖。
+- 四处链尾加 `.Cursor(ui.CursorPointer)`；根覆盖 MyGo 矩形命中区（Radius
+  只绘制裁剪、不参与命中，四角透明仍 pointer/可点击，不声称 antd 圆角
+  裁剪）。未改打开/关闭、回调、动画、颜色、几何、API/token/Transition/
+  golden/v2；1416 张 golden 不变。
+- 新增顶层 `TestUIUXCloseButtonCursor`（ant/uiux_close_button_cursor_test.go；
+  非 TestUIUXMotion*，motion40/token22）472 行 12 顶层子测（嵌套：Alert
+  4 类型、Tag 9 配色、Alert banner×showIcon 4 配置、theme_density_matrix
+  4 主题×4 组件）：前 6 子测覆盖 Alert/带描述/banner+无图标/Tag/Modal/
+  Drawer 的五点 pointer、Default、点击与回调；后 6 子测加 Alert 4 类型、
+  Tag 7 语义色+preset+custom、4 布尔配置（含无回调）、Modal no cancel+
+  ModalWidth60+无 OnCancel、DrawerWidth60、Light/Dark×standard/compact
+  四组件。Modal 首帧 0ms/100ms（pending true）与 600ms；Drawer 107ms
+  早期可见（W≈8.78）/150ms 中段/600ms 稳定均 pointer；Alert 标题 X-16
+  图标区/描述 Default、Alert/Modal/Drawer 关闭后原关闭点复位 Default。
+- 旧 HEAD 02819e4a + 472 行 test 12 顶层全 FAIL（85,121,142,164,186,228,
+  275,306,351,379,405,429,440,452,465）；当前 -count3 1.781s/-count20
+  10.749s；Lead 40 个最终源 mutation overlay 全部断言抓（四组件
+  no/notallowed/icon-only/host/head/content、dark×4、Alert type、Tag 色、
+  Modal scale>0.995、Drawer slide<0.5 与 slide<50 107ms、callback、
+  width、showCancel、Alert 布尔门控、description/badge 纯泄漏
+  :123/:95）。A 初审 466 版 3 项 P2 均扩测关闭，补 107ms 后
+  **P1/P2/P3=0**；B 466 版 **P1/P2=0**、472 增量独立复跑 **P1/P2=0**
+  （余 8 个组合维度门控为可选 P3）。
+- 最终验证：test `5B088F1F...1ECE`、display `2CBD6416...30AE`、
+  drawer `0254DA04...14BC`、feedback `3A951FDF...46DB`。最终
+  `go test -count=1 ./...` 全绿（ant75.648s/samples51.900s/
+  docs/tutorial30.035s/tools/docsite18.668s/gallery7.351s/internal0.325s）；
+  gofmt/vet/lint0/internal-check/diff-check 过、motion40/token22/
+  golden1416 不变、v2 clean@9dbf0bc2；回填后 docs 两包复跑 PASS。
+  详见 `docs/design/16-v1-v2-parity.md` §2 Round 35。
+
 ## [1.0.2] - 2026-12-17
 
 ### 修复（v1.0.2）

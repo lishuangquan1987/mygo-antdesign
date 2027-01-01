@@ -2573,6 +2573,99 @@
   v2 clean @9dbf0bc2，无 API/几何/动画/样式改动。回填后复跑
   docs/tutorial 与 tools/docsite PASS。
 
+### Round 35（2027-01-02）：Alert / Modal / Drawer / Tag 关闭按钮 cursor
+
+- **背景**：antd 6.7.2 对四类关闭按钮显式 cursor:pointer：
+  `alert/style/index.js:160-168` 的 `.ant-alert-close-icon`；
+  `modal/style/index.js:129-146` 的 `.ant-modal-close`；
+  `drawer/style/index.js:145-163` 的 `.ant-drawer-close`；
+  `tag/style/index.js:42-46` 的 `.ant-tag-close-icon`。v1 四处都是
+  ui.ButtonBase（Label(loc().Close)，朗读名「关闭」）：feedback.go 的
+  Alert x 与 Modal x、drawer.go 的 closeBtn、display.go 的 Tag x。改前
+  探针四处中心 cursor default(0)、Access.Disabled=false/Focusable=true；
+  Alert 标题/Tag 文本/Modal 与 Drawer 标题/内容均 CursorDefault。
+  边界：v1 四处没有禁用关闭按钮选项，v1 Tag 也没有 antd checkable tag；
+  antd Alert/Tag disabled close 的 not-allowed 与 Modal/Drawer `:disabled`
+  的 pointer-events:none 均无对应状态。Notification/Image preview 等其它
+  关闭形态不在本切片。
+- **实现**：四处 close ButtonBase 链尾加 `.Cursor(ui.CursorPointer)`：
+  `feedback.go` 的 Alert 与 Modal、`drawer.go` 的 Drawer、`display.go` 的
+  Tag。根 pointer 覆盖整个关闭按钮矩形命中区（MyGo 的 Radius 只负责绘制
+  裁剪、不参与命中，四角透明处仍 pointer/可点击，不声称 antd 圆角命中
+  裁剪）；未改打开/关闭、回调、动画、颜色/几何/API/token/Transition/
+  golden/v2；1416 张 golden 不变。
+- **回归**：新增 `ant/uiux_close_button_cursor_test.go` 顶层
+  `TestUIUXCloseButtonCursor`（非 TestUIUXMotion*，motion 顶层仍 40、token
+  22）472 行、12 顶层子测（alert_types 的 4 类型、tag_variants 的 9 配色、
+  alert_config_matrix 的 4 配置与 theme_density_matrix 的 4 主题×4 组件
+  为嵌套，其余顶层）：
+  - alert：AlertClosable 的关闭按钮 Access.Disabled=false/Focusable=true
+    与 center/X+1/右缘/顶/底五点 pointer；标题中心与图标区（标题 X-16、
+    同 Y 中心）Default；点关闭后 OnClose=1 且标题消失，原关闭点复位 Default。
+  - alert_description：AlertDescription + closable 同样五点 pointer、
+    标题与「附带说明」Default；点关闭后 OnClose=1 且说明消失。
+  - tag：TagClosable 关闭五点 pointer、标签文本中心 Default；点关闭后
+    OnClose=1、标签仍在且再 checkClose 仍 pointer。
+  - alert_banner_no_icon：AlertBanner + AlertShowIcon(false) + closable 的
+    关闭五点 pointer、标题 Default；点击后 OnClose=1 且横幅消失。
+  - modal：open=true 首帧 0ms 与 Advance 100ms 时均 FramePending=true，
+    两阶段关闭五点 pointer；再 Advance 500ms 到 600ms FramePending=false，
+    关闭 pointer、「确认操作」与「弹窗内容」Default；点关闭后 OnCancel=1、
+    open=false、内容消失，原关闭点复位 Default。
+  - drawer：open=true 首帧；Advance 107ms 时 FramePending=true 且关闭按钮
+    处于早期可见阶段（约 W≈8.78）checkClose 五点 pointer；Advance 43ms 到 150ms
+    动画中段（pending=true）再 checkClose；再 Advance 450ms 到 600ms
+    FramePending=false，关闭五点 pointer、「设置」与「抽屉内容」Default；
+    点关闭后 open=false、内容消失，原关闭点复位 Default。
+  - alert_types：StatusInfo/Success/Warning/Error 四种 Alert 均 checkClose
+    五点 pointer + 标题 Default。
+  - tag_variants：Tag success/warning/error/primary/magenta/cyan/gold、
+    TagPreset(PresetPurple)、TagColor("#87d068") 九种均五点 pointer、文本
+    Default，点击后 OnClose=1、Tag 保留并再 checkClose。
+  - alert_config_matrix：banner×showIcon 四组合全部五点 pointer + 标题
+    Default；no_icon_no_callback 不传 OnClose，点击后关闭且 OnClose 0。
+  - modal_no_cancel_and_width：ModalShowCancel(false) + ModalWidth(60) 且
+    无 ModalOnCancel；关闭五点 pointer、标题/内容 Default、无「取消」按钮，
+    点击关闭 open=false。
+  - drawer_custom_width：DrawerWidth(60) 的关闭五点 pointer、标题/内容
+    Default、点击关闭 open=false。
+  - theme_density_matrix：light_standard、light_compact、dark_standard、
+    dark_compact 四种主题/密度下分别对 alert、tag、modal（等 600ms）、
+    drawer（等 600ms）跑 checkClose 五点 pointer 与 Default 文本断言。
+- **边界**：同背景；未改关闭/回调/打开动画/对齐/无障碍/Access/几何；
+  其它控件未逐一处理见 §3。
+- **旧 HEAD 与独立审查**：旧 HEAD `02819e4a` + 472 行终稿 12 顶层全 FAIL
+  （首失败 `:85/:121/:142/:164/:186/:228/:275/:306/:351/:379/:405/:429`；
+  theme 矩阵内另 `:440/:452/:465`；均 cursor 0 want 1）。当前 12 顶层 PASS
+  （含嵌套），Lead `-count=3` 1.781s / `-count=20` 10.749s；既有 Alert/Tag/
+  Modal/Drawer 测试 PASS。Lead 40 个最终源 mutation overlay 全被断言抓：
+  原始 22（四组件 no-cursor/notallowed/icon-only，Alert host-pointer 与
+  description/no-description/!banner/showIcon 门控，Modal head/content，
+  Drawer head/inner，Tag host）＋15 个 P2/P3 条件门控（dark×4、Alert
+  status、Tag 三条件配色、Modal `scale > 0.995`、Drawer `slide < 0.5`、
+  callback、width、showCancel、两条 Alert 布尔门控、泄漏初版）＋2 个保留
+  正确关闭 pointer 的纯泄漏补验（description `:123`、badge `:95`）＋
+  Drawer `slide < 50` 的 107ms 早期可见门控（`:228`）。A 初审 466 版给
+  3 项 P2（主题/密度未断言；Alert 状态/Tag 调色板只测默认；弹层只测
+  动画稳定后），扩到 472 后均关闭：A 独立对 472 跑 PASS、`-count10`
+  7.834s、ant 38.084s，旧 HEAD 同 15 个失败点、上一轮 10 个 survivor
+  全抓，并指出 101–107ms 首见片段漏检；加 107ms 后 `slide < 50`
+  在 `:228` 被抓。A 复核 docs 措辞后 **P1/P2/P3=0**。B 466 版
+  **P1/P2=0**（上轮 11 个 survivor 全抓，纯泄漏 `:123/:95` 验证）；
+  472 增量独立复跑 PASS、`-count3` 1.613s，旧 HEAD 同 15 点，
+  `slide < 50` 在 `:228`（107ms W≈8.78）被抓，docs 一致；
+  终稿 **P1/P2=0**（余 8 个组合维度门控为可选 P3，当前实现 probe 均正确）。
+- **最终验证**：终稿 `ant/display.go` `2CBD6416...30AE`、`ant/drawer.go`
+  `0254DA04...14BC`、`ant/feedback.go` `3A951FDF...46DB`、
+  `ant/uiux_close_button_cursor_test.go` `5B088F1F...1ECE`（472 行、12
+  顶层子测）。最新 `go test -count=1 ./...` 全绿（ant 75.648s、samples
+  51.900s、docs/tutorial 30.035s、tools/docsite 18.668s、gallery 7.351s、
+  internal 0.325s）；目标 `-count=3/-count=20` PASS 1.781s/10.749s；
+  既有 Alert/Tag/Modal/Drawer 测试 PASS；全量截图/Gallery PASS、controls
+  golden 1416 未变；gofmt 0、vet、golangci-lint 0 issues、internal-check、
+  diff-check 全过；motion 顶层 40、token 22；v2 clean @9dbf0bc2，无
+  API/几何/动画/样式改动。回填后复跑 docs/tutorial 与 tools/docsite PASS。
+
 ## 3. 后续候选（待做，不声称完成）
 
 - Segmented 的 disabled cursor 与禁用↔启用文字/背景过渡已在 Round 20
@@ -2610,8 +2703,11 @@
    对齐（v1 无 disabled API/slick-disabled，详见 §2 Round 33）；Collapse
    header 的 pointer cursor 已在 Round 34 对齐，并覆盖共享 collapsibleHead
    的 native Collapsible/Accordion header；v1 CollapseItem 没有 Disabled
-   属性、v1 没有 antd 的 collapsible 选项（详见 §2 Round 34）；其余控件
-   仍未逐一处理（v2 的 cursor 仍未改）。
+   属性、v1 没有 antd 的 collapsible 选项（详见 §2 Round 34）；Alert /
+   Modal / Drawer / Tag 的关闭按钮 pointer cursor 已在 Round 35 对齐
+   （四处均无禁用关闭 API、v1 Tag 无 checkable tag；Notification/Image
+   preview 等其它关闭形态仍未覆盖，详见 §2 Round 35）；其余控件仍未
+   逐一处理（v2 的 cursor 仍未改）。
   Select dropdown 滚动条
   （dropdown.js:79）仍待做：Round 29 核查 v1 SelectBase.Popup 无高度
   上限/ui.Scroll，30 项探针在 760×1400 窗口的 ListBox 高 970px

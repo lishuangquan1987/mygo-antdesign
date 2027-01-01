@@ -169,7 +169,8 @@ func Alert(c *ui.Context, title string, opts ...AlertOption) ui.Element {
 			})
 			if cfg.closable {
 				// antd 关闭图标 colorIcon，悬停 colorTextHeading。
-				x := ui.ButtonBase(c).Size(t.Space(4), t.Space(4)).Center().Label(loc().Close)
+				x := ui.ButtonBase(c).Size(t.Space(4), t.Space(4)).Center().Label(loc().Close).
+					Cursor(ui.CursorPointer)
 				iconColor := internal.TextTertiary(t)
 				if x.Hovered() {
 					iconColor = t.Text
@@ -303,7 +304,8 @@ func Modal(c *ui.Context, open *bool, title string, body func(), opts ...ModalOp
 				head.Children(func() {
 					ui.Text(c, title).FontSize(internal.ControlFont(t, Large)).LineHeight(1.4).
 						FontWeight(600).TextColor(t.Text)
-					x := ui.ButtonBase(c).Size(t.Space(8), t.Space(8)).Radius(t.Radius).Center().Label(loc().Close)
+					x := ui.ButtonBase(c).Size(t.Space(8), t.Space(8)).Radius(t.Radius).Center().Label(loc().Close).
+						Cursor(ui.CursorPointer)
 					if x.Hovered() {
 						x.Background(internal.FillSecondary(t))
 					}

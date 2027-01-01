@@ -353,6 +353,11 @@ func stepsClickable(el ui.Element, it StepItem, cfg *stepsConfig, current *int, 
 	if cfg.onChange == nil || it.Disabled {
 		return
 	}
+	// antd steps/style/index.js:90-94：仅 role=button 且非 active 的步骤
+	// 在 hover 时 pointer；当前项、Disabled 项与不可点击项保持 default。
+	if *current != i {
+		el.Cursor(ui.CursorPointer)
+	}
 	if el.Clicked() && *current != i {
 		*current = i
 		cfg.onChange(i)

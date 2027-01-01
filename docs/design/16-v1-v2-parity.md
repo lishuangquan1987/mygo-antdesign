@@ -2825,6 +2825,116 @@
   顶层 40、token 22；v2 clean @9dbf0bc2，无 API/几何/动画/样式改动。
   回填后复跑 docs/tutorial 与 tools/docsite PASS。
 
+### Round 38（2027-01-02）：Steps 可点击步骤 cursor
+
+- **背景**：antd 6.7.2 `steps/style/index.js:90-94` 只给
+  `.ant-steps-item[role='button']:not(.ant-steps-item-active):hover` 设
+  `cursor:pointer`；`steps/style/inline.js:46` 的 inline 变体 wrapper 另设
+  pointer。antd `es/steps/index.js:239-243` 的 Wave disabled 为
+  `item.disabled || !onChange`，:295 仅在有 onChange 时把 onChange 传给
+  RcSteps；antd 依赖 `@rc-component/steps ~1.2.3`（查 npm 1.2.5 `Step.js`）
+  仅 `clickable = !!(onClick || onItemClick) && !disabled` 才赋
+  `role="button"`、`tabIndex=0` 与 Enter/Space 激活。所以可点击的非当前
+  步骤 pointer，当前步骤（active 被排除）、`StepItem.Disabled`（无 role）
+  与不可点击 Steps 都 default；Steps 无 disabled not-allowed 规则。
+  v1 `ant/steps.go` 的 stepsClickable 用 `cfg.onChange != nil && !it.Disabled`
+  与 `el.Clicked()` 轮询（Clicked 给 item 根置 flagClickable），改前
+  normal/titleBelow/dot/vertical/StepsClickable 全部项 cursor 为 default(0)，
+  点击切换与回调正常；改后只在既有 guard 后对 `*current != i` 设 pointer，
+  active 仍保留 Clicked() 调用以避免改变点击消费/hit，当前/禁用/不可点击
+  保持 default。仅 `StepItem.Disabled` 是组件 disabled 语义；祖先/链式
+  `.Disabled(true)` 下非当前项仍 pointer 但点击被阻断（Access.Disabled=true），
+  属 MyGo 既存通用边界（Round37 同口径），本轮未改，不声称完整 disabled
+  cursor。v1 无 inline type/API；antd clickable 项的 role=button/tabIndex=0
+  与 Enter/Space 键盘激活尚未提供（v1 只有 Clicked() 轮询），这些 a11y
+  不在本轮 cursor 切片。
+- **实现**：`ant/steps.go` 的 `stepsClickable`（约352-370）新增
+  `if *current != i { el.Cursor(ui.CursorPointer) }`（紧接 onChange/disabled
+  guard 之后）。未改点击/current/OnChange、拖拽、Disabled 视觉/操作语义、
+  颜色、几何、动画、API/token/golden/v2；controls golden 1416 不变。
+- **回归**：新增 `ant/uiux_steps_cursor_test.go` 顶层
+  `TestUIUXStepsCursor`（非 TestUIUXMotion*，motion 顶层仍40、token22）
+  526 行、11 顶层子测，另有 13 嵌套（no_clickable_defaults 2、
+  option_order 2、size_variant_matrix 5、theme_density_matrix 4）：
+  - horizontal_states_and_click：4 步（甲非当前 pointer，乙当前 default，
+    丙 Disabled default，丁非当前 pointer），甲带 SubTitle+Content 验证
+    描述/副标题/标题外 item 根内均 pointer，并在 content 上沿 1px 的 2px
+    间隙（content.Y-1=53）验 pointer（防只设 head 行+content 文本），乙/丙
+    同区 default；
+    StepsOnChange 点当前乙与 Disabled 丙不变（cur1/fired0），点甲后
+    cur0/fired1、甲 default 且副标题/描述 default、乙 pointer 且副标题/
+    描述 pointer、丙 default、丁 pointer；再点丁 cur3/fired2，甲/乙仍
+    pointer、丁 default；返回乙 cur1/fired3。每次点击后立即断言
+    `tt.Cursor()==CursorDefault`（点击目标必为当前/禁用项），再重查
+    pointer/default 随 current 互换；Steps 左侧 padding 外 default。
+  - clickable_option：仅 StepsClickable（空回调）无 onChange 参数路径；
+    非当前 pointer/当前 default/Disabled default，点乙 cur=1、点丁 cur=3、
+    点 Disabled 丙仍 cur=3（无回调也能切换）。
+  - no_clickable_defaults：无 options 与 `StepsOnChange(nil)` 两例，全部
+    项（含标题外根内）default，点击甲乙均不改 cur（negative guard）。
+  - title_below：StepsTitleVertical + StepsOnChange，cur=1；甲 pointer、
+    乙 default、Disabled 丙 default（含标题外 item 内），点甲后 cur0/fired1
+    再检甲 default、乙 pointer、丙 default。
+  - dot：StepsDot（强制 titleBelow），cur=0；甲 default/乙 pointer/丙
+    Disabled default 含标题外 item 内，点乙后 cur1/fired1 且 pointer/default
+    对调。
+  - vertical：cur=0 四步；甲 default、乙/丁 pointer、Disabled 丙 default；
+    另在每行右侧空白（x=572，行根内）验 pointer/default，点丁 cur3/fired1
+    后甲/乙 pointer、丙 default、丁 default（含整行右端）。
+  - size_variant_matrix：middle/small/large/outlined/small_outlined 五例，
+    每例当前 default、非当前 pointer（含标题外根内）、Disabled default，
+    点乙后 cur1/fired1 并验甲 pointer/乙 default。
+  - explicit_status：cur0 当前甲 + `StepsStatus(StepError)` 仍 default（active
+    按 index）；非当前显式 `StepItem.Status` Error(乙)/Process(丙)/Finish(丁)/
+    Wait(戊) 全部 pointer（含标题外根内），点丙后 cur2/fired1、丙 default、
+    其余 pointer。
+  - option_order：`StepsClickable()` 后传 `StepsOnChange(nil)` → 全部 default，
+    点击甲/丁 cur 不变（nil 覆盖空回调）；`StepsOnChange(nil)` 后传
+    `StepsClickable()` → 非当前 pointer、当前/Disabled default，点甲
+    cur=0 后甲 default/乙 pointer（后传覆盖顺序两向都测）。
+  - active_click_consumption：当前乙点击后 cur1/fired0/cursor default，但
+    view build delta（4）必须大于 Disabled 丙点击（3）；active 仍经
+    `el.Clicked()` 消费，条件短路改序会让两者同为 3，用于钉住消费不变量。
+  - theme_density_matrix：Light/Dark × standard/Compact 四例（套用对应
+    主题），每例当前 default/非当前 pointer/Disabled default（含标题外根内），
+    点乙后 cur1/fired1 并验 pointer/default 对调。
+  - 旧 HEAD `b229984b` + 526行终稿 **9 顶层 FAIL / 2 PASS**（首败
+    `:96` horizontal_states_and_click、`:161` clickable_option、`:239`
+    title_below、`:268` dot、`:296` vertical、`:343` size_variant_matrix、
+    `:379` explicit_status、`:433` option_order、`:510` theme_density_matrix；
+    `no_clickable_defaults`、`active_click_consumption` negative/invariant
+    guard PASS）。当前 11 顶层 PASS，`-count=3` 1.186s/`-count=20` 3.163s；
+    既有 `TestStepsStates` PASS。
+- **Mutation 与 P3 关闭**：Lead 32 个 overlay mutation 中 **31 个有效全断言抓**：
+  no-pointer/Default/NotAllowed/Text `:96`，includes-active/unconditional
+  `:101`，disabled pointer `:106`，clicked-only/before/after/skip-next
+  `:96/:96/:110/:126`，without-onChange `:209`，layout 门控 titleBelow/
+  dot/vertical `:239/:268/:296`，only-vertical/dot `:96`，size/outline
+  `:343`，light-only/standard-only/light-standard `:510`，content-only/
+  no-content/no-subtitle `:96`；追加 P3-targeted 4 个：status-process gate
+  `:379`、onChange 忽略 nil `:412`、Clicked 短路 `:481`（build delta 3=3）、
+  root head/content-only 间隙 `:100`，均断言抓。第 32 个
+  steps-click-active-pointer（Clicked 分支改完 current 后再 Cursor(pointer)）
+  在终稿与全 ant 皆 PASS；B 给引擎日志证实 baseline/mutant host cursor
+  逐项 diff=0（插入标记触发 17 次），属无观测效果等价 mutant，剔除不计
+  缺口。
+- **A/B 独立审查与签收**：A/B 389 版均 **P1/P2=0**；A P3：active 点击消费
+  不变量、显式 Status、option 后传顺序未覆盖、祖先/链式 Disabled 文档
+  边界；B P3：显式 Status 未覆盖、横向 root 只证 head/content 未证间隙。
+  已用 526 版 explicit_status/option_order/active_click_consumption/
+  content 上沿间隙断言与上述文档边界全部关闭；A/B 对 526 快照复核后
+  最终均 **P1/P2=0**、无剩余 P3 或存活 mutant，未要求再改源/测试。
+- **最终验证**：终稿 `ant/steps.go` `FDAE5F88...2AC2`、
+  `ant/uiux_steps_cursor_test.go` `D2C234B1...C68D`（526 行、11 顶层
+  子测 +13 嵌套）。最新 `go test -count=1 ./...` 全绿（ant 65.955s、
+  samples 47.544s、docs/tutorial 29.519s、tools/docsite 15.322s、
+  gallery 6.845s、internal 0.753s）；目标 `-count=3/-count=20` PASS
+  1.186s/3.163s；既有 TestStepsStates PASS；全量截图/Gallery PASS、
+  controls golden 1416 未变；gofmt 0、vet、golangci-lint 0 issues、
+  internal-check、diff-check 全过；motion 顶层 40、token 22；v2 clean
+  @9dbf0bc2，无 API/几何/动画/样式改动。回填后复跑 docs/tutorial 与
+  tools/docsite PASS。
+
 ## 3. 后续候选（待做，不声称完成）
 
 - Segmented 的 disabled cursor 与禁用↔启用文字/背景过渡已在 Round 20
@@ -2870,8 +2980,10 @@
    character API；未 hover/冷采样 gap 中点 Default，详见 §2 Round 36）；
    Slider / RangeSlider 的根/手柄 pointer、disabled not-allowed 已在
    Round 37 对齐（v1 SliderMarks 文本仍是根外纯文本，antd mark-text
-   的 pointer/点击未覆盖，详见 §2 Round 37）；其余控件仍未逐一处理
-   （v2 的 cursor 仍未改）。
+   的 pointer/点击未覆盖，详见 §2 Round 37）；Steps 可点击非当前项
+   pointer、当前/Disabled/不可点击 default 已在 Round 38 对齐（v1 无
+   antd inline；clickable 的 role=button/tabIndex/Enter/Space 键盘未
+   覆盖，详见 §2 Round 38）；其余控件仍未逐一处理（v2 的 cursor 仍未改）。
   Select dropdown 滚动条
   （dropdown.js:79）仍待做：Round 29 核查 v1 SelectBase.Popup 无高度
   上限/ui.Scroll，30 项探针在 760×1400 窗口的 ListBox 高 970px

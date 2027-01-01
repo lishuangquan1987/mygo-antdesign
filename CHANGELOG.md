@@ -1134,6 +1134,62 @@
   golden1416不变、v2 clean@9dbf0bc2；回填后 docs 两包复跑PASS。
   详见 `docs/design/16-v1-v2-parity.md` §2 Round 37。
 
+### 静态/交互对齐（Round 38）：Steps 可点击步骤 cursor
+
+- antd 6.7.2 `steps/style/index.js:90-94` 只给
+  `.ant-steps-item[role='button']:not(.ant-steps-item-active):hover` 设
+  pointer；`steps/style/inline.js:46` inline 变体 wrapper 另设 pointer。
+  antd `es/steps/index.js:239-243` 的 Wave disabled 为
+  `item.disabled || !onChange`，:295 仅 onChange 存在时传入 RcSteps；
+  `@rc-component/steps ~1.2.3`（查 npm 1.2.5 Step.js）仅
+  `clickable = !!(onClick || onItemClick) && !disabled` 才赋 role=button/
+  tabIndex=0/Enter/Space 激活。所以可点击非当前步骤 pointer，当前步骤
+  （active 被排除）、StepItem.Disabled（无 role）与不可点击 Steps 都
+  default；Steps 无 disabled not-allowed 规则。v1 ant/steps.go 的
+  stepsClickable 用 `cfg.onChange != nil && !it.Disabled` 与 el.Clicked()
+  轮询，改前 normal/titleBelow/dot/vertical/StepsClickable 全 default(0)；
+  本轮只在 guard 后对 `*current != i` 设 pointer，active 保留 Clicked()
+  以免改变点击消费/hit。仅 StepItem.Disabled 是组件语义；祖先/链式
+  `.Disabled(true)` 下非当前 pointer 但点击阻断，属 MyGo 既有通用边界
+  （Round37 同口径）；v1 无 inline，clickable 的 role=button/tabIndex/
+  Enter/Space 键盘未覆盖。均不称已对齐。
+- `ant/steps.go` stepsClickable（约352-370）新增
+  `if *current != i { el.Cursor(ui.CursorPointer) }`，紧接 onChange/disabled
+  guard。未改点击/current/OnChange、Disabled 视觉/操作语义、颜色、几何、
+  动画、API/token/golden/v2；controls golden 1416 不变。
+- 新增顶层 TestUIUXStepsCursor（ant/uiux_steps_cursor_test.go；非
+  TestUIUXMotion*，motion40/token22）526 行、11 顶层 +13 嵌套
+  （no_clickable_defaults2、option_order2、size5、theme4）：
+  horizontal_states_and_click（甲/乙/丙 Disabled/丁，SubTitle+Content+
+  标题外根内+content上沿 y=53 的 2px 间隙，当前/Disabled 点击不变，点甲/
+  丁/乙后 pointer/default 随 current 互换，每次点击立即 cursor default）；
+  clickable_option；no_clickable_defaults；title_below；dot；vertical
+  （含整行右端 x=572）；size_variant_matrix（middle/small/large/outlined/
+  small_outlined）；explicit_status（StepsStatus(Error) 当前 default，
+  StepItem.Status Error/Process/Finish/Wait 非当前 pointer，点丙 cur2/
+  fired1）；option_order（StepsClickable→OnChange(nil) default/不可点；
+  OnChange(nil)→StepsClickable pointer/可点）；active_click_consumption
+  （当前点击 build delta 4>Disabled 3，钉 Clicked 消费不变量）；
+  theme_density_matrix（Light/Dark×standard/Compact）。
+- 旧 HEAD `b229984b` + 526 行 test **9 顶层 FAIL/2 guard PASS**（首败
+  96,161,239,268,296,343,379,433,510；no_clickable_defaults 与
+  active_click_consumption PASS）；当前 -count3 1.186s/-count20 3.163s，
+  既有 TestStepsStates PASS。Lead 32 个 overlay：**31 个有效全断言抓**
+  （no-pointer/wrong cursor/includes-active/disabled pointer/clicked-only/
+  方向/skip-next/without-onChange/titleBelow/dot/vertical/size/outline/
+  light/standard/content/subtitle 门控，以及 status-process :379、
+  onChange忽略nil :412、active短路 :481、head/content-only 间隙 :100），
+  余 steps-click-active-pointer 经引擎日志证实无观测效果（等价 mutant）。
+  A/B 初审 389 版 P1/P2=0，A 4 个 P3（active 消费、显式 Status、option
+  后传顺序、祖先/链式 Disabled 文档）与 B 2 个 P3（显式 Status、root
+  间隙）均在 526 版补测/文档关闭并终审 **P1/P2=0**。
+- 最终验证：steps `FDAE5F88...2AC2`、test `D2C234B1...C68D`（526 行）。
+  最终 `go test -count=1 ./...` 全绿（ant65.955s/samples47.544s/
+  docs/tutorial29.519s/tools/docsite15.322s/gallery6.845s/internal0.753s）；
+  gofmt/vet/lint0/internal-check/diff-check过、motion40/token22/
+  golden1416不变、v2 clean@9dbf0bc2；回填后 docs 两包复跑 PASS。
+  详见 `docs/design/16-v1-v2-parity.md` §2 Round 38。
+
 ## [1.0.2] - 2026-12-17
 
 ### 修复（v1.0.2）

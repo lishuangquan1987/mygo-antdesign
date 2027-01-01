@@ -576,6 +576,38 @@
   motion40/token22/golden diff0 总数1416 不变。详见
   `docs/design/16-v1-v2-parity.md` §2 Round 23。
 
+### 静态/交互对齐（Round 24）：Button 与 Switch 交互光标对齐
+
+- antd 6.7.2 Button 根 `.ant-btn` 为 `cursor:pointer`（button/style/index.js:33），
+  `.ant-btn-loading` 为 `cursor:default`（:79-82），disabled 的 not-allowed 在
+  button/style/variant.js:244-250 后出（index.js:213-223 先 Shared 后 Variant），
+  同 specificity 下 disabled+loading 取 not-allowed。Switch 根为 pointer
+  （switch/style/index.js:249），loading/disabled（含 * 后代）同为 not-allowed
+  （:263-270），所以 Switch loading 不同于 Button loading 的 default。v1 此前
+  只有 Segmented/原生链接等设 Cursor，Button/Switch 全落回 CursorDefault。
+- `ant/button.go::Button` 在共享 root 上按 disabled→CursorNotAllowed、loading→
+  CursorDefault、否则 CursorPointer；`ant/switch.go` 新增包内
+  `switchCursor(cfg)`（disabled||loading→not-allowed，否则 pointer），用于
+  Switch track root 与 SwitchWithLabel 可点击文字（v1 自有组件；Row Gap 仍
+  default）。未改 token/API/颜色/几何/golden/v2，cursor 按帧重设无过渡。
+- 新增顶层 `TestUIUXButtonSwitchCursor`（ant/uiux_button_switch_cursor_test.go；
+  非 `TestUIUXMotion*`，motion 顶层仍40/token22）4子测覆盖六种外观组合
+  （default/primary/dashed/text/link/primary+danger）hover pointer，其中
+  default 另验 pressed；Button disabled/loading 与 disabled+loading 优先级；
+  Switch 关/开/disabled/loading 及回启用；SwitchWithLabel track/文字/Gap。
+- 旧 HEAD 2368397e + 新测 4/4 子测 FAIL cursor=0；Lead 5 个与 A/B 7/9 个
+  mutant 全被抓（Button loading 错 pointer/NotAllowed、priority 颠倒；
+  Switch loading 错 pointer/default、去 loading 分支；删 label/track Cursor；
+  Row pointer→Gap；只 default Button pointer→其它预设等）；独立审查最终
+  **P1/P2=0，可提交**，并已补边界（显式 variant/shape/size 未逐一断言、
+  pressed 只 default、Switch loading-only 仅 on=true、SwitchWithLabel
+  loading-only 只断文字；Switch transition: all 的 cursor 离散性）。最终全量
+ 全绿（ant92.283s/samples61.452s/docs41.600s/docsite19.685s/gallery7.304s、
+  internal1.483s）、目标-count3 PASS 0.700s、截图38.237s/Gallery0.906s、
+  gofmt/vet/lint(0 issues)/internal-check/diff-check全过、
+  motion40/token22/golden1416 diff0不变。详见
+  `docs/design/16-v1-v2-parity.md` §2 Round 24。
+
 ## [1.0.2] - 2026-12-17
 
 ### 修复（v1.0.2）

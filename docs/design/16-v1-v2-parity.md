@@ -1703,12 +1703,78 @@
   （应191）与 focus-visible t0 全 FAIL；现有 ClearIcon/ClearFocus 端色
   测试通过。最终文档回填后复跑 `docs/tutorial` / `tools/docsite` PASS。
 
+### Round 24（2027-01-01）：Button / Switch 状态光标对齐
+
+- **背景**：antd 6.7.2 `button/style/index.js:33` 根 `.ant-btn{cursor:pointer}`；
+  `:79-82` 的 `&-loading{cursor:default}`；`button/style/variant.js:244-250`
+  disabled `cursor:not-allowed`。Button 的样式输出在 `index.js:213-223` 先
+  Shared 后 Variant，同 specificity 的 disabled 规则后出，所以 disabled+loading
+  为 not-allowed 而非 default。Switch `switch/style/index.js:249` 根
+  `cursor:pointer`，`:263-270` 的 `&-loading, &-disabled`（含 `*` 后代）为
+  not-allowed；Switch 的 loading 并入 mergedDisabled，与 Button 的
+  loading=default 不同。v1 此前只有 Segmented（Round 20/21）与原生链接等显式
+  Cursor，Button/Switch 的 default/disabled/loading 实测都落回
+  CursorDefault(0)；本轮只补这些小切片。
+- **实现**：`ant/button.go::Button` 在共享 root 上按 `cfg.disabled`→
+  CursorNotAllowed、`cfg.loading`→CursorDefault、否则 CursorPointer；全部
+  variant/shape/size 共用 root，不改既有过渡、点击 guard、
+  Disabled/DimDisabled(false) 或布局。`ant/switch.go` 新增包内
+  `switchCursor(cfg)`：`cfg.disabled || cfg.loading` → CursorNotAllowed，否则
+  CursorPointer；Switch track root 与 SwitchWithLabel 的可点击文字都设它。
+  SwitchWithLabel 是 v1 自有的「轨道+可点击文字」包装（antd 没有对应组件），
+  文字与轨道同步 pointer/not-allowed，Row 的 Gap 仍 CursorDefault。v1 未给
+  cursor 加过渡，每帧按状态重设（Button 的 transition 属性列表本就不含
+  cursor；按钮按下不改变 cursor）。未改 token、导出 API、颜色、几何、golden 或 v2。
+- **回归**：新增 `ant/uiux_button_switch_cursor_test.go` 顶层
+  `TestUIUXButtonSwitchCursor`（不属于 `TestUIUXMotion*`，motion 顶层仍 40、
+  token 22 不变）4 个子测：
+  - button_variants_pointer：default、primary、dashed、text、link 与
+    primary+danger 六种外观组合 hover 均 CursorPointer（danger 是 antd
+    独立标志、不是 variant）；其中 default 另验 :active 按下期间仍 pointer。
+  - button_state_sequence：pointer → disabled not-allowed（切换当帧）→ 加
+    loading 仍 not-allowed（disabled 优先）→ 只 loading 为 CursorDefault →
+    回启用 pointer → 移出范围 default。
+  - switch_state_sequence：关/开 pointer → disabled not-allowed → 加 loading
+    仍 not-allowed → 只 loading 也 not-allowed → 回启用 pointer → 移出范围 default。
+  - switch_with_label_cursor：track/文字 pointer、两者间 Gap 为 default → 文字
+    disabled not-allowed、track disabled not-allowed → 只 loading 文字
+    not-allowed → 回启用文字 pointer → 移出范围 default。
+- **边界**：Button 显式 variant/其它 color/Ghost/Circle·Round/Size/Block/
+  仅图标与上述六种外观共享同一 root，未逐一断言；:active 仅 default，
+  Switch loading-only 仅 on=true，SwitchWithLabel loading-only 只断文字
+  （与轨道共用 helper）且回启用只断文字。antd Switch 根
+  `transition: all 200ms` 虽含 cursor 名，但 cursor 是 discrete，不随颜色
+  连续补间；v1 未设 cursor 过渡，只对齐端点值。其它控件 cursor 仍在 §3。
+- **旧 HEAD 与独立审查**：旧 HEAD 2368397e + 本次新测试 4/4 子测 FAIL
+  （各子测首项 pointer 断言 cursor=0，test:84/112/153/203）；当前 4/4
+  PASS、`-count=3` PASS 0.700s。两名只读审查核对 antd es 行号、specificity
+  与生成顺序、MyGo Cursor/Disabled 继承及 mutation；最终 **P1=0、P2=0，可
+  提交**。Lead 5 个 mutant 全抓：Button loading→pointer（loading-only
+  1≠0）、loading 先判（disabled+loading 0≠8）、Switch 去 loading 分支
+  （loading-only 1≠8 且文字 loading 1≠8）、删 lbl.Cursor（文字启用
+  0≠1）、Row 设 pointer（Gap 1≠0）；A/B 另分别 7/9 个 mutant 全抓（含
+  Button loading→NotAllowed 8≠0、Switch loading→default 0≠8、只 default
+  Button pointer→其它预设 0≠1、删 track.Cursor→轨道 0≠1），B 另复跑全量
+  PASS 与 `-count=20` PASS。A/B 的 P3 措辞（六项是外观组合、覆盖边界、
+  Switch `transition: all` 的 cursor 离散性）已并入上文；无未处理 P1/P2。
+- **最终验证**：`go test -count=1 ./...` 全绿（ant 92.283s、samples
+  61.452s、docs/tutorial 41.600s、tools/docsite 19.685s、gallery 7.304s、
+  internal 1.483s 等）；目标 `-count=3` PASS 0.700s；`TestControlScreenshots`
+  PASS 38.237s、`TestGalleryBaselines` PASS 0.906s；`gofmt -l .` 空、
+  `go vet ./...`、`golangci-lint run ./...`（0 issues）、
+  `go run ./internal/check`、`git diff --check` 全过。`TestUIUXMotion*`
+  顶层 40、motion token 22、golden diff 0（controls 1416 张）。最终文档
+  回填后复跑 `docs/tutorial` / `tools/docsite` PASS。
+
 ## 3. 后续候选（待做，不声称完成）
 
 - Segmented 的 disabled cursor 与禁用↔启用文字/背景过渡已在 Round 20
   对齐；antd `segmented/style/index.js:79` 的启用 item `cursor:pointer`
-  已在 Round 21 对齐并验证禁用↔启用往返。其它控件的 disabled cursor
-  仍未逐一处理（v2 的 cursor 仍未改）。
+  已在 Round 21 对齐并验证禁用↔启用往返。antd Button 的 pointer/loading
+  default/disabled not-allowed（disabled+loading 取 not-allowed）与 Switch
+  的 pointer、loading/disabled not-allowed 及 v1 自有的 SwitchWithLabel
+  可点击文字光标已在 Round 24 对齐；其余控件仍未逐一处理（v2 的 cursor
+  仍未改）。
 - v2 的点击 Wave（v0.11.1 有 DrawOver，但需要按该版本 Painter API 重写验证）。
 - Select 家族 clear 的 12px CloseCircleFilled、静态/hover/focus-visible
   色、disabled 隐藏与 Select clear 显示时隐藏 suffix 已在 Round 15 对齐；

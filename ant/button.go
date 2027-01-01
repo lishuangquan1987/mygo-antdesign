@@ -186,6 +186,18 @@ func Button(c *ui.Context, label string, opts ...ControlOption) ui.Element {
 		// 图标与文字的间距，antd iconGap = marginXS = 8。
 		Gap(t.Space(2)).
 		Center()
+	// antd Button 光标：基础规则 pointer（button/style/index.js:33），
+	// loading 为 default（:79-82）；disabled 的 not-allowed 在 variant.js:
+	// 244-250 后出，同 specificity 覆盖 loading，所以 disabled+loading 为
+	// not-allowed。cursor 不在 transition 列表里，状态切换逐帧立即生效。
+	switch {
+	case cfg.disabled:
+		el.Cursor(ui.CursorNotAllowed)
+	case cfg.loading:
+		el.Cursor(ui.CursorDefault)
+	default:
+		el.Cursor(ui.CursorPointer)
+	}
 	if cfg.block {
 		// antd block：宽度撑满父容器（Column 中需显式交叉轴拉伸，见下）。
 		el.FillWidth().AlignSelf(ui.Stretch)

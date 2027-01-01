@@ -24,6 +24,16 @@ func Switch(c *ui.Context, on *bool, opts ...ControlOption) ui.Element {
 	return switchControl(c, on, cfg)
 }
 
+// switchCursor 是 antd Switch 根的光标：基础 pointer（switch/style/index.js:
+// 249），loading 与 disabled 都并入 mergedDisabled，共用 not-allowed
+// （:264-268，连后代也是），所以 Switch 的 loading 不是 Button 的 default。
+func switchCursor(cfg *controlConfig) ui.Cursor {
+	if cfg.disabled || cfg.loading {
+		return ui.CursorNotAllowed
+	}
+	return ui.CursorPointer
+}
+
 // switchControl 自绘 antd Switch 轨道与滑块（原生 Switch 尺寸固定 40×22）。
 // 默认高 22（字号 × 行高）、滑块 18、最小宽 44；小号高 16、滑块 12、最小宽 28。
 func switchControl(c *ui.Context, on *bool, cfg *controlConfig) ui.Element {
@@ -79,6 +89,7 @@ func switchControl(c *ui.Context, on *bool, cfg *controlConfig) ui.Element {
 		Radius(h / 2).
 		AlignItems(ui.Center).
 		Role(ui.RoleSwitch)
+	track.Cursor(switchCursor(cfg))
 	if cfg.label != "" {
 		track.Label(cfg.label)
 	} else {
@@ -254,6 +265,9 @@ func SwitchWithLabel(c *ui.Context, on *bool, label string, opts ...ControlOptio
 		// antd：禁用控件的标签为 colorTextDisabled。
 		lblColor := checkboxLabelColor(t, cfg)
 		lbl := ui.Text(c, label).TextColor(lblColor).FontSize(t.FontSize)
+		// SwitchWithLabel 是 v1 自有的可点击文字包装（antd 没有）；可点时
+		// 与轨道一起用 pointer，disabled/loading 一起用 not-allowed。
+		lbl.Cursor(switchCursor(cfg))
 		if !cfg.disabled && !cfg.loading && lbl.Clicked() {
 			*on = !*on
 			if cfg.onChg != nil {

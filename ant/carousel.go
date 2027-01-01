@@ -152,7 +152,8 @@ func Carousel(c *ui.Context, pages []func(), opts ...CarouselOption) ui.Element 
 					btn := ui.ButtonBase(c).Size(t.Space(8), t.Space(8)).
 						Radius(t.Space(4)).
 						Background(t.Surface.Alpha(0.9)).
-						Border(1, t.Border).Center().Label(label)
+						Border(1, t.Border).Center().Label(label).
+						Cursor(ui.CursorPointer)
 					btn.Children(func() {
 						Icon(c, svg, IconSizeDIP(t.Space(3)), IconColor(t.Text))
 					})
@@ -174,7 +175,8 @@ func Carousel(c *ui.Context, pages []func(), opts ...CarouselOption) ui.Element 
 			dots := ui.Row(c).Gap(t.Space(2)).Justify(ui.Center).FillWidth()
 			dots.Children(func() {
 				for i := range pages {
-					dot := ui.ButtonBase(c).Size(t.Space(4), t.Space(3)).Center().Label(sprintf(loc().CarouselPageFormat, i+1))
+					dot := ui.ButtonBase(c).Size(t.Space(4), t.Space(3)).Center().Label(sprintf(loc().CarouselPageFormat, i+1)).
+						Cursor(ui.CursorPointer)
 					dot.Children(func() {
 						// antd Carousel 指示点：16×3 圆角胶囊，当前为主色，其余 colorTextQuaternary。
 						inner := ui.Box(c).Width(t.Space(4)).Height(t.Space(0.75)).Radius(t.Space(0.375))

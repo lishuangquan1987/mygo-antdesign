@@ -2420,6 +2420,72 @@
   mutation，B 独立全量全绿并跑 29 mutation。回填后复跑
   `go test -count=1 ./docs/tutorial ./tools/docsite` PASS。
 
+### Round 33（2027-01-01）：Carousel arrows / dots cursor
+
+- **背景**：antd 6.7.2 `carousel/style/index.js:97-110` 的
+  `.slick-prev, .slick-next` cursor:pointer；`:203-217` 的 slick-dots
+  `li::after` 与 `:218-230` 的 `li button` 是 pointer（裸 li 没有）。
+  v1 Carousel 的 arrows 是 page 两侧 32×32 的
+  ButtonBase（CarouselArrows，len(pages)>1 时），dots 默认开启
+  （CarouselDots(false) 可关）是外层 16×12 命中区 ButtonBase、内层
+  16×3 视觉胶囊；改前探针：上一页/下一页/第1/2/3页 cursor 全
+  default(0)、Access.Disabled=false/Focusable=true。v1 无 disabled API，
+  也无 antd 的 slick-disabled 节点；arrows 循环切页。
+- **实现**：`ant/carousel.go` 的 arrow ButtonBase 链在 `.Label(label)`
+  后加 `.Cursor(ui.CursorPointer)`；dot ButtonBase 链在
+  `.Label(sprintf(...))` 后加同样 cursor。根节点 pointer 覆盖整个
+  命中区（含内层胶囊以外 padding）。未改 token/Transition/颜色/几何/
+  API/golden/v2；1416 张 golden 不变。
+- **回归**：新增 `ant/uiux_carousel_cursor_test.go` 顶层
+  `TestUIUXCarouselCursor`（非 TestUIUXMotion*，motion 顶层仍 40、
+  token 22）174 行、3 顶层子测（无嵌套）：
+  - arrows_and_dots：默认 dots + CarouselArrows，CarouselCurrent 初始
+    0；上一页、下一页、第1/2/3页的 Access.Disabled=false/Focusable=true
+    与 center/X+1/右缘/顶/底五点均 pointer；dots 间隙 CursorDefault；
+    page 内容区两个点（页一内容 bounds.X-20 与文字中心）CursorDefault；
+    点击下一页→index=1/页二内容并 checkAll 五节点仍 pointer；点击第3页
+    →index=2/页三内容并 checkAll；点击上一页→index=1 并 checkAll。
+  - dots_only：不传 CarouselArrows（默认 dots）：第1/2/3页都 pointer；
+    确认不存在上一页/下一页节点。
+  - arrows_only：CarouselArrows + CarouselDots(false)：上一页/下一页
+    pointer；确认不存在第1页节点。
+- **边界**：v1 无 Carousel disabled API；arrows/dots 仅 len(pages)>1 时
+  创建（既有逻辑未改）；无 slick-disabled 节点；CarouselAutoplay、切页
+  动效、hover 与点击/焦点语义未改。dots 间隙 Default 是 v1 本地不可点
+  命中几何（v1 gap 点击无效）；antd 的 button::after 以负 inset 扩进
+  gap 并继承 pointer，因此该断言不表示与 antd 的 gap 严格同构（本轮未
+  改几何）。其它未完成控件仍见 §3。
+- **旧 HEAD 与独立审查**：旧 HEAD `704af3e1` + 终稿 174 行测试 3 顶层
+  全 FAIL：`:85`（arrows_and_dots 上一页 cursor 0≠1）、`:147`（dots_only
+  第1页 0≠1）、`:168`（arrows_only 上一页 0≠1）。当前 3/3 PASS，Lead
+  `-count=3` 1.296s / `-count=20` 4.424s；A 独立新 hash `-count=20`
+  4.763s，B `-count=20` 3.036s。Lead 15 个最终源 mutation 全被断言抓：
+  arrows/dots 各 no-cursor（:85）、各恒 notallowed（:85）、arrows 仅
+  label cursor（:85）、dots 仅 inner cursor（:85）、dots 仅 active
+  （:85）、arrow 仅一侧（:85）、dots row pointer（:92）、carousel host
+  pointer（:92）、page pointer（:107）、content pointer（:107）、content
+  文字子包裹 pointer（:107 文字中心）、dots 仅 i>=index（:118）、最后
+  一页撤 next pointer（:126）。A 初审 P1/P2=0，P3 两项：文字中心未测
+  （content 子包裹 pointer 可存活）、`slick-dots li/button` 措辞不精确
+  且 gap Default 属 v1 本地几何；Lead 补文字中心 + 把注释/docs 改成
+  `li::after`（:203-217）+ button（:218-230）、注明 antd button::after
+  负 inset 可扩进 gap 继承 pointer，不是同构。B 初审 P1/P2=0，P3
+  条件式 mutant：dots 仅 i>=index、next 在最后一页撤 pointer 可存活；
+  Lead 每次切页 checkAll 五节点并在文字中心也断言 Default 后均抓
+  （:118/:126/:107），A/B 终稿新 hash **P1/P2=0**（B 独立 15 mutation
+  全抓）。B 终稿余 P3：负向 gap/content 默认只初始 index0 查、变量仅
+  3 页 Light 受控状态；既有 2 页/默认/autoplay/hover 测试 PASS，属可选
+  加固未改。
+- **最终验证**：终稿 test `821E3392...`（174 行；carousel `417F4E4E...`）。
+  最新 `go test -count=1 ./...` 全绿（ant 97.492s、samples 68.929s、
+  docs/tutorial 80.442s、tools/docsite 37.304s、gallery 7.169s、
+  internal 1.052s）；目标 `-count=3` PASS 1.296s、`-count=20` PASS
+  4.424s；既有 Carousel/Example 回归 PASS；全量截图/Gallery PASS，
+  controls golden 1416 未变；gofmt/vet/golangci-lint（0 issues）/
+  internal-check/diff-check 全过；motion 顶层 40、token 22。A/B 独立
+  复核（A `-count=20` 4.763s、B 3.036s；B 独立 15 mutation 全抓，A 4
+  key mutant 全抓）。回填后复跑 docs/tutorial 与 tools/docsite PASS。
+
 ## 3. 后续候选（待做，不声称完成）
 
 - Segmented 的 disabled cursor 与禁用↔启用文字/背景过渡已在 Round 20
@@ -2453,7 +2519,9 @@
    pointer、Breadcrumbs Menu 的 pointer/禁用 not-allowed 已在 Round 32
    对齐（Breadcrumbs 用 MyGo PopoverMenuOptions.Item 回调顺序映射；
    ContextMenuItem 无 Disabled API、Dropdown 无 submenu 等边界见
-   §2 Round 32）；其余控件仍未逐一处理（v2 的 cursor 仍未改）。
+   §2 Round 32）；Carousel arrows/dots 的 pointer cursor 已在 Round 33
+   对齐（v1 无 disabled API/slick-disabled，详见 §2 Round 33）；其余控件
+   仍未逐一处理（v2 的 cursor 仍未改）。
   Select dropdown 滚动条
   （dropdown.js:79）仍待做：Round 29 核查 v1 SelectBase.Popup 无高度
   上限/ui.Scroll，30 项探针在 760×1400 窗口的 ListBox 高 970px

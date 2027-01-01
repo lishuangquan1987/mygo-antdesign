@@ -902,6 +902,43 @@
   motion40/token22/golden1416 不变；回填后 docs 两包 PASS。
   详见 `docs/design/16-v1-v2-parity.md` §2 Round 32。
 
+### 静态/交互对齐（Round 33）：Carousel arrows / dots cursor
+
+- antd 6.7.2 `carousel/style/index.js:97-110` 的 `.slick-prev/.slick-next`
+  pointer；`:203-217` 的 slick-dots `li::after` 与 `:218-230` 的 `li button`
+  pointer（裸 li 无）。v1 Carousel 的 arrows 是 page 两侧 32×32 ButtonBase
+  （CarouselArrows、len(pages)>1）；dots 默认开启（CarouselDots(false)
+  可关）是外层 16×12 命中区 ButtonBase、内层视觉 16×3 胶囊；改前 cursor
+  全 default(0)、Disabled=false/Focusable=true。v1 无 disabled API /
+  slick-disabled；arrows 循环切页。
+- `ant/carousel.go` 的 arrow ButtonBase 链在 `.Label(label)` 后加
+  `.Cursor(ui.CursorPointer)`，dot ButtonBase 链在 Label 后同样加
+  `.Cursor(ui.CursorPointer)`；根 pointer 覆盖整个命中区。未改动画/点击/
+  样式/API/几何/token/Transition/golden/v2，1416 张 golden 不变。
+- 新增顶层 `TestUIUXCarouselCursor`（ant/uiux_carousel_cursor_test.go；非
+  TestUIUXMotion*，motion40/token22）174 行 3 顶层子测：arrows_and_dots
+  （默认 dots+arrows 的五个节点 Disabled=false/Focusable=true + center/
+  X+1/右缘/顶底 pointer；dots 间隙 Default；page 内容区 bounds.X-20 与
+  文字中心 Default；点下一页→index1/页二内容，点第3页→index2，点上一页
+  →index1，每次 checkAll 五节点仍 pointer）；dots_only（无 arrows 默认
+  dots 三点 pointer、无箭头节点）；arrows_only（Dots(false) 两箭头
+  pointer、无 dot）。边界：无 Carousel disabled API/slick-disabled；
+  arrows/dots 仅 len>1；dots gap Default 是 v1 本地不可点几何，antd
+  button::after 负 inset 会扩进 gap 并继承 pointer，非同构（未改几何）；
+  其它控件仍见 §3。
+- 旧 HEAD 704af3e1 + 终稿 174 行测试 3 顶层全 FAIL（:85/:147/:168）；当前
+  PASS、-count3 1.296s/-count20 4.424s；Lead 15 个最终源 mutation 全为
+  断言抓（arrows/dots no-cursor/恒notallowed、仅 label、仅 inner、仅
+  active、仅一侧、dots row/host pointer、page/content/content 文字子包裹
+  pointer、dots i>=index、最后一页撤 next）；A 初审 P1/P2=0（P3 文字中心
+  未测、li/button 措辞不精确、gap 属本地几何），B 初审 P1/P2=0（P3 条件式
+  mutants 存活），Lead 补 assertion/措辞后 A/B 新 hash 终稿 P1/P2=0
+  （B 独立 15 mutation 全抓、A 独立4 key mutant全抓）。全量全绿（ant97.492s/
+  samples68.929s/docs80.442s/docsite37.304s/gallery7.169s/internal1.052s）、
+  gofmt/vet/lint0/internal-check/diff-check 过、motion40/token22/golden1416
+  不变；回填后 docs 两包 PASS。详见 `docs/design/16-v1-v2-parity.md`
+  §2 Round 33。
+
 ## [1.0.2] - 2026-12-17
 
 ### 修复（v1.0.2）

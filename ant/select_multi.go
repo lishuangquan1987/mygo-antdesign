@@ -39,7 +39,7 @@ func SelectMulti(c *ui.Context, selected *[]string, options []string, opts ...Co
 	open := ui.Local(host, "ant.selectmulti.open", func() bool { return false })
 	has := func(v string) bool { return slices.Contains(*selected, v) }
 
-	trigger := ui.ButtonBase(c).
+	trigger := ui.ButtonBase(c).Cursor(selectTriggerCursor(cfg, true)).
 		// MinHeight 不含描边（单选 Select 的 Height 含描边）：减去上下 1px 描边，
 		// 两者的总高才一致（中档 32、小档 24）。
 		MinHeight(internal.ControlHeight(t, cfg.controlSize())-2).

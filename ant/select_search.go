@@ -46,6 +46,7 @@ func SelectSearch(c *ui.Context, selected *string, options []string, opts ...Con
 		Background(t.Surface).
 		AlignItems(ui.Center).
 		Gap(t.Space(1))
+	frame.Cursor(selectTriggerCursor(cfg, true))
 	joinRadius(frame, t.Radius)
 	// antd `.ant-select` 根 `transition: all 300ms`（select-input.js:104）：
 	// 搜索选择仍沿用 Select 触发器状态色与焦点阴影的同一过渡。
@@ -79,7 +80,7 @@ func SelectSearch(c *ui.Context, selected *string, options []string, opts ...Con
 				PlaceholderColor(internal.PlaceholderColor(t)). // antd 占位 colorTextPlaceholder（此前落到原生默认的 65% 灰，像已输入的值）
 				Label(label).
 				FontSize(internal.ControlFont(t, cfg.controlSize())).
-				Border(0, ui.Transparent).Padding(0).Radius(0).Grow(1).
+				Border(0, ui.Transparent).Padding(0).Radius(0).Grow(1).Cursor(selectTriggerCursor(cfg, true)).
 				Background(t.Surface)
 			if cfg.disabled {
 				// antd BaseSelect disabled 时 nextOpen=false 并 triggerOpen(false)；

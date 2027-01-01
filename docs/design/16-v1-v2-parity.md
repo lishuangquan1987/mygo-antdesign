@@ -1927,6 +1927,80 @@
   顶层 40、motion token 22、controls golden 1416 diff 0。最终文档回填后
   复跑 `docs/tutorial` / `tools/docsite` PASS。
 
+### Round 27（2027-01-01）：Select 家族触发器根 cursor
+
+- **背景**：antd 6.7.2 `select-input.js:107` 根 `.ant-select`
+  `cursor:pointer`；`:280-282` show-search 非 disabled 为 `cursor:text`；
+  `:178-185` disabled 根与 input 均 `not-allowed`。Cascader/TreeSelect 也
+  用 `useSelectStyle` 复用 `.ant-select` 根（cascader/index.js:168、
+  tree-select/index.js:125）；AutoComplete 由 Select 的 combobox mode
+  渲染（auto-complete/AutoComplete.js:152-159），show-search 根同样
+  `cursor:text`，v1 的 Combobox/Autocomplete 也是可编辑 input 形态。
+  且 Select mode="multiple" 默认 showSearch=true：antd `select/index.js:183`
+  `mergedShowSearch=showSearch??contextShowSearch` 把 undefined 传给 rc-select；
+  rc-select `useSearchConfig.js:24` 在 `mode==='multiple' && showSearch===undefined`
+  时返回 true，`BaseSelect/index.js:457` 加 `-show-search` 类，所以
+  SelectMulti 的 root 也应 text（单个 Select 默认无 show-search 为 pointer；
+  Cascader/TreeSelect 无默认 show-search 为 pointer）。v1 此前探针：
+  Select/SelectMulti root 的所有位置 cursor=0（启用/禁用都错）；
+  SelectSearch/Combobox/Autocomplete 输入区就算 disabled 也是 MyGo 运行期
+  CursorText(2)，frame 左内边距/右尾为 0；Cascader/TreeSelect root 也是 0。
+- **实现**：`ant/select.go` 新增 `selectTriggerCursor(cfg, searchable)`：
+  disabled→CursorNotAllowed，否则 searchable→CursorText / 其余
+  CursorPointer。用于 9 个公开构造入口的 trigger 根：selectCore 的
+  `sel.Trigger`（Select/SelectGrouped/SelectOf，searchable=false）、
+  SelectMulti `trigger`（searchable=true，multiple 默认 showSearch）、
+  SelectSearch 与 Combobox/Autocomplete 的 `frame` root + `cb.Input`
+  （searchable=true）、triggerBox 的 `el`（Cascader/TreeSelect，false）。
+  Clear 子按钮 Round26 的 pointer 仍覆盖继承；suffix 继承根 cursor。
+  未改 token、Transition、颜色、几何、点击/Access、API、golden 或 v2。
+- **回归**：新增 `ant/uiux_select_trigger_cursor_test.go` 顶层
+  `TestUIUXSelectTriggerCursor`（非 `TestUIUXMotion*`，motion 顶层仍 40、
+  token 22 不变）21 个子测：
+  - 7 kind × enabled/disabled（14）：select/cascader/treeselect 的 Access
+    是整个 root，断 center + 左内边距 + 右尾内边距三点 pointer /
+    not-allowed；multi 的 Access 也是整个 root，但默认 multiple showSearch
+    → 三点 text / not-allowed（suffix 由继承同理，未单独命名断言）；
+    search/combobox/autocomplete 的 Access 是
+    中间 input（Grow 1），断 center 输入区 + input 左右之外的 frame root
+    两点 text / not-allowed。
+  - toggle_select / multi / search / combobox / autocomplete / cascader /
+    treeselect（7）：启用中心 cursor → set disabled 当帧 not-allowed →
+    回启用恢复 pointer/text。
+- **边界**：本轮只补 trigger 根/搜索输入 cursor。SelectMulti 标签 remove
+  pointer（select-input-multiple.js:97）与 dropdown 滚动条
+  （dropdown.js:79）仍留 §3；suffix 已继承根但未单独命名断言；
+  SelectGrouped/SelectOf root 共用 selectCore 未单独子测；Cascader/
+  TreeSelect v1 无 show-search，只断 pointer/not-allowed；v1 SelectMulti
+  本身没有搜索输入/筛选功能，但 antd 默认 multiple showSearch 的 root
+  cursor:text 端点仍对齐，未引入搜索行为；未扩大到普通 Input/TextArea。
+  Round26 Clear 相关测试本轮回跑仍 PASS（pointer 保留）。B 探针另确认：
+  Search 的右尾会间接命中断言 suffix icon（强设 arrow pointer 会 FAIL）；
+  Select/Multi/Cascader/TreeSelect 的 suffix 继承未被本测直接抓住
+  （已单列边界，不是本轮改动）。
+- **旧 HEAD 与独立审查**：旧 HEAD `28c7bd9f` 源码 + 最新 21 子测
+  21/21 FAIL（`test:148`×14、`:168`×4、`:173`×3；cursor=0，search-like
+  disabled 残留 text=2）；当前 21/21 PASS，`-count=3`、`-count=20` PASS
+  （test SHA256 `72163F2...`）。审查员 A 发现 P1：antd Select
+  mode="multiple" 默认 showSearch=true 应 text（select/index.js:183；
+  rc-select useSearchConfig.js:24；BaseSelect:457 `-show-search`），
+  已修 `select_multi.go` 用 true、测试期望 text，并补证据到注释/docs/
+  CHANGELOG；A 指出的 helper 注释矛盾与 “suffix” 过强表述两处 P3 也已修，
+  最终 P1/P2=0。B 独立复核 antd 行号/测试/12 个定向 mutation 全抓，最终
+  P1/P2=0。Lead 12 个定向 mutation 全抓（删 selectCore/SelectMulti/
+  triggerBox 根，删/错设 search、combobox frame/input，SelectMulti 回
+  false，错设 searchable，disabled 优先级反转等）；两名审查均未改原
+  工作树、临时副本已清，签收仅以回填本文档并复跑 docs 测试为条件。
+- **最终验证**：SelectMulti 修正后 `go test -count=1 ./...` 全绿（ant
+  122.618s、samples 81.245s、docs/tutorial 49.339s、tools/docsite
+  21.664s、gallery 11.838s、internal 1.828s）；最终目标 `-count=3` PASS
+  0.474s、审查员 B `-count=20` PASS 0.981s；Round26 clear 回归 PASS
+  0.295s；`TestControlScreenshots` PASS 32.279s、`TestGalleryBaselines`
+  PASS 1.527s。gofmt/vet/golangci-lint 2.15.0（0 issues）/internal-check/
+  diff-check 全过；motion 顶层 40、token 22、controls golden 1416 无
+  diff。回填后复跑 `go test -count=1 ./docs/tutorial ./tools/docsite`
+  PASS。
+
 ## 3. 后续候选（待做，不声称完成）
 
 - Segmented 的 disabled cursor 与禁用↔启用文字/背景过渡已在 Round 20
@@ -1940,8 +2014,11 @@
   antd Select 家族 7 个菜单构造入口（4 处 item 循环）的选项与 5 处 clear
   创建点（覆盖 9 个公开构造入口；7 组 clear kind 子测）的 pointer cursor，
   以及 SelectMultiMaxCount 满额未选 not-allowed，已在 Round 26 对齐；
-  Select trigger 根 pointer/show-search text/disabled、SelectMulti 标签
-  remove、滚动条等仍待做；其余控件仍未逐一处理（v2 的 cursor 仍未改）。
+  Select 家族 9 个公开触发器入口的根 cursor（base pointer / show-search
+  text（含 multiple 默认）/ disabled not-allowed；Cascader/TreeSelect 复用
+  Select root）已在
+  Round 27 对齐；SelectMulti 标签 remove、滚动条等仍待做；其余控件仍未
+  逐一处理（v2 的 cursor 仍未改）。
 - v2 的点击 Wave（v0.11.1 有 DrawOver，但需要按该版本 Painter API 重写验证）。
 - Select 家族 clear 的 12px CloseCircleFilled、静态/hover/focus-visible
   色、disabled 隐藏与 Select clear 显示时隐藏 suffix 已在 Round 15 对齐；

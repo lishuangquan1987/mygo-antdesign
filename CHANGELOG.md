@@ -673,6 +673,39 @@
   diff-check全过、motion40/token22/golden1416 diff0不变。详见
   `docs/design/16-v1-v2-parity.md` §2 Round 26。
 
+### 静态/交互对齐（Round 27）：Select 家族触发器根 cursor
+
+- antd 6.7.2 `select-input.js:107` 基础 pointer，`:280-282` show-search
+  非 disabled 为 text，`:178-185` disabled 根/input 为 not-allowed；
+  Cascader/TreeSelect 也复用 useSelectStyle 的 `.ant-select` 根
+  （cascader/index.js:168、tree-select/index.js:125）；AutoComplete 由
+  Select combobox mode 渲染（auto-complete/AutoComplete.js:152-159）。
+  Select mode="multiple" 默认 showSearch=true（antd select/index.js:183；
+  rc-select useSearchConfig.js:24 在 multiple && undefined 返回 true；
+  BaseSelect/index.js:457 加 -show-search），所以 SelectMulti root 也为 text。
+  v1 此前 Select/SelectMulti root 全为 default；SelectSearch/Combobox/
+  Autocomplete 输入区即使 disabled 仍 CursorText、frame 边距/尾为 0，
+  Cascader/TreeSelect root 也为 0。
+- select.go 新增 `selectTriggerCursor(cfg, searchable)`（disabled→notallowed，
+  searchable→text 否则 pointer），用于 9 个公开构造入口的 trigger root：
+  selectCore 的 sel.Trigger（Select/SelectGrouped/SelectOf，false）、
+  SelectMulti trigger（true，multiple 默认 showSearch）、SelectSearch 与
+  Combobox/Autocomplete 的 frame + cb.Input、triggerBox 的 el（Cascader/
+  TreeSelect，false）。Clear 子按钮 pointer 仍覆盖；
+  suffix 继承根。未改 token/Transition/颜色/几何/点击/Access/API/golden/v2。
+- 新增顶层 `TestUIUXSelectTriggerCursor`（ant/uiux_select_trigger_cursor_test.go；
+  非 TestUIUXMotion*，motion顶层仍40/token22）21子测：7 kind ×
+  enabled/disabled（14）断 root/输入/左右尾 cursor（multi=text，其余非输入
+  kind=pointer，search-like=text），7 个 toggle 断动态
+  disabled→notallowed→回启用。SelectMulti 标签 remove、滚动条等仍留 §3。
+  旧 HEAD 28c7bd9f 源码 + 最新 21 子测 21/21 FAIL（:148×14、:168×4、
+  :173×3，cursor=0/disabled 残留 text=2）；最终 21/21 PASS、
+  -count=3/-count=20 PASS；两名独立审查最终 P1/P2=0（A 发现并已修
+  SelectMulti multiple 默认 showSearch=true → CursorText 的 P1；B
+  独立复核测试/mutation 全抓；suffix 未单测等边界见 §2）。全量/静态/
+  截图验证见 docs §2 Round 27。详见
+  `docs/design/16-v1-v2-parity.md` §2 Round 27。
+
 ## [1.0.2] - 2026-12-17
 
 ### 修复（v1.0.2）

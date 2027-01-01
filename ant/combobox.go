@@ -45,6 +45,7 @@ func comboboxCore(c *ui.Context, selected *string, options []string, opts []Cont
 		Background(t.Surface).
 		AlignItems(ui.Center).
 		Gap(t.Space(1))
+	frame.Cursor(selectTriggerCursor(cfg, true))
 	joinRadius(frame, t.Radius)
 	frame.Children(func() {
 		// 包一层 Box：避免与上一页同位置的 TextArea 节点复用编辑器状态（同 TextInput）。
@@ -55,7 +56,7 @@ func comboboxCore(c *ui.Context, selected *string, options []string, opts []Cont
 				Placeholder(cfg.placeholder()).
 				PlaceholderColor(internal.PlaceholderColor(t)).
 				FontSize(internal.ControlFont(t, cfg.controlSize())).
-				Border(0, ui.Transparent).Padding(0).Radius(0).Grow(1).
+				Border(0, ui.Transparent).Padding(0).Radius(0).Grow(1).Cursor(selectTriggerCursor(cfg, true)).
 				Background(t.Surface)
 			if cfg.label != "" {
 				cb.Input.Label(cfg.label)

@@ -32,6 +32,24 @@ func SelectGrouped(c *ui.Context, selected *string, groups []SelectGroup, opts .
 	return selectCore(c, selected, groups, opts...)
 }
 
+// selectTriggerCursor 是 antd 6.7.2 select-input.js 的触发器根 cursor：
+// :107 基础 pointer；:280-282 show-search 非 disabled 为 text；:178-185
+// disabled 根与 input 都是 not-allowed（disabled 优先于 show-search 的 text）。
+// Select 用 pointer；SelectMulti（mode="multiple" 默认 showSearch=true：
+// rc-select useSearchConfig.js:24 在 multiple && showSearch===undefined 时
+// 返回 true，BaseSelect/index.js:457 加 -show-search 类）与 SelectSearch/
+// Combobox/Autocomplete 的 show-search 形态用 text。Clear 子节点仍以自身
+// pointer 覆盖。
+func selectTriggerCursor(cfg *controlConfig, searchable bool) ui.Cursor {
+	if cfg.disabled {
+		return ui.CursorNotAllowed
+	}
+	if searchable {
+		return ui.CursorText
+	}
+	return ui.CursorPointer
+}
+
 func selectCore(c *ui.Context, selected *string, groups []SelectGroup, opts ...ControlOption) ui.Element {
 	cfg := &controlConfig{}
 	applyOptions(cfg, opts)
@@ -54,6 +72,7 @@ func selectCore(c *ui.Context, selected *string, groups []SelectGroup, opts ...C
 		AlignItems(ui.Center).
 		Justify(ui.SpaceBetween).
 		Gap(t.Space(1))
+	sel.Trigger.Cursor(selectTriggerCursor(cfg, false))
 	joinRadius(sel.Trigger, t.Radius)
 	// antd 6.7.2 `.ant-select` 根 `transition: all 300ms`（select-input.js:104；
 	// 未写 timing-function → CSS 默认 ease）：hover/focus 描边与焦点阴影补间。

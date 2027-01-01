@@ -30,6 +30,7 @@ func triggerBox(c *ui.Context, t *ui.Theme, text string, isPlaceholder bool, cfg
 		Justify(ui.SpaceBetween)
 	joinRadius(el, t.Radius).
 		AlignItems(ui.Center)
+	el.Cursor(selectTriggerCursor(cfg, false))
 	el.Role(ui.RolePopUpButton).
 		HasPopup(ui.PopupListBox).
 		Expanded(open).

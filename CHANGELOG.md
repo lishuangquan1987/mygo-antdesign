@@ -820,6 +820,42 @@
   internal-check/diff-check过、motion40/token22/golden1416不变；回填后
   docs两包PASS。详见 `docs/design/16-v1-v2-parity.md` §2 Round30。
 
+### 静态/交互对齐（Round 31）：Tabs 页签 cursor
+
+- antd 6.7.2 `tabs/style/index.js:526-537` `.ant-tabs-tab` 启用 pointer，
+  `:596-598` `&-disabled` not-allowed；rc-tabs 2.0.0 `TabNode.js:74-75`
+  禁用页签 `aria-disabled=true`、`tabIndex=null`（点击入口 disabled 时
+  return）。v1 此前 line/card/vertical 三 layout 所有页签 cursor 0、
+  Disabled 页签 Access.Disabled=false（仅 tabColor 手写禁用色和点击 guard）。
+- `ant/tabs.go` 新增 `tabCursor(disabled)`；三个 builder 的 ButtonBase
+  都加 `.Disabled(it.Disabled).DimDisabled(false).Cursor(tabCursor(it.Disabled))`；
+  保留手工禁用色、hover guard、Clicked guard。未改 token/Transition/
+  颜色/几何/API/golden/v2，1416 张 golden 不变。
+- 新增顶层 `TestUIUXTabsCursor`（ant/uiux_tabs_cursor_test.go；非
+  TestUIUXMotion*，motion顶层40/token22）232行 4 顶层子测：
+  line/card/vertical 的启用/选中+图标/禁用页签 Access.Disabled 与
+  Access.Focusable、cursor 中心/X+1/右缘/顶底 padding、nav 空隙 Default；
+  Tab 四次序「常规→日历→常规→日历」跳过禁用；三layout selected=2 的
+  「选中本身禁用」tester（cursor NotAllowed/Disabled/Focusable=false，
+  中央 1/2×1/2 最暗 R<=200；line/vertical 191、card 187，去掉
+  DimDisabled(false) 为 220–223）；dynamic_and_click 运行中翻转 Disabled、
+  点禁用不改 selected/onChange、重新启用后点击切换，选中/静态禁用 cursor
+  保持。边界：v1 无 overflow dropdown/removable/add，antd
+  :187/:203/:215/:582/:797 未对应；TabsSize/TabsCentered 共用 builder；
+  只走 TabItem.Disabled 路径（链式/祖先 Disabled 未接入，祖先下 cursor
+  pointer 未对齐；禁用页签退出 Tab 序/不可 focus 是预期传播）。
+  旧 HEAD ff7fa249 + 终稿 232 行测试 4 顶层全 FAIL（:117×3/:202）；当前
+  PASS、-count3 0.383s/-count20 0.634s；Lead 21 定向 mutation 全抓
+  （三 builder no-cursor/no-disabled/always-pointer/no-dimdisabled、
+  helper 双错向、nav/vertical 根 pointer；B 初审 P2 3 项测试敏感度：
+  all-AccessDisabled、active-disabled-else-pointer、DimDisabled(active)、
+  反向 DimDisabled(!active)、line inner-col cursor 全部抓回）；A 初审
+  P1/P2=0，B 初审 P2=3、只补测试后 A/B 终稿复核 P1/P2=0。全量全绿
+  （ant98.904s/samples66.084s/docs22.139s/docsite18.225s/gallery7.735s/
+  internal1.929s）、gofmt/vet/lint0/internal-check/diff-check过、
+  motion40/token22/golden1416不变；回填后 docs 两包 PASS。
+  详见 `docs/design/16-v1-v2-parity.md` §2 Round 31。
+
 ## [1.0.2] - 2026-12-17
 
 ### 修复（v1.0.2）

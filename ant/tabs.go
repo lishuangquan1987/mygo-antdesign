@@ -47,6 +47,16 @@ type TabItem struct {
 // Tab 纯文字页签的便捷构造（等价 TabItem{Label: label}）。
 func Tab(label string) TabItem { return TabItem{Label: label} }
 
+// tabCursor：antd 6.7.2 tabs/style/index.js:526-537 的 .ant-tabs-tab 启用
+// 时 pointer，:596-598 的 &-disabled 为 not-allowed（三种 tabPosition /
+// card 共用同一 .ant-tabs-tab 根）。v1 三种 builder 的 ButtonBase 都需要。
+func tabCursor(disabled bool) ui.Cursor {
+	if disabled {
+		return ui.CursorNotAllowed
+	}
+	return ui.CursorPointer
+}
+
 // Tabs 页签（antd Tabs）。selected 为选中下标，TabsOnChange 报告切换。与原生
 // ui.Tabs(c, &sel, labels...) 的映射：变参标签收敛为 []TabItem（ant.Tab("…")），
 // 位置参数顺序不变。只渲染导航条，不渲染内容面板——请按 *selected 自行
@@ -119,7 +129,8 @@ func tabsLineTab(c *ui.Context, it TabItem, active bool, size internal.SizeKind,
 	case internal.SizeLarge:
 		padY = t.Space(4)
 	}
-	tab := ui.ButtonBase(c).Padding(padY, 0, 0, 0)
+	tab := ui.ButtonBase(c).Padding(padY, 0, 0, 0).
+		Disabled(it.Disabled).DimDisabled(false).Cursor(tabCursor(it.Disabled))
 	color := tabColor(t, tab, it, active)
 	tab.Children(func() {
 		col := ui.Column(c)
@@ -155,7 +166,8 @@ func tabsCardTab(c *ui.Context, it TabItem, active bool, size internal.SizeKind,
 	}
 	tab := ui.ButtonBase(c).Height(h).Padding(0, padX).
 		Border(1, internal.BorderSecondary(t)).BorderWidth(1, 1, 0, 1).
-		Radius(internal.ControlRadius(t, internal.SizeLarge), internal.ControlRadius(t, internal.SizeLarge), 0, 0)
+		Radius(internal.ControlRadius(t, internal.SizeLarge), internal.ControlRadius(t, internal.SizeLarge), 0, 0).
+		Disabled(it.Disabled).DimDisabled(false).Cursor(tabCursor(it.Disabled))
 	if active {
 		tab.Background(t.Surface)
 	} else {
@@ -187,7 +199,8 @@ func tabsVertical(c *ui.Context, selected *int, items []TabItem, cfg *tabsConfig
 	col.Children(func() {
 		for i, it := range items {
 			active := i == *selected
-			tab := ui.ButtonBase(c).FillWidth().Padding(t.Space(2), t.Space(4))
+			tab := ui.ButtonBase(c).FillWidth().Padding(t.Space(2), t.Space(4)).
+				Disabled(it.Disabled).DimDisabled(false).Cursor(tabCursor(it.Disabled))
 			if i > 0 {
 				tab.MarginTop(t.Space(4))
 			}

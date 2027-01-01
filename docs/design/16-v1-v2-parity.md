@@ -2241,6 +2241,94 @@
   B 独立 screenshots 40.605s、Gallery 1.911s、`-count=20` 2.897s。回填
   后复跑 `go test -count=1 ./docs/tutorial ./tools/docsite` PASS。
 
+### Round 31（2027-01-01）：Tabs 页签 cursor
+
+- **背景**：antd 6.7.2 `tabs/style/index.js:526-537` 的 `.ant-tabs-tab`
+  启用 cursor:pointer，`:596-598` 的 `&-disabled` cursor:not-allowed；
+  rc-tabs 2.0.0 `TabNode.js:74-75` 的禁用页签
+  `aria-disabled=true`、`tabIndex=null`，`:36-38` 的 `onInternalClick` 在
+  disabled 时直接 return。v1 三种 layout（line/card/vertical）页签都是 ButtonBase，
+  改前探针：常规 / 选中含图标 / Disabled 的 cursor 全 default(0)、
+  Disabled 页签 Access.Disabled=false（原有 tabColor 手写禁用色和点击
+  guard，只缺 cursor 与语义状态）。`TabsSize`/`TabsCentered` 共用同一批
+  builder。
+- **实现**：`ant/tabs.go` 新增 `tabCursor(disabled)`（disabled→
+  CursorNotAllowed，否则 CursorPointer）。`tabsLineTab`、`tabsCardTab`、
+  `tabsVertical` 三处页签 ButtonBase 都加
+  `.Disabled(it.Disabled).DimDisabled(false).Cursor(tabCursor(it.Disabled))`。
+  保留既有手工 `tabColor` 禁用色、hover guard 与 `Clicked` guard；
+  `DimDisabled(false)` 关闭 MyGo 的 50% 自动淡化，避免新 Disabled 状态
+  二次压淡禁用文字。未改 token/Transition/颜色/几何/API/golden/v2；
+  1416 张 golden 不变。
+- **回归**：新增 `ant/uiux_tabs_cursor_test.go` 顶层
+  `TestUIUXTabsCursor`（非 TestUIUXMotion*，motion 顶层仍 40、token 22）
+  232 行、4 顶层子测（无嵌套）：
+  - line / card / vertical：均为 selected=「日历」(active+icon)，普通
+    「常规」和 Disabled「禁用」；逐个 Access.Disabled 与 Access.Focusable
+    （启用 true / 禁用 false）+ cursor 中心、X+1、右缘、顶/底 padding
+    均 pointer（启用）/not-allowed（禁用）。nav 页签间空隙仍
+    CursorDefault，防整 Row/Column 误设 pointer；Tab 四次顺序
+    「常规→日历→常规→日历」跳过禁用（rc-tabs `tabIndex=null`，防用
+    `.AccessDisabled` 替代 `.Disabled`）。
+  - 三 layout 的禁用标签中央 1/2×1/2 最暗 R 断言（避开选中项主色墨条）：
+    full coverage 应为 line/vertical 191、card 187；若漏
+    `DimDisabled(false)` 会变 220–223，断言 R<=200 抓回（Light headless
+    像素）。
+  - 选中项本身禁用：每 layout 另建 selected=2 的 tester，active Disabled
+    仍 cursor not-allowed、Access.Disabled=true/Focusable=false、像素
+    R<=200（防 `DimDisabled(active)` 漏淡化）、点击不换 selected。
+  - dynamic_and_click：运行中把「待切换」Disabled 翻转 true→false，
+    同步 Access/cursor；点禁用不改变 selected/不触发 onChange；
+    重新启用点「待切换」后 selected=1/changes=1，选中态仍 pointer，
+    静态禁用仍 not-allowed。
+- **边界**：v1 无 antd Tabs 的 overflow dropdown/更多菜单、可关闭
+  （removable/closeable）与新增按钮，因此 tabs/style :187/:203/:215
+  （dropdown item/remove/disabled）与 :582（remove）、:797（nav-add）
+  等 cursor 规则没有对应节点，本轮不做。TabsSize/TabsCentered 共用
+  上述 builder，不另加 cursor 单测；TabsCard+TabsVertical 同传仍按既有
+  card 优先（A/B 独立探针实测这些组合 cursor/Access 正确）。新增 disabled
+  cursor/Disabled 传播只走 `TabItem.Disabled` 字段路径；返回 Element 后
+  链式 `.Disabled(true)` 或祖先 disabled 未接入 tabCursor：A 探针
+  Access.Disabled=true/Focusable=false，视觉仍随祖先整体淡化一次
+  （line/vertical minR 223、card 220、启用 138，同旧 HEAD），但 cursor
+  仍 pointer（旧 HEAD default，本轮变 1 而非 not-allowed），属未对齐边界。
+  `TabItem.Disabled` 经 `.Disabled(true)` 后禁用页签不再 focus、从 Tab 序
+  移除是预期的传播变化（rc-tabs `TabNode.js:75`）；新测试直接断言
+  Focusable 与 Tab 序。本轮未做方向键/roving 与 RoleTab/AccessSelected
+  等既有角色/键盘语义（既有边界）。
+- **旧 HEAD 与独立审查**：旧 HEAD `ff7fa249` + 终稿 232 行测试 4 顶层
+  全 FAIL：`:117` ×3（line/card/vertical「常规」cursor=0≠1）、`:202`
+  （dynamic「待切换」0≠1）。当前 4/4 PASS，Lead `-count=3` 0.383s /
+  `-count=20` 0.634s；A 独立 `-count=20` 0.508s，B 0.865s。Lead 从
+  最终源码生成 21 个 mutation 全抓：三 builder 的 no-cursor / no-Disabled /
+  cursor 恒 pointer / 去掉 DimDisabled(false)（:117/:138；12 个）、helper
+  双错向、nav 根/vertical 根 pointer（:159）、all-AccessDisabled
+  （:117 Focusable=true）、禁用且选中时 cursor 错（:181）、
+  `DimDisabled(active)`（:182 R=223）、line 仅 inner col cursor
+  （:134 上下 padding 0）、反向 `DimDisabled(!active)`（:138）。A 初审
+  P1=0/P2=0，独立 7 mutation 全抓，探针覆盖 centered/small/large/
+  card+vertical 的 Access/Focusable、Tab 跳过禁用、Enter 切换与动态
+  翻转、hover、祖先 disabled；B 初审 P1=0、P2=3 均为测试敏感度：
+  `.AccessDisabled` 可替代 `.Disabled` 全绿（Focusable 未断、Tab 序
+  未断）、选中项禁用未覆盖（cursor 与 `DimDisabled(active)` 可存活）、
+  line 内容区外上下 padding 未测（cursor 移到 inner col 可存活）。
+  Lead 只补测试：`Focusable==!wantDisabled`、Tab 四次序
+  「常规→日历→常规→日历」、每项顶底 padding、每 layout selected=2
+  禁用 tester、像素扫中央 1/2×1/2；新 hash `DCABFAEE…CA2E5`（232 行），
+  A/B 终稿复核 **P1/P2=0**。A 留 P3：选中禁用 tester 点击后
+  selected 仍 2 属弱断言（未计 onChange）；禁用点击 guard 已由 dynamic
+  的非选中禁用 + 静态禁用 onChange 断言覆盖，保留不改（再改测试需
+  重审 hash）。
+- **最终验证**：终稿 test `DCABFAEE...`（232 行；tabs `051A723B...`）。
+  最新 `go test -count=1 ./...` 全绿（ant 98.904s、samples 66.084s、
+  docs/tutorial 22.139s、tools/docsite 18.225s、gallery 7.735s、
+  internal 1.929s）；目标 `-count=3` PASS 0.383s、`-count=20` PASS
+  0.634s；旧 Tabs 回归 PASS；全量截图/Gallery PASS，controls golden 1416
+  未变；gofmt/vet/golangci-lint（0 issues）/internal-check/diff-check
+  全过；motion 顶层 40、token 22。A 独立 `-count=20` 0.508s；B 独立
+  `-count=20` 0.865s、TestControlScreenshots 37.542s。回填后复跑
+  `go test -count=1 ./docs/tutorial ./tools/docsite` PASS。
+
 ## 3. 后续候选（待做，不声称完成）
 
 - Segmented 的 disabled cursor 与禁用↔启用文字/背景过渡已在 Round 20
@@ -2263,11 +2351,14 @@
   disabled not-allowed 与 PaginationDisabled 对 pageSize Select、
   quickJumper TextInput 的传播（含 TextInput 内层+外框 disabled cursor）
   已在 Round 29 对齐；TextArea/NumberInput disabled 内层+外框、
-  addon/showCount disabled、NumberInput steps、PasswordInput 眼睛、
-  SearchInput 搜索按钮、输入类 clear 按钮的 cursor 已在 Round 30
-  对齐（steps 的 aria-label/aria-disabled、未覆盖的启用外框 padding、
-  Buffer 皮肤 disabled 等边界见 §2 Round 30）；其余控件仍未逐一处理
-  （v2 的 cursor 仍未改）。
+   addon/showCount disabled、NumberInput steps、PasswordInput 眼睛、
+   SearchInput 搜索按钮、输入类 clear 按钮的 cursor 已在 Round 30
+   对齐（steps 的 aria-label/aria-disabled、未覆盖的启用外框 padding、
+   Buffer 皮肤 disabled 等边界见 §2 Round 30）；Tabs 线型/卡片/竖向
+   页签 pointer、禁用 not-allowed 与 `TabItem.Disabled` 的 Disabled/
+   DimDisabled 语义已在 Round 31 对齐（v1 无 overflow dropdown/关闭/
+   新增节点，详见 §2 Round 31）；其余控件仍未逐一处理（v2 的 cursor
+   仍未改）。
   Select dropdown 滚动条
   （dropdown.js:79）仍待做：Round 29 核查 v1 SelectBase.Popup 无高度
   上限/ui.Scroll，30 项探针在 760×1400 窗口的 ListBox 高 970px

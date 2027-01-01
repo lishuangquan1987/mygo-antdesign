@@ -65,9 +65,10 @@ func triggerBox(c *ui.Context, t *ui.Theme, text string, isPlaceholder bool, cfg
 		switch {
 		case el.FocusWithin() || open:
 			// antd activeBorderColor + 2px 10% 光环；打开中即使 Tab 把焦点
-			// 移进浮层也保持主色环。FocusWithin 在焦点落到子级（clear）
-			// 期间也维持外框；clear 被 Tab 聚焦的路径已由 TabStop(false)
-			// 移除，指针点清值后子节点卸载导致失焦仍是旧行为（§3）。
+			// 移进浮层也保持主色环。FocusWithin 在焦点落到子级期间也维持
+			// 外框；clear 已由 TabStop(false) 移出 Tab 顺序。指针点 clear
+			// 时 KeepFocus 不让它取得焦点，清值后 Focus 回触发器（Round17，
+			// antd rc-select 的 pointerdown preventDefault + container.focus）。
 			col := inputStatusBase(t, controlStatus(cfg))
 			el.Border(1, col).Shadow(0, 0, 0, 2, col.Alpha(0.1))
 		case el.Hovered():
@@ -92,15 +93,18 @@ func triggerBox(c *ui.Context, t *ui.Theme, text string, isPlaceholder bool, cfg
 			FontSize(internal.ControlFont(t, size)).SingleLine()
 		// 清除按钮（antd allowClear）：有值且悬停 / 聚焦 / 触屏上出现，替代下拉箭头。
 		if cfg.allowClear && !disabled && !isPlaceholder && selectClearVisible(c, el) {
-			// antd 的 clear 是图标点击区，不是键盘 Tab 停靠点；与 MyGo
-			// combobox 的 clear 一样不占 Tab 位（隐藏进 leaf 树后也不让
-			// 键盘落到读屏看不到的焦点）。点击清值仍可用；清值后 clear
-			// 卸载引发的失焦/环回落是旧行为（§3）。
+			// antd 6.7.2 clear 是原生 <button>（SelectInput/index.js:218-221，
+			// 默认可 Tab 聚焦）；v1 这里沿用既有的 TabStop(false) 边界（§3，
+			// 本轮未改），隐藏进 leaf 树后不让键盘落到读屏看不到的焦点。
+			// 点击清值仍可用；KeepFocus 阻止 pointerdown 抢焦点，清值后
+			// Focus 回触发器（Round17，对齐 antd 的 preventDefault +
+			// container.focus）。
 			x := ui.ButtonBase(c).Size(t.Space(4), t.Space(4)).Radius(t.Radius).Center().
-				Label(loc().ClearSelect).TabStop(false).FocusRing(false)
+				Label(loc().ClearSelect).TabStop(false).FocusRing(false).KeepFocus()
 			iconColor := selectClearIconColor(t, x.Hovered() || x.FocusVisible())
 			x.Children(func() { clearIcon(c, iconColor) })
 			if x.Clicked() && !disabled && onClear != nil {
+				el.Focus()
 				onClear()
 			}
 			return

@@ -98,7 +98,7 @@ func selectCore(c *ui.Context, selected *string, groups []SelectGroup, opts ...C
 			// 悬停或 focus-visible 为 colorIcon。
 			// 有选中项且悬停 / 聚焦 / 触屏上出现（与 SelectMulti / Cascader 的门控一致）。
 			x := ui.ButtonBase(c).Size(t.Space(4), t.Space(4)).Radius(t.Space(2)).
-				Center().Label(loc().ClearSelect)
+				Center().Label(loc().ClearSelect).KeepFocus()
 			iconColor := selectClearIconColor(t, x.Hovered() || x.FocusVisible())
 			x.Children(func() { clearIcon(c, iconColor) })
 			if x.Clicked() {
@@ -106,6 +106,7 @@ func selectCore(c *ui.Context, selected *string, groups []SelectGroup, opts ...C
 				// 块（与 SelectMulti / Cascader 的清除路径一致），这里不再单独
 				// 触发，否则同一帧会回调两次。
 				*selected = ""
+				sel.Trigger.Focus()
 			}
 			// antd select/style/index.js：clear 可见时 `suffix:not(:last-child)`
 			// opacity 0（v2 用 ui.Show(clear, arrow)）；同槽互斥，clear return。

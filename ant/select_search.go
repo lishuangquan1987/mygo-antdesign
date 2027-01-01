@@ -110,7 +110,7 @@ func SelectSearch(c *ui.Context, selected *string, options []string, opts ...Con
 		// `*query` 就承担后者（空选中但输入了搜索词时也要显示 clear）。
 		if cfg.allowClear && (*selected != "" || *query != "") && !cfg.disabled && selectClearVisible(c, frame) {
 			x := ui.ButtonBase(c).Size(t.Space(4), t.Space(4)).Radius(t.Space(2)).
-				Center().Label(loc().Clear)
+				Center().Label(loc().Clear).KeepFocus()
 			iconColor := selectClearIconColor(t, x.Hovered() || x.FocusVisible())
 			x.Children(func() { clearIcon(c, iconColor) })
 			if x.Clicked() {
@@ -118,6 +118,7 @@ func SelectSearch(c *ui.Context, selected *string, options []string, opts ...Con
 				*selected = ""
 				*query = ""
 				*lastSel = ""
+				cb.Input.Focus()
 				// OnChange 是值变化回调：只有清掉真实选中值才触发；仅清
 				// 搜索词时 selected 未变，不报 OnChange。
 				if hadValue && cfg.onChg != nil {

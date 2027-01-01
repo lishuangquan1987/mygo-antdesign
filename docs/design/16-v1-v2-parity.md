@@ -1148,6 +1148,98 @@
   34→35 个、token 子测 22 个、golden diff 16；新目标测试 `-count=3`
   PASS。最终文案改动后复跑 `docs/tutorial` / `tools/docsite` PASS。
 
+### Round 17（2027-01-01）：Select 家族 clear 点击后焦点保持/归还
+
+- **背景**：antd 6.7.2 实际依赖 `@rc-component/select@1.12.0`。其
+  `es/SelectInput/index.js:224-236` 的 clear `<button>` 在 onMouseDown
+  中 `preventDefault()` 并标 `_select_lazy=true`，onKeyDown 阻断
+  点击的 Enter/Space 向外冒泡，onClick 调 `onClearMouseDown`；同文件
+  `:128-138` 在 `_select_lazy && triggerOpen && !multiple` 时
+  `toggleOpen(false)`（single 打开态点 clear 先收起）；`es/BaseSelect/index.js:425-433`
+  的 `onClearMouseDown` 依次 `onClear?.()`、`containerRef.current?.focus()`、
+  `onDisplayValuesChange`、`onInternalSearch`。所以指针/键盘 clear 清值
+  后，焦点应保持在控件（原已聚焦）或回到控件（原本未聚焦）。v1
+  Round 15 后 7 个控件仍是指针点 clear → ButtonBase 自身获焦 → 清值
+  分支卸载 → 焦点 0：临时探针 7 项均为 after clear `focused=false`
+  `names=[]`、值已清且 OnChange=1。
+- **实现**：5 个 clear 渲染点的 `ui.ButtonBase` 加 `KeepFocus()` 阻止
+  pointerDown 换焦：`ant/select.go`、`ant/select_multi.go`、
+  `ant/select_search.go`、`ant/combobox.go`（同时覆盖 Autocomplete）、
+  `ant/trigger.go`（Cascader / TreeSelect 共用）。`x.Clicked()` 清值分支
+  再显式 `Focus()` 回控件：Select → `sel.Trigger.Focus()`；SelectMulti →
+  `trigger.Focus()`；SelectSearch / Combobox / Autocomplete →
+  `cb.Input.Focus()`；triggerBox → `el.Focus()`。`KeepFocus()` 是 MyGo
+  v0.11.1 既有的 pointerDown 规则（`flagKeepFocus` 时不改 focused），
+  使按住 clear 未释放期间原焦点不先跳到按钮；`Focus()` 在 pointer 与
+  键盘 Enter 激活的同一 `Clicked` 分支中都会执行。除 triggerBox 外，
+  Focus 均在值变化后、OnChange 前；triggerBox 改为先 `el.Focus()` 再
+  `onClear()`（onClear 内含 onChg），对齐 antd 的 `container.focus()`
+  早于 `onDisplayValuesChange`。未新增 token、未改 v2、未改 clear
+  颜色/图标/显示门控；Round 15/16 的 clear 样式与 open 文字淡化不变。
+  `trigger.go` 两处旧注释“清值后失焦仍是旧行为（§3）”已改为本轮语义，
+  其中“antd clear 不是 Tab 停靠点”的旧说法也按 antd 源码纠正（见
+  边界）。
+- **回归**：新增 `ant/uiux_select_clear_focus_test.go` 顶层
+  `TestUIUXMotionSelectFamilyClearFocus`（`TestUIUXMotion*` 35→36、
+  token 22 不变），19 个子测：
+  `pointer_while_focused` 7 控件（点击打开 → Esc → 断 Access
+  Focused=true → 悬停后 `Press` 不 `Release`：断
+  `tt.Focused(f.aria)` 仍 true 且值未清（KeepFocus / pointerDown 语义）
+  → Release 后等 2 帧值清空、OnChange 恰 1、值变化函数
+  `tt.Focused(f.aria)` 与 Access `info.Focused` 均 true、clear 已
+  消失）；`pointer_from_unfocused_hover` 7 控件（未聚焦时悬停显示
+  clear → `Press` 不 Release：断 `tt.Focused(clearLabel)` 仍 false 且
+  值未清 → Release → 值清空/OnChange=1/Focused true、clear 消失）；
+  `keyboard_enter_*` 5 控件（Select / SelectMulti / SelectSearch /
+  Combobox / Autocomplete：Tab 到 clear、focus-visible 像素 140 确认焦点
+  → Enter → 同上；v1 的 triggerBox Cascader / TreeSelect 沿用既有的
+  `TabStop(false)`，不在 Tab 序，未纳入）。旧 HEAD（2635e7cd）上该新
+  测试 19 子测全失败：14 个 pointer 子测先在 Press 未 Release 的焦点
+  断言失败，5 个 keyboard 在 after-clear 失败；仅删 5 处 Focus（留
+  KeepFocus）时 12 子测 FAIL（7 unfocused pointer + 5 keyboard）、
+  7 focused pointer PASS；仅删 5 处 KeepFocus（留 Focus）时 14 pointer
+  FAIL、5 keyboard PASS。最终 19 子测全部 PASS，单次 2.31s，
+  `-count=3` PASS 6.331s。
+- **截图基线**：`TestControlScreenshots` PASS 24.968s、
+  `TestGalleryBaselines` PASS 0.959s；golden diff 0、Gallery 无改动。
+  当前示例截图步骤均未点击 clear，焦点归还理论上只在点击后的交互帧
+  出现；其余像素/布局/基线不变。
+- **边界**：本轮只补 Select 家族 clear 点击后的焦点保持/归还（及
+  focus 归位）；clear 的 12px/流内 16×16、200ms 过渡、AccessAll 缺失/
+  Tab 边界仍在 §3。注意 antd 6.7.2 `SelectInput/index.js:218-221` 的
+  clear 是原生 `<button>`，`clearTabIndex` 默认 undefined（antd
+  `_util/hooks/useAllowClear.js:30`）→ 默认可 Tab 聚焦；v1 的
+  triggerBox（Cascader / TreeSelect）仍 `TabStop(false)`，是既有差异
+  而非 antd 语义，本轮未改，只纠正旧注释。Select 使用
+  `SelectBase.Popup`（MyGo
+  `popover(..., modal=true)`）时全屏 backdrop 会抢走首次落在 clear 的
+  pointer 命中，正文只 `back.Clicked()` 置 open=false、clear 未点击；
+  实测 pointer 恰停在 clear 上按 Esc 时 `panel.Dismissed()` 与
+  `PointerPosition` 同样为 true，`PressedOutside/PressedInside` 均为
+  false，无法区分“点击 backdrop”与 Esc，不能用该信号取巧补清值。该
+  旧观察本轮仍未修，保留 §3；需查询/调整 MyGo modal popup 命中或重构
+  popup 后再做。
+- **独立审查**：两名只读子智能体分别在新临时副本上核对 antd
+  `SelectInput` / `BaseSelect` 的 clear 流程与实现、复跑测试/golden/
+  文档；未改工作树。首轮指出并已修：① 初版只断最终焦点，删掉 5 处
+  `KeepFocus()` 后仍全绿（P3）——本轮补 `Press`/`Release` 按住断言，
+  复核“仅删 KeepFocus”14 pointer FAIL、“仅删 Focus”12 子测 FAIL；
+  ② trigger.go 旧注释/新测试把 `TabStop(false)` 写成 antd 语义，实际
+  antd 6.7.2 clear 为默认 tabIndex undefined 的原生 button，已改为
+  v1 既有边界并登记 §3；③ triggerBox `onClear()` 早于 Focus 与 antd
+  的 focus→onDisplayValuesChange 顺序不同，已改先 `el.Focus()` 再
+  `onClear()`。复核另做临时探针：从“后”按钮聚焦时点 7 控件 clear 均
+  归位成功、SelectOf/SelectGrouped 共用 selectCore 无需单改（未加永久
+  断言，属可选覆盖建议）。两位最终均确认 **P1/P2=0**，无阻塞 P3。
+- **最终验证**：`go test -count=1 ./...` 全绿（ant 76.343s、samples
+  68.264s、docs/tutorial 47.833s、tools/docsite 29.626s、gallery
+  8.014s、internal 1.833s 等）；`TestControlScreenshots` PASS 24.968s、
+  `TestGalleryBaselines` PASS 0.959s；`gofmt -l .` 无输出、`go vet ./...`、
+  `golangci-lint run ./...`（0 issues）、`go run ./internal/check`、
+  `git diff --check` 通过；`TestUIUXMotion*` 35→36、token 子测 22、
+  golden diff 0；新目标测试 `-count=3` PASS 6.331s。最终文案改动后
+  复跑 `docs/tutorial` / `tools/docsite` PASS。
+
 ## 3. 后续候选（待做，不声称完成）
 
 - Switch inner 的 padding/margin 文字滑动仍未做；Round 9 只补了按下
@@ -1163,18 +1255,23 @@
   出现/消失与 suffix 的 200ms 淡入淡出（v1 当前瞬时）；antd clear 为绝对
   定位 12×12（insetInlineEnd）、v1 用流内 16×16 点击区（5 个 Select 系
   radius2，triggerBox 为 t.Radius），Select 移除流内 12px 箭头会改文本
-  宽度；全部 7 控件指针点击 clear 清值后焦点丢失（antd rc-select
-  onMouseDown preventDefault 保持输入焦点）；Select / SelectMulti 的
-  clear 可 Tab 聚焦但不在 AccessAll（Search / Combobox / Autocomplete
-  在）；v2 仍用 10px 线形 Close，与 antd 默认不符（本轮 v1 按 antd 对齐，
-  未改 v2）。clear 的出现条件仍按 antd hover/focus/触屏（v2 为有选中项
-  即显示，二者语义不同，未改）。
+  宽度；Round 17 已对齐全部 7 控件 clear 点击后的焦点保持/归还（见
+  Round 17）；Select / SelectMulti 的 clear 可 Tab 聚焦但不在 AccessAll
+  （Search / Combobox / Autocomplete 在）；Cascader / TreeSelect 的
+  triggerBox clear 仍 `TabStop(false)`，而 antd 6.7.2 的 clear 是原生
+  `<button>`、`SelectInput/index.js:218-221` 默认 tabIndex undefined
+  可 Tab 聚焦（`_util/hooks/useAllowClear.js:30`）——这是 v1 既有 Tab
+  边界，Round 17 只纠正错误注释，未改行为；v2 仍用 10px 线形 Close，
+  与 antd 默认不符（本轮 v1 按 antd 对齐，未改 v2）。clear 的出现条件
+  仍按 antd hover/focus/触屏（v2 为有选中项即显示，二者语义不同，未改）。
 - Select / Cascader / TreeSelect 打开时已选文字 opacity .25 已在 Round 16
   对齐（SelectMulti/multiple 不适用该 single 规则；SelectSearch 的
   `has-search-value` opacity 1 不淡化）；v2 的完整方向键导航（列/树
   高亮移动、左右下钻）、选项 200ms 状态色与列面板动效仍未做；clear 的
-  读屏/焦点边界见上一条。既有观察：Select 弹层打开时首次点 clear 只会
-  关闭弹层、不清值（旧 HEAD 也复现；未在本轮处理）。
+  读屏边界见上一条。既有观察：Select 弹层打开时首次点 clear 只会关闭
+  弹层、不清值（旧 HEAD 也复现；Round 17 复核根因为 MyGo
+  `SelectBase.Popup` 的 modal backdrop 抢占 pointer 命中，且公开信号
+  不能区分它与 pointer 压在 clear 上时的 Esc；未取巧修，仍待处理）。
 - 浮层进入/退出（Tooltip/Popover/Modal/Drawer/Select 等）的 antd zoom/slide 曲线；v0.11.1
   DialogBase 关闭即返回 nil，需先验证退出 Transition / ghost 是否可用，不可假设 v2 原样可移。
 - 其余控件的动效与交互/无障碍对齐（以 v2 审计 §9.7 起、以及 v2 后续 UI/UX 台账为对照做

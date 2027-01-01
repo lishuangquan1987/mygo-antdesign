@@ -359,6 +359,41 @@
   首次点 clear 只关弹层不清值。详见
   `docs/design/16-v1-v2-parity.md` §2 Round 16。
 
+### 静态/交互对齐（Round 17）：Select 家族 clear 点击后焦点保持/归还
+
+- antd 6.7.2 的 `@rc-component/select@1.12.0` clear 按钮 onMouseDown
+  `preventDefault()` 保持输入焦点（同文件 `_select_lazy && triggerOpen &&
+  !multiple` 还先收起 single 弹层），onClick 的 `onClearMouseDown` 再调
+  `containerRef.current?.focus()`；键盘 Enter/Space 激活也走该 onClick。
+  v1 Round 15 后 7 个 Select 家族控件仍是指针点 clear → ButtonBase 获焦
+  → 清值后按钮卸载 → 焦点 0（临时探针 7 项均复现）。
+- 修复：5 个 clear 渲染点的 `ui.ButtonBase` 加 `KeepFocus()` 阻止
+  pointerDown 换焦（`ant/select.go` / `select_multi.go` /
+  `select_search.go` / `combobox.go` 含 Autocomplete / `trigger.go` 含
+  Cascader 与 TreeSelect）；`x.Clicked()` 清值后分别
+  `sel.Trigger.Focus()` / `trigger.Focus()` / `cb.Input.Focus()` /
+  `el.Focus()` 把焦点交回控件；triggerBox 改为先 `el.Focus()` 再
+  `onClear()`（其内 onChg），对齐 antd 的 `containerRef.focus()` 早于
+  `onDisplayValuesChange`。未新增 token、未改 v2、未改 clear 样式。
+- 新增 `ant/uiux_select_clear_focus_test.go` 顶层
+  `TestUIUXMotionSelectFamilyClearFocus`（`TestUIUXMotion*` 35→36、token
+  22、golden diff 0）：19 个子测 = 已聚焦点 clear×7 + 未聚焦悬停点
+  clear×7（两组都先在 Press 未 Release 时断焦点未动、值未清，再 Release
+  后断值清空、OnChange 恰 1、控件仍/重新聚焦、clear 消失）+
+  Tab 聚焦 clear 后 Enter×5（仅 v1 可 Tab 的 5 个；triggerBox 的
+  Cascader/TreeSelect 沿用既有 TabStop(false)，antd 6.7.2 原生 clear
+  button 默认可 Tab 是 §3 既有差异）；旧 HEAD 的 19 子测全失败
+  （14 pointer 先在 Press 未 Release 焦点断言失败、5 keyboard 在
+  after-clear 失败）；只删 KeepFocus 时 14 pointer FAIL、只删 Focus 时
+  12 子测 FAIL。目标测试单次 PASS 2.31s、`-count=3` PASS 6.331s；
+  `TestControlScreenshots` PASS 24.968s、Gallery PASS 0.959s。
+- 边界：只补 clear 点击后焦点保持/归还；clear 的 200ms 过渡、12/16px
+  几何、AccessAll/Tab 边界仍在 §3。Select 打开时首次点 clear 只收弹层
+  不清值仍未修：MyGo `SelectBase.Popup` 的 modal backdrop 抢占命中，且
+  `Dismissed()+PointerPosition` 无法区分 pointer 压在 clear 上的 Esc，
+  未采用会误清值的取巧实现。详见
+  `docs/design/16-v1-v2-parity.md` §2 Round 17。
+
 ## [1.0.2] - 2026-12-17
 
 ### 修复（v1.0.2）

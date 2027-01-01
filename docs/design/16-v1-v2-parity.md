@@ -688,7 +688,8 @@
     终点分别锁错误色 `255,77,79`/光环 `255,237,237`、警告色
     `250,173,20`/光环 `254,247,231`，Warning 被 FormItem error 升级为
     Error；FormItem error hover 为 `255,120,117`；disabled 不响应 hover/Tab
-    （Multi 描边 `#ececec`、Search 描边 `#d9d9d9` 均不变）；验证 Search
+    （当时 Multi 描边 `#ececec`、Search 描边 `#d9d9d9`；Round13 已把 Multi
+    对齐为 `#d9d9d9` + FillDisabled）；验证 Search
     右箭头区 hover 300ms 到 `#4096ff`。
 - **边界**：本轮仅完成 Select 核心 + SelectMulti + SelectSearch；
   Cascader / TreeSelect 触发器仍未做（§3）。v1 Select/SelectSearch hover
@@ -824,6 +825,82 @@
   accessibility_state_and_clear 及 top-2/top-3 环断言全过。无头 Tester
   未做真实桌面窗口人工验收（既有边界）。
 
+### Round 13（2027-01-01）：Select 家族 suffix 箭头静态色对齐
+
+- **背景**：antd 6.7.2 `.ant-select-suffix` 启用时恒为
+  `colorTextQuaternary`，没有 hover/focus 变色；v2 `Select` 与共享
+  `triggerBox` 已按此实现，`SelectMulti` 启用态也已是 quaternary。v1 仍有三处
+  偏差：`Select` / `SelectSearch` 在 hover 时把箭头升成 `TextTertiary`；
+  `Cascader` / `TreeSelect` 的共享 `triggerBox` 默认用了 `TextMuted`
+  （0.65，应 0.25）。这是 §3 Round 10 以来登记的静态差异。
+- **实现**：`ant/select.go` 与 `ant/select_search.go` 去掉 hover
+  `arrowColor = TextTertiary` 分支，启用统一 `TextQuaternary`（禁用仍
+  `TextDisabled`，本库同为 0.25）；`ant/trigger.go` 的 arrow 从
+  `t.TextMuted` 改为 `internal.TextQuaternary(t)`。不改布局/尺寸/其他
+  clear 样式，也不新增 token。
+- **审查补漏（禁用 SelectMulti）**：独立审查实测禁用时 Select /
+  SelectSearch / Cascader / TreeSelect 箭头最深 191、禁用底 245，而
+  SelectMulti 虽也是 TextQuaternary 却被旧 `Disabled(true)` 触发 MyGo
+  自动 50% 整树淡化，箭头 227、底仍白，且文档仅凭启用态称其“已正确”。
+  本轮补 `Disabled(true).DimDisabled(false)`、`Background(FillDisabled)`、
+  `Border(1, t.Border)`，并把已选 tag 文字改为 `TextDisabled`（placeholder
+  本已如此）。修后禁用箭头/底与其余四控件一致（191 / 245）。
+- **回归**：新增 `ant/uiux_select_suffix_color_test.go`
+  `TestUIUXMotionSelectSuffixStaticColor` 顶层（`TestUIUXMotion*`
+  31→32、token 22 不变）：5 个启用于测 Select / SelectSearch /
+  SelectMulti / Cascader / TreeSelect 采样外框右端箭头区最深像素，
+  初始、hover 320ms、Tab focus 320ms 都必须是白底 quaternary 的
+  `199,199,199`；另 5 个 disabled 子测在 #f5f5f5 禁用底上断 **191**。
+  hover/Tab 还分别断过渡请求/Focused，确保状态确实进入（SelectSearch
+  按其内部输入框 bounds 向右找箭头区；采样避开边框）。
+  反向探针：回退三处箭头改动后 Select/Search hover 得 154、Cascader/
+  TreeSelect initial 得 109；修 SelectMulti disabled 前其箭头为 227，
+  修后为 191。
+- **截图基线**：12 张变化——`select-07`（SelectSearch 打开）与
+  `extra-02`（Cascader）/ `extra-04`（TreeSelect）开启 ×4 主题。逐像素
+  diff：extra 标准 29px、紧凑 20px；select-07 标准 26px、紧凑 20px。
+  diff bbox 仅 10×6（标准）/7×5（紧凑，含外接框），全部落在右端箭头
+  字形，其余边框/正文/面板/布局像素零变化。亮色标准箭头最深像素
+  extra 109→199、SelectSearch 154→199（紧凑 132→208 / 170→208）；
+  暗色标准 extra 155→72、select-07 113→72（紧凑 133→63 / 98→63）。
+  另有 4 张 `select-22`（多选禁用）随 SelectMulti 禁用修复变化：标准
+  15211px、紧凑 11852px：旧白底→#f5f5f5（暗色 20→39），旧边框 236→217；
+  取消自动 50% 淡化后 tag 底回到 internal.FillSecondary（亮色 247→240），
+  tag 文字改 TextDisabled；箭头源码仍是 TextQuaternary，只是解除淡化后
+  视觉从 227 回到同值 TextDisabled 的 191。整个触发器底色重新着色，
+  标签位置/框体几何不变。
+  其余 golden 与 `gallery` 不变（共 16 张）。
+- **边界**：只对齐 suffix 箭头静态色；Select 系 clear 图标的静态色/
+  hover 背景仍有差异（SelectSearch 共享 `clearControl` hover 用
+  `t.Text`、SelectMulti clear 无 hover 色、triggerBox clear 用
+  `TextMuted` + `SurfaceHover`，v2 为 quaternary→tertiary 且无 hover 背景），
+  已记 §3；不改动 Cascader/TreeSelect 完整键盘导航等待办。
+- **独立审查**：只读子智能体对照 antd 6.7.2 `.ant-select-suffix` / v2
+  Select/triggerBox / MyGo v0.11.1 语义。首轮 P1=0；发现 P2：禁用
+  SelectMulti 仍被自动 50% 淡化（箭头 227、底白）而非其他四控件的
+  191/#f5f5f5，且旧文档把它写为“已正确”，§3 未登记；P3：暗色紧凑档
+  数字只写了标准档（应 extra 133→63、select-07 98→63）、测试注释把
+  antd suffix 禁用说成 TextDisabled（实际 suffix 显式仍 Quaternary）、
+  Tab 后未断 Focused、antd open+showSearch 的 SearchOutlined 差异未登记。
+  已逐项修：SelectMulti disabled 显式 `DimDisabled(false)` + FillDisabled
+  + `t.Border`, tag 文字 TextDisabled；加 5 个 disabled 子测（191/245）；
+  更新旧 Round11 multi disabled 期望为 #d9d9d9；数字/注释/断言/§3
+  SearchOutlined 全部改正，并新增 4 张 select-22 禁用基线。复核确认
+  **P1/P2/P3=0**：在临时副本只回退 select_multi.go 到 HEAD 时
+  `disabled_multi` 报箭头 227（want 191）；回退三处箭头源文件时
+  select/search hover 154、cascader/treeselect initial 109 仍被抓；
+  独立复跑全量、目标 -count=3、截图/Gallery、lint 与改动后 docs 测试均过。
+- **最终验证**：`go test -count=1 ./...` 全绿（ant 19.114s、samples 51.730s、
+  gallery 9.021s、docs/tutorial 25.099s、tools/docsite 13.483s、internal
+  0.564s 等）；`go test -count=1 ./samples -run '^TestControlScreenshots$'`
+  PASS 34.743s、`go test -count=1 ./gallery -run '^TestGalleryBaselines$'`
+  PASS 0.839s；`gofmt -l .` 无输出，`go vet ./...`、`golangci-lint run ./...`
+  （0 issues）、`go run ./internal/check`、`git diff --check` 通过；
+  `samples/testdata/golden` 恰有上述 16 张变化（12 箭头 + 4 多选禁用；
+  gallery 不变）。`TestUIUXMotion*` 31→32 个、token 子测 22 个；最终 docs
+  文案改动后复跑 `docs/tutorial` 19.105s、`tools/docsite` 10.350s PASS。
+  无头 Tester 未做真实桌面窗口人工验收（既有边界）。
+
 ## 3. 后续候选（待做，不声称完成）
 
 - Switch inner 的 padding/margin 文字滑动仍未做；Round 9 只补了按下
@@ -833,10 +910,14 @@
 - Segmented 禁用态仍沿用 v1 既有 item 静态底色/描边分支；v2 的禁用选中
   thumb 是否归类进统一绘制层，留后续逐个对照（本轮只扩展非禁用动效路径）。
 - v2 的点击 Wave（v0.11.1 有 DrawOver，但需要按该版本 Painter API 重写验证）。
-- v1 Select / SelectSearch 在 hover 时把箭头从 `TextQuaternary` 改成
-  `TextTertiary`；
-  antd 6.7.2 `.ant-select-suffix` 恒为 `colorTextQuaternary`，此静态差异
-  Round 10–12 未改。
+- Select 家族 clear 图标静态色/hover 仍未完整对齐 antd/v2：SelectSearch
+  的共享 `clearControl` hover 用 `t.Text` 而非 `TextTertiary`；SelectMulti
+  clear 无 hover 色；Cascader/TreeSelect `triggerBox` clear 用 `TextMuted`
+  + `SurfaceHover` 背景，而 v2 为 `TextQuaternary`→hover `TextTertiary`
+  且无 hover 背景。此差异 Round 13 只修了 suffix 箭头，未动 clear。
+- antd 6.7.2 `select/useIcons.js` 在 `open && showSearch` 时把 suffix
+  换成 SearchOutlined；v1 `SelectSearch` 仍画 Down（v2 同），打开时
+  图标未对齐，留后续切片。
 - Cascader / TreeSelect 本轮只补共享触发器：v2 的完整方向键导航（列/树
   高亮移动、左右下钻）、打开时已选文字 opacity .25、选项 200ms 状态色与
   列面板动效仍未做；`RolePopUpButton` leaf 下 clear 子按钮不在

@@ -108,12 +108,11 @@ func selectCore(c *ui.Context, selected *string, groups []SelectGroup, opts ...C
 				*selected = ""
 			}
 		}
-		// 箭头（antd .ant-select-arrow）：colorTextQuaternary，悬停 colorTextTertiary。
+		// 箭头（antd .ant-select-suffix）：启用恒 colorTextQuaternary，无
+		// hover/focus 变色；禁用 colorTextDisabled。
 		arrowColor := internal.TextQuaternary(t)
 		if cfg.disabled {
 			arrowColor = internal.TextDisabled(t)
-		} else if sel.Trigger.Hovered() {
-			arrowColor = internal.TextTertiary(t)
 		}
 		Icon(c, Down, IconSizeDIP(t.Space(3)), IconColor(arrowColor))
 	})

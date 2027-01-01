@@ -249,6 +249,28 @@
   光环，逐像素仅描边/环带变化，其余 golden/gallery 不变。
   详见 `docs/design/16-v1-v2-parity.md` §2 Round 12。
 
+### 静态样式对齐（Round 13）：Select 家族 suffix 箭头色
+
+- antd 6.7.2 `.ant-select-suffix` 启用恒 `colorTextQuaternary`，无
+  hover/focus 变色。v1 `Select` / `SelectSearch` 去掉 hover 升成
+  `TextTertiary` 的分支；`Cascader` / `TreeSelect` 共享 `triggerBox` 的
+  arrow 从 `TextMuted` 改为 `internal.TextQuaternary`；SelectMulti 启用态
+  本已正确。
+- 独立审查发现禁用 SelectMulti 仍被 `Disabled(true)` 的 MyGo 自动 50%
+  整树淡化（箭头 227、底白），与其余四控件的 191 / #f5f5f5 不一。补
+  `Disabled(true).DimDisabled(false)`、`FillDisabled` 底、`t.Border` 与
+  tag 文字 `TextDisabled`；修后五控件 disabled 一致。
+- 新增 `ant/uiux_select_suffix_color_test.go` 顶层 `TestUIUXMotionSelectSuffixStaticColor`
+  （`TestUIUXMotion*` 31→32、token 22），5 个启用于测采样标准亮色箭头区最深
+  像素：初始 / hover 320ms / Tab focus 320ms 均为 199,199,199；另 5 个
+  disabled 子测在 #f5f5f5 禁用底上均为 191。
+- 12 张打开态箭头截图基线更新（select-07 与 extra-02/04 ×4 主题），逐像素
+  仅右端箭头字形变化（extra 标准29px/紧凑20px，select-07 标准26px/紧凑20px），
+  另 4 张 select-22（多选禁用 ×4 主题）随禁用样式改为 #f5f5f5 底、
+  FillSecondary tag 与 TextDisabled 文字，箭头解除自动淡化后回到同值；
+  标签位置/框体几何不变。Select 系 clear 图标/悬停背景差异仍未改，已记 §3。
+  详见 `docs/design/16-v1-v2-parity.md` §2 Round 13。
+
 ## [1.0.2] - 2026-12-17
 
 ### 修复（v1.0.2）

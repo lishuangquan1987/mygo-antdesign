@@ -52,7 +52,10 @@ func SelectMulti(c *ui.Context, selected *[]string, options []string, opts ...Co
 		trigger.Label(loc().SelectMultiLabel)
 	}
 	if cfg.disabled {
-		trigger.Disabled(true)
+		// 与 v2 SelectMulti 对齐：禁用选择器显式灰底/描边 + 灰字，不再
+		// 叠 MyGo 的整棵子树 50% 自动淡化（会连箭头一起重复减淡）。
+		trigger.Disabled(true).DimDisabled(false)
+		trigger.Background(internal.FillDisabled(t)).Border(1, t.Border)
 	}
 	// v2/antd Select focused/open：activeBorderColor（colorPrimary）+ 2px
 	// 10% 光环；hover 用 hoverBorderColor。焦点态优先于 hover，禁用不响应。
@@ -94,7 +97,11 @@ func SelectMulti(c *ui.Context, selected *[]string, options []string, opts ...Co
 					if cfg.controlSize() == internal.SizeSmall {
 						tagFont = internal.FontText(t, 0.86)
 					}
-					ui.Text(c, v).TextColor(t.Text).FontSize(tagFont).PaddingStart(t.Space(1)).SingleLine()
+					tagColor := t.Text
+					if cfg.disabled {
+						tagColor = internal.TextDisabled(t)
+					}
+					ui.Text(c, v).TextColor(tagColor).FontSize(tagFont).PaddingStart(t.Space(1)).SingleLine()
 					x := ui.ButtonBase(c).Size(t.Space(3.5), t.Space(3.5)).
 						Radius(t.Space(1.75)).Center().Label(sprintf(loc().RemoveTagFormat, v))
 					if x.Hovered() {

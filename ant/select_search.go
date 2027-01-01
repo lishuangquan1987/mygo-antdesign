@@ -60,6 +60,7 @@ func SelectSearch(c *ui.Context, selected *string, options []string, opts ...Con
 		frame.Background(internal.FillDisabled(t))
 	}
 	var cb ui.ComboboxParts
+	// antd .ant-select-suffix：启用恒 colorTextQuaternary，无 hover/focus 变色。
 	arrowColor := internal.TextQuaternary(t)
 	frame.Children(func() {
 		// 包一层 Box：避免与上一页同位置的 TextArea 节点复用编辑器状态（同 TextInput）。
@@ -87,9 +88,6 @@ func SelectSearch(c *ui.Context, selected *string, options []string, opts ...Con
 				frame.Border(1, inputStatusColor(t, controlStatus(cfg)))
 			case controlStatus(cfg) != "":
 				frame.Border(1, inputStatusBase(t, controlStatus(cfg)))
-			}
-			if frame.Hovered() {
-				arrowColor = internal.TextTertiary(t)
 			}
 		} else {
 			arrowColor = internal.TextDisabled(t)

@@ -425,12 +425,10 @@ func testSelectFamilyStatusSubtests(t *testing.T, search bool, aria string) {
 
 	t.Run("disabled", func(t *testing.T) {
 		tt, pxBorder, pxShadow := selectFamilyStatusTester(t, aria, search, false, ant.Disabled(true))
-		// SelectMulti 的 ButtonBase 禁用描边是 #ececec；SelectSearch 外框沿用
-		// controlBorder 的 #d9d9d9，禁用仅换填充底和文字色。
-		wantBorder := uint8(236)
-		if search {
-			wantBorder = 217
-		}
+		// Round13 起 SelectMulti 禁用也显式用 v2 的 t.Border #d9d9d9 +
+		// FillDisabled（不再吃 ButtonBase 的自动 #ececec/50% 淡化）；
+		// SelectSearch 外框同值。
+		wantBorder := uint8(217)
 		if !uiuxMotionRGB(pxBorder(), wantBorder, wantBorder, wantBorder) || !uiuxMotionRGB(pxShadow(), 255, 255, 255) {
 			t.Fatalf("%s disabled 初始描边/阴影 = %v/%v，want %d/白", aria, pxBorder(), pxShadow(), wantBorder)
 		}

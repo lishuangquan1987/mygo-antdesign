@@ -229,6 +229,7 @@ func Toggle(c *ui.Context, on *bool, label string, opts ...ControlOption) ui.Ele
 			Padding(0, t.Space(3)).
 			Radius(t.Radius).
 			Center()
+		el.Cursor(choiceCursor(cfg))
 		if cfg.label != "" {
 			el.Label(cfg.label)
 		}
@@ -342,6 +343,7 @@ func ToggleGroup(c *ui.Context, selected *int, labels []string, opts ...ControlO
 				Height(internal.ControlHeight(t, cfg.controlSize())).
 				Padding(0, t.Space(4)).
 				Center()
+			it.Cursor(choiceCursor(cfg))
 			// 连体按钮：只有首尾外角是圆角，中间项保持直角，接缝才连贯。
 			switch {
 			case i == 0 && last:

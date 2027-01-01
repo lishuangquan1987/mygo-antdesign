@@ -1766,6 +1766,83 @@
   顶层 40、motion token 22、golden diff 0（controls 1416 张）。最终文档
   回填后复跑 `docs/tutorial` / `tools/docsite` PASS。
 
+### Round 25（2027-01-01）：Checkbox / Radio / Radio.Button 选择族光标对齐
+
+- **背景**：antd 6.7.2 `checkbox/style/index.js` 的 wrapper（:33）与内部
+  checkbox（:52）、input（:95）均 `cursor:pointer`；wrapper-disabled
+  （:180）与 checkbox-disabled/input（:186）均 `not-allowed`。
+  `radio/style/index.js` 的 wrapper（:120）、Radio（:148）、input（:180）
+  为 pointer；wrapper-disabled（:129）、Radio-disabled/input（:205-211）、
+  disabled+span（:221）为 not-allowed。Radio.Button wrapper（:281）为
+  pointer、其 disabled（:440）为 not-allowed。本轮之前 v1 仅 Button/Switch/
+  Segmented/原生链接设置过 cursor；Checkbox、CheckboxState、
+  CheckboxGroup、Radio、Toggle、ToggleGroup（antd Radio.Button 语义）
+  探针全部落回 CursorDefault(0)。本轮补这些选择族控件的 cursor。
+- **实现**：`ant/checkbox.go` 新增包内 `choiceCursor(cfg)`：`cfg.disabled`
+  → CursorNotAllowed，否则 CursorPointer；`Checkbox`、`CheckboxState`、
+  `Radio` 的 `CheckboxBase`/`CheckboxStateBase`/`RadioBase` 整行 root 设它，
+  `CheckboxGroup` 主框（CheckboxStateBase）也设；子框沿既有原子计数把
+  `cfg.disabled` 置 true，经 Checkbox 同一 helper 生效。`ant/segmented.go`
+  的 `Toggle` 只在可点击的 `ToggleBase` `el` 设（host Row 的空白保持
+  default），`ToggleGroup` 对每个 `parts.Segment(i)` item 设（组容器本身
+  不设，outline/solid 共用）；全部回启用逐帧重设回 pointer。没有新增
+  loading 规则（这些控件不支持 Loading），也没有 Cursor Transition；
+  未改 token、导出 API、颜色、几何、golden 或 v2。
+- **回归**：新增 `ant/uiux_choice_cursor_test.go` 顶层
+  `TestUIUXChoiceCursor`（非 `TestUIUXMotion*`，motion 顶层仍 40、token
+  22 不变）6 个子测：
+  - checkbox_and_state：Checkbox 已选根/文字 pointer；CheckboxState 初始
+    CheckMixed 根/文字 pointer，切 CheckOff/CheckMixed/CheckOn 后文字仍
+    pointer；hover 文字中切 disabled 当帧 not-allowed，回启用 pointer；
+    禁用 Checkbox 时 CheckboxState 仍 pointer、禁用 CheckboxState 时
+    Checkbox 仍 pointer；移出区域 default。
+  - checkbox_group_propagates：CheckboxGroup 主框与两个子框的根/文字
+    pointer；组 disabled 当帧传播到全部三者 not-allowed；回启用 pointer，
+    区域外 default；主框↔首子框 Outer wrap Gap 与邮件↔短信子列 Gap
+    均 default（锁住 wrap/子列过度设 pointer）。
+  - radio_states：Radio 启用且已选/未选的根与文字 pointer；禁用已选/
+    未选均 not-allowed；未选启用→disabled 当帧 not-allowed，禁用中改选中
+    仍 not-allowed，回启用 pointer，区域外 default；RadioGroup 行间 Gap
+    为 default（锁住组容器过度设 pointer）。
+  - toggle_states：Toggle 选中根/文字 pointer→未选中 pointer→disabled
+    当帧 not-allowed→回启用 pointer；Toggle host 外侧空白 default。
+  - toggle_group_outline / toggle_group_solid：两个 Option 下三个 item 的
+    根/文字 pointer；整组 disabled 当帧全部 item not-allowed；回启用
+    pointer，组外侧空白 default。
+- **边界**：v1 Checkbox/Radio 的根行在 Column 中被交叉轴拉伸成整列宽
+  （既有可点击范围与布局），cursor 跟随该可点击 root；antd wrapper 是
+  inline-flex 内容宽，本轮不改布局。CheckboxGroup 外层 wrap/内层子列、
+  RadioGroup、Toggle host Row、ToggleGroup 组容器本身都不设 cursor；
+  RadioGroup 没有组级 Disabled 选项（既有 API），本轮不扩 API。Loading
+  对选择族不生效。未逐一断言的组合：Checkbox checked+disabled、Toggle
+  选中+disabled（A 探针均得 not-allowed）、CheckboxState
+  CheckOff/CheckMixed 的 disabled、CheckboxGroup 子框单独 Disabled(true)
+  （组启用）；实现 `choiceCursor` 只看 cfg.disabled，checked/on 不参与
+  （A 另探针组禁用+子 Disabled(false) 仍 not-allowed）。ToggleGroup 三项
+  无缝铺满 48+47+47=142，给 group 容器加 pointer 也不可观测，属等价
+  mutant，未断言；只断组外空白 default。
+- **旧 HEAD 与独立审查**：旧 HEAD 04e720b4 源码 + 冻结测试 6/6 子测
+  FAIL，各首项 pointer 断言 cursor=0（test:90/176/232/273/322/322）；
+  当前 6/6 PASS、`-count=3` PASS0.430s（B 独立 `-count=3` PASS0.987s、
+  `-count=20` PASS1.547s）。两名只读审查核对 antd es 行号、实现、坐标与
+  测试，最终 **P1=0、P2=0，可提交**。Lead 13 个 mutant 全抓（删
+  Checkbox/CheckboxState/CheckboxGroup 主框/Radio 各自 root、choiceCursor
+  恒 pointer、wrap/子列/RadioGroup/host 空白设 pointer、删 Toggle el、
+  ToggleGroup 无 cursor/只首项/仅 outline）；A 独立核出删 CheckboxGroup
+  disabled 传播、Toggle 移到 host 等全抓；B 15 个 mutant 14 抓，唯一
+  存活为 ToggleGroup group.Cursor 等价 mutant（三项无缝铺满，未断言/
+  不可观测）。A 指出并已补抓的两个容器过覆盖 mutant 即子列、RadioGroup
+  行间 Gap；B 的 P3 覆盖备忘（未逐一断言的组合、等价 mutant）已并入
+  边界。
+- **最终验证**：`go test -count=1 ./...` 全绿（ant 56.427s、samples
+  42.507s、docs/tutorial 23.447s、tools/docsite 12.590s、gallery 6.871s、
+  internal 0.630s 等）；目标 `-count=3` PASS0.430s；`TestControlScreenshots`
+  PASS20.034s、`TestGalleryBaselines` PASS2.636s；`gofmt -l .` 空、
+  `go vet ./...`、`golangci-lint run ./...`（0 issues）、
+  `go run ./internal/check`、`git diff --check` 全过；`TestUIUXMotion*`
+  顶层 40、motion token 22、controls golden 1416 diff 0。最终文档回填后
+  复跑 `docs/tutorial` / `tools/docsite` PASS。
+
 ## 3. 后续候选（待做，不声称完成）
 
 - Segmented 的 disabled cursor 与禁用↔启用文字/背景过渡已在 Round 20
@@ -1773,8 +1850,10 @@
   已在 Round 21 对齐并验证禁用↔启用往返。antd Button 的 pointer/loading
   default/disabled not-allowed（disabled+loading 取 not-allowed）与 Switch
   的 pointer、loading/disabled not-allowed 及 v1 自有的 SwitchWithLabel
-  可点击文字光标已在 Round 24 对齐；其余控件仍未逐一处理（v2 的 cursor
-  仍未改）。
+  可点击文字光标已在 Round 24 对齐；antd Checkbox / CheckboxState /
+  CheckboxGroup、Radio、Radio.Button（v1 Toggle / ToggleGroup）
+  的 Checkbox/Radio wrapper（含 disabled）cursor 已在 Round 25 对齐；
+  其余控件仍未逐一处理（v2 的 cursor 仍未改）。
 - v2 的点击 Wave（v0.11.1 有 DrawOver，但需要按该版本 Painter API 重写验证）。
 - Select 家族 clear 的 12px CloseCircleFilled、静态/hover/focus-visible
   色、disabled 隐藏与 Select clear 显示时隐藏 suffix 已在 Round 15 对齐；

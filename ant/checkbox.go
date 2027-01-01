@@ -31,6 +31,7 @@ func Checkbox(c *ui.Context, checked *bool, label string, opts ...ControlOption)
 	// 位于 CheckboxGroup 内时把状态指针登记给组，供主框推导全选 / 半选。
 	checkboxGroupRegister(checked)
 	row := ui.CheckboxBase(c, checked).Gap(t.Space(2)).AlignItems(ui.Center)
+	row.Cursor(choiceCursor(cfg))
 	if cfg.label != "" {
 		row.Label(cfg.label)
 	}
@@ -56,6 +57,17 @@ func checkboxLabelColor(t *ui.Theme, cfg *controlConfig) ui.Color {
 		return internal.TextDisabled(t)
 	}
 	return t.Text
+}
+
+// choiceCursor 是 antd Checkbox / Radio / Radio.Button wrapper 的光标：
+// 启用 pointer，disabled not-allowed（checkbox/style/index.js:33、:180；
+// radio/style/index.js:120、:129、:281、:440）。CheckboxState 与
+// CheckboxGroup 主框是同一类选择控件，Toggle / ToggleGroup 是 Radio.Button。
+func choiceCursor(cfg *controlConfig) ui.Cursor {
+	if cfg.disabled {
+		return ui.CursorNotAllowed
+	}
+	return ui.CursorPointer
 }
 
 // checkboxMarkMotion 把一个标记的 Scale 与透明度各自用 AnimateTo 补间，再写回元素。
@@ -185,6 +197,7 @@ func CheckboxState(c *ui.Context, state *ui.CheckState, label string, opts ...Co
 	applyOptions(cfg, opts)
 	t := c.Theme()
 	row := ui.CheckboxStateBase(c, state).Gap(t.Space(2)).AlignItems(ui.Center)
+	row.Cursor(choiceCursor(cfg))
 	if cfg.label != "" {
 		row.Label(cfg.label)
 	}
@@ -265,6 +278,7 @@ func CheckboxGroup(c *ui.Context, label string, fn func(), opts ...ControlOption
 			*motionReady = true
 		}
 		all := ui.CheckboxStateBase(c, &state).Gap(t.Space(2)).AlignItems(ui.Center)
+		all.Cursor(choiceCursor(cfg))
 		if cfg.label != "" {
 			all.Label(cfg.label)
 		}
@@ -339,6 +353,7 @@ func Radio[T comparable](c *ui.Context, selected *T, value T, label string, opts
 
 	on := *selected == value
 	row := ui.RadioBase(c, selected, value).Gap(t.Space(2)).AlignItems(ui.Center)
+	row.Cursor(choiceCursor(cfg))
 	if cfg.label != "" {
 		row.Label(cfg.label)
 	}

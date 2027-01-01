@@ -608,6 +608,33 @@
   motion40/token22/golden1416 diff0不变。详见
   `docs/design/16-v1-v2-parity.md` §2 Round 24。
 
+### 静态/交互对齐（Round 25）：Checkbox / Radio / Radio.Button 选择族光标
+
+- antd 6.7.2 Checkbox wrapper/内部 checkbox/input（checkbox/style/index.js:33、
+  52、95）pointer，wrapper-disabled/checkbox-disabled/input（:180、186）
+  not-allowed；Radio wrapper/Radio/input（radio/style/index.js:120、148、180）
+  pointer，wrapper-disabled/Radio-disabled+span（:129、205-211、221）
+  not-allowed；Radio.Button wrapper pointer（:281）、disabled not-allowed
+  （:440）。v1 此前这族全落回 CursorDefault。
+- `ant/checkbox.go` 新增包内 `choiceCursor(cfg)`（disabled→not-allowed，否则
+  pointer），用于 Checkbox/CheckboxState/CheckboxGroup 主框/Radio 的 root；
+  CheckboxGroup 子框沿既有 disabled 传播；`ant/segmented.go` 的 Toggle
+  ToggleBase 与 ToggleGroup 每个 item（outline/solid 共用）设之，host Row、
+  组容器、空白不设。未改 token/API/颜色/几何/golden/v2，Cursor 按帧重设。
+- 新增顶层 `TestUIUXChoiceCursor`（ant/uiux_choice_cursor_test.go；非
+  TestUIUXMotion*，motion 顶层仍40/token22）6子测：Checkbox+CheckboxState
+  状态/动态 disabled 与互不影响、CheckboxGroup 传播（含 wrap/子列 Gap
+  default）、Radio 启用/禁用已选未选及动态切换（含 RadioGroup 行间 Gap）、
+  Toggle 选中/未选/disabled、ToggleGroup outline+solid 全 item。旧 HEAD
+  04e720b4 + 冻结测试6/6 FAIL cursor=0（:90/176/232/273/322/322）；Lead
+  13 个 mutant 全抓；A/B 独立复核（B 15 个中14抓，唯一存活为三项铺满的
+  ToggleGroup group.Cursor 等价 mutant）；独立审查最终 P1/P2=0。最终全量
+  全绿（ant56.427s/samples42.507s/docs23.447s/docsite12.590s/gallery6.871s/
+  internal0.630s）、目标-count3 PASS0.430s、截图20.034s/Gallery2.636s、
+  gofmt/vet/lint(0 issues)/internal-check/diff-check全过、
+  motion40/token22/golden1416 diff0不变。详见
+  `docs/design/16-v1-v2-parity.md` §2 Round 25。
+
 ## [1.0.2] - 2026-12-17
 
 ### 修复（v1.0.2）

@@ -8,6 +8,18 @@ import (
 	"github.com/lishuangquan1987/mygo-antdesign/internal"
 )
 
+// selectMultiOptionCursor：antd select/style/dropdown.js:121-126 的
+// `.ant-select-item-option-disabled { cursor:not-allowed }`。rc-select
+// OptionList 的 overMaxCount（multiple 且已达到 maxCount）会让未选项进入
+// mergedDisabled，而已选项仍可点（用于移除）；v1 的 maxCount 点击 guard
+// 正是“未选且已达上限不允许新增”，cursor 必须同口径，不能一律 pointer。
+func selectMultiOptionCursor(cfg *controlConfig, selected []string, opt string) ui.Cursor {
+	if cfg.maxCount > 0 && len(selected) >= cfg.maxCount && !slices.Contains(selected, opt) {
+		return ui.CursorNotAllowed
+	}
+	return ui.CursorPointer
+}
+
 // SelectMulti 多选下拉（antd Select mode="multiple"）。selected 由调用方
 // 持有，点击选项切换选中，触发器内以标签展示已选：
 //
@@ -122,7 +134,7 @@ func SelectMulti(c *ui.Context, selected *[]string, options []string, opts ...Co
 			if showClear {
 				// 清除图标（antd allowClear）：有选中项且悬停 / 聚焦 / 触屏上出现，替代下拉箭头。
 				x = ui.ButtonBase(c).Size(t.Space(4), t.Space(4)).Radius(t.Space(2)).
-					Center().Label(loc().ClearSelect).KeepFocus()
+					Center().Label(loc().ClearSelect).KeepFocus().Cursor(ui.CursorPointer)
 			}
 			iconColor := selectClearIconColor(t, trigger, showClear && (x.Hovered() || x.FocusVisible()))
 			if showClear {
@@ -156,7 +168,7 @@ func SelectMulti(c *ui.Context, selected *[]string, options []string, opts ...Co
 		}
 		box.Children(func() {
 			for _, opt := range options {
-				item := ui.ButtonBase(c).FillWidth().
+				item := ui.ButtonBase(c).FillWidth().Cursor(selectMultiOptionCursor(cfg, *selected, opt)).
 					Height(internal.ControlHeight(t, cfg.controlSize())).
 					Padding(0, t.Space(2)).
 					Radius(t.Radius * 0.67).

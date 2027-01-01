@@ -113,7 +113,7 @@ func SelectSearch(c *ui.Context, selected *string, options []string, opts ...Con
 			var x ui.Element
 			if showClear {
 				x = ui.ButtonBase(c).Size(t.Space(4), t.Space(4)).Radius(t.Space(2)).
-					Center().Label(loc().Clear).KeepFocus()
+					Center().Label(loc().Clear).KeepFocus().Cursor(ui.CursorPointer)
 			}
 			iconColor := selectClearIconColor(t, frame, showClear && (x.Hovered() || x.FocusVisible()))
 			if showClear {
@@ -157,7 +157,7 @@ func SelectSearch(c *ui.Context, selected *string, options []string, opts ...Con
 			Border(1, t.Border).
 			Shadow(0, 6, 16, 0, internal.PanelShadow(t))
 		for _, opt := range matched {
-			item := cb.Item(opt).
+			item := cb.Item(opt).Cursor(ui.CursorPointer).
 				Height(internal.ControlHeight(t, cfg.controlSize())).
 				Padding(0, t.Space(2)).
 				Radius(t.Radius * 0.67).

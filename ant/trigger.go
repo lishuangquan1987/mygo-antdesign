@@ -103,7 +103,7 @@ func triggerBox(c *ui.Context, t *ui.Theme, text string, isPlaceholder bool, cfg
 				// Focus 回触发器（Round17，对齐 antd 的 preventDefault +
 				// container.focus）。
 				x = ui.ButtonBase(c).Size(t.Space(4), t.Space(4)).Radius(t.Radius).Center().
-					Label(loc().ClearSelect).TabStop(false).FocusRing(false).KeepFocus()
+					Label(loc().ClearSelect).TabStop(false).FocusRing(false).KeepFocus().Cursor(ui.CursorPointer)
 			}
 			iconColor := selectClearIconColor(t, el, showClear && (x.Hovered() || x.FocusVisible()))
 			if showClear {

@@ -635,6 +635,44 @@
   motion40/token22/golden1416 diff0不变。详见
   `docs/design/16-v1-v2-parity.md` §2 Round 25。
 
+### 静态/交互对齐（Round 26）：Select 家族菜单项与 clear 光标
+
+- antd 6.7.2 `select/style/dropdown.js:86` 的 `.ant-select-item` pointer
+  （组标题 :93 default、disabled option :126 not-allowed）；
+  `select/style/index.js:70` 的 `.ant-select-clear` pointer。v1 options 无逐项 Disabled
+  字段，但 SelectMultiMaxCount 满额未选项是有效 disabled（rc-select 1.12
+  OptionList overMaxCount，v1 点击 guard 同条件；已选可移除），所以
+  SelectMulti 满额未选 not-allowed、其余选项 pointer。v1 七个
+  菜单构造入口（Select/SelectGrouped/SelectOf、SelectMulti、SelectSearch、
+  Combobox/Autocomplete，4 处 item 循环）的选项与 5 个 clear 创建点
+  （覆盖上述 7 个加 Cascader/TreeSelect，共 9 个公开构造入口）此前均为
+  CursorDefault。
+- select.go sel.Item 链、select_search.go/combobox.go cb.Item 链各加
+  Cursor(ui.CursorPointer)；select_multi.go option 链改接包内
+  selectMultiOptionCursor(cfg,*selected,opt)：maxCount>0 且 len>=maxCount
+  且未选 → CursorNotAllowed，否则 pointer（已选可移除）；五个 clear 创建点
+  （select.go/select_multi.go/select_search.go/combobox.go/trigger.go）x 链
+  加同一 Cursor，组标题不设。无 token/Transition/颜色/几何/点击/Access 变更，
+  未改 API/golden/v2；trigger 根、show-search text、disabled、multi remove、
+  suffix、滚动条 cursor 仍留 §3。
+- 新增顶层 `TestUIUXSelectMenuClearCursor`（ant/uiux_select_menu_clear_cursor_test.go；
+  非 TestUIUXMotion*，motion顶层仍40/token22）14子测：5 组 menu
+  （select/multi/search/combobox/autocomplete，各断两项选项 pointer）+
+  menu_multi_max_count（maxCount=1 满额已选 pointer、未选 notallowed、
+  点击不新增）+ SelectGrouped 选项 pointer/组标题 default + 7 组 clear
+  （7 个 kind）；
+  覆盖 7 个菜单构造入口（4 处 item 循环；SelectOf 共用 selectCore 未单独
+  直测）与 5 个 clear 创建点/9 个公开构造入口。P3 覆盖备忘见 §2。
+- 旧 HEAD 2d1e1947 + 最新 14 子测 14/14 FAIL cursor=0；当前 14/14 PASS。
+  A 指出计数 P2（已统一 7 菜单入口/9 clear 构造入口）、B 实测发现
+  SelectMultiMaxCount 满额未选 disabled 的 P2（Lead 已修为 notallowed，
+  已选仍 pointer）；Lead 14 个与 B 17 个非等价定向 mutant 全抓；独立审查
+  最终 P1/P2=0。最终全量全绿（ant92.463s/samples66.515s/docs46.302s/
+  docsite28.972s/gallery10.546s/internal2.333s）、目标-count3 PASS0.382s、
+  截图18.417s/Gallery0.463s、gofmt/vet/lint(0 issues)/internal-check/
+  diff-check全过、motion40/token22/golden1416 diff0不变。详见
+  `docs/design/16-v1-v2-parity.md` §2 Round 26。
+
 ## [1.0.2] - 2026-12-17
 
 ### 修复（v1.0.2）

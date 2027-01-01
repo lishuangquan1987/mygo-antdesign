@@ -101,7 +101,7 @@ func selectCore(c *ui.Context, selected *string, groups []SelectGroup, opts ...C
 				// 悬停或 focus-visible 为 colorIcon，切换走 200ms CSS ease color 补间。
 				// 有选中项且悬停 / 聚焦 / 触屏上出现（与 SelectMulti / Cascader 的门控一致）。
 				x = ui.ButtonBase(c).Size(t.Space(4), t.Space(4)).Radius(t.Space(2)).
-					Center().Label(loc().ClearSelect).KeepFocus()
+					Center().Label(loc().ClearSelect).KeepFocus().Cursor(ui.CursorPointer)
 			}
 			iconColor := selectClearIconColor(t, sel.Trigger, showClear && (x.Hovered() || x.FocusVisible()))
 			if showClear {
@@ -143,7 +143,7 @@ func selectCore(c *ui.Context, selected *string, groups []SelectGroup, opts ...C
 				})
 			}
 			for _, opt := range grp.Options {
-				item := sel.Item(opt).
+				item := sel.Item(opt).Cursor(ui.CursorPointer).
 					Height(internal.ControlHeight(t, internal.SizeMiddle)).
 					Padding(0, t.Space(3)).
 					Radius(internal.ControlRadius(t, Small)).

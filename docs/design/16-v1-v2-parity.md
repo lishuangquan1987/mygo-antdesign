@@ -1843,6 +1843,90 @@
   顶层 40、motion token 22、controls golden 1416 diff 0。最终文档回填后
   复跑 `docs/tutorial` / `tools/docsite` PASS。
 
+### Round 26（2027-01-01）：Select 家族下拉菜单项与 clear 光标
+
+- **背景**：antd 6.7.2 `select/style/dropdown.js:86` 的 `.ant-select-item`
+  `cursor:pointer`、`:93` 组标题 default、`:126` disabled option
+  not-allowed。v1 的 Select 家族 options 是 `[]string` / `SelectGroup`，没有
+  按项禁用字段，但 `SelectMultiMaxCount(n)` 满额时未选项会进入有效 disabled
+  （`@rc-component/select` 1.12 OptionList:60/391 的 `overMaxCount` /
+  `mergedDisabled`；v1 既有点击 guard 同条件，已选项仍可点移除），所以
+  SelectMulti 满额未选项用 not-allowed、其余普通选项 pointer、组标题 default。
+  `select/style/index.js:70` 的 `.ant-select-clear` 为 `cursor:pointer`，
+  clear 仅在未禁用且 hover/focus/触屏时出现，无 disabled 变体。菜单项来自
+  7 个公开构造入口（Select/SelectGrouped/SelectOf 共用 selectCore、
+  SelectMulti、SelectSearch、Combobox/Autocomplete 共用 comboboxCore；
+  4 处 item 循环）；clear 由 5 个创建点覆盖 9 个公开构造入口（上述 7 个
+  加 Cascader/TreeSelect 的 triggerBox）。此前探针均落回 CursorDefault(0)。
+  本轮只补这两块。
+- **实现**：`ant/select.go` 的 `sel.Item(opt)` 链、`ant/select_search.go` /
+  `ant/combobox.go` 的 `cb.Item(opt)` 链各接 `Cursor(ui.CursorPointer)`；
+  `ant/select_multi.go` 的 `ui.ButtonBase` 选项链改接包内
+  `selectMultiOptionCursor(cfg, *selected, opt)`：
+  `cfg.maxCount > 0 && len(*selected) >= cfg.maxCount && !slices.Contains(*selected, opt)`
+  → CursorNotAllowed，否则 CursorPointer（与既有 maxCount 点击 guard 同条件，
+  已选仍可移除）；组标题不设。
+  select.go / select_multi.go / select_search.go / combobox.go / trigger.go
+  （Cascader·TreeSelect 的 triggerBox）五个 clear 创建点的 `x` 链加
+  `Cursor(ui.CursorPointer)`，共覆盖 9 个公开构造入口。无新增 token、Transition、颜色、
+  几何、点击/Access/键盘变化；Round15 静态色、Round17 焦点、Round23 color
+  过渡都不变，未改导出 API、golden 或 v2。
+- **回归**：新增 `ant/uiux_select_menu_clear_cursor_test.go` 顶层
+  `TestUIUXSelectMenuClearCursor`（非 `TestUIUXMotion*`，motion 顶层仍 40、
+  token 22 不变）14 个子测：
+  - menu_select / menu_multi / menu_search / menu_combobox /
+    menu_autocomplete：以空值点击 trigger 打开后，分别 hover「北京」「上海」
+    两项都 CursorPointer（5 个直接 kind 子测；与 menu_grouped 一起覆盖
+    4 处 item 循环和 7 个公开构造入口，SelectOf 共用 selectCore 未单独
+    直测；Autocomplete 共用 comboboxCore）。
+  - menu_multi_max_count：tags=["北京"] + SelectMultiMaxCount(1) 打开后，
+    `AccessByRole(ui.RoleButton,"北京")` 已选项 pointer（可移除）、未选
+    「上海」not-allowed；点击上海后 tags 仍 ["北京"]（disabled 不新增）。
+  - menu_grouped_header_default：SelectGrouped 选项 pointer，组标题「华东」
+    default（锁住不把面板整块设 pointer）。
+  - clear_select / clear_multi / clear_search / clear_combobox /
+    clear_autocomplete / clear_cascader / clear_treeselect：移动 trigger 让
+    clear 出现后，把指针移到 clear 中心，cursor=pointer（7 组 kind 子测，
+    对应 5 个 clear 创建点 / 9 个公开构造入口）。
+- **边界**：本轮只补选项与 clear 的 cursor 端点。Select/SelectMulti 根
+  trigger（antd `select-input.js:107` pointer）、SelectSearch/Combobox/
+  Autocomplete 的 show-search 根 `cursor:text`（:280-282）、disabled 根/input
+  `not-allowed`（:178-185）、SelectMulti 标签 remove pointer
+  （select-input-multiple.js:97）、suffix `cursor:inherit`（:154）、滚动条
+  （dropdown.js:79）等都仍未做并留 §3。options API 没有按项 Disabled
+  字段；唯一能由现有 API 触发的 disabled option 即 SelectMulti 满额未选项，
+  已由 menu_multi_max_count 覆盖（antd dropdown.js:121-126）。普通选项 hover
+  的 pointer 已覆盖（未另断 Highlighted/键盘高亮状态）；单选 chosen 已选
+  pointer 未另断（实现无条件 pointer），SelectMulti 满额已选 pointer 已断。
+  覆盖备忘：SelectOf 未直接
+  子测（共用 selectCore），
+  SelectGrouped/SelectOf 的 clear 也未单独 kind（共用 selectCore）；
+  非分组 SelectMulti/SelectSearch/Combobox 的面板空白/内部 Gap 保持
+  default 未单独断言（SelectGrouped 组标题 default 会间接抓 selectCore
+  整面板 pointer）；单选仅 !chosen 才设 pointer 这类变体在空值菜单测试下
+  存活（当前实现无条件设 pointer）。
+- **旧 HEAD 与独立审查**：旧 HEAD 2d1e1947 源码 + 冻结的 14 子测
+  14/14 FAIL（cursor=0：test:75 五菜单、:104 maxCount 已选、:147 分组、
+  :186 七个 clear）；当前 14/14 PASS、`-count=3` PASS0.382s（B 独立
+  `-count=3` / `-count=20` PASS）。两名只读审查核对 antd es / rc-select
+  1.12 行号、7 菜单入口/4 处循环、5 clear 创建点/9 公开构造入口、坐标与
+  测试。A 首轮 P1=0，指出计数 P2（已统一 7 菜单入口/9 clear 构造入口，
+  并明确 SelectOf 未直测）；B 实测发现 P2：SelectMultiMaxCount 满额未选项
+  属有效 disabled（rc-select OptionList:60/391、antd dropdown.js:121-126），
+  初版无条件 pointer 错误。已改 `selectMultiOptionCursor`（满额未选
+  NotAllowed、已选仍 Pointer）并新增 menu_multi_max_count；B 复验最终
+  **P1=0、P2=0，可提交**。Lead 14 个与 A/B 独立定向 mutant 全抓（B 17 个
+  非等价 mutant 全抓；含 head/panel pointer、各 option/clear site、maxCount
+  always-pointer/ignore-selected/wrong-boundary）。P3 覆盖备忘已入边界。
+- **最终验证**：`go test -count=1 ./...` 全绿（ant 92.463s、samples
+  66.515s、docs/tutorial 46.302s、tools/docsite 28.972s、gallery 10.546s、
+  internal 2.333s 等）；目标 `-count=3` PASS0.382s；`TestControlScreenshots`
+  PASS18.417s、`TestGalleryBaselines` PASS0.463s；`gofmt -l .` 空、
+  `go vet ./...`、`golangci-lint run ./...`（0 issues）、
+  `go run ./internal/check`、`git diff --check` 全过；`TestUIUXMotion*`
+  顶层 40、motion token 22、controls golden 1416 diff 0。最终文档回填后
+  复跑 `docs/tutorial` / `tools/docsite` PASS。
+
 ## 3. 后续候选（待做，不声称完成）
 
 - Segmented 的 disabled cursor 与禁用↔启用文字/背景过渡已在 Round 20
@@ -1853,7 +1937,11 @@
   可点击文字光标已在 Round 24 对齐；antd Checkbox / CheckboxState /
   CheckboxGroup、Radio、Radio.Button（v1 Toggle / ToggleGroup）
   的 Checkbox/Radio wrapper（含 disabled）cursor 已在 Round 25 对齐；
-  其余控件仍未逐一处理（v2 的 cursor 仍未改）。
+  antd Select 家族 7 个菜单构造入口（4 处 item 循环）的选项与 5 处 clear
+  创建点（覆盖 9 个公开构造入口；7 组 clear kind 子测）的 pointer cursor，
+  以及 SelectMultiMaxCount 满额未选 not-allowed，已在 Round 26 对齐；
+  Select trigger 根 pointer/show-search text/disabled、SelectMulti 标签
+  remove、滚动条等仍待做；其余控件仍未逐一处理（v2 的 cursor 仍未改）。
 - v2 的点击 Wave（v0.11.1 有 DrawOver，但需要按该版本 Painter API 重写验证）。
 - Select 家族 clear 的 12px CloseCircleFilled、静态/hover/focus-visible
   色、disabled 隐藏与 Select clear 显示时隐藏 suffix 已在 Round 15 对齐；

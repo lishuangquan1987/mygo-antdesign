@@ -93,7 +93,7 @@ func comboboxCore(c *ui.Context, selected *string, options []string, opts []Cont
 				// focus-visible colorIcon（TextTertiary）；不是输入 clearControl 的
 				// hover t.Text。
 				x = ui.ButtonBase(c).Size(t.Space(4), t.Space(4)).Radius(t.Space(2)).
-					Center().Label(loc().Clear).KeepFocus()
+					Center().Label(loc().Clear).KeepFocus().Cursor(ui.CursorPointer)
 			}
 			iconColor := selectClearIconColor(t, frame, showClear && (x.Hovered() || x.FocusVisible()))
 			if showClear {
@@ -117,7 +117,7 @@ func comboboxCore(c *ui.Context, selected *string, options []string, opts []Cont
 			Border(1, t.Border).
 			Shadow(0, 6, 16, 0, internal.PanelShadow(t))
 		for _, opt := range options {
-			item := cb.Item(opt).
+			item := cb.Item(opt).Cursor(ui.CursorPointer).
 				Height(internal.ControlHeight(t, cfg.controlSize())).
 				Padding(0, t.Space(2)).
 				Radius(t.Radius * 0.67).

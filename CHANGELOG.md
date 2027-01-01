@@ -733,6 +733,47 @@
   internal-check/diff-check 全过、motion40/token22/golden1416（4 张
   select-22 更新）。详见 `docs/design/16-v1-v2-parity.md` §2 Round 28。
 
+### 静态/交互对齐（Round 29）：Pagination cursor 与整器 disabled 传播
+
+- antd 6.7.2 `pagination/style/index.js:326、333、421` 页码项/prev/
+  next/jump pointer；`:12-56` 整器 `-disabled` 和 rc-pagination
+  `Pagination.js:395-400、419-424` 首末页单边箭头 `-disabled` 为
+  not-allowed。v1 此前页码/箭头 cursor 全 default(0)、Access
+  Disabled=false；PaginationDisabled 仅 guard 回调，pageSize Select
+  仍 pointer、quickJumper 可聚焦并真实改页。TextInput disabled 时
+  MyGo editable 自动 text，antd `input/style/variants.js:7-16` 要求
+  not-allowed。
+- `ant/nav.go` 新增 `paginationCursor(disabled)`；Pagination 页码项与
+  prev/next 按钮加 `Disabled(disabled).DimDisabled(false)` 与该 cursor；
+  `PaginationPageSize` Select、`PaginationQuickJumper` TextInput 传
+  `Disabled(cfg.disabled)`，OnSubmit 加 cfg.disabled guard；
+  `ant/input.go` TextInput 禁用分支给内层 `inp.Cursor(ui.CursorNotAllowed)`
+  与外框 `el.Cursor(ui.CursorNotAllowed)`（初审仅设内层时外框
+  padding 仍 default，已补）；测试加外框 left/right/top padding
+  三点断言。未改 token/Transition/颜色/几何/API/v2，golden 1416 张不变。
+- 新增顶层 `TestUIUXPaginationCursor`（ant/uiux_pagination_cursor_test.go；
+  非 TestUIUXMotion*，motion顶层40/token22）3子测：enabled_pages_and_arrows
+  （page1..5/42、prev/next center + Bounds.X+1 pointer）、
+  arrow_boundaries（第1页 prev notallowed/Disabled、next pointer；翻到第42页
+  反转）、options_enabled_disabled_toggle（total100 + ShowTotal/PageSize(10)/
+  QuickJumper：启用 page1 pointer、`10 条/页` pointer、快跳 text；整器disabled
+  后可见页/两箭头/Select/输入全 notallowed + Disabled=true、Select 不展开、
+  快跳输入3不生效；重新启用 cursor 恢复，仍在第1页 prev 保持 notallowed）。
+  静态「•••」非 antd 可点击 jump；普通 TextArea/NumberInput/眼睛按钮
+  cursor 未做，均记边界。Select dropdown 滚动条核查（v1 无滚动容器、
+  MyGo scrollbar 固定 default）见 §3。旧 HEAD 8c1f9129 + 最新 3 子测
+  3/3 FAIL（:73/:84/:109）；当前 3/3 PASS、-count=3 1.445s/-count=20
+  6.348s PASS。Lead 13 个定向 mutation（含内/外 cursor 分离）与两名
+  审查复跑全抓；A 发现只设内层时外框 padding default 并已补 el
+  cursor+padding 断言（delta mutant :138/:118 抓），B 复核；最终
+  P1/P2=0。P3 边界（直接 .Disabled(true)/祖先 disabled、动态禁用的
+  条件式焦点、.DimDisabled(false) 由28张golden抓、OnSubmit guard
+  防御性、TextArea/NumberInput/眼睛未做）已记 §2。全量全绿（ant96.188s/
+  samples61.759s/docs31.204s/docsite18.066s/gallery8.801s/
+  internal2.115s）、gofmt/vet/lint(0 issues)/internal-check/
+  diff-check 全过、motion40/token22/golden1416 不变；回填后 docs 两包
+  PASS。详见 `docs/design/16-v1-v2-parity.md` §2 Round 29。
+
 ## [1.0.2] - 2026-12-17
 
 ### 修复（v1.0.2）

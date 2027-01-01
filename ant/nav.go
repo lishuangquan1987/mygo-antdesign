@@ -363,6 +363,17 @@ func PaginationQuickJumper() PaginationOption {
 	return func(c *paginationConfig) { c.quickJump = true }
 }
 
+// paginationCursor：antd 6.7.2 pagination/style/index.js:326、333、421
+// 的页码项 / prev、next / jump pointer；:12-56、166、222、245 的禁用
+// （整器 disabled，或首末页 prev/next 自带 -disabled）为 not-allowed。
+// v1 页码项和箭头均 ButtonBase 默认 cursor 0，需要逐项设。
+func paginationCursor(disabled bool) ui.Cursor {
+	if disabled {
+		return ui.CursorNotAllowed
+	}
+	return ui.CursorPointer
+}
+
 // Pagination 分页器（antd Pagination）。current 由调用方持有（1 起）。total
 // 的含义随 PaginationPageSize 变化：不传时 total 是总页数；传了
 // PaginationPageSize 后 total 是条目总数，页数由 total / pageSize 推算
@@ -422,7 +433,9 @@ func Pagination(c *ui.Context, current *int, total int, opts ...PaginationOption
 			Radius(t.Radius).
 			Border(1, ui.Transparent).
 			Background(t.Surface).
-			Center()
+			Center().
+			Disabled(disabled).DimDisabled(false).
+			Cursor(paginationCursor(disabled))
 		fg, weight := t.Text, 400
 		switch {
 		case disabled:
@@ -466,7 +479,9 @@ func Pagination(c *ui.Context, current *int, total int, opts ...PaginationOption
 		btn := ui.ButtonBase(c).Size(t.Space(8), t.Space(8)).
 			Padding(0).
 			Radius(t.Radius).
-			Center().Label(label)
+			Center().Label(label).
+			Disabled(disabled).DimDisabled(false).
+			Cursor(paginationCursor(disabled))
 		fg := t.Text
 		if disabled {
 			fg = internal.TextDisabled(t)
@@ -535,7 +550,7 @@ func Pagination(c *ui.Context, current *int, total int, opts ...PaginationOption
 			}
 			cur := sprintf(loc().PaginationPerPageFormat, *size)
 			// antd .ant-pagination-options：marginInlineStart 16px（与前面的页码项间距合计 24px）。
-			Select(c, &cur, labels).MarginStart(t.Space(4))
+			Select(c, &cur, labels, Disabled(cfg.disabled)).MarginStart(t.Space(4))
 			if i := slices.Index(labels, cur); i >= 0 {
 				if n := presets[i]; n != *size {
 					*size = n
@@ -559,7 +574,10 @@ func Pagination(c *ui.Context, current *int, total int, opts ...PaginationOption
 				ui.Text(c, loc().PaginationJumpTo).TextColor(t.Text).FontSize(t.FontSize).SingleLine()
 				box := ui.Row(c).Width(t.Space(12.5)) // antd quickJumperInputWidth = 50px
 				box.Children(func() {
-					TextInput(c, jump, Size(Middle), AriaLabel(loc().PaginationJumpLabel), OnSubmit(func() {
+					TextInput(c, jump, Size(Middle), Disabled(cfg.disabled), AriaLabel(loc().PaginationJumpLabel), OnSubmit(func() {
+						if cfg.disabled {
+							return
+						}
 						if n, err := strconv.Atoi(strings.TrimSpace(*jump)); err == nil {
 							if n < 1 {
 								n = 1

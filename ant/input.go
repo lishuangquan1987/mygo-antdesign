@@ -238,6 +238,13 @@ func TextInput(c *ui.Context, value *string, opts ...ControlOption) ui.Element {
 			if cfg.disabled {
 				// antd 禁用：文字 colorTextDisabled；外层关闭 MyGo 的半透明置灰，
 				// 由配色本身表达禁用。
+				// input/style/variants.js:7-16、159-162 disabled 根与内部
+				// input[disabled] 均 cursor:not-allowed；MyGo editable 会自动
+				// 取 CursorText，必须在内层显式覆盖（Pagination 快跳依赖）。
+				inp.Cursor(ui.CursorNotAllowed)
+				// genDisabledStyle 的根（外框）也为 not-allowed；只设内层
+				// 会让外框 padding/suffix 区域仍落回 default（审查探针）。
+				el.Cursor(ui.CursorNotAllowed)
 				inp.Background(internal.FillDisabled(t)).TextColor(internal.TextDisabled(t))
 			}
 			if cfg.label != "" {

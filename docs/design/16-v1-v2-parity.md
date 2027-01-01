@@ -2053,6 +2053,94 @@
   golden 1416。回填后复跑 `go test -count=1 ./docs/tutorial ./tools/docsite`
   PASS。
 
+### Round 29（2027-01-01）：Pagination cursor 与整器 disabled 传播
+
+- **背景**：antd 6.7.2 `pagination/style/index.js:326、333、421` 的页码项、
+  prev/next、jump 为 pointer；`:12-56` 的整器 `-disabled` 与
+  rc-pagination `Pagination.js:395-400、419-424` 给首末页单边箭头加的
+  `-disabled`（`Pager` 也传 `disabled`）为 not-allowed。v1 探针此前：
+  页码、箭头在启用/禁用/首末页边界 cursor 全 default(0)，Access
+  `Disabled` 也 false；`PaginationDisabled` 只 guard 页码/箭头回调，
+  未设按钮 Disabled 状态，pageSize Select 仍 disabled=false/pointer，
+  quickJumper 输入仍可聚焦并实际改页（输入 3 会跳到第 3 页）。另
+  `ant/input.go` 的 TextInput 禁用时内层由 MyGo 自动 CursorText(2)，
+  antd `input/style/variants.js:7-16、159-162` disabled 根与内部
+  `input[disabled]` 均 not-allowed（Pagination 快跳输入依赖它）。
+- **实现**：`ant/nav.go` 新增 `paginationCursor(disabled)`（disabled
+  → CursorNotAllowed，否则 CursorPointer）；Pagination 的 `item()` 与
+  `itemIcon()` 按钮设 `Disabled(disabled).DimDisabled(false)` 与
+  `Cursor(paginationCursor(disabled))`（disabled 已含 `cfg.disabled`
+  与箭头首末页边界）。`PaginationPageSize` 的 Select 传
+  `Disabled(cfg.disabled)`；`PaginationQuickJumper` 的 TextInput 传
+  `Disabled(cfg.disabled)`，OnSubmit 再加 `cfg.disabled` guard。
+  `ant/input.go` 的 TextInput `cfg.disabled` 分支对内层 `inp` 显式
+  `Cursor(ui.CursorNotAllowed)`，覆盖 MyGo editable 自动 text；同一
+  分支还给外框 `el.Cursor(ui.CursorNotAllowed)`（antd genDisabledStyle
+  根也 not-allowed；初审发现只设内层时外框 padding 仍 default，已补）。
+  未改
+  token/Transition/颜色/几何/API/golden/v2；全量截图 1416 张无变化。
+- **回归**：新增 `ant/uiux_pagination_cursor_test.go` 顶层
+  `TestUIUXPaginationCursor`（非 `TestUIUXMotion*`，motion 顶层仍 40、
+  token 22）3 子测：
+  - enabled_pages_and_arrows：current=3/total=42，可见页 1/2/3/4/5/42
+    与上一页/下一页的 Access 中心及 Bounds.X+1 都 pointer、Disabled=false。
+  - arrow_boundaries：第 1 页上一页 Disabled=true/not-allowed、下一页
+    pointer；直接改 current=42 并 Frame 后上一页 pointer/下一页
+    Disabled=true/not-allowed、第 42 页 pointer。
+  - options_enabled_disabled_toggle：total=100 加 ShowTotal/PageSize(10)/
+    QuickJumper。启用时第 1 页 pointer、`10 条/页` pointer、`跳转到页`
+    text；disabled 后可见页 1/2/3/4/5/10、两箭头、`10 条/页` Select、
+    `跳转到页` TextInput 全部 not-allowed（含外框左右/上方 padding 三点）
+    且 Access Disabled=true；
+    点 pageSize Select 不展开（Expanded=false），点快跳输入 3 回车后
+    current 仍 1。重新启用后第 1 页/`10 条/页` pointer、快跳 text，
+    上一页（仍在第 1 页）仍 not-allowed、下一页 pointer。
+- **边界**：p==0 的「•••」仍是 v1 静态 Box（antd 的 jump-prev/next
+  可点击且 pointer；v1 未实现跳转，本轮不硬设 pointer）。本轮只补
+  Pagination 页码/箭头和 quickJumper 依赖的 TextInput 内层 disabled
+  cursor；普通 TextArea、NumberInput 内层输入及其 steps actions、
+  PasswordInput 眼睛按钮（PasswordInput/SearchInput 复用 TextInput，
+  其输入内层已自动获得 disabled cursor，未单独测）、Select 下拉滚动条
+  等仍留 §3/边界。TextInput 外框+内层 notallowed 只覆盖 `ant.Disabled()`
+  选项路径（Pagination 所用）：直接 `ui.TextInput(...).Disabled(true)`
+  或祖先 disabled 不经 `cfg.disabled` 分支时仍 CursorText(2)。快跳
+  已聚焦后动态置 disabled，MyGo v0.11.1 不自动 blur（Access 会
+  Disabled=true/Focusable=false 但 Focused=true），输入与 Enter 仍被
+  引擎阻止；Tab 可移往下一个可聚焦控件（若有），无其它可用目标时
+  Focused 仍 true（独立探针确认）；这是动态禁用既存边界。全量截图 1416 张
+  未变，说明按钮加 Disabled 状态不改变既有外观；删除这里的
+  `.DimDisabled(false)` 新 3 子测仍会过，但 28 张 Pagination 相关
+  golden 会 FAIL（独立审查确认），属截图门禁职责。OnSubmit 的
+  `cfg.disabled` guard 是防御性代码：MyGo v0.11.1 的 Disabled 已阻止
+  键鼠提交（独立审查确认删 guard 的 mutant 仍 3/3 PASS），保留但不
+  单独断言。
+- **旧 HEAD 与独立审查**：旧 HEAD `8c1f9129` + 最新 3 子测 3/3
+  FAIL（`:73` 第 1 页 cursor=0≠1、`:84` 上一页 Disabled=false
+  want true、`:109` options 第 1 页 cursor=0≠1）；当前 3/3 PASS，
+  Lead `-count=3` PASS 1.445s、`-count=20` PASS 6.348s，两名审查
+  独立 `-count=20` PASS。Lead 13 个定向 mutation（含只删内层/外框
+  cursor、只设 pointer/not-allowed、分别删各 Disabled 传播和
+  helper 错向）全抓；A/B 独立复跑确认。A 初审判出 disabled
+  TextInput 只设内层时外框 padding cursor 仍 default，Lead 随即补
+  `el.Cursor(ui.CursorNotAllowed)` 并加 left/right/top padding 三点
+  断言：delta mutant 只删 el→`:138 leftPadding 0≠8`，只删 inp→
+  `:118` cursor 2≠8，均被抓。B 复核外框修复与条件式 Tab 措辞；
+  两名最终 **P1/P2=0**。P3 已记边界（正文）：直接
+  `ui.TextInput(...).Disabled(true)`/祖先 disabled 仍 text 2；动态
+  禁用不 blur；删 `.DimDisabled(false)` 新子测不杀但 28 张 golden
+  FAIL；删 OnSubmit guard 3/3 仍 PASS（防御性死代码）；静态「•••」
+  非可点击；TextArea/NumberInput/眼睛等未做；滚动条 blocker 见 §3。
+- **最终验证**：最新（外框修复后）`go test -count=1 ./...` 全绿
+  （ant 96.188s、samples 61.759s、docs/tutorial 31.204s、
+  tools/docsite 18.066s、gallery 8.801s、internal 2.115s）；目标
+  `-count=3` PASS 1.445s、`-count=20` PASS 6.348s；旧 Pagination/
+  Select 回归 PASS；全量 TestControlScreenshots/Gallery PASS，
+  controls golden 1416 未变；gofmt/vet/golangci-lint（0 issues）/
+  internal-check/diff-check 全过；motion 顶层 40、token 22。A 独立
+  ant 92.243s、samples 46.172s、gallery 8.243s；B 独立 ant
+  94.028s、TestControlScreenshots 39.955s、Gallery 4.286s。回填后
+  复跑 `go test -count=1 ./docs/tutorial ./tools/docsite` PASS。
+
 ## 3. 后续候选（待做，不声称完成）
 
 - Segmented 的 disabled cursor 与禁用↔启用文字/背景过渡已在 Round 20
@@ -2071,8 +2159,18 @@
   Select root）已在
   Round 27 对齐；SelectMulti 标签 remove pointer 与 disabled 时
   `closable=false` 不渲染 remove 已在 Round 28 对齐（4 张 disabled
-  golden 更新）；dropdown 滚动条等仍待做；其余控件仍未逐一处理
-  （v2 的 cursor 仍未改）。
+  golden 更新）；Pagination 页码/箭头 pointer、首末页边界/整器
+  disabled not-allowed 与 PaginationDisabled 对 pageSize Select、
+  quickJumper TextInput 的传播（含 TextInput 内层 disabled cursor）
+  已在 Round 29 对齐；普通 TextArea/NumberInput 输入框与 NumberInput
+  steps、PasswordInput 眼睛按钮等其余 cursor 仍待做；其余控件仍未
+  逐一处理（v2 的 cursor 仍未改）。Select dropdown 滚动条
+  （dropdown.js:79）仍待做：Round 29 核查 v1 SelectBase.Popup 无高度
+  上限/ui.Scroll，30 项探针在 760×1400 窗口的 ListBox 高 970px
+  （30×32+8 padding+2 border）、滚轮不动、无滚动条节点；MyGo
+  v0.11.1 runtime.go:2058-2088 滚动条轨道固定 default、
+  不继承容器 Cursor，只读 MyGo 下不能单独对齐，需先有滚动列表并
+  上游支持条 cursor。
 - v2 的点击 Wave（v0.11.1 有 DrawOver，但需要按该版本 Painter API 重写验证）。
 - Select 家族 clear 的 12px CloseCircleFilled、静态/hover/focus-visible
   色、disabled 隐藏与 Select clear 显示时隐藏 suffix 已在 Round 15 对齐；

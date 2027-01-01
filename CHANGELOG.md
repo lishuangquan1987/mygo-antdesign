@@ -458,6 +458,43 @@
   覆盖）；dark 由 golden 覆盖无单独像素子测；ToggleGroup Wave/
   Switch inner 等仍留 §3。
 
+### 静态/交互对齐（Round 20）：Segmented 禁用态 cursor 与文字色过渡
+
+- antd `segmented/style/index.js:5-10` disabled item `cursor:not-allowed`，
+  `:76-80` 的 item `transition: color 200ms` 在禁用时仍存在。Round 19
+  的 v1 disabled 分支提前 `continue`，`tt.Cursor()` 为 0（default），
+  运行中切 Disabled 时文字色直接跳，未走 Transition/AnimateColor。
+- 修复：`ant/segmented.go` 把 `it.Transition({Colors:true, Duration:
+  itemMotion.Duration, Ease:itemMotion.Ease})` 移到 disabled 分支前；
+  disabled item 加 `it.Cursor(ui.CursorNotAllowed)`，文字用
+  `it.AnimateColor("ant.segmented.item.fg", internal.TextDisabled(t),
+  itemMotion)`。提前的 Transition 仍负责 item 背景/边框（antd ::after
+  的代理）：悬停中切 Disabled 时背景淡回轨底、回启用再淡入。非禁用路径
+  不变、无 token/v2 改动、无 golden 变化。
+- 扩展 `ant/uiux_segmented_disabled_test.go` 同一顶层
+  `TestUIUXMotionSegmentedDisabledThumb`（顶层数仍 38、token22）：断言
+  禁用选中项 hover 的 CursorNotAllowed、hover/press 像素与静止一致且
+  selected 不变、CancelPress 后保持，未选禁用项 hover 也 cursor
+  not-allowed；`disabled_color_transition`（light/默认 middle）双向
+  Toggle 的 191↔31、80ms≈82/140（CSS ease）、240ms 到位停帧（钉住
+  200ms）；新增 `disabled_background_transition`：hover 240 →禁用
+  240→中间→245、回启用 245→中间→240（钉住 Transition 提前）。
+  旧 HEAD 在 cursor 断言 FAIL（0≠CursorNotAllowed）；最终截图
+  PASS31.450s、Gallery0.719s、golden diff0。
+- 独立审查两轮：首轮发现提前 Transition/200ms 时长/未选 cursor/缓动
+  测试缺口及文档口径，修订后两名只读复核 P1/P2=0；去 hoist、300ms、
+  cursor 只设选中项三个旧漏网 mutation 均 FAIL。最终全量全绿（ant
+  78.524s/samples58.847s/docs33.169s/docsite14.014s/gallery9.012s）、
+  目标-count3 PASS33.295s；gofmt/vet/lint/internal-check/diff-check
+  全过；motion 顶层38/token22/golden diff0 总数1416 不变。
+- 边界：只对齐 Segmented disabled cursor 与文字色 transition；其它控件
+  的 disabled cursor 仍未逐一处理，v2 的 cursor 未改；启用 item 的
+  antd `cursor:pointer` 仍未对齐（v1 CursorDefault，留 §3）；disabled
+  的 `::after` hover 变色被 antd 排除，但过渡仍在，切 Disabled 的
+  背景淡出/淡入已测；新状态断言仅 light/默认 middle，无 dark 运行中
+  切换像素断言。详见
+  `docs/design/16-v1-v2-parity.md` §2 Round 20。
+
 ## [1.0.2] - 2026-12-17
 
 ### 修复（v1.0.2）

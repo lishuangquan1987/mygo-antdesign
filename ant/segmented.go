@@ -139,27 +139,29 @@ func Segmented(c *ui.Context, selected *int, labels []string, opts ...ControlOpt
 		})
 	}
 	for i, it := range items {
+		// antd `.ant-segmented-item` 的 color 与 ::after 的 opacity /
+		// background-color 均为 200ms CSS ease。颜色 Transition 从首帧起
+		// 无条件注册；v0.11.1 的 Colors 不补间文字，所以文字色用
+		// AnimateColor 走同一曲线（未选中默认 TextMuted=0.65，hover /
+		// pressed / 选中为 Text=0.88）。disabled 仍保留该 transition，
+		// 运行中切 Disabled 时文字色也按 antd 从当前色补间到 TextDisabled。
+		it.Transition(ui.ElementTransition{
+			Duration: itemMotion.Duration,
+			Ease:     itemMotion.Ease,
+			Colors:   true,
+		})
 		if cfg.disabled {
 			// antd 禁用只有文字统一 colorTextDisabled；选中 thumb（白底
 			// + 轻阴影）仍由上方统一层绘制，item 本身透明（不能铺
 			// LayoutBg，否则盖住 thumb）。v2 Segmented 同口径。
-			texts[i].TextColor(internal.TextDisabled(t))
+			it.Cursor(ui.CursorNotAllowed)
+			texts[i].TextColor(it.AnimateColor("ant.segmented.item.fg", internal.TextDisabled(t), itemMotion))
 			it.Background(ui.Transparent)
 			if *selected == i && !thumbReady {
 				drawThumbFallback(it)
 			}
 			continue
 		}
-		// antd `.ant-segmented-item` 的 color 与 ::after 的 opacity /
-		// background-color 均为 200ms CSS ease。颜色 Transition 从首帧起
-		// 无条件注册；v0.11.1 的 Colors 不补间文字，所以文字色用
-		// AnimateColor 走同一曲线（未选中默认 TextMuted=0.65，hover /
-		// pressed / 选中为 Text=0.88）。
-		it.Transition(ui.ElementTransition{
-			Duration: itemMotion.Duration,
-			Ease:     itemMotion.Ease,
-			Colors:   true,
-		})
 		fg := t.TextMuted
 		if *selected == i || it.Hovered() || it.Pressed() {
 			fg = t.Text

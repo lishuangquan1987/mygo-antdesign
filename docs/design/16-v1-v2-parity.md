@@ -1422,15 +1422,92 @@
   文案改动后复跑 `docs/tutorial` / `tools/docsite` PASS（11.368s /
   5.598s）。
 
+### Round 20（2027-01-01）：Segmented 禁用态 cursor 与文字色过渡
+
+- **背景**：Round 19 已把 Segmented disabled 并入统一 thumb / TextDisabled，
+  但边界还留两项：antd `segmented/style/index.js:5-10` 对 disabled
+  item（含 :hover / :focus）设置 `cursor: not-allowed`，且 `:76-80`
+  的 `.ant-segmented-item { transition: color 200ms }` 在段禁用时仍存在。
+  v1 Round 19 的 disabled 分支在 Transition / AnimateColor 前直接
+  `continue`：`tt.Cursor()` 为 0（CursorDefault），运行中切换
+  `Disabled()` 时文字色直接跳变。v2 原有的 `ui.Animate` 已接颜色，
+  但 cursor 同样未设置（属 antd 侧补全，不改 v2）。
+- **实现**：`ant/segmented.go` 把 `it.Transition({Duration:
+  itemMotion.Duration, Ease: itemMotion.Ease, Colors:true})` 提到
+  `if cfg.disabled` 之前、对 item 每帧无条件注册；disabled 分支加
+  `it.Cursor(ui.CursorNotAllowed)`，文字改为
+  `it.AnimateColor("ant.segmented.item.fg", internal.TextDisabled(t),
+  itemMotion)`。非禁用 outline 路径同一 transition 不变，初始 disabled
+  的 AnimateColor 只落种子目标，不新增 pending；未改 token / v2，不新增
+  golden。提前的 Transition 也有可观察作用：v0.11.1 的 `Colors` 不补间
+  文字（disabled 文字由 AnimateColor 独立驱动），但 item 元素背景/边框
+  仍由它补间；悬停未选项时切 Disabled，背景应从当前 hover 色淡回轨底，
+  回启用时再淡入。
+- **回归**：扩展现有 `ant/uiux_segmented_disabled_test.go` 的同一顶层
+  `TestUIUXMotionSegmentedDisabledThumb`（顶层数仍 38、token22）：
+  主断言内新增鼠标停在禁用选中项上 `tt.Cursor()==ui.CursorNotAllowed`；
+  `Move` 后 / `Press` 后与静止帧逐字节一致、无 pending、selected 仍 1、
+  CancelPress 后 cursor/像素保持；再停在未选禁用项「全部」也断
+  cursor=not-allowed 且不改变像素/不请求帧（锁住 cursor 只设选中项的
+  mutation）。`disabled_color_transition`（light、默认 middle / 标准
+  密度）断初始禁用选中文字 191 → `Disabled(false)` 后 pending 且 t=0
+  191 → 80ms ≈82（CSS ease，191→31）→ 240ms 31 且停帧；回
+  `Disabled(true)` 依次 31 → 80ms ≈140 → 240ms 191 且停帧。用 240ms
+  已到位（非 320ms）钉住 200ms 时长：disabled 的 AnimateColor 改用
+  thumbMotion（300ms/EaseAntdInOut）时 80ms ≈47，或只把 token 的
+  duration 从 200ms 改为 300ms（保留 CSS ease）时 80ms ≈120，均 FAIL。
+  新增 `disabled_background_transition`：hover 未选「全部」稳定 240 →
+  `Disabled(true)` t=0 仍 240 且 pending → 80ms 严格 240..245 → 240ms
+  245 且停帧；回 `Disabled(false)`（指针仍在该项）t=0 245 → 80ms 中间
+  → 240ms 240 且停帧。它锁住 Transition 提前：去 hoist 的 mutant t=0
+  直接跳 245，FAIL。
+- **截图基线**：初始 disabled 静态像素、旧 4 张 golden 与 Gallery 全部
+  不变（最终 `TestControlScreenshots` PASS 31.450s、Gallery PASS
+  0.719s，golden diff 0）。新增的 cursor/运行中过渡断言为状态测试。
+- **边界**：本轮只补 Segmented disabled cursor 与文字颜色切换过渡；
+   disabled 的 `::after` hover 规则在 antd 本就排除禁用 item（hover 不变
+  色），但 `::after` 的 200ms opacity/background-color 过渡在禁用态仍
+  定义，悬停中切换 Disabled 仍有背景淡出/淡入（上面已补断言；未加
+  pressed 中切换的永久断言）。
+  新颜色/背景数值断言仅覆盖 light、默认 middle / 标准密度；dark / compact
+  的禁用静态由 Round 19 golden 覆盖，运行中切换无 dark 像素断言。
+  cursor 只设 item 而非 group（rc-segmented 给每个禁用 option 自身
+  item-disabled class）；它只补 antd 的 disabled 规则，同一 CSS :79 的
+  启用 item `cursor:pointer` 仍未对齐（v1 启用项当前 CursorDefault，
+  v2 也未设），留 §3；其它控件 disabled cursor 仍未逐一对齐，v2 cursor
+  未改。
+- **独立审查与修订**：两名只读子智能体核对 antd / rc-segmented、测试、
+  golden 与文档并做 mutation。首轮核心实现 P1=0，但均指出测试缺口：
+  A 发现仅提前 Transition 的改动无断言（去 hoist mutant 存活），B 发现
+  80ms 区间无法区分 200ms/300ms（300ms mutant 存活）；另指出 cursor
+  只测选中项（只设选中项的 mutant 存活）、缓动值未锁、light 限定和启用
+  pointer 边界。修订补上背景过渡/240ms 停帧/82/140 CSS ease/未选 cursor
+  断言并回填文档（hover-only 文案、300ms mutant 两种口径亦按实测写准）。
+  两名在独立临时副本 delta 复核均给出 **P1/P2=0，可提交**：去 hoist→
+  t0 245 FAIL；300ms（AnimateColor 改用 thumbMotion→80ms 47≠140；
+  token duration 改 slow→80ms 120≠82）FAIL；cursor 只设选中项→未选项
+  cursor 0 FAIL。复核未发现新 flake（逻辑时钟、count3 通过），原工作树
+  未改，临时副本已清理。
+- **最终验证**：修订后 `go test -count=1 ./...` 全绿（ant 78.524s、
+  samples 58.847s、docs/tutorial 33.169s、tools/docsite 14.014s、
+  gallery 9.012s、internal 0.724s 等）；目标
+  `TestUIUXMotionSegmentedDisabledThumb` `-count=3` PASS 33.295s；
+  `TestControlScreenshots` PASS 31.450s、`TestGalleryBaselines` PASS
+  0.719s；`gofmt -l .` 空、`go vet ./...`、`golangci-lint run ./...`
+  （0 issues）、`go run ./internal/check`、`git diff --check` 全过。
+  `TestUIUXMotion*` 顶层 38、motion token 22、golden diff 0（总数仍
+  1416）。旧 HEAD（1d47cd4d）+最新测试在首个 cursor 断言 FAIL（got 0）。
+  最终文档回填后复跑 `docs/tutorial` / `tools/docsite` PASS。
+
 ## 3. 后续候选（待做，不声称完成）
 
+- Segmented 的 disabled cursor 与禁用↔启用文字/背景过渡已在 Round 20
+  对齐；同一 antd `segmented/style/index.js:79` 的启用 item
+  `cursor:pointer` 仍未对齐（v1 启用 item 为 CursorDefault，v2 也未设），
+  其它控件的 disabled cursor 仍未逐一处理。
 - Switch inner 的 padding/margin 文字滑动仍未做；Round 9 只补了按下
   handle 的 -30% 拉伸。
 - v2 的点击 Wave（v0.11.1 有 DrawOver，但需要按该版本 Painter API 重写验证）。
-- Segmented 禁用态统一 thumb 已在 Round 19 对齐；仍余 disabled
-  cursor 未设 `CursorNotAllowed`（antd CSS `cursor:not-allowed`，
-  v1/v2 当前都是 default）与 disabled 分支未注册 200ms color
-  Transition（静态无差；运行中切 Disabled 无补间）。
 - Select 家族 clear 的 12px CloseCircleFilled、静态/hover/focus-visible
   色、disabled 隐藏与 Select clear 显示时隐藏 suffix 已在 Round 15 对齐；
   仍未做：antd `.ant-select-clear` 的 color/opacity 200ms 过渡、clear

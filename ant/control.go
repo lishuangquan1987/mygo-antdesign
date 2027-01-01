@@ -53,6 +53,9 @@ type controlConfig struct {
 	// checkedText / uncheckedText 开关轨道内的文字（antd checkedChildren /
 	// unCheckedChildren），12px 反色。
 	checkedText, uncheckedText string
+	// toggleGroupSolid 把 ToggleGroup 切到 antd Radio.Group 的
+	// buttonStyle="solid"（ToggleGroupSolid 专属，默认 outline）。
+	toggleGroupSolid bool
 
 	// —— 数值类（NumberInput / RangeSlider / Slider）的区间与步长。Slider 不传
 	// NumberRange 时默认 0–100，不传 NumberStep 时连续取值。未显式设置时

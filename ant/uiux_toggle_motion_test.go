@@ -238,7 +238,7 @@ func TestUIUXMotionToggleStateColorTransition(t *testing.T) {
 }
 
 // TestUIUXMotionToggleGroupStateColorTransition：antd Radio.Button outline
-// （ToggleGroup 当前唯一形态）wrapper 的 color / background / box-shadow
+// （ToggleGroup 默认形态）wrapper 的 color / background / box-shadow
 // 200ms CSS ease，border-color 不在 transition-property。未选中 hover/pressed
 // 只改文字为主色；选中项文字走主色 → colorPrimaryHover →
 // colorPrimaryActive，描边与非首项左侧 1px 接缝按 antd 直接切到目标色

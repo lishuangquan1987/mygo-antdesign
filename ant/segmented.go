@@ -279,28 +279,42 @@ func Toggle(c *ui.Context, on *bool, label string, opts ...ControlOption) ui.Ele
 	return host
 }
 
+// ToggleGroupSolid 把 ToggleGroup 切到 antd Radio.Group 的
+// buttonStyle="solid"：选中项主色实底 + 反色文字，悬停 / 按下取
+// colorPrimaryHover / colorPrimaryActive。只对 ToggleGroup 生效，其它控件
+// 忽略；不传时 ToggleGroup 保持默认 outline 外观。
+func ToggleGroupSolid() ControlOption {
+	return func(c *controlConfig) { c.toggleGroupSolid = true }
+}
+
 // ToggleGroup 连体状态按钮组（antd Radio.Button 组）：外侧圆角、内侧 1px
-// 分隔，选中项主色描边 + 主色文字。*selected 为选中下标。
+// 分隔。默认 outline（选中项主色描边 + 主色文字）；传 ToggleGroupSolid()
+// 切到 antd Radio.Group 的 buttonStyle="solid"（选中项主色实底 + 反色文字，
+// hover / 按下取 colorPrimaryHover / colorPrimaryActive）。*selected 为选中下标。
 //
 // 注意：与 MyGo 原生 ui.ToggleGroup（无选中态的开关按钮闭包组）同名不同义——
 // 本控件是 antd Radio.Button 单选语义，*selected 指向选中项下标。
 //
 //	ant.ToggleGroup(c, &app.align, []string{"左", "中", "右"}, ant.OnChange(app.save))
+//	ant.ToggleGroup(c, &app.align, []string{"左", "中", "右"}, ant.ToggleGroupSolid())
 //
 // 整组是单一 Tab 停留点，Right/Left 循环、Home/End 跳端点，焦点跟随选中项；
 // 无障碍角色为 radiogroup/radio。OnChange 仅在真正换项时触发（重复点击当前
 // 项不触发）；*selected 越界保持原值（无选中项），不静默改写调用方状态。
 //
-// 共享选项中 Size / Disabled / OnChange / AriaLabel 生效；其余共享选项不生效。
+// 共享选项中 Size / Disabled / OnChange / AriaLabel 生效；其余共享选项不生效
+// （ToggleGroupSolid 是 ToggleGroup 专属的外观选项）。
 func ToggleGroup(c *ui.Context, selected *int, labels []string, opts ...ControlOption) ui.Element {
 	cfg := &controlConfig{}
 	applyOptions(cfg, opts)
 	t := c.Theme()
 	radioMotion := internal.MotionRadioButton()
 	hoverFg, activeFg := HoverColor(t, t.Accent), ActiveColor(t, t.Accent)
+	solid := cfg.toggleGroupSolid
 	// 自绘 antd Radio.Button：用 MyGo 的 SegmentedBase 提供 role=RadioGroup、
 	// 单一 Tab 停留、方向键 / Home / End roving 以及只在真正换值时的
-	// Changed(); 外观仍按 antd outline（不是原生灰槽）。
+	// Changed(); 外观默认按 antd outline（ToggleGroupSolid 时 solid，不是
+	// 原生灰槽）。
 	origSelected := *selected
 	parts := ui.SegmentedBase(c, selected, len(labels))
 	// v0.11.1 SegmentedBase 会把越界 *selected 夹到 [0,n-1]；v2 不夹，旧
@@ -351,21 +365,39 @@ func ToggleGroup(c *ui.Context, selected *int, labels []string, opts ...ControlO
 				// colorBorder、字 colorText，hover / pressed 只把字变主色；
 				// 选中项描边+字为主色，hover → colorPrimaryHover、按下 →
 				// colorPrimaryActive（::before 接缝也同步取色）。
+				// solid 时选中项底色变主色、文字用反色 AccentText，hover /
+				// 按下底色及描边同步取 hoverFg / activeFg；未选中态同 outline。
 				bg, border, fg := t.Surface, t.Border, t.Text
 				if picked {
 					border, fg = t.Accent, t.Accent
+					if solid {
+						bg, fg = t.Accent, t.AccentText
+					}
 					if it.Hovered() {
-						border, fg = hoverFg, hoverFg
+						if solid {
+							bg, border = hoverFg, hoverFg
+						} else {
+							border, fg = hoverFg, hoverFg
+						}
 					}
 					if it.Pressed() {
-						border, fg = activeFg, activeFg
+						if solid {
+							bg, border = activeFg, activeFg
+						} else {
+							border, fg = activeFg, activeFg
+						}
 					}
 				} else if it.Hovered() || it.Pressed() {
 					fg = t.Accent
 				}
 				// wrapper transition 的 transition-property 不含 border-color；
 				// outline 组只有文字（color）走 200ms，描边取目标色立即更新。
+				// solid 选中项还要补间 background-color（Toggle 同款
+				// ant.toggle.bg 语义），border 仍立即切到目标色。
 				fg = it.AnimateColor("ant.togglegroup.fg", fg, radioMotion)
+				if solid {
+					bg = it.AnimateColor("ant.togglegroup.bg", bg, radioMotion)
+				}
 				it.Background(bg).Border(1, border)
 				it.Children(func() {
 					ui.Text(c, lb).TextColor(fg).FontSize(t.FontSize).SingleLine()

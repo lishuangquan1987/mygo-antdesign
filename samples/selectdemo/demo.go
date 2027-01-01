@@ -307,6 +307,13 @@ func Demo() samples.WidgetDemo {
 				View:        CheckboxGroupDisabledDemo,
 				Page:        "CheckboxGroup",
 			},
+			{
+				Title:       "按钮组实底",
+				Description: "ToggleGroupSolid 切到 antd Radio.Group 的 buttonStyle=\"solid\"：选中项主色实底 + 反色文字，悬停 / 按下取 colorPrimaryHover / colorPrimaryActive。",
+				Code:        samples.Extract(demoSrc, "radiobuttonsolid"),
+				View:        RadioButtonSolidDemo,
+				Page:        "ToggleGroup",
+			},
 		},
 	}
 }
@@ -468,6 +475,18 @@ func RadioButtonDemo(c *ui.Context) {
 	pick := ui.Local(col, "ant.sample.select.rdbtn", func() int { return 1 })
 	col.Children(func() {
 		ant.ToggleGroup(c, pick, []string{"日", "周", "月"})
+	})
+}
+
+// /sample
+
+// sample:radiobuttonsolid
+func RadioButtonSolidDemo(c *ui.Context) {
+	col := ui.Column(c).Gap(c.Theme().Space(3))
+	pick := ui.Local(col, "ant.sample.select.radiobuttonsolid", func() int { return 1 })
+	col.Children(func() {
+		// ToggleGroupSolid：antd Radio.Group buttonStyle="solid" 的实底按钮组。
+		ant.ToggleGroup(c, pick, []string{"日", "周", "月"}, ant.ToggleGroupSolid())
 	})
 }
 

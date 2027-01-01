@@ -1240,12 +1240,107 @@
   golden diff 0；新目标测试 `-count=3` PASS 6.331s。最终文案改动后
   复跑 `docs/tutorial` / `tools/docsite` PASS。
 
+### Round 18（2027-01-01）：ToggleGroupSolid 实底按钮组与示例
+
+- **背景**：antd 6.7.2 `radio/style/index.js:282` 的 Radio.Button
+  wrapper `transition` 只含 `color`、`background-color`、`box-shadow`
+  （200ms；不含 `border-color`）；`:421-435` 的
+  `.ant-radio-group-solid ...-checked:not(...disabled)` 规定选中项
+  `color: buttonSolidCheckedColor`（`colorTextLightSolid`）、
+  `background / borderColor: buttonSolidCheckedBg`（`colorPrimary`），
+  hover / active 分别取 `buttonSolidCheckedHoverBg`（colorPrimaryHover）/
+  `buttonSolidCheckedActiveBg`（colorPrimaryActive，`:487-493`）。v2
+  `ant/segmented.go:300-322,332-435` 已导出 `ToggleGroupSolid()` 并实现，
+  `samples/selectdemo/demo.go:1069-1078` 有「按钮组实底」示例；v1 尚未
+  暴露/实现，§3 已登记。本轮补 v1，未改 v2。
+- **实现**：`ant/control.go` 的 controlConfig 新增专属
+  `toggleGroupSolid bool`；`ant/segmented.go` 新增导出
+  `ToggleGroupSolid() ControlOption`。`ToggleGroup` 在 solid 时仅对
+  选中项：底色 `t.Accent`、文字 `t.AccentText`、描边 `t.Accent`；
+  hover → 底/描边 `HoverColor(t,t.Accent)`、文字保持 AccentText；
+  pressed → 底/描边 `ActiveColor(t,t.Accent)`。未选中态、outline
+  默认路径与 disabled 分支保持原样（antd group-solid 规则也排除
+  disabled）。背景 `background-color` 用
+  `AnimateColor("ant.togglegroup.bg", bg, radioMotion)` 做 200ms CSS
+  ease；border-color 不在 transition-property，立即取目标色；文字仍走
+  既有 `ant.togglegroup.fg` AnimateColor。v1 没有复用共享
+  `cfg.variant`（v2 的内部做法），避免此前被文档标为“不生效”的
+  `ButtonVariant(VariantSolid)` / `Primary()` 意外改变 ToggleGroup；
+  `ToggleGroupSolid` 只被 ToggleGroup 读取，其它控件忽略。未新增 token。
+- **回归**：新增 `ant/uiux_togglegroup_solid_test.go` 顶层
+  `TestUIUXMotionToggleGroupSolid`（`TestUIUXMotion*` 36→37、token 22
+  不变），4 个子测（最后 1 个含 2 条嵌套）：
+  `selected_hover_pressed` 断初始选中底/描边 #1677ff、选中文字最亮
+  像素白；hover t=0 不跳色、80ms 底 ≈ rgb(51 140 255)（CSS ease）、
+  320ms #4096ff，描边立即 #4096ff；Press 80ms 底 ≈ rgb(26 108 229)、
+  240ms #0958d9、描边立即；CancelPress 80ms 底 ≈ rgb(47 130 243)、
+  320ms 回 #4096ff，并在各到位后断停帧；Pressed 240ms、CancelPress
+  后、selection 320ms 后均再断文字最亮像素保持 AccentText 白（防按下
+  误把字改成 active 色）。
+  `selection_change_transitions` 断 t=0 旧底还 #1677ff、新底仍白，但
+  描边立即变 colorBorder / 主色；80ms 旧底 ≈ rgb(181 212 255)、
+  新底 ≈ rgb(96 162 255)，且新选中文字最亮像素未到纯白（不锁 AA 混色
+  精确值，只断“文字未直接跳白”；临时 overlay 变异跳过 solid 选中
+  AnimateColor 会报已纯白并 FAIL）；320ms 旧白 / 新 #1677ff、文字白且
+  停帧。
+  `unselected_hover_keeps_surface` 断未选中 hover 文字 31→≈(25 91 184)
+  →#1677ff，同时底保持白、顶部描边保持 colorBorder #d9d9d9。
+  `unrelated_shared_options_do_not_enable_solid`（primary /
+  button_variant_solid 两嵌套）断传 `ant.Primary()` /
+  `ant.ButtonVariant(ant.VariantSolid)` 时选中底仍为白，守住 v1
+  ToggleGroup godoc“其它共享选项不生效”，防未来改用共享 cfg.variant
+  时让 Primary 等意外启用 solid。
+- **示例与基线**：在 `samples/selectdemo/demo.go` 末尾追加示例
+  「按钮组实底」（`RadioButtonSolidDemo`，`ToggleGroupSolid()`，
+  选中「周」；`Page: "ToggleGroup"` 重复用既有控件页，不增加页面）。
+  新增 `select-43` ×4 主题 golden（1416 = 354 示例 ×4）；既有 1412 张
+  golden 不变，Gallery 不变。示例总数 353→354、控件页仍 100；
+  README.md / README.zh-CN.md、docs/articles/ant-design-for-go.md、
+  docs/design/01-feasibility.md、docs/design/06-development-plan.md、
+  docs/design/07-samples-gallery.md 的当前计数同步为 354 / 1416。
+  `TestControlScreenshots` PASS 17.217s、`TestGalleryBaselines` PASS
+  1.381s；`tools/docsite` PASS 5.046s（统计守卫通过）。
+- **边界**：本轮只补 ToggleGroupSolid 的视觉态、200ms 颜色动效与示例；
+  ToggleGroup 的点击 Wave 仍未做（§3 全局候选）、disabled solid 由
+  既有 disabled 分支处理（本轮未新增其像素子测；antd 的 solid 规则
+  本身排除 disabled）；example 只覆盖 light/dark × standard/compact
+  的静态 selected 状态，hover/press/selection 过渡由像素测试覆盖。
+  其它控件忽略 ToggleGroupSolid 的行为沿用既有共享选项约定。
+- **独立审查**：两名只读子智能体在临时副本复核 antd 6.7.2
+  `radio/style/index.js:282,421-435,487-493`、v2 实现/示例与 v1
+  4 子测/示例/golden，未改工作树。首轮指出并已修：
+  ① A 发现 Press/CancelPress 后未断白字，给 Pressed 分支误加
+  `fg=activeFg` 的变异会漏过 → 已补 Pressed/CancelPress/selection
+  到位后的 AccentText 白字断言（变异现 FAIL）；并补 80ms 新选中文字
+  补间与 `unrelated_shared_options_do_not_enable_solid` 守卫（A 实测
+  “solid 选中跳 AnimateColor”“误用 cfg.variant” 的变异均 FAIL，干净
+  `-count=10` PASS）。
+  ② B 发现 AGENTS.md 仍写 353 示例片段 → 已改 354；文档/CHANGELOG
+  仍写 3 子测 → 已按最新 4 子测（2 嵌套）回填，并补述新增断言。
+  ③ B 指出精确 155/170 AA 混色可能受跨平台栅格差异影响 → 改为“80ms
+  新选中文字最亮像素未到纯白”的稳健断言（临时 overlay 跳过 solid
+  选中文字 AnimateColor 时得到纯白 255,255,255，实测 FAIL）。
+  复核确认 v2 用 cfg.variant 与 v1 用专属 bool 的差异说明准确、旧
+  golden 未改且 4 张新图 light/dark/standard/compact 像素合理、apis
+  仅 Compatible added。两位最终 **P1/P2=0**，无可提交前文档漂移；
+  可选的 dark hover/pressed 单测覆盖、disabled solid 像素与点击 Wave
+  留作边界。
+- **最终验证**：`go test -count=1 ./...` 全绿（ant 43.749s、samples
+  40.776s、docs/tutorial 21.788s、tools/docsite 11.631s、gallery
+  7.277s、internal 1.000s 等）；`TestControlScreenshots` PASS 17.217s、
+  `TestGalleryBaselines` PASS 1.381s；`gofmt -l .` 无输出、`go vet ./...`、
+  `golangci-lint run ./...`（0 issues）、`go run ./internal/check`、
+  `git diff --check` 通过；`make api-check` 的 shell 在 Windows 不可用，
+  直接跑同版本 pinned apidiff：`Compatible changes: ToggleGroupSolid:
+  added`，无 Incompatible；`TestUIUXMotion*` 36→37、token 子测 22、
+  新增 golden 4（总 1416）。`TestUIUXMotionToggleGroupSolid`
+  `-count=3` PASS 1.828s；最终文案改动后复跑 `docs/tutorial` /
+  `tools/docsite` PASS。
+
 ## 3. 后续候选（待做，不声称完成）
 
 - Switch inner 的 padding/margin 文字滑动仍未做；Round 9 只补了按下
   handle 的 -30% 拉伸。
-- v2 的 `ToggleGroupSolid`（solid 实底按钮组）尚未在 v1 暴露/实现；
-  本轮只补 v1 已有 outline `ToggleGroup` 与 `Toggle` 单按钮的状态色。
 - Segmented 禁用态仍沿用 v1 既有 item 静态底色/描边分支；v2 的禁用选中
   thumb 是否归类进统一绘制层，留后续逐个对照（本轮只扩展非禁用动效路径）。
 - v2 的点击 Wave（v0.11.1 有 DrawOver，但需要按该版本 Painter API 重写验证）。

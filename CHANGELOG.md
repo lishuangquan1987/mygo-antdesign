@@ -394,6 +394,40 @@
   未采用会误清值的取巧实现。详见
   `docs/design/16-v1-v2-parity.md` §2 Round 17。
 
+### 静态/交互对齐（Round 18）：ToggleGroupSolid 实底按钮组
+
+- antd 6.7.2 `radio/style/index.js:421-435` 的
+  `.ant-radio-group-solid ...-checked` 选中项主色实底（colorPrimary）、
+  反色文字（colorTextLightSolid），hover/active 背景与描边取
+  colorPrimaryHover / colorPrimaryActive；wrapper transition 只含
+  color / background-color / box-shadow（200ms），border-color 立切。
+  v2 已有 `ToggleGroupSolid() ControlOption` 与「按钮组实底」示例，v1
+  此前未暴露/实现（§3）。
+- 修复：`ant/control.go` 的 controlConfig 加 ToggleGroup 专属
+  `toggleGroupSolid bool`；`ant/segmented.go` 导出
+  `ToggleGroupSolid() ControlOption`，并在 ToggleGroup 选中项分支加
+  solid 底色/反色文字/hover/active 与 200ms `AnimateColor` 背景补间
+  （描边即时、未选中/outline/disabled 不变）。使用专属字段，避免
+  ButtonVariant/Primary 等此前被 ToggleGroup 忽略的共享选项意外生效；
+  未改 v2、未新增 token。
+- 新增 `ant/uiux_togglegroup_solid_test.go` 顶层
+  `TestUIUXMotionToggleGroupSolid`（`TestUIUXMotion*` 36→37、token 22
+  不变）4 子测（最后 1 个含 2 嵌套）：selected hover/pressed/cancel 的
+  初始、80ms、到位及停帧，Pressed/CancelPress 后文字仍白；选中切换
+  t=0/80ms/320ms 的背景 ease 与描边即时，80ms 新文字不直接跳白；
+  未选中 hover 文字 ease、底/边框不变；Primary() / ButtonVariant(Solid)
+  不会误启用 solid（选中底仍白）。另做 overlay 变异：跳过 solid 新
+  选中文字 AnimateColor 时 80ms 已纯白断言 FAIL。
+- 示例/基线：`samples/selectdemo/demo.go` 末尾新增「按钮组实底」
+  （RadioButtonSolidDemo，选中「周」，Page ToggleGroup）；新增
+  `select-43` ×4 golden，1412→1416（354 示例×4），既有 1412 与 Gallery
+  不变；同步 AGENTS.md、README / docs 的 354 示例、1416 基线计数。
+  目标测试 `-count=3` PASS 1.828s、截图 PASS 17.217s、Gallery PASS
+  1.381s、docsite PASS 5.046s。
+- 边界：ToggleGroup 的点击 Wave 仍未做；disabled solid 沿用既有
+  disabled 分支（未新增像素子测）；其它控件忽略 ToggleGroupSolid。
+  详见 `docs/design/16-v1-v2-parity.md` §2 Round 18。
+
 ## [1.0.2] - 2026-12-17
 
 ### 修复（v1.0.2）

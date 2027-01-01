@@ -2141,6 +2141,106 @@
   94.028s、TestControlScreenshots 39.955s、Gallery 4.286s。回填后
   复跑 `go test -count=1 ./docs/tutorial ./tools/docsite` PASS。
 
+### Round 30（2027-01-01）：文本输入类内部交互 cursor
+
+- **背景**：antd 6.7.2 `input/style/index.js:307-322` 的
+  `.ant-input-clear-icon { cursor:pointer }`；`:411-431` 的
+  password-icon 启用 pointer、affix-wrapper-disabled 时 not-allowed；
+  Search 按钮是 antd Button（`input/Search.js:134-146`），pointer /
+  disabled not-allowed。`input-number/style/index.js:133-137`
+  disabled input not-allowed，`:145-165` action 启用 pointer、达上下限
+  `*-action-*-disabled` not-allowed（rc StepHandler aria-disabled）。
+  `input/style/variants.js:7-16`（outlined 应用点 :60-61；group-wrapper
+  disabled 的 group-addon :114-117；borderless :159-162）disabled 根
+  与内部 input/textarea 都 not-allowed。Round29 后 v1 `input.go` 仅有
+  TextInput 的两行 cursor：v1 探针 TextArea/NumberInput disabled 内层
+  CursorText(2)、外框 padding default(0)；Password 眼睛启用/禁用 0；
+  Search 按钮启用/禁用 0；输入类共用 clearControl 的清除按钮
+  （TextInput/TextArea/NumberInput 三输入）中心 0；
+  NumberInput hover 后的 steps 0、达上下限也未设 not-allowed（disabled
+  时 steps/clear 原本不渲染）。
+- **实现**：`ant/input.go` 新增 `inputActionCursor(disabled)`
+  （disabled→CursorNotAllowed，否则 CursorPointer）。用于 PasswordInput
+  眼睛（PasswordInput 用 applyOptions 读 cfg.disabled，未改变选项语义）、
+  SearchInput 搜索按钮、NumberInput steps（按 exhausted 判 up/down）。
+  `clearControl` 的按钮统一 `.Cursor(ui.CursorPointer)`（TextInput /
+  TextArea / NumberInput 共用；TextInputBuffer/TextAreaBuffer 皮肤也
+  调用，clear 顺带 pointer 但未测、其 disabled 未处理）。TextArea disabled
+  分支加
+  `inp.Cursor(ui.CursorNotAllowed)` + `el.Cursor(ui.CursorNotAllowed)`；
+  showCount 列与输入 frame 是兄弟，disabled 时对 `col.Cursor(NotAllowed)`
+  覆盖右下计数行；`addonBox` 在 disabled 时加
+  `Cursor(NotAllowed).Disabled(true).DimDisabled(false)`（addon 也
+  不是 frame 子节点，antd group-addon 随 wrapper disabled）。NumberInput
+  disabled 分支加 `inp.Cursor(NotAllowed)` +
+  `frame.Cursor(NotAllowed)`（TextInput 已 Round29 做同样内+外）。
+  未改 token/Transition/颜色/几何/API/golden/v2；截图 1416 张不变。
+- **回归**：新增 `ant/uiux_input_family_cursor_test.go` 顶层
+  `TestUIUXInputFamilyCursor`（非 `TestUIUXMotion*`，motion 顶层仍 40、
+  token 22）7 顶层子测（textarea_disabled 下再嵌 enabled/disabled，
+  共 9 个命名子测）：
+  - textarea_disabled/enabled：带 TextAreaShowCount，输入区 text、清除
+    按钮 pointer、计数节点 cursor=Default(0)（`:92`，防 col cursor
+    无条件误伤 enabled）；/disabled：输入区 + 外框 X±1 两点
+    not-allowed、Access Disabled=true、清除按钮消失，showCount 计数节点
+    中心/X+1 都 not-allowed（`:110`，计数行是 frame 兄弟，独立验证）。
+    为防 showCount 的 col.Cursor 掩蔽 el.Cursor，disabled 分支另建无
+    ShowCount 的 TextArea tester 断输入区+外框 X±1（`:127`）。
+  - password_eye：启用 `显示密码` pointer，点击切到 `隐藏密码` 仍
+    pointer；disabled 的 `显示密码` Disabled=true/not-allowed。
+  - search_button：启用搜索按钮 pointer、输入区 text；禁用两者
+    not-allowed 且 Disabled=true（search_button 循环两态）。
+  - disabled_addons：TextInput disabled + 前后 addon 的输入区
+    not-allowed/Disabled=true，两 addon 节点 Disabled=true 且
+    not-allowed；PasswordInput disabled + 前后 addon 的眼睛与两 addon
+    节点同样 Disabled=true/not-allowed（addon 是 frame 兄弟，不能只靠继承）。
+  - clear_buttons：TextInput/TextArea/NumberInput 的三个 `清除内容`
+    中心与 Bounds.X+1 都 pointer。
+  - number_disabled：输入区中心/X+1 与外框 X±1 均 not-allowed，
+    Access Disabled=true；hover 后无任何 RoleButton（steps/clear 不渲染）。
+  - number_steps：value=5 时上下 steps center/X+1 都 pointer；
+    value=0 时 up pointer / down not-allowed；value=10 反转
+    （up not-allowed / down pointer）。
+- **边界**：NumberInput 的 steps 仍没有 antd StepHandler 的
+  aria-label（Increase/Decrease Value）与 aria-disabled，本轮只做按
+  exhausted 的 cursor（既有 a11y 缺口）；未覆盖的启用外框 padding
+  区域 cursor 仍 default(0)（antd 借原生 input/textarea 覆盖整块文本区；
+  本轮只做 disabled 的内层+外框与交互按钮 endpoints；NumberInput
+  hover 后 steps/clear 所在右区已 pointer，不是 padding）。同 Round29，
+  本轮新增 disabled cursor 都走
+  `ant.Disabled()` 选项的 `cfg.disabled` 路径，不覆盖返回 Element 后
+  链式 `.Disabled(true)` 或祖先 disabled（未另测）。TextInputBuffer/
+  TextAreaBuffer 的 disabled 内层/外框 cursor 仍待做（既有；clear
+  pointer 因共用 clearControl 顺带获得，未单独测）。Select dropdown
+  滚动条 blocker、TextArea/NumberInput 之外的其余控件仍见 §3。
+- **旧 HEAD 与独立审查**：旧 HEAD `215c1dd4` + 终稿 346 行测试 7 顶层
+  全 FAIL、textarea 嵌套 enabled/disabled 也各自 FAIL：`:87` 清除内容
+  0≠1、`:95` 文本域 2≠8、`:147` 显示密码 0≠1、`:179` addon
+  Disabled=false、`:220` 搜索 0≠1、`:272` TextInput clear 0≠1、`:285`
+  数字 disabled 2≠8、`:333` steps 0≠1。当前 7 顶层（9 命名）PASS，
+  Lead `-count=3` 0.873s / `-count=20` 2.336s；A 独立 `-count=3`
+  0.664s，B 独立 `-count=20` 2.897s。Lead 从最终源码重新生成 17 个
+  定向 mutation 全抓（clear/eye/search、textarea 内层/外框无
+  ShowCount、number 内层/外框、steps 三向/边界、helper 双错向、
+  addon cursor/Disabled、showCount 删除/无条件）。A 初审 P1=0，P2
+  2 项（TextArea disabled ShowCount 的计数行 default；disabled addon
+  cursor default 且 Disabled=false），Lead 修 `col.Cursor(NotAllowed)`
+  + `addonBox.Cursor(...).Disabled(true).DimDisabled(false)` 并加断言；
+  B 又发现两项测试敏感度缺口（col 掩蔽 el、showCount 无条件），Lead
+  加无 ShowCount 第二 tester 与 enabled count Default0 断言后均被
+  mutation 抓回（`:127`/`:92`）。两名终稿复核最终 **P1/P2=0**，
+  P3 仅余本回填（已清零）。
+- **最终验证**：终稿 test `29EBE987...`（input `5FC3C32D...`）。
+  最新 `go test -count=1 ./...` 全绿（ant 88.249s、samples 62.033s、
+  docs/tutorial 41.449s、tools/docsite 23.661s、gallery 10.371s、
+  internal 3.058s）；目标 `-count=3` PASS 0.873s、`-count=20` PASS
+  2.336s；旧 Input/Number/Pwd/Search/AllowClear/Pagination/Select 回归
+  PASS；全量截图/Gallery PASS，controls golden 1416 未变；gofmt/vet/
+  golangci-lint（0 issues）/internal-check/diff-check 全过；motion 顶层
+  40、token 22。A 独立 ant 70.536s、Gallery 2.167s、screenshots 36.217s；
+  B 独立 screenshots 40.605s、Gallery 1.911s、`-count=20` 2.897s。回填
+  后复跑 `go test -count=1 ./docs/tutorial ./tools/docsite` PASS。
+
 ## 3. 后续候选（待做，不声称完成）
 
 - Segmented 的 disabled cursor 与禁用↔启用文字/背景过渡已在 Round 20
@@ -2161,10 +2261,14 @@
   `closable=false` 不渲染 remove 已在 Round 28 对齐（4 张 disabled
   golden 更新）；Pagination 页码/箭头 pointer、首末页边界/整器
   disabled not-allowed 与 PaginationDisabled 对 pageSize Select、
-  quickJumper TextInput 的传播（含 TextInput 内层 disabled cursor）
-  已在 Round 29 对齐；普通 TextArea/NumberInput 输入框与 NumberInput
-  steps、PasswordInput 眼睛按钮等其余 cursor 仍待做；其余控件仍未
-  逐一处理（v2 的 cursor 仍未改）。Select dropdown 滚动条
+  quickJumper TextInput 的传播（含 TextInput 内层+外框 disabled cursor）
+  已在 Round 29 对齐；TextArea/NumberInput disabled 内层+外框、
+  addon/showCount disabled、NumberInput steps、PasswordInput 眼睛、
+  SearchInput 搜索按钮、输入类 clear 按钮的 cursor 已在 Round 30
+  对齐（steps 的 aria-label/aria-disabled、未覆盖的启用外框 padding、
+  Buffer 皮肤 disabled 等边界见 §2 Round 30）；其余控件仍未逐一处理
+  （v2 的 cursor 仍未改）。
+  Select dropdown 滚动条
   （dropdown.js:79）仍待做：Round 29 核查 v1 SelectBase.Popup 无高度
   上限/ui.Scroll，30 项探针在 760×1400 窗口的 ListBox 高 970px
   （30×32+8 padding+2 border）、滚轮不动、无滚动条节点；MyGo

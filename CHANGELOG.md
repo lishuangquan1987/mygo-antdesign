@@ -774,6 +774,52 @@
   diff-check 全过、motion40/token22/golden1416 不变；回填后 docs 两包
   PASS。详见 `docs/design/16-v1-v2-parity.md` §2 Round 29。
 
+### 静态/交互对齐（Round 30）：文本输入类内部交互 cursor
+
+- antd 6.7.2 `input/style/index.js:307-322` clear-icon pointer；
+  `:411-431` password-icon 启用 pointer / disabled wrapper not-allowed；
+  Search 按钮（input/Search.js:134-146）沿用 antd Button pointer /
+  disabled not-allowed；`input-number/style/index.js:133-137`
+  disabled input not-allowed、`:145-165` action pointer / 达上下限
+  `*-action-*-disabled` not-allowed。`input/style/variants.js:7-16`
+  （outlined 应用点 :60-61；group-addon disabled :114-117；borderless
+  :159-162）disabled 根和内部 input/textarea 都 not-allowed。v1 此前探针：
+  TextArea/NumberInput disabled 内层 text(2)、外框 padding 0；
+  Password 眼睛与 Search 按钮 0/0；输入类 clearControl 0；NumberInput
+  steps 0（disabled 时 steps/clear 不渲染）。
+- `ant/input.go` 新增 `inputActionCursor(disabled)`；用于 PasswordInput
+  眼睛（applyOptions 读取 cfg.disabled）、SearchInput 搜索按钮、
+  NumberInput steps（按 exhausted）；`clearControl` 按钮统一
+  CursorPointer；TextArea disabled 分支设内层 inp + 外框 el
+  CursorNotAllowed；showCount 的禁用列设 `col.Cursor(NotAllowed)`；
+  `addonBox` disabled 时设 `Cursor(NotAllowed).Disabled(true).DimDisabled(false)`
+  （addon 是 frame 兄弟，不继承）；NumberInput disabled 分支设 inp +
+  frame。未改 token/Transition/颜色/几何/API/v2，golden 1416 张不变。
+- 新增顶层 `TestUIUXInputFamilyCursor`（ant/uiux_input_family_cursor_test.go；
+  非 TestUIUXMotion*，motion顶层40/token22）7 顶层子测（textarea_disabled
+  再嵌 enabled/disabled，共9命名子测）：textarea+ShowCount enabled text/
+  clear pointer/count cursor Default0 (:92)；disabled center+外框X±1+
+  count notallowed/Disabled/无clear，并另建无ShowCount tester查
+  el.Cursor 外框 (:127)；password_eye 启用显示→隐藏 pointer、禁用显示
+  notallowed；disabled_addons 的 TextInput/Password 前后 addon 节点
+  Disabled=true+notallowed、密码眼睛 notallowed；search_button 启用
+  pointer+输入 text、禁用都 notallowed；clear_buttons 三输入 clear 中心/
+  X+1 pointer（独立Tester，NumberInput先hover取当前bounds）；number_disabled
+  内层+外框 notallowed/Disabled/hover无按钮；number_steps value5 上下
+  pointer、0 时 up pointer down notallowed、10 反转。边界：steps 无
+  aria-label/aria-disabled、未覆盖的启用外框 padding default、Buffer skins
+  的 clear 顺带 pointer/disabled 未做、只走 ant.Disabled()选项路径；
+  旧 HEAD 215c1dd4 + 终稿346行测试：7顶层全FAIL、textarea嵌套两态
+  各FAIL（:87/:95/:147/:179/:220/:272/:285/:333）；当前PASS、-count3
+  0.873s/-count20 2.336s；Lead 17 mutation全抓，A/B独立复核。A初审
+  P2两项（disabled ShowCount count row、disabled addon cursor/Disabled）
+  已修并加断言；B发现两项测试敏感度缺口（col掩蔽el、showCount无条件）
+  已补无ShowCount tester(:127)与enabled Default0(:92)后抓回；终稿复核
+  最终P1/P2=0。全量全绿（ant88.249s/samples62.033s/docs41.449s/
+  docsite23.661s/gallery10.371s/internal3.058s）、gofmt/vet/lint0/
+  internal-check/diff-check过、motion40/token22/golden1416不变；回填后
+  docs两包PASS。详见 `docs/design/16-v1-v2-parity.md` §2 Round30。
+
 ## [1.0.2] - 2026-12-17
 
 ### 修复（v1.0.2）

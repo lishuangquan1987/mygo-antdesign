@@ -102,7 +102,7 @@ func clearIcon(c *ui.Context, color ui.Color) {
 // 清空字符串，数值类归零并重置编辑缓冲）。
 func clearControl(c *ui.Context, t *ui.Theme, onClear func()) {
 	x := ui.ButtonBase(c).Size(t.Space(4), t.Space(4)).Radius(t.Space(2)).
-		Center().Label(loc().Clear)
+		Center().Label(loc().Clear).Cursor(ui.CursorPointer)
 	iconColor := internal.TextQuaternary(t) // antd colorTextQuaternary
 	if x.Hovered() {
 		iconColor = t.Text // antd colorIconHover
@@ -113,6 +113,18 @@ func clearControl(c *ui.Context, t *ui.Theme, onClear func()) {
 	if x.Clicked() {
 		onClear()
 	}
+}
+
+// inputActionCursor：文本输入类内部交互节点的 cursor。antd 6.7.2
+// input/style/index.js:411-431 的 password-icon 启用 pointer、禁用
+// not-allowed；Search 按钮是 antd Button（input/Search.js:134-146），
+// 沿用 Button pointer/not-allowed；input-number/style/index.js:145-165
+// 的 action 启用 pointer、到上下限的 *-disabled not-allowed。
+func inputActionCursor(disabled bool) ui.Cursor {
+	if disabled {
+		return ui.CursorNotAllowed
+	}
+	return ui.CursorPointer
 }
 
 // inputStatusBase 返回 status 的本色（antd outlined 变体的静态描边与聚焦描边：
@@ -174,6 +186,13 @@ func addonBox(c *ui.Context, t *ui.Theme, cfg *controlConfig, label string) ui.E
 	box := ui.Box(c).Height(internal.ControlHeight(t, cfg.size)).
 		Padding(0, internal.InputPaddingX(t, cfg.size)).
 		Background(internal.FillAlter(t)).Border(1, t.Border).Center()
+	if cfg.disabled {
+		// antd input/style/variants.js:114-117 的 group-wrapper-disabled
+		// 使 addon 继承 not-allowed；v1 addon 是输入框的兄弟，不会继承
+		// inputFrame 的 cursor/Disabled，需显式设，DimDisabled(false)
+		// 保持既有禁用配色不被自动淡化。
+		box.Cursor(ui.CursorNotAllowed).Disabled(true).DimDisabled(false)
+	}
 	box.Children(func() {
 		ui.Text(c, label).TextColor(t.Text).FontSize(internal.ControlFont(t, cfg.size)).SingleLine()
 	})
@@ -308,12 +327,15 @@ func TextInput(c *ui.Context, value *string, opts ...ControlOption) ui.Element {
 func PasswordInput(c *ui.Context, value *string, opts ...ControlOption) ui.Element {
 	host := ui.Row(c).FillWidth()
 	shown := ui.Local(host, "ant.password.shown", func() bool { return false })
+	cfg := &controlConfig{}
+	applyOptions(cfg, opts)
 	// 内置的眼睛按钮放在调用方选项之前：调用方若传 InputSuffix，按 godoc
 	// 所述以后传入的为准（覆盖眼睛按钮）。
 	all := make([]ControlOption, 0, len(opts)+2)
 	all = append(all, func(cfg *controlConfig) { cfg.password = !*shown })
 	all = append(all, InputSuffix(func() {
-		eye := ui.ButtonBase(c).Size(c.Theme().Space(4), c.Theme().Space(4)).Center()
+		eye := ui.ButtonBase(c).Size(c.Theme().Space(4), c.Theme().Space(4)).Center().
+			Cursor(inputActionCursor(cfg.disabled))
 		if *shown {
 			eye.Label(loc().PasswordHide)
 		} else {
@@ -376,6 +398,8 @@ func TextArea(c *ui.Context, value *string, opts ...ControlOption) ui.Element {
 				Border(0, ui.Transparent).Padding(0).Radius(0).Background(t.Surface).
 				FontSize(internal.ControlFont(t, cfg.size))
 			if cfg.disabled {
+				inp.Cursor(ui.CursorNotAllowed)
+				el.Cursor(ui.CursorNotAllowed)
 				inp.Background(internal.FillDisabled(t)).TextColor(internal.TextDisabled(t))
 			}
 			if cfg.label != "" {
@@ -427,6 +451,12 @@ func TextArea(c *ui.Context, value *string, opts ...ControlOption) ui.Element {
 	if cfg.showCount {
 		// antd showCount：右下角「当前 / 上限」统计，45% 文字色。
 		col := ui.Column(c).FillWidth().Gap(t.Space(1))
+		if cfg.disabled {
+			// showCount 行与输入框 frame 是兄弟，frame 的 cursor 不覆盖它；
+			// antd 的 affix-wrapper-disabled 规则让计数区（pointer-events
+			// none）随禁用根为 not-allowed。
+			col.Cursor(ui.CursorNotAllowed)
+		}
 		col.Children(func() {
 			build(c)
 			limit := ""
@@ -471,7 +501,8 @@ func SearchInput(c *ui.Context, query *string, opts ...ControlOption) ui.Element
 		}
 		bg, fg, border := pal.Bg, pal.Fg, pal.Border
 		btn := ui.ButtonBase(c).Height(h).MinWidth(h+t.Space(2)).Center().
-			Radius(0).Padding(0, t.Space(2)).Label(loc().Search)
+			Radius(0).Padding(0, t.Space(2)).Label(loc().Search).
+			Cursor(inputActionCursor(cfg.disabled))
 		if !cfg.disabled {
 			switch {
 			case btn.Pressed():
@@ -590,6 +621,8 @@ func NumberInput(c *ui.Context, value *float64, opts ...ControlOption) ui.Elemen
 				FontSize(internal.ControlFont(t, cfg.size))
 		})
 		if cfg.disabled {
+			inp.Cursor(ui.CursorNotAllowed)
+			frame.Cursor(ui.CursorNotAllowed)
 			inp.Background(internal.FillDisabled(t)).TextColor(internal.TextDisabled(t))
 		} else {
 			inp.Background(t.Surface)
@@ -673,7 +706,7 @@ func NumberInput(c *ui.Context, value *float64, opts ...ControlOption) ui.Elemen
 				} {
 					exhausted := ar.dir > 0 && *value >= hi || ar.dir < 0 && *value <= lo
 					btn := ui.ButtonBase(c).FillWidth().Height(half).Center().
-						Radius(t.Radius * 0.5)
+						Radius(t.Radius * 0.5).Cursor(inputActionCursor(exhausted))
 					if ar.dir < 0 {
 						// antd action-down 的上边框：上下两个步进按钮之间的分隔线。
 						btn.Border(1, t.Border).BorderWidth(1, 0, 0, 0)

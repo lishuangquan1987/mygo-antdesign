@@ -515,6 +515,36 @@
   全过、motion38/token22/golden diff0 总数1416 不变。详见
   `docs/design/16-v1-v2-parity.md` §2 Round 21。
 
+### 静态/交互对齐（Round 22）：Switch inner padding/margin 文字滑动
+
+- antd 6.7.2 `switch/style` 的 inner 两 span + `padding-inline-*` /
+  `margin-inline-*` 200ms ease-in-out 滑动与 inline-block 根宽；v1 旧
+  实现只画当前 label，切换时旧字消失、新字瞬移，带字根宽 44（antd45）。
+  v2 仍简化布局，本轮只按 antd 补齐 v1。
+- `ant/switch.go` 按 antd 公式算 innerMin/Max、标签宽、trackW、contentW、
+  shift；root 用自然宽（有字45、小号36、长字69），inner 为 Clip 绝对层
+  始终容纳两 label；checked/unchecked x 用两条 `AnimateTo` 200ms
+  `MotionSwitchHandle`（EaseInOutCSS）从当前值滑动，knob 加 ZIndex(1)
+  盖在文字上；另补 :active 文字微移（默认4、小号2，disabled/loading
+  不触发）、点击松开与中段反转换向。无文字开关仍 44/28，未改 token/v2。
+- 新增顶层 `TestUIUXMotionSwitchInnerTextSlide`（38→39、token22）11 子测：
+  default/small/long/narrow 几何与 80ms 补间、active off/on/small/
+  disabled/loading、mixed 不等宽标签、点击松开连续性、中段反转、RTL 镜像。Round9
+  `label_stays_put` 改名 `label_active_nudge` 并断 antd 4px 微移。
+- golden 仅 `select-26` ×4（light-standard 980 像素 bbox (20,16)-(113,41)；
+  dark-standard 811；light-compact 781；dark-compact 683），其余 1412
+  与 Gallery 不变，总数1416。旧 HEAD 6956bab8 在新根宽与 active 断言 FAIL。
+- 两名只读审查：A 发现 labelW 只取 checked 的 mutant 存活→补
+  mixed_length_labels（现 FAIL 45≠69），并指出 CSS reversing-shortening
+  未模拟、ZIndex/guard 未锁→按已知边界/防御性写法如实记入 docs；B
+  核对旧 HEAD 全红、golden 像素/bbox 与 mutation，并确认临时 probe
+  已清理、status 恰9项。delta 复核均 P1/P2=0，可提交。最终全量全绿
+  （ant49.218s/samples33.769s/docs20.247s/docsite10.267s/gallery6.184s）、
+  target-count3 PASS0.751s、截图17.811s/Gallery0.597s、gofmt/vet/lint/
+  internal-check/diff-check 全过、motion39/token22/golden only
+  select-26×4/总数1416 不变。详见 `docs/design/16-v1-v2-parity.md`
+  §2 Round 22。
+
 ## [1.0.2] - 2026-12-17
 
 ### 修复（v1.0.2）

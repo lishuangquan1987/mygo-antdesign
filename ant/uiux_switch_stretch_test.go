@@ -1,6 +1,7 @@
 package ant_test
 
 import (
+	"math"
 	"testing"
 	"time"
 
@@ -14,7 +15,9 @@ import (
 // `.ant-switch-handle::before` 的一侧 inset 从 0 变到 -30%：关态（handle 在
 // 左）固定左缘向右拉，开态（handle 在右）固定右缘向左拉；transition 是
 // 200ms ease-in-out，松开按同一曲线收回。handle 自身 18×18（small 12×12）
-// 的布局和 Position 位移不变，所以内部文字 / 轨道布局也不能被挤动。
+// 的布局和 Position 位移不变，所以内部文字 / 轨道布局不能被 handle 的
+// 拉伸挤动。antd 另有 Switch inner 自身的 :active margin 微移（默认 4px，
+// small 2px；Round22 已实现并单独断言），那不是 handle 拉伸造成的重排。
 // RTL 下 antd 的 inset-inline-start/end 与 handle 位置镜像：关态固定右缘
 // 向左（物理）扩、开态固定左缘向右扩；face 必须用逻辑 MarginStart，不能
 // 写死物理左 margin。
@@ -84,8 +87,10 @@ func TestUIUXMotionSwitchPressedHandleStretch(t *testing.T) {
 			t.Fatal("按下 80ms 拉伸应仍在进行")
 		}
 		if label != "" {
-			if labelMid, ok := tt.Find(label); !ok || labelMid != labelBefore {
-				t.Fatalf("按下 80ms 中段挤动了轨道文字：%+v → %+v (ok=%v)", labelBefore, labelMid, ok)
+			labelMid, ok := tt.Find(label)
+			if !ok || math.Abs(float64(labelMid.X-labelBefore.X-1.3275)) > 0.05 ||
+				labelMid.Y != labelBefore.Y || labelMid.W != labelBefore.W || labelMid.H != labelBefore.H {
+				t.Fatalf("按下 80ms 轨道文字未按 antd :active 微移 4px 的 CSS ease 中段走：%+v → %+v (ok=%v)", labelBefore, labelMid, ok)
 			}
 		}
 		tt.Advance(120 * time.Millisecond)
@@ -116,8 +121,9 @@ func TestUIUXMotionSwitchPressedHandleStretch(t *testing.T) {
 		}
 		if label != "" {
 			labelAfter, ok := tt.Find(label)
-			if !ok || labelAfter != labelBefore {
-				t.Fatalf("按下拉伸挤动了轨道文字：%+v → %+v (ok=%v)", labelBefore, labelAfter, ok)
+			if !ok || math.Abs(float64(labelAfter.X-(labelBefore.X+4))) > 0.01 ||
+				labelAfter.Y != labelBefore.Y || labelAfter.W != labelBefore.W || labelAfter.H != labelBefore.H {
+				t.Fatalf("按下 200ms 轨道文字 = %+v，want antd :active 右移 4px（原 %+v，ok=%v）", labelAfter, labelBefore, ok)
 			}
 		}
 
@@ -152,6 +158,13 @@ func TestUIUXMotionSwitchPressedHandleStretch(t *testing.T) {
 		if on != startOn || calls != 0 {
 			t.Fatalf("取消按下不应改值/回调：on=%v calls=%d", on, calls)
 		}
+		if label != "" {
+			got, ok := tt.Find(label)
+			if !ok || math.Abs(float64(got.X-labelBefore.X)) > 0.01 || got.Y != labelBefore.Y ||
+				got.W != labelBefore.W || got.H != labelBefore.H {
+				t.Fatalf("取消按下 200ms 轨道文字 = %+v，want 回到 %+v（ok=%v）", got, labelBefore, ok)
+			}
+		}
 	}
 
 	t.Run("off_default", func(t *testing.T) { run(t, "关默认伸缩", "", false, false) })
@@ -162,7 +175,7 @@ func TestUIUXMotionSwitchPressedHandleStretch(t *testing.T) {
 	t.Run("on_small", func(t *testing.T) {
 		run(t, "开小号伸缩", "", true, false, ant.Size(ant.Small))
 	})
-	t.Run("label_stays_put", func(t *testing.T) {
+	t.Run("label_active_nudge", func(t *testing.T) {
 		run(t, "文字伸缩", "关", false, false,
 			ant.SwitchCheckedChildren("开"), ant.SwitchUncheckedChildren("关"))
 	})

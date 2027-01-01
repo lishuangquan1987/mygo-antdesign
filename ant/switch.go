@@ -14,7 +14,8 @@ const switchHandleActiveInset = float32(0.30)
 //
 //	ant.Switch(c, &app.enabled, ant.OnChange(app.toggle))
 //
-// 尺寸对齐 antd：44×22 轨道、18px 圆形滑块、2px 内边距；选中为主色。
+// 尺寸对齐 antd：44×22 轨道、18px 圆形滑块、2px 内边距；选中为主色。带
+// checked/unchecked 文字时轨道宽按 antd inner 内容自动增长（如「开/关」45）。
 // 共享选项中 Size / Disabled / Loading / OnChange / AriaLabel 生效（Size 只
 // 区分 Small 与其余两档）；Placeholder / AllowClear / Invalid / OnClick 不生效。
 func Switch(c *ui.Context, on *bool, opts ...ControlOption) ui.Element {
@@ -28,17 +29,55 @@ func Switch(c *ui.Context, on *bool, opts ...ControlOption) ui.Element {
 func switchControl(c *ui.Context, on *bool, cfg *controlConfig) ui.Element {
 	t := c.Theme()
 	h, knob, minW := t.Space(5.5), t.Space(4.5), t.Space(11)
-	if cfg.controlSize() == internal.SizeSmall {
+	small := cfg.controlSize() == internal.SizeSmall
+	if small {
 		h, knob, minW = t.Space(4), t.Space(3), t.Space(7)
+	}
+	// antd switch/style 的 inner 几何（默认 22/18/2 → innerMin=9、
+	// innerMax=24；小号 16/12/2 → 6/18）。根宽随两个标签中较宽者增长：
+	// 无字保持 minWidth，有字为 innerMax+innerMin+标签宽（"开/关" 默认
+	// 45、小号 36；"已开启/已关闭" 69），与 antd 的 inline-block 宽度一致。
+	pad := t.Space(0.5)
+	innerMin := knob / 2
+	innerMax := knob + 3*pad
+	font := internal.FontText(t, 0.86)
+	measure := func(s string) float32 {
+		if s == "" {
+			return 0
+		}
+		w, _ := c.MeasureText(1e9, ui.Span{Text: s, Size: font})
+		return w
+	}
+	checkedW, uncheckedW := measure(cfg.checkedText), measure(cfg.uncheckedText)
+	labelW := checkedW
+	if uncheckedW > labelW {
+		labelW = uncheckedW
+	}
+	trackW := innerMax + innerMin + labelW
+	if trackW < minW {
+		trackW = minW
+	}
+	// span 的 width:auto 填满 inner 的内容盒；minWidth 占主导时它也会相应
+	// 变宽（antd mixed/long 实测 span 宽 = 内容盒宽，文字在 span 内居中）。
+	contentW := trackW - innerMax - innerMin
+	// 隐藏一侧的 span 偏移：antd margin-inline-start = ±calc(100% −
+	// (handle+2*padding) + innerMax*2)，即标签内容宽 + 2*innerMax −
+	// (knob+2*pad)。默认 38（"开/关"）或 62（长标签），小号 32。
+	shift := contentW + 2*innerMax - (knob + 2*pad)
+	// :active 时可见 span 的 margin 微移：默认 padding*2=4，小号
+	// marginXXS/2=2。
+	nudge := 2 * pad
+	if small {
+		nudge = pad
 	}
 	track := ui.ButtonBase(c).
 		MinWidth(minW).
+		Width(trackW).
 		AlignSelf(ui.Start). // 行内控件：Column 中不被交叉轴拉伸
 		Height(h).
-		Padding(0, t.Space(0.5)).
+		Padding(0, pad).
 		Radius(h / 2).
 		AlignItems(ui.Center).
-		Gap(t.Space(2)).
 		Role(ui.RoleSwitch)
 	if cfg.label != "" {
 		track.Label(cfg.label)
@@ -90,11 +129,14 @@ func switchControl(c *ui.Context, on *bool, cfg *controlConfig) ui.Element {
 		// 关掉 MyGo 的 50% 置灰，改画 antd 的 root opacity 0.65（已在上方过渡）。
 		track.DimDisabled(false)
 	}
-	text := func(s string) {
+	label := func(s string, x float32) {
 		if s == "" {
 			return
 		}
-		ui.Text(c, s).TextColor(t.AccentText).FontSize(internal.FontText(t, 0.86)).SingleLine()
+		box := ui.Box(c).Absolute().Start(x).Top(0).Width(contentW).Height(h).Center()
+		box.Children(func() {
+			ui.Text(c, s).TextColor(t.AccentText).FontSize(font).SingleLine()
+		})
 	}
 	knobEl := func() {
 		handleMotion := internal.MotionSwitchHandle()
@@ -119,9 +161,10 @@ func switchControl(c *ui.Context, on *bool, cfg *controlConfig) ui.Element {
 		// 外层固定为滑块尺寸：按下只放大内层脸，不挤动文字或轨道布局。
 		// 外层跨轴用逻辑 Start、face 用逻辑 MarginStart(-insetStart)：
 		// LTR 的 Start 在左/RTL 在右，两侧 inset 均与 antd RTL 镜像一致。
-		k := ui.Box(c).Size(knob, knob).Center().AlignItems(ui.Start)
-		// 开/关时文字与滑块的子元素顺序互换；Key 让滑块身份跟着自身走，
-		// 否则 Position Transition 会把新节点直接摆到终点。
+		k := ui.Box(c).Size(knob, knob).Center().AlignItems(ui.Start).ZIndex(1)
+		// 开/关时 track 的 Justify Start/End 改锚点（文字已独立在 inner
+		// 里滑动）；Key 让滑块身份不随重建丢失，否则 Position Transition
+		// 会把新节点直接摆到终点。
 		k.Key("ant.switch.handle")
 		// antd：handle 的 all 200ms ease-in-out；外层 k 保持 Position 位移，
 		// face 自己挂 Colors/Shadows Transition；根轨道底色仍是 Round 2
@@ -157,16 +200,37 @@ func switchControl(c *ui.Context, on *bool, cfg *controlConfig) ui.Element {
 		})
 	}
 	track.Children(func() {
-		// 关：滑块在左、文字在右；开：文字在左、滑块在右（antd inner 布局）。
+		// knob 仍在流的首/尾（Justify Start/End）之间做 200ms Position 位移；
+		// inner 绝对铺满轨道并 Clip 两个同宽标签，knob 的
+		// ZIndex(1) 使它永远盖在文字之上（对应 antd positioned handle）。
 		if *on {
 			track.Justify(ui.End)
-			text(cfg.checkedText)
-			knobEl()
 		} else {
 			track.Justify(ui.Start)
-			knobEl()
-			text(cfg.uncheckedText)
 		}
+		knobEl()
+		// antd inner padding-inline-start/end 与 checked/unchecked span 的
+		// margin-inline-start/end 都是 200ms ease-in-out（MotionSwitchHandle
+		// 与 handle 同曲线）。它们的和就是两个 span 的逻辑起点；把和画成
+		// 两条 AnimateTo 通道，逐帧从当前值补到新目标（中途反转也不跳）。
+		innerMotion := internal.MotionSwitchHandle()
+		checkedXTarget, uncheckedXTarget := innerMax-shift, innerMax
+		if *on {
+			checkedXTarget, uncheckedXTarget = innerMin, innerMin+shift
+			if !cfg.disabled && !cfg.loading && track.Pressed() {
+				checkedXTarget -= nudge
+			}
+		} else if !cfg.disabled && !cfg.loading && track.Pressed() {
+			uncheckedXTarget += nudge
+		}
+		checkedX := track.AnimateTo("ant.switch.inner.checkedX", checkedXTarget, innerMotion)
+		uncheckedX := track.AnimateTo("ant.switch.inner.uncheckedX", uncheckedXTarget, innerMotion)
+		inner := ui.Box(c).Absolute().Start(0).Top(0).Size(trackW, h).
+			Radius(h / 2).Clip()
+		inner.Children(func() {
+			label(cfg.checkedText, checkedX)
+			label(cfg.uncheckedText, uncheckedX)
+		})
 	})
 	if !cfg.disabled && !cfg.loading && track.Clicked() {
 		*on = !*on

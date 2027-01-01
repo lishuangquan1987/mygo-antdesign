@@ -549,8 +549,9 @@
     1.3×（像素 18→20→23）；关态左缘固定、开态右缘固定；取消按下 t0 仍
     23px、80ms 中间、200ms 回到 18px 且无挂起帧；按下/取消都不改 on、不回调。
   - `off_small`/`on_small`：12px knob 同样 12→13→16、锚定方向与收回报真。
-  - `label_stays_put`：带「开/关」轨道文字时，拉伸前、80ms 中间与 200ms
-    终点的文字 bounds 逐项不变。
+  - `label_active_nudge`（Round 9 原名 `label_stays_put`；Round 22 按 antd
+    `:active` margin 改为默认 4px 微移）：handle 拉伸本身不把文字当静态
+    内容挤动；新版断言按下 80ms 右移 1.3275、200ms 4、取消后回原。
   - `rtl_off_default`/`rtl_on_default`：RTL 下关态 handle 在右、固定右缘
     向物理左扩，开态在左、固定左缘向物理右扩；原宽→80ms 中间→200ms
     1.3×，再用取消按下收回（修掉物理左 margin 在 RTL 向外越界的问题）。
@@ -560,8 +561,9 @@
     静止位置且无挂起帧。
   - `disabled`/`loading`：按下不拉伸白底（disabled）、不启动挂起帧，on/calls
     不变。
-- **边界**：Switch inner 的 padding/margin 文字滑动仍未实现，继续在 §3；
-  本轮不声称 inner 已对齐。`ToggleGroupSolid`、其他 §3 候选未做。
+- **边界**：Switch inner 的 padding/margin 文字滑动截至 Round 9 仍未实现，
+  继续在 §3（Round 22 已对齐）；本轮不声称 inner 已对齐。`ToggleGroupSolid`、
+  其他 §3 候选未做。
 - **独立审查**：只读子智能体对照 antd 6.7.2 `switch/style/index.js` 的
   `-30%` inset、`:active`/disabled/loading 与 200ms ease-in-out；探针覆盖
   LTR/RTL、按压/取消、双向松开点击、按住中改 on/disabled、短按后松开与
@@ -1538,14 +1540,105 @@
   `TestUIUXMotion*` 顶层 38、motion token 22、golden diff 0（总数仍
   1416）。最终文档回填后复跑 `docs/tutorial` / `tools/docsite` PASS。
 
+### Round 22（2027-01-01）：Switch inner padding/margin 文字滑动
+
+- **背景**：antd 6.7.2 `switch/style/index.js:155-229` 的
+  `.ant-switch-inner` 总是渲染 checked / unchecked 两个 span
+  （`@rc-component/switch@1.0.3 es/index.js:58-66`），并用 inner 的
+  `padding-inline-start/end` 与 span 的 `margin-inline-start/end`
+  四条 200ms `ease-in-out` 过渡合成滑动；根宽是 inline-block 自然宽
+  = max(minWidth, innerMax+innerMin+最宽标签)。v1 旧实现只渲染当前
+  一个 label，并用 Gap+Justify 在两组子元素间换位：off→on 时旧「关」
+  立即消失、新「开」直接出现在终点，且带字根宽 44（antd 45）。v2
+  的 Switch 仍是简化布局，本轮按 antd 补齐 v1，不改 v2。
+- **对照实测**：用 antd 6.7.2 SSR + 本机 Chrome 无头实测（light、
+  默认 middle）：默认「开/关」45×22，off checked xrel −14、unchecked
+  24；on checked 9、unchecked 47；小号 36×16 为 −14/18 → 6/38；
+  「已开启/已关闭」69×22 为 −38/24 → 9/71（两个 span 宽 36、文字
+  居中）；窄标签「I/1」minWidth 占优，根 44、span 宽 11、居中；
+  80ms CSS ease-in-out(0.4)=0.3319 的中点也与下面断言吻合。
+- **实现**：`ant/switch.go` 按 antd 公式计算 `pad=t.Space(.5)`、
+  `innerMin=knob/2`、`innerMax=knob+3*pad`；用
+  `c.MeasureText`（`FontText(t,.86)`）取两个标签的最大宽，
+  `trackW=max(minW,innerMax+innerMin+labelW)`、
+  `contentW=trackW-innerMax-innerMin`、
+  `shift=contentW+2*innerMax-(knob+2*pad)`。root 用 `Width(trackW)`
+  并去掉 Gap；inner 是 root 内 `Absolute().Start(0).Top(0).Size(...)`、
+  `Radius(h/2).Clip()` 的裁剪层，两个 label 各为同宽 `contentW`、居中
+  的绝对定位 Box，始终都在树中。checked/unchecked 逻辑 x 目标按
+  off (`innerMax-shift`, `innerMax`) / on (`innerMin`, `innerMin+shift`)
+  用两条 `AnimateTo("ant.switch.inner.checkedX/...uncheckedX",
+  target, MotionSwitchHandle())`（200ms EaseInOutCSS，与 handle 共用
+  token）逐帧从当前值补到新目标；knob 继续以 Key+Position 做 200ms
+  位移并加 `ZIndex(1)` 盖在 inner 之上（对应 antd positioned handle）。
+  :active 时可见 span 目标再按 antd margin 微移：默认 `2*pad=4`、
+  小号 `pad=2`，disabled/loading guard；RTL 走同一个逻辑 Start。
+  无文字 Switch 仍 44/28、布局不变；未改 token / v2。
+- **回归**：新增 `ant/uiux_switch_inner_motion_test.go` 顶层
+  `TestUIUXMotionSwitchInnerTextSlide`（`TestUIUXMotion*` 38→39、
+  token 22 不变），11 子测：`default_slide`（45×22；off 关 x=+24 →
+  on 开 x=+9；t0 旧字不动、80ms 开可见宽 5.633/关 x=+31.633、200ms
+  到位停帧；反向 80ms 开 x=+1.36/关可见宽 5.633，200ms 回 off）、
+  `small_geometry`（36×16，18→6，80ms 4.638/11.362）、`long_labels`
+  （69×22，24→9，宽 36）、`narrow_labels_min_width`（44×22、11px
+  span 内文字居中）、`mixed_length_labels`（checked「开」/unchecked
+  「已关闭」根 69×22，
+  off 已关闭 x=+24 W36、on 开居中 x=+21 W12；labelW 只取 checked 会
+  FAIL 45≠69）、`active_nudge_off/on`（80ms ±1.3275、200ms
+  ±4，取消 200ms 回原）、`active_nudge_small_and_guards`（小号 2px，
+  disabled/loading 不动）、`click_release_continues_from_nudged`
+  （按下 200ms 后松开：on+calls=1，t0 仍 28→80ms→200ms 到 on，
+  无跳回）、`reversal_continues_from_current`（80ms 中段反向 t0
+  保持当前可见 bounds，回程后回到 off）、`rtl_mirror`（RTL on
+  开 X=+24、80ms +31.633/开+关 5.633、200ms 关 +9）。旧 Round9
+  `TestUIUXMotionSwitchPressedHandleStretch` 的 `label_stays_put`
+  按 antd :active 改名 `label_active_nudge`，断按下 80ms 右移 1.3275、
+  200ms 右移 4、取消 200ms 回原；handle 拉伸其余 10 子测继续通过。
+- **截图基线**：仅 `select-26`（轨道文字与尺寸）×4 改变：light-
+  standard 980 像素 bbox (20,16)-(113,41)；dark-standard 811、
+  (19,16)-(113,39)；light-compact 781、(13,12)-(91,31)；
+  dark-compact 683、(13,12)-(91,30)。全部差异在两个带字 Switch
+  控件内，其余 1412 张及 Gallery 4 张不变，总数仍 1416。
+- **边界**：v1 的 `AnimateTo` 重定目标时总是完整 200ms，不模拟 CSS
+  `reversing-shortening`：真实 antd 6.7.2 在 t=80ms 撤销时新的
+  padding/margin transition duration≈66ms（200×easeInOut(.4)），rev+66
+  已到端点；v1 要到 rev+200ms。`reversal_continues_from_current` 只保证
+  from-current 连续、无跳变，不声称时序与 antd 等价；padding 过渡中按下
+  active margin 的独立重定目标也有同类单通道合成近似。这是既有
+  `AnimateTo` 全局语义（handle inset 等相同），本轮不改动效引擎。
+  knob 的 `ZIndex(1)` 是防御性层序（常规几何下文字与 knob 留 4px 间距；
+  mutation 仅少量抗锯齿像素差，无专门断言）；disabled/loading 的 active
+  guard 与既有 handle 保守写法一致（MyGo Pressed 对 disabled 已返 false）。
+  :active 与 mid 数值仅 light / 默认 middle（dark/compact 只有静态 golden）；
+  未单独断言 padding 过渡进行中按下的 active。旧 HEAD（6956bab8）+最新测试：
+  `TestUIUXMotionSwitch` `InnerTextSlide` 11 子测全 FAIL（首断言默认根宽
+  44≠45）、`SwitchPressedHandleStretch` 在 `label_active_nudge` 80ms
+  文字未移 FAIL。
+- **独立审查与修订**：两名只读子智能体核对 antd/rc-switch、真实 SSR
+  几何、源码、测试与 golden 并做 mutation。A 在进展中发现 `labelW`
+  只取 checked 的 mutant 仍存活（原 long 是等宽标签）；已补
+  `mixed_length_labels`（根 69×22，on「开」居中 x=+21），overlay
+  mutant 现 FAIL 45≠69。A 还指出 CSS `reversing-shortening` 的真实
+  时序差（列入上面的已知边界）及 ZIndex/guard 未锁（保留为防御性
+  写法并如实记录）；B 独立核对旧 HEAD 全红、golden 像素/bbox、mutation
+  与 11 子测/计数，并指出 lead 的临时 z-probe 文件须删除（已删、status
+  恰 9 项）。最终两名复核均 **P1/P2=0，可提交**；无未处理 blocker。
+- **最终验证**：`go test -count=1 ./...` 全绿（ant 49.218s、samples
+  33.769s、docs/tutorial 20.247s、tools/docsite 10.267s、gallery
+  6.184s、internal 0.236s 等）；两条目标测试 `-count=3` PASS 0.751s；
+  `TestControlScreenshots` PASS 17.811s、`TestGalleryBaselines` PASS
+  0.597s；`gofmt -l .` 空、`go vet ./...`、`golangci-lint run ./...`
+  （0 issues）、`go run ./internal/check`、`git diff --check` 全过。
+  `TestUIUXMotion*` 顶层 39、motion token 22、golden diff 4（仅
+  select-26 ×4）、总数 1416。最终文档回填后复跑 `docs/tutorial` /
+  `tools/docsite` PASS。
+
 ## 3. 后续候选（待做，不声称完成）
 
 - Segmented 的 disabled cursor 与禁用↔启用文字/背景过渡已在 Round 20
   对齐；antd `segmented/style/index.js:79` 的启用 item `cursor:pointer`
   已在 Round 21 对齐并验证禁用↔启用往返。其它控件的 disabled cursor
   仍未逐一处理（v2 的 cursor 仍未改）。
-- Switch inner 的 padding/margin 文字滑动仍未做；Round 9 只补了按下
-  handle 的 -30% 拉伸。
 - v2 的点击 Wave（v0.11.1 有 DrawOver，但需要按该版本 Painter API 重写验证）。
 - Select 家族 clear 的 12px CloseCircleFilled、静态/hover/focus-visible
   色、disabled 隐藏与 Select clear 显示时隐藏 suffix 已在 Round 15 对齐；

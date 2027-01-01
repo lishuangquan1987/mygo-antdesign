@@ -83,6 +83,10 @@ func triggerBox(c *ui.Context, t *ui.Theme, text string, isPlaceholder bool, cfg
 			color = internal.TextDisabled(t)
 		case isPlaceholder:
 			color = internal.PlaceholderColor(t)
+		case open:
+			// antd 6 select-input.js：single 选择器打开时已选文案 opacity .25
+			// （v2 triggerBox 同规则）；占位/禁用分支优先。
+			color = t.Text.Alpha(0.25)
 		}
 		ui.Text(c, text).TextColor(color).
 			FontSize(internal.ControlFont(t, size)).SingleLine()

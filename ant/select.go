@@ -84,6 +84,10 @@ func selectCore(c *ui.Context, selected *string, groups []SelectGroup, opts ...C
 		}
 		if cfg.disabled {
 			color = internal.TextDisabled(t)
+		} else if *selected != "" && sel.Open() {
+			// antd 6 select-input.js：打开时 single 已选文案 opacity .25
+			// （v2 select.go 同）；占位 / 禁用分支优先。
+			color = t.Text.Alpha(0.25)
 		}
 		// 文字占满剩余宽度，箭头才能稳定贴在右端（否则 SingleLine 文本
 		// 会把箭头挤出触发器可视区）。

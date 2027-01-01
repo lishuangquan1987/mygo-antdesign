@@ -1091,6 +1091,63 @@
   `docs/tutorial` / `tools/docsite` PASS。无头 Tester 未做真实桌面窗口
   人工验收（既有边界）。
 
+### Round 16（2027-01-01）：Select / Cascader / TreeSelect 打开时已选文字 opacity 0.25
+
+- **背景**：antd 6.7.2 `select/style/select-input.js:260-266` 对共享
+  `.ant-select-content` 的 single 选择类规定：打开（`.ant-select-open`）
+  且 `has-value` 时 `opacity: .25`（Select / Cascader / TreeSelect 共用）；
+  v2 的 `select.go` 与 `trigger.go` 均已有 `open → t.Text.Alpha(0.25)`。
+  v1 的单选 Select 与共享 triggerBox 此前都没有该分支（§3 只登记了
+  Cascader / TreeSelect），仍在 `t.Text`。本轮补 v1，未改 v2。
+- **实现**：`ant/select.go` 的已选文字色在 disabled 之后加
+  `*selected != "" && sel.Open() → t.Text.Alpha(0.25)`（若为空仍走
+  placeholder）；`ant/trigger.go` 的 triggerBox 文本色 switch 在
+  disabled / placeholder 之后新增 `case open: color = t.Text.Alpha(0.25)`。
+  `sel.Open()` / triggerBox 的 `open` 均为既有状态，占位与禁用优先；
+  关闭回到 `t.Text`。未新增 token、未改 v2；不是新增过渡，对应 antd
+  CSS 规则本身没有 opacity transition。
+- **回归**：新增 `ant/uiux_select_family_open_text_test.go` 顶层
+  `TestUIUXMotionSelectOpenText`（`TestUIUXMotion*` 34→35、token 22
+  不变）含 select / cascader / treeselect 子测。标准亮色有值视图（单选
+  北京、路径 zj/hz、部门 hz）：初始关闭文字最深 31；点击触发器后
+  Expanded=true，文字变 199（0.25 ink 满覆盖；无障碍焦点可能落在活动
+  选项上，不把 Focused 当打开前提）；300ms 后仍 199 且停帧；Esc 关闭
+  Expanded=false，文字恢复 31，320ms 后停帧。旧实现打开仍 31，会在此
+  失败。
+- **截图基线**：纳入单 Select 后 16 张打开态截图变化：`select-06`（下拉
+  选择）、`select-32`（下拉尺寸）、`select-38`（可清除下拉）、`select-40`
+  （泛型下拉）×4 主题。逐像素核对仅已选文字区：select-06/38 标准 167px、
+  紧凑 148px；select-32 均 173px；select-40 标准 255px、紧凑 225px；bbox
+  均在文字区域（约 26–29×12），亮色主字 31→199、暗色 220→70，其他像素/
+  布局零变化。`TestControlScreenshots` PASS 21.433s、Gallery PASS 1.334s；
+  其余 golden 与 Gallery 不变。
+- **边界**：本轮只补 Select / Cascader / TreeSelect 打开时已选文字
+  opacity；v2 的完整方向键导航（列/树高亮移动、左右下钻）、选项 200ms
+  状态色与列面板动效仍未做；clear 的读屏/焦点与 200ms 过渡边界见上条
+  §3。未把 open 文字淡化接到 200ms 动画，也不声称 antd content 有该
+  过渡；该 CSS 规则在 single 作用域内，SelectMulti/multiple 不适用
+  （rc-select MultipleContent 无 `content-has-value`）；SelectSearch 属
+  `has-search-value` 路径（antd opacity 1），同样不淡化。
+- **独立审查**：两名只读子智能体并行核对 antd `select-input.js:260-266`
+  的 single 作用域、v2 两处与 v1 两处分支、测试与 16 张 golden。确认该
+  content 自身无 opacity transition，SelectGrouped / SelectOf 都走
+  selectCore，SelectSearch 属 has-search-value（opacity 1），SelectMulti
+  不适用该 single 规则。分别只回退 `select.go` 时仅 select 子测 31≠199
+  FAIL、只回退 `trigger.go` 时仅 cascader/treeselect FAIL；独立
+  `-count=3` PASS；16 张像素统计/bbox 均为纯文字抗锯齿变化，截图/Gallery
+  通过。最终确认 P1/P2=0；可选 P3 的 SelectMulti/SelectSearch 措辞已改为
+  准确事实，并把“Select 打开时首次点 clear 只关弹层不清值”的旧 HEAD
+  既有观察记入 §3；“补 placeholder/禁用/重开后正式测试”的覆盖建议保留
+  （测试注释已明确本测试只覆盖有值，不再声称已断言优先级）。
+- **最终验证**：`go test -count=1 ./...` 全绿（ant 76.985s、samples 68.183s、
+  docs/tutorial 45.148s、tools/docsite 20.666s、gallery 9.791s、internal
+  2.041s 等）；`TestControlScreenshots` PASS 21.433s、
+  `TestGalleryBaselines` PASS 1.334s；`gofmt -l .` 无输出、
+  `go vet ./...`、`golangci-lint run ./...`（0 issues）、
+  `go run ./internal/check`、`git diff --check` 通过；`TestUIUXMotion*`
+  34→35 个、token 子测 22 个、golden diff 16；新目标测试 `-count=3`
+  PASS。最终文案改动后复跑 `docs/tutorial` / `tools/docsite` PASS。
+
 ## 3. 后续候选（待做，不声称完成）
 
 - Switch inner 的 padding/margin 文字滑动仍未做；Round 9 只补了按下
@@ -1112,9 +1169,12 @@
   在）；v2 仍用 10px 线形 Close，与 antd 默认不符（本轮 v1 按 antd 对齐，
   未改 v2）。clear 的出现条件仍按 antd hover/focus/触屏（v2 为有选中项
   即显示，二者语义不同，未改）。
-- Cascader / TreeSelect 本轮只补共享触发器：v2 的完整方向键导航（列/树
-  高亮移动、左右下钻）、打开时已选文字 opacity .25、选项 200ms 状态色与
-  列面板动效仍未做；clear 的读屏/焦点边界见上一条。
+- Select / Cascader / TreeSelect 打开时已选文字 opacity .25 已在 Round 16
+  对齐（SelectMulti/multiple 不适用该 single 规则；SelectSearch 的
+  `has-search-value` opacity 1 不淡化）；v2 的完整方向键导航（列/树
+  高亮移动、左右下钻）、选项 200ms 状态色与列面板动效仍未做；clear 的
+  读屏/焦点边界见上一条。既有观察：Select 弹层打开时首次点 clear 只会
+  关闭弹层、不清值（旧 HEAD 也复现；未在本轮处理）。
 - 浮层进入/退出（Tooltip/Popover/Modal/Drawer/Select 等）的 antd zoom/slide 曲线；v0.11.1
   DialogBase 关闭即返回 nil，需先验证退出 Transition / ghost 是否可用，不可假设 v2 原样可移。
 - 其余控件的动效与交互/无障碍对齐（以 v2 审计 §9.7 起、以及 v2 后续 UI/UX 台账为对照做

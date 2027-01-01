@@ -330,6 +330,35 @@
   v2 仍线形均记 §3。clear 显示条件仍按 antd hover/focus/触屏。详见
   `docs/design/16-v1-v2-parity.md` §2 Round 15。
 
+### 静态/交互对齐（Round 16）：Select / Cascader / TreeSelect 打开时已选文字 opacity .25
+
+- antd 6.7.2 `select/style/select-input.js:260-266` 对共享 `.ant-select-content`
+  规定打开（`.ant-select-open`）且 `has-value` 时 opacity .25；v2 的
+  `select.go` 与 `trigger.go` 已有 `sel.Open()/open → t.Text.Alpha(0.25)`。
+  v1 单个 Select 与共享 triggerBox 此前都没有该分支（§3 只登记了
+  Cascader/TreeSelect）；本轮补全三项，未改 v2。
+- 修复：`ant/select.go` 已选文字色在 disabled 后加 `*selected != "" &&
+  sel.Open() → t.Text.Alpha(0.25)`（空值仍 placeholder）；
+  `ant/trigger.go` triggerBox 文本色 switch 在 disabled/placeholder 后加
+  `case open: color = t.Text.Alpha(0.25)`。`open` 复用既有 openFns 状态，
+  占位/禁用优先，关闭回 t.Text；未新增 token、不是新过渡（antd content
+  该规则本身无 opacity transition）。
+- 新增 `ant/uiux_select_family_open_text_test.go` 顶层
+  `TestUIUXMotionSelectOpenText`（`TestUIUXMotion*` 34→35、token22）：
+  select/cascader/treeselect 三子测，有值时初始最深31→点击后
+  Expanded=true 且 199（300ms 稳定停帧）→ Esc 关回31；旧实现打开仍31
+  会 FAIL（无障碍焦点可能落在活动选项上，不断言 Focused）。
+- 纳入单 Select 后 16 张打开态 golden 变化：select-06（下拉选择）/32
+  （下拉尺寸）/38（可清除下拉）/40（泛型下拉）×4 主题，仅已选文字区；
+  select-06/38 标准167/紧凑148、select-32 173、select-40 标准255/紧凑225。
+  `TestControlScreenshots` PASS 21.433s、Gallery PASS 1.334s，其余不变。
+- 边界：仅补 Select/Cascader/TreeSelect 的 open 已选文字淡化；完整方向键
+  导航、选项 200ms 状态色与列面板动效仍未做；该规则只在 single 作用域，
+  SelectMulti/multiple 不适用，SelectSearch 的 has-search-value opacity 1
+  不淡化；clear 读屏/焦点/200ms 边界见 §3。另记既有观察：Select 打开时
+  首次点 clear 只关弹层不清值。详见
+  `docs/design/16-v1-v2-parity.md` §2 Round 16。
+
 ## [1.0.2] - 2026-12-17
 
 ### 修复（v1.0.2）

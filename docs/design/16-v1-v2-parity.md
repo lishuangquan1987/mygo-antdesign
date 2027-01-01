@@ -901,6 +901,93 @@
   文案改动后复跑 `docs/tutorial` 19.105s、`tools/docsite` 10.350s PASS。
   无头 Tester 未做真实桌面窗口人工验收（既有边界）。
 
+### Round 14（2027-01-01）：SelectSearch 打开态 suffix 换 SearchOutlined
+
+- **背景**：antd 6.7.2 `select/useIcons.js:48-61` 在 `open && showSearch` 时把
+  suffix 从 DownOutlined 换成 SearchOutlined（同 12px、同箭头
+  `colorTextQuaternary`），关闭后再回 Down。v1 SelectSearch 此前打开仍画
+  Down（v2 也未实现），Round 13 已把它记入 §3；本轮按 antd 先补 v1。
+- **实现**：`ant/select_search.go` 在既有 clear 分支（allowClear 可见时
+  clear 占据 suffix 槽，二者互斥）之后，若非禁用且 `cb.Open()`，画
+  `Icon(c, Search, IconSizeDIP(t.Space(3)), IconColor(arrowColor))` 并
+  返回；关闭仍画 Down。`arrowColor` 沿用 Round 13 的 quaternary，
+  不新增 token。antd DOM 同时渲染 suffix 与 clear，但 select CSS 在
+  hover / focus / 触屏且 clear 可见时把 suffix 的 opacity 置 0；v1 的
+  clear 分支 return 实现同一槽位互斥，并非并排显示两个图标。
+- **审查补漏（allowClear 搜索词 + 动态禁用）**：独立审查指出两条旧边界，
+  都直接落在新图标分支语义上，本轮一并小幅修：
+  1. antd rc-select `useAllowClear` 的 clear 可见条件是
+     `displayValues.length || mergedSearchValue`。v1 clear 条件原只看
+     `*selected`，空选中但键入搜索词时仍画 Search 而没有 clear。现改为
+     `cfg.allowClear && (*selected != "" || *query != "") && !disabled &&
+     selectClearVisible`：点击 clear 清 `selected`/`query`/`lastSel`，
+     只有原 `selected != ""` 才触发 OnChange（仅清搜索词时值未变）。
+     `control.go` 的 `AllowClear` 注释同步说明 SelectSearch 还看非空
+     搜索词。
+  2. antd `BaseSelect` 在 disabled 时 `nextOpen=false` 并
+     `triggerOpen(false)`；MyGo combobox 的 disabled 分支跳过 afterInput，
+     不会自行关闭已开的 popup。v1 在 disabled 分支开始先
+     `cb.SetOpen(false)`，再禁用输入框；重新启用不会自动重开。图标仍因
+     `!cfg.disabled` 回到 Down。
+- **复核补漏（关闭态 query 残留）**：修上面两条后，独立复核在临时副本发现
+  AllowClear + 空选中 + 输入「上」+ Esc 时：popup 关了，但 MyGo combobox
+  只置 open=false、不清 `*query`，v1 的 clear 因非空 query 仍占着 suffix
+  槽，不回到 Down；重新打开也只显示旧过滤结果，与 antd `BaseSelect`
+  rawOpen=false 时清 `searchValue` 不符。现于 `frame.Children` 内
+  `cb = ui.ComboboxBase(c, query)` 后：`!cb.Open() && *query != *selected`
+  时把 `*query` 同步为 `*selected`（空则 `""`）；统一覆盖 Esc、失焦与
+  disabled 触发的关闭（选择候选取值路径本身已写 chosen）。关闭态过滤
+  显示、allowClear 可见性与 suffix 图标都由该同步后的 query 重算。
+- **回归**：新增 `ant/uiux_select_search_open_icon_test.go` 顶层
+  `TestUIUXMotionSelectSearchOpenIcon`（`TestUIUXMotion*` 32→33、token
+  22 不变）。空值 SelectSearch 标准亮色：关闭态箭头深色像素簇约 24 个、
+  y 高 6（Down 10×6）；点击打开（HasText 上海）后为约 42 个、高 10
+  （SearchOutlined 10×10），最深色开合均 `199,199,199`；320ms 后仍
+  Search；Esc 关闭后回 Down 24 且停帧。旧的“始终 Down”实现会在此失败。
+  顶层内另含两个 `t.Run`：`allowclear_search_text`（初始/仅聚焦且空
+  选中、无搜索词时无 clear；键入「上」后 city 空、HasText 上海、clear
+  出现；点 clear 后 city 仍空、changed=0、clear 消失）与
+  `disabled_closes_open_popup`（点击打开 HasText 上海；置 disabled 后
+  下一帧 popup 关闭、再 2 帧仍关；恢复 enabled 两帧不自动重开）。
+  复核追加关闭清理断言：主测 Esc 前先键入「上」断只匹配 上海，Esc 后重开
+  显示全部候选（可抓新增关闭同步的回退）；`allowclear_search_text`
+  在清词后再次输入「上」→ Esc 后 clear 消失、无上海候选、suffix 像素簇回
+  Down 约 24/高 6、changed 仍 0，点击重开显示北京与广州；`disabled_closes_open_popup`
+  先输入「上」只显示上海，禁用关闭后重新启用点击可看到北京与上海（旧
+  搜索词已清）。
+- **截图基线**：仅 `select-07`（多选与可搜索，SelectSearch 打开）×4
+  主题变化。diff：标准 57px、紧凑 36px，bbox 标准 10×10、紧凑 7×7，全
+  在右端 suffix 字形区；旧 Down → 新 SearchOutlined，其余像素（含上方
+  SelectMulti 箭头）零改动。其余 golden 与 gallery 不变。
+- **边界**：本轮只改 SelectSearch 的打开态图标，以及审查补漏涉及的
+  搜索词驱动 clear、动态禁用关闭 popup、关闭态 query 同步；没有逐控件
+  复核其他控件的 disabled-open 行为。Select 系 clear 图标颜色/hover
+  背景、Cascader / TreeSelect 完整方向键导航以及打开文字淡化等待办
+  仍按 §3。
+- **独立审查**：只读子智能体对照 antd 6.7.2 `select/useIcons.js` / rc-select
+  `useAllowClear` / `BaseSelect` 与 MyGo v0.11.1。确认核心图标、测试、
+  4 张 golden 属实：回退 `select_search.go` 到 HEAD 后 `go test -a` 主测
+  报“打开态 suffix 簇 count 24 y=37..42，want SearchOutlined(约42,高10)”；
+  `-count=20` PASS；全图 XOR 恰在 bbox。首轮 P1=0，提出 2 个旧边界 P2：
+  allowClear 的 mergedSearchValue 条件与 disabled 关闭已开 popup，均已修。
+  复核确认原 P2 关闭后又发现本次 query 条件引入的新 P2：AllowClear 输入
+  后 Esc，query 未清，clear 残留抢 suffix 槽，重开仍按旧过滤；已修（关闭
+  态 query 同步）。再复核确认关闭，并指出 P3：主测未输入搜索词时 Esc
+  重开断言不依赖同步；随即在主测 Esc 前加 `Type("上")`（只匹配上海）。
+  审查员确认 P3 关闭，最终 **P1/P2/P3=0**；独立回退探针（去 query 条件 /
+  hadValue 门控 / `SetOpen(false)` / 关闭态同步）分别被对应子测或主测
+  抓到；独立 `-count=3`、全量、lint、截图/Gallery 均通过，4 golden
+  SHA256 不变。只读审查未改工作树。
+- **最终验证**：`go test -count=1 ./...` 全绿（ant 28.562s、samples 74.615s、
+  gallery 10.510s、docs/tutorial 40.896s、tools/docsite 30.194s、internal
+  0.802s 等）；`TestControlScreenshots` PASS 41.002s、`TestGalleryBaselines`
+  PASS 1.019s；`gofmt -l .` 无输出，`go vet ./...`、`golangci-lint run ./...`
+  （0 issues）、`go run ./internal/check`、`git diff --check` 通过；
+  `TestUIUXMotion*` 32→33 个、token 子测 22 个、golden diff 恰 4 张
+  `select-07`；目标测试 `-count=3` PASS。最终文案改动后复跑
+  `docs/tutorial` 21.689s、`tools/docsite` 12.560s PASS。无头 Tester 未做真实桌面窗口
+  人工验收（既有边界）。
+
 ## 3. 后续候选（待做，不声称完成）
 
 - Switch inner 的 padding/margin 文字滑动仍未做；Round 9 只补了按下
@@ -915,9 +1002,6 @@
   clear 无 hover 色；Cascader/TreeSelect `triggerBox` clear 用 `TextMuted`
   + `SurfaceHover` 背景，而 v2 为 `TextQuaternary`→hover `TextTertiary`
   且无 hover 背景。此差异 Round 13 只修了 suffix 箭头，未动 clear。
-- antd 6.7.2 `select/useIcons.js` 在 `open && showSearch` 时把 suffix
-  换成 SearchOutlined；v1 `SelectSearch` 仍画 Down（v2 同），打开时
-  图标未对齐，留后续切片。
 - Cascader / TreeSelect 本轮只补共享触发器：v2 的完整方向键导航（列/树
   高亮移动、左右下钻）、打开时已选文字 opacity .25、选项 200ms 状态色与
   列面板动效仍未做；`RolePopUpButton` leaf 下 clear 子按钮不在

@@ -66,6 +66,14 @@ func SelectSearch(c *ui.Context, selected *string, options []string, opts ...Con
 		// 包一层 Box：避免与上一页同位置的 TextArea 节点复用编辑器状态（同 TextInput）。
 		ui.Box(c).Grow(1).Children(func() {
 			cb = ui.ComboboxBase(c, query)
+			// antd BaseSelect 关闭（rawOpen=false）时会清空 searchValue；
+			// MyGo 只把 open 置 false，不动输入文字。SelectSearch 又用
+			// *query 驱动过滤与 allowClear 可见性，所以关闭态把搜索词同步
+			// 回当前选中值（空即 ""），否则 Esc / 失焦 / 禁用后残留旧词，
+			// clear 会继续占着 suffix 槽，重新打开也会只显示旧过滤结果。
+			if !cb.Open() && *query != *selected {
+				*query = *selected
+			}
 			cb.Input.
 				Placeholder(cfg.placeholder()).
 				PlaceholderColor(internal.PlaceholderColor(t)). // antd 占位 colorTextPlaceholder（此前落到原生默认的 65% 灰，像已输入的值）
@@ -74,6 +82,10 @@ func SelectSearch(c *ui.Context, selected *string, options []string, opts ...Con
 				Border(0, ui.Transparent).Padding(0).Radius(0).Grow(1).
 				Background(t.Surface)
 			if cfg.disabled {
+				// antd BaseSelect disabled 时 nextOpen=false 并 triggerOpen(false)；
+				// MyGo combobox disabled 会跳过 afterInput，不会自行关闭已开的
+				// popup，所以这里显式关。
+				cb.SetOpen(false)
 				cb.Input.Disabled(true).DimDisabled(false).TextColor(internal.TextDisabled(t)) // 关闭自动淡出（同 Combobox）
 				cb.Input.Background(internal.FillDisabled(t))
 			}
@@ -92,16 +104,28 @@ func SelectSearch(c *ui.Context, selected *string, options []string, opts ...Con
 		} else {
 			arrowColor = internal.TextDisabled(t)
 		}
-		// 清除按钮（antd allowClear）：有选中项且悬停 / 聚焦 / 触屏上出现，替代下拉箭头。
-		if cfg.allowClear && *selected != "" && !cfg.disabled && selectClearVisible(c, frame) {
+		// 清除按钮（antd allowClear）：有选中项或搜索词，且悬停 / 聚焦 /
+		// 触屏上出现，替代下拉箭头。antd rc-select useAllowClear 的条件是
+		// displayValues.length || mergedSearchValue；SelectSearch 的
+		// `*query` 就承担后者（空选中但输入了搜索词时也要显示 clear）。
+		if cfg.allowClear && (*selected != "" || *query != "") && !cfg.disabled && selectClearVisible(c, frame) {
 			clearControl(c, t, func() {
+				hadValue := *selected != ""
 				*selected = ""
 				*query = ""
 				*lastSel = ""
-				if cfg.onChg != nil {
+				// OnChange 是值变化回调：只有清掉真实选中值才触发；仅清
+				// 搜索词时 selected 未变，不报 OnChange。
+				if hadValue && cfg.onChg != nil {
 					cfg.onChg()
 				}
 			})
+			return
+		}
+		if !cfg.disabled && cb.Open() {
+			// antd 6.7.2 select/useIcons.js: open && showSearch 时 suffix
+			// 从 DownOutlined 换成 SearchOutlined（同一 12px、同箭头色）。
+			Icon(c, Search, IconSizeDIP(t.Space(3)), IconColor(arrowColor))
 			return
 		}
 		Icon(c, Down, IconSizeDIP(t.Space(3)), IconColor(arrowColor))

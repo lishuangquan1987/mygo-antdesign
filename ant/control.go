@@ -211,7 +211,8 @@ func OnChange(fn func()) ControlOption { return func(c *controlConfig) { c.onChg
 // 触发器共用；留空时按控件默认（选择类为「请选择」，文本类为空）。
 func Placeholder(s string) ControlOption { return func(c *controlConfig) { c.ph = s } }
 
-// AllowClear 显示清除按钮（antd allowClear），有值 / 有选中项时出现：
+// AllowClear 显示清除按钮（antd allowClear），有值 / 有选中项时出现
+// （SelectSearch 还包含非空搜索词，rc-select useAllowClear）：
 //   - 输入类（TextInput / TextArea / NumberInput / 大文本缓冲输入）：有值即
 //     显示，不依赖悬停；
 //   - 选择类（Select / SelectMulti / SelectSearch / Combobox / Autocomplete /

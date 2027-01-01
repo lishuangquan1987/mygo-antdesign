@@ -271,6 +271,29 @@
   标签位置/框体几何不变。Select 系 clear 图标/悬停背景差异仍未改，已记 §3。
   详见 `docs/design/16-v1-v2-parity.md` §2 Round 13。
 
+### 静态/交互对齐（Round 14）：SelectSearch 打开态 SearchOutlined
+
+- antd 6.7.2 `select/useIcons.js` 在 `open && showSearch` 时把 suffix 从
+  Down 换 SearchOutlined。`ant/select_search.go` 在 clear 分支后按
+  `!disabled && cb.Open()` 画同 12px、同 quaternary 的 Search 图标，
+  关闭/禁用仍 Down。独立审查的两条旧边界一并修：allowClear 可见条件
+  补非空搜索词（点击只清搜索词不误报 OnChange）；disabled 时
+  `cb.SetOpen(false)` 关闭已打开 popup，重新启用不自动重开；AllowClear
+  注释同步。复核又发现并修关闭态 query 残留：`!cb.Open()` 时把 query
+  同步回 selected（空即 ""），Esc/失焦/禁用后 clear 不再残留、suffix
+  回 Down，重开显示全部候选而非旧过滤词。
+- 新增 `ant/uiux_select_search_open_icon_test.go` 顶层
+  `TestUIUXMotionSelectSearchOpenIcon`（`TestUIUXMotion*` 32→33、token
+  22）：关闭 Down 簇约24像素/高6、打开 Search 约42/高10、最深均199；
+  Esc 关闭回 Down；另含 `allowclear_search_text` 与
+  `disabled_closes_open_popup` 两个子测，覆盖 Esc 清词/回 Down、禁用后
+  重开旧查询已清。4 张 `select-07`×4 主题基线
+  随之更新（标准57px、
+  紧凑36px，仅 suffix 字形区）。其余 golden/gallery 不变；clear 图标
+  颜色等待办仍留 §3。独立审查最终 P1/P2/P3=0（两轮补漏 allowClear 搜索
+  词、动态禁用关 popup、关闭态 query 同步，并把主测 Esc 前输入纳入）。
+  详见 `docs/design/16-v1-v2-parity.md` §2 Round 14。
+
 ## [1.0.2] - 2026-12-17
 
 ### 修复（v1.0.2）

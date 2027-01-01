@@ -495,6 +495,26 @@
   切换像素断言。详见
   `docs/design/16-v1-v2-parity.md` §2 Round 20。
 
+### 静态/交互对齐（Round 21）：Segmented 启用 item cursor:pointer
+
+- antd `segmented/style/index.js:79` 的 `.ant-segmented-item { cursor:
+  pointer }` 是基础规则，disabled 才覆盖 not-allowed；v1 启用项仍为
+  CursorDefault（Round20 只加 disabled CursorNotAllowed），v2 也未设。
+- `ant/segmented.go` 在每个 item 的 Transition 后、disabled 分支前无条件
+  `it.Cursor(ui.CursorPointer)`；disabled 的 CursorNotAllowed 继续覆盖，
+  回启用自然恢复 pointer，不残留。不改布局/token/v2，无 golden 变化。
+- 现有 hover 过渡测试（light、默认 middle/标准密度）断启用未选与选中项
+  hover cursor pointer；disabled 背景过渡子测增加 pointer→Disabled
+  not-allowed→重新启用 pointer。旧 HEAD 1ea53d0d 两测试均 FAIL
+  （cursor=0 want CursorPointer）。顶层仍38、token22。
+- 两名只读审查首轮 P1=0；A P2（选中启用项 pointer 无断言）已补断言并
+  令“仅未选 pointer” mutation FAIL（行200）；B 的 light/middle 口径已改。
+  delta 复核最终 P1/P2=0。最终全量全绿（ant73.459s/samples56.974s/
+  docs36.598s/docsite19.662s/gallery10.037s）、目标-count3 PASS40.084s；
+  截图33.061s/Gallery0.856s、gofmt/vet/lint/internal-check/diff-check
+  全过、motion38/token22/golden diff0 总数1416 不变。详见
+  `docs/design/16-v1-v2-parity.md` §2 Round 21。
+
 ## [1.0.2] - 2026-12-17
 
 ### 修复（v1.0.2）

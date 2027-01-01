@@ -101,6 +101,9 @@ func TestUIUXMotionSegmentedHoverPressedTransition(t *testing.T) {
 	}
 
 	tt.Move(probe.X, probe.Y)
+	if got := tt.Cursor(); got != ui.CursorPointer {
+		t.Fatalf("Segmented 启用未选 item hover cursor = %v，want CursorPointer（antd item 基础规则）", got)
+	}
 	if got := px(); !uiuxMotionRGB(got, 245, 245, 245) {
 		t.Fatalf("Segmented hover 首帧已从轨道色起跳：%v", got)
 	}
@@ -193,6 +196,9 @@ func TestUIUXMotionSegmentedHoverPressedTransition(t *testing.T) {
 	}
 	tt.Move(selPt.X, selPt.Y)
 	tt.Frame()
+	if got := tt.Cursor(); got != ui.CursorPointer {
+		t.Fatalf("Segmented 启用选中项 hover cursor = %v，want CursorPointer", got)
+	}
 	if got := tt.Image().RGBAAt(int(selPt.X), int(selPt.Y)); !uiuxMotionRGB(got, 255, 255, 255) {
 		t.Fatalf("Segmented 选中项 hover 时不应变灰，thumb 色 = %v", got)
 	}

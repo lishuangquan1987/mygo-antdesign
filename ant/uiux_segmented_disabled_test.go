@@ -261,6 +261,9 @@ func TestUIUXMotionSegmentedDisabledThumb(t *testing.T) {
 		}
 		tt.Move(probe.X, probe.Y)
 		tt.Frame()
+		if got := tt.Cursor(); got != ui.CursorPointer {
+			t.Fatalf("启用未选分段 hover cursor = %v，want CursorPointer", got)
+		}
 		tt.Advance(240 * time.Millisecond)
 		tt.Frame()
 		if got := px(); !uiuxMotionRGB(got, 240, 240, 240) {
@@ -273,6 +276,9 @@ func TestUIUXMotionSegmentedDisabledThumb(t *testing.T) {
 		// disabled 时也带 200ms，悬停中切 Disabled 背景应淡回轨道。
 		disabled = true
 		tt.Frame()
+		if got := tt.Cursor(); got != ui.CursorNotAllowed {
+			t.Fatalf("hover 中切 Disabled cursor = %v，want CursorNotAllowed", got)
+		}
 		if got := px(); !uiuxMotionRGB(got, 240, 240, 240) {
 			t.Fatalf("hover→禁用 t=0 背景跳色：%v（Transition 未对 disabled 注册）", got)
 		}
@@ -298,6 +304,9 @@ func TestUIUXMotionSegmentedDisabledThumb(t *testing.T) {
 
 		disabled = false
 		tt.Frame()
+		if got := tt.Cursor(); got != ui.CursorPointer {
+			t.Fatalf("回启用 cursor = %v，want CursorPointer（不能残留 not-allowed）", got)
+		}
 		if got := px(); !uiuxMotionRGB(got, 245, 245, 245) {
 			t.Fatalf("禁用→hover t=0 背景跳色：%v（Transition 应在启用帧起补间）", got)
 		}

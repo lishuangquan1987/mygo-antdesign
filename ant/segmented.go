@@ -150,6 +150,9 @@ func Segmented(c *ui.Context, selected *int, labels []string, opts ...ControlOpt
 			Ease:     itemMotion.Ease,
 			Colors:   true,
 		})
+		// antd `.ant-segmented-item { cursor: pointer }` 是基础规则，
+		// 禁用 item 再由 item-disabled 规则覆盖为 not-allowed。
+		it.Cursor(ui.CursorPointer)
 		if cfg.disabled {
 			// antd 禁用只有文字统一 colorTextDisabled；选中 thumb（白底
 			// + 轻阴影）仍由上方统一层绘制，item 本身透明（不能铺

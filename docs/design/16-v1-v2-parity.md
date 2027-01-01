@@ -1499,12 +1499,51 @@
   1416）。旧 HEAD（1d47cd4d）+最新测试在首个 cursor 断言 FAIL（got 0）。
   最终文档回填后复跑 `docs/tutorial` / `tools/docsite` PASS。
 
+### Round 21（2027-01-01）：Segmented 启用 item cursor:pointer
+
+- **背景**：Round 20 已给 disabled Segmented item 设 `CursorNotAllowed`，但
+  antd `segmented/style/index.js:79` 的 `.ant-segmented-item { cursor:
+  pointer }` 是基础规则，disabled 才覆盖 not-allowed；v1 启用路径未调
+  Cursor，Round 20 后启用项 `tt.Cursor()` 仍为 0（CursorDefault）。v2
+  同样未设（本轮 v1 按 antd 补全，不改 v2）。
+- **实现**：`ant/segmented.go` 在每个 item 的 Transition 之后、
+  `if cfg.disabled` 之前无条件 `it.Cursor(ui.CursorPointer)`；disabled
+  分支继续用 `it.Cursor(ui.CursorNotAllowed)` 覆盖，回启用时逐帧重建
+  自然恢复 pointer，不残留 not-allowed。不改 Transition / AnimateColor、
+  布局、token，无 golden 变化。
+- **回归**：现有 `TestUIUXMotionSegmentedHoverPressedTransition`（light、
+  默认 middle / 标准密度）在未选与选中项 hover 处均断
+  `tt.Cursor()==ui.CursorPointer`；扩展
+  `TestUIUXMotionSegmentedDisabledThumb` 的 `disabled_background_transition`
+  （light、默认 middle）：启用未选 hover pointer → `Disabled(true)` 同帧 not-allowed
+  → `Disabled(false)` 同帧恢复 pointer，原 not-allowed/像素断言保持。
+  顶层仍 38、token22。旧 HEAD（1ea53d0d）+最新测试两测试均 FAIL：
+  `cursor=0 want CursorPointer`。
+- **独立审查与修订**：两名只读子智能体核对 antd CSS、回启用/禁用往返、
+  测试、golden 与文档并做 mutation。首轮均 P1=0；A 报唯一 P2：只断言未选
+  启用项 pointer，把实现改成“仅未选设 pointer”的 mutant 仍 PASS；B 列
+  同一测试缺口与 light/middle/“未选”口径。已补现有选中项 hover 的
+  `tt.Cursor()==ui.CursorPointer` 断言（overlay 只给未选设 pointer 现在
+  `uiux_segmented_motion_test.go:200` FAIL cursor=0）；文档限定 light、
+  默认 middle/标准密度并写清未选与选中。另实测 disabled not-allowed 后
+  再写 pointer 会被现有断言抓（cursor=1 want CursorNotAllowed）。两名
+  delta 复核最终 **P1/P2=0，可提交**（B P3=0）；small/large 与点击后
+  pointer 仅临时探针验证正确，未加永久断言，列边界。
+- **最终验证**：修订后 `go test -count=1 ./...` 全绿（ant 73.459s、
+  samples 56.974s、docs/tutorial 36.598s、tools/docsite 19.662s、
+  gallery 10.037s、internal 1.013s 等）；两条目标测试 `-count=3` PASS
+  40.084s；`TestControlScreenshots` PASS 33.061s、`TestGalleryBaselines`
+  PASS 0.856s；`gofmt -l .` 空、`go vet ./...`、`golangci-lint run ./...`
+  （0 issues）、`go run ./internal/check`、`git diff --check` 全过。
+  `TestUIUXMotion*` 顶层 38、motion token 22、golden diff 0（总数仍
+  1416）。最终文档回填后复跑 `docs/tutorial` / `tools/docsite` PASS。
+
 ## 3. 后续候选（待做，不声称完成）
 
 - Segmented 的 disabled cursor 与禁用↔启用文字/背景过渡已在 Round 20
-  对齐；同一 antd `segmented/style/index.js:79` 的启用 item
-  `cursor:pointer` 仍未对齐（v1 启用 item 为 CursorDefault，v2 也未设），
-  其它控件的 disabled cursor 仍未逐一处理。
+  对齐；antd `segmented/style/index.js:79` 的启用 item `cursor:pointer`
+  已在 Round 21 对齐并验证禁用↔启用往返。其它控件的 disabled cursor
+  仍未逐一处理（v2 的 cursor 仍未改）。
 - Switch inner 的 padding/margin 文字滑动仍未做；Round 9 只补了按下
   handle 的 -30% 拉伸。
 - v2 的点击 Wave（v0.11.1 有 DrawOver，但需要按该版本 Painter API 重写验证）。

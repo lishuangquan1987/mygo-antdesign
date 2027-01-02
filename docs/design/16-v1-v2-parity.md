@@ -3705,6 +3705,175 @@
   v2 clean@9dbf0bc2；回填后 docs/tutorial 21.262s、tools/docsite
   11.680s PASS。
 
+- **Round 46 续**：Round45 登记的 TextDisabled 文本 default 边界已在
+  Round46 闭合：排版根（含纯文本、mark/copy 的 Row 与 actions 左间隙）
+  not-allowed，复制按钮仍 pointer。本文件的 disabled 断言已按新语义
+  更新（381→391 行；原 381 行哈希是 Round45 提交时的快照）。
+
+### Round 46（2027-01-02）：Typography disabled root cursor
+
+- **antd 6.7.2 依据**：`typography/style/index.js:32-35` 对
+  `.ant-typography-disabled` 根设 `cursor:not-allowed`（同时
+  `userSelect:none`）；`typography/Base/index.js:369-371` 按 `disabled`
+  在 Paragraph/Text/Title 的共用根加类，`Paragraph.js:5-14`、
+  `Text.js:24-29`、`Title.js:18-22` 均透传；disabled 的 link
+  `typography/style/mixins.js:49-64` 仍让 actions `pointer-events:auto`。
+  copy 操作 `typography/style/index.js:52-63` 套 operationUnit（根
+  `es/style/index.js:145-170`，`:151` pointer）。v1
+  `ant/typography.go` 的 `typographyBox` 按分支返回纯文本、mark 的 Row
+  或 withCopyAction 的 Row；改前 `TextDisabled`/`TextType(TextKindDisabled)`
+  的整块 cursor 为 default。本轮在不改分支内容的前提下把返回值统一到
+  `root`，末尾 `if cfg.typ == TextKindDisabled { root.Cursor(ui.CursorNotAllowed) }`
+  （`typography.go:183-184`，Cursor 在 `:184`）；diff +14/-3（净 +11：
+  1 行 Cursor、5 行注释，其余为根变量/default 分支/return 重构）。
+  withCopyAction 按钮自己的 `btn.Cursor(ui.CursorPointer)`（`:274`）
+  仍覆盖根 cursor。不改 disabled 色、字体/装饰/省略、user-select、复制/
+  成功/3 秒复位、布局/几何/动画/API/token/golden/v2。
+- **边界**：v1 Typography 公开入口只有 Paragraph（兼 antd Paragraph/Text
+  属性）与 Title，仍没有 antd 的 editable、expandable 或 link；旧
+  Access/a11y 未改：TextDisabled 文本仍 RoleText/Focusable=false/
+  Disabled=false，copy 仍 RoleButton/Focusable=true/Disabled=false、
+  名「复制」/成功后「复制成功」。v1 的 `TextKind` 是单值，选项按序覆盖：
+  只有最终 `typ == TextKindDisabled` 才 not-allowed；`TextDisabled()` 后再
+  `TextDanger()/TextSecondary()` 等会回其它类型与 default，反之仍
+  not-allowed（antd 的 `disabled` 是独立布尔，可和 `type` 共存；v1 不
+  新增该 API）。v1 Paragraph/Title 的根（mark/copy 的 Row）横跨 600px
+  容器：整个根区（含 actions 左间隙）not-allowed；复制按钮标准档
+  16×16、左间隙 4px，Compact 档 12×12、左间隙 3px（随 `t.Space` 缩放，
+  Light/Dark 同），仅按钮自身 pointer、根外 default；未声称
+  user-select 对齐。
+- **回归**：`ant/uiux_typography_copy_cursor_test.go` 从 Round45 的 381
+  行更新为 **391 行、8 顶层+4 嵌套**（哈希 `B5371322...F2CD`）：
+  disabled_text_still_copyable 的正文与按钮左间隙 default→not-allowed；
+  typography_option_variants 中 allflags_disabled、strong_marked_disabled
+  两种的首败判定/间隙改为 not-allowed（其余 22 变体仍 default）；
+  theme_density_matrix 增加禁用正文 not-allowed 断言、第二个 copy 按钮
+  左间隙改为 not-allowed。新增顶层
+  `TestUIUXTypographyDisabledCursor`
+  （`ant/uiux_typography_disabled_cursor_test.go`；非
+  TestUIUXMotion*，motion40/token22）**681 行、14 顶层+4 嵌套
+  （theme_density_matrix 4）**；checkRect 仍为 13 点：
+  - paragraph_plain_root（Light standard，Padding20+Gap8）：启用
+    Paragraph 全块 default；禁用 Paragraph 根区全块 not-allowed，
+    左右外 2px 与两段之间 Gap 中点 default。
+  - paragraph_decorated_variants：`strong/delete/underline/italic/marked/
+    ellipsis1/ellipsis2/strong_marked/allflags_e1/allflags_e2` 10 变体 ×
+    4 主题密度 = 40 tester；TextDisabled+各装饰整块 not-allowed，根区
+    右侧采样 x=320 仍 not-allowed、x=b.X-2/x=622 根外 default（marked
+    Row 在该处为文字外空余；普通 Text 的 Access 本身宽 600，x=320
+    仍在其根内，约束 cursor 属于整根）。
+  - paragraph_copyable_state：Light standard「禁用复制」TextDisabled+
+    TextCopyable 的正文 13 点 not-allowed、按钮 13 点 pointer、按钮左
+    -1/-2/-3/-4px 及复制成功后同间隙 not-allowed，根外（左/右/上/下）
+    default；点击 clipboard=禁用复制，成功态按钮 pointer，Advance(4s)
+    复位后正文仍 not-allowed、按钮仍 pointer。
+  - copy_content_variants：4 个单行 tester：禁用原文+
+    TextCopyContent「自定义内容」、空原文+TextCopyContent「显式内容」、
+    空原文+TextCopyable、禁用强复制（TextDisabled+TextCopyable+
+    TextStrong，非 marked）。原非空自定义/强复制正文 not-allowed；四者
+    按钮 pointer、左间隙 not-allowed、根区右侧 x=320 not-allowed、根外
+    x=18/622 default；点击分别得自定义内容/显式内容/空串/禁用强复制，
+    sentinel 被覆盖，成功态按钮 pointer。
+  - empty_paragraph_disabled_root：空原文+TextDisabled 的 600px 根
+    （无 Access 文本；用启用锚点 bounds 与 8px Gap 求中心）左/中/右
+    not-allowed，x=18/622 与上方 Gap default（约束空原文也不能漏根 cursor）。
+  - empty_paragraph_decorated_roots：两 tester：空原文+TextDisabled+
+    Strong+Delete+Underline+Italic+Marked+Ellipsis(2) 无复制，其 600px 根
+    左/中/右 not-allowed、x=18/622 与上方 Gap default；空原文再加
+    TextCopyable+TextCopyContent「空标记自定义」，按钮 13 点 pointer、
+    左 -1..-4px not-allowed、x=320 根区 not-allowed、x=18/622 default、
+    点击得「空标记自定义」、成功态按钮 pointer（约束空原文装饰/复制交叉）。
+  - empty_title_disabled_root：H4 启用锚点 + 空原文 H4 TextDisabled，禁用
+    600px 根左/中/右 not-allowed、x=18/622 与上方 Gap default；另加空原文
+    H4 TextDisabled+TextCopyable：按钮 pointer、左间隙 not-allowed、
+    x=320/619.5 根区 not-allowed、x=18/622 default，点击清空 sentinel、
+    成功态按钮 pointer（约束空 Title 的 size>0 普通/复制两路径）。
+  - title_levels_default_and_disabled：H1–H5 × Light/Dark×standard/Compact
+    =20 tester，启用默认 default、同级别禁用 not-allowed 整块；左外/右外
+    default、启禁之间 Gap default。
+  - title_copyable_levels：H1–H5 ×四主题密度=20 tester，各启/禁两个
+    TextCopyable 标题：
+    启用正文 default、禁用正文 not-allowed；2 个按钮 pointer、启用按钮
+    间隙 default/禁用 not-allowed；根区 x=400 启用 default/禁用
+    not-allowed、x=18/622 根外 default；依次点击剪贴板各得原文，成功态
+    2 按钮 pointer 且启用间隙 default/禁用 not-allowed。
+  - title_copyable_disabled：H3「禁用标题复制」+TextDisabled+
+    TextStrong+TextMarked+TextCopyable：正文 not-allowed、按钮 pointer、
+    左间隙 not-allowed、x=320 根区空余 not-allowed、x=622 根外 default；
+    点击得标题、成功态按钮 pointer/正文 not-allowed/间隙 not-allowed。
+  - title_decorated_variants：10 装饰变体（strong、marked、strong_marked、
+    delete、underline、italic、ellipsis1/2、allflags_e1/e2）×5 级别×
+    4 主题密度=200 tester，各 tester 同放启用/禁用 Title；启用 13 点 default、禁用
+    13 点 not-allowed，x=500 启用 default/禁用 not-allowed（验证 Title
+    装饰根区），x=622 根外 default、启禁之间 Gap default。
+  - title_decorated_copy_variants：11 带复制装饰变体（strong_copy、
+    custom_copy、marked_copy、strong_marked_copy、delete_copy、
+    underline_copy、italic_copy、ellipsis1_copy、ellipsis2_copy、
+    allflags_e1_copy、allflags_copy；后两者及 custom_copy 含
+    TextCopyContent「标题自定义复制」） ×5 级别×4 主题密度=220 tester，
+    各启用/禁用 Title 对；启用正文
+    default、禁用正文 not-allowed 13 点；2 按钮 pointer、启用间隙
+    default/禁用 not-allowed；逐一点击得对应原文（allflags 两者均得
+    「标题自定义复制」），成功态 2 按钮 pointer+同间隙判定。
+  - type_alias_and_option_order：8 个单测：TextType(TextKindDisabled)、
+    danger→disabled、secondary→disabled、success→disabled 均
+    not-allowed；disabled→danger/secondary/warning/TextKindDefault 均
+    default（每案整块 13 点）。
+  - theme_density_matrix（嵌套 4）：Light/Dark×standard/Compact，每例
+    Padding20+Gap8 放启用正文、禁用正文、禁用标记（Strong+Marked）、
+    禁用复制、启用 H4、启用 H4 复制、禁用 H4、禁用 H4 复制；启用正文/
+    启用标题/启用标题复制正文 default；五种禁用正文/标题 not-allowed；
+    AccessAll 恰 3 个复制按钮均逐块 pointer，索引 0/2 禁用间隙
+    not-allowed、索引 1 启用间隙 default；依序点击得「禁用复制」/
+    「启用标题复制」/「禁用标题复制」；3 个成功态按钮 pointer，成功
+    间隙仍 0/2 not-allowed、1 default。
+- **旧 HEAD、计数与 mutation**：旧 HEAD `62c43c92`（已有 Round45 copy
+  pointer，无本轮 disabled 根 cursor）跑更新后的两套测试：Round45
+  套件 **3 顶层 FAIL/5 PASS、6 条断言**
+  （`:250`、`:330`、`:361`×4）；新套件 **14 顶层 FAIL/0 PASS、17 条
+  断言**，首败 `:128/:163/:182/:237/:266/:287/:331/:378/:401/:453/:506/:553/:618/:643`×4；
+  合计 **17 顶层 FAIL/5 PASS、23 条断言**。当前 PASS；`-count=3`
+  15.038s、`-count=20` 133.491s；既有 5 个 Typography 相关测试
+  （TitleTypographyOptions/CopyableButtonInlineWithText/
+  TitleRendersAllLevels/ParagraphVariants/ThemeAndDensity）PASS
+  （0.511s）。Lead mutation 先 48 个（无 cursor、default/pointer/text、
+  all-notallowed/all-default/all-pointer、各错误类型及 not-disabled、
+  inner-text-only 只设文字、row-only/copyable-only/marked-only/
+  not-copyable-only/not-marked-only/plain-only/title-only/paragraph-only、
+  空/非空原文、copyText 空/非空、ellipsis0/正、strong/not-strong/
+  delete/underline/italic、disabled-button-notallowed、light/dark/
+  standard/compact-only、dark×marked、compact×copyable、dark×title、
+  compact×strong 及 disabled-or-marked/copyable/ellipsis/strong/title
+  假阳性门控）在最终测试上全抓；另补 13 个 Title 级别/主题/装饰定向
+  mutant，9 个被抓、4 个非等价存活（只漏 marked 非复制 Title 禁用、
+  启用 marked Title、启用 marked+copy Title、禁用 delete+copy Title）
+  由新增 title_decorated_variants/title_decorated_copy_variants 关闭
+  （最终分别首败 `:506/:505/:552/:553`）。独立审查 B 另报非阻塞 P3 覆盖
+  缺口：暗色非 H4 纯标题、空原文+marked、Title 的 strong/copy 与 custom
+  copy 无 marked、marked+copy+ellipsis1；已扩 Title 级别/可复制级别至
+  四主题（各 20 tester）、Title 装饰/带复制装饰至 200/220 tester，并新增
+  empty_paragraph_decorated_roots/empty_title_disabled_root。再补 14 个
+  对应定向 mutant（暗色 H1 的 plain/copy 启用与缺失、空原文 marked/全
+  装饰/空 Title、Title strong、custom_copy、strong_copy、marked+copy+
+  ellipsis1、allflags_e1/e2 copy 等）在最终测试 **14/14 全抓**（首败
+  `:237/:287/:306/:331/:347/:377/:378/:400/:401/:505/:506/:552/:553`
+  等）。B 最终候选又留 2 个极窄非阻塞 P3 测试交叉（Paragraph 仅
+  `size==0 && copyable && strong && !marked && !delete && !underline &&
+  !italic && ellipsis==0`；空 Title+copyable）：已补 strong_copy_nonmarked
+  与空 Title+Copyable 两例并加 2 个对应 mutant，首败 `:237/:347`。
+  **最终 77 个有效 overlay：77 抓 / 0 等价存活 / 0 编译错误**；
+  inner-text-only 由旧测试 `:253`
+  （标准档根间隙）抓到；新 x=320/400/500 根区采样点用于约束整根覆盖。
+  A/B 两轮独立只读审查均签收 P1=0/P2=0/未关闭 P3=0；最终哈希复核完成。
+- **最终验证**：typography `9F1AD319...14B9`、old test
+  `B5371322...F2CD`（391行、8顶层+4嵌套）、new test `6366E348...DEFB`
+  （681行、14顶层+4嵌套）。全量 `go test -count=1 ./...` 全绿
+  （ant114.669s/samples61.404s/docs/tutorial31.007s/tools/docsite16.281s/
+  gallery7.261s/internal0.624s）；gofmt/vet/lint0（v2.15.0）/
+  internal-check/diff-check 过，GalleryBaselines 0.933s PASS，
+  motion40/token22/golden1416 不变，v2 clean@9dbf0bc2；回填后
+  docs/tutorial 19.046s、tools/docsite 11.164s PASS。
+
 ## 3. 后续候选（待做，不声称完成）
 
 - Segmented 的 disabled cursor 与禁用↔启用文字/背景过渡已在 Round 20
@@ -3756,7 +3925,7 @@
    pointer、当前/Disabled/不可点击 default 已在 Round 38 对齐（v1 无
    antd inline；clickable 的 role=button/tabIndex/Enter/Space 键盘未
    覆盖，详见 §2 Round 38）；Table 可排序表头的整 th pointer 已在
-   Round 39 对齐（仅 Sortable 列；v1 无 filter/expand/selection-extra；
+  Round 39 对齐（仅 Sortable 列；v1 无 filter/expand/selection-extra；
    TableSelection 的 checkbox 未覆盖，详见 §2 Round 39）；TableSelection
    表头全选与行首 checkbox 的 16×16 面 pointer 已在 Round 41 对齐（面外
    选择列/行数据 default；v1 无 Disabled API/selection-extra；整行点击
@@ -3777,10 +3946,12 @@
    BackTop 启用 pointer、FloatDisabled 后 not-allowed 已在 Round 44
    对齐（仅根按钮 cursor；v1 无 loading/href/badge/group，BackTop
    仅别名不改滚动行为；Notification close 已核查 antd 无 pointer 规则
-   保持 default，详见 §2 Round 44）；Typography 的复制按钮 pointer
-   已在 Round 45 对齐（仅 copy action；v1 无 editable/expandable/link；
-   TextDisabled 文本既有 default 与 antd disabled not-allowed 的差距
-   保留并登记，详见 §2 Round 45）；其余
+    保持 default，详见 §2 Round 44）；Typography 的复制按钮 pointer
+    已在 Round 45 对齐，TextDisabled 的根 cursor（纯文本、mark/copy 的
+    Row 及 actions 左间隙）以及 Title 五级/装饰组合的 not-allowed 已在
+    Round 46 对齐、复制按钮仍 pointer（v1 无 editable/expandable/link；
+    TextKind 后值覆盖语义与旧 Access/a11y 保留，详见 §2 Round 45/46）；
+    其余
    控件仍未逐一处理（v2 的 cursor 仍未改）。
   Select dropdown 滚动条
   （dropdown.js:79）仍待做：Round 29 核查 v1 SelectBase.Popup 无高度

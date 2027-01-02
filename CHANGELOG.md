@@ -1387,6 +1387,86 @@
   diff-check 过、motion40/token22/golden1416 不变、v2 clean@9dbf0bc2。详见
   `docs/design/16-v1-v2-parity.md` §2 Round 41。
 
+### 静态/交互对齐（Round 46）：Typography disabled root cursor
+
+- antd 6.7.2 `typography/style/index.js:32-35` 的 `.ant-typography-disabled`
+  根设 cursor:not-allowed（并 userSelect:none）；`typography/Base/index.js:
+  369-371` 按 disabled 加根类，Paragraph.js:5-14、Text.js:24-29、
+  Title.js:18-22 透传；disabled link `typography/style/mixins.js:49-64`
+  仍让 actions pointer-events:auto；copy 操作 `style/index.js:52-63`
+  套 operationUnit（根 `es/style/index.js:145-170`，:151 pointer）。
+  v1 `ant/typography.go` 的 typographyBox 按分支返回纯文本/mark Row/
+  copy Row，改前 TextDisabled 的根全 default。本轮把返回值统一到 root
+  并在末尾 `if cfg.typ == TextKindDisabled { root.Cursor(ui.CursorNotAllowed) }`
+  （`typography.go:183-184`，Cursor:184；diff +14/-3=净+11，1 行 Cursor+
+  5 行注释+根变量/default 分支/return 重构）；withCopyAction 的
+  `btn.Cursor(ui.CursorPointer)`（`:274`）仍覆盖，不改 disabled 色/字体/
+  装饰/省略/user-select/复制成功3s复位/布局/几何/动画/API/token/golden/v2。
+- 边界：v1 公开入口仍只有 Paragraph/Title，无 editable/expandable/link；
+  Access/a11y 旧值未改（disabled 文本 RoleText/Focusable=false/
+  Disabled=false，copy RoleButton/Focusable=true/Disabled=false/名
+  「复制」成功「复制成功」）。TextKind 单值后设覆盖前值，仅最终 typ ==
+  disabled 才 not-allowed（disabled→Danger/Secondary 回 default 等）；
+  Paragraph/Title 的根 Row（含 mark/copy 区域）横跨 600px 容器，整个
+  根区（含 actions 左间隙）not-allowed；复制按钮标准档 16×16、左间隙
+  4px，Compact 档 12×12、左间隙 3px（随 t.Space 缩放，Light/Dark 同），
+  仅按钮自身 pointer、根外 default；未声称 user-select 对齐。
+- 更新 Round45 `uiux_typography_copy_cursor_test.go` 381→391 行（8 顶层+
+  4 嵌套）：disabled_text_still_copyable 正文/间隙改 not-allowed；24 变体
+  的 allflags_disabled/strong_marked_disabled 文本与间隙改 not-allowed；
+  主题矩阵禁用正文与第二按钮间隙加 not-allowed；hash B537...F2CD。
+- 新增顶层 `TestUIUXTypographyDisabledCursor`
+  (`ant/uiux_typography_disabled_cursor_test.go`) **681 行、14 顶层+4 嵌套**，
+  checkRect 13 点：paragraph_plain_root；paragraph_decorated_variants
+  （10 变体×4 主题=40）；paragraph_copyable_state（正文 not-allowed、按钮
+  pointer、-1..-4px 间隙 not-allowed、点击/成功/4s 复位）；
+  copy_content_variants（自定义内容、空源+自定义、空原文、Disable+Copy+
+  Strong 非 marked「禁用强复制」）；新
+  empty_paragraph_disabled_root（空原文 600px 根三处 not-allowed）；
+  empty_paragraph_decorated_roots（空原文全装饰无复制/带 marked+copy+
+  custom 两 tester）；empty_title_disabled_root（空 H4 禁用根 + 空 H4
+  Disabled+Copyable 按钮/根/点击清空）；新
+  title_levels_default_and_disabled（H1–H5×四主题=20，启用 default/禁用
+  not-allowed）；title_copyable_levels（H1–H5×四主题=20，启/禁两按钮
+  pointer、gap、逐一点击与成功）；
+  title_copyable_disabled（H3 Strong+Marked+Copy）；title_decorated_variants
+  （加 strong 共 10 装饰×5 级别×4 主题=200）；title_decorated_copy_variants
+  （加 strong_copy/custom_copy/allflags_e1_copy 共 11 带复制装饰×5×4=
+  220，后两者及 custom 含自定义复制内容）；type_alias_and_option_order
+  （8 案含 TextType(TextKindDisabled) 与后值覆盖）；theme_density_matrix
+  （4 主题密度放启用/禁用正文、标记与 Title，3 个 copy 含启用 Title，逐一
+  点击/成功）。根区采样 x=320/400/500（marked/copy Row 处为文字外空余）
+  与根外 18/622 区分“整根 not-allowed”与“仅文字/按钮”；Title 五级、
+  Title 装饰与主题组合均覆盖。
+- 旧 HEAD `62c43c92`：更新后的 Round45 套件 3 顶层 FAIL/5 PASS、6 断言
+  （:250/:330/:361×4）；新套件 14 顶层 FAIL/0 PASS、17 断言
+  （:128/:163/:182/:237/:266/:287/:331/:378/:401/:453/:506/:553/:618/:643×4）；
+  合计 **17 顶层 FAIL/5 PASS、23 断言**。当前 PASS，-count3 15.038s/-count20
+  133.491s，既有 5 个 Typography 相关测试 PASS(0.511s)。
+- mutation：前 48 个（无 cursor/default/pointer/text、全量错误、错误类型、
+  inner-text-only/row-only/copyable-only/marked-only/plain-only/title-only/
+  paragraph-only、空/非空原文、copyText、ellipsis、strong/delete/underline/
+  italic 门控、light/dark/standard/compact、主题×装饰组合、假阳性门控、
+  disabled-button-notallowed）全抓；补 13 个 Title 级别/主题/装饰定向
+  mutant，9 抓/4 非等价存活（marked 非复制 Title 禁用、启用 marked Title、
+  启用 marked+copy Title、禁用 delete+copy Title），由新增 Title 装饰矩阵
+  关闭（最终 :506/:505/:552/:553）。B 的报告又促补 Title 级别/复制级别四主题、
+  strong/custom_copy/strong_copy/allflags_e1_copy 及空原文装饰/空 Title
+  交叉，新加 14 个定向 mutant 全部被抓（最终首败 :237/:287/:306/:331/
+  :347/:377/:378/:400/:401/:505/:506/:552/:553 等）。B 最终候选另留 2 个
+  极窄非阻塞 P3 交叉（Paragraph disabled+copy+strong 非 marked、空 Title+
+  copyable）已补 strong_copy_nonmarked 与空 Title+Copyable 两例并加 2 个
+  mutant，首败 :237/:347。最终 **77 个有效 overlay=77 抓/0 等价存活/
+  0 编译错误**；inner-text-only 由旧测试 :253 根间隙抓到。
+- 独立审查：A/B 两轮独立只读审查均签收 P1=0/P2=0/未关闭 P3=0，最终哈希复核完成。最终验证：typography `9F1AD319...14B9`、old test
+  `B5371322...F2CD`（391行）、new test `6366E348...DEFB`（681行）；
+  全量 `go test -count=1 ./...` 全绿（ant114.669s/samples61.404s/
+  docs/tutorial31.007s/tools/docsite16.281s/gallery7.261s/internal0.624s）；
+  gofmt/vet/lint0(v2.15.0)/internal-check/diff-check过，GalleryBaselines
+  0.933s PASS，motion40/token22/golden1416不变，v2 clean@9dbf0bc2；
+  回填后 docs/tutorial 19.046s、tools/docsite 11.164s PASS。详见
+  `docs/design/16-v1-v2-parity.md` §2 Round 46。
+
 ### 静态/交互对齐（Round 45）：Typography copy action cursor
 
 - antd 6.7.2 `typography/style/index.js:52-63` 的 `.ant-typography-copy`

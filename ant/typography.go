@@ -162,17 +162,28 @@ func Paragraph(c *ui.Context, s string, opts ...TypographyOption) ui.Element {
 // 复制与 mark 需要外层容器，其余情况直接返回文本。
 func typographyBox(c *ui.Context, s string, cfg *paraConfig, size, lineHeight float32, weight int) ui.Element {
 	build := func() ui.Element { return typographyText(c, s, cfg, size, lineHeight, weight) }
+	var root ui.Element
 	switch {
 	case cfg.copyable:
-		return withCopyAction(c, build, cfg, s)
+		root = withCopyAction(c, build, cfg, s)
 	case cfg.marked:
 		// mark 高亮只包裹文字（antd <mark> 行内样式）：块级 Text 会撑满
 		// 交叉轴，背景随之拉满整行，用 Row 收敛到内容宽度。
 		row := ui.Row(c)
 		row.Children(func() { build() })
-		return row
+		root = row
+	default:
+		root = build()
 	}
-	return build()
+	// antd 6.7.2 typography/style/index.js:32-35 的 .ant-typography-disabled
+	// 在 Typography 根上设 cursor:not-allowed（Base/index.js:369-371 按
+	// disabled 加类；Paragraph/Text/Title 均透传），v1 也设到最外层：
+	// 纯文本、mark 的 Row 以及 copy 的 Row 整个根区 not-allowed；复制按钮
+	// 自己的 CursorPointer（withCopyAction）仍覆盖，保持可复制。
+	if cfg.typ == TextKindDisabled {
+		root.Cursor(ui.CursorNotAllowed)
+	}
+	return root
 }
 
 func typographyText(c *ui.Context, s string, cfg *paraConfig, size, lineHeight float32, weight int) ui.Element {

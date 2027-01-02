@@ -19,9 +19,9 @@ import (
 // Cursor(ui.CursorPointer)。不改复制/成功/3秒复位行为、文本颜色/字号/
 // 省略/标记/布局或几何/动画/API/token/golden/v2。边界：v1 没有 antd
 // Typography 的 editable/expandable（省略展开）操作，故这类 expand/edit
-// pointer 未覆盖；TextDisabled 的文本元素既有 cursor=default 未改（antd
-// typography/style/index.js:32-35 的 .ant-typography-disabled not-allowed 是已登记
-// 边界，本轮不声称对齐），只有 copy 按钮 pointer。既有 Access/a11y 未改：
+// pointer 未覆盖；TextDisabled 的文本元素 cursor 已在 Round46 对齐
+// typography/style/index.js:32-35 的 .ant-typography-disabled not-allowed，
+// 复制按钮仍 pointer。既有 Access/a11y 未改：
 // copy 按钮 RoleButton/Focusable=true/Disabled=false，朗读名「复制」，
 // 成功后「复制成功」；文本为 RoleText/Focusable=false，无 disabled 状态。
 func TestUIUXTypographyCopyCursor(t *testing.T) {
@@ -246,11 +246,11 @@ func TestUIUXTypographyCopyCursor(t *testing.T) {
 		}, 640, 480)
 		tt.Frame()
 		tb := textAccess(t, tt, text)
-		// v1 TextDisabled 文本本体既有 default 边界未改；只有 copy 按钮 pointer。
-		checkRect(t, tt, tb, ui.CursorDefault, "TextDisabled 文本本体（既有边界）")
+		// Round46：TextDisabled 根区 not-allowed；copy 按钮仍 pointer。
+		checkRect(t, tt, tb, ui.CursorNotAllowed, "TextDisabled 文本本体")
 		b := copyButton(t, tt, "复制")
 		checkRect(t, tt, b, ui.CursorPointer, "TextDisabled 的复制按钮")
-		checkPoint(t, tt, b.X-2, b.Y+b.H/2, ui.CursorDefault, "TextDisabled 复制按钮左间隙")
+		checkPoint(t, tt, b.X-2, b.Y+b.H/2, ui.CursorNotAllowed, "TextDisabled 复制按钮左间隙")
 		tt.SetClipboard("")
 		tt.ClickAt(b.X+b.W/2, b.Y+b.H/2)
 		tt.Frame()
@@ -322,10 +322,15 @@ func TestUIUXTypographyCopyCursor(t *testing.T) {
 				}, 640, 480)
 				tt.Frame()
 				text := "变体文本 " + v.name
-				checkRect(t, tt, textAccess(t, tt, text), ui.CursorDefault, tc.name+" "+v.name+" 文本")
+				disabled := v.name == "allflags_disabled" || v.name == "strong_marked_disabled"
+				textCursor, gapCursor := ui.CursorDefault, ui.CursorDefault
+				if disabled {
+					textCursor, gapCursor = ui.CursorNotAllowed, ui.CursorNotAllowed
+				}
+				checkRect(t, tt, textAccess(t, tt, text), textCursor, tc.name+" "+v.name+" 文本")
 				b := copyButton(t, tt, "复制")
 				checkRect(t, tt, b, ui.CursorPointer, tc.name+" "+v.name+" 复制按钮")
-				checkPoint(t, tt, b.X-2, b.Y+b.H/2, ui.CursorDefault, tc.name+" "+v.name+" 复制按钮左间隙")
+				checkPoint(t, tt, b.X-2, b.Y+b.H/2, gapCursor, tc.name+" "+v.name+" 复制按钮左间隙")
 				want := text
 				if v.copy != "" {
 					want = v.copy
@@ -353,6 +358,7 @@ func TestUIUXTypographyCopyCursor(t *testing.T) {
 				}, 640, 480)
 				tt.Frame()
 				checkRect(t, tt, textAccess(t, tt, "常规复制"), ui.CursorDefault, tc.name+" 常规文本")
+				checkRect(t, tt, textAccess(t, tt, "禁用复制"), ui.CursorNotAllowed, tc.name+" 禁用文本")
 				var buttons []ui.Rect
 				for _, a := range tt.AccessAll() {
 					if a.Role == ui.RoleButton && a.Name == "复制" {
@@ -365,7 +371,11 @@ func TestUIUXTypographyCopyCursor(t *testing.T) {
 				wantCopy := []string{"常规复制", "禁用复制"}
 				for i, b := range buttons {
 					checkRect(t, tt, b, ui.CursorPointer, tc.name+" 复制按钮")
-					checkPoint(t, tt, b.X-2, b.Y+b.H/2, ui.CursorDefault, tc.name+" 复制按钮左间隙")
+					gapCursor := ui.CursorDefault
+					if i == 1 {
+						gapCursor = ui.CursorNotAllowed
+					}
+					checkPoint(t, tt, b.X-2, b.Y+b.H/2, gapCursor, tc.name+" 复制按钮左间隙")
 					tt.SetClipboard("")
 					tt.ClickAt(b.X+b.W/2, b.Y+b.H/2)
 					tt.Frame()

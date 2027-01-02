@@ -439,6 +439,11 @@ func Card(c *ui.Context, title string, body func(), opts ...CardOption) ui.Eleme
 	if cfg.bordered {
 		el.Border(1, internal.BorderSecondary(t)) // antd colorBorderSecondary
 	}
+	// antd card/style/index.js:253-260 的 .ant-card-hoverable 根设
+	// cursor:pointer（与 hover 阴影同属 hoverable）；v1 原先只做阴影。
+	if cfg.hoverable {
+		el.Cursor(ui.CursorPointer)
+	}
 	if cfg.hoverable && el.Hovered() {
 		el.Shadow(0, t.Space(1.5), t.Space(3), 0, t.Text.Alpha(0.12))
 	}
@@ -513,6 +518,7 @@ type cardConfig struct {
 func CardBordered(b bool) CardOption { return func(c *cardConfig) { c.bordered = b } }
 
 // CardHoverable 悬停时抬升阴影（antd hoverable）。
+// 同时给 Card 根设 pointer cursor；普通 Card 保持 default。
 func CardHoverable() CardOption { return func(c *cardConfig) { c.hoverable = true } }
 
 // CardSize 设置尺寸档（antd size）：Small 为紧凑内边距（头尾与内容区都

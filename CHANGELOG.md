@@ -1387,6 +1387,61 @@
   diff-check 过、motion40/token22/golden1416 不变、v2 clean@9dbf0bc2。详见
   `docs/design/16-v1-v2-parity.md` §2 Round 41。
 
+### 静态/交互对齐（Round 48）：CardHoverable root cursor
+
+- antd 6.7.2 `card/style/index.js:253-260` 的 `.ant-card-hoverable` 根设
+  cursor:pointer；`card/Card.js:176-185` 的 classString 仅在 hoverable 时
+  加 `ant-card-hoverable` 根类（:179）。v1 `ant/display.go` 的 Card 根
+  Column 原只做 `cfg.hoverable && el.Hovered()` 的 hover 阴影，未设
+   cursor。本轮仅 `if cfg.hoverable { el.Cursor(ui.CursorPointer) }`
+  （display.go:442-446，Cursor :445；diff +6=函数内2行注释+if/Cursor/}
+  3行+CardHoverable godoc 新增1行(:521)）；
+  普通 Card 保持 default，既有阴影条件/值逐字未动；不改边框/圆角/颜色/
+  布局/几何/动画/API/token/golden/v2，也未新增 antd hover 的过渡或
+  borderColor 变化。
+- 边界：antd `card/style/index.js:81-133` 的 actions 另在 `li > span`
+  （:103-109）设 pointer；v1 CardActions 把闭包直接放进底部 Row
+  （display.go:491-500），无逐 action item 包装，本轮不设整个 footer，
+  非 hoverable Card 的 actions 普通文本仍 default（登记边界），操作按钮
+  保持自身 pointer。hoverable 根 pointer 覆盖 footer padding/普通文本，
+  根外/父级/Gap/相邻普通 Card 仍 default。Card 无 Disabled/OnClick/
+  AriaLabel/loading/tabs/cover/meta 扩展 API；不声称点击/键盘语义或
+  user-select。
+- 新增 `TestUIUXCardHoverableCursor`（`ant/uiux_card_hoverable_cursor_test.go`，
+  非 TestUIUXMotion*）**463行、6顶层无嵌套**，checkRect 13点 + 根外
+  2px 四点；测试临时给根 `Label("卡片根")` 仅为从 Access 取 bounds/
+  RoleGroup/Focusable=false/Disabled=false（非产品 API）：
+  plain_hoverable_and_action_boundary（两卡均含标题/正文/extra/actions，
+  普通根 default、hoverable 根 pointer，标题/正文/普通操作文本继承，
+  所有额外/操作 Button 两边仍 pointer）；hover_and_dynamic_toggle
+  （运行中 hoverable 无→有→无→有，bounds 不变、悬停处切换即时改变；
+  中心 Press/Release/Click pointer；按下后按住移根外 default、CancelPress
+  移回 pointer、再次 Press/Release/Click pointer；标题空白区 Press/Release
+  仍 pointer）；hoverable_does_not_capture_parent_click（可点击父 Column
+  OnClick：卡片整根 pointer，点击后父 OnClick=1次、cursor pointer、
+  bounds不变）；pressed_focusable_child_keeps_root_pointer（Focusable 子块
+  中心 Press→按住拖根外仍 pointer、释放后 default、移回 pointer）；
+  minimal_and_contentless_shapes（4 种空正文形状 ×2=8）；option_cross_matrix
+  （4 主题密度 × hoverable2 × bordered2 × size4 × title2 × extra2 ×
+  actions2=512 tester）。
+- 旧 HEAD `19dc6568`+463行test：**6顶层FAIL/0PASS、6断言**，首败
+  :151/:188/:284/:311/:387/:453。当前 PASS，-count3 12.710s/-count20
+  93.364s；既有4个引用Card的测试 PASS(0.799s)。Lead **70 overlay：70个
+  全抓 / 0存活 / 0编译错误**（15 base +42 条件/主题门控 +7 错误目标
+  +6 state 门控全抓；首败 :149×14/:151×37/:188×3/:209×1/:330×2/:387×2/
+  :453×11）。两个 Hovered-only 由新增可聚焦子块 Press→按住拖根外抓在
+  :330；!Clicked 由动态拖出 :209 与可点击父 OnClick :289 抓（读取
+  Clicked 置根 flagClickable，根成为按压/点击目标、根外仍 pointer并吞
+  父点击）；A/B独立probe纠正误判，现0等价存活。矩阵覆盖四内建主题密度，
+  未穷举按任意自定义token字面量的人为门控（低可信度残差，未扩矩阵）。
+- 独立审查：A/B 两轮独立只读审查均签收 P1=0/P2=0/未关闭 P3=0，最终哈希复核完成。最终验证：display `DE9F8C76...45C9`（+6）、test
+  `B264D3E5...9FFB`（463行）；全量 `go test -count=1 ./...` 全绿
+  （ant135.278s/samples81.336s/docs/tutorial50.971s/tools/docsite26.586s/
+  gallery10.523s/internal2.853s）；gofmt/vet/lint0(v2.15.0)/internal-check/
+  diff-check过，GalleryBaselines1.658s PASS，motion40/token22/golden1416
+  不变，v2 clean@9dbf0bc2；回填后docs/tutorial 25.352s、tools/docsite 13.935s
+  PASS。详见 `docs/design/16-v1-v2-parity.md` §2 Round 48。
+
 ### 静态/交互对齐（Round 47）：ColorPicker trigger cursor
 
 - antd 6.7.2 `color-picker/style/index.js:203-212` 的

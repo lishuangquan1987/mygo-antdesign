@@ -3949,6 +3949,100 @@
   motion40/token22/golden1416 不变，v2 clean@9dbf0bc2；回填后
   docs/tutorial 26.003s、tools/docsite 12.661s PASS。
 
+### Round 48（2027-01-02）：CardHoverable root cursor
+
+- **antd 6.7.2 依据**：`card/style/index.js:253-260` 的
+  `.ant-card-hoverable` 根设 `cursor:pointer`（同块还给 hover 的边框/
+  boxShadow 及 box-shadow/border-color 过渡）；`card/Card.js:176-185`
+  的 classString 在 `hoverable` 时加 `ant-card-hoverable` 根类（`:179`）。
+  v1 `ant/display.go` 的 `Card` 返回根 Column，改前只有
+  `cfg.hoverable && el.Hovered()` 的 hover 阴影，从未设 cursor。本轮仅在
+  `cfg.hoverable` 时给该根设 `ui.CursorPointer`（`display.go:442-446`，
+  Cursor `:445`）；diff +6（函数内 2 行注释 + if/Cursor/右括号 3 行，
+  另在 CardHoverable godoc 新增 1 行说明同时设根 pointer，`:521`），普通 Card
+  保持 default；既有 hover 阴影条件与值逐字未动，不改边框/圆角/颜色/
+  布局/几何/动画/API/token/golden/v2，也未新增 antd hover 的过渡或
+  borderColor 变化。
+- **边界**：antd `card/style/index.js:81-133` 的 actions 另在
+  `& > li > span`（`:103-109`）设 `cursor:pointer`；v1 `CardActions`
+  （`display.go:491-500`）把用户闭包直接放进底部 Row，没有逐 action
+  item 包装，本轮不把整个 footer/普通文本设为 pointer，也不逐个包装
+  闭包内容。非 hoverable Card 的 `CardActions(ui.Text(...))` 普通操作文本
+  仍 default（登记边界）；操作按钮保持自身 pointer（既有 Button 行为）。
+  hoverable 根的 pointer 自然由 footer padding/普通文本继承，留在根内且
+  不泄漏到父级、Gap 或相邻普通 Card。Card 无 Disabled / OnClick /
+  AriaLabel / loading / tabs / cover / meta 等扩展 API；不声称点击或键盘
+  语义、user-select 对齐。
+- **回归**：新增顶层 `TestUIUXCardHoverableCursor`
+  （`ant/uiux_card_hoverable_cursor_test.go`；非 TestUIUXMotion*，motion40/
+  token22）**463 行、6 顶层子测（无嵌套）**。测试把 `Label("卡片根")`
+  临时加在 Card 返回根 Column 上，仅用于从 Access 读整卡 bounds 并核对
+  RoleGroup/Focusable=false/Disabled=false（Card 产品本身不设该 Label，
+  不改 API/布局/命中/焦点）；`checkRect` 13 点（中心、四角内缩 1px、
+  四角/四边中点贴边内 0.5px）+ `checkOutside` 四边外 2px：
+  - plain_hoverable_and_action_boundary：Light standard，两张均带
+    标题/正文/extra Button/actions 普通文本与 Button。普通 Card 根 13 点
+    default、CardHoverable 根 13 点 pointer、两边外 4 点 default；标题/
+    正文/操作普通文本分别继承 default/pointer；extra 与 action Button
+    两边均保持 pointer；普通卡 footer 的空白仍 default。
+  - hover_and_dynamic_toggle：同一 Card 在运行中
+    `CardHoverable()` 无→有→无→有，四态 bounds 相等；指针停在同一处时
+    切到 hoverable 立即 pointer、切回立即 default。hoverable 后中心
+    Press/Release/Click 与标题行中间空白处 Press/Release 的 cursor 持续
+    pointer；中心按下后按住移到根外 default，CancelPress 且移回根内恢复
+    pointer，再次 Press/Release/Click 仍 pointer，bounds 不变；根外 default。
+  - hoverable_does_not_capture_parent_click：CardHoverable 放在可点击
+    Column（OnClick 计数）内；整根 pointer，点击卡片后父 OnClick=1 次、
+    cursor 仍 pointer、bounds 不变。Card 根只设 cursor，不成为点击目标、
+    不吞父级点击。
+  - pressed_focusable_child_keeps_root_pointer：Card body 内放
+    FillWidth/Height(32)/Focusable 的可聚焦子块；整根 pointer，按子块
+    中心 pointer，按住拖到根外仍 pointer（MyGo interactive 子块按压期间
+    hover 链冻结，但根 cursor 须无条件保留），根外释放后 default，移回
+    子块后 pointer。
+  - minimal_and_contentless_shapes：empty_root / header_only / extra_only /
+    actions_only 四种空正文形状 × 普通/hoverable = 8 tester；均有有效
+    bounds，普通全 default、hoverable 整根 pointer，确认不依赖 title/
+    body/actions/extra 存在才生效。
+  - option_cross_matrix：4 主题密度（Light/Dark × standard/Compact） ×
+    hoverable 2 × bordered 2 × size 4（不传/Middle/Small/Large） × title
+    2（空/非空） × extra 2 × actions 2 = **512 tester**；每格读根 Access
+    的 13 点矩形/四边外 2px 并核对 cursor，覆盖全部 Card 配置字段笛卡尔积。
+- **旧 HEAD、计数与 mutation**：旧 HEAD `19dc6568`（Round 47，无本轮
+  cursor）+ 463 行 test：**6 顶层 FAIL / 0 PASS、6 条断言**，首败
+  `:151/:188/:284/:311/:387/:453`（分别为 hover 根、动态切到 hoverable、
+  可点击父内 hover 根、含可聚焦子块 hover 根、empty_root hoverable、
+  矩阵首格）。当前 PASS；`-count=3` 12.710s、`-count=20` 93.364s；
+  既有引用 Card 的 4 个测试（TestCardLayout /
+  TestDisplayFollowsThemeAndDensity / TestOptionsSmoke /
+  TestWatermarkAndMasonryRender）PASS 0.799s。
+- **Mutation**：Lead **70 个 overlay：70 个全部抓取 / 0 存活 / 0 编译错误**
+  （15 个 base：无 cursor、全 default/pointer/not-allowed/text、互换、
+  末尾覆盖等；42 个配置/主题/标题门控：bordered、四 size、title、
+  extra/actions、dark/font、与/或/合取等；7 个错误目标：只设
+  title/head/content/foot/extra、title+content、全部子孙而非根；6 个
+  state 门控：两个 Hovered-only、!Clicked、Clicked、!Hovered、省略
+  cfg.hoverable 的 Hovered-only 阴影分支（普通 Card hover 被 pointer））。
+  首败行分布 `:149`14（普通根 default）、`:151`37（hover 根）、
+  `:188`3（动态切换）、`:209`1（!Clicked 动态拖出）、`:330`2（Hovered-only
+  可聚焦子块拖出）、`:387`2（形状）、`:453`11（矩阵）。两个
+  Hovered-only 在新增可聚焦子块 Press 后按住拖到根外时偏离（MyGo
+  interactive 子块成为按压目标后 root.Hovered=false：mutant default、
+  candidate pointer）；`!Clicked()` 在动态拖出 `:209` 与可点击父 OnClick
+  `:289` 偏离（读取 Clicked 置根 flagClickable，根成为按压/点击目标，
+  根外仍 pointer 并吞父点击）。这些原被误判为观测等价，由 A/B 独立
+  probe 指出后补断言全部关闭，0 等价存活。矩阵覆盖四个内建主题密度，
+  未穷举任意自定义 token 字面量门控（按默认 Accent 值的人为门控在
+  自定义 primary token 下可逃，属低可信度残差，未为此扩矩阵）。
+  A/B 两轮独立只读审查均签收 P1=0/P2=0/未关闭 P3=0；最终哈希复核完成。
+- **最终验证**：display `DE9F8C76...45C9`（+6）、test `B264D3E5...9FFB`
+  （463行、6顶层）。全量 `go test -count=1 ./...` 全绿
+  （ant135.278s/samples81.336s/docs/tutorial50.971s/tools/docsite26.586s/
+  gallery10.523s/internal2.853s）；gofmt/vet/lint0（v2.15.0）/
+  internal-check/diff-check 过，GalleryBaselines 1.658s PASS，
+  motion40/token22/golden1416 不变，v2 clean@9dbf0bc2；回填后
+  docs/tutorial 25.352s、tools/docsite 13.935s PASS。
+
 ## 3. 后续候选（待做，不声称完成）
 
 - Segmented 的 disabled cursor 与禁用↔启用文字/背景过渡已在 Round 20
@@ -4030,7 +4124,11 @@
     已在 Round 47 对齐（仅 trigger；标准/Compact 三尺寸、AriaLabel/Invalid/
     Warning/OnChange、启用点击打开、禁用点击不打开与启禁往返已验；
     ColorPanel/原生面板内取色手柄与 presets/
-    clear 等不在范围，详见 §2 Round 47）；其余
+    clear 等不在范围，详见 §2 Round 47）；Card 的 CardHoverable 根
+    cursor（仅 pointer）已在 Round 48 对齐（普通 Card / 非 hoverable
+    CardActions 普通文本仍 default，antd actions li>span 的独立 pointer
+    未覆盖；仅设根 cursor，不置可点击/不吞父点击，Focusable 子块按压
+    拖出仍 pointer；既有 hover 阴影未改、未新增过渡，详见 §2 Round 48）；其余
    控件仍未逐一处理（v2 的 cursor 仍未改）。
   Select dropdown 滚动条
   （dropdown.js:79）仍待做：Round 29 核查 v1 SelectBase.Popup 无高度

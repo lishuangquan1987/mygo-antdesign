@@ -1387,6 +1387,77 @@
   diff-check 过、motion40/token22/golden1416 不变、v2 clean@9dbf0bc2。详见
   `docs/design/16-v1-v2-parity.md` §2 Round 41。
 
+### 静态/交互对齐（Round 43）：Image preview cursor
+
+- antd 6.7.2 `image/style/index.js:18-29` 的 `.ant-image-cover` 覆盖图片
+  整块、`cursor:pointer`（预览触发层）；`:191-210` 的 `singleBtn` pointer，
+  `:258-263` 的 `.ant-image-preview-close` 复用 singleBtn；`:299-324` 的
+  preview-actions 容器只有布局/底色，`:306-323` 的 `&-action`（antd
+  默认缩放/翻转/旋转等）pointer，`:319-322` disabled not-allowed；v1
+  既有的 1:1 重置是本地扩展动作，复用同一 actions-action pointer 语义
+  （rc-image 1.10.0 Footer.js:117-152 默认 actions 无 reset，仅
+  actionsRender 扩展提供）。v1
+  `ant/media.go` 的预览触发 `box`、右上关闭 `closeBtn`、工具条 `tool`
+  （缩小/放大/旋转）与 `reset`（1:1）都是自绘 ButtonBase（不自动设
+  cursor），改前全 default。本轮只在四处补 `Cursor(ui.CursorPointer)`；
+  不改打开/缩放/旋转/重置/关闭行为、几何/颜色/动画/API/token/golden/v2。
+- 边界：v1 单图预览没有 antd 的 switch prev/next（`:265-274` 的
+  switch-disabled not-allowed 不适用）、movable grab/grabbing
+  （`:251-256`，图片本体仍 default）、progress；v1 工具按钮无 Disabled
+  状态（缩放越界静默钳制 0.25..4），不声称 antd actions-action-disabled
+  not-allowed 已对齐；动作 hover 颜色/transition 属旧范围未改；预览
+  mask/backdrop 无 cursor 规则保持 default。既有 Access/a11y 未改
+  （关闭/工具 RoleButton/Focusable/Disabled=false；非按钮节点只有预览
+  Dialog 面板 RoleDialog、name 空、Focusable=false，几何同居中预览图；
+  ui.Image 无 Label 按 MyGo access.go:617-618 不进 Access 树，无
+  RoleImage/switch/aria）。
+- `ant/media.go` 四处（约行）：`box.Cursor(ui.CursorPointer)`（50）、
+  `closeBtn.Cursor(ui.CursorPointer)`（82）、工具闭包
+  `btn.Cursor(ui.CursorPointer)`（113）、`reset.Cursor(ui.CursorPointer)`
+  （139，v1 既有 1:1 扩展重置复用 actions-action pointer 语义）；diff
+  +12（四处代码+3行注释），controls golden 1416 不变。
+- 新增顶层 `TestUIUXImagePreviewCursor`（`ant/uiux_image_preview_cursor_test.go`；
+  非 TestUIUXMotion*，motion40/token22）**288 行、4 顶层+4 嵌套**：
+  trigger_and_preview_controls（padding20、ImageWidth(16) 的放大预览
+  整块四角+中心 pointer、外1px/padding default；Press pointer/CancelPress
+  不打开；点击打开后关闭/缩小/放大/旋转/重置五按钮逐块 checkRect pointer，
+  backdrop default，RoleDialog 预览面板（name 空、Focusable=false，五按钮
+  外唯一 Access）整块 default，工具间 gap/左内余白 default；
+  四工具逐个 Press pointer/CancelPress 不关；依次点击放大/缩小/旋转/
+  重置后每次五按钮全部 pointer；关闭 Press pointer/CancelPress 不关，
+  点击关闭后触发层 pointer；重开再关）、preview_disabled（无触发/关闭，
+  图片中心/角 default）、default_options_preview（`ant.Image(c, src)`
+  默认 width=0/preview=true/maxWidth=200：触发层 pointer，右外8px/远端
+  x600/外padding default；打开后五按钮 pointer、backdrop/RoleDialog面板
+  default、gap/左余白 default）、
+  theme_density_matrix（Light/Dark×standard/Compact，
+  ImageWidth(16)+ImageMaxWidth(150)+ImagePreview(true)：触发层整块
+  pointer→五按钮整块 pointer/backdrop(20,300) default/RoleDialog面板
+  与gap/左余白 default→关闭后触发层 pointer）。
+- 旧 HEAD `1441bb47` +288行 test **3 顶层 FAIL / 1 顶层 PASS**（6断言，
+  首败 :124/:236/:271）；当前 4 顶层+4 嵌套 PASS，-count3 0.770s/
+  -count20 3.087s，既有三个 Image 相关测试 PASS(0.443s)。50 个 Lead
+  overlay（原46 + 4 个 lowered-level 门控/外溢）**46 抓/4 等价存活**
+  （box/btn/close/reset 的 hovered-only）：抓到四处 default/notallowed/
+  text、only-box/btn/close/reset、no-pointer-all :124、各自 pressed-
+  default :132/:156/:182、icon/text/zoom-rotate 状态 :144/:174、
+  tools-container/预览Dialog面板 :148、backdrop :145、width/maxWidth
+  条件 :236/:124/:271、Light/Dark/standard/compact/open/closed 等；
+  新增 lowered-level：width=0 btn/reset :246、width=0 host 溢出 :238、
+  maxWidth=150 panel/tools :276 均被抓。
+- 独立审查：A/B 两轮只读审查指出的 3 个测试缺口（default options
+  四工具、maxWidth=150 面板/gap、width=0 host 外溢）与 2 个 P3 措辞
+  （非按钮节点实为 RoleDialog 而非 RoleImage；1:1 reset 是 v1 本地
+  扩展非 antd 默认动作）均已补测/改述；288 版本复审 P1=0/P2=0/
+  未关闭 P3=0。B 独立重放 50 overlay=46 抓/4 等价存活并复验角色/
+  边界；A 独立复验旧HEAD与源码归属。最终验证：media
+  `698462B6...AFD1`、test `3DE89B82...6484`（288行、4顶层+4嵌套）；
+  全量 `go test -count=1 ./...` 全绿（ant102.656s/samples42.451s/
+  docs/tutorial22.345s/tools/docsite13.378s/gallery6.832s/internal0.617s）；
+  gofmt/vet/lint0(v2.15.0)/internal-check/diff-check过，motion40/token22/
+  golden1416不变，v2 clean@9dbf0bc2；回填后 docs两包 21.839s/11.425s
+  PASS。详见 `docs/design/16-v1-v2-parity.md` §2 Round 43。
+
 ### 静态/交互对齐（Round 42）：Upload drag-zone / picture-card / 列表移除 cursor
 
 - antd 6.7.2 `upload/style/dragger.js:17` 整个拖放区 `.ant-upload-drag`

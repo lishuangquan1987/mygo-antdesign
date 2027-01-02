@@ -3360,6 +3360,106 @@
   diff-check 过，motion40/token22/golden1416 不变，v2 clean@9dbf0bc2；
   回填后 docs/tutorial 20.781s、tools/docsite 11.389s PASS。
 
+### Round 43（2027-01-02）：Image preview cursor
+
+- **antd 6.7.2 依据**：`image/style/index.js:18-29` 的 `.ant-image-cover`
+  覆盖图片整块（absolute inset:0，含悬停/焦点显隐的 opacity 过渡）且
+  `cursor:pointer`，是预览触发层；`:191-210` 的 `singleBtn` 设
+  `cursor:pointer`，`:258-263` 的 `.ant-image-preview-close` 复用
+  `singleBtn`；`:299-324` 的 `.ant-image-preview-actions` 容器只设布局/
+  底色（无 cursor），其 `:306-323` 的 `&-action`（antd 默认缩放/翻转/
+  旋转等）`cursor:pointer`，`:319-322` 的 `&-disabled` 为 `not-allowed`；
+  v1 既有的 1:1 重置是本地扩展动作，复用同一 actions-action pointer
+  语义（Ant Design 6.7.2 的 rc-image 1.10.0 Footer.js:117-152 默认
+  actions 无 reset，onReset 仅经 actionsRender 扩展提供）。v1
+  `ant/media.go` 的 Image 预览触发 `box`、右上关闭 `closeBtn`、工具条
+  `tool` 闭包（缩小/放大/旋转）与 `reset`（1:1）都是自绘 `ui.ButtonBase`
+  （不自动设 cursor），改前全 default(0)。本轮只在四处补
+  `Cursor(ui.CursorPointer)`；不改打开/缩放/旋转/重置/关闭行为、几何/
+  颜色/动画/API/token/golden/v2。
+- **边界**：v1 的 Image 预览只支持单图，没有 antd 的 preview switch
+  prev/next（`:265-274` 的 switch-disabled not-allowed 不适用）；没有
+  movable 拖拽/缩放画布，故预览图本体仍 default（antd `:251-256` 的
+  grab/grabbing 不声称对齐），也没有 progress。v1 工具按钮没有 Disabled
+  状态（缩放越界静默钳制 0.25..4），故不声称 antd `:319-322` 的
+  actions-action-disabled not-allowed 已对齐；`:315-317` 的动作 hover
+  颜色与 `:200/:313` 的 transition 属旧动画/颜色范围，未改。预览
+  mask/backdrop 无 cursor 规则，保持 default。既有 Access/a11y 未改
+  （打开后关闭/缩小/放大/旋转/重置为 RoleButton/Focusable/Disabled=false；
+  非按钮节点只有预览 Dialog 面板 RoleDialog、name 空、Focusable=false，
+  几何与居中预览图一致；实际预览 ui.Image 无 Label，按 MyGo access.go:
+  617-618 不进 Access 树，无 RoleImage/switch/aria 等）。
+- **实现**：`ant/media.go` 四处（约行）：`box.Cursor(ui.CursorPointer)`
+  （50，预览触发层）；`closeBtn.Cursor(ui.CursorPointer)`（82，关闭）；
+  工具闭包 `btn.Cursor(ui.CursorPointer)`（113，缩小/放大/旋转三按钮）；
+  `reset.Cursor(ui.CursorPointer)`（139，v1 既有 1:1 扩展重置，复用
+  actions-action pointer 语义）。diff +12（四处各 1 行代码 + 3 行注释）。
+  controls golden 1416 不变。
+- **回归**：新增顶层 `TestUIUXImagePreviewCursor`
+  （`ant/uiux_image_preview_cursor_test.go`；非 TestUIUXMotion*）**288 行、
+  4 顶层子测 + 4 嵌套（theme_density_matrix 4）**：
+  - trigger_and_preview_controls（Light standard，padding 20，
+    ImageWidth(16) 即 64×64）：触发层「放大预览」Access 整块四角内点+
+    中心 pointer，左外 1px 与外 padding default；Press 中心仍 pointer、
+     CancelPress 不打开；点击打开预览。打开后「关闭」与「缩小/放大/旋转/
+    重置」五个按钮逐块 checkRect pointer；backdrop(300,300) default；
+    预览 Dialog 面板（RoleDialog、name 空、Focusable=false，五按钮之外
+    唯一 Access 节点）整块 default；工具条按钮间 gap 与左内余白 default。
+    四个工具逐个 Press 仍 pointer、CancelPress 不关；
+    再依次点击放大/缩小/旋转/重置，每次后预览仍开、五个按钮重新逐块
+    pointer（覆盖 zoom/rotate 变更态与 reset 非默认态）。关闭按钮 Press
+    pointer、CancelPress 不关；点击关闭后预览消失、触发层整块 pointer；
+    再次打开并关闭验证重复路径。
+  - preview_disabled：ImagePreview(false) 无「放大预览」/「关闭」，
+    图片中心(52,52)与角(21,21) default。
+  - default_options_preview：`ant.Image(c, src)` 不传任何 option（默认
+    width=0 原图 64px、默认 preview=true、maxWidth=200）时触发层整块
+    pointer，触发层右外 8px、远端 x=600 与外 padding(10,10) default；
+    点击打开后五个按钮逐块 pointer，backdrop(300,300) 与 RoleDialog 预览
+    面板整块 default，工具条 gap/左内余白 default。
+  - theme_density_matrix（嵌套 Light/Dark×standard/Compact）：每例
+    ImageWidth(16)+ImageMaxWidth(150)+ImagePreview(true)，触发层整块
+    pointer → 打开后五个按钮逐块 pointer、backdrop(20,300) default，
+    RoleDialog 预览面板整块 default、工具条 gap/左内余白 default →
+    点关闭后「关闭」消失、触发层中心 pointer。
+- **旧 HEAD、计数与 mutation**：旧 HEAD `1441bb47` + 288 行终稿 **3 顶层
+  FAIL / 1 顶层 PASS**（preview_disabled 合理通过），共 6 条断言失败，
+  首败行 `:124`（trigger_and_preview_controls）、`:236`
+  （default_options_preview）、`:271`（theme_density_matrix）。当前
+  4 顶层+4 嵌套 PASS；`-count=3` 0.770s、`-count=20` 3.087s；既有
+  TestImageAndColorPickerRender/TestIconImageSourcePreview/
+  TestImagePreviewToolbar 三个相关测试 PASS（共 0.443s；墙钟为本机测量，
+  缓存/负载会有波动）。50 个 Lead overlay（原 46 + 4 个 lowered-level
+  门控/外溢）：**46 抓 / 4 等价存活**。抓到四处 missing/Default/
+  NotAllowed/Text、only-box/btn/close/reset、no-pointer-all（`:124`）；
+  各面 Pressed default（`:132/:156/:182`）、close-closed-only/icon-only/
+  tool-icon-only（`:144`）、reset-text-only/zoomchanged-only（`:144`）、
+  reset-zoom1-only/rotate0-only 与 tools 状态门控（`:174`）、
+  tools-container pointer 与预览 Dialog 面板 pointer（`:148`）、
+  backdrop-pointer（`:145`）、width-positive-only（`:236`）、
+  width-zero-only/maxcustom-only/暗与紧凑-only（`:124`）、
+  maxdefault-only/light-standard-only（`:271`）、open-only（`:124`）、
+  closed-only（`:144`）；新增 4 个 lowered-level 同在 288 版本抓到：
+  default width=0 时 btn+reset 仅 width>0（`:246`）、width=0 host 向
+  触发层外/远端溢设（`:238`）、maxWidth=150 预览面板（`:276`）与工具
+  容器（`:276`）。4 存活均为
+  `image-box-hovered-only`/`image-btn-hovered-only`/
+  `image-close-hovered-only`/`image-reset-hovered-only`，等价：hover 条件
+  包住 Cursor，仅在指针位于该按钮上时可观测，按钮矩形内外采样仍全
+  通过。A/B 两轮独立只读审查：首轮指出的 3 个测试缺口（default
+  options 四工具、maxWidth=150 预览面板/gap、width=0 host 外溢）与
+  2 个 P3 证据措辞（实际非按钮节点为 RoleDialog 而非 RoleImage；1:1
+  reset 是 v1 本地扩展而非 antd 默认动作）均已补测/改述；288 版本
+  复审 P1=0/P2=0/未关闭 P3=0。B 独立重放 50 overlay=46 抓/4 等价存活，
+  A 独立复验旧 HEAD、角色与源码归属，均确认。
+- **最终验证**：media `698462B6...AFD1`、test `3DE89B82...6484`
+  （288行、4顶层+4嵌套）。全量 `go test -count=1 ./...` 全绿
+  （ant102.656s/samples42.451s/docs/tutorial22.345s/tools/docsite13.378s/
+  gallery6.832s/internal0.617s）；gofmt/vet/lint0（v2.15.0）/
+  internal-check/diff-check 过，motion40/token22/golden1416 不变，
+  v2 clean@9dbf0bc2；回填后 docs/tutorial 21.839s、tools/docsite
+  11.425s PASS。
+
 ## 3. 后续候选（待做，不声称完成）
 
 - Segmented 的 disabled cursor 与禁用↔启用文字/背景过渡已在 Round 20
@@ -3422,7 +3522,11 @@
    列表移除按钮 pointer 已在 Round 42 对齐（v1 无 Disabled API；图片卡
    整格本体仍 default、无 eye/download 动作；antd url/thumbUrl 的
    `<a href>` 缩略图/文件名链接 pointer 属 v1 无 url/preview API 的边界，
-   详见 §2 Round 42）；其余
+   详见 §2 Round 42）；Image 预览触发层、右上关闭、缩小/放大/旋转/1:1
+   重置四个动作的 pointer 已在 Round 43 对齐（仅 cursor；v1 单图无
+   switch prev/next、无 movable grab/grabbing、无 progress，工具按钮
+   无 Disabled 状态故不涉 antd disabled not-allowed，预览 mask 与
+   图片本体仍 default，详见 §2 Round 43）；其余
    控件仍未逐一处理（v2 的 cursor 仍未改）。
   Select dropdown 滚动条
   （dropdown.js:79）仍待做：Round 29 核查 v1 SelectBase.Popup 无高度

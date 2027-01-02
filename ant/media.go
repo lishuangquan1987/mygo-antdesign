@@ -45,6 +45,9 @@ func Image(c *ui.Context, src ui.ImageSource, opts ...ImageOption) ui.Element {
 	host.Children(func() {
 		if cfg.preview {
 			box := ui.ButtonBase(c).Padding(0).Radius(t.Radius).Label(loc().PreviewLabel)
+			// antd image/style/index.js:18-29：.ant-image-cover 覆盖图片整块
+			// 的预览触发层 cursor:pointer（悬停显隐不改 cursor）。
+			box.Cursor(ui.CursorPointer)
 			box.Children(func() {
 				img := ui.Image(c, src)
 				if cfg.width > 0 {
@@ -74,6 +77,9 @@ func Image(c *ui.Context, src ui.ImageSource, opts ...ImageOption) ui.Element {
 
 			// 关闭按钮固定在遮罩右上角（antd 的 closeIcon 位置）。
 			closeBtn := ui.ButtonBase(c).Size(t.Space(8), t.Space(8)).Radius(t.Space(4)).Center().Label(loc().Close)
+			// antd image/style/index.js:191-210/258-263：preview-close
+			// 共用 singleBtn，cursor:pointer。
+			closeBtn.Cursor(ui.CursorPointer)
 			closeBtn.AttachTo(backdrop, ui.AnchorTopRight, ui.AnchorTopRight)
 			closeBtn.Margin(t.Space(4), t.Space(5), 0, 0)
 			if closeBtn.Hovered() {
@@ -102,6 +108,9 @@ func Image(c *ui.Context, src ui.ImageSource, opts ...ImageOption) ui.Element {
 				tool := func(svg string, label string, fn func()) {
 					btn := ui.ButtonBase(c).Size(t.Space(8), t.Space(8)).Radius(t.Radius).
 						Center().Label(label)
+					// antd image/style/index.js:306-323：preview-actions-action
+					// 启用时 pointer（v1 工具按钮无 disabled 状态，见文档边界）。
+					btn.Cursor(ui.CursorPointer)
 					btn.Children(func() {
 						Icon(c, svg, IconSizeDIP(t.Space(3.5)), IconColor(internal.OnMask()))
 					})
@@ -125,6 +134,9 @@ func Image(c *ui.Context, src ui.ImageSource, opts ...ImageOption) ui.Element {
 				tool(Reload, loc().PreviewRotate, func() { *rotate += 90 })
 				reset := ui.ButtonBase(c).Height(t.Space(8)).Padding(0, t.Space(2)).
 					Radius(t.Radius).Center().Label(loc().PreviewReset)
+				// v1 既有的「1:1」重置扩展动作复用 antd image/style/
+				// index.js:306-323 preview-actions-action 的 pointer 语义。
+				reset.Cursor(ui.CursorPointer)
 				reset.Children(func() {
 					ui.Text(c, "1:1").TextColor(internal.OnMask()).FontSize(internal.ControlFont(t, internal.SizeSmall))
 				})

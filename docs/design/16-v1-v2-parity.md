@@ -3874,6 +3874,81 @@
   motion40/token22/golden1416 不变，v2 clean@9dbf0bc2；回填后
   docs/tutorial 19.046s、tools/docsite 11.164s PASS。
 
+### Round 47（2027-01-02）：ColorPicker trigger cursor
+
+- **antd 6.7.2 依据**：`color-picker/style/index.js:203-212` 的
+  `.ant-color-picker-trigger` 设 `cursor:pointer`；同文件 `:236-243`
+  的 `.ant-color-picker-trigger-disabled` 覆盖为 `cursor:not-allowed`。
+  v1 `ant/media.go` 的 `ColorPicker` 自绘 ButtonBase 触发器
+  （`media.go:163`；小/中/大 24/32/40，Compact 18/24/30），改前启用与
+  Disabled 全 default。本轮在触发器根上按 `cfg.disabled` 二选一
+  `CursorNotAllowed/CursorPointer`（`media.go:185-189`，Cursor 分别在
+  `:186/:188`）；diff +8（3 行注释 + if/else/Cursor 共 5 行），不改色块、
+  圆角、hover 描边、弹层打开/关闭、布局/几何/动画/API/token/golden/v2。
+- **边界**：只覆盖 `ant.ColorPicker` 的 trigger 根（含内部色块区域与
+  整个触发器边角），不覆盖弹层或 `ColorPanel` 内部：v1 两者用 MyGo 原生
+  `ui.ColorPicker`，没有 antd 的取色手柄 DOM/API，故 antd
+  `color-picker/style/picker.js:37` 的 handler `pointer`、presets/clear
+  等面板内 cursor 不在本轮；v1 也没有 showText/allowClear/presets 等
+  触发器扩展 API。既有 Access/a11y 未改：启用 RoleButton/Focusable=true/
+  Disabled=false，`Disabled(true)` 后 RoleButton/Focusable=false/
+  Disabled=true；默认名「选择颜色」，AriaLabel 可替换；Invalid/Warning
+  只影响状态色，不改 cursor。未声称 user-select 对齐。
+- **回归**：新增顶层 `TestUIUXColorPickerCursor`
+  （`ant/uiux_color_picker_cursor_test.go`；非 TestUIUXMotion*，motion40/
+  token22）**437 行、6 顶层子测（无嵌套）**；checkRect 13 点（中心、四角
+  内缩 1px、四角/四边中点贴边 0.5px）：
+  - default_pointer_press_and_popup：Light standard Padding20，
+    ColorPicker 默认 32×32，Access 仅 trigger（AccessAll=1），全块 pointer、
+    左右上下外 2px default；Press 中心仍 pointer、释放到触发器外
+    CancelPress 不打开面板且 cursor 回 default；再点击中心 AccessAll
+    增加（面板展开）。
+  - size_theme_state_matrix：Light/Dark×standard/Compact × 小/中/大
+    （默认选项） × 启用/Disabled = 24 tester；尺寸断言标准 24/32/40、
+    Compact 18/24/30，矩形 13 点分别 pointer/not-allowed、外 2px default；
+    Access 的 Role/Name/Disabled/Focusable 与几何不变。
+  - aria_label_and_options：8 case × 4 主题密度 =32 tester：AriaLabel 启用+
+    Invalid+Large、禁用+Small、启用+Small（含 OnChange）、禁用+Invalid+
+    Large（含 OnChange）、默认名启用/禁用 Invalid、AriaLabel 启用/禁用
+    Warning（均含 OnChange）。自定义名时默认名不再存在；全块 cursor 正确、
+    outer default；启用点击打开面板、Disabled 点击 AccessAll 不变；
+    AriaLabel/Invalid/Warning/OnChange 不改变 cursor 状态。
+  - option_cross_matrix：4 主题密度 × 3 尺寸 × 2 启禁 × 2 名称（默认/
+    AriaLabel）× 4 状态（有效/Invalid/Warning/Invalid+Warning 同传）×
+    2 OnChange（无/有回调）=**384 tester**；每格用对应尺寸的精确几何与
+    Role/Name/Disabled/Focusable，矩形 13 点 pointer/not-allowed。完整
+    覆盖字段笛卡尔积，包括 B 指出的 Default+Warning、Default+Invalid+
+    Small、Default+OnChange、Warning+Invalid 等同传/组合。
+  - disabled_click_does_not_open_or_change_cursor：Disabled 默认名标准档
+    整块 not-allowed、外部 default；点击后 AccessAll 数不变、bounds 不变、
+    整块仍 not-allowed。
+  - disabled_toggle_roundtrip：同一 tester 内由启用切 Disabled 再回启用：
+    整块 pointer→not-allowed→pointer、bounds 不变、状态外部 default。
+- **旧 HEAD、计数与 mutation**：旧 HEAD `a2452135`（无本轮 cursor）+
+  437 行 test：**6 顶层 FAIL/0 PASS、6 条断言**，首败
+  `:112/:179/:281/:373/:393/:422`（分别默认、尺寸矩阵、Aria/选项、
+  option_cross、禁用点击、启禁往返）。当前 PASS，
+  `-count=3` 4.708s、`-count=20` 17.771s；既有 4 个媒体/图片相关测试
+  （TestImageAndColorPickerRender/TestIconImageSourcePreview/
+  TestImagePreviewToolbar/TestUIUXImagePreviewCursor）PASS（0.546s）。
+  Lead **72 个有效 overlay：72 抓 / 0 等价存活 / 0 编译错误**：包括无 cursor/
+  all-default/all-pointer/all-not-allowed/两种 text/启禁默认/交换；错误目标
+  swatch-only（只给内层 Box 设 cursor，外侧边角 `:112` 抓到）；disabled 与
+  enabled 分支的尺寸/名称/Light-Dark/standard-Compact/Invalid/never 等门控；
+  13 个合取与 8 个补集；新增 14 个中 4 个 Warning/OnChange 补集首败
+  `:281`、其余 10 个（含 4 个 `Invalid+Warning` 补集）首败 `:373`。
+  包括 B 的 disabled+
+  Warning+默认名、enabled+Invalid+默认名+Small、enabled+Warning+默认名、
+  enabled+OnChange+默认名、disabled+Warning+Invalid 同传等合法交叉，
+  均由 384 格 option_cross_matrix 关闭。A/B 两轮独立只读审查均签收 P1=0/P2=0/未关闭 P3=0；最终哈希复核完成。
+- **最终验证**：media `53A417EE...1C2F`、test `F81A6895...E76660`
+  （437行、6顶层）。全量 `go test -count=1 ./...` 全绿
+  （ant89.690s/samples44.111s/docs/tutorial23.096s/tools/docsite12.787s/
+  gallery7.293s/internal0.500s）；gofmt/vet/lint0（v2.15.0）/
+  internal-check/diff-check 过，GalleryBaselines 0.906s PASS，
+  motion40/token22/golden1416 不变，v2 clean@9dbf0bc2；回填后
+  docs/tutorial 26.003s、tools/docsite 12.661s PASS。
+
 ## 3. 后续候选（待做，不声称完成）
 
 - Segmented 的 disabled cursor 与禁用↔启用文字/背景过渡已在 Round 20
@@ -3951,7 +4026,11 @@
     Row 及 actions 左间隙）以及 Title 五级/装饰组合的 not-allowed 已在
     Round 46 对齐、复制按钮仍 pointer（v1 无 editable/expandable/link；
     TextKind 后值覆盖语义与旧 Access/a11y 保留，详见 §2 Round 45/46）；
-    其余
+    ColorPicker 的 trigger 根 cursor（启用 pointer/Disabled not-allowed）
+    已在 Round 47 对齐（仅 trigger；标准/Compact 三尺寸、AriaLabel/Invalid/
+    Warning/OnChange、启用点击打开、禁用点击不打开与启禁往返已验；
+    ColorPanel/原生面板内取色手柄与 presets/
+    clear 等不在范围，详见 §2 Round 47）；其余
    控件仍未逐一处理（v2 的 cursor 仍未改）。
   Select dropdown 滚动条
   （dropdown.js:79）仍待做：Round 29 核查 v1 SelectBase.Popup 无高度

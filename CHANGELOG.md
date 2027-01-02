@@ -1387,6 +1387,51 @@
   diff-check 过、motion40/token22/golden1416 不变、v2 clean@9dbf0bc2。详见
   `docs/design/16-v1-v2-parity.md` §2 Round 41。
 
+### 静态/交互对齐（Round 47）：ColorPicker trigger cursor
+
+- antd 6.7.2 `color-picker/style/index.js:203-212` 的
+  `.ant-color-picker-trigger` cursor:pointer，`:236-243` 的
+  `.ant-color-picker-trigger-disabled` 覆盖为 not-allowed。v1
+  `ant/media.go` 的 `ColorPicker` 自绘 ButtonBase 触发器（小/中/大
+  24/32/40、Compact 18/24/30）改前启用与禁用全 default；本轮按
+  cfg.disabled 二选一 `CursorNotAllowed/CursorPointer`（`media.go:185-189`，
+  Cursor :186/:188；diff +8=3行注释+if/else/Cursor 5行），不改色块/圆角/
+  hover描边/弹层开合/布局/几何/动画/API/token/golden/v2。
+- 边界：只覆盖 `ant.ColorPicker` trigger 根（含内部色块/边角）；不覆盖
+  弹层/`ColorPanel`：v1 用 MyGo 原生 ui.ColorPicker，无 antd 取色手柄 DOM，
+  antd `color-picker/style/picker.js:37` handler pointer、presets/clear 等
+  面板内cursor不在本轮；v1无showText/allowClear/presets扩展API。旧 Access
+  保持：启用 RoleButton/Focusable=true/Disabled=false，Disabled 后
+  RoleButton/Focusable=false/Disabled=true；默认名「选择颜色」可 AriaLabel
+  替换；Invalid/Warning 只影响状态色不改cursor。未声称 user-select。
+- 新增 `TestUIUXColorPickerCursor`（`ant/uiux_color_picker_cursor_test.go`，
+  非 TestUIUXMotion*）**437行、6顶层无嵌套**，checkRect13点：
+  default_pointer_press_and_popup（32×32 pointer、外2px default、Press/
+  CancelPress、点击展开 AccessAll增加）；size_theme_state_matrix（4主题
+  密度×3尺寸×2状态=24，尺寸精确、cursor/outer、Access旧值）；
+  aria_label_and_options（8 case×4主题=32：AriaLabel/默认名×Invalid/
+  Warning/有效×启/禁+OnChange；自定义名替换、启用点击打开/禁用点击不打开）；
+  option_cross_matrix（4主题×3尺寸×2启禁×2名称×4状态=有效/Invalid/
+  Warning/Invalid+Warning同传×2 OnChange=384 tester，覆盖合法选项交叉的
+  笛卡尔积）；disabled_click_does_not_open_or_change_cursor；disabled_
+  toggle_roundtrip（pointer→not-allowed→pointer、bounds不变）。
+- 旧 HEAD `a2452135`+437行test：**6顶层FAIL/0PASS、6断言**，首败
+  :112/:179/:281/:373/:393/:422。当前 PASS，-count3 4.708s/-count20
+  17.771s，既有4个媒体/图片相关测试 PASS(0.546s)。Lead **72个有效overlay=
+  72抓/0等价存活/0编译错误**：无cursor/all-default/all-pointer/all-not-
+  allowed/text/启禁默认/交换、swatch-only错误目标、disabled与enabled的
+  尺寸/名称/主题/Invalid/never门控、13个合取及8+4+4补集；B指出的
+  disabled+Warning+默认名、enabled+Invalid+默认名+Small、enabled+Warning+
+  默认名、enabled+OnChange+默认名、disabled+Warning+Invalid同传均由384格
+  矩阵关闭（新增aria补集首败:281、Invalid+Warning补集首败:373）。
+- 独立审查：A/B 两轮独立只读审查均签收 P1=0/P2=0/未关闭 P3=0，最终哈希复核完成。最终验证：media `53A417EE...1C2F`、test
+  `F81A6895...E76660`（437行）；全量 `go test -count=1 ./...` 全绿
+  （ant89.690s/samples44.111s/docs/tutorial23.096s/tools/docsite12.787s/
+  gallery7.293s/internal0.500s）；gofmt/vet/lint0(v2.15.0)/internal-check/
+  diff-check过，GalleryBaselines0.906s PASS，motion40/token22/golden1416
+  不变，v2 clean@9dbf0bc2；回填后docs/tutorial 26.003s、tools/docsite 12.661s
+  PASS。详见 `docs/design/16-v1-v2-parity.md` §2 Round 47。
+
 ### 静态/交互对齐（Round 46）：Typography disabled root cursor
 
 - antd 6.7.2 `typography/style/index.js:32-35` 的 `.ant-typography-disabled`

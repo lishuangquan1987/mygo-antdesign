@@ -179,6 +179,14 @@ func ColorPicker(c *ui.Context, color *ui.Color, opts ...ControlOption) ui.Eleme
 		} else if trig.Hovered() {
 			trig.Border(1, inputStatusColor(t, cfg.inputStatus()))
 		}
+		// antd color-picker/style/index.js:203-212 的 trigger 明示
+		// cursor:pointer（:236-243 的 trigger-disabled 覆盖为
+		// cursor:not-allowed）；v1 的 ButtonBase 触发器不自带 cursor。
+		if cfg.disabled {
+			trig.Cursor(ui.CursorNotAllowed)
+		} else {
+			trig.Cursor(ui.CursorPointer)
+		}
 		trig.Children(func() {
 			inner := t.Space(6) // antd 色块 24px
 			if cfg.size == internal.SizeSmall {

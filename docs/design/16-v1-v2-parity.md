@@ -3589,6 +3589,122 @@
   v2 clean@9dbf0bc2；回填后 docs/tutorial 12.710s、tools/docsite
   6.411s PASS。
 
+### Round 45（2027-01-02）：Typography copy action cursor
+
+- **antd 6.7.2 依据**：`typography/style/index.js:52-63` 把
+  `.ant-typography-expand/-collapse/-edit/-copy` 统一套
+  `operationUnit(token)`（根 `es/style/index.js:145-170`，`:151`
+  `cursor:pointer`）；`typography/Base/CopyBtn.js:35-45` 是原生
+  `<button type=button>`（class `ant-typography-copy`，复制成功切
+  `-copy-success`）；`typography/Base/index.js:310-325` 的 renderCopy
+  只看 enableCopy、不因 Typography disabled 隐藏，disabled link 的
+  `typography/style/mixins.js:49-64` 也特意让 actions pointer 保持互动。v1
+  `ant/typography.go` 的 withCopyAction 自绘 `ui.ButtonBase`（复制
+  与「复制成功」态中心/四角改前全 default(0)）；本轮只在该按钮链上
+  加 `btn.Cursor(ui.CursorPointer)`（`typography.go:263`）；diff +5
+  （1 行 Cursor + 4 行注释）。不改复制/成功/3 秒复位、复制内容、
+  颜色/悬停、字号/省略/标记/布局/几何/动画/API/token/golden/v2。
+- **边界**：v1 的 Typography 公开入口是 `Paragraph`（同时承担 antd
+  Paragraph/Text 的共用文本属性）与 `Title`，没有 antd Typography 的
+  editable、expandable（省略展开）或 link 变体／相关 pointer，故不
+  声称这些 action 已对齐。`TextDisabled()` 的文本元素既有 cursor
+  保持 default：antd `typography/style/index.js:32-35` 的
+  `.ant-typography-disabled { cursor:not-allowed }` 是已登记旧边界，
+  本轮不声称对齐（测试显式保留该文本 default，仅断言其 copy 按钮
+  pointer）。复制按钮没有 Disabled API，既有 Access/a11y 未改：
+  copy 按钮 RoleButton/Focusable=true/Disabled=false、朗读名
+  「复制」，成功态「复制成功」；文本 RoleText/Focusable=false/
+  Disabled=false。未改 antd operationUnit 的 link 色/装饰/过渡等
+  其它属性，只补 cursor。
+- **回归**：新增顶层 `TestUIUXTypographyCopyCursor`
+  （`ant/uiux_typography_copy_cursor_test.go`；非 TestUIUXMotion*）
+  **381 行、8 顶层子测 + 4 嵌套（theme_density_matrix 4）**。以下
+  「整块 checkRect」是 13 点：中心、四角内缩 1px、四角贴边内 0.5px
+  与四边中点贴边内 0.5px（避免只测到 16×16 按钮内 14×14 图标）：
+  - paragraph_copy_and_success（Light standard，Padding20 +
+    Paragraph「订单号 202411260001」+ TextCopyable）：文本 RoleText
+    整块四角+中心 default；「复制」RoleButton/Focusable/Disabled=false
+    16×16 整块 pointer，左间隙/右外/上外/下外 2px default；Press
+    中心仍 pointer，CancelPress 后 clipboard 仍 sentinel、按钮未变
+    成功且仍 pointer；点击后 clipboard=文案、「复制」消失、
+    「复制成功」角色/16×16 整块 pointer、左间隙 default；Advance(4s)
+    后成功态复位回「复制」且整块 pointer。
+  - custom_copy_content：Paragraph「订单号」+ TextCopyContent
+    「202411260001」：文本 default、按钮 pointer；点击剪贴板为自定义
+    内容、成功态按钮整块 pointer。
+  - empty_copyable_text：Paragraph("", TextCopyable) 仍有「复制」
+    按钮（用按钮 Access 名找到，不依赖文本 Access），按钮整块
+    pointer、左间隙 default；点击把 sentinel 清为空串、成功态按钮
+    整块 pointer。
+  - empty_source_custom_copy_content：Paragraph("", TextCopyable,
+    TextCopyContent「显式内容」) 的 copy 按钮整块 pointer；点击后
+    sentinel 变「显式内容」、成功态按钮整块 pointer。
+  - title_copy：Title H4「发布说明」文本 default，复制按钮 pointer、
+    左间隙 default、点击 clipboard=标题、成功态整块 pointer。
+  - disabled_text_still_copyable：Paragraph「禁用文字仍可复制」+
+    TextDisabled + TextCopyable：文本 Access 角色/状态旧值，整块
+    default（显式边界）；copy 按钮整块 pointer、左间隙 default，
+    点击复制成功，成功态按钮整块 pointer。
+  - typography_option_variants：24 个样式变体 ×
+    Light/Dark×standard/Compact（96 个小 tester，无嵌套 t.Run）：
+    secondary/success/warning/danger/strong/delete/underline/italic/
+    marked/ellipsis1/ellipsis2，以及 allflags_e1、allflags_default/
+    secondary/success/warning/danger/disabled（同时 Strong+Delete+
+    Underline+Italic+Marked+Ellipsis(1/2)+TextCopyContent「组合复制
+    内容」，disabled 亦包含），以及 strong_marked（仅 Strong+Marked、
+    ellipsis0、copyText 空）的 default/secondary/success/warning/
+    danger/disabled 六种；每个都验证文本 Access 整块 default、
+    copy 按钮整块 pointer+左间隙 default、点击剪贴板=原文或自定义
+    内容、成功态按钮整块 pointer。
+  - theme_density_matrix（嵌套 4）：每例 Padding20+Gap8 下同时放
+    「常规复制」与 TextDisabled「禁用复制」两个 TextCopyable
+    段落；常规文本整块 default，AccessAll 找到恰好 2 个「复制」
+    按钮，均逐块 pointer+左间隙 default；依次点击两个按钮，剪贴板
+    分别得到常规/禁用文案；两次成功后成功态按钮整块 pointer。
+- **旧 HEAD、计数与 mutation**：旧 HEAD `b739a308` + 381 行终稿
+  **8 顶层 FAIL / 0 PASS**（11 条断言失败行）：各子测首败 `:113`
+  （paragraph_copy_and_success）、`:169`（custom_copy_content）、
+  `:188`（empty_copyable_text）、`:208`（empty_source_custom_copy_content）、
+  `:228`（title_copy）、`:252`（disabled_text_still_copyable）、
+  `:327`（typography_option_variants）、`:367`
+  （theme_density_matrix×4）。当前 8 顶层+4 嵌套 PASS；本机
+  `-count=3` 3.029s、`-count=20` 17.321s；既有 5 个 Typography 相关
+  测试（TestTitleTypographyOptions/TestCopyableButtonInlineWithText/
+  TestTitleRendersAllLevels/TestParagraphVariants/
+  TestTypographyThemeAndDensity）PASS（共 0.375s）。48 个 Lead
+  overlay：**46 抓 / 2 等价存活**。抓到 all-default/notallowed/text、
+  no-pointer-all、copied-only/not-copied-only/tip-copy-only/
+  tip-success-only、copyText 空/非空（首败 `:169`）、
+  default/secondary/success/warning/danger/disabled 各类型（`:113`
+  或 disabled `:252`）、strong/delete/underline/italic/marked 各布尔
+  与 strong∧underline、strong∨underline、ellipsis0/1/2（`:327`）、
+  nonempty-source-only（`:188`）、hovered-not-
+  pressed（`:123`）、pressed-only、not-hovered-only、target-row
+  （文本本体 `:108` 被误设 pointer）、target-icon-only（只给 14×14
+  图标设 pointer，贴边环点 `:113` 抓到）及主题/密度/组合门控（light-only/
+  dark-only/standard-only/compact-only、dark×marked、compact×
+  allflags、secondary×allflags、allflags-required、custom+strong、
+  disabled+custom、strong_marked-only（`:327`）、empty-source-custom
+  （`:208`），其余多在 `:327`）等。2 存活均为等价：
+  `typo-hovered-only`、`typo-hovered-or-pressed`：Press 中心后拖出
+  按钮仍 pointer（实测实际实现 pressed-drag-out=1，松开在外回 0；
+  MyGo v0.11.1 Hovered 对按住自身冻结、pressed.cursor 维持 pointer，
+  与无条件 pointer 的实际实现一致），未按住时按钮外才 default。
+  A/B 两轮独立只读审查：A 的 P3（`operationUnit` 来源应写根
+  `es/style/index.js`、mixins 写全 `typography/style/mixins.js`）已改述；
+  B 的 P2/P3（icon-only 只给 14×14 图标 pointer、strong+marked-only、
+  empty-source-custom）已用 13 点贴边环带、各 type 的 strong_marked
+  组合与空文本+自定义内容子测关闭；45→48 overlay=46 抓/2 等价存活，
+  旧 HEAD/全量/主题组合均复核。A/B 两轮独立只读审查均签收
+  P1=0/P2=0/未关闭 P3=0；最终哈希复核完成。
+- **最终验证**：typography `9C40098F...0FC9`、test `83BCF1EF...0945`
+  （381行、8顶层+4嵌套）。全量 `go test -count=1 ./...` 全绿
+  （ant119.993s/samples54.822s/docs/tutorial24.568s/tools/docsite11.752s/
+  gallery6.873s/internal0.492s）；gofmt/vet/lint0（v2.15.0）/
+  internal-check/diff-check 过，motion40/token22/golden1416 不变，
+  v2 clean@9dbf0bc2；回填后 docs/tutorial 21.262s、tools/docsite
+  11.680s PASS。
+
 ## 3. 后续候选（待做，不声称完成）
 
 - Segmented 的 disabled cursor 与禁用↔启用文字/背景过渡已在 Round 20
@@ -3661,7 +3777,10 @@
    BackTop 启用 pointer、FloatDisabled 后 not-allowed 已在 Round 44
    对齐（仅根按钮 cursor；v1 无 loading/href/badge/group，BackTop
    仅别名不改滚动行为；Notification close 已核查 antd 无 pointer 规则
-   保持 default，详见 §2 Round 44）；其余
+   保持 default，详见 §2 Round 44）；Typography 的复制按钮 pointer
+   已在 Round 45 对齐（仅 copy action；v1 无 editable/expandable/link；
+   TextDisabled 文本既有 default 与 antd disabled not-allowed 的差距
+   保留并登记，详见 §2 Round 45）；其余
    控件仍未逐一处理（v2 的 cursor 仍未改）。
   Select dropdown 滚动条
   （dropdown.js:79）仍待做：Round 29 核查 v1 SelectBase.Popup 无高度

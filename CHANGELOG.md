@@ -1387,6 +1387,90 @@
   diff-check 过、motion40/token22/golden1416 不变、v2 clean@9dbf0bc2。详见
   `docs/design/16-v1-v2-parity.md` §2 Round 41。
 
+### 静态/交互对齐（Round 45）：Typography copy action cursor
+
+- antd 6.7.2 `typography/style/index.js:52-63` 的 `.ant-typography-copy`
+  等操作统一套 `operationUnit(token)`（根 `es/style/index.js:145-170` 的 :151
+  cursor:pointer）；`typography/Base/CopyBtn.js:35-45` 是原生 button
+  （copy 成功切 `-copy-success`），`Base/index.js:310-325` renderCopy
+  只看 enableCopy、不因 disabled 隐藏；disabled link
+  typography/style/mixins.js:49-64
+  也保持 actions 互动。v1 `ant/typography.go` 的 withCopyAction 自绘
+  ui.ButtonBase（改前复制/复制成功态全 default），本轮只加
+  `btn.Cursor(ui.CursorPointer)`（`typography.go:263`；diff +5=1行
+  Cursor+4行注释）；不改复制/成功/3s复位/颜色/悬停/字号/省略/标记/
+  布局/几何/动画/API/token/golden/v2。
+- 边界：v1 Typography 只有 Paragraph（兼 antd Paragraph/Text 属性）与
+  Title，没有 editable/expandable/link 变体及 pointer；TextDisabled
+  文本元素既有 default 与 antd `typography/style/index.js:32-35`
+  `.ant-typography-disabled` not-allowed 的差距保留为已登记边界（测试
+  显式保留文本 default，仅断言其 copy pointer）；复制按钮无 Disabled
+  API，Access/a11y 旧状态未改（copy RoleButton/Focusable=true/
+  Disabled=false，名「复制」/成功后「复制成功」；文本 RoleText/
+  Focusable=false/Disabled=false）；未改 operationUnit 的 link 色/
+  装饰/过渡等其它属性。
+- 新增顶层 `TestUIUXTypographyCopyCursor`（
+  `ant/uiux_typography_copy_cursor_test.go`；非 TestUIUXMotion*，
+  motion40/token22）**381 行、8 顶层+4 嵌套**；整块 checkRect 为
+  13 点（中心+四角内缩1px+四角贴边0.5px+四边中点贴边0.5px）：
+  paragraph_copy_and_success（Paragraph 订单号 + TextCopyable：文本
+  整块 default；copy 16×16 RoleButton 整块 pointer、四周外2px default；
+  Press pointer/CancelPress clipboard不变且按钮仍「复制」；点击后
+  clipboard=文案、变「复制成功」整块 pointer；Advance4s复位「复制」
+  仍整块pointer）、custom_copy_content（TextCopyContent
+  202411260001：指针/成功态/剪贴板自定义）、empty_copyable_text
+  （空文本仍有copy pointer；点击清空sentinel、成功态pointer）、
+  empty_source_custom_copy_content（空文本+TextCopyContent「显式内容」：
+  copy整块pointer；点击clipboard=显式内容、成功态pointer）、
+  title_copy（H4 发布说明文本default、copy整块pointer、点击复制标题、
+  成功态pointer）、disabled_text_still_copyable（TextDisabled文本
+  整块default边界；copy pointer、左间隙default、点击剪贴板正确、
+  成功态pointer）、typography_option_variants（24样式变体×四主题
+  密度=96 tester：secondary/success/warning/danger/strong/delete/
+  underline/italic/marked/ellipsis1/2，加 allflags_e1/default/
+  secondary/success/warning/danger/disabled 各含Strong+Delete+
+  Underline+Italic+Marked+Ellipsis(1/2)+TextCopyContent「组合复制
+  内容」；strong_marked六种（仅Strong+Marked、ellipsis0、copyText空，
+  default/secondary/success/warning/danger/disabled）；各验文本default、
+  copy整块pointer+左间隙default、点击剪贴板
+  =原文/自定义、成功态pointer）、theme_density_matrix（Light/Dark×
+  standard/Compact：常规+TextDisabled两copy段落；常规文本default，
+  恰2个copy按钮逐块pointer/左间隙default，依次点击各得对应文案，
+  成功态整块pointer）。
+- 旧 HEAD `b739a308` +381行 test：**8 顶层 FAIL/0 PASS、11断言**，首败
+  :113/:169/:188/:208/:228/:252/:327/:367×4；当前 PASS，-count3 3.029s/
+  -count20 17.321s，既有5个Typography相关测试（TitleTypographyOptions/
+  CopyableButtonInlineWithText/TitleRendersAllLevels/ParagraphVariants/
+  TypographyThemeAndDensity）PASS(0.375s)。48 Lead overlay **46抓/2
+  等价存活**（typo-hovered-only/typo-hovered-or-pressed）：抓到
+  all-default/notallowed/text、no-pointer-all、copied-only/not-copied-
+  only/tip-copy-only/tip-success-only、copyText空/非空（:169）、
+  default/secondary/success/warning/danger/disabled各类型、strong/
+  delete/underline/italic/marked、strong∧underline、strong∨underline、
+  ellipsis0/1/2（:327）、nonempty-source-only(:188)、hovered-not-
+  pressed(:123)、pressed-only/not-hovered-only、target-row(:108)、
+  target-icon-only(贴边环点:113抓到，仅图标pointer)、
+  light/dark/standard/compact-only、dark×marked、compact×allflags、
+  secondary×allflags、allflags-required、custom+strong、
+  disabled+custom、strong_marked-only(:327)、empty-source-custom(:208)
+  （多为:327）等。2存活等价：Press中心拖出仍pointer
+  （实测pressed-drag-out=1、松开在外回0；MyGo v0.11.1 Hovered按住
+  自身冻结/pressed.cursor维持pointer，与无条件pointer实际实现一致），
+  未按住时按钮外才default。
+- 独立审查：A 的 P3（来源路径根 es/style/index.js、mixins 全名
+  typography/style/mixins.js）已修；B 的 P2/P3（icon-only 只给14×14
+  图标pointer、strong+marked-only、empty-source-custom）已用13点贴边
+  环带、各type的strong_marked组合与空文本+自定义内容子测关闭；48
+  overlay=46抓/2等价存活。A/B两轮独立审查最终签收 P1=0/P2=0/未关闭P3=0，
+  最终哈希复核完成。最终验证：
+  typography `9C40098F...0FC9`、test `83BCF1EF...0945`（381行、8顶层+
+  4嵌套）；全量 `go test -count=1 ./...` 全绿（ant119.993s/samples54.822s/
+  docs/tutorial24.568s/tools/docsite11.752s/gallery6.873s/internal0.492s）；
+  gofmt/vet/lint0(v2.15.0)/internal-check/diff-check过，motion40/token22/
+  golden1416不变，v2 clean@9dbf0bc2；回填后docs两包 21.262s/11.680s
+  PASS。
+  详见 `docs/design/16-v1-v2-parity.md` §2 Round 45。
+
 ### 静态/交互对齐（Round 44）：FloatButton / BackTop cursor
 
 - antd 6.7.2 `float-button/FloatButton.js:12,93-111` 的 FloatButton

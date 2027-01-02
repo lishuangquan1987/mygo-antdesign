@@ -256,6 +256,11 @@ func withCopyAction(c *ui.Context, build func() ui.Element, cfg *paraConfig, s s
 		Tooltip(c, tip, func() {
 			btn := ui.ButtonBase(c).Size(t.Space(4), t.Space(4)).Radius(t.Radius).Center().
 				Label(tip)
+			// antd typography/style/index.js:52-63 的 .ant-typography-copy
+			// 套用 operationUnit(token)（es/style/index.js:145-170 的 :151
+			// cursor:pointer）；CopyBtn.js:35-45 是原生 button，antd
+			// Base/index.js:310-325 的 renderCopy 不因 disabled 文本隐藏。
+			btn.Cursor(ui.CursorPointer)
 			// 图标常显、颜色 colorIcon（.45，已由 TextTertiary 给出）；悬停加深为
 			// colorTextHeading。不再叠加 Opacity（.45 × .45 ≈ .2，几乎看不见）。
 			if btn.Hovered() {

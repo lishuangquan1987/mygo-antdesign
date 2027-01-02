@@ -2935,6 +2935,99 @@
   @9dbf0bc2，无 API/几何/动画/样式改动。回填后复跑 docs/tutorial 与
   tools/docsite PASS。
 
+### Round 39（2027-01-02）：Table 可排序表头 cursor
+
+- **背景**：antd 6.7.2 `table/style/sorter.js:11-13` 的
+  `.ant-table-wrapper .ant-table-thead th.ant-table-column-has-sorters`
+  `cursor:pointer` 覆盖整个可排序 th（标题、排序箭头与空白），不论该列
+  当前是否已激活排序。同库 filter.js:53（filter 触发）、selection.js:61
+  （selection-extra 自定义触发）、virtual.js:17 另有 pointer；v1 无
+  filter/expand/selection-extra API，本切片只做 sorter。v1 `ant/table.go`
+  的表头格是 `ui.ButtonBase`（所有列都是），改前 Sortable 与非排序
+  表头 cursor 全 default(0)，但可排序表头点击已能切换排序/触发
+  TableOnSort；Access bounds 显示 sortable th 约 175×54、非排序约
+  175×50。新 cursor 只设于 col.Sortable 的 header cell，覆盖整个 th
+  （Access bounds 五点 + 标题中心 + 标题右侧 8px 箭头/空白均 pointer）；
+  非排序表头保持 default。TableOf 直接调用 Table，共享同一 header。
+  边界：TableSelection 的表头全选/行首 checkbox/整行点击仍非本切片，
+  未改其 cursor；未改排序逻辑/Comparator/OnSort、表头 Role/焦点、
+  几何、颜色、动画、API/token/golden/v2。既有 a11y 缺口（改前改后相同，
+  非本轮引入、未修）：表头 Access RoleButton/Focusable=true，Tab+Enter
+  能排序且 Space 也触发（antd useSorter 仅 Enter），排序后 AccessInfo.Sort
+  仍 SortNone=0、无 aria-sort/RoleColumnHeader；TableSelection checkbox
+  Access 仍 RoleButton/Checked=false；不称表头 a11y 已对齐。
+- **实现**：`ant/table.go` 表头列循环中在 `applyCellAlign(cell, col.Align)`
+  后新增 `if col.Sortable { cell.Cursor(ui.CursorPointer) }`（约339-344）；
+  其余行未动；controls golden 1416 不变。
+- **回归**：新增 `ant/uiux_table_sorter_cursor_test.go` 顶层
+  `TestUIUXTableSorterCursor`（非 TestUIUXMotion*，motion 顶层仍40、
+  token22）455 行、8 顶层子测 +15 嵌套（extra_options_matrix 5、
+  theme_density_matrix 4、size_bordered_matrix 6）：
+  - mixed_headers_and_sort_click：3 列（编号 Sortable、字母非排序、备注
+    Sortable ID=note Width=150 Align=Center Comparator）+TableOnSort；
+    初始编号/备注每个 th 的 Access 五点、标题中心、标题右侧箭头点全
+    pointer，字母同区 default；排序列数据格 "3" 与非排序数据格 "c" 都
+    default，外层 padding default。先点编号 th 左上内角 (b.X+4,b.Y+4)
+    触发 onSort `编号,false`、行序1<2<3；再点标题中心切换 `编号,true`、
+    行序3<2<1；点字母 default、不增 OnSort、不改行序；点备注回调
+    `note,false`，编号/备注仍 pointer、字母 default；再点编号 th 右缘
+    (rb.X+rb.W-4,rb.Y+rb.H/2) 切回 `编号,false`。排序状态/自定义 ID/
+    Comparator/固定宽与 Center align 下光标都不被错误门控，点非标题
+    边缘也能排序。
+  - empty_title_sortable：Title=""、ID=""、Sortable、Width=120 表头
+    RoleButton 空名 Access bounds 五点 pointer（空 Title/空 id 也 pointer），
+    字母 default；点击空标题表头 OnSort 一次且 col=""。
+  - empty_table_header：rows=nil 时编号/备注 th 仍 pointer、字母 default
+    （空态不丢 sorter pointer）。
+  - extra_options_matrix：五例分别 TablePageSize(2)/TableRender(自定义
+    渲染)/TableSummary(合计)/TableEmpty("自定义空态")/TableSelection(&int)，
+    每例 sortable th pointer、非排序 default；TableRender 下排序列 "3"
+    与非排序列 "c" 数据格都 default；summary/empty 文本渲染；整型选择点
+    排序表头后 chosen.Len()=0。
+  - theme_density_matrix：Light/Dark×standard/Compact 四例，列甲/列丙
+    Sortable pointer、列乙 default（五点+文本+箭头区），点列甲后 pointer
+    保持/default 不变。
+  - size_bordered_matrix：middle/small/large/bordered/small_bordered/
+    large_bordered 六例，sortable pointer、非排序 default、标题/箭头区 pointer。
+  - table_of_with_selection：TableOf+TableSelectionOf 泛型路径，编号 pointer
+    字母 default；点编号 OnSort 一次、chosen.Len() 仍0、pointer 保持。
+  - virtual_scroll：TableVirtualHeightDIP(100)+12行，编号/备注 pointer、
+    字母 default；点击编号排序后 pointer 保持。
+- **旧 HEAD 与独立审查**：旧 HEAD `9f1288b7` + 455行终稿 **8顶层全 FAIL**，
+  首败 `:103` mixed_headers_and_sort_click、`:208` empty_title_sortable、
+  `:231` empty_table_header、`:250` extra_options_matrix 的 page_size 嵌套
+  （另 render `:265`、summary `:285`、empty_text `:301`、int_selection
+  `:315`）、`:350` theme_density_matrix、`:392` size_bordered_matrix、
+  `:416` table_of_with_selection、`:446` virtual_scroll；当前8顶层 PASS，
+  `-count=3` 0.609s/`-count=20` 4.735s，既有 Table 测试
+  `^(TestTable.*|TestTableOfKeySelection)$` PASS。Lead 43 个 overlay
+  **43/43 全断言抓**：前31个（no-pointer/default/notallowed/text/title-only
+  `:103`、unconditional 非排序 `:104`、state active/not-active
+  `:103/:137`、first/last、ID/empty ID、OnSort、selection、rows、virtual、
+  middle/small/large/bordered `:392`、light/standard `:350`、Comparator）
+  均抓；追加 P3 定向 12 个：align-start/width-zero `:105`、no-pageSize
+  `:250`、no-render `:265`、no-summary `:285`、default-emptyText `:301`、
+  no-intSelection `:315`、nonempty-title/nonempty-id `:208`、
+  title-hover-click `:123`、non-sort default data `:109`、non-sort render
+  data `:269`，全部断言抓。
+- **A/B 独立审查与 P3 关闭**：A2/B2 均 **P1/P2=0**；A2 P3：仅标题 hover
+  才可点、TableRender 下缺 cursor、整型 TableSelection 未测、Align!=Start
+  未测；B2 P3：Align/Width、PageSize/Render/Summary/自定义Empty、非排序
+  数据格、整型 TableSelection、空Title/ID 边界。已用 455 版 th 内角/
+  右缘点击、empty_title_sortable、extra_options_matrix、Width150+
+  AlignCenter、非排序数据格 default（默认+TableRender）全部关闭；A/B
+  对 455 快照数字与边界核对后终审签收。既有 a11y 缺口（RoleButton/
+  Focusable、Space 也触发排序、无 aria-sort）只登记未改，不称对齐。
+- **最终验证**：终稿 `ant/table.go` `CE5770F9...364F`、
+  `ant/uiux_table_sorter_cursor_test.go` `E9D35B51...59F1`（455 行、
+  8 顶层 +15 嵌套）。最新 `go test -count=1 ./...` 全绿（ant 81.061s、
+  samples 52.450s、docs/tutorial 33.476s、tools/docsite 19.297s、
+  gallery 6.333s、internal 0.916s）；目标 `-count=3/-count=20` PASS
+  0.609s/4.735s；既有 Table 测试 PASS；全量截图/Gallery PASS、controls
+  golden 1416 未变；gofmt 0、vet、golangci-lint 0 issues、internal-check、
+  diff-check 全过；motion 顶层 40、token 22；v2 clean @9dbf0bc2，无 API/
+  几何/动画/样式改动。回填后复跑 docs/tutorial 与 tools/docsite PASS。
+
 ## 3. 后续候选（待做，不声称完成）
 
 - Segmented 的 disabled cursor 与禁用↔启用文字/背景过渡已在 Round 20
@@ -2983,7 +3076,10 @@
    的 pointer/点击未覆盖，详见 §2 Round 37）；Steps 可点击非当前项
    pointer、当前/Disabled/不可点击 default 已在 Round 38 对齐（v1 无
    antd inline；clickable 的 role=button/tabIndex/Enter/Space 键盘未
-   覆盖，详见 §2 Round 38）；其余控件仍未逐一处理（v2 的 cursor 仍未改）。
+   覆盖，详见 §2 Round 38）；Table 可排序表头的整 th pointer 已在
+   Round 39 对齐（仅 Sortable 列；v1 无 filter/expand/selection-extra；
+   TableSelection 的 checkbox/整行 cursor 未覆盖，详见 §2 Round 39）；
+   其余控件仍未逐一处理（v2 的 cursor 仍未改）。
   Select dropdown 滚动条
   （dropdown.js:79）仍待做：Round 29 核查 v1 SelectBase.Popup 无高度
   上限/ui.Scroll，30 项探针在 760×1400 窗口的 ListBox 高 970px

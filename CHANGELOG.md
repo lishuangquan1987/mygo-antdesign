@@ -1190,6 +1190,56 @@
   golden1416不变、v2 clean@9dbf0bc2；回填后 docs 两包复跑 PASS。
   详见 `docs/design/16-v1-v2-parity.md` §2 Round 38。
 
+### 静态/交互对齐（Round 39）：Table 可排序表头 cursor
+
+- antd 6.7.2 `table/style/sorter.js:11-13` 的
+  `.ant-table-wrapper .ant-table-thead th.ant-table-column-has-sorters`
+  `cursor:pointer` 覆盖整个可排序 th（标题、排序箭头、空白），不限于当前
+  排序列；同库 filter.js:53（filter）、selection.js:61（selection-extra
+  自定义触发）、virtual.js:17 另有 pointer，但 v1 无 filter/expand/
+  selection-extra API，本切片只做 sorter。v1 ant/table.go 的表头格是
+  ui.ButtonBase（所有列），改前 Sortable 与非排序 cursor 全 default(0)，
+  排序点击/TableOnSort 已工作；本轮只在 col.Sortable 的 header cell 设
+  pointer，覆盖整个 th（Access bounds 五点 + 标题中心 + 标题右8 箭头
+  区），非排序表头 default。TableOf 直接调 Table 共享 header。
+- 边界：TableSelection 的表头全选/行首 checkbox/整行点击 cursor 未做（仍
+  default，不声称覆盖）；未改排序逻辑/Comparator/OnSort、表头 Role/焦点、
+  几何/颜色/动画/API/token/golden/v2。既有 a11y 缺口（改前改后相同）：
+  表头 RoleButton/Focusable、Space 也触发排序（antd useSorter 仅 Enter）、
+  无 aria-sort/RoleColumnHeader；TableSelection checkbox Access 仍
+  RoleButton/Checked=false；不称 a11y 已对齐。
+- `ant/table.go` 表头列循环 applyCellAlign 后新增
+  `if col.Sortable { cell.Cursor(ui.CursorPointer) }`（约339-344）。
+- 新增顶层 TestUIUXTableSorterCursor（ant/uiux_table_sorter_cursor_test.go；
+  非 TestUIUXMotion*，motion40/token22）455 行、8 顶层+15 嵌套
+  （extra_options_matrix5、theme_density_matrix4、size_bordered_matrix6）：
+  mixed_headers_and_sort_click（编号Sortable/字母非/备注Sortable ID=note
+  Width150 AlignCenter Comparator；整 th 多点 pointer、非排序default、
+  数据格3与c default；th左内角+标题中心+右缘点击排序/OnSort方向/行序；
+  非排序点击不增事件不改序）；empty_title_sortable（空Title+空ID仍
+  pointer，点击OnSort col=""）；empty_table_header；extra_options_matrix
+  （TablePageSize2/TableRender/TableSummary/自定义TableEmpty/
+  TableSelection int，TableRender 的3/c数据格 default）；theme×density；
+  size×bordered；TableOf+TableSelectionOf；TableVirtualHeightDIP100虚拟。
+- 旧 HEAD `9f1288b7` +455行 test **8顶层全 FAIL**（首败 mixed:103、
+  empty_title:208、empty_table:231、extra:250（nested render265/summary285/
+  empty_text301/int_selection315）、theme:350、size:392、tableof:416、
+  virtual:446）；当前8顶层PASS、-count3 .609s/-count20 4.735s，既有
+  Table 测试 PASS。Lead 43 个 overlay **43/43 全断言抓**（31原 +
+  P3定向12：align-start/width-zero :105、no-pageSize :250、no-render :265、
+  no-summary :285、default-emptyText :301、no-intSelection :315、
+  nonempty-title/id :208、title-hover-click :123、non-sort default data
+  :109、non-sort render data :269）。
+- A2/B2 均 P1/P2=0；A2 P3（仅title hover点击、render缺cursor、int选择、
+  Align!=Start）与 B2 P3（Align/Width、PageSize/Render/Summary/Empty、
+  非排序数据格、int选择、空Title/ID）已由455版补测全关；既有a11y旧缺口
+  仅登记。最终验证：table `CE5770F9...364F`、test `E9D35B51...59F1`。
+  全量 go test -count=1 ./... 全绿（ant81.061s/samples52.450s/
+  docs/tutorial33.476s/tools/docsite19.297s/gallery6.333s/internal0.916s）；
+  gofmt/vet/lint0/internal-check/diff-check过、motion40/token22/
+  golden1416不变、v2 clean@9dbf0bc2；回填后 docs 两包 PASS。
+  详见 `docs/design/16-v1-v2-parity.md` §2 Round 39。
+
 ## [1.0.2] - 2026-12-17
 
 ### 修复（v1.0.2）

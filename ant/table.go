@@ -336,6 +336,11 @@ func Table(c *ui.Context, columns []TableColumn, rows [][]string, opts ...TableO
 						cell.Grow(1)
 					}
 					applyCellAlign(cell, col.Align)
+					if col.Sortable {
+						// antd table/style/sorter.js:11-13：整个可排序 th
+						// （标题、箭头与空白）pointer；非排序表头保持 default。
+						cell.Cursor(ui.CursorPointer)
+					}
 					if !cfg.bordered && ci < len(columns)-1 {
 						// antd 表头单元格分隔线（th::before）：1px × 1.6em 的短竖线、
 						// 垂直居中、colorBorderSecondary；末列不画（此前表头连成一片）。

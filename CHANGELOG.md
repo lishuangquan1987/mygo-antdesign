@@ -1299,6 +1299,94 @@
   diff-check 过、motion40/token22/golden1416 不变、v2 clean@9dbf0bc2。
   详见 `docs/design/16-v1-v2-parity.md` §2 Round 40。
 
+### 静态/交互对齐（Round 41）：TableSelection checkbox cursor
+
+- antd 6.7.2 `checkbox/style/index.js:29-33/47-52/88-96` 的 checkbox
+  wrapper/方块/input 均 cursor:pointer，:179-190 disabled wrapper/
+  checkbox 为 not-allowed；antd `table/style` cursor 只有 sorter:13、
+  filter:53、selection:61（selection-extra 自定义触发）、virtual:17
+  （滚动条），rowSelection 的 tr 自身不设 pointer。`table/hooks/
+  useSelection.js:393-404` 空表（flattedData.length===0）把表头全选
+  Checkbox 设 disabled，按 checkbox/style:179-190 其 wrapper/checkbox/
+  input 为 not-allowed。v1 `ant/table.go` TableSelection/TableSelectionOf
+  自绘 checkboxFace（不是 Checkbox 控件），表头全选 hc 与行首 cb 是
+  ButtonBase，改前 cursor 全 default。本轮给非空表头/行首 16×16
+  checkbox 面设 `Cursor(ui.CursorPointer)`（命中区边界：antd 无文字
+  Checkbox wrapper 因 checkbox/style:29-40 的 ::after NBSP 行高，
+  dist/antd.css + headless Chrome 实测标准主题 wrapper 16×22、span/
+  input 16×16 居中，面上下各3px也 pointer；v1 仍仅 16×16 面 pointer、
+  上下各3px default，为保几何不扩 wrapper，不称 wrapper 区域对齐）；
+  空表表头全选面设
+  `Cursor(ui.CursorNotAllowed)`（v1 点击无数据可选、不改变选择）：
+  中心 pointer 盖过父 ButtonBase clickable，选择列空白（8*unit 区内）、
+  行数据格、整行右缘仍 default。未改选择逻辑/TableOnSort/TableRender/
+  Role/焦点/Checked、几何/颜色/动画/API/token/golden/v2。
+- 边界：TableSelection 无调用方 Disabled API，仅空表自动禁用表头全选
+  （not-allowed）；行首 checkbox 无禁用 API，不称通用 disabled 对齐。
+  既有 a11y 缺口（选择 checkbox Access 仍 RoleButton/Checked=false、
+  Disabled=false/Focusable=true，空表 cursor NotAllowed 也未把 Access
+  disabled 化；行首 checkbox 不单独暴露 Access、整行 RoleButton 名合并「全选」+
+  行首单元格）未改；整行 ButtonBase 点击选择、页内全选所有数据行等
+  v1 旧语义未改；selection-extra v1 无 API。面外仍可点击（父 ButtonBase
+  32×ControlHeight 大于 16×16 面，cursor 只在面），不称 Access/选中态
+  已对齐；命中区不完整（antd 标准主题 wrapper 实测 16×22，上下各3px
+  antd pointer 而 v1 default；compact 也不称 wrapper 高度对齐）。
+  MyGo pressed 期间 rehover 冻结 hover 链（v0.11.1
+  ui/input.go:324-328），按住拖到面外可能仍显示按下时 pointer，释放/
+  CancelPress 回 default；静止/hover 面外 default 断言不含按住拖动。
+- `ant/table.go` 两处 checkboxFace：表头 all-select 非空
+  `.Cursor(ui.CursorPointer)`、len(rows)==0 为 `Cursor(ui.CursorNotAllowed)`
+  （约305-317）；行首 selected checkbox 面 `.Cursor(ui.CursorPointer)`
+  （约518-521）。几何/颜色/动画未改，controls golden 1416 不变。
+- 新增顶层 `TestUIUXTableSelectionCursor`
+  （`ant/uiux_table_selection_cursor_test.go`；非 TestUIUXMotion*，
+  motion40/token22）**581 行、6 顶层+10 嵌套（size×bordered6、
+  theme×density4）**：helper 由表头全选 Access（8*unit×4*unit）与全宽
+  数据行 RoleButton 定位，从面中心向左右逐像素找连续 pointer 边界，
+  锁只有中心 4*unit×4*unit checkbox 面（16×16/compact 12×12）；面中心
+  竖扫高恰 4*unit、中心对行中心≤0.75px；面外左右余白、选择列 8*unit
+  区右端、行右缘及每行至少一个数据文字中心 default。子测：
+  int_selection_states_and_click（选中/未选/半选/全选 pointer；按表头/
+  行首 pressed pointer、CancelPress 不改 chosen/不排序；点全选/行 checkbox/
+  行数据格/全选清空/复选，sorts0；Sortable/非排序表头不变）、
+  table_of_key_selection（TableSelectionOf+TableRender，key r1/r2/r3，
+  再点表头 all→3、再点 none→0，均验表头 pointer）、
+  empty_and_pagination（四主题空表与空 TableOf+TableSelectionOf 的 header
+  面均 not-allowed、点击后仍 not-allowed 且 chosen0，v1 无数据可选；
+  PageSize2 两页各2行、第2页加选保留第1页 idx0、回页选中不变；页1再
+  全选5行验表头 pointer，再清空0验 none 表头 pointer）、
+  size_bordered_render_matrix（Small/Middle/Large×plain/bordered+
+  TableRender，各组合全选→all 验 header pointer、清空→none 验 header/
+  行 pointer）、
+  extra_options_selection（OnPageChange+VirtualHeightDIP120+Summary+
+  TableEmpty 合法组合，验初始/全选后 header/行 pointer、数据 default、
+  Sortable/非排序表头），theme_density_matrix（Light/Dark×standard/
+  Compact 各例 all→2 与 none→0 验表头 pointer）。
+- 旧 HEAD `81f7a370` +581行 test **6顶层全 FAIL**（14条断言失败；首败
+  :215/:312/:368/:481/:526/:563）；当前 6顶层+10嵌套 PASS，-count3
+  24.880s/-count20 171.375s，既有 10 个 Table 测试 PASS。最终 54
+  overlay **51 抓/3 存活**：抓 no-header/no-row/no-pointer、Default/
+  NotAllowed/Text、cursor 移到整个 hc/cb ButtonBase（水平 span 21..52
+  vs 面29..44）、整行 pointer（行右缘 cursor=1）、header 仅 all/mixed/
+  none/some、render/非render、Light/Dark/standard、Small/Large/Middle、
+  bordered/unbordered、int/key 互斥、分页/首行门控、空表 pointer/
+  Default/无 cursor/仅标准/仅int、key all/none、paged all/none、sized
+  all/none、theme all/none、extra options（:215/:249/:278/:312/:335/
+  :342/:368/:389/:413/:434/:441/:481/:490/:526/:563/:570 等）。3 存活：
+  header/row hover-only（hc.Hovered()/cb.Hovered() 条件包住 Cursor；
+  A 扩展行为 probe 含 pressed 拖动 0 行差异，观察等价）与
+  header-only-rowsnonempty（新基线 pointer 分支仅 len(rows)!=0 到达，
+  恒真等价）。A 独立找到的 9 个非等价交叉覆盖 P3 分两轮全部补测关闭
+  （4个→526：key all/none、paged none、none×配置、extra options；
+  5个→581：theme all/none、paged all、sized all、四主题空表、空 TableOf
+  key）；空表 P2 已修；antd wrapper 16×22 明示登记为接受边界，A 复核
+  代码/测试签收。最终验证：table `C5313512...35D5`、test
+  `74F3713F...74D8`；全量 go test -count=1 ./... 全绿
+  （ant117.856s/samples62.502s/docs/tutorial44.170s/tools/docsite38.861s/
+  gallery8.809s/internal1.932s）；gofmt/vet/lint0/internal-check/
+  diff-check 过、motion40/token22/golden1416 不变、v2 clean@9dbf0bc2。详见
+  `docs/design/16-v1-v2-parity.md` §2 Round 41。
+
 ## [1.0.2] - 2026-12-17
 
 ### 修复（v1.0.2）

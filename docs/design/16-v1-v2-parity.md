@@ -3122,6 +3122,142 @@
   motion40/token22/golden1416 不变，v2 clean@9dbf0bc2；回填后
   docs/tutorial 15.777s、tools/docsite 8.612s PASS。
 
+### Round 41（2027-01-02）：TableSelection checkbox cursor
+
+- **背景**：antd 6.7.2 `checkbox/style/index.js:29-33` 的 checkbox
+  wrapper、:47-52 的 checkbox 方块、:88-96 的 input 均 `cursor:pointer`；
+  :179-190 disabled wrapper/checkbox 为 `not-allowed`。antd
+  `table/style` 的 cursor 只有 `sorter.js:13`、`filter.js:53`、
+  `selection.js:61`（selection-extra 自定义触发）与 `virtual.js:17`
+  （滚动条），rowSelection 的 tr 本身不设 pointer。`table/hooks/
+  useSelection.js:393-404` 在 `flattedData.length===0`（空表）把表头
+  全选 Checkbox 设 `disabled`，按 `checkbox/style/index.js:179-190`
+  该 wrapper/checkbox/input 为 not-allowed。v1 `ant/table.go` 的
+  TableSelection/TableSelectionOf 自绘 `checkboxFace`（不是 Checkbox
+  控件），表头全选 `hc` 与行首复选框 `cb` 挂在 `ui.ButtonBase` 上，
+  改前 cursor 全 default(0)。本轮给非空表头/行首的 16×16 checkbox 面
+  设 `Cursor(ui.CursorPointer)`；命中区不完整（antd 无文字 Checkbox
+  wrapper 因 :29-40 的 `::after` NBSP 行高实测标准主题 16×22、span/input
+  16×16 居中，面上下各3px也 pointer；v1 仍仅面 pointer、上下各3px
+  default，为保几何不改 wrapper，不称 wrapper 区域对齐）。空表表头全选
+  面设 `Cursor(ui.CursorNotAllowed)`（v1 点击仍无数据可选、
+  不改变任何选择）。面中心 pointer 盖过父 ButtonBase 的 clickable，
+  选择列空白（8*unit 区内）、行数据格、整行右缘仍 default。未改选择
+  逻辑/TableOnSort、TableRender、Role/焦点/Checked、几何/颜色/动画/
+  API/token/golden/v2。
+- **边界**：TableSelection 无调用方 Disabled API；仅空表自动禁用表头
+  全选（antd useSelection disabled→checkbox not-allowed），行首 checkbox
+  无禁用 API，不声称通用 disabled 对齐。既有 a11y 缺口未改（选择
+  checkbox Access 仍 RoleButton/Checked=false、Disabled=false/
+  Focusable=true，空表 cursor NotAllowed 也未把 Access disabled 化；
+  行首 checkbox 不单独暴露 Access，整行 RoleButton 的朗读名合并
+  「全选」+行首单元格文字）；
+  整行 ButtonBase 点击选择、页内全选所有数据行等 v1 旧语义未改。antd
+  selection-extra 自定义触发 v1 无 API，不声称覆盖。面外仍可点击
+  （父 ButtonBase 32×ControlHeight 命中区更大，但 cursor 只在 16×16
+  面），不称选中态/Access 已对齐。命中区：antd 6.7.2 无文字 Checkbox
+  wrapper 仍有 `checkbox/style/index.js:29-40` 的 `::after` NBSP 行高；
+  `dist/antd.css` + headless Chrome 实测标准主题 wrapper 16×22（span/
+  input 16×16 居中，面上下各3px也 pointer）；v1 只把 16×16 面设
+  pointer，上下各3px default，为保几何不扩 wrapper/透明命中层，明确
+  登记命中区不完整（compact 也不声称 antd wrapper 高度对齐）。MyGo 在
+  pressed 期间 rehover 冻结
+  hover 链（v0.11.1 `ui/input.go:324-328`），按住拖到面外可能仍显示
+  按下时的 pointer，释放/CancelPress 后回 default；这是 v1 引擎边界，
+  静止/hover 移动时面外 default 的断言不含按住拖动状态。
+- **实现**：`ant/table.go` 两处 checkboxFace：表头 all-select 面非空
+  `Cursor(ui.CursorPointer)`、`len(rows)==0` 时 `Cursor(ui.CursorNotAllowed)`
+  （约305-317，含注释）；行首 selected checkbox 面 `Cursor(ui.CursorPointer)`
+  （约518-521）。选择列宽度、行高、控件几何、颜色/勾动画未改；
+  controls golden 1416 不变。
+- **回归**：新增 `ant/uiux_table_selection_cursor_test.go` 顶层
+  `TestUIUXTableSelectionCursor`（非 TestUIUXMotion*）**581 行、6 顶层
+  子测 + 10 嵌套（size×bordered 6 + theme×density 4）**。公共 helper
+  从表头全选 Access（8*unit×4*unit）与全宽数据行 RoleButton 定位；对
+  每表头/行扫选择列中心线，从面中心向左右逐像素找 pointer 边界，断言
+  只有中心 4*unit×4*unit checkbox 面（16×16；compact 12×12），并在
+  面中心竖扫：恰为连续 4*unit 高、中心对齐行中心（≤0.75px）；面外
+  左/右余白、选择列 8*unit 区右端、行右缘及每行至少一个数据文字中心
+  均 default。这是锁 v1 当前 16×16/12×12 面，不把 exact face 当 antd
+  wrapper（antd 16×22 的上下 overhang 在 v1 是已登记 default 边界）。
+  `checkFace` 的期望 cursor 显式传参（常规 Pointer、空表表头 NotAllowed）。
+  每行验证一段独立 pointer，不依赖全表像素扫描。
+  - int_selection_states_and_click：TableSelection(&chosen) 初始选中
+    第2行（半选），Sortable「编号」/非排序「名称」+3行；初始 header/3行
+    面 pointer、数据文字 default。pressed 表头/行首 checkbox cursor 仍
+    pointer、CancelPress 不改 chosen（len1）不触发表头排序（sorts0）。
+    点半选表头→全选3行（全选/选中/半选/未选状态均 pointer）；点第1行
+    checkbox 只移除该行（{1,2}，不被整行 replace 覆盖）；点丙数据文字
+    中心（default）→整行只选2；再点表头→全选3，再点表头（全选）→清空0；
+    从空点第1行 checkbox→{0}。末尾可排序表头仍 pointer、非排序 default，
+    期间 sorts 仍0。
+  - table_of_key_selection：TableOf+TableSelectionOf（选中 r2）+
+    TableRender 用 Value.label；表头/3行 checkbox 面 pointer、数据文字
+    default；点首行 checkbox 加选 r1（{r1,r2}），点丙数据格后 Key 选择
+    只余 r3；再点表头→全选 r1,r2,r3，再点→清空 none，均验表头 face
+    pointer（补 key×{all,none}，不只 half）。
+  - empty_and_pagination：空表在 Light/Dark×standard/Compact 四主题
+    （unit 4/3）各渲染表头全选 8*unit×4*unit，其 checkbox 面均
+    **not-allowed**、面外 default、无数据行；点全选后 chosen 仍0 且面中心
+    仍 not-allowed（v1 点击无数据可选）；空 TableOf+TableSelectionOf 也验
+    face NotAllowed/点击无变化（补空表主题与空 key×TableOf）。TablePageSize(2)
+    +TableCurrent 的5行表在第1/2页各2个可见行 checkbox 都 pointer、数据
+    文字 default；第2页点首行 checkbox → chosen 为 {0,2}（第1页已选的0
+    保留），回第1页选中集不变；页1点半选表头→全5行，此时 checkFace 表头
+    pointer（补分页×all），再点→清空0，checkFace 表头仍 pointer。
+  - size_bordered_render_matrix（嵌套6）：Small/Middle/Large×plain/
+    bordered，TableRender 自定义文本；每例选中第2行，验 header+2行
+    面几何/pointer、Sortable表头 pointer/非排序 default、2行数据文字
+    default；点首行 checkbox→{0,1}，点后两行 checkbox 仍 pointer 并验
+    全选后 header face pointer（补 bordered/render/size×all）；再点表头
+    清空→0（none），验 header face pointer 与两行 checkbox 面中心
+    pointer（补 bordered/render/size×none）。
+  - extra_options_selection：3行选择表同时传合法 Options
+    TableOnPageChange+TableVirtualHeightDIP(120)+TableSummary（「合计」）+
+    TableEmpty（「自定义空态」）；验初始 header+3行 pointer、数据格
+    default、Sortable/非排序表头不变；点表头→全选3行（pageEvents 仍0），
+    验全选后 header face pointer（补这组有效 Options 组合）。
+  - theme_density_matrix（嵌套4）：Light/Dark×standard/Compact，unit
+    由 c.Theme().Space(1) 取（4/3），每例选中第2行并验 header+2行
+    checkbox 面 16×16/12×12 pointer 与空白 default、排序/非排序表头；
+    再点表头→all2 验表头 pointer，再点→none0 验表头 pointer（补主题
+    ×all/none）。
+- **旧 HEAD 与独立审查**：旧 HEAD `81f7a370` + 581行终稿 **6顶层全
+  FAIL**（14条断言失败）：首败 `:215` int_selection_states_and_click、
+  `:312` table_of_key_selection、`:368` empty_and_pagination、`:481`
+  size_bordered_render_matrix、`:526` extra_options_selection、`:563`
+  theme_density_matrix。current 6顶层+10嵌套 PASS；`-count=3` 24.880s、
+  `-count=20` 171.375s；既有 10 个 Table 测试
+  （TestTableRenderPagination/TestTablePageSizeAlonePaginates/
+  TestTableOfKeySelection/TestTableRendersHeadersAndCells/TestTableSortByHeader/
+  TestTableNumericSort/TestTableSelection/TestTableFollowsThemeAndDensity/
+  TestTableComparatorSort/TestUIUXTableSorterCursor）PASS。
+- **mutation**：最终 54 overlay **51 个断言抓、3 个存活**。抓到的含
+  no-header/no-row/no-pointer 与 cursor Default/NotAllowed/Text `:215`；
+  cursor 移到整个 hc/cb ButtonBase（水平 span 21..52 vs 面 29..44）
+  `:215`；整行 pointer（行右缘 cursor=1）`:215`；header 仅 all/mixed/
+  none/some `:215/:249/:278`；render/非render `:215/:312`；Light/Dark/
+  standard `:563`；Small/Middle/Large `:215/:481`；bordered/unbordered
+  `:215/:481`；int/key 互斥 `:215/:312`；仅分页/仅首行 `:413/:215`；
+  仅空表 pointer、空表 Default、空表无 cursor、空表条件 :368；空表仅
+  标准主题/空表仅 int `:368/:389`；key all/none `:335/:342`；paged all/
+  none `:434/:441`；sized all/none `:490`；theme all/none `:570`；
+  extra options `:526`。3 存活：`header-hover-only` / `row-hover-only`
+  （`hc.Hovered()`/`cb.Hovered()` 包住 Cursor；A 扩展行为 probe 含 pressed
+  拖动/CancelPress 与候选 0 行差异，观察等价，pressed 探针仍 pointer）与
+  `header-only-rowsnonempty`（新基线 pointer 分支只在 len(rows)!=0 到达，
+  条件恒真，等价）。A 独立找到的 9 个非等价交叉覆盖 P3 分两轮全部补测
+  关闭：4 个（key all/none、paged none、none×bordered/render/size、
+  extra options）→526，5 个（theme all/none、paged all、sized all、
+  空表四主题、空 TableOf key）→581；A 另独立复核多轮 P1=0、空表 P2
+  已修、wrapper 16×22 明示登记后接受为边界，代码/测试签收。
+- **最终验证**：table `C5313512...35D5`、test `74F3713F...74D8`
+  （581行、6顶层+10嵌套）；全量 `go test -count=1 ./...` 全绿
+  （ant117.856s/samples62.502s/docs/tutorial44.170s/tools/docsite38.861s/
+  gallery8.809s/internal1.932s）；gofmt/vet/lint0/internal-check/
+  diff-check 过，motion40/token22/golden1416 不变，v2 clean@9dbf0bc2；
+  回填后 docs/tutorial 21.980s、tools/docsite 9.102s PASS。
+
 ## 3. 后续候选（待做，不声称完成）
 
 - Segmented 的 disabled cursor 与禁用↔启用文字/背景过渡已在 Round 20
@@ -3172,7 +3308,10 @@
    antd inline；clickable 的 role=button/tabIndex/Enter/Space 键盘未
    覆盖，详见 §2 Round 38）；Table 可排序表头的整 th pointer 已在
    Round 39 对齐（仅 Sortable 列；v1 无 filter/expand/selection-extra；
-   TableSelection 的 checkbox/整行 cursor 未覆盖，详见 §2 Round 39）；
+   TableSelection 的 checkbox 未覆盖，详见 §2 Round 39）；TableSelection
+   表头全选与行首 checkbox 的 16×16 面 pointer 已在 Round 41 对齐（面外
+   选择列/行数据 default；v1 无 Disabled API/selection-extra；整行点击
+   选择旧语义与 a11y 缺口未改，详见 §2 Round 41）；
    Tree 的 title content-wrapper 与 branch switcher pointer、leaf
    switcher/row 空白/缩进 default 已在 Round 40 对齐（仅 cursor；v1 无
    Disabled/selectable=false/checkable/draggable；switcher 不改几何、

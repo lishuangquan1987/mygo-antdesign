@@ -302,7 +302,17 @@ func Table(c *ui.Context, columns []TableColumn, rows [][]string, opts ...TableO
 					}
 					hc := ui.ButtonBase(c).Width(t.Space(8)).Center().Label(loc().SelectAll)
 					hc.Children(func() {
-						checkboxFace(c, t, &controlConfig{}, all, !all && some, hc.Hovered(), true)
+						// antd checkbox/style/index.js:33/52/95：checkbox wrapper/
+						// checkbox/input 均 pointer；这里无可见文字标签，只把
+						// 16×16 checkbox 面设 pointer（不是整列或整行）。antd
+						// table/hooks/useSelection.js:393-404 空表时表头全选框
+						// disabled，checkbox/style/index.js:179-190 为 not-allowed。
+						face := checkboxFace(c, t, &controlConfig{}, all, !all && some, hc.Hovered(), true)
+						if len(rows) == 0 {
+							face.Cursor(ui.CursorNotAllowed)
+						} else {
+							face.Cursor(ui.CursorPointer)
+						}
 					})
 					if hc.Clicked() {
 						if all {
@@ -505,7 +515,9 @@ func Table(c *ui.Context, columns []TableColumn, rows [][]string, opts ...TableO
 							cb = ui.ButtonBase(c).Width(t.Space(8)).Height(internal.ControlHeight(t, cfg.size)).
 								Center().Label(loc().SelectAll)
 							cb.Children(func() {
-								checkboxFace(c, t, &controlConfig{}, selected, false, cb.Hovered(), true)
+								// 与表头全选相同的 antd checkbox wrapper pointer；
+								// 行本身仍是 ButtonBase，但只有 checkbox 面 pointer。
+								checkboxFace(c, t, &controlConfig{}, selected, false, cb.Hovered(), true).Cursor(ui.CursorPointer)
 							})
 						})
 						if cb.Clicked() {

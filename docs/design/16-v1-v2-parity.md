@@ -3460,6 +3460,135 @@
   v2 clean@9dbf0bc2；回填后 docs/tutorial 21.839s、tools/docsite
   11.425s PASS。
 
+### Round 44（2027-01-02）：FloatButton / BackTop cursor
+
+- **antd 6.7.2 依据**：`float-button/FloatButton.js:12` 引入 Button，
+  `:93-111` 的 FloatButton 根实际渲染为 Button（size large，带
+  float-btn 类）；根 cursor 继承 `button/style/index.js:33` 的
+  `cursor:pointer`，禁用由 `button/style/variant.js:244-246` 的
+  `&:disabled` / `.ant-btn-disabled` 覆盖为 `cursor:not-allowed`。
+  `float-button/BackTop.js:84-90` 的 FloatButton.BackTop 复用
+  FloatButton（旧 `back-top/style/index.js:21` 也设 pointer）。v1
+  `ant/feedback_more.go` 的 `FloatButton` 用自绘 `ui.ButtonBase`（不
+  自动设 cursor），`BackTop` 直接复用它（前置 `FloatIcon(Up)` /
+  `FloatTooltip(loc().BackTop)` 后调用 FloatButton）；改前启用/禁用
+  全 default(0)。本轮只按 `cfg.disabled` 补根按钮 cursor；不改大小/
+  圆角/配色/阴影/按压/hover/点击/API/token/golden/v2。
+- **实现**：`ant/feedback_more.go:455-459` 二选一：
+  `if cfg.disabled { btn.Cursor(ui.CursorNotAllowed) } else
+  { btn.Cursor(ui.CursorPointer) }`（cursor 在 456/458 行）；diff +9
+  （5 行 if/else/括号代码 + 4 行注释）。controls golden 1416 不变。
+- **边界**：v1 没有 loading/href/badge/FloatButtonGroup API，故不声称
+  antd Button loading 的 `cursor:default`（`button/style/index.js:
+  79-82`）或 group 已对齐。只有 FloatButton 根按钮本身 pointer/
+  not-allowed；tooltip 包裹层/描述或图标内层不改，按钮外（未按住拖出
+  时）、根间 gap、窗口空白仍 default，不把 cursor 设给容器。BackTop
+  是 FloatButton
+  的别名封装，只共享 cursor，不新增 antd BackTop 的 scrollTo/
+  showProgress/visibilityHeight 行为或动效。既有 Access/a11y 未改：
+  启用时 RoleButton/Focusable=true/Disabled=false，`FloatDisabled()`
+  后 RoleButton/Focusable=false/Disabled=true；朗读名仍来自
+  FloatTooltip 或 FloatDescription，都没有时为空。顺带核查相邻形态：
+  antd `notification/style/notification.js:178-201` 的 close 无
+  cursor 规则，@rc-component/notification `Notification.js:164-168` 是
+  原生 button，antd reset 也无 button pointer 规则，故 v1 Notification
+  close 保持 default，未改。
+- **回归**：新增顶层 `TestUIUXFloatButtonCursor`
+  （`ant/uiux_float_button_cursor_test.go`；非 TestUIUXMotion*）
+  **565 行、8 顶层子测 + 4 嵌套（theme_density_matrix 4）**：
+  - circle_tooltip_disabled_toggle（Light standard，FloatInline +
+    FloatTooltip「帮助」）：启用 Access 40×40 整块四角内点+中心
+    pointer，左/右外 2px default；Press 仍 pointer、CancelPress 后
+    clicked=0 且仍 pointer，点击后 clicked=1；切换 FloatDisabled 后
+    Disabled=true/Focusable=false、整块 not-allowed、左外 default、
+    点击不触发（clicked 仍 1）；回启用后整块 pointer、点击变 2。
+  - primary_and_square_description：一行 gap12 的 FloatPrimary circle
+    tooltip「主操作」（40×40）与 square + FloatDescription「帮助」
+    （无 tooltip，宽 40、高 >40）逐块 pointer，两按钮间 gap default；
+    点击各触发一次；只禁用 primary 时其整块 not-allowed、square 仍
+    pointer 可点且 click 不变；primary 回启用并只禁用无 tooltip 的
+    square description 时 square 整块 not-allowed、primary 仍 pointer、
+    disabled 点击不触发；square 回启用后 pointer 并点击成功（计数
+    1/1，全程独立）。
+  - fixed_placement：非 inline、默认 FloatOffset(6,12) 的 FloatButton
+    （40×40，实测 bounds X=576,Y=392）整块 pointer，左外 2px 与
+    (100,100) 空白 default，点击 1；FloatDisabled 后整块
+    not-allowed、左外 default、点击不增；回启用整块 pointer，再改
+    FloatOffset(1,2) 后 bounds 改变而整块仍 pointer、点击=2；该自定义
+    位置下禁用仍整块 not-allowed、左外 default、点击不增；再改
+    FloatOffset(0,0) 后 bounds 再变、启用整块 pointer、点击=3，零偏移
+    禁用也整块 not-allowed、左外 default、点击不增。
+  - plain_circle_without_tooltip：Padding20 + Row gap12；无 tooltip 且
+    无 description 的 circle 无 Label；buttonRect 对 name=="" 不用
+    通配 AccessByRole，而是在 AccessAll 中筛选 RoleButton 且 Name 显式
+    为 ""，并统一断言 Access.Name==name。该整块 pointer、左外 default、
+    点击=1；无 OnClick（nil 回调）的
+    tooltip「无回调」circle 同样整块 pointer、两按钮间 gap default、
+    点击不改变 clicked；该 nil 回调按钮禁用后整块 not-allowed、回启用
+    中心 pointer。
+  - backtop_alias：FloatInline BackTop 的 Access 名
+    loc.BackTop「回到顶部」，启用整块四角+中心 pointer、左外 default、
+    点击=1；加 FloatDisabled 后 Disabled=true/Focusable=false、整块
+    not-allowed、点击保持 1；回启用整块 pointer。
+  - initially_disabled：首帧就传 FloatDisabled 的 inline circle +
+    tooltip「初始禁用」，无此前启用/悬停历史：Access Disabled=true/
+    Focusable=false，整块 not-allowed、左外 2px default、点击不增、
+    点击后仍整块 not-allowed。
+  - field_combinations：四个字段组合按钮（启用/禁用/回启用及点击）：
+    primary×square×description「主色方形」（无 tooltip）、square 无
+    description + tooltip「无描述方形」、传入 FloatIcon(QuestionCircle)
+    的按钮 + tooltip「自定义图标」、primary 无 tooltip/description（Access 名
+    显式空）。启用四者逐块 pointer、逐点各 click=1；全禁四者整块
+    not-allowed、点击不增；回启用四者中心 pointer。buttonRect 的
+    Name=="" 筛选与统一 Name==name 断言亦覆盖 label fallback。
+  - theme_density_matrix（嵌套 Light/Dark×standard/Compact）：每例
+    Padding20 下同时放 square+description+tooltip「主题帮助」的
+    FloatButton、FloatPrimary circle tooltip「主题主色」与 inline
+    BackTop；启用三者逐块 checkRect pointer 且各点击一次；切换禁用后
+    三者 Disabled=true/Focusable=false、逐块 checkRect not-allowed、
+    点击不增；回启用后三者中心重新 pointer。
+- **旧 HEAD、计数与 mutation**：旧 HEAD `0108da62` + 565 行终稿 **8 顶层
+  FAIL / 0 PASS**（11 条断言失败行）：首败 `:101`（circle_tooltip_...）、
+  `:182`（primary_and_square_description）、`:250`（fixed_placement）、
+  `:341`（plain_circle_without_tooltip）、`:382`（backtop_alias）、
+  `:416`（initially_disabled）、`:458`（field_combinations）、`:527`
+  （theme_density_matrix×4）。当前 8 顶层+4 嵌套 PASS；本机 `-count=3`
+  0.963s、`-count=20` 5.878s；既有
+  TestNotificationAndFloatButton/TestNotificationTypeRenders 两测试
+  PASS（共 1.575s）。49 个 Lead overlay：**46 抓 / 3 等价存活**。抓到
+  all-default/all-pointer/all-notallowed/all-text/swap、enabled/
+  disabled default/text、tooltip/no-tooltip、circle/square、default/
+  primary、description/no-description、inline/fixed、hovered-not-
+  pressed/pressed-only、未设 OnClick 门控（`:344/:360`）、默认
+  FloatOffset 门控（`:279/:288`）、target-host、no-pointer-all，以及
+  7 个组合/空名门控：自定义 FloatIcon（`:458`）、primary×square×
+  description（`:458`）、square 无 description（`:458`）、primary+
+  description（`:458`）、primary 空名（`:458`）、非正偏移
+  FloatOffset(0,0)（`:303`）、label fallback（`:340`）等（首败示例
+  `:101/:109/:129/:182/:183/:196/:213/:250/:261/:279/:288/:303/:340/
+  :344/:360/:458`）。3 存活均为等价：`float-enabled-hovered-only`、
+  `float-enabled-hovered-or-pressed`、`float-disabled-hovered-only`
+  ——enabled hovered-only/or-pressed 在中心 Press 后拖出时仍 pointer
+  （MyGo v0.11.1 input.go:1862-1890 的 Hovered 对按住自身的元素冻结、
+  pressed.cursor 维持 pressed pointer，原实现基线同 pointer），未按住
+  时按钮外才是 default；disabled-hovered-only 的 Hovered 在
+  `btn.Disabled(cfg.disabled)` 之前求值，新 ButtonBase 默认指针仍在
+  命中区为真，`initially_disabled` 首帧禁用路径亦通过；矩形内外采样
+  均通过。A/B 两轮独立只读审查：A 的 2 个 P3 措辞（按住拖出的
+  hovered-only 等价理由、Notification 来源 @rc-component/notification）
+  与 B 的 P3（AccessByRole("") 是通配、未断言空名）及 7 个组合字段/
+  非正偏移的非等价存活，均已改述或补测关闭（field_combinations、matrix
+  的 FloatPrimary 含 dark、FloatOffset(0,0)、AccessAll Name==""）；
+  新增 7 overlay 后共 49=46 抓/3 等价存活。A/B 两轮独立只读审查均签收
+  P1=0/P2=0/未关闭 P3=0；最终哈希复核完成。
+- **最终验证**：feedback `9556E4C9...19C2`、test `65397CBE...7E60`
+  （565行、8顶层+4嵌套）。全量 `go test -count=1 ./...` 全绿
+  （ant137.069s/samples78.520s/docs/tutorial65.491s/tools/docsite44.704s/
+  gallery9.152s/internal1.543s）；gofmt/vet/lint0（v2.15.0）/
+  internal-check/diff-check 过，motion40/token22/golden1416 不变，
+  v2 clean@9dbf0bc2；回填后 docs/tutorial 12.710s、tools/docsite
+  6.411s PASS。
+
 ## 3. 后续候选（待做，不声称完成）
 
 - Segmented 的 disabled cursor 与禁用↔启用文字/背景过渡已在 Round 20
@@ -3499,8 +3628,10 @@
    的 native Collapsible/Accordion header；v1 CollapseItem 没有 Disabled
    属性、v1 没有 antd 的 collapsible 选项（详见 §2 Round 34）；Alert /
    Modal / Drawer / Tag 的关闭按钮 pointer cursor 已在 Round 35 对齐
-   （四处均无禁用关闭 API、v1 Tag 无 checkable tag；Notification/Image
-   preview 等其它关闭形态仍未覆盖，详见 §2 Round 35）；Rating 星标
+  （四处均无禁用关闭 API、v1 Tag 无 checkable tag；Notification/Image
+  preview 等其它关闭形态不在该切片，其中 Image preview 已在 Round 43
+  覆盖，Notification close 经 Round 44 核查 antd 源样式无 cursor 规则
+  而保持 default，详见 §2 Round 35/43/44）；Rating 星标
    pointer、禁用 default 已在 Round 36 对齐（v1 无 allowHalf/tooltips/
    character API；未 hover/冷采样 gap 中点 Default，详见 §2 Round 36）；
    Slider / RangeSlider 的根/手柄 pointer、disabled not-allowed 已在
@@ -3526,7 +3657,11 @@
    重置四个动作的 pointer 已在 Round 43 对齐（仅 cursor；v1 单图无
    switch prev/next、无 movable grab/grabbing、无 progress，工具按钮
    无 Disabled 状态故不涉 antd disabled not-allowed，预览 mask 与
-   图片本体仍 default，详见 §2 Round 43）；其余
+   图片本体仍 default，详见 §2 Round 43）；FloatButton 与共享实现的
+   BackTop 启用 pointer、FloatDisabled 后 not-allowed 已在 Round 44
+   对齐（仅根按钮 cursor；v1 无 loading/href/badge/group，BackTop
+   仅别名不改滚动行为；Notification close 已核查 antd 无 pointer 规则
+   保持 default，详见 §2 Round 44）；其余
    控件仍未逐一处理（v2 的 cursor 仍未改）。
   Select dropdown 滚动条
   （dropdown.js:79）仍待做：Round 29 核查 v1 SelectBase.Popup 无高度

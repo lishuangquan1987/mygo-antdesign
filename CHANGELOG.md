@@ -1387,6 +1387,96 @@
   diff-check 过、motion40/token22/golden1416 不变、v2 clean@9dbf0bc2。详见
   `docs/design/16-v1-v2-parity.md` §2 Round 41。
 
+### 静态/交互对齐（Round 44）：FloatButton / BackTop cursor
+
+- antd 6.7.2 `float-button/FloatButton.js:12,93-111` 的 FloatButton
+  根渲染 Button：继承 `button/style/index.js:33` 的 pointer，禁用由
+  `button/style/variant.js:244-246` 的 `&:disabled` / `.ant-btn-disabled`
+  覆盖为 not-allowed；`float-button/BackTop.js:84-90` 的 FloatButton.BackTop
+  复用 FloatButton（旧 `back-top/style/index.js:21` 也 pointer）。v1
+  `ant/feedback_more.go` 的 FloatButton 是自绘 ButtonBase（无 cursor），
+  BackTop 直接复用 `FloatIcon(Up)` + `FloatTooltip(loc().BackTop)` +
+  FloatButton，改前启用/禁用全 default。本轮只在根按钮按
+  cfg.disabled 设 pointer / not-allowed（`feedback_more.go:455-459`，
+  cursor 在 456/458；diff +9 = 5行if/else代码+4行注释）；不改大小/
+  圆角/配色/阴影/按压/hover/点击/API/token/golden/v2。
+- 边界：v1 无 loading/href/badge/FloatButtonGroup，故不声称 antd
+  Button loading 的 default cursor（button/style/index.js:79-82）或
+  group；仅根按钮本身 pointer/not-allowed，tooltip 包裹层/图标或描述
+  内层不改，按钮外（未按住拖出时）、按钮间 gap、窗口空白仍 default。
+  BackTop 只共享
+  cursor 的别名封装，不新增 scrollTo/showProgress/visibilityHeight
+  行为或动效。Access/a11y 旧状态未改：启用 RoleButton/Focusable=true/
+  Disabled=false，FloatDisabled 后 RoleButton/Focusable=false/
+  Disabled=true；名字来自 tooltip/description，都没有时为空。顺带核查
+  Notification close：antd `notification/style/notification.js:178-201`
+  无 cursor 规则，@rc-component/notification Notification.js:164-168 原生 button，
+  antd reset 无 button pointer，故 v1 Notification close 保持 default。
+- 新增顶层 `TestUIUXFloatButtonCursor`（`ant/uiux_float_button_cursor_test.go`；
+  非 TestUIUXMotion*，motion40/token22）**565 行、8 顶层+4 嵌套**：
+  circle_tooltip_disabled_toggle（Light std FloatInline+tooltip「帮助」
+  40×40 整块 pointer、左右外2px default、Press 仍 pointer、CancelPress
+  clicked=0、点击=1；FloatDisabled 后 Disabled=true/Focusable=false、
+  整块 not-allowed、点击不增；回启用整块 pointer 点击=2）、
+  primary_and_square_description（Row gap12，FloatPrimary circle tooltip
+  「主操作」40×40 与无 tooltip square description「帮助」宽40高>40
+  逐块 pointer、gap default、各 click1；独立禁用→only that not-allowed、
+  other pointer、disabled click不增，回启用 pointer/click1）、
+  fixed_placement（非 inline、FloatOffset(6,12)：40×40 整块 pointer、
+  左外/窗口空白 default、click1；禁用整块 not-allowed/click不变；回启用
+  整块 pointer，换 FloatOffset(1,2) bounds 改变但 pointer、click2，
+  自定义位置禁用整块 not-allowed、左外 default；再换 FloatOffset(0,0)
+  bounds再变但启用整块pointer/click3、零偏移禁用整块not-allowed/左外
+  default/click不增）、
+  plain_circle_without_tooltip（Padding20+Row gap12：空 Label 无tooltip
+  circle 整块 pointer、左外 default、click1；buttonRect 对空名在
+  AccessAll 筛 RoleButton&&Name=="" 并统一断言 Access.Name==name，
+  不把 AccessByRole("") 通配当空名；nil OnClick 的 tooltip
+  「无回调」circle pointer、gap default、click不变；它禁用→整块
+  not-allowed、回启用中心 pointer）、backtop_alias（FloatInline BackTop
+  Access 名「回到顶部」整块 pointer、左外 default、click1；禁用
+  Disabled/false Focusable、整块 not-allowed、click保持1；回启用整块
+  pointer）、initially_disabled（首帧 FloatDisabled inline circle +tooltip
+  「初始禁用」、无此前启用/悬停历史：Disabled/Focusable=false、整块
+  not-allowed、左外 default、click不增、点击后仍整块not-allowed）、
+  field_combinations（四字段组合 + 点击/禁用/回启：primary×square×
+  description「主色方形」无tooltip、square无description+tooltip「无
+  描述方形」、传入FloatIcon(QuestionCircle)+tooltip「自定义图标」、
+  primary无tooltip/description空名；四者启用逐块pointer各click1、全禁
+  整块not-allowed clicks不增、回启中心pointer）、
+  theme_density_matrix（Light/Dark×standard/Compact：square
+  desc+tooltip FloatButton、FloatPrimary circle tooltip「主题主色」与
+  inline BackTop三者启用逐块pointer且各click1；禁用三者整块
+  not-allowed且click不增；回启用三者中心pointer）。
+- 旧 HEAD `0108da62` +565行 test：**8 顶层 FAIL/0 PASS、11断言**，首败
+  :101/:182/:250/:341/:382/:416/:458/:527（后者×4）；当前 PASS，
+  -count3 0.963s/-count20 5.878s，既有 TestNotificationAndFloatButton/
+  TestNotificationTypeRenders PASS(1.575s)。49 Lead overlay **46 抓/3
+  等价存活**（enabled-hovered-only/enabled-hovered-or-pressed/
+  disabled-hovered-only）：抓到 all default/pointer/notallowed/text、
+  swap、enabled/disabled default/text、tooltip/no-tooltip、circle/
+  square、default/primary、description/no-description、inline/fixed、
+  hovered-not-pressed/pressed-only、callback-required :344/:360、
+  default-offset-only :279/:288、target-host、no-pointer-all，以及7个
+  组合/空名门控：自定义FloatIcon :458、primary×square :458、
+  square无description :458、primary+description :458、primary空名
+  :458、非正偏移FloatOffset(0,0) :303、label fallback :340等，示例
+  :101/:109/:129/:182/:183/:196/:213/:250/:261/:279/:288/:303/:340/
+  :344/:360/:458。
+  enabled hovered-only/or-pressed 在按住拖出时 MyGo Hovered 冻结/pressed
+  cursor 仍 pointer，与原实现一致；disabled-hovered-only 的 Hovered 在
+  btn.Disabled(cfg.disabled) 前求值且指针命中区为真，首帧禁用亦通过。
+- 独立审查与最终验证：test `65397CBE...7E60`（565行、8顶层+4嵌套）、
+  feedback `9556E4C9...19C2`；全量 `go test -count=1 ./...` 全绿
+  （ant137.069s/samples78.520s/docs/tutorial65.491s/tools/docsite44.704s/
+  gallery9.152s/internal1.543s）；gofmt/vet/lint0(v2.15.0)/internal-check/
+  diff-check过，motion40/token22/golden1416不变，v2 clean@9dbf0bc2；
+  回填后 docs两包 12.710s/6.411s PASS。A/B 两轮审查：A 的按拖出
+  hovered 等价理由/包名 P3、B 的 AccessByRole 空名通配与 7 个组合门控
+  P3 均已改述或补测关闭；49 overlay=46抓/3等价存活。A/B两轮审查最终签收
+  P1=0/P2=0/未关闭P3=0，最终哈希复核完成。
+  详见 `docs/design/16-v1-v2-parity.md` §2 Round 44。
+
 ### 静态/交互对齐（Round 43）：Image preview cursor
 
 - antd 6.7.2 `image/style/index.js:18-29` 的 `.ant-image-cover` 覆盖图片

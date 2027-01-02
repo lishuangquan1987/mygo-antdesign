@@ -448,6 +448,15 @@ func FloatButton(c *ui.Context, opts ...FloatButtonOption) ui.Element {
 				}
 			}
 			btn.Background(bg).Border(1, border)
+			// antd FloatButton 渲染 Button（FloatButton.js:12,93-111），根
+			// cursor 继承 button/style/index.js:33 的 pointer；禁用由
+			// variant.js:244-246 的 &:disabled/&-disabled 覆盖为 not-allowed。
+			// v1 无 loading/group API，BackTop 复用本 FloatButton 实现。
+			if cfg.disabled {
+				btn.Cursor(ui.CursorNotAllowed)
+			} else {
+				btn.Cursor(ui.CursorPointer)
+			}
 			// 独立悬浮按钮带二级阴影（boxShadowSecondary）；暗色主题阴影几乎不可见。
 			btn.Shadow(0, t.Space(1.5), t.Space(4), 0, internal.PanelShadow(t))
 			btn.Children(func() {

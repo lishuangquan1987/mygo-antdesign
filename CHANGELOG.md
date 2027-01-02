@@ -1387,6 +1387,88 @@
   diff-check 过、motion40/token22/golden1416 不变、v2 clean@9dbf0bc2。详见
   `docs/design/16-v1-v2-parity.md` §2 Round 41。
 
+### 静态/交互对齐（Round 42）：Upload drag-zone / picture-card / 列表移除 cursor
+
+- antd 6.7.2 `upload/style/dragger.js:17` 整个拖放区 `.ant-upload-drag`
+  pointer；`upload/style/picture.js:94-103` picture-card 上传「+」格
+  `.ant-upload-select` pointer；`picture.js:171-180` picture-card 悬停
+  动作图标（eye/download/delete）pointer；`UploadList/index.js:103-126`
+  列表删除动作是 `Button(type=text)`，antd Button 启用时 pointer。v1
+  `ant/upload.go` 的拖放区、图片「+」格、图片已有格、文本列表删除按钮
+  都是自绘 ButtonBase（不自动设 cursor），图片卡悬停「点击移除」文字
+  也未设 cursor，改前全 default。本轮只在四处补 cursor；不改上传/
+  移除/对话框行为、几何/颜色/动画/API/token/golden/v2。
+- 边界：Upload 无 Disabled API，不涉 antd `upload/style/index.js:29-32`
+  的 not-allowed。antd `.ant-upload-list-item` 容器自身无 cursor 规则，
+  但 UploadList/ListItem.js:81-88/133-146 在有 url/thumbUrl 时把缩略图/
+  文件名渲染为 `<a href>`（picture.js:191-197 缩略图满格），全局 reset
+  `a { cursor:pointer }` 使其 pointer；v1 UploadFile 无 url/preview
+  链接（该链接 cursor 为已登记边界），v1 只把悬停出现的「点击移除」
+  Text 设 pointer，已有图片格整格/文本文件名仍 default 并保留点击移除
+  旧语义；v1 无 antd 的 eye/download 动作/状态图标、paint/缩略图焦点
+  未改。移除按钮在行悬停时由透明禁用变启用并 pointer（v1
+  Disabled(!row.Hovered()) 隐藏/禁用未改，antd 动作 Button 禁用/焦点
+  未逐一对齐）；Access/a11y 旧状态未改（拖放区 RoleButton/Focusable、
+  移除按钮行未悬停时 Disabled=true/Focusable=false、悬停后 false/true、
+  图片格整格 RoleButton）。
+- `ant/upload.go` 四处：picture-card 悬停
+  `ui.Text(...UploadRemove...).SingleLine().Cursor(ui.CursorPointer)`
+  （约109-110）、`add.Cursor(ui.CursorPointer)`（约126-128）、
+  `zone.Cursor(ui.CursorPointer)`（约152-154）、`x.Cursor(ui.CursorPointer)`
+  （约204-207）。controls golden 1416 不变。
+- 新增顶层 `TestUIUXUploadCursor`（`ant/uiux_upload_cursor_test.go`；
+  非 TestUIUXMotion*，motion40/token22）**420 行、4 顶层+4 嵌套**：
+  text_list_zone_and_remove（拖放区 560×127 整块四角+中心 pointer，文件
+  名/下1px gap default；pressed/CancelPress 不打开不改文件；点击
+  opens=1/files 不变；DragFiles(zone中心) true→cursor pointer，
+  DragFilesOut 后仍 pointer、opens/changes/files 不变；移除按钮 20×20
+  四角+中心 pointer、第二行初始也 pointer，CancelPress 不删，点首行只删
+  首文件 changes1、Access 消失，次行仍 pointer 点击清空 changes2，空列表
+  拖放区 pointer，opens 仍1）、picture_card_add_and_remove（主例传
+  Multiple+AcceptHint(图片或PDF)+Extensions(png,jpg)+MaxCount(5)+
+  自定义Hint+OpenDialog+OnChange；「+」格 104×104 整块 pointer，Press
+  中心仍 pointer、CancelPress 不改 opens/changes/files（0/0/2），再点
+  opens1/files不变；已有图片格本体四角+中心 default（antd item 容器无
+  cursor；v1 无 url 链接）；移入后「点击移除」Text 中心/左右内点 pointer、
+  格左空白 default；第二张动作文字初始也 pointer；pressed/CancelPress
+  不删；点动作删首图 changes1；剩余格本体仍 default、其动作文字 pointer，
+  点格中心(default)仍能删 changes2；图片清空后「+」格 pointer，opens
+  仍1）、options_and_empty（Hint/AcceptHint/Multiple/Extensions/
+  MaxCount/OpenDialog 返回甲.txt/OnChange 全传：自定义拖放区 pointer、
+  点开 opens1 changes1 files甲.txt，移除 pointer 点击清空 changes2
+  Access 消失，拖放区仍 pointer）、theme_density_matrix（Light/Dark×
+  standard/Compact；文本区/移除按钮、图片上传格逐块 checkRect 四角+中心
+  pointer，图片已有格本体整块 default，悬停文字 pointer；再把 textFiles/
+  picFiles 清空后 Frame，空态拖放区/图片上传格仍整块 pointer，旧移除
+  文件/pic Access 消失）。
+- 旧 HEAD `696d7e78` +420行 test **4顶层全 FAIL**（7条断言失败，首败
+  :76/:199/:323/:376）；当前 4顶层+4嵌套 PASS，-count3 0.864s/
+  -count20 3.607s，既有 5 个相关测试（TestUploadExtensions/
+  TestUploadOpenDialog/TestUploadRender/TestImagePreviewToolbar/
+  TestImageAndColorPickerRender）PASS。Lead 70 overlay **65 抓/5 存活**
+  （原54 + B 的13个 add-only 选项负向门控 + A 的 zone drag-over/add
+  pressed + B 的 compact-inner 子块 pointer）：抓 no-pointer-all、单面/
+  全 default/notallowed/text、only-hover/x/add/zone、files 空/非空、
+  Light/Dark/standard、picture/nonpicture、picker/onChange/multiple/
+  accept/custom-options 全局门控、add-only multiple/accept/exts/maxCount/
+  默认 hint/picker/onChange 正负门控、host/row/cell pointer、zone body-
+  only/add icon-only/x icon-only、hover/x 首/次项、add 文件空/非空、zone
+  maxCount、x/hover onChange/picker、zone FileDragOver default、add
+  Pressed default、compact-inner 等（如 :76/:81/:108/:128/:133/:167/:199/
+  :203/:222/:230/:244/:286/:323/:376/:381/:386/:396 等）。5 存活均
+  等价：zone/add/x/hover 的 hovered-only（hover 条件包住 Cursor，只在
+  指针位于区域时可观测）与 add-picture-option（add 仅 cfg.picture 分支
+  存在，恒真）。B 对不可变 420 快照重放原54 overlay 仍49抓/5存活并独立
+  复验 compact-inner 被抓/边界采样；A 最终 P1=0/P2=0，其 antd url/
+  thumbUrl `<a href>` pointer 文档措辞已并入边界；B 确认 420 快照无
+  未关闭实现/测试 P1/P2/P3。最终验证：upload `72E78BCD...A8B7`、test
+  `200DDDF2...09D92`；全量 `go test -count=1 ./...` 全绿
+  （ant153.599s/samples79.088s/docs/tutorial90.759s/tools/docsite25.416s/
+  gallery6.836s/internal0.829s）；gofmt/vet/lint0/internal-check/
+  diff-check 过、motion40/token22/golden1416 不变、v2 clean@9dbf0bc2；
+  回填后 docs 两包复跑 PASS（20.781s/11.389s）。详见
+  `docs/design/16-v1-v2-parity.md` §2 Round 42。
+
 ## [1.0.2] - 2026-12-17
 
 ### 修复（v1.0.2）

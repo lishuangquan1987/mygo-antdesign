@@ -104,8 +104,10 @@ func Upload(c *ui.Context, files *[]UploadFile, opts ...UploadOption) ui.Element
 							ui.Text(c, trimName(f.Name, 7)).TextColor(t.TextMuted).
 								FontSize(internal.FontText(t, 0.86)).SingleLine()
 							if cell.Hovered() {
+								// antd upload/style/picture.js:171-180：picture-card
+								// 悬停出现的动作图标（删除等）cursor:pointer。
 								ui.Text(c, loc().UploadRemove).TextColor(t.Danger).
-									FontSize(internal.FontText(t, 0.78)).SingleLine()
+									FontSize(internal.FontText(t, 0.78)).SingleLine().Cursor(ui.CursorPointer)
 							}
 						})
 					})
@@ -121,6 +123,9 @@ func Upload(c *ui.Context, files *[]UploadFile, opts ...UploadOption) ui.Element
 				add := ui.ButtonBase(c).Size(t.Space(26), t.Space(26)).
 					Radius(internal.ControlRadius(t, Large)).Border(1, t.Border). // antd 拖放区 / 图片卡片格圆角 borderRadiusLGBorderStyle(ui.BorderDashed).
 					Background(internal.FillAlter(t)).Center().Label(loc().UploadClick)
+				// antd upload/style/picture.js:94-103：picture-card 上传「+」
+				// 选择格（.ant-upload-select）cursor:pointer。
+				add.Cursor(ui.CursorPointer)
 				add.Children(func() {
 					body := ui.Column(c).AlignItems(ui.Center).Gap(t.Space(1))
 					body.Children(func() {
@@ -144,6 +149,9 @@ func Upload(c *ui.Context, files *[]UploadFile, opts ...UploadOption) ui.Element
 			Padding(t.Space(6)).
 			Radius(internal.ControlRadius(t, Large)). // antd Dragger 圆角 borderRadiusLG
 			Justify(ui.Center).AlignItems(ui.Center)
+		// antd upload/style/dragger.js:17：整个拖放区（.ant-upload-drag）
+		// cursor:pointer；点击打开对话框与文件拖入行为不变。
+		zone.Cursor(ui.CursorPointer)
 		zone.Children(func() {
 			body := ui.Column(c).Gap(t.Space(2)).AlignItems(ui.Center)
 			body.Children(func() {
@@ -193,6 +201,10 @@ func Upload(c *ui.Context, files *[]UploadFile, opts ...UploadOption) ui.Element
 				// antd 列表项的移除按钮默认隐藏，悬停该行时才出现（opacity 0 → 1）。
 				x := ui.ButtonBase(c).Size(t.Space(5), t.Space(5)).Radius(t.Radius * 0.67).Center().Label(sprintf(loc().UploadRemoveFormat, f.Name)).
 					Opacity(map[bool]float32{true: 1, false: 0}[row.Hovered()]).Disabled(!row.Hovered())
+				// antd UploadList/index.js:103-126：列表项删除动作是
+				// Button(type=text)，antd Button 启用时 pointer；v1 的
+				// ButtonBase 不自动设 cursor，这里仅移除按钮 pointer。
+				x.Cursor(ui.CursorPointer)
 				if x.Hovered() {
 					x.Background(t.Danger.Mix(t.Surface, 0.86))
 				}

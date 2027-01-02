@@ -3258,6 +3258,108 @@
   diff-check 过，motion40/token22/golden1416 不变，v2 clean@9dbf0bc2；
   回填后 docs/tutorial 21.980s、tools/docsite 9.102s PASS。
 
+### Round 42（2027-01-02）：Upload drag-zone / picture-card / 列表移除 cursor
+
+- **背景**：antd 6.7.2 `upload/style/dragger.js:17` 的整个拖放区
+  `.ant-upload-drag` pointer；`upload/style/picture.js:94-103` 的
+  picture-card 上传「+」选择格 `.ant-upload-select` pointer；
+  `picture.js:171-180` 的 picture-card 悬停动作图标（eye/download/
+  delete）pointer；`UploadList/index.js:103-126` 的列表项删除动作经
+  `actionIconRender` 渲染为 `Button(type=text)`，antd Button 启用时
+  pointer。v1 `ant/upload.go` 的拖放区、图片「+」格、图片已有格、文本
+  列表删除按钮都是自绘 `ui.ButtonBase`（不自动设 cursor），图片卡悬停
+  「点击移除」文字也未设 cursor，改前全 default(0)。本轮只在这四处补
+  cursor；不改上传/移除/对话框行为、几何/颜色/动画/API/token/golden/v2。
+- **边界**：Upload 无 Disabled API，故不涉 antd `upload/style/index.js:
+  29-32` 的 disabled not-allowed。antd `.ant-upload-list-item` 容器自身
+  无 cursor 规则，但 UploadList/ListItem.js:81-88/133-146 在有 url/
+  thumbUrl 时把缩略图/文件名渲染为 `<a href>`（picture.js:191-197 缩略图
+  满格），全局 reset `a { cursor:pointer }` 使其 pointer；v1 UploadFile
+  无 url/preview 链接（该链接 cursor 为已登记边界），v1 只把悬停出现的
+  「点击移除」Text 设 pointer，已有图片卡整格/文本文件名仍 default 并
+  保留点击移除旧语义；v1 Upload 无 antd 的 eye/download 动作/状态图标，
+  paint/缩略图焦点等未改。列表移除按钮在行悬停时由透明禁用变为启用并
+  pointer（v1 Disabled(!row.Hovered()) 隐藏/禁用状态未改，antd 动作
+  Button 的禁用/焦点状态未逐一对齐）。未改 Access/a11y（拖放区
+  RoleButton/Focusable、移除按钮在行未悬停时 Disabled=true/Focusable=false、
+  悬停后 false/true、图片格整格 RoleButton 等旧状态）。
+- **实现**：`ant/upload.go` 四处：picture-card 悬停
+  `ui.Text(...UploadRemove...).SingleLine().Cursor(ui.CursorPointer)`
+  （约109-110）；picture-card `add.Cursor(ui.CursorPointer)`（约126-128）；
+  `zone.Cursor(ui.CursorPointer)`（约152-154）；文件列表
+  `x.Cursor(ui.CursorPointer)`（约204-207）。其它行未改；controls
+  golden 1416 不变。
+- **回归**：新增 `ant/uiux_upload_cursor_test.go` 顶层
+  `TestUIUXUploadCursor`（非 TestUIUXMotion*）**420 行、4 顶层子测 +
+  4 嵌套（theme_density_matrix 4）**：
+  - text_list_zone_and_remove：两个文件；拖放区 Access 整块（560×127）
+    四角内点+中心均 pointer，文件名 default、拖放区下1px gap default；
+    pressed 拖放区仍 pointer、CancelPress 不打开对话框不改文件；点击
+    打开一次对话框（opens=1，files/changes 不变）；移除按钮 20×20 整块
+    四角+中心 pointer，第二行移除按钮初始也 pointer；pressed 移除按钮
+    CancelPress 不删；点首行只删首文件并 changes=1、其 Access 消失；
+    第二行移除按钮仍 pointer，点击后清空 changes=2；空列表拖放区仍
+    pointer；opens 仍1（移除不触对话框）；`DragFiles(拖放区中心)` 返回
+    true 后 cursor 仍 pointer，`DragFilesOut` 后仍 pointer，opens/
+    changes/files 不变（antd drag-hover 仅改描边）。
+  - picture_card_add_and_remove：主例同时传 UploadPictureCard+
+    UploadMultiple+UploadAcceptHint(图片或 PDF)+UploadExtensions(png,jpg)+
+    UploadMaxCount(5)+自定义 UploadHint+OpenDialog+OnChange；两张图片卡+
+    「+」格；「+」格 104×104 四角+中心 pointer，Press 中心仍 pointer、
+    CancelPress 不改 opens/changes/files（0/0/2），再点击 opens=1/files
+    不变；已有图片格本体四角+中心 default（antd item 容器无 cursor；
+    v1 UploadFile 无 url 链接）；移入格中心出现「点击移除」Text，
+    文字中心/左右内点 pointer，格左空白 default；第二张卡初始悬停
+    动作文字也 pointer；pressed 动作文字 pointer、CancelPress 不删；
+    点动作文字只删首图 changes=1；剩余图片格本体仍 default、第二张的
+    动作文字 pointer（删后只剩单卡仍覆盖）；点剩余格中心（default）
+    旧语义仍可删除 changes=2；图片清空后上传「+」格仍 pointer；opens
+    仍1。
+  - options_and_empty：同时传 UploadHint(自定义)/UploadAcceptHint(仅文本)/
+    UploadMultiple/UploadExtensions(txt)/UploadMaxCount(2)/
+    UploadOpenDialog(返回 C:\tmp\甲.txt)/UploadOnChange；自定义提示拖放区
+    整块 pointer，点击 opens=1 changes=1 files=[甲.txt]；移除按钮整块
+    pointer，点击清空 changes=2、Access 消失，拖放区仍 pointer。
+  - theme_density_matrix（嵌套4）：Light/Dark×standard/Compact，每例同时
+    放文本列表（1 文件）与图片卡（1 文件）；文本拖放区/移除按钮、图片
+    上传格逐块 `checkRect` 四角+中心 pointer，图片已有格本体整块 default，
+    悬停「点击移除」文字 pointer；再把 textFiles/picFiles 清空后 Frame，
+    空态拖放区/图片上传格仍整块 pointer，旧 移除 文件/pic Access 消失
+    （覆盖四主题密度全块与清空，不只中心）。
+- **旧 HEAD 与独立审查**：旧 HEAD `696d7e78` + 420行终稿 **4顶层全
+  FAIL**（7条断言失败）：首败 `:76` text_list_zone_and_remove、`:199`
+  picture_card_add_and_remove、`:323` options_and_empty、`:376`
+  theme_density_matrix。current 4顶层+4嵌套 PASS；`-count=3` 0.864s、
+  `-count=20` 3.607s；既有 5 个相关测试（TestUploadExtensions/
+  TestUploadOpenDialog/TestUploadRender/TestImagePreviewToolbar/
+  TestImageAndColorPickerRender）PASS。Lead 70 overlay：**65 抓 / 5
+  存活**（原54 + B 的 13 个 add-only 选项负向门控 + A 的 zone drag-over/
+  add pressed 2 个状态 + B 的 compact-inner 子块 pointer）。抓到的含
+  no-pointer-all、单面/全类型 Default/NotAllowed/Text、only-hover/x/
+  add/zone、files 空/非空、Light/Dark/standard、picture/nonpicture、
+  picker/onChange/multiple/accept/custom-options 全局门控、add-only
+  的 multiple/accept/exts/maxCount/默认 hint/picker/onChange 正负门控、
+  host/row/cell 整块 pointer、zone body-only、add icon-only、x icon-
+  only、hover/x 首/次项、add 文件空/非空、zone maxCount、x/hover
+  onChange/picker、zone FileDragOver default、add Pressed default、
+  compact-inner 等（例如 `:76/:81/:108/:128/:133/:167/:199/
+  :203/:222/:230/:244/:286/:323/:376/:381/:386/:396` 等）。5 存活均为等价：
+  `upload-zone-hovered-only`/`upload-add-hovered-only`/
+  `upload-x-hovered-only`/`upload-hover-hovered-only`（hover 条件包住
+  Cursor，光标只在指针位于该区域时可观测）与 `upload-add-picture-option`
+  （add 仅在 cfg.picture 分支存在，条件恒真）。B 对不可变 420 快照重放
+  原54 overlay 仍49抓/5存活，并独立复验 compact-inner 被抓；A 最终
+  P1=0/P2=0，指出 antd 有 url/thumbUrl 时 ListItem 缩略图/文件名为
+  `<a href>` pointer（全局 reset）的文档措辞已并入边界；B 确认 420
+  快照无未关闭实现/测试 P1/P2/P3。空表/选项/状态补测后行号/字节见最终
+  验证。
+- **最终验证**：upload `72E78BCD...A8B7`、test `200DDDF2...09D92`
+  （420行、4顶层+4嵌套）。全量 `go test -count=1 ./...` 全绿
+  （ant153.599s/samples79.088s/docs/tutorial90.759s/tools/docsite25.416s/
+  gallery6.836s/internal0.829s）；gofmt/vet/lint0/internal-check/
+  diff-check 过，motion40/token22/golden1416 不变，v2 clean@9dbf0bc2；
+  回填后 docs/tutorial 20.781s、tools/docsite 11.389s PASS。
+
 ## 3. 后续候选（待做，不声称完成）
 
 - Segmented 的 disabled cursor 与禁用↔启用文字/背景过渡已在 Round 20
@@ -3316,7 +3418,12 @@
    switcher/row 空白/缩进 default 已在 Round 40 对齐（仅 cursor；v1 无
    Disabled/selectable=false/checkable/draggable；switcher 不改几何、
    命中区不完整，整行 ButtonBase 旧点击语义与 a11y 缺口未改，详见 §2
-   Round 40）；其余控件仍未逐一处理（v2 的 cursor 仍未改）。
+   Round 40）；Upload 的拖放区、picture-card「+」格/悬停动作文字、文本
+   列表移除按钮 pointer 已在 Round 42 对齐（v1 无 Disabled API；图片卡
+   整格本体仍 default、无 eye/download 动作；antd url/thumbUrl 的
+   `<a href>` 缩略图/文件名链接 pointer 属 v1 无 url/preview API 的边界，
+   详见 §2 Round 42）；其余
+   控件仍未逐一处理（v2 的 cursor 仍未改）。
   Select dropdown 滚动条
   （dropdown.js:79）仍待做：Round 29 核查 v1 SelectBase.Popup 无高度
   上限/ui.Scroll，30 项探针在 760×1400 窗口的 ListBox 高 970px

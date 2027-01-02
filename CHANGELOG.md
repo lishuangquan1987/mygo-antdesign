@@ -1240,6 +1240,65 @@
   golden1416不变、v2 clean@9dbf0bc2；回填后 docs 两包 PASS。
   详见 `docs/design/16-v1-v2-parity.md` §2 Round 39。
 
+### 静态/交互对齐（Round 40）：Tree title content-wrapper / branch switcher cursor
+
+- antd 6.7.2 `tree/style/index.js:285-292` 的
+  `.ant-tree-node-content-wrapper` 恒 `cursor:pointer`（选中/叶子/branch
+  title 皆然）；:222-234 `.ant-tree-switcher` pointer、leaf `&-noop`
+  cursor:unset（default）；:137-151 disabled/unselectable not-allowed、
+  :177 起 draggable grab 需对应 API。v1 `ant/tree.go` 的 TreeNode 只有
+  Label/Key/Children，无 Disabled/selectable=false/checkable/draggable；
+  节点整行是 ui.ButtonBase（row.Clicked），改前 branch switcher、leaf
+  占位、title、选中项全 default(0)。本轮只在 branch switcher Box 与
+  title Row（node-content-wrapper）设 pointer；MyGo v0.11.1
+  `ui/runtime.go:2055-2092` 沿 rt.hover 由内到外取首个非零 cursor、遇
+  clickable 且 cursor==0 截断 default，所以 child pointer 盖过父 row
+  clickable，row 空白/缩进/leaf 占位仍 default。未改 Tree 点击/选中/
+  展开/几何/颜色/动画/API/token/golden/v2。
+- 边界：branch switcher Box 仍是 standard 24×12 / compact 18×9（仅图标
+  高；row 28/21、title 24/18），不为 antd `align-self:stretch` 改几何；
+  上下各 8px（compact 6px）switcher 列 default，cursor 命中区不完整。
+  leaf switcher 占位高0，加 Cursor 无观测效果。plain Tree 仍整行
+  ButtonBase（旧语义，未改）：title 点击对 branch 折叠+选中、switcher
+  展开+也选中、row 空白/缩进/右缘也选中并切换展开；rc-tree 默认
+  expandAction=false 是 title 只选不展、switcher 只展不选，antd 仅
+  content-wrapper 命中。既有 a11y 缺口仅登记：AccessAll 树节点仍
+  RoleButton/Focusable、Selected=false、Expandable/Expanded=false、
+  Level=0，无 Tree/TreeItem 或 aria 状态，键盘逐行 Tab+Space 而非树
+  方向键；不称 a11y/点击已对齐。
+- `ant/tree.go` 两处：branch switcher 的
+  `.Width(t.Space(6)).Cursor(ui.CursorPointer)`（约121）、title Row 的
+  `title.Cursor(ui.CursorPointer)`（约134-137）。其它行未改；controls
+  golden 1416 不变。
+- 新增顶层 `TestUIUXTreeCursor`（`ant/uiux_tree_cursor_test.go`；非
+  TestUIUXMotion*，motion40/token22）**423 行、5 顶层+4 嵌套**
+  （expanded_branch_leaf_and_click / collapsed_default /
+  all_expanded_controlled / empty_label_and_key / theme_density_matrix
+  四主题密度）：七节点到 depth4（项目→源码→main.go→go.mod→go.sum，
+  含文档/叶根叶），逐像素扫 row 中心线 pointer spans（branch 两段
+  switcher+title、leaf 仅 title），锁 row 高 7*unit、title 高 6*unit
+  及外1px、switcher 水平宽 6*unit 与垂直 span 3*unit、leaf 占位/gap/
+  缩进/row右缘 default；title 右缘取实测不锁宽度。pressed title/
+  switcher 仍 pointer、CancelPress 不改 sel/回调；点 title 折叠+选 root、
+  点 switcher 再展+选、点文档选 doc；默认无 options 折叠；受控
+  TreeAllExpanded 到 depth4；空 Label/空 Key 及两种混合组合三叶节点。
+- 旧 HEAD `bd644e85` +423行 test **5顶层全 FAIL**（首败 :193/:265/:292/
+  :378/:413，theme 四个嵌套同 :413）；当前全 PASS，-count3 10.295s/
+  -count20 64.587s，既有 5 个 Tree 测试 PASS。Lead 40 overlay **37 抓/
+  3 存活**：仅零高 leaf 占位加 Cursor（等价）、title padding Space(3)
+  与 title FillWidth（仅几何宽度，cursor 测试不锁；实际未改，B 独立
+  实跑树形 golden 抓 padding extra-01/04 四组合、全量
+  TestControlScreenshots 抓 FillWidth extra-25 四组合）。A/B 的 switcher
+  高、row 高、depth<3、空 Label/Key、两混合组合、padding zero 等 P3 已
+  由 423 版补测关闭；A/B 初审与对最终 423 版的复核均 P1/P2=0 终签
+  （B 终稿快照 417 行，423 版仅增两混合空值节点；A 独立复核三处 P3
+  关闭）。最终验证：tree `F5FC6956...FBCA`、test
+  `F5C74E0F...0165`；全量 go test -count=1 ./... 全绿（ant82.804s/
+  samples53.840s/docs/tutorial32.723s/tools/docsite16.060s/
+  gallery9.439s/internal0.643s）；gofmt/vet/lint0/internal-check/
+  diff-check 过、motion40/token22/golden1416 不变、v2 clean@9dbf0bc2。
+  详见 `docs/design/16-v1-v2-parity.md` §2 Round 40。
+
 ## [1.0.2] - 2026-12-17
 
 ### 修复（v1.0.2）

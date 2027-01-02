@@ -118,7 +118,7 @@ func buildTreeNodes(c *ui.Context, nodes []TreeNode, cfg *treeConfig, opens map[
 				}
 				// switcher 占位 24px（antd switcherSize = controlHeightSM），根节点标题因此
 				// 从 24 + 4（间距）+ 8（标题内边距）= 36px 起，与 antd 一致。
-				ui.Box(c).Width(t.Space(6)).Children(func() {
+				ui.Box(c).Width(t.Space(6)).Cursor(ui.CursorPointer).Children(func() {
 					Icon(c, arrow, IconSizeDIP(t.Space(3)), IconColor(internal.TextTertiary(t)))
 				})
 			} else {
@@ -131,6 +131,10 @@ func buildTreeNodes(c *ui.Context, nodes []TreeNode, cfg *treeConfig, opens map[
 				// 文字高、内边距 4，又瘦又贴字）。
 				ui.Text(c, n.Label).TextColor(fg).FontSize(t.FontSize).SingleLine()
 			})
+			// antd tree/style/index.js:285-292：node-content-wrapper 恒 pointer；
+			// :222-234 的 branch switcher pointer，leaf 的 switcher-noop 保持
+			// default。Tree 无 Disabled/checkable/draggable API。
+			title.Cursor(ui.CursorPointer)
 			if chosen {
 				title.Background(SelectionBg(t))
 			}

@@ -3028,6 +3028,100 @@
   diff-check 全过；motion 顶层 40、token 22；v2 clean @9dbf0bc2，无 API/
   几何/动画/样式改动。回填后复跑 docs/tutorial 与 tools/docsite PASS。
 
+### Round 40（2027-01-02）：Tree title content-wrapper / branch switcher cursor
+
+- **背景**：antd 6.7.2 `tree/style/index.js:285-292` 的
+  `.ant-tree-node-content-wrapper` 恒 `cursor:pointer`（含选中/叶子/
+  分支 title）；:222-234 的 `.ant-tree-switcher` pointer、leaf 的
+  `&-noop` 为 `cursor:unset`（default）；:137-151 disabled/unselectable
+  的 not-allowed 与 :177 起 draggable 的 grab 需要对应 API。v1
+  `ant/tree.go` 的 TreeNode 只有 Label/Key/Children，无 Disabled/
+  selectable=false/checkable/draggable；节点整行是 ui.ButtonBase
+  （row.Clicked 轮询），改前 branch switcher、leaf 占位、title wrapper、
+  选中项全 default(0)。本轮只在 branch switcher Box 与 title Row
+  （node-content-wrapper）设 pointer。MyGo v0.11.1 `ui/runtime.go:2055-2092`
+  `updateCursor` 沿 `rt.hover` 由内到外取首个非零 cursor，遇 clickable
+  且 cursor==0 则截断为 default；child title/switcher 的 pointer 盖过父
+  row clickable，所以 row 空白/缩进/leaf 占位仍 default。未改 Tree 点击/
+  选中/展开/几何/颜色/动画/API/token/golden/v2。
+- **边界（仅 cursor，不是完整 align）**：v1 branch switcher Box 实际几何
+  standard 24×12 / compact 18×9（t.Space(6)×t.Space(3)，仅图标高；row
+  28/21、title 24/18），不为仿 antd switcher `align-self:stretch` 改几何；
+  switcher 列在 row 上下各 8px（compact 6px）仍 default，cursor 命中区
+  不完整，v1 现有几何保持。leaf switcher 占位 Box 无 Height/子（高0），
+  给它加 Cursor 无观测效果（等价 mutant）。plain Tree 仍是整行
+  ButtonBase（旧点击语义，不是 antd）：点 title 对 branch 折叠+选中、
+  点 switcher 展开+也选中、点 row 空白/缩进/右缘也选中并切换展开；
+  rc-tree 1.5.3 默认 expandAction=false 的 title 只选不展、switcher 只展
+  不选，antd 只有 content-wrapper 命中；本轮未改，只以回归固化 v1
+  既有行为。无 Disabled/not-allowed 或 grab API。
+- **既有 a11y 缺口（本轮未改，不称对齐）**：AccessAll 树节点仍是
+  RoleButton(Role=4)/Focusable=true，Selected=false（即使 TreeSelected
+  生效）、Expandable/Expanded=false、Level=0；无 Tree/TreeItem 角色与
+  aria-expanded/aria-selected；键盘逐行 Tab+Space 而非树方向键。
+- **实现**：`ant/tree.go` 两处：branch switcher 的
+  `ui.Box(...).Width(t.Space(6)).Cursor(ui.CursorPointer)`（约121），
+  title Row 的 `title.Cursor(ui.CursorPointer)`（约134-137）。其它行未改；
+  controls golden 1416 不变。
+- **回归**：新增 `ant/uiux_tree_cursor_test.go` 顶层 `TestUIUXTreeCursor`
+  （非 TestUIUXMotion*，motion 顶层仍40、token22）**423 行、5 顶层子测
+  +4 嵌套（theme_density_matrix 4）**：
+  - expanded_branch_leaf_and_click：七个节点（项目 branch d0→文档 leaf d1、
+    源码 branch d1→main.go branch d2→go.mod branch d3→go.sum leaf d4，
+    叶根 leaf d0），初始选中源码；对每节点 row 中心线逐像素扫描 pointer
+    spans：branch 恰为 [switcher]+[title wrapper] 两段、leaf 恰为 title
+    一段，起止按 depth/unit 计算；锁 row 高=7*unit、title 高=6*unit 及
+    上下外1px、switcher 水平宽 6*unit 与垂直 pointer span 3*unit（锁现状
+    24×12，non-stretch）、leaf switcher 占位、switcher后 gap、depth>0
+    缩进、row右缘空白。title pointer 右缘取实测（不锁宽度/内边距）。
+    再验 pressed 时 title/switcher 仍 pointer、CancelPress 不改 sel/回调；
+    点项目 title 折叠并选 root 回调计数1；点项目 switcher 再展开并回调2；
+    点文档 title 选 doc（计数3），选中/未选中行 pointer 均正确。
+  - collapsed_default：完全无 options（selected 内部本地/无 OnSelect）；
+    初始只根/叶可见、子隐藏，pointer spans 仍对；点 project switcher
+    展开后文档/源码可见且 pointer 正确（覆盖默认折叠路径与零配置）。
+  - all_expanded_controlled：TreeAllExpanded(&open=false) + TreeSelected/
+    TreeOnSelect；点项目 title 只选中不展开，open保持false；open=true
+    后释放子树并验到 depth4 pointer；受控展开点 switcher 仍 open=true/
+    选中回调；open=false 再次隐藏并验 root pointer。
+  - empty_label_and_key：三叶节点 {Label:"",Key:""}、{Label:"keyless",
+    Key:""}、{Label:"",Key:"explicit-key"}；按 AccessAll 的 3 个 RoleButton
+    行逐行扫中心线，各只有 title 一段、起点 b.X+7*unit，switcher占位与
+    右侧空白 default；点 title 依次 selects=1/2/3，锁空 Label/空 Key 及
+    两混合回退组合的 pointer。
+  - theme_density_matrix：Light/Dark×standard/Compact 四例（单位由
+    c.Theme().Space(1) 取，不同间距下 title/switcher/缩进 spans 重新计算），
+    每例选中源码并扫七个节点（含 depth4）pointer spans 与空白 default。
+- **旧 HEAD 与独立审查**：旧 HEAD `bd644e85` + 423行终稿 **5顶层全 FAIL**，
+  首败 `:193` expanded_branch_leaf_and_click、`:265` collapsed_default、
+  `:292` all_expanded_controlled、`:378` empty_label_and_key、`:413`
+  theme_density_matrix（4嵌套同 :413）。当前5顶层+4嵌套 PASS，
+  `-count=3` 10.295s/`-count=20` 64.587s；既有 Tree 测试
+  (`TestTreeSelectLeaf/TestTreeAllExpanded/TestTreeSelectChoose/
+  TestTreeSelectBranchExpandsWithoutSelecting/TestTreeSelectTriggerTogglesPanel`)
+  PASS。Lead 40 overlay：**37个断言抓**：no-pointer/switcher-only/title-only
+  `:193`，cursor Default/NotAllowed/Text `:193`，title-text-only `:193`、
+  switcher-icon-only `:193`，row整行 pointer `:193`，visible leaf switcher
+  pointer `:194`；selected/unselected/branch/leaf/depth0/light/standard/
+  defaultExpand/onSelect/controlled 对 switcher 与 title 的门控均抓，
+  open-state switcher-only `:231`，row高=32 `:193`、switcher垂直高 half/full
+  `:193`、title-only-depthlt3/switcher-only-depthlt3 `:197`、空Label/Key
+  门控与两混合组合 `:373/:378`、title padding zero `:378`。余 **3 存活**：
+  tree-leaf-switcher-pointer（零高度 leaf 占位加 Cursor 无观测效果，等价）、
+  title padding Space(3)（+4px）与 title FillWidth：cursor 测试不锁宽度，
+  实际未改；B 独立实跑树形 golden 抓 padding（extra-01/04 四组合），全量
+  TestControlScreenshots 抓 FillWidth（extra-25 四组合）。A 独立初审的
+  switcher 高、row 高与 B 的 depth/空值/padding-zero P3 已由 423 行补测
+  关闭；旧点击语义/a11y/命中不完整只在本文登记。A/B 初审均 **P1/P2=0**，
+  对最终 423 版复核后均 **P1/P2=0 终签**（A 独立复核 row 高/switcher高/
+  padding zero 三处关闭；B 独立复跑三混合空值节点与目标 PASS）。
+- **最终验证**：tree `F5FC6956...FBCA`、test `F5C74E0F...0165`（423行、
+  5顶层+4嵌套）；全量 `go test -count=1 ./...` 全绿（ant82.804s/
+  samples53.840s/docs/tutorial32.723s/tools/docsite16.060s/gallery9.439s/
+  internal0.643s）；gofmt/vet/lint0/internal-check/diff-check 过，
+  motion40/token22/golden1416 不变，v2 clean@9dbf0bc2；回填后
+  docs/tutorial 15.777s、tools/docsite 8.612s PASS。
+
 ## 3. 后续候选（待做，不声称完成）
 
 - Segmented 的 disabled cursor 与禁用↔启用文字/背景过渡已在 Round 20
@@ -3079,7 +3173,11 @@
    覆盖，详见 §2 Round 38）；Table 可排序表头的整 th pointer 已在
    Round 39 对齐（仅 Sortable 列；v1 无 filter/expand/selection-extra；
    TableSelection 的 checkbox/整行 cursor 未覆盖，详见 §2 Round 39）；
-   其余控件仍未逐一处理（v2 的 cursor 仍未改）。
+   Tree 的 title content-wrapper 与 branch switcher pointer、leaf
+   switcher/row 空白/缩进 default 已在 Round 40 对齐（仅 cursor；v1 无
+   Disabled/selectable=false/checkable/draggable；switcher 不改几何、
+   命中区不完整，整行 ButtonBase 旧点击语义与 a11y 缺口未改，详见 §2
+   Round 40）；其余控件仍未逐一处理（v2 的 cursor 仍未改）。
   Select dropdown 滚动条
   （dropdown.js:79）仍待做：Round 29 核查 v1 SelectBase.Popup 无高度
   上限/ui.Scroll，30 项探针在 760×1400 窗口的 ListBox 高 970px
